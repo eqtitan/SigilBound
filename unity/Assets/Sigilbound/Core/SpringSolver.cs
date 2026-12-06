@@ -71,11 +71,14 @@ namespace Sigilbound.Core
         readonly float[] _len;
         readonly SVec[] _cur, _prev, _head;
         readonly SQuat[] _rot;
+        readonly bool[] _lie;                // chain root low enough that the hero is lying (SpringRig.LieHeight)
         readonly bool[] _flat;               // joint lying on the floor this step (SpringRig.FloorBand)
         readonly SQuat[] _arot;              // purely animated rotation (parents at their animated rest): the heading on the floor
         public readonly SQuat[] Local;       // output: local rotation per joint (relative to its parent)
         public readonly SpringRig Rig;
         bool _started; float _acc;
+        float _gf = 1f;                      // upright-gravity factor, eased (SpringRig.GravityFrom / GravityFull)
+        public float GravityFactor => _gf;
         public int Joints => _parent.Length;
         public int StepsTaken { get; private set; }
 
@@ -84,11 +87,32 @@ namespace Sigilbound.Core
             int n = parent.Length;
             _parent = parent; _anchor = anchor; _lpos = lpos; _lrot = lrot; _axis = axis; Rig = rig ?? new SpringRig();
             _len = new float[n]; for (int i = 0; i < n; i++) _len[i] = Math.Max(1e-5f, axis[i].Length);
-            _cur = new SVec[n]; _prev = new SVec[n]; _head = new SVec[n]; _rot = new SQuat[n]; _flat = new bool[n]; _arot = new SQuat[n]; Local = new SQuat[n];
+            _cur = new SVec[n]; _prev = new SVec[n]; _head = new SVec[n]; _rot = new SQuat[n]; _flat = new bool[n]; _lie = new bool[n]; _arot = new SQuat[n]; Local = new SQuat[n];
             for (int i = 0; i < n; i++) Local[i] = lrot[i];
         }
 
         public void Reset() { _started = false; _acc = 0; }
+
+        // World inertia (GEAR_PHYSICS.md 5). The chains are simulated in the hero holder's space, so the holder's own motion
+        // (the battle's run-in and knockback, turning, the hero page spin) never reached the cloth: a running hero's cape
+        // hung like a board. The holder moved from its last frame to this one: a point held still in the world moves from p
+        // to r * p + t in holder space. Carry moves the simulated tails (and their history, so no velocity is invented) that
+        // far times Rig.Inertia, then the normal steps pull them back with their stiffness: the cloth trails a run, flicks on
+        // a knockback and swings out on a spin. Call it once per frame before Update; it does nothing at Inertia 0, before
+        // the first step, or for a jump the holder did not travel (CarryLimit: a spawn, a teleport, a snapped turn).
+        public const float CarryMaxMove = 0.5f, CarryMaxTurnDeg = 60f;
+        public static bool CarryLimit(SQuat r, SVec t) =>
+            t.Length <= CarryMaxMove && Math.Abs(r.W) >= (float)Math.Cos(CarryMaxTurnDeg * Math.PI / 360.0);
+        public void Carry(SQuat r, SVec t)
+        {
+            float s = Rig.Inertia;
+            if (s <= 0f || !_started || !CarryLimit(r, t)) return;
+            for (int i = 0; i < _cur.Length; i++)
+            {
+                _cur[i] = _cur[i] + (r.Rotate(_cur[i]) + t - _cur[i]) * s;
+                _prev[i] = _prev[i] + (r.Rotate(_prev[i]) + t - _prev[i]) * s;
+            }
+        }
 
         // anchorRot/anchorPos: the chain roots' parents in model space (after the clip and RigExtras).
         // Returns the number of fixed steps run (0 when the frame was shorter than a step: the bones are re-aimed).
@@ -111,7 +135,17 @@ namespace Sigilbound.Core
 
         void Solve(SQuat[] anchorRot, SVec[] anchorPos, SCapsule[] caps, int nCaps, float dt, bool kinematic)
         {
-            float drag = Rig.Drag, stiff = Rig.Stiffness * dt, grav = Rig.Gravity * dt, jr = Rig.JointRadius;
+            float gf = 1f;
+            if (Rig.GravityFull > Rig.GravityFrom && _parent.Length > 0)
+            {   // how upright: the first chain root's height in holder space (GEAR_PHYSICS.md 2; the kit skeleton's cape root stands
+                // at 1.09-1.29 m and is under 1.0 m in every kneel, lunge and slump)
+                var h0 = anchorPos[_anchor[0]] + anchorRot[_anchor[0]].Rotate(_lpos[0]);
+                float u = Math.Max(0f, Math.Min(1f, (h0.Y - Rig.GravityFrom) / (Rig.GravityFull - Rig.GravityFrom)));
+                float target = u * u * (3f - 2f * u);
+                _gf = !_started || kinematic ? target : _gf + (target - _gf) * Math.Min(1f, dt * 8f);
+                gf = _gf;
+            }
+            float drag = Rig.Drag, stiff = Rig.Stiffness * dt, grav = Rig.Gravity * dt * gf, jr = Rig.JointRadius;
             float cosMax = Rig.MaxAngle > 0 ? (float)Math.Cos(Rig.MaxAngle * Math.PI / 180.0) : -2f;
             float band = Rig.FloorBand;
             for (int i = 0; i < _parent.Length; i++)
@@ -129,7 +163,14 @@ namespace Sigilbound.Core
                 // joint-radius height, heading as the animation alone would point it (steady across neighbouring chains; the
                 // simulated parents' bends made headings swing and the sheet tear), and meets only the floor - not the limbs
                 // lying on it. A cape under a hero on its back then lies on the floor instead of 0.5 m inside it.
-                bool flat = band > 0 && head.Y < jr + band && (restDir.Y < 0 || _parent[i] >= 0 && _flat[_parent[i]]);
+                // LieHeight (gear batch 2, L236): a part that curls up off the floor at rest (a long curled tail) has joints
+                // right at the band, so the band alone flipped it curled/flat in the idle, and without the band the curl stood
+                // up out of a lying body. With LieHeight the floor rule is off while the chain root is above it (the hero
+                // stands: the curl keeps its shape on the plain ground) and holds for the WHOLE chain once the root is below it
+                // (the hero lies: every joint comes down to the floor and runs along it).
+                bool lie = Rig.LieHeight > 0 && (_parent[i] < 0 ? head.Y < Rig.LieHeight : _lie[_parent[i]]);
+                _lie[i] = lie;
+                bool flat = band > 0 && (Rig.LieHeight > 0 ? lie : head.Y < jr + band && (restDir.Y < 0 || _parent[i] >= 0 && _flat[_parent[i]]));
                 _flat[i] = flat;
                 if (flat)
                 {
@@ -139,6 +180,20 @@ namespace Sigilbound.Core
                         float sy = Math.Min(0.95f, Math.Max(-0.95f, (jr - head.Y) / L));
                         restDir = (hz * (1f / hl) * (float)Math.Sqrt(1f - sy * sy) + new SVec(0, sy, 0)) * L;
                     }
+                }
+                // LieHeight without a FloorBand (wings, L238): while the hero lies the chain goes straight to its animated rest and
+                // holds it, with no swing limit and no colliders - the part lies exactly as it did before it had chains. Laying a
+                // wing flat needs a heading, and a wing that points almost straight into the floor has none worth trusting: the
+                // game and the preview disagreed on which side its membrane fell (real build 47519730666).
+                bool hold = lie && band <= 0f && !kinematic && _started;
+                if (hold)
+                {
+                    var eased = head + restDir;   // snap: the clip tour measures two frames after a jump, an ease read as a wrong pose (L238)
+                    eased = head + (eased - head).Normalized * L;
+                    _prev[i] = eased; _cur[i] = eased;
+                    var qh = (SQuat.FromTo(boneDir, eased - head) * restR).Normalized;
+                    _rot[i] = qh; _head[i] = head; Local[i] = (pr.Inverse * qh).Normalized;
+                    continue;
                 }
                 SVec next;
                 if (kinematic || !_started) next = head + restDir;
