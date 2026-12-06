@@ -76,6 +76,10 @@ namespace Sigilbound.Core
 
         public static string WeekKey(DateTime now) => Js.WeekKey(now);
         public static string MonthKey(DateTime now) => now.ToUniversalTime().ToString("yyyy-MM", CultureInfo.InvariantCulture);
+        // Whether the clock's period key starts a new period over the stored one: only when it is later (ordinal compare of
+        // yyyy-MM-dd / yyyy-MM, which sort by date), or when the stored key isn't a date of that format.
+        public static bool Starts(string now, string stored, string format) =>
+            !DateTime.TryParseExact(stored ?? "", format, CultureInfo.InvariantCulture, DateTimeStyles.None, out _) || string.CompareOrdinal(now, stored) > 0;
         // Next reset, UTC: the Monday after this week's, or the 1st of next month.
         public static DateTime NextReset(Period p, DateTime now)
         {
@@ -97,14 +101,19 @@ namespace Sigilbound.Core
 
     public sealed partial class Game
     {
-        // Starts a new week or month when the stored one is over (progress never carries over).
+        // Starts a new week or month when the clock has moved PAST the stored one (progress never carries over). A clock
+        // that reads an earlier week or month (set back, or a phone booting with a stale time) keeps the stored period and
+        // its progress and claims: it used to compare with != and start afresh in either direction, so one wrong reading
+        // wiped a month of wins, and a clock moved back and forward again paid "Win 50 battles" twice (stage 13 QA N2,
+        // lesson L171: compare dates by order and keep the last one seen). A stored key that isn't a date (a damaged
+        // save) reads as "no period yet". Like the dailies, a clock moved forward still starts the next period.
         public RetentionSave EnsurePeriods()
         {
             var r = S.retention ??= new RetentionSave();
             r.weekly ??= new PeriodSave(); r.monthly ??= new PeriodSave();
             string wk = Retention.WeekKey(Now()), mo = Retention.MonthKey(Now());
-            if (r.weekly.key != wk) r.weekly = new PeriodSave { key = wk };
-            if (r.monthly.key != mo) r.monthly = new PeriodSave { key = mo };
+            if (Retention.Starts(wk, r.weekly.key, "yyyy-MM-dd")) r.weekly = new PeriodSave { key = wk };
+            if (Retention.Starts(mo, r.monthly.key, "yyyy-MM")) r.monthly = new PeriodSave { key = mo };
             return r;
         }
         PeriodSave PeriodOf(Period p) { var r = EnsurePeriods(); return p == Period.Weekly ? r.weekly : r.monthly; }

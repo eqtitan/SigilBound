@@ -35,6 +35,8 @@ namespace Sigilbound.Core
     public static class Calendar
     {
         public const int PageDays = 30;
+        // The largest login day a save may carry (about 270 years of daily claims); a damaged save is clamped to it (QA r3 N9).
+        public const int MaxLoginDay = 100_000;
         static Reward Rw(int gold = 0, int worn = 0, int mystic = 0, int radiant = 0, int tome = 0) =>
             new Reward { Gold = gold, Common = worn, Mystic = mystic, Radiant = radiant, Tome = tome };
 

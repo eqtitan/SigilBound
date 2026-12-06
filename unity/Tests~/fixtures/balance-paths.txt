@@ -12,6 +12,7 @@
 + unity/Assets/Sigilbound/Core/Extras.cs
 + unity/Assets/Sigilbound/Core/Relics.cs
 + unity/Assets/Sigilbound/Core/Roster.cs
++ unity/Assets/Sigilbound/Core/LiveOps.cs
 + unity/Assets/Sigilbound/Core/Trials.cs
 + unity/Assets/Sigilbound/Core/Promo.cs
 + unity/Assets/Sigilbound/Core/Js.cs
@@ -19,7 +20,6 @@
 + unity/Assets/Sigilbound/Core/Retention.cs
 + unity/Assets/Sigilbound/Core/CalendarRenown.cs
 + unity/Assets/Sigilbound/Core/Hunts.cs
-+ unity/Assets/Sigilbound/Core/LiveOps.cs
 + unity/Assets/Sigilbound/Core/LoginGuard.cs
 
 # The sims themselves, the gate and this list
@@ -80,6 +80,11 @@
 - unity/Assets/Sigilbound/Core/StallWatch.cs
 - unity/Assets/Sigilbound/Core/StoryScenes.cs
 - unity/Assets/Sigilbound/Core/TextFit.cs
+- unity/Assets/Sigilbound/Core/AudioSize.cs
+- unity/Assets/Sigilbound/Core/Loc.cs
+- unity/Assets/Sigilbound/Core/PerfBudgets.cs
+- unity/Assets/Sigilbound/Core/Playtest.cs
+- unity/Assets/Sigilbound/Core/Telemetry.cs
 - unity/Assets/Sigilbound/Core/Tips.cs
 - unity/Assets/Sigilbound/Core/TitanSpec.cs
 - unity/Assets/Sigilbound/Core/TopBarFit.cs

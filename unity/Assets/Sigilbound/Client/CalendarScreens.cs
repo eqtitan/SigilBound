@@ -91,12 +91,13 @@ namespace Sigilbound.Client
             CalendarPanel(Ui.ToRect(L.Panel));
             bool can = G.LoginAvailable;
             // One line on the button at every width (QA r2 S4-2: "tomorrow" wrapped below the plate).
-            float lw = L.Claim.W - 40;
+            float lw = UiLayout.LabelRoom(L.Claim, false) - 8;   // the button's own label room (QA r3 N3: W - 40 wrapped on the 4:3 tablet)
             const string claimedFull = "Claimed · come back tomorrow";
             string label = can ? $"Claim day {G.CalendarNextDay}" : Ui.FitSize(claimedFull, lw, 15, 12, true) > 12 ? claimedFull : "Claimed · back tomorrow";
             int lpx = Ui.FitSize(label, lw, 15, 11, true);
             if (!pin && Ui.Button(Ui.ToRect(L.Claim), label, Ui.Kind.Primary, lpx, can)) ClaimCalendarNow();
             Scroller.End();
+            if (pin) ScrollFade(view, _calendarScroll.y, L.Claim.Y - 6);   // more days below the fold (QA r3 N7)
             if (pin && Ui.Button(new Rect(area.x + L.Claim.X, area.yMax - claimH - 6, L.Claim.W, claimH), label, Ui.Kind.Primary, lpx, can)) ClaimCalendarNow();
         }
 
@@ -139,6 +140,10 @@ namespace Sigilbound.Client
         // tablets) also its ultimate, the rule ("days logged in, not a streak") and the milestone after it.
         void CalendarPanel(Rect r)
         {
+            // The painted card frame reaches past its rect: move the rect in by that much so the corner ornaments stay on
+            // screen and off the last column of day cells (QA r3 N5).
+            float reach = Skin.FrameReach(r, "card").Out;
+            r = new Rect(r.x + reach, r.y, Mathf.Max(0, r.width - 2 * reach), r.height);
             Ui.Card(r);
             var inner = Ui.CardContent(r);
             var m = G.CalendarNextMilestone;
