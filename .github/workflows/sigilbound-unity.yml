@@ -176,6 +176,18 @@ jobs:
         run: (cd unity/Tools~/models && npm ci --no-audit --no-fund && node prepare-models.mjs)
       - name: No cape further into the legs than its accepted line (every clip each listed hero plays, the game's spring solver; cape_legs_baseline.txt)
         run: node unity/Tools~/models/cape_legs.mjs --check
+      - name: Every Python tool parses (blenderforge, artgen, release tools; Tests~ does not load Python)
+        run: |
+          python3 - <<'PY'
+          import ast, glob, sys
+          files = glob.glob('unity/Tools~/**/*.py', recursive=True) + glob.glob('tools/**/*.py', recursive=True)
+          bad = []
+          for f in files:
+              try: ast.parse(open(f, encoding='utf8').read(), f)
+              except SyntaxError as e: bad.append(f'{f}:{e.lineno}: {e.msg}')
+          print(f'{len(files)} Python files, {len(bad)} do not parse'); [print('  ' + b) for b in bad]
+          sys.exit(1 if bad else 0)
+          PY
       - name: Game-core tests (rules, web parity, save codes, Trials, looks, layout, APK budget)
         id: tests
         # bash runs with -o pipefail, so tee keeps the tests' exit status; the estimate line feeds the build digest.
