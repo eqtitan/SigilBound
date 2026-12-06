@@ -4,6 +4,9 @@
 // The proposed numbers are the design's. Everything is an engaged free player's expected income; assumptions are in PROFILES.
 // No game code reads this file; when the design is built, Tests~ gets a C# copy of the totals as a guard.
 
+import { fileURLToPath } from 'node:url';
+import { resolve as resolvePath } from 'node:path';
+
 const CUR = ['gold', 'essence', 'worn', 'mystic', 'radiant', 'tome'];
 const z = () => Object.fromEntries(CUR.map(c => [c, 0]));
 const add = (a, b, k = 1) => { for (const c of CUR) a[c] += (b[c] || 0) * k; return a; };
@@ -311,4 +314,7 @@ P('## Pace check: scarce-currency income ratio (with retention / today)\n');
 P('| Player | Mystic | Radiant | Tome | Fodder | Legendaries |\n|---|---|---|---|---|---|');
 for (const s of summary) P(`| ${s.name} | ${ratio(s.after.mystic, s.today.mystic)} | ${ratio(s.after.radiant, s.today.radiant)} | ${ratio(s.after.tome, s.today.tome)} | ${ratio(s.fa, s.ft)} | ${ratio(s.la, s.lt)} |`);
 P('');
-console.log(out.join('\n'));
+// liveops-econ.mjs imports the per-profile results; run directly, this prints the report as before.
+export const SUMMARY = summary;
+export { PROFILES };
+if (process.argv[1] && fileURLToPath(import.meta.url) === resolvePath(process.argv[1])) console.log(out.join('\n'));
