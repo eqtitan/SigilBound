@@ -482,10 +482,10 @@ namespace Sigilbound.Core
             c = FloorRgb.Lerp(c, c * 0.45f + new FloorRgb(0.03f, 0.07f, 0.08f), wet * 0.85f);                             // murky water over the flags
             float r1 = MathF.Pow(Clamp01(MathF.Sin((x * 0.7f + z * 0.4f) * 3f + Fbm(x * 0.6f, z * 0.6f, 893, 3) * 4f) * 0.5f + 0.5f), 8f);
             float r2 = MathF.Pow(Clamp01(MathF.Sin((x * -0.5f + z * 0.8f) * 3.6f + Fbm(x * 0.5f + 7f, z * 0.5f, 895, 3) * 4f) * 0.5f + 0.5f), 8f);
-            c = c + new FloorRgb(0.06f, 0.085f, 0.095f) * (r1 + r2 * 0.8f) * wet;                                        // crossing ripples catching the sky
+            c = c + new FloorRgb(0.085f, 0.12f, 0.13f) * (r1 + r2 * 0.8f) * wet;   // stronger: the ripples barely showed at the battle camera                                        // crossing ripples catching the sky
             c = c + new FloorRgb(0.05f, 0.06f, 0.06f) * Smooth(0.4f, 0.36f, MathF.Abs(Fbm(x * 0.35f, z * 0.35f, 887, 3) - 0.38f) * 10f) * 0.6f;   // the wet edge where dry flags break the surface                                                    // light on the ripples (reviewer: it did not read as water)
             float joint = 1 - Smooth(0.02f, 0.05f + 0.04f * moss0(x, z), edge);                                        // moss tufts spill a little onto the flags
-            float moss = Smooth(0.52f, 0.64f, Fbm(x * 0.9f, z * 0.9f, 889, 3)) * Smooth(0.3f, 0.5f, Fbm(x * 3.5f, z * 3.5f, 897, 2));   // patchy, broken lengths
+            float moss = Smooth(0.56f, 0.68f, Fbm(x * 0.9f, z * 0.9f, 889, 3)) * Smooth(0.35f, 0.55f, Fbm(x * 3.5f, z * 3.5f, 897, 2));   // thinner: the front rows still read as a lit grid   // patchy, broken lengths
             FloorRgb jc = FloorRgb.Lerp(dark * 0.5f, glow * new FloorRgb(0.6f, 0.95f, 0.75f) * 0.95f, moss);   // green-teal moss in about half the joints (an even cyan grid read as sci-fi)
             return Place(c, jc, joint, (cx + 0.5f - 0.5f) * S, (cz + 0.5f - 0.5f) * S + 0.6f, Hash((int)cx, (int)cz, 891), ground);
         }
