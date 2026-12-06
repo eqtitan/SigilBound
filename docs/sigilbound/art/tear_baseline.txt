@@ -33,6 +33,11 @@
 # abel faelan: real-build measure 2026-12-05 (fine-fade proof run 47490408646 on #130 4e3bdcdd; offline identical on main): the game
 # reads Abel's Sword_Attack-2 lunge (844) and Death01-2, and Faelan's Death01-2 (498), higher than offline, as for Hollis/Bastian/Ronan;
 # frames looked at (independent review PASS): nothing torn, hairline clean. Faelan still 43 = Run-2/5 (36 offline).
+# 2026-12-05 #215 Rook and Bastian untrimmed (owner trim-decision: no trims below Legendary): lines raised to their real-build
+# values (run 47595434768, aaa/untrim-rook-bastian 1a4998ba), each key max(game, old line): rook holes 1358 -> 1649, area 7874 -> 7911;
+# bastian loose 25 -> 32, still 43 -> 51, float 248 -> 256, holes 7310 -> 7818. Frames looked at by an independent reviewer, front
+# and back, all clips: the faults it saw are in main's trimmed models too (offline main vs restored), not from the restore (lead: accepted
+# under the trim decision without a separate card).
 abel area=844 loose=0 still=56 sunk=22 float=62 holes=2405
 # aelira clemence imogen ottavia rhosyn ysolde: first real-build measure 2026-12-05 (clip tour run 47489998346 on hair-batch-c 47b521e2,
 # and run 47479415230), named by the 2026-12-04 What's New entry. Offline numbers are identical on main and the hair batches (Ysolde's GLB is
@@ -61,7 +66,7 @@ aurex area=15649 loose=88 still=0 sunk=98 float=18 holes=3056
 aveline area=1989 loose=0 still=0 sunk=58 float=0 holes=632
 azura area=445 loose=0 still=0 sunk=23 float=20 holes=12108
 barley area=65 loose=0 still=0 sunk=57 float=0 holes=49
-bastian area=1005 loose=25 still=43 sunk=24 float=248 holes=7310
+bastian area=1005 loose=32 still=51 sunk=24 float=256 holes=7818
 benedict area=4592 loose=0 still=0 sunk=99 float=906 holes=4155
 bram area=628 loose=0 still=44 sunk=15 float=24 holes=8009
 brann area=614 loose=0 still=196 sunk=16 float=22 holes=2648
@@ -167,7 +172,7 @@ quill area=314 loose=160 still=216 sunk=18 float=0 holes=2049
 rhea area=97 loose=0 still=0 sunk=18 float=24 holes=6988
 rhosyn area=184 loose=0 still=254 sunk=18 float=0 holes=8894
 ronan area=902 loose=0 still=41 sunk=14 float=30 holes=2898
-rook area=7874 loose=0 still=0 sunk=72 float=9 holes=1358
+rook area=7911 loose=0 still=0 sunk=72 float=9 holes=1649
 rowan area=627 loose=0 still=142 sunk=13 float=0 holes=10964
 sable area=562 loose=0 still=0 sunk=19 float=0 holes=7291
 saoirse area=126 loose=0 still=0 sunk=21 float=32 holes=8579
