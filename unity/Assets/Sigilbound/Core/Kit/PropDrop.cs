@@ -14,7 +14,7 @@ namespace Sigilbound.Core
     {
         // Opt-in by hero (only heroes whose held prop is long enough to cut the floor when they fall). Add a hero here when its
         // death frames show the prop through the ground.
-        public static readonly HashSet<string> Heroes = new HashSet<string> { "lune", "wynn", "liora", "lucan", "aurelia", "maelis" };   // aurelia: her sword stood upright from her hand on the floor in Death01 (shields proof 47575087242); liora: the G1 gown remodel (aaa/g1-gowns) holds a 1.75 m trident on hand_r; lucan: his 0.67 m mace sank under him in Death01 (run 47567899831); maelis: regenerated model, the trident stood through her in Defeat_Slump and lay across her head in Death01 (review 2026-12-05)
+        public static readonly HashSet<string> Heroes = new HashSet<string> { "lune", "wynn", "liora", "lucan", "aurelia", "holt", "silas", "maelis" };   // maelis: regenerated model, the trident stood through her in Defeat_Slump and lay across her head in Death01 (review 2026-12-05); silas: his 0.35-0.4 m iron key stood straight up out of his hand face down in Defeat_Slump (regen-b, build 47583680552; ShortProps); holt: his 0.73 m ladle on hand_r pushed its shaft into the ground in Defeat_Slump 4-5 (run 47570257708; must-fix ef7a51c1); aurelia: on the shipped model her sword stood upright from her hand on the floor in Death01 (shields proof 47575087242 frames 2-3); liora: the G1 gown remodel (aaa/g1-gowns) holds a 1.75 m trident on hand_r that stood through the ground in Death01 and Defeat_Slump; lucan: his 0.67 m mace sank under him in Death01, its head a gold spike by his shoulder (run 47567899831)
 
         public const double MinFar = 0.22, MinReach = 0.5, Fade = 0.35, FloorClear = 0.03;
         public const double HandRest = 0.05;   // a lying hero's hand joint rests this high (hero scale 1): the palm on the floor, not through it
@@ -22,6 +22,9 @@ namespace Sigilbound.Core
         public const double HeadShaft = 0.5, HeadWider = 1.25;   // a mid-shaft grip: the butt runs past half the head side and the head spreads 1.25x wider
 
         public static bool On(string heroId) => heroId != null && Heroes.Contains(heroId);
+        // a shorter minimum for a listed hero whose prop reads stiff standing up though it is under MinReach (Silas's key)
+        public static readonly Dictionary<string, double> ShortProps = new Dictionary<string, double> { ["silas"] = 0.3 };
+        public static double MinReachOf(string heroId) => heroId != null && ShortProps.TryGetValue(heroId, out var m) ? m : MinReach;
 
         // Forearm shields (lead request 2026-12-05: Brega's wheel shield, fixed to his outer forearm, stood on edge half through
         // the floor in Death01 and Defeat_Slump; Lucan and Aurelia carry forearm shields too). The shield is part of the body mesh,
@@ -30,6 +33,7 @@ namespace Sigilbound.Core
         // smaller turn; the hand stays where the clip put it), then the hand-on-the-floor lift applies.
         public static readonly HashSet<string> Shields = new HashSet<string> { "brega", "lucan", "aurelia" };
         public const double ShieldOut = 0.12; public const int ShieldMinVerts = 200;
+        public const double ShieldTip = 60;   // degrees the forearm may tip at the elbow after the twist to level a shield set at an angle to it
         public static bool HasShield(string heroId) => heroId != null && Shields.Contains(heroId);
         public struct Shield { public V3 Normal; public double Radius; public int Verts; }
         // offsets from the elbow joint (mesh space at bind) of the vertices skinned to the forearm, and the forearm's direction
@@ -81,12 +85,12 @@ namespace Sigilbound.Core
 
         // The prop's main axis from its vertices' offsets from the hand joint (any frame: mesh space at bind). False when there is
         // no long piece (fewer than MinVerts past MinFar, or shorter than MinReach).
-        public static bool Measure(IList<V3> offsets, out Prop prop)
+        public static bool Measure(IList<V3> offsets, out Prop prop, double minReach = MinReach)
         {
             prop = default;
             var pts = new List<V3>(); V3 far = new V3(0, 0, 0); double farL = 0;
             foreach (var d in offsets) { double L = d.Length; if (L < MinFar) continue; pts.Add(d); if (L > farL) { farL = L; far = d; } }
-            if (pts.Count < MinVerts || farL < MinReach) return false;
+            if (pts.Count < MinVerts || farL < minReach) return false;
             // main axis through the grip: power iteration on the second-moment matrix
             double[] C = new double[9];
             foreach (var d in pts) { var v = new[] { d.X, d.Y, d.Z }; for (int a = 0; a < 3; a++) for (int b = 0; b < 3; b++) C[a * 3 + b] += v[a] * v[b]; }
@@ -131,6 +135,14 @@ namespace Sigilbound.Core
         public struct Seg { public V3 A, B; public double R; public Seg(V3 a, V3 b, double r) { A = a; B = b; R = r; } }
         public const double MidGrip = 0.35, Lift = 0.12, KneelH = 0.35, Turn = 0.05, Deep = 10, Near = 0.08;   // Near: the hand's own reach (the prop arm is not a capsule); 0.2 let a kneeling trident cross her hip
         public const int Headings = 24, Samples = 12;
+        // face down the prop hand often lies under or against the body and no heading clears it (replayed: Lune's Defeat_Slump
+        // 0 of 24, Wynn's 1): the arm then swings out along the floor (the upper arm turned about the vertical through the
+        // shoulder by ArmSwings degrees) to the swing whose best heading sinks least, a small cost per degree (SwingCost)
+        public static readonly double[] ArmSwings = { 0, 25, -25, 50, -50, 75, -75 };
+        public const double SwingCost = 0.0004, SwingFrom = 0.005;
+        // a worn piece whose pivot ends under the floor (Wynn's quiver on his back: 16 cm under when he lies face up) is lifted to
+        // rest AccRest above it and pushed SwingOut to the side, so it lies flat beside him instead of turning about a buried pivot
+        public const double AccRest = 0.04, SwingOut = 0.28;
         // capsule radii are measured from the hero's own mesh (the CapPercentile distance of each bone's vertices to its segment,
         // clamped to CapMin..CapMax) and padded by Clearance: fixed slim radii let Maelis's trident run under her armoured,
         // crested head on the floor (head capsule 12 cm at 10 cm up; her head measures 19 cm)
@@ -144,6 +156,9 @@ namespace Sigilbound.Core
         // The prop's head direction (unit) for a hand at hand (floor at floorY), the heading it had, its reach and back (metres),
         // the body's capsules and the hero's scale.
         public static V3 Rest(V3 hand, double floorY, V3 had, V3 side, double reach, double back, IList<Seg> body, double scale)
+            => RestBest(hand, floorY, had, side, reach, back, body, scale).axis;
+        // the best heading and how far it still sinks into the body (0 = clear)
+        public static (V3 axis, double inside) RestBest(V3 hand, double floorY, V3 had, V3 side, double reach, double back, IList<Seg> body, double scale)
         {
             double h = Math.Max(0, hand.Y - floorY - FloorClear * scale);
             double s = Tilt(h, reach, back, scale);
@@ -151,16 +166,16 @@ namespace Sigilbound.Core
             var h0 = new V3(had.X, 0, had.Z); h0 = h0.Length < 0.3 ? new V3(side.X, 0, side.Z) : h0;
             h0 = h0.Length < 1e-9 ? new V3(1, 0, 0) : h0.Normalized;
             double a0 = Math.Atan2(h0.Z, h0.X);
-            V3 best = default; double bestCost = double.MaxValue;
+            V3 best = default; double bestCost = double.MaxValue, bestIn = 0;
             for (int k = 0; k < Headings; k++)
             {
                 double a = a0 + 2 * Math.PI * k / Headings;
                 var d = new V3(Math.Cos(a), 0, Math.Sin(a));
                 var axis = d * c + new V3(0, -s, 0);
-                double cost = Turn * (1 - Math.Cos(a - a0)) + Deep * Inside(hand, axis, reach, back, body, scale);
-                if (cost < bestCost - 1e-9) { bestCost = cost; best = axis; }
+                double inn = Inside(hand, axis, reach, back, body, scale), cost = Turn * (1 - Math.Cos(a - a0)) + Deep * inn + Soft * Near2(hand, axis, reach, back, body, scale);
+                if (cost < bestCost - 1e-9) { bestCost = cost; best = axis; bestIn = inn; }
             }
-            return best.Normalized;
+            return (best.Normalized, bestIn);
         }
 
         // Head-down tilt (sine, negative = butt down) for a hand h metres above the floor.
@@ -172,6 +187,23 @@ namespace Sigilbound.Core
                 return reach >= back ? Math.Min(h / reach, Lift * scale / back) : -Math.Min(h / back, Lift * scale / reach);
             if (back >= h) return -h / back;                                               // kneeling: planted, butt on the ground
             return reach >= h ? h / reach : -1;
+        }
+
+        // How close the prop runs to the body within SoftReach outside the capsules, summed (metres): a heading that only grazes the
+        // body counted as clear, and a trident grazing Maelis's head capsule still read as lying over her head (build bfc35698). The
+        // soft term prefers the heading that lies well clear of the body; it outweighs a turn (Turn) but never a real overlap (Deep).
+        public const double Soft = 1.0, SoftReach = 0.25;
+        public static double Near2(V3 hand, V3 axis, double reach, double back, IList<Seg> body, double scale)
+        {
+            if (body == null) return 0;
+            double sum = 0, w = SoftReach * scale;
+            for (int i = 0; i <= Samples; i++)
+            {
+                double t = -back + (reach + back) * i / Samples; if (Math.Abs(t) < Near * scale) continue;
+                var p = hand + axis * t;
+                foreach (var g in body) { double d = Dist(p, g.A, g.B); if (d < g.R + w) sum += Math.Min(w, g.R + w - d); }
+            }
+            return sum;
         }
 
         // How far the prop's samples (past Near from the hand) sink into the body's capsules, summed (metres).

@@ -21,6 +21,9 @@ static class PropDropTests
         // a short prop (a dagger) is left alone
         var dagger = Enumerable.Range(0, 60).Select(i => new V3(0, 0.23 + 0.004 * i, 0)).ToList();
         check(!PropDrop.Measure(dagger, out _), "prop drop: a prop shorter than MinReach is left as the clip holds it");
+        var key = Enumerable.Range(0, 60).Select(i => new V3(0, 0.23 + 0.0025 * i, 0)).ToList();   // a 0.38 m key
+        check(!PropDrop.Measure(key, out _) && PropDrop.Measure(key, out _, PropDrop.MinReachOf("silas")) && PropDrop.On("silas") && PropDrop.MinReachOf("lune") == PropDrop.MinReach,
+            "prop drop: Silas's short key is laid down through his own shorter minimum (it stood straight up face down); other heroes keep MinReach");
 
         // lying down: along the ground in its heading, the head tilted just enough to reach the floor; side used when vertical
         var lay = PropDrop.Lay(new V3(0.6, 0.8, 0), new V3(1, 0, 0), 0.4, 1.2);
@@ -43,7 +46,8 @@ static class PropDropTests
         var torso = new[] { new PropDrop.Seg(new V3(0.15, 0.1, 0), new V3(1.2, 0.1, 0), 0.14) };   // lying along +x beside the hand
         var away = PropDrop.Rest(new V3(0, 0.1, 0), 0, new V3(1, 0, 0), new V3(0, 0, 1), 0.9, 0.05, torso, 1);
         check(PropDrop.Inside(new V3(0, 0.1, 0), away, 0.9, 0.05, torso, 1)< 1e-9 && away.X < 0.8, $"prop drop: a prop heading through the body turns to lie clear of it (heading x {away.X:0.00})");
-        var keep = PropDrop.Rest(new V3(0, 0.1, 0), 0, new V3(0, 0, 1), new V3(1, 0, 0), 0.9, 0.05, torso, 1);
+        var far2 = new[] { new PropDrop.Seg(new V3(0.7, 0.1, 0), new V3(1.7, 0.1, 0), 0.14) };   // well away from a prop heading +z
+        var keep = PropDrop.Rest(new V3(0, 0.1, 0), 0, new V3(0, 0, 1), new V3(1, 0, 0), 0.9, 0.05, far2, 1);
         check(keep.Z > 0.95, "prop drop: a prop already clear of the body keeps its heading");
         var head = new[] { new PropDrop.Seg(new V3(0, 0.1, 0.3), new V3(0, 0.1, 0.5), 0.12) };
         var off = PropDrop.Rest(new V3(0, 0.05, 0), 0, new V3(0, 0, 1), new V3(1, 0, 0), 0.8, 0.9, head, 1);
@@ -56,6 +60,7 @@ static class PropDropTests
         check(!PropDrop.MeasureShield(arm.Take(300).ToList(), new V3(1, 0, 0), out _), "prop drop: a bare forearm has no shield");
         check(PropDrop.On("lucan") && PropDrop.HasShield("lucan"), "prop drop: Lucan lays both his mace (hand prop) and his forearm shield");
         check(PropDrop.HasShield("brega") && PropDrop.HasShield("lucan") && PropDrop.HasShield("aurelia") && !PropDrop.HasShield("lune"), "prop drop: Brega, Lucan and Aurelia lay their forearm shields flat when they fall");
+        check(PropDrop.On("holt") && !PropDrop.HasShield("holt"), "prop drop: Holt lays his ladle down (its shaft went into the ground in Defeat_Slump); his cauldron is not a shield");
         check(PropDrop.On("lune"), "prop drop: Lune is on the list (her staff cut the floor in Death01 and Defeat_Slump)");
         check(PropDrop.Accessories.TryGetValue("wynn", out var wa) && wa.Any(x => x.bone == "acc_quiver" && x.mode == PropDrop.AccMode.Swing) && wa.Any(x => x.bone == "acc_falcon" && x.mode == PropDrop.AccMode.Fly),
             "prop drop: Wynn's quiver swings flat beside him and his falcon takes flight when he goes down");
@@ -83,6 +88,18 @@ static class PropDropTests
           check(Math.Abs(r - 0.185) < 0.002 && PropDrop.CapRadius(new List<double> { 0.3 }, 0.12) == 0.12 && PropDrop.CapRadius(Enumerable.Repeat(0.9, 50).ToList(), 0.12) == PropDrop.CapMax,
             $"prop drop: a capsule's radius is the bone's own bulk (85th percentile {r:0.000}), the default when too few vertices, capped"); }
         check(layer.Contains("(_capR[i] + (float)PropDrop.Clearance) * scale"), "prop drop: the body capsules use the measured radii plus clearance (fixed slim radii let Maelis's trident run under her head)");
+        { var torso2 = new[] { new PropDrop.Seg(new V3(-0.6, 0.1, 0), new V3(0.6, 0.1, 0), 0.25) };   // face down, the hand at the torso's edge
+          var (_, inUnder) = PropDrop.RestBest(new V3(0, 0.06, 0.1), 0, new V3(1, 0, 0), new V3(0, 0, 1), 1.0, 0.55, torso2, 1);
+          var (_, inOut) = PropDrop.RestBest(new V3(0, 0.06, 0.6), 0, new V3(1, 0, 0), new V3(0, 0, 1), 1.0, 0.55, torso2, 1);
+          check(inUnder > PropDrop.SwingFrom && inOut < inUnder, $"prop drop: a hand under the body has no clear heading ({inUnder:0.00}) and one swung out along the floor does better ({inOut:0.00}), so the arm swings out"); }
+        check(layer.Contains("SwingArm(scale, body, had, side, ease)") && layer.Contains("PropDrop.SwingOut"), "prop drop: the layer swings a buried prop arm out, and lifts a worn piece whose pivot is under the floor out beside the body (Wynn's quiver)");
+        check(layer.Contains("lowerarm_roll_") && layer.Contains("_shieldFrame.localToWorldMatrix"), "prop drop: a forearm shield on a twist roll bone is found and read in that bone's frame (Brega with twist bones)");
+        check(layer.Contains("PropDrop.ShieldTip") && PropDrop.ShieldTip >= 45, "prop drop: a shield set at an angle to the forearm is levelled by tipping the forearm too (Brega's wheel stayed 45 degrees off after the twist)");
+        { var headC = new[] { new PropDrop.Seg(new V3(-0.46, 0.1, 0), new V3(-0.66, 0.1, 0), 0.23) };   // her head 46 cm from the hand, along -x
+          var graze = new V3(-0.97, 0, -0.25).Normalized;   // flat, just past the head capsule
+          var pick = PropDrop.Rest(new V3(0, 0.06, 0), 0, graze, new V3(0, 0, 1), 0.77, 0.98, headC, 1);
+          check(PropDrop.Near2(new V3(0, 0.06, 0), pick, 0.77, 0.98, headC, 1) < PropDrop.Near2(new V3(0, 0.06, 0), graze, 0.77, 0.98, headC, 1) && PropDrop.Inside(new V3(0, 0.06, 0), pick, 0.77, 0.98, headC, 1) < 1e-9,
+            "prop drop: of the clear headings the one lying well away from the head wins, not one grazing it (Maelis Death01, build bfc35698)"); }
         check(layer.Contains("mesh.isReadable"), "prop drop: an unreadable mesh is skipped, never read");
         check(layer.Contains("if (_m.Posed) _w = down ? 1f : 0f;"), "prop drop: a frozen frame shows the prop laid down (the clip tour shoots 2 frames after posing, before the ease)");
     }
