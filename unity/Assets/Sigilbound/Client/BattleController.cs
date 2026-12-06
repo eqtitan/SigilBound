@@ -41,6 +41,7 @@ namespace Sigilbound.Client
         bool IsTitan => _spec.Mode == BattleMode.Titan;
         public BattleMode Mode => _spec?.Mode ?? BattleMode.Stage;
         public bool InProgress => _b != null && !_finished;
+        bool _telQuit;   // this battle's quit was logged (TelemetryHooks play log)
         // The Titan's figure in this battle, if any (the screenshot tour's pose check).
         public CharacterView TitanView => _views.FirstOrDefault(kv => kv.Key.Titan).Value;
         // Auto-replay is looping campaign battles, or Auto Climb is running (Quality caps both at 30 fps).
@@ -62,7 +63,7 @@ namespace Sigilbound.Client
             if (spec.Mode == BattleMode.Arena) { G.StartArena(spec.Rival); App.Save(); }
             _spec = spec;
             if (spec.Mode == BattleMode.Arena) _arenaSlot = SlotOf(spec.Rival);
-            _climbPending = false; _climbRetreat = false;
+            _climbPending = false; _climbRetreat = false; _telQuit = false;
             _titanShown = 0; // one controller lasts the session: a real Titan fight after practice must start full (in-house report, build 190)
             App.ClearLineup();
             HeroModels.TrimSoon(); // auto-replay starts battles back to back: free the last one's leftovers
@@ -97,6 +98,8 @@ namespace Sigilbound.Client
             App.Arena.FrameBattle(CamKey, IsTitan);
             Clear();
             Spawn(_b.Allies, true); Spawn(_b.Enemies, false);
+            TelemetryHooks.StageStart(spec.Mode, spec.Stage, G.TeamPower, G.Team.Count);   // play log only (TelemetryHooks.cs)
+            if (spec.Mode == BattleMode.Hard) TelemetryHooks.Feature("hard_mode");
             HangPuzzles(); // Hell's Puzzle on its holder's hip (BattleController.Puzzle.cs)
             _finished = false; _awaiting = false; _banner = ""; _actor = null;
             ResetCinema(); // a cinematic cut short by leaving the last battle
@@ -1016,6 +1019,7 @@ namespace Sigilbound.Client
             _battleSecs = ClockNow();   // the clock stops at the last blow (owner, build 638: it ran on under the results); thinking counts once (B15)
             Time.timeScale = 1; _paused = false; _retreatHold = false;
             if (_b.Result == BattleResult.Victory) RecordBattleTime();
+            if (!_telQuit && _b.Result != BattleResult.None) TelemetryHooks.StageEnd(_b.Result == BattleResult.Victory ? "win" : "lose", _spec.Mode, _spec.Stage, _battleSecs);
             if (_b.Result == BattleResult.None)
             {
                 // Nobody left to fight or to act (an empty side from bad data: code review L1). Not a defeat:
@@ -1266,6 +1270,7 @@ namespace Sigilbound.Client
                 if (Ui.Button(new Rect(r.x + r.width / 2 + 5, r.yMax - 46, r.width / 2 - 5, 44), "Retreat", Ui.Kind.Danger))
                 {
                     App.CloseModal();
+                    if (!_telQuit) { _telQuit = true; TelemetryHooks.StageEnd("quit", _spec.Mode, _spec.Stage, BattleSecs); }   // a retreat is a quit, not a loss, in the play log
                     // Leaving a climb after its first fight stops it (stopped by you) and shows its summary; an arena
                     // retreat still counts as a loss.
                     if (_spec.Mode == BattleMode.Arena && _climb != null) _climbRetreat = true;
@@ -1300,7 +1305,7 @@ namespace Sigilbound.Client
                 // Titan cinematics and the lair reveal: the HUD steps aside (a skip hint during the arrivals).
                 if (_revealTitle != null) DrawRevealTitle();
                 if (_puzzleCam && !string.IsNullOrEmpty(_banner)) Ui.Text(new Rect(0, Ui.Safe.yMax - 76, Ui.W, 30), _banner, 19, Palette.Gold, FontStyle.Bold, TextAnchor.MiddleCenter, false, true); // Hell's Puzzle's subtitle over its close-up
-                if (_skippable) Ui.Text(new Rect(0, Ui.Safe.yMax - 40, Ui.W, 28), "Tap to skip", 13, new Color(1, 1, 1, 0.7f), FontStyle.Normal, TextAnchor.MiddleCenter);
+                if (_skippable && !App.ShotNoHints) Ui.Text(new Rect(0, Ui.Safe.yMax - 40, Ui.W, 28), "Tap to skip", 13, new Color(1, 1, 1, 0.7f), FontStyle.Normal, TextAnchor.MiddleCenter);
                 return;
             }
             DrawSlimHud();
@@ -1335,10 +1340,10 @@ namespace Sigilbound.Client
                 ? new[] { $"Turn {Mathf.Min(_b.BossTurns + 1, TitanTurns)}/{TitanTurns}   {clock}" }
                 : new[] { $"{wave}Round {_b.Round}{enr}   {clock}", $"Round {_b.Round}{enr}   {clock}", $"R{_b.Round}{(st > 0 ? $" · x{st}" : "")}   {clock}", clock })
             {
-                _gc.text = cand; pill = cand;
+                _gc.text = Loc.Show(cand); pill = cand;   // measure what Ui.Text will draw (English: the same string)
                 if (Ui.Label(BattleText, null, FontStyle.Bold).CalcSize(_gc).x + 22 <= maxPw) break;
             }
-            _gc.text = pill;
+            _gc.text = Loc.Show(pill);
             float pw = Mathf.Min(maxPw, Ui.Label(BattleText, null, FontStyle.Bold).CalcSize(_gc).x + 22);
             var pr = new Rect(left + bs + 8, top + (bs - 24) / 2, pw, 24);
             // Opaque enough that a bright sky disc behind it can't wash the words out (UI_LAYOUT.md rule 8).
@@ -1360,7 +1365,7 @@ namespace Sigilbound.Client
             if (portrait) hudBottom += 30;
             if (banner.Length > 0)
             {
-                _gc.text = banner;
+                _gc.text = Loc.Show(banner);
                 float room = portrait ? right - left : au.x - pr.xMax - 24;
                 float bw = Mathf.Min(room, Ui.Label(15, null, FontStyle.Bold).CalcSize(_gc).x + 48);
                 var br = portrait ? new Rect(Ui.W / 2 - bw / 2, top + bs + 4, bw, 26) : new Rect(Ui.W / 2 - bw / 2, top + (bs - 26) / 2, bw, 26);
@@ -1444,6 +1449,7 @@ namespace Sigilbound.Client
         {
             bool climbing = _climbPending;
             AutoClimb.SetReplay(G.S.settings, !G.S.settings.autoReplay); App.Save(); // Replay on turns Auto Climb off
+            if (G.S.settings.autoReplay) TelemetryHooks.Feature("auto_replay");
             App.Toast(G.S.settings.autoReplay ? "Replay on: the stage starts again after each win" : "Replay off");
             if (climbing && G.S.settings.autoReplay) { StopClimb(ClimbStop.ByPlayer); return; }
             // On at a campaign victory screen: the stage starts again after the usual pause.
@@ -1455,6 +1461,7 @@ namespace Sigilbound.Client
         {
             if (Climbing) { App.Toast("Auto stays on while Auto Climb is on"); return; }
             G.S.settings.auto = !G.S.settings.auto; App.Save();
+            if (G.S.settings.auto) TelemetryHooks.Feature("auto_battle");
         }
 
         // The Retreat? dialog paused the fight itself: once it closes without a retreat, play resumes at the battle speed.
@@ -1516,11 +1523,16 @@ namespace Sigilbound.Client
         // height grows when the footer stacks (the switches over the buttons on narrow screens).
         void ShowResults(string title, ResultsSpec spec)
         {
-            float w = UiLayout.ModalWidth(Ui.SafeContent().width, App.WideModalW) - 32, tap = Mathf.Max(44, Ui.Tap);
+            float tap = Mathf.Max(44, Ui.Tap), maxW = UiLayout.ResultsMaxW(Ui.FullW, tap, Ui.Landscape);
+            float w = UiLayout.ModalWidth(Ui.SafeContent().width, maxW) - 32;
             var foot = UiLayout.ResultsFooter(new Box(0, 0, w, 400), ToggleCount, spec.Buttons.Count, tap);
             float extra = foot.Height - tap + (spec.Note != null ? 18 : 0);
-            float h = Ui.Landscape ? Mathf.Min(Ui.H - 24, ResultsHeight + extra) : Mathf.Min(Ui.H - 40, 420 + extra + allyCount * 54);
-            App.Modal(title, h, r => DrawResults(r, spec), App.WideModalW);
+            // Portrait: the card is as tall as what it holds (modal chrome 72, the banner and tag lines, the rewards strip, one
+            // 56-unit row per hero, the footer), so it no longer leaves a tall empty band above the switches (FTUE review) and,
+            // centred, keeps clear of the battle HUD at the top.
+            float portraitH = UiLayout.ResultsPortraitH(allyCount, foot.Height, spec.Note != null);
+            float h = Ui.Landscape ? Mathf.Min(Ui.H - 24, ResultsHeight + extra) : Mathf.Min(Ui.H - 40, portraitH);
+            App.Modal(title, h, r => DrawResults(r, spec), maxW);
         }
         int allyCount => _b?.Allies.Count ?? 4;
 
@@ -1605,10 +1617,10 @@ namespace Sigilbound.Client
                     if (!Portraits.Thumb(crest, u.Template.Id, rar)) Ui.ElementBadge(crest, u.El, rar);
                     if (!u.Alive) { Ui.Round(crest, new Color(0, 0, 0, 0.55f), null, Mathf.RoundToInt(crest.width / 2)); Icons.Draw(new Rect(crest.center.x - 9, crest.center.y - 9, 18, 18), Icon.Skull, Palette.Bad); }
                     float tx = crest.xMax + 8, tw = row.width * 0.42f;
-                    Ui.Text(new Rect(tx, row.y + 2, tw, rh * 0.5f), u.Template.ShortName + (u == mvp ? "  " + Ui.ColorTag("MVP", Palette.Gold) : ""), 13, u.Alive ? Palette.Text : Palette.Dim, FontStyle.Bold, TextAnchor.LowerLeft);
+                    Ui.Text(new Rect(tx, row.y + 2, tw, rh * 0.5f - 3), u.Template.ShortName + (u == mvp ? "  " + Ui.ColorTag("MVP", Palette.Gold) : ""), 13, u.Alive ? Palette.Text : Palette.Dim, FontStyle.Bold, TextAnchor.LowerLeft);
                     var phs = u.Ally ? G.HeroByUid(u.HeroUid) : null; bool pcap = phs != null && phs.level >= MaxLevelFor(phs.stars);
                     long pgain = phs != null && win && reward != null ? XpGained(u, reward.Xp) : 0;
-                    Ui.Text(new Rect(tx, row.y + rh * 0.5f, tw, rh * 0.5f - 2), levelled ? Ui.ColorTag($"Level Up! Lv {up.Value.level}", Palette.Good) : pcap ? $"Lv {phs.level} · {Ui.ColorTag("Max level", Palette.Gold)}" : pgain > 0 ? $"Lv {u.Level} · +{Ui.Fmt(pgain)} XP" : $"Lv {u.Level}", 11, Palette.Hex("#c9b896"), FontStyle.Normal, TextAnchor.UpperLeft);
+                    Ui.Text(new Rect(tx, row.y + rh * 0.5f + 1, tw, rh * 0.5f - 3), levelled ? Ui.ColorTag($"Level Up! Lv {up.Value.level}", Palette.Good) : pcap ? $"Lv {phs.level} · {Ui.ColorTag("Max level", Palette.Gold)}" : pgain > 0 ? $"Lv {u.Level} · +{Ui.Fmt(pgain)} XP" : $"Lv {u.Level}", 11, Palette.Hex("#c9b896"), FontStyle.Normal, TextAnchor.UpperLeft);
                     if (u == mvp) Icons.Draw(new Rect(crest.xMax - 12, crest.y - 4, 14, 14), Icon.Crown, Palette.Gold);
                     float sx = tx + tw + 6, sw = row.xMax - 10 - sx;
                     Icons.Draw(new Rect(sx, row.y + 6, 13, 13), Icon.Sword, Palette.Bad);

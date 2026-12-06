@@ -4,6 +4,9 @@
 // The proposed numbers are the design's. Everything is an engaged free player's expected income; assumptions are in PROFILES.
 // No game code reads this file; when the design is built, Tests~ gets a C# copy of the totals as a guard.
 
+import { fileURLToPath } from 'node:url';
+import { resolve as resolvePath } from 'node:path';
+
 const CUR = ['gold', 'essence', 'worn', 'mystic', 'radiant', 'tome'];
 const z = () => Object.fromEntries(CUR.map(c => [c, 0]));
 const add = (a, b, k = 1) => { for (const c of CUR) a[c] += (b[c] || 0) * k; return a; };
@@ -262,8 +265,56 @@ const mid = renownPerDay(PROFILES['Month 1 (day 30)']);
 for (const L of [5, 10, 20, 30, 50, 75, 100]) P(`| ${L} | ${fmt(renownTotal(L))} | ${fmt(renownTotal(L) / 300)} | ${fmt(renownTotal(L) / mid)} |`);
 P('');
 
+// ---------- build stages: before and after (each stage quotes its own change; RETENTION.md section 8) ----------
+// R1 adds the weekly and monthly quests; R2 swaps the 7-day login cycle for the calendar page and adds Renown level
+// rewards (calendar heroes are counted apart: 5 heroes over 120 login days). Market and Hunts (R3, R4) are left out.
+function stageDaily(p, stage) {
+  const d = todayDaily(p);
+  if (stage >= 1) {
+    const wk = p.weeklyDone >= 8 ? weeklySum : WEEKLY.filter(q => !['w_arena15', 'w_all', 'w_dungeon9'].includes(q.id)).slice(0, p.weeklyDone).reduce((a, q) => add(a, q.r), z());
+    add(d, wk, 1 / 7);
+    if (p.monthlyDone >= 7) add(d, monthlySum, 1 / 30);
+  }
+  if (stage >= 2) {
+    for (const r of LOGIN_CYCLE) add(d, r, -1 / 7);
+    add(d, pageSum, 1 / 30);
+    const rd = renownPerDay(p);
+    let L = 1; while (renownTotal(L + 1) <= rd * p.renownDay) L++;
+    let L30 = 1; while (renownTotal(L30 + 1) <= rd * (p.renownDay + 30)) L30++;
+    add(d, renownRewardsBetween(L, L30), 1 / 30);
+  }
+  return d;
+}
+// Pillar 4 (ORG.md: "the economy sim shows a free player a power step every session"; proposed ECONOMY_STANDARD 2):
+// steps a free player can afford per session, 3 sessions a day. Gold buys hero levels (training, 2 XP a gold, at the
+// stage level); Tomes buy skill levels (2.5 Tomes each on average); shards buy new Rare-or-better heroes (a Mystic or
+// Radiant summon always is; a Worn summon 30% of the time). Gold steps always pass, so the scarce steps are shown too.
+const SESSIONS = 3;
+function powerSteps(p, d) {
+  const L = stageLevel(p.stage), levelGold = (50 + L * L * 12) / 2;
+  const scarce = d.tome / 2.5 + d.mystic + d.radiant + d.worn * 0.3;
+  return { all: (d.gold / levelGold + scarce) / SESSIONS, scarce: scarce / SESSIONS };
+}
+P('## Build stages: before and after (per day, market and Hunts left out)\n');
+P('Stage R2 (login calendar and Renown) against the build before it (R1: weekly and monthly quests on top of today). Calendar heroes come on top: Selene and Lucan in the first 30 login days, three Legendaries by day 120.\n');
+P('| Player | Build | Gold | Essence | Worn | Mystic | Radiant | Tome | Power steps a session (scarce only) |\n|---|---|---|---|---|---|---|---|---|');
+for (const [name, p] of Object.entries(PROFILES)) {
+  for (const [label, st] of [['today (no retention)', 0], ['before R2 (R1 built)', 1], ['after R2', 2]]) {
+    const d = stageDaily(p, st), ps = powerSteps(p, d);
+    P(`| ${st === 0 ? name : ''} | ${label} | ${CUR.map(c => fmt(d[c])).join(' | ')} | ${fmt(ps.all)} (${fmt(ps.scarce)}) |`);
+  }
+  const b = stageDaily(p, 1), a = stageDaily(p, 2);
+  P(`| | R2 change | ${CUR.map(c => (a[c] - b[c] >= 0 ? '+' : '') + fmt(a[c] - b[c])).join(' | ')} | Mystic ${ratio(a.mystic, b.mystic)}, Radiant ${ratio(a.radiant, b.radiant)}, Tome ${ratio(a.tome, b.tome)} |`);
+}
+P('');
+const p4 = Object.entries(PROFILES).map(([n, p]) => [n, powerSteps(p, stageDaily(p, 2))]);
+P(`Pillar 4 check (after R2): ${p4.every(([, s]) => s.all >= 1) ? 'PASS' : 'FAIL'}, every reference player affords at least one power step a session (${p4.map(([n, s]) => `${n.split(' (')[0]} ${fmt(s.all)}`).join(', ')}); scarce-currency steps a session: ${p4.map(([, s]) => fmt(s.scarce)).join(' / ')}.\n`);
+
 P('## Pace check: scarce-currency income ratio (with retention / today)\n');
 P('| Player | Mystic | Radiant | Tome | Fodder | Legendaries |\n|---|---|---|---|---|---|');
 for (const s of summary) P(`| ${s.name} | ${ratio(s.after.mystic, s.today.mystic)} | ${ratio(s.after.radiant, s.today.radiant)} | ${ratio(s.after.tome, s.today.tome)} | ${ratio(s.fa, s.ft)} | ${ratio(s.la, s.lt)} |`);
 P('');
-console.log(out.join('\n'));
+// liveops-econ.mjs imports the per-profile results; run directly, this prints the report as before.
+export const SUMMARY = summary;
+export { PROFILES };
+if (process.argv[1] && fileURLToPath(import.meta.url) === resolvePath(process.argv[1])) console.log(out.join('\n'));
