@@ -2276,3 +2276,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: when adding text to a modal, work out its height against the shortest shape (landscape phone safe height), not the phone-portrait tour, and look at `matrix/*-land/` in the smoke artifact. A modal with an image should size the image from `Ui.Safe.height`.
 - Related: L004, L164
 - Evidence: unity/Assets/Sigilbound/Client/OrchardScreen.cs AwakenMythical; App.cs Modal (box placement); stage 17 smoke run 47545352077 matrix/*-land/20-matrix-orchard-mythical.png
+
+## L226 - An untrim on the trim list missed trims baked into the committed GLBs (decimate-hd.mjs)
+- Status: solved
+- Systems: hero-models
+- Symptom: the owner chose "no trims below Legendary" (2026-12-05), and the trim stack took every non-Legendary hero off rarity_bands.json "decimate". But Rook (12.0k) and Bastian (18.8k) still shipped trimmed, and so did Ysabeau (18.8k).
+- Cause: a must-fix commit (65c1da93, 2026-12-03) had trimmed their committed GLBs in place with decimate-hd.mjs, before the trim list existed. The list only controls prepare-models' trim of the shipped copy, so removing a hero from it can't restore a mesh that is already smaller in git. The same commit also baked piece fixes into those GLBs (piece_seat rigid/adopt) and re-baked their AO.
+- Fix: #215 restores Rook and Bastian from 65c1da93^, re-runs piece_seat.mjs for each (Rook's spearhead rigid on thigh_r, Bastian's studs adopt the surface weights), re-bakes AO, and raises their lines to the real-build values (run 47595434768; frames reviewed, the faults seen are in main's trimmed models too). Ysabeau is rebuilt untrimmed on the hair chain (#127).
+- Prevention: to undo trims, also search git for in-place trims: `git log -S"decimate-hd"` and GLB size drops with "band" or "trim" in the message. Restore from the commit before the trim, then re-apply that commit's other model fixes, not just the trim.
+- Related: L149 (trim stack), L129
+- Evidence: 65c1da93; #215 (aaa/untrim-rook-bastian); run 47595434768
