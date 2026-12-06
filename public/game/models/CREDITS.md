@@ -103,7 +103,7 @@ image and mesh (fal.ai `fal-ai/nano-banana`, the portrait concept as reference; 
 Remodel wave 1 (2026-12-04): Hask the Unbowed, Pell Cinderbrook, Ysolde Emberlash, Sister Wren, Kettle Gravejaw and Mira
 Saltwhistle the same way (concepts from their portraits with fal.ai `fal-ai/nano-banana`, owner picks; a base body and each held
 item its own image and fal.ai `fal-ai/trellis` mesh); Ysolde's flail chains are procedural links; same terms.
-Gown wave G1 (2026-12-05): Aurelia Sunwarden, Imogen, Liora, Hilde and Lyra the same way (bodies, held items, helms and skirt swatches each their own fal.ai `fal-ai/nano-banana` image; meshes with fal.ai `fal-ai/trellis`; skirts procedural from the swatch); same terms.
+Gown wave G1 (2026-12-05): Aurelia Dawnwarden, Imogen, Liora Tidesinger, Hilde and Lyra Starglass the same way (bodies, held items, helms and skirt swatches each their own fal.ai `fal-ai/nano-banana` image; meshes with fal.ai `fal-ai/trellis`; skirts procedural from the swatch); same terms.
 Remodel wave R1 (repairs, 2026-12-04): Marrow Cinderhulk, Fennick Sootpaw, Astrid Windrider and Caspian Deepwell the same
 way (concepts from their portraits with fal.ai `fal-ai/nano-banana`, owner picks; a base body and each separate part - Fennick's
 rocket pack and pole, Marrow's pillar, Astrid's glider wings and spear, Caspian's trident - its own image and fal.ai `fal-ai/trellis`
