@@ -105,6 +105,10 @@ Shader "Sigilbound/CharacterPainted"
             // Night edge glow (Client/NightLights, step 151): extra element-colour rim all round the silhouette at night.
             // 0 by day, so day battles look the same.
             float _SigilNightRim;
+            // Night metal (owner must-fix 2026-12-02: Ulfgar's blade turned white at night): 1 on night stops (Client/NightLights),
+            // 0 by day and when never set. The metal terms below are a fixed warm studio light; at night they become a faint
+            // moonlit blue, or steel glares white against a dark scene.
+            float _SigilEnvNight;
             // Smoke-tour A/B only (ShotsMode MapsTour): 1 draws the pre-step-154 look (the mesh's constant tangent, no AO map)
             // so one build shoots matched before/after frames. 0 in play: Shader.SetGlobalFloat is never called outside the tour.
             float _SigilPre154;
@@ -207,7 +211,8 @@ Shader "Sigilbound/CharacterPainted"
                 float spec = pow(saturate(dot(n, h)), specPow) * smooth * (specPow + 8.0) / 64.0;
                 float3 specCol = lerp(float3(0.04, 0.04, 0.04), albedo, metal);
                 col += specCol * light.color * spec * atten * saturate(ndl * 4.0);
-                col += albedo * metal * lerp(float3(0.29, 0.23, 0.19), float3(0.81, 0.88, 1.0), n.y * 0.5 + 0.5) * 0.25 * ao;
+                float3 envNight = lerp(float3(1.0, 1.0, 1.0), float3(0.16, 0.19, 0.27), _SigilEnvNight);
+                col += albedo * metal * lerp(float3(0.29, 0.23, 0.19), float3(0.81, 0.88, 1.0), n.y * 0.5 + 0.5) * 0.25 * ao * envNight;
                 // --- metal reflection: a studio environment in the reflected direction (bright sky, a hot horizon
                 // band, dark ground), tinted by the metal's own colour; cloth and skin (mask R 0) get nothing. ---
                 {
@@ -215,6 +220,7 @@ Shader "Sigilbound/CharacterPainted"
                     float up = r.y * 0.5 + 0.5;
                     float3 env = lerp(_EnvGround.rgb, _EnvSky.rgb, smoothstep(0.35, 0.75, up));
                     env += _EnvSky.rgb * 1.2 * pow(saturate(1.0 - abs(r.y - 0.12) * 4.0), 4.0);
+                    env *= envNight;
                     float fres = 0.6 + 0.4 * pow(1.0 - saturate(dot(n, v)), 3.0);
                     col += lerp(float3(0.04, 0.04, 0.04), albedo, metal) * env * fres * metal * (0.3 + 0.7 * smooth) * _EnvStrength * ao;
                 }

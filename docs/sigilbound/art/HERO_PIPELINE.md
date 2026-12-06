@@ -280,7 +280,7 @@ body, no torn skin, no floor sinking (L046/L125).
 ### P4 Materials and readability
 Checklist: albedo clean, with no baked lighting fighting the game light. No seam (seam criterion, P0), judged at the
 hero-page close-up. No generator-grey texels on any face a camera
-can see (L166). Metal reads as metal (mask maps). Hair fades at its edges (fine fade). Dark heroes read under the game
+can see (L228). Metal reads as metal (mask maps). Hair fades at its edges (fine fade). Dark heroes read under the game
 light by day and night (L104, NIGHT_LIGHTING.md). AO and normal maps are baked on the final mesh.
 
 ### P5 Actions

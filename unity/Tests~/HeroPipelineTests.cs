@@ -65,7 +65,7 @@ static class HeroPipelineTests
         check(Problems(Header + Row("a", "P3", "PASS,PASS,-,-,-,-", "GO"), new[] { "a" }).Any(p => p.Contains("owner GO before every phase passed")), "pipeline: the owner rules on the final step only");
         check(Problems(Header + Row("a", "P1", none, "-", "sent back"), new[] { "a" }).Any(p => p.Contains("sent_back must read")), "pipeline: a sent_back cell names its route");
 
-        // a reverse copy (solid_fill's two-sided faces) is the same surface for the tear measure: measured once (L166)
+        // a reverse copy (solid_fill's two-sided faces) is the same surface for the tear measure: measured once (L228)
         {
             var quad = new float[] { 0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0 };
             var tris = new[] { 0, 1, 2, 0, 2, 3, 4, 6, 5, 4, 7, 6 };
