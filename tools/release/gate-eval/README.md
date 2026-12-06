@@ -128,6 +128,10 @@ trim-sheets/rootcause); they were not re-run here, so there is no run time yet, 
 - Kasimir (365) was re-reviewed at 3x and is clean in game. Offline it is one blob where a thin emblem piece sits a
   hair above his tabard and its edge shifts with the trim; it does not show in the real build. Filters the trim team
   tried to drop him (newly visible piece was hidden within 4 or 8 px) also drop Rowan and Kaito, so the plain check stays.
+- **Later sets, same rule (worst view of 10 blocks or more):** Epics set 2: Rowan 82 and Kaito 11 flagged (both damaged),
+  Thrain, Ottavia, Selene 0 (clean), Kasimir 365 (clean: false alarm). The last six Legendaries: Solenne 130 flagged (damaged,
+  a 3x6 px sleeve fleck), Ondessa, Pyrrhus, Stormbearer, Ulfgar, Wick 0 (all clean). On these 12 heroes: 3 of 3 catches,
+  1 of 9 false alarms. Still a finder; the by-eye review clears heroes.
 - Next: run it in the tool on the game's own frames (more poses), and re-shoot the first-round flags after their lock re-trim.
 
 ## Score on 2026-12-05, fifth count (63 cases: 16 FAIL, 47 PASS)
