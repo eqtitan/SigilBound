@@ -12,7 +12,7 @@ namespace Sigilbound.Client
     [DefaultExecutionOrder(130)]   // after the animation (HumanoidRig -50), before body physics (150) and springs (200)
     public sealed class PropDropLayer : MonoBehaviour
     {
-        public string Report;   // the last laid prop (ShotsMode logs it per lying frame)
+        public string Report, ShieldReport;   // the last laid prop and shield (ShotsMode logs them per lying frame)
         CharacterView _v; HeroModel _m; Transform _hand; Vector3 _axis, _side, _heading; float _reach, _back, _w; bool _ok, _measured, _hasHeading;
         Transform[] _body; string _handSide;   // body capsules' bones (PropDrop.Rest keeps the prop out of the body)
         // worn pieces (PropDrop.Accessories): bone, mode, its axis in the bone's frame and length (Swing), the flight's progress (Fly)
@@ -31,7 +31,7 @@ namespace Sigilbound.Client
         {
             if (_v == null) _v = GetComponent<CharacterView>();
             if (_v == null || _m == _v.Hero) return;
-            _m = _v.Hero; _ok = false; _measured = false; _accs.Clear(); _accBound = false; _body = null; _hasHeading = false; _arms.Clear(); _shieldMeasured = false; _shieldArm = null;
+            _m = _v.Hero; _ok = false; _measured = false; _accs.Clear(); _accBound = false; _body = null; _capR = null; _hasHeading = false; _arms.Clear(); _shieldMeasured = false; _shieldArm = null;
         }
 
         // The long prop in either hand, from the skinned meshes: the hand with the most vertices past PropDrop.MinFar wins.
@@ -129,8 +129,11 @@ namespace Sigilbound.Client
                 }
                 else if (e > 0.001f)
                 {
-                    var cur = a.Bone.localToWorldMatrix.MultiplyVector(a.Axis).normalized;
                     var side = Vector3.Dot(a.Bone.position - root.position, root.right) >= 0 ? root.right : -root.right;
+                    float floor = root.position.y + (float)PropDrop.AccRest * scale;
+                    if (a.Bone.position.y < floor)   // a pivot under the floor: lift it onto the floor and out beside the body
+                        a.Bone.position += (Vector3.up * (floor - a.Bone.position.y) + side * (float)PropDrop.SwingOut * scale) * e;
+                    var cur = a.Bone.localToWorldMatrix.MultiplyVector(a.Axis).normalized;
                     float y = a.Bone.position.y - root.position.y;
                     var t = PropDrop.Lay(new V3(side.x, side.y, side.z), new V3(side.x, side.y, side.z), y, a.Reach * scale);
                     var target = new Vector3((float)t.X, (float)t.Y, (float)t.Z);
@@ -147,6 +150,39 @@ namespace Sigilbound.Client
             ("upperarm_l", "lowerarm_l", 0.06f), ("upperarm_r", "lowerarm_r", 0.06f), ("lowerarm_l", "hand_l", 0.05f), ("lowerarm_r", "hand_r", 0.05f),
         };
         readonly List<PropDrop.Seg> _segs = new List<PropDrop.Seg>();
+        float[] _capR;   // measured radii (mesh units), PropDrop.CapRadius
+        void MeasureCaps()
+        {
+            _capR = new float[Caps.Length];
+            var dists = new List<double>[Caps.Length];
+            foreach (var smr in _m.Root.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            {
+                var mesh = smr.sharedMesh; if (mesh == null || !mesh.isReadable) continue;
+                var bones = smr.bones; var bp = mesh.bindposes;
+                int Index(string n) { for (int i = 0; i < bones.Length; i++) if (bones[i] != null && string.Equals(bones[i].name, n, System.StringComparison.OrdinalIgnoreCase)) return i; return -1; }
+                Vector3 J(int i) => bp[i].inverse.MultiplyPoint3x4(Vector3.zero);
+                var verts = mesh.vertices; var bw = mesh.boneWeights;
+                for (int c = 0; c < Caps.Length; c++)
+                {
+                    int ia = Index(Caps[c].a); if (ia < 0) continue;
+                    Vector3 pa = J(ia), pb;
+                    if (Caps[c].b == "head+") { int ineck = Index("neck_01"); if (ineck < 0) continue; pb = pa + (pa - J(ineck)); }
+                    else { int ib = Index(Caps[c].b); if (ib < 0) continue; pb = J(ib); }
+                    var list = dists[c] ?? (dists[c] = new List<double>());
+                    for (int v = 0; v < verts.Length && v < bw.Length; v++)
+                    {
+                        var w = bw[v]; int b = w.boneIndex0; float top = w.weight0;
+                        if (w.weight1 > top) { top = w.weight1; b = w.boneIndex1; }
+                        if (w.weight2 > top) { top = w.weight2; b = w.boneIndex2; }
+                        if (w.weight3 > top) { b = w.boneIndex3; }
+                        if (b != ia) continue;
+                        var ab = pb - pa; float t = Mathf.Clamp01(Vector3.Dot(verts[v] - pa, ab) / Mathf.Max(1e-8f, ab.sqrMagnitude));
+                        list.Add((verts[v] - (pa + ab * t)).magnitude);
+                    }
+                }
+            }
+            for (int c = 0; c < Caps.Length; c++) _capR[c] = (float)PropDrop.CapRadius(dists[c], Caps[c].r);
+        }
         // a bone by name, any case: image-to-3D rigs name the head "Head" (Maelis, Wynn), the kit rigs "head"; the Maelis build
         // 7086b662 + fix found no head capsule, so the trident still lay over her face
         static Transform Bone(Transform root, string name)
@@ -157,6 +193,7 @@ namespace Sigilbound.Client
         }
         List<PropDrop.Seg> Body(float scale)
         {
+            if (_capR == null) MeasureCaps();
             if (_body == null)
             {
                 _body = new Transform[Caps.Length * 2];
@@ -174,7 +211,7 @@ namespace Sigilbound.Client
                 Vector3 a = A.position, b;
                 if (Caps[i].b == "head+") { var n = _body[4]; b = n != null ? a + (a - n.position) : a + A.up * 0.1f * scale; }   // the skull above the neck
                 else { var B = _body[i * 2 + 1]; if (B == null) continue; b = B.position; }
-                _segs.Add(new PropDrop.Seg(new V3(a.x, a.y, a.z), new V3(b.x, b.y, b.z), Caps[i].r * scale));
+                _segs.Add(new PropDrop.Seg(new V3(a.x, a.y, a.z), new V3(b.x, b.y, b.z), (_capR[i] + (float)PropDrop.Clearance) * scale));
             }
             return _segs;
         }
@@ -239,6 +276,28 @@ namespace Sigilbound.Client
             if (Vector3.Dot(nP, uP) < 0) uP = -uP;   // face up or face down, whichever is the smaller turn
             float ang = Vector3.SignedAngle(nP, uP, a);
             _shieldArm.rotation = Quaternion.AngleAxis(ang * e, a) * _shieldArm.rotation;
+            var n2 = _shieldArm.localToWorldMatrix.MultiplyVector(_shieldN).normalized;
+            ShieldReport = $"shield={Mathf.Acos(Mathf.Clamp01(Mathf.Abs(n2.y))) * Mathf.Rad2Deg:0} armUp={Mathf.Asin(Mathf.Clamp(a.y, -1, 1)) * Mathf.Rad2Deg:0} twist={ang * e:0}";   // shield 0 = its face level
+        }
+
+        // Swing the prop arm out along the floor (PropDrop.ArmSwings) to where the prop can lie clear of the body; true if it moved.
+        bool SwingArm(float scale, List<PropDrop.Seg> body, Vector3 had, Vector3 side, float e)
+        {
+            if (_handSide == null || !_arms.TryGetValue(_handSide, out var arm) || arm.up == null) return false;
+            var rest = arm.up.rotation; double bestCost = double.MaxValue; float bestYaw = 0;
+            foreach (var yaw in PropDrop.ArmSwings)
+            {
+                arm.up.rotation = Quaternion.AngleAxis((float)yaw, Vector3.up) * rest;
+                var hp = _hand.position; if (hp.y < transform.position.y + (float)PropDrop.HandRest * scale) { arm.up.rotation = rest; LiftHand(_handSide, 1f); hp = _hand.position; }
+                var (_, inn) = PropDrop.RestBest(new V3(hp.x, hp.y, hp.z), transform.position.y, new V3(had.x, had.y, had.z), new V3(side.x, side.y, side.z), _reach * scale, _back * scale, body, scale);
+                double cost = inn + PropDrop.SwingCost * System.Math.Abs(yaw);
+                if (cost < bestCost - 1e-9) { bestCost = cost; bestYaw = (float)yaw; }
+                arm.up.rotation = rest;
+            }
+            if (Mathf.Abs(bestYaw) < 0.5f) return false;
+            arm.up.rotation = Quaternion.AngleAxis(bestYaw * e, Vector3.up) * rest;
+            LiftHand(_handSide, e);
+            return true;
         }
 
         void LateUpdate()
@@ -263,8 +322,14 @@ namespace Sigilbound.Client
             var side = transform.right; var hp = _hand.position;
             // keep the heading it had while it stays down (no flicker between equal choices); a frozen frame starts from the clip
             var had = _hasHeading && !_m.Posed ? _heading : a;
+            var body = Body(scale);
             var t = PropDrop.Rest(new V3(hp.x, hp.y, hp.z), transform.position.y, new V3(had.x, had.y, had.z), new V3(side.x, side.y, side.z),
-                _reach * scale, _back * scale, Body(scale), scale);
+                _reach * scale, _back * scale, body, scale);
+            if (PropDrop.Inside(new V3(hp.x, hp.y, hp.z), t, _reach * scale, _back * scale, body, scale) > PropDrop.SwingFrom && SwingArm(scale, body, had, side, ease))
+            {
+                a = _hand.localToWorldMatrix.MultiplyVector(_axis).normalized; hp = _hand.position;
+                t = PropDrop.Rest(new V3(hp.x, hp.y, hp.z), transform.position.y, new V3(had.x, had.y, had.z), new V3(side.x, side.y, side.z), _reach * scale, _back * scale, body, scale);
+            }
             var target = new Vector3((float)t.X, (float)t.Y, (float)t.Z);
             _heading = target; _hasHeading = true;
             var turn = Quaternion.FromToRotation(a, target);
