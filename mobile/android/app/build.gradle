@@ -4,7 +4,7 @@ android {
     namespace = "com.sigilbound.game"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "com.sigilbound.game"
+        applicationId "com.sigilbound.web" // retired test app; never the Play id com.sigilbound.game (L031)
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         // Set by CI from public/game/version.js and the build number; local builds use these defaults.

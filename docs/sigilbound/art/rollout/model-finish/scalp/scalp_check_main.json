@@ -1,0 +1,2402 @@
+[
+ {
+  "hero": "abel",
+  "worst_view": "back",
+  "bare_share": 0.204,
+  "bare_cm2": 169.0,
+  "skin": [
+   0.392,
+   0.275,
+   0.19
+  ],
+  "face_covered": false,
+  "method": "skin mesh + colour",
+  "shell_high_cm": 2.9,
+  "flagged": true
+ },
+ {
+  "hero": "aelira",
+  "worst_view": "left",
+  "bare_share": 0.308,
+  "bare_cm2": 357.1,
+  "skin": [
+   0.341,
+   0.383,
+   0.423
+  ],
+  "face_covered": false,
+  "method": "skin mesh + colour",
+  "shell_high_cm": 6.8,
+  "flagged": true
+ },
+ {
+  "hero": "agathe",
+  "worst_view": "left",
+  "bare_share": 0.0,
+  "bare_cm2": 0.0,
+  "skin": [
+   0.478,
+   0.359,
+   0.273
+  ],
+  "face_covered": false,
+  "method": "skin mesh + colour",
+  "shell_high_cm": 6.9,
+  "flagged": false
+ },
+ {
+  "hero": "aldric",
+  "worst_view": "",
+  "bare_share": 0.0,
+  "bare_cm2": 0.0,
+  "skin": [
+   0.345,
+   0.242,
+   0.173
+  ],
+  "face_covered": true,
+  "method": "skin mesh + colour",
+  "shell_high_cm": -8.8,
+  "flagged": false
+ },
+ {
+  "hero": "amber",
+  "worst_view": "back",
+  "bare_share": 0.248,
+  "bare_cm2": 227.7,
+  "skin": [
+   0.455,
+   0.346,
+   0.229
+  ],
+  "face_covered": false,
+  "method": "skin mesh + colour",
+  "shell_high_cm": 2.4,
+  "flagged": true
+ },
+ {
+  "hero": "ambrose",
+  "worst_view": "",
+  "bare_share": 0.0,
+  "bare_cm2": 0.0,
+  "skin": [
+   0.466,
+   0.38,
+   0.311
+  ],
+  "face_covered": true,
+  "method": "skin mesh + colour",
+  "shell_high_cm": null,
+  "flagged": false
+ },
+ {
+  "hero": "ansel",
+  "worst_view": "back",
+  "bare_share": 0.529,
+  "bare_cm2": 321.1,
+  "skin": [
+   0.443,
+   0.371,
+   0.287
+  ],
+  "face_covered": false,
+  "method": "skin mesh + colour",
+  "shell_high_cm": null,
+  "flagged": true
+ },
+ {
+  "hero": "ashmira",
+  "worst_view": "left",
+  "bare_share": 0.005,
+  "bare_cm2": 1.9,
+  "skin": [
+   0.589,
+   0.229,
+   0.234
+  ],
+  "face_covered": false,
+  "method": "colour",
+  "shell_high_cm": null,
+  "flagged": false
+ },
+ {
+  "hero": "astrid",
+  "worst_view": "left",
+  "bare_share": 0.041,
+  "bare_cm2": 17.8,
+  "skin": [
+   0.672,
+   0.458,
+   0.401
+  ],
+  "face_covered": false,
+  "method": "colour",
+  "shell_high_cm": null,
+  "flagged": false
+ },
+ {
+  "hero": "augustin",
+  "worst_view": "back",
+  "bare_share": 0.439,
+  "bare_cm2": 1068.8,
+  "skin": [
+   0.286,
+   0.189,
+   0.109
+  ],
+  "face_covered": false,
+  "method": "colour",
+  "shell_high_cm": null,
+  "flagged": true
+ },
+ {
+  "hero": "aurelia",
+  "worst_view": "back",
+  "bare_share": 0.236,
+  "bare_cm2": 233.8,
+  "skin": [
+   0.461,
+   0.334,
+   0.213
+  ],
+  "face_covered": false,
+  "method": "skin mesh + colour",
+  "shell_high_cm": 2.4,
+  "flagged": true
+ },
+ {
+  "hero": "auren",
+  "worst_view": "right",
+  "bare_share": 0.099,
+  "bare_cm2": 79.9,
+  "skin": [
+   0.44,
+   0.413,
+   0.357
+  ],
+  "face_covered": false,
+  "method": "skin mesh + colour",
+  "shell_high_cm": 1.0,
+  "flagged": false
+ },
+ {
+  "hero": "aurex",
+  "worst_view": "right",
+  "bare_share": 0.989,
+  "bare_cm2": 330.6,
+  "skin": [
+   0.746,
+   0.593,
+   0.348
+  ],
+  "face_covered": false,
+  "method": "colour",
+  "shell_high_cm": null,
+  "flagged": true
+ },
+ {
+  "hero": "aveline",
+  "worst_view": "left",
+  "bare_share": 0.574,
+  "bare_cm2": 405.9,
+  "skin": [
+   0.71,
+   0.578,
+   0.497
+  ],
+  "face_covered": false,
+  "method": "colour",
+  "shell_high_cm": null,
+  "flagged": true
+ },
+ {
+  "hero": "azura",
+  "worst_view": "back",
+  "bare_share": 0.328,
+  "bare_cm2": 360.4,
+  "skin": [
+   0.357,
+   0.235,
+   0.154
+  ],
+  "face_covered": false,
+  "method": "skin mesh + colour",
+  "shell_high_cm": 6.7,
+  "flagged": true
+ },
+ {
+  "hero": "barley",
+  "worst_view": "left",
+  "bare_share": 0.2,
+  "bare_cm2": 221.8,
+  "skin": [
+   0.684,
+   0.527,
+   0.448
+  ],
+  "face_covered": false,
+  "method": "colour",
+  "shell_high_cm": null,
+  "flagged": true
+ },
+ {
+  "hero": "bastian",
+  "worst_view": "right",
+  "bare_share": 0.19,
+  "bare_cm2": 127.1,
+  "skin": [
+   0.384,
+   0.349,
+   0.361
+  ],
+  "face_covered": false,
+  "method": "skin mesh + colour",
+  "shell_high_cm": 1.2,
+  "flagged": true
+ },
+ {
+  "hero": "benedict",
+  "worst_view": "right",
+  "bare_share": 0.691,
+  "bare_cm2": 4.5,
+  "skin": [
+   0.969,
+   0.866,
+   0.337
+  ],
+  "face_covered": false,
+  "method": "colour",
+  "shell_high_cm": null,
+  "flagged": false
+ },
+ {
+  "hero": "bram",
+  "worst_view": "left",
+  "bare_share": 0.032,
+  "bare_cm2": 15.2,
+  "skin": [
+   0.407,
+   0.313,
+   0.218
+  ],
+  "face_covered": false,
+  "method": "skin mesh + colour",
+  "shell_high_cm": 1.2,
+  "flagged": false
+ },
+ {
+  "hero": "brann",
+  "worst_view": "back",
+  "bare_share": 0.826,
+  "bare_cm2": 644.8,
+  "skin": [
+   0.369,
+   0.233,
+   0.149
+  ],
+  "face_covered": false,
+  "method": "skin mesh + colour",
+  "shell_high_cm": 13.8,
+  "flagged": true
+ },
+ {
+  "hero": "brannoc",
+  "worst_view": "right",
+  "bare_share": 0.067,
+  "bare_cm2": 18.2,
+  "skin": [
+   0.626,
+   0.411,
+   0.357
+  ],
+  "face_covered": false,
+  "method": "colour",
+  "shell_high_cm": null,
+  "flagged": false
+ },
+ {
+  "hero": "brega",
+  "worst_view": "right",
+  "bare_share": 0.352,
+  "bare_cm2": 148.2,
+  "skin": [
+   0.312,
+   0.283,
+   0.265
+  ],
+  "face_covered": false,
+  "method": "colour",
+  "shell_high_cm": null,
+  "flagged": true
+ },
+ {
+  "hero": "briar",
+  "worst_view": "back",
+  "bare_share": 0.233,
+  "bare_cm2": 252.4,
+  "skin": [
+   0.466,
+   0.346,
+   0.227
+  ],
+  "face_covered": false,
+  "method": "skin mesh + colour",
+  "shell_high_cm": 4.9,
+  "flagged": true
+ },
+ {
+  "hero": "calder",
+  "worst_view": "back",
+  "bare_share": 0.532,
+  "bare_cm2": 229.0,
+  "skin": [
+   0.517,
+   0.399,
+   0.101
+  ],
+  "face_covered": false,
+  "method": "skin mesh + colour",
+  "shell_high_cm": null,
+  "flagged": true
+ },
+ {
+  "hero": "caspian",
+  "worst_view": "back",
+  "bare_share": 0.273,
+  "bare_cm2": 523.5,
+  "skin": [
+   0.416,
+   0.318,
+   0.147
+  ],
+  "face_covered": false,
+  "method": "colour",
+  "shell_high_cm": null,
+  "flagged": true
+ },
+ {
+  "hero": "cinder",
+  "worst_view": "back",
+  "bare_share": 0.813,
+  "bare_cm2": 617.4,
+  "skin": [
+   0.439,
+   0.324,
+   0.216
+  ],
+  "face_covered": false,
+  "method": "skin mesh + colour",
+  "shell_high_cm": 13.8,
+  "flagged": true
+ },
+ {
+  "hero": "clemence",
+  "worst_view": "back",
+  "bare_share": 0.406,
+  "bare_cm2": 366.8,
+  "skin": [
+   0.478,
+   0.454,
+   0.422
+  ],
+  "face_covered": false,
+  "method": "skin mesh + colour",
+  "shell_high_cm": 6.9,
+  "flagged": true
+ },
+ {
+  "hero": "clover",
+  "worst_view": "back",
+  "bare_share": 0.375,
+  "bare_cm2": 377.9,
+  "skin": [
+   0.379,
+   0.25,
+   0.16
+  ],
+  "face_covered": false,
+  "method": "skin mesh + colour",
+  "shell_high_cm": 6.9,
+  "flagged": true
+ },
+ {
+  "hero": "cole",
+  "worst_view": "",
+  "bare_share": 0.0,
+  "bare_cm2": 0.0,
+  "skin": [
+   0.431,
+   0.313,
+   0.205
+  ],
+  "face_covered": true,
+  "method": "skin mesh + colour",
+  "shell_high_cm": null,
+  "flagged": false
+ },
+ {
+  "hero": "corran",
+  "worst_view": "back",
+  "bare_share": 0.253,
+  "bare_cm2": 292.1,
+  "skin": [
+   0.561,
+   0.402,
+   0.281
+  ],
+  "face_covered": false,
+  "method": "colour",
+  "shell_high_cm": null,
+  "flagged": true
+ },
+ {
+  "hero": "corvan",
+  "worst_view": "left",
+  "bare_share": 0.042,
+  "bare_cm2": 18.6,
+  "skin": [
+   0.449,
+   0.333,
+   0.23
+  ],
+  "face_covered": false,
+  "method": "skin mesh + colour",
+  "shell_high_cm": 2.8,
+  "flagged": false
+ },
+ {
+  "hero": "corwin",
+  "worst_view": "back",
+  "bare_share": 0.559,
+  "bare_cm2": 448.1,
+  "skin": [
+   0.405,
+   0.384,
+   0.371
+  ],
+  "face_covered": false,
+  "method": "skin mesh + colour",
+  "shell_high_cm": 10.3,
+  "flagged": true
+ },
+ {
+  "hero": "crusk",
+  "worst_view": "left",
+  "bare_share": 0.384,
+  "bare_cm2": 218.9,
+  "skin": [
+   0.457,
+   0.263,
+   0.157
+  ],
+  "face_covered": false,
+  "method": "colour",
+  "shell_high_cm": null,
+  "flagged": true
+ },
+ {
+  "hero": "dace",
+  "worst_view": "",
+  "bare_share": 0.0,
+  "bare_cm2": 0.0,
+  "skin": [
+   0.218,
+   0.166,
+   0.125
+  ],
+  "face_covered": false,
+  "method": "skin mesh + colour",
+  "shell_high_cm": -17.5,
+  "flagged": false
+ },
+ {
+  "hero": "dorian",
+  "worst_view": "",
+  "bare_share": 0.0,
+  "bare_cm2": 0.0,
+  "skin": [
+   0.298,
+   0.194,
+   0.125
+  ],
+  "face_covered": true,
+  "method": "skin mesh + colour",
+  "shell_high_cm": null,
+  "flagged": false
+ },
+ {
+  "hero": "drift",
+  "worst_view": "back",
+  "bare_share": 0.836,
+  "bare_cm2": 645.0,
+  "skin": [
+   0.45,
+   0.425,
+   0.365
+  ],
+  "face_covered": false,
+  "method": "skin mesh + colour",
+  "shell_high_cm": 13.8,
+  "flagged": true
+ },
+ {
+  "hero": "dulcie",
+  "worst_view": "left",
+  "bare_share": 0.27,
+  "bare_cm2": 249.3,
+  "skin": [
+   0.483,
+   0.44,
+   0.351
+  ],
+  "face_covered": false,
+  "method": "skin mesh + colour",
+  "shell_high_cm": 5.0,
+  "flagged": true
+ },
+ {
+  "hero": "dunstan",
+  "worst_view": "",
+  "bare_share": 0.0,
+  "bare_cm2": 0.0,
+  "skin": [
+   0.518,
+   0.431,
+   0.362
+  ],
+  "face_covered": true,
+  "method": "skin mesh + colour",
+  "shell_high_cm": 4.3,
+  "flagged": false
+ },
+ {
+  "hero": "edric",
+  "worst_view": "left",
+  "bare_share": 0.092,
+  "bare_cm2": 75.5,
+  "skin": [
+   0.424,
+   0.357,
+   0.29
+  ],
+  "face_covered": false,
+  "method": "skin mesh + colour",
+  "shell_high_cm": 1.0,
+  "flagged": false
+ },
+ {
+  "hero": "elowen",
+  "worst_view": "back",
+  "bare_share": 0.225,
+  "bare_cm2": 210.3,
+  "skin": [
+   0.463,
+   0.443,
+   0.379
+  ],
+  "face_covered": false,
+  "method": "skin mesh + colour",
+  "shell_high_cm": 4.9,
+  "flagged": true
+ },
+ {
+  "hero": "ember",
+  "worst_view": "back",
+  "bare_share": 0.199,
+  "bare_cm2": 191.8,
+  "skin": [
+   0.466,
+   0.448,
+   0.434
+  ],
+  "face_covered": false,
+  "method": "skin mesh + colour",
+  "shell_high_cm": 5.0,
+  "flagged": true
+ },
+ {
+  "hero": "emeric",
+  "worst_view": "back",
+  "bare_share": 0.202,
+  "bare_cm2": 162.3,
+  "skin": [
+   0.297,
+   0.189,
+   0.13
+  ],
+  "face_covered": false,
+  "method": "skin mesh + colour",
+  "shell_high_cm": 2.8,
+  "flagged": true
+ },
+ {
+  "hero": "fabian",
+  "worst_view": "",
+  "bare_share": 0.0,
+  "bare_cm2": 0.0,
+  "skin": [
+   0.314,
+   0.25,
+   0.137
+  ],
+  "face_covered": false,
+  "method": "skin mesh + colour",
+  "shell_high_cm": -10.5,
+  "flagged": false
+ },
+ {
+  "hero": "faelan",
+  "worst_view": "right",
+  "bare_share": 0.149,
+  "bare_cm2": 128.2,
+  "skin": [
+   0.448,
+   0.329,
+   0.211
+  ],
+  "face_covered": false,
+  "method": "skin mesh + colour",
+  "shell_high_cm": 1.2,
+  "flagged": true
+ },
+ {
+  "hero": "fennick",
+  "worst_view": "back",
+  "bare_share": 0.711,
+  "bare_cm2": 514.0,
+  "skin": [
+   0.124,
+   0.122,
+   0.141
+  ],
+  "face_covered": false,
+  "method": "colour",
+  "shell_high_cm": null,
+  "flagged": true
+ },
+ {
+  "hero": "gideon",
+  "worst_view": "right",
+  "bare_share": 0.019,
+  "bare_cm2": 14.0,
+  "skin": [
+   0.271,
+   0.192,
+   0.149
+  ],
+  "face_covered": false,
+  "method": "skin mesh + colour",
+  "shell_high_cm": 3.1,
+  "flagged": false
+ },
+ {
+  "hero": "gloam",
+  "worst_view": "left",
+  "bare_share": 0.369,
+  "bare_cm2": 83.6,
+  "skin": [
+   0.234,
+   0.244,
+   0.248
+  ],
+  "face_covered": false,
+  "method": "colour",
+  "shell_high_cm": null,
+  "flagged": true
+ },
+ {
+  "hero": "gorrum",
+  "worst_view": "back",
+  "bare_share": 0.564,
+  "bare_cm2": 528.4,
+  "skin": [
+   0.254,
+   0.174,
+   0.12
+  ],
+  "face_covered": false,
+  "method": "skin mesh + colour",
+  "shell_high_cm": 3.1,
+  "flagged": true
+ },
+ {
+  "hero": "greta",
+  "worst_view": "right",
+  "bare_share": 0.279,
+  "bare_cm2": 247.0,
+  "skin": [
+   0.477,
+   0.361,
+   0.236
+  ],
+  "face_covered": false,
+  "method": "skin mesh + colour",
+  "shell_high_cm": 5.0,
+  "flagged": true
+ },
+ {
+  "hero": "grimsby",
+  "worst_view": "",
+  "bare_share": 0.0,
+  "bare_cm2": 0.0,
+  "skin": [
+   0.639,
+   0.6,
+   0.504
+  ],
+  "face_covered": false,
+  "method": "skin mesh + colour",
+  "shell_high_cm": null,
+  "flagged": false
+ },
+ {
+  "hero": "hale",
+  "worst_view": "right",
+  "bare_share": 0.034,
+  "bare_cm2": 15.1,
+  "skin": [
+   0.373,
+   0.241,
+   0.155
+  ],
+  "face_covered": false,
+  "method": "skin mesh + colour",
+  "shell_high_cm": 1.2,
+  "flagged": false
+ },
+ {
+  "hero": "hartwin",
+  "worst_view": "left",
+  "bare_share": 0.649,
+  "bare_cm2": 505.3,
+  "skin": [
+   0.597,
+   0.469,
+   0.285
+  ],
+  "face_covered": false,
+  "method": "colour",
+  "shell_high_cm": null,
+  "flagged": true
+ },
+ {
+  "hero": "hask",
+  "worst_view": "",
+  "bare_share": 0.0,
+  "bare_cm2": 0.0,
+  "skin": [
+   0.298,
+   0.194,
+   0.125
+  ],
+  "face_covered": true,
+  "method": "skin mesh + colour",
+  "shell_high_cm": -8.8,
+  "flagged": false
+ },
+ {
+  "hero": "hendrick",
+  "worst_view": "left",
+  "bare_share": 0.028,
+  "bare_cm2": 15.4,
+  "skin": [
+   0.412,
+   0.351,
+   0.255
+  ],
+  "face_covered": false,
+  "method": "skin mesh + colour",
+  "shell_high_cm": 2.8,
+  "flagged": false
+ },
+ {
+  "hero": "hettie",
+  "worst_view": "left",
+  "bare_share": 0.393,
+  "bare_cm2": 292.8,
+  "skin": [
+   0.494,
+   0.444,
+   0.342
+  ],
+  "face_covered": false,
+  "method": "skin mesh + colour",
+  "shell_high_cm": 6.9,
+  "flagged": true
+ },
+ {
+  "hero": "hilde",
+  "worst_view": "back",
+  "bare_share": 0.281,
+  "bare_cm2": 246.1,
+  "skin": [
+   0.468,
+   0.445,
+   0.358
+  ],
+  "face_covered": false,
+  "method": "skin mesh + colour",
+  "shell_high_cm": 4.9,
+  "flagged": true
+ },
+ {
+  "hero": "hobb",
+  "worst_view": "back",
+  "bare_share": 0.37,
+  "bare_cm2": 297.0,
+  "skin": [
+   0.392,
+   0.291,
+   0.204
+  ],
+  "face_covered": false,
+  "method": "skin mesh + colour",
+  "shell_high_cm": 10.1,
+  "flagged": true
+ },
+ {
+  "hero": "hollis",
+  "worst_view": "right",
+  "bare_share": 0.017,
+  "bare_cm2": 17.4,
+  "skin": [
+   0.399,
+   0.367,
+   0.36
+  ],
+  "face_covered": false,
+  "method": "skin mesh + colour",
+  "shell_high_cm": -10.5,
+  "flagged": false
+ },
+ {
+  "hero": "holt",
+  "worst_view": "right",
+  "bare_share": 0.41,
+  "bare_cm2": 307.3,
+  "skin": [
+   0.208,
+   0.168,
+   0.156
+  ],
+  "face_covered": false,
+  "method": "colour",
+  "shell_high_cm": null,
+  "flagged": true
+ },
+ {
+  "hero": "ignis",
+  "worst_view": "right",
+  "bare_share": 0.926,
+  "bare_cm2": 610.5,
+  "skin": [
+   0.273,
+   0.18,
+   0.121
+  ],
+  "face_covered": false,
+  "method": "skin mesh + colour",
+  "shell_high_cm": null,
+  "flagged": true
+ },
+ {
+  "hero": "ilsabet",
+  "worst_view": "back",
+  "bare_share": 0.243,
+  "bare_cm2": 250.9,
+  "skin": [
+   0.302,
+   0.189,
+   0.125
+  ],
+  "face_covered": false,
+  "method": "skin mesh + colour",
+  "shell_high_cm": 5.0,
+  "flagged": true
+ },
+ {
+  "hero": "imogen",
+  "worst_view": "back",
+  "bare_share": 0.37,
+  "bare_cm2": 361.3,
+  "skin": [
+   0.461,
+   0.438,
+   0.372
+  ],
+  "face_covered": false,
+  "method": "skin mesh + colour",
+  "shell_high_cm": 6.8,
+  "flagged": true
+ },
+ {
+  "hero": "isla",
+  "worst_view": "back",
+  "bare_share": 0.359,
+  "bare_cm2": 368.0,
+  "skin": [
+   0.483,
+   0.462,
+   0.386
+  ],
+  "face_covered": false,
+  "method": "skin mesh + colour",
+  "shell_high_cm": 6.9,
+  "flagged": true
+ },
+ {
+  "hero": "ivo",
+  "worst_view": "right",
+  "bare_share": 0.16,
+  "bare_cm2": 93.7,
+  "skin": [
+   0.446,
+   0.334,
+   0.215
+  ],
+  "face_covered": false,
+  "method": "skin mesh + colour",
+  "shell_high_cm": 1.2,
+  "flagged": true
+ },
+ {
+  "hero": "jasper",
+  "worst_view": "back",
+  "bare_share": 0.614,
+  "bare_cm2": 1189.1,
+  "skin": [
+   0.125,
+   0.091,
+   0.125
+  ],
+  "face_covered": true,
+  "method": "colour",
+  "shell_high_cm": null,
+  "flagged": true
+ },
+ {
+  "hero": "jory",
+  "worst_view": "left",
+  "bare_share": 0.008,
+  "bare_cm2": 4.5,
+  "skin": [
+   0.378,
+   0.257,
+   0.184
+  ],
+  "face_covered": false,
+  "method": "skin mesh + colour",
+  "shell_high_cm": 1.0,
+  "flagged": false
+ },
+ {
+  "hero": "juno",
+  "worst_view": "right",
+  "bare_share": 0.007,
+  "bare_cm2": 3.9,
+  "skin": [
+   0.378,
+   0.248,
+   0.158
+  ],
+  "face_covered": false,
+  "method": "skin mesh + colour",
+  "shell_high_cm": -20.4,
+  "flagged": false
+ },
+ {
+  "hero": "kaelith",
+  "worst_view": "left",
+  "bare_share": 0.0,
+  "bare_cm2": 0.2,
+  "skin": [
+   0.399,
+   0.371,
+   0.384
+  ],
+  "face_covered": false,
+  "method": "skin mesh + colour",
+  "shell_high_cm": -29.4,
+  "flagged": false
+ },
+ {
+  "hero": "kaija",
+  "worst_view": "left",
+  "bare_share": 0.002,
+  "bare_cm2": 1.9,
+  "skin": [
+   0.459,
+   0.436,
+   0.421
+  ],
+  "face_covered": false,
+  "method": "skin mesh + colour",
+  "shell_high_cm": -11.9,
+  "flagged": false
+ },
+ {
+  "hero": "kaito",
+  "worst_view": "left",
+  "bare_share": 0.551,
+  "bare_cm2": 414.8,
+  "skin": [
+   0.446,
+   0.333,
+   0.215
+  ],
+  "face_covered": false,
+  "method": "skin mesh + colour",
+  "shell_high_cm": 10.3,
+  "flagged": true
+ },
+ {
+  "hero": "kasimir",
+  "worst_view": "back",
+  "bare_share": 0.352,
+  "bare_cm2": 278.5,
+  "skin": [
+   0.378,
+   0.329,
+   0.26
+  ],
+  "face_covered": false,
+  "method": "skin mesh + colour",
+  "shell_high_cm": 10.3,
+  "flagged": true
+ },
+ {
+  "hero": "kestrel",
+  "worst_view": "",
+  "bare_share": 0.0,
+  "bare_cm2": 0.0,
+  "skin": [
+   0.405,
+   0.332,
+   0.154
+  ],
+  "face_covered": false,
+  "method": "skin mesh + colour",
+  "shell_high_cm": -6.4,
+  "flagged": false
+ },
+ {
+  "hero": "kettle",
+  "worst_view": "",
+  "bare_share": 0.0,
+  "bare_cm2": 0.0,
+  "skin": [
+   0.332,
+   0.332,
+   0.362
+  ],
+  "face_covered": true,
+  "method": "skin mesh + colour",
+  "shell_high_cm": null,
+  "flagged": false
+ },
+ {
+  "hero": "kharra",
+  "worst_view": "back",
+  "bare_share": 0.736,
+  "bare_cm2": 322.5,
+  "skin": [
+   0.241,
+   0.188,
+   0.204
+  ],
+  "face_covered": false,
+  "method": "colour",
+  "shell_high_cm": null,
+  "flagged": true
+ },
+ {
+  "hero": "lazlo",
+  "worst_view": "right",
+  "bare_share": 0.503,
+  "bare_cm2": 688.5,
+  "skin": [
+   0.201,
+   0.28,
+   0.376
+  ],
+  "face_covered": false,
+  "method": "colour",
+  "shell_high_cm": null,
+  "flagged": true
+ },
+ {
+  "hero": "leofric",
+  "worst_view": "right",
+  "bare_share": 0.002,
+  "bare_cm2": 0.8,
+  "skin": [
+   0.16,
+   0.104,
+   0.069
+  ],
+  "face_covered": true,
+  "method": "skin mesh + colour",
+  "shell_high_cm": -8.8,
+  "flagged": false
+ },
+ {
+  "hero": "linnet",
+  "worst_view": "left",
+  "bare_share": 0.002,
+  "bare_cm2": 1.7,
+  "skin": [
+   0.462,
+   0.444,
+   0.399
+  ],
+  "face_covered": false,
+  "method": "skin mesh + colour",
+  "shell_high_cm": -11.9,
+  "flagged": false
+ },
+ {
+  "hero": "liora",
+  "worst_view": "back",
+  "bare_share": 0.356,
+  "bare_cm2": 362.2,
+  "skin": [
+   0.34,
+   0.404,
+   0.449
+  ],
+  "face_covered": false,
+  "method": "skin mesh + colour",
+  "shell_high_cm": 6.9,
+  "flagged": true
+ },
+ {
+  "hero": "loam",
+  "worst_view": "back",
+  "bare_share": 0.282,
+  "bare_cm2": 175.1,
+  "skin": [
+   0.541,
+   0.459,
+   0.261
+  ],
+  "face_covered": false,
+  "method": "skin mesh + colour",
+  "shell_high_cm": null,
+  "flagged": true
+ },
+ {
+  "hero": "lucan",
+  "worst_view": "left",
+  "bare_share": 0.11,
+  "bare_cm2": 96.5,
+  "skin": [
+   0.44,
+   0.416,
+   0.354
+  ],
+  "face_covered": false,
+  "method": "skin mesh + colour",
+  "shell_high_cm": 2.8,
+  "flagged": false
+ },
+ {
+  "hero": "lumen",
+  "worst_view": "back",
+  "bare_share": 0.204,
+  "bare_cm2": 166.0,
+  "skin": [
+   0.446,
+   0.415,
+   0.358
+  ],
+  "face_covered": false,
+  "method": "skin mesh + colour",
+  "shell_high_cm": 2.8,
+  "flagged": true
+ },
+ {
+  "hero": "lune",
+  "worst_view": "right",
+  "bare_share": 0.089,
+  "bare_cm2": 38.1,
+  "skin": [
+   0.741,
+   0.702,
+   0.659
+  ],
+  "face_covered": false,
+  "method": "colour",
+  "shell_high_cm": null,
+  "flagged": false
+ },
+ {
+  "hero": "lyra",
+  "worst_view": "back",
+  "bare_share": 0.369,
+  "bare_cm2": 353.1,
+  "skin": [
+   0.476,
+   0.45,
+   0.385
+  ],
+  "face_covered": false,
+  "method": "skin mesh + colour",
+  "shell_high_cm": 6.9,
+  "flagged": true
+ },
+ {
+  "hero": "mabon",
+  "worst_view": "left",
+  "bare_share": 0.189,
+  "bare_cm2": 110.9,
+  "skin": [
+   0.341,
+   0.239,
+   0.167
+  ],
+  "face_covered": false,
+  "method": "skin mesh + colour",
+  "shell_high_cm": null,
+  "flagged": true
+ },
+ {
+  "hero": "maelis",
+  "worst_view": "",
+  "bare_share": 0.0,
+  "bare_cm2": 0.0,
+  "skin": [
+   0.197,
+   0.336,
+   0.505
+  ],
+  "face_covered": false,
+  "method": "colour",
+  "shell_high_cm": null,
+  "flagged": false
+ },
+ {
+  "hero": "malachar",
+  "worst_view": "",
+  "bare_share": 0.0,
+  "bare_cm2": 0.0,
+  "skin": [
+   0.332,
+   0.332,
+   0.362
+  ],
+  "face_covered": true,
+  "method": "skin mesh + colour",
+  "shell_high_cm": -8.8,
+  "flagged": false
+ },
+ {
+  "hero": "marisol",
+  "worst_view": "back",
+  "bare_share": 0.245,
+  "bare_cm2": 252.7,
+  "skin": [
+   0.378,
+   0.254,
+   0.163
+  ],
+  "face_covered": false,
+  "method": "skin mesh + colour",
+  "shell_high_cm": 5.0,
+  "flagged": true
+ },
+ {
+  "hero": "marrow",
+  "worst_view": "left",
+  "bare_share": 0.168,
+  "bare_cm2": 15.7,
+  "skin": [
+   0.365,
+   0.343,
+   0.339
+  ],
+  "face_covered": false,
+  "method": "colour",
+  "shell_high_cm": null,
+  "flagged": false
+ },
+ {
+  "hero": "merrit",
+  "worst_view": "back",
+  "bare_share": 0.147,
+  "bare_cm2": 162.4,
+  "skin": [
+   0.44,
+   0.418,
+   0.36
+  ],
+  "face_covered": false,
+  "method": "skin mesh + colour",
+  "shell_high_cm": 2.8,
+  "flagged": true
+ },
+ {
+  "hero": "mira",
+  "worst_view": "back",
+  "bare_share": 0.245,
+  "bare_cm2": 254.8,
+  "skin": [
+   0.47,
+   0.35,
+   0.225
+  ],
+  "face_covered": false,
+  "method": "skin mesh + colour",
+  "shell_high_cm": 4.9,
+  "flagged": true
+ },
+ {
+  "hero": "morag",
+  "worst_view": "left",
+  "bare_share": 0.281,
+  "bare_cm2": 248.5,
+  "skin": [
+   0.486,
+   0.456,
+   0.366
+  ],
+  "face_covered": false,
+  "method": "skin mesh + colour",
+  "shell_high_cm": 5.0,
+  "flagged": true
+ },
+ {
+  "hero": "morvoren",
+  "worst_view": "right",
+  "bare_share": 0.466,
+  "bare_cm2": 122.4,
+  "skin": [
+   0.129,
+   0.127,
+   0.152
+  ],
+  "face_covered": false,
+  "method": "colour",
+  "shell_high_cm": null,
+  "flagged": true
+ },
+ {
+  "hero": "morwenna",
+  "worst_view": "back",
+  "bare_share": 0.349,
+  "bare_cm2": 355.9,
+  "skin": [
+   0.458,
+   0.432,
+   0.419
+  ],
+  "face_covered": false,
+  "method": "skin mesh + colour",
+  "shell_high_cm": 6.8,
+  "flagged": true
+ },
+ {
+  "hero": "mungo",
+  "worst_view": "right",
+  "bare_share": 0.034,
+  "bare_cm2": 15.1,
+  "skin": [
+   0.235,
+   0.155,
+   0.104
+  ],
+  "face_covered": false,
+  "method": "skin mesh + colour",
+  "shell_high_cm": 1.2,
+  "flagged": false
+ },
+ {
+  "hero": "nell",
+  "worst_view": "left",
+  "bare_share": 0.668,
+  "bare_cm2": 526.0,
+  "skin": [
+   0.45,
+   0.343,
+   0.196
+  ],
+  "face_covered": false,
+  "method": "colour",
+  "shell_high_cm": null,
+  "flagged": true
+ },
+ {
+  "hero": "nerys",
+  "worst_view": "back",
+  "bare_share": 0.25,
+  "bare_cm2": 257.5,
+  "skin": [
+   0.483,
+   0.461,
+   0.448
+  ],
+  "face_covered": false,
+  "method": "skin mesh + colour",
+  "shell_high_cm": 5.0,
+  "flagged": true
+ },
+ {
+  "hero": "nettle",
+  "worst_view": "left",
+  "bare_share": 0.205,
+  "bare_cm2": 50.9,
+  "skin": [
+   0.684,
+   0.513,
+   0.429
+  ],
+  "face_covered": false,
+  "method": "colour",
+  "shell_high_cm": null,
+  "flagged": true
+ },
+ {
+  "hero": "neve",
+  "worst_view": "right",
+  "bare_share": 0.357,
+  "bare_cm2": 168.1,
+  "skin": [
+   0.086,
+   0.138,
+   0.28
+  ],
+  "face_covered": false,
+  "method": "colour",
+  "shell_high_cm": null,
+  "flagged": true
+ },
+ {
+  "hero": "nocturne",
+  "worst_view": "left",
+  "bare_share": 0.513,
+  "bare_cm2": 450.6,
+  "skin": [
+   0.45,
+   0.424,
+   0.415
+  ],
+  "face_covered": false,
+  "method": "skin mesh + colour",
+  "shell_high_cm": 10.3,
+  "flagged": true
+ },
+ {
+  "hero": "nyssa",
+  "worst_view": "right",
+  "bare_share": 0.568,
+  "bare_cm2": 432.0,
+  "skin": [
+   0.276,
+   0.272,
+   0.288
+  ],
+  "face_covered": false,
+  "method": "colour",
+  "shell_high_cm": null,
+  "flagged": true
+ },
+ {
+  "hero": "nyx",
+  "worst_view": "left",
+  "bare_share": 0.002,
+  "bare_cm2": 1.7,
+  "skin": [
+   0.47,
+   0.448,
+   0.433
+  ],
+  "face_covered": false,
+  "method": "skin mesh + colour",
+  "shell_high_cm": -11.9,
+  "flagged": false
+ },
+ {
+  "hero": "obrecht",
+  "worst_view": "right",
+  "bare_share": 0.129,
+  "bare_cm2": 42.2,
+  "skin": [
+   0.457,
+   0.427,
+   0.437
+  ],
+  "face_covered": false,
+  "method": "colour",
+  "shell_high_cm": null,
+  "flagged": true
+ },
+ {
+  "hero": "odo",
+  "worst_view": "left",
+  "bare_share": 0.033,
+  "bare_cm2": 26.4,
+  "skin": [
+   0.331,
+   0.135,
+   0.082
+  ],
+  "face_covered": false,
+  "method": "colour",
+  "shell_high_cm": null,
+  "flagged": false
+ },
+ {
+  "hero": "ondessa",
+  "worst_view": "right",
+  "bare_share": 0.34,
+  "bare_cm2": 359.8,
+  "skin": [
+   0.274,
+   0.25,
+   0.192
+  ],
+  "face_covered": false,
+  "method": "skin mesh + colour",
+  "shell_high_cm": 6.9,
+  "flagged": true
+ },
+ {
+  "hero": "oriel",
+  "worst_view": "right",
+  "bare_share": 0.007,
+  "bare_cm2": 4.2,
+  "skin": [
+   0.363,
+   0.237,
+   0.149
+  ],
+  "face_covered": false,
+  "method": "skin mesh + colour",
+  "shell_high_cm": -20.4,
+  "flagged": false
+ },
+ {
+  "hero": "orla",
+  "worst_view": "back",
+  "bare_share": 0.371,
+  "bare_cm2": 372.1,
+  "skin": [
+   0.473,
+   0.351,
+   0.234
+  ],
+  "face_covered": false,
+  "method": "skin mesh + colour",
+  "shell_high_cm": 6.9,
+  "flagged": true
+ },
+ {
+  "hero": "oswin",
+  "worst_view": "right",
+  "bare_share": 0.131,
+  "bare_cm2": 132.4,
+  "skin": [
+   0.448,
+   0.329,
+   0.222
+  ],
+  "face_covered": false,
+  "method": "skin mesh + colour",
+  "shell_high_cm": 2.8,
+  "flagged": true
+ },
+ {
+  "hero": "ottavia",
+  "worst_view": "back",
+  "bare_share": 0.335,
+  "bare_cm2": 336.8,
+  "skin": [
+   0.26,
+   0.171,
+   0.115
+  ],
+  "face_covered": false,
+  "method": "skin mesh + colour",
+  "shell_high_cm": 6.9,
+  "flagged": true
+ },
+ {
+  "hero": "pell",
+  "worst_view": "left",
+  "bare_share": 0.198,
+  "bare_cm2": 161.1,
+  "skin": [
+   0.44,
+   0.411,
+   0.357
+  ],
+  "face_covered": false,
+  "method": "skin mesh + colour",
+  "shell_high_cm": 2.8,
+  "flagged": true
+ },
+ {
+  "hero": "pernille",
+  "worst_view": "back",
+  "bare_share": 0.287,
+  "bare_cm2": 257.5,
+  "skin": [
+   0.488,
+   0.458,
+   0.446
+  ],
+  "face_covered": false,
+  "method": "skin mesh + colour",
+  "shell_high_cm": 5.0,
+  "flagged": true
+ },
+ {
+  "hero": "perpetua",
+  "worst_view": "right",
+  "bare_share": 0.013,
+  "bare_cm2": 1.2,
+  "skin": [
+   0.293,
+   0.301,
+   0.336
+  ],
+  "face_covered": false,
+  "method": "colour",
+  "shell_high_cm": null,
+  "flagged": false
+ },
+ {
+  "hero": "perrin",
+  "worst_view": "back",
+  "bare_share": 0.217,
+  "bare_cm2": 193.4,
+  "skin": [
+   0.597,
+   0.577,
+   0.542
+  ],
+  "face_covered": false,
+  "method": "skin mesh + colour",
+  "shell_high_cm": 2.4,
+  "flagged": true
+ },
+ {
+  "hero": "pike",
+  "worst_view": "",
+  "bare_share": 0.0,
+  "bare_cm2": 0.0,
+  "skin": [
+   0.431,
+   0.313,
+   0.205
+  ],
+  "face_covered": true,
+  "method": "skin mesh + colour",
+  "shell_high_cm": null,
+  "flagged": false
+ },
+ {
+  "hero": "poppy",
+  "worst_view": "right",
+  "bare_share": 0.907,
+  "bare_cm2": 1735.5,
+  "skin": [
+   0.71,
+   0.482,
+   0.241
+  ],
+  "face_covered": false,
+  "method": "colour",
+  "shell_high_cm": null,
+  "flagged": true
+ },
+ {
+  "hero": "pyrrhus",
+  "worst_view": "",
+  "bare_share": 0.0,
+  "bare_cm2": 0.0,
+  "skin": [
+   0.194,
+   0.125,
+   0.082
+  ],
+  "face_covered": true,
+  "method": "skin mesh + colour",
+  "shell_high_cm": -15.5,
+  "flagged": false
+ },
+ {
+  "hero": "quill",
+  "worst_view": "",
+  "bare_share": 0.0,
+  "bare_cm2": 0.0,
+  "skin": [
+   0.324,
+   0.261,
+   0.149
+  ],
+  "face_covered": false,
+  "method": "skin mesh + colour",
+  "shell_high_cm": -17.9,
+  "flagged": false
+ },
+ {
+  "hero": "rhea",
+  "worst_view": "back",
+  "bare_share": 0.388,
+  "bare_cm2": 332.6,
+  "skin": [
+   0.469,
+   0.448,
+   0.382
+  ],
+  "face_covered": false,
+  "method": "skin mesh + colour",
+  "shell_high_cm": 5.3,
+  "flagged": true
+ },
+ {
+  "hero": "rhosyn",
+  "worst_view": "back",
+  "bare_share": 0.395,
+  "bare_cm2": 324.8,
+  "skin": [
+   0.325,
+   0.215,
+   0.145
+  ],
+  "face_covered": false,
+  "method": "skin mesh + colour",
+  "shell_high_cm": 5.3,
+  "flagged": true
+ },
+ {
+  "hero": "ronan",
+  "worst_view": "left",
+  "bare_share": 0.088,
+  "bare_cm2": 44.7,
+  "skin": [
+   0.449,
+   0.405,
+   0.344
+  ],
+  "face_covered": false,
+  "method": "skin mesh + colour",
+  "shell_high_cm": null,
+  "flagged": false
+ },
+ {
+  "hero": "rook",
+  "worst_view": "back",
+  "bare_share": 0.416,
+  "bare_cm2": 142.3,
+  "skin": [
+   0.186,
+   0.172,
+   0.195
+  ],
+  "face_covered": false,
+  "method": "colour",
+  "shell_high_cm": null,
+  "flagged": true
+ },
+ {
+  "hero": "rowan",
+  "worst_view": "right",
+  "bare_share": 0.046,
+  "bare_cm2": 50.5,
+  "skin": [
+   0.443,
+   0.324,
+   0.21
+  ],
+  "face_covered": false,
+  "method": "skin mesh + colour",
+  "shell_high_cm": -10.5,
+  "flagged": false
+ },
+ {
+  "hero": "sable",
+  "worst_view": "right",
+  "bare_share": 0.008,
+  "bare_cm2": 4.0,
+  "skin": [
+   0.462,
+   0.441,
+   0.428
+  ],
+  "face_covered": false,
+  "method": "skin mesh + colour",
+  "shell_high_cm": -20.4,
+  "flagged": false
+ },
+ {
+  "hero": "saoirse",
+  "worst_view": "right",
+  "bare_share": 0.008,
+  "bare_cm2": 4.1,
+  "skin": [
+   0.467,
+   0.445,
+   0.434
+  ],
+  "face_covered": false,
+  "method": "skin mesh + colour",
+  "shell_high_cm": -20.5,
+  "flagged": false
+ },
+ {
+  "hero": "saskia",
+  "worst_view": "back",
+  "bare_share": 0.357,
+  "bare_cm2": 72.4,
+  "skin": [
+   0.269,
+   0.177,
+   0.157
+  ],
+  "face_covered": false,
+  "method": "colour",
+  "shell_high_cm": null,
+  "flagged": true
+ },
+ {
+  "hero": "selene",
+  "worst_view": "back",
+  "bare_share": 0.37,
+  "bare_cm2": 375.0,
+  "skin": [
+   0.294,
+   0.196,
+   0.131
+  ],
+  "face_covered": false,
+  "method": "skin mesh + colour",
+  "shell_high_cm": 6.9,
+  "flagged": true
+ },
+ {
+  "hero": "seraphine",
+  "worst_view": "back",
+  "bare_share": 0.349,
+  "bare_cm2": 332.1,
+  "skin": [
+   0.475,
+   0.445,
+   0.383
+  ],
+  "face_covered": false,
+  "method": "skin mesh + colour",
+  "shell_high_cm": 6.9,
+  "flagged": true
+ },
+ {
+  "hero": "sienna",
+  "worst_view": "left",
+  "bare_share": 0.002,
+  "bare_cm2": 1.7,
+  "skin": [
+   0.366,
+   0.251,
+   0.165
+  ],
+  "face_covered": false,
+  "method": "skin mesh + colour",
+  "shell_high_cm": -11.9,
+  "flagged": false
+ },
+ {
+  "hero": "silas",
+  "worst_view": "right",
+  "bare_share": 0.003,
+  "bare_cm2": 2.0,
+  "skin": [
+   0.291,
+   0.276,
+   0.271
+  ],
+  "face_covered": false,
+  "method": "skin mesh + colour",
+  "shell_high_cm": 13.3,
+  "flagged": false
+ },
+ {
+  "hero": "solenne",
+  "worst_view": "back",
+  "bare_share": 0.335,
+  "bare_cm2": 362.9,
+  "skin": [
+   0.365,
+   0.24,
+   0.147
+  ],
+  "face_covered": false,
+  "method": "skin mesh + colour",
+  "shell_high_cm": 6.8,
+  "flagged": true
+ },
+ {
+  "hero": "sorrel",
+  "worst_view": "",
+  "bare_share": 0.0,
+  "bare_cm2": 0.0,
+  "skin": [
+   0.25,
+   0.19,
+   0.107
+  ],
+  "face_covered": false,
+  "method": "skin mesh + colour",
+  "shell_high_cm": null,
+  "flagged": false
+ },
+ {
+  "hero": "sprig",
+  "worst_view": "left",
+  "bare_share": 0.0,
+  "bare_cm2": 0.1,
+  "skin": [
+   0.484,
+   0.354,
+   0.23
+  ],
+  "face_covered": false,
+  "method": "skin mesh + colour",
+  "shell_high_cm": 6.9,
+  "flagged": false
+ },
+ {
+  "hero": "stormbearer",
+  "worst_view": "",
+  "bare_share": 0.0,
+  "bare_cm2": 0.0,
+  "skin": [
+   0.431,
+   0.313,
+   0.205
+  ],
+  "face_covered": true,
+  "method": "skin mesh + colour",
+  "shell_high_cm": -8.8,
+  "flagged": false
+ },
+ {
+  "hero": "tallow",
+  "worst_view": "right",
+  "bare_share": 0.084,
+  "bare_cm2": 61.6,
+  "skin": [
+   0.388,
+   0.284,
+   0.197
+  ],
+  "face_covered": false,
+  "method": "skin mesh + colour",
+  "shell_high_cm": 1.2,
+  "flagged": false
+ },
+ {
+  "hero": "talvo",
+  "worst_view": "left",
+  "bare_share": 0.028,
+  "bare_cm2": 12.0,
+  "skin": [
+   0.359,
+   0.207,
+   0.101
+  ],
+  "face_covered": false,
+  "method": "colour",
+  "shell_high_cm": null,
+  "flagged": false
+ },
+ {
+  "hero": "tamsin",
+  "worst_view": "back",
+  "bare_share": 0.218,
+  "bare_cm2": 254.9,
+  "skin": [
+   0.478,
+   0.359,
+   0.23
+  ],
+  "face_covered": false,
+  "method": "skin mesh + colour",
+  "shell_high_cm": 4.9,
+  "flagged": true
+ },
+ {
+  "hero": "tansy",
+  "worst_view": "left",
+  "bare_share": 0.46,
+  "bare_cm2": 346.7,
+  "skin": [
+   0.452,
+   0.322,
+   0.2
+  ],
+  "face_covered": false,
+  "method": "colour",
+  "shell_high_cm": null,
+  "flagged": true
+ },
+ {
+  "hero": "thessaly",
+  "worst_view": "left",
+  "bare_share": 0.222,
+  "bare_cm2": 248.1,
+  "skin": [
+   0.291,
+   0.19,
+   0.124
+  ],
+  "face_covered": false,
+  "method": "skin mesh + colour",
+  "shell_high_cm": 5.0,
+  "flagged": true
+ },
+ {
+  "hero": "thrain",
+  "worst_view": "right",
+  "bare_share": 0.116,
+  "bare_cm2": 64.9,
+  "skin": [
+   0.457,
+   0.317,
+   0.212
+  ],
+  "face_covered": false,
+  "method": "skin mesh + colour",
+  "shell_high_cm": null,
+  "flagged": false
+ },
+ {
+  "hero": "tilly",
+  "worst_view": "right",
+  "bare_share": 0.214,
+  "bare_cm2": 181.3,
+  "skin": [
+   0.486,
+   0.461,
+   0.449
+  ],
+  "face_covered": false,
+  "method": "skin mesh + colour",
+  "shell_high_cm": 5.0,
+  "flagged": true
+ },
+ {
+  "hero": "tindra",
+  "worst_view": "back",
+  "bare_share": 0.37,
+  "bare_cm2": 369.2,
+  "skin": [
+   0.276,
+   0.185,
+   0.125
+  ],
+  "face_covered": false,
+  "method": "skin mesh + colour",
+  "shell_high_cm": 6.8,
+  "flagged": true
+ },
+ {
+  "hero": "titan",
+  "worst_view": "back",
+  "bare_share": 0.433,
+  "bare_cm2": 345.0,
+  "skin": [
+   0.19,
+   0.197,
+   0.255
+  ],
+  "face_covered": false,
+  "method": "colour",
+  "shell_high_cm": null,
+  "flagged": true
+ },
+ {
+  "hero": "tobias",
+  "worst_view": "back",
+  "bare_share": 0.312,
+  "bare_cm2": 234.5,
+  "skin": [
+   0.492,
+   0.392,
+   0.226
+  ],
+  "face_covered": false,
+  "method": "skin mesh + colour",
+  "shell_high_cm": 5.7,
+  "flagged": true
+ },
+ {
+  "hero": "ulfgar",
+  "worst_view": "",
+  "bare_share": 0.0,
+  "bare_cm2": 0.0,
+  "skin": [
+   0.518,
+   0.431,
+   0.362
+  ],
+  "face_covered": true,
+  "method": "skin mesh + colour",
+  "shell_high_cm": -8.8,
+  "flagged": false
+ },
+ {
+  "hero": "umbra",
+  "worst_view": "left",
+  "bare_share": 0.001,
+  "bare_cm2": 0.6,
+  "skin": [
+   0.268,
+   0.255,
+   0.263
+  ],
+  "face_covered": false,
+  "method": "skin mesh + colour",
+  "shell_high_cm": -11.8,
+  "flagged": false
+ },
+ {
+  "hero": "vaelith",
+  "worst_view": "left",
+  "bare_share": 0.195,
+  "bare_cm2": 170.7,
+  "skin": [
+   0.439,
+   0.416,
+   0.361
+  ],
+  "face_covered": false,
+  "method": "skin mesh + colour",
+  "shell_high_cm": 2.8,
+  "flagged": true
+ },
+ {
+  "hero": "velka",
+  "worst_view": "",
+  "bare_share": 0.0,
+  "bare_cm2": 0.0,
+  "skin": [
+   0.474,
+   0.464,
+   0.452
+  ],
+  "face_covered": false,
+  "method": "skin mesh + colour",
+  "shell_high_cm": -20.8,
+  "flagged": false
+ },
+ {
+  "hero": "vesper",
+  "worst_view": "right",
+  "bare_share": 0.05,
+  "bare_cm2": 62.4,
+  "skin": [
+   0.179,
+   0.166,
+   0.183
+  ],
+  "face_covered": false,
+  "method": "skin mesh + colour",
+  "shell_high_cm": -11.1,
+  "flagged": false
+ },
+ {
+  "hero": "vessa",
+  "worst_view": "back",
+  "bare_share": 0.034,
+  "bare_cm2": 19.3,
+  "skin": [
+   0.579,
+   0.526,
+   0.686
+  ],
+  "face_covered": false,
+  "method": "colour",
+  "shell_high_cm": null,
+  "flagged": false
+ },
+ {
+  "hero": "vex",
+  "worst_view": "left",
+  "bare_share": 0.072,
+  "bare_cm2": 82.8,
+  "skin": [
+   0.619,
+   0.565,
+   0.593
+  ],
+  "face_covered": false,
+  "method": "colour",
+  "shell_high_cm": null,
+  "flagged": false
+ },
+ {
+  "hero": "vorgrim",
+  "worst_view": "right",
+  "bare_share": 0.366,
+  "bare_cm2": 469.1,
+  "skin": [
+   0.603,
+   0.114,
+   0.126
+  ],
+  "face_covered": false,
+  "method": "colour",
+  "shell_high_cm": null,
+  "flagged": true
+ },
+ {
+  "hero": "wendel",
+  "worst_view": "back",
+  "bare_share": 0.293,
+  "bare_cm2": 184.0,
+  "skin": [
+   0.534,
+   0.461,
+   0.265
+  ],
+  "face_covered": false,
+  "method": "skin mesh + colour",
+  "shell_high_cm": null,
+  "flagged": true
+ },
+ {
+  "hero": "wenna",
+  "worst_view": "left",
+  "bare_share": 0.674,
+  "bare_cm2": 187.0,
+  "skin": [
+   0.223,
+   0.178,
+   0.116
+  ],
+  "face_covered": false,
+  "method": "colour",
+  "shell_high_cm": null,
+  "flagged": true
+ },
+ {
+  "hero": "wick",
+  "worst_view": "left",
+  "bare_share": 0.154,
+  "bare_cm2": 131.3,
+  "skin": [
+   0.455,
+   0.332,
+   0.211
+  ],
+  "face_covered": false,
+  "method": "skin mesh + colour",
+  "shell_high_cm": 2.8,
+  "flagged": true
+ },
+ {
+  "hero": "wren",
+  "worst_view": "left",
+  "bare_share": 0.002,
+  "bare_cm2": 1.7,
+  "skin": [
+   0.467,
+   0.443,
+   0.38
+  ],
+  "face_covered": false,
+  "method": "skin mesh + colour",
+  "shell_high_cm": -11.9,
+  "flagged": false
+ },
+ {
+  "hero": "wynn",
+  "worst_view": "left",
+  "bare_share": 0.011,
+  "bare_cm2": 5.4,
+  "skin": [
+   0.583,
+   0.567,
+   0.508
+  ],
+  "face_covered": false,
+  "method": "skin mesh + colour",
+  "shell_high_cm": -16.0,
+  "flagged": false
+ },
+ {
+  "hero": "wystan",
+  "worst_view": "back",
+  "bare_share": 0.156,
+  "bare_cm2": 213.5,
+  "skin": [
+   0.353,
+   0.326,
+   0.287
+  ],
+  "face_covered": false,
+  "method": "colour",
+  "shell_high_cm": null,
+  "flagged": true
+ },
+ {
+  "hero": "ysabeau",
+  "worst_view": "back",
+  "bare_share": 0.48,
+  "bare_cm2": 339.1,
+  "skin": [
+   0.465,
+   0.336,
+   0.235
+  ],
+  "face_covered": false,
+  "method": "skin mesh + colour",
+  "shell_high_cm": 6.9,
+  "flagged": true
+ },
+ {
+  "hero": "ysolde",
+  "worst_view": "back",
+  "bare_share": 0.367,
+  "bare_cm2": 361.1,
+  "skin": [
+   0.454,
+   0.434,
+   0.372
+  ],
+  "face_covered": false,
+  "method": "skin mesh + colour",
+  "shell_high_cm": 6.8,
+  "flagged": true
+ },
+ {
+  "hero": "ysra",
+  "worst_view": "right",
+  "bare_share": 0.006,
+  "bare_cm2": 3.3,
+  "skin": [
+   0.472,
+   0.449,
+   0.432
+  ],
+  "face_covered": false,
+  "method": "skin mesh + colour",
+  "shell_high_cm": -20.4,
+  "flagged": false
+ },
+ {
+  "hero": "zephyrine",
+  "worst_view": "back",
+  "bare_share": 0.227,
+  "bare_cm2": 222.2,
+  "skin": [
+   0.485,
+   0.46,
+   0.449
+  ],
+  "face_covered": false,
+  "method": "skin mesh + colour",
+  "shell_high_cm": 5.0,
+  "flagged": true
+ }
+]
