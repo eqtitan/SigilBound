@@ -614,6 +614,20 @@ for k, d in enumerate((0, 120, 240, 360)):
 zep_ready(); key(38)
 finish()
 
+# ---- Run: a blade-runner's sprint, low and leaning, both katanas swept back and down behind her hips, edges trailing,
+# so no fist ever pumps a blade up past her face (the shared jog did, side on, with her rebuilt blades). 27 frames like
+# the shared jog (two strides, loops), the arms swinging only a little from the shoulder.
+new_action("Sig_Zephyrine_Run")
+for k, s in enumerate((1, 0, -1, 0, 1)):
+    reset()
+    if s: legs(0.42 * s, 0.38 * s, 0.07, 0.0, wide=0.07)
+    else: legs(0.04, 0.04, 0.0, 0.0, wide=0.07); move("pelvis", Vector((0, 0, 0.03)))
+    lean(16); twist(-6 * s); nod(-10, yaw=3 * s)
+    arm_to("r", V(-0.32, 0.42 - 0.12 * s, -0.85), V(-0.2, 0.75 - 0.1 * s, -0.62)); point_weapon("r", V(-0.3, 0.85, -0.45))
+    arm_to("l", V(0.32, 0.42 + 0.12 * s, -0.85), V(0.2, 0.75 + 0.1 * s, -0.62)); point_weapon("l", V(0.3, 0.85, -0.45))
+    finish_pose(weapon_l=True); key(round(k * 6.75))
+finish()
+
 
 # ==================================================================== SERAPHINE (Legendary support, the Seventh Bell)
 # Gown and wings: her feet stay under her (narrow); all the life is in her arms, chest and head. The bell is in her right hand.

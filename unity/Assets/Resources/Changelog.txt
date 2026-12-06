@@ -10,6 +10,7 @@ new: Ashmira Emberseed has her own moves in both forms, and a fiery transformati
 new: Zephyrine, Seraphine of the Seventh Bell, Gale Stormbearer, Ilsabet Cometheart and Kaelith Shadowborne each have their own attack, skill, ultimate and victory pose.
 new: Legendary and Mythical heroes now show off with a little flourish of their own on the hero page.
 fix: Kaelith Shadowborne walks, flinches and kneels in defeat with her staff upright instead of swinging it level.
+new: Zephyrine sprints with her blades swept back behind her.
 
 ## 2026-12-04 | Smaller fixes
 fix: The "Retreat?" question from your phone's Back button now pauses the battle, so the clock stops while you decide.
