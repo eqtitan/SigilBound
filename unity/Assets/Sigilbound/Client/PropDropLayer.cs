@@ -23,7 +23,7 @@ namespace Sigilbound.Client
         public static void Attach(CharacterView v)
         {
             if (v == null || v.Unit == null || v.Unit.Titan || v.Unit.Template == null) return;
-            string id = v.Unit.Template.Id; if (!PropDrop.On(id) && !PropDrop.HasAccessories(id) && !PropDrop.HasShield(id) && !PropDrop.HasForearmItem(id)) return;
+            string id = v.Unit.Template.Id; if (!PropDrop.On(id) && !PropDrop.HasAccessories(id) && !PropDrop.HasForearmPiece(id)) return;
             if (v.GetComponent<PropDropLayer>() == null) v.gameObject.AddComponent<PropDropLayer>();
         }
 
@@ -63,7 +63,7 @@ namespace Sigilbound.Client
                         if (!own.Contains(b)) continue;
                         var d = verts[v] - joint; offsets.Add(new V3(d.x, d.y, d.z));
                     }
-                    if (PropDrop.Measure(offsets, out var p) && p.Verts > best.Verts) { best = p; bestHand = bones[h]; bestBind = bind; bestSide = side; }
+                    if (PropDrop.Measure(offsets, out var p, PropDrop.MinReachOf(_v.Unit.Template.Id)) && p.Verts > best.Verts) { best = p; bestHand = bones[h]; bestBind = bind; bestSide = side; }
                 }
             if (bestHand == null) return;
             // mesh-space axis into the hand bone's own frame (what its localToWorldMatrix maps to the world)
@@ -191,7 +191,9 @@ namespace Sigilbound.Client
             foreach (Transform c in root) { var f = Bone(c, name); if (f != null) return f; }
             return null;
         }
-        List<PropDrop.Seg> Body(float scale)
+        List<PropDrop.Seg> Body(float scale) => Body(scale, _handSide);
+        readonly List<PropDrop.Seg> _segs2 = new List<PropDrop.Seg>();
+        List<PropDrop.Seg> Body(float scale, string skipSide)
         {
             if (_capR == null) MeasureCaps();
             if (_body == null)
@@ -203,17 +205,18 @@ namespace Sigilbound.Client
                     _body[i * 2 + 1] = Caps[i].b == "head+" ? null : Bone(_m.Root.transform, Caps[i].b);
                 }
             }
-            _segs.Clear();
+            var segs = skipSide == _handSide ? _segs : _segs2;
+            segs.Clear();
             for (int i = 0; i < Caps.Length; i++)
             {
-                if (_handSide != null && Caps[i].a.EndsWith("arm_" + _handSide)) continue;
+                if (skipSide != null && Caps[i].a.EndsWith("arm_" + skipSide)) continue;
                 var A = _body[i * 2]; if (A == null) continue;
                 Vector3 a = A.position, b;
                 if (Caps[i].b == "head+") { var n = _body[4]; b = n != null ? a + (a - n.position) : a + A.up * 0.1f * scale; }   // the skull above the neck
                 else { var B = _body[i * 2 + 1]; if (B == null) continue; b = B.position; }
-                _segs.Add(new PropDrop.Seg(new V3(a.x, a.y, a.z), new V3(b.x, b.y, b.z), (_capR[i] + (float)PropDrop.Clearance) * scale));
+                segs.Add(new PropDrop.Seg(new V3(a.x, a.y, a.z), new V3(b.x, b.y, b.z), (_capR[i] + (float)PropDrop.Clearance) * scale));
             }
-            return _segs;
+            return segs;
         }
 
         // A hand the clip puts through the floor is lifted to rest on it, turning the upper arm about the shoulder (proof run
@@ -235,7 +238,7 @@ namespace Sigilbound.Client
 
         // The forearm shield (PropDrop.Shields): measured once from the skinned mesh, then in a lying clip the forearm twists about
         // its own axis until the shield's face is level.
-        Transform _shieldArm, _shieldHand, _shieldFrame; Vector3 _shieldN; bool _shieldMeasured;   // _shieldFrame: the bone the shield turns with (lowerarm_roll when the hero has twist bones; must-fix ef7a51c1)
+        Transform _shieldArm, _shieldHand, _shieldFrame; Vector3 _shieldN; string _shieldSide; bool _shieldMeasured;   // _shieldFrame: the bone the shield turns with (lowerarm_roll when the hero has twist bones; must-fix ef7a51c1)
         void MeasureShield()
         {
             _shieldMeasured = true; int best = 0;
@@ -260,7 +263,7 @@ namespace Sigilbound.Client
                     var ax = wrist - elbow;
                     if (PropDrop.MeasureShield(offsets, new V3(ax.x, ax.y, ax.z), out var s) && s.Verts > best)
                     {
-                        best = s.Verts; _shieldArm = bones[la]; _shieldHand = bones[ha]; _shieldFrame = lr >= 0 ? bones[lr] : bones[la];
+                        best = s.Verts; _shieldArm = bones[la]; _shieldHand = bones[ha]; _shieldFrame = lr >= 0 ? bones[lr] : bones[la]; _shieldSide = side;
                         _shieldN = bind.MultiplyVector(new Vector3((float)s.Normal.X, (float)s.Normal.Y, (float)s.Normal.Z)).normalized;
                     }
                 }
@@ -276,6 +279,17 @@ namespace Sigilbound.Client
             if (Vector3.Dot(nP, uP) < 0) uP = -uP;   // face up or face down, whichever is the smaller turn
             float ang = Vector3.SignedAngle(nP, uP, a);
             _shieldArm.rotation = Quaternion.AngleAxis(ang * e, a) * _shieldArm.rotation;
+            // a shield set at an angle to the forearm (Brega's wheel, 45 degrees off after the twist, shields proof 47583167903) cannot
+            // be levelled by the twist alone: the forearm also tips at the elbow, up to ShieldTip, until the face is level
+            var nT = _shieldFrame.localToWorldMatrix.MultiplyVector(_shieldN).normalized;
+            var want = Vector3.Dot(nT, Vector3.up) >= 0 ? Vector3.up : Vector3.down;
+            float left = Vector3.Angle(nT, want);
+            if (left > 3f)
+            {
+                var tip = Quaternion.FromToRotation(nT, want);
+                if (left > (float)PropDrop.ShieldTip) tip = Quaternion.Slerp(Quaternion.identity, tip, (float)PropDrop.ShieldTip / left);
+                _shieldArm.rotation = Quaternion.Slerp(Quaternion.identity, tip, e) * _shieldArm.rotation;
+            }
             var n2 = _shieldFrame.localToWorldMatrix.MultiplyVector(_shieldN).normalized;
             ShieldReport = $"shield={Mathf.Acos(Mathf.Clamp01(Mathf.Abs(n2.y))) * Mathf.Rad2Deg:0} armUp={Mathf.Asin(Mathf.Clamp(a.y, -1, 1)) * Mathf.Rad2Deg:0} twist={ang * e:0}";   // shield 0 = its face level
         }
@@ -357,8 +371,9 @@ namespace Sigilbound.Client
             float ang = 0;
             if (nP.sqrMagnitude > 1e-6f && uP.sqrMagnitude > 0.04f) { ang = Vector3.SignedAngle(nP, uP, ax); _itemRoll.rotation = Quaternion.AngleAxis(ang * e, ax) * _itemRoll.rotation; }
             var up2 = _itemRoll.TransformDirection(_itemUpL); var c2 = _itemRoll.TransformPoint(_itemC);
-            ShieldReport = $"item swing={best * e:0} roll={ang * e:0} tilt={Mathf.Acos(Mathf.Clamp(up2.y, -1, 1)) * Mathf.Rad2Deg:0} air={Air(c2) / scale:0.00} y={(c2.y - transform.position.y) / scale:0.00}";   // tilt 0 = upright; air = gap to the body capsules
+            ItemReport = $"item swing={best * e:0} roll={ang * e:0} tilt={Mathf.Acos(Mathf.Clamp(up2.y, -1, 1)) * Mathf.Rad2Deg:0} air={Air(c2) / scale:0.00} y={(c2.y - transform.position.y) / scale:0.00}";   // tilt 0 = upright; air = gap to the body capsules
         }
+        public string ItemReport;
 
         void LateUpdate()
         {
