@@ -29,7 +29,7 @@ namespace Sigilbound.Core
         };
         // Per-hero clip overrides (character TD pilot 2026-11-28): where a hero's gown, robe or prop can't follow a shared
         // clip on every frame, that hero plays a gentler one. Run replaces the move clip (alias "Run"/"Run_Back").
-        public sealed class ClipOverride { public string Idle, Run, Defeat, Block; public string[] BigHit, Strike; }
+        public sealed class ClipOverride { public string Idle, Run, Defeat, Block, Cast; public string[] BigHit, Strike; }
         public static readonly Dictionary<string, ClipOverride> HdOverrides = new Dictionary<string, ClipOverride>
         {
             // full gown: the jog's knees and the kneel's trailing leg cut through the skirt; a formal walk and a head hit stay inside it
@@ -60,7 +60,7 @@ namespace Sigilbound.Core
             // 47503583797). He drops into a low crouch, the wheel at his side and the hammer clear of his body.
             // Punch_Cross (strike) and Punch_Enter (block) swing the wheel edge-on into his helmet (real-build review 47583930489):
             // he strikes with the hammer swing and braces with the wheel held out at his side
-            ["brega"] = new ClipOverride { Defeat = "Crouch_Idle_Loop", Strike = new[] { "Sword_Attack" }, Block = "Spell_Simple_Enter" },
+            ["brega"] = new ClipOverride { Defeat = "Crouch_Idle_Loop", Strike = new[] { "Sword_Attack" }, Block = "Spell_Simple_Enter", Cast = "Spell_Simple_Enter" },   // Spell_Simple_Shoot put his glove through the wheel
         };
         public static IDictionary<string, string> HdAliasesFor(string heroId)
         {
@@ -120,6 +120,7 @@ namespace Sigilbound.Core
                 if (ov.Strike != null) st.Strike = ov.Strike;
                 if (ov.Defeat != null) st.Defeat = ov.Defeat;
                 if (ov.Block != null) st.Block = ov.Block;
+                if (ov.Cast != null) { if (st.Ult == st.Cast) st.Ult = ov.Cast; st.Cast = ov.Cast; }
             }
             return st;
         }
