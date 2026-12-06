@@ -162,7 +162,7 @@ static class SpringTests
                   "spring: capes, hair and tails keep world inertia by default (GEAR_PHYSICS.md 5)");
         }
 
-        // 6c. lying mode (SpringRig.LieHeight, L180): a part that curls up off the floor keeps the plain ground while the
+        // 6c. lying mode (SpringRig.LieHeight, L227): a part that curls up off the floor keeps the plain ground while the
         //     chain root is above LieHeight, and the whole chain lies on the floor once the root is below it
         {
             SpringSolver Curl(float floorBand, float lie, float rootY)
