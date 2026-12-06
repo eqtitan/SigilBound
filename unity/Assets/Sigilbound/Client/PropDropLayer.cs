@@ -276,6 +276,17 @@ namespace Sigilbound.Client
             if (Vector3.Dot(nP, uP) < 0) uP = -uP;   // face up or face down, whichever is the smaller turn
             float ang = Vector3.SignedAngle(nP, uP, a);
             _shieldArm.rotation = Quaternion.AngleAxis(ang * e, a) * _shieldArm.rotation;
+            // a shield set at an angle to the forearm (Brega's wheel, 45 degrees off after the twist, shields proof 47583167903) cannot
+            // be levelled by the twist alone: the forearm also tips at the elbow, up to ShieldTip, until the face is level
+            var nT = _shieldFrame.localToWorldMatrix.MultiplyVector(_shieldN).normalized;
+            var want = Vector3.Dot(nT, Vector3.up) >= 0 ? Vector3.up : Vector3.down;
+            float left = Vector3.Angle(nT, want);
+            if (left > 3f)
+            {
+                var tip = Quaternion.FromToRotation(nT, want);
+                if (left > (float)PropDrop.ShieldTip) tip = Quaternion.Slerp(Quaternion.identity, tip, (float)PropDrop.ShieldTip / left);
+                _shieldArm.rotation = Quaternion.Slerp(Quaternion.identity, tip, e) * _shieldArm.rotation;
+            }
             var n2 = _shieldFrame.localToWorldMatrix.MultiplyVector(_shieldN).normalized;
             ShieldReport = $"shield={Mathf.Acos(Mathf.Clamp01(Mathf.Abs(n2.y))) * Mathf.Rad2Deg:0} armUp={Mathf.Asin(Mathf.Clamp(a.y, -1, 1)) * Mathf.Rad2Deg:0} twist={ang * e:0}";   // shield 0 = its face level
         }

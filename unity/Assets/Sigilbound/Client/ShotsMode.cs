@@ -1363,7 +1363,7 @@ namespace Sigilbound.Client
                             {
                                 // a lying hero runs out of the standing framing (the prop drop review could not see Wynn's bow or
                                 // Lune's staff): aim at the bones' extent, a prop's reach around it, from the same direction
-                                var (c, r) = DownFrame(m.Root.transform, PropDrop.On(id) ? 0.45f : 0.2f);
+                                var (c, r) = DownFrame(m.Root.transform, PropDrop.On(id) || PropDrop.HasShield(id) ? 0.45f : 0.2f);   // a shield reaches past the bones too (Brega's wheel was cut off)
                                 var dir = (camPos - look).normalized;
                                 Arena.Override(c + dir * (r / Mathf.Tan(17f * Mathf.Deg2Rad) * 1.1f), c, 34f, 1f);   // as close as fits (v4: the 3D diagonal put them far and small)
                                 yield return null;

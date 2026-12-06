@@ -30,6 +30,7 @@ namespace Sigilbound.Core
         // smaller turn; the hand stays where the clip put it), then the hand-on-the-floor lift applies.
         public static readonly HashSet<string> Shields = new HashSet<string> { "brega", "lucan", "aurelia" };
         public const double ShieldOut = 0.12; public const int ShieldMinVerts = 200;
+        public const double ShieldTip = 60;   // degrees the forearm may tip at the elbow after the twist to level a shield set at an angle to it
         public static bool HasShield(string heroId) => heroId != null && Shields.Contains(heroId);
         public struct Shield { public V3 Normal; public double Radius; public int Verts; }
         // offsets from the elbow joint (mesh space at bind) of the vertices skinned to the forearm, and the forearm's direction

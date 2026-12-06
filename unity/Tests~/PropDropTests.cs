@@ -90,6 +90,7 @@ static class PropDropTests
           check(inUnder > PropDrop.SwingFrom && inOut < inUnder, $"prop drop: a hand under the body has no clear heading ({inUnder:0.00}) and one swung out along the floor does better ({inOut:0.00}), so the arm swings out"); }
         check(layer.Contains("SwingArm(scale, body, had, side, ease)") && layer.Contains("PropDrop.SwingOut"), "prop drop: the layer swings a buried prop arm out, and lifts a worn piece whose pivot is under the floor out beside the body (Wynn's quiver)");
         check(layer.Contains("lowerarm_roll_") && layer.Contains("_shieldFrame.localToWorldMatrix"), "prop drop: a forearm shield on a twist roll bone is found and read in that bone's frame (Brega with twist bones)");
+        check(layer.Contains("PropDrop.ShieldTip") && PropDrop.ShieldTip >= 45, "prop drop: a shield set at an angle to the forearm is levelled by tipping the forearm too (Brega's wheel stayed 45 degrees off after the twist)");
         check(layer.Contains("mesh.isReadable"), "prop drop: an unreadable mesh is skipped, never read");
         check(layer.Contains("if (_m.Posed) _w = down ? 1f : 0f;"), "prop drop: a frozen frame shows the prop laid down (the clip tour shoots 2 frames after posing, before the ease)");
     }
