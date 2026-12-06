@@ -5,6 +5,9 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-05 | Marsh mushrooms
+fix: The glowing mushrooms in the marshes and fens keep their shape instead of showing as flat pale discs.
+
 ## 2026-12-05 | Quests and the clock
 fix: A phone clock that is briefly wrong no longer wipes this week's and this month's quest progress.
 fix: Setting the clock back and forward again can't pay a weekly or monthly quest twice.

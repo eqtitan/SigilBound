@@ -37,7 +37,7 @@ namespace Sigilbound.Client
         // Bumped whenever cached paint (materials, textures) or terrain meshes are destroyed: a scenery kept from an earlier
         // build (Arena's menu arena) still points at them and would draw magenta / without ground, so it must be rebuilt.
         public static int PaintVersion;
-        static Material _groundMat, _waterMat, _ramp, _farRamp, _glow, _fire, _ember; static Material[] _backMats; static Mesh[] _arcs;
+        static Material _groundMat, _waterMat, _ramp, _farRamp, _glow, _cap, _fire, _ember; static Material[] _backMats; static Mesh[] _arcs;
         static Material _domeMat, _starMat; static Mesh _dome, _stars;   // the sky dome behind the painted arcs (SceneryPaint.Dome) and the night's stars
         static readonly Dictionary<string, Material> _glows = new Dictionary<string, Material>();
         static Color32[] _rampPx, _farRampPx;                                       // the ramps on the CPU, to paint generated landmarks
@@ -157,6 +157,10 @@ namespace Sigilbound.Client
                 _glow = th.Name == "glass desert" ? Materials.Glow(Palette.Hex("#b4a6d6"), Palette.Hex("#d6c8ff"), 0.22f)
                       : th.Crystals && !th.Mushrooms ? Materials.Glow(mote * 0.7f, mote, 0.3f)
                       : Materials.Glow(mote * 0.4f, mote, th.Mushrooms ? 0.9f : 1.2f);
+                // Mushroom caps (glow marsh, black fens): a lit cap in the mote colour with a soft glow, so it keeps its shading. On _glow
+                // (0.9) the bloom washed them to flat cream discs with no shape (VFX report on the Sunken Cathedral, run 47582641000
+                // 96-life-cathedral; main's scene-09-3 too), as it once did the crystals.
+                _cap = Materials.Glow(mote * 0.55f, mote, 0.3f);
                 _fire = Materials.Glow(Palette.Hex("#3a1a08"), Palette.Hex("#ffb050"), 1.8f);
                 // Brazier embers (art review M3: the old coals were a flat overexposed disc, a lamp shade): a dim warm
                 // glow kept under the bloom threshold (0.88); the light and the small flame come from ArenaReactor.
@@ -518,6 +522,7 @@ namespace Sigilbound.Client
             string hex = StoryScenes.GlowHex(pc.Glow);
             if (pc.Mesh == "brazier" && (hex == null || pc.Glow == "fire")) return _ember;
             if (pc.Glow == "fire" || (hex == null && (pc.Mesh == "lantern" || pc.Mesh == "torch_post"))) return _fire;
+            if (hex == null && pc.Mesh != null && pc.Mesh.StartsWith("mushrooms")) return _cap;   // soft-glow caps, not bloom-white discs
             if (hex == null) return _glow;
             if (!_glows.TryGetValue(hex, out var m) || m == null)
             {
@@ -532,7 +537,7 @@ namespace Sigilbound.Client
         static GameObject Place(Transform root, string name, Vector3 p, float s, float yaw)
         {
             bool fire = name == "brazier" || name == "lantern" || name == "torch_post";
-            return SceneryKit.Place(root, name, p, s, yaw, _ramp, name == "brazier" ? _ember : fire ? _fire : _glow);
+            return SceneryKit.Place(root, name, p, s, yaw, _ramp, name == "brazier" ? _ember : fire ? _fire : name.StartsWith("mushrooms") ? _cap : _glow);
         }
 
         // A banner cloth hanging from the pole's crossbar; sways on boss stages.
@@ -596,7 +601,7 @@ namespace Sigilbound.Client
                 else if (pick < 0.6f) Rock(root, new Vector3(x, 0, z), s, rock, R);
                 else if (th.Strata != null && pick < 0.8f) Mesa(root, new Vector3(x, 0, z), s, th.Strata, R);
                 else if (th.Crystals && pick < 0.75f) Prop(root, PrimitiveType.Cube, new Vector3(x, 0.6f * s, z), new Vector3(0.3f, 1.2f, 0.3f) * s, Materials.Glow(Palette.Hex(th.MoteColor) * 0.4f, Palette.Hex(th.MoteColor), 1.2f), new Vector3(R(-15, 15), 45, R(-15, 15)));
-                else if (th.Mushrooms && pick < 0.8f) { Prop(root, PrimitiveType.Cylinder, new Vector3(x, 0.2f * s, z), new Vector3(0.12f, 0.2f, 0.12f) * s, bark); Prop(root, PrimitiveType.Sphere, new Vector3(x, 0.42f * s, z), new Vector3(0.6f, 0.25f, 0.6f) * s, Materials.Glow(Palette.Hex("#103038"), Palette.Hex(th.MoteColor), 0.9f)); }
+                else if (th.Mushrooms && pick < 0.8f) { Prop(root, PrimitiveType.Cylinder, new Vector3(x, 0.2f * s, z), new Vector3(0.12f, 0.2f, 0.12f) * s, bark); Prop(root, PrimitiveType.Sphere, new Vector3(x, 0.42f * s, z), new Vector3(0.6f, 0.25f, 0.6f) * s, _cap); }
                 else for (int k = 0; k < 3; k++) MeshProp(root, LowPoly.Tuft((int)R(0, LowPoly.Variants - 0.01f)), new Vector3(x + R(-0.4f, 0.4f), 0, z + R(-0.4f, 0.4f)), Vector3.one * 0.45f * s, tuft, new Vector3(0, R(0, 360), 0));
             }
             for (int i = 0; i < Mathf.RoundToInt(60 * density); i++)
