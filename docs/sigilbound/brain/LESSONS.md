@@ -2336,3 +2336,33 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: before tuning colliders for a cape-in-leg fault, check whether the cape is one panel across both legs in a lunge. If it is, send it to the model queue instead of sweeping padding. A spring change should touch only the pose it is meant to fix (gate it by pose, as upright gravity does).
 - Related: L230, L039, L008
 - Evidence: real builds 47573480805 and 47563134242; side-session notes gear-physics/ottavia-middle and gearC-real; docs/sigilbound/art/GEAR_PHYSICS.md section 9
+
+## L232 - Carrying main up a stack of PRs left old lesson ids pointing at main's different lessons
+- Status: open
+- Systems: tooling, process
+- Symptom: merging main 21ab21e4 into gear batch A (#181) renumbered its lessons L179-L182 to L226-L229. Carrying A up into the cape check (#195) and the gear-C stage (#206), `lessons-merge.mjs --update-branch` renumbered only each branch's own new lessons (L183, L184). That branch's own references to A's old ids (21 references in #195 alone, in GEAR_PHYSICS.md, SpringRigs.cs, SpringSolver.cs, SpringTests.cs, LESSONS.md Related, MAP.md) still said L179-L182, which on main are four unrelated lessons (the merge tool, a neck rest, hidden sides, night metal).
+- Cause: the tool remaps ids only for lessons the merged-in side added, and only on the lines that side added. A stacked branch also carries lines that refer to its parent's lessons, and those ids moved in the parent's earlier merge, which the tool never sees.
+- Fix: by hand, for each stacked branch: take the parent's id map, then rewrite the old ids only on the lines the stacked branch added since its old merge base (a scratch script: diff base..branch, match the added lines with ids masked, replace). Conflict sides taken from the stacked branch need the same rewrite.
+- Prevention: when carrying main up a stack, keep each level's id map and apply the parent's map to the child before or after its own `--update-branch` merge; then grep the child's added lines for the parent's old ids. Better: teach lessons-merge a `--carry MAP` option.
+- Related: L210, L013
+- Evidence: merges eca031d8 (#181), 65f1bdd6 (#195), 8470de0f (#206), 2026-12-05
+
+## L233 - A merge broke a Python tool and every gate stayed green, because nothing parses the Python
+- Status: solved
+- Systems: tooling, tests, ci
+- Symptom: hero-solids merged main into its branch (94ffa0d9). `blenderforge/i3d_landmarks_portrait.py` lost a closing line where main's Odo entry met the branch's, and no longer parsed. Tests~ ("All checks passed."), CompileCheck (0 errors) and CI checks were all green, and the head went to the lead for a build before the session noticed by hand (fixed in 4f41b712).
+- Cause: the gates cover C#, the Node tools that run in CI, and the brain. The Python tools (blenderforge, artgen, the release scripts run by Blender's or the system Python) are only run by hand, so a syntax error from a merge is invisible until someone runs that tool.
+- Fix: a checks-job step, "Every Python tool parses", that `ast.parse`s every .py under unity/Tools~ and tools/ (113 files, about a second) and fails with file:line on any syntax error.
+- Prevention: after resolving a merge conflict in a .py, parse it (`python -c "import ast;ast.parse(open(F).read())"`) before committing; CI now catches the rest. A gate only proves what it loads: when a new language or tool family enters the repo, add the cheapest check that at least loads every file.
+- Related: L001, L232
+- Evidence: hero-solids 94ffa0d9 -> 4f41b712 (2026-12-05); claude/gear-stormbearer-cape 6889aef6
+
+## L234 - A cape on three long segments moves as one rigid plane, and no spring setting fixes it
+- Status: open
+- Systems: character-td, rig-runtime, hero-models
+- Symptom: Stormbearer's rebuilt cape (6 strands x 3 segments of about 30 cm) failed its real build (47599543261): a stiff diagonal wing in Punch_Cross four frames running, flat panels in Run, Sword_Attack and Ult_Overhead, an undraped board in Defeat_Slump. Ulfgar's cape (6 x 3, 29 cm segments, proof 47595173700) showed the same "rigid unfolded slab" with a hard bend at a joint, and the lunge shelf on the gear-C capes is the same fault.
+- Cause: cloth only bends at the joints, so a 30 cm segment is a straight board. The swing limit (12-20 degrees) keeps every joint near its animated rest, which follows the torso, so a twist or lean turns the whole sheet with him. Widening the limit (30-45 degrees) lets it hang, but drapes cloth into the legs (Stormbearer: Ult_Overhead 48 -> 628-1180 vertex-frames, Hit_Chest up to 8 cm); gear batch B hit the same wall.
+- Fix: none in settings. Ask the model side for denser chains (6 strands x 5-6 joints, segments 15-18 cm) and a shoulder band weighted to spine_03 and the clavicles, then re-tune (swing limit about 25 with upright gravity) against the cape-in-legs gate.
+- Prevention: before tuning a cape's springs, count its segments: more than about 20 cm per segment is a model fix, not a settings sweep. accessory_attach and physics_rig cape defaults should build 5-6 joints per strand.
+- Related: L230, L231, L039
+- Evidence: real builds 47599543261 (Stormbearer), 47595173700 (Ulfgar); side-session notes gear-physics/stormbearer-real-47599543261
