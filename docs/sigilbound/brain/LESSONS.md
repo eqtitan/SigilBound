@@ -2346,3 +2346,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: when a tolerance is tightened, find what it was hiding first: measure the content box against the painted frame's real inset (FrameContent with skin.txt borders), not a hand-picked pad.
 - Related: L028, L228
 - Evidence: stage16-art-r2.md B1; matrix/phone-s26-land/01-matrix-home.png; Core/UiLayout.cs QuestsH; unity/Tests~/UxRulesTests.cs
+
+## L233 - A staged shot was measured on top of leftovers: boss-heal-staged went over the renderer budget
+- Status: solved
+- Systems: ci
+- Symptom: the stage 16 candidate (run 47587706038) failed layout-tours SBOVER: boss-heal-staged renderers=214 over High's 200. Main's real heal shot had 128.
+- Cause: no real team heal came within 45 s, so the tour staged one while 3 numbers from earlier hits were still up (liveNumbers=9). Each floating number is about 6 TextMesh renderers (main, shadow, 4 outline copies).
+- Fix: the tour waits up to 8 s for the numbers to clear, clears the rest (Vfx.ClearNumbers), then stages the heal. PerfBudgetTests checks the order.
+- Prevention: a staged shot starts from a clean screen (like the boss shot's wait), so its budget line counts only what it stages. Floating numbers are about 6 renderers each: count them when sizing a shot.
+- Related: L001
+- Evidence: unity/Assets/Sigilbound/Client/ShotsMode.cs (boss-heal), Vfx.cs ClearNumbers; layout shots.log of run 47587706038

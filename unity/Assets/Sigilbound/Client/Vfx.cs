@@ -154,6 +154,12 @@ namespace Sigilbound.Client
         // The battle HUD's bottom in pixels from the top, set by BattleController; numbers stay below it.
         public float TopPx;
         public int LiveNumbers => _nums.Count;
+        // Removes every floating number now on screen (the shots tour, before a staged shot: only what it stages is measured).
+        public void ClearNumbers()
+        {
+            foreach (var n in _nums) if (n.T != null) Destroy(n.T.gameObject);
+            _nums.Clear();
+        }
         // Numbers on screen now that sit on a bar (SBPLATES, SBLAYOUT).
         public int NumbersOnPlates()
         {

@@ -1962,7 +1962,16 @@ namespace Sigilbound.Client
                     if (Vfx.I != null && Vfx.I.LiveHeals >= 2) { healSeen = true; break; }
                     yield return null;
                 }
-                if (!healSeen && Battle.InProgress) Battle.StageHeals();   // no real team heal came: staged through the same path
+                if (!healSeen && Battle.InProgress)
+                {
+                    // No real team heal came: staged through the same path, once the hits' numbers have cleared (as the boss shot waits),
+                    // so the shot holds the staged heal alone. Leftover numbers on top of it (9 live, about 6 text renderers each) put the
+                    // stage 16 candidate's boss-heal-staged at 214 renderers against High's 200 (SBOVER); main's real heal had 3 (128).
+                    float clear = Time.realtimeSinceStartup + 8f;
+                    while (Battle.InProgress && Vfx.I != null && Vfx.I.LiveNumbers > 0 && Time.realtimeSinceStartup < clear) yield return null;
+                    if (Vfx.I != null) Vfx.I.ClearNumbers();   // still busy after 8 s: the fight keeps hitting
+                    if (Battle.InProgress) Battle.StageHeals();
+                }
                 yield return new WaitForSecondsRealtime(0.2f);
                 ShotLog($"SBLAYOUT boss-heal {(healSeen ? "a real team heal is on screen" : "STAGED team heal (no real one within 45 s)")}");
                 yield return ShotNow(healSeen ? "boss-heal" : "boss-heal-staged"); LogLayout(healSeen ? "boss-heal" : "boss-heal-staged");
