@@ -134,6 +134,15 @@ static class UxRulesTests
             check(trials.Contains("listTop + (open + 1) * (rowH + rowGap) + 8 - view.height"), "FTUE review: the dungeon list scrolls only as far as the playable floor, keeping its card in view (L141)");
         }
 
+        // ---------- campaign switches: never under the menu button (tablet landscape) ----------
+        {
+            string wmap = files["WorldMap.cs"];
+            check(UiLayout.CampaignSwitchesMinW == 272 && !UiLayout.CampaignSwitchesInBar(271) && UiLayout.CampaignSwitchesInBar(272)
+                  && app.Contains("SwitchesInBar = UiLayout.CampaignSwitchesInBar(switchRoom);") && app.Contains("Ui.Landscape && SwitchesInBar) DrawCampaignSwitches(")
+                  && wmap.Contains("if (Ui.Landscape && !SwitchesInBar)") && wmap.Contains("area.y + 8 + switchH"),
+                "campaign: the Normal/Hard and Act switches sit in the top bar only when they fit before the menu button; otherwise on their own row above the map");
+        }
+
         // ---------- rule 5: disabled and locked ----------
         // LoadingPlaceholder's light sweep is a decorative band over a picture (no text), so it may be faint.
         check(!code.Where(kv => kv.Key != "LoadingPlaceholder.cs").Any(kv => Regex.IsMatch(kv.Value, @"GUI\.color = new Color\(1, 1, 1, 0\.[0-7]")), "ux rule 5: nothing fades its text with GUI.color alpha under 0.8");
