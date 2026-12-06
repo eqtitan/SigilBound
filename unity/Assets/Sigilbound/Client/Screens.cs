@@ -498,8 +498,9 @@ namespace Sigilbound.Client
             // above the Level panel, with a gap. App.HeroCamera frames the hero into _heroStage (NDC now, while Ui.Offset is the
             // column's, L166); FitHeroCamera uses _heroBox when the presentation is off (the A/B tour's before frames).
             float stageY = area.y + y - _scroll.y;
-            // The close-up frames below the stars line, so horns and crowns never touch it; the full body ends above the hint.
-            _heroStage = NdcBox(area.x + 8, stageY + (_heroClose ? 46 : 4), area.xMax - 8, stageY + stage - (_heroClose ? closePush + 8 : 50));
+            // Both start below the stars line (the strip begins at it: a full-body top at +4 let Brega's helmet run up behind the
+            // stats row, run 47592553290), so horns, crowns and helmets never touch it; the full body ends above the hint.
+            _heroStage = NdcBox(area.x + 8, stageY + (_heroClose ? 46 : 26), area.xMax - 8, stageY + stage - (_heroClose ? closePush + 8 : 50));
             _heroBox = Ui.Landscape ? (Vector4?)null : NdcBox(Ui.Safe.x + 8, area.y + y + 24, Ui.Safe.xMax - 8, area.y + y + stage - 28);
             y += stage;
             if (!_heroClose) Ui.Text(new Rect(Pad, y - 30, Ui.W - 32, 16), "Drag to spin · tap to attack", 11, Palette.Dim, FontStyle.Normal, TextAnchor.MiddleCenter);   // not over the close-up
