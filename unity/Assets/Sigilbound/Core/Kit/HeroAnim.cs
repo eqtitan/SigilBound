@@ -59,7 +59,8 @@ namespace Sigilbound.Core
             // turtle shell (remodel 2026-12-05): Sword_Attack swings her club up through the top of the shell and Punch_Enter (the
             // Defense block) folds it into her back, and the jog brings the club head to her beak; the thrust and the walk keep it in
             // front of her, and the block is a standing guard (the crouch folds her in half and creases the shell)
-            ["wenna"] = new ClipOverride { Run = "Walk_Loop", Strike = new[] { "Spear_Thrust" }, Block = "Spell_Simple_Enter", BigHit = new[] { "Hit_Head" }, Defeat = "Death01" },   // Hit_Kneel sinks her short legs into the floor; in Defeat_Slump she lies on her front with the club standing down into the ground, in Death01 it lies beside her
+            ["wenna"] = new ClipOverride { Run = "Walk_Loop", Strike = new[] { "Spear_Thrust" }, Block = "Spell_Simple_Enter", BigHit = new[] { "Hit_Head" }, Defeat = "Death01", Fidget = new[] { "Idle_Loop", "Interact" } },   // Hit_Kneel sinks her short legs into the floor; in Defeat_Slump she lies on her front with the club standing down into the ground, in Death01 it lies beside her
+            // (Idle_Talking_Loop rested the long club over her shoulder, through the shell rim: real-build review 2026-12-05)
             // tower shield: Punch_Cross sweeps the sword through the shield
             ["hask"] = new ClipOverride { Strike = new[] { "Sword_Attack" } },
             // big scythe: the crouching idle laid its blade on the ground by her feet (in-house report build 190)

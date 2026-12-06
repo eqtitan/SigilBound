@@ -6,7 +6,7 @@
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
 ## 2026-12-05 | Wenna remade
-change: Wenna Shellback is rebuilt from her portrait: olive skin, a teal shell and a short coral club.
+change: Wenna Shellback is rebuilt from her portrait: olive skin, a moss-green shell, a maroon loincloth and a long club crowned with branching coral.
 change: She strikes with a thrust and guards standing, so her club no longer passes through her shell.
 
 ## 2026-12-05 | Lune remade

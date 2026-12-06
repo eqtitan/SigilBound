@@ -112,7 +112,7 @@ robe cut at the hips, her feather mantle and staff their own fal.ai `fal-ai/trel
 ring textured with a fal.ai `fal-ai/nano-banana` fabric swatch; same terms.
 Remodel wave R1, Wenna Shellback (2026-12-05): the same way (body made again in a strict T-pose from her concept, fal.ai
 `fal-ai/trellis` mesh; her body front is repainted from that image; her coral club is its own fal.ai `fal-ai/nano-banana` image,
-her portrait as the reference, and `fal-ai/trellis` mesh); same terms.
+her portrait as the reference, and `fal-ai/trellis` mesh; remade 2026-12-05 as the long club with an open coral crown, the same way); same terms.
 
 Remodels 2026-11-28: Wystan Quillmere (tunic robe) and Vorgrim Ashscale (half-cloak) from new front images made
 with Google Gemini (owner-approved prompts) and turned into meshes with fal.ai `fal-ai/trellis` (MIT model), same terms.
