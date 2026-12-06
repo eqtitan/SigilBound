@@ -83,6 +83,7 @@
 - unity/Assets/Sigilbound/Core/PerfBudgets.cs
 - unity/Assets/Sigilbound/Core/Playtest.cs
 - unity/Assets/Sigilbound/Core/Telemetry.cs
+- unity/Assets/Sigilbound/Core/TextRuns.cs
 - unity/Assets/Sigilbound/Core/Tips.cs
 - unity/Assets/Sigilbound/Core/TitanSpec.cs
 - unity/Assets/Sigilbound/Core/TopBarFit.cs

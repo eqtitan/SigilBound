@@ -781,7 +781,7 @@ namespace Sigilbound.Client
                         if (!Skin.DrawButton(r, SkinName(k), false)) { GUI.color = keep; GradientBox(r, Palette.Hex("#45414c"), DisabledPlate, Palette.Hex("#5a5560"), 10); }
                         GUI.color = keep;
                     }
-                    ButtonStyle(k, px, serif, true, false, !oneLine).Draw(lr, new GUIContent(text), false, false, false, false);
+                    if (!(serif && LabelRuns(lr, r.height, text, k, px, true, false))) ButtonStyle(k, px, serif, true, false, !oneLine).Draw(lr, new GUIContent(text), false, false, false, false);
                     DrawTail();
                 }
                 return false;
@@ -798,7 +798,7 @@ namespace Sigilbound.Client
                     if (k == Kind.ChipOn) SelectedMark(plate, painted);
                 }
                 else PressOverlay(r, held);
-                if (!string.IsNullOrEmpty(text)) ButtonStyle(k, px, serif, false, true, !oneLine).Draw(lr, new GUIContent(text), false, held, false, false);
+                if (!string.IsNullOrEmpty(text) && !(serif && LabelRuns(lr, r.height, text, k, px, false, held))) ButtonStyle(k, px, serif, false, true, !oneLine).Draw(lr, new GUIContent(text), false, held, false, false);
                 DrawTail();
             }
             bool hit = GUI.Button(hitR, GUIContent.none, GUIStyle.none);
@@ -816,6 +816,43 @@ namespace Sigilbound.Client
             bool painted = Skin.DrawButton(r, SkinName(k), false);
             if (!painted) ButtonStyle(k, 15).Draw(r, GUIContent.none, false, false, false, false);
             if (k == Kind.ChipOn) SelectedMark(r, painted);
+        }
+
+        // A Cinzel label with numbers in it: the words in Cinzel and the numbers in the sans face, side by side on one line
+        // (Core/TextRuns; UI_STYLE_GUIDE 2). False when there is nothing to split, the label is rich text or two lines, or it
+        // won't fit on one line at the 11-point floor: the caller then draws it the usual way.
+        static readonly Dictionary<UiKey, GUIStyle> _runStyles = new Dictionary<UiKey, GUIStyle>();
+        static readonly GUIContent _runGc = new GUIContent();
+        static GUIStyle RunStyle(Kind k, int px, bool serif, bool off)
+        {
+            var key = new UiKey(KButton + 100, x: px, y: (int)k | UiKey.Bits(serif, 4) | UiKey.Bits(off, 5));
+            if (!_runStyles.TryGetValue(key, out var st) || st == null)
+                _runStyles[key] = st = new GUIStyle(ButtonStyle(k, px, serif, off, !off, false)) { padding = new RectOffset(0, 0, 4, 4), wordWrap = false, alignment = TextAnchor.MiddleCenter };
+            return st;
+        }
+        static bool LabelRuns(Rect lr, float h, string text, Kind k, int px, bool off, bool held)
+        {
+            if (Event.current.type != EventType.Repaint || !TextRuns.HasDigit(text) || text.IndexOf('<') >= 0 || text.IndexOf('\n') >= 0) return false;
+            var runs = TextRuns.Split(text);
+            // All number ("×10 · 3/10"): one sans run, the separators included.
+            bool words = false; foreach (var (t, num) in runs) if (!num) foreach (var ch in t) if (char.IsLetter(ch)) { words = true; break; }
+            if (!words) { runs.Clear(); runs.Add((text, true)); }
+            float room = lr.width - 2 * ButtonInset(h, k);
+            for (int size = px; size >= 11; size--)
+            {
+                float total = 0;
+                foreach (var (t, num) in runs) total += RunWidth(t, size, RunStyle(k, size, !num, off));
+                if (total > room && size > 11) continue;
+                if (total > room) return false;
+                float x = lr.center.x - total / 2;
+                foreach (var (t, num) in runs)
+                {
+                    var st = RunStyle(k, size, !num, off); float w = RunWidth(t, size, st);
+                    _runGc.text = t; st.Draw(new Rect(x, lr.y, w + 1, lr.height), _runGc, false, held, false, false); x += w;
+                }
+                return true;
+            }
+            return false;
         }
 
         static Rect _tailRect; static Icon _tailIcon; static Color _tailColor;
@@ -850,7 +887,38 @@ namespace Sigilbound.Client
             var c = color.HasValue ? Readable(color.Value) : (Color?)null;
             if (wrap) { GUI.Label(r, text, RawLabel(TextPx(r, text, size, fs, align, true, sf), c, fs, align, true, sf)); return; }
             var (px, shown) = FitLine(r, text, size, fs, align, sf);
+            if (sf && TextRunsLabel(r, shown, px, c, fs, align)) return;   // Cinzel words, sans numbers (UI_STYLE_GUIDE 2)
             GUI.Label(r, shown, RawLabel(px, c, fs, align, false, sf));
+        }
+        // A one-line serif title or label with numbers: the words in Cinzel, the numbers in the sans face, placed by the label's
+        // own alignment (the calendar's "Days 1–30" beside its "Claim day 7"). False when there is nothing to split.
+        static bool TextRunsLabel(Rect r, string text, int px, Color? c, FontStyle fs, TextAnchor align)
+        {
+            if (Event.current.type != EventType.Repaint || !TextRuns.HasDigit(text) || text.IndexOf('<') >= 0 || text.IndexOf('\n') >= 0) return false;
+            var runs = TextRuns.Split(text);
+            bool words = false; foreach (var (t, num) in runs) if (!num) foreach (var ch in t) if (char.IsLetter(ch)) { words = true; break; }
+            if (!words) return false;   // all number: the caller draws it whole
+            float total = 0;
+            foreach (var (t, num) in runs) total += RunWidth(t, px, RawLabel(px, c, fs, TextAnchor.MiddleLeft, false, !num));
+            if (total > r.width + 1) return false;
+            int col = (int)align % 3;   // 0 left, 1 centre, 2 right (TextAnchor order)
+            float x = col == 0 ? r.x : col == 1 ? r.center.x - total / 2 : r.xMax - total;
+            foreach (var (t, num) in runs)
+            {
+                var st = RawLabel(px, c, fs, TextAnchor.MiddleLeft, false, !num); float w = RunWidth(t, px, st);
+                _runGc.text = t; GUI.Label(new Rect(x, r.y, w + 1, r.height), _runGc, st); x += w;
+            }
+            return true;
+        }
+        // Run widths, cached per string, size and face (the run labels are drawn every frame; FitLine caches the same way).
+        static readonly Dictionary<(string, int, GUIStyle), float> _runW = new Dictionary<(string, int, GUIStyle), float>();   // keyed on the style object: face, weight and padding all count
+        static float RunWidth(string t, int px, GUIStyle st)
+        {
+            var key = (t, px, st);
+            if (_runW.TryGetValue(key, out var w)) return w;
+            if (_runW.Count > 3000) _runW.Clear();
+            _runGc.text = t; w = st.CalcSize(_runGc).x; _runW[key] = w;
+            return w;
         }
 
         // The size and text a one-line label is drawn with in r (Core/TextFit): the player's size, shrunk while it

@@ -144,7 +144,7 @@ namespace Sigilbound.Client
                 float top = 0;
                 if (card) { float cw = ch * 0.75f; Portraits.Card(new Rect(b.center.x - cw / 2, b.y, cw, ch), h.id, Palette.Rarity(Rarity.Mythical)); top = ch + 10; }
                 var t = Hero(h.id);
-                Ui.Text(new Rect(b.x, b.y + top, b.width, 24), $"{Ui.ColorTag(Ui.Stars(h.stars), Palette.Gold)}  {Ui.ColorTag(t.Name, Palette.Rarity(t.Rarity))}  {Ui.ColorTag(t.Element.ToString(), Palette.Element(t.Element))}", 14, Palette.Text, FontStyle.Normal, TextAnchor.MiddleCenter);
+                Ui.Text(new Rect(b.x, b.y + top, b.width, 24), $"{Ui.ColorTag(Ui.Stars(h.stars), Palette.Gold)}  {Ui.ColorTag(t.Name, Palette.RarityName(t.Rarity))}  {Ui.ColorTag(t.Element.ToString(), Palette.Element(t.Element))}", 14, Palette.Text, FontStyle.Normal, TextAnchor.MiddleCenter);
                 Ui.Text(new Rect(b.x, b.y + top + 26, b.width, 40), SkillText.Forms(t), 11, Palette.Dim, FontStyle.Normal, TextAnchor.UpperCenter, true);
                 Ui.Text(new Rect(b.x, b.y + top + 70, b.width, 46), Game.AwakenText, 12, Palette.Text, FontStyle.Italic, TextAnchor.UpperCenter, true);
                 float tp = Mathf.Max(44, Ui.Tap);
