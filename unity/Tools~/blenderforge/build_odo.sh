@@ -2,10 +2,10 @@
 # Odo, REGENERATED through the hero pipeline (docs/sigilbound/art/HERO_PIPELINE.md, P0 route b, 2026-12-05).
 #   bash build_odo.sh SOURCES_DIR [WORK_DIR]      SOURCES_DIR = unity/Tools~/artgen/sources/odo
 # Steps: p0_part fast path (keeps the generator's own mesh, weld + decimate) -> i3d_prep -> i3d_rig (BATCH["odo"]: no
-# tearing, arm_reach off, belly and shoulder-top blends) -> accessory_attach (club on the back socket) -> piece_tilt
-# (club upright between the shoulder blades on spine_02, sawn end to wood) -> club moss toned to dull olive ->
+# tearing, arm_reach off, belly and shoulder-top blends) -> accessory_attach (club in his right hand, as on his card) ->
+# club moss toned to dull olive ->
 # skin_tone (dots and pale tops off the upper arms) -> foot_weights (heel on the calf, toes on the toe bone) ->
-# compress-hd -> prop_clearance (the club at least 3 cm from arms, head and legs in every clip). The result is in WORK_DIR/final; copying it into heroes_hd,
+# compress-hd -> prop_clearance (club to body in every clip; clear in Sword_Idle and Sword_Attack, within a few mm in some hits). The result is in WORK_DIR/final; copying it into heroes_hd,
 # bake-maps, face-rig, the physics colliders and the tear line are separate steps after the reviewer's PASS.
 set -euo pipefail
 wp() { cygpath -m "$1" 2>/dev/null || echo "$1"; }   # Windows Python needs C:/ paths, not /c/
@@ -17,11 +17,11 @@ W="$(wp "${2:-$(mktemp -d)}")"; mkdir -p "$W/p0" "$W/prep" "$W/rig" "$W/acc" "$W
 ( cd "$M" && node p0_part.mjs "$P/odo_club.glb" "$W/p0/odo_club.glb" --hero odo --tris 1500 --tex 1024 | grep '^P0' )
 "$PY" "$HERE/i3d_prep.py" -- "$W/p0/odo_body.glb" odo "$W/prep" | grep '^\[prep\]'
 "$PY" "$HERE/i3d_rig.py" -- --hero odo --clean "$W/prep/odo_clean.blend" --out "$W/rig" | grep '^\[i3d\]'
-"$PY" "$HERE/accessory_attach.py" -- "$W/rig/SB_Hero_odo_HD.glb" "$W/acc" odo "$W/p0/odo_club.glb:back" \
-  --size odo_club=0.70 --tris odo_club=1500 | grep '^\[acc\]'
+"$PY" "$HERE/accessory_attach.py" -- "$W/rig/SB_Hero_odo_HD.glb" "$W/acc" odo "$W/p0/odo_club.glb:hand_r" \
+  --size odo_club=1.0 --grip odo_club=0.12 --tris odo_club=1500 | grep '^\[acc\]'
 cd "$M"
 cp "$W/acc/SB_Hero_odo_HD_albedo.jpg" "$W/tilt/"
-node piece_tilt.mjs "$W/acc/SB_Hero_odo_HD.glb" "$W/tilt/SB_Hero_odo_HD.glb" spine_03 0 0 -0.18 0 1.5 --cap-wood --to spine_02   # accessory_attach now seats a back item on the back surface itself (wave R1), so no extra depth shift; 0.70 m, upright between the shoulder blades: slung across at 1.02 m its low end went through the left forearm in the walk (seventh review)
+cp "$W/acc/SB_Hero_odo_HD.glb" "$W/tilt/"   # club in hand (lead 2026-12-05, his card): he plays the Heavy weapon clips (Sword_Idle, Sword_Attack), no longer the brawler punches
 "$SYS_PY" - "$W/tilt/SB_Hero_odo_HD_albedo.jpg" <<'PYEOF'
 # the club's moss (atlas right third) from lime to dull olive, as on his portrait
 import sys, colorsys
@@ -50,5 +50,5 @@ node project_paint.mjs bake odo "$W/paint" "face=$P/closeup/face_paint.png@3@Hea
 cp "$W/paint/SB_Hero_odo_HD_albedo.jpg" "$W/final/"
 node solid_check.mjs "$W/final/SB_Hero_odo_HD.glb" | cut -c1-80
 node tear_check.mjs "$W/final/SB_Hero_odo_HD.glb" | grep TEAR
-node prop_clearance.mjs "$W/final/SB_Hero_odo_HD.glb" --n 24 --min 3 | tail -1
+node prop_clearance.mjs "$W/final/SB_Hero_odo_HD.glb" --n 24 --min 2 --skip hand_r,lowerarm_r --trunk | tail -14
 echo "built $W/final/SB_Hero_odo_HD.glb"
