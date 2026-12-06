@@ -978,6 +978,8 @@ new_action("Sig_Kaelith_ShadowOrb")
 kae_idle(); key(0)
 reset(); narrow(0.03, sway=-0.015); twist(-18); lean(-6); arm_to("r", V(-0.6, 0.25, -0.2), V(-0.3, -0.2, 0.95)); point_weapon("r", V(-0.1, 0.45, 0.9))
 arm_to("l", V(0.45, -0.6, -0.55), V(0.2, -0.9, -0.1)); nod(-6, yaw=-8); finish_pose(); open_hand("l", 0.3); key(6)
+reset(); narrow(0.035, sway=0.0); twist(-2); lean(1); arm_to("r", V(-0.85, -0.3, -0.3), V(-0.65, -0.65, 0.3)); point_weapon("r", V(-0.75, -0.45, 0.45))
+arm_to("l", V(0.45, -0.3, -0.75), V(0.2, -0.5, -0.6)); nod(-4, yaw=6); finish_pose(); open_hand("l", 0.25); key(9)          # the swing comes round her right side, clear of her face
 reset(); narrow(0.04, sway=0.015); twist(14); lean(8); arm_to("r", V(-0.35, -0.95, 0.05), V(-0.2, -1, 0.15)); point_weapon("r", V(-0.05, -1, 0.3))
 arm_to("l", V(0.45, 0.2, -0.85), V(0.2, 0.0, -1)); nod(0); finish_pose(); open_hand("l", 0.2); key(11)          # release
 reset(); narrow(0.03); twist(6); lean(2); arm_to("r", V(-0.5, -0.45, -0.6), V(-0.2, -0.7, 0.6)); point_weapon("r", V(-0.05, -0.15, 1))
