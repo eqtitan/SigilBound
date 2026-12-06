@@ -64,6 +64,33 @@ to regenerate them.
 standing in for the whispered line (a placeholder, no voice recording, no text-to-speech); no samples, no third-party
 material.
 
+## Scene ambience and music (2026-12-04 pass, `unity/Tools~/audio/scene_audio.py`)
+
+Every `amb_*.ogg` and `music_*.ogg` was re-processed from the files above (owner feedback: the audio sounded harsh):
+levelled to the audio standard (music -16 LUFS, beds -24 LUFS, true peak limited), harsh presence tamed by EQ, loop
+seams closed, mechanical ticks softened. No new third-party material was added. The new beds (`amb_canyon`, `amb_ruins`,
+`amb_crystal`, `amb_glass`, `amb_harbor`, `amb_moor`, `amb_fen`, `amb_crag`, `amb_forest_night`, `amb_meadow_night`,
+`amb_home_day`, `amb_home_dusk`, `amb_home_night`) and the positional loops (`amb_pt_fire`, `amb_pt_water`) are designed
+from the shipped CC0 beds above (the Ciallo-Reader CC0 field recordings as mixed by `make_real.py`) plus code-made layers
+(wind, crickets, frogs, wood creaks, water slaps, distant bells, singing glass, crystal glints, far thunder; numpy, no
+samples). `music_battle.ogg` remains "Battle Theme A" by cynicmusic (CC0), only re-levelled. The project music stays
+project music.
+
+## Combat and effects pass (2026-12-04, `unity/Tools~/audio/sfx_fix.py`, `sfx_ult.py`)
+
+The owner heard the fights as "pots and pans banging together". The combat and effects files above (hits, armour,
+crits, swings, casts, statuses, deaths, UI and rewards, and the true peak of the Titan and lair set-pieces) were
+re-processed from the files as they stood at main 872d6aaf by `sfx_fix.py`: the ringing plate and bell partials
+notched after the strike, the 2-5 kHz clang band turned down on the metal layers, shorter armour and crit tails,
+mono for the short one-shots, levels to `docs/sigilbound/standards/AUDIO_STANDARD.md` and a true-peak limiter. No new
+outside material: the same CC0 sources, the same credit rows. `hit.ogg` was dropped (the "hit" cue plays the
+`sfx_hit_unarmed` set).
+
+The ultimate signatures `sfx_ult_flame`, `sfx_ult_tide`, `sfx_ult_gale`, `sfx_ult_light` and `sfx_ult_shadow` are
+synthesized from scratch by `sfx_ult.py` (numpy and scipy noise, sines, saws and filters, encoded with libsndfile):
+no samples, no third-party material; they belong to the project. Measurements of every shipped file:
+`unity/Tools~/audio/sfx-loudness.csv` (checked by `Tests~/SfxLoudnessTests.cs`).
+
 ## Coverage (checked by `Tests~/CreditsTests.cs`)
 
 Every shipped sound falls under a row (the rules are in `public/game/models/CREDITS.md`, "Coverage"): Files are paths
@@ -72,12 +99,11 @@ under `unity/Assets/`, Section a heading of this file, Credit the line on the in
 | Files | Section | Credit |
 |---|---|---|
 | `Resources/Audio/coin.ogg` | Audio credits | Kenney sound packs (CC0 1.0) |
-| `Resources/Audio/hit.ogg` | Audio credits | Kenney sound packs (CC0 1.0) |
 | `Resources/Audio/hurt.ogg` | Audio credits | Kenney sound packs (CC0 1.0) |
 | `Resources/Audio/big_kill.ogg` | Audio credits | Kenney sound packs (CC0 1.0) |
 | `Resources/Audio/level_up.ogg` | Audio credits | Kenney sound packs (CC0 1.0) |
 | `Resources/Audio/music_battle.ogg` | Audio credits | "Battle Theme A" by cynicmusic (CC0 1.0) |
-| `Resources/Audio/amb_*.ogg` | Battle sounds and ambience (2026-11-26 pass, `unity/Tools~/audio/make_real.py`) | Battle sounds designed from CC0 recordings by Kenney, sfx-kit contributors and OpenGameArt authors (CC0 1.0) |
+| `Resources/Audio/amb_*.ogg` | Scene ambience and music (2026-12-04 pass, `unity/Tools~/audio/scene_audio.py`) | Battle sounds designed from CC0 recordings by Kenney, sfx-kit contributors and OpenGameArt authors (CC0 1.0) |
 | `Resources/Audio/sfx_swing_*.ogg` | Battle sounds and ambience (2026-11-26 pass, `unity/Tools~/audio/make_real.py`) | Battle sounds designed from CC0 recordings by Kenney, sfx-kit contributors and OpenGameArt authors (CC0 1.0) |
 | `Resources/Audio/sfx_hit_*.ogg` | Battle sounds and ambience (2026-11-26 pass, `unity/Tools~/audio/make_real.py`) | Battle sounds designed from CC0 recordings by Kenney, sfx-kit contributors and OpenGameArt authors (CC0 1.0) |
 | `Resources/Audio/sfx_armour_*.ogg` | Battle sounds and ambience (2026-11-26 pass, `unity/Tools~/audio/make_real.py`) | Battle sounds designed from CC0 recordings by Kenney, sfx-kit contributors and OpenGameArt authors (CC0 1.0) |
@@ -107,3 +133,4 @@ under `unity/Assets/`, Section a heading of this file, Credit the line on the in
 | `Resources/Audio/sfx_reward*.ogg` | Procedural sounds and music (made for Sigilbound) | Sigilbound (project music and sound) |
 | `Resources/Audio/sfx_summon_*.ogg` | Procedural sounds and music (made for Sigilbound) | Sigilbound (project music and sound) |
 | `Resources/Audio/sfx_hells_puzzle.ogg` | Procedural sounds and music (made for Sigilbound) | Sigilbound (project music and sound) |
+| `Resources/Audio/sfx_ult_*.ogg` | Combat and effects pass (2026-12-04, `unity/Tools~/audio/sfx_fix.py`, `sfx_ult.py`) | Sigilbound (project music and sound) |
