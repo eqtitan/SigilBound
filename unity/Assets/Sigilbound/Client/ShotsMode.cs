@@ -203,6 +203,11 @@ namespace Sigilbound.Client
             // The states a screen's first open never shows (stage 13 gate, L175): the Weekly and Monthly tabs with a reward
             // ready, today's milestone claimed (the "joins you" pop-up), and the calendar once today is claimed.
             yield return RetentionStates("");
+            yield return HuntStates();
+            // The Lantern Market (stage R3): a fresh board, then one offer bought ("Bought") and the gold refresh price.
+            G.S.gold += 200000; OpenMarket(); yield return Shot("market");
+            G.BuyOffer(0); G.RefreshMarket(); G.BuyOffer(1); OpenMarket(); yield return Shot("market-bought");
+            ShotLog($"SBMARKET board={G.S.retention.market.board} roll={G.S.retention.market.rolls} refresh={G.MarketRefreshCost}");
             // Sub-screens the UI/UX consistency review could only read from code: hero detail, equip, the Titan,
             // dungeons, the arena and its team setup (the arena opens at stage 12: pretend for these shots).
             if (G.S.heroes.Count > 0)
@@ -633,6 +638,10 @@ namespace Sigilbound.Client
             for (int tab = 1; tab <= 2; tab++) { _questsTab = tab; _scroll = Vector2.zero; Go(ScreenId.Quests); yield return new WaitForSecondsRealtime(0.4f); yield return Snap(tab == 1 ? "quests-weekly" : "quests-monthly"); }
             _questsTab = 0;
             G.ClaimCalendar(); Go(ScreenId.Calendar); yield return new WaitForSecondsRealtime(0.4f); yield return Snap("calendar-claimed");
+            // The Hunt (stage R4): the claim above started Hunt 1 and counted a Muster day.
+            OpenHunt(); yield return new WaitForSecondsRealtime(0.4f); yield return Snap("hunt");
+            OpenMarket(); yield return new WaitForSecondsRealtime(0.4f); yield return Snap("market");
+            OpenEvents(); yield return new WaitForSecondsRealtime(0.4f); yield return Snap("events");
             foreach (var s in new[] { ScreenId.Titan, ScreenId.Dungeon })
             {
                 Go(ScreenId.Trials); Go(s); yield return new WaitForSecondsRealtime(0.4f);
@@ -2239,6 +2248,36 @@ namespace Sigilbound.Client
 
         // Stage 13 retention states for the main and phone tours (prefix "" or "phone-"): the Weekly and Monthly quest tabs
         // with rewards ready, today's milestone claimed (day 7: the "Selene joins you" pop-up) and the calendar after it.
+        // The Hunt screen (stage R4) in its two main states, and the Modes card. Screenshot mode never saves, so the state is
+        // set straight on the save: a Muster at 3 of 7 login days, then a Trail at 1,250 points with Hunt items to spend.
+        IEnumerator HuntStates()
+        {
+            var e = Hunts.Schedule.First();
+            G.StartHunt(e.Id);
+            var hs = G.HuntState(e.Id);
+            if (hs == null) { ShotLog("SBHUNT no hunt state (not open?)"); yield break; }
+            hs.logins = new System.Collections.Generic.List<string> { "2000-01-01", "2000-01-02", "2000-01-03" };
+            ShotLog($"SBHUNT {e.Id} phase={G.PhaseOf(e)} day={G.EventDay} logins={hs.logins.Count}");
+            OpenHunt(e.Id); yield return Shot("hunt-muster");
+            Go(ScreenId.Modes); yield return Shot("modes-hunt");
+            // The Events hub (live ops LO1): launch day (Hunt 1 and The Lamplighting), then day 42 (The Night of Lamps).
+            OpenEvents(); yield return Shot("events");
+            ShotLog($"SBEVENT hub={string.Join(",", G.HubEvents().ConvertAll(x => x.Id))} day={G.EventDay}");
+            hs.logins = Enumerable.Range(1, Hunts.LoginsNeeded).Select(i => $"2000-01-0{i}").ToList();
+            // heroDay 6: as early as 7 logins allow (a heroDay of 0 showed a Trail end before the Muster's).
+            hs.hero = true; hs.heroDay = 6; hs.points = 1250; hs.pointsDay = G.Today;
+            hs.today = new System.Collections.Generic.List<CounterSave> { new CounterSave { id = "Win", n = 24 }, new CounterSave { id = "DailyAll", n = 20 } };
+            hs.track = Hunts.Track.Where(t => t.Points <= hs.points).Select(t => t.Points).ToList(); hs.sigils = 4; hs.tomes = 5;
+            ShotLog($"SBHUNT {e.Id} phase={G.PhaseOf(e)} points={hs.points} steps={hs.track.Count}");
+            OpenHunt(e.Id); _huntScroll = Vector2.zero; yield return Shot("hunt-trail");
+            _huntScroll = new Vector2(0, 640); yield return Shot("hunt-trail-track"); // earned steps with a check and "Earned" (reviewer: no shot showed them)
+            _huntScroll = new Vector2(0, 1330); yield return Shot("hunt-trail-objectives");
+            hs.logins.Clear(); hs.hero = false; hs.heroDay = -1; hs.points = 0; hs.track.Clear(); hs.today.Clear(); hs.sigils = 0; hs.tomes = 0; hs.started = "";
+            G.S.retention.hunts.Remove(hs);
+            // Day 42 (The Night of Lamps) last: jumping ahead settles the Hunt (first combined build: the Trail shots showed it closed).
+            if (G.SetEventPreviewDay(42)) { OpenEvents(); yield return Shot("events-day42"); G.SetEventPreviewDay(0); }
+        }
+
         IEnumerator RetentionStates(string prefix)
         {
             // Weekly "Win 50" and "Summon 15" and monthly "Win 200" reach their goals, so the tabs show rows ready to claim.

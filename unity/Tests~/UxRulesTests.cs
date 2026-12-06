@@ -333,10 +333,13 @@ static class UxRulesTests
                 foreach (var b in bxs) { InArea("result button", b, f.Buttons); Min("result button width", b.W, 120); }
                 NoOverlap("result buttons", bxs);
             }
-            // the modes hub
-            var cards = UiLayout.Modes(area, 5, fw);
-            NoOverlap("modes", cards);
-            foreach (var c in cards) { InArea("mode card", c, area); Min("mode card width", c.W, 150); Min("mode card height", c.H, 150); }
+            // the modes hub: 5 modes, plus the Hunt card while a Hunt runs (retention stage R4)
+            foreach (int n in new[] { 5, 6 })
+            {
+                var cards = UiLayout.Modes(area, n, fw);
+                NoOverlap($"modes ({n})", cards);
+                foreach (var c in cards) { InArea("mode card", c, area); Min($"mode card width ({n} cards)", c.W, 150); Min("mode card height", c.H, 150); }
+            }
             check(errs.Count == 0, $"ux rule 12: team setup, Home, stage list rows, results footer and modes lay out at {fw:0} units with no overlaps or cut controls{(errs.Count > 0 ? "; " + errs[0] + (errs.Count > 1 ? $" (+{errs.Count - 1})" : "") : "")}");
         }
         // ---------- L028: card content inside the painted frame; one-line button labels; tablet Home and gear rows ----------

@@ -2316,3 +2316,33 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: anything under StreamingAssets ships byte for byte, so every model there ships packed and gzipped. A generated file that is also tracked in git is a smell: untrack it rather than keep it in a worse shipping form.
 - Related: L007
 - Evidence: perf/gzip-base-models; prepare-models output 2.99 MB -> 1.02 MB for the four
+
+## L230 - New Core files passed the quick subsets but failed the real build's checks: the repo-wide file rule only runs in the full suite
+- Status: solved
+- Systems: tests, ci, economy
+- Symptom: retention R4 (PR #143) ran `-- retention` and `-- liveops` green and both CompileChecks at 0 errors, then real build run 47499800010 stopped at `checks` with no APK: "balance-paths.txt classifies every Core file ... unlisted: Core/Hunts.cs, Core/HuntLayout.cs, Core/LiveOps.cs".
+- Cause: CiWorkflowTests (stage 13) makes every top-level Core file appear in unity/Tests~/fixtures/balance-paths.txt as + (runs the sims) or - (never moves them). It runs only in the full suite, which is too long for a session (L138), so the quick subsets can't see it. PR #132 added LiveOps.cs on main, where the rule doesn't exist yet, so its checks were green; once both land, main fails.
+- Fix: listed Hunts.cs and LiveOps.cs as + (economy, partial class Game) and HuntLayout.cs as - (layout) in df34cfa5; flagged the #132 / stage 13 ordering to the lead and the Release Captain.
+- Prevention: when a change adds a file under unity/Assets/Sigilbound/Core, add its balance-paths.txt line in the same commit, and check the branch's own CI `checks` before asking for a real build. A PR that adds a Core file to main while a stage branch adds a repo-wide rule needs a note for whoever merges second.
+- Related: L138, L006, L020
+- Evidence: run 47499800010 (checks log); unity/Tests~/CiWorkflowTests.cs; unity/Tests~/fixtures/balance-paths.txt; PRs #132 and #143
+
+## L231 - A comment added by a scripted replace swallowed the statements after it on the same line, and only a real-build log showed it
+- Status: solved
+- Systems: tooling, qa
+- Symptom: real build 47523918071 logged "SBHUNT ... phase=Trail points=0 steps=0", so the owner-sheet shot of earned Trail steps showed every step locked; CompileCheck and every test were green.
+- Cause: a node replace turned `hs.hero = true; hs.heroDay = 0; hs.points = 1250; ...` into `hs.hero = true; hs.heroDay = 6; // why ... hs.points = 1250; ...` by appending a `//` comment to the replaced fragment, which commented out the rest of the line. It still compiled, and screenshot-mode code has no tests.
+- Fix: the comment moved to its own line (710f828d); the tour logs its state (SBHUNT points/steps) and that line is read before the sheet is built.
+- Prevention: a scripted edit never appends a `//` comment to a fragment in the middle of a line; put comments on their own line, or edit with the Edit tool and look at the result. Read the tour's state log lines (SBHUNT, SBMARKET, SBEVENT ...) for every shot on an owner sheet before sending it.
+- Related: L054, L136
+- Evidence: run 47523918071 shots.log; unity/Assets/Sigilbound/Client/ShotsMode.cs HuntStates
+
+## L232 - Layout tests passed text that the real font then cut: the width estimate runs narrow for bold italic and Cinzel
+- Status: solved
+- Systems: ui, tests
+- Symptom: three labels on the new Hunt, Market and Events screens passed their every-shape layout checks (Accessibility.ApproxWidth) but were cut in real builds: "New offers at 16:00 UTC" (47515128878), "Tester tools · day 0" and "Done · 20/20" (47546679324). The build's SBFIT log and the reviewer caught them.
+- Cause: ApproxWidth is a font-free estimate; the client draws these in bold italic (and buttons in Cinzel caps), which run wider. The checks compared the estimate to the box with no margin, and plates or frames (Inset, CardInner) took more room than the estimate allowed for.
+- Fix: shorter labels or two lines ("Done today", "Tester tools" / "Day N", a narrower refresh button); the tests now keep a 15% margin on these labels.
+- Prevention: a layout test that measures text with ApproxWidth keeps a 10-15% margin for bold, italic or Cinzel text; and before an owner sheet, read the build's SBFIT lines for the screens on the sheet (any cut=N > 0 for your text is a fault), not just the layout test.
+- Related: L148, L139, L231
+- Evidence: runs 47515128878 and 47546679324 (matrix/*/shots.log SBFIT); unity/Tests~/HuntTests.cs, MarketTests.cs
