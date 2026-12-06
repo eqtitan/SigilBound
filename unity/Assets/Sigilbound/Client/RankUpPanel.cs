@@ -159,6 +159,7 @@ namespace Sigilbound.Client
         {
             if (!G.RankUp(h, _slots.ToList())) { Toast("That rank-up isn't possible any more."); FillSlots(h, false); return; }
             Save();
+            Sound.I?.Play(UiAudio.RankUp);
             Toast($"{Hero(h.id).ShortName} is now {h.stars}★!");
             Vfx.I?.Burst(new Vector3(0, 1.5f, 0.4f), Palette.Gold, true);
             FillSlots(h, true);

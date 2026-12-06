@@ -210,14 +210,14 @@ namespace Sigilbound.Client
                 {
                     int p = G.QuestProgress(q.Id); bool claimed = G.QuestClaimed(q.Id), done = p >= q.Goal;
                     if (QuestRow(ref y, rh, q.Name, null, p, q.Goal, q.Reward, claimed, done && !claimed, null))
-                    { var rw = G.ClaimQuest(q.Id); if (rw != null) { Save(); Sound.I?.Play("coin"); Toast("Quest complete: " + rw); } }
+                    { var rw = G.ClaimQuest(q.Id); if (rw != null) { Save(); Sound.I?.Play(UiAudio.RewardS); Toast("Quest complete: " + rw); } }
                 }
             else
                 foreach (var q in Retention.Of(_questsTab == 1 ? Period.Weekly : Period.Monthly).OrderBy(q => q.Counter == PeriodCounter.All ? 0 : 1))
                 {
                     string lockText = G.PeriodUnlocked(q) ? null : Words.Unlock(Game.StageLabel(q.UnlockStage - 1));
                     if (QuestRow(ref y, rh, q.Name, null, G.PeriodProgress(q), G.PeriodGoal(q), q.Reward, G.PeriodClaimed(q), G.PeriodReady(q), lockText))
-                    { var rw = G.ClaimPeriod(q.Id); if (rw != null) { Save(); Sound.I?.Play("coin"); Toast($"{q.Name}: {rw}"); } }
+                    { var rw = G.ClaimPeriod(q.Id); if (rw != null) { Save(); Sound.I?.Play(UiAudio.RewardM); Toast($"{q.Name}: {rw}"); } }
                 }
             Scroller.End();
         }
@@ -238,7 +238,7 @@ namespace Sigilbound.Client
             foreach (var a in Game.Achievements)
             {
                 if (QuestRow(ref y, rh, a.Name, a.Desc, G.AchProgress(a), a.Goal, a.Reward, G.AchClaimed(a), G.AchReady(a), null))
-                { var rw = G.ClaimAch(a.Id); if (rw != null) { Save(); Sound.I?.Play("coin"); Toast($"{a.Name}: {rw}"); } }
+                { var rw = G.ClaimAch(a.Id); if (rw != null) { Save(); Sound.I?.Play(UiAudio.RewardM); Toast($"{a.Name}: {rw}"); } }
             }
             Scroller.End();
         }
