@@ -578,7 +578,9 @@ BATCH["brega"] = {**_STD, "max_tris": 11200, "tear": 99.0, "fill_holes": False, 
               # neck below them - rigid from 1.56 with |x| < 0.2 took the pauldron peaks too and the faces between helm and
               # shoulders stretched in every hunched frame (tear area 4257)
               ("Head", lambda p: p.z > 1.66 and (p.x ** 2 + (p.y + 0.03) ** 2) ** 0.5 < 0.19)],
-    "blend": [("Head", lambda p: min(1.0, max(0.0, (p.z - 1.50) / 0.16)), lambda p: 1.50 < p.z <= 1.66 and (p.x ** 2 + (p.y + 0.03) ** 2) ** 0.5 < 0.17)],
+    "blend": [("Head", lambda p: min(1.0, max(0.0, (p.z - 1.50) / 0.16)), lambda p: 1.50 < p.z <= 1.66 and (p.x ** 2 + (p.y + 0.03) ** 2) ** 0.5 < 0.17),
+              # the pauldron tops share the chest: with the arm swung back (Sword_Attack 3) the right rim rose into the helm base
+              ("spine_03", 0.15, lambda p: 1.50 < p.z < 1.60 and 0.19 < abs(p.x) < 0.40)],
     "glow_hue": (400, 400)}
 BATCH["holt"] = {**_STD, "max_tris": 9800, "fill_max": 3.0, "fan_fill": True,
     "joints": {**_libspine((0.92, 1.03, 1.16, 1.30, 1.52, 1.60, 1.85), -0.02),
