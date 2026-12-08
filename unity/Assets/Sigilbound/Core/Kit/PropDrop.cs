@@ -14,7 +14,7 @@ namespace Sigilbound.Core
     {
         // Opt-in by hero (only heroes whose held prop is long enough to cut the floor when they fall). Add a hero here when its
         // death frames show the prop through the ground.
-        public static readonly HashSet<string> Heroes = new HashSet<string> { "lune", "wynn", "liora", "lucan", "aurelia", "holt", "silas", "brega", "wenna", "kettle" };   // kettle: a 0.75 m grave hook in each hand went blade-down through the floor, butts up like pegs, in Defeat_Slump 4-5 (build 47587649482; TwoHands); wenna: her remodel's 1.25 m coral-crowned club (aaa/wenna-remodel 07d0fdb9) pressed into her chest as she fell in Death01 0-1 (build 47574095765); brega: his 0.66 m club on hand_r stood up like a post face down in Defeat_Slump 4-5 (shields proof 47591385961); silas: his 0.35-0.4 m iron key stood straight up out of his hand face down in Defeat_Slump (regen-b, build 47583680552; ShortProps); holt: his 0.73 m ladle on hand_r pushed its shaft into the ground in Defeat_Slump 4-5 (run 47570257708; must-fix ef7a51c1); aurelia: on the shipped model her sword stood upright from her hand on the floor in Death01 (shields proof 47575087242 frames 2-3); liora: the G1 gown remodel (aaa/g1-gowns) holds a 1.75 m trident on hand_r that stood through the ground in Death01 and Defeat_Slump; lucan: his 0.67 m mace sank under him in Death01, its head a gold spike by his shoulder (run 47567899831)
+        public static readonly HashSet<string> Heroes = new HashSet<string> { "lune", "wynn", "liora", "lucan", "aurelia", "holt", "silas", "brega", "wenna", "kettle", "zephyrine" };   // zephyrine: her regenerated model (claude/regen-b-zephyrine-wip) holds a 0.85 m curved sword in each hand, both pointing down through the floor face down in Defeat_Slump 5-6 (TwoHands); kettle: a 0.75 m grave hook in each hand went blade-down through the floor, butts up like pegs, in Defeat_Slump 4-5 (build 47587649482; TwoHands); wenna: her remodel's 1.25 m coral-crowned club (aaa/wenna-remodel 07d0fdb9) pressed into her chest as she fell in Death01 0-1 (build 47574095765); brega: his 0.66 m club on hand_r stood up like a post face down in Defeat_Slump 4-5 (shields proof 47591385961); silas: his 0.35-0.4 m iron key stood straight up out of his hand face down in Defeat_Slump (regen-b, build 47583680552; ShortProps); holt: his 0.73 m ladle on hand_r pushed its shaft into the ground in Defeat_Slump 4-5 (run 47570257708; must-fix ef7a51c1); aurelia: on the shipped model her sword stood upright from her hand on the floor in Death01 (shields proof 47575087242 frames 2-3); liora: the G1 gown remodel (aaa/g1-gowns) holds a 1.75 m trident on hand_r that stood through the ground in Death01 and Defeat_Slump; lucan: his 0.67 m mace sank under him in Death01, its head a gold spike by his shoulder (run 47567899831)
 
         public const double MinFar = 0.22, MinReach = 0.5, Fade = 0.35, FloorClear = 0.03;
         public const double HandRest = 0.05;   // a lying hero's hand joint rests this high (hero scale 1): the palm on the floor, not through it
@@ -23,7 +23,7 @@ namespace Sigilbound.Core
 
         public static bool On(string heroId) => heroId != null && Heroes.Contains(heroId);
         // heroes with a long prop in each hand: both are laid (each clear of the body, its own arm left out); others lay the longer one
-        public static readonly HashSet<string> TwoHands = new HashSet<string> { "kettle" };
+        public static readonly HashSet<string> TwoHands = new HashSet<string> { "kettle", "zephyrine" };
         public static bool TwoHanded(string heroId) => heroId != null && TwoHands.Contains(heroId);
         // a shorter minimum for a listed hero whose prop reads stiff standing up though it is under MinReach (Silas's key)
         public static readonly Dictionary<string, double> ShortProps = new Dictionary<string, double> { ["silas"] = 0.3 };
@@ -44,10 +44,10 @@ namespace Sigilbound.Core
         // Rigid items on a forearm twist roll bone that a lying clip leaves against the head or the hips (Holt's cauldron stood on
         // its rim by his helmet in Death01 and lay over his hip in Defeat_Slump; real build 47583930489; must-fix 55cd0d13): in a
         // death or defeat clip the upper arm swings about the vertical (heights kept) to the ArmSwings angle that leaves the item
-        // the most air to the body capsules (head, torso, legs; up to ItemClear), and the item turns about the forearm axis to
-        // stand upright; only the roll bone turns, so no skin twists. Value: the side the item is on.
+        // the most air to the body capsules (head, torso, legs; up to ItemClear) and holds it while he stays down; the item
+        // itself is not turned (Holt's cauldron opens along the forearm: no roll can stand it up). Value: the side the item is on.
         public static readonly Dictionary<string, string> ForearmItems = new Dictionary<string, string> { ["holt"] = "l" };
-        public const double ItemClear = 0.12;
+        public const double ItemClear = 0.12; public const double ItemKeep = 0.04;   // a held swing changes only for this much more air (m at hero scale 1)
         public static bool HasForearmItem(string heroId) => heroId != null && ForearmItems.ContainsKey(heroId);
         // offsets from the elbow joint (mesh space at bind) of the vertices skinned to the forearm, and the forearm's direction
         public static bool MeasureShield(IList<V3> offsets, V3 axis, out Shield shield)
@@ -154,6 +154,7 @@ namespace Sigilbound.Core
         // shoulder by ArmSwings degrees) to the swing whose best heading sinks least, a small cost per degree (SwingCost)
         public static readonly double[] ArmSwings = { 0, 25, -25, 50, -50, 75, -75 };
         public const double SwingCost = 0.0004, SwingFrom = 0.005;
+        public static readonly double[] ElbowSwings = { 0, 35, -35, 70, -70 };   // the elbow's turn about the vertical, searched with ArmSwings
         // a worn piece whose pivot ends under the floor (Wynn's quiver on his back: 16 cm under when he lies face up) is lifted to
         // rest AccRest above it and pushed SwingOut to the side, so it lies flat beside him instead of turning about a buried pivot
         public const double AccRest = 0.04, SwingOut = 0.28;
