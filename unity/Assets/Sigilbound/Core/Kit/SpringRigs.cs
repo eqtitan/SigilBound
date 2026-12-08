@@ -74,9 +74,11 @@ namespace Sigilbound.Core
             ["vorgrim:tail"] = new SpringRig { Stiffness = 4.0f, Drag = 0.5f, Gravity = 0f, JointRadius = 0.04f, MaxAngle = 30f, FloorBand = 0.05f, LieHeight = 0.1f, Inertia = 0.5f },
             // Nettle's fox tail (accessory_attach Tail chain sb_30) stood straight up while he lay face down in Defeat_Slump and
             // Death01 (real build 47583930489): it points up off the floor, so a per-joint FloorBand never caught it. The whole-chain
-            // floor rule once its root is under 20 cm lays it flat behind him (lying: root 0.09 m or lower; standing, kneeling and
-            // lunging keep it at 0.36 m or more); Vorgrim's stiffer pull and 30-degree limit keep the kneel calm.
-            ["nettle:tail"] = new SpringRig { Stiffness = 4.0f, Drag = 0.5f, Gravity = 0f, JointRadius = 0.04f, MaxAngle = 30f, FloorBand = 0.05f, LieHeight = 0.2f, Inertia = 0.6f },
+            // floor rule once its root is under 32 cm lays it flat behind him. He is ground-clamped (RigProfiles.LegacyGroundClamp):
+            // lying face down the clamp lifts his hips about 17 cm, so his tail root sits near 0.26 m, not the 0.09 m of the
+            // unclamped preview, and a 20 cm band never switched on (real build 47599263881, Defeat_Slump 4-5). Standing, kneeling
+            // and lunging keep the root at 0.365 m or more. Vorgrim's stiffer pull and 30-degree limit keep the kneel calm.
+            ["nettle:tail"] = new SpringRig { Stiffness = 4.0f, Drag = 0.5f, Gravity = 0f, JointRadius = 0.04f, MaxAngle = 30f, FloorBand = 0.05f, LieHeight = 0.32f, Inertia = 0.6f },
         };
 
         // Hell's Puzzle's 3-link hang chain (ChainKinds.PuzzleChain, any holder): the chain kind's motion, but each joint
