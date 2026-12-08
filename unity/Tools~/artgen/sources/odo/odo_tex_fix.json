@@ -28,5 +28,35 @@
       }
     },
     "ramp": 0.6
+  },
+  {
+    "name": "skin-orange patches on the seat of his grey trousers, back only (the trousers carry on through them)",
+    "bones": [
+      "pelvis",
+      "thigh_l",
+      "thigh_r"
+    ],
+    "box": {
+      "x": [
+        -0.5,
+        0.5
+      ],
+      "y": [
+        0.3,
+        0.76
+      ],
+      "z": [
+        -1,
+        -0.02
+      ]
+    },
+    "bad": {
+      "satMin": 0.22,
+      "lumMin": 60,
+      "hueMin": 0,
+      "hueMax": 40
+    },
+    "fill": "inpaint",
+    "grow": 2
   }
 ]

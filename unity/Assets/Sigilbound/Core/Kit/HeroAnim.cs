@@ -52,6 +52,9 @@ namespace Sigilbound.Core
             ["rhea"] = new ClipOverride { Run = "Walk_Formal_Loop", BigHit = new[] { "Hit_Head" } },
             // juno (regenerated, built long skirt): her first real build (run 47580014465) had both legs cut through the skirt back in the jog
             ["juno"] = new ClipOverride { Run = "Walk_Formal_Loop", BigHit = new[] { "Hit_Head" } },
+            // Odo carries his club in his right fist; the jog swings that fist across his chest and buries the club in it (real build
+            // 47591744519, Run frames 2 and 5). The walk keeps the fist at his side, the club swinging beside his thigh.
+            ["odo"] = new ClipOverride { Run = "Walk_Loop" },
             ["lumen"] = new ClipOverride { Run = "Walk_Formal_Loop", BigHit = new[] { "Hit_Head" } },
             // tower shield: Punch_Cross sweeps the sword through the shield
             ["hask"] = new ClipOverride { Strike = new[] { "Sword_Attack" } },

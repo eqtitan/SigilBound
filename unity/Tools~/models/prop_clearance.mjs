@@ -6,6 +6,8 @@
 //   node prop_clearance.mjs HERO|FILE.glb [--n 24] [--min 3] [--skip hand_r,lowerarm_r]      exit 1 when under MIN
 // --skip: bone prefixes left out of the body (a HAND-held prop is meant to touch its own hand and forearm).
 // --trunk: also measure the trunk (pelvis, spine, clavicles): for a hand-held prop that swings across the belly.
+// --depth: also how far the prop goes INTO the body (signed by the nearest body vertex's normal): a hand-held prop may
+//   touch the body, but Odo's club sank into his chest in the jog (real build 47591744519) at 0.1 cm "clearance".
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -13,11 +15,11 @@ import { loadAll } from "./solid_check.mjs";
 import { skin } from "./tear_check.mjs";
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const argv = process.argv.slice(2), opt = (k, d) => { const i = argv.indexOf(k); return i >= 0 ? +argv[i + 1] : d; };
-const arg = argv.find((a, i) => !a.startsWith("--") && isNaN(+a) && argv[i - 1] !== "--skip");
+const arg = argv.find((a, i) => !a.startsWith("--") && isNaN(+a) && argv[i - 1] !== "--skip" && argv[i - 1] !== "--clips");
 const file = arg.endsWith(".glb") ? arg : path.join(HERE, "heroes_hd", `SB_Hero_${arg}_HD.glb`);
 const id = (path.basename(file, ".glb").match(/^SB_Hero_(.+)_HD$/) || [])[1] || arg;
 const N = opt("--n", 24), MIN = opt("--min", 3);
-const TRUNK = argv.includes("--trunk");
+const TRUNK = argv.includes("--trunk"), DEPTH = argv.includes("--depth");
 const SKIP = (() => { const i = argv.indexOf("--skip"); return i >= 0 ? argv[i + 1].split(",") : []; })();
 const h = loadAll(file), nv = h.nv;
 const dom = new Int32Array(nv), domW = new Float32Array(nv);
@@ -30,12 +32,24 @@ for (let v = 0; v < nv; v++) {
 }
 if (!prop.length) { console.error("no accessory vertices found"); process.exit(2); }
 const line = (fs.readFileSync(path.join(HERE, "clipcheck.txt"), "utf8").split(/\r?\n/).find((l) => l.split(" ")[0] === id) || "").split(" ").slice(1);
+const CLIPS = (() => { const i = argv.indexOf("--clips"); return i >= 0 ? argv[i + 1].split(",") : null; })();   // --clips A,B: these clips instead of the clipcheck line
 const restHead = skin(h, null, 0).world[h.headIdx]?.[13] ?? 1.6, unit = Math.max(0.3, restHead) / 1.6;
-let worst = { d: 1e9 };
-for (const clip of line) {
-  let best = { d: 1e9 };
+let worst = { d: 1e9 }, worstDeep = { d: 0 };
+for (const clip of CLIPS || line) {
+  let best = { d: 1e9 }, deep = { d: 0 };
   for (let k = 0; k < N; k++) {
     const u = k / N; let P; try { P = skin(h, clip, u).pos; } catch { continue; }
+    let NR = null;
+    if (DEPTH) {   // area-weighted vertex normals of the posed mesh
+      NR = new Float32Array(nv * 3);
+      for (let f = 0; f < h.I.length; f += 3) {
+        const a = h.I[f] * 3, b = h.I[f + 1] * 3, c = h.I[f + 2] * 3;
+        const ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2];
+        const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+        for (const i of [a, b, c]) { NR[i] += nx; NR[i + 1] += ny; NR[i + 2] += nz; }
+      }
+    }
+    const near = DEPTH ? new Map() : null;
     // coarse grid of the prop's vertices
     const G = 0.05, grid = new Map();
     for (const v of prop) { const key = `${Math.floor(P[v * 3] / G)},${Math.floor(P[v * 3 + 1] / G)},${Math.floor(P[v * 3 + 2] / G)}`; (grid.get(key) || grid.set(key, []).get(key)).push(v); }
@@ -44,13 +58,21 @@ for (const clip of line) {
       for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (let dz = -1; dz <= 1; dz++) for (const v of grid.get(`${gx + dx},${gy + dy},${gz + dz}`) || []) {
         const d = Math.hypot(P[v * 3] - x, P[v * 3 + 1] - y, P[v * 3 + 2] - z);
         if (d < best.d) best = { d, u, part: name(b) };
+        if (near && d < 0.06 && !(near.get(v)?.d < d)) near.set(v, { d, b });
       }
+    }
+    if (near) for (const [v, { b }] of near) {
+      const nx = NR[b * 3], ny = NR[b * 3 + 1], nz = NR[b * 3 + 2], l = Math.hypot(nx, ny, nz) || 1;
+      const sd = ((P[v * 3] - P[b * 3]) * nx + (P[v * 3 + 1] - P[b * 3 + 1]) * ny + (P[v * 3 + 2] - P[b * 3 + 2]) * nz) / l;
+      if (sd < deep.d) deep = { d: sd, u, part: name(b) };
     }
   }
   const cm = best.d > 1e8 ? ">5" : (best.d / unit * 100).toFixed(1);
-  console.log(`${clip.padEnd(22)} ${String(cm).padStart(5)} cm${best.part ? `  nearest ${best.part} at ${(best.u * 100).toFixed(0)} %` : ""}`);
+  console.log(`${clip.padEnd(22)} ${String(cm).padStart(5)} cm${best.part ? `  nearest ${best.part} at ${(best.u * 100).toFixed(0)} %` : ""}${DEPTH ? `   into the body ${(-deep.d / unit * 100).toFixed(1)} cm${deep.part ? ` (${deep.part} at ${(deep.u * 100).toFixed(0)} %)` : ""}` : ""}`);
+  if (DEPTH && -deep.d > worstDeep.d) worstDeep = { d: -deep.d, clip, part: deep.part };
   if (best.d < worst.d) worst = { ...best, clip };
 }
 const wcm = worst.d > 1e8 ? 99 : worst.d / unit * 100;
 console.log(`${id}: smallest prop clearance ${wcm >= 99 ? ">5" : wcm.toFixed(1)} cm${worst.clip ? ` (${worst.clip}, ${worst.part})` : ""} - ${wcm >= MIN ? "ok" : "UNDER " + MIN + " cm"}`);
+if (DEPTH) console.log(`${id}: deepest into the body ${(worstDeep.d / unit * 100).toFixed(1)} cm${worstDeep.clip ? ` (${worstDeep.clip}, ${worstDeep.part})` : ""}`);
 process.exit(wcm >= MIN ? 0 : 1);
