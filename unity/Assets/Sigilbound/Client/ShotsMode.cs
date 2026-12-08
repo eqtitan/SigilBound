@@ -153,11 +153,17 @@ namespace Sigilbound.Client
             yield return Shot("modal");
             CloseModal();
 
-            foreach (var s in new[] { ScreenId.Home, ScreenId.Modes, ScreenId.Campaign, ScreenId.Heroes, ScreenId.Summon, ScreenId.Trials, ScreenId.Achievements })
+            // Login calendar and Renown (stage R2): day 7 (Selene) is today and the level 5 reward is ready.
+            G.S.loginDay = 6; G.S.loginLast = ""; G.MigrateRetention(); G.AddRenown(900);
+            ShotLog($"SBCALENDAR day={G.CalendarShownDay} next={G.CalendarNextMilestone?.Hero} renown={G.RenownLevel} ready={G.RenownReadyCount}");
+            foreach (var s in new[] { ScreenId.Home, ScreenId.Modes, ScreenId.Campaign, ScreenId.Heroes, ScreenId.Summon, ScreenId.Trials, ScreenId.Achievements, ScreenId.Quests, ScreenId.Calendar, ScreenId.Renown })
             {
                 Go(s);
                 yield return Shot(s.ToString().ToLowerInvariant());
             }
+            // The states a screen's first open never shows (stage 13 gate, L175): the Weekly and Monthly tabs with a reward
+            // ready, today's milestone claimed (the "joins you" pop-up), and the calendar once today is claimed.
+            yield return RetentionStates("");
             // Sub-screens the UI/UX consistency review could only read from code: hero detail, equip, the Titan,
             // dungeons, the arena and its team setup (the arena opens at stage 12: pretend for these shots).
             if (G.S.heroes.Count > 0)
@@ -433,11 +439,13 @@ namespace Sigilbound.Client
             yield return new WaitForSecondsRealtime(12f);
             yield return Shot("phone-intro");
             G.StartWith(GameData.Starters[0]);
-            foreach (var s in new[] { ScreenId.Home, ScreenId.Heroes, ScreenId.Trials, ScreenId.Achievements })
+            G.S.loginDay = 6; G.S.loginLast = ""; G.MigrateRetention(); G.AddRenown(900);
+            foreach (var s in new[] { ScreenId.Home, ScreenId.Heroes, ScreenId.Trials, ScreenId.Achievements, ScreenId.Quests, ScreenId.Calendar, ScreenId.Renown })
             {
                 Go(s);
                 yield return Shot("phone-" + s.ToString().ToLowerInvariant());
             }
+            yield return RetentionStates("phone-");
             if (G.S.heroes.Count > 0) { _heroUid = G.S.heroes[0].uid; Go(ScreenId.Hero); yield return Shot("phone-hero"); }
             int keepTrials = G.S.cleared; G.S.cleared = System.Math.Max(G.S.cleared, Trials.ArenaUnlock);
             Go(ScreenId.Trials); Go(ScreenId.Titan); yield return Shot("phone-titan");
@@ -502,15 +510,24 @@ namespace Sigilbound.Client
             yield return new WaitForSecondsRealtime(8f);   // models, arena and fonts settle
             System.Collections.IEnumerator Snap(string name)
             {
-                Ui.Cut.Clear();
+                Ui.Cut.Clear(); Skin.ResetFrameCheck();
                 yield return Shot("matrix-" + name);
+                ShotLog(FrameLine("matrix-" + name));
                 ShotLog($"SBFIT matrix-{name} cut={Ui.Cut.Count}{(Ui.Cut.Count > 0 ? " " + string.Join(" | ", Ui.Cut.Take(12)) : "")}");
             }
-            foreach (var s in new[] { ScreenId.Home, ScreenId.Modes, ScreenId.Heroes, ScreenId.Summon, ScreenId.Trials, ScreenId.Achievements })
+            // Calendar day 19 of page 1 (Lucan on day 30 next) and Renown from the save, level 5 claimed (stage R2).
+            G.S.loginDay = 18; G.S.loginLast = ""; G.MigrateRetention(); G.ClaimRenown(5);
+            foreach (var s in new[] { ScreenId.Home, ScreenId.Modes, ScreenId.Heroes, ScreenId.Summon, ScreenId.Trials, ScreenId.Achievements, ScreenId.Quests, ScreenId.Calendar, ScreenId.Renown })
             {
                 Go(s); yield return new WaitForSecondsRealtime(0.4f);
                 yield return Snap(s.ToString().ToLowerInvariant());
             }
+            ShotLog($"SBTOPBAR {shape} level={TopBar?.Level} fits={TopBar?.Fits} total={TopBar?.Total:0} chips={TopBar?.Widths.Length}");
+            // The Quests tabs past Daily and the calendar once today is claimed, at every shape (L175).
+            G.BumpPeriod(PeriodCounter.Win, 200); G.BumpPeriod(PeriodCounter.Summon, 15);
+            for (int tab = 1; tab <= 2; tab++) { _questsTab = tab; _scroll = Vector2.zero; Go(ScreenId.Quests); yield return new WaitForSecondsRealtime(0.4f); yield return Snap(tab == 1 ? "quests-weekly" : "quests-monthly"); }
+            _questsTab = 0;
+            G.ClaimCalendar(); Go(ScreenId.Calendar); yield return new WaitForSecondsRealtime(0.4f); yield return Snap("calendar-claimed");
             foreach (var s in new[] { ScreenId.Titan, ScreenId.Dungeon })
             {
                 Go(ScreenId.Trials); Go(s); yield return new WaitForSecondsRealtime(0.4f);
@@ -1100,7 +1117,7 @@ namespace Sigilbound.Client
         // Smoke time: the first ClipShotHeroes are shot (the first ClipCheckBothSides from both sides, about 200 frames each),
         // the rest are measured without screenshots (a few seconds each).
         static string[] ClipCheckOverride;
-        const int ClipCheckBothSides = 2, ClipShotHeroes = 6, ClipTourMax = 24;
+        const int ClipCheckBothSides = 3, ClipShotHeroes = 6, ClipTourMax = 24;   // 3: a three-hero proof had no back view of its third hero (Aurelia, shields proof 47591385961)
 
         System.Collections.Generic.List<string> ClipCheckHeroes()
         {
@@ -1317,14 +1334,15 @@ namespace Sigilbound.Client
                 var clips = ClipTour.Clips(m.Style, HeroUlts.ClipFor(id)).Where(m.Has).ToList();
                 ShotLog($"clipcheck {id}: {clips.Count} clips: {string.Join(" ", clips)}" + (shoot ? "" : " (measured, not shot)"));
                 // the tear detector on every frame (PLAN step 136): the worst of each measure per hero
-                var probe = TearProbe.Of(m.Root.transform, m.Height);
+                var probe = TearProbe.Of(m.Root.transform, m.Height, id);
                 float floorY = v.transform.position.y, wArea = 0, wSunk = 0; int wLoose = 0, wStill = 0, frames = 0;
                 void Tear(string clip, int k)
                 {
                     if (probe == null) return;
-                    var f = probe.Measure(floorY); frames++;
+                    var f = probe.Measure(floorY, clip == m.Style.Defeat || System.Array.IndexOf(m.Style.Death ?? new string[0], clip) >= 0); frames++;
                     wArea = Mathf.Max(wArea, f.Area); wSunk = Mathf.Max(wSunk, f.Sunk); wLoose = Mathf.Max(wLoose, f.Loose); wStill = Mathf.Max(wStill, f.Still);
                     ShotLog($"SBTEAR {id} {clip} {k} area={f.Area:0} share={f.Share * 100:0.00}% loose={f.Loose} still={f.Still} sunk={f.Sunk:0} scale={f.Scale:0.000}");
+                    var pdl = v.GetComponent<PropDropLayer>(); if (pdl != null && IsDown(m, clip) && (pdl.Report != null || pdl.ShieldReport != null || pdl.ItemReport != null)) { ShotLog($"SBPROP {id} {clip} {k} {pdl.Report}{pdl.SkinCheck()} {pdl.ShieldReport} {pdl.ItemReport}"); pdl.Report = null; pdl.ShieldReport = null; pdl.ItemReport = null; }
                 }
                 const float H = 2.3f;
                 var look = new Vector3(0, H * 0.45f, 0);
@@ -1341,6 +1359,16 @@ namespace Sigilbound.Client
                             m.Pose(clip, PilotFrames[k]);
                             yield return null; yield return null;
                             m.Pose(clip, PilotFrames[k]);
+                            if (shoot && IsDown(m, clip))
+                            {
+                                // a lying hero runs out of the standing framing (the prop drop review could not see Wynn's bow or
+                                // Lune's staff): aim at the bones' extent, a prop's reach around it, from the same direction
+                                var (c, r) = DownFrame(m.Root.transform, PropDrop.On(id) || PropDrop.HasForearmPiece(id) ? 0.45f : 0.2f);   // a shield reaches past the bones too (Brega's wheel was cut off)
+                                var dir = (camPos - look).normalized;
+                                Arena.Override(c + dir * (r / Mathf.Tan(17f * Mathf.Deg2Rad) * 1.1f), c, 34f, 1f);   // as close as fits (v4: the 3D diagonal put them far and small)
+                                yield return null;
+                                m.Pose(clip, PilotFrames[k]);
+                            }
                             if (shoot)
                             {
                                 LogPose("check", id, clip, k, clip, v);
@@ -1518,6 +1546,17 @@ namespace Sigilbound.Client
         }
 
         // A centred square crop of the frame as JPEG (the pilot tour shoots about 600 frames).
+        static bool IsDown(HeroModel m, string clip) => clip == m.Style.Defeat || System.Array.IndexOf(m.Style.Death ?? new string[0], clip) >= 0;
+        // the centre and radius (on the ground plane and up) of a posed hero's bones, plus pad for what the bones do not reach
+        static (Vector3 c, float r) DownFrame(Transform root, float pad)
+        {
+            var b = new Bounds(root.position, Vector3.zero);
+            foreach (var t in root.GetComponentsInChildren<Transform>()) if (!t.name.StartsWith("acc_")) b.Encapsulate(t.position);   // not a flown-off falcon
+            b.Expand(pad * 2f + b.size.magnitude * 0.12f);   // armour and shields reach past the bones in proportion to the hero (Brega's wheel was cut off)
+            // the widest half-extent across the view (a lying hero spreads on the ground; the square crop shows r at either side)
+            return (b.center, Mathf.Max(b.extents.x, b.extents.z, b.extents.y));
+        }
+
         IEnumerator ShotCrop(string name, System.Action atEnd = null)
         {
             yield return new WaitForEndOfFrame();
@@ -2013,10 +2052,38 @@ namespace Sigilbound.Client
             ShotLog($"SBBOUNDS {shot} head={hy:0.00}/{hx:0.00} top={top:0.00} wide={wide:0.00} " + (why == null ? "ok" : "BAD " + why));
         }
 
+        // Stage 13 retention states for the main and phone tours (prefix "" or "phone-"): the Weekly and Monthly quest tabs
+        // with rewards ready, today's milestone claimed (day 7: the "Selene joins you" pop-up) and the calendar after it.
+        IEnumerator RetentionStates(string prefix)
+        {
+            // Weekly "Win 50" and "Summon 15" and monthly "Win 200" reach their goals, so the tabs show rows ready to claim.
+            G.BumpPeriod(PeriodCounter.Win, 200); G.BumpPeriod(PeriodCounter.Summon, 15);
+            ShotLog($"SBQUESTS weeklyReady={G.PeriodReadyCount(Period.Weekly)} monthlyReady={G.PeriodReadyCount(Period.Monthly)}");
+            for (int tab = 1; tab <= 2; tab++)
+            {
+                _questsTab = tab; _scroll = Vector2.zero; Go(ScreenId.Quests);
+                yield return Shot(prefix + (tab == 1 ? "quests-weekly" : "quests-monthly"));
+            }
+            _questsTab = 0;
+            Go(ScreenId.Calendar);
+            ClaimCalendarNow();   // day 7: Selene joins (the milestone pop-up)
+            ShotLog($"SBCALENDAR claimed day={G.S.loginDay} modal={ModalOpen}");
+            yield return Shot(prefix + "calendar-milestone");
+            ShotLog($"SBPOPUP {prefix}calendar-milestone room={MilestoneRoom:0} overflow={MilestoneOverflow:0}{(MilestoneRoom < 18 || MilestoneOverflow > 0 ? " BROKEN" : "")}");
+            CloseModal();
+            yield return Shot(prefix + "calendar-claimed");
+        }
+
+        // Painted frames drawn away from their rects since the last shot (Skin.Snap; L178). A frame more than 1 px off is
+        // BROKEN, and the matrix step of the smoke gate fails on it.
+        static string FrameLine(string shot) => $"SBFRAME {shot} frames={Skin.FramesDrawn} drifted={Skin.FramesDrifted} maxPx={Skin.FrameDriftMax:0.0}{(Skin.FramesDrifted > 0 ? " BROKEN" : "")}";
+
         IEnumerator Shot(string name)
         {
             yield return new WaitForSecondsRealtime(0.8f);
             yield return new WaitForEndOfFrame();
+            if (Skin.FramesDrifted > 0) ShotLog(FrameLine(name));
+            Skin.ResetFrameCheck();
             var tex = ScreenCapture.CaptureScreenshotAsTexture();
             try
             {
