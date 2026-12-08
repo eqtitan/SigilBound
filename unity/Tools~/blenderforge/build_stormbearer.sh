@@ -4,7 +4,7 @@
 # where his card shows bright silver plate, a bare head with brown hair and a gold swirl shield.
 #   bash build_stormbearer.sh SOURCES_DIR [WORK_DIR]      SOURCES_DIR = unity/Tools~/artgen/sources/stormbearer
 # Steps: p0_part fast path on the body (v2: no hanging tassets; v1's opened up as the legs moved) and the shield and spear
-# -> i3d_prep -> i3d_rig (BATCH["stormbearer"]) -> accessory_attach: a built cape on 6 x 4 cape chains sb_20..25 (the names
+# -> i3d_prep -> i3d_rig (BATCH["stormbearer"]) -> accessory_attach: a built cape on 6 x 6 cape chains sb_20..25 (15 cm segments; top 8 cm on spine_03 and the clavicles; joints 15 cm off his back, outside his 19 cm chest collider) (the names
 # the gear and action-sets lanes key on; the sheet made in code from sb_cape_swatch.png, 22 x 38 grid, top band seated on
 # the shoulders), the spear in the right hand, the shield on the outer left forearm -> tex_fix (grey flyaway hair) ->
 # project_paint (his face from one painted close-up) -> compress-hd -> solid and tear measures. The result is in WORK_DIR/final;
@@ -23,8 +23,8 @@ W="$(wp "${2:-$(mktemp -d)}")"; mkdir -p "$W/p0" "$W/prep" "$W/rig" "$W/final" "
 "$PY" "$HERE/i3d_rig.py" -- --hero stormbearer --clean "$W/prep/stormbearer_clean.blend" --out "$W/rig" | grep '^\[i3d\]'
 "$PY" "$HERE/accessory_attach.py" -- "$W/rig/SB_Hero_stormbearer_HD.glb" "$W/final" stormbearer \
   "$P/p0/sb_cape.glb:back:chain" "$W/p0/sb_spear.glb:hand_r" "$W/p0/sb_shield.glb:shield" \
-  --chains 6 --bones 4 --planar "sb_cape=$P/sb_cape_swatch.png" --cloth-grid sb_cape=22x38 --yoke-seat \
-  --size sb_spear=1.9 --grip sb_spear=0.2 --aim sb_spear=15.8,0 --tris sb_spear=1200 --size sb_shield=0.68 --tris sb_shield=1500 --grip sb_shield=${SG:-0.62} --lift sb_shield=${SL:-0} --hem 0.55 | grep '^\[acc\]'
+  --chains 6 --bones 6 --planar "sb_cape=$P/sb_cape_swatch.png" --cloth-grid sb_cape=22x38 --yoke-seat --chain-clear 0.15 \
+  --size sb_spear=1.9 --grip sb_spear=0.2 --tris sb_spear=1200 --size sb_shield=0.68 --tris sb_shield=1500 --grip sb_shield=${SG:-0.62} --lift sb_shield=${SL:-0} --hem 0.55 | grep '^\[acc\]'
 cd "$M"
 node tex_fix.mjs "$W/final/SB_Hero_stormbearer_HD.glb" "$W/final/SB_Hero_stormbearer_HD_albedo.jpg" "$W/final/SB_Hero_stormbearer_HD_albedo.jpg" "$P/sb_tex_fix.json" | tail -1
 # his face: one painted close-up (closeup/face_paint.png from closeup/prompt_face.txt with artgen/gemini_edit.mjs, 0.04)

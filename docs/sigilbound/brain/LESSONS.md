@@ -2366,3 +2366,23 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: after two failed texture rounds on one mark, look at it from the side and at the raw mesh before a third: if it survives paint it is geometry, so regenerate with a prompt that keeps hair off the face. Never fill a patch with one flat colour. Before calling a straight face split a texture fault, check an unlit render. Check every side of the head yourself before sending a reviewer.
 - Related: L131, L230, L232, L233
 - Evidence: shared notes p1-solids/juno/REVIEW_v1..v4.md; build_juno.sh
+
+## L235 - Two accessory_attach defaults looked right at rest and failed in motion: weapons off the fist line, capes too few joints
+- Status: solved
+- Systems: hero-models, tooling, physics
+- Symptom: Stormbearer's rebuilt spear and Zephyrine's new blades crossed their own faces in their moves (action-sets, real build 47590894161); Ulfgar's and Stormbearer's new capes swung as one rigid plank and lay over the back as a board in Defeat_Slump (gear review, run 47599543261). Both heroes passed their offline rest-pose checks.
+- Cause: accessory_attach pointed a hand item straight forward out of the fist, but every clip aims a held weapon along the fist line (pinky_01 -> index_01 knuckles), which sits 16-18 degrees outward. Its chain capes defaulted to 4 bones (about 30 cm each), so a strand could bend at only 3 points; no spring setting fixes that without dropping cloth into the legs.
+- Fix: hand items now follow the fist line by default (an explicit --aim still wins) and the build prints each item's angle off it, warning over 5 degrees. Capes default to 6 x 6 chains (about 15 cm segments), with the top 8 cm (--cape-band) held by spine_03 and the clavicles instead of the chain roots; joints below the band sit --chain-clear behind the back (default 7 cm; Stormbearer needs 15 cm because his chest collider is 19 cm round the spine, wider than his back, and PhysicsTests fails a joint that starts inside it). Stormbearer rebuilt on both defaults: spear 0.0 degrees off, cape 6 x 6.
+- Prevention: a tool default that places something the clips move must be checked against those clips, not the bind pose: read the `[acc] ... fist line` line in every build. A rebuilt cape gets its spring entry re-tuned by the gear lane before its real build. Old builds that pass an explicit --aim (Odo's club 0,0) keep their reviewed placement.
+- Related: L039, L232
+- Evidence: accessory_attach.py (fist line, --cape-band, chain defaults); build_stormbearer.sh; gear-physics/stormbearer-real-47599543261
+
+## L236 - "0.1 cm clearance" hid a club buried 6 cm in the chest, and a dark hole was a modelled cup
+- Status: solved
+- Systems: hero-models, tooling, art-pipeline
+- Symptom: the regenerated Odo's club tucked into his chest in the jog and its thick end read as a black hole in the battle idle (reviewer, real build 47591744519). prop_clearance had reported 0.1 cm in the jog, which read as "touching".
+- Cause: prop_clearance measured the nearest vertex distance only, so a prop deep inside the body still scored near zero. No club aim kept the jog's chest-crossing fist clear. The black end was geometry: the generator made the sawn end a 10 cm deep cup that the shading fills with dark.
+- Fix: prop_clearance --depth signs the distance by the body's normal and prints how far the prop goes in; --clips tests candidate clips. Odo walks in battle (HdOverrides Run = Walk_Loop). New cup_fill.mjs lifts a prop end's cup floor to its rim and paints end grain.
+- Prevention: for a hand-held prop, read the depth column, not the clearance; when one clip buries the prop at every aim, change that hero's clip, not the prop. A dark round spot on a generated prop end: measure the end's profile (radius vs height) before repainting it.
+- Related: L232, L234
+- Evidence: prop_clearance.mjs; cup_fill.mjs; build_odo.sh; HeroAnim.cs HdOverrides odo

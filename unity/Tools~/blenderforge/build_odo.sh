@@ -19,8 +19,9 @@ W="$(wp "${2:-$(mktemp -d)}")"; mkdir -p "$W/p0" "$W/prep" "$W/rig" "$W/acc" "$W
 ( cd "$M" && node cup_fill.mjs "$W/p0/odo_club.glb" "$W/p0/odo_club.glb" --lift 1.8 )
 "$PY" "$HERE/i3d_prep.py" -- "$W/p0/odo_body.glb" odo "$W/prep" | grep '^\[prep\]'
 "$PY" "$HERE/i3d_rig.py" -- --hero odo --clean "$W/prep/odo_clean.blend" --out "$W/rig" | grep '^\[i3d\]'
+# --aim odo_club=0,0: his club was placed and reviewed pointing straight out of the fist, before hand items followed the fist line
 "$PY" "$HERE/accessory_attach.py" -- "$W/rig/SB_Hero_odo_HD.glb" "$W/acc" odo "$W/p0/odo_club.glb:hand_r" \
-  --size odo_club=${CS:-1.2} --grip odo_club=${CG:-0.12} ${CA:+--aim odo_club=$CA} --tris odo_club=1500 | grep '^\[acc\]'
+  --size odo_club=${CS:-1.2} --grip odo_club=${CG:-0.12} --aim odo_club=${CA:-0,0} --tris odo_club=1500 | grep '^\[acc\]'
 cd "$M"
 cp "$W/acc/SB_Hero_odo_HD_albedo.jpg" "$W/tilt/"
 cp "$W/acc/SB_Hero_odo_HD.glb" "$W/tilt/"   # club in hand (lead 2026-12-05, his card): he plays the Heavy weapon clips (Sword_Idle, Sword_Attack), no longer the brawler punches
