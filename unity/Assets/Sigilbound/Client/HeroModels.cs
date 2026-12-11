@@ -906,6 +906,11 @@ namespace Sigilbound.Client
             if (!_lowDetail && m.GetTexture("_BumpMap") != null) m.EnableKeyword("_NORMALMAP"); else m.DisableKeyword("_NORMALMAP");
         }
 
+        // Heroes whose element rim is narrower and softer than the shader's own (from 0.5, strength 0.7). The rim is added on top
+        // of the paint, so on near-black armour the Flame colour turned every sloping surface flesh pink: Ilsabet's lower back
+        // read as bare skin from the battle camera and her lifted hip cloth as pink card (build 48817855661, L263).
+        static readonly Dictionary<string, (float from, float strength)> RimOf = new Dictionary<string, (float, float)> { ["ilsabet"] = (0.72f, 0.3f) };
+
         static Material HdMaterial(string id, Texture2D alb, Texture2D nrm, Texture2D maskTex, Element el, bool hollow, bool titan = false, Texture2D aoTex = null)
         {
             var sh = Shader.Find("Sigilbound/CharacterPainted");
@@ -923,6 +928,7 @@ namespace Sigilbound.Client
                 if (mat.HasProperty("_GlowColor")) mat.SetColor("_GlowColor", titan ? TitanSeam(el) * (float)TitanSpec.Current.GlowGain : (hollow ? Palette.Hex("#ff3355") : Palette.Element(el)) * 2.2f);
             }
             if (mat.HasProperty("_RimColor")) mat.SetColor("_RimColor", titan ? TitanSeam(el) : hollow ? Palette.Hex("#ff3355") : Palette.Element(el));
+            if (!hollow && !titan && RimOf.TryGetValue(id, out var rimOf) && mat.HasProperty("_RimFrom")) { mat.SetFloat("_RimFrom", rimOf.from); mat.SetFloat("_Rim", rimOf.strength); }
             // The Titan's seams and visor glow only on front faces (art review H3): single-sided, whatever the
             // template says, so no glow island can show through the far side of a plate.
             if (titan && mat.HasProperty("_Cull")) mat.SetFloat("_Cull", (float)UnityEngine.Rendering.CullMode.Back);

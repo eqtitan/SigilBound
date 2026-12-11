@@ -31,3 +31,5 @@ Card check by a fresh reviewer: PASS WITH NOTES. Still to add in code: raised ri
 
 ## Review (fresh reviewer, 2026-12-11)
 PASS WITH NOTES, no blockers. Fixed after it, in code (detail_ilsabet.py, parts_ilsabet.py, --skirt-ragged): hood-like hair, fingerless gauntlets, flat grey steel, small dark eyes, brown plank rims, straight hem, belt blotch, plain feet. Left: the chain arches over the upright handle in the defeat slump, and in death the ball rests against her upper arm (Chain kind has no arm colliders); chain shorter than the card (the clips allow 0.75 m from the wrist). Picture: ilsabet_ready.jpg.
+
+Real build 48817855661 (fresh reviewer, all 192 frames): FAIL, two blockers with one cause: the Flame rim light turned the lower back, forearm and lifted cloth flesh pink. Fixed with her own rim row (HeroModels.RimOf, L263) and stronger hair strands; needs a new build to confirm.

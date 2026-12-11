@@ -36,6 +36,7 @@ Shader "Sigilbound/CharacterPainted"
         _Ramp ("Painterly ramp", Range(0, 1)) = 0.35
         [HDR] _RimColor ("Rim colour (element)", Color) = (0.62, 0.7, 1, 1)
         _Rim ("Rim strength", Range(0, 2)) = 0.7
+        _RimFrom ("Rim starts at (1 - facing)", Range(0, 0.9)) = 0.5
         _Sheen ("Cloth sheen", Range(0, 1)) = 0.15
         [HDR] _GlowColor ("Glow mask colour", Color) = (0, 0, 0, 1)
         [HDR] _RidgeColor ("Ridge glow (mask R, the Titan's crystals)", Color) = (0, 0, 0, 1)
@@ -67,6 +68,7 @@ Shader "Sigilbound/CharacterPainted"
             float _Ramp;
             float4 _RimColor;
             float _Rim;
+            float _RimFrom; // per hero (Client/HeroModels RimOf); 0.5 = every hero as before
             float _Sheen;
             float4 _GlowColor;
             float4 _RidgeColor;
@@ -228,9 +230,9 @@ Shader "Sigilbound/CharacterPainted"
 
                 float nv = saturate(dot(n, v));
                 col += albedo * _Sheen * (1.0 - metal) * pow(1.0 - nv, 3.0) * 0.6 * light.color;
-                float rim = smoothstep(0.5, 0.95, 1.0 - nv) * (0.45 + 0.55 * saturate(n.y + 0.4));
+                float rim = smoothstep(_RimFrom, 0.95 + max(0.0, _RimFrom - 0.5) * 0.14, 1.0 - nv) * (0.45 + 0.55 * saturate(n.y + 0.4));
                 col += _RimColor.rgb * _Rim * rim;
-                col += _RimColor.rgb * (_SigilNightRim * smoothstep(0.3, 0.9, 1.0 - nv));
+                col += _RimColor.rgb * (_SigilNightRim * smoothstep(_RimFrom - 0.2, 0.9, 1.0 - nv));
 
                 col += _GlowColor.rgb * mask.b;
                 col += _RidgeColor.rgb * mask.r;   // the Titan's crystal ridges (black on every other hero: their mask R is 0)

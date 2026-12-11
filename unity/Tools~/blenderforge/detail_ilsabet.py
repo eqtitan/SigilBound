@@ -43,7 +43,7 @@ hair = hair & ~((y < 1.625) & (z > -.035) & (abs(x) < .080))                    
 ph = np.arctan2(x - .012, z + .015) / (2 * np.pi) + .010 * np.sin(y * 34) + .004 * np.sin(y * 90 + 2)
 st = .50 * noise1(ph, 46) + .32 * noise1(ph + .3, 110) + .18 * noise1(ph + .7, 240); st = (st - .5) * 2
 ring = np.exp(-((y - 1.775 - .012 * st) / .022) ** 2) * S(st, -.3, .7); tip = S(1.655 - y, 0, .06)
-hc = np.array([.128, .092, .080]) * (1 + .62 * st)[..., None] * (1 - .30 * tip)[..., None] + np.array([.20, .145, .115]) * (ring * .75)[..., None]
+hc = np.array([.128, .092, .080]) * (1 + .95 * st)[..., None] * (1 - .30 * tip)[..., None] + np.array([.20, .145, .115]) * (ring * 1.05)[..., None]
 k = np.where(hair, .88, 0)[..., None]; old = np.clip(lum / max(float(np.median(lum[hair])), .05), .7, 1.4)[..., None]; a = a * (1 - k) + hc * old * k
 # steel
 steel = np.where(ok & ~hair & ~face & (head < .5), np.clip(1 - warm / .34, 0, 1), 0); f = .60 + .62 * S(lum, .16, .40)

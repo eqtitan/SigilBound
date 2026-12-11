@@ -2646,3 +2646,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: pay once, then warp. Lay the result half over the render and look before baking. Bake the normal map again after the paint (bake-maps --normal derive), or the old face stays in the relief.
 - Related: L131, L260
 - Evidence: claude/regen-a-ilsabet, unity/Tools~/artgen/sources/ilsabet/closeup
+
+## L263 - Near-black armour came out flesh pink in the real build: the element rim light is added on top of the paint
+- Status: open
+- Systems: hero-models, tooling
+- Symptom: in build 48817855661 a Flame hero in black plate had a pink lower back that read as bare skin, a pink forearm, and flat pink hip cloth whenever it swung. The offline pictures and every gate were clean.
+- Cause: SigilCharacterPainted adds the element colour x 0.7 on every surface that slopes away from the camera by more than about 60 degrees, whatever the paint under it. The battle camera looks down at 33 degrees, so a lower back or a lifted cloth panel is one large slope. Light paint hides it, black paint does not. The offline render has no rim.
+- Fix: proven in an offline replay, not yet in a real build. `_RimFrom` in the shader (default 0.5, so no other hero changes) and one row in HeroModels.RimOf: Ilsabet's rim starts at 0.72 with strength 0.3, a thin lit edge.
+- Prevention: before a build, draw dark heroes with the rim formula at the tour camera (33 degrees up, azimuth 55 and -125) and look at the lower back, forearms and cloth. Dark Flame, Gale and Light heroes are the ones at risk; give them a RimOf row, do not repaint. And check that a mesh reader returned numbers before believing its "0% bad": my first normals check read an empty object and reported clean.
+- Related: L004, L261
+- Evidence: claude/regen-a-ilsabet, run 48817855661 frames Sig_Ilsabet_Idle back, Walk_Loop back 3, Sig_Ilsabet_Win front 5
