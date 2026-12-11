@@ -31,6 +31,12 @@ namespace Sigilbound.Core
         // and then to every joint of the chain; above it the chain meets the plain ground. For parts that curl up off the
         // floor at rest (L235). 0 = FloorBand as before (per joint, by its own height).
         public float LieHeight = 0f;
+        // > 0: a downward pull (as Gravity) that comes on only when the chain's first bone points UP in the clip: nothing at or below
+        // level, all of it from LieGravityFull degrees, smoothstep between. A tail points down or back in every standing, running, kneeling and
+        // face-up pose and points up only when the hero lies face down, where it stood in the air like a periscope (Defeat_Slump).
+        // Root height cannot tell that pose: Vorgrim's tail root is higher there (0.42 m) than in his battle stance (0.36 m).
+        public float LieGravity = 0f;
+        public const float LieGravityFull = 20f;
     }
 
     public static class SpringRigs
@@ -68,10 +74,10 @@ namespace Sigilbound.Core
             // Talvo's long dragon tail (the rig's tail_01..06 as Tail chain sb_30): the tail rests along the floor, so
             // the plain ground pushed its joints up into a bunch; FloorBand lays them flat on the floor as capes (L043), a 30-degree
             // swing limit and a stiffer pull keep a heavy tail from whipping, the thighs and calves push it off the legs
-            ["talvo:tail"] = new SpringRig { Stiffness = 3.0f, Drag = 0.45f, Gravity = 0f, JointRadius = 0.04f, MaxAngle = 30f, FloorBand = 0.05f, Inertia = 0.5f },
+            ["talvo:tail"] = new SpringRig { Stiffness = 3.0f, Drag = 0.45f, Gravity = 0f, JointRadius = 0.04f, MaxAngle = 30f, FloorBand = 0.05f, LieGravity = 3f, Inertia = 0.5f },
             // Vorgrim's tail curls up off the floor at rest (L235): plain ground while he stands, the floor rule for the whole
             // chain once its root is under 10 cm (he lies; standing, crouching and kneeling keep the root at 17 cm or more)
-            ["vorgrim:tail"] = new SpringRig { Stiffness = 4.0f, Drag = 0.5f, Gravity = 0f, JointRadius = 0.04f, MaxAngle = 30f, FloorBand = 0.05f, LieHeight = 0.1f, Inertia = 0.5f },
+            ["vorgrim:tail"] = new SpringRig { Stiffness = 4.0f, Drag = 0.5f, Gravity = 0f, JointRadius = 0.04f, MaxAngle = 30f, FloorBand = 0.05f, LieHeight = 0.1f, LieGravity = 3f, Inertia = 0.5f },
         };
 
         // Hell's Puzzle's 3-link hang chain (ChainKinds.PuzzleChain, any holder): the chain kind's motion, but each joint

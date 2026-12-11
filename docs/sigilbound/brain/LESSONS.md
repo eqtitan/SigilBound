@@ -2396,3 +2396,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: the offline preview is a candidate finder for lying poses, not proof: for any change to how gear lies on the floor, the batch is not done until a real-build top view of the lying pose shows it (the gear pass's death-2-top frame).
 - Related: L100, L235, L043
 - Evidence: shared notes gear-physics/owner-47519730666/frames/*-gear-kaelith-death-2-top.jpg; scratchpad kl2/end.jpg (preview)
+
+## L238 - Approved from one fall, upright in the other: two tails stood in the air after a lost arena battle
+- Status: open
+- Systems: character-td, rig-runtime
+- Symptom: Talvo's and Vorgrim's new tails passed review and the owner's GO on sheets that showed Death01 (on the back). In Defeat_Slump (on the face) both tails stood straight up, 98 and 73 cm high. The frames were in the same build; nobody put them on a sheet.
+- Cause: the tails have no gravity and follow their base's angle, which points up when the hero lies face down. The floor rules go by height, and Vorgrim's tail root is higher in that pose (0.42 m) than in his battle stance (0.36 m), so no height could trigger a fix.
+- Fix: SpringRig.LieGravity, a pull that fades in as the chain's first bone points 0 to 20 degrees up. Every solver value of 28 chained heroes over 495 clips is unchanged except these two in Defeat_Slump.
+- Prevention: a sheet for anything that hangs or trails shows BOTH falls, Death01 and Defeat_Slump, from the front and the back. To tell poses apart use a bone's direction, not its height. To claim "nothing else changes", compare old and new solver output bit for bit over every clip, and list the clips played outside clipcheck.txt too: the dodge (Roll) was not in it and did change.
+- Related: L235, L237, L043
+- Evidence: SpringTests.cs 6d; spring_lie_fixture.mjs; shared notes gear-physics/tails/fall_old_vs_new.jpg, real_builds_now.jpg, roll_old_vs_new.jpg
