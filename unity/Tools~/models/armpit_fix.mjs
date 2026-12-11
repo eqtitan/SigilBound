@@ -4,7 +4,7 @@
 // fewer of the ten test poses pass and the bad triangles fall by a tenth. Needs Blender: SB_BPY = blender.exe (default: 4.2's usual place),
 // SB_BPY_PATH = a folder with scipy for its Python. A hero with sources: put "armpits" and "soften" in his landmarks instead
 // (blenderforge/armpits.py): cleaner, Silas passes 9 poses that way and 5 this way. It needs a
-// closed skin: of the 35 other fused heroes on 2026-12-11 it refused 29 (old bodies full of holes) and gained a little on 4. Then LOOK at every frame (L008).
+// closed skin: of 36 fused heroes tried on 2026-12-11 it refused 24 (old bodies full of holes), did not help 9 and helped 2. Then LOOK at every frame (L008).
 import fs from "node:fs"; import path from "node:path"; import { execFileSync, spawnSync } from "node:child_process"; import { fileURLToPath } from "node:url";
 const here = path.dirname(fileURLToPath(import.meta.url)), bf = path.join(here, "../blenderforge"), A = process.argv.slice(2), opt = {}, pos = [];
 for (let i = 0; i < A.length; i++) if (A[i] === "--install" || A[i] === "--force") opt[A[i].slice(2)] = true; else if (A[i].startsWith("--")) opt[A[i].slice(2)] = A[++i]; else pos.push(A[i]);
