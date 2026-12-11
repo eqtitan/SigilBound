@@ -2939,3 +2939,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: after a change to a shared text helper, compare the "SBFIT ... cut=" lines of the whole display matrix with the last stage, shape by shape: a label that is newly cut is a fault until someone has looked at it. No gate reads them yet.
 - Related: L166, L287
 - Evidence: run 48819063030 against 48806449829 (sigilbound-unity-matrix, SBFIT lines; 22-matrix-campaign-ch10.png, 04-matrix-summon.png); AccessibilityTests (button labels)
+
+## L290 - The display matrix never showed a boss, while a card said the boss bar was proven there
+- Status: solved
+- Systems: ui, ci, qa
+- Symptom: art stage 1 candidate 48819063030: the boss bar (skull, element glyph, shield overlay together) was to be judged at all 13 shapes, and no matrix shot had a boss. Every battle shot was still in wave 1. The only boss bars were in the layout and smoke tours, at two landscape sizes, none with a shield, and none upright.
+- Cause: the matrix battle named 10-6 is a boss stage, so it looked covered, but its shots stop about 20 s in and the boss comes in the last wave. The owner card promised the proof before anyone checked that the shot exists.
+- Fix: ShotsMode.BossBarShot, the last matrix shot of every shape: it hurries to 10-6's boss, stages a shield, a buff stacked twice and a debuff, holds the fight still and shoots. BossBarSeen records what DrawBar really drew, and the SBLAYOUT "staged" line reads BROKEN (which fails the step) when any of it is missing or no boss came.
+- Prevention: before promising "proven in the candidate", name the shot file that will show it. A staged shot logs what was drawn, not what was set.
+- Related: L175, L233, L287
+- Evidence: run 48819063030 (sigilbound-unity-matrix, 35 to 41-matrix-battle-*); LayoutStandardTests (boss shot)
