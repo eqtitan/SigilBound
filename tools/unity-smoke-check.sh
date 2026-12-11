@@ -27,7 +27,7 @@
 #     "KTX2 map not loaded" warning) and no LOD1 was refused by its mesh.
 # A proof tour (-sbShotsProof, CI task=proof; shots.log says "proof tour on") is judged on what it shot: DONE, the
 # battle-mid SBBUDGET line, the pose (SBBOUNDS) of the proof's heroes, their tear lines (SBTEAR-HERO), exceptions, KTX2 and
-# LOD1, the pinned tier and magenta. It has no Titan fight, so the titan-* lines are not asked for. It is not the full
+# LOD1, the pinned tier, magenta and blown-out clip frames. It has no Titan fight, so the titan-* lines are not asked for. It is not the full
 # smoke gate: a stage candidate and every main build run the whole tour.
 #   tools/unity-smoke-check.sh DIR layout: the battle layout tour (-sbShotsLayout, the owner's S26+ 2000x923, phone UI
 #   scale; Core/BattleLine.cs LayoutRules) instead: DONE, at least 6 battle SBLAYOUT lines, and none says BROKEN (a bar on
@@ -264,6 +264,14 @@ if command -v node > /dev/null; then
   echo "$mag" | grep "^bad: [^0-9]" | sed "s/^/  /" || true
   if [ "$rc" -eq 1 ]; then bad "$(echo "$mag" | tail -n 1 | sed "s/^bad: //") - a missing or destroyed material (L101)"
   else echo "$mag" | tail -n 1; fi
+fi
+
+# Blown-out hero frames (L262): run 48789698700 passed with 192 white-glare frames of one hero.
+if command -v node > /dev/null; then
+  gla=$(node tools/shot-glare.mjs "$DIR" 2>&1); rc=$?
+  echo "$gla" | grep "^bad: [^0-9]\|^bad: .* mean " | sed "s/^/  /" || true
+  if [ "$rc" -eq 1 ]; then bad "$(echo "$gla" | tail -n 1 | sed "s/^bad: //") - a broken pixel spread by bloom, look for vertices without a normal (L262)"
+  else echo "$gla" | tail -n 1; fi
 fi
 
 if [ "$proof" = 1 ]; then echo "(proof tour: the short tour, not the full smoke gate)"; fi

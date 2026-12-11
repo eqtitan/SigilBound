@@ -678,5 +678,7 @@ BATCH["morwenna"] = {**_STD,
     "joints": {**_libspine((0.96, 1.05, 1.17, 1.32, 1.53, 1.61, 1.85), 0.02, pelvis=16.4),
                **_limbs((0.175, 0.035, 1.46), (0.215, 0.03, 1.21), (0.295, -0.01, 1.00), (0.31, -0.03, 0.84),
                         (0.095, -0.05, 0.95), (0.085, -0.03, 0.57), (0.07, 0.02, 0.12), (0.08, -0.13, 0.02))},
-    "clav_z": 1.49, "soften": (0.07, 0.16, 0.12)}
+    "clav_z": 1.49, "soften": (0.07, 0.16, 0.12),
+    # her hair rests on her back: all on the head, it stuck out behind like a board when she bowed
+    "blend": [("spine_03", lambda p: 0.8 * _ramp(1.60 - p.z, 0.0, 0.09), lambda p: p.y > 0.06 and 1.42 < p.z < 1.60 and abs(p.x) < 0.15)]}
 LANDMARKS.update(BATCH)
