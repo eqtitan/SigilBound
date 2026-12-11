@@ -2416,3 +2416,33 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: a bone's travel turns with its parent's fix, not its own. Measure a lying hero's lowest skin as well as what is under the floor: sunk_check reads 0% for a hero in the air.
 - Related: L236
 - Evidence: run 48807394010 Defeat_Slump frames of poppy and perpetua; Client/RigExtras.cs LateUpdate
+
+## L240 - A skirt the generator fused into one sheet can never part over a raised knee: cut it off and hang strips
+- Status: solved
+- Systems: hero-models, art-pipeline, rig-runtime
+- Symptom: Aurelia's card shows separate studded leather strips. Her generated body had one sheet in front and one behind, which stretched over the knee in every lunge and kneel, and her hips leaned 13 degrees back.
+- Cause: the image model draws strips but the mesh comes back as one closed sheet; no weighting lets one sheet open. The lean came from hip and chest weights shared between the plates.
+- Fix: `card_finish_aurelia.py` cuts the sheets off under the belt and closes the cuts; `accessory_attach.py --strips front,back,ztop,ztop,zhem` builds separate closed slabs, each on its own Skirt chain (`aurelia:skirt` in SpringRigs, leg colliders ThighR 0.115). The tops are sunk into the belt: a top that only touched the belt floated 3 cm off it when she bent back. Plates are rigid per bone. Poses 5/10 -> 7/10, lean 13 -> 0.2 degrees.
+- Prevention: count the card's hanging parts before generating, and ask for a body without them. Judge strips with the spring solver running (`gear_sim.mjs`), bent as well as standing.
+- Related: L039, L018
+- Evidence: aaa/aurelia-body, `pose_check.py`, `tear_check.mjs aurelia` area 64
+
+## L241 - Open or crumpled generated hands: cut them at the cuff and model a closed fist in code
+- Status: solved
+- Systems: hero-models, art-pipeline
+- Symptom: Aurelia's generated hands came out flat and open, so her sword floated across the palm and the fingers tore when closed.
+- Cause: there are no finger bones to close them, and image-to-mesh hands have fused fingers.
+- Fix: `gauntlet_fist.py` builds one closed gauntlet (balls along finger lines, voxel remesh, cut to 1,100 triangles) with the sword's grip through it; both hands share it, mirrored, in a free square of the body's texture. No generation cost.
+- Prevention: split the fist's texture into a few large islands by the side each face looks at: the automatic unwrap gave dozens of slivers and the paint came out as patchwork. Close the arm's cut with a face painted dark, or the cuff shows its inside.
+- Related: L240
+- Evidence: aaa/aurelia-body, `unity/Tools~/blenderforge/gauntlet_fist.py`
+
+## L242 - Hard black squares on clean outer armour are the baked shadow, not the paint
+- Status: solved
+- Systems: hero-models, build-pipeline
+- Symptom: black blocks on the back of Aurelia's helm, her pauldron rims and her shield's tip as soon as she moved; the colour texture was clean gold there.
+- Cause: `bake-maps.mjs` bakes the shadow map in the rest pose at 256 px. Her helm, pauldrons and shield touch there, so outer plates got shadow 0, and the shader multiplies by it at full strength.
+- Fix: `AO_FLOOR` in bake-maps.mjs lifts the darkest shadow to a share per hero (Aurelia 0.5).
+- Prevention: when a patch is blocky and black, open `_ao.jpg` before repainting. For a hero whose separate plates touch at rest, set a floor.
+- Related: L241
+- Evidence: aaa/aurelia-body, SB_Hero_aurelia_HD_ao.jpg before and after

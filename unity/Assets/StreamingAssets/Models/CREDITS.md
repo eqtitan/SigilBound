@@ -110,6 +110,11 @@ reference), turned into a mesh with fal.ai `fal-ai/trellis` (MIT model), same te
 are repainted from that image (`unity/Tools~/blenderforge/i3d_aveline_fix.py`, SciPy and Pillow as tools); the image,
 cut-out, prompt and raw mesh are in `unity/Tools~/artgen/sources/aveline/`. The model is the project's own art.
 
+Aurelia Dawnwarden (2026-12-05 to 2026-12-11) the same way: her body, sunburst helm, sun shield and longsword each their own
+image and mesh (fal.ai `fal-ai/nano-banana`, her portrait concept as reference; fal.ai `fal-ai/trellis`); same terms. Her skirt
+strips, closed gauntlet fists, elbow cloth, eyes and gold back plates are the project's own, made in code
+(`unity/Tools~/blenderforge/accessory_attach.py --strips`, `gauntlet_fist.py`, `card_finish_aurelia.py`).
+
 ## Ashmira Emberseed (original hero, 2026-12-02)
 
 Ashmira was designed from owner-supplied mood references, used as plain-word design notes only: no reference image went

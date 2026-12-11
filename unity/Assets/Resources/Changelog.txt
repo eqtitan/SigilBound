@@ -5,6 +5,11 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-11 | Aurelia matches her portrait
+change: Aurelia Dawnwarden is rebuilt from her portrait card: full gold plate front and back, her sun-crowned helm, and a war skirt of separate studded leather strips.
+new: Aurelia has a knight's walk, sword stance and sword strike, blocks behind her shield, and grips her sword in closed gauntlets.
+fix: Aurelia's skirt parts over her knee when she lunges or kneels instead of stretching, and she stands up straight.
+
 ## 2026-12-10 | Weapons at rest when a hero falls
 fix: Staffs, bows, tridents, maces and swords lie on the ground beside a fallen hero instead of sinking through the floor or pointing at the sky.
 fix: Forearm shields lie flat when Brega, Lucan, Aurelia, Silas or Skarn Stormbearer falls.

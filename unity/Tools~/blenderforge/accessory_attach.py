@@ -602,7 +602,7 @@ def add_strips(a, arm, body, atlas, rect, AW, H, uv_name):
             pts = []
             for i in range(R + 1):
                 t = i / R; z = z0 + (hem - z0) * t; px = prof[i]; x = f * (.037 + .019 * t); hw = .0185 + .0065 * t
-                y = sgn * (px + (.008 if sgn > 0 else .002) - under - 1.3 * x * x + .012 * t); y += (.016 * (f / 2) ** 2 * max(0, 1 - t / .42)) if sgn < 0 else 0; pts.append((Vector((x, y, z)), hw, t))
+                y = sgn * (px + (.008 + .010 * min(1, t / .33) if sgn > 0 else .002) - under - 1.3 * x * x + .012 * t); y += (.016 * (f / 2) ** 2 * max(0, 1 - t / .42)) if sgn < 0 else 0; pts.append((Vector((x, y, z)), hw, t))
             lines.append([p for p, _, _ in pts]); rows = []; vy = RH * k
             for p, hw, t in pts:
                 o_ = Vector((0, sgn * TH / 2, 0)); lo = Vector((0, sgn * TH * .30, 0))
