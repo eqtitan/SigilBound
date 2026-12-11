@@ -577,7 +577,7 @@ BATCH["brega"] = {**_STD, "fists": (1.00, 1.325, 0.05), "max_tris": 11200, "tear
               # the bucket helm (a cylinder about 0.16 m round x 0, y -0.03): rigid above the pauldron tops, graded into the
               # neck below them - rigid from 1.56 with |x| < 0.2 took the pauldron peaks too and the faces between helm and
               # shoulders stretched in every hunched frame (tear area 4257)
-              ("Head", lambda p: p.z > 1.66 and (p.x ** 2 + (p.y + 0.03) ** 2) ** 0.5 < 0.19)],
+              ("Head", lambda p: p.z > 1.66 and (p.x ** 2 + (p.y + 0.03) ** 2) ** 0.5 < 0.172)],
     "blend": [("Head", lambda p: min(1.0, max(0.0, (p.z - 1.50) / 0.16)), lambda p: 1.50 < p.z <= 1.66 and (p.x ** 2 + (p.y + 0.03) ** 2) ** 0.5 < 0.17),
               # the pauldron tops share the chest: with the arm swung back (Sword_Attack 3) the right rim rose into the helm base
               ("spine_03", 0.15, lambda p: 1.50 < p.z < 1.60 and 0.19 < abs(p.x) < 0.40)],

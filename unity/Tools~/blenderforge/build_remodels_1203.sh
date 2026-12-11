@@ -37,7 +37,7 @@ for H in "${@:-brega holt barley odo}"; do
     # Brega: the shield on the OUTER forearm, face out (owner rule 2026-12-04, socket shield; shield_arm had it at the hand, L181)
     # a dark steel gorget rising inside the bucket helm (real-build review 47598666626: when his head turned in Sword_Attack the gap
     # under the helm showed see-through, and a speck showed between helm and right pauldron from behind)
-    brega) ITEMS=("$P/brega_shield.glb:shield" "$P/brega_hammer.glb:hand_r" "$P/brega_gorget.glb:mantle"); OPTS=(--size brega_gorget=0.40 --lift brega_gorget=0.17 --fwd brega_gorget=-0.03 --tris brega_gorget=800 --size brega_shield=0.72 --shield-out brega_shield=0,0.372,0.928 --size brega_hammer=0.75 --grip brega_hammer=0.15 --rise brega_hammer=-0.012 --reach brega_hammer=0.05 --tris brega_shield=2200 --tris brega_hammer=1000) ;;
+    brega) ITEMS=("$P/brega_shield.glb:shield" "$P/brega_hammer.glb:hand_r"); OPTS=(--size brega_shield=0.72 --shield-out brega_shield=0,0.372,0.928 --size brega_hammer=0.75 --grip brega_hammer=0.15 --rise brega_hammer=-0.012 --reach brega_hammer=0.05 --tris brega_shield=2200 --tris brega_hammer=1000) ;;
     # the cauldron is turned (holt_cauldron_hang.glb: top toward the world-up of his left forearm in Sword_Idle) so it hangs upright from the fist
     # the fur mantle: a ring round the neck, rigid on spine_03 (bone heat split the fused pelt over clavicle and spine: it tore
     # into shards in Sword_Attack, runs 47257375069 and 47268870062)
@@ -61,6 +61,7 @@ for H in "${@:-brega holt barley odo}"; do
   node bake-maps.mjs "$H1" --force | tail -1
   node face-rig.mjs "$H1" | tail -1
   [ "$H1" = brega ] && node forearm_twist.mjs brega | tail -1   # forearm twist bones last (#207, after face-rig)
+  [ "$H1" = brega ] && "$PY" "$HERE/ao_floor.py" heroes_hd/SB_Hero_brega_HD.glb heroes_hd/SB_Hero_brega_HD_ao.jpg --bone Head --top 0.05 --floor 0.85 | grep "^\[ao\]"
   cd "$HERE"
   done
 done
