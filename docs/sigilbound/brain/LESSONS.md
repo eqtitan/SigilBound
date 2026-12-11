@@ -2537,3 +2537,22 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L248, L250
 - Evidence: claude/action-sets-916fd3, spin_check.mjs; found by gear-physics on the bones of 43b932f7
 
+## L252 - Skin stretched because the joints sat on the cloth, and weight painting could not hide it
+- Status: solved
+- Systems: hero-models, animation, tooling
+- Symptom: Wynn failed 8 of 10 test poses and Azura and Seraphine tore at the shoulders and hips. Several rounds of weight smoothing on Wynn changed little or made it worse.
+- Cause: the joints were read off a clothed body's cross-sections. The hip of Wynn and Seraphine landed on the tunic front, 8-13 cm ahead of the thigh; the shoulders of Wynn and Azura sat about 5 cm above the arm's centre. A steep collarbone then turns the whole arm in the game's rest pose.
+- Fix: hip depth back to the thigh's centre, shoulders lowered with a level collarbone (clav_z), then weights spread by surface distance (armpits.py soften, regen-b). All four heroes are under 0.5 % in every pose.
+- Prevention: joints first, weights second. Run `node joint_place.mjs HERO` after every rig (warns at 5 cm for the hip, 4.5 cm for the shoulder), then `node pose_reach.mjs HERO`. Plain neighbour averaging of weights is the wrong tool: it depends on triangle size.
+- Related: L236
+- Evidence: claude/regen-a-5be3d7 b25235d3, f29e375f
+
+## L253 - A falcon floated 8 cm beside his shoulder through several reviews
+- Status: solved
+- Systems: hero-models, art, qa
+- Symptom: Wynn's falcon hung in the air beside his shoulder. Two real-frame reviews only called it "a striped bottle".
+- Cause: the bird was placed on an earlier pose and shape. When the trunk and the shoulder moved, it stayed where it was. Whole-body strips draw it 30 pixels high, and from the battle camera the shoulder lies behind it.
+- Fix: placed from the measured shoulder surface in his idle, sunk 1 cm in; remodelled from his card (white, small flecks, pointed wings, no even bars).
+- Prevention: after any joint or trunk change, look at every rigid part where it touches the body with `node closeup.mjs HERO OUT.png --bone BONE`, from the front and from behind. Even stripes round a small shape read as an object, not plumage.
+- Related: L252
+- Evidence: claude/regen-a-5be3d7 f29e375f, falcon_wynn.py, closeup.mjs

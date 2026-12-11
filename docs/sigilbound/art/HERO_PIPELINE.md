@@ -221,9 +221,13 @@ frames (L122, L137). The model stays under the 25k LOD0 triangle budget (MODEL_S
 Checklist: separate parts where they move apart (weapon, shield, cape, hair, headwear). Shields sit on the outer
 forearm, centred, flat and facing out. Headwear and hair move together with the head (top + side views, L034). Nothing
 floats (model_audit gap ≤ 1 cm measured by ray, L097/L123), and no neutral_bone leftovers. Props are rigid on their bone
-(L105).
+(L105). A held shaft sits in a CLOSED hand: `fist_wrap.mjs` after accessory_attach (the hero's own fingers; `--gather` for splayed
+fingers, `--level` for a tilted knuckle line, `--seat` for a gap at the palm; a hand under about 400 points is first split with
+`"dense"` in the landmarks), then `--check`, then `closeup.mjs HERO OUT.png --bone hand_r` and look.
 
 ### P3 Rig and deformation
+Joints before weights (L252): `node joint_place.mjs HERO` must not warn, then `node pose_reach.mjs HERO` under 0.5 % in all ten poses;
+`"soften"` in the landmarks spreads the weights by surface distance (armpits.py).
 Checklist: offline `tear_check.mjs` within line, and its flagged frames looked at (`tear_view.mjs`). The physics
 standard applies: body colliders plus classified spring chains (L039). Every clip the hero plays is swept frame by frame
 from the battle camera both sides, the menu 3/4 and from behind (character-td skill, section 1). No limb through the
