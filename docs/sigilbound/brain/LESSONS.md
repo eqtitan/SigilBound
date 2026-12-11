@@ -2556,3 +2556,33 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: after any joint or trunk change, look at every rigid part where it touches the body with `node closeup.mjs HERO OUT.png --bone BONE`, from the front and from behind. Even stripes round a small shape read as an object, not plumage.
 - Related: L252
 - Evidence: claude/regen-a-5be3d7 f29e375f, falcon_wynn.py, closeup.mjs
+
+## L254 - A hood's lining came out through its shell once the weights were spread by surface distance
+- Status: solved
+- Systems: hero-models, animation, tooling
+- Symptom: Seraphine's hood showed holes and dark patches when she bent, although every stretch number was under the limit.
+- Cause: the shell and the lining lie a few millimetres apart but are far apart along the surface, so surface-distance spreading gave them different weights and they moved through each other.
+- Fix: `"layers"` in the landmarks (armpits.py layers): points close together in space share one weight after the spreading.
+- Prevention: after `"soften"` on a hood, cape or double sleeve, look at it from the front and behind in a bent clip. A stretch number cannot see two layers crossing.
+- Related: L252
+- Evidence: claude/regen-a-5be3d7, armpits.py, i3d_landmarks_portrait.py (seraphine)
+
+## L255 - Recolouring a robe box by box left ragged blotches and ate the gold trim
+- Status: solved
+- Systems: hero-models, art, tooling
+- Symptom: Seraphine's hood, capelet and sleeves had white patches with torn edges and her gold trims were gone. The texture before the colour passes was cleaner than the shipped one.
+- Cause: three hair_tone passes cut the cloth by boxes and saturation thresholds, so each edge fell across the cloth, and gold trim in shadow failed the "bright gold" test.
+- Fix: robe_tone.py does it in one pass. Each texel becomes a soft mix of cream and gold by its hue, keeps its folds, and the face and hands are left at full strength to their own edge.
+- Prevention: compare the texture before and after every colour pass, side by side, with the concept. A pass that makes the hero worse than its input is removed, not patched.
+- Related: L253
+- Evidence: claude/regen-a-5be3d7, robe_tone.py, build_seraphine_post.sh
+
+## L256 - A default victory clip wrung a hero's sleeve, and low stretch numbers in the test poses did not show it
+- Status: solved
+- Systems: hero-models, animation, qa
+- Symptom: Azura's upper arm pinched into a flat ribbon in Sword_Attack. All ten test poses passed; an independent reviewer saw it.
+- Cause: the clip turns the forearm up to 166 degrees against the upper arm. Without twist bones a bare sleeve collapses; armour such as Ysolde's bracer hides it. Every Attack-role hero gets this clip as the default victory.
+- Fix: ClipOverride gained Win; Azura's is Interact.
+- Prevention: look at the elbow in close-up in every clip a hero really plays, above all the real clips over 1.69 % stretch. A hero with bare or thin sleeves does not use Sword_Attack.
+- Related: L252
+- Evidence: claude/regen-a-5be3d7, HeroAnim.cs

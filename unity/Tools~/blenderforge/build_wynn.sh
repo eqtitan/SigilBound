@@ -83,7 +83,7 @@ mkdir -p "$W/p0s"; "$PY" "$HERE/add_string.py" -- "$W/p0/wynn_bow2.glb" "$W/p0s/
 "$PY" "$HERE/i3d_prep.py" -- "$W/p0/wynn_body_v2.glb" wynn "$W/prep" | grep '^\[prep\]'
 "$PY" "$HERE/i3d_rig.py" -- --hero wynn --clean "$W/prep/wynn_clean.blend" --out "$W/rig" | grep '^\[i3d\]'
 "$PY" "$HERE/accessory_attach.py" -- "$W/rig/SB_Hero_wynn_HD.glb" "$W/acc" wynn "$W/p0/wynn_quiver.glb:back" "$W/p0s/wynn_bow2.glb:hand_r" \
-  "$W/p0/wynn_falcon.glb:head_top" --size wynn_quiver=0.55 --size wynn_bow2=1.05 --grip wynn_bow2=0.5 --size wynn_falcon=0.13 \
+  "$W/p0/wynn_falcon.glb:head_top" --size wynn_quiver=0.55 --size wynn_bow2=1.05 --grip wynn_bow2=0.5 --size wynn_falcon=0.118 \
   --tris wynn_quiver=900 --tris wynn_bow2=950 --tris wynn_falcon=1700 | grep '^\[acc\]'
 
 # 6. quiver slung on spine_02, falcon onto the left pauldron
@@ -92,7 +92,7 @@ cp "$W/acc/SB_Hero_wynn_HD_albedo.jpg" "$W/t1/"; cp "$W/acc/SB_Hero_wynn_HD_albe
 node piece_tilt.mjs "$W/acc/SB_Hero_wynn_HD.glb" "$W/t1/SB_Hero_wynn_HD.glb" spine_03 15 0 0 0.015 --to spine_02 | tail -1
 # on spine_03, not clavicle_l: the clavicle tipped the bird into his hair when the left arm rose (round-3 rig review);
 # smaller and further out and back so it sits below his eye line from the battle-left camera (round-3 art review)
-node piece_tilt.mjs "$W/t1/SB_Hero_wynn_HD.glb" "$W/final/SB_Hero_wynn_HD.glb" Head 0 0.185 -0.335 -0.045 --to spine_03 | tail -1
+node piece_tilt.mjs "$W/t1/SB_Hero_wynn_HD.glb" "$W/final/SB_Hero_wynn_HD.glb" Head 0 ${BIRD:-0.205 -0.350 -0.045} --to spine_03 | tail -1
 # own bones for the two back parts (anim-polish's floor rule swings acc_ bones clear of the ground in lying clips: the
 # quiver cut through the floor in Death01, lead's check on run 47546412323). Nothing moves until the client drives them.
 mv "$W/final/SB_Hero_wynn_HD.glb" "$W/t1/t2.glb"

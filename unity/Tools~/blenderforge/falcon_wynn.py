@@ -21,7 +21,13 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 # texture: left half white feathers (top: plain, bottom: flecked), right half: yellow | dark | wing-tip grey
 N = 512
 img = np.zeros((N, N, 3), np.float32)
-img[:, :N // 2] = (0.95, 0.96, 0.98)
+rng = np.random.default_rng(7)
+# breast and head: cream white with soft overlapping feather edges and a few drop-shaped streaks (2026-12-11 review: "an untextured toy")
+Y, X = np.mgrid[0:N // 2, 0:N // 2].astype(np.float32); row = Y / 15.0; sh = (np.floor(row) % 2) * 11
+fe = np.sqrt((((X + sh) % 22) / 11 - 1) ** 2 + ((row % 1)) ** 2 * 0.9); img[:N // 2, :N // 2] = np.array((0.93, 0.91, 0.87)) * (1 - 0.20 * np.clip((fe - 0.75) / 0.45, 0, 1))[..., None]
+for _ in range(60):
+    cx, cy = rng.uniform(6, N / 2 - 6), rng.uniform(N * 0.16, N / 2 - 10); m = np.clip(1.4 - ((X - cx) / 2.6) ** 2 - ((Y - cy) / 7.0) ** 2, 0, 1)[..., None] * 0.6
+    img[:N // 2, :N // 2] = img[:N // 2, :N // 2] * (1 - m) + np.array((0.40, 0.37, 0.36)) * m
 # lower left quadrant: wings, back and tail - white, shaded a little greyer toward the tips, with rows of small offset flecks
 yy = np.linspace(0, 1, N // 2)[:, None, None]
 img[N // 2:, :N // 2] = np.array((0.93, 0.94, 0.96)) * (1 - yy) + np.array((0.74, 0.75, 0.79)) * yy
@@ -74,20 +80,21 @@ f = blob((0, 0.010, 0.450), (0.165, 0.165, 0.300), "white", rot=rx(-14), seg=14,
 f = blob((0, 0.052, 0.450), (0.150, 0.140, 0.290), "fleck", rot=rx(-16), seg=14, rings=10); taper(f, 0.45, 0.15, 0.55)
 # neck runs into the head without a pinch (the pinch made a bottle of him from behind)
 blob((0, -0.030, 0.680), (0.105, 0.112, 0.120), "white", rot=rx(-14), seg=12, rings=8)
-blob((0, -0.060, 0.790), (0.094, 0.112, 0.088), "white", seg=12, rings=8)
+blob((0, -0.060, 0.800), (0.112, 0.128, 0.104), "white", seg=14, rings=9)
+blob((0, -0.028, 0.822), (0.106, 0.116, 0.094), "fleck", seg=14, rings=9)   # flecked crown and nape: the head reads from behind
 # the falcon's moustache mark under each eye, and the eyes
 for s in (1, -1):
-    blob((s * 0.080, -0.112, 0.752), (0.014, 0.026, 0.044), "tip", rot=rx(15), seg=6, rings=5)
-    blob((s * 0.084, -0.112, 0.806), (0.014, 0.020, 0.020), "dark", seg=8, rings=5)
+    blob((s * 0.092, -0.118, 0.755), (0.016, 0.026, 0.044), "tip", rot=rx(15), seg=6, rings=5)
+    blob((s * 0.099, -0.118, 0.812), (0.015, 0.022, 0.022), "dark", seg=8, rings=5)
 # heavy hooked beak: yellow cere, dark tip curving down from its front (no bar under it)
-blob((0, -0.172, 0.782), (0.036, 0.058, 0.036), "yellow", rot=rx(25), seg=8, rings=5)
-blob((0, -0.222, 0.750), (0.020, 0.026, 0.036), "dark", rot=rx(40), seg=6, rings=4)
+blob((0, -0.186, 0.786), (0.036, 0.058, 0.036), "yellow", rot=rx(25), seg=8, rings=5)
+blob((0, -0.236, 0.752), (0.020, 0.026, 0.036), "dark", rot=rx(40), seg=6, rings=4)
 # folded wings: broad at the wrist, drawn out to long points that cross over the tail
 for s in (1, -1):
     f = blob((s * 0.140, 0.075, 0.390), (0.060, 0.140, 0.370), "fleck", rot=ry(s * 4) @ rx(-20), seg=12, rings=10, tipregion="tip", tipbelow=0.13)
     cx_[0] = s * 0.140; taper(f, 0.42, 0.02, 0.45, pull=-s * 0.075); cx_[0] = 0.0
 # tail: a flat wedge below the wing tips, narrower than the body
-f = blob((0, 0.155, 0.110), (0.070, 0.030, 0.230), "fleck", rot=rx(-18), seg=8, rings=7, tipregion="tip", tipbelow=-0.05)
+f = blob((0, 0.150, 0.110), (0.100, 0.045, 0.300), "fleck", rot=rx(-22), seg=10, rings=9, tipregion="tip", tipbelow=-0.11)   # a fanned tail with a dark end band, clear below the wings
 # legs and feet: feathered thighs, yellow toes
 for s in (1, -1):
     blob((s * 0.062, -0.020, 0.170), (0.054, 0.064, 0.100), "white", seg=8, rings=6)

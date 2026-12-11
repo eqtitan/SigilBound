@@ -25,7 +25,7 @@ img[N // 4:N // 2] = np.array([0.24, 0.24, 0.29]) + 0.16 * (band ** 2)[..., None
 img[N // 2:3 * N // 4] = np.array([0.42, 0.12, 0.62]) + 0.4 * (band ** 2)[..., None]         # violet
 img[3 * N // 4:] = np.array([0.14, 0.08, 0.20]) + 0.1 * band[..., None]                      # dark violet
 if kind == "fist":   # pale cool skin, slightly lighter down the middle of each part; the "dark" band = her dark nails
-    img[:] = np.array([0.62, 0.53, 0.53]) + 0.10 * band[..., None]   # r3: her left hand as rendered (172,146,150), hue held at red: at a cooler pink the gown's violet hue pass (276-340) turned the fist mauve
+    img[:] = np.array([0.50, 0.385, 0.40]) + np.array([0.18, 0.165, 0.165]) * band[..., None]   # r3: her left hand as rendered (172,146,150), hue held at red: at a cooler pink the gown's violet hue pass (276-340) turned the fist mauve
     img[3 * N // 4:] = np.array([0.16, 0.10, 0.18])
 tex = os.path.join(tempfile.gettempdir(), "kaelith_props_tex_%s.png" % kind)
 Image.fromarray((img.clip(0, 1) * 255).astype(np.uint8)).save(tex)
@@ -122,6 +122,32 @@ elif kind == "fist":
     blob((0.0, 0.0, -0.008), (0.030, 0.036, 0.027))       # the wrist, over the cut sleeve end (r2: the cap showed beside a smaller one)
     for y in (-0.026, -0.009, 0.008, 0.024):                # knuckles on the back of the hand, where each finger starts
         blob((RX + (RR + 0.009) * math.cos(math.radians(15)) + 0.004, y, RZ + (RR + 0.009) * math.sin(math.radians(15))), (0.008, 0.0085, 0.008), seg=8, rings=6)
+    # one skin: the hand's blocks fused and smoothed (as separate balls it read as a grey mannequin fist, review 2026-12-11),
+    # 15% narrower so it matches her left hand; paler on the back, darker toward the palm and between the fingers
+    for v in bm.verts: v.co.y *= 0.85
+    cuff = {f for f in bm.faces if f.loops[0][uvl].uv.y < 0.25 and f.calc_center_median().z < -0.03}
+    nail = [f.calc_center_median().copy() for f in bm.faces if f.loops[0][uvl].uv.y < 0.25 and f not in cuff]
+    sk = bmesh.new(); bmv = {}
+    for f_ in bm.faces:
+        if f_ in cuff: continue
+        for v in f_.verts:
+            if v not in bmv: bmv[v] = sk.verts.new(v.co)
+        sk.faces.new([bmv[v] for v in f_.verts])
+    bmesh.ops.delete(bm, geom=[f_ for f_ in bm.faces if f_ not in cuff], context="FACES")
+    bmesh.ops.recalc_face_normals(sk, faces=sk.faces)
+    sm = bpy.data.meshes.new("skin"); sk.to_mesh(sm); sk.free(); so = bpy.data.objects.new("skin", sm); bpy.context.scene.collection.objects.link(so)
+    for nm, ty, kw in (("r", "REMESH", dict(mode="VOXEL", voxel_size=0.0016)), ("s", "SMOOTH", dict(factor=0.5, iterations=5)), ("d", "DECIMATE", dict(ratio=0.10))):
+        md = so.modifiers.new(nm, ty)
+        for k_, v_ in kw.items(): setattr(md, k_, v_)
+    ev = so.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh()
+    vs = [bm.verts.new(v.co) for v in ev.vertices]; n_ = [v.normal.copy() for v in ev.vertices]
+    for p in ev.polygons:
+        c = p.center; dark = any((c - q).length < 0.0045 for q in nail)
+        f_ = bm.faces.new([vs[i] for i in p.vertices])
+        for l, i in zip(f_.loops, p.vertices):
+            back = max(0.0, min(1.0, 0.5 + 0.5 * n_[i].x - 0.35 * abs(n_[i].y)))   # fingers' sides and the palm fall darker
+            l[uvl].uv = (0.08 + 0.40 * back, 1 - REG["dark" if dark else "black"])
+    print("[props] hand fused: %d faces" % len(ev.polygons)); so.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh_clear(); bpy.data.objects.remove(so)
 elif kind == "tiara":
     # her tiara as the card has it (art review r1: TRELLIS gave rounded lumps): a thin gunmetal band round the front of
     # her head from ear to ear, seven black spikes rising from it (the middle one tallest), leaning back a little with the

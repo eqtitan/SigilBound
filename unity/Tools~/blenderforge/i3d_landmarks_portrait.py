@@ -675,6 +675,7 @@ BATCH["seraphine"] = {**_STD,
               ("pelvis", _ramp(0.80, 1.12, 0.6), lambda p: 0.78 < p.z < 1.12 and abs(p.x) < 0.24)],
     "dense": lambda p: p.x < -0.385 and 0.70 < p.z < 1.02,   # her staff hand came out at 190 points: too coarse to close round the staff
     "soften": (0.03, 0.18, 0.10),   # weights spread by surface distance (armpits.py, regen-b): every test pose under 0.5% stretch
+    "layers": (lambda p: 1.40 < p.z < 1.74 and (abs(p.x) > 0.085 or p.y > 0.04), 0.03),   # her hood's lining came out through its shell
     "glow_hue": (400, 400)}
 BATCH["kaelith"] = {**_STD,
     # REGENERATED 2026-12-05 (regen worker A, route b): the dark sorceress in a fitted purple bodice, leggings and boots,

@@ -149,3 +149,24 @@ def soften(body, radii, joints):
         for k in top:
             if w1[i][k] / st > 0.004: body.vertex_groups[int(k)].add([i], float(w1[i][k] / st), "REPLACE")
     print(f"[soften] weights spread over {radii[0] * 100:.0f} cm, {radii[1] * 100:.0f} at the shoulders, {radii[2] * 100:.0f} at the hips")
+
+def layers(body, region, radius=0.025):
+    """Cloth with a shell and a lining (a hood): points close in space get one weight, whatever sheet they are on, so the
+    lining cannot push out through the shell. `soften` measures along the skin, where the two sheets are far apart (regen-a)."""
+    import numpy as np
+    from mathutils import Vector, kdtree
+    mw = body.matrix_world; me = body.data; P = [mw @ v.co for v in me.vertices]; idx = [i for i, p in enumerate(P) if region(p)]
+    W = np.zeros((len(P), len(body.vertex_groups))); kd = kdtree.KDTree(len(idx))
+    for n, i in enumerate(idx):
+        kd.insert(P[i], n)
+        for g in me.vertices[i].groups: W[i, g.group] = g.weight
+    kd.balance(); out = {}
+    for i in idx:
+        near = kd.find_range(P[i], radius * 2); k = np.exp(-np.array([d for _, _, d in near]) ** 2 / radius ** 2)
+        out[i] = (k[:, None] * W[[idx[n] for _, n, _ in near]]).sum(0) / k.sum()
+    for i, w in out.items():
+        top = np.argsort(-w)[:4]; st = w[top].sum()
+        for g in list(me.vertices[i].groups): body.vertex_groups[g.group].remove([i])
+        for k in top:
+            if w[k] / st > 0.004: body.vertex_groups[int(k)].add([i], float(w[k] / st), "REPLACE")
+    print("[layers] %d points share weights with their neighbours within %.1f cm" % (len(idx), radius * 100))

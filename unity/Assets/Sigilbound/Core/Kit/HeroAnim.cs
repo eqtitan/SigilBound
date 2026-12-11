@@ -33,7 +33,7 @@ namespace Sigilbound.Core
         };
         // Per-hero clip overrides (character TD pilot 2026-11-28): where a hero's gown, robe or prop can't follow a shared
         // clip on every frame, that hero plays a gentler one. Run replaces the move clip (alias "Run"/"Run_Back").
-        public sealed class ClipOverride { public string Idle, Run; public string[] BigHit, Strike, Fidget; }
+        public sealed class ClipOverride { public string Idle, Run, Win; public string[] BigHit, Strike, Fidget; }
         public static readonly Dictionary<string, ClipOverride> HdOverrides = new Dictionary<string, ClipOverride>
         {
             // full gown: the jog's knees and the kneel's trailing leg cut through the skirt; a formal walk and a head hit stay inside it
@@ -49,7 +49,7 @@ namespace Sigilbound.Core
             ["solenne"] = new ClipOverride { Run = "Walk_Formal_Loop", BigHit = new[] { "Hit_Head" }, Strike = new[] { "Ult_Uppercut" } },
             ["aelira"] = new ClipOverride { Run = "Walk_Formal_Loop", BigHit = new[] { "Hit_Head" } },
             ["ember"] = new ClipOverride { Run = "Walk_Formal_Loop", BigHit = new[] { "Hit_Head" } },
-            ["azura"] = new ClipOverride { Run = "Walk_Formal_Loop", BigHit = new[] { "Hit_Head" }, Fidget = new[] { "Idle_Loop", "Interact" } },   // Idle_Talking_Loop swung her spear across her face
+            ["azura"] = new ClipOverride { Run = "Walk_Formal_Loop", BigHit = new[] { "Hit_Head" }, Fidget = new[] { "Idle_Loop", "Interact" }, Win = "Interact" },   // Idle_Talking_Loop swung her spear across her face; Sword_Attack as a victory pose wrung her sleeve (the clip turns the forearm 166 degrees against the upper arm)
             ["morwenna"] = new ClipOverride { Run = "Walk_Formal_Loop", BigHit = new[] { "Hit_Head" } },
             ["kasimir"] = new ClipOverride { Run = "Walk_Formal_Loop", BigHit = new[] { "Hit_Head" } },
             ["sable"] = new ClipOverride { Run = "Walk_Formal_Loop", BigHit = new[] { "Hit_Head" } },
@@ -127,6 +127,7 @@ namespace Sigilbound.Core
                 if (ov.BigHit != null) st.BigHit = ov.BigHit;
                 if (ov.Strike != null) st.Strike = ov.Strike;
                 if (ov.Fidget != null) st.Fidget = ov.Fidget;
+                if (ov.Win != null) { st.Win = ov.Win; st.WinSpeed = 1f; st.WinHold = false; }
             }
             // Rarity action sets (HeroActions): the hero's own clips, authored for its body, over the shared ones.
             HeroActions.Apply(st, heroId, form);

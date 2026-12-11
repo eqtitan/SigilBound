@@ -19,6 +19,8 @@ def fix(src, dst, bone, grip=0.3, every=False, tilt=(0.0, 0.0), direction=None, 
     h = glbio.Hero(src); j, b = glbio.load(src); binb = bytearray(b)
     P0, G = h.skin(); pos = lambda n: G[h.names.index(n)][:3, 3]
     pieces = [s for bn, s in props(h, P0, h.F) if bn == bone]
+    if every:   # a modelled hand is one piece too: what never leaves the hand (12 cm round the joint) is not the prop
+        pieces = [s for s in pieces if np.linalg.norm(P0[s] - pos(bone), axis=1).max() > 0.12]
     # --all: every piece rigid on the bone turns together (Kaelith's modelled staff: shaft, bands and crescent are
     # separate pieces; turning only the largest left the rest floating in the air)
     sel = np.any(pieces, axis=0) if every else max(pieces, key=lambda s: s.sum())
