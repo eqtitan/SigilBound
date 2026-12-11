@@ -1,4 +1,4 @@
-// Forearm twist bones for a high-detail hero (owner rule "production ready", lead 2026-12-05; lesson L226): the shared
+// Forearm twist bones for a high-detail hero (owner rule "production ready", lead 2026-12-05; lesson L240): the shared
 // clips roll the forearm up to 168 degrees against the upper arm (Sword_Attack 1-3), and our skeleton has no twist bones,
 // so the whole roll lands at the elbow and linear blend skinning pinches it to a third ("candy wrapper": Holt, Brega).
 // The game's ForearmTwist component (Client/ForearmTwist.cs) takes that roll off lowerarm_<s> each frame, gives it to the

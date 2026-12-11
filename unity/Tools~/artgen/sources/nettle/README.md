@@ -19,7 +19,7 @@ through a runner that imports bpy first):
 5. `node bake-maps.mjs nettle --force`, `node face-rig.mjs nettle`
 Keep the committed albedo (i3d_rig re-encodes its own copy; UVs are unchanged).
 
-# Regenerated 2026-12-05 (stage 17 art gate, lesson L226)
+# Regenerated 2026-12-05 (stage 17 art gate, lesson L240)
 
 The 12-03 mesh above was rebuilt from an already torn model (loose triangles), so his arms and torso stayed shards
 whatever the weights. He is now built from new parts made from his portrait (Gemini images, fal TRELLIS meshes):

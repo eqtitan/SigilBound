@@ -56,7 +56,7 @@ namespace Sigilbound.Core
             // big scythe: the crouching idle laid its blade on the ground by her feet (in-house report build 190)
             ["nell"] = new ClipOverride { Idle = "Idle_Loop" },
             // fox hood: the daggers' crouching idle bows his head, so the hood's snout hid his whole face from the battle
-            // camera; standing idle keeps his head up and his eyes show under the snout (2026-12-05, L226)
+            // camera; standing idle keeps his head up and his eyes show under the snout (2026-12-05, L240)
             // and both boxing punches hold the fists at the chin, which buried his blades in his own head at nearly every frame:
             // he slashes and stabs instead (both measured clear), and big hits play Hit_Head (the kneel put a blade in his thigh)
             ["nettle"] = new ClipOverride { Idle = "Idle_Loop", Strike = new[] { "Sword_Attack", "Spear_Thrust" }, BigHit = new[] { "Hit_Head" } },

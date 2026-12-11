@@ -1,5 +1,5 @@
-"""Arm sweep (lesson L227): how much open edge the ARMS of a shipped image-to-3D hero have. An arm the rig left as an
-open sheet or ribbons (i3d_rig's arm-reach cut and its torn stretched faces, L226) has long open edges; a closed arm
+"""Arm sweep (lesson L241): how much open edge the ARMS of a shipped image-to-3D hero have. An arm the rig left as an
+open sheet or ribbons (i3d_rig's arm-reach cut and its torn stretched faces, L240) has long open edges; a closed arm
 has none. Holt before his fix: 567 cm; after: 0. Also counts small trunk-weighted islands beside the chest (shards).
 Numbers find candidates; judge each by a rest-pose render with back faces culled (L008).
 

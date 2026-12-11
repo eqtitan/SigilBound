@@ -162,7 +162,7 @@ static class SpringTests
                   "spring: capes, hair and tails keep world inertia by default (GEAR_PHYSICS.md 5)");
         }
 
-        // 6c. lying mode (SpringRig.LieHeight, L230): a part that curls up off the floor keeps the plain ground while the
+        // 6c. lying mode (SpringRig.LieHeight, L235): a part that curls up off the floor keeps the plain ground while the
         //     chain root is above LieHeight, and the whole chain lies on the floor once the root is below it
         {
             SpringSolver Curl(float floorBand, float lie, float rootY)
@@ -183,7 +183,7 @@ static class SpringTests
             check(top < 0.12f && plain.Tail(4).Y > 0.2f, $"spring: with LieHeight the whole chain lies on the floor once its root is down (highest tail {top * 100:0.0} cm)");
         }
 
-        // 6d. lying hold (LieHeight without FloorBand, wings, L232): while the chain root is low the chain eases back to its
+        // 6d. lying hold (LieHeight without FloorBand, wings, L237): while the chain root is low the chain eases back to its
         //     animated rest and holds it exactly (as a rigid part), whatever it was doing; above LieHeight it swings as usual
         {
             var rig = new SpringRig { Stiffness = 3f, Drag = 0.5f, JointRadius = 0.03f, MaxAngle = 20f, LieHeight = 0.5f, Inertia = 0.4f };

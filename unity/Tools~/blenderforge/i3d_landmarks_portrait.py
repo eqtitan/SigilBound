@@ -563,7 +563,7 @@ BATCH["odo"] = {**_STD, "max_tris": 9200, "fill_max": 3.0, "fan_fill": True,
               # Punch_Cross); the shoulder tops under it go with it
               ("spine_03", lambda p: 1.30 < p.z < 1.48 and abs(p.x) > 0.24)],
     "glow_hue": (400, 400)}
-# Regenerated 2026-12-05 (stage 17 art gate, lesson L226): the 12-03 source above was rebuilt from an already torn model
+# Regenerated 2026-12-05 (stage 17 art gate, lesson L240): the 12-03 source above was rebuilt from an already torn model
 # (loose triangles), so his arms and torso stayed shards whatever the weights. New body from his portrait without its
 # accessories (artgen/sources/nettle/nettle_body3.glb: the fox hood pushed back like a cap so his face, green eyes and grin are open,
 # cream sleeves, orange tunic, closed fists; earlier bodies hid his face under the hood's snout or had a black visor and open hands);

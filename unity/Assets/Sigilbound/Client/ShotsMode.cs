@@ -1014,7 +1014,7 @@ namespace Sigilbound.Client
             // Gear pass (docs/sigilbound/art/GEAR_PHYSICS.md 7): the heroes a build was asked to clip-check (-sbClipHeroes) that
             // carry spring chains get the same live frames, named gear-<hero>-<state> with SBGEAR lines (information: the
             // cape gates read SBCAPE only), and in the run the hero really travels at the battle's run-in speed, so the frames
-            // show world inertia (L229). The clip tour's frozen poses cannot judge springs (L126).
+            // show world inertia (L234). The clip tour's frozen poses cannot judge springs (L126).
             var gearIds = new System.Collections.Generic.List<string>();
             foreach (var a in Environment.GetCommandLineArgs())
                 if (a.StartsWith("-sbClipHeroes=", StringComparison.Ordinal)) gearIds.AddRange(a.Substring(14).Split(',').Where(x => x.Length > 0));

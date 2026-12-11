@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Rebuilds Nettle from his 2026-12-05 regenerated parts in ../artgen/sources/nettle/ (stage 17 art gate, lesson L226: the
+# Rebuilds Nettle from his 2026-12-05 regenerated parts in ../artgen/sources/nettle/ (stage 17 art gate, lesson L240: the
 # 12-03 source was rebuilt from an already torn model, so arms and torso stayed shards whatever the weights).
 #   bash build_nettle_1205.sh      (run from unity/Tools~/blenderforge; work dir outside the repo)
 # i3d_prep -> i3d_rig (BATCH["nettle"], the regenerated entry) -> i3d_refit -> accessory_attach (pack on the back turned to

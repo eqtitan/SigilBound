@@ -292,7 +292,7 @@ def main():
         if tgt is not None:
             for gi in [g.group for g in v.groups]: body.vertex_groups[gi].remove([v.index])
             vg[tgt].add([v.index], 1.0, "REPLACE")
-    # arm claim (Holt, stage 17, lesson L226): where a thick arm lies against the flank in the generated pose, bone heat
+    # arm claim (Holt, stage 17, lesson L240): where a thick arm lies against the flank in the generated pose, bone heat
     # gives the arm's INNER skin to the torso. Going to the T-pose that half stays on the flank as shards, the faces
     # between tear, and the arm is left an open sheet (its top half only): "the arm thins to a thread" in Sword_Attack.
     # A vertex within arm_claim metres of the arm's bone line whose normal faces AWAY from that line is the arm's own
@@ -349,7 +349,7 @@ def main():
                 if claim_r:
                     # a thick arm (Holt: 14 cm reach, arm radius up to 20 cm): skin beyond the reach whose normal faces away
                     # from the arm's bone line is still the arm's own, not torso skin dragged out. Cutting it left over a
-                    # thousand arm vertices on the torso (lesson L226).
+                    # thousand arm vertices on the torso (lesson L240).
                     bq = None
                     for a_, b_ in zip(chain_, chain_[1:]):
                         ab = b_ - a_; u_ = max(0.0, min(1.0, (p - a_).dot(ab) / max(ab.length_squared, 1e-9))); q_ = a_ + ab * u_

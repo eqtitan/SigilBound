@@ -1,4 +1,4 @@
-// Forearm twist (lesson L226, lead 2026-12-05): the shared clips roll the forearm up to 168 degrees against the upper arm
+// Forearm twist (lesson L240, lead 2026-12-05): the shared clips roll the forearm up to 168 degrees against the upper arm
 // (Sword_Attack 1-3), and our skeleton has no twist bones, so the whole roll landed at the elbow and linear blend skinning
 // pinched it to a third ("candy wrapper": Holt, Brega). A hero whose GLB has the helper bones lowerarm_twist_01_<s> and
 // lowerarm_twist_02_<s> (Tools~/models/forearm_twist.mjs) gets this component. Each frame, after the clip (and after

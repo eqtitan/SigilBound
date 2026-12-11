@@ -373,7 +373,7 @@
   ],
   "batch": "gear-2",
   "verdict": "pending (gear physics batch 2)",
-  "note": "rig tail_01..06 as Tail chain sb_30; his tail curls up off the floor, so SpringRigs vorgrim:tail uses LieHeight (floor rule only while he lies, L230). Batch 1 tried FloorBand alone (flipped in idle) and the plain ground (stood up in Death01)"
+  "note": "rig tail_01..06 as Tail chain sb_30; his tail curls up off the floor, so SpringRigs vorgrim:tail uses LieHeight (floor rule only while he lies, L235). Batch 1 tried FloorBand alone (flipped in idle) and the plain ground (stood up in Death01)"
  },
  "perpetua": {
   "chains": [],
