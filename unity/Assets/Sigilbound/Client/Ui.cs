@@ -529,7 +529,11 @@ namespace Sigilbound.Client
                 if (single) _btnOne.Add(key);
             }
             if (_btnOne.Contains(key)) oneLine = true;
-            if (shown != text && Cut.Count < 64) Cut.Add(text.Replace('\n', '/'));
+            if (shown != text && Cut.Count < 64)
+            {
+                Cut.Add(text.Replace('\n', '/'));
+                if (TextFit.LosesNumber(text, shown)) CutNumbers.Add($"'{text.Replace('\n', '/')}' reads '{shown.Replace('\n', '/')}'");
+            }
             return shown;
         }
         // The size a one-line label fits its button at (UiLayout.LabelRoom: the sides' inset and any tail icon off),
@@ -1064,6 +1068,8 @@ namespace Sigilbound.Client
         static readonly Dictionary<FitKey, (int, string)> _fitLine = new Dictionary<FitKey, (int, string)>();
         // Lines drawn with an ellipsis since the last clear (the smoke tour's SBFIT line: which text the rule had to cut).
         public static readonly HashSet<string> Cut = new HashSet<string>();
+        // Button labels whose cut took a digit (SBLABEL ... BROKEN, which fails the display-matrix job).
+        public static readonly HashSet<string> CutNumbers = new HashSet<string>();
 
         // A text colour lifted to 4.5:1 on the dark panel when it falls short (Core TextColour: the colour-blind
         // palettes had element and rarity colours at 3.2:1 as text). Dark label colours for gold plates stay as they

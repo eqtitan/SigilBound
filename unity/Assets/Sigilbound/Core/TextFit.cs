@@ -69,6 +69,13 @@ namespace Sigilbound.Core
             return measure(text, px) <= plate ? text : Cut(text, plate, px, measure);
         }
 
+        // True when the cut took a digit: a price, a stage number or a count the player needs (the SBLABEL gate, L289).
+        public static bool LosesNumber(string text, string shown)
+        {
+            int Digits(string s) { int n = 0; if (s != null) foreach (char c in s) if (c >= '0' && c <= '9') n++; return n; }
+            return shown != text && Digits(shown) < Digits(text);
+        }
+
         // How many characters show (tags excluded).
         public static int Visible(string text)
         {
