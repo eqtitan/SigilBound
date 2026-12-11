@@ -2946,9 +2946,9 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Symptom: art stage 1 candidate 48819063030: the boss bar (skull, element glyph, shield overlay together) was to be judged at all 13 shapes, and no matrix shot had a boss. Every battle shot was still in wave 1. The only boss bars were in the layout and smoke tours, at two landscape sizes, none with a shield, and none upright.
 - Cause: the matrix battle named 10-6 is a boss stage, so it looked covered, but its shots stop about 20 s in and the boss comes in the last wave. The owner card promised the proof before anyone checked that the shot exists.
 - Fix: ShotsMode.BossBarShot, the last matrix shot of every shape: it hurries to 10-6's boss, stages a shield, a buff stacked twice and a debuff, holds the fight still and shoots. BossBarSeen records what DrawBar really drew, and the SBLAYOUT "staged" line reads BROKEN (which fails the step) when any of it is missing or no boss came.
-- Prevention: before promising "proven in the candidate", name the shot file that will show it. A staged shot logs what was drawn, not what was set.
+- Prevention: before promising "proven in the candidate", name the shot file that will show it. A staged shot logs what was drawn, not what was set. A frozen staged shot is also measured by every other rule on that frame: run 48838506912 froze 10-6's boss (Thrain) where its idle reads just under the 18% landscape size rule (the layout tour's Hask also sits at 18%), so the shot now waits for a frame that meets the rule and logs the range it saw. Whether bosses near 18% are a game fault is the lead's call.
 - Related: L175, L233, L287
-- Evidence: run 48819063030 (sigilbound-unity-matrix, 35 to 41-matrix-battle-*); LayoutStandardTests (boss shot)
+- Evidence: run 48819063030 (sigilbound-unity-matrix, 35 to 41-matrix-battle-*); LayoutStandardTests (boss shot); run 48838506912 (display-matrix: boss-staged minHero 18% BROKEN at 8 landscape shapes)
 
 ## L291 - A hero's leg came off in Run and the fall, and the tear check, the poses and the art reviewer all passed it
 - Status: solved

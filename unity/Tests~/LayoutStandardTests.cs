@@ -241,9 +241,9 @@ static class LayoutStandardTests
         check(System.Text.RegularExpressions.Regex.IsMatch(line, "^SBLAYOUT .* inProgress=True .*BROKEN") && wf.Contains("'^SBLAYOUT .* inProgress=True .*BROKEN'") && shots.Contains("staged inProgress=True BROKEN (no living boss"),
             "boss shot: a missing part, or no boss at all, is a line the matrix step fails on");
         string bars = Src("BattleController.Bars.cs"); int call = shots.IndexOf("yield return BossBarShot(n => Snap(n));"), namesAt = shots.IndexOf("Snap(\"battle-10-6-names\")");
-        check(call > namesAt && namesAt > 0 && shots.IndexOf("ShotLog($\"DONE", call) > call && shots.Contains("seen.Verdict(Time.frameCount - seen.Frame <= 3)")
+        check(call > namesAt && namesAt > 0 && shots.Contains("held = (float)Battle.Layout.MinHero;") && shots.Contains("SBLAYOUT {name} sized smallest unit") && shots.IndexOf("ShotLog($\"DONE", call) > call && shots.Contains("seen.Verdict(Time.frameCount - seen.Frame <= 3)")
               && bars.Contains("seen = boss && MeasureEveryFrame && Event.current.type == EventType.Repaint") && bars.Contains("if (seen) BossSeen.Shield = sw;"),
-            "boss shot: every matrix shape ends on it (no earlier shot is renumbered), and it reads what the bar drew");
+            "boss shot: every matrix shape ends on it (no earlier shot is renumbered), it reads what the bar drew, and it holds a frame measured at the size rule (the range seen is logged)");
     }
 }
 

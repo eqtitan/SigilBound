@@ -745,7 +745,24 @@ namespace Sigilbound.Client
             if (boss == null) ShotLog($"SBLAYOUT {name} staged inProgress=True BROKEN (no living boss: wave {core.Wave + 1}/{core.Waves.Count}, battle running={Battle.InProgress})");
             else
             {
-                Time.timeScale = 0;   // held still: no turn can spend the staged effects before the shot
+                // A frame where every unit meets the size rule (run 48838506912: Thrain's idle dips just under 18% / 1.35 on landscape,
+                // the layout tour's Hask sits at 18% too). The fight runs until one is measured, freezes there and is measured again;
+                // the range seen is logged. None within 8 s: frozen anyway, and the ordinary SBLAYOUT line below reads BROKEN.
+                float lo = 1, hi = 0, held = 0, limit = 0; until = Time.realtimeSinceStartup + 8f;
+                while (true)
+                {
+                    Time.timeScale = 1; yield return null;
+                    var r = Battle.Layout; limit = (float)(r.MinHeroLimit > 0 ? r.MinHeroLimit : LayoutReport.MinHeroRule);
+                    if (Time.frameCount - Battle.LayoutFrame > 1) { if (Time.realtimeSinceStartup < until) continue; }
+                    else { lo = Mathf.Min(lo, (float)r.MinHero); hi = Mathf.Max(hi, (float)r.MinHero); }
+                    bool good = r.MinHero >= limit && Battle.LayoutSettled && !Battle.InCinematic;
+                    if (!good && Time.realtimeSinceStartup < until) continue;
+                    Time.timeScale = 0;   // held still: no turn can spend the staged effects before the shot
+                    yield return null; yield return null;
+                    held = (float)Battle.Layout.MinHero;
+                    if (held >= limit || Time.realtimeSinceStartup >= until || !Battle.InProgress) break;
+                }
+                ShotLog($"SBLAYOUT {name} sized smallest unit {lo * 100:0.0}-{hi * 100:0.0}% over the wait, held at {held * 100:0.0}% (limit {limit * 100:0}%)");
                 if (Vfx.I != null) Vfx.I.ClearNumbers();
                 boss.Hp = Mathf.RoundToInt(boss.MaxHp * 0.55f);
                 boss.Effects.Clear();
