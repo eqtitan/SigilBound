@@ -2353,6 +2353,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Symptom: the stage 16 candidate (run 47587706038) failed layout-tours SBOVER: boss-heal-staged renderers=214 over High's 200. Main's real heal shot had 128.
 - Cause: no real team heal came within 45 s, so the tour staged one while 3 numbers from earlier hits were still up (liveNumbers=9). Each floating number is about 6 TextMesh renderers (main, shadow, 4 outline copies).
 - Fix: the tour waits up to 8 s for the numbers to clear, clears the rest (Vfx.ClearNumbers), then stages the heal. PerfBudgetTests checks the order.
+- Second case (2026-12-11, run 48807262274 twice, 208 and 225): the screen was clean, but the fight ran on for the 0.2 s between staging and shot and Hask's four-target Whirling Haft landed in it (9 live again). The tour now stages again until no hit lands on the heal. A branch that fails this gate is not the cause when its hero is not in the fight (team: ulfgar, morwenna, vex, azura): open the picture first.
 - Prevention: a staged shot starts from a clean screen (like the boss shot's wait), so its budget line counts only what it stages. Floating numbers are about 6 renderers each: count them when sizing a shot.
 - Related: L001
 - Evidence: unity/Assets/Sigilbound/Client/ShotsMode.cs (boss-heal), Vfx.cs ClearNumbers; layout shots.log of run 47587706038

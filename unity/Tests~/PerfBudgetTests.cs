@@ -157,6 +157,8 @@ static class PerfBudgetTests
             int sh = shots.IndexOf("if (!healSeen && Battle.InProgress)", StringComparison.Ordinal), st = sh < 0 ? -1 : shots.IndexOf("Battle.StageHeals();", sh, StringComparison.Ordinal);
             int cl = sh < 0 ? -1 : shots.IndexOf("Vfx.I.ClearNumbers();", sh, StringComparison.Ordinal);
             check(sh > 0 && cl > sh && st > cl, "perf budgets: the boss-heal tour stages its heal only after the earlier numbers have cleared");
+            int rs = st < 0 ? -1 : shots.IndexOf("if (Vfx.I.LiveNumbers <= staged) break;", st, StringComparison.Ordinal), sn = st < 0 ? -1 : shots.IndexOf("\"boss-heal-staged\"", st, StringComparison.Ordinal);
+            check(rs > st && st > 0 && sn > rs, "perf budgets: a hit that lands on the staged heal stages it again before the shot (run 48807262274: 208 and 225 renderers)");
         }
         var repo = Path.GetDirectoryName(root);
         var smoke =Path.Combine(repo ?? "", "tools", "unity-smoke-check.sh");

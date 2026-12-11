@@ -2029,12 +2029,21 @@ namespace Sigilbound.Client
                     // No real team heal came: staged through the same path, once the hits' numbers have cleared (as the boss shot waits),
                     // so the shot holds the staged heal alone. Leftover numbers on top of it (9 live, about 6 text renderers each) put the
                     // stage 16 candidate's boss-heal-staged at 214 renderers against High's 200 (SBOVER); main's real heal had 3 (128).
-                    float clear = Time.realtimeSinceStartup + 8f;
-                    while (Battle.InProgress && Vfx.I != null && Vfx.I.LiveNumbers > 0 && Time.realtimeSinceStartup < clear) yield return null;
-                    if (Vfx.I != null) Vfx.I.ClearNumbers();   // still busy after 8 s: the fight keeps hitting
-                    if (Battle.InProgress) Battle.StageHeals();
+                    // The fight runs on while the heal rises: a hit in those 0.2 s adds its numbers (a four-target move: 9 live, 208 and 225
+                    // renderers in run 48807262274), so the heal is staged again until none lands on it (4 tries).
+                    for (int take = 0; take < 4 && Battle.InProgress && Vfx.I != null; take++)
+                    {
+                        float clear = Time.realtimeSinceStartup + (take == 0 ? 8f : 3f);
+                        while (Battle.InProgress && Vfx.I.LiveNumbers > 0 && Time.realtimeSinceStartup < clear) yield return null;
+                        Vfx.I.ClearNumbers();   // still busy: the fight keeps hitting
+                        if (Battle.InProgress) Battle.StageHeals();
+                        int staged = Vfx.I.LiveNumbers;
+                        yield return new WaitForSecondsRealtime(0.2f);
+                        if (Vfx.I.LiveNumbers <= staged) break;
+                        ShotLog($"SBLAYOUT boss-heal take {take + 1}: {Vfx.I.LiveNumbers - staged} numbers of other hits landed on it");
+                    }
                 }
-                yield return new WaitForSecondsRealtime(0.2f);
+                else yield return new WaitForSecondsRealtime(0.2f);
                 ShotLog($"SBLAYOUT boss-heal {(healSeen ? "a real team heal is on screen" : "STAGED team heal (no real one within 45 s)")}");
                 yield return ShotNow(healSeen ? "boss-heal" : "boss-heal-staged"); LogLayout(healSeen ? "boss-heal" : "boss-heal-staged");
                 Battle.End(ScreenId.Home);
