@@ -129,13 +129,13 @@ def cut(ob, shoulder, elbow, under=0.03, gap=-0.006, res=0.03, right=None, label
 
 
 def soften(body, radii, joints):
-    """radii = (everywhere, shoulders, hips); joints = {"shoulder_l": Vector, ...}. The wide radii fade out 15 cm from their joint."""
+    """radii = (everywhere, shoulders, hips[, knees]); joints = {"shoulder_l": Vector, ...}. The wide radii fade out 15 cm from their joint."""
     import numpy as np
     mw = body.matrix_world; me = body.data; nv = len(me.vertices); P = np.array([tuple(mw @ v.co) for v in me.vertices])
     me.calc_loop_triangles(); T = np.array([t.vertices[:] for t in me.loop_triangles]); I, J, W, M = [], [], [], np.zeros(nv)
     area = np.linalg.norm(np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]), axis=1) / 2
     rad = np.full(nv, float(radii[0]))
-    for jn, r in (("shoulder", radii[1]), ("hip", radii[2])):
+    for jn, r in (("shoulder", radii[1]), ("hip", radii[2]), *((("knee", radii[3]),) if len(radii) > 3 else ())):
         for s in "lr":
             d = np.linalg.norm(P - np.array(tuple(joints[f"{jn}_{s}"])), axis=1); rad = np.maximum(rad, radii[0] + (r - radii[0]) * np.exp(-(d / 0.15) ** 2))
     for k in range(3):
@@ -170,7 +170,7 @@ def soften(body, radii, joints):
         for g in list(me.vertices[i].groups): body.vertex_groups[g.group].remove([i])
         for k in top:
             if w1[i][k] / st > 0.004: body.vertex_groups[int(k)].add([i], float(w1[i][k] / st), "REPLACE")
-    print(f"[soften] weights spread over {radii[0] * 100:.0f} cm, {radii[1] * 100:.0f} at the shoulders, {radii[2] * 100:.0f} at the hips")
+    print(f"[soften] weights spread over {radii[0] * 100:.0f} cm, {radii[1] * 100:.0f} at the shoulders, {radii[2] * 100:.0f} at the hips" + (f", {radii[3] * 100:.0f} at the knees" if len(radii) > 3 else ""))
 
 def layers(body, region, radius=0.025):
     """Cloth with a shell and a lining (a hood): points close in space get one weight, whatever sheet they are on, so the

@@ -5345,6 +5345,7 @@
  },
  {
   "id": "aurex",
+  "ult_clip": "Ult_DashStrike",
   "name": "Aurex Lightsworn",
   "title": "Bearer of the Light Shard",
   "element": "Light",

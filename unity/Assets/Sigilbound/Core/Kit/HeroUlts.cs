@@ -49,7 +49,7 @@ namespace Sigilbound.Core
             ["azura"] = "Ult_DashStrike",
             ["pyrrhus"] = "Ult_Overhead",
             ["kaelith"] = "Ult_Channel",
-            ["aurex"] = "Ult_Overhead",
+            ["aurex"] = "Ult_DashStrike",
             ["stormbearer"] = "Ult_Overhead",
             ["vex"] = "Ult_Channel",
             ["saskia"] = "Ult_Blessing",

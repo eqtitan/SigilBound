@@ -204,3 +204,4 @@ result, an owner preference) to the sections below with the date and branch. Kee
   the arms hanging too: daylight slits there are invisible to the pose gate (L199). Check any "this does not help" test on a case
   where it must help before you report it (L200).
 - 2026-12-11 regen-b: list the card's parts first and tick them off on the finished model; thin or flat ones (halo, ribbons, cloak, crescent shield, dagger) come from `card_parts.py` as geometry, free; recolour gloves, skin or plate by bone with `part_tone.py` (L207).
+- Halos and other wide things behind the head ride spine_03, not Head (L208). `"soften"` takes a fourth radius for the knees; move the knee joint back first when the skin behind a bent knee is crushed.

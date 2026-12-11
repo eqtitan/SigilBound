@@ -598,12 +598,12 @@ BATCH["aurex"] = {**_STD,   # REGENERATED through route (b) (regen-b, 2026-12-05
     # joint within 3 cm of his measured body centre
     "joints": {**_hum(((0.0, 0.95), (0.0, 1.05), (-0.01, 1.17), (0.0, 1.29), (0.02, 1.52), (-0.02, 1.60), (-0.02, 1.85)), (0.235, 1.39),
                    ((0.32, 0.05, 1.12), (0.34, 0.03, 0.90), (0.33, 0.02, 0.78)), ((-0.32, 0.05, 1.12), (-0.34, 0.03, 0.90), (-0.33, 0.02, 0.78)),
-                   (0.10, -0.08, 0.88), ((0.18, 0.04, 0.50), (-0.18, 0.04, 0.50)), ((0.24, 0.05, 0.12), (-0.24, 0.05, 0.12)),
+                   (0.10, -0.08, 0.88), ((0.18, 0.07, 0.50), (-0.18, 0.07, 0.50)), ((0.24, 0.05, 0.12), (-0.24, 0.05, 0.12)),
                    ((0.27, -0.12, 0.02), (-0.27, -0.12, 0.02))),
                **_libspine((0.95, 1.05, 1.17, 1.29, 1.52, 1.60, 1.85), -0.02, pelvis=16.4)},
     "clav_z": 1.43,   # shoulder toward the middle of the arm, collarbone laid to it; hip 4 cm forward (crouch 0.64 -> 0.46 %)
-    # sleeves fused 15 cm under the joint: armpits cut free, weights spread (L199): 2 -> 9 of the ten poses with the joints above; the kneel still fails (0.85 %)
-    "armpits": 0.03, "soften": (0.04, 0.26, 0.14),
+    # sleeves fused 15 cm under the joint: armpits cut free, weights spread (L199): 2 -> 9 of the ten poses; knee joint 3 cm back and 12 cm of blend there (skin crushed behind the knee): kneel 0.74 -> 0.44 %, 10 of 10
+    "armpits": 0.03, "soften": (0.04, 0.26, 0.14, 0.12), "hand_own": True,   # hand_own: his thumb tips sat on the forearm, a spike once it had twist bones
     "blend": [("Head", 0.95, lambda p: p.z > 1.60),                                   # head and hair rigid on the head
               ("foot_l", 0.9, lambda p: p.x > 0 and p.z < 0.10), ("foot_r", 0.9, lambda p: p.x < 0 and p.z < 0.10)],
     "glow_hue": (400, 400)}

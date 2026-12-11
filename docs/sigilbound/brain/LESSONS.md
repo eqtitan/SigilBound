@@ -2091,3 +2091,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: (1) before rigging, list every part on the card and tick each off on the finished model. (2) accessory_attach drops islands under 2% of an item's points as crumbs: the halo lost all its rays; give small parts more points. (3) A part whose texture strip has no area gets no glow. (4) Cut a shield where the arm passes: the card's crescent also cleared the upper arm in the jog. (5) Blender exits 0 when a script crashes, so a build script must empty its work folders first; ours went on with the last run's model and a fix looked like it had failed. (6) Never tell bmesh faces apart by index after a delete and a duplicate: the copies reuse the freed slots (half the ribbon was painted as lining); flag the faces in a layer. (7) A halo belongs on the Head bone: on the chest it cut through the shoulder whenever the head bowed.
 - Related: L048, L197
 - Evidence: card_parts.py; build_aurex.sh; build_silas.sh
+
+## L208 - A halo on the head bone cut his shoulders in every move, and the first fix passed the count while looking wrong
+- Status: solved
+- Systems: character-td, hero-models, animation
+- Symptom: Aurex's sun halo was reported to touch his arms for two frames of his ultimate. Measured, its lower ring stood in his shoulder plates in every clip.
+- Cause: the halo rode Head. A nod swings a 1 m ring far, so no place near his back was free; the positions that counted clear put it above his head or 36 cm behind him. Only looking at the frames showed that.
+- Fix: the halo rides spine_03 (--bone, --lift 0.47, --fwd 0.15), 1.045 m, centred on his face as on the card: clear in every standing clip. No position clears Ult_Overhead, whose arms go behind the head, so his ultimate is Ult_DashStrike (concepts.json ult_clip, read by ultfx.py). The kneel: knee joint 3 cm back and a fourth `soften` radius (knees) of 12 cm, 0.74 to 0.44 %, 10 of 10 poses.
+- Prevention: hang anything wider than the head and behind it on spine_03, never Head. Intersect it with the body over the hero's whole clip list, then compare the front view with the card: a zero count says nothing about where the part ended up. Skin crushed behind a bent knee: move the knee joint back before widening the blend. Before forearm_twist.mjs, check that no thumb rides the forearm: his showed as a spike only once the twist bones were in (`"hand_own": True` in the landmarks moves it to the hand).
+- Related: L201, L207
+- Evidence: build_aurex.sh, armpits.py soften, claude/regen-b-aurex-wip

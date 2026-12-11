@@ -368,6 +368,17 @@ def main():
 
     # "soften": (everywhere, shoulders, hips) radii in metres - the weights spread by surface distance (armpits.py)
     if L.get("soften"): armpits.soften(body, L["soften"], J)
+    # "hand_own": forearm weight past the wrist goes to the hand (ramp 0 to 3 cm along the arm), after the softening, which mixes it back. Bone heat can leave a thumb on the
+    # forearm, which shows as a spike once the forearm has twist bones (Aurex). Only points the arm already owns are touched
+    if L.get("hand_own"):
+        moved = 0
+        for s_ in "lr":
+            e_, w_ = J["elbow_" + s_], J["wrist_" + s_]; d_ = (w_ - e_).normalized(); fa, ha = body.vertex_groups["lowerarm_" + s_], vg["hand_" + s_]
+            for v in body.data.vertices:
+                ws = {g.group: g.weight for g in v.groups}; wf = ws.get(fa.index, 0.0); k = min(max((mw @ v.co - w_).dot(d_) / 0.03, 0.0), 1.0)
+                if wf <= 0 or k <= 0: continue
+                fa.add([v.index], wf * (1 - k), "REPLACE"); ha.add([v.index], ws.get(ha.index, 0.0) + wf * k, "REPLACE"); moved += 1
+        print(f"[i3d] {a.hero}: {moved} points past the wrist moved from forearm to hand")
     # --- pose A2 back to A1's rest and apply: the mesh moves into the T-pose ---
     for o in bpy.context.selected_objects: o.select_set(False)
     bpy.context.view_layer.objects.active = A2; A2.select_set(True)

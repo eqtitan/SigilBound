@@ -34,7 +34,7 @@ bpy "$HERE/i3d_rig.py" --hero aurex --clean "$W/prep/aurex_clean.blend" --out "$
 for c in halo ribbons; do bpy "$HERE/card_parts.py" aurex_$c "$W/p0/aurex_$c.glb" | grep '^\[card\]'; done   # his card's sun and ribbons, built as geometry
 bpy "$HERE/accessory_attach.py" "$W/rig/SB_Hero_aurex_HD.glb" "$W/acc" aurex "$W/p0/aurex_sword.glb:hand_r" "$W/p0/aurex_halo.glb:back" "$W/p0/aurex_ribbons.glb:back:chain" \
   --size aurex_sword=1.0 --grip aurex_sword=0.12 --tris aurex_sword=1000 \
-  --size aurex_halo=0.95 --bone aurex_halo=Head --lift aurex_halo=0.16 --fwd aurex_halo=0.07 --hem 0.1 --sheet aurex_ribbons --yoke-seat --chains 2 --bones 5 | grep '^\[acc\]'
+  --size aurex_halo=1.045 --bone aurex_halo=spine_03 --lift aurex_halo=0.47 --fwd aurex_halo=0.15 --hem 0.1 --sheet aurex_ribbons --yoke-seat --chains 2 --bones 5 | grep '^\[acc\]'
 cd "$M"
 node compress-hd.mjs "$W/acc" | tail -1
 ipy "$HERE/match_luma.py" "$W/acc/SB_Hero_aurex_HD_albedo.jpg" "$P/aurex_body_cut.png" --amount 0.8   # TRELLIS bakes cloth darker than its image (L171)
@@ -76,5 +76,6 @@ if [ "${3:-}" = "--install" ]; then   # into the game: heroes_hd, q82 albedo, AO
   ipy part_tone.py heroes_hd/SB_Hero_aurex_HD.glb heroes_hd/SB_Hero_aurex_HD_albedo.jpg --bones "^(spine_03|clavicle|upperarm|neck)" --box=-0.4,0.4,1.36,1.60,-0.3,0.3 --hue 8,33 --minsat 0.28 --to 168,166,172 | tail -1   # rust-coloured shoulder tops and upper back: plate, as on the card
   ipy part_tone.py heroes_hd/SB_Hero_aurex_HD.glb heroes_hd/SB_Hero_aurex_HD_albedo.jpg --bones "." --box=-0.2,0.2,1.42,1.615,-0.3,0.0 --hue 0,39 --minsat 0.1 --to 172,170,178 --feather 4 | tail -1   # what is left of it behind the collar
   ipy compress-textures.py heroes_hd | tail -1
+  node forearm_twist.mjs aurex | tail -1   # last: without twist bones Sword_Attack wrings the plate below his elbow to a third
   node solid_check.mjs aurex | tail -1
 fi
