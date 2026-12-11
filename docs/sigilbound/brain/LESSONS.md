@@ -2422,7 +2422,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Systems: character-td, rig-runtime
 - Symptom: Talvo's and Vorgrim's new tails passed review and the owner's GO on sheets that showed Death01 (on the back). In Defeat_Slump (on the face) both tails stood straight up, 98 and 73 cm high. The frames were in the same build; nobody put them on a sheet.
 - Cause: the tails have no gravity and follow their base's angle, which points up when the hero lies face down. The floor rules go by height, and Vorgrim's tail root is higher in that pose (0.42 m) than in his battle stance (0.36 m), so no height could trigger a fix.
-- Fix: SpringRig.LieGravity, a pull that fades in as the chain's first bone points 0 to 20 degrees up. Every solver value of 28 chained heroes over 495 clips is unchanged except these two in Defeat_Slump.
+- Fix: SpringRig.LieGravity, a pull that fades in as the chain's first bone points 0 to 20 degrees up. Every solver value of 28 chained heroes over 495 clips is unchanged except these two in Defeat_Slump; the dodge (Roll), outside that set, changes too and was accepted. The test allows only those two clips.
 - Prevention: a sheet for anything that hangs or trails shows BOTH falls, Death01 and Defeat_Slump, from the front and the back. To tell poses apart use a bone's direction, not its height. To claim "nothing else changes", compare old and new solver output bit for bit over every clip, and list the clips played outside clipcheck.txt too: the dodge (Roll) was not in it and did change.
 - Related: L235, L237, L43
 - Evidence: SpringTests.cs 6d; spring_lie_fixture.mjs; shared notes gear-physics/tails/fall_old_vs_new.jpg, real_builds_now.jpg, roll_old_vs_new.jpg
