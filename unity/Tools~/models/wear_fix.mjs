@@ -7,6 +7,7 @@
 //   --cape-roll R  a rolled collar of the cape's own cloth, radius R, along the cape's cut top edge, with a gold clasp at each end
 //   --cape-up Y,W[,GAP]  the cape's top edge is carried up to Y metres over the middle W metres either side and laid on the armour's
 //                  back surface (GAP off it); only cape vertices above 1.3 m move, so chains and joints stay as they are
+//   --cape-corner D  both top corners of the cape D metres further back, so a swinging upper arm stays under it (cape_poke.mjs measures it)
 //   --hair X,K,D   head vertices further out than X metres are drawn in to K of their overhang and down D of it (a stiff side tuft)
 //   --hips Y       body vertices below Y metres lose any share of the arm bones (a hip plate tugged outward by a lifted spear)
 //   --lift JSON    texture: [{"bones":["clavicle_l"],"box":[x0,x1,y0,y1,z0,z1],"below":LUM,"to":[r,g,b]}]: texels darker than LUM take the colour
@@ -98,6 +99,11 @@ if (opt("--cape-up")) {
   let up = 0; for (const v of cape) { const p = at(v), t = ss(p[1], Y0, ye), y = p[1] + (top1 - ye) * t * (1 - ss(Math.abs(p[0]), wide, wide + 0.12)), b = back(p[0], y), m0 = M.get(Math.round(p[0] / 0.02)), on = Math.min(b < 5 ? b - gap : m0, -0.06), side = ss(Math.abs(p[0]), wide, wide + 0.06), tz = on + (Math.min(on, m0) - on) * side, z = p[2] + (tz - M.get(Math.round(p[0] / 0.02))) * ss(p[1], Y0 + 0.05, ye - 0.02);
     PA.setElement(v, [p[0], y, z]); h.P[v * 3 + 1] = y; h.P[v * 3 + 2] = z; up++; }
   console.log(`[wear] cape-up: ${up} vertices, top edge ${ye.toFixed(3)} -> ${top1} m over ${(wide * 200).toFixed(0)} cm; nothing under ${Y0} m moved`);
+}
+if (opt("--cape-corner")) {
+  const D = +opt("--cape-corner"), ss = (x, a, b) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }; let n = 0;
+  for (let v = 0; v < h.nv; v++) { if (!(uv(v)[0] > ACC && /^(spine_03|clavicle_[lr]|sb_2\d_\d)$/.test(T[v]))) continue; const p = at(v), k = ss(Math.abs(p[0]), 0.1, 0.19) * ss(p[1], 0.95, 1.2); if (!k) continue; PA.setElement(v, [p[0], p[1], p[2] - D * k]); h.P[v * 3 + 2] = p[2] - D * k; n++; }
+  console.log(`[wear] cape-corner: ${n} vertices, both top corners ${(D * 100).toFixed(1)} cm further off the back (check: cape_poke.mjs)`);
 }
 if (opt("--cape-roll")) {
   const R = +opt("--cape-roll"), cape = []; for (let v = 0; v < h.nv; v++) if (uv(v)[0] > ACC && /^(spine_03|clavicle_[lr]|sb_2\d_\d)$/.test(T[v])) cape.push(v);

@@ -2606,3 +2606,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: after a colour lift, render the AO map as if it were the albedo (project_paint render --albedo AO.jpg) and look for hard-edged black patches before repainting.
 - Related: L252
 - Evidence: shade-sheet-107/proof14_faults.jpg; heroes_hd/SB_Hero_vex_HD_ao.jpg
+
+## L259 - A cape's fixed top strip cannot dodge the arm, so the model must leave the room
+- Status: open
+- Systems: hero-models, animation
+- Symptom: in real build 48724020795 Stormbearer's cape showed bare back plate under his collar, and his upper arm came 1 to 3 cm through its top corner when he walked or was hit.
+- Cause: the strip above the first chain joints is held to the chest; cloth settings move it by 0.6 cm at most. Its edge was level with the armpits and lay tight on the back.
+- Fix: wear_fix.mjs --cape-up 1.575,0.07 --cape-corner 0.035; 0 cm through in eight of the nine clips rechecked. GaleBash still has the left elbow 5 cm through at 4/20: that needs the clip changed.
+- Prevention: run cape_poke.mjs over the hero's own clips before a cape goes to a build; look at the cape top from behind and above, not only from eye height.
+- Related: L257
+- Evidence: gear-physics/real-48724020795-faults.jpg in the shared notes; unity/Tools~/models/cape_poke.mjs
