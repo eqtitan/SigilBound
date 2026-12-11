@@ -43,7 +43,7 @@ const MASK = {
   ears: G.Head, banner: G.Torso | G.Hips,
   sash: G.Hips | G.Thighs | G.Ground, pouch: G.Hips | G.Thighs | G.Ground, chain: G.Hips | G.Thighs | G.Ground,
 };
-const BASE = { Stiffness: 1.5, Drag: 0.45, Gravity: 0, JointRadius: 0.03, MaxAngle: 0, ThighR: 0, CalfR: 0, FootR: 0, HipR: 0, Inflate: 0, Mask: 0, FloorBand: 0, Inertia: 0, LieHeight: 0, GravityFrom: 0, GravityFull: 0, GravityLie: 0 };
+const BASE = { Stiffness: 1.5, Drag: 0.45, Gravity: 0, JointRadius: 0.03, MaxAngle: 0, ThighR: 0, CalfR: 0, FootR: 0, HipR: 0, Inflate: 0, Mask: 0, FloorBand: 0, Inertia: 0, LieHeight: 0, GravityFrom: 0, GravityFull: 0, SpinCarry: 0, GravityLie: 0 };
 function parseRig(body) { const r = { ...BASE }; for (const m of body.matchAll(/(\w+)\s*=\s*(-?[\d.]+)f?/g)) r[m[1]] = +m[2]; return r; }
 function readDefaults() {
   const src = fs.readFileSync(path.join(ASSETS, "Core", "Rig", "RigChains.cs"), "utf8"), out = {};
@@ -132,6 +132,14 @@ export class Solver {
   }
   solve(aRot, aPos, caps, dt, kinematic) {
     let gf = 1;
+    if (this.rig.SpinCarry > 0 && this.parent.length) {   // a fast turn takes the cloth along (SpringRig.SpinCarry, Core/SpringSolver.cs)
+      const r0 = aRot[this.anchor[0]], o = add(aPos[this.anchor[0]], qrot(r0, this.lpos[0]));
+      if (this.spinR && this.started && !kinematic) {
+        const d = qmul(r0, qinv(this.spinR)); let y = 2 * Math.atan2(d[1], d[3]); if (y > Math.PI) y -= 2 * Math.PI; if (y < -Math.PI) y += 2 * Math.PI;
+        if (Math.abs(y) < 1) { const q = [0, Math.sin(y * this.rig.SpinCarry / 2), 0, Math.cos(y * this.rig.SpinCarry / 2)]; for (let i = 0; i < this.cur.length; i++) { this.cur[i] = add(o, qrot(q, sub(this.cur[i], o))); this.prev[i] = add(o, qrot(q, sub(this.prev[i], o))); } }
+      }
+      this.spinR = r0;
+    }
     if (this.rig.GravityFull > this.rig.GravityFrom && this.parent.length) {   // upright-only gravity (Core/SpringSolver.cs)
       const h0 = add(aPos[this.anchor[0]], qrot(aRot[this.anchor[0]], this.lpos[0]));
       const u = Math.max(0, Math.min(1, (h0[1] - this.rig.GravityFrom) / (this.rig.GravityFull - this.rig.GravityFrom)));

@@ -240,6 +240,21 @@ static class SpringTests
             check(Gf(0.4f, 0f) < 1e-3f, "spring: without GravityLie upright-only gravity stays off while the hero lies (as before)");
         }
 
+        // 6h. spin carry (SpringRig.SpinCarry): a chain behind a body that turns 30 degrees a step stays behind it; 0 = it is left standing
+        {
+            float Lag(float carry)
+            {   // the angle between the chain's level direction and its rest direction after six fast steps
+                var s8 = Rig(1, new SpringRig { Stiffness = 1.5f, Drag = 0.65f, JointRadius = 0.02f, SpinCarry = carry });
+                var tilt = new SQuat(0.7071068f, 0, 0, 0.7071068f); var ap = new[] { new SVec(0, 0, 0) }; SQuat Yaw(int n) { double h = n * Math.PI / 12; return new SQuat(0, (float)Math.Sin(h), 0, (float)Math.Cos(h)); }
+                for (int f8 = 0; f8 < 30; f8++) s8.Update(1 / 60f, new[] { tilt }, ap, new SCapsule[0], 0, false);
+                var rest = s8.Tail(s8.Joints - 1);
+                for (int f8 = 1; f8 <= 6; f8++) s8.Update(1 / 60f, new[] { (Yaw(f8) * tilt).Normalized }, ap, new SCapsule[0], 0, false);
+                var want = Yaw(6).Rotate(rest); var got = s8.Tail(s8.Joints - 1); double a = Math.Atan2(want.X, want.Z), b = Math.Atan2(got.X, got.Z), e = Math.Abs(a - b); return (float)(Math.Min(e, 2 * Math.PI - e) * 180 / Math.PI);
+            }
+            float off = Lag(0f), on = Lag(0.7f);
+            check(on < off * 0.6f && Lag(1f) < 15f, $"spring: SpinCarry takes the cloth along in a fast turn (lag {off:0} degrees without, {on:0} at 0.7)");
+        }
+
         // 7. clip overrides name real clips and change only their own heroes
         foreach (var kv in AnimStyle.HdOverrides)
         {

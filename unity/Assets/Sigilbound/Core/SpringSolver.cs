@@ -77,6 +77,7 @@ namespace Sigilbound.Core
         public readonly SQuat[] Local;       // output: local rotation per joint (relative to its parent)
         public readonly SpringRig Rig;
         bool _started; float _acc;
+        SQuat _spinR;                        // the first chain's anchor rotation last step (SpringRig.SpinCarry)
         float _rootY;                        // the first chain root's height last step (the fall carry of SpringRig.GravityLie)
         float _gf = 1f;                      // upright-gravity factor, eased (SpringRig.GravityFrom / GravityFull)
         public float GravityFactor => _gf;
@@ -136,6 +137,21 @@ namespace Sigilbound.Core
 
         void Solve(SQuat[] anchorRot, SVec[] anchorPos, SCapsule[] caps, int nCaps, float dt, bool kinematic)
         {
+            if (Rig.SpinCarry > 0 && _parent.Length > 0)
+            {   // a fast turn of the clip takes the cloth along: without it his body turned through the cape (Stormbearer's Tempest)
+                var r0 = anchorRot[_anchor[0]]; var o = anchorPos[_anchor[0]] + r0.Rotate(_lpos[0]);
+                if (_started && !kinematic)
+                {
+                    var d = r0 * _spinR.Inverse; float y = 2f * (float)Math.Atan2(d.Y, d.W), pi = (float)Math.PI;
+                    if (y > pi) y -= 2f * pi; else if (y < -pi) y += 2f * pi;
+                    if (Math.Abs(y) < 1f)   // more than 57 degrees in a step is a cut
+                    {
+                        float a = y * Rig.SpinCarry * 0.5f; var q = new SQuat(0, (float)Math.Sin(a), 0, (float)Math.Cos(a));
+                        for (int i = 0; i < _cur.Length; i++) { _cur[i] = o + q.Rotate(_cur[i] - o); _prev[i] = o + q.Rotate(_prev[i] - o); }
+                    }
+                }
+                _spinR = r0;
+            }
             float gf = 1f;
             if (Rig.GravityFull > Rig.GravityFrom && _parent.Length > 0)
             {   // how upright: the first chain root's height in holder space (GEAR_PHYSICS.md 2; the kit skeleton's cape root stands
