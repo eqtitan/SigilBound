@@ -2376,3 +2376,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: CiWorkflowTests: the two halves cover every pass between them, the motion job starts with linux-preview and never after it, it is skipped only for a short proof tour, and nothing is published unless it passed. When a gate is split over jobs, each part must require its own lines (a missing pass is a failure, not a quiet pass), and the publish must name every part.
 - Related: L016, L221, L223, L234
 - Evidence: run 47586142499 (whole tour, both halves green): 30.6 minutes for the run, screens half 7.0, motion half 22.0, display matrix 26.1 (a whole-tour run on the stage before: 37.3). Run 47582924451, the first try, also found a tour flake: on a fast runner the story-storm-6 shot was the Defeat panel (the 3x speed left over from the result shot wiped the level-2 team inside the real-time wait) and its SetPass count failed the budget gate; the story and lair shots now run at 1x with a team that stands (ShotsMode.HoldTheLine). .github/workflows/sigilbound-unity.yml motion-tour; Client/ShotsMode.cs HalfArg, ScreensTour, MotionTour; tools/unity-smoke-check.sh
+
+## L236 - A wash that hid the line inside painted frames dimmed their gold instead
+- Status: solved
+- Systems: ui
+- Symptom: every modal and panel had a faint line inside its frame. The first fix replaced it with one dark wash from the gold's inner edge, and on the real build (run 48820786975) the inner gold strand was about 38% darker, with a hard cut through the corner gems.
+- Cause: the line came from tinting only the centre piece of the 9-slice. The wash was one rectangle with one inset for every side, but the painted gold differs per side and the corner ornaments reach much further in, so no rectangle fits.
+- Fix: no tint and no wash. The frames' own fill is nearly black already (median 13 to 29 of 255) and matches across the pieces, so the text reads without help (Client/Skin.cs DrawFrame).
+- Prevention: before darkening art in code, measure the art: the tint may not be needed. Don't lay a rectangle over an ornate frame. UxRulesTests wants DrawFrame free of tints and washes.
+- Related: L172, L178
+- Evidence: PR #193; unity/Tests~/UxRulesTests.cs

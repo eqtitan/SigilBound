@@ -21,7 +21,7 @@ Which lessons belong to which system, and how systems connect. Read the rows for
 | audio | Client/Sound.cs, Resources/Audio, the make_*.py sound scripts, loudness (standard: docs/sigilbound/standards/AUDIO_STANDARD.md) | L055 L164 |
 | save | SaveData, SaveCodec, SaveStore, save fixtures (standard: docs/sigilbound/standards/SAVE_STANDARD.md) | L113 L176 |
 | store | Play policy, READINESS.md, listing, privacy (standard: docs/sigilbound/standards/STORE_STANDARD.md) | L031 L165 L057 L205 L206 |
-| ui | IMGUI, shared components, overlays | L139 L140 L141 L011 L017 L025 L028 L068 L083 L086 L108 L109 L110 L111 L127 L142 L143 L145 L146 L148 L149 L151 L152 L158 L161 L163 L172 L173 L175 L178 L195 L196 L201 L202 L208 L225 L226 L227 L228 L229 L231 L232 |
+| ui | IMGUI, shared components, overlays | L139 L140 L141 L011 L017 L025 L028 L068 L083 L086 L108 L109 L110 L111 L127 L142 L143 L145 L146 L148 L149 L151 L152 L158 L161 L163 L172 L173 L175 L178 L195 L196 L201 L202 L208 L225 L226 L227 L228 L229 L231 L232 L236 |
 | arena | ArenaReactor, effects | L015 L055 L110 |
 | platform | Windows/Android specifics, app ids | L021 L031 L057 L088 L089 L205 |
 | licensing | credits, licences | L007 L075 L112 |
@@ -253,3 +253,4 @@ graph LR
   L113 --> L170[L170 migration rebuilt from fields the first action moves]
   L038 --> L171[L171 != date check: clock toggling claims twice]
   L108 --> L172[L172 painted frames reach past their boxes]
+  L172 --> L236[L236 a wash dimmed the frames gold]

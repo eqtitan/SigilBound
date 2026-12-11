@@ -124,8 +124,8 @@ static class UxRulesTests
         // ---------- painted frames: no seam inside (FTUE review, proof 47554703617) ----------
         {
             string skin = Src("Skin.cs"), frame = Method(skin, "public static bool DrawFrame(Rect r, string name, float maxK, bool around)");
-            check(!frame.Contains("if (i == 1 && j == 1) GUI.color") && frame.Contains("l * GoldInner") && frame.Contains("GUI.DrawTexture(wash, Ui.Solid("),
-                "frames: the inside is darkened by one continuous wash from the gold's inner edge, not a tint on the centre piece (that left a seam at every join)");
+            check(!frame.Contains("GUI.color") && !frame.Contains("Ui.Solid("),
+                "frames: drawn as painted, with no tint on the centre piece (that left a seam at every join) and no wash over the inside (that dimmed the gold)");
         }
         // ---------- FTUE review UI faults (UI art director) ----------
         {
