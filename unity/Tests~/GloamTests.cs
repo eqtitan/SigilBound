@@ -60,6 +60,22 @@ static class GloamTests
         check(Math.Abs(RigPhysics.LyingLift(-0.37f, -0.37f) - 0.37f) < 1e-6 && Math.Abs(RigPhysics.LyingLift(-0.3f, -0.02f) - 0.06f) < 1e-6 && RigPhysics.LyingLift(-0.3f, -0.3f, 0f) == 0f, "lying clamp: full lift once the trunk is down, growing with it on the way, none face down for a hero with bulk on the back");
         check(RigProfiles.SunkWhenLying.All(id => GameData.Hero(id) != null && RigProfiles.Legacy(id).GroundClamp && RigProfiles.Legacy(id).ClampLying && RigProfiles.Of(id) == null) && !RigProfiles.SunkWhenLying.Overlaps(RigProfiles.LegacyGroundClamp) && RigProfiles.BackBulk.IsSubsetOf(RigProfiles.SunkWhenLying)
               && RigProfiles.Legacy("wenna").ClampFaceUp && !RigProfiles.Legacy("lune").ClampFaceUp && !RigProfiles.Legacy("maelis").ClampLying, $"lying clamp: {RigProfiles.SunkWhenLying.Count} shipped heroes who sank through the floor when they fell are held on it; the heroes already clamped are unchanged");
+        check(new[] { "augustin", "ashmira", "corran", "nyssa" }.All(id => RigProfiles.Of(id).GroundClamp && RigProfiles.Of(id).ClampLying) && !RigProfiles.Of("gloam").ClampLying, "lying clamp: the four library-rig heroes posed in Unity (Tools~/posebox: Corran 30% under, Augustin 29%) have it on their own profiles; Gloam keeps his");
+        // legs on the floor (Core/Rig/LegFloor.cs)
+        check(LegFloor.On.SetEquals(new[] { "ashmira", "augustin", "corran", "nyssa" }) && LegFloor.On.All(id => GameData.Hero(id) != null), "leg rule: on for the four measured library-rig heroes only, off for everyone else until the owner has seen it");
+        check(new[] { "Hit_Kneel", "Hit_Chest", "Hit_Head", "Death01", "Defeat_Slump" }.All(LegFloor.InScope) && !new[] { "Idle_Loop", "Walk_Loop", "Sword_Attack", "Jump_Start", "Victory", null }.Any(LegFloor.InScope), "leg rule: hits, deaths and defeat only; idles, walks and strikes keep their clip's legs");
+        {
+            SVec lh = new SVec(0f, 0.6f, 0f), lk = new SVec(0f, 0.35f, 0.35f), la = new SVec(0f, -0.15f, 0.3f), goal = la + new SVec(0f, 0.2f, 0f);   // a kneel's front leg, the ankle 15 cm under
+            LegFloor.Bend(lh, lk, la, goal, out var nk, out var na);
+            check((na - goal).Length < 1e-4f && Math.Abs((nk - lh).Length - (lk - lh).Length) < 1e-4f && Math.Abs((na - nk).Length - (la - lk).Length) < 1e-4f && nk.Z > lk.Z && Math.Abs(nk.X) < 1e-5f, "leg rule: the ankle reaches its goal, thigh and shin keep their length, the knee bends further the way the clip bends it");
+            LegFloor.Bend(lh, lk, la, new SVec(0f, -2f, 0f), out nk, out na);
+            check(Math.Abs((na - lh).Length - ((lk - lh).Length + (la - lk).Length)) < 1e-3f, "leg rule: a goal out of reach straightens the leg and stretches nothing");
+            LegFloor.Bend(lh, new SVec(0f, 0.3f, 0f), new SVec(0f, 0f, 0f), new SVec(0f, 0.1f, 0f), out nk, out na);
+            check(!float.IsNaN(nk.X + nk.Y + nk.Z) && Math.Abs(na.Y - 0.1f) < 1e-3f, "leg rule: a dead straight leg still bends");
+            check(LegFloor.Level(1f) == 1f && LegFloor.Level(0f) == 0f && LegFloor.Level(-1f) == 0f && LegFloor.Level(0.6f) > 0f && LegFloor.Level(0.6f) < 1f, "leg rule: a level foot is raised whole, one pointing its toes turns at the ankle");
+            var toe = new SVec(0f, -0.15f, 0.1f); float t = LegFloor.Tilt(toe, 0.05f, LegFloor.MaxTilt), r = toe.Length, a = (float)Math.Asin(toe.Y / r) + t;
+            check(t > 0f && (t == LegFloor.MaxTilt || Math.Abs(0.05f + r * Math.Sin(a)) < 1e-4) && LegFloor.Tilt(toe, 0.2f, 0.6f) == 0f && LegFloor.Tilt(toe, 0.05f, 0.1f) == 0.1f, "leg rule: the ankle turns until the toe is on the floor, never past its limit, not at all when the toe is clear");
+        }
         check(RigPhysics.GroundLift(-0.2f) == 0.2f && RigPhysics.GroundLift(0.05f) == 0f && RigPhysics.GroundLift(-5f) == 0f, "ground clamp: lifts by the depth under the floor, never down, ignores nonsense");
         check(RigPhysics.ClampsGround("chest") && RigPhysics.ClampsGround("head") && RigPhysics.ClampsGround("lowerarm_l") && !RigPhysics.ClampsGround("thigh_l") && !RigPhysics.ClampsGround("calf_r"),
               "ground clamp: trunk, head and arms keep above the floor; knees and feet may touch it");

@@ -7,6 +7,7 @@
 
 ## 2026-12-11 | Fallen heroes stay on the ground
 fix: Heroes who sank through the floor when they died now lie on it: Lune, Wenna, Brega, Fennick, Nell, Hartwin, Nettle, Astrid and 13 more.
+fix: Augustin, Corran and Nyssa lie on the floor too, and their feet stay on top of it when a heavy hit drops them to one knee.
 
 ## 2026-12-05 | Home and battle polish
 fix: Daily quest buttons keep their painted frame: gold to claim, darker while in progress, dimmed with a check once done. The list scrolls instead of cutting off the last quest.

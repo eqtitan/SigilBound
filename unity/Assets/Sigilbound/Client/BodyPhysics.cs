@@ -23,6 +23,7 @@ namespace Sigilbound.Client
         float _frontSign = 1f;
         Vector3 Front() => Vector3.Cross(_space.InverseTransformPoint(_armR.position) - _space.InverseTransformPoint(_armL.position), _space.InverseTransformPoint(_neck.position) - _space.InverseTransformPoint(_hips.position)).normalized;   // the way the chest faces, up to _frontSign
         Transform _neck, _armL, _armR; bool _lying, _faceUp;   // RigProfile.ClampLying, ClampFaceUp
+        LegFloorRig _legs; public HeroModel Model;   // Core/Rig/LegFloor: Model says which clip plays (HeroModels sets it)
         Transform _hips; bool _clamp; public float GroundLift { get; private set; }
         public int ChainJoints { get { int n = 0; foreach (var c in _chains) n += c.Joints.Length; return n; } }
 
@@ -36,6 +37,7 @@ namespace Sigilbound.Client
                 // which side of the shoulder line is the front: the toes say so at rest (the import may mirror x)
                 var foot = BodyShaper.Find(space, "foot_l"); var ball = BodyShaper.Find(space, "ball_l");
                 if (_faceUp && foot != null && ball != null && Vector3.Dot(Front(), space.InverseTransformPoint(ball.position) - space.InverseTransformPoint(foot.position)) < 0f) _frontSign = -1f; }
+            if (LegFloor.On.Contains(p.Id)) _legs = LegFloorRig.Build(space);
             float girth = RigPhysics.SkeletonGirth(p.Skeleton) * p.Girth;
             foreach (var c in p.Colliders)
             {
@@ -97,7 +99,7 @@ namespace Sigilbound.Client
                 ch.ARot = new SQuat[ch.Anchors.Length]; ch.APos = new SVec[ch.Anchors.Length];
                 _chains.Add(ch);
             }
-            Debug.Log($"SBPHYS {p.Id}: {Bodies.Count} body colliders (girth {girth:0.00}), {_chains.Count} chains, {ChainJoints} chain joints, {p.Rigid.Count} rigid items, {Sockets.Count} sockets");
+            Debug.Log($"SBPHYS {p.Id}: {Bodies.Count} body colliders (girth {girth:0.00}), {_chains.Count} chains, {ChainJoints} chain joints, {p.Rigid.Count} rigid items, {Sockets.Count} sockets{(LegFloor.On.Contains(p.Id) ? _legs != null ? ", legs on the floor" : ", legs NOT on the floor (mesh not readable or no foot skin)" : "")}");
         }
 
         void OnEnable() { foreach (var c in _chains) c.Solver.Reset(); }
@@ -106,6 +108,7 @@ namespace Sigilbound.Client
         {
             if (_space == null) return;
             if (_clamp && _hips != null) Clamp();
+            if (_legs != null && Model != null) _legs.Apply(_clamp ? GroundLift : 0f, LegFloor.InScope(Model.Current), Time.deltaTime, Model.Posed);
             if (_chains.Count == 0) return;
             var inv = Quaternion.Inverse(_space.rotation);
             for (int i = 0; i < Bodies.Count; i++)

@@ -11,20 +11,26 @@ const args = process.argv.slice(2); const opt = (n, d) => { const i = args.index
 const min = +opt("--min", 10), json = opt("--json", null);
 const prof = fs.readFileSync(path.join(RIG, "RigProfiles.cs"), "utf8"), data = fs.readFileSync(path.join(RIG, "BodyColliderData.cs"), "utf8");
 const set = (name) => new Set([...((prof.match(new RegExp(name + " = new HashSet<string> \\{([^}]*)\\}")) ?? [])[1] ?? "").matchAll(/"([a-z_]+)"/g)].map((m) => m[1]));
-export const clamped = set("LegacyGroundClamp"); for (const m of prof.matchAll(/\["([a-z_]+)"\] = P\([^]*?\n            \}\),/g)) if (/GroundClamp = true/.test(m[0])) clamped.add(m[1]);
-const lying = set("SunkWhenLying"), faceUp = set("BackBulk"); for (const id of lying) clamped.add(id);
+export const clamped = set("LegacyGroundClamp"); const table = prof.slice(prof.indexOf("Table = new")).split(/\n(?= {12}\["[a-z_]+"\] = P\()/).slice(1).map((e) => [e.match(/\["([a-z_]+)"/)[1], e.split(/\n {8}\}/)[0]]); for (const [id, e] of table) if (/GroundClamp = /.test(e)) clamped.add(id);
+const lying = set("SunkWhenLying"), faceUp = set("BackBulk"); for (const id of lying) clamped.add(id); for (const [id, e] of table) if (/ClampLying = true/.test(e)) lying.add(id);
 const names = [...data.match(/Names = new List<string> \{([^}]*)\}/)[1].matchAll(/"([a-z_]+)"/g)].map((m) => m[1]);
 const radii = {}; for (const m of data.matchAll(/\["([a-z_]+)"\] = new\[\] \{([^}]*)\}/g)) radii[m[1]] = m[2].split(",").map((x) => parseFloat(x));
 const CAPS = [["head", "Head", null, 1.1], ["neck", "neck_01", "Head", .45], ["chest", "spine_03", "neck_01", .8], ["spine", "spine_01", "spine_03", .6], ["hips", "pelvis", "spine_01", 1.3],
   ...["l", "r"].flatMap((s) => [["upperarm_" + s, "upperarm_" + s, "lowerarm_" + s, .2], ["lowerarm_" + s, "lowerarm_" + s, "hand_" + s, .17]])];
 const LYING = [["Death01", .72], ["Death01", .9], ["Defeat_Slump", .72], ["Defeat_Slump", .9]];
+const D = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+const at = (h, w, n) => { const i = h.names.findIndex((x) => x?.toLowerCase() === n.toLowerCase()); return i < 0 || !w[i] ? null : [w[i][12], w[i][13], w[i][14]]; };
+export function colliders(h, id) { const rest = skin(h, null, 0).world;
+  return CAPS.map(([n, a, b, f]) => { const A = at(h, rest, a), B = b ? at(h, rest, b) : at(h, rest, h.names[h.parent?.[h.names.findIndex((x) => x?.toLowerCase() === a.toLowerCase())]] ?? "neck_01"); const r = radii[id]?.[names.indexOf(n)]; return A ? { a, b, r: Math.max(.02, Math.min(.6, r > 0 ? r : f * (B ? D(A, B) : .1))) } : null; }).filter(Boolean); }
+// how far BodyPhysics.Clamp raises the body in this pose; force: as if the hero were clamped
+export function clampLift(h, caps, id, world, clip, force = false) {
+  if (!force && !clamped.has(id)) return 0; let low = 9, body = 9; for (const c of caps) { const A = at(h, world, c.a), B = c.b ? at(h, world, c.b) : A; if (A && B) { const q = Math.min(A[1], B[1]) - c.r; low = Math.min(low, q); if (!/arm/.test(c.a)) body = Math.min(body, q); } }
+  let lift = low < 0 && low > -2 ? -low : 0; if (lying.has(id)) { lift = Math.min(lift, 3 * Math.max(0, -body)); if (faceUp.has(id) && clip === "Defeat_Slump") lift = 0; } return lift;
+}
 export function lie(file, id) {
-  const h = loadHero(file); const idx = (n) => h.names.findIndex((x) => x?.toLowerCase() === n.toLowerCase());
-  const at = (w, n) => { const i = idx(n); return i < 0 ? null : [w[i][12], w[i][13], w[i][14]]; }; const rest = skin(h, null, 0).world; const D = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
-  const caps = CAPS.map(([n, a, b, f]) => { const A = at(rest, a), B = b ? at(rest, b) : at(rest, h.names[h.parent?.[idx(a)]] ?? "neck_01"); const r = radii[id]?.[names.indexOf(n)]; return A ? { a, b, r: Math.max(.02, Math.min(.6, r > 0 ? r : f * (B ? D(A, B) : .1))) } : null; }).filter(Boolean);
+  const h = loadHero(file), caps = colliders(h, id);
   const trunk = new Uint8Array(h.nv); for (let v = 0; v < h.nv; v++) { let bw = -1, bj = 0; for (let q = 0; q < 4; q++) if (h.W[v * 4 + q] > bw) { bw = h.W[v * 4 + q]; bj = h.J[v * 4 + q]; } trunk[v] = /^(pelvis|spine)/.test(h.names[h.joints[bj]]) ? 1 : 0; }
-  const rows = LYING.map(([clip, u]) => { const { pos, world } = skin(h, clip, u); let low = 9, body = 9; for (const c of caps) { const A = at(world, c.a), B = c.b ? at(world, c.b) : A; if (A && B) { const q = Math.min(A[1], B[1]) - c.r; low = Math.min(low, q); if (!/arm/.test(c.a)) body = Math.min(body, q); } }
-    let lift = low < 0 && low > -2 ? -low : 0; if (lying.has(id)) { lift = Math.min(lift, 3 * Math.max(0, -body)); if (faceUp.has(id) && clip === "Defeat_Slump") lift = 0; }
+  const rows = LYING.map(([clip, u]) => { const { pos, world } = skin(h, clip, u), lift = clampLift(h, caps, id, world, clip, true);
     const y = [], t = []; for (let v = 0; v < h.nv; v++) { y.push(pos[v * 3 + 1]); if (trunk[v]) t.push(pos[v * 3 + 1]); } t.sort((a, b) => a - b);
     const under = (k) => 100 * y.filter((q) => q + k < -.03).length / y.length; return { clip, u, lift, raw: under(0), lifted: under(lift), gap: (t[Math.floor(t.length * .01)] ?? 0) + lift }; });
   return { id, clamp: clamped.has(id), rows };

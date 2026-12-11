@@ -1,0 +1,3 @@
+// The skin of a hero for PoseBox.cs (BodyPhysics' leg rule reads it): NAME.skin = int32 nv, nj; joints' node indices; inverse bind matrices; positions; joint indices; weights.
+import fs from "node:fs"; import path from "node:path"; import { loadHero } from "../models/tear_check.mjs";
+const [dir] = process.argv.slice(2); for (const f of fs.readdirSync(dir).filter((x) => x.endsWith(".glb"))) { const h = loadHero(path.join(dir, f)); const i32 = (a) => Buffer.from(Int32Array.from(a).buffer), f32 = (a) => Buffer.from(Float32Array.from(a).buffer); fs.writeFileSync(path.join(dir, f.replace(".glb", ".skin")), Buffer.concat([i32([h.nv, h.joints.length]), i32(h.joints), f32(h.ibm), f32(h.P), i32(h.J), f32(h.W)])); }
