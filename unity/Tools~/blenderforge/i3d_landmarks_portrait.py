@@ -682,8 +682,8 @@ def _wristd(p, side, el=(0.63, -0.06, 1.29), wr=(0.72, -0.12, 1.17)):
     return ((p.x * side - wr[0]) * d[0] + (p.y - wr[1]) * d[1] + (p.z - wr[2]) * d[2]) / n
 BATCH["wenna"] = {**_STD, "max_tris": 13200, "arm_reach": None, "fill_max": 3.0, "fan_fill": True, "cap_split_arms": True, "min_island": 40, "min_island_hands": True,
     # body v4 (r1b, 2026-12-05): a strict T-pose with closed fists in line with the forearms, through the P0 solidify step
-    # (p0_part.mjs) before rigging. v2 (open hands, hanging thumbs) flapped at the elbows (L179); v3 (A-pose, arms reaching
-    # forward, fists fused to the forearms) tore at the wrists in Sword_Attack and Jog (L181, three reviews). Her own carapace
+    # (p0_part.mjs) before rigging. v2 (open hands, hanging thumbs) flapped at the elbows (L242); v3 (A-pose, arms reaching
+    # forward, fists fused to the forearms) tore at the wrists in Sword_Attack and Jog (L244, three reviews). Her own carapace
     # is part of the body. Joints from i3d_xsec: arms level at z 1.33, fists x 0.93-1.11.
     "joints": {**_libspine((0.60, 0.74, 0.92, 1.12, 1.48, 1.58, 1.85), 0.05),
                **_limbs((0.42, -0.04, 1.36), (0.68, -0.05, 1.34), (0.92, -0.06, 1.32), (1.08, -0.06, 1.30),
@@ -772,7 +772,7 @@ BATCH["marrow"] = {**_STD, "max_tris": 15000, "fill_max": 3.0, "fan_fill": True,
               # and they floated off the fists; they ride the hands
               ("hand_l", lambda p: 0.68 < p.x <= 0.82 and p.y < -0.11 and 1.22 < p.z < 1.38),
               ("hand_r", lambda p: -0.82 <= p.x < -0.68 and p.y < -0.11 and 1.22 < p.z < 1.38)],
-    # the loincloth (0.48-0.95 m) front and back: a pelvis share graded to 0 at the hem, as Kettle's coat (L172)
+    # the loincloth (0.48-0.95 m) front and back: a pelvis share graded to 0 at the hem, as Kettle's coat (L235)
     "blend": [("pelvis", _grade(0.48, 0.92, 0.6), lambda p: 0.48 < p.z < 0.95 and abs(p.x) < 0.25),
               ("Head", _grade(1.62, 1.72), lambda p: 1.62 < p.z <= 1.72 and abs(p.x) < 0.14)],
     "glow_hue": (8, 45)}

@@ -49,13 +49,16 @@ namespace Sigilbound.Core
             var u = now.ToUniversalTime();
             return u.Date.AddDays(1) - u;
         }
+        // Hours and minutes to the real reset, "5h 12m" (owner, build 715 review: rounding up to whole hours read "24h" for
+        // most of the first hour after the reset, as if the timer were 24 h from the claim). Minutes are rounded up, so 59m30s
+        // left reads "1h", not "60m"; whole hours drop the minutes.
         public static string Countdown(DateTime now)
         {
             var t = ResetIn(now);
-            // Minutes rounded up first: 59m30s left reads "1h", not "60m" (stage 12 QA note).
             int mins = Math.Max(1, (int)Math.Ceiling(t.TotalMinutes - 1e-9));
-            if (mins >= 60) return $"{(int)Math.Ceiling(mins / 60.0 - 1e-9)}h";
-            return $"{mins}m";
+            if (mins < 60) return $"{mins}m";
+            int h = mins / 60, m = mins % 60;
+            return m == 0 ? $"{h}h" : $"{h}h {m}m";
         }
 
         // Every daily quest claimed: the card collapses to one line.
@@ -66,9 +69,16 @@ namespace Sigilbound.Core
         }
         public static string QuestsDoneLine(DateTime now) => $"All done · resets in {Countdown(now)}";
 
-        // The login card once today's reward is claimed: tomorrow's reward and the time until it.
-        public static Reward TomorrowReward(Game g) => LoginRewards[(g.S.loginDay + (g.LoginAvailable ? 1 : 0)) % LoginRewards.Length];
-        public static string LoginWaitLine(Game g, DateTime now) => $"Tomorrow in {Countdown(now)}: {TomorrowReward(g)}";
+        // The login card once today's reward is claimed: tomorrow's reward and the time until it. Since stage R2 the login is
+        // the calendar (Core/CalendarRenown.cs): tomorrow is the next calendar day, and a milestone day names its hero.
+        public static int TomorrowDay(Game g) => g.S.loginDay + (g.LoginAvailable ? 2 : 1);
+        public static Reward TomorrowReward(Game g) => Calendar.CellReward(TomorrowDay(g));
+        public static string TomorrowText(Game g)
+        {
+            var ms = Calendar.MilestoneOn(TomorrowDay(g));
+            return ms != null && Hero(ms.Hero) != null ? Hero(ms.Hero).Name : TomorrowReward(g).ToString();
+        }
+        public static string LoginWaitLine(Game g, DateTime now) => $"Tomorrow in {Countdown(now)}: {TomorrowText(g)}";
 
         // The Trials tab: something to claim (the Arena's weekly reward) is the red badge; tries and runs waiting are only a
         // neutral dot (it used to add them up into a red "6" on every screen).

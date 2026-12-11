@@ -5,8 +5,8 @@ Wenna ships main's model. Nothing of the new model is in heroes_hd on aaa/remode
 ## Bodies tried (unity/Tools~/artgen/sources/wenna/)
 | Body | Pose | Result |
 |---|---|---|
-| v2 | A-pose, open hands | pale flaps at elbows, thumbs flap (lesson L179) |
-| v3 | arms reaching forward, closed fists | wrists tear in Sword_Attack and Jog; three reviews FAIL (L181) |
+| v2 | A-pose, open hands | pale flaps at elbows, thumbs flap (lesson L242) |
+| v3 | arms reaching forward, closed fists | wrists tear in Sword_Attack and Jog; three reviews FAIL (L244) |
 | v4 | strict T-pose, closed fists, P0-solidified (p0/wenna_body_v4.glb) | arms whole, holes 0; review 4 FAIL on new faults below |
 
 ## Review 4 faults on v4 (sheets: scratchpad review_wenna4, may be gone; rebuild with build_remodels_r1.sh wenna)

@@ -29,9 +29,9 @@ page and battle, front and back) come from the real proof build.
 |---|---|--:|---|--:|---|
 | Hask | Rare 12-15k | 12.8k (20.0k) | body + kite shield (shield arm) + sword | 1052 (464) | shoulder and helm seams in Sword_Attack / Interact; no face rig (the helm shades the eyes); metal map only 4.4% |
 | Pell | Common 8-12k | 9.9k (18.0k) | body (candle crown, bedroll) + taper | 37 (559) | candle flames on the glow map |
-| Ysolde | Rare 12-15k | 12.9k (18.0k) | body + 2 flail handles, 2 x 10-link chains on springs | 420 (126) | body turned 180 degrees (L048); jaw, chest and skirt weights fixed (L172, L173); the chains only swing in game; her bob hides much of her face when her head dips |
-| Wren | Common 8-12k | 10.4k (17.0k) | body + crook + lantern hanging from her fist | 673 (940) | hood and habit back repainted (L165); habit hem freed from the boots |
-| Kettle | Common 8-12k | 10.9k (21.0k) | body (top hat) + 2 grave hooks | 185 (626) | coat on a graded pelvis share (L172) |
+| Ysolde | Rare 12-15k | 12.9k (18.0k) | body + 2 flail handles, 2 x 10-link chains on springs | 420 (126) | body turned 180 degrees (L048); jaw, chest and skirt weights fixed (L235, L236); the chains only swing in game; her bob hides much of her face when her head dips |
+| Wren | Common 8-12k | 10.4k (17.0k) | body + crook + lantern hanging from her fist | 673 (940) | hood and habit back repainted (L181); habit hem freed from the boots |
+| Kettle | Common 8-12k | 10.9k (21.0k) | body (top hat) + 2 grave hooks | 185 (626) | coat on a graded pelvis share (L235) |
 | Mira | Common 8-12k | 11.1k (17.5k) | body + scallop shield + sword | 254 (30) | coat graded the same way |
 
 Every hero: library skeleton, rig audit in range, pelvis rest set to the library's, colliders re-measured

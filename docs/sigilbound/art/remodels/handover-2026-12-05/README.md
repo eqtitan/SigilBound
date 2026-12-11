@@ -14,4 +14,4 @@ f7718ea1, aaa/remodel-g1 b3e46bb8 (TRELLIS meshes and P0 bodies committed).
 Tools: P0 runs from a worktree of claude/regen-a-5be3d7 (node p0_part.mjs). Reviews: a character-td subagent with the frames,
 PASS/FAIL per hero. Spend so far against the owner's $10: 34 c (Kettle 22, Lune 12); report each spend to hero-solids and the lead.
 
-Lessons added today: L179-L181 on aaa/remodel-r1b; L179 (foot plant) and L180 (hole caps) on aaa/brega-shield / brega-specks.
+Lessons added today: L242-L244 on aaa/remodel-r1b; L242 (foot plant) and L243 (hole caps) on aaa/brega-shield / brega-specks.
