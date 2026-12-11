@@ -213,7 +213,6 @@ namespace Sigilbound.Client
         }
 
         // ---------- distant ridges: layer 0 is the farthest; style per theme ----------
-        public const float VolcanoRim = 0.5f;   // the volcano style's lowest ridge, as a share of each strip's height (was 0.2)
         static float RidgeHeight(float u, int layer, string style, uint seed)
         {
             float f = layer == 0 ? 3f : layer == 1 ? 5f : 8f;
@@ -227,9 +226,7 @@ namespace Sigilbound.Client
                 case "volcano":
                 {
                     float c = Mathf.Exp(-Mathf.Pow((u - 0.5f) / (0.12f + layer * 0.05f), 2));
-                    // a full rim (owner GO via the lead, 2026-12-06): the sides were 0.2 of each strip, so a side-on Titan camera looked
-                    // over them onto the sky's hazy foot and read it as bare plain to the horizon (v11 review); now 0.5, the peak still tallest
-                    hgt = Mathf.Min(VolcanoRim + 0.25f * n + c * (0.75f - layer * 0.2f), 0.9f - layer * 0.15f); break;
+                    hgt = Mathf.Min(0.2f + 0.25f * n + c * (0.75f - layer * 0.2f), 0.9f - layer * 0.15f); break;
                 }
                 default: hgt = 0.18f + 0.5f * n; break; // hills, forest, ruins
             }

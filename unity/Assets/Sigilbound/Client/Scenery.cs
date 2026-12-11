@@ -291,8 +291,8 @@ namespace Sigilbound.Client
         // thin line of glowing lava at its foot; and two lava-vein strips (the lava lake's crust-and-vein
         // painting) running in from the flanks to the lake, so the floor isn't a flat slab from the low views.
         // The wall is built in short chunks so the occluder pass can hide a chunk that blocks a camera.
-        public static readonly Vector3 CalderaCentre = new Vector3(0, 0, 6f);
-        public const float CalderaFoot = 17f, CalderaCrest = 19.5f, CalderaOuter = 22f, CalderaFrom = -15f, CalderaTo = 195f;
+        public static readonly Vector3 CalderaCentre = new Vector3((float)CalderaRing.Centre.X, 0, (float)CalderaRing.Centre.Z);
+        public const float CalderaFoot = (float)CalderaRing.WallFoot, CalderaCrest = 19.5f, CalderaOuter = 22f, CalderaFrom = (float)CalderaRing.WallFrom, CalderaTo = (float)CalderaRing.WallTo;
         static bool InCalderaWall(float x, float z)
         {
             float dx = x - CalderaCentre.x, dz = z - CalderaCentre.z, r = Mathf.Sqrt(dx * dx + dz * dz);
@@ -357,6 +357,31 @@ namespace Sigilbound.Client
                 }
                 Strip(parent, "CalderaRidge" + c, verts, tris, rock, true);
                 Strip(parent, "LavaFoot" + c, foot, footTris, glow, false);
+            }
+            FarRim(parent, rock);
+        }
+        // The far rim (Core CalderaRing): the same rock round the side the crater wall leaves open for the cameras, outside all of
+        // them, its ends behind the wall's ends. No shadows: it stands beyond the shadow distance. Four meshes, about 430 triangles.
+        static void FarRim(Transform parent, Material rock)
+        {
+            var centre = new Vector3((float)CalderaRing.Centre.X, 0, (float)CalderaRing.Centre.Z); var rng = new System.Random(777);
+            const int chunks = 4, per = 27; int n = chunks * per; var crest = new float[n + 1];
+            for (int i = 0; i <= n; i++) crest[i] = (float)CalderaRing.RimLow + (float)CalderaRing.RimRise * (0.55f * (float)rng.NextDouble() + 0.45f * (0.5f + 0.5f * Mathf.Sin(i * 0.41f)));
+            for (int c = 0; c < chunks; c++)
+            {
+                var verts = new List<Vector3>(); var tris = new List<int>();
+                for (int j = 0; j <= per; j++)
+                {
+                    int i = c * per + j; float a = Mathf.Lerp((float)CalderaRing.RimFrom, (float)CalderaRing.RimTo, i / (float)n) * Mathf.Deg2Rad, h = crest[i], jit = ((i * 7919) % 13) / 13f - 0.5f;
+                    var d = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a));
+                    verts.Add(centre + d * (float)CalderaRing.RimFoot + Vector3.down * 0.15f);
+                    verts.Add(centre + d * ((float)CalderaRing.RimFoot + 1.6f + jit * 0.7f) + Vector3.up * h * 0.6f);
+                    verts.Add(centre + d * ((float)CalderaRing.RimCrest + jit * 0.9f) + Vector3.up * h);
+                    if (j == 0) continue;
+                    int b0 = (j - 1) * 3, b1 = j * 3;
+                    for (int k = 0; k < 2; k++) { tris.AddRange(new[] { b0 + k, b0 + k + 1, b1 + k }); tris.AddRange(new[] { b1 + k, b0 + k + 1, b1 + k + 1 }); }
+                }
+                Strip(parent, "CalderaRim" + c, verts, tris, rock, false);
             }
         }
         static readonly Dictionary<string, Mesh> _calderaMeshes = new Dictionary<string, Mesh>(); // built once (fixed seed)

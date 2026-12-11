@@ -22,6 +22,18 @@ static class TitanCameraTests
 
     public static void Run(Action<bool, string> check)
     {
+        // the caldera's rock closes round every camera of the fight (reviews v8-v12: the side-on shots looked past the wall's end)
+        {
+            CamView Log(double x, double y, double z, double fx, double fy, double fz, double fov) => new CamView { Eye = new V3(x, y, z), Target = new V3(x, y, z) + new V3(fx, fy, fz) * 20, Fov = fov };
+            var logged = new[] { ("walk-in", Log(23.1, 8.6, -5.0, -0.92, -0.17, 0.35, 30)), ("slam and walk home", Log(-23.9, 9.2, -8.1, 0.92, -0.17, 0.34, 30)), ("leap and landing", Log(19.5, 10.0, -15.1, -0.84, -0.26, 0.48, 36)) };   // run 47600134765
+            foreach (var (name, v) in logged) check(CalderaRing.Backed(v, 16.0 / 9) >= 1 && CalderaRing.Radius(v.Eye) < CalderaRing.RimFoot - CalderaRing.CameraRoom, $"titan caldera: the {name} shot ends on rock across its whole width ({CalderaRing.Backed(v, 16.0 / 9):P0}) from inside the rim");
+            double outMost = 0; string who = "";
+            foreach (var cam in BattleLayout.Cameras)
+                foreach (var asp in new[] { 2.17, 1.78, 1.33, 0.56, 0.46 })
+                { var e = BattleLayout.CameraPosition(cam, BattleLayout.FitDistance(cam, asp, true), true); double r = CalderaRing.Radius(e); if (r > outMost) { outMost = r; who = $"{cam.Key} {asp:0.00}"; } }
+            check(outMost < CalderaRing.RimFoot - CalderaRing.CameraRoom, $"titan caldera: no battle camera stands in or behind the far rim (farthest {outMost:0.0} m, {who}; the rim starts at {CalderaRing.RimFoot} m)");
+            check(CalderaRing.RimFrom < CalderaRing.WallTo && CalderaRing.RimTo - 360 > CalderaRing.WallFrom, "titan caldera: the far rim runs on behind both ends of the crater wall");
+        }
         var bad = new System.Collections.Generic.List<string>(); double far = 0;
         foreach (var cam in BattleLayout.Cameras)
             foreach (var aspect in new[] { 2.17, 1.78, 1.33 })

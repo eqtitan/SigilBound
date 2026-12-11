@@ -30,6 +30,43 @@ namespace Sigilbound.Core
 {
     public enum ShotKind { Duel, Side, Close, Over }
 
+    // The Titan caldera's rock, as the scene builds it (Client/Scenery.Caldera) and the tests look at it. The crater wall stands
+    // round the fight but is open behind the team; the side-on Titan shots look right past its ends, and it read as the world's
+    // edge in every review up to v12. The far rim closes that gap: real rock, farther out than any camera of the fight goes.
+    // Angles in degrees round Centre (0 = +x, 90 = +z, beyond the Titan).
+    public static class CalderaRing
+    {
+        public static readonly V3 Centre = new V3(0, 0, 6);
+        public const double WallFoot = 17, WallFrom = -15, WallTo = 195;
+        public const double WallCrest = 19.5, RimFoot = 42, RimCrest = 46, RimFrom = 130, RimTo = 410, RimLow = 8.5, RimRise = 4;   // runs on behind the wall to 50 degrees either side, as far as the painted sky stands behind it; the "low" battle view on a wide phone stands 37 m out
+        public const double CameraRoom = 3;   // every camera of the fight stays at least this far inside the rim
+        public static double Radius(V3 p) => Math.Sqrt((p.X - Centre.X) * (p.X - Centre.X) + (p.Z - Centre.Z) * (p.Z - Centre.Z));
+
+        // Does a ray from the eye meet rock before it leaves the caldera? Looked at level: what stands at the end of that heading.
+        public static bool Rock(V3 eye, double dx, double dz) => Meets(eye, dx, dz, WallCrest, WallFrom, WallTo) || Meets(eye, dx, dz, RimFoot, RimFrom, RimTo);
+        static bool Meets(V3 eye, double dx, double dz, double r, double from, double to)
+        {
+            double L = Math.Sqrt(dx * dx + dz * dz); if (L < 1e-9) return false; dx /= L; dz /= L;
+            double ox = eye.X - Centre.X, oz = eye.Z - Centre.Z, b = ox * dx + oz * dz, c = ox * ox + oz * oz - r * r, disc = b * b - c;
+            if (disc < 0) return false;
+            foreach (var t in new[] { -b - Math.Sqrt(disc), -b + Math.Sqrt(disc) })   // the outer slope seen from outside, the inner face from inside
+            {
+                if (t <= 0) continue;
+                double a = Math.Atan2(oz + dz * t, ox + dx * t) * 180 / Math.PI;
+                foreach (var turn in new[] { -360.0, 0, 360 }) if (a + turn >= from && a + turn <= to) return true;
+            }
+            return false;
+        }
+        // the share of a view's width (its border columns included) that ends on rock
+        public static double Backed(CamView v, double aspect, int columns = 41)
+        {
+            var f = v.Target - v.Eye; double L = Math.Sqrt(f.X * f.X + f.Z * f.Z); if (L < 1e-6) return 1;
+            double fx = f.X / L, fz = f.Z / L, tx = Math.Tan(v.Fov * Math.PI / 360) * aspect * f.Length / L; int ok = 0;
+            for (int i = 0; i < columns; i++) { double s = tx * (2.0 * i / (columns - 1) - 1); if (Rock(v.Eye, fx + fz * s, fz - fx * s)) ok++; }
+            return ok / (double)columns;
+        }
+    }
+
     public static class TitanShots
     {
         public const double MarginX = 0.9, MarginTop = 0.86, MarginBottom = 0.9;   // NDC the points must stay inside
