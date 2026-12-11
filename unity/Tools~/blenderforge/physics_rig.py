@@ -153,7 +153,7 @@ class Builder:
         ytop = o.get("top", float(self.pos(anchor)[1]))
         width = float(np.percentile(self.P[m, 0], 96) - np.percentile(self.P[m, 0], 4))
         K = o.get("K", int(np.clip(round(width / 0.07), 5, 7))); J = o.get("J", 3)
-        return self.sheet("cape", m, anchor, 20, K, J, ytop)
+        return self.sheet("cape", m, anchor, 20, K, J, ytop, top_band=tuple(o.get("top_band", (0.05, 0.15))))
 
     def hair(self, part, o):
         m = self.whole_islands(part["mask"]); head = self.pos("Head")

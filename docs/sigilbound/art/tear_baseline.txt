@@ -67,6 +67,12 @@ aelira area=646 loose=0 still=0 sunk=25 float=0 holes=7097
 # Aelira Death01-3..5 (the gown lying on the floor; the game's ground handling); Rhosyn Run-5 still 254 (her sling ball, accepted 238
 # offline); Ysolde Spear_Thrust-2..4 still 36 (her chain weapon held out straight; her model is replaced by remodel wave 1, #113).
 # Area/still take the larger of the two runs; the rest stays offline.
+# First real-build measure of ten heroes, 2026-12-05, control run 47554424223 (branch claude/gear-physics-A f50234b1 = the shipped
+# cape settings and Kaelith's shipped rigid wings): their lines were offline numbers, and the game reads higher (as for Hollis,
+# Bastian and the first chained capes above). Area per hero, offline line -> run 47554424223: aurelia 70 -> 306, clemence 105 -> 599, dunstan 381 -> 551, hilde 126 -> 565, ilsabet 123 -> 345, imogen 108 -> 348, kaelith 454 -> 735, kaija 122 -> 321, ottavia 123 -> 330, sprig 96 -> 293.
+# The gear batch B run 47547009207 (new cape settings, Kaelith on chains) read the same within 1 on every one, so the cape and
+# wing changes did not move them. Frames looked at in 47547009207 by an independent reviewer: cape sheets smooth, no tears or
+# spikes; small shirt tabs beside the cape tops on flagged and unflagged heroes alike. Only area changed; other fields kept.
 agathe area=96 loose=0 still=0 sunk=12 float=32 holes=3477
 aldric area=451 loose=0 still=0 sunk=12 float=14 holes=8620
 amber area=103 loose=0 still=0 sunk=22 float=186 holes=9575
@@ -75,7 +81,7 @@ ansel area=413 loose=0 still=310 sunk=16 float=256 holes=4138
 ashmira area=279 loose=0 still=0 sunk=27 float=0 holes=63
 astrid area=3246 loose=27 still=0 sunk=78 float=174 holes=1806
 augustin area=4076 loose=0 still=0 sunk=75 float=0 holes=78
-aurelia area=70 loose=0 still=0 sunk=26 float=14 holes=11278
+aurelia area=306 loose=0 still=0 sunk=26 float=14 holes=11278
 auren area=3598 loose=0 still=169 sunk=19 float=0 holes=7159
 aurex area=15649 loose=88 still=0 sunk=98 float=18 holes=3056
 aveline area=1989 loose=0 still=0 sunk=58 float=0 holes=632
@@ -105,7 +111,7 @@ dace area=626 loose=72 still=116 sunk=12 float=0 holes=6630
 dorian area=309 loose=0 still=44 sunk=12 float=248 holes=8967
 drift area=364 loose=0 still=56 sunk=17 float=0 holes=2123
 dulcie area=1794 loose=0 still=0 sunk=17 float=0 holes=3166
-dunstan area=381 loose=0 still=51 sunk=13 float=16 holes=5606
+dunstan area=551 loose=0 still=51 sunk=13 float=16 holes=5606
 edric area=719 loose=0 still=51 sunk=11 float=0 holes=6436
 elowen area=89 loose=0 still=232 sunk=19 float=0 holes=11477
 ember area=81 loose=0 still=20 sunk=17 float=220 holes=5731
@@ -123,7 +129,7 @@ hartwin area=12478 loose=0 still=0 sunk=80 float=869 holes=2685
 hask area=464 loose=0 still=0 sunk=11 float=16 holes=8062
 hendrick area=442 loose=0 still=0 sunk=20 float=43 holes=15760
 hettie area=96 loose=0 still=0 sunk=15 float=0 holes=3178
-hilde area=126 loose=0 still=0 sunk=25 float=40 holes=9470
+hilde area=565 loose=0 still=0 sunk=25 float=40 holes=9470
 hobb area=312 loose=0 still=49 sunk=12 float=0 holes=4577
 hollis area=1029 loose=0 still=44 sunk=13 float=44 holes=7247
 holt area=5350 loose=39 still=0 sunk=100 float=535 holes=2972
@@ -137,7 +143,7 @@ jasper area=781 loose=0 still=0 sunk=52 float=0 holes=553
 jory area=626 loose=0 still=44 sunk=13 float=20 holes=7575
 juno area=376 loose=0 still=0 sunk=15 float=0 holes=6479
 kaelith area=0 loose=0 still=0 sunk=19 float=0 holes=0
-kaija area=122 loose=0 still=0 sunk=22 float=0 holes=10415
+kaija area=321 loose=0 still=0 sunk=22 float=0 holes=10415
 kaito area=332 loose=0 still=149 sunk=16 float=0 holes=7466
 kasimir area=659 loose=0 still=0 sunk=11 float=0 holes=17103
 kestrel area=122 loose=0 still=20 sunk=23 float=83 holes=10316
@@ -199,7 +205,7 @@ sienna area=89 loose=0 still=232 sunk=17 float=48 holes=11186
 silas area=398 loose=0 still=95 sunk=12 float=84 holes=6331
 solenne area=530 loose=0 still=0 sunk=22 float=0 holes=10353
 sorrel area=626 loose=0 still=44 sunk=13 float=0 holes=7773
-sprig area=96 loose=0 still=0 sunk=20 float=0 holes=4542
+sprig area=293 loose=0 still=0 sunk=20 float=0 holes=4542
 stormbearer area=599 loose=0 still=0 sunk=11 float=0 holes=10350
 tallow area=460 loose=90 still=241 sunk=13 float=0 holes=5150
 talvo area=118 loose=0 still=0 sunk=62 float=0 holes=210

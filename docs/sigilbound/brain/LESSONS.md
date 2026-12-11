@@ -2092,7 +2092,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Cause: the triangle, renderer, particle and light limits were set from build 848's real lines, but that build did not log draw calls or SetPass yet: the PR itself added those counters. Their limits (SetPass 120 / 90 / 60) were written from general phone guidance with no measurement, and the offline test could only check them against lines that had no such fields. Main's real figures are SetPass 153 / 165 / 126 and draws 254 / 214 / 158 (High / Medium / Low).
 - Fix: draws and SetPass are holding lines at the measured worst plus about 20 % (draws 310 / 260 / 190, SetPass 200 / 200 / 150), with the old figures kept as PerfBudgets.SetPassTarget for the batching follow-up (PERF_BUDGETS.md 3d). PerfBudgetTests now checks the lines against that run's real worst lines and requires 13 % or more to spare.
 - Prevention: a limit for a number nobody has measured yet is not a gate. Log the number for one real build first, then set the line from it. A PR that adds a gate proves in a real build that main passes it before it merges (the lead's rule: never merge a gate that fails main), and the offline test carries real lines that include every gated field.
-- Related: L180, L084, L041
+- Related: L227, L084, L041
 - Evidence: run 47498475808 smoke artifact (shots.log, night/shots.log, matrix/*/shots.log); unity/Tests~/PerfBudgetTests.cs Run47498475808
 
 ## L208 - The fit rule's log saw one-line labels only: nav labels and button labels overflowed without a trace
@@ -2122,7 +2122,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Cause: the tool treats the branch being merged as "the PR" and the checked-out branch as the base that keeps its ids. That is right for a PR into a stage and backwards for main into a stage: main's ids are already published and other branches count from them.
 - Fix: `git merge --abort`; then a new branch from origin/main with the stage merged into it (`git checkout -B <tmp> origin/main && git merge --no-ff --no-commit stage/N && node tools/release/lessons-merge.mjs`), so the stage's lessons take the next free ids (L164-L193 -> L179-L208). The result has the old stage tip as a parent, so pushing it to stage/N is a fast-forward.
 - Prevention: to bring main into a stage, always merge the stage into main's tip, never main into the stage, and read the id map the tool prints before committing: ids at or below main's last id must not appear on the left. Until the tool refuses the wrong direction, check `git rev-parse --abbrev-ref HEAD` is the main-based branch first.
-- Related: L013, L179, L209
+- Related: L013, L226, L209
 - Evidence: stage/17 commit 776b2acb (main + stage/17); tools/release/lessons-merge.mjs
 
 ## L211 - Three heroes split out of two stale re-rig PRs: only one change survived its real build
@@ -2426,6 +2426,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: after any UV re-layout, measure the island count, atlas coverage and the share of area under 0.3x the median texel density, and look at a close-up of the most convoluted part (hair, braids, folds) before and after. When a sheet tool renders a GLB outside heroes_hd, check which folder its maps come from.
 - Related: L116, L235, L236, L085, L004
 - Evidence: branch claude/regen-a-5be3d7 (p0_part.mjs, p0_batch.mjs); notes folder regen-a/ (aveline_smartproject_islands.jpg, aveline_braid_fixed.jpg, wystan_sheet_scrambled_after.jpg, wystan_after_own_albedo.jpg)
+
 ## L241 - A Blender round trip of the shared clip file moved Ult_Whirlwind's contact by 2 frames
 - Status: solved
 - Systems: animation, tooling, tests
@@ -2455,7 +2456,6 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: before choreographing a hero, render its idle from the four review cameras and name the prop and the end it leaves the fist from; the reviewer brief names the real props.
 - Related: L008, L004
 - Evidence: scratchpad rev2/*/ review sheets; Fable review batch B (6 PASS, 9 FAIL) and the re-review after the fixes
-
 
 ## L244 - The move gate checked each hero's own clips on every other body
 - Status: solved
@@ -2606,3 +2606,94 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: after a weight change compare folding, tear area and stretch together, hero by hero. One number improving can hide another getting worse. Do not build the same hero twice in parallel.
 - Related: L252, L254
 - Evidence: claude/regen-a-5be3d7, armpits.py, i3d_landmarks_portrait.py; crease_check.mjs is on claude/regen-b-aurex-wip
+
+## L259 - Capes hung like boards in the run: the hero's own travel never reached the spring chains
+- Status: solved
+- Systems: rig-runtime, hero-models, character-td, tests
+- Symptom: gear physics audit (2026-12-05): in a live sweep of all 26 chained heroes every cape swung only 6-7 cm in Jog and barely moved on a hit, though the hero crosses the lane at 2.6 m/s and is pushed 0.2-0.34 m back by a hit. Spinning the hero on the hero page did not swing the cloth either.
+- Cause: SpringBones simulates in the model holder's space (deterministic, matches the previews, L039), and the battle moves the holder itself (run-in, knockback, turns, the page spin). The solver only ever saw the clip's motion inside the holder.
+- Fix: SpringRig.Inertia (0-1 per kind, per hero) and SpringSolver.Carry: each frame SpringBones passes the holder's world move and turn since the last frame, and the simulated tails (and their history) are carried by that share, so cloth trails a run, flicks on a knockback and swings out on a spin. A jump over 0.5 m or 60 degrees in a frame is ignored (spawn, teleport, snap). Kind defaults: cape, hair, small gear 0.8; tail 0.6; skirt 0.5; wings 0.4; ears 0.3.
+- Prevention: SpringTests 6b (off at 0 bit-exact, trails a run, ignores teleports and snapped turns, deterministic, on by default). When a simulation runs in a local space, list every motion of that space (who moves the parent?) and decide which ones the simulation should feel. gear_sim.mjs --carry shows the battle's travel in the previews.
+- Related: L039, L042, L043
+- Evidence: docs/sigilbound/art/GEAR_PHYSICS.md 5.1; shared notes gear-physics/batch1/wick_inertia_sheet_side.jpg (before/after); Core/SpringSolver.cs Carry; Client/SpringBones.cs
+
+## L260 - A tail that curls up off the floor flipped in the floor band, and stood out of the lying body without it
+- Status: solved
+- Systems: rig-runtime, hero-models, character-td
+- Symptom: gear batch 1, Vorgrim's long tail (rig tail_01..06 turned into Tail chain sb_30). With FloorBand (as Talvo's flat tail, which passed) the tail snapped between curled and flattened every few frames in the idle, with a straight bar sticking out of the hip (reviewer FAIL 1). With the plain ground the idle was steady, but in Death01 the curled rest stood up as a stiff hook over his lying body (reviewer FAIL 2). Reverted to the old timer sway.
+- Cause: FloorBand decides per joint, per step, from the head height and the rest direction (L043). Vorgrim's tail rests curled: its joints sit right at the band's edge and their rest directions point up and down along the curl, so the "flat" state toggles as the tail breathes, and each toggle re-aims the joint along the floor. Without the band nothing lays a curled rest down when the body lies.
+- Fix: gear batch 2: SpringRig.LieHeight. The floor rule is off while the chain root is above it (standing, crouching, kneeling: the curl keeps its shape on the plain ground) and holds for every joint of the chain once the root is below it (lying). Vorgrim 10 cm (his root is at 17 cm or more in every standing clip, under the floor when lying), Perpetua 15 cm. Reviewer PASS on both, idle and Death01 checked every 2nd GIF frame. SpringTests 6c.
+- Prevention: FloorBand only for parts whose rest lies flat or hangs straight (capes, fan wings, a tail along the floor). Before putting a floor-resting part on chains, look at its rest shape near the floor from the side, and always review the idle frame by frame (GIF frames, not a 7-frame sheet: the first sheet hid the flip from the builder, the reviewer's GIF check found it).
+- Related: L043, L039, L133
+- Evidence: shared notes gear-physics/batch1/vorgrim_sheet_back.jpg, vorgrim_sheet_side_l.jpg; unity/Tools~/models/physics/overrides.json vorgrim
+
+## L261 - Wing ribs left behind again: two wings, and the ribs were outside the classifier's wing part
+- Status: solved
+- Systems: hero-models, character-td, tooling
+- Symptom: gear batch 1, Kaelith's ragged wings on soft-wing chains: in the first live sweep thin lines stuck out of both wings in Walk, Hit_Chest and Interact (L126's fault on a new hero).
+- Cause: each wing has three ribs that are separate 20-48 vertex pieces rigid on spine_03. physics_rig's "spars" option only looks inside the wing part's mask and adds every rib to the first wing; Kaelith's ribs are outside the classifier's mask and belong to two wings.
+- Fix: physics_rig.py wing option "ribs" (metres): any anchor-rigid piece of at most 200 vertices and at least that long, lying inside a wing piece's bounds (+5 cm), rides that wing. Kaelith: `"wing": {"J": 3, "ribs": 0.15}`, 3 ribs per wing.
+- Prevention: L126's rule stands - before chaining a part list every island around it, not only inside the classifier's mask. gear_sim.mjs shows loose ribs in the first sweep; the roster audit lists the other rigid wings (Aurex, Vaelith, Tilly, Poppy, Astrid).
+- Related: L126, L040, L100
+- Evidence: unity/Tools~/blenderforge/physics_rig.py wing(); shared notes gear-physics/batch1/kaelith_sheet_back.jpg
+
+## L262 - Kaelith's lying wings looked flat in the offline preview and vanished under the floor in the game
+- Status: open
+- Systems: character-td, rig-runtime, tooling
+- Symptom: real build 47519730666 (task=proof, live gear frames): with LieHeight her wings were meant to lie flat on the floor when she lies. The reviewer saw only the two pink leading-edge spars beside her arms; the membranes were gone, even in the 70-degree top view. gear_sim.mjs, running the same solver and settings, shows both membranes flat and visible beside her. The membranes are closed thin solids (faces both ways), so back-face culling does not explain it, and the arena ground is flat (TerrainHeight 0) at the hero's spot.
+- Cause: not found. The preview and the game disagree for this pose; candidates are the order of clips before Death01 (the game's gear pass plays idle, run, strike, hit, then Death01 with a crossfade), the blend between the anchor and the chain in the wing's first 35% (anchor-rigid vertices follow the lying spine under the back), or the holder's floor versus the arena floor.
+- Fix: none yet. Kaelith is held out of the owner batch (overrides.json HELD). Next: pose Death01's end in the editor, orbit (L100), and log the wing vertices' heights against the floor.
+- Prevention: the offline preview is a candidate finder for lying poses, not proof: for any change to how gear lies on the floor, the batch is not done until a real-build top view of the lying pose shows it (the gear pass's death-2-top frame).
+- Related: L100, L260, L043
+- Evidence: shared notes gear-physics/owner-47519730666/frames/*-gear-kaelith-death-2-top.jpg; scratchpad kl2/end.jpg (preview)
+
+## L263 - Two reviews passed capes that sat 3-8 cm inside the legs: nobody looked at the kneel
+- Status: open
+- Systems: character-td, rig-runtime, tests, ci
+- Symptom: gear batch B gave 18 capes gravity so they hang in the idle (the values that had passed on Ulfgar and Lucan). An offline reviewer passed all 18 and a real-build reviewer failed only Ottavia (thigh through the cape in Spear_Thrust). A measure written afterwards showed every one of the 18 with cape cloth 3-8 cm inside the legs in Hit_Kneel and Defeat_Slump, and several in hit and cast clips, where the shipped settings had none.
+- Cause: the review sets were idle, run and death (offline) and the 13 live frames of the gear pass (real build): no kneel, no slump. A cape with no gravity stands off the legs; a hanging cape drapes onto bent legs, and 12 cm calf colliders with 3 bones per chain let the cloth between the joints through. The builder (me) also told the lead "12 heroes are clean inside the rest rule" from a sweep that had only tested six; the full table showed four.
+- Fix: none shipped; the 18 capes stay on the shipped settings. A sweep of 13 settings x 18 heroes over every clip each plays found recipe W (Gravity 1, MaxAngle 16, ThighR 0.22, CalfR 0.24, FootR 0.15) with 0 cloth in the legs, but a fresh reviewer on every clip type failed all 18: the wide colliders push the cape into a tent when the hero kneels, lies or stands with the legs together. Optimising the one number had traded a fault the number sees for one it does not. Kept: `cape_legs.mjs --check` in the checks job with lines from the shipped settings, so a later cape change cannot push cloth into the legs unnoticed.
+- Prevention: a settings change is reviewed on EVERY clip type the hero plays (kneel, slump, hit, strike, cast as well as idle, run, death), front and back; and a fault two reviews can miss gets a number and a gate. A number that reaches 0 still goes to a reviewer: it only sees what it measures. State a count only from the full table, never from a sample.
+- Related: L259, L260, L008, L039
+- Evidence: real build 47547009207; docs/sigilbound/art/cape_legs_baseline.txt; unity/Tools~/models/cape_legs.mjs
+
+## L264 - Leg padding cannot keep a long cape out of a lunging leg: the fix is in the model
+- Status: open
+- Systems: character-td, rig-runtime
+- Symptom: Ottavia's leg shows through her cape in Spear_Thrust and Ult_DashStrike. Rebuilt cape chains (7 strands x 4 joints) with 4.5 cm of leg padding gave 0 cloth in the legs offline, but the cape became a bell, and a dome when she slumps. A middle setting (1.5 cm padding) only partly helped: an independent reviewer still saw the leg in frame 5 of both clips, plus a mild A-line flare and a new raised hem shelf in Defeat_Slump. FAIL.
+- Cause: a single cape panel spans both legs. When one leg swings forward, padding that pushes the cloth clear also holds the cloth off the body in every other pose. No padding value is both clear in the lunge and flat when kneeling or lying.
+- Fix: none in settings. Ottavia stays on the shipped settings. A split or slit cape at the back of each leg goes to her remodel, and Clemence goes to must-fix with the same note (GEAR_PHYSICS.md section 9). Separately, upright-only gravity (GravityFrom/GravityFull) fixed the stiff standing fan on six capes and passed real build 47573480805, because it changes only the standing pose.
+- Prevention: before tuning colliders for a cape-in-leg fault, check whether the cape is one panel across both legs in a lunge. If it is, send it to the model queue instead of sweeping padding. A spring change should touch only the pose it is meant to fix (gate it by pose, as upright gravity does).
+- Related: L263, L039, L008
+- Evidence: real builds 47573480805 and 47563134242; side-session notes gear-physics/ottavia-middle and gearC-real; docs/sigilbound/art/GEAR_PHYSICS.md section 9
+
+## L265 - Cloth cannot follow a body that drops or spins faster than its springs, whatever the settings
+- Status: solved
+- Systems: rig-runtime, character-td
+- Symptom: capes that moved well reared 0.7 m over the back for half a second when a hero fell face down (Ulfgar, Defeat_Slump), and Stormbearer's body cut through his cape in Tempest. Sweeps of stiffness, drag, gravity and inertia only traded the fault for cloth in the legs.
+- Cause: the solver keeps tails where they were and pulls them after the body; the light pull a lying cape needs gives about 0.6 m/s, while the body falls at several m/s and turns 30-50 degrees a step. Inertia only covers the hero's travel through the world, not what the clip does to the chain's bone. In Tempest the clip was also at fault: its pelvis keys turn 182 degrees, snap 271 back in 0.07 s and go on.
+- Fix: SpringRig.GravityLie (a fifth of gravity once the hero lies, and the cloth is carried down with its falling root) and SpringRig.SpinCarry (the cloth follows a share of the clip's own yaw). Both 0 by default, opt-in per hero.
+- Prevention: when a sweep only trades one fault for another, plot the body's own speed (drop and yaw per step) against what the cloth can follow. Before tuning cloth for a spin, check the clip: the hips never reverse mid-turn and no key is more than about 60 degrees from the last.
+- Related: L039
+- Evidence: real build 48716194263; side-session notes gear-physics/ulfgar-cape-rebuild and stormbearer-6x6; Tests~/SpringTests.cs 6f, 6h
+
+## L266 - A flail skinned to the hand is a pole: chains and balls need spring bones, and links turned to interlock
+- Status: open
+- Systems: hero-models, rig-runtime, character-td
+- Symptom: Bastian's ball and chain stuck out straight from his fist in every clip, the links hung apart in the air, and the ball was held up when he lay down (real build 47595434768). On spring bones the ball then never stopped sliding on the floor.
+- Cause: every link and the ball were weighted to hand_r. The links were modelled with the ring facing along the chain, so 1.5 cm discs stood 5 cm apart and never touched. The solver's floor had no friction.
+- Fix: blenderforge/flail_chain.py turns each link so its long side runs along the chain, alternating by a quarter turn, closes the gaps, and hangs links and ball on one Chain-kind spring chain from the grip to the ball's centre. Settings that worked: Stiffness 0.05, Drag 0.2, Gravity 3, JointRadius 0.08 (the ball's), FloorGrip 0.8, Mask 712. Offline review PASS. Not shipped: Bastian's body is queued for a rebuild; use the tool on the new one (branch claude/gear-bastian-chain).
+- Prevention: anything that hangs from a hand (flail, censer, lantern, keys) gets spring bones when the hero is rigged, and its links are checked for contact in the rest pose. The chain gets shorter when the links interlock (Bastian 0.63 to 0.44 m): model a few more links.
+- Related: L039
+- Evidence: side-session notes gear-physics/bastian-flail; claude/gear-bastian-chain 612591af
+
+## L267 - A cloth rule that switches on and off makes the cloth twitch: ease every push, and test that it comes to rest
+- Status: open
+- Systems: rig-runtime, character-td
+- Symptom: full-ring gowns (Seraphine, Kaelith) kept the legs inside, but the skirt jumped up to 20 cm for one frame, every 5 frames in a kneel and all through an idle. Two reviews of contact sheets passed it.
+- Cause: four rules that switched instead of easing. The floor push on a hem that only brushed the floor; the leg hold past the end of a leg; a push that let go the moment the cloth rose clear of a lying shin, so it fell back and started again; a length limit that rounded down cloth nobody was pushing. Later two more: a push stepped towards its target overshot, because pushing a nearly level joint also lifts it to where the legs ask for less; and a front hem under a falling hero changed sides in one frame, because outward pointed into the floor.
+- Fix: SpringSolver.HoldLegs eases the floor contact in over 4 cm, fades past a leg's end, builds fast and lets go slowly, and limits only what it pushes. Tests~/SpringTests.cs 6j holds a kneel and fails if any joint still moves 1 cm a frame (10.8 before, 0.0 now). The push is solved for (the smallest that clears the legs where it leaves the joint), runs along the floor towards the feet once she lies, and no held joint turns faster than 4 m/s; 6j also plays a kneel over a flat shin and a fall (the old rule turned the hem right round in one frame).
+  A third review then found both gowns standing open like a bell when they died on their backs: every rule only pushed cloth outwards. As the legs leave the vertical the gown now closes round them (half way each step), tight at the shins and looser at the thighs (one tight margin for both let the hip through).
+- Prevention: a new solver rule must be continuous in the cloth's position. Hold a still pose for several seconds and measure the largest move per frame: it has to reach zero. When it does not, find the rule; do not raise the limit. Measure every frame: a check on every sixth frame missed a knee that showed for four. Reviewers compare consecutive frames with numbers, not only contact sheets.
+- Related: L039 L232
+- Evidence: side-session notes gear-physics/gowns v2 to v8; PR #223
