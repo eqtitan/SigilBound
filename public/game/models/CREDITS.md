@@ -122,6 +122,12 @@ Her body, cape, pomegranate and seed-blade images were generated with Google's G
 (`unity/Tools~/blenderforge/build_ashmira.sh`). The tail is built in code. Prompts are in
 `docs/sigilbound/art/concepts_new/ashmira/`; cut-outs and raw meshes are in `unity/Tools~/artgen/sources/ashmira/`.
 The model is the project's own art.
+Close-up detail pass (2026-12-05): renders of her own model were repainted with Google's Gemini image model
+(`gemini-2.5-flash-image`, her own portrait as the style reference) and projected back onto her shipped UVs with
+`unity/Tools~/models/project_paint.mjs` (detail only; her palette comes from her shipped albedo). The prompts and the
+2048 master are in `unity/Tools~/artgen/sources/ashmira/closeup/`. Her gold eyes are drawn in code (`paint_irises.py`) and projected the same way.
+Cape (2026-12-05): regenerated from her portrait with Google's Gemini image model and turned into a mesh with fal.ai
+**`fal-ai/trellis`** (TRELLIS, Microsoft, **MIT licence**); sources in `unity/Tools~/artgen/sources/ashmira/cape2/`.
 
 ## Gloam Barrowgate (original hero, 2026-11-29)
 
