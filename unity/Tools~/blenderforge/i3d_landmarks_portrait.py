@@ -35,7 +35,8 @@ def _limb(a, b, r, skip=0.07):
 
 
 def _legs(hip, knee_l, knee_r, ank_l, ank_r, toe_l, toe_r):
-    return {"hip_l": (hip[0], hip[1]), "hip_r": (-hip[0], hip[1]), "knee_l": knee_l, "knee_r": knee_r,
+    # hip (x, z) or (x, y, z): pin y under a tunic or coat, whose cross-section pulls the joint to its front (Wynn, Seraphine)
+    return {"hip_l": tuple(hip), "hip_r": (-hip[0],) + tuple(hip[1:]), "knee_l": knee_l, "knee_r": knee_r,
             "ankle_l": ank_l, "ankle_r": ank_r, "toe_l": toe_l, "toe_r": toe_r}
 
 
@@ -570,9 +571,10 @@ BATCH["wynn"] = {**_STD,
     # arms on their measured centres; the collarbone level with it (clav_z)
     "joints": _hum((0.98, 1.08, 1.20, 1.34, 1.55, 1.64, 1.86), (0.20, 1.38),
                    ((0.301, 0.037, 1.18), (0.353, -0.024, 0.97), (0.377, -0.038, 0.86)), ((-0.301, 0.037, 1.18), (-0.350, -0.026, 0.97), (-0.376, -0.037, 0.86)),
-                   (0.09, 0.92), ((0.14, 0.50), (-0.14, 0.50)), ((0.22, 0.0, 0.10), (-0.22, 0.0, 0.10)), ((0.23, -0.15, 0.02), (-0.23, -0.15, 0.02))),
+                   (0.105, 0.0, 0.92), ((0.150, 0.065, 0.50), (-0.150, 0.065, 0.50)), ((0.22, 0.0, 0.10), (-0.22, 0.0, 0.10)), ((0.23, -0.15, 0.02), (-0.23, -0.15, 0.02))),
     "clav_z": 1.40,
     "blend": [("pelvis", _ramp(0.84, 1.08, 0.5), lambda p: 0.82 < p.z < 1.08 and abs(p.x) < 0.24)],   # the tunic skirt over the thighs
+    "soften": (0.03, 0.18, 0.10),   # weights spread by surface distance (armpits.py, regen-b): every test pose under 0.5% stretch
     "glow_hue": (400, 400)}
 LANDMARKS.update(BATCH)
 
@@ -582,10 +584,11 @@ LANDMARKS.update(BATCH)
 BATCH["azura"] = {**_STD,
     "tear": 99.0, "split_limbs": False, "fill_holes": False, "arm_reach": None,
     # trunk laid like the clip library (TRIPO_RIG_STANDARD lean gate, 2026-12-10): read off the body it was 11-32 degrees off
-    "joints": {**_hum((0.98, 1.08, 1.20, 1.33, 1.52, 1.60, 1.88), (0.19, 1.45),
+    "joints": {**_hum((0.98, 1.08, 1.20, 1.33, 1.52, 1.60, 1.88), (0.17, 1.38),
                    ((0.208, 0.020, 1.16), (0.293, -0.042, 0.97), (0.316, -0.066, 0.86)), ((-0.218, 0.010, 1.16), (-0.303, -0.047, 0.97), (-0.312, -0.070, 0.86)),   # the arms' own centres (2026-12-10: elbows and hands sat 4-6 cm outside the arm)
                    (0.08, 0.92), ((0.06, 0.52), (-0.16, 0.52)), ((0.10, 0.0, 0.10), (-0.22, 0.0, 0.10)), ((0.11, -0.15, 0.02), (-0.24, -0.15, 0.02))),
                **_libspine((0.98, 1.08, 1.2, 1.33, 1.52, 1.6, 1.88), -0.06, pelvis=16.4)},
+    "clav_z": 1.40,   # shoulder at (0.17, 1.38), under the arm's centre, collarbone level (2026-12-11): all ten test poses under 0.5% stretch (four failed at 1.45)
     "rigid": [("Head", lambda p: p.z > 1.56)],   # head, crown and the hair on the skull
     # The long hair down her back goes with the chest only between her shoulder blades (share rising to 0.8 from z 1.08 to
     # 1.35, fading out to the head at 1.56). Its lower end, and the dress under it, go with the pelvis like the rest of
@@ -602,6 +605,7 @@ BATCH["azura"] = {**_STD,
     # (round-5 motion review: a thorn under each elbow in every cast frame)
     "strip": [(("pelvis", "thigh_l", "thigh_r", "spine_01"), lambda p: 0.80 < p.z < 1.40 and (abs(p.x) > 0.195 or (abs(p.x) > 0.165 and p.z > 1.08))),   # above the hip flare her waist is under 0.16 wide: the inner elbows sit at 0.17-0.20
               (("pelvis", "thigh_l", "thigh_r"), lambda p: abs(p.x) > 0.148 and 1.10 < p.z < 1.40)],
+    "soften": (0.03, 0.18, 0.10),   # weights spread by surface distance (armpits.py, regen-b): every test pose under 0.5% stretch
     "glow_hue": (180, 220)}
 BATCH["seraphine"] = {**_STD,
     # REGENERATED 2026-12-05 (regen worker A, route b): the hooded bell-saint in a fitted ivory robe top, gold sash, short
@@ -610,15 +614,17 @@ BATCH["seraphine"] = {**_STD,
     # P0-body rig recipe (HERO_PIPELINE P0 step 0).
     "tear": 99.0, "split_limbs": False, "fill_holes": False, "arm_reach": None,
     # trunk laid like the clip library (TRIPO_RIG_STANDARD lean gate, 2026-12-10): read off the body it was 11-32 degrees off
-    "joints": {**_hum((0.96, 1.06, 1.18, 1.31, 1.50, 1.58, 1.85), (0.16, 1.42),
+    "joints": {**_hum((0.96, 1.06, 1.18, 1.31, 1.50, 1.58, 1.85), (0.16, 1.39),
                    ((0.29, 0.02, 1.18), (0.41, 0.02, 0.97), (0.48, 0.02, 0.86)), ((-0.29, 0.02, 1.18), (-0.41, 0.02, 0.97), (-0.48, 0.02, 0.86)),
-                   (0.09, 0.92), ((0.15, 0.47), (-0.15, 0.47)), ((0.18, 0.0, 0.10), (-0.18, 0.0, 0.10)), ((0.19, -0.14, 0.02), (-0.19, -0.14, 0.02))),
+                   (0.105, 0.0, 0.92), ((0.147, 0.030, 0.47), (-0.147, 0.030, 0.47)), ((0.18, 0.0, 0.10), (-0.18, 0.0, 0.10)), ((0.19, -0.14, 0.02), (-0.19, -0.14, 0.02))),
                **_libspine((0.96, 1.06, 1.18, 1.31, 1.5, 1.58, 1.85), -0.02, pelvis=16.4)},
+    "clav_z": 1.41,
     "rigid": [("Head", lambda p: p.z > 1.60 and abs(p.x) < 0.15)],   # head, circlet and the hood over the skull
     # the hood's lower edge round the neck follows the head part-way, so it neither tears from the head nor sticks to
     # the shoulders; the short tunic under the gown goes with the pelvis (it is hidden by the gown's waist ring)
     "blend": [("Head", _ramp(1.60, 1.47, 0.6), lambda p: 1.47 < p.z <= 1.60 and abs(p.x) < 0.17),
               ("pelvis", _ramp(0.80, 1.12, 0.6), lambda p: 0.78 < p.z < 1.12 and abs(p.x) < 0.24)],
+    "soften": (0.03, 0.18, 0.10),   # weights spread by surface distance (armpits.py, regen-b): every test pose under 0.5% stretch
     "glow_hue": (400, 400)}
 BATCH["kaelith"] = {**_STD,
     # REGENERATED 2026-12-05 (regen worker A, route b): the dark sorceress in a fitted purple bodice, leggings and boots,
@@ -642,5 +648,6 @@ BATCH["kaelith"] = {**_STD,
     # fist, accessory_attach fist_r) takes its place
     "trim": [lambda p: p.x < -0.235 and 0.70 < p.z < 1.015],   # r3: cut inside the cuff (at 0.94 the heel of her hand and thumb stayed as a wedge by the fist); r2: her fingers reach in to x -0.25 (at -0.28 they poked out of the fist)
     "trim_cap": lambda p: p.x < -0.22 and 0.70 < p.z < 1.08,   # hand height only (r2: without the floor the trim cut her right boot)
+    "soften": (0.03, 0.18, 0.10),   # weights spread by surface distance (armpits.py, regen-b): every test pose under 0.5% stretch
     "glow_hue": (400, 400)}
 LANDMARKS.update(BATCH)

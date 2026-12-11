@@ -20,6 +20,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import ubc_parts as P  # noqa: E402
 import importlib  # noqa: E402
+import armpits  # noqa: E402  (opt-in: "armpits" and "soften" in a hero's landmarks; regen-b, claude/regen-b-silas-trunk)
 import i3d_legs  # noqa: E402  (opt-in digitigrade legs: "legs": "digitigrade" in a hero's landmarks)
 # landmark tables: i3d_landmarks (the new heroes), i3d_landmarks_portrait (roster heroes remodelled from their
 # portraits) and i3d_landmarks_titan (the Titan), whichever this branch carries
@@ -60,6 +61,11 @@ def main():
     ap.add_argument("--out", required=True); ap.add_argument("--blend", default="")
     a = ap.parse_args(sys.argv[sys.argv.index("--") + 1:])
     L = LANDMARKS[a.hero]
+    if os.environ.get("SB_SHOULDER"):   # testing only: try a shoulder "x,z" (collarbone level with it) without editing the landmarks
+        sx, sz = (float(v) for v in os.environ["SB_SHOULDER"].split(","))
+        L = {**L, "joints": {**L["joints"], "shoulder_l": (sx, sz), "shoulder_r": (-sx, sz)}, "clav_z": sz + 0.02}
+    if os.environ.get("SB_SOFTEN"): L = {**L, "soften": tuple(float(v) for v in os.environ["SB_SOFTEN"].split(","))}   # testing only
+    if os.environ.get("SB_ARMPITS"): L = {**L, "armpits": float(os.environ["SB_ARMPITS"])}   # testing only
     bpy.ops.wm.open_mainfile(filepath=a.clean)
     body = bpy.data.objects["Body"]
     # optional mesh trims (generator guesses to drop)
@@ -112,6 +118,8 @@ def main():
         body.select_set(True); bpy.context.view_layer.objects.active = body
         d = body.modifiers.new("Dec", "DECIMATE"); d.ratio = cap / n
         bpy.ops.object.modifier_apply(modifier="Dec")
+    # "armpits": metres under the shoulder joint - the sleeve fused to the ribs is cut free up to there and both sides closed
+    if L.get("armpits"): armpits.cut(body, L["joints"]["shoulder_l"], L["joints"]["elbow_l"], under=L["armpits"])
     # texture fixes for generator guesses (recolour masks are UV triangles of faces picked in the mesh's pose)
     recol = []
     if L.get("recolor"):
@@ -377,6 +385,8 @@ def main():
     if stripped: print(f"[i3d] {a.hero}: stripped stray weights from {stripped} vertices")
     print(f"[i3d] {a.hero}: heat-filled {filled}, rigid {forced}, blended {soft}")
 
+    # "soften": (everywhere, shoulders, hips) radii in metres - the weights spread by surface distance (armpits.py)
+    if L.get("soften"): armpits.soften(body, L["soften"], J)
     # --- pose A2 back to A1's rest and apply: the mesh moves into the T-pose ---
     for o in bpy.context.selected_objects: o.select_set(False)
     bpy.context.view_layer.objects.active = A2; A2.select_set(True)
