@@ -2357,7 +2357,27 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L001
 - Evidence: unity/Assets/Sigilbound/Client/ShotsMode.cs (boss-heal), Vfx.cs ClearNumbers; layout shots.log of run 47587706038
 
-## L234 - A clean main merge still failed the suite: main's new ratchet counted the branch's strings, and both sides' quick runners stayed
+## L234 - The smoke tour's 2400 s limit cut off a healthy tour: GitHub's runners differ 1.7x on the same work
+- Status: solved
+- Systems: ci
+- Symptom: run 47567722779 (floors) failed its smoke step after 45.9 minutes: "stopping the player: time limit of 2400 s" inside the maps pass, with only the LOD, face and low-tier passes left. No stall lines. The same day the slowest passing tour used 2274 s (95% of the limit), and main's tour was about to grow by the arena-life shots.
+- Cause: runner speed, not a hang. On 2026-12-05 the fixed battle layout tour took 146 s on the fastest runner and 246 s on the slowest, and one branch ran an identical main tour (1474 frames, 1 clip hero) in 1638 s and in 2037 s. Content adds to it: 1 to 24 clip heroes and extra shots move the tour by about 25% on one runner. The 2400 s limit was sized on a median runner (main: 1868 s), which leaves a slow runner about 7%.
+- Fix: the player limit is 3300 s (3900 s with the scene tour) and the smoke step's timeout 75 minutes. A hung tour never waits that long: tools/unity-run-watched.sh stops a stalled main thread after 4 minutes and a stuck tour after 10. A tour past 80% of its limit writes a warning on the run page. Proofs use the short tour (L223) and stay far from the limit.
+- Prevention: CiWorkflowTests pins the limits (main tour at least 3300 s, scenes at least 10 minutes more, the step at least 10 minutes over that) and the 80% warning. Size a time limit on the slowest runner seen, not the median: use a fixed-content step (the battle layout tour) as the speed gauge. The lasting fix is to split the whole tour over two jobs (planned).
+- Related: L045, L128, L223
+- Evidence: 88 smoke steps and 9 job logs of 2026-12-05 (runs 47567722779, 1350, 1200 and 1383 of art/home-titan); .github/workflows/sigilbound-unity.yml smoke step
+
+## L235 - The whole smoke tour ran as one 28-minute player: its two halves now run side by side
+- Status: solved
+- Systems: ci
+- Symptom: after the display matrix and the layout and phone tours had their own jobs (L221, L223), a build's longest job was still the whole smoke tour in linux-preview: a median of 28 minutes, up to 38 on a slow runner, and once cut off by its limit (L234). Every stage candidate and main build waited for it.
+- Cause: one player ran everything in sequence: what the game shows (screens, gallery, battles, story, skies, Titan) and how it moves (beat, pilot, moves, capes, puzzle, forms, clip check, maps, LOD, faces, low tier). The second part needs nothing from the first but the same fresh game.
+- Fix: `-sbShotsHalf=screens|motion` (ShotsMode.ScreensTour / MotionTour; without it the tour runs both, as before). linux-preview shoots the screens half; the `motion-tour` job waits for linux-preview's build like display-matrix and shoots the motion half on its own runner. tools/unity-smoke-check.sh reads "SBHALF" and asks the screens half for the budget and pose lines, the motion half for each of its passes (beat, moves, capes, clip check), so a pass that did not run fails. The publish needs both (`motion-tour.outputs.motion`). A short proof tour has no motion job.
+- Prevention: CiWorkflowTests: the two halves cover every pass between them, the motion job starts with linux-preview and never after it, it is skipped only for a short proof tour, and nothing is published unless it passed. When a gate is split over jobs, each part must require its own lines (a missing pass is a failure, not a quiet pass), and the publish must name every part.
+- Related: L016, L221, L223, L234
+- Evidence: run 47586142499 (whole tour, both halves green): 30.6 minutes for the run, screens half 7.0, motion half 22.0, display matrix 26.1 (a whole-tour run on the stage before: 37.3). Run 47582924451, the first try, also found a tour flake: on a fast runner the story-storm-6 shot was the Defeat panel (the 3x speed left over from the result shot wiped the level-2 team inside the real-time wait) and its SetPass count failed the budget gate; the story and lair shots now run at 1x with a team that stands (ShotsMode.HoldTheLine). .github/workflows/sigilbound-unity.yml motion-tour; Client/ShotsMode.cs HalfArg, ScreensTour, MotionTour; tools/unity-smoke-check.sh
+
+## L236 - A clean main merge still failed the suite: main's new ratchet counted the branch's strings, and both sides' quick runners stayed
 - Status: solved
 - Systems: tests, process
 - Symptom: merging main 21ab21e4 into #143 (Hunts) and #149 (Lantern Market), both green before, left only "keep both" conflicts, yet the suite failed: "370 player-facing literals still written straight into Ui/Toast calls (ratchet 360)" (364 on #149), and balance-paths.txt "doubled: Core/LiveOps.cs". Program.cs also had two `-- liveops` and two `-- retention` quick runners; the first one returns, so the branch's copy (which added HuntTests and MarketTests) never ran, and no check noticed.
