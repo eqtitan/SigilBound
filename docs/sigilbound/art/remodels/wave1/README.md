@@ -71,3 +71,5 @@ Hask, Pell and Mira ship with main's models again (both gates of run 48819063030
 Mira throws loose scraps and her shield forearm breaks in Sword_Attack and Death01; the ground shows through Hask's waist in Sword_Attack.
 The new models are in git at ce16c970 (heroes_hd, plus the overrides, face_rig, face_lock, tear_baseline and BodyColliderData lines); their
 sources stay in `unity/Tools~/artgen/sources/`. Pell returns with the sunk-body fix (#222), Mira and Hask after a repair.
+Ysolde and Wren followed the same day: Ysolde's thigh parts from her body in Run and Death01, Wren's boots float with no shins under the robe in
+the same clips (main's are whole). Their new models are in git at 080d76ca, with the RigProfiles line for Ysolde's second flail.

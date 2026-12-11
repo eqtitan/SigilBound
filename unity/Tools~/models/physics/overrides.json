@@ -347,17 +347,6 @@
   "verdict": "pending (AAA rollout, Epic batch 3: live editor sweep and a real build)",
   "note": "her 2 m fan wings are one low-poly piece (109 welded vertices, under the classifier's 150 floor), rigid on spine_03: they swung over her head and sank under the floor in Death01. Picked by box, one soft-wing chain per side (split_x), not tucked (the halves share the middle seam, which stays on spine_03)"
  },
- "ysolde": {
-  "chains": [],
-  "tool": "accessory_attach.py",
-  "verdict": "no cloth chains (classified 2026-12-04; offline sweep done, springs judged in the real build)",
-  "note": "remodel wave 1 2026-12-04 (separate parts): two chain flails, handles rigid on the hands, each with a 10-link procedural iron chain on its own Chain-kind spring chain (sb_64, sb_65; accessory_attach.py :lash). The split skirt is fused to the legs: no cloth chains."
- },
- "wren": {
-  "chains": [],
-  "verdict": "no cloth chains (classified 2026-12-04; offline sweep done, springs judged in the real build)",
-  "note": "remodel wave 1 2026-12-04 (separate parts): the habit is fused from the hips to mid-calf: graded pelvis share and the hem freed from the boots (i3d_landmarks_portrait BATCH wren), no chains (gowns tore on chains, L018). Crook and lantern rigid on the hands."
- },
  "fennick": {
   "chains": [],
   "verdict": "no cloth chains (classified 2026-12-04; offline sweep done, springs judged in the real build)",

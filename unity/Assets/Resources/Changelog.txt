@@ -69,11 +69,6 @@ fix: Marrow, Fennick, Astrid and Caspian are rebuilt from their portraits: no mo
 fix: Fennick's rocket pack and Astrid's wings sit on their backs as solid pieces, and Astrid's wings sway as she moves.
 fix: Marrow's broken pillar, Caspian's trident and Fennick's firework pole are held firmly in their hands.
 
-## 2026-12-11 | Ysolde and Wren remade from their portraits
-new: Ysolde and Wren are rebuilt from their portraits with far more detail, and their faces blink.
-change: Ysolde fights with two chain flails, as on her card.
-fix: Their weapons stay in their hands.
-
 ## 2026-12-11 | Brighter battles and a new Sigil Forge
 change: Battles have a bright, warm key light, real shadows and a lighter floor, so heroes stand out.
 change: Dark heroes like Ulfgar, Morwenna and Vex keep a light edge and readable outfits at dusk and in dark lairs.

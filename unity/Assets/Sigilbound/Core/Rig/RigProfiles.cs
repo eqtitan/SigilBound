@@ -157,7 +157,7 @@ namespace Sigilbound.Core
         public static readonly Dictionary<string, RigProfile> Table = new Dictionary<string, RigProfile>
         {
             // remodel wave 1 (2026-12-04, parts build): a chain flail in each fist, each chain on its own Chain-kind spring (sb_64, sb_65)
-            ["ysolde"] = P("ysolde", SkeletonKind.Biped, GaitStyle.Light, p => { p.Rigid.Add(new RigidSpec(RigidKind.Weapon, "hand_r")); p.Rigid.Add(new RigidSpec(RigidKind.Weapon, "hand_l")); }),
+            ["ysolde"] = P("ysolde", SkeletonKind.Biped, GaitStyle.Light, p => p.Rigid.Add(new RigidSpec(RigidKind.Weapon, "hand_r"))),
             ["augustin"] = P("augustin", SkeletonKind.Biped, GaitStyle.Regal, p => { p.GaitAmount = 1.2f; p.Girth = 1.15f; p.Rigid.Add(new RigidSpec(RigidKind.Weapon, "hand_r")); }),
             // new hero built on the library (parts build, 2026-12-02): pomegranate / seed-blade on the form swap bones acc_form1/2 under hand_r
             ["ashmira"] = P("ashmira", SkeletonKind.Biped, GaitStyle.Regal, p => { p.GaitAmount = 1.1f; p.Rigid.Add(new RigidSpec(RigidKind.Weapon, "hand_r")); }),
