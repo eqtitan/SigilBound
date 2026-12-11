@@ -100,6 +100,9 @@ node acc_bone.mjs "$W/t1/t2.glb" "$W/t1/t3.glb" spine_02 acc_quiver h:0.7 | tail
 node acc_bone.mjs "$W/t1/t3.glb" "$W/final/SB_Hero_wynn_HD.glb" spine_03 acc_falcon bottom | tail -1
 
 # 7. compress and check
+# light weight smoothing at the shoulders and hips (picked with pose_reach.mjs; no shoulder ramp: it made every arm pose worse)
+mv "$W/final/SB_Hero_wynn_HD.glb" "$W/t1/t4.glb"
+node weight_relax.mjs "$W/t1/t4.glb" "$W/final/SB_Hero_wynn_HD.glb" --ramp "-1,9" --smooth 3 --hips 8 | tail -1
 node compress-hd.mjs "$W/final" | tail -1
 node solid_check.mjs "$W/final/SB_Hero_wynn_HD.glb" | cut -c1-80
 node tear_check.mjs "$W/final/SB_Hero_wynn_HD.glb" | grep TEAR

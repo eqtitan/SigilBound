@@ -565,9 +565,13 @@ BATCH["wynn"] = {**_STD,
     # v2 body (wynn_body_v2.glb, P0 fast path: the generator's own mesh, turned -90 deg to face -Y): v1 failed both Fable
     # reviews (fist fused to the tunic hem, a grey slab quiver, dark baked shards). The quiver is now its own part (back).
     "tear": 99.0, "split_limbs": False, "fill_holes": False, "arm_reach": None,
-    "joints": _hum((0.98, 1.08, 1.20, 1.34, 1.55, 1.64, 1.86), (0.22, 1.48),
-                   ((0.30, 0.02, 1.18), (0.35, 0.0, 0.97), (0.37, -0.02, 0.86)), ((-0.30, 0.02, 1.18), (-0.35, 0.0, 0.97), (-0.37, -0.02, 0.86)),
+    # shoulder at (0.20, 1.38), 6 cm under the arm's centre (2026-12-11): at (0.22, 1.48) the pivot sat near the top of the
+    # arm, the skin under and behind it swung 13 cm out, and 8 of the 10 test poses stretched (3.1% of him in his own idle);
+    # arms on their measured centres; the collarbone level with it (clav_z)
+    "joints": _hum((0.98, 1.08, 1.20, 1.34, 1.55, 1.64, 1.86), (0.20, 1.38),
+                   ((0.301, 0.037, 1.18), (0.353, -0.024, 0.97), (0.377, -0.038, 0.86)), ((-0.301, 0.037, 1.18), (-0.350, -0.026, 0.97), (-0.376, -0.037, 0.86)),
                    (0.09, 0.92), ((0.14, 0.50), (-0.14, 0.50)), ((0.22, 0.0, 0.10), (-0.22, 0.0, 0.10)), ((0.23, -0.15, 0.02), (-0.23, -0.15, 0.02))),
+    "clav_z": 1.40,
     "blend": [("pelvis", _ramp(0.84, 1.08, 0.5), lambda p: 0.82 < p.z < 1.08 and abs(p.x) < 0.24)],   # the tunic skirt over the thighs
     "glow_hue": (400, 400)}
 LANDMARKS.update(BATCH)
