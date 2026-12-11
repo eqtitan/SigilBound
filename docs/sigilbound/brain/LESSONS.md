@@ -2477,3 +2477,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: floor_check.mjs measures the deepest point under the floor per clip, on the hero's own mesh. Depth left on one hero only is that hero's rig: Stormbearer still tips 12 cm in his spin because his pelvis rests 16 degrees off the library's and RigExtras corrects it in world axes (D * q), so the correction does not turn with him.
 - Related: L244, L241
 - Evidence: claude/action-sets-916fd3, floor_check.mjs
+
+## L246 - A cape's swing limit kept it in the way of the leg in a hero's own moves
+- Status: solved
+- Systems: character-td, rig-runtime, animation
+- Symptom: build 48791632652, Ashmira seen from behind: her back leg came through the cape in RisingCut and Pyre. The shared clips were clean and every gate was green.
+- Cause: MaxAngle 12 stops the cloth 12 degrees from its rest, and a leg kicked far back needs more than that. Wider leg colliders alone left 14 cm. The setting was tuned on shared clips before her own moves existed.
+- Fix: MaxAngle 25 with CalfR and ThighR 0.20: 37.6 cm to 0 in Pyre, 26 cm to 0.5 in RisingCut, 0 in SeedBlade; idle and death unchanged. At 70 degrees the cape flipped over her back on the landing.
+- Prevention: when a hero gets new moves, run `cape_sim.mjs HERO --clips <her clips> --secs 1.4 --frames 15` again, then look at the drawn cloth: a zero count alone also passes a cape that flies up.
+- Related: L204, L238
+- Evidence: run 48791632652; SpringRigs ashmira:cape
