@@ -84,6 +84,10 @@ namespace Sigilbound.Core
         // Ground clamp (RigProfile.GroundClamp): which body colliders may not go below the floor (the trunk, head and arms;
         // not the legs, whose knees and feet are meant to touch it) and how far the hips are lifted for the lowest of them.
         public static bool ClampsGround(string colliderName) => (Group(colliderName) & (BodyGroup.Head | BodyGroup.Neck | BodyGroup.Torso | BodyGroup.Hips | BodyGroup.Arms | BodyGroup.Forearms)) != 0;
+        public static bool ClampsTrunk(string colliderName) => (Group(colliderName) & (BodyGroup.Head | BodyGroup.Neck | BodyGroup.Torso | BodyGroup.Hips)) != 0;
+        // RigProfile.ClampLying: the lift grows with how far the trunk itself is under (three times as fast, up to the full lift), so a
+        // kneel with a low arm lifts nothing and a fall has no jump in it. faceUp: 1 lying on the back, 0 face down (ClampFaceUp).
+        public static float LyingLift(float lowestBottom, float lowestTrunk, float faceUp = 1f) => System.Math.Min(GroundLift(lowestBottom), 3f * GroundLift(lowestTrunk)) * System.Math.Max(0f, System.Math.Min(1f, faceUp));
         public static float GroundLift(float lowestBottom) => lowestBottom < 0f && lowestBottom > -2f ? -lowestBottom : 0f;
 
         public static float SkeletonGirth(SkeletonKind k) => k == SkeletonKind.Brute ? 1.45f : 1f;

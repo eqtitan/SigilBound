@@ -64,6 +64,7 @@ namespace Sigilbound.Core
         // Physics standard (Core/Rig/RigPhysics.cs): body colliders from the skeleton, chains for what should move,
         // rigid binding for weapons, shields and headgear.
         public float Girth = 1f;                            // collider girth on top of the skeleton's (RigPhysics.SkeletonGirth)
+        public bool ClampLying, ClampFaceUp;               // ClampLying: the clamp only lifts a body whose trunk is down (a kneel's low arm does not); ClampFaceUp: and only face up
         public bool GroundClamp;                            // lift the hips so the trunk never sinks through the floor (BodyPhysics; brutes)
         public readonly List<ChainSpec> Chains = new List<ChainSpec>();
         public readonly List<RigidSpec> Rigid = new List<RigidSpec>();
@@ -154,12 +155,13 @@ namespace Sigilbound.Core
         public static readonly Dictionary<string, RigProfile> Table = new Dictionary<string, RigProfile>
         {
             ["ysolde"] = P("ysolde", SkeletonKind.Biped, GaitStyle.Light, p => p.Rigid.Add(new RigidSpec(RigidKind.Weapon, "hand_r"))),
-            ["augustin"] = P("augustin", SkeletonKind.Biped, GaitStyle.Regal, p => { p.GaitAmount = 1.2f; p.Girth = 1.15f; p.Rigid.Add(new RigidSpec(RigidKind.Weapon, "hand_r")); }),
+            ["augustin"] = P("augustin", SkeletonKind.Biped, GaitStyle.Regal, p => { p.GaitAmount = 1.2f; p.Girth = 1.15f; p.GroundClamp = p.ClampLying = true; p.Rigid.Add(new RigidSpec(RigidKind.Weapon, "hand_r")); }),
             // new hero built on the library (parts build, 2026-12-02): pomegranate / seed-blade on the form swap bones acc_form1/2 under hand_r
-            ["ashmira"] = P("ashmira", SkeletonKind.Biped, GaitStyle.Regal, p => { p.GaitAmount = 1.1f; p.Rigid.Add(new RigidSpec(RigidKind.Weapon, "hand_r")); }),
-            ["corran"] = P("corran", SkeletonKind.BipedDigitigrade, GaitStyle.Light, p => { p.HockFold = 0.6f; p.GaitAmount = 0.8f; p.Rigid.Add(new RigidSpec(RigidKind.Weapon, "hand_r")); }),
+            ["ashmira"] = P("ashmira", SkeletonKind.Biped, GaitStyle.Regal, p => { p.GaitAmount = 1.1f; p.GroundClamp = p.ClampLying = true; p.Rigid.Add(new RigidSpec(RigidKind.Weapon, "hand_r")); }),
+            ["corran"] = P("corran", SkeletonKind.BipedDigitigrade, GaitStyle.Light, p => { p.HockFold = 0.6f; p.GaitAmount = 0.8f; p.GroundClamp = p.ClampLying = true; p.Rigid.Add(new RigidSpec(RigidKind.Weapon, "hand_r")); }),
             ["nyssa"] = P("nyssa", SkeletonKind.Biped, GaitStyle.Light, p =>
             {
+                p.GroundClamp = p.ClampLying = true;
                 p.Addons.Add(new AddonChain { Kind = AddonKind.Wings, Bones = new[] { "wing_l", "wing_r" }, Amplitude = 14f, Frequency = 1.4f });
                 // soft wings: each wing bone lags and swings on top of its flutter, kept off the body by the colliders
                 p.Chains.Add(new ChainSpec { Kind = ChainKind.SoftWings, Bones = new[] { "wing_l" }, Stiffness = 0.9f, Drag = 0.3f, Gravity = 0.05f, Radius = 0.05f, TipLength = 0.35f });
@@ -201,8 +203,9 @@ namespace Sigilbound.Core
         {
             var t = Of(id);
             var p = new RigProfile { Id = id, Skeleton = t != null && t.Skeleton == SkeletonKind.Brute ? SkeletonKind.Brute : SkeletonKind.Biped, Gait = GaitStyle.Neutral };
-            if (t != null) { p.Girth = t.Girth; p.GroundClamp = t.GroundClamp; }
+            if (t != null) { p.Girth = t.Girth; p.GroundClamp = t.GroundClamp; p.ClampLying = t.ClampLying; }
             if (LegacyGroundClamp.Contains(id)) p.GroundClamp = true;
+            else if (SunkWhenLying.Contains(id)) { p.GroundClamp = true; p.ClampLying = true; p.ClampFaceUp = BackBulk.Contains(id); }
             return p;
         }
 
@@ -219,6 +222,16 @@ namespace Sigilbound.Core
         // under the floor and the rim left above it read as a panel stretched to a point past the feet (run 47271299069); the
         // clamp lifts the body onto its colliders (offline 4-10%). Gown chains were tried again and let the legs out (L018).
         // holt (from #82, 2026-12-05): Holt (shipped model) lay under the floor in Death01.
+        //
+        // SunkWhenLying (2026-12-11): the clamp was switched on hero by hero as someone noticed, so shipped heroes still went under:
+        // in the game Lune died with nothing left to see. Tools~/models/sunk_check.mjs measures the whole roster with the clamp as
+        // the game applies it; these had 30% or more of their mesh under the floor when lying (Lune 98, Fennick 96, Wenna 94, Nell
+        // 93 ... Kharra 33). Augustin, Nyssa, Corran and Ashmira play through a library rig, which Tools~/posebox poses
+        // in Unity (Corran 30% under, Augustin 29): their clamp is on their own profiles above. Their clamp waits for the trunk itself to go down: counting a low arm in a kneel would have lifted
+        // Wenna and Fennick 0.3-0.5 m off their feet. BackBulk: the round colliders take what they carry on their backs for a
+        // belly, so face down the clamp would leave them hovering 0.3 m; they do not sink that way up.
+        public static readonly HashSet<string> SunkWhenLying = new HashSet<string> { "lune", "fennick", "wenna", "nell", "hartwin", "nettle", "astrid", "poppy", "vex", "rook", "perpetua", "caspian", "brannoc", "tansy", "morvoren", "talvo", "brega", "vorgrim", "barley", "jasper", "kharra" };
+        public static readonly HashSet<string> BackBulk = new HashSet<string> { "rook", "wenna" };
         public static readonly HashSet<string> LegacyGroundClamp = new HashSet<string> { "maelis", "obrecht", "benedict", "marrow", "saskia", "lazlo", "aveline", "aurex", "wystan", "crusk", "odo", "kaelith", "aelira", "seraphine", "holt" };
 
         // Clip sets the editor bakes: set name -> source file under unity/Tools~/models (the reference rigs' clips).

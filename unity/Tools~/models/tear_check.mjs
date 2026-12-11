@@ -197,8 +197,9 @@ function poseWorld(h, name, u) {
   return world;
 }
 
-export function skin(h, name, u) {
-  const world = poseWorld(h, name, u);
+export function skin(h, name, u) { const world = poseWorld(h, name, u); return { pos: skinWorld(h, world), world }; }
+// the skinned vertices for given node matrices (leg_check.mjs: poses exported from Unity, or after the leg rule)
+export function skinWorld(h, world) {
   const jm = h.joints.map((ji, k) => mmul(world[ji], h.ibm.subarray(k * 16, k * 16 + 16)));
   const out = new Float64Array(h.nv * 3), P = h.P, J = h.J, W = h.W;
   for (let v = 0; v < h.nv; v++) {
@@ -210,7 +211,7 @@ export function skin(h, name, u) {
     }
     out[v * 3] = ox; out[v * 3 + 1] = oy; out[v * 3 + 2] = oz;
   }
-  return { pos: out, world };
+  return out;
 }
 
 // ---------- the measure (mirror of Core/Rig/TearCheck.cs; keep the two equal) ----------
