@@ -104,6 +104,10 @@ def args():
     ap.add_argument("--tail-under", action="store_true", help="the tail hangs close behind the legs to below a cape's hem before it curls back")
     ap.add_argument("--tail-len", type=float, default=0.95); ap.add_argument("--tail-bones", type=int, default=6)
     ap.add_argument("--lift", action="append", default=[], help="ITEM=M mantle: its top above the neck joint (default 0.03)")
+    ap.add_argument("--skirt-thigh", type=float, default=0.0, help="0..1: share of its own side's thigh in the skirt's weights (0 = hips and springs only)")
+    ap.add_argument("--slim", action="append", default=[], help="ITEM=F hand items: the haft F times as thick where the fist holds it")
+    ap.add_argument("--drape", type=float, default=0.0, help="m: a cape's cloth leans back by this toward its hem, to clear a built skirt")
+    ap.add_argument("--side", action="append", default=[], help="ITEM=M a rigid item moved along +X (the hero's left) by M (Solenne's shield rides behind her right shoulder: negative)")
     ap.add_argument("--fwd", action="append", default=[], help="ITEM=M mantle: moved along -Y (Blender front) by -M; positive = back")
     ap.add_argument("--aim", action="append", default=[], help="ITEM=OUT,DOWN degrees: a hand item points forward by default; turn its tip OUT to the hero's side of that hand and DOWN toward the floor (Odo's club, 2026-12-05: pointed straight ahead it lay across his belly once the idle turned his fists inward)")
     ap.add_argument("--along", action="append", default=[], help="ITEM hand_r/hand_l: hang the item along the hand bone (its top in the palm, the rest below the fist when the arm hangs: a lantern) instead of pointing it forward out of the fist")
@@ -111,7 +115,7 @@ def args():
     ap.add_argument("--rev", action="append", default=[], help="ITEM shoulder_l/_r: the pauldron's cap is the other end of its long axis (the geometric guess was wrong)")
     a = ap.parse_args(argv)
     kv = lambda lst: {k: float(v) for k, v in (x.split("=") for x in lst)}
-    a.size, a.grip, a.yaw, a.tris, a.lift, a.fwd, a.pitch = kv(a.size), kv(a.grip), kv(a.yaw), kv(a.tris), kv(a.lift), kv(a.fwd), kv(a.pitch)
+    a.slim = kv(a.slim); a.size, a.grip, a.yaw, a.tris, a.lift, a.fwd, a.side, a.pitch = kv(a.size), kv(a.grip), kv(a.yaw), kv(a.tris), kv(a.lift), kv(a.fwd), kv(a.side), kv(a.pitch)
     a.aim = {s.split("=")[0]: tuple(float(x) for x in s.split("=")[1].split(",")) for s in a.aim}
     a.tint = {k_: tuple(float(x) for x in v_.split(",")) for k_, v_ in (t.split("=", 1) for t in a.tint)}
     a.along = set(a.along); a.bone = dict(x.split("=") for x in a.bone)
@@ -878,6 +882,15 @@ def add_skirt(a, arm, body, atlas, rect, AW, H, uv_name, head, BP, arc=None, K_=
             for jj, b_ in wj:
                 if a_ * b_ > 0: w[chains[kk][jj]] = w.get(chains[kk][jj], 0) + a_ * b_ * (1 - pel)
         if pel > 0: w["pelvis"] = pel
+        if a.skirt_thigh > 0:
+            # --skirt-thigh: each side's cloth follows its own thigh (share ramps in over 22 cm below the waist), so a raised
+            # or striding leg stays behind its panel instead of coming through it (Juno run 48714488947; Solenne 2026-12-11).
+            # Soft across the centre, so a skirt without a slit does not tear there
+            q_ = min(max((t * (z0 - z1) - 0.05) / 0.22, 0.0), 1.0); sh = a.skirt_thigh * q_ * q_ * (3 - 2 * q_)
+            l_ = min(max(0.5 + math.sin(ang) / 0.30, 0.0), 1.0) if not arc else (1.0 if math.sin((a0 + a1) / 2) > 0 else 0.0)
+            w = {n: x * (1 - sh) for n, x in w.items()}
+            for n, x in (("thigh_l", sh * l_), ("thigh_r", sh * (1 - l_))):
+                if x > 0: w[n] = w.get(n, 0) + x
         top = sorted(w.items(), key=lambda kv: -kv[1])[:4]; s_ = sum(x for _, x in top)
         for n, x in top: groups.setdefault(n, []).append((v.index, x / s_))
     for n, lst in groups.items():
@@ -1002,8 +1015,14 @@ def main():
                 cols.append(px_[min(tw_ - 1, max(0, int(u_ * tw_))), min(th_ - 1, max(0, int((1 - v_) * th_)))])
             med = tuple(sorted(c[i] for c in cols)[len(cols) // 2] for i in range(3)) if cols else (100, 30, 30)
             dark = tuple(int(c * 0.9) for c in med)
-            atlas.paste(Image.new("RGB", (48, 48), dark), (sx0 + sw - 48, sy0 + sw - 48))   # wide: survives downscale and JPEG
-            su, sv = (sx0 + sw - 24) / AW, 1 - (sy0 + sw - 24) / H
+            if key in a.planar:
+                # a planar sheet uses its WHOLE cell: a patch in the corner shows as a plain square on the cape's hem
+                # (Solenne 2026-12-11). Its inside takes the cloth texel nearest that shade instead, away from the trims.
+                best = min(((sum((px_[x_, y_][i] - dark[i]) ** 2 for i in range(3)), x_, y_) for x_ in range(tw_ // 5, tw_ * 4 // 5, 4) for y_ in range(th_ // 5, th_ * 4 // 5, 4)))
+                su, sv = (sx0 + (best[1] + 0.5) * sw / tw_) / AW, 1 - (sy0 + (best[2] + 0.5) * sw / th_) / H
+            else:
+                atlas.paste(Image.new("RGB", (48, 48), dark), (sx0 + sw - 48, sy0 + sw - 48))   # wide: survives downscale and JPEG
+                su, sv = (sx0 + sw - 24) / AW, 1 - (sy0 + sw - 24) / H
             n_in = 0
             for poly, fl in zip(o.data.polygons, inner.data):
                 if fl.value:
@@ -1205,6 +1224,12 @@ def main():
                     d_ = pfield(v.co.x, v.co.z) * w_
                     if d_ < -0.0005: v.co.y += d_; seated += 1
                 print(f"[acc] {key}: yoke seated on the back, {seated} verts drawn in")
+            if a.drape:
+                # the cape is seated against the BODY, but the built skirt is added after it and stands off the legs: its back
+                # hem came through the cape (Solenne 2026-12-11). Below the yoke the cloth leans back by --drape, growing to the hem
+                zh = min(v.co.z for v in o.data.vertices)
+                for v in o.data.vertices:
+                    t_ = min(max((top_z - 0.30 - v.co.z) / max(top_z - 0.30 - zh, 1e-3) * 1.6, 0.0), 1.0); v.co.y += a.drape * t_ * t_ * (3 - 2 * t_)
             # spring chains: K columns across the width, J bones from the top band to the hem
             K, J = a.chains, a.bones
             P = [v.co.copy() for v in o.data.vertices]; lo, hi = bbox(P)
@@ -1296,9 +1321,25 @@ def main():
                 else:
                     tp = [p for p in P if (p.z - lo.z) / L > 0.94]
                     if tp: HAND_TOP[sock] = ((sum(p.x for p in tp) / len(tp) - gx) * k, (sum(p.y for p in tp) / len(tp) - gy) * k)
+                if key in a.slim:
+                    # --slim ITEM=F: the haft round the grip F times as thick, easing back to full over the next 10 % of the length,
+                    # with a few rings added so it bends in smoothly and the fist has vertices to touch (Solenne's 5.5 cm haft
+                    # stuck out of her 8 cm fist on one side or the other)
+                    bm_ = bmesh.new(); bm_.from_mesh(o.data); iw = o.matrix_world.inverted()
+                    for _ in range(3):
+                        le = [e for e in bm_.edges if abs(((o.matrix_world @ ((e.verts[0].co + e.verts[1].co) / 2)).z - gz) / L) < 0.2 and abs((o.matrix_world @ e.verts[0].co).z - (o.matrix_world @ e.verts[1].co).z) > 0.05 * L]
+                        if not le: break
+                        bmesh.ops.subdivide_edges(bm_, edges=le, cuts=1, use_grid_fill=True)
+                        bmesh.ops.triangulate(bm_, faces=[q for q in bm_.faces if len(q.verts) > 3])
+                    for v in bm_.verts:
+                        w_ = o.matrix_world @ v.co; t_ = min(max((abs(w_.z - gz) / L - 0.05) / 0.08, 0.0), 1.0); t_ = t_ * t_ * (3 - 2 * t_)
+                        fz = a.slim[key] * (1 - t_) + t_; v.co = iw @ Vector((gx + (w_.x - gx) * fz, gy + (w_.y - gy) * fz, w_.z))
+                    bm_.to_mesh(o.data); bm_.free()
                 hb = SOCKETS[sock][0]   # the socket's own hand bone places the item even when --bone binds it elsewhere (Wenna's club rides the forearm)
                 d = (head(hb) - head("lowerarm" + hb[4:])).normalized()
-                palm = head(hb) + d * 0.06 + Vector((0, 0, -0.015))
+                # --lift / --side on a hand item: up into the hand / further out toward the knuckles (a body made with a closed fist
+                # has its fist's centre above the palm of the open library hand: Solenne's haft ran under her fist)
+                palm = head(hb) + d * (0.06 + a.side.get(key, 0.0)) + Vector((0, 0, -0.015 + a.lift.get(key, 0.0)))
                 R = Matrix.Rotation(math.radians(90), 4, "X")   # up (+Z) -> forward (-Y)
                 if key in a.along:
                     # --along (Wren's lantern, wave 1): up (+Z) -> back toward the wrist (-d), so the item hangs below the fist
@@ -1445,7 +1486,7 @@ def main():
                     o.data.transform(Matrix.Rotation(math.radians(a.yaw.get(key, 0.0)), 4, "Z") @ Matrix.Rotation(math.radians(a.pitch.get(key, 0.0)), 4, "X"))
                     o.matrix_world = Matrix(); P = verts_w(o); lo, hi = bbox(P)
                 L = max(hi - lo); k = size / L; c = (lo + hi) / 2
-                pos = head(bname) + b_off(off) + Vector((0, a.fwd.get(key, 0.0), a.lift.get(key, 0.0)))
+                pos = head(bname) + b_off(off) + Vector((a.side.get(key, 0.0), a.fwd.get(key, 0.0), a.lift.get(key, 0.0)))
                 if sock == "back":
                     # seat it on the back (wave R1: Wenna's shell, Fennick's rocket pack, Astrid's wings): its front face sinks
                     # 1.5 cm into the body surface behind the spine where it overlaps, so no gap shows and nothing floats

@@ -211,6 +211,7 @@ dollars. The owner confirmed it in the solids session on 2026-12-05. Spend log (
 - 2026-12-06 aurex route (b) (regen-b): body and sword concepts plus the front face repaint, three images (0.12), TRELLIS body and sword (0.04). Total 6.27.
 - 2026-12-06 aurelia route (b) (hero-remodel-b, lead approved 0.12-0.15): body v2 and open-face helm v2, two images and two TRELLIS (0.12). Total 6.39.
 - 2026-12-07 lead: Bramble concept, one Gemini image, side test (0.04). Total 6.43.
+- 2026-12-11 solenne (hero-solids, lead approved, cap 0.38): body image and one edit, hammer and shield images (0.16), TRELLIS body x2, hammer, shield (0.08), one face close-up edit (0.04). Solenne total 0.28. Total 6.71.
 - Held props aim along the fist line (action-sets, 2026-12-05): accessory_attach points a hand item straight forward out of the fist at bind, but the clips aim along each hand's index_01 - pinky_01 line, about 16 degrees outward; a rebuilt hero's weapon then tips toward his face in his own clips (Stormbearer: 22 % face cover in one strike). Use `--aim ITEM=OUT,0` (Stormbearer 15.8) and measure the angle before review.
 - Face repair on a P0 body (hero-remodel-b, Kettle): `blenderforge/i3d_face_project.py` (latest copy on aaa/kettle-portrait 32199e59) paints the face straight from the generation image; `--reuv` gives the face its own UV block (fixes UV overlap), `--soften` relaxes a faceted face, `--zmax`/`--soften-zmax` stop at a brim, `--dehue`/`--depale` repaint junk bands and pale texels. Relax BEFORE painting, never after, or the paint smears; seam-split copies of a vertex must move as one point, or the face cracks open. Kettle settings are in that commit message trail; Kettle passed its offline review on round 3.
 - Back props and painted skin (Odo, after his seventh review): a back prop is placed by measurement - `node Tools~/models/prop_clearance.mjs HERO --min 3` prints the smallest distance from the prop to arms, head and legs in every clip-check clip and fails under 3 cm. Marks the generator painted on bare skin (dots, pale tops) go out in texture space with `node Tools~/models/skin_tone.mjs GLB IN.jpg OUT.jpg --bones ...` before any paid repaint. Into the game: copy GLB and albedo, compress-textures.py, bake-maps --force, face-rig landmarks, the hero own line in BodyColliderData.cs (run physics_classify --all, keep that line only), tear line with --prepared --write-baseline, credits, changelog, off the two-sided list.
@@ -325,9 +326,12 @@ only its own rows. As of 2026-12-05:
   shipped remodels that fail the check (nettle, holt, barley, hask, pell, ysolde, wren, kettle, mira).
 - **Hands off until they merge:** marrow, fennick, astrid, caspian (aaa/remodel-r1), brega, dunstan (aaa/brega-shield),
   vex (#112), maelis (animation session, until her stance has the owner's GO).
-- **Portrait mismatches waiting for a spending decision (2026-12-10), by rarity:** solenne, morwenna (Legendary), then ilsabet,
+- **Portrait mismatches waiting for a spending decision (2026-12-10), by rarity:** morwenna (Legendary), then ilsabet,
   dorian, bastian. About 0.28-0.38 dollars each.
 - **must-fix-models** keeps hair and headwear on its hair-batch heroes; bodies follow this queue.
+
+- **Whole roster against the cards (2026-12-11):** `docs/sigilbound/art/roster_check.csv` - 159 heroes: 13 match, 25 small fix,
+  20 rebuilds in progress, 101 rebuilds not started (about 28 dollars). Picture sheets: `models/roster_sheet.py`.
 
 ## Batches
 Work goes worst first, in batches of about six heroes (one independent review per hero and phase, one final sheet and

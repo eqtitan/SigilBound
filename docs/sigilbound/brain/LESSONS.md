@@ -2526,3 +2526,43 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: after any texture-space recolour, print before and after colours at a few points of every part that must not change.
 - Related: L245
 - Evidence: cloth_lift.mjs; artgen/sources/vex/vex_coat_lift.json
+
+## L251 - A skirt hung from the hips lets a raised leg through: split it and let each panel follow its thigh
+- Status: solved
+- Systems: hero-models, art-pipeline, tooling
+- Symptom: Juno's legs came through her closed skirt in the casts and the death in a real build, twice, after wider hems and fatter leg colliders; Solenne's first skirt did the same offline.
+- Cause: the skirt's weights were hips and springs only, so nothing tied the cloth to the leg that moves it; colliders correct it late and only as far as the spring limit allows.
+- Fix: `accessory_attach.py --skirt-thigh 0.75` (the share ramps in over 22 cm below the waist) with a slit front and back (`--skirt-gap 14 --skirt-vent 20`): each panel moves with its own leg and the springs only add sway.
+- Prevention: give every built skirt over moving legs a thigh share; judge it offline in the walk, the attack, the kneel and the death before a build.
+- Related: L039, L238
+- Evidence: run 48714488947; blenderforge/accessory_attach.py; build_solenne.sh
+
+## L252 - A rebuilt hero keeps the OLD model's normal map unless you ask for a new one
+- Status: solved
+- Systems: hero-models, art-pipeline, tooling
+- Symptom: Solenne's new body was about to ship with the kit model's normal map: bake-maps printed 'normal kept (baked)' and every check passed.
+- Cause: `bake-maps.mjs --force` only re-bakes the occlusion; a normal map is derived only where none exists.
+- Fix: `node bake-maps.mjs HERO --normal derive --force` for a rebuilt hero, and delete her old glow and mat maps.
+- Prevention: after replacing a GLB, `git status` must show the albedo, ao AND normal files changed.
+- Related: L245
+- Evidence: models/bake-maps.mjs; heroes_hd/SB_Hero_solenne_HD_normal.jpg
+
+## L253 - A closed fist made by the generator is not where the library's open palm is: seat the haft by eye from four sides
+- Status: solved
+- Systems: hero-models, art-pipeline, tooling
+- Symptom: Solenne's hammer haft ran along under her fist, then (moved up) out of the back of her hand; from the front both looked held. tear_check only said the hammer floats.
+- Cause: accessory_attach seats a hand item in the palm of the open library hand; a generated fist's centre is about 2 cm higher and 3 cm further out, and a 5.5 cm haft does not fit inside an 8 cm fist.
+- Fix: `--lift ITEM=0.018 --side ITEM=-0.026 --slim ITEM=0.72` (a thinner haft where the fist holds it).
+- Prevention: close-ups of the grip from the front, below, behind and above before any review; the haft must be hidden by the hand in all four.
+- Related: L247, L249
+- Evidence: blenderforge/accessory_attach.py; build_solenne.sh
+
+## L254 - An image-to-3D face has too few points at the eyes for a blink
+- Status: solved
+- Systems: hero-models, art-pipeline, tooling
+- Symptom: Solenne's blink moved 11 vertices: one eye half closed and crumpled.
+- Cause: the generator spends 5-10 vertices on an eye, whatever the body's triangle count.
+- Fix: `eye_dense.py` on the clean blend before rigging (flat split round each eye, 640 triangles): the blink moves 214 vertices and closes.
+- Prevention: read the Blink count face-rig prints and look at its --check sheet; under about 60 vertices, run eye_dense.
+- Related: L131
+- Evidence: blenderforge/eye_dense.py

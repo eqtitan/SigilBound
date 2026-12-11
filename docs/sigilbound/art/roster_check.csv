@@ -1,0 +1,160 @@
+hero,rarity,verdict,est_cost_usd,note
+ashmira,Mythical,match,0,
+aelira,Legendary,rebuild,0.34,shared kit body; different person from the card
+aldric,Legendary,rebuild,0.34,shared kit body; different person from the card
+aurex,Legendary,rebuild in progress,0,claude/regen-b-aurex-wip
+aveline,Legendary,small fix,0,weaving hoop missing
+azura,Legendary,rebuild in progress,0,claude/regen-a-5be3d7
+clemence,Legendary,rebuild,0.34,shared kit body; different person from the card
+gloam,Legendary,match,0,
+hartwin,Legendary,small fix,0,see-through gaps in plate; hammer reads as a blank board
+ilsabet,Legendary,rebuild,0.34,shared kit body; different person from the card
+kaelith,Legendary,rebuild in progress,0,claude/regen-a-5be3d7
+kharra,Legendary,match,0,
+leofric,Legendary,rebuild,0.34,shared kit body; different person from the card
+morvoren,Legendary,small fix,0,staff broken in two; hair full of gaps; skin not pale teal
+morwenna,Legendary,rebuild,0.34,shared kit body; different person from the card
+nocturne,Legendary,rebuild,0.34,shared kit body; different person from the card
+nyssa,Legendary,small fix,0,card is purple; model is grey; moth wing colours washed out
+obrecht,Legendary,rebuild,0.34,generated model but a different golem: no furnace belly or chimney
+ondessa,Legendary,rebuild,0.34,shared kit body; different person from the card
+pyrrhus,Legendary,rebuild,0.34,shared kit body; different person from the card
+seraphine,Legendary,rebuild in progress,0,claude/regen-a-5be3d7
+solenne,Legendary,match,0,
+stormbearer,Legendary,match,0,
+ulfgar,Legendary,rebuild,0.34,shared kit body; different person from the card
+vaelith,Legendary,rebuild,0.34,shared kit body; different person from the card
+vessa,Legendary,match,0,
+vex,Legendary,small fix,0,crown has a white band
+vorgrim,Legendary,rebuild,0.34,generated model but the dragon head became a red helmet; see-through legs
+wick,Legendary,rebuild,0.34,shared kit body; different person from the card
+zephyrine,Legendary,rebuild in progress,0,claude/regen-b-zephyrine-wip
+ambrose,Epic,rebuild,0.30,shared kit body; different person from the card
+astrid,Epic,small fix,0,hair loose and wild; card has a flying cap; see-through shards
+augustin,Epic,match,0,
+aurelia,Epic,rebuild in progress,0,aaa/g1-gowns
+auren,Epic,rebuild,0.30,shared kit body; different person from the card
+bastian,Epic,rebuild,0.30,shared kit body; different person from the card
+brann,Epic,rebuild,0.30,shared kit body; different person from the card
+calder,Epic,rebuild,0.30,shared kit body; different person from the card
+caspian,Epic,small fix,0,see-through trouser legs; diving glass dark
+cinder,Epic,rebuild,0.30,shared kit body; different person from the card
+crusk,Epic,small fix,0,card is dark teal with a crab claw; model is orange
+elowen,Epic,rebuild,0.30,shared kit body; different person from the card
+fabian,Epic,rebuild in progress,0,sources only
+faelan,Epic,rebuild,0.30,shared kit body; different person from the card
+gideon,Epic,rebuild,0.30,shared kit body; different person from the card
+hendrick,Epic,rebuild,0.30,shared kit body; different person from the card
+hilde,Epic,rebuild in progress,0,aaa/remodel-g1
+ignis,Epic,rebuild,0.30,shared kit body; different person from the card
+imogen,Epic,rebuild in progress,0,aaa/g1-gowns
+kaija,Epic,rebuild,0.30,shared kit body; different person from the card
+kaito,Epic,rebuild,0.30,near; kit body
+kasimir,Epic,rebuild,0.30,shared kit body; different person from the card
+liora,Epic,rebuild in progress,0,aaa/g1-gowns
+lucan,Epic,rebuild,0.30,shared kit body; different person from the card
+lune,Epic,small fix,0,see-through cloak; owl on the staff broken (better version on aaa/lune-r1b-fix)
+lyra,Epic,rebuild in progress,0,aaa/remodel-g1
+maelis,Epic,small fix,0,card face is a blue man with fins; model face reads as a beast
+malachar,Epic,rebuild,0.30,shared kit body; different person from the card
+marrow,Epic,small fix,0,back and arm see-through
+oriel,Epic,rebuild,0.30,shared kit body; different person from the card
+oswin,Epic,rebuild,0.30,shared kit body; different person from the card
+ottavia,Epic,rebuild,0.30,shared kit body; different person from the card
+rowan,Epic,rebuild,0.30,near; kit body
+sable,Epic,rebuild,0.30,shared kit body; different person from the card
+saskia,Epic,rebuild,0.30,generated model in shards
+selene,Epic,rebuild,0.30,shared kit body; different person from the card
+talvo,Epic,small fix,0,head small; tail and coat see-through
+thessaly,Epic,rebuild,0.30,shared kit body; different person from the card
+thrain,Epic,rebuild,0.30,shared kit body; different person from the card
+tindra,Epic,rebuild,0.30,shared kit body; different person from the card
+umbra,Epic,rebuild,0.30,near; kit body
+wendel,Epic,rebuild,0.30,shared kit body; different person from the card
+wystan,Epic,match,0,
+ysabeau,Epic,rebuild,0.30,shared kit body; different person from the card
+ysra,Epic,rebuild,0.30,shared kit body; different person from the card
+agathe,Rare,rebuild,0.26,shared kit body; different person from the card
+amber,Rare,rebuild,0.26,shared kit body; different person from the card
+ansel,Rare,rebuild,0.26,shared kit body; different person from the card
+benedict,Rare,rebuild,0.26,generated model but his right arm and mace are in shards
+brega,Rare,match,0,
+briar,Rare,rebuild,0.26,shared kit body; different person from the card
+corran,Rare,small fix,0,left arm see-through; staff not in hand
+corvan,Rare,rebuild,0.26,shared kit body; different person from the card
+corwin,Rare,rebuild,0.26,shared kit body; different person from the card
+dorian,Rare,rebuild,0.26,shared kit body; different person from the card
+dunstan,Rare,rebuild,0.26,shared kit body; different person from the card
+edric,Rare,rebuild,0.26,shared kit body; different person from the card
+ember,Rare,rebuild,0.26,shared kit body; different person from the card
+emeric,Rare,rebuild,0.26,shared kit body; different person from the card
+fennick,Rare,small fix,0,card is a boy with cat ears; model has a full cat face
+gorrum,Rare,rebuild,0.26,shared kit body; different person from the card
+grimsby,Rare,rebuild,0.26,shared kit body; different person from the card
+hale,Rare,rebuild,0.26,shared kit body; different person from the card
+hask,Rare,rebuild in progress,0,aaa/lune-r1b-fix
+holt,Rare,small fix,0,stew glowing on the head; arm see-through
+ivo,Rare,rebuild,0.26,shared kit body; different person from the card
+jasper,Rare,match,0,
+juno,Rare,small fix,0,left palm smeared; legs through the skirt; slit edge torn
+kestrel,Rare,rebuild,0.26,shared kit body; different person from the card
+lazlo,Rare,small fix,0,arm and coat see-through
+linnet,Rare,rebuild,0.26,shared kit body; different person from the card
+lumen,Rare,rebuild,0.26,shared kit body; different person from the card
+mabon,Rare,rebuild,0.26,shared kit body; different person from the card
+marisol,Rare,rebuild,0.26,shared kit body; different person from the card
+mungo,Rare,rebuild,0.26,shared kit body; different person from the card
+nerys,Rare,rebuild,0.26,shared kit body; different person from the card
+neve,Rare,small fix,0,card has a fish tail; model has legs; conch missing
+nyx,Rare,rebuild,0.26,shared kit body; different person from the card
+orla,Rare,rebuild,0.26,shared kit body; different person from the card
+perpetua,Rare,small fix,0,parasol missing; dress plain black
+pike,Rare,rebuild in progress,0,claude/regen-b-silas-trunk (sources only)
+quill,Rare,rebuild,0.26,shared kit body; different person from the card
+rhea,Rare,rebuild,0.26,shared kit body; different person from the card
+rhosyn,Rare,rebuild,0.26,shared kit body; different person from the card
+saoirse,Rare,rebuild,0.26,shared kit body; different person from the card
+sienna,Rare,rebuild,0.26,shared kit body; different person from the card
+silas,Rare,rebuild in progress,0,claude/regen-b-silas-trunk
+sorrel,Rare,rebuild,0.26,shared kit body; different person from the card
+tamsin,Rare,rebuild,0.26,shared kit body; different person from the card
+tobias,Rare,rebuild,0.26,shared kit body; different person from the card
+velka,Rare,rebuild,0.26,shared kit body; different person from the card
+vesper,Rare,rebuild,0.26,shared kit body; different person from the card
+wenna,Rare,small fix,0,arm see-through (better version on aaa/wenna-remodel)
+wynn,Rare,rebuild in progress,0,claude/regen-a-5be3d7
+ysolde,Rare,rebuild in progress,0,aaa/lune-r1b-fix
+abel,Common,rebuild,0.22,shared kit body; different person from the card
+barley,Common,match,0,
+bram,Common,rebuild,0.22,shared kit body; different person from the card
+brannoc,Common,small fix,0,one boot see-through
+clover,Common,rebuild,0.22,shared kit body; different person from the card
+cole,Common,rebuild,0.22,shared kit body; different person from the card
+dace,Common,rebuild,0.22,shared kit body; different person from the card
+drift,Common,rebuild,0.22,shared kit body; different person from the card
+dulcie,Common,rebuild,0.22,shared kit body; different person from the card
+greta,Common,rebuild,0.22,shared kit body; different person from the card
+hettie,Common,rebuild,0.22,shared kit body; different person from the card
+hobb,Common,rebuild,0.22,shared kit body; different person from the card
+hollis,Common,rebuild,0.22,shared kit body; different person from the card
+isla,Common,rebuild,0.22,shared kit body; different person from the card
+jory,Common,rebuild,0.22,shared kit body; different person from the card
+kettle,Common,rebuild in progress,0,aaa/kettle-portrait
+loam,Common,rebuild,0.22,shared kit body; different person from the card
+merrit,Common,rebuild,0.22,shared kit body; different person from the card
+mira,Common,rebuild in progress,0,aaa/kettle-portrait
+morag,Common,rebuild,0.22,shared kit body; different person from the card
+nell,Common,small fix,0,scythe broken; hood over the mask
+nettle,Common,small fix,0,card is a girl in a fox hood; model has a fox face; arm see-through
+odo,Common,match,0,
+pell,Common,rebuild in progress,0,aaa/lune-r1b-fix
+pernille,Common,rebuild,0.22,shared kit body; different person from the card
+perrin,Common,rebuild,0.22,shared kit body; different person from the card
+poppy,Common,small fix,0,face reads as a skull
+ronan,Common,rebuild,0.22,shared kit body; different person from the card
+rook,Common,small fix,0,small see-through spots
+sprig,Common,rebuild,0.22,shared kit body; different person from the card
+tallow,Common,rebuild,0.22,shared kit body; different person from the card
+tansy,Common,match,0,
+tilly,Common,rebuild,0.22,shared kit body; different person from the card
+wren,Common,rebuild in progress,0,aaa/lune-r1b-fix

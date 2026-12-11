@@ -306,6 +306,12 @@
   "verdict": "SHIP (fix/legendary-models-1 editor clip check front+back and cape tour; real build pending)",
   "note": "free cape from the shoulders, as on aldric (same armour base)"
  },
+ "solenne": {
+  "chains": [],
+  "tool": "i3d_rig.py + accessory_attach.py (--skirt sb_0..3, back:chain cape sb_20..25)",
+  "verdict": "pending (claude/hero-solids-1c4b62: regenerated from her portrait card; real build next)",
+  "note": "two skirt panels on Skirt chains that follow the thighs (--skirt-thigh 0.75) and a built cape on cape chains; never run physics_rig.py on this GLB, rebuild it with blenderforge/build_solenne.sh"
+ },
  "stormbearer": {
   "chains": [],
   "tool": "i3d_rig.py + accessory_attach.py (back:chain cape sb_20..25)",
