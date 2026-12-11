@@ -183,6 +183,8 @@ namespace Sigilbound.Client
                 {
                     g.ARot[i] = Q(inv * g.Anchors[i].rotation);
                     g.APos[i] = V(_space.InverseTransformPoint(g.Anchors[i].position));
+                    if (g.Solver.Rig.Hang && g.Anchors[i].parent != null)   // a hanging item's handle lies across the forearm (SpringSolver.Orient)
+                        (g.Solver.Arm ??= new SVec[g.Anchors.Length])[i] = V(_space.InverseTransformVector(g.Anchors[i].position - g.Anchors[i].parent.position));
                 }
                 int n = 0;
                 for (int i = 0; i < g.Shape.Length; i++)

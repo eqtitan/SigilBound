@@ -40,7 +40,9 @@ const Ri = mm(tr(to), from), R = mm(tr(D), Ri);   // item -> idle world -> bind
 const drop = +o("drop", 0.0), L = Math.hypot(...sub(H, C)), down = mul(tr(D), [0, -1, 0]), place = (p) => mul(R, sub(p, H)).map((x, a) => x + F[a] + down[a] * -drop);
 const hn = root.listNodes().find((n) => n.getName() === hand), hw = cm(hn.getWorldMatrix()), s = Math.hypot(...tr(hw.R)[0]), inv = tr(un(hw.R));
 const loc = (p) => mul(inv, sub(p, hw.t)).map((x) => x / s), dir = (d) => mul(inv, d).map((x) => x / s);
-const mk = (i, t) => doc.createNode(`sb_${CH}_${i}`).setTranslation(t), n0 = mk(0, loc(F)), n1 = mk(1, dir(down.map((x) => x * L))), n2 = mk(2, dir(down.map((x) => x * 0.02)));
+const gx = unit(sub(v3("grip"), down.map((c) => c * dot(v3("grip"), down)))), gy = down.map((c) => -c), gz = cross(gx, gy), M0 = tr([gx, gy, gz]);   // joint 0's axes (bind world): X the handle's bar, Y up
+const quat = (m) => { const w = Math.sqrt(Math.max(0, 1 + m[0][0] + m[1][1] + m[2][2])) / 2; if (w > 1e-3) return [(m[2][1] - m[1][2]) / (4 * w), (m[0][2] - m[2][0]) / (4 * w), (m[1][0] - m[0][1]) / (4 * w), w]; const i = m[0][0] > m[1][1] && m[0][0] > m[2][2] ? 0 : m[1][1] > m[2][2] ? 1 : 2, j = (i + 1) % 3, k = (i + 2) % 3, s = Math.sqrt(1 + m[i][i] - m[j][j] - m[k][k]) * 2, q = [0, 0, 0, (m[k][j] - m[j][k]) / s]; q[i] = s / 4; q[j] = (m[j][i] + m[i][j]) / s; q[k] = (m[k][i] + m[i][k]) / s; return q; };
+const mk = (i, t) => doc.createNode(`sb_${CH}_${i}`).setTranslation(t), n0 = mk(0, loc(F)).setRotation(quat(mm(inv, M0))), n1 = mk(1, [0, -L / s, 0]), n2 = mk(2, [0, -0.02 / s, 0]);
 hn.addChild(n0); n0.addChild(n1); n1.addChild(n2);
 const ib = skin.getInverseBindMatrices(), old = ib.getArray(), arr = new Float32Array(old.length + 48); arr.set(old); const nj = joints.length;
 const invert = (m) => { const q = cm(m), k = Math.hypot(...tr(q.R)[0]), Z = tr(un(q.R)).map((row) => row.map((x) => x / k)), t = mul(Z, q.t).map((x) => -x); return [Z[0][0], Z[1][0], Z[2][0], 0, Z[0][1], Z[1][1], Z[2][1], 0, Z[0][2], Z[1][2], Z[2][2], 0, ...t, 1]; };

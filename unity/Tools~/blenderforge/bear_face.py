@@ -32,11 +32,35 @@ C = mix(furm, np.clip(C * np.clip(1 + 1.0 * (l - bl) / np.maximum(bl, .03), .45,
 # 2. bracers dark worn metal, fists dark fur (the card), 3. the muzzle tan, its nose black and wrapping over the tip, mouth softer
 l = lum(C)[..., None]; far = np.abs(X); br = ss((far - .56) / .03) * ss((.86 - far) / .03); fist = ss((far - .83) / .03)
 grey = 1 - ss((C[..., 0] - C[..., 2] - .10) / .06)
-C = mix(br * np.maximum(grey, .75), l * np.array([.66, .60, .56], np.float32)); C = mix(fist, l * np.array([.78, .52, .38], np.float32) * .85)
+C = mix(br * np.maximum(grey, .75), l * np.array([.40, .36, .34], np.float32)); C = mix(fist, l * np.array([.78, .52, .38], np.float32) * .85)
 front = ss((-.16 - Y) / .05); muz = front * band(Z, 1.47, 1.69, .03) * ss((.10 - far) / .02); C = mix(muz * .8, C * np.array([.74, .64, .54], np.float32))
 tip = P0[(np.abs(P0[:, 0]) < .04) & (P0[:, 2] > 1.55) & (P0[:, 2] < 1.64)][:, 1].min()
-rn = np.sqrt((X / .043) ** 2 + ((Z - 1.600) / .034) ** 2); nose = ss((1.12 - rn) / .2) * ss((tip + .075 - Y) / .012)
-shine = np.exp(-((X / .018) ** 2 + ((Z - 1.618) / .007) ** 2)) * .16; C = mix(nose, np.array([.035, .03, .03], np.float32) + shine[..., None])
+wide = .030 - .010 * ss((1.598 - Z) / .03); rn = np.sqrt((X / wide) ** 2 + ((Z - 1.600) / .025) ** 2); nose = ss((1.12 - rn) / .2) * ss((tip + .060 - Y) / .012)   # a bear's nose: wide above, narrow below
+shine = np.exp(-((X / .013) ** 2 + ((Z - 1.614) / .006) ** 2)) * .12; C = mix(nose, np.array([.075, .062, .058], np.float32) + shine[..., None])
+C = mix(front * ss((.0035 - far) / .002) * band(Z, 1.548, 1.580, .006) * .8, np.array([.07, .05, .045], np.float32))            # the split under the nose
+# the mouth: the concept's pale lips made it a man's; fur over them, then a short dark line that turns down at the corners
+C = mix(front * band(Z, 1.485, 1.552, .012) * ss((.085 - far) / .02) * .75, (.55 * l + .45 * np.median(l[has])) * np.array([1.05, .66, .40], np.float32))
+C = mix(front * ss((.0045 - np.abs(Z - (1.546 - 5.0 * X ** 2))) / .003) * ss((.050 - far) / .008) * .85, np.array([.08, .05, .04], np.float32))
+# the eyes: amber with a dark rim, big enough to read in battle
+re = np.hypot(far - .058, (Z - 1.657) * 1.25); ey = ss((-.06 - Y) / .04); C = mix(ey * ss((.026 - re) / .010) * .85, np.array([.07, .04, .03], np.float32)); C = mix(ey * ss((.0135 - re) / .003), np.array([.80, .46, .12], np.float32)); C = mix(ey * ss((.006 - re) / .002), np.array([.03, .02, .02], np.float32))
+# the beard: streaks of fur down the chin, throat and cheeks, warmer toward the tips (the card's red-brown ruff)
+rng = np.random.default_rng(7); tab = blur(rng.random((64, 512)).astype(np.float32), 1); ang = np.arctan2(X, -(Y + .02)); u = ((ang / 6.2832 + .5) * 511).astype(int) % 512; v = ((Z - 1.2 + .03 * np.sin(X * 60)) / .055 * 2).astype(int) % 64
+st = (tab[v, u] - .5) * 3.2; be = ss((-.02 - Y) / .05) * ss((Z - 1.30 - .03 * np.sin(X * 95) - .02 * np.sin(X * 41)) / .10) * ss((1.56 - Z) / .03) * ss((.19 - far) / .03) * (1 - front * ss((Z - 1.47) / .02)); C = mix(be * .85, np.clip(np.array([.31, .18, .11], np.float32) * (1 + .6 * np.clip(st, -1, 1))[..., None], 0, 1))
+# 4. the strap: it began as a loose horn on his chest and ended mid-back in a torn flap. Fur over the old back strap (copied from 10 cm to the
+#    right and 20 cm higher), then one band from the front strap over the right shoulder and down the back to the belt
+def line(p, q): d = np.array(q) - p; t = np.clip(((X - p[0]) * d[0] + (Z - p[1]) * d[1]) / (d @ d), 0, 1); return np.hypot(X - p[0] - t * d[0], Z - p[1] - t * d[1])
+bk = ss((Y - .02) / .05); key = {}
+for a, b in zip(*np.nonzero(has & (Y > .02) & (Z > 1.1) & (Z < 1.6))): key.setdefault((int(round(X[a, b] / .005)), int(round(Z[a, b] / .005))), (a, b))
+old = bk * has * np.maximum(ss((.075 - line((.20, 1.33), (-.04, 1.06))) / .02), ss((X + .185) / .02) * ss((.065 - X) / .02) * band(Z, .94, 1.16, .015)); fl = C.copy()
+for a, b in zip(*np.nonzero(old > .02)):
+    for k in range(9):
+        q = key.get((int(round((X[a, b] - .10) / .005)) + k % 3 - 1, int(round((Z[a, b] + .20) / .005)) + k // 3 - 1))
+        if q: fl[a, b] = C[q]; break
+C = mix(old, fl)
+dn = np.where(Y > .02, line((-.275, 1.60), (.25, .97)), np.where(Z > 1.43, line((-.215, 1.42), (-.275, 1.60)), 9.)); on = ss((.036 - dn) / .004) * has * np.where(Y > .02, 1., ss((far - .17) / .01))
+C = mix(on, np.array([.21, .125, .08], np.float32) * (1 - .55 * ss((dn - .025) / .005))[..., None])
+# 5. the pot helmet's two handles: a dark eye in each lug, so they read as loops
+lug = ss((far - .150) / .008) * ss((1.15 - np.hypot((Y - .004) / .016, (Z - 1.762) / .018)) / .3); C = mix(lug * .9, np.array([.05, .05, .05], np.float32))
 T[..., :3] = C; tex.pixels[:] = T.ravel().tolist(); tex.update(); tex.pack()
 # the shape: a broad short muzzle, a ruff of fur at the cheeks and under the chin
 x, y, z = P0.T; m = ss((-.15 - y) / .08) * band(z, 1.46, 1.70, .05) * ss((.12 - np.abs(x)) / .04)

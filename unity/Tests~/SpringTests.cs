@@ -65,6 +65,17 @@ static class SpringTests
                 var still = Pot(); still.Update(1f / 60f, new[] { hand }, new[] { new SVec(0, 1.4f, 0) }, none, 0, true); low = Math.Min(low, Down(still, hand));
             }
             check(worst > 0.999f && low > 0.999f, $"spring: a hanging item points straight down in every hand pose, first frame {worst:0.000} and Low quality {low:0.000}");
+            {   // the handle lies across the forearm whatever way the wrist is bent (it ran along the arm and cut the bracer), and does not flip
+                var g = Pot(); float along = 0f, turn = 0f; SVec was = new SVec(0, 0, 0);
+                for (int f = 0; f < 120; f++)
+                {
+                    double t = f / 60.0; var arm = new SVec((float)Math.Sin(t * 2), 0.2f, (float)Math.Cos(t * 2)).Normalized;
+                    var hand = (new SQuat(0, (float)Math.Sin(t), 0, (float)Math.Cos(t)) * new SQuat((float)Math.Sin(t * 0.7), 0, 0, (float)Math.Cos(t * 0.7))).Normalized;
+                    g.Arm = new[] { arm }; g.Update(1f / 60f, new[] { hand }, new[] { new SVec(0, 1.4f, 0) }, none, 0, false);
+                    var bar = (hand * g.Local[0]).Normalized.Rotate(new SVec(1, 0, 0)); along = Math.Max(along, Math.Abs(SVec.Dot(bar, arm))); if (f > 0) turn = Math.Max(turn, 1f - SVec.Dot(bar, was)); was = bar;
+                }
+                check(along < 0.15f && turn < 0.05f, $"spring: a hanging item's handle lies across the forearm (along it {along:0.00}) and turns smoothly ({turn:0.000})");
+            }
             var thrown = Pot(); float least = 1f;
             for (int f = 0; f < 240; f++)
             {
