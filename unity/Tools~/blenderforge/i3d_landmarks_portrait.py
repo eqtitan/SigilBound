@@ -52,6 +52,22 @@ def _hum(spine, sh, arm_l, arm_r, hip, knees, ankles, toes):
     return j
 
 
+_LIB_TILT = (("spine_01", 5.8), ("spine_02", 1.3), ("spine_03", -13.0), ("neck", 16.8), ("head", 1.7))
+def _libspine(h, y0, x=0.0, pelvis=0.0):
+    """Trunk joints at heights h = (pelvis, spine_01, spine_02, spine_03, neck, head, head_top) laid so each bone leans
+    like the clip library's skeleton (ubc_anims.glb; tilt toward the front = -y). A rest far from the library's bends
+    the shared clips differently through RigExtras' per-bone re-expression: an upright neck pitched Nettle's head into
+    his chest (2026-12-03). pelvis = the pelvis bone's own lean: the library's is 16.4; 0 (the old default, kept for the
+    heroes already built on it) sinks the lying clips through the floor (L065; Ashmira's Death01, 2026-12-10)."""
+    import math
+    names = ("pelvis", "spine_01", "spine_02", "spine_03", "neck", "head", "head_top")
+    J = {"pelvis": (x, y0 + (h[1] - h[0]) * math.tan(math.radians(pelvis)), h[0]), "spine_01": (x, y0, h[1])}
+    y = y0
+    for (bone, tilt), nxt, z0, z1 in zip(_LIB_TILT, names[2:], h[1:], h[2:]):
+        y -= (z1 - z0) * math.tan(math.radians(tilt)); J[nxt] = (x, y, z1)
+    return J
+
+
 _STD = {"tear": 2.5, "fill_holes": True, "arm_reach": 0.14, "split_limbs": True}
 BATCH = {}
 
@@ -561,9 +577,11 @@ LANDMARKS.update(BATCH)
 # the star spear on hand_r). P0 fast path (her own mesh, subdivided once to reach the Legendary band). P0-body recipe.
 BATCH["azura"] = {**_STD,
     "tear": 99.0, "split_limbs": False, "fill_holes": False, "arm_reach": None,
-    "joints": _hum((0.98, 1.08, 1.20, 1.33, 1.52, 1.60, 1.88), (0.19, 1.45),
-                   ((0.25, 0.02, 1.18), (0.30, 0.02, 0.97), (0.32, 0.02, 0.86)), ((-0.25, 0.02, 1.18), (-0.30, 0.02, 0.97), (-0.32, 0.02, 0.86)),
+    # trunk laid like the clip library (TRIPO_RIG_STANDARD lean gate, 2026-12-10): read off the body it was 11-32 degrees off
+    "joints": {**_hum((0.98, 1.08, 1.20, 1.33, 1.52, 1.60, 1.88), (0.19, 1.45),
+                   ((0.208, 0.020, 1.16), (0.293, -0.042, 0.97), (0.316, -0.066, 0.86)), ((-0.218, 0.010, 1.16), (-0.303, -0.047, 0.97), (-0.312, -0.070, 0.86)),   # the arms' own centres (2026-12-10: elbows and hands sat 4-6 cm outside the arm)
                    (0.08, 0.92), ((0.06, 0.52), (-0.16, 0.52)), ((0.10, 0.0, 0.10), (-0.22, 0.0, 0.10)), ((0.11, -0.15, 0.02), (-0.24, -0.15, 0.02))),
+               **_libspine((0.98, 1.08, 1.2, 1.33, 1.52, 1.6, 1.88), -0.06, pelvis=16.4)},
     "rigid": [("Head", lambda p: p.z > 1.56)],   # head, crown and the hair on the skull
     # The long hair down her back goes with the chest only between her shoulder blades (share rising to 0.8 from z 1.08 to
     # 1.35, fading out to the head at 1.56). Its lower end, and the dress under it, go with the pelvis like the rest of
@@ -587,9 +605,11 @@ BATCH["seraphine"] = {**_STD,
     # every gown gets the physics standard). Symmetric A-pose, open hands. Joints read off 5 cm slices of the prepped body.
     # P0-body rig recipe (HERO_PIPELINE P0 step 0).
     "tear": 99.0, "split_limbs": False, "fill_holes": False, "arm_reach": None,
-    "joints": _hum((0.96, 1.06, 1.18, 1.31, 1.50, 1.58, 1.85), (0.16, 1.42),
+    # trunk laid like the clip library (TRIPO_RIG_STANDARD lean gate, 2026-12-10): read off the body it was 11-32 degrees off
+    "joints": {**_hum((0.96, 1.06, 1.18, 1.31, 1.50, 1.58, 1.85), (0.16, 1.42),
                    ((0.29, 0.02, 1.18), (0.41, 0.02, 0.97), (0.48, 0.02, 0.86)), ((-0.29, 0.02, 1.18), (-0.41, 0.02, 0.97), (-0.48, 0.02, 0.86)),
                    (0.09, 0.92), ((0.15, 0.47), (-0.15, 0.47)), ((0.18, 0.0, 0.10), (-0.18, 0.0, 0.10)), ((0.19, -0.14, 0.02), (-0.19, -0.14, 0.02))),
+               **_libspine((0.96, 1.06, 1.18, 1.31, 1.5, 1.58, 1.85), -0.02, pelvis=16.4)},
     "rigid": [("Head", lambda p: p.z > 1.60 and abs(p.x) < 0.15)],   # head, circlet and the hood over the skull
     # the hood's lower edge round the neck follows the head part-way, so it neither tears from the head nor sticks to
     # the shoulders; the short tunic under the gown goes with the pelvis (it is hidden by the gown's waist ring)
@@ -602,9 +622,11 @@ BATCH["kaelith"] = {**_STD,
     # left hand was a stiff claw). The gown is a procedural --skirt on Skirt chains, the wings a separate part on
     # gear-physics' soft-wing chains. Joints read off 5 cm slices of the prepped body. P0-body rig recipe.
     "tear": 99.0, "split_limbs": False, "fill_holes": False, "arm_reach": None,
-    "joints": _hum((1.00, 1.10, 1.21, 1.33, 1.50, 1.58, 1.85), (0.16, 1.42),
+    # trunk laid like the clip library (TRIPO_RIG_STANDARD lean gate, 2026-12-10): read off the body it was 11-32 degrees off
+    "joints": {**_hum((1.00, 1.10, 1.21, 1.33, 1.50, 1.58, 1.85), (0.16, 1.42),
                    ((0.24, 0.02, 1.18), (0.33, 0.02, 0.95), (0.36, 0.02, 0.86)), ((-0.24, 0.02, 1.18), (-0.33, 0.02, 0.95), (-0.36, 0.02, 0.86)),
                    (0.09, 0.95), ((0.15, 0.47), (-0.15, 0.47)), ((0.19, 0.0, 0.10), (-0.19, 0.0, 0.10)), ((0.20, -0.15, 0.02), (-0.20, -0.15, 0.02))),
+               **_libspine((1.0, 1.1, 1.21, 1.33, 1.5, 1.58, 1.85), -0.01, pelvis=16.4)},
     "rigid": [("Head", lambda p: p.z > 1.58)],   # head, circlet and the hair on the skull
     # Azura's final recipe for a long straight back hair (rounds 3-5): it follows the chest only between the shoulder
     # blades and its tip goes with the pelvis, or it swings out behind the hip whenever the chest leans

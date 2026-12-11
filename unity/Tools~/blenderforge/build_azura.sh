@@ -47,8 +47,9 @@ Image.fromarray(a.clip(0, 255).astype(np.uint8)).save(sys.argv[2])
 PYEOF
 "$PY" "$HERE/i3d_prep.py" -- "$W/p0/azura_body_v2.glb" azura "$W/prep" | grep '^\[prep\]'
 "$PY" "$HERE/i3d_rig.py" -- --hero azura --clean "$W/prep/azura_clean.blend" --out "$W/rig" | grep '^\[i3d\]'
+# --fwd: the mantle is seated from the neck joint, which the library trunk moved 7.4 cm forward (it left the cape)
 "$PY" "$HERE/accessory_attach.py" -- "$W/rig/SB_Hero_azura_HD.glb" "$W/final" azura "$P/azura_cape.glb:back:chain" "$W/p0/azura_spear.glb:hand_r" \
-  "$W/p0/azura_mantle.glb:mantle" --planar "azura_cape=$W/p0/cape_midnight.png" --size azura_mantle=0.52 --tris azura_mantle=2000 \
+  "$W/p0/azura_mantle.glb:mantle" --planar "azura_cape=$W/p0/cape_midnight.png" --size azura_mantle=0.52 --fwd azura_mantle=0.074 --tris azura_mantle=2000 \
   --size azura_spear=1.45 --grip azura_spear=0.2 --tris azura_spear=1500 --hem 0.3 \
   --skirt "$W/p0/skirt_flat.png" --skirt-top 1.12 --skirt-hem 0.52 --skirt-gap 8 --skirt-tuck 0.008 --skirt-back 0.055 \
   --skirt-k 8 --skirt-j 3 | grep '^\[acc\]'

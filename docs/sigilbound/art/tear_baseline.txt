@@ -38,6 +38,8 @@
 # Frames looked at (tear_view Sword_Attack 2-3 back and battle, colour strips; motion review round 5 with the cape hidden):
 # nothing torn. The hair folds where its chest part meets its pelvis part and lifts off her back in the bow; both battle
 # cameras hide that behind the cape. Check Sword_Attack from behind in a real build, where the cape swings.
+# azura, seraphine, kaelith 2026-12-10: trunks relaid on the clip library (TRIPO_RIG_STANDARD lean gate, every lean within 1 deg).
+# Kaelith's area is Spell_Simple_Shoot only (her own clips stay under 105): a strip of back hair at the neck, under her veil.
 # kaelith: REGENERATED 2026-12-05 (route b, claude/regen-a-5be3d7; her own action set from claude/action-sets-916fd3): area 105, nothing loose or floating (the staff's bands
 # weld to the shaft). Sunk is her lying Death01 (gown tube rigid offline, legs out of it): she is on the ground clamp
 # (RigProfiles.LegacyGroundClamp), so sunk is not judged. Frames looked at (tear_view Death01 3,5, Idle_Loop, Hit_Kneel, back).
@@ -58,7 +60,7 @@ aurelia area=70 loose=0 still=0 sunk=26 float=14 holes=11278
 auren area=3598 loose=0 still=169 sunk=19 float=0 holes=7159
 aurex area=15649 loose=88 still=0 sunk=98 float=18 holes=3056
 aveline area=1989 loose=0 still=0 sunk=58 float=0 holes=632
-azura area=1848 loose=0 still=0 sunk=39 float=0 holes=0
+azura area=1391 loose=0 still=0 sunk=33 float=0 holes=0
 barley area=23881 loose=0 still=0 sunk=45 float=40 holes=3644
 bastian area=1020 loose=63 still=51 sunk=24 float=256 holes=7819
 benedict area=4592 loose=0 still=0 sunk=99 float=906 holes=4155
@@ -112,7 +114,7 @@ ivo area=577 loose=0 still=44 sunk=9 float=114 holes=5458
 jasper area=781 loose=0 still=0 sunk=52 float=0 holes=553
 jory area=626 loose=0 still=44 sunk=13 float=20 holes=7575
 juno area=376 loose=0 still=0 sunk=15 float=0 holes=6479
-kaelith area=105 loose=0 still=0 sunk=44 float=0 holes=0
+kaelith area=302 loose=0 still=0 sunk=20 float=0 holes=0
 kaija area=122 loose=0 still=0 sunk=22 float=0 holes=10415
 kaito area=332 loose=0 still=149 sunk=16 float=0 holes=7466
 kasimir area=659 loose=0 still=0 sunk=11 float=0 holes=17103
@@ -170,7 +172,7 @@ sable area=562 loose=0 still=0 sunk=19 float=0 holes=7291
 saoirse area=126 loose=0 still=0 sunk=21 float=32 holes=8579
 saskia area=10193 loose=0 still=0 sunk=80 float=527 holes=2229
 selene area=782 loose=0 still=0 sunk=17 float=38 holes=4969
-seraphine area=886 loose=0 still=0 sunk=95 float=0 holes=0
+seraphine area=948 loose=0 still=0 sunk=26 float=0 holes=0
 sienna area=89 loose=0 still=232 sunk=17 float=48 holes=11186
 silas area=398 loose=0 still=95 sunk=12 float=84 holes=6331
 solenne area=520 loose=0 still=0 sunk=22 float=0 holes=10321
