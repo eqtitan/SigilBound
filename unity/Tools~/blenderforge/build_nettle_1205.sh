@@ -51,5 +51,9 @@ G="heroes_hd/SB_Hero_${H1}_HD.glb"; FORGE=../blenderforge
 "$PY" $FORGE/hood_short.py $G $G --y0 1.49 --z0 0.10 --keep 0.4 --lift 0.05
 node piece_seat.mjs $H1 | tail -1
 "$PY" $FORGE/squash_spike.py $G --bones thigh_r --side -1 --at 0.20 --y 0.69,0.82 --z -0.06,0.09
-"$PY" $FORGE/repaint_box.py heroes_hd $H1 --box=0.06,0.34,0.55,1.02,-0.35,0.16 --box=0.50,0.83,1.15,1.45,-0.2,0.1 --box=-0.83,-0.50,1.15,1.45,-0.2,0.1 --to 92,52,30 | tail -1
+paint() { "$PY" $FORGE/repaint_box.py heroes_hd $H1 --body "$@" | tail -1; }   # satchel tip and glove specks to leather; the spike's dark patch and a lilac patch to tunic orange
+paint --box=0.06,0.34,0.55,1.02,-0.35,0.16 --lum 80 --sat 0.6 --to 92,52,30
+paint --box=0.50,0.83,1.15,1.45,-0.2,0.1 --box=-0.83,-0.50,1.15,1.45,-0.2,0.1 --to 92,52,30
+paint --box=-0.27,-0.185,0.745,0.83,-0.08,0.11 --dark 30 --to 119,48,19
+paint --box=-0.25,0.05,0.76,0.93,-0.30,-0.02 --lum 30 --sat 0.78 --to 119,48,19
 node bake-maps.mjs $H1 --force | tail -1
