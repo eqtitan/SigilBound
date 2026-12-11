@@ -1262,7 +1262,7 @@ namespace Sigilbound.Client
         // Smoke time: the first ClipShotHeroes are shot (the first ClipCheckBothSides from both sides, about 200 frames each),
         // the rest are measured without screenshots (a few seconds each).
         static string[] ClipCheckOverride;
-        const int ClipCheckBothSides = 2, ClipShotHeroes = 6, ClipTourMax = 24;
+        const int ClipCheckBothSides = 3, ClipShotHeroes = 6, ClipTourMax = 24;   // 3: a three-hero proof had no back view of its third hero (Aurelia, shields proof 47591385961)
 
         // A short hand-picked list (-sbClipHeroes / the workflow's clip_heroes, at most ClipBothSidesList heroes) is shot from
         // both sides: a targeted proof (kit gowns lying in Death01, 2026-12-04) needs the back of every hero, not of the first two.
@@ -1484,14 +1484,15 @@ namespace Sigilbound.Client
                 var clips = ClipTour.Clips(m.Style, HeroUlts.ClipFor(id), id).Where(m.Has).ToList();
                 ShotLog($"clipcheck {id}: {clips.Count} clips: {string.Join(" ", clips)}" + (shoot ? "" : " (measured, not shot)"));
                 // the tear detector on every frame (PLAN step 136): the worst of each measure per hero
-                var probe = TearProbe.Of(m.Root.transform, m.Height);
+                var probe = TearProbe.Of(m.Root.transform, m.Height, id);
                 float floorY = v.transform.position.y, wArea = 0, wSunk = 0; int wLoose = 0, wStill = 0, frames = 0;
                 void Tear(string clip, int k)
                 {
                     if (probe == null) return;
-                    var f = probe.Measure(floorY); frames++;
+                    var f = probe.Measure(floorY, clip == m.Style.Defeat || System.Array.IndexOf(m.Style.Death ?? new string[0], clip) >= 0); frames++;
                     wArea = Mathf.Max(wArea, f.Area); wSunk = Mathf.Max(wSunk, f.Sunk); wLoose = Mathf.Max(wLoose, f.Loose); wStill = Mathf.Max(wStill, f.Still);
                     ShotLog($"SBTEAR {id} {clip} {k} area={f.Area:0} share={f.Share * 100:0.00}% loose={f.Loose} still={f.Still} sunk={f.Sunk:0} scale={f.Scale:0.000}");
+                    var pdl = v.GetComponent<PropDropLayer>(); if (pdl != null && IsDown(m, clip) && (pdl.Report != null || pdl.ShieldReport != null || pdl.ItemReport != null)) { ShotLog($"SBPROP {id} {clip} {k} {pdl.Report}{pdl.SkinCheck()} {pdl.ShieldReport} {pdl.ItemReport}"); pdl.Report = null; pdl.ShieldReport = null; pdl.ItemReport = null; }
                 }
                 const float H = 2.3f;
                 // framed for overhead poses: the head (about 2.2 up) sits a quarter down the frame and a raised hand (about
@@ -1513,6 +1514,16 @@ namespace Sigilbound.Client
                             m.Pose(clip, PilotFrames[k]);
                             yield return null; yield return null;
                             m.Pose(clip, PilotFrames[k]);
+                            if (shoot && IsDown(m, clip))
+                            {
+                                // a lying hero runs out of the standing framing (the prop drop review could not see Wynn's bow or
+                                // Lune's staff): aim at the bones' extent, a prop's reach around it, from the same direction
+                                var (c, r) = DownFrame(m.Root.transform, PropDrop.On(id) || PropDrop.HasForearmPiece(id) ? 0.45f : 0.2f);   // a shield reaches past the bones too (Brega's wheel was cut off)
+                                var dir = (camPos - look).normalized;
+                                Arena.Override(c + dir * (r / Mathf.Tan(17f * Mathf.Deg2Rad) * 1.1f), c, 34f, 1f);   // as close as fits (v4: the 3D diagonal put them far and small)
+                                yield return null;
+                                m.Pose(clip, PilotFrames[k]);
+                            }
                             if (shoot)
                             {
                                 LogPose("check", id, clip, k, clip, v);
@@ -1686,6 +1697,17 @@ namespace Sigilbound.Client
         }
 
         // A centred square crop of the frame as JPEG (the pilot tour shoots about 600 frames).
+        static bool IsDown(HeroModel m, string clip) => clip == m.Style.Defeat || System.Array.IndexOf(m.Style.Death ?? new string[0], clip) >= 0;
+        // the centre and radius (on the ground plane and up) of a posed hero's bones, plus pad for what the bones do not reach
+        static (Vector3 c, float r) DownFrame(Transform root, float pad)
+        {
+            var b = new Bounds(root.position, Vector3.zero);
+            foreach (var t in root.GetComponentsInChildren<Transform>()) if (!t.name.StartsWith("acc_")) b.Encapsulate(t.position);   // not a flown-off falcon
+            b.Expand(pad * 2f + b.size.magnitude * 0.12f);   // armour and shields reach past the bones in proportion to the hero (Brega's wheel was cut off)
+            // the widest half-extent across the view (a lying hero spreads on the ground; the square crop shows r at either side)
+            return (b.center, Mathf.Max(b.extents.x, b.extents.z, b.extents.y));
+        }
+
         IEnumerator ShotCrop(string name, System.Action atEnd = null)
         {
             yield return new WaitForEndOfFrame();

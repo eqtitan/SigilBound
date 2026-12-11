@@ -12,6 +12,10 @@ new: Legendary and Mythical heroes now show off with a little flourish of their 
 fix: Kaelith Shadowborne walks, flinches and kneels in defeat with her staff upright instead of swinging it level.
 new: Zephyrine sprints with her blades swept back behind her.
 new: Kaelith Shadowborne answers a blow with a spell from her open hand, her staff held upright.
+## 2026-12-10 | Weapons at rest when a hero falls
+fix: Staffs, bows, tridents, maces and swords lie on the ground beside a fallen hero instead of sinking through the floor or pointing at the sky.
+fix: Forearm shields lie flat when Brega, Lucan, Aurelia, Silas or Skarn Stormbearer falls.
+new: Wynn's falcon takes flight when he goes down.
 
 ## 2026-12-05 | Home and battle polish
 fix: Daily quest buttons keep their painted frame: gold to claim, darker while in progress, dimmed with a check once done. The list scrolls instead of cutting off the last quest.
