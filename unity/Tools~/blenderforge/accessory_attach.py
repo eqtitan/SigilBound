@@ -87,6 +87,8 @@ def args():
     ap.add_argument("--tail", default="", help="procedural tail on a Tail-kind chain sb_30_*: R,G,B skin colour, e.g. 170,40,45")
     ap.add_argument("--skirt", default="", help="procedural robe skirt textured with this swatch image (add_skirt)")
     ap.add_argument("--skirt-top", type=float, default=1.0); ap.add_argument("--skirt-hem", type=float, default=0.45)
+    ap.add_argument("--flip", action="append", default=[], help="ITEM hand item: turned end for end, so its other end leads out of the fist (Silas, regen-b 2026-12-11: the key was swung ring first)")
+    ap.add_argument("--rings", action="append", default=[], help="ITEM hand item: its shaft cut across every 3 cm round the grip, so fist_wrap.mjs finds it and can narrow it (a long plain tube has no points there: Silas's key)")
     ap.add_argument("--skirt-tint", default="", help="R,G,B: scale the swatch so its cloth matches this colour (the body's cloth)")
     ap.add_argument("--skirt-trim", default="", help="R,G,B: with --skirt-tint, paint the swatch's bottom trim pattern this colour (gold)")
     ap.add_argument("--skirt-gap", type=float, default=50.0); ap.add_argument("--skirt-back", type=float, default=0.0, help="m: cap on the body depth behind the spine that the skirt wraps (Azura: long hair down her back was measured as body, and the waist ring stood 12 cm off her lower back like a bustle; 0 = no cap)"); ap.add_argument("--skirt-tuck", type=float, default=0.0, help="m: the top ring sits this far INSIDE the body (Azura: the top rim read as a shelf at the waist; 0 = 2.5 cm clear)"); ap.add_argument("--skirt-k", type=int, default=8); ap.add_argument("--skirt-j", type=int, default=3)
@@ -1277,6 +1279,8 @@ def main():
                     if best >= 5:
                         o.data.transform(Matrix.Rotation(math.radians(180), 4, "X")); P = verts_w(o); lo, hi = bbox(P)
                     print(f"[acc] {key}: long axis {'xyz'[ax]} stood up (widest slice now in the lower half)")
+                if key in a.flip:
+                    o.data.transform(Matrix.Rotation(math.radians(180), 4, "X")); P = verts_w(o); lo, hi = bbox(P)
                 L = hi.z - lo.z; k = size / L
                 grip_f = a.grip.get(key, 0.2)
                 gc = [p for p in P if abs((p.z - lo.z) / L - grip_f) < 0.03]
@@ -1321,6 +1325,12 @@ def main():
                     ax = (R.to_3x3() @ Vector((0, 0, 1))).normalized(); off = math.degrees(ax.angle(fist))
                     print(f"[acc] {key}: axis {off:.1f} deg off the {hb} fist line" + (" - WARN over 5 deg: its clips will aim it elsewhere" if off > 5 else ""))
                 M = Matrix.Translation(palm) @ R @ Matrix.Scale(k, 4) @ Y @ Matrix.Translation(Vector((-gx, -gy, -gz)))
+                if key in a.rings:
+                    rb = bmesh.new(); rb.from_mesh(o.data); n0 = len(rb.verts)
+                    for q in range(-6, 8):
+                        zc = gz + q * 0.03 / k
+                        if lo.z < zc < hi.z: bmesh.ops.bisect_plane(rb, geom=rb.verts[:] + rb.edges[:] + rb.faces[:], plane_co=Vector((0, 0, zc)), plane_no=Vector((0, 0, 1)), dist=1e-6)
+                    bmesh.ops.triangulate(rb, faces=[f for f in rb.faces if len(f.verts) > 3]); print(f"[acc] {key}: {len(rb.verts) - n0} points added across the shaft at the grip"); rb.to_mesh(o.data); rb.free(); P = verts_w(o)
             elif sock in ("fist_r", "fist_l"):
                 # a closed fist generated as its own part (wave R1, Wenna): the body's open hand is cut away at rig time
                 # (trim_faces) and the fist takes its place, rigid on the hand bone. The image shows the wrist stump at the

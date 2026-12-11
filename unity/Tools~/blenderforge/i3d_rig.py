@@ -188,7 +188,12 @@ def main():
     for i, n in enumerate(chain):
         place(n, pts[i], pts[i + 1])
     for s, sg in (("l", 1), ("r", -1)):
-        place("clavicle_" + s, J["spine_03"].lerp(J["neck"], 0.8) + Vector((sg * 0.03, 0, 0)), rest["upperarm_" + s])
+        ch = J["spine_03"].lerp(J["neck"], 0.8) + Vector((sg * 0.03, 0, 0))
+        # L["clav_z"]: the collarbone's inner end at this height. The library's collarbone is nearly level (5 degrees down);
+        # from the default height a low shoulder makes it point steeply down, and the game, which re-expresses every clip
+        # from the rest angles, then turns the whole arm and the prop in its hand (Wynn's bow, 2026-12-11)
+        if L.get("clav_z") is not None: ch.z = L["clav_z"]
+        place("clavicle_" + s, ch, rest["upperarm_" + s])
         place("upperarm_" + s, rest["upperarm_" + s], rest["lowerarm_" + s])
         place("lowerarm_" + s, rest["lowerarm_" + s], rest["hand_" + s])
         place("hand_" + s, rest["hand_" + s], rest["handend_" + s])

@@ -20,7 +20,7 @@ then the ten poses.
    rises. Check the raw mesh before rigging: `blenderforge/armpit_check.py BODY.glb --shoulder H` (free, seconds).
    | Body | Arm angle | Arm parts from the ribs, below the shoulder joint | Ten poses |
    |---|---|---|---|
-   | Ashmira | 21 deg | 4-5 cm | 10/10 |
+   | Ashmira | 21 deg | 4-5 cm | 6/10 |
    | Zephyrine | 9 deg | 4 and 13 cm | 5/10 |
    | Aurex | 18 deg | 15 cm | 2/10 |
    | Silas | 17 deg | 20-21 cm | 2/10 |
@@ -28,7 +28,7 @@ then the ten poses.
    The angle alone does not explain it (Silas and Ashmira are 4 degrees apart); the height of the gap does. Four bodies
    only, and a wider-arm body has not been generated yet to prove it.
    **A body that already has the fault** can be repaired without generating (`blenderforge/armpits.py`, opt-in per hero in the
-   landmarks): `"armpits": 0.03` cuts the fused sleeve free to 3 cm under the joint and closes both sides with new skin;
+   landmarks), after step 5b: `"armpits": 0.03` cuts the fused sleeve free to 3 cm under the joint and closes both sides with new skin;
    `"soften": (0.04, 0.26, 0.14)` spreads the weights by surface distance, widest at the shoulders. Silas, complete model:
    2 to 9 of the ten poses, worst real-clip frame 5.4 to 2.7%, bad triangles in the T-pose 151 to 5. `node armpit_depth.mjs HERO` measures
    a finished hero (over 10 cm = fused); `node armpit_fix.mjs HERO` repairs one that has no sources, if his skin is closed. Smoothing must go by
@@ -51,23 +51,42 @@ then the ten poses.
    - every UBC role present;
    - every trunk and limb joint inside the body;
    - pelvis and trunk leans within 10 degrees of the clip library (pelvis 14.2, spine 3.6, chest -1.0, upper chest -15.2, neck 14.6).
+5b. **Joint places in the limbs** (`node joint_place.mjs HERO`, seconds; regen-a and regen-b, 2026-12-11), after the trunk and
+   BEFORE any weights work or armpit repair:
+   - shoulder joint within 6 cm of the middle of the arm. Wynn's sat about 10 cm higher than it should: 2 of 10 poses, and spreading
+     the weights alone made him worse; lowered, 6 of 10;
+   - collarbone within 17 degrees of the library's (13.9 down, clavicle joint to shoulder joint). When a shoulder is lowered, lay
+     the collarbone to it: `"clav_z"` in the landmarks;
+   - hip joint from 5 cm behind to 8 cm in front of the middle of the thigh. A tunic or coat front pulls it too far (Wynn and
+     Seraphine, 13 cm): pin it with a three-number hip, `(x, y, z)`.
+   Inside these limits a small sweep still pays. Silas's hip 4 cm forward and 8 cm lower took his kneel from 1.05 to 0.31%, which no
+   weight setting had done; his shoulder, 1 to 2 cm nearer the middle, only helped the cast (0.38 to 0.30%).
 6. **Ten poses** (`pose_check.py`), set by directions in the hero's own body frame so they mean the same on any rig:
    T-pose, idle, walk, run, overhead strike, thrust, cast, crouch, kneel, lying.
    A pose passes when fewer than **0.5%** of triangles stretch past 1.8x or squash below 0.45x of the idle shape,
    and nothing sinks more than 3 cm under the floor after the ground clamp. Every pose is also rendered front and
    side for a human look.
+   **The body alone is judged** (lead, 2026-12-11). A cape or a held prop adds triangles that do not stretch, and the share went
+   under the limit without the skin being any better: Ashmira passed 10 of 10 with her cape and 6 of 10 without it. The whole-model
+   share is printed beside it (`whole=`) for information. What is left out is decided by geometry and weights, never by a name, and
+   every piece left out is printed (`PART` lines: kind, triangles, bones, place, its own stretched triangles):
+   - *item*: a separate piece, not the largest, whose every point rides ONE bone at 99% or more (sword, shield, helmet, buckle). It
+     cannot stretch, so leaving it out can only make the gate stricter;
+   - *cape*: a separate piece, not the largest, at least 30% on spring chains, hung from the chest, collarbones or neck only.
+   Sleeves, skirts, tails, hair on chains, and anything joined to the skin are body. A cape line with stretched triangles still needs a look.
 7. Then the usual: real-build clip tour, fresh reviewer, owner sheet.
 
 ## Calibration (why these numbers)
 
 | Model | Alignment | Poses |
 |---|---|---|
-| Ysolde (shipped remodel, owner-approved) | pass | 10/10 |
+| Ysolde (shipped remodel, owner-approved) | pass | 10/10; body alone 8/10 |
 | Ashmira before the fix (tail-free regen-b) | **fail: spine 32 deg, neck 41 deg off the library** | 10/10 |
 | Ashmira with the trunk fixed, pelvis left upright | **fail: pelvis 14 deg off** | 10/10, but tear_check had 49% of her under the floor in Death01 |
-| Ashmira fixed, pelvis included | pass (every lean within 1 deg) | 10/10; 20% (line 27%) |
+| Ashmira fixed, pelvis included | pass (every lean within 1 deg) | 10/10; body alone 6/10; 20% (line 27%) |
 | Demoness, Tripo, converted | leans pass (measured before the pelvis was in the gate) | 1/10: the fused cape stretches with arms and legs |
 
+Pose scores in this table are with every part counted, as measured then, unless it says body alone.
 The ten poses alone never caught Ashmira's fault: the alignment gate and tear_check on the real clips did. Run all three.
 
 ## What this found on the Mythical

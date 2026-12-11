@@ -40,7 +40,8 @@ def _ramp(v, a, b):
 
 
 def _legs(hip, knee_l, knee_r, ank_l, ank_r, toe_l, toe_r):
-    return {"hip_l": (hip[0], hip[1]), "hip_r": (-hip[0], hip[1]), "knee_l": knee_l, "knee_r": knee_r,
+    # hip (x, z) or (x, y, z): pin y where the cross-section pulls the joint off (tunics; a deep kneel, Silas 2026-12-11)
+    return {"hip_l": tuple(hip), "hip_r": (-hip[0],) + tuple(hip[1:]), "knee_l": knee_l, "knee_r": knee_r,
             "ankle_l": ank_l, "ankle_r": ank_r, "toe_l": toe_l, "toe_r": toe_r}
 
 
@@ -525,8 +526,11 @@ BATCH["ashmira"] = {**_STD,   # body regenerated at mesh_simplify 0.9 / 25 steps
     # 36 degrees forward, neck 36 back), and every shared clip bent her trunk and head off the animation (as L180's Nettle)
     "joints": {**_hum((1.07, 1.14, 1.22, 1.34, 1.51, 1.56, 1.82), (0.13, 1.41),
                    ((0.225, 1.16), (0.26, 0.94), (0.27, 0.83)), ((-0.23, 1.16), (-0.27, 0.94), (-0.275, 0.83)),
-                   (0.08, 1.00), ((0.125, 0.635), (-0.12, 0.635)), ((0.12, 0.125), (-0.12, 0.125)), ((0.13, -0.12, 0.02), (-0.13, -0.12, 0.02))),
+                   (0.08, -0.06, 1.00), ((0.125, 0.635), (-0.12, 0.635)), ((0.12, 0.125), (-0.12, 0.125)), ((0.13, -0.12, 0.02), (-0.13, -0.12, 0.02))),
                **_libspine((1.07, 1.14, 1.22, 1.34, 1.50, 1.57, 1.82), -0.05, pelvis=16.4)},
+    # weights spread by surface distance (armpits.py soften; her armpits are open, no cut) and the hip 2 cm forward: the bare body
+    # passed 6 of the ten poses (cast 0.91, kneel 0.67, run 0.66, crouch 0.62 %), now all ten
+    "soften": (0.04, 0.26, 0.14),
     "rigid": [("Head", lambda p: p.z > 1.62 and abs(p.x) > 0.09)],   # the ram horns
     "blend": [("spine_03", 0.5, lambda p: p.y > 0.04 and 1.36 < p.z < 1.50)],   # hair ends on the upper back
     "fill_max": 3.0, "fan_fill": True,
@@ -566,15 +570,18 @@ BATCH["silas"] = {**_STD,   # REGENERATED through route (b) (regen-b, 2026-12-05
     "tear": 99.0, "split_limbs": False, "fill_holes": False, "arm_reach": None,
     # trunk laid like the clip library (L198; the trial, 2026-12-10): placed by hand, his pelvis stood 16.7 and his upper
     # chest 12.7 degrees off it; y0 = 0 keeps every joint inside the body, at most 3.2 cm from its measured centre
-    "joints": {**_hum(((0.03, 0.97), (0.03, 1.07), (0.03, 1.19), (0.04, 1.31), (0.04, 1.57), (0.0, 1.66), (0.0, 1.85)), (0.21, 1.47),
+    "joints": {**_hum(((0.03, 0.97), (0.03, 1.07), (0.03, 1.19), (0.04, 1.31), (0.04, 1.57), (0.0, 1.66), (0.0, 1.85)), (0.21, 1.43),
                    ((0.30, 0.03, 1.17), (0.345, 0.0, 0.94), (0.36, -0.03, 0.80)), ((-0.30, 0.03, 1.17), (-0.345, 0.0, 0.94), (-0.36, -0.03, 0.80)),
-                   (0.09, 0.92), ((0.15, 0.02, 0.50), (-0.15, 0.02, 0.50)), ((0.22, 0.06, 0.10), (-0.22, 0.06, 0.10)),
+                   (0.09, -0.04, 0.84), ((0.15, 0.02, 0.50), (-0.15, 0.02, 0.50)), ((0.22, 0.06, 0.10), (-0.22, 0.06, 0.10)),
                    ((0.27, -0.12, 0.02), (-0.27, -0.12, 0.02))),
                **_libspine((0.97, 1.07, 1.19, 1.31, 1.57, 1.66, 1.85), 0.0, pelvis=16.4)},
+    # shoulder in the middle of the arm (it sat 4 cm above) with the collarbone laid to it; hip 4 cm forward and 8 cm lower than
+    # first placed: the kneel went 1.05 -> 0.31 %, ten of ten poses (sweep 2026-12-11)
+    "clav_z": 1.46,
     # "fists_a": (0.55, 0.78) tried 2026-12-05: on this low-poly hand the two-hinge fold left spiky finger flaps; the open hand
     # round the key passed the round 2 review at battle size, so it stays open
     # armpits cut free to 3 cm under the joint (his sleeves were fused to the ribs 20 cm down) and the weights spread by surface
-    # distance: 2 -> 9 of the ten poses, the kneel still fails (armpits.py; trial 2026-12-11)
+    # distance: 2 -> 9 of the ten poses (armpits.py; trial 2026-12-11)
     "armpits": 0.03, "soften": (0.04, 0.26, 0.14),
     "blend": [("Head", lambda p: 0.95 * max(0.0, min(1.0, (p.z - 1.54) / 0.14)), lambda p: p.z > 1.54),   # the head and tied hair, eased in over the collar: a hard step at 1.64 stretched it
               ("spine_03", 0.7, lambda p: p.y > 0.06 and 1.40 < p.z <= 1.64 and abs(p.x) < 0.12),   # the hair's tail down his back
@@ -587,12 +594,13 @@ BATCH["aurex"] = {**_STD,   # REGENERATED through route (b) (regen-b, 2026-12-05
     "tear": 99.0, "split_limbs": False, "fill_holes": False, "arm_reach": None,
     # trunk laid like the clip library (L198): from slices his pelvis stood 16 degrees and his neck 10 off it; y0 keeps every
     # joint within 3 cm of his measured body centre
-    "joints": {**_hum(((0.0, 0.95), (0.0, 1.05), (-0.01, 1.17), (0.0, 1.29), (0.02, 1.52), (-0.02, 1.60), (-0.02, 1.85)), (0.22, 1.42),
+    "joints": {**_hum(((0.0, 0.95), (0.0, 1.05), (-0.01, 1.17), (0.0, 1.29), (0.02, 1.52), (-0.02, 1.60), (-0.02, 1.85)), (0.22, 1.40),
                    ((0.32, 0.05, 1.12), (0.34, 0.03, 0.90), (0.33, 0.02, 0.78)), ((-0.32, 0.05, 1.12), (-0.34, 0.03, 0.90), (-0.33, 0.02, 0.78)),
-                   (0.10, 0.85), ((0.18, 0.04, 0.50), (-0.18, 0.04, 0.50)), ((0.24, 0.05, 0.12), (-0.24, 0.05, 0.12)),
+                   (0.10, -0.06, 0.85), ((0.18, 0.04, 0.50), (-0.18, 0.04, 0.50)), ((0.24, 0.05, 0.12), (-0.24, 0.05, 0.12)),
                    ((0.27, -0.12, 0.02), (-0.27, -0.12, 0.02))),
                **_libspine((0.95, 1.05, 1.17, 1.29, 1.52, 1.60, 1.85), -0.02, pelvis=16.4)},
-    # sleeves fused 15 cm under the joint: armpits cut free, weights spread (L199): 2 -> 8 of the ten poses; crouch and kneel still fail
+    "clav_z": 1.43,   # shoulder toward the middle of the arm, collarbone laid to it; hip 4 cm forward (crouch 0.64 -> 0.46 %)
+    # sleeves fused 15 cm under the joint: armpits cut free, weights spread (L199): 2 -> 9 of the ten poses with the joints above; the kneel still fails (0.85 %)
     "armpits": 0.03, "soften": (0.04, 0.26, 0.14),
     "blend": [("Head", 0.95, lambda p: p.z > 1.60),                                   # head and hair rigid on the head
               ("foot_l", 0.9, lambda p: p.x > 0 and p.z < 0.10), ("foot_r", 0.9, lambda p: p.x < 0 and p.z < 0.10)],

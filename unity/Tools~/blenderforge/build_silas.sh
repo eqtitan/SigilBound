@@ -32,7 +32,7 @@ W="$(wp "${2:-$(mktemp -d)}")"; mkdir -p "$W/p0" "$W/prep" "$W/rig" "$W/acc" "$W
 bpy "$HERE/i3d_prep.py" "$W/p0/silas_body.glb" silas "$W/prep" | grep '^\[prep\]'
 bpy "$HERE/i3d_rig.py" --hero silas --clean "$W/prep/silas_clean.blend" --out "$W/rig" | grep -E '^\[(i3d|armpit|soften)\]'
 bpy "$HERE/accessory_attach.py" "$W/rig/SB_Hero_silas_HD.glb" "$W/acc" silas "$W/p0/silas_key.glb:hand_r" "$W/p0/silas_shield.glb:shield" \
-  --size silas_key=0.88 --grip silas_key=0.5 --palm silas_key=0.10 --tris silas_key=1000 --tint silas_key=58,58,64 --tint-max 1.25 --size silas_shield=0.78 --tris silas_shield=1500 --lift silas_shield=-0.06 --tint silas_shield=104,108,116 --dark-back silas_shield=44,46,52 | grep '^\[acc\]'
+  --size silas_key=0.88 --flip silas_key --rings silas_key --grip silas_key=0.36 --palm silas_key=0.10 --tris silas_key=1000 --tint silas_key=64,60,82 --tint-max 1.25 --size silas_shield=0.78 --tris silas_shield=1500 --lift silas_shield=-0.06 --tint silas_shield=70,66,94 --dark-back silas_shield=44,41,58 | grep '^\[acc\]'
 cd "$M"
 node compress-hd.mjs "$W/acc" | tail -1
 ipy "$HERE/match_luma.py" "$W/acc/SB_Hero_silas_HD_albedo.jpg" "$P/silas_body_cut.png" --amount 0.8   # TRELLIS bakes dark cloth darker than its image (L171)
@@ -40,6 +40,8 @@ ipy "$HERE/lift_dark.py" "$W/acc/SB_Hero_silas_HD_albedo.jpg"   # L104: no near-
 ipy "$HERE/lift_back.py" "$W/acc/SB_Hero_silas_HD.glb" "$W/acc/SB_Hero_silas_HD_albedo.jpg" --gain 1.35   # the back TRELLIS invented is darker than the front it saw
 cp "$W/acc/SB_Hero_silas_HD_albedo.jpg" "$W/final/"
 node foot_weights.mjs "$W/acc/SB_Hero_silas_HD.glb" "$W/final/SB_Hero_silas_HD.glb" | tail -1
+node fist_wrap.mjs "$W/final/SB_Hero_silas_HD.glb" "$W/final/SB_Hero_silas_HD.glb" --seat --knuckle 0.105 --shaft 0.018 --half 0.015 | tail -1   # the key down into his curled fingers (it lay on the back of the hand)
+node fist_wrap.mjs "$W/final/SB_Hero_silas_HD.glb" --check
 node solid_check.mjs "$W/final/SB_Hero_silas_HD.glb" | cut -c1-80
 node tear_check.mjs "$W/final/SB_Hero_silas_HD.glb" | grep TEAR || true   # judged against the OLD model's line until tear_check --write
 echo "built $W/final/SB_Hero_silas_HD.glb"
@@ -58,6 +60,8 @@ if [ "${3:-}" = "--install" ]; then   # into the game: heroes_hd, q82 albedo, AO
   cp "$V/SB_Hero_silas_HD_albedo.jpg" heroes_hd/SB_Hero_silas_HD_albedo.jpg
   # the collar medallion came out a flat pale disc (portrait: dark with a silver rim): its centre darkened, the rim kept
   ipy darken_spot.py heroes_hd/SB_Hero_silas_HD.glb heroes_hd/SB_Hero_silas_HD_albedo.jpg --at=-0.111,1.495,0.131 --r 0.03 --core 0.9 --gain 0.4 --pale 70 | tail -1
+  # real-build review (48713050888): near-black cloth, face lost, a blotch on the back; the card's blue-violet, folds kept
+  ipy "$HERE/card_cloth.py" heroes_hd/SB_Hero_silas_HD_albedo.jpg --hue 35,32,53 --lo 30 --hi 78 --mix 0.35 --skin 1.4 --keep 90 --glb heroes_hd/SB_Hero_silas_HD.glb
   ipy compress-textures.py heroes_hd | tail -1
   node solid_check.mjs silas | tail -1
 fi

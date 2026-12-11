@@ -32,7 +32,7 @@ namespace Sigilbound.Core
         public sealed class ClipOverride { public string Idle, Run; public string[] BigHit, Strike, Fidget; }
         public static readonly Dictionary<string, ClipOverride> HdOverrides = new Dictionary<string, ClipOverride>
         {
-            ["aurex"] = new ClipOverride { Fidget = new[] { "Idle_Loop", "Interact" } },   // Idle_Talking_Loop raised his longsword in front of his face (review round 3)
+            ["aurex"] = new ClipOverride { Run = "Walk_Formal_Loop", Fidget = new[] { "Idle_Loop", "Interact" } },   // the jog swung his longsword across his face on every stride; Idle_Talking_Loop raised his longsword in front of his face (review round 3)
             // full gown: the jog's knees and the kneel's trailing leg cut through the skirt; a formal walk and a head hit stay inside it
             ["kaelith"] = new ClipOverride { Run = "Walk_Formal_Loop", BigHit = new[] { "Hit_Head" } },
             // the same for the other full-gown kit heroes checked frame by frame (roster batch 1)

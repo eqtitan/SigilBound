@@ -2021,3 +2021,33 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: before reporting that an approach does not work, check the test on a case where it must. Quote the count next to the share whenever the mesh changed.
 - Related: L199, L198
 - Evidence: armpits.soften; silas-trunk-trial/REPORT.md (corrections)
+
+## L201 - A pass share measured over the whole model hid bad skin behind a cape
+- Status: fixed
+- Systems: hero-models, tooling, character-td
+- Symptom: Ashmira passed 10 of 10 test poses and was the reference hero. Her bare body passes 6 of 10. Ysolde drops from 10 to 8 and Aurelia from 10 to 9.
+- Cause: pose_check counted stretched triangles as a share of every triangle. A cape (8,384 triangles) and props that cannot stretch were in the total.
+- Fix: pose_check judges the body alone. Separate one-bone pieces and chest-hung capes are left out by geometry and weights, not by name, and printed. The option to skip named groups is gone.
+- Prevention: before trusting a share, ask what is in the total. Print what was left out of any gate, so a fault cannot hide behind a label.
+- Related: L199, L200
+- Evidence: pose_check.py; TRIPO_RIG_STANDARD.md step 6
+
+## L202 - Weights were tuned for days on a kneel that a hip joint fixed
+- Status: fixed
+- Systems: hero-models, tooling, character-td
+- Symptom: Silas's kneel stayed at 0.9 to 1.1% through every weight setting.
+- Cause: his hip joint sat high and at the back of the thigh, so the front of the hip folded and stretched round it. Wynn's shoulder had the same fault at the top of the arm (regen-a).
+- Fix: hip 4 cm forward and 8 cm lower: kneel 0.31%, ten of ten. `joint_place.mjs` measures shoulder, collarbone and hip.
+- Prevention: order of work is trunk, joint places, armpits, weights. When a pose resists two weight settings, sweep the joint.
+- Related: L198, L199
+- Evidence: i3d_landmarks_portrait.py silas; joint_place.mjs; TRIPO_RIG_STANDARD.md step 5b
+
+## L203 - Winding fingers that were already curled made spikes; the key only had to move into them
+- Status: fixed
+- Systems: hero-models, art-pipeline, tooling
+- Symptom: fist_wrap gave Silas's hand torn fingertips at every setting, and first said there was no shaft beside the hand.
+- Cause: his generated fingers were half curled already and the key lay on the back of the hand. The key's shaft was one plain tube with no points near the grip.
+- Fix: `accessory_attach --rings` cuts the shaft across at the grip, `--flip` turns an item end for end, `fist_wrap --seat` moves the item into the curl and leaves the fingers alone.
+- Prevention: look at the hand from below before choosing: curled fingers get --seat, straight ones get the wind.
+- Related: L199
+- Evidence: build_silas.sh; fist_wrap.mjs
