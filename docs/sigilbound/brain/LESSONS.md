@@ -1741,3 +1741,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: never key a pelvis drop on a hero in a close floor-length gown. Look at the front view of every clip on the current model after a rebuild; no check measures legs through cloth.
 - Related: L171
 - Evidence: claude/action-sets-916fd3, motion strips on the 9ba059b0 models
+
+## L173 - A rebuilt hero's shield was mounted a quarter turn off and the face check called it clear
+- Status: open
+- Systems: animation, art, qa
+- Symptom: on Stormbearer's rebuilt model (760e8b32) the shield lies flat like a tray in his guard and hits edge-on in Gale Bash. face_cover.mjs reported the clip clear, because an edge-on shield hides nothing.
+- Cause: every clip, shared or his own, expects the shield's face along the forearm's rest up (glTF +Y in the T-pose, as on the model in the game). The rebuilt shield faces +Z, the front.
+- Fix: none on the model yet (reported to gear-physics). The clips were posed against a scratch copy with the shield turned 90 degrees about the forearm, and against the model in the game.
+- Prevention: after a rebuild, measure the thin axis of a shield in the bind pose (it must be +Y) and compare the guard pose with the model in the game before tuning any clip. A clear face check does not mean the pose is right.
+- Related: L170, L171
+- Evidence: claude/action-sets-916fd3, motion strips of both models
