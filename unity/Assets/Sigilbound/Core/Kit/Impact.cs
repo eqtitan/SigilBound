@@ -45,8 +45,10 @@ namespace Sigilbound.Core
         public static readonly Dictionary<string, double> ClipImpact = new Dictionary<string, double>
         {
             ["Sword_Attack"] = 0.289, ["Punch_Jab"] = 0.280, ["Punch_Cross"] = 0.300, ["Spear_Thrust"] = 0.426, ["Spear_Thrust_L"] = 0.426,
+            ["Ult_Uppercut"] = 0.383,   // Solenne's strike (2026-12-03); the same contact as its ultimate entry (HeroUlts.Impact)
         };
-        // Cast-style strikes on melee heroes (Solenne strikes with Spell_Simple_Shoot so her legs stay inside her gown,
+        // Cast-style strikes on melee heroes (Solenne struck with Spell_Simple_Shoot until 2026-12-03, now Ult_Uppercut whose
+        // contact is HeroUlts.Impact's; she chose the cast so her legs stayed inside her gown,
         // owner decision 2026-12-01): the clip has no swing to measure (hands peak under 1 m/s, a held cast pose), so the
         // hit lands on the cast's release, the caster beat of MECHANICS.md 3.2 (release 0.45 of the Shoot = 0.225 s).
         public static readonly Dictionary<string, double> ClipRelease = new Dictionary<string, double>

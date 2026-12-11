@@ -92,6 +92,16 @@ front images the owner approved through fal.ai's hosted **`fal-ai/trellis`** end
 same MIT-licensed TRELLIS model as a paid API call; the outputs are the project's own art on the same
 terms as above.
 
+Re-rig 2026-12-03: Nettle Quickfinch re-rigged from his existing fal.ai `fal-ai/trellis` mesh (no new generation): joints
+re-measured on the generated pose, tail on a spring chain; same terms as above.
+
+Remodels 2026-12-03: Brega Ironmoss, Barley Fleecewell and Odo Mudlark from new front images (owner picks
+from their portraits) made with fal.ai `fal-ai/nano-banana` (Google Gemini image model, the portrait as reference): a base body and each
+held item as its own image, turned into meshes with fal.ai `fal-ai/trellis` (MIT model); same terms. Sources in
+unity/Tools~/artgen/sources/<id>.
+Holt Ironpot (2026-12-04) the same way: a body without his fur mantle, the mantle, his cauldron and his ladle each their own
+image and mesh (fal.ai `fal-ai/nano-banana`, the portrait concept as reference; fal.ai `fal-ai/trellis`); same terms.
+
 Remodels 2026-11-28: Wystan Quillmere (tunic robe) and Vorgrim Ashscale (half-cloak) from new front images made
 with Google Gemini (owner-approved prompts) and turned into meshes with fal.ai `fal-ai/trellis` (MIT model), same terms.
 

@@ -13,8 +13,10 @@ static class Program
     static int Main(string[] args)
     {
         // `dotnet run --project Tests~ -- idles`: each hero's in-game idle clip (review renders pose with it).
+        if (args.Length > 0 && args[0] == "lore") { LoreTests.Run(Check); BrainTests.Run(Check); Console.WriteLine(failures == 0 ? "All checks passed." : $"{failures} FAILED"); return failures == 0 ? 0 : 1; }
         if (args.Length > 0 && args[0] == "credits") { CreditsTests.Run(Check); BattleBranchTests.Run(Check); ClipCoverageTests.Run(Check); SaveFixtureTests.Run(Check); Console.WriteLine(failures == 0 ? "All checks passed." : $"{failures} FAILED"); return failures == 0 ? 0 : 1; }
         if (args.Length > 0 && args[0] == "propdrop") { PropDropTests.Run(Check); Console.WriteLine(failures == 0 ? "All checks passed." : $"{failures} FAILED"); return failures == 0 ? 0 : 1; }
+        if (args.Length > 0 && args[0] == "liveops") { LiveOpsTests.Run(Check); Console.WriteLine(failures == 0 ? "All checks passed." : $"{failures} FAILED"); return failures == 0 ? 0 : 1; }
         if (args.Length > 0 && args[0] == "idles")
         {
             foreach (var hd in Heroes) Console.WriteLine($"{hd.Id} {Sigilbound.Core.AnimStyle.Hd(hd.Id).Idle}");
@@ -68,6 +70,20 @@ static class Program
             }
             return 0;
         }
+        // `dotnet run --project unity/Tests~ -- playtest DIR [WEEK]`: the weekly playtest summary (markdown) from a folder of
+        // testers' feedback reports (report.txt) and play logs (*.jsonl), docs/sigilbound/design/ANALYTICS_AND_PLAYTEST.md.
+        if (args.Length > 1 && args[0] == "playtest")
+        {
+            var sum = new PlaytestSummary();
+            foreach (var f in System.IO.Directory.GetFiles(args[1], "*", System.IO.SearchOption.AllDirectories))
+            {
+                if (System.IO.Path.GetFileName(f) == "report.txt") sum.AddReport(System.IO.File.ReadAllText(f));
+                else if (f.EndsWith(".jsonl")) sum.Logs.AddRange(System.IO.File.ReadAllLines(f).Where(l => l.StartsWith("{")));
+            }
+            var now = DateTime.Now;
+            Console.WriteLine(sum.Markdown(args.Length > 2 ? args[2] : $"{System.Globalization.ISOWeek.GetYear(now)}-W{System.Globalization.ISOWeek.GetWeekOfYear(now):00}"));
+            return 0;
+        }
         if (args.Length > 0 && args[0] == "stageenemies") { Console.WriteLine(MechanicsTests.StageEnemiesJson()); return 0; }
         if (args.Length > 0 && args[0] == "combatstats") { CombatStats.Run(); return 0; }
         if (args.Length > 0 && args[0] == "ashmira") { AshmiraProbe.Run(); return 0; }
@@ -114,6 +130,9 @@ static class Program
         if (args.Length > 0 && args[0] == "battleline") { BattleLineTests.Run(Check); Console.WriteLine(failures == 0 ? "All checks passed." : $"{failures} FAILED"); return failures == 0 ? 0 : 1; }
         // The retention layer and the save checks it touches, quick (PLAN step 156): dotnet run -c Release -- retention
         if (args.Length > 0 && args[0] == "retention") { RetentionTests.Run(Check); SaveFixtureTests.Run(Check); SaveSafetyTests.Run(Check); PolishTests.Run(Check); Console.WriteLine(failures == 0 ? "All checks passed." : $"{failures} FAILED"); return failures == 0 ? 0 : 1; }
+        // `-- l10n`: only the localization checks; `-- strings`: the literal inventory as TSV (L10nTests).
+        if (args.Length > 0 && args[0] == "l10n") { L10nTests.Run(Check); Console.WriteLine(failures == 0 ? "All checks passed." : $"{failures} FAILED"); return failures == 0 ? 0 : 1; }
+        if (args.Length > 0 && args[0] == "strings") { L10nTests.PrintInventory(); return 0; }
         if (args.Length > 0 && args[0] == "scenetests") { SceneGenTests.Run(Check); Console.WriteLine(failures == 0 ? "All checks passed." : $"{failures} FAILED"); return failures == 0 ? 0 : 1; }
         // `dotnet run --project Tests~ -- balance id...`: just the roster balance sims (docs/sigilbound/newheroes.py tunes with it).
         if (args.Length > 0 && args[0] == "balance")
@@ -189,6 +208,7 @@ static class Program
         TitanCameraTests.Run(Check);
         TitanMechanicsTests.Run(Check);
         StoryScenesTests.Run(Check);
+        HookTests.Run(Check);
         SpringTests.Run(Check);
         PhysicsTests.Run(Check);
         LairRevealTests.Run(Check);
@@ -201,6 +221,9 @@ static class Program
         RankUpTests.Run(Check);
         ReleaseTests.Run(Check);
         CachePolicyTests.Run(Check);
+#if SB_GRADLE_MIRROR
+        GradleMirrorTests.Run(Check);
+#endif
         ModelPackTests.Run(Check);
         CreditsTests.Run(Check);
         BattleBranchTests.Run(Check);
@@ -220,6 +243,7 @@ static class Program
         UxRulesTests.Run(Check);
         LayoutStandardTests.Run(Check);
         AccessibilityTests.Run(Check);
+        L10nTests.Run(Check);
         PolishTests.Run(Check);
         HotPathTests.Run(Check);
         AutoClimbTests.Run(Check);
@@ -227,7 +251,9 @@ static class Program
         GameplayUiTests.Run(Check);
         PhoneCheckTests.Run(Check);
         PerfPolicyTests.Run(Check);
+        PerfBudgetTests.Run(Check);
         BrainTests.Run(Check);
+        LoreTests.Run(Check);
         BattleVisualsTests.Run(Check);
         BattleLineTests.Run(Check);
         StageATextTests.Run(Check);
@@ -237,6 +263,8 @@ static class Program
         SimGateTests.Run(Check);
         FakeNullTests.Run(Check);
         PropDropTests.Run(Check);
+        LiveOpsTests.Run(Check);
+        TelemetryTests.Run(Check);
 
         // Win-rate sweep like the web sim's fixed-team check (geared team at stage level).
         Console.WriteLine("\nStage win rates (fixed teams at stage level, 30 runs):");
@@ -265,6 +293,25 @@ static class Program
             Console.WriteLine($"  stage {Game.StageLabel(idx),-5} lvl {lvl,2}: {string.Join("  ", row)}");
         }
         Console.WriteLine(failures == 0 ? "\nAll checks passed." : $"\n{failures} check(s) failed.");
+        WriteStamp(failures == 0);
         return failures == 0 ? 0 : 1;
+    }
+
+    // The full run's result for tools/hooks/guard.mjs (a push warns unless the last run passed on that commit or its
+    // parent): "<HEAD sha> pass|fail <UTC time>" in unity/Tests~/.last-run (git-ignored). Only the full run writes it.
+    static void WriteStamp(bool pass)
+    {
+        try
+        {
+            var d = new System.IO.DirectoryInfo(AppContext.BaseDirectory);
+            while (d != null && !System.IO.File.Exists(System.IO.Path.Combine(d.FullName, "CoreTests.csproj"))) d = d.Parent;
+            if (d == null) return;
+            var psi = new System.Diagnostics.ProcessStartInfo("git", "rev-parse HEAD") { WorkingDirectory = d.FullName, RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false, CreateNoWindow = true };
+            using var p = System.Diagnostics.Process.Start(psi);
+            string sha = p.StandardOutput.ReadToEnd().Trim(); p.WaitForExit(5000);
+            if (sha.Length < 7) return;
+            System.IO.File.WriteAllText(System.IO.Path.Combine(d.FullName, ".last-run"), $"{sha} {(pass ? "pass" : "fail")} {DateTime.UtcNow:yyyy-MM-ddTHH:mm:ssZ}\n");
+        }
+        catch (Exception) { /* no git or a read-only folder: the hook just warns */ }
     }
 }
