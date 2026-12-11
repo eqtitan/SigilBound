@@ -120,6 +120,14 @@ terms as above; his face was given a detail pass from one Gemini edit of a close
 built in code (`unity/Tools~/models/make_cape_sheet.mjs`) from a swatch made in code. Build:
 `unity/Tools~/blenderforge/build_stormbearer.sh`; prompts, cut-outs and raw meshes are in `unity/Tools~/artgen/sources/stormbearer/`.
 
+## Solenne Dawnborn (regenerated from her portrait card, 2026-12-11)
+
+Solenne was rebuilt from new front images made with Google Gemini (project-written prompts from her portrait card: the body,
+the sun hammer and the sun shield as separate images) and turned into meshes with fal.ai `fal-ai/trellis` (MIT model), same
+terms as above; her face was given a detail pass from one Gemini edit of a close-up render of her own model. Her skirt and
+cape are built in code from swatches drawn in code (`unity/Tools~/artgen/sources/solenne/make_swatches.py`). Build:
+`unity/Tools~/blenderforge/build_solenne.sh`; prompts, cut-outs and raw meshes are in `unity/Tools~/artgen/sources/solenne/`.
+
 ## Juno Ashveil (regenerated from her portrait card, 2026-12-05)
 
 Juno was rebuilt from a new front image made with Google Gemini (a project-written prompt from her portrait card) and

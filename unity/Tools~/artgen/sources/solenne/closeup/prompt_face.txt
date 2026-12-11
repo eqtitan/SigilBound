@@ -1,0 +1,9 @@
+Image 1 is an unlit texture render of a 3D game character's head seen straight from the front: Solenne, a noble young sun knight, a woman with shoulder-length golden-blonde hair and a slim gold circlet. Image 2 is her official portrait, for her face, eyes, circlet and painting style only.
+
+Task: paint over image 1 like a texture artist doing a clean-up and detail pass. The output must line up pixel for pixel with image 1 when laid on top of it: the same square framing and zoom, the face exactly as large and in exactly the same place, the eyes, brows, nose tip, mouth, chin, jaw outline, hairline, hair and gold collar at the same positions and sizes. Do not recompose, re-centre, zoom out, crop or tidy the outline. Keep the flat light-grey background.
+
+Clean-up: replace the smeared, blurred eyes and the dark smudges round them with crisp clean eyes; even, fair, warm skin on the whole face and neck, no red or orange stain on the neck and jaw, no dark specks where the hair meets the skin; the neck is plain skin down to the gold collar.
+
+Detail to add, matching her portrait: calm, resolute blue-grey almond eyes with visible whites and fine dark lashes, natural brown brows, a straight nose, closed lips in a soft rose colour, the slim gold circlet with its small pointed centre lying on her forehead where the yellow marks are, smooth golden-blonde strands.
+
+Lighting: flat, even, texture-like: no cast shadows, no rim light, no glow, no darker half of the face.

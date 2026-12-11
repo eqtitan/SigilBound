@@ -11,6 +11,8 @@
 //   --thumb-from  where the thumb starts across the hand, metres along the shaft from the hand joint (default 0.12)
 //   --thumb-below  skin is thumb only when lower than this above the shaft's centre (index finger left as spikes: lower it)
 //   --thumb-drop / --thumb-in  the thumb tip moves down past the shaft and this far round under it, toward the finger tips
+//   --bar       no item in this hand (a shield hand): close it on an unseen grip bar across the palm (--bar-drop metres under it)
+//   --force     go on though the shaft lies more than 45 degrees off the knuckle line (Lune 81: the fingers closed beside it)
 //   --check     measure only, exit 1 on an open hand: the fingers must reach at least 110 degrees round the shaft AND no
 //               finger skin may stand more than 9 cm off its surface. Measured (2026-12-10): open Odo 88 / 12.8, Brega 94 /
 //               13.8, Stormbearer 84 / 9.7; closed Odo 141 / 8.1. A hand whose fingers have their own weights (kit heroes)
@@ -37,14 +39,18 @@ for (let v = 0; v < h.nv; v++) {
   (h.UV[v * 2] > 0.667 ? prop : hand).push(v);
 }
 if (fingerOwn > 60) { console.log("fist_wrap: the fingers have their own weights: the game closes them (HandGrip)"); process.exit(0); }
-if (!prop.length) { console.error("no held item on " + bone); process.exit(2); }
+const BAR = argv.includes("--bar");
+if (!prop.length && !BAR) { console.error("no held item on " + bone); process.exit(2); }
 const O = jp(bone), along = unit(sub(O, jp("lowerarm_" + side)));
 // the shaft's axis: centres of two sections of the item, 10 cm either side of the hand along the knuckle line
 const kl = unit(sub(jp("index_01_" + side), jp("pinky_01_" + side)));
 const sec = (t) => { const s = prop.map(at).filter((p) => Math.abs(dot(sub(p, O), kl) - t) < 0.05); if (s.length < 4) return null;
   return [0, 1, 2].map((k) => (Math.min(...s.map((p) => p[k])) + Math.max(...s.map((p) => p[k]))) / 2); };
-const s0 = sec(-0.02), s1 = sec(0.14); if (!s0 || !s1) { console.error("no shaft beside the hand"); process.exit(2); }
+const UP = [0, 1, 0], barAt = (t) => add(add(add(O, along, KN), kl, t), UP, -opt("--bar-drop", RS + HALF));   // --bar: a grip bar across the palm
+const s0 = BAR ? barAt(-0.02) : sec(-0.02), s1 = BAR ? barAt(0.14) : sec(0.14); if (!s0 || !s1) { console.error("no shaft beside the hand"); process.exit(2); }
 const D = unit(sub(s1, s0)), A = unit(sub(along, D.map((x) => x * dot(along, D))));
+const off = Math.acos(Math.min(1, Math.abs(dot(D, kl)))) * 180 / Math.PI;
+if (off > 45 && !argv.includes("--force")) { console.error(`fist_wrap: the shaft lies ${off.toFixed(0)} degrees off the knuckle line: the fingers would close beside it (Lune, 81 degrees). Aim the item along the fist first (accessory_attach --aim)`); process.exit(3); }
 let N = cross(D, A); if (dot(N, sub(jp("thumb_02_" + side), O)) > 0) N = N.map((x) => -x);   // N: out of the back of the hand
 const fr = (p) => { const q = sub(p, O); return [dot(q, A), dot(q, N), dot(q, D)]; };   // along the fingers, up, along the shaft
 const back = (a, n, d) => add(add(add(O, A, a), N, n), D, d);
@@ -53,7 +59,7 @@ const C0 = fr(s0), F = new Map(); for (const v of [...hand, ...prop]) F.set(v, f
 const isThumb = (f) => f[2] > TF && f[0] < KN + 0.045 && f[1] < C0[1] + TB;
 const near = prop.filter((v) => Math.abs(F.get(v)[2]) < 0.1), rad = (c) => { const r = near.map((v) => Math.hypot(F.get(v)[0] - c[0], F.get(v)[1] - c[1])).sort((x, y) => x - y); return r[r.length >> 1]; };
 function reach(pos) {   // degrees round the shaft from straight above it to the far finger tips (90th percentile)
-  const p2 = prop.filter((v) => Math.abs(pos(v)[2]) < 0.1).map(pos), c = [0, 1].map((k) => (Math.min(...p2.map((p) => p[k])) + Math.max(...p2.map((p) => p[k]))) / 2);
+  const p2 = BAR ? [[C0[0] - RS, C0[1] - RS], [C0[0] + RS, C0[1] + RS]] : prop.filter((v) => Math.abs(pos(v)[2]) < 0.1).map(pos), c = [0, 1].map((k) => (Math.min(...p2.map((p) => p[k])) + Math.max(...p2.map((p) => p[k]))) / 2);
   const ang = hand.map(pos).filter((p) => p[0] > c[0] && !isThumb(p)).map((p) => Math.atan2(p[0] - c[0], p[1] - c[1]) * 180 / Math.PI).sort((a, b) => a - b);
   const rs = p2.map((p) => Math.hypot(p[0] - c[0], p[1] - c[1])).sort((a, b) => a - b)[p2.length >> 1];
   const g = hand.filter((v) => !isThumb(F.get(v))).map(pos).filter((p) => p[0] > c[0]).map((p) => Math.hypot(p[0] - c[0], p[1] - c[1]) - rs).sort((a, b) => a - b);
@@ -61,7 +67,7 @@ function reach(pos) {   // degrees round the shaft from straight above it to the
 }
 const open = (m) => m.deg < 110 || m.gap > 9;
 const before = reach((v) => F.get(v));
-console.log(`fist_wrap: ${hand.length} hand and ${prop.length} item vertices; shaft radius ${(rad(C0) * 100).toFixed(1)} cm, centre ${(C0[0] * 100).toFixed(1)} cm along the hand; fingers reach ${before.deg} degrees round it, tips ${before.gap.toFixed(1)} cm off it (${open(before) ? "OPEN" : "closed"})`);
+console.log(`fist_wrap: ${hand.length} hand and ${prop.length} item vertices; shaft ${off.toFixed(0)} degrees off the knuckle line, radius ${((BAR ? RS : rad(C0)) * 100).toFixed(1)} cm, centre ${(C0[0] * 100).toFixed(1)} cm along the hand; fingers reach ${before.deg} degrees round it, tips ${before.gap.toFixed(1)} cm off it (${open(before) ? "OPEN" : "closed"})`);
 if (CHECK) process.exit(open(before) ? 1 : 0);
 // the fingers' middle line: height of the strip's centre at 5 distances past the knuckles
 const fing = hand.filter((v) => F.get(v)[0] > KN && !isThumb(F.get(v))), end = Math.max(...fing.map((v) => F.get(v)[0] - KN));
@@ -78,7 +84,7 @@ for (const v of hand) { const f = F.get(v); if (!isThumb(f)) continue; const k =
 // UV-seam copies of one point move together, also when a copy's top weight is the forearm's (an open edge otherwise)
 const key = (v) => at(v).map((x) => Math.round(x * 5000)).join(), twin = new Map(); for (const [v, o] of out) { const k = key(v), q = twin.get(k); if (!q || o.th > q.th) twin.set(k, o); }
 const props = new Set(prop); for (let v = 0; v < h.nv; v++) { if (props.has(v)) continue; const o = twin.get(key(v)); if (o) out.set(v, o); }
-const r0 = rad(C0), kMin = Math.min(1, RS / r0);
+const r0 = BAR ? RS : rad(C0), kMin = Math.min(1, RS / r0);
 for (const v of prop) { const f = F.get(v), k = kMin + (1 - kMin) * ss(f[2], 0.12, 0.12 + TAPER); out.set(v, { p: [C[0] + (f[0] - C0[0]) * k, C[1] + (f[1] - C0[1]) * k, f[2]], th: 0 }); }
 const after = reach((v) => out.get(v)?.p || F.get(v));
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS), doc = await io.read(src);

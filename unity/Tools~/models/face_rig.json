@@ -8,8 +8,8 @@
   "maelis": { "none": "shark head: the face is a fin and a jaw, not a human face; needs its own jaw rig" },
   "brega": { "none": "closed bucket helm (remodel 2026-12-03): only a visor slit" },
   "barley": { "eyes": [[-0.044, 1.716], [0.039, 1.715]], "eye": [0.019, 0.01], "mouth": [-0.004, 1.647], "mouthW": 0.055, "chin": 1.576 },
-  "ashmira": { "eyes": [[-0.035, 1.695], [0.0325, 1.695]], "eye": [0.02, 0.01], "mouth": [0.0, 1.636], "mouthW": 0.042, "chin": 1.594 }
-,
+  "ashmira": { "eyes": [[-0.035, 1.695], [0.0325, 1.695]], "eye": [0.02, 0.01], "mouth": [0.0, 1.636], "mouthW": 0.042, "chin": 1.594 },
   "juno": { "eyes": [[-0.055, 1.7125], [0.034, 1.7125]], "eye": [0.018, 0.008], "mouth": [0.0, 1.636], "mouthW": 0.062, "chin": 1.5925 },
-  "stormbearer": { "eyes": [[-0.0305, 1.700], [0.032, 1.700]], "eye": [0.018, 0.007], "mouth": [0.0, 1.6275], "mouthW": 0.05, "chin": 1.5825 }
+  "stormbearer": { "eyes": [[-0.0305, 1.700], [0.032, 1.700]], "eye": [0.018, 0.007], "mouth": [0.0, 1.6275], "mouthW": 0.05, "chin": 1.5825 },
+  "solenne": { "eyes": [[-0.0375, 1.7245], [0.0396, 1.7245]], "eye": [0.0165, 0.008], "mouth": [0.0, 1.6498], "mouthW": 0.056, "chin": 1.6064 }
 }

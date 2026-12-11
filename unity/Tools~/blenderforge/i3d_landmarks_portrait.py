@@ -549,14 +549,15 @@ BATCH["ashmira"] = {**_STD,   # body regenerated at mesh_simplify 0.9 / 25 steps
 # their own TRELLIS meshes attached by accessory_attach.py (sources in artgen/sources/<id>). Joints read off the
 # cleaned bodies' cross-sections.
 _LIB_TILT = (("spine_01", 5.8), ("spine_02", 1.3), ("spine_03", -13.0), ("neck", 16.8), ("head", 1.7))
-def _libspine(h, y0, x=0.0):
+def _libspine(h, y0, x=0.0, pelvis=0.0):
     """Trunk joints at heights h = (pelvis, spine_01, spine_02, spine_03, neck, head, head_top) laid so each bone leans
     like the clip library's skeleton (ubc_anims.glb; tilt toward the front = -y). A rest far from the library's bends
     the shared clips differently through RigExtras' per-bone re-expression: an upright neck pitched Nettle's head into
-    his chest (2026-12-03)."""
+    his chest (2026-12-03). pelvis = the pelvis bone's own lean: the library's is 16.4; 0 (the old default, kept for the
+    heroes already built on it) sinks the lying clips through the floor (L065; Ashmira's Death01, 2026-12-10)."""
     import math
     names = ("pelvis", "spine_01", "spine_02", "spine_03", "neck", "head", "head_top")
-    J = {"pelvis": (x, y0, h[0]), "spine_01": (x, y0, h[1])}
+    J = {"pelvis": (x, y0 + (h[1] - h[0]) * math.tan(math.radians(pelvis)), h[0]), "spine_01": (x, y0, h[1])}
     y = y0
     for (bone, tilt), nxt, z0, z1 in zip(_LIB_TILT, names[2:], h[1:], h[2:]):
         y -= (z1 - z0) * math.tan(math.radians(tilt)); J[nxt] = (x, y, z1)
@@ -621,6 +622,16 @@ BATCH["stormbearer"] = {**_STD,
     # the sides of the hip plates a little on the pelvis, so they overlap the fauld when the arms go up (tiny see-through in
     # Ult_Overhead and Sword_Attack, review 2); light and soft: a strong share on the whole skirt opened the thighs (v1, L099)
     "blend": [("pelvis", lambda p: 0.35 * _ramp(p.z, 0.84, 0.92) * _ramp(abs(p.x) - 0.15, 0.0, 0.04), lambda p: 0.84 < p.z < 1.02 and 0.15 < abs(p.x) < 0.32)],
+}
+
+# Solenne (regenerated from her portrait card, 2026-12-11): silver and gold plate over sky blue, closed fists, A-pose. The
+# body has no skirt, hip plates, cape, hammer or shield: they are their own parts (accessory_attach). Trunk laid like the
+# clip library, pelvis included (docs/sigilbound/art/TRIPO_RIG_STANDARD.md).
+BATCH["solenne"] = {**_STD,
+    "glow_hue": (400, 400), "tear": 99.0, "split_limbs": False, "fill_holes": False, "arm_reach": None,
+    "joints": {**_libspine((0.97, 1.06, 1.17, 1.31, 1.52, 1.60, 1.85), 0.02, pelvis=16.4),
+               **_limbs((0.185, 0.04, 1.47), (0.27, 0.08, 1.20), (0.34, -0.02, 1.01), (0.35, -0.06, 0.87),
+                        (0.10, 0.03, 0.92), (0.17, -0.02, 0.57), (0.245, 0.05, 0.12), (0.29, -0.13, 0.02))},
 }
 
 BATCH["juno"] = {**_STD,

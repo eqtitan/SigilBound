@@ -2616,3 +2616,93 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: run spin_check.mjs after every clip build; the hips must never reverse inside a turn. Space the keys of a spin at 90 degrees or less.
 - Related: L256, L258
 - Evidence: claude/action-sets-916fd3, spin_check.mjs; found by gear-physics on the bones of 43b932f7
+
+## L260 - A skirt hung from the hips lets a raised leg through: split it and let each panel follow its thigh
+- Status: solved
+- Systems: hero-models, art-pipeline, tooling
+- Symptom: Juno's legs came through her closed skirt in the casts and the death in a real build, twice, after wider hems and fatter leg colliders; Solenne's first skirt did the same offline.
+- Cause: the skirt's weights were hips and springs only, so nothing tied the cloth to the leg that moves it; colliders correct it late and only as far as the spring limit allows.
+- Fix: `accessory_attach.py --skirt-thigh 0.75` (the share ramps in over 22 cm below the waist) with a slit front and back (`--skirt-gap 14 --skirt-vent 20`): each panel moves with its own leg and the springs only add sway.
+- Prevention: give every built skirt over moving legs a thigh share; judge it offline in the walk, the attack, the kneel and the death before a build.
+- Related: L039, L238
+- Evidence: run 48714488947; blenderforge/accessory_attach.py; build_solenne.sh
+
+## L261 - A rebuilt hero keeps the OLD model's normal map unless you ask for a new one
+- Status: solved
+- Systems: hero-models, art-pipeline, tooling
+- Symptom: Solenne's new body was about to ship with the kit model's normal map: bake-maps printed 'normal kept (baked)' and every check passed.
+- Cause: `bake-maps.mjs --force` only re-bakes the occlusion; a normal map is derived only where none exists.
+- Fix: `node bake-maps.mjs HERO --normal derive --force` for a rebuilt hero, and delete her old glow and mat maps.
+- Prevention: after replacing a GLB, `git status` must show the albedo, ao AND normal files changed.
+- Related: L245
+- Evidence: models/bake-maps.mjs; heroes_hd/SB_Hero_solenne_HD_normal.jpg
+
+## L262 - A closed fist made by the generator is not where the library's open palm is: seat the haft by eye from four sides
+- Status: solved
+- Systems: hero-models, art-pipeline, tooling
+- Symptom: Solenne's hammer haft ran along under her fist, then (moved up) out of the back of her hand; from the front both looked held. tear_check only said the hammer floats.
+- Cause: accessory_attach seats a hand item in the palm of the open library hand; a generated fist's centre is about 2 cm higher and 3 cm further out, and a 5.5 cm haft does not fit inside an 8 cm fist.
+- Fix: `--lift ITEM=0.018 --side ITEM=-0.026 --slim ITEM=0.72` (a thinner haft where the fist holds it).
+- Prevention: close-ups of the grip from the front, below, behind and above before any review; the haft must be hidden by the hand in all four.
+- Related: L247, L249
+- Evidence: blenderforge/accessory_attach.py; build_solenne.sh
+
+## L263 - An image-to-3D face has too few points at the eyes for a blink
+- Status: solved
+- Systems: hero-models, art-pipeline, tooling
+- Symptom: Solenne's blink moved 11 vertices: one eye half closed and crumpled.
+- Cause: the generator spends 5-10 vertices on an eye, whatever the body's triangle count.
+- Fix: `eye_dense.py` on the clean blend before rigging (flat split round each eye, 640 triangles): the blink moves 214 vertices and closes.
+- Prevention: read the Blink count face-rig prints and look at its --check sheet; under about 60 vertices, run eye_dense.
+- Related: L131
+- Evidence: blenderforge/eye_dense.py
+
+## L264 - A verdict from one small standing picture is wrong half the time
+- Status: solved
+- Systems: hero-models, art-pipeline, qa
+- Symptom: the whole-roster card check rated Kharra a match; his arms are in shards. Re-judging 38 heroes moved 13 matches to 5 and the bill from $27.70 to $38.08.
+- Cause: judged from one idle frame about 200 pixels tall.
+- Fix: every hero judged again larger, beside the card, in an idle AND an attack pose.
+- Prevention: no match verdict without a close picture and one wide-armed attack pose; say which pictures a verdict rests on.
+- Related: L004, L008
+- Evidence: docs/sigilbound/art/roster_check.csv; docs/sigilbound/art/REBUILD_QUEUE.md
+
+## L265 - A shield that is right in the bind pose lies flat like a tray in the fight
+- Status: solved
+- Systems: hero-models, animation, tooling
+- Symptom: Stormbearer's shield hung beside his forearm, straps empty, and lay flat in most of his own moves.
+- Cause: it stood on the top of the arm in the arms-out pose and was seated by the tip of its grip loop, not its rim; a guard turns that side of the arm up, not toward the enemy.
+- Fix: `wear_fix.mjs --shield -15,0.75,0.015 --straps 0.036` (rim plane on the arm, bands round the forearm; 35 degrees, chosen by eye in the guard, still lay flat in the run and the flourish; `shield_aim.mjs` measured every clip and gave -15), left hand closed with `fist_wrap.mjs --side l --bar`.
+- Prevention: give a reviewer the clips the hero really plays (the review failed him twice on shared clips his own guard had replaced); judge a shield in the hero's OWN guard, strike and block clips, never in the bind pose; run shield_aim.mjs over all of them before choosing the angle.
+- Related: L247, L262
+- Evidence: models/wear_fix.mjs; models/shield_aim.mjs; blenderforge/build_stormbearer.sh
+
+## L266 - New triangles on an atlas with stored 16-bit UVs land on texel 0,0
+- Status: solved
+- Systems: hero-models, tooling
+- Symptom: a new cape collar rendered plain grey; a clasp with two gold texels came out striped.
+- Cause: the GLB's UVs are normalized integers, so 0.9 written raw became 0; and a triangle between two texels crosses everything between them.
+- Fix: scale by 65535 when the accessor is normalized; each added part gets its own small painted square on an unused corner of the atlas (`patch` in wear_fix.mjs: stitched leather, a gold clasp); one flat texel read as a plain bar and failed the review.
+- Prevention: render every added part before measuring it; tear_check and solid_check do not see colour.
+- Related: L246
+- Evidence: models/wear_fix.mjs
+
+## L267 - A black smear on lifted cloth was the baked shadow map, not the paint
+- Status: open
+- Systems: hero-models, art-pipeline
+- Symptom: after Vex's coat was lifted, a ragged black smear and a blot stood out on the back of his waist in a real build; the albedo there was already light.
+- Cause: the occlusion bake on an open, layered robe (846 cm of open edge) wrote pure black where layers lie on each other; on a near-black coat nobody could see it.
+- Fix: the black patches on the back cloth filled from the cloth round them in SB_Hero_vex_HD_ao.jpg; waits for a real build to confirm.
+- Prevention: after a colour lift, render the AO map as if it were the albedo (project_paint render --albedo AO.jpg) and look for hard-edged black patches before repainting.
+- Related: L261
+- Evidence: shade-sheet-107/proof14_faults.jpg; heroes_hd/SB_Hero_vex_HD_ao.jpg
+
+## L268 - A cape's fixed top strip cannot dodge the arm, so the model must leave the room
+- Status: open
+- Systems: hero-models, animation
+- Symptom: in real build 48724020795 Stormbearer's cape showed bare back plate under his collar, and his upper arm came 1 to 3 cm through its top corner when he walked or was hit.
+- Cause: the strip above the first chain joints is held to the chest; cloth settings move it by 0.6 cm at most. Its edge was level with the armpits and lay tight on the back.
+- Fix: wear_fix.mjs --cape-up 1.575,0.07 --cape-corner 0.035; 0 cm through in eight of the nine clips rechecked. GaleBash still has the left elbow 5 cm through at 4/20: that needs the clip changed.
+- Prevention: run cape_poke.mjs over the hero's own clips before a cape goes to a build; look at the cape top from behind and above, not only from eye height.
+- Related: L266
+- Evidence: gear-physics/real-48724020795-faults.jpg in the shared notes; unity/Tools~/models/cape_poke.mjs
