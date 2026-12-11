@@ -105,6 +105,36 @@ def main():
             x1, z1 = _fold(x1, z1, kx_, za_ - 0.004, math.radians(88))                                 # the knuckles
             p.x, p.z = sx * x1, z1; v.co = mwi_ @ p; n_ += 1
         body.data.update(); print(f"[i3d] {a.hero}: {n_} finger vertices folded into fists")
+    # "thumb": (|x|, fwd, z of its root, start, (tx, tfwd, tz), lead, bend): with "fists", the thumb - everything forward of START
+    # between the wrist and the knuckles - turns about its root from pointing forward to (tx, tfwd, tz), moves LEAD forward so it
+    # clears the index finger, and its last joint bends BEND degrees round the shaft. Brega's thumb stood straight out of his grip.
+    if L.get("thumb"):
+        from mathutils import Vector as _V, Quaternion as _Q
+        rx_, rf_, rz_, st_, tgt_, lead_, bend_ = L["thumb"]; mw_ = body.matrix_world; mwi_ = mw_.inverted()
+        for sg in (1.0, -1.0):
+            R_ = _V((rx_, rf_, rz_)); sel_ = []
+            for v in body.data.vertices:
+                p = mw_ @ v.co; q = _V((p.x * sg, -p.y, p.z))
+                if 0.80 < q.x < L["fists"][0] + 0.02 and q.y > st_ and abs(q.z - rz_) < 0.14: sel_.append((v, q))
+            if not sel_: continue
+            far_ = sorted(sel_, key=lambda t: -(t[1] - R_).length)[:max(6, len(sel_) // 6)]; ax_ = (sum((t[1] for t in far_), _V()) / len(far_) - R_); ln_ = ax_.length
+            t_ = _V(tgt_).normalized(); rot_ = ax_.normalized().rotation_difference(t_); hinge_ = _V((0, 1, 0))
+            for v, q in sel_:
+                w = min(1.0, (q.y - st_) / 0.04); w = w * w * (3 - 2 * w); s_ = (q - R_).dot(ax_.normalized())
+                r = _Q().slerp(rot_, w) @ (q - R_)
+                if s_ > 0.55 * ln_:
+                    b_ = min(1.0, (s_ - 0.55 * ln_) / 0.02); piv = t_ * 0.55 * ln_; r = piv + _Q(hinge_, math.radians(-bend_ * b_)) @ (r - piv)
+                r = R_ + r + _V((0, lead_ * w, 0)); v.co = mwi_ @ _V((r.x * sg, -r.y, r.z))
+            root_ = {v.index for v, q in sel_ if (q - R_).dot(ax_.normalized()) < 0.5 * ln_}; nb_ = {i: set() for i in root_}   # the web and first joint: smoothed, the turn left a spike on the outside
+            for e in body.data.edges:
+                i, j = e.vertices
+                if i in nb_: nb_[i].add(j)
+                if j in nb_: nb_[j].add(i)
+            for _ in range(6):
+                co_ = {i: sum((body.data.vertices[j].co for j in n), _V()) / len(n) for i, n in nb_.items() if n}
+                for i, c in co_.items(): body.data.vertices[i].co = body.data.vertices[i].co.lerp(c, 0.5)
+            print(f"[i3d] {a.hero}: {len(sel_)} thumb vertices closed, side {sg:+.0f}, length {ln_:.3f}")
+        body.data.update()
     # texture fixes for generator guesses (recolour masks are UV triangles of faces picked in the mesh's pose)
     recol = []
     if L.get("recolor"):

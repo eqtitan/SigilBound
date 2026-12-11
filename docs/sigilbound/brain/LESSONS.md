@@ -2479,7 +2479,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Evidence: unity/Assets/Sigilbound/Client/ShotsMode.cs (boss-heal), Vfx.cs ClearNumbers; layout shots.log of run 47587706038
 
 ## L246 - The solidify step laid two surfaces on the same texels and welded two parts together; three wrong causes were tried first
-- Status: active
+- Status: solved
 - Systems: hero-models, character-td, tooling
 - Symptom: a hard-edged pale patch on the inside of Brega's right pauldron and dark jagged shards between helm and pauldron in his strike. They were blamed on the rim light, then on a gap in the neck; a gorget was added that closed nothing and drew a dark band of its own.
 - Cause: p0_part.mjs placed 163 faces over texels another surface already used (the raw mesh shared none), so each showed the other's paint. It also joined the pauldron tip to the helm, 2 to 3 cm apart in the raw mesh, and the Head weight rule (radius 0.19) took the tip with it, so those faces stretched from 2 to 20 cm. The P0 gate checks neither.

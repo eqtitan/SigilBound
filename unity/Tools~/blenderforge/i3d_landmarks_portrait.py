@@ -567,13 +567,13 @@ def _limbs(sh, el, wr, he, hip, kn, an, toe):
 # rig recipe: no tearing ("tear" 99), no caps ("fill_holes" False), "arm_reach" off. Result: 0 caps, tear area 653 (shipped
 # model 425), holes 457 cm from the limb-to-limb cuts (split_limbs), and a thin sheet from the right hand to the hip in
 # Sword_Attack 2-3. With "split_limbs" False as well: holes 0, area 1899. See notes brega-p0-rebuild.md.
-BATCH["brega"] = {**_STD, "fists": (1.00, 1.325, 0.05), "max_tris": 11200, "tear": 99.0, "fill_holes": False, "arm_reach": None, "split_limbs": False, "fill_max": 3.0, "fan_fill": True,
+BATCH["brega"] = {**_STD, "fists": (1.00, 1.325, 0.05), "thumb": (0.855, 0.07, 1.32, 0.058, (0.88, 0.1, -0.5), 0.02, 30), "max_tris": 11200, "tear": 99.0, "fill_holes": False, "arm_reach": None, "split_limbs": False, "fill_max": 3.0, "fan_fill": True,
     # 2026-12-05 route (b): a new body from his concept in a strict T-pose (sources/brega/brega_body_tpose*.png -> TRELLIS ->
     # P0 PASS see=0.03 open=0 tris=12000), so no hand is fused to a thigh; landmarks measured on the prepped mesh (landgrid)
     "joints": {**_libspine((0.82, 0.95, 1.08, 1.22, 1.45, 1.53, 1.85), 0.0),
                **_limbs((0.30, 1.40), (0.58, 1.37), (0.86, 1.33), (0.97, 1.32),
                         (0.15, 0.80), (0.24, 0.45), (0.27, 0.13), (0.31, -0.22, 0.03))},
-    "rigid": [("hand_l", lambda p: p.x > 0.88), ("hand_r", lambda p: p.x < -0.88),
+    "rigid": [("hand_l", lambda p: p.x > 0.88 or (p.x > 0.79 and p.y < -0.068)), ("hand_r", lambda p: p.x < -0.88 or (p.x < -0.79 and p.y < -0.068)),   # with the thumb roots, which start behind the wrist line
               # the bucket helm (a cylinder about 0.16 m round x 0, y -0.03): rigid above the pauldron tops, graded into the
               # neck below them - rigid from 1.56 with |x| < 0.2 took the pauldron peaks too and the faces between helm and
               # shoulders stretched in every hunched frame (tear area 4257)
