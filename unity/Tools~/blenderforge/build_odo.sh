@@ -53,6 +53,14 @@ mkdir -p "$W/paint"
 node project_paint.mjs render odo "$W/paint" face=0,0,0,1.60,0.02,0.15 --glb "$W/final/SB_Hero_odo_HD.glb" --albedo "$W/final/SB_Hero_odo_HD_albedo.jpg" | tail -1
 node project_paint.mjs bake odo "$W/paint" "face=$P/closeup/face_paint.png@3@Head,neck_01@80" --radius 16 --size 2048 --glb "$W/final/SB_Hero_odo_HD.glb" --albedo "$W/final/SB_Hero_odo_HD_albedo.jpg" | tail -1 | cut -c1-60
 cp "$W/paint/SB_Hero_odo_HD_albedo.jpg" "$W/final/"
+# his own fingers closed round the club (the game's HandGrip moves nothing on a hand skinned to one bone) and the handle
+# narrowed to fit them; one even twist for the belly (Sword_Attack sheared it); mud flecks from his card (run 47978874580)
+node fist_wrap.mjs "$W/final/SB_Hero_odo_HD.glb" "$W/final/SB_Hero_odo_HD.glb" --stretch 1.65 --shaft 0.036 --half 0.037 | tail -1
+node trunk_weights.mjs "$W/final/SB_Hero_odo_HD.glb" "$W/final/SB_Hero_odo_HD.glb" --thigh 0.4 --arm 0.5
+# both thumbs came pale against tan hands
+node skin_tone.mjs "$W/final/SB_Hero_odo_HD.glb" "$W/final/SB_Hero_odo_HD_albedo.jpg" "$W/final/SB_Hero_odo_HD_albedo.jpg" --bones hand_l,hand_r --pale 0.8 --spot 0 | tail -1
+node mud_paint.mjs "$W/final/SB_Hero_odo_HD.glb" "$W/final/SB_Hero_odo_HD_albedo.jpg" "$W/final/SB_Hero_odo_HD_albedo.jpg" "$P/odo_mud.json"
+node fist_wrap.mjs "$W/final/SB_Hero_odo_HD.glb" --check
 node solid_check.mjs "$W/final/SB_Hero_odo_HD.glb" | cut -c1-80
 node tear_check.mjs "$W/final/SB_Hero_odo_HD.glb" | grep TEAR
 node prop_clearance.mjs "$W/final/SB_Hero_odo_HD.glb" --n 24 --min 2 --skip hand_r,lowerarm_r --trunk --depth --clips Walk_Loop,Sword_Idle,Sword_Attack | tail -4 || true   # he walks in battle (HdOverrides Run = Walk_Loop): the jog swung the club into his chest

@@ -32,6 +32,11 @@ node project_paint.mjs render stormbearer "$W/paint" face=0,0,0,1.66,0.02,0.15 -
 node project_paint.mjs bake stormbearer "$W/paint" "face=$P/closeup/face_paint.png@3@Head,neck_01@80" --radius 16 --size 2048 --glb "$W/final/SB_Hero_stormbearer_HD.glb" --albedo "$W/final/SB_Hero_stormbearer_HD_albedo.jpg" | tail -1 | cut -c1-60
 cp "$W/paint/SB_Hero_stormbearer_HD_albedo.jpg" "$W/final/"
 node compress-hd.mjs "$W/final" | tail -1
+# his own gauntlet fingers closed round the spear (L247: the hand is skinned to one bone, the game cannot close it)
+# thumb and cuff skin fused to the hip plate in the source picture hung as blades under both hands (L249)
+node web_pull.mjs "$W/final/SB_Hero_stormbearer_HD.glb" "$W/final/SB_Hero_stormbearer_HD.glb" --share 0.05
+node fist_wrap.mjs "$W/final/SB_Hero_stormbearer_HD.glb" "$W/final/SB_Hero_stormbearer_HD.glb" --knuckle 0.085 --shaft 0.024 --half 0.026 --stretch 1.5 --thumb-from 0.08 --thumb-below -0.03 --thumb-drop -0.035 --thumb-in 0.03 | tail -1
+node fist_wrap.mjs "$W/final/SB_Hero_stormbearer_HD.glb" --check
 node solid_check.mjs "$W/final/SB_Hero_stormbearer_HD.glb" | cut -c1-80
 node tear_check.mjs "$W/final/SB_Hero_stormbearer_HD.glb" | grep TEAR || true
 echo "built $W/final/SB_Hero_stormbearer_HD.glb"

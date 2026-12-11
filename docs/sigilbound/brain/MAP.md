@@ -4,11 +4,11 @@ Which lessons belong to which system, and how systems connect. Read the rows for
 
 | System | What it covers | Lessons |
 |---|---|---|
-| hero-models | GLBs, rigs, weights, meshes, materials | L002 L003 L004 L008 L010 L018 L019 L022 L023 L033 L034 L035 L036 L039 L040 L046 L047 L048 L050 L051 L052 L060 L063 L064 L065 L066 L071 L072 L073 L074 L075 L076 L077 L081 L085 L087 L091 L105 L106 L097 L098 L099 L100 L104 L105 L106 L107 L123 L094 L116 L117 L122 L123 L125 L125 L126 L129 L093 L129 L131 L133 L159 L166 L167 L180 L181 L182 L183 L184 L185 L187 L188 L191 L198 L211 L216 L217 L218 L234 L235 L236 L237 L238 L239 L240 L241 L242 L243 L244 L245 L246 |
+| hero-models | GLBs, rigs, weights, meshes, materials | L002 L003 L004 L008 L010 L018 L019 L022 L023 L033 L034 L035 L036 L039 L040 L046 L047 L048 L050 L051 L052 L060 L063 L064 L065 L066 L071 L072 L073 L074 L075 L076 L077 L081 L085 L087 L091 L105 L106 L097 L098 L099 L100 L104 L105 L106 L107 L123 L094 L116 L117 L122 L123 L125 L125 L126 L129 L093 L129 L131 L133 L159 L166 L167 L180 L181 L182 L183 L184 L185 L187 L188 L191 L198 L211 L216 L217 L218 L234 L235 L236 L237 L238 L239 L240 L241 L242 L243 L244 L245 L246 L247 L248 L249 L250 |
 | animation | clips, retargeting, Animation/Animator | L002 L003 L022 L036 L049 L118 L119 L120 L156 L157 |
 | rig-runtime | RigExtras, DigitigradeLegs, SpringBones, CreatureRig, HumanoidRig, BodyPhysics | L002 L003 L015 L022 L036 L039 L041 L042 L043 L044 L046 L047 L048 L049 L052 L063 L065 L066 L071 L099 L100 L117 L125 L126 L180 L187 |
 | titan | Titan model, clips, TitanSpec, TitanBody | L003 L022 L053 L068 L069 L082 L114 |
-| art-pipeline | Gemini, cut-out, fal TRELLIS, artgen | L009 L012 L039 L040 L047 L048 L050 L051 L052 L063 L064 L065 L071 L072 L081 L091 L098 L105 L106 L130 L131 L132 L166 L167 L181 L185 L153 L154 L235 L236 L238 L237 L242 L244 L245 L246 |
+| art-pipeline | Gemini, cut-out, fal TRELLIS, artgen | L009 L012 L039 L040 L047 L048 L050 L051 L052 L063 L064 L065 L071 L072 L081 L091 L098 L105 L106 L130 L131 L132 L166 L167 L181 L185 L153 L154 L235 L236 L238 L237 L242 L244 L245 L246 L247 L248 L249 L250 |
 | character-td | per-frame visual review method | L137 L008 L018 L019 L033 L034 L035 L039 L040 L043 L046 L047 L049 L064 L065 L071 L077 L087 L091 L097 L099 L100 L105 L107 L122 L123 L124 L125 L126 L129 L166 L167 L180 L183 L185 L186 L187 L188 L197 L211 L216 L217 L218 L235 L238 L239 L240 L241 |
 | build-pipeline | prepare-models, compress, credits, KTX2, LOD1, bake-maps | L001 L007 L010 L073 L074 L075 L080 L081 L085 L093 L094 L116 L117 L184 L191 L193 L194 L213 L214 L219 L236 |
 | tests | Tests~, CompileCheck, gates | L137 L138 L001 L013 L026 L028 L038 L041 L043 L044 L045 L049 L053 L054 L059 L063 L066 L078 L080 L082 L029 L085 L086 L119 L109 L112 L113 L114 L122 L119 L120 L096 L122 L134 L135 L142 L145 L148 L150 L152 L154 L156 L160 L162 L163 L168 L170 L174 L176 L178 L188 L192 L195 L200 L201 L202 L203 L206 L209 L207 L216 L217 L218 L224 L226 L230 L232 |
@@ -28,7 +28,7 @@ Which lessons belong to which system, and how systems connect. Read the rows for
 | docs | changelog, PLAN, roadmap | L013 L029 L030 L078 L084 L165 L173 L202 L205 L179 L230 |
 | process | who pushes, approvals | L138 L014 L029 L030 L031 L084 L092 L174 L188 L193 L209 L210 L179 L207 L215 L220 L223 L224 |
 | runtime | client runtime: model loading during play, the battle loop | L032 L088 L089 L095 L101 L102 L146 L150 L158 L159 L163 L176 L192 L227 L228 L229 L231 |
-| tooling | keys, scripts | L012 L051 L054 L069 L072 L091 L092 L097 L098 L105 L106 L123 L124 L126 L129 L130 L132 L133 L136 L144 L164 L169 L177 L183 L184 L199 L206 L210 L179 L215 L224 L235 L237 L238 L239 L240 L241 L242 L243 L244 L245 L246 |
+| tooling | keys, scripts | L012 L051 L054 L069 L072 L091 L092 L097 L098 L105 L106 L123 L124 L126 L129 L130 L132 L133 L136 L144 L164 L169 L177 L183 L184 L199 L206 L210 L179 L215 L224 L235 L237 L238 L239 L240 L241 L242 L243 L244 L245 L246 L247 L248 L249 L250 |
 | sky | real sun and moon: Core/SolarClock.cs (SolarClock NOAA sun + moon, bands, face-the-equator yaw; SkyState; SkyClock fixed tour clock; LocationGuess), SceneGen.LightOf(sky), Client/SkySun.cs (clock, coarse location, Settings > Sky), Client/SkyDisc.cs + Shaders/SigilSkyGlow.shader (disc, halo, edge glow and beams; Core/SkyEdge, texture profiles Core/SkyProfile), band light Core/SkyLook + hero front fill (_SigilFill globals in the character shaders), sky dome SceneryPaint.Dome + stars (colours per hour: Core/SkyColors, vertex colours linearised), Editor/AndroidLocationPermission.cs, ShotsMode SkyTour, Tests~/SkyTests.cs, Tests~/SkyMock.cs | L056 L057 L058 L059 L060 L061 L062 L103 L104 L124 L182 |
 | telemetry | play telemetry, crash hashes, the play log, feedback reports, consent (design: docs/sigilbound/design/ANALYTICS_AND_PLAYTEST.md; Core/Telemetry.cs, Core/Playtest.cs, Client/TelemetryHooks.cs, Client/Feedback.cs, Client/ConsentScreen.cs, Tests~/TelemetryTests.cs) | L200 L201 |
 | story | lore bible (docs/sigilbound/story/LORE_BIBLE.md), chapter lines, hero names and stories, LoreTests, lore pages (story/lore/), the ranked fix list (story/FIX_LIST.md) | L202 L203 L204 L225 |
@@ -255,6 +255,10 @@ graph LR
   L240 --> L244[L244 clearance hid a buried club; modelled cup end]
   L242 --> L245[L245 leftover glow map: specks lit through a clean albedo]
   L245 --> L246[L246 card beside the model before any repair]
+  L243 --> L247[L247 open hand on a held shaft: wrap the hero's own fingers]
+  L239 --> L248[L248 front-only belly weights shear in a twist]
+  L247 --> L249[L249 blades under the hands: skin fused to the hip plate]
+  L245 --> L250[L250 cloth layers sharing texels: protected parts win]
   L236 --> L237[L237 seam check: patch seams, cracks, generator grey on camera-visible faces]
   L087 --> L235[L235 see-through needs the culled render; never close a gap between parts]
   L235 --> L236[L236 closed holes show generator grey; reverse copies lose LOD1]

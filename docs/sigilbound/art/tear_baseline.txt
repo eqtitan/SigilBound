@@ -148,7 +148,7 @@ nocturne area=369 loose=0 still=51 sunk=13 float=14 holes=8345
 nyssa area=1775 loose=0 still=0 sunk=50 float=43 holes=955
 nyx area=89 loose=38 still=243 sunk=16 float=0 holes=10169
 obrecht area=5042 loose=0 still=0 sunk=90 float=40 holes=3420
-odo area=3030 loose=0 still=0 sunk=94 float=0 holes=0
+odo area=1464 loose=0 still=0 sunk=94 float=0 holes=0
 ondessa area=159 loose=0 still=0 sunk=15 float=0 holes=3877
 oriel area=425 loose=0 still=0 sunk=16 float=144 holes=6359
 orla area=935 loose=0 still=0 sunk=20 float=0 holes=6148
@@ -177,7 +177,7 @@ silas area=398 loose=0 still=95 sunk=12 float=84 holes=6331
 solenne area=530 loose=0 still=0 sunk=22 float=0 holes=10353
 sorrel area=626 loose=0 still=44 sunk=13 float=0 holes=7773
 sprig area=96 loose=0 still=0 sunk=20 float=0 holes=4542
-stormbearer area=27 loose=0 still=0 sunk=65 float=32 holes=0
+stormbearer area=53 loose=0 still=0 sunk=65 float=32 holes=0
 tallow area=460 loose=90 still=241 sunk=13 float=0 holes=5150
 talvo area=118 loose=0 still=0 sunk=62 float=0 holes=210
 tamsin area=72 loose=0 still=226 sunk=20 float=48 holes=13431
