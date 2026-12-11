@@ -10,6 +10,7 @@ new: Solenne now looks like her portrait: golden hair, silver and gold armour ov
 fix: Stormbearer now looks like his card: bright silver armour, his own windswept hair, his gold storm shield, his spear gripped in his gauntlet, and the shield strapped to his arm and turned to the enemy. He no longer tips over in his Tempest spin.
 new: Morwenna is rebuilt to match her portrait: black feather gown, floating crown of thorns and a dark star orb.
 fix: Odo and Juno stand and fight in their proper stance; Odo kneels without his belly crumpling, and Juno's shoulders and waist keep their shape when she moves.
+fix: Morwenna wins with a raised hand instead of a wide squat that pushed her legs out of her gown.
 fix: Odo's waist no longer pulls apart when he swings his club, and the club no longer sinks into his belly or hood when he casts or idles.
 fix: Odo's club no longer passes through him when he falls, and Morwenna's crown comes to rest on the floor beside her instead of sinking into it.
 fix: Juno's skirt opens wider at the front with a gold edge, as on her card, so her legs stay out of the cloth; her fingertips are clean.

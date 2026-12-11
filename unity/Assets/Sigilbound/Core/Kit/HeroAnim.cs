@@ -29,7 +29,7 @@ namespace Sigilbound.Core
         };
         // Per-hero clip overrides (character TD pilot 2026-11-28): where a hero's gown, robe or prop can't follow a shared
         // clip on every frame, that hero plays a gentler one. Run replaces the move clip (alias "Run"/"Run_Back").
-        public sealed class ClipOverride { public string Idle, Run, Support; public string[] BigHit, Strike, Fidget; }
+        public sealed class ClipOverride { public string Idle, Run, Support, Win; public string[] BigHit, Strike, Fidget; }
         public static readonly Dictionary<string, ClipOverride> HdOverrides = new Dictionary<string, ClipOverride>
         {
             // full gown: the jog's knees and the kneel's trailing leg cut through the skirt; a formal walk and a head hit stay inside it
@@ -45,7 +45,8 @@ namespace Sigilbound.Core
             ["aelira"] = new ClipOverride { Run = "Walk_Formal_Loop", BigHit = new[] { "Hit_Head" } },
             ["ember"] = new ClipOverride { Run = "Walk_Formal_Loop", BigHit = new[] { "Hit_Head" } },
             ["azura"] = new ClipOverride { Run = "Walk_Formal_Loop", BigHit = new[] { "Hit_Head" } },
-            ["morwenna"] = new ClipOverride { Run = "Walk_Formal_Loop", BigHit = new[] { "Hit_Head" } },
+            // her victory was the sword swing's wide squat: both legs stood outside her gown (real build 48809648125); now the raised-hand cast
+            ["morwenna"] = new ClipOverride { Run = "Walk_Formal_Loop", BigHit = new[] { "Hit_Head" }, Win = "Spell_Simple_Enter" },
             ["kasimir"] = new ClipOverride { Run = "Walk_Formal_Loop", BigHit = new[] { "Hit_Head" } },
             ["sable"] = new ClipOverride { Run = "Walk_Formal_Loop", BigHit = new[] { "Hit_Head" } },
             ["vaelith"] = new ClipOverride { Run = "Walk_Formal_Loop", BigHit = new[] { "Hit_Head" } },
@@ -118,6 +119,7 @@ namespace Sigilbound.Core
                 if (ov.Idle != null) { if (st.Ready == st.Idle) st.Ready = ov.Idle; st.Idle = ov.Idle; }
                 if (ov.BigHit != null) st.BigHit = ov.BigHit;
                 if (ov.Strike != null) st.Strike = ov.Strike;
+                if (ov.Win != null) st.Win = ov.Win;
                 if (ov.Support != null) { if (st.Win == st.Support) st.Win = ov.Support; st.Support = ov.Support; }
                 if (ov.Fidget != null) { if (System.Array.IndexOf(st.Fidget, st.Win) >= 0 && System.Array.IndexOf(ov.Fidget, st.Win) < 0) st.Win = ov.Fidget[0]; st.Fidget = ov.Fidget; }
             }
