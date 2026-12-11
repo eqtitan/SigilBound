@@ -2388,3 +2388,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Open: at the drawn aspect "Saltmarsh Reaches" overlaps 2's pips a little on every landscape phone, and both paintings are drawn 18% too tall.
 - Related: L108, L109, L141
 - Evidence: PR #217; notes folder ui-map-217/; unity/Tests~/LayoutStandardTests.cs; Core/MapLayout.cs
+
+## L237 - A wash that hid the line inside painted frames dimmed their gold instead
+- Status: solved
+- Systems: ui
+- Symptom: every modal and panel had a faint line inside its frame. The first fix replaced it with one dark wash from the gold's inner edge, and on the real build (run 48820786975) the inner gold strand was about 38% darker, with a hard cut through the corner gems.
+- Cause: the line came from tinting only the centre piece of the 9-slice. The wash was one rectangle with one inset for every side, but the painted gold differs per side and the corner ornaments reach much further in, so no rectangle fits.
+- Fix: no tint and no wash. The frames' own fill is nearly black already (median 13 to 29 of 255) and matches across the pieces, so the text reads without help (Client/Skin.cs DrawFrame).
+- Prevention: before darkening art in code, measure the art: the tint may not be needed. Don't lay a rectangle over an ornate frame. UxRulesTests wants DrawFrame free of tints and washes.
+- Related: L172, L178
+- Evidence: PR #193; unity/Tests~/UxRulesTests.cs

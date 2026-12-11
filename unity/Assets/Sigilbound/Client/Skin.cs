@@ -107,11 +107,10 @@ namespace Sigilbound.Client
                 {
                     var dst = new Rect(EX(e, i), EY(e, j), EX(e, i + 1) - EX(e, i), EY(e, j + 1) - EY(e, j));
                     if (dst.width <= 0 || dst.height <= 0) continue;
-                    var keep = GUI.color;
-                    if (i == 1 && j == 1) GUI.color = keep * new Color(0.62f, 0.62f, 0.66f, 1f); // a darker centre so text reads
                     GUI.DrawTextureWithTexCoords(dst, t, new Rect(n.U(i), n.V(j + 1), n.U(i + 1) - n.U(i), n.V(j) - n.V(j + 1)));
-                    GUI.color = keep;
                 }
+            // Drawn as painted: the frames' own fill is nearly black already (median 13 to 29 of 255), the same in the centre and
+            // the border pieces. Tinting the centre piece left a line at every join; a wash over the whole inside dimmed the gold.
             return true;
         }
 
