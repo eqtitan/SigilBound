@@ -22,17 +22,24 @@ static class TitanCameraTests
 
     public static void Run(Action<bool, string> check)
     {
-        // the caldera's rock closes round every camera of the fight (reviews v8-v12: the side-on shots looked past the wall's end)
+        // the painted hills stand behind every side-on shot of the Titan (reviews v8-v13: they had sunk to nothing at the strips' ends)
         {
             CamView Log(double x, double y, double z, double fx, double fy, double fz, double fov) => new CamView { Eye = new V3(x, y, z), Target = new V3(x, y, z) + new V3(fx, fy, fz) * 20, Fov = fov };
-            var logged = new[] { ("walk-in", Log(23.1, 8.6, -5.0, -0.92, -0.17, 0.35, 30)), ("slam and walk home", Log(-23.9, 9.2, -8.1, 0.92, -0.17, 0.34, 30)), ("leap and landing", Log(19.5, 10.0, -15.1, -0.84, -0.26, 0.48, 36)) };   // run 47600134765
-            foreach (var (name, v) in logged) check(CalderaRing.Backed(v, 16.0 / 9) >= 1 && CalderaRing.Radius(v.Eye) < CalderaRing.RimFoot - CalderaRing.CameraRoom, $"titan caldera: the {name} shot ends on rock across its whole width ({CalderaRing.Backed(v, 16.0 / 9):P0}) from inside the rim");
-            double outMost = 0; string who = "";
+            var logged = new[] { ("walk-in", Log(23.1, 8.6, -5.0, -0.92, -0.17, 0.35, 30)), ("slam and walk home", Log(-23.9, 9.2, -8.1, 0.92, -0.17, 0.34, 30)), ("leap and landing", Log(19.5, 10.0, -15.1, -0.84, -0.26, 0.48, 36)), ("landing, v13", Log(19.7, 10.3, -14.6, -0.84, -0.26, 0.48, 36)) };   // runs 47600134765, 48718186313
+            foreach (var (name, v) in logged) foreach (var asp in new[] { 16.0 / 9, 2000.0 / 923 }) check(CalderaRing.Backed(v, asp, 0.1) >= 1, $"titan caldera: full hills behind the whole width of the {name} shot at {asp:0.00} ({CalderaRing.Backed(v, asp, 0.1):P0})");
+            double outMost = 0, outX = 0;
             foreach (var cam in BattleLayout.Cameras)
                 foreach (var asp in new[] { 2.17, 1.78, 1.33, 0.56, 0.46 })
-                { var e = BattleLayout.CameraPosition(cam, BattleLayout.FitDistance(cam, asp, true), true); double r = CalderaRing.Radius(e); if (r > outMost) { outMost = r; who = $"{cam.Key} {asp:0.00}"; } }
-            check(outMost < CalderaRing.RimFoot - CalderaRing.CameraRoom, $"titan caldera: no battle camera stands in or behind the far rim (farthest {outMost:0.0} m, {who}; the rim starts at {CalderaRing.RimFoot} m)");
-            check(CalderaRing.RimFrom < CalderaRing.WallTo && CalderaRing.RimTo - 360 > CalderaRing.WallFrom, "titan caldera: the far rim runs on behind both ends of the crater wall");
+                { var e = BattleLayout.CameraPosition(cam, BattleLayout.FitDistance(cam, asp, true), true); outMost = Math.Min(outMost, e.Z); outX = Math.Max(outX, Math.Abs(e.X)); }
+            check(outMost > CalderaRing.BackZ.Max() + 20 && outX < CalderaRing.Hills.Min(h => h.halfW), $"titan caldera: every battle camera stands inside the hills (back to z {outMost:0.0}, out to x {outX:0.0})");
+            // a side-on camera up to 10.5 m high must not see the far plain's end (150 m) over the lowest hill: the line from the eye to it passes under the farthest hills
+            double low = CalderaRing.HillY0 + CalderaRing.Hills[0].height * CalderaRing.SideHill(0, 0.2, 0.2), need = 10.5 * (1 - (38 + 15) / (150.0 + 15));
+            check(low > need, $"titan caldera: the lowest side hill ({low:0.0} m) hides the plain's end (needs {need:0.0} m)");
+            // ... and where the volcano's flank hands over to the side hills (SceneryPaint.RidgeHeight "volcano", layer 0, at its lowest noise): a thin strip of plain showed there
+            double pass = Enumerable.Range(0, 101).Select(i => 0.5 + i * 0.004).Min(x => CalderaRing.HillY0 + CalderaRing.Hills[0].height * CalderaRing.Hill(0.25 + 0.75 * Math.Exp(-Math.Pow((x - 0.5) / 0.12, 2)), x, 0, 0.2, 0.2));
+            check(pass > need, $"titan caldera: no pass between the volcano and the side hills shows the plain's end (lowest {pass:0.0} m, needs {need:0.0} m)");
+            check(CalderaRing.WallRise(CalderaRing.WallFrom) == 0 && CalderaRing.WallRise(CalderaRing.WallTo) == 0 && CalderaRing.WallRise(90) == 1 && CalderaRing.WallRise(10) > 0.99, "titan caldera: the crater wall falls to the ground at both ends and keeps its height round the Titan");
+            check(Enumerable.Range(0, 3).All(l => CalderaRing.SideShare(0.5, l) == 0 && CalderaRing.SideShare(0.565, l) == 0 && Math.Abs(CalderaRing.OldU(0.5, l) - 0.5) < 1e-12), "titan caldera: the volcano beyond the Titan is painted as before");
         }
         var bad = new System.Collections.Generic.List<string>(); double far = 0;
         foreach (var cam in BattleLayout.Cameras)

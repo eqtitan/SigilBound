@@ -243,12 +243,15 @@ namespace Sigilbound.Client
             return hgt;
         }
 
-        public static Texture2D Ridge(int layer, string style, Color sil, Color fog, Color sun, uint seed, int w = 512, int h = 96)
+        // caldera: the Titan's longer strip (Core CalderaRing): the far side as ever, the sides risen
+        public static Texture2D Ridge(int layer, string style, Color sil, Color fog, Color sun, uint seed, int w = 512, int h = 96, bool caldera = false)
         {
+            float Old(float u) => caldera ? (float)CalderaRing.OldU(u, layer) : u;
+            float Height(float u) => caldera ? (float)CalderaRing.Hill(RidgeHeight(Old(u), layer, style, seed), Old(u), layer, Fbm(Old(u) * 3f, layer * 3.7f, seed + (uint)(layer * 31), 4), Fbm(Old(u) * (layer == 0 ? 26f : layer == 1 ? 34f : 44f), layer * 5.1f, seed + (uint)(layer * 31) + 7, 3)) : RidgeHeight(u, layer, style, seed);
             var t = Tex(w, h, "Ridge" + layer, false, TextureWrapMode.Clamp);
             var px = new Color32[w * h];
             var hs = new float[w];
-            for (int x = 0; x < w; x++) hs[x] = RidgeHeight((x + 0.5f) / w, layer, style, seed) * EndFade((x + 0.5f) / w);
+            for (int x = 0; x < w; x++) hs[x] = Height((x + 0.5f) / w) * EndFade((x + 0.5f) / w);
             float aerial = layer == 0 ? 0.72f : layer == 1 ? 0.45f : 0.2f;
             Color col = L(sil, fog, aerial);
             Color lava = new Color(1f, 0.45f, 0.12f);
@@ -267,7 +270,7 @@ namespace Sigilbound.Client
                     c = c + (sun - c) * rim;
                     c = c + (fog - c) * ((1 - Smooth(0, 0.55f, v / Mathf.Max(H, 1e-3f))) * (0.55f - layer * 0.12f)); // haze at the foot
                     if (style == "volcano" && layer == 0)
-                        c = c + (lava - c) * (Mathf.Exp(-Mathf.Pow((u - 0.5f) / 0.04f, 2)) * Smooth(0, 0.15f, v - H + 0.15f));
+                        c = c + (lava - c) * (Mathf.Exp(-Mathf.Pow((Old(u) - 0.5f) / 0.04f, 2)) * Smooth(0, 0.15f, v - H + 0.15f));
                     px[y * w + x] = C32(c, a);
                 }
             }

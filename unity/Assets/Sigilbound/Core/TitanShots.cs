@@ -30,40 +30,52 @@ namespace Sigilbound.Core
 {
     public enum ShotKind { Duel, Side, Close, Over }
 
-    // The Titan caldera's rock, as the scene builds it (Client/Scenery.Caldera) and the tests look at it. The crater wall stands
-    // round the fight but is open behind the team; the side-on Titan shots look right past its ends, and it read as the world's
-    // edge in every review up to v12. The far rim closes that gap: real rock, farther out than any camera of the fight goes.
+    // What stands round the Titan's caldera, as the scene builds it (Client/Scenery) and the tests look at it. The crater wall is
+    // open behind the team, and the side-on Titan shots look past its ends. Reviews v8-v13: the painted hills sank to nothing at the
+    // end of their strips (EndFade, z -24 to -28), so those shots ended on bands of bare sky colour; v13's ring of far rock stood
+    // behind the strips, hung over that gap and stopped in square ends. Now the painted hills themselves run on past every side-on
+    // camera and rise there, the crater wall falls away to the ground at its ends, and low rocks break the line where the
+    // ground meets the hills. Tools~/scenery/caldera_view.mjs draws it from a logged camera (checked against v13's frames).
     // Angles in degrees round Centre (0 = +x, 90 = +z, beyond the Titan).
     public static class CalderaRing
     {
         public static readonly V3 Centre = new V3(0, 0, 6);
-        public const double WallFoot = 17, WallFrom = -15, WallTo = 195;
-        public const double WallCrest = 19.5, RimFoot = 42, RimCrest = 46, RimFrom = 130, RimTo = 410, RimLow = 8.5, RimRise = 4;   // runs on behind the wall to 50 degrees either side, as far as the painted sky stands behind it; the "low" battle view on a wide phone stands 37 m out
-        public const double CameraRoom = 3;   // every camera of the fight stays at least this far inside the rim
-        public static double Radius(V3 p) => Math.Sqrt((p.X - Centre.X) * (p.X - Centre.X) + (p.Z - Centre.Z) * (p.Z - Centre.Z));
+        public const double WallFoot = 17, WallFrom = -27, WallTo = 207, WallTaper = 34;
+        static double Smooth(double a, double b, double x) { double t = Math.Max(0, Math.Min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
+        // the wall's share of its full height at an angle: 0 at both ends
+        public static double WallRise(double deg) => Smooth(0, WallTaper, Math.Min(deg - WallFrom, WallTo - deg));
+        // The painted hills, 0 the farthest: half width, far z, where the ordinary arena's strip ends, height (foot at HillY0).
+        public static readonly (double halfW, double z, double backZ, double height)[] Hills = { (42, 38, -28, 15), (36, 33, -26, 10), (30, 28, -24, 7) };
+        public const double HillY0 = -1.5, Chamfer = 8;
+        public static readonly double[] BackZ = { -70, -68, -66 };   // where they end here
+        public static double Length(double halfW, double z, double backZ) => 2 * (z - Chamfer - backZ) + 2 * Chamfer * Math.Sqrt(2) + 2 * (halfW - Chamfer);
+        // The strip is longer, so its u is mapped back: the far side keeps the painting it had (0..1 = the old strip).
+        public static double OldU(double u, int l) => 0.5 + (u - 0.5) * Length(Hills[l].halfW, Hills[l].z, BackZ[l]) / Length(Hills[l].halfW, Hills[l].z, Hills[l].backZ);
+        // Past the far side the hills rise (share of the strip's height): the side-on cameras stand 8 to 10 m up, and ordinary
+        // hills left the plain visible behind them. n, m: the strip's slow and fine noise, 0..1.
+        static readonly double[] SideMid = { 0.76, 0.62, 0.46 }, SideRough = { 0.4, 0.5, 0.4 };
+        public static double SideHill(int l, double n, double m) => Math.Min(0.98, SideMid[l] + SideRough[l] * (m - 0.5) + 0.12 * (n - 0.5));
+        public static double SideShare(double oldU, int l) { double d = Math.Abs(oldU - 0.5); return l == 0 ? Smooth(0.07, 0.14, d) : Smooth(0.17, 0.25, d); }
+        public static double Hill(double front, double oldU, int l, double n, double m) => front + (SideHill(l, n, m) - front) * SideShare(oldU, l);
+        // low rocks along both sides, at the foot of the nearest hills
+        public const double RocksX = 24.6, RocksFrom = 22, RocksTo = -62, RockHigh = 2.6;
 
-        // Does a ray from the eye meet rock before it leaves the caldera? Looked at level: what stands at the end of that heading.
-        public static bool Rock(V3 eye, double dx, double dz) => Meets(eye, dx, dz, WallCrest, WallFrom, WallTo) || Meets(eye, dx, dz, RimFoot, RimFrom, RimTo);
-        static bool Meets(V3 eye, double dx, double dz, double r, double from, double to)
-        {
-            double L = Math.Sqrt(dx * dx + dz * dz); if (L < 1e-9) return false; dx /= L; dz /= L;
-            double ox = eye.X - Centre.X, oz = eye.Z - Centre.Z, b = ox * dx + oz * dz, c = ox * ox + oz * oz - r * r, disc = b * b - c;
-            if (disc < 0) return false;
-            foreach (var t in new[] { -b - Math.Sqrt(disc), -b + Math.Sqrt(disc) })   // the outer slope seen from outside, the inner face from inside
-            {
-                if (t <= 0) continue;
-                double a = Math.Atan2(oz + dz * t, ox + dx * t) * 180 / Math.PI;
-                foreach (var turn in new[] { -360.0, 0, 360 }) if (a + turn >= from && a + turn <= to) return true;
-            }
-            return false;
-        }
-        // the share of a view's width (its border columns included) that ends on rock
-        public static double Backed(CamView v, double aspect, int columns = 41)
+        // The ends of the hills as a camera sees them: the share of a view's width whose heading meets the hills while they still
+        // stand at full height (EndFade share of the strip at each end falls away).
+        public static double Backed(CamView v, double aspect, double endFade, int columns = 41)
         {
             var f = v.Target - v.Eye; double L = Math.Sqrt(f.X * f.X + f.Z * f.Z); if (L < 1e-6) return 1;
             double fx = f.X / L, fz = f.Z / L, tx = Math.Tan(v.Fov * Math.PI / 360) * aspect * f.Length / L; int ok = 0;
-            for (int i = 0; i < columns; i++) { double s = tx * (2.0 * i / (columns - 1) - 1); if (Rock(v.Eye, fx + fz * s, fz - fx * s)) ok++; }
+            for (int i = 0; i < columns; i++) { double s = tx * (2.0 * i / (columns - 1) - 1); if (Enumerable.Range(0, 3).All(l => Stands(v.Eye, fx + fz * s, fz - fx * s, l, endFade))) ok++; }
             return ok / (double)columns;
+        }
+        static bool Stands(V3 eye, double dx, double dz, int l, double endFade)
+        {
+            var h = Hills[l]; double end = BackZ[l] + endFade * Length(h.halfW, h.z, BackZ[l]);
+            if (dz > 0 && Math.Abs(eye.X + dx * (h.z - eye.Z) / dz) <= h.halfW) return true;   // the far side
+            if (Math.Abs(dx) < 1e-9 || Math.Abs(eye.X) >= h.halfW) return false;
+            double t = ((dx > 0 ? h.halfW : -h.halfW) - eye.X) / dx, z = eye.Z + dz * t;
+            return z >= end && z <= h.z;
         }
     }
 

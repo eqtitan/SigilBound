@@ -97,8 +97,7 @@ namespace Sigilbound.Client
                 // ridge card stands at z 28 (x +-30), inside the ground the high menu/gallery and battle cameras see at the
                 // top of the frame (they look down ~30 degrees and never see the true horizon), so the field
                 // always ends in painted hills; low Titan cameras see the farther ranges and the sky above.
-                _arcs = new[] { Keep(SceneryPaint.Backdrop((float)SkyColors.ArcHalfW, (float)SkyColors.ArcZ, (float)SkyColors.ArcBackZ, (float)SkyColors.ArcY0, (float)SkyColors.ArcHeight, (float)SkyColors.ArcVTop, (float)SkyColors.ArcFadeTop)), Keep(SceneryPaint.Backdrop(42, 38, -28, -1.5f, 15)),
-                                Keep(SceneryPaint.Backdrop(36, 33, -26, -1.5f, 10)), Keep(SceneryPaint.Backdrop(30, 28, -24, -1.5f, 7)) };
+                _arcs = new[] { Keep(SceneryPaint.Backdrop((float)SkyColors.ArcHalfW, (float)SkyColors.ArcZ, (float)SkyColors.ArcBackZ, (float)SkyColors.ArcY0, (float)SkyColors.ArcHeight, (float)SkyColors.ArcVTop, (float)SkyColors.ArcFadeTop)), Hills(0, titan), Hills(1, titan), Hills(2, titan) };
                 // water: painted, low gloss (a glossy plane mirrored Unity's default blue sky and a hard sun streak);
                 // lava: dark crust with glowing veins, the glow building only far out
                 if (titan)
@@ -119,7 +118,7 @@ namespace Sigilbound.Client
                 _backMats = new Material[4];
                 for (int i = 0; i < 4; i++)
                 {
-                    var tex = Keep(i == 0 ? SceneryPaint.Sky(skyTop, skyHorizon, skySun, seed, th.Clouds, th.Storm, realSun ? 0f : 0.55f) : SceneryPaint.Ridge(i - 1, th.Style, Palette.Hex(th.Sil), ridgeFog, skySun, seed));
+                    var tex = Keep(i == 0 ? SceneryPaint.Sky(skyTop, skyHorizon, skySun, seed, th.Clouds, th.Storm, realSun ? 0f : 0.55f) : SceneryPaint.Ridge(i - 1, th.Style, Palette.Hex(th.Sil), ridgeFog, skySun, seed, titan ? 768 : 512, 96, titan));
                     var m = _backMats[i] = Keep(Materials.Unlit(Color.white)); m.mainTexture = tex;
                     m.renderQueue = i == 0 ? SkyDisc.Queue - 2 : 2996 + i; // far to near, before the effects; the stars (2995) and the sun or moon disc (SkyDisc, 2996) between the sky and the ridges
                     if (m.HasProperty("_BaseMap")) m.SetTexture("_BaseMap", tex);
@@ -311,6 +310,12 @@ namespace Sigilbound.Client
             }
             return false;
         }
+        // a painted hill strip; the Titan's run on past the side-on cameras (Core CalderaRing)
+        static Mesh Hills(int l, bool titan)
+        {
+            var (halfW, z, backZ, height) = CalderaRing.Hills[l];
+            return Keep(SceneryPaint.Backdrop((float)halfW, (float)z, (float)(titan ? CalderaRing.BackZ[l] : backZ), (float)CalderaRing.HillY0, (float)height));
+        }
         static void Caldera(Transform root, Biome th)
         {
             var parent = new GameObject("Caldera").transform; parent.SetParent(root, false);
@@ -326,14 +331,15 @@ namespace Sigilbound.Client
                 var r = v.GetComponent<Renderer>(); r.sharedMaterial = _waterMat; r.receiveShadows = false;
                 r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             }
-            // Crater ridge: 14 chunks, each a strip of quads across the wall's profile (foot, shoulder, crest, back).
+            // Crater ridge: 13 chunks, each a strip of quads across the wall's profile (foot, shoulder, crest, back).
             var rng = new System.Random(4242);
             var rock = Materials.Lit(Color.Lerp(D(th.Rock, 0.9f), Palette.Hex(th.Sil), 0.35f), 0, 0.1f);
             var glow = Materials.Glow(Palette.Hex("#3a1206"), Palette.Hex("#ff6a1a"), 1.2f);
-            const int chunks = 14, per = 5;
+            const int chunks = 13, per = 6, lead = 4;   // lead: the steps added at each end (v14); the rest keeps its crest
             int n = chunks * per;
             var crest = new float[n + 1];
-            for (int i = 0; i <= n; i++) crest[i] = 4.2f + 1.6f * (float)rng.NextDouble() + 1.2f * Mathf.Sin(i * 0.37f);
+            for (int k = 0; k <= n; k++) { int i = (k + lead) % (n + 1); crest[i] = 4.2f + 1.6f * (float)rng.NextDouble() + 1.2f * Mathf.Sin((i - lead) * 0.37f); }
+            for (int i = 0; i <= n; i++) crest[i] *= (float)CalderaRing.WallRise(Mathf.Lerp(CalderaFrom, CalderaTo, i / (float)n));   // down to the ground at both ends
             for (int c = 0; c < chunks; c++)
             {
                 var verts = new List<Vector3>(); var tris = new List<int>(); var foot = new List<Vector3>(); var footTris = new List<int>();
@@ -342,12 +348,13 @@ namespace Sigilbound.Client
                     int i = c * per + j;
                     float a = Mathf.Lerp(CalderaFrom, CalderaTo, i / (float)n) * Mathf.Deg2Rad, h = crest[i];
                     var d = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a));
-                    float jit = ((i * 7919) % 13) / 13f - 0.5f;   // the same for both chunks sharing this edge
+                    float jit = (((i - lead + 13) * 7919) % 13) / 13f - 0.5f;   // the same for both chunks sharing this edge
+                    float lava = Mathf.Clamp01(crest[i] / 2.5f);   // the glow at the foot narrows to nothing with the wall
                     verts.Add(CalderaCentre + d * CalderaFoot + Vector3.down * 0.15f);
                     verts.Add(CalderaCentre + d * (CalderaFoot + 1.1f + jit * 0.4f) + Vector3.up * h * 0.62f);
                     verts.Add(CalderaCentre + d * (CalderaCrest + jit * 0.5f) + Vector3.up * h);
                     verts.Add(CalderaCentre + d * CalderaOuter + Vector3.up * h * 0.45f);
-                    foot.Add(CalderaCentre + d * (CalderaFoot - 0.7f) + Vector3.up * 0.04f);
+                    foot.Add(CalderaCentre + d * (CalderaFoot + 0.15f - 0.85f * lava) + Vector3.up * 0.04f);
                     foot.Add(CalderaCentre + d * (CalderaFoot + 0.15f) + Vector3.up * 0.04f);
                     if (j == 0) continue;
                     int b0 = (j - 1) * 4, b1 = j * 4;
@@ -358,30 +365,28 @@ namespace Sigilbound.Client
                 Strip(parent, "CalderaRidge" + c, verts, tris, rock, true);
                 Strip(parent, "LavaFoot" + c, foot, footTris, glow, false);
             }
-            FarRim(parent, rock);
+            SideRocks(parent, rock);
         }
-        // The far rim (Core CalderaRing): the same rock round the side the crater wall leaves open for the cameras, outside all of
-        // them, its ends behind the wall's ends. No shadows: it stands beyond the shadow distance. Four meshes, about 430 triangles.
-        static void FarRim(Transform parent, Material rock)
+        // Low rocks where the plain meets the nearest painted hills, so a side-on shot does not end on a ruled line. No shadows:
+        // they stand at the edge of the shadow distance. Two meshes, 240 triangles.
+        static void SideRocks(Transform parent, Material rock)
         {
-            var centre = new Vector3((float)CalderaRing.Centre.X, 0, (float)CalderaRing.Centre.Z); var rng = new System.Random(777);
-            const int chunks = 4, per = 27; int n = chunks * per; var crest = new float[n + 1];
-            for (int i = 0; i <= n; i++) crest[i] = (float)CalderaRing.RimLow + (float)CalderaRing.RimRise * (0.55f * (float)rng.NextDouble() + 0.45f * (0.5f + 0.5f * Mathf.Sin(i * 0.41f)));
-            for (int c = 0; c < chunks; c++)
+            const int n = 30; var rng = new System.Random(777);
+            foreach (int side in new[] { -1, 1 })
             {
                 var verts = new List<Vector3>(); var tris = new List<int>();
-                for (int j = 0; j <= per; j++)
+                for (int i = 0; i <= n; i++)
                 {
-                    int i = c * per + j; float a = Mathf.Lerp((float)CalderaRing.RimFrom, (float)CalderaRing.RimTo, i / (float)n) * Mathf.Deg2Rad, h = crest[i], jit = ((i * 7919) % 13) / 13f - 0.5f;
-                    var d = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a));
-                    verts.Add(centre + d * (float)CalderaRing.RimFoot + Vector3.down * 0.15f);
-                    verts.Add(centre + d * ((float)CalderaRing.RimFoot + 1.6f + jit * 0.7f) + Vector3.up * h * 0.6f);
-                    verts.Add(centre + d * ((float)CalderaRing.RimCrest + jit * 0.9f) + Vector3.up * h);
-                    if (j == 0) continue;
-                    int b0 = (j - 1) * 3, b1 = j * 3;
-                    for (int k = 0; k < 2; k++) { tris.AddRange(new[] { b0 + k, b0 + k + 1, b1 + k }); tris.AddRange(new[] { b1 + k, b0 + k + 1, b1 + k + 1 }); }
+                    float a = (float)rng.NextDouble(), b = (float)rng.NextDouble(), ends = Mathf.Clamp01(Mathf.Min(i, n - i) / 3f);
+                    float z = Mathf.Lerp((float)CalderaRing.RocksFrom, (float)CalderaRing.RocksTo, i / (float)n), h = (0.5f + ((float)CalderaRing.RockHigh - 0.5f) * a * a) * ends, x = (float)CalderaRing.RocksX;
+                    verts.Add(new Vector3(side * (x - 1.6f * b), -0.15f, z));
+                    verts.Add(new Vector3(side * (x + 1.8f - 0.6f * b), h, z + 1.2f * (a - 0.5f)));
+                    verts.Add(new Vector3(side * (x + 4.4f), h * 0.5f, z));
+                    if (i == 0) continue;
+                    int p = (i - 1) * 3, q = i * 3;
+                    for (int k = 0; k < 2; k++) { tris.AddRange(new[] { p + k, p + k + 1, q + k }); tris.AddRange(new[] { q + k, p + k + 1, q + k + 1 }); }
                 }
-                Strip(parent, "CalderaRim" + c, verts, tris, rock, false);
+                Strip(parent, "CalderaRocks" + (side < 0 ? "L" : "R"), verts, tris, rock, false);
             }
         }
         static readonly Dictionary<string, Mesh> _calderaMeshes = new Dictionary<string, Mesh>(); // built once (fixed seed)
