@@ -573,7 +573,10 @@ BATCH["silas"] = {**_STD,   # REGENERATED through route (b) (regen-b, 2026-12-05
                **_libspine((0.97, 1.07, 1.19, 1.31, 1.57, 1.66, 1.85), 0.0, pelvis=16.4)},
     # "fists_a": (0.55, 0.78) tried 2026-12-05: on this low-poly hand the two-hinge fold left spiky finger flaps; the open hand
     # round the key passed the round 2 review at battle size, so it stays open
-    "blend": [("Head", 0.95, lambda p: p.z > 1.64),                                   # head and the tied hair rigid on the head
+    # armpits cut free to 3 cm under the joint (his sleeves were fused to the ribs 20 cm down) and the weights spread by surface
+    # distance: 2 -> 6 of the ten poses, worst real frame 5.5% -> about half (armpits.py; trial 2026-12-11)
+    "armpits": 0.03, "soften": (0.03, 0.18, 0.10),
+    "blend": [("Head", lambda p: 0.95 * max(0.0, min(1.0, (p.z - 1.54) / 0.14)), lambda p: p.z > 1.54),   # the head and tied hair, eased in over the collar: a hard step at 1.64 stretched it
               ("spine_03", 0.7, lambda p: p.y > 0.06 and 1.40 < p.z <= 1.64 and abs(p.x) < 0.12),   # the hair's tail down his back
               ("foot_l", 0.9, lambda p: p.x > 0 and p.z < 0.10), ("foot_r", 0.9, lambda p: p.x < 0 and p.z < 0.10)],
     "glow_hue": (400, 400)}

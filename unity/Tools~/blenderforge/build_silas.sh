@@ -30,7 +30,7 @@ W="$(wp "${2:-$(mktemp -d)}")"; mkdir -p "$W/p0" "$W/prep" "$W/rig" "$W/acc" "$W
 ( cd "$M" && node p0_part.mjs "$P/silas_shield.glb" "$W/p0/silas_shield.glb" --hero silas --tris 1500 --tex 512 | grep '^P0' )
 ( cd "$M" && node p0_part.mjs "$P/silas_key.glb" "$W/p0/silas_key.glb" --hero silas --tris 1000 --tex 512 | grep '^P0' )
 bpy "$HERE/i3d_prep.py" "$W/p0/silas_body.glb" silas "$W/prep" | grep '^\[prep\]'
-bpy "$HERE/i3d_rig.py" --hero silas --clean "$W/prep/silas_clean.blend" --out "$W/rig" | grep '^\[i3d\]'
+bpy "$HERE/i3d_rig.py" --hero silas --clean "$W/prep/silas_clean.blend" --out "$W/rig" | grep -E '^\[(i3d|armpit|soften)\]'
 bpy "$HERE/accessory_attach.py" "$W/rig/SB_Hero_silas_HD.glb" "$W/acc" silas "$W/p0/silas_key.glb:hand_r" "$W/p0/silas_shield.glb:shield" \
   --size silas_key=0.88 --grip silas_key=0.5 --tris silas_key=1000 --tint silas_key=58,58,64 --tint-max 1.25 --size silas_shield=0.78 --tris silas_shield=1500 --lift silas_shield=-0.06 --tint silas_shield=104,108,116 --dark-back silas_shield=44,46,52 | grep '^\[acc\]'
 cd "$M"
