@@ -2357,7 +2357,27 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L001
 - Evidence: unity/Assets/Sigilbound/Client/ShotsMode.cs (boss-heal), Vfx.cs ClearNumbers; layout shots.log of run 47587706038
 
-## L234 - A Blender round trip of the shared clip file moved Ult_Whirlwind's contact by 2 frames
+## L234 - The smoke tour's 2400 s limit cut off a healthy tour: GitHub's runners differ 1.7x on the same work
+- Status: solved
+- Systems: ci
+- Symptom: run 47567722779 (floors) failed its smoke step after 45.9 minutes: "stopping the player: time limit of 2400 s" inside the maps pass, with only the LOD, face and low-tier passes left. No stall lines. The same day the slowest passing tour used 2274 s (95% of the limit), and main's tour was about to grow by the arena-life shots.
+- Cause: runner speed, not a hang. On 2026-12-05 the fixed battle layout tour took 146 s on the fastest runner and 246 s on the slowest, and one branch ran an identical main tour (1474 frames, 1 clip hero) in 1638 s and in 2037 s. Content adds to it: 1 to 24 clip heroes and extra shots move the tour by about 25% on one runner. The 2400 s limit was sized on a median runner (main: 1868 s), which leaves a slow runner about 7%.
+- Fix: the player limit is 3300 s (3900 s with the scene tour) and the smoke step's timeout 75 minutes. A hung tour never waits that long: tools/unity-run-watched.sh stops a stalled main thread after 4 minutes and a stuck tour after 10. A tour past 80% of its limit writes a warning on the run page. Proofs use the short tour (L223) and stay far from the limit.
+- Prevention: CiWorkflowTests pins the limits (main tour at least 3300 s, scenes at least 10 minutes more, the step at least 10 minutes over that) and the 80% warning. Size a time limit on the slowest runner seen, not the median: use a fixed-content step (the battle layout tour) as the speed gauge. The lasting fix is to split the whole tour over two jobs (planned).
+- Related: L045, L128, L223
+- Evidence: 88 smoke steps and 9 job logs of 2026-12-05 (runs 47567722779, 1350, 1200 and 1383 of art/home-titan); .github/workflows/sigilbound-unity.yml smoke step
+
+## L235 - The whole smoke tour ran as one 28-minute player: its two halves now run side by side
+- Status: solved
+- Systems: ci
+- Symptom: after the display matrix and the layout and phone tours had their own jobs (L221, L223), a build's longest job was still the whole smoke tour in linux-preview: a median of 28 minutes, up to 38 on a slow runner, and once cut off by its limit (L234). Every stage candidate and main build waited for it.
+- Cause: one player ran everything in sequence: what the game shows (screens, gallery, battles, story, skies, Titan) and how it moves (beat, pilot, moves, capes, puzzle, forms, clip check, maps, LOD, faces, low tier). The second part needs nothing from the first but the same fresh game.
+- Fix: `-sbShotsHalf=screens|motion` (ShotsMode.ScreensTour / MotionTour; without it the tour runs both, as before). linux-preview shoots the screens half; the `motion-tour` job waits for linux-preview's build like display-matrix and shoots the motion half on its own runner. tools/unity-smoke-check.sh reads "SBHALF" and asks the screens half for the budget and pose lines, the motion half for each of its passes (beat, moves, capes, clip check), so a pass that did not run fails. The publish needs both (`motion-tour.outputs.motion`). A short proof tour has no motion job.
+- Prevention: CiWorkflowTests: the two halves cover every pass between them, the motion job starts with linux-preview and never after it, it is skipped only for a short proof tour, and nothing is published unless it passed. When a gate is split over jobs, each part must require its own lines (a missing pass is a failure, not a quiet pass), and the publish must name every part.
+- Related: L016, L221, L223, L234
+- Evidence: run 47586142499 (whole tour, both halves green): 30.6 minutes for the run, screens half 7.0, motion half 22.0, display matrix 26.1 (a whole-tour run on the stage before: 37.3). Run 47582924451, the first try, also found a tour flake: on a fast runner the story-storm-6 shot was the Defeat panel (the 3x speed left over from the result shot wiped the level-2 team inside the real-time wait) and its SetPass count failed the budget gate; the story and lair shots now run at 1x with a team that stands (ShotsMode.HoldTheLine). .github/workflows/sigilbound-unity.yml motion-tour; Client/ShotsMode.cs HalfArg, ScreensTour, MotionTour; tools/unity-smoke-check.sh
+
+## L236 - A Blender round trip of the shared clip file moved Ult_Whirlwind's contact by 2 frames
 - Status: solved
 - Systems: animation, tooling, tests
 - Symptom: after adding 35 hero clips with a make_clips.py-style script (import ubc_anims.glb, add actions, export all), AnimStandardTests failed "Ult_Whirlwind table 0.360 measured 0.380 (-2.0 frames)"; the 59 old clips also came back named "<clip>_Armature" (Blender 4.2 importer, as L106).
@@ -2367,7 +2387,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L118, L106
 - Evidence: branch claude/action-sets-916fd3; node clip_contacts.mjs ubc_anims.glb Ult_Whirlwind (0.360 again after the merge)
 
-## L235 - Lowering the pelvis with fixed leg directions sinks the feet instead of bending the knees
+## L237 - Lowering the pelvis with fixed leg directions sinks the feet instead of bending the knees
 - Status: solved
 - Systems: animation, character-td
 - Symptom: first action-set mockups: lunges and crouches barely showed; heroes stood almost straight-legged while the pelvis dropped.
@@ -2377,7 +2397,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L046, L118
 - Evidence: make_hero_clips.py _solve(); action-set batch 1 review sheets (scratchpad rev2)
 
-## L236 - Choreography written from Looks.Prop: the real props were a flail, a spear and a staff
+## L238 - Choreography written from Looks.Prop: the real props were a flail, a spear and a staff
 - Status: solved
 - Systems: animation, character-td
 - Symptom: action-set batch 1 clips were written for Ilsabet's "hammer", Stormbearer's sword and Kaelith's "orb"; the renders showed a flail (ball off the little-finger side, so every slam left the ball in the air), a long spear and a long staff swinging across Kaelith's face. An offhand flung level with the weapon arm read as a T-pose. The independent reviewer failed 9 of 15 clips.
@@ -2388,7 +2408,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Evidence: scratchpad rev2/*/ review sheets; Fable review batch B (6 PASS, 9 FAIL) and the re-review after the fixes
 
 
-## L237 - The move gate checked each hero's own clips on every other body
+## L239 - The move gate checked each hero's own clips on every other body
 - Status: solved
 - Systems: animation, ci, tests
 - Symptom: proof run 47515188998 of action-set batch 1 failed SBMOVE with 23 BAD lines, all Sig_ clips on ysolde, corran, nyssa, gloam and the Titan (forearm through chest or head, up to 33 cm on the Titan); the same clips on their owner body (Ashmira's read 0.2-7 cm) were ok.
@@ -2398,92 +2418,92 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L049, L128, L157
 - Evidence: run 47515188998 shots.log SBMOVE lines; Client/ShotsMode.cs MoveChecks; claude/action-sets-916fd3
 
-## L238 - Offline previews kept passing props that cross the face in the battle camera
+## L240 - Offline previews kept passing props that cross the face in the battle camera
 - Status: solved
 - Systems: animation, character-td, qa
 - Symptom: action-set batch 1 passed independent offline review (35/35, then 45/45) three times, yet each real build failed clips again: 3 of 45, then 13 of 45, then 8 of 13 reworked. Most fails were a blade, bell or staff passing in front of the face for a frame, or a both-arms-level frame between keys; some fixes made new ones (a 'bring the bell down in front' key held both arms level with the bell at her chin).
 - Cause: the offline sheets were small (200-260 px, four cameras, every 2nd or 3rd frame, flat light, rigid chains); the reviewer judged a picture that does not match the game's elevated 33-degree battle camera, and keys were written from intent ('in front of the chest') without measuring where the hand and prop end up. 3-D distance to the head does not predict the fails either (a failed bell was 0.42 m away): what counts is the picture.
 - Fix: unity/Tools~/models/face_clear.mjs poses each hero's own prop vertices (bound >= 90% to a hand) with the clip on the hero's skeleton and reports, per clip, the worst frame's share of prop vertices that the clip tour's front cameras see over the face disc. Hand positions are measured from the clip file before a build. Raises route up the side of the body instead of up the front.
 - Prevention: before asking for a build, run face_clear.mjs on every changed hero and look at each flagged frame (it also flags accepted cases, such as a staff held upright at the side, so it is a screen, not a gate); treat only the real build's clip tour, judged by reviewers with no history, as the verdict.
-- Related: L004, L008, L236
+- Related: L004, L008, L238
 - Evidence: runs 47515188998, 47546367580, 47560783435; face_clear.mjs output before and after (claude/action-sets-916fd3)
 
-## L239 - A pose line appended after a # comment never ran, and the fix was reported as done
+## L241 - A pose line appended after a # comment never ran, and the fix was reported as done
 - Status: solved
 - Systems: animation, qa
 - Symptom: the Tempest shield fix in 6b2cda2a was described in the commit and sent for a rebuild, but the real build still showed the shield over Stormbearer's head; rebuild 4 failed the clip again.
 - Cause: the edit joined the new arm_to/face_shield calls onto the end of an existing line that ended in a # comment, so Python read them as comment text. Blender exported without error and the clip kept the old pose.
 - Fix: split the calls onto their own line; measured hand_l at impact (now 0.75 m, head 1.11 m) from the clip file before asking for a build.
 - Prevention: after every key edit, measure the joint the edit was meant to move (a hand2.py-style probe on the exported clip) and compare with the previous clip; a fix with no measured change is not done. Never insert code by appending to a line that may end in a comment.
-- Related: L238
+- Related: L240
 - Evidence: run 47571583250 (fail) and the 6c2ecf81 measurements (claude/action-sets-916fd3)
 
-## L240 - The face check looked from one front side only, so a shield hid the face from the other
+## L242 - The face check looked from one front side only, so a shield hid the face from the other
 - Status: solved
 - Systems: animation, qa
 - Symptom: Stormbearer's Win passed face_clear and the real-build tour, yet from his front-left the raised shield hid his whole face for 10 frames (f8-f17).
 - Cause: face_clear and the clip tour share one front camera (azimuth 55). motion_strip's battle_l (azimuth 70) is the opposite side, because its azimuth sign is mirrored against face_clear's. Nothing compared the two front quarters.
 - Fix: the shield is raised out to his side (0% from both sides at f8-f16); face_clear now always adds azimuth -55 (front-2).
 - Prevention: screen every clip from both front quarters. Before trusting or rejecting a strip finding, enlarge the frame (--size 900) and compare depth: at 300 px Zephyrine's blade looked drawn over her face while it was 0.66 m behind it.
-- Related: L238
+- Related: L240
 - Evidence: claude/action-sets-916fd3, Sig_Stormbearer_Win and Sig_Zephyrine_Win
 
-## L241 - The face check never measured Ashmira's weapons and passed an arm over her face
+## L243 - The face check never measured Ashmira's weapons and passed an arm over her face
 - Status: solved
 - Systems: animation, qa, tooling
 - Symptom: face_clear reported at most 7% for every Ashmira clip. Rendered, her arm hid up to 64% of her face for 8 frames of Ripen and 41% on Win's raise, and the seed-blade hid 76% in one frame of RisingCut, all from the clip tour's own front camera.
 - Cause: face_clear counts only vertices bound to hand_r / hand_l. Her two items have bones of their own (acc_form1, acc_form2). It also ignores forearms, and its result is a share of the prop, not of the face: 11% of a staff can be half a face.
 - Fix: face_cover.mjs renders the face with and without the arms and everything under them, and reports the share of the face that is hidden. The three clips were re-posed with the arm out to her side.
 - Prevention: use face_cover.mjs for every clip, with --hide for the item a form does not show. Classify a prop by its bone's ancestors, never by a name list, and check that the prop's vertex count is what you expect before believing a 0%.
-- Related: L238, L240
+- Related: L240, L242
 - Evidence: claude/action-sets-ashmira-joint, face_cover.mjs on the 59e6abd8 model
 
-## L242 - A small hip dip pushed the knees through a close gown
+## L244 - A small hip dip pushed the knees through a close gown
 - Status: solved
 - Systems: animation, art
 - Symptom: in Sig_Kaelith_Defeat and BigHit her dark legs came through the front of the gown, and Seraphine's legs showed faintly in nearly every one of her clips. The tear check passed both, because the cloth does not tear.
 - Cause: a straight leg bends at the knee far more than the hip drops: a 2 cm dip already moves the knee about 9 cm forward. The gowns on the rebuilt models hang closer than that.
 - Fix: for Seraphine and Kaelith, narrow() in make_hero_clips.py caps the dip at 4 mm, and the body sinks with the spine (lean, nod) instead.
 - Prevention: never key a pelvis drop on a hero in a close floor-length gown. Look at the front view of every clip on the current model after a rebuild; no check measures legs through cloth.
-- Related: L241
+- Related: L243
 - Evidence: claude/action-sets-916fd3, motion strips on the 9ba059b0 models
 
-## L243 - A rebuilt hero's shield was mounted a quarter turn off and the face check called it clear
+## L245 - A rebuilt hero's shield was mounted a quarter turn off and the face check called it clear
 - Status: open
 - Systems: animation, art, qa
 - Symptom: on Stormbearer's rebuilt model (760e8b32) the shield lies flat like a tray in his guard and hits edge-on in Gale Bash. face_cover.mjs reported the clip clear, because an edge-on shield hides nothing.
 - Cause: every clip, shared or his own, expects the shield's face along the forearm's rest up (glTF +Y in the T-pose, as on the model in the game). The rebuilt shield faces +Z, the front.
 - Fix: none on the model yet (reported to gear-physics). The clips were posed against a scratch copy with the shield turned 90 degrees about the forearm, and against the model in the game.
 - Prevention: after a rebuild, measure the thin axis of a shield in the bind pose (it must be +Y) and compare the guard pose with the model in the game before tuning any clip. A clear face check does not mean the pose is right.
-- Related: L240, L241
+- Related: L242, L243
 - Evidence: claude/action-sets-916fd3, motion strips of both models
 
-## L244 - Every keyed spin whipped backwards for a few frames
+## L246 - Every keyed spin whipped backwards for a few frames
 - Status: solved
 - Systems: animation, art, tooling
 - Symptom: Stormbearer's hips turned 182 degrees, then 271 the other way in 0.07 s in Tempest, and his cape ballooned and flickered. The same fault sat in Ashmira's Blaze, Ilsabet's MeteorRing and Zephyrine's GaleDance and ThousandWinds. Pose strips sample too few frames to show it.
 - Cause: q and -q are the same pose, but interpolating between keys of opposite sign goes the long way round. make_hero_clips.py keyed each pose from scratch, so past 180 degrees the sign flipped.
 - Fix: key() keeps each bone's quaternion on the same side as its previous key. All five now turn 360 degrees one way, at most 59 degrees a frame. The shared Ult_Whirlwind (make_clips.py) has the same fault and is not fixed here.
 - Prevention: run spin_check.mjs after every clip build; the hips must never reverse inside a turn. Space the keys of a spin at 90 degrees or less.
-- Related: L241, L243
+- Related: L243, L245
 - Evidence: claude/action-sets-916fd3, spin_check.mjs; found by gear-physics on the bones of 43b932f7
 
-## L245 - Feet dipped through the floor between two good keys
+## L247 - Feet dipped through the floor between two good keys
 - Status: solved
 - Systems: animation, art, tooling
 - Symptom: every key stood on the floor, yet Ashmira's Ripen put a foot 16 cm under it, Zephyrine's ThousandWinds 20 cm and Stormbearer's Tempest 12 cm, on every body the clips were tried on.
 - Cause: between two keys the hips move in a line while the thigh and calf turn on their own, so the foot follows neither. The stance solver only ran on the keys.
 - Fix: finish() in make_hero_clips.py checks every frame and bends a sunken leg back up to the floor (_plant), keeping the knee's plane and the foot's direction. 21 clips changed; contacts and spins did not.
 - Prevention: floor_check.mjs measures the deepest point under the floor per clip, on the hero's own mesh. Depth left on one hero only is that hero's rig: Stormbearer still tips 12 cm in his spin because his pelvis rests 16 degrees off the library's and RigExtras corrects it in world axes (D * q), so the correction does not turn with him.
-- Related: L244, L241
+- Related: L246, L243
 - Evidence: claude/action-sets-916fd3, floor_check.mjs
 
-## L246 - A cape's swing limit kept it in the way of the leg in a hero's own moves
+## L248 - A cape's swing limit kept it in the way of the leg in a hero's own moves
 - Status: solved
 - Systems: character-td, rig-runtime, animation
 - Symptom: build 48791632652, Ashmira seen from behind: her back leg came through the cape in RisingCut and Pyre. The shared clips were clean and every gate was green.
 - Cause: MaxAngle 12 stops the cloth 12 degrees from its rest, and a leg kicked far back needs more than that. Wider leg colliders alone left 14 cm. The setting was tuned on shared clips before her own moves existed.
 - Fix: MaxAngle 25 with CalfR and ThighR 0.20: 37.6 cm to 0 in Pyre, 26 cm to 0.5 in RisingCut, 0 in SeedBlade; idle and death unchanged. At 70 degrees the cape flipped over her back on the landing.
 - Prevention: when a hero gets new moves, run `cape_sim.mjs HERO --clips <her clips> --secs 1.4 --frames 15` again, then look at the drawn cloth: a zero count alone also passes a cape that flies up.
-- Related: L204, L238
+- Related: L204, L240
 - Evidence: run 48791632652; SpringRigs ashmira:cape

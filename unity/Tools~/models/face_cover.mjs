@@ -1,4 +1,4 @@
-// How much of a hero's face is hidden by its own arms, hands and held props, by rendering it (lesson L241). Each frame is
+// How much of a hero's face is hidden by its own arms, hands and held props, by rendering it (lesson L243). Each frame is
 // skinned like the game (tear_check.mjs), then the face's triangles are drawn into a small depth buffer twice: against
 // the body without the arms, and with them. cover = the share of the face that the arms and props take away.
 // face_clear.mjs is the quick version: a 9 cm disc at one exact angle. It passed a dagger lying across Ashmira's eyes.

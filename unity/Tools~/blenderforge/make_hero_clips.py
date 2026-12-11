@@ -104,7 +104,7 @@ def finish():
     _plant(); arm.animation_data.action = None; reset()
 
 # The keys stand on the floor, but between two keys the hips and the legs blend apart and a foot dips through it (Ashmira's
-# Ripen 16 cm, Zephyrine's ThousandWinds 20 cm; L245). Every frame whose ankle or toes are below their standing height gets
+# Ripen 16 cm, Zephyrine's ThousandWinds 20 cm; L247). Every frame whose ankle or toes are below their standing height gets
 # that leg bent up to the floor, the knee kept in its own plane and the foot's direction kept.
 LEG = ("thigh_", "calf_", "foot_")
 def _plant(tol=0.004):
