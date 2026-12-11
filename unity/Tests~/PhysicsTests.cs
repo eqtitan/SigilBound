@@ -316,6 +316,11 @@ static class PhysicsTests
         if (models == null) { bool ci = Environment.GetEnvironmentVariable("CI") == "true"; check(!ci, "physics: models not found here" + (ci ? "" : " (skipped)")); return; }
         int heroes = 0, complete = 0, sane = 0, data = 0, rigged = 0; var bad = new List<string>(); var noData = new List<string>();
         var ov = Overrides(models); int nBody = RigPhysics.BodySet(SkeletonKind.Biped).Count;
+        // the cape-in-legs gate (cape_legs.mjs --check in the checks job): the heroes it lists
+        var capeLegsFile = Path.Combine(models, "..", "..", "..", "..", "docs", "sigilbound", "art", "cape_legs_baseline.txt");
+        var capeLegs = new HashSet<string>(File.Exists(capeLegsFile) ? File.ReadAllLines(capeLegsFile).Where(l => l.Length > 0 && l[0] != '#' && l.Contains(" n=")).Select(l => l.Split(' ')[0]) : new string[0]);
+        check(capeLegs.Count > 0 && File.ReadAllText(Path.Combine(models, "..", "..", "..", "..", ".github", "workflows", "sigilbound-unity.yml")).Contains("cape_legs.mjs --check"),
+              $"physics: the cape-in-legs check runs in the checks job and lists {capeLegs.Count} heroes (cape_legs_baseline.txt)");
         foreach (var f in Directory.GetFiles(models, "SB_Hero_*_HD.glb").OrderBy(x => x))
         {
             var id = Path.GetFileName(f).Substring(8); id = id.Substring(0, id.Length - 7);

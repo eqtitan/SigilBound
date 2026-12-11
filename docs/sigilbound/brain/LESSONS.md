@@ -2092,7 +2092,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Cause: the triangle, renderer, particle and light limits were set from build 848's real lines, but that build did not log draw calls or SetPass yet: the PR itself added those counters. Their limits (SetPass 120 / 90 / 60) were written from general phone guidance with no measurement, and the offline test could only check them against lines that had no such fields. Main's real figures are SetPass 153 / 165 / 126 and draws 254 / 214 / 158 (High / Medium / Low).
 - Fix: draws and SetPass are holding lines at the measured worst plus about 20 % (draws 310 / 260 / 190, SetPass 200 / 200 / 150), with the old figures kept as PerfBudgets.SetPassTarget for the batching follow-up (PERF_BUDGETS.md 3d). PerfBudgetTests now checks the lines against that run's real worst lines and requires 13 % or more to spare.
 - Prevention: a limit for a number nobody has measured yet is not a gate. Log the number for one real build first, then set the line from it. A PR that adds a gate proves in a real build that main passes it before it merges (the lead's rule: never merge a gate that fails main), and the offline test carries real lines that include every gated field.
-- Related: L180, L084, L041
+- Related: L230, L084, L041
 - Evidence: run 47498475808 smoke artifact (shots.log, night/shots.log, matrix/*/shots.log); unity/Tests~/PerfBudgetTests.cs Run47498475808
 
 ## L208 - The fit rule's log saw one-line labels only: nav labels and button labels overflowed without a trace
@@ -2122,7 +2122,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Cause: the tool treats the branch being merged as "the PR" and the checked-out branch as the base that keeps its ids. That is right for a PR into a stage and backwards for main into a stage: main's ids are already published and other branches count from them.
 - Fix: `git merge --abort`; then a new branch from origin/main with the stage merged into it (`git checkout -B <tmp> origin/main && git merge --no-ff --no-commit stage/N && node tools/release/lessons-merge.mjs`), so the stage's lessons take the next free ids (L164-L193 -> L179-L208). The result has the old stage tip as a parent, so pushing it to stage/N is a fast-forward.
 - Prevention: to bring main into a stage, always merge the stage into main's tip, never main into the stage, and read the id map the tool prints before committing: ids at or below main's last id must not appear on the left. Until the tool refuses the wrong direction, check `git rev-parse --abbrev-ref HEAD` is the main-based branch first.
-- Related: L013, L179, L209
+- Related: L013, L229, L209
 - Evidence: stage/17 commit 776b2acb (main + stage/17); tools/release/lessons-merge.mjs
 
 ## L211 - Three heroes split out of two stale re-rig PRs: only one change survived its real build
@@ -2294,7 +2294,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Cause: the same rig step that broke Holt: arm-bone weight is cut beyond a fixed reach (arm_reach, 0.14 m by default) and the faces that stretch going to the T-pose are torn away, so an arm thicker than the reach, or one the generator fused to the flank, loses its underside. Which of the two (reach cut or tear) did most of the damage can only be told by re-running the rig on the raw source, and none of the worst heroes has its raw source in the repo (artgen/sources holds ashmira, aveline, barley, brega, gloam, holt, nettle, odo, which all score low).
 - Fix: none applied in this sweep (measure and list only). blenderforge/arm_open_sweep.py measures the open edge on arm-weighted faces of each shipped GLB (Holt before his fix 567 cm, after 0). Stage 17 models, worst first, open arm edge in cm (judged by eye on arm_sweep_rest_culled.jpg): obrecht 1404 (arms in broken chunks), benedict 1160 (ribbons), aurex 769 (shards on both arms), lune 596 (ragged; being remodelled separately), fennick 534 (ribbons), crusk 529 (arms look solid: open edges elsewhere on the arm pieces, likely props), saskia 500 (heavy shards), lazlo 475 (thin ribbons), morvoren 453 (shards), wenna 402, maelis 366 (ribbons and shards), rook 341 (ribbons), vex 326 (shreds), astrid 311 (one arm shredded), nell 308, kharra 301, caspian 300, hartwin 299, gloam 292, marrow 290, corran 290, nyssa 283, perpetua 232; jasper 189, brannoc 177, neve 127, tansy 125, odo 78, augustin 56, wystan 29, brega 9, barley 6, ashmira/vorgrim/aveline/talvo/poppy 0. Each listed hero needs either a re-rig from its raw source with arm_claim (if the source is found) or regeneration as separate closed parts, then culled attack frames and a fresh reviewer, one by one.
 - Prevention: every image-to-3D rig ends with the arm sweep and a culled rest render from front and below; a hero whose arms have more than about 100 cm of open edge does not ship. Keep every hero's raw generated body in artgen/sources so the rig can be re-run (Holt was fixable in an hour because his was there; Nettle had to be regenerated because his was not).
-- Related: L226, L008, L065
+- Related: L229, L008, L065
 - Evidence: fix/holt-nettle-attack-arms blenderforge/arm_open_sweep.py; docs/sigilbound/art/rollout/model-finish/arm-sweep/arm_sweep_stage17.txt and arm_sweep_rest_culled.jpg
 
 ## L228 - A held staff is part of the body mesh, so it follows the hand through the floor when the hero falls
@@ -2436,3 +2436,33 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: every final review compares the hero with the portrait card and asks for ANY fault an owner would notice, in every clip, before it asks about the change. Put a held prop's grip in the middle of the fist (measure the fist's box; the hand joint is the wrist). A number logged before the last system that moves the body is not what the player sees.
 - Related: L008, L240
 - Evidence: art/holt-nettle-arms 2026-12-10; run 47600774275; scratchpad review_hn6 (not in the repo). Open until the next real build is judged.
+
+## L242 - Two reviews passed capes that sat 3-8 cm inside the legs: nobody looked at the kneel
+- Status: open
+- Systems: character-td, rig-runtime, tests, ci
+- Symptom: gear batch B gave 18 capes gravity so they hang in the idle (the values that had passed on Ulfgar and Lucan). An offline reviewer passed all 18 and a real-build reviewer failed only Ottavia (thigh through the cape in Spear_Thrust). A measure written afterwards showed every one of the 18 with cape cloth 3-8 cm inside the legs in Hit_Kneel and Defeat_Slump, and several in hit and cast clips, where the shipped settings had none.
+- Cause: the review sets were idle, run and death (offline) and the 13 live frames of the gear pass (real build): no kneel, no slump. A cape with no gravity stands off the legs; a hanging cape drapes onto bent legs, and 12 cm calf colliders with 3 bones per chain let the cloth between the joints through. The builder (me) also told the lead "12 heroes are clean inside the rest rule" from a sweep that had only tested six; the full table showed four.
+- Fix: none shipped; the 18 capes stay on the shipped settings. A sweep of 13 settings x 18 heroes over every clip each plays found recipe W (Gravity 1, MaxAngle 16, ThighR 0.22, CalfR 0.24, FootR 0.15) with 0 cloth in the legs, but a fresh reviewer on every clip type failed all 18: the wide colliders push the cape into a tent when the hero kneels, lies or stands with the legs together. Optimising the one number had traded a fault the number sees for one it does not. Kept: `cape_legs.mjs --check` in the checks job with lines from the shipped settings, so a later cape change cannot push cloth into the legs unnoticed.
+- Prevention: a settings change is reviewed on EVERY clip type the hero plays (kneel, slump, hit, strike, cast as well as idle, run, death), front and back; and a fault two reviews can miss gets a number and a gate. A number that reaches 0 still goes to a reviewer: it only sees what it measures. State a count only from the full table, never from a sample.
+- Related: L229, L230, L008, L039
+- Evidence: real build 47547009207; docs/sigilbound/art/cape_legs_baseline.txt; unity/Tools~/models/cape_legs.mjs
+
+## L243 - Leg padding cannot keep a long cape out of a lunging leg: the fix is in the model
+- Status: open
+- Systems: character-td, rig-runtime
+- Symptom: Ottavia's leg shows through her cape in Spear_Thrust and Ult_DashStrike. Rebuilt cape chains (7 strands x 4 joints) with 4.5 cm of leg padding gave 0 cloth in the legs offline, but the cape became a bell, and a dome when she slumps. A middle setting (1.5 cm padding) only partly helped: an independent reviewer still saw the leg in frame 5 of both clips, plus a mild A-line flare and a new raised hem shelf in Defeat_Slump. FAIL.
+- Cause: a single cape panel spans both legs. When one leg swings forward, padding that pushes the cloth clear also holds the cloth off the body in every other pose. No padding value is both clear in the lunge and flat when kneeling or lying.
+- Fix: none in settings. Ottavia stays on the shipped settings. A split or slit cape at the back of each leg goes to her remodel, and Clemence goes to must-fix with the same note (GEAR_PHYSICS.md section 9). Separately, upright-only gravity (GravityFrom/GravityFull) fixed the stiff standing fan on six capes and passed real build 47573480805, because it changes only the standing pose.
+- Prevention: before tuning colliders for a cape-in-leg fault, check whether the cape is one panel across both legs in a lunge. If it is, send it to the model queue instead of sweeping padding. A spring change should touch only the pose it is meant to fix (gate it by pose, as upright gravity does).
+- Related: L242, L039, L008
+- Evidence: real builds 47573480805 and 47563134242; side-session notes gear-physics/ottavia-middle and gearC-real; docs/sigilbound/art/GEAR_PHYSICS.md section 9
+
+## L244 - The spring preview had no ground clamp, so a lying tail passed offline and failed twice in the game
+- Status: solved
+- Systems: rig-runtime, character-td, tooling
+- Symptom: Nettle's tail stood up in Defeat_Slump. A whole-chain floor rule under 20 cm of root height (LieHeight) lay flat in gear_sim.mjs and passed an independent offline review, then did nothing in real build 47599263881. Raised to 32 cm it switched on, but took the tail through his hips to the floor under him (48711440594).
+- Cause: the game lifts heroes on RigProfiles.LegacyGroundClamp until their lowest trunk collider sits on the floor (BodyPhysics.Clamp); the preview did not, so his tail root lay at 0.09 m offline and about 0.30 m in the game. And the whole-chain floor rule skips the body colliders, which only suits a hero lying on the part, not under it.
+- Fix: gear_sim.mjs applies the same clamp to the same heroes (it now reproduces the failed build: tail tip 0.82 m with the 20 cm rule). Nettle uses SpringRig.GravityLie: a fifth of Gravity returns while he lies, with body colliders on, so the tail settles on his legs; FloorBand 5 cm stops it flipping between legs and floor in Death01 (tip jump 100 -> 19 cm a frame).
+- Prevention: before trusting a preview for a pose, list what the game does to that pose after the clip (clamp, scale, cross-fade) and check the preview does it too. First reproduce the real build's fault offline, then fix it. For lying rules look at the pose (face down or on the back) and measure the largest tip jump per frame, not only the end pose.
+- Related: L043, L232
+- Evidence: real builds 47599263881, 48711440594; side-session notes gear-physics/nettle-tail

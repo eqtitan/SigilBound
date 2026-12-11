@@ -29,8 +29,21 @@ namespace Sigilbound.Core
         public float Inertia = 0f;
         // > 0 (with FloorBand): the floor rule applies only while the chain root is below this height (m, the hero is lying),
         // and then to every joint of the chain; above it the chain meets the plain ground. For parts that curl up off the
-        // floor at rest (L230). 0 = FloorBand as before (per joint, by its own height).
+        // floor at rest (L230). 0 = FloorBand as before (per joint, by its own height). > 0 WITHOUT FloorBand: while the
+        // hero lies the chain eases back to its animated rest and holds it (wings, L232).
         public float LieHeight = 0f;
+        // Upright-only gravity (stiff capes, GEAR_PHYSICS.md 2): > 0 = Gravity is scaled by how upright the hero stands, read from
+        // the first chain root's height in holder space: none at or below GravityFrom (kneel, lunge, slump, lying), all of it at or
+        // above GravityFull (standing, running), smoothstep between, eased over about 0.12 s. Full gravity in a kneel draped capes
+        // into the legs, and wide leg colliders to stop that tented them (L242). 0 = gravity always (as before).
+        public float GravityFrom = 0f, GravityFull = 0f;
+        // > 0 (with GravityFrom/GravityFull): a fifth of Gravity comes back once the chain root is at or below this height (the hero lies), and
+        // fades to none over the next GravityLieFade metres, so a lying hero's cape settles onto his back instead of standing off
+        // it as a board. Pick it between the highest lying root (add the ground clamp's lift, up to ~20 cm) and the lowest kneel.
+        public float GravityLie = 0f;
+        // Full gravity slid the outer strands off both sides of the legs and the sheet between them cut through the thighs; a fifth
+        // lays it over the back and legs (Stormbearer and Ulfgar, Defeat_Slump, 2026-12-10).
+        public const float GravityLieFade = 0.15f, GravityLieShare = 0.2f;
     }
 
     public static class SpringRigs
@@ -69,16 +82,30 @@ namespace Sigilbound.Core
             // the plain ground pushed its joints up into a bunch; FloorBand lays them flat on the floor as capes (L043), a 30-degree
             // swing limit and a stiffer pull keep a heavy tail from whipping, the thighs and calves push it off the legs
             ["talvo:tail"] = new SpringRig { Stiffness = 3.0f, Drag = 0.45f, Gravity = 0f, JointRadius = 0.04f, MaxAngle = 30f, FloorBand = 0.05f, Inertia = 0.5f },
+            // Stiff capes (GEAR_PHYSICS.md 2): with gravity 0 a cape keeps the spine's lean and stands out like a board in the idle.
+            // Upright-only gravity lets it hang while the hero stands and switches off in kneels, lunges, slumps and lying, where
+            // gravity draped capes into the legs; the shipped colliders stay (wide ones tented the cape, L242). Picked per hero by
+            // cape_legs.mjs (cloth in the legs and tent no worse than the shipped settings in any clip): these nine pass; the eight
+            // long white kit capes (aurelia clemence hilde ilsabet imogen kaija ottavia sprig) got more cloth in the legs, so stay off.
+            ["aldric:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 1f, JointRadius = 0.025f, MaxAngle = 12f, Inflate = 0.045f, FloorBand = 0.05f, GravityFrom = 0.98f, GravityFull = 1.08f, Inertia = 0.8f },
+            ["bastian:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 1f, JointRadius = 0.025f, MaxAngle = 12f, Inflate = 0.045f, FloorBand = 0.05f, GravityFrom = 0.98f, GravityFull = 1.08f, Inertia = 0.8f },
+            ["dorian:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 1f, JointRadius = 0.025f, MaxAngle = 12f, Inflate = 0.045f, FloorBand = 0.05f, GravityFrom = 0.98f, GravityFull = 1.08f, Inertia = 0.8f },
+            ["tallow:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 1f, JointRadius = 0.025f, MaxAngle = 12f, Inflate = 0.045f, FloorBand = 0.05f, GravityFrom = 0.98f, GravityFull = 1.08f, Inertia = 0.8f },
+            ["leofric:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 1f, JointRadius = 0.025f, MaxAngle = 16f, Inflate = 0.045f, FloorBand = 0.05f, GravityFrom = 0.98f, GravityFull = 1.08f, Inertia = 0.8f },
+            ["nocturne:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 1f, JointRadius = 0.025f, MaxAngle = 12f, Inflate = 0.045f, FloorBand = 0.05f, GravityFrom = 0.98f, GravityFull = 1.08f, Inertia = 0.8f },
+            ["pyrrhus:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 1f, JointRadius = 0.025f, MaxAngle = 16f, Inflate = 0.045f, FloorBand = 0.05f, GravityFrom = 0.98f, GravityFull = 1.08f, Inertia = 0.8f },
+            ["stormbearer:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 1f, JointRadius = 0.025f, MaxAngle = 16f, Inflate = 0.045f, FloorBand = 0.05f, GravityFrom = 0.98f, GravityFull = 1.08f, Inertia = 0.8f },
+            ["wick:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 1f, JointRadius = 0.025f, MaxAngle = 16f, Inflate = 0.045f, FloorBand = 0.05f, GravityFrom = 0.98f, GravityFull = 1.08f, Inertia = 0.8f },
             // Vorgrim's tail curls up off the floor at rest (L230): plain ground while he stands, the floor rule for the whole
             // chain once its root is under 10 cm (he lies; standing, crouching and kneeling keep the root at 17 cm or more)
             ["vorgrim:tail"] = new SpringRig { Stiffness = 4.0f, Drag = 0.5f, Gravity = 0f, JointRadius = 0.04f, MaxAngle = 30f, FloorBand = 0.05f, LieHeight = 0.1f, Inertia = 0.5f },
-            // Nettle's fox tail (accessory_attach Tail chain sb_30) stood straight up while he lay face down in Defeat_Slump and
-            // Death01 (real build 47583930489): it points up off the floor, so a per-joint FloorBand never caught it. The whole-chain
-            // floor rule once its root is under 32 cm lays it flat behind him. He is ground-clamped (RigProfiles.LegacyGroundClamp):
-            // lying face down the clamp lifts his hips about 17 cm, so his tail root sits near 0.26 m, not the 0.09 m of the
-            // unclamped preview, and a 20 cm band never switched on (real build 47599263881, Defeat_Slump 4-5). Standing, kneeling
-            // and lunging keep the root at 0.365 m or more. Vorgrim's stiffer pull and 30-degree limit keep the kneel calm.
-            ["nettle:tail"] = new SpringRig { Stiffness = 4.0f, Drag = 0.5f, Gravity = 0f, JointRadius = 0.04f, MaxAngle = 30f, FloorBand = 0.05f, LieHeight = 0.32f, Inertia = 0.6f },
+            // Nettle's fox tail (accessory_attach Tail chain sb_30) stood straight up while he lay face down in Defeat_Slump (real builds
+            // 47583930489, 47599263881): he is ground-clamped, so his tail root lies at about 0.30 m. The whole-chain floor rule then took
+            // it through his hips to the floor under him (48711440594). Now a little gravity comes back while he lies (GravityLie; a fifth
+            // of Gravity, never on while he stands: GravityFrom is out of reach) and the tail settles on his legs. 10 cm thighs and calves
+            // carry it; FloorBand keeps it from flipping between his legs and the floor as he falls on his back (Death01). Vorgrim's
+            // stiffer pull and 30-degree limit keep the kneel calm.
+            ["nettle:tail"] = new SpringRig { Stiffness = 4.0f, Drag = 0.5f, Gravity = 6f, JointRadius = 0.04f, MaxAngle = 30f, FloorBand = 0.05f, ThighR = 0.10f, CalfR = 0.10f, GravityFrom = 5f, GravityFull = 6f, GravityLie = 0.34f, Inertia = 0.6f },
         };
 
         // Hell's Puzzle's 3-link hang chain (ChainKinds.PuzzleChain, any holder): the chain kind's motion, but each joint
