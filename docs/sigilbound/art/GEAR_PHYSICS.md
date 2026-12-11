@@ -70,6 +70,13 @@ body on every swing).
   that lie on the floor when the hero lies down or rests (capes, wings, floor-resting tails) use `FloorBand` so they lie
   flat instead of being squeezed (L043). Judge lying frames with the floor drawn.
 
+**Floor-length gowns that go all the way round** (Seraphine, Kaelith; L234). Colliders push a joint to the nearest side, so a leg
+that slips between two chains stays outside. Such a gown uses `HoldThighR` / `HoldCalfR` instead: each chain stays further out, in
+its own direction, than any leg. Recipe: 8 Skirt chains in a full ring; `ring_blend.py` after `accessory_attach.py --skirt` (the
+back seam is not blended otherwise and splits); Stiffness 2.6, Drag 0.6, Gravity 1, JointRadius 0.025, MaxAngle 50, HoldThighR 0.10,
+HoldCalfR 0.11 (measure the real calf or boot: they are 9-11 cm, not the 5-6 cm of the colliders), Inertia 0.5, no FloorBand (the
+hold lays the hem on the floor itself).
+
 ## 4. Budgets per quality tier
 
 | Tier (Settings) | Spring simulation | Per hero | Per battle | Measured |

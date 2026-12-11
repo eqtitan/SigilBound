@@ -2356,3 +2356,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: anything that hangs from a hand (flail, censer, lantern, keys) gets spring bones when the hero is rigged, and its links are checked for contact in the rest pose. The chain gets shorter when the links interlock (Bastian 0.63 to 0.44 m): model a few more links.
 - Related: L039
 - Evidence: side-session notes gear-physics/bastian-flail; claude/gear-bastian-chain 612591af
+
+## L234 - A cloth rule that switches on and off makes the cloth twitch: ease every push, and test that it comes to rest
+- Status: fixed
+- Systems: rig-runtime, character-td
+- Symptom: full-ring gowns (Seraphine, Kaelith) kept the legs inside, but the skirt jumped up to 20 cm for one frame, every 5 frames in a kneel and all through an idle. Two reviews of contact sheets passed it.
+- Cause: four rules that switched instead of easing. The floor push on a hem that only brushed the floor; the leg hold past the end of a leg; a push that let go the moment the cloth rose clear of a lying shin, so it fell back and started again; a length limit that rounded down cloth nobody was pushing.
+- Fix: SpringSolver.HoldLegs eases the floor contact in over 4 cm, fades past a leg's end, builds fast and lets go slowly, and limits only what it pushes. Tests~/SpringTests.cs 6j holds a kneel and fails if any joint still moves 1 cm a frame (10.8 before, 0.0 now).
+- Prevention: a new solver rule must be continuous in the cloth's position. Hold a still pose for several seconds and measure the largest move per frame: it has to reach zero. When it does not, find the rule; do not raise the limit. Reviewers compare consecutive frames with numbers, not only contact sheets.
+- Related: L039 L232
+- Evidence: side-session notes gear-physics/gowns v2 to v5; claude/gear-gowns 8221d594
