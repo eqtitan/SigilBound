@@ -55,7 +55,9 @@ namespace Sigilbound.Core
         // ribbon, the counter and anything else drawn on the map; bounds: where labels may go (the map rect).
         // Greedy in chapter order; if some label found no clear spot, again with the stuck ones placed first (they are the
         // most hemmed in), a few times, keeping the try with the fewest stuck labels.
-        public static Placed[] Labels(IList<(float x, float y)> centres, float medal, IList<float> widths, IList<Box> keepOut, Box bounds)
+        // outward: on the tablet's shorter map a medallion left of the middle tries its left side before its right, so its name
+        // doesn't take the only room a neighbour further in has.
+        public static Placed[] Labels(IList<(float x, float y)> centres, float medal, IList<float> widths, IList<Box> keepOut, Box bounds, bool outward = false)
         {
             int n = centres.Count;
             var order = new List<int>(n);
@@ -63,7 +65,7 @@ namespace Sigilbound.Core
             Placed[] best = null; int bestStuck = int.MaxValue;
             for (int attempt = 0; attempt < 4; attempt++)
             {
-                var res = Place(centres, medal, widths, keepOut, bounds, order);
+                var res = Place(centres, medal, widths, keepOut, bounds, order, outward);
                 int stuck = 0; foreach (var p in res) if (!p.Clear) stuck++;
                 if (stuck < bestStuck) { bestStuck = stuck; best = res; }
                 if (stuck == 0) break;
@@ -74,28 +76,38 @@ namespace Sigilbound.Core
             return best;
         }
 
-        // The tablet's shorter map: a label that had to hang off to one side, above or below its medallion, slides back towards
-        // it while it stays clear, so it doesn't read as a neighbour's name.
-        public static void Settle(Placed[] placed, IList<(float x, float y)> centres, float medal, IList<Box> keepOut)
+        // The tablet's shorter map: its pills are trimmed closer to the words (LabelPad 12, not 24), and a label that had to hang
+        // off to one side takes the clear place under or over its medallion that is nearest its centre. Hung off to the side,
+        // "The Glass Wastes" (6) ended level with medallion 7 and read as its name (run 48820786975).
+        public const float LabelPad = 24, LabelPadShort = 12;
+        public static void Settle(Placed[] placed, IList<(float x, float y)> centres, float medal, IList<Box> keepOut, Box bounds)
         {
             for (int i = 0; i < placed.Length; i++)
             {
                 var l = placed[i].Label; var m = MedalBox(centres[i].x, centres[i].y, medal);
                 if (!placed[i].Clear || (l.Y < m.YMax && l.YMax > m.Y)) continue;   // beside its medallion: already its own
-                while (Math.Abs(centres[i].x - l.CenterX) >= 1)
-                {
-                    var next = new Box(l.X + Math.Sign(centres[i].x - l.CenterX), l.Y, l.W, l.H); double hit = 0;
-                    foreach (var c in centres) hit += Area(next, MedalBox(c.x, c.y, medal));
-                    for (int j = 0; j < placed.Length; j++) if (j != i) hit += Area(next, placed[j].Label);
-                    foreach (var k in keepOut) hit += Area(next, k);
-                    if (hit > 0) break;
-                    l = next;
-                }
-                placed[i].Label = l;
+                float left = centres[i].x - l.W / 2, off = Math.Abs(centres[i].x - l.CenterX);
+                var best = l;
+                foreach (float y in new[] { m.YMax + LabelGap, m.Y - LabelGap - l.H })
+                    for (float d = 0; d < off; d++)
+                    {
+                        var a = new Box(left + d, y, l.W, l.H); var b = new Box(left - d, y, l.W, l.H);
+                        bool okA = Free(a, i), okB = Free(b, i);
+                        if (okA || okB) { best = okA ? a : b; off = d; }
+                    }
+                placed[i].Label = best;
+            }
+            bool Free(Box c, int i)
+            {
+                if (c.X < bounds.X + 4 || c.XMax > bounds.XMax - 4 || c.Y < bounds.Y + 4 || c.YMax > bounds.YMax - 4) return false;
+                foreach (var p in centres) if (Area(c, MedalBox(p.x, p.y, medal)) > 0) return false;
+                for (int j = 0; j < placed.Length; j++) if (j != i && Area(c, placed[j].Label) > 0) return false;
+                foreach (var k in keepOut) if (Area(c, k) > 0) return false;
+                return true;
             }
         }
 
-        static Placed[] Place(IList<(float x, float y)> centres, float medal, IList<float> widths, IList<Box> keepOut, Box bounds, List<int> order)
+        static Placed[] Place(IList<(float x, float y)> centres, float medal, IList<float> widths, IList<Box> keepOut, Box bounds, List<int> order, bool outward)
         {
             int n = centres.Count;
             var medals = new Box[n];
@@ -126,6 +138,7 @@ namespace Sigilbound.Core
                     new Box(cx - w / 2, m.YMax + LabelGap + h + 2, w, h),
                     new Box(cx - w / 2, m.Y - LabelGap - 2 * h - 2, w, h),
                 };
+                if (outward && cx < bounds.CenterX) (cands[2], cands[3]) = (cands[3], cands[2]);
                 Box best = cands[0]; double bestHit = double.MaxValue; bool clear = false;
                 foreach (var c0 in cands)
                 {

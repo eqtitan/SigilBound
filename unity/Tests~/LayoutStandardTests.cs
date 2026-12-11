@@ -182,7 +182,7 @@ static class LayoutStandardTests
         int orBad = 0; string orFirst = null;
         foreach (var s in M.Where(x => x.Landscape))
             foreach (bool act2 in new[] { false, true })
-                foreach (float wide in new[] { 1f, 1.2f })
+                foreach (float wide in new[] { 1f, 1.05f, 1.1f, 1.15f, 1.2f, 1.25f })
                 {
                     bool own = s.UnitsW < 700; float row = own ? 44 + MapLayout.SwitchRowPad : 0, areaH = s.UnitsH - 67 - 50;
                     var map = new Box(10, 67 + 8 + row, s.UnitsW - 20, areaH - 16 - 58 - row);
@@ -194,14 +194,18 @@ static class LayoutStandardTests
                     var card = own ? MapLayout.SwitchRow(new Box(10, 67 + 4, s.UnitsW - 20, 44), true).card : MapLayout.OrchardCard(map, 48);
                     var keep = new List<Box> { new Box(map.CenterX - 170, map.Y + 3, 340, 40), new Box(map.XMax - 190, map.Y + 12, 176, 26) };
                     if (!own) keep.Add(card);
-                    var placed = MapLayout.Labels(centres, medal, names.Select(n => (float)W(n, 11) * wide + 24).ToList(), keep, map);
-                    if (own) MapLayout.Settle(placed, centres, medal, keep);
+                    float pad = own ? MapLayout.LabelPadShort : MapLayout.LabelPad;
+                    var placed = MapLayout.Labels(centres, medal, names.Select(n => (float)W(n, 11) * wide + pad).ToList(), keep, map, outward: own);
+                    if (own) MapLayout.Settle(placed, centres, medal, keep, map);
                     for (int i = 0; i < placed.Length; i++)
                     {
-                        var l = placed[i].Label; var text = new Box(l.X + 12, l.Y, l.W - 24, l.H);   // the words, without the pill's padding
+                        var l = placed[i].Label; var text = new Box(l.X + pad / 2, l.Y, l.W - pad, l.H);   // the words, without the pill's padding
                         double Gap(int k) { var b = MapLayout.MedalBox(centres[k].Item1, centres[k].Item2, medal); double dx = Math.Max(0, Math.Max(b.X - text.XMax, text.X - b.XMax)), dy = Math.Max(0, Math.Max(b.Y - text.YMax, text.Y - b.YMax)); return Math.Sqrt(dx * dx + dy * dy); }
                         bool onCard = l.Overlaps(card) || MapLayout.MedalBox(centres[i].Item1, centres[i].Item2, medal).Overlaps(card);
                         bool lost = own && (names[i] == "The Glass Wastes" || names[i] == "Thornwick Road") && Enumerable.Range(0, placed.Length).Any(k => k != i && Gap(k) < Gap(i) + 2);
+                        // Under or over its medallion the name is centred on it, near enough: off to the side it reads as a neighbour's.
+                        var mi = MapLayout.MedalBox(centres[i].Item1, centres[i].Item2, medal); bool beside = l.Y < mi.YMax && l.YMax > mi.Y;
+                        lost |= own && (names[i] == "The Glass Wastes" || names[i] == "Thornwick Road") && !beside && Math.Abs(l.CenterX - centres[i].Item1) > l.W / 4;
                         if (onCard || lost) { orBad++; orFirst = (orFirst == null ? "" : orFirst + "; ") + $"{s} x{wide} '{names[i]}' {(onCard ? "on the card" : "nearer another medallion")} at {l}"; }
                     }
                 }

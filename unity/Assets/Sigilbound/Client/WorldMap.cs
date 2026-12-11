@@ -137,12 +137,12 @@ namespace Sigilbound.Client
             for (int k = 0; k < cn; k++)
             {
                 var p0 = MapPos(img, pts[k]); centres[k] = (p0.x, p0.y);
-                widths[k] = Mathf.Min(200, lst.CalcSize(new GUIContent(Chapters[c0 + k])).x + 24);
+                widths[k] = Mathf.Min(200, lst.CalcSize(new GUIContent(Chapters[c0 + k])).x + (switchH > 0 ? MapLayout.LabelPadShort : MapLayout.LabelPad));
             }
             var keepOut = new List<Box> { new Box(banner.x, banner.y - 5, banner.width, banner.height + 10), Ui.ToBox(counter) };
             if (orchardCard) keepOut.Add(orchardBox);
-            var labels = MapLayout.Labels(centres, s, widths, keepOut, Ui.ToBox(map));
-            if (switchH > 0) MapLayout.Settle(labels, centres, s, keepOut);
+            var labels = MapLayout.Labels(centres, s, widths, keepOut, Ui.ToBox(map), outward: switchH > 0);
+            if (switchH > 0) MapLayout.Settle(labels, centres, s, keepOut, Ui.ToBox(map));
             for (int k = 0; k < cn; k++)
             {
                 int c = c0 + k;
