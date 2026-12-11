@@ -171,9 +171,10 @@ namespace Sigilbound.Core
         float Clear(float h, SVec n, float L)
         {
             float need = float.MinValue, ch = (float)Math.Cos(_half);
+            float lie = 0.6f + 0.4f * Math.Max(0f, Math.Min(1f, (Math.Abs(_down.Y) - 0.2f) / 0.4f));   // the margin is for fast legs: once she lies the cloth rests on them
             for (int k = 0; k < 4; k++)
             {
-                var c = _legs[k]; float a = SVec.Dot(c.A - _hips, _down), b = SVec.Dot(c.B - _hips, _down), win = Math.Max(c.R, L * 0.5f), lo = h - win, hi = h + win, r = c.R + Rig.JointRadius;
+                var c = _legs[k]; float a = SVec.Dot(c.A - _hips, _down), b = SVec.Dot(c.B - _hips, _down), win = Math.Max(c.R, L * 0.5f), lo = h - win, hi = h + win, r = (c.R + Rig.JointRadius) * lie;
                 float far = Math.Max(0f, Math.Max(lo - Math.Max(a, b), Math.Min(a, b) - hi)) * 2f; if (far > 0.5f) continue;   // past the leg's end the hold fades, it does not switch
                 for (int e = 0; e < 2; e++)
                 {
