@@ -223,7 +223,7 @@ static class LayoutStandardTests
             "layout rule 4/5: Ui.Text fits every line with Core TextFit, and the Trials and Heroes rows lay out title and tag with UiLayout.TitleAndTag");
         check(screens.Contains("var inner = Ui.CardContent(r);") && screens.Contains("_questScroll = Scroller.Begin(list, _questScroll, contentH);") && !screens.Contains("QuestsCard(new Rect(0, y, left.width, QuestsHeight))"),
             "layout rule 3: the Daily Quests banner and frame stay put (only the rows scroll) and the buttons sit inside the frame's content rect");
-        check(map2.Contains("MapLayout.Labels(centres, s, widths, keepOut") && map2.Contains("float s = MapLayout.MedalSize(img.height);") && Src("BattleController.Bars.cs").Contains("UnitBar.Resolve(_bars, _bodies") && Src("BattleController.Bars.cs").Contains("StatusIcons.Get(e.Type)") && bc.Contains("UnitBars(cam, manual, targets, hudBottom)"),
+        check(map2.Contains("MapLayout.Labels(centres, s, widths, keepOut") && map2.Contains("float s = MapLayout.MedalSize(img.height);") && Src("BattleController.Bars.cs").Contains("UnitBar.Resolve(_bars, _bodies") && Src("BattleController.Bars.cs").Contains("StatusIcons.Get(type)") && bc.Contains("UnitBars(cam, manual, targets, hudBottom)"),
             "layout rule 6: the map and the battle bars (both orientations) place labels with their obstacles (Core MapLayout, UnitBar.Resolve: every body and bar)");
         check(shots.Contains("-sbShotsMatrix=") && shots.Contains("SBFIT matrix-") && shots.Contains("SBFLASH matrix-"),
             "layout rule 1: the smoke tour shoots the fixed screens at every display shape (-sbShotsMatrix) and logs SBFIT, SBPLATES and SBFLASH");

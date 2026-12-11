@@ -151,7 +151,7 @@ namespace Sigilbound.Core
                 // joint-radius height, heading as the animation alone would point it (steady across neighbouring chains; the
                 // simulated parents' bends made headings swing and the sheet tear), and meets only the floor - not the limbs
                 // lying on it. A cape under a hero on its back then lies on the floor instead of 0.5 m inside it.
-                // LieHeight (gear batch 2, L227): a part that curls up off the floor at rest (a long curled tail) has joints
+                // LieHeight (gear batch 2, L235): a part that curls up off the floor at rest (a long curled tail) has joints
                 // right at the band, so the band alone flipped it curled/flat in the idle, and without the band the curl stood
                 // up out of a lying body. With LieHeight the floor rule is off while the chain root is above it (the hero
                 // stands: the curl keeps its shape on the plain ground) and holds for the WHOLE chain once the root is below it
