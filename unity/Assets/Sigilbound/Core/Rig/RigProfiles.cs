@@ -229,8 +229,9 @@ namespace Sigilbound.Core
         // not model: measure them in a build first. Their clamp waits for the trunk itself to go down: counting a low arm in a kneel would have lifted
         // Wenna and Fennick 0.3-0.5 m off their feet. BackBulk: the round colliders take what they carry on their backs for a
         // belly, so face down the clamp would leave them hovering 0.3 m; they do not sink that way up.
-        // Pell (2026-12-11): shipped model 17% under, but the remodel that replaces it 86%: only the face and legs showed.
-        public static readonly HashSet<string> SunkWhenLying = new HashSet<string> { "lune", "fennick", "wenna", "nell", "hartwin", "nettle", "astrid", "poppy", "vex", "rook", "perpetua", "caspian", "brannoc", "tansy", "morvoren", "talvo", "brega", "vorgrim", "barley", "jasper", "kharra", "pell" };
+        // Pell, Hask, Mira (2026-12-11): their shipped models sink 10-18%, but their remodels 86, 60 and 51%. Ysolde is not here: she
+        // plays through a library rig (Table), which this list does not reach, and lies on the floor in a build (run 48819063030).
+        public static readonly HashSet<string> SunkWhenLying = new HashSet<string> { "lune", "fennick", "wenna", "nell", "hartwin", "nettle", "astrid", "poppy", "vex", "rook", "perpetua", "caspian", "brannoc", "tansy", "morvoren", "talvo", "brega", "vorgrim", "barley", "jasper", "kharra", "pell", "hask", "mira" };
         public static readonly HashSet<string> BackBulk = new HashSet<string> { "rook", "wenna" };
         public static readonly HashSet<string> LegacyGroundClamp = new HashSet<string> { "maelis", "obrecht", "benedict", "marrow", "saskia", "lazlo", "aveline", "aurex", "wystan", "crusk", "odo", "kaelith", "aelira", "seraphine", "holt" };
 
