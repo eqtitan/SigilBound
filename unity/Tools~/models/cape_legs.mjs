@@ -12,7 +12,7 @@
 //   SB_KIND_DEFAULTS=1 node cape_legs.mjs HERO     the same hero on the cape kind's default settings (a before/after)
 // tent = per clip, the median over its frames of the cape's spread across the hero over the shoulder width (a settled
 // tent shows, a one-frame flare in a spin does not); the hero's tent is the worst clip (standing clips): wide leg colliders splayed capes
-// to 1.7-2.5x in a kneel (L230). Over = vertex-frames > line + 10, deepest > line + 1 cm, or tent > line + 0.25. A hero whose SpringRigs cape entry widens ThighR / CalfR
+// to 1.7-2.5x in a kneel (L238). Over = vertex-frames > line + 10, deepest > line + 1 cm, or tent > line + 0.25. A hero whose SpringRigs cape entry widens ThighR / CalfR
 // past the rest-clearance rule (PhysicsTests) MUST have a line here: the wide collider is allowed only while this passes.
 import fs from "node:fs";
 import path from "node:path";
@@ -61,7 +61,7 @@ export async function measure(id) {
       return;
     }
     // tent: the cape's spread across the hero (along the hip line, flattened) over the shoulder width; a cape pushed out
-    // sideways by wide leg colliders read 1.7-2.5x in a kneel (L230)
+    // sideways by wide leg colliders read 1.7-2.5x in a kneel (L238)
     const W = (k) => [world[arms[k]][12], world[arms[k]][13], world[arms[k]][14]];
     const [ul, ur, tl, tr] = [0, 1, 2, 3].map(W); const sw = Math.hypot(ul[0] - ur[0], ul[1] - ur[1], ul[2] - ur[2]);
     let ax = [tl[0] - tr[0], 0, tl[2] - tr[2]]; const al = Math.hypot(ax[0], ax[2]) || 1; ax = [ax[0] / al, 0, ax[2] / al];
