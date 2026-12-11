@@ -108,6 +108,17 @@ static class PropDropTests
         check(layer.Contains("ItemTick(ease)") && layer.Contains("_itemSwing") && !layer.Contains("_itemRoll.rotation = Quaternion.AngleAxis"), "prop drop: the forearm item swings clear with the arm and holds that swing while he lies; the item itself is never rolled (Holt's cauldron opens along the forearm: a roll only spun it, review 2026-12-06)");
         check(layer.Contains("Swap(); var r2 = LayProp(ease); Swap();"), "prop drop: the second hand's prop is laid by the same rule (its own heading, its own arm out of the body)");
         check(layer.Contains("PropDrop.ElbowSwings") && PropDrop.ElbowSwings.Length >= 3, "prop drop: a hand trapped under the chest face down is freed by the shoulder swing and the elbow turn together (Lune's staff stayed under her)");
+        {
+            // the ground clamp (BodyPhysics) lifts a heavy body after the clip: the prop rule must run after it, or it lays the prop in a pose nobody sees
+            int Order(string src) { var mo = System.Text.RegularExpressions.Regex.Match(src, @"\[DefaultExecutionOrder\((-?\d+)\)\]"); return mo.Success ? int.Parse(mo.Groups[1].Value) : 0; }
+            int po = Order(layer), bo = Order(Read("BodyPhysics.cs")), so = Order(Read("SpringBones.cs"));
+            check(po > bo && po < so, $"prop drop: the layer runs after the ground clamp and before the springs ({bo} < {po} < {so}); before it, Brega's hammer was laid on the floor and then lifted 0.35 m with him");
+            check(Math.Abs(PropDrop.HandHeight(0.17, 0.31, 0.05) - 0.05) < 1e-9 && Math.Abs(PropDrop.HandHeight(0.6, 0.31, 0.05) - 0.29) < 1e-9 && PropDrop.HandHeight(0.4, 0, 0.05) == 0.4,
+                "prop drop: a lifted body's hand goes back to the clip's height or the floor; with no lift it stays where the clip put it");
+            check(layer.Contains("MOVED=") && layer.Contains("drawnY="), "prop drop: the log compares the hand as laid with the hand as drawn, so a later layer moving the body is flagged");
+        }
+        { string smoke = Path.Combine(root, "..", "tools", "unity-smoke-check.sh");
+          check(File.Exists(smoke) && File.ReadAllText(smoke).Contains("MOVED="), "prop drop: the smoke check fails a build whose laid prop is drawn somewhere else than logged"); }
         check(layer.Contains("mesh.isReadable"), "prop drop: an unreadable mesh is skipped, never read");
         check(layer.Contains("if (_m.Posed) _w = down ? 1f : 0f;"), "prop drop: a frozen frame shows the prop laid down (the clip tour shoots 2 frames after posing, before the ease)");
     }
