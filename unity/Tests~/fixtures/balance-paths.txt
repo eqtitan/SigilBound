@@ -51,6 +51,7 @@
 - unity/Assets/Sigilbound/Core/MarketLayout.cs
 - unity/Assets/Sigilbound/Core/EventsLayout.cs
 - unity/Assets/Sigilbound/Core/Changelog.cs
+- unity/Assets/Sigilbound/Core/ChipRaster.cs
 - unity/Assets/Sigilbound/Core/DisplayShapes.cs
 - unity/Assets/Sigilbound/Core/FaceExpressions.cs
 - unity/Assets/Sigilbound/Core/FrameRate.cs

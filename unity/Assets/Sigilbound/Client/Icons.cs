@@ -43,6 +43,9 @@ namespace Sigilbound.Client
             return t;
         }
 
+        // How much of an icon covers the point (u, v) of its square (0..1, v up): Client/Chips.cs bakes glyphs into chips with it.
+        public static float Cover(Icon i, float u, float v) => Mathf.Clamp01(0.5f - Shape(i)(new Vector2(u * 2 - 1, v * 2 - 1)) / (2.2f / N));
+
         // Draws an icon tinted with a colour (keeps GUI.color as it was).
         // Painted icon from the owner's art (Resources/Skin/icons/<name>.png, Tools~/skin/sheet2.py), drawn
         // when the skin is on. False when there is none, so callers fall back to the vector icon.

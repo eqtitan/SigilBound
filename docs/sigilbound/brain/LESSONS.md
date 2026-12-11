@@ -2919,3 +2919,23 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: before dispatching an art candidate, list every hero the owner card must show and name them in clip_heroes. After the build, check that each one has clip-<hero>-* files before starting the art gate.
 - Related: L128, L235
 - Evidence: run 47595481342 artifact sigilbound-unity-motion (clip-* names); ShotsMode.cs ClipCheckTour
+
+## L288 - Element badges on the battle bars put a battle shot over its draw budget
+- Status: solved
+- Systems: ui, ci, runtime
+- Symptom: art stage 1 candidate 48819063030 failed display-matrix: matrix-battle-10-6-late on phone-s26-land made 264 draws (Medium limit 260). Every battle shot had risen by about 25 to 35 draws against stage 19 (that shot averaged 229 over the 13 shapes, 202 before). The candidate before it (47595481342) had the same rise and passed, with a worst of 256.
+- Cause: IMGUI makes one draw per texture and never batches two different ones. The element chip on each of seven bars was two textures (box, glyph) and the ultimate banner added three more, so about 17 of the extra draws were chips. The status icons already paid two draws each. The rest of the rise was not traced.
+- Fix: Client/Chips.cs bakes box and glyph into one texture on first use (Core/ChipRaster does the maths), for element chips, status icons and the banner glyph. The limits in PerfBudgets were not changed.
+- Prevention: anything repeated on every battle bar costs seven times its textures: draw it through Chips. When an SBOVER is only a few over, compare the average of that shot over all 13 shapes with the last stage before calling it noise; a rerun would have hidden this one.
+- Related: L164, L287
+- Evidence: runs 48819063030, 48806449829 and 47595481342 (sigilbound-unity-matrix, SBBUDGET lines); AccessibilityTests (chips)
+
+## L289 - The "cut long labels" rule cut stage numbers and prices off small buttons, and every gate was green
+- Status: solved
+- Systems: ui, ci
+- Symptom: art stage 1 candidate 48819063030: on upright phones every stage button of a ten-plus chapter read "1…", the Essence Exchange lost its prices at all 13 shapes, gear slots, Renown's Earlier/Later and Home's Achievements were cut. CI was green. The art reviewer caught the exchange only; the QA reviewer caught the rest from the SBFIT lines.
+- Cause: Ui.ButtonCut (#175) measured a label against the room inside the painted frame's ornaments (19 units a side on a 40-unit button), where short labels had always run over the ornaments. It also joined a two-line label into one line before cutting it, so the second line (the price) went first. It was tuned on German-length text, not on the small buttons of the normal English tour.
+- Fix: Core/TextFit.ButtonLabel: a one-line label may use the plate up to 4 units from its sides, a two-line label keeps its lines and is cut line by line at worst. Exchange buttons say "Worn", "Mystic", "Radiant" with the price; Market buttons say "Need gold" / "Need essence".
+- Prevention: after a change to a shared text helper, compare the "SBFIT ... cut=" lines of the whole display matrix with the last stage, shape by shape: a label that is newly cut is a fault until someone has looked at it. No gate reads them yet.
+- Related: L166, L287
+- Evidence: run 48819063030 against 48806449829 (sigilbound-unity-matrix, SBFIT lines; 22-matrix-campaign-ch10.png, 04-matrix-summon.png); AccessibilityTests (button labels)

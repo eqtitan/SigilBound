@@ -1,6 +1,6 @@
 // The Lantern Market (retention stage R3; RETENTION.md sections 4b and 6.5). Rules in Core/Market.cs, layout in
 // Core/MarketLayout.cs (checked at every display shape in Tests~ MarketTests). Every state has an icon and a word: a bought
-// offer shows a check and "Bought"; one you can't afford keeps its Buy button greyed with "Not enough gold" / "Not enough
+// offer shows a check and "Bought"; one you can't afford keeps its Buy button greyed with "Need gold" / "Need
 // essence". Buys over 50,000 gold ask first. Prices are gold or essence only (decision D6: nothing is for sale).
 using UnityEngine;
 using Sigilbound.Core;
@@ -73,7 +73,7 @@ namespace Sigilbound.Client
             var br = Ui.ToRect(bb);
             if (bought) { Ui.Round(br, Ui.DisabledPlate, Palette.Line, 8); Icons.Draw(new Rect(br.center.x - 40, br.center.y - 7, 14, 14), Icon.Check, Palette.Good); Ui.Text(new Rect(br.center.x - 22, br.y, 70, br.height), Loc.T("market.bought", "Bought"), 13, Ui.DisabledText, FontStyle.Bold); return; }
             bool can = G.CanBuy(slot);
-            string label = can ? "Buy" : o.Gold > 0 ? "Not enough gold" : "Not enough essence";
+            string label = can ? "Buy" : o.Gold > 0 ? "Need gold" : "Need essence";
             if (!Ui.Button(br, label, Ui.Kind.Primary, Ui.FitSize(label, br.width - 12, 14, 11), can)) return;
             if (o.Gold > Market.ConfirmOver)
                 InfoModal("Buy this?", 200, b =>
