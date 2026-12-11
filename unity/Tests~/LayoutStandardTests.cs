@@ -176,6 +176,43 @@ static class LayoutStandardTests
         }
         check(mapBad == 0, $"layout rule 6: campaign map labels sit clear of every medallion, label, the title and the counter, inside the map, at every landscape shape{(mapFirst != null ? "; first bad: " + mapFirst : "")}");
 
+        // ---- the Ember Orchard's card: an obstacle on the map, or in the tablet's switch row above it (#217) ----
+        // The real map rect: the content area starts about 67 below the top and ends 50 above the bottom (runs 47600419976,
+        // 48809219965). wide: the CI player's label widths, about 1.2 times the font-free estimate.
+        int orBad = 0; string orFirst = null;
+        foreach (var s in M.Where(x => x.Landscape))
+            foreach (bool act2 in new[] { false, true })
+                foreach (float wide in new[] { 1f, 1.05f, 1.1f, 1.15f, 1.2f, 1.25f })
+                {
+                    bool own = s.UnitsW < 700; float row = own ? 44 + MapLayout.SwitchRowPad : 0, areaH = s.UnitsH - 67 - 50;
+                    var map = new Box(10, 67 + 8 + row, s.UnitsW - 20, areaH - 16 - 58 - row);
+                    var pts = act2 ? MapLayout.Act2Painted : MapLayout.Act1Painted;
+                    var names = act2 ? GameData.Chapters.Skip(GameData.ClassicChapters).ToArray() : act1;
+                    var img = MapLayout.ImageRect(map, MapLayout.DrawnAspect, pts);
+                    float medal = MapLayout.MedalSize(img.H);
+                    var centres = pts.Select(p => (img.X + p.x * img.W, img.Y + p.y * img.H)).ToList();
+                    var card = own ? MapLayout.SwitchRow(new Box(10, 67 + 4, s.UnitsW - 20, 44), true).card : MapLayout.OrchardCard(map, 48);
+                    var keep = new List<Box> { new Box(map.CenterX - 170, map.Y + 3, 340, 40), new Box(map.XMax - 190, map.Y + 12, 176, 26) };
+                    if (!own) keep.Add(card);
+                    float pad = own ? MapLayout.LabelPadShort : MapLayout.LabelPad;
+                    var placed = MapLayout.Labels(centres, medal, names.Select(n => (float)W(n, 11) * wide + pad).ToList(), keep, map, outward: own);
+                    if (own) MapLayout.Settle(placed, centres, medal, keep, map);
+                    for (int i = 0; i < placed.Length; i++)
+                    {
+                        var l = placed[i].Label; var text = new Box(l.X + pad / 2, l.Y, l.W - pad, l.H);   // the words, without the pill's padding
+                        double Gap(int k) { var b = MapLayout.MedalBox(centres[k].Item1, centres[k].Item2, medal); double dx = Math.Max(0, Math.Max(b.X - text.XMax, text.X - b.XMax)), dy = Math.Max(0, Math.Max(b.Y - text.YMax, text.Y - b.YMax)); return Math.Sqrt(dx * dx + dy * dy); }
+                        bool onCard = l.Overlaps(card) || MapLayout.MedalBox(centres[i].Item1, centres[i].Item2, medal).Overlaps(card);
+                        bool lost = own && (names[i] == "The Glass Wastes" || names[i] == "Thornwick Road") && Enumerable.Range(0, placed.Length).Any(k => k != i && Gap(k) < Gap(i) + 2);
+                        // Under or over its medallion the name is centred on it, near enough: off to the side it reads as a neighbour's.
+                        var mi = MapLayout.MedalBox(centres[i].Item1, centres[i].Item2, medal); bool beside = l.Y < mi.YMax && l.YMax > mi.Y;
+                        lost |= own && (names[i] == "The Glass Wastes" || names[i] == "Thornwick Road") && !beside && Math.Abs(l.CenterX - centres[i].Item1) > l.W / 4;
+                        if (onCard || lost) { orBad++; orFirst = (orFirst == null ? "" : orFirst + "; ") + $"{s} x{wide} '{names[i]}' {(onCard ? "on the card" : "nearer another medallion")} at {l}"; }
+                    }
+                }
+        check(orBad == 0, $"layout rule 6: no map label or medallion touches the Ember Orchard card at every landscape shape, and on the tablet's shorter map Thornwick Road and The Glass Wastes sit nearest their own medallions{(orFirst != null ? "; bad: " + orFirst : "")}");
+        var (rc, rs) = MapLayout.SwitchRow(new Box(10, 71, 620, 44), true); var none = MapLayout.SwitchRow(new Box(10, 71, 620, 44), false);
+        check(rs.W >= UiLayout.CampaignSwitchesMinW && !rc.Overlaps(rs) && rs.XMax <= 630 && none.switches.W == 620, "campaign: the tablet's switch row holds the Orchard card and both switches side by side");
+
         // ---- floating numbers stay with their unit ----
         var rng = new Random(138); int drift = 0;
         for (int t = 0; t < 400; t++)

@@ -24,6 +24,24 @@ namespace Sigilbound.Core
             (0.11f, 0.47f), (0.37f, 0.50f), (0.53f, 0.52f), (0.67f, 0.36f), (0.87f, 0.26f),
         };
         public const float Act1Aspect = 2048f / 868f, Act2Aspect = 2048f / 868f;   // the paintings' width / height (2048x868)
+        // What the game draws: the texture import rounds the files to 2048x1024, so the map is 2:1 on screen (measured on run
+        // 48809219965). The phone label test still uses the file's aspect; at 2:1 "Saltmarsh Reaches" has no clear spot there.
+        public const float DrawnAspect = 2f;
+
+        // The Ember Orchard's card: in the map's lower left corner, where the labels keep off it like the title and the counter.
+        // When the switches have their own row above the map (a 4:3 tablet in landscape) the card sits in that row instead,
+        // left of the switches: the shorter map has no room for ten labels and a card.
+        public const float OrchardW = 250, OrchardMargin = 6, SwitchRowPad = 4;
+        public static Box OrchardCard(Box map, float tap)
+        {
+            float h = Math.Max(48, tap) + 14;
+            return new Box(map.X + 12, map.YMax - OrchardMargin - h, OrchardW, h);
+        }
+        public static (Box card, Box switches) SwitchRow(Box row, bool orchard)
+        {
+            float w = orchard ? OrchardW + 12 : 0;
+            return (new Box(row.X, row.Y, orchard ? OrchardW : 0, row.H), new Box(row.X + w, row.Y, row.W - w, row.H));
+        }
 
         public const float MedalMax = 50, MedalMin = 30, LabelH = 17, LabelGap = 3;
         // The medallion's side for a painting drawn h units tall: 50 on a tall map, down to 32 on a short phone one.
@@ -37,7 +55,9 @@ namespace Sigilbound.Core
         // ribbon, the counter and anything else drawn on the map; bounds: where labels may go (the map rect).
         // Greedy in chapter order; if some label found no clear spot, again with the stuck ones placed first (they are the
         // most hemmed in), a few times, keeping the try with the fewest stuck labels.
-        public static Placed[] Labels(IList<(float x, float y)> centres, float medal, IList<float> widths, IList<Box> keepOut, Box bounds)
+        // outward: on the tablet's shorter map a medallion left of the middle tries its left side before its right, so its name
+        // doesn't take the only room a neighbour further in has.
+        public static Placed[] Labels(IList<(float x, float y)> centres, float medal, IList<float> widths, IList<Box> keepOut, Box bounds, bool outward = false)
         {
             int n = centres.Count;
             var order = new List<int>(n);
@@ -45,7 +65,7 @@ namespace Sigilbound.Core
             Placed[] best = null; int bestStuck = int.MaxValue;
             for (int attempt = 0; attempt < 4; attempt++)
             {
-                var res = Place(centres, medal, widths, keepOut, bounds, order);
+                var res = Place(centres, medal, widths, keepOut, bounds, order, outward);
                 int stuck = 0; foreach (var p in res) if (!p.Clear) stuck++;
                 if (stuck < bestStuck) { bestStuck = stuck; best = res; }
                 if (stuck == 0) break;
@@ -56,7 +76,38 @@ namespace Sigilbound.Core
             return best;
         }
 
-        static Placed[] Place(IList<(float x, float y)> centres, float medal, IList<float> widths, IList<Box> keepOut, Box bounds, List<int> order)
+        // The tablet's shorter map: its pills are trimmed closer to the words (LabelPad 12, not 24), and a label that had to hang
+        // off to one side takes the clear place under or over its medallion that is nearest its centre. Hung off to the side,
+        // "The Glass Wastes" (6) ended level with medallion 7 and read as its name (run 48820786975).
+        public const float LabelPad = 24, LabelPadShort = 12;
+        public static void Settle(Placed[] placed, IList<(float x, float y)> centres, float medal, IList<Box> keepOut, Box bounds)
+        {
+            for (int i = 0; i < placed.Length; i++)
+            {
+                var l = placed[i].Label; var m = MedalBox(centres[i].x, centres[i].y, medal);
+                if (!placed[i].Clear || (l.Y < m.YMax && l.YMax > m.Y)) continue;   // beside its medallion: already its own
+                float left = centres[i].x - l.W / 2, off = Math.Abs(centres[i].x - l.CenterX);
+                var best = l;
+                foreach (float y in new[] { m.YMax + LabelGap, m.Y - LabelGap - l.H })
+                    for (float d = 0; d < off; d++)
+                    {
+                        var a = new Box(left + d, y, l.W, l.H); var b = new Box(left - d, y, l.W, l.H);
+                        bool okA = Free(a, i), okB = Free(b, i);
+                        if (okA || okB) { best = okA ? a : b; off = d; }
+                    }
+                placed[i].Label = best;
+            }
+            bool Free(Box c, int i)
+            {
+                if (c.X < bounds.X + 4 || c.XMax > bounds.XMax - 4 || c.Y < bounds.Y + 4 || c.YMax > bounds.YMax - 4) return false;
+                foreach (var p in centres) if (Area(c, MedalBox(p.x, p.y, medal)) > 0) return false;
+                for (int j = 0; j < placed.Length; j++) if (j != i && Area(c, placed[j].Label) > 0) return false;
+                foreach (var k in keepOut) if (Area(c, k) > 0) return false;
+                return true;
+            }
+        }
+
+        static Placed[] Place(IList<(float x, float y)> centres, float medal, IList<float> widths, IList<Box> keepOut, Box bounds, List<int> order, bool outward)
         {
             int n = centres.Count;
             var medals = new Box[n];
@@ -87,6 +138,7 @@ namespace Sigilbound.Core
                     new Box(cx - w / 2, m.YMax + LabelGap + h + 2, w, h),
                     new Box(cx - w / 2, m.Y - LabelGap - 2 * h - 2, w, h),
                 };
+                if (outward && cx < bounds.CenterX) (cands[2], cands[3]) = (cands[3], cands[2]);
                 Box best = cands[0]; double bestHit = double.MaxValue; bool clear = false;
                 foreach (var c0 in cands)
                 {

@@ -631,7 +631,9 @@ namespace Sigilbound.Client
             var menuHit = new Rect(mx1 - tap, r.y, tap, Mathf.Max(bar.yMax - r.y, tap)); // at least 48 dp square
             if (Ui.Button(menu, "", Ui.Kind.Secondary, 16) | Ui.Button(menuHit, "", Ui.Kind.Ghost)) OpenSettings();
             Icons.Draw(new Rect(menu.x + 10, menu.y + 7, 18, 18), Icon.Menu, Palette.Hex("#f3e3c3"));
-            if (Screen == ScreenId.Campaign && Ui.Landscape) DrawCampaignSwitches(new Rect(x + 12, bar.y + 4, menuHit.x - x - 24, bar.height - 8));
+            float switchRoom = menuHit.x - x - 24;
+            SwitchesInBar = UiLayout.CampaignSwitchesInBar(switchRoom);   // else the map draws them on its own top row
+            if (Screen == ScreenId.Campaign && Ui.Landscape && SwitchesInBar) DrawCampaignSwitches(new Rect(x + 12, bar.y + 4, switchRoom, bar.height - 8));
         }
 
         // The bottom nav's tabs, in order (the tutorial points at Home 0, Battle 1, Heroes 2 and Summon 3). Play Store

@@ -29,8 +29,9 @@ namespace Sigilbound.Client
             var o = G.Orchard;
             string sub = o.built ? $"{Hero(Game.MythicalId).ShortName} has joined you · {o.cleared}/{Game.OrchardStages} stages"
                 : G.CanBuildMythical ? "100 Mythical Seeds: awaken her!" : $"Secret path · {o.seeds}/{Game.SeedsToBuild} Mythical Seeds";
-            Ui.Text(new Rect(r.x + 14, r.y + 6, r.width - 28, 24), "✦ The Ember Orchard", 16, OrchardEmber, FontStyle.Bold);
-            Ui.Text(new Rect(r.x + 14, r.y + 30, r.width - 28, r.height - 34), sub, 12, Palette.Text, FontStyle.Normal, TextAnchor.UpperLeft, true);
+            float up = r.height < 58 ? 4 : 0;   // the low card in the tablet's switch row
+            Ui.Text(new Rect(r.x + 14, r.y + 6 - up, r.width - 28, 24), "✦ The Ember Orchard", 16, OrchardEmber, FontStyle.Bold);
+            Ui.Text(new Rect(r.x + 14, r.y + 30 - 2 * up, r.width - 28, r.height - 34 + 2 * up), sub, 12, Palette.Text, FontStyle.Normal, TextAnchor.UpperLeft, true);
             if (Ui.Button(r, "", Ui.Kind.Ghost)) Go(ScreenId.Orchard);
         }
 
