@@ -55,10 +55,12 @@ ansel area=413 loose=0 still=310 sunk=16 float=256 holes=4138
 ashmira area=279 loose=0 still=0 sunk=27 float=0 holes=63
 astrid area=3246 loose=27 still=0 sunk=78 float=174 holes=1806
 augustin area=4076 loose=0 still=0 sunk=75 float=0 holes=78
-# aurelia wendel: first real-build measure 2026-12-11 (proof run 48719632335 on #107 71c9a9c1). Models unchanged since 2026-11-28 and
-# #107 moves no bone or vertex; the offline tool still reads 70 and 848. The game reads Death01-2 and Sword_Attack-2 higher, as for
-# Abel/Hollis/Bastian/Ronan. Frames looked at: Aurelia both clips front and back, Wendel front only (no back shots in that run);
-# limbs, cloth and props whole. Area is the game's; sunk is the larger of the two.
+# aurelia wendel: the game's area, 2026-12-11 (proof run 48719632335 on #107 71c9a9c1); the old 70 and 848 were offline numbers, and
+# #107 moves no bone or vertex. Aurelia reads the same 306 without #107 (run 47575087242, same model, all 102 frames within 5 cm2):
+# 86 body vertices swing partly with her cape springs, which the offline tool holds still (the likely rest of the difference).
+# Wendel: the game builds him 1.2x wide (heroes_hd/body.json), which the offline tool leaves out; with that width it reads
+# 1183 / 814 / 756 on his worst frames, the game 1172 / 809 / 757. Frames looked at: Aurelia front and back, Wendel front only;
+# limbs, cloth and props whole. Sunk is the larger of the two. Pending the lead's OK.
 aurelia area=306 loose=0 still=0 sunk=26 float=14 holes=11278
 auren area=3598 loose=0 still=169 sunk=19 float=0 holes=7159
 aurex area=15649 loose=88 still=0 sunk=98 float=18 holes=3056
