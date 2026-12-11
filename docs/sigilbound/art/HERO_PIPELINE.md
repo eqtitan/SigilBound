@@ -197,6 +197,7 @@ dollars. The owner confirmed it in the solids session on 2026-12-05. Spend log (
 - 2026-12-05 nettle rebuild after review (must-fix): four images (0.16) and two TRELLIS (0.04). Total 4.47.
 - 2026-12-05 kaelith concepts and TRELLIS (regen-a): 0.26. Total 4.73.
 - 2026-12-05 silas body and coat edit and shield and key (regen-b): four images and three TRELLIS (0.22). Total 4.95.
+- 2026-12-11 morwenna (hero-solids): four images (0.16) and two TRELLIS (0.04; the first without `--simplify 0.9`, 4.8k triangles, L131 a third time). Crown, orb and skirt free. Running total: REBUILD_QUEUE.md ledger.
 - 2026-12-05 silas face close-ups (regen-b): two Gemini edits (0.08); Silas total 0.30, at the cap. Total 5.03.
 - 2026-12-05 nettle third body (must-fix): two images (0.08) and one TRELLIS (0.02); Nettle total 0.58. Total 5.13.
 - 2026-12-05 odo scowl (hero-solids): one face close-up edit (0.04). Total 5.17.

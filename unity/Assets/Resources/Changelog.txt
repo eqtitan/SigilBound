@@ -8,6 +8,7 @@
 ## 2026-12-05 | A solid Odo, a new Juno and Stormbearer
 new: Solenne now looks like her portrait: golden hair, silver and gold armour over blue, a sun hammer and a sun shield
 fix: Stormbearer now looks like his card: bright silver armour, his own windswept hair, his gold storm shield, his spear gripped in his gauntlet, and the shield strapped to his arm and turned to the enemy. He no longer tips over in his Tempest spin.
+new: Morwenna is rebuilt to match her portrait: black feather gown, floating crown of thorns and a dark star orb.
 fix: Odo and Juno stand and fight in their proper stance; Odo kneels without his belly crumpling, and Juno's shoulders and waist keep their shape when she moves.
 fix: Odo is rebuilt as one solid figure and looks like his card: a scowl, warm skin, mud on his belly, and his big club gripped in his fist, swung in his attacks; he walks into battle so the club stays clear of his chest.
 fix: Juno now looks like her card: no veil, a dark bob, a crimson robe with a gold collar and a long skirt that moves.

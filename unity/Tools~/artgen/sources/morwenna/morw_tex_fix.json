@@ -1,0 +1,12 @@
+[
+ {"name": "skin showing through the bodice's side, left", "bones": ["spine_01", "spine_02", "spine_03", "clavicle_l", "upperarm_l"], "box": {"x": [0.075, 0.175], "y": [1.1, 1.425], "z": [-1, 0.06]}, "bad": {"lumMin": 42}, "good": {"lumMax": 32}, "grow": 7},
+ {"name": "skin showing through the bodice's side, right", "bones": ["spine_01", "spine_02", "spine_03", "clavicle_r", "upperarm_r"], "box": {"x": [-0.175, -0.075], "y": [1.1, 1.425], "z": [-1, 0.06]}, "bad": {"lumMin": 42}, "good": {"lumMax": 32}, "grow": 7},
+ {"name": "skin blob under the arm, r", "bones": ["spine_01", "spine_02", "spine_03", "clavicle_r", "upperarm_r"], "box": {"x": [-0.19, -0.092], "y": [1.1, 1.405], "z": [0.03, 0.15]}, "bad": {"lumMin": 84}, "good": {"lumMax": 45}, "grow": 8},
+ {"name": "skin blob under the arm, l", "bones": ["spine_01", "spine_02", "spine_03", "clavicle_l", "upperarm_l"], "box": {"x": [0.092, 0.19], "y": [1.1, 1.405], "z": [0.03, 0.15]}, "bad": {"lumMin": 84}, "good": {"lumMax": 45}, "grow": 8},
+ {"name": "skin patches on the bodice's back", "bones": ["spine_01", "spine_02", "spine_03", "clavicle_l", "clavicle_r", "neck_01"], "box": {"x": [-0.17, 0.17], "y": [1.0, 1.6], "z": [-1, -0.045]}, "bad": {"lumMin": 44}, "good": {"lumMax": 34}, "grow": 7},
+ {"name": "grey smudge, left temple", "bones": ["Head"], "box": {"x": [0.046, 0.072], "y": [1.764, 1.8], "z": [0, 1]}, "bad": {"lumMin": 112, "lumMax": 172}, "fill": "inpaint", "grow": 3},
+ {"name": "grey smudge, right temple", "bones": ["Head"], "box": {"x": [-0.072, -0.046], "y": [1.764, 1.8], "z": [0, 1]}, "bad": {"lumMin": 112, "lumMax": 172}, "fill": "inpaint", "grow": 3},
+ {"name": "violet eyes", "bones": ["Head"], "box": {"x": [0.026, 0.05], "y": [1.733, 1.748], "z": [0, 1]}, "bad": {"lumMax": 0}, "shift": [1.0, 0.78, 1.3]},
+ {"name": "violet eyes", "bones": ["Head"], "box": {"x": [-0.05, -0.026], "y": [1.733, 1.748], "z": [0, 1]}, "bad": {"lumMax": 0}, "shift": [1.0, 0.78, 1.3]},
+ {"name": "plum lips", "bones": ["Head"], "box": {"x": [-0.03, 0.03], "y": [1.648, 1.682], "z": [0, 1]}, "bad": {"lumMax": 62}, "rgb": [54, 25, 42]}
+]

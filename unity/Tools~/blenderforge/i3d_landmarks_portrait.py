@@ -671,4 +671,12 @@ BATCH["odo"] = {**_STD,
     # each foot with its foot bone here; heel, forefoot and toes are then set per vertex by foot_weights.mjs
     "blend": [("foot_l", 0.9, lambda p: p.x > 0 and p.z < 0.10), ("foot_r", 0.9, lambda p: p.x < 0 and p.z < 0.10)],
     "glow_hue": (400, 400)}
+
+BATCH["morwenna"] = {**_STD,
+    "glow_hue": (400, 400), "tear": 99.0, "split_limbs": False, "fill_holes": False, "arm_reach": None,
+    # rebuilt from her card 2026-12-11; trunk laid like the clip library from the start (L261): 10 of 10 test poses
+    "joints": {**_libspine((0.96, 1.05, 1.17, 1.32, 1.53, 1.61, 1.85), 0.02, pelvis=16.4),
+               **_limbs((0.175, 0.035, 1.46), (0.215, 0.03, 1.21), (0.295, -0.01, 1.00), (0.31, -0.03, 0.84),
+                        (0.095, -0.05, 0.95), (0.085, -0.03, 0.57), (0.07, 0.02, 0.12), (0.08, -0.13, 0.02))},
+    "clav_z": 1.49, "soften": (0.07, 0.16, 0.12)}
 LANDMARKS.update(BATCH)

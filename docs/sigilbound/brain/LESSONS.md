@@ -1327,6 +1327,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Symptom: Ashmira's first body came back at 5,370 triangles. The face rig check showed a pinched, faceted face, and blinks moved no vertices (too few in the eye region).
 - Cause: `fal_trellis.py` sent `mesh_simplify: 0.95` (TRELLIS removes 95% of the triangles) with the default 12 sampling steps. Augustin's body, from an earlier setting, was 10.8k.
 - Fix: `fal_trellis.py --simplify 0.9 --steps 25` for hero bodies: 10,804 triangles, a smooth face, and blinks moving 103 vertices. The whole hero with cape, tail and props came to 22.7k, inside the 12-25k budget. Props stay small with `accessory_attach.py --tris ITEM=N`.
+- Again: Juno (2026-12-05) and Morwenna (2026-12-11) lost a paid model each to the same forgotten flag, so since 2026-12-11 `fal_trellis.py` defaults to 0.9.
 - Prevention: generate hero bodies at simplify 0.9 and 25 steps. Check the body's triangle count after `i3d_prep` (aim for about 10k), and look at the face rig `--check` sheet before rigging the rest.
 - Related: L130, L048
 - Evidence: branch aaa/new-hero-ashmira (PR #85), `docs/sigilbound/art/concepts_new/ashmira/`; face checks before and after are in the session scratchpad

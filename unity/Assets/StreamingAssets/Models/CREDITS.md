@@ -126,6 +126,13 @@ terms as above; her face was given a detail pass from one Gemini edit of a close
 cape are built in code from swatches drawn in code (`unity/Tools~/artgen/sources/solenne/make_swatches.py`). Build:
 `unity/Tools~/blenderforge/build_solenne.sh`; prompts, cut-outs and raw meshes are in `unity/Tools~/artgen/sources/solenne/`.
 
+## Morwenna Abyss-Crowned (rebuilt from her portrait card, 2026-12-11)
+
+Morwenna was rebuilt from new front and face images made with Google Gemini (project-written prompts from her portrait card) and
+an image-to-3D mesh made with fal.ai TRELLIS. Her thorn crown, star orb and feather skirt are built in code by the project
+(`unity/Tools~/blenderforge/morw_parts.py`). Recipe: `unity/Tools~/blenderforge/build_morwenna.sh`; prompts, cut-out and raw mesh are in
+`unity/Tools~/artgen/sources/morwenna/`.
+
 ## Juno Ashveil (regenerated from her portrait card, 2026-12-05)
 
 Juno was rebuilt from a new front image made with Google Gemini (a project-written prompt from her portrait card) and

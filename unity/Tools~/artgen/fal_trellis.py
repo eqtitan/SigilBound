@@ -45,7 +45,7 @@ def main():
     ap.add_argument("--seed", type=int); ap.add_argument("--texture", default="2048", choices=["512", "1024", "2048"])
     # mesh_simplify is the share of triangles TRELLIS removes (0.9-0.98); 0.95 left Ashmira's body at 5.4k tris with a
     # faceted face, 0.9 doubles it. More sampling steps (default 12) give crisper detail at no extra cost.
-    ap.add_argument("--simplify", type=float, default=0.95); ap.add_argument("--steps", type=int, default=0)
+    ap.add_argument("--simplify", type=float, default=0.9); ap.add_argument("--steps", type=int, default=0)
     a = ap.parse_args()
     rid_file = a.out + ".request"
     if os.path.exists(rid_file):

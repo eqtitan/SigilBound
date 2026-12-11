@@ -97,6 +97,7 @@ def args():
     ap.add_argument("--skirt-vent", type=float, default=0.0, help="degrees: a split at the centre back; the skirt becomes two panels (coat tails)")
     ap.add_argument("--skirt-clear", type=float, default=0.05, help="m: clearance added from waist to hem (0.05 = a robe; coat tails hang closer)")
     ap.add_argument("--skirt-round", type=float, default=0.0, help="m: the hem rises by this much at each open edge (rounded panel corners)")
+    ap.add_argument("--skirt-points", default="", help="N,M: the hem ends in N points round the skirt, each M metres deep (Morwenna's feather skirt)")
     ap.add_argument("--hook", default="", help="hand bone (hand_r / hand_l): replace a generated hook hand's strap with a steel socket and an open swept hook built in code (add_hook)")
     ap.add_argument("--hook-cut", type=float, default=0.025, help="m along the arm from the wrist: hand faces past this are the generated hook and are cut off")
     ap.add_argument("--hook-size", type=float, default=0.058, help="m: radius of the hook's curve")
@@ -794,6 +795,8 @@ def add_skirt(a, arm, body, atlas, rect, AW, H, uv_name, head, BP, arc=None, K_=
         if a.skirt_round:   # rounded lower corners at a panel's edges: the hem rises toward each open edge
             u_ = (th_ - a0) / (a1 - a0); e_ = min(u_, 1 - u_) / 0.16; t_ = i / R
             if e_ < 1: z += a.skirt_round * (1 - e_) ** 2 * t_ ** 3
+        if a.skirt_points:
+            n_, m_ = (float(x) for x in a.skirt_points.split(",")); u_ = (th_ - a0) / (a1 - a0) * n_ % 1.0; z += m_ * abs(2 * u_ - 1) * max(i / R - 0.6, 0.0) / 0.4
         return Vector(((rx - inset) * s_, -(ry - inset) * c, z))
     # texture cell: the swatch three times across, full height
     sx0, sy0, sw = rect
@@ -1477,7 +1480,8 @@ def main():
                 k = size / (hi.x - lo.x); c = Vector(((lo.x + hi.x) / 2, (lo.y + hi.y) / 2, lo.z))
                 hp = head(bname) + b_off(off) * 0.0
                 top = max(p.z for p in BP if (Vector((p.x, p.y)) - Vector((hp.x, hp.y))).length < 0.12)
-                M = Matrix.Translation(Vector((hp.x, hp.y, top - 0.03))) @ Matrix.Scale(k, 4) @ Matrix.Translation(-c)
+                # --lift: higher (a crown that floats), --fwd: back, --pitch: its front edge down (Morwenna's ring of thorns)
+                M = Matrix.Translation(Vector((hp.x, hp.y + a.fwd.get(key, 0.0), top - 0.03 + a.lift.get(key, 0.0)))) @ Matrix.Rotation(math.radians(a.pitch.get(key, 0.0)), 4, "X") @ Matrix.Scale(k, 4) @ Matrix.Translation(-c)
             else:
                 if key in a.yaw or key in a.pitch:
                     # --pitch / --yaw on a rigid item (wave R1): TRELLIS lays an item seen from behind its own way (L048):

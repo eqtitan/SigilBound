@@ -33,6 +33,7 @@ One hero per lane first. The second starts only when the first has passed the ca
 |---|---|---|---|---|
 | to 2026-12-11 | all | HERO_PIPELINE.md log | $6.71 | $6.71 |
 | 2026-12-11 | regen-b | aelira (5 pictures, 3 models) | $0.26 | $6.97 |
+| 2026-12-11 | hero-solids | morwenna (4 pictures, 2 models) | $0.20 | $7.17 |
 
 Approved before this budget and not yet spent: $0.56 (kettle and wenna 0.24, holt 0.16, lune 0.16).
 
