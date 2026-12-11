@@ -2091,3 +2091,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: (1) before rigging, list every part on the card and tick each off on the finished model. (2) accessory_attach drops islands under 2% of an item's points as crumbs: the halo lost all its rays; give small parts more points. (3) A part whose texture strip has no area gets no glow. (4) Cut a shield where the arm passes: the card's crescent also cleared the upper arm in the jog. (5) Blender exits 0 when a script crashes, so a build script must empty its work folders first; ours went on with the last run's model and a fix looked like it had failed. (6) Never tell bmesh faces apart by index after a delete and a duplicate: the copies reuse the freed slots (half the ribbon was painted as lining); flag the faces in a layer. (7) A halo belongs on the Head bone: on the chest it cut through the shoulder whenever the head bowed.
 - Related: L048, L197
 - Evidence: card_parts.py; build_aurex.sh; build_silas.sh
+
+## L208 - A closed gown passed every gate and a reviewer failed it: knees and a hand came through the cloth
+- Status: solved
+- Systems: hero-models, art-pipeline, character-td, rig-runtime
+- Symptom: offline strips and gates were green on Aelira; a fresh reviewer, looking at the simulated cloth frame by frame, found knees through the skirt in the walk and the death, her right hand inside it at idle, and the bodice showing over the skirt at the hips.
+- Cause: (1) leg colliders push a joint to the nearest side, so a knee slips between two chains (L242 on the gear-gowns branch says the same). Thicker thighs hid it and broke the "joints start outside the colliders" check. (2) In the shared idle the hand hangs 9 cm from the thigh joint; any skirt swallows it. (3) The top rings follow an ellipse and a full seat bulges past it.
+- Fix: the gear team's `HoldThighR` / `HoldCalfR` (gear-gowns) with `ring_blend.py` for the back seam; `"arm_up": (6, 12)` in the landmarks (new, i3d_rig.py): the rest arm is lifted a few degrees, so the hand hangs 6-10 cm further out in every clip, still ten of ten poses; `--skirt-seat 0.055`.
+- Prevention: (1) judge a gown in the cloth simulation only, every few frames, from the battle_r side too (the hand without a prop). (2) Never put Death01 before a standing clip in one simulator run: the jump from lying to standing throws the skirt over her head and looks like a fault. (3) part_tone's box takes whole faces: keep it narrow (her cheek turned coral with the earring). (4) Plan one $0.04 close-up repaint for a TRELLIS face, and set the blink landmarks after it.
+- Related: L197, L204, L207
+- Evidence: build_aelira.sh; i3d_rig.py arm_up; stretch_top.mjs (crown prongs); SpringRigs aelira:skirt

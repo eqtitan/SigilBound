@@ -50,7 +50,10 @@ function reskin(w, s) {
   return (v) => { const x = h.P[v * 3], y = h.P[v * 3 + 1], z = h.P[v * 3 + 2], o = [0, 0, 0]; for (let k = 0; k < 4; k++) { const q = h.W[v * 4 + k], m = jm[h.J[v * 4 + k]]; if (q > 0) for (let r = 0; r < 3; r++) o[r] += q * (m[r] * x + m[4 + r] * y + m[8 + r] * z + m[12 + r]); } return o; };
 }
 // the model faces +Z: a leg point with a larger -Z than the outermost cloth over it is in front of the cape for a viewer behind
-function poke(at) {
+// `w` turns every point into the hips' own heading first: without it a hero who spins showed 52-67 cm where the truth was 0
+function poke(at0, w) {
+  const l = sub(T(w, N("thigh_l")), T(w, N("thigh_r"))), q = Math.hypot(l[0], l[2]) || 1, c = l[0] / q, s = l[2] / q;
+  const at = (v) => { const p = at0(v); return [c * p[0] + s * p[2], p[1], c * p[2] - s * p[0]]; };
   const tri = cape.map((t) => [0, 1, 2].map((k) => at(h.I[t + k]))); let n = 0, deep = 0;
   for (const v of leg) {
     const p = at(v); let z = Infinity;
@@ -63,7 +66,7 @@ console.log(`${id}: ${J.length} cape joints, ${leg.length} leg points, MaxAngle 
 const secs = JSON.parse(opt("--secs", "1.2"));
 for (const clip of (opt("--clips", "Idle_Loop,Walk_Loop,Jog_Fwd_Loop,Hit_Chest,Sword_Attack,Spell_Simple_Shoot")).split(",")) {
   const st = { cur: [], prev: [] }, n = Math.round(secs * 60), out = [];
-  for (let f = 0; f <= n; f++) { const w = skin(h, clip, f / n).world, s = step(st, w); if (f % Math.round(n / (FR - 1)) === 0) { const [c, d] = poke(reskin(w, s)); sum += c; out.push(`${c}/${d.toFixed(1)}`); } }
+  for (let f = 0; f <= n; f++) { const w = skin(h, clip, f / n).world, s = step(st, w); if (f % Math.round(n / (FR - 1)) === 0) { const [c, d] = poke(reskin(w, s), w); sum += c; out.push(`${c}/${d.toFixed(1)}`); } }
   console.log("  " + clip.padEnd(20) + out.join("  "));
 }
 console.log("total leg points through the cape: " + sum);

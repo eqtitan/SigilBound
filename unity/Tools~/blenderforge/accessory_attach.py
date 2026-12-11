@@ -100,6 +100,7 @@ def args():
     ap.add_argument("--pauldrons", default="", help="procedural layered shoulder pauldrons grown from the body's shoulder surface, textured with this swatch image (add_pauldrons)")
     ap.add_argument("--pauldron-rim", default="92,100,128", help="R,G,B of the plates' rim walls")
     ap.add_argument("--skirt-side", type=float, default=0.0, help="m: cap on the body half width the skirt wraps (a pouch or sash knot on one hip)")
+    ap.add_argument("--skirt-seat", type=float, default=0.0, help="m: with --skirt-tuck, rings 2 and 3 stand this much further out (a full seat bulges past the ellipse they follow: Aelira)")
     ap.add_argument("--skirt-tuck-to", type=float, default=0.0, help="m: with --skirt-tuck, every ring above this height is tucked (the jacket's hem height)")
     ap.add_argument("--skirt-rag", type=float, default=0.0, help="m: the hem rises and falls by up to this much (a worn coat)")
     ap.add_argument("--skirt-underlap", type=float, default=0.0, help="m: with --skirt-vent, a narrow panel behind the vent, set in by this much")
@@ -782,7 +783,7 @@ def add_skirt(a, arm, body, atlas, rect, AW, H, uv_name, head, BP, arc=None, K_=
         rx, ryf, ryb = section(z); m = 0.025 + a.skirt_clear * t   # clearance grows toward the hem (legs swing under it)
         if a.skirt_back: ryb = min(ryb, a.skirt_back)
         if a.skirt_side: rx = min(rx, a.skirt_side)   # cap on the half width (Pike: a sash knot on one hip was measured as body and the tails stood 8 cm off his hips)
-        if a.skirt_tuck and i <= 2: m = (-a.skirt_tuck, 0.004, 0.016)[i]   # tucked top: hidden under the bodice, no shelf
+        if a.skirt_tuck and i <= 2: m = (-a.skirt_tuck, 0.004 + a.skirt_seat, 0.016 + a.skirt_seat)[i]   # tucked top: hidden under the bodice, no shelf
         if a.skirt_tuck and a.skirt_tuck_to and z > a.skirt_tuck_to: m = -a.skirt_tuck   # every ring above the jacket's hem stays under it (Pike: the tails start 9 cm up inside the jacket, so no sash shows between)
         rx, ryf, ryb = max(rx + m, rx_prev), max(ryf + m, ryf_prev), max(ryb + m, ryb_prev)
         if i == R: rx, ryf, ryb = max(rx, rings[0][1] * a.skirt_flare), max(ryf, rings[0][2] * a.skirt_flare), max(ryb, rings[0][3] * a.skirt_flare)   # a robe's hem kicks out; a coat's tails hang straight (--skirt-flare 1)

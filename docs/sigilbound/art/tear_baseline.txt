@@ -22,7 +22,8 @@
 # ronan: first real-build measure 2026-12-02 (stage 8 candidate run 46825867468): Sword_Attack-2 lunge stretch, barrel and cask
 # in place; frame looked at (front Sword_Attack-2).
 abel area=614 loose=0 still=56 sunk=18 float=62 holes=2405
-aelira area=461 loose=0 still=0 sunk=25 float=0 holes=7097
+# aelira: the old line was the old kit model's. 2026-12-11 (regen-b), regenerated from her card; offline, frames looked at.
+aelira area=44 loose=0 still=0 sunk=4 float=0 holes=0
 agathe area=96 loose=0 still=0 sunk=12 float=32 holes=3477
 aldric area=451 loose=0 still=0 sunk=12 float=14 holes=8620
 amber area=103 loose=0 still=0 sunk=22 float=186 holes=9575

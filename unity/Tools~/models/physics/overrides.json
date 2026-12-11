@@ -172,9 +172,9 @@
  },
  "aelira": {
   "chains": [],
-  "batch": 2,
-  "verdict": "REVERT",
-  "why": "kit gown (L018): the back of the gown separates from the front skirt and shows the legs (Hit_Chest, Jog)"
+  "tool": "accessory_attach.py",
+  "verdict": "pending (regen-b 2026-12-11: offline frames and the gear team's cloth preview done; game build next)",
+  "note": "regenerated from her card: the gown skirt is its own closed ring on 12 x 4 skirt chains made by accessory_attach.py (--skirt), settings aelira:skirt in SpringRigs.cs; never run physics_rig.py on this GLB, rebuild it with blenderforge/build_aelira.sh"
  },
  "ignis": {
   "chains": [],

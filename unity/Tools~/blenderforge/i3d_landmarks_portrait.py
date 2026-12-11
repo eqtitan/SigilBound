@@ -607,4 +607,22 @@ BATCH["aurex"] = {**_STD,   # REGENERATED through route (b) (regen-b, 2026-12-05
     "blend": [("Head", 0.95, lambda p: p.z > 1.60),                                   # head and hair rigid on the head
               ("foot_l", 0.9, lambda p: p.x > 0 and p.z < 0.10), ("foot_r", 0.9, lambda p: p.x < 0 and p.z < 0.10)],
     "glow_hue": (400, 400)}
+
+# Aelira Tidecrowned REGENERATED 2026-12-11 (regen-b, route b): A-pose body from her card in a fitted bodice and leggings, no skirt,
+# crown or conch (own parts: build_aelira.sh). She stands with her weight on her right leg: the left leg is out to the side and the
+# trunk leans 2 cm to her left, so every limb joint is measured on its own side.
+BATCH["aelira"] = {**_STD,
+    "tear": 99.0, "split_limbs": False, "fill_holes": False, "arm_reach": None,
+    "joints": {**_hum((1.03, 1.11, 1.21, 1.32, 1.50, 1.57, 1.83), (0.19, 1.47),
+                   ((0.245, 0.0, 1.23), (0.335, -0.025, 0.985), (0.375, -0.045, 0.89)), ((-0.20, 0.0, 1.23), (-0.325, -0.025, 0.985), (-0.385, -0.03, 0.89)),
+                   (0.10, -0.04, 0.98), ((0.18, -0.075, 0.64), (-0.09, -0.07, 0.64)), ((0.30, 0.005, 0.12), (-0.09, 0.005, 0.12)),
+                   ((0.36, -0.12, 0.02), (-0.14, -0.12, 0.02))),
+               **_libspine((1.03, 1.11, 1.21, 1.32, 1.50, 1.57, 1.83), -0.03, x=0.02, pelvis=16.4),
+               "shoulder_l": (0.195, 0.01, 1.45), "shoulder_r": (-0.135, 0.01, 1.445)},
+    "clav_z": 1.485, "arm_up": (6, 12), "armpits": 0.03, "soften": (0.05, 0.28, 0.16),
+    "blend": [("Head", 0.95, lambda p: p.z > 1.62),
+              # long hair down her back: the skull's lock above the shoulders, then the upper back, so a turned head does not drag it
+              ("spine_03", lambda p: 0.85 * _ramp(p.y, 0.05, 0.09), lambda p: 1.14 < p.z < 1.56 and p.y > 0.05 and abs(p.x) < 0.22),
+              ("foot_l", 0.9, lambda p: p.x > 0 and p.z < 0.10), ("foot_r", 0.9, lambda p: p.x < 0 and p.z < 0.10)],
+    "glow_hue": (400, 400)}
 LANDMARKS.update(BATCH)

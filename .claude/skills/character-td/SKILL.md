@@ -204,3 +204,4 @@ result, an owner preference) to the sections below with the date and branch. Kee
   the arms hanging too: daylight slits there are invisible to the pose gate (L199). Check any "this does not help" test on a case
   where it must help before you report it (L200).
 - 2026-12-11 regen-b: list the card's parts first and tick them off on the finished model; thin or flat ones (halo, ribbons, cloak, crescent shield, dagger) come from `card_parts.py` as geometry, free; recolour gloves, skin or plate by bone with `part_tone.py` (L207).
+- 2026-12-11 regen-b: closed gown on a generated body: `--skirt` 12 chains x 4 joints, then `ring_blend.py`, `HoldThighR` / `HoldCalfR` in SpringRigs; `--skirt-seat` when the seat bulges through; `"arm_up": (l, r)` degrees in the landmarks when a hand hangs inside the skirt; `stretch_top.mjs` for crown prongs that came out short; judge the cloth only in the simulator (L208).

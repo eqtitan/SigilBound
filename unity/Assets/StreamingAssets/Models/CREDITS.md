@@ -134,6 +134,14 @@ His body (A-pose, jacket cut at the belt), moon-face shield and iron key images 
 pass: renders of his own model repainted with Gemini and projected onto his UVs (`project_paint.mjs`). Prompts, images, cut-outs
 and raw meshes are in `unity/Tools~/artgen/sources/silas/`. The model is the project's own art.
 
+## Aurex Lightsworn (regenerated from his portrait, 2026-12-05)
+
+His body (A-pose, white-and-gold plate) and golden longsword images were generated with Google's Gemini image model
+(`gemini-2.5-flash-image`, his own portrait card as the reference) and turned into meshes with fal.ai **`fal-ai/trellis`**
+(TRELLIS, Microsoft, **MIT licence**). Rigged and assembled in Blender (`unity/Tools~/blenderforge/build_aurex.sh`). Face close-up
+pass: a render of his own model repainted with Gemini and projected onto his UVs (`project_paint.mjs`). Prompts, images, cut-outs
+and raw meshes are in `unity/Tools~/artgen/sources/aurex/`. The model is the project's own art.
+
 ## Gloam Barrowgate (original hero, 2026-11-29)
 
 **Gloam Barrowgate is dedicated to the memory of Sam Kieth.**
@@ -224,3 +232,9 @@ text of a licence a credit names. Add a row when you ship a new kind of file.
 | `StreamingAssets/Models/accessories/SB_Acc_hells_puzzle*` | Accessory: Hell's Puzzle (2026-11-29; ships in StreamingAssets/Models/accessories, 21 cm rebuild) | Sigilbound (project art) |
 | `Resources/Scenery/Landmarks/*.bytes` | Image-to-3D scenery landmarks (campaign scenes, 2026-11-28) | Hero and Titan meshes made with TRELLIS by Microsoft (MIT licence) from the project's own art |
 | `(code) Core/SpringSolver.cs` | Spring bones (code) | Spring bones after UniVRM by the VRM Consortium (MIT licence) |
+
+## Aelira Tidecrowned, regenerated (2026-12-11)
+Body, coral crown and conch: concept images generated with Google Gemini from her own portrait card, turned into 3D with fal.ai
+(TRELLIS, Microsoft, **MIT licence**). Rigged and assembled in Blender (`unity/Tools~/blenderforge/build_aelira.sh`); the gown skirt is
+built in code with a Gemini cloth swatch. Face and bodice close-up paints: Gemini, projected onto her own texture. Prompts, images and
+raw meshes are in `unity/Tools~/artgen/sources/aelira/`. The model is the project's own art.

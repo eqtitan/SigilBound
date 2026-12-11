@@ -160,9 +160,12 @@ def main():
     rest = {}
     for s, sg in (("l", 1), ("r", -1)):
         sh = J["shoulder_" + s]
-        e = sh + Vector((sg * seg("shoulder_" + s, "elbow_" + s), 0, 0))
-        w = e + Vector((sg * seg("elbow_" + s, "wrist_" + s), 0, 0))
-        h = w + Vector((sg * max(0.06, seg("wrist_" + s, "handend_" + s)), 0, 0))
+        # L["arm_up"] = (left, right) degrees: the rest arm lifted above level. The game plays a clip as turns from the rest pose, so
+        # the arm hangs that much further out in every clip: hands clear of a full gown (Aelira, 2026-12-11)
+        up = math.radians((L.get("arm_up") or (0, 0))[0 if s == "l" else 1]); ad = Vector((sg * math.cos(up), 0, math.sin(up)))
+        e = sh + ad * seg("shoulder_" + s, "elbow_" + s)
+        w = e + ad * seg("elbow_" + s, "wrist_" + s)
+        h = w + ad * max(0.06, seg("wrist_" + s, "handend_" + s))
         rest.update({"upperarm_" + s: sh, "lowerarm_" + s: e, "hand_" + s: w, "handend_" + s: h})
         hp = J["hip_" + s]
         k = hp + Vector((0, 0, -seg("hip_" + s, "knee_" + s)))
@@ -203,7 +206,8 @@ def main():
         for b in eb:
             if b.name.endswith("_" + s) and any(b.name.startswith(f) for f in ("index", "middle", "ring", "pinky", "thumb")):
                 h0, t0, r0 = orig[b.name]
-                b.head = rest["hand_" + s] + (h0 - oh) * k; b.tail = rest["hand_" + s] + (t0 - oh) * k; b.roll = r0
+                tu = Matrix.Rotation(-sg * math.radians((L.get("arm_up") or (0, 0))[0 if s == "l" else 1]), 3, "Y")
+                b.head = rest["hand_" + s] + tu @ ((h0 - oh) * k); b.tail = rest["hand_" + s] + tu @ ((t0 - oh) * k); b.roll = r0
         place("thigh_" + s, rest["thigh_" + s], rest["calf_" + s])
         place("calf_" + s, rest["calf_" + s], rest["foot_" + s])
         place("foot_" + s, rest["foot_" + s], rest["ball_" + s])

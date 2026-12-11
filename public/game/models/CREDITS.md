@@ -232,3 +232,9 @@ text of a licence a credit names. Add a row when you ship a new kind of file.
 | `StreamingAssets/Models/accessories/SB_Acc_hells_puzzle*` | Accessory: Hell's Puzzle (2026-11-29; ships in StreamingAssets/Models/accessories, 21 cm rebuild) | Sigilbound (project art) |
 | `Resources/Scenery/Landmarks/*.bytes` | Image-to-3D scenery landmarks (campaign scenes, 2026-11-28) | Hero and Titan meshes made with TRELLIS by Microsoft (MIT licence) from the project's own art |
 | `(code) Core/SpringSolver.cs` | Spring bones (code) | Spring bones after UniVRM by the VRM Consortium (MIT licence) |
+
+## Aelira Tidecrowned, regenerated (2026-12-11)
+Body, coral crown and conch: concept images generated with Google Gemini from her own portrait card, turned into 3D with fal.ai
+(TRELLIS, Microsoft, **MIT licence**). Rigged and assembled in Blender (`unity/Tools~/blenderforge/build_aelira.sh`); the gown skirt is
+built in code with a Gemini cloth swatch. Face and bodice close-up paints: Gemini, projected onto her own texture. Prompts, images and
+raw meshes are in `unity/Tools~/artgen/sources/aelira/`. The model is the project's own art.

@@ -1,0 +1,7 @@
+Image 1 is an unlit texture render of a 3D game character, the torso seen from the front, from the neck to the hips: Aelira Tidecrowned in a teal green bodice with red-orange coral ornament. Image 2 is her official portrait and image 3 is her full-body concept: match their dress, jewel, colours and painting style.
+
+Task: paint over image 1 like a texture artist doing a detail pass. The output must line up pixel for pixel with image 1 when laid on top of it: the same square framing and zoom, every outline, hair lock, sleeve, belt and seam at the same position and size. Do not recompose, re-centre, zoom out, crop, add or remove anything. Keep the colours and the flat light-grey background.
+
+Detail to add: the pale blue smudge at the neck becomes the portrait's aqua jewel necklace (a thin chain of small jewels with one larger teardrop stone in the middle), in the same place; clean satin pleats on the teal bodice and sleeves with sharp clean edges against the skin; the red smudges under the bust and at the waist become crisp solid branching coral ornament; smooth olive skin.
+
+Lighting: flat, even, texture-like: no cast shadows, no rim light, no glow, no strong highlights.
