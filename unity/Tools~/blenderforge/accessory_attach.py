@@ -71,7 +71,9 @@ def args():
     ap.add_argument("--planar", action="append", default=[], help="ITEM=IMAGE: map a chain cape's sheet straight onto its painted image (no TRELLIS atlas, holes filled)")
     ap.add_argument("--planar-flip", action="append", default=[], help="ITEM: mirror the --planar image left-right")
     ap.add_argument("--flare", type=float, default=0.0, help="cape hem width added, as a fraction of the shoulder width")
-    ap.add_argument("--chains", type=int, default=5); ap.add_argument("--bones", type=int, default=4)
+    ap.add_argument("--chains", type=int, default=6); ap.add_argument("--bones", type=int, default=6)   # 2026-12-07: 4 bones (about 30 cm each) bent at 3 points, so Ulfgar's and Stormbearer's capes swung as one rigid plank in the real builds (gear review); 6 x 6 gives about 15 cm segments
+    ap.add_argument("--chain-clear", type=float, default=0.07, help="chain cape: metres from the back surface to each joint below the band (outside the body colliders at rest)")
+    ap.add_argument("--cape-band", type=float, default=0.08, help="chain cape: metres at its top held by spine_03 and the clavicles, not the chain roots (a shoulder band that stays on the shoulders), faded out over the next 6 cm")
     ap.add_argument("--links", type=int, default=3); ap.add_argument("--yaw", action="append", default=[])
     ap.add_argument("--pitch", action="append", default=[], help="ITEM=DEGREES rigid item: turned about X (after import, before --yaw)")
     ap.add_argument("--shield-roll", type=float, default=0.0, help="shield socket: turn the outer side about the forearm (degrees)")
@@ -1223,6 +1225,12 @@ def main():
                     z = z0 + (z1 - z0) * j / J
                     near = [p.y for p in P if abs(p.x - x) < 0.06 and abs(p.z - z) < 0.06]
                     y = (sorted(near)[len(near) // 2] if near else (pts[-1].y if pts else back_y + 0.03))
+                    if j > 0:
+                        # joints below the band sit --chain-clear behind the body surface: the game's body colliders are fatter
+                        # than the mesh, and 15 cm joints on a yoke-seated cape started inside the chest one (Stormbearer
+                        # 2026-12-07, PhysicsTests: sb_22_1 5.3 cm in) - pushed apart at the first frame, the cape jumps
+                        bys = [p.y for p in BP if abs(p.x - x) < 0.06 and abs(p.z - z) < 0.06]
+                        if bys: y = max(y, max(bys) + a.chain_clear)
                     pts.append(Vector((x, y, z)))
                 names = []
                 for j in range(J + 1):
@@ -1242,8 +1250,14 @@ def main():
                 # along: tent around the bone midpoints
                 g = min(max(t - 0.5, 0), J - 1); j0 = min(int(g), J - 2) if J > 1 else 0
                 wj = [(j0, 1 - (g - j0)), (j0 + 1, g - j0)] if J > 1 else [(0, 1.0)]
-                spine = min(max(1 - t / 0.5, 0), 1)
-                w = {"spine_03": spine} if spine > 0 else {}
+                # the shoulder band: the top --cape-band metres on spine_03 and, toward the sides, the clavicles
+                spine = min(max(1 - ((top_z - p.z) - a.cape_band) / 0.06, 0), 1)
+                w = {}
+                if spine > 0:
+                    cl_n = "clavicle_l" if p.x > 0 else "clavicle_r"
+                    cl = (min(max((abs(p.x) - 0.05) / 0.12, 0), 1) * 0.6) if cl_n in arm.data.bones else 0.0
+                    w["spine_03"] = spine * (1 - cl)
+                    if cl > 0: w[cl_n] = spine * cl
                 for kk, a_ in wk:
                     for jj, b_ in wj:
                         if a_ * b_ > 0: w[chains[kk][jj]] = w.get(chains[kk][jj], 0) + a_ * b_ * (1 - spine)
@@ -1291,9 +1305,22 @@ def main():
                     # from its top (grip near 1) when the arm hangs; pointed forward it stuck out level in Idle_Loop
                     R = Vector((0, 0, 1)).rotation_difference(-d).to_matrix().to_4x4()
                 Y = Matrix.Rotation(math.radians(a.yaw.get(key, 0.0)), 4, "Z")   # about the item's own long axis
+                sfx = hb[4:]   # "_r" / "_l"
+                fist = None
+                if ("index_01" + sfx) in arm.data.bones and ("pinky_01" + sfx) in arm.data.bones:
+                    # the fist line: pinky knuckle -> index knuckle. Every clip aims a held weapon along it, so a tip pointed
+                    # straight forward sat 16-18 degrees off it and crossed the face in the hero's own moves (Stormbearer's
+                    # spear, Zephyrine's blades, action-sets 2026-12-05). Hand items now follow it unless --aim or --along.
+                    fist = (head("index_01" + sfx) - head("pinky_01" + sfx)).normalized()
+                    if fist.y > 0: fist = -fist
                 if key in a.aim:   # --aim OUT,DOWN: the forward tip turned toward the outside of that hand, then down (world axes)
                     out_d, down_d = a.aim[key]; side = 1.0 if head(hb).x > 0 else -1.0
                     R = Matrix.Rotation(math.radians(out_d) * side, 4, "Z") @ Matrix.Rotation(math.radians(down_d), 4, "X") @ R
+                elif fist is not None and key not in a.along:
+                    R = Vector((0, -1, 0)).rotation_difference(fist).to_matrix().to_4x4() @ R
+                if fist is not None and key not in a.along:
+                    ax = (R.to_3x3() @ Vector((0, 0, 1))).normalized(); off = math.degrees(ax.angle(fist))
+                    print(f"[acc] {key}: axis {off:.1f} deg off the {hb} fist line" + (" - WARN over 5 deg: its clips will aim it elsewhere" if off > 5 else ""))
                 M = Matrix.Translation(palm) @ R @ Matrix.Scale(k, 4) @ Y @ Matrix.Translation(Vector((-gx, -gy, -gz)))
             elif sock in ("fist_r", "fist_l"):
                 # a closed fist generated as its own part (wave R1, Wenna): the body's open hand is cut away at rig time

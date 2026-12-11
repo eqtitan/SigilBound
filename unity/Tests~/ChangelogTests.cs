@@ -113,6 +113,7 @@ static class ImpactTests
         double real3 = Sigilbound.Core.Impact.HitStop(B, false, false, false, 3) / 3; // real seconds at 3x
         check(real3 < 0.07 && real3 > 0.07 * 0.5, "hit-stop: shorter in real time at 3x but still visible (speed^-0.55)");
         check(Sigilbound.Core.Impact.FamilyOf("lumen") == B && Sigilbound.Core.Impact.FamilyOf("kettle") == Sigilbound.Core.WeaponFamily.Unarmed && Sigilbound.Core.Impact.FamilyOf("odo") == Sigilbound.Core.WeaponFamily.Heavy, "impact: families from the hero's prop");
+        check(Sigilbound.Core.AnimStyle.HdAliasesFor("odo")["Run"] == "Walk_Loop", "anim: odo walks in battle (the jog buried his club in his chest, real build 47591744519)");
     }
 }
 
