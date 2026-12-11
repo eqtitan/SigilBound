@@ -160,7 +160,12 @@ Shader "Sigilbound/CharacterPainted"
                 // a back face is lit as the inside of the cloth, so its normal is flipped. With the default Cull Back every
                 // pixel is a front face and this changes nothing. The UV-derivative frame below follows n0, so the normal
                 // map flips with it.
-                float3 n0 = normalize(i.normalWS) * (frontFace ? 1.0 : -1.0);
+                // A back face whose own normal already faces the camera is cloth turned inside out by the skinning (two
+                // spring chains crossing fold the strip between them: Ilsabet's hip cloth, L264). Flipping that normal
+                // pointed it away, so the element rim lit the whole strip at full strength (flat salmon). Such a face
+                // keeps its normal. Front faces, and every pixel of a single-sided (Cull Back) hero, are unchanged.
+                float3 nG = normalize(i.normalWS);
+                float3 n0 = (frontFace || dot(nG, GetWorldSpaceNormalizeViewDir(i.positionWS)) > 0.0) ? nG : -nG;
                 // Tangent frame from the UV derivatives ("cotangent frame", PLAN step 154). The hero GLBs carry no
                 // TANGENT and glTFast makes none without a glTF material, so the mesh tangent was a constant: every
                 // normal map was applied turned by its UV island's angle. +X = +U, +Y = +V (the OpenGL convention

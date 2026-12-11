@@ -15,8 +15,8 @@ static class TwoSidedTests
         string sh = File.ReadAllText(Path.Combine(client, "Shaders", "SigilCharacterPainted.shader"));
         string ts = File.ReadAllText(Path.Combine(client, "TwoSided.cs"));
         string models = File.ReadAllText(Path.Combine(client, "HeroModels.cs"));
-        check(sh.Contains("Cull [_Cull]") && sh.Contains("bool frontFace : SV_IsFrontFace") && sh.Contains("normalize(i.normalWS) * (frontFace ? 1.0 : -1.0)"),
-            "two-sided: the hero shader's cull comes from the material and back faces get a flipped normal (no extra pass)");
+        check(sh.Contains("Cull [_Cull]") && sh.Contains("bool frontFace : SV_IsFrontFace") && sh.Contains("(frontFace || dot(nG, GetWorldSpaceNormalizeViewDir(i.positionWS)) > 0.0) ? nG : -nG"),
+            "two-sided: the hero shader's cull comes from the material and back faces get a flipped normal, except one already facing the camera (cloth folded inside out, L264; no extra pass)");
         check(ts.Contains("mat.SetFloat(CullId, (float)CullMode.Off)") && models.Contains("if (!cacheKey.StartsWith(\"titan|\")) TwoSided.Apply(e.Mat, id);"),
             "two-sided: listed heroes' materials draw both faces; the Titan keeps its single-sided glow seams");
         var path = Path.Combine(root, "Assets", "Resources", "TwoSided.txt");

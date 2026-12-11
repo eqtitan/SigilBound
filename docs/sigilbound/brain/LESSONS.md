@@ -2648,11 +2648,21 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Evidence: claude/regen-a-ilsabet, unity/Tools~/artgen/sources/ilsabet/closeup
 
 ## L263 - Near-black armour came out flesh pink in the real build: the element rim light is added on top of the paint
-- Status: open
+- Status: solved
 - Systems: hero-models, tooling
 - Symptom: in build 48817855661 a Flame hero in black plate had a pink lower back that read as bare skin, a pink forearm, and flat pink hip cloth whenever it swung. The offline pictures and every gate were clean.
 - Cause: SigilCharacterPainted adds the element colour x 0.7 on every surface that slopes away from the camera by more than about 60 degrees, whatever the paint under it. The battle camera looks down at 33 degrees, so a lower back or a lifted cloth panel is one large slope. Light paint hides it, black paint does not. The offline render has no rim.
-- Fix: proven in an offline replay, not yet in a real build. `_RimFrom` in the shader (default 0.5, so no other hero changes) and one row in HeroModels.RimOf: Ilsabet's rim starts at 0.72 with strength 0.3, a thin lit edge.
+- Fix: confirmed in build 48842616834 (lower back dark steel in Idle/Hit_Chest/Win/Flourish back, forearm dark in Win front); the lifted cloth stayed pink for another reason, see L264. `_RimFrom` in the shader (default 0.5, so no other hero changes) and one row in HeroModels.RimOf: Ilsabet's rim starts at 0.72 with strength 0.3, a thin lit edge.
 - Prevention: before a build, draw dark heroes with the rim formula at the tour camera (33 degrees up, azimuth 55 and -125) and look at the lower back, forearms and cloth. Dark Flame, Gale and Light heroes are the ones at risk; give them a RimOf row, do not repaint. And check that a mesh reader returned numbers before believing its "0% bad": my first normals check read an empty object and reported clean.
-- Related: L004, L261
+- Related: L004, L261, L264
 - Evidence: claude/regen-a-ilsabet, run 48817855661 frames Sig_Ilsabet_Idle back, Walk_Loop back 3, Sig_Ilsabet_Win front 5
+
+## L264 - Cloth folded inside out by two crossing spring chains was lit as facing away: flat salmon strips
+- Status: open
+- Systems: hero-models, rig-runtime
+- Symptom: in build 48842616834 Ilsabet's armour was fixed (L263) but strips of her hip cloth still went flat salmon when they swung: Walk back, Run front trailing flaps, the knee fold in Hit_Kneel. Softening the rim only shrank them.
+- Cause: every one of those triangles is weighted across two neighbouring spring chains (sb_0+sb_1, sb_1+sb_2). When the chains swing across each other the strip between them folds inside out (up to 240 cloth triangles whose winding no longer matches their normals in a Jog frame; 0 at rest). The camera then sees a back face whose normal already faces it, the two-sided shader flipped it away, and a normal facing away gets the full element rim and no proper light. An offline render marking back faces whose flipped normal faces away lands exactly on the build's salmon strips.
+- Fix: SigilCharacterPainted keeps the normal of a back face that already faces the camera (front faces and single-sided heroes unchanged). Offline: 141-530 facing-away cloth pixels per pose -> 0. Not yet confirmed in a real build. The fold itself is still there; a chain-to-chain spacing constraint would remove it (gear-physics).
+- Prevention: for a two-sided hero, count posed triangles whose winding disagrees with their skinned normals (shot of a dump, not the rest pose) and render back faces in a marked colour at the tour camera before a build. When a fault survives a fix that should have removed it, measure again instead of turning the same knob further.
+- Related: L263, L039, L261
+- Evidence: claude/regen-a-ilsabet, run 48842616834 frames Run front 4-5, Walk_Loop back 1-3, Hit_Kneel front 2-3
