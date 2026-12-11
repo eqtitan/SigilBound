@@ -40,14 +40,14 @@ hot = np.clip(1 - np.hypot((xx - 0.71) / 0.09, (yy - 0.5) / 0.5), 0, 1); spot = 
 coal = np.array([60, 16, 6]) + (spot * (0.4 + hot))[..., None] * np.array([215, 120, 30]); a = np.where((xx > 0.61)[..., None] & (xx < 0.81)[..., None], coal, a)
 v = 1 - yy; stops = [(0, (255, 226, 120)), (0.35, (255, 176, 48)), (0.7, (250, 112, 20)), (1, (206, 52, 8))]                               # flames, x 0.82 .. 1
 fl = np.stack([np.interp(v, [s[0] for s in stops], [s[1][i] for s in stops]) for i in range(3)], -1); a = np.where((xx >= 0.81)[..., None], fl, a)
-bm = bmesh.new(); uvl = bm.loops.layers.uv.new("UVMap"); H, N = 0.80, 8; h = H / N
+bm = bmesh.new(); uvl = bm.loops.layers.uv.new("UVMap"); H, N = 0.62, 6; h = H / N
 for i in range(N):
     w = 0.160 - 0.036 * i / N if i < N - 1 else 0.162; dx, dy = random.uniform(-0.006, 0.006), random.uniform(-0.006, 0.006); z0, z1 = i * h, (i + 1) * h - (0.004 if i < N - 1 else 0); b_ = 0.008
     ring = lambda w_, z: [bm.verts.new((dx + sx * w_, dy + sy * w_, z)) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
     rs = [ring(w - b_, z0), ring(w, z0 + b_), ring(w, z1 - b_), ring(w - b_, z1)]; v0, v1 = i / rows, (i + 1) / rows
     for (ra, va), (rb, vb) in zip(zip(rs, (v0, v0 + .01, v1 - .01, v1)), list(zip(rs, (v0, v0 + .01, v1 - .01, v1)))[1:]):
         for k in range(4): quad(bm, uvl, [ra[k], ra[(k + 1) % 4], rb[(k + 1) % 4], rb[k]], [(0.005 + 0.59 * ((k % 2) / 2), va), (0.005 + 0.59 * ((k % 2) + 1) / 2, va), (0.005 + 0.59 * ((k % 2) + 1) / 2, vb), (0.005 + 0.59 * (k % 2) / 2, vb)])
-    quad(bm, uvl, rs[0][::-1], [(0.1, 0.02), (0.2, 0.02), (0.2, 0.03), (0.1, 0.03)])
+    quad(bm, uvl, rs[0][::-1], [(0.01, 0.0), (0.29, 0.0), (0.29, 0.25), (0.01, 0.25)])
     if i < N - 1: quad(bm, uvl, rs[3], [(0.1, 0.02), (0.2, 0.02), (0.2, 0.03), (0.1, 0.03)]); continue
     lip = ring(0.112, z1); pit = ring(0.104, z1 - 0.035)
     for k in range(4):

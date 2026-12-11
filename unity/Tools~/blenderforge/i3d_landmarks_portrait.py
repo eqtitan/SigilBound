@@ -676,7 +676,7 @@ BATCH["morwenna"] = {**_STD,
     # her hair rests on her back: all on the head, it stuck out behind like a board when she bowed
     "blend": [("spine_03", lambda p: 0.8 * _ramp(1.60 - p.z, 0.0, 0.09), lambda p: p.y > 0.06 and 1.42 < p.z < 1.60 and abs(p.x) < 0.15)]}
 BATCH["obrecht"] = {**_STD,
-    "tear": 99.0, "split_limbs": False, "fill_holes": False, "arm_reach": None, "max_tris": 12000, "glow_hue": (8, 45),
+    "tear": 99.0, "split_limbs": False, "fill_holes": False, "arm_reach": None, "max_tris": 12000, "blunt_toes": True, "glow_hue": (8, 45),
     # rebuilt from his card 2026-12-11: one solid golem body; joints read off the raw model's front and side pictures
     "joints": {**_libspine((0.86, 0.97, 1.10, 1.25, 1.50, 1.57, 1.85), 0.08, pelvis=16.4),
                **_limbs((0.42, 0.057, 1.43), (0.60, 0.06, 1.175), (0.715, 0.0, 0.885), (0.70, -0.02, 0.60),

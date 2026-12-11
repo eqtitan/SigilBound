@@ -2682,6 +2682,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Fix: stone_joints.py (BATCH[...]["stones"]) cuts each limb at its seam, closes both sides with a dark dome, and gives each piece one bone: 10 of 10 poses, tear 20, where his old model measured 5,042. fal_trellis.py refuses a picture that is under 5 % opaque.
 - Also: domes closed with the cut edge's own picture points showed specks of the whole atlas, because those points lie on many islands. New faces need their own small patch of the picture.
 - Also: an install that copies only the mesh and albedo leaves the OLD glow and metal maps on the new layout. Copy all maps, and look at the glow map: the first one lit the bricks of his chimney.
+- Also: every number passed, yet the first reviewer failed him 6/10 on what only the back and kneel views show: a dark blurred back, thin toes that read as spikes, the shin's dome through the sole, a chimney hanging off his back. Look at back, kneel and fall large before calling a reviewer.
 - Prevention: before rigging, ask what the body is made of. Stone, plate and wood are pieces on single bones. Look at every input picture before a paid call.
 - Related: L264, L261, L241, L008
 - Evidence: unity/Tools~/blenderforge/stone_joints.py; unity/Tools~/blenderforge/build_obrecht.sh; unity/Tools~/artgen/fal_trellis.py

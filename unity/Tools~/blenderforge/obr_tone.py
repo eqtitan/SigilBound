@@ -21,14 +21,33 @@ uv = h.UV[F] * [W, H]; b = np.array([[.34, .33, .33], [.6, .2, .2], [.2, .6, .2]
 L = a.mean(2)[y, x]; k = 1 - hot[y, x]; P = V[F]; area = np.linalg.norm(np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]), axis=1) / 2
 num = np.bincount(wid[F].ravel(), ((L * k).sum(1) / 7 * area).repeat(3), n); den = np.bincount(wid[F].ravel(), (k.sum(1) / 7 * area).repeat(3), n) + 1e-12
 E = np.unique(np.sort(np.r_[wid[F[:, [0, 1]]], wid[F[:, [1, 2]]], wid[F[:, [2, 0]]]], 1), axis=0); deg = np.bincount(E.ravel(), minlength=n) + 1
-for _ in range(40):
+for _ in range(14):
     q = lambda v: (v + np.bincount(E[:, 0], v[E[:, 1]], n) + np.bincount(E[:, 1], v[E[:, 0]], n)) / deg
     num, den = q(num), q(den)
-low = (num / den).clip(6); gain = (86 / low).clip(0.5, 8.0)
-im = Image.new("F", (W, H), 0); d = ImageDraw.Draw(im); gv = gain[wid]                                                  # each triangle's gain, then blurred: no facet edges
-for t in F: d.polygon([(h.UV[i, 0] * W, h.UV[i, 1] * H) for i in t], fill=float(gv[t].mean()))
-g = np.asarray(im).copy(); m = (g > 0).astype(float); bl = lambda v: box(box(v))
-g = bl(g) / np.maximum(bl(m), 1e-3); g[bl(m) < 1e-3] = 1
-lum = a.mean(2, keepdims=True); grey = (lum * 0.75 + a * 0.25) * g[..., None] * np.array([1.05, 1.0, 0.95]); grey = np.where(grey > 100, 100 + (grey - 100) * 0.4, grey)
+low = (num / den).clip(6); LV = 88.0
+# every texel's place on the body, and its light level (then a few pixels past the edge of each island)
+pos = np.zeros((H, W, 3), "float32"); lev = np.zeros((H, W), "float32"); got = np.zeros((H, W), bool); lv = low[wid]
+for t in F:
+    q = h.UV[t] * [W, H]; x0, y0 = np.maximum(np.floor(q.min(0)).astype(int), 0); x1, y1 = np.ceil(q.max(0)).astype(int); x1, y1 = min(x1, W - 1), min(y1, H - 1)
+    e = (q[1, 0] - q[0, 0]) * (q[2, 1] - q[0, 1]) - (q[1, 1] - q[0, 1]) * (q[2, 0] - q[0, 0])
+    if abs(e) < 1e-9 or x1 < x0 or y1 < y0: continue
+    X, Y = np.meshgrid(np.arange(x0, x1 + 1) + .5, np.arange(y0, y1 + 1) + .5)
+    u = ((X - q[0, 0]) * (q[2, 1] - q[0, 1]) - (Y - q[0, 1]) * (q[2, 0] - q[0, 0])) / e; w = ((q[1, 0] - q[0, 0]) * (Y - q[0, 1]) - (q[1, 1] - q[0, 1]) * (X - q[0, 0])) / e
+    m = (u > -.05) & (w > -.05) & (u + w < 1.05); yy, xx = np.nonzero(m); u, w = u[m][:, None], w[m][:, None]; yy += y0; xx += x0
+    pos[yy, xx] = V[t[0]] * (1 - u - w) + V[t[1]] * u + V[t[2]] * w; lev[yy, xx] = (lv[t[0]] * (1 - u - w) + lv[t[1]] * u + lv[t[2]] * w)[:, 0]; got[yy, xx] = True
+from scipy import ndimage as nd; from scipy.spatial import cKDTree
+far, (iy, ix) = nd.distance_transform_edt(~got, return_indices=True); use = far < 8; pos, lev = pos[iy, ix], np.where(use, lev[iy, ix], 88)
+rng = np.random.default_rng(3); p = pos[use]
+def noise(cell):
+    g = rng.random((64, 64, 64)); return nd.map_coordinates(g, (p / cell).T % 63, order=1, mode="wrap") - 0.5
+grain = 1 + 0.26 * noise(0.07) + 0.22 * noise(0.022) + 0.16 * noise(0.008)
+# cracked plates where the generator painted only a dark blur: cells of about 17 cm, their borders a little wavy
+lo, hi = V.min(0), V.max(0); n_ = int(np.prod(hi - lo + .2) / .17 ** 3); tree = cKDTree(rng.random((n_, 3)) * (hi - lo + .2) + lo - .1)
+d, _ = tree.query(p + np.stack([noise(0.05) for _ in range(3)], 1) * 0.035, k=2); gap = d[:, 1] - d[:, 0]
+dark = np.clip((34 - lev[use]) / 12, 0, 1); line = np.clip(1 - gap / 0.011, 0, 1); rim = np.clip(1 - np.abs(gap - 0.019) / 0.009, 0, 1)
+plate = (1 + 0.35 * dark) * (1 + dark * (0.22 * (rng.random(n_)[_[:, 0]] - 0.5) - 0.62 * line + 0.16 * rim))
+lum = a.mean(2); r = (lum / lev).clip(0.25, 1.9); pw = np.ones((H, W)); pw[use] = 1 - 0.5 * dark; g = LV * r ** pw; g[use] *= grain * plate
+g = np.where(g > 118, 118 + (g - 118) * 0.45, g)[..., None]; grey = (g * 0.8 + a * (LV / lev)[..., None].clip(0, 4) * 0.2) * np.array([1.04, 1.0, 0.96])
+gain = LV / low
 sw = os.path.join(os.path.dirname(os.path.abspath(alb)), "joint_paint.txt"); x, y, s = map(int, open(sw).read().split()); keep = a[y:y + s, x:x + s].copy()   # the joints' dark paint (stone_joints.paint)
 out = grey * (1 - hot[..., None]) + np.stack([a[..., 0] * 1.35 + 30, a[..., 1] * 1.5 + 12, a[..., 2]], -1) * hot[..., None]; out[y:y + s, x:x + s] = keep; Image.fromarray(out.clip(0, 255).astype("uint8")).save(alb, quality=94); print(f"[obr] stone gain {gain.min():.2f} .. {gain.max():.2f}, light level was {np.percentile(low, 5):.0f} .. {np.percentile(low, 95):.0f}")

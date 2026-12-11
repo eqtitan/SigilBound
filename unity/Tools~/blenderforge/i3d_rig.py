@@ -93,6 +93,7 @@ def main():
     # "armpits": metres under the shoulder joint - the sleeve fused to the ribs is cut free up to there and both sides closed
     if L.get("armpits"): armpits.cut(body, L["joints"]["shoulder_l"], L["joints"]["elbow_l"], under=L["armpits"])
     # "stones": a golem cut into solid pieces at its joints (stone_joints.py)
+    if L.get("blunt_toes"): stone_joints.blunt_toes(body)
     if L.get("stones"): stone_joints.cut(body, L["stones"], L["joints"])
     # "fists_a": (knuckle, second) - closed fists for an A-POSE body whose open hands hang down (Silas, regen-b 2026-12-05:
     # the key lay on the knuckles of an open hand; Kettle's "fists" step on aaa/kettle-portrait folds T-pose hands in the XZ

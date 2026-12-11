@@ -10,6 +10,21 @@ from mathutils import Vector
 BONES = {"shoulder": "upperarm", "elbow": "lowerarm", "wrist": "hand", "hip": "thigh", "knee": "calf", "ankle": "foot"}
 
 
+def blunt_toes(ob, h=0.13, y0=-0.05, y1=-0.20, below=0.22):
+    """Feet that run out to a thin edge read as spikes when the hero kneels: the front of each foot is raised to a thick round toe (metres)."""
+    me = ob.data; mw = ob.matrix_world; mi = mw.inverted(); P = [mw @ v.co for v in me.vertices]
+    for side in (1, -1):
+        ix = [i for i, p in enumerate(P) if p.x * side > 0 and p.z < below and p.y < y0]; tip = min(P[i].y for i in ix); top = {}
+        for i in ix: k = int((y0 - P[i].y) / 0.02); top[k] = max(top.get(k, 0.01), P[i].z)
+        n = max(top) + 1; t = [top.get(k) or top[min(top, key=lambda q: abs(q - k))] for k in range(n)]
+        want = lambda y: h if y > y1 else h * math.sqrt(max(0.0, 1 - ((y1 - y) / (y1 - tip + 0.012)) ** 2))
+        s = [min(3.0, max(1.0, want(y0 - 0.02 * (k + 0.5)) / t[k])) for k in range(n)]; s = [(s[max(k - 1, 0)] + 2 * s[k] + s[min(k + 1, n - 1)]) / 4 for k in range(n)]
+        for i in ix:
+            f = (y0 - P[i].y) / 0.02 - 0.5; a = min(max(int(f), 0), n - 1); b = min(a + 1, n - 1); q = min(max(f - a, 0.0), 1.0); e = min(1.0, (y0 - P[i].y) / 0.05)
+            me.vertices[i].co = mi @ Vector((P[i].x, P[i].y, P[i].z * (1 + (s[a] * (1 - q) + s[b] * q - 1) * e)))
+    me.update()
+
+
 def cut(ob, stones, joints, round_=0.8, rings=2):
     mw = ob.matrix_world; mi = mw.inverted(); bm = bmesh.new(); bm.from_mesh(ob.data); bm.transform(mw); uvl = bm.loops.layers.uv.active; dome = bm.faces.layers.int.new("sj_dome")
     for joint, pt, nrm, test in stones:
@@ -35,7 +50,7 @@ def cut(ob, stones, joints, round_=0.8, rings=2):
                 c = sum((v.co for v in ring), Vector()) / len(ring); r = sum((v.co - c).length for v in ring) / len(ring)
                 f0 = loop[0].link_faces[0]; out = -1 if (f0.calc_center_median() - p0).dot(no) > 0 else 1   # the dome points away from its own piece
                 if r < 0.02: round_h = 0.0
-                else: round_h = r * round_
+                else: round_h = r * (0.2 if joint == "ankle" else round_)   # a foot is thinner than the shin: a full ball came out through the sole
                 # the dome's paint is its own dark swatch (paint(), below): the ring's points lie on many islands of the picture, and
                 # faces between them would show everything that lies between the islands
                 nr = len(ring); uc = Vector((0.5, 0.5)); disc = lambda q, rr: uc + Vector((math.cos(2 * math.pi * q / nr), math.sin(2 * math.pi * q / nr))) * (0.45 * rr)
@@ -105,7 +120,7 @@ def bind(ob, stones, joints):
     print(f"[stones] {len(comp)} pieces, each on one bone: {' '.join(sorted(got))}"); assert sorted(got) == sorted(seg), "a piece is missing or double"
 
 
-def paint(ob, im, color=(40, 34, 31), cells=3):
+def paint(ob, im, color=(56, 50, 46), cells=3):
     """The domes' paint: a dark stone swatch in an unused square of the picture. Returns its box (x, y, size)."""
     from PIL import Image, ImageDraw
     me = ob.data; uv = me.uv_layers.active.data; tag = me.attributes["sj_dome"].data; W, H = im.size; cov = Image.new("L", (W // 8, H // 8), 0); dr = ImageDraw.Draw(cov)

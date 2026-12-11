@@ -13,7 +13,7 @@ W="$(wp "${2:-$(mktemp -d)}")"; mkdir -p "$W/p0" "$W/prep" "$W/rig" "$W/acc" "$W
 rm -f "$W/rig/${H}_glow.png"
 "$SPY" "$HERE/obr_tone.py" "$W/rig/$H.glb" "$W/rig/${H}_albedo.jpg" stone
 "$PY" "$HERE/accessory_attach.py" -- "$W/rig/$H.glb" "$W/acc" obrecht "$P/obr_chimney.glb:back" "$P/obr_poker.glb:hand_r" \
-  --size obr_chimney=1.12 --side obr_chimney=-0.20 --lift obr_chimney=0.42 --fwd obr_chimney=-0.20 --pitch obr_chimney=-12 --tris obr_chimney=1500 \
+  --size obr_chimney=0.92 --side obr_chimney=-0.20 --lift obr_chimney=0.50 --fwd obr_chimney=-0.25 --pitch obr_chimney=-12 --tris obr_chimney=1500 \
   --size obr_poker=1.62 --grip obr_poker=0.15 --side obr_poker=0.06 --tris obr_poker=1000 | grep '^\[acc\]'
 cp "$W/acc/$H.glb" "$W/acc/${H}_albedo.jpg" "$W/final/"; cd "$M"
 "$SPY" "$HERE/obr_tone.py" "$W/final/$H.glb" "$W/final/${H}_albedo.jpg" glow "$W/final/${H}_glow.png"
