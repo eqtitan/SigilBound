@@ -2616,3 +2616,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: run cape_poke.mjs over the hero's own clips before a cape goes to a build; look at the cape top from behind and above, not only from eye height.
 - Related: L257
 - Evidence: gear-physics/real-48724020795-faults.jpg in the shared notes; unity/Tools~/models/cape_poke.mjs
+
+## L260 - A skin web in an offline strike picture was not there in the real game
+- Status: solved
+- Systems: hero-models, qa
+- Symptom: Odo scored 3 of 10 on the body-only ten-pose gate, and an offline render of his own strike (Sword_Attack 0.375) showed arm and back as one sheet of skin, 8.9 % of triangles stretched.
+- Cause: his trunk joints are up to 19 degrees off the clip library. The offline tools play the raw clip on that rig; the game re-expresses each clip per bone (RigExtras). With library-like trunk joints the offline pose moved toward the game's, which points the same way; not proven further.
+- Fix: none to the model. All six captured moments of the strike in real build 48719247864, front and back, show arm, armpit and back apart. Cutting the armpits and softening the weights were tried in scratch: 8.9 to 8.3 % at best, with a ragged seam or a small hole, so nothing was installed.
+- Prevention: for a hero that fails the trunk alignment, compare an offline stretch finding with the real-build frames of the same clip before repairing. Judge the worst frames of the clips the hero really plays, not the gate number alone.
+- Related: L258
+- Evidence: real build 48719247864, clip-odo-back-Sword_Attack-0 to 5
