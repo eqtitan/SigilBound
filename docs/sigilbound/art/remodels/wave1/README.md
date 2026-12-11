@@ -65,3 +65,9 @@ Kettle's new model lost his long stringy hair and his face under a wide low hat 
 and physics entries removed); Hask, Pell, Ysolde, Wren and Mira ship as approved. His rebuild (T-pose body with long hair and a
 tall hat) continues on aaa/remodel-r1b: sources/kettle/kettle_body_v3.*, and the notes kettle-mira-portrait-match.md.
 Mira was checked too: brown ponytail as on her card; the teal hair is main's old model.
+
+## Held back from art stage 1 (2026-12-11)
+Hask, Pell and Mira ship with main's models again (both gates of run 48819063030). Pell's fallen body sinks 86% into the floor (main 17%);
+Mira throws loose scraps and her shield forearm breaks in Sword_Attack and Death01; the ground shows through Hask's waist in Sword_Attack.
+The new models are in git at ce16c970 (heroes_hd, plus the overrides, face_rig, face_lock, tear_baseline and BodyColliderData lines); their
+sources stay in `unity/Tools~/artgen/sources/`. Pell returns with the sunk-body fix (#222), Mira and Hask after a repair.

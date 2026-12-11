@@ -68,12 +68,11 @@ fix: Dunstan's shield is smaller and strapped flat to the middle of his forearm,
 fix: Marrow, Fennick, Astrid and Caspian are rebuilt from their portraits: no more torn chests, sliced arms or shards flying off when they move.
 fix: Fennick's rocket pack and Astrid's wings sit on their backs as solid pieces, and Astrid's wings sway as she moves.
 fix: Marrow's broken pillar, Caspian's trident and Fennick's firework pole are held firmly in their hands.
-fix: Hask's and Mira's shields are strapped to the outside of their forearms, facing out, instead of hanging flat under the hand.
 
-## 2026-12-11 | Five heroes remade from their portraits
-new: Hask, Pell, Ysolde, Wren and Mira are rebuilt from their portraits with far more detail, and their faces blink.
-change: Ysolde fights with two chain flails and Mira with her scallop shield, as on their cards.
-fix: Their weapons and shields stay in their hands, and Mira's long coat no longer tears between her legs.
+## 2026-12-11 | Ysolde and Wren remade from their portraits
+new: Ysolde and Wren are rebuilt from their portraits with far more detail, and their faces blink.
+change: Ysolde fights with two chain flails, as on her card.
+fix: Their weapons stay in their hands.
 
 ## 2026-12-11 | Brighter battles and a new Sigil Forge
 change: Battles have a bright, warm key light, real shadows and a lighter floor, so heroes stand out.

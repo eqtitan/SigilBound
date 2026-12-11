@@ -8,8 +8,6 @@
  "caspian": {"cx": 0, "cy": 0.15, "rx": 0.1, "ry": 0.1, "auto_cx": false, "mode": "avg"},
  "wenna": {"cx": 0.02, "cy": 0.17, "rx": 0.1, "ry": 0.1, "mode": "avg"},
  "lune": {"cx": -0.02, "cy": 0.06, "rx": 0.11, "ry": 0.11, "mode": "avg"},
- "hask": {"cx": 0, "cy": 0.06, "rx": 0.07, "ry": 0.08, "auto_cx": false, "mode": "head"},
- "pell": {"cx": 0, "cy": 0.06, "rx": 0.07, "ry": 0.08, "auto_cx": false, "mode": "avg"},
  "ysolde": {"cx": 0, "cy": 0.07, "rx": 0.07, "ry": 0.08, "auto_cx": false, "mode": "avg"},
  "augustin": {
   "cx": 0.0,
@@ -227,7 +225,7 @@
  "liora": {},
  "lyra": {},
  "marisol": {},
- "mira": {"cx": 0, "cy": 0.07, "rx": 0.07, "ry": 0.08, "auto_cx": false, "mode": "avg"},
+ "mira": {},
  "morag": {},
  "morwenna": {},
  "nerys": {},

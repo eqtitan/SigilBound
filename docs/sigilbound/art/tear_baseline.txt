@@ -131,7 +131,7 @@ greta area=96 loose=0 still=62 sunk=15 float=0 holes=3305
 grimsby area=560 loose=0 still=61 sunk=20 float=100 holes=3127
 hale area=548 loose=0 still=44 sunk=23 float=0 holes=2965
 hartwin area=12478 loose=0 still=0 sunk=80 float=869 holes=2685
-hask area=1447 loose=13 still=0 sunk=61 float=21 holes=1024
+hask area=464 loose=0 still=0 sunk=11 float=16 holes=8062
 hendrick area=551 loose=0 still=0 sunk=20 float=43 holes=15760
 hettie area=96 loose=0 still=0 sunk=15 float=0 holes=3178
 hilde area=565 loose=0 still=0 sunk=25 float=40 holes=9470
@@ -168,7 +168,7 @@ malachar area=663 loose=0 still=0 sunk=14 float=128 holes=5697
 marisol area=120 loose=0 still=0 sunk=17 float=0 holes=4207
 marrow area=1546 loose=0 still=0 sunk=70 float=0 holes=0
 merrit area=312 loose=0 still=50 sunk=14 float=0 holes=4392
-mira area=244 loose=0 still=0 sunk=46 float=858 holes=380
+mira area=30 loose=19 still=289 sunk=19 float=88 holes=13948
 morag area=96 loose=0 still=0 sunk=15 float=143 holes=3153
 morvoren area=2845 loose=229 still=0 sunk=68 float=332 holes=1800
 morwenna area=1955 loose=0 still=0 sunk=22 float=0 holes=6547
@@ -187,7 +187,7 @@ oriel area=445 loose=0 still=0 sunk=16 float=144 holes=6359
 orla area=935 loose=0 still=0 sunk=20 float=0 holes=6148
 oswin area=464 loose=0 still=0 sunk=11 float=0 holes=6964
 ottavia area=334 loose=0 still=0 sunk=22 float=0 holes=3475
-pell area=32 loose=0 still=0 sunk=86 float=0 holes=33
+pell area=559 loose=0 still=41 sunk=17 float=38 holes=3349
 pernille area=96 loose=0 still=0 sunk=13 float=0 holes=3154
 perpetua area=1792 loose=511 still=0 sunk=71 float=296 holes=997
 perrin area=411 loose=0 still=51 sunk=13 float=0 holes=8904
