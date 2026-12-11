@@ -60,3 +60,4 @@ paint --box=0.55,0.83,1.15,1.45,-0.2,0.1 --box=-0.83,-0.55,1.15,1.45,-0.2,0.1 --
 paint --box=0.68,0.83,1.15,1.45,-0.2,0.1 --box=-0.83,-0.68,1.15,1.45,-0.2,0.1 --lum 62 --sat 1.1 --to 82,47,27
 paint --box=-0.29,-0.06,0.69,0.87,-0.25,0.03 --lum 35 --tint 0.12 --to 119,48,19   # lilac patch, back of the right hip
 node bake-maps.mjs $H1 --force | tail -1
+node forearm_twist.mjs $H1 | tail -1   # last: twist bones, so the right sleeve keeps its width in Sword_Attack (pinched to a point in run 48720522687)
