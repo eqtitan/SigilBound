@@ -42,9 +42,12 @@ upd = lambda: bpy.context.view_layer.update()
 NEW = []
 
 # ------------------------------------------------------------------ pose helpers (as make_clips.py)
+_level = {"l": 0.0, "r": 0.0}   # where each foot's floor is in this pose, above (+) or below the clip skeleton's (kneel_r drop/lift)
+_levels = {}                    # key frame -> its levels, read by _plant
 def reset():
     for pb in arm.pose.bones: pb.rotation_mode = "QUATERNION"; pb.matrix_basis = Matrix()
     if "_feet" in globals(): _feet.clear()
+    _level.update(l=0.0, r=0.0)
     upd()
 
 def head(bone): return mw @ arm.pose.bones[bone].head
@@ -85,6 +88,7 @@ def move(bone, delta):
 # one before it, so a turn goes on the way it started as long as its keys are under 180 degrees apart.
 _last = {}
 def key(frame):
+    _levels[frame] = dict(_level)
     for pb in arm.pose.bones:
         q = pb.rotation_quaternion.copy()
         if pb.name in _last and q.dot(_last[pb.name]) < 0: q.negate(); pb.rotation_quaternion = q
@@ -93,7 +97,7 @@ def key(frame):
         if pb.name == "pelvis": pb.keyframe_insert("location", frame=frame, group=pb.name)
 
 def new_action(name):
-    _last.clear()
+    _last.clear(); _levels.clear()
     act = bpy.data.actions.new(name); arm.animation_data.action = act; NEW.append(name); return act
 
 def finish():
@@ -106,11 +110,15 @@ LEG = ("thigh_", "calf_", "foot_")
 def _plant(tol=0.004):
     act = arm.animation_data.action; sc = bpy.context.scene
     f0, f1 = (int(round(v)) for v in act.frame_range); poses, worst = {}, 0.0
+    keys = sorted(_levels)
+    def level(f, s):
+        a = max(k for k in keys if k <= f); b = min(k for k in keys if k >= f)
+        return _levels[a][s] + (_levels[b][s] - _levels[a][s]) * ((f - a) / (b - a) if b > a else 0)
     for f in range(f0, f1 + 1):
         sc.frame_set(f); upd()
         for s in "lr":
             hip, knee, ank, ball = (head(b + s) for b in ("thigh_", "calf_", "foot_", "ball_"))
-            sink = max(FOOT0[s].z - ank.z, BALL0[s] - ball.z)
+            sink = max(FOOT0[s].z - ank.z, BALL0[s] - ball.z) + level(f, s)
             if sink > tol:
                 worst = max(worst, sink); fd = ball - ank; tgt = ank + Vector((0, 0, sink)); L1, L2 = LEN[s]
                 d = tgt - hip; dist = min(d.length, (L1 + L2) * 0.999); dn = d.normalized()
@@ -204,12 +212,15 @@ def airborne(z=0.5, ahead=0.0, tuck=0.6):
     aim("foot_l", V(0, -0.2, -1)); aim("foot_r", V(0, -0.1, -1))
     move("pelvis", Vector((0, -ahead, z)))
 
-def kneel_r(ahead=0.0, out=0.0):
-    """Right knee down, left foot planted forward (not for gowned heroes). out: the knee set wider to her right (room for a tail)."""
+def kneel_r(ahead=0.0, out=0.0, drop=0.0, lift=0.0):
+    """Right knee down, left foot planted forward (not for gowned heroes). out: the knee set wider to her right (room for a tail).
+    drop, lift: for a body whose legs are not the skeleton's lengths (floor_check.mjs on its mesh): the hips lower by drop to
+    bring a hanging knee down, the planted foot higher by lift."""
     _feet.clear()
     aim("thigh_r", V(-0.05 - out, 0.12, -1)); aim("calf_r", V(0, 1, -0.04)); aim("foot_r", V(0, 0.9, -0.3))
-    kn = head("calf_r"); move("pelvis", Vector((0, REST_KNEE_Y + 0.05 - kn.y - ahead, GROUND_KNEE - kn.z)))
-    _feet["l"] = (FOOT0["l"] + Vector((0.08, -0.42 - ahead, 0)), 0.0); _solve("l")
+    kn = head("calf_r"); move("pelvis", Vector((0, REST_KNEE_Y + 0.05 - kn.y - ahead, GROUND_KNEE - kn.z - drop)))
+    _level.update(l=lift, r=-drop)
+    _feet["l"] = (FOOT0["l"] + Vector((0.08, -0.42 - ahead, lift)), 0.0); _solve("l")
 
 def arm_to(side, upper, lower):
     aim("upperarm_" + side, upper); aim("lowerarm_" + side, lower)
@@ -351,12 +362,13 @@ finish()
 # ---- Ripen (form 1 support ultimate): down to one knee, the pomegranate pressed to the earth, then a surge of life in
 # two beats (a half rise, then up onto her toes), the pomegranate arm higher than the open one, the hold breathing,
 # the free arm leading the way down. Release 20/42 (0.67 s). The ignition follows it.
+ASH_KNEEL = dict(drop=0.12, lift=0.08)   # her body: the knee hung 13 cm up and the planted foot stood 6 cm under the floor
 new_action("Sig_Ashmira_Ripen")
 ash_warden(); key(0)
-reset(); kneel_r(); lean(26); nod(20)
+reset(); kneel_r(**ASH_KNEEL); lean(26); nod(20)
 arm_to("r", V(-0.25, -0.55, -1), V(-0.05, -0.35, -1)); arm_to("l", V(0.3, -0.6, -0.75), V(0, -0.4, -0.9))
 finish_pose(); key(7)
-reset(); kneel_r(); lean(30); nod(24); arm_to("r", V(-0.2, -0.6, -1), V(0, -0.3, -1)); arm_to("l", V(0.25, -0.65, -0.7), V(0, -0.35, -0.9))
+reset(); kneel_r(**ASH_KNEEL); lean(30); nod(24); arm_to("r", V(-0.2, -0.6, -1), V(0, -0.3, -1)); arm_to("l", V(0.25, -0.65, -0.7), V(0, -0.35, -0.9))
 finish_pose(); key(13)
 reset(); crouch(0.2, 0.0, 0.1); lean(8); nod(2); arm_to("r", V(-0.9, -0.3, 0.1), V(-0.75, -0.3, 0.45)); arm_to("l", V(0.6, -0.5, -0.25), V(0.5, -0.6, 0.1))
 finish_pose(); key(17)
@@ -487,7 +499,7 @@ finish_pose(weapon_l=True); key(14)
 reset(); pyre_air(0.5, 0.22, 20)
 arm_to("r", V(-0.12, 0.35, 1), V(0.2, 0.35, 0.95)); point_weapon("r", V(0, 0.1, -1)); arm_to("l", V(0.12, 0.35, 1), V(-0.2, 0.35, 0.95))
 finish_pose(weapon_l=True); key(18)
-reset(); kneel_r(0.35, out=0.22); lean(34); nod(14)     # knee set wide: her tail (behind the left leg) looped under this knee in the real build
+reset(); kneel_r(0.35, out=0.22, **ASH_KNEEL); lean(34); nod(14)     # knee set wide: her tail (behind the left leg) looped under this knee in the real build
 arm_to("r", V(-0.08, -1, -0.45), V(0.05, -0.85, -0.6)); point_weapon("r", V(0, -0.35, -1)); arm_to("l", V(0.08, -1, -0.45), V(-0.05, -0.85, -0.6))
 finish_pose(weapon_l=True); key(22)                                                                       # impact
 key(28)
