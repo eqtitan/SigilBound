@@ -50,9 +50,11 @@ export function stretch(pos) {
     let worst = 0, k0 = 1; for (let e = 0; e < 3; e++) { if (rl[t + e] < 1e-5) continue; const k = Math.max(el(pos, tri[t + e], tri[t + (e + 1) % 3]) / rl[t + e], 1e-4); if (Math.abs(Math.log(k)) > worst) { worst = Math.abs(Math.log(k)); k0 = k; } }
     if (k0 > 1.8 || k0 < .45) { bad++; const n = h.names[h.joints[dom[tri[t]]]]; own[n] = (own[n] || 0) + 1; }
   }
-  return { pct: bad / (tri.length / 3) * 100, own: Object.entries(own).sort((a, b) => b[1] - a[1]).slice(0, 3).map((x) => x.join(" ")).join(", ") };
+  const pc = (re) => Object.entries(own).filter(([n]) => re.test(n)).reduce((x, [, c]) => x + c, 0) / (tri.length / 3) * 100;
+  return { pct: bad / (tri.length / 3) * 100, arm: pc(/^(upperarm|clavicle|lowerarm|hand|spine_03)/), leg: pc(/^(thigh|calf|foot|ball|pelvis|spine_01)/), own: Object.entries(own).sort((a, b) => b[1] - a[1]).slice(0, 3).map((x) => x.join(" ")).join(", ") };
 }
 const lift = (w, s) => { const f = frame(w); return Math.acos(Math.max(-1, Math.min(1, dot(unit(sub(at(w, "lowerarm_" + s), at(w, "upperarm_" + s))), mul(f.up, -1))))) * 180 / Math.PI; };
+const thigh = (w, s) => { const f = frame(w); return Math.acos(Math.max(-1, Math.min(1, dot(unit(sub(at(w, "calf_" + s), at(w, "thigh_" + s))), mul(f.up, -1))))) * 180 / Math.PI; };   // 0 = straight down the trunk, 90 = level with the hip
 // the game's clamp
 const cs = fs.readFileSync(path.join(HERE, "..", "..", "Assets", "Sigilbound", "Core", "Rig", "BodyColliderData.cs"), "utf8");
 const names = cs.match(/Names = new List<string> \{([^}]*)\}/)[1].match(/[a-z_]+/g), rad = (cs.match(new RegExp(`\\["${id}"\\] = new\\[\\] \\{([^}]*)\\}`)) || [])[1]?.match(/[\d.]+/g).map(Number);
@@ -65,12 +67,12 @@ const rows = [];
 for (const c of clips) for (let k = 0; k < N; k++) {
   const s = skin(h, c, (k + .5) / N), st = stretch(s.pos), g = rad ? clampLift(s.world) : 0, raw = measure(M, s.pos, 0).sunk;
   let cl = raw; if (g > 0) { const q = s.pos.slice(); for (let v = 0; v < nv; v++) q[v * 3 + 1] += g; cl = measure(M, q, 0).sunk; }
-  rows.push({ clip: c, u: +((k + .5) / N).toFixed(2), ...st, liftL: lift(s.world, "l"), liftR: lift(s.world, "r"), sunk: raw, clamp: g, sunkClamp: cl });
+  rows.push({ clip: c, u: +((k + .5) / N).toFixed(2), ...st, liftL: lift(s.world, "l"), liftR: lift(s.world, "r"), thighL: thigh(s.world, "l"), thighR: thigh(s.world, "r"), sunk: raw, clamp: g, sunkClamp: cl });
 }
 const tp = stretch(bind.pos);
 console.log(`STRETCH ${id} ${path.basename(path.dirname(file))}: rest (T-pose) ${tp.pct.toFixed(3)}% [${tp.own}], arm lift at rest ${lift(bind.world, "l").toFixed(0)}/${lift(bind.world, "r").toFixed(0)} deg, reference ${lift(ref, "l").toFixed(0)}/${lift(ref, "r").toFixed(0)}`);
 for (const c of clips) {
   const r = rows.filter((x) => x.clip === c), w = r.reduce((a, b) => (b.pct > a.pct ? b : a)), mx = (k) => Math.max(...r.map((x) => x[k]));
-  console.log(`  ${c.padEnd(20)} worst ${w.pct.toFixed(3)}% at ${w.u} ${w.pct < .5 ? "ok  " : "OVER"} (${r.filter((x) => x.pct >= .5).length}/${N} frames over) [${w.own}]  arm lift max L ${mx("liftL").toFixed(0)} R ${mx("liftR").toFixed(0)}, at worst ${w.liftL.toFixed(0)}/${w.liftR.toFixed(0)}  under floor ${mx("sunk").toFixed(0)}% -> clamped ${mx("sunkClamp").toFixed(0)}% (lift ${(mx("clamp") * 100).toFixed(0)} cm)`);
+  console.log(`  ${c.padEnd(20)} worst ${w.pct.toFixed(3)}% at ${w.u} ${w.pct < .5 ? "ok  " : "OVER"} (${r.filter((x) => x.pct >= .5).length}/${N} frames over) [${w.own}]  arm lift max L ${mx("liftL").toFixed(0)} R ${mx("liftR").toFixed(0)}, at worst ${w.liftL.toFixed(0)}/${w.liftR.toFixed(0)}  thigh max ${Math.max(mx("thighL"), mx("thighR")).toFixed(0)}  under floor ${mx("sunk").toFixed(0)}% -> clamped ${mx("sunkClamp").toFixed(0)}% (lift ${(mx("clamp") * 100).toFixed(0)} cm)`);
 }
 if (opt("--json")) fs.writeFileSync(opt("--json"), JSON.stringify(rows));
