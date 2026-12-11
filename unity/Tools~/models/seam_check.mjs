@@ -10,7 +10,7 @@
 //          the skin 7 texels in. That is the seam the owner saw.
 //   open   GATED. Cracks: open boundary edges on screen right next to a see-through pixel (a gap you see through). Hems
 //          against the background and a single-layer sheet with reverse copies do not count.
-//   paleNew GATED, needs --before. Generator grey on new geometry (L228): pixels of new faces whose texel is pale
+//   paleNew GATED, needs --before. Generator grey on new geometry (L236): pixels of new faces whose texel is pale
 //          (v > 0.55), washed out (s < 0.35) and flat (5x5 texels within 6 L*): the grey TRELLIS paints where it never saw.
 //   bake   LOOK (amber, not gated). An edge on a UV-island border whose colour step right at the edge (2 texels in) is
 //          10+ dE bigger than 7 texels in on both sides: gutter bleed or a mismatched bake. A designed colour border
@@ -19,7 +19,7 @@
 //   step   LOOK, with --p0 (a P0 rebuild: welded, new UV islands, one colour field baked onto them). Any edge on an
 //          island border whose colour 0.6 texel in on each side (the same 3D point) steps >= 25/255 in a channel: a
 //          continuous bake shows one colour there, so a step is a bake seam whatever the painted detail. Replaces "bake".
-//   split  GATED with --p0, LOOK otherwise. Lighting seams (L232, the kit centre-neck line): a welded edge whose copies
+//   split  GATED with --p0, LOOK otherwise. Lighting seams (L229, the kit centre-neck line): a welded edge whose copies
 //          carry normals 10-75 degrees apart at both ends on a smooth-shaded surface (faceted edges and creases over 75
 //          degrees are left out). Kit heroes score high from smooth-shaded armour bevels and hair strands, so it is
 //          only a "look" there; a P0 mesh is welded and should have none. This render is flat-lit, so a split is NOT
@@ -77,7 +77,7 @@ function texel(alb, u, v) {
   const tx = Math.min(alb.w - 1, Math.max(0, Math.floor((u - Math.floor(u)) * alb.w))), ty = Math.min(alb.h - 1, Math.max(0, Math.floor((v - Math.floor(v)) * alb.h)));
   const q = (ty * alb.w + tx) * 4; return [alb.d[q], alb.d[q + 1], alb.d[q + 2]];
 }
-// generator grey (L228): TRELLIS paints what it never saw one flat, pale, washed-out colour. A texel counts when it is
+// generator grey (L236): TRELLIS paints what it never saw one flat, pale, washed-out colour. A texel counts when it is
 // pale (HSV v > paleV), washed out (s < paleS) and FLAT: the 5x5 texels round it (2-texel steps) vary by under
 // paleFlat in L* (real pale cloth or skin has weave, folds and shading painted in).
 function isPale(alb, u, v) {
@@ -164,7 +164,7 @@ export function seamEdges(h, alb, isNew = () => false, o = {}) {
     if (L.n === 1) { open.push({ a, b, f: [L[0][0]] }); continue; }
     if (L.length !== 2) continue;
     const [[f1, lo1, hi1, op1], [f2, lo2, hi2, op2]] = L;
-    // lighting seam (L232): the welded copies at BOTH ends carry normals 10-75 degrees apart (wider is a designed hard
+    // lighting seam (L229): the welded copies at BOTH ends carry normals 10-75 degrees apart (wider is a designed hard
     // edge) on a surface that is smooth-shaded there (the kit neck's mirrored halves, the head/neck join). A faceted
     // edge (each copy's normal is its own face's normal) and a crease (the faces fold more than splitMax) do not count.
     if (N) {

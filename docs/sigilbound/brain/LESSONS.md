@@ -2506,3 +2506,63 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: after every key edit, measure the joint the edit was meant to move (a hand2.py-style probe on the exported clip) and compare with the previous clip; a fix with no measured change is not done. Never insert code by appending to a line that may end in a comment.
 - Related: L247
 - Evidence: run 47571583250 (fail) and the 6c2ecf81 measurements (claude/action-sets-916fd3)
+
+## L249 - The glow map was nobody's job: Juno's cheek glowed through a clean albedo
+- Status: solved
+- Systems: hero-models, art-pipeline, tooling
+- Symptom: real build 47600074916: two bright dashes on Juno's left cheek, dots on her neck and specks on her skirt, lit the same in every frame. Every texture round had cleaned the albedo and the offline sheets showed none of it.
+- Cause: i3d_rig writes a _glow.png from every texel in a hue range (default 0-40: skin, gold and reds), and build_juno.sh copied it into the game beside the finished albedo. The offline renders draw the albedo only, so nobody saw it.
+- Fix: her glow map removed, `glow_hue` (400, 400) in her rig entry and the copy step taken out of build_juno.sh.
+- Prevention: a regenerated hero ships a glow map only when the portrait shows something glowing; otherwise set `glow_hue` (400, 400) and check that heroes_hd has no SB_Hero_<id>_HD_glow.png. A mark that stays equally bright in light and shadow is emission: open the glow map before repainting. A count of small lit spots does not show the fault: Obrecht, Marrow, Kharra and Vex were flagged that way and their spots are the lava cracks and crown gems on their cards. Draw the glow on the body and compare with the card.
+- Related: L230, L234
+- Evidence: build_juno.sh; i3d_landmarks_portrait.py BATCH["juno"]; frames 1194-1199 of run 47600074916
+
+## L250 - A whole sweep queue was repair work on models that do not match their cards
+- Status: solved
+- Systems: hero-models, art-pipeline, tooling
+- Symptom: Solenne was queued for skirt holes; beside her portrait card she is a different character. Dorian, Ilsabet and Bastian too. Separately, Dorian's black strap studs (a shared kit part, 33 heroes) came out striped when uv_snap moved each vertex to its own nearest painted texel.
+- Cause: the sweep list was built from see-through numbers and fault notes, never from the card. Neighbouring vertices of one small stud took UVs from far-apart charts, so its triangles stretched across the atlas.
+- Fix: the four are marked as rebuild candidates in the status table; `uv_snap.mjs --piece` gives a whole small piece one painted UV.
+- Prevention: put the portrait beside the model before any repair; a mismatch goes to the regeneration decision, not to patching. For studs and rivets on black texels use `--piece`, and look at the render before and after.
+- Related: L249
+- Evidence: uv_snap.mjs; hero_pipeline_status.csv rows dorian, bastian, solenne, ilsabet
+
+## L251 - Regenerated heroes hold weapons on an open hand: the game curls finger bones that move nothing
+- Status: open
+- Systems: hero-models, art-pipeline, tooling
+- Symptom: Odo's real build 47978874580: the club came out between thumb and wrist with four fingers hanging open below it in most clips. Brega, Nettle and Stormbearer too.
+- Cause: i3d_rig skins the whole hand to hand_l/r, so HandGrip turns finger bones that carry no skin. Odo's handle was also 6.3 cm in radius and half buried in the palm: no finger could have closed on it.
+- Fix: `fist_wrap.mjs` winds the hero's OWN fingers and thumb round the held shaft in the bind pose, seats the shaft under the knuckles and narrows it at the grip. The hand stays one skin and no clip or bone changes. A separate fist part (Kettle) left a seam and swung off the wrist.
+- Prevention: every regenerated hero with a held shaft runs fist_wrap after accessory_attach, then `fist_wrap.mjs FILE --check` (open hand: reach under 110 degrees or skin over 9 cm off the shaft), then a LOOK at the hand from below and from the finger side. Degrees alone or a gap alone did not separate open from closed.
+- Related: L241, L242
+- Evidence: fist_wrap.mjs; build_odo.sh; build_stormbearer.sh
+
+## L252 - A belly rule for the front only sheared the skin when the torso twisted
+- Status: open
+- Systems: hero-models, art-pipeline, tooling
+- Symptom: Odo's belly stretched into smeared folds with a pale patch in Sword_Attack 2-3 of run 47978874580. The tear line passed because its baseline had been recorded with the fault in it.
+- Cause: the belly-front box rule gave the front to the spine bones while flanks and back kept heat weights, so skin at one height turned by different amounts. The pale patch was the edge light on sheared skin, not missing paint.
+- Fix: `trunk_weights.mjs`: trunk weight shared by height only, the same all the way round, and less arm and thigh pull on the trunk. Worst stretch 3030 to 1464.
+- Prevention: weight rules for a trunk go all the way round. Before accepting a tear baseline, list the area per clip: one clip far above the others is a fault, not a baseline.
+- Related: L231, L233
+- Evidence: trunk_weights.mjs; docs/sigilbound/art/tear_baseline.txt
+
+## L253 - Blades under the hands: skin fused to the hip plate in the source picture
+- Status: open
+- Systems: hero-models, art-pipeline, tooling
+- Symptom: long dark blades hung under both of Stormbearer's gauntlets when he raised his arms. The solid and tear measures passed; a reviewer saw them.
+- Cause: the generated body stands with its arms down, so thumb and cuff were fused to the hip plate. Those points kept a pelvis share and stayed half way when the arms went up to the T-pose. The skin is closed, so no hole or tear is counted.
+- Fix: `web_pull.mjs` finds points far out along the arm with a trunk share, relaxes them onto the skin around them and gives them its bones. Run it before fist_wrap.
+- Prevention: look at both hands of a regenerated hero in the T-pose, from the front and from below, before any action review. Magenta on solid_check sheets is the hole marker, not paint: tell reviewers.
+- Related: L251, L039
+- Evidence: web_pull.mjs; build_stormbearer.sh
+
+## L254 - Two cloth layers can share the same texels, so a colour rule by place needs an owner per texel
+- Status: solved
+- Systems: hero-models, art-pipeline, tooling
+- Symptom: lifting Vex's black coat also lifted part of his crimson sash, in blotches and one clean-edged strip.
+- Cause: single JPEG texels flip hue in dark colours, and the sash and the lining behind it use the same texels; the last triangle drawn decided the region.
+- Fix: `cloth_lift.mjs` reads hue from a smoothed colour, and a protected region wins over plain cloth.
+- Prevention: after any texture-space recolour, print before and after colours at a few points of every part that must not change.
+- Related: L249
+- Evidence: cloth_lift.mjs; artgen/sources/vex/vex_coat_lift.json
