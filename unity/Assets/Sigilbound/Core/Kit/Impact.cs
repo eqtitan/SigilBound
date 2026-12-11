@@ -47,8 +47,10 @@ namespace Sigilbound.Core
             ["Sword_Attack"] = 0.289, ["Punch_Jab"] = 0.280, ["Punch_Cross"] = 0.300, ["Spear_Thrust"] = 0.426,
             // heroes' own strikes (HeroActions, blenderforge/make_hero_clips.py)
             ["Sig_Ashmira_SeedBlade"] = 0.300, ["Sig_Kaelith_DuskReach"] = 0.450, ["Sig_Wynn_Loose"] = 0.429, ["Sig_Zephyrine_WindEdge"] = 0.375, ["Sig_Stormbearer_GaleBash"] = 0.370, ["Sig_Ilsabet_CometLash"] = 0.344, ["Sig_Ashmira_RisingCut"] = 0.268, ["Sig_Zephyrine_TwinCut"] = 0.354, ["Sig_Stormbearer_StormThrust"] = 0.333, ["Sig_Ilsabet_Backswing"] = 0.281, ["Sig_Kettle_HookSlash"] = 0.286,
+            ["Ult_Uppercut"] = 0.383,   // Solenne's strike (2026-12-03); the same contact as its ultimate entry (HeroUlts.Impact)
         };
-        // Cast-style strikes on melee heroes (Solenne strikes with Spell_Simple_Shoot so her legs stay inside her gown,
+        // Cast-style strikes on melee heroes (Solenne struck with Spell_Simple_Shoot until 2026-12-03, now Ult_Uppercut whose
+        // contact is HeroUlts.Impact's; she chose the cast so her legs stayed inside her gown,
         // owner decision 2026-12-01): the clip has no swing to measure (hands peak under 1 m/s, a held cast pose), so the
         // hit lands on the cast's release, the caster beat of MECHANICS.md 3.2 (release 0.45 of the Shoot = 0.225 s).
         public static readonly Dictionary<string, double> ClipRelease = new Dictionary<string, double>

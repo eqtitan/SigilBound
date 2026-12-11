@@ -38,6 +38,15 @@ namespace Sigilbound.Core
         // Modals and toasts take their width from the safe screen, never from the screen behind (rule 6).
         public const float ModalW = 560, WideModalW = 900, ToastMaxW = 620;
         public static float ModalWidth(float safeW, float max) => Math.Max(0, Math.Min(safeW - 32, max));
+        // The results modal in landscape keeps its painted frame clear of the battle HUD's corner buttons (Pause, Auto,
+        // speed: one tap wide each, at the screen's top corners). FTUE review: on the S26+ the 900-wide frame touched them.
+        public static float ResultsMaxW(float screenW, float tap, bool landscape) => landscape ? Math.Min(WideModalW, screenW - 2 * (tap + ResultsHudClear)) : WideModalW;
+        public const float ResultsHudClear = 40;
+        // The portrait results card's height from its content (BattleController.DrawResults, narrow layout): modal chrome 72,
+        // 10 + 16 for the banner and tag lines, the 48-unit rewards strip and its 10 gap, a 56-unit row per hero (6 apart),
+        // the footer and its 8 gap, the note line, 6 to spare.
+        public const float ResultsRowH = 56;
+        public static float ResultsPortraitH(int heroes, float footH, bool note) => 72 + 10 + 16 + 48 + 10 + Math.Max(1, heroes) * (ResultsRowH + 6) - 6 + footH + 8 + (note ? 22 : 0) + 6;
         public static float ToastWidth(float safeW) => Math.Max(0, Math.Min(safeW - 60, ToastMaxW));
 
         // ---------- bottom nav ----------
@@ -274,9 +283,23 @@ namespace Sigilbound.Core
         }
         // Home's cards: login 64 tall, achievements 58, quests 40 plus a 48-unit row each, 8 apart.
         public const float LoginH = 64, AchievementsH = 58, QuestRowH = 47, HomeGap = 8;
-        public static float QuestsH(int quests) => 40 + quests * QuestRowH + 6;   // + part of the frame's bottom band (step 138: rows stay off it)
+        public const float QuestPlateGap = 8;
+        // Hero page: units between the "Drag to spin" hint's bottom and the Level panel's rect; the panel's painted frame
+        // reaches ~7 units above the rect (Skin.DrawFrame around), so 20 leaves a clear gap (stage 15 QA S4-1).
+        public const float HeroHintGap = 20;   // the gap between two quest rows' plates (build 715: they touched)
+        // The quest list starts 40 below the card top and ends where the painted card frame's content ends: the big card
+        // frame (skin "card", 76 units a side) at half scale leaves 17.1 units below its content. QuestsH used to add 6, so five
+        // rows were 11 units short and the last one was cut once the list scrolled at +0.5 (stage 16 art B1; UxRulesTests
+        // measures it against skin.txt).
+        public const float QuestCardBottom = 18;
+        public static float QuestsH(int quests) => 40 + quests * QuestRowH + QuestCardBottom;
+        // The space a frame of border b leaves below its content at the card's scale (UiLayout.FrameContent's bottom inset).
+        public static float FrameBottomInset(Border9 b, float k = 0.5f) => b.B * k - Math.Min(b.L, b.T) * k * 0.55f;
         // The compact column's content: login, achievements, quests, then the help chips.
-        public static float HomeColumnH(int quests, float chipsH) => LoginH + HomeGap + AchievementsH + HomeGap + QuestsH(quests) + HomeGap + chipsH;
+        // The compact column (16:9 phone and 4:3 tablet landscape) keeps its shorter quest card: its rows scroll inside the
+        // card with the fade (accepted in build 848, stage 16 art r2), so the whole column still fits a 480-unit height.
+        public static float QuestsHCompact(int quests) => 40 + quests * QuestRowH + 6;
+        public static float HomeColumnH(int quests, float chipsH) => LoginH + HomeGap + AchievementsH + HomeGap + QuestsHCompact(quests) + HomeGap + chipsH;
 
         // ---------- a title with a tag on the same line (UI_LAYOUT.md rule 5) ----------
         // The tag ("2 left", "In team #2", a count) is right-aligned and keeps the width it measures, up to 45% of the
@@ -436,6 +459,14 @@ namespace Sigilbound.Core
         public const string Victory = "VICTORY", Defeat = "DEFEAT", Cleared = "CLEARED";
         public static string BackTo(string place) => "Back to " + place;
         public static string Unlock(string stage) => $"Clear stage {stage} to unlock";
+        // The short form beside a lock icon on a narrow row: "Clear stage 2-6 to unlock" -> "After stage 2-6" (QA r3 N4).
+        public static string LockShort(string lockText)
+        {
+            if (string.IsNullOrEmpty(lockText)) return lockText;
+            const string pre = "Clear ", post = " to unlock";
+            return lockText.StartsWith(pre, System.StringComparison.Ordinal) && lockText.EndsWith(post, System.StringComparison.Ordinal) && lockText.Length > pre.Length + post.Length
+                ? "After " + lockText.Substring(pre.Length, lockText.Length - pre.Length - post.Length) : lockText;
+        }
         public static string Level(int n) => "Lv " + n;
         // Words that must not appear in client string literals any more (whole words, case as written): the
         // feature names above replace them.
