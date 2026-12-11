@@ -48,7 +48,7 @@ node bake-maps.mjs $H1 --force | tail -1
 node face-rig.mjs $H1 | tail -1
 # review of run 47600774275: the hood's muzzle hid his face, the daggers were gripped at the wrist, the satchel read as a second tail
 G="heroes_hd/SB_Hero_${H1}_HD.glb"; FORGE=../blenderforge
-"$PY" $FORGE/hood_short.py $G $G --y0 1.49 --z0 0.10 --keep 0.4 --lift 0.05
+"$PY" $FORGE/hood_short.py $G $G --y0 1.48 --z0 0.10 --keep 0.3 --lift 0.09
 node piece_seat.mjs $H1 | tail -1
 "$PY" $FORGE/squash_spike.py $G --bones thigh_r --side -1 --at 0.20 --y 0.69,0.82 --z -0.06,0.09
 paint() { "$PY" $FORGE/repaint_box.py heroes_hd $H1 --body "$@" | tail -1; }   # satchel tip and glove specks to leather; the spike's dark patch and a lilac patch to tunic orange

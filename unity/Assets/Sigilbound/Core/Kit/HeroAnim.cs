@@ -57,7 +57,9 @@ namespace Sigilbound.Core
             ["nell"] = new ClipOverride { Idle = "Idle_Loop" },
             // fox hood: the daggers' crouching idle bows his head, so the hood's snout hid his whole face from the battle
             // camera; standing idle keeps his head up and his eyes show under the snout (2026-12-05, L226)
-            ["nettle"] = new ClipOverride { Idle = "Idle_Loop" },
+            // and both boxing punches hold the fists at the chin, which buried his blades in his own head at nearly every frame:
+            // he slashes and stabs instead (both measured clear), and big hits play Hit_Head (the kneel put a blade in his thigh)
+            ["nettle"] = new ClipOverride { Idle = "Idle_Loop", Strike = new[] { "Sword_Attack", "Spear_Thrust" }, BigHit = new[] { "Hit_Head" } },
             // ladle and cauldron: the boxing guard (Punch_Enter) swung his ladle through his helmet and held it before his face,
             // and the talking fidget held the ladle bowl at his forehead (real build 47583930489); he blocks by holding the
             // cauldron out in front (Spell_Simple_Idle_Loop: ladle 70-83 cm from his head) and fidgets with Idle_Loop only (2026-12-06)
