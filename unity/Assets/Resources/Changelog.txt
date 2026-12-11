@@ -5,10 +5,8 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
-## 2026-12-10 | Nettle remade, Holt's arms
+## 2026-12-10 | Nettle remade
 fix: Nettle is remade from his portrait: a boy smiling out of a fox hood, daggers in his fists, his pack, satchel and a swinging fox tail.
-fix: Holt's arms are whole and bear-thick when he swings, instead of thinning to a strip with the forearm coming away.
-fix: Holt carries his pot by its handle, and his ladle has a bowl.
 
 ## 2026-12-10 | Weapons at rest when a hero falls
 fix: Staffs, bows, tridents, maces and swords lie on the ground beside a fallen hero instead of sinking through the floor or pointing at the sky.
@@ -82,10 +80,6 @@ fix: The loose armour bits that floated above Augustin when he fell are gone.
 fix: Ulfgar's steel no longer glares white at night: metal reflects the moonlight now.
 fix: Solenne swings her hammer when she strikes, and it no longer sits inside her gown.
 fix: Ysabeau's wings lie flat when she falls instead of propping her up.
-
-## 2026-12-05 | Holt remade
-fix: Holt is rebuilt from his portrait: his fur mantle stays on his shoulders instead of tearing into shards when he swings.
-fix: Holt hangs his coal cauldron from his fist and swings his ladle.
 
 ## 2026-12-05 | Brega, Barley and Odo remade
 fix: Brega, Barley and Odo are rebuilt from their portraits: no more torn plates, shredded fleece or floating shards when they move.

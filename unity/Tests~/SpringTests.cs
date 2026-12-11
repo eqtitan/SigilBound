@@ -232,7 +232,6 @@ static class SpringTests
         }
 
         // 7. clip overrides name real clips and change only their own heroes
-        check(AnimStyle.Hd("holt").Block == "Spell_Simple_Idle_Loop" && !AnimStyle.Hd("holt").Fidget.Contains("Idle_Talking_Loop") && AnimStyle.Hd("holt").Win == "Spell_Simple_Enter" && AnimStyle.Hd("holt").BigHit.SequenceEqual(new[] { "Hit_Head" }) && AnimStyle.HdAliasesFor("holt")["Run"] == "Walk_Loop", "clip override: Holt blocks with his cauldron out front and never fidgets with the talking clip (his ladle went through his helmet)");
         foreach (var kv in AnimStyle.HdOverrides)
         {
             var o = kv.Value; var st = AnimStyle.Hd(kv.Key);

@@ -66,7 +66,6 @@ namespace Sigilbound.Core
             // and with the cauldron 15 cm off his leg, Hit_Kneel (1-3 cm) and the Interact victory (3.9 cm at its ends, and a gap
             // at the bracer in its reach) still touched his leg: big hits play Hit_Head, he wins with Spell_Simple_Enter (both clear)
             // and the jog pumped his ladle hand up to 3.8 cm into his head and neck: he runs with Walk_Loop (clear), as Kettle
-            ["holt"] = new ClipOverride { Run = "Walk_Loop", Block = "Spell_Simple_Idle_Loop", Fidget = new[] { "Idle_Loop" }, BigHit = new[] { "Hit_Head" }, Win = "Spell_Simple_Enter" },
         };
         public static IDictionary<string, string> HdAliasesFor(string heroId)
         {
