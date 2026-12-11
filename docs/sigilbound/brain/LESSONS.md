@@ -2366,3 +2366,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: before tuning colliders for a cape-in-leg fault, check whether the cape is one panel across both legs in a lunge. If it is, send it to the model queue instead of sweeping padding. A spring change should touch only the pose it is meant to fix (gate it by pose, as upright gravity does).
 - Related: L233, L039, L008
 - Evidence: real builds 47573480805 and 47563134242; side-session notes gear-physics/ottavia-middle and gearC-real; docs/sigilbound/art/GEAR_PHYSICS.md section 9
+
+## L235 - The spring preview had no ground clamp, so a lying tail passed offline and failed twice in the game
+- Status: solved
+- Systems: rig-runtime, character-td, tooling
+- Symptom: Nettle's tail stood up in Defeat_Slump. A whole-chain floor rule under 20 cm of root height (LieHeight) lay flat in gear_sim.mjs and passed an independent offline review, then did nothing in real build 47599263881. Raised to 32 cm it switched on, but took the tail through his hips to the floor under him (48711440594).
+- Cause: the game lifts heroes on RigProfiles.LegacyGroundClamp until their lowest trunk collider sits on the floor (BodyPhysics.Clamp); the preview did not, so his tail root lay at 0.09 m offline and about 0.30 m in the game. And the whole-chain floor rule skips the body colliders, which only suits a hero lying on the part, not under it.
+- Fix: gear_sim.mjs applies the same clamp to the same heroes (it now reproduces the failed build: tail tip 0.82 m with the 20 cm rule). Nettle uses SpringRig.GravityLie: a fifth of Gravity returns while he lies, with body colliders on, so the tail settles on his legs; FloorBand 5 cm stops it flipping between legs and floor in Death01 (tip jump 100 -> 19 cm a frame).
+- Prevention: before trusting a preview for a pose, list what the game does to that pose after the clip (clamp, scale, cross-fade) and check the preview does it too. First reproduce the real build's fault offline, then fix it. For lying rules look at the pose (face down or on the back) and measure the largest tip jump per frame, not only the end pose.
+- Related: L043, L232
+- Evidence: real builds 47599263881, 48711440594; side-session notes gear-physics/nettle-tail
