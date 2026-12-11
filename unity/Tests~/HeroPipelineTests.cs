@@ -91,8 +91,35 @@ static class HeroPipelineTests
         if (!File.Exists(csvPath)) return;
         var models = Directory.GetFiles(Path.Combine(root, "Tools~", "models", "heroes_hd"), "SB_Hero_*_HD.glb")
             .Select(f => Path.GetFileNameWithoutExtension(f).Substring(8).Replace("_HD", "")).Where(id => id != "titan").ToList();
+        // L272: a vertex with a zero normal is a NaN pixel in the game, and bloom spreads it over the whole screen (run 48789698700)
+        var dark = models.Select(id => (id, n: ZeroNormals(File.ReadAllBytes(Path.Combine(root, "Tools~", "models", "heroes_hd", "SB_Hero_" + id + "_HD.glb"))))).Where(x => x.n != 0).ToList();
+        check(dark.Count == 0, "pipeline: every vertex of every hero model has a normal" + (dark.Count > 0 ? " - " + string.Join(", ", dark.Select(x => x.id + " " + (x.n < 0 ? "unread" : x.n + " without"))) : ""));
         var problems = Problems(File.ReadAllText(csvPath), models);
         check(problems.Count == 0, "pipeline: hero_pipeline_status.csv lists every hero model exactly once and keeps the gate" + (problems.Count > 0 ? " - " + string.Join("; ", problems.Take(8)) : ""));
+    }
+
+    /// <summary>Vertices of a GLB whose normal is (near) zero or not a number; -1 when a normal cannot be read.</summary>
+    static int ZeroNormals(byte[] b)
+    {
+        int len = BitConverter.ToInt32(b, 12), bin = 20 + len + 8, bad = 0;
+        using var doc = System.Text.Json.JsonDocument.Parse(new ReadOnlyMemory<byte>(b, 20, len));
+        var j = doc.RootElement; int Num(System.Text.Json.JsonElement e, string k, int d) => e.TryGetProperty(k, out var v) ? v.GetInt32() : d;
+        foreach (var mesh in j.GetProperty("meshes").EnumerateArray())
+            foreach (var prim in mesh.GetProperty("primitives").EnumerateArray())
+            {
+                if (!prim.GetProperty("attributes").TryGetProperty("NORMAL", out var ni)) return -1;
+                var a = j.GetProperty("accessors")[ni.GetInt32()]; int type = Num(a, "componentType", 0), size = type == 5126 ? 4 : type == 5122 ? 2 : type == 5120 ? 1 : 0;
+                if (size == 0 || !a.TryGetProperty("bufferView", out var vi)) return -1;
+                var view = j.GetProperty("bufferViews")[vi.GetInt32()]; if (view.TryGetProperty("extensions", out _)) return -1;
+                int at = bin + Num(view, "byteOffset", 0) + Num(a, "byteOffset", 0), step = Num(view, "byteStride", size * 3);
+                for (int i = 0, n = Num(a, "count", 0); i < n; i++, at += step)
+                {
+                    double sum = 0;
+                    for (int k = 0; k < 3; k++) { double x = size == 4 ? BitConverter.ToSingle(b, at + k * 4) : size == 2 ? BitConverter.ToInt16(b, at + k * 2) / 32767.0 : (sbyte)b[at + k] / 127.0; sum += x * x; }
+                    if (!(sum > 0.25)) bad++;
+                }
+            }
+        return bad;
     }
 
     static string FindUnity()

@@ -15,7 +15,26 @@ How it was judged: each shipped model beside its card, standing; every hero not 
 
 Cost: $0.34 a hero, the average of the 12 finished rebuilds in the HERO_PIPELINE.md log (Maelis 0.26, Seraphine, Solenne and Stormbearer 0.28, Kaelith, Silas and Pike 0.30, Juno 0.36, Zephyrine 0.38, Azura and Wynn 0.40, Nettle 0.58). Expect $0.28 when the first body is good.
 
-**No spend on this list without the owner.** A hero on it is not patched for looks. Named first by the lead: Morwenna, then Ilsabet, Dorian, Bastian, Amber, Ondessa, Kharra.
+**Budget (owner, 2026-12-11, through the lead): "Legendaries, $14".** $14 in total, for the 16 Legendary rebuilds plus Kettle, Wenna, Holt and Lune. Every lane stops and the lead is told at $12. Epic, Rare and Common wait for a new answer. A hero on this list is not patched for looks.
+
+| Lane | Heroes, in order | Cap each |
+|---|---|---|
+| hero-solids | morwenna, obrecht, vorgrim, hartwin | $0.38 |
+| hero-remodel-b | kettle, wenna (both $0.24 together, approved before), then aldric, leofric, pyrrhus, clemence | $0.38 |
+| regen-a | ilsabet, nocturne, vaelith, wick | $0.38 |
+| regen-b | aelira, ondessa, morvoren | $0.38 |
+| must-fix-models | holt, lune ($0.16 each, approved before; after the owner's yes in that session), then kharra | $0.38 |
+
+One hero per lane first. The second starts only when the first has passed the card check with a fresh reviewer, the raw-mesh armpit check and the body-only pose gate. Arms clear of the ribs up into the armpit; closed fists where a weapon is held; a bad concept picture is rejected before any 3D is paid for. At the cap: stop and ask.
+
+### Ledger (kept by hero-solids; every lane logs a call before its next one)
+
+| Date | Lane | Hero | Spent | Running total |
+|---|---|---|---|---|
+| to 2026-12-11 | all | HERO_PIPELINE.md log | $6.71 | $6.71 |
+| 2026-12-11 | regen-b | aelira (5 pictures, 3 models) | $0.26 | $6.97 |
+
+Approved before this budget and not yet spent: $0.56 (kettle and wenna 0.24, holt 0.16, lune 0.16).
 
 ## Rebuild, by rarity
 

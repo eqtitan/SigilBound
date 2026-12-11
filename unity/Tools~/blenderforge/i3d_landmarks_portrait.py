@@ -615,13 +615,16 @@ BATCH["odo"] = {**_STD, "max_tris": 9200, "fill_max": 3.0, "fan_fill": True,
 BATCH["stormbearer"] = {**_STD,
     "tear": 99.0, "split_limbs": False, "fill_holes": False, "arm_reach": None,
     # body v2 (no hanging tassets: the v1 tassets opened up as the legs moved, 6-9 % see-through in the attacks)
-    "joints": _hum(((0.0, 0.96), (0.0, 1.05), (0.0, 1.17), (0.0, 1.31), (0.0, 1.52), (0.0, 1.60), (0.0, 1.85)), (0.18, 1.46),
+    # Trunk laid like the clip library, pelvis included (2026-12-11, L271): with every trunk joint on one upright line his pelvis
+    # stood 14-16 degrees off the clips, so he leaned 35 degrees in Tempest's spin and a foot went 12 cm under the floor. Then the
+    # shoulder and hip joints, then soft weights by surface distance: 2 to 10 of 10 test poses on the bare body.
+    "joints": {**_hum(((0.0, 0.96), (0.0, 1.05), (0.0, 1.17), (0.0, 1.31), (0.0, 1.52), (0.0, 1.60), (0.0, 1.85)), (0.22, 1.40),
                    ((0.34, 0.0, 1.175), (0.375, 0.0, 0.95), (0.365, 0.0, 0.81)), ((-0.34, 0.0, 1.175), (-0.375, 0.0, 0.95), (-0.365, 0.0, 0.81)),
-                   (0.09, 0.93), ((0.19, -0.01, 0.54), (-0.19, -0.01, 0.54)), ((0.275, 0.02, 0.12), (-0.275, 0.02, 0.12)),
+                   (0.10, 0.92), ((0.19, -0.01, 0.54), (-0.19, -0.01, 0.54)), ((0.275, 0.02, 0.12), (-0.275, 0.02, 0.12)),
                    ((0.29, -0.13, 0.02), (-0.29, -0.13, 0.02))),
-    # the sides of the hip plates a little on the pelvis, so they overlap the fauld when the arms go up (tiny see-through in
-    # Ult_Overhead and Sword_Attack, review 2); light and soft: a strong share on the whole skirt opened the thighs (v1, L099)
-    "blend": [("pelvis", lambda p: 0.35 * _ramp(p.z, 0.84, 0.92) * _ramp(abs(p.x) - 0.15, 0.0, 0.04), lambda p: 0.84 < p.z < 1.02 and 0.15 < abs(p.x) < 0.32)],
+               **_libspine((0.96, 1.05, 1.17, 1.31, 1.52, 1.60, 1.85), 0.0, pelvis=16.4),
+               "hip_l": (0.10, -0.03, 0.92), "hip_r": (-0.10, -0.03, 0.92)},
+    "clav_z": 1.45, "soften": (0.10, 0.30, 0.26),
 }
 
 # Solenne (regenerated from her portrait card, 2026-12-11): silver and gold plate over sky blue, closed fists, A-pose. The

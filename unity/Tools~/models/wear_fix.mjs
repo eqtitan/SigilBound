@@ -134,7 +134,7 @@ if (opt("--cape-roll")) {
 if (add2.P.length) {
   const grow = (acc, rows) => { const s = acc.getElementSize(), o = acc.getArray(), z = new o.constructor(o.length + rows.length * s); z.set(o); rows.forEach((r, i) => { for (let k = 0; k < s; k++) z[o.length + i * s + k] = r ? r[k] : 0; }); acc.setArray(z); };
   const row = (acc) => add2.src.map((v) => { const s = acc.getElementSize(), o = acc.getArray(); return Array.from(o.slice(v * s, v * s + s)); });
-  for (const s of prim.listSemantics()) { const A = prim.getAttribute(s); grow(A, s === "POSITION" ? add2.P : s === "NORMAL" ? add2.N : s === "TEXCOORD_0" ? add2.UV.map((q) => A.getNormalized() ? q.map((x) => Math.round(x * 65535)) : q) : row(A)); }
+  for (const s of prim.listSemantics()) { const A = prim.getAttribute(s); grow(A, s === "POSITION" ? add2.P : s === "NORMAL" ? add2.N.map((q) => A.getNormalized() ? q.map((x) => Math.round(x * 32767)) : q) : s === "TEXCOORD_0" ? add2.UV.map((q) => A.getNormalized() ? q.map((x) => Math.round(x * 65535)) : q) : row(A)); }
   for (const t of prim.listTargets()) for (const s of t.listSemantics()) grow(t.getAttribute(s), add2.P.map(() => null));
   const I = prim.getIndices(), o = I.getArray(), z = new Uint32Array(o.length + add2.I.length); z.set(o); z.set(add2.I, o.length); I.setArray(z);
 }

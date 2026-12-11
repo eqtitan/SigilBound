@@ -2716,3 +2716,33 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: floor_check.mjs measures the deepest point under the floor per clip, on the hero's own mesh. Depth left on one hero only is that hero's rig: Stormbearer still tips 12 cm in his spin because his pelvis rests 16 degrees off the library's and RigExtras corrects it in world axes (D * q), so the correction does not turn with him.
 - Related: L174, L171
 - Evidence: claude/action-sets-916fd3, floor_check.mjs
+
+## L270 - A skin web in an offline strike picture was not there in the real game
+- Status: solved
+- Systems: hero-models, qa
+- Symptom: Odo scored 3 of 10 on the body-only ten-pose gate, and an offline render of his own strike (Sword_Attack 0.375) showed arm and back as one sheet of skin, 8.9 % of triangles stretched.
+- Cause: his trunk joints are up to 19 degrees off the clip library. The offline tools play the raw clip on that rig; the game re-expresses each clip per bone (RigExtras). With library-like trunk joints the offline pose moved toward the game's, which points the same way; not proven further.
+- Fix: none to the model. All six captured moments of the strike in real build 48719247864, front and back, show arm, armpit and back apart. Cutting the armpits and softening the weights were tried in scratch: 8.9 to 8.3 % at best, with a ragged seam or a small hole, so nothing was installed.
+- Prevention: for a hero that fails the trunk alignment, compare an offline stretch finding with the real-build frames of the same clip before repairing. Judge the worst frames of the clips the hero really plays, not the gate number alone.
+- Related: L258
+- Evidence: real build 48719247864, clip-odo-back-Sword_Attack-0 to 5
+
+## L271 - An upright trunk line makes a hero tip over in his own moves; correct the trunk before the armpits
+- Status: solved
+- Systems: hero-models, animation, character-td, tooling
+- Symptom: Stormbearer leaned 35 degrees in the middle of Tempest's spin and a foot went 12 cm under the floor; on the body-only gate he passed 2 of 10 poses. Odo (3 of 10) and Juno have the same fault.
+- Cause: all his trunk joints were typed on one vertical line. The clip library's pelvis leans 14 degrees forward and its upper chest 15 degrees back, so every clip arrived turned by that difference.
+- Fix: trunk from _libspine(..., pelvis=16.4), then the shoulder and collarbone, then the hips, then weights spread by surface distance ("soften", armpits.py). 2 to 10 of 10 poses, worst pelvis error 14.2 to 0.6 degrees, Tempest lean 35 to 18 degrees offline, worst stretch in his own clips 2.9 to 1.4 %. The same weights freed his hip plates from the spear arm and the blades of skin under his hands, so two repair steps now find nothing to do.
+- Prevention: (1) run pose_check.py before any weight repair: if the alignment fails, fix the trunk first. (2) Do not win the kneel pose by lowering the hip joint: hips at 0.78 m instead of 0.92 also scored 10 of 10, but the thighs became short and his feet sank 4 to 5 cm deeper in every clip. Soften the hips (0.26 m) instead and measure the lowest foot point. (3) Armpit cuts are not always needed; on plate armour the cut finds no clean line.
+- Related: L245, L226, L227, L258, L270
+- Evidence: unity/Tools~/blenderforge/i3d_landmarks_portrait.py BATCH["stormbearer"]; shared notes ten-pose-odo-stormbearer.md
+
+## L272 - Added parts without normals turned the whole screen white in the real build, and every check stayed green
+- Status: solved
+- Systems: hero-models, tooling, qa
+- Symptom: run 48789698700 was green, but all 192 clip frames of Stormbearer are a white glare; only his shield straps and cape roll show, in black.
+- Cause: wear_fix.mjs wrote the new parts' normals as fractions into an attribute stored as whole numbers (normalized int16), so 1,001 vertices got the normal (0, 0, 0). The shader normalizes that to not-a-number, and bloom spreads such a pixel over the picture. The offline renderers compute their own normals, so three reviews and every offline measure saw nothing.
+- Fix: the normals are scaled to the stored type, as the texture coordinates already were. Model rebuilt.
+- Prevention: HeroPipelineTests now fails when any vertex of any hero model has no normal (it failed on the broken model first: 1,025 found). A tool that appends vertices must write each attribute in its stored type. A green proof run is not a look: open the frames before calling a build good.
+- Related: L256, L257, L004, L270
+- Evidence: real build 48789698700, clip-stormbearer-*; unity/Tools~/models/wear_fix.mjs; unity/Tests~/HeroPipelineTests.cs ZeroNormals

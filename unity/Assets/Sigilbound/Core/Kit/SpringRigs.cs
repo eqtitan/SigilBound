@@ -70,8 +70,8 @@ namespace Sigilbound.Core
             // Solenne (regenerated from her card, 2026-12-11): a two-panel skirt (slit front and back) that mostly follows each
             // thigh (accessory_attach --skirt-thigh 0.75), so the springs only add sway: a tight limit and Juno's leg radii.
             // Her cape hangs outside the skirt, so its leg spheres are the skirt's own depth, not the leg's.
-            ["solenne:skirt"] = new SpringRig { Stiffness = 2.6f, Drag = 0.55f, Gravity = 0.1f, JointRadius = 0.02f, MaxAngle = 20f, Inflate = 0.03f, FloorBand = 0.05f, ThighR = 0.10f, CalfR = 0.09f },
-            ["solenne:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 0.4f, JointRadius = 0.025f, MaxAngle = 30f, Inflate = 0.045f, FloorBand = 0.05f, HipR = 0.18f, ThighR = 0.15f },
+            ["solenne:skirt"] = new SpringRig { Stiffness = 2.6f, Drag = 0.55f, Gravity = 0.1f, JointRadius = 0.02f, MaxAngle = 20f, Inflate = 0.03f, FloorBand = 0.05f, ThighR = 0.10f, CalfR = 0.09f, Inertia = 0.5f },
+            ["solenne:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 1f, JointRadius = 0.025f, MaxAngle = 30f, Inflate = 0.045f, FloorBand = 0.05f, HipR = 0.22f, ThighR = 0.18f, GravityFrom = 0.95f, GravityFull = 1.10f, GravityLie = 0.65f, SpinCarry = 0.7f, Inertia = 0.4f },
             // Gloam's tabard panels (front and back, cape kind, FloorBand): his knee pads and wrapped boots stand well out of the
             // measured thigh/calf girth, and a heavy stride swings the knee further than a cape's 12-degree limit lets the panel follow
             // Aveline's wings (MODEL_STANDARD rule 3, owner 2026-12-01): three wing pieces on soft-wing chains sb_35..37 from
@@ -119,7 +119,7 @@ namespace Sigilbound.Core
             // 0.93 m or more in the kneel. Short segments bend, so the swing limit can be wide (30 degrees) without the sheet turning
             // with him as a plank; the full hips, thighs and calves keep the rear leg of GaleBash and StormThrust behind the cloth.
             // Mask 1020: the cape kind's bodies plus arms and forearms, so an elbow does not poke through the cape's edge.
-            ["stormbearer:cape"] = new SpringRig { Stiffness = 2.4f, Drag = 0.65f, Gravity = 1f, JointRadius = 0.025f, MaxAngle = 30f, Inflate = 0.045f, FloorBand = 0.05f, Mask = 1020, HipR = 0.18f, ThighR = 0.2f, CalfR = 0.22f, FootR = 0.18f, GravityFrom = 0.95f, GravityFull = 1.10f, GravityLie = 0.65f, SpinCarry = 0.7f, Inertia = 0.8f },
+            ["stormbearer:cape"] = new SpringRig { Stiffness = 2.4f, Drag = 0.65f, Gravity = 1f, JointRadius = 0.025f, MaxAngle = 30f, Inflate = 0.045f, FloorBand = 0.05f, Mask = 1020, HipR = 0.18f, ThighR = 0.2f, CalfR = 0.213f, FootR = 0.18f, GravityFrom = 0.95f, GravityFull = 1.10f, GravityLie = 0.65f, SpinCarry = 0.7f, Inertia = 0.8f },   // calf 0.213: at 0.22 the new leg joints (hero-solids 6e99e636) put sb_23_6 0.8 cm inside the calf at rest
             ["wick:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 1f, JointRadius = 0.025f, MaxAngle = 16f, Inflate = 0.045f, FloorBand = 0.05f, GravityFrom = 0.98f, GravityFull = 1.08f, Inertia = 0.8f },
             // Vorgrim's tail curls up off the floor at rest (L236): plain ground while he stands, the floor rule for the whole
             // chain once its root is under 10 cm (he lies; standing, crouching and kneeling keep the root at 17 cm or more)
