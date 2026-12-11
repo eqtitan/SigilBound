@@ -121,6 +121,12 @@ static class UxRulesTests
               && Method(ui, "public static Rect CardFrame(").Contains("if (selected) SelectedMark(r, painted)") && screens.Contains("Ui.CardFrame(r, inTeam,") && !climb.Contains("Ui.Round(m, Palette.Gold, null, 9)"),
             "ux rule 4: tabs are segmented switches, in-team cards take the one selected mark (Ui.CardFrame) and switches the ChipOn look; the extra check badges and HudChip are gone");
 
+        // ---------- painted frames: no seam inside (FTUE review, proof 47554703617) ----------
+        {
+            string skin = Src("Skin.cs"), frame = Method(skin, "public static bool DrawFrame(Rect r, string name, float maxK, bool around)");
+            check(!frame.Contains("GUI.color") && !frame.Contains("Ui.Solid("),
+                "frames: drawn as painted, with no tint on the centre piece (that left a seam at every join) and no wash over the inside (that dimmed the gold)");
+        }
         // ---------- FTUE review UI faults (UI art director) ----------
         {
             string rank = Src("RankUpPanel.cs"), pal = Src("Palette.cs");
