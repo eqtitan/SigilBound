@@ -2487,3 +2487,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: after every P0 run count the faces that share texels (uv_unshare.py reports it; 0 expected). When a patch survives a repaint, look up which faces own its texels before changing shader or adding geometry. Render the suspect part alone, with and without each new part, before keeping it.
 - Related: L237, L235, L187
 - Evidence: branch aaa/brega-body; faces sharing texels on other rigged models: Wenna 1056, Kettle 404, Aurelia 0
+
+## L247 - A strapped-on shield baked its shadow into the shoulder, and a steel forearm was wrung like cloth
+- Status: solved
+- Systems: hero-models, character-td, tooling
+- Symptom: after Brega's wheel grew to its card size, a hard black patch sat on his left pauldron in every pose; in the strike his right vambrace was twisted into a flap; his waist folded over the belt. Three fresh reviewers in a row each failed him on a different one of these.
+- Cause: the AO bake uses the bind pose with the items on, and there the wheel lies over the pauldron. The forearm twist spreads up to 168 degrees evenly along the arm, also along a plate that should be stiff. Bone heat packed the trunk's bend into 8 cm.
+- Fix: bake-maps.mjs --apart BONE (after forearm_twist, which adds the roll bone); forearm_twist.mjs --plate 0,0.72,1; _trunk_ramp in i3d_landmarks_portrait.py; one even wrist ramp; accessory_attach.py --shield-tilt/--shield-body so the wheel clears the shoulder.
+- Prevention: after changing the size or place of a forearm item, count its triangle contacts with the body over the hero's clips and look at the shoulder's shadow map. A hero in plate gets --plate on the forearms. Compare the held items with the portrait before the first review, not after it.
+- Related: L246, L234
+- Evidence: branch aaa/brega-body; tear area 393 -> 357; body-only pose check 4 of 10 (the model in the game before: 1 of 10)

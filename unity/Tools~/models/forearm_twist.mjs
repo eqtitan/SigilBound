@@ -9,14 +9,17 @@
 // along the forearm (elbow: lowerarm, then a ramp to twist_01 by 40 %, to twist_02 by 75 %). Hand weights near the wrist
 // stay on the hand. Rigid items on the forearm (Holt's cauldron and bracer: islands 100% on lowerarm) move to a third
 // helper, lowerarm_roll_<s>, that carries the whole roll, so they turn exactly as before (review 2026-12-05). Nothing else changes (positions, UVs, other weights, morph targets, the order of everything).
-//   node forearm_twist.mjs HERO|FILE.glb [OUT.glb]     (heroes_hd/SB_Hero_<HERO>_HD.glb in place by default)
+// --plate FROM,TO,BONE : a stiff vambrace. The skin between FROM and TO (0 elbow, 1 wrist) turns as one piece on twist bone 1 or 2
+// and the sleeve before it and the wrist after it take up the rest (Brega: his steel plate was wrung like a cloth in the strike).
+//   node forearm_twist.mjs HERO|FILE.glb [OUT.glb] [--plate FROM,TO,BONE]     (heroes_hd/SB_Hero_<HERO>_HD.glb in place by default)
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { NodeIO } from "@gltf-transform/core";
 import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const [arg, outArg] = process.argv.slice(2);
+const argv = process.argv.slice(2), pi = argv.indexOf("--plate"), plate = pi >= 0 ? argv.splice(pi, 2)[1].split(",").map(Number) : null;
+const [arg, outArg] = argv;
 const src = arg.endsWith(".glb") ? arg : path.join(HERE, "heroes_hd", `SB_Hero_${arg}_HD.glb`), dst = outArg || src;
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS), doc = await io.read(src), root = doc.getRoot();
 const skin = root.listSkins()[0], joints = skin.listJoints();
@@ -90,8 +93,9 @@ for (const s of ["l", "r"]) {
     if (slot < 0) continue;
     const p = P.getElement(v, []), t = ((p[0] - E[0]) * ax[0] + (p[1] - E[1]) * ax[1] + (p[2] - E[2]) * ax[2]) / L2;
     const off = [p[0] - E[0] - ax[0] * t, p[1] - E[1] - ax[1] * t, p[2] - E[2] - ax[2] * t];
-    if (t < 0 || t > 1.15 || Math.hypot(...off) > 0.22) continue;   // only the forearm's own skin
-    const a1 = ramp(t, 0.08, 0.40), a2 = ramp(t, 0.40, 0.75);
+    if (t < (plate ? Math.min(0, plate[0] - 0.12) : 0) || t > 1.15 || Math.hypot(...off) > 0.22) continue;   // only the forearm's own skin
+    let a1 = ramp(t, 0.08, 0.40), a2 = ramp(t, 0.40, 0.75);
+    if (plate) { a1 = ramp(t, plate[0] - 0.12, plate[0]); a2 = plate[2] === 2 ? 1 : ramp(t, plate[1], plate[1] + 0.12); }
     const share = { [kLo]: (1 - a1), [ks[0]]: a1 * (1 - a2), [ks[1]]: a1 * a2 };
     const w0 = wa[v * 4 + slot], inf = {};
     for (let q = 0; q < 4; q++) if (q !== slot && wa[v * 4 + q] > 0) inf[ja[v * 4 + q]] = (inf[ja[v * 4 + q]] || 0) + wa[v * 4 + q];

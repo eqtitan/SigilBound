@@ -68,6 +68,9 @@ def args():
     ap.add_argument("--links", type=int, default=3); ap.add_argument("--yaw", action="append", default=[])
     ap.add_argument("--pitch", action="append", default=[], help="ITEM=DEGREES rigid item: turned about X (after import, before --yaw)")
     ap.add_argument("--shield-out", action="append", default=[], help="ITEM=X,Y,Z shield socket: the bind-pose direction its face points (Blender coords), e.g. from models/_shield_out.mjs")
+    ap.add_argument("--crumb", type=float, default=0.02, help="loose pieces smaller than this share of an item's biggest piece are dropped (Brega's modelled wheel straps are small: 0.005)")
+    ap.add_argument("--shield-tilt", type=float, default=0.0, help="shield socket: lean the shield's top DEG out from the arm, clear of a big pauldron")
+    ap.add_argument("--shield-body", type=float, default=0.0, help="shield socket: the shield itself is the first M of the item's depth from its face (item units); anything behind that is arm straps and does not move it")
     ap.add_argument("--shield-gap", type=float, default=0.0, help="shield socket: move the shield M further off the forearm (Brega's open wheel: his glove came through the spokes)")
     ap.add_argument("--shield-roll", type=float, default=0.0, help="shield socket: turn the outer side about the forearm (degrees)")
     ap.add_argument("--bone", action="append", default=[], help="ITEM=BONE rigid item: bind to this bone instead of the socket's")
@@ -94,7 +97,7 @@ def import_glb(path):
     return [o for o in bpy.data.objects if o not in before]
 
 
-def item_mesh(path, max_tris):
+def item_mesh(path, max_tris, crumb=0.02):
     new = import_glb(path)
     ms = [o for o in new if o.type == "MESH"]
     for o in bpy.context.selected_objects: o.select_set(False)
@@ -120,7 +123,7 @@ def item_mesh(path, max_tris):
                 if w.index not in seen: seen.add(w.index); st.append(w)
         isl.append(cur)
     isl.sort(key=len, reverse=True)
-    kill = [v for c in isl[1:] if len(c) < 0.02 * len(isl[0]) for v in c]
+    kill = [v for c in isl[1:] if len(c) < crumb * len(isl[0]) for v in c]
     bmesh.ops.delete(bm, geom=kill, context="VERTS")
     bm.to_mesh(o.data); bm.free()
     tris = sum(len(p.vertices) - 2 for p in o.data.polygons)
@@ -464,7 +467,7 @@ def main():
         gimg = None; tmp_img = None
         if hang: o, img, gimg, ibones = hang_item(path)
         else:
-            o, img = item_mesh(path, MAX_TRIS["chain"] if chain else int(a.tris.get(key, MAX_TRIS["rigid"])))
+            o, img = item_mesh(path, MAX_TRIS["chain"] if chain else int(a.tris.get(key, MAX_TRIS["rigid"])), a.crumb)
             if chain: cloth_shell(o)   # strip the invented wearer first: the inner side is flagged for the texture step
         # texture into the slot (right third; slot_rect), UVs remapped
         sx0, sy0, sw = slot_rect(slot)
@@ -751,6 +754,7 @@ def main():
                     o.data.transform(Matrix.Rotation(math.radians(-90), 4, "Z") if thin == 0 else Matrix.Rotation(math.radians(90), 4, "X"))
                     o.matrix_world = Matrix(); P = verts_w(o); lo, hi = bbox(P)
                     print(f"[acc] {key}: face axis {'xyz'[thin]} turned to -Y")
+                if a.shield_body > 0: P = [p for p in P if p.y <= lo.y + a.shield_body]; lo = Vector([min(p[i] for p in P) for i in range(3)]); hi = Vector([max(p[i] for p in P) for i in range(3)])
                 L = max(hi.x - lo.x, hi.z - lo.z); k = size / L; c = (lo + hi) / 2
                 ax = (head("hand_l") - head("lowerarm_l")).normalized()
                 # "out": --shield-out (the bind direction that faces straight out from the body, level, in Idle_Loop:
@@ -765,7 +769,7 @@ def main():
                 surf = max([(p - fa).dot(out) for p in seg] or [0.045])
                 up = -ax   # the shield's top toward the elbow: a heater's point hangs down when the arm hangs (point-up looked wrong)
                 Rm = Matrix((((-out).cross(up)), -out, up)).transposed().to_4x4()   # columns: X <- (-F) x U, Y <- -F, Z <- U
-                M = Matrix.Translation(fa + out * (surf + (hi.y - lo.y) * k / 2 - 0.01 + a.shield_gap)) @ Rm @ Matrix.Scale(k, 4) @ Matrix.Translation(-c)
+                M = Matrix.Translation(fa + out * (surf + (hi.y - lo.y) * k / 2 - 0.01 + a.shield_gap)) @ Matrix.Rotation(math.radians(a.shield_tilt), 4, up.cross(out)) @ Rm @ Matrix.Scale(k, 4) @ Matrix.Translation(-c)
                 print(f"[acc] {key}: shield on the outer forearm, out {tuple(round(x, 2) for x in out)}, forearm surface {surf:.3f} m")
             elif sock == "shield_arm":   # legacy: face along the forearm (Holt's cauldron, Brega); shields use "shield"
                 L = max(hi.x - lo.x, hi.z - lo.z); k = size / L; c = (lo + hi) / 2

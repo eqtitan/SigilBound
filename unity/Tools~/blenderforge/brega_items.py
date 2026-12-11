@@ -48,4 +48,45 @@ else:
     print(f"[items] {n} handle corners widened")
 from mathutils import Vector
 for i, v in enumerate(me.vertices): v.co = Mi @ Vector(V[i])
+if kind == "wheel":   # two leather straps round the forearm (it runs along Z behind the wheel), on texels of their own
+    used = mask(lambda c, p: True, 6.0).astype(np.int32); I = np.pad(used.cumsum(0).cumsum(1), ((1, 0), (1, 0))); w, h = W // 5, H // 40
+    free = (I[h:, w:] - I[:-h, w:] - I[h:, :-w] + I[:-h, :-w]) == 0
+    while not free.any(): w = int(w * .85); h = int(h * .9); free = (I[h:, w:] - I[:-h, w:] - I[h:, :-w] + I[:-h, :-w]) == 0
+    y0, x0 = np.argwhere(free)[0]; Y, X = np.mgrid[0:h, 0:w]; e = np.minimum(Y, h - 1 - Y) / h; rng = np.random.default_rng(1)
+    v = .80 + .12 * rng.random((h, w)) + .22 * (np.abs(e - .16) < .05) * ((X // 6) % 2); v *= np.where(e < .07, .6, 1)
+    px[y0:y0 + h, x0:x0 + w, :3] = v[..., None] * np.array([.36, .19, .10]); print(f"[items] straps painted on a free {w}x{h} patch at {x0},{y0}")
+    import bmesh
+    bm = bmesh.new(); bm.from_mesh(me); L = bm.loops.layers.uv.active; half, th, D = .033, .011, .24
+    # his forearm's outline in the wheel's frame (x depth, y side), measured on the built hero at the two strap heights: each strap
+    # is pulled taut round it from the hub's back plate
+    ARM = {-.08: [(-.375, -.009), (-.372, -.048), (-.356, -.085), (-.305, -.141), (-.261, -.148), (-.184, -.135), (-.109, -.091), (-.088, .089), (-.129, .124), (-.197, .155), (-.295, .120), (-.352, .055)],
+           .08: [(-.457, -.004), (-.444, -.078), (-.374, -.146), (-.303, -.184), (-.238, -.203), (-.183, -.150), (-.106, .093), (-.146, .127), (-.208, .167), (-.285, .180), (-.343, .170), (-.407, .122), (-.450, .046)]}
+    def taut(pts):   # convex hull of the arm (grown by the clearance) and the two anchors, walked from anchor to anchor, evenly spaced
+        c = np.mean(pts, 0); g = [tuple(np.array(q) + (np.array(q) - c) / np.linalg.norm(np.array(q) - c) * .007) for q in pts]; A, Z = (-.020, .105), (-.020, -.105); p = sorted(g + [A, Z]); h = []
+        for seq in (p, p[::-1]):
+            st = []
+            for q in seq:
+                while len(st) > 1 and (st[-1][0] - st[-2][0]) * (q[1] - st[-2][1]) - (st[-1][1] - st[-2][1]) * (q[0] - st[-2][0]) <= 0: st.pop()
+                st.append(q)
+            h += st[:-1]
+        k = h.index(A); h = h[k:] + h[:k]; h = h[:h.index(Z) + 1]; h = np.array(h); d = np.append(0, np.hypot(*np.diff(h, axis=0).T).cumsum())
+        return [tuple(np.interp(t, d, h[:, i]) for i in (0, 1)) for t in np.linspace(0, d[-1], 22)]
+    for zc in ARM:
+        path = taut(ARM[zc])
+        ring = []
+        for j, (x, y) in enumerate(path):
+            x1, y1 = path[max(j - 1, 0)]; x2, y2 = path[min(j + 1, len(path) - 1)]; nx, ny = -(y2 - y1), x2 - x1; q = (nx * nx + ny * ny) ** .5; nx, ny = nx / q, ny / q
+            if nx * (x + D) + ny * y < 0: nx, ny = -nx, -ny
+            ring.append([bm.verts.new(Mi @ Vector((x + nx * s * th, y + ny * s * th, zc + z))) for s, z in ((1, -half), (1, half), (0, half), (0, -half))])
+        for j in range(len(ring) - 1):
+            for a, b, va, vb in ((0, 1, .02, .98), (1, 2, .98, .93), (2, 3, .98, .02), (3, 0, .07, .02)):
+                f = bm.faces.new((ring[j][a], ring[j][b], ring[j + 1][b], ring[j + 1][a])); f.smooth = a in (0, 2); f.material_index = 0; u0, u1 = j / (len(ring) - 1), (j + 1) / (len(ring) - 1)
+                for l, (u_, v_) in zip(f.loops, ((u0, va), (u0, vb), (u1, vb), (u1, va))): l[L].uv = ((x0 + 2 + u_ * (w - 4)) / W, (y0 + 1 + v_ * (h - 2)) / H)
+                f.normal_update(); m = Mi @ Vector((sum((path[j][0], path[j + 1][0])) / 2, sum((path[j][1], path[j + 1][1])) / 2, zc)); mid = (ring[j][0].co + ring[j][2].co + ring[j + 1][0].co + ring[j + 1][2].co) / 4
+                if f.normal.dot(f.calc_center_median() - mid) < 0: f.normal_flip()
+        for j, k in ((0, 1), (-1, -2)):   # closed ends
+            f = bm.faces.new(ring[j]); f.material_index = 0; f.normal_update()
+            if f.normal.dot(ring[j][0].co - ring[k][0].co) < 0: f.normal_flip()
+            for l, u_ in zip(f.loops, ((0, .02), (0, .98), (.02, .98), (.02, .02))): l[L].uv = ((x0 + 2 + u_[0] * (w - 4)) / W, (y0 + 1 + u_[1] * (h - 2)) / H)
+    bm.to_mesh(me); bm.free()
 me.update(); im.pixels[:] = px.ravel(); im.update(); im.pack(); bpy.ops.export_scene.gltf(filepath=out, export_format="GLB", export_image_format="JPEG", export_jpeg_quality=92)

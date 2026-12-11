@@ -590,6 +590,9 @@ BATCH["brega"] = {**_STD, "fists": (1.00, 1.325, 0.05), "thumb": (0.855, 0.07, 1
               # shoulders stretched in every hunched frame (tear area 4257)
               ("Head", lambda p: p.z > 1.66 and (p.x ** 2 + (p.y + 0.03) ** 2) ** 0.5 < 0.172)],
     "blend": [("Head", lambda p: min(1.0, max(0.0, (p.z - 1.50) / 0.16)), lambda p: 1.50 < p.z <= 1.66 and (p.x ** 2 + (p.y + 0.03) ** 2) ** 0.5 < 0.17),
+              # the wrists: one even ramp round the whole ring. Bone heat gave neighbours 0.07 and 1.0, and the palm stretched to
+              # a thin black fold behind the cuff when the hammer comes down (fresh review, 2026-12-11)
+              *[(b, (lambda p, s=s: min(1.0, max(0.0, (p.x * s - 0.80) / 0.12))), (lambda p, s=s: 0.78 < p.x * s < 0.94 and p.z > 1.2)) for b, s in (("hand_l", 1), ("hand_r", -1))],
               # the pauldron tops share the chest: with the arm swung back (Sword_Attack 3) the right rim rose into the helm base
               ("spine_03", 0.15, lambda p: 1.50 < p.z < 1.60 and 0.19 < abs(p.x) < 0.40),
               # the trunk's bend spread evenly from the belt to mid-chest (bone heat packed it into 8 cm above the belt: in

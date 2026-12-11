@@ -35,7 +35,7 @@ for H in "${@:-brega holt barley odo}"; do
   cp "$W/$H1/rig/SB_Hero_${H1}_HD_albedo.jpg" "$W/$H1/fit/"
   case $H1 in
     # Brega: the shield on the OUTER forearm, face out (owner rule 2026-12-04, socket shield; shield_arm had it at the hand, L181)
-    brega) ITEMS=("$P/brega_shield.glb:shield" "$P/brega_hammer.glb:hand_r"); OPTS=(--size brega_shield=0.86 --shield-gap 0.03 --shield-out brega_shield=0,0.372,0.928 --size brega_hammer=0.75 --grip brega_hammer=0.15 --rise brega_hammer=-0.012 --reach brega_hammer=0.05 --tris brega_shield=2600 --tris brega_hammer=1000) ;;
+    brega) ITEMS=("$P/brega_shield.glb:shield" "$P/brega_hammer.glb:hand_r"); OPTS=(--size brega_shield=0.76 --shield-gap 0.09 --shield-tilt 10 --shield-body 0.225 --crumb 0.005 --shield-out brega_shield=0,0.372,0.928 --size brega_hammer=0.75 --grip brega_hammer=0.15 --rise brega_hammer=-0.012 --reach brega_hammer=0.05 --tris brega_shield=2800 --tris brega_hammer=1000) ;;
     # the cauldron is turned (holt_cauldron_hang.glb: top toward the world-up of his left forearm in Sword_Idle) so it hangs upright from the fist
     # the fur mantle: a ring round the neck, rigid on spine_03 (bone heat split the fused pelt over clavicle and spine: it tore
     # into shards in Sword_Attack, runs 47257375069 and 47268870062)
@@ -58,7 +58,9 @@ for H in "${@:-brega holt barley odo}"; do
   if [ "$H1" = holt ]; then node weight_smooth.mjs holt | tail -1; fi
   node bake-maps.mjs "$H1" --force | tail -1
   node face-rig.mjs "$H1" | tail -1
-  [ "$H1" = brega ] && node forearm_twist.mjs brega | tail -1   # forearm twist bones last (#207, after face-rig)
+  [ "$H1" = brega ] && node forearm_twist.mjs brega --plate 0,0.72,1 | tail -1   # forearm twist bones last (#207, after face-rig)
+  # again now the wheel has its own bone: in the bind pose it lies over his pauldron and baked a black patch there
+  [ "$H1" = brega ] && node bake-maps.mjs brega --force --normal keep --apart lowerarm_roll_l | tail -1
   [ "$H1" = brega ] && "$PY" "$HERE/ao_floor.py" heroes_hd/SB_Hero_brega_HD.glb heroes_hd/SB_Hero_brega_HD_ao.jpg --bone Head --top 0.05 --floor 0.85 | grep "^\[ao\]"
   cd "$HERE"
   done

@@ -48,24 +48,28 @@ export function encodeJpegMarked(img, quality) {
 // ---------- mesh ----------
 // All triangle primitives of the hero in mesh space (bind pose), with corner UVs and a shading normal per corner:
 // the stored normal, or for a flat-shaded soup (image-to-3D) the area-weighted average over corners at one position.
-export async function readHero(file) {
+// apart: bone names whose triangles (a strapped-on shield) neither shade nor are shaded by the rest in the AO bake: in the
+// bind pose Brega's wheel lay over his pauldron and baked a hard black patch that stayed when the arm moved away.
+export async function readHero(file, apart = []) {
   const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
   const doc = await io.read(file);
-  const P = [], N = [], U = [], I = [];
+  const P = [], N = [], U = [], I = [], A = [];
+  const names = (doc.getRoot().listSkins()[0]?.listJoints() || []).map((j) => j.getName());
   let base = 0;
   for (const mesh of doc.getRoot().listMeshes()) for (const prim of mesh.listPrimitives()) {
     if (prim.getMode() !== 4) continue;
-    const pos = prim.getAttribute("POSITION"), uv = prim.getAttribute("TEXCOORD_0"), nrm = prim.getAttribute("NORMAL"), ind = prim.getIndices();
+    const pos = prim.getAttribute("POSITION"), uv = prim.getAttribute("TEXCOORD_0"), nrm = prim.getAttribute("NORMAL"), ind = prim.getIndices(), jt = prim.getAttribute("JOINTS_0"), wt = prim.getAttribute("WEIGHTS_0"), j4 = [0, 0, 0, 0], w4 = [0, 0, 0, 0];
     if (!pos || !uv || !ind) continue;
     const n = pos.getCount(), e3 = [0, 0, 0], e2 = [0, 0];
     const soup = flatShare(prim) >= SOUP_SHARE;
-    for (let i = 0; i < n; i++) { pos.getElement(i, e3); P.push(e3[0], e3[1], e3[2]); uv.getElement(i, e2); U.push(e2[0], e2[1]); if (nrm && !soup) { nrm.getElement(i, e3); N.push(e3[0], e3[1], e3[2]); } else N.push(0, 0, 0); }
+    for (let i = 0; i < n; i++) { pos.getElement(i, e3); P.push(e3[0], e3[1], e3[2]); uv.getElement(i, e2); U.push(e2[0], e2[1]); if (nrm && !soup) { nrm.getElement(i, e3); N.push(e3[0], e3[1], e3[2]); } else N.push(0, 0, 0);
+      if (apart.length && jt && wt) { jt.getElement(i, j4); wt.getElement(i, w4); A.push(apart.includes(names[j4[w4.indexOf(Math.max(...w4))]]) ? 1 : 0); } else A.push(0); }
     const idx = ind.getArray();
     for (let k = 0; k < idx.length; k++) I.push(idx[k] + base);
     if (soup || !nrm) smoothNormals(P, N, idx, base, n);
     base += n;
   }
-  return { pos: Float32Array.from(P), nrm: Float32Array.from(N), uv: Float32Array.from(U), idx: Uint32Array.from(I) };
+  return { pos: Float32Array.from(P), nrm: Float32Array.from(N), uv: Float32Array.from(U), idx: Uint32Array.from(I), apart: A.includes(1) ? Uint8Array.from(A) : null };
 }
 function smoothNormals(P, N, idx, base, n) {
   const key = (i) => `${Math.round(P[i * 3] * 1e4)},${Math.round(P[i * 3 + 1] * 1e4)},${Math.round(P[i * 3 + 2] * 1e4)}`;
@@ -221,14 +225,15 @@ export function bakeAo(hero, { size = AO_SIZE, rays = AO_RAYS, reach = AO_REACH 
   let lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
   for (let i = 0; i < pos.length; i += 3) for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], pos[i + k]); hi[k] = Math.max(hi[k], pos[i + k]); }
   const extent = Math.max(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]), tmax = reach * extent, eps = 2e-4 * extent;
-  const bvh = buildBvh(pos, idx);
+  const of = (v) => { const o = []; for (let t = 0; t < idx.length; t += 3) if (hero.apart[idx[t]] === v) o.push(idx[t], idx[t + 1], idx[t + 2]); return buildBvh(pos, Uint32Array.from(o)); };
+  const bvhs = hero.apart ? [of(0), of(1)] : null, whole = bvhs ? null : buildBvh(pos, idx);
   // Fixed ray set (a Fibonacci hemisphere, cosine-weighted), turned per texel by a hashed angle so neighbours
   // sample different directions and the 1-texel blur below evens the noise out.
   const dirs = [];
   for (let k = 0; k < rays; k++) { const u = (k + 0.5) / rays, r = Math.sqrt(u), phi = k * 2.399963229728653; dirs.push([r * Math.cos(phi), r * Math.sin(phi), Math.sqrt(1 - u)]); }
   const sum = new Float64Array(size * size), cnt = new Float64Array(size * size);
   rasterUv(hero, size, (texel, w0, w1, w2, t) => {
-    const a = idx[t * 3], b = idx[t * 3 + 1], c = idx[t * 3 + 2];
+    const a = idx[t * 3], b = idx[t * 3 + 1], c = idx[t * 3 + 2], bvh = bvhs ? bvhs[hero.apart[a]] : whole;
     const fn = faceNormal(pos, a, b, c);
     let nx = nrm[a * 3] * w0 + nrm[b * 3] * w1 + nrm[c * 3] * w2, ny = nrm[a * 3 + 1] * w0 + nrm[b * 3 + 1] * w1 + nrm[c * 3 + 1] * w2, nz = nrm[a * 3 + 2] * w0 + nrm[b * 3 + 2] * w1 + nrm[c * 3 + 2] * w2;
     let l = Math.hypot(nx, ny, nz); if (l < 1e-6) { [nx, ny, nz] = fn; l = 1; } nx /= l; ny /= l; nz /= l;
@@ -362,15 +367,15 @@ export function mapFile(id, map) {
 }
 async function main() {
   const argv = process.argv.slice(2), opt = (k, d) => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] : d; };
-  const flags = new Set(["--normal", "--strength", "--rays", "--ao-size"]);
+  const flags = new Set(["--normal", "--strength", "--rays", "--ao-size", "--apart"]);
   const ids = argv.filter((a, i) => !a.startsWith("--") && !flags.has(argv[i - 1]));
-  if (!ids.length) { console.log("usage: node bake-maps.mjs <id> [id...] [--normal auto|derive|keep] [--strength S] [--rays N] [--ao-size N] [--force]"); process.exit(1); }
+  if (!ids.length) { console.log("usage: node bake-maps.mjs <id> [id...] [--normal auto|derive|keep] [--strength S] [--rays N] [--ao-size N] [--apart BONE,BONE] [--force]"); process.exit(1); }
   const mode = opt("--normal", "auto"), strength = +opt("--strength", NORMAL_STRENGTH), rays = +opt("--rays", AO_RAYS), aoSize = +opt("--ao-size", AO_SIZE);
   const force = argv.includes("--force");
   for (const id of ids) {
     const glb = path.join(DIR, `SB_Hero_${id}_HD.glb`);
     if (!fs.existsSync(glb)) { console.log(`${id}: no ${path.basename(glb)}`); process.exitCode = 1; continue; }
-    const t0 = Date.now(), hero = await readHero(glb), notes = [];
+    const t0 = Date.now(), hero = await readHero(glb, opt("--apart", "").split(",").filter(Boolean)), notes = [];
     const aoPath = path.join(DIR, `SB_Hero_${id}_HD_ao.jpg`);
     if (force || !fs.existsSync(aoPath)) {
       const ao = bakeAo(hero, { size: aoSize, rays });
