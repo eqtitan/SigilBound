@@ -26,7 +26,13 @@ then the ten poses.
    | Silas | 17 deg | 20-21 cm | 2/10 |
 
    The angle alone does not explain it (Silas and Ashmira are 4 degrees apart); the height of the gap does. Four bodies
-   only, and a wider-arm body has not been generated yet to prove it. Seven weight and rig variants on Silas did not help.
+   only, and a wider-arm body has not been generated yet to prove it.
+   **A body that already has the fault** can be repaired without generating (`blenderforge/armpits.py`, opt-in per hero in the
+   landmarks): `"armpits": 0.03` cuts the fused sleeve free to 3 cm under the joint and closes both sides with new skin;
+   `"soften": (0.03, 0.18, 0.10)` spreads the weights by surface distance, widest at the shoulders. Silas, complete model:
+   2 to 8 of the ten poses, worst real-clip frame 5.4 to 2.6%, bad triangles in the T-pose 151 to 11. Smoothing must go by
+   distance: averaging neighbours whatever their distance made him worse and was first misread as "weights do not help".
+   Compare the COUNT of bad triangles too: the gate is a share, and added triangles lower it without fixing anything.
 2. **Tripo image-to-model**, HD v3.5, textured, about 20k triangles (Bramble: 19,186 at that setting). Multi-view
    and part-splitting need a higher Tripo plan; without them, step 1 is mandatory.
 3. **Tripo auto-rig**, `topology: biped`, `spec: unity` (10 seconds; 67 Unity-humanoid joints with fingers and eyes).
