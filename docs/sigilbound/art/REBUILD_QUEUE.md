@@ -38,6 +38,7 @@ One hero per lane first. The second starts only when the first has passed the ca
 | 2026-12-11 | regen-a | ilsabet (2 pictures, 3 models; list prices) | $0.14 | $7.39 |
 | 2026-12-11 | hero-remodel-b | kettle (1 picture, 1 model) | $0.06 | $7.45 |
 | 2026-12-11 | must-fix | holt (3 pictures, 1 model; list prices) | $0.14 | $7.59 |
+| 2026-12-11 | regen-a | ilsabet (1 face paint; her total $0.18; list price) | $0.04 | $7.63 |
 
 Approved before this budget and not yet spent: $0.34 (kettle and wenna 0.18, lune 0.16).
 
