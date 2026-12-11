@@ -5,6 +5,9 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-10 | Props at rest when a hero falls
+fix: Lune's staff no longer sinks through the floor when she falls: it lies on the ground beside her.
+
 ## 2026-12-05 | Lune remade
 fix: Lune is rebuilt from her portrait: her robe no longer tears into strips when she moves or falls.
 fix: Lune's robe skirt is real cloth now and sways around her legs as she walks, swings and falls.
@@ -50,6 +53,7 @@ fix: On a phone held upright, damage numbers stay close to the unit they hit and
 
 ## 2026-12-05 | Auto Climb in the Ember Orchard
 new: Auto Climb works in the Ember Orchard. Turn on Climb after a win and the next Orchard stage starts by itself, until a loss, stage 100, or your 100th Mythical Seed.
+
 ## 2026-12-05 | Quests and the clock
 fix: A phone clock that is briefly wrong no longer wipes this week's and this month's quest progress.
 fix: Setting the clock back and forward again can't pay a weekly or monthly quest twice.
@@ -108,6 +112,7 @@ new: Weekly and monthly quests on top of the dailies, with bigger rewards: Mysti
 change: Quests has tabs now: Daily, Weekly and Monthly. Each tab shows when it resets and how many rewards are waiting. Tap the Quests title on Home to open it.
 
 balance: Already beaten some of those bosses? You get their Skill Tomes once, the next time you open the game.
+
 ## 2026-12-04 | Smaller fixes
 fix: The "Retreat?" question from your phone's Back button now pauses the battle, so the clock stops while you decide.
 fix: A 6★ hero no longer shows a greyed-out "Rank Up to 7★" button. It says "Fully ascended!".
