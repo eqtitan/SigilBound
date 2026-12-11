@@ -1761,3 +1761,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: run spin_check.mjs after every clip build; the hips must never reverse inside a turn. Space the keys of a spin at 90 degrees or less.
 - Related: L171, L173
 - Evidence: claude/action-sets-916fd3, spin_check.mjs; found by gear-physics on the bones of 43b932f7
+
+## L175 - Feet dipped through the floor between two good keys
+- Status: solved
+- Systems: animation, art, tooling
+- Symptom: every key stood on the floor, yet Ashmira's Ripen put a foot 16 cm under it, Zephyrine's ThousandWinds 20 cm and Stormbearer's Tempest 12 cm, on every body the clips were tried on.
+- Cause: between two keys the hips move in a line while the thigh and calf turn on their own, so the foot follows neither. The stance solver only ran on the keys.
+- Fix: finish() in make_hero_clips.py checks every frame and bends a sunken leg back up to the floor (_plant), keeping the knee's plane and the foot's direction. 21 clips changed; contacts and spins did not.
+- Prevention: floor_check.mjs measures the deepest point under the floor per clip, on the hero's own mesh. Depth left on one hero only is that hero's rig: Stormbearer still tips 12 cm in his spin because his pelvis rests 16 degrees off the library's and RigExtras corrects it in world axes (D * q), so the correction does not turn with him.
+- Related: L174, L171
+- Evidence: claude/action-sets-916fd3, floor_check.mjs
