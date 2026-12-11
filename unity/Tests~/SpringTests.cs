@@ -218,6 +218,21 @@ static class SpringTests
             check(mid.GravityFactor > 0.5f && mid.GravityFactor < 1f, $"spring: upright-only gravity eases out over several steps when the hero drops (one step after: {mid.GravityFactor:0.00})");
         }
 
+        // 6g. floor friction (SpringRig.FloorGrip): a chain whose root stops above the floor comes to rest; at 0 it still slides
+        {
+            float Slide(float grip)
+            {
+                var s6 = Rig(1, new SpringRig { Stiffness = 0f, Drag = 0.02f, Gravity = 3f, JointRadius = 0.02f, FloorGrip = grip });
+                var ar = new[] { SQuat.Identity }; var ap = new[] { new SVec(0, 0.1f, 0) };
+                var floor = new[] { new SCapsule { A = new SVec(0, -ChainKinds.GroundR, 0), B = new SVec(0, -ChainKinds.GroundR, 0), R = ChainKinds.GroundR } };
+                for (int f6 = 0; f6 < 60; f6++) { if (f6 < 20) ap[0] = new SVec(f6 * 0.02f, 0.1f, 0); s6.Update(1 / 60f, ar, ap, floor, 1, false); }
+                var a6 = s6.Tail(s6.Joints - 1); for (int f6 = 0; f6 < 10; f6++) s6.Update(1 / 60f, ar, ap, floor, 1, false);
+                return (s6.Tail(s6.Joints - 1) - a6).Length;
+            }
+            float free = Slide(0f), held = Slide(0.8f);
+            check(held < 2e-3f && held < free * 0.25f, $"spring: FloorGrip brings a chain on the floor to rest (moves {held * 100:0.00} cm in 10 steps, {free * 100:0.00} without)");
+        }
+
         // 7. clip overrides name real clips and change only their own heroes
         foreach (var kv in AnimStyle.HdOverrides)
         {

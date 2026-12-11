@@ -32,6 +32,9 @@ namespace Sigilbound.Core
         // floor at rest (L227). 0 = FloorBand as before (per joint, by its own height). > 0 WITHOUT FloorBand: while the
         // hero lies the chain eases back to its animated rest and holds it (wings, L229).
         public float LieHeight = 0f;
+        // 0-1: how much a joint that touches the floor holds its place there (friction). 0 = a frictionless floor, as before; a heavy
+        // end (a flail's ball) never came to rest on it and crept around the hand of a lying hero (Bastian, 2026-12-11).
+        public float FloorGrip = 0f;
         // Upright-only gravity (stiff capes, GEAR_PHYSICS.md 2): > 0 = Gravity is scaled by how upright the hero stands, read from
         // the first chain root's height in holder space: none at or below GravityFrom (kneel, lunge, slump, lying), all of it at or
         // above GravityFull (standing, running), smoothstep between, eased over about 0.12 s. Full gravity in a kneel draped capes
@@ -82,6 +85,10 @@ namespace Sigilbound.Core
             // long white kit capes (aurelia clemence hilde ilsabet imogen kaija ottavia sprig) got more cloth in the legs, so stay off.
             ["aldric:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 1f, JointRadius = 0.025f, MaxAngle = 12f, Inflate = 0.045f, FloorBand = 0.05f, GravityFrom = 0.98f, GravityFull = 1.08f, Inertia = 0.8f },
             ["bastian:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 1f, JointRadius = 0.025f, MaxAngle = 12f, Inflate = 0.045f, FloorBand = 0.05f, GravityFrom = 0.98f, GravityFull = 1.08f, Inertia = 0.8f },
+            // Bastian's flail (real build 47595434768: a pole in every clip, its ball held up in Defeat_Slump): links and ball were skinned
+            // to his hand. flail_chain.py hangs them on Chain sb_64 from the grip to the ball's centre. Almost no pull to the rest pose and
+            // real gravity; the joint radius is the ball's (9 cm), so it rests on the floor and against his legs. Mask 712 = hips, thighs, calves, ground.
+            ["bastian:chain"] = new SpringRig { Stiffness = 0.05f, Drag = 0.2f, Gravity = 3f, JointRadius = 0.08f, Mask = 712, FloorGrip = 0.8f, Inertia = 0.8f },
             ["dorian:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 1f, JointRadius = 0.025f, MaxAngle = 12f, Inflate = 0.045f, FloorBand = 0.05f, GravityFrom = 0.98f, GravityFull = 1.08f, Inertia = 0.8f },
             ["tallow:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 1f, JointRadius = 0.025f, MaxAngle = 12f, Inflate = 0.045f, FloorBand = 0.05f, GravityFrom = 0.98f, GravityFull = 1.08f, Inertia = 0.8f },
             ["leofric:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 1f, JointRadius = 0.025f, MaxAngle = 16f, Inflate = 0.045f, FloorBand = 0.05f, GravityFrom = 0.98f, GravityFull = 1.08f, Inertia = 0.8f },

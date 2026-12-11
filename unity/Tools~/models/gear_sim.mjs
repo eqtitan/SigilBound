@@ -43,7 +43,7 @@ const MASK = {
   ears: G.Head, banner: G.Torso | G.Hips,
   sash: G.Hips | G.Thighs | G.Ground, pouch: G.Hips | G.Thighs | G.Ground, chain: G.Hips | G.Thighs | G.Ground,
 };
-const BASE = { Stiffness: 1.5, Drag: 0.45, Gravity: 0, JointRadius: 0.03, MaxAngle: 0, ThighR: 0, CalfR: 0, FootR: 0, HipR: 0, Inflate: 0, Mask: 0, FloorBand: 0, Inertia: 0, LieHeight: 0, GravityFrom: 0, GravityFull: 0 };
+const BASE = { Stiffness: 1.5, Drag: 0.45, Gravity: 0, JointRadius: 0.03, MaxAngle: 0, ThighR: 0, CalfR: 0, FootR: 0, HipR: 0, Inflate: 0, Mask: 0, FloorBand: 0, Inertia: 0, LieHeight: 0, GravityFrom: 0, GravityFull: 0, FloorGrip: 0 };
 function parseRig(body) { const r = { ...BASE }; for (const m of body.matchAll(/(\w+)\s*=\s*(-?[\d.]+)f?/g)) r[m[1]] = +m[2]; return r; }
 function readDefaults() {
   const src = fs.readFileSync(path.join(ASSETS, "Core", "Rig", "RigChains.cs"), "utf8"), out = {};
@@ -167,14 +167,17 @@ export class Solver {
         const d = mul(sub(next, head), 1 / L), r = mul(restDir, 1 / L), c = dot(d, r);
         if (c < cosMax) { let perp = nrm(sub(d, mul(r, c))); const sn = Math.sqrt(Math.max(0, 1 - cosMax * cosMax)); if (len(perp) < 0.5) perp = nrm(cross(r, [1, 0, 0])); next = add(head, mul(add(mul(r, cosMax), mul(perp, sn)), L)); }
       }
+      let grounded = false;
       for (let it = 0; it < PASSES; it++) for (const cp of caps) {
         if (flat && cp.R < GROUND_R * 0.5) continue;
         const ab = sub(cp.B, cp.A), abl = dot(ab, ab);
         const t = abl > 1e-12 ? Math.max(0, Math.min(1, dot(sub(next, cp.A), ab) / abl)) : 0;
         const c = add(cp.A, mul(ab, t)), rr = cp.R + jr, dv = sub(next, c), dl = len(dv);
-        if (dl < rr) { next = add(c, mul(dl > 1e-9 ? mul(dv, 1 / dl) : [0, 0, 0], rr)); next = add(head, mul(nrm(sub(next, head)), L)); }
+        if (dl < rr) { next = add(c, mul(dl > 1e-9 ? mul(dv, 1 / dl) : [0, 0, 0], rr)); next = add(head, mul(nrm(sub(next, head)), L)); if (cp.R >= GROUND_R * 0.5) grounded = true; }
       }
-      if (!kinematic) { this.prev[i] = this.started ? this.cur[i] : next; this.cur[i] = next; }
+      const grip = grounded && this.started && !kinematic ? this.rig.FloorGrip : 0;   // friction (SpringRig.FloorGrip)
+      if (grip > 0) { const o = this.cur[i]; next = [next[0] + (o[0] - next[0]) * grip, next[1], next[2] + (o[2] - next[2]) * grip]; next = add(head, mul(nrm(sub(next, head)), L)); }
+      if (!kinematic) { this.prev[i] = this.started ? add(this.cur[i], mul(sub(next, this.cur[i]), grip)) : next; this.cur[i] = next; }
       const q = qn(qmul(fromTo(boneDir, sub(next, head)), restR));
       this.rot[i] = q; this.head[i] = head; this.local[i] = qn(qmul(qinv(pr), q));
       this.restTip = this.restTip || []; this.restTip[i] = add(head, boneDir); this.tip = this.tip || []; this.tip[i] = next;

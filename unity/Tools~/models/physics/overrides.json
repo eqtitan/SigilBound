@@ -107,6 +107,7 @@
    "cape"
   ],
   "verdict": "SHIP",
+  "flail": "flail_chain.py SRC DST (chain sb_64, 6 joints, links turned and closed up), run after physics_rig.py (2026-12-11)",
   "note": "Death01 cape lag accepted by the owner 2026-11-28 (natural, no pinning)"
  },
  "clemence": {

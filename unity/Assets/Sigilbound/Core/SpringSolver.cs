@@ -209,6 +209,7 @@ namespace Sigilbound.Core
                         next = head + (r * cosMax + perp * sin) * L;
                     }
                 }
+                bool grounded = false;
                 for (int it = 0; it < CollisionPasses; it++)
                 for (int k = 0; k < nCaps; k++)
                 {
@@ -220,11 +221,18 @@ namespace Sigilbound.Core
                     {
                         next = c + (dl > 1e-9f ? dv * (1f / dl) : new SVec(0, 0, 0)) * rr;
                         next = head + (next - head).Normalized * L;
+                        if (caps[k].R >= ChainKinds.GroundR * 0.5f) grounded = true;
                     }
+                }
+                float grip = grounded && _started && !kinematic ? Rig.FloorGrip : 0f;
+                if (grip > 0f)
+                {   // friction (SpringRig.FloorGrip): a joint on the floor keeps most of its place there, so a heavy end comes to rest
+                    next = new SVec(next.X + (_cur[i].X - next.X) * grip, next.Y, next.Z + (_cur[i].Z - next.Z) * grip);
+                    next = head + (next - head).Normalized * L;
                 }
                 if (!kinematic)
                 {
-                    _prev[i] = _started ? _cur[i] : next;
+                    _prev[i] = _started ? _cur[i] + (next - _cur[i]) * grip : next;
                     _cur[i] = next;
                 }
                 var q = (SQuat.FromTo(boneDir, next - head) * restR).Normalized;
