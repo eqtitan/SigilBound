@@ -43,7 +43,7 @@ const MASK = {
   ears: G.Head, banner: G.Torso | G.Hips,
   sash: G.Hips | G.Thighs | G.Ground, pouch: G.Hips | G.Thighs | G.Ground, chain: G.Hips | G.Thighs | G.Ground,
 };
-const BASE = { Stiffness: 1.5, Drag: 0.45, Gravity: 0, JointRadius: 0.03, MaxAngle: 0, ThighR: 0, CalfR: 0, FootR: 0, HipR: 0, Inflate: 0, Mask: 0, FloorBand: 0, Inertia: 0, LieHeight: 0, GravityFrom: 0, GravityFull: 0, SpinCarry: 0, GravityLie: 0, FloorGrip: 0 };
+const BASE = { Stiffness: 1.5, Drag: 0.45, Gravity: 0, JointRadius: 0.03, MaxAngle: 0, ThighR: 0, CalfR: 0, FootR: 0, HipR: 0, Inflate: 0, Mask: 0, FloorBand: 0, Inertia: 0, LieHeight: 0, GravityFrom: 0, GravityFull: 0, SpinCarry: 0, GravityLie: 0, FloorGrip: 0, HoldThighR: 0, HoldCalfR: 0 };
 function parseRig(body) { const r = { ...BASE }; for (const m of body.matchAll(/(\w+)\s*=\s*(-?[\d.]+)f?/g)) r[m[1]] = +m[2]; return r; }
 function readDefaults() {
   const src = fs.readFileSync(path.join(ASSETS, "Core", "Rig", "RigChains.cs"), "utf8"), out = {};
@@ -108,6 +108,8 @@ function mmul(a, b) { const o = new Float64Array(16); for (let c = 0; c < 4; c++
 export class Solver {
   constructor(parent, anchor, lpos, lrot, axis, rig) {
     Object.assign(this, { parent, anchor, lpos, lrot, axis, rig });
+    this.chainOf = []; this.rootOf = []; parent.forEach((p, i) => { if (p < 0) { this.rootOf.push(i); this.chainOf.push(this.rootOf.length - 1); } else this.chainOf.push(this.chainOf[p]); });
+    { const R = this.rootOf.map((i) => lpos[i]), m = [0, 1, 2].map((k) => R.reduce((x, q) => x + q[k], 0) / Math.max(1, R.length)); this.out = R.map((q) => { const d = sub(q, m); return len(d) > 1e-4 ? nrm(d) : null; }); }
     const n = parent.length; this.L = axis.map((a) => Math.max(1e-5, len(a)));
     this.cur = Array(n).fill(null); this.prev = Array(n).fill(null); this.head = Array(n); this.rot = Array(n); this.flat = Array(n).fill(false); this.lie = Array(n).fill(false); this.arot = Array(n);
     this.local = lrot.slice(); this.started = false; this.acc = 0;
@@ -129,6 +131,15 @@ export class Solver {
     while (this.acc >= STEP - 1e-7 && steps < 4) { this.solve(aRot, aPos, caps, STEP, false); this.acc -= STEP; steps++; }
     if (steps === 4) this.acc = 0;
     return steps;
+  }
+  // a gown holds the legs (SpringRig.HoldThighR / HoldCalfR, Core/SpringSolver.HoldLegs): along the gown's own axis (hips to ankles) every joint stays further out, in its chain's own direction
+  // round the body, than any leg at its height
+  contain(i, head, next, L, aRot, aPos) {
+    const c0 = this.chainOf[i], n0 = this.out[c0]; if (!n0) return next; const ai = this.anchor[this.rootOf[c0]]; let n = qrot(aRot[ai], n0);
+    const { o, u, caps } = this.legs; n = nrm(sub(n, mul(u, dot(n, u)))); const h = dot(sub(next, o), u); let need = -1e9;
+    for (const c of caps) { const R = c.R, a = dot(sub(c.A, o), u), b = dot(sub(c.B, o), u); const lo = h - R, hi = h + R; if (Math.max(a, b) < lo || Math.min(a, b) > hi) continue;
+      for (const z of [lo, hi]) { let t = Math.abs(b - a) < 1e-6 ? (z === lo ? 0 : 1) : (z - a) / (b - a); t = Math.max(0, Math.min(1, t)); const q = add(c.A, mul(sub(c.B, c.A), t)); need = Math.max(need, dot(sub(q, o), n) + R + this.rig.JointRadius); } }
+    const have = dot(sub(next, o), n); if (have >= need) return next; next = add(next, mul(n, need - have)); return add(head, mul(nrm(sub(next, head)), L));
   }
   solve(aRot, aPos, caps, dt, kinematic) {
     let gf = 1;
@@ -191,6 +202,7 @@ export class Solver {
       }
       const grip = grounded && this.started && !kinematic ? this.rig.FloorGrip : 0;   // friction (SpringRig.FloorGrip)
       if (grip > 0) { const o = this.cur[i]; next = [next[0] + (o[0] - next[0]) * grip, next[1], next[2] + (o[2] - next[2]) * grip]; next = add(head, mul(nrm(sub(next, head)), L)); }
+      if (this.rig.HoldThighR > 0 && this.rig.HoldCalfR > 0 && this.legs) next = this.contain(i, head, next, L, aRot, aPos);
       if (!kinematic) { this.prev[i] = this.started ? add(this.cur[i], mul(sub(next, this.cur[i]), grip)) : next; this.cur[i] = next; }
       const q = qn(qmul(fromTo(boneDir, sub(next, head)), restR));
       this.rot[i] = q; this.head[i] = head; this.local[i] = qn(qmul(qinv(pr), q));
@@ -275,6 +287,9 @@ function applySprings(h, world, rig, carry, kinematic, stats) {
     const caps = g.caps.map((c) => ({ A: mpos(world[c.a]), B: c.b >= 0 ? mpos(world[c.b]) : mpos(world[c.a]), R: c.R }));
     if (g.ground) caps.push({ A: [0, -GROUND_R, 0], B: [0, -GROUND_R, 0], R: GROUND_R });
     if (carry) g.solver.carry(carry.r, carry.t);
+    if (g.rig.HoldThighR > 0 && g.rig.HoldCalfR > 0) {   // the legs for a gown that holds them (SpringBones feeds the same bones)
+       const ix = (n) => h.names.indexOf(n), W = (n) => mpos(world[ix(n)]); const o = W('pelvis'), an = mul(add(W('foot_l'), W('foot_r')), 0.5); const kn = mul(add(W('calf_l'), W('calf_r')), 0.5);
+      const R = g.rig; g.solver.legs = { o, u: nrm(sub(mul(add(an, kn), 0.5), o)), caps: ['l', 'r'].flatMap((d) => [{ A: W('thigh_' + d), B: W('calf_' + d), R: R.HoldThighR }, { A: W('calf_' + d), B: W('foot_' + d), R: R.HoldCalfR }]) }; }
     g.solver.update(STEP, aRot, aPos, caps, kinematic);
     // write back: chain joints in order, then everything below them
     const set = new Set(g.joints);

@@ -83,6 +83,9 @@ namespace Sigilbound.Core
         public float GravityFactor => _gf;
         public int Joints => _parent.Length;
         public int StepsTaken { get; private set; }
+        // a gown holding the legs (SpringRig.HoldThighR / HoldCalfR): each chain's outward direction in its anchor's space, and the
+        // legs the game feeds in every frame
+        readonly SVec[] _out; readonly int[] _root; readonly SCapsule[] _legs = new SCapsule[4]; SVec _hips, _down; bool _haveLegs;
 
         public SpringSolver(int[] parent, int[] anchor, SVec[] lpos, SQuat[] lrot, SVec[] axis, SpringRig rig)
         {
@@ -91,6 +94,39 @@ namespace Sigilbound.Core
             _len = new float[n]; for (int i = 0; i < n; i++) _len[i] = Math.Max(1e-5f, axis[i].Length);
             _cur = new SVec[n]; _prev = new SVec[n]; _head = new SVec[n]; _rot = new SQuat[n]; _flat = new bool[n]; _lie = new bool[n]; _arot = new SQuat[n]; Local = new SQuat[n];
             for (int i = 0; i < n; i++) Local[i] = lrot[i];
+            _out = new SVec[n]; _root = new int[n]; var mid = new SVec(0, 0, 0); int roots = 0;
+            for (int i = 0; i < n; i++) { _root[i] = parent[i] < 0 ? i : _root[parent[i]]; if (parent[i] < 0) { mid += lpos[i]; roots++; } }
+            for (int i = 0; i < n; i++) { var d = lpos[_root[i]] - mid * (1f / Math.Max(1, roots)); _out[i] = d.Length > 1e-4f ? d.Normalized : new SVec(0, 0, 0); }
+        }
+
+        // The legs for a gown that holds them (SpringRig.HoldThighR): joint positions in holder space, before Update.
+        public bool HoldsLegs => Rig.HoldThighR > 0 && Rig.HoldCalfR > 0;
+        public void SetLegs(SVec pelvis, SVec hipL, SVec kneeL, SVec ankleL, SVec hipR, SVec kneeR, SVec ankleR)
+        {
+            _hips = pelvis; _down = ((kneeL + kneeR + ankleL + ankleR) * 0.25f - pelvis).Normalized;
+            _legs[0] = new SCapsule { A = hipL, B = kneeL, R = Rig.HoldThighR }; _legs[1] = new SCapsule { A = kneeL, B = ankleL, R = Rig.HoldCalfR };
+            _legs[2] = new SCapsule { A = hipR, B = kneeR, R = Rig.HoldThighR }; _legs[3] = new SCapsule { A = kneeR, B = ankleR, R = Rig.HoldCalfR };
+            _haveLegs = true;
+        }
+
+        // Along the gown's own axis (hips to legs, so it holds lying down too) the joint's tail goes out, in its chain's direction,
+        // past every leg at its height. No nearest side and no memory: a leg can never be left outside.
+        SVec HoldLegs(int i, SVec head, SVec next, float L, SQuat anchorRot)
+        {
+            var n = anchorRot.Rotate(_out[i]); n = (n - _down * SVec.Dot(n, _down)).Normalized; if (n.Length < 0.5f) return next;
+            float h = SVec.Dot(next - _hips, _down), need = float.MinValue;
+            for (int k = 0; k < 4; k++)
+            {
+                var c = _legs[k]; float a = SVec.Dot(c.A - _hips, _down), b = SVec.Dot(c.B - _hips, _down), lo = h - c.R, hi = h + c.R;
+                if (Math.Max(a, b) < lo || Math.Min(a, b) > hi) continue;
+                for (int e = 0; e < 2; e++)
+                {
+                    float t = Math.Abs(b - a) < 1e-6f ? e : Math.Max(0f, Math.Min(1f, ((e == 0 ? lo : hi) - a) / (b - a)));
+                    need = Math.Max(need, SVec.Dot(c.A + (c.B - c.A) * t - _hips, n) + c.R + Rig.JointRadius);
+                }
+            }
+            float have = SVec.Dot(next - _hips, n); if (have >= need) return next;
+            return head + (next + n * (need - have) - head).Normalized * L;
         }
 
         public void Reset() { _started = false; _acc = 0; }
@@ -262,6 +298,7 @@ namespace Sigilbound.Core
                     next = new SVec(next.X + (_cur[i].X - next.X) * grip, next.Y, next.Z + (_cur[i].Z - next.Z) * grip);
                     next = head + (next - head).Normalized * L;
                 }
+                if (_haveLegs && HoldsLegs) next = HoldLegs(i, head, next, L, anchorRot[_anchor[_root[i]]]);
                 if (!kinematic)
                 {
                     _prev[i] = _started ? _cur[i] + (next - _cur[i]) * grip : next;

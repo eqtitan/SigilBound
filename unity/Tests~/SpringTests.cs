@@ -270,14 +270,43 @@ static class SpringTests
             check(held < 2e-3f && held < free * 0.25f, $"spring: FloorGrip brings a chain on the floor to rest (moves {held * 100:0.00} cm in 10 steps, {free * 100:0.00} without)");
         }
 
+        // 6j. a gown that holds the legs (SpringRig.HoldThighR / HoldCalfR): after a stride that takes a leg out between two chains, the
+        //     chains on that side stay further out than the leg; without it the leg is left outside
+        {
+            (bool inside, bool back) Stride(bool hold)
+            {
+                var par = new List<int>(); var anc = new List<int>(); var lp = new List<SVec>(); var lr = new List<SQuat>(); var ax = new List<SVec>();
+                for (int c = 0; c < 8; c++) { double a = c * Math.PI / 4; for (int s = 0; s < 3; s++) { par.Add(s == 0 ? -1 : par.Count - 1); anc.Add(s == 0 ? 0 : -1); lp.Add(s == 0 ? new SVec((float)Math.Sin(a) * 0.14f, 0, (float)Math.Cos(a) * 0.14f) : new SVec(0, -0.3f, 0)); lr.Add(SQuat.Identity); ax.Add(new SVec(0, -0.3f, 0)); } }
+                var sv = new SpringSolver(par.ToArray(), anc.ToArray(), lp.ToArray(), lr.ToArray(), ax.ToArray(), new SpringRig { Stiffness = 2.6f, Drag = 0.6f, Gravity = 0.1f, JointRadius = 0.025f, MaxAngle = 28f, HoldThighR = hold ? 0.085f : 0f, HoldCalfR = hold ? 0.065f : 0f });
+                var ar = new[] { SQuat.Identity }; var hip = new SVec(0, 1, 0); var ap = new[] { hip }; var caps = new SCapsule[2]; bool inside = true;
+                bool Held(SVec knee, SVec ankle)
+                {   // the front chains' tails at the knee's and ankle's height are in front of them
+                    bool ok = true; foreach (int c in new[] { 7, 0, 1 }) { var n = new SVec((float)Math.Sin(c * Math.PI / 4), 0, (float)Math.Cos(c * Math.PI / 4)); for (int s = 1; s < 3; s++) { var t = sv.Tail(c * 3 + s); var q = Math.Abs(t.Y - knee.Y) < Math.Abs(t.Y - ankle.Y) ? knee : ankle; if (Math.Abs(t.Y - q.Y) < 0.08f) ok &= SVec.Dot(t - q, n) > 0.05f; } }
+                    return ok;
+                }
+                SVec kL = default, aL = default;
+                for (int f = 0; f < 240; f++)
+                {
+                    double ph = f < 180 ? Math.Sin(f * 0.14) : 0; SVec Knee(double p, float x) => new SVec(x, 1f - 0.45f * (float)Math.Cos(p), 0.45f * (float)Math.Sin(p));
+                    SVec hl = new SVec(0.09f, 1, 0), hr = new SVec(-0.09f, 1, 0); kL = Knee(ph * 0.9, 0.09f); var kR = Knee(-ph * 0.9, -0.09f); aL = kL + new SVec(0, -0.42f, 0.05f * (float)ph); var aR = kR + new SVec(0, -0.42f, -0.05f * (float)ph);
+                    caps[0] = new SCapsule { A = hl, B = kL, R = 0.05f }; caps[1] = new SCapsule { A = hr, B = kR, R = 0.05f };
+                    if (hold) sv.SetLegs(hip, hl, kL, aL, hr, kR, aR);
+                    sv.Update(1 / 60f, ar, ap, caps, 2, false); if (f > 20 && f < 180) inside &= Held(kL, aL);
+                }
+                return (inside, Held(kL, aL));
+            }
+            var on = Stride(true); var off = Stride(false);
+            check(on.inside && on.back && !off.inside, "spring: a gown with HoldThighR/HoldCalfR keeps the legs inside it through a stride (without them a knee comes out)");
+        }
+
         // 6i. the settings above are opt-in: no kind default has them, and only the heroes listed here do (a branch that gives them to
         //     a hero adds the entry, with its own proof). Every other chain moves bit for bit as before them (PR notes, 2026-12-11).
         {
             var optIn = new HashSet<string> { };
-            bool Uses(SpringRig r) => r.GravityLie != 0f || r.SpinCarry != 0f || r.FloorGrip != 0f;
+            bool Uses(SpringRig r) => r.GravityLie != 0f || r.SpinCarry != 0f || r.FloorGrip != 0f || r.HoldThighR != 0f || r.HoldCalfR != 0f;
             var kinds = Enum.GetValues(typeof(ChainKind)).Cast<ChainKind>().Where(k => Uses(ChainKinds.Defaults(k))).Select(k => k.ToString()).ToList();
             var wrong = SpringRigs.ById.Where(kv => Uses(kv.Value) != optIn.Contains(kv.Key)).Select(kv => kv.Key).ToList();
-            check(kinds.Count == 0 && wrong.Count == 0, "spring: GravityLie, SpinCarry and FloorGrip are off except for the heroes listed in SpringTests 6i" + (kinds.Count + wrong.Count > 0 ? " - " + string.Join(", ", kinds.Concat(wrong)) : ""));
+            check(kinds.Count == 0 && wrong.Count == 0, "spring: GravityLie, SpinCarry, FloorGrip and HoldThighR/HoldCalfR are off except for the heroes listed in SpringTests 6i" + (kinds.Count + wrong.Count > 0 ? " - " + string.Join(", ", kinds.Concat(wrong)) : ""));
         }
 
         // 7. clip overrides name real clips and change only their own heroes
