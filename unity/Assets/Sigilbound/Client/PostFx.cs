@@ -76,6 +76,7 @@ namespace Sigilbound.Client
         {
 #if SB_URP
             _tier = tier;
+            Shader.SetGlobalFloat("_SigilGraded", tier >= 1 ? 1f : 0f);   // the hero shader sizes its light on black armour for the tone curve (L243)
             if (_cam != null) { var data = _cam.GetUniversalAdditionalCameraData(); if (data != null) { data.renderPostProcessing = tier >= 1 && !_covered; data.dithering = tier >= 1; } }   // dithering: no rings in soft dark gradients (hero page halo)
             if (_bloom != null) { _bloom.active = tier >= 2; _bloom.intensity.Override(tier >= 3 ? 0.9f : 0.8f); _bloom.highQualityFiltering.Override(tier >= 3); }
 #endif

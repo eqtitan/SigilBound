@@ -92,8 +92,10 @@ except what it already dropped (normal maps, metal reflection).
      at 0.135, above cloth yellow (Wendel; run 48789716151; L243).
    - black armour (all screens): paint under about 0.01 linear (Aldric, Ulfgar, Kasimir) cannot be raised by a gain. It is
      turned to neutral steel (`kNoHue`), keeps the edge light it had before the upgrade where that was stronger
-     (`kOldRim`), and gets a faint plate light from the camera's side (`kFormPage`, `kFormBattle`; about half at night and
-     less in the close-up, which has its own). It must clear 0.005 linear or the arena grade clips it to black (L243).
+     (`kOldRim`), and gets a plate light from the camera's side (`kFormPage`, `kFormBattle`; about half at night and less
+     in the close-up, which has its own). PostFx comes after the shader (ACES, contrast, blue shadows) and takes 0.03 linear
+     to black, so the light is 0.12; Low has no post-processing (`_SigilGraded` 0, set by PostFx.SetTier) and gets
+     `kFormPlain` 0.022. Tune dark paint only in a preview that includes that chain (L243).
 
 Tunables are named constants at the top of `ShadeHero` (`kAoDirect`, `kShadeSat`, `kRimNormalDetail`, `kRimCapsule`,
 `kRimAAFade`, `kDetailFar`, `kSkinScatter`, `kGoldShine`, `kMetalSpec`, `kMetalLift`, `kRimGain`, and the ones named above).

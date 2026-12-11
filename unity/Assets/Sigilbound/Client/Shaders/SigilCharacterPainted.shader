@@ -110,6 +110,7 @@ Shader "Sigilbound/CharacterPainted"
             // Night edge glow (Client/NightLights, step 151): extra element-colour rim all round the silhouette at night.
             // 0 by day, so day battles look the same.
             float _SigilNightRim;
+            float _SigilGraded;       // 1 = PostFx tone maps and grades the frame (Medium and up), 0 = Low (PostFx.SetTier)
             // Night metal (owner must-fix 2026-12-02: Ulfgar's blade turned white at night): 1 on night stops (Client/NightLights),
             // 0 by day and when never set. The metal terms below are a fixed warm studio light; at night they become a faint
             // moonlit blue, or steel glares white against a dark scene.
@@ -207,9 +208,10 @@ Shader "Sigilbound/CharacterPainted"
             static const float kBlackLo = 0.004, kBlackHi = 0.014;   // linear luminance band where "black" fades out
             static const float kNoHueLo = 0.0015, kNoHueHi = 0.005, kNoHue = 0.75;   // band and share of the hue removed
             static const float kOldRim = 0.85;         // share of the old edge light kept on black paint
-            // The plate light must clear 0.005 linear: the arena grade's contrast (PostFx, +10 % in log space) clips everything under that to
-            // pure black, which is why the gain alone never showed on them.
-            static const float kFormPage = 0.03, kFormBattle = 0.03;
+            // The plate light is sized for what PostFx does after this shader: ACES takes 0.03 linear to about 0.007, the arena's contrast
+            // and blue shadows then take that to black (run 48826748110: 0.03 showed nothing). Low quality has no post-processing
+            // (_SigilGraded 0), so it gets the small amount as is.
+            static const float kFormPage = 0.12, kFormBattle = 0.12, kFormPlain = 0.022;
             static const float kDarkRim = 1.2;         // extra element rim on fully dark pixels (x(1 + kDarkRim)): the battle silhouette
             static const float kDarkKick = 0.6;        // extra studio kicker on fully dark pixels (less: more chalked Vex's back)
             static const float kKickBright = 0.85;     // the kicker eases off on bright paint by up to this share (white shirts, crowns, Aurelia's yellow cape: it is for the dark heroes)
@@ -383,14 +385,17 @@ Shader "Sigilbound/CharacterPainted"
                 col += _SigilKickColor.rgb * kickBody * kick * (1.0 + kDarkKick * darkEdge) * (1.0 - kKickBright * saturate(lum0 * 1.5));
                 // Close-up form light: near-black paint (a black helmet) gets a faint light from the camera's side, in its own
                 // hue, so its planes show; mid and bright paint is untouched (Aldric and Ulfgar were black blobs in close-up).
+                // Half the paint's hue; paint at exactly zero has none, so it counts as white (else those texels got half the light: black patches).
+                float3 formHue = lerp(float3(1.0, 1.0, 1.0), (albedo + 0.002) / (max(albedo.r, max(albedo.g, albedo.b)) + 0.002), 0.5);
                 float3 frontDir = normalize(float3(_SigilKeyDir.x * 0.3, 0.35, _SigilKeyDir.z));
-                col += lerp(float3(1.0, 1.0, 1.0), hue, 0.5) * (kCloseForm * _SigilClose * studio * darkness * ao * saturate(dot(n, frontDir) * 0.7 + 0.3));
+                col += formHue * (kCloseForm * _SigilClose * studio * darkness * ao * saturate(dot(n, frontDir) * 0.7 + 0.3));
                 // The plate light on black paint: falls off fast, so each plate turns from light to dark instead of going flat grey.
                 // In battle it comes from above the camera's side (the sun's side on the ground plane).
                 float3 plateDir = normalize(lerp(float3(v.x, v.y + 0.6, v.z) + light.direction * 0.5, frontDir, studio));
                 float plate = saturate(dot(n, plateDir));
-                float plateGain = lerp(kFormBattle * (1.0 - 0.45 * _SigilEnvNight), kFormPage * (1.0 - 0.6 * _SigilClose), studio);   // less at night and on top of the close-up light
-                col += lerp(float3(1.0, 1.0, 1.0), hue, 0.5) * (plateGain * black * ao * plate * plate);
+                float plateGain = lerp(kFormBattle * (1.0 - 0.45 * _SigilEnvNight), kFormPage * (1.0 - 0.4 * _SigilClose), studio);   // less at night and on top of the close-up light
+                plateGain = lerp(kFormPlain, plateGain, saturate(_SigilGraded));
+                col += formHue * (plateGain * black * ao * plate * plate);
                 // No night rim deep inside a crevice (a collar under a helm, a neck inside a shell): no light reaches it, and it read
                 // as a flat pale patch (Brega, run 47982472676). Only deep cavities: the outer silhouette keeps all of it.
                 float cavity = smoothstep(kCavityLo, kCavityHi, ao);
