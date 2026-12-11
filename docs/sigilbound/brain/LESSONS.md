@@ -2566,3 +2566,33 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: read the Blink count face-rig prints and look at its --check sheet; under about 60 vertices, run eye_dense.
 - Related: L131
 - Evidence: blenderforge/eye_dense.py
+
+## L255 - A verdict from one small standing picture is wrong half the time
+- Status: solved
+- Systems: hero-models, art-pipeline, qa
+- Symptom: the whole-roster card check rated Kharra a match; his arms are in shards. Re-judging 38 heroes moved 13 matches to 5 and the bill from $27.70 to $38.08.
+- Cause: judged from one idle frame about 200 pixels tall.
+- Fix: every hero judged again larger, beside the card, in an idle AND an attack pose.
+- Prevention: no match verdict without a close picture and one wide-armed attack pose; say which pictures a verdict rests on.
+- Related: L004, L008
+- Evidence: docs/sigilbound/art/roster_check.csv; docs/sigilbound/art/REBUILD_QUEUE.md
+
+## L256 - A shield that is right in the bind pose lies flat like a tray in the fight
+- Status: solved
+- Systems: hero-models, animation, tooling
+- Symptom: Stormbearer's shield hung beside his forearm, straps empty, and lay flat in most of his own moves.
+- Cause: it stood on the top of the arm in the arms-out pose and was seated by the tip of its grip loop, not its rim; a guard turns that side of the arm up, not toward the enemy.
+- Fix: `wear_fix.mjs --shield 35,0.75,-0.005 --straps 0.036` (face turned 35 degrees to the front, rim plane on the arm, bands round the forearm), left hand closed with `fist_wrap.mjs --side l --bar`.
+- Prevention: give a reviewer the clips the hero really plays (the review failed him twice on shared clips his own guard had replaced); judge a shield in the hero's OWN guard, strike and block clips, never in the bind pose; the face must point at the enemy in the guard.
+- Related: L247, L253
+- Evidence: models/wear_fix.mjs; blenderforge/build_stormbearer.sh
+
+## L257 - New triangles on an atlas with stored 16-bit UVs land on texel 0,0
+- Status: solved
+- Systems: hero-models, tooling
+- Symptom: a new cape collar rendered plain grey; a clasp with two gold texels came out striped.
+- Cause: the GLB's UVs are normalized integers, so 0.9 written raw became 0; and a triangle between two texels crosses everything between them.
+- Fix: scale by 65535 when the accessor is normalized; each added part gets its own small painted square on an unused corner of the atlas (`patch` in wear_fix.mjs: stitched leather, a gold clasp); one flat texel read as a plain bar and failed the review.
+- Prevention: render every added part before measuring it; tear_check and solid_check do not see colour.
+- Related: L246
+- Evidence: models/wear_fix.mjs

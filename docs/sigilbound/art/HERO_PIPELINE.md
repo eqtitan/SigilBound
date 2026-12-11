@@ -330,8 +330,8 @@ only its own rows. As of 2026-12-05:
   dorian, bastian. About 0.28-0.38 dollars each.
 - **must-fix-models** keeps hair and headwear on its hair-batch heroes; bodies follow this queue.
 
-- **Whole roster against the cards (2026-12-11):** `docs/sigilbound/art/roster_check.csv` - 159 heroes: 13 match, 25 small fix,
-  20 rebuilds in progress, 101 rebuilds not started (about 28 dollars). Picture sheets: `models/roster_sheet.py`.
+- **Whole roster against the cards (2026-12-11):** `docs/sigilbound/art/roster_check.csv` - the queue is `REBUILD_QUEUE.md`, 159 heroes judged,
+  counts and costs there. Picture sheets: `models/roster_sheet.py`.
 
 ## Batches
 Work goes worst first, in batches of about six heroes (one independent review per hero and phase, one final sheet and

@@ -20,7 +20,7 @@ import physics_classify as pc
 
 MAX_JOINTS = 48  # ChainKinds.MaxJointsPerHero
 INFLATE = {"cape": 0.045}  # ChainKinds.Defaults Inflate
-JOINT_R = {"cape": 0.025, "tail": 0.04, "hair": 0.02, "flap": 0.02, "chain": 0.02, "skirt": 0.03, "ear": 0.015, "wing": 0.03}  # ChainKinds.Defaults
+JOINT_R = {"banner": 0.02, "cape": 0.025, "tail": 0.04, "hair": 0.02, "flap": 0.02, "chain": 0.02, "skirt": 0.03, "ear": 0.015, "wing": 0.03}  # ChainKinds.Defaults
 
 
 def smooth(e0, e1, x):
@@ -149,7 +149,7 @@ class Builder:
         ytop = o.get("top", float(self.pos(anchor)[1]))
         width = float(np.percentile(self.P[m, 0], 96) - np.percentile(self.P[m, 0], 4))
         K = o.get("K", int(np.clip(round(width / 0.07), 5, 7))); J = o.get("J", 3)
-        return self.sheet("cape", m, anchor, 20, K, J, ytop)
+        return self.sheet("cape", m, anchor, 20, K, J, ytop, top_band=tuple(o.get("top_band", (0.05, 0.15))))
 
     def hair(self, part, o):
         m = self.whole_islands(part["mask"]); head = self.pos("Head")
@@ -185,6 +185,22 @@ class Builder:
                 if len(vs) > 200 or m[vs].mean() < 0.9 or np.ptp(P[vs], axis=0).max() < o["spars"]: continue
                 if np.mean([d == anchor for d in dom[vs]]) < 0.9: continue
                 groups[0] = np.r_[groups[0], vs]
+        if o.get("ribs") and groups:
+            # gear physics batch 1 (Kaelith's ragged wings, L126 again): with two wing pieces the ribs of BOTH wings are
+            # separate islands outside the classifier's wing mask; each rib (an anchor-rigid island of <= 200 vertices and
+            # at least "ribs" m long, inside a wing's bounds + 5 cm) rides the wing whose bounds hold most of it
+            dom = self.body.dom; have = set(ids)
+            lo = [P[g].min(0) - 0.05 for g in groups]; hi = [P[g].max(0) + 0.05 for g in groups]
+            for il in np.unique(isl[isl >= 0]):
+                if il in have: continue
+                vs = np.nonzero(isl == il)[0]
+                if len(vs) > 200 or np.ptp(P[vs], axis=0).max() < o["ribs"]: continue
+                if np.mean([d == anchor for d in dom[vs]]) < 0.9: continue
+                inside = [float(np.all((P[vs] >= lo[g]) & (P[vs] <= hi[g]), axis=1).mean()) for g in range(len(groups))]
+                g = int(np.argmax(inside))
+                if inside[g] < 0.6: continue
+                groups[g] = np.r_[groups[g], vs]; have.add(il)
+                self.report.append(dict(kind="wing-rib", wing=g, verts=int(len(vs))))
         if o.get("split_x"):
             # one piece that holds both wings (Ysabeau's fan, joined behind the spine): a chain per side of the anchor,
             # each rooted at its own point nearest the anchor; the shared middle stays on the anchor (the root band)
@@ -232,12 +248,60 @@ class Builder:
         self.report.append(dict(kind="tail", chains=1, bones=len(tb), joints=len(tb), verts=0, from_rig=True))
         return len(tb)
 
+    def tube(self, e):
+        """A tube fused into an image-to-3D shell (a long tail rigid on the pelvis; gear batch 2): picked by box, ordered by
+        the distance ALONG the surface from where it leaves the body ("root": the box vertices nearest this point), so a
+        curled tail gets a chain that follows its curl. J bones through the centres of J+1 slices of that distance; weights
+        tent along it; the first "blend" of the length keeps the body weight, so the base cannot tear (L018)."""
+        import heapq
+        x0, x1, y0, y1, z0, z1 = e["box"]; P = self.P; wid = self.body.wid
+        m = (P[:, 0] >= x0) & (P[:, 0] <= x1) & (P[:, 1] >= y0) & (P[:, 1] <= y1) & (P[:, 2] >= z0) & (P[:, 2] <= z1)
+        for ex in e.get("exclude", []):
+            a0, a1, b0, b1, c0, c1 = ex
+            m &= ~((P[:, 0] >= a0) & (P[:, 0] <= a1) & (P[:, 1] >= b0) & (P[:, 1] <= b1) & (P[:, 2] >= c0) & (P[:, 2] <= c1))
+        nw = int(wid.max()) + 1; mw = np.zeros(nw, bool); mw[wid[m]] = True
+        Pw = np.zeros((nw, 3)); Pw[wid] = P
+        adj = [[] for _ in range(nw)]
+        for f in wid[self.h.F]:
+            for a_, b_ in ((f[0], f[1]), (f[1], f[2]), (f[2], f[0])):
+                if a_ != b_ and mw[a_] and mw[b_]: adj[a_].append(b_); adj[b_].append(a_)
+        root = np.array(e["root"], float); cand = np.nonzero(mw)[0]
+        d0 = np.linalg.norm(Pw[cand] - root, axis=1); seeds = cand[d0 < d0.min() + e.get("seed", 0.04)]
+        dist = np.full(nw, np.inf); pq = []
+        for s_ in seeds: dist[s_] = 0.0; pq.append((0.0, int(s_)))
+        heapq.heapify(pq)
+        while pq:
+            d, u = heapq.heappop(pq)
+            if d > dist[u]: continue
+            for v in adj[u]:
+                nd = d + float(np.linalg.norm(Pw[v] - Pw[u]))
+                if nd < dist[v]: dist[v] = nd; heapq.heappush(pq, (nd, v))
+        g = dist[wid]; sel = m & np.isfinite(g)
+        if sel.sum() < 40: raise SystemExit(f"tube {e}: only {int(sel.sum())} connected vertices")
+        L = float(np.percentile(g[sel], 99.5)); J = e.get("J", 5); pts = []
+        for k_ in range(J + 1):
+            s_ = L * k_ / J; band = sel & (np.abs(g - s_) < L / J * 0.35)
+            if band.sum() < 3: band = sel & (np.abs(g - s_) < L / J * 0.7)
+            pts.append(P[band].mean(0))
+        jl = self.add_chain(e.get("k0", 30), e["anchor"], pts); blend = e.get("blend", 0.12)
+        for i in np.nonzero(sel)[0]:
+            spv = float(np.clip(g[i] / L, 0, 1)) * J; ws = {}
+            for bb in range(J):
+                tent = 1.0 if (bb == 0 and spv <= 0.5) or (bb == J - 1 and spv >= J - 0.5) else max(0.0, 1 - abs(spv - (bb + 0.5)))
+                if tent > 0: ws[jl[bb]] = tent
+            f_ = float(np.clip(g[i] / (L * blend), 0, 1))
+            if ws and f_ > 0: self.setw(i, ws, f_)
+        self.report.append(dict(kind=e["kind"], mode="tube", chains=1, bones=J, joints=J, verts=int(sel.sum()), length=round(L, 3),
+                                dropped=int(m.sum() - sel.sum()), pts=[[round(float(c), 3) for c in p] for p in pts]))
+        return J
+
     def boxes(self, ov):
         """Explicit parts for fused image-to-3D meshes, where the classifier only gives hints (L040): each entry names a
         kind, a box in glTF space [x0, x1, y0, y1, z0, z1] (y up, +z front), the anchor bone, the first chain number k0,
         K chains across x and J bones from "top" down to the part's lowest point (Gloam's tabard panels and key ring)."""
         total = 0
         for e in ov.get("boxes", []):
+            if e.get("mode") == "tube": total += self.tube(e); continue
             x0, x1, y0, y1, z0, z1 = e["box"]; P = self.P
             m = (P[:, 0] >= x0) & (P[:, 0] <= x1) & (P[:, 1] >= y0) & (P[:, 1] <= y1) & (P[:, 2] >= z0) & (P[:, 2] <= z1)
             if e.get("dom"): m &= np.isin(self.body.dom, e["dom"])
