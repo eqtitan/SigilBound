@@ -85,7 +85,7 @@ namespace Sigilbound.Core
         public int StepsTaken { get; private set; }
         // a gown holding the legs (SpringRig.HoldThighR / HoldCalfR): each chain's outward direction in its anchor's space, and the
         // legs the game feeds in every frame
-        readonly SVec[] _out; readonly int[] _root; readonly SCapsule[] _legs = new SCapsule[4]; SVec _hips, _down; bool _haveLegs; readonly float _half;
+        readonly SVec[] _out; readonly float[] _need; readonly int[] _root; readonly SCapsule[] _legs = new SCapsule[4]; SVec _hips, _down; bool _haveLegs; readonly float _half;
 
         public SpringSolver(int[] parent, int[] anchor, SVec[] lpos, SQuat[] lrot, SVec[] axis, SpringRig rig)
         {
@@ -94,7 +94,7 @@ namespace Sigilbound.Core
             _len = new float[n]; for (int i = 0; i < n; i++) _len[i] = Math.Max(1e-5f, axis[i].Length);
             _cur = new SVec[n]; _prev = new SVec[n]; _head = new SVec[n]; _rot = new SQuat[n]; _flat = new bool[n]; _lie = new bool[n]; _arot = new SQuat[n]; Local = new SQuat[n];
             for (int i = 0; i < n; i++) Local[i] = lrot[i];
-            _out = new SVec[n]; _root = new int[n]; var mid = new SVec(0, 0, 0); int roots = 0;
+            _out = new SVec[n]; _need = new float[n]; _root = new int[n]; var mid = new SVec(0, 0, 0); int roots = 0;
             for (int i = 0; i < n; i++) { _root[i] = parent[i] < 0 ? i : _root[parent[i]]; if (parent[i] < 0) { mid += lpos[i]; roots++; } }
             for (int i = 0; i < n; i++) { var d = lpos[_root[i]] - mid * (1f / Math.Max(1, roots)); _out[i] = d.Length > 1e-4f ? d.Normalized : new SVec(0, 0, 0); }
             var az = new System.Collections.Generic.List<double>(); for (int i = 0; i < n; i++) if (parent[i] < 0 && _out[i].Length > 0.5f) az.Add(Math.Atan2(_out[i].X, _out[i].Z));
@@ -123,28 +123,33 @@ namespace Sigilbound.Core
             for (int k = 0; k < 4; k++)
             {
                 var c = _legs[k]; float a = SVec.Dot(c.A - _hips, _down), b = SVec.Dot(c.B - _hips, _down), win = Math.Max(c.R, L * 0.5f), lo = h - win, hi = h + win, r = c.R + Rig.JointRadius;
-                if (Math.Max(a, b) < lo || Math.Min(a, b) > hi) continue;
+                float far = Math.Max(0f, Math.Max(lo - Math.Max(a, b), Math.Min(a, b) - hi)) * 2f; if (far > 0.5f) continue;   // past the leg's end the hold fades, it does not switch
                 for (int e = 0; e < 2; e++)
                 {
                     float t = Math.Abs(b - a) < 1e-6f ? e : Math.Max(0f, Math.Min(1f, ((e == 0 ? lo : hi) - a) / (b - a)));
                     var q = c.A + (c.B - c.A) * t - _hips; q = q - _down * SVec.Dot(q, _down);
                     float ql = q.Length, d = SVec.Dot(q, n), cd = ql > 1e-5f ? d / ql : 0f;
-                    need = Math.Max(need, d + r); if (cd > 0f) need = Math.Max(need, (ql + r) / ch * Math.Min(1f, cd / ch));
+                    need = Math.Max(need, d + r - far); if (cd > 0f) need = Math.Max(need, (ql + r) / ch * Math.Min(1f, cd / ch) - far);
                 }
             }
+            // the push builds fast and lets go slowly: over a shin lying flat, cloth pushed out also rises clear of it, and a push that
+            // let go at once would start again every few frames
+            float want = Math.Max(0f, need), was = _need[i];
+            need = _need[i] = !_started ? want : want > was ? was + Math.Min(want - was, 1.5f * Step) : was - (was - want) * Math.Min(1f, 4f * Step);
             var g = SVec.Cross(_down, n); var v = next - head; float hn = SVec.Dot(head - _hips, n), hg = SVec.Dot(head - _hips, g), vn = SVec.Dot(v, n), vg = SVec.Dot(v, g);
             // chains that drift apart sideways leave the cloth flat across the front, with a shin through it
             float outw = Math.Max(hn + vn, need), lim = Math.Max(0.03f, outw * 0.25f), side = Math.Max(-lim, Math.Min(lim, hg + vg));
             bool held = outw <= hn + vn + 1e-6f && Math.Abs(side - hg - vg) < 1e-6f && SVec.Dot(v, _down) >= 0f;
-            vn = Math.Max(-0.98f * L, Math.Min(0.98f * L, outw - hn)); float room = (float)Math.Sqrt(Math.Max(0f, 0.995f * L * L - vn * vn)); vg = Math.Max(-room, Math.Min(room, side - hg));
+            vn = Math.Max(vn, Math.Min(0.98f * L, outw - hn)); float room = (float)Math.Sqrt(Math.Max(0f, L * L - vn * vn)); vg = Math.Max(-room, Math.Min(room, side - hg));
             // always on down the gown: a joint folded back towards the waist shows the hem inside out
             var w = held ? next : head + n * vn + g * vg + _down * (float)Math.Sqrt(Math.Max(0f, L * L - vn * vn - vg * vg));
             float jr = Rig.JointRadius;
             if (w.Y < jr)
             {   // on the floor, not under it, and running outward along it (a kneeling hero's gown pools round her)
-                float dy = Math.Max(-0.95f * L, Math.Min(0.95f * L, jr - head.Y)); var nh = new SVec(n.X, 0, n.Z).Normalized; var d = new SVec(w.X - head.X, 0, w.Z - head.Z);
-                float dn = SVec.Dot(d, nh); if (dn < 0f) d = d - nh * dn; d = d + nh * (0.1f * L); d = d.Length > 1e-5f ? d.Normalized : nh;
-                w = head + d * (float)Math.Sqrt(L * L - dy * dy) + new SVec(0, dy, 0);
+                float dy = Math.Max(-0.999f * L, Math.Min(0.999f * L, jr - head.Y)); var nh = new SVec(n.X, 0, n.Z).Normalized; var d = new SVec(w.X - head.X, 0, w.Z - head.Z);
+                float dn = SVec.Dot(d, nh); if (dn < 0f) d = d - nh * dn; d = d + nh * Math.Max(0f, 0.1f * L - d.Length); d = d.Length > 1e-5f ? d.Normalized : nh;
+                var onFloor = d * (float)Math.Sqrt(L * L - dy * dy) + new SVec(0, dy, 0); float e = Math.Min(1f, (jr - w.Y) / 0.04f);
+                w = head + ((w - head) * (1f - e) + onFloor * e).Normalized * L;   // eased in with depth: a hem that only brushes the floor is not thrown sideways
             }
             return w;   // still L long
         }
