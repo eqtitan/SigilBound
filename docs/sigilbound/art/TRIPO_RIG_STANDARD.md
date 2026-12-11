@@ -127,7 +127,7 @@ Body alone, new gate, finished model (`art/nettle`, 30957088):
    1.26), with `"clav_z": 1.28` so the collarbone follows. If `joint_place` says ok, leave the joint alone.
 4. **Free the sleeve:** `"armpits": 0.03`.
 5. **Spread the weights:** `"soften": (0.03, 0.18, 0.10)` = metres along the skin: everywhere, at the shoulders, at the hips. He is small;
-   the grown heroes took `(0.04, 0.26, 0.14)`. Take hand-drawn `"blend"` boxes on the chest out first, they undo it (Maelis).
+   for grown heroes start from `(0.04, 0.26, 0.14)` (Ashmira, Silas, Aurex) and sweep: Aelira needed `(0.05, 0.28, 0.16)`. A hand-drawn `"blend"` box over the chest undid it on Maelis: score without it; head and hair boxes do no harm.
 6. **Score again.** If one pose is left, sweep the joint by 1 to 2 cm before touching the weights.
 7. **Props:** `node prop_through.mjs HERO`. A moved joint changes where the hands hang. Nettle's first ten-of-ten rig had a dagger
    through his thigh at idle; moving the joint 2.5 cm further out kept the score and cleared it.
