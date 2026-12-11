@@ -1262,7 +1262,8 @@ namespace Sigilbound.Client
         // Smoke time: the first ClipShotHeroes are shot (the first ClipCheckBothSides from both sides, about 200 frames each),
         // the rest are measured without screenshots (a few seconds each).
         static string[] ClipCheckOverride;
-        const int ClipCheckBothSides = 3, ClipShotHeroes = 6, ClipTourMax = 24;   // 3: a three-hero proof had no back view of its third hero (Aurelia, shields proof 47591385961)
+        const bool FallsOnly = true;   // proof branches only (never merged): every listed hero's death and defeat, one side, the same camera before and after
+        const int ClipCheckBothSides = 0, ClipShotHeroes = 40, ClipTourMax = 40;   // 3: a three-hero proof had no back view of its third hero (Aurelia, shields proof 47591385961)
 
         // A short hand-picked list (-sbClipHeroes / the workflow's clip_heroes, at most ClipBothSidesList heroes) is shot from
         // both sides: a targeted proof (kit gowns lying in Death01, 2026-12-04) needs the back of every hero, not of the first two.
@@ -1459,7 +1460,7 @@ namespace Sigilbound.Client
                 var def = GameData.Hero(id);
                 if (def == null) { ShotLog($"clipcheck {id}: no such hero"); continue; }
                 float wait;
-                if (shoot)
+                if (shoot && !FallsOnly)
                 {
                     // the hero detail screen, as the owner sees it
                     var h = G.AddHero(id);
@@ -1481,7 +1482,7 @@ namespace Sigilbound.Client
                 if (v == null || v.Hero == null) { ShotLog($"clipcheck {id}: model did not load"); ShotLog($"SBTEAR-HERO {id} - BAD model did not load"); if (v) Destroy(v.gameObject); continue; }
                 yield return new WaitForSecondsRealtime(0.5f);
                 var m = v.Hero;
-                var clips = ClipTour.Clips(m.Style, HeroUlts.ClipFor(id)).Where(m.Has).ToList();
+                var clips = ClipTour.Clips(m.Style, HeroUlts.ClipFor(id)).Where(m.Has).Where(c => !FallsOnly || IsDown(m, c)).ToList();
                 ShotLog($"clipcheck {id}: {clips.Count} clips: {string.Join(" ", clips)}" + (shoot ? "" : " (measured, not shot)"));
                 // the tear detector on every frame (PLAN step 136): the worst of each measure per hero
                 var probe = TearProbe.Of(m.Root.transform, m.Height, id);
@@ -1513,7 +1514,7 @@ namespace Sigilbound.Client
                             {
                                 // a lying hero runs out of the standing framing (the prop drop review could not see Wynn's bow or
                                 // Lune's staff): aim at the bones' extent, a prop's reach around it, from the same direction
-                                var (c, r) = DownFrame(m.Root.transform, PropDrop.On(id) || PropDrop.HasForearmPiece(id) ? 0.45f : 0.2f);   // a shield reaches past the bones too (Brega's wheel was cut off)
+                                var (c, r) = DownFrame(m.Root.transform, 0.45f);   // a shield reaches past the bones too (Brega's wheel was cut off)
                                 var dir = (camPos - look).normalized;
                                 Arena.Override(c + dir * (r / Mathf.Tan(17f * Mathf.Deg2Rad) * 1.1f), c, 34f, 1f);   // as close as fits (v4: the 3D diagonal put them far and small)
                                 yield return null;
