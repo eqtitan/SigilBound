@@ -33,7 +33,7 @@ for r in range(rows):
     for k in range(-1, n + 1):
         x0 = (k + (0.5 if r % 2 else 0)) * bw; s = random.uniform(0.78, 1.18); c = np.array([128, 78, 54]) * s + np.array([random.uniform(-8, 8), 0, 0])
         box = (max(0, x0 + 6), r * rh + 5, min(W - 1, x0 + bw - 6), (r + 1) * rh - 5)
-        if box[2] > box[0] + 4: d.rounded_rectangle(box, 7, fill=tuple(int(v) for v in c)); d.line((box[0] + 6, box[1] + 3, box[2] - 6, box[1] + 3), fill=tuple(int(v) for v in np.clip(c * 1.3, 0, 255)), width=3)
+        if box[2] > box[0] + 4: d.rounded_rectangle(box, 7, fill=tuple(int(v) for v in c))
 a = np.asarray(im.filter(ImageFilter.GaussianBlur(1.2))).astype(float); a *= (0.86 + 0.28 * rng.random((T // 8, T // 8)).repeat(8, 0).repeat(8, 1))[..., None]
 yy, xx = np.mgrid[0:T, 0:T] / T
 hot = np.clip(1 - np.hypot((xx - 0.71) / 0.09, (yy - 0.5) / 0.5), 0, 1); spot = rng.random((32, 32)).repeat(32, 0).repeat(32, 1)          # coals, x 0.62 .. 0.80
@@ -42,10 +42,10 @@ v = 1 - yy; stops = [(0, (255, 226, 120)), (0.35, (255, 176, 48)), (0.7, (250, 1
 fl = np.stack([np.interp(v, [s[0] for s in stops], [s[1][i] for s in stops]) for i in range(3)], -1); a = np.where((xx >= 0.81)[..., None], fl, a)
 bm = bmesh.new(); uvl = bm.loops.layers.uv.new("UVMap"); H, N = 0.62, 6; h = H / N
 for i in range(N):
-    w = 0.160 - 0.036 * i / N if i < N - 1 else 0.162; dx, dy = random.uniform(-0.006, 0.006), random.uniform(-0.006, 0.006); z0, z1 = i * h, (i + 1) * h - (0.004 if i < N - 1 else 0); b_ = 0.008
+    w = 0.160 - 0.036 * i / N if i < N - 1 else 0.162; dx, dy = random.uniform(-0.006, 0.006), random.uniform(-0.006, 0.006); z0, z1 = i * h, (i + 1) * h; b_ = 0.008
     ring = lambda w_, z: [bm.verts.new((dx + sx * w_, dy + sy * w_, z)) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
     rs = [ring(w - b_, z0), ring(w, z0 + b_), ring(w, z1 - b_), ring(w - b_, z1)]; v0, v1 = i / rows, (i + 1) / rows
-    for (ra, va), (rb, vb) in zip(zip(rs, (v0, v0 + .01, v1 - .01, v1)), list(zip(rs, (v0, v0 + .01, v1 - .01, v1)))[1:]):
+    for (ra, va), (rb, vb) in zip(zip(rs, (v0 + .001, v0 + .003, v1 - .003, v1 - .001)), list(zip(rs, (v0 + .001, v0 + .003, v1 - .003, v1 - .001)))[1:]):
         for k in range(4): quad(bm, uvl, [ra[k], ra[(k + 1) % 4], rb[(k + 1) % 4], rb[k]], [(0.005 + 0.59 * ((k % 2) / 2), va), (0.005 + 0.59 * ((k % 2) + 1) / 2, va), (0.005 + 0.59 * ((k % 2) + 1) / 2, vb), (0.005 + 0.59 * (k % 2) / 2, vb)])
     quad(bm, uvl, rs[0][::-1], [(0.01, 0.0), (0.29, 0.0), (0.29, 0.25), (0.01, 0.25)])
     if i < N - 1: quad(bm, uvl, rs[3], [(0.1, 0.02), (0.2, 0.02), (0.2, 0.03), (0.1, 0.03)]); continue

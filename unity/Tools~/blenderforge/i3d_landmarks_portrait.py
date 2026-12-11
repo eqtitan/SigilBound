@@ -688,7 +688,6 @@ BATCH["obrecht"] = {**_STD,
                ("elbow", (0.60, 0.0, 1.175), (0.42, 0, -0.91), lambda p: p.x > 0.36 and 0.95 < p.z < 1.4),
                ("wrist", (0.715, 0.0, 0.885), (0.2, 0, -0.98), lambda p: p.x > 0.50 and p.z < 1.05),
                ("hip", (0.20, 0.0, 0.69), (0.55, 0, -0.83), lambda p: p.x > 0.0 and p.z < 0.95 and p.x < 0.50),
-               ("knee", (0.283, 0.0, 0.39), (0.1, 0, -1), lambda p: 0.0 < p.x < 0.5 and p.z < 0.55),
-               ("ankle", (0.317, 0.0, 0.115), (0, 0, -1), lambda p: p.x > 0.0 and p.z < 0.25)]}
+               ("knee", (0.283, 0.0, 0.39), (0.1, 0, -1), lambda p: 0.0 < p.x < 0.5 and p.z < 0.55)]}
 
 LANDMARKS.update(BATCH)

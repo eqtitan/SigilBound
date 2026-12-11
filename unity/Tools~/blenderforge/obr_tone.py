@@ -37,6 +37,8 @@ for t in F:
     pos[yy, xx] = V[t[0]] * (1 - u - w) + V[t[1]] * u + V[t[2]] * w; lev[yy, xx] = (lv[t[0]] * (1 - u - w) + lv[t[1]] * u + lv[t[2]] * w)[:, 0]; got[yy, xx] = True
 from scipy import ndimage as nd; from scipy.spatial import cKDTree
 far, (iy, ix) = nd.distance_transform_edt(~got, return_indices=True); use = far < 8; pos, lev = pos[iy, ix], np.where(use, lev[iy, ix], 88)
+throat = use & (np.abs(pos[..., 0]) < 0.2) & (pos[..., 1] > 1.44) & (pos[..., 1] < 1.62) & (pos[..., 2] > 0.02)   # the generator put a stray orange V under his jaw
+throat &= np.hypot(pos[..., 0], (pos[..., 1] - 1.5) * 1.3) < 0.13; hot[throat] = 0; sat = a.max(2) - a.min(2); odd = nd.binary_dilation(throat & (sat > 26), iterations=2) & throat
 rng = np.random.default_rng(3); p = pos[use]
 def noise(cell):
     g = rng.random((64, 64, 64)); return nd.map_coordinates(g, (p / cell).T % 63, order=1, mode="wrap") - 0.5
@@ -46,7 +48,7 @@ lo, hi = V.min(0), V.max(0); n_ = int(np.prod(hi - lo + .2) / .17 ** 3); tree = 
 d, _ = tree.query(p + np.stack([noise(0.05) for _ in range(3)], 1) * 0.035, k=2); gap = d[:, 1] - d[:, 0]
 dark = np.clip((34 - lev[use]) / 12, 0, 1); line = np.clip(1 - gap / 0.011, 0, 1); rim = np.clip(1 - np.abs(gap - 0.019) / 0.009, 0, 1)
 plate = (1 + 0.35 * dark) * (1 + dark * (0.22 * (rng.random(n_)[_[:, 0]] - 0.5) - 0.62 * line + 0.16 * rim))
-lum = a.mean(2); r = (lum / lev).clip(0.25, 1.9); pw = np.ones((H, W)); pw[use] = 1 - 0.5 * dark; g = LV * r ** pw; g[use] *= grain * plate
+lum = np.where(odd, np.minimum(a[..., 2] * 1.1 + 6, lev * 0.8), a.mean(2)); a[throat] = lum[throat][:, None]; r = (lum / lev).clip(0.25, 1.9); pw = np.ones((H, W)); pw[use] = 1 - 0.5 * dark; g = LV * r ** pw; g[use] *= grain * plate
 g = np.where(g > 118, 118 + (g - 118) * 0.45, g)[..., None]; grey = (g * 0.8 + a * (LV / lev)[..., None].clip(0, 4) * 0.2) * np.array([1.04, 1.0, 0.96])
 gain = LV / low
 sw = os.path.join(os.path.dirname(os.path.abspath(alb)), "joint_paint.txt"); x, y, s = map(int, open(sw).read().split()); keep = a[y:y + s, x:x + s].copy()   # the joints' dark paint (stone_joints.paint)

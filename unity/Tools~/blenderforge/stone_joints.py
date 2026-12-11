@@ -50,7 +50,7 @@ def cut(ob, stones, joints, round_=0.8, rings=2):
                 c = sum((v.co for v in ring), Vector()) / len(ring); r = sum((v.co - c).length for v in ring) / len(ring)
                 f0 = loop[0].link_faces[0]; out = -1 if (f0.calc_center_median() - p0).dot(no) > 0 else 1   # the dome points away from its own piece
                 if r < 0.02: round_h = 0.0
-                else: round_h = r * (0.2 if joint == "ankle" else round_)   # a foot is thinner than the shin: a full ball came out through the sole
+                else: round_h = r * round_
                 # the dome's paint is its own dark swatch (paint(), below): the ring's points lie on many islands of the picture, and
                 # faces between them would show everything that lies between the islands
                 nr = len(ring); uc = Vector((0.5, 0.5)); disc = lambda q, rr: uc + Vector((math.cos(2 * math.pi * q / nr), math.sin(2 * math.pi * q / nr))) * (0.45 * rr)
@@ -117,21 +117,31 @@ def bind(ob, stones, joints):
         b = owner[k]; got.append(b)
         for g in vg: g.remove(vs)
         (vg.get(b) or vg.new(name=b)).add(vs, 1.0, "REPLACE")
+        if b.startswith("calf") and "foot" not in names:   # no cut at the ankle: a foot is thinner than the shin, whose ball came out through the sole
+            z0 = J["ankle_" + b[-1]].z; f = vg.get("foot" + b[-2:]) or vg.new(name="foot" + b[-2:]); c = vg[b]
+            for i in vs:
+                t = min(max((z0 + 0.16 - (mw @ me.vertices[i].co).z) / 0.18, 0.0), 1.0); t = t * t * (3 - 2 * t)
+                if t > 0: f.add([i], t, "REPLACE"); c.add([i], 1 - t, "REPLACE")
     print(f"[stones] {len(comp)} pieces, each on one bone: {' '.join(sorted(got))}"); assert sorted(got) == sorted(seg), "a piece is missing or double"
 
 
-def paint(ob, im, color=(56, 50, 46), cells=3):
-    """The domes' paint: a dark stone swatch in an unused square of the picture. Returns its box (x, y, size)."""
+def paint(ob, im, tone=100):
+    """The domes' paint: a round stone, dark at the rim where it meets the cut, in an unused square of the picture. Returns its box (x, y, size)."""
     from PIL import Image, ImageDraw
+    import random
     me = ob.data; uv = me.uv_layers.active.data; tag = me.attributes["sj_dome"].data; W, H = im.size; cov = Image.new("L", (W // 8, H // 8), 0); dr = ImageDraw.Draw(cov)
     for p in me.polygons:
         if not tag[p.index].value: dr.polygon([(uv[l].uv[0] * W / 8, (1 - uv[l].uv[1]) * H / 8) for l in p.loop_indices], fill=255, outline=255)
-    cp = cov.load(); n = cells + 1
-    at = next(((x, y) for y in range(1, cov.height - n) for x in range(1, cov.width - n) if not any(cp[x + i, y + j] for i in range(-1, n) for j in range(-1, n))), None)
-    if at is None: raise SystemExit("[stones] no free square in the picture for the joints' paint")
-    x, y, s = at[0] * 8, at[1] * 8, cells * 8; px = im.load()
+    cp = cov.load()
+    for cells in (12, 10, 8, 6, 5, 4, 3):
+        n = cells + 1; at = next(((x, y) for y in range(1, cov.height - n) for x in range(1, cov.width - n) if not any(cp[x + i, y + j] for i in range(-1, n) for j in range(-1, n))), None)
+        if at: break
+    else: raise SystemExit("[stones] no free square in the picture for the joints' paint")
+    x, y, s = at[0] * 8, at[1] * 8, cells * 8; px = im.load(); rnd = random.Random(4); pts = [(rnd.random(), rnd.random(), rnd.uniform(0.9, 1.1)) for _ in range(7)]
     for j in range(s):
-        for i in range(s): k = 0.85 + 0.3 * (((i // 3) * 7919 + (j // 3) * 104729) % 97) / 97; px[x + i, y + j] = tuple(int(c * k) for c in color)
+        for i in range(s):
+            u, v = (i + .5) / s, (j + .5) / s; d = sorted((math.hypot(u - a, v - b), k) for a, b, k in pts); r = math.hypot(u - .5, v - .5) / 0.45
+            k = d[0][1] * (0.6 if (d[1][0] - d[0][0]) * s < 1.6 else 1) * rnd.uniform(0.9, 1.1) * (1 - 0.45 * min(max((r - 0.88) / 0.12, 0), 1)); px[x + i, y + j] = tuple(int(tone * k * c) for c in (1.04, 1, 0.96))
     for p in me.polygons:
         if tag[p.index].value:
             for l in p.loop_indices: u, v = uv[l].uv; uv[l].uv = ((x + u * s) / W, 1 - (y + v * s) / H)
