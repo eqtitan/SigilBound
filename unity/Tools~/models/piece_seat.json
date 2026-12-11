@@ -248,37 +248,6 @@
  ],
  "holt": [
   {
-   "op": "swell",
-   "note": "the ladle's bowl as big as on his card (it read as a small cup)",
-   "sel": {
-    "bone": "hand_r"
-   },
-   "centre": [
-    -0.89,
-    1.38,
-    0.3
-   ],
-   "along": 2,
-   "from": 0.254,
-   "to": 0.31,
-   "by": [
-    1.9,
-    1.75,
-    1.75
-   ],
-   "round": {
-    "axis": 0,
-    "from": -0.87,
-    "to": -0.93,
-    "min": 0.5,
-    "mid": [
-     -0.89,
-     1.38,
-     0.374
-    ]
-   }
-  },
-  {
    "op": "turn",
    "note": "the ladle tipped 45 degrees forward in the fist: upright it swung through his head and shoulder in the run",
    "sel": {

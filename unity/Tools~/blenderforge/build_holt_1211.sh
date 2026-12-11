@@ -33,8 +33,9 @@ node -e "const f=require('fs'),p='heroes_hd/index_mat.txt';let l=f.readFileSync(
 node bake-maps.mjs $H1 --force | tail -1
 { node face-rig.mjs $H1 || true; } | tail -1   # no entry for him yet: says so and goes on
 node cap_colour.mjs $H1 --box 0.165,0.186,1.57,1.61,-0.035,0.02 --like 0.165,1.608,0.047      # a fur-brown cap on his steel cheek guard
-node add_dish.mjs $H1 --x -0.89 --y 1.38 --z 0.374 --ry 0.0705 --rz 0.0705 --depth -0.05      # the ladle's bowl, before the ladle turns
-node piece_seat.mjs $H1 | tail -1      # the ladle: a bigger bowl, tipped forward in the fist
+node add_shape.mjs $H1 bowl --at -0.872,1.382,0.362 --radius 0.105 --depth 0.085 --cut z,0.262 --like -0.881,1.382,0.2 --uv 0.8438,0.5693      # the ladle's round bowl, before the ladle turns
+for s in 0.180 -0.180; do node add_shape.mjs $H1 ring --at $s,1.764,0.002 --radius 0.030 --tube 0.0085 --normal 0,0,1 --like ${s/0.180/0.140},1.70,0.0; done      # the pot helmet's loop handles
+node piece_seat.mjs $H1 | tail -1      # the ladle tipped forward, its rod through the fist
 node hang_piece.mjs $H1 --bone lowerarm_l --hand hand_l --fist 0.97,1.385,-0.150 --grip 0,0,1 --up -0.672,0.629,0.390      # the pot hangs from his fist by its handle
 node bake-maps.mjs $H1 --force | tail -1
 node forearm_twist.mjs $H1 | tail -1   # last: twist bones, so the bracers keep their width in the swing

@@ -33,7 +33,8 @@ C = mix(furm, np.clip(C * np.clip(1 + 1.0 * (l - bl) / np.maximum(bl, .03), .45,
 l = lum(C); sat = C[..., 0] - C[..., 2]; iron = has * ss((np.where((Z < 1.63) & (Y > -.06) & (Z > 1.1), .045, .085) - sat) / .04) * ss((l - .10) / .05) * ss((Z - .86) / .03) * ss((.50 - np.abs(X)) / .03)
 iron = np.maximum(iron, has * (((X / .165) ** 2 + ((Z - .965) / .085) ** 2 < 1) & (Y < -.1)))                                                        # the belt's plate, its warm highlights too
 iron = np.maximum(iron, has * ss((l - .42) / .08) * ((np.abs(X + .125) < .075) & (np.abs(Z - 1.235) < .075) & (Y < -.05)) * ss((.30 - sat) / .05)); l = np.minimum(l, .78)      # the buckle
-C = mix(iron, (.04 + .50 * l)[..., None] * np.array([1.0, .95, .91], np.float32))
+rust = blur(np.random.default_rng(5).random((H, W)).astype(np.float32), 3); rust = np.clip((rust - .5) * 9, -1, 1)      # worn: dark mottling
+C = mix(iron, np.clip((.03 + .40 * l) * (1 + .16 * rust), 0, 1)[..., None] * np.array([1.0, .95, .91], np.float32))
 rf0 = np.random.default_rng(3); nz = blur(rf0.random((256, 1024)).astype(np.float32), 1); fur = has * (1 - iron) * ss((sat - .06) / .05) * ss((Z - .53) / .03)
 along = np.abs(X) + (1.41 - Z) * .6; turn = np.arctan2(Y + .02, Z - 1.35 + .7 * (np.abs(X) - .33)); arm = ss((np.abs(X) - .30) / .06) * ss((.555 - np.abs(X)) / .01)
 tuft = lambda a, b, k: nz[((a * k + 40 * nz[(b * 97 % 256).astype(int), 7])).astype(int) % 256, (b * 1024).astype(int) % 1024]      # short strands, each column starting elsewhere
@@ -77,8 +78,6 @@ for a, b in zip(*np.nonzero(old > .02)):
 C = mix(old, fl)
 dn = np.where(Y > .02, line((-.275, 1.60), (.25, .97)), np.where(Z > 1.43, line((-.215, 1.42), (-.275, 1.60)), 9.)); on = ss((.038 - dn) / .008) * has * np.where(Y > .02, 1., ss((far - .17) / .01))
 C = mix(on, np.array([.21, .125, .08], np.float32) * (1 - .55 * ss((dn - .025) / .005))[..., None])
-# 5. the pot helmet's two handles: a dark eye in each lug, so they read as loops
-lug = ss((far - .150) / .008) * ss((1.15 - np.hypot((Y - .004) / .016, (Z - 1.762) / .018)) / .3); C = mix(lug * .9, np.array([.05, .05, .05], np.float32))
 # 6. the helmet's rivets: smeared and uneven; an even band, then a neat row (the card)
 hb = has * ss((Z - 1.726) / .004) * ss((1.758 - Z) / .004) * ss((.150 - far) / .006); hl = lum(C); C = mix(hb * .9, np.clip(np.median(hl[hb > .5]) if (hb > .5).any() else .2, .05, .4) * np.array([1.0, .95, .91], np.float32))
 th = np.arctan2(X, -(Y - .0)); cell = 2 * np.pi / 20; dt = (np.mod(th + cell / 2, cell) - cell / 2) * np.hypot(X, Y); rv = np.hypot(dt, Z - 1.742); C = mix(hb * ss((.0088 - rv) / .002), np.array([.07, .065, .06], np.float32)); C = mix(hb * ss((.0062 - np.hypot(dt, Z - 1.743)) / .002), np.array([.36, .34, .32], np.float32))
@@ -88,6 +87,14 @@ x, y, z = P0.T; m = ss((-.15 - y) / .08) * band(z, 1.46, 1.70, .05) * ss((.12 - 
 P[:, 0] += x * .42 * m; P[:, 1] += -(y + .17) * .18 * m * (y < -.17); P[:, 2] += (z - 1.575) * .14 * m
 rf = np.exp(-((np.abs(x) - .115) / .05) ** 2 - ((z - 1.475) / .07) ** 2) * ss((-.02 - y) / .06) + .8 * np.exp(-(x / .08) ** 2 - ((z - 1.43) / .05) ** 2) * ss((-.08 - y) / .05)
 tuft = .75 + .25 * np.sin(x * 95 + z * 40); P[:, 0] += np.sign(x) * .030 * rf * tuft * ss(np.abs(x) / .05); P[:, 1] -= .028 * rf * tuft; P[:, 2] -= .016 * rf * tuft
+# the helmet's lugs pressed to plates: real loops go on them after the rig (add_shape.mjs)
+lg = (z > 1.725) & (z < 1.805) & (np.abs(x) > .148); P[lg, 0] = np.sign(x[lg]) * (.148 + (np.abs(x[lg]) - .148) * .2)
+# the fists: boxes; their corners rounded off
+for sg in (1, -1):
+    f = (x * sg > .84) & (z < 1.25); e = np.array([.82, 0, -.57]) / np.hypot(.82, .57); q = np.stack([x * sg, y, z], 1); c = np.median(q[(x * sg > .88) & f], 0); g = np.cross(e, [0, 1, 0])
+    L3 = np.stack([(q - c) @ e, (q - c)[:, 1], (q - c) @ g], 1); core = f & (x * sg > .88); lo, hi_ = np.percentile(L3[core], 3, 0), np.percentile(L3[core], 97, 0); m3, a3 = (lo + hi_) / 2, (hi_ - lo) / 2 * 1.04
+    u3 = (L3 - m3) / a3; u3[:, 0] = np.maximum(u3[:, 0], 0); n3 = (np.abs(u3) ** 2.5).sum(1) ** .4; k3 = np.where(n3 > 1, 1 / np.maximum(n3, 1e-6), 1.) ** .85; k3 = 1 + (k3 - 1) * ss((x * sg - .85) / .04) * f
+    M3 = m3 + (L3 - m3) * np.stack([np.where(L3[:, 0] > m3[0], k3, 1), k3, k3], 1); d3 = M3 - L3; P += np.stack([(d3[:, 0] * e[0] + d3[:, 2] * g[0]) * sg, d3[:, 1], d3[:, 0] * e[2] + d3[:, 2] * g[2]], 1); print(f"[bear] fist {sg} rounded: most {np.abs(d3).max() * 100:.1f} cm")
 # the old buckle stood up on his back as a square tab: press it to the back around it (a quadratic through the fur beside it)
 bz = (y > .02) & (np.abs(x) < .34) & (z > .90) & (z < 1.26); tab_ = bz & (x > -.22) & (x < .11) & (z > .955) & (z < 1.18)
 Q = lambda x, z: np.stack([np.ones_like(x), x, z, x * x, x * z, z * z], 1); rg = bz & ~tab_; k = np.linalg.lstsq(Q(x[rg], z[rg] - 1.07), y[rg], rcond=None)[0]; lim = Q(x, z - 1.07) @ k + .004; hi = tab_ & (y > lim)
