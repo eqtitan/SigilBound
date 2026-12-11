@@ -1,7 +1,7 @@
 # Cape cloth inside the legs: accepted line per caped hero (unity/Tools~/models/cape_legs.mjs; GEAR_PHYSICS.md 3).
 # n = cape vertices more than 1.5 cm inside a thigh or calf collider, summed over the frames of every standing clip the hero
 # plays (lying clips are not judged); cm = the deepest point. `node cape_legs.mjs --check` fails the checks job when a hero
-# goes over (n + 10, cm + 1), so a cape settings change cannot push cloth into the legs unnoticed (gear batch B, L230).
+# goes over (n + 10, cm + 1), so a cape settings change cannot push cloth into the legs unnoticed (gear batch B, L238).
 # Main merge 21ab21e4 (2026-12-05): clemence takes main's shipped clemence:cape (gravity 0.8, 35-degree limit, PR #100, owner-accepted
 # 2026-12-04) plus the batch A inertia, so her line is that cape as it ships; her leg through the cape in Ult_DashStrike is a
 # must-fix model note (frames looked at, side-session notes gear-physics/main-merge-lines).

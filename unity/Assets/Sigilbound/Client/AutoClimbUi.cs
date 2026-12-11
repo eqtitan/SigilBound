@@ -24,7 +24,7 @@ namespace Sigilbound.Client
         static ClimbArea? AreaOf(BattleSpec s) => s == null || s.Practice ? (ClimbArea?)null : s.Mode switch
         {
             BattleMode.Stage => ClimbArea.Normal, BattleMode.Hard => ClimbArea.Hard,
-            BattleMode.Dungeon => ClimbArea.Dungeon, BattleMode.Arena => ClimbArea.Arena, _ => (ClimbArea?)null,
+            BattleMode.Dungeon => ClimbArea.Dungeon, BattleMode.Arena => ClimbArea.Arena, BattleMode.Orchard => ClimbArea.Orchard, _ => (ClimbArea?)null,
         };
         bool CanClimb => AreaOf(_spec) != null;
         bool Climbing => CanClimb && G.S.settings.autoClimb;
@@ -37,6 +37,7 @@ namespace Sigilbound.Client
             ClimbArea.Normal => BattleSpec.ForStage(index),
             ClimbArea.Hard => BattleSpec.ForHard(index),
             ClimbArea.Dungeon => BattleSpec.ForDungeon(key, index),
+            ClimbArea.Orchard => BattleSpec.ForOrchard(index),
             _ => BattleSpec.ForArena(G.CurrentRivals()[Mathf.Clamp(index, 0, 2)]),
         };
 
@@ -139,6 +140,7 @@ namespace Sigilbound.Client
                 ClimbArea.Normal => at <= G.S.cleared && at < TotalStages,
                 ClimbArea.Hard => G.HardOpen(at),
                 ClimbArea.Dungeon => G.CanEnterFloor(log.Dungeon, at),
+                ClimbArea.Orchard => G.OrchardStageOpen(at),
                 _ => G.ArenaOpen && G.S.daily.arenaTries > 0,
             };
             return open ? SpecFor(area, at, log.Dungeon) : null;
@@ -181,7 +183,7 @@ namespace Sigilbound.Client
             var (ic, col) = log.Stop switch
             {
                 ClimbStop.Lost => (Icon.Skull, Palette.Bad),
-                ClimbStop.ReachedEnd => (Icon.Crown, Palette.Gold),
+                ClimbStop.ReachedEnd or ClimbStop.AwakenReady => (Icon.Crown, Palette.Gold),
                 ClimbStop.OutOfRuns or ClimbStop.OutOfTries => (Icon.Clock, Palette.Blue),
                 ClimbStop.Locked => (Icon.Lock, Palette.Dim),
                 ClimbStop.ByPlayer => (Icon.Pause, Palette.Text),
@@ -227,12 +229,14 @@ namespace Sigilbound.Client
                         var rivals = G.CurrentRivals();
                         if (rivals.Count > 0 && G.S.daily.arenaTries > 0) App.OpenArenaPrep(rivals[Mathf.Clamp(slot, 0, rivals.Count - 1)]);
                         break;
+                    case ClimbArea.Orchard: End(ScreenId.Heroes); break;   // the Orchard fights with the main team, set on Heroes
                     default: End(ScreenId.Campaign); App.EditTeam(resume?.Stage ?? spec.Stage, log.Area == ClimbArea.Hard); break;
                 }
             }
             void Keep() { AutoClimb.SetClimb(G.S.settings, true); App.Save(); App.CloseModal(); _arenaSlot = slot; _climb = null; Begin(resume); }
-            var back = log.Area == ClimbArea.Arena ? ScreenId.ArenaPvp : log.Area == ClimbArea.Dungeon ? ScreenId.Dungeon : ScreenId.Campaign;
-            string place = log.Area == ClimbArea.Arena ? "Arena" : log.Area == ClimbArea.Dungeon ? "Dungeons" : "Map";
+            // An Orchard climb returns to the Orchard screen (where the awakening is, when it stopped for it).
+            var back = log.Area == ClimbArea.Arena ? ScreenId.ArenaPvp : log.Area == ClimbArea.Dungeon ? ScreenId.Dungeon : log.Area == ClimbArea.Orchard ? ScreenId.Orchard : ScreenId.Campaign;
+            string place = log.Area == ClimbArea.Arena ? "Arena" : log.Area == ClimbArea.Dungeon ? "Dungeons" : log.Area == ClimbArea.Orchard ? "Orchard" : "Map";
             float bh = Mathf.Max(44, Ui.Tap), rowH = Ui.ButtonRowHeight(r.width, 3);
             // Nothing left to climb (owner, build 638: "Keep climbing" stayed the main button at 15-6): the Ember Orchard when
             // it is open and Ashmira still sleeps, otherwise no third button and Back to <place> is the main one.

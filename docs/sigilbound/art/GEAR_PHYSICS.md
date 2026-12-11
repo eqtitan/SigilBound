@@ -32,12 +32,12 @@ velocity lost per 1/60 s step. Wind is not in the runtime yet (section 5.6).
 
 | Class (items) | Kind, chain no. | Chains x bones | Stiffness | Drag | Gravity | Joint r | Swing limit | Floor | Inertia |
 |---|---|---|---|---|---|---|---|---|---|
-| Cape, cloak, long mantle, tabard panel | Cape 20-29 | 5-7 x 3 (4 for a wide stance, L039) | 2.2 | 0.55 | 0 (with gravity 0 a cape keeps the spine's lean and stands out stiff in the idle; gravity drapes it into bent legs or, with wide leg colliders, tents it: gear-B, L230, open) | 2.5 cm | 12 deg | FloorBand 5 cm | 0.8 |
+| Cape, cloak, long mantle, tabard panel | Cape 20-29 | 5-7 x 3 (4 for a wide stance, L039) | 2.2 | 0.55 | 0 (with gravity 0 a cape keeps the spine's lean and stands out stiff in the idle; gravity drapes it into bent legs or, with wide leg colliders, tents it: gear-B, L238, open) | 2.5 cm | 12 deg | FloorBand 5 cm | 0.8 |
 | Robe / gown skirt, coat tails, kilt | Skirt 0-19 | ring of 8-12 x 3 | 1.5 | 0.45 | 0 | 3 cm | - | ground | 0.5 |
 | Long hair, braid, ponytail, long plume | Hair 40-49 | 1-5 x 2-3 | 2.5 | 0.5 | 0.1 | 2 cm | 35 deg | ground | 0.8 |
 | Tail (short) | Tail 30-34 | 1 x 4-7 | 2.0 | 0.35 | 0 | 4 cm | - | ground | 0.6 |
-| Tail resting on the floor (long dragon / cat tail) | Tail 30-34 | 1 x 6 | 3.0 | 0.45 | 0 | 4 cm | 30 deg | FloorBand for a tail that lies FLAT on the floor (Talvo). A tail that curls up off the floor adds `LieHeight` (Vorgrim 10 cm, Perpetua 15 cm): plain ground while the root is above it, the floor rule for the whole chain once the hero lies (L227) | 0.5 |
-| Soft wings (membrane, feather, petal) | SoftWings 35-39 | 1 per wing x 3; ribs ride the wing (L126) | 3.0 | 0.5 | 0 | 3 cm | 20 deg | lying: hold the animated pose (LieHeight without FloorBand, L229); FloorBand only for fans proven in a real-build top view | 0.4 |
+| Tail resting on the floor (long dragon / cat tail) | Tail 30-34 | 1 x 6 | 3.0 | 0.45 | 0 | 4 cm | 30 deg | FloorBand for a tail that lies FLAT on the floor (Talvo). A tail that curls up off the floor adds `LieHeight` (Vorgrim 10 cm, Perpetua 15 cm): plain ground while the root is above it, the floor rule for the whole chain once the hero lies (L235) | 0.5 |
+| Soft wings (membrane, feather, petal) | SoftWings 35-39 | 1 per wing x 3; ribs ride the wing (L126) | 3.0 | 0.5 | 0 | 3 cm | 20 deg | lying: hold the animated pose (LieHeight without FloorBand, L237); FloorBand only for fans proven in a real-build top view | 0.4 |
 | Long ears | Ears 50-54 | 1 per ear x 2 | 4.0 | 0.6 | 0 | 1.5 cm | 25 deg | - | 0.3 |
 | Sash end, tassel, scarf end, ribbon, belt flap | Sash 55-59 | 1 x 2 | 1.5 | 0.5 | 0.2 | 2 cm | 40 deg | ground | 0.8 |
 | Pouch, satchel, lantern, bell, charm, sheath tip | Pouch 60-63 | 1 x 1-2 | 1.5 | 0.5 | 0.2 | the item's own radius | 40 deg | ground | 0.8 |
@@ -65,7 +65,7 @@ body on every swing).
 - **Cape cloth in the legs is gated.** `node unity/Tools~/models/cape_legs.mjs --check` (checks job) plays every clip each
   listed hero plays with the game's solver and fails the build when cape cloth goes further into the thigh / calf colliders than
   the hero's line in `cape_legs_baseline.txt` (written from the shipped settings). The number is necessary, not sufficient:
-  recipe W read 0 and failed review, because the wide colliders that kept the cloth out tented the cape (L230).
+  recipe W read 0 and failed review, because the wide colliders that kept the cloth out tented the cape (L238).
 - **Ground / floor band:** anything that reaches within 30 cm of the floor in any clip collides with the ground. Items
   that lie on the floor when the hero lies down or rests (capes, wings, floor-resting tails) use `FloorBand` so they lie
   flat instead of being squeezed (L043). Judge lying frames with the floor drawn.
@@ -135,6 +135,6 @@ turns, deterministic, on by default for capes, hair and tails), every chained he
 | gear-2 | saoirse | back banner on a Banner chain | not shipped: barely visible at battle size and the box took pole pieces; needs the cloth split from the pole |
 | gear-1+2 combined | kaelith | real build 47501235035: reviewer FAIL on her lying frames (a wing piece upright over her body in Death01 and Defeat_Slump; no tear at the wing roots). Fix: `LieHeight` 50 cm on her wings, so both whole wings lie on the floor once she is down | fixed offline; needs the combined build (branch claude/gear-physics-2) and a new reviewer on its frames |
 | gear-A (branch claude/gear-physics-A: what passed the real build) | talvo, vorgrim, world inertia for every chained hero | real build 47519730666, reviewer (Opus) PASS: Talvo, Vorgrim (note: the lying curl rises about a body-thickness at the hip), Wick (cape trails in the run). Ysabeau's run frames pass; her lying fan wing standing up is on main already and is not changed by this batch | owner GO / NO-GO |
-| held | kaelith, perpetua | Kaelith: lying wings vanished under the floor in the game (offline they lie on top; needs an editor check, L229). Perpetua: body sinks when lying, so the tail on the floor could not be judged | back to gear-2 |
+| held | kaelith, perpetua | Kaelith: lying wings vanished under the floor in the game (offline they lie on top; needs an editor check, L237). Perpetua: body sinks when lying, so the tail on the floor could not be judged | back to gear-2 |
 | gear-B (branch claude/gear-capes, stacked on gear-A) | the 18 capes on the kind defaults | NOT SHIPPED, capes stay on the shipped settings. Try 1 (Gravity 2, 12 cm calves, the Ulfgar/Lucan values): hangs in the idle, but real build 47547009207 put Ottavia's thigh through her cape and every cape 3-8 cm inside the legs in Hit_Kneel / Defeat_Slump. Try 2, recipe W (Gravity 1, MaxAngle 16, ThighR 0.22, CalfR 0.24, FootR 0.15): 0 cloth in the legs, but an independent reviewer failed all 18: the wide colliders push the cape into a tent when the hero kneels, lies or stands with the legs together | open: a hanging cape needs more than 3 bones x 6 chains and capsule legs (denser chains, or gravity only while standing upright). What stays: the cape-in-legs gate |
 | gear-B | kaelith | wings on soft-wing chains, holding their shipped pose when she lies (real build 47563134242 on the old body) | moved to the hero regeneration session: it rebuilds her body and carries the wing chains; the owner sheet comes from that build |

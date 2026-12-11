@@ -29,8 +29,8 @@ namespace Sigilbound.Core
         public float Inertia = 0f;
         // > 0 (with FloorBand): the floor rule applies only while the chain root is below this height (m, the hero is lying),
         // and then to every joint of the chain; above it the chain meets the plain ground. For parts that curl up off the
-        // floor at rest (L227). 0 = FloorBand as before (per joint, by its own height). > 0 WITHOUT FloorBand: while the
-        // hero lies the chain eases back to its animated rest and holds it (wings, L229).
+        // floor at rest (L235). 0 = FloorBand as before (per joint, by its own height). > 0 WITHOUT FloorBand: while the
+        // hero lies the chain eases back to its animated rest and holds it (wings, L237).
         public float LieHeight = 0f;
     }
 
@@ -70,7 +70,7 @@ namespace Sigilbound.Core
             // the plain ground pushed its joints up into a bunch; FloorBand lays them flat on the floor as capes (L043), a 30-degree
             // swing limit and a stiffer pull keep a heavy tail from whipping, the thighs and calves push it off the legs
             ["talvo:tail"] = new SpringRig { Stiffness = 3.0f, Drag = 0.45f, Gravity = 0f, JointRadius = 0.04f, MaxAngle = 30f, FloorBand = 0.05f, Inertia = 0.5f },
-            // Vorgrim's tail curls up off the floor at rest (L227): plain ground while he stands, the floor rule for the whole
+            // Vorgrim's tail curls up off the floor at rest (L235): plain ground while he stands, the floor rule for the whole
             // chain once its root is under 10 cm (he lies; standing, crouching and kneeling keep the root at 17 cm or more)
             ["vorgrim:tail"] = new SpringRig { Stiffness = 4.0f, Drag = 0.5f, Gravity = 0f, JointRadius = 0.04f, MaxAngle = 30f, FloorBand = 0.05f, LieHeight = 0.1f, Inertia = 0.5f },
         };
