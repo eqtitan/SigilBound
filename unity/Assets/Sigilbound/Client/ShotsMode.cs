@@ -1483,7 +1483,9 @@ namespace Sigilbound.Client
                 if (v == null || v.Hero == null) { ShotLog($"clipcheck {id}: model did not load"); ShotLog($"SBTEAR-HERO {id} - BAD model did not load"); if (v) Destroy(v.gameObject); continue; }
                 yield return new WaitForSecondsRealtime(0.5f);
                 var m = v.Hero;
-                var clips = ClipTour.Clips(m.Style, HeroUlts.ClipFor(id)).Where(m.Has).ToList();
+                // A gown hero's walk is its gown walk (heroes never play Walk_Loop in battle; L269), so the tour row shows that.
+                var gownWalk = AnimStyle.HdAliasesFor(id)["Run"] is string gw && gw.Contains("Gown") ? gw : null;
+                var clips = ClipTour.Clips(m.Style, HeroUlts.ClipFor(id)).Select(c => c == "Walk_Loop" && gownWalk != null ? gownWalk : c).Distinct().Where(m.Has).ToList();
                 ShotLog($"clipcheck {id}: {clips.Count} clips: {string.Join(" ", clips)}" + (shoot ? "" : " (measured, not shot)"));
                 // the tear detector on every frame (PLAN step 136): the worst of each measure per hero
                 var probe = TearProbe.Of(m.Root.transform, m.Height);
@@ -1514,9 +1516,11 @@ namespace Sigilbound.Client
                             {
                                 LogPose("check", id, clip, k, clip, v);
                                 if ((clip == "Death01" || clip == "Defeat_Slump") && k >= 3) LogRenderers(id, clip, k, v);
-                                if (k == 0 && ArmProbe.Contains(id) && _armLogged.Add(id + "|" + side)) LogArmMesh(id, side, clip, v);
+                                bool ab = k == 0 && ArmProbe.Contains(id) && _armLogged.Add(id + "|" + side);
+                                if (ab) LogArmMesh(id, side, clip, v);
                                 string c = clip; int kk = k;
                                 yield return ShotCrop($"clip-{id}-{side}-{clip}-{k}", measure ? () => Tear(c, kk) : (System.Action)null);
+                                if (ab && id != "juno") yield return SkinAB(id, side, clip, k, v);
                             }
                             else { yield return new WaitForEndOfFrame(); Tear(clip, k); }
                         }
@@ -1744,7 +1748,60 @@ namespace Sigilbound.Client
             return $"SBMESH {id} {side} t={tri.Length / 3} arm={arm:0.000} degen={nd} [{Top(dg)}] inward={ni} [{Top(inw)}] long={nl} [{Top(lng)}]";
         }
 
-                void LogPose(string pass, string id, string state, int k, string clip, CharacterView v)
+                // The skinning A/B for Morwenna's arm oval and Obrecht's shoulder shards (L269): the same pose shot again (1) with
+        // skin weights forced to four bones and (2) as a CPU-baked static copy of the skinned mesh drawn by a plain
+        // MeshRenderer with the same materials. Clean (2) with a holed (1) = the GPU skinning path; both holed = the mesh
+        // or shader. SBSKIN logs the tier's skin weights and the most bone influences on any vertex near each upper arm.
+        IEnumerator SkinAB(string id, string side, string clip, int k, CharacterView v)
+        {
+            var root = v.Hero.Root.transform; var was = QualitySettings.skinWeights;
+            foreach (var smr in root.GetComponentsInChildren<SkinnedMeshRenderer>())
+            {
+                var src = smr.sharedMesh; string infl = "-";
+                if (src != null && src.isReadable)
+                {
+                    var bw = src.boneWeights; var vs = src.vertices; infl = "";
+                    foreach (var s in new[] { "r", "l" })
+                    {
+                        var a = BodyShaper.Find(root, "upperarm_" + s); int most = 0, n3 = 0, near = 0;
+                        if (a != null)
+                        {
+                            var A = smr.transform.InverseTransformPoint(a.position); float rad = 0.2f / Mathf.Max(1e-4f, smr.transform.lossyScale.y);
+                            for (int i = 0; i < vs.Length; i++)
+                            {
+                                if ((vs[i] - A).magnitude > rad) continue;
+                                var w = bw[i]; int c = (w.weight0 > 0.001f ? 1 : 0) + (w.weight1 > 0.001f ? 1 : 0) + (w.weight2 > 0.001f ? 1 : 0) + (w.weight3 > 0.001f ? 1 : 0);
+                                near++; most = Mathf.Max(most, c); if (c >= 3) n3++;
+                            }
+                        }
+                        infl += $" {s}:near={near} maxInfl={most} threePlus={n3}";
+                    }
+                }
+                ShotLog($"SBSKIN {id} {side} tier={Quality.I?.TierName} skinWeights={was} rendererQuality={smr.quality} gpuSkinning={SystemInfo.supportsComputeShaders}{infl}");
+            }
+            m_Pose(v, clip, k);
+            QualitySettings.skinWeights = SkinWeights.FourBones;
+            yield return null; yield return null; m_Pose(v, clip, k);
+            yield return ShotCrop($"clip-{id}-{side}-{clip}-{k}-fourbones");
+            QualitySettings.skinWeights = was;
+            var copies = new System.Collections.Generic.List<GameObject>(); var hidden = new System.Collections.Generic.List<SkinnedMeshRenderer>();
+            foreach (var smr in root.GetComponentsInChildren<SkinnedMeshRenderer>())
+            {
+                if (!smr.enabled) continue;
+                var baked = new Mesh(); smr.BakeMesh(baked, true);
+                var go = new GameObject(smr.name + "_baked"); go.transform.SetPositionAndRotation(smr.transform.position, smr.transform.rotation);
+                go.AddComponent<MeshFilter>().sharedMesh = baked; var mr = go.AddComponent<MeshRenderer>(); mr.sharedMaterials = smr.sharedMaterials;
+                copies.Add(go); hidden.Add(smr); smr.enabled = false;
+            }
+            yield return null;
+            yield return ShotCrop($"clip-{id}-{side}-{clip}-{k}-baked");
+            foreach (var smr in hidden) smr.enabled = true;
+            foreach (var go in copies) { Destroy(go.GetComponent<MeshFilter>().sharedMesh); Destroy(go); }
+            yield return null;
+        }
+        static void m_Pose(CharacterView v, string clip, int k) => v.Hero.Pose(clip, PilotFrames[k]);
+
+        void LogPose(string pass, string id, string state, int k, string clip, CharacterView v)
         {
             var root = v.Hero.Root.transform; var feet = v.transform.position;
             float H = Mathf.Max(0.1f, v.Hero.Height * root.lossyScale.y / Mathf.Max(1e-4f, root.localScale.y));

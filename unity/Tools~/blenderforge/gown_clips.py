@@ -25,13 +25,16 @@ JOBS = [
     # death's kicked leg went through the panel and up out of it (frames 0-3)
     # 12/12 still let her knee poke through the spring-swung front panel at the recovery (real build 48876022579, frame 5)
     ("Spear_Thrust", "Spear_Thrust_Gown", {"thigh_l": 7, "thigh_r": 7, "calf_l": 9, "calf_r": 9}),
-    ("Death01", "Death01_Gown", {"thigh_l": 15, "thigh_r": 15, "calf_l": 15, "calf_r": 15}),
+    # 15 left Morwenna's boots past the hem lying down (real build 48883851745)
+    ("Death01", "Death01_Gown", {"thigh_l": 8, "thigh_r": 8, "calf_l": 8, "calf_r": 8}),
     # Morwenna (real build 48857772484): her leg and boot stood outside her closed gown in the cast, both hits, her win and the slump
-    ("Spell_Simple_Shoot", "Spell_Simple_Shoot_Gown", {"thigh_l": 10, "thigh_r": 10, "calf_l": 10, "calf_r": 10}),
+    # 10 let Juno's calf stand outside her back panel in frames 0-1 (real build 48883851745)
+    ("Spell_Simple_Shoot", "Spell_Simple_Shoot_Gown", {"thigh_l": 6, "thigh_r": 6, "calf_l": 6, "calf_r": 6}),
     ("Hit_Chest", "Hit_Chest_Gown", {"thigh_l": 12, "thigh_r": 12, "calf_l": 12, "calf_r": 12}),
     ("Hit_Head", "Hit_Head_Gown", {"thigh_l": 12, "thigh_r": 12, "calf_l": 12, "calf_r": 12}),
     ("Interact", "Interact_Gown", {"thigh_l": 10, "thigh_r": 10, "calf_l": 10, "calf_r": 10}),
-    ("Defeat_Slump", "Defeat_Slump_Gown", {"thigh_l": 30, "thigh_r": 30, "calf_l": 30, "calf_r": 30}),
+    # 30 left both legs outside the hem face-down (real build 48883851745)
+    ("Defeat_Slump", "Defeat_Slump_Gown", {"thigh_l": 18, "thigh_r": 18, "calf_l": 18, "calf_r": 18}),
 ]
 a = sys.argv[1:]; f = a[0] if a else os.path.join(HERE, "..", "models", "ubc_anims.glb")
 hd = a[1] if len(a) > 1 else os.path.join(os.path.dirname(os.path.abspath(f)), "heroes_hd")

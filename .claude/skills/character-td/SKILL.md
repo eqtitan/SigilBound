@@ -215,3 +215,9 @@ result, an owner preference) to the sections below with the date and branch. Kee
 - Solid-piece heroes bake near-black AO where stones sink into each other in the bind pose; blenderforge/ao_floor.py lifts it.
 - gown_clips.py now rewrites an existing copy's caps in place, and ClipOverride takes Death, so a gowned hero can get
   Spear_Thrust_Gown / Death01_Gown (Juno) without touching the shared clip.
+
+### 2026-12-11 Holes that only the game draws (L269)
+- Standard check for any see-through patch: render the shipped mesh offline with back faces culled (motion_strip.mjs does this; see-through shows magenta). A hole there is winding or a gap; no hole there means the cause is in the game's drawing (skinning path, shader pass), so put an A/B in the build (SkinAB: four-bone weights and a CPU-baked copy) instead of more offline work.
+- SBMESH (whole mesh, per nearest bone) catches welds or decimation that collapsed vertices; long edges that already exist in the rest pose are design (Obrecht's chimney bricks), not a fault.
+- Lying end poses of death and slump need tighter gown caps than standing clips (Morwenna: death 8, slump 18).
+
