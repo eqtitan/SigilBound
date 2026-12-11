@@ -16,6 +16,7 @@ Release Captain runs the batches.
 | linux-preview: build and smoke tour | the whole tour | **the short proof tour** (below), or the whole tour with `full_tour` or `scenes` |
 | display-matrix: every fixed screen at 13 display shapes (layout gate), beside the smoke tour | yes | yes |
 | layout-tours: battle layout tour (gate) and phone tour (pop-up gate), beside the smoke tour | yes | yes |
+| motion-tour: the motion half of the whole tour (beat, pilot, moves, capes, puzzle, forms, clip check, maps, LOD, faces, low tier), beside linux-preview's screens half | yes | only with `full_tour` or `scenes` |
 | linux-preview: night lighting and perf tours | yes (dispatches) | **skipped** |
 | windows, publish-android, release-check, unity-preview publish | yes / main only | **skipped** |
 
@@ -25,7 +26,9 @@ Release Captain runs the batches.
   puzzle, form, maps, LOD, face and low-tier passes: set `full_tour` when your change touches those (UI screens, VFX,
   animation timing, the Titan), and remember a stage candidate always runs everything.
 - The shots and logs are three artifacts of the run: `sigilbound-unity-smoke` (smoke tour, your clip heroes),
-  `sigilbound-unity-matrix` (display shapes) and `sigilbound-unity-layout` (battle layout, phone). Nothing is published, nothing is
+  `sigilbound-unity-matrix` (display shapes) and `sigilbound-unity-layout` (battle layout, phone). A whole tour
+  (`full_tour`, `build-apk`, main) has a fourth, `sigilbound-unity-motion`: its clip check, tear lines, beat, cape and
+  move checks are there, not in `sigilbound-unity-smoke` (L235). Nothing is published, nothing is
   tagged, and a proof on main never counts as a build for the auto-revert (`proof-run` job; `isBuildDispatch`).
 - **Time:** about **33 minutes** instead of 87 (run 47510670206: 32.5; your hero shots are ready after about 12, the display
   matrix is the rest). Before the short tour and the parallel jobs a proof took 57.8 (run 47499433458); the jobs it skips

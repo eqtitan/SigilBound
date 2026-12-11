@@ -2357,7 +2357,27 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L001
 - Evidence: unity/Assets/Sigilbound/Client/ShotsMode.cs (boss-heal), Vfx.cs ClearNumbers; layout shots.log of run 47587706038
 
-## L234 - A held staff is part of the body mesh, so it follows the hand through the floor when the hero falls
+## L234 - The smoke tour's 2400 s limit cut off a healthy tour: GitHub's runners differ 1.7x on the same work
+- Status: solved
+- Systems: ci
+- Symptom: run 47567722779 (floors) failed its smoke step after 45.9 minutes: "stopping the player: time limit of 2400 s" inside the maps pass, with only the LOD, face and low-tier passes left. No stall lines. The same day the slowest passing tour used 2274 s (95% of the limit), and main's tour was about to grow by the arena-life shots.
+- Cause: runner speed, not a hang. On 2026-12-05 the fixed battle layout tour took 146 s on the fastest runner and 246 s on the slowest, and one branch ran an identical main tour (1474 frames, 1 clip hero) in 1638 s and in 2037 s. Content adds to it: 1 to 24 clip heroes and extra shots move the tour by about 25% on one runner. The 2400 s limit was sized on a median runner (main: 1868 s), which leaves a slow runner about 7%.
+- Fix: the player limit is 3300 s (3900 s with the scene tour) and the smoke step's timeout 75 minutes. A hung tour never waits that long: tools/unity-run-watched.sh stops a stalled main thread after 4 minutes and a stuck tour after 10. A tour past 80% of its limit writes a warning on the run page. Proofs use the short tour (L223) and stay far from the limit.
+- Prevention: CiWorkflowTests pins the limits (main tour at least 3300 s, scenes at least 10 minutes more, the step at least 10 minutes over that) and the 80% warning. Size a time limit on the slowest runner seen, not the median: use a fixed-content step (the battle layout tour) as the speed gauge. The lasting fix is to split the whole tour over two jobs (planned).
+- Related: L045, L128, L223
+- Evidence: 88 smoke steps and 9 job logs of 2026-12-05 (runs 47567722779, 1350, 1200 and 1383 of art/home-titan); .github/workflows/sigilbound-unity.yml smoke step
+
+## L235 - The whole smoke tour ran as one 28-minute player: its two halves now run side by side
+- Status: solved
+- Systems: ci
+- Symptom: after the display matrix and the layout and phone tours had their own jobs (L221, L223), a build's longest job was still the whole smoke tour in linux-preview: a median of 28 minutes, up to 38 on a slow runner, and once cut off by its limit (L234). Every stage candidate and main build waited for it.
+- Cause: one player ran everything in sequence: what the game shows (screens, gallery, battles, story, skies, Titan) and how it moves (beat, pilot, moves, capes, puzzle, forms, clip check, maps, LOD, faces, low tier). The second part needs nothing from the first but the same fresh game.
+- Fix: `-sbShotsHalf=screens|motion` (ShotsMode.ScreensTour / MotionTour; without it the tour runs both, as before). linux-preview shoots the screens half; the `motion-tour` job waits for linux-preview's build like display-matrix and shoots the motion half on its own runner. tools/unity-smoke-check.sh reads "SBHALF" and asks the screens half for the budget and pose lines, the motion half for each of its passes (beat, moves, capes, clip check), so a pass that did not run fails. The publish needs both (`motion-tour.outputs.motion`). A short proof tour has no motion job.
+- Prevention: CiWorkflowTests: the two halves cover every pass between them, the motion job starts with linux-preview and never after it, it is skipped only for a short proof tour, and nothing is published unless it passed. When a gate is split over jobs, each part must require its own lines (a missing pass is a failure, not a quiet pass), and the publish must name every part.
+- Related: L016, L221, L223, L234
+- Evidence: run 47586142499 (whole tour, both halves green): 30.6 minutes for the run, screens half 7.0, motion half 22.0, display matrix 26.1 (a whole-tour run on the stage before: 37.3). Run 47582924451, the first try, also found a tour flake: on a fast runner the story-storm-6 shot was the Defeat panel (the 3x speed left over from the result shot wiped the level-2 team inside the real-time wait) and its SetPass count failed the budget gate; the story and lair shots now run at 1x with a team that stands (ShotsMode.HoldTheLine). .github/workflows/sigilbound-unity.yml motion-tour; Client/ShotsMode.cs HalfArg, ScreensTour, MotionTour; tools/unity-smoke-check.sh
+
+## L236 - A held staff is part of the body mesh, so it follows the hand through the floor when the hero falls
 - Status: open
 - Systems: animation, hero-models
 - Symptom: Lune's review (aaa/lune-r1b-fix): in Death01 and Defeat_Slump her staff passed through the ground beside her.
@@ -2367,17 +2387,17 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L008
 - Evidence: Tests~/PropDropTests.cs; the hero's clip tour Death01 and Defeat_Slump frames
 
-## L235 - A fault was judged on a model the next stage replaces, and the prop rule could not have fixed it
+## L237 - A fault was judged on a model the next stage replaces, and the prop rule could not have fixed it
 - Status: solved
 - Systems: animation, hero-models
 - Symptom: the falls review (run 48807394010) failed Fennick: a lantern staff hung in the air over his lifted body. The first plan was to add him to PropDrop.Heroes.
 - Cause: on the shipped model that staff is skinned to the head, collarbone and spine, not to a hand, so the rule (hand vertices only) would have laid his other staff and left this one hanging. Art stage 1, which lands before the falls, already carries a rebuilt Fennick whose pole is one piece on hand_r. The falls pair was built on main's models.
 - Fix: the rule was replayed offline on both models before the list changed: it lays the rebuilt Fennick's pole and Perpetua's parasol. The next falls pair is built on the art stage.
 - Prevention: before a fix for a model fault, check which bone carries the part, and whether a stage that lands first replaces the model (`git diff --name-only origin/main <stage> -- unity/Tools~/models/heroes_hd`). Build a proof pair on the base it will land on. Re-run sunk_check.mjs on the models of a remodel stage: Pell, Hask, Mira and Ysolde sink 43-86% there and were fine before.
-- Related: L234, L125
+- Related: L236, L125
 - Evidence: Core/Kit/PropDrop.cs Heroes; run 48807394010 Death01 frames; PR #123, stage/art-1 96e63090
 
-## L236 - A hero's stretch number changed from run to run because his tail wags on a timer
+## L238 - A hero's stretch number changed from run to run because his tail wags on a timer
 - Status: open
 - Systems: tooling, hero-models
 - Symptom: Talvo read area 595 in one build and 75 and 117 in two others, against an accepted 118, and the body lift was suspected.
