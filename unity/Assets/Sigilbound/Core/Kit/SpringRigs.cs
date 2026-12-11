@@ -50,6 +50,11 @@ namespace Sigilbound.Core
         // 0-1: how much a joint that touches the floor holds its place there (friction). 0 = a frictionless floor, as before; a heavy
         // end (a flail's ball) never came to rest on it and crept around the hand of a lying hero (Bastian, 2026-12-11).
         public float FloorGrip = 0f;
+        // A gown that goes all the way round holds the legs: both > 0 = every joint stays further out from the body than any leg at
+        // its height, in its own chain's direction round the hips (leg radii in metres, knees and boots included). Colliders push a
+        // joint to the nearest side, so a leg that slipped between two chains in a walk stayed outside the gown for good (Seraphine,
+        // Kaelith). For chains in a full ring only (Skirt kind); 0 = off.
+        public float HoldThighR = 0f, HoldCalfR = 0f;
     }
 
     public static class SpringRigs

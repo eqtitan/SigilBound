@@ -26,6 +26,7 @@ namespace Sigilbound.Client
             public int[] Shape; public float[] R;          // body shapes this kind collides with (radius override or <= 0)
             public Transform[,] Extra; public float[] ExtraR; // optional foot capsules / hip sphere (SpringRig.FootR, HipR)
             public SCapsule[] Caps; public bool Ground;
+            public Transform[] Legs;   // pelvis, then hip, knee, ankle left and right (a gown that holds the legs, SpringRig.HoldThighR)
         }
 
         Transform _space;
@@ -150,6 +151,11 @@ namespace Sigilbound.Client
             if (pel != null && rig.HipR > 0) ex.Add((pel, pel, rig.HipR));
             g.Extra = new Transform[ex.Count, 2]; g.ExtraR = new float[ex.Count];
             for (int i = 0; i < ex.Count; i++) { g.Extra[i, 0] = ex[i].Item1; g.Extra[i, 1] = ex[i].Item2; g.ExtraR[i] = ex[i].Item3; }
+            if (g.Solver.HoldsLegs)
+            {
+                g.Legs = new[] { pel, BodyShaper.Find(model, "thigh_l"), BodyShaper.Find(model, "calf_l"), BodyShaper.Find(model, "foot_l"), BodyShaper.Find(model, "thigh_r"), BodyShaper.Find(model, "calf_r"), BodyShaper.Find(model, "foot_r") };
+                foreach (var l in g.Legs) if (l == null) { g.Legs = null; break; }
+            }
             g.Ground = (mask & BodyGroup.Ground) != 0;
             g.Caps = new SCapsule[g.Shape.Length + ex.Count + (g.Ground ? 1 : 0)];
             _joints += g.Joints.Length;
@@ -193,6 +199,7 @@ namespace Sigilbound.Client
                 for (int i = 0; i < g.ExtraR.Length; i++)
                     g.Caps[n++] = new SCapsule { A = V(_space.InverseTransformPoint(g.Extra[i, 0].position)), B = V(_space.InverseTransformPoint(g.Extra[i, 1].position)), R = g.ExtraR[i] };
                 if (g.Ground) g.Caps[n++] = ChainKinds.Ground();
+                if (g.Legs != null) g.Solver.SetLegs(At(g.Legs[0]), At(g.Legs[1]), At(g.Legs[2]), At(g.Legs[3]), At(g.Legs[4]), At(g.Legs[5]), At(g.Legs[6]));
                 if (carry && !Kinematic) g.Solver.Carry(cr, ct);
                 StepsRun += g.Solver.Update(Time.deltaTime, g.ARot, g.APos, g.Caps, n, Kinematic);
                 for (int i = 0; i < g.Joints.Length; i++) g.Joints[i].localRotation = U(g.Solver.Local[i]);
@@ -209,6 +216,7 @@ namespace Sigilbound.Client
             return false;
         }
 
+        SVec At(Transform t) => V(_space.InverseTransformPoint(t.position));
         static SVec V(Vector3 v) => new SVec(v.x, v.y, v.z);
         static SQuat Q(Quaternion q) => new SQuat(q.x, q.y, q.z, q.w);
         static Quaternion U(SQuat q) => new Quaternion(q.X, q.Y, q.Z, q.W);

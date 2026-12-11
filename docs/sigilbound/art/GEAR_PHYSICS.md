@@ -70,6 +70,17 @@ body on every swing).
   that lie on the floor when the hero lies down or rests (capes, wings, floor-resting tails) use `FloorBand` so they lie
   flat instead of being squeezed (L043). Judge lying frames with the floor drawn.
 
+**Floor-length gowns that go all the way round** (Seraphine, Kaelith; L242). Colliders push a joint to the nearest side, so a leg
+that slips between two chains stays outside. Such a gown uses `HoldThighR` / `HoldCalfR` instead: each chain stays further out, in
+its own direction, than any leg. Recipe: 8 Skirt chains in a full ring; `ring_blend.py` after `accessory_attach.py --skirt` (the
+back seam is not blended otherwise and splits); Stiffness 2.6, Drag 0.6, Gravity 1, JointRadius 0.025, MaxAngle 50, HoldThighR 0.13,
+HoldCalfR 0.13 (Kaelith, three joints a chain: 0.14 / 0.13. The real calf or boot is 9-11 cm, not the 5-6 cm of the colliders, and the
+cloth between two joints dips 2-3 cm; at 0.10 / 0.11 the knee showed for four frames as she dropped to kneel), Inertia 0.5, no
+FloorBand (the hold lays the hem on the floor itself). Check the kneel drop frame by frame, not every few frames. As she goes down
+the gown closes round her legs by itself; judge Death01 (on her back, one leg kicked up) from both battle sides, not only the end pose.
+Death01 spreads the legs, so a light gown still shows its inside however well it closes. Give that hero `Death = Defeat_Slump` in
+`AnimStyle.HdOverrides` (knees, then forward): the gown pools round her and lies closed. No solver number replaces the right clip.
+
 ## 4. Budgets per quality tier
 
 | Tier (Settings) | Spring simulation | Per hero | Per battle | Measured |
