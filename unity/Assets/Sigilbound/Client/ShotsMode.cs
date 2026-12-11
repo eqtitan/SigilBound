@@ -1798,6 +1798,45 @@ namespace Sigilbound.Client
             foreach (var smr in hidden) smr.enabled = true;
             foreach (var go in copies) { Destroy(go.GetComponent<MeshFilter>().sharedMesh); Destroy(go); }
             yield return null;
+            // The shader A/B (build 48891612938: the holes survive a CPU bake, so they are mesh + shader): the same pose with
+            // one material term switched off at a time. "-twosided" draws back faces too: a hole it fills is triangles the
+            // game sees wound inward. "-nonormal" and "-noao" drop the normal map and the AO; whichever clears it names the term.
+            foreach (var smr in root.GetComponentsInChildren<SkinnedMeshRenderer>())
+                foreach (var mt in smr.sharedMaterials)
+                    if (mt != null && mt.HasProperty("_BaseMap") && mt.GetTexture("_BaseMap") is Texture2D bt)
+                        ShotLog($"SBTEX {id} {side} {mt.name} albedo={bt.name} {bt.width}x{bt.height} format={bt.format} mips={bt.mipmapCount} filter={bt.filterMode} aniso={bt.anisoLevel}");
+            var unlit = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Unlit/Texture");
+            ShotLog($"SBTEX {id} {side} unlit shader={(unlit != null ? unlit.name : "none")}");
+            var variants = new (string tag, System.Func<Material, Material> make)[]
+            {
+                // (a) the shipped (KTX-decoded) albedo with no lighting at all: an oval here is in the compressed texture or its mips
+                ("unlit", mt => { if (unlit == null) return new Material(mt); var u = new Material(unlit); var t = mt.GetTexture("_BaseMap");
+                    if (u.HasProperty("_BaseMap")) u.SetTexture("_BaseMap", t); if (u.HasProperty("_MainTex")) u.SetTexture("_MainTex", t);
+                    if (u.HasProperty("_BaseColor")) u.SetColor("_BaseColor", Color.white); return u; }),
+                // (b) normal map off
+                ("nonormal", mt => { var c = new Material(mt); c.DisableKeyword("_NORMALMAP"); if (c.HasProperty("_BumpScale")) c.SetFloat("_BumpScale", 0f); return c; }),
+                // (c) AO and mask off
+                ("nomask", mt => { var c = new Material(mt); if (c.HasProperty("_OcclusionStrength")) c.SetFloat("_OcclusionStrength", 0f);
+                    if (c.HasProperty("_OcclusionMap")) c.SetTexture("_OcclusionMap", Texture2D.whiteTexture); if (c.HasProperty("_MaskMap")) c.SetTexture("_MaskMap", Texture2D.whiteTexture); return c; }),
+                // (d) specular and environment off
+                ("nospec", mt => { var c = new Material(mt); foreach (var n in new[] { "_Metallic", "_Smoothness", "_EnvStrength", "_Sheen" }) if (c.HasProperty(n)) c.SetFloat(n, 0f); return c; }),
+                // back faces drawn too: a hole this fills is triangles the game sees wound inward
+                ("twosided", mt => { var c = new Material(mt); if (c.HasProperty("_Cull")) c.SetFloat("_Cull", 0f); return c; }),
+            };
+            foreach (var (tag, make) in variants)
+            {
+                var keep = new System.Collections.Generic.List<(SkinnedMeshRenderer r, Material[] m)>();
+                foreach (var smr in root.GetComponentsInChildren<SkinnedMeshRenderer>())
+                {
+                    if (!smr.enabled) continue;
+                    keep.Add((smr, smr.sharedMaterials));
+                    smr.sharedMaterials = smr.sharedMaterials.Select(mt => mt != null ? make(mt) : null).ToArray();
+                }
+                m_Pose(v, clip, k); yield return null; m_Pose(v, clip, k);
+                yield return ShotCrop($"clip-{id}-{side}-{clip}-{k}-{tag}");
+                foreach (var (r, m) in keep) { foreach (var mt in r.sharedMaterials) if (mt != null) Destroy(mt); r.sharedMaterials = m; }
+            }
+            yield return null;
         }
         static void m_Pose(CharacterView v, string clip, int k) => v.Hero.Pose(clip, PilotFrames[k]);
 

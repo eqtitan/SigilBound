@@ -20,7 +20,7 @@ JOBS = [
     # Morwenna Run); 9/10 keeps the heel down
     ("Walk_Formal_Loop", "Walk_Gown_Loop", {"thigh_l": 9, "thigh_r": 9, "calf_l": 10, "calf_r": 10}),
     # 9/12 still showed both boots under the lifted front hem in frames 3-4 (real build 48857772484, Morwenna)
-    ("Ult_Channel", "Ult_Channel_Gown", {"thigh_l": 6, "thigh_r": 6, "calf_l": 8, "calf_r": 8}),
+    ("Ult_Channel", "Ult_Channel_Gown", {"thigh_l": 4, "thigh_r": 4, "calf_l": 5, "calf_r": 5}),
     # Juno (real build 48857772484): the thrust's lunge pushed her back boot through the coat's back panel (frame 5), and the
     # death's kicked leg went through the panel and up out of it (frames 0-3)
     # 12/12 still let her knee poke through the spring-swung front panel at the recovery (real build 48876022579, frame 5)
@@ -33,8 +33,8 @@ JOBS = [
     ("Hit_Chest", "Hit_Chest_Gown", {"thigh_l": 12, "thigh_r": 12, "calf_l": 12, "calf_r": 12}),
     ("Hit_Head", "Hit_Head_Gown", {"thigh_l": 12, "thigh_r": 12, "calf_l": 12, "calf_r": 12}),
     ("Interact", "Interact_Gown", {"thigh_l": 10, "thigh_r": 10, "calf_l": 10, "calf_r": 10}),
-    # 30 left both legs outside the hem face-down (real build 48883851745)
-    ("Defeat_Slump", "Defeat_Slump_Gown", {"thigh_l": 18, "thigh_r": 18, "calf_l": 18, "calf_r": 18}),
+    # 30, then 18, left both legs outside the hem face-down (real builds 48883851745, 48891612938)
+    ("Defeat_Slump", "Defeat_Slump_Gown", {"thigh_l": 10, "thigh_r": 10, "calf_l": 10, "calf_r": 10}),
 ]
 a = sys.argv[1:]; f = a[0] if a else os.path.join(HERE, "..", "models", "ubc_anims.glb")
 hd = a[1] if len(a) > 1 else os.path.join(os.path.dirname(os.path.abspath(f)), "heroes_hd")
