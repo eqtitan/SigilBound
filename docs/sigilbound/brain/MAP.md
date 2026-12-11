@@ -4,7 +4,7 @@ Which lessons belong to which system, and how systems connect. Read the rows for
 
 | System | What it covers | Lessons |
 |---|---|---|
-| hero-models | GLBs, rigs, weights, meshes, materials | L002 L003 L004 L008 L010 L018 L019 L022 L023 L033 L034 L035 L036 L039 L040 L046 L047 L048 L050 L051 L052 L060 L063 L064 L065 L066 L071 L072 L073 L074 L075 L076 L077 L081 L085 L087 L091 L105 L106 L097 L098 L099 L100 L104 L105 L106 L107 L123 L094 L116 L117 L122 L123 L125 L125 L126 L129 L093 L129 L131 L133 L159 L166 L167 L180 L181 L182 L183 L184 L185 L187 L188 L191 L198 L211 L216 L217 L218 L234 L235 L236 L237 L238 L239 |
+| hero-models | GLBs, rigs, weights, meshes, materials | L002 L003 L004 L008 L010 L018 L019 L022 L023 L033 L034 L035 L036 L039 L040 L046 L047 L048 L050 L051 L052 L060 L063 L064 L065 L066 L071 L072 L073 L074 L075 L076 L077 L081 L085 L087 L091 L105 L106 L097 L098 L099 L100 L104 L105 L106 L107 L123 L094 L116 L117 L122 L123 L125 L125 L126 L129 L093 L129 L131 L133 L159 L166 L167 L180 L181 L182 L183 L184 L185 L187 L188 L191 L198 L211 L216 L217 L218 L234 L235 L236 L237 L238 L239 L240 |
 | animation | clips, retargeting, Animation/Animator | L002 L003 L022 L036 L049 L118 L119 L120 L156 L157 |
 | rig-runtime | RigExtras, DigitigradeLegs, SpringBones, CreatureRig, HumanoidRig, BodyPhysics | L002 L003 L015 L022 L036 L039 L041 L042 L043 L044 L046 L047 L048 L049 L052 L063 L065 L066 L071 L099 L100 L117 L125 L126 L180 L187 |
 | titan | Titan model, clips, TitanSpec, TitanBody | L003 L022 L053 L068 L069 L082 L114 |
@@ -21,7 +21,7 @@ Which lessons belong to which system, and how systems connect. Read the rows for
 | audio | Client/Sound.cs, Resources/Audio, the make_*.py sound scripts, loudness (standard: docs/sigilbound/standards/AUDIO_STANDARD.md) | L055 L164 |
 | save | SaveData, SaveCodec, SaveStore, save fixtures (standard: docs/sigilbound/standards/SAVE_STANDARD.md) | L113 L176 |
 | store | Play policy, READINESS.md, listing, privacy (standard: docs/sigilbound/standards/STORE_STANDARD.md) | L031 L165 L057 L205 L206 |
-| ui | IMGUI, shared components, overlays | L139 L140 L141 L011 L017 L025 L028 L068 L083 L086 L108 L109 L110 L111 L127 L142 L143 L145 L146 L148 L149 L151 L152 L158 L161 L163 L172 L173 L175 L178 L195 L196 L201 L202 L208 L225 L226 L227 L228 L229 L231 L232 L234 L236 L237 L238 L239 |
+| ui | IMGUI, shared components, overlays | L139 L140 L141 L011 L017 L025 L028 L068 L083 L086 L108 L109 L110 L111 L127 L142 L143 L145 L146 L148 L149 L151 L152 L158 L161 L163 L172 L173 L175 L178 L195 L196 L201 L202 L208 L225 L226 L227 L228 L229 L231 L232 L234 L236 L237 L238 L239 L240 |
 | arena | ArenaReactor, effects | L015 L055 L110 |
 | platform | Windows/Android specifics, app ids | L021 L031 L057 L088 L089 L205 |
 | licensing | credits, licences | L007 L075 L112 |
@@ -202,6 +202,7 @@ graph LR
   L236 --> L237[L237 low presentation camera saw the gameplay scenery]
   L237 --> L238[L238 backdrop quad cut by the ground: wall edge]
   L234 --> L239[L239 dark hero in own element colour vanished]
+  L239 --> L240[L240 baked mesh placed without its scale]
   L072 --> L105[L105 fused prop turned about the grip]
   L105 --> L106[L106 Blender 4.2 action names baked nothing]
   L087 --> L107[L107 fused arm tears the back at the T-pose]

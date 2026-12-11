@@ -33,7 +33,7 @@ namespace Sigilbound.Client
         // The window runs from CloseBelowBone under the bone (the chest) up to the hero's real top (headgear included, measured
         // once from the mesh, HeadTopOf) plus CloseMargin, but never less than CloseAboveBone above it. One taller window for
         // everyone cleared Odo's hood but shrank Ashmira and Vex (run 47560865039).
-        const float CloseBelowBone = 0.17f, CloseAboveBone = 0.14f, CloseMargin = 0.06f, HeadReach = 0.3f, CloseFollow = 5f;
+        const float CloseBelowBone = 0.17f, CloseAboveBone = 0.14f, CloseMargin = 0.02f, HeadReach = 0.3f, CloseFollow = 5f;
         string _headTopKey = ""; float _headTopUp;   // the measured top, as height above the head bone (world units)
         // The full body's width: the hero's real reach from its own vertical axis, measured once (WidthOf), so a wide hero
         // (Brega's wheel and arms) is not cut by the frame. A percentile, so the few vertices of a long thin spear or sword
@@ -87,7 +87,7 @@ namespace Sigilbound.Client
                     foreach (var t in v.Hero.Root.GetComponentsInChildren<Transform>(true)) if (t.name == "Head") { _heroHead = t; break; }
                 if (_heroHead != null && _headTopKey != _lineupKey) { _headTopKey = _lineupKey; _headTopUp = HeadTopOf(v.Hero.Root, _heroHead.position, top * HeadReach); }
                 // Full body: up to the real top of the head and headgear too (Brega's helmet ran up behind the stats row).
-                if (!_heroClose && _heroHead != null) ceil = Mathf.Max(ceil, _heroHead.position.y - v.transform.position.y + _headTopUp + top * CloseMargin * 0.5f);
+                if (!_heroClose && _heroHead != null) ceil = Mathf.Max(ceil, _heroHead.position.y - v.transform.position.y + _headTopUp + top * CloseMargin);
                 if (_heroClose && _heroHead != null)
                 {
                     _closeRef = _closeAt = _heroHead.position;
@@ -143,7 +143,9 @@ namespace Sigilbound.Client
             {
                 if (smr.sharedMesh == null || !smr.enabled) continue;
                 smr.BakeMesh(baked, true); baked.GetVertices(verts);
-                var m = Matrix4x4.TRS(smr.transform.position, smr.transform.rotation, Vector3.one);
+                // BakeMesh(useScale: true) leaves the transform's scale out of the vertices, so the full matrix puts it back (as TearProbe
+                // does). With a scale of one, head tops read 0.2-0.35 m low: Seraphine's halo ran behind the stats row (run 48719632335, L240).
+                var m = smr.transform.localToWorldMatrix;
                 foreach (var lv in verts) all.Add(m.MultiplyPoint3x4(lv));
             }
             Destroy(baked);

@@ -555,7 +555,7 @@ namespace Sigilbound.Client
             float stageY = area.y + y - _scroll.y;
             // Both start below the stars line (the strip begins at it: a full-body top at +4 let Brega's helmet run up behind the
             // stats row, run 47592553290), so horns, crowns and helmets never touch it; the full body ends above the hint.
-            _heroStage = NdcBox(area.x + 8, stageY + (_heroClose ? 46 : 26), area.xMax - 8, stageY + stage - (_heroClose ? closePush + 8 : 56));
+            _heroStage = NdcBox(area.x + 8, stageY + (_heroClose ? 28 : 26), area.xMax - 8, stageY + stage - (_heroClose ? closePush + 8 : 56));
             _heroBox = Ui.Landscape ? (Vector4?)null : NdcBox(Ui.Safe.x + 8, area.y + y + 24, Ui.Safe.xMax - 8, area.y + y + stage - 22 - UiLayout.HeroHintGap);
             y += stage;
             // not over the close-up, and not in the store tour

@@ -55,7 +55,11 @@ ansel area=413 loose=0 still=310 sunk=16 float=256 holes=4138
 ashmira area=279 loose=0 still=0 sunk=27 float=0 holes=63
 astrid area=3246 loose=27 still=0 sunk=78 float=174 holes=1806
 augustin area=4076 loose=0 still=0 sunk=75 float=0 holes=78
-aurelia area=70 loose=0 still=0 sunk=26 float=14 holes=11278
+# aurelia wendel: first real-build measure 2026-12-11 (proof run 48719632335 on #107 71c9a9c1). Models unchanged since 2026-11-28 and
+# #107 moves no bone or vertex; the offline tool still reads 70 and 848. The game reads Death01-2 and Sword_Attack-2 higher, as for
+# Abel/Hollis/Bastian/Ronan. Frames looked at: Aurelia both clips front and back, Wendel front only (no back shots in that run);
+# limbs, cloth and props whole. Area is the game's; sunk is the larger of the two.
+aurelia area=306 loose=0 still=0 sunk=26 float=14 holes=11278
 auren area=3598 loose=0 still=169 sunk=19 float=0 holes=7159
 aurex area=15649 loose=88 still=0 sunk=98 float=18 holes=3056
 aveline area=1989 loose=0 still=0 sunk=58 float=0 holes=632
@@ -198,7 +202,7 @@ vesper area=72 loose=0 still=228 sunk=19 float=0 holes=12372
 vessa area=0 loose=0 still=0 sunk=0 float=13 holes=639
 vex area=13270 loose=0 still=0 sunk=73 float=12 holes=847
 vorgrim area=27449 loose=0 still=0 sunk=58 float=0 holes=2595
-wendel area=848 loose=0 still=45 sunk=15 float=0 holes=10214
+wendel area=1172 loose=0 still=45 sunk=18 float=0 holes=10214
 wenna area=2426 loose=95 still=0 sunk=95 float=1534 holes=3181
 wick area=566 loose=0 still=41 sunk=13 float=22 holes=3630
 wren area=940 loose=0 still=0 sunk=15 float=0 holes=6755

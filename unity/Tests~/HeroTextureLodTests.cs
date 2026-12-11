@@ -226,6 +226,7 @@ static class HeroTextureLodTests
             "hero shading: near-black paint is lifted by a gain (hue kept) and dark pixels get a stronger rim (L239)");
         var shotsSrc = File.ReadAllText(Path.Combine(root, "Assets", "Sigilbound", "Client", "ShotsMode.cs"));
         check(screens.Contains("ToggleHeroClose();") && screens.Contains("if (_heroClose && !HeroPresentationOff) stage = Mathf.Max(stage, area.height - (22 + 2 * tap) + closePush)") && heroCamSrc.Contains("|{_heroClose}\"") && heroCamSrc.Contains("top * CloseFrom") && heroCamSrc.Contains("if (t.name == \"Head\") { _heroHead = t; break; }") && heroCamSrc.Contains("Arena.TeamView = (_closeEye + d, _closeTarget + d, CloseFov);") && heroCamSrc.Contains("_headTopUp = HeadTopOf(v.Hero.Root, _heroHead.position, top * HeadReach);") && heroCamSrc.Contains("_halfWidth = WidthOf(v.Hero.Root, p, WidthPercentile);") && heroCamSrc.Contains("foreach (var mf in root.GetComponentsInChildren<MeshFilter>(false))")
+              && heroCamSrc.Contains("smr.BakeMesh(baked, true);") && heroCamSrc.Contains("var m = smr.transform.localToWorldMatrix;") && !heroCamSrc.Contains("Matrix4x4.TRS(smr.")   // L240: the hero's scale counts
               && shotsSrc.Contains("shade-{id}-page-close") && shotsSrc.Contains("clip-{id}-face"),
             "hero page: a close-up button refits the camera to face and torso, and the shade tour shoots it (L239)");
         // Gold guess switch: heroes listed in Resources/GoldMapped.txt (their metal map marks the trim) get no albedo guess.

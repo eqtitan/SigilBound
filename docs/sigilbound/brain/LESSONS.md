@@ -2416,3 +2416,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: a backdrop behind a character never takes the character's own dominant hue at full strength; judge readability on the darkest hero in the roster, on the page and in battle; lift dark paint with a gain, not an add, so colours keep their hue; do not pick "dark heroes" from atlas averages.
 - Related: L234, L237
 - Evidence: Client/Shaders/SigilCharacterPainted.shader ShadeHero (kDark*); Client/App.HeroCamera.cs; smoke run 47479973013 shade-vex-* shots
+
+## L240 - A baked hero mesh placed without its scale read head tops too low, and tuned margins hid it
+- Status: open
+- Systems: hero-models, ui
+- Symptom: proof run 48719632335 (PR #107): Seraphine's halo ran behind the stats row on the hero page and its close-up. Odo's hood and Brega's helmet had touched the same row in earlier proofs.
+- Cause: App.HeroCamera WorldVerts called BakeMesh(useScale: true), which leaves the transform's scale out of the vertices, then placed them with Matrix4x4.TRS(position, rotation, one). The Head bone was in true world space, so on a hero scaled about 1.2 the height above the bone came out 0.2-0.35 m short and the fit fell back to its minimum. Margins were tuned hero by hero around it, which hid the error for everyone but the tallest.
+- Fix: WorldVerts uses transform.localToWorldMatrix, as TearProbe already did; the margins that made up for the error are smaller (CloseMargin 0.02, the close-up starts just under the stats row), so faces keep close to their size. HeroTextureLodTests checks the matrix. To confirm in the next proof.
+- Prevention: BakeMesh(true) goes with localToWorldMatrix, BakeMesh(false) with a scale of one; before tuning a margin for one hero, check the measured number against the model's own (bone height, mesh top, scale); shoot the tallest headgear in the roster, not only the heroes on the sheet.
+- Related: L239, L236
+- Evidence: Client/App.HeroCamera.cs WorldVerts; Client/TearProbe.cs Measure; run 48719632335 shade-seraphine-page-close and page-front-after
