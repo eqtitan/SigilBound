@@ -64,6 +64,7 @@ static class GloamTests
         // legs on the floor (Core/Rig/LegFloor.cs)
         check(LegFloor.On.SetEquals(new[] { "ashmira", "augustin", "corran", "nyssa" }) && LegFloor.On.All(id => GameData.Hero(id) != null), "leg rule: on for the four measured library-rig heroes only, off for everyone else until the owner has seen it");
         check(new[] { "Hit_Kneel", "Hit_Chest", "Hit_Head", "Death01", "Defeat_Slump" }.All(LegFloor.InScope) && !new[] { "Idle_Loop", "Walk_Loop", "Sword_Attack", "Jump_Start", "Victory", null }.Any(LegFloor.InScope), "leg rule: hits, deaths and defeat only; idles, walks and strikes keep their clip's legs");
+        check(LegFloor.InScope("Sig_x_Reel", new AnimStyle { BigHit = new[] { "Sig_x_Reel" } }) && !LegFloor.InScope("Sig_x_Slash", new AnimStyle { Strike = new[] { "Sig_x_Slash" }, BigHit = new[] { "Sig_x_Reel" } }) && !LegFloor.InScope(null, new AnimStyle()), "leg rule: a hero's own hit and death clips count too");
         {
             SVec lh = new SVec(0f, 0.6f, 0f), lk = new SVec(0f, 0.35f, 0.35f), la = new SVec(0f, -0.15f, 0.3f), goal = la + new SVec(0f, 0.2f, 0f);   // a kneel's front leg, the ankle 15 cm under
             LegFloor.Bend(lh, lk, la, goal, out var nk, out var na);

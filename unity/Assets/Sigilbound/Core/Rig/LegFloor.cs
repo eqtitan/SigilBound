@@ -14,6 +14,10 @@ namespace Sigilbound.Core
         public static readonly HashSet<string> On = new HashSet<string> { "ashmira", "augustin", "corran", "nyssa" };
         public static bool InScope(string clip) => clip != null && (clip.StartsWith("Hit_", StringComparison.Ordinal) || clip.StartsWith("Death", StringComparison.Ordinal) || clip.StartsWith("Defeat", StringComparison.Ordinal));
 
+        // A hero may take hits and die in clips of its own (Sig_<hero>_...), which only its style knows.
+        public static bool InScope(string clip, AnimStyle st) => InScope(clip) || clip != null && st != null && (Has(st.Hit, clip) || Has(st.BigHit, clip) || Has(st.Death, clip));
+        static bool Has(string[] a, string c) => a != null && Array.IndexOf(a, c) >= 0;
+
         public const float Tolerance = 0.004f;   // metres: closer than this is on the floor
         public const float MaxTilt = 0.6f;       // radians the ankle may turn in all
         public const float Fade = 0.12f;         // seconds the rule takes to let go (and to take hold) when the clip changes

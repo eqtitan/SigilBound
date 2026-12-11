@@ -108,7 +108,7 @@ namespace Sigilbound.Client
         {
             if (_space == null) return;
             if (_clamp && _hips != null) Clamp();
-            if (_legs != null && Model != null) _legs.Apply(_clamp ? GroundLift : 0f, LegFloor.InScope(Model.Current), Time.deltaTime, Model.Posed);
+            if (_legs != null && Model != null) _legs.Apply(_clamp ? GroundLift : 0f, LegFloor.InScope(Model.Current, Model.Style), Time.deltaTime, Model.Posed);
             if (_chains.Count == 0) return;
             var inv = Quaternion.Inverse(_space.rotation);
             for (int i = 0; i < Bodies.Count; i++)
