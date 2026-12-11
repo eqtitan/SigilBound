@@ -135,6 +135,13 @@ namespace Sigilbound.Core
             return StepsTaken = steps;
         }
 
+        // The share of SpringRig.LieGravity for a chain whose first bone's animated direction has this height (sine of its elevation).
+        static readonly float LieSin = (float)Math.Sin(SpringRig.LieGravityFull * Math.PI / 180.0);
+        public static float LieGravityShare(float sinElevation)
+        {
+            float u = Math.Max(0f, Math.Min(1f, sinElevation / LieSin)); return u * u * (3f - 2f * u);
+        }
+
         void Solve(SQuat[] anchorRot, SVec[] anchorPos, SCapsule[] caps, int nCaps, float dt, bool kinematic)
         {
             if (Rig.SpinCarry > 0 && _parent.Length > 0)
@@ -180,6 +187,12 @@ namespace Sigilbound.Core
             float drag = Rig.Drag, stiff = Rig.Stiffness * dt, grav = Rig.Gravity * dt * gf, jr = Rig.JointRadius;
             float cosMax = Rig.MaxAngle > 0 ? (float)Math.Cos(Rig.MaxAngle * Math.PI / 180.0) : -2f;
             float band = Rig.FloorBand;
+            float sag = 0f;                      // SpringRig.LieGravity: how far the stiffness gives way to it, 0 unless the chain's base points up
+            if (Rig.LieGravity > 0f && _parent.Length > 0)
+            {
+                float up = LieGravityShare((anchorRot[_anchor[0]] * _lrot[0]).Normalized.Rotate(_axis[0]).Y / _len[0]);
+                if (up > 0f) { grav += Rig.LieGravity * up * dt; sag = Rig.LieGravity * up / Math.Max(1e-3f, Rig.Stiffness); }
+            }
             for (int i = 0; i < _parent.Length; i++)
             {
                 SQuat pr; SVec pp;
@@ -228,7 +241,11 @@ namespace Sigilbound.Core
                     continue;
                 }
                 SVec next;
-                if (kinematic || !_started) next = head + restDir;
+                if (kinematic || !_started)
+                {
+                    next = head + restDir;
+                    if (sag > 0f) next = next + new SVec(0, -sag * L, 0);   // where stiffness and LieGravity balance: Low quality has no steps to fall in
+                }
                 else next = _cur[i] + (_cur[i] - _prev[i]) * (1f - drag) + restDir * (stiff / L) + new SVec(0, -grav, 0);
                 next = head + (next - head).Normalized * L;
                 if (cosMax > -1.5f)

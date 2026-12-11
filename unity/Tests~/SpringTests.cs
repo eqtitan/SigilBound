@@ -280,6 +280,57 @@ static class SpringTests
             check(kinds.Count == 0 && wrong.Count == 0, "spring: GravityLie, SpinCarry and FloorGrip are off except for the heroes listed in SpringTests 6i" + (kinds.Count + wrong.Count > 0 ? " - " + string.Join(", ", kinds.Concat(wrong)) : ""));
         }
 
+        // 6j. lying gravity (SpringRig.LieGravity): only Talvo's and Vorgrim's tails have it; it fades in over 0-20 degrees of the tail
+        //     base's elevation; on their real clips (spring_lie_fixture.mjs) the game and gear_sim.mjs agree, the run and the fall on the
+        //     back come out bit for bit as without it, and face down the tail comes to the floor, in Low quality too
+        {
+            var with = SpringRigs.ById.Where(kv => kv.Value.LieGravity != 0f).Select(kv => kv.Key).OrderBy(k => k).ToList();
+            bool kinds = Enum.GetValues(typeof(ChainKind)).Cast<ChainKind>().All(k => ChainKinds.Defaults(k) == null || ChainKinds.Defaults(k).LieGravity == 0f);
+            check(with.SequenceEqual(new[] { "talvo:tail", "vorgrim:tail" }) && kinds, $"spring: only the two long tails have lying gravity ({string.Join(", ", with)})");
+            float Share(double deg) => SpringSolver.LieGravityShare((float)Math.Sin(deg * Math.PI / 180));
+            float step = 0; for (double d = -10; d < 30; d += 0.5) step = Math.Max(step, Share(d + 0.5) - Share(d));
+            check(Share(-90) == 0f && Share(-1) == 0f && Share(0) == 0f && Share(10) > 0.3f && Share(10) < 0.7f && Share(20.1) == 1f && step < 0.05f,
+                  $"spring: lying gravity fades in from 0 to 20 degrees (largest change in half a degree {step * 100:0.0}%)");
+            var fx = Path.Combine(AppContext.BaseDirectory, "fixtures", "spring_lie_gravity.json");
+            if (!File.Exists(fx)) check(false, "spring: fixture spring_lie_gravity.json missing (node spring_lie_fixture.mjs)");
+            else
+            {
+                using var d = JsonDocument.Parse(File.ReadAllText(fx));
+                foreach (var hero in d.RootElement.GetProperty("heroes").EnumerateObject())
+                {
+                    var rig = SpringRigs.ById[hero.Name + ":tail"]; var none = new SpringRig();
+                    foreach (var fi in typeof(SpringRig).GetFields().Where(x => !x.IsStatic)) fi.SetValue(none, fi.GetValue(rig));
+                    none.LieGravity = 0f;
+                    var js = hero.Value.GetProperty("joints").EnumerateArray().ToList();
+                    SpringSolver Make(SpringRig r) => new SpringSolver(js.Select(j => j.GetProperty("parent").GetInt32()).ToArray(), js.Select(j => j.GetProperty("parent").GetInt32() < 0 ? 0 : -1).ToArray(),
+                        js.Select(j => V(j.GetProperty("lpos"))).ToArray(), js.Select(j => Q(j.GetProperty("lrot"))).ToArray(), js.Select(j => V(j.GetProperty("axis"))).ToArray(), r);
+                    foreach (var clip in hero.Value.GetProperty("clips").EnumerateObject())
+                    {
+                        var on = Make(rig); var off = Make(none); var low = Make(rig); float worst = 0, change = 0; int n = 0;
+                        foreach (var f in clip.Value.EnumerateArray())
+                        {
+                            var ar = new[] { Q(f.GetProperty("ar")) }; var ap = new[] { V(f.GetProperty("ap")) }; var cv = f.GetProperty("caps"); var caps = new SCapsule[cv.GetArrayLength() / 7];
+                            for (int k = 0; k < caps.Length; k++) caps[k] = new SCapsule { A = V(cv, k * 7), B = V(cv, k * 7 + 3), R = cv[k * 7 + 6].GetSingle() };
+                            if (f.GetProperty("c") is var m && m.ValueKind == JsonValueKind.Array) { on.Carry(Q(m), V(m, 4)); off.Carry(Q(m), V(m, 4)); }
+                            on.Update(1 / 60f, ar, ap, caps, caps.Length, false); off.Update(1 / 60f, ar, ap, caps, caps.Length, false); low.Update(1 / 60f, ar, ap, caps, caps.Length, true);
+                            var o = f.GetProperty("out");
+                            for (int i = 0; i < on.Joints; i++)
+                            {
+                                worst = Math.Max(worst, QDist(on.Local[i], new SQuat(o[i * 4].GetSingle(), o[i * 4 + 1].GetSingle(), o[i * 4 + 2].GetSingle(), o[i * 4 + 3].GetSingle())));
+                                change = Math.Max(change, (on.Tail(i) - off.Tail(i)).Length);
+                            }
+                            n++;
+                        }
+                        check(n >= 40 && worst < 1e-4f, $"spring: {hero.Name}'s tail in {clip.Name}: the game's solver matches gear_sim.mjs over {n} frames (worst quaternion gap {worst:E1})");
+                        if (clip.Name != "Defeat_Slump") { check(change == 0f, $"spring: lying gravity changes nothing in {hero.Name}'s {clip.Name}"); continue; }
+                        float Tip(SpringSolver s) => s.Tail(s.Joints - 1).Y; float Top(SpringSolver s) => Enumerable.Range(0, s.Joints).Max(i => s.Tail(i).Y);
+                        check(Top(off) > 0.6f && Top(on) < 0.5f && Tip(on) < 0.2f && Top(low) < 0.5f && Tip(low) < 0.2f,
+                              $"spring: {hero.Name} lies face down with the tail on the floor (highest joint {Top(off) * 100:0} -> {Top(on) * 100:0} cm, tip {Tip(off) * 100:0} -> {Tip(on) * 100:0} cm; Low quality {Top(low) * 100:0} and {Tip(low) * 100:0} cm)");
+                    }
+                }
+            }
+        }
+
         // 7. clip overrides name real clips and change only their own heroes
         foreach (var kv in AnimStyle.HdOverrides)
         {

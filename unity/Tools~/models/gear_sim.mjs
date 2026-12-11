@@ -43,7 +43,7 @@ const MASK = {
   ears: G.Head, banner: G.Torso | G.Hips,
   sash: G.Hips | G.Thighs | G.Ground, pouch: G.Hips | G.Thighs | G.Ground, chain: G.Hips | G.Thighs | G.Ground,
 };
-const BASE = { Stiffness: 1.5, Drag: 0.45, Gravity: 0, JointRadius: 0.03, MaxAngle: 0, ThighR: 0, CalfR: 0, FootR: 0, HipR: 0, Inflate: 0, Mask: 0, FloorBand: 0, Inertia: 0, LieHeight: 0, GravityFrom: 0, GravityFull: 0, SpinCarry: 0, GravityLie: 0, FloorGrip: 0 };
+const BASE = { Stiffness: 1.5, Drag: 0.45, Gravity: 0, JointRadius: 0.03, MaxAngle: 0, ThighR: 0, CalfR: 0, FootR: 0, HipR: 0, Inflate: 0, Mask: 0, FloorBand: 0, Inertia: 0, LieHeight: 0, GravityFrom: 0, GravityFull: 0, SpinCarry: 0, GravityLie: 0, FloorGrip: 0, LieGravity: 0 };
 function parseRig(body) { const r = { ...BASE }; for (const m of body.matchAll(/(\w+)\s*=\s*(-?[\d.]+)f?/g)) r[m[1]] = +m[2]; return r; }
 function readDefaults() {
   const src = fs.readFileSync(path.join(ASSETS, "Core", "Rig", "RigChains.cs"), "utf8"), out = {};
@@ -105,6 +105,8 @@ function trs(t, r, s = [1, 1, 1]) {
 function mmul(a, b) { const o = new Float64Array(16); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) { let s = 0; for (let k = 0; k < 4; k++) s += a[k * 4 + r] * b[c * 4 + k]; o[c * 4 + r] = s; } return o; }
 
 // ---------- the solver: Core/SpringSolver.cs ----------
+const LIE_SIN = Math.sin(20 * Math.PI / 180);   // SpringRig.LieGravityFull
+export function lieGravityShare(s) { const u = Math.max(0, Math.min(1, s / LIE_SIN)); return u * u * (3 - 2 * u); }
 export class Solver {
   constructor(parent, anchor, lpos, lrot, axis, rig) {
     Object.assign(this, { parent, anchor, lpos, lrot, axis, rig });
@@ -152,7 +154,12 @@ export class Solver {
       this.gf = !this.started || kinematic || this.gf === undefined ? target : this.gf + (target - this.gf) * Math.min(1, dt * 8);
       gf = this.gf;
     }
-    const R = this.rig, drag = R.Drag, stiff = R.Stiffness * dt, grav = R.Gravity * dt * gf, jr = R.JointRadius;
+    const R = this.rig, drag = R.Drag, stiff = R.Stiffness * dt, jr = R.JointRadius; let grav = R.Gravity * dt * gf;
+    let sag = 0;   // SpringRig.LieGravity (Core/SpringSolver.cs): a pull that comes on only when the chain's first bone points up
+    if (R.LieGravity > 0 && this.parent.length) {
+      const up = lieGravityShare(qrot(qn(qmul(aRot[this.anchor[0]], this.lrot[0])), this.axis[0])[1] / this.L[0]);
+      if (up > 0) { grav += R.LieGravity * up * dt; sag = R.LieGravity * up / Math.max(1e-3, R.Stiffness); }
+    }
     const cosMax = R.MaxAngle > 0 ? Math.cos(R.MaxAngle * Math.PI / 180) : -2, band = R.FloorBand;
     for (let i = 0; i < this.parent.length; i++) {
       let pr, pp;
@@ -174,7 +181,7 @@ export class Solver {
         this.restTip = this.restTip || []; this.restTip[i] = add(head, boneDir); this.tip = this.tip || []; this.tip[i] = e; continue;
       }
       let next;
-      if (kinematic || !this.started) next = add(head, restDir);
+      if (kinematic || !this.started) next = sag > 0 ? add(add(head, restDir), [0, -sag * L, 0]) : add(head, restDir);
       else next = add(add(add(this.cur[i], mul(sub(this.cur[i], this.prev[i]), 1 - drag)), mul(restDir, stiff / L)), [0, -grav, 0]);
       next = add(head, mul(nrm(sub(next, head)), L));
       if (cosMax > -1.5) {
