@@ -5,11 +5,7 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
-## 2026-12-05 | Props at rest when a hero falls
-fix: Lune's staff no longer sinks through the floor when she falls: it lies on the ground beside her.
-fix: Holt's ladle lies on the ground when he falls, instead of its handle going into the floor.
-
-## 2026-12-05 | Nettle remade, Holt's arms
+## 2026-12-10 | Nettle remade, Holt's arms
 fix: Nettle is remade from his portrait: a boy smiling out of a fox hood, daggers in his fists, his pack, satchel and a swinging fox tail.
 fix: Holt's arms are whole and bear-thick when he swings, instead of thinning to a strip with the forearm coming away.
 fix: Holt carries his pot by its handle, and his ladle has a bowl.
