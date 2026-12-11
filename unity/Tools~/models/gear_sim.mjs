@@ -43,7 +43,7 @@ const MASK = {
   ears: G.Head, banner: G.Torso | G.Hips,
   sash: G.Hips | G.Thighs | G.Ground, pouch: G.Hips | G.Thighs | G.Ground, chain: G.Hips | G.Thighs | G.Ground,
 };
-const BASE = { Stiffness: 1.5, Drag: 0.45, Gravity: 0, JointRadius: 0.03, MaxAngle: 0, ThighR: 0, CalfR: 0, FootR: 0, HipR: 0, Inflate: 0, Mask: 0, FloorBand: 0, Inertia: 0, LieHeight: 0, LieGravity: 0 };
+const BASE = { Stiffness: 1.5, Drag: 0.45, Gravity: 0, JointRadius: 0.03, MaxAngle: 0, ThighR: 0, CalfR: 0, FootR: 0, HipR: 0, Inflate: 0, Mask: 0, FloorBand: 0, Inertia: 0, LieHeight: 0, GravityFrom: 0, GravityFull: 0, LieGravity: 0 };
 function parseRig(body) { const r = { ...BASE }; for (const m of body.matchAll(/(\w+)\s*=\s*(-?[\d.]+)f?/g)) r[m[1]] = +m[2]; return r; }
 function readDefaults() {
   const src = fs.readFileSync(path.join(ASSETS, "Core", "Rig", "RigChains.cs"), "utf8"), out = {};
@@ -133,7 +133,14 @@ export class Solver {
     return steps;
   }
   solve(aRot, aPos, caps, dt, kinematic) {
-    const R = this.rig, drag = R.Drag, stiff = R.Stiffness * dt, jr = R.JointRadius; let grav = R.Gravity * dt;
+    let gf = 1;
+    if (this.rig.GravityFull > this.rig.GravityFrom && this.parent.length) {   // upright-only gravity (Core/SpringSolver.cs)
+      const h0 = add(aPos[this.anchor[0]], qrot(aRot[this.anchor[0]], this.lpos[0]));
+      const u = Math.max(0, Math.min(1, (h0[1] - this.rig.GravityFrom) / (this.rig.GravityFull - this.rig.GravityFrom))), target = u * u * (3 - 2 * u);
+      this.gf = !this.started || kinematic || this.gf === undefined ? target : this.gf + (target - this.gf) * Math.min(1, dt * 8);
+      gf = this.gf;
+    }
+    const R = this.rig, drag = R.Drag, stiff = R.Stiffness * dt, jr = R.JointRadius; let grav = R.Gravity * dt * gf;
     let sag = 0;   // SpringRig.LieGravity (Core/SpringSolver.cs): a pull that comes on only when the chain's first bone points up
     if (R.LieGravity > 0 && this.parent.length) {
       const up = lieGravityShare(qrot(qn(qmul(aRot[this.anchor[0]], this.lrot[0])), this.axis[0])[1] / this.L[0]);
@@ -438,3 +445,4 @@ export function still(id, views = ["back", "side_l"], S = 200, label = true) {
   return views.map((v) => { const img = render(h, P, alb, camera(v, S, ctr, rad)); if (label) text(img, S, S, 4, 4, id, [20, 20, 20], 2); return img; });
 }
 export { writePng, gif };
+export function bindWorld(h) { return poseWorld(h, null, 0); }
