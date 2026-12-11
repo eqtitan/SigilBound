@@ -264,20 +264,6 @@ BATCH["neve"] = {**_STD, "arm_reach": 0.12,
               ("spine_03", lambda p: p.y > 0.1 and 1.0 < p.z < 1.55)],                         # the hair down her back
     "blend": [("pelvis", 0.6, lambda p: p.z < 1.02 and (abs(p.x) > 0.15 or abs(p.y) > 0.1))],
     "glow_hue": (400, 400)}
-BATCH["silas"] = {**_STD,   # REGENERATED through route (b) (regen-b, 2026-12-05): A-pose body from his portrait (dark fitted jacket cut at
-    # the belt, scarf collar with a medallion, long hair tied back off the face); the moon-face shield is its own part on the outer
-    # left forearm, the iron key its own part in the right hand (accessory_attach)
-    "tear": 99.0, "split_limbs": False, "fill_holes": False, "arm_reach": None,
-    "joints": _hum(((0.03, 0.97), (0.03, 1.07), (0.03, 1.19), (0.04, 1.31), (0.04, 1.57), (0.0, 1.66), (0.0, 1.85)), (0.21, 1.47),
-                   ((0.30, 0.03, 1.17), (0.345, 0.0, 0.94), (0.36, -0.03, 0.80)), ((-0.30, 0.03, 1.17), (-0.345, 0.0, 0.94), (-0.36, -0.03, 0.80)),
-                   (0.09, 0.95), ((0.15, 0.02, 0.50), (-0.15, 0.02, 0.50)), ((0.22, 0.06, 0.10), (-0.22, 0.06, 0.10)),
-                   ((0.27, -0.12, 0.02), (-0.27, -0.12, 0.02))),
-    # "fists_a": (0.55, 0.78) tried 2026-12-05: on this low-poly hand the two-hinge fold left spiky finger flaps; the open hand
-    # round the key passed the round 2 review at battle size, so it stays open
-    "blend": [("Head", 0.95, lambda p: p.z > 1.64),                                   # head and the tied hair rigid on the head
-              ("spine_03", 0.7, lambda p: p.y > 0.06 and 1.40 < p.z <= 1.64 and abs(p.x) < 0.12),   # the hair's tail down his back
-              ("foot_l", 0.9, lambda p: p.x > 0 and p.z < 0.10), ("foot_r", 0.9, lambda p: p.x < 0 and p.z < 0.10)],
-    "glow_hue": (400, 400)}
 BATCH["pike"] = {**_STD,   # REGENERATED through route (b) (regen-b, 2026-12-05): A-pose body from his portrait (jacket cut at the belt; the
     # coat tails are a --skirt part, the boat-hook its own part in the LEFT hand, the steel hook on his RIGHT hand as in the portrait)
     "tear": 99.0, "split_limbs": False, "fill_holes": False, "arm_reach": None,
@@ -572,6 +558,23 @@ BATCH["odo"] = {**_STD,
               # stretched down to the left wrist in Death01)
               ("spine_03", lambda p: 0.9 * _ramp(p.z, 1.27, 1.33) * _ramp(0.36 - abs(p.x), 0.0, 0.08), lambda p: abs(p.x) < 0.36 and 1.27 < p.z < 1.46),
               # each foot with its foot bone here; heel, forefoot and toes are then set per vertex by foot_weights.mjs
+              ("foot_l", 0.9, lambda p: p.x > 0 and p.z < 0.10), ("foot_r", 0.9, lambda p: p.x < 0 and p.z < 0.10)],
+    "glow_hue": (400, 400)}
+BATCH["silas"] = {**_STD,   # REGENERATED through route (b) (regen-b, 2026-12-05): A-pose body from his portrait (dark fitted jacket cut at
+    # the belt, scarf collar with a medallion, long hair tied back off the face); the moon-face shield is its own part on the outer
+    # left forearm, the iron key its own part in the right hand (accessory_attach)
+    "tear": 99.0, "split_limbs": False, "fill_holes": False, "arm_reach": None,
+    # trunk laid like the clip library (L198; the trial, 2026-12-10): placed by hand, his pelvis stood 16.7 and his upper
+    # chest 12.7 degrees off it; y0 = 0 keeps every joint inside the body, at most 3.2 cm from its measured centre
+    "joints": {**_hum(((0.03, 0.97), (0.03, 1.07), (0.03, 1.19), (0.04, 1.31), (0.04, 1.57), (0.0, 1.66), (0.0, 1.85)), (0.21, 1.47),
+                   ((0.30, 0.03, 1.17), (0.345, 0.0, 0.94), (0.36, -0.03, 0.80)), ((-0.30, 0.03, 1.17), (-0.345, 0.0, 0.94), (-0.36, -0.03, 0.80)),
+                   (0.09, 0.95), ((0.15, 0.02, 0.50), (-0.15, 0.02, 0.50)), ((0.22, 0.06, 0.10), (-0.22, 0.06, 0.10)),
+                   ((0.27, -0.12, 0.02), (-0.27, -0.12, 0.02))),
+               **_libspine((0.97, 1.07, 1.19, 1.31, 1.57, 1.66, 1.85), 0.0, pelvis=16.4)},
+    # "fists_a": (0.55, 0.78) tried 2026-12-05: on this low-poly hand the two-hinge fold left spiky finger flaps; the open hand
+    # round the key passed the round 2 review at battle size, so it stays open
+    "blend": [("Head", 0.95, lambda p: p.z > 1.64),                                   # head and the tied hair rigid on the head
+              ("spine_03", 0.7, lambda p: p.y > 0.06 and 1.40 < p.z <= 1.64 and abs(p.x) < 0.12),   # the hair's tail down his back
               ("foot_l", 0.9, lambda p: p.x > 0 and p.z < 0.10), ("foot_r", 0.9, lambda p: p.x < 0 and p.z < 0.10)],
     "glow_hue": (400, 400)}
 LANDMARKS.update(BATCH)
