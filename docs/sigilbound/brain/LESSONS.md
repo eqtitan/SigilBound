@@ -2706,3 +2706,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: run cape_poke.mjs over the hero's own clips before a cape goes to a build; look at the cape top from behind and above, not only from eye height.
 - Related: L266
 - Evidence: gear-physics/real-48724020795-faults.jpg in the shared notes; unity/Tools~/models/cape_poke.mjs
+
+## L269 - Feet dipped through the floor between two good keys
+- Status: solved
+- Systems: animation, art, tooling
+- Symptom: every key stood on the floor, yet Ashmira's Ripen put a foot 16 cm under it, Zephyrine's ThousandWinds 20 cm and Stormbearer's Tempest 12 cm, on every body the clips were tried on.
+- Cause: between two keys the hips move in a line while the thigh and calf turn on their own, so the foot follows neither. The stance solver only ran on the keys.
+- Fix: finish() in make_hero_clips.py checks every frame and bends a sunken leg back up to the floor (_plant), keeping the knee's plane and the foot's direction. 21 clips changed; contacts and spins did not.
+- Prevention: floor_check.mjs measures the deepest point under the floor per clip, on the hero's own mesh. Depth left on one hero only is that hero's rig: Stormbearer still tips 12 cm in his spin because his pelvis rests 16 degrees off the library's and RigExtras corrects it in world axes (D * q), so the correction does not turn with him.
+- Related: L174, L171
+- Evidence: claude/action-sets-916fd3, floor_check.mjs
