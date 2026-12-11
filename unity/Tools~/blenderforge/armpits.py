@@ -10,12 +10,15 @@ import bmesh, math
 from mathutils import Vector
 
 
-def cut(ob, shoulder, elbow, under=0.03, gap=-0.006, res=0.03):
-    """shoulder, elbow: (x, z) of the LEFT joints, world metres, z up, the body facing -Y; mirrored for the right.
+def cut(ob, shoulder, elbow, under=0.03, gap=-0.006, res=0.03, right=None, label=False):
+    """shoulder, elbow: (x, z) of the LEFT joints, world metres, z up, the body facing -Y; mirrored for the right
+    unless right = (shoulder, elbow) gives that side its own (x positive). Returns {side: (point, normal toward the arm, parted z, new z)};
+    label: the mesh gets a point attribute "pit_side", 1 on the arm's side of a cut and -1 on the ribs' side.
     gap: how far each new side is hollowed (+) or bulged toward the other (-), metres. Hollowed 1.2 cm, Silas showed slits of daylight
     high in both armpits with his arms hanging; bulged 0.6 cm the sides touch until the arm rises (2026-12-11)."""
-    sx, sz = shoulder[0], shoulder[-1]; ex, ez = elbow[0], elbow[-1]; mw = ob.matrix_world; mi = mw.inverted()
+    done = {}; mw = ob.matrix_world; mi = mw.inverted()
     bm = bmesh.new(); bm.from_mesh(ob.data); bm.transform(mw); uvl = bm.loops.layers.uv.active; n0 = len(bm.faces)
+    tag = bm.verts.layers.int.new("pit_side") if label else None
     def section(z, side):
         iv = []
         for f in bm.faces:
@@ -30,9 +33,19 @@ def cut(ob, shoulder, elbow, under=0.03, gap=-0.006, res=0.03):
         return None
     axis = lambda z: sx + (sz - z) / (sz - ez) * (ex - sx)
     for side in (1, -1):
-        zf = sz + 0.08
-        while zf > ez and section(zf, side) is None: zf -= 0.005
-        g = section(zf - 0.006, side) or section(zf, side); xf = (g[0] + g[1]) / 2; zt = sz - under
+        sh, el = (shoulder, elbow) if side > 0 or right is None else right
+        sx, sz = sh[0], sh[-1]; ex, ez = el[0], el[-1]
+        # the top of the longest unbroken gap between arm and ribs: the first gap from the top can be a pocket with fused cloth under it
+        run, best, z = [], [], sz + 0.08
+        while z > ez - 0.02:
+            if section(z, side) is not None: run.append(z)
+            else: run = []
+            if len(run) > len(best): best = list(run)
+            z -= 0.005
+        zf = best[0] if best else sz + 0.08
+        g = section(zf - 0.006, side) or section(zf, side)
+        if g is None: print(f"[armpit] side {side}: the arm never parts from the body"); continue
+        xf = (g[0] + g[1]) / 2; zt = sz - under
         if zf >= zt: print(f"[armpit] side {side}: already parts at {zf:.2f}"); continue
         r = axis(zf) - xf; xt = axis(zt) - r
         d = Vector((side * (xt - xf), 0, zt - zf)).normalized(); no = Vector((d.z * side, 0, -d.x * side)).normalized()   # across the cut, toward the arm
@@ -95,6 +108,9 @@ def cut(ob, shoulder, elbow, under=0.03, gap=-0.006, res=0.03):
             for f in fs:
                 c = f.calc_center_median(); _, uv, f.material_index = min(swatch, key=lambda w: (w[0] - c).length); f.smooth = True
                 for l in f.loops: l[uvl].uv = uv
+            if label:
+                for v in {v for f in fs for v in f.verts} | {v for e in e0 for v in e.verts}:
+                    if v not in shared: v[tag] = s
             print(f"[armpit] side {side} {'arm' if s > 0 else 'ribs'}: {len(fs)} new faces")
         rimv = [v.co.copy() for e in ch[1] + ch[-1] if e.is_valid for v in e.verts]; keep = {A, B}
         for it in range(14):
@@ -104,10 +120,12 @@ def cut(ob, shoulder, elbow, under=0.03, gap=-0.006, res=0.03):
                 dd = min((v.co - c).length for c in rimv)
                 if dd < 0.05: n_ = [e.other_vert(v).co for e in v.link_edges]; mv.append((v, v.co.lerp(sum(n_, Vector()) / len(n_), 0.5 * (1 - dd / 0.05))))
             for v, c in mv: v.co = c
+        done[side] = (tuple(p0), tuple(no), zf, zt)
         print(f"[armpit] side {side}: parted at {zf:.2f}, now at {zt:.2f} m (cut x {xf:.3f} -> {xt:.3f}, lowest cut point {low:.2f})")
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     print(f"[armpit] {n0} -> {len(bm.faces)} faces, open edges {sum(1 for e in bm.edges if len(e.link_faces) == 1)}, edges with 3+ faces {sum(1 for e in bm.edges if len(e.link_faces) > 2)}")
     bm.transform(mi); bm.to_mesh(ob.data); ob.data.update(); bm.free()
+    return done
 
 
 def soften(body, radii, joints):

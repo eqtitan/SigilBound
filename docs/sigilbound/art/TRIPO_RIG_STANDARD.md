@@ -29,8 +29,9 @@ then the ten poses.
    only, and a wider-arm body has not been generated yet to prove it.
    **A body that already has the fault** can be repaired without generating (`blenderforge/armpits.py`, opt-in per hero in the
    landmarks): `"armpits": 0.03` cuts the fused sleeve free to 3 cm under the joint and closes both sides with new skin;
-   `"soften": (0.03, 0.18, 0.10)` spreads the weights by surface distance, widest at the shoulders. Silas, complete model:
-   2 to 8 of the ten poses, worst real-clip frame 5.4 to 2.6%, bad triangles in the T-pose 151 to 11. Smoothing must go by
+   `"soften": (0.04, 0.26, 0.14)` spreads the weights by surface distance, widest at the shoulders. Silas, complete model:
+   2 to 9 of the ten poses, worst real-clip frame 5.4 to 2.7%, bad triangles in the T-pose 151 to 5. `node armpit_depth.mjs HERO` measures
+   a finished hero (over 10 cm = fused); `node armpit_fix.mjs HERO` repairs one that has no sources, if his skin is closed. Smoothing must go by
    distance: averaging neighbours whatever their distance made him worse and was first misread as "weights do not help".
    Compare the COUNT of bad triangles too: the gate is a share, and added triangles lower it without fixing anything.
 2. **Tripo image-to-model**, HD v3.5, textured, about 20k triangles (Bramble: 19,186 at that setting). Multi-view
