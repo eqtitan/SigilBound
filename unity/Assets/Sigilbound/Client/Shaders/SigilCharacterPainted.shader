@@ -196,6 +196,20 @@ Shader "Sigilbound/CharacterPainted"
             // Hero page only: the studio key pushed white cloth past what the screen can show, so its folds vanished (run 48719632335:
             // 98% of Seraphine's skirt pixels at 250+ red, 56% in the old look). Bright paint is eased by a pure gain; battle is untouched.
             static const float kWhiteEase = 0.3, kWhiteLo = 0.5, kWhiteHi = 0.8;   // share removed on full white; linear luminance band
+            // Compressed textures (ETC1S) store one coarse colour per 4x4 block, worst on dark paint. The lift and the gold guess turned
+            // those steps into visible squares (reviewer, run 48789716151: Wendel's yellow pack, Ashmira's cape, Vex's coat). So the
+            // hue, the lift and the material guesses come from a blurred albedo (one more fetch) and only the brightness from the
+            // sharp one; where the blur holds another material (a seam, a small atlas island) the sharp colour stays.
+            static const float kEvenLod = 2.0;
+            // Black paint (Aldric's and Ulfgar's armour: half of it under 0.01 linear; a gain cannot raise black). Three things, only there:
+            // its hue is mostly compression noise, so it goes to neutral steel; the edge light it had before this upgrade stays; and
+            // a faint light from the camera's side shows the plates on the page and in battle (reviewer, run 48789716151: black shapes).
+            static const float kBlackLo = 0.004, kBlackHi = 0.014;   // linear luminance band where "black" fades out
+            static const float kNoHueLo = 0.0015, kNoHueHi = 0.005, kNoHue = 0.75;   // band and share of the hue removed
+            static const float kOldRim = 0.85;         // share of the old edge light kept on black paint
+            // The plate light must clear 0.005 linear: the arena grade's contrast (PostFx, +10 % in log space) clips everything under that to
+            // pure black, which is why the gain alone never showed on them.
+            static const float kFormPage = 0.03, kFormBattle = 0.03;
             static const float kDarkRim = 1.2;         // extra element rim on fully dark pixels (x(1 + kDarkRim)): the battle silhouette
             static const float kDarkKick = 0.6;        // extra studio kicker on fully dark pixels (less: more chalked Vex's back)
             static const float kKickBright = 0.85;     // the kicker eases off on bright paint by up to this share (white shirts, crowns, Aurelia's yellow cape: it is for the dark heroes)
@@ -223,22 +237,35 @@ Shader "Sigilbound/CharacterPainted"
             }
 
             float3 ShadeHero(Varyings i, float4 base, float4 mask, float4 nRaw, float3 n0, float3 t, float3 b, float3 v,
-                             float3 albedo, float metal, float smooth, float ao, float texelsPerPixel, float edgeAA, Light light)
+                             float3 albedo, float3 blur, float metal, float smooth, float ao, float texelsPerPixel, float edgeAA, Light light)
             {
                 // --- dark paint lift: a gain toward kDarkFloor, strongest on near-black, gone by kDarkHi ---
                 float lum0 = dot(albedo, float3(0.2126, 0.7152, 0.0722));
-                float darkness = 1.0 - smoothstep(kDarkLo, kDarkHi, lum0);
+                float lumB = dot(blur, float3(0.2126, 0.7152, 0.0722));
+                float3 even = blur * (lum0 / max(lumB, 1e-4));   // the blurred hue at this texel's own brightness
+                float3 off = abs(albedo - even), top = max(albedo, even);
+                float apart = max(off.r, max(off.g, off.b)) / max(max(top.r, max(top.g, top.b)), 1e-4);
+                float ratio = max(lumB / max(lum0, 1e-4), lum0 / max(lumB, 1e-4));
+                float same = (1.0 - smoothstep(0.35, 0.6, apart)) * (1.0 - smoothstep(3.0, 6.0, ratio));
+                even = lerp(albedo, even, same);
+                float lumG = lerp(lum0, clamp(lumB, lum0 / 1.5, lum0 * 2.5), same);   // what the lift looks at: folds keep their contrast
+                albedo = lerp(albedo, even, 1.0 - smoothstep(kDarkLo, kDarkHi, lum0));
+                float noHue = kNoHue * (1.0 - smoothstep(kNoHueLo, kNoHueHi, lumG));
+                albedo = lerp(albedo, lum0 * float3(1.0, 1.0, 1.0), noHue);
+                float black = 1.0 - smoothstep(kBlackLo, kBlackHi, lumG);
+                float darkness = 1.0 - smoothstep(kDarkLo, kDarkHi, lumG);
                 float battle = 1.0 - saturate(_SigilStudio);
                 float floorL = lerp(kDarkFloor, kDarkFloorBattle, battle), gainMax = lerp(kDarkGainMax, kDarkGainBattle, battle);
-                albedo *= lerp(1.0, clamp(floorL / max(lum0, 1e-4), 1.0, gainMax), darkness);
-                albedo *= 1.0 - kWhiteEase * smoothstep(kWhiteLo, kWhiteHi, lum0) * (1.0 - battle);
+                float lift = lerp(1.0, clamp(floorL / max(lumG, 1e-4), 1.0, gainMax), darkness);
+                lift *= 1.0 - kWhiteEase * smoothstep(kWhiteLo, kWhiteHi, lum0) * (1.0 - battle);
+                albedo *= lift;
                 // --- material guesses from the painted albedo (gamma space, as an artist would judge the colour) ---
-                float3 hsv = Hsv(sqrt(saturate(albedo)));
+                float3 hsv = Hsv(sqrt(saturate(even * lift)));
                 float hueRed = min(hsv.x, 1.0 - hsv.x);  // distance from red on the hue wheel (0..0.5)
                 // Skin: red-orange hues (to about 30 deg), moderate saturation, not dark (dark brown leather stays out).
                 float skin = (1.0 - smoothstep(0.06, 0.10, hueRed)) * smoothstep(0.18, 0.28, hsv.y) * (1.0 - smoothstep(0.62, 0.75, hsv.y)) * smoothstep(0.38, 0.5, hsv.z);
-                // Gold: saturated, bright yellow (40-58 deg). Only where the hero's own metal map says nothing.
-                float gold = smoothstep(0.10, 0.115, hsv.x) * (1.0 - smoothstep(0.155, 0.175, hsv.x)) * smoothstep(0.5, 0.65, hsv.y) * smoothstep(0.5, 0.65, hsv.z) * _GoldGuess;
+                // Gold: saturated, bright yellow (about 45-58 deg; a gradual edge, above cloth yellow: Wendel's 36-41 deg sat on the old steep one). Only where the hero's own metal map says nothing.
+                float gold = smoothstep(0.108, 0.135, hsv.x) * (1.0 - smoothstep(0.155, 0.175, hsv.x)) * smoothstep(0.5, 0.65, hsv.y) * smoothstep(0.5, 0.65, hsv.z) * _GoldGuess;
                 float shine = max(metal, gold * kGoldShine * (1.0 - step(0.02, metal)));
                 skin *= 1.0 - shine;
 
@@ -343,6 +370,10 @@ Shader "Sigilbound/CharacterPainted"
                 rim *= lerp(kRimFacing, 1.0, smoothstep(0.2, 0.6, 1.0 - saturate(dot(n0, v))));
                 float darkEdge = darkness * edgeOnly;
                 col += _RimColor.rgb * _Rim * rim * kRimGain * (1.0 + (kDarkRim + kBattleDarkRim * (1.0 - studio)) * darkEdge) * brightEase;
+                // Black paint keeps the edge light it had before (the wider band on the detailed normal), where it was the stronger one.
+                float rimOld = smoothstep(0.5, 0.95, 1.0 - saturate(dot(n, v))) * (0.45 + 0.55 * saturate(n.y + 0.4)) * rimSoft;
+                float rimNow = rim * kRimGain * (1.0 + (kDarkRim + kBattleDarkRim * (1.0 - studio)) * darkEdge) * brightEase;
+                col += _RimColor.rgb * _Rim * max(rimOld * kOldRim - rimNow, 0.0) * black;
                 float kick = pow(saturate(dot(nRim, _SigilKickDir.xyz)), 1.5) * smoothstep(0.3, 0.85, 1.0 - nv) * ao;
                 float3 hue = albedo / max(max(albedo.r, max(albedo.g, albedo.b)), 1e-3);   // the surface's colour at full value
                 // The kicker multiplies the surface's colour (reviewer, run 47545360463: as an added near-white it replaced the
@@ -354,6 +385,12 @@ Shader "Sigilbound/CharacterPainted"
                 // hue, so its planes show; mid and bright paint is untouched (Aldric and Ulfgar were black blobs in close-up).
                 float3 frontDir = normalize(float3(_SigilKeyDir.x * 0.3, 0.35, _SigilKeyDir.z));
                 col += lerp(float3(1.0, 1.0, 1.0), hue, 0.5) * (kCloseForm * _SigilClose * studio * darkness * ao * saturate(dot(n, frontDir) * 0.7 + 0.3));
+                // The plate light on black paint: falls off fast, so each plate turns from light to dark instead of going flat grey.
+                // In battle it comes from above the camera's side (the sun's side on the ground plane).
+                float3 plateDir = normalize(lerp(float3(v.x, v.y + 0.6, v.z) + light.direction * 0.5, frontDir, studio));
+                float plate = saturate(dot(n, plateDir));
+                float plateGain = lerp(kFormBattle * (1.0 - 0.45 * _SigilEnvNight), kFormPage * (1.0 - 0.6 * _SigilClose), studio);   // less at night and on top of the close-up light
+                col += lerp(float3(1.0, 1.0, 1.0), hue, 0.5) * (plateGain * black * ao * plate * plate);
                 // No night rim deep inside a crevice (a collar under a helm, a neck inside a shell): no light reaches it, and it read
                 // as a flat pale patch (Brega, run 47982472676). Only deep cavities: the outer silhouette keeps all of it.
                 float cavity = smoothstep(kCavityLo, kCavityHi, ao);
@@ -362,6 +399,14 @@ Shader "Sigilbound/CharacterPainted"
                 col += _GlowColor.rgb * mask.b;
                 col += _RidgeColor.rgb * mask.r;
                 return col;
+            }
+
+            // Hollow enemy copies: half desaturated, pulled halfway to a dark purple.
+            float3 HollowTint(float3 c)
+            {
+                float3 s = pow(max(c, 0.0), 1.0 / 2.2); // to gamma (close to sRGB) and back
+                float g = dot(s, float3(0.3, 0.6, 0.1));
+                return pow(((s + g) * 0.5 + float3(0.180, 0.122, 0.2)) * 0.5, 2.2);
             }
 
             half4 Frag(Varyings i) : SV_Target
@@ -388,12 +433,7 @@ Shader "Sigilbound/CharacterPainted"
                 float3 n = normalize(nTS.x * t + nTS.y * b + nTS.z * n0);
                 float3 v = GetWorldSpaceNormalizeViewDir(i.positionWS);
 
-                if (_Hollow > 0.5)
-                {
-                    float3 s = pow(max(base.rgb, 0.0), 1.0 / 2.2); // to gamma (close to sRGB) and back
-                    float g = dot(s, float3(0.3, 0.6, 0.1));
-                    base.rgb = pow(((s + g) * 0.5 + float3(0.180, 0.122, 0.2)) * 0.5, 2.2);
-                }
+                if (_Hollow > 0.5) base.rgb = HollowTint(base.rgb);
                 float3 albedo = base.rgb * _Tint.rgb;
                 float metal = mask.r * _Metallic;
                 float smooth = mask.a * _Smoothness;
@@ -405,7 +445,12 @@ Shader "Sigilbound/CharacterPainted"
                 float edgeAA = min(fwidth(dot(n0, v)), 0.5);   // how much the facing changes across one pixel (rim AA)
                 Light light = GetMainLight(TransformWorldToShadowCoord(i.positionWS));
                 if (_SigilPreShade < 0.5)
-                    return half4(MixFog(ShadeHero(i, base, mask, nRaw, n0, t, b, v, albedo, metal, smooth, ao, texelsPerPixel, edgeAA, light), i.fogFactor), 1.0);
+                {
+                    float3 blur = SAMPLE_TEXTURE2D_LOD(_BaseMap, sampler_BaseMap, i.uv, max(kEvenLod, log2(max(texelsPerPixel, 1.0)))).rgb * _BaseColor.rgb;
+                    if (_Hollow > 0.5) blur = HollowTint(blur);
+                    blur *= _Tint.rgb;
+                    return half4(MixFog(ShadeHero(i, base, mask, nRaw, n0, t, b, v, albedo, blur, metal, smooth, ao, texelsPerPixel, edgeAA, light), i.fogFactor), 1.0);
+                }
                 // ---- before the 2026-12-04 shading upgrade (kept for the tour's A/B frames) ----
                 float ndl = dot(n, light.direction);
                 float wrapped = saturate((ndl + _Wrap) / (1.0 + _Wrap));

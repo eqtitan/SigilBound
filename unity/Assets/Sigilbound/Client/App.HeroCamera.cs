@@ -21,7 +21,7 @@ namespace Sigilbound.Client
         const float HeroIdleTurnAfter = 8f, HeroTurnSpeed = 12f;   // seconds untouched, degrees per second
         public static bool HeroPresentationOff;                    // ShotsMode ShadeTour "before" frames: the old hero page
         // DrawHero's 3D strip as an NDC box (x0, x1, y0, y1), converted while DrawHero runs: Ui.Offset is right only
-        // inside the menu column's OnGUI (Updater.Overlay begins full width after it, so in Update it is 0; L236).
+        // inside the menu column's OnGUI (Updater.Overlay begins full width after it, so in Update it is 0; L238).
         Vector4? _heroStage;
         string _heroFitKey = "";
         float _studio, _heroTouchT, _heroTurn;
@@ -50,7 +50,7 @@ namespace Sigilbound.Client
         public const float HeroStageH = 356f;          // DrawHero's 3D strip height (layout units); 330 -> 356: heroes about 8% larger (reviewer)
         const float HeroClearRadius = 4.7f;            // x hero scale: scenery hidden around the hero on the page (7 m at 1.5)
         // Where the ground cuts each quad, as a texture v (0 = bottom): centre height / quad height below the middle. The textures
-        // fade to clear toward that line, so the quads melt into the ground instead of ending in a straight edge (L238).
+        // fade to clear toward that line, so the quads melt into the ground instead of ending in a straight edge (L240).
         const float CardGroundV = 0.5f - 1.5f / 8f, HaloGroundV = 0.5f - 1.3f / 6f;
         static readonly int StudioId = Shader.PropertyToID("_SigilStudio"), KeyDirId = Shader.PropertyToID("_SigilKeyDir"),
             KeyColId = Shader.PropertyToID("_SigilKeyColor"), KickDirId = Shader.PropertyToID("_SigilKickDir"), KickColId = Shader.PropertyToID("_SigilKickColor");
@@ -144,7 +144,7 @@ namespace Sigilbound.Client
                 if (smr.sharedMesh == null || !smr.enabled) continue;
                 smr.BakeMesh(baked, true); baked.GetVertices(verts);
                 // BakeMesh(useScale: true) leaves the transform's scale out of the vertices, so the full matrix puts it back (as TearProbe
-                // does). With a scale of one, head tops read 0.2-0.35 m low: Seraphine's halo ran behind the stats row (run 48719632335, L240).
+                // does). With a scale of one, head tops read 0.2-0.35 m low: Seraphine's halo ran behind the stats row (run 48719632335, L242).
                 var m = smr.transform.localToWorldMatrix;
                 foreach (var lv in verts) all.Add(m.MultiplyPoint3x4(lv));
             }

@@ -550,7 +550,7 @@ namespace Sigilbound.Client
             // The hero stands here in 3D (App.UpdateHeroViewer: drag to spin, tap to attack); the hint sits under their feet and
             // above the Level panel, with a gap. HeroHintGap (stage 15 QA S4-1): the panel's painted frame reaches about 7 units
             // above its rect, so the hint ends HeroHintGap above the panel, not 8 (it sat on the frame's top edge).
-            // App.HeroCamera frames the hero into _heroStage (NDC now, while Ui.Offset is the column's, L236); FitHeroCamera uses
+            // App.HeroCamera frames the hero into _heroStage (NDC now, while Ui.Offset is the column's, L238); FitHeroCamera uses
             // _heroBox when the presentation is off (the A/B tour's before frames).
             float stageY = area.y + y - _scroll.y;
             // Both start below the stars line (the strip begins at it: a full-body top at +4 let Brega's helmet run up behind the

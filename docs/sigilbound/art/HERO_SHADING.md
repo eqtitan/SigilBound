@@ -60,10 +60,10 @@ except what it already dropped (normal maps, metal reflection).
    - studio light: warm key from upper left front, cool back kicker tinted by the hero's element, soft cool fill;
      independent of the sky (noon and midnight look the same), eased in and out;
    - backdrop: a studio card 4.2 m behind the hero (mid-value, element-tinted, opaque in the middle and fading at its
-     edges and toward the ground, so it never ends in a wall edge, L238) so the forest falls away and dark heroes read against it, an element halo in front of it and a warm light
+     edges and toward the ground, so it never ends in a wall edge, L240) so the forest falls away and dark heroes read against it, an element halo in front of it and a warm light
      pool at the feet; scenery within 7 m of the hero or in the camera's sight line is hidden while the page is open
      (`Arena.ClearStage`, own restore list), because the low camera otherwise looks straight into the menu forest
-     (run 47457182556: a bush read as a lump behind Vex and Ulfgar; L237);
+     (run 47457182556: a bush read as a lump behind Vex and Ulfgar; L239);
    - turntable: after 8 s untouched the hero turns at 12 deg/s; a touch stops it; off with Reduce motion.
    - close-up: the Close-up button (third in the Lock / Release row) frames head and shoulders. The stage then runs down
      to the bottom bar; the camera has a 20 deg lens, looks from just below eye level, follows the hero's Head bone (the
@@ -73,10 +73,10 @@ except what it already dropped (normal maps, metal reflection).
      helmets show their planes (`kCloseForm`). The smoke tours shoot it as `shade-<id>-page-close` and `clip-<id>-face`.
    - backdrop colours: the card is only 20% element-tinted and the halo 50% toward white, so a hero dressed in their
      element colour (Vex) separates from it; the gradients are 16-bit float textures and the camera dithers its output
-     (Medium and up), so the soft falloff shows no rings (L239).
+     (Medium and up), so the soft falloff shows no rings (L241).
    - dark paint (all screens): near-black albedo is lifted toward linear 0.026 by a pure gain (at most x1.9, hue kept);
      dark pixels get a stronger element rim and a little more kicker, but only at true silhouette edges (`kDarkFloor`,
-     `kDarkGainMax`, `kDarkLo`/`kDarkHi`, `kDarkRim`, `kDarkKick`; L239).
+     `kDarkGainMax`, `kDarkLo`/`kDarkHi`, `kDarkRim`, `kDarkKick`; L241).
    - edges (all screens): the rim normal leans on the body-capsule direction to stop facet speckle, but that direction
      lies sideways on any part held off the body axis (a club, a cloak train). Every edge term therefore takes its facing
      from the surface's own normal as well (`kEdgeTrue`), and the studio kicker lights a surface in its own colour
@@ -86,6 +86,14 @@ except what it already dropped (normal maps, metal reflection).
    - white cloth on the hero page (`kWhiteEase`, `kWhiteLo`, `kWhiteHi`): very bright paint is eased by up to 30% under the
      studio light, because the key pushed it to full white and hid its folds (Seraphine's skirt, run 48719632335).
      Battle is unchanged.
+   - texture blocks (all screens): the shipped textures hold one coarse colour per 4x4 block. Hue, lift and the skin and
+     gold guesses read the albedo two mips blurrier (`kEvenLod`, one more texture fetch); only the brightness comes from
+     the sharp read, so folds and weave stay and the squares do not show. The gold guess starts at hue 0.108 and is full
+     at 0.135, above cloth yellow (Wendel; run 48789716151; L243).
+   - black armour (all screens): paint under about 0.01 linear (Aldric, Ulfgar, Kasimir) cannot be raised by a gain. It is
+     turned to neutral steel (`kNoHue`), keeps the edge light it had before the upgrade where that was stronger
+     (`kOldRim`), and gets a faint plate light from the camera's side (`kFormPage`, `kFormBattle`; about half at night and
+     less in the close-up, which has its own). It must clear 0.005 linear or the arena grade clips it to black (L243).
 
 Tunables are named constants at the top of `ShadeHero` (`kAoDirect`, `kShadeSat`, `kRimNormalDetail`, `kRimCapsule`,
 `kRimAAFade`, `kDetailFar`, `kSkinScatter`, `kGoldShine`, `kMetalSpec`, `kMetalLift`, `kRimGain`, and the ones named above).
