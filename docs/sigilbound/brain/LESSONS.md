@@ -2538,3 +2538,23 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: parts added to an image-to-3D hero use the body's format. After adding one, check that prepare-models still names the hero in index_lod1.txt.
 - Related: L081, L085, L250
 - Evidence: shoulder_cape.mjs, weld-hd.mjs SOUP_SHARE, index_lod1.txt
+
+## L252 - A hand 25 cm from the horns still read as through them: judge it from the camera, not in 3D
+- Status: solved
+- Systems: animation, character-td
+- Symptom: Ashmira's real-build review (run 48842621862) saw her pomegranate hand through her right horn in Grace, Flourish and Ripen, and her shin through the cape at the top of Heart of the Pyre. The arm-through-head count said 0 in all three, and the cape count said 0 in Pyre.
+- Cause: the hand never touched a horn (12-25 cm away). Raised beside her head, it lined up with a horn from the front shot camera, so a horn sat on her wrist in the picture. In Pyre the trailing leg reached back through the cape sheet, and cape_sim only looks from straight behind.
+- Fix: horn_view.mjs counts the hand drawn over or under a horn from the shot and battle cameras (Flourish 95% -> 0, Grace 77% -> 0, Ripen 90% -> 0 at the front shot). The pomegranate is now offered forward at shoulder height, as on her card. Pyre's leap tucks both knees, the arms go up in front of the horns (the blade had cut them: 83-173 triangles at t 0.32-0.44, now 0), and the measured contact stays at 0.72 s.
+- Prevention: a hand or prop raised near horns, a halo or a hood is judged in screen space from the cameras that shoot it; a 3D gap or a zero intersection count proves nothing. A leg that trails behind a caped hero goes through the cape: tuck it, or check it from the side.
+- Related: L249, L208
+- Evidence: horn_view.mjs, make_hero_clips.py (Sig_Ashmira_Grace, Flourish, Ripen, pyre_air), run 48842621862
+
+## L253 - The proof run's "hero" shot is always the starter; the checked hero's page is clip-<id>-detail
+- Status: solved
+- Systems: character-td
+- Symptom: Ashmira's review reported her hero page as Ysolde's, so her page went unchecked.
+- Cause: the proof tour shoots heroes[0] (the starter) as NN-hero.png. Each checked hero's own page is NN-clip-<id>-detail.png. The reviewer's brief named the wrong file.
+- Fix: none needed in the game. Her page was 07-clip-ashmira-detail.png.
+- Prevention: brief reviewers with clip-<id>-detail.png for the hero page, never NN-hero.png.
+- Related: L249
+- Evidence: ShotsMode.cs ProofTour and ClipCheckTour, run 48842621862
