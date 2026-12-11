@@ -2358,7 +2358,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Evidence: side-session notes gear-physics/bastian-flail; claude/gear-bastian-chain 612591af
 
 ## L234 - A cloth rule that switches on and off makes the cloth twitch: ease every push, and test that it comes to rest
-- Status: fixed
+- Status: open
 - Systems: rig-runtime, character-td
 - Symptom: full-ring gowns (Seraphine, Kaelith) kept the legs inside, but the skirt jumped up to 20 cm for one frame, every 5 frames in a kneel and all through an idle. Two reviews of contact sheets passed it.
 - Cause: four rules that switched instead of easing. The floor push on a hem that only brushed the floor; the leg hold past the end of a leg; a push that let go the moment the cloth rose clear of a lying shin, so it fell back and started again; a length limit that rounded down cloth nobody was pushing.
