@@ -989,6 +989,9 @@ namespace Sigilbound.Client
         };
         // Heroes whose lying pose is also shot from the front and from behind at the battle camera's height (33 degrees), at
         // the end of Death01 and of Defeat: a wing or cape propping the body up reads from the side the camera sees in battle.
+        // Heroes whose tail has lying gravity (SpringRig.LieGravity): the gear pass also plays the two clips it changes, the dodge roll at the
+        // game's own speed and the battle-lost fall on the face (L238).
+        static readonly System.Collections.Generic.HashSet<string> TailFalls = new System.Collections.Generic.HashSet<string> { "talvo", "vorgrim" };
         static readonly System.Collections.Generic.HashSet<string> CapeLyingAround = new System.Collections.Generic.HashSet<string> { "ysabeau" };
         static readonly float[] CapeAttackFrac = { 0.3f, 0.5f, 0.75f };
         static readonly float[] CapeDeathFrac = { 0.3f, 0.55f, 0.85f };   // Death01: the fall, then lying on the cape (L043), plus a top view
@@ -1100,6 +1103,17 @@ namespace Sigilbound.Client
                     }
                     yield return Advance(Mathf.Max(0f, clipStart + len - Time.time));
                 }
+                // the dodge, as HeroModel.Roll plays it (1.5x): the tumble, then the recovery
+                if (gear && TailFalls.Contains(id))
+                {
+                    if (m.Roll())
+                    {
+                        curClip = "Roll"; clipStart = Time.time; float len = m.Length("Roll") / 1.5f; int k = 0;
+                        foreach (var f in new[] { 0.2f, 0.26f, 0.32f, 0.4f, 0.55f }) yield return At(len * f, $"roll-{k++}");
+                        yield return Advance(Mathf.Max(0f, clipStart + len - Time.time));
+                    }
+                    else ShotLog($"capes {id}: no clip Roll");
+                }
                 // a hit, then the Death01 fall straight out of it
                 var hit = m.Style.Hit.FirstOrDefault(m.Has);
                 if (Begin(hit, false)) yield return At(m.Length(hit) * 0.4f, "hit");
@@ -1114,9 +1128,10 @@ namespace Sigilbound.Client
                     if (CapeLyingAround.Contains(id)) { az = 0f; yield return Frame("death-2-front", true); az = 180f; yield return Frame("death-2-back", true); az = 90f; }
                 }
                 // Defeat (the battle-lost fall): its end frame from the front and from behind
-                if (CapeLyingAround.Contains(id) && Begin(m.Style.Defeat, false, true))
+                if ((CapeLyingAround.Contains(id) || (gear && TailFalls.Contains(id))) && Begin(m.Style.Defeat, false, true))
                 {
                     float len = m.Length(m.Style.Defeat);
+                    if (TailFalls.Contains(id)) { yield return At(len * 0.5f, "defeat-0"); yield return At(len * 0.6f, "defeat-1"); yield return At(len * 0.94f, "defeat-2"); }
                     yield return Advance(len * 0.95f);
                     az = 0f; yield return Frame("defeat-end-front", true); az = 180f; yield return Frame("defeat-end-back", true); az = 90f;
                 }
