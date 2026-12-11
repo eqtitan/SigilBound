@@ -195,6 +195,7 @@ Shader "Sigilbound/CharacterPainted"
             static const float kEnvLift = 0.2;         // share of the lifted highlight colour in the metal reflection (1 = all: pale dark metal)
             static const float kBattleDarkRim = 1.0;   // battle only (no studio light): extra element rim on dark paint at true edges, so a
                                                        // dark-clad hero's body separates from dark ground (owner: "can't really see vex")
+            static const float kCavityLo = 0.15, kCavityHi = 0.5;   // baked AO range over which the night rim fades out in crevices
             static const float kEdgeBright = 0.7;      // share of the rim and sheen removed on fully bright paint (brightEase)
             static const float kEdgeTrue = 0.8;        // a camera-facing surface counts as at least this "facing" for every edge term
             static const float kKickBody = 3.0;        // the kicker lights the surface in its own colour: hue x (albedo luminance x this), ...
@@ -342,7 +343,10 @@ Shader "Sigilbound/CharacterPainted"
                 // hue, so its planes show; mid and bright paint is untouched (Aldric and Ulfgar were black blobs in close-up).
                 float3 frontDir = normalize(float3(_SigilKeyDir.x * 0.3, 0.35, _SigilKeyDir.z));
                 col += lerp(float3(1.0, 1.0, 1.0), hue, 0.5) * (kCloseForm * _SigilClose * studio * darkness * ao * saturate(dot(n, frontDir) * 0.7 + 0.3));
-                col += _RimColor.rgb * (_SigilNightRim * (1.0 - studio) * smoothstep(0.3 - edgeAA, 0.9 + edgeAA, 1.0 - nv) * rimSoft);
+                // No night rim deep inside a crevice (a collar under a helm, a neck inside a shell): no light reaches it, and it read
+                // as a flat pale patch (Brega, run 47982472676). Only deep cavities: the outer silhouette keeps all of it.
+                float cavity = smoothstep(kCavityLo, kCavityHi, ao);
+                col += _RimColor.rgb * (_SigilNightRim * (1.0 - studio) * smoothstep(0.3 - edgeAA, 0.9 + edgeAA, 1.0 - nv) * rimSoft * cavity);
 
                 col += _GlowColor.rgb * mask.b;
                 col += _RidgeColor.rgb * mask.r;
