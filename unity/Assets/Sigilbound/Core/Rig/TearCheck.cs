@@ -27,6 +27,7 @@ namespace Sigilbound.Core
         public int[] Weld, Rep, Piece, Size, Tri;
         public float[] Bind, BindEdge;   // world bind positions (per welded vertex), bind edge lengths (3 per triangle)
         public bool[] Attached, Skip;   // Skip: triangles on spring-driven cloth, left out of the stretch measure
+        public bool[] Moved, PieceMoved; // vertices (welded) and pieces the game moves on purpose (PropDrop accessories): not loose, not sunk
         public float Unit, Holes; public int Float;
     }
 
@@ -52,7 +53,7 @@ namespace Sigilbound.Core
         // meshUnit the same in mesh space (the static measures, float and holes, use the mesh's own shape: a hero's build
         // scale is wider than tall). spring: vertices whose dominant bone is an sb_ chain bone (the cape tour judges that
         // cloth, SBCAPE; springs move it in frozen frames), left out of the stretch measure.
-        public static TearMesh Prepare(float[] meshBind, float[] worldBind, int[] tris, float unit, float meshUnit = 0f, bool[] spring = null)
+        public static TearMesh Prepare(float[] meshBind, float[] worldBind, int[] tris, float unit, float meshUnit = 0f, bool[] spring = null, bool[] moved = null)
         {
             if (meshUnit <= 0f) meshUnit = unit;
             int nv = meshBind.Length / 3;
@@ -87,6 +88,13 @@ namespace Sigilbound.Core
             for (int w = 0; w < nw; w++) for (int c = 0; c < 3; c++) m.Bind[w * 3 + c] = worldBind[m.Rep[w] * 3 + c];
             m.BindEdge = new float[tris.Length];
             for (int t = 0; t < tris.Length; t += 3) for (int e = 0; e < 3; e++) m.BindEdge[t + e] = Dist(worldBind, tris[t + e], tris[t + (e + 1) % 3]);
+            m.Moved = new bool[nw]; m.PieceMoved = new bool[m.Size.Length];
+            if (moved != null)
+            {
+                var movedCount = new int[m.Size.Length];
+                for (int w = 0; w < nw; w++) if (moved[m.Rep[w]]) { m.Moved[w] = true; movedCount[m.Piece[w]]++; }
+                for (int p = 0; p < m.Size.Length; p++) m.PieceMoved[p] = p != m.Main && movedCount[p] * 2 > m.Size[p];
+            }
             m.Skip = new bool[tris.Length / 3];
             if (spring != null) for (int t = 0; t < tris.Length; t += 3) m.Skip[t / 3] = spring[tris[t]] || spring[tris[t + 1]] || spring[tris[t + 2]];
             // a face on the same three welded corners as an earlier one (the reverse copy that makes a single-layer cape or
@@ -156,7 +164,9 @@ namespace Sigilbound.Core
         }
 
         // posed: the frame's positions for every mesh vertex, in the worldBind space; floorY in that space.
-        public static TearFrame Measure(TearMesh m, float[] posed, float floorY)
+        // lying: a death or defeat frame, the only frames where PropDrop moves the masked pieces on purpose; elsewhere (and with no
+        // mask) every piece counts as before (perf-devices review of the mask, 2026-12-05)
+        public static TearFrame Measure(TearMesh m, float[] posed, float floorY, bool lying = false)
         {
             float u = m.Unit; var tris = m.Tri;
             var rs = new List<float>();
@@ -185,7 +195,7 @@ namespace Sigilbound.Core
             for (int w = 0; w < nw; w++) for (int c = 0; c < 3; c++) wp[w * 3 + c] = posed[m.Rep[w] * 3 + c] / scale;
             var near = Touching(m, wp, LooseGap * u);
             int loose = 0;
-            for (int p = 0; p < m.Size.Length; p++) if (m.Attached[p] && !near[p]) loose += m.Size[p];
+            for (int p = 0; p < m.Size.Length; p++) if (m.Attached[p] && !near[p] && !(lying && m.PieceMoved[p])) loose += m.Size[p];
             var disp = new float[nw]; var all = new List<float>();
             for (int w = 0; w < nw; w++)
             {
@@ -202,7 +212,7 @@ namespace Sigilbound.Core
                 for (int p = 0; p < m.Size.Length; p++) if (p != m.Main && m.Size[p] >= MinPiece && mx[p] < StillMove * u) still += m.Size[p];
             }
             int under = 0;
-            for (int w = 0; w < nw; w++) if (posed[m.Rep[w] * 3 + 1] < floorY - Under * u) under++;   // the floor in the frame's own space
+            for (int w = 0; w < nw; w++) if (!(lying && m.Moved[w]) && posed[m.Rep[w] * 3 + 1] < floorY - Under * u) under++;   // the floor in the frame's own space
             return new TearFrame
             {
                 Area = (float)(area / (u * u) * 1e4), Share = m.Tris > 0 ? torn / (float)m.Tris : 0f, Loose = loose, Still = still,

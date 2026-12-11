@@ -19,10 +19,11 @@ namespace Sigilbound.Client
         public int Verts => Mesh?.Verts ?? 0;
         public int SpringVerts { get; private set; }
 
-        public static TearProbe Of(Transform root, float heroHeight)
+        // heroId: the hero measured; only its own PropDrop.Accessories bones are masked (none for any other hero)
+        public static TearProbe Of(Transform root, float heroHeight, string heroId = null)
         {
             var p = new TearProbe();
-            var bindMesh = new List<float>(); var bindWorld = new List<float>(); var tris = new List<int>(); var spring = new List<bool>();
+            var bindMesh = new List<float>(); var bindWorld = new List<float>(); var tris = new List<int>(); var spring = new List<bool>(); var moved = new List<bool>();
             float headY = 0f, scaleY = 1f;
             foreach (var r in root.GetComponentsInChildren<SkinnedMeshRenderer>())
             {
@@ -37,6 +38,7 @@ namespace Sigilbound.Client
                 }
                 for (int s = 0; s < m.subMeshCount; s++) foreach (var i in m.GetTriangles(s)) tris.Add(b + i);
                 spring.AddRange(SpringVertices(m, r.bones));
+                moved.AddRange(BoneVertices(m, r.bones, n => PropDrop.MovedBy(heroId, n)));
                 // the unit: the Head bone's bind height in mesh space (the game sizes heroes by it), in world metres
                 if (headY <= 0f)
                 {
@@ -50,18 +52,20 @@ namespace Sigilbound.Client
             float meshUnit = head ? headY / 1.6f : 1.6f / 1.6f;
             float unit = head ? meshUnit * scaleY : Mathf.Max(0.1f, heroHeight / 2.3f * 1.85f / 1.6f);
             foreach (var s in spring) if (s) p.SpringVerts++;
-            p.Mesh = TearCheck.Prepare(bindMesh.ToArray(), bindWorld.ToArray(), tris.ToArray(), unit, meshUnit, spring.ToArray());
+            p.Mesh = TearCheck.Prepare(bindMesh.ToArray(), bindWorld.ToArray(), tris.ToArray(), unit, meshUnit, spring.ToArray(), moved.ToArray());
             p._posed = new float[bindMesh.Count];
             return p;
         }
 
         // Vertices whose strongest bone is a spring chain bone (sb_*). glTFast keeps skin weights as vertex data, not
         // BoneWeight1 (L073), so the BlendIndices/BlendWeight streams are read directly.
-        static bool[] SpringVertices(Mesh m, Transform[] bones)
+        static bool[] SpringVertices(Mesh m, Transform[] bones) => BoneVertices(m, bones, n => n.StartsWith("sb_", System.StringComparison.Ordinal));
+        // Vertices whose strongest bone's name passes pick (spring chains; the accessory bones PropDrop moves).
+        static bool[] BoneVertices(Mesh m, Transform[] bones, System.Func<string, bool> pick)
         {
             var res = new bool[m.vertexCount];
             var isSpring = new bool[bones.Length]; bool any = false;
-            for (int i = 0; i < bones.Length; i++) if (bones[i] != null && bones[i].name.StartsWith("sb_", System.StringComparison.Ordinal)) { isSpring[i] = true; any = true; }
+            for (int i = 0; i < bones.Length; i++) if (bones[i] != null && pick(bones[i].name)) { isSpring[i] = true; any = true; }
             if (!any || !m.HasVertexAttribute(VertexAttribute.BlendIndices) || !m.HasVertexAttribute(VertexAttribute.BlendWeight)) return res;
             using (var data = UnityEngine.Mesh.AcquireReadOnlyMeshData(m))
             {
@@ -103,7 +107,7 @@ namespace Sigilbound.Client
         }
 
         // the frame as drawn: call at the end of the frame (after LateUpdate: RigExtras, springs, ground clamp)
-        public TearFrame Measure(float floorY)
+        public TearFrame Measure(float floorY, bool lying = false)
         {
             for (int s = 0; s < _smr.Count; s++)
             {
@@ -117,7 +121,7 @@ namespace Sigilbound.Client
                     _posed[b + i * 3] = w.x; _posed[b + i * 3 + 1] = w.y; _posed[b + i * 3 + 2] = w.z;
                 }
             }
-            return TearCheck.Measure(Mesh, _posed, floorY);
+            return TearCheck.Measure(Mesh, _posed, floorY, lying);
         }
 
         public void Dispose() { if (_baked != null) Object.Destroy(_baked); }

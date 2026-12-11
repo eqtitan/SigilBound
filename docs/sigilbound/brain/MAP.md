@@ -4,51 +4,44 @@ Which lessons belong to which system, and how systems connect. Read the rows for
 
 | System | What it covers | Lessons |
 |---|---|---|
-| hero-models | GLBs, rigs, weights, meshes, materials | L002 L003 L004 L008 L010 L018 L019 L022 L023 L033 L034 L035 L036 L039 L040 L046 L047 L048 L050 L051 L052 L060 L063 L064 L065 L066 L071 L072 L073 L074 L075 L076 L077 L081 L085 L087 L091 L105 L106 L097 L098 L099 L100 L104 L105 L106 L107 L123 L094 L116 L117 L122 L123 L125 L125 L126 L129 L093 L129 L131 L133 L159 L164 L165 L166 L167 L168 L169 L170 L171 L172 L173 L174 L175 L176 L177 L178 L179 L180 L181 |
-| animation | clips, retargeting, Animation/Animator | L002 L003 L022 L036 L049 L118 L119 L120 L156 L157 |
-| rig-runtime | RigExtras, DigitigradeLegs, SpringBones, CreatureRig, HumanoidRig, BodyPhysics | L002 L003 L015 L022 L036 L039 L041 L042 L043 L044 L046 L047 L048 L049 L052 L063 L065 L066 L071 L099 L100 L117 L125 L126 |
+| hero-models | GLBs, rigs, weights, meshes, materials | L002 L003 L004 L008 L010 L018 L019 L022 L023 L033 L034 L035 L036 L039 L040 L046 L047 L048 L050 L051 L052 L060 L063 L064 L065 L066 L071 L072 L073 L074 L075 L076 L077 L081 L085 L087 L091 L105 L106 L097 L098 L099 L100 L104 L105 L106 L107 L123 L094 L116 L117 L122 L123 L125 L125 L126 L129 L093 L129 L131 L133 L159 L166 L167 L179 L180 L181 L182 L183 L184 L185 L186 L187 L188 L189 L190 L191 L192 L193 L194 L195 L196 L197 L198 |
+| animation | clips, retargeting, Animation/Animator | L002 L003 L022 L036 L049 L118 L119 L120 L156 L157 L179 |
+| rig-runtime | RigExtras, DigitigradeLegs, SpringBones, CreatureRig, HumanoidRig, BodyPhysics | L002 L003 L015 L022 L036 L039 L041 L042 L043 L044 L046 L047 L048 L049 L052 L063 L065 L066 L071 L099 L100 L117 L125 L126 L198 |
 | titan | Titan model, clips, TitanSpec, TitanBody | L003 L022 L053 L068 L069 L082 L114 |
-| art-pipeline | Gemini, cut-out, fal TRELLIS, artgen | L009 L012 L039 L040 L047 L048 L050 L051 L052 L063 L064 L065 L071 L072 L081 L091 L098 L105 L106 L130 L131 L132 L165 L166 L168 L170 L171 L173 |
-| character-td | per-frame visual review method | L137 L008 L018 L019 L033 L034 L035 L039 L040 L043 L046 L047 L049 L064 L065 L071 L077 L087 L091 L097 L099 L100 L105 L107 L122 L123 L124 L125 L126 L129 L165 L168 L169 |
-| build-pipeline | prepare-models, compress, credits, KTX2, LOD1, bake-maps | L001 L007 L010 L073 L074 L075 L080 L081 L085 L093 L094 L116 L117 L166 |
-| tests | Tests~, CompileCheck, gates | L137 L138 L001 L013 L026 L028 L038 L041 L043 L044 L045 L049 L053 L054 L059 L063 L066 L078 L080 L082 L029 L085 L086 L119 L109 L112 L113 L114 L122 L119 L120 L096 L122 L134 L135 L142 L145 L148 L150 L152 L154 L156 L160 L162 L163 |
-| ci | workflow, smoke gate, queue, artifacts | L004 L005 L016 L024 L027 L036 L037 L038 L041 L042 L043 L044 L045 L075 L076 L079 L030 L119 L101 L102 L103 L109 L113 L119 L121 L096 L122 L128 L142 L148 L151 L152 L153 L154 L155 L157 L160 L162 |
-| qa | in-house tester, checklists | L139 L140 L141 L004 L016 L024 L025 L026 L027 L028 L032 L037 L042 L045 L067 L069 L076 L077 L083 L087 L107 L096 L100 L101 L102 L103 L107 L108 L109 L113 L121 L122 L127 L128 L142 L148 L149 L151 L157 |
+| art-pipeline | Gemini, cut-out, fal TRELLIS, artgen | L009 L012 L039 L040 L047 L048 L050 L051 L052 L063 L064 L065 L071 L072 L081 L091 L098 L105 L106 L130 L131 L132 L166 L167 L181 L182 L183 L184 L186 L187 L189 L198 |
+| character-td | per-frame visual review method | L137 L008 L018 L019 L033 L034 L035 L039 L040 L043 L046 L047 L049 L064 L065 L071 L077 L087 L091 L097 L099 L100 L105 L107 L122 L123 L124 L125 L126 L129 L166 L167 L181 L184 L185 L198 |
+| build-pipeline | prepare-models, compress, credits, KTX2, LOD1, bake-maps | L001 L007 L010 L073 L074 L075 L080 L081 L085 L093 L094 L116 L117 L182 |
+| tests | Tests~, CompileCheck, gates | L137 L138 L001 L013 L026 L028 L038 L041 L043 L044 L045 L049 L053 L054 L059 L063 L066 L078 L080 L082 L029 L085 L086 L119 L109 L112 L113 L114 L122 L119 L120 L096 L122 L134 L135 L142 L145 L148 L150 L152 L154 L156 L160 L162 L163 L168 L170 L174 L176 L178 |
+| ci | workflow, smoke gate, queue, artifacts | L004 L005 L016 L024 L027 L036 L037 L038 L041 L042 L043 L044 L045 L075 L076 L079 L030 L119 L101 L102 L103 L109 L113 L119 L121 L096 L122 L128 L142 L148 L151 L152 L153 L154 L155 L157 L160 L162 L168 L174 L175 L177 L178 |
+| qa | in-house tester, checklists | L139 L140 L141 L004 L016 L024 L025 L026 L027 L028 L032 L037 L042 L045 L067 L069 L076 L077 L083 L087 L107 L096 L100 L101 L102 L103 L107 L108 L109 L113 L121 L122 L127 L128 L142 L148 L149 L151 L157 L172 L175 L177 L178 |
 | scenes | campaign scenery, cameras | L004 L055 L056 L058 L060 L061 L062 L068 L070 L083 L095 L101 L104 L143 |
-| balance | curves, pools, roles, probes | L006 L020 L038 L053 L082 L084 L086 L090 L115 L134 L135 L147 |
+| balance | curves, pools, roles, probes | L006 L020 L038 L053 L082 L084 L086 L090 L115 L134 L135 L147 L168 |
 | campaign | stages, waves, eases | L006 L090 |
-| economy | currencies, reward sources and sinks, quests, login, market, events (design: docs/sigilbound/design/RETENTION.md, retention-econ.mjs) | L115 L147 |
-| ui | IMGUI, shared components, overlays | L139 L140 L141 L011 L017 L025 L028 L068 L083 L086 L108 L109 L110 L111 L127 L142 L143 L145 L146 L148 L149 L151 L152 L158 L161 L163 |
+| economy | currencies, reward sources and sinks, quests, login, market, events (design: docs/sigilbound/design/RETENTION.md, retention-econ.mjs; built: Core/Retention.cs, Core/CalendarRenown.cs, Core/LoginGuard.cs) | L115 L147 L170 L171 L173 L176 |
+| audio | Client/Sound.cs, Resources/Audio, the make_*.py sound scripts, loudness (standard: docs/sigilbound/standards/AUDIO_STANDARD.md) | L055 L164 |
+| save | SaveData, SaveCodec, SaveStore, save fixtures (standard: docs/sigilbound/standards/SAVE_STANDARD.md) | L113 L176 |
+| store | Play policy, READINESS.md, listing, privacy (standard: docs/sigilbound/standards/STORE_STANDARD.md) | L031 L165 |
+| ui | IMGUI, shared components, overlays | L139 L140 L141 L011 L017 L025 L028 L068 L083 L086 L108 L109 L110 L111 L127 L142 L143 L145 L146 L148 L149 L151 L152 L158 L161 L163 L172 L173 L175 L178 |
 | arena | ArenaReactor, effects | L015 L055 L110 |
 | platform | Windows/Android specifics, app ids | L021 L031 L057 L088 L089 |
 | licensing | credits, licences | L007 L075 L112 |
-| docs | changelog, PLAN, roadmap | L013 L029 L030 L078 L084 |
-| process | who pushes, approvals | L138 L014 L029 L030 L031 L084 L092 L178 |
-| runtime | client runtime: model loading during play, the battle loop | L032 L088 L089 L095 L101 L102 L146 L150 L158 L159 L163 |
-| tooling | keys, scripts | L012 L051 L054 L069 L072 L091 L092 L097 L098 L105 L106 L123 L124 L126 L129 L130 L132 L133 L136 L144 L165 L167 L168 L169 L170 L172 L174 L175 L176 L177 L179 L180 L181 |
+| docs | changelog, PLAN, roadmap | L013 L029 L030 L078 L084 L165 L173 |
+| process | who pushes, approvals | L138 L014 L029 L030 L031 L084 L092 L174 L194 |
+| runtime | client runtime: model loading during play, the battle loop | L032 L088 L089 L095 L101 L102 L146 L150 L158 L159 L163 L176 |
+| tooling | keys, scripts | L012 L051 L054 L069 L072 L091 L092 L097 L098 L105 L106 L123 L124 L126 L129 L130 L132 L133 L136 L144 L164 L169 L177 L181 L183 L184 L185 L186 L188 L190 L191 L192 L193 L195 L196 L197 |
 | sky | real sun and moon: Core/SolarClock.cs (SolarClock NOAA sun + moon, bands, face-the-equator yaw; SkyState; SkyClock fixed tour clock; LocationGuess), SceneGen.LightOf(sky), Client/SkySun.cs (clock, coarse location, Settings > Sky), Client/SkyDisc.cs + Shaders/SigilSkyGlow.shader (disc, halo, edge glow and beams; Core/SkyEdge, texture profiles Core/SkyProfile), band light Core/SkyLook + hero front fill (_SigilFill globals in the character shaders), sky dome SceneryPaint.Dome + stars (colours per hour: Core/SkyColors, vertex colours linearised), Editor/AndroidLocationPermission.cs, ShotsMode SkyTour, Tests~/SkyTests.cs, Tests~/SkyMock.cs | L056 L057 L058 L059 L060 L061 L062 L103 L104 L124 |
 
 ```mermaid
 graph LR
-  L166 --> L168[L168 regenerated hero: clean concept, parts apart, no tearing, the generator's own mesh]
-  L168 --> L169[L169 box rules for weights grab the arms: paint per vertex instead]
-  L166 --> L167[L167 seam check: patch seams, cracks, generator grey on camera-visible faces]
-  L167 --> L170[L170 projection paint: register, agree, limit to bones]
-  L167 --> L168[L170 projection paint: register, agree, limit to bones]
-  L104 --> L171[L171 match a dark TRELLIS body to its concept before drawing parts]
-  L133 --> L172[L172 close procedural tail tips and spade rims]
-  L170 --> L173[L173 broad-colour face faults need a wide view radius]
-  L171 --> L174[L174 pauldrons: geometry frame, clavicle weight, tint to the body]
-  L174 --> L175[L175 hugging armour is grown from the body surface]
-  L172 --> L176[L176 real-build review: tail under the cape, yoke seat, loop-variable reuse]
-  L165 --> L177[L177 two coincident arm layers read as blotched sleeves]
-  L176 --> L178[L178 portrait check before a third fix round]
-  L131 --> L179[L179 coloured transparent pixels make a TRELLIS cube]
-  L131 --> L180[L180 route b: measured joints, triangle ceiling, no side locks]
-  L180 --> L181[L181 bake hue gate drops recoloured irises]
-  L087 --> L165[L165 see-through needs the culled render; never close a gap between parts]
-  L165 --> L166[L166 closed holes show generator grey; reverse copies lose LOD1]
-  L164 --> L165
+  L171 --> L173[L173 merged countdown read the old login table]
+  L171 --> L176[L176 date guard locked future clocks; uptime limits the date cheat]
+  L139 --> L175[L175 tours shot only default tabs and states]
+  L128 --> L177[L177 tour diff by numbered file names]
+  L172 --> L178[L178 9-slice snap round trip moved frames off their rects]
+  L008 --> L179[L179 held staff followed the hand through the floor]
+  L168 --> L174[L174 stale classify-every-file list; stage worktree in the scratchpad]
+  L007 --> L164[L164 sound never measured: clipping, weight upside down]
+  L010 --> L165[L165 readiness review stale against main]
   L148 --> L152[L152 all-shapes gate: bars without room, Titan waist crop]
   L005 --> L153[L153 licence seat flake vs token noise]
   L153 --> L155[L155 workflow token starts no runs]
@@ -59,7 +52,6 @@ graph LR
   L143 --> L161[L161 hero stage in units, camera by fraction]
   L001 --> L162[L162 node --test folder fails on the runners' Node 22]
   L127 --> L163[L163 number placer could still land on a bar: timing-dependent gate]
-  L093 --> L164[L164 single-layer shells see-through: two-sided by material]
   L142 --> L148[L148 edge check missed the bottom and real shapes]
   L011 --> L149[L149 panel on top did not block taps]
   L146 --> L150[L150 clock counted thinking at the speed]
@@ -137,6 +129,7 @@ graph LR
   L001 --> L010[L010 mesh fix not in game]
   L010 --> L023[L023 missing maps fall back to shader defaults]
   L006[L006 Act II pool] --> L020[L020 balance ripples]
+  L020 --> L168[L168 balance sims run in CI]
   L008[L008 frames vs averages] --> L019[L019 tight face locks]
   L008 --> L018
   L008 --> L034[L034 floating head gear]
@@ -214,7 +207,29 @@ graph LR
   L042 --> L119
   L056 --> L124[L124 editor review lit by the night sky]
   L066 --> L124
+  L093 --> L180[L180 Single-layer image-to-3D shells were see-through]
+  L035 --> L181[L181 A hero 'open from behind' was many heroes: the s]
+  L181 --> L182[L182 Closing an image-to-3D hero's holes exposes the ]
+  L181 --> L183[L183 A colour step at a UV break is usually the desig]
+  L181 --> L184[L184 A regenerated hero needed four reviews: a clean ]
+  L184 --> L185[L185 Box rules for skin weights grabbed the arms: a f]
+  L087 --> L186[L186 An image model repaints a close-up well but reco]
+  L104 --> L187[L187 TRELLIS bakes a dark outfit darker than its imag]
+  L035 --> L188[L188 A procedural tail's open tip and two-plate spade]
+  L186 --> L189[L189 A face close-up projected detail-only keeps the ]
+  L187 --> L190[L190 A pauldron bound only to the upper arm slides of]
+  L190 --> L191[L191 Shoulder armour that must never gap is grown fro]
+  L133 --> L192[L192 A real-build review finds what offline checks pa]
+  L181 --> L193[L193 'White blotches on the sleeves' was a bare arm d]
+  L192 --> L194[L194 Check the portrait before a third fix round: a p]
+  L131 --> L195[L195 A cut-out whose transparent pixels carry colour ]
+  L131 --> L196[L196 Route (b) pitfalls on one hero: forward-standing]
+  L196 --> L197[L197 project_paint's bake drops paint whose hue disag]
+  L065 --> L198[L198 trunk and pelvis rest must lean like the library]
 ```
   L007 --> L112[L112 credits coverage table and test]
   L026 --> L113[L113 tours never save: fixture from the tour]
   L082 --> L114[L114 Break needs element advantage: vacuous test]
+  L113 --> L170[L170 migration rebuilt from fields the first action moves]
+  L038 --> L171[L171 != date check: clock toggling claims twice]
+  L108 --> L172[L172 painted frames reach past their boxes]

@@ -529,13 +529,30 @@ BATCH["corran"] = _digitigrade({**_STD, "fan_fill": True, "fill_max": 3.0, "min_
     knee_l=(0.12, 0.0, 0.52), hock_l=(0.12, 0.08, 0.22), ball_l=(0.14, 0.02, 0.05), toe_l=(0.17, -0.15, 0.015),
     knee_r=(-0.16, -0.03, 0.52), hock_r=(-0.24, 0.02, 0.21), ball_r=(-0.24, -0.08, 0.05), toe_r=(-0.23, -0.30, 0.015))
 
+_LIB_TILT = (("spine_01", 5.8), ("spine_02", 1.3), ("spine_03", -13.0), ("neck", 16.8), ("head", 1.7))
+def _libspine(h, y0, x=0.0, pelvis=0.0):
+    """Trunk joints at heights h = (pelvis, spine_01, spine_02, spine_03, neck, head, head_top) laid so each bone leans
+    like the clip library's skeleton (ubc_anims.glb; tilt toward the front = -y). A rest far from the library's bends
+    the shared clips differently through RigExtras' per-bone re-expression: an upright neck pitched Nettle's head into
+    his chest (2026-12-03). pelvis = the pelvis bone's own lean: the library's is 16.4; 0 (the old default, kept for the
+    heroes already built on it) sinks the lying clips through the floor (L065; Ashmira's Death01, 2026-12-10)."""
+    import math
+    names = ("pelvis", "spine_01", "spine_02", "spine_03", "neck", "head", "head_top")
+    J = {"pelvis": (x, y0 + (h[1] - h[0]) * math.tan(math.radians(pelvis)), h[0]), "spine_01": (x, y0, h[1])}
+    y = y0
+    for (bone, tilt), nxt, z0, z1 in zip(_LIB_TILT, names[2:], h[1:], h[2:]):
+        y -= (z1 - z0) * math.tan(math.radians(tilt)); J[nxt] = (x, y, z1)
+    return J
 # NEW hero Ashmira Emberseed (Mythical, Flame; owner pick concept D, 2026-12-02): parts build (SKELETON_LIBRARY 7.3):
 # this body has no cape, tail or prop; cape (chain), tail (chain) and pomegranate / seed-blade (hand_r) are attached by
 # accessory_attach.py. Horns are rigid on the head; the hair down the back rides the head and upper chest.
 BATCH["ashmira"] = {**_STD,   # body regenerated at mesh_simplify 0.9 / 25 steps (10.8k tris; 0.95 gave 5.4k and a faceted face)
-    "joints": _hum((1.07, 1.14, 1.22, 1.34, 1.51, 1.56, 1.82), (0.13, 1.41),
+    # trunk laid like the clip library (2026-12-10): read off her cross-sections the joints followed her S-curve (spine_01
+    # 36 degrees forward, neck 36 back), and every shared clip bent her trunk and head off the animation (as L180's Nettle)
+    "joints": {**_hum((1.07, 1.14, 1.22, 1.34, 1.51, 1.56, 1.82), (0.13, 1.41),
                    ((0.225, 1.16), (0.26, 0.94), (0.27, 0.83)), ((-0.23, 1.16), (-0.27, 0.94), (-0.275, 0.83)),
                    (0.08, 1.00), ((0.125, 0.635), (-0.12, 0.635)), ((0.12, 0.125), (-0.12, 0.125)), ((0.13, -0.12, 0.02), (-0.13, -0.12, 0.02))),
+               **_libspine((1.07, 1.14, 1.22, 1.34, 1.50, 1.57, 1.82), -0.05, pelvis=16.4)},
     "rigid": [("Head", lambda p: p.z > 1.62 and abs(p.x) > 0.09)],   # the ram horns
     "blend": [("spine_03", 0.5, lambda p: p.y > 0.04 and 1.36 < p.z < 1.50)],   # hair ends on the upper back
     "fill_max": 3.0, "fan_fill": True,

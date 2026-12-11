@@ -6,6 +6,8 @@
 #   1. p0_part fast path on the A-pose body (from his portrait; no weapon, no skirt) and on the trident
 #   2. i3d_prep -> i3d_rig (BATCH["maelis"]: P0-body recipe, chest and belly blended to the spine)
 #   3. accessory_attach: the trident in the LEFT hand held mid-shaft (anim-polish's stance binds it to hand_l), layered
+#      2026-12-07: 2.10 m, was 1.75 (the lead's sheet review via anim-polish: in her portrait the prongs rise well above her
+#      head; at 1.75 they reached her ear). Scaled about the same grip fraction, so her hand holds the same spot.
 #      scale pauldrons grown from his own shoulder surface (--pauldrons: three plates a side with the body's skin weights; a
 #      generated pauldron part failed four reviews - it slid, hooped or gapped; sources kept in maelis_pauldron*), a
 #      procedural scale skirt (--skirt: closed two-layer ring on 8 x 3 Skirt-kind chains sb_0..7; the swatch is a drawn
@@ -31,7 +33,7 @@ W="$(wp "${2:-$(mktemp -d)}")"; mkdir -p "$W/p0" "$W/prep" "$W/rig" "$W/acc" "$W
 ( cd "$M" && node p0_part.mjs "$P/maelis_trident.glb" "$W/p0/maelis_trident.glb" --hero maelis --tris 1500 --tex 512 | grep '^P0' )
 bpy "$HERE/i3d_prep.py" "$W/p0/maelis_body.glb" maelis "$W/prep" | grep '^\[prep\]'
 bpy "$HERE/i3d_rig.py" --hero maelis --clean "$W/prep/maelis_clean.blend" --out "$W/rig" | grep '^\[i3d\]'
-bpy "$HERE/accessory_attach.py" "$W/rig/SB_Hero_maelis_HD.glb" "$W/acc" maelis "$W/p0/maelis_trident.glb:hand_l"   --size maelis_trident=1.75 --grip maelis_trident=0.56 --tris maelis_trident=1500   --skirt "$P/maelis_skirt_swatch.png" --skirt-top 0.99 --skirt-hem 0.58 --skirt-gap 0 --skirt-k 8 --skirt-j 3   --pauldrons "$P/maelis_skirt_swatch.png" --pauldron-rim 62,68,102 | grep '^\[acc\]'
+bpy "$HERE/accessory_attach.py" "$W/rig/SB_Hero_maelis_HD.glb" "$W/acc" maelis "$W/p0/maelis_trident.glb:hand_l"   --size maelis_trident=2.10 --grip maelis_trident=0.56 --tris maelis_trident=1500   --skirt "$P/maelis_skirt_swatch.png" --skirt-top 0.99 --skirt-hem 0.58 --skirt-gap 0 --skirt-k 8 --skirt-j 3   --pauldrons "$P/maelis_skirt_swatch.png" --pauldron-rim 62,68,102 | grep '^\[acc\]'
 cd "$M"
 node compress-hd.mjs "$W/acc" | tail -1
 ipy "$HERE/match_luma.py" "$W/acc/SB_Hero_maelis_HD_albedo.jpg" "$P/maelis_body_cut.png" --amount 0.8   # TRELLIS baked his armour near-black
