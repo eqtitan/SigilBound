@@ -187,9 +187,9 @@
  },
  "kaelith": {
   "chains": [],
-  "batch": 2,
-  "verdict": "REVERT",
-  "why": "the 'hair' is a hood mass: its back edge breaks into shards and a spike shows beside the face"
+  "batch": "gear-1/2",
+  "verdict": "HELD (real builds 47501235035 and 47519730666: reviewer FAILs on her lying wings)",
+  "why": "standing frames pass; lying, the wings first stood upright (per-joint floor band), then with LieHeight their membranes vanished under the floor in the game while the offline preview shows them flat on top. Needs an editor check of Death01 end (L100) before a third try. Rebuild: physics_rig wing {J:3, ribs:0.15} + SpringRigs kaelith:softwings"
  },
  "drift": {
   "chains": [],
@@ -346,5 +346,33 @@
   },
   "verdict": "pending (AAA rollout, Epic batch 3: live editor sweep and a real build)",
   "note": "her 2 m fan wings are one low-poly piece (109 welded vertices, under the classifier's 150 floor), rigid on spine_03: they swung over her head and sank under the floor in Death01. Picked by box, one soft-wing chain per side (split_x), not tucked (the halves share the middle seam, which stays on spine_03)"
+ },
+ "talvo": {
+  "chains": [
+   "tail"
+  ],
+  "batch": "gear-1",
+  "verdict": "pending (gear physics batch 1: reviewer, then owner)",
+  "note": "the rig already has tail_01..06 (rig-time landmarks), which RigExtras only swayed on a timer, through the legs and the floor: physics_rig turns them into one Tail-kind chain sb_30 (hips, thighs, calves, ground)"
+ },
+ "vorgrim": {
+  "chains": [
+   "tail"
+  ],
+  "batch": "gear-2",
+  "verdict": "pending (gear physics batch 2)",
+  "note": "rig tail_01..06 as Tail chain sb_30; his tail curls up off the floor, so SpringRigs vorgrim:tail uses LieHeight (floor rule only while he lies, L235). Batch 1 tried FloorBand alone (flipped in idle) and the plain ground (stood up in Death01)"
+ },
+ "perpetua": {
+  "chains": [],
+  "batch": "gear-2",
+  "verdict": "HELD (real build 47519730666: standing frames PASS, lying frames blocked)",
+  "why": "her body sinks under the floor when she lies (not a physics fault; ground clamp candidate, L046/L125), so the tail on the floor could not be judged. Rebuild: boxes tube entry kept in git history (gear-physics-2)"
+ },
+ "saoirse": {
+  "chains": [],
+  "batch": "gear-2",
+  "verdict": "not shipped (gear batch 2 trial)",
+  "why": "a Banner chain hung from the top of her back banner barely shows at battle distance, and the box also took pole pieces; needs the cloth split from the pole and a chain from the pole edge"
  }
 }

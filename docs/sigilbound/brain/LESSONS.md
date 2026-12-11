@@ -2356,3 +2356,43 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: a staged shot starts from a clean screen (like the boss shot's wait), so its budget line counts only what it stages. Floating numbers are about 6 renderers each: count them when sizing a shot.
 - Related: L001
 - Evidence: unity/Assets/Sigilbound/Client/ShotsMode.cs (boss-heal), Vfx.cs ClearNumbers; layout shots.log of run 47587706038
+
+## L234 - Capes hung like boards in the run: the hero's own travel never reached the spring chains
+- Status: solved
+- Systems: rig-runtime, hero-models, character-td, tests
+- Symptom: gear physics audit (2026-12-05): in a live sweep of all 26 chained heroes every cape swung only 6-7 cm in Jog and barely moved on a hit, though the hero crosses the lane at 2.6 m/s and is pushed 0.2-0.34 m back by a hit. Spinning the hero on the hero page did not swing the cloth either.
+- Cause: SpringBones simulates in the model holder's space (deterministic, matches the previews, L039), and the battle moves the holder itself (run-in, knockback, turns, the page spin). The solver only ever saw the clip's motion inside the holder.
+- Fix: SpringRig.Inertia (0-1 per kind, per hero) and SpringSolver.Carry: each frame SpringBones passes the holder's world move and turn since the last frame, and the simulated tails (and their history) are carried by that share, so cloth trails a run, flicks on a knockback and swings out on a spin. A jump over 0.5 m or 60 degrees in a frame is ignored (spawn, teleport, snap). Kind defaults: cape, hair, small gear 0.8; tail 0.6; skirt 0.5; wings 0.4; ears 0.3.
+- Prevention: SpringTests 6b (off at 0 bit-exact, trails a run, ignores teleports and snapped turns, deterministic, on by default). When a simulation runs in a local space, list every motion of that space (who moves the parent?) and decide which ones the simulation should feel. gear_sim.mjs --carry shows the battle's travel in the previews.
+- Related: L039, L042, L043
+- Evidence: docs/sigilbound/art/GEAR_PHYSICS.md 5.1; shared notes gear-physics/batch1/wick_inertia_sheet_side.jpg (before/after); Core/SpringSolver.cs Carry; Client/SpringBones.cs
+
+## L235 - A tail that curls up off the floor flipped in the floor band, and stood out of the lying body without it
+- Status: solved
+- Systems: rig-runtime, hero-models, character-td
+- Symptom: gear batch 1, Vorgrim's long tail (rig tail_01..06 turned into Tail chain sb_30). With FloorBand (as Talvo's flat tail, which passed) the tail snapped between curled and flattened every few frames in the idle, with a straight bar sticking out of the hip (reviewer FAIL 1). With the plain ground the idle was steady, but in Death01 the curled rest stood up as a stiff hook over his lying body (reviewer FAIL 2). Reverted to the old timer sway.
+- Cause: FloorBand decides per joint, per step, from the head height and the rest direction (L043). Vorgrim's tail rests curled: its joints sit right at the band's edge and their rest directions point up and down along the curl, so the "flat" state toggles as the tail breathes, and each toggle re-aims the joint along the floor. Without the band nothing lays a curled rest down when the body lies.
+- Fix: gear batch 2: SpringRig.LieHeight. The floor rule is off while the chain root is above it (standing, crouching, kneeling: the curl keeps its shape on the plain ground) and holds for every joint of the chain once the root is below it (lying). Vorgrim 10 cm (his root is at 17 cm or more in every standing clip, under the floor when lying), Perpetua 15 cm. Reviewer PASS on both, idle and Death01 checked every 2nd GIF frame. SpringTests 6c.
+- Prevention: FloorBand only for parts whose rest lies flat or hangs straight (capes, fan wings, a tail along the floor). Before putting a floor-resting part on chains, look at its rest shape near the floor from the side, and always review the idle frame by frame (GIF frames, not a 7-frame sheet: the first sheet hid the flip from the builder, the reviewer's GIF check found it).
+- Related: L043, L039, L133
+- Evidence: shared notes gear-physics/batch1/vorgrim_sheet_back.jpg, vorgrim_sheet_side_l.jpg; unity/Tools~/models/physics/overrides.json vorgrim
+
+## L236 - Wing ribs left behind again: two wings, and the ribs were outside the classifier's wing part
+- Status: solved
+- Systems: hero-models, character-td, tooling
+- Symptom: gear batch 1, Kaelith's ragged wings on soft-wing chains: in the first live sweep thin lines stuck out of both wings in Walk, Hit_Chest and Interact (L126's fault on a new hero).
+- Cause: each wing has three ribs that are separate 20-48 vertex pieces rigid on spine_03. physics_rig's "spars" option only looks inside the wing part's mask and adds every rib to the first wing; Kaelith's ribs are outside the classifier's mask and belong to two wings.
+- Fix: physics_rig.py wing option "ribs" (metres): any anchor-rigid piece of at most 200 vertices and at least that long, lying inside a wing piece's bounds (+5 cm), rides that wing. Kaelith: `"wing": {"J": 3, "ribs": 0.15}`, 3 ribs per wing.
+- Prevention: L126's rule stands - before chaining a part list every island around it, not only inside the classifier's mask. gear_sim.mjs shows loose ribs in the first sweep; the roster audit lists the other rigid wings (Aurex, Vaelith, Tilly, Poppy, Astrid).
+- Related: L126, L040, L100
+- Evidence: unity/Tools~/blenderforge/physics_rig.py wing(); shared notes gear-physics/batch1/kaelith_sheet_back.jpg
+
+## L237 - Kaelith's lying wings looked flat in the offline preview and vanished under the floor in the game
+- Status: open
+- Systems: character-td, rig-runtime, tooling
+- Symptom: real build 47519730666 (task=proof, live gear frames): with LieHeight her wings were meant to lie flat on the floor when she lies. The reviewer saw only the two pink leading-edge spars beside her arms; the membranes were gone, even in the 70-degree top view. gear_sim.mjs, running the same solver and settings, shows both membranes flat and visible beside her. The membranes are closed thin solids (faces both ways), so back-face culling does not explain it, and the arena ground is flat (TerrainHeight 0) at the hero's spot.
+- Cause: not found. The preview and the game disagree for this pose; candidates are the order of clips before Death01 (the game's gear pass plays idle, run, strike, hit, then Death01 with a crossfade), the blend between the anchor and the chain in the wing's first 35% (anchor-rigid vertices follow the lying spine under the back), or the holder's floor versus the arena floor.
+- Fix: none yet. Kaelith is held out of the owner batch (overrides.json HELD). Next: pose Death01's end in the editor, orbit (L100), and log the wing vertices' heights against the floor.
+- Prevention: the offline preview is a candidate finder for lying poses, not proof: for any change to how gear lies on the floor, the batch is not done until a real-build top view of the lying pose shows it (the gear pass's death-2-top frame).
+- Related: L100, L235, L043
+- Evidence: shared notes gear-physics/owner-47519730666/frames/*-gear-kaelith-death-2-top.jpg; scratchpad kl2/end.jpg (preview)
