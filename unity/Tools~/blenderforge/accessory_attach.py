@@ -68,6 +68,7 @@ def args():
     ap.add_argument("--links", type=int, default=3); ap.add_argument("--yaw", action="append", default=[])
     ap.add_argument("--pitch", action="append", default=[], help="ITEM=DEGREES rigid item: turned about X (after import, before --yaw)")
     ap.add_argument("--shield-out", action="append", default=[], help="ITEM=X,Y,Z shield socket: the bind-pose direction its face points (Blender coords), e.g. from models/_shield_out.mjs")
+    ap.add_argument("--shield-gap", type=float, default=0.0, help="shield socket: move the shield M further off the forearm (Brega's open wheel: his glove came through the spokes)")
     ap.add_argument("--shield-roll", type=float, default=0.0, help="shield socket: turn the outer side about the forearm (degrees)")
     ap.add_argument("--bone", action="append", default=[], help="ITEM=BONE rigid item: bind to this bone instead of the socket's")
     ap.add_argument("--lash-links", type=int, default=10, help=":lash chain: number of links (one spring bone each)")
@@ -764,7 +765,7 @@ def main():
                 surf = max([(p - fa).dot(out) for p in seg] or [0.045])
                 up = -ax   # the shield's top toward the elbow: a heater's point hangs down when the arm hangs (point-up looked wrong)
                 Rm = Matrix((((-out).cross(up)), -out, up)).transposed().to_4x4()   # columns: X <- (-F) x U, Y <- -F, Z <- U
-                M = Matrix.Translation(fa + out * (surf + (hi.y - lo.y) * k / 2 - 0.01)) @ Rm @ Matrix.Scale(k, 4) @ Matrix.Translation(-c)
+                M = Matrix.Translation(fa + out * (surf + (hi.y - lo.y) * k / 2 - 0.01 + a.shield_gap)) @ Rm @ Matrix.Scale(k, 4) @ Matrix.Translation(-c)
                 print(f"[acc] {key}: shield on the outer forearm, out {tuple(round(x, 2) for x in out)}, forearm surface {surf:.3f} m")
             elif sock == "shield_arm":   # legacy: face along the forearm (Holt's cauldron, Brega); shields use "shield"
                 L = max(hi.x - lo.x, hi.z - lo.z); k = size / L; c = (lo + hi) / 2

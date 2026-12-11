@@ -556,6 +556,17 @@ def _libspine(h, y0, x=0.0):
     for (bone, tilt), nxt, z0, z1 in zip(_LIB_TILT, names[2:], h[1:], h[2:]):
         y -= (z1 - z0) * math.tan(math.radians(tilt)); J[nxt] = (x, y, z1)
     return J
+def _trunk_ramp(lo, hi, steps, half=0.36, pit=(0.20, 0.33, 1.20, 1.34)):
+    """Blend rules that replace the trunk's weights between lo and hi (each a fade of two heights) by an even pelvis to
+    spine_03 ramp: steps = (top, bottom) height of the spine_03>02, 02>01 and 01>pelvis hand-overs. pit = (x0, x1, z0, z1):
+    the band narrows from |x| x1 to x0 above z0..z1, so the armpits keep their arm weights."""
+    c = lambda t: min(1.0, max(0.0, t)); m = lambda p: min(c((p.z - lo[0]) / (lo[1] - lo[0])), c((hi[1] - p.z) / (hi[1] - hi[0])), 1 - c((p.z - pit[2]) / (pit[3] - pit[2])) * c((abs(p.x) - pit[0]) / (pit[1] - pit[0])))
+    on = lambda p: lo[0] < p.z < hi[1] and abs(p.x) < half
+    # each later rule takes its share from what the earlier ones left; the fade is undone for them by working on full shares
+    r = [("spine_03", m, on)]
+    for b, (t, u) in zip(("spine_02", "spine_01", "pelvis"), steps):
+        r.append((b, lambda p, t=t, u=u: m(p) * c((t - p.z) / (t - u)), on))
+    return r
 def _limbs(sh, el, wr, he, hip, kn, an, toe):
     """Mirrored limb joints (left side given, +x): each (x, z) or (x, y, z)."""
     m = lambda p: (-p[0],) + tuple(p[1:])
@@ -580,7 +591,10 @@ BATCH["brega"] = {**_STD, "fists": (1.00, 1.325, 0.05), "thumb": (0.855, 0.07, 1
               ("Head", lambda p: p.z > 1.66 and (p.x ** 2 + (p.y + 0.03) ** 2) ** 0.5 < 0.172)],
     "blend": [("Head", lambda p: min(1.0, max(0.0, (p.z - 1.50) / 0.16)), lambda p: 1.50 < p.z <= 1.66 and (p.x ** 2 + (p.y + 0.03) ** 2) ** 0.5 < 0.17),
               # the pauldron tops share the chest: with the arm swung back (Sword_Attack 3) the right rim rose into the helm base
-              ("spine_03", 0.15, lambda p: 1.50 < p.z < 1.60 and 0.19 < abs(p.x) < 0.40)],
+              ("spine_03", 0.15, lambda p: 1.50 < p.z < 1.60 and 0.19 < abs(p.x) < 0.40),
+              # the trunk's bend spread evenly from the belt to mid-chest (bone heat packed it into 8 cm above the belt: in
+              # Sword_Attack the breastplate folded over the belt with a ragged step; fresh review, 2026-12-11)
+              *_trunk_ramp((0.92, 1.00), (1.28, 1.38), ((1.34, 1.18), (1.20, 1.06), (1.08, 0.98)))],
     "glow_hue": (400, 400)}
 BATCH["holt"] = {**_STD, "max_tris": 9800, "fill_max": 3.0, "fan_fill": True,
     "joints": {**_libspine((0.92, 1.03, 1.16, 1.30, 1.52, 1.60, 1.85), -0.02),

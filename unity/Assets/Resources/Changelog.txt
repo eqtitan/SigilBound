@@ -79,6 +79,10 @@ fix: Ulfgar's steel no longer glares white at night: metal reflects the moonligh
 fix: Solenne swings her hammer when she strikes, and it no longer sits inside her gown.
 fix: Ysabeau's wings lie flat when she falls instead of propping her up.
 
+## 2026-12-11 | Brega matches his card
+change: Brega carries the steel hammer and the broad-handled ship's wheel from his card, his moss and beard are green, and his belt has its buckle.
+fix: Brega grips his hammer with a closed fist, his armour no longer folds over his belt when he strikes, and his helm and shoulders are free of stray patches.
+
 ## 2026-12-11 | Brega, Barley and Odo remade
 fix: Brega, Barley and Odo are rebuilt from their portraits: no more torn plates, shredded fleece or floating shards when they move.
 fix: Brega keeps his wheel shield and hammer, Barley carries his shears and Odo his log club.
