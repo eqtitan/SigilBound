@@ -10,3 +10,9 @@ Card: `portrait_ilsabet.jpg`. The card wins over the older text in NEW_HEROES.md
 - Wrist joint to the far side of the ball: 0.68 m, never over 0.75 m. Lowest clearance is CometLash, 8 cm at the slam (Starfall 12, MeteorRing 14, others 29-30).
 - Short free end on the handle: her left hand comes close in the CometLash and Starfall slams.
 - Re-measure on the new rig, and check the shared clips too (walk, run, hits, Death01, Defeat_Slump): the flail was never measured there.
+
+## Paid calls (limit $0.38)
+1. ilsabet_concept_1.png, nano-banana with her card: about $0.04. Face and armour match; arms too close to the ribs (gap closed about 10 cm under the armpit).
+2. ilsabet_v2_concept_1.png, nano-banana edit: about $0.04. Asked for 45 degrees, got a T-pose.
+Then free: ilsabet_apose.png = v2 with its arms turned down 45 degrees in the picture:
+`py ../../../blenderforge/pose_arms_2d.py ilsabet_v2_concept_1.png ilsabet_apose.png 45 --cut 293 --ribs 340 --under 296 --pivot 335,272 --mid 431`
