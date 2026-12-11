@@ -43,7 +43,7 @@ namespace Sigilbound.Core
             // the skirt is wider toward the hem (second real build 47591744519: her calf showed through the back standing and a leg
             // came through in the casts), so the legs push it with near-real radii (0.10 / 0.09; 2.0 cm clear at rest)
             ["juno:skirt"] = new SpringRig { Stiffness = 2.4f, Drag = 0.55f, Gravity = 0.1f, JointRadius = 0.025f, MaxAngle = 30f, Inflate = 0.03f, FloorBand = 0.05f, ThighR = 0.10f, CalfR = 0.09f },
-            // Morwenna (rebuilt from her card, 2026-12-11): a feather skirt built like Juno's, 40-degree front opening over black leggings
+            // Morwenna (rebuilt from her card, 2026-12-11): a feather skirt built like Juno's, closed all round
             ["morwenna:skirt"] = new SpringRig { Stiffness = 2.4f, Drag = 0.55f, Gravity = 0.1f, JointRadius = 0.02f, MaxAngle = 30f, Inflate = 0.01f, FloorBand = 0.05f, ThighR = 0.10f, CalfR = 0.09f },
             // Solenne (regenerated from her card, 2026-12-11): a two-panel skirt (slit front and back) that mostly follows each
             // thigh (accessory_attach --skirt-thigh 0.75), so the springs only add sway: a tight limit and Juno's leg radii.

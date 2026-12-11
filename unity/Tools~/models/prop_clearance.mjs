@@ -58,8 +58,13 @@ for (const clip of CLIPS || line) {
       for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (let dz = -1; dz <= 1; dz++) for (const v of grid.get(`${gx + dx},${gy + dy},${gz + dz}`) || []) {
         const d = Math.hypot(P[v * 3] - x, P[v * 3 + 1] - y, P[v * 3 + 2] - z);
         if (d < best.d) best = { d, u, part: name(b) };
-        if (near && d < 0.06 && !(near.get(v)?.d < d)) near.set(v, { d, b });
       }
+    }
+    // the nearest body vertex however far: looking only 6 cm around called a club 18 cm deep "6.5 cm" (Odo's fall, L263)
+    if (near) for (let q = 0; q < prop.length; q += 2) {
+      const v = prop[q]; let d = 0.04, b = -1;   // (20 cm)^2: further than that it is a gap between limbs, not flesh
+      for (const c of body) { const x = P[v * 3] - P[c * 3], y = P[v * 3 + 1] - P[c * 3 + 1], z = P[v * 3 + 2] - P[c * 3 + 2], e = x * x + y * y + z * z; if (e < d) { d = e; b = c; } }
+      if (b >= 0) near.set(v, { d, b });
     }
     if (near) for (const [v, { b }] of near) {
       const nx = NR[b * 3], ny = NR[b * 3 + 1], nz = NR[b * 3 + 2], l = Math.hypot(nx, ny, nz) || 1;

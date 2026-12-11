@@ -94,6 +94,16 @@ static class HeroPipelineTests
         // L262: a vertex with a zero normal is a NaN pixel in the game, and bloom spreads it over the whole screen (run 48789698700)
         var dark = models.Select(id => (id, n: ZeroNormals(File.ReadAllBytes(Path.Combine(root, "Tools~", "models", "heroes_hd", "SB_Hero_" + id + "_HD.glb"))))).Where(x => x.n != 0).ToList();
         check(dark.Count == 0, "pipeline: every vertex of every hero model has a normal" + (dark.Count > 0 ? " - " + string.Join(", ", dark.Select(x => x.id + " " + (x.n < 0 ? "unread" : x.n + " without"))) : ""));
+        // Core/Rig/FallPose.cs: each bone it turns is in that hero's model (Morwenna's crown bone is added by own_bone.py: a rebuild without
+        // that step would leave the crown in the floor again), and a turn starts at nothing and ends whole
+        foreach (var t in Sigilbound.Core.FallPose.Turns)
+        {
+            var glb = Path.Combine(root, "Tools~", "models", "heroes_hd", "SB_Hero_" + t.Hero + "_HD.glb");
+            check(File.Exists(glb) && System.Text.Encoding.Latin1.GetString(File.ReadAllBytes(glb)).Contains("\"name\":\"" + t.Bone + "\""), "fall pose: " + t.Hero + " has the bone " + t.Bone);
+            var still = Sigilbound.Core.FallPose.Rotation(t, 0f); var full = Sigilbound.Core.FallPose.Rotation(t, 1f);
+            check(Math.Abs(still.W - 1f) < 1e-5f && Math.Abs(2 * Math.Acos(full.W) * 180 / Math.PI - t.Degrees) < 0.1 && t.Weight(t.From - 0.01f) == 0f && t.Weight(t.Full) == 1f && (t.Gone > 1f || t.Weight(t.Gone) == 0f), "fall pose: " + t.Hero + "'s " + t.Bone + " turns " + t.Degrees + " degrees and no more");
+        }
+        check(Sigilbound.Core.FallPose.InScope("Death01") && !Sigilbound.Core.FallPose.InScope("Defeat_Slump"), "fall pose: death clips only");
         var problems = Problems(File.ReadAllText(csvPath), models);
         check(problems.Count == 0, "pipeline: hero_pipeline_status.csv lists every hero model exactly once and keeps the gate" + (problems.Count > 0 ? " - " + string.Join("; ", problems.Take(8)) : ""));
     }

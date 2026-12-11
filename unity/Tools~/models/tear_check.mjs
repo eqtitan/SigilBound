@@ -168,6 +168,22 @@ export function loadHero(file) {
 }
 
 // world matrices of every node for clip `name` at normalized time u (null clip = rest)
+// Core/Rig/FallPose.cs (mirror): in a death clip a listed hero's bone turns by a set angle over a part of the clip.
+let FALLS = null;
+export function falls() {
+  if (FALLS) return FALLS;
+  const f = path.join(HERE, "..", "..", "Assets", "Sigilbound", "Core", "Rig", "FallPose.cs"), num = "\\s*(-?[\\d.]+)f?\\s*";
+  const re = new RegExp(`new FallTurn\\("(\\w+)",\\s*"(\\w+)",${Array(8).fill(num).join(",")}\\)`, "g");
+  return (FALLS = fs.existsSync(f) ? [...fs.readFileSync(f, "utf8").matchAll(re)].map((m) => ({ hero: m[1], bone: m[2], axis: [+m[3], +m[4], +m[5]], deg: +m[6], at: m.slice(7, 11).map(Number) })) : []);
+}
+const smooth = (a, b, x) => { const t = b <= a ? (x >= a ? 1 : 0) : Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+function fallTurn(h, bone, clip, u) {
+  if (!/^Death/.test(clip || "")) return null;
+  const id = (path.basename(h.file).match(/^SB_Hero_(.+)_HD/) || [])[1], w = falls().find((x) => x.hero === id && x.bone === bone); if (!w) return null;
+  const a = w.deg * smooth(w.at[0], w.at[1], u) * (1 - smooth(w.at[2], w.at[3], u)) * Math.PI / 360, l = Math.hypot(...w.axis);
+  return [...w.axis.map((x) => x / l * Math.sin(a)), Math.cos(a)];
+}
+
 function poseWorld(h, name, u) {
   const R = ref(), clip = name ? R.clips[name] : null, own = name && h.digi ? h.own[name] : null;
   const t = clip ? u * clip.len : 0, world = new Array(h.j.nodes.length);
@@ -190,6 +206,7 @@ function poseWorld(h, name, u) {
         const f = h.fix[i];
         if (f && wrote && !oc) { r = qmul(f.D, r); const d = qrot(f.D, [tt[0] - f.T0[0], tt[1] - f.T0[1], tt[2] - f.T0[2]]); tt = [f.T1[0] + d[0], f.T1[1] + d[1], f.T1[2] + d[2]]; }
       }
+      const ft = fallTurn(h, n.name, name, u); if (ft) r = qmul(r, ft);
       local = trs(tt, r, s);
     }
     world[i] = h.parent[i] !== undefined ? mmul(world[h.parent[i]], local) : local;

@@ -2650,3 +2650,14 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Second net: tools/shot-glare.mjs in the smoke check fails a hero clip frame with a mean brightness over 90 of 255 (broken frames 100 and up; about 830 good ones from three builds, 55 at most). It skips battle beats: a real ultimate's flash reaches 152, so a limit on every shot would fail good builds.
 - Related: L256, L257, L004, L260
 - Evidence: real build 48789698700, clip-stormbearer-*; unity/Tools~/models/wear_fix.mjs; unity/Tests~/HeroPipelineTests.cs ZeroNormals
+
+## L263 - A depth check that looked only 6 cm around called a club 18 cm deep "6.5 cm"
+- Status: solved
+- Systems: hero-models, animation, tooling
+- Symptom: Odo's club passed through his belly as he fell. The offline check said 6.5 cm, at the first frame only; in fact it was 13 to 18 cm inside him for the first third of the fall.
+- Cause: prop_clearance.mjs --depth paired each club point with body points at most 6 cm away. A club deep inside a fat belly has none, so the worst frames counted as clear.
+- Fix: the check takes the nearest body point up to 20 cm away. In the game a listed bone may turn a little during a death clip (Core/Rig/FallPose.cs, Client/FallPoseRig.cs): Odo's shoulder, elbow and wrist give 9 to 16 degrees and the club stays 2 cm clear. Morwenna's crown has its own bone (own_bone.py) and tips flat, where it stood on its edge 18 cm into the floor.
+- Also: a pose that FAILS the ten-pose gate has two possible reasons, stretch (over 0.5 %) or the floor (more than 3 cm under). Juno's kneel failed on the floor (her skirt hem, 4.8 cm), not on stretch; softening her weights only made the stretch worse. Read both numbers before choosing a repair.
+- Prevention: a measure with a search radius must say so when it finds nothing, or search far enough for the worst case. Compare it with one picture of the worst frame.
+- Related: L261, L008, L046
+- Evidence: unity/Tools~/models/prop_clearance.mjs; unity/Assets/Sigilbound/Core/Rig/FallPose.cs; unity/Tools~/blenderforge/own_bone.py

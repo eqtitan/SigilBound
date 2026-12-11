@@ -88,6 +88,7 @@ def args():
     ap.add_argument("--skirt", default="", help="procedural robe skirt textured with this swatch image (add_skirt)")
     ap.add_argument("--skirt-top", type=float, default=1.0); ap.add_argument("--skirt-hem", type=float, default=0.45)
     ap.add_argument("--skirt-tint", default="", help="R,G,B: scale the swatch so its cloth matches this colour (the body's cloth)")
+    ap.add_argument("--skirt-edge", default="", help="R,G,B: a 2.5 cm trim of this colour down both edges of the front slit")
     ap.add_argument("--skirt-trim", default="", help="R,G,B: with --skirt-tint, paint the swatch's bottom trim pattern this colour (gold)")
     ap.add_argument("--skirt-gap", type=float, default=50.0); ap.add_argument("--skirt-back", type=float, default=0.0, help="m: cap on the body depth behind the spine that the skirt wraps (Azura: long hair down her back was measured as body, and the waist ring stood 12 cm off her lower back like a bustle; 0 = no cap)"); ap.add_argument("--skirt-tuck", type=float, default=0.0, help="m: the top ring sits this far INSIDE the body (Azura: the top rim read as a shelf at the waist; 0 = 2.5 cm clear)"); ap.add_argument("--skirt-k", type=int, default=8); ap.add_argument("--skirt-j", type=int, default=3)
     ap.add_argument("--yoke-seat", action="store_true", help="chain cape: its top band is drawn in onto the back and shoulders (1.2 cm off), fading out 30 cm down")
@@ -820,6 +821,11 @@ def add_skirt(a, arm, body, atlas, rect, AW, H, uv_name, head, BP, arc=None, K_=
         sim = Image.fromarray(arr.astype(np.uint8))
     tile = sim.resize((max(1, sw // 3), sw)); cell = Image.new("RGB", (sw, sw))
     for k in range(3): cell.paste(tile, (k * (sw // 3), 0))
+    if a.skirt_edge and open_edges:
+        import numpy as np
+        ca = np.asarray(cell).copy(); wd = int(sw * (0.01 + 0.98 * 0.025 / max(0.3, (a1 - a0) * rings[R // 2][1]))) + 1; g_ = np.array([float(x) for x in a.skirt_edge.split(",")])
+        sh_ = (0.72 + 0.28 * np.sin(np.linspace(0, np.pi, wd)))[None, :, None]   # a little rounder than flat paint
+        ca[:, :wd] = g_ * sh_; ca[:, -wd:] = g_ * sh_; cell = Image.fromarray(ca.astype(np.uint8))
     atlas.paste(cell, (sx0, sy0))
     def uv(u, v): return ((sx0 + (0.01 + 0.98 * u) * sw) / AW, 1 - (sy0 + (0.01 + 0.98 * v) * sw) / H)
     bm = bmesh.new(); uvl = bm.loops.layers.uv.new(uv_name); vpar = []; grids = []

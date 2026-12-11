@@ -26,6 +26,8 @@ node tex_fix.mjs "$W/final/$H.glb" "$A" "$A" "$P/morw_tex_fix.json" | tail -1
 "$PY" "$HERE/morw_hair.py" -- "$W/final/$H.glb" "$A" | grep "^\[morw\]"
 "$SPY" "$HERE/morw_tone.py" "$A" glow "$W/final/${H}_glow.png"
 node compress-hd.mjs "$W/final" | tail -1
+# the crown gets its own bone, so it can tip flat on the floor when she falls (Core/Rig/FallPose.cs has the numbers this prints)
+"$PY" "$HERE/own_bone.py" -- "$W/final/$H.glb" Head crown | grep "^\[own_bone\]"
 node solid_check.mjs "$W/final/$H.glb" | cut -c1-80
 node tear_check.mjs "$W/final/$H.glb" | grep TEAR || true
 echo "built $W/final/$H.glb"

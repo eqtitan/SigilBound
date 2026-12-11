@@ -3,7 +3,7 @@
 # 2026-12-05): her shipped kit model had a white veil and orange hair that her card does not show.
 #   bash build_juno.sh SOURCES_DIR [WORK_DIR]      SOURCES_DIR = unity/Tools~/artgen/sources/juno
 # Steps: p0_part fast path (generator mesh, weld + decimate, turned -90 to face forward) -> i3d_prep -> i3d_rig (BATCH["juno"]) -> accessory_attach --skirt (the long
-# robe skirt: a built two-layer ring, open 50 degrees at the front as on her card, on 8 x 3 skirt chains sb_0..7; the
+# robe skirt: a built two-layer ring, open 80 degrees at the front with a gold edge, as on her card (at 50 her left leg cut through the panel in the idle), on 8 x 3 skirt chains sb_0..7; the
 # swatch juno_skirt_swatch.png is made from her concept's own cloth colour, no paid call) -> tex_fix (hair flecks) ->
 # project_paint (the face from two painted close-ups, front and her left) -> compress-hd -> solid and
 # tear measures. The result is in WORK_DIR/final; heroes_hd, compress-textures, bake-maps, face-rig, colliders, the
@@ -18,7 +18,7 @@ cp "$W/p0/juno_body.glb" "$W/p0/juno_body_face.glb"   # body v2: the face is pai
 "$PY" "$HERE/i3d_prep.py" -- "$W/p0/juno_body_face.glb" juno "$W/prep" | grep '^\[prep\]'
 "$PY" "$HERE/i3d_rig.py" -- --hero juno --clean "$W/prep/juno_clean.blend" --out "$W/rig" | grep '^\[i3d\]'
 "$PY" "$HERE/accessory_attach.py" -- "$W/rig/SB_Hero_juno_HD.glb" "$W/final" juno \
-  --skirt "$P/juno_skirt_swatch.png" --skirt-top 1.08 --skirt-hem 0.20 --skirt-gap 50 --skirt-tuck 0.014 \
+  --skirt "$P/juno_skirt_swatch.png" --skirt-top 1.08 --skirt-hem 0.225 --skirt-edge 176,132,48 --skirt-gap 80 --skirt-tuck 0.014 \
   --skirt-k 8 --skirt-j 3 --skirt-flare 1.9 --skirt-enclose 0.9 --skirt-clear 0.14 | grep '^\[acc\]'
 cd "$M"
 # generator marks her card does not have, filled from the texels around them: the back emblem, hair flecks, the temple
