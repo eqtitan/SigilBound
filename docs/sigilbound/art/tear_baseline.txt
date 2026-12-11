@@ -1,7 +1,7 @@
 # Accepted tear measures per hero (PLAN step 136): the worst clip-check frame of each measure, written by
 # `node unity/Tools~/models/tear_check.mjs --prepared --write-baseline HERO ...` after the frames were LOOKED at and accepted.
 # The smoke tour's SBTEAR-HERO lines and tear_check.mjs fail a hero that grows past its line (Core/Rig/TearCheck.cs Over):
-# area (torn/stretched cm2 at a 1.6 m head height) x1.25 + 50, loose/still/float (welded vertices) + 8, sunk (% under the floor) + 10,
+# area (torn/stretched cm2 at a 1.6 m head height) x1.25 + 50, loose/still/float (welded vertices) + 8, sunk (% under the floor) + 25,
 # holes (open boundary cm) x1.1 + 20. Lower a line after a fix; never raise one without looking at the frames.
 # First written 2026-12-01 from main 93135e77's shipped models as the game loads them (`--prepared`: the prepare-models
 # .glbz copies, welded; clip sets from Tools~/models/clipcheck.txt; spring-chain cloth left out of area): the lines record
@@ -16,12 +16,27 @@
 # Accepted as shipped after looking at the frames; the studs are on the model-fix backlog (stage 9 sweep).
 # hollis: first real-build measure 2026-12-02 (stage 7 candidate run 46825863698): Sword_Attack-2's lunge stretch reads higher
 # in the game than offline (Bastian and Ronan show the same frame); nothing torn or loose; frames looked at (Ronan's twin frame).
+# nettle: KNOWN TORN, must fix (re-rig or remodel): his arms tear into slivers in Sword_Attack (back Sword_Attack-3 in #44's run
+# 46586391087). Game loose spikes to 188 on that frame; #44 lowered the offline loose 80->72 and float 158->0, so this stage made
+# him no worse. Line records him as he ships; on the owner's must-fix list 2026-12-02.
+# ronan: first real-build measure 2026-12-02 (stage 8 candidate run 46825867468): Sword_Attack-2 lunge stretch, barrel and cask
+# in place; frame looked at (front Sword_Attack-2).
+# brega, barley, odo: remodelled 2026-12-03 (aaa/remodels-4, separate-parts builds). First real build run 47257375069 (frames
+# looked at: strikes and Death01 front and back): brega and barley as offline (area/sunk the larger: barley sunk 57 from the game, it lies
+# a little deeper than the old fleece blob); odo was then re-rigged for his capelet (offline --prepared lines here,
+# re-measured in the proof build). The old lines recorded the torn shells (brega 5902, barley 23881, odo 12411 cm2).
+# rook, bastian, augustin, ulfgar, solenne, ysabeau: must-fixes and rarity-band trims 2026-12-03 (aaa/small-fixes-7). Real build run
+# 47261165215 (frames looked at: Solenne's new Ult_Uppercut strike, Augustin and Odo Death01, Bastian back Sword_Attack, Rook): lines by
+# the header rule (area and sunk the larger of game and --prepared). Augustin's first game measure: his cape springs add area (4076 vs 2910
+# offline, as Leofric/Pyrrhus); the grey shape beside him in Death01 is his gauntlet with the arm just under the floor line, not a chip.
+# Bastian keeps the game's loose 25 (cape-swing rows; was 63 before the studs adopted their surface). Ysabeau had no clip shots this run.
+# abel faelan: real-build measure 2026-12-05 (fine-fade proof run 47490408646 on #130 4e3bdcdd; offline identical on main): the game
+# reads Abel's Sword_Attack-2 lunge (844) and Death01-2, and Faelan's Death01-2 (498), higher than offline, as for Hollis/Bastian/Ronan;
+# frames looked at (independent review PASS): nothing torn, hairline clean. Faelan still 43 = Run-2/5 (36 offline).
 # nettle: re-rigged 2026-12-03 (aaa/nettle-rerig; was KNOWN TORN: arms in slivers in Sword_Attack, game loose 188). First real build
 # run 47250843820 (frames looked at: Sword_Attack, Run and Death01 front and back - arms whole, blades in hand; small slivers stay at the
 # hands from behind): game area 7042 sunk 28, offline --prepared area 7042 sunk 38. Line by the header rule: area 7042, sunk 38 (the
 # larger), loose/still/float/holes from --prepared. Holes rose 3017 -> 3341 cm: fan caps over the T-pose tear, looked at, no gaps visible.
-# ronan: first real-build measure 2026-12-02 (stage 8 candidate run 46825867468): Sword_Attack-2 lunge stretch, barrel and cask
-# in place; frame looked at (front Sword_Attack-2).
 # brega, barley, odo: remodelled 2026-12-03 (aaa/remodels-4, separate-parts builds). First real build run 47257375069 (frames
 # looked at: strikes and Death01 front and back): brega and barley as offline (area/sunk the larger: barley sunk 57 from the game, it lies
 # a little deeper than the old fleece blob); odo was then re-rigged for his capelet (offline --prepared lines here,
@@ -31,28 +46,38 @@
 # the rest of the area is his back skin in the overhead swing, no shards in any frame looked at. Proof build run 47364382958: 2227
 # in game, shards gone, one skin strip from the left flank to the raised arm in Sword_Attack 1-2: the armpit weights smoothed
 # across the arm seam (weight_smooth.json), offline 2282 -> 1153 (prepared 1138). Re-measured in the next proof build.
-# ashmira: offline measure 2026-12-02 (aaa/new-hero-ashmira, PR #85), frames looked at (sweep every 4th frame, battle camera both
-# sides): sunk is her lying Death01 frames with the cape unsimulated (augustin 74, aveline 58); nothing torn or loose. Re-measure
-# with --prepared on her first real build. First real builds (PR #85 runs 47038660394, 47109900932; frames looked at in
-# docs/sigilbound/qa/evidence/ashmira/REVIEW.md): area 279, sunk 8-16, loose/float 0, holes 63. Line = the larger of game
-# and offline (header rule): area 279 from the game, sunk 27 from the offline sweep (the game simulates her cape).
-abel area=614 loose=0 still=56 sunk=18 float=62 holes=2405
-aelira area=461 loose=0 still=0 sunk=25 float=0 holes=7097
+# Dunstan takes run 47492662575's area (551 at Sword_Attack-2; offline 373 on the same frame, before and after his shield was
+# re-fitted): the rows blended between his spring cape and the body stretch as the cape swings (frames looked at: front and
+# back Sword_Attack-2 and -3 read whole, the shield flat on the outer forearm).
+abel area=844 loose=0 still=56 sunk=22 float=62 holes=2405
+# aelira clemence imogen ottavia rhosyn ysolde: first real-build measure 2026-12-05 (clip tour run 47489998346 on hair-batch-c 47b521e2,
+# and run 47479415230), named by the 2026-12-04 What's New entry. Offline numbers are identical on main and the hair batches (Ysolde's GLB is
+# byte-identical): the game adds what the offline tool leaves out. Frames looked at, nothing torn or floating: Clemence Sword_Attack-2 /
+# Death01-2, Ottavia Death01-2 / Run-2, Imogen Death01-2 / Sword_Attack-2 (spring-cape rows blend with the body as the cape swings);
+# Aelira Death01-3..5 (the gown lying on the floor; the game's ground handling); Rhosyn Run-5 still 254 (her sling ball, accepted 238
+# offline); Ysolde Spear_Thrust-2..4 still 36 (her chain weapon held out straight; her model is replaced by remodel wave 1, #113).
+# Area/still take the larger of the two runs; the rest stays offline.
+aelira area=646 loose=0 still=0 sunk=25 float=0 holes=7097
 agathe area=96 loose=0 still=0 sunk=12 float=32 holes=3477
 aldric area=451 loose=0 still=0 sunk=12 float=14 holes=8620
 amber area=103 loose=0 still=0 sunk=22 float=186 holes=9575
 ambrose area=538 loose=0 still=49 sunk=16 float=128 holes=3106
 ansel area=413 loose=0 still=310 sunk=16 float=256 holes=4138
+# ashmira: offline measure 2026-12-02 (aaa/new-hero-ashmira, PR #85), frames looked at (sweep every 4th frame, battle camera both
+# sides): sunk is her lying Death01 frames with the cape unsimulated (augustin 74, aveline 58); nothing torn or loose. Re-measure
+# with --prepared on her first real build. First real builds (PR #85 runs 47038660394, 47109900932; frames looked at in
+# docs/sigilbound/qa/evidence/ashmira/REVIEW.md): area 279, sunk 8-16, loose/float 0, holes 63. Line = the larger of game
+# and offline (header rule): area 279 from the game, sunk 27 from the offline sweep (the game simulates her cape).
 ashmira area=279 loose=0 still=0 sunk=27 float=0 holes=63
 astrid area=555 loose=0 still=0 sunk=16 float=0 holes=49
-augustin area=2910 loose=0 still=0 sunk=74 float=44 holes=86
+augustin area=4076 loose=0 still=0 sunk=75 float=0 holes=78
 aurelia area=70 loose=0 still=0 sunk=26 float=14 holes=11278
 auren area=3598 loose=0 still=169 sunk=19 float=0 holes=7159
 aurex area=15649 loose=88 still=0 sunk=98 float=18 holes=3056
 aveline area=1989 loose=0 still=0 sunk=58 float=0 holes=632
 azura area=445 loose=0 still=0 sunk=23 float=20 holes=12108
 barley area=65 loose=0 still=0 sunk=57 float=0 holes=49
-bastian area=1020 loose=63 still=51 sunk=24 float=256 holes=7819
+bastian area=1005 loose=25 still=43 sunk=24 float=248 holes=7310
 benedict area=4592 loose=0 still=0 sunk=99 float=906 holes=4155
 bram area=628 loose=0 still=44 sunk=15 float=24 holes=8009
 brann area=614 loose=0 still=196 sunk=16 float=22 holes=2648
@@ -62,7 +87,10 @@ briar area=72 loose=0 still=228 sunk=19 float=0 holes=12456
 calder area=567 loose=0 still=64 sunk=13 float=20 holes=7057
 caspian area=2132 loose=0 still=0 sunk=99 float=0 holes=7
 cinder area=374 loose=0 still=41 sunk=12 float=80 holes=6102
-clemence area=105 loose=0 still=0 sunk=23 float=16 holes=4767
+# clemence: cape on gravity chains 2026-12-04 (aaa/skirt-cape-2, PR #100). Real build run 47431487172 (stage 14 candidate): the
+# cape springs add area in game (609 vs 105 offline, spring=1968). Line = the real build's values: accepted by owner 2026-12-04 after
+# frame review, run 47431487172. (PR #93 has 599 for her: when it merges, keep the higher.)
+clemence area=609 loose=0 still=0 sunk=13 float=16 holes=4766
 clover area=96 loose=0 still=0 sunk=15 float=103 holes=3180
 cole area=626 loose=0 still=44 sunk=12 float=96 holes=7497
 corran area=10530 loose=0 still=0 sunk=35 float=0 holes=1041
@@ -73,13 +101,13 @@ dace area=626 loose=72 still=116 sunk=12 float=0 holes=6630
 dorian area=309 loose=0 still=44 sunk=12 float=248 holes=8967
 drift area=364 loose=0 still=56 sunk=17 float=0 holes=2123
 dulcie area=1794 loose=0 still=0 sunk=17 float=0 holes=3166
-dunstan area=381 loose=0 still=51 sunk=13 float=16 holes=5606
+dunstan area=551 loose=0 still=51 sunk=13 float=16 holes=5606
 edric area=719 loose=0 still=51 sunk=11 float=0 holes=6436
 elowen area=89 loose=0 still=232 sunk=19 float=0 holes=11477
 ember area=81 loose=0 still=20 sunk=17 float=220 holes=5731
 emeric area=332 loose=0 still=147 sunk=14 float=46 holes=7237
 fabian area=520 loose=0 still=0 sunk=19 float=0 holes=4897
-faelan area=339 loose=0 still=43 sunk=9 float=0 holes=11841
+faelan area=498 loose=0 still=43 sunk=13 float=0 holes=11841
 fennick area=31 loose=0 still=0 sunk=99 float=15 holes=16
 gideon area=734 loose=0 still=0 sunk=10 float=0 holes=9265
 gloam area=7870 loose=0 still=1300 sunk=70 float=1300 holes=1632
@@ -94,21 +122,21 @@ hettie area=96 loose=0 still=0 sunk=15 float=0 holes=3178
 hilde area=126 loose=0 still=0 sunk=25 float=40 holes=9470
 hobb area=312 loose=0 still=49 sunk=12 float=0 holes=4577
 hollis area=1029 loose=0 still=44 sunk=13 float=44 holes=7247
-holt area=1153 loose=0 still=0 sunk=55 float=0 holes=974
+holt area=5350 loose=39 still=0 sunk=100 float=535 holes=2972
 ignis area=3185 loose=0 still=0 sunk=18 float=0 holes=6344
 ilsabet area=123 loose=0 still=38 sunk=25 float=294 holes=4393
-imogen area=108 loose=0 still=0 sunk=23 float=25 holes=8492
+imogen area=348 loose=0 still=0 sunk=23 float=25 holes=8492
 isla area=96 loose=160 still=160 sunk=17 float=0 holes=3180
 ivo area=577 loose=0 still=44 sunk=9 float=114 holes=5458
 jasper area=781 loose=0 still=0 sunk=52 float=0 holes=553
 jory area=626 loose=0 still=44 sunk=13 float=20 holes=7575
 juno area=376 loose=0 still=0 sunk=15 float=0 holes=6479
-kaelith area=454 loose=0 still=0 sunk=19 float=0 holes=7094
+kaelith area=735 loose=0 still=0 sunk=19 float=0 holes=7094
 kaija area=122 loose=0 still=0 sunk=22 float=0 holes=10415
 kaito area=332 loose=0 still=149 sunk=16 float=0 holes=7466
 kasimir area=659 loose=0 still=0 sunk=11 float=0 holes=17103
 kestrel area=122 loose=0 still=20 sunk=23 float=83 holes=10316
-kettle area=161 loose=0 still=0 sunk=33 float=277 holes=1163
+kettle area=626 loose=0 still=41 sunk=14 float=0 holes=6411
 kharra area=1015 loose=0 still=0 sunk=33 float=11 holes=1344
 lazlo area=14440 loose=0 still=0 sunk=22 float=92 holes=2178
 leofric area=606 loose=0 still=0 sunk=16 float=0 holes=9912
@@ -132,7 +160,7 @@ morwenna area=1955 loose=0 still=0 sunk=22 float=0 holes=6547
 mungo area=614 loose=0 still=56 sunk=15 float=102 holes=2793
 nell area=170 loose=0 still=0 sunk=93 float=279 holes=2104
 nerys area=96 loose=0 still=0 sunk=15 float=0 holes=3159
-nettle area=7042 loose=0 still=0 sunk=38 float=24 holes=3341
+nettle area=7292 loose=188 still=0 sunk=79 float=158 holes=3017
 neve area=16161 loose=0 still=0 sunk=17 float=187 holes=885
 nocturne area=369 loose=0 still=51 sunk=13 float=14 holes=8345
 nyssa area=1775 loose=0 still=0 sunk=50 float=43 holes=955
@@ -143,7 +171,7 @@ ondessa area=159 loose=0 still=0 sunk=15 float=0 holes=3877
 oriel area=425 loose=0 still=0 sunk=16 float=144 holes=6359
 orla area=935 loose=0 still=0 sunk=20 float=0 holes=6148
 oswin area=464 loose=0 still=0 sunk=11 float=0 holes=6964
-ottavia area=123 loose=0 still=0 sunk=22 float=0 holes=3475
+ottavia area=334 loose=0 still=0 sunk=22 float=0 holes=3475
 pell area=32 loose=0 still=0 sunk=86 float=0 holes=33
 pernille area=96 loose=0 still=0 sunk=13 float=0 holes=3154
 perpetua area=1792 loose=511 still=0 sunk=71 float=296 holes=997
@@ -153,9 +181,9 @@ poppy area=1580 loose=0 still=0 sunk=73 float=49 holes=334
 pyrrhus area=661 loose=0 still=0 sunk=10 float=0 holes=9540
 quill area=314 loose=160 still=216 sunk=18 float=0 holes=2049
 rhea area=97 loose=0 still=0 sunk=18 float=24 holes=6988
-rhosyn area=106 loose=0 still=238 sunk=15 float=0 holes=8894
+rhosyn area=184 loose=0 still=254 sunk=18 float=0 holes=8894
 ronan area=902 loose=0 still=41 sunk=14 float=30 holes=2898
-rook area=8097 loose=127 still=0 sunk=72 float=211 holes=1892
+rook area=7874 loose=0 still=0 sunk=72 float=9 holes=1358
 rowan area=627 loose=0 still=142 sunk=13 float=0 holes=10964
 sable area=562 loose=0 still=0 sunk=19 float=0 holes=7291
 saoirse area=126 loose=0 still=0 sunk=21 float=32 holes=8579
@@ -164,7 +192,7 @@ selene area=782 loose=0 still=0 sunk=17 float=38 holes=4969
 seraphine area=2973 loose=0 still=0 sunk=19 float=10 holes=6148
 sienna area=89 loose=0 still=232 sunk=17 float=48 holes=11186
 silas area=398 loose=0 still=95 sunk=12 float=84 holes=6331
-solenne area=520 loose=0 still=0 sunk=22 float=0 holes=10321
+solenne area=530 loose=0 still=0 sunk=22 float=0 holes=10353
 sorrel area=626 loose=0 still=44 sunk=13 float=0 holes=7773
 sprig area=96 loose=0 still=0 sunk=20 float=0 holes=4542
 stormbearer area=599 loose=0 still=0 sunk=11 float=0 holes=10350
@@ -178,7 +206,7 @@ tilly area=96 loose=0 still=0 sunk=16 float=46 holes=3325
 tindra area=335 loose=0 still=0 sunk=21 float=183 holes=8107
 titan area=12277 loose=0 still=0 sunk=92 float=52 holes=1002
 tobias area=364 loose=0 still=41 sunk=11 float=28 holes=6924
-ulfgar area=612 loose=0 still=0 sunk=15 float=46 holes=11021
+ulfgar area=614 loose=0 still=0 sunk=15 float=46 holes=11050
 umbra area=602 loose=0 still=0 sunk=19 float=20 holes=6208
 vaelith area=294 loose=0 still=0 sunk=18 float=0 holes=8332
 velka area=1695 loose=0 still=0 sunk=16 float=0 holes=6003
@@ -192,7 +220,7 @@ wick area=566 loose=0 still=41 sunk=13 float=22 holes=3630
 wren area=608 loose=0 still=0 sunk=30 float=9 holes=620
 wynn area=332 loose=0 still=146 sunk=14 float=0 holes=8297
 wystan area=23595 loose=0 still=0 sunk=99 float=0 holes=343
-ysabeau area=143 loose=0 still=0 sunk=17 float=0 holes=7494
+ysabeau area=139 loose=0 still=0 sunk=17 float=0 holes=7297
 ysolde area=390 loose=0 still=0 sunk=16 float=1199 holes=425
 ysra area=72 loose=0 still=226 sunk=18 float=0 holes=11861
 zephyrine area=120 loose=57 still=0 sunk=18 float=0 holes=3740

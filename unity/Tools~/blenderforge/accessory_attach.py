@@ -69,6 +69,7 @@ def args():
     ap.add_argument("--chains", type=int, default=5); ap.add_argument("--bones", type=int, default=4)
     ap.add_argument("--links", type=int, default=3); ap.add_argument("--yaw", action="append", default=[])
     ap.add_argument("--pitch", action="append", default=[], help="ITEM=DEGREES rigid item: turned about X (after import, before --yaw)")
+    ap.add_argument("--shield-out", action="append", default=[], help="ITEM=X,Y,Z shield socket: the bind-pose direction its face points (Blender coords), e.g. from models/_shield_out.mjs")
     ap.add_argument("--shield-roll", type=float, default=0.0, help="shield socket: turn the outer side about the forearm (degrees)")
     ap.add_argument("--bone", action="append", default=[], help="ITEM=BONE rigid item: bind to this bone instead of the socket's")
     ap.add_argument("--lash-links", type=int, default=10, help=":lash chain: number of links (one spring bone each)")
@@ -90,7 +91,7 @@ def args():
     a = ap.parse_args(argv)
     kv = lambda lst: {k: float(v) for k, v in (x.split("=") for x in lst)}
     a.size, a.grip, a.yaw, a.tris, a.lift, a.fwd, a.pitch = kv(a.size), kv(a.grip), kv(a.yaw), kv(a.tris), kv(a.lift), kv(a.fwd), kv(a.pitch)
-    a.along = set(a.along); a.bone = dict(x.split("=") for x in a.bone)
+    a.along = set(a.along); a.bone = dict(x.split("=") for x in a.bone); a.shield_out = dict(x.split("=") for x in a.shield_out)
     a.aim = {k: tuple(float(c) for c in v.split(",")) for k, v in (x.split("=") for x in a.aim)}
     a.front_rise = kv(a.front_rise)
     a.item_tint = {k: [float(c) for c in v.split(",")] for k, v in (x.split("=") for x in a.item_tint)}
@@ -921,11 +922,22 @@ def main():
                 # back of the forearm faces up (+Z); --shield-roll turns that side about the forearm if a rig differs.
                 # The shield's height runs along the forearm (its top toward the elbow), its face points out of the arm,
                 # and its back touches the forearm surface.
+                # the face is the item's thinnest axis: TRELLIS laid Brega's wheel with its face along X (owner: "wrong
+                # angle", sheet 2026-12-05); turn that axis to -Y (the face direction the rest of this branch assumes)
+                ext = hi - lo; thin = min(range(3), key=lambda i: ext[i])
+                if thin != 1:
+                    o.data.transform(Matrix.Rotation(math.radians(-90), 4, "Z") if thin == 0 else Matrix.Rotation(math.radians(90), 4, "X"))
+                    o.matrix_world = Matrix(); P = verts_w(o); lo, hi = bbox(P)
+                    print(f"[acc] {key}: face axis {'xyz'[thin]} turned to -Y")
                 L = max(hi.x - lo.x, hi.z - lo.z); k = size / L; c = (lo + hi) / 2
                 ax = (head("hand_l") - head("lowerarm_l")).normalized()
-                out = Vector((0, 0, 1)); out = (out - ax * out.dot(ax)).normalized()
+                # "out": --shield-out (the bind direction that faces straight out from the body, level, in Idle_Loop:
+                # models/_shield_out.mjs), else the back of the forearm in the T-pose (+Z); --shield-roll turns it
+                out = Vector(tuple(float(x) for x in a.shield_out[key].split(","))) if key in a.shield_out else Vector((0, 0, 1))
+                out = (out - ax * out.dot(ax)).normalized()
                 out = Matrix.Rotation(math.radians(a.shield_roll), 3, ax) @ out
-                fa = head("lowerarm_l") + (head("hand_l") - head("lowerarm_l")) * 0.55
+                # centred on the middle of the forearm (owner, 2026-12-05: between wrist and elbow), its hub on the forearm axis
+                fa = head("lowerarm_l") + (head("hand_l") - head("lowerarm_l")) * 0.5
                 # the forearm's own surface along "out": the body vertices nearest the forearm segment, furthest out
                 seg = [p for p in BP if (p - fa).cross(ax).length < 0.09 and abs((p - fa).dot(ax)) < 0.08]
                 surf = max([(p - fa).dot(out) for p in seg] or [0.045])

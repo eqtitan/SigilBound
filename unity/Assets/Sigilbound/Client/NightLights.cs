@@ -39,6 +39,9 @@ namespace Sigilbound.Client
         public static float EdgeGlow = EdgeShipped;
         public const float EdgeSubtle = 0.6f, EdgeStrong = 1.4f, EdgeShipped = 1.25f;
         static readonly int NightRimId = Shader.PropertyToID("_SigilNightRim");
+        // Night metal (CharacterPainted _SigilEnvNight): the metal reflection's studio light turns to dim moonlight on every
+        // night stop, whatever Option says (Ulfgar's steel blade glared white at night, owner must-fix 2026-12-02).
+        static readonly int EnvNightId = Shader.PropertyToID("_SigilEnvNight");
         public static readonly string[] Names = { "off", "A", "B", "C" };
         public static string Summary = "";   // what the last build did (the smoke tour logs it)
         static readonly int ExtraId = Shader.PropertyToID("_SigilExtraLights");
@@ -64,6 +67,7 @@ namespace Sigilbound.Client
         {
             Shader.SetGlobalFloat(ExtraId, 0f);
             Shader.SetGlobalFloat(NightRimId, 0f);
+            Shader.SetGlobalFloat(EnvNightId, li != null && li.Night ? 1f : 0f);
             Summary = "";
             if (li == null || !li.Night || Option <= 0) return;
             var n = scenery.gameObject.AddComponent<NightLights>();
