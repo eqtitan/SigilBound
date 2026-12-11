@@ -2356,3 +2356,33 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: a staged shot starts from a clean screen (like the boss shot's wait), so its budget line counts only what it stages. Floating numbers are about 6 renderers each: count them when sizing a shot.
 - Related: L001
 - Evidence: unity/Assets/Sigilbound/Client/ShotsMode.cs (boss-heal), Vfx.cs ClearNumbers; layout shots.log of run 47587706038
+
+## L234 - Every file passed its own peak limit, yet a single crit clipped: the "pots and pans" were layers summing
+- Status: solved
+- Systems: audio, tests
+- Symptom: owner (2026-12-04): combat "sounds like pots and pans banging together". 67 of 207 files were over -1 dBTP, but even after levelling every file to -1.5 dBTP a mixed battle still went over full scale (+3 dBTP). The old mix peaked at +9.8 dBTP, and +12 on an ultimate.
+- Cause: Sound.Hit played three layers per blow at near full gain (weapon 1.0, armour 1.0 x weight, crit 0.6). Their transients start on the same sample, so they sum coherently to about +5 dBFS. The armour and crit layers were modal plate and bell synthesis ringing for 340-710 ms in 2-5 kHz, with pot and tin rattles in mail, swings and body falls. An area blow started 15 of them on one frame from the same few files (only +-5 % pitch apart), on a pool that stole voices at random. Per-file loudness checks can never see this: it only exists in the mix.
+- Fix: Tools~/audio/sfx_fix.py (de-ring notches after the strike, a 2-5 kHz tail cut on the metal layers, shorter armour and crit tails, mono one-shots, levels to AUDIO_STANDARD, a true-peak limiter). Sound.cs buses: voice and per-beat limits, priorities, 1/sqrt(n) on a shared beat, pitch and volume jitter, ducking under the new ultimate signatures. Layer gains share one blow's headroom (0.6/0.45/0.4 normal, 0.75/0.6 crit). sfx_render.py mixes a scripted battle with the game's timing and rules: 0 samples over full scale, -19.4 LUFS.
+- Prevention: judge effects by a rendered mix as well as per file (sfx_render.py prints overs and true peak). SfxLoudnessTests gates the per-beat limits, priorities, jitter and ducking, and checks that the renderer's gains equal Sound.cs's. A new layer on every hit needs a mix render before it merges.
+- Related: L119, L055
+- Evidence: branch audio/combat-sfx; laptop_review/audio/sfx/ (before/after MP3s and README); unity/Tools~/audio/sfx-loudness.csv
+
+## L235 - A mono file measures 3 LU quieter than it plays
+- Status: solved
+- Systems: audio, tests
+- Symptom: after the short one-shots were converted to mono, the summon cues and UI files read 3 LU quieter than in the stereo baseline, although nothing had been turned down.
+- Cause: BS.1770 sums channel energies. A mono file measured as one channel misses the second speaker, which Unity feeds the same signal (a centred mono clip plays at full gain on both channels).
+- Fix: sfx_measure.read measures mono files as played (the channel doubled). Every table and target is "as played".
+- Prevention: loudness numbers for game audio are always "as played". sfx_measure.py's self-test prints the one-channel and two-channel sine values (-23.0 / -20.0 LUFS for a -20 dBFS peak sine).
+- Related: L234
+- Evidence: unity/Tools~/audio/sfx_measure.py
+
+## L236 - Levelled files drifted to the edge of the band after the limiter and the Vorbis encode
+- Status: solved
+- Systems: audio, tooling
+- Symptom: the first full run left 6 files 0.0-0.3 LU outside the +-2 LU row (armour -15.0, swings -15.1, a lair cue -13.4), although each had been gained to its target.
+- Cause: the gain was set before the true-peak limiter and the encode. On spiky one-shots the limiter lowers the loudest 400 ms window and the encode moves peaks. The post-encode check only corrected peaks, so targets placed near the edge of the band fell out of it.
+- Fix: sfx_fix.py re-measures the decoded file and corrects loudness as well as peak (up to 8 passes). Targets sit at least 0.4 LU inside the row.
+- Prevention: measure the shipped (decoded) file, never the buffer before encoding. Keep levelling targets inside the tolerance, not on it. In an isolated worktree, run version-control commands as plain separate commands, because compound shell lines that name them are refused.
+- Related: L234, L235
+- Evidence: unity/Tools~/audio/sfx_fix.py main loop; sfx-loudness.csv
