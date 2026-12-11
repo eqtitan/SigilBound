@@ -10,8 +10,10 @@ import bmesh, math
 from mathutils import Vector
 
 
-def cut(ob, shoulder, elbow, under=0.03, gap=0.012, res=0.03):
-    """shoulder, elbow: (x, z) of the LEFT joints, world metres, z up, the body facing -Y; mirrored for the right."""
+def cut(ob, shoulder, elbow, under=0.03, gap=-0.006, res=0.03):
+    """shoulder, elbow: (x, z) of the LEFT joints, world metres, z up, the body facing -Y; mirrored for the right.
+    gap: how far each new side is hollowed (+) or bulged toward the other (-), metres. Hollowed 1.2 cm, Silas showed slits of daylight
+    high in both armpits with his arms hanging; bulged 0.6 cm the sides touch until the arm rises (2026-12-11)."""
     sx, sz = shoulder[0], shoulder[-1]; ex, ez = elbow[0], elbow[-1]; mw = ob.matrix_world; mi = mw.inverted()
     bm = bmesh.new(); bm.from_mesh(ob.data); bm.transform(mw); uvl = bm.loops.layers.uv.active; n0 = len(bm.faces)
     def section(z, side):
