@@ -317,9 +317,10 @@
   "chains": [
    "cape"
   ],
+  "cape": {"K": 6, "J": 6, "top_band": [0.08, 0.18]},
   "batch": "legendary-3",
   "verdict": "SHIP (fix/legendary-models-3 editor clip check front+back and cape tour; real build pending)",
-  "note": "free cape from the shoulders, as on aldric (same armour base)"
+  "note": "free cape from the shoulders, as on aldric (same armour base); rebuilt on 6 x 6 chains 2026-12-11 (chain_strip.py --kind cape, then physics_rig.py)"
  },
  "aveline": {
   "chains": [

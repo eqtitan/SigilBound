@@ -5,6 +5,15 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-11 | Ulfgar's cape hangs like cloth
+fix: Ulfgar's cape now hangs down his back and swings with him, instead of sticking out behind him like a board.
+
+## 2026-12-11 | Ulfgar and Morwenna repainted
+new: Ulfgar shows his face under an open winged helm, with a long silver beard in beaded braids, as in his portrait.
+fix: Ulfgar wears slate-blue plate and a storm-blue cape, as in his portrait, instead of black plate and a blank white cape.
+fix: Ulfgar's cape hangs clear of his back armour instead of passing into it.
+fix: Morwenna's hair sits properly on her head, down round her ears and the back of her neck, instead of perched too high.
+
 ## 2026-12-11 | Home and battle polish
 fix: Daily quest buttons keep their painted frame: gold to claim, darker while in progress, dimmed with a check once done. The list scrolls instead of cutting off the last quest.
 fix: "Resets in" and "Tomorrow in" now count down to the real daily reset, like "5h 12m".

@@ -196,7 +196,13 @@ tilly area=96 loose=0 still=0 sunk=16 float=46 holes=3325
 tindra area=335 loose=0 still=0 sunk=21 float=183 holes=8107
 titan area=12277 loose=0 still=0 sunk=92 float=52 holes=1002
 tobias area=364 loose=0 still=41 sunk=11 float=28 holes=6924
-ulfgar area=614 loose=0 still=0 sunk=15 float=46 holes=11050
+# ulfgar 2026-12-05: the long back hair was removed (portraits are truth: his card has none; in the game it read as a flat white
+# card standing off the helm). Offline --prepared area fell 896 -> 660 with it; the line stays at the real-build 896 until a build measures it.
+# ulfgar (2026-12-04, option A2, owner-approved): open-faced helm, beard locks, plaited braids and long back hair (open
+# sheets, so holes rose; the back hair is bound to the head). Area from the real builds, the larger of #105 47464005080 (896)
+# and this branch 47460528605 (887): both are Sword_Attack-2, the cape held 2 cm off the back plate swinging out at the strike
+# and stretching the rows blended into the body; frames looked at, nothing tears. The rest are this model's --prepared values.
+ulfgar area=896 loose=0 still=0 sunk=15 float=28 holes=15854
 umbra area=602 loose=0 still=0 sunk=19 float=20 holes=6208
 vaelith area=294 loose=0 still=0 sunk=18 float=0 holes=8332
 velka area=1695 loose=0 still=0 sunk=16 float=0 holes=6003
