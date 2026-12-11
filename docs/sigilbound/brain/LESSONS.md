@@ -2406,3 +2406,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: a settings change is reviewed on EVERY clip type the hero plays (kneel, slump, hit, strike, cast as well as idle, run, death), front and back; and a fault two reviews can miss gets a number and a gate. A number that reaches 0 still goes to a reviewer: it only sees what it measures. State a count only from the full table, never from a sample.
 - Related: L234, L235, L008, L039
 - Evidence: real build 47547009207; docs/sigilbound/art/cape_legs_baseline.txt; unity/Tools~/models/cape_legs.mjs
+
+## L239 - Approved from one fall, upright in the other: two tails stood in the air after a lost arena battle
+- Status: open
+- Systems: character-td, rig-runtime
+- Symptom: Talvo's and Vorgrim's new tails passed review and the owner's GO on sheets that showed Death01 (on the back). In Defeat_Slump (on the face) both tails stood straight up, 98 and 73 cm high. The frames were in the same build; nobody put them on a sheet.
+- Cause: the tails have no gravity and follow their base's angle, which points up when the hero lies face down. The floor rules go by height, and Vorgrim's tail root is higher in that pose (0.42 m) than in his battle stance (0.36 m), so no height could trigger a fix.
+- Fix: SpringRig.LieGravity, a pull that fades in as the chain's first bone points 0 to 20 degrees up. Every solver value of 28 chained heroes over 495 clips is unchanged except these two in Defeat_Slump.
+- Prevention: a sheet for anything that hangs or trails shows BOTH falls, Death01 and Defeat_Slump, from the front and the back. To tell poses apart use a bone's direction, not its height. To claim "nothing else changes", compare old and new solver output bit for bit over every clip, and list the clips played outside clipcheck.txt too: the dodge (Roll) was not in it and did change.
+- Related: L235, L237, L43
+- Evidence: SpringTests.cs 6d; spring_lie_fixture.mjs; shared notes gear-physics/tails/fall_old_vs_new.jpg, real_builds_now.jpg, roll_old_vs_new.jpg
