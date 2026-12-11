@@ -24,6 +24,8 @@ namespace Sigilbound.Core
         public string Run, Walk; public string[] Hit, BigHit;
         // Defeat replaces the held PvP-loss pose (AnimStyle.Defeat), for a held prop the shared slump buries in the floor.
         public string Defeat;
+        // Block replaces the shared guard (Punch_Enter: fists at the chin, so a held spear or blade runs through the neck).
+        public string Block;
         public float WinSpeed = 1f; public bool WinHold = true;
         // A two-form hero's second set (form 2). Its null fields fall back to form 1's set, then to the shared clips.
         public ActionSet Form2;
@@ -34,7 +36,7 @@ namespace Sigilbound.Core
         public bool ModelFix;
         public IEnumerable<string> Clips()
         {
-            foreach (var c in new[] { Idle, Ready, Cast, Support, Win, Flourish, Transform, Run, Walk, Defeat }) if (c != null) yield return c;
+            foreach (var c in new[] { Idle, Ready, Cast, Support, Win, Flourish, Transform, Run, Walk, Defeat, Block }) if (c != null) yield return c;
             foreach (var arr in new[] { Strike, Hit, BigHit }) if (arr != null) foreach (var c in arr) yield return c;
             if (Form2 != null) foreach (var c in Form2.Clips()) yield return c;
         }
@@ -55,26 +57,24 @@ namespace Sigilbound.Core
             ["zephyrine"] = new ActionSet { Idle = "Sig_Zephyrine_Idle", Ready = "Sig_Zephyrine_Idle", Strike = new[] { "Sig_Zephyrine_WindEdge", "Sig_Zephyrine_TwinCut" }, Cast = "Sig_Zephyrine_GaleDance", Win = "Sig_Zephyrine_Win", Flourish = "Sig_Zephyrine_Flourish",
                 Run = "Sig_Zephyrine_Run" },   // the shared jog pumps a blade past her face (her rebuild, side cameras)
             ["seraphine"] = new ActionSet { Idle = "Sig_Seraphine_Idle", Ready = "Sig_Seraphine_Idle", Cast = "Sig_Seraphine_BellToll", Support = "Sig_Seraphine_SeventhBell", Win = "Sig_Seraphine_Win", Flourish = "Sig_Seraphine_Flourish" },
-            ["stormbearer"] = new ActionSet { Idle = "Sig_Stormbearer_Idle", Ready = "Sig_Stormbearer_Idle", Strike = new[] { "Sig_Stormbearer_GaleBash", "Sig_Stormbearer_StormThrust" }, Support = "Sig_Stormbearer_Aegis", Win = "Sig_Stormbearer_Win", Flourish = "Sig_Stormbearer_Flourish" },
+            ["stormbearer"] = new ActionSet { Idle = "Sig_Stormbearer_Idle", Ready = "Sig_Stormbearer_Idle", Strike = new[] { "Sig_Stormbearer_GaleBash", "Sig_Stormbearer_StormThrust" }, Block = "Sig_Stormbearer_Block", Support = "Sig_Stormbearer_Aegis", Win = "Sig_Stormbearer_Win", Flourish = "Sig_Stormbearer_Flourish" },
             ["ilsabet"] = new ActionSet { Idle = "Sig_Ilsabet_Idle", Ready = "Sig_Ilsabet_Idle", Strike = new[] { "Sig_Ilsabet_CometLash", "Sig_Ilsabet_Backswing" }, Cast = "Sig_Ilsabet_MeteorRing", Win = "Sig_Ilsabet_Win", Flourish = "Sig_Ilsabet_Flourish" },
             // her rebuilt staff (regen-a) is rigid on the hand: the shared walk, hits and defeat lay it level or bury it, so she
             // moves, flinches and falls with her own clips (staff upright throughout, gown-safe)
-            ["kaelith"] = new ActionSet { Idle = "Sig_Kaelith_Idle", Ready = "Sig_Kaelith_Idle", Cast = "Sig_Kaelith_ShadowOrb", Support = "Sig_Kaelith_Regalia", Win = "Sig_Kaelith_Win", Flourish = "Sig_Kaelith_Flourish",
+            ["kaelith"] = new ActionSet { Idle = "Sig_Kaelith_Idle", Ready = "Sig_Kaelith_Idle", Strike = new[] { "Sig_Kaelith_DuskReach" }, Cast = "Sig_Kaelith_ShadowOrb", Support = "Sig_Kaelith_Regalia", Win = "Sig_Kaelith_Win", Flourish = "Sig_Kaelith_Flourish",
                 Run = "Sig_Kaelith_Glide", Walk = "Sig_Kaelith_Glide", Hit = new[] { "Sig_Kaelith_Hit" }, BigHit = new[] { "Sig_Kaelith_BigHit" }, Defeat = "Sig_Kaelith_Defeat" },
             // Model fixes (any rarity). Kettle (Common): on remodel-b's model the shared hunched idle hid his face under his
             // tall hat and the reverse-grip guard and slash put a hook behind his head and the shafts in his sleeves.
             ["kettle"] = new ActionSet { ModelFix = true, Idle = "Sig_Kettle_Idle", Ready = "Sig_Kettle_Idle", Strike = new[] { "Sig_Kettle_HookSlash" } },
             // Rare signature touches. Wynn: an archer with a falcon on his left shoulder (rebuilt model, regen-a): an easy
             // archer's idle with a look to his bird (idle and ready), his own draw-and-loose shot, his own victory.
-            // NOT YET ON: these clips (Sig_Wynn_Idle/Loose/Win, already in the clip file) are built for his rebuilt model (bow in the
-            // right hand, falcon on the left shoulder; regen-a). The model on main holds no bow in the right hand, so the row goes in
-            // with his rebuilt model:
-            // ["wynn"] = new ActionSet { Idle = "Sig_Wynn_Idle", Ready = "Sig_Wynn_Idle", Cast = "Sig_Wynn_Loose", Win = "Sig_Wynn_Win" },
+            // On since 2026-12-11 with his rebuilt model (bow in the right hand, falcon on the left shoulder; regen-a).
+            ["wynn"] = new ActionSet { Idle = "Sig_Wynn_Idle", Ready = "Sig_Wynn_Idle", Cast = "Sig_Wynn_Loose", Win = "Sig_Wynn_Win" },
         };
 
         // Clips in the clip file whose hero row is not on yet (built for a model still in review): listed so the clip file,
-        // AnimStyle.HdClips and the credits agree. Wynn's go on with his rebuilt model (see the commented row above).
-        public static readonly string[] Pending = { "Sig_Wynn_Idle", "Sig_Wynn_Loose", "Sig_Wynn_Win" };
+        // AnimStyle.HdClips and the credits agree. None at the moment.
+        public static readonly string[] Pending = { };
 
         public static ActionSet For(string heroId) => heroId != null && Table.TryGetValue(heroId, out var s) ? s : null;
 
@@ -103,7 +103,7 @@ namespace Sigilbound.Core
             void Lay(ActionSet a)
             {
                 if (a == null) return;
-                if (a.Idle != null) { if (st.Ready == st.Idle || st.Ready == null) st.Ready = a.Ready ?? a.Idle; st.Idle = a.Idle; }
+                if (a.Idle != null) { if (st.Ready == st.Idle || st.Ready == null) st.Ready = a.Ready ?? a.Idle; st.Idle = a.Idle; st.Fidget = new[] { a.Idle }; }   // the shared talking idle waves a held weapon over the face
                 if (a.Ready != null) st.Ready = a.Ready;
                 if (a.Strike != null) st.Strike = a.Strike;
                 if (a.Cast != null) st.Cast = a.Cast;
@@ -112,6 +112,7 @@ namespace Sigilbound.Core
                 if (a.Flourish != null) st.Flourish = a.Flourish;
                 if (a.Hit != null) st.Hit = a.Hit;
                 if (a.BigHit != null) st.BigHit = a.BigHit;
+                if (a.Block != null) st.Block = a.Block;
                 if (a.Defeat != null) { st.Defeat = a.Defeat; st.DefeatSpeed = 1f; }
             }
             Lay(s);

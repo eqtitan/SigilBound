@@ -7,7 +7,7 @@
 // The prop is the hero's own geometry: vertices bound >= 90% to hand_r / hand_l and more than 12 cm from the hand joint.
 // Each frame poses the hero's skeleton with the clip's rotations (and the pelvis translation), the legacy path of kit
 // heroes (their rest matches the clip file's skeleton). The face is a disc at the Head joint + 9 cm up, radius 9 cm.
-// For each clip-tour camera (azimuth 55 and -125, elevation 33), a vertex covers the face when it is nearer the camera
+// For each camera (the clip tour's azimuth 55 and -125 plus the other front quarter -55, elevation 33), a vertex covers the face when it is nearer the camera
 // than the face centre and its picture lands inside the disc; only cameras in front of the hero count (from behind, a
 // prop over the head hides the back of the head, not the face). Reported per clip: the worst frame's share of prop vertices
 // covering the face, and the closest picture distance. Read only.
@@ -91,9 +91,10 @@ const cap = hero.charAt(0).toUpperCase() + hero.slice(1);
 const clips = aj.animations.filter((a) => wantClips.length ? wantClips.includes(a.name) : a.name.startsWith(`Sig_${cap}_`));
 // --side adds the battle's side cameras (azimuth 90 and -90): a fist pumping at chest height in a jog carried a blade
 // through the face from the side only (Zephyrine's rebuild, battle_l/battle_r frames)
-const camDefs = side ? [[55, 33], [-125, 33], [90, 33], [-90, 33]] : [[55, 33], [-125, 33]];
+// -55 is the hero's other front quarter: battles show both sides, the clip tour shoots only 55 (lesson L177)
+const camDefs = [[55, 33], [-125, 33], [-55, 33], ...(side ? [[90, 33], [-90, 33]] : [])];
 const cams = camDefs.map(([az, el]) => { const a = az * Math.PI / 180, e = el * Math.PI / 180; return nrm([-Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)]); });
-const camName = ['front', 'back', 'side-l', 'side-r'];
+const camName = ['front', 'back', 'front-2', 'side-l', 'side-r'];
 const rows = [];
 for (const a of clips) {
   const chans = {}; let L = 0;
