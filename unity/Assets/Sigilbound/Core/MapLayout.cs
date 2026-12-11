@@ -24,22 +24,30 @@ namespace Sigilbound.Core
             (0.11f, 0.47f), (0.37f, 0.50f), (0.53f, 0.52f), (0.67f, 0.36f), (0.87f, 0.26f),
         };
         public const float Act1Aspect = 2048f / 868f, Act2Aspect = 2048f / 868f;   // the paintings' width / height (2048x868)
+        // What the game draws: the texture import rounds the files to 2048x1024, so the map is 2:1 on screen (measured on run
+        // 48809219965). The phone label test still uses the file's aspect; at 2:1 "Saltmarsh Reaches" has no clear spot there.
+        public const float DrawnAspect = 2f;
 
-        public const float MedalMax = 50, MedalMin = 30, LabelH = 17, LabelGap = 3;
-        // The medallion's side for a painting drawn h units tall: 50 on a tall map, down to 32 on a short phone one.
-        public static float MedalSize(float imgH) => Math.Max(MedalMin, Math.Min(MedalMax, imgH * 0.13f));
-        // The medallion with its six pips under it (pips 3 units below, 6 tall).
-        public static Box MedalBox(float cx, float cy, float s) => new Box(cx - s / 2, cy - s / 2, s, s + 10);
-
-        // The Ember Orchard's card in the map's lower left corner (Client/WorldMap.cs): an obstacle for the labels like the
-        // title and the counter ("Thornwick Road" and "The Glass Wastes" were drawn over it). Low and close to the corner,
-        // so on the shortest map (a 4:3 tablet with the switch row above) it still stays under chapter 1's pips.
+        // The Ember Orchard's card: in the map's lower left corner, where the labels keep off it like the title and the counter.
+        // When the switches have their own row above the map (a 4:3 tablet in landscape) the card sits in that row instead,
+        // left of the switches: the shorter map has no room for ten labels and a card.
         public const float OrchardW = 250, OrchardMargin = 6, SwitchRowPad = 4;
         public static Box OrchardCard(Box map, float tap)
         {
             float h = Math.Max(48, tap) + 14;
             return new Box(map.X + 12, map.YMax - OrchardMargin - h, OrchardW, h);
         }
+        public static (Box card, Box switches) SwitchRow(Box row, bool orchard)
+        {
+            float w = orchard ? OrchardW + 12 : 0;
+            return (new Box(row.X, row.Y, orchard ? OrchardW : 0, row.H), new Box(row.X + w, row.Y, row.W - w, row.H));
+        }
+
+        public const float MedalMax = 50, MedalMin = 30, LabelH = 17, LabelGap = 3;
+        // The medallion's side for a painting drawn h units tall: 50 on a tall map, down to 32 on a short phone one.
+        public static float MedalSize(float imgH) => Math.Max(MedalMin, Math.Min(MedalMax, imgH * 0.13f));
+        // The medallion with its six pips under it (pips 3 units below, 6 tall).
+        public static Box MedalBox(float cx, float cy, float s) => new Box(cx - s / 2, cy - s / 2, s, s + 10);
 
         public struct Placed { public Box Label; public bool Clear; }
 
@@ -50,46 +58,40 @@ namespace Sigilbound.Core
         public static Placed[] Labels(IList<(float x, float y)> centres, float medal, IList<float> widths, IList<Box> keepOut, Box bounds)
         {
             int n = centres.Count;
-            // The map asks every GUI event with the same numbers: the last answer is kept.
-            int key = Key(centres, medal, widths, keepOut, bounds);
-            if (_last != null && key == _lastKey && _last.Length == n) return _last;
             var order = new List<int>(n);
             for (int i = 0; i < n; i++) order.Add(i);
-            Placed[] best = null; int bestStuck = int.MaxValue; uint seed = 217;
-            for (int attempt = 0; attempt < MaxTries; attempt++)
+            Placed[] best = null; int bestStuck = int.MaxValue;
+            for (int attempt = 0; attempt < 4; attempt++)
             {
                 var res = Place(centres, medal, widths, keepOut, bounds, order);
                 int stuck = 0; foreach (var p in res) if (!p.Clear) stuck++;
                 if (stuck < bestStuck) { bestStuck = stuck; best = res; }
                 if (stuck == 0) break;
-                // "Stuck ones first" can go round in a circle on the shortest map (the 4:3 tablet with the Orchard card):
-                // after four tries, shuffled orders from a fixed seed, so the same map always gets the same labels.
-                if (attempt >= 3)
-                {
-                    for (int i = n - 1; i > 0; i--) { seed = seed * 1664525u + 1013904223u; int j = (int)((seed >> 16) % (uint)(i + 1)); (order[i], order[j]) = (order[j], order[i]); }
-                    continue;
-                }
                 var first = new List<int>(); var rest = new List<int>();
                 foreach (int i in order) (res[i].Clear ? rest : first).Add(i);
                 first.AddRange(rest); order = first;
             }
-            _lastKey = key; _last = best;
             return best;
         }
-        public const int MaxTries = 64;
-        static int _lastKey; static Placed[] _last;
-        static int Key(IList<(float x, float y)> centres, float medal, IList<float> widths, IList<Box> keepOut, Box bounds)
+
+        // The tablet's shorter map: a label that had to hang off to one side, above or below its medallion, slides back towards
+        // it while it stays clear, so it doesn't read as a neighbour's name.
+        public static void Settle(Placed[] placed, IList<(float x, float y)> centres, float medal, IList<Box> keepOut)
         {
-            unchecked
+            for (int i = 0; i < placed.Length; i++)
             {
-                int h = 17;
-                void F(float v) => h = h * 31 + v.GetHashCode();
-                void B(Box b) { F(b.X); F(b.Y); F(b.W); F(b.H); }
-                F(medal); B(bounds);
-                foreach (var c in centres) { F(c.x); F(c.y); }
-                foreach (var w in widths) F(w);
-                if (keepOut != null) foreach (var b in keepOut) B(b);
-                return h;
+                var l = placed[i].Label; var m = MedalBox(centres[i].x, centres[i].y, medal);
+                if (!placed[i].Clear || (l.Y < m.YMax && l.YMax > m.Y)) continue;   // beside its medallion: already its own
+                while (Math.Abs(centres[i].x - l.CenterX) >= 1)
+                {
+                    var next = new Box(l.X + Math.Sign(centres[i].x - l.CenterX), l.Y, l.W, l.H); double hit = 0;
+                    foreach (var c in centres) hit += Area(next, MedalBox(c.x, c.y, medal));
+                    for (int j = 0; j < placed.Length; j++) if (j != i) hit += Area(next, placed[j].Label);
+                    foreach (var k in keepOut) hit += Area(next, k);
+                    if (hit > 0) break;
+                    l = next;
+                }
+                placed[i].Label = l;
             }
         }
 
@@ -123,15 +125,6 @@ namespace Sigilbound.Core
                     new Box(m.X - LabelGap - w, m.Y, w, h),
                     new Box(cx - w / 2, m.YMax + LabelGap + h + 2, w, h),
                     new Box(cx - w / 2, m.Y - LabelGap - 2 * h - 2, w, h),
-                    // Last, for the shortest maps: under or over the medallion slid to one side, and beside it half a line off.
-                    new Box(cx - w * 0.25f, m.YMax + LabelGap, w, h),
-                    new Box(cx - w * 0.75f, m.YMax + LabelGap, w, h),
-                    new Box(cx - w * 0.25f, m.Y - LabelGap - h, w, h),
-                    new Box(cx - w * 0.75f, m.Y - LabelGap - h, w, h),
-                    new Box(m.XMax + LabelGap, m.YMax - h / 2, w, h),
-                    new Box(m.X - LabelGap - w, m.YMax - h / 2, w, h),
-                    new Box(m.XMax + LabelGap, m.Y - h / 2, w, h),
-                    new Box(m.X - LabelGap - w, m.Y - h / 2, w, h),
                 };
                 Box best = cands[0]; double bestHit = double.MaxValue; bool clear = false;
                 foreach (var c0 in cands)
@@ -140,7 +133,7 @@ namespace Sigilbound.Core
                     double hit = 0;
                     for (int j = 0; j < n; j++) hit += Area(c, medals[j]);
                     foreach (var o in placed) hit += Area(c, o);
-                    if (keepOut != null) foreach (var o in keepOut) hit += 4 * Area(c, o);   // with nowhere free (larger text), rather another label than the title or a card
+                    if (keepOut != null) foreach (var o in keepOut) hit += Area(c, o);
                     if (hit <= 0) { best = c; clear = true; break; }
                     if (hit < bestHit) { bestHit = hit; best = c; }
                 }

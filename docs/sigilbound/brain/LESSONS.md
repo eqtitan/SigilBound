@@ -2357,12 +2357,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L001
 - Evidence: unity/Assets/Sigilbound/Client/ShotsMode.cs (boss-heal), Vfx.cs ClearNumbers; layout shots.log of run 47587706038
 
-## L234 - Making room for one row pushed a map label onto a card the label placer didn't know about
+## L234 - Making room for one row crowded the map's labels, and a smarter label search moved them on every phone
 - Status: solved
 - Systems: ui, tests
-- Symptom: on the 4:3 tablet in landscape the campaign switches ran under the menu button (Act II cut). The first fix gave them a row above the map; its proof (run 47600419976) showed "The Glass Wastes" drawn over the Ember Orchard card's title. The older shots already had "Thornwick Road" on that card at 16:9 and on the tablet.
-- Cause: the Orchard card was added to the map (stage 11) without adding it to MapLayout's keep-out list, and the label test modelled neither the card nor a shorter map. Taking 52 units off the map left "Saltmarsh Reaches" with no free spot at all.
-- Fix: MapLayout.OrchardCard is the one rect that WorldMap draws and the placer avoids. The switch row uses 4 units less, the placer has eight more nearby spots (tried last, so maps that already fit don't change) and fixed-seed orders after the fourth try, and its result is cached. LayoutStandardTests runs both acts with the card, and the tablet with its switch row.
-- Prevention: anything drawn on the map joins keepOut in the same PR. A fix that takes space from a neighbour is checked on that neighbour's fullest state (card open, all labels). When a placer reports a stuck item, first count its free spots without the other items: zero means the room is too small, and no search order will help.
+- Symptom: on the 4:3 tablet in landscape the campaign switches ran under the menu button (Act II cut). Giving them a row above the map fixed that, but proof 1 (run 47600419976) drew "The Glass Wastes" over the Ember Orchard card. Making the card an obstacle and letting the label placer search until everything fitted cleared the card, and proof 2 (run 48809219965) then showed "The Drowned Mill" and "The Glass Wastes" beside the wrong medallions on every landscape phone.
+- Cause: (1) the card was never an obstacle for the labels, and 52 fewer units left no room for ten labels and a card. (2) "Saltmarsh Reaches" has never had a fully clear spot on phones, so "search until clear" ran there too and replaced good positions. (3) The label test could not see any of this: it uses the painting file's aspect (2048x868), but the import rounds it to 2048x1024, so the game draws 2:1, and the test's label widths are about 20% under the CI font's.
+- Fix: the placer is untouched. On the tablet the card moves into the switch row (MapLayout.SwitchRow), and MapLayout.Settle slides a side-hung label back towards its own medallion, on that map only. Elsewhere the card stays on the map, 8 units shorter and lower, and is an obstacle. Tests run both acts at the drawn aspect with both label widths.
+- Prevention: when a space is too small, take something out of it before making the search cleverer. Rebuild the shipped layout in the model first; if the model can't reproduce the real "before" frame, its numbers are wrong. Limit a fix for one shape to that shape, and compare every other shape label by label, not by overall look.
+- Open: at the drawn aspect "Saltmarsh Reaches" overlaps 2's pips a little on every landscape phone, and both paintings are drawn 18% too tall.
 - Related: L108, L109, L141
-- Evidence: PR #217; run 47600419976 matrix/tablet-4x3-land/15-matrix-campaign-act1.png; unity/Tests~/LayoutStandardTests.cs
+- Evidence: PR #217; notes folder ui-map-217/; unity/Tests~/LayoutStandardTests.cs; Core/MapLayout.cs
