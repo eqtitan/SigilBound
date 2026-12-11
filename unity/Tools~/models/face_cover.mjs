@@ -9,14 +9,24 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { loadAll } from "./solid_check.mjs";
-import { skin } from "./tear_check.mjs";
+import { loadHero, skin } from "./tear_check.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), argv = process.argv.slice(2);
 const opt = (k, d) => { const i = argv.indexOf(k); if (i < 0) return d; const v = argv[i + 1]; argv.splice(i, 2); return v; };
 const views = opt("--views", "r55,l55,r70,l70").split(","), min = +opt("--min", 15), json = opt("--json", null), hide = opt("--hide", "").split(",").filter(Boolean);
 const [hero, ...clips] = argv;
 if (!hero || !clips.length) { console.error("usage: node face_cover.mjs HERO|FILE.glb [--views r55,l55] [--min 15] CLIP ..."); process.exit(2); }
+// every primitive of the skinned mesh in one (loadHero reads only the largest; some props are a primitive of their own)
+function loadAll(file) {
+  const h = loadHero(file), j = h.j, node = j.nodes.find((n) => n.mesh !== undefined && n.skin !== undefined);
+  const prims = j.meshes[node.mesh].primitives.slice().sort((a, b) => j.accessors[b.attributes.POSITION].count - j.accessors[a.attributes.POSITION].count);
+  for (const pr of prims.slice(1)) {
+    if (pr.attributes.JOINTS_0 === undefined) continue;
+    const P = j.acc(pr.attributes.POSITION), n = P.length / 3, I = pr.indices !== undefined ? [...j.acc(pr.indices)] : [...Array(n).keys()], cat = (a, b) => { const o = new Float64Array(a.length + b.length); o.set(a); o.set(b, a.length); return o; };
+    h.I = Uint32Array.from([...h.I, ...I.map((x) => x + h.nv)]); h.P = cat(h.P, P); h.J = cat(h.J, j.acc(pr.attributes.JOINTS_0)); h.W = cat(h.W, j.acc(pr.attributes.WEIGHTS_0)); h.nv += n;
+  }
+  return h;
+}
 const h = loadAll(hero.endsWith(".glb") ? path.resolve(hero) : path.join(HERE, "heroes_hd", `SB_Hero_${hero}_HD.glb`));
 const lens = (() => { const b = fs.readFileSync(path.join(HERE, "ubc_anims.glb")), j = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12))); return Object.fromEntries(j.animations.map((a) => [a.name, Math.max(...a.samplers.map((s) => j.accessors[s.input].max[0]))])); })();
 

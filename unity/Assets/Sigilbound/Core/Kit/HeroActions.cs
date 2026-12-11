@@ -59,7 +59,7 @@ namespace Sigilbound.Core
             ["ilsabet"] = new ActionSet { Idle = "Sig_Ilsabet_Idle", Ready = "Sig_Ilsabet_Idle", Strike = new[] { "Sig_Ilsabet_CometLash", "Sig_Ilsabet_Backswing" }, Cast = "Sig_Ilsabet_MeteorRing", Win = "Sig_Ilsabet_Win", Flourish = "Sig_Ilsabet_Flourish" },
             // her rebuilt staff (regen-a) is rigid on the hand: the shared walk, hits and defeat lay it level or bury it, so she
             // moves, flinches and falls with her own clips (staff upright throughout, gown-safe)
-            ["kaelith"] = new ActionSet { Idle = "Sig_Kaelith_Idle", Ready = "Sig_Kaelith_Idle", Cast = "Sig_Kaelith_ShadowOrb", Support = "Sig_Kaelith_Regalia", Win = "Sig_Kaelith_Win", Flourish = "Sig_Kaelith_Flourish",
+            ["kaelith"] = new ActionSet { Idle = "Sig_Kaelith_Idle", Ready = "Sig_Kaelith_Idle", Strike = new[] { "Sig_Kaelith_DuskReach" }, Cast = "Sig_Kaelith_ShadowOrb", Support = "Sig_Kaelith_Regalia", Win = "Sig_Kaelith_Win", Flourish = "Sig_Kaelith_Flourish",
                 Run = "Sig_Kaelith_Glide", Walk = "Sig_Kaelith_Glide", Hit = new[] { "Sig_Kaelith_Hit" }, BigHit = new[] { "Sig_Kaelith_BigHit" }, Defeat = "Sig_Kaelith_Defeat" },
             // Model fixes (any rarity). Kettle (Common): on remodel-b's model the shared hunched idle hid his face under his
             // tall hat and the reverse-grip guard and slash put a hook behind his head and the shafts in his sleeves.

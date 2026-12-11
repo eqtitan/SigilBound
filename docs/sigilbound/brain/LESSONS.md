@@ -1731,3 +1731,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: use face_cover.mjs for every clip, with --hide for the item a form does not show. Classify a prop by its bone's ancestors, never by a name list, and check that the prop's vertex count is what you expect before believing a 0%.
 - Related: L168, L170
 - Evidence: claude/action-sets-ashmira-joint, face_cover.mjs on the 59e6abd8 model
+
+## L172 - A small hip dip pushed the knees through a close gown
+- Status: solved
+- Systems: animation, art
+- Symptom: in Sig_Kaelith_Defeat and BigHit her dark legs came through the front of the gown, and Seraphine's legs showed faintly in nearly every one of her clips. The tear check passed both, because the cloth does not tear.
+- Cause: a straight leg bends at the knee far more than the hip drops: a 2 cm dip already moves the knee about 9 cm forward. The gowns on the rebuilt models hang closer than that.
+- Fix: for Seraphine and Kaelith, narrow() in make_hero_clips.py caps the dip at 4 mm, and the body sinks with the spine (lean, nod) instead.
+- Prevention: never key a pelvis drop on a hero in a close floor-length gown. Look at the front view of every clip on the current model after a rebuild; no check measures legs through cloth.
+- Related: L171
+- Evidence: claude/action-sets-916fd3, motion strips on the 9ba059b0 models
