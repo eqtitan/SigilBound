@@ -13,4 +13,7 @@ a = np.asarray(Image.open(src).convert("RGB")).astype(np.float32); f = RBFInterp
 g = np.stack(np.meshgrid(np.arange(0, N, 8), np.arange(0, N, 8)), -1).reshape(-1, 2); m = f(g).reshape(N // 8, N // 8, 2)
 big = np.stack([map_coordinates(m[..., k], np.mgrid[0:N, 0:N] / 8.0, order=1, mode="nearest") for k in (0, 1)], -1)
 o = np.stack([map_coordinates(a[..., c], [big[..., 1], big[..., 0]], order=1, mode="nearest") for c in range(3)], -1)
+gy, gx = np.mgrid[0:N, 0:N]
+for cx, cy, rx, ry, g_ in J.get("lighten", []):   # optional ellipses in RENDER pixels: [x, y, rx, ry, gain]
+    k = np.clip(1.6 - 1.6 * (((gx - cx) / rx) ** 2 + ((gy - cy) / ry) ** 2), 0, 1)[..., None]; o = o * (1 + (g_ - 1) * k)
 Image.fromarray(o.clip(0, 255).astype(np.uint8)).save(out); print("[warp]", out)

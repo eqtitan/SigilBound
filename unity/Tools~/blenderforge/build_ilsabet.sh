@@ -31,10 +31,10 @@ PYEOF
 "$SYS_PY" "$HERE/cloth_ilsabet.py" "$W/parts/cloth.png"
 "$PY" "$HERE/parts_ilsabet.py" -- "$W/rig/SB_Hero_ilsabet_HD.glb" "$W/parts" 2>&1 | grep '^\[parts\]'
 # the generated orange glare round the old gem, after its place was measured
-"$PY" "$HERE/spot_tone.py" -- "$W/rig/SB_Hero_ilsabet_HD.glb" "$W/rig/SB_Hero_ilsabet_HD_albedo.jpg" "$W/rig/SB_Hero_ilsabet_HD_albedo.jpg" "-0.05,0.05,1.43,1.56,0.09,0.3:any:54,52,49:0.5" --umax 1.0 2>&1 | grep '^\[spot\]'
+"$PY" "$HERE/spot_tone.py" -- "$W/rig/SB_Hero_ilsabet_HD.glb" "$W/rig/SB_Hero_ilsabet_HD_albedo.jpg" "$W/rig/SB_Hero_ilsabet_HD_albedo.jpg" "-0.05,0.05,1.43,1.56,0.09,0.3:any:54,52,49:0.5" "-0.035,0.035,1.09,1.15,-0.3,-0.05:any:60,58,55:0.2" --umax 1.0 2>&1 | grep '^\[spot\]'
 ( cd "$HERE" && "$PY" accessory_attach.py -- "$W/rig/SB_Hero_ilsabet_HD.glb" "$W/final" ilsabet "$W/parts/ilsabet_flail.glb:hand_r:swing" "$W/parts/ilsabet_plate.glb:fitted" \
   --size ilsabet_flail=0.758 --grip ilsabet_flail=0.8892 --tris ilsabet_flail=3000 --palm ilsabet_flail=0.043,-0.004 --swing ilsabet_flail=0.453,0.082,4 \
-  --skirt "$W/parts/cloth.png" --skirt-panels 64,64 --skirt-top 1.12 --skirt-hem 0.42 --skirt-tuck 0.004 --skirt-flare 1.1 --skirt-k 3 --skirt-j 4 --skirt-tiles 1 2>&1 | grep '^\[acc\]' )
+  --skirt "$W/parts/cloth.png" --skirt-panels 64,64 --skirt-top 1.12 --skirt-hem 0.42 --skirt-tuck 0.004 --skirt-flare 1.1 --skirt-k 3 --skirt-j 4 --skirt-tiles 1 --skirt-ragged 0.045 2>&1 | grep '^\[acc\]' )
 # 4
 cd "$M"; node compress-hd.mjs "$W/final" | tail -1
 node solid_check.mjs "$W/final/SB_Hero_ilsabet_HD.glb" | cut -c1-80

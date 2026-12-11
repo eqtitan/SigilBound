@@ -20,6 +20,9 @@ node face-rig.mjs ilsabet 2>&1 | tail -1
 node project_paint.mjs render ilsabet "$W/face" face=0,0,0,1.69,0.02,0.15 | tail -1
 node project_paint.mjs bake ilsabet "$W/face" "face=$P/closeup/face_paint.png@3@Head,neck_01@60" --radius 16 --size 2048 | tail -1
 cp "$W/face/${N}_albedo.jpg" heroes_hd/
+# 2b. hair strands, steel depth, gauntlet fingers, sabaton plates (detail_ilsabet.py), on a copy kept at full quality
+"$PY" ../blenderforge/detail_ilsabet.py -- heroes_hd/$N.glb heroes_hd/${N}_albedo.jpg "$W/face/detail.jpg" 2>&1 | grep '^\[detail\]'
+cp "$W/face/detail.jpg" heroes_hd/${N}_albedo.jpg
 # 3
 "$PY" compress-textures.py heroes_hd 2>&1 | tail -1
 node bake-maps.mjs ilsabet --normal derive --force 2>&1 | tail -1

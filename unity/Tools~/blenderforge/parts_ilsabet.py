@@ -113,7 +113,7 @@ UVL = o.data.uv_layers.active.data; px = lambda f: alb[min(AH - 1, int((1 - UVL[
 cen = [(f, sum((BV[i] for i in f.vertices), Vector()) / len(f.vertices)) for f in o.data.polygons]
 plate = np.median([px(f) for f, c in cen if .13 < abs(c.x) < .20 and c.z > 1.53], 0)
 img[:h] = plate * (0.75 + 0.5 * wear[:h, :, None]); vv = np.linspace(0, 1, q)[:, None, None]
-img[h:h + q] = np.array([.215, .150, .115]) * (0.7 + 0.6 * wear[h:h + q, :, None])
+img[h:h + q] = np.array([.30, .215, .16]) * (0.7 + 0.6 * wear[h:h + q, :, None])
 gy, gx = np.mgrid[0:q, 0:N] / np.array([q, N])[:, None, None]
 amber = np.array([.80, .34, .03]) + (np.array([1, .78, .25]) - np.array([.80, .34, .03])) * np.clip(1 - np.hypot(gx - .5, gy - .4) * 1.5, 0, 1)[..., None]
 img[h + q:] = amber; glow[h + q:] = amber * 0.55
@@ -126,14 +126,14 @@ for side in (1, -1):
         x, y = .148 * math.cos(th_), .008 + .104 * math.sin(th_)                           # an oval standing collar, open in front and behind
         e = math.sin(math.pi * t) ** .6; z = tree.ray_cast(Vector((side * x, y, 1.598)), Vector((0, 0, -1)))[0].z
         rad = Vector((side * math.cos(th_), math.sin(th_) * .8, 0)).normalized()
-        hh = -.020 + .066 * e * (1.12 - .35 * t); ax = (Vector((0, 0, 1)) + rad * .34).normalized(); nx = (rad - Vector((0, 0, .34))).normalized()
-        b = Vector((side * x, y, z))- ax * .050; th = .0045; T = b + ax * (hh + .050); m_ = b + ax * (hh + .043)
-        rr.append([b - nx * th, m_ - nx * th, T - nx * .006, T + ax * .004, T + nx * .006, m_ + nx * th, b + nx * th])
+        hh = -.020 + .066 * e * (1.12 - .35 * t); ax = (Vector((0, 0, 1)) + rad * .46).normalized(); nx = (rad - Vector((0, 0, .46))).normalized()
+        b = Vector((side * x, y, z))- ax * .050; th = .0060; T = b + ax * (hh + .050); m_ = b + ax * (hh + .043)
+        rr.append([b - nx * th, m_ - nx * th, T - nx * .0072, T + ax * .004, T + nx * .0072, m_ + nx * th, b + nx * th])
     # per-face strips: the bead faces take bronze on all four corners
     I = [[p.v(c) for c in r] for r in rr]; n = 7
     for i in range(len(I) - 1):
         for k_ in range(n):
-            k2 = (k_ + 1) % n; fn = BRONZE if k_ in (1, 2, 3, 4) else PLATE; a0, a1 = i / 14, (i + 1) / 14
+            k2 = (k_ + 1) % n; fn = BRONZE if k_ in (2, 3) else PLATE; a0, a1 = i / 14, (i + 1) / 14
             p.f([I[i][k_], I[i][k2], I[i + 1][k2], I[i + 1][k_]], [fn(a0, k_ / n), fn(a0, (k_ + 1) / n), fn(a1, (k_ + 1) / n), fn(a1, k_ / n)])
     for i in (0, len(I) - 1): p.f(I[i], [PLATE(.5 + .02 * math.cos(2 * math.pi * k_ / n), .5 + .02 * math.sin(2 * math.pi * k_ / n)) for k_ in range(n)])
 # gem: where the generated orange blob sits, large enough to cover it

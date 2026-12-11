@@ -2626,3 +2626,23 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: draw the head close up (closeup.mjs --bone Head) on two or three seeds BEFORE tuning weights. Check which way each seed faces: the same picture came out sideways once and facing front twice. p0_part.mjs keeps full detail only for file names with "body" in them; others are cut to 2,500 triangles. A kneel failure behind the knee is the knee joint sitting too far forward, not the weights.
 - Related: L131, L258
 - Evidence: claude/regen-a-ilsabet, unity/Tools~/artgen/sources/ilsabet
+
+## L261 - A flail fixed stiff to the hand stood straight up when she slumped; cloth springs tuned by eye on one clip broke another
+- Status: solved
+- Systems: hero-models, animation, tooling
+- Symptom: Ilsabet's modelled flail passed every mesh check, but in hits it pointed out level and in Defeat_Slump it stood upright on its chain. Her hip cloth flew up and crumpled in a spin, and after calming it the rear leg went through it when she walked.
+- Cause: closeup.mjs, tear_check and pose_reach show the rest shape of spring parts, never the simulated one. Only a real build or a replay through Core SpringSolver shows what a player sees.
+- Fix: accessory_attach `hand_r:swing --swing ITEM=TOP,TIP,N` hangs a weapon's own chain on Chain-kind spring bones, one loose piece per bone, so links never bend. Cloth limit 14 degrees, stiffness 5; leg radii a little over her measured girth, as wide as the rest pose allows (PhysicsTests fails when a joint starts inside a collider).
+- Prevention: replay every clip through the solver from idle (60 fps, 0.15 s blend) before the reviewer, and look at a strip per clip, shared clips too (hits, kneel, slump, death). A weapon with a chain never ships stiff.
+- Related: L043, L122, L259
+- Evidence: claude/regen-a-ilsabet; SpringRigs ilsabet:skirt and ilsabet:chain
+
+## L262 - The image model repainted the face in its own frame, not over the render
+- Status: solved
+- Systems: hero-models, tooling
+- Symptom: asked for a pixel-for-pixel paint-over of a square render, nano-banana sent back a portrait-shaped picture with the face wider and the features moved by up to a tenth of the frame.
+- Cause: image edit models recompose; wording does not hold them, and a second paid try moves things somewhere else.
+- Fix: artgen/paint_warp.py bends the picture so about 20 named points (eyes, brows, nose, mouth, jaw, hairline) land on the render's points, free. Then project_paint bake with a wide radius (60), because the model had only smudges for eyes.
+- Prevention: pay once, then warp. Lay the result half over the render and look before baking. Bake the normal map again after the paint (bake-maps --normal derive), or the old face stays in the relief.
+- Related: L131, L260
+- Evidence: claude/regen-a-ilsabet, unity/Tools~/artgen/sources/ilsabet/closeup

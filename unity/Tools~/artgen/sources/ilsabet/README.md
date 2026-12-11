@@ -6,7 +6,7 @@ Card: `portrait_ilsabet.jpg`. The card wins over the older text in NEW_HEROES.md
 - Limit: $0.38 in all, then stop and ask. Order: card check by a fresh reviewer, raw-mesh armpit check, body-only pose gate.
 
 ## Flail (from action-sets, 2026-12-11)
-- All seven Sig_Ilsabet_ clips: right hand, chain on the little-finger side (along -blade), stiff on hand_r. No swing bones in the first version.
+- All seven Sig_Ilsabet_ clips: right hand, chain on the little-finger side (along -blade), aimed by the clip; the chain and ball now hang on 4 spring bones (L261).
 - Wrist joint to the far side of the ball: 0.68 m, never over 0.75 m. Lowest clearance is CometLash, 8 cm at the slam (Starfall 12, MeteorRing 14, others 29-30).
 - Short free end on the handle: her left hand comes close in the CometLash and Starfall slams.
 - Re-measure on the new rig, and check the shared clips too (walk, run, hits, Death01, Defeat_Slump): the flail was never measured there.
@@ -23,3 +23,11 @@ Then free: ilsabet_apose.png = v2 with its arms turned down 45 degrees in the pi
 Body-only pose gate (pose_reach.mjs, BATCH["ilsabet"]): all ten poses pass, worst kneel 0.32%; worst clip Death01 1.39%; tear ok
 (area 9). Picture: ilsabet_body_gate.png (knees, MeteorRing, Death01, Defeat_Slump).
 Card check by a fresh reviewer: PASS WITH NOTES. Still to add in code: raised rims on the shoulder plates, flail, red hip cloth. Eyes and skin need the painted face pass.
+4. Face paint, nano-banana edit over face.png of project_paint.mjs with her card (closeup/prompt_face.txt): about $0.04. It came back in
+   its own frame, so closeup/face_points.json and paint_warp.py line it up. Total about $0.18.
+
+## Build
+`bash blenderforge/build_ilsabet.sh artgen/sources/ilsabet WORK` then `bash blenderforge/build_ilsabet_post.sh artgen/sources/ilsabet WORK` (from unity/Tools~).
+
+## Review (fresh reviewer, 2026-12-11)
+PASS WITH NOTES, no blockers. Fixed after it, in code (detail_ilsabet.py, parts_ilsabet.py, --skirt-ragged): hood-like hair, fingerless gauntlets, flat grey steel, small dark eyes, brown plank rims, straight hem, belt blotch, plain feet. Left: the chain arches over the upright handle in the defeat slump, and in death the ball rests against her upper arm (Chain kind has no arm colliders); chain shorter than the card (the clips allow 0.75 m from the wrist). Picture: ilsabet_ready.jpg.

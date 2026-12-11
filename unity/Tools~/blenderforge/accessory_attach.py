@@ -82,6 +82,7 @@ def args():
     ap.add_argument("--pitch", action="append", default=[], help="ITEM=DEGREES rigid item: turned about X (after import, before --yaw)")
     ap.add_argument("--shield-roll", type=float, default=0.0, help="shield socket: turn the outer side about the forearm (degrees)")
     ap.add_argument("--bone", action="append", default=[], help="ITEM=BONE rigid item: bind to this bone instead of the socket's")
+    ap.add_argument("--skirt-ragged", type=float, default=0.0, help="a torn hem: its points rise by up to this many metres, unevenly")
     ap.add_argument("--swing", action="append", default=[], help="ITEM=TOP,TIP,N for hand_r:swing (see the socket list)")
     ap.add_argument("--lash-links", type=int, default=10, help=":lash chain: number of links (one spring bone each)")
     ap.add_argument("--lash-pitch", type=float, default=0.055, help=":lash chain: length of one link in metres")
@@ -718,6 +719,8 @@ def add_skirt(a, arm, body, atlas, rect, AW, H, uv_name, head, BP, panel=None):
     def pt(i, th_, inset=0.0):
         z, rx, ryf, ryb = rings[i]; c = math.cos(th_); s_ = math.sin(th_)
         ry = ryf if c > 0 else ryb
+        if a.skirt_ragged and i >= R - 1:   # the last ring (half as much the one above) climbs in uneven teeth
+            n_ = math.sin(th_ * 41.3 + 1) * 43758.5453; z += a.skirt_ragged * (n_ - math.floor(n_)) * (1.0 if i == R else 0.35)
         return Vector(((rx - inset) * s_, -(ry - inset) * c, z))
     # texture cell: the swatch three times across, full height
     sx0, sy0, sw = rect
