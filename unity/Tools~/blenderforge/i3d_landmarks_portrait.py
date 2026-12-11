@@ -567,7 +567,7 @@ def _limbs(sh, el, wr, he, hip, kn, an, toe):
 # rig recipe: no tearing ("tear" 99), no caps ("fill_holes" False), "arm_reach" off. Result: 0 caps, tear area 653 (shipped
 # model 425), holes 457 cm from the limb-to-limb cuts (split_limbs), and a thin sheet from the right hand to the hip in
 # Sword_Attack 2-3. With "split_limbs" False as well: holes 0, area 1899. See notes brega-p0-rebuild.md.
-BATCH["brega"] = {**_STD, "max_tris": 11200, "tear": 99.0, "fill_holes": False, "arm_reach": None, "split_limbs": False, "fill_max": 3.0, "fan_fill": True,
+BATCH["brega"] = {**_STD, "fists": (1.00, 1.325, 0.05), "max_tris": 11200, "tear": 99.0, "fill_holes": False, "arm_reach": None, "split_limbs": False, "fill_max": 3.0, "fan_fill": True,
     # 2026-12-05 route (b): a new body from his concept in a strict T-pose (sources/brega/brega_body_tpose*.png -> TRELLIS ->
     # P0 PASS see=0.03 open=0 tris=12000), so no hand is fused to a thigh; landmarks measured on the prepped mesh (landgrid)
     "joints": {**_libspine((0.82, 0.95, 1.08, 1.22, 1.45, 1.53, 1.85), 0.0),

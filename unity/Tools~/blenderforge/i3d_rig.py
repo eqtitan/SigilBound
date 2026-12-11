@@ -88,6 +88,23 @@ def main():
         body.select_set(True); bpy.context.view_layer.objects.active = body
         d = body.modifiers.new("Dec", "DECIMATE"); d.ratio = cap / n
         bpy.ops.object.modifier_apply(modifier="Dec")
+    # "fists": (knuckle_x, z_arm) - a T-pose body generated with flat open hands holds its items on open palms (G1 reviews,
+    # 2026-12-05). The fingers beyond the knuckle line fold down and under the palm in two steps, both hands, before
+    # weighting: a closed mitt that the held item passes through. z_arm is the height of the hand's mid-plane.
+    if L.get("fists"):
+        kx_, za_ = L["fists"][:2]; seg_ = L["fists"][2] if len(L["fists"]) > 2 else 0.035   # (.., seg): length of the first finger joint (a thick gauntlet needs more)
+        mw_ = body.matrix_world; mwi_ = mw_.inverted(); n_ = 0
+        def _fold(px, pz, x0, z0, ang):   # rotate (px, pz) about (x0, z0) in the XZ plane, toward -Z for +X
+            c_, s_ = math.cos(ang), math.sin(ang); dx, dz = px - x0, pz - z0
+            return x0 + dx * c_ + dz * s_, z0 - dx * s_ + dz * c_
+        for v in body.data.vertices:
+            p = mw_ @ v.co; sx = 1.0 if p.x > 0 else -1.0; ax = abs(p.x)
+            if ax <= kx_ or abs(p.z - za_) > 0.12: continue
+            x1, z1 = ax, p.z
+            if ax > kx_ + seg_: x1, z1 = _fold(x1, z1, kx_ + seg_, za_ - 0.004, math.radians(95))   # the second joint
+            x1, z1 = _fold(x1, z1, kx_, za_ - 0.004, math.radians(88))                                 # the knuckles
+            p.x, p.z = sx * x1, z1; v.co = mwi_ @ p; n_ += 1
+        body.data.update(); print(f"[i3d] {a.hero}: {n_} finger vertices folded into fists")
     # texture fixes for generator guesses (recolour masks are UV triangles of faces picked in the mesh's pose)
     recol = []
     if L.get("recolor"):

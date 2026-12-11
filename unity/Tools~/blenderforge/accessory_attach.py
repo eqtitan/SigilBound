@@ -75,6 +75,8 @@ def args():
     ap.add_argument("--tris", action="append", default=[], help="ITEM=N triangle cap for a rigid item (default 3500)")
     ap.add_argument("--tail", default="", help="procedural tail on a Tail-kind chain sb_30_*: R,G,B skin colour, e.g. 170,40,45")
     ap.add_argument("--tail-len", type=float, default=0.95); ap.add_argument("--tail-bones", type=int, default=6)
+    ap.add_argument("--reach", action="append", default=[], help="ITEM=M hand_r/hand_l: move the held item M further toward the knuckles, into a closed fist")
+    ap.add_argument("--rise", action="append", default=[], help="ITEM=M hand_r/hand_l: raise (or lower) the held item by M in the bind pose, palm down: Brega's hammer shaft ran through his palm, not under it")
     ap.add_argument("--lift", action="append", default=[], help="ITEM=M mantle: its top above the neck joint (default 0.03)")
     ap.add_argument("--fwd", action="append", default=[], help="ITEM=M mantle: moved along -Y (Blender front) by -M; positive = back")
     ap.add_argument("--along", action="append", default=[], help="ITEM hand_r/hand_l: hang the item along the hand bone (its top in the palm, the rest below the fist when the arm hangs: a lantern) instead of pointing it forward out of the fist")
@@ -728,7 +730,7 @@ def main():
                 gc = [p for p in P if abs((p.z - lo.z) / L - grip_f) < 0.03]
                 gx = sum(p.x for p in gc) / len(gc); gy = sum(p.y for p in gc) / len(gc); gz = lo.z + grip_f * L
                 d = (head(bname) - head("lowerarm" + bname[4:])).normalized()
-                palm = head(bname) + d * 0.06 + Vector((0, 0, -0.015))
+                palm = head(bname) + d * (0.06 + float(dict(x.split("=") for x in a.reach).get(key, 0.0))) + Vector((0, 0, -0.015 + float(dict(x.split("=") for x in a.rise).get(key, 0.0))))
                 R = Matrix.Rotation(math.radians(90), 4, "X")   # up (+Z) -> forward (-Y)
                 if key in a.along:
                     # --along (Wren's lantern, wave 1): up (+Z) -> back toward the wrist (-d), so the item hangs below the fist
