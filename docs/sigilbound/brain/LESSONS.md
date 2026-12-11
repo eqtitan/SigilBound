@@ -2486,3 +2486,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: (1) when a sweep is flat, draw the failing triangles on the body before sweeping more. (2) The gate does not see posture: a knee joint 7 cm too far back scored 10 of 10 while he stood with bent knees and his toes down. Look at the idle from the side. (3) An edit picture beats a full prompt: giving Gemini the old body as a second reference got the old body back; the card alone, then one edit of the good result, worked (3 images, $0.12). (4) TRELLIS loses small eyes under a helmet rim: face_project.py puts the concept's face back for free. (5) `settle_fur` cannot tell an arm from a flank it touches: only for bodies made with the arms held out.
 - Related: L240, L241, L245
 - Evidence: art/holt-body3; unity/Tools~/blenderforge/arm_slim.py, face_project.py, armpits.py, build_holt_1211.sh; artgen/sources/holt/holt_body3*
+
+## L247 - A pot on a handle is not a shield: hang it on a chain, and measure which way is up
+- Status: solved
+- Systems: hero-models, character-td, rig-runtime, tooling
+- Symptom: Holt's coal pot lay sideways or upside down in most attacks with the coals still in, and his fist sat beside the handle. Three rounds of turning and moving it fixed one clip each.
+- Cause: it was rigid on the forearm (a shield's socket), so it turned with the arm. And the generated mesh leaned 51 degrees, as its concept image did, so "upright" in the file was not upright.
+- Fix: hang_piece.mjs puts the handle's top in the fist and the pot on a chain (sb_64). `SpringRig.Hang` makes its rest direction straight down: right from the first frame, after a jump and on Low quality. MaxAngle 60 keeps the coals in. The forearm rule for lying clips (PropDrop.ForearmItems) is not needed any more.
+- Prevention: (1) anything held by a handle, strap or chain hangs; only things gripped solid are rigid. (2) Find a generated prop's axis by fitting what it is round about (here to 1 cm), not from the file's up; a near-ball belly alone gives a wrong answer, so start from the opening. (3) gear_sim read only numbers from SpringRigs.cs and ignored `Hang = true` without a word: after adding a setting, print what the preview parsed.
+- Related: L043, L237, L246
+- Evidence: art/holt-body3; unity/Tools~/models/hang_piece.mjs; Core/SpringSolver.cs; Tests~/SpringTests.cs

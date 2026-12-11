@@ -248,34 +248,35 @@
  ],
  "holt": [
   {
-   "op": "move",
-   "note": "the pot hangs from its handle: 17 cm down the arm, so the handle is in his fist and not his fist in the coals (body of 2026-12-11)",
+   "op": "swell",
+   "note": "the ladle's bowl as big as on his card (it read as a small cup)",
    "sel": {
-    "bone": "lowerarm_l"
+    "bone": "hand_r"
    },
-   "by": [
-    0.17,
-    0.01,
-    0.01
-   ]
-  },
-  {
-   "op": "turn",
-   "note": "and swings 42 degrees outward about the fist, clear of his leg in all 14 clips (26 still brushed his thigh in three)",
-   "sel": {
-    "bone": "lowerarm_l"
-   },
-   "deg": 42,
-   "axis": [
-    0,
-    0,
-    1
+   "centre": [
+    -0.89,
+    1.38,
+    0.47
    ],
-   "pivot": [
-    0.97,
-    1.4,
-    -0.08
-   ]
+   "along": 2,
+   "from": 0.42,
+   "to": 0.48,
+   "by": [
+    1.5,
+    1.75,
+    1.75
+   ],
+   "round": {
+    "axis": 0,
+    "from": -0.87,
+    "to": -0.93,
+    "min": 0.6,
+    "mid": [
+     -0.89,
+     1.38,
+     0.548
+    ]
+   }
   },
   {
    "op": "turn",

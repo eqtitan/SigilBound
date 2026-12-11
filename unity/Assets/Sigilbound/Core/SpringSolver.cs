@@ -162,7 +162,7 @@ namespace Sigilbound.Core
                 var restR = (pr * _lrot[i]).Normalized;
                 float L = _len[i];
                 if (band > 0) _arot[i] = ((_parent[i] < 0 ? anchorRot[_anchor[i]] : _arot[_parent[i]]) * _lrot[i]).Normalized;
-                var boneDir = restR.Rotate(_axis[i]); var restDir = boneDir;
+                var boneDir = restR.Rotate(_axis[i]); var restDir = Rig.Hang ? new SVec(0, -L, 0) : boneDir;   // Hang: a held item on its handle
                 // Lying on the floor (the floor = holder y 0, as ChainKinds.Ground; L043): a joint whose head is on the floor
                 // and whose rest direction points into it (or whose parent already lies flat) aims along the floor at
                 // joint-radius height, heading as the animation alone would point it (steady across neighbouring chains; the
