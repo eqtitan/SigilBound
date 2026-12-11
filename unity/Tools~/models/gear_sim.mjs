@@ -136,24 +136,37 @@ export class Solver {
   // round the body, than any leg at its height
   contain(i, head, next, L, aRot, aPos) {
     const c0 = this.chainOf[i], n0 = this.out[c0]; if (!n0) return next; const ai = this.anchor[this.rootOf[c0]]; let n = qrot(aRot[ai], n0);
-    const { o, u, caps } = this.legs; n = nrm(sub(n, mul(u, dot(n, u)))); const h = dot(sub(next, o), u); let need = -1e9;
+    const { o, u, caps } = this.legs; n = nrm(sub(n, mul(u, dot(n, u)))); const h0 = dot(sub(next, o), u); let need;
     if (this.half === undefined) { const A = this.out.filter(Boolean).map((q) => Math.atan2(q[0], q[2])).sort((x, y) => x - y); let g = 0; A.forEach((x, k) => { g = Math.max(g, (k ? x - A[k - 1] : x + 2 * Math.PI - A[A.length - 1])); }); this.half = Math.min(0.7, g / 2); }
     const half = this.half, ch = Math.cos(half), win = L * 0.5;
-    for (const c of caps) { const R = c.R + this.rig.JointRadius, a = dot(sub(c.A, o), u), b = dot(sub(c.B, o), u); const lo = h - Math.max(c.R, win), hi = h + Math.max(c.R, win); const far = Math.max(0, lo - Math.max(a, b), Math.min(a, b) - hi) * 2; if (far > 0.5) continue;   // past the leg's end the hold fades, it does not switch
+    const clear = (h) => { let need = -1e9; for (const c of caps) { const R = c.R + this.rig.JointRadius, a = dot(sub(c.A, o), u), b = dot(sub(c.B, o), u); const lo = h - Math.max(c.R, win), hi = h + Math.max(c.R, win); const far = Math.max(0, lo - Math.max(a, b), Math.min(a, b) - hi) * 2; if (far > 0.5) continue;   // past the leg's end the hold fades, it does not switch
       for (const z of [lo, hi]) { let t = Math.abs(b - a) < 1e-6 ? (z === lo ? 0 : 1) : (z - a) / (b - a); t = Math.max(0, Math.min(1, t)); let q = sub(add(c.A, mul(sub(c.B, c.A), t)), o); q = sub(q, mul(u, dot(q, u)));
-        const r = len(q), d = dot(q, n), cd = r > 1e-5 ? d / r : 0; need = Math.max(need, d + R - far, cd > 0 ? (r + R) / ch * Math.min(1, cd / ch) - far : -1e9); } }   // the cloth runs straight between neighbouring chains: the corner stands out further
+        const r = len(q), d = dot(q, n), cd = r > 1e-5 ? d / r : 0; need = Math.max(need, d + R - far, cd > 0 ? (r + R) / ch * Math.min(1, cd / ch) - far : -1e9); } } return need; };   // the cloth runs straight between neighbouring chains: the corner stands out further
+    {   // a push also lifts the joint, and higher up the legs may ask for less: solve for the push that clears them where it leaves the joint
+      const v = sub(next, head), hn = dot(sub(head, o), n), hh = dot(sub(head, o), u), vn = dot(v, n), vg = dot(v, cross(u, n)); const at = (x) => hh + Math.sqrt(Math.max(0, L * L - x * x - vg * vg));
+      need = clear(h0);
+      if (need > hn + vn) { let lo = vn, hi = Math.max(vn, 0.98 * L); for (let k = 0; k < 8; k++) { const m = (lo + hi) / 2; if (hn + m < clear(at(m))) lo = m; else hi = m; } need = hn + hi; }
+    }
     // the push builds fast and lets go slowly: over a shin lying flat, cloth pushed out also rises clear of it, and a push that let go at once would start again every few frames
-    this.needS = this.needS || []; { const was = this.needS[i], t = Math.max(0, need); this.needS[i] = !this.started || was === undefined ? t : t > was ? was + Math.min(t - was, 1.5 / 60) : was - (was - t) * Math.min(1, 4 / 60); need = this.needS[i]; }
+    this.needS = this.needS || []; { const was = this.needS[i], t = Math.max(0, need); this.needS[i] = !this.started || was === undefined ? t : t > was ? was + Math.min(t - was, 3 / 60) : was - (was - t) * Math.min(1, 4 / 60); need = this.needS[i]; }
     const g = cross(u, n), v = sub(next, head), hn = dot(sub(head, o), n), hg = dot(sub(head, o), g); let vn = dot(v, n), vg = dot(v, g);
     const out = Math.max(hn + vn, need), lim = Math.max(0.03, out * 0.25), side = Math.max(-lim, Math.min(lim, hg + vg));   // and in its own sector of the ring: front chains that drift apart leave the cloth flat across the front
     const held = out <= hn + vn + 1e-6 && Math.abs(side - hg - vg) < 1e-6 && dot(v, u) >= 0;
     vn = Math.max(vn, Math.min(0.98 * L, out - hn)); const room = Math.sqrt(Math.max(0, L * L - vn * vn)); vg = Math.max(-room, Math.min(room, side - hg));
     const down = Math.sqrt(Math.max(0, L * L - vn * vn - vg * vg)); let w = held ? next : add(head, add(add(mul(n, vn), mul(g, vg)), mul(u, down)));   // always on down the gown, never folded back towards the waist
     const jr = this.rig.JointRadius;
-    if (w[1] < jr) {   // on the floor, not under it, and running outward along it
-      const dy = Math.max(-0.999 * L, Math.min(0.999 * L, jr - head[1])), nh = nrm([n[0], 0, n[2]]); let d = [w[0] - head[0], 0, w[2] - head[2]]; const dn = dot(d, nh); if (dn < 0) d = sub(d, mul(nh, dn)); d = add(d, mul(nh, Math.max(0, 0.1 * L - len(d)))); d = len(d) > 1e-5 ? nrm(d) : nh;
+    if (w[1] < jr) {   // on the floor, not under it, and running outward along it, towards the feet once she lies
+      const dy = Math.max(-0.999 * L, Math.min(0.999 * L, jr - head[1])), nh = nrm([n[0] + u[0], 0, n[2] + u[2]]); let d = [w[0] - head[0], 0, w[2] - head[2]]; const dn = dot(d, nh); if (dn < 0) d = sub(d, mul(nh, dn)); d = add(d, mul(nh, Math.max(0, 0.1 * L - len(d)))); d = len(d) > 1e-5 ? nrm(d) : nh;
       const e = Math.min(1, (jr - w[1]) / 0.04), f = add(head, add(mul(d, Math.sqrt(L * L - dy * dy)), [0, dy, 0]));
       w = add(head, mul(nrm(add(mul(sub(w, head), 1 - e), mul(sub(f, head), e))), L));   // eased in with depth: a hem that only brushes the floor is not thrown sideways
+    }
+    if (this.started) {   // and no faster than cloth moves: a hem that has to change sides sweeps there
+      const d0 = nrm(sub(this.cur[i], head)), d1 = nrm(sub(w, head)), c = Math.max(-1, Math.min(1, dot(d0, d1))), an = Math.acos(c), mx = 4 / 60 / L;
+      if (an > mx) { let pe = sub(d1, mul(d0, c)); pe = len(pe) > 1e-4 ? nrm(pe) : nrm(cross(u, n)); w = add(head, mul(add(mul(d0, Math.cos(mx)), mul(pe, Math.sin(mx))), L));
+        if (w[1] < jr) {   // still on the floor: straight up, the way it already runs
+          const dy = Math.max(-0.999 * L, Math.min(0.999 * L, jr - head[1])), d = [w[0] - head[0], 0, w[2] - head[2]];
+          if (len(d) > 1e-5) { const e = Math.min(1, (jr - w[1]) / 0.04), f = add(mul(nrm(d), Math.sqrt(L * L - dy * dy)), [0, dy, 0]); w = add(head, mul(nrm(add(mul(sub(w, head), 1 - e), mul(f, e))), L)); }
+        } }
     }
     return w;   // still L long
   }
