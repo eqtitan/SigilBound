@@ -225,8 +225,12 @@ Shader "Sigilbound/CharacterPainted"
                 float nv = saturate(dot(n, v));
                 col += albedo * _Sheen * (1.0 - metal) * pow(1.0 - nv, 3.0) * 0.6 * light.color;
                 float rim = smoothstep(0.5, 0.95, 1.0 - nv) * (0.45 + 0.55 * saturate(n.y + 0.4));
-                col += _RimColor.rgb * _Rim * rim;
-                col += _RimColor.rgb * (_SigilNightRim * smoothstep(0.3, 0.9, 1.0 - nv));
+                // No rim deep inside a crevice (a collar under a helm, a neck inside a shell): no light reaches it, and it read as a
+                // flat pale patch (Brega, run 47982472676). Baked AO under 0.15 gets none, over 0.5 all of it, so the outer
+                // silhouette is unchanged. Heroes without an AO map, and Low quality (map not loaded), have ao = 1: no change.
+                float cavity = smoothstep(0.15, 0.5, ao);
+                col += _RimColor.rgb * _Rim * rim * cavity;
+                col += _RimColor.rgb * (_SigilNightRim * smoothstep(0.3, 0.9, 1.0 - nv)) * cavity;
 
                 col += _GlowColor.rgb * mask.b;
                 col += _RidgeColor.rgb * mask.r;   // the Titan's crystal ridges (black on every other hero: their mask R is 0)
