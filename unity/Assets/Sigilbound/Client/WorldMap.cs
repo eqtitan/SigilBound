@@ -4,6 +4,7 @@
 // stages cleared, lock when locked), the chapter's stage list (PrepScreens.cs DrawStageList), and a track
 // of the real boss first-clear rewards (a Mystic Shard per chapter boss, plus a Radiant Shard
 // every third chapter: Game.StageRewards). Normal/Hard switch top-left. Portrait keeps the list.
+using System.Collections.Generic;
 using Sigilbound.Core;
 using UnityEngine;
 using static Sigilbound.Core.GameData;
@@ -75,8 +76,8 @@ namespace Sigilbound.Client
             float switchH = 0;
             if (Ui.Landscape && !SwitchesInBar)
             {
-                switchH = Mathf.Max(44, Ui.Tap) + 8;
-                DrawCampaignSwitches(new Rect(area.x + 10, area.y + 4, area.width - 20, switchH - 8));
+                switchH = Mathf.Max(44, Ui.Tap) + MapLayout.SwitchRowPad;   // 4 above, 8 below: the shorter map needs every unit for its labels
+                DrawCampaignSwitches(new Rect(area.x + 10, area.y + 4, area.width - 20, switchH - MapLayout.SwitchRowPad));
             }
             var map = new Rect(area.x + 10, area.y + 8 + switchH, area.width - 20, area.height - 16 - trackH - switchH);
             // An open stage list also covers the reward track (58 more units for its rows: UX review #1).
@@ -116,7 +117,9 @@ namespace Sigilbound.Client
 
             // The Ember Orchard's way in (once 14-6 is won): a card in the map's lower left corner, on both acts.
             MaybeOrchardReveal();
-            if (G.OrchardOpen && !hard && !listOpen) OrchardEntryCard(new Rect(map.x + 12, map.yMax - Mathf.Max(48, Ui.Tap) - 34, 250, Mathf.Max(48, Ui.Tap) + 22));
+            bool orchardCard = G.OrchardOpen && !hard && !listOpen;
+            var orchardBox = MapLayout.OrchardCard(Ui.ToBox(map), Ui.Tap);
+            if (orchardCard) OrchardEntryCard(Ui.ToRect(orchardBox));
             // An open stage list covers part of the map: the medallions and switches under it must not take its taps.
             Ui.Cover = listOpen ? StageListRect(listArea, _chapterOpen) : (Rect?)null;
             // Medallions.
@@ -134,7 +137,8 @@ namespace Sigilbound.Client
                 var p0 = MapPos(img, pts[k]); centres[k] = (p0.x, p0.y);
                 widths[k] = Mathf.Min(200, lst.CalcSize(new GUIContent(Chapters[c0 + k])).x + 24);
             }
-            var keepOut = new[] { new Box(banner.x, banner.y - 5, banner.width, banner.height + 10), Ui.ToBox(counter) };
+            var keepOut = new List<Box> { new Box(banner.x, banner.y - 5, banner.width, banner.height + 10), Ui.ToBox(counter) };
+            if (orchardCard) keepOut.Add(orchardBox);
             var labels = MapLayout.Labels(centres, s, widths, keepOut, Ui.ToBox(map));
             for (int k = 0; k < cn; k++)
             {

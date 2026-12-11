@@ -2276,3 +2276,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: when adding text to a modal, work out its height against the shortest shape (landscape phone safe height), not the phone-portrait tour, and look at `matrix/*-land/` in the smoke artifact. A modal with an image should size the image from `Ui.Safe.height`.
 - Related: L004, L164
 - Evidence: unity/Assets/Sigilbound/Client/OrchardScreen.cs AwakenMythical; App.cs Modal (box placement); stage 17 smoke run 47545352077 matrix/*-land/20-matrix-orchard-mythical.png
+
+## L226 - Making room for one row pushed a map label onto a card the label placer didn't know about
+- Status: solved
+- Systems: ui, tests
+- Symptom: on the 4:3 tablet in landscape the campaign switches ran under the menu button (Act II cut). The first fix gave them a row above the map; its proof (run 47600419976) showed "The Glass Wastes" drawn over the Ember Orchard card's title. The older shots already had "Thornwick Road" on that card at 16:9 and on the tablet.
+- Cause: the Orchard card was added to the map (stage 11) without adding it to MapLayout's keep-out list, and the label test modelled neither the card nor a shorter map. Taking 52 units off the map left "Saltmarsh Reaches" with no free spot at all.
+- Fix: MapLayout.OrchardCard is the one rect that WorldMap draws and the placer avoids. The switch row uses 4 units less, the placer has eight more nearby spots (tried last, so maps that already fit don't change) and fixed-seed orders after the fourth try, and its result is cached. LayoutStandardTests runs both acts with the card, and the tablet with its switch row.
+- Prevention: anything drawn on the map joins keepOut in the same PR. A fix that takes space from a neighbour is checked on that neighbour's fullest state (card open, all labels). When a placer reports a stuck item, first count its free spots without the other items: zero means the room is too small, and no search order will help.
+- Related: L108, L109, L141
+- Evidence: PR #217; run 47600419976 matrix/tablet-4x3-land/15-matrix-campaign-act1.png; unity/Tests~/LayoutStandardTests.cs

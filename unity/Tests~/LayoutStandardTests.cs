@@ -176,6 +176,31 @@ static class LayoutStandardTests
         }
         check(mapBad == 0, $"layout rule 6: campaign map labels sit clear of every medallion, label, the title and the counter, inside the map, at every landscape shape{(mapFirst != null ? "; first bad: " + mapFirst : "")}");
 
+        // ---- the same with the Ember Orchard's card on the map, and with the switch row above it (#217) ----
+        // The real map rect: the content area is about 67 below the top and 50 above the bottom (tablet-4x3-land, run 47600419976).
+        int orBad = 0; string orFirst = null;
+        foreach (var s in M.Where(x => x.Landscape))
+            foreach (bool act2 in new[] { false, true })
+            {
+                float row = s.UnitsW < 700 ? 44 + MapLayout.SwitchRowPad : 0, areaH = s.UnitsH - 67 - 50;   // the 4:3 tablet's switches don't fit its top bar
+                var map = new Box(10, 67 + 8 + row, s.UnitsW - 20, areaH - 16 - 58 - row);
+                var pts = act2 ? MapLayout.Act2Painted : MapLayout.Act1Painted;
+                var names = act2 ? GameData.Chapters.Skip(GameData.ClassicChapters).ToArray() : act1;
+                var img = MapLayout.ImageRect(map, act2 ? MapLayout.Act2Aspect : MapLayout.Act1Aspect, pts);
+                float medal = MapLayout.MedalSize(img.H);
+                var centres = pts.Select(p => (img.X + p.x * img.W, img.Y + p.y * img.H)).ToList();
+                var card = MapLayout.OrchardCard(map, 48);
+                var keep = new[] { new Box(map.CenterX - 170, map.Y + 3, 340, 40), new Box(map.XMax - 190, map.Y + 12, 176, 26), card };
+                var placed = MapLayout.Labels(centres, medal, names.Select(n => (float)W(n, 11) + 24).ToList(), keep, map);
+                var medals = centres.Select(c => MapLayout.MedalBox(c.Item1, c.Item2, medal)).ToList();
+                for (int i = 0; i < placed.Length; i++)
+                {
+                    bool ok = placed[i].Clear && placed[i].Label.Inside(map) && !keep.Any(k => k.Overlaps(placed[i].Label)) && !medals[i].Overlaps(card);
+                    if (!ok) { orBad++; orFirst = (orFirst == null ? "" : orFirst + "; ") + $"{s} '{names[i]}' label {placed[i].Label} clear={placed[i].Clear} medal {medals[i]} card {card} (map {map})"; }
+                }
+            }
+        check(orBad == 0, $"layout rule 6: with the Ember Orchard card open, no map label or medallion touches it, at every landscape shape and with the tablet's switch row{(orFirst != null ? "; bad: " + orFirst : "")}");
+
         // ---- floating numbers stay with their unit ----
         var rng = new Random(138); int drift = 0;
         for (int t = 0; t < 400; t++)
