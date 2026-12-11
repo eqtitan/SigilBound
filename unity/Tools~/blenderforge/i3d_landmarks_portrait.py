@@ -709,7 +709,7 @@ BATCH["lune"] = {**_STD, "max_tris": 13600, "fill_max": 3.0, "fan_fill": True,
     "glow_hue": (400, 400)}
 # Marrow's first R1 body (arms hanging, fists on the hips) stretched a pale band over his hip in Sword_Attack's lunge in the
 # real build (47464730497) and no weight rule removed it; his body was generated again in a T-pose (arms out, slightly
-# down: marrow_body_prompt.txt) at full TRELLIS detail, so nothing joins the arms to the hips (L237)
+# down: marrow_body_prompt.txt) at full TRELLIS detail, so nothing joins the arms to the hips (L245)
 BATCH["marrow"] = {**_STD, "max_tris": 15000, "fill_max": 3.0, "fan_fill": True,
     "joints": {**_libspine((0.80, 0.92, 1.06, 1.22, 1.56, 1.66, 1.85), 0.0),
                **_limbs((0.30, 1.47), (0.58, 1.38), (0.84, 1.27), (0.93, 1.24),

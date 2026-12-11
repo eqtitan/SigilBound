@@ -37,7 +37,7 @@ Rebuild: `cd unity/Tools~/blenderforge && bash build_remodels_r1.sh WORK_DIR` (S
 
 | Hero | Rarity / tris | Parts (each its own mesh) | Offline tear: area cm2 (main's line) | Notes for the real build |
 |---|---|---|--:|---|
-| Wenna | Rare / 14.5k | shell rigid on spine_02, seated on her back; coral club on hand_r | 3076 (2426) | body regenerated in an A-pose (L237: arms against her sides tore 7727); a harness-strap end lifts off her left shoulder in Hit_Kneel |
+| Wenna | Rare / 14.5k | shell rigid on spine_02, seated on her back; coral club on hand_r | 3076 (2426) | body regenerated in an A-pose (L245: arms against her sides tore 7727); a harness-strap end lifts off her left shoulder in Hit_Kneel |
 | Fennick | Rare / 12.9k | rocket pack rigid on spine_03; firework pole on hand_r | 32 (13665) | clean offline |
 | Lune | Epic / 16.6k | feather mantle ring (mantle socket, L169); owl staff on hand_r | 1377 (10435) | knee-length robe graded onto the pelvis; the lower legs are separate pieces under the robe hem (float, by design) |
 | Marrow | Epic / 16.1k | broken pillar rigid on hand_r | 1558 (674) | first body kept (three A-pose edits kept his arms down); watch the raised casting arm from behind (Spell_Simple_Shoot) |

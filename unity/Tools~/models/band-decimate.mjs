@@ -14,14 +14,14 @@ import { fileURLToPath } from "node:url";
 import { MeshoptSimplifier } from "meshoptimizer";
 
 // Relative to the mesh's size; stepped up until the target is reached. A hero that can't reach it by 0.02 under the locks
-// below is skipped (left whole), never forced (batch 1 review: a trim must not tear, L274).
+// below is skipped (left whole), never forced (batch 1 review: a trim must not tear, L282).
 const ERRORS = [0.005, 0.01, 0.02];
 // Small or thin loose pieces (straps, beads, rings, studs, spars) are locked whole: under SMALL_VERTS welded vertices, or
 // smaller than SMALL_EXTENT of the hero's size. Open borders are locked too (meshopt LockBorder): a sleeve or hem keeps
 // its exact outline, so the tear detector's "holes" (open edge length) cannot change.
 const SMALL_VERTS = 150, SMALL_EXTENT = 0.04;
 
-// Layered shells (rarity_bands.json "layers", owner trim sheets 2026-12-05, L276): image-to-3D heroes are built from separate
+// Layered shells (rarity_bands.json "layers", owner trim sheets 2026-12-05, L284): image-to-3D heroes are built from separate
 // pieces stacked a few millimetres apart (a hair cap over the scalp, a head band, a tunic back over the body). A trim moves
 // a surface by about its error, enough for the piece underneath to poke through: the game shows it as a dark hole with no
 // open edge and no flipped face, so the tear check and the holes count never move (Quill, Corvan, Grimsby, Ivo, Wynn,
@@ -159,7 +159,7 @@ function lockSmallPieces(p, idx, nv, lock) {
 // "overUntilRemodel" with a target is trimmed only that far (the band top would break its LOD1 or its tear lines).
 export function bandTarget(bands, rarity, id) {
   if (!bands || !Array.isArray(bands.decimate) || !bands.decimate.includes(id)) return null;
-  const ou = bands.overUntilRemodel && bands.overUntilRemodel[id]; // a partial trim (owner 2026-12-04, L275)
+  const ou = bands.overUntilRemodel && bands.overUntilRemodel[id]; // a partial trim (owner 2026-12-04, L283)
   if (ou && ou.target) return ou.target;
   const b = bands.bands && bands.bands[rarity];
   return b ? Math.floor(b.max * (bands.trim || 0.98)) : null;

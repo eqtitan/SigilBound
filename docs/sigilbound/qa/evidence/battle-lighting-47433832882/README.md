@@ -43,7 +43,7 @@ Low pairs are clean, and every hero there is brighter after: +20% to +75%. At du
   (`SBTAP titan bowls=0`) because its camera shows no floor. On the branch they now stand on ruined pillars behind the
   heroes. Both fixes need the next build.
 - **Tour miss:** the lighting tour's own Forge case shot the Home screen, because a fresh save had not unlocked the
-  Forge (lesson L234). The Forge evidence above comes from the layout tour's boss floor in the same build. The tour
+  Forge (lesson L242). The Forge evidence above comes from the layout tour's boss floor in the same build. The tour
   is fixed on the branch.
 
 ## Frame cost (SBLIGHTFRAME, the CI software renderer: not a phone)

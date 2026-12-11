@@ -47,7 +47,7 @@ name: Sigilbound Unity
 #   build-apk and stage candidate runs always run the whole tour. About 33 minutes instead of 87. The proof-run job marks
 #   the run, so the auto-revert never counts a proof on main as a build. linux-preview may run on the owner's laptop
 #   (input "runner", job pick-runner; tools/runner/README.md); every other job, and every release run, stays on GitHub's runners.
-# - The whole smoke tour runs as two halves side by side (L227): linux-preview shoots the screens half
+# - The whole smoke tour runs as two halves side by side (L235): linux-preview shoots the screens half
 #   (-sbShotsHalf=screens) and the motion-tour job the motion half (-sbShotsHalf=motion: beat, pilot, moves, capes,
 #   puzzle, forms, clip check, maps, LOD, faces, low tier). Both are gates: nothing is published unless both passed.
 #   Shots: sigilbound-unity-smoke and sigilbound-unity-motion. A short proof tour has no motion job.
@@ -728,7 +728,7 @@ jobs:
           OUT="$PWD/unity-smoke"; rm -rf "$OUT" && mkdir -p "$OUT"
           BIN="$PWD/Sigilbound-Linux/Sigilbound.x86_64"; chmod +x "$BIN"
           START=$(date +%s)
-          # 55 min (L226): the same tour takes 1.7x longer on GitHub's slowest runners than on its fastest (the fixed battle
+          # 55 min (L234): the same tour takes 1.7x longer on GitHub's slowest runners than on its fastest (the fixed battle
           # layout tour: 146 to 246 s on 2026-12-05), and 2400 s stopped a healthy tour minutes from its end (run
           # 47567722779; the slowest passing one used 2274 s). The limit is only for a slow tour: a hung one is stopped far
           # earlier by unity-run-watched.sh (main thread stalled: 4 minutes; tour stuck: 10). The clip tour measures up to 24
@@ -739,7 +739,7 @@ jobs:
           if [ -n "$CLIP_HEROES" ]; then
             if [[ "$CLIP_HEROES" =~ ^[a-z]+(,[a-z]+)*$ ]]; then EXTRA+=("-sbClipHeroes=$CLIP_HEROES"); echo "Clip tour heroes: $CLIP_HEROES"; else echo "::error::clip_heroes must be comma-separated lower-case hero ids"; exit 1; fi
           fi
-          # The whole tour runs as two halves side by side (L227): this step shoots the screens half (every screen, gallery,
+          # The whole tour runs as two halves side by side (L235): this step shoots the screens half (every screen, gallery,
           # battle, story, lairs, skies, scenes, creature, Titan); the motion-tour job shoots the motion passes.
           if [ -n "$PROOF_SHORT" ]; then EXTRA+=(-sbShotsProof); echo "Short proof tour (Home, a hero page, a battle, the clip heroes); full_tour runs everything"
           else EXTRA+=(-sbShotsHalf=screens); echo "Screens half of the tour (the motion half runs in the motion-tour job)"; fi
@@ -754,7 +754,7 @@ jobs:
           TOOK=$(( $(date +%s) - START ))
           echo "Smoke tour took $TOOK s; $(ls "$OUT"/*.png 2>/dev/null | wc -l) screenshots."
           # Growth shows before it fails: a tour past 80% of its limit is a warning on the run page.
-          if [ "$TOOK" -gt $(( LIMIT * 8 / 10 )) ]; then echo "::warning title=Smoke tour near its limit::The smoke tour took $TOOK s of its $LIMIT s limit ($(( TOOK * 100 / LIMIT ))%). A slow runner, or the tour has grown: shorten it or split it before it is cut off (L226)."; fi
+          if [ "$TOOK" -gt $(( LIMIT * 8 / 10 )) ]; then echo "::warning title=Smoke tour near its limit::The smoke tour took $TOOK s of its $LIMIT s limit ($(( TOOK * 100 / LIMIT ))%). A slow runner, or the tour has grown: shorten it or split it before it is cut off (L234)."; fi
           if bash tools/unity-smoke-check.sh "$OUT"; then
             echo "smoke=passed" >> "$GITHUB_OUTPUT"
           else
@@ -1033,7 +1033,7 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
-  # The motion half of the smoke tour as its own job, beside linux-preview's screens half (L227): the beat tour, pilot tour
+  # The motion half of the smoke tour as its own job, beside linux-preview's screens half (L235): the beat tour, pilot tour
   # and move checks, capes, puzzle, forms, the clip check with its tear detector, maps, LOD, faces and the low-tier battle
   # (-sbShotsHalf=motion). It is a gate like the screens half: outputs.motion holds the publish. Same start as
   # display-matrix: waits for linux-preview's Linux build, no Unity, no licence seat, always on a GitHub runner. Skipped
@@ -1106,7 +1106,7 @@ jobs:
             -logFile "$OUT/player.log" -sbShots="$OUT" "${EXTRA[@]}" || echo "player exited with $?"
           TOOK=$(( $(date +%s) - START ))
           echo "Motion half took $TOOK s; $(ls "$OUT"/*.png 2>/dev/null | wc -l) screenshots."
-          if [ "$TOOK" -gt $(( LIMIT * 8 / 10 )) ]; then echo "::warning title=Motion tour near its limit::The motion half took $TOOK s of its $LIMIT s limit ($(( TOOK * 100 / LIMIT ))%). A slow runner, or the tour has grown (L226)."; fi
+          if [ "$TOOK" -gt $(( LIMIT * 8 / 10 )) ]; then echo "::warning title=Motion tour near its limit::The motion half took $TOOK s of its $LIMIT s limit ($(( TOOK * 100 / LIMIT ))%). A slow runner, or the tour has grown (L234)."; fi
           if bash tools/unity-smoke-check.sh "$OUT"; then
             echo "motion=passed" >> "$GITHUB_OUTPUT"
           else

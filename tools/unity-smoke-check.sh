@@ -29,7 +29,7 @@
 # battle-mid SBBUDGET line, the pose (SBBOUNDS) of the proof's heroes, their tear lines (SBTEAR-HERO), exceptions, KTX2 and
 # LOD1, the pinned tier and magenta. It has no Titan fight, so the titan-* lines are not asked for. It is not the full
 # smoke gate: a stage candidate and every main build run the whole tour.
-# Half tours (-sbShotsHalf=screens|motion, shots.log says "SBHALF <half>"; CI runs them side by side, L227): the screens
+# Half tours (-sbShotsHalf=screens|motion, shots.log says "SBHALF <half>"; CI runs them side by side, L235): the screens
 # half is asked for what the whole tour's first part logs (battle and Titan SBBUDGET, gallery and Titan SBBOUNDS); the
 # motion half is asked for its passes instead, and each must be there: the beat tour (SBBEAT-START), the move checks
 # (SBMOVE-TOTAL), the capes (capes tour on) and the clip check (clip check tour on). A pass that silently did not run

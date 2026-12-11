@@ -204,7 +204,7 @@ namespace Sigilbound.Client
                     if (ModalFooter(b, "Welcome")) { CloseModal(); EventClaimNotes(c); HuntClaimNotes(c); } // a Hunt hero on the same day comes next
                 });
             }
-            else { Toast($"Day {c.Day}: {c.Reward} · +{Renown.Login} Renown"); EventClaimNotes(c); HuntClaimNotes(c); }
+            else { RewardToast($"Day {c.Day}: {c.Reward} · +{Renown.Login} Renown", c.Reward, new Rect(Ui.W / 2 - 40, Ui.H / 2 - 20, 80, 40)); EventClaimNotes(c); HuntClaimNotes(c); }   // the reward banner and coins (build 715 review)
         }
 
         // ---------- Renown ----------

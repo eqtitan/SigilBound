@@ -49,8 +49,8 @@ async function snapDoc(doc, weld = false, bandTris = null, bandOpts = {}) {
   // After the snap, so positions that differ by less than the grid weld too. Only soups are changed (weld-hd.mjs).
   const welded = weld ? weldDoc(doc) : [];
   // Rarity-band decimation (band-decimate.mjs) after the weld, so soups simplify too; LOD1/LOD2 are built from the result.
-  // A kit hero's LOD2 floor is set by its tiny UV islands (L116), so a trimmed kit hero can lose its LOD2 (L273).
-  // rarity_bands.json "layers": stacked shells locked where they nest (band-decimate.mjs LAYER_D, L276).
+  // A kit hero's LOD2 floor is set by its tiny UV islands (L116), so a trimmed kit hero can lose its LOD2 (L281).
+  // rarity_bands.json "layers": stacked shells locked where they nest (band-decimate.mjs LAYER_D, L284).
   const decimated = bandTris ? await decimateDoc(doc, bandTris, bandOpts) : null;
   return { bytes: Buffer.from(await io.writeBinary(doc)), welded, decimated };
 }

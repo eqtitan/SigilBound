@@ -28,7 +28,7 @@ Release Captain runs the batches.
 - The shots and logs are three artifacts of the run: `sigilbound-unity-smoke` (smoke tour, your clip heroes),
   `sigilbound-unity-matrix` (display shapes) and `sigilbound-unity-layout` (battle layout, phone). A whole tour
   (`full_tour`, `build-apk`, main) has a fourth, `sigilbound-unity-motion`: its clip check, tear lines, beat, cape and
-  move checks are there, not in `sigilbound-unity-smoke` (L227). Nothing is published, nothing is
+  move checks are there, not in `sigilbound-unity-smoke` (L235). Nothing is published, nothing is
   tagged, and a proof on main never counts as a build for the auto-revert (`proof-run` job; `isBuildDispatch`).
 - **Time:** about **33 minutes** instead of 87 (run 47510670206: 32.5; your hero shots are ready after about 12, the display
   matrix is the rest). Before the short tour and the parallel jobs a proof took 57.8 (run 47499433458); the jobs it skips

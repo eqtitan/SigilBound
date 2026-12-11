@@ -1,5 +1,5 @@
 """Scene audio pass (owner feedback 2026-12-04: "the audio sounds harsh"; ambience, music, crossfades, positional scene
-sounds). Runs inside Blender's Python (numpy + audaspace), since the studio laptop has no ffmpeg or system Python (L259):
+sounds). Runs inside Blender's Python (numpy + audaspace), since the studio laptop has no ffmpeg or system Python (L267):
 
   blender -b --factory-startup --python scene_audio.py -- audit  <dir> <out.csv>     measure every amb_/music_ file
   blender -b --factory-startup --python scene_audio.py -- build  <src dir> <out dir>  make the scene set from the originals

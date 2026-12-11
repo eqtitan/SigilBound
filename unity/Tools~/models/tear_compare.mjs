@@ -1,4 +1,4 @@
-// Offline vs in-game tear measures (rarity bands batch 1 review, L274). tear_check.mjs poses heroes without springs or the
+// Offline vs in-game tear measures (rarity bands batch 1 review, L282). tear_check.mjs poses heroes without springs or the
 // game's ground handling, so its area can be far below what the smoke tour measures (capes swinging, lying frames): an
 // accepted line written offline for a hero never measured in a real build is not a valid in-game gate. This reads a
 // smoke artifact's SBTEAR lines and, per hero, prints the accepted line, the offline number for the same shipped mesh
@@ -49,7 +49,7 @@ for (const id of Object.keys(game).filter((h) => !only.length || only.includes(h
   if (run) rec[id] = `${id} area=${g.area} verdict=${verdict.replace(/ /g, "-")} run=${run} trimmed=${trimmed.has(id) ? "yes" : "no"}`;
 }
 if (run) {
-  const head = "# In-game tear measures per hero from real builds (tear_compare.mjs --record RUN SMOKE_DIR; L274). PolyBandTests:\n" +
+  const head = "# In-game tear measures per hero from real builds (tear_compare.mjs --record RUN SMOKE_DIR; L282). PolyBandTests:\n" +
     "# a hero listed in rarity_bands.json \"decimate\" needs a verdict=ok line measured with trimmed=yes before it can ship trimmed.\n";
   fs.writeFileSync(recFile, head + Object.keys(rec).sort().map((k) => rec[k]).join("\n") + "\n");
   console.log("recorded", path.relative(process.cwd(), recFile));

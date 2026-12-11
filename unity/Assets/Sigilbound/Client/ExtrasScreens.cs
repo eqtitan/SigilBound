@@ -194,8 +194,13 @@ namespace Sigilbound.Client
             string shortProg = goal >= 1000 ? $"{Mathf.FloorToInt(100f * Mathf.Min(1f, v / (float)goal))}%" : $"{shown}/{goal}";
             string label = locked ? "Locked" : claimed ? "Done" : ready ? "Claim" : shortProg;
             float bh = Mathf.Min(tap, r.height - 8);
-            return Ui.Button(new Rect(bx, r.center.y - bh / 2, bw, bh), label, Ui.Kind.Primary, 13, ready && !locked);
+            _questRowBtn = new Rect(bx, r.center.y - bh / 2, bw, bh);
+            // Claim is the only gold button; progress, Done and Locked are the one painted state plate (build 715 review).
+            if (ready && !locked) return Ui.Button(_questRowBtn, label, Ui.Kind.Primary, 13);
+            Ui.StatePlate(_questRowBtn, label, claimed);
+            return false;
         }
+        Rect _questRowBtn;   // the last QuestRow's button: where a claim's reward banner and coins start
 
         void DrawQuests(Rect area)
         {
@@ -226,14 +231,14 @@ namespace Sigilbound.Client
                 {
                     int p = G.QuestProgress(q.Id); bool claimed = G.QuestClaimed(q.Id), done = p >= q.Goal;
                     if (QuestRow(ref y, rh, q.Name, null, p, q.Goal, q.Reward, claimed, done && !claimed, null))
-                    { var rw = G.ClaimQuest(q.Id); if (rw != null) { Save(); Sound.I?.Play(UiAudio.RewardS); Toast("Quest complete: " + rw); } }
+                    { var rw = G.ClaimQuest(q.Id); if (rw != null) { Save(); Sound.I?.Play(UiAudio.RewardS); RewardToast("Quest complete: " + rw, rw, _questRowBtn); } }
                 }
             else
                 foreach (var q in Retention.Of(_questsTab == 1 ? Period.Weekly : Period.Monthly).OrderBy(q => q.Counter == PeriodCounter.All ? 0 : 1))
                 {
                     string lockText = G.PeriodUnlocked(q) ? null : Words.Unlock(Game.StageLabel(q.UnlockStage - 1));
                     if (QuestRow(ref y, rh, q.Name, null, G.PeriodProgress(q), G.PeriodGoal(q), q.Reward, G.PeriodClaimed(q), G.PeriodReady(q), lockText))
-                    { var rw = G.ClaimPeriod(q.Id); if (rw != null) { Save(); Sound.I?.Play(UiAudio.RewardM); Toast($"{q.Name}: {rw}"); } }
+                    { var rw = G.ClaimPeriod(q.Id); if (rw != null) { Save(); Sound.I?.Play(UiAudio.RewardM); RewardToast($"{q.Name}: {rw}", rw, _questRowBtn); } }
                 }
             Scroller.End();
         }
@@ -254,7 +259,7 @@ namespace Sigilbound.Client
             foreach (var a in Game.Achievements)
             {
                 if (QuestRow(ref y, rh, a.Name, a.Desc, G.AchProgress(a), a.Goal, a.Reward, G.AchClaimed(a), G.AchReady(a), null, true))
-                { var rw = G.ClaimAch(a.Id); if (rw != null) { Save(); Sound.I?.Play(UiAudio.RewardM); Toast($"{a.Name}: {rw}"); } }
+                { var rw = G.ClaimAch(a.Id); if (rw != null) { Save(); Sound.I?.Play(UiAudio.RewardM); RewardToast($"{a.Name}: {rw}", rw, _questRowBtn); } }
             }
             Scroller.End();
         }

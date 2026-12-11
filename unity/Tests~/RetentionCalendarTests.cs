@@ -230,7 +230,7 @@ static partial class RetentionTests
                 string app = Src("App.cs"), home = Src("Screens.cs"), cal = Src("CalendarScreens.cs");
                 check(app.Contains("PopupQueue.CalendarDue(G.LoginAvailable, CalendarAutoDay, G.Today)") && cal.Contains("PlayerPrefs.SetString(KCalendarAuto, value)") && home.Contains("OpenCalendar();"),
                     "calendar: the pop-up uses CalendarDue with the day kept on the device; the login card opens it any time");
-                int bar = app.IndexOf("void DrawTopBar(Rect r)"), chip = app.IndexOf("RenownChip(x, r.y + 8, w, fit)"), gold = app.IndexOf("(Icons.Cur.Gold, (long)G.S.gold");
+                int bar = app.IndexOf("void DrawTopBar(Rect r)"), chip = app.IndexOf("RenownChip(x, r.y + 8, w, fit)"), gold = app.IndexOf("(Icons.Cur.Gold, GoldShown()");
                 check(bar > 0 && chip > bar && gold > bar && app.Contains("if (lvChip) full[0] = shortT[0] = $\"Lv {G.RenownLevel}\"") && !home.Contains("RenownBadge(") && !home.Contains("RenownRow(") && cal.Contains("OpenRenown();"),
                     "renown: a profile chip in the top bar beside the currencies (tap for details), not on Home's title row or a landscape row");
             }

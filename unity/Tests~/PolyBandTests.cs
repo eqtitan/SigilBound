@@ -27,7 +27,7 @@ static class PolyBandTests
         foreach (var b in j.GetProperty("bands").EnumerateObject())
             bands[b.Name] = (b.Value.GetProperty("min").GetInt32(), b.Value.GetProperty("max").GetInt32(), b.Value.GetProperty("texture").GetInt32());
         var exceptions = j.GetProperty("exceptions").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetProperty("why").GetString());
-        // Over their band until a remodel (owner 2026-12-04, L275): shipped at "tris" (a partial trim, or whole); known, not "outside".
+        // Over their band until a remodel (owner 2026-12-04, L283): shipped at "tris" (a partial trim, or whole); known, not "outside".
         var remodel = j.TryGetProperty("overUntilRemodel", out var ou)
             ? ou.EnumerateObject().ToDictionary(p => p.Name, p => (tris: p.Value.TryGetProperty("tris", out var t) ? t.GetInt32() : 0, why: p.Value.TryGetProperty("why", out var w) ? w.GetString() : null))
             : new Dictionary<string, (int tris, string why)>();
@@ -50,7 +50,7 @@ static class PolyBandTests
             + $"bands and textures rise with rarity, exceptions name real heroes with a reason, mode {mode}"
             + (missing.Count > 0 ? " — no band: " + string.Join(", ", missing) : "") + (badExc.Count > 0 ? " — bad exceptions: " + string.Join(", ", badExc) : ""));
 
-        // ---- band-trimmed heroes need a passing in-game tear measure (tear_game.txt, tear_compare.mjs; L274) ----
+        // ---- band-trimmed heroes need a passing in-game tear measure (tear_game.txt, tear_compare.mjs; L282) ----
         // Offline tear lines miss what only moves in the game (capes, lying frames), so a hero ships trimmed only after a
         // real build measured it trimmed within its accepted line.
         var trimList = j.TryGetProperty("decimate", out var dl) ? dl.EnumerateArray().Select(e => e.GetString()).ToList() : new List<string>();

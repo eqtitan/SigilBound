@@ -95,14 +95,14 @@ shipped copy after the weld (`band-decimate.mjs`, to the band top x 0.98; face-r
 GLBs never change and taking a hero off the list restores it. `ModelPackTests` proves every shipped vertex is one of the
 source's. Dispatch the build with `clip_heroes` set to the batch (worst first) so the clip tour shoots and tear-checks them.
 
-**Owner decision 2026-12-05 (card trim-decision, L278): no trims below Legendary.** On #103 only 12 Legendaries stay trimmed (aldric azura leofric morwenna nocturne ondessa pyrrhus seraphine stormbearer ulfgar wick zephyrine, about 6%, each seen clean front and back in game); Vaelith, Solenne and every non-Legendary hero ship whole, in rarity_bands.json "overUntilRemodel" at their whole counts, until the remodels bring them into band. APK estimate about 182.2 MB. The batch notes below are the history of how that was found.
+**Owner decision 2026-12-05 (card trim-decision, L286): no trims below Legendary.** On #103 only 12 Legendaries stay trimmed (aldric azura leofric morwenna nocturne ondessa pyrrhus seraphine stormbearer ulfgar wick zephyrine, about 6%, each seen clean front and back in game); Vaelith, Solenne and every non-Legendary hero ship whole, in rarity_bands.json "overUntilRemodel" at their whole counts, until the remodels bring them into band. APK estimate about 182.2 MB. The batch notes below are the history of how that was found.
 
 **Status:** B1 in PR #93 (branch `aaa/bands-b1-trim`). First real build (run 47256606130): 17 of 21 passed the tear gate;
-aelira, clemence, ilsabet and kaelith failed against lines the game had never measured (L274; `tear_compare.mjs`). Re-run:
+aelira, clemence, ilsabet and kaelith failed against lines the game had never measured (L282; `tear_compare.mjs`). Re-run:
 run 47271299069 on c6fee8ea: the 17 with the hardened trim (open borders, small/thin pieces and spring cloth locked;
 holes exactly unchanged) all passed; the four untrimmed read the same as trimmed (aelira 646, kaelith 735, clemence 599,
 ilsabet 345: 1.4-5.7x their offline lines), so the gap was the measure, not the trim. The owner accepted their real-build lines
-after a frame review (2026-12-04; Kaelith skirt and Clemence cape queued as must-fix); they stay untrimmed (no later batch took them). Morwenna draws LOD1 on Low, like the other kit heroes (L273).
+after a frame review (2026-12-04; Kaelith skirt and Clemence cape queued as must-fix); they stay untrimmed (no later batch took them). Morwenna draws LOD1 on Low, like the other kit heroes (L281).
 Each batch build: `node tear_compare.mjs SMOKE_DIR --record RUN` after prepare-models; PolyBandTests needs a passing
 trimmed in-game record (`docs/sigilbound/art/tear_game.txt`) for every hero on the trim list.
 
@@ -111,13 +111,13 @@ benedict, corvan, ember, juno, lazlo, nerys, quill); offline every tear measure 
 ratios. Brega, holt, wenna and fennick are skipped (must-fix list and #82). The owner's decision for the other 34 (2026-12-04):
 **trim as far as safe, regenerate later.** 31 are trimmed partway, 25k -> 17-22k (the lowest count where LOD1 stays at or under
 58% and no offline tear measure gets worse); orla, velka and rhea stay whole. All 34 are listed in rarity_bands.json
-"overUntilRemodel" with the count they ship at, and are regenerated at the band later. Why each one stopped where it did (L275):
+"overUntilRemodel" with the count they ship at, and are regenerated at the band later. Why each one stopped where it did (L283):
 - 26 can't reach 15k under the hardened trim's locks (seams, open borders, small pieces, spring cloth): amber, briar, dorian,
   dunstan, edric, emeric, gorrum, grimsby, hale, hask, ivo, kestrel, linnet, marisol, nyx, pike, rhosyn, saoirse, sienna, silas,
   sorrel, tamsin, tobias, vesper, wynn, ysolde (they stop at 15.2-18.1k);
 - 5 reach it but their LOD1 can't get under 60% of the trimmed mesh (snap-merged seams): ansel, corwin, lumen, mabon, mungo;
 - 3 trim but read worse offline: orla (area 935 -> 1358) and velka (1695 -> 2346), both also losing their LOD2, and rhea (float 24 -> 72).
-All 39 trimmed Rares had offline-only tear lines (L274), so two builds: an untrimmed measuring build on #93 with the 39 in
+All 39 trimmed Rares had offline-only tear lines (L282), so two builds: an untrimmed measuring build on #93 with the 39 in
 clip_heroes (run 47358146078; its numbers are now their tear_baseline lines, 9 owner-accepted without frames), then the trimmed
 batch build on #98 (run 47375456699). Trimmed vs untrimmed: 34 level or better; juno, grimsby, ivo and wynn rise in sunk only
 (within their lines, run noise, kept); linnet's still rose 231 -> 314, so linnet ships whole and joins overUntilRemodel.

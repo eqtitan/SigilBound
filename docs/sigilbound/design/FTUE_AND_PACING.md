@@ -23,7 +23,7 @@ Minutes in the probe are game-time estimates (1.5 s per action at 1x, 2x from th
 battle). The game has no telemetry, so read them as a shape, not a stopwatch. All fights are auto battles; a player
 choosing skills by hand may do a little better, never 0% -> 60%.
 
-**Why the existing probes missed all of this (lesson L250):** `campaign` gives its team the stars, level and **four gear
+**Why the existing probes missed all of this (lesson L258):** `campaign` gives its team the stars, level and **four gear
 pieces at +N** that the stage expects, and the mid team is the three starters plus an Epic. A new player has three heroes,
 two of them Commons capped at level 10, and one weapon each. The probe measures "is the stage fair for the expected
 team", never "does a player have the expected team" (the same blind spot as L115, for power instead of income).
@@ -441,7 +441,7 @@ from 1-6 to 2-6 (with 1-6 eased, two of the three seeded replays no longer opene
 |---|---|---|
 | **Prepare fodder** on the Rank Up panel: when the safe fodder at the hero's star is short, plans making it from spare heroes, building up from 1-star duplicates where needed (spare Rares are mostly last copies, so a 3-star fodder usually starts as a Common: 1 -> 2 -> 3 stars), shows rank-ups, heroes used and gold, and carries it out on a confirm. All the usual protections hold | `Game.FodderReady`, `Game.PlanFodder` / `MakeFodder` (Core/Roster.cs), RankUpPanel.cs `DrawPrepare` / `AskPrepare` | FtueTests "ftue D" (7 checks) |
 | Rank up all: team first, then saved teams, then the bench (was strongest first, bench included) | `PlanRankAll` order | "ftue D: Rank up all spends on the team first" |
-| Hero page at the cap: counts **safe** fodder and always opens Rank Up ("Rank Up · Prepare fodder" when short). Before, the button's enabled state counted Epics a player could only pick by hand with a danger warning, so it looked ready when auto-fill could fill nothing (lesson L253) | Screens.cs `DrawHero` | source check |
+| Hero page at the cap: counts **safe** fodder and always opens Rank Up ("Rank Up · Prepare fodder" when short). Before, the button's enabled state counted Epics a player could only pick by hand with a danger warning, so it looked ready when auto-fill could fill nothing (lesson L261) | Screens.cs `DrawHero` | source check |
 | The defeat advice for a capped hero without fodder points at Prepare fodder | Core/StrengthAdvice.cs | |
 
 **Sim** (`-- ftue 20`, 21 days, engaged player; the helper taps Prepare fodder when stuck on a stage, 3+ losses):

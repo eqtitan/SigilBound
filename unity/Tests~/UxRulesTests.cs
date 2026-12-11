@@ -228,6 +228,28 @@ static class UxRulesTests
         var heroPage = Method(screens, "void DrawHero(Rect area)");
         check(heroPage.Contains("bool maxed = atCap && h.stars >= MaxStars;") && heroPage.Contains("if (!maxed && Ui.Button(") && heroPage.Contains("_heroBox = Ui.Landscape ?"),
             "ux rule 9: a 6-star hero shows no Rank Up button; portrait fits the hero into the stage above the Level panel (B8)");
+        // Owner's build 715 review (beta UI fixes).
+        string vfx715 = Src("Vfx.cs"), bars715 = Src("BattleController.Bars.cs"), si715 = Src("StatusIcons.cs"), ach715 = Src("ExtrasScreens.cs");
+        check(app.Contains("public void RewardToast(string text, Reward rw, Rect from)") && app.Contains("_topBarBottom + 6") && app.Contains("(Icons.Cur.Gold, GoldShown(), \"gold\")")
+              && screens.Contains("RewardToast(\"Quest complete: \" + rw, rw, qb)") && Src("CalendarScreens.cs").Contains("else { RewardToast($\"Day {c.Day}: {c.Reward}") && ach715.Contains("RewardToast($\"{a.Name}: {rw}\", rw, _questRowBtn)"),
+            "ux rule 11: a reward is a banner under the currency bar (not over the buttons), coins fly to the gold chip and the amount counts up");
+        check(ach715.Contains("Ui.StatePlate(_questRowBtn, label, claimed);") && ach715.Contains("if (ready && !locked) return Ui.Button(_questRowBtn, label, Ui.Kind.Primary, 13);"), "ux rule 11: achievements (and every Quests row) use the one painted Done / in-progress plate");
+        check(bars715.Contains("StatusIcons.Group(u.Effects)") && !bars715.Contains("NumText.Plus(more)") && bars715.Contains("Ui.Hint(r, StatusIcons.HoldLine(") && si715.Contains("public const int BarMax = 3;"),
+            "ux rule 11: bar status icons: one per kind with a count badge, up to 3, no \"+N\" text; holding the bar lists them all");
+        check(vfx715.Contains("Core.NumberLayout.WordLift(boxH)") && vfx715.Contains("if (word && CrossesNumbers(box, riseUsed, null)) return;") && vfx715.Contains("if (!Follow(n)) a = 0;"),
+            "ux rule 11: status words take their own slot above the numbers and never cross one; numbers follow their unit through a cinematic camera, hidden off screen");
+        check(!bars715.Contains("Icons.Draw(new Rect(sr.x + 2, sr.y + 1, iS, iS), Icon.Shield") && !bars715.Contains("var shv = u.Shield;") && bars715.Contains("Ui.Solid(ShieldFill)")
+              && bars715.Contains("hp.width * Mathf.Clamp01(sh.Val / (float)u.MaxHp)") && si715.Contains("$\"Shield {NumText.Full(shield)}"),
+            "ux rule 11: a shield is a translucent overlay on the HP bar sized by its amount (no value chip); holding the bar says its value");
+        check(bars715.Contains("// A boss (the Titan too) shows a bone skull") && bars715.Contains("Icon.Skull, Palette.Hex(\"#f4ecdc\"));") && bars715.Contains("Ui.Hint(badge, $\"Boss · level {u.Level}\");")
+              && bars715.Contains("else Ui.Text(new Rect(badge.x - 3, badge.y, badge.width + 6, badge.height), NumText.Of(u.Level)") && Sigilbound.Core.UnitBar.BossSkull > 0.6f && Sigilbound.Core.UnitBar.BossSkull <= 0.95f,
+            "ux rule 11: a boss (the Titan too) shows a bone skull on its element badge in place of the level; holding it says the level; other units keep the number (owner note 9, option A)");
+        // Stage 15 QA notes (S4-1, S4-2).
+        string cam15 = Src("App.TeamCamera.cs");
+        check(heroPage.Contains("y - 16 - UiLayout.HeroHintGap") && heroPage.Contains("stage - 22 - UiLayout.HeroHintGap") && Sigilbound.Core.UiLayout.HeroHintGap >= 18,
+            "ux rule 12: the hero page's \"Drag to spin\" hint ends well above the Level panel's painted frame (S4-1)");
+        check(Method(screens, "void HomeTabs(Rect r)").Contains("<= Ui.MinText) tabs[0].label = \"Login\";") && cam15.Contains("float hw = Ui.Landscape ? 0.55f : PortraitTeamHalfW;"),
+            "ux rule 12: a narrow Home tab says \"Login\" instead of overflowing its frame; the portrait Home fit keeps the outer heroes' shields and robes inside the sides (S4-2)");
         check(hudSlim.Contains("CooldownText(cd)") && !bc.Contains("ready in") && hudSlim.Contains("SkillIcon(") && hudSlim.Contains("ShortNames("),
             "ux rule 8: skill buttons show the same icon, short name and \"N turns\" in both orientations");
         var tallPrep = Method(screens, "void DrawPrep(Rect area)");
@@ -392,6 +414,26 @@ static class UxRulesTests
                 if (p.Length == 5 && p[0] == "card_small") cardB = new UiLayout.Border9(float.Parse(p[1]), float.Parse(p[2]), float.Parse(p[3]), float.Parse(p[4]));
             }
         check(File.Exists(skinTxt) && cardB.L > 0 && cardB.T > 0, $"L028: skin.txt lists the card_small frame's borders ({cardB.L} {cardB.T} {cardB.R} {cardB.B})");
+        // Stage 16 art B1: the Home Daily Quests card holds all its rows inside the big card frame's content (QuestsCard's
+        // list runs from 40 below the top to Ui.CardContent's bottom; it scrolls, and cut the fifth row, when they don't fit).
+        {
+            var bigB = new UiLayout.Border9(76, 76, 76, 76);
+            if (File.Exists(skinTxt))
+                foreach (var line in File.ReadAllLines(skinTxt))
+                {
+                    var p = line.Trim().Split(' ');
+                    if (p.Length == 5 && p[0] == "card") bigB = new UiLayout.Border9(float.Parse(p[1]), float.Parse(p[2]), float.Parse(p[3]), float.Parse(p[4]));
+                }
+            int rows = Sigilbound.Core.GameData.DailyQuests.Length; var short1 = new List<string>();
+            foreach (float cw in new[] { 260f, 300f, 340f, 400f, 480f, 560f })
+            {
+                var card = new Box(0, 0, cw, UiLayout.QuestsH(rows));
+                float listH = UiLayout.FrameContent(card, bigB).YMax - 40;
+                if (listH < rows * UiLayout.QuestRowH - 0.5f) short1.Add($"{cw:0} wide: list {listH:0.0} < {rows} x {UiLayout.QuestRowH}");
+            }
+            check(short1.Count == 0 && UiLayout.FrameBottomInset(bigB) <= UiLayout.QuestCardBottom,
+                $"ux rule 2 (B1): the Home Daily Quests card fits all {rows} rows inside its painted frame, so none is cut by the scroll clip (frame leaves {UiLayout.FrameBottomInset(bigB):0.0} below the content; card allows {UiLayout.QuestCardBottom}){(short1.Count > 0 ? "; " + short1[0] : "")}");
+        }
         foreach (float fw in UiLayout.ReferenceWidths)
         {
             bool tablet = fw < 900;

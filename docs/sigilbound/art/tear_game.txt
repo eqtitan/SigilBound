@@ -1,4 +1,4 @@
-# In-game tear measures per hero from real builds (tear_compare.mjs --record RUN SMOKE_DIR; L274). PolyBandTests:
+# In-game tear measures per hero from real builds (tear_compare.mjs --record RUN SMOKE_DIR; L282). PolyBandTests:
 # a hero listed in rarity_bands.json "decimate" needs a verdict=ok line measured with trimmed=yes before it can ship trimmed.
 abel area=842 verdict=ok run=47394524887 trimmed=no
 aelira area=646 verdict=ok run=47271299069 trimmed=no

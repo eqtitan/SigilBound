@@ -42,7 +42,7 @@ The owner approves every sound by ear. Nothing below ships until the owner has h
 ## 0. Ground rules for every item
 
 - **Mix, not file.** Every new sound is judged in a rendered mix (`sfx_render.py` for battle, a scripted screen render
-  for UI/summon), as played (mono counts +3 dB, L266), on the decoded shipped file (L260, L261), never on the
+  for UI/summon), as played (mono counts +3 dB, L274), on the decoded shipped file (L268, L269), never on the
   buffer before encoding.
 - **Phone speaker first.** Each clip is made twice: full range, and through a phone-speaker model (mono sum, high-pass
   near 400 Hz, small-speaker resonance, limiter), so the owner hears what a phone plays. New tool: `phone_preview.py`
@@ -60,7 +60,7 @@ The owner approves every sound by ear. Nothing below ships until the owner has h
 
 Both PRs (Sound.cs, sfx_fix.py, CREDITS.md, the audio-designer agent, ORG.md) cite
 `docs/sigilbound/standards/AUDIO_STANDARD.md` "section 2", but the file is on neither branch nor on main. The numbers
-live only in MIXER.md, L265 and the code. **Proposed first commit of this lane:** write the one-page standard from those
+live only in MIXER.md, L273 and the code. **Proposed first commit of this lane:** write the one-page standard from those
 agreed numbers (no new targets), plus the voice and UI rows below once the owner approves them.
 
 ## 1. What exists today (after #119 and #122)
@@ -134,7 +134,7 @@ The headline moment of a hero collector. Structure (a timeline cue on `PlayCue`,
 4. **Hero voice:** Legendaries and Mythicals say their summon intro (section 2) after the reveal.
 
 10-pull: cards reveal on a beat grid; only the highest-rarity card gets the full fanfare, the rest get their short
-reveal, so it never stacks into noise (the L265 lesson: layers sum).
+reveal, so it never stacks into noise (the L273 lesson: layers sum).
 
 ## 6. Music variations and the Titan pass
 
@@ -144,7 +144,7 @@ reveal, so it never stacks into noise (the L265 lesson: layers sum).
   again as layers where possible.
 - **Titan theme pass:** turn the loop into phases that follow the fight: intro (arrival, roar), main loop, a
   "below half health" intensity layer, and a victory/defeat outro. Built in `make_music2.py` like #122's Act 2 fix
-  (composition fixes go in the generator, L263).
+  (composition fixes go in the generator, L271).
 
 ## 7. Proposed new standard rows (for AUDIO_STANDARD.md)
 
@@ -157,7 +157,7 @@ reveal, so it never stacks into noise (the L265 lesson: layers sum).
 
 ## 8. APK budget
 
-Budget: 182.6 of 190 MB used (7.4 MB left for everyone). Estimates at the import qualities (L261: seconds x quality,
+Budget: 182.6 of 190 MB used (7.4 MB left for everyone). Estimates at the import qualities (L269: seconds x quality,
 not source bytes); sizes to be agreed with the "Performance, devices and APK budget" session before any merge.
 
 | Item | Estimate | How it stays small |

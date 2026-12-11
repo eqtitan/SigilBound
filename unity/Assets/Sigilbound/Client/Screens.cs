@@ -108,6 +108,9 @@ namespace Sigilbound.Client
                 ("Achievements", ach),
             };
             float g = 6, w = (r.width - g * (tabs.Length - 1)) / tabs.Length;
+            // A narrow tab (21:9 portrait, stage 15 QA S4-2: "LOGIN · CLAIM" ran into its frame even at the smallest size) says
+            // only "Login"; its gold badge already shows a claim is waiting.
+            if (Ui.FitSize(tabs[0].label, w - 2 * Ui.ButtonInset(r.height, Ui.Kind.Chip), 13, Ui.MinText, true) <= Ui.MinText) tabs[0].label = "Login";
             for (int i = 0; i < tabs.Length; i++)
             {
                 var b = new Rect(r.x + i * (w + g), r.y, w, r.height);
@@ -160,7 +163,8 @@ namespace Sigilbound.Client
                 float cy = 0, g = UiLayout.HomeGap;
                 LoginCard(new Rect(0, cy, col.width, UiLayout.LoginH)); cy += UiLayout.LoginH + g;
                 AchievementsCard(new Rect(0, cy, col.width, UiLayout.AchievementsH)); cy += UiLayout.AchievementsH + g;
-                QuestsCard(new Rect(0, cy, col.width, QuestsHeight)); cy += QuestsHeight + g;
+                float cq = HomeNext.QuestsAllDone(G) ? 84 : UiLayout.QuestsHCompact(DailyQuests.Length);   // rows scroll inside (848)
+                QuestsCard(new Rect(0, cy, col.width, cq)); cy += cq + g;
                 HomeChips(new Rect(0, cy, col.width, chipsH));
                 Scroller.End();
                 if (content > col.height + 1) ScrollFade(col, _homeLeftScroll.y, content);
@@ -176,7 +180,8 @@ namespace Sigilbound.Client
             // here); its banner and frame stay put and only its rows scroll when it is short (step 138: on the 20:9 phone
             // the whole column scrolled, so the banner slid off under the top bar and the frame was cut).
             float achH = cta.y - ry < 68 ? 68 : 0; // achievements move here when the right column is full
-            float qh = Mathf.Max(120, Mathf.Min(QuestsHeight, left.height - chipsH - 10 - achH));
+            // All done: the card shrinks to its one line (build 715: the 120-unit floor left a tall empty frame).
+            float qh = Mathf.Max(Mathf.Min(120, QuestsHeight), Mathf.Min(QuestsHeight, left.height - chipsH - 10 - achH));
             QuestsCard(new Rect(left.x, left.y, left.width, qh));
             float y = left.y + qh + 10;
             if (achH > 0) { AchievementsCard(new Rect(left.x, y, left.width, 58)); y += achH; }
@@ -233,7 +238,7 @@ namespace Sigilbound.Client
             }
             Ui.Text(new Rect(tx, r.y + 32, tw, 22), line2, 13, Palette.Dim);
             if (login) { if (Ui.Button(cb, "Claim", Ui.Kind.Primary, 14)) ClaimCalendarNow(); }
-            else DonePlate(cb, "Claimed");
+            else DonePlate(cb, "Claimed", true);
             if (Ui.Button(new Rect(r.x, r.y, cb.x - 4 - r.x, r.height), "", Ui.Kind.Ghost)) OpenCalendar();
         }
 
@@ -268,8 +273,11 @@ namespace Sigilbound.Client
                 return;
             }
             var list = new Rect(inner.x, r.y + 40, inner.width, Mathf.Max(0, inner.yMax - r.y - 40));
-            float contentH = DailyQuests.Length * UiLayout.QuestRowH, bw = 78, bh = Mathf.Max(44, Ui.Tap) - 2;
-            bool scroll = contentH > list.height + 14;   // the full-height card (QuestsH) never scrolls
+            // Each state's plate sits on its own row with a gap (build 715: 42-unit plates on 47-unit rows touched and read as
+            // one grey slab); the Claim button's tap area still reaches Ui.Tap (Ui.HitRect).
+            float contentH = DailyQuests.Length * UiLayout.QuestRowH, bw = 78, bh = UiLayout.QuestRowH - UiLayout.QuestPlateGap;
+            // Scrolls (with the fade) as soon as a row would be cut: build 715 cut the last row by up to 14 units.
+            bool scroll = contentH > list.height + 0.5f;
             if (scroll) _questScroll = Scroller.Begin(list, _questScroll, contentH);
             float ox = scroll ? 0 : list.x, qy = scroll ? 0 : list.y, lw = list.width;
             foreach (var q in DailyQuests)
@@ -281,8 +289,8 @@ namespace Sigilbound.Client
                 Ui.Text(new Rect(ox + 4, qy + 28, tw, 18), $"{p}/{q.Goal} · {q.Reward}", 12, Palette.Dim);
                 // Claim is the only gold button; progress and Done sit on grey plates (they looked like Claim buttons).
                 var qb = new Rect(ox + lw - bw - 2, qy + 24 - bh / 2, bw, bh);
-                if (done && !claimed) { if (Ui.Button(qb, "Claim", Ui.Kind.Primary, 13)) { var rw = G.ClaimQuest(q.Id); if (rw != null) { Save(); Sound.I?.Play(UiAudio.RewardS); Toast("Quest complete: " + rw); } } }
-                else DonePlate(qb, claimed ? "Done" : $"{p}/{q.Goal}");
+                if (done && !claimed) { if (Ui.Button(qb, "Claim", Ui.Kind.Primary, 13)) { var rw = G.ClaimQuest(q.Id); if (rw != null) { Save(); Sound.I?.Play(UiAudio.RewardS); RewardToast("Quest complete: " + rw, rw, qb); } } }
+                else DonePlate(qb, claimed ? "Done" : $"{p}/{q.Goal}", claimed);
                 qy += UiLayout.QuestRowH;
             }
             if (scroll) { Scroller.End(); ScrollFade(list, _questScroll.y, contentH); }
@@ -312,12 +320,8 @@ namespace Sigilbound.Client
             if (Ui.Button(new Rect(r.x + half + 8, r.y, half, r.height), "How to play", Ui.Kind.Chip, 13)) ShowHelp();
         }
 
-        // A state, not a button: a grey plate with light text (Done, Claimed, "2/5").
-        static void DonePlate(Rect r, string text)
-        {
-            Ui.Round(r, Ui.DisabledPlate, Palette.Hex("#4a4650"), 8);
-            Ui.Text(r, text, 13, Ui.DisabledText, FontStyle.Bold, TextAnchor.MiddleCenter);
-        }
+        // A state, not a button (Ui.StatePlate): the painted plate, dimmed with a check when done or claimed.
+        static void DonePlate(Rect r, string text, bool done) => Ui.StatePlate(r, text, done);
 
         void ShowHelp() => InfoModal("How to play", 470, b =>
             {
@@ -547,10 +551,11 @@ namespace Sigilbound.Client
             y += tap + 8;
             Ui.TextOnArt(new Rect(Pad + 8, y, Ui.W - 48, 20), $"{Ui.ColorTag(Ui.Stars(h.stars), Palette.Gold)}   {Tag(t)}   Power {Ui.ColorTag(Ui.Fmt(st.Power), Palette.Gold)}", 13, Palette.Text, FontStyle.Normal, TextAnchor.MiddleLeft);
             // The hero stands here in 3D (App.UpdateHeroViewer: drag to spin, tap to attack); the hint sits under their feet and
-            // above the Level panel, with a gap.
-            _heroBox = Ui.Landscape ? (Vector4?)null : NdcBox(Ui.Safe.x + 8, area.y + y + 24, Ui.Safe.xMax - 8, area.y + y + stage - 28);
+            // above the Level panel, with a gap. HeroHintGap (stage 15 QA S4-1): the panel's painted frame reaches about 7 units
+            // above its rect, so the hint ends HeroHintGap above the panel, not 8 (it sat on the frame's top edge).
+            _heroBox = Ui.Landscape ? (Vector4?)null : NdcBox(Ui.Safe.x + 8, area.y + y + 24, Ui.Safe.xMax - 8, area.y + y + stage - 22 - UiLayout.HeroHintGap);
             y += stage;
-            if (!ShotNoHints) Ui.Text(new Rect(Pad, y - 24, Ui.W - 32, 16), "Drag to spin · tap to attack", 11, Palette.Dim, FontStyle.Normal, TextAnchor.MiddleCenter);
+            if (!ShotNoHints) Ui.Text(new Rect(Pad, y - 16 - UiLayout.HeroHintGap, Ui.W - 32, 16), "Drag to spin · tap to attack", 11, Palette.Dim, FontStyle.Normal, TextAnchor.MiddleCenter);
             if (!string.IsNullOrEmpty(t.Dedication)) // owner request: Gloam Barrowgate is dedicated to Sam Kieth
             { Ui.Text(new Rect(Pad, y, Ui.W - 32, 18), "Dedicated to " + t.Dedication, 12, Palette.Gold, FontStyle.Italic, TextAnchor.MiddleCenter); y += 22; }
 
@@ -730,7 +735,7 @@ namespace Sigilbound.Client
             Save();
             TelemetryHooks.Summon(s.ToString(), res.Select(h => Hero(h.id).Rarity));
             var best = res.Max(h => Hero(h.id).Rarity);
-            // The best rarity's reveal fanfare (Core/RevealAudio): one cue, so a 10-pull never stacks into noise (L265).
+            // The best rarity's reveal fanfare (Core/RevealAudio): one cue, so a 10-pull never stacks into noise (L273).
             Sound.I?.Reveal(best);
             Vfx.I.Burst(new Vector3(0, 1.2f, 0.6f), Palette.Rarity(best), true);
             if (best >= Rarity.Epic) Vfx.I.Shake(0.15f);

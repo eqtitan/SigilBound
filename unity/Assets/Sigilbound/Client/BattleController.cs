@@ -1124,6 +1124,7 @@ namespace Sigilbound.Client
             string where = Game.OrchardLabel(k);
             if (_b.Result != BattleResult.Victory)
             {
+                if (ClimbResult(false, null, 0, null)) return;   // Auto Climb: a loss ends it with its summary
                 ShowResults(Words.Defeat, new ResultsSpec { Where = where, LoseText = "The Orchard's fire runs hot. Level up, upgrade gear and try again." }
                     .Add(Words.BackTo("Orchard"), UiRole.Secondary, () => End(ScreenId.Orchard))
                     .Add(Words.Retry, UiRole.Primary, () => { App.CloseModal(); Begin(BattleSpec.ForOrchard(k)); }));
@@ -1132,6 +1133,7 @@ namespace Sigilbound.Client
             var res = G.CompleteOrchard(k); App.Save();
             if (res == null) { End(ScreenId.Orchard); return; }
             App.PushProfile();
+            if (ClimbResult(true, res.Reward, res.Gear != null ? 1 : 0, res.LevelUps)) return;   // Auto Climb: the summary, or a countdown on the results
             int next = k + 1; bool canNext = G.OrchardStageOpen(next);
             var spec = new ResultsSpec { Win = true, Mvp = true, Where = where, Reward = res.Reward, First = res.FirstClear,
                 FirstText = G.CanBuildMythical ? "100 Mythical Seeds! Awaken her in the Orchard." : $"First clear: a Mythical Seed ({G.Orchard.seeds}/{Game.SeedsToBuild})", Ups = UpsOf(res.LevelUps) };

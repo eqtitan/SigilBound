@@ -42,407 +42,407 @@
   "overUntilRemodel": {
     "amber": {
       "tris": 24999,
-      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L278)"
+      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L286)"
     },
     "briar": {
       "tris": 24992,
-      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L278)"
+      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L286)"
     },
     "dorian": {
       "tris": 24999,
-      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L278)"
+      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L286)"
     },
     "dunstan": {
       "tris": 25000,
-      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L278)"
+      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L286)"
     },
     "edric": {
       "tris": 25000,
-      "why": "owner 2026-12-05 (trim sheets; lead: fix the root cause): left whole until remodel; an inner shell pokes through in the offline piece-change check with the current trim and with the layer lock (L276)"
+      "why": "owner 2026-12-05 (trim sheets; lead: fix the root cause): left whole until remodel; an inner shell pokes through in the offline piece-change check with the current trim and with the layer lock (L284)"
     },
     "emeric": {
       "tris": 24999,
-      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L278)"
+      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L286)"
     },
     "gorrum": {
       "tris": 25000,
-      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L278)"
+      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L286)"
     },
     "grimsby": {
       "tris": 24964,
-      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L278)"
+      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L286)"
     },
     "hale": {
       "tris": 25000,
-      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L278)"
+      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L286)"
     },
     "ivo": {
       "tris": 25000,
-      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L278)"
+      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L286)"
     },
     "kestrel": {
       "tris": 24964,
-      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L278)"
+      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L286)"
     },
     "linnet": {
       "tris": 24999,
-      "why": "owner 2026-12-04: left whole until remodel; trimmed (19k) it read still 231 -> 314 in game (run 47375456699 vs untrimmed 47358146078), more welded vertices that don't move (L275)"
+      "why": "owner 2026-12-04: left whole until remodel; trimmed (19k) it read still 231 -> 314 in game (run 47375456699 vs untrimmed 47358146078), more welded vertices that don't move (L283)"
     },
     "marisol": {
       "tris": 24999,
-      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L278)"
+      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L286)"
     },
     "nyx": {
       "tris": 25000,
-      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L278)"
+      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L286)"
     },
     "pike": {
       "tris": 25000,
-      "why": "owner 2026-12-05 (trim sheets): left whole until remodel; with the layer lock (run 47552725332) the forearm skin showed through the back of the right sleeve in game, a patch the offline check didn't flag (L277)"
+      "why": "owner 2026-12-05 (trim sheets): left whole until remodel; with the layer lock (run 47552725332) the forearm skin showed through the back of the right sleeve in game, a patch the offline check didn't flag (L285)"
     },
     "rhosyn": {
       "tris": 25000,
-      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L278)"
+      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L286)"
     },
     "saoirse": {
       "tris": 25000,
-      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L278)"
+      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L286)"
     },
     "sienna": {
       "tris": 25000,
-      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L278)"
+      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L286)"
     },
     "silas": {
       "tris": 25000,
-      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L278)"
+      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L286)"
     },
     "sorrel": {
       "tris": 25000,
-      "why": "owner 2026-12-05 (trim sheets; lead: fix the root cause): left whole until remodel; an inner shell pokes through in the offline piece-change check with the current trim and with the layer lock (L276)"
+      "why": "owner 2026-12-05 (trim sheets; lead: fix the root cause): left whole until remodel; an inner shell pokes through in the offline piece-change check with the current trim and with the layer lock (L284)"
     },
     "tamsin": {
       "tris": 25000,
-      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L278)"
+      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L286)"
     },
     "tobias": {
       "tris": 24999,
-      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L278)"
+      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L286)"
     },
     "vesper": {
       "tris": 25000,
-      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L278)"
+      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L286)"
     },
     "wynn": {
       "tris": 25000,
-      "why": "owner 2026-12-05 (trim sheets): left whole until regen-a's rebuilt Wynn (claude/regen-a-5be3d7, 14.9k, inside the Rare band) replaces this mesh; drop this entry when it lands. Trimmed, his hair at the back of the head let the shell underneath through (L276, L277)"
+      "why": "owner 2026-12-05 (trim sheets): left whole until regen-a's rebuilt Wynn (claude/regen-a-5be3d7, 14.9k, inside the Rare band) replaces this mesh; drop this entry when it lands. Trimmed, his hair at the back of the head let the shell underneath through (L284, L285)"
     },
     "ansel": {
       "tris": 24999,
-      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L278)"
+      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L286)"
     },
     "corwin": {
       "tris": 24999,
-      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L278)"
+      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L286)"
     },
     "lumen": {
       "tris": 25000,
-      "why": "owner 2026-12-05 (trim sheets; lead: fix the root cause): left whole until remodel; an inner shell pokes through in the offline piece-change check with the current trim and with the layer lock (L276)"
+      "why": "owner 2026-12-05 (trim sheets; lead: fix the root cause): left whole until remodel; an inner shell pokes through in the offline piece-change check with the current trim and with the layer lock (L284)"
     },
     "mabon": {
       "tris": 24999,
-      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L278)"
+      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L286)"
     },
     "mungo": {
       "tris": 23648,
-      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L278)"
+      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L286)"
     },
     "orla": {
       "tris": 25000,
-      "why": "owner 2026-12-04: left whole until remodel; a trim to the band stretches it offline (area 935 -> 1358) and drops its LOD2 (L275)"
+      "why": "owner 2026-12-04: left whole until remodel; a trim to the band stretches it offline (area 935 -> 1358) and drops its LOD2 (L283)"
     },
     "velka": {
       "tris": 25000,
-      "why": "owner 2026-12-04: left whole until remodel; a trim to the band stretches it offline (area 1695 -> 2346) and drops its LOD2 (L275)"
+      "why": "owner 2026-12-04: left whole until remodel; a trim to the band stretches it offline (area 1695 -> 2346) and drops its LOD2 (L283)"
     },
     "rhea": {
       "tris": 25000,
-      "why": "owner 2026-12-04: left whole until remodel; a trim to the band floats more vertices offline (24 -> 72) (L275)"
+      "why": "owner 2026-12-04: left whole until remodel; a trim to the band floats more vertices offline (24 -> 72) (L283)"
     },
     "clover": {
       "tris": 22020,
-      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L278)"
+      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L286)"
     },
     "hettie": {
       "tris": 23230,
-      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L278)"
+      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L286)"
     },
     "isla": {
       "tris": 23254,
-      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L278)"
+      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L286)"
     },
     "pernille": {
       "tris": 22842,
-      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L278)"
+      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L286)"
     },
     "abel": {
       "tris": 24315,
-      "why": "owner 2026-12-05 (trim sheets: check heroes with Dulcie's apron): left whole until remodel; trimmed (19k) the apron loses its curve and creases in the Sword_Attack frame offline, Dulcie's fault in a milder form (L276)"
+      "why": "owner 2026-12-05 (trim sheets: check heroes with Dulcie's apron): left whole until remodel; trimmed (19k) the apron loses its curve and creases in the Sword_Attack frame offline, Dulcie's fault in a milder form (L284)"
     },
     "bram": {
       "tris": 25000,
-      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L278)"
+      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L286)"
     },
     "cole": {
       "tris": 25000,
-      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L278)"
+      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L286)"
     },
     "dace": {
       "tris": 24999,
-      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L278)"
+      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L286)"
     },
     "drift": {
       "tris": 24436,
-      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L278)"
+      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L286)"
     },
     "dulcie": {
       "tris": 24836,
-      "why": "owner 2026-12-05 (trim sheets): left whole until remodel; trimmed (15k) the apron turned into a flat wedge with a hard crease and the hem hanging free in game; the apron is flat in the bind pose and only curves through its skin weights, and offline it stays wedge-shaped even at 20k (L276)"
+      "why": "owner 2026-12-05 (trim sheets): left whole until remodel; trimmed (15k) the apron turned into a flat wedge with a hard crease and the hem hanging free in game; the apron is flat in the bind pose and only curves through its skin weights, and offline it stays wedge-shaped even at 20k (L284)"
     },
     "greta": {
       "tris": 24999,
-      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L278)"
+      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L286)"
     },
     "hobb": {
       "tris": 24999,
-      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L278)"
+      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L286)"
     },
     "hollis": {
       "tris": 25000,
-      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L278)"
+      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L286)"
     },
     "jory": {
       "tris": 24999,
-      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L278)"
+      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L286)"
     },
     "kettle": {
       "tris": 25000,
-      "why": "owner 2026-12-05 (card trim-decision): untrimmed, main's model; held out of remodel wave 1 until his remodel matches his portrait (hero-remodel-b). Drop this entry when that remodel lands in band (L278)"
+      "why": "owner 2026-12-05 (card trim-decision): untrimmed, main's model; held out of remodel wave 1 until his remodel matches his portrait (hero-remodel-b). Drop this entry when that remodel lands in band (L286)"
     },
     "loam": {
       "tris": 24999,
-      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L278)"
+      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L286)"
     },
     "merrit": {
       "tris": 25000,
-      "why": "owner 2026-12-05 (trim sheets, Commons re-shoot 47520466023/47520469538): left whole until remodel; trimmed (20k) two dark marks on the gold band at the back of the head, a shell underneath poking through (L276)"
+      "why": "owner 2026-12-05 (trim sheets, Commons re-shoot 47520466023/47520469538): left whole until remodel; trimmed (20k) two dark marks on the gold band at the back of the head, a shell underneath poking through (L284)"
     },
     "morag": {
       "tris": 24170,
-      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L278)"
+      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L286)"
     },
     "perrin": {
       "tris": 25000,
-      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L278)"
+      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L286)"
     },
     "ronan": {
       "tris": 25000,
-      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L278)"
+      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L286)"
     },
     "sprig": {
       "tris": 25000,
-      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L278)"
+      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L286)"
     },
     "tallow": {
       "tris": 25000,
-      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L278)"
+      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L286)"
     },
     "tilly": {
       "tris": 24999,
-      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L278)"
+      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L286)"
     },
     "ambrose": {
       "tris": 24999,
-      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L278)"
+      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L286)"
     },
     "brann": {
       "tris": 24784,
-      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L278)"
+      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L286)"
     },
     "calder": {
       "tris": 24964,
-      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L278)"
+      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L286)"
     },
     "cinder": {
       "tris": 25000,
-      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L278)"
+      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L286)"
     },
     "elowen": {
       "tris": 25000,
-      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L278)"
+      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L286)"
     },
     "faelan": {
       "tris": 25000,
-      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L278)"
+      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L286)"
     },
     "hendrick": {
       "tris": 24999,
-      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L278)"
+      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L286)"
     },
     "kaito": {
       "tris": 24999,
-      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L278)"
+      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L286)"
     },
     "kasimir": {
       "tris": 25000,
-      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L278)"
+      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L286)"
     },
     "liora": {
       "tris": 25000,
-      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L278)"
+      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L286)"
     },
     "lucan": {
       "tris": 25000,
-      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L278)"
+      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L286)"
     },
     "malachar": {
       "tris": 24999,
-      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L278)"
+      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L286)"
     },
     "oswin": {
       "tris": 25000,
-      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L278)"
+      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L286)"
     },
     "rowan": {
       "tris": 25000,
-      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L278)"
+      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L286)"
     },
     "thrain": {
       "tris": 25000,
-      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L278)"
+      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L286)"
     },
     "umbra": {
       "tris": 25000,
-      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L278)"
+      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L286)"
     },
     "wendel": {
       "tris": 24999,
-      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L278)"
+      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L286)"
     },
     "ysra": {
       "tris": 25000,
-      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L278)"
+      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L286)"
     },
     "quill": {
       "tris": 24073,
-      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L278)"
+      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L286)"
     },
     "corvan": {
       "tris": 24999,
-      "why": "owner 2026-12-05 (trim sheets): left whole until remodel; trimmed (14.7k) it showed dark jagged marks in the white hair at the back of the head in game, and offline they stay even at 21k (L276)"
+      "why": "owner 2026-12-05 (trim sheets): left whole until remodel; trimmed (14.7k) it showed dark jagged marks in the white hair at the back of the head in game, and offline they stay even at 21k (L284)"
     },
     "agathe": {
       "tris": 24999,
-      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L278)"
+      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L286)"
     },
     "nerys": {
       "tris": 22830,
-      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L278)"
+      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L286)"
     },
     "ember": {
       "tris": 24964,
-      "why": "owner 2026-12-05 (trim sheets; lead: fix the root cause): left whole until remodel; an inner shell pokes through in the offline piece-change check with the current trim and with the layer lock (L276)"
+      "why": "owner 2026-12-05 (trim sheets; lead: fix the root cause): left whole until remodel; an inner shell pokes through in the offline piece-change check with the current trim and with the layer lock (L284)"
     },
     "juno": {
       "tris": 24999,
-      "why": "owner 2026-12-05 (trim sheets; lead: fix the root cause): left whole until remodel; an inner shell pokes through in the offline piece-change check with the current trim and with the layer lock (L276)"
+      "why": "owner 2026-12-05 (trim sheets; lead: fix the root cause): left whole until remodel; an inner shell pokes through in the offline piece-change check with the current trim and with the layer lock (L284)"
     },
     "vaelith": {
       "tris": 25000,
-      "why": "owner 2026-12-05 (card trim-decision): Vaelith untrimmed, a dark dot on the back of her hair cap in game at a 4% trim; owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L278)"
+      "why": "owner 2026-12-05 (card trim-decision): Vaelith untrimmed, a dark dot on the back of her hair cap in game at a 4% trim; owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L286)"
     },
     "rook": {
       "tris": 12369,
-      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L278)"
+      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L286)"
     },
     "brannoc": {
       "tris": 12411,
-      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L278)"
+      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L286)"
     },
     "perpetua": {
       "tris": 15439,
-      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L278)"
+      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L286)"
     },
     "benedict": {
       "tris": 17052,
-      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L278)"
+      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L286)"
     },
     "lazlo": {
       "tris": 16809,
-      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L278)"
+      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L286)"
     },
     "aurelia": {
       "tris": 24999,
-      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L278)"
+      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L286)"
     },
     "auren": {
       "tris": 24999,
-      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L278)"
+      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L286)"
     },
     "fabian": {
       "tris": 24999,
-      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L278)"
+      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L286)"
     },
     "gideon": {
       "tris": 24999,
-      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L278)"
+      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L286)"
     },
     "hilde": {
       "tris": 24999,
-      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L278)"
+      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L286)"
     },
     "ignis": {
       "tris": 25000,
-      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L278)"
+      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L286)"
     },
     "imogen": {
       "tris": 25000,
-      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L278)"
+      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L286)"
     },
     "kaija": {
       "tris": 25000,
-      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L278)"
+      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L286)"
     },
     "lyra": {
       "tris": 25000,
-      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L278)"
+      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L286)"
     },
     "oriel": {
       "tris": 25000,
-      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L278)"
+      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L286)"
     },
     "ottavia": {
       "tris": 24999,
-      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L278)"
+      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L286)"
     },
     "sable": {
       "tris": 24999,
-      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L278)"
+      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L286)"
     },
     "selene": {
       "tris": 25000,
-      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L278)"
+      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L286)"
     },
     "thessaly": {
       "tris": 24999,
-      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L278)"
+      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L286)"
     },
     "tindra": {
       "tris": 24999,
-      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L278)"
+      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L286)"
     },
     "solenne": {
       "tris": 24999,
-      "why": "owner 2026-12-05 (card trim-decision; Legendary proof set 47574416251/47574421400): untrimmed, a dark fleck on the pale upper-arm sleeve in game at a 6% trim (L278)"
+      "why": "owner 2026-12-05 (card trim-decision; Legendary proof set 47574416251/47574421400): untrimmed, a dark fleck on the pale upper-arm sleeve in game at a 6% trim (L286)"
     }
   },
   "trim": 0.98,

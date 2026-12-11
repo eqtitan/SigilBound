@@ -152,8 +152,15 @@ static class PerfBudgetTests
               "perf budgets: ShotsMode checks every SBBUDGET line and logs SBOVER for each broken limit");
         check(shots.Contains("draws={Rc(_recDraws)}") && shots.Contains("\"Draw Calls Count\"") && shots.Contains("scenery={scenery}"), "perf budgets: SBBUDGET carries scenery triangles and the render counters");
         check((shots.Contains("PerfBudgets.FrameCostLine(\"night-lights\"") || shots.Contains("PerfBudgets.FrameCostLine(\"battle-lighting\"")) && shots.Contains("SBBUDGETS checked="), "perf budgets: the night/lighting tour logs its frame cost (night-lights, or battle-lighting after #111), and every tour ends with an SBBUDGETS summary");
+        {
+            // Stage 16 candidate SBOVER (boss-heal-staged 214 renderers over High's 200): the staged heal was measured on top of
+            // the hits' leftover numbers. It is now staged on a clear screen, so only what it stages is counted.
+            int sh = shots.IndexOf("if (!healSeen && Battle.InProgress)", StringComparison.Ordinal), st = sh < 0 ? -1 : shots.IndexOf("Battle.StageHeals();", sh, StringComparison.Ordinal);
+            int cl = sh < 0 ? -1 : shots.IndexOf("Vfx.I.ClearNumbers();", sh, StringComparison.Ordinal);
+            check(sh > 0 && cl > sh && st > cl, "perf budgets: the boss-heal tour stages its heal only after the earlier numbers have cleared");
+        }
         var repo = Path.GetDirectoryName(root);
-        var smoke = Path.Combine(repo ?? "", "tools", "unity-smoke-check.sh");
+        var smoke =Path.Combine(repo ?? "", "tools", "unity-smoke-check.sh");
         if (File.Exists(smoke))
         {
             var sh = File.ReadAllText(smoke);

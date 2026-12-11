@@ -29,7 +29,11 @@ namespace Sigilbound.Client
             return l;
         }
 
-        float _pull;            // metres the camera has backed off for a real model at the edge
+        float _pull;            // metres the camera has backed off for a real model at the edge (the target)
+        // The camera eases to _pull over about PullEaseSeconds instead of hopping (stage 16 QA: 0.96 to 1.32 m in one frame on
+        // 20:9 portrait). The edge check measures at the target (_pullAtTarget) so the gate still sees the corrected view.
+        float _pullShown, _pullSpeed; bool _pullAtTarget;
+        public const float PullEaseSeconds = 0.3f;
         float _lineAspect;      // the aspect the view was worked out for
         CamView _lineView;
         // The battle's camera for this aspect (Arena.FrameBattle asks for it, and again when the screen turns).
@@ -38,7 +42,7 @@ namespace Sigilbound.Client
             if (_b == null) return (Vector3.zero, Vector3.forward, 30f);
             if (Mathf.Abs(aspect - _lineAspect) > 0.01f || _lineView.Fov <= 0)
             {
-                _lineAspect = aspect; _pull = 0;
+                _lineAspect = aspect; _pull = 0; _pullShown = 0;
                 if (IsTitan)
                 {
                     var widths = new List<double>(_b.Allies.Count); foreach (var u in _b.Allies) widths.Add(UnitWidth(u));
@@ -53,7 +57,7 @@ namespace Sigilbound.Client
                     _lineView = BattleLine.View(LineOf(_b.Allies), waves, aspect);
                 }
             }
-            var v = BattleLine.Pulled(_lineView, _pull);
+            var v = BattleLine.Pulled(_lineView, _pullAtTarget ? _pull : _pullShown);
             return (Arena.ToUnity(v.Eye), Arena.ToUnity(v.Target), (float)v.Fov);
         }
 
@@ -177,7 +181,42 @@ namespace Sigilbound.Client
                     if (r != null && r.enabled && (r is SkinnedMeshRenderer || r is MeshRenderer)) top = Mathf.Max(top, Mathf.Min(r.bounds.max.y, cap));
             }
             var t = new Vector3(feet.x, top, feet.z);
-            return ScreenBox(cam, feet - side * hw, feet + side * hw, t - side * hw, t + side * hw, out _);
+            var box = ScreenBox(cam, feet - side * hw, feet + side * hw, t - side * hw, t + side * hw, out _);
+            // The real model, not a standard box (stage 15 QA S3-1: the front-right ally's hem and turn ring ran off the bottom
+            // in every landscape shape while atEdge read 0; build 715: Ulfgar's axe and cape ran off the left). The renderers'
+            // bounds, each corner at most Reach x line-up width from the feet across and in depth (a loose skinned AABB or a
+            // stray effect must not push the camera back for nothing), widen the box on every side; in landscape the turn
+            // ring's footprint (BattleLine.FootDepth toward and away from the camera) counts too.
+            float wu = Mathf.Max(1f, (float)Creatures.LineupWidth(u.Template.Id)) * (u.Boss ? (float)BattleLayout.BossWidth : 1f);
+            float reach = (float)BattleLine.TitanReach * wu;
+            var depth = Vector3.Cross(side, Vector3.up).normalized;
+            float x0 = box.X, x1 = box.X + box.W, y0 = box.Y, y1 = box.Y + box.H;
+            void Grow(PlateBox g) { x0 = Mathf.Min(x0, g.X); x1 = Mathf.Max(x1, g.X + g.W); y0 = Mathf.Min(y0, g.Y); y1 = Mathf.Max(y1, g.Y + g.H); }
+            if (v.Model != null && _rends.TryGetValue(v, out var rr) && rr != null)
+            {
+                float lo = 0, hi = 0, near = 0, far = 0;
+                foreach (var r in rr)
+                {
+                    if (r == null || !r.enabled || !(r is SkinnedMeshRenderer || r is MeshRenderer)) continue;
+                    var b = r.bounds;
+                    for (int c = 0; c < 4; c++)
+                    {
+                        var p = new Vector3((c & 1) == 0 ? b.min.x : b.max.x, feet.y, (c & 2) == 0 ? b.min.z : b.max.z) - feet;
+                        float d = Vector3.Dot(p, side), e = Vector3.Dot(p, depth);
+                        lo = Mathf.Min(lo, Mathf.Max(-reach, d)); hi = Mathf.Max(hi, Mathf.Min(reach, d));
+                        near = Mathf.Min(near, Mathf.Max(-reach, e)); far = Mathf.Max(far, Mathf.Min(reach, e));
+                    }
+                }
+                float mid = (feet.y + top) / 2;
+                Grow(ScreenBox(cam, feet + side * lo + Vector3.up * (mid - feet.y), feet + side * hi + Vector3.up * (mid - feet.y), t + side * lo, t + side * hi, out _));
+                if (!IsTitan) Grow(ScreenBox(cam, feet + depth * near, feet + depth * far, feet + depth * near, feet + depth * far, out _));
+            }
+            if (!IsTitan && Ui.Landscape)
+            {
+                float fd = (float)BattleLine.FootDepth * (u.Boss ? (float)BattleLayout.BossWidth : 1f);
+                Grow(ScreenBox(cam, feet - depth * fd, feet + depth * fd, feet - depth * fd, feet + depth * fd, out _));
+            }
+            return new PlateBox(x0, y0, x1 - x0, y1 - y0);
         }
 
         // Lays out, measures and draws one bar per living unit. hudBottom: the slim HUD's bottom (bars stay under it).
@@ -214,6 +253,7 @@ namespace Sigilbound.Client
                 DrawBar(_barUnits[i].u, _barUnits[i].v, Ui.ToRect(_bars[i]), manual, manual && targets.Contains(_barUnits[i].u), cam);
         }
 
+        static readonly Color ShieldFill = new Color(0.78f, 0.9f, 1f, 0.72f), ShieldEdge = new Color(1f, 1f, 1f, 0.95f);   // the HP-bar shield overlay
         static readonly Color TargetAlly = new Color(0.36f, 0.82f, 0.48f, 0.8f), TargetFoe = new Color(1f, 0.35f, 0.35f, 0.85f);
         static readonly Color BossGlow = new Color(1f, 0.62f, 0.3f, 0.38f);   // a soft warm ground glow under the boss
         static readonly Color TurnRing = new Color(0.72f, 0.9f, 1f, 0.85f);   // soft cool white: not the Light element's yellow
@@ -258,11 +298,9 @@ namespace Sigilbound.Client
                 float frac = _bodies[i].H / Ui.H / (u.Boss ? (float)BattleLayout.BossWidth : 1f);
                 r.MinHero = Mathf.Min((float)r.MinHero, frac);
                 if (u.Ally) r.MinAlly = Mathf.Min((float)r.MinAlly, frac); else r.MinFoe = Mathf.Min((float)r.MinFoe, frac);
-                if (!edges) continue;
-                bool home = (v.transform.position - v.Home).sqrMagnitude < 0.01f;
-                bool at = LayoutRules.AtEdge(Extent(u, v, cam, side), Ui.Safe.x, Ui.Safe.xMax, Ui.Safe.yMax, !IsTitan);
-                if (at && home) { r.AtEdge++; pullFor++; }
             }
+            if (edges && !_cinema) { _pullAtTarget = true; App.Arena.Reframe(); }   // measure where the camera is heading
+            if (edges) pullFor = EdgeCount(cam, side);
             if (!edges) r.AtEdge = Layout.AtEdge;
             var vfx = Vfx.I;
             if (vfx != null)
@@ -278,16 +316,64 @@ namespace Sigilbound.Client
                 vfx.KeepOffBars();   // numbers its bar moved onto are placed again before the count (L163)
                 r.Orphans = vfx.Orphans(); r.NumbersOnBars = vfx.NumbersOnStillBars();
                 vfx.TopPx = hudBottom * s;
+                vfx.UnitPx = UnitPxAt;
             }
-            Layout = r; LayoutSettled = settled;
-            // Back the camera off a little per frame until every unit standing at its spot is fully on screen (models loaded).
-            if ((settled || Time.time - _tGame0 > 4f) && pullFor > 0 && _pull < BattleLine.MaxPull && !_cinema)   // a model that never loads must not stop it (B9)
-            {
-                // The Titan's view backs off too (it never moved: candidate 2 logged pulled=0.00m with heroes at its sides).
-                _pull += (float)BattleLine.PullStep;
-                App.Arena.Reframe();
-            }
+            LayoutSettled = settled;
+            // Back the camera off until every unit standing at its spot is fully on screen (models loaded): step by step on
+            // this measuring frame, re-measuring each step, so the edge is cleared at once and atEdge reports what is left
+            // after the correction. It used to take one step per measure (4 a second) and record the count from before
+            // that step, so a real-bounds edge (a cape or weapon swinging past the side) showed for a second and the
+            // stage 16 candidate's shots caught it (atEdge=1 at pulled=0.36 m, 2000x923; 1.08 m, 1080x2520).
+            // The Titan's view backs off too (it never moved: candidate 2 logged pulled=0.00m with heroes at its sides).
+            if (edges && (settled || Time.time - _tGame0 > 4f) && !_cinema)   // a model that never loads must not stop it (B9)
+                for (int step = 0; pullFor > 0 && _pull < BattleLine.MaxPull && step < BattleLine.PullStepsPerMeasure; step++)
+                {
+                    _pull += (float)BattleLine.PullStep;
+                    App.Arena.Reframe();
+                    pullFor = EdgeCount(cam, side);
+                    _pullSpeed = Mathf.Max(0.5f, (_pull - _pullShown) / PullEaseSeconds);
+                }
+            if (_pullAtTarget) { _pullAtTarget = false; App.Arena.Reframe(); }
+            if (edges) r.AtEdge = pullFor;
+            EasePull();
+            Layout = r;
             for (int i = _pops.Count - 1; i >= 0; i--) if (Time.time - _pops[i].t > PopTime) _pops.RemoveAt(i);
+        }
+
+        // The screen height (px) of the unit whose number anchor is nearest the given point (numbers are capped by it, Vfx).
+        float UnitPxAt(Vector3 anchor)
+        {
+            float best = 4f, px = 0;   // within 2 m of a unit's anchor, else unknown
+            for (int i = 0; i < _barUnits.Count && i < _bodies.Count; i++)
+            {
+                var (u, v) = _barUnits[i];
+                if (v == null) continue;
+                float d = (LineNumberAnchor(u, v) - anchor).sqrMagnitude;
+                if (d < best) { best = d; px = _bodies[i].H * Ui.Scale; }
+            }
+            return px;
+        }
+
+        // The shown camera moves toward the target pull at the speed set when the target last grew (about 0.3 s).
+        void EasePull()
+        {
+            if (_cinema || Mathf.Approximately(_pullShown, _pull)) return;
+            _pullShown = Mathf.MoveTowards(_pullShown, _pull, Mathf.Max(0.5f, _pullSpeed) * Time.unscaledDeltaTime);
+            App.Arena.Reframe();
+        }
+
+        // Units standing at their spots whose drawn extent (renderer bounds, ring) touches the screen's sides or bottom.
+        int EdgeCount(Camera cam, Vector3 side)
+        {
+            int n = 0;
+            for (int i = 0; i < _barUnits.Count; i++)
+            {
+                var (u, v) = _barUnits[i];
+                if (u.Titan || v == null || v.Hero == null) continue;
+                bool home = (v.transform.position - v.Home).sqrMagnitude < 0.01f;
+                if (home && LayoutRules.AtEdge(Extent(u, v, cam, side), Ui.Safe.x, Ui.Safe.xMax, Ui.Safe.yMax, !IsTitan)) n++;
+            }
+            return n;
         }
 
         void DrawBar(Unit u, CharacterView v, Rect r, bool manual, bool target, Camera cam)
@@ -320,18 +406,10 @@ namespace Sigilbound.Client
                     rightEnd = ir.x - 2;
                 }
             }
-            // A shield: a shield icon and its value at the right end of the icon row (no floating "Shield" text).
-            var shv = u.Shield;
-            if (shv != null && shv.Val > 0)
-            {
-                string sv = Ui.Fmt(shv.Val);
-                _gc.text = sv; float tw = Ui.Label(11, null, FontStyle.Bold).CalcSize(_gc).x;
-                var sr = new Rect(rightEnd - tw - iS - 8, iy - 1, tw + iS + 8, iS + 2);
-                Ui.Round(sr, new Color(0.05f, 0.08f, 0.14f, 0.88f), new Color(0.6f, 0.85f, 1f), 3);
-                Icons.Draw(new Rect(sr.x + 2, sr.y + 1, iS, iS), Icon.Shield, new Color(0.75f, 0.9f, 1f));
-                Ui.Text(new Rect(sr.x + iS + 3, sr.y, tw + 4, sr.height), sv, 11, new Color(0.85f, 0.94f, 1f), FontStyle.Bold, TextAnchor.MiddleLeft);
-                rightEnd = sr.x - 2;
-            }
+            // A shield is an overlay on the HP bar (below), sized by its amount; no value chip in the icon row (owner, build
+            // 715 review: "see at a glance how big the shield is"). Holding the bar says its value with the effects.
+            var kinds = StatusIcons.Group(u.Effects);
+            Ui.Hint(r, StatusIcons.HoldLine(u.Shield != null ? u.Shield.Val : 0, kinds));
             float iconsX = r.x + bS + 2;
             // A two-form hero's form (ASHMIRA_FORMS.md) as the first chip of the icon row: a green leaf dot in form 1, a flame
             // dot with the turns left in form 2. It sat on the level badge's corner and covered the level (stage 12 art gate).
@@ -356,27 +434,31 @@ namespace Sigilbound.Client
                 Ui.Text(new Rect(iconsX, iy - 2, Mathf.Max(20, rightEnd - iconsX), iS + 4), u.Ally ? u.Template.ShortName : u.Name, 11, Palette.Text, FontStyle.Bold, TextAnchor.MiddleLeft);
             else if (u.Effects.Count > 0 && !(u.Effects.Count == 1 && u.Effects[0].Type == FxType.Form))
             {
-                // Up to three status icons (buffs first), "+N" when there are more; a fresh one pops.
-                int shown = 0, more = 0, total = 0;
-                foreach (var e0 in u.Effects) if (e0.Type != FxType.Form) total++;
-                for (int pass = 0; pass < 2; pass++)
-                    foreach (var e in u.Effects)
+                // One icon per kind of effect (buffs first), up to StatusIcons.BarMax; the same buff stacked shows its count as a
+                // small number badge in the icon's top-right corner. No "+3" text (owner, build 715 review: "+3" read as a stat
+                // bonus). Holding the bar lists every effect (the hint over the whole bar; an icon's own hint names just it).
+                int shown = 0;
+                foreach (var (type, count) in kinds)
+                {
+                    if (shown >= StatusIcons.BarMax || iconsX + (shown + 1) * (iS + 2) > rightEnd) break;
+                    var ir = new Rect(iconsX + shown * (iS + 2), iy, iS, iS);
+                    float pop = 0; foreach (var p in _pops) if (p.u == u && p.fx == type) pop = 1 - Mathf.Clamp01((Time.time - p.t) / PopTime);
+                    if (pop > 0) ir = new Rect(ir.x - pop * 2, ir.y - pop * 2, ir.width + pop * 4, ir.height + pop * 4);
+                    Ui.Hint(ir, StatusIcons.Describe(type));
+                    // Buff or debuff by shape, not colour alone (ACCESSIBILITY_AND_L10N.md A2): buffs round, debuffs square.
+                    bool isBuff = FxDef.IsBuff(type);
+                    Ui.Round(ir, new Color(0.05f, 0.04f, 0.07f, 0.85f), isBuff ? Palette.BuffFrame : Palette.Bad, isBuff ? Mathf.RoundToInt(ir.width / 2) : 1);
+                    var tex = StatusIcons.Get(type);
+                    if (tex != null) GUI.DrawTexture(new Rect(ir.x + 1, ir.y + 1, ir.width - 2, ir.height - 2), tex, ScaleMode.ScaleToFit);
+                    if (count > 1)
                     {
-                        if (e.Type == FxType.Form || FxDef.IsBuff(e.Type) != (pass == 0)) continue;   // the form shows on the level badge
-                        // The "+N" text keeps 20 units clear before the shield chip (a "+1" ran into it: stage 12 art gate).
-                        if (shown >= 3 || iconsX + (shown + 1) * (iS + 2) > rightEnd - (shown + 1 < total ? 20 : 0)) { more++; continue; }
-                        var ir = new Rect(iconsX + shown * (iS + 2), iy, iS, iS);
-                        float pop = 0; foreach (var p in _pops) if (p.u == u && p.fx == e.Type) pop = 1 - Mathf.Clamp01((Time.time - p.t) / PopTime);
-                        if (pop > 0) ir = new Rect(ir.x - pop * 2, ir.y - pop * 2, ir.width + pop * 4, ir.height + pop * 4);
-                        Ui.Hint(ir, StatusIcons.Describe(e.Type));
-                        // Buff or debuff by shape, not colour alone (ACCESSIBILITY_AND_L10N.md A2): buffs round, debuffs square.
-                        bool isBuff = FxDef.IsBuff(e.Type);
-                        Ui.Round(ir, new Color(0.05f, 0.04f, 0.07f, 0.85f), isBuff ? Palette.BuffFrame : Palette.Bad, isBuff ? Mathf.RoundToInt(ir.width / 2) : 1);
-                        var tex = StatusIcons.Get(e.Type);
-                        if (tex != null) GUI.DrawTexture(new Rect(ir.x + 1, ir.y + 1, ir.width - 2, ir.height - 2), tex, ScaleMode.ScaleToFit);
-                        shown++;
+                        float nb = Mathf.Max(10, iS * 0.62f);
+                        var n = new Rect(ir.xMax - nb * 0.6f, ir.y - nb * 0.4f, nb, nb);
+                        Ui.Round(n, new Color(0.07f, 0.05f, 0.09f, 0.95f), isBuff ? Palette.BuffFrame : Palette.Bad, Mathf.RoundToInt(nb / 2));
+                        Ui.Text(n, NumText.Of(count), Mathf.Max(9, Mathf.RoundToInt(nb * 0.8f)), Color.white, FontStyle.Bold, TextAnchor.MiddleCenter);
                     }
-                if (more > 0) Ui.Text(new Rect(iconsX + shown * (iS + 2), iy - 1, 22, iS + 2), NumText.Plus(more), 11, Palette.Text, FontStyle.Bold, TextAnchor.MiddleLeft);
+                    shown++;
+                }
             }
             // Badge, then HP over a thin turn-meter strip (and the break meter), on one dark backing.
             var back = new Rect(r.x, by, r.width, bS);
@@ -384,7 +466,15 @@ namespace Sigilbound.Client
             var badge = new Rect(r.x, by, bS, bS);
             var ec = Palette.Element(u.El);
             Ui.Round(badge, new Color(ec.r * 0.45f, ec.g * 0.45f, ec.b * 0.45f, 1f), ec, 3);
-            Ui.Text(new Rect(badge.x - 3, badge.y, badge.width + 6, badge.height), NumText.Of(u.Level), 11, Color.white, FontStyle.Bold, TextAnchor.MiddleCenter);
+            if (boss)
+            {
+                // A boss (the Titan too) shows a bone skull on its element badge instead of the level (owner, build 715 note 9;
+                // mockup option A: keeps the element colour). Holding it still says the level.
+                float k = UnitBar.BossSkull * bS;
+                Icons.Draw(new Rect(badge.center.x - k / 2, badge.center.y - k / 2, k, k), Icon.Skull, Palette.Hex("#f4ecdc"));
+                Ui.Hint(badge, $"Boss · level {u.Level}");
+            }
+            else Ui.Text(new Rect(badge.x - 3, badge.y, badge.width + 6, badge.height), NumText.Of(u.Level), 11, Color.white, FontStyle.Bold, TextAnchor.MiddleCenter);
             // The element as a glyph, not only the badge colour (ACCESSIBILITY_AND_L10N.md A1, L164): a small round chip in the
             // icon row's free cell right above the badge (the icon row starts right of the badge column), inside the bar's box.
             var er = new Rect(badge.center.x - iS / 2, iy, iS, iS);
@@ -407,8 +497,14 @@ namespace Sigilbound.Client
             var sh = u.Shield;
             if (sh != null)
             {
+                // Past the HP fill, sized by the shield's share of max HP; a shield bigger than the missing HP lies over the end of
+                // the fill (translucent, so the HP under it still shows), with a bright top edge so it reads as a layer.
                 float sw = hp.width * Mathf.Clamp01(sh.Val / (float)u.MaxHp), sx = Mathf.Min(hp.x + hp.width * Mathf.Clamp01(frac), hp.xMax - sw);
-                GUI.DrawTexture(new Rect(sx, hp.y, sw, hp.height), Ui.Solid(new Color(0.87f, 0.91f, 1f, 0.9f)));
+                if (sw > 0.5f)
+                {
+                    GUI.DrawTexture(new Rect(sx, hp.y, sw, hp.height), Ui.Solid(ShieldFill));
+                    GUI.DrawTexture(new Rect(sx, hp.y, sw, Mathf.Max(1f, hp.height * 0.25f)), Ui.Solid(ShieldEdge));
+                }
             }
             Ui.Bar(new Rect(bx, hp.yMax + 1.5f, bw, UnitBar.TmH), (float)(u.Tm / Core.Battle.TmFull), TmGold);
             if (u.Break > 0) BreakBar(new Rect(bx, hp.yMax + 1.5f + UnitBar.TmH + 0.5f, bw, 1.5f), u.Break);
