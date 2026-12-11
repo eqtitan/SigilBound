@@ -33,7 +33,7 @@ namespace Sigilbound.Core
         };
         // Per-hero clip overrides (character TD pilot 2026-11-28): where a hero's gown, robe or prop can't follow a shared
         // clip on every frame, that hero plays a gentler one. Run replaces the move clip (alias "Run"/"Run_Back").
-        public sealed class ClipOverride { public string Idle, Run, Win; public string[] BigHit, Strike, Fidget; }
+        public sealed class ClipOverride { public string Idle, Run, Win; public string[] BigHit, Strike, Fidget, Death; }
         public static readonly Dictionary<string, ClipOverride> HdOverrides = new Dictionary<string, ClipOverride>
         {
             // full gown: the jog's knees and the kneel's trailing leg cut through the skirt; a formal walk and a head hit stay inside it
@@ -55,7 +55,8 @@ namespace Sigilbound.Core
             ["sable"] = new ClipOverride { Run = "Walk_Formal_Loop", BigHit = new[] { "Hit_Head" } },
             // Seraphine's regenerated model (regen-a 9e7ce73a): the jog's arm swing brought her bell staff's head into her face on
             // every advance (motion review, battle_l); the formal walk keeps the bell low and her legs inside the gown
-            ["seraphine"] = new ClipOverride { Run = "Walk_Formal_Loop" },
+            // and she goes down on her knees, then forward: the gown pools round her and closes over her legs (Death01 kicks a leg up and opened it to the thigh)
+            ["seraphine"] = new ClipOverride { Run = "Walk_Formal_Loop", Death = new[] { "Defeat_Slump", "Death01" } },
             ["vaelith"] = new ClipOverride { Run = "Walk_Formal_Loop", BigHit = new[] { "Hit_Head" } },
             ["rhea"] = new ClipOverride { Run = "Walk_Formal_Loop", BigHit = new[] { "Hit_Head" } },
             ["lumen"] = new ClipOverride { Run = "Walk_Formal_Loop", BigHit = new[] { "Hit_Head" } },
@@ -125,6 +126,7 @@ namespace Sigilbound.Core
             {
                 if (ov.Idle != null) { if (st.Ready == st.Idle) st.Ready = ov.Idle; st.Idle = ov.Idle; }
                 if (ov.BigHit != null) st.BigHit = ov.BigHit;
+                if (ov.Death != null) st.Death = ov.Death;   // a floor-length gown: Death01 falls on the back with one leg kicked up, which shows the inside of any gown
                 if (ov.Strike != null) st.Strike = ov.Strike;
                 if (ov.Fidget != null) st.Fidget = ov.Fidget;
                 if (ov.Win != null) { st.Win = ov.Win; st.WinSpeed = 1f; st.WinHold = false; }
