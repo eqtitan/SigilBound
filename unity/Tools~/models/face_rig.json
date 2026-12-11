@@ -2,12 +2,14 @@
   "_doc": "face-rig.mjs landmarks (PLAN step 154 tool 2), model space metres, face toward +Z (yaw turns an image-to-3D hero that faces elsewhere). eyes: each eye's centre; eye: one eye's radii; mouth: centre of the lips' line; mouthW: corner to corner; chin: lowest point of the chin. Read them off `node face-rig.mjs <id> --sheet OUT.png`, check with --check. Kit heroes built on the standard kit head share the kit values (abel, ivo); check each one. { \"none\": why } = no face to rig.",
   "abel": { "eyes": [[-0.035, 1.6975], [0.035, 1.6975]], "eye": [0.016, 0.008], "mouth": [0.0, 1.624], "mouthW": 0.056, "chin": 1.581 },
   "ivo": { "eyes": [[-0.035, 1.697], [0.035, 1.697]], "eye": [0.016, 0.008], "mouth": [0.0, 1.6255], "mouthW": 0.056, "chin": 1.582 },
-  "odo": { "eyes": [[0.018, 1.6725], [0.114, 1.6725]], "eye": [0.02, 0.008], "mouth": [0.066, 1.6085], "mouthW": 0.054, "chin": 1.5505 },
+  "odo": { "eyes": [[-0.049, 1.625], [0.044, 1.625]], "eye": [0.025, 0.012], "mouth": [-0.006, 1.548], "mouthW": 0.09, "chin": 1.46 },
   "hask": { "none": "closed helmet: only a visor slit" },
   "maelis": { "none": "shark head: the face is a fin and a jaw, not a human face; needs its own jaw rig" },
   "ashmira": { "eyes": [[-0.035, 1.695], [0.0325, 1.695]], "eye": [0.02, 0.01], "mouth": [0.0, 1.636], "mouthW": 0.042, "chin": 1.594 },
   "wynn": { "eyes": [[-0.031, 1.743], [0.031, 1.739]], "eye": [0.015, 0.006], "mouth": [0.002, 1.668], "mouthW": 0.044, "chin": 1.630 },
   "azura": { "eyes": [[-0.042, 1.638], [0.046, 1.638]], "eye": [0.027, 0.007], "mouth": [0.0, 1.565], "mouthW": 0.042, "chin": 1.537 },
   "seraphine": { "eyes": [[-0.038, 1.726], [0.040, 1.726]], "eye": [0.024, 0.006], "mouth": [0.0, 1.652], "mouthW": 0.045, "chin": 1.614 },
-  "kaelith": { "eyes": [[-0.039, 1.718], [0.042, 1.718]], "eye": [0.024, 0.006], "mouth": [0.0, 1.640], "mouthW": 0.048, "chin": 1.593 }
+  "kaelith": { "eyes": [[-0.039, 1.718], [0.042, 1.718]], "eye": [0.024, 0.006], "mouth": [0.0, 1.640], "mouthW": 0.048, "chin": 1.593 },
+  "brega": { "none": "closed bucket helm (remodel 2026-12-03): only a visor slit" },
+  "barley": { "eyes": [[-0.044, 1.716], [0.039, 1.715]], "eye": [0.019, 0.01], "mouth": [-0.004, 1.647], "mouthW": 0.055, "chin": 1.576 }
 }

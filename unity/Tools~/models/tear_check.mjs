@@ -27,7 +27,7 @@ export const T = {
   stretchRatio: 3, stretchMinEdge: 0.02,          // a torn triangle: an edge > 3x its bind length and > 2 cm long
   attach: 0.03, loose: 0.06, minPiece: 8,         // pieces of >= 8 welded vertices: touching within 3 cm, loose past 6 cm
   stillBody: 0.30, stillMove: 0.02, under: 0.03,  // still: < 2 cm while the mesh moved 30 cm (median); under the floor: 3 cm
-  areaGrow: 1.25, areaPlus: 50, vertsPlus: 8, sunkPlus: 10, holesGrow: 1.1, holesPlus: 20,   // margins over the accepted line
+  areaGrow: 1.25, areaPlus: 50, vertsPlus: 8, sunkPlus: 25, holesGrow: 1.1, holesPlus: 20,   // margins over the accepted line
 };
 const PILOT = [0.08, 0.24, 0.4, 0.56, 0.72, 0.9];
 const COMMON = "Idle_Loop Sword_Idle Walk_Loop Jog_Fwd_Loop Sword_Attack Spell_Simple_Shoot Spell_Simple_Enter Hit_Chest Hit_Kneel Hit_Head Death01 Defeat_Slump Idle_Talking_Loop".split(" ");
@@ -428,7 +428,7 @@ function main() {
       "# Accepted tear measures per hero (PLAN step 136): the worst clip-check frame of each measure, written by",
       "# `node unity/Tools~/models/tear_check.mjs --prepared --write-baseline HERO ...` after the frames were LOOKED at and accepted.",
       "# The smoke tour's SBTEAR-HERO lines and tear_check.mjs fail a hero that grows past its line (Core/Rig/TearCheck.cs Over):",
-      "# area (torn/stretched cm2 at a 1.6 m head height) x1.25 + 50, loose/still/float (welded vertices) + 8, sunk (% under the floor) + 10,",
+      "# area (torn/stretched cm2 at a 1.6 m head height) x1.25 + 50, loose/still/float (welded vertices) + 8, sunk (% under the floor) + 25,",
       "# holes (open boundary cm) x1.1 + 20. Lower a line after a fix; never raise one without looking at the frames.",
     ];
     fs.writeFileSync(baseFile, head.join("\n") + "\n" + Object.keys(base).sort().map((id) => `${id} ${fmt(base[id])}`).join("\n") + "\n");

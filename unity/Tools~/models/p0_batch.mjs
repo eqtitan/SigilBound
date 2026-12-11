@@ -82,7 +82,7 @@ async function oneHero(id, o) {
   } catch (e) { row.tear = "error: " + e.message; }
   if (fs.existsSync(path.join(HERE, "seam_check.mjs"))) {
     // --before: measure only what P0 added; --albedo: the re-baked map beside AFTER (the default reads heroes_hd by id,
-    // the old UV layout, L170)
+    // the old UV layout, L240)
     const alb = ["jpg", "png"].map((e) => path.join(dir, `SB_Hero_${id}_HD_albedo.${e}`)).find((f) => fs.existsSync(f));
     // --p0 (worker B, 4460e2d4): gates patch, open, step (island-border colour step) and split (lighting seams) for a
     // P0 rebuild, whose every face is new; --before is for patch-style fixes only
