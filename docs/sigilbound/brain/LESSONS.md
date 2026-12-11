@@ -2582,10 +2582,10 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Systems: hero-models, animation, tooling
 - Symptom: Stormbearer's shield hung beside his forearm, straps empty, and lay flat in most of his own moves.
 - Cause: it stood on the top of the arm in the arms-out pose and was seated by the tip of its grip loop, not its rim; a guard turns that side of the arm up, not toward the enemy.
-- Fix: `wear_fix.mjs --shield 35,0.75,-0.005 --straps 0.036` (face turned 35 degrees to the front, rim plane on the arm, bands round the forearm), left hand closed with `fist_wrap.mjs --side l --bar`.
-- Prevention: give a reviewer the clips the hero really plays (the review failed him twice on shared clips his own guard had replaced); judge a shield in the hero's OWN guard, strike and block clips, never in the bind pose; the face must point at the enemy in the guard.
+- Fix: `wear_fix.mjs --shield -15,0.75,-0.005 --straps 0.036` (rim plane on the arm, bands round the forearm; 35 degrees, chosen by eye in the guard, still lay flat in the run and the flourish; `shield_aim.mjs` measured every clip and gave -15), left hand closed with `fist_wrap.mjs --side l --bar`.
+- Prevention: give a reviewer the clips the hero really plays (the review failed him twice on shared clips his own guard had replaced); judge a shield in the hero's OWN guard, strike and block clips, never in the bind pose; run shield_aim.mjs over all of them before choosing the angle.
 - Related: L247, L253
-- Evidence: models/wear_fix.mjs; blenderforge/build_stormbearer.sh
+- Evidence: models/wear_fix.mjs; models/shield_aim.mjs; blenderforge/build_stormbearer.sh
 
 ## L257 - New triangles on an atlas with stored 16-bit UVs land on texel 0,0
 - Status: solved
