@@ -103,6 +103,72 @@ Ashmira again (2026-12-11): hip 2 cm forward and `"soften": (0.04, 0.26, 0.14)`,
 clips 338 to 0.
 The ten poses alone never caught Ashmira's fault: the alignment gate and tear_check on the real clips did. Run all three.
 
+## Worked example: Nettle, 2 to 10 of 10 (2026-12-11)
+
+A hero whose sleeves stretch like a bat's wing when an arm rises. Nothing was generated: his existing body was rigged again.
+Body alone, new gate, finished model (`art/nettle`, 30957088):
+
+| | Before | After |
+|---|---|---|
+| Alignment | fail, pelvis 14.5 deg off | pass, every lean within 1 deg |
+| Poses | 2 of 10 | 10 of 10 (kneel closest, 0.435%) |
+| Bad triangles: T-pose, overhead, cast, kneel | 102, 100, 150, 62 | 15, 38, 28, 44 |
+| Folds over five clips (`crease_check.mjs`) | 602 cm | 398 cm |
+| Sleeve fused below the joint (`armpit_depth.mjs`) | 14.8 cm | 8 cm |
+| `tear_check` area | 148 | 15 |
+
+**Do the steps in this order, and score after each one.**
+
+1. **Measure first** (about a minute): `pose_check.py --only-score`, `joint_place.mjs`, `armpit_depth.mjs`, `crease_check.mjs`,
+   `prop_through.mjs`. Keep the output: it is the "before" column, and it says which of the steps below the hero needs.
+2. **Trunk.** If ALIGN fails: `**_libspine((pelvis, spine_01, spine_02, spine_03, neck, head, head_top), y, pelvis=16.4)`. Only the
+   heights are read off the body; the leans come from the clip library. Score again until alignment passes.
+3. **Shoulder joint** (and hip). Only if `joint_place` says LOOK. Nettle's sat on the outer edge of the arm: lowered 3 cm (z 1.29 to
+   1.26), with `"clav_z": 1.28` so the collarbone follows. If `joint_place` says ok, leave the joint alone.
+4. **Free the sleeve:** `"armpits": 0.03`.
+5. **Spread the weights:** `"soften": (0.03, 0.18, 0.10)` = metres along the skin: everywhere, at the shoulders, at the hips. He is small;
+   the grown heroes took `(0.04, 0.26, 0.14)`. Take hand-drawn `"blend"` boxes on the chest out first, they undo it (Maelis).
+6. **Score again.** If one pose is left, sweep the joint by 1 to 2 cm before touching the weights.
+7. **Props:** `node prop_through.mjs HERO`. A moved joint changes where the hands hang. Nettle's first ten-of-ten rig had a dagger
+   through his thigh at idle; moving the joint 2.5 cm further out kept the score and cleared it.
+8. **Rebuild the whole hero**, forearm twist bones last (`forearm_twist.mjs`, PR 207), run steps 1 and 7 again on the finished GLB,
+   `tear_check`, re-measure his body colliders, then step 7 of the standard.
+
+**Do not stop after one repair that does nothing.** Each alone looked useless on him (bare body, trunk already fixed):
+
+| Repair | Poses |
+|---|---|
+| none | 2 |
+| shoulder joint only | 2 |
+| sleeve freed only | 3 |
+| joint + sleeve | 2 |
+| joint + spread weights | 7 |
+| joint + sleeve + spread weights | **10** |
+
+**What it does not prove.** Offline only until run 48789711482 is judged. When he lies dead his left dagger still crosses his hood (it did
+before). His shoulder joint is still 5.5 cm off the middle on one side.
+
+### Where Odo and Stormbearer should start
+
+Measured the same way on `claude/hero-solids-1c4b62` (53d0ace9). **Not tried yet**: this is a diagnosis, not a result.
+
+| | Odo, 3 of 10 | Stormbearer, 2 of 10 |
+|---|---|---|
+| Alignment | fail: pelvis 19, upper chest 15, spine 8 deg off | fail: pelvis 14, upper chest 15, neck 15 deg off (trunk bolt upright) |
+| Shoulder and hip joints | ok | ok |
+| Sleeve fused | 10 to 11 cm | 14 cm |
+| Folds | 2,923 cm | 765 cm |
+| Bad triangles mostly on | thighs and pelvis (kneel 135), collarbones | upper arms (cast 360, overhead 225) |
+| **So** | steps 2, 4, 5; **skip 3** | steps 2, 4, 5; **skip 3** |
+
+- Both rigs lack `"armpits"` and `"soften"`, and both type their trunk joints by hand instead of using `_libspine`.
+- Odo: his `"blend"` boxes (belly, chest, shoulder tops) were each added for a reviewed fault. Try without the chest ones, but look at
+  Hit_Kneel and Defeat_Slump for the belly shards they cured.
+- Both already have the weapon through the body offline (`prop_through.mjs`): Odo's club in Idle_Loop (hip), Jog_Fwd_Loop (head), the casts
+  and the hits; Stormbearer's polearm in Idle_Loop (thigh), Jog_Fwd_Loop and Ult_Overhead (head). Look at the frames, then clear it with
+  `piece_seat.mjs` in the same rebuild. The tool reads the clips a hero plays from `clipcheck.txt`: run it on the branch that has his
+  current list (Odo's differs between this branch and hero-solids).
+
 ## What this found on the Mythical
 
 Ashmira's trunk joints had been read off her cross-sections, so they followed her S-curve: spine 36 degrees forward,
