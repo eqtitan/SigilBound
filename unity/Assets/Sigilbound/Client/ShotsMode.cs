@@ -1512,6 +1512,7 @@ namespace Sigilbound.Client
                             {
                                 LogPose("check", id, clip, k, clip, v);
                                 if ((clip == "Death01" || clip == "Defeat_Slump") && k >= 3) LogRenderers(id, clip, k, v);
+                                if (k == 0 && ArmProbe.Contains(id) && _armLogged.Add(id + "|" + side)) LogArmMesh(id, side, clip, v);
                                 string c = clip; int kk = k;
                                 yield return ShotCrop($"clip-{id}-{side}-{clip}-{k}", measure ? () => Tear(c, kk) : (System.Action)null);
                             }
@@ -1661,6 +1662,51 @@ namespace Sigilbound.Client
                 string mesh = r is SkinnedMeshRenderer sm ? (sm.sharedMesh != null ? sm.sharedMesh.name + " v" + sm.sharedMesh.vertexCount : "-") : r.GetComponent<MeshFilter>() is MeshFilter mf && mf.sharedMesh != null ? mf.sharedMesh.name + " v" + mf.sharedMesh.vertexCount : r.GetType().Name;
                 var b = r.bounds;
                 ShotLog($"SBRENDER {id} {clip} {k} {path} mesh={mesh} on={(r.enabled && r.gameObject.activeInHierarchy ? 1 : 0)} c={b.center.x:0.00},{b.center.y:0.00},{b.center.z:0.00} s={b.size.x:0.00},{b.size.y:0.00},{b.size.z:0.00}");
+            }
+        }
+
+        // Morwenna's dark oval on her right upper arm (real builds 48842626843 and 48857772484) shows what is behind the arm,
+        // yet the GLB, its LOD1 and every map are whole there (L269). One line per hero and side from the skinned mesh the game
+        // actually draws: triangles near each upper arm, how many are degenerate or face into the arm, the longest edge there,
+        // and any null bone or bad weight. Juno is the control (a gown hero with no hole).
+        static readonly string[] ArmProbe = { "morwenna", "juno" };
+        readonly System.Collections.Generic.HashSet<string> _armLogged = new System.Collections.Generic.HashSet<string>();
+        void LogArmMesh(string id, string side, string clip, CharacterView v)
+        {
+            var root = v.Hero.Root.transform;
+            foreach (var smr in root.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            {
+                var src = smr.sharedMesh; if (src == null) continue;
+                int nullBones = smr.bones.Count(b => b == null), badW = 0, nb = smr.bones.Length;
+                if (src.isReadable)
+                    foreach (var w in src.boneWeights)
+                        if (Mathf.Abs(w.weight0 + w.weight1 + w.weight2 + w.weight3 - 1f) > 0.02f || w.boneIndex0 >= nb || w.boneIndex1 >= nb || w.boneIndex2 >= nb || w.boneIndex3 >= nb) badW++;
+                var baked = new Mesh(); smr.BakeMesh(baked, true);
+                var vs = baked.vertices; var tri = baked.triangles;
+                var m = Matrix4x4.TRS(smr.transform.position, smr.transform.rotation, Vector3.one);
+                for (int i = 0; i < vs.Length; i++) vs[i] = m.MultiplyPoint3x4(vs[i]);
+                string line = $"SBARM {id} {side} {clip} mesh={src.name} v={src.vertexCount} t={tri.Length / 3} sub={src.subMeshCount} readable={(src.isReadable ? 1 : 0)} bones={nb} nullBones={nullBones} badW={badW}";
+                foreach (var s in new[] { "r", "l" })
+                {
+                    var a = BodyShaper.Find(root, "upperarm_" + s); var b = BodyShaper.Find(root, "lowerarm_" + s);
+                    if (a == null || b == null) { line += $" {s}:nobone"; continue; }
+                    Vector3 A = a.position, B = b.position; float L = Vector3.Distance(A, B), rad = 0.6f * L;
+                    int near = 0, degen = 0, inward = 0; float maxEdge = 0f;
+                    for (int i = 0; i < tri.Length; i += 3)
+                    {
+                        Vector3 p0 = vs[tri[i]], p1 = vs[tri[i + 1]], p2 = vs[tri[i + 2]], c = (p0 + p1 + p2) / 3f;
+                        float u = Mathf.Clamp01(Vector3.Dot(c - A, B - A) / Mathf.Max(1e-6f, L * L)); var q = A + (B - A) * u;
+                        if (Vector3.Distance(c, q) > rad) continue;
+                        near++;
+                        var n = Vector3.Cross(p1 - p0, p2 - p0);
+                        if (n.magnitude < 1e-7f) degen++;
+                        else if (Vector3.Dot(n, c - q) < 0f) inward++;   // Unity winding is clockwise: an outward face's cross points in
+                        maxEdge = Mathf.Max(maxEdge, Mathf.Max((p1 - p0).magnitude, Mathf.Max((p2 - p1).magnitude, (p0 - p2).magnitude)));
+                    }
+                    line += $" {s}:near={near} degen={degen} inwardCross={inward} maxEdge={maxEdge / Mathf.Max(1e-4f, L):0.00}L";
+                }
+                UnityEngine.Object.Destroy(baked);
+                ShotLog(line);
             }
         }
 
