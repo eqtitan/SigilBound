@@ -302,6 +302,42 @@
     0.01,
     0
    ]
+  },
+  {
+   "op": "turn",
+   "note": "the blades tipped forward in the fists (a hammer grip stood them at right angles to the forearm: in the run the right one ended in his face, review of run 48789711482)",
+   "sel": {
+    "bone": "hand_r"
+   },
+   "axis": [
+    0,
+    1,
+    0
+   ],
+   "deg": -30,
+   "pivot": [
+    -0.72,
+    1.27,
+    0
+   ]
+  },
+  {
+   "op": "turn",
+   "note": "the left one further, so it also stays out of the hood when he lies dead (Death01)",
+   "sel": {
+    "bone": "hand_l"
+   },
+   "axis": [
+    0,
+    1,
+    0
+   ],
+   "deg": 48,
+   "pivot": [
+    0.72,
+    1.27,
+    0
+   ]
   }
  ]
 }
