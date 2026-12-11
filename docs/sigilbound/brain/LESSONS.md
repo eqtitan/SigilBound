@@ -2636,3 +2636,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: (1) run pose_check.py before any weight repair: if the alignment fails, fix the trunk first. (2) Do not win the kneel pose by lowering the hip joint: hips at 0.78 m instead of 0.92 also scored 10 of 10, but the thighs became short and his feet sank 4 to 5 cm deeper in every clip. Soften the hips (0.26 m) instead and measure the lowest foot point. (3) Armpit cuts are not always needed; on plate armour the cut finds no clean line.
 - Related: L245, L226, L227, L258, L260
 - Evidence: unity/Tools~/blenderforge/i3d_landmarks_portrait.py BATCH["stormbearer"]; shared notes ten-pose-odo-stormbearer.md
+
+## L262 - Added parts without normals turned the whole screen white in the real build, and every check stayed green
+- Status: solved
+- Systems: hero-models, tooling, qa
+- Symptom: run 48789698700 was green, but all 192 clip frames of Stormbearer are a white glare; only his shield straps and cape roll show, in black.
+- Cause: wear_fix.mjs wrote the new parts' normals as fractions into an attribute stored as whole numbers (normalized int16), so 1,001 vertices got the normal (0, 0, 0). The shader normalizes that to not-a-number, and bloom spreads such a pixel over the picture. The offline renderers compute their own normals, so three reviews and every offline measure saw nothing.
+- Fix: the normals are scaled to the stored type, as the texture coordinates already were. Model rebuilt.
+- Prevention: HeroPipelineTests now fails when any vertex of any hero model has no normal (it failed on the broken model first: 1,025 found). A tool that appends vertices must write each attribute in its stored type. A green proof run is not a look: open the frames before calling a build good.
+- Related: L256, L257, L004, L260
+- Evidence: real build 48789698700, clip-stormbearer-*; unity/Tools~/models/wear_fix.mjs; unity/Tests~/HeroPipelineTests.cs ZeroNormals
