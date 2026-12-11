@@ -2357,25 +2357,6 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L001
 - Evidence: unity/Assets/Sigilbound/Client/ShotsMode.cs (boss-heal), Vfx.cs ClearNumbers; layout shots.log of run 47587706038
 
-## L234 - The ground clamp was switched on hero by hero, so 21 shipped heroes still died through the floor
-- Status: open
-- Systems: rig-runtime, animation, qa
-- Symptom: proof 48723829869: shipped Lune and Wenna vanish in Death01 (a few loose tips on the ground), Brega lies half under. Offline 21 heroes have over 30% of their mesh under the floor when lying.
-- Cause: the clamp only runs for ids in RigProfiles.LegacyGroundClamp, added one at a time as someone noticed. tear_check.mjs leaves the clamp out, so its "sunk" number could not tell a clamped hero from one who really vanishes, and nobody measured the whole roster.
-- Fix: RigProfiles.SunkWhenLying (21 heroes), with a gentler clamp (ClampLying): it waits for the trunk to go down, because counting a low arm would lift Wenna and Fennick 0.3-0.5 m off their feet in Hit_Kneel. BackBulk (Wenna, Rook) clamps face up only: the round colliders count a shell as a belly and would hover them 0.3 m face down.
-- Prevention: run `node sunk_check.mjs` in unity/Tools~/models after any model or lying-clip change; it simulates the clamp the game applies. A per-hero opt-in needs a roster-wide measure beside it. Library-rig heroes (Augustin, Nyssa, Corran, Ashmira) need poses from Unity: L235.
-- Related: L046, L065
-- Evidence: runs 48718182690, 48723829869; unity/Tools~/models/sunk_check.mjs; Core/Rig/RigPhysics.cs LyingLift; unity/Tests~/GloamTests.cs
-
-## L235 - The shared clips put every hero's front foot through the floor when they kneel, and the offline tool could not pose library rigs
-- Status: open
-- Systems: rig-runtime, animation, qa
-- Symptom: Ashmira's shins under the floor in Death01 and her front foot in Hit_Kneel (build 48713050888). Measured: 153 of 158 heroes have a leg more than 10 cm under in a hit. Heroes held up by the ground clamp had the opposite fault, lying legs hanging in the air (Brega 13 cm).
-- Cause: the clips were made for one body and nothing fits the legs to the floor; the clamp moves the whole body by what its trunk needs. The offline tools pose legacy rigs only, so the library-rig heroes were guessed at. They also counted spring cloth, which the game moves and the tool does not: Ashmira's cape read as a quarter of her under the floor.
-- Fix: Core/Rig/LegFloor.cs and Client/LegFloorRig.cs, run by BodyPhysics after the clamp, for the ids in LegFloor.On. A level foot is raised whole; a foot pointing its toes turns at the ankle first. Raising the whole trailing shin for a few centimetres of toe kicked Aldric's back leg into the air.
-- Prevention: `unity/Tools~/posebox/run.sh` poses library rigs with the game's own HumanoidRig, and with `physics` runs its BodyPhysics too; `leg_check.mjs` measures and `leg_view.mjs` draws. Compare a tool with the game's code before believing it, and look at the frames: the numbers alone passed the kicked-up leg.
-- Related: L234, L046, L008
-- Evidence: unity/Tools~/models/leg_check.mjs (tool and game agree within 0.1 cm on 4 heroes, 60 frames each); unity/Tests~/GloamTests.cs
 ## L234 - A Blender round trip of the shared clip file moved Ult_Whirlwind's contact by 2 frames
 - Status: solved
 - Systems: animation, tooling, tests
