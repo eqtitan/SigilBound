@@ -102,6 +102,8 @@ Remodels 2026-12-03: Brega Ironmoss, Barley Fleecewell and Odo Mudlark from new 
 from their portraits) made with fal.ai `fal-ai/nano-banana` (Google Gemini image model, the portrait as reference): a base body and each
 held item as its own image, turned into meshes with fal.ai `fal-ai/trellis` (MIT model); same terms. Sources in
 unity/Tools~/artgen/sources/<id>.
+Holt Ironpot's body again (2026-12-11), from his portrait card: concept images generated with Google Gemini, 3D model with fal.ai TRELLIS (MIT);
+his fur is now part of the body, his cauldron and ladle are the 2026-12-04 ones.
 Holt Ironpot (2026-12-04) the same way: a body without his fur mantle, the mantle, his cauldron and his ladle each their own
 image and mesh (fal.ai `fal-ai/nano-banana`, the portrait concept as reference; fal.ai `fal-ai/trellis`); same terms.
 

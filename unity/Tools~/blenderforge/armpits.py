@@ -141,3 +141,27 @@ def soften(body, radii, joints):
         for k in top:
             if w1[i][k] / st > 0.004: body.vertex_groups[int(k)].add([i], float(w1[i][k] / st), "REPLACE")
     print(f"[soften] weights spread over {radii[0] * 100:.0f} cm, {radii[1] * 100:.0f} at the shoulders, {radii[2] * 100:.0f} at the hips")
+
+def settle_fur(body, sigma, box, arm=0.0):
+    """Layered fur (Holt, 2026-12-11): overlapping tufts are separate sheets of skin, so spreading weights along the surface leaves each
+    tuft with its own. This averages the weights through space instead (gaussian, `sigma` metres) so a tuft moves with the skin under it.
+    box = (z0, z1, x1): only between these heights and nearer the middle than x1, eased over 6 cm. Use it only where the arms were
+    generated clear of the ribs: it cannot tell an arm from a flank that touches it."""
+    import numpy as np
+    from mathutils.kdtree import KDTree
+    mw = body.matrix_world; vs = body.data.vertices; n = len(vs); P = [mw @ v.co for v in vs]; W = np.zeros((n, len(body.vertex_groups)))
+    for v in vs:
+        for g in v.groups: W[v.index, g.group] = g.weight
+    W /= np.maximum(W.sum(1, keepdims=True), 1e-9); kd = KDTree(n)
+    for i, p in enumerate(P): kd.insert(p, i)
+    kd.balance(); z0, z1, x1 = box; done = 0; ease = lambda t: max(0.0, min(1.0, t / 0.06))
+    for i, p in enumerate(P):
+        m = min(ease(p.z - z0), ease(z1 - p.z), ease(x1 - abs(p.x)))
+        if m <= 0: continue
+        near = kd.find_range(p, sigma * 2.2); k = np.array([np.exp(-0.5 * (d / sigma) ** 2) for _, _, d in near])
+        new = (W[[j for _, j, _ in near]] * k[:, None]).sum(0) / k.sum(); new = W[i] * (1 - m) + new * m
+        new[new < 0.004] = 0; new /= new.sum()
+        for g in [g.group for g in vs[i].groups]: body.vertex_groups[g].remove([i])
+        for g in np.nonzero(new)[0]: body.vertex_groups[int(g)].add([i], float(new[g]), "REPLACE")
+        done += 1
+    print(f"[i3d] fur settled: {done} vertices within {sigma * 100:.0f} cm")

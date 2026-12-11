@@ -249,32 +249,50 @@
  "holt": [
   {
    "op": "move",
-   "note": "the pot hangs from its handle: 19 cm down the arm, so the handle is in his fist (his fist and bracer were sunk in the coals, review of run 47600774275)",
+   "note": "the pot hangs from its handle: 17 cm down the arm, so the handle is in his fist and not his fist in the coals (body of 2026-12-11)",
    "sel": {
-    "bone": "lowerarm_roll_l"
+    "bone": "lowerarm_l"
    },
    "by": [
-    0.19,
+    0.17,
     0.01,
-    -0.05
+    0.01
    ]
   },
   {
    "op": "turn",
-   "note": "and swings 26 degrees outward about the fist, 5.7 cm or more clear of his leg and 6 cm of the floor in every standing clip",
+   "note": "and swings 42 degrees outward about the fist, clear of his leg in all 14 clips (26 still brushed his thigh in three)",
    "sel": {
-    "bone": "lowerarm_roll_l"
+    "bone": "lowerarm_l"
    },
-   "deg": 26,
+   "deg": 42,
    "axis": [
     0,
     0,
     1
    ],
    "pivot": [
-    1.16,
-    1.47,
-    -0.165
+    0.97,
+    1.4,
+    -0.08
+   ]
+  },
+  {
+   "op": "turn",
+   "note": "the ladle tipped 45 degrees forward in the fist: upright it swung through his head and shoulder in the run",
+   "sel": {
+    "bone": "hand_r"
+   },
+   "deg": -45,
+   "axis": [
+    0,
+    1,
+    0
+   ],
+   "pivot": [
+    -0.95,
+    1.39,
+    -0.08
    ]
   }
  ],

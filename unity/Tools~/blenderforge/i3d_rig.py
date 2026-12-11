@@ -379,6 +379,7 @@ def main():
 
     # "soften": (everywhere, shoulders, hips) radii in metres - the weights spread by surface distance (armpits.py)
     if L.get("soften"): armpits.soften(body, L["soften"], J)
+    if L.get("settle_fur"): armpits.settle_fur(body, *L["settle_fur"])   # (sigma, (z0, z1, x1))
     # --- pose A2 back to A1's rest and apply: the mesh moves into the T-pose ---
     for o in bpy.context.selected_objects: o.select_set(False)
     bpy.context.view_layer.objects.active = A2; A2.select_set(True)
