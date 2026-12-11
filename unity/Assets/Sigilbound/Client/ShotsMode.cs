@@ -1032,7 +1032,7 @@ namespace Sigilbound.Client
                     // bounds: the skinned renderer's world box (y range) and whether it was drawn (stale bounds = culled)
                     float floorY = v.transform.position.y, low = sb.LowestNodeY() - floorY;
                     string bounds = smr != null ? $"{smr.bounds.min.y - floorY:0.00}..{smr.bounds.max.y - floorY:0.00} drawn={(smr.isVisible ? "true" : "false")} offscreenUpdate={(smr.updateWhenOffscreen ? "true" : "false")}" : "none";
-                    ShotLog($"{logTag} {id} {state} joints={sb.Joints} active={(active ? "true" : "false")} steps={steps} clip={curClip} t={Time.time - clipStart:0.00} low={low:0.000} bounds={bounds}");
+                    ShotLog($"{logTag} {id} {state} joints={sb.Joints} active={(active ? "true" : "false")} steps={steps} clip={curClip} t={Time.time - clipStart:0.00} low={low:0.000} bounds={bounds}" + (gear ? $" nodes={sb.NodeHeights(floorY)}" : ""));
                 }
                 bool Begin(string clip, bool loop, bool clamp = false)
                 {

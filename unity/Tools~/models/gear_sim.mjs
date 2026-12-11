@@ -43,7 +43,7 @@ const MASK = {
   ears: G.Head, banner: G.Torso | G.Hips,
   sash: G.Hips | G.Thighs | G.Ground, pouch: G.Hips | G.Thighs | G.Ground, chain: G.Hips | G.Thighs | G.Ground,
 };
-const BASE = { Stiffness: 1.5, Drag: 0.45, Gravity: 0, JointRadius: 0.03, MaxAngle: 0, ThighR: 0, CalfR: 0, FootR: 0, HipR: 0, Inflate: 0, Mask: 0, FloorBand: 0, Inertia: 0, LieHeight: 0 };
+const BASE = { Stiffness: 1.5, Drag: 0.45, Gravity: 0, JointRadius: 0.03, MaxAngle: 0, ThighR: 0, CalfR: 0, FootR: 0, HipR: 0, Inflate: 0, Mask: 0, FloorBand: 0, Inertia: 0, LieHeight: 0, GravityFrom: 0, GravityFull: 0 };
 function parseRig(body) { const r = { ...BASE }; for (const m of body.matchAll(/(\w+)\s*=\s*(-?[\d.]+)f?/g)) r[m[1]] = +m[2]; return r; }
 function readDefaults() {
   const src = fs.readFileSync(path.join(ASSETS, "Core", "Rig", "RigChains.cs"), "utf8"), out = {};
@@ -59,9 +59,10 @@ function readRigs() {
 }
 export function rigOf(id, kind) {
   const R = readRigs(), D = readDefaults();
+  if (process.env.SB_KIND_DEFAULTS) return D[kind];   // ignore per-hero entries: the kind's defaults (a before/after of settings)
   return R[`${id}:${kind}`] || R[id] || D[kind];
 }
-function radiiOf(id) {
+export function radiiOf(id) {
   const src = fs.readFileSync(path.join(ASSETS, "Core", "Rig", "BodyColliderData.cs"), "utf8");
   const m = src.match(new RegExp(`\\["${id}"\\]\\s*=\\s*new\\[\\]\\s*\\{([^}]*)\\}`));
   return m ? m[1].split(",").map((s) => parseFloat(s)) : null;
@@ -130,7 +131,14 @@ export class Solver {
     return steps;
   }
   solve(aRot, aPos, caps, dt, kinematic) {
-    const R = this.rig, drag = R.Drag, stiff = R.Stiffness * dt, grav = R.Gravity * dt, jr = R.JointRadius;
+    let gf = 1;
+    if (this.rig.GravityFull > this.rig.GravityFrom && this.parent.length) {   // upright-only gravity (Core/SpringSolver.cs)
+      const h0 = add(aPos[this.anchor[0]], qrot(aRot[this.anchor[0]], this.lpos[0]));
+      const u = Math.max(0, Math.min(1, (h0[1] - this.rig.GravityFrom) / (this.rig.GravityFull - this.rig.GravityFrom))), target = u * u * (3 - 2 * u);
+      this.gf = !this.started || kinematic || this.gf === undefined ? target : this.gf + (target - this.gf) * Math.min(1, dt * 8);
+      gf = this.gf;
+    }
+    const R = this.rig, drag = R.Drag, stiff = R.Stiffness * dt, grav = R.Gravity * dt * gf, jr = R.JointRadius;
     const cosMax = R.MaxAngle > 0 ? Math.cos(R.MaxAngle * Math.PI / 180) : -2, band = R.FloorBand;
     for (let i = 0; i < this.parent.length; i++) {
       let pr, pp;
@@ -144,6 +152,12 @@ export class Solver {
       if (flat) {
         const ad = qrot(this.arot[i], this.axis[i]), hz = [ad[0], 0, ad[2]], hl = len(hz);
         if (hl > 1e-4 * L) { const sy = Math.min(0.95, Math.max(-0.95, (jr - head[1]) / L)); restDir = mul(add(mul(hz, Math.sqrt(1 - sy * sy) / hl), [0, sy, 0]), L); }
+      }
+      if (lie && band <= 0 && !kinematic && this.started) {   // hold the animated rest while lying (Core/SpringSolver.cs)
+        let e = add(head, restDir);   // snap, as Core/SpringSolver.cs
+        this.prev[i] = e; this.cur[i] = e; const qh = qn(qmul(fromTo(boneDir, sub(e, head)), restR));
+        this.rot[i] = qh; this.head[i] = head; this.local[i] = qn(qmul(qinv(pr), qh));
+        this.restTip = this.restTip || []; this.restTip[i] = add(head, boneDir); this.tip = this.tip || []; this.tip[i] = e; continue;
       }
       let next;
       if (kinematic || !this.started) next = add(head, restDir);
@@ -215,6 +229,7 @@ export function buildRig(h, id, opts = {}) {
       joints.push(t); lpos.push(n.translation || [0, 0, 0]); lrot.push(n.rotation || [0, 0, 0, 1]); axis.push(h.j.nodes[bones[s + 1]].translation || [0, 0, 0]);
     }
     const rig = { ...rigOf(id, kind) }; if (opts.inertia !== undefined) rig.Inertia = opts.inertia;
+    if (process.env.SB_RIG_SET) for (const kv of process.env.SB_RIG_SET.split(',')) { const [k, v] = kv.split('='); rig[k] = +v; }   // try settings: SB_RIG_SET=Gravity=1.2,CalfR=0.16
     const mask = rig.Mask ? rig.Mask : MASK[kind];
     const caps = bodies.filter((b) => b.g & mask).map((b) => ({ ...b, R: b.g === G.Thighs && rig.ThighR > 0 ? rig.ThighR : b.g === G.Calves && rig.CalfR > 0 ? rig.CalfR : b.r + rig.Inflate }));
     const extra = [];
@@ -381,6 +396,7 @@ export function simulate(id, opts = {}) {
       applySprings(h, world, rig, d, kin, st);
       if (s % 2 === 0) {
         const P = skinAll(h, world);
+        if (opts.onFrame) opts.onFrame({ h, P, clip, step: s, world });
         for (const v of views) {
           // the camera follows the hero (the floor slides) so the cloth motion stays in frame
           const img = render(h, P, alb, cams[v], 0);
@@ -422,3 +438,4 @@ export function still(id, views = ["back", "side_l"], S = 200, label = true) {
   return views.map((v) => { const img = render(h, P, alb, camera(v, S, ctr, rad)); if (label) text(img, S, S, 4, 4, id, [20, 20, 20], 2); return img; });
 }
 export { writePng, gif };
+export function bindWorld(h) { return poseWorld(h, null, 0); }

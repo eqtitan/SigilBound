@@ -199,9 +199,9 @@
  },
  "kaelith": {
   "chains": [],
-  "batch": "gear-1/2",
-  "verdict": "HELD (real builds 47501235035 and 47519730666: reviewer FAILs on her lying wings)",
-  "why": "standing frames pass; lying, the wings first stood upright (per-joint floor band), then with LieHeight their membranes vanished under the floor in the game while the offline preview shows them flat on top. Needs an editor check of Death01 end (L100) before a third try. Rebuild: physics_rig wing {J:3, ribs:0.15} + SpringRigs kaelith:softwings"
+  "batch": "gear-1/2/B",
+  "verdict": "HELD: being rebuilt by the hero regeneration session (new body, gown on Skirt chains), which carries the wing chains onto it",
+  "note": "wing chains: physics_rig wing {J:3, ribs:0.15} + SpringRigs kaelith:softwings LieHeight 0.5 without FloorBand (on branch claude/gear-capes); real build 47563134242 ran them on the old body"
  },
  "drift": {
   "chains": [],
