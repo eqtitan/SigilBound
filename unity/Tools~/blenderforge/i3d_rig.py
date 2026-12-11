@@ -392,6 +392,24 @@ def main():
     if stripped: print(f"[i3d] {a.hero}: stripped stray weights from {stripped} vertices")
     print(f"[i3d] {a.hero}: heat-filled {filled}, rigid {forced}, blended {soft}")
 
+    # "head_part": chest share by place - the head is a solid of its own (part_head.py): the piece holding the highest point goes
+    # with Head, less the share its beard and hair give the chest; the coat keeps no Head weight (Fabian, 2026-12-11)
+    if L.get("head_part"):
+        vs = body.data.vertices; par = list(range(len(vs)))
+        def root(i):
+            while par[i] != i: par[i] = par[par[i]]; i = par[i]
+            return i
+        for e in body.data.edges: par[root(e.vertices[0])] = root(e.vertices[1])
+        top = root(max(vs, key=lambda v: (mw @ v.co).z).index); nh = 0
+        for v in vs:
+            if root(v.index) == top:
+                for g in list(v.groups): body.vertex_groups[g.group].remove([v.index])
+                c = max(0.0, min(1.0, L["head_part"](mw @ v.co))); vg["Head"].add([v.index], 1 - c, "REPLACE"); nh += 1
+                if c > 0: vg["spine_03"].add([v.index], c, "REPLACE")
+            else:
+                ws = {body.vertex_groups[g.group].name: g.weight for g in v.groups}; hd = ws.get("Head", 0)
+                if hd > 0: body.vertex_groups["Head"].remove([v.index]); vg["spine_03"].add([v.index], ws.get("spine_03", 0) + hd, "REPLACE")
+        print(f"[i3d] {a.hero}: head solid {nh} vertices, coat {len(vs) - nh}")
     # "soften": (everywhere, shoulders, hips) radii in metres - the weights spread by surface distance (armpits.py)
     if L.get("soften"): armpits.soften(body, L["soften"], J)
     # "layers": (region, radius) - a shell and its lining move as one (Seraphine's hood)

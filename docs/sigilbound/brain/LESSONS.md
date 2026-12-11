@@ -2606,3 +2606,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: after a weight change compare folding, tear area and stretch together, hero by hero. One number improving can hide another getting worse. Do not build the same hero twice in parallel.
 - Related: L252, L254
 - Evidence: claude/regen-a-5be3d7, armpits.py, i3d_landmarks_portrait.py; crease_check.mjs is on claude/regen-b-aurex-wip
+
+## L259 - Four rounds of weights on Fabian could not fix a hidden wall and a fused head
+- Status: solved
+- Systems: hero-models, animation, tooling
+- Symptom: Fabian's v4 body folded 12-17 % in Sword_Attack and nine of ten test poses failed whatever the weights; his eyes were a pale blur no projection could sharpen.
+- Cause: his jacket is two walls a few cm apart. The inner one is never seen, but it took arm weights, came out through the flanks and misled joint_place.mjs by 10 cm. Head, hair, beard and collar were one skin, so every head turn stretched it. His face has only 2.5 texels per cm.
+- Fix: outer_skin.py takes out the faces no ray can leave (15,200 to 6,870) and caps the rims; part_head.py cuts the head free along the crease and closes both solids ("head_part" in i3d_rig.py); joints went onto the limbs' measured centres; eye_inlay.py models the eyes as thin flat-colour pieces. Cast pose 6.8 % to 0.2 %, tear area 2,600 to 92 cm2. No new generation.
+- Prevention: when weights do not help, slice the body first. Two contours where one belongs is a hidden wall. Check joints again after it is gone. A share of triangles falls when rigid pieces are added: quote it against the body's own triangles too.
+- Related: L239, L252, L258
+- Evidence: claude/regen-a-fabian, build_fabian.sh, build_fabian_post.sh

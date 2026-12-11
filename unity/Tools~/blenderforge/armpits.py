@@ -118,7 +118,7 @@ def fade4(w):
 
 
 def soften(body, radii, joints):
-    """radii = (everywhere, shoulders, hips); joints = {"shoulder_l": Vector, ...}. The wide radii fade out 15 cm from their joint."""
+    """radii = (everywhere, shoulders, hips[, neck[, elbows, wrists and knees]]); joints = {"shoulder_l": Vector, ...}. The wide radii fade out 15 cm from their joint."""
     import numpy as np
     mw = body.matrix_world; me = body.data; nv = len(me.vertices); P = np.array([tuple(mw @ v.co) for v in me.vertices])
     me.calc_loop_triangles(); T = np.array([t.vertices[:] for t in me.loop_triangles]); I, J, W, M = [], [], [], np.zeros(nv)
@@ -127,6 +127,12 @@ def soften(body, radii, joints):
     for jn, r in (("shoulder", radii[1]), ("hip", radii[2])):
         for s in "lr":
             d = np.linalg.norm(P - np.array(tuple(joints[f"{jn}_{s}"])), axis=1); rad = np.maximum(rad, radii[0] + (r - radii[0]) * np.exp(-(d / 0.15) ** 2))
+    if len(radii) > 3:   # a beard, hair and collar in one skin: the head's turn is spread round the neck (regen-a, Fabian)
+        d = np.linalg.norm(P - np.array(tuple(joints["neck"])), axis=1); rad = np.maximum(rad, radii[0] + (radii[3] - radii[0]) * np.exp(-(d / 0.22) ** 2))
+    if len(radii) > 4:   # wide sleeves and short thick limbs: elbows, wrists and knees
+        for jn in ("elbow", "wrist", "knee"):
+            for q in "lr":
+                d = np.linalg.norm(P - np.array(tuple(joints[f"{jn}_{q}"])), axis=1); rad = np.maximum(rad, radii[0] + (radii[4] - radii[0]) * np.exp(-(d / 0.12) ** 2))
     for k in range(3):
         o, a, b = T[:, k], T[:, (k + 1) % 3], T[:, (k + 2) % 3]; u, w = P[a] - P[o], P[b] - P[o]
         cot = np.clip((u * w).sum(1) / np.maximum(np.linalg.norm(np.cross(u, w), axis=1), 1e-9), 0.02, 20) / 2

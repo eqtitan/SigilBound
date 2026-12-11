@@ -593,18 +593,21 @@ BATCH["fabian"] = {**_STD,
     "tear": 99.0, "split_limbs": False, "fill_holes": False, "arm_reach": None,
     # v4 body (fabian_body_v4.glb, P0 fast path): symmetric A-pose. v3's presenting pose (one arm forward palm-up) folded
     # 10-14% at both flanks whatever the arm weights (L239 trap); the jacket, trousers and flat light are v3's.
-    "joints": _hum((0.70, 0.80, 0.93, 1.10, 1.42, 1.50, 1.88), (0.30, 1.33),
-                   ((0.46, 0.02, 1.06), (0.58, 0.03, 0.78), (0.64, 0.04, 0.62)), ((-0.46, 0.02, 1.06), (-0.58, 0.03, 0.78), (-0.64, 0.04, 0.62)),
-                   (0.13, 0.64), ((0.18, 0.33), (-0.18, 0.33)), ((0.26, 0.0, 0.10), (-0.24, 0.0, 0.10)), ((0.27, -0.24, 0.02), (-0.25, -0.24, 0.02))),
-    "rigid": [("Head", lambda p: p.z > 1.50),   # skull, hair top and the pointed ears
-              # the beard hangs from the jaw: on the head down to its lower third (it folded inside out on the chest when
-              # the head turned in Sword_Attack while it rode spine_03 and the arms)
-              ("Head", lambda p: abs(p.x) < 0.20 and p.y < -0.04 and 1.15 < p.z <= 1.50)],
+    # joints on the limbs' measured centres, trunk laid like the clip library (2026-12-11): read off the cloth, the shoulders
+    # sat 21 cm above the arm and the hips 9 cm ahead of the leg, and nine of the ten test poses stretched (cast 6.8%)
+    "joints": {**_hum((0.70, 0.80, 0.93, 1.10, 1.36, 1.46, 1.85), (0.30, 1.09),
+                      ((0.435, 0.09, 1.00), (0.555, 0.02, 0.78), (0.62, 0.0, 0.62)), ((-0.435, 0.09, 1.00), (-0.555, 0.02, 0.78), (-0.62, 0.0, 0.62)),
+                      (0.16, -0.05, 0.64), ((0.20, -0.02, 0.38), (-0.20, -0.02, 0.38)), ((0.23, 0.05, 0.10), (-0.23, 0.05, 0.10)), ((0.28, -0.18, 0.02), (-0.28, -0.18, 0.02))),
+               **_libspine((0.70, 0.80, 0.93, 1.10, 1.36, 1.46, 1.85), -0.06, pelvis=16.4),
+               "shoulder_l": (0.30, 0.07, 1.09), "shoulder_r": (-0.30, 0.07, 1.09)},
+    "clav_z": 1.17,
+    "armpits": 0.001,   # the sleeves are fused to the flanks up to z 1.04: cut free to the joint (armpits.py)
+    # the head with its hair and beard is a solid of its own (part_head.py); the tips of the beard and hair lean on the chest
+    "head_part": lambda p: 0.6 * (1.38 - p.z) / 0.30 if p.y < 0 else 0.5 * (1.50 - p.z) / 0.30,
     "blend": [("pelvis", _ramp(0.55, 0.88, 0.6), lambda p: 0.52 < p.z < 0.88 and abs(p.x) < 0.42 and p.y <= 0.0),   # jacket front flaps
               ("pelvis", _ramp(0.55, 0.92, 0.6), lambda p: 0.52 < p.z < 0.92 and abs(p.x) < 0.45 and p.y > 0.0),     # jacket back flaps
-              ("spine_03", _ramp(0.98, 1.15, 0.6), lambda p: abs(p.x) < 0.18 and p.y < -0.05 and 0.95 < p.z <= 1.15),  # beard tip and clasp
-              ("spine_03", _ramp(1.28, 1.50, 0.6), lambda p: p.y > 0.12 and 1.18 < p.z <= 1.50),                    # hair down the back
-              ("spine_03", _ramp(1.27, 1.50, 1.0), lambda p: 0.13 < abs(p.x) < 0.36 and 1.22 < p.z <= 1.50 and p.y > -0.12)],  # collar
+              ("spine_03", lambda p: min(1.0, max(0.0, (p.z - 0.98) / 0.14)), lambda p: abs(p.x) < 0.26 and p.z > 0.98)],   # chest, lapels and collar ride the chest, not the collarbones
+    "soften": (0.08, 0.22, 0.16, 0.08, 0.20),   # weights spread by surface distance (armpits.py, regen-b)
     "glow_hue": (400, 400)}
 LANDMARKS.update(BATCH)
 
