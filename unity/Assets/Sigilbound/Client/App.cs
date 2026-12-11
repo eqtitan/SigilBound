@@ -487,6 +487,7 @@ namespace Sigilbound.Client
         {
             if (_lineup.Count != 1 || !_lineup[0]) return;
             var v = _lineup[0];
+            v.FlourishTick();
             if (Input.GetMouseButtonDown(0))
             {
                 // Only touches on the hero (screen box around the model) count.
