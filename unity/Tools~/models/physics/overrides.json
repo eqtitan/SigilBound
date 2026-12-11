@@ -148,12 +148,10 @@
   "note": "Spear_Thrust f26 a soft crease at the hem (side); 5 chains x 4 bones (3 bones let the knee through)"
  },
  "ilsabet": {
-  "chains": [
-   "cape"
-  ],
-  "batch": 2,
-  "verdict": "SHIP",
-  "note": "Death01 cape lag as accepted for batch 1"
+  "chains": [],
+  "tool": "i3d_rig.py + accessory_attach.py (--skirt-panels: hip cloth, front sb_0..2 and back sb_3..5, 3 x 4 each)",
+  "verdict": "pending (claude/regen-a-ilsabet: route (b) rebuild from her portrait; reviews and a real build next)",
+  "why": "the hip cloth is its own part on accessory_attach Skirt chains (SpringRigs ilsabet:skirt); shoulder rims and gem stiff on the plates; the flail's handle rigid on hand_r, its chain and ball on sb_64 (SpringRigs ilsabet:chain, accessory_attach :swing); the bob is skinned to the head"
  },
  "aldric": {
   "chains": [

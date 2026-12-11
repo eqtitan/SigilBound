@@ -9,3 +9,5 @@ nettle
 # seraphine (regen-a rebuild, 2026-12-05): her hood is one thin shell; when her head turns the camera sees its inside past the rim
 # at her jaw (rated NOTICEABLE in every review round); weighting the rim to the head only moved it and stretched her neck
 seraphine
+# ilsabet (regen-a rebuild, 2026-12-11): her hip cloth is closed, but its two layers (6 mm) cross where a knee pinches the panel
+ilsabet

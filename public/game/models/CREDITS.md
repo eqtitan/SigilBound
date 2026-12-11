@@ -121,6 +121,8 @@ Rebuild 2026-12-05 (hero pipeline route (b), regen worker A): Seraphine of the S
 
 Rebuild 2026-12-05 (hero pipeline route (b), regen worker A): Kaelith, Eclipse Oracle, regenerated from her portrait: body and wings generated (fal.ai nano-banana concept from the portrait, fal.ai TRELLIS mesh), the gown built in code from a generated cloth swatch, the crescent staff and eclipse ring modelled in code (props_kaelith.py), face detail painted with Gemini over a render of her own head. Prompts, concepts and cut-outs are in `unity/Tools~/artgen/sources/kaelith/`. The model is the project's own art, same terms.
 
+Rebuild 2026-12-11 (hero pipeline route (b), regen worker A): Ilsabet Cometheart, regenerated from her portrait: body generated (fal.ai nano-banana concept from the portrait, fal.ai TRELLIS mesh), the comet flail, shoulder rims and chest gem modelled in code (parts_ilsabet.py), the hip cloth and its texture made in code (cloth_ilsabet.py), face painted with fal.ai nano-banana over a render of her own head. Prompts, concepts and cut-outs are in `unity/Tools~/artgen/sources/ilsabet/`. The model is the project's own art, same terms.
+
 ## Ashmira Emberseed (original hero, 2026-12-02)
 
 Ashmira was designed from owner-supplied mood references, used as plain-word design notes only: no reference image went

@@ -1,0 +1,7 @@
+Image 1 is an unlit texture render of a 3D game character's head, seen straight from the front: Ilsabet Cometheart, a stern young knight with a dark chin-length bob, in blackened plate armour. Image 2 is her official portrait, for her face, eyes and painting style only.
+
+Task: paint over image 1 like a texture artist doing a detail pass. The output must line up pixel for pixel with image 1 when laid on top of it: the same square framing and zoom, the face exactly as large and in exactly the same place, the eyes, nose tip, mouth, chin, jaw outline, hairline, parting, neck and collar at the same positions and sizes. Do not recompose, re-centre, zoom out, crop or tidy the outline. Keep the hair shape, the armour, the colours and the flat light-grey background.
+
+Detail to add, matching her portrait: two OPEN almond eyes exactly where the dark smudges are now (left one centred at 34% across and 35% down, right one at 59% across and 35.5% down), with clearly visible whites, dark brown irises, a small highlight, dark upper lashes; straight strong dark-brown brows just above them; a straight refined nose; softly closed, symmetrical lips in a natural muted rose tone (no pucker, no smear); clean even light-olive skin with no blotches, seams or dark patches; the neck in the same skin tone, a little darker; fine dark-brown hair strands with a crisp hairline.
+
+Lighting: flat, even, texture-like: no cast shadows, no orange fire light, no rim light, no glow, no darker half of the face.

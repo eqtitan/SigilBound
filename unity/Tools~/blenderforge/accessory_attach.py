@@ -22,6 +22,8 @@ to Blender's: x_b = -x, y_b = -z, z_b = y):
                     the viewer, plates fanning down from a cap): cap on the joint, plates down the arm. --size = cap-to-plates (0.26 m).
   mantle            a ring-shaped shoulder mantle, rigid on spine_03: its opening round the neck, --size = width
                     (default 1.35 x the shoulder span), --lift ITEM=m its top above the neck joint, --fwd ITEM=m back.
+  fitted            modelled ON this T-pose body (Ilsabet's shoulder rims and gem): not moved, scaled or turned; each loose
+                    piece stays stiff on the mean weights of the skin it sits on (head, neck and upper arm left out), so it rides its plate.
   back / hip_l / hip_r  rigid on spine_03 / pelvis, touching the body surface there. --size = length (default 0.7 m).
                     back (wave R1): the item's front face is seated 1.5 cm into the back surface behind the spine; --pitch
                     and --yaw turn an item TRELLIS laid its own way first, --lift / --fwd nudge it (m, up / back).
@@ -40,6 +42,9 @@ to Blender's: x_b = -x, y_b = -z, z_b = y):
                     stay in its own GLB (the game plays them on the same bone names).
   hand_r:lash / hand_l:lash  a chain weapon (Ysolde's flails): the handle is a rigid hand item, and --lash-links iron links of
                     --lash-pitch metres hang from its far end on a Chain-kind spring chain (sb_<k>, k from 64) under the hand.
+  hand_r:swing      a hand item modelled with its own chain (Ilsabet's flail): --swing ITEM=TOP,TIP,N hangs everything of it below TOP
+                    (metres on the item's long axis) on N Chain-kind spring bones that end at TIP; each loose piece (a link, the
+                    ball) is bound 100% to one bone, so links never bend. The handle above TOP stays rigid on the hand.
   --along ITEM      a hand item hangs along the hand bone from its top (grip near 1: a lantern) instead of pointing forward.
 Every rigid item is bound 100% to its bone, so it can never follow the legs (the fused-shell failure this replaces).
 """
@@ -52,10 +57,11 @@ SOCKETS = {  # name: (bone, glTFast offset)
     "hip_l": ("pelvis", (-0.17, 0, 0)), "hip_r": ("pelvis", (0.17, 0, 0)), "shield_arm": ("lowerarm_l", (0, 0.12, 0)), "shield": ("lowerarm_l", (0, 0, 0)),
     "head_top": ("Head", (0, 0.2, 0)), "mantle": ("spine_03", (0, 0, 0)),
     "fist_r": ("hand_r", (0, 0, 0)), "fist_l": ("hand_l", (0, 0, 0)),
+    "fitted": ("spine_03", (0, 0, 0)),
     "shoulder_l": ("upperarm_l", (0, 0, 0)), "shoulder_r": ("upperarm_r", (0, 0, 0)),
 }
 HAND_TOP = {}   # socket -> (x, y) offset in metres of the last hand item's tip from its grip axis
-DEFAULT_SIZE = {"hand_r": 0.8, "hand_l": 0.8, "shield_arm": 0.6, "shield": 0.6, "head_top": 0.45, "mantle": 1.0, "back": 0.7, "hip_l": 0.7, "hip_r": 0.7, "fist_r": 0.16, "fist_l": 0.16, "shoulder_l": 0.26, "shoulder_r": 0.26}
+DEFAULT_SIZE = {"hand_r": 0.8, "hand_l": 0.8, "shield_arm": 0.6, "shield": 0.6, "head_top": 0.45, "mantle": 1.0, "back": 0.7, "hip_l": 0.7, "hip_r": 0.7, "fist_r": 0.16, "fist_l": 0.16, "shoulder_l": 0.26, "shoulder_r": 0.26, "fitted": 1.0}
 MAX_TRIS = {"chain": 10 ** 9, "rigid": 3500}   # cloth is resampled as a grid sheet (cloth_shell), so sample the full mesh
 
 
@@ -76,6 +82,7 @@ def args():
     ap.add_argument("--pitch", action="append", default=[], help="ITEM=DEGREES rigid item: turned about X (after import, before --yaw)")
     ap.add_argument("--shield-roll", type=float, default=0.0, help="shield socket: turn the outer side about the forearm (degrees)")
     ap.add_argument("--bone", action="append", default=[], help="ITEM=BONE rigid item: bind to this bone instead of the socket's")
+    ap.add_argument("--swing", action="append", default=[], help="ITEM=TOP,TIP,N for hand_r:swing (see the socket list)")
     ap.add_argument("--lash-links", type=int, default=10, help=":lash chain: number of links (one spring bone each)")
     ap.add_argument("--lash-pitch", type=float, default=0.055, help=":lash chain: length of one link in metres")
     ap.add_argument("--tris", action="append", default=[], help="ITEM=N triangle cap for a rigid item (default 3500)")
@@ -93,8 +100,10 @@ def args():
     ap.add_argument("--skirt-tile-shift", type=float, default=0.0, help="fraction of the way round to roll the swatch copies (0.25: mirror lines at the sides, not centre front and back)")
     ap.add_argument("--skirt-tiles", type=int, default=3, help="copies of the swatch round the gown, every second one mirrored (Kaelith: 2, wider uneven folds)")
     ap.add_argument("--skirt-flare", type=float, default=1.25, help="the hem ring is at least this times the top ring (1 = no kick: coat tails)")
+    ap.add_argument("--skirt-panels", default="", help="FRONT,BACK degrees: instead of a ring, one cloth panel of that width in front and one behind (0 = none), each on --skirt-k chains (Ilsabet's hip cloth)")
     ap.add_argument("--tail-under", action="store_true", help="the tail hangs close behind the legs to below a cape's hem before it curls back")
     ap.add_argument("--tail-len", type=float, default=0.95); ap.add_argument("--tail-bones", type=int, default=6)
+    ap.add_argument("--palm", action="append", default=[], help="ITEM=OUT,UP hand item: the grip point from the wrist joint, metres along the hand and up in the T-pose (default 0.06,-0.015; a fist generated closed wants its own middle)")
     ap.add_argument("--lift", action="append", default=[], help="ITEM=M mantle: its top above the neck joint (default 0.03)")
     ap.add_argument("--fwd", action="append", default=[], help="ITEM=M mantle: moved along -Y (Blender front) by -M; positive = back")
     ap.add_argument("--along", action="append", default=[], help="ITEM hand_r/hand_l: hang the item along the hand bone (its top in the palm, the rest below the fist when the arm hangs: a lantern) instead of pointing it forward out of the fist")
@@ -104,6 +113,8 @@ def args():
     kv = lambda lst: {k: float(v) for k, v in (x.split("=") for x in lst)}
     a.size, a.grip, a.yaw, a.tris, a.lift, a.fwd, a.pitch = kv(a.size), kv(a.grip), kv(a.yaw), kv(a.tris), kv(a.lift), kv(a.fwd), kv(a.pitch)
     a.tint = {k_: tuple(float(x) for x in v_.split(",")) for k_, v_ in (t.split("=", 1) for t in a.tint)}
+    a.swing = {k_: [float(x) for x in v_.split(",")] for k_, v_ in (t.split("=", 1) for t in a.swing)}
+    a.palm = {k_: tuple(float(x) for x in v_.split(",")) for k_, v_ in (t.split("=", 1) for t in a.palm)}
     a.along = set(a.along); a.bone = dict(x.split("=") for x in a.bone)
     a.planar = dict(x.split("=", 1) for x in a.planar); a.planar_flip = set(a.planar_flip)
     return a
@@ -383,6 +394,34 @@ def add_lash(a, o, arm, bname, key, groups, head):
     print(f"[acc] {key}: lash of {N} links ({N * PITCH:.2f} m) on chain sb_{base}_0..{N} from the item's tip {tuple(round(x, 3) for x in tip)}, root on {bname}")
 
 
+def add_swing(o, arm, bname, key, groups, M, top, tip, n):
+    """Spring bones along the chain an item was modelled with (o already placed by M, long axis z): chain sb_<k>_0..n, k from 64."""
+    Mi = M.inverted(); n = int(n); base = max([64] + [int(b.name.split("_")[1]) + 1 for b in arm.data.bones if b.name.startswith("sb_") and b.name.count("_") == 2 and int(b.name.split("_")[1]) >= 64])
+    par = list(range(len(o.data.vertices)))
+    def find(x):
+        while par[x] != x: par[x] = par[par[x]]; x = par[x]
+        return x
+    seen = {}
+    for v in o.data.vertices:   # pieces: joined by faces, seams welded by position
+        q = tuple(round(c, 5) for c in v.co); par[find(v.index)] = find(seen.setdefault(q, v.index))
+    for e in o.data.edges: par[find(e.vertices[0])] = find(e.vertices[1])
+    pc = {}
+    for v in o.data.vertices: pc.setdefault(find(v.index), []).append((v.index, (Mi @ v.co).z))
+    step = (top - tip) / n; rigid = []; cnt = [0] * n
+    for vs in pc.values():
+        z = (min(z_ for _, z_ in vs) + max(z_ for _, z_ in vs)) / 2
+        if z > top: rigid += [(i, 1.0) for i, _ in vs]; continue
+        j = min(n - 1, max(0, int((top - z) / step))); cnt[j] += 1
+        groups.setdefault(f"sb_{base}_{j}", []).extend((i, 1.0) for i, _ in vs)
+    groups[bname] = rigid
+    bpy.context.view_layer.objects.active = arm; bpy.ops.object.select_all(action="DESELECT"); arm.select_set(True); bpy.ops.object.mode_set(mode="EDIT")
+    eb = arm.data.edit_bones; inv = arm.matrix_world.inverted(); pt = lambda j: inv @ (M @ Vector((0, 0, top - j * step))); prev = eb[bname]
+    for j in range(n + 1):
+        b = eb.new(f"sb_{base}_{j}"); b.head, b.tail = pt(j), pt(j + (1 if j < n else 0.5)); b.parent = prev; b.use_connect = j > 0; b.use_deform = j < n; prev = b
+    bpy.ops.object.mode_set(mode="OBJECT")
+    print(f"[acc] {key}: {len(rigid)} verts stay on {bname}; pieces per spring bone sb_{base}_0..{n - 1}: {cnt}")
+
+
 def verts_w(o): return [o.matrix_world @ v.co for v in o.data.vertices]
 
 
@@ -621,7 +660,7 @@ def add_pauldrons(a, arm, body, atlas, rect, AW, H, uv_name, head):
     print(f"[acc] pauldrons: procedural, 3 layered plates a shoulder from the body's own surface, {made} plate faces, rim {rim}")
 
 
-def add_skirt(a, arm, body, atlas, rect, AW, H, uv_name, head, BP):
+def add_skirt(a, arm, body, atlas, rect, AW, H, uv_name, head, BP, panel=None):
     """A procedural robe skirt (the gown-wave method, Lune first, R1 2026-12-05): a cloth ring from --skirt-top to
     --skirt-hem round the hips, open at the front by --skirt-gap degrees, textured with the --skirt swatch (cloth with its
     trim along the bottom, tiled three times round), two layers (outside and lining: the shader culls back faces), on
@@ -631,11 +670,12 @@ def add_skirt(a, arm, body, atlas, rect, AW, H, uv_name, head, BP):
     z0, z1, K, J = a.skirt_top, a.skirt_hem, a.skirt_k, a.skirt_j
     gap = math.radians(a.skirt_gap)
     R, S = 12, 40
-    off = math.pi if gap < 1e-4 else 0.0   # a full ring starts and ends at the BACK: its seam is out of sight
+    if panel: gap = 2 * math.pi - math.radians(panel[1]); S = 14
+    off = math.radians(panel[0]) - math.pi if panel else math.pi if gap < 1e-4 else 0.0   # a full ring starts and ends at the BACK: its seam is out of sight
     th = [off + gap / 2 + (2 * math.pi - gap) * i / S for i in range(S + 1)]   # 0 = straight ahead (-Y)
     # body cross-section per ring height (arms are out to the sides in the T-pose bind, above the skirt)
     def section(z):
-        pts = [p for p in BP if abs(p.z - z) < 0.025 and abs(p.x) < 0.45]
+        pts = [p for p in BP if abs(p.z - z) < 0.025 and abs(p.x) < (0.16 if panel else 0.45)]
         if not pts: return 0.18, 0.12, 0.12
         return max(abs(p.x) for p in pts), max(0.0, -min(p.y for p in pts)), max(0.0, max(p.y for p in pts))
     rings = []; floor_ = []; rx_prev = ryf_prev = ryb_prev = 0.0
@@ -828,6 +868,7 @@ def main():
         form = parts[2] if len(parts) > 2 and parts[2] in ("form1", "form2") else None
         key = os.path.splitext(os.path.basename(path))[0]
         gimg = None; tmp_img = None
+        gside = path[:-4] + "_glow.png"   # what of a modelled item shines (Ilsabet's lava cracks): its own map beside the .glb
         if hang: o, img, gimg, ibones = hang_item(path)
         else:
             o, img = item_mesh(path, MAX_TRIS["chain"] if chain else int(a.tris.get(key, MAX_TRIS["rigid"])))
@@ -877,6 +918,9 @@ def main():
                 if key in a.planar_flip: pim = pim.transpose(Image.FLIP_LEFT_RIGHT)
                 atlas.paste(pim.resize((sw, sw), Image.LANCZOS), (sx0, sy0))
                 pim.resize((sw, sw), Image.LANCZOS).save(tmp)
+        if os.path.exists(gside):
+            if gatlas is None: gatlas = Image.new("RGB", (AW // 2, H // 2))
+            gatlas.paste(Image.open(gside).convert("RGB").resize((sw // 2, sw // 2), Image.LANCZOS), (sx0 // 2, sy0 // 2))
         if gimg is not None:
             tmp = os.path.join(a.out, f"_glow_{slot}.png")
             gimg.filepath_raw = tmp; gimg.file_format = "PNG"; gimg.save()
@@ -1177,7 +1221,7 @@ def main():
                     if tp: HAND_TOP[sock] = ((sum(p.x for p in tp) / len(tp) - gx) * k, (sum(p.y for p in tp) / len(tp) - gy) * k)
                 hb = SOCKETS[sock][0]   # the socket's own hand bone places the item even when --bone binds it elsewhere (Wenna's club rides the forearm)
                 d = (head(hb) - head("lowerarm" + hb[4:])).normalized()
-                palm = head(hb) + d * 0.06 + Vector((0, 0, -0.015))
+                pd_, pz_ = a.palm.get(key, (0.06, -0.015)); palm = head(hb) + d * pd_ + Vector((0, 0, pz_))
                 R = Matrix.Rotation(math.radians(90), 4, "X")   # up (+Z) -> forward (-Y)
                 if key in a.along:
                     # --along (Wren's lantern, wave 1): up (+Z) -> back toward the wrist (-d), so the item hangs below the fist
@@ -1185,6 +1229,8 @@ def main():
                     R = Vector((0, 0, 1)).rotation_difference(-d).to_matrix().to_4x4()
                 Y = Matrix.Rotation(math.radians(a.yaw.get(key, 0.0)), 4, "Z")   # about the item's own long axis
                 M = Matrix.Translation(palm) @ R @ Matrix.Scale(k, 4) @ Y @ Matrix.Translation(Vector((-gx, -gy, -gz)))
+            elif sock == "fitted":
+                k = 1.0; M = Matrix()
             elif sock in ("fist_r", "fist_l"):
                 # a closed fist generated as its own part (wave R1, Wenna): the body's open hand is cut away at rig time
                 # (trim_faces) and the fist takes its place, rigid on the hand bone. The image shows the wrist stump at the
@@ -1326,7 +1372,30 @@ def main():
             o.matrix_world = M @ o.matrix_world
             bpy.ops.object.select_all(action="DESELECT"); o.select_set(True); bpy.context.view_layer.objects.active = o
             bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
-            if form:
+            if sock == "fitted":
+                gn = {g.index: g.name for g in body.vertex_groups}; adj = {v.index: [] for v in o.data.vertices}
+                skin = [(v.co.copy(), {gn[g.group]: g.weight for g in v.groups if g.weight > 0}) for v in body.data.vertices]
+                skin = [(body.matrix_world @ c, w_) for c, w_ in skin if w_ and not (w_.keys() & {"Head", "neck_01"})]
+                skin = [(c, {n_: x_ for n_, x_ in w_.items() if not n_.startswith("upperarm")} or {"clavicle" + next(iter(w_))[8:]: 1.0}) for c, w_ in skin]
+                for e in o.data.edges: adj[e.vertices[0]].append(e.vertices[1]); adj[e.vertices[1]].append(e.vertices[0])
+                seen = set(); parts_ = []
+                for v in o.data.vertices:
+                    if v.index in seen: continue
+                    st = [v.index]; seen.add(v.index); cur = []
+                    while st:
+                        u = st.pop(); cur.append(u)
+                        for x_ in adj[u]:
+                            if x_ not in seen: seen.add(x_); st.append(x_)
+                    parts_.append(cur)
+                for cur in parts_:
+                    acc_ = {}
+                    for i_ in cur:
+                        p_ = o.matrix_world @ o.data.vertices[i_].co
+                        for n_, x_ in min(skin, key=lambda t_: (t_[0] - p_).length_squared)[1].items(): acc_[n_] = acc_.get(n_, 0) + x_
+                    top = sorted(acc_.items(), key=lambda kv_: -kv_[1])[:4]; s_ = sum(x_ for _, x_ in top)
+                    for n_, x_ in top: groups.setdefault(n_, []).extend((i_, x_ / s_) for i_ in cur)
+                    print(f"[acc] {key}: fitted piece of {len(cur)} verts on " + ", ".join(f"{n_} {x_ / s_:.2f}" for n_, x_ in top))
+            elif form:
                 swap = "acc_" + form
                 bpy.context.view_layer.objects.active = arm
                 bpy.ops.object.select_all(action="DESELECT"); arm.select_set(True)
@@ -1357,6 +1426,7 @@ def main():
                 print(f"[acc] {key}: rigid on {bname} ({sock}), {len(o.data.vertices)} verts, scale {k:.3f}")
             if lash:
                 add_lash(a, o, arm, bname, key, groups, head)
+            if len(parts) > 2 and parts[2] == "swing": add_swing(o, arm, bname, key, groups, M, *a.swing[key])
         if not hang: o.vertex_groups.clear()
         for n, lst in groups.items():
             vg = o.vertex_groups.new(name=n)
@@ -1370,7 +1440,8 @@ def main():
     if a.tail:
         add_tail(a, arm, body, atlas, slot_rect(len(a.items)), AW, H, uv_name, head, BP)
     if a.skirt:
-        add_skirt(a, arm, body, atlas, slot_rect(len(a.items) + (1 if a.tail else 0)), AW, H, uv_name, head, BP)
+        for panel in [(c_, float(w_)) for c_, w_ in zip((0, 180), a.skirt_panels.split(",")) if float(w_) > 0] if a.skirt_panels else [None]:
+            add_skirt(a, arm, body, atlas, slot_rect(len(a.items) + (1 if a.tail else 0)), AW, H, uv_name, head, BP, panel)
     if a.pauldrons:
         add_pauldrons(a, arm, body, atlas, slot_rect(len(a.items) + (1 if a.tail else 0) + (1 if a.skirt else 0)), AW, H, uv_name, head)
 

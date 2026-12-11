@@ -129,7 +129,7 @@ hollis area=1029 loose=0 still=44 sunk=13 float=44 holes=7247
 holt area=5350 loose=39 still=0 sunk=100 float=535 holes=2972
 ignis area=3185 loose=0 still=0 sunk=18 float=0 holes=6344
 # 2026-12-05 action-sets batch 1 (run 47515188998): area 345 is the shared Death01 f2 (the coat flap over her thigh as she falls; looked at, cloth, no tear; Death01 byte-exact unchanged). Her own Sig_ clips peak at 100 (Starfall).
-ilsabet area=345 loose=0 still=38 sunk=25 float=294 holes=4393
+ilsabet area=9 loose=0 still=0 sunk=18 float=0 holes=0
 imogen area=348 loose=0 still=0 sunk=23 float=25 holes=8492
 isla area=96 loose=160 still=160 sunk=17 float=0 holes=3180
 ivo area=577 loose=0 still=44 sunk=9 float=114 holes=5458
