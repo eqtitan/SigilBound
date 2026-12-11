@@ -5,13 +5,15 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
-## 2026-12-10 | Props at rest when a hero falls
-fix: Lune's staff no longer sinks through the floor when she falls: it lies on the ground beside her.
-
-## 2026-12-05 | Lune remade
+## 2026-12-10 | Lune remade
 fix: Lune is rebuilt from her portrait: her robe no longer tears into strips when she moves or falls.
 fix: Lune's robe skirt is real cloth now and sways around her legs as she walks, swings and falls.
 fix: Lune holds her moon staff firmly, and her feather mantle sits on her shoulders.
+
+## 2026-12-10 | Weapons at rest when a hero falls
+fix: Staffs, bows, tridents, maces and swords lie on the ground beside a fallen hero instead of sinking through the floor or pointing at the sky.
+fix: Forearm shields lie flat when Brega, Lucan or Aurelia falls.
+new: Wynn's falcon takes flight when he goes down.
 
 ## 2026-12-05 | Brega and Dunstan
 fix: Brega's ship-wheel shield is strapped to the outside of his forearm, facing out, instead of hanging from his hand.
@@ -28,11 +30,6 @@ fix: Hask's and Mira's shields are strapped to the outside of their forearms, fa
 new: Hask, Pell, Ysolde, Wren and Mira are rebuilt from their portraits with far more detail, and their faces blink.
 change: Ysolde fights with two chain flails and Mira with her scallop shield, as on their cards.
 fix: Their weapons and shields stay in their hands, and Mira's long coat no longer tears between her legs.
-## 2026-12-10 | Weapons at rest when a hero falls
-fix: Staffs, bows, tridents, maces and swords lie on the ground beside a fallen hero instead of sinking through the floor or pointing at the sky.
-fix: Forearm shields lie flat when Brega, Lucan or Aurelia falls.
-new: Wynn's falcon takes flight when he goes down.
-
 ## 2026-12-05 | Home and battle polish
 fix: Daily quest buttons keep their painted frame: gold to claim, darker while in progress, dimmed with a check once done. The list scrolls instead of cutting off the last quest.
 fix: "Resets in" and "Tomorrow in" now count down to the real daily reset, like "5h 12m".
