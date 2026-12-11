@@ -200,6 +200,7 @@ static class Program
         HdClipFileTests.Run(Check);
         SignatureTests.Run(Check);
         SoundTests.Run(Check);
+        SceneAudioTests.Run(Check);
         TitanCameraTests.Run(Check);
         TitanMechanicsTests.Run(Check);
         StoryScenesTests.Run(Check);

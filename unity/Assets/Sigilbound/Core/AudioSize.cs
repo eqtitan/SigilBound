@@ -43,8 +43,13 @@ namespace Sigilbound.Core
             return (last / (double)rate, channels);
         }
 
+        // Ambience beds import at 24 kHz (AudioImportRules' sample-rate override since the scene audio pass, #122); build 848's
+        // calibration had them at their 32 kHz source rate. Measured with libvorbis at quality 0.35 on the shipped beds (2026-12-05,
+        // audio director): a 24 kHz encode is 0.75x the size of the 32 kHz one.
+        public const double AmbRateFactor = 0.75;
         // The uncalibrated model for one file (bytes).
-        public static double RawBytes(string file, double seconds, int channels) => seconds * channels * KbpsPerChannel(Quality(file)) * 1000 / 8;
+        public static double RawBytes(string file, double seconds, int channels) =>
+            seconds * channels * KbpsPerChannel(Quality(file)) * 1000 / 8 * (file.StartsWith("amb_", StringComparison.Ordinal) ? AmbRateFactor : 1.0);
 
         // Every clip in a folder: (file, seconds, channels, raw model bytes); files that are not Vorbis are skipped.
         public static List<(string file, double seconds, int channels, double raw)> Scan(string dir)
