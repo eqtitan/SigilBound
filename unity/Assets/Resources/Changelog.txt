@@ -5,6 +5,30 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-05 | Home and battle polish
+fix: Daily quest buttons keep their painted frame: gold to claim, darker while in progress, dimmed with a check once done. The list scrolls instead of cutting off the last quest.
+fix: "Resets in" and "Tomorrow in" now count down to the real daily reset, like "5h 12m".
+change: Rewards show as a small banner under your currencies, coins fly to your gold and it counts up.
+change: "Claimed" and "Done" look the same everywhere: the button's frame, dimmed, with a check.
+change: When every daily quest is done, the card shrinks to one line.
+change: Battle status icons show how many of the same effect a unit has as a small number on the icon. Hold the bar to see them all.
+change: A boss, the Titan too, shows a skull on its badge instead of its level. Hold the skull to see the level.
+change: Shields show on the health bar again, as a light segment as big as the shield. Hold the bar to see the amount.
+fix: Words like "2 debuffs cleansed" sit above the damage numbers instead of on top of them.
+fix: During the Titan's close-up camera, numbers stay on the unit that was hit.
+fix: The Titan fight's camera sits a little further back, so weapons and capes stay on screen.
+fix: In landscape battles the front hero's robe and turn ring are no longer cut off at the bottom of the screen.
+fix: On a hero's page, "Drag to spin · tap to attack" no longer touches the Level panel's frame.
+fix: On tall phones held upright, Home keeps the outer heroes inside the screen and the Login tab text fits its button.
+fix: In a crowded fight a damage number with no free spot waits a moment and then shows, instead of never showing.
+fix: On Home in landscape all five daily quests show whole again; the last one was cut in half.
+fix: The Climb Summary counts the Mythical Seeds an Ember Orchard climb earned.
+fix: Winning Orchard stage 100 with your 100th Seed ends the climb with "Awaken Ashmira" instead of "Reached the end".
+fix: When the battle camera steps back to keep a hero on screen, it glides back instead of jumping.
+fix: On a phone held upright, damage numbers stay close to the unit they hit and are sized to it.
+
+## 2026-12-05 | Auto Climb in the Ember Orchard
+new: Auto Climb works in the Ember Orchard. Turn on Climb after a win and the next Orchard stage starts by itself, until a loss, stage 100, or your 100th Mythical Seed.
 ## 2026-12-05 | Quests and the clock
 fix: A phone clock that is briefly wrong no longer wipes this week's and this month's quest progress.
 fix: Setting the clock back and forward again can't pay a weekly or monthly quest twice.

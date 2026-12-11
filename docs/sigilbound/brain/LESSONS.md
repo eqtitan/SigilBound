@@ -2277,7 +2277,87 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L004, L164
 - Evidence: unity/Assets/Sigilbound/Client/OrchardScreen.cs AwakenMythical; App.cs Modal (box placement); stage 17 smoke run 47545352077 matrix/*-land/20-matrix-orchard-mythical.png
 
-## L226 - A clean main merge still failed the suite: main's new ratchet counted the branch's strings, and both sides' quick runners stayed
+## L226 - A countdown rounded up to whole hours read "24h" for the first hour after the reset, like a timer from the claim
+- Status: solved
+- Systems: ui, tests
+- Symptom: owner's build 715 review: "Tomorrow in 24h" and "resets in 24h" right after claiming, read as 24 h from the claim rather than the real daily reset.
+- Cause: HomeNext.Countdown rounded the minutes up to whole hours (an earlier QA note wanted 59m30s to read "1h"); just after UTC midnight that is 23h+ and showed "24h". The owner's evening is just after UTC midnight, so the bug showed every evening and the test (fixed at 19:20 UTC) never saw it.
+- Fix: hours and minutes, "5h 12m" (minutes rounded up, whole hours drop the minutes); the login and quest lines both use it.
+- Prevention: StageATextTests checks a time just after the reset ("23h 3m") as well as mid-day. A countdown is tested at both ends of its range, not only at one convenient time; a time-zone-dependent display is checked at the owner's local evening.
+- Related: L038
+- Evidence: owner screenshots 809baf90, 1fbf58a1 (build 715); Core/HomeNext.cs Countdown; fix/beta-715-ui
+
+## L227 - Screen-space numbers stayed where they were placed while the camera cut away
+- Status: solved
+- Systems: ui, runtime
+- Symptom: owner's build 715 review: during the Titan's cinematic camera "174 RESIST" and "182 WEAK" floated in empty sky; the units they belonged to were elsewhere on screen.
+- Cause: Vfx places a number once, in screen pixels, from its anchor's projection at hit time; nothing re-projected it, so any camera move (a cinematic cut, the start pull-back) left it behind. Same root as L163's moving bars.
+- Fix: each number keeps its world anchor and follows its projection every frame (Vfx.Follow); while the anchor is off screen or behind the camera it is hidden.
+- Prevention: anything drawn in screen space for a world object keeps the world point and re-projects it each frame, or is cleared on a camera cut. UxRulesTests ux rule 11 checks the follow and the hide.
+- Related: L163
+- Evidence: owner screenshot 21f0cab8 (build 715); Client/Vfx.cs Follow; fix/beta-715-ui
+
+## L228 - A gate measured status words from a different anchor than the one they were placed from
+- Status: solved
+- Systems: ui, runtime
+- Symptom: #121 build (dba2965a) smoke tour at 2000x923: "SBLAYOUT battle-wide ... orphans=1 ... BROKEN", same on battle-numbers-1; nothing on screen looked wrong.
+- Cause: the build 715 word slot places a status word from AY + Lift (two rows up), and placement and KeepOffBars used that anchor, but Vfx.Orphans still measured from the bare AY. A word stacked a row or two up in its slot was past NearUp from AY, so the gate counted it as far from its unit.
+- Fix: Vfx.Orphans measures from AY + Lift. BattleLineTests stacks five words in one slot: none is an orphan from the slot, and some would be from the bare anchor (so the test fails if the measure regresses).
+- Prevention: when a placement rule gains an offset (a slot, a lift, a follow), every checker that measures the same thing (gate counts, reflow, tests) takes the same anchor; grep each call of the rule's check (here NumberLayout.Orphan) when adding one.
+- Related: L163, L227
+- Evidence: run 47464732889 smoke tour; Client/Vfx.cs Orphans; fix/beta-715-ui
+
+## L229 - The edge check and the camera fit measured a unit across, never in depth, so the front hero's hem and ring ran off the bottom
+- Status: solved
+- Systems: ui, runtime
+- Symptom: stage 15 QA (S3-1): in every landscape shape the front-right ally's robe and turn ring were cut at the bottom of the battle screen, while SBLAYOUT logged atEdge=0. TESTER_CHECKLIST said this build "frames them whole".
+- Cause: BattleLine.FramePoints and the client's Extent() took points left and right of the feet and up to the head. The 1.7 m turn ring and a long hem reach toward the camera, which projects lower on screen than the feet, so nothing measured them. Real renderer bounds were used only for Titan allies, and only sideways.
+- Fix: the landscape fit keeps BattleLine.FootDepth (0.75 m; 0.85 squeezed the 4:3 5v5 bars) toward and away from the camera; Extent() widens every unit's box by its renderer bounds across and in depth (capped at TitanReach x width) and by the ring footprint, so atEdge sees what is drawn and the pull-back fixes the rest. BattleLineTests counts the footprint at every landscape shape.
+- Prevention: a screen-edge check measures the drawn thing (renderer bounds, ground decals like rings and shadows) in all three axes, not a nominal box in the screen plane. When a fit gains a margin, re-run the whole display matrix: a wider shot can push bars into each other at 4:3.
+- Related: L039, L163, L228
+- Evidence: stage 15 QA evidence landscape-front-ally-cut-20x9.png / -tablet.png; Core/BattleLine.cs FootDepth; Client/BattleController.Bars.cs Extent; fix/beta-715-ui
+
+## L230 - Re-dating a non-art stage's What's New entries to the merge day failed the clip tour's "names a hero" check
+- Status: open
+- Systems: tests, docs, qa
+- Symptom: stacking #124 into #121 for stage 16, I moved both new entries to 2026-12-05 (the merge-date rule in Changelog.txt). The suite then failed "cliptour: the newest What's New entries name at least one hero today".
+- Cause: ClipTour.Newest takes entries within WindowDays (1) of the top date (L128). Stage 16 is non-art UI and names no hero; with the top date at 12-05 the 12-03 entries that name heroes fell out of the window. TearCheckTests requires the real changelog's newest entries to name a hero, so the check depends on today's content, not on code.
+- Fix: for now, kept the stage 16 entries at 2026-12-04, where the window still reaches the 12-03 hero lines. Suite passes.
+- Prevention: a non-art stage that re-dates its entries will hit this. Either let the check pass when the newest entries name no hero (the tour then has nothing to measure, which is correct for a UI stage), or skip re-dating. Decide before the next non-art stage merges.
+- Related: L128, L013
+- Evidence: fix/beta-715-ui 8d2c6180 to 4b032d9a; unity/Tests~/TearCheckTests.cs line 121
+
+## L231 - The edge count was recorded before the camera's correction step, so a shot caught a hero at the edge
+- Status: solved
+- Systems: ui, runtime, qa
+- Symptom: stage 16 candidate 47496590634: SBLAYOUT battle-wide atEdge=1 BROKEN at pulled=0.36 m (2000x923) and matrix-battle-10-6-late atEdge=1 at 1.08 m (1080x2520). The shots right after it in the same fight showed atEdge=0 with a larger pull.
+- Cause: with real renderer bounds (L229) a cape or weapon swinging past the side starts an edge mid-fight. The camera stepped back 0.12 m once per measure (4 a second), and the report kept the count from before that step until the next measure, so the edge stayed on screen and in the report for up to a second per step.
+- Fix: on a measuring frame the camera steps back and re-measures until every unit at its spot is clear (up to MaxPull, PullStepsPerMeasure), and atEdge is the count after the correction (BattleController.Bars.cs EdgeCount). BattleLineTests checks the loop.
+- Prevention: a gate that measures a condition the game corrects must measure after the correction in the same frame, or it reports the transient. A per-frame correction that runs at the measuring rate leaves the fault visible for that long.
+- Related: L163, L228, L229
+- Evidence: run 47496590634 smoke log SBLAYOUT lines; Client/BattleController.Bars.cs Measure; fix/beta-715-ui
+
+## L232 - A 14-unit tolerance hid a quests card that was always 11 units short; tightening it cut the fifth row in half
+- Status: solved
+- Systems: ui, tests
+- Symptom: stage 16 art r2 B1: on Home at every wide shape the Daily Quests card cut "Finish all daily quests" in half (reward line and the plate's bottom edge). Build 848 drew it whole.
+- Cause: UiLayout.QuestsH added 6 units under the rows for the frame, but the big painted card frame (76 units a side, half scale) ends its content 17.1 units above the card's bottom, so the list was 11 short of five rows. The old `contentH > list.height + 14` let that through (rows drawn past the content, on the frame band); the build 715 fix tightened it to +0.5, so the list scrolled and clipped the fifth row.
+- Fix: QuestsH reserves QuestCardBottom (18) and UxRulesTests measures the list against UiLayout.FrameContent with the real "card" border from skin.txt at six widths. The compact column keeps its shorter, scrolling card (accepted in 848).
+- Prevention: when a tolerance is tightened, find what it was hiding first: measure the content box against the painted frame's real inset (FrameContent with skin.txt borders), not a hand-picked pad.
+- Related: L028, L228
+- Evidence: stage16-art-r2.md B1; matrix/phone-s26-land/01-matrix-home.png; Core/UiLayout.cs QuestsH; unity/Tests~/UxRulesTests.cs
+
+## L233 - A staged shot was measured on top of leftovers: boss-heal-staged went over the renderer budget
+- Status: solved
+- Systems: ci
+- Symptom: the stage 16 candidate (run 47587706038) failed layout-tours SBOVER: boss-heal-staged renderers=214 over High's 200. Main's real heal shot had 128.
+- Cause: no real team heal came within 45 s, so the tour staged one while 3 numbers from earlier hits were still up (liveNumbers=9). Each floating number is about 6 TextMesh renderers (main, shadow, 4 outline copies).
+- Fix: the tour waits up to 8 s for the numbers to clear, clears the rest (Vfx.ClearNumbers), then stages the heal. PerfBudgetTests checks the order.
+- Prevention: a staged shot starts from a clean screen (like the boss shot's wait), so its budget line counts only what it stages. Floating numbers are about 6 renderers each: count them when sizing a shot.
+- Related: L001
+- Evidence: unity/Assets/Sigilbound/Client/ShotsMode.cs (boss-heal), Vfx.cs ClearNumbers; layout shots.log of run 47587706038
+
+## L234 - A clean main merge still failed the suite: main's new ratchet counted the branch's strings, and both sides' quick runners stayed
 - Status: solved
 - Systems: tests, process
 - Symptom: merging main 21ab21e4 into #143 (Hunts) and #149 (Lantern Market), both green before, left only "keep both" conflicts, yet the suite failed: "370 player-facing literals still written straight into Ui/Toast calls (ratchet 360)" (364 on #149), and balance-paths.txt "doubled: Core/LiveOps.cs". Program.cs also had two `-- liveops` and two `-- retention` quick runners; the first one returns, so the branch's copy (which added HuntTests and MarketTests) never ran, and no check noticed.

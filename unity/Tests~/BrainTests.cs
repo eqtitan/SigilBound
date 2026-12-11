@@ -37,7 +37,7 @@ static class BrainTests
             var twice = calls.GroupBy(c => c).Where(g => g.Count() > 1).Select(g => g.Key).ToList();
             check(calls.Count > 20 && twice.Count == 0, "brain: no test suite is called twice in Program.cs (a union merge keeps both sides' lines)" + (twice.Count > 0 ? ": " + string.Join(", ", twice) : ""));
             // The same for the quick runners (`dotnet run -c Release -- liveops`): the first `args[0] == "x"` returns, so a second
-            // one from the other branch is dead code and the suites only it calls never run (L226: two "liveops", two "retention").
+            // one from the other branch is dead code and the suites only it calls never run (L234: two "liveops", two "retention").
             var runners = Regex.Matches(File.ReadAllText(prog), @"args\[0\] == ""([\w-]+)""").Cast<Match>().Select(m => m.Groups[1].Value).ToList();
             var dupRunners = runners.GroupBy(r => r).Where(g => g.Count() > 1).Select(g => g.Key).ToList();
             check(runners.Count > 10 && dupRunners.Count == 0, "brain: every quick runner name in Program.cs appears once (a second one is never reached)" + (dupRunners.Count > 0 ? ": " + string.Join(", ", dupRunners) : ""));
