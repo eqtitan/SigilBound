@@ -58,15 +58,18 @@ if [ "${3:-}" = "--install" ]; then   # into the game: heroes_hd, q82 albedo, AO
   node project_paint.mjs render aurex "$V" face=0,0,0,1.70,0.03,0.15 --albedo "$V/base.jpg" > /dev/null
   node project_paint.mjs bake aurex "$V" "face=$C/face_paint.png@3@Head,neck_01@80" --radius 16 --size 2048 --albedo "$V/base.jpg" | tail -1
   cp "$V/SB_Hero_aurex_HD_albedo.jpg" heroes_hd/SB_Hero_aurex_HD_albedo.jpg
-  # his neck and jaw came out flushed red-orange: skin eased to the cheek's tone on a smooth curve, mouth and eyes kept
-  ipy skin_tone.py heroes_hd/SB_Hero_aurex_HD.glb heroes_hd/SB_Hero_aurex_HD_albedo.jpg --keep=-0.032,0.032,1.625,1.655 --keep=-0.05,0.05,1.705,1.74 | tail -1
+  # his neck and jaw came out flushed red-orange: skin eased to the cheek's tone on a smooth curve, mouth kept
+  ipy skin_tone.py heroes_hd/SB_Hero_aurex_HD.glb heroes_hd/SB_Hero_aurex_HD_albedo.jpg --keep=-0.022,0.022,1.631,1.651 --fade 0.008 | tail -1
   # the portrait's sun face on the breastplate (TRELLIS made a blurred winged crest): closeup/chest_paint.png is this chest
   # render with the crest cleared and the sun and trim point of his own concept image placed on it (no generation);
   # hue=360: the gold replaces white plate (L197)
   E="$W/chest"; mkdir -p "$E"; cp heroes_hd/SB_Hero_aurex_HD_albedo.jpg "$E/base.jpg"
   node project_paint.mjs render aurex "$E" chest=0,0,0,1.35,0.05,0.28 --albedo "$E/base.jpg" > /dev/null
-  node project_paint.mjs bake aurex "$E" "chest=$C/chest_paint.png@3@spine_03,spine_02,spine_01@240@hue=360" --radius 16 --size 2048 --albedo "$E/base.jpg" | tail -1
+  # only the emblem area of the stored paint goes over this fresh render: elsewhere the paint is an older skin and left a blotch on his neck
+  ipy -c "import sys; from PIL import Image, ImageDraw, ImageFilter as F; r = Image.open(sys.argv[1]).convert('RGB'); p = Image.open(sys.argv[2]).convert('RGB'); m = Image.new('L', r.size, 0); ImageDraw.Draw(m).rounded_rectangle([300, 262, 716, 668], 40, fill=255); r.paste(p, (0, 0), m.filter(F.GaussianBlur(14))); r.save(sys.argv[3])" "$E/chest.png" "$C/chest_paint.png" "$E/paint.png"
+  node project_paint.mjs bake aurex "$E" "chest=$E/paint.png@3@spine_03,spine_02,spine_01@240@hue=360" --radius 16 --size 2048 --albedo "$E/base.jpg" | tail -1
   cp "$E/SB_Hero_aurex_HD_albedo.jpg" heroes_hd/SB_Hero_aurex_HD_albedo.jpg
+  ipy match_colour.py heroes_hd/SB_Hero_aurex_HD.glb heroes_hd/SB_Hero_aurex_HD_albedo.jpg --bone hand_r --zmin 0.35 --to 243,212,128 | tail -1   # the portrait's golden blade
   ipy compress-textures.py heroes_hd | tail -1
   node solid_check.mjs aurex | tail -1
 fi
