@@ -21,3 +21,7 @@ Appended by the Studio Director at the end of each finished task (ORG.md §5). T
   error text. A closed list and a validator mean a careless hook can't leak a name, and asking with two equal buttons
   keeps the yes honest. The playtest loop (a report button with a screenshot, a daily checklist, a Friday summary that
   ends in decisions) turns testers' notes into work.
+- 2026-12-05 · gear physics · **Cloth has to feel the character's travel, not only its pose.** Studios run a cheap "secondary
+  motion" layer on capes, hair and tails: spring chains with colliders, a swing limit and world inertia, capped per quality
+  tier. Ours simulated inside the hero's own box, so a sprinting hero's cape hung still. And they only put free parts on
+  chains: cloth fused to the body is separated or remodelled first, because a chain on fused cloth tears it.
