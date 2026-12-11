@@ -14,6 +14,19 @@ then the ten poses.
    accessory pipeline (art-pipeline skill 1b). Capes and props are generated as separate pieces and hung on spring
    chains or hand sockets. A fused cape is the single biggest failure: on the demoness test it alone dropped the
    pose pass rate from Ysolde-level to 1 of 10.
+   **Arms clear of the ribs up into the armpit** (lead, 2026-12-11; any NEW body, Tripo or TRELLIS). Ask the concept for both
+   arms well away from the body (about 45 degrees) with empty background visible between arm and ribs all the way up.
+   Image-to-3D fuses a hanging sleeve to the ribs; the model then has no armpit surface, and it stretches whenever the arm
+   rises. Check the raw mesh before rigging: `blenderforge/armpit_check.py BODY.glb --shoulder H` (free, seconds).
+   | Body | Arm angle | Arm parts from the ribs, below the shoulder joint | Ten poses |
+   |---|---|---|---|
+   | Ashmira | 21 deg | 4-5 cm | 10/10 |
+   | Zephyrine | 9 deg | 4 and 13 cm | 5/10 |
+   | Aurex | 18 deg | 15 cm | 2/10 |
+   | Silas | 17 deg | 20-21 cm | 2/10 |
+
+   The angle alone does not explain it (Silas and Ashmira are 4 degrees apart); the height of the gap does. Four bodies
+   only, and a wider-arm body has not been generated yet to prove it. Seven weight and rig variants on Silas did not help.
 2. **Tripo image-to-model**, HD v3.5, textured, about 20k triangles (Bramble: 19,186 at that setting). Multi-view
    and part-splitting need a higher Tripo plan; without them, step 1 is mandatory.
 3. **Tripo auto-rig**, `topology: biped`, `spec: unity` (10 seconds; 67 Unity-humanoid joints with fingers and eyes).
