@@ -20,7 +20,6 @@ cp "$W/p0/juno_body.glb" "$W/p0/juno_body_face.glb"   # body v2: the face is pai
 "$PY" "$HERE/accessory_attach.py" -- "$W/rig/SB_Hero_juno_HD.glb" "$W/final" juno \
   --skirt "$P/juno_skirt_swatch.png" --skirt-top 1.08 --skirt-hem 0.20 --skirt-gap 50 --skirt-tuck 0.014 \
   --skirt-k 8 --skirt-j 3 --skirt-flare 1.9 --skirt-enclose 0.9 --skirt-clear 0.14 | grep '^\[acc\]'
-cp "$W/rig/SB_Hero_juno_HD_glow.png" "$W/final/" 2>/dev/null || true
 cd "$M"
 # generator marks her card does not have, filled from the texels around them: the back emblem, hair flecks, the temple
 # scratch and a line from eye to ear (round 1 and 2 reviews; one flat colour left a dark rectangle on her back in round 2)

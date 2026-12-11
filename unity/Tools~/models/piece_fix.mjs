@@ -26,6 +26,9 @@ const FIXES = {
   // torn fragments that drift off the body as chips in Run, Hit_Kneel, Walk and the falls; held props stay
   morvoren: [{ dropSmall: { max: 160 } }],
   kharra: [{ dropSmall: { max: 360 } }],
+  // a 2 cm pendant 2.4 cm in front of his shirt (bands reviewer, real build 47595434768: "a dark button floating beside his
+  // chest"): back onto the shirt, a few mm into it, following the chest
+  bastian: [{ seat: { near: [0.0, 1.396, 0.141], move: [0, 0, -0.032] } }],
 };
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));

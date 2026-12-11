@@ -624,6 +624,7 @@ BATCH["stormbearer"] = {**_STD,
 }
 
 BATCH["juno"] = {**_STD,
+    "glow_hue": (400, 400),   # nothing on her card glows: the default 0-40 range lit specks on her cheek, neck and skirt (real build 47600074916, L237)
     "tear": 99.0, "split_limbs": False, "fill_holes": False, "arm_reach": None,
     # body v2 (round 4): T-pose, temples clear (the v1 body had a strand of hair modelled across her left temple)
     "joints": _hum(((0.0, 0.98), (0.0, 1.06), (0.0, 1.16), (0.0, 1.28), (0.0, 1.49), (0.0, 1.57), (0.0, 1.85)), (0.175, 1.475),
