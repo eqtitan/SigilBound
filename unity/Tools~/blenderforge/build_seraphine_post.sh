@@ -32,9 +32,8 @@ cp "$W/face/SB_Hero_seraphine_HD_albedo.jpg" "$H"
 # 2b. the robe in one pass (robe_tone.py, 2026-12-11): cream cloth and gold trim told apart by hue, bracers, sash and placket gold
 #     all round. It replaces three box-by-box hair_tone passes that left ragged white blotches and ate her gold trims.
 "$PY" ../blenderforge/robe_tone.py -- heroes_hd/SB_Hero_seraphine_HD.glb "$H" "$H" --hue 28,34 --sat 0.40,0.52 \
-  --face "-0.095,0.095,1.56,1.82,0.06,0.3" --skinbox "-0.9,-0.535,1.1,1.6,-0.3,0.3;0.535,0.9,1.1,1.6,-0.3,0.3" \
-  --goldbox "-0.26,0.26,1.16,1.26,-0.3,0.3;-0.535,-0.385,1.2,1.6,-0.3,0.3;0.385,0.535,1.2,1.6,-0.3,0.3;-0.05,0.05,1.24,1.50,0.05,0.3" \
-  --clothbox "-0.3,0.3,1.27,1.75,-0.3,-0.02;0.065,0.2,1.50,1.68,-0.02,0.2;-0.2,-0.065,1.50,1.68,-0.02,0.2" 2>&1 | grep '^\[robe\]'
+  --face "-0.095,0.095,1.56,1.82,0.06,0.3" --clothbox "-0.3,0.3,1.27,1.75,-0.3,-0.02;0.065,0.2,1.50,1.68,-0.02,0.2;-0.2,-0.065,1.50,1.68,-0.02,0.2" \
+  --skin 208,160,134 --bands "cloth:0,0.11,1.25,1.43,0.05,0.4;gold:0,0.047,1.25,1.43,0.05,0.4,0,0.055;gold:0.084,0.089,1.25,1.43,0.05,0.4,0.068,0.073;gold:0,0.3,1.168,1.262,-0.3,0.4;cloth:0,0.3,0.60,1.168,-0.3,0.4;gold:0.385,0.622,1.1,1.6,-0.3,0.3;skin:0.622,1.0,1.1,1.6,-0.3,0.3" 2>&1 | grep '^\[robe\]'
 #     The neck slot under the chin, between the hood edges, was a stepped dark-brown triangle (and a dithered skin fill
 #     after it): her portrait has a high gold collar there, so the slot's faces (picked in the front close-up) take the
 #     collar gold with broad shading only.

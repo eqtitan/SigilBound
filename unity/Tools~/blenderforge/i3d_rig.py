@@ -200,7 +200,7 @@ def main():
         place(n, pts[i], pts[i + 1])
     for s, sg in (("l", 1), ("r", -1)):
         ch = J["spine_03"].lerp(J["neck"], 0.8) + Vector((sg * 0.03, 0, 0))
-        # L["clav_z"]: the collarbone's inner end at this height. The library's collarbone is nearly level (5 degrees down);
+        # L["clav_z"]: the collarbone's inner end at this height. The library's collarbone slopes 14 degrees down seen from the front;
         # from the default height a low shoulder makes it point steeply down, and the game, which re-expresses every clip
         # from the rest angles, then turns the whole arm and the prop in its hand (Wynn's bow, 2026-12-11)
         if L.get("clav_z") is not None: ch.z = L["clav_z"]

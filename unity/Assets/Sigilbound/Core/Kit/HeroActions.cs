@@ -69,7 +69,7 @@ namespace Sigilbound.Core
             // Rare signature touches. Wynn: an archer with a falcon on his left shoulder (rebuilt model, regen-a): an easy
             // archer's idle with a look to his bird (idle and ready), his own draw-and-loose shot, his own victory.
             // On since 2026-12-11 with his rebuilt model (bow in the right hand, falcon on the left shoulder; regen-a).
-            ["wynn"] = new ActionSet { Idle = "Sig_Wynn_Idle", Ready = "Sig_Wynn_Idle", Cast = "Sig_Wynn_Loose", Win = "Sig_Wynn_Win" },
+            ["wynn"] = new ActionSet { Idle = "Sig_Wynn_Idle", Ready = "Sig_Wynn_Idle", Strike = new[] { "Sig_Wynn_Loose" }, Cast = "Sig_Wynn_Loose", Win = "Sig_Wynn_Win" },
         };
 
         // Clips in the clip file whose hero row is not on yet (built for a model still in review): listed so the clip file,
