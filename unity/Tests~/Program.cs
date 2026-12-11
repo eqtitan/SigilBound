@@ -220,6 +220,7 @@ static class Program
         GradleMirrorTests.Run(Check);
 #endif
         ModelPackTests.Run(Check);
+        ContentPackTests.Run(Check);
         CreditsTests.Run(Check);
         BattleBranchTests.Run(Check);
         ClipCoverageTests.Run(Check);

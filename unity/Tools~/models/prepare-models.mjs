@@ -334,6 +334,24 @@ function gz(p) {
 }
 for (const n of ["heroes_hd", "heroes", "accessories", "ubc_anims.glb", ...fs.readdirSync(out).filter((f) => /^women_.*\.glb$/.test(f))]) gz(path.join(out, n));
 console.log(`GLBs gzipped: ${(before / 1048576).toFixed(1)} MB -> ${(after / 1048576).toFixed(1)} MB`);
+// Content delivered after install (pack.json, Core/ContentPack.cs): files listed under "hd" move out of StreamingAssets/Models
+// into unity/Pack~/hd (Unity ignores ~ folders, so they leave the APK), and manifest.json lists each with size and SHA-256.
+// The build number is 0 here; the build step stamps the real one. Empty list in step 1: the manifest lists nothing.
+{
+  const packCfg = JSON.parse(fs.readFileSync(path.join(here, "pack.json"), "utf8"));
+  const packDir = path.resolve(here, "../../Pack~/hd");
+  fs.rmSync(packDir, { recursive: true, force: true }); fs.mkdirSync(packDir, { recursive: true });
+  const walk = (d, rel = "") => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? walk(path.join(d, e.name), rel + e.name + "/") : [rel + e.name]);
+  const wanted = (p) => packCfg.hd.some((g) => g.endsWith("*") ? p.startsWith(g.slice(0, -1)) : p === g);
+  const files = [];
+  for (const rel of walk(out).filter(wanted).sort()) {
+    const src = path.join(out, rel), dst = path.join(packDir, rel), b = fs.readFileSync(src);
+    fs.mkdirSync(path.dirname(dst), { recursive: true }); fs.renameSync(src, dst);
+    files.push({ path: rel, size: b.length, sha256: crypto.createHash("sha256").update(b).digest("hex") });
+  }
+  fs.writeFileSync(path.join(packDir, "manifest.json"), JSON.stringify({ pack: "hd", build: 0, files }));
+  console.log(`hd pack: ${files.length} files, ${(files.reduce((t, f) => t + f.size, 0) / 1e6).toFixed(1)} MB moved out of the APK (pack.json)`);
+}
 console.log(`Models ready in ${path.relative(process.cwd(), out)}`);
 // The Friends "What's in the works" board (Resources/WorksBoard.txt) from docs/sigilbound/STAGES.md (tools/works-board.mjs;
 // CI runs it with --check before this, so a stale committed board fails there).
