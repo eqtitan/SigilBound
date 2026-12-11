@@ -37,6 +37,13 @@ namespace Sigilbound.Core
         // above GravityFull (standing, running), smoothstep between, eased over about 0.12 s. Full gravity in a kneel draped capes
         // into the legs, and wide leg colliders to stop that tented them (L233). 0 = gravity always (as before).
         public float GravityFrom = 0f, GravityFull = 0f;
+        // > 0 (with GravityFrom/GravityFull): a fifth of Gravity comes back once the chain root is at or below this height (the hero lies), and
+        // fades to none over the next GravityLieFade metres, so a lying hero's cape settles onto his back instead of standing off
+        // it as a board. Pick it between the highest lying root (add the ground clamp's lift, up to ~20 cm) and the lowest kneel.
+        public float GravityLie = 0f;
+        // Full gravity slid the outer strands off both sides of the legs and the sheet between them cut through the thighs; a fifth
+        // lays it over the back and legs (Stormbearer and Ulfgar, Defeat_Slump, 2026-12-10).
+        public const float GravityLieFade = 0.15f, GravityLieShare = 0.2f;
     }
 
     public static class SpringRigs
@@ -61,11 +68,11 @@ namespace Sigilbound.Core
             // Ulfgar's cape over full plate (owner 2026-12-04: "why is his cape passing into his back armor?"): the back plate stands
             // ~2.3 cm proud of his measured chest girth: the mesh sits 2 cm off it (blenderforge/cape_clear.py) and the chains keep
             // 0.5 cm more off every body collider than the cape kind (0.065 put sb_22_1 inside the spine collider at rest)
-            // Cape standard review (owner 2026-12-05: "ulfgar needs cape looked at and updated standards applied"): with gravity 0 the
-            // cape kept the angle of his leaning spine - a stiff board 40 degrees out behind him in the battle idle, swung flat in the
-            // strike and the run. Gravity 2 (about the pull of the stiffness) with a 20-degree limit per joint lets it hang and
-            // lie down; a wider calf and a foot capsule keep the trailing greave from coming through the hem when he kneels
-            ["ulfgar:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 2f, JointRadius = 0.025f, MaxAngle = 20f, Inflate = 0.05f, FloorBand = 0.05f, HipR = 0.12f, CalfR = 0.12f, FootR = 0.1f },
+            // Cape standard review (owner 2026-12-05: "ulfgar needs cape looked at and updated standards applied"): on 3 segments of 29 cm it
+            // swung as one rigid slab (real build 47595173700), and no setting bends cloth between joints. Rebuilt on 6 x 6 chains with the top
+            // band held on the spine (chain_strip.py + physics_rig.py). Gravity while he stands and in the LeapSlam's crouch (root 0.96 m), off
+            // in the kneel (0.86 m), a fifth back while he lies; the full legs keep the greaves from coming through the hem.
+            ["ulfgar:cape"] = new SpringRig { Stiffness = 1.6f, Drag = 0.65f, Gravity = 2f, JointRadius = 0.025f, MaxAngle = 45f, Inflate = 0.05f, FloorBand = 0.05f, HipR = 0.17f, ThighR = 0.19f, CalfR = 0.19f, FootR = 0.15f, GravityFrom = 0.8f, GravityFull = 0.95f, GravityLie = 0.5f, Inertia = 0.8f },
             // Clemence's floor-length cape (2026-12-04): the cape default (12 degrees from the animated rest, no gravity) kept
             // it pointing where her back pointed, so in the Sword_Attack lunge and the run it jutted out behind her as a flat
             // stiff sheet over her leg (run 47271299069). Gravity with a softer pull and a wider limit lets it hang: in a

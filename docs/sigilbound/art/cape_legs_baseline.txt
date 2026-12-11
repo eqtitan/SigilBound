@@ -33,3 +33,5 @@ dorian n=131 cm=2.7 tent=1.5
 leofric n=21 cm=4.1 tent=1.49
 pyrrhus n=40 cm=1.5 tent=1.5
 stormbearer n=47 cm=2 tent=1.51
+
+ulfgar n=17 cm=4.2 tent=1.68
