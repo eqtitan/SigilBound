@@ -188,6 +188,12 @@ if [ -f "$SHOTS" ] && grep -q '^clip check tour on' "$SHOTS"; then
     if [ -n "$overs" ]; then bad "heroes past their accepted tear line (SBTEAR-HERO vs tear_baseline.txt; look at the frames, fix or accept):"; sed 's/^/    /' <<<"$overs"
     else echo "ok: $nt clip-check heroes within their accepted tear lines (SBTEAR-HERO)"; fi
   fi
+  # Laid props (Client/PropDropLayer.cs): SBPROP compares the hand as the rule laid it with the hand as drawn. MOVED means a later
+  # layer moved the body, so every other number on the line describes a pose nobody sees (Brega's hammer logged flat on the floor
+  # while the ground clamp drew it 0.35 m up, proof 47982472676).
+  moved=$(grep '^SBPROP ' "$SHOTS" | grep 'MOVED=' || true)
+  if [ -n "$moved" ]; then bad "a laid prop was moved after the prop rule (SBPROP MOVED=, logged pose is not the drawn one):"; head -n 6 <<<"$moved" | sed 's/^/    /'
+  elif grep -q '^SBPROP ' "$SHOTS"; then echo "ok: laid props are drawn where the rule put them (SBPROP)"; fi
 fi
 
 if [ ! -f "$PLAYER" ]; then

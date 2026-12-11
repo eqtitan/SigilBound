@@ -21,6 +21,7 @@ namespace Sigilbound.Client
         readonly List<Chain> _chains = new List<Chain>();
         Transform _space; SCapsule[] _caps;
         Transform _hips; bool _clamp; public float GroundLift { get; private set; }
+        public float WorldLift => _clamp && _space != null ? _space.TransformVector(new Vector3(0f, GroundLift, 0f)).y : 0f;   // this frame's clamp in world metres (PropDropLayer)
         public int ChainJoints { get { int n = 0; foreach (var c in _chains) n += c.Joints.Length; return n; } }
 
         // space: the model holder (unscaled glTF metres); called on the rest pose, before the holder is scaled.
