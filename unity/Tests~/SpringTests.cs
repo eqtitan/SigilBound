@@ -295,6 +295,25 @@ static class SpringTests
                 }
                 return (inside, Held(kL, aL));
             }
+            // and when she drops to her knees the gown pools on the floor: no joint under it, none folded back up inside out
+            (float low, float fold) Kneel()
+            {
+                var par = new List<int>(); var anc = new List<int>(); var lp = new List<SVec>(); var lr = new List<SQuat>(); var ax = new List<SVec>();
+                for (int c = 0; c < 8; c++) { double a = c * Math.PI / 4; for (int s = 0; s < 3; s++) { par.Add(s == 0 ? -1 : par.Count - 1); anc.Add(s == 0 ? 0 : -1); lp.Add(s == 0 ? new SVec((float)Math.Sin(a) * 0.14f, 0, (float)Math.Cos(a) * 0.14f) : new SVec(0, -0.3f, 0)); lr.Add(SQuat.Identity); ax.Add(new SVec(0, -0.3f, 0)); } }
+                var sv = new SpringSolver(par.ToArray(), anc.ToArray(), lp.ToArray(), lr.ToArray(), ax.ToArray(), new SpringRig { Stiffness = 2.6f, Drag = 0.6f, Gravity = 1f, JointRadius = 0.025f, MaxAngle = 50f, HoldThighR = 0.1f, HoldCalfR = 0.11f });
+                var ar = new[] { SQuat.Identity }; var caps = new[] { ChainKinds.Ground() }; float low = 9f, fold = 1f;
+                for (int f = 0; f < 120; f++)
+                {
+                    float y = 1f - 0.5f * Math.Min(1f, f / 20f), k = Math.Min(1f, f / 20f); var hip = new SVec(0, y, 0);
+                    SVec K(float x) => new SVec(x, y - 0.45f + 0.02f * k, 0.1f * k); SVec A(float x) => new SVec(x, Math.Max(0.08f, y - 0.9f), -0.3f * k);
+                    sv.SetLegs(hip, new SVec(0.09f, y, 0), K(0.09f), A(0.09f), new SVec(-0.09f, y, 0), K(-0.09f), A(-0.09f));
+                    sv.Update(1 / 60f, ar, new[] { hip }, caps, 1, false);
+                    if (f < 5) continue;
+                    for (int c = 0; c < 8; c++) { var t0 = sv.Tail(c * 3); var t1 = sv.Tail(c * 3 + 1); var t2 = sv.Tail(c * 3 + 2); low = Math.Min(low, Math.Min(t1.Y, t2.Y)); fold = Math.Min(fold, SVec.Dot((t1 - t0).Normalized, (t2 - t1).Normalized)); }
+                }
+                return (low, fold);
+            }
+            var kn = Kneel(); check(kn.low > 0f && kn.fold > -0.1f, $"spring: a gown that holds the legs pools on the floor when the hero kneels (lowest joint {kn.low:0.000} m, sharpest bend cos {kn.fold:0.00})");
             var on = Stride(true); var off = Stride(false);
             check(on.inside && on.back && !off.inside, "spring: a gown with HoldThighR/HoldCalfR keeps the legs inside it through a stride (without them a knee comes out)");
         }
