@@ -2576,3 +2576,43 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: screen every clip from both front quarters. Before trusting or rejecting a strip finding, enlarge the frame (--size 900) and compare depth: at 300 px Zephyrine's blade looked drawn over her face while it was 0.66 m behind it.
 - Related: L168
 - Evidence: claude/action-sets-916fd3, Sig_Stormbearer_Win and Sig_Zephyrine_Win
+
+## L256 - The face check never measured Ashmira's weapons and passed an arm over her face
+- Status: solved
+- Systems: animation, qa, tooling
+- Symptom: face_clear reported at most 7% for every Ashmira clip. Rendered, her arm hid up to 64% of her face for 8 frames of Ripen and 41% on Win's raise, and the seed-blade hid 76% in one frame of RisingCut, all from the clip tour's own front camera.
+- Cause: face_clear counts only vertices bound to hand_r / hand_l. Her two items have bones of their own (acc_form1, acc_form2). It also ignores forearms, and its result is a share of the prop, not of the face: 11% of a staff can be half a face.
+- Fix: face_cover.mjs renders the face with and without the arms and everything under them, and reports the share of the face that is hidden. The three clips were re-posed with the arm out to her side.
+- Prevention: use face_cover.mjs for every clip, with --hide for the item a form does not show. Classify a prop by its bone's ancestors, never by a name list, and check that the prop's vertex count is what you expect before believing a 0%.
+- Related: L168, L170
+- Evidence: claude/action-sets-ashmira-joint, face_cover.mjs on the 59e6abd8 model
+
+## L257 - A small hip dip pushed the knees through a close gown
+- Status: solved
+- Systems: animation, art
+- Symptom: in Sig_Kaelith_Defeat and BigHit her dark legs came through the front of the gown, and Seraphine's legs showed faintly in nearly every one of her clips. The tear check passed both, because the cloth does not tear.
+- Cause: a straight leg bends at the knee far more than the hip drops: a 2 cm dip already moves the knee about 9 cm forward. The gowns on the rebuilt models hang closer than that.
+- Fix: for Seraphine and Kaelith, narrow() in make_hero_clips.py caps the dip at 4 mm, and the body sinks with the spine (lean, nod) instead.
+- Prevention: never key a pelvis drop on a hero in a close floor-length gown. Look at the front view of every clip on the current model after a rebuild; no check measures legs through cloth.
+- Related: L256
+- Evidence: claude/action-sets-916fd3, motion strips on the 9ba059b0 models
+
+## L258 - A rebuilt hero's shield was mounted a quarter turn off and the face check called it clear
+- Status: open
+- Systems: animation, art, qa
+- Symptom: on Stormbearer's rebuilt model (760e8b32) the shield lies flat like a tray in his guard and hits edge-on in Gale Bash. face_cover.mjs reported the clip clear, because an edge-on shield hides nothing.
+- Cause: every clip, shared or his own, expects the shield's face along the forearm's rest up (glTF +Y in the T-pose, as on the model in the game). The rebuilt shield faces +Z, the front.
+- Fix: none on the model yet (reported to gear-physics). The clips were posed against a scratch copy with the shield turned 90 degrees about the forearm, and against the model in the game.
+- Prevention: after a rebuild, measure the thin axis of a shield in the bind pose (it must be +Y) and compare the guard pose with the model in the game before tuning any clip. A clear face check does not mean the pose is right.
+- Related: L170, L256
+- Evidence: claude/action-sets-916fd3, motion strips of both models
+
+## L259 - Every keyed spin whipped backwards for a few frames
+- Status: solved
+- Systems: animation, art, tooling
+- Symptom: Stormbearer's hips turned 182 degrees, then 271 the other way in 0.07 s in Tempest, and his cape ballooned and flickered. The same fault sat in Ashmira's Blaze, Ilsabet's MeteorRing and Zephyrine's GaleDance and ThousandWinds. Pose strips sample too few frames to show it.
+- Cause: q and -q are the same pose, but interpolating between keys of opposite sign goes the long way round. make_hero_clips.py keyed each pose from scratch, so past 180 degrees the sign flipped.
+- Fix: key() keeps each bone's quaternion on the same side as its previous key. All five now turn 360 degrees one way, at most 59 degrees a frame. The shared Ult_Whirlwind (make_clips.py) has the same fault and is not fixed here.
+- Prevention: run spin_check.mjs after every clip build; the hips must never reverse inside a turn. Space the keys of a spin at 90 degrees or less.
+- Related: L256, L258
+- Evidence: claude/action-sets-916fd3, spin_check.mjs; found by gear-physics on the bones of 43b932f7

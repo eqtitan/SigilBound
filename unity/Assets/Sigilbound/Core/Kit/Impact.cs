@@ -47,7 +47,7 @@ namespace Sigilbound.Core
             ["Sword_Attack"] = 0.289, ["Punch_Jab"] = 0.280, ["Punch_Cross"] = 0.300, ["Spear_Thrust"] = 0.426,
             ["Ult_Uppercut"] = 0.383,   // Solenne's strike (2026-12-03); the same contact as its ultimate entry (HeroUlts.Impact)
             // heroes' own strikes (HeroActions, blenderforge/make_hero_clips.py)
-            ["Sig_Ashmira_SeedBlade"] = 0.300, ["Sig_Zephyrine_WindEdge"] = 0.375, ["Sig_Stormbearer_GaleBash"] = 0.296, ["Sig_Ilsabet_CometLash"] = 0.359, ["Sig_Ashmira_RisingCut"] = 0.268, ["Sig_Zephyrine_TwinCut"] = 0.354, ["Sig_Stormbearer_StormThrust"] = 0.333, ["Sig_Ilsabet_Backswing"] = 0.281, ["Sig_Kettle_HookSlash"] = 0.286,
+            ["Sig_Ashmira_SeedBlade"] = 0.300, ["Sig_Kaelith_DuskReach"] = 0.450, ["Sig_Zephyrine_WindEdge"] = 0.375, ["Sig_Stormbearer_GaleBash"] = 0.370, ["Sig_Ilsabet_CometLash"] = 0.344, ["Sig_Ashmira_RisingCut"] = 0.268, ["Sig_Zephyrine_TwinCut"] = 0.354, ["Sig_Stormbearer_StormThrust"] = 0.333, ["Sig_Ilsabet_Backswing"] = 0.281, ["Sig_Kettle_HookSlash"] = 0.286,
         };
         // Cast-style strikes on melee heroes (Solenne struck with Spell_Simple_Shoot until 2026-12-03, now Ult_Uppercut whose
         // contact is HeroUlts.Impact's; she chose the cast so her legs stayed inside her gown,

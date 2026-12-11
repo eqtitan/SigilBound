@@ -45,6 +45,7 @@ new: Zephyrine, Seraphine of the Seventh Bell, Gale Stormbearer, Ilsabet Comethe
 new: Legendary and Mythical heroes now show off with a little flourish of their own on the hero page.
 fix: Kaelith Shadowborne walks, flinches and kneels in defeat with her staff upright instead of swinging it level.
 new: Zephyrine sprints with her blades swept back behind her.
+new: Kaelith Shadowborne answers a blow with a spell from her open hand, her staff held upright.
 
 ## 2026-12-05 | A solid Odo, a new Juno and Stormbearer
 fix: Stormbearer now looks like his card: bright silver armour, his own windswept hair and his gold storm shield.

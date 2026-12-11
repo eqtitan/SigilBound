@@ -28,7 +28,7 @@ static class HeroActionTests
                     break;
                 case Rarity.Legendary:
                     if (!ownAttack || !ownUlt || s.Win == null || s.Flourish == null) bad.Add(h.Id + ": a Legendary set needs its own attack, ultimate, victory and flourish");
-                    if (Looks.IsCaster(h.Id) ? s.Strike != null : s.Strike == null) bad.Add(h.Id + ": a melee Legendary strikes with its own clip (Strike), a caster casts (Cast)");
+                    if (Looks.IsCaster(h.Id) ? s.Cast == null : s.Strike == null) bad.Add(h.Id + ": a melee Legendary strikes with its own clip (Strike), a caster casts (Cast; her Strike, when she has one, is her counter-attack)");
                     break;
                 case Rarity.Epic:
                     if (!ownAttack || !ownUlt) bad.Add(h.Id + ": an Epic set needs its own attack and ultimate");
