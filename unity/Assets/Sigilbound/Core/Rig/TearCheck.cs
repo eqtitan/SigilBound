@@ -330,14 +330,18 @@ namespace Sigilbound.Core
         }
 
         // Every clip the hero's style can play, in tour order (logical names; the model resolves aliases such as "Run").
-        public static List<string> Clips(AnimStyle st, string ultClip)
+        public static List<string> Clips(AnimStyle st, string ultClip, string heroId = null)
         {
             var clips = new List<string>();
             void Add(string c) { if (c != null && !clips.Contains(c)) clips.Add(c); }
             void AddAll(string[] cs) { foreach (var c in cs ?? new string[0]) Add(c); }
             Add(st.Idle); Add(st.Ready); Add("Walk_Loop"); Add("Run");
             AddAll(st.Strike); Add(st.Cast); Add(st.Support); Add(ultClip); Add(st.Ult);
-            AddAll(st.Hit); AddAll(st.BigHit); AddAll(st.Death); Add(st.Defeat); Add(st.Win); AddAll(st.Fidget); Add(st.Block);
+            AddAll(st.Hit); AddAll(st.BigHit); AddAll(st.Death); Add(st.Defeat); Add(st.Win); AddAll(st.Fidget); Add(st.Block); Add(st.Flourish);
+            // a hero's own action set: its transformation, form 2 clips and form 2 ultimate (HeroActions)
+            var set = HeroActions.For(heroId);
+            if (set != null) { Add(set.Transform); if (set.Form2 != null) { var f2 = AnimStyle.Hd(heroId, 2); Add(f2.Idle); AddAll(f2.Strike); Add(f2.Cast); } }
+            if (heroId != null) Add(GameData.Heroes.FirstOrDefault(h => h.Id == heroId)?.FormUlt);
             return clips;
         }
     }

@@ -5,6 +5,13 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-10 | Signature moves for the top heroes
+new: Ashmira Emberseed has her own moves in both forms, and a fiery transformation when she becomes the Ember Queen.
+new: Zephyrine, Seraphine of the Seventh Bell, Gale Stormbearer, Ilsabet Cometheart and Kaelith Shadowborne each have their own attack, skill, ultimate and victory pose.
+new: Legendary and Mythical heroes now show off with a little flourish of their own on the hero page.
+fix: Kaelith Shadowborne walks, flinches and kneels in defeat with her staff upright instead of swinging it level.
+new: Zephyrine sprints with her blades swept back behind her.
+
 ## 2026-12-05 | A solid Odo, a new Juno and Stormbearer
 fix: Stormbearer now looks like his card: bright silver armour, his own windswept hair and his gold storm shield.
 fix: Odo is rebuilt as one solid figure and looks like his card: a scowl, warm skin, and his big club in his hand, swung in his attacks; he walks into battle so the club stays clear of his chest.
@@ -68,6 +75,7 @@ new: Weekly and monthly quests on top of the dailies, with bigger rewards: Mysti
 change: Quests has tabs now: Daily, Weekly and Monthly. Each tab shows when it resets and how many rewards are waiting. Tap the Quests title on Home to open it.
 
 balance: Already beaten some of those bosses? You get their Skill Tomes once, the next time you open the game.
+
 ## 2026-12-04 | Smaller fixes
 fix: The "Retreat?" question from your phone's Back button now pauses the battle, so the clock stops while you decide.
 fix: A 6★ hero no longer shows a greyed-out "Rank Up to 7★" button. It says "Fully ascended!".

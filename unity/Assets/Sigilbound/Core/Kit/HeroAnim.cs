@@ -9,6 +9,8 @@ namespace Sigilbound.Core
     public sealed class AnimStyle
     {
         public string Idle; public string[] Strike; public string Cast, Support, Ult; public string[] Hit, BigHit, Death, Fidget; public string Win; public bool Titan;
+        // The hero's own idle flourish (HeroActions; played now and then on the hero page); null = none.
+        public string Flourish;
         // Phase G (high-detail heroes): guard, defeat pose, victory hold, per-hero idle speed (desync).
         public string Block, Defeat; public float WinSpeed = 1f, DefeatSpeed = 1f, IdleSpeed = 1f, HitScale = 1f; public bool WinHold;
         // Ready (MECHANICS.md 3.1): the combat stance taken when the unit's turn starts; null = idle at 1.1x.
@@ -20,7 +22,9 @@ namespace Sigilbound.Core
         // High-detail heroes (phase F): the free CC0 UAL clips retargeted onto the 65-joint rig
         // (models/ubc_anims.glb). Clip choice per weapon family, as docs/sigilbound/MECHANICS.md section 3.
         // The free UAL clips retargeted onto the high-detail rig (models/ubc_anims.glb, MECHANICS.md 3.0).
-        public static readonly string[] HdClips = "Crouch_Fwd_Loop Crouch_Idle_Loop Dance_Loop Death01 Driving_Loop Fixing_Kneeling Hit_Chest Hit_Head Idle_Loop Idle_Talking_Loop Idle_Torch_Loop Interact Jog_Fwd_Loop Jump_Land Jump_Loop Jump_Start PickUp_Table Pistol_Aim_Down Pistol_Aim_Neutral Pistol_Aim_Up Pistol_Idle_Loop Pistol_Reload Pistol_Shoot Punch_Cross Punch_Enter Punch_Jab Push_Loop Roll Roll_RM Sitting_Enter Sitting_Exit Sitting_Idle_Loop Sitting_Talking_Loop Spell_Simple_Enter Spell_Simple_Exit Spell_Simple_Idle_Loop Spell_Simple_Shoot Sprint_Loop Swim_Fwd_Loop Swim_Idle_Loop Sword_Attack Sword_Attack_RM Sword_Idle Walk_Formal_Loop Walk_Loop Defeat_Slump Spear_Thrust Hit_Kneel Ult_LeapSlam Ult_Whirlwind Ult_Overhead Ult_DashStrike Ult_Uppercut Ult_GroundPound Ult_Channel Ult_Volley Ult_Twirl Ult_Blessing Ult_TwinFlurry".Split(' ');
+        public static readonly string[] HdClips = "Crouch_Fwd_Loop Crouch_Idle_Loop Dance_Loop Death01 Driving_Loop Fixing_Kneeling Hit_Chest Hit_Head Idle_Loop Idle_Talking_Loop Idle_Torch_Loop Interact Jog_Fwd_Loop Jump_Land Jump_Loop Jump_Start PickUp_Table Pistol_Aim_Down Pistol_Aim_Neutral Pistol_Aim_Up Pistol_Idle_Loop Pistol_Reload Pistol_Shoot Punch_Cross Punch_Enter Punch_Jab Push_Loop Roll Roll_RM Sitting_Enter Sitting_Exit Sitting_Idle_Loop Sitting_Talking_Loop Spell_Simple_Enter Spell_Simple_Exit Spell_Simple_Idle_Loop Spell_Simple_Shoot Sprint_Loop Swim_Fwd_Loop Swim_Idle_Loop Sword_Attack Sword_Attack_RM Sword_Idle Walk_Formal_Loop Walk_Loop Defeat_Slump Spear_Thrust Hit_Kneel Ult_LeapSlam Ult_Whirlwind Ult_Overhead Ult_DashStrike Ult_Uppercut Ult_GroundPound Ult_Channel Ult_Volley Ult_Twirl Ult_Blessing Ult_TwinFlurry".Split(' ')
+            // the heroes' own clips (HeroActions: Sig_<hero>_<move>, blenderforge/make_hero_clips.py)
+            .Concat(HeroActions.AllClips()).ToArray();
 
         public static readonly Dictionary<string, string> HdAliases = new Dictionary<string, string>
         {
@@ -33,7 +37,8 @@ namespace Sigilbound.Core
         public static readonly Dictionary<string, ClipOverride> HdOverrides = new Dictionary<string, ClipOverride>
         {
             // full gown: the jog's knees and the kneel's trailing leg cut through the skirt; a formal walk and a head hit stay inside it
-            ["kaelith"] = new ClipOverride { Run = "Walk_Formal_Loop", BigHit = new[] { "Hit_Head" } },
+            // (Kaelith had Run = Walk_Formal_Loop, BigHit = Hit_Head here; her action set now gives her own glide and hits,
+            // which keep her rigid staff upright: HeroActions.Table)
             // the same for the other full-gown kit heroes checked frame by frame (roster batch 1)
             // Solenne's hammer strike (Sword_Attack) lunges both legs out through the gown front and back; Punch_Cross/Jab,
             // Ult_Overhead and Ult_GroundPound still push a knee or boot through it. Her cast clip keeps them inside on every
@@ -48,6 +53,9 @@ namespace Sigilbound.Core
             ["morwenna"] = new ClipOverride { Run = "Walk_Formal_Loop", BigHit = new[] { "Hit_Head" } },
             ["kasimir"] = new ClipOverride { Run = "Walk_Formal_Loop", BigHit = new[] { "Hit_Head" } },
             ["sable"] = new ClipOverride { Run = "Walk_Formal_Loop", BigHit = new[] { "Hit_Head" } },
+            // Seraphine's regenerated model (regen-a 9e7ce73a): the jog's arm swing brought her bell staff's head into her face on
+            // every advance (motion review, battle_l); the formal walk keeps the bell low and her legs inside the gown
+            ["seraphine"] = new ClipOverride { Run = "Walk_Formal_Loop" },
             ["vaelith"] = new ClipOverride { Run = "Walk_Formal_Loop", BigHit = new[] { "Hit_Head" } },
             ["rhea"] = new ClipOverride { Run = "Walk_Formal_Loop", BigHit = new[] { "Hit_Head" } },
             // juno (regenerated, built long skirt): her first real build (run 47580014465) had both legs cut through the skirt back in the jog
@@ -63,8 +71,12 @@ namespace Sigilbound.Core
         };
         public static IDictionary<string, string> HdAliasesFor(string heroId)
         {
-            if (heroId == null || !HdOverrides.TryGetValue(heroId, out var o) || o.Run == null) return HdAliases;
-            var d = new Dictionary<string, string>(HdAliases) { ["Run"] = o.Run, ["Run_Back"] = o.Run };
+            var set = HeroActions.For(heroId);
+            string run = set?.Run ?? (heroId != null && HdOverrides.TryGetValue(heroId, out var o) ? o.Run : null), walk = set?.Walk;
+            if (run == null && walk == null) return HdAliases;
+            var d = new Dictionary<string, string>(HdAliases);
+            if (run != null) { d["Run"] = run; d["Run_Back"] = run; }
+            if (walk != null) d["Walk_Loop"] = walk;   // a hero's own walk (HeroActions) answers for the shared one
             return d;
         }
         public static bool HdGrips(string heroId)
@@ -73,7 +85,9 @@ namespace Sigilbound.Core
             return !SmallFocus.Contains(p) && !Brawlers.Contains(heroId);
         }
         // Per weapon family (MECHANICS.md 3.2, free clips only) and per role (section 5).
-        public static AnimStyle Hd(string heroId)
+        public static AnimStyle Hd(string heroId) => Hd(heroId, 1);
+        // form: a two-form hero's active form (Unit.Form); form 2 plays its second action set (HeroActions Form2).
+        public static AnimStyle Hd(string heroId, int form)
         {
             var fam = Impact.FamilyOf(heroId);
             var role = GameData.Heroes.FirstOrDefault(h => h.Id == heroId)?.Role ?? Role.Attack;
@@ -118,6 +132,8 @@ namespace Sigilbound.Core
                 if (ov.BigHit != null) st.BigHit = ov.BigHit;
                 if (ov.Strike != null) st.Strike = ov.Strike;
             }
+            // Rarity action sets (HeroActions): the hero's own clips, authored for its body, over the shared ones.
+            HeroActions.Apply(st, heroId, form);
             return st;
         }
 
