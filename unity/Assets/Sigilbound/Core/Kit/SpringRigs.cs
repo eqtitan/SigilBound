@@ -23,6 +23,38 @@ namespace Sigilbound.Core
         public float Inflate = 0f;       // added to every body collider's radius for this chain (m): cloth over armour and boots
         public int Mask = 0;             // BodyGroup bits this chain kind collides with, 0 = ChainKinds.Mask(kind)
         public float FloorBand = 0f;     // > 0: a joint whose head is within this of the floor and points into it lies flat on the floor (m)
+        // World inertia (docs/sigilbound/art/GEAR_PHYSICS.md 5): the share of the hero's own world motion (run-in, knockback,
+        // turns, the hero page spin) that the simulated cloth keeps from its last world place. 0 = cloth follows the hero
+        // rigidly (the solver only sees the clip); 1 = full world-space cloth. SpringSolver.Carry applies it.
+        public float Inertia = 0f;
+        // > 0 (with FloorBand): the floor rule applies only while the chain root is below this height (m, the hero is lying),
+        // and then to every joint of the chain; above it the chain meets the plain ground. For parts that curl up off the
+        // floor at rest (L235). 0 = FloorBand as before (per joint, by its own height). > 0 WITHOUT FloorBand: while the
+        // hero lies the chain eases back to its animated rest and holds it (wings, L237).
+        public float LieHeight = 0f;
+        // Upright-only gravity (stiff capes, GEAR_PHYSICS.md 2): > 0 = Gravity is scaled by how upright the hero stands, read from
+        // the first chain root's height in holder space: none at or below GravityFrom (kneel, lunge, slump, lying), all of it at or
+        // above GravityFull (standing, running), smoothstep between, eased over about 0.12 s. Full gravity in a kneel draped capes
+        // into the legs, and wide leg colliders to stop that tented them (L238). 0 = gravity always (as before).
+        public float GravityFrom = 0f, GravityFull = 0f;
+        // > 0 (with GravityFrom/GravityFull): a fifth of Gravity comes back once the chain root is at or below this height (the hero lies), and
+        // fades to none over the next GravityLieFade metres, so a lying hero's cape settles onto his back instead of standing off
+        // it as a board. Pick it between the highest lying root (add the ground clamp's lift, up to ~20 cm) and the lowest kneel.
+        public float GravityLie = 0f;
+        // 0-1: the share of the clip's own turning (the yaw of the chain's bone) that the cloth follows at once. For heroes who spin in
+        // a strike: at 0 a cape cannot keep up with 30-50 degrees a step and the body cuts through it. Lower = more trail.
+        public float SpinCarry = 0f;
+        // Full gravity slid the outer strands off both sides of the legs and the sheet between them cut through the thighs; a fifth
+        // lays it over the back and legs (Stormbearer and Ulfgar, Defeat_Slump, 2026-12-10).
+        public const float GravityLieFade = 0.15f, GravityLieShare = 0.2f;
+        // 0-1: how much a joint that touches the floor holds its place there (friction). 0 = a frictionless floor, as before; a heavy
+        // end (a flail's ball) never came to rest on it and crept around the hand of a lying hero (Bastian, 2026-12-11).
+        public float FloorGrip = 0f;
+        // A gown that goes all the way round holds the legs: both > 0 = every joint stays further out from the body than any leg at
+        // its height, in its own chain's direction round the hips (leg radii in metres, knees and boots included). Colliders push a
+        // joint to the nearest side, so a leg that slipped between two chains in a walk stayed outside the gown for good (Seraphine,
+        // Kaelith). For chains in a full ring only (Skirt kind); 0 = off.
+        public float HoldThighR = 0f, HoldCalfR = 0f;
     }
 
     public static class SpringRigs
@@ -45,7 +77,7 @@ namespace Sigilbound.Core
             // Maelis (route b regeneration, 2026-12-05, build_maelis.sh): scale skirt on Skirt-kind chains sb_0..7 (--skirt, two-layer
             // ring closed all round, hem at 0.58 m; no tail)
             ["maelis:skirt"] = new SpringRig { Stiffness = 2.4f, Drag = 0.55f, Gravity = 0.1f, JointRadius = 0.025f, MaxAngle = 30f, Inflate = 0.03f, FloorBand = 0.05f, ThighR = 0.09f },
-            // Aelira (regen-b, 2026-12-11): a closed calf-length gown on 12 chains; thigh and calf out to the cloth so no leg shows through the front
+            // Aelira (regen-b, 2026-12-11): a closed calf-length gown on 12 chains that holds the legs (HoldThighR, the gear-gowns solver); 12 cm calves: at 8 a knee showed
             ["aelira:skirt"] = new SpringRig { Stiffness = 2.6f, Drag = 0.6f, Gravity = 1f, JointRadius = 0.025f, MaxAngle = 50f, Inflate = 0.01f, HoldThighR = 0.105f, HoldCalfR = 0.12f, Inertia = 0.5f },
             // Gloam's tabard panels (front and back, cape kind, FloorBand): his knee pads and wrapped boots stand well out of the
             // measured thigh/calf girth, and a heavy stride swings the knee further than a cape's 12-degree limit lets the panel follow

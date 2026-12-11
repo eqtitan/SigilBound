@@ -26,6 +26,7 @@ namespace Sigilbound.Client
             public int[] Shape; public float[] R;          // body shapes this kind collides with (radius override or <= 0)
             public Transform[,] Extra; public float[] ExtraR; // optional foot capsules / hip sphere (SpringRig.FootR, HipR)
             public SCapsule[] Caps; public bool Ground;
+            public Transform[] Legs;   // pelvis, then hip, knee, ankle left and right (a gown that holds the legs, SpringRig.HoldThighR)
         }
 
         Transform _space;
@@ -33,6 +34,8 @@ namespace Sigilbound.Client
         readonly List<Group> _groups = new List<Group>();
         int _joints;
         bool _counted;
+        // the holder's world pose last frame, for world inertia (SpringRig.Inertia, SpringSolver.Carry; GEAR_PHYSICS.md 5)
+        Vector3 _lastPos; Quaternion _lastRot; float _lastScale; bool _haveLast;
         Transform[] _nodes = new Transform[0];   // every simulated sb_ node: the chain roots' children, tips included (LowestNodeY)
 
         static int s_active;   // simulated joints of all enabled SpringBones (battle budget)
@@ -53,6 +56,15 @@ namespace Sigilbound.Client
             float lo = float.PositiveInfinity;
             foreach (var t in _nodes) if (t != null && t.position.y < lo) lo = t.position.y;
             return lo;
+        }
+
+        // Every simulated node's height above floorY and its name (smoke tour SBGEAR nodes=; L237: lying wings looked right in the
+        // offline preview and wrong in the game, and the frames alone could not say where the chain was)
+        public string NodeHeights(float floorY)
+        {
+            var sb = new System.Text.StringBuilder();
+            foreach (var n in _nodes) { if (n == null) continue; if (sb.Length > 0) sb.Append(','); sb.Append(n.name).Append(':').Append((n.position.y - floorY).ToString("0.000", System.Globalization.CultureInfo.InvariantCulture)); }
+            return sb.ToString();
         }
 
         public static bool Needed(Transform root) => FirstChainRoot(root) != null;
@@ -139,6 +151,11 @@ namespace Sigilbound.Client
             if (pel != null && rig.HipR > 0) ex.Add((pel, pel, rig.HipR));
             g.Extra = new Transform[ex.Count, 2]; g.ExtraR = new float[ex.Count];
             for (int i = 0; i < ex.Count; i++) { g.Extra[i, 0] = ex[i].Item1; g.Extra[i, 1] = ex[i].Item2; g.ExtraR[i] = ex[i].Item3; }
+            if (g.Solver.HoldsLegs)
+            {
+                g.Legs = new[] { pel, BodyShaper.Find(model, "thigh_l"), BodyShaper.Find(model, "calf_l"), BodyShaper.Find(model, "foot_l"), BodyShaper.Find(model, "thigh_r"), BodyShaper.Find(model, "calf_r"), BodyShaper.Find(model, "foot_r") };
+                foreach (var l in g.Legs) if (l == null) { g.Legs = null; break; }
+            }
             g.Ground = (mask & BodyGroup.Ground) != 0;
             g.Caps = new SCapsule[g.Shape.Length + ex.Count + (g.Ground ? 1 : 0)];
             _joints += g.Joints.Length;
@@ -151,7 +168,7 @@ namespace Sigilbound.Client
             _counted = on; s_active += on ? _joints : -_joints;
         }
 
-        void OnEnable() { foreach (var g in _groups) g.Solver.Reset(); Count(true); if (!s_order.Contains(this)) s_order.Add(this); }
+        void OnEnable() { _haveLast = false; foreach (var g in _groups) g.Solver.Reset(); Count(true); if (!s_order.Contains(this)) s_order.Add(this); }
         void OnDisable() { Count(false); s_order.Remove(this); }
 
         void LateUpdate()
@@ -160,6 +177,12 @@ namespace Sigilbound.Client
             // over the battle budget: the heroes enabled last go kinematic (they still keep cloth out of the body)
             Kinematic = LowQuality() || s_active > ChainKinds.BattleBudget && _joints > 0 && OverBudget();
             var inv = Quaternion.Inverse(_space.rotation);
+            // the holder's own motion since last frame, as the move of a world-still point in holder space (Carry)
+            float sc = Mathf.Max(1e-4f, _space.lossyScale.x);
+            SQuat cr = SQuat.Identity; SVec ct = default;
+            bool carry = _haveLast && Mathf.Abs(sc - _lastScale) < 1e-4f;
+            if (carry) { cr = Q(inv * _lastRot); ct = V(inv * (_lastPos - _space.position) / sc); }
+            _lastPos = _space.position; _lastRot = _space.rotation; _lastScale = sc; _haveLast = true;
             foreach (var g in _groups)
             {
                 for (int i = 0; i < g.Anchors.Length; i++)
@@ -176,6 +199,8 @@ namespace Sigilbound.Client
                 for (int i = 0; i < g.ExtraR.Length; i++)
                     g.Caps[n++] = new SCapsule { A = V(_space.InverseTransformPoint(g.Extra[i, 0].position)), B = V(_space.InverseTransformPoint(g.Extra[i, 1].position)), R = g.ExtraR[i] };
                 if (g.Ground) g.Caps[n++] = ChainKinds.Ground();
+                if (g.Legs != null) g.Solver.SetLegs(At(g.Legs[0]), At(g.Legs[1]), At(g.Legs[2]), At(g.Legs[3]), At(g.Legs[4]), At(g.Legs[5]), At(g.Legs[6]));
+                if (carry && !Kinematic) g.Solver.Carry(cr, ct);
                 StepsRun += g.Solver.Update(Time.deltaTime, g.ARot, g.APos, g.Caps, n, Kinematic);
                 for (int i = 0; i < g.Joints.Length; i++) g.Joints[i].localRotation = U(g.Solver.Local[i]);
             }
@@ -191,6 +216,7 @@ namespace Sigilbound.Client
             return false;
         }
 
+        SVec At(Transform t) => V(_space.InverseTransformPoint(t.position));
         static SVec V(Vector3 v) => new SVec(v.x, v.y, v.z);
         static SQuat Q(Quaternion q) => new SQuat(q.x, q.y, q.z, q.w);
         static Quaternion U(SQuat q) => new Quaternion(q.X, q.Y, q.Z, q.W);
