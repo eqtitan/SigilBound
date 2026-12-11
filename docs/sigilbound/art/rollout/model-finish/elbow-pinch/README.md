@@ -2,6 +2,18 @@
 
 92 of 159 heroes without twist bones fold an elbow to under 50% of its rest size (`elbow_sweep.mjs`; offline, so candidates only).
 
+## Verdict at real size, 2026-12-11: no batch needed (corrects the section below)
+
+The section below says "seen at normal size"; that was wrong. Its pictures show heroes about three times larger than the game does.
+In a real 720p battle frame a hero is about 235 pixels tall, so about 350 on a 1080p phone.
+
+- The other 82 heroes were looked at in Sword_Attack (Astrid: Spear_Thrust), three frames, both battle sides, at 720p size: Kharra shows it.
+- Twelve at 1080p phone size (`phone_size_1.jpg`, `phone_size_2.jpg`), Clemence, Clover and Perrin among them as a control: only
+  Kharra's arm breaks (his forearm collapses to a ribbon). On the others it is at most a slight narrowing.
+- So: give every NEW rig twist bones, fix Kharra in his rebuild, and leave the rest alone unless a close-up camera is added.
+- Not checked: the remaining heroes at 1080p size, and any of this in a real build. Offline renders only.
+- Lesson: take "normal size" from a real frame, and put a known case in the sheet as a control.
+
 ## Looked at by eye, 2026-12-11 (ten heroes, offline)
 
 `ten_heroes_before_twist.jpg` (normal size) and `elbow_closeups_before_twist.jpg`: before on the left, with twist bones on the right.
