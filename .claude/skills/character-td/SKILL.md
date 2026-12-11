@@ -66,6 +66,12 @@ result, an owner preference) to the sections below with the date and branch. Kee
 - `prop_turn.py SRC DST BONE [GRIP]` - turn a long prop to run along the forearm.
 - `mesh_fix.py SRC DST [--orient] [--no-islands]` - remove small loose pieces; winding fix is opt-in (rejected).
 - `hd_materials.py DIR [ids]` - `_mat.png` metal/smoothness for steel/gold prop texels + kit helms/crowns (hair-coloured skipped) + `index_mat.txt`.
+- `models/joint_place.mjs HERO` - shoulder height, collarbone slope, hip depth against the limbs; run before any weights work (L202).
+- `models/cape_sim.mjs HERO` - leg points through the cape, with the game's solver; `--set "CalfR=0.14"` tries a setting (L204). motion_strip shows capes at rest.
+- `models/fist_wrap.mjs HERO ITEM --seat` - moves a prop into fingers that are already curled (L203); straight fingers get the normal wind.
+- `models/crease_check.mjs HERO` - new folds in trunk skin that the stretch gates miss (L205).
+- `card_cloth.py` - brings dark cloth to the card's colour and keeps the folds; `--glb` protects dark hair; refuses a second run.
+- `pose_check.py` judges the body alone: one-bone pieces and chest-hung capes are left out and listed on PART lines (L201).
 - `spring_rig.py SRC DST HERO` - pilot skirt ring + leg re-skin (Jasper). New chains: `physics_classify.py` + `physics_rig.py` (run LAST: compress-hd prunes tips; after a kit rebuild re-run `physics_rig.py` on the rebuilt GLB, L039).
 - `shield_slide.py SRC DST MAX`, `face_lock.py face_lock.json SRC DST [ids]` (faces branch), `hg_seat.py SRC DST HERO` (headgear, superseded by the kit rebuild).
 - Kit rebuild of a hero (headgear pass 2): `ubc.py` (SB_HEADDUMP=DIR dumps labelled head triangles, SB_HEADONLY=1 stops after the head pass, 2-5 s) then

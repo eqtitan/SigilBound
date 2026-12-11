@@ -2023,7 +2023,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Evidence: armpits.soften; silas-trunk-trial/REPORT.md (corrections)
 
 ## L201 - A pass share measured over the whole model hid bad skin behind a cape
-- Status: fixed
+- Status: solved
 - Systems: hero-models, tooling, character-td
 - Symptom: Ashmira passed 10 of 10 test poses and was the reference hero. Her bare body passes 6 of 10. Ysolde drops from 10 to 8 and Aurelia from 10 to 9.
 - Cause: pose_check counted stretched triangles as a share of every triangle. A cape (8,384 triangles) and props that cannot stretch were in the total.
@@ -2033,7 +2033,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Evidence: pose_check.py; TRIPO_RIG_STANDARD.md step 6
 
 ## L202 - Weights were tuned for days on a kneel that a hip joint fixed
-- Status: fixed
+- Status: solved
 - Systems: hero-models, tooling, character-td
 - Symptom: Silas's kneel stayed at 0.9 to 1.1% through every weight setting.
 - Cause: his hip joint sat high and at the back of the thigh, so the front of the hip folded and stretched round it. Wynn's shoulder had the same fault at the top of the arm (regen-a).
@@ -2043,7 +2043,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Evidence: i3d_landmarks_portrait.py silas; joint_place.mjs; TRIPO_RIG_STANDARD.md step 5b
 
 ## L203 - Winding fingers that were already curled made spikes; the key only had to move into them
-- Status: fixed
+- Status: solved
 - Systems: hero-models, art-pipeline, tooling
 - Symptom: fist_wrap gave Silas's hand torn fingertips at every setting, and first said there was no shaft beside the hand.
 - Cause: his generated fingers were half curled already and the key lay on the back of the hand. The key's shaft was one plain tube with no points near the grip.
@@ -2051,3 +2051,33 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: look at the hand from below before choosing: curled fingers get --seat, straight ones get the wind.
 - Related: L199
 - Evidence: build_silas.sh; fist_wrap.mjs
+
+## L204 - Offline strips show a cape at rest, so a cape setting cannot be judged from them
+- Status: solved
+- Systems: hero-models, tooling, character-td
+- Symptom: Ashmira's hem had a notch in the real build (Hit_Chest, back view). It was her calf 4.9 cm through the cloth. Three swing limits gave three identical motion strips.
+- Cause: motion_strip draws spring cloth in its rest pose. In the game the swing limit is applied before the collisions, so it was never the cause; the five chains stand further apart than the calf's collider is wide.
+- Fix: `cape_sim.mjs` plays the game's solver offline and counts leg points through the cape. It shows the fault in the same frames as the build. `CalfR = 0.14` clears it.
+- Prevention: run `node cape_sim.mjs HERO` for every caped hero before a build. When three settings give the same picture, the tool is not testing them. To see the cloth move, use gear-physics' `gear_sim.mjs` (PR 220).
+- Related: L200, L043
+- Evidence: cape_sim.mjs; SpringRigs.cs ashmira:cape; run 48713050888
+
+## L205 - Softened weights folded the chest into shards, and no stretch gate saw it
+- Status: solved
+- Systems: hero-models, tooling, character-td
+- Symptom: Ashmira passed ten of ten poses with sharp dark facets over her breastbone in the run and the strike. A fresh reviewer saw them; tear_check and pose_check did not.
+- Cause: the game allows four bones a point. Where six overlap (the breastbone) the softening kept the top four with a hard cut, so neighbouring points dropped different bones.
+- Fix: `armpits.py soften` takes the fifth weight off the kept four first, so a bone fades out. Chest folds: Ashmira 274 to 110 cm (her old model 278), Silas 235 to 106.
+- Prevention: run `node crease_check.mjs HERO` beside the pose gate after any weights change. Skin can keep its size and still crumple.
+- Related: L199, L200, L201
+- Evidence: armpits.py; crease_check.mjs
+
+## L206 - The tear step cuts holes and caps them with one flat colour
+- Status: solved
+- Systems: hero-models, art-pipeline, character-td
+- Symptom: a crimson zigzag ran down Ashmira's chest after a rebuild that only changed weights.
+- Cause: her landmarks still used the old tear step. It deletes triangles that stretch in the T-pose and caps the hole with triangles that share one texture point. New weights moved the holes onto her chest.
+- Fix: `"tear": 99.0, "split_limbs": False, "fill_holes": False, "arm_reach": None`, as every P0 body has.
+- Prevention: a closed body never needs the tear step. Read the `tore N stretched faces` line after each build; N must be 0.
+- Related: L199, L205
+- Evidence: build_ashmira.sh; i3d_landmarks_portrait.py ashmira

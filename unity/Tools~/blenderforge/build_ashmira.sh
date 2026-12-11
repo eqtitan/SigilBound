@@ -66,10 +66,11 @@ I="$W/inpaint"; mkdir -p "$I/1" "$I/2" "$I/3"
 node project_paint.mjs inpaint ashmira "$I/1" --bones Head --box -0.26,-0.065,1.58,1.78,-0.12,0.12 --minsat 0.3 --minv 0.28 --albedo heroes_hd/SB_Hero_ashmira_HD_albedo.jpg | tail -1
 node project_paint.mjs inpaint ashmira "$I/2" --bones Head --box 0.065,0.26,1.58,1.78,-0.12,0.12 --minsat 0.3 --minv 0.28 --albedo "$I/1/SB_Hero_ashmira_HD_albedo.jpg" | tail -1
 node project_paint.mjs inpaint ashmira "$I/3" --bones lowerarm_l,upperarm_l --box 0.25,0.75,1.2,1.5,-0.3,0.3 --minsat 0 --minv 0 --maxv 0.5 --grow 4 --albedo "$I/2/SB_Hero_ashmira_HD_albedo.jpg" | tail -1
-cp "$I/3/SB_Hero_ashmira_HD_albedo.jpg" heroes_hd/SB_Hero_ashmira_HD_albedo.jpg
+mkdir -p "$I/4"; node project_paint.mjs inpaint ashmira "$I/4" --bones lowerarm_l,upperarm_l,clavicle_l --box 0.16,0.34,1.30,1.45,-0.3,0.3 --minsat 0.2 --minv 0 --maxv 1 --grow 5 --albedo "$I/3/SB_Hero_ashmira_HD_albedo.jpg" | tail -1   # white speck under the left sleeve (2026-12-11)
+cp "$I/4/SB_Hero_ashmira_HD_albedo.jpg" heroes_hd/SB_Hero_ashmira_HD_albedo.jpg
 "$IPY" compress-textures.py heroes_hd | tail -1
 # gold eyes as in her portrait (lead, 2026-12-05): the stored paint (closeup/eyes_paint.png, drawn by paint_irises.py
-#   --iris 236,138,30 --pupil 0.5 --irisr 1.3 --eye 172,176,112,31 --eye 828,176,112,31 on this eye render: the portrait's amber, readable pupil) projected onto the head, colour up to a 60 px radius
+#   --iris 255,128,8 --pupil 0.34 --irisr 1.3 --sclera 196,140,120 --eye 168,180,116,46 --eye 810,180,116,46 on this eye render; larger and deeper since 2026-12-11: at 60 px radius less the skin and the white mixed it to olive in the real build) projected onto the head, colour up to a 60 px radius
 E="$W/eyes"; mkdir -p "$E"; cp heroes_hd/SB_Hero_ashmira_HD_albedo.jpg "$E/base.jpg"
 node project_paint.mjs render ashmira "$E" eyes=0,0,0,1.655,0.03,0.06 --albedo "$E/base.jpg" > /dev/null
 node project_paint.mjs bake ashmira "$E" "eyes=$C/eyes_paint.png@3@Head@60" --radius 16 --size 2048 --albedo "$E/base.jpg" | tail -1

@@ -533,7 +533,9 @@ BATCH["ashmira"] = {**_STD,   # body regenerated at mesh_simplify 0.9 / 25 steps
     "soften": (0.04, 0.26, 0.14),
     "rigid": [("Head", lambda p: p.z > 1.62 and abs(p.x) > 0.09)],   # the ram horns
     "blend": [("spine_03", 0.5, lambda p: p.y > 0.04 and 1.36 < p.z < 1.50)],   # hair ends on the upper back
-    "fill_max": 3.0, "fan_fill": True,
+    # no tearing: her skin is closed and the softened weights do not need it. It cut 37 triangles out and capped them with flat
+    # patches at one texture point (a crimson streak down the chest, 2026-12-11)
+    "tear": 99.0, "split_limbs": False, "fill_holes": False, "arm_reach": None,
     "glow_hue": (400, 400)}
 # Odo REGENERATED 2026-12-05 (hero pipeline P0, route b): frog hood with a short mantle as on his portrait (no long cape).
 # The body is generated WITHOUT the club (the first body had it in his hand, fused to the thigh); the club is its own
@@ -594,9 +596,9 @@ BATCH["aurex"] = {**_STD,   # REGENERATED through route (b) (regen-b, 2026-12-05
     "tear": 99.0, "split_limbs": False, "fill_holes": False, "arm_reach": None,
     # trunk laid like the clip library (L198): from slices his pelvis stood 16 degrees and his neck 10 off it; y0 keeps every
     # joint within 3 cm of his measured body centre
-    "joints": {**_hum(((0.0, 0.95), (0.0, 1.05), (-0.01, 1.17), (0.0, 1.29), (0.02, 1.52), (-0.02, 1.60), (-0.02, 1.85)), (0.22, 1.40),
+    "joints": {**_hum(((0.0, 0.95), (0.0, 1.05), (-0.01, 1.17), (0.0, 1.29), (0.02, 1.52), (-0.02, 1.60), (-0.02, 1.85)), (0.235, 1.39),
                    ((0.32, 0.05, 1.12), (0.34, 0.03, 0.90), (0.33, 0.02, 0.78)), ((-0.32, 0.05, 1.12), (-0.34, 0.03, 0.90), (-0.33, 0.02, 0.78)),
-                   (0.10, -0.06, 0.85), ((0.18, 0.04, 0.50), (-0.18, 0.04, 0.50)), ((0.24, 0.05, 0.12), (-0.24, 0.05, 0.12)),
+                   (0.10, -0.08, 0.88), ((0.18, 0.04, 0.50), (-0.18, 0.04, 0.50)), ((0.24, 0.05, 0.12), (-0.24, 0.05, 0.12)),
                    ((0.27, -0.12, 0.02), (-0.27, -0.12, 0.02))),
                **_libspine((0.95, 1.05, 1.17, 1.29, 1.52, 1.60, 1.85), -0.02, pelvis=16.4)},
     "clav_z": 1.43,   # shoulder toward the middle of the arm, collarbone laid to it; hip 4 cm forward (crouch 0.64 -> 0.46 %)

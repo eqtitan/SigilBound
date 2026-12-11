@@ -131,8 +131,6 @@ def cut(ob, shoulder, elbow, under=0.03, gap=-0.006, res=0.03, right=None, label
 def soften(body, radii, joints):
     """radii = (everywhere, shoulders, hips); joints = {"shoulder_l": Vector, ...}. The wide radii fade out 15 cm from their joint."""
     import numpy as np
-    from scipy.sparse import coo_matrix, diags
-    from scipy.sparse.linalg import splu
     mw = body.matrix_world; me = body.data; nv = len(me.vertices); P = np.array([tuple(mw @ v.co) for v in me.vertices])
     me.calc_loop_triangles(); T = np.array([t.vertices[:] for t in me.loop_triangles]); I, J, W, M = [], [], [], np.zeros(nv)
     area = np.linalg.norm(np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]), axis=1) / 2
@@ -144,15 +142,53 @@ def soften(body, radii, joints):
         o, a, b = T[:, k], T[:, (k + 1) % 3], T[:, (k + 2) % 3]; u, w = P[a] - P[o], P[b] - P[o]
         cot = np.clip((u * w).sum(1) / np.maximum(np.linalg.norm(np.cross(u, w), axis=1), 1e-9), 0.02, 20) / 2
         g = cot * (rad[a] ** 2 + rad[b] ** 2) / 4; I += [a, b]; J += [b, a]; W += [g, g]; np.add.at(M, o, area / 3)
-    A = coo_matrix((np.concatenate(W), (np.concatenate(I), np.concatenate(J))), (nv, nv)).tocsr(); L = diags(np.asarray(A.sum(1)).ravel()) - A
+    W, I, J = np.concatenate(W), np.concatenate(I), np.concatenate(J)
     w0 = np.zeros((nv, len(body.vertex_groups)))
     for v in me.vertices:
         for g in v.groups: w0[v.index, g.group] = g.weight
     w0 /= np.maximum(w0.sum(1, keepdims=True), 1e-9); M = np.maximum(M, 1e-9)
-    w1 = np.clip(splu((diags(M) + L).tocsc()).solve(M[:, None] * w0), 0, None)
+    B = M[:, None] * w0
+    try:
+        from scipy.sparse import coo_matrix, diags
+        from scipy.sparse.linalg import splu
+        A = coo_matrix((W, (I, J)), (nv, nv)).tocsr(); L = diags(np.asarray(A.sum(1)).ravel()) - A
+        w1 = splu((diags(M) + L).tocsc()).solve(B)
+    except ImportError:   # the same system by conjugate gradients, numpy only (the laptop's bpyenv has no scipy; regen-a)
+        o = np.argsort(I, kind="stable"); I, J, W = I[o], J[o], W[o]; dg = M + np.bincount(I, W, nv); st0 = np.flatnonzero(np.r_[True, I[1:] != I[:-1]]); rows = I[st0]
+        def mul(x):
+            y = dg[:, None] * x; y[rows] -= np.add.reduceat(W[:, None] * x[J], st0, axis=0); return y
+        w1 = w0.copy(); r = B - mul(w1); z = r / dg[:, None]; p = z.copy(); rz = (r * z).sum(0); b2 = np.maximum((B * B).sum(0), 1e-30)
+        for it in range(3000):
+            if ((r * r).sum(0) / b2).max() < 1e-14: break
+            q = mul(p); al = rz / np.maximum((p * q).sum(0), 1e-300); w1 += al * p; r -= al * q; z = r / dg[:, None]; n = (r * z).sum(0); p = z + (n / np.maximum(rz, 1e-300)) * p; rz = n
+        print(f"[soften] numpy solver: {it} rounds, worst residual {math.sqrt(((B - mul(w1)) ** 2).sum(0).max() / b2.max()):.1e}")
+    w1 = np.clip(w1, 0, None)
     for i in range(nv):
-        top = np.argsort(-w1[i])[:4]; st = w1[i][top].sum()
+        # four bones a point: take the fifth weight off the kept ones first, so a bone fades out instead of being cut off. Where six
+        # overlap (the breastbone) a hard cut gave neighbours different bones and the skin folded into shards (L205)
+        o = np.argsort(-w1[i]); w1[i] = np.clip(w1[i] - w1[i][o[4]], 0, None) if len(o) > 4 else w1[i]; top = o[:4]; st = w1[i][top].sum()
         for g in list(me.vertices[i].groups): body.vertex_groups[g.group].remove([i])
         for k in top:
             if w1[i][k] / st > 0.004: body.vertex_groups[int(k)].add([i], float(w1[i][k] / st), "REPLACE")
     print(f"[soften] weights spread over {radii[0] * 100:.0f} cm, {radii[1] * 100:.0f} at the shoulders, {radii[2] * 100:.0f} at the hips")
+
+def layers(body, region, radius=0.025):
+    """Cloth with a shell and a lining (a hood): points close in space get one weight, whatever sheet they are on, so the
+    lining cannot push out through the shell. `soften` measures along the skin, where the two sheets are far apart (regen-a)."""
+    import numpy as np
+    from mathutils import Vector, kdtree
+    mw = body.matrix_world; me = body.data; P = [mw @ v.co for v in me.vertices]; idx = [i for i, p in enumerate(P) if region(p)]
+    W = np.zeros((len(P), len(body.vertex_groups))); kd = kdtree.KDTree(len(idx))
+    for n, i in enumerate(idx):
+        kd.insert(P[i], n)
+        for g in me.vertices[i].groups: W[i, g.group] = g.weight
+    kd.balance(); out = {}
+    for i in idx:
+        near = kd.find_range(P[i], radius * 2); k = np.exp(-np.array([d for _, _, d in near]) ** 2 / radius ** 2)
+        out[i] = (k[:, None] * W[[idx[n] for _, n, _ in near]]).sum(0) / k.sum()
+    for i, w in out.items():
+        top = np.argsort(-w)[:4]; st = w[top].sum()
+        for g in list(me.vertices[i].groups): body.vertex_groups[g.group].remove([i])
+        for k in top:
+            if w[k] / st > 0.004: body.vertex_groups[int(k)].add([i], float(w[k] / st), "REPLACE")
+    print("[layers] %d points share weights with their neighbours within %.1f cm" % (len(idx), radius * 100))

@@ -20,7 +20,7 @@ then the ten poses.
    rises. Check the raw mesh before rigging: `blenderforge/armpit_check.py BODY.glb --shoulder H` (free, seconds).
    | Body | Arm angle | Arm parts from the ribs, below the shoulder joint | Ten poses |
    |---|---|---|---|
-   | Ashmira | 21 deg | 4-5 cm | 6/10 |
+   | Ashmira | 21 deg | 4-5 cm | 6/10, 10/10 after softening |
    | Zephyrine | 9 deg | 4 and 13 cm | 5/10 |
    | Aurex | 18 deg | 15 cm | 2/10 |
    | Silas | 17 deg | 20-21 cm | 2/10 |
@@ -53,12 +53,13 @@ then the ten poses.
    - pelvis and trunk leans within 10 degrees of the clip library (pelvis 14.2, spine 3.6, chest -1.0, upper chest -15.2, neck 14.6).
 5b. **Joint places in the limbs** (`node joint_place.mjs HERO`, seconds; regen-a and regen-b, 2026-12-11), after the trunk and
    BEFORE any weights work or armpit repair:
-   - shoulder joint within 6 cm of the middle of the arm. Wynn's sat about 10 cm higher than it should: 2 of 10 poses, and spreading
+   - shoulder joint: aim for 2 cm from the middle of the arm, look again over 4.5 cm. Wynn's sat about 10 cm higher than it should: 2 of 10 poses, and spreading
      the weights alone made him worse; lowered, 6 of 10;
-   - collarbone within 17 degrees of the library's (13.9 down, clavicle joint to shoulder joint). When a shoulder is lowered, lay
+   - collarbone within 10 degrees of the library's (13.9 down, clavicle joint to shoulder joint, seen from the front). When a shoulder is lowered, lay
      the collarbone to it: `"clav_z"` in the landmarks;
-   - hip joint from 5 cm behind to 8 cm in front of the middle of the thigh. A tunic or coat front pulls it too far (Wynn and
+   - hip joint from 5 cm behind to 8 cm in front of the middle of the thigh; 2 to 8 in front kneels best. A tunic or coat front pulls it too far (Wynn and
      Seraphine, 13 cm): pin it with a three-number hip, `(x, y, z)`.
+   These are warnings, not a gate: Nettle passes ten of ten with the shoulder 5.5 cm high, Ashmira with the collarbone 16 degrees off.
    Inside these limits a small sweep still pays. Silas's hip 4 cm forward and 8 cm lower took his kneel from 1.05 to 0.31%, which no
    weight setting had done; his shoulder, 1 to 2 cm nearer the middle, only helped the cast (0.38 to 0.30%).
 6. **Ten poses** (`pose_check.py`), set by directions in the hero's own body frame so they mean the same on any rig:
@@ -74,6 +75,8 @@ then the ten poses.
      cannot stretch, so leaving it out can only make the gate stricter;
    - *cape*: a separate piece, not the largest, at least 30% on spring chains, hung from the chest, collarbones or neck only.
    Sleeves, skirts, tails, hair on chains, and anything joined to the skin are body. A cape line with stretched triangles still needs a look.
+   **Folds are a second number.** The gate measures stretch; skin can keep its size and still crumple into shards. Run
+   `node crease_check.mjs HERO` before and after any weights change: the folded length on the trunk must not rise (L205).
 7. Then the usual: real-build clip tour, fresh reviewer, owner sheet.
 
 ## Calibration (why these numbers)
@@ -87,6 +90,8 @@ then the ten poses.
 | Demoness, Tripo, converted | leans pass (measured before the pelvis was in the gate) | 1/10: the fused cape stretches with arms and legs |
 
 Pose scores in this table are with every part counted, as measured then, unless it says body alone.
+Ashmira again (2026-12-11): hip 2 cm forward and `"soften": (0.04, 0.26, 0.14)`, no armpit cut: body alone 6 to 10 of 10, torn area in the real
+clips 338 to 0.
 The ten poses alone never caught Ashmira's fault: the alignment gate and tear_check on the real clips did. Run all three.
 
 ## What this found on the Mythical

@@ -2,11 +2,11 @@
 // step 5b, before any weights work or armpit repair). A joint near the top of the arm (Wynn 6 cm, Silas 4) swings the skin under
 // and behind it out; a hip drawn far in front by a tunic (Wynn, Seraphine 13 cm) does the same to the thigh.
 //   node joint_place.mjs HERO|FILE.glb ...
-//     arm     shoulder joint above (+) or below (-) the middle of the arm, cm, 5 / 9 / 13 cm out along the arm      limit 6
-//     collar  collarbone slope, degrees (+ up), against the clip library's measured the same way on ubc_anims.glb    limit 17 off
-//     hip     hip joint in front of (+) or behind (-) the middle of the thigh, cm, 5 / 12 / 20 cm down               limit -5 .. +8
-// The limits are the widest values on bodies that pass ten of ten poses (Nettle's arm 5.5, Ashmira's collar 16, Kaelith's hip -4.7,
-// Aurex's hip 6.8 at nine), under the values that failed (Wynn's first rig: shoulder 10 cm higher than now, hip 13 cm ahead).
+//     arm     shoulder joint above (+) or below (-) the middle of the arm, cm, 5 / 9 / 13 cm out along the arm      aim 2, look over 4.5
+//     collar  collarbone slope seen from the front, degrees (+ up), against the clip library's (13.9 down)           look over 10 off
+//     hip     hip joint in front of (+) or behind (-) the middle of the thigh, cm, 5 / 12 / 20 cm down               aim 2 to 8 ahead, look under -5 or over +8
+// LOOK is a warning, not a failure: Nettle passes ten of ten with the shoulder 5.5 high, Ashmira with the collarbone 16 off. Wide sleeves
+// and cloaks skew the middle. Known bad: Wynn's and Seraphine's first rigs, hip 13 cm ahead; Silas's, shoulder 4.5 high and hip behind.
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadHero, skin, readGlb } from "./tear_check.mjs";
@@ -28,9 +28,8 @@ for (const a of process.argv.slice(2)) {
     const d = e.map((v, i) => v - u[i]), L = Math.hypot(...d), ax = d.map((v) => v / L), reA = new RegExp(`^(upperarm|clavicle)_${s}$`), reT = new RegExp(`^thigh_${s}$`);
     const arm = [0.05, 0.09, 0.13].map((q) => { let lo = 9, hi = -9; for (let v = 0; v < h.nv; v++) { const p = [0, 1, 2].map((i) => P[v * 3 + i] - u[i]), x = p[0] * ax[0] + p[1] * ax[1] + p[2] * ax[2]; if (Math.abs(x - q) > 0.012 || share(v, reA) < 0.5) continue; const y = p[1] - ax[1] * x; lo = Math.min(lo, y); hi = Math.max(hi, y); } return hi > lo ? -(lo + hi) * 50 : null; });
     const hip = [0.05, 0.12, 0.2].map((q) => { const y = t[1] - q; let lo = 9, hi = -9; for (let v = 0; v < h.nv; v++) { if (Math.abs(P[v * 3 + 1] - y) > 0.015 || share(v, reT) < 0.5) continue; lo = Math.min(lo, P[v * 3 + 2]); hi = Math.max(hi, P[v * 3 + 2]); } return hi > lo ? (t[2] - (lo + hi) / 2) * 100 : null; });   // the joint itself, not the bone line
-    const sl = slope(c, u), A = med(arm), H = med(hip), bad = []; if (A === null || Math.abs(A) > 6) bad.push("arm"); if (Math.abs(sl - LIB) > 17) bad.push("collar"); if (H === null || H < -5 || H > 8) bad.push("hip"); if (bad.length) fail++;
+    const sl = slope(c, u), A = med(arm), H = med(hip), bad = []; if (A === null || Math.abs(A) > 4.5) bad.push("arm"); if (Math.abs(sl - LIB) > 10) bad.push("collar"); if (H === null || H < -5 || H > 8) bad.push("hip"); if (bad.length) fail++;
     const f = (x) => x.map((v) => (v === null ? "-" : v.toFixed(1))).join(" / ");
-    console.log(`${s === "l" ? path.basename(a, ".glb").padEnd(12) : "".padEnd(12)} ${s}  arm ${f(arm)}   collar ${sl.toFixed(1)}   hip ${f(hip)}   ${bad.length ? "OVER " + bad.join("+") : "ok"}`);
+    console.log(`${s === "l" ? path.basename(a, ".glb").padEnd(12) : "".padEnd(12)} ${s}  arm ${f(arm)}   collar ${sl.toFixed(1)}   hip ${f(hip)}   ${bad.length ? "LOOK " + bad.join("+") : "ok"}`);
   }
 }
-process.exit(fail ? 1 : 0);
