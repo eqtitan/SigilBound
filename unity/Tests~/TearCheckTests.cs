@@ -96,6 +96,10 @@ static class TearCheckTests
         // the clip tour's heroes come from the newest What's New entries
         var heroes = new[] { new HeroDef { Id = "corran", Name = "Corran Hollowhorn" }, new HeroDef { Id = "stormbearer", Name = "Gale Stormbearer" }, new HeroDef { Id = "wren", Name = "Sister Wren" }, new HeroDef { Id = "vex", Name = "Vex Hollowking" } };
         var log = Changelog.Parse("## 2026-12-02 | Stormbearer's cape\nfix: Gale Stormbearer's cape and Corran's staff.\n## 2026-12-02 | Night\nchange: Sister Wren glows; hollow logs.\n## 2026-11-29 | Older\nfix: Vex Hollowking.\n");
+        // a proof plays up to each shot (L249): true speed, forward only, and the last pose is the shot's own
+        var way = ClipTour.Approach(0.24f, 0.4f, 1.5f, 30);
+        check(way.Count == 8 && way[7] == 0.4f && way[0] > 0.24f && way.Zip(way.Skip(1), (a, b) => b > a).All(x => x), "cliptour: 0.24 s of clip at 30 fps is 8 rising poses ending on the shot");
+        check(ClipTour.Approach(0.4f, 0.4f, 1f, 30).SequenceEqual(new[] { 0.4f }) && ClipTour.Approach(0f, 0.5f, 0f, 30).SequenceEqual(new[] { 0.5f }), "cliptour: no way to go or a clip without length is one pose");
         var newest = ClipTour.Newest(log);
         check(newest.Count == 2, "cliptour: the newest entries are those within a day of the top date (an entry 3 days older is left out)");
         var stage = Changelog.Parse("## 2026-12-02 | Numbers\nfix: numbers.\n## 2026-12-01 | Wings\nfix: Gale Stormbearer's wings.\n## 2026-11-30 | Old\nfix: Corran.\n");

@@ -126,6 +126,8 @@ Close-up detail pass (2026-12-05): renders of her own model were repainted with 
 (`gemini-2.5-flash-image`, her own portrait as the style reference) and projected back onto her shipped UVs with
 `unity/Tools~/models/project_paint.mjs` (detail only; her palette comes from her shipped albedo). The prompts and the
 2048 master are in `unity/Tools~/artgen/sources/ashmira/closeup/`. Her gold eyes are drawn in code (`paint_irises.py`) and projected the same way.
+The cape's shoulder wrap and gold clasps and the closed sword hand are built in code from her own mesh
+(`shoulder_cape.mjs`, `form_hands.mjs`, 2026-12-11; nothing generated).
 Cape (2026-12-05): regenerated from her portrait with Google's Gemini image model and turned into a mesh with fal.ai
 **`fal-ai/trellis`** (TRELLIS, Microsoft, **MIT licence**); sources in `unity/Tools~/artgen/sources/ashmira/cape2/`.
 

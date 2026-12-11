@@ -2507,3 +2507,33 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: when a hero gets new moves, run `cape_sim.mjs HERO --clips <her clips> --secs 1.4 --frames 15` again, then look at the drawn cloth: a zero count alone also passes a cape that flies up.
 - Related: L204, L240
 - Evidence: run 48791632652; SpringRigs ashmira:cape
+
+## L249 - A cape passed in the simulator and failed in the build: the camera jumps, the game plays
+- Status: solved
+- Systems: character-td, rig-runtime, ci, tooling
+- Symptom: run 48807262274, Ashmira's leap from behind: her shin stood through the cape. cape_sim.mjs had said 0 cm for the same clip, cape and settings.
+- Cause: not the solver. The clip tour poses six moments of a clip and shoots two frames after each, so the body jumps 16% of the clip at once. A leg lands on the far side of cloth that never had time to move, and the cloth stays there: 38.8 cm through even 60 steps later. In a battle the same clip plays smoothly and the leg pushes the cape ahead of it (at most 0.5 cm at 60 fps, 1.6 cm at 20).
+- Fix: `cape_sim.mjs --tour 2` takes the camera's route and reproduces the build's faults frame for frame. The tour itself now plays a hand-picked hero's clip up to each shot at true speed (ClipTour.Approach) and lets the last clip's cloth settle first, which also removes faults carried into the next clip (Defeat_Slump frame 0 after Death01).
+- Prevention: a simulator and a build that disagree are two routes to the same pose; reproduce the other one's route before trusting either. Do not call the build's frame false before that: the kinematic cloth of crowded battles (`--kin`, over ChainKinds.BattleBudget or low quality) cannot be pushed by a leg and really shows 14-34 cm in the leap.
+- Related: L204, L248, L119
+- Evidence: run 48807262274; cape_sim.mjs --tour/--kin/--fps; TearCheckTests "cliptour"
+
+## L250 - A hand with no finger weights cannot close: swap the hand with the form
+- Status: solved
+- Systems: character-td, art, tooling
+- Symptom: Ashmira's sword hand stayed open round the seed-blade in every clip, and closing the finger bones changed nothing.
+- Cause: i3d_rig skins a whole generated hand to hand_r, and her modelled fingers end before the library's finger bones begin. One mesh hand also had to serve two items: an open palm for the pomegranate, a fist for the blade.
+- Fix: `form_hands.mjs`: the hand skin past the wrist exists twice, open on acc_form1 and closed by fist_wrap on acc_form2, the bones HeroForms already scales to zero for the hidden form. Both share one wrist ring, so there is no seam. 450 more triangles.
+- Prevention: before tuning a grip, count the vertices weighted to finger bones; 0 means geometry, not a pose. Measure the hand first: fist_wrap's defaults fit a larger one.
+- Related: L249
+- Evidence: form_hands.mjs, build_ashmira.sh
+
+## L251 - A smooth part added to a flat-shaded hero switched off the smoothing of the whole hero
+- Status: solved
+- Systems: hero-models, build-pipeline
+- Symptom: "hero LOD1: none: ashmira" after her cape wrap was added; every offline picture looked right.
+- Cause: weld-hd.mjs smooths and welds a hero only when at least 90% of the triangles are flat-shaded. 2604 smooth triangles out of 25040 took her below that, so she would have shipped faceted, unwelded and without a LOD1.
+- Fix: shoulder_cape.mjs writes its triangles flat, one vertex per corner; the welder smooths them with the rest.
+- Prevention: parts added to an image-to-3D hero use the body's format. After adding one, check that prepare-models still names the hero in index_lod1.txt.
+- Related: L081, L085, L250
+- Evidence: shoulder_cape.mjs, weld-hd.mjs SOUP_SHARE, index_lod1.txt

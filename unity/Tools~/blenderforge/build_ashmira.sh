@@ -75,6 +75,14 @@ E="$W/eyes"; mkdir -p "$E"; cp heroes_hd/SB_Hero_ashmira_HD_albedo.jpg "$E/base.
 node project_paint.mjs render ashmira "$E" eyes=0,0,0,1.655,0.03,0.06 --albedo "$E/base.jpg" > /dev/null
 node project_paint.mjs bake ashmira "$E" "eyes=$C/eyes_paint.png@3@Head@60" --radius 16 --size 2048 --albedo "$E/base.jpg" | tail -1
 cp "$E/SB_Hero_ashmira_HD_albedo.jpg" heroes_hd/SB_Hero_ashmira_HD_albedo.jpg
+# her card's cape (regen-b, 2026-12-11): cloth over both shoulders, two gold clasps in front, built from her own body; then the
+# sword hand: closed round the blade in form 2, open under the pomegranate in form 1 (sizes measured on her 14 cm hand)
+node shoulder_cape.mjs ashmira | tail -1
+node form_hands.mjs ashmira --knuckle 0.055 --shaft 0.018 --half 0.015 --stretch 1.4 --thumb-from 0.035 --thumb-in 0.025 --thumb-drop 0.012 --thumb-below 0.02 --taper 0.06 | tail -1
 "$IPY" compress-textures.py heroes_hd | tail -1
+node bake-maps.mjs ashmira --normal derive --force | tail -1
+# both cloth layers share the wrap's atlas block, so the bake gives the outside the inside's shadow: lift that block
+"$IPY" -c "import sys, numpy as np; from PIL import Image; p=sys.argv[1]; a=np.asarray(Image.open(p)).astype(float).copy(); H,W=a.shape[:2]; b=a[H*3//4+2:,W*2//3+2:]; b[:]=170+85*(b/255)**.5; Image.fromarray(a.round().clip(0,255).astype('uint8')).save(p,quality=90,comment=b'sb-tex-v1')" \
+  heroes_hd/SB_Hero_ashmira_HD_ao.jpg
 node solid_check.mjs ashmira | tail -1
 node tear_check.mjs ashmira | tail -1

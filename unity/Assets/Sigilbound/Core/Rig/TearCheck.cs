@@ -246,6 +246,17 @@ namespace Sigilbound.Core
     // model change is checked in the real build without editing a hand-kept list.
     public static class ClipTour
     {
+        // A proof plays a clip up to each shot at its own speed, as a battle does, instead of jumping from pose to pose: after a
+        // jump a trailing leg stands on the far side of a cape that never had time to move (Ashmira's leap, run 48807262274, L249).
+        // The clip positions (0..1) to pose on the way from `from` to `to`, one per frame at `fps`; `to` itself is the last one.
+        public static List<float> Approach(float from, float to, float seconds, int fps)
+        {
+            int n = seconds > 0 && to > from ? System.Math.Max(1, (int)System.Math.Ceiling((to - from) * seconds * fps - 1e-4)) : 1;
+            var list = new List<float>(n);
+            for (int i = 1; i <= n; i++) list.Add(i == n ? to : from + (to - from) * i / n);
+            return list;
+        }
+
         // the newest entries: every entry dated within WindowDays of the top one. A stage merges several PRs whose entries
         // keep their own dates; "the top date only" toured just the last merge (stage 6 candidate, build 551: only Bastian,
         // named in passing, while eight changed heroes went unmeasured; L128). The tour caps the hero count (ClipTourMax).

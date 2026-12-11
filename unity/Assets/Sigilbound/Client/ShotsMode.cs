@@ -1305,6 +1305,7 @@ namespace Sigilbound.Client
         // A short hand-picked list (-sbClipHeroes / the workflow's clip_heroes, at most ClipBothSidesList heroes) is shot from
         // both sides: a targeted proof (kit gowns lying in Death01, 2026-12-04) needs the back of every hero, not of the first two.
         const int ClipBothSidesList = 3;
+        const int ProofFps = 30;
         bool _clipExplicit;
         System.Collections.Generic.List<string> ClipCheckHeroes()
         {
@@ -1532,6 +1533,12 @@ namespace Sigilbound.Client
                     ShotLog($"SBTEAR {id} {clip} {k} area={f.Area:0} share={f.Share * 100:0.00}% loose={f.Loose} still={f.Still} sunk={f.Sunk:0} scale={f.Scale:0.000}");
                 }
                 const float H = 2.3f;
+                // a hero named for this run (-sbClipHeroes): the head from three sides, so a review can judge eyes, face and hair
+                // (at the clip distance a face is 40 px wide), and every clip is played up to its shots, cloth included (L249)
+                bool proof = shoot && _clipExplicit && heroes.Count <= ClipBothSidesList;
+                if (proof)
+                    foreach (var (side, azDeg) in new[] { ("front", 0f), ("left", 50f), ("right", -50f) })
+                        yield return FaceFrame(m, m.Style.Idle ?? m.Style.Ready, azDeg, 4f, -1f, H * 0.32f, $"head-{id}-{side}");
                 // framed for overhead poses: the head (about 2.2 up) sits a quarter down the frame and a raised hand (about
                 // 2.9) still fits; at 0.45H / 1.7H the head touched the top edge and raised arms left the frame (run 47574009519)
                 var look = new Vector3(0, H * 0.62f, 0);
@@ -1548,6 +1555,13 @@ namespace Sigilbound.Client
                             // a two-form hero's form 2 clips are shot with the form 2 props (run 47515188998 showed Ashmira's
                             // pomegranate in her Ember Queen clips, so her blade was never on screen)
                             if (def.HasForms) HeroForms.Show(m.Root.transform, HeroActions.FormOf(id, clip));
+                            if (proof)
+                            {
+                                Time.captureFramerate = ProofFps;   // game time: 1/30 s per frame however slow the renderer is
+                                if (k == 0) for (int w = 0; w < ProofFps / 2; w++) { m.Pose(clip, 0f); yield return null; }   // the last clip's cloth comes to rest first
+                                foreach (var t in ClipTour.Approach(k == 0 ? 0f : PilotFrames[k - 1], PilotFrames[k], m.Length(clip), ProofFps)) { m.Pose(clip, t); yield return null; }
+                                Time.captureFramerate = 0;
+                            }
                             m.Pose(clip, PilotFrames[k]);
                             yield return null; yield return null;
                             m.Pose(clip, PilotFrames[k]);
