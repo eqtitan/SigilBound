@@ -19,6 +19,9 @@
 + unity/Assets/Sigilbound/Core/Orchard.cs
 + unity/Assets/Sigilbound/Core/Retention.cs
 + unity/Assets/Sigilbound/Core/CalendarRenown.cs
++ unity/Assets/Sigilbound/Core/Hunts.cs
++ unity/Assets/Sigilbound/Core/Market.cs
++ unity/Assets/Sigilbound/Core/Events.cs
 + unity/Assets/Sigilbound/Core/LoginGuard.cs
 
 # The sims themselves, the gate and this list
@@ -38,10 +41,15 @@
 - unity/Assets/Sigilbound/Core/BattleFx.cs
 - unity/Assets/Sigilbound/Core/BattleLayout.cs
 - unity/Assets/Sigilbound/Core/BattleLine.cs
+- unity/Assets/Sigilbound/Core/BattleLight.cs
+- unity/Assets/Sigilbound/Core/TapPropRules.cs
 - unity/Assets/Sigilbound/Core/BestTimes.cs
 - unity/Assets/Sigilbound/Core/Biomes.cs
 - unity/Assets/Sigilbound/Core/CachePolicy.cs
 - unity/Assets/Sigilbound/Core/CalendarLayout.cs
+- unity/Assets/Sigilbound/Core/HuntLayout.cs
+- unity/Assets/Sigilbound/Core/MarketLayout.cs
+- unity/Assets/Sigilbound/Core/EventsLayout.cs
 - unity/Assets/Sigilbound/Core/Changelog.cs
 - unity/Assets/Sigilbound/Core/DisplayShapes.cs
 - unity/Assets/Sigilbound/Core/FaceExpressions.cs
@@ -69,6 +77,10 @@
 - unity/Assets/Sigilbound/Core/SaveData.cs
 - unity/Assets/Sigilbound/Core/SaveStore.cs
 - unity/Assets/Sigilbound/Core/SceneCameras.cs
+- unity/Assets/Sigilbound/Core/RevealAudio.cs
+- unity/Assets/Sigilbound/Core/SceneAudioRules.cs
+- unity/Assets/Sigilbound/Core/UiAudio.cs
+- unity/Assets/Sigilbound/Core/UltAudio.cs
 - unity/Assets/Sigilbound/Core/SceneGen.cs
 - unity/Assets/Sigilbound/Core/SceneMeshes.Generated.cs
 - unity/Assets/Sigilbound/Core/Sigilbound.Core.asmdef
@@ -83,6 +95,8 @@
 - unity/Assets/Sigilbound/Core/PerfBudgets.cs
 - unity/Assets/Sigilbound/Core/Playtest.cs
 - unity/Assets/Sigilbound/Core/Telemetry.cs
+- unity/Assets/Sigilbound/Core/StrengthAdvice.cs
+- unity/Assets/Sigilbound/Core/TextRuns.cs
 - unity/Assets/Sigilbound/Core/Tips.cs
 - unity/Assets/Sigilbound/Core/TitanSpec.cs
 - unity/Assets/Sigilbound/Core/TopBarFit.cs

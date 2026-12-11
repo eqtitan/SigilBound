@@ -25,6 +25,9 @@ namespace Sigilbound.Core
         public string Style = "hills", Vent = "dust"; public bool Ruins, Storm;
         public float FogNear = 26, FogFar = 64, Clouds = 0.5f;
         public bool Pines; // conifers only (the Stormcrown crag)
+        // The forge floor (SceneryPaint.ForgeStone): fitted flagstones over the whole fighting area, painted sharp in a 14 m
+        // patch under the battle (Scenery GroundArena). The burning ruins: The Last Pyre and the Sigil Forge dungeon.
+        public bool Forge;
         // Sky top, horizon/fog, ground and prop tint (was Palette.Scene).
         public string SkyTop, SkyBottom, SceneGround, SceneProp;
         // Generator: the height of the rolling ground outside the hero lane (metres, 0 = flat).
@@ -56,7 +59,9 @@ namespace Sigilbound.Core
                         SkyTop = "#0e0a16", SkyBottom = "#3a2a5a", SceneGround = "#180f26", SceneProp = "#b080ff", Relief = 2.0f },
             new Biome { Name = "glow marsh", Grass = "#2c4846", Grass2 = "#385850", Worn = "#5e586c", Hill = "#284242", Rock = "#4a5460", Bark = "#38384a", Leaves = new[] { "#2a4a4a" }, Tuft = "#4a7a6a", Water = "#123040", Cloth = "#2a3a5a", Sil = "#122838", Motes = "fireflies", MoteColor = "#80e8ff", Mushrooms = true, Style = "hills", Vent = "spores", FogNear = 20, FogFar = 56,
                         SkyTop = "#0e1a2a", SkyBottom = "#2a5a7a", SceneGround = "#10283c", SceneProp = "#80e0ff", Relief = 0.7f },
-            new Biome { Name = "burning ruins", Grass = "#665834", Grass2 = "#7a6238", Worn = "#8a7a6a", Hill = "#5a4a30", Rock = "#7a6e64", Bark = "#4a3a2e", Leaves = new[] { "#5a5a2a", "#7a5a26" }, Tuft = "#7a6a3a", Cloth = "#6a1a1a", Sil = "#381410", Motes = "embers", MoteColor = "#ff8a3a", Crystals = true, Style = "ruins", Ruins = true, Vent = "lava", Clouds = 0.6f,
+            // stages D/F repaint (owner review: muddy flat orange floor): ash and basalt instead of olive mud, a light worn stone
+            // the heroes stand out on, and the forge floor.
+            new Biome { Name = "burning ruins", Grass = "#4e4540", Grass2 = "#5c5048", Worn = "#9a8a7a", Hill = "#463a32", Rock = "#5e534c", Bark = "#3a2e26", Leaves = new[] { "#5a5a2a", "#7a5a26" }, Tuft = "#6e5e40", Forge = true, Cloth = "#6a1a1a", Sil = "#381410", Motes = "embers", MoteColor = "#ff8a3a", Crystals = true, Style = "ruins", Ruins = true, Vent = "lava", Clouds = 0.6f,
                         SkyTop = "#1a0a0a", SkyBottom = "#ff6a2a", SceneGround = "#24100c", SceneProp = "#100606", Relief = 1.3f },
             // Act 2 (GameData.ThemeOf: chapters 11-15).
             new Biome { Name = "saltreach harbor", Grass = "#8a8070", Grass2 = "#9a907c", Worn = "#6e6658", Hill = "#7a7262", Rock = "#5a5c62", Bark = "#5a4632", Tuft = "#7a7a5a", Water = "#163a4a", Cloth = "#c8b890", Sil = "#1e2c3a", Motes = "spray", MoteColor = "#e0f0ff", Posts = true, Lanterns = true, Style = "sea", Vent = "water",

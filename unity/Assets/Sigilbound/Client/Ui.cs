@@ -83,7 +83,9 @@ namespace Sigilbound.Client
         public static float BackW => Mathf.Max(UiLayout.BackW, Tap);
         public static bool BackButton(Rect r)
         {
+            _tapKey = UiAudio.Back;   // Back has its own falling tock (Core/UiAudio)
             bool hit = Button(r, "", Kind.Secondary);
+            _tapKey = null;
             float s = Mathf.Min(18, r.height - 16), tw = Label(14, null, FontStyle.Bold, TextAnchor.MiddleCenter, false, true).CalcSize(new GUIContent("Back")).x;
             float x = r.center.x - (s + 6 + tw) / 2;
             Icons.Draw(new Rect(x, r.center.y - s / 2, s, s), Icon.Back, Palette.Hex("#f3e3c3"));
@@ -102,7 +104,7 @@ namespace Sigilbound.Client
             {
                 var tr = new Rect(back.xMax + 14, row.y, Mathf.Max(0, row.xMax - right - back.xMax - 22), t);
                 int sz = FitSize(title, tr.width - 20, 18, 13, true);
-                TextOnArt(tr, title, sz, Palette.Gold, FontStyle.Bold, TextAnchor.MiddleLeft);
+                TextOnArt(tr, title, sz, Palette.Gold, FontStyle.Bold, TextAnchor.MiddleLeft, true);   // Cinzel, like banners and modal titles (UI_STYLE_GUIDE 2)
             }
             return hit;
         }
@@ -127,7 +129,19 @@ namespace Sigilbound.Client
         // Returns true when tapped (the caller toasts the reason).
         public static bool LockedCard(Rect r, string title, string reason, float progress = -1)
         {
-            Round(r, Palette.Panel, Palette.Hex("#5a5560"), 12);
+            // The shared small-card frame, dimmed (UI_STYLE_GUIDE 3 and 8: one card family; locked reads from the dimmed
+            // frame, the lock and the words, never from fading the text).
+            if (Skin.Tex("card_small") != null)
+            {
+                if (Event.current.type == EventType.Repaint)
+                {
+                    Round(r, new Color(Palette.Panel.r, Palette.Panel.g, Palette.Panel.b, 0.94f), null, 10);
+                    var keep = GUI.color; GUI.color = keep * LockedFrameTint;
+                    Skin.DrawFrame(r, "card_small", UiLayout.CardFrameK, false);
+                    GUI.color = keep;
+                }
+            }
+            else Round(r, Palette.Panel, Palette.Hex("#5a5560"), 12);
             float s = Mathf.Min(22, r.height - 20);
             Icons.Draw(new Rect(r.x + 14, r.y + 12, s, s), Icon.Lock, DisabledText);
             Text(new Rect(r.x + 20 + s, r.y + 8, r.width - 34 - s, 24), title, 15, DisabledText, FontStyle.Bold, TextAnchor.MiddleLeft, false, true);
@@ -213,18 +227,19 @@ namespace Sigilbound.Client
         }
 
         // A short dark pill behind a line of text that sits on art or the 3D scene (art review H5).
-        public static void TextOnArt(Rect r, string text, int size, Color color, FontStyle fs = FontStyle.Normal, TextAnchor align = TextAnchor.MiddleCenter)
+        public static void TextOnArt(Rect r, string text, int size, Color color, FontStyle fs = FontStyle.Normal, TextAnchor align = TextAnchor.MiddleCenter, bool serif = false)
         {
             text = Loc.Show(text);   // the pseudo-language for text-expansion checks; English unchanged (Core/Loc.cs)
+            bool sf = serif && SerifCanDraw(text);
             if (Event.current.type == EventType.Repaint)
             {
-                var (px, shown) = FitLine(r, text, size, fs, align, false);
-                _gc.text = shown; float w = Mathf.Min(r.width, RawLabel(px, color, fs, align).CalcSize(_gc).x + 24);
+                var (px, shown) = FitLine(r, text, size, fs, align, sf);
+                _gc.text = shown; float w = Mathf.Min(r.width, RawLabel(px, color, fs, align, false, sf).CalcSize(_gc).x + 24);
                 float x = align == TextAnchor.MiddleLeft || align == TextAnchor.UpperLeft || align == TextAnchor.LowerLeft ? r.x - 8
                     : align == TextAnchor.MiddleRight || align == TextAnchor.UpperRight || align == TextAnchor.LowerRight ? r.xMax - w + 8 : r.center.x - w / 2;
                 Round(new Rect(x, r.y + 1, w, r.height - 2), new Color(0.04f, 0.03f, 0.06f, 0.72f), null, Mathf.Clamp(Mathf.RoundToInt(r.height / 2 - 1), 4, 14));
             }
-            Text(r, text, size, color, fs, align);
+            Text(r, text, size, color, fs, align, false, sf);
         }
 
         // Colour-blind safety (UX review #4): rarity also reads as a letter, never by frame colour alone.
@@ -399,7 +414,7 @@ namespace Sigilbound.Client
             return t;
         }
 
-        public static void ClearStyles() { _styles.Clear(); _kstyles.Clear(); _fit.Clear(); _fitLine.Clear(); _serifOk.Clear(); } // after the skin is switched on or off
+        public static void ClearStyles() { _styles.Clear(); _kstyles.Clear(); _fit.Clear(); _fitLine.Clear(); _serifOk.Clear(); _btnCut.Clear(); } // after the skin is switched on or off
         public static GUIStyle Style(string key, System.Func<GUIStyle> make)
         {
             if (!_styles.TryGetValue(key, out var s) || s == null) { s = make(); _styles[key] = s; }
@@ -494,6 +509,26 @@ namespace Sigilbound.Client
         }
         // Labels that must stay on one line: a single word (no space or line break), or any label with a tail icon.
         public static bool OneLine(string text, bool tail) => tail || (!string.IsNullOrEmpty(text) && text.IndexOf(' ') < 0 && text.IndexOf('\n') < 0);
+        // The text a button draws once its size is settled: unchanged when it fits (one line, or wrapped within the plate's
+        // height), else one line cut with an ellipsis at px (logged in Cut, like FitLine). oneLine is set when it is cut.
+        static readonly Dictionary<FitKey, string> _btnCut = new Dictionary<FitKey, string>();
+        static string ButtonCut(Rect lr, string text, int px, bool serif, Kind k, ref bool oneLine)
+        {
+            var key = new FitKey(text, lr.width, lr.height, px, 1 << 24 | (serif ? 1 << 13 : 0) | (k == Kind.Ghost ? 1 << 21 : 0) | (oneLine ? 1 << 25 : 0));
+            if (!_btnCut.TryGetValue(key, out var shown))
+            {
+                float room = lr.width - 2 * ButtonInset(lr.height, k) + 1, h = lr.height - 8;
+                var one = RawLabel(px, null, FontStyle.Bold, TextAnchor.MiddleCenter, false, serif);
+                _gc.text = text;
+                bool fits = text.IndexOf('\n') < 0 && one.CalcSize(_gc).x <= room
+                    || !oneLine && RawLabel(px, null, FontStyle.Bold, TextAnchor.MiddleCenter, true, serif).CalcHeight(_gc, room) <= h + 4;
+                shown = fits ? text : TextFit.Cut(text.Replace('\n', ' '), room, px, (t, p) => { _gc.text = t; return one.CalcSize(_gc).x; });
+                if (_btnCut.Count > 2000) _btnCut.Clear();
+                _btnCut[key] = shown;
+            }
+            if (shown != text) { oneLine = true; if (Cut.Count < 64) Cut.Add(text); }
+            return shown;
+        }
         // The size a one-line label fits its button at (UiLayout.LabelRoom: the sides' inset and any tail icon off),
         // from px down to MinText, then in the sans face if the serif still overflows. serif is updated.
         static int OneLinePx(Rect lr, string text, int px, ref bool serif, Kind k)
@@ -556,10 +591,13 @@ namespace Sigilbound.Client
             if (_serifOk.TryGetValue(s, out var ok)) return ok;
             ok = true;
             bool tag = false;
-            foreach (var ch in s)
+            for (int i = 0; i < s.Length; i++)
             {
+                char ch = s[i];
                 if (ch == '<') tag = true;
-                if (!tag && ch > 127 && !_serif.HasCharacter(ch)) { ok = false; break; }
+                // A joiner inside a number ("Days 1–30") is drawn in the sans run beside the Cinzel words (TextRuns), so a
+                // missing Cinzel glyph there doesn't send the whole title to sans (art review: the calendar header).
+                if (!tag && ch > 127 && !_serif.HasCharacter(ch) && !TextRuns.InNumber(s, i)) { ok = false; break; }
                 if (ch == '>') tag = false;
             }
             if (_serifOk.Count > 4000) _serifOk.Clear();
@@ -567,8 +605,26 @@ namespace Sigilbound.Client
             return ok;
         }
 
+        // Where UI was drawn last frame and this frame (screen pixels, y down), for taps on the 3D view that must not land on
+        // a button, panel or card (Client/TapProps). Recorded on Repaint by Panel, Card, Plate, Button and the painted skin.
+        static readonly List<Rect> _solid = new List<Rect>(), _solidPrev = new List<Rect>(); static int _solidFrame = -1;
+        public static void Solid(Rect r)
+        {
+            if (Event.current == null || Event.current.type != EventType.Repaint) return;
+            if (Time.frameCount != _solidFrame) { _solidPrev.Clear(); _solidPrev.AddRange(_solid); _solid.Clear(); _solidFrame = Time.frameCount; }
+            var m = GUI.matrix; Vector3 a = m.MultiplyPoint(new Vector3(r.xMin, r.yMin, 0)), b = m.MultiplyPoint(new Vector3(r.xMax, r.yMax, 0));
+            _solid.Add(Rect.MinMaxRect(Mathf.Min(a.x, b.x), Mathf.Min(a.y, b.y), Mathf.Max(a.x, b.x), Mathf.Max(a.y, b.y)));
+        }
+        public static bool OverUi(Vector2 screenYDown)
+        {
+            var last = Time.frameCount == _solidFrame ? _solidPrev : _solid;   // the last complete frame
+            foreach (var r in last) if (r.Contains(screenYDown)) return true;
+            return false;
+        }
+
         public static void Panel(Rect r, Color? fill = null, Color? border = null, int radius = 14)
         {
+            Solid(r);
             // Painted skin (Skin.cs) for the plain panel; tinted or recoloured panels keep the drawn look.
             if (fill == null && border == null && Skin.DrawFrame(r, "panel")) return;
             var key = new UiKey(KBox, Rgba(fill), Rgba(border), x: radius, y: Has(fill, 0) | Has(border, 1));
@@ -576,9 +632,38 @@ namespace Sigilbound.Client
             GUI.Box(r, GUIContent.none, st);
         }
 
+        // A list row or feature card in the one painted card family (UI_STYLE_GUIDE 3): the shared small-card frame, the
+        // row's tint inside the gold (the frame's centre is opaque), and a border colour that means something (rarity,
+        // shard, the Orchard's ember) as a soft inner rim. Content goes inside CardInner(r) (about 9 units in). Opt-in:
+        // plain Ui.Panel stays for toasts, wells, bars and panels whose buttons sit near the edge (art review, batch 1).
+        public static void Row(Rect r, Color fill, Color? border = null)
+        {
+            if (r.width < PaintedPanelMin || r.height < PaintedPanelMin || Skin.Tex("card_small") == null) { Panel(r, fill, border ?? Palette.Line, 10); return; }
+            if (Event.current.type != EventType.Repaint) return;
+            Skin.DrawFrame(r, "card_small", UiLayout.CardFrameK, false);
+            Color? rim = border.HasValue && AccentRim(border.Value) ? new Color(border.Value.r, border.Value.g, border.Value.b, border.Value.a * 0.6f) : (Color?)null;
+            Round(CardInner(r), new Color(fill.r, fill.g, fill.b, Mathf.Max(fill.a, 0.85f)), rim, 4);
+        }
+        // The in-team mark (UI_STYLE_GUIDE 3): the selected look's check and gold rim on a small well chip with "#N", the slot
+        // in the team. Used where a row has no room for the words "In team #N" (hero list, UI batch 2).
+        public const float TeamChipW = 40;
+        public static void TeamChip(Rect r, string slot)
+        {
+            Round(r, Palette.Well, Palette.Gold, 9);
+            Icons.Draw(new Rect(r.x + 4, r.center.y - 6, 12, 12), Icon.Check, Palette.Gold);
+            Text(new Rect(r.x + 17, r.y, r.width - 19, r.height), slot, 12, Palette.Gold, FontStyle.Bold, TextAnchor.MiddleCenter);
+        }
+        // A panel border worth keeping as a rim inside the painted frame: anything but the neutral drawn-panel edges.
+        public static bool AccentRim(Color c) => c.a > 0.05f && c != Palette.Line && c != Palette.Bronze && c != Palette.TrimLo && c != Palette.Trim;
+        // Smaller plates keep the plain drawn look: a 9-unit painted band would eat their room.
+        public const float PaintedPanelMin = 34;
+        // The locked card's frame: the bronze dimmed toward slate.
+        public static readonly Color LockedFrameTint = new Color(0.55f, 0.55f, 0.6f, 1f);
+
         // The web's framed ".card": dark violet gradient, bronze edge, gold corner studs.
         public static void Card(Rect r, bool highlight = false)
         {
+            Solid(r);
             if (Skin.DrawFrame(r, highlight ? "card_highlight" : "card")) return;
             var key = new UiKey(KCard, x: highlight ? 1 : 0);
             if (!_kstyles.TryGetValue(key, out var s) || s == null)
@@ -743,9 +828,11 @@ namespace Sigilbound.Client
             return false;
         }
 
+        static string _tapKey;   // set by BackButton for the one call: the sound its tap makes
         public static bool Button(Rect r, string text, Kind k = Kind.Primary, int size = 15, bool enabled = true)
         {
             var hitR = HitRect(r);
+            Solid(hitR);
             bool covered = Cover.HasValue && !OnTop && Cover.Value.Contains(Event.current.mousePosition);
             bool tail = TailIcon(ref text, out var tailIcon);
             text = Loc.Show(text);
@@ -757,6 +844,9 @@ namespace Sigilbound.Client
             // shrinks to fit on one line, as far as the 11-point floor, then takes the narrower sans face (as FitText).
             bool oneLine = OneLine(text, tail);
             if (oneLine) px = OneLinePx(lr, text, px, ref serif, k);
+            // The fit rule's last step (UI_LAYOUT rule 4; L166): a label that still overflows its plate at the floor is drawn on
+            // one line, cut with an ellipsis, never past the plate (German-length tour: "Login · Claim" wrapped out of its button).
+            if (!string.IsNullOrEmpty(text) && Event.current.type == EventType.Repaint) text = ButtonCut(lr, text, px, serif && k != Kind.Ghost, k, ref oneLine);
             if (tail && Event.current.type == EventType.Repaint)
             {
                 var st = ButtonStyle(k, px, serif, false, true, !oneLine);
@@ -781,9 +871,12 @@ namespace Sigilbound.Client
                         if (!Skin.DrawButton(r, SkinName(k), false)) { GUI.color = keep; GradientBox(r, Palette.Hex("#45414c"), DisabledPlate, Palette.Hex("#5a5560"), 10); }
                         GUI.color = keep;
                     }
-                    ButtonStyle(k, px, serif, true, false, !oneLine).Draw(lr, new GUIContent(text), false, false, false, false);
+                    if (!(serif && LabelRuns(lr, r.height, text, k, px, true, false))) ButtonStyle(k, px, serif, true, false, !oneLine).Draw(lr, new GUIContent(text), false, false, false, false);
                     DrawTail();
                 }
+                // A tap on a disabled button (not enough gold, locked) answers with a soft "no", not silence.
+                if (Event.current.type == EventType.MouseUp && hitR.Contains(Event.current.mousePosition) && !covered && GUI.enabled && !Scroller.WasDragging)
+                    Sound.I?.Play(UiAudio.Deny, 0.8f, 1, 0.03f);
                 return false;
             }
             var was = GUI.enabled; GUI.enabled = was && !covered;
@@ -798,14 +891,16 @@ namespace Sigilbound.Client
                     if (k == Kind.ChipOn) SelectedMark(plate, painted);
                 }
                 else PressOverlay(r, held);
-                if (!string.IsNullOrEmpty(text)) ButtonStyle(k, px, serif, false, true, !oneLine).Draw(lr, new GUIContent(text), false, held, false, false);
+                if (!string.IsNullOrEmpty(text) && !(serif && LabelRuns(lr, r.height, text, k, px, false, held))) ButtonStyle(k, px, serif, false, true, !oneLine).Draw(lr, new GUIContent(text), false, held, false, false);
                 DrawTail();
             }
             bool hit = GUI.Button(hitR, GUIContent.none, GUIStyle.none);
             if (k != Kind.Ghost && !held && Event.current.type == EventType.Repaint) PressOverlay(r, false); // hover only on plates (the press shows on the plate itself)
             GUI.enabled = was;
             hit = hit && !Scroller.WasDragging;
-            if (hit) Sound.I?.Play("tap", k == Kind.Ghost ? 0.3f : 0.45f, 1, 0); // every button taps, as the web (drawn ones too)
+            // Every button sounds (drawn ones too): chips tick on and off, Back falls, the rest tap (three variants with a
+            // little jitter, so a run of taps never machine-guns); ghost buttons quieter (Core/UiAudio, make_ui.py).
+            if (hit) Sound.I?.Play(_tapKey ?? (k == Kind.Chip ? UiAudio.ToggleOn : k == Kind.ChipOn ? UiAudio.ToggleOff : UiAudio.Tap), k == Kind.Ghost ? 0.7f : 1f, 1, 0.04f);
             return hit;
         }
 
@@ -830,10 +925,48 @@ namespace Sigilbound.Client
         // A button's plate with no input (cards that take the "selected" look under their own tap area).
         public static void Plate(Rect r, Kind k)
         {
+            Solid(r);
             if (Event.current.type != EventType.Repaint || k == Kind.Ghost) return;
             bool painted = Skin.DrawButton(r, SkinName(k), false);
             if (!painted) ButtonStyle(k, 15).Draw(r, GUIContent.none, false, false, false, false);
             if (k == Kind.ChipOn) SelectedMark(r, painted);
+        }
+
+        // A Cinzel label with numbers in it: the words in Cinzel and the numbers in the sans face, side by side on one line
+        // (Core/TextRuns; UI_STYLE_GUIDE 2). False when there is nothing to split, the label is rich text or two lines, or it
+        // won't fit on one line at the 11-point floor: the caller then draws it the usual way.
+        static readonly Dictionary<UiKey, GUIStyle> _runStyles = new Dictionary<UiKey, GUIStyle>();
+        static readonly GUIContent _runGc = new GUIContent();
+        static GUIStyle RunStyle(Kind k, int px, bool serif, bool off)
+        {
+            var key = new UiKey(KButton + 100, x: px, y: (int)k | UiKey.Bits(serif, 4) | UiKey.Bits(off, 5));
+            if (!_runStyles.TryGetValue(key, out var st) || st == null)
+                _runStyles[key] = st = new GUIStyle(ButtonStyle(k, px, serif, off, !off, false)) { padding = new RectOffset(0, 0, 4, 4), wordWrap = false, alignment = TextAnchor.MiddleCenter };
+            return st;
+        }
+        static bool LabelRuns(Rect lr, float h, string text, Kind k, int px, bool off, bool held)
+        {
+            if (Event.current.type != EventType.Repaint || !TextRuns.HasDigit(text) || text.IndexOf('<') >= 0 || text.IndexOf('\n') >= 0) return false;
+            var runs = TextRuns.Split(text);
+            // All number ("×10 · 3/10"): one sans run, the separators included.
+            bool words = false; foreach (var (t, num) in runs) if (!num) foreach (var ch in t) if (char.IsLetter(ch)) { words = true; break; }
+            if (!words) { runs.Clear(); runs.Add((text, true)); }
+            float room = lr.width - 2 * ButtonInset(h, k);
+            for (int size = px; size >= 11; size--)
+            {
+                float total = 0;
+                foreach (var (t, num) in runs) total += RunWidth(t, size, RunStyle(k, size, !num, off));
+                if (total > room && size > 11) continue;
+                if (total > room) return false;
+                float x = lr.center.x - total / 2;
+                foreach (var (t, num) in runs)
+                {
+                    var st = RunStyle(k, size, !num, off); float w = RunWidth(t, size, st);
+                    _runGc.text = t; st.Draw(new Rect(x, lr.y, w + 1, lr.height), _runGc, false, held, false, false); x += w;
+                }
+                return true;
+            }
+            return false;
         }
 
         static Rect _tailRect; static Icon _tailIcon; static Color _tailColor;
@@ -868,7 +1001,38 @@ namespace Sigilbound.Client
             var c = color.HasValue ? Readable(color.Value) : (Color?)null;
             if (wrap) { GUI.Label(r, text, RawLabel(TextPx(r, text, size, fs, align, true, sf), c, fs, align, true, sf)); return; }
             var (px, shown) = FitLine(r, text, size, fs, align, sf);
+            if (sf && TextRunsLabel(r, shown, px, c, fs, align)) return;   // Cinzel words, sans numbers (UI_STYLE_GUIDE 2)
             GUI.Label(r, shown, RawLabel(px, c, fs, align, false, sf));
+        }
+        // A one-line serif title or label with numbers: the words in Cinzel, the numbers in the sans face, placed by the label's
+        // own alignment (the calendar's "Days 1–30" beside its "Claim day 7"). False when there is nothing to split.
+        static bool TextRunsLabel(Rect r, string text, int px, Color? c, FontStyle fs, TextAnchor align)
+        {
+            if (Event.current.type != EventType.Repaint || !TextRuns.HasDigit(text) || text.IndexOf('<') >= 0 || text.IndexOf('\n') >= 0) return false;
+            var runs = TextRuns.Split(text);
+            bool words = false; foreach (var (t, num) in runs) if (!num) foreach (var ch in t) if (char.IsLetter(ch)) { words = true; break; }
+            if (!words) return false;   // all number: the caller draws it whole
+            float total = 0;
+            foreach (var (t, num) in runs) total += RunWidth(t, px, RawLabel(px, c, fs, TextAnchor.MiddleLeft, false, !num));
+            if (total > r.width + 1) return false;
+            int col = (int)align % 3;   // 0 left, 1 centre, 2 right (TextAnchor order)
+            float x = col == 0 ? r.x : col == 1 ? r.center.x - total / 2 : r.xMax - total;
+            foreach (var (t, num) in runs)
+            {
+                var st = RawLabel(px, c, fs, TextAnchor.MiddleLeft, false, !num); float w = RunWidth(t, px, st);
+                _runGc.text = t; GUI.Label(new Rect(x, r.y, w + 1, r.height), _runGc, st); x += w;
+            }
+            return true;
+        }
+        // Run widths, cached per string, size and face (the run labels are drawn every frame; FitLine caches the same way).
+        static readonly Dictionary<(string, int, GUIStyle), float> _runW = new Dictionary<(string, int, GUIStyle), float>();   // keyed on the style object: face, weight and padding all count
+        static float RunWidth(string t, int px, GUIStyle st)
+        {
+            var key = (t, px, st);
+            if (_runW.TryGetValue(key, out var w)) return w;
+            if (_runW.Count > 3000) _runW.Clear();
+            _runGc.text = t; w = st.CalcSize(_runGc).x; _runW[key] = w;
+            return w;
         }
 
         // The size and text a one-line label is drawn with in r (Core/TextFit): the player's size, shrunk while it
@@ -928,6 +1092,15 @@ namespace Sigilbound.Client
             {
                 sf = false;
                 for (px = top; px > MinText; px--) if (RawLabel(px, null, FontStyle.Bold, TextAnchor.MiddleCenter, false, false).CalcSize(_gc).x <= r.width - 4) break;
+            }
+            // The last step (UI_LAYOUT rule 4; L166): still too wide at the floor in the sans face, it is cut with an ellipsis
+            // (German-length tour: the portrait nav labels ran into each other).
+            var fst = RawLabel(px, null, FontStyle.Bold, TextAnchor.MiddleCenter, false, sf);
+            _gc.text = text;
+            if (Event.current.type == EventType.Repaint && fst.CalcSize(_gc).x > r.width - 4)
+            {
+                if (Cut.Count < 64) Cut.Add(text);
+                text = TextFit.Cut(text, r.width - 4, px, (t, p) => { _gc.text = t; return fst.CalcSize(_gc).x; });
             }
             GUI.Label(r, text, RawLabel(px, Readable(c), FontStyle.Bold, TextAnchor.MiddleCenter, false, sf));
         }

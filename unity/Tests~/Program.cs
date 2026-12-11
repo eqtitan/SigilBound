@@ -51,6 +51,10 @@ static class Program
         CombatProbes.Puzzle = args.Contains("puzzle"); // `-- titandmg puzzle`, `-- campaign 60 puzzle`: with Hell's Puzzle
         if (args.Length > 0 && args[0] == "campaign") { CombatProbes.Campaign(args.Length > 1 && int.TryParse(args[1], out var cr) ? cr : 60); return 0; }
         if (args.Length > 0 && args[0] == "orchard") { CombatProbes.Orchard(args.Length > 1 ? int.Parse(args[1]) : 60); return 0; }
+        if (args.Length > 1 && args[0] == "ftue" && args[1] == "follower") { int fr = args.Length > 2 ? int.Parse(args[2]) : 200; FtueProbe.Follower(fr, null, false, true); FtueProbe.Follower(fr); FtueProbe.Follower(fr, null, true); if (args.Length > 3) foreach (var e in args.Skip(3)) FtueProbe.Follower(fr, e.Split('/').Select(double.Parse).ToArray(), true); return 0; }
+        if (args.Length > 1 && args[0] == "ftue" && args[1] == "fit") { FtueProbe.Fit(args.Length > 2 ? int.Parse(args[2]) : 400); return 0; }
+        if (args.Length > 1 && args[0] == "ftue" && args[1] == "bosses") { FtueProbe.Bosses(args.Length > 2 ? int.Parse(args[2]) : 200); return 0; }
+        if (args.Length > 0 && args[0] == "ftue") { FtueProbe.Run(args.Length > 1 ? int.Parse(args[1]) : 20); return 0; }
         if (args.Length > 0 && args[0] == "roles") { CombatProbes.Roles(args.Length > 1 ? int.Parse(args[1]) : 1500); return 0; }
         if (args.Length > 0 && args[0] == "titandmg") { CombatProbes.TitanDamage(); return 0; }
         // `-- simgate HEAD_DIR [BASE_DIR] [--summary FILE]`: the CI sims job's bands over saved campaign/roles/titandmg output (SimGate.cs).
@@ -127,7 +131,8 @@ static class Program
         // `-- scenetests`: only the scene generator checks (Core/SceneGen.cs).
         if (args.Length > 0 && args[0] == "battleline") { BattleLineTests.Run(Check); Console.WriteLine(failures == 0 ? "All checks passed." : $"{failures} FAILED"); return failures == 0 ? 0 : 1; }
         // The retention layer and the save checks it touches, quick (PLAN step 156): dotnet run -c Release -- retention
-        if (args.Length > 0 && args[0] == "retention") { RetentionTests.Run(Check); SaveFixtureTests.Run(Check); SaveSafetyTests.Run(Check); PolishTests.Run(Check); Console.WriteLine(failures == 0 ? "All checks passed." : $"{failures} FAILED"); return failures == 0 ? 0 : 1; }
+        if (args.Length > 0 && args[0] == "liveops") { LiveOpsTests.Run(Check); HuntTests.Run(Check); EventTests.Run(Check); Console.WriteLine(failures == 0 ? "All checks passed." : $"{failures} FAILED"); return failures == 0 ? 0 : 1; }
+        if (args.Length > 0 && args[0] == "retention") { RetentionTests.Run(Check); HuntTests.Run(Check); MarketTests.Run(Check); EventTests.Run(Check); SaveFixtureTests.Run(Check); SaveSafetyTests.Run(Check); PolishTests.Run(Check); Console.WriteLine(failures == 0 ? "All checks passed." : $"{failures} FAILED"); return failures == 0 ? 0 : 1; }
         // `-- l10n`: only the localization checks; `-- strings`: the literal inventory as TSV (L10nTests).
         if (args.Length > 0 && args[0] == "l10n") { L10nTests.Run(Check); Console.WriteLine(failures == 0 ? "All checks passed." : $"{failures} FAILED"); return failures == 0 ? 0 : 1; }
         if (args.Length > 0 && args[0] == "strings") { L10nTests.PrintInventory(); return 0; }
@@ -201,6 +206,11 @@ static class Program
         HdClipFileTests.Run(Check);
         SignatureTests.Run(Check);
         SoundTests.Run(Check);
+        SceneAudioTests.Run(Check);
+        SfxLoudnessTests.Run(Check);
+        HeroUltAudioTests.Run(Check);
+        SummonAudioTests.Run(Check);
+        UiAudioTests.Run(Check);
         TitanCameraTests.Run(Check);
         TitanMechanicsTests.Run(Check);
         StoryScenesTests.Run(Check);
@@ -226,6 +236,7 @@ static class Program
         ClipCoverageTests.Run(Check);
         SaveFixtureTests.Run(Check);
         HeroTextureLodTests.Run(Check);
+        PolyBandTests.Run(Check);
         FaceRigTests.Run(Check);
         DigitigradeTests.Run(Check);
         RigLibraryTests.Run(Check);
@@ -251,8 +262,10 @@ static class Program
         BrainTests.Run(Check);
         LoreTests.Run(Check);
         BattleVisualsTests.Run(Check);
+        BattleLightTests.Run(Check);
         BattleLineTests.Run(Check);
         StageATextTests.Run(Check);
+        FtueTests.Run(Check);
         ResultsTimersTests.Run(Check);
         StallWatchTests.Run(Check);
         CiWorkflowTests.Run(Check);
@@ -260,6 +273,9 @@ static class Program
         FakeNullTests.Run(Check);
         PropDropTests.Run(Check);
         LiveOpsTests.Run(Check);
+        HuntTests.Run(Check);
+        MarketTests.Run(Check);
+        EventTests.Run(Check);
         TelemetryTests.Run(Check);
 
         // Win-rate sweep like the web sim's fixed-team check (geared team at stage level).

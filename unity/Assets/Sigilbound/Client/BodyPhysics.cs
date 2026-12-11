@@ -25,6 +25,7 @@ namespace Sigilbound.Client
         Transform _neck, _armL, _armR; bool _lying, _faceUp;   // RigProfile.ClampLying, ClampFaceUp
         Transform _hips; bool _clamp; public float GroundLift { get; private set; }
         public float WorldLift => _clamp && _space != null ? _space.TransformVector(new Vector3(0f, GroundLift, 0f)).y : 0f;   // this frame's clamp in world metres (PropDropLayer)
+        Transform[] _soles; float[] _drops;   // foot plant: ankle and ball joints with their drop to the sole (RigProfile.FootDrop)
         public int ChainJoints { get { int n = 0; foreach (var c in _chains) n += c.Joints.Length; return n; } }
 
         // space: the model holder (unscaled glTF metres); called on the rest pose, before the holder is scaled.
@@ -37,6 +38,16 @@ namespace Sigilbound.Client
                 // which side of the shoulder line is the front: the toes say so at rest (the import may mirror x)
                 var foot = BodyShaper.Find(space, "foot_l"); var ball = BodyShaper.Find(space, "ball_l");
                 if (_faceUp && foot != null && ball != null && Vector3.Dot(Front(), space.InverseTransformPoint(ball.position) - space.InverseTransformPoint(foot.position)) < 0f) _frontSign = -1f; }
+            if (p.FootDrop > 0f)
+            {
+                var ts = new List<Transform>(); var ds = new List<float>();
+                foreach (var s in new[] { "l", "r" })
+                {
+                    var f = BodyShaper.Find(space, "foot_" + s); if (f != null) { ts.Add(f); ds.Add(p.FootDrop); }
+                    var b = BodyShaper.Find(space, "ball_" + s); if (b != null && p.BallDrop > 0f) { ts.Add(b); ds.Add(p.BallDrop); }
+                }
+                if (ts.Count > 0) { _soles = ts.ToArray(); _drops = ds.ToArray(); }
+            }
             float girth = RigPhysics.SkeletonGirth(p.Skeleton) * p.Girth;
             foreach (var c in p.Colliders)
             {
@@ -144,6 +155,12 @@ namespace Sigilbound.Client
             float up = 1f;
             if (_faceUp) up = Mathf.InverseLerp(-0.2f, 0.2f, Front().y * _frontSign);   // face up on the back = 1
             GroundLift = _lying ? RigPhysics.LyingLift(lowest, trunk, up) : RigPhysics.GroundLift(lowest);
+            if (_soles != null)
+            {
+                float sole = float.MaxValue;
+                for (int i = 0; i < _soles.Length; i++) sole = Mathf.Min(sole, _space.InverseTransformPoint(_soles[i].position).y - _drops[i]);
+                GroundLift = Mathf.Max(GroundLift, RigPhysics.FootLift(sole));
+            }
             if (GroundLift > 0f) _hips.position += _space.TransformVector(new Vector3(0f, GroundLift, 0f));
         }
 

@@ -22,7 +22,7 @@ namespace Sigilbound.Client
         }
     }
 
-    public enum ScreenId { Intro, Home, Campaign, Prep, Heroes, Hero, Equip, Summon, Titan, Battle, Friends, FriendProfile, Chat, Blocked, Trials, Dungeon, ArenaPvp, Achievements, Modes, Orchard, Calendar, Renown, Quests }
+    public enum ScreenId { Intro, Home, Campaign, Prep, Heroes, Hero, Equip, Summon, Titan, Battle, Friends, FriendProfile, Chat, Blocked, Trials, Dungeon, ArenaPvp, Achievements, Modes, Orchard, Calendar, Renown, Quests, Hunt, Market, Events }
 
     public sealed partial class App : MonoBehaviour
     {
@@ -257,7 +257,7 @@ namespace Sigilbound.Client
         // dungeons or arena always went to Trials, even when they were opened from the Battle tab).
         readonly Dictionary<ScreenId, ScreenId> _cameFrom = new Dictionary<ScreenId, ScreenId>();
         static bool TabRoot(ScreenId s) => s == ScreenId.Home || s == ScreenId.Modes || s == ScreenId.Heroes || s == ScreenId.Summon || s == ScreenId.Trials || s == ScreenId.Friends;
-        static bool ManyWaysIn(ScreenId s) => s == ScreenId.Titan || s == ScreenId.Dungeon || s == ScreenId.ArenaPvp || s == ScreenId.Campaign || s == ScreenId.Achievements || s == ScreenId.Quests || s == ScreenId.Renown; // Renown: the top bar chip, on any screen
+        static bool ManyWaysIn(ScreenId s) => s == ScreenId.Titan || s == ScreenId.Dungeon || s == ScreenId.ArenaPvp || s == ScreenId.Campaign || s == ScreenId.Achievements || s == ScreenId.Quests || s == ScreenId.Renown || s == ScreenId.Hunt || s == ScreenId.Events; // Events: Modes; Hunt: Modes or a login claim; Renown: the top bar chip, on any screen
         ScreenId CameFrom(ScreenId s, ScreenId otherwise) => _cameFrom.TryGetValue(s, out var f) ? f : otherwise;
 
         public void Go(ScreenId s)
@@ -312,6 +312,8 @@ namespace Sigilbound.Client
                 case ScreenId.Achievements: case ScreenId.Quests: case ScreenId.Renown: case ScreenId.Campaign: Go(CameFrom(Screen, ScreenId.Home)); break;
                 case ScreenId.Hero: Go(ScreenId.Heroes); break;
                 case ScreenId.Orchard: Go(ScreenId.Campaign); break;
+                case ScreenId.Hunt: Go(CameFrom(Screen, ScreenId.Events)); break;
+                case ScreenId.Events: Go(CameFrom(Screen, ScreenId.Modes)); break;
                 case ScreenId.Equip: Go(ScreenId.Hero); break;
                 case ScreenId.Prep: Go(_prepBack); break;
                 case ScreenId.FriendProfile: case ScreenId.Blocked: Go(ScreenId.Friends); break;
@@ -559,6 +561,9 @@ namespace Sigilbound.Client
                 case ScreenId.Orchard: DrawOrchard(content); break;
                 case ScreenId.Calendar: DrawCalendar(content); break;
                 case ScreenId.Renown: DrawRenown(content); break;
+                case ScreenId.Hunt: DrawHunt(content); break;
+                case ScreenId.Market: DrawMarket(content); break;
+                case ScreenId.Events: DrawEvents(content); break;
                 case ScreenId.Hero: DrawHero(content); break;
                 case ScreenId.Equip: DrawEquip(content); break;
                 case ScreenId.Summon: DrawSummon(content); break;
@@ -578,6 +583,31 @@ namespace Sigilbound.Client
             DrawModalAndToasts();
         }
 
+        // Shards spent (owner's screenshot plan, 2026-12-02): when a shard count drops (a summon), its chip flashes and the
+        // spent amount drops out under it with the shard's picture, fading over SpentSecs. Display only.
+        readonly Dictionary<string, long> _shardSeen = new Dictionary<string, long>();
+        readonly Dictionary<string, (long n, float at)> _shardSpent = new Dictionary<string, (long, float)>();
+        const float SpentSecs = 1.2f;
+        void ShardsSpent(Rect chip, Icons.Cur cur, long amount, string key)
+        {
+            float now = Time.unscaledTime;
+            if (_shardSeen.TryGetValue(key, out var was) && amount < was)
+            {
+                long more = _shardSpent.TryGetValue(key, out var sp) && now - sp.at < SpentSecs ? sp.n : 0;   // a quick second summon adds up
+                _shardSpent[key] = (more + was - amount, now);
+            }
+            _shardSeen[key] = amount;
+            if (!_shardSpent.TryGetValue(key, out var s) || Event.current.type != EventType.Repaint) return;
+            float t = (now - s.at) / SpentSecs;
+            if (t >= 1) { _shardSpent.Remove(key); return; }
+            float a = 1 - t * t;
+            Ui.Round(new Rect(chip.x - 2, chip.y - 2, chip.width + 4, chip.height + 4), new Color(0, 0, 0, 0), new Color(1f, 0.9f, 0.6f, 0.9f * (1 - t)), 15);
+            float y = chip.yMax + 2 + 16 * Mathf.SmoothStep(0, 1, t);
+            var keep = GUI.color; GUI.color = new Color(keep.r, keep.g, keep.b, keep.a * a);
+            Icons.Currency(new Rect(chip.x + 6, y + 2, 14, 14), cur);
+            Ui.Text(new Rect(chip.x + 22, y, Mathf.Max(40, chip.width), 18), "−" + Ui.Fmt(s.n), 12, new Color(Icons.CurColor(cur).r, Icons.CurColor(cur).g, Icons.CurColor(cur).b, a), FontStyle.Bold, TextAnchor.MiddleLeft);
+            GUI.color = keep;
+        }
         // The top bar's last layout (ShotsMode logs it as SBTOPBAR).
         public TopBarLayout TopBar { get; private set; }
 
@@ -622,6 +652,7 @@ namespace Sigilbound.Client
                 float tx = x + fit.PadL + fit.Icon + (fit.Level == 0 ? 1 : 2);
                 Ui.Text(new Rect(tx, r.y + 8, cr.xMax - fit.PadR - tx + (fit.Level == 0 ? 0 : 2), 28), text, TopBarFit.TextPx, c, FontStyle.Bold, TextAnchor.MiddleCenter);
                 if (Ui.Button(new Rect(cr.x, r.y, cr.width + fit.Gap, Mathf.Max(r.height, Ui.Tap)), "", Ui.Kind.Ghost)) Toast(HomeNext.CurrencyInfo(key));
+                if (cur == Icons.Cur.WornShard || cur == Icons.Cur.MysticShard || cur == Icons.Cur.RadiantShard) ShardsSpent(cr, cur, amount, key);
                 x += w + fit.Gap;
             }
             // The menu button: 44 wide and the bar's full height to tap, the plate as before.
@@ -691,7 +722,7 @@ namespace Sigilbound.Client
             {
                 var cell = NavCell(i, r.y); float w = cell.width;
                 var it = items[i];
-                bool on = Screen == it.id || (it.id == ScreenId.Home && (Screen == ScreenId.Achievements || Screen == ScreenId.Quests || Screen == ScreenId.Calendar)) || (it.id == ScreenId.Modes && (Screen == ScreenId.Campaign || Screen == ScreenId.Prep || Screen == ScreenId.Orchard)) || (it.id == ScreenId.Heroes && (Screen == ScreenId.Hero || Screen == ScreenId.Equip))
+                bool on = Screen == it.id || (it.id == ScreenId.Home && (Screen == ScreenId.Market || Screen == ScreenId.Achievements || Screen == ScreenId.Quests || Screen == ScreenId.Calendar)) || (it.id == ScreenId.Modes && (Screen == ScreenId.Hunt || Screen == ScreenId.Events || Screen == ScreenId.Campaign || Screen == ScreenId.Prep || Screen == ScreenId.Orchard)) || (it.id == ScreenId.Heroes && (Screen == ScreenId.Hero || Screen == ScreenId.Equip))
                     || ((Screen == ScreenId.Titan || Screen == ScreenId.Dungeon || Screen == ScreenId.ArenaPvp) && it.id == CameFrom(Screen, ScreenId.Trials)) // the tab it was opened from
                     || (it.id == ScreenId.Friends && FriendsScreen(Screen));
                 if (Ui.Button(cell, "", Ui.Kind.Ghost)) NavGo(it.id);
