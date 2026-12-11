@@ -212,7 +212,7 @@ static class UxRulesTests
         string cam15 = Src("App.TeamCamera.cs");
         check(heroPage.Contains("y - 16 - UiLayout.HeroHintGap") && heroPage.Contains("stage - 22 - UiLayout.HeroHintGap") && Sigilbound.Core.UiLayout.HeroHintGap >= 18,
             "ux rule 12: the hero page's \"Drag to spin\" hint ends well above the Level panel's painted frame (S4-1)");
-        check(Method(screens, "void HomeTabs(Rect r)").Contains("<= Ui.MinText) tabs[0].label = \"Login\";") && cam15.Contains("float hw = Ui.Landscape ? 0.55f : PortraitTeamHalfW;"),
+        check(Method(screens, "void HomeTabs(Rect r)").Contains("<= Ui.MinText) tabs[0].label = \"Login\";") && cam15.Contains("float hw = Ui.Landscape ? 0.7f : PortraitTeamHalfW;"),
             "ux rule 12: a narrow Home tab says \"Login\" instead of overflowing its frame; the portrait Home fit keeps the outer heroes' shields and robes inside the sides (S4-2)");
         check(hudSlim.Contains("CooldownText(cd)") && !bc.Contains("ready in") && hudSlim.Contains("SkillIcon(") && hudSlim.Contains("ShortNames("),
             "ux rule 8: skill buttons show the same icon, short name and \"N turns\" in both orientations");

@@ -104,7 +104,7 @@ namespace Sigilbound.Client
                 var p = v.Home;
                 // Portrait Home (stage 15 QA S4-2: at 21:9 the outer heroes' shield and robe touched the screen sides): the fit
                 // keeps PortraitTeamHalfW of each hero's width, not the bare 0.55 m of their shoulders.
-                float hw = Ui.Landscape ? 0.7f : Mathf.Max(0.7f, PortraitTeamHalfW);   // 0.7: weapons held upright beside the body (HomeLife)
+                float hw = Ui.Landscape ? 0.7f : PortraitTeamHalfW;   // 0.7: weapons held upright beside the body (HomeLife)
                 foreach (float k in new[] { -hw, hw }) { pts.Add(new V3(p.x + k, 0, p.z)); pts.Add(new V3(p.x + k, 2.6, p.z)); }
             }
             if (friends)
