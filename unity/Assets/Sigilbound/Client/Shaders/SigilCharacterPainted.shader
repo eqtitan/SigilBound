@@ -44,6 +44,7 @@ Shader "Sigilbound/CharacterPainted"
         // 1 = guess gold from saturated yellow albedo (heroes whose metal map does not mark their gold); 0 for heroes listed
         // in Resources/GoldMapped.txt, whose metal map is the truth (Client/HeroModels.GoldMapped).
         _GoldGuess ("Gold guess from albedo", Range(0, 1)) = 1
+        _DarkLift ("Dark paint lift, steel look and plate light (HeroModels.DarkLiftOf)", Range(0, 1)) = 1
         [Enum(UnityEngine.Rendering.CullMode)] _Cull ("Cull", Float) = 2
     }
 
@@ -78,6 +79,7 @@ Shader "Sigilbound/CharacterPainted"
             float _Cull;
             float _Hollow;
             float _GoldGuess;
+            float _DarkLift;
         CBUFFER_END
 
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
@@ -206,7 +208,6 @@ Shader "Sigilbound/CharacterPainted"
             // its hue is mostly compression noise, so it goes to neutral steel; the edge light it had before this upgrade stays; and
             // a faint light from the camera's side shows the plates on the page and in battle (reviewer, run 48789716151: black shapes).
             static const float kBlackLo = 0.004, kBlackHi = 0.014;   // linear luminance band where "black" fades out
-            static const float kEvenDark = 0.85;       // share of the way to the dark floor near-black paint is pulled, on top of the gain (0.3 of it on Low)
             static const float kNoHueLo = 0.0015, kNoHueHi = 0.005, kNoHue = 0.75;   // band and share of the hue removed
             static const float kOldRim = 0.85;         // share of the old edge light kept on black paint
             // The plate light is sized for what PostFx does after this shader: ACES takes 0.03 linear to about 0.007, the arena's contrast
@@ -253,24 +254,17 @@ Shader "Sigilbound/CharacterPainted"
                 even = lerp(albedo, even, same);
                 float lumG = lerp(lum0, clamp(lumB, lum0 / 1.5, lum0 * 2.5), same);   // what the lift looks at: folds keep their contrast
                 albedo = lerp(albedo, even, 1.0 - smoothstep(kDarkLo, kDarkHi, lum0));
-                // "Black" and "no hue" are judged on the blurred brightness, so neighbouring texture blocks agree: judged texel by
-                // texel they flipped on and off and drew patches (reviewer, run 48842637376: Morwenna's skirt, Ashmira's suit, Vex's back).
-                float lumE = lerp(lum0, lumB, same);
-                float noHue = kNoHue * (1.0 - smoothstep(kNoHueLo, kNoHueHi, lumE));
+                // _DarkLift (per hero, HeroModels.DarkLiftOf): 0 leaves dark paint as it was before this upgrade. Some heroes' dark cloth
+                // is painted in uneven patches that black hid; lifted, they read as blotches (reviewer, runs 48842637376 and 48860429318).
+                float noHue = kNoHue * _DarkLift * (1.0 - smoothstep(kNoHueLo, kNoHueHi, lumG));
                 albedo = lerp(albedo, lum0 * float3(1.0, 1.0, 1.0), noHue);
-                float black = 1.0 - smoothstep(kBlackLo, kBlackHi, lumE);
+                float black = _DarkLift * (1.0 - smoothstep(kBlackLo, kBlackHi, lumG));
                 float darkness = 1.0 - smoothstep(kDarkLo, kDarkHi, lumG);
                 float battle = 1.0 - saturate(_SigilStudio);
                 float floorL = lerp(kDarkFloor, kDarkFloorBattle, battle), gainMax = lerp(kDarkGainMax, kDarkGainBattle, battle);
-                float lift = lerp(1.0, clamp(floorL / max(lumG, 1e-4), 1.0, gainMax), darkness);
+                float lift = lerp(1.0, clamp(floorL / max(lumG, 1e-4), 1.0, gainMax), darkness * _DarkLift);
                 lift *= 1.0 - kWhiteEase * smoothstep(kWhiteLo, kWhiteHi, lum0) * (1.0 - battle);
-                // The gain is capped, so paint at 0.002 and at 0.015 stayed seven times apart and patches of a black cloth painted at
-                // different darks read as blotches once lifted (reviewer, run 48842637376: Morwenna's skirt). Near-black paint is also
-                // pulled part of the way to the floor, in its own hue (the blur's where it has none), so the darks of one cloth come together.
-                float target = lerp(lum0, floorL, kEvenDark * lerp(0.3, 1.0, saturate(_SigilGraded)) * darkness);   // Low has no tone curve: a full pull reads as grey
-                float lumA = dot(albedo, float3(0.2126, 0.7152, 0.0722));
-                float3 dirN = lerp(lerp(float3(1.0, 1.0, 1.0), blur / max(lumB, 1e-4), saturate(lumB * 500.0) * (1.0 - noHue)), albedo / max(lumA, 1e-5), saturate(lumA * 2000.0));   // its own (already smoothed) hue; the blur's where it is black
-                albedo = albedo * lift + dirN * max(target - lum0 * lift, 0.0);
+                albedo *= lift;
                 // --- material guesses from the painted albedo (gamma space, as an artist would judge the colour) ---
                 float3 hsv = Hsv(sqrt(saturate(even * lift)));
                 float hueRed = min(hsv.x, 1.0 - hsv.x);  // distance from red on the hue wheel (0..0.5)
@@ -398,7 +392,7 @@ Shader "Sigilbound/CharacterPainted"
                 // Half the paint's hue; paint at exactly zero has none, so it counts as white (else those texels got half the light: black patches).
                 float3 formHue = lerp(float3(1.0, 1.0, 1.0), (albedo + 0.002) / (max(albedo.r, max(albedo.g, albedo.b)) + 0.002), 0.5);
                 float3 frontDir = normalize(float3(_SigilKeyDir.x * 0.3, 0.35, _SigilKeyDir.z));
-                col += formHue * (kCloseForm * _SigilClose * studio * darkness * ao * saturate(dot(n, frontDir) * 0.7 + 0.3));
+                col += formHue * (kCloseForm * _SigilClose * studio * darkness * _DarkLift * ao * saturate(dot(n, frontDir) * 0.7 + 0.3));
                 // The plate light on black paint: falls off fast, so each plate turns from light to dark instead of going flat grey.
                 // In battle it comes from above the camera's side (the sun's side on the ground plane).
                 float3 plateDir = normalize(lerp(float3(v.x, v.y + 0.6, v.z) + light.direction * 0.5, frontDir, studio));
@@ -407,7 +401,7 @@ Shader "Sigilbound/CharacterPainted"
                 plateGain = lerp(kFormPlain, plateGain, saturate(_SigilGraded));
                 col += formHue * (plateGain * black * ao * plate * plate);
                 // No night rim deep inside a crevice (a collar under a helm, a neck inside a shell): no light reaches it, and it read
-                // as a flat pale patch (first seen on a collar inside a helm, run 47982472676). Only deep cavities: the outer silhouette keeps all of it.
+                // as a flat pale patch (a collar inside a helm, run 47982472676). Only deep cavities: the outer silhouette keeps all of it.
                 float cavity = smoothstep(kCavityLo, kCavityHi, ao);
                 col += _RimColor.rgb * (_SigilNightRim * (1.0 - studio) * smoothstep(0.3 - edgeAA, 0.9 + edgeAA, 1.0 - nv) * rimSoft * cavity);
 

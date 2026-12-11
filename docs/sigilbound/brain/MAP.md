@@ -205,7 +205,7 @@ graph LR
   L241 --> L242[L242 baked mesh placed without its scale]
   L236 --> L243[L243 gain and threshold showed texture blocks]
   L104 --> L243
-  L243 --> L244[L244 black cloth patches from texel cut-offs]
+  L243 --> L244[L244 lifted black cloth showed hidden paint patches]
   L241 --> L244
   L072 --> L105[L105 fused prop turned about the grip]
   L105 --> L106[L106 Blender 4.2 action names baked nothing]

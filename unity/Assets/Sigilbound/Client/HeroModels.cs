@@ -928,6 +928,11 @@ namespace Sigilbound.Client
             return _goldMapped.Contains(id);
         }
 
+        // Heroes whose dark paint keeps the look it had before the hero shading upgrade (shader _DarkLift: 0 = no lift, no steel
+        // look, no plate light). Their dark cloth is painted in uneven patches that black hid; lifted, it read as blotches up close
+        // (reviewer, runs 48842637376 and 48860429318: Morwenna's dress, Aurelia's leggings; L244). Repainting is the real fix.
+        internal static readonly Dictionary<string, float> DarkLiftOf = new Dictionary<string, float> { ["morwenna"] = 0f, ["aurelia"] = 0f };
+
         static Material HdMaterial(string id, Texture2D alb, Texture2D nrm, Texture2D maskTex, Element el, bool hollow, bool titan = false, Texture2D aoTex = null)
         {
             var sh = Shader.Find("Sigilbound/CharacterPainted");
@@ -935,6 +940,7 @@ namespace Sigilbound.Client
             Material mat = tmpl != null ? new Material(tmpl) : sh != null ? new Material(sh) : new Material(Materials.Lit(Color.white, 0, 0.3f));
             mat.name = "HD_" + id;
             if (mat.HasProperty("_GoldGuess")) mat.SetFloat("_GoldGuess", GoldMapped(id) ? 0f : 1f);
+            if (!titan && DarkLiftOf.TryGetValue(id, out var darkLift) && mat.HasProperty("_DarkLift")) mat.SetFloat("_DarkLift", darkLift);
             if (mat.HasProperty("_BaseMap")) mat.SetTexture("_BaseMap", alb);
             mat.mainTexture = alb;
             if (nrm != null && mat.HasProperty("_BumpMap")) { mat.SetTexture("_BumpMap", nrm); mat.EnableKeyword("_NORMALMAP"); }

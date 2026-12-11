@@ -96,9 +96,9 @@ except what it already dropped (normal maps, metal reflection).
      in the close-up, which has its own). PostFx comes after the shader (ACES, contrast, blue shadows) and takes 0.03 linear
      to black, so the light is 0.12; Low has no post-processing (`_SigilGraded` 0, set by PostFx.SetTier) and gets
      `kFormPlain` 0.022. Tune dark paint only in a preview that includes that chain (L243).
-   - dark cloth patches (all screens): "black" and "no hue" read the blurred brightness, so neighbouring blocks agree, and
-     near-black paint is pulled part of the way to the dark floor in its own hue (`kEvenDark` 0.85, 0.3 of it on Low), so a
-     cloth painted at several darks reads as one (Morwenna, Vex, Ashmira; run 48842637376; L244).
+   - heroes whose dark cloth is patchy paint (all screens): `HeroModels.DarkLiftOf` sets `_DarkLift` per hero; 0 keeps
+     that hero's dark paint as it was before the upgrade (no lift, steel look or plate light). Morwenna and Aurelia are at 0:
+     lifted, their dress and leggings showed blotches that black had hidden (runs 48842637376, 48860429318; L244).
 
 Tunables are named constants at the top of `ShadeHero` (`kAoDirect`, `kShadeSat`, `kRimNormalDetail`, `kRimCapsule`,
 `kRimAAFade`, `kDetailFar`, `kSkinScatter`, `kGoldShine`, `kMetalSpec`, `kMetalLift`, `kRimGain`, and the ones named above).

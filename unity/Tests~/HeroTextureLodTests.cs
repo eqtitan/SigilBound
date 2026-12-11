@@ -221,7 +221,7 @@ static class HeroTextureLodTests
             "hero page: the halo and studio card fade out where they meet the ground (no wall edge)");
         // L241: the owner could not see Vex (#107 sheet): a near-black robe in a same-hue field. Dark paint is lifted by a gain
         // (hue kept) with a stronger rim and kicker; the page card and halo are paler; a close-up button frames face and torso.
-        check(sh.Contains("kDarkFloor") && sh.Contains("float lift = lerp(1.0, clamp(floorL / max(lumG, 1e-4), 1.0, gainMax), darkness);") && sh.Contains("albedo = albedo * lift + dirN * max(target - lum0 * lift, 0.0);") && sh.Contains("kDarkFloorBattle") && sh.Contains("envTint * env * envNight * fres") && sh.Contains("* rimSoft * cavity)")
+        check(sh.Contains("kDarkFloor") && sh.Contains("float lift = lerp(1.0, clamp(floorL / max(lumG, 1e-4), 1.0, gainMax), darkness * _DarkLift);") && sh.Contains("albedo *= lift;") && sh.Contains("kDarkFloorBattle") && sh.Contains("envTint * env * envNight * fres") && sh.Contains("* rimSoft * cavity)")
               && sh.Contains("kRimGain * (1.0 + (kDarkRim + kBattleDarkRim * (1.0 - studio)) * darkEdge)") && sh.Contains("float darkEdge = darkness * edgeOnly;") && sh.Contains("nv = max(nv, saturate(dot(n0, v)) * kEdgeTrue);") && sh.Contains("clamp(lumNow * kKickBody, kKickFloor, kKickCap)") && sh.Contains("kCloseForm * _SigilClose") && heroCamSrc.Contains("_heroClose ? ClosePitch : HeroPitch"),
             "hero shading: near-black paint is lifted by a gain (hue kept) and dark pixels get a stronger rim (L241)");
         check(sh.Contains("lift *= 1.0 - kWhiteEase * smoothstep(kWhiteLo, kWhiteHi, lum0) * (1.0 - battle);"), "hero page: white cloth is eased under the studio key so its folds show; battle unchanged");
@@ -232,11 +232,11 @@ static class HeroTextureLodTests
         check(sh.Contains("max(rimOld * kOldRim - rimNow, 0.0) * black") && sh.Contains("plateGain * black * ao * plate * plate") && sh.Contains("0.45 * _SigilEnvNight") && sh.Contains("plateGain = lerp(kFormPlain, plateGain, saturate(_SigilGraded));")
               && File.ReadAllText(Path.Combine(root, "Assets", "Sigilbound", "Client", "PostFx.cs")).Contains("Shader.SetGlobalFloat(\"_SigilGraded\", tier >= 1 ? 1f : 0f);"),
             "hero shading: black armour keeps its old edge light and gets a plate light sized for the tone curve, smaller on Low where there is none (L243)");
-        // L244: black cloth painted at several darks showed patches up close (run 48842637376: Morwenna, Vex, Ashmira). "Black" and "no hue"
-        // read the blurred brightness, and near-black paint is pulled toward the dark floor (less on Low, which has no tone curve).
-        check(sh.Contains("float lumE = lerp(lum0, lumB, same);") && sh.Contains("1.0 - smoothstep(kBlackLo, kBlackHi, lumE)") && sh.Contains("kNoHue * (1.0 - smoothstep(kNoHueLo, kNoHueHi, lumE))")
-              && sh.Contains("float target = lerp(lum0, floorL, kEvenDark * lerp(0.3, 1.0, saturate(_SigilGraded)) * darkness);"),
-            "hero shading: dark cloth is evened toward one floor and judged on blurred brightness, so it shows no patches up close (L244)");
+        // L244: some heroes' dark cloth is painted in uneven patches that black hid; lifted, it showed blotches up close (runs 48842637376,
+        // 48860429318). A per-hero row (HeroModels.DarkLiftOf -> _DarkLift) keeps their dark paint as it was before the upgrade.
+        check(sh.Contains("_DarkLift (") && sh.Contains("float _DarkLift;") && sh.Contains("float noHue = kNoHue * _DarkLift *") && sh.Contains("float black = _DarkLift *") && sh.Contains("darkness * _DarkLift * ao")
+              && hm.Contains("[\"morwenna\"] = 0f") && hm.Contains("mat.SetFloat(\"_DarkLift\", darkLift);"),
+            "hero shading: heroes listed in DarkLiftOf keep their dark paint as before the upgrade (no lift, steel look or plate light) (L244)");
         var shotsSrc = File.ReadAllText(Path.Combine(root, "Assets", "Sigilbound", "Client", "ShotsMode.cs"));
         check(screens.Contains("ToggleHeroClose();") && screens.Contains("if (_heroClose && !HeroPresentationOff) stage = Mathf.Max(stage, area.height - (22 + 2 * tap) + closePush)") && heroCamSrc.Contains("|{_heroClose}\"") && heroCamSrc.Contains("top * CloseFrom") && heroCamSrc.Contains("if (t.name == \"Head\") { _heroHead = t; break; }") && heroCamSrc.Contains("Arena.TeamView = (_closeEye + d, _closeTarget + d, CloseFov);") && heroCamSrc.Contains("_headTopUp = HeadTopOf(v.Hero.Root, _heroHead.position, top * HeadReach);") && heroCamSrc.Contains("_halfWidth = WidthOf(v.Hero.Root, p, WidthPercentile);") && heroCamSrc.Contains("foreach (var mf in root.GetComponentsInChildren<MeshFilter>(false))")
               && heroCamSrc.Contains("smr.BakeMesh(baked, true);") && heroCamSrc.Contains("var m = smr.transform.localToWorldMatrix;") && !heroCamSrc.Contains("Matrix4x4.TRS(smr.")   // L242: the hero's scale counts
