@@ -201,33 +201,33 @@ static class HeroTextureLodTests
             "hero shading upgrade: the hero page sets the studio light the shader reads");
         check(shots.Contains("yield return ShadeTour();") && shots.Contains("Shader.SetGlobalFloat(\"_SigilPreShade\", 0f); HeroPresentationOff = false;"),
             "hero shading upgrade: the screenshot tour shoots before/after frames and switches the old look off again");
-        // L166: Ui.Offset is the column's only inside its OnGUI (Updater.Overlay begins full width last), so the hero
+        // L236: Ui.Offset is the column's only inside its OnGUI (Updater.Overlay begins full width last), so the hero
         // page's stage must become an NDC box in DrawHero, not in Update (run 47433824941: hero framed at the left edge).
         var screens = File.ReadAllText(Path.Combine(root, "Assets", "Sigilbound", "Client", "Screens.cs"));
         check(screens.Contains("_heroStage = NdcBox(") && File.Exists(heroCam) && !File.ReadAllText(heroCam).Contains("NdcBox("),
             "hero page camera: the stage box is converted to NDC in DrawHero (Ui.Offset is wrong in Update)");
-        // L167: the low hero page camera looks into the menu forest; the page clears scenery around the hero and stands
+        // L237: the low hero page camera looks into the menu forest; the page clears scenery around the hero and stands
         // the hero in front of a studio card, on a taller stage (run 47457182556: a bush read as a lump behind Vex).
         var heroCamSrc = File.Exists(heroCam) ? File.ReadAllText(heroCam) : "";
         var arena = File.ReadAllText(Path.Combine(root, "Assets", "Sigilbound", "Client", "Arena.cs"));
         check(arena.Contains("public void ClearStage(") && arena.Contains("_stageHidden") && heroCamSrc.Contains("Arena.ClearStage(p,")
               && heroCamSrc.Contains("Arena.ClearStage(null,") && heroCamSrc.Contains("\"HeroCard\""),
             "hero page: scenery near the hero is hidden while the page is open (and restored), and a studio card stands behind the hero");
-        check(screens.Contains("float stage = Ui.Landscape ? HeroStageH : Mathf.Max(HeroStageH,") && screens.Contains("stageY + stage - (_heroClose ? closePush + 8 : 50))") && heroCamSrc.Contains("HeroStageH = 356f"),
+        check(screens.Contains("float stage = Ui.Landscape ? HeroStageH : Mathf.Max(HeroStageH,") && screens.Contains("stageY + stage - (_heroClose ? closePush + 8 : 56))") && heroCamSrc.Contains("HeroStageH = 356f"),
             "hero page: the 3D stage is taller (at least 330 layout units) so the hero is bigger, and the fit keeps the feet above the hint");
-        // L168: the halo and studio card cut the ground in a straight line (run 47471068218: read as a wall edge); both
+        // L238: the halo and studio card cut the ground in a straight line (run 47471068218: read as a wall edge); both
         // textures fade out toward the ground.
         check(heroCamSrc.Contains("GroundFade(") && heroCamSrc.Contains("CardTexture(CardGroundV)") && heroCamSrc.Contains("RadialTexture(false, HaloGroundV)"),
             "hero page: the halo and studio card fade out where they meet the ground (no wall edge)");
-        // L169: the owner could not see Vex (#107 sheet): a near-black robe in a same-hue field. Dark paint is lifted by a gain
+        // L239: the owner could not see Vex (#107 sheet): a near-black robe in a same-hue field. Dark paint is lifted by a gain
         // (hue kept) with a stronger rim and kicker; the page card and halo are paler; a close-up button frames face and torso.
-        check(sh.Contains("kDarkFloor") && sh.Contains("albedo *= lerp(1.0, clamp(floorL / max(lum0, 1e-4), 1.0, gainMax), darkness);") && sh.Contains("kDarkFloorBattle")
+        check(sh.Contains("kDarkFloor") && sh.Contains("albedo *= lerp(1.0, clamp(floorL / max(lum0, 1e-4), 1.0, gainMax), darkness);") && sh.Contains("kDarkFloorBattle") && sh.Contains("envTint * env * envNight * fres") && sh.Contains("* rimSoft * cavity)")
               && sh.Contains("kRimGain * (1.0 + (kDarkRim + kBattleDarkRim * (1.0 - studio)) * darkEdge)") && sh.Contains("float darkEdge = darkness * edgeOnly;") && sh.Contains("nv = max(nv, saturate(dot(n0, v)) * kEdgeTrue);") && sh.Contains("clamp(lumNow * kKickBody, kKickFloor, kKickCap)") && sh.Contains("kCloseForm * _SigilClose") && heroCamSrc.Contains("_heroClose ? ClosePitch : HeroPitch"),
-            "hero shading: near-black paint is lifted by a gain (hue kept) and dark pixels get a stronger rim (L169)");
+            "hero shading: near-black paint is lifted by a gain (hue kept) and dark pixels get a stronger rim (L239)");
         var shotsSrc = File.ReadAllText(Path.Combine(root, "Assets", "Sigilbound", "Client", "ShotsMode.cs"));
         check(screens.Contains("ToggleHeroClose();") && screens.Contains("if (_heroClose && !HeroPresentationOff) stage = Mathf.Max(stage, area.height - (22 + 2 * tap) + closePush)") && heroCamSrc.Contains("|{_heroClose}\"") && heroCamSrc.Contains("top * CloseFrom") && heroCamSrc.Contains("if (t.name == \"Head\") { _heroHead = t; break; }") && heroCamSrc.Contains("Arena.TeamView = (_closeEye + d, _closeTarget + d, CloseFov);") && heroCamSrc.Contains("_headTopUp = HeadTopOf(v.Hero.Root, _heroHead.position, top * HeadReach);") && heroCamSrc.Contains("_halfWidth = WidthOf(v.Hero.Root, p, WidthPercentile);") && heroCamSrc.Contains("foreach (var mf in root.GetComponentsInChildren<MeshFilter>(false))")
               && shotsSrc.Contains("shade-{id}-page-close") && shotsSrc.Contains("clip-{id}-face"),
-            "hero page: a close-up button refits the camera to face and torso, and the shade tour shoots it (L169)");
+            "hero page: a close-up button refits the camera to face and torso, and the shade tour shoots it (L239)");
         // Gold guess switch: heroes listed in Resources/GoldMapped.txt (their metal map marks the trim) get no albedo guess.
         var goldHm = File.ReadAllText(Path.Combine(root, "Assets", "Sigilbound", "Client", "HeroModels.cs"));
         string goldList = Path.Combine(root, "Assets", "Resources", "GoldMapped.txt");
@@ -237,7 +237,7 @@ static class HeroTextureLodTests
               && goldIds.All(matIds.Contains) && goldIds.Distinct().Count() == goldIds.Count,
             $"hero shading: the gold guess is off only for heroes listed in GoldMapped.txt, and each of those ships a metal map ({goldIds.Count} listed; without a map: {string.Join(", ", goldIds.Where(i => !matIds.Contains(i)))})");
         var postSrc = File.ReadAllText(Path.Combine(root, "Assets", "Sigilbound", "Client", "PostFx.cs"));
-        check(postSrc.Contains("DepthOfFieldMode.Gaussian") && postSrc.Contains("_tier >= 2") && heroCamSrc.Contains("PostFx.SetHeroFocus(_heroClose ?") && heroCamSrc.Contains("PostFx.SetHeroFocus(null)")
+        check(postSrc.Contains("DepthOfFieldMode.Gaussian") && postSrc.Contains("PerfBudgets.DofAllowed(_tier, focus.HasValue, battle)") && heroCamSrc.Contains("PostFx.SetHeroFocus(_heroClose ?") && heroCamSrc.Contains("PostFx.SetHeroFocus(null)")
               && heroCamSrc.Contains("_heroClose ? CloseFov : HeroFov"),
             "hero page close-up: a longer lens and a cheap Gaussian depth of field behind the hero (High/Ultra), off everywhere else");
     }

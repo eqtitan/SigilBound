@@ -81,6 +81,8 @@ namespace Sigilbound.Core
         public List<TeamPreset> teams = new List<TeamPreset>(); // team presets (3 slots)
         public int pityMystic, pityRadiant;
         public string loginLast = ""; public int loginDay;
+        // Core/LoginGuard.cs: earlier claim dates (never claimed twice) and the elapsed-time guard ("login": "recent", "guard").
+        public List<string> loginRecent = new List<string>(); public LoginGuardSave loginGuard = new LoginGuardSave();
         public DailySave daily = new DailySave();
         public SettingsSave settings = new SettingsSave();
         public ModesSave modes = new ModesSave();
@@ -91,10 +93,15 @@ namespace Sigilbound.Core
         // Hell's Puzzle (Core/Relics.cs, optional "relics" key): owned at all, the hero uid holding it (0 = nobody: it
         // waits in the relic slot), and whether the testers' thank-you pop-up has been shown.
         public bool puzzleOwned; public int puzzleHolder; public bool puzzleThanked;
+        // Owner decision tomes-backpay (2026-12-05): the Act I boss Skill Tomes paid once to saves that cleared those bosses before
+        // the reward existed (optional "backpay" key). New saves start with it set: they earn the Tomes as they play.
+        public bool bossTomesBackpaid;
         // The Ember Orchard (Core/Orchard.cs, optional "orchard" key): stages cleared, Mythical Seeds held, Mythical hero built.
         public OrchardSave orchard = new OrchardSave();
         // Best battle times per stage key (Core/BestTimes.cs; optional "best" key, save version 2).
         public System.Collections.Generic.Dictionary<string, BestTime> best = new System.Collections.Generic.Dictionary<string, BestTime>();
+        // Weekly and monthly quests (Core/Retention.cs, optional "retention" key; PLAN step 156 stage R1).
+        public RetentionSave retention = new RetentionSave();
         // The JSON this save was read from. Fields the Unity app doesn't use (sound volumes,
         // the web's 2D toggle, online profile...) are kept from it when the save is written back.
         public string sourceJson = "";

@@ -85,11 +85,11 @@ namespace Sigilbound.Client
         // the face and armour stand out. focus = metres from the camera to the hero; null = off. High and Ultra only
         // (Medium has no budget for it; Low has no post-processing at all).
         const float FocusBehind = 1.8f, BlurFull = 5.5f, BlurRadius = 1.6f;   // metres past the hero: blur starts (past a reaching sword or a spread cape), full at; radius
-        public static void SetHeroFocus(float? focus)
+        public static void SetHeroFocus(float? focus, bool battle = false)
         {
 #if SB_URP
             if (_dof == null) return;
-            bool on = focus.HasValue && _tier >= 2;
+            bool on = Sigilbound.Core.PerfBudgets.DofAllowed(_tier, focus.HasValue, battle);   // hero page close-up, High and up, never in battle
             if (_dof.active != on) _dof.active = on;
             if (!on) return;
             _dof.gaussianStart.Override(focus.Value + FocusBehind); _dof.gaussianEnd.Override(focus.Value + BlurFull);

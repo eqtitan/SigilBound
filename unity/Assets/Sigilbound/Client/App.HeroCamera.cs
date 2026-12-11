@@ -21,7 +21,7 @@ namespace Sigilbound.Client
         const float HeroIdleTurnAfter = 8f, HeroTurnSpeed = 12f;   // seconds untouched, degrees per second
         public static bool HeroPresentationOff;                    // ShotsMode ShadeTour "before" frames: the old hero page
         // DrawHero's 3D strip as an NDC box (x0, x1, y0, y1), converted while DrawHero runs: Ui.Offset is right only
-        // inside the menu column's OnGUI (Updater.Overlay begins full width after it, so in Update it is 0; L166).
+        // inside the menu column's OnGUI (Updater.Overlay begins full width after it, so in Update it is 0; L236).
         Vector4? _heroStage;
         string _heroFitKey = "";
         float _studio, _heroTouchT, _heroTurn;
@@ -50,7 +50,7 @@ namespace Sigilbound.Client
         public const float HeroStageH = 356f;          // DrawHero's 3D strip height (layout units); 330 -> 356: heroes about 8% larger (reviewer)
         const float HeroClearRadius = 4.7f;            // x hero scale: scenery hidden around the hero on the page (7 m at 1.5)
         // Where the ground cuts each quad, as a texture v (0 = bottom): centre height / quad height below the middle. The textures
-        // fade to clear toward that line, so the quads melt into the ground instead of ending in a straight edge (L168).
+        // fade to clear toward that line, so the quads melt into the ground instead of ending in a straight edge (L238).
         const float CardGroundV = 0.5f - 1.5f / 8f, HaloGroundV = 0.5f - 1.3f / 6f;
         static readonly int StudioId = Shader.PropertyToID("_SigilStudio"), KeyDirId = Shader.PropertyToID("_SigilKeyDir"),
             KeyColId = Shader.PropertyToID("_SigilKeyColor"), KickDirId = Shader.PropertyToID("_SigilKickDir"), KickColId = Shader.PropertyToID("_SigilKickColor");
@@ -114,7 +114,7 @@ namespace Sigilbound.Client
                 Arena.TeamView = (_closeEye + d, _closeTarget + d, CloseFov);
             }
             // Close-up depth of field: focus on the chest, everything behind the hero goes soft (PostFx.SetHeroFocus).
-            PostFx.SetHeroFocus(_heroClose ? Vector3.Distance(Arena.TeamView.Value.eye, p + Vector3.up * top * 0.7f) : (float?)null);
+            PostFx.SetHeroFocus(_heroClose ? Vector3.Distance(Arena.TeamView.Value.eye, p + Vector3.up * top * 0.7f) : (float?)null, Battle != null && Battle.InProgress);
             Arena.ClearStage(p, Arena.TeamView.Value.eye, top, HeroClearRadius * scale);
             UpdateTurntable(v);
             return true;
