@@ -34,6 +34,9 @@ cd "$M"
 cp "$W/acc/SB_Hero_seraphine_HD_albedo.jpg" "$W/final/"
 node piece_tilt.mjs "$W/acc/SB_Hero_seraphine_HD.glb" "$W/final/SB_Hero_seraphine_HD.glb" Head 0 0 -0.19 -0.14 | tail -1   # 5 cm higher than round 1: its lowest bells sat beside her jaw inside the hood opening
 node compress-hd.mjs "$W/final" | tail -1
+# the hand closes round what it holds with the hero's own fingers (hero-solids' fist_wrap.mjs)
+node fist_wrap.mjs "$W/final/SB_Hero_seraphine_HD.glb" "$W/final/SB_Hero_seraphine_HD.glb" --knuckle 0.055 --shaft 0.017 --half 0.007 --stretch 1.2 --thumb-from 0.07 --thumb-below -0.02 --thumb-in 0.02 --thumb-drop 0.02 --gather 0.4 --seat 0.01 --level 1 | tail -1
+node fist_wrap.mjs "$W/final/SB_Hero_seraphine_HD.glb" --check | tail -1
 node solid_check.mjs "$W/final/SB_Hero_seraphine_HD.glb" | cut -c1-80
 node tear_check.mjs "$W/final/SB_Hero_seraphine_HD.glb" | grep TEAR
 echo "built $W/final/SB_Hero_seraphine_HD.glb"

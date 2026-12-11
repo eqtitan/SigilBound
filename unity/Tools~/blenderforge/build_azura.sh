@@ -55,6 +55,9 @@ PYEOF
   --skirt-k 8 --skirt-j 3 | grep '^\[acc\]'
 cd "$M"
 node compress-hd.mjs "$W/final" | tail -1
+# the hand closes round what it holds with the hero's own fingers (hero-solids' fist_wrap.mjs)
+node fist_wrap.mjs "$W/final/SB_Hero_azura_HD.glb" "$W/final/SB_Hero_azura_HD.glb" --knuckle 0.065 --shaft 0.014 --half 0.011 --stretch 1.6 --thumb-from 0.05 --thumb-below -0.01 --gather 0.4 --level 1 | tail -1
+node fist_wrap.mjs "$W/final/SB_Hero_azura_HD.glb" --check | tail -1
 node solid_check.mjs "$W/final/SB_Hero_azura_HD.glb" | cut -c1-80
 node tear_check.mjs "$W/final/SB_Hero_azura_HD.glb" | grep TEAR
 echo "built $W/final/SB_Hero_azura_HD.glb"

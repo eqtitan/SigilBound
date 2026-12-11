@@ -118,6 +118,13 @@ def main():
         body.select_set(True); bpy.context.view_layer.objects.active = body
         d = body.modifiers.new("Dec", "DECIMATE"); d.ratio = cap / n
         bpy.ops.object.modifier_apply(modifier="Dec")
+    # "dense": region whose triangles are split in four, so a coarse generated hand can bend round a shaft (fist_wrap.mjs)
+    if L.get("dense"):
+        bm = bmesh.new(); bm.from_mesh(body.data); n0 = len(bm.faces)
+        ed = {e for f in bm.faces if L["dense"](f.calc_center_median()) for e in f.edges}
+        bmesh.ops.subdivide_edges(bm, edges=list(ed), cuts=1, use_grid_fill=True, smooth=0.6)
+        bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 3])
+        print("[i3d] dense: %d -> %d triangles" % (n0, len(bm.faces))); bm.to_mesh(body.data); bm.free()
     # "armpits": metres under the shoulder joint - the sleeve fused to the ribs is cut free up to there and both sides closed
     if L.get("armpits"): armpits.cut(body, L["joints"]["shoulder_l"], L["joints"]["elbow_l"], under=L["armpits"])
     # texture fixes for generator guesses (recolour masks are UV triangles of faces picked in the mesh's pose)

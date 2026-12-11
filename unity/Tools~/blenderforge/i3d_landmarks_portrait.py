@@ -673,6 +673,7 @@ BATCH["seraphine"] = {**_STD,
     # the shoulders; the short tunic under the gown goes with the pelvis (it is hidden by the gown's waist ring)
     "blend": [("Head", _ramp(1.60, 1.47, 0.6), lambda p: 1.47 < p.z <= 1.60 and abs(p.x) < 0.17),
               ("pelvis", _ramp(0.80, 1.12, 0.6), lambda p: 0.78 < p.z < 1.12 and abs(p.x) < 0.24)],
+    "dense": lambda p: p.x < -0.385 and 0.70 < p.z < 1.02,   # her staff hand came out at 190 points: too coarse to close round the staff
     "soften": (0.03, 0.18, 0.10),   # weights spread by surface distance (armpits.py, regen-b): every test pose under 0.5% stretch
     "glow_hue": (400, 400)}
 BATCH["kaelith"] = {**_STD,
