@@ -192,3 +192,8 @@ result, an owner preference) to the sections below with the date and branch. Kee
   the body (`accessory_attach.py --pauldrons SWATCH`, L191), not attached as a generated part (four failed reviews, L190).
   Caped heroes with a tail: `--tail-under` + `--yoke-seat`, tail MaxAngle 25 / FloorBand 0.05 (L192). After any change to
   add_tail check a chain bone's rest position: a reused loop name stretched the bones 3x with a correct-looking mesh.
+- 2026-12-11 (regen-b, Silas armpits): arms that web or a back that balloons when an arm rises = the sleeve is fused to the ribs, not
+  a weight fault. `node armpit_depth.mjs HERO` (over 10 cm = fused); with sources add `"armpits": 0.03, "soften": (0.04, 0.26, 0.14)`
+  to the landmarks and tune the shoulder radius; without, `node armpit_fix.mjs HERO` (closed bodies only; it refuses the rest). Look at
+  the arms hanging too: daylight slits there are invisible to the pose gate (L199). Check any "this does not help" test on a case
+  where it must help before you report it (L200).

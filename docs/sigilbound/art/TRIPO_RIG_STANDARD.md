@@ -14,6 +14,26 @@ then the ten poses.
    accessory pipeline (art-pipeline skill 1b). Capes and props are generated as separate pieces and hung on spring
    chains or hand sockets. A fused cape is the single biggest failure: on the demoness test it alone dropped the
    pose pass rate from Ysolde-level to 1 of 10.
+   **Arms clear of the ribs up into the armpit** (lead, 2026-12-11; any NEW body, Tripo or TRELLIS). Ask the concept for both
+   arms well away from the body (about 45 degrees) with empty background visible between arm and ribs all the way up.
+   Image-to-3D fuses a hanging sleeve to the ribs; the model then has no armpit surface, and it stretches whenever the arm
+   rises. Check the raw mesh before rigging: `blenderforge/armpit_check.py BODY.glb --shoulder H` (free, seconds).
+   | Body | Arm angle | Arm parts from the ribs, below the shoulder joint | Ten poses |
+   |---|---|---|---|
+   | Ashmira | 21 deg | 4-5 cm | 10/10 |
+   | Zephyrine | 9 deg | 4 and 13 cm | 5/10 |
+   | Aurex | 18 deg | 15 cm | 2/10 |
+   | Silas | 17 deg | 20-21 cm | 2/10 |
+
+   The angle alone does not explain it (Silas and Ashmira are 4 degrees apart); the height of the gap does. Four bodies
+   only, and a wider-arm body has not been generated yet to prove it.
+   **A body that already has the fault** can be repaired without generating (`blenderforge/armpits.py`, opt-in per hero in the
+   landmarks): `"armpits": 0.03` cuts the fused sleeve free to 3 cm under the joint and closes both sides with new skin;
+   `"soften": (0.04, 0.26, 0.14)` spreads the weights by surface distance, widest at the shoulders. Silas, complete model:
+   2 to 9 of the ten poses, worst real-clip frame 5.4 to 2.7%, bad triangles in the T-pose 151 to 5. `node armpit_depth.mjs HERO` measures
+   a finished hero (over 10 cm = fused); `node armpit_fix.mjs HERO` repairs one that has no sources, if his skin is closed. Smoothing must go by
+   distance: averaging neighbours whatever their distance made him worse and was first misread as "weights do not help".
+   Compare the COUNT of bad triangles too: the gate is a share, and added triangles lower it without fixing anything.
 2. **Tripo image-to-model**, HD v3.5, textured, about 20k triangles (Bramble: 19,186 at that setting). Multi-view
    and part-splitting need a higher Tripo plan; without them, step 1 is mandatory.
 3. **Tripo auto-rig**, `topology: biped`, `spec: unity` (10 seconds; 67 Unity-humanoid joints with fingers and eyes).

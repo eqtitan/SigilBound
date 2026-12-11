@@ -2001,3 +2001,23 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: docs/sigilbound/art/TRIPO_RIG_STANDARD.md. Run the alignment gate AND tear_check on the real clips: test poses set by direction cannot see a wrong rest. New rigs pass pelvis=16.4; heroes already built with the upright default keep it until they are re-rigged and checked.
 - Related: L065, L071, L099, L018, L040
 - Evidence: art/ashmira-trunk; tear_check Death01 sunk 49 -> 20; motion_strip Sword_Attack before/after
+
+## L199 - Generated bodies have no armpits: a hanging sleeve comes out as one surface with the ribs
+- Status: solved
+- Systems: hero-models, character-td, art-pipeline, tooling
+- Symptom: route-b heroes passed 2 of the ten test poses (Silas, Aurex) however the bones and weights were set; backs ballooned and sleeves webbed to the waist when an arm rose. Ashmira, made the same way, passed ten.
+- Cause: image-to-3D joins a sleeve that touches the body to the ribs. How far under the shoulder joint the arm parts from the ribs decides it (raw bodies: Ashmira 4-5 cm, Zephyrine 4 and 13, Aurex 15, Silas 20-21). The arm angle does not: Ashmira and Silas are 4 degrees apart. Over 10 cm on the finished model: 36 of 160 heroes, and their arms stretch 3 to 4 times as much skin in Sword_Attack.
+- Fix: blenderforge/armpits.py, opt-in per hero ("armpits", "soften" in the landmarks): cut free to 3 cm under the joint, both sides closed, weights spread by surface distance. Silas 2 -> 9 poses, worst real frame 5.4 -> 2.7%, torn area 242 -> 83. For a finished hero without sources: `node armpit_fix.mjs HERO`. It needs a closed skin: of the 35 other fused heroes it refused 29 (old bodies with hundreds of open edges), so those wait for a new body.
+- Prevention: ask for clear background between arm and ribs up into the armpit, and run armpit_check.py on the raw body BEFORE rigging (armpit_depth.mjs on a finished one). After a cut, look at the arms HANGING as well as raised: hollowing the new skin 1.2 cm left daylight slits the pose gate cannot see; bulging it 0.6 cm closed them.
+- Related: L198, L200, L071
+- Evidence: claude/regen-b-silas-trunk (armpits.py, armpit_fix.py, BATCH["silas"])
+
+## L200 - Two false conclusions from a faulty weight test and a share-of-triangles gate
+- Status: solved
+- Systems: tooling, character-td
+- Symptom: I reported "no weight setting helps" and nearly sent the studio to pay for new bodies; and a pose gate could have been passed by adding triangles.
+- Cause: (1) my smoother averaged each point with its neighbours whatever their distance, which makes weights steeper across short edges, so it made things worse and looked like proof. (2) pose_check counts a share of ALL triangles: extra triangles, capes and props lower it without fixing skin (Ashmira passes 10 complete, 6 as a bare body).
+- Fix: smoothing as one implicit diffusion step over the surface (cotangent weights, vertex area as mass); the number of bad triangles compared as well as the share.
+- Prevention: before reporting that an approach does not work, check the test on a case where it must. Quote the count next to the share whenever the mesh changed.
+- Related: L199, L198
+- Evidence: armpits.soften; silas-trunk-trial/REPORT.md (corrections)
