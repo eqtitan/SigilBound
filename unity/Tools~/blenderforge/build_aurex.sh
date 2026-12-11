@@ -30,7 +30,7 @@ W="$(wp "${2:-$(mktemp -d)}")"; mkdir -p "$W/p0" "$W/prep" "$W/rig" "$W/acc" "$W
 ( cd "$M" && node p0_part.mjs "$P/aurex_sword.glb" "$W/p0/aurex_sword.glb" --hero aurex --tris 1000 --tex 512 | grep '^P0' )
 bpy "$HERE/subdivide_to.py" "$W/p0/aurex_body.glb" "$W/p0/aurex_body_sub.glb" --tris 19200 | grep '^\[subdiv\]'   # TRELLIS keeps ~11k at most: into the Legendary band (19-24k)
 bpy "$HERE/i3d_prep.py" "$W/p0/aurex_body_sub.glb" aurex "$W/prep" | grep '^\[prep\]'
-bpy "$HERE/i3d_rig.py" --hero aurex --clean "$W/prep/aurex_clean.blend" --out "$W/rig" | grep '^\[i3d\]'
+bpy "$HERE/i3d_rig.py" --hero aurex --clean "$W/prep/aurex_clean.blend" --out "$W/rig" | grep -E '^\[(i3d|armpit|soften)\]'
 bpy "$HERE/accessory_attach.py" "$W/rig/SB_Hero_aurex_HD.glb" "$W/acc" aurex "$W/p0/aurex_sword.glb:hand_r" \
   --size aurex_sword=1.0 --grip aurex_sword=0.12 --tris aurex_sword=1000 | grep '^\[acc\]'
 cd "$M"

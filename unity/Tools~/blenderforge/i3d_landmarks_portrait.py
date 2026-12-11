@@ -589,9 +589,11 @@ BATCH["aurex"] = {**_STD,   # REGENERATED through route (b) (regen-b, 2026-12-05
     # joint within 3 cm of his measured body centre
     "joints": {**_hum(((0.0, 0.95), (0.0, 1.05), (-0.01, 1.17), (0.0, 1.29), (0.02, 1.52), (-0.02, 1.60), (-0.02, 1.85)), (0.22, 1.42),
                    ((0.32, 0.05, 1.12), (0.34, 0.03, 0.90), (0.33, 0.02, 0.78)), ((-0.32, 0.05, 1.12), (-0.34, 0.03, 0.90), (-0.33, 0.02, 0.78)),
-                   (0.10, 0.88), ((0.18, 0.04, 0.50), (-0.18, 0.04, 0.50)), ((0.24, 0.05, 0.12), (-0.24, 0.05, 0.12)),
+                   (0.10, 0.85), ((0.18, 0.04, 0.50), (-0.18, 0.04, 0.50)), ((0.24, 0.05, 0.12), (-0.24, 0.05, 0.12)),
                    ((0.27, -0.12, 0.02), (-0.27, -0.12, 0.02))),
                **_libspine((0.95, 1.05, 1.17, 1.29, 1.52, 1.60, 1.85), -0.02, pelvis=16.4)},
+    # sleeves fused 15 cm under the joint: armpits cut free, weights spread (L199): 2 -> 8 of the ten poses; crouch and kneel still fail
+    "armpits": 0.03, "soften": (0.04, 0.26, 0.14),
     "blend": [("Head", 0.95, lambda p: p.z > 1.60),                                   # head and hair rigid on the head
               ("foot_l", 0.9, lambda p: p.x > 0 and p.z < 0.10), ("foot_r", 0.9, lambda p: p.x < 0 and p.z < 0.10)],
     "glow_hue": (400, 400)}
