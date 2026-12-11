@@ -20,14 +20,14 @@ namespace Sigilbound.Client
         sealed class Chain { public SpringSolver Solver; public Transform[] Joints; public Quaternion[] Rest, Base, Written; public Transform[] Anchors; public SQuat[] ARot; public SVec[] APos; }
         readonly List<Chain> _chains = new List<Chain>();
         Transform _space; SCapsule[] _caps;
-        Transform _hips; bool _clamp; public float GroundLift { get; private set; }
+        Transform _hips; bool _clamp; float _pad; public float GroundLift { get; private set; }
         public int ChainJoints { get { int n = 0; foreach (var c in _chains) n += c.Joints.Length; return n; } }
 
         // space: the model holder (unscaled glTF metres); called on the rest pose, before the holder is scaled.
         public void Init(Transform space, RigProfile p)
         {
             _space = space;
-            _clamp = p.GroundClamp; _hips = p.GroundClamp ? BodyShaper.Find(space, "pelvis") : null;
+            _clamp = p.GroundClamp; _pad = p.GroundPad; _hips = p.GroundClamp ? BodyShaper.Find(space, "pelvis") : null;
             float girth = RigPhysics.SkeletonGirth(p.Skeleton) * p.Girth;
             foreach (var c in p.Colliders)
             {
@@ -121,7 +121,7 @@ namespace Sigilbound.Client
         // Ground clamp (RigProfile.GroundClamp, brute bodies): the shared clips lay a reference-girth body on the floor, so a
         // hunched brute's back and shoulder plates (0.3-0.4 m behind the spine) sank through it in Death01 and the kneels.
         // After the clip, lift the hips so the lowest trunk, head and arm collider sits on the floor (RigPhysics.GroundLift).
-        // The clip rewrites the hips every frame, so the lift never accumulates.
+        // The clip rewrites the hips every frame, so the lift never accumulates. GroundPad keeps a body wider than its colliders up.
         void Clamp()
         {
             float lowest = float.MaxValue;
@@ -131,7 +131,7 @@ namespace Sigilbound.Client
                 float a = _space.InverseTransformPoint(Bodies[i].A.position).y, b = _space.InverseTransformPoint(Bodies[i].B.position).y;
                 lowest = Mathf.Min(lowest, Mathf.Min(a, b) - Bodies[i].R);
             }
-            GroundLift = RigPhysics.GroundLift(lowest);
+            GroundLift = RigPhysics.GroundLift(lowest - _pad);
             if (GroundLift > 0f) _hips.position += _space.TransformVector(new Vector3(0f, GroundLift, 0f));
         }
 

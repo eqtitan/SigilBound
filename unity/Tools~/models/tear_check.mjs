@@ -168,20 +168,26 @@ export function loadHero(file) {
 }
 
 // world matrices of every node for clip `name` at normalized time u (null clip = rest)
-// Core/Rig/FallPose.cs (mirror): in a death clip a listed hero's bone turns by a set angle over a part of the clip.
+// Core/Rig/FallPose.cs (mirror): in the clips a turn names (by the start of their name; "Death" when it names none) a listed
+// hero's bone turns by a set angle over a part of the clip; turns on one bone multiply.
 let FALLS = null;
 export function falls() {
   if (FALLS) return FALLS;
   const f = path.join(HERE, "..", "..", "Assets", "Sigilbound", "Core", "Rig", "FallPose.cs"), num = "\\s*(-?[\\d.]+)f?\\s*";
-  const re = new RegExp(`new FallTurn\\("(\\w+)",\\s*"(\\w+)",${Array(8).fill(num).join(",")}\\)`, "g");
-  return (FALLS = fs.existsSync(f) ? [...fs.readFileSync(f, "utf8").matchAll(re)].map((m) => ({ hero: m[1], bone: m[2], axis: [+m[3], +m[4], +m[5]], deg: +m[6], at: m.slice(7, 11).map(Number) })) : []);
+  const re = new RegExp(`new FallTurn\\("(\\w+)",\\s*"(\\w+)",${Array(8).fill(num).join(",")}(?:,\\s*"(\\w+)")?\\)`, "g");
+  return (FALLS = fs.existsSync(f) ? [...fs.readFileSync(f, "utf8").matchAll(re)].map((m) => ({ hero: m[1], bone: m[2], axis: [+m[3], +m[4], +m[5]], deg: +m[6], at: m.slice(7, 11).map(Number), clip: m[11] || "Death" })) : []);
 }
 const smooth = (a, b, x) => { const t = b <= a ? (x >= a ? 1 : 0) : Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 function fallTurn(h, bone, clip, u) {
-  if (!/^Death/.test(clip || "")) return null;
-  const id = (path.basename(h.file).match(/^SB_Hero_(.+)_HD/) || [])[1], w = falls().find((x) => x.hero === id && x.bone === bone); if (!w) return null;
-  const a = w.deg * smooth(w.at[0], w.at[1], u) * (1 - smooth(w.at[2], w.at[3], u)) * Math.PI / 360, l = Math.hypot(...w.axis);
-  return [...w.axis.map((x) => x / l * Math.sin(a)), Math.cos(a)];
+  if (!clip) return null;
+  const id = (path.basename(h.file).match(/^SB_Hero_(.+)_HD/) || [])[1];
+  let q = null;
+  for (const w of falls()) {
+    if (w.hero !== id || w.bone !== bone || !clip.startsWith(w.clip)) continue;
+    const a = w.deg * smooth(w.at[0], w.at[1], u) * (1 - smooth(w.at[2], w.at[3], u)) * Math.PI / 360, l = Math.hypot(...w.axis);
+    const t = [...w.axis.map((x) => x / l * Math.sin(a)), Math.cos(a)]; q = q ? qmul(q, t) : t;
+  }
+  return q;
 }
 
 function poseWorld(h, name, u) {

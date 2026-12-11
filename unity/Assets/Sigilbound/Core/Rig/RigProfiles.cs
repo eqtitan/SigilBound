@@ -65,6 +65,7 @@ namespace Sigilbound.Core
         // rigid binding for weapons, shields and headgear.
         public float Girth = 1f;                            // collider girth on top of the skeleton's (RigPhysics.SkeletonGirth)
         public bool GroundClamp;                            // lift the hips so the trunk never sinks through the floor (BodyPhysics; brutes)
+        public float GroundPad;                             // metres the clamp keeps the trunk colliders above the floor (a body wider than them)
         public readonly List<ChainSpec> Chains = new List<ChainSpec>();
         public readonly List<RigidSpec> Rigid = new List<RigidSpec>();
         public readonly List<MoveOffset> MoveOffsets = new List<MoveOffset>();   // per-clip muscle adjustments (HumanoidRig's posture job)
@@ -203,6 +204,7 @@ namespace Sigilbound.Core
             var p = new RigProfile { Id = id, Skeleton = t != null && t.Skeleton == SkeletonKind.Brute ? SkeletonKind.Brute : SkeletonKind.Biped, Gait = GaitStyle.Neutral };
             if (t != null) { p.Girth = t.Girth; p.GroundClamp = t.GroundClamp; }
             if (LegacyGroundClamp.Contains(id)) p.GroundClamp = true;
+            if (LegacyGroundPad.TryGetValue(id, out var pad)) p.GroundPad = pad;
             return p;
         }
 
@@ -223,7 +225,12 @@ namespace Sigilbound.Core
         // Death01 from frame 2 on (tear measure sunk 91-94); Defeat_Slump lay on the floor.
         // stormbearer (regenerated from his card, 2026-12-05): offline sunk 63 in his lying clips (L241: added with the model).
         // juno (regenerated from her card, 2026-12-05): offline sunk 43 in her lying clips with the built skirt (L241: added with the model).
-        public static readonly HashSet<string> LegacyGroundClamp = new HashSet<string> { "maelis", "obrecht", "benedict", "marrow", "saskia", "lazlo", "aveline", "aurex", "wystan", "crusk", "odo", "kaelith", "aelira", "seraphine", "holt", "juno", "stormbearer" };
+        // morwenna (2026-12-11): her head and chest went under the floor when Defeat_Slump laid her on her stomach (real build 48842626843).
+        public static readonly HashSet<string> LegacyGroundClamp = new HashSet<string> { "morwenna", "maelis", "obrecht", "benedict", "marrow", "saskia", "lazlo", "aveline", "aurex", "wystan", "crusk", "odo", "kaelith", "aelira", "seraphine", "holt", "juno", "stormbearer" };
+        // How far above the floor the clamp holds the lowest trunk, head or arm collider when a body is much wider than its colliders.
+        // Odo's belly and Obrecht's stone plates lay 16 and 9 cm under the floor in Defeat_Slump even with the clamp (offline,
+        // the clamp emulated; real build 48842626843). Only a lying body gets near: standing, the lowest of them is a hand ~0.6 m up.
+        public static readonly Dictionary<string, float> LegacyGroundPad = new Dictionary<string, float> { ["odo"] = 0.14f, ["obrecht"] = 0.08f };
 
         // Clip sets the editor bakes: set name -> source file under unity/Tools~/models (the reference rigs' clips).
         public static readonly (string Set, string Source, string Prefix)[] ClipSources =

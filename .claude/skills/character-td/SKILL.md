@@ -203,3 +203,8 @@ result, an owner preference) to the sections below with the date and branch. Kee
 - A chimney or pack set INTO the back: measure the hand prop alone with `prop_clearance.mjs --bone hand_r`.
 - A long hand prop: keep the part behind the fist short (about 25 cm), or it goes through the upper arm in the swing.
 - Uneven generator light (black back, white forehead): `obr_tone.py stone` evens the light level over the surface and keeps seams and cracks.
+
+## 2026-12-11 Gowns, gutter, slump (L266, L267, L268)
+- A closed floor-length gown: run with `Walk_Gown_Loop`, and give a lunging ultimate its gown copy (`blenderforge/gown_clips.py` appends capped-leg copies; rerun it after the clip file is rebuilt). Springs and colliders cannot catch an 85-degree knee.
+- Dark seams on a generated model: render it with a flat grey texture first. Shape shading vs paint decides the fix. Black gutter between UV islands bleeds: `uv_pad.py` before any repaint.
+- A clip that lays a hero down (Death01, Defeat_Slump): measure each bone's depth with the ground clamp emulated (lift by the lowest trunk/head/arm collider). Props: clip-scoped `FallTurn`s on hand_r. A body wider than its colliders: `RigProfiles.LegacyGroundPad`.

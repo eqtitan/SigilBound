@@ -20,7 +20,7 @@ namespace Sigilbound.Core
         // High-detail heroes (phase F): the free CC0 UAL clips retargeted onto the 65-joint rig
         // (models/ubc_anims.glb). Clip choice per weapon family, as docs/sigilbound/MECHANICS.md section 3.
         // The free UAL clips retargeted onto the high-detail rig (models/ubc_anims.glb, MECHANICS.md 3.0).
-        public static readonly string[] HdClips = "Crouch_Fwd_Loop Crouch_Idle_Loop Dance_Loop Death01 Driving_Loop Fixing_Kneeling Hit_Chest Hit_Head Idle_Loop Idle_Talking_Loop Idle_Torch_Loop Interact Jog_Fwd_Loop Jump_Land Jump_Loop Jump_Start PickUp_Table Pistol_Aim_Down Pistol_Aim_Neutral Pistol_Aim_Up Pistol_Idle_Loop Pistol_Reload Pistol_Shoot Punch_Cross Punch_Enter Punch_Jab Push_Loop Roll Roll_RM Sitting_Enter Sitting_Exit Sitting_Idle_Loop Sitting_Talking_Loop Spell_Simple_Enter Spell_Simple_Exit Spell_Simple_Idle_Loop Spell_Simple_Shoot Sprint_Loop Swim_Fwd_Loop Swim_Idle_Loop Sword_Attack Sword_Attack_RM Sword_Idle Walk_Formal_Loop Walk_Loop Defeat_Slump Spear_Thrust Hit_Kneel Ult_LeapSlam Ult_Whirlwind Ult_Overhead Ult_DashStrike Ult_Uppercut Ult_GroundPound Ult_Channel Ult_Volley Ult_Twirl Ult_Blessing Ult_TwinFlurry".Split(' ');
+        public static readonly string[] HdClips = "Crouch_Fwd_Loop Crouch_Idle_Loop Dance_Loop Death01 Driving_Loop Fixing_Kneeling Hit_Chest Hit_Head Idle_Loop Idle_Talking_Loop Idle_Torch_Loop Interact Jog_Fwd_Loop Jump_Land Jump_Loop Jump_Start PickUp_Table Pistol_Aim_Down Pistol_Aim_Neutral Pistol_Aim_Up Pistol_Idle_Loop Pistol_Reload Pistol_Shoot Punch_Cross Punch_Enter Punch_Jab Push_Loop Roll Roll_RM Sitting_Enter Sitting_Exit Sitting_Idle_Loop Sitting_Talking_Loop Spell_Simple_Enter Spell_Simple_Exit Spell_Simple_Idle_Loop Spell_Simple_Shoot Sprint_Loop Swim_Fwd_Loop Swim_Idle_Loop Sword_Attack Sword_Attack_RM Sword_Idle Walk_Formal_Loop Walk_Loop Defeat_Slump Spear_Thrust Hit_Kneel Ult_LeapSlam Ult_Whirlwind Ult_Overhead Ult_DashStrike Ult_Uppercut Ult_GroundPound Ult_Channel Ult_Volley Ult_Twirl Ult_Blessing Ult_TwinFlurry Walk_Gown_Loop Ult_Channel_Gown".Split(' ');
 
         public static readonly Dictionary<string, string> HdAliases = new Dictionary<string, string>
         {
@@ -45,20 +45,27 @@ namespace Sigilbound.Core
             ["aelira"] = new ClipOverride { Run = "Walk_Formal_Loop", BigHit = new[] { "Hit_Head" } },
             ["ember"] = new ClipOverride { Run = "Walk_Formal_Loop", BigHit = new[] { "Hit_Head" } },
             ["azura"] = new ClipOverride { Run = "Walk_Formal_Loop", BigHit = new[] { "Hit_Head" } },
-            // her victory was the sword swing's wide squat: both legs stood outside her gown (real build 48809648125); now the raised-hand cast
-            ["morwenna"] = new ClipOverride { Run = "Walk_Formal_Loop", BigHit = new[] { "Hit_Head" }, Win = "Spell_Simple_Enter" },
+            // her victory was the sword swing's wide squat: both legs stood outside her gown (real build 48809648125); the cast that
+            // replaced it read as a spell, not a win (real build 48842626843), so she wins with the shared Interact (a hand held out
+            // with the orb; legs inside the gown on every frame). The formal walk kicked her boot out through the gown's back: the
+            // gown walk caps the knee and thigh (blenderforge/gown_clips.py).
+            ["morwenna"] = new ClipOverride { Run = "Walk_Gown_Loop", BigHit = new[] { "Hit_Head" }, Win = "Interact" },
             ["kasimir"] = new ClipOverride { Run = "Walk_Formal_Loop", BigHit = new[] { "Hit_Head" } },
             ["sable"] = new ClipOverride { Run = "Walk_Formal_Loop", BigHit = new[] { "Hit_Head" } },
             ["vaelith"] = new ClipOverride { Run = "Walk_Formal_Loop", BigHit = new[] { "Hit_Head" } },
             ["rhea"] = new ClipOverride { Run = "Walk_Formal_Loop", BigHit = new[] { "Hit_Head" } },
             // juno (regenerated, built long skirt): her first real build (run 47580014465) had both legs cut through the skirt back in the jog
-            ["juno"] = new ClipOverride { Run = "Walk_Formal_Loop", BigHit = new[] { "Hit_Head" } },
+            // the formal walk still kicked her rear boot out through the robe's closed back (real build 48842626843): the gown walk;
+            // her victory was the sword swing's squat, both legs out of the robe and its pink lining showing: the shared cast
+            ["juno"] = new ClipOverride { Run = "Walk_Gown_Loop", BigHit = new[] { "Hit_Head" }, Win = "Spell_Simple_Enter" },
             // Odo carries his club in his right fist; the jog swings that fist across his chest and buries the club in it (real build
             // 47591744519, Run frames 2 and 5). The walk keeps the fist at his side, the club swinging beside his thigh.
             // The support cast held the club 9 cm inside his belly and the talking idle 8 cm inside his hood (real build 48809648125).
             ["odo"] = new ClipOverride { Run = "Walk_Loop", Support = "Spell_Simple_Shoot", Fidget = new[] { "Idle_Loop" } },
             // Obrecht's long poker goes 20 cm through his belly in the jog (offline, 2026-12-11); a furnace golem strides
-            ["obrecht"] = new ClipOverride { Run = "Walk_Loop" },
+            // and the talking idle (his win and a fidget) stood the poker upright across his face (real build 48842626843): he wins
+            // with the shared Interact (free hand out, poker held low) and fidgets with the plain idle
+            ["obrecht"] = new ClipOverride { Run = "Walk_Loop", Win = "Interact", Fidget = new[] { "Idle_Loop" } },
             ["lumen"] = new ClipOverride { Run = "Walk_Formal_Loop", BigHit = new[] { "Hit_Head" } },
             // tower shield: Punch_Cross sweeps the sword through the shield
             ["hask"] = new ClipOverride { Strike = new[] { "Sword_Attack" } },

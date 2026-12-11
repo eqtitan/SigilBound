@@ -17,6 +17,11 @@ rm -f "$W/rig/${H}_glow.png"
   --size obr_poker=1.62 --grip obr_poker=0.15 --side obr_poker=0.06 --tris obr_poker=1000 | grep '^\[acc\]'
 cp "$W/acc/$H.glb" "$W/acc/${H}_albedo.jpg" "$W/final/"; cd "$M"
 "$SPY" "$HERE/obr_tone.py" "$W/final/$H.glb" "$W/final/${H}_albedo.jpg" glow "$W/final/${H}_glow.png"
+# the gutter between UV islands was near-black and bled into the shoulder stones as black shards (real build 48842626843):
+# pad it from the islands, then lift the dark crevice paint left on the outside of the shoulder stones
+"$SPY" "$HERE/uv_pad.py" "$W/final/$H.glb" "$W/final/${H}_albedo.jpg"
+node tex_fix.mjs "$W/final/$H.glb" "$W/final/${H}_albedo.jpg" "$W/final/${H}_albedo.jpg" "$HERE/../artgen/sources/obrecht/obr_tex_fix.json" | grep '^tex_fix'
+"$SPY" -c "from PIL import Image; import sys; p=sys.argv[1]; Image.open(p).convert('RGB').save(p, quality=82, optimize=True)" "$W/final/${H}_albedo.jpg"
 node compress-hd.mjs "$W/final" | tail -1
 node solid_check.mjs "$W/final/$H.glb" | cut -c1-80
 node tear_check.mjs "$W/final/$H.glb" | grep TEAR || true

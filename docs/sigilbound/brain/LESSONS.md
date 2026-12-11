@@ -2686,3 +2686,37 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: before rigging, ask what the body is made of. Stone, plate and wood are pieces on single bones. Look at every input picture before a paid call.
 - Related: L264, L261, L241, L008
 - Evidence: unity/Tools~/blenderforge/stone_joints.py; unity/Tools~/blenderforge/build_obrecht.sh; unity/Tools~/artgen/fal_trellis.py
+
+## L266 - A walk made for bare legs kicked the boot out through every closed gown, and no cloth setting could catch it
+- Status: solved
+- Systems: animation, hero-models
+- Symptom: in the real build Morwenna's and Juno's rear boot came out through the back of the gown in the run, and Morwenna's front leg stepped out of her gown in her ultimate's lunge. The shared Walk_Formal_Loop runs about 12 gowned heroes.
+- Cause: the formal walk bends the swinging knee to 85 degrees and swings the thigh 50, so the foot goes higher and further back than any floor-length hem. Ult_Channel's lunge swings the thigh 24 degrees forward.
+- Fix: blenderforge/gown_clips.py appends gown copies to ubc_anims.glb: Walk_Gown_Loop (thigh capped at 12 degrees from rest, knee at 20) and Ult_Channel_Gown (9 and 12). Only the capped bones get new data; every other channel shares the source clip's data, so no other clip changes and the ultimate's impact time stays. Morwenna and Juno run with the gown walk; Morwenna's ultimate is the gown copy.
+- Also: wider leg colliders and a 40-degree spring limit were tried first and left the boot outside. Cloth can only follow so far; the motion must fit the garment.
+- Also: the gown copies are appended, not rebuilt with make_clips.py, which re-exports the whole file and shifts other clips. After the clip file is rebuilt or merged (action-sets branch), run gown_clips.py again; it skips copies that exist.
+- Prevention: a closed floor-length gown gets the gown copies of walk and lunge clips. Check a new gowned hero's run and ultimate from the side and back before choosing clips.
+- Related: L018, L264, L008
+- Evidence: unity/Tools~/blenderforge/gown_clips.py; unity/Assets/Sigilbound/Core/Kit/HeroAnim.cs; real build 48842626843
+
+## L267 - Black gutter between texture islands showed as black shards on a stone golem's shoulders
+- Status: solved
+- Systems: hero-models, tooling
+- Symptom: Obrecht's shoulder stones had black curved bands in the real build's idle, talk and whirlwind frames. A flat grey texture showed none, so it was paint, not shape. Fixes that repainted dark texels on the shoulder bones changed nothing.
+- Cause: the texture's empty space between UV islands was near-black. Texture filtering and the phone's lower mip levels pull that colour in along the islands' edges. Texels no triangle covers are not reached by a bone- or box-based repaint.
+- Fix: blenderforge/uv_pad.py fills every texel no triangle covers (and 2 texels in from each island edge) with the nearest island's colour. A second tex_fix rule (obr_tex_fix.json) lifts the remaining dark crevice paint on the outside of the shoulder stones. Both are in build_obrecht.sh.
+- Also: a whole-texture fill of all dark pixels also removed the gutter but blurred bricks and crevices; fill only what no triangle covers.
+- Prevention: pad every generated albedo (uv_pad.py) before judging dark seams; check with a flat-grey texture first to tell paint from shape.
+- Related: L237, L265
+- Evidence: unity/Tools~/blenderforge/uv_pad.py; unity/Tools~/artgen/sources/obrecht/obr_tex_fix.json; real build 48842626843
+
+## L268 - The defeat slump buried long props and wide bodies; the ground clamp only knows the colliders
+- Status: solved
+- Systems: animation, hero-models
+- Symptom: in Defeat_Slump (arena losses) Odo's club and Obrecht's poker vanished into the floor, and Odo's belly and Morwenna's head and chest went under it. The fall-pose corrections only applied to Death clips.
+- Cause: the slump lays the body on its stomach with the right arm straight down, so a held prop points 1 to 1.3 m into the floor. The ground clamp lifts the hips until the lowest trunk, head or arm collider touches the floor, but Odo's belly and Obrecht's plates are wider than their colliders (16 and 9 cm still under). Morwenna had no clamp.
+- Fix: a FallTurn can now name its clip (FallPose.cs, mirrored in tear_check.mjs and FallPoseRig.cs); two hand_r turns per hero lift the prop in the kneel and lay it forward along the floor when he lies down. RigProfiles.LegacyGroundPad keeps the colliders 14 cm (Odo) and 8 cm (Obrecht) above the floor; Morwenna joined the ground clamp.
+- Also: the offline tools do not run the clamp. To measure a clamped hero lying down, emulate it: lift by the lowest trunk/head/arm collider bottom (BodyColliderData radii) and then read the mesh depth per bone.
+- Prevention: a new clip that lays a hero down gets the same per-bone depth check as Death01, with props and the clamp emulated.
+- Related: L263, L046, L065, L241
+- Evidence: unity/Assets/Sigilbound/Core/Rig/FallPose.cs; unity/Assets/Sigilbound/Core/Rig/RigProfiles.cs; unity/Assets/Sigilbound/Client/BodyPhysics.cs

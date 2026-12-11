@@ -6,6 +6,10 @@
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
 ## 2026-12-05 | A solid Odo, a new Juno and Stormbearer
+fix: Morwenna and Juno walk with shorter steps, so their boots stay inside their gowns; Morwenna's ultimate keeps her feet under her gown too
+fix: Morwenna wins with her orb held out instead of a spell cast; Juno wins with a sweep of her arm instead of a squat
+fix: Obrecht's shoulder stones no longer show black shards; he wins with a raised hand and his poker stays clear of his face
+fix: after an arena loss, Odo's club and Obrecht's poker lie on the floor instead of sinking into it, and Odo and Morwenna no longer sink through it
 new: Solenne now looks like her portrait: golden hair, silver and gold armour over blue, a sun hammer and a sun shield
 fix: Stormbearer now looks like his card: bright silver armour, his own windswept hair, his gold storm shield, his spear gripped in his gauntlet, and the shield strapped to his arm and turned to the enemy. He no longer tips over in his Tempest spin.
 new: Obrecht is rebuilt to match his portrait: a hulking stone golem with a furnace glow in his chest, a burning brick chimney on his back and a long iron poker.

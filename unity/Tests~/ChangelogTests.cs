@@ -73,7 +73,7 @@ static class HdClipTests
     public static void Run(System.Action<bool, string> check)
     {
         var have = new System.Collections.Generic.HashSet<string>(Sigilbound.Core.AnimStyle.HdClips);
-        check(have.Count == 59, "hd clips: 45 free UAL clips (no T-pose reference) + 3 hand-made + 11 signature ultimates");
+        check(have.Count == 61, "hd clips: 45 free UAL clips (no T-pose reference) + 3 hand-made + 11 signature ultimates + 2 gown copies (gown_clips.py)");
         // Signature ultimates (docs/sigilbound/ultfx.py): every assigned clip exists, has an impact time, and only
         // Legendary and Epic heroes have one.
         var ultBad = Sigilbound.Core.HeroUlts.Table.Where(kv => !have.Contains(kv.Value) || !Sigilbound.Core.HeroUlts.Impact.ContainsKey(kv.Value)
