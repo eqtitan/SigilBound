@@ -120,6 +120,8 @@ static class PropDropTests
         { string smoke = Path.Combine(root, "..", "tools", "unity-smoke-check.sh");
           check(File.Exists(smoke) && File.ReadAllText(smoke).Contains("MOVED=") && File.ReadAllText(smoke).Contains("OFFFLOOR"), "prop drop: the smoke check fails a build whose laid prop is drawn somewhere else than logged, or off the floor"); }
         check(PropDrop.Floats(0.30, 0.25, 1) && !PropDrop.Floats(0.03, 0.25, 1) && !PropDrop.Floats(0.30, 0.8, 1), "prop drop: a lying hero's prop 0.3 m up counts as floating (Brega, proof 47982472676); one on the floor, or a kneeling hero's leaning prop, does not");
+        check(PropDrop.Above(-0.25, 1) == 0 && PropDrop.Above(-0.08, 1) == 0 && PropDrop.Above(0.04, 1) == 1 && PropDrop.Above(-0.03, 1) > 0 && PropDrop.Above(-0.03, 1) < 1 && layer.Contains("* BodyAbove();"),
+            "prop drop: a hero whose body is under the floor is left as it is (shipped Lune died with only a loose arm on the ground, proof 48718182690)");
         check(layer.Contains("mesh.isReadable"), "prop drop: an unreadable mesh is skipped, never read");
         check(layer.Contains("if (_m.Posed) _w = down ? 1f : 0f;"), "prop drop: a frozen frame shows the prop laid down (the clip tour shoots 2 frames after posing, before the ease)");
     }

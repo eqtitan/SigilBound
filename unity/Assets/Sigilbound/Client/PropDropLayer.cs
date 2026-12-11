@@ -59,7 +59,7 @@ namespace Sigilbound.Client
         {
             if (_v == null) _v = GetComponent<CharacterView>();
             if (_v == null || _m == _v.Hero) return;
-            _m = _v.Hero; _phys = null; _ok = false; _measured = false; _alt = null; _tipSmr = null; _tip = -1; _accs.Clear(); _accBound = false; _body = null; _capR = null; _hasHeading = false; _arms.Clear(); _shieldMeasured = false; _shieldArm = null; _shieldFrame = null; _itemBound = false; _itemRoll = null;
+            _m = _v.Hero; _phys = null; _shL = _shR = null; _ok = false; _measured = false; _alt = null; _tipSmr = null; _tip = -1; _accs.Clear(); _accBound = false; _body = null; _capR = null; _hasHeading = false; _arms.Clear(); _shieldMeasured = false; _shieldArm = null; _shieldFrame = null; _itemBound = false; _itemRoll = null;
         }
 
         // The long prop in either hand, from the skinned meshes: the hand with the most vertices past PropDrop.MinFar wins.
@@ -267,6 +267,13 @@ namespace Sigilbound.Client
         // 47566115997: Wynn's Death01 laid his right arm, hand and bow 1,500 vertices under the floor; the bow, laid at the hand's
         // height, went with it). Twice, as turning keeps the arm's length.
         readonly Dictionary<string, (Transform up, Transform hand)> _arms = new Dictionary<string, (Transform, Transform)>();
+        Transform _shL, _shR;
+        float BodyAbove()
+        {
+            if (_shL == null) _shL = Bone(_m.Root.transform, "upperarm_l"); if (_shR == null) _shR = Bone(_m.Root.transform, "upperarm_r");
+            if (_shL == null || _shR == null) return 1f;
+            return (float)PropDrop.Above((_shL.position.y + _shR.position.y) * 0.5f - transform.position.y, _m.Root.transform.lossyScale.y);
+        }
         BodyPhysics _phys;
         float Lift() { if (_phys == null && _m != null && _m.Root != null) _phys = _m.Root.GetComponentInChildren<BodyPhysics>(); return _phys != null ? _phys.WorldLift : 0f; }
         // once: only keep the hand out of the floor (after the arm was turned again); else also take the clamp's lift back off it
@@ -446,7 +453,8 @@ namespace Sigilbound.Client
             AccessoriesTick(down);
             if (!down && _w <= 0.001f) { _hasHeading = false; _itemHas = false; if (_alt != null) _alt.HasHeading = false; }
             if (_w <= 0.001f) return;
-            float ease = _w * _w * (3f - 2f * _w);
+            float ease = _w * _w * (3f - 2f * _w) * BodyAbove();
+            if (ease <= 0.001f) return;   // the body is under the floor: nothing to lay out (no report either)
             LiftHand("l", ease); LiftHand("r", ease);
             if (PropDrop.HasShield(_v.Unit.Template.Id)) ShieldTick(ease);
             if (PropDrop.HasForearmItem(_v.Unit.Template.Id)) ItemTick(ease);
@@ -486,7 +494,7 @@ namespace Sigilbound.Client
                 flat.Normalize(); if (Vector3.Dot(flat, wp) < 0) flat = -flat;
                 turn = Quaternion.FromToRotation(wp.normalized, flat) * turn;
             }
-            float e = _w * _w * (3f - 2f * _w);
+            float e = ease;
             _hand.rotation = Quaternion.Slerp(Quaternion.identity, turn, e) * _hand.rotation;
             // what the clip tour logs (SBPROP): the laid prop's tilt and roll (both 0 = flat), its hand's height and the body overlap
             var ax = _hand.localToWorldMatrix.MultiplyVector(_axis).normalized; var sd = _hand.localToWorldMatrix.MultiplyVector(_side).normalized;

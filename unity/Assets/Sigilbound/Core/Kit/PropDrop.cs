@@ -26,6 +26,11 @@ namespace Sigilbound.Core
         // (the pelvis under LyingPelvis; a kneeling hero's prop leans). The clip tour logs OFFFLOOR and the smoke check fails on it.
         public const double OffFloor = 0.12, LyingPelvis = 0.5;
         public static bool Floats(double propLow, double pelvisY, double scale) => pelvisY < LyingPelvis * scale && propLow > OffFloor * scale;
+        // A body that is itself under the floor is left alone: the rule works on arms and props, and lifting those out of a sunk body
+        // leaves a loose arm on the ground (shipped Lune, 97% under in Death01, proof 48718182690; Wenna 94%, Brega 59%). 1 with the
+        // shoulders above the floor, 0 once they are SunkAt under it, at hero scale 1.
+        public const double SunkAt = 0.06;
+        public static double Above(double shoulderY, double scale) => Math.Max(0, Math.Min(1, 1 + shoulderY / (SunkAt * Math.Max(1e-6, scale))));
         // where a lying hero's hand belongs: the height the clip gave it (the ground clamp's lift taken back off), never below the floor
         public static double HandHeight(double handY, double lift, double floor) => Math.Max(floor, handY - Math.Max(0, lift));
         // heroes with a long prop in each hand: both are laid (each clear of the body, its own arm left out); others lay the longer one
