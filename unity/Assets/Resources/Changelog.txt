@@ -10,8 +10,9 @@ fix: Lune's staff no longer sinks through the floor when she falls: it lies on t
 fix: Holt's ladle lies on the ground when he falls, instead of its handle going into the floor.
 
 ## 2026-12-05 | Nettle remade, Holt's arms
-fix: Nettle is remade from his portrait: a boy in a fox-head hood, whole arms and body when he strikes, his pack, daggers and a swinging fox tail. He stands upright between turns, so his face shows under the hood.
+fix: Nettle is remade from his portrait: a boy smiling out of a fox hood, daggers in his fists, his pack, satchel and a swinging fox tail.
 fix: Holt's arms are whole and bear-thick when he swings, instead of thinning to a strip with the forearm coming away.
+fix: Holt carries his pot by its handle, and his ladle has a bowl.
 
 ## 2026-12-10 | Weapons at rest when a hero falls
 fix: Staffs, bows, tridents, maces and swords lie on the ground beside a fallen hero instead of sinking through the floor or pointing at the sky.

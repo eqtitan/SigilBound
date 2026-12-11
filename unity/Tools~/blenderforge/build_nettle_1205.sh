@@ -46,3 +46,10 @@ node -e "const f=require('fs'),p='heroes_hd/index_mat.txt';let l=f.readFileSync(
 "$PY" "$HERE/face_lock.py" "$HERE/face_lock.json" heroes_hd "$W/fl" $H1 && cp "$W/fl/SB_Hero_${H1}_HD.glb" heroes_hd/
 node bake-maps.mjs $H1 --force | tail -1
 node face-rig.mjs $H1 | tail -1
+# review of run 47600774275: the hood's muzzle hid his face, the daggers were gripped at the wrist, the satchel read as a second tail
+G="heroes_hd/SB_Hero_${H1}_HD.glb"; FORGE=../blenderforge
+"$PY" $FORGE/hood_short.py $G $G --y0 1.49 --z0 0.10 --keep 0.4 --lift 0.05
+node piece_seat.mjs $H1 | tail -1
+"$PY" $FORGE/squash_spike.py $G --bones thigh_r --side -1 --at 0.20 --y 0.69,0.82 --z -0.06,0.09
+"$PY" $FORGE/repaint_box.py heroes_hd $H1 --box=0.06,0.34,0.55,1.02,-0.35,0.16 --box=0.50,0.83,1.15,1.45,-0.2,0.1 --box=-0.83,-0.50,1.15,1.45,-0.2,0.1 --to 92,52,30 | tail -1
+node bake-maps.mjs $H1 --force | tail -1

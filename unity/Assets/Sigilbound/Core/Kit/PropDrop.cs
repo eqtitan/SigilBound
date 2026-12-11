@@ -49,7 +49,7 @@ namespace Sigilbound.Core
         // the most air to the body capsules (head, torso, legs; up to ItemClear) and holds it while he stays down; the item
         // itself is not turned (Holt's cauldron opens along the forearm: no roll can stand it up). Value: the side the item is on.
         public static readonly Dictionary<string, string> ForearmItems = new Dictionary<string, string> { ["holt"] = "l" };
-        public const double ItemClear = 0.12; public const double ItemKeep = 0.04;   // a held swing changes only for this much more air (m at hero scale 1)
+        public const double ItemClear = 0.30; public const double ItemKeep = 0.04;   // a held swing changes only for this much more air (m at hero scale 1)
         public static bool HasForearmItem(string heroId) => heroId != null && ForearmItems.ContainsKey(heroId);
         // offsets from the elbow joint (mesh space at bind) of the vertices skinned to the forearm, and the forearm's direction
         public static bool MeasureShield(IList<V3> offsets, V3 axis, out Shield shield)

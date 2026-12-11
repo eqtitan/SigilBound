@@ -2426,3 +2426,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: a staged shot starts from a clean screen (like the boss shot's wait), so its budget line counts only what it stages. Floating numbers are about 6 renderers each: count them when sizing a shot.
 - Related: L001
 - Evidence: unity/Assets/Sigilbound/Client/ShotsMode.cs (boss-heal), Vfx.cs ClearNumbers; layout shots.log of run 47587706038
+
+## L241 - Three passed reviews and a green proof, and Holt and Nettle still failed fresh eyes: each review had only been asked about the last fix
+- Status: open
+- Systems: hero-models, character-td, process
+- Symptom: the card proof (run 47600774275, gates green) failed on faults in plain sight: Nettle's muzzle hid the boy's face that his card shows, his daggers stuck out of his wrists, his satchel read as a second tail, Holt's fist was sunk in the coals, his ladle had no bowl, and everything laid on the floor hovered.
+- Cause: earlier briefs listed the changes and asked whether they worked, so reviewers checked those; I had also told the lead the hood was 'as designed' without holding the model beside the card. The hovering had a log that said 'flat, 6 cm': PropDrop measured at step 130 and the ground clamp lifted the body at 150 (fixed in #179, order 160).
+- Fix: all on the mesh, no spend: hood_short.py (muzzle 20 -> 8 cm and lifted 5 cm; face and green eyes show on the hero page and from the battle camera), piece_seat (daggers 9 cm into the fists; the pot hung from its handle in the fist and swung 26 degrees out, which also cleared his leg better than any sideways nudge had), add_dish.mjs (the ladle's bowl), repaint_box.py (satchel), squash_spike.py (stray skirt corner).
+- Prevention: every final review compares the hero with the portrait card and asks for ANY fault an owner would notice, in every clip, before it asks about the change. Put a held prop's grip in the middle of the fist (measure the fist's box; the hand joint is the wrist). A number logged before the last system that moves the body is not what the player sees.
+- Related: L008, L240
+- Evidence: art/holt-nettle-arms 2026-12-10; run 47600774275; scratchpad review_hn6 (not in the repo). Open until the next real build is judged.
