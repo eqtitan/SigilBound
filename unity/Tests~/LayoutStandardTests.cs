@@ -225,6 +225,16 @@ static class LayoutStandardTests
             "layout rule 3: the Daily Quests banner and frame stay put (only the rows scroll) and the buttons sit inside the frame's content rect");
         check(map2.Contains("MapLayout.Labels(centres, s, widths, keepOut") && map2.Contains("float s = MapLayout.MedalSize(img.height);") && Src("BattleController.Bars.cs").Contains("UnitBar.Resolve(_bars, _bodies") && Src("BattleController.Bars.cs").Contains("StatusIcons.Get(type)") && bc.Contains("UnitBars(cam, manual, targets, hudBottom)"),
             "layout rule 6: the map and the battle bars (both orientations) place labels with their obstacles (Core MapLayout, UnitBar.Resolve: every body and bar)");
+        // A stacked effect's count badge covers no neighbour: the next icon starts past it, and three icons with a badge on each
+        // still fit the icon row beside the level badge and the intent icon (art reviewer, run 48856404375: the "2" sat on the next buff).
+        {
+            float iS = UnitBar.IconS; var cb = UnitBar.CountBadge(0, 0, iS); float x1 = UnitBar.NextIconX(0, iS, true), x3 = 0;
+            for (int k = 0; k < 3; k++) x3 = UnitBar.NextIconX(x3, iS, true);
+            string barsSrc = Src("BattleController.Bars.cs");
+            check(cb.X + cb.W + 1 <= x1 && UnitBar.NextIconX(0, iS, false) == iS + UnitBar.IconGap && UnitBar.BadgeS + 2 + x3 <= UnitBar.BarW - (iS + 4)
+                  && barsSrc.Contains("ix = UnitBar.NextIconX(ix, iS, count > 1)") && barsSrc.Contains("UnitBar.CountBadge(ir.x, ir.y, ir.width)"),
+                "layout rule 6: a stacked effect's count badge covers no other icon (the next one starts past it) and three badged icons fit the row");
+        }
         check(shots.Contains("-sbShotsMatrix=") && shots.Contains("SBFIT matrix-") && shots.Contains("SBFLASH matrix-"),
             "layout rule 1: the smoke tour shoots the fixed screens at every display shape (-sbShotsMatrix) and logs SBFIT, SBPLATES and SBFLASH");
         string wf = File.ReadAllText(Path.Combine(root, "..", ".github", "workflows", "sigilbound-unity.yml"));

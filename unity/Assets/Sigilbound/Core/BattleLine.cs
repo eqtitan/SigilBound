@@ -252,6 +252,16 @@ namespace Sigilbound.Core
     {
         public const float BarW = 104f, HpH = 7f, TmH = 3f, BadgeS = 14f, IconS = 11f, IconGap = 2f;
         public const float FrameH = IconS + IconGap + BadgeS;
+        // A stacked effect's count badge sits over its icon's top-right corner and hangs 0.4 of its size past it; the next
+        // icon starts that much further right, so the badge covers no neighbour (art reviewer, run 48856404375: the boss's "2"
+        // sat on its second buff; the same on every bar since build 715).
+        public static float CountBadgeS(float iconS) => Math.Max(10f, iconS * 0.62f);
+        public static PlateBox CountBadge(float iconX, float iconY, float iconS)
+        {
+            float nb = CountBadgeS(iconS);
+            return new PlateBox(iconX + iconS - nb * 0.6f, iconY - nb * 0.4f, nb, nb);
+        }
+        public static float NextIconX(float x, float iconS, bool counted) => x + iconS + IconGap + (counted ? CountBadgeS(iconS) * 0.4f : 0f);
         public const float BossPlateH = 20f, BossBadgeW = 36f;
         public const float BossSkull = 0.85f;   // the boss skull's size on the level badge, as a share of the badge (owner note 9)
         public const float HeadGapPx = 10f;   // screen pixels between the head and the bar's bottom

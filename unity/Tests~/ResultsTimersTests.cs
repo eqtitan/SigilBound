@@ -119,7 +119,7 @@ static class ResultsTimersTests
               "battle pill: the longest wording that fits, so the clock always shows (B12)");
         check(screens.Contains("$\"All-time best: {NumText.Full(G.S.titanBestAllTime)}\"") && !screens.Contains("Ui.Text(Row(ref y, 24), $\"All-time best"),
               "titan info: the all-time best sits inside the rewards card");
-        check(Src("App.cs").Contains("case ScreenId.Dungeon: case ScreenId.Orchard:") && Src("BattleController.Bars.cs").Contains("iconsX + (shown + 1) * (iS + 2) > rightEnd) break;"),
+        check(Src("App.cs").Contains("case ScreenId.Dungeon: case ScreenId.Orchard:") && Src("BattleController.Bars.cs").Contains("ix + iS + UnitBar.IconGap > rightEnd) break;"),
               "lists without the team behind them; the status row stops before the intent chip (no \"+N\" text since build 715)");        check(prep.Contains("G.BestOf(hard ? BestTimes.Hard(idx) : BestTimes.Stage(idx))") && orch.Contains("G.BestOf(BestTimes.Orchard(k))") && orch.Contains("new Rect(b.x, b.yMax + 1, b.width, OrchardLayout.TileGap - 2)"),
               "best times: shown beside each cleared stage in the stage list and the Orchard grid");
     }

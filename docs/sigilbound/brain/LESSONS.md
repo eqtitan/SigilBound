@@ -2376,3 +2376,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: CiWorkflowTests: the two halves cover every pass between them, the motion job starts with linux-preview and never after it, it is skipped only for a short proof tour, and nothing is published unless it passed. When a gate is split over jobs, each part must require its own lines (a missing pass is a failure, not a quiet pass), and the publish must name every part.
 - Related: L016, L221, L223, L234
 - Evidence: run 47586142499 (whole tour, both halves green): 30.6 minutes for the run, screens half 7.0, motion half 22.0, display matrix 26.1 (a whole-tour run on the stage before: 37.3). Run 47582924451, the first try, also found a tour flake: on a fast runner the story-storm-6 shot was the Defeat panel (the 3x speed left over from the result shot wiped the level-2 team inside the real-time wait) and its SetPass count failed the budget gate; the story and lair shots now run at 1x with a team that stands (ShotsMode.HoldTheLine). .github/workflows/sigilbound-unity.yml motion-tour; Client/ShotsMode.cs HalfArg, ScreensTour, MotionTour; tools/unity-smoke-check.sh
+
+## L292 - A stacked buff's count badge sat on the next icon on every bar for a week, and no check looked
+- Status: solved
+- Systems: ui, qa
+- Symptom: art stage 1 run 48856404375, the staged boss shot: the art reviewer saw the boss's "2" badge on top of its second buff icon at all three shapes checked. The same placement has been on every unit bar since build 715 (de57262c), on main too.
+- Cause: the badge (10 units) hangs 4 units past its icon's right edge while icons were spaced only 2 apart, so it covered the next icon by 2 units. No shot had a stacked buff next to another icon until the staged boss shot, and the layout rules measure bars, bodies and plates, not the parts inside a bar.
+- Fix: Core UnitBar.CountBadge and NextIconX: the icon after a badged one starts past the badge. Three badged icons still fit the row beside the level badge and the intent icon (LayoutStandardTests).
+- Prevention: a part that hangs outside its own box reserves that room in the row it sits in; put the geometry in Core so a test can check it.
+- Related: L290, L175
+- Evidence: run 48856404375 (sigilbound-unity-matrix, 42-matrix-battle-boss-staged.png); LayoutStandardTests (layout rule 6: count badge)

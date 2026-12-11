@@ -437,11 +437,11 @@ namespace Sigilbound.Client
                 // One icon per kind of effect (buffs first), up to StatusIcons.BarMax; the same buff stacked shows its count as a
                 // small number badge in the icon's top-right corner. No "+3" text (owner, build 715 review: "+3" read as a stat
                 // bonus). Holding the bar lists every effect (the hint over the whole bar; an icon's own hint names just it).
-                int shown = 0;
+                int shown = 0; float ix = iconsX;
                 foreach (var (type, count) in kinds)
                 {
-                    if (shown >= StatusIcons.BarMax || iconsX + (shown + 1) * (iS + 2) > rightEnd) break;
-                    var ir = new Rect(iconsX + shown * (iS + 2), iy, iS, iS);
+                    if (shown >= StatusIcons.BarMax || ix + iS + UnitBar.IconGap > rightEnd) break;
+                    var ir = new Rect(ix, iy, iS, iS);
                     float pop = 0; foreach (var p in _pops) if (p.u == u && p.fx == type) pop = 1 - Mathf.Clamp01((Time.time - p.t) / PopTime);
                     if (pop > 0) ir = new Rect(ir.x - pop * 2, ir.y - pop * 2, ir.width + pop * 4, ir.height + pop * 4);
                     Ui.Hint(ir, StatusIcons.Describe(type));
@@ -450,12 +450,12 @@ namespace Sigilbound.Client
                     if (tex != null) GUI.DrawTexture(new Rect(ir.x + 1, ir.y + 1, ir.width - 2, ir.height - 2), tex, ScaleMode.ScaleToFit);
                     if (count > 1)
                     {
-                        float nb = Mathf.Max(10, iS * 0.62f);
-                        var n = new Rect(ir.xMax - nb * 0.6f, ir.y - nb * 0.4f, nb, nb);
+                        var nbx = UnitBar.CountBadge(ir.x, ir.y, ir.width); float nb = nbx.W;   // the next icon starts past it
+                        var n = new Rect(nbx.X, nbx.Y, nbx.W, nbx.H);
                         Ui.Round(n, new Color(0.07f, 0.05f, 0.09f, 0.95f), FxDef.IsBuff(type) ? Palette.Gold : Palette.Bad, Mathf.RoundToInt(nb / 2));
                         Ui.Text(n, NumText.Of(count), Mathf.Max(9, Mathf.RoundToInt(nb * 0.8f)), Color.white, FontStyle.Bold, TextAnchor.MiddleCenter);
                     }
-                    shown++;
+                    shown++; ix = UnitBar.NextIconX(ix, iS, count > 1);
                 }
             }
             // Badge, then HP over a thin turn-meter strip (and the break meter), on one dark backing.
