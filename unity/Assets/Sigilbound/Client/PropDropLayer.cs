@@ -21,7 +21,7 @@ namespace Sigilbound.Client
         // the other hand's prop for a hero holding two (PropDrop.TwoHands): swapped into the fields above and laid the same way
         sealed class Held { public Transform Hand; public Vector3 Axis, Side, Heading; public float Reach, Back; public bool HasHeading; public string HandSide; }
         Held _alt;
-        SkinnedMeshRenderer _tipSmr; int _tip = -1; Mesh _baked; float _laidY;   // _laidY: the first prop hand's height as this layer left it
+        SkinnedMeshRenderer _tipSmr; int _tip = -1; Mesh _baked; float _laidY; readonly List<int> _propVerts = new List<int>();   // _laidY: the first prop hand's height as this layer left it
         // the prop's tilt as the skinned mesh renders it (the tip vertex from the hand), for the clip tour's SBPROP line: a laid hand
         // whose rendered prop does not follow shows here (Brega v2: tilt said flat, the hammer stood up)
         public string SkinCheck()
@@ -32,8 +32,10 @@ namespace Sigilbound.Client
             var vs = _baked.vertices; if (_tip >= vs.Length) return "";
             var w = _tipSmr.transform.TransformPoint(vs[_tip]); var d = (w - _hand.position).normalized;
             // the drawn hand against the one this layer laid: anything that moves the body after it shows as MOVED
-            float drawn = _hand.position.y - transform.position.y, moved = drawn - _laidY;
-            return $" skinTilt={Mathf.Asin(Mathf.Clamp(d.y, -1, 1)) * Mathf.Rad2Deg:0} tipY={w.y - transform.position.y:0.00} drawnY={drawn:0.00}" + (Mathf.Abs(moved) > 0.03f ? $" MOVED={moved:0.00}" : "");
+            float drawn = _hand.position.y - transform.position.y, moved = drawn - _laidY, low = float.MaxValue, scale = _m.Root.transform.lossyScale.y;
+            foreach (int v in _propVerts) if (v < vs.Length) low = Mathf.Min(low, _tipSmr.transform.TransformPoint(vs[v]).y - transform.position.y);
+            var pel = Bone(_m.Root.transform, "pelvis"); float pelvisY = pel != null ? pel.position.y - transform.position.y : 9f;
+            return $" skinTilt={Mathf.Asin(Mathf.Clamp(d.y, -1, 1)) * Mathf.Rad2Deg:0} tipY={w.y - transform.position.y:0.00} drawnY={drawn:0.00} propLow={low:0.00}" + (PropDrop.Floats(low, pelvisY, scale) ? " OFFFLOOR" : "") + (Mathf.Abs(moved) > 0.03f ? $" MOVED={moved:0.00}" : "");
         }
         void Swap()
         {
@@ -97,6 +99,7 @@ namespace Sigilbound.Client
                         {
                             best = p; bestHand = bones[h]; bestBind = bind; bestSide = side; bestSmr = smr;
                             // the vertex farthest along the prop's head: the clip tour checks the rendered mesh follows the laid hand
+                            _propVerts.Clear(); for (int q = 0; q < offsets.Count; q++) if (offsets[q].Length >= PropDrop.MinFar) _propVerts.Add(idx[q]);
                             double far = -1; for (int q = 0; q < offsets.Count; q++) { double t = offsets[q].Dot(p.Axis); if (t > far) { far = t; bestTip = idx[q]; } }
                         }
                     }

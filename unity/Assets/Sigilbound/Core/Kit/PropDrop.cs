@@ -22,6 +22,10 @@ namespace Sigilbound.Core
         public const double HeadShaft = 0.5, HeadWider = 1.25;   // a mid-shaft grip: the butt runs past half the head side and the head spreads 1.25x wider
 
         public static bool On(string heroId) => heroId != null && Heroes.Contains(heroId);
+        // A laid prop touches the floor: the drawn mesh's lowest point (metres above it) may not be higher than this once the hero lies
+        // (the pelvis under LyingPelvis; a kneeling hero's prop leans). The clip tour logs OFFFLOOR and the smoke check fails on it.
+        public const double OffFloor = 0.12, LyingPelvis = 0.5;
+        public static bool Floats(double propLow, double pelvisY, double scale) => pelvisY < LyingPelvis * scale && propLow > OffFloor * scale;
         // where a lying hero's hand belongs: the height the clip gave it (the ground clamp's lift taken back off), never below the floor
         public static double HandHeight(double handY, double lift, double floor) => Math.Max(floor, handY - Math.Max(0, lift));
         // heroes with a long prop in each hand: both are laid (each clear of the body, its own arm left out); others lay the longer one

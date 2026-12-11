@@ -217,7 +217,10 @@ if [ -f "$SHOTS" ] && grep -q '^clip check tour on' "$SHOTS"; then
   # while the ground clamp drew it 0.35 m up, proof 47982472676).
   moved=$(grep '^SBPROP ' "$SHOTS" | grep 'MOVED=' || true)
   if [ -n "$moved" ]; then bad "a laid prop was moved after the prop rule (SBPROP MOVED=, logged pose is not the drawn one):"; head -n 6 <<<"$moved" | sed 's/^/    /'
-  elif grep -q '^SBPROP ' "$SHOTS"; then echo "ok: laid props are drawn where the rule put them (SBPROP)"; fi
+  fi
+  off=$(grep '^SBPROP ' "$SHOTS" | grep 'OFFFLOOR' || true)
+  if [ -n "$off" ]; then bad "a lying hero's prop hangs off the floor (SBPROP OFFFLOOR, propLow= is the drawn prop's lowest point in metres):"; head -n 6 <<<"$off" | sed 's/^/    /'; fi
+  if [ -z "$moved$off" ] && grep -q '^SBPROP ' "$SHOTS"; then echo "ok: laid props are drawn where the rule put them, on the floor (SBPROP)"; fi
 fi
 
 if [ ! -f "$PLAYER" ]; then
