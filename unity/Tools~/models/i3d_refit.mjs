@@ -79,6 +79,8 @@ for (const h of ["lazlo", "aveline"]) FITS[h] = { restLike: ["pelvis"], joints: 
 for (const h of ["brega", "barley", "odo"]) FITS[h] = { restLike: ["pelvis"], joints: {}, keepWeights: true, minIsland: 1 };
 // Holt and Odo: chips under 60 vertices the T-pose tear cut loose (pelt and wrist-wrap bits on the wrong bones, run 47257375069).
 for (const h of ["odo"]) FITS[h].minIsland = 60;
+// Kettle (portrait-card body): only the pelvis rest is set to the library's, before accessory_attach.py.
+FITS.kettle = { restLike: ["pelvis"], joints: {}, keepWeights: true, minIsland: 40 };
 // Corran was re-rigged the same way (step 132): the staff is one rigid part on hand_r.
 // Nettle was re-rigged the same way (2026-12-03, arms torn at the T-pose: landmarks 10 cm off his body).
 FITS.corran = { restLike: ["pelvis"], joints: {}, keepWeights: true, minIsland: 1, rigid: ["hand_r"], rigidWeighted: true, turn: { bone: "hand_r", up: [0.735, 0.600, 0.315], grip: true } };

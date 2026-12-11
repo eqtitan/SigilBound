@@ -1,5 +1,6 @@
 {
  "_doc": "face_lock.py table: the heroes that shipped the face-only lock (character TD faces pass 2026-11-28). cx = model x of the face midline (m), cy = face centre above the Head joint (m), rx/ry = mask radii (m), core = full-strength share of the radius, mode head|avg. Entries {} use the defaults (Head 100%, mask centred on the Head joint).",
+ "kettle": {"cx": 0, "cy": 0.05, "rx": 0.06, "ry": 0.08, "auto_cx": false, "mode": "avg"},
  "astrid": {
   "cx": -0.01,
   "cy": 0.09,

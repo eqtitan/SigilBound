@@ -122,7 +122,8 @@ kaija area=122 loose=0 still=0 sunk=22 float=0 holes=10415
 kaito area=332 loose=0 still=149 sunk=16 float=0 holes=7466
 kasimir area=659 loose=0 still=0 sunk=11 float=0 holes=17103
 kestrel area=122 loose=0 still=20 sunk=23 float=83 holes=10316
-kettle area=626 loose=0 still=41 sunk=14 float=0 holes=6411
+# kettle 2026-12-11: new portrait-card body (solid, no holes, nothing floating); the two fist parts sit in the cuffs. sunk is not judged (ground clamp).
+kettle area=113 loose=0 still=0 sunk=66 float=0 holes=0
 kharra area=1015 loose=0 still=0 sunk=33 float=11 holes=1344
 lazlo area=14440 loose=0 still=0 sunk=22 float=92 holes=2178
 leofric area=606 loose=0 still=0 sunk=16 float=0 holes=9912

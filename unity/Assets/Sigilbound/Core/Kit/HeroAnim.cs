@@ -33,7 +33,7 @@ namespace Sigilbound.Core
         };
         // Per-hero clip overrides (character TD pilot 2026-11-28): where a hero's gown, robe or prop can't follow a shared
         // clip on every frame, that hero plays a gentler one. Run replaces the move clip (alias "Run"/"Run_Back").
-        public sealed class ClipOverride { public string Idle, Run; public string[] BigHit, Strike; }
+        public sealed class ClipOverride { public string Idle, Run, Cast; public string[] BigHit, Strike, Fidget; }
         public static readonly Dictionary<string, ClipOverride> HdOverrides = new Dictionary<string, ClipOverride>
         {
             // full gown: the jog's knees and the kneel's trailing leg cut through the skirt; a formal walk and a head hit stay inside it
@@ -59,6 +59,11 @@ namespace Sigilbound.Core
             ["vaelith"] = new ClipOverride { Run = "Walk_Formal_Loop", BigHit = new[] { "Hit_Head" } },
             ["rhea"] = new ClipOverride { Run = "Walk_Formal_Loop", BigHit = new[] { "Hit_Head" } },
             ["lumen"] = new ClipOverride { Run = "Walk_Formal_Loop", BigHit = new[] { "Hit_Head" } },
+            // long coat to the calf: the jog's heel kick comes up through the coat back at the hip; the plain walk stays inside it.
+            // Two long grave hooks: the boxing guard, the talking fidget and the shoot cast hold them across his face or arm, and
+            // the big kneel hit left a boot tip out of the ground (real builds 47547448477, 47587649482).
+            ["kettle"] = new ClipOverride { Run = "Walk_Loop", Cast = "Sig_Kettle_HookSlash",   // idle, ready and strike: his own clips (HeroActions); Spell_Simple_Enter and Interact folded a hook blade into his coat (real-build review 47587649482)
+                                            BigHit = new[] { "Hit_Head" }, Fidget = new[] { "Sig_Kettle_Idle" } },
             // tower shield: Punch_Cross sweeps the sword through the shield
             ["hask"] = new ClipOverride { Strike = new[] { "Sword_Attack" } },
             // big scythe: the crouching idle laid its blade on the ground by her feet (in-house report build 190)
@@ -77,7 +82,7 @@ namespace Sigilbound.Core
         public static bool HdGrips(string heroId)
         {
             string p = Looks.Of(heroId).Prop;
-            return !SmallFocus.Contains(p) && !Brawlers.Contains(heroId);
+            return !SmallFocus.Contains(p) && (!Brawlers.Contains(heroId) || heroId == "kettle");   // Kettle holds two hooks: his hands close on them
         }
         // Per weapon family (MECHANICS.md 3.2, free clips only) and per role (section 5).
         public static AnimStyle Hd(string heroId) => Hd(heroId, 1);
@@ -125,6 +130,8 @@ namespace Sigilbound.Core
             {
                 if (ov.Idle != null) { if (st.Ready == st.Idle) st.Ready = ov.Idle; st.Idle = ov.Idle; }
                 if (ov.BigHit != null) st.BigHit = ov.BigHit;
+                if (ov.Cast != null) { if (st.Ult == st.Cast) st.Ult = ov.Cast; st.Cast = ov.Cast; }
+                if (ov.Fidget != null) st.Fidget = ov.Fidget;
                 if (ov.Strike != null) st.Strike = ov.Strike;
             }
             // Rarity action sets (HeroActions): the hero's own clips, authored for its body, over the shared ones.

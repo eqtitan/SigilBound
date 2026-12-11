@@ -102,6 +102,9 @@ held item as its own image, turned into meshes with fal.ai `fal-ai/trellis` (MIT
 unity/Tools~/artgen/sources/<id>.
 Holt Ironpot (2026-12-04) the same way: a body without his fur mantle, the mantle, his cauldron and his ladle each their own
 image and mesh (fal.ai `fal-ai/nano-banana`, the portrait concept as reference; fal.ai `fal-ai/trellis`); same terms.
+Kettle Gravejaw (2026-12-04 to 2026-12-11) the same way: his body, one right fist (the left is its mirror) and one grave hook each
+their own image and mesh (fal.ai `fal-ai/nano-banana`, his portrait or body concept as reference; fal.ai `fal-ai/trellis`); same
+terms. Colour corrections and the hidden inner thighs are the project's own (`unity/Tools~/blenderforge/card_finish_kettle.py`).
 
 Remodels 2026-11-28: Wystan Quillmere (tunic robe) and Vorgrim Ashscale (half-cloak) from new front images made
 with Google Gemini (owner-approved prompts) and turned into meshes with fal.ai `fal-ai/trellis` (MIT model), same terms.
