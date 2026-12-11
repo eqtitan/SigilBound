@@ -2446,3 +2446,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: a sheet for anything that hangs or trails shows BOTH falls, Death01 and Defeat_Slump, from the front and the back. To tell poses apart use a bone's direction, not its height. To claim "nothing else changes", compare old and new solver output bit for bit over every clip, and list the clips played outside clipcheck.txt too: the dodge (Roll) was not in it and did change.
 - Related: L235, L237, L43
 - Evidence: SpringTests.cs 6j; spring_lie_fixture.mjs; shared notes gear-physics/tails/fall_old_vs_new.jpg, real_builds_now.jpg, roll_old_vs_new.jpg
+
+## L243 - A cloak skinned to the tail tears when the tail moves: spring bones must move only their own part
+- Status: open
+- Systems: character-td, rig-runtime
+- Symptom: Vorgrim's cloak turned into flat stiff boards and loose pieces round his hips in the dodge roll (real build 48857615682, gear-vorgrim-roll-1..3), and its hem looked like slabs in the attack. The roll had never been photographed, so nobody had seen it.
+- Cause: bone heat skinned the cloak partly to the tail bones (tail_01 up to the shoulders, tail_06 on the back). The Roll clip turns the tail root about 25 degrees against the pelvis and the tail spring moves the tip, so the cloak was pulled apart between the spine and the tail. Without springs it tore too: the weights, not the solver, were the fault.
+- Fix: weight_smooth.mjs `detach` (with `tube`, `band`, `tip`): vertices away from the chain's centre line lose the chain's weights to the spine bone nearest in height, faded over a band, then smoothed without bringing a chain bone back. A hard cut at the tube made a plank stick out; taking calf weights off the tail (`unleg`) made it worse and was dropped. Offline the cloak's torn area falls in every clip (Roll 7281 to 1767 cm2 peak).
+- Prevention: when a hero gets a spring chain, list the vertices weighted to the chain that are far from it (vw-style check: weights on sb_<k>_* beyond the part's radius) and fix them before review. Photograph every clip the hero plays, the dodge included, before calling a chained hero done.
+- Related: L039, L242, L126
+- Evidence: unity/Tools~/models/weight_smooth.json vorgrim; shared notes gear-physics/vorgrim-cloak/roll_old_new.jpg, idle_run_attack_old_new.jpg, hit_death_defeat_old_new.jpg; tails/b48857615682_vorgrim_cape_roll_2_3_fullsize.jpg

@@ -53,6 +53,14 @@ base points up: nothing at or below level, all of it from 20 degrees, in Low qua
 acts for about 0.4 s of the dodge (`Roll`), where the tail now hangs over the body (accepted by the lead 2026-12-11; clear of the body in the
 preview). A test names Roll and Defeat_Slump as the only clips of theirs it may change, and the gear pass shoots both (`roll-*`, `defeat-*`). Check any new long tail in Defeat_Slump, from the front.
 
+**A cloak skinned to the tail (`weight_smooth` `detach`, 2026-12-11).** Bone heat had tied Vorgrim's cloak to his tail bones (tail_01 up
+to the shoulders, tail_06 on the back): in the dodge (`Roll`) the clip turns the tail root about 25 degrees against the pelvis and the
+spring moves the tip, and the cloak tore into flat boards and loose pieces (real build 48857615682, roll-1..3). `weight_smooth.json`
+vorgrim moves every weight on `sb_30_*` off the vertices more than 0.1 m from the tail's centre line (fading in over 0.2 m) to the
+spine bone nearest in height, then smooths them 30 times without bringing a tail bone back. Offline, the cloak's torn area falls in
+every clip (Roll peak 7281 to 1767 cm2, Death01 12191 to 4346, Defeat_Slump 1986 to 1301, Sword_Attack 3478 to 2488). Check any
+chained hero's cloth for weights on the chain: a spring bone should move only its own part.
+
 Open, small: when Talvo lies on his back (Death01), a spike near his tail tip looks like a loose chip, because its base is just under the
 floor. It is the tail's height on the floor and its mesh, not `LieGravity`; barely visible at battle distance (review of run 48812711914).
 

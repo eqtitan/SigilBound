@@ -7,5 +7,9 @@
   { "note": "the same on the right (ladle arm), mirrored",
     "box": { "x": [-0.42, -0.04], "y": [1.06, 1.52], "z": [-0.32, 0.08] }, "fade": 0.05, "iters": 10,
     "drop": ["thigh_r", "pelvis"], "exclude": ["lowerarm", "hand", "Head", "neck"] }
+ ],
+ "vorgrim": [
+  { "note": "cloak off the tail chain: bone heat tied it to tail_01 and tail_06, and it tore into flat boards in the Roll (gear physics, run 48857615682)",
+    "detach": "sb_30", "tube": 0.10, "band": 0.20, "tip": 0.3, "iters": 30 }
  ]
 }

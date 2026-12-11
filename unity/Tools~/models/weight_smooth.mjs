@@ -8,6 +8,11 @@
 // for skin bone heat gave to a bone far away (Holt's left back flank on clavicle_l and thigh_l: it stretched into a strip
 // up to the raised arm in Sword_Attack, run 47364382958).
 // Per hero in weight_smooth.json: [{ "box": {x:[a,b], y:[a,b], z:[a,b]}, "iters": N, "fade": m, "exclude": ["calf", ...], "drop": ["clavicle_l"] }]
+// Optional `detach` (gear physics, Vorgrim 2026-12-11): a chain prefix such as "sb_30". Vertices farther than `tube` metres
+// from the chain's bind centre line (extended `tip` metres past its last joint; fading in over `band` metres) lose every weight on the chain's bones to the
+// spine bone nearest in height (pelvis, spine_01..03), and the smoothing never brings a chain bone back. For a cloak that
+// bone heat tied to the tail (Vorgrim's cloak hung on tail_01 and tail_06: it tore into flat boards when the Roll swung
+// the tail root and the tail spring moved the tip, run 48857615682).
 // (glTF metres: +x = the hero's left, +y up, +z front; `exclude` entries match bone-name prefixes).
 // Usage: node weight_smooth.mjs HERO [IN.glb] [OUT.glb]   (default: heroes_hd/SB_Hero_<HERO>_HD.glb in place)
 // Not idempotent: run it once per hero on the committed GLB (a second run smooths further).
@@ -27,7 +32,9 @@ async function smooth(hero, inp, out) {
   const doc = await io.read(inp);
   const root = doc.getRoot();
   const prim = root.listMeshes().flatMap((m) => m.listPrimitives()).sort((a, b) => b.getAttribute("POSITION").getCount() - a.getAttribute("POSITION").getCount())[0];
-  const jn = root.listSkins()[0].listJoints().map((n) => n.getName());
+  const skin = root.listSkins()[0], jn = skin.listJoints().map((n) => n.getName());
+  // joint bind positions in mesh space: the translation of each inverse bind matrix's inverse
+  const ibm = skin.getInverseBindMatrices().getArray(), jpos = jn.map((_, j) => bindPos(ibm.subarray(j * 16, j * 16 + 16)));
   const P = prim.getAttribute("POSITION"), J = prim.getAttribute("JOINTS_0"), W = prim.getAttribute("WEIGHTS_0");
   const nv = P.getCount(), pos = new Float32Array(nv * 3), e3 = [0, 0, 0], e4 = [0, 0, 0, 0], f4 = [0, 0, 0, 0];
   for (let i = 0; i < nv; i++) { P.getElement(i, e3); pos.set(e3, i * 3); }
@@ -60,6 +67,25 @@ async function smooth(hero, inp, out) {
       if ([...wt[i].keys()].some((j) => exBone.has(j))) continue;
       mix.set(i, m);
     }
+    const detF = new Map();
+    const det = op.detach ? new Set(jn.map((n, j) => (n.startsWith(op.detach + "_") ? j : -1)).filter((j) => j >= 0)) : new Set();
+    if (det.size) {
+      const ch = [...det].sort((a, c) => +jn[a].split("_").pop() - +jn[c].split("_").pop()).map((j) => jpos[j]);
+      const last = ch[ch.length - 1], prev = ch[ch.length - 2], dl = last.map((v, k) => v - prev[k]), ll = Math.hypot(...dl) || 1;
+      ch.push(last.map((v, k) => v + dl[k] / ll * (op.tip ?? 0.3)));
+      const segd = (p) => { let best = 9; for (let s = 0; s + 1 < ch.length; s++) { const a = ch[s], ab = ch[s + 1].map((v, k) => v - a[k]), ap = p.map((v, k) => v - a[k]); const t = Math.max(0, Math.min(1, ab.reduce((q, v, k) => q + v * ap[k], 0) / (ab.reduce((q, v) => q + v * v, 0) || 1))); best = Math.min(best, Math.hypot(...ap.map((v, k) => v - t * ab[k]))); } return best; };
+      const spine = ["pelvis", "spine_01", "spine_02", "spine_03"].map((n) => jn.indexOf(n)).filter((j) => j >= 0);
+      let moved = 0;
+      for (const i of [...mix.keys()]) {
+        const f = Math.min(1, (segd([pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]]) - (op.tube ?? 0.2)) / (op.band ?? 0.1));
+        if (f <= 0) { mix.delete(i); continue; }
+        let share = 0; for (const j of det) share += (wt[i].get(j) || 0) * f;
+        if (share <= 0) { mix.delete(i); continue; }   // only the moved vertices are smoothed
+        const to = spine.reduce((b, j) => (Math.abs(jpos[j][1] - pos[i * 3 + 1]) < Math.abs(jpos[b][1] - pos[i * 3 + 1]) ? j : b), spine[0]);
+        const r = new Map(); for (const [j, w] of wt[i]) r.set(j, det.has(j) ? w * (1 - f) : w); r.set(to, (r.get(to) || 0) + share); wt[i] = r; detF.set(i, f); moved++;
+      }
+      console.log(`[weight_smooth] ${hero}: ${moved} vertices off the ${op.detach} chain (tube ${op.tube ?? 0.2} m)`);
+    }
     const dropB = new Set((op.drop || []).map((n) => jn.indexOf(n)).filter((i) => i >= 0));
     if (dropB.size) for (const [i, m] of mix) {
       const r = new Map(); for (const [j, w] of wt[i]) r.set(j, dropB.has(j) ? w * (1 - m) : w);
@@ -70,7 +96,7 @@ async function smooth(hero, inp, out) {
       for (const [i, m] of mix) {
         const acc = new Map(); let n = 1;
         for (const [j, w] of wt[i]) acc.set(j, w);
-        for (const q of nb.get(i) || []) { if ([...wt[q].keys()].some((j) => exBone.has(j))) continue; n++; for (const [j, w] of wt[q]) acc.set(j, (acc.get(j) || 0) + w); }
+        for (const q of nb.get(i) || []) { if ([...wt[q].keys()].some((j) => exBone.has(j))) continue; n++; for (const [j, w] of wt[q]) if (!det.has(j) || detF.get(i) < 1) acc.set(j, (acc.get(j) || 0) + w); }
         const r = new Map();
         for (const j of new Set([...acc.keys(), ...wt[i].keys()])) r.set(j, (1 - m) * (wt[i].get(j) || 0) + m * ((acc.get(j) || 0) / n));
         next.set(i, r);
@@ -89,6 +115,19 @@ async function smooth(hero, inp, out) {
   }
   await io.write(out, doc);
   console.log(`[weight_smooth] ${hero} -> ${out}`);
+}
+
+function bindPos(m) {
+  // inverse of a 4x4 column-major matrix, translation only (cofactors of the last column)
+  const inv = new Float64Array(16), a = m;
+  inv[0] = a[5] * a[10] * a[15] - a[5] * a[11] * a[14] - a[9] * a[6] * a[15] + a[9] * a[7] * a[14] + a[13] * a[6] * a[11] - a[13] * a[7] * a[10];
+  inv[4] = -a[4] * a[10] * a[15] + a[4] * a[11] * a[14] + a[8] * a[6] * a[15] - a[8] * a[7] * a[14] - a[12] * a[6] * a[11] + a[12] * a[7] * a[10];
+  inv[8] = a[4] * a[9] * a[15] - a[4] * a[11] * a[13] - a[8] * a[5] * a[15] + a[8] * a[7] * a[13] + a[12] * a[5] * a[11] - a[12] * a[7] * a[9];
+  inv[12] = -a[4] * a[9] * a[14] + a[4] * a[10] * a[13] + a[8] * a[5] * a[14] - a[8] * a[6] * a[13] - a[12] * a[5] * a[10] + a[12] * a[6] * a[9];
+  inv[13] = a[0] * a[9] * a[14] - a[0] * a[10] * a[13] - a[8] * a[1] * a[14] + a[8] * a[2] * a[13] + a[12] * a[1] * a[10] - a[12] * a[2] * a[9];
+  inv[14] = -a[0] * a[5] * a[14] + a[0] * a[6] * a[13] + a[4] * a[1] * a[14] - a[4] * a[2] * a[13] - a[12] * a[1] * a[6] + a[12] * a[2] * a[5];
+  const det = a[0] * inv[0] + a[1] * inv[4] + a[2] * inv[8] + a[3] * inv[12];
+  return [inv[12] / det, inv[13] / det, inv[14] / det];
 }
 
 const argv = process.argv.slice(2);
