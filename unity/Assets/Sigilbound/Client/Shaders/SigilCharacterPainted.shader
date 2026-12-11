@@ -193,6 +193,9 @@ Shader "Sigilbound/CharacterPainted"
             // battle looked the same as the old look; edge light cannot help a body that faces the camera).
             static const float kDarkFloorBattle = 0.05, kDarkGainBattle = 2.8;     // the most a pixel is brightened (pure black stays black: a gain, not an add)
             static const float kDarkLo = 0.012, kDarkHi = 0.07;   // luminance band where "dark" fades out (linear)
+            // Hero page only: the studio key pushed white cloth past what the screen can show, so its folds vanished (run 48719632335:
+            // 98% of Seraphine's skirt pixels at 250+ red, 56% in the old look). Bright paint is eased by a pure gain; battle is untouched.
+            static const float kWhiteEase = 0.3, kWhiteLo = 0.5, kWhiteHi = 0.8;   // share removed on full white; linear luminance band
             static const float kDarkRim = 1.2;         // extra element rim on fully dark pixels (x(1 + kDarkRim)): the battle silhouette
             static const float kDarkKick = 0.6;        // extra studio kicker on fully dark pixels (less: more chalked Vex's back)
             static const float kKickBright = 0.85;     // the kicker eases off on bright paint by up to this share (white shirts, crowns, Aurelia's yellow cape: it is for the dark heroes)
@@ -228,6 +231,7 @@ Shader "Sigilbound/CharacterPainted"
                 float battle = 1.0 - saturate(_SigilStudio);
                 float floorL = lerp(kDarkFloor, kDarkFloorBattle, battle), gainMax = lerp(kDarkGainMax, kDarkGainBattle, battle);
                 albedo *= lerp(1.0, clamp(floorL / max(lum0, 1e-4), 1.0, gainMax), darkness);
+                albedo *= 1.0 - kWhiteEase * smoothstep(kWhiteLo, kWhiteHi, lum0) * (1.0 - battle);
                 // --- material guesses from the painted albedo (gamma space, as an artist would judge the colour) ---
                 float3 hsv = Hsv(sqrt(saturate(albedo)));
                 float hueRed = min(hsv.x, 1.0 - hsv.x);  // distance from red on the hue wheel (0..0.5)

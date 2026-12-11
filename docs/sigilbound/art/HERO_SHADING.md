@@ -83,6 +83,9 @@ except what it already dropped (normal maps, metal reflection).
      (`kKickBody`, `kKickFloor`, `kKickCap`, `kKickTint`, `kKickBright`): as an added near-white light it turned dark
      props pale. The metal reflection keeps the metal's own colour (`kEnvLift`). The gold guess is 0.3 (`kGoldShine`):
      higher, saturated yellow cloth read as glossy metal (a metal map that marks the trim is the real fix).
+   - white cloth on the hero page (`kWhiteEase`, `kWhiteLo`, `kWhiteHi`): very bright paint is eased by up to 30% under the
+     studio light, because the key pushed it to full white and hid its folds (Seraphine's skirt, run 48719632335).
+     Battle is unchanged.
 
 Tunables are named constants at the top of `ShadeHero` (`kAoDirect`, `kShadeSat`, `kRimNormalDetail`, `kRimCapsule`,
 `kRimAAFade`, `kDetailFar`, `kSkinScatter`, `kGoldShine`, `kMetalSpec`, `kMetalLift`, `kRimGain`, and the ones named above).
