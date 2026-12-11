@@ -2402,7 +2402,17 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Systems: tooling, hero-models
 - Symptom: Talvo read area 595 in one build and 75 and 117 in two others, against an accepted 118, and the body lift was suspected.
 - Cause: Client/RigExtras turns tail_01.. every frame from Time.time, harder while a strike plays, so the same posed frame stretches the tail's root by a different amount each run. tear_check.mjs wrote the accepted line with the tail still.
-- Fix: none yet. Replaying the wag offline gives 13 to 595 in Spell_Simple_Shoot against 14 with the tail still, so 595 is the top of his normal range.
+- Fix: PR #230 holds the timer at 0 while the clip tour measures. After art stage 1 no hero uses the timer (both tails move to spring chains). Replaying the wag offline gives 13 to 595 in Spell_Simple_Shoot against 14 with the tail still, so 595 is the top of his normal range.
 - Prevention: before blaming a change for a hero's new area, compare frame 0 of a clip the change does not touch; if that moves too, the pose is not repeatable. For a hero with tail_, jaw or wing_ bones, take the accepted line from the worst phase of the wag, or hold the timer still in the clip tour.
 - Related: L216, L218
 - Evidence: runs 48789702534, 48807389128, 48807394010 (SBTEAR talvo); Client/RigExtras.cs LateUpdate
+
+## L239 - Poppy and Perpetua hang in the air when defeated: the hips' travel is turned by the hero's own hip tilt
+- Status: open
+- Systems: animation, rig-runtime, hero-models
+- Symptom: in Defeat_Slump Poppy lies about 0.9 m up and Perpetua about 0.2 m (lowest skin), on main too. Lune (0.18 m) and Tansy (0.07 m) show a little of it.
+- Cause: Client/RigExtras re-expresses each shared clip on the hero's rest pose: position = T1 + D x (p - T0), with D the turn between the two rest rotations of that same bone. The hips' parent is not turned, so their travel should not be turned by D. Where the model's hips rest tilted (Poppy 77 degrees, Perpetua 47, Lune 28, Gloam 26, Nettle 23, Saskia 22), part of "down" becomes "sideways".
+- Fix: none yet. Offline, leaving the hips' travel unturned puts Poppy and Perpetua on the floor in Defeat_Slump. It changes every shared clip of the 20 heroes tilted more than 5 degrees (hips 3-57 cm in Hit_Kneel and Sword_Attack), so it needs its own before/after pair and the floor lists measured again.
+- Prevention: a bone's travel turns with its parent's fix, not its own. Measure a lying hero's lowest skin as well as what is under the floor: sunk_check reads 0% for a hero in the air.
+- Related: L236
+- Evidence: run 48807394010 Defeat_Slump frames of poppy and perpetua; Client/RigExtras.cs LateUpdate
