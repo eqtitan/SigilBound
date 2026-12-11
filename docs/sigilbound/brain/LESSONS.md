@@ -1711,3 +1711,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: after every key edit, measure the joint the edit was meant to move (a hand2.py-style probe on the exported clip) and compare with the previous clip; a fix with no measured change is not done. Never insert code by appending to a line that may end in a comment.
 - Related: L168
 - Evidence: run 47571583250 (fail) and the 6c2ecf81 measurements (claude/action-sets-916fd3)
+
+## L170 - The face check looked from one front side only, so a shield hid the face from the other
+- Status: solved
+- Systems: animation, qa
+- Symptom: Stormbearer's Win passed face_clear and the real-build tour, yet from his front-left the raised shield hid his whole face for 10 frames (f8-f17).
+- Cause: face_clear and the clip tour share one front camera (azimuth 55). motion_strip's battle_l (azimuth 70) is the opposite side, because its azimuth sign is mirrored against face_clear's. Nothing compared the two front quarters.
+- Fix: the shield is raised out to his side (0% from both sides at f8-f16); face_clear now always adds azimuth -55 (front-2).
+- Prevention: screen every clip from both front quarters. Before trusting or rejecting a strip finding, enlarge the frame (--size 900) and compare depth: at 300 px Zephyrine's blade looked drawn over her face while it was 0.66 m behind it.
+- Related: L168
+- Evidence: claude/action-sets-916fd3, Sig_Stormbearer_Win and Sig_Zephyrine_Win

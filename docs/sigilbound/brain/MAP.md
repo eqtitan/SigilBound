@@ -5,7 +5,7 @@ Which lessons belong to which system, and how systems connect. Read the rows for
 | System | What it covers | Lessons |
 |---|---|---|
 | hero-models | GLBs, rigs, weights, meshes, materials | L002 L003 L004 L008 L010 L018 L019 L022 L023 L033 L034 L035 L036 L039 L040 L046 L047 L048 L050 L051 L052 L060 L063 L064 L065 L066 L071 L072 L073 L074 L075 L076 L077 L081 L085 L087 L091 L105 L106 L097 L098 L099 L100 L104 L105 L106 L107 L123 L094 L116 L117 L122 L123 L125 L125 L126 L129 L093 L129 L131 L133 L159 |
-| animation | clips, retargeting, Animation/Animator, hero action sets (Core/Kit/HeroActions.cs, blenderforge/make_hero_clips.py) | L002 L003 L022 L036 L049 L118 L119 L120 L156 L157 L164 L165 L166 L167 L168 L169 |
+| animation | clips, retargeting, Animation/Animator, hero action sets (Core/Kit/HeroActions.cs, blenderforge/make_hero_clips.py) | L002 L003 L022 L036 L049 L118 L119 L120 L156 L157 L164 L165 L166 L167 L168 L169 L170 |
 | rig-runtime | RigExtras, DigitigradeLegs, SpringBones, CreatureRig, HumanoidRig, BodyPhysics | L002 L003 L015 L022 L036 L039 L041 L042 L043 L044 L046 L047 L048 L049 L052 L063 L065 L066 L071 L099 L100 L117 L125 L126 |
 | titan | Titan model, clips, TitanSpec, TitanBody | L003 L022 L053 L068 L069 L082 L114 |
 | art-pipeline | Gemini, cut-out, fal TRELLIS, artgen | L009 L012 L039 L040 L047 L048 L050 L051 L052 L063 L064 L065 L071 L072 L081 L091 L098 L105 L106 L130 L131 L132 |
@@ -192,6 +192,7 @@ graph LR
   L046 --> L165[L165 pelvis drop sank the feet]
   L004 --> L168[L168 previews passed props over the face]
   L168 --> L169[L169 code after a comment never ran]
+  L168 --> L170[L170 face check saw one front side only]
   L049 --> L167[L167 move gate ran own clips on every body]
   L008 --> L166[L166 props were not what Looks.Prop said]
   L128 --> L157[L157 beat tour toured only ultimates]

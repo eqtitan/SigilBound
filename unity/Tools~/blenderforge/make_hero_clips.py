@@ -577,10 +577,10 @@ arm_to("r", V(-0.7, -0.45, 0.55), V(-0.55, -0.35, 0.75)); point_weapon("r", V(-0
 finish_pose(weapon_l=True); key(28)                                                  # hit 3: rising cut
 for k, a in enumerate((90, 180, 270, 360)):
     reset(); airborne(0.4 + 0.05 * k, 0.42, 0.65)
-    arm_to("r", V(-0.15, 0.05, 1), V(0.1, 0.05, 1)); point_weapon("r", V(0, 1, 0.05))     # hand on the spin axis (a slow hand), the blade flat back above her head
-    arm_to("l", V(0.35, -0.6, -0.6), V(-0.8, -0.5, 0.3)); turn_body(a); finish_pose(weapon_l=True); key(30 + k * 2)
-reset(); airborne(0.5, 0.42, 0.6); lean(-10); arm_to("r", V(-0.15, 0.2, 1), V(0.05, 0.3, 0.95)); point_weapon("r", V(0, 1, -0.1))
-arm_to("l", V(0.5, -0.4, -0.5), V(0.2, -0.8, -0.3)); finish_pose(weapon_l=True); key(37)
+    arm_to("r", V(-0.15, 0.05, 1), V(0.1, 0.05, 1)); point_weapon("r", V(0, 0.64, 0.77))     # hand on the spin axis (a slow hand), the blade raised back above her head (steeper than the 33-degree battle camera, so it never lies over her face)
+    arm_to("l", V(0.35, -0.4, -0.85), V(-0.6, -0.6, -0.4)); point_weapon("l", V(-0.2, -0.3, -0.93)); turn_body(a); finish_pose(weapon_l=True); key(30 + k * 2)
+reset(); airborne(0.5, 0.42, 0.6); lean(-10); arm_to("r", V(-0.15, 0.2, 1), V(0.05, 0.3, 0.95)); point_weapon("r", V(0, 0.64, 0.77))
+arm_to("l", V(0.5, -0.3, -0.8), V(0.2, -0.7, -0.6)); point_weapon("l", V(0.2, -0.3, -0.93)); finish_pose(weapon_l=True); key(37)
 reset(); kneel_r(0.42); lean(30); twist(6)
 arm_to("r", V(-0.1, -1, -0.5), V(-0.05, -0.8, -0.6)); point_weapon("r", V(0, -0.5, -0.9)); arm_to("l", V(0.55, 0.55, 0.6), V(0.4, 0.6, 0.7))
 finish_pose(weapon_l=True); key(42)                                                  # hit 4: finisher
@@ -590,16 +590,16 @@ arm_to("l", V(0.3, -0.3, -0.9), V(-0.1, -0.9, -0.2)); finish_pose(weapon_l=True)
 zep_ready(); key(57)
 finish()
 
-# ---- Victory (held): a chiburi flick, then the blade turned point-down behind her forearm, chin up, cape settling.
+# ---- Victory (held): a chiburi flick, then the blade held low at her side (clear of her face from every battle view), chin up, cape settling.
 new_action("Sig_Zephyrine_Win")
 zep_ready(); key(0)
 reset(); legs(0.35, 0.3, 0.1, 0.05, wide=0.1); twist(22); lean(6); arm_to("r", V(-0.9, -0.3, -0.2), V(-0.9, 0.2, -0.3)); point_weapon("r", V(-0.4, 0.4, -0.8))
 arm_to("l", V(0.4, -0.2, -0.9), V(0, -0.5, -0.8)); finish_pose(weapon_l=True); key(8)
 reset(); narrow(0.0, sway=-0.03); tilt(5); lean(-4); nod(-8, yaw=20)
-arm_to("r", V(-0.35, 0.15, -1), V(0.5, -0.6, 0.4)); point_weapon("r", V(0.1, 0.5, -0.9)); roll_hand("r", 180)
+arm_to("r", V(-0.4, 0.05, -0.95), V(-0.25, -0.45, -0.85)); point_weapon("r", V(-0.4, -0.35, -0.85))
 arm_to("l", V(0.3, -0.1, -1), V(0.05, -0.3, -1)); finish_pose(weapon_l=True); key(20)
 reset(); narrow(0.0, sway=-0.035); tilt(6); lean(-5); nod(-10, yaw=22)
-arm_to("r", V(-0.35, 0.15, -1), V(0.5, -0.6, 0.4)); point_weapon("r", V(0.1, 0.5, -0.9)); roll_hand("r", 180)
+arm_to("r", V(-0.4, 0.05, -0.95), V(-0.25, -0.45, -0.85)); point_weapon("r", V(-0.4, -0.35, -0.85))
 arm_to("l", V(0.3, -0.1, -1), V(0.05, -0.3, -1)); finish_pose(weapon_l=True); key(40)
 finish()
 
@@ -814,10 +814,10 @@ finish()
 new_action("Sig_Stormbearer_Win")
 storm_guard(); key(0)
 reset(); legs(0.25, 0.22, 0.04, 0.0, wide=0.13); lean(-8); nod(-16)
-arm_to("l", V(0.55, -0.35, 0.75), V(0.1, -0.5, 0.85)); arm_to("r", V(-0.45, -0.3, 0.85), V(0.15, -0.5, 0.85)); point_weapon("r", V(0.5, -0.2, 0.8))
+arm_to("l", V(0.95, -0.1, 0.45), V(0.6, -0.2, 0.8)); arm_to("r", V(-0.45, -0.3, 0.85), V(0.15, -0.5, 0.85)); point_weapon("r", V(0.5, -0.2, 0.8))
 finish_pose(weapon_l=True); key(10)
 reset(); legs(0.25, 0.22, 0.05, 0.0, wide=0.13); lean(-6); nod(-12)
-arm_to("l", V(0.55, -0.35, 0.75), V(0.1, -0.5, 0.85)); arm_to("r", V(-0.3, -0.5, 0.75), V(0.35, -0.6, 0.65)); point_weapon("r", V(0.7, -0.1, 0.6))
+arm_to("l", V(0.95, -0.1, 0.45), V(0.6, -0.2, 0.8)); arm_to("r", V(-0.3, -0.5, 0.75), V(0.35, -0.6, 0.65)); point_weapon("r", V(0.7, -0.1, 0.6))
 finish_pose(weapon_l=True); key(14)
 reset(); legs(0.22, 0.2, 0.02, 0.0, wide=0.15); lean(-3); nod(-6, yaw=8)
 arm_to("l", V(0.55, -0.1, -0.85), V(0.35, -0.3, -0.9)); arm_to("r", V(-0.9, -0.2, -0.35), V(-0.35, -0.35, 0.9)); point_weapon("r", V(0.0, 0.0, 1))
