@@ -252,8 +252,18 @@ static class AccessibilityTests
 
         // ---------- the fit rule's last step on every text path (UI_LAYOUT rule 4; L166) ----------
         string fitText = Between(ui, "public static void FitText(", "\n        }"), button = Between(ui, "public static bool Button(", "\n        }");
-        check(fitText.Contains("TextFit.Cut(text, r.width - 4, px") && fitText.Contains("Cut.Add(text)") && button.Contains("text = ButtonCut(lr, text, px,") && ui.Contains("shown = fits ? text : TextFit.Cut("),
+        check(fitText.Contains("TextFit.Cut(text, r.width - 4, px") && fitText.Contains("Cut.Add(text)") && button.Contains("text = ButtonCut(lr, text, px,") && ui.Contains("shown = TextFit.ButtonLabel(text, lr.width, lr.height, room,"),
             "a11y: nav labels (FitText) and button labels shrink, then cut with an ellipsis and log it; they never run past their room");
+
+        // What a button may keep whole (L289: the cut was measured inside the painted ornaments, so "10-1" read "1…" and the exchange lost its prices).
+        double M(string t, int p) => Accessibility.ApproxWidth(t, p, true);
+        string BtnLab(string t, double w, double h, bool one, double wrapped, out bool single) { single = false; return TextFit.ButtonLabel(t, w, h, w - 2 * UiLayout.ButtonInset((float)h), one, wrapped, 12, M, ref single); }
+        bool chips = new[] { "10-1", "10-5", "24-6", "Boss" }.All(t => BtnLab(t, 45, 40, true, 0, out _) == t);
+        check(chips && BtnLab("Later", 64, 40, true, 0, out _) == "Later", "button labels: a stage number or short word on a small button is never cut while it fits the plate");
+        check(BtnLab("Mystic\n120 essence", 97, 54, false, 34, out _) == "Mystic\n120 essence" && BtnLab("Radiant Shard\n1500 essence", 97, 54, false, 80, out _).Split('\n').Length == 2,
+            "button labels: a two-line label keeps both lines (the price), cut line by line at worst");
+        string longer = BtnLab("Anmelden und Belohnung abholen", 80, 30, false, 60, out var oneCut);
+        check(oneCut && longer.EndsWith(TextFit.Ellipsis) && M(longer, 12) <= 80 - 2 * TextFit.PlateEdge + 1, "button labels: a label too long for its plate is still cut inside it");
 
         // ---------- hold time and tap targets ----------
         check(Accessibility.Hold(1) == 1f && Accessibility.Hold(0) < 1f && Accessibility.Hold(2) > 1f && roster.Contains("public static float HoldSeconds => Access.HoldSeconds;"),

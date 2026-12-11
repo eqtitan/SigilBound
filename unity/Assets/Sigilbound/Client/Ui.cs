@@ -414,7 +414,7 @@ namespace Sigilbound.Client
             return t;
         }
 
-        public static void ClearStyles() { _styles.Clear(); _kstyles.Clear(); _fit.Clear(); _fitLine.Clear(); _serifOk.Clear(); _btnCut.Clear(); } // after the skin is switched on or off
+        public static void ClearStyles() { _styles.Clear(); _kstyles.Clear(); _fit.Clear(); _fitLine.Clear(); _serifOk.Clear(); _btnCut.Clear(); _btnOne.Clear(); } // after the skin is switched on or off
         public static GUIStyle Style(string key, System.Func<GUIStyle> make)
         {
             if (!_styles.TryGetValue(key, out var s) || s == null) { s = make(); _styles[key] = s; }
@@ -509,24 +509,27 @@ namespace Sigilbound.Client
         }
         // Labels that must stay on one line: a single word (no space or line break), or any label with a tail icon.
         public static bool OneLine(string text, bool tail) => tail || (!string.IsNullOrEmpty(text) && text.IndexOf(' ') < 0 && text.IndexOf('\n') < 0);
-        // The text a button draws once its size is settled: unchanged when it fits (one line, or wrapped within the plate's
-        // height), else one line cut with an ellipsis at px (logged in Cut, like FitLine). oneLine is set when it is cut.
+        // The text a button draws once its size is settled (Core TextFit.ButtonLabel): unchanged when it fits its plate, else cut
+        // with an ellipsis at px (logged in Cut, like FitLine). oneLine is set when it ends up on one line.
         static readonly Dictionary<FitKey, string> _btnCut = new Dictionary<FitKey, string>();
+        static readonly HashSet<FitKey> _btnOne = new HashSet<FitKey>();   // labels that end up on one line
         static string ButtonCut(Rect lr, string text, int px, bool serif, Kind k, ref bool oneLine)
         {
             var key = new FitKey(text, lr.width, lr.height, px, 1 << 24 | (serif ? 1 << 13 : 0) | (k == Kind.Ghost ? 1 << 21 : 0) | (oneLine ? 1 << 25 : 0));
             if (!_btnCut.TryGetValue(key, out var shown))
             {
-                float room = lr.width - 2 * ButtonInset(lr.height, k) + 1, h = lr.height - 8;
+                float room = lr.width - 2 * ButtonInset(lr.height, k);
                 var one = RawLabel(px, null, FontStyle.Bold, TextAnchor.MiddleCenter, false, serif);
                 _gc.text = text;
-                bool fits = text.IndexOf('\n') < 0 && one.CalcSize(_gc).x <= room
-                    || !oneLine && RawLabel(px, null, FontStyle.Bold, TextAnchor.MiddleCenter, true, serif).CalcHeight(_gc, room) <= h + 4;
-                shown = fits ? text : TextFit.Cut(text.Replace('\n', ' '), room, px, (t, p) => { _gc.text = t; return one.CalcSize(_gc).x; });
-                if (_btnCut.Count > 2000) _btnCut.Clear();
+                float wrapped = oneLine ? 0 : RawLabel(px, null, FontStyle.Bold, TextAnchor.MiddleCenter, true, serif).CalcHeight(_gc, Mathf.Max(1, room));
+                bool single = false;
+                shown = TextFit.ButtonLabel(text, lr.width, lr.height, room, oneLine, wrapped, px, (t, p) => { _gc.text = t; return one.CalcSize(_gc).x; }, ref single);
+                if (_btnCut.Count > 2000) { _btnCut.Clear(); _btnOne.Clear(); }
                 _btnCut[key] = shown;
+                if (single) _btnOne.Add(key);
             }
-            if (shown != text) { oneLine = true; if (Cut.Count < 64) Cut.Add(text); }
+            if (_btnOne.Contains(key)) oneLine = true;
+            if (shown != text && Cut.Count < 64) Cut.Add(text.Replace('\n', '/'));
             return shown;
         }
         // The size a one-line label fits its button at (UiLayout.LabelRoom: the sides' inset and any tail icon off),

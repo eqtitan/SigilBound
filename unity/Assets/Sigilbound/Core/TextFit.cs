@@ -47,6 +47,28 @@ namespace Sigilbound.Core
             return Prefix(text, best);
         }
 
+        // A button's label once its size is settled (Ui.ButtonCut; L289): what may stay whole, and how the rest is cut.
+        // room: the width inside the painted frame's ornaments, where a wrapping label wraps. The plate itself is wider: a one-line
+        // label may run over the ornaments up to PlateEdge from the plate's sides (a stage chip is 45 wide with 7 units of room
+        // inside its ornaments: measured against those, "10-1" became "1…"). A label written on two lines keeps its lines:
+        // it stays whole while it fits the plate's height, else each line is cut by itself, so a price is never lost.
+        public const double PlateEdge = 4;
+        public static string ButtonLabel(string text, double plateW, double plateH, double room, bool oneLine, double wrappedH, int px, Func<string, int, double> measure, ref bool cutToOneLine)
+        {
+            bool lines = text.IndexOf('\n') >= 0;
+            double plate = Math.Max(room, plateW - 2 * PlateEdge);
+            if (!lines && measure(text, px) <= (oneLine ? plate : room) + 1) return text;
+            if (!oneLine && wrappedH <= (lines ? plateH + 4 : plateH - 4)) return text;
+            if (lines)
+            {
+                var parts = text.Split('\n');
+                for (int i = 0; i < parts.Length; i++) if (measure(parts[i], px) > room + 0.5) parts[i] = Cut(parts[i], room, px, measure);
+                return string.Join("\n", parts);
+            }
+            cutToOneLine = true;
+            return measure(text, px) <= plate ? text : Cut(text, plate, px, measure);
+        }
+
         // How many characters show (tags excluded).
         public static int Visible(string text)
         {

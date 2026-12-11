@@ -2929,3 +2929,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: anything repeated on every battle bar costs seven times its textures: draw it through Chips. When an SBOVER is only a few over, compare the average of that shot over all 13 shapes with the last stage before calling it noise; a rerun would have hidden this one.
 - Related: L164, L287
 - Evidence: runs 48819063030, 48806449829 and 47595481342 (sigilbound-unity-matrix, SBBUDGET lines); AccessibilityTests (chips)
+
+## L289 - The "cut long labels" rule cut stage numbers and prices off small buttons, and every gate was green
+- Status: solved
+- Systems: ui, ci
+- Symptom: art stage 1 candidate 48819063030: on upright phones every stage button of a ten-plus chapter read "1…", the Essence Exchange lost its prices at all 13 shapes, gear slots, Renown's Earlier/Later and Home's Achievements were cut. CI was green. The art reviewer caught the exchange only; the QA reviewer caught the rest from the SBFIT lines.
+- Cause: Ui.ButtonCut (#175) measured a label against the room inside the painted frame's ornaments (19 units a side on a 40-unit button), where short labels had always run over the ornaments. It also joined a two-line label into one line before cutting it, so the second line (the price) went first. It was tuned on German-length text, not on the small buttons of the normal English tour.
+- Fix: Core/TextFit.ButtonLabel: a one-line label may use the plate up to 4 units from its sides, a two-line label keeps its lines and is cut line by line at worst. Exchange buttons say "Worn", "Mystic", "Radiant" with the price; Market buttons say "Need gold" / "Need essence".
+- Prevention: after a change to a shared text helper, compare the "SBFIT ... cut=" lines of the whole display matrix with the last stage, shape by shape: a label that is newly cut is a fault until someone has looked at it. No gate reads them yet.
+- Related: L166, L287
+- Evidence: run 48819063030 against 48806449829 (sigilbound-unity-matrix, SBFIT lines; 22-matrix-campaign-ch10.png, 04-matrix-summon.png); AccessibilityTests (button labels)

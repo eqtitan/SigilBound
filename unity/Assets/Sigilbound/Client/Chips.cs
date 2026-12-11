@@ -26,7 +26,7 @@ namespace Sigilbound.Client
             if (Event.current.type != EventType.Repaint) return;
             var key = (-1 - (int)icon, Mathf.RoundToInt(size * 8), new Color32Key(fill), new Color32Key(rim), new Color32Key(tint), radius);
             if (!_tex.TryGetValue(key, out var t) || t == null)
-                _tex[key] = t = Make(size, fill, rim, radius, share, (u, v) => { var c = tint; c.a *= Icons.Cover(icon, u, v); return c; }, "chip_" + icon);
+                _tex[key] = t = MakeIcon(size, fill, rim, radius, icon, share, tint);
             GUI.DrawTexture(r, t);
         }
 
@@ -44,9 +44,13 @@ namespace Sigilbound.Client
             }
             var key = (icon.GetInstanceID(), Mathf.RoundToInt(size * 8), new Color32Key(fill), new Color32Key(rim), default(Color32Key), radius);
             if (!_tex.TryGetValue(key, out var t) || t == null)
-                _tex[key] = t = Make(size, fill, rim, radius, share, (u, v) => icon.GetPixelBilinear(u, v), "chip_" + icon.name);
+                _tex[key] = t = Make(size, fill, rim, radius, share, icon.GetPixelBilinear, "chip_" + icon.name);
             GUI.DrawTexture(r, t);
         }
+
+        // Its own method: the lambda's closure would otherwise be allocated on every Draw, not only when a chip is made.
+        static Texture2D MakeIcon(float size, Color fill, Color rim, int radius, Icon icon, float share, Color tint) =>
+            Make(size, fill, rim, radius, share, (u, v) => { var c = tint; c.a *= Icons.Cover(icon, u, v); return c; }, "chip_" + icon);
 
         // glyph(u, v): its colour at 0..1 across the glyph's own square, v up.
         static Texture2D Make(float size, Color fill, Color rim, int radius, float share, Func<float, float, Color> glyph, string name)
