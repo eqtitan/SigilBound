@@ -1991,3 +1991,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: when a bake is meant to CHANGE a colour (irises, a recoloured emblem), open the hue gate on that view only, and verify by counting target-coloured pixels in a render of the installed albedo, not of a scratch file.
 - Related: L196
 - Evidence: claude/regen-b-zephyrine-wip (build_zephyrine.sh, 1e0a7c13)
+
+## L198 - Ashmira's trunk joints followed her S-curve, and laying the spine without the pelvis sank her
+- Status: open
+- Systems: hero-models, character-td, rig-runtime, art-pipeline
+- Symptom: the Mythical's neck folded back and her head dropped between her shoulders in Sword_Attack; ten hand-set test poses all passed. The first fix (trunk on the library's leans) then put 49% of her under the floor in Death01 (21% before).
+- Cause: (1) joints read off cross-sections sit mid-body, so her chest, belly and hair gave spine_01 a 36 degree forward lean and the neck 26 back (measured hip-to-head) where ubc_anims has 3.6 and 14.6; RigExtras re-expresses clips about each rest (the neck fault Nettle had). (2) `_libspine` stood the pelvis bone upright where the library's leans 16.4 degrees, and a pelvis off the reference turns the lying clips' hip drop into the floor (L065).
+- Fix: `_libspine(h, y0, pelvis=16.4)` for Ashmira, y0 chosen so every joint stays inside the body; blenderforge/pose_check.py gates pelvis, trunk and neck leans within 10 degrees before its ten poses; blenderforge/tripo_to_ubc.py copies the library's rest rotations onto a Tripo rig.
+- Prevention: docs/sigilbound/art/TRIPO_RIG_STANDARD.md. Run the alignment gate AND tear_check on the real clips: test poses set by direction cannot see a wrong rest. New rigs pass pelvis=16.4; heroes already built with the upright default keep it until they are re-rigged and checked.
+- Related: L065, L071, L099, L018, L040
+- Evidence: art/ashmira-trunk; tear_check Death01 sunk 49 -> 20; motion_strip Sword_Attack before/after
