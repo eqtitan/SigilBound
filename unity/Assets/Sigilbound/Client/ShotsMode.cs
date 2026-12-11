@@ -410,6 +410,7 @@ namespace Sigilbound.Client
         {
             if (!NoBeatsArg()) yield return BeatTour();
             if (!NoPilotArg()) { yield return PilotTour(); yield return MoveChecks(); }
+            yield return LoadHeights();
             if (!NoCapesArg()) yield return CapeTour();
             if (!NoPuzzleArg()) yield return PuzzleTour();
             yield return FormTour();
@@ -464,6 +465,7 @@ namespace Sigilbound.Client
             LogBudget("battle-mid");
             Battle.End(ScreenId.Home);
 
+            yield return LoadHeights();
             yield return ClipCheckTour();
             ShotLog($"DONE {_shotCount}");
             _watchStop = true;
@@ -1030,6 +1032,38 @@ namespace Sigilbound.Client
         static readonly System.Collections.Generic.HashSet<string> CapeLyingAround = new System.Collections.Generic.HashSet<string> { "ysabeau" };
         static readonly float[] CapeAttackFrac = { 0.3f, 0.5f, 0.75f };
         static readonly float[] CapeDeathFrac = { 0.3f, 0.55f, 0.85f };   // Death01: the fall, then lying on the cape (L043), plus a top view
+
+        // The same hero loaded several times stands at the same height every time (L236: it varied by up to 5 cm, which put lying
+        // heroes' arms and tails under the floor in one build and not in the next). Each load logs "SBHEIGHT <hero> load=<k>
+        // root=<y> pelvis=<y>" (metres above the view's floor, the idle frozen at its first frame); tools/unity-smoke-check.sh
+        // fails a hero whose loads differ by more than 2 mm.
+        static readonly string[] HeightHeroes = { "clemence", "kaija" };
+        const int HeightLoads = 6;
+        IEnumerator LoadHeights()
+        {
+            ShotLog("load heights on");
+            if (Battle.InProgress) Battle.End(ScreenId.Home);
+            foreach (var id in HeightHeroes)
+                for (int k = 0; k < HeightLoads; k++)
+                {
+                    var def = GameData.Hero(id);
+                    var v = CharacterView.Create(new Unit { Template = def, Name = def.Name, El = def.Element, Ally = true, Key = "C0" }, Vector3.zero, 0f, 1f);
+                    float wait = Time.realtimeSinceStartup + 40f;
+                    while (Time.realtimeSinceStartup < wait && v.Hero == null) yield return null;
+                    if (v.Hero == null) ShotLog($"load heights {id}: model did not load");
+                    else
+                    {
+                        yield return new WaitForSecondsRealtime(0.4f);   // past PopIn's settle
+                        var pelvis = BodyShaper.Find(v.Hero.Root.transform, "pelvis");
+                        v.Hero.Pose(v.Hero.Style.Idle != null && v.Hero.Has(v.Hero.Style.Idle) ? v.Hero.Style.Idle : "Idle", 0f);
+                        float floorY = v.transform.position.y;
+                        ShotLog(string.Format(System.Globalization.CultureInfo.InvariantCulture, "SBHEIGHT {0} load={1} root={2:0.0000} pelvis={3:0.0000}",
+                            id, k, v.Hero.Root.transform.position.y - floorY, pelvis != null ? pelvis.position.y - floorY : 0f));
+                    }
+                    Destroy(v.gameObject);
+                    yield return null;
+                }
+        }
 
         IEnumerator CapeTour()
         {

@@ -10,6 +10,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
 using System.Text.Json;
 using Sigilbound.Core;
 
@@ -175,6 +176,13 @@ static class AnimStandardTests
         string cv = File.ReadAllText(Path.Combine(root, "Assets", "Sigilbound", "Client", "CharacterView.cs"));
         check(cv.Contains("Impact.ImpactFor(strike,") && cv.Contains("m.SnapNormalized(imp)") && cv.Contains("while (Holding) yield return null;"),
             "impact: melee strikes wait for the playing clip's contact, snap to it, and the knock-back waits for the stop to end");
+        // Load height (L236): the stand-in's bob must not stay under the real model; the real proof is the tour's SBHEIGHT lines.
+        int lm = cv.IndexOf("IEnumerator LoadModel()", StringComparison.Ordinal), zero = lm < 0 ? -1 : cv.IndexOf("Model.localPosition = Vector3.zero;", lm, StringComparison.Ordinal),
+            set = lm < 0 ? -1 : cv.IndexOf("_model = built;", lm, StringComparison.Ordinal);
+        check(zero > 0 && set > zero, "load height: the stand-in's bob is taken off Model before the real hero takes over");
+        string smk = File.ReadAllText(Path.Combine(root, "..", "tools", "unity-smoke-check.sh"));
+        check(Regex.Matches(sm, @"yield return LoadHeights\(\);").Count == 2 && sm.Contains("\"SBHEIGHT {0} load={1}") && smk.Contains("grep '^SBHEIGHT '"),
+            "load height: full and proof tours load the same heroes several times, and the smoke check fails on a difference over 2 mm");
     }
 
     // ---- the clip file: lengths and forward kinematics of the weapon hands ----

@@ -193,6 +193,9 @@ namespace Sigilbound.Client
             if (this == null) yield break;
             if (built == null) { if (holder) Destroy(holder.gameObject); ShowStandIn(true); yield break; }
             foreach (Transform child in Model) if (child != holder && child != HeadTop) child.gameObject.SetActive(false);
+            // The block stand-in bobs on Model (Update, plus or minus 2.5 cm from a random phase) until the real model is here. Put
+            // Model back on the ground, or the hero keeps whatever height the bob had that frame, up to 5 cm apart per load (L236).
+            Model.localPosition = Vector3.zero;
             StartCoroutine(PopIn(holder));
             _model = built;
             // Face rig (step 154): idle blinks, pained on hits, cheer on victory, eyes shut on death. Null without a rig.
