@@ -2277,7 +2277,87 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L004, L164
 - Evidence: unity/Assets/Sigilbound/Client/OrchardScreen.cs AwakenMythical; App.cs Modal (box placement); stage 17 smoke run 47545352077 matrix/*-land/20-matrix-orchard-mythical.png
 
-## L226 - Capes hung like boards in the run: the hero's own travel never reached the spring chains
+## L226 - A countdown rounded up to whole hours read "24h" for the first hour after the reset, like a timer from the claim
+- Status: solved
+- Systems: ui, tests
+- Symptom: owner's build 715 review: "Tomorrow in 24h" and "resets in 24h" right after claiming, read as 24 h from the claim rather than the real daily reset.
+- Cause: HomeNext.Countdown rounded the minutes up to whole hours (an earlier QA note wanted 59m30s to read "1h"); just after UTC midnight that is 23h+ and showed "24h". The owner's evening is just after UTC midnight, so the bug showed every evening and the test (fixed at 19:20 UTC) never saw it.
+- Fix: hours and minutes, "5h 12m" (minutes rounded up, whole hours drop the minutes); the login and quest lines both use it.
+- Prevention: StageATextTests checks a time just after the reset ("23h 3m") as well as mid-day. A countdown is tested at both ends of its range, not only at one convenient time; a time-zone-dependent display is checked at the owner's local evening.
+- Related: L038
+- Evidence: owner screenshots 809baf90, 1fbf58a1 (build 715); Core/HomeNext.cs Countdown; fix/beta-715-ui
+
+## L227 - Screen-space numbers stayed where they were placed while the camera cut away
+- Status: solved
+- Systems: ui, runtime
+- Symptom: owner's build 715 review: during the Titan's cinematic camera "174 RESIST" and "182 WEAK" floated in empty sky; the units they belonged to were elsewhere on screen.
+- Cause: Vfx places a number once, in screen pixels, from its anchor's projection at hit time; nothing re-projected it, so any camera move (a cinematic cut, the start pull-back) left it behind. Same root as L163's moving bars.
+- Fix: each number keeps its world anchor and follows its projection every frame (Vfx.Follow); while the anchor is off screen or behind the camera it is hidden.
+- Prevention: anything drawn in screen space for a world object keeps the world point and re-projects it each frame, or is cleared on a camera cut. UxRulesTests ux rule 11 checks the follow and the hide.
+- Related: L163
+- Evidence: owner screenshot 21f0cab8 (build 715); Client/Vfx.cs Follow; fix/beta-715-ui
+
+## L228 - A gate measured status words from a different anchor than the one they were placed from
+- Status: solved
+- Systems: ui, runtime
+- Symptom: #121 build (dba2965a) smoke tour at 2000x923: "SBLAYOUT battle-wide ... orphans=1 ... BROKEN", same on battle-numbers-1; nothing on screen looked wrong.
+- Cause: the build 715 word slot places a status word from AY + Lift (two rows up), and placement and KeepOffBars used that anchor, but Vfx.Orphans still measured from the bare AY. A word stacked a row or two up in its slot was past NearUp from AY, so the gate counted it as far from its unit.
+- Fix: Vfx.Orphans measures from AY + Lift. BattleLineTests stacks five words in one slot: none is an orphan from the slot, and some would be from the bare anchor (so the test fails if the measure regresses).
+- Prevention: when a placement rule gains an offset (a slot, a lift, a follow), every checker that measures the same thing (gate counts, reflow, tests) takes the same anchor; grep each call of the rule's check (here NumberLayout.Orphan) when adding one.
+- Related: L163, L227
+- Evidence: run 47464732889 smoke tour; Client/Vfx.cs Orphans; fix/beta-715-ui
+
+## L229 - The edge check and the camera fit measured a unit across, never in depth, so the front hero's hem and ring ran off the bottom
+- Status: solved
+- Systems: ui, runtime
+- Symptom: stage 15 QA (S3-1): in every landscape shape the front-right ally's robe and turn ring were cut at the bottom of the battle screen, while SBLAYOUT logged atEdge=0. TESTER_CHECKLIST said this build "frames them whole".
+- Cause: BattleLine.FramePoints and the client's Extent() took points left and right of the feet and up to the head. The 1.7 m turn ring and a long hem reach toward the camera, which projects lower on screen than the feet, so nothing measured them. Real renderer bounds were used only for Titan allies, and only sideways.
+- Fix: the landscape fit keeps BattleLine.FootDepth (0.75 m; 0.85 squeezed the 4:3 5v5 bars) toward and away from the camera; Extent() widens every unit's box by its renderer bounds across and in depth (capped at TitanReach x width) and by the ring footprint, so atEdge sees what is drawn and the pull-back fixes the rest. BattleLineTests counts the footprint at every landscape shape.
+- Prevention: a screen-edge check measures the drawn thing (renderer bounds, ground decals like rings and shadows) in all three axes, not a nominal box in the screen plane. When a fit gains a margin, re-run the whole display matrix: a wider shot can push bars into each other at 4:3.
+- Related: L039, L163, L228
+- Evidence: stage 15 QA evidence landscape-front-ally-cut-20x9.png / -tablet.png; Core/BattleLine.cs FootDepth; Client/BattleController.Bars.cs Extent; fix/beta-715-ui
+
+## L230 - Re-dating a non-art stage's What's New entries to the merge day failed the clip tour's "names a hero" check
+- Status: open
+- Systems: tests, docs, qa
+- Symptom: stacking #124 into #121 for stage 16, I moved both new entries to 2026-12-05 (the merge-date rule in Changelog.txt). The suite then failed "cliptour: the newest What's New entries name at least one hero today".
+- Cause: ClipTour.Newest takes entries within WindowDays (1) of the top date (L128). Stage 16 is non-art UI and names no hero; with the top date at 12-05 the 12-03 entries that name heroes fell out of the window. TearCheckTests requires the real changelog's newest entries to name a hero, so the check depends on today's content, not on code.
+- Fix: for now, kept the stage 16 entries at 2026-12-04, where the window still reaches the 12-03 hero lines. Suite passes.
+- Prevention: a non-art stage that re-dates its entries will hit this. Either let the check pass when the newest entries name no hero (the tour then has nothing to measure, which is correct for a UI stage), or skip re-dating. Decide before the next non-art stage merges.
+- Related: L128, L013
+- Evidence: fix/beta-715-ui 8d2c6180 to 4b032d9a; unity/Tests~/TearCheckTests.cs line 121
+
+## L231 - The edge count was recorded before the camera's correction step, so a shot caught a hero at the edge
+- Status: solved
+- Systems: ui, runtime, qa
+- Symptom: stage 16 candidate 47496590634: SBLAYOUT battle-wide atEdge=1 BROKEN at pulled=0.36 m (2000x923) and matrix-battle-10-6-late atEdge=1 at 1.08 m (1080x2520). The shots right after it in the same fight showed atEdge=0 with a larger pull.
+- Cause: with real renderer bounds (L229) a cape or weapon swinging past the side starts an edge mid-fight. The camera stepped back 0.12 m once per measure (4 a second), and the report kept the count from before that step until the next measure, so the edge stayed on screen and in the report for up to a second per step.
+- Fix: on a measuring frame the camera steps back and re-measures until every unit at its spot is clear (up to MaxPull, PullStepsPerMeasure), and atEdge is the count after the correction (BattleController.Bars.cs EdgeCount). BattleLineTests checks the loop.
+- Prevention: a gate that measures a condition the game corrects must measure after the correction in the same frame, or it reports the transient. A per-frame correction that runs at the measuring rate leaves the fault visible for that long.
+- Related: L163, L228, L229
+- Evidence: run 47496590634 smoke log SBLAYOUT lines; Client/BattleController.Bars.cs Measure; fix/beta-715-ui
+
+## L232 - A 14-unit tolerance hid a quests card that was always 11 units short; tightening it cut the fifth row in half
+- Status: solved
+- Systems: ui, tests
+- Symptom: stage 16 art r2 B1: on Home at every wide shape the Daily Quests card cut "Finish all daily quests" in half (reward line and the plate's bottom edge). Build 848 drew it whole.
+- Cause: UiLayout.QuestsH added 6 units under the rows for the frame, but the big painted card frame (76 units a side, half scale) ends its content 17.1 units above the card's bottom, so the list was 11 short of five rows. The old `contentH > list.height + 14` let that through (rows drawn past the content, on the frame band); the build 715 fix tightened it to +0.5, so the list scrolled and clipped the fifth row.
+- Fix: QuestsH reserves QuestCardBottom (18) and UxRulesTests measures the list against UiLayout.FrameContent with the real "card" border from skin.txt at six widths. The compact column keeps its shorter, scrolling card (accepted in 848).
+- Prevention: when a tolerance is tightened, find what it was hiding first: measure the content box against the painted frame's real inset (FrameContent with skin.txt borders), not a hand-picked pad.
+- Related: L028, L228
+- Evidence: stage16-art-r2.md B1; matrix/phone-s26-land/01-matrix-home.png; Core/UiLayout.cs QuestsH; unity/Tests~/UxRulesTests.cs
+
+## L233 - A staged shot was measured on top of leftovers: boss-heal-staged went over the renderer budget
+- Status: solved
+- Systems: ci
+- Symptom: the stage 16 candidate (run 47587706038) failed layout-tours SBOVER: boss-heal-staged renderers=214 over High's 200. Main's real heal shot had 128.
+- Cause: no real team heal came within 45 s, so the tour staged one while 3 numbers from earlier hits were still up (liveNumbers=9). Each floating number is about 6 TextMesh renderers (main, shadow, 4 outline copies).
+- Fix: the tour waits up to 8 s for the numbers to clear, clears the rest (Vfx.ClearNumbers), then stages the heal. PerfBudgetTests checks the order.
+- Prevention: a staged shot starts from a clean screen (like the boss shot's wait), so its budget line counts only what it stages. Floating numbers are about 6 renderers each: count them when sizing a shot.
+- Related: L001
+- Evidence: unity/Assets/Sigilbound/Client/ShotsMode.cs (boss-heal), Vfx.cs ClearNumbers; layout shots.log of run 47587706038
+
+## L234 - Capes hung like boards in the run: the hero's own travel never reached the spring chains
 - Status: solved
 - Systems: rig-runtime, hero-models, character-td, tests
 - Symptom: gear physics audit (2026-12-05): in a live sweep of all 26 chained heroes every cape swung only 6-7 cm in Jog and barely moved on a hit, though the hero crosses the lane at 2.6 m/s and is pushed 0.2-0.34 m back by a hit. Spinning the hero on the hero page did not swing the cloth either.
@@ -2287,7 +2367,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L039, L042, L043
 - Evidence: docs/sigilbound/art/GEAR_PHYSICS.md 5.1; shared notes gear-physics/batch1/wick_inertia_sheet_side.jpg (before/after); Core/SpringSolver.cs Carry; Client/SpringBones.cs
 
-## L227 - A tail that curls up off the floor flipped in the floor band, and stood out of the lying body without it
+## L235 - A tail that curls up off the floor flipped in the floor band, and stood out of the lying body without it
 - Status: solved
 - Systems: rig-runtime, hero-models, character-td
 - Symptom: gear batch 1, Vorgrim's long tail (rig tail_01..06 turned into Tail chain sb_30). With FloorBand (as Talvo's flat tail, which passed) the tail snapped between curled and flattened every few frames in the idle, with a straight bar sticking out of the hip (reviewer FAIL 1). With the plain ground the idle was steady, but in Death01 the curled rest stood up as a stiff hook over his lying body (reviewer FAIL 2). Reverted to the old timer sway.
@@ -2297,7 +2377,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L043, L039, L133
 - Evidence: shared notes gear-physics/batch1/vorgrim_sheet_back.jpg, vorgrim_sheet_side_l.jpg; unity/Tools~/models/physics/overrides.json vorgrim
 
-## L228 - Wing ribs left behind again: two wings, and the ribs were outside the classifier's wing part
+## L236 - Wing ribs left behind again: two wings, and the ribs were outside the classifier's wing part
 - Status: solved
 - Systems: hero-models, character-td, tooling
 - Symptom: gear batch 1, Kaelith's ragged wings on soft-wing chains: in the first live sweep thin lines stuck out of both wings in Walk, Hit_Chest and Interact (L126's fault on a new hero).
@@ -2307,37 +2387,37 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L126, L040, L100
 - Evidence: unity/Tools~/blenderforge/physics_rig.py wing(); shared notes gear-physics/batch1/kaelith_sheet_back.jpg
 
-## L229 - Kaelith's lying wings looked flat in the offline preview and vanished under the floor in the game
+## L237 - Kaelith's lying wings looked flat in the offline preview and vanished under the floor in the game
 - Status: open
 - Systems: character-td, rig-runtime, tooling
 - Symptom: real build 47519730666 (task=proof, live gear frames): with LieHeight her wings were meant to lie flat on the floor when she lies. The reviewer saw only the two pink leading-edge spars beside her arms; the membranes were gone, even in the 70-degree top view. gear_sim.mjs, running the same solver and settings, shows both membranes flat and visible beside her. The membranes are closed thin solids (faces both ways), so back-face culling does not explain it, and the arena ground is flat (TerrainHeight 0) at the hero's spot.
 - Cause: not found. The preview and the game disagree for this pose; candidates are the order of clips before Death01 (the game's gear pass plays idle, run, strike, hit, then Death01 with a crossfade), the blend between the anchor and the chain in the wing's first 35% (anchor-rigid vertices follow the lying spine under the back), or the holder's floor versus the arena floor.
 - Fix: none yet. Kaelith is held out of the owner batch (overrides.json HELD). Next: pose Death01's end in the editor, orbit (L100), and log the wing vertices' heights against the floor.
 - Prevention: the offline preview is a candidate finder for lying poses, not proof: for any change to how gear lies on the floor, the batch is not done until a real-build top view of the lying pose shows it (the gear pass's death-2-top frame).
-- Related: L100, L227, L043
+- Related: L100, L235, L043
 - Evidence: shared notes gear-physics/owner-47519730666/frames/*-gear-kaelith-death-2-top.jpg; scratchpad kl2/end.jpg (preview)
 
-## L230 - Two reviews passed capes that sat 3-8 cm inside the legs: nobody looked at the kneel
+## L238 - Two reviews passed capes that sat 3-8 cm inside the legs: nobody looked at the kneel
 - Status: open
 - Systems: character-td, rig-runtime, tests, ci
 - Symptom: gear batch B gave 18 capes gravity so they hang in the idle (the values that had passed on Ulfgar and Lucan). An offline reviewer passed all 18 and a real-build reviewer failed only Ottavia (thigh through the cape in Spear_Thrust). A measure written afterwards showed every one of the 18 with cape cloth 3-8 cm inside the legs in Hit_Kneel and Defeat_Slump, and several in hit and cast clips, where the shipped settings had none.
 - Cause: the review sets were idle, run and death (offline) and the 13 live frames of the gear pass (real build): no kneel, no slump. A cape with no gravity stands off the legs; a hanging cape drapes onto bent legs, and 12 cm calf colliders with 3 bones per chain let the cloth between the joints through. The builder (me) also told the lead "12 heroes are clean inside the rest rule" from a sweep that had only tested six; the full table showed four.
 - Fix: none shipped; the 18 capes stay on the shipped settings. A sweep of 13 settings x 18 heroes over every clip each plays found recipe W (Gravity 1, MaxAngle 16, ThighR 0.22, CalfR 0.24, FootR 0.15) with 0 cloth in the legs, but a fresh reviewer on every clip type failed all 18: the wide colliders push the cape into a tent when the hero kneels, lies or stands with the legs together. Optimising the one number had traded a fault the number sees for one it does not. Kept: `cape_legs.mjs --check` in the checks job with lines from the shipped settings, so a later cape change cannot push cloth into the legs unnoticed.
 - Prevention: a settings change is reviewed on EVERY clip type the hero plays (kneel, slump, hit, strike, cast as well as idle, run, death), front and back; and a fault two reviews can miss gets a number and a gate. A number that reaches 0 still goes to a reviewer: it only sees what it measures. State a count only from the full table, never from a sample.
-- Related: L226, L227, L008, L039
+- Related: L234, L235, L008, L039
 - Evidence: real build 47547009207; docs/sigilbound/art/cape_legs_baseline.txt; unity/Tools~/models/cape_legs.mjs
 
-## L231 - Leg padding cannot keep a long cape out of a lunging leg: the fix is in the model
+## L239 - Leg padding cannot keep a long cape out of a lunging leg: the fix is in the model
 - Status: open
 - Systems: character-td, rig-runtime
 - Symptom: Ottavia's leg shows through her cape in Spear_Thrust and Ult_DashStrike. Rebuilt cape chains (7 strands x 4 joints) with 4.5 cm of leg padding gave 0 cloth in the legs offline, but the cape became a bell, and a dome when she slumps. A middle setting (1.5 cm padding) only partly helped: an independent reviewer still saw the leg in frame 5 of both clips, plus a mild A-line flare and a new raised hem shelf in Defeat_Slump. FAIL.
 - Cause: a single cape panel spans both legs. When one leg swings forward, padding that pushes the cloth clear also holds the cloth off the body in every other pose. No padding value is both clear in the lunge and flat when kneeling or lying.
 - Fix: none in settings. Ottavia stays on the shipped settings. A split or slit cape at the back of each leg goes to her remodel, and Clemence goes to must-fix with the same note (GEAR_PHYSICS.md section 9). Separately, upright-only gravity (GravityFrom/GravityFull) fixed the stiff standing fan on six capes and passed real build 47573480805, because it changes only the standing pose.
 - Prevention: before tuning colliders for a cape-in-leg fault, check whether the cape is one panel across both legs in a lunge. If it is, send it to the model queue instead of sweeping padding. A spring change should touch only the pose it is meant to fix (gate it by pose, as upright gravity does).
-- Related: L230, L039, L008
+- Related: L238, L039, L008
 - Evidence: real builds 47573480805 and 47563134242; side-session notes gear-physics/ottavia-middle and gearC-real; docs/sigilbound/art/GEAR_PHYSICS.md section 9
 
-## L232 - Cloth cannot follow a body that drops or spins faster than its springs, whatever the settings
+## L240 - Cloth cannot follow a body that drops or spins faster than its springs, whatever the settings
 - Status: solved
 - Systems: rig-runtime, character-td
 - Symptom: capes that moved well reared 0.7 m over the back for half a second when a hero fell face down (Ulfgar, Defeat_Slump), and Stormbearer's body cut through his cape in Tempest. Sweeps of stiffness, drag, gravity and inertia only traded the fault for cloth in the legs.
@@ -2347,7 +2427,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L039
 - Evidence: real build 48716194263; side-session notes gear-physics/ulfgar-cape-rebuild and stormbearer-6x6; Tests~/SpringTests.cs 6f, 6h
 
-## L233 - A flail skinned to the hand is a pole: chains and balls need spring bones, and links turned to interlock
+## L241 - A flail skinned to the hand is a pole: chains and balls need spring bones, and links turned to interlock
 - Status: open
 - Systems: hero-models, rig-runtime, character-td
 - Symptom: Bastian's ball and chain stuck out straight from his fist in every clip, the links hung apart in the air, and the ball was held up when he lay down (real build 47595434768). On spring bones the ball then never stopped sliding on the floor.
@@ -2357,7 +2437,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L039
 - Evidence: side-session notes gear-physics/bastian-flail; claude/gear-bastian-chain 612591af
 
-## L234 - A cloth rule that switches on and off makes the cloth twitch: ease every push, and test that it comes to rest
+## L242 - A cloth rule that switches on and off makes the cloth twitch: ease every push, and test that it comes to rest
 - Status: open
 - Systems: rig-runtime, character-td
 - Symptom: full-ring gowns (Seraphine, Kaelith) kept the legs inside, but the skirt jumped up to 20 cm for one frame, every 5 frames in a kneel and all through an idle. Two reviews of contact sheets passed it.

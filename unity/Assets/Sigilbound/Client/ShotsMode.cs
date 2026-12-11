@@ -293,9 +293,20 @@ namespace Sigilbound.Client
             foreach (var (c, st, label) in new[] { (1, 0, "story-mill-1"), (1, 5, "story-mill-6"), (14, 5, "story-storm-6"), (5, 5, "story-glass-6"), (6, 5, "story-crown-6"), (4, 5, "story-bell-6"), (10, 5, "story-light-6") })
             {
                 CloseModal(); Go(ScreenId.Home); yield return new WaitForSecondsRealtime(0.5f);
-                G.S.settings.auto = false;
+                G.S.settings.auto = false; int keepSpeed = G.S.settings.speed; G.S.settings.speed = 1;
                 Battle.Begin(BattleSpec.ForStage(c * GameData.StagesPerChapter + st));
-                yield return new WaitForSecondsRealtime(st == GameData.StagesPerChapter - 1 ? 3.2f : 2.5f); // boss stages: after the lair reveal
+                // The scene in battle, never the results screen: at the tour's 3x a level-2 team fell to a chapter boss inside the
+                // wait, and the shot caught Defeat (stage 16 candidate 47550278111: story-storm-6 and story-light-6 setpass 227 and
+                // 226, the results modal over the scene; stage 17's run caught the same scenes mid-fight at 114 and 134).
+                float storyUntil = Time.realtimeSinceStartup + (st == GameData.StagesPerChapter - 1 ? 3.2f : 2.5f); // boss stages: after the lair reveal
+                while (Time.realtimeSinceStartup < storyUntil)
+                {
+                    var storyCore = Battle.Engine;
+                    if (storyCore != null) foreach (var a in storyCore.Allies) if (a.Alive && a.Hp < a.MaxHp) a.Hp = a.MaxHp;   // nothing is saved
+                    yield return null;
+                }
+                G.S.settings.speed = keepSpeed;
+                ShotLog($"SBSTORY {label} inProgress={Battle.InProgress} modal={ModalOpen}");
                 ShotLog($"story {GameData.Chapters[c]} stage {st + 1}: {StoryScenes.Of(c, st)?.Name}");
                 yield return Shot(label);
                 LogBudget(label);
@@ -591,6 +602,24 @@ namespace Sigilbound.Client
             for (int tab = 1; tab <= 2; tab++) { _questsTab = tab; _scroll = Vector2.zero; Go(ScreenId.Quests); yield return new WaitForSecondsRealtime(0.4f); yield return Snap(tab == 1 ? "quests-weekly" : "quests-monthly"); }
             _questsTab = 0;
             G.ClaimCalendar(); Go(ScreenId.Calendar); yield return new WaitForSecondsRealtime(0.4f); yield return Snap("calendar-claimed");
+            // Stage 16 items with no shot before (art review r2): the daily quest plates in every state on Home (Done, Claim, in
+            // progress), the reward banner right after a claim, and the one-line "all done" card with its real countdown.
+            {
+                int keepTab = _homeTab; _homeTab = 1;   // portrait shows the quests under the Quests tab
+                G.EnsureDaily(); var d = G.S.daily;
+                d.win = 5; d.cWin = true; d.summon = 3; d.cSummon = false; d.upgrade = 1; d.cUpgrade = false; d.titan = 0; d.cTitan = false; d.cAll = false;
+                Go(ScreenId.Home); yield return new WaitForSecondsRealtime(0.4f);
+                yield return Snap("home-quest-plates");
+                var rw = G.ClaimQuest("summon");
+                if (rw != null) RewardToast("Quest complete: " + rw, rw, new Rect(Ui.W / 2 - 40, Ui.H / 2, 80, 40));
+                yield return new WaitForSecondsRealtime(0.3f);
+                yield return Snap("home-reward-banner");
+                d.upgrade = 3; d.titan = 1; d.cUpgrade = d.cTitan = d.cAll = true;
+                yield return new WaitForSecondsRealtime(RewardSecs);   // the banner gone
+                yield return Snap("home-quests-done");
+                ShotLog($"SBQUESTS {shape} done-line=\"{HomeNext.QuestsDoneLine(G.Now())}\"");
+                _homeTab = keepTab;
+            }
             foreach (var s in new[] { ScreenId.Titan, ScreenId.Dungeon })
             {
                 Go(ScreenId.Trials); Go(s); yield return new WaitForSecondsRealtime(0.4f);
@@ -985,7 +1014,7 @@ namespace Sigilbound.Client
             // Gear pass (docs/sigilbound/art/GEAR_PHYSICS.md 7): the heroes a build was asked to clip-check (-sbClipHeroes) that
             // carry spring chains get the same live frames, named gear-<hero>-<state> with SBGEAR lines (information: the
             // cape gates read SBCAPE only), and in the run the hero really travels at the battle's run-in speed, so the frames
-            // show world inertia (L226). The clip tour's frozen poses cannot judge springs (L126).
+            // show world inertia (L234). The clip tour's frozen poses cannot judge springs (L126).
             var gearIds = new System.Collections.Generic.List<string>();
             foreach (var a in Environment.GetCommandLineArgs())
                 if (a.StartsWith("-sbClipHeroes=", StringComparison.Ordinal)) gearIds.AddRange(a.Substring(14).Split(',').Where(x => x.Length > 0));
@@ -1948,7 +1977,16 @@ namespace Sigilbound.Client
                     if (Vfx.I != null && Vfx.I.LiveHeals >= 2) { healSeen = true; break; }
                     yield return null;
                 }
-                if (!healSeen && Battle.InProgress) Battle.StageHeals();   // no real team heal came: staged through the same path
+                if (!healSeen && Battle.InProgress)
+                {
+                    // No real team heal came: staged through the same path, once the hits' numbers have cleared (as the boss shot waits),
+                    // so the shot holds the staged heal alone. Leftover numbers on top of it (9 live, about 6 text renderers each) put the
+                    // stage 16 candidate's boss-heal-staged at 214 renderers against High's 200 (SBOVER); main's real heal had 3 (128).
+                    float clear = Time.realtimeSinceStartup + 8f;
+                    while (Battle.InProgress && Vfx.I != null && Vfx.I.LiveNumbers > 0 && Time.realtimeSinceStartup < clear) yield return null;
+                    if (Vfx.I != null) Vfx.I.ClearNumbers();   // still busy after 8 s: the fight keeps hitting
+                    if (Battle.InProgress) Battle.StageHeals();
+                }
                 yield return new WaitForSecondsRealtime(0.2f);
                 ShotLog($"SBLAYOUT boss-heal {(healSeen ? "a real team heal is on screen" : "STAGED team heal (no real one within 45 s)")}");
                 yield return ShotNow(healSeen ? "boss-heal" : "boss-heal-staged"); LogLayout(healSeen ? "boss-heal" : "boss-heal-staged");
@@ -1987,6 +2025,12 @@ namespace Sigilbound.Client
                 var ob = G.BestOf(BestTimes.Orchard(9));
                 ShotLog($"SBRESULTS orchard-10 won={(ocore != null && ocore.Result == BattleResult.Victory)} best={(ob != null ? BestTimes.Clock(ob.Seconds) : "none")} v={G.S.v} modal={ModalOpen}");
                 yield return Shot("results-orchard");
+                // Auto Climb switched on at the results (stage 16 item with no shot before): the Climb switch lit, Replay off.
+                bool keepClimb = G.S.settings.autoClimb, keepReplay = G.S.settings.autoReplay, keepAuto = G.S.settings.auto;
+                AutoClimb.SetClimb(G.S.settings, true); yield return new WaitForSecondsRealtime(0.5f);
+                ShotLog($"SBCLIMB results climb={G.S.settings.autoClimb} replay={G.S.settings.autoReplay} auto={G.S.settings.auto}");
+                yield return Shot("results-climb-on");
+                G.S.settings.autoClimb = keepClimb; G.S.settings.autoReplay = keepReplay; G.S.settings.auto = keepAuto;
                 Battle.StageClimbEnd(); yield return new WaitForSecondsRealtime(0.6f);
                 yield return Shot("climb-summary-end");
                 Battle.End(ScreenId.Home); yield return new WaitForSecondsRealtime(1f);

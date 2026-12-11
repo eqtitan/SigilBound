@@ -256,7 +256,7 @@ namespace Sigilbound.Core
                 // joint-radius height, heading as the animation alone would point it (steady across neighbouring chains; the
                 // simulated parents' bends made headings swing and the sheet tear), and meets only the floor - not the limbs
                 // lying on it. A cape under a hero on its back then lies on the floor instead of 0.5 m inside it.
-                // LieHeight (gear batch 2, L227): a part that curls up off the floor at rest (a long curled tail) has joints
+                // LieHeight (gear batch 2, L235): a part that curls up off the floor at rest (a long curled tail) has joints
                 // right at the band, so the band alone flipped it curled/flat in the idle, and without the band the curl stood
                 // up out of a lying body. With LieHeight the floor rule is off while the chain root is above it (the hero
                 // stands: the curl keeps its shape on the plain ground) and holds for the WHOLE chain once the root is below it
@@ -274,14 +274,14 @@ namespace Sigilbound.Core
                         restDir = (hz * (1f / hl) * (float)Math.Sqrt(1f - sy * sy) + new SVec(0, sy, 0)) * L;
                     }
                 }
-                // LieHeight without a FloorBand (wings, L229): while the hero lies the chain goes straight to its animated rest and
+                // LieHeight without a FloorBand (wings, L237): while the hero lies the chain goes straight to its animated rest and
                 // holds it, with no swing limit and no colliders - the part lies exactly as it did before it had chains. Laying a
                 // wing flat needs a heading, and a wing that points almost straight into the floor has none worth trusting: the
                 // game and the preview disagreed on which side its membrane fell (real build 47519730666).
                 bool hold = lie && band <= 0f && !kinematic && _started;
                 if (hold)
                 {
-                    var eased = head + restDir;   // snap: the clip tour measures two frames after a jump, an ease read as a wrong pose (L229)
+                    var eased = head + restDir;   // snap: the clip tour measures two frames after a jump, an ease read as a wrong pose (L237)
                     eased = head + (eased - head).Normalized * L;
                     _prev[i] = eased; _cur[i] = eased;
                     var qh = (SQuat.FromTo(boneDir, eased - head) * restR).Normalized;
