@@ -1,7 +1,7 @@
 """Shared DSP for the scene audio pass (scene_audio.py): decode/encode through Blender's audaspace (aud), BS.1770-4
 loudness, 4x true peak, loop-seam and click detectors, a harshness measure, circular (loop-safe) FFT filtering, a
 true-peak limiter and an equal-power loop maker. numpy only, so it runs inside Blender's own Python on the studio laptop
-(ffmpeg and a system Python are not installed there, L164). Everything treats a loop as circular: filtering and limiting
+(ffmpeg and a system Python are not installed there, L234). Everything treats a loop as circular: filtering and limiting
 wrap around the end, so a seamless loop stays seamless.
 """
 import math, os, hashlib

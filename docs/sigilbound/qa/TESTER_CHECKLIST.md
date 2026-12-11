@@ -3,7 +3,7 @@
 Install or update from the usual link:
 https://github.com/eqtitan/SigilBound/releases/download/unity-latest/Sigilbound-Unity.apk
 (Android may ask to allow installs from this source. After the first install the game offers updates itself.)
-This checklist is for **the build after 669** (v0.22.0): stage 12, the new battle view, the clearer Home and best times. Quote the build number from Settings. The version number hasn't changed for a while, so please quote the build number.
+This checklist is for **the stage 13 build** (after build 858, v0.22.0): the login calendar with milestone heroes, Renown and weekly and monthly quests. Quote the build number from Settings. The version number hasn't changed for a while, so please quote the build number.
 
 Please send back: your phone model, what you tried, and anything that looked wrong, felt slow or sounded off.
 A screenshot helps a lot. Settings → Send feedback also copies a report with your device and recent errors.
@@ -16,9 +16,30 @@ A screenshot helps a lot. Settings → Send feedback also copies a report with y
 > just uninstall the old app.
 
 ## 1. New in this build (please check these first)
+- [ ] **Login calendar:** on your first visit to Home each day, the calendar opens by itself (once a day, only if today's
+      reward is waiting). Is today's cell clear? Claim it: does the reward arrive? Reopen it from the Login card: it should
+      say "Claimed · come back tomorrow".
+- [ ] Your day number should count the days you've logged in, not a streak. Skip a day: you continue where you left off.
+- [ ] **Milestone heroes:** Selene on day 7, Lucan on day 30, then Seraphine, Ulfgar and Azura on days 60, 90, 120. If you
+      had already logged in 7+ or 30+ days, did a "Login calendar" note tell you those heroes joined, and are they in
+      your hero list exactly once?
+- [ ] **Renown:** your level sits left of your gold at the top. A red number means a reward is ready. Tap it: the Renown
+      screen shows your bar, rewards every 5 levels (Claim works once) and how to earn more.
+- [ ] **Quests:** tap the Quests title on Home (portrait: the Quests button). Daily, Weekly and Monthly tabs: does each
+      say when it resets, and do the numbers go up as you play (wins, summons, gear upgrades, Titan, dungeons, arena,
+      rank-ups)? Claim one: it should not be claimable again.
+- [ ] Is anything cut off on these screens? Especially on tablets and in landscape: the Login card's second line and
+      the calendar's "Day 30 hero · In N days". On a phone held upright, can you see your level and every currency in
+      the top bar?
+- [ ] Please **don't** change your phone's date to test the calendar. Moving it forward doesn't give extra days, and if
+      your clock was ever wrong and is now right again, the calendar should carry on from today (tell us if it says
+      "come back tomorrow" for more than a day).
+- [ ] On every screen, do the gold buttons and frames line up with their words? Tap a button on its gold plate: does it
+      respond?
 - [ ] **Battles** now show both teams in a line from your team's side. Is every hero fully on screen, in portrait and
       landscape, feet and sides included? (Build 669 cut the front hero at the bottom in landscape and the outer heroes at the
-      sides in portrait; this build frames them whole.)
+      sides in portrait. Stage 15 still cut the front-right hero's robe and turn ring at the bottom in landscape; this build
+      frames the ground under the front hero too. Tell us if any hero's feet, hem or ring is still cut off.)
 - [ ] One slim bar over each head: can you read level, health, turn meter and effects? Is it ever on top of a hero?
 - [ ] The glowing ring under a hero shows whose turn it is. Easy to follow without the old turn bar?
 - [ ] **Pause** (top left) now holds Status effects, Replay, Auto Climb and Leave battle. Does each one work with one tap?
@@ -32,6 +53,18 @@ A screenshot helps a lot. Settings → Send feedback also copies a report with y
       the Titan, Hard mode, dungeons, arena). Does it point somewhere sensible for you? In portrait, can you see your whole team?
 - [ ] Claim all daily quests: does the card fold to "All done · resets in …"? Claim your login: does it count down to
       tomorrow's reward?
+- [ ] **Daily quest plates:** on Home every quest shows a painted plate: gold "Claim" when ready, a darker plate with
+      "2/5" while in progress, dimmed with a check when done. Are all five rows whole in landscape (none cut in half)?
+- [ ] **Countdowns:** "Resets in" and "Tomorrow in" show real time left, like "5h 12m". Do they match your clock and tick down?
+- [ ] **Reward banner:** claim a quest or achievement. Does a small banner appear under your currencies, coins fly to your
+      gold and the number count up? It should never cover a button.
+- [ ] **Boss skull:** in a boss fight (and against the Titan) the boss's level badge shows a bone skull instead of its
+      level. Press and hold it: does it say "Boss · level N"? Normal enemies still show their level.
+- [ ] **Shields:** a shielded unit's health bar shows a light segment as wide as the shield. Does it shrink as the shield
+      takes hits, and does holding the bar say the shield's value?
+- [ ] **Auto Climb:** after a win, turn on Climb. Does the next stage start by itself, and does the Climb Summary list
+      everything you earned (in the Ember Orchard including Mythical Seeds)? At stage 100 with your 100th Seed it should say
+      "Awaken Ashmira", not "Reached the end".
 - [ ] Tap a currency at the top: does it say what it is and where to get more? Press and hold an element, status icon,
       enemy intent icon or the BOSS badge: does a hint appear?
 - [ ] The Trials tab shows a small dot when tries are waiting, and red only when there's a reward to claim.
