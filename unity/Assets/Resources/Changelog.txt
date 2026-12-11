@@ -5,6 +5,13 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-10 | Heroes in a better light
+change: Hero shading: gold trim shines like metal, dark armour catches the light, faces look warmer and shadows keep their colour.
+fix: Hero textures no longer blur in bands as heroes move, and fine detail stops sparkling at battle distance.
+new: The hero page shows your hero bigger, lit like a portrait in front of a soft studio backdrop, at any time of day. Tap Close-up to see their face and armour up close.
+change: Dark-clad heroes like Vex stand out better: their darkest colours are a little lighter and their edges catch more light.
+new: Leave a hero alone on their page for a few seconds and they slowly turn so you can see every side.
+
 ## 2026-12-05 | Home and battle polish
 fix: Daily quest buttons keep their painted frame: gold to claim, darker while in progress, dimmed with a check once done. The list scrolls instead of cutting off the last quest.
 fix: "Resets in" and "Tomorrow in" now count down to the real daily reset, like "5h 12m".

@@ -906,12 +906,41 @@ namespace Sigilbound.Client
             if (!_lowDetail && m.GetTexture("_BumpMap") != null) m.EnableKeyword("_NORMALMAP"); else m.DisableKeyword("_NORMALMAP");
         }
 
+        // Heroes whose metal map marks their real gold (Resources/GoldMapped.txt, one hero id per line, '#' comments): the shader's
+        // "saturated yellow is gold" guess is switched off for them, so yellow cloth stays cloth (Aurelia's cape read as glossy
+        // metal because the guess cannot tell her cape from her trim). Everyone else keeps the guess.
+        static HashSet<string> _goldMapped;
+        public static HashSet<string> ParseIdList(string text)
+        {
+            var ids = new HashSet<string>(StringComparer.Ordinal);
+            if (string.IsNullOrEmpty(text)) return ids;
+            foreach (var raw in text.Split((char)10))
+            {
+                int hash = raw.IndexOf('#');
+                var line = (hash >= 0 ? raw.Substring(0, hash) : raw).Trim();
+                if (line.Length > 0) ids.Add(line);
+            }
+            return ids;
+        }
+        static bool GoldMapped(string id)
+        {
+            if (_goldMapped == null) { var t = Resources.Load<TextAsset>("GoldMapped"); _goldMapped = ParseIdList(t != null ? t.text : null); }
+            return _goldMapped.Contains(id);
+        }
+
+        // Heroes whose dark paint keeps the look it had before the hero shading upgrade (shader _DarkLift: 0 = no lift, no steel
+        // look, no plate light). Their dark cloth is painted in uneven patches that black hid; lifted, it read as blotches up close
+        // (reviewer, runs 48842637376 and 48860429318: Morwenna's dress, Aurelia's leggings; L244). Repainting is the real fix.
+        internal static readonly Dictionary<string, float> DarkLiftOf = new Dictionary<string, float> { ["morwenna"] = 0f, ["aurelia"] = 0f };
+
         static Material HdMaterial(string id, Texture2D alb, Texture2D nrm, Texture2D maskTex, Element el, bool hollow, bool titan = false, Texture2D aoTex = null)
         {
             var sh = Shader.Find("Sigilbound/CharacterPainted");
             var tmpl = Resources.Load<Material>("SigilMaterials/HeroPainted");
             Material mat = tmpl != null ? new Material(tmpl) : sh != null ? new Material(sh) : new Material(Materials.Lit(Color.white, 0, 0.3f));
             mat.name = "HD_" + id;
+            if (mat.HasProperty("_GoldGuess")) mat.SetFloat("_GoldGuess", GoldMapped(id) ? 0f : 1f);
+            if (!titan && DarkLiftOf.TryGetValue(id, out var darkLift) && mat.HasProperty("_DarkLift")) mat.SetFloat("_DarkLift", darkLift);
             if (mat.HasProperty("_BaseMap")) mat.SetTexture("_BaseMap", alb);
             mat.mainTexture = alb;
             if (nrm != null && mat.HasProperty("_BumpMap")) { mat.SetTexture("_BumpMap", nrm); mat.EnableKeyword("_NORMALMAP"); }
@@ -1164,6 +1193,10 @@ namespace Sigilbound.Client
             else if (task != null && task.Result != null) t = task.Result.texture;
             if (t == null && ++_ktxFails <= 3) Debug.LogWarning("Sigilbound: KTX2 transcoding failed on this device");
             if (t != null) t.wrapMode = TextureWrapMode.Repeat;
+            // Shading upgrade (2026-12-04): new textures come up bilinear, which snaps between mip levels (a visible band
+            // across a hero walking toward the camera). Trilinear blends them; the albedo also gets 2x anisotropic for
+            // the battle camera's slanted view of shoulders and heads. Costs a few GPU cycles per hero pixel, no memory.
+            if (t != null) { t.filterMode = FilterMode.Trilinear; t.anisoLevel = linear ? 1 : 2; }
             mainMs(ctx.Ms);
             done(t);
 #else

@@ -44,6 +44,7 @@ namespace UnityEngine.Rendering.Universal
 
     public class UniversalAdditionalCameraData : MonoBehaviour
     {
+        public bool dithering;
         public bool renderShadows { get; set; }
         public bool renderPostProcessing { get; set; }
         public AntialiasingMode antialiasing { get; set; }

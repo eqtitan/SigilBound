@@ -205,6 +205,7 @@ text of a licence a credit names. Add a row when you ship a new kind of file.
 | `StreamingAssets/Models/heroes_hd/*_LOD2.sbl` | Generated hero data (project-made) | Sigilbound (project art) |
 | `StreamingAssets/Models/heroes_hd/index*.txt` | Generated hero data (project-made) | Sigilbound (project art) |
 | `StreamingAssets/Models/heroes_hd/body.json` | Generated hero data (project-made) | Sigilbound (project art) |
+| `Resources/GoldMapped.txt` | Generated hero data (project-made) | Sigilbound (project art) |
 | `StreamingAssets/Models/heroes_hd/titan.json` | Generated hero data (project-made) | Sigilbound (project art) |
 | `StreamingAssets/Models/heroes_hd/titan_clips.json` | Titan and creature clips (project-made) | Sigilbound (project art) |
 | `StreamingAssets/Models/accessories/SB_Acc_hells_puzzle*` | Accessory: Hell's Puzzle (2026-11-29; ships in StreamingAssets/Models/accessories, 21 cm rebuild) | Sigilbound (project art) |

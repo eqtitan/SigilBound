@@ -521,28 +521,46 @@ namespace Sigilbound.Client
             if (h == null) { Go(ScreenId.Heroes); return; }
             var t = Hero(h.id); var st = G.HeroStats(h); int cap = MaxLevelFor(h.stars); bool atCap = h.level >= cap;
             float tap = Mathf.Max(44, Ui.Tap);
-            // Where the hero stands in 3D. Portrait (B8): a taller stage, and the camera fits the whole hero into it
-            // (App.TeamCamera.cs FitHeroCamera), so the Level panel no longer hides them below the shoulders.
-            float stage = Ui.Landscape ? 230 : Mathf.Max(230, area.height * 0.42f);
+            // Where the hero stands in 3D: at least HeroStageH (the hero page presentation, App.HeroCamera.cs), and in portrait
+            // (B8) a share of the screen, so the camera fits the whole hero above the Level panel.
+            float stage = Ui.Landscape ? HeroStageH : Mathf.Max(HeroStageH, area.height * 0.42f);
+            // Close-up: the stage runs down to the bottom bar, so the face and torso are really bigger (run 47499256358: fitted
+            // into the strip above the Level panel the close-up was barely larger than the full body). The panel scrolls below.
+            // In close-up the Level panel starts below the visible area (closePush), so no empty frame edge shows under the hero.
+            const float closePush = 24f;
+            if (_heroClose && !HeroPresentationOff) stage = Mathf.Max(stage, area.height - (22 + 2 * tap) + closePush);
             float content = 300 + (stage - 230) + 150 + 120 + 130 + t.Skills.Length * (90 + tap) + 90 + tap * 3 + (G.PuzzleOwned ? 70 + tap : 0) + (string.IsNullOrEmpty(t.Dedication) ? 0 : 22);
             _scroll = Scroller.Begin(area, _scroll, content);
             float y = 8;
             // The shared header (Back + title); Lock and Release on the row under it, both 48 dp.
             if (Ui.ScreenHeader(new Rect(Pad, y, Ui.W - Pad * 2, tap), t.Name)) GoBack();
             y += tap + 6;
-            float hw = (Ui.W - Pad * 2 - 8) / 2;
+            // Three in a row when the presentation is on: Lock, Release, Close-up (in the scene the button touched heroes' heads).
+            bool closeBtn = !HeroPresentationOff;
+            // The Close-up button is the narrow one, so "Kept: Mythical" still fits on one line in the Release slot.
+            const float closeW = 104;
+            float hw = closeBtn ? (Ui.W - Pad * 2 - 16 - closeW) / 2 : (Ui.W - Pad * 2 - 8) / 2;
+            if (closeBtn && Ui.Button(new Rect(Pad + (hw + 8) * 2, y, closeW, tap), _heroClose ? "Full body" : "Close-up", _heroClose ? Ui.Kind.ChipOn : Ui.Kind.Chip, 12)) ToggleHeroClose();
             if (Ui.Button(new Rect(Pad, y, hw, tap), h.locked ? "Locked" : "Lock", h.locked ? Ui.Kind.ChipOn : Ui.Kind.Chip, 13)) { h.locked = !h.locked; Save(); }
             // A hero the rules keep (Mythical, locked, in your team, your last) shows why instead of a Release that does nothing.
             string keep = G.ReleaseBlock(h);
-            if (Ui.Button(new Rect(Pad + hw + 8, y, hw, tap), keep == null ? "Release" : $"Kept: {keep}", Ui.Kind.Secondary, 13, keep == null)) AskRelease(h);
+            if (Ui.Button(new Rect(Pad + hw + 8, y, hw, tap), keep == null ? "Release" : $"Kept: {keep}", Ui.Kind.Secondary, keep != null && closeBtn ? 11 : 13, keep == null)) AskRelease(h);
             y += tap + 8;
             Ui.TextOnArt(new Rect(Pad + 8, y, Ui.W - 48, 20), $"{Ui.ColorTag(Ui.Stars(h.stars), Palette.Gold)}   {Tag(t)}   Power {Ui.ColorTag(Ui.Fmt(st.Power), Palette.Gold)}", 13, Palette.Text, FontStyle.Normal, TextAnchor.MiddleLeft);
             // The hero stands here in 3D (App.UpdateHeroViewer: drag to spin, tap to attack); the hint sits under their feet and
             // above the Level panel, with a gap. HeroHintGap (stage 15 QA S4-1): the panel's painted frame reaches about 7 units
             // above its rect, so the hint ends HeroHintGap above the panel, not 8 (it sat on the frame's top edge).
+            // App.HeroCamera frames the hero into _heroStage (NDC now, while Ui.Offset is the column's, L238); FitHeroCamera uses
+            // _heroBox when the presentation is off (the A/B tour's before frames).
+            float stageY = area.y + y - _scroll.y;
+            // Both start below the stars line (the strip begins at it: a full-body top at +4 let Brega's helmet run up behind the
+            // stats row, run 47592553290), so horns, crowns and helmets never touch it; the full body ends above the hint.
+            _heroStage = NdcBox(area.x + 8, stageY + (_heroClose ? 28 : 26), area.xMax - 8, stageY + stage - (_heroClose ? closePush + 8 : 56));
             _heroBox = Ui.Landscape ? (Vector4?)null : NdcBox(Ui.Safe.x + 8, area.y + y + 24, Ui.Safe.xMax - 8, area.y + y + stage - 22 - UiLayout.HeroHintGap);
             y += stage;
-            if (!ShotNoHints) Ui.Text(new Rect(Pad, y - 16 - UiLayout.HeroHintGap, Ui.W - 32, 16), "Drag to spin · tap to attack", 11, Palette.Dim, FontStyle.Normal, TextAnchor.MiddleCenter);
+            // not over the close-up, and not in the store tour
+            if (!_heroClose)
+                if (!ShotNoHints) Ui.Text(new Rect(Pad, y - 16 - UiLayout.HeroHintGap, Ui.W - 32, 16), "Drag to spin · tap to attack", 11, Palette.Dim, FontStyle.Normal, TextAnchor.MiddleCenter);
             if (!string.IsNullOrEmpty(t.Dedication)) // owner request: Gloam Barrowgate is dedicated to Sam Kieth
             { Ui.Text(new Rect(Pad, y, Ui.W - 32, 18), "Dedicated to " + t.Dedication, 12, Palette.Gold, FontStyle.Italic, TextAnchor.MiddleCenter); y += 22; }
 
