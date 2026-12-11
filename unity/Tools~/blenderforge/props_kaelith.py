@@ -25,7 +25,7 @@ img[N // 4:N // 2] = np.array([0.24, 0.24, 0.29]) + 0.16 * (band ** 2)[..., None
 img[N // 2:3 * N // 4] = np.array([0.42, 0.12, 0.62]) + 0.4 * (band ** 2)[..., None]         # violet
 img[3 * N // 4:] = np.array([0.14, 0.08, 0.20]) + 0.1 * band[..., None]                      # dark violet
 if kind == "fist":   # pale cool skin, slightly lighter down the middle of each part; the "dark" band = her dark nails
-    img[:] = np.array([0.43, 0.33, 0.37]) + 0.11 * band[..., None]   # r2: her hand's own skin (her left hand's albedo ~125,98,108; the first fist was a bright cool pink)
+    img[:] = np.array([0.62, 0.53, 0.53]) + 0.10 * band[..., None]   # r3: her left hand as rendered (172,146,150), hue held at red: at a cooler pink the gown's violet hue pass (276-340) turned the fist mauve
     img[3 * N // 4:] = np.array([0.16, 0.10, 0.18])
 tex = os.path.join(tempfile.gettempdir(), "kaelith_props_tex_%s.png" % kind)
 Image.fromarray((img.clip(0, 1) * 255).astype(np.uint8)).save(tex)
@@ -114,6 +114,11 @@ elif kind == "fist":
     blob((-0.024, 0.004, 0.024), (0.014, 0.036, 0.026))   # heel of the palm under the staff
     blob((0.004, -0.036, 0.030), (0.015, 0.013, 0.021))   # thumb base
     blob((0.016, -0.032, 0.066), (0.009, 0.010, 0.017))   # thumb over the staff
+    def lean(prof, reg):   # a tube whose centre moves toward the thumb side (-Y) as it runs up the arm: her sleeve sits 2.6 cm forward of the hand bone
+        n0 = set(bm.verts); lathe(prof, reg, seg=16)
+        for v in set(bm.verts) - n0: v.co.y -= 0.026 * max(0.0, min(1.0, -v.co.z / 0.06))
+    lean([(-0.085, 0.024), (-0.05, 0.025), (-0.02, 0.026), (0.01, 0.027)], "black")   # r3: her wrist, running into the sleeve
+    lean([(-0.080, 0.030), (-0.078, 0.037), (-0.052, 0.037), (-0.048, 0.034), (-0.047, 0.024)], "dark")   # a dark cuff band over the cut sleeve edge
     blob((0.0, 0.0, -0.008), (0.030, 0.036, 0.027))       # the wrist, over the cut sleeve end (r2: the cap showed beside a smaller one)
     for y in (-0.026, -0.009, 0.008, 0.024):                # knuckles on the back of the hand, where each finger starts
         blob((RX + (RR + 0.009) * math.cos(math.radians(15)) + 0.004, y, RZ + (RR + 0.009) * math.sin(math.radians(15))), (0.008, 0.0085, 0.008), seg=8, rings=6)

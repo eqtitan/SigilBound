@@ -65,7 +65,7 @@ PYEOF
 "$PY" "$HERE/i3d_rig.py" -- --hero kaelith --clean "$W/prep/kaelith_clean.blend" --out "$W/rig" | grep '^\[i3d\]'
 "$PY" "$HERE/accessory_attach.py" -- "$W/rig/SB_Hero_kaelith_HD.glb" "$W/acc" kaelith \
   "$W/p0/kaelith_staff.glb:hand_r" "$W/p0/kaelith_fist.glb:fist_r" "$W/p0/kaelith_ring.glb:head_top" "$W/p0/kaelith_wings.glb:back" \
-  --size kaelith_staff=1.5 --grip kaelith_staff=0.12 --tris kaelith_staff=2100 --size kaelith_fist=0.11 --size kaelith_ring=0.42 --tris kaelith_ring=4300 \
+  --size kaelith_staff=1.5 --grip kaelith_staff=0.12 --tris kaelith_staff=2100 --size kaelith_fist=0.18 --lift kaelith_fist=0.016 --size kaelith_ring=0.42 --tris kaelith_ring=4300 \
   --size kaelith_wings=1.3 --tris kaelith_wings=3200 \
   --skirt "$P/kaelith_skirt_swatch.png" --skirt-tint 52,30,74 --skirt-top 1.20 --skirt-hem 0.06 --skirt-gap 0 --skirt-tuck 0.008 --skirt-enclose 1.0 --skirt-enclose-top 0.13 --skirt-tiles 2 --skirt-tile-shift 0.25 \
   --skirt-k 8 --skirt-j 3 | grep '^\[acc\]'
@@ -79,6 +79,8 @@ cp "$W/acc/SB_Hero_kaelith_HD_albedo.jpg" "$W/t1/"; cp "$W/acc/SB_Hero_kaelith_H
 # gown; every piece on the hand turns together (--all); the grip sits 7 cm past the wrist, on the line through her
 # modelled fist's curled fingers (--out 0.070). The bind T-pose is never shown in game.
 "$SYS_PY" "$HERE/prop_turn.py" "$W/acc/SB_Hero_kaelith_HD.glb" "$W/acc/turned.glb" hand_r 0.12 --all --dir -0.198,0.078,0.977 --out 0.070 && mv "$W/acc/turned.glb" "$W/acc/SB_Hero_kaelith_HD.glb"
+# her modelled wrist and cuff follow the forearm, not the hand (they swung off the sleeve when the wrist bent)
+node wrist_blend.mjs "$W/acc/SB_Hero_kaelith_HD.glb" "$W/acc/wrist.glb" r | tail -1; mv "$W/acc/wrist.glb" "$W/acc/SB_Hero_kaelith_HD.glb"
 node piece_tilt.mjs "$W/acc/SB_Hero_kaelith_HD.glb" "$W/t1/SB_Hero_kaelith_HD.glb" Head 0 0 -0.20 -0.14 | tail -1
 # her tiara as the card has it, spikes and a violet gem (the generated one was rounded lumps), modelled at her brow and
 # appended rigid on Head (the old lumps pulled inside it); its colours come from the staff's texels already in the atlas
