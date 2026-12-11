@@ -262,6 +262,9 @@ static class AccessibilityTests
         check(chips && BtnLab("Later", 64, 40, true, 0, out _) == "Later", "button labels: a stage number or short word on a small button is never cut while it fits the plate");
         check(BtnLab("Mystic\n120 essence", 97, 54, false, 34, out _) == "Mystic\n120 essence" && BtnLab("Radiant Shard\n1500 essence", 97, 54, false, 80, out _).Split('\n').Length == 2,
             "button labels: a two-line label keeps both lines (the price), cut line by line at worst");
+        // Gear slots are a quarter of the card (about 78 wide, 64 high): wrapped inside the ornaments "Weapon +0" took 4 lines and read "We…".
+        string slotLab = BtnLab("Weapon +0\nVigor", 78, 64, false, 90, out var slotOne);
+        check(slotLab == "Weapon +0\nVigor" && slotOne, "button labels: a written two-line label (gear slot) is drawn unwrapped on the plate and keeps its +level");
         check(TextFit.LosesNumber("10-1", "1…") && TextFit.LosesNumber("Worn Shard\n15 essence", "Worn S…") && !TextFit.LosesNumber("10-1", "10-1") && !TextFit.LosesNumber("Achievements", "Achievem…")
               && Src("ShotsMode.cs").Contains("SBLABEL matrix-") && File.ReadAllText(Path.Combine(root, "..", ".github", "workflows", "sigilbound-unity.yml")).Contains("grep -q '^SBLABEL .*BROKEN'"),
             "button labels: a cut that takes a price or a stage number is logged (SBLABEL) and fails the display matrix");

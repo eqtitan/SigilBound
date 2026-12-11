@@ -2954,7 +2954,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Status: solved
 - Systems: hero-models, character-td, qa
 - Symptom: art stage 1: the new Ysolde's thigh parts from her body in Run and Death01, and the new Wren's boots float with no shins under the robe in the same clips. Both had passed the tear check and the posed sheets, and the art reviewer of run 48819063030 called Wren clean. The release captain repeated that to the lead without looking. Main's versions of both are whole.
-- Cause:
+- Cause: three looks each missed it in its own way:
   - What the reviewer was shown: contact sheets with every clip frame shrunk to a few centimetres, Wren from the front only (only the first two heroes of a clip list are shot from behind). At that size a gap under a dark robe looks like shadow.
   - The tear check's "loose" counts pieces that touched the body in the bind pose and left it. Ysolde's thigh was already a separate piece hidden under her skirt at rest, so it counted as "float" (1,199). Wren's boots still hang on thin slivers of mesh, so nothing was loose at all. Both numbers were taken into tear_baseline.txt when the remodel landed, and from then on they were the normal value.
   - The ten posed sheets show rest-like poses, where the skirt and the robe cover the gap.

@@ -51,7 +51,8 @@ namespace Sigilbound.Core
         // room: the width inside the painted frame's ornaments, where a wrapping label wraps. The plate itself is wider: a one-line
         // label may run over the ornaments up to PlateEdge from the plate's sides (a stage chip is 45 wide with 7 units of room
         // inside its ornaments: measured against those, "10-1" became "1…"). A label written on two lines keeps its lines:
-        // it stays whole while it fits the plate's height, else each line is cut by itself, so a price is never lost.
+        // it stays whole while it fits the plate's height, else each line is drawn unwrapped on the plate like a one-line label and
+        // cut by itself only past the plate, so a price is never lost (a gear slot "Weapon +0" wrapped inside the ornaments: "We…").
         public const double PlateEdge = 4;
         public static string ButtonLabel(string text, double plateW, double plateH, double room, bool oneLine, double wrappedH, int px, Func<string, int, double> measure, ref bool cutToOneLine)
         {
@@ -62,7 +63,8 @@ namespace Sigilbound.Core
             if (lines)
             {
                 var parts = text.Split('\n');
-                for (int i = 0; i < parts.Length; i++) if (measure(parts[i], px) > room + 0.5) parts[i] = Cut(parts[i], room, px, measure);
+                cutToOneLine = true;   // no wrap: each written line stays one line
+                for (int i = 0; i < parts.Length; i++) if (measure(parts[i], px) > plate + 0.5) parts[i] = Cut(parts[i], plate, px, measure);
                 return string.Join("\n", parts);
             }
             cutToOneLine = true;
