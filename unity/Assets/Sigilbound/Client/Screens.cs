@@ -719,7 +719,7 @@ namespace Sigilbound.Client
             foreach (Shard s in System.Enum.GetValues(typeof(Shard)))
             {
                 int cost = ExchangeCost(s);
-                if (Ui.Button(new Rect(e.x + 14 + k * ((e.width - 40) / 3 + 6), e.y + 42, (e.width - 40) / 3, 54), $"{ShardName(s)}\n{cost} essence", Ui.Kind.Secondary, 12, G.S.essence >= cost))
+                if (Ui.Button(new Rect(e.x + 14 + k * ((e.width - 40) / 3 + 6), e.y + 42, (e.width - 40) / 3, 54), $"{ShardName(s).Replace(" Shard", "")}\n{cost} essence", Ui.Kind.Secondary, 12, G.S.essence >= cost))
                 { if (G.Exchange(s)) { Save(); Sound.I?.Play(UiAudio.RewardS); Toast($"+1 {ShardName(s)}"); } }
                 k++;
             }

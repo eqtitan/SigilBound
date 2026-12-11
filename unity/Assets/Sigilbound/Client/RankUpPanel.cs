@@ -244,7 +244,7 @@ namespace Sigilbound.Client
             float T = RosterLayout.Tap, G6 = RosterLayout.Gap;
             var prefs = G.S.roster;
             if (sub) { Ui.Heading(new Rect(Pad, y, RW, 28), "Rank Up All", 18); y += 30; }
-            Ui.Text(new Rect(Pad, y, RW, 34), "Promote every eligible hero at max level, cheapest safe fodder first. Strongest heroes get fodder first.", 12, Palette.Dim, FontStyle.Normal, TextAnchor.UpperLeft, true);
+            Ui.Text(new Rect(Pad, y, RW, 34), "Promote every eligible hero at max level, cheapest safe fodder first. Your team goes first, then saved teams, then the rest.", 12, Palette.Dim, FontStyle.Normal, TextAnchor.UpperLeft, true);
             y += 38;
             Section(new Rect(Pad, y, RW, RosterLayout.LabelH), "Target"); y += RosterLayout.LabelH;
             string[] labels = { "Next ★", "2★", "3★", "4★", "5★", "6★" };
