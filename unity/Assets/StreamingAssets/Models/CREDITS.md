@@ -100,6 +100,9 @@ held item as its own image, turned into meshes with fal.ai `fal-ai/trellis` (MIT
 unity/Tools~/artgen/sources/<id>.
 Holt Ironpot (2026-12-04) the same way: a body without his fur mantle, the mantle, his cauldron and his ladle each their own
 image and mesh (fal.ai `fal-ai/nano-banana`, the portrait concept as reference; fal.ai `fal-ai/trellis`); same terms.
+Wenna Shellback (2026-12-05 to 2026-12-11): her body as its own image and mesh the same way (fal.ai `fal-ai/nano-banana`, her portrait
+as reference; fal.ai `fal-ai/trellis`); same terms. Her coral club is modelled by the project (`unity/Tools~/blenderforge/wenna_club.py`), and
+her colours are corrected by `card_finish_wenna.py`.
 
 Remodels 2026-11-28: Wystan Quillmere (tunic robe) and Vorgrim Ashscale (half-cloak) from new front images made
 with Google Gemini (owner-approved prompts) and turned into meshes with fal.ai `fal-ai/trellis` (MIT model), same terms.

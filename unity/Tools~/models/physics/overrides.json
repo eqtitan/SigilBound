@@ -346,5 +346,10 @@
   },
   "verdict": "pending (AAA rollout, Epic batch 3: live editor sweep and a real build)",
   "note": "her 2 m fan wings are one low-poly piece (109 welded vertices, under the classifier's 150 floor), rigid on spine_03: they swung over her head and sank under the floor in Death01. Picked by box, one soft-wing chain per side (split_x), not tucked (the halves share the middle seam, which stays on spine_03)"
+ },
+ "wenna": {
+  "chains": [],
+  "verdict": "no cloth chains (classified 2026-12-11; offline sweep done, springs judged in the real build)",
+  "note": "portrait-card body: the carapace is hard and carries one constant share of chest and belly; the short loincloth follows the pelvis and thighs (L018); one solid coral club rigid on hand_r."
  }
 }

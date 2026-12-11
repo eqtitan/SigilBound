@@ -29,7 +29,7 @@ namespace Sigilbound.Core
         };
         // Per-hero clip overrides (character TD pilot 2026-11-28): where a hero's gown, robe or prop can't follow a shared
         // clip on every frame, that hero plays a gentler one. Run replaces the move clip (alias "Run"/"Run_Back").
-        public sealed class ClipOverride { public string Idle, Run; public string[] BigHit, Strike; }
+        public sealed class ClipOverride { public string Idle, Run, Block, Defeat; public string[] BigHit, Strike, Fidget; }
         public static readonly Dictionary<string, ClipOverride> HdOverrides = new Dictionary<string, ClipOverride>
         {
             // full gown: the jog's knees and the kneel's trailing leg cut through the skirt; a formal walk and a head hit stay inside it
@@ -51,6 +51,11 @@ namespace Sigilbound.Core
             ["vaelith"] = new ClipOverride { Run = "Walk_Formal_Loop", BigHit = new[] { "Hit_Head" } },
             ["rhea"] = new ClipOverride { Run = "Walk_Formal_Loop", BigHit = new[] { "Hit_Head" } },
             ["lumen"] = new ClipOverride { Run = "Walk_Formal_Loop", BigHit = new[] { "Hit_Head" } },
+            // turtle shell (remodel 2026-12-05): Sword_Attack swings her club up through the top of the shell and Punch_Enter (the
+            // Defense block) folds it into her back, and the jog brings the club head to her beak; the thrust and the walk keep it in
+            // front of her, and the block is a standing guard (the crouch folds her in half and creases the shell)
+            ["wenna"] = new ClipOverride { Run = "Walk_Loop", Strike = new[] { "Spear_Thrust" }, Block = "Spell_Simple_Enter", BigHit = new[] { "Hit_Head" }, Defeat = "Death01", Fidget = new[] { "Idle_Loop", "Interact" } },   // Hit_Kneel sinks her short legs into the floor; in Defeat_Slump she lies on her front with the club standing down into the ground, in Death01 it lies beside her
+            // (Idle_Talking_Loop rested the long club over her shoulder, through the shell rim: real-build review 2026-12-05)
             // tower shield: Punch_Cross sweeps the sword through the shield
             ["hask"] = new ClipOverride { Strike = new[] { "Sword_Attack" } },
             // big scythe: the crouching idle laid its blade on the ground by her feet (in-house report build 190)
@@ -111,6 +116,9 @@ namespace Sigilbound.Core
             {
                 if (ov.Idle != null) { if (st.Ready == st.Idle) st.Ready = ov.Idle; st.Idle = ov.Idle; }
                 if (ov.BigHit != null) st.BigHit = ov.BigHit;
+                if (ov.Fidget != null) st.Fidget = ov.Fidget;
+                if (ov.Block != null) st.Block = ov.Block;
+                if (ov.Defeat != null) st.Defeat = ov.Defeat;
                 if (ov.Strike != null) st.Strike = ov.Strike;
             }
             return st;

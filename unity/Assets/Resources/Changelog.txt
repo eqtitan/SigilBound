@@ -5,6 +5,11 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-11 | Wenna matches her portrait
+change: Wenna Shellback is rebuilt from her portrait card: a big mossy shell, golden plastron, crossed leather straps and scaled arms and legs.
+new: Wenna carries her long driftwood club with a crown of red coral, and thrusts with it instead of swinging it through her shell.
+fix: Wenna's shell stays one hard piece when she moves, and she lies on the ground when defeated instead of sinking into it.
+
 ## 2026-12-10 | Weapons at rest when a hero falls
 fix: Staffs, bows, tridents, maces and swords lie on the ground beside a fallen hero instead of sinking through the floor or pointing at the sky.
 fix: Forearm shields lie flat when Brega, Lucan, Aurelia, Silas or Skarn Stormbearer falls.

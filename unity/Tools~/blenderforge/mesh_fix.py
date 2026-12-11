@@ -4,7 +4,7 @@
 - winding: faces whose normal points into the body (inside-out patches, which vanish under back-face culling and
   light wrong) are flipped. A face points out when a ray from it along its normal crosses the mesh an even number
   of times (0, 2, ...); odd = inward.
-    bpyenv/bin/python mesh_fix.py SRC.glb DST.glb [--orient] [--no-islands]
+    bpyenv/bin/python mesh_fix.py SRC.glb DST.glb [--orient] [--no-islands] [--hand-gap M]
 The winding fix is opt-in: tried on odo, obrecht, kharra and caspian (2026-11-28) it flipped 5-10% of faces with
 little visible gain and exposed unpainted insides on kharra and caspian, so no hero ships with it.
 Islands shipped for fennick, brega, holt and nell (in-house report); the rule also flags pieces on ~30 other
@@ -17,6 +17,8 @@ from glb_io import write_acc, save, weld, components
 MAX_TRIS = 150     # loose pieces are small...
 GAP = 0.015        # ...and float off the body (m), or are specks of under 20 triangles
 PROP = ("hand_", "index_", "middle_", "ring_", "pinky_", "thumb_", "lowerarm_l")
+
+HAND_GAP = float("inf")   # --hand-gap M: hand pieces floating more than M off the body go too (Wenna's fist chips, 1 m out)
 
 def islands(h, P0):
     """Loose pieces: every connected piece except the body that has fewer than MAX_TRIS triangles and either floats
@@ -34,8 +36,8 @@ def islands(h, P0):
         if lab == body or cnt >= MAX_TRIS: continue
         fs = comp == lab; vs = np.unique(F[fs])
         dom = h.jnames[np.bincount(h.J[vs, 0], weights=h.W[vs, 0]).argmax()]
-        if dom.startswith(PROP) and cnt >= 20: continue
         gap = min(kd.find(P0[v].tolist())[2] for v in vs)
+        if dom.startswith(PROP) and cnt >= 20 and gap <= HAND_GAP: continue
         if gap > GAP or cnt < 20: drop |= fs; n += 1
     return drop, n
 
@@ -76,4 +78,5 @@ def fix(src, dst, orient=False, isl=True):
     return log
 
 if __name__ == "__main__":
+    if "--hand-gap" in sys.argv: HAND_GAP = float(sys.argv[sys.argv.index("--hand-gap") + 1])
     print(fix(sys.argv[1], sys.argv[2], "--orient" in sys.argv, "--no-islands" not in sys.argv))
