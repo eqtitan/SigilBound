@@ -2277,7 +2277,87 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L004, L164
 - Evidence: unity/Assets/Sigilbound/Client/OrchardScreen.cs AwakenMythical; App.cs Modal (box placement); stage 17 smoke run 47545352077 matrix/*-land/20-matrix-orchard-mythical.png
 
-## L226 - Single-layer image-to-3D shells were see-through from behind: two-sided by material, not by geometry
+## L226 - A countdown rounded up to whole hours read "24h" for the first hour after the reset, like a timer from the claim
+- Status: solved
+- Systems: ui, tests
+- Symptom: owner's build 715 review: "Tomorrow in 24h" and "resets in 24h" right after claiming, read as 24 h from the claim rather than the real daily reset.
+- Cause: HomeNext.Countdown rounded the minutes up to whole hours (an earlier QA note wanted 59m30s to read "1h"); just after UTC midnight that is 23h+ and showed "24h". The owner's evening is just after UTC midnight, so the bug showed every evening and the test (fixed at 19:20 UTC) never saw it.
+- Fix: hours and minutes, "5h 12m" (minutes rounded up, whole hours drop the minutes); the login and quest lines both use it.
+- Prevention: StageATextTests checks a time just after the reset ("23h 3m") as well as mid-day. A countdown is tested at both ends of its range, not only at one convenient time; a time-zone-dependent display is checked at the owner's local evening.
+- Related: L038
+- Evidence: owner screenshots 809baf90, 1fbf58a1 (build 715); Core/HomeNext.cs Countdown; fix/beta-715-ui
+
+## L227 - Screen-space numbers stayed where they were placed while the camera cut away
+- Status: solved
+- Systems: ui, runtime
+- Symptom: owner's build 715 review: during the Titan's cinematic camera "174 RESIST" and "182 WEAK" floated in empty sky; the units they belonged to were elsewhere on screen.
+- Cause: Vfx places a number once, in screen pixels, from its anchor's projection at hit time; nothing re-projected it, so any camera move (a cinematic cut, the start pull-back) left it behind. Same root as L163's moving bars.
+- Fix: each number keeps its world anchor and follows its projection every frame (Vfx.Follow); while the anchor is off screen or behind the camera it is hidden.
+- Prevention: anything drawn in screen space for a world object keeps the world point and re-projects it each frame, or is cleared on a camera cut. UxRulesTests ux rule 11 checks the follow and the hide.
+- Related: L163
+- Evidence: owner screenshot 21f0cab8 (build 715); Client/Vfx.cs Follow; fix/beta-715-ui
+
+## L228 - A gate measured status words from a different anchor than the one they were placed from
+- Status: solved
+- Systems: ui, runtime
+- Symptom: #121 build (dba2965a) smoke tour at 2000x923: "SBLAYOUT battle-wide ... orphans=1 ... BROKEN", same on battle-numbers-1; nothing on screen looked wrong.
+- Cause: the build 715 word slot places a status word from AY + Lift (two rows up), and placement and KeepOffBars used that anchor, but Vfx.Orphans still measured from the bare AY. A word stacked a row or two up in its slot was past NearUp from AY, so the gate counted it as far from its unit.
+- Fix: Vfx.Orphans measures from AY + Lift. BattleLineTests stacks five words in one slot: none is an orphan from the slot, and some would be from the bare anchor (so the test fails if the measure regresses).
+- Prevention: when a placement rule gains an offset (a slot, a lift, a follow), every checker that measures the same thing (gate counts, reflow, tests) takes the same anchor; grep each call of the rule's check (here NumberLayout.Orphan) when adding one.
+- Related: L163, L227
+- Evidence: run 47464732889 smoke tour; Client/Vfx.cs Orphans; fix/beta-715-ui
+
+## L229 - The edge check and the camera fit measured a unit across, never in depth, so the front hero's hem and ring ran off the bottom
+- Status: solved
+- Systems: ui, runtime
+- Symptom: stage 15 QA (S3-1): in every landscape shape the front-right ally's robe and turn ring were cut at the bottom of the battle screen, while SBLAYOUT logged atEdge=0. TESTER_CHECKLIST said this build "frames them whole".
+- Cause: BattleLine.FramePoints and the client's Extent() took points left and right of the feet and up to the head. The 1.7 m turn ring and a long hem reach toward the camera, which projects lower on screen than the feet, so nothing measured them. Real renderer bounds were used only for Titan allies, and only sideways.
+- Fix: the landscape fit keeps BattleLine.FootDepth (0.75 m; 0.85 squeezed the 4:3 5v5 bars) toward and away from the camera; Extent() widens every unit's box by its renderer bounds across and in depth (capped at TitanReach x width) and by the ring footprint, so atEdge sees what is drawn and the pull-back fixes the rest. BattleLineTests counts the footprint at every landscape shape.
+- Prevention: a screen-edge check measures the drawn thing (renderer bounds, ground decals like rings and shadows) in all three axes, not a nominal box in the screen plane. When a fit gains a margin, re-run the whole display matrix: a wider shot can push bars into each other at 4:3.
+- Related: L039, L163, L228
+- Evidence: stage 15 QA evidence landscape-front-ally-cut-20x9.png / -tablet.png; Core/BattleLine.cs FootDepth; Client/BattleController.Bars.cs Extent; fix/beta-715-ui
+
+## L230 - Re-dating a non-art stage's What's New entries to the merge day failed the clip tour's "names a hero" check
+- Status: open
+- Systems: tests, docs, qa
+- Symptom: stacking #124 into #121 for stage 16, I moved both new entries to 2026-12-05 (the merge-date rule in Changelog.txt). The suite then failed "cliptour: the newest What's New entries name at least one hero today".
+- Cause: ClipTour.Newest takes entries within WindowDays (1) of the top date (L128). Stage 16 is non-art UI and names no hero; with the top date at 12-05 the 12-03 entries that name heroes fell out of the window. TearCheckTests requires the real changelog's newest entries to name a hero, so the check depends on today's content, not on code.
+- Fix: for now, kept the stage 16 entries at 2026-12-04, where the window still reaches the 12-03 hero lines. Suite passes.
+- Prevention: a non-art stage that re-dates its entries will hit this. Either let the check pass when the newest entries name no hero (the tour then has nothing to measure, which is correct for a UI stage), or skip re-dating. Decide before the next non-art stage merges.
+- Related: L128, L013
+- Evidence: fix/beta-715-ui 8d2c6180 to 4b032d9a; unity/Tests~/TearCheckTests.cs line 121
+
+## L231 - The edge count was recorded before the camera's correction step, so a shot caught a hero at the edge
+- Status: solved
+- Systems: ui, runtime, qa
+- Symptom: stage 16 candidate 47496590634: SBLAYOUT battle-wide atEdge=1 BROKEN at pulled=0.36 m (2000x923) and matrix-battle-10-6-late atEdge=1 at 1.08 m (1080x2520). The shots right after it in the same fight showed atEdge=0 with a larger pull.
+- Cause: with real renderer bounds (L229) a cape or weapon swinging past the side starts an edge mid-fight. The camera stepped back 0.12 m once per measure (4 a second), and the report kept the count from before that step until the next measure, so the edge stayed on screen and in the report for up to a second per step.
+- Fix: on a measuring frame the camera steps back and re-measures until every unit at its spot is clear (up to MaxPull, PullStepsPerMeasure), and atEdge is the count after the correction (BattleController.Bars.cs EdgeCount). BattleLineTests checks the loop.
+- Prevention: a gate that measures a condition the game corrects must measure after the correction in the same frame, or it reports the transient. A per-frame correction that runs at the measuring rate leaves the fault visible for that long.
+- Related: L163, L228, L229
+- Evidence: run 47496590634 smoke log SBLAYOUT lines; Client/BattleController.Bars.cs Measure; fix/beta-715-ui
+
+## L232 - A 14-unit tolerance hid a quests card that was always 11 units short; tightening it cut the fifth row in half
+- Status: solved
+- Systems: ui, tests
+- Symptom: stage 16 art r2 B1: on Home at every wide shape the Daily Quests card cut "Finish all daily quests" in half (reward line and the plate's bottom edge). Build 848 drew it whole.
+- Cause: UiLayout.QuestsH added 6 units under the rows for the frame, but the big painted card frame (76 units a side, half scale) ends its content 17.1 units above the card's bottom, so the list was 11 short of five rows. The old `contentH > list.height + 14` let that through (rows drawn past the content, on the frame band); the build 715 fix tightened it to +0.5, so the list scrolled and clipped the fifth row.
+- Fix: QuestsH reserves QuestCardBottom (18) and UxRulesTests measures the list against UiLayout.FrameContent with the real "card" border from skin.txt at six widths. The compact column keeps its shorter, scrolling card (accepted in 848).
+- Prevention: when a tolerance is tightened, find what it was hiding first: measure the content box against the painted frame's real inset (FrameContent with skin.txt borders), not a hand-picked pad.
+- Related: L028, L228
+- Evidence: stage16-art-r2.md B1; matrix/phone-s26-land/01-matrix-home.png; Core/UiLayout.cs QuestsH; unity/Tests~/UxRulesTests.cs
+
+## L233 - A staged shot was measured on top of leftovers: boss-heal-staged went over the renderer budget
+- Status: solved
+- Systems: ci
+- Symptom: the stage 16 candidate (run 47587706038) failed layout-tours SBOVER: boss-heal-staged renderers=214 over High's 200. Main's real heal shot had 128.
+- Cause: no real team heal came within 45 s, so the tour staged one while 3 numbers from earlier hits were still up (liveNumbers=9). Each floating number is about 6 TextMesh renderers (main, shadow, 4 outline copies).
+- Fix: the tour waits up to 8 s for the numbers to clear, clears the rest (Vfx.ClearNumbers), then stages the heal. PerfBudgetTests checks the order.
+- Prevention: a staged shot starts from a clean screen (like the boss shot's wait), so its budget line counts only what it stages. Floating numbers are about 6 renderers each: count them when sizing a shot.
+- Related: L001
+- Evidence: unity/Assets/Sigilbound/Client/ShotsMode.cs (boss-heal), Vfx.cs ClearNumbers; layout shots.log of run 47587706038
+
+## L234 - Single-layer image-to-3D shells were see-through from behind: two-sided by material, not by geometry
 - Status: open
 - Systems: hero-models
 - Symptom: about 33 image-to-3D heroes (Odo, Kharra, Marrow, Obrecht, Maelis, Nettle and others) are 1-8% see-through from some hero page angles: capes, hems and half-shell legs are one layer of front-facing triangles, culled from behind.
@@ -2287,112 +2367,112 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L093
 - Evidence: Client/TwoSided.cs; Client/Shaders/SigilCharacterPainted.shader Frag; Tests~/TwoSidedTests.cs
 
-## L227 - A hero "open from behind" was many heroes: the see-through test must use the game's back-face culling, and closing a hole must never join two parts
+## L235 - A hero "open from behind" was many heroes: the see-through test must use the game's back-face culling, and closing a hole must never join two parts
 - Status: open
 - Systems: hero-models, character-td, art-pipeline, tooling
 - Symptom: the owner saw Odo's back not closed. The model audit's open-edge share and tear_check's "holes" never ranked it as a visible fault. The first P1 sweep, which counted any back face as see-through, flagged every kit brim and double-layer cape.
 - Cause: the hero shader culls back faces (L035), so what the player sees through is wherever the culled render is empty, or lands well behind the true surface. A count of back faces also catches harmless inside-out thin solids (kit brims) and coincident two-layer sheets (capes). Measured the game's way (solid_check.mjs: culled depth more than 2 cm behind the all-faces depth), 38 heroes are red (3 % or more of a view), almost all image-to-3D heroes whose generator never made what it could not see (L087). Odo was 17 %, Perpetua 26 %. Filling every open loop then failed two independent reviews: a loop that runs from a leg to the cape, or along an armpit, made a patch that webbed parts that move apart, and a whole leg as one "part" still webbed the knee crook.
-- Fix: unity/Tools~/models/solid_check.mjs (the P1 metric and sheets), solid_fill.mjs (loops cut into per-segment runs, each closed on itself; same-bone slit bridges; bi-Laplacian fairing; an outline guard that drops any patch triangle outside the original outline, holes counted as inside, in eight poses and twelve views; reverse copies of faces seen from behind), solid_sheet.mjs (before/after sheet, new silhouette in cyan from geometry masks). Odo's third pass is almost clean in shape, but is still FAIL (L228).
+- Fix: unity/Tools~/models/solid_check.mjs (the P1 metric and sheets), solid_fill.mjs (loops cut into per-segment runs, each closed on itself; same-bone slit bridges; bi-Laplacian fairing; an outline guard that drops any patch triangle outside the original outline, holes counted as inside, in eight poses and twelve views; reverse copies of faces seen from behind), solid_sheet.mjs (before/after sheet, new silhouette in cyan from geometry masks). Odo's third pass is almost clean in shape, but is still FAIL (L236).
 - Prevention: P1 of docs/sigilbound/art/HERO_PIPELINE.md. An independent reviewer judges the sheet against a fixed checklist, and each FAIL loops back to a fresh reviewer. Never close a gap between two bone segments. Compare silhouettes by geometry mask with the same framing, not by pixel colour: pale texels render pure white, and a bounding-box fit shifts when the mesh grows.
-- Related: L035, L087, L064, L091, L097, L122, L226
+- Related: L035, L087, L064, L091, L097, L122, L234
 - Evidence: claude/hero-solids-1c4b62; docs/sigilbound/art/p1/odo_p1_before_after.jpg; three review reports (lead notes)
 
-## L228 - Closing an image-to-3D hero's holes exposes the generator's grey texels, and reverse copies cost the hero its LOD1
+## L236 - Closing an image-to-3D hero's holes exposes the generator's grey texels, and reverse copies cost the hero its LOD1
 - Status: open
 - Systems: hero-models, build-pipeline, art-pipeline
 - Symptom: Odo's third P1 pass was solid in shape, but the reviewer saw pale grey slabs under his hood flaps. prepare-models then shipped him with "full mesh only" (no LOD1 or LOD2), so HeroTextureLodTests failed. The model pack test also failed until prepare-models was re-run after the GLB changed.
 - Cause: (1) TRELLIS paints surfaces it never saw a flat pale grey; they were invisible while culled, and a reverse copy or a patch next to them shows them. (2) A reverse copy is a second set of vertices on the same positions, so meshoptimizer sees borders everywhere and can't cut the mesh by a fifth (LOD_MAX 0.8). (3) The prepared .glbz is a copy: a GLB edit after prepare-models leaves a stale pack.
 - Fix: not yet. Odo's GLB stays as main's. Candidates: give exposed faces the texel of their surrounding skin (UV move or atlas repaint); build LOD1 on a position-welded index buffer that keeps each reverse copy with the face it mirrors; or replace single-layer sheets with a real second layer.
 - Prevention: the P1 checklist item 3 (patch colours) covers exposed generator texels too; check `prepare-models` output for "full mesh only" after any P1 fix; always re-run prepare-models right before the tests (L001).
-- Related: L227, L074, L081, L085, L001
+- Related: L235, L074, L081, L085, L001
 - Evidence: claude/hero-solids-1c4b62; prepare-models "LOD1: ... full mesh only: odo"; review 3 crops (lead notes)
 
-## L229 - A colour step at a UV break is usually the design, reverse copies hide every seam of a sheet, and TRELLIS grey has no fixed value
+## L237 - A colour step at a UV break is usually the design, reverse copies hide every seam of a sheet, and TRELLIS grey has no fixed value
 - Status: solved
 - Systems: hero-models, art-pipeline, tooling
 - Symptom: the first automated seam check (P0, regen worker B) flagged every shipped hero, kit heroes worst: Sable's belt, Odo's hood edge and trouser line all scored as "seams". After the fix it found almost no seams on Odo's filled copy, which three reviewers had failed for patch colours.
 - Cause: (1) on image-to-3D and kit heroes, UV islands follow parts, so most island borders ARE colour borders; a plain step test cannot tell a belt from a seam. (2) solid_fill's reverse copies sit on the same welded corners as the faces they mirror, so every edge of a single-layer sheet had 3-4 faces and was skipped as non-manifold, and its open edges looked closed. (3) The shipped albedos have no spike at one grey value: the generator's "never seen" colour varies per hero, so a fixed grey test found nothing on Odo. (4) Seam pixels grow with the render size, the silhouette area with its square, so a per-area score halved when the size doubled.
 - Fix: unity/Tools~/models/seam_check.mjs. A seam is a patch edge (new geometry from --before RAW.glb, or a flat one-texel face, against old skin, colour more than 14 dE from the skin 7 texels in) or a bake line (the step 2 texels in is 10+ dE bigger than 7 texels in on both sides). Reverse copies are dropped by welded corner set for seams but kept for open edges. Generator grey = pale, washed out AND flat over 5x5 texels, gated on new faces only. Cracks = open edges next to a see-through pixel. Line metrics are 100 * px / sqrt(silhouette px). Unit tests: seam_check.test.mjs (designed border, gutter line, patch, matching patch, isNew).
 - Prevention: gate P0 on patch, open and paleNew (SEAM_LINES), with --before the raw generator output; treat bake and pale as "look" only. Any face-pair analysis on a solid_fill output dedupes reverse copies first. Normalise line metrics by the silhouette's size, not its area. A reviewer looks at the sheet (green patch seams, orange bake, yellow cracks, blue grey) before a line moves (L008).
-- Related: L227, L228, L226, L227, L064, L035, L008
+- Related: L235, L236, L234, L235, L064, L035, L008
 - Evidence: claude/regen-b-994f82; side-session notes seam-check/sweep_main_7b8c148f.txt (all heroes), seam-check/odo_filled_seams.png (Odo pass 3: patch seams at the shoulders and armpits, grey under the hood flaps, as the third review said)
 
-## L230 - A regenerated hero needed four reviews: a clean concept, parts apart, no tearing, and the generator's own mesh each removed a class of fault
+## L238 - A regenerated hero needed four reviews: a clean concept, parts apart, no tearing, and the generator's own mesh each removed a class of fault
 - Status: solved
 - Systems: hero-models, art-pipeline, character-td, tooling
 - Symptom: Odo rebuilt from his own mesh (P0 route a) failed four independent reviews; regenerated from art (route b) he failed four more before only one small fault was left. Each round fixed what the last review named and exposed the next: arms shattered at the T-pose, armpits stretched into sheets, a club fused to the thigh, a club through the hood, a crumpled belly, a strap following the arm, black flank triangles.
 - Cause: several separate causes stacked. (1) i3d_rig.py is built for shells it may cut: its tear step and arm_reach (0.14) shred a watertight body. (2) A weapon generated in the hand fuses to whatever it hangs beside. (3) A rigid back item on spine_03 swings into the head. (4) A fat belly takes thigh weights. (5) The voxel remesh and nearest-point re-bake, needed for old open shells, damage a fresh TRELLIS body that is already solid: they add fill surface with guessed weights and bake hidden layers onto the layer in front.
 - Fix: the rig recipe in HERO_PIPELINE.md P0 step 0 (tear 99, no split, no fill, arm_reach None; belly and shoulder-top "blend" rules to the spine); weapon as its own part, seated with Tools~/models/piece_tilt.mjs (rebind to spine_02, below the hood, --cap-wood for a mis-painted end); the fast path in p0_part.mjs (regen worker A: keep the generator's mesh, weld and decimate only).
 - Prevention: route b starts from a concept that follows the pose rules, generates held items and skirts apart, runs the fast path, rigs with the recipe, and looks at its own motion strip (motion_strip.mjs) before any reviewer. Expect several review rounds per hero and plan the queue for it.
-- Related: L227, L228, L229, L065, L071, L018
+- Related: L235, L236, L237, L065, L071, L018
 - Evidence: claude/hero-solids-1c4b62; docs/sigilbound/art/HERO_PIPELINE.md batch row P0-R1; shared notes p1-solids/odo-regen (v2, v3, v4 and the four review folders)
 
-## L231 - Box rules for skin weights grabbed the arms: a fault between two close parts needs per-vertex work, not a wider box
+## L239 - Box rules for skin weights grabbed the arms: a fault between two close parts needs per-vertex work, not a wider box
 - Status: solved
 - Systems: hero-models, character-td, tooling
 - Symptom: after Odo's fourth review (strap end following the arm in Death01, black triangles under the armpit), a "blend" rule pinning the flanks and back of the trunk to the spine made both arms stretch into long strips in Death01, even when the box was limited to below elbow height. A box splitting each foot between the foot and toe bones left the kneeling foot a blade.
 - Cause: i3d_rig's blend and rigid tests are boxes in the generated pose, where the arms hang against the trunk. Any box wide enough for the flank (|x| < 0.40) also holds the inner upper arm at 0.375. The stretch then moves from the strap to the arm.
-- Fix: both rules reverted (the committed BATCH["odo"] is the round 4 set). The strap and flank faults went away on the fast-path body instead (L230); the foot went to a character-td weight pass.
+- Fix: both rules reverted (the committed BATCH["odo"] is the round 4 set). The strap and flank faults went away on the fast-path body instead (L238); the foot went to a character-td weight pass.
 - Prevention: before adding a box, check what else lies inside it in the generated pose (prep front and side renders). Two failed box rules on one spot = stop and paint weights per vertex, or get a cleaner mesh. Never widen a box that already holds two parts.
-- Related: L230, L047, L099, L107
+- Related: L238, L047, L099, L107
 - Evidence: shared notes p1-solids/odo-regen/v4/f_all.png (the reverted try); commit a28e0c46 (round 4 rules)
 
-## L232 - A back prop placed by eye went through the arm in the walk: measure its clearance in every clip
+## L240 - A back prop placed by eye went through the arm in the walk: measure its clearance in every clip
 - Status: solved
 - Systems: hero-models, character-td, tooling
 - Symptom: Odo regenerated club, slung across his back, passed the idle views and three placements by eye, and still went through the left wrist (sixth review) and the left forearm (seventh) in Walk_Loop. Rest clearance was 0.3 cm.
 - Cause: sheets show six views of two or three frames per clip; a swinging arm meets a low prop end between them. Each placement was judged on the frames that had failed before, not on all of them.
 - Fix: `unity/Tools~/models/prop_clearance.mjs` poses every clip-check clip at 24 times and prints the smallest distance from the prop to arms, head and legs. The club went to 0.70 m, upright between the shoulder blades on spine_02: 3.3 cm at its tightest (run, right upper arm). build_odo.sh runs the measure and fails under 3 cm. The painted dots on his arms went out in texture space (`skin_tone.mjs`), at no cost.
 - Prevention: no back or hip prop goes to a reviewer without the prop_clearance line. A long prop slung across the back of a wide body will meet the arm swing: keep it inside the trunk outline seen from behind, or shorten it.
-- Related: L230, L231, L047
+- Related: L238, L239, L047
 - Evidence: build_odo.sh; shared notes p1-solids/odo-regen/v8
 
-## L233 - The tear line said "sunk 94" and I did not look: the regenerated Odo went under the floor in his death clip
+## L241 - The tear line said "sunk 94" and I did not look: the regenerated Odo went under the floor in his death clip
 - Status: open
 - Systems: hero-models, character-td, tooling
 - Symptom: Odo first real build as a regenerated solid (run 47550212306) passed every check on standing and moving frames and failed the cut-off review on one thing: in Death01 he sinks through the floor from frame 2, and only his belly shows. Defeat_Slump lies on the floor.
 - Cause: the shared death clip drops the hips for a reference-girth body; a barrel body with short legs ends under the floor (L046). The offline tear measure printed sunk=94 before the build. I wrote it into the baseline as inside the margin of the old model (88) and did not open the lying frames: the old model had the same fault, so the margin hid it.
 - Fix: odo added to RigProfiles.LegacyGroundClamp (the fix used for Aurex, Wystan and Crusk). Not yet seen in a build.
 - Prevention: a sunk value over about 30 on a lying clip is a fault until the frames say otherwise, whatever the old baseline was. For every regenerated hero, render Death01 and Defeat_Slump with the floor drawn before the build, and add the ground clamp with the model if the trunk goes under. A baseline inherited from a faulty model is not an approval.
-- Related: L046, L065, L230, L232
+- Related: L046, L065, L238, L240
 - Evidence: shared notes p1-solids/odo-regen/v8/real-47550212306/REVIEW.md (frames 1233-1236 and 1317-1320)
 
-## L234 - Paint cannot remove what the generator modelled: a hair strand across Juno's temple failed three texture rounds
+## L242 - Paint cannot remove what the generator modelled: a hair strand across Juno's temple failed three texture rounds
 - Status: solved
 - Systems: hero-models, art-pipeline, tooling
 - Symptom: Juno's regenerated body showed a black mark at her left temple. A face projection from the concept, two texture-fill rules, a second TRELLIS seed and a projected close-up paint all left it; one flat-colour fill on her back also made a dark rectangle (round 2).
 - Cause: the mark was geometry: the generator modelled a strand of hair lying across the temple, on faces that turn away from a front camera, so every repaint either skipped it or rejected it as a colour mismatch. Separately, a single median colour for a masked patch reads as a hard block.
 - Fix: a new body from a concept with the hair clearly behind both ears (centre parting, temples clear), then the face painted from two close-ups (front and her left) with project_paint. Texture fills now spread in from the surrounding texels (`tex_fix.mjs` fill inpaint). The last split down her face in the offline sheet was the flat-shaded light: an unlit render (`project_paint.mjs render`) showed no step.
 - Prevention: after two failed texture rounds on one mark, look at it from the side and at the raw mesh before a third: if it survives paint it is geometry, so regenerate with a prompt that keeps hair off the face. Never fill a patch with one flat colour. Before calling a straight face split a texture fault, check an unlit render. Check every side of the head yourself before sending a reviewer.
-- Related: L131, L230, L232, L233
+- Related: L131, L238, L240, L241
 - Evidence: shared notes p1-solids/juno/REVIEW_v1..v4.md; build_juno.sh
 
-## L235 - Two accessory_attach defaults looked right at rest and failed in motion: weapons off the fist line, capes too few joints
+## L243 - Two accessory_attach defaults looked right at rest and failed in motion: weapons off the fist line, capes too few joints
 - Status: solved
 - Systems: hero-models, tooling, physics
 - Symptom: Stormbearer's rebuilt spear and Zephyrine's new blades crossed their own faces in their moves (action-sets, real build 47590894161); Ulfgar's and Stormbearer's new capes swung as one rigid plank and lay over the back as a board in Defeat_Slump (gear review, run 47599543261). Both heroes passed their offline rest-pose checks.
 - Cause: accessory_attach pointed a hand item straight forward out of the fist, but every clip aims a held weapon along the fist line (pinky_01 -> index_01 knuckles), which sits 16-18 degrees outward. Its chain capes defaulted to 4 bones (about 30 cm each), so a strand could bend at only 3 points; no spring setting fixes that without dropping cloth into the legs.
 - Fix: hand items now follow the fist line by default (an explicit --aim still wins) and the build prints each item's angle off it, warning over 5 degrees. Capes default to 6 x 6 chains (about 15 cm segments), with the top 8 cm (--cape-band) held by spine_03 and the clavicles instead of the chain roots; joints below the band sit --chain-clear behind the back (default 7 cm; Stormbearer needs 15 cm because his chest collider is 19 cm round the spine, wider than his back, and PhysicsTests fails a joint that starts inside it). Stormbearer rebuilt on both defaults: spear 0.0 degrees off, cape 6 x 6.
 - Prevention: a tool default that places something the clips move must be checked against those clips, not the bind pose: read the `[acc] ... fist line` line in every build. A rebuilt cape gets its spring entry re-tuned by the gear lane before its real build. Old builds that pass an explicit --aim (Odo's club 0,0) keep their reviewed placement.
-- Related: L039, L232
+- Related: L039, L240
 - Evidence: accessory_attach.py (fist line, --cape-band, chain defaults); build_stormbearer.sh; gear-physics/stormbearer-real-47599543261
 
-## L236 - "0.1 cm clearance" hid a club buried 6 cm in the chest, and a dark hole was a modelled cup
+## L244 - "0.1 cm clearance" hid a club buried 6 cm in the chest, and a dark hole was a modelled cup
 - Status: solved
 - Systems: hero-models, tooling, art-pipeline
 - Symptom: the regenerated Odo's club tucked into his chest in the jog and its thick end read as a black hole in the battle idle (reviewer, real build 47591744519). prop_clearance had reported 0.1 cm in the jog, which read as "touching".
 - Cause: prop_clearance measured the nearest vertex distance only, so a prop deep inside the body still scored near zero. No club aim kept the jog's chest-crossing fist clear. The black end was geometry: the generator made the sawn end a 10 cm deep cup that the shading fills with dark.
 - Fix: prop_clearance --depth signs the distance by the body's normal and prints how far the prop goes in; --clips tests candidate clips. Odo walks in battle (HdOverrides Run = Walk_Loop). New cup_fill.mjs lifts a prop end's cup floor to its rim and paints end grain.
 - Prevention: for a hand-held prop, read the depth column, not the clearance; when one clip buries the prop at every aim, change that hero's clip, not the prop. A dark round spot on a generated prop end: measure the end's profile (radius vs height) before repainting it.
-- Related: L232, L234
+- Related: L240, L242
 - Evidence: prop_clearance.mjs; cup_fill.mjs; build_odo.sh; HeroAnim.cs HdOverrides odo
 
-## L237 - The glow map was nobody's job: Juno's cheek glowed through a clean albedo
+## L245 - The glow map was nobody's job: Juno's cheek glowed through a clean albedo
 - Status: solved
 - Systems: hero-models, art-pipeline, tooling
 - Symptom: real build 47600074916: two bright dashes on Juno's left cheek, dots on her neck and specks on her skirt, lit the same in every frame. Every texture round had cleaned the albedo and the offline sheets showed none of it.
 - Cause: i3d_rig writes a _glow.png from every texel in a hue range (default 0-40: skin, gold and reds), and build_juno.sh copied it into the game beside the finished albedo. The offline renders draw the albedo only, so nobody saw it.
 - Fix: her glow map removed, `glow_hue` (400, 400) in her rig entry and the copy step taken out of build_juno.sh.
 - Prevention: a regenerated hero ships a glow map only when the portrait shows something glowing; otherwise set `glow_hue` (400, 400) and check that heroes_hd has no SB_Hero_<id>_HD_glow.png. A mark that stays equally bright in light and shadow is emission: open the glow map before repainting. Obrecht, Marrow, Kharra, Vex and Morwenna have speck-heavy glow maps and are noted in the status table.
-- Related: L230, L234
+- Related: L238, L242
 - Evidence: build_juno.sh; i3d_landmarks_portrait.py BATCH["juno"]; frames 1194-1199 of run 47600074916

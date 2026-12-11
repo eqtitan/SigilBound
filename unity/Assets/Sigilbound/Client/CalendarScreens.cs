@@ -204,7 +204,7 @@ namespace Sigilbound.Client
                     if (ModalFooter(b, "Welcome")) CloseModal();
                 });
             }
-            else Toast($"Day {c.Day}: {c.Reward} · +{Renown.Login} Renown");
+            else RewardToast($"Day {c.Day}: {c.Reward} · +{Renown.Login} Renown", c.Reward, new Rect(Ui.W / 2 - 40, Ui.H / 2 - 20, 80, 40));   // the reward banner and coins (build 715 review)
         }
 
         // ---------- Renown ----------
