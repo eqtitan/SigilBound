@@ -710,9 +710,55 @@ namespace Sigilbound.Client
                 if (label == "10-6") { bool keepNames = Access.ShowNames; Access.ShowNames = true; yield return new WaitForSecondsRealtime(0.3f); yield return Snap("battle-10-6-names"); Access.ShowNames = keepNames; }   // Settings > Show names
                 Battle.End(ScreenId.Home);
             }
+            yield return BossBarShot(n => Snap(n));
             ShotLog($"DONE {_shotCount}");
             _watchStop = true;
             Application.Quit(0);
+        }
+        // The boss bar with everything on it at once, at this shape (the matrix battles above never get past wave 1, so no shape
+        // showed a boss: access-l10n, run 48819063030): skull, element glyph, shield overlay, a stacked buff with its count
+        // badge and a debuff, on stage 10-6's boss. Staged on the running fight and held still for the shot; Battle.End throws
+        // the fight (and so the staged effects) away. The SBLAYOUT "staged" line says what the bar really drew, and reads BROKEN
+        // (which fails the matrix step) when the boss wave was not reached or any of it was not on screen.
+        IEnumerator BossBarShot(Func<string, IEnumerator> snap)
+        {
+            const string name = "matrix-battle-boss-staged";
+            bool keepMeasure = BattleController.MeasureEveryFrame; int keepSpeed = G.S.settings.speed;
+            BattleController.MeasureEveryFrame = true;
+            CloseModal(); Go(ScreenId.Home); yield return new WaitForSecondsRealtime(0.5f);
+            G.S.settings.speed = 3;
+            Battle.Begin(BattleSpec.ForStage(GameData.StagesPerChapter * 10 - 1));
+            var core = Battle.Engine;
+            if (core.Waves.Count > 2) core.Waves.RemoveRange(1, core.Waves.Count - 2);   // straight from the first wave to the boss's
+            float until = Time.realtimeSinceStartup + 60f;
+            while (Battle.InProgress && core.Wave < core.Waves.Count - 1 && Time.realtimeSinceStartup < until)
+            {
+                foreach (var e in core.Enemies) if (e.Alive && e.Hp > 1) e.Hp = 1;   // hurry to the boss wave (nothing is saved)
+                yield return new WaitForSecondsRealtime(0.25f);
+            }
+            G.S.settings.speed = 1; Time.timeScale = 1;
+            yield return new WaitForSecondsRealtime(3f);   // the wave's models load and take their places
+            // A clean screen first (L233): no numbers, everyone at their spot, no cinematic.
+            until = Time.realtimeSinceStartup + 12f;
+            while (Battle.InProgress && Time.realtimeSinceStartup < until && (Battle.InCinematic || !Battle.LayoutSettled || (Vfx.I != null && Vfx.I.LiveNumbers > 0))) yield return null;
+            var boss = Battle.InProgress ? core.Enemies.FirstOrDefault(e => e.Boss && e.Alive) : null;
+            if (boss == null) ShotLog($"SBLAYOUT {name} staged inProgress=True BROKEN (no living boss: wave {core.Wave + 1}/{core.Waves.Count}, battle running={Battle.InProgress})");
+            else
+            {
+                Time.timeScale = 0;   // held still: no turn can spend the staged effects before the shot
+                if (Vfx.I != null) Vfx.I.ClearNumbers();
+                boss.Hp = Mathf.RoundToInt(boss.MaxHp * 0.55f);
+                boss.Effects.Clear();
+                boss.Effects.Add(new Effect { Type = FxType.AtkUp, Turns = 3, Stacks = 2 });
+                boss.Effects.Add(new Effect { Type = FxType.Shield, Turns = 3, Val = Mathf.RoundToInt(boss.MaxHp * 0.25f) });
+                boss.Effects.Add(new Effect { Type = FxType.Poison, Turns = 3 });
+                yield return snap("battle-boss-staged"); LogLayout(name);
+                var seen = Battle.BossSeen; var buff = boss.Effects.FirstOrDefault(e => e.Type == FxType.AtkUp);
+                ShotLog($"SBLAYOUT {name} staged inProgress=True boss={boss.Template.Id} element={boss.El} hp={boss.Hp}/{boss.MaxHp} shield={(boss.Shield != null ? boss.Shield.Val : 0)} stacks={(buff != null ? buff.Stacks : 0)} "
+                    + $"drawn: skull={seen.Skull} glyph={seen.Glyph} shieldWidth={seen.Shield:0.0} countBadge={seen.Count} icons={seen.Icons} debuffs={seen.Debuffs} {seen.Verdict(Time.frameCount - seen.Frame <= 3)}");
+            }
+            Battle.End(ScreenId.Home);   // also sets the game speed back to normal
+            G.S.settings.speed = keepSpeed; BattleController.MeasureEveryFrame = keepMeasure;
         }
         // The Ember Orchard's screens at this tour's screen shape (in-house report on build 628: they were shot at desktop scale
         // only, L139): the Orchard part way through (87/100: the opening scroll must reach Grove 9), the "MYTHICAL!" awakening
