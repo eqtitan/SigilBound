@@ -641,10 +641,14 @@ BATCH["juno"] = {**_STD,
     "glow_hue": (400, 400),   # nothing on her card glows: the default 0-40 range lit specks on her cheek, neck and skirt (real build 47600074916, L245)
     "tear": 99.0, "split_limbs": False, "fill_holes": False, "arm_reach": None,
     # body v2 (round 4): T-pose, temples clear (the v1 body had a strand of hair modelled across her left temple)
-    "joints": _hum(((0.0, 0.98), (0.0, 1.06), (0.0, 1.16), (0.0, 1.28), (0.0, 1.49), (0.0, 1.57), (0.0, 1.85)), (0.175, 1.475),
+    # trunk laid like the clip library, then shoulders, hips and weights (2026-12-11, L261): 8 to 10 of 10 test poses
+    "joints": {**_hum(((0.0, 0.98), (0.0, 1.06), (0.0, 1.16), (0.0, 1.28), (0.0, 1.49), (0.0, 1.57), (0.0, 1.85)), (0.175, 1.465),
                    ((0.41, 0.0, 1.46), (0.645, 0.0, 1.45), (0.85, 0.0, 1.44)), ((-0.41, 0.0, 1.46), (-0.645, 0.0, 1.45), (-0.85, 0.0, 1.44)),
                    (0.08, 0.96), ((0.19, -0.01, 0.50), (-0.19, -0.01, 0.50)), ((0.285, 0.02, 0.09), (-0.285, 0.02, 0.09)),
                    ((0.30, -0.13, 0.02), (-0.30, -0.13, 0.02))),
+               **_libspine((0.98, 1.06, 1.16, 1.28, 1.49, 1.57, 1.85), 0.02, pelvis=16.4),
+               "hip_l": (0.075, -0.03, 0.95), "hip_r": (-0.075, -0.03, 0.95)},
+    "clav_z": 1.50, "soften": (0.07, 0.16, 0.07),
     # the stand-up collar rides the chest and neck, not the arms; soft on every side (L099)
     "blend": [("spine_03", lambda p: 0.9 * _ramp(p.z, 1.40, 1.46) * _ramp(1.60 - p.z, 0.0, 0.05) * _ramp(0.24 - abs(p.x), 0.0, 0.06), lambda p: abs(p.x) < 0.24 and 1.40 < p.z < 1.60 and (abs(p.x) > 0.07 or p.y > 0.05)),
               ],
@@ -653,26 +657,18 @@ BATCH["juno"] = {**_STD,
 BATCH["odo"] = {**_STD,
     "tear": 99.0, "split_limbs": False, "fill_holes": False, "arm_reach": None,
     # body v3 (2026-12-05): hood off the brow, round feet, flat strap (second review of the regenerated model)
-    "joints": _hum(((0.06, 0.74), (0.07, 0.86), (0.08, 1.00), (0.08, 1.14), (0.08, 1.40), (0.06, 1.47), (0.06, 1.80)), (0.375, 1.22),
+    # Trunk laid like the clip library (2026-12-11, L261): pelvis 19 and upper chest 15 degrees off before, which tipped him forward.
+    # Hips lower than anatomy on purpose: his belly hangs over his thighs, and at 0.64 m the kneel crushed it (1.06 % of triangles).
+    # Every 10 cm of drop or of forward offset costs about 3 cm of foot height in the walk, so no further than this.
+    "joints": {**_hum(((0.06, 0.74), (0.07, 0.86), (0.08, 1.00), (0.08, 1.14), (0.08, 1.40), (0.06, 1.47), (0.06, 1.80)), (0.375, 1.22),
                    ((0.50, 0.08, 0.95), (0.51, 0.06, 0.74), (0.52, 0.04, 0.56)), ((-0.50, 0.08, 0.95), (-0.51, 0.06, 0.74), (-0.52, 0.04, 0.56)),
-                   (0.16, 0.64), ((0.24, 0.03, 0.34), (-0.24, 0.03, 0.34)), ((0.24, 0.04, 0.11), (-0.24, 0.04, 0.11)),
+                   (0.21, 0.53), ((0.24, 0.03, 0.34), (-0.24, 0.03, 0.34)), ((0.24, 0.04, 0.11), (-0.24, 0.04, 0.11)),
                    ((0.26, -0.20, 0.02), (-0.26, -0.20, 0.02))),
-    # the big belly follows the spine, not the thighs: without this it crumpled into shards in Hit_Kneel and
-    # Defeat_Slump (first review of the regenerated model). Shares ramp with height so there is no hard edge (L099).
-    # Every share RAMPS to zero over 8 cm at the sides of its box and over its top and bottom (L099): with hard sides at
-    # |x| 0.34 the chest stopped following the spine all at once, and a wedge of skin stood proud of each upper arm
-    # (fifth review).
-    "blend": [("spine_01", lambda p: 0.85 * _ramp(p.z, 0.66, 0.78) * _ramp(0.34 - abs(p.x), 0.0, 0.08), lambda p: p.y < 0.02 and 0.66 < p.z <= 0.94 and abs(p.x) < 0.34),
-              ("spine_02", lambda p: 0.85 * _ramp(1.12 - p.z, 0.0, 0.08) * _ramp(0.34 - abs(p.x), 0.0, 0.08), lambda p: p.y < 0.02 and 0.94 < p.z < 1.12 and abs(p.x) < 0.34),
-              # the pecs ride the chest: the belly rule stops at 1.12 and the shoulder-top rule starts at 1.27, and in that
-              # gap the heat weights gave the front of the chest to the upper arms (sixth review: a pale slab on each
-              # arm, the nipples travelling with the arms). Front of the chest only (y < -0.04), soft on every side.
-              ("spine_03", lambda p: 0.9 * _ramp(p.z, 1.04, 1.12) * _ramp(1.33 - p.z, 0.0, 0.06) * _ramp(0.44 - abs(p.x), 0.0, 0.08) * _ramp(-0.04 - p.y, 0.0, 0.06),
-               lambda p: p.y < -0.04 and 1.04 < p.z < 1.33 and abs(p.x) < 0.44),
-              # the strap and mantle over the tops of the shoulders ride the chest, not the arms (third review: the strap
-              # stretched down to the left wrist in Death01)
-              ("spine_03", lambda p: 0.9 * _ramp(p.z, 1.27, 1.33) * _ramp(0.36 - abs(p.x), 0.0, 0.08), lambda p: abs(p.x) < 0.36 and 1.27 < p.z < 1.46),
-              # each foot with its foot bone here; heel, forefoot and toes are then set per vertex by foot_weights.mjs
-              ("foot_l", 0.9, lambda p: p.x > 0 and p.z < 0.10), ("foot_r", 0.9, lambda p: p.x < 0 and p.z < 0.10)],
+               **_libspine((0.74, 0.86, 1.00, 1.14, 1.40, 1.47, 1.80), 0.08, pelvis=16.4),
+               "hip_l": (0.21, -0.14, 0.53), "hip_r": (-0.21, -0.14, 0.53)},
+    # weights spread by surface distance (armpits.py) in place of the four belly, chest and shoulder-top shares
+    "soften": (0.07, 0.26, 0.24),
+    # each foot with its foot bone here; heel, forefoot and toes are then set per vertex by foot_weights.mjs
+    "blend": [("foot_l", 0.9, lambda p: p.x > 0 and p.z < 0.10), ("foot_r", 0.9, lambda p: p.x < 0 and p.z < 0.10)],
     "glow_hue": (400, 400)}
 LANDMARKS.update(BATCH)
