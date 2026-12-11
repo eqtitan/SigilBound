@@ -22,6 +22,8 @@ namespace Sigilbound.Core
         public const double HeadShaft = 0.5, HeadWider = 1.25;   // a mid-shaft grip: the butt runs past half the head side and the head spreads 1.25x wider
 
         public static bool On(string heroId) => heroId != null && Heroes.Contains(heroId);
+        // where a lying hero's hand belongs: the height the clip gave it (the ground clamp's lift taken back off), never below the floor
+        public static double HandHeight(double handY, double lift, double floor) => Math.Max(floor, handY - Math.Max(0, lift));
         // heroes with a long prop in each hand: both are laid (each clear of the body, its own arm left out); others lay the longer one
         public static readonly HashSet<string> TwoHands = new HashSet<string> { "kettle", "zephyrine" };
         public static bool TwoHanded(string heroId) => heroId != null && TwoHands.Contains(heroId);

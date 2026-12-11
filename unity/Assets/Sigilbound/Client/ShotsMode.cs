@@ -1792,7 +1792,7 @@ namespace Sigilbound.Client
                     var f = probe.Measure(floorY, clip == m.Style.Defeat || System.Array.IndexOf(m.Style.Death ?? new string[0], clip) >= 0); frames++;
                     wArea = Mathf.Max(wArea, f.Area); wSunk = Mathf.Max(wSunk, f.Sunk); wLoose = Mathf.Max(wLoose, f.Loose); wStill = Mathf.Max(wStill, f.Still);
                     ShotLog($"SBTEAR {id} {clip} {k} area={f.Area:0} share={f.Share * 100:0.00}% loose={f.Loose} still={f.Still} sunk={f.Sunk:0} scale={f.Scale:0.000}");
-                    var pdl = v.GetComponent<PropDropLayer>(); if (pdl != null && IsDown(m, clip) && (pdl.Report != null || pdl.ShieldReport != null || pdl.ItemReport != null)) { ShotLog($"SBPROP {id} {clip} {k} {pdl.Report} {pdl.ShieldReport} {pdl.ItemReport}"); pdl.Report = null; pdl.ShieldReport = null; pdl.ItemReport = null; }
+                    var pdl = v.GetComponent<PropDropLayer>(); if (pdl != null && IsDown(m, clip) && (pdl.Report != null || pdl.ShieldReport != null || pdl.ItemReport != null)) { ShotLog($"SBPROP {id} {clip} {k} {pdl.Report}{pdl.SkinCheck()} {pdl.ShieldReport} {pdl.ItemReport}"); pdl.Report = null; pdl.ShieldReport = null; pdl.ItemReport = null; }
                 }
                 const float H = 2.3f;
                 var look = new Vector3(0, H * 0.45f, 0);
