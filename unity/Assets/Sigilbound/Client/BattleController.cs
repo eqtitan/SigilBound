@@ -1390,8 +1390,7 @@ namespace Sigilbound.Client
                     var uc = Palette.Element(_ultEl);
                     Ui.Round(new Rect(br.x + 2, br.y + 2, br.width - 4, br.height - 4), new Color(0, 0, 0, 0), uc, 5);
                     var gl = new Rect(br.x + 8, br.center.y - 9, 18, 18);
-                    Ui.Round(gl, new Color(uc.r * 0.3f, uc.g * 0.3f, uc.b * 0.3f, 0.95f), uc, 9);
-                    Icons.Draw(new Rect(gl.x + 3, gl.y + 3, 12, 12), Icons.ForElement(_ultEl), Color.Lerp(uc, Color.white, 0.45f));
+                    Chips.Draw(gl, 18, new Color(uc.r * 0.3f, uc.g * 0.3f, uc.b * 0.3f, 0.95f), uc, 9, Icons.ForElement(_ultEl), 12f / 18f, Color.Lerp(uc, Color.white, 0.45f));
                     Ui.Text(new Rect(br.x + 22, br.y, br.width - 22, br.height), banner, 15, Palette.Gold, FontStyle.Bold, TextAnchor.MiddleCenter);
                 }
                 else Ui.Text(br, banner, 15, Palette.Gold, FontStyle.Bold, TextAnchor.MiddleCenter);

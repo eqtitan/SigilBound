@@ -224,8 +224,19 @@ static class AccessibilityTests
         string badgeArea = Between(bars, "var badge = new Rect(r.x, by, bS, bS);", "float bx = r.x + bS + 3");
         check(badgeArea.Contains("Icons.ForElement(u.El)") && badgeArea.Contains("new Rect(badge.center.x - iS / 2, iy, iS, iS)") && bars.Contains("float iconsX = r.x + bS + 2;"),
             "a11y: every battle bar shows its element as a glyph above the level badge (the icon row's free cell), not by the badge colour alone");
-        check(bars.Contains("isBuff ? Palette.BuffFrame : Palette.Bad, isBuff ? Mathf.RoundToInt(ir.width / 2) : 1") && pal.Contains("Accessibility.BuffFrame(Access.ColourMode)"),
+        check(bars.Contains("isBuff ? Palette.BuffFrame : Palette.Bad, isBuff ? Mathf.RoundToInt(iS / 2) : 1") && pal.Contains("Accessibility.BuffFrame(Access.ColourMode)"),
             "a11y: battle status icons tell buff from debuff by shape (round vs square), with the colour second");
+        string bc0 = Src("BattleController.cs");
+        // Each chip is one picture, so one draw call (L288: the element chip in two draws put a battle shot over its draw budget).
+        check(badgeArea.Contains("Chips.Draw(er, iS,") && bars.Contains("Chips.Draw(ir, iS,") && bc0.Contains("Chips.Draw(gl, 18,")
+              && File.ReadAllText(Path.Combine(root, "Assets", "Sigilbound", "Editor", "Art", "StatusIconImportRules.cs")).Contains("ti.isReadable = true;"),
+            "a11y: element and status chips are drawn as one picture each (Client/Chips.cs), and the status icons are imported readable for it");
+        var dark = (0.05f, 0.04f, 0.07f, 0.85f); var gold = (1f, 0.8f, 0.3f, 1f);
+        check(ChipRaster.Box(7, 7, 14, 7, dark, gold) == dark && ChipRaster.Box(0.5f, 7, 14, 7, dark, gold).r == 1f && ChipRaster.Box(0.1f, 0.1f, 14, 7, dark, gold).a == 0f,
+            "chip raster: a round chip has its fill inside, its rim at the edge and nothing in the corners");
+        var mid = ChipRaster.Over((1f, 1f, 1f, 0.5f), (0f, 0f, 0f, 1f), true); var gam = ChipRaster.Over((1f, 1f, 1f, 0.5f), (0f, 0f, 0f, 1f), false);
+        check(Math.Abs(mid.r - 0.735f) < 0.01f && Math.Abs(gam.r - 0.5f) < 0.001f && mid.a == 1f && ChipRaster.Over((1f, 0f, 0f, 1f), dark, true).r > 0.999f,
+            "chip raster: a glyph blends over its chip as the GPU did (linear light), and an opaque glyph hides it");
         double bfDef = new[] { "deutan", "protan" }.Min(t => De2000(Lab(Sim(Accessibility.BuffFrame(0), t)), Lab(Sim(Accessibility.GoodBadHex[0][1], t))));
         double bfDp = new[] { "deutan", "protan" }.Min(t => De2000(Lab(Sim(Accessibility.BuffFrame(1), t)), Lab(Sim(Accessibility.GoodBadHex[1][1], t))));
         double bfTr = De2000(Lab(Sim(Accessibility.BuffFrame(2), "tritan")), Lab(Sim(Accessibility.GoodBadHex[2][1], "tritan")));

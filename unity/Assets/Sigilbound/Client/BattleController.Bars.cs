@@ -447,9 +447,7 @@ namespace Sigilbound.Client
                     Ui.Hint(ir, StatusIcons.Describe(type));
                     // Buff or debuff by shape, not colour alone (ACCESSIBILITY_AND_L10N.md A2): buffs round, debuffs square.
                     bool isBuff = FxDef.IsBuff(type);
-                    Ui.Round(ir, new Color(0.05f, 0.04f, 0.07f, 0.85f), isBuff ? Palette.BuffFrame : Palette.Bad, isBuff ? Mathf.RoundToInt(ir.width / 2) : 1);
-                    var tex = StatusIcons.Get(type);
-                    if (tex != null) GUI.DrawTexture(new Rect(ir.x + 1, ir.y + 1, ir.width - 2, ir.height - 2), tex, ScaleMode.ScaleToFit);
+                    Chips.Draw(ir, iS, new Color(0.05f, 0.04f, 0.07f, 0.85f), isBuff ? Palette.BuffFrame : Palette.Bad, isBuff ? Mathf.RoundToInt(iS / 2) : 1, StatusIcons.Get(type), (iS - 2) / iS);
                     if (count > 1)
                     {
                         float nb = Mathf.Max(10, iS * 0.62f);
@@ -481,8 +479,7 @@ namespace Sigilbound.Client
             Ui.Hint(er, Ui.ElementHint(u.El));
             // Glyph near-white over a darker fill, filling most of the chip (reviewer, run 47512406910: the thin Flame and Gale
             // glyphs read faint at phone size at 72% and 45% white; now about 13:1 on every element).
-            Ui.Round(er, new Color(ec.r * 0.2f, ec.g * 0.2f, ec.b * 0.2f, 0.95f), ec, Mathf.RoundToInt(iS / 2));
-            Icons.Draw(new Rect(er.center.x - iS * 0.43f, er.center.y - iS * 0.43f, iS * 0.86f, iS * 0.86f), Icons.ForElement(u.El), Color.Lerp(ec, Color.white, 0.75f));
+            Chips.Draw(er, iS, new Color(ec.r * 0.2f, ec.g * 0.2f, ec.b * 0.2f, 0.95f), ec, Mathf.RoundToInt(iS / 2), Icons.ForElement(u.El), 0.86f, Color.Lerp(ec, Color.white, 0.75f));
             float bx = r.x + bS + 3, bw = r.width - bS - 5 - (boss ? UnitBar.BossBadgeW + 2 : 0);
             if (boss)
             {

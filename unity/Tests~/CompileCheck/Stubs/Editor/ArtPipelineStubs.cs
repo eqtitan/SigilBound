@@ -104,8 +104,11 @@ namespace UnityEditor
         public TextureImporterFormat format { get; set; }
     }
 
+    public enum TextureImporterCompression { Uncompressed, Compressed, CompressedHQ, CompressedLQ }
     public sealed class TextureImporter : AssetImporter
     {
+        public bool isReadable { get; set; }
+        public TextureImporterCompression textureCompression { get; set; }
         public TextureImporterType textureType { get; set; }
         public bool sRGBTexture { get; set; }
         public bool mipmapEnabled { get; set; }

@@ -2919,3 +2919,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: before dispatching an art candidate, list every hero the owner card must show and name them in clip_heroes. After the build, check that each one has clip-<hero>-* files before starting the art gate.
 - Related: L128, L235
 - Evidence: run 47595481342 artifact sigilbound-unity-motion (clip-* names); ShotsMode.cs ClipCheckTour
+
+## L288 - Element badges on the battle bars put a battle shot over its draw budget
+- Status: solved
+- Systems: ui, ci, runtime
+- Symptom: art stage 1 candidate 48819063030 failed display-matrix: matrix-battle-10-6-late on phone-s26-land made 264 draws (Medium limit 260). Every battle shot had risen by about 25 to 35 draws against stage 19 (that shot averaged 229 over the 13 shapes, 202 before). The candidate before it (47595481342) had the same rise and passed, with a worst of 256.
+- Cause: IMGUI makes one draw per texture and never batches two different ones. The element chip on each of seven bars was two textures (box, glyph) and the ultimate banner added three more, so about 17 of the extra draws were chips. The status icons already paid two draws each. The rest of the rise was not traced.
+- Fix: Client/Chips.cs bakes box and glyph into one texture on first use (Core/ChipRaster does the maths), for element chips, status icons and the banner glyph. The limits in PerfBudgets were not changed.
+- Prevention: anything repeated on every battle bar costs seven times its textures: draw it through Chips. When an SBOVER is only a few over, compare the average of that shot over all 13 shapes with the last stage before calling it noise; a rerun would have hidden this one.
+- Related: L164, L287
+- Evidence: runs 48819063030, 48806449829 and 47595481342 (sigilbound-unity-matrix, SBBUDGET lines); AccessibilityTests (chips)
