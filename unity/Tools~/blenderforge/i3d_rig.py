@@ -258,6 +258,29 @@ def main():
             forced += 1
             if not any(tgt.startswith(k) for k in ("thigh", "calf", "meta", "foot", "ball", "clavicle", "upperarm", "lowerarm", "hand")):
                 attached.add(v.index)   # back gear, capes, halos: a rigid part on the trunk
+        if tgt == "nearest_tail" and L.get("tail_tent"):
+            # opt-in (Nettle 2026-12-03): a fused tail that becomes a spring chain needs weights that blend along it, or
+            # it creases at every joint when it bends: the vertex's place along the tail's bone line, tent weights to the
+            # bone of that segment and its neighbour across each joint (the first 30 % blends into the pelvis)
+            tails = sorted(n for n in defb if n.startswith("tail_"))
+            best = None
+            for k_, n_ in enumerate(tails):
+                h_, t_ = segs[n_]; ab = t_ - h_; u = max(0.0, min(1.0, (p - h_).dot(ab) / max(ab.length_squared, 1e-9)))
+                d_ = (p - (h_ + ab * u)).length
+                if best is None or d_ < best[0]: best = (d_, k_, u)
+            _, k_, u = best; ws_ = {}
+            if u < 0.5:
+                prev_ = tails[k_ - 1] if k_ > 0 else None
+                if prev_: ws_[prev_] = 0.5 - u; ws_[tails[k_]] = 0.5 + u
+                elif u < 0.3: ws_["pelvis"] = (0.3 - u) / 0.3 * 0.5; ws_[tails[k_]] = 1 - ws_["pelvis"]
+                else: ws_[tails[k_]] = 1.0
+            else:
+                next_ = tails[k_ + 1] if k_ + 1 < len(tails) else None
+                if next_: ws_[tails[k_]] = 1.5 - u; ws_[next_] = u - 0.5
+                else: ws_[tails[k_]] = 1.0
+            for gi in [g.group for g in v.groups]: body.vertex_groups[gi].remove([v.index])
+            for n_, w_ in ws_.items(): vg[n_].add([v.index], w_, "REPLACE")
+            continue
         if tgt == "nearest_tail":
             tails = [n for n in defb if n.startswith("tail_")]
             tgt = min(tails, key=lambda n: min(((p - segs[n][0]).length, (p - segs[n][1]).length))) if tails else nearest(p)

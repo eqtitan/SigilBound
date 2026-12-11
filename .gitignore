@@ -19,3 +19,10 @@ unity/Assets/Resources/HumanoidClips.meta
 # local Blender python venv for blenderforge tools; Python caches
 unity/Tools~/blenderforge/bpyenv/
 __pycache__/
+
+# Store frames from tools/store-shots.ps1 (pick, then copy approved ones to docs/sigilbound/store/screenshots)
+/store-shots/
+# Tests~ full-run stamp read by tools/hooks/guard.mjs (push warning)
+unity/Tests~/.last-run
+# tools/hooks/guard.mjs warn-mode log (owner: warn-only for the first day)
+tools/hooks/warnings.log

@@ -215,6 +215,7 @@ namespace Sigilbound.Client
         // A short dark pill behind a line of text that sits on art or the 3D scene (art review H5).
         public static void TextOnArt(Rect r, string text, int size, Color color, FontStyle fs = FontStyle.Normal, TextAnchor align = TextAnchor.MiddleCenter)
         {
+            text = Loc.Show(text);   // the pseudo-language for text-expansion checks; English unchanged (Core/Loc.cs)
             if (Event.current.type == EventType.Repaint)
             {
                 var (px, shown) = FitLine(r, text, size, fs, align, false);
@@ -398,7 +399,7 @@ namespace Sigilbound.Client
             return t;
         }
 
-        public static void ClearStyles() { _styles.Clear(); _kstyles.Clear(); _fit.Clear(); } // after the skin is switched on or off
+        public static void ClearStyles() { _styles.Clear(); _kstyles.Clear(); _fit.Clear(); _fitLine.Clear(); _serifOk.Clear(); } // after the skin is switched on or off
         public static GUIStyle Style(string key, System.Func<GUIStyle> make)
         {
             if (!_styles.TryGetValue(key, out var s) || s == null) { s = make(); _styles[key] = s; }
@@ -747,6 +748,7 @@ namespace Sigilbound.Client
             var hitR = HitRect(r);
             bool covered = Cover.HasValue && !OnTop && Cover.Value.Contains(Event.current.mousePosition);
             bool tail = TailIcon(ref text, out var tailIcon);
+            text = Loc.Show(text);
             float iconS = tail ? Mathf.Min(16, r.height * 0.36f) : 0;
             var lr = tail ? new Rect(r.x, r.y, r.width - iconS - 4, r.height) : r; // the label's room, beside the icon
             bool serif = SerifCanDraw(text);
@@ -807,6 +809,24 @@ namespace Sigilbound.Client
             return hit;
         }
 
+        // A state, not a button (owner, build 715 review): the painted frame stays on every state. In progress ("0/1"): the
+        // darker painted Secondary plate; done or claimed: the same plate dimmed, with a green check before the word. The one
+        // look for every finished or claimed button in the game (Home quests and login, achievements).
+        public static void StatePlate(Rect r, string text, bool done, int size = 13)
+        {
+            if (Event.current.type != EventType.Repaint) return;
+            var keep = GUI.color;
+            GUI.color = keep * (done ? new Color(0.48f, 0.48f, 0.5f, 1f) : new Color(0.78f, 0.78f, 0.8f, 1f));
+            bool painted = Skin.DrawButton(r, SkinName(Kind.Secondary), false);
+            GUI.color = keep;
+            if (!painted) GradientBox(r, Palette.Hex("#45414c"), DisabledPlate, Palette.Hex("#5a5560"), 10);
+            if (!done) { Text(r, text, size, Palette.Hex("#f3e3c3"), FontStyle.Bold, TextAnchor.MiddleCenter); return; }
+            float cs = Mathf.Min(14, r.height * 0.36f), tw = Mathf.Min(r.width - cs - 14, Label(size, null, FontStyle.Bold).CalcSize(new GUIContent(text)).x);
+            float x0 = r.center.x - (cs + 4 + tw) / 2;
+            Icons.Draw(new Rect(x0, r.center.y - cs / 2, cs, cs), Icon.Check, Palette.Good);
+            Text(new Rect(x0 + cs + 4, r.y, tw + 2, r.height), text, size, DisabledText, FontStyle.Bold, TextAnchor.MiddleLeft);
+        }
+
         // A button's plate with no input (cards that take the "selected" look under their own tap area).
         public static void Plate(Rect r, Kind k)
         {
@@ -843,6 +863,7 @@ namespace Sigilbound.Client
         // One line: shrink, then cut with an ellipsis (Core/TextFit, UI_LAYOUT.md rule 4); wrapped: shrink to fit the height.
         public static void Text(Rect r, string text, int size = 15, Color? color = null, FontStyle fs = FontStyle.Normal, TextAnchor align = TextAnchor.MiddleLeft, bool wrap = false, bool serif = false)
         {
+            text = Loc.Show(text);
             bool sf = serif && SerifCanDraw(text);
             var c = color.HasValue ? Readable(color.Value) : (Color?)null;
             if (wrap) { GUI.Label(r, text, RawLabel(TextPx(r, text, size, fs, align, true, sf), c, fs, align, true, sf)); return; }
@@ -898,6 +919,7 @@ namespace Sigilbound.Client
         // sans face if the serif still doesn't fit.
         public static void FitText(Rect r, string text, int size, Color c, bool serif = true)
         {
+            text = Loc.Show(text);
             bool sf = serif && SerifCanDraw(text);
             _gc.text = text;
             int top = Sized(size), px = top;
