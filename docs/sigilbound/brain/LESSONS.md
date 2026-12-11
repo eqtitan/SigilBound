@@ -1751,3 +1751,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: after a rebuild, measure the thin axis of a shield in the bind pose (it must be +Y) and compare the guard pose with the model in the game before tuning any clip. A clear face check does not mean the pose is right.
 - Related: L170, L171
 - Evidence: claude/action-sets-916fd3, motion strips of both models
+
+## L174 - Every keyed spin whipped backwards for a few frames
+- Status: solved
+- Systems: animation, art, tooling
+- Symptom: Stormbearer's hips turned 182 degrees, then 271 the other way in 0.07 s in Tempest, and his cape ballooned and flickered. The same fault sat in Ashmira's Blaze, Ilsabet's MeteorRing and Zephyrine's GaleDance and ThousandWinds. Pose strips sample too few frames to show it.
+- Cause: q and -q are the same pose, but interpolating between keys of opposite sign goes the long way round. make_hero_clips.py keyed each pose from scratch, so past 180 degrees the sign flipped.
+- Fix: key() keeps each bone's quaternion on the same side as its previous key. All five now turn 360 degrees one way, at most 59 degrees a frame. The shared Ult_Whirlwind (make_clips.py) has the same fault and is not fixed here.
+- Prevention: run spin_check.mjs after every clip build; the hips must never reverse inside a turn. Space the keys of a spin at 90 degrees or less.
+- Related: L171, L173
+- Evidence: claude/action-sets-916fd3, spin_check.mjs; found by gear-physics on the bones of 43b932f7

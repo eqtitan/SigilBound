@@ -80,12 +80,20 @@ def move(bone, delta):
     pb = arm.pose.bones[bone]; w = mw @ pb.matrix; w.translation += delta
     pb.matrix = mw.inverted() @ w; upd()
 
+# q and -q are the same pose, but interpolating between opposite signs runs the turn the long way round: every spin whipped
+# backwards for a few frames (gear-physics: Stormbearer's cape ballooned; spin_check.mjs). Each key keeps the sign of the
+# one before it, so a turn goes on the way it started as long as its keys are under 180 degrees apart.
+_last = {}
 def key(frame):
     for pb in arm.pose.bones:
+        q = pb.rotation_quaternion.copy()
+        if pb.name in _last and q.dot(_last[pb.name]) < 0: q.negate(); pb.rotation_quaternion = q
+        _last[pb.name] = q
         pb.keyframe_insert("rotation_quaternion", frame=frame, group=pb.name)
         if pb.name == "pelvis": pb.keyframe_insert("location", frame=frame, group=pb.name)
 
 def new_action(name):
+    _last.clear()
     act = bpy.data.actions.new(name); arm.animation_data.action = act; NEW.append(name); return act
 
 def finish():
@@ -782,10 +790,10 @@ finish()
 new_action("Sig_Stormbearer_Aegis")
 storm_guard(); key(0)
 reset(); legs(0.3, 0.28, 0.07, 0.0, wide=0.13); lean(-2); nod(-8)
-arm_to("l", V(0.9, -0.2, -0.25), V(0.75, -0.55, 0.2)); arm_to("r", V(-0.9, 0.25, -0.2), V(-0.85, 0.05, 0.4)); point_weapon("r", V(-0.35, 0.2, 0.95))
+arm_to("l", V(0.9, -0.2, -0.25), V(0.75, -0.55, 0.2)); face_shield(V(0.6, -0.8, 0.0)); arm_to("r", V(-0.9, 0.25, -0.2), V(-0.85, 0.05, 0.4)); point_weapon("r", V(-0.35, 0.2, 0.95))
 finish_pose(weapon_l=True); key(3)       # both arms out at his sides first, so neither shield nor spear passes his face on the way up
 reset(); legs(0.25, 0.22, 0.04, 0.0, wide=0.13); lean(-10); nod(-14)
-arm_to("l", V(0.95, -0.1, 0.45), V(0.6, -0.2, 0.8)); arm_to("r", V(-0.86, 0.08, 0.52), V(-0.66, 0.08, 0.76)); point_weapon("r", V(-0.2, 0.12, 1))
+arm_to("l", V(0.98, -0.05, 0.05), V(0.78, -0.15, 0.6)); face_shield(V(0.75, -0.65, 0.0)); arm_to("r", V(-0.86, 0.08, 0.52), V(-0.66, 0.08, 0.76)); point_weapon("r", V(-0.2, 0.12, 1))
 finish_pose(weapon_l=True); key(6)
 reset(); legs(0.5, 0.45, 0.24, 0.05, wide=0.18); lean(16); nod(-18)
 arm_to("l", V(0.15, -0.9, -0.55), V(0.0, -0.4, -1)); face_shield(V(0, -1, 0)); arm_to("r", V(-0.75, 0.35, -0.6), V(-0.75, 0.05, 0.2)); point_weapon("r", V(-0.35, 0.2, 0.95))
@@ -801,10 +809,10 @@ finish()
 new_action("Sig_Stormbearer_Tempest")
 storm_guard(); key(0)
 reset(); legs(0.3, 0.28, 0.07, 0.0, wide=0.13); lean(-2); nod(-8)
-arm_to("l", V(0.9, -0.2, -0.25), V(0.75, -0.55, 0.2)); arm_to("r", V(-0.9, 0.25, -0.2), V(-0.85, 0.05, 0.4)); point_weapon("r", V(-0.35, 0.2, 0.95))
+arm_to("l", V(0.9, -0.2, -0.25), V(0.75, -0.55, 0.2)); face_shield(V(0.6, -0.8, 0.0)); arm_to("r", V(-0.9, 0.25, -0.2), V(-0.85, 0.05, 0.4)); point_weapon("r", V(-0.35, 0.2, 0.95))
 finish_pose(weapon_l=True); key(4)       # both arms out at his sides first, so neither shield nor spear passes his face on the way up
 reset(); legs(0.3, 0.28, 0.02, 0.0, wide=0.14); lean(-12); nod(-16)
-arm_to("r", V(-0.86, 0.08, 0.52), V(-0.66, 0.08, 0.76)); point_weapon("r", V(-0.2, 0.12, 1)); arm_to("l", V(0.95, -0.1, 0.3), V(0.65, -0.2, 0.75))
+arm_to("r", V(-0.86, 0.08, 0.52), V(-0.66, 0.08, 0.76)); point_weapon("r", V(-0.2, 0.12, 1)); arm_to("l", V(0.98, -0.05, 0.05), V(0.78, -0.15, 0.6)); face_shield(V(0.75, -0.65, 0.0))
 finish_pose(weapon_l=True); key(8)
 for k, a in enumerate((90, 180, 270, 360)):
     reset(); legs(0.4, 0.4, 0.14, 0.0, wide=0.15); lean(4)
@@ -834,13 +842,13 @@ finish()
 new_action("Sig_Stormbearer_Win")
 storm_guard(); key(0)
 reset(); legs(0.3, 0.28, 0.07, 0.0, wide=0.13); lean(-2); nod(-8)
-arm_to("l", V(0.9, -0.2, -0.25), V(0.75, -0.55, 0.2)); arm_to("r", V(-0.9, 0.25, -0.2), V(-0.85, 0.05, 0.4)); point_weapon("r", V(-0.35, 0.2, 0.95))
+arm_to("l", V(0.9, -0.2, -0.25), V(0.75, -0.55, 0.2)); face_shield(V(0.6, -0.8, 0.0)); arm_to("r", V(-0.9, 0.25, -0.2), V(-0.85, 0.05, 0.4)); point_weapon("r", V(-0.35, 0.2, 0.95))
 finish_pose(weapon_l=True); key(5)       # both arms out at his sides first, so neither shield nor spear passes his face on the way up
 reset(); legs(0.25, 0.22, 0.04, 0.0, wide=0.13); lean(-8); nod(-16)
-arm_to("l", V(0.95, -0.1, 0.45), V(0.6, -0.2, 0.8)); arm_to("r", V(-0.88, 0.05, 0.5), V(-0.68, 0.05, 0.74)); point_weapon("r", V(-0.15, 0.1, 1))
+arm_to("l", V(0.98, -0.05, 0.05), V(0.78, -0.15, 0.6)); face_shield(V(0.75, -0.65, 0.0)); arm_to("r", V(-0.88, 0.05, 0.5), V(-0.68, 0.05, 0.74)); point_weapon("r", V(-0.15, 0.1, 1))
 finish_pose(weapon_l=True); key(10)
 reset(); legs(0.25, 0.22, 0.05, 0.0, wide=0.13); lean(-6); nod(-12)
-arm_to("l", V(0.95, -0.1, 0.45), V(0.6, -0.2, 0.8)); arm_to("r", V(-0.84, 0.05, 0.56), V(-0.62, 0.05, 0.8)); point_weapon("r", V(-0.2, 0.1, 1))
+arm_to("l", V(0.98, -0.05, 0.05), V(0.78, -0.15, 0.6)); face_shield(V(0.75, -0.65, 0.0)); arm_to("r", V(-0.84, 0.05, 0.56), V(-0.62, 0.05, 0.8)); point_weapon("r", V(-0.2, 0.1, 1))
 finish_pose(weapon_l=True); key(14)
 reset(); legs(0.22, 0.2, 0.02, 0.0, wide=0.15); lean(-3); nod(-6, yaw=8)
 arm_to("l", V(0.55, -0.1, -0.85), V(0.35, -0.3, -0.9)); face_shield(V(0.3, -1, 0.1)); arm_to("r", V(-0.88, 0.08, -0.45), V(-0.72, -0.02, 0.45)); point_weapon("r", V(-0.1, 0.05, 1))
@@ -866,6 +874,20 @@ for k in range(2):
 for k, yaw in enumerate((30, -30)):
     storm_guard(); twist(yaw * 0.45); nod(0, yaw=yaw * 0.7); hips(0.02 if yaw > 0 else -0.02); key(34 + k * 12)
 storm_guard(); key(66)
+finish()
+
+# ---- Block (reaction, 16 frames; the game plays it at 1.4x): he drops behind the shield, its face to the foe and its rim
+# under his chin, gives a hand's breadth as the blow lands, and opens out again; the spear stays upright at his side.
+new_action("Sig_Stormbearer_Block")
+storm_guard(); key(0)
+reset(); legs(0.36, 0.34, 0.16, -0.02, wide=0.14); twist(20); lean(10); nod(6)
+arm_to("l", V(0.35, -0.86, -0.42), V(-0.65, -0.7, 0.0)); face_shield(V(0.1, -1, 0.05)); arm_to("r", V(-0.7, 0.3, -0.7), V(-0.75, 0.0, 0.2)); point_weapon("r", V(-0.35, 0.2, 0.95))
+finish_pose(weapon_l=True); key(4)
+reset(); legs(0.36, 0.38, 0.19, -0.07, wide=0.14); twist(12); lean(5); nod(8)
+arm_to("l", V(0.4, -0.74, -0.55), V(-0.7, -0.65, 0.02)); face_shield(V(0.1, -1, 0.08)); arm_to("r", V(-0.7, 0.35, -0.7), V(-0.75, 0.05, 0.2)); point_weapon("r", V(-0.38, 0.22, 0.95))
+finish_pose(weapon_l=True); key(7)
+key(9)
+storm_guard(); key(16)
 finish()
 
 
