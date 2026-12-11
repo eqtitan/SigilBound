@@ -70,10 +70,11 @@ def args():
     ap.add_argument("--tail-len", type=float, default=0.95); ap.add_argument("--tail-bones", type=int, default=6)
     ap.add_argument("--lift", action="append", default=[], help="ITEM=M mantle: its top above the neck joint (default 0.03)")
     ap.add_argument("--fwd", action="append", default=[], help="ITEM=M mantle, back, hip, tail: moved along -Y (Blender front) by -M; positive = back")
+    ap.add_argument("--dim", action="append", default=[], help="ITEM=K the item's colours times K (a ladle generated paler than the card's iron)")
     ap.add_argument("--tilt", action="append", default=[], help="ITEM=DEG tail: tilted back from hanging straight down (default 30)")
     a = ap.parse_args(argv)
     kv = lambda lst: {k: float(v) for k, v in (x.split("=") for x in lst)}
-    a.size, a.grip, a.yaw, a.tris, a.lift, a.fwd, a.tilt = kv(a.size), kv(a.grip), kv(a.yaw), kv(a.tris), kv(a.lift), kv(a.fwd), kv(a.tilt)
+    a.size, a.grip, a.yaw, a.tris, a.lift, a.fwd, a.tilt, a.dim = kv(a.size), kv(a.grip), kv(a.yaw), kv(a.tris), kv(a.lift), kv(a.fwd), kv(a.tilt), kv(a.dim)
     return a
 
 
@@ -416,7 +417,9 @@ def main():
         if img is not None:
             tmp = os.path.join(a.out, f"_tex_{slot}.png"); os.makedirs(a.out, exist_ok=True)
             img.filepath_raw = tmp; img.file_format = "PNG"; img.save()
-            atlas.paste(Image.open(tmp).convert("RGB").resize((sw, sw), Image.LANCZOS), (sx0, sy0)); tmp_img = tmp
+            cell = Image.open(tmp).convert("RGB").resize((sw, sw), Image.LANCZOS); dim = a.dim.get(key)
+            if dim: cell = cell.point(lambda c: int(min(255, c * dim)))
+            atlas.paste(cell, (sx0, sy0)); tmp_img = tmp
         if gimg is not None:
             tmp = os.path.join(a.out, f"_glow_{slot}.png")
             gimg.filepath_raw = tmp; gimg.file_format = "PNG"; gimg.save()

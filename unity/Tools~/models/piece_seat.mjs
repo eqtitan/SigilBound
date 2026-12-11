@@ -9,6 +9,8 @@
 //   move   translate the selected pieces by `by` (metres)
 //   turn   rotate the selected pieces by `deg` about `axis` through `pivot` (a point, or "top-front" etc.: the
 //          selection box corner named by top|bottom and front|back), normals turned with them
+//   swell  scale part of the selected pieces about `centre` by `by`, easing in over `from`..`to` along axis `along` (0 x, 1 y, 2 z):
+//          a ladle's bowl without its handle; `by` may be [x,y,z]; `round` {axis, from, to, min} narrows it to `min` towards `to`
 //   rigid  give the selected pieces 100% to one bone (`bone`, else each piece's dominant bone)
 //   drop   delete the selected pieces' triangles (loose generator specks)
 //   adopt  give each selected piece the skin weights of the nearest vertex of a larger piece (`minHost`, default 200):
@@ -138,6 +140,18 @@ async function fix(hero, inp, out) {
         if (N) { N.getElement(i, en); N.setElement(i, rot(en)); }
       }
       console.log(`[piece_seat] ${hero} turn ${chosen.length} piece(s) ${op.deg} deg about [${op.axis}] at [${pv.map((v) => v.toFixed(3))}]`);
+    } else if (op.op === "swell") {
+      let n = 0;
+      for (const i of verts) {
+        const t = Math.min(1, Math.max(0, (pos[i * 3 + op.along] - op.from) / (op.to - op.from))), e = t * t * (3 - 2 * t), by = [].concat(op.by), q = op.round;
+        if (e === 0) continue; n++;
+        const d = q ? Math.min(1, Math.max(0, (pos[i * 3 + q.axis] - q.from) / (q.to - q.from))) : 0, narrow = q ? Math.sqrt(1 - d * d * (1 - q.min * q.min)) : 1;
+        for (let a = 0; a < 3; a++) {
+          if (q && a !== q.axis) pos[i * 3 + a] = q.mid[a] + (pos[i * 3 + a] - q.mid[a]) * (1 + (narrow - 1) * e);
+          pos[i * 3 + a] = op.centre[a] + (pos[i * 3 + a] - op.centre[a]) * (1 + ((by[a] ?? by[0]) - 1) * e);
+        }
+      }
+      console.log(`[piece_seat] ${hero} swell ${n} vertices x${op.by}`);
     } else if (op.op === "rigid") {
       const ej = [0, 0, 0, 0], ew = [0, 0, 0, 0];
       for (const pi of chosen) {

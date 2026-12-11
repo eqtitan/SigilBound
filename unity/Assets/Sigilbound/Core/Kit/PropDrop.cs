@@ -48,7 +48,8 @@ namespace Sigilbound.Core
         // death or defeat clip the upper arm swings about the vertical (heights kept) to the ArmSwings angle that leaves the item
         // the most air to the body capsules (head, torso, legs; up to ItemClear) and holds it while he stays down; the item
         // itself is not turned (Holt's cauldron opens along the forearm: no roll can stand it up). Value: the side the item is on.
-        public static readonly Dictionary<string, string> ForearmItems = new Dictionary<string, string> { ["holt"] = "l" };
+        // Empty since 2026-12-11: Holt's pot now hangs from his fist on a spring chain (SpringRigs "holt:chain") and lies down by itself.
+        public static readonly Dictionary<string, string> ForearmItems = new Dictionary<string, string>();
         public const double ItemClear = 0.30; public const double ItemKeep = 0.04;   // a held swing changes only for this much more air (m at hero scale 1)
         public static bool HasForearmItem(string heroId) => heroId != null && ForearmItems.ContainsKey(heroId);
         // offsets from the elbow joint (mesh space at bind) of the vertices skinned to the forearm, and the forearm's direction

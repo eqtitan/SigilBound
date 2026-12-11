@@ -23,6 +23,10 @@ namespace Sigilbound.Core
         public float Inflate = 0f;       // added to every body collider's radius for this chain (m): cloth over armour and boots
         public int Mask = 0;             // BodyGroup bits this chain kind collides with, 0 = ChainKinds.Mask(kind)
         public float FloorBand = 0f;     // > 0: a joint whose head is within this of the floor and points into it lies flat on the floor (m)
+        // A held item on a handle (Holt's coal pot): its rest direction is straight down, not where the clip points the bone, so it hangs
+        // upright from the first frame, after a jump and on Low quality (kinematic: no swing) as well. The joint's local X is its handle's bar,
+        // kept across the forearm (SpringSolver.Orient).
+        public bool Hang = false;
         // World inertia (docs/sigilbound/art/GEAR_PHYSICS.md 5): the share of the hero's own world motion (run-in, knockback,
         // turns, the hero page spin) that the simulated cloth keeps from its last world place. 0 = cloth follows the hero
         // rigidly (the solver only sees the clip); 1 = full world-space cloth. SpringSolver.Carry applies it.
@@ -52,6 +56,10 @@ namespace Sigilbound.Core
         {
             // pilot (2026-11-28): thigh and calf capsules only, at the pilot's radii
             ["jasper"] = new SpringRig { Stiffness = 1.5f, Drag = 0.45f, Gravity = 0f, JointRadius = 0.03f, ThighR = 0.09f, CalfR = 0.07f, Mask = 192, Inertia = 0.5f },
+            // Holt's coal pot (hang_piece.mjs, 2026-12-11): hangs from his fist on sb_64_0..2 and stays upright whatever the arm does.
+            // Gravity about twice the real pull so it settles between blows; JointRadius is the pot's own half-width (it rests on the
+            // floor and slides off his head, trunk and legs, and never swings past 45 degrees, so the coals stay in; Mask = head, neck, torso, hips, forearms, legs, ground).
+            ["holt:chain"] = new SpringRig { Hang = true, MaxAngle = 60f, Stiffness = 0.1f, Drag = 0.12f, Gravity = 0.35f, JointRadius = 0.22f, ThighR = 0.23f, CalfR = 0.16f, Inflate = 0.10f, Mask = 751, Inertia = 0.4f },
             // Augustin's separate-parts cape (blenderforge/accessory_attach.py, 5 chains x 4 from spine_03, cape kind sb_20..24):
             // the cape kind's settings (ground + FloorBand, L043; colliders from BodyColliderData) plus a hip sphere that keeps
             // the cloth over his tail and seat

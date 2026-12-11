@@ -2476,3 +2476,33 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: (1) moving a shoulder joint changes the arm's length, so the hands hang elsewhere: the first 10/10 version pushed a dagger through his thigh at idle. Re-run the prop-through-body test after every joint move. (2) That test printed "clear" for twelve clips while its filter had matched no dagger triangles: a check must print how much it measured, and zero is a failure (L180). (3) armpits.py needs no scipy: it solves by conjugate gradients. (4) "Does not touch" is not "looks right": the blades cleared every move and still ended in front of his face in the run, because the fist held them at right angles to the forearm. Tip a blade 30 to 50 degrees forward in the fist (piece_seat.json `turn`); that also took the left one out of his hood when he lies dead.
 - Related: L240, L241, L180
 - Evidence: real build 48720522687; art/holt-nettle-arms; unity/Tools~/blenderforge/armpits.py; side-session notes nettle_shoulders_before_after.jpg
+
+## L246 - A limb as thick as its own swing cannot pass a pose by weights: slim it, then settle the fur through space
+- Status: solved
+- Systems: hero-models, character-td, tooling
+- Symptom: Holt's new body (arms clear of the ribs, the armpit check said OK) still passed only 2 of the ten test poses. Nineteen rig variants (joint, spread, arm helpers) stayed between 2 and 3.
+- Cause: (1) his upper arm was 40 cm deep at the root. Swinging it squashes and stretches the skin by about radius x angle / blend width, whatever the weights. (2) Sculpted fur is overlapping sheets; spreading weights along the surface leaves every tuft with its own.
+- Fix: arm_slim.py lifts the underside of the arm root (and trims the back of baggy knees) with a smooth field of position: 2/10 to 4-6/10. `"settle_fur"` in i3d_rig averages the weights through space: 6/10 to 9/10. Leg pivots and the knee trim did the last one.
+- Prevention: (1) when a sweep is flat, draw the failing triangles on the body before sweeping more. (2) The gate does not see posture: a knee joint 7 cm too far back scored 10 of 10 while he stood with bent knees and his toes down. Look at the idle from the side. (3) An edit picture beats a full prompt: giving Gemini the old body as a second reference got the old body back; the card alone, then one edit of the good result, worked (3 images, $0.12). (4) TRELLIS loses small eyes under a helmet rim: face_project.py puts the concept's face back for free. (5) `settle_fur` cannot tell an arm from a flank it touches: only for bodies made with the arms held out.
+- Related: L240, L241, L245
+- Evidence: art/holt-body3; unity/Tools~/blenderforge/arm_slim.py, face_project.py, armpits.py, build_holt_1211.sh; artgen/sources/holt/holt_body3*
+
+## L247 - A pot on a handle is not a shield: hang it on a chain, and measure which way is up
+- Status: solved
+- Systems: hero-models, character-td, rig-runtime, tooling
+- Symptom: Holt's coal pot lay sideways or upside down in most attacks with the coals still in, and his fist sat beside the handle. Three rounds of turning and moving it fixed one clip each.
+- Cause: it was rigid on the forearm (a shield's socket), so it turned with the arm. And the generated mesh leaned 51 degrees, as its concept image did, so "upright" in the file was not upright.
+- Fix: hang_piece.mjs puts the handle's top in the fist and the pot on a chain (sb_64). `SpringRig.Hang` makes its rest direction straight down: right from the first frame, after a jump and on Low quality. MaxAngle 60 keeps the coals in. The forearm rule for lying clips (PropDrop.ForearmItems) is not needed any more.
+- Prevention: (1) anything held by a handle, strap or chain hangs; only things gripped solid are rigid. (2) Find a generated prop's axis by fitting what it is round about (here to 1 cm), not from the file's up; a near-ball belly alone gives a wrong answer, so start from the opening. (3) gear_sim read only numbers from SpringRigs.cs and ignored `Hang = true` without a word: after adding a setting, print what the preview parsed. (4) "Straight down" leaves the turn about its own line free: the pot spun until the handle ran along his arm, so SpringSolver.Orient keeps it across the forearm, turning about the hanging line only (a general shortest turn of half a circle tipped the pot over; the test caught it). (5) A capsule check said "never inside his body" while the meshes cut 50 idle frames of 50: measure triangle against triangle. Clearance by fatter leg colliders alone tilted the pot 45 degrees; gripping the handle 6 cm off-centre gave the room instead.
+- Related: L043, L237, L246
+- Evidence: art/holt-body3; unity/Tools~/models/hang_piece.mjs; Core/SpringSolver.cs; Tests~/SpringTests.cs
+
+## L248 - Review the clips the hero plays, not the usual set
+- Status: solved
+- Systems: hero-models, character-td, tooling
+- Symptom: three review rounds of Holt judged a jog and a kneel he should never play, and no sheet showed his battle stance (Sword_Idle). One reviewer's top note was the pot in that kneel.
+- Cause: a split of the Nettle branch removed Holt's `HdOverrides` line and its test on purpose but left the comments above it, so the code read as if the rule were there. The sheets used a fixed clip list.
+- Fix: the line, its test and his clipcheck.txt line are back; sheets and contact checks run the clips in clipcheck.txt.
+- Prevention: before the first sheet, read the hero's line in unity/Tools~/models/clipcheck.txt and his entry in HeroAnim.HdOverrides (the entry, not the comment), and render exactly those. When a branch split takes a data line out, take its comment out too.
+- Related: L240, L247
+- Evidence: commit 30957088; Core/Kit/HeroAnim.cs; unity/Tools~/models/clipcheck.txt

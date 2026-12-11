@@ -43,8 +43,8 @@ const MASK = {
   ears: G.Head, banner: G.Torso | G.Hips,
   sash: G.Hips | G.Thighs | G.Ground, pouch: G.Hips | G.Thighs | G.Ground, chain: G.Hips | G.Thighs | G.Ground,
 };
-const BASE = { Stiffness: 1.5, Drag: 0.45, Gravity: 0, JointRadius: 0.03, MaxAngle: 0, ThighR: 0, CalfR: 0, FootR: 0, HipR: 0, Inflate: 0, Mask: 0, FloorBand: 0, Inertia: 0, LieHeight: 0, GravityFrom: 0, GravityFull: 0, GravityLie: 0 };
-function parseRig(body) { const r = { ...BASE }; for (const m of body.matchAll(/(\w+)\s*=\s*(-?[\d.]+)f?/g)) r[m[1]] = +m[2]; return r; }
+const BASE = { Stiffness: 1.5, Drag: 0.45, Gravity: 0, JointRadius: 0.03, MaxAngle: 0, ThighR: 0, CalfR: 0, FootR: 0, HipR: 0, Inflate: 0, Mask: 0, FloorBand: 0, Inertia: 0, LieHeight: 0, GravityFrom: 0, GravityFull: 0, GravityLie: 0, Hang: 0 };
+function parseRig(body) { const r = { ...BASE }; for (const m of body.matchAll(/(\w+)\s*=\s*(-?[\d.]+)f?/g)) r[m[1]] = +m[2]; if (/\bHang\s*=\s*true/.test(body)) r.Hang = 1; return r; }
 function readDefaults() {
   const src = fs.readFileSync(path.join(ASSETS, "Core", "Rig", "RigChains.cs"), "utf8"), out = {};
   for (const m of src.matchAll(/ChainKind\.(\w+)\s*=>\s*new SpringRig\s*\{([^}]*)\}/g)) out[m[1].toLowerCase()] = parseRig(m[2]);
@@ -147,7 +147,7 @@ export class Solver {
       if (this.parent[i] < 0) { pr = aRot[this.anchor[i]]; pp = aPos[this.anchor[i]]; } else { pr = this.rot[this.parent[i]]; pp = this.head[this.parent[i]]; }
       const head = add(pp, qrot(pr, this.lpos[i])), restR = qn(qmul(pr, this.lrot[i])), L = this.L[i];
       if (band > 0) this.arot[i] = qn(qmul(this.parent[i] < 0 ? aRot[this.anchor[i]] : this.arot[this.parent[i]], this.lrot[i]));
-      const boneDir = qrot(restR, this.axis[i]); let restDir = boneDir;
+      const boneDir = qrot(restR, this.axis[i]); let restDir = R.Hang ? [0, -L, 0] : boneDir;
       const lie = R.LieHeight > 0 && (this.parent[i] < 0 ? head[1] < R.LieHeight : this.lie[this.parent[i]]); this.lie[i] = lie;
       const flat = band > 0 && (R.LieHeight > 0 ? lie : head[1] < jr + band && (restDir[1] < 0 || this.parent[i] >= 0 && this.flat[this.parent[i]]));
       this.flat[i] = flat;
@@ -177,7 +177,14 @@ export class Solver {
         if (dl < rr) { next = add(c, mul(dl > 1e-9 ? mul(dv, 1 / dl) : [0, 0, 0], rr)); next = add(head, mul(nrm(sub(next, head)), L)); }
       }
       if (!kinematic) { this.prev[i] = this.started ? this.cur[i] : next; this.cur[i] = next; }
-      const q = qn(qmul(fromTo(boneDir, sub(next, head)), restR));
+      let q = qn(qmul(fromTo(boneDir, sub(next, head)), restR));
+      if (R.Hang) {   // Core/SpringSolver.Orient: the handle (local X) lies across the forearm
+        const d = nrm(sub(next, head)), flat = (v) => sub(v, mul(d, dot(v, d))), have = nrm(flat(qrot(q, [1, 0, 0]))); let grip = flat(qrot(restR, [1, 0, 0])); grip = len(grip) > 0.2 ? nrm(grip) : have;
+        this.bar ??= []; const last = this.started && this.bar[i] ? this.bar[i] : grip; if (dot(grip, last) < 0) grip = mul(grip, -1);
+        let want = grip, arm = this.arm && this.anchor[i] >= 0 ? cross(nrm(this.arm[this.anchor[i]]), d) : [0, 0, 0]; const w = len(arm);
+        if (w > 0.25) { arm = mul(arm, 1 / w); if (dot(arm, last) < 0) arm = mul(arm, -1); const f = Math.min(1, (w - 0.25) / 0.25); want = nrm(add(mul(grip, 1 - f), mul(arm, f))); }
+        want = nrm(flat(want)); if (len(want) >= 0.5) { this.bar[i] = want; const hf = 0.5 * Math.atan2(dot(cross(have, want), d), dot(have, want)), sn = Math.sin(hf); q = qn(qmul([d[0] * sn, d[1] * sn, d[2] * sn, Math.cos(hf)], q)); }
+      }
       this.rot[i] = q; this.head[i] = head; this.local[i] = qn(qmul(qinv(pr), q));
       this.restTip = this.restTip || []; this.restTip[i] = add(head, boneDir); this.tip = this.tip || []; this.tip[i] = next;
     }
@@ -260,6 +267,7 @@ function applySprings(h, world, rig, carry, kinematic, stats) {
     const caps = g.caps.map((c) => ({ A: mpos(world[c.a]), B: c.b >= 0 ? mpos(world[c.b]) : mpos(world[c.a]), R: c.R }));
     if (g.ground) caps.push({ A: [0, -GROUND_R, 0], B: [0, -GROUND_R, 0], R: GROUND_R });
     if (carry) g.solver.carry(carry.r, carry.t);
+    g.solver.arm = g.rig.Hang ? g.anchors.map((a) => sub(mpos(world[a]), mpos(world[h.parent[a]]))) : null;   // the forearm (SpringSolver.Arm)
     g.solver.update(STEP, aRot, aPos, caps, kinematic);
     // write back: chain joints in order, then everything below them
     const set = new Set(g.joints);

@@ -51,6 +51,39 @@ static class SpringTests
 
     public static void Run(Action<bool, string> check)
     {
+        // 0. a held item on its handle (SpringRig.Hang, Holt's coal pot): straight down whatever the hand does, from the first frame, on Low
+        //    quality too, and a hand that jumps can't throw it past the swing limit (the coals stay in)
+        {
+            var rig = SpringRigs.Of("holt", ChainKind.Chain);
+            check(rig.Hang && rig.MaxAngle > 0 && rig.MaxAngle < 90, "spring: Holt's pot hangs (Hang) and has a swing limit under 90 degrees");
+            SpringSolver Pot() => new SpringSolver(new[] { -1 }, new[] { 0 }, new[] { new SVec(0, 0, 0) }, new[] { SQuat.Identity }, new[] { new SVec(0, -0.39f, 0) }, rig);
+            float Down(SpringSolver s, SQuat hand) => -((hand * s.Local[0]).Normalized.Rotate(new SVec(0, -1f, 0))).Y;   // 1 = straight down
+            var none = new SCapsule[0]; float s45 = (float)Math.Sin(Math.PI / 8), c45 = (float)Math.Cos(Math.PI / 8); float worst = 1f, low = 1f;
+            foreach (var hand in new[] { SQuat.Identity, new SQuat(1, 0, 0, 0), new SQuat(s45, 0, 0, c45), new SQuat(0, 0, (float)Math.Sqrt(0.5), (float)Math.Sqrt(0.5)) })
+            {
+                var live = Pot(); live.Update(1f / 60f, new[] { hand }, new[] { new SVec(0, 1.4f, 0) }, none, 0, false); worst = Math.Min(worst, Down(live, hand));
+                var still = Pot(); still.Update(1f / 60f, new[] { hand }, new[] { new SVec(0, 1.4f, 0) }, none, 0, true); low = Math.Min(low, Down(still, hand));
+            }
+            check(worst > 0.999f && low > 0.999f, $"spring: a hanging item points straight down in every hand pose, first frame {worst:0.000} and Low quality {low:0.000}");
+            {   // the handle lies across the forearm whatever way the wrist is bent (it ran along the arm and cut the bracer), and does not flip
+                var g = Pot(); float along = 0f, turn = 0f; SVec was = new SVec(0, 0, 0);
+                for (int f = 0; f < 120; f++)
+                {
+                    double t = f / 60.0; var arm = new SVec((float)Math.Sin(t * 2), 0.2f, (float)Math.Cos(t * 2)).Normalized;
+                    var hand = (new SQuat(0, (float)Math.Sin(t), 0, (float)Math.Cos(t)) * new SQuat((float)Math.Sin(t * 0.7), 0, 0, (float)Math.Cos(t * 0.7))).Normalized;
+                    g.Arm = new[] { arm }; g.Update(1f / 60f, new[] { hand }, new[] { new SVec(0, 1.4f, 0) }, none, 0, false);
+                    var bar = (hand * g.Local[0]).Normalized.Rotate(new SVec(1, 0, 0)); along = Math.Max(along, Math.Abs(SVec.Dot(bar, arm))); if (f > 0) turn = Math.Max(turn, 1f - SVec.Dot(bar, was)); was = bar;
+                }
+                check(along < 0.15f && turn < 0.05f, $"spring: a hanging item's handle lies across the forearm (along it {along:0.00}) and turns smoothly ({turn:0.000})");
+            }
+            var thrown = Pot(); float least = 1f;
+            for (int f = 0; f < 240; f++)
+            {
+                bool up = f % 60 >= 30; var hand = up ? new SQuat(1, 0, 0, 0) : SQuat.Identity;   // the hand jumps 1 m and turns over, twice a second
+                thrown.Update(1f / 60f, new[] { hand }, new[] { up ? new SVec(0.5f, 1.7f, 0.3f) : new SVec(0, 0.75f, 0) }, none, 0, false); least = Math.Min(least, Down(thrown, hand));
+            }
+            check(least >= (float)Math.Cos(rig.MaxAngle * Math.PI / 180.0) - 0.01f, $"spring: a thrown pot stays inside its {rig.MaxAngle:0} degree swing (cos {least:0.00})");
+        }
         // 1. parity with the preview solver (scratchpad ctd/tools/springsim.py -> fixtures/spring_parity.json; the floor
         //    case - a cape-like sheet falling onto its back with FloorBand, MaxAngle, a torso and the ground, L043 -
         //    scratchpad capes_death/tools/mkfixture_floor.py -> fixtures/spring_parity_floor.json)
@@ -232,6 +265,7 @@ static class SpringTests
         }
 
         // 7. clip overrides name real clips and change only their own heroes
+        check(AnimStyle.Hd("holt").Block == "Spell_Simple_Idle_Loop" && !AnimStyle.Hd("holt").Fidget.Contains("Idle_Talking_Loop") && AnimStyle.Hd("holt").Win == "Spell_Simple_Enter" && AnimStyle.Hd("holt").BigHit.SequenceEqual(new[] { "Hit_Head" }) && AnimStyle.HdAliasesFor("holt")["Run"] == "Walk_Loop", "clip override: Holt blocks with his cauldron out front and never fidgets with the talking clip (his ladle went through his helmet)");
         foreach (var kv in AnimStyle.HdOverrides)
         {
             var o = kv.Value; var st = AnimStyle.Hd(kv.Key);
