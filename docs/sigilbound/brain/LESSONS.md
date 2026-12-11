@@ -2909,3 +2909,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: don't put a hero below Legendary back on "decimate" without a remodel or a new owner decision. Any trim ships only after an in-game front-and-back look by eye (owner rule, card gate-170-rescore). Treat offline finders as pointers to where to look.
 - Related: L282, L283, L284, L285
 - Evidence: decisions/trim-decision; untrimmed vs trimmed runs 47358146078/47375456699, 47394524887/47411113349, 47427918136/47445789329, 47525143786/47525721440, 47520466023/47520469538, 47545153742/47545188419, 47552722449/47552725332; trim-sheets in the shared notes
+
+## L287 - A green candidate had no pictures of the heroes the stage changed most
+- Status: solved
+- Systems: ci, hero-models
+- Symptom: the first art stage 1 candidate (run 47595481342) was green, but its clip tour photographed only six heroes. The nine remodelled heroes and Talvo, whose fallen pose the gate had to judge, had no clip frame.
+- Cause: the clip tour takes its heroes from the newest What's New entries and photographs the first 6; the rest are only measured (tear lines). In a big stage the remodels were far past the sixth place. A hand-picked clip_heroes list had the same limit.
+- Fix: ShotsMode.ClipNamedShotHeroes: a named list photographs its first 14 heroes (the default list keeps 6). Art stage candidates pass clip_heroes, most important heroes first (the first 2 are shot front and back).
+- Prevention: before dispatching an art candidate, list every hero the owner card must show and name them in clip_heroes. After the build, check that each one has clip-<hero>-* files before starting the art gate.
+- Related: L128, L235
+- Evidence: run 47595481342 artifact sigilbound-unity-motion (clip-* names); ShotsMode.cs ClipCheckTour

@@ -1366,7 +1366,9 @@ namespace Sigilbound.Client
         // Smoke time: the first ClipShotHeroes are shot (the first ClipCheckBothSides from both sides, about 200 frames each),
         // the rest are measured without screenshots (a few seconds each).
         static string[] ClipCheckOverride;
-        const int ClipCheckBothSides = 2, ClipShotHeroes = 6, ClipTourMax = 24;
+        // A named list longer than that is a release asking to see those heroes: its first ClipNamedShotHeroes are shot (art stage 1:
+        // nine remodels sat past the sixth place, so the candidate had no frame of them).
+        const int ClipCheckBothSides = 2, ClipShotHeroes = 6, ClipNamedShotHeroes = 14, ClipTourMax = 24;
 
         // A short hand-picked list (-sbClipHeroes / the workflow's clip_heroes, at most ClipBothSidesList heroes) is shot from
         // both sides: a targeted proof (kit gowns lying in Death01, 2026-12-04) needs the back of every hero, not of the first two.
@@ -1559,7 +1561,7 @@ namespace Sigilbound.Client
             int bothSides = _clipExplicit && heroes.Count <= ClipBothSidesList ? heroes.Count : ClipCheckBothSides;
             for (int hi = 0; hi < heroes.Count; hi++)
             {
-                var id = heroes[hi]; bool shoot = hi < ClipShotHeroes;
+                var id = heroes[hi]; bool shoot = hi < (_clipExplicit ? ClipNamedShotHeroes : ClipShotHeroes);
                 var def = GameData.Hero(id);
                 if (def == null) { ShotLog($"clipcheck {id}: no such hero"); continue; }
                 float wait;

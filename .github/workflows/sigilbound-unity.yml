@@ -95,7 +95,7 @@ on:
         type: boolean
         default: false
       clip_heroes:
-        description: "Clip tour heroes instead of the newest What's New entry (comma-separated hero ids, e.g. a model batch with no visible change; the first 6 are shot, all are tear-checked)"
+        description: "Clip tour heroes instead of the newest What's New entry (comma-separated hero ids, e.g. a model batch with no visible change; the first 14 of a named list are shot, all are tear-checked)"
         type: string
         default: ""
       locale:
