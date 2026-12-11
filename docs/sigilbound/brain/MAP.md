@@ -4,9 +4,9 @@ Which lessons belong to which system, and how systems connect. Read the rows for
 
 | System | What it covers | Lessons |
 |---|---|---|
-| hero-models | GLBs, rigs, weights, meshes, materials | L002 L003 L004 L008 L010 L018 L019 L022 L023 L033 L034 L035 L036 L039 L040 L046 L047 L048 L050 L051 L052 L060 L063 L064 L065 L066 L071 L072 L073 L074 L075 L076 L077 L081 L085 L087 L091 L105 L106 L097 L098 L099 L100 L104 L105 L106 L107 L123 L094 L116 L117 L122 L123 L125 L125 L126 L129 L093 L129 L131 L133 L159 L166 L167 L180 L181 L182 L183 L184 L185 L187 L188 L191 L198 L211 L216 L217 L218 |
-| animation | clips, retargeting, Animation/Animator | L002 L003 L022 L036 L049 L118 L119 L120 L156 L157 L234 |
-| rig-runtime | RigExtras, DigitigradeLegs, SpringBones, CreatureRig, HumanoidRig, BodyPhysics | L002 L003 L015 L022 L036 L039 L041 L042 L043 L044 L046 L047 L048 L049 L052 L063 L065 L066 L071 L099 L100 L117 L125 L126 L180 L187 L234 |
+| hero-models | GLBs, rigs, weights, meshes, materials | L002 L003 L004 L008 L010 L018 L019 L022 L023 L033 L034 L035 L036 L039 L040 L046 L047 L048 L050 L051 L052 L060 L063 L064 L065 L066 L071 L072 L073 L074 L075 L076 L077 L081 L085 L087 L091 L105 L106 L097 L098 L099 L100 L104 L105 L106 L107 L123 L094 L116 L117 L122 L123 L125 L125 L126 L129 L093 L129 L131 L133 L159 L166 L167 L180 L181 L182 L183 L184 L185 L187 L188 L191 L198 L211 L216 L217 L218 L234 |
+| animation | clips, retargeting, Animation/Animator | L002 L003 L022 L036 L049 L118 L119 L120 L156 L157 L234 L235 |
+| rig-runtime | RigExtras, DigitigradeLegs, SpringBones, CreatureRig, HumanoidRig, BodyPhysics | L002 L003 L015 L022 L036 L039 L041 L042 L043 L044 L046 L047 L048 L049 L052 L063 L065 L066 L071 L099 L100 L117 L125 L126 L180 L187 L235 |
 | titan | Titan model, clips, TitanSpec, TitanBody | L003 L022 L053 L068 L069 L082 L114 |
 | art-pipeline | Gemini, cut-out, fal TRELLIS, artgen | L009 L012 L039 L040 L047 L048 L050 L051 L052 L063 L064 L065 L071 L072 L081 L091 L098 L105 L106 L130 L131 L132 L166 L167 L181 L185 L153 L154 |
 | character-td | per-frame visual review method | L137 L008 L018 L019 L033 L034 L035 L039 L040 L043 L046 L047 L049 L064 L065 L071 L077 L087 L091 L097 L099 L100 L105 L107 L122 L123 L124 L125 L126 L129 L166 L167 L180 L183 L185 L186 L187 L188 L197 L211 L216 L217 L218 |
@@ -246,7 +246,8 @@ graph LR
   L164 --> L218[L218 sunk margin +10 was inside build noise: +25]
   L005 --> L221[L221 display matrix as its own job beside the smoke tour]
   L166 --> L225[L225 modal ran off landscape screens]
-  L046 --> L234[L234 ground clamp opted in one hero at a time: 21 still sank]
+  L008 --> L234[L234 held staff followed the hand through the floor]
+  L046 --> L235[L235 ground clamp opted in one hero at a time: 21 still sank]
 ```
   L007 --> L112[L112 credits coverage table and test]
   L026 --> L113[L113 tours never save: fixture from the tour]

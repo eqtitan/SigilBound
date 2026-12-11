@@ -24,6 +24,7 @@ namespace Sigilbound.Client
         Vector3 Front() => Vector3.Cross(_space.InverseTransformPoint(_armR.position) - _space.InverseTransformPoint(_armL.position), _space.InverseTransformPoint(_neck.position) - _space.InverseTransformPoint(_hips.position)).normalized;   // the way the chest faces, up to _frontSign
         Transform _neck, _armL, _armR; bool _lying, _faceUp;   // RigProfile.ClampLying, ClampFaceUp
         Transform _hips; bool _clamp; public float GroundLift { get; private set; }
+        public float WorldLift => _clamp && _space != null ? _space.TransformVector(new Vector3(0f, GroundLift, 0f)).y : 0f;   // this frame's clamp in world metres (PropDropLayer)
         public int ChainJoints { get { int n = 0; foreach (var c in _chains) n += c.Joints.Length; return n; } }
 
         // space: the model holder (unscaled glTF metres); called on the rest pose, before the holder is scaled.
