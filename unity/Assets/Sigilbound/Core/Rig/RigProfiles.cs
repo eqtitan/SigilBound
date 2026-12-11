@@ -64,6 +64,7 @@ namespace Sigilbound.Core
         // Physics standard (Core/Rig/RigPhysics.cs): body colliders from the skeleton, chains for what should move,
         // rigid binding for weapons, shields and headgear.
         public float Girth = 1f;                            // collider girth on top of the skeleton's (RigPhysics.SkeletonGirth)
+        public bool ClampLying, ClampFaceUp;               // ClampLying: the clamp only lifts a body whose trunk is down (a kneel's low arm does not); ClampFaceUp: and only face up
         public bool GroundClamp;                            // lift the hips so the trunk never sinks through the floor (BodyPhysics; brutes)
         public readonly List<ChainSpec> Chains = new List<ChainSpec>();
         public readonly List<RigidSpec> Rigid = new List<RigidSpec>();
@@ -203,6 +204,7 @@ namespace Sigilbound.Core
             var p = new RigProfile { Id = id, Skeleton = t != null && t.Skeleton == SkeletonKind.Brute ? SkeletonKind.Brute : SkeletonKind.Biped, Gait = GaitStyle.Neutral };
             if (t != null) { p.Girth = t.Girth; p.GroundClamp = t.GroundClamp; }
             if (LegacyGroundClamp.Contains(id)) p.GroundClamp = true;
+            else if (SunkWhenLying.Contains(id)) { p.GroundClamp = true; p.ClampLying = true; p.ClampFaceUp = BackBulk.Contains(id); }
             return p;
         }
 
@@ -219,6 +221,18 @@ namespace Sigilbound.Core
         // under the floor and the rim left above it read as a panel stretched to a point past the feet (run 47271299069); the
         // clamp lifts the body onto its colliders (offline 4-10%). Gown chains were tried again and let the legs out (L018).
         // holt (from #82, 2026-12-05): Holt (shipped model) lay under the floor in Death01.
+        //
+        // SunkWhenLying (2026-12-11): the clamp was switched on hero by hero as someone noticed, so shipped heroes still went under:
+        // in the game Lune died with nothing left to see. Tools~/models/sunk_check.mjs measures the whole roster with the clamp as
+        // the game applies it; these had 30% or more of their mesh under the floor when lying (Lune 98, Fennick 96, Wenna 94, Nell
+        // 93 ... Kharra 33). Augustin, Nyssa and Corran also read high offline, but they play through a library rig the tool does
+        // not model: measure them in a build first. Their clamp waits for the trunk itself to go down: counting a low arm in a kneel would have lifted
+        // Wenna and Fennick 0.3-0.5 m off their feet. BackBulk: the round colliders take what they carry on their backs for a
+        // belly, so face down the clamp would leave them hovering 0.3 m; they do not sink that way up.
+        // Pell, Hask, Mira (2026-12-11): their shipped models sink 10-18%, but their remodels 86, 60 and 51%. Ysolde is not here: she
+        // plays through a library rig (Table), which this list does not reach, and lies on the floor in a build (run 48819063030).
+        public static readonly HashSet<string> SunkWhenLying = new HashSet<string> { "lune", "fennick", "wenna", "nell", "hartwin", "nettle", "astrid", "poppy", "vex", "rook", "perpetua", "caspian", "brannoc", "tansy", "morvoren", "talvo", "brega", "vorgrim", "barley", "jasper", "kharra", "pell", "hask", "mira" };
+        public static readonly HashSet<string> BackBulk = new HashSet<string> { "rook", "wenna" };
         public static readonly HashSet<string> LegacyGroundClamp = new HashSet<string> { "maelis", "obrecht", "benedict", "marrow", "saskia", "lazlo", "aveline", "aurex", "wystan", "crusk", "odo", "kaelith", "aelira", "seraphine", "holt" };
 
         // Clip sets the editor bakes: set name -> source file under unity/Tools~/models (the reference rigs' clips).

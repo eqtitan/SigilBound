@@ -55,6 +55,11 @@ static class GloamTests
               "gloam: the cross extends the guard forearm (Left Forearm Stretch 0.35-0.5, full by frame 8 of 30) so it passes in front of the visor; no other clip adjusted");
 
         // ground clamp and companion rules
+        // heroes who went under the floor when they fell (2026-12-11, Tools~/models/sunk_check.mjs): the clamp waits for the trunk
+        check(RigPhysics.LyingLift(-0.5f, 0.1f) == 0f, "lying clamp: a low arm in a kneel lifts nothing (Wenna and Fennick would have risen 0.3-0.5 m off their feet)");
+        check(Math.Abs(RigPhysics.LyingLift(-0.37f, -0.37f) - 0.37f) < 1e-6 && Math.Abs(RigPhysics.LyingLift(-0.3f, -0.02f) - 0.06f) < 1e-6 && RigPhysics.LyingLift(-0.3f, -0.3f, 0f) == 0f, "lying clamp: full lift once the trunk is down, growing with it on the way, none face down for a hero with bulk on the back");
+        check(RigProfiles.SunkWhenLying.All(id => GameData.Hero(id) != null && RigProfiles.Legacy(id).GroundClamp && RigProfiles.Legacy(id).ClampLying && RigProfiles.Of(id) == null) && !RigProfiles.SunkWhenLying.Overlaps(RigProfiles.LegacyGroundClamp) && RigProfiles.BackBulk.IsSubsetOf(RigProfiles.SunkWhenLying)
+              && RigProfiles.Legacy("wenna").ClampFaceUp && !RigProfiles.Legacy("lune").ClampFaceUp && new[] { "pell", "caspian", "hask", "mira" }.All(id => RigProfiles.Legacy(id).ClampLying) && !RigProfiles.Legacy("maelis").ClampLying, $"lying clamp: {RigProfiles.SunkWhenLying.Count} shipped heroes who sank through the floor when they fell are held on it; the heroes already clamped are unchanged");
         check(RigPhysics.GroundLift(-0.2f) == 0.2f && RigPhysics.GroundLift(0.05f) == 0f && RigPhysics.GroundLift(-5f) == 0f, "ground clamp: lifts by the depth under the floor, never down, ignores nonsense");
         check(RigPhysics.ClampsGround("chest") && RigPhysics.ClampsGround("head") && RigPhysics.ClampsGround("lowerarm_l") && !RigPhysics.ClampsGround("thigh_l") && !RigPhysics.ClampsGround("calf_r"),
               "ground clamp: trunk, head and arms keep above the floor; knees and feet may touch it");
