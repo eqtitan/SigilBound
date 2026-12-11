@@ -59,8 +59,8 @@ augustin area=4076 loose=0 still=0 sunk=75 float=0 holes=78
 # #107 moves no bone or vertex. Aurelia reads the same 306 without #107 (run 47575087242, same model, all 102 frames within 5 cm2):
 # 86 body vertices swing partly with her cape springs, which the offline tool holds still (the likely rest of the difference).
 # Wendel: the game builds him 1.2x wide (heroes_hd/body.json), which the offline tool leaves out; with that width it reads
-# 1183 / 814 / 756 on his worst frames, the game 1172 / 809 / 757. Frames looked at: Aurelia front and back, Wendel front only;
-# limbs, cloth and props whole. Sunk is the larger of the two. Pending the lead's OK.
+# 1183 / 814 / 756 on his worst frames, the game 1172 / 809 / 757. Main without #107 reads 1172 too, all 84 frames equal (run
+# 48790849720). Frames looked at front and back: limbs, cloth and props whole. Sunk is the larger of the two. Accepted by the lead.
 aurelia area=306 loose=0 still=0 sunk=26 float=14 holes=11278
 auren area=3598 loose=0 still=169 sunk=19 float=0 holes=7159
 aurex area=15649 loose=88 still=0 sunk=98 float=18 holes=3056
