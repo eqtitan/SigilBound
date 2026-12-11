@@ -2278,7 +2278,87 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L004, L164
 - Evidence: unity/Assets/Sigilbound/Client/OrchardScreen.cs AwakenMythical; App.cs Modal (box placement); stage 17 smoke run 47545352077 matrix/*-land/20-matrix-orchard-mythical.png
 
-## L226 - A hard edge in a weight rule stretches into a band: grade rigid and blended shares instead
+## L226 - A countdown rounded up to whole hours read "24h" for the first hour after the reset, like a timer from the claim
+- Status: solved
+- Systems: ui, tests
+- Symptom: owner's build 715 review: "Tomorrow in 24h" and "resets in 24h" right after claiming, read as 24 h from the claim rather than the real daily reset.
+- Cause: HomeNext.Countdown rounded the minutes up to whole hours (an earlier QA note wanted 59m30s to read "1h"); just after UTC midnight that is 23h+ and showed "24h". The owner's evening is just after UTC midnight, so the bug showed every evening and the test (fixed at 19:20 UTC) never saw it.
+- Fix: hours and minutes, "5h 12m" (minutes rounded up, whole hours drop the minutes); the login and quest lines both use it.
+- Prevention: StageATextTests checks a time just after the reset ("23h 3m") as well as mid-day. A countdown is tested at both ends of its range, not only at one convenient time; a time-zone-dependent display is checked at the owner's local evening.
+- Related: L038
+- Evidence: owner screenshots 809baf90, 1fbf58a1 (build 715); Core/HomeNext.cs Countdown; fix/beta-715-ui
+
+## L227 - Screen-space numbers stayed where they were placed while the camera cut away
+- Status: solved
+- Systems: ui, runtime
+- Symptom: owner's build 715 review: during the Titan's cinematic camera "174 RESIST" and "182 WEAK" floated in empty sky; the units they belonged to were elsewhere on screen.
+- Cause: Vfx places a number once, in screen pixels, from its anchor's projection at hit time; nothing re-projected it, so any camera move (a cinematic cut, the start pull-back) left it behind. Same root as L163's moving bars.
+- Fix: each number keeps its world anchor and follows its projection every frame (Vfx.Follow); while the anchor is off screen or behind the camera it is hidden.
+- Prevention: anything drawn in screen space for a world object keeps the world point and re-projects it each frame, or is cleared on a camera cut. UxRulesTests ux rule 11 checks the follow and the hide.
+- Related: L163
+- Evidence: owner screenshot 21f0cab8 (build 715); Client/Vfx.cs Follow; fix/beta-715-ui
+
+## L228 - A gate measured status words from a different anchor than the one they were placed from
+- Status: solved
+- Systems: ui, runtime
+- Symptom: #121 build (dba2965a) smoke tour at 2000x923: "SBLAYOUT battle-wide ... orphans=1 ... BROKEN", same on battle-numbers-1; nothing on screen looked wrong.
+- Cause: the build 715 word slot places a status word from AY + Lift (two rows up), and placement and KeepOffBars used that anchor, but Vfx.Orphans still measured from the bare AY. A word stacked a row or two up in its slot was past NearUp from AY, so the gate counted it as far from its unit.
+- Fix: Vfx.Orphans measures from AY + Lift. BattleLineTests stacks five words in one slot: none is an orphan from the slot, and some would be from the bare anchor (so the test fails if the measure regresses).
+- Prevention: when a placement rule gains an offset (a slot, a lift, a follow), every checker that measures the same thing (gate counts, reflow, tests) takes the same anchor; grep each call of the rule's check (here NumberLayout.Orphan) when adding one.
+- Related: L163, L227
+- Evidence: run 47464732889 smoke tour; Client/Vfx.cs Orphans; fix/beta-715-ui
+
+## L229 - The edge check and the camera fit measured a unit across, never in depth, so the front hero's hem and ring ran off the bottom
+- Status: solved
+- Systems: ui, runtime
+- Symptom: stage 15 QA (S3-1): in every landscape shape the front-right ally's robe and turn ring were cut at the bottom of the battle screen, while SBLAYOUT logged atEdge=0. TESTER_CHECKLIST said this build "frames them whole".
+- Cause: BattleLine.FramePoints and the client's Extent() took points left and right of the feet and up to the head. The 1.7 m turn ring and a long hem reach toward the camera, which projects lower on screen than the feet, so nothing measured them. Real renderer bounds were used only for Titan allies, and only sideways.
+- Fix: the landscape fit keeps BattleLine.FootDepth (0.75 m; 0.85 squeezed the 4:3 5v5 bars) toward and away from the camera; Extent() widens every unit's box by its renderer bounds across and in depth (capped at TitanReach x width) and by the ring footprint, so atEdge sees what is drawn and the pull-back fixes the rest. BattleLineTests counts the footprint at every landscape shape.
+- Prevention: a screen-edge check measures the drawn thing (renderer bounds, ground decals like rings and shadows) in all three axes, not a nominal box in the screen plane. When a fit gains a margin, re-run the whole display matrix: a wider shot can push bars into each other at 4:3.
+- Related: L039, L163, L228
+- Evidence: stage 15 QA evidence landscape-front-ally-cut-20x9.png / -tablet.png; Core/BattleLine.cs FootDepth; Client/BattleController.Bars.cs Extent; fix/beta-715-ui
+
+## L230 - Re-dating a non-art stage's What's New entries to the merge day failed the clip tour's "names a hero" check
+- Status: open
+- Systems: tests, docs, qa
+- Symptom: stacking #124 into #121 for stage 16, I moved both new entries to 2026-12-05 (the merge-date rule in Changelog.txt). The suite then failed "cliptour: the newest What's New entries name at least one hero today".
+- Cause: ClipTour.Newest takes entries within WindowDays (1) of the top date (L128). Stage 16 is non-art UI and names no hero; with the top date at 12-05 the 12-03 entries that name heroes fell out of the window. TearCheckTests requires the real changelog's newest entries to name a hero, so the check depends on today's content, not on code.
+- Fix: for now, kept the stage 16 entries at 2026-12-04, where the window still reaches the 12-03 hero lines. Suite passes.
+- Prevention: a non-art stage that re-dates its entries will hit this. Either let the check pass when the newest entries name no hero (the tour then has nothing to measure, which is correct for a UI stage), or skip re-dating. Decide before the next non-art stage merges.
+- Related: L128, L013
+- Evidence: fix/beta-715-ui 8d2c6180 to 4b032d9a; unity/Tests~/TearCheckTests.cs line 121
+
+## L231 - The edge count was recorded before the camera's correction step, so a shot caught a hero at the edge
+- Status: solved
+- Systems: ui, runtime, qa
+- Symptom: stage 16 candidate 47496590634: SBLAYOUT battle-wide atEdge=1 BROKEN at pulled=0.36 m (2000x923) and matrix-battle-10-6-late atEdge=1 at 1.08 m (1080x2520). The shots right after it in the same fight showed atEdge=0 with a larger pull.
+- Cause: with real renderer bounds (L229) a cape or weapon swinging past the side starts an edge mid-fight. The camera stepped back 0.12 m once per measure (4 a second), and the report kept the count from before that step until the next measure, so the edge stayed on screen and in the report for up to a second per step.
+- Fix: on a measuring frame the camera steps back and re-measures until every unit at its spot is clear (up to MaxPull, PullStepsPerMeasure), and atEdge is the count after the correction (BattleController.Bars.cs EdgeCount). BattleLineTests checks the loop.
+- Prevention: a gate that measures a condition the game corrects must measure after the correction in the same frame, or it reports the transient. A per-frame correction that runs at the measuring rate leaves the fault visible for that long.
+- Related: L163, L228, L229
+- Evidence: run 47496590634 smoke log SBLAYOUT lines; Client/BattleController.Bars.cs Measure; fix/beta-715-ui
+
+## L232 - A 14-unit tolerance hid a quests card that was always 11 units short; tightening it cut the fifth row in half
+- Status: solved
+- Systems: ui, tests
+- Symptom: stage 16 art r2 B1: on Home at every wide shape the Daily Quests card cut "Finish all daily quests" in half (reward line and the plate's bottom edge). Build 848 drew it whole.
+- Cause: UiLayout.QuestsH added 6 units under the rows for the frame, but the big painted card frame (76 units a side, half scale) ends its content 17.1 units above the card's bottom, so the list was 11 short of five rows. The old `contentH > list.height + 14` let that through (rows drawn past the content, on the frame band); the build 715 fix tightened it to +0.5, so the list scrolled and clipped the fifth row.
+- Fix: QuestsH reserves QuestCardBottom (18) and UxRulesTests measures the list against UiLayout.FrameContent with the real "card" border from skin.txt at six widths. The compact column keeps its shorter, scrolling card (accepted in 848).
+- Prevention: when a tolerance is tightened, find what it was hiding first: measure the content box against the painted frame's real inset (FrameContent with skin.txt borders), not a hand-picked pad.
+- Related: L028, L228
+- Evidence: stage16-art-r2.md B1; matrix/phone-s26-land/01-matrix-home.png; Core/UiLayout.cs QuestsH; unity/Tests~/UxRulesTests.cs
+
+## L233 - A staged shot was measured on top of leftovers: boss-heal-staged went over the renderer budget
+- Status: solved
+- Systems: ci
+- Symptom: the stage 16 candidate (run 47587706038) failed layout-tours SBOVER: boss-heal-staged renderers=214 over High's 200. Main's real heal shot had 128.
+- Cause: no real team heal came within 45 s, so the tour staged one while 3 numbers from earlier hits were still up (liveNumbers=9). Each floating number is about 6 TextMesh renderers (main, shadow, 4 outline copies).
+- Fix: the tour waits up to 8 s for the numbers to clear, clears the rest (Vfx.ClearNumbers), then stages the heal. PerfBudgetTests checks the order.
+- Prevention: a staged shot starts from a clean screen (like the boss shot's wait), so its budget line counts only what it stages. Floating numbers are about 6 renderers each: count them when sizing a shot.
+- Related: L001
+- Evidence: unity/Assets/Sigilbound/Client/ShotsMode.cs (boss-heal), Vfx.cs ClearNumbers; layout shots.log of run 47587706038
+
+## L234 - A hard edge in a weight rule stretches into a band: grade rigid and blended shares instead
 - Status: solved
 - Systems: hero-models, character-td, art-pipeline
 - Symptom: remodel wave 1 (2026-12-04). Kettle's long coat tore 2600 cm2 between his legs in Jog, Hit_Kneel and Death01 with a constant pelvis share (0.5-0.7) on the coat; Mira's coat tore 1300 cm2 at the knee; Ysolde stretched 1558 cm2 in a band at 1.18 m (where a "chest 70% to spine_03" rule ended) and at 1.55 m (where a rigid head began).
@@ -2288,17 +2368,17 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L018, L047, L146
 - Evidence: unity/Tools~/blenderforge/build_remodels_w1.sh, BATCH kettle/mira/ysolde/wren; scratchpad tear views (kettle_tz, ys_tv)
 
-## L227 - Bone heat gives cloth to the nearest bone, not its own: jaws on the collarbones, skirt edges on the hands
+## L235 - Bone heat gives cloth to the nearest bone, not its own: jaws on the collarbones, skirt edges on the hands
 - Status: solved
 - Systems: hero-models, character-td, art-pipeline
 - Symptom: remodel wave 1. Ysolde and Wren read with their heads tipped back in every idle; Ysolde's chest arched back; dark shards flew round Ysolde's fists and knees.
 - Cause: i3d_rig's bone heat weights by distance: the jaw and bob ends (1.45-1.62 m) were 74% (Ysolde) and 65% (Wren) on the clavicles, her bodice 43% on the clavicles, and the skirt's side edges (0.56-0.80 m) and two loose back tails nearest the hanging hands went to the hands. The T-pose tear then cut those skirt bits loose and the fists carried them.
-- Fix: rigid Head above the chin (graded below, L226), the chest graded onto spine_03, skirt sides and tails rigid on the pelvis, and i3d_refit minIsland 300 for the chips the tear had already cut.
+- Fix: rigid Head above the chin (graded below, L234), the chest graded onto spine_03, skirt sides and tails rigid on the pelvis, and i3d_refit minIsland 300 for the chips the tear had already cut.
 - Prevention: after every i3d rig, print the dominant bone per height band (a 1.45-1.62 m band under 50% Head, or a chest band mostly clavicles, is a fault) and list the separate pieces with their bones (anything on a hand bone that is not the hand or its item is a fault). A head that "looks up" while every bone matches another hero's is weights or facing (L048), never the clip.
 - Related: L065, L071, L048
 - Evidence: BATCH ysolde/wren rules; tear_check "float" pieces before/after (309 and 150 vertices on the hands -> none)
 
-## L228 - Arms generated against the body tear at the flanks; regenerate the base body in an A-pose
+## L236 - Arms generated against the body tear at the flanks; regenerate the base body in an A-pose
 - Status: solved
 - Systems: hero-models, art-pipeline, character-td
 - Symptom: remodel wave R1. Wenna's first base body (turtle, arms hanging against her hips) tore 7700 cm2 along both flanks in Sword_Attack and Jog offline; hand and wrist rigid rules did not help. Marrow's raised casting arm read as a flat strip from behind in Spell_Simple_Shoot.
@@ -2308,7 +2388,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L173, L172, L131
 - Evidence: unity/Tools~/artgen/sources/wenna/wenna_body_prompt.txt (and wenna_body_v1_cut.png); tear_check wenna 7727 -> 3076; docs/sigilbound/art/remodels/r1/README.md
 
-## L229 - A part made to sit on the back needs turning, seating on the back surface and the right bone
+## L237 - A part made to sit on the back needs turning, seating on the back surface and the right bone
 - Status: solved
 - Systems: hero-models, art-pipeline, character-td
 - Symptom: remodel wave R1. Wenna's shell came out of TRELLIS lying dome-up along the depth axis (scaled by its depth and floating 15 cm behind her); Fennick's rocket pack and Astrid's wings hung 10 cm off their backs; in idle the shell rode up over her head.
@@ -2318,27 +2398,27 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L048, L169, L091
 - Evidence: unity/Tools~/blenderforge/accessory_attach.py (back seat, --pitch/--yaw/--bone); build_remodels_r1.sh; tear_check loose 1244/876/992 -> 0
 
-## L230 - A shield on the forearm socket faced along the arm: a tray under the hand, not strapped on the outer forearm
+## L238 - A shield on the forearm socket faced along the arm: a tray under the hand, not strapped on the outer forearm
 - Status: solved
 - Systems: hero-models, art-pipeline, character-td
 - Symptom: owner, approving remodel wave 1 (2026-12-04): "shields go on the outer forearm". Hask's heater and Mira's scallop hung flat under the hand like a tray in Idle (top view: the face pointing at the floor) yet looked right in Sword_Idle, where the forearm points forward; offline sweeps, the tear gate and the real build all passed them.
 - Cause: accessory_attach's `shield_arm` turned the shield's face to +X, the forearm's own axis in the bind T-pose, so the shield sat across the arm like a disc on a stick. No check looks at which way a rigid item faces.
 - Fix: new `shield` socket: the shield's back on the back of the forearm (the side facing up in the T-pose, out when the arm hangs), face out, its top toward the elbow (point-up looked wrong on Hask's heater), seated on the measured forearm surface; `--shield-roll` turns the side if a rig differs. Hask and Mira rebuilt with it; owner rule written into the character-td skill, the art-pipeline skill, SKELETON_LIBRARY and the remodel brief.
 - Prevention: every shield uses `shield`; review it from the side and the top in Idle_Loop (arm hanging) as well as Sword_Idle: face out, strapped to the outer forearm, point down. Brega (12-03, `shield_arm`) needs the same rebuild.
-- Related: L091, L229, L008
+- Related: L091, L237, L008
 - Evidence: unity/Tools~/blenderforge/accessory_attach.py (shield); build_remodels_w1.sh; docs/sigilbound/art/remodels/wave1/owner/
 
-## L231 - Real-build faults no weight rule fixed: a T-pose body from the concept, thumbs on the hands, a robe on chains
+## L239 - Real-build faults no weight rule fixed: a T-pose body from the concept, thumbs on the hands, a robe on chains
 - Status: solved
 - Systems: hero-models, art-pipeline, character-td
 - Symptom: R1's real build (47464730497): a pale band over Marrow's hip in Sword_Attack's lunge, a thin flap off Wenna's right wrist in Hit_Kneel, and Lune's knee-length robe standing up stiffly when she lay in Death01. Four weight rules on Marrow and two on Wenna each left the fault in place (or traded it for holes).
 - Cause: Marrow's arms hung with the fists on his hips (one surface at 0.76-0.86 m), and his body was decimated from 19k to 15k so the hip was a few big triangles. Wenna's thumbs hang below the wrist (x 0.75-0.83, i3d_xsec) inside the zone bone heat splits between hand and forearm. Lune's robe was graded onto the pelvis only, so it never swings or lies down.
 - Fix: Marrow's body was generated again from his CONCEPT (not his body image) as a "strict T-POSE, arms stretched straight out sideways" (marrow_body_prompt.txt): it worked first time after three "edit the body to an A-pose" tries kept his arms down. Full TRELLIS detail (no decimation); its thumbs (separate islands) locked to the hands; the red molten wash TRELLIS guessed for his hidden back repainted to stone with i3d_repaint_pale --hot (crack lines kept). Wenna: hands with thumbs rigid from x 0.78, graded in over 0.62-0.78 (loose 51 -> 0, holes 863 -> 5). Lune: the robe's front and back below the hips picked by physics_rig boxes (split at z 0, no cut: `cut` shredded a full robe into strips), on cape chains from the pelvis with the floor band (SpringRigs lune:cape).
 - Prevention: when the body image keeps the arms down, regenerate from the concept with T-pose wording; read xsec at the hands for thumb spans in front of the wrist and put them on the hand rule; a robe or skirt that must lie down needs chains (boxes for fused panels without `cut`, or the gown wave's separate cloth).
-- Related: L228, L172, L165, L040, L043
+- Related: L236, L172, L165, L040, L043
 - Evidence: BATCH marrow/wenna; models/physics/overrides.json lune; build_remodels_r1.sh (repaint --hot); docs/sigilbound/art/remodels/r1/README.md
 
-## L232 - Switching branches in one worktree fails the LOD2 test on stale generated files
+## L240 - Switching branches in one worktree fails the LOD2 test on stale generated files
 - Status: open
 - Systems: build-pipeline, tests, tooling
 - Symptom: after `git checkout` of another remodel branch and `node prepare-models.mjs`, Tests~ failed "every shipped LOD2 file is listed in index_lod2.txt" for heroes that branch had not changed (Caspian; then Brega, Kettle, Mira, Pell; then Barley, Caspian, Holt, Odo), three times in one session.
@@ -2348,7 +2428,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L001, L160
 - Evidence: this session on aaa/remodel-r1, aaa/remodel-programme and aaa/brega-shield (2026-12-04)
 
-## L233 - Short-legged heroes sink their feet: shared clips need a foot plant, not only the trunk clamp
+## L241 - Short-legged heroes sink their feet: shared clips need a foot plant, not only the trunk clamp
 - Status: open
 - Systems: rig-runtime, art-pipeline
 - Symptom: the owner saw Brega's feet not anchored to the ground on the hero page. Offline (tear_check skinning) the rest mesh stood 3.8 cm under the floor, standing clips 4-6 cm, and the kneels, lunges and the slump pushed a foot 20-37 cm through it.
@@ -2358,7 +2438,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L046, L065
 - Evidence: aaa/brega-shield 2026-12-05
 
-## L234 - A hand grade that spans the whole forearm opens a pale flap at the elbow
+## L242 - A hand grade that spans the whole forearm opens a pale flap at the elbow
 - Status: open
 - Systems: art-pipeline, rig-runtime
 - Symptom: Wenna (A-pose body, R1) showed a long pale flap from the left elbow down the flank in Sword_Attack 2 and at the right elbow in Idle_Loop in the real build (47477243567) and offline.
@@ -2368,7 +2448,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L174, L177
 - Evidence: aaa/remodel-r1b 2026-12-05 (scratchpad sheets r1cs*, tear_view)
 
-## L235 - Image edits will not remove a turtle's shell; cutting a fused shell off a body leaves holes
+## L243 - Image edits will not remove a turtle's shell; cutting a fused shell off a body leaves holes
 - Status: open
 - Systems: art-pipeline
 - Symptom: asking nano-banana to remove Wenna's shell from her T-pose body returned the same image with the shell; cutting the fused shell away at rig time (trim_faces) and covering the back with the separate shell item left holes, torn pieces and a wrongly seated shell (the back socket seats on the body surface, which the cut moved forward).
@@ -2378,17 +2458,17 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L177
 - Evidence: aaa/remodel-r1b 2026-12-05
 
-## L236 - Fists on an A-pose body: cut at the wrist plane, place the elbow mid-arm, and check the back of the wrist
+## L244 - Fists on an A-pose body: cut at the wrist plane, place the elbow mid-arm, and check the back of the wrist
 - Status: open
 - Systems: art-pipeline, rig-runtime
 - Symptom: Wenna's closed-fist body (v3) tore 360-400 faces round the fist tops at rig time; then her left wrist showed as torn strips from behind in Sword_Attack 3-4 (independent review, 2026-12-05). The separate dome shell sat off her back as a second shell, because the "no shell" body edit had kept the carapace.
 - Cause: a height cut (z < 1.13) for the fist sliced the knuckles, which stand up on the outer side; the elbow was guessed too low, giving a 13 cm forearm against a 39 cm upper arm; the generated mesh has a cleft between the fist knuckles and the forearm that opens when the wrist bends.
 - Fix: a hand cut on a plane across the forearm at the wrist (_wristd), limited to the arm (z > 0.9; without that limit the outer thighs went to the hands); the elbow mid-arm; the body's own carapace with no dome. Rig cuts fell to 127-152, float 0, area 1892. Still failing: the wrist cleft. Welding it (1.5 cm), flipping inward faces and fanning forearm holes did not close it.
 - Prevention: read the fist and forearm in i3d_xsec before writing hand rules; ask the solids sweep (solid_check.mjs) to close clefts before rigging; look at every attack from behind before review.
-- Related: L234, L235
+- Related: L242, L243
 - Evidence: aaa/remodel-r1b 2026-12-05, two independent reviews (FAIL, then FAIL on the wrist only)
 
-## L237 - A rigid staff "forward out of the fist" lay across the face: aim a hand prop by measuring the hand over the clips
+## L245 - A rigid staff "forward out of the fist" lay across the face: aim a hand prop by measuring the hand over the clips
 - Status: open
 - Systems: character-td, hero-models, animation
 - Symptom: Lune's remake (build 47513592920, independent review FAIL): her owl staff lay across her face in the talking idle, level like a spear in the idles and casts, over her head in the run, and upside down in her ultimate.

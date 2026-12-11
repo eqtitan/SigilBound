@@ -682,8 +682,8 @@ def _wristd(p, side, el=(0.63, -0.06, 1.29), wr=(0.72, -0.12, 1.17)):
     return ((p.x * side - wr[0]) * d[0] + (p.y - wr[1]) * d[1] + (p.z - wr[2]) * d[2]) / n
 BATCH["wenna"] = {**_STD, "max_tris": 13200, "arm_reach": None, "fill_max": 3.0, "fan_fill": True, "cap_split_arms": True, "min_island": 40, "min_island_hands": True,
     # body v4 (r1b, 2026-12-05): a strict T-pose with closed fists in line with the forearms, through the P0 solidify step
-    # (p0_part.mjs) before rigging. v2 (open hands, hanging thumbs) flapped at the elbows (L234); v3 (A-pose, arms reaching
-    # forward, fists fused to the forearms) tore at the wrists in Sword_Attack and Jog (L236, three reviews). Her own carapace
+    # (p0_part.mjs) before rigging. v2 (open hands, hanging thumbs) flapped at the elbows (L242); v3 (A-pose, arms reaching
+    # forward, fists fused to the forearms) tore at the wrists in Sword_Attack and Jog (L244, three reviews). Her own carapace
     # is part of the body. Joints from i3d_xsec: arms level at z 1.33, fists x 0.93-1.11.
     "joints": {**_libspine((0.60, 0.74, 0.92, 1.12, 1.48, 1.58, 1.85), 0.05),
                **_limbs((0.42, -0.04, 1.36), (0.68, -0.05, 1.34), (0.92, -0.06, 1.32), (1.08, -0.06, 1.30),
@@ -716,7 +716,7 @@ BATCH["lune"] = {**_STD, "max_tris": 13600, "fill_max": 3.0, "fan_fill": True,
     "glow_hue": (400, 400)}
 # Marrow's first R1 body (arms hanging, fists on the hips) stretched a pale band over his hip in Sword_Attack's lunge in the
 # real build (47464730497) and no weight rule removed it; his body was generated again in a T-pose (arms out, slightly
-# down: marrow_body_prompt.txt) at full TRELLIS detail, so nothing joins the arms to the hips (L228)
+# down: marrow_body_prompt.txt) at full TRELLIS detail, so nothing joins the arms to the hips (L236)
 BATCH["marrow"] = {**_STD, "max_tris": 15000, "fill_max": 3.0, "fan_fill": True,
     "joints": {**_libspine((0.80, 0.92, 1.06, 1.22, 1.56, 1.66, 1.85), 0.0),
                **_limbs((0.30, 1.47), (0.58, 1.38), (0.84, 1.27), (0.93, 1.24),
