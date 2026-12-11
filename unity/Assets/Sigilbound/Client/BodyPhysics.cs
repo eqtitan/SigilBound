@@ -20,6 +20,9 @@ namespace Sigilbound.Client
         sealed class Chain { public SpringSolver Solver; public Transform[] Joints; public Quaternion[] Rest, Base, Written; public Transform[] Anchors; public SQuat[] ARot; public SVec[] APos; }
         readonly List<Chain> _chains = new List<Chain>();
         Transform _space; SCapsule[] _caps;
+        float _frontSign = 1f;
+        Vector3 Front() => Vector3.Cross(_space.InverseTransformPoint(_armR.position) - _space.InverseTransformPoint(_armL.position), _space.InverseTransformPoint(_neck.position) - _space.InverseTransformPoint(_hips.position)).normalized;   // the way the chest faces, up to _frontSign
+        Transform _neck, _armL, _armR; bool _lying, _faceUp;   // RigProfile.ClampLying, ClampFaceUp
         Transform _hips; bool _clamp; public float GroundLift { get; private set; }
         public int ChainJoints { get { int n = 0; foreach (var c in _chains) n += c.Joints.Length; return n; } }
 
@@ -28,6 +31,11 @@ namespace Sigilbound.Client
         {
             _space = space;
             _clamp = p.GroundClamp; _hips = p.GroundClamp ? BodyShaper.Find(space, "pelvis") : null;
+            _lying = p.ClampLying; _faceUp = p.ClampFaceUp;
+            if (_faceUp) { _neck = BodyShaper.Find(space, "neck_01"); _armL = BodyShaper.Find(space, "upperarm_l"); _armR = BodyShaper.Find(space, "upperarm_r"); _faceUp = _neck != null && _armL != null && _armR != null && _hips != null;
+                // which side of the shoulder line is the front: the toes say so at rest (the import may mirror x)
+                var foot = BodyShaper.Find(space, "foot_l"); var ball = BodyShaper.Find(space, "ball_l");
+                if (_faceUp && foot != null && ball != null && Vector3.Dot(Front(), space.InverseTransformPoint(ball.position) - space.InverseTransformPoint(foot.position)) < 0f) _frontSign = -1f; }
             float girth = RigPhysics.SkeletonGirth(p.Skeleton) * p.Girth;
             foreach (var c in p.Colliders)
             {
@@ -124,14 +132,17 @@ namespace Sigilbound.Client
         // The clip rewrites the hips every frame, so the lift never accumulates.
         void Clamp()
         {
-            float lowest = float.MaxValue;
+            float lowest = float.MaxValue, trunk = float.MaxValue;
             for (int i = 0; i < Bodies.Count; i++)
             {
                 if (!RigPhysics.ClampsGround(Bodies[i].Name)) continue;
                 float a = _space.InverseTransformPoint(Bodies[i].A.position).y, b = _space.InverseTransformPoint(Bodies[i].B.position).y;
-                lowest = Mathf.Min(lowest, Mathf.Min(a, b) - Bodies[i].R);
+                float bottom = Mathf.Min(a, b) - Bodies[i].R; lowest = Mathf.Min(lowest, bottom);
+                if (RigPhysics.ClampsTrunk(Bodies[i].Name)) trunk = Mathf.Min(trunk, bottom);
             }
-            GroundLift = RigPhysics.GroundLift(lowest);
+            float up = 1f;
+            if (_faceUp) up = Mathf.InverseLerp(-0.2f, 0.2f, Front().y * _frontSign);   // face up on the back = 1
+            GroundLift = _lying ? RigPhysics.LyingLift(lowest, trunk, up) : RigPhysics.GroundLift(lowest);
             if (GroundLift > 0f) _hips.position += _space.TransformVector(new Vector3(0f, GroundLift, 0f));
         }
 

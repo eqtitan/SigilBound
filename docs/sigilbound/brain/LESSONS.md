@@ -2356,3 +2356,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: a staged shot starts from a clean screen (like the boss shot's wait), so its budget line counts only what it stages. Floating numbers are about 6 renderers each: count them when sizing a shot.
 - Related: L001
 - Evidence: unity/Assets/Sigilbound/Client/ShotsMode.cs (boss-heal), Vfx.cs ClearNumbers; layout shots.log of run 47587706038
+
+## L234 - The ground clamp was switched on hero by hero, so 21 shipped heroes still died through the floor
+- Status: open
+- Systems: rig-runtime, animation, qa
+- Symptom: proof 48723829869: shipped Lune and Wenna vanish in Death01 (a few loose tips on the ground), Brega lies half under. Offline 21 heroes have over 30% of their mesh under the floor when lying.
+- Cause: the clamp only runs for ids in RigProfiles.LegacyGroundClamp, added one at a time as someone noticed. tear_check.mjs leaves the clamp out, so its "sunk" number could not tell a clamped hero from one who really vanishes, and nobody measured the whole roster.
+- Fix: RigProfiles.SunkWhenLying (21 heroes), with a gentler clamp (ClampLying): it waits for the trunk to go down, because counting a low arm would lift Wenna and Fennick 0.3-0.5 m off their feet in Hit_Kneel. BackBulk (Wenna, Rook) clamps face up only: the round colliders count a shell as a belly and would hover them 0.3 m face down.
+- Prevention: run `node sunk_check.mjs` in unity/Tools~/models after any model or lying-clip change; it simulates the clamp the game applies. A per-hero opt-in needs a roster-wide measure beside it. The tool does not model library-rig heroes (Augustin, Nyssa, Corran, Ashmira): judge those in a build.
+- Related: L046, L065
+- Evidence: runs 48718182690, 48723829869; unity/Tools~/models/sunk_check.mjs; Core/Rig/RigPhysics.cs LyingLift; unity/Tests~/GloamTests.cs
