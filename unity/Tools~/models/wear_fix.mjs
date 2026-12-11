@@ -5,6 +5,8 @@
 //                  The shield's RIM plane is the reference (its grip loop sinks into the arm). --straps W adds two leather bands,
 //                  W metres wide, that go round the forearm and end inside the shield's dish (empty straps read as a floating shield)
 //   --cape-roll R  a rolled collar of the cape's own cloth, radius R, along the cape's cut top edge, with a gold clasp at each end
+//   --cape-up Y,W[,GAP]  the cape's top edge is carried up to Y metres over the middle W metres either side and laid on the armour's
+//                  back surface (GAP off it); only cape vertices above 1.3 m move, so chains and joints stay as they are
 //   --hair X,K,D   head vertices further out than X metres are drawn in to K of their overhang and down D of it (a stiff side tuft)
 //   --hips Y       body vertices below Y metres lose any share of the arm bones (a hip plate tugged outward by a lifted spear)
 //   --lift JSON    texture: [{"bones":["clavicle_l"],"box":[x0,x1,y0,y1,z0,z1],"below":LUM,"to":[r,g,b]}]: texels darker than LUM take the colour
@@ -80,6 +82,22 @@ if (opt("--hair")) {
   const [X, K, DR] = nums(opt("--hair")); let n = 0;
   for (let v = 0; v < h.nv; v++) { if (T[v] !== "Head" || uv(v)[0] > ACC) continue; const p = at(v), o = Math.abs(p[0]) - X; if (o <= 0) continue; const w = Math.min(1, o / 0.03), q = o * (1 - w * (1 - K)); PA.setElement(v, [Math.sign(p[0]) * (X + q), p[1] - o * DR * w, p[2]]); n++; }
   console.log(`[wear] hair: ${n} vertices drawn in`);
+}
+if (opt("--cape-up")) {
+  const [top1, wide, gap = 0.012] = nums(opt("--cape-up")), cape = [], Y0 = 1.3, G = 0.005, nx = 121, ny = 81, gx = (i) => (i - 60) * G, gy = (j) => Y0 - 0.05 + j * G;
+  for (let v = 0; v < h.nv; v++) if (uv(v)[0] > ACC && /^(spine_03|clavicle_[lr]|sb_2\d_\d)$/.test(T[v]) && at(v)[1] > Y0) cape.push(v);
+  let Z = new Float64Array(nx * ny).fill(9);                 // the body's back as a height field: the rearmost z over a 5 mm grid (no hair)
+  for (let f = 0; f < h.I.length; f += 3) { const t = [h.I[f], h.I[f + 1], h.I[f + 2]]; if (t.some((v) => uv(v)[0] > ACC || T[v] === "Head" || /lowerarm_|hand_/.test(T[v]))) continue; const p = t.map(at), d = (p[1][0] - p[0][0]) * (p[2][1] - p[0][1]) - (p[2][0] - p[0][0]) * (p[1][1] - p[0][1]); if (Math.abs(d) < 1e-9) continue;
+    const r = (k) => [Math.min(...p.map((q) => q[k])), Math.max(...p.map((q) => q[k]))], [x0, x1] = r(0), [y0, y1] = r(1);
+    for (let j = Math.max(0, Math.ceil((y0 - gy(0)) / G)); j < ny && gy(j) <= y1; j++) for (let i = Math.max(0, Math.ceil(x0 / G) + 60); i < nx && gx(i) <= x1; i++) { const qx = gx(i) - p[0][0], qy = gy(j) - p[0][1], b = (qx * (p[2][1] - p[0][1]) - qy * (p[2][0] - p[0][0])) / d, c = (qy * (p[1][0] - p[0][0]) - qx * (p[1][1] - p[0][1])) / d; if (b < 0 || c < 0 || b + c > 1) continue; const z = p[0][2] + b * (p[1][2] - p[0][2]) + c * (p[2][2] - p[0][2]); if (z < Z[j * nx + i]) Z[j * nx + i] = z; } }
+  const near = (F, n) => F.map((z, q) => { const j = (q / nx) | 0, i = q % nx; let m = 9; for (let b = -n; b <= n; b++) for (let c = -n; c <= n; c++) { const J = j + b, I = i + c; if (J >= 0 && J < ny && I >= 0 && I < nx) m = Math.min(m, F[J * nx + I]); } return m; });   // cloth bridges the dips
+  const mean = (F, n) => F.map((z, q) => { const j = (q / nx) | 0, i = q % nx; let m = 0, k = 0; for (let b = -n; b <= n; b++) for (let c = -n; c <= n; c++) { const J = j + b, I = i + c; if (J >= 0 && J < ny && I >= 0 && I < nx && F[J * nx + I] < 5) { m += F[J * nx + I]; k++; } } return k ? m / k : 9; });
+  Z = mean(near(Z, 4), 3); const back = (x, y) => Z[Math.max(0, Math.min(ny - 1, Math.round((y - gy(0)) / G))) * nx + Math.max(0, Math.min(nx - 1, Math.round(x / G) + 60))];
+  const ss = (x, a, b) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, ye = Math.max(...cape.map((v) => at(v)[1])), mid = (x) => { const q = cape.filter((v) => Math.abs(at(v)[0] - x) < 0.025 && at(v)[1] > ye - 0.05).map((v) => at(v)[2]); return q.length ? med(q) : 0; }, M = new Map();
+  for (const v of cape) { const p = at(v), k = Math.round(p[0] / 0.02); if (!M.has(k)) M.set(k, mid(k * 0.02)); }
+  let up = 0; for (const v of cape) { const p = at(v), t = ss(p[1], Y0, ye), y = p[1] + (top1 - ye) * t * (1 - ss(Math.abs(p[0]), wide, wide + 0.12)), b = back(p[0], y), m0 = M.get(Math.round(p[0] / 0.02)), on = Math.min(b < 5 ? b - gap : m0, -0.06), side = ss(Math.abs(p[0]), wide, wide + 0.06), tz = on + (Math.min(on, m0) - on) * side, z = p[2] + (tz - M.get(Math.round(p[0] / 0.02))) * ss(p[1], Y0 + 0.05, ye - 0.02);
+    PA.setElement(v, [p[0], y, z]); h.P[v * 3 + 1] = y; h.P[v * 3 + 2] = z; up++; }
+  console.log(`[wear] cape-up: ${up} vertices, top edge ${ye.toFixed(3)} -> ${top1} m over ${(wide * 200).toFixed(0)} cm; nothing under ${Y0} m moved`);
 }
 if (opt("--cape-roll")) {
   const R = +opt("--cape-roll"), cape = []; for (let v = 0; v < h.nv; v++) if (uv(v)[0] > ACC && /^(spine_03|clavicle_[lr]|sb_2\d_\d)$/.test(T[v])) cape.push(v);
