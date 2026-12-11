@@ -2447,7 +2447,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L235, L237, L43
 - Evidence: SpringTests.cs 6j; spring_lie_fixture.mjs; shared notes gear-physics/tails/fall_old_vs_new.jpg, real_builds_now.jpg, roll_old_vs_new.jpg
 
-## L243 - A cloak skinned to the tail tears when the tail moves: spring bones must move only their own part
+## L293 - A cloak skinned to the tail tears when the tail moves: spring bones must move only their own part
 - Status: open
 - Systems: character-td, rig-runtime
 - Symptom: Vorgrim's cloak turned into flat stiff boards and loose pieces round his hips in the dodge roll (real build 48857615682, gear-vorgrim-roll-1..3), and its hem looked like slabs in the attack. The roll had never been photographed, so nobody had seen it.
@@ -2457,12 +2457,12 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L039, L242, L126
 - Evidence: unity/Tools~/models/weight_smooth.json vorgrim; shared notes gear-physics/vorgrim-cloak/roll_old_new.jpg, idle_run_attack_old_new.jpg, hit_death_defeat_old_new.jpg; tails/b48857615682_vorgrim_cape_roll_2_3_fullsize.jpg
 
-## L244 - A hard cut between blended limbs tears the mesh: fade cross weights out, never cut them
+## L294 - A hard cut between blended limbs tears the mesh: fade cross weights out, never cut them
 - Status: open
 - Systems: character-td, rig-runtime
 - Symptom: cleaning Vorgrim's bone-heat cross weights (hip vertices on the right hand, hand vertices on the thigh) by keeping only each vertex's leading limb split his held sword into a dark rod across his body when he lay dead (Death01), and a thin strip pulled off his chest. Cleaning only vertices clearly near one bone (by bind distance) left a cut line and made every clip worse (Jog 1014 to 1938 cm2 torn peak, idle mean 157 to 337).
 - Cause: the sword blade hangs from the hand down along the thigh and bone heat blends it smoothly from hand to thigh. Any rule that picks one side per vertex makes a jump in the weights where the choice flips, and the triangles across that line tear. The blend is in one welded piece with the cloak, so the blade cannot be cut out by connectivity.
-- Fix: weight_smooth.mjs `limbs: "arms"` fades the weaker side out by how one-sided the vertex is (none at 50/50, all once one side leads by `lead` = 0.5 of the two), which is continuous over the mesh, then smooths 3 times. With the cloak `detach` (`also`: spine_02, spine_03, clavicle) and the tail blend (`only: sb_30`) every clip is less torn than the pushed fix (Roll 1932 to 1825, Sword_Attack 2587 to 1820, Ult_Overhead 2498 to 1324, Jog 1014 to 822). The full `limbs` mode (all limbs) made the run and kneel worse and was dropped.
-- Prevention: a weight clean-up must be a continuous function of the old weights (fade, not if/else). After any clean-up, diff skinned positions against the old model in the dead pose (vdiff-style: biggest vertex moves and their weights) and look at the lying frames from the battle camera, both sides and the 70 degree top. A held prop blended to a leg is a prop to split and make rigid, not a weight to clean.
-- Related: L243, L039, L126
+- Fix: weight_smooth.mjs `limbs: "arms"` fades the weaker side out by how one-sided the vertex is (none at 50/50, all once one side leads by `lead` = 0.5 of the two), which is continuous over the mesh, then smooths 3 times. With the cloak `detach` (`also`: spine_02, spine_03, clavicle) and the tail blend (`only: sb_30`) every clip is less torn than the pushed fix (Roll 1932 to 1825, Sword_Attack 2587 to 1820, Ult_Overhead 2498 to 1324, Jog 1014 to 822). The full `limbs` mode (all limbs) made the run and kneel worse and was dropped. The held sword itself was never the fault: it is two texture charts already 100% on hand_r. What the hand dragged were small pieces hung at the right hip (found by texture chart: triangles joined where position and uv both match, since the mesh is a soup of single triangles); `rigid: "noarm"` takes the arm off them and keeps their leg blend (binding them whole to thigh_r tore them from the leg armour they are welded to: Jog 822 to 1130).
+- Prevention: a weight clean-up must be a continuous function of the old weights (fade, not if/else). After any clean-up, diff skinned positions against the old model in the dead pose (vdiff-style: biggest vertex moves and their weights) and look at the lying frames from the battle camera, both sides and the 70 degree top. Before blaming a prop, tint its texture charts and render them in motion: the piece you think it is may already be fine.
+- Related: L293, L039, L126
 - Evidence: unity/Tools~/models/weight_smooth.json vorgrim, weight_smooth.mjs `limbs`; shared notes gear-physics/vorgrim-cloak/ (cleanup_*.png)

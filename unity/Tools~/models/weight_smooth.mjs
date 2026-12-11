@@ -24,6 +24,11 @@
 // side leads by `lead` = 0.5 of the two), so the change is smooth over the mesh; everything else is left alone. The full mode
 // made Vorgrim's run and kneel worse (his cloak hem and crotch need their leg mix); a hard cut by the larger weight or by bind
 // distance split the hand-thigh blend of his held sword into a rod and tore the mesh at the cut line.
+// Optional `rigid: "thigh_r"` (an op of its own, inside `box`): every texture chart (triangles joined where position and uv both
+// match) wholly inside the box whose mean arm share (forearm, hand, fingers) is at least `minArm` (0.15) and leg share at least
+// `minLeg` (0.4) is bound 100% to that bone; `rigid: "noarm"` instead only takes the arm bones off it (its leg and trunk blend stays:
+// bound to one bone, Vorgrim's hip pieces tore from the leg armour they are welded to). For pieces hung at the hip that bone heat shared with the resting hand (Vorgrim's
+// right-hip pieces stretched into pale slivers when the hand swung away in the attack, and by his head when he lay dead).
 // Optional `only: "sb_30"` (an op of its own): smooth the chain's own vertices (all weight on the chain) among themselves, so
 // the segments blend instead of stepping at each joint.
 // (glTF metres: +x = the hero's left, +y up, +z front; `exclude` entries match bone-name prefixes).
@@ -115,6 +120,26 @@ async function smooth(hero, inp, out) {
         for (const [i, r] of next) wt[i] = r;
       }
       console.log(`[weight_smooth] ${hero}: ${changed} vertices kept to their own limb chain, smoothed ${op.iters ?? 3}x${op.note ? " (" + op.note + ")" : ""}`);
+      continue;
+    }
+    if (op.rigid) {
+      // texture charts (triangles joined where position AND uv match) inside the box that carry both arm and leg weight
+      const to = op.rigid === "noarm" ? -1 : jn.indexOf(op.rigid); if (to < 0 && op.rigid !== "noarm") throw new Error(`no bone ${op.rigid}`);
+      const UV = prim.getAttribute("TEXCOORD_0"), e2 = [0, 0], par = new Int32Array(nv).map((_, i) => i);
+      const f = (x) => { while (par[x] !== x) { par[x] = par[par[x]]; x = par[x]; } return x; };
+      const ck = new Map(); for (let i = 0; i < nv; i++) { UV.getElement(i, e2); const k = `${Math.round(pos[i * 3] * 1e4)},${Math.round(pos[i * 3 + 1] * 1e4)},${Math.round(pos[i * 3 + 2] * 1e4)}|${Math.round(e2[0] * 1e4)},${Math.round(e2[1] * 1e4)}`; if (!ck.has(k)) ck.set(k, i); par[f(i)] = f(ck.get(k)); }
+      for (let t = 0; t < idx.length; t += 3) { par[f(idx[t + 1])] = f(idx[t]); par[f(idx[t + 2])] = f(idx[t]); }
+      const isArm = (j) => /^(lowerarm|hand|index|middle|ring|pinky|thumb)_/.test(jn[j]), isLeg = (j) => /^(thigh|calf|foot|ball)_/.test(jn[j]);
+      const st = new Map(); let inBox = new Set(mix.keys());
+      for (let i = 0; i < nv; i++) { const r = f(i), o = st.get(r) || { n: 0, a: 0, l: 0, inb: 0, v: [] }; const w = wt[rep[i]];
+        for (const [j, x] of w) { if (isArm(j)) o.a += x; if (isLeg(j)) o.l += x; } o.n++; if (inBox.has(rep[i])) o.inb++; o.v.push(i); st.set(r, o); }
+      let nc = 0, nvx = 0; const done = new Set();
+      for (const o of st.values()) { if (o.inb < o.n || o.a / o.n < (op.minArm ?? 0.15) || o.l / o.n < (op.minLeg ?? 0.4)) continue; nc++;
+        for (const i of o.v) { const r = rep[i]; if (done.has(r)) continue; done.add(r); nvx++;
+          if (to < 0) { const m = new Map([...wt[r]].filter(([j]) => !isArm(j))); let sm = 0; for (const v of m.values()) sm += v; if (sm > 1e-6) { for (const [j, w] of m) m.set(j, w / sm); wt[r] = m; } }
+          else wt[r] = new Map([[to, 1]]); } }
+      // a welded corner shared with a piece left alone takes the rigid bone too (its other copies follow below)
+      console.log(`[weight_smooth] ${hero}: ${nc} texture pieces (${nvx} welded vertices) ${to < 0 ? "off the arm" : "bound rigid to " + op.rigid}${op.note ? " (" + op.note + ")" : ""}`);
       continue;
     }
     if (op.only) {
