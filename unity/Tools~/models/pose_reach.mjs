@@ -1,6 +1,8 @@
 // Do the ten test poses (blenderforge/pose_check.py) ask for more than the game ever plays? (regen worker A, 2026-12-10, for
 // the lead.) Read-only: it changes no limit and skips no pose.
 //   node pose_reach.mjs HERO|FILE.glb [--clips A,B] [--frames 24] [--report pose_check_report.json] [--json OUT.json]
+//   ... --where POSE | --where CLIP@0.36   only lists WHERE that pose's stretched triangles sit in the rest pose, in 4 cm boxes
+//   (x her left, y up, z front, cm), with how many grow and shrink and their rest edge length
 // For one hero it prints:
 //   1. the ten poses rebuilt here with pose_check.py's own directions and measure (a triangle counts when an edge is over
 //      1.8x or under 0.45x its length in the relaxed idle pose; a pose fails at 0.5% of all triangles, or 3 cm under the
@@ -78,6 +80,14 @@ function stretch(P) {
   for (let t = 0; t < T; t++) { let w = 0; for (let e = 0; e < 3; e++) { const r = refLen[t * 3 + e]; if (r < 1e-5) continue; const k = Math.log(Math.max(len(P, h.I[t * 3 + e], h.I[t * 3 + (e + 1) % 3]) / r, 1e-4)); if (Math.abs(k) > Math.abs(w)) w = k; }
     if (w > HI || w < LO) { bad++; const n = dom[h.I[t * 3]]; own[n] = (own[n] || 0) + 1; } }
   return { pct: bad / T * 100, own: Object.entries(own).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([n, c]) => `${n} ${(c / T * 100).toFixed(2)}%`).join(", ") };
+}
+if (opt("--where")) {
+  const [n, u] = opt("--where").split("@"), P = POSES[n] ? skinWith(poseWorld(POSES[n])) : skin(h, n, +u).pos, box = {};
+  for (let t = 0; t < T; t++) { let w = 0, l = 0; for (let e = 0; e < 3; e++) { const r = refLen[t * 3 + e]; if (r < 1e-5) continue; l += r / 3; const k = Math.log(Math.max(len(P, h.I[t * 3 + e], h.I[t * 3 + (e + 1) % 3]) / r, 1e-4)); if (Math.abs(k) > Math.abs(w)) w = k; }
+    if (w <= HI && w >= LO) continue; const c = [0, 1, 2].map((a) => [0, 1, 2].reduce((q, e) => q + rest.pos[h.I[t * 3 + e] * 3 + a], 0) / 3), k = c.map((v) => Math.round(v * 25) * 4).join(",");
+    const b = box[k] ||= { n: 0, up: 0, l: 0, own: {} }; b.n++; if (w > 0) b.up++; b.l += l; const d = dom[h.I[t * 3]]; b.own[d] = (b.own[d] || 0) + 1; }
+  for (const [k, b] of Object.entries(box).sort((a, c) => c[1].n - a[1].n).slice(0, 24)) console.log(`${k.padEnd(14)} ${b.n} faces, ${b.up} grow, ${b.n - b.up} shrink, edge ${(b.l / b.n * 100).toFixed(1)} cm  ${Object.keys(b.own).join("/")}`);
+  process.exit(0);
 }
 const lowest = (P, only) => { let m = Infinity; for (let v = 0; v < h.nv; v++) if (!only || feet[v]) m = Math.min(m, P[v * 3 + 1]); return m; }, FLOOR = lowest(rest.pos);
 const rel = (W, r) => inFrame(W[ix[PARENT[r]]], col(W[ix[r]], 1));

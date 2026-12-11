@@ -746,4 +746,19 @@ BATCH["odo"] = {**_STD, "max_tris": 9200, "fill_max": 3.0, "fan_fill": True,
               # Punch_Cross); the shoulder tops under it go with it
               ("spine_03", lambda p: 1.30 < p.z < 1.48 and abs(p.x) > 0.24)],
     "glow_hue": (400, 400)}
+# Ilsabet Cometfall (Legendary, Ember; regen worker A, route (b) 2026-12-11): regenerated from her portrait in a 45 degree
+# A-pose with open armpits; plate armour over a fitted body, both hands fists, flail and hip cloth left off (their own parts).
+BATCH["ilsabet"] = {**_STD,
+    "tear": 99.0, "split_limbs": False, "fill_holes": False, "arm_reach": None,
+    "joints": {**_hum((0.97, 1.07, 1.19, 1.33, 1.55, 1.63, 1.85), (0.19, 1.46),
+                   ((0.335, 0.048, 1.32), (0.475, -0.045, 1.165), (0.540, -0.062, 1.11)), ((-0.335, 0.048, 1.32), (-0.475, -0.045, 1.165), (-0.540, -0.062, 1.11)),
+                   (0.105, -0.055, 0.98), ((0.190, 0.065, 0.51), (-0.190, 0.065, 0.51)), ((0.24, 0.080, 0.11), (-0.24, 0.080, 0.11)), ((0.28, -0.12, 0.02), (-0.28, -0.12, 0.02))),
+               **_libspine((0.97, 1.07, 1.19, 1.33, 1.55, 1.63, 1.85), -0.035, pelvis=16.4)},
+    "clav_z": 1.48,
+    "rigid": [("Head", lambda p: p.z > 1.64)],
+    # the automatic weights gave the thighs 5% of the waist, 20 cm above the hip joint: it stretched whenever a leg rose
+    # ... and the upper arms held the ribs, so the breastplate ballooned when both arms went overhead (Starfall)
+    "strip": [(("thigh_l", "thigh_r"), lambda p: p.z > 1.04), (("upperarm_l", "upperarm_r"), lambda p: p.z < 1.36 and abs(p.x) < 0.16)],
+    "soften": (0.06, 0.16, 0.24),   # body alone: all ten test poses pass (worst kneel 0.32%), worst clip Death01 1.39%; the knee 2.5 cm behind its slice centre, like a real hinge, halved the crease behind it
+    "glow_hue": (400, 400)}
 LANDMARKS.update(BATCH)

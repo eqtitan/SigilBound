@@ -2616,3 +2616,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: before touching weights for an SBTEAR line, look at which clip came before that frame, and replay the clip the way the game starts it.
 - Related: L043, L122, L258
 - Evidence: run 48789694128 frames 449-451; CharacterView.Lose
+
+## L260 - A body passed every pose and was still the wrong one: its face was never looked at close up
+- Status: solved
+- Systems: hero-models, tooling
+- Symptom: Ilsabet's first 3D body passed P0, the armpit check and all ten poses; a close-up then showed a thorn at the hair parting, half-shut eyes and a torn hair edge. An hour of weight work had gone into it.
+- Cause: the raw check drew flat coloured triangles, too coarse to judge a face, and the pipeline's "check the face before rigging" was skipped.
+- Fix: two more TRELLIS seeds at $0.02 each; seed 21 has a clean hairline. The rig recipe carried over with joints moved 2-3 cm.
+- Prevention: draw the head close up (closeup.mjs --bone Head) on two or three seeds BEFORE tuning weights. Check which way each seed faces: the same picture came out sideways once and facing front twice. p0_part.mjs keeps full detail only for file names with "body" in them; others are cut to 2,500 triangles. A kneel failure behind the knee is the knee joint sitting too far forward, not the weights.
+- Related: L131, L258
+- Evidence: claude/regen-a-ilsabet, unity/Tools~/artgen/sources/ilsabet

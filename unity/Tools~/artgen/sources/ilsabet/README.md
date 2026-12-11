@@ -16,6 +16,10 @@ Card: `portrait_ilsabet.jpg`. The card wins over the older text in NEW_HEROES.md
 2. ilsabet_v2_concept_1.png, nano-banana edit: about $0.04. Asked for 45 degrees, got a T-pose.
 Then free: ilsabet_apose.png = v2 with its arms turned down 45 degrees in the picture:
 `py ../../../blenderforge/pose_arms_2d.py ilsabet_v2_concept_1.png ilsabet_apose.png 45 --cut 293 --ribs 340 --under 296 --pivot 335,272 --mid 431`
-3. ilsabet_body.glb, TRELLIS (--simplify 0.9 --steps 25) from ilsabet_cut.png (the A-pose, shadows lifted): $0.02. Total about $0.10.
-   Raw check (raw_body_check.py): 10,188 triangles, armpits open up to 1.31 m, 6 cm gaps at 1.27 m, both sides alike.
-Card check by a fresh reviewer: PASS WITH NOTES. Still to add in code: raised rims on the shoulder plates, flail, red hip cloth.
+3. Body, TRELLIS (--simplify 0.9 --steps 25) from ilsabet_cut.png (the A-pose, shadows lifted), three tries at $0.02: no seed
+   (a skin-coloured thorn at the hair parting, half-shut eyes, torn hair edge: dropped), seed 7 (torn hair edge, dropped), seed 21
+   (clean hairline and profile: kept as ilsabet_body.glb). Total about $0.14. ilsabet_raw_check.png shows the first, dropped body.
+   Seed 21 faces front already: `p0_part.mjs ilsabet_body.glb OUT --hero ilsabet --yaw 0` (P0 PASS, 9,968 triangles).
+Body-only pose gate (pose_reach.mjs, BATCH["ilsabet"]): all ten poses pass, worst kneel 0.32%; worst clip Death01 1.39%; tear ok
+(area 9). Picture: ilsabet_body_gate.png (knees, MeteorRing, Death01, Defeat_Slump).
+Card check by a fresh reviewer: PASS WITH NOTES. Still to add in code: raised rims on the shoulder plates, flail, red hip cloth. Eyes and skin need the painted face pass.
