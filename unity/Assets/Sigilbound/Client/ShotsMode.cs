@@ -1454,7 +1454,8 @@ namespace Sigilbound.Client
         //   battle alone at the battle camera's distance, front and back (High), and front at Low
         //   team   a real battle frame, paused, before and after: a day team at High and Low, and the dark heroes
         //          (Ulfgar, Morwenna, Vex, Azura) at New York 22:00 at High, Medium and Low (their rim specks, must-fix audit)
-        static readonly string[] ShadeHeroes = { "abel", "odo", "dunstan", "brega", "aurelia", "maelis", "aldric", "morwenna", "ashmira", "ulfgar", "vex" };   // ulfgar, vex: the dark-hero rim specks (must-fix audit)
+        static readonly string[] ShadeHeroes = { "abel", "odo", "dunstan", "brega", "aurelia", "maelis", "aldric", "morwenna", "ashmira", "ulfgar", "vex",
+            "kasimir", "seraphine", "wendel" };   // ulfgar, vex: dark-hero rim specks; kasimir: very dark paint; seraphine: the palest; wendel: the most deep-crevice AO
 
         void ShadeBefore(bool pre, System.Collections.Generic.IEnumerable<Material> mats)
         {
