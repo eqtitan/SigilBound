@@ -29,7 +29,7 @@ namespace Sigilbound.Core
         };
         // Per-hero clip overrides (character TD pilot 2026-11-28): where a hero's gown, robe or prop can't follow a shared
         // clip on every frame, that hero plays a gentler one. Run replaces the move clip (alias "Run"/"Run_Back").
-        public sealed class ClipOverride { public string Idle, Run; public string[] BigHit, Strike; }
+        public sealed class ClipOverride { public string Idle, Run, Block, Defeat, Win; public string[] BigHit, Strike, Fidget; }
         public static readonly Dictionary<string, ClipOverride> HdOverrides = new Dictionary<string, ClipOverride>
         {
             // full gown: the jog's knees and the kneel's trailing leg cut through the skirt; a formal walk and a head hit stay inside it
@@ -51,6 +51,9 @@ namespace Sigilbound.Core
             ["vaelith"] = new ClipOverride { Run = "Walk_Formal_Loop", BigHit = new[] { "Hit_Head" } },
             ["rhea"] = new ClipOverride { Run = "Walk_Formal_Loop", BigHit = new[] { "Hit_Head" } },
             ["lumen"] = new ClipOverride { Run = "Walk_Formal_Loop", BigHit = new[] { "Hit_Head" } },
+            // Aurelia (portrait-card body, 2026-12-11): the punches drive her sword through her helm and chest, so she strikes and guards
+            // with the sword clips only; her war skirt is separate strips, so she stands in the sword stance instead of the gown idle.
+            ["aurelia"] = new ClipOverride { Run = "Walk_Formal_Loop", Idle = "Sword_Idle", Strike = new[] { "Sword_Attack" }, Block = "Spell_Simple_Enter", Defeat = "Death01", Win = "Idle_Talking_Loop", Fidget = new[] { "Idle_Talking_Loop" } },
             // tower shield: Punch_Cross sweeps the sword through the shield
             ["hask"] = new ClipOverride { Strike = new[] { "Sword_Attack" } },
             // big scythe: the crouching idle laid its blade on the ground by her feet (in-house report build 190)
@@ -111,6 +114,10 @@ namespace Sigilbound.Core
             {
                 if (ov.Idle != null) { if (st.Ready == st.Idle) st.Ready = ov.Idle; st.Idle = ov.Idle; }
                 if (ov.BigHit != null) st.BigHit = ov.BigHit;
+                if (ov.Fidget != null) st.Fidget = ov.Fidget;
+                if (ov.Block != null) st.Block = ov.Block;
+                if (ov.Defeat != null) st.Defeat = ov.Defeat;
+                if (ov.Win != null) st.Win = ov.Win;
                 if (ov.Strike != null) st.Strike = ov.Strike;
             }
             return st;

@@ -216,7 +216,10 @@ function dilate(vals, chans, cov, size, rings) {
 }
 
 // ---------- AO ----------
-export function bakeAo(hero, { size = AO_SIZE, rays = AO_RAYS, reach = AO_REACH } = {}) {
+// The bake is made in the rest pose, where Aurelia's shield, helm and pauldrons touch: those outer plates came out pure black
+// (hard dark squares in motion), so her darkest shadow is lifted to this share.
+const AO_FLOOR = { aurelia: 0.5 };
+export function bakeAo(hero, { size = AO_SIZE, rays = AO_RAYS, reach = AO_REACH, floor = 0 } = {}) {
   const { pos, nrm, idx } = hero;
   let lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
   for (let i = 0; i < pos.length; i += 3) for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], pos[i + k]); hi[k] = Math.max(hi[k], pos[i + k]); }
@@ -267,7 +270,7 @@ export function bakeAo(hero, { size = AO_SIZE, rays = AO_RAYS, reach = AO_REACH 
   const os = Math.min(size, AO_OUT), f = size / os, img = { width: os, height: os, data: new Uint8Array(os * os * 4) };
   for (let y = 0; y < os; y++) for (let x = 0; x < os; x++) {
     let s = 0, n = 0;
-    for (let yy = y * f; yy < (y + 1) * f; yy++) for (let xx = x * f; xx < (x + 1) * f; xx++) { const i = yy * size + xx; s += fill[i] ? Math.max(0, Math.min(1, bl[i])) : 1; n++; }
+    for (let yy = y * f; yy < (y + 1) * f; yy++) for (let xx = x * f; xx < (x + 1) * f; xx++) { const i = yy * size + xx; s += fill[i] ? floor + (1 - floor) * Math.max(0, Math.min(1, bl[i])) : 1; n++; }
     const v = Math.round(255 * s / n); img.data.set([v, v, v, 255], (y * os + x) * 4);
   }
   return { img, mean, coverage: covered / (size * size), triangles: idx.length / 3, dropped: charts(hero).dropped };
@@ -373,7 +376,7 @@ async function main() {
     const t0 = Date.now(), hero = await readHero(glb), notes = [];
     const aoPath = path.join(DIR, `SB_Hero_${id}_HD_ao.jpg`);
     if (force || !fs.existsSync(aoPath)) {
-      const ao = bakeAo(hero, { size: aoSize, rays });
+      const ao = bakeAo(hero, { size: aoSize, rays, floor: AO_FLOOR[id] || 0 });
       fs.writeFileSync(aoPath, encodeJpegMarked(ao.img, 92));
       notes.push(`AO ${ao.img.width}px (baked at ${aoSize}) mean ${ao.mean.toFixed(2)} on ${(ao.coverage * 100).toFixed(0)}% of the atlas, ${(fs.statSync(aoPath).size / 1024).toFixed(0)} KB`);
     } else notes.push("AO kept (--force to re-bake)");

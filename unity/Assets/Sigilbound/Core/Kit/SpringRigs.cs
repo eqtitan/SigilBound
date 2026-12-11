@@ -31,6 +31,9 @@ namespace Sigilbound.Core
         {
             // pilot (2026-11-28): thigh and calf capsules only, at the pilot's radii
             ["jasper"] = new SpringRig { Stiffness = 1.5f, Drag = 0.45f, Gravity = 0f, JointRadius = 0.03f, ThighR = 0.09f, CalfR = 0.07f, Mask = 192 },
+            // Aurelia's war skirt (2026-12-11): ten separate stiff leather strips, five before and five behind the legs (accessory_attach --strips);
+            // each swings alone, so a raised knee parts them.
+            ["aurelia:skirt"] = new SpringRig { Stiffness = 2.0f, Drag = 0.55f, Gravity = 0.6f, JointRadius = 0.016f, MaxAngle = 85f, Inflate = 0.01f, FloorBand = 0.05f, ThighR = 0.115f, CalfR = 0.07f },
             // Augustin's separate-parts cape (blenderforge/accessory_attach.py, 5 chains x 4 from spine_03, cape kind sb_20..24):
             // the cape kind's settings (ground + FloorBand, L043; colliders from BodyColliderData) plus a hip sphere that keeps
             // the cloth over his tail and seat

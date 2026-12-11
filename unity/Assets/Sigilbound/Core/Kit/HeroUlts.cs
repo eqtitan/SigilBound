@@ -8,7 +8,7 @@ namespace Sigilbound.Core
         // hero -> its ultimate clip (Ult_*, made by blenderforge/make_clips.py, in models/ubc_anims.glb)
         public static readonly Dictionary<string, string> Table = new Dictionary<string, string>
         {
-            ["aurelia"] = "Ult_Overhead",
+            ["aurelia"] = "Ult_Uppercut",
             ["sable"] = "Ult_Blessing",
             ["kaito"] = "Ult_Whirlwind",
             ["maelis"] = "Ult_Whirlwind",
