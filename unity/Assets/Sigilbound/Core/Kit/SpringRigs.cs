@@ -76,7 +76,10 @@ namespace Sigilbound.Core
             // stiff sheet over her leg (run 47271299069). Gravity with a softer pull and a wider limit lets it hang: in a
             // solver replay (Core SpringSolver, 5 x 0.25 m chain, back pitched 70 degrees) the tip hangs 68 degrees below
             // horizontal instead of 30.
-            ["clemence:cape"] = new SpringRig { Stiffness = 1.6f, Drag = 0.55f, Gravity = 0.8f, JointRadius = 0.025f, MaxAngle = 35f, Inflate = 0.045f, FloorBand = 0.05f, Inertia = 0.8f },
+            // 2026-12-11: the leg swept the loose hem into a bow round the calf in the run. Leg clearance 0.145 (her cape's pivots and
+            // cloth moved out with it, under_cape.py --clear), full gravity only while she stands, a 20-degree limit. No arm collision:
+            // her arms pushed the cape off one leg in the idle. HipR above 0.2 props the cape up like a barrel when she lies.
+            ["clemence:cape"] = new SpringRig { Stiffness = 2.4f, Drag = 0.65f, Gravity = 1f, JointRadius = 0.025f, MaxAngle = 20f, Inflate = 0.045f, FloorBand = 0.05f, HipR = 0.16f, ThighR = 0.145f, CalfR = 0.145f, GravityFrom = 0.95f, GravityFull = 1.10f, GravityLie = 0.65f, SpinCarry = 0.7f, Inertia = 0.8f },
             ["gloam:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 0f, JointRadius = 0.025f, MaxAngle = 35f, Inflate = 0.045f, FloorBand = 0.05f, ThighR = 0.19f, CalfR = 0.16f, Inertia = 0.5f },
             // Ysabeau's 2 m fan wings (one piece, a soft-wing chain per side from spine_03, physics_rig.py "wing" box + split_x):
             // a 20-degree swing limit keeps a torso twist from carrying a wing over her head, FloorBand lays them on the floor when she lies

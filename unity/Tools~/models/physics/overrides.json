@@ -115,7 +115,7 @@
   ],
   "batch": 2,
   "verdict": "SHIP WITH NOTE",
-  "note": "Ult_DashStrike f18 (back, wide stance) the cape parts around the leg in an arch (before: the leg poked through); 7 chains did not change it"
+  "note": "Ult_DashStrike f18 (back, wide stance) the cape parts around the leg in an arch (before: the leg poked through); 7 chains did not change it. 2026-12-11: under_cape.py --y 1.24 1.45 --push 0.03 --clear 0.145 0.145 --paint (after any rebuild run it again, last, then compress-textures.py)"
  },
  "ottavia": {
   "chains": [

@@ -2436,3 +2436,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: anything that hangs from a hand (flail, censer, lantern, keys) gets spring bones when the hero is rigged, and its links are checked for contact in the rest pose. The chain gets shorter when the links interlock (Bastian 0.63 to 0.44 m): model a few more links.
 - Related: L039
 - Evidence: side-session notes gear-physics/bastian-flail; claude/gear-bastian-chain 612591af
+
+## L242 - A dark patch on a cape was three faults at once: cloth, vest and paint
+- Status: open
+- Systems: character-td, rig-runtime, hero-models
+- Symptom: Clemence's cape showed a dark patch at the hip in her run and attack, and the hem folded into a bow round her calf. Sweeping the spring settings shrank the patch but never removed it.
+- Cause: the moving part was the cape slipping off her hip. Under it the corners of her vest's back panel stood 1-3 cm outside the cape at rest, and below those a grey smudge was painted on the cape's own texture. The bow was her leg catching a loose hem (35-degree limit, no leg clearance).
+- Fix: clemence:cape with leg clearance 0.145 and gravity only while standing; unity/Tools~/blenderforge/under_cape.py presses the vest in, moves the cape's pivots and cloth clear of the legs and cleans the paint.
+- Prevention: when a mark on cloth stays at the same spot in every clip and at every setting, stop tuning: look at the rest pose for a layer poking through and at the texture for paint. Moving cape pivots without their cloth satisfies the rest test and puts the cloth back in the legs (n 336 to 5374); move both. Check the lying pose after widening a hip collider, and the idle after letting a cape collide with arms.
+- Related: L238, L239, L240
+- Evidence: cape_legs n 16572 to 2468; side-session notes gear-physics/clemence; PR on claude/clemence-cape

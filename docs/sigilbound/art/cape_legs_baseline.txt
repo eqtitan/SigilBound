@@ -10,6 +10,8 @@
 # 2026-12-04) plus the batch A inertia, so her line is that cape as it ships; her leg through the cape in Ult_DashStrike is the
 # must-fix model note (GEAR_PHYSICS.md 9). bastian takes main's trimmed model and colliders: Hit_Kneel 20 -> 35 at 1.5 cm, the cape
 # draping over the calf (frames looked at, side-session notes gear-physics/main-merge-lines).
+# clemence (2026-12-11): new clemence:cape and model (leg clearance 0.145), was n=16572 cm=9.1 tent=1.87. Frames looked at, old against
+# new, in the clips she plays; her spread (tent) is 0.2 wider. Real build and owner GO pending.
 # Lines written 2026-12-05 from the SHIPPED cape settings (the cape kind's defaults). They record the game as it is, not a
 # target: Hilde, Ilsabet, Kaija and Ottavia already carry a lot. Re-write a line only after looking at the frames
 # (--write-baseline HERO). The number alone is not a pass: recipe W read 0 on every hero and failed review, because the wide
@@ -25,7 +27,7 @@ dunstan n=217 cm=2.4 tent=1.51
 kaija n=8038 cm=6.4 tent=1.84
 hilde n=5812 cm=4.8 tent=1.62
 bastian n=35 cm=1.5 tent=1.61
-clemence n=16572 cm=9.1 tent=1.87
+clemence n=2468 cm=6.9 tent=2.07
 ottavia n=12208 cm=6.4 tent=1.85
 ilsabet n=9577 cm=5 tent=1.65
 aldric n=494 cm=5.3 tent=1.47

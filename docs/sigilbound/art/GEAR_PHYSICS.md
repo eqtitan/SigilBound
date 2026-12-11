@@ -150,7 +150,7 @@ cape into a bell, and turns it into a dome when the hero slumps. The real fix is
 | Hero | Where the leg shows | Status | Fix for the next model pass |
 |---|---|---|---|
 | Ottavia | Spear_Thrust, Ult_DashStrike (thigh through the back of the cape) | model fix needed. The middle setting (7x4 chains, 1.5 cm leg padding) FAILED review 2026-12-05: the leg still shows in thrust and dash frame 5, and it adds a raised hem shelf in Defeat_Slump. Stays on the shipped settings | split or slit the cape at the back of each leg (her remodel) |
-| Clemence | Ult dash (leg through the cape) | must-fix (model) | shorter cape, or split at the leg in her dash |
+| Clemence | Ult dash (leg through the cape), run (hem in a bow), attack (dark patch at the hip) | new settings + model edit 2026-12-11 (`under_cape.py`), real build pending | her knees still show at the hem for a moment in the dash; her sword pommel pokes through the cape as she rises from the kneel (on main too) |
 | Aurelia | close-up only, a few frames | accepted for now | note for her next pass: shorter or split cape at the leg |
 | Leofric | close-up only, a few frames | accepted for now | note for his next pass: shorter or split cape at the leg |
 
