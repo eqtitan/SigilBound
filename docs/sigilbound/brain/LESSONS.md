@@ -2949,3 +2949,17 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: before promising "proven in the candidate", name the shot file that will show it. A staged shot logs what was drawn, not what was set.
 - Related: L175, L233, L287
 - Evidence: run 48819063030 (sigilbound-unity-matrix, 35 to 41-matrix-battle-*); LayoutStandardTests (boss shot)
+
+## L291 - A hero's leg came off in Run and the fall, and the tear check, the poses and the art reviewer all passed it
+- Status: solved
+- Systems: hero-models, character-td, qa
+- Symptom: art stage 1: the new Ysolde's thigh parts from her body in Run and Death01, and the new Wren's boots float with no shins under the robe in the same clips. Both had passed the tear check and the posed sheets, and the art reviewer of run 48819063030 called Wren clean. The release captain repeated that to the lead without looking. Main's versions of both are whole.
+- Cause:
+  - What the reviewer was shown: contact sheets with every clip frame shrunk to a few centimetres, Wren from the front only (only the first two heroes of a clip list are shot from behind). At that size a gap under a dark robe looks like shadow.
+  - The tear check's "loose" counts pieces that touched the body in the bind pose and left it. Ysolde's thigh was already a separate piece hidden under her skirt at rest, so it counted as "float" (1,199). Wren's boots still hang on thin slivers of mesh, so nothing was loose at all. Both numbers were taken into tear_baseline.txt when the remodel landed, and from then on they were the normal value.
+  - The ten posed sheets show rest-like poses, where the skirt and the robe cover the gap.
+- Fix: main's Ysolde and Wren are back in art stage 1 (their new models are in git at 080d76ca). All 43 other heroes whose model changes were looked at one by one in run, attack, cast, hit and fall, from two opposite sides.
+- Prevention: a remade hero is looked at alone, large, in Run and at the end of Death01, front and back, beside main's version, before anyone calls it clean. A new baseline line for a remodel with a high float, stretch or hole count needs a look at what those pieces are. Never pass on a reviewer's "clean" without opening the frames.
+- Proposed check (not in CI yet): walk along each thigh, shin, upper arm, forearm and the neck in every clip frame and see whether the mesh surrounds the bone. It flags both bad models (thigh 14 cm bare on Ysolde, 33 cm on Wren) and neither of main's. Vorgrim and Talvo fail it on main too, so it must compare with main's numbers rather than use one limit. It costs no build time.
+- Related: L287, L128, L235
+- Evidence: run 48819063030 (sigilbound-unity-motion and -smoke, clip-ysolde-*, clip-wren-*); art stage 1 steps 28 and 30
