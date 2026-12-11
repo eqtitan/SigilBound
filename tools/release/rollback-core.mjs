@@ -38,6 +38,14 @@ export function classifyFlake(log) {
 export const isRevert = (c) => /^Revert "/.test(c.subject || "") || /from [^\s]+\/auto-revert\//.test(c.subject || "") || /^auto-revert\//.test(c.branch || "");
 export const prNumber = (c) => { const m = /^Merge pull request #(\d+)/.exec(c.subject || ""); return m ? Number(m[1]) : null; };
 
+// Is a workflow_dispatch run a build of the game? Its jobs ({name, conclusion}) say: "secrets" ran (build-apk or proof;
+// checks-only and the store/licence tasks skip it) and "proof-run" did not (a proof builds no APK and publishes nothing,
+// so its failure must never revert main; proof-run has no needs, so it is decided as soon as the run starts).
+export const isBuildDispatch = (jobs) => {
+  const ran = (n) => { const j = (jobs || []).find((x) => x.name === n); return !!j && j.conclusion !== "skipped"; };
+  return ran("secrets") && !ran("proof-run");
+};
+
 // A main run that is a real build of the game (push, or a build-apk dispatch): release-check ran or will run in it.
 export const isBuildRun = (r) => r.branch === "main" && (r.event === "push" || r.event === "workflow_dispatch") && r.isBuild !== false;
 
