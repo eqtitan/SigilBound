@@ -1,0 +1,228 @@
+// Performance budgets (Core/PerfBudgets.cs, docs/sigilbound/standards/PERF_BUDGETS.md): the per-tier limits, the check the
+// real build runs on every budget line (SBOVER lines fail the smoke gate), the frame-cost ratios for the features landing
+// soon (night/battle lighting, arena life, depth of field, hair fade), the arena-life caps, the depth-of-field policy, the
+// hair fade data format and the APK plan per art stage.
+using System;
+using System.IO;
+using System.IO.Compression;
+using System.Linq;
+using System.Text;
+using Sigilbound.Core;
+
+static class PerfBudgetTests
+{
+    // Real lines from main build 848 (run 47474305681): the worst shot per tier and field.
+    static readonly string[] Build848 =
+    {
+        "SBBUDGET boss tier=High unity=Ultra ui=phone renderers=109 tris=139225 skinned=7 particles=222 systems=4 lights=2 audio=16",
+        "SBBUDGET story-light-6 tier=High unity=Ultra ui=desktop renderers=136 tris=119286 skinned=6 particles=414 systems=10 lights=9 audio=17",
+        "SBBUDGET titan-1 tier=High unity=Ultra ui=desktop renderers=84 tris=88716 skinned=4 particles=498 systems=12 lights=4 audio=17",
+        "SBBUDGET matrix-battle-10-6-mid tier=Medium unity=Ultra ui=phone renderers=104 tris=86545 skinned=7 particles=479 systems=15 lights=9 audio=16",
+        "SBBUDGET lowtier-battle-mid tier=Low unity=Ultra ui=desktop renderers=38 tris=51029 skinned=5 particles=64 systems=1 lights=2 audio=17",
+    };
+
+    // The worst render-counter shots per tier of the first build that logged them (run 47498475808, #136's proof): the
+    // first-guess SetPass lines failed on these, so the holding lines are checked against them (L207).
+    static readonly string[] Run47498475808 =
+    {
+        "SBBUDGET night-pyre-high-final tier=High unity=Ultra ui=phone renderers=109 tris=147956 skinned=7 particles=229 systems=7 lights=20 audio=16 scenery=24952 draws=254 batches=235 setpass=153",
+        "SBBUDGET matrix-battle-10-6-late tier=Medium unity=Ultra ui=phone renderers=93 tris=86701 skinned=7 particles=169 systems=9 lights=9 audio=16 scenery=15226 draws=214 batches=209 setpass=165",
+        "SBBUDGET night-lighthouse-low-final tier=Low unity=Ultra ui=phone renderers=70 tris=81142 skinned=7 particles=71 systems=7 lights=3 audio=16 scenery=9052 draws=158 batches=147 setpass=126",
+    };
+
+    public static void Run(Action<bool, string> check)
+    {
+        var tiers = PerfBudgets.ByTier;
+        check(tiers.Length == 4 && PerfBudgets.TierNames.SequenceEqual(new[] { "Low", "Medium", "High", "Ultra" }), "perf budgets: one row per game tier, in Quality.Tiers order");
+        bool mono = true;
+        for (int t = 1; t < tiers.Length; t++)
+        {
+            var a = tiers[t - 1]; var b = tiers[t];
+            mono &= b.Tris >= a.Tris && b.SceneryTris >= a.SceneryTris && b.Renderers >= a.Renderers && b.Skinned >= a.Skinned && b.Particles >= a.Particles
+                    && b.Lights >= a.Lights && b.Audio >= a.Audio && b.Draws >= a.Draws && b.SetPass >= a.SetPass;
+        }
+        check(mono, "perf budgets: no limit shrinks from a lower tier to a higher one");
+        // The particle budget is the effects pool's own cap (SkillFx.SetTier _over: 500/900/1500/2000), so the budget can be met.
+        check(tiers.Select(x => x.Particles).SequenceEqual(new[] { 500, 900, 1500, 2000 }), "perf budgets: live particles match the effects pool's cap per tier");
+        // 10 heroes on screen at Low (PLAN step 58) plus the Titan must fit.
+        check(tiers[0].Skinned >= 11, "perf budgets: Low allows 10 heroes and the Titan (skinned)");
+
+        // Today's real build passes with room to grow.
+        var overs = Build848.SelectMany(PerfBudgets.Check).ToList();
+        check(overs.Count == 0, "perf budgets: main build 848's worst shots are within budget" + (overs.Count > 0 ? ": " + string.Join("; ", overs) : ""));
+        // The render counters: main's worst shots pass the holding lines with 15 % or more to spare (frame-to-frame noise is
+        // about 3 %), and the lines sit above the targets the batching work aims for.
+        var overs2 = Run47498475808.SelectMany(PerfBudgets.Check).ToList();
+        check(overs2.Count == 0, "perf budgets: the first counted build's worst draws and SetPass are within the holding lines" + (overs2.Count > 0 ? ": " + string.Join("; ", overs2) : ""));
+        foreach (var l in Run47498475808)
+        {
+            var f = PerfBudgets.Fields(l); int t = PerfBudgets.TierIndex(f["tier"]); var L = tiers[t];
+            double sp = double.Parse(f["setpass"]) / L.SetPass, dr = double.Parse(f["draws"]) / L.Draws;
+            check(sp <= 0.87 && dr <= 0.87 && L.SetPass > PerfBudgets.SetPassTarget[t], $"perf budgets: {l.Split(' ')[1]} uses {sp:P0} of {f["tier"]}'s SetPass line and {dr:P0} of its draws (target SetPass {PerfBudgets.SetPassTarget[t]})");
+        }
+        foreach (var l in Build848)
+        {
+            var f = PerfBudgets.Fields(l); var L = tiers[PerfBudgets.TierIndex(f["tier"])];
+            double room = 1 - double.Parse(f["tris"]) / L.Tris;
+            check(room >= 0.3, $"perf budgets: {l.Split(' ')[1]} leaves {room:P0} of its tier's triangles for the art landing next (30% or more)");
+        }
+
+        // Each limit fails on its own.
+        string Hi(string extra) => "SBBUDGET shot tier=High renderers=10 tris=1000 skinned=1 particles=1 systems=1 lights=1 audio=1 " + extra;
+        check(PerfBudgets.Check(Hi("")).Count == 0, "perf budgets: a small High shot passes");
+        foreach (var (field, val) in new[] { ("tris", "300001"), ("scenery", "60001"), ("renderers", "201"), ("skinned", "25"), ("particles", "1501"), ("lights", "23"), ("audio", "33"), ("draws", "311"), ("setpass", "201") })
+        {
+            var o = PerfBudgets.Check(Hi($"{field}={val}").Replace($"{field}=1 ", "").Replace($"{field}=10 ", "").Replace($"{field}=1000 ", ""));
+            check(o.Count == 1 && o[0].Contains(field + "=" + val) && o[0].Contains("(High)"), $"perf budgets: {field}={val} on High is one SBOVER ({(o.Count > 0 ? o[0] : "none")})");
+        }
+        check(PerfBudgets.Check("SBBUDGET shot tier=Low tris=130000 lights=5").Count == 2, "perf budgets: the same shot at Low breaks Low's triangle and light limits");
+        check(PerfBudgets.Check(Hi("draws=n/a batches=n/a setpass=n/a")).Count == 0, "perf budgets: a player without render counters (draws=n/a) is not failed for them");
+        check(PerfBudgets.Check("SBBUDGET shot tier=? tris=1").Count == 1, "perf budgets: a line without a known game tier fails (L076: never judge a shot whose tier is unknown)");
+        check(PerfBudgets.Check("SBBUDGET-SPLIT battle-mid heroes=88299 scenery=16205 other=774").Count == 0 && PerfBudgets.Check("SBTIER High pinned").Count == 0,
+              "perf budgets: other lines are not budget lines");
+
+        // Arena life: creatures, plants, wind and one draw per plant kind.
+        check(PerfBudgets.Check("SBLIFE battle-mid tier=High creatures=4 plants=192 animated=96 kinds=6 plantDraws=6").Count == 0, "perf budgets: arena life at High's caps passes");
+        check(PerfBudgets.Check("SBLIFE battle-mid tier=Low creatures=1 plants=10 animated=0 kinds=2 plantDraws=2").Count == 1, "perf budgets: no animated creatures at Low");
+        check(PerfBudgets.Check("SBLIFE battle-mid tier=Medium creatures=2 plants=40 animated=49 kinds=3 plantDraws=3").Count == 1, "perf budgets: Medium's wind-plant cap");
+        check(PerfBudgets.Check("SBLIFE battle-mid tier=High creatures=2 plants=40 animated=10 kinds=3 plantDraws=40").Count == 1, "perf budgets: plants drawn one by one (not instanced or batched) fail");
+        check(PerfBudgets.CreatureCap.Length == 4 && PerfBudgets.PlantCap.Length == 4 && PerfBudgets.AnimatedPlantCap.Length == 4 && PerfBudgets.CreatureCap[0] == 0 && PerfBudgets.AnimatedPlantCap[0] == 0,
+              "perf budgets: arena-life caps per tier, nothing animated at Low");
+
+        // Frame cost before/after in one build. Night lighting's shipped numbers (NIGHT_LIGHTING.md section 8) pass; a heavier one fails.
+        string Cost(string feat, string tier, float b, float a) => PerfBudgets.FrameCostLine(feat, "case", tier, b, a);
+        check(PerfBudgets.Check(Cost("night-lights", "High", 180, 205)).Count == 0 && PerfBudgets.Check(Cost("night-lights", "Medium", 100, 117)).Count == 0
+              && PerfBudgets.Check(Cost("night-lights", "Low", 57, 59)).Count == 0, "perf budgets: night lighting as shipped (+14 % High, +17 % Medium, +3 % Low) passes");
+        check(PerfBudgets.Check(Cost("night-lights", "High", 180, 220)).Count == 1 && PerfBudgets.Check(Cost("night-lights", "Low", 57, 62)).Count == 1,
+              "perf budgets: night lighting over +20 % (High) or +5 % (Low) fails");
+        check(PerfBudgets.Check(Cost("dof", "Medium", 100, 110)).Count == 1 && PerfBudgets.Check(Cost("dof", "High", 100, 114)).Count == 0, "perf budgets: depth of field costs nothing below High, up to 15 % on High");
+        check(PerfBudgets.Check(Cost("hair-fade", "High", 100, 106)).Count == 1 && PerfBudgets.Check(Cost("arena-life", "Low", 100, 104)).Count == 1 && PerfBudgets.Check(Cost("battle-lighting", "High", 100, 110)).Count == 0,
+              "perf budgets: hair fade over 5 %, arena life over 3 % at Low fail; battle lighting at 10 % passes");
+        check(PerfBudgets.Check(Cost("new-thing", "High", 100, 101)).Count == 1, "perf budgets: a feature without a declared frame budget fails until it has one");
+        check(new[] { "night-lights", "battle-lighting", "arena-life", "dof", "hair-fade" }.All(x => PerfBudgets.Features.Contains(x)), "perf budgets: every feature landing soon has a frame budget");
+        check(PerfBudgets.Check("SBFRAMECOST dof case tier=High").Count == 1, "perf budgets: a frame-cost line without its times fails");
+
+        // Depth of field policy: hero page close-up only, High and up, never in a battle; Bokeh only on Ultra.
+        check(!PerfBudgets.DofAllowed(1, true, false) && PerfBudgets.DofAllowed(2, true, false) && !PerfBudgets.DofAllowed(3, true, true) && !PerfBudgets.DofAllowed(3, false, false),
+              "perf budgets: depth of field on the hero page at High/Ultra only, never in battle");
+        check(!PerfBudgets.DofBokeh(2) && PerfBudgets.DofBokeh(3), "perf budgets: Bokeh depth of field only on Ultra (Gaussian on High)");
+
+        // APK plan per art stage: every running total stays under the wall minus the safety margin.
+        double run = 0, worst = 0; string worstAt = "";
+        foreach (var (stage, mb) in PerfBudgets.ApkPlan) { run += mb; if (run > worst) { worst = run; worstAt = stage; } }
+        // The plan's order is the release order: savings stages must land before the growth stages after them. If every growth
+        // stage landed first, the APK would reach the figure in the message (why the order matters: PERF_BUDGETS.md section 2).
+        double growthFirst = PerfBudgets.ApkPlan.Sum(s => Math.Max(0, s.mb));
+        check(PerfBudgets.ApkPlan[0].mb > 150 && worst <= PerfBudgets.ApkWallMB - PerfBudgets.ApkSafetyMB,
+              $"perf budgets: APK plan peaks at {worst:0.0} MB after \"{worstAt}\", ends at {run:0.0} MB (wall {PerfBudgets.ApkWallMB} - safety {PerfBudgets.ApkSafetyMB}); all growth before any saving would reach {growthFirst:0.0} MB");
+
+        // Audio in the APK estimate (Core/AudioSize, L194): calibrated on build 848, and a new clip moves the estimate.
+        {
+            string adir = AppContext.BaseDirectory;
+            for (int k = 0; k < 8 && adir != null && !Directory.Exists(Path.Combine(adir, "Assets", "Resources", "Audio")); k++) adir = Path.GetDirectoryName(adir);
+            if (adir != null)
+            {
+                var clips = AudioSize.Scan(Path.Combine(adir, "Assets", "Resources", "Audio"));
+                int oggs = Directory.GetFiles(Path.Combine(adir, "Assets", "Resources", "Audio"), "*.ogg").Length;
+                long est = AudioSize.Estimate(Path.Combine(adir, "Assets", "Resources", "Audio"));
+                check(clips.Count == oggs && clips.All(c => c.seconds > 0 && c.channels is 1 or 2), $"perf budgets: every clip's length and channels read from its Ogg headers ({clips.Count} of {oggs})");
+                check(Math.Abs(est - AudioSize.MeasuredBuild848) < 0.25 * AudioSize.MeasuredBuild848,
+                      $"perf budgets: audio estimate {est / 1e6:0.00} MB for {clips.Count} clips, {clips.Sum(c => c.seconds):0} s (build 848's APK had {AudioSize.MeasuredBuild848 / 1e6:0.00} MB; recalibrate AudioSize.Scale from the real APK when this drifts)");
+            }
+            // A 10 s stereo one-shot at quality 0.5 adds about 90 KB; a mono 22 kHz voice line of 2 s about 9 KB.
+            double add = AudioSize.RawBytes("sfx_new.ogg", 10, 2) * AudioSize.Scale;
+            check(add > 80_000 && add < 100_000, $"perf budgets: a 10 s stereo effect adds {add / 1000:0} KB to the APK estimate");
+            var ogg = new byte[58]; // one Ogg page holding a Vorbis identification header: 2 channels, 22050 Hz, granule 44100
+            Encoding.ASCII.GetBytes("OggS").CopyTo(ogg, 0); BitConverter.GetBytes(44100L).CopyTo(ogg, 6); ogg[26] = 1; ogg[27] = 30;
+            ogg[28] = 1; Encoding.ASCII.GetBytes("vorbis").CopyTo(ogg, 29); ogg[39] = 2; BitConverter.GetBytes(22050u).CopyTo(ogg, 40);
+            var pr = AudioSize.Probe(ogg);
+            check(pr != null && Math.Abs(pr.Value.seconds - 2) < 1e-9 && pr.Value.channels == 2 && AudioSize.Probe(new byte[40]) == null, "perf budgets: the Ogg probe reads length and channels, and refuses a non-Ogg file");
+        }
+
+        // Source wiring: the real build checks its lines, the smoke gate fails on SBOVER, depth of field goes through the policy.
+        string root = AppContext.BaseDirectory;
+        for (int k = 0; k < 8 && root != null && !Directory.Exists(Path.Combine(root, "Assets", "Sigilbound", "Client")); k++) root = Path.GetDirectoryName(root);
+        if (root == null) { check(true, "perf budgets: client sources not found here (skipped)"); return; }
+        string client = Path.Combine(root, "Assets", "Sigilbound", "Client");
+        string shots = File.ReadAllText(Path.Combine(client, "ShotsMode.cs"));
+        int lb = shots.IndexOf("void LogBudget(", StringComparison.Ordinal), bl = shots.IndexOf("void BudgetLog(", StringComparison.Ordinal);
+        check(lb > 0 && bl > 0 && shots.IndexOf("BudgetLog($\"SBBUDGET {name}", lb, StringComparison.Ordinal) > lb
+              && shots.IndexOf("PerfBudgets.Check(line)", bl, StringComparison.Ordinal) > bl && shots.Contains("ShotLog(\"SBOVER \" + o)"),
+              "perf budgets: ShotsMode checks every SBBUDGET line and logs SBOVER for each broken limit");
+        check(shots.Contains("draws={Rc(_recDraws)}") && shots.Contains("\"Draw Calls Count\"") && shots.Contains("scenery={scenery}"), "perf budgets: SBBUDGET carries scenery triangles and the render counters");
+        check(shots.Contains("PerfBudgets.FrameCostLine(\"night-lights\"") && shots.Contains("SBBUDGETS checked="), "perf budgets: the night tour logs its frame cost; every tour ends with an SBBUDGETS summary");
+        {
+            // Stage 16 candidate SBOVER (boss-heal-staged 214 renderers over High's 200): the staged heal was measured on top of
+            // the hits' leftover numbers. It is now staged on a clear screen, so only what it stages is counted.
+            int sh = shots.IndexOf("if (!healSeen && Battle.InProgress)", StringComparison.Ordinal), st = sh < 0 ? -1 : shots.IndexOf("Battle.StageHeals();", sh, StringComparison.Ordinal);
+            int cl = sh < 0 ? -1 : shots.IndexOf("Vfx.I.ClearNumbers();", sh, StringComparison.Ordinal);
+            check(sh > 0 && cl > sh && st > cl, "perf budgets: the boss-heal tour stages its heal only after the earlier numbers have cleared");
+        }
+        var repo = Path.GetDirectoryName(root);
+        var smoke =Path.Combine(repo ?? "", "tools", "unity-smoke-check.sh");
+        if (File.Exists(smoke))
+        {
+            var sh = File.ReadAllText(smoke);
+            check(sh.Contains("'^SBOVER '") && sh.Contains("find \"$DIR\" -name shots.log") && sh.Contains("no SBBUDGETS line"), "perf budgets: the smoke gate fails on any SBOVER line under the tour and on a missing SBBUDGETS summary");
+        }
+        var dofUsers = Directory.GetFiles(client, "*.cs").Where(f => File.ReadAllText(f).Contains("DepthOfField")).ToList();
+        check(dofUsers.All(f => File.ReadAllText(f).Contains("PerfBudgets.DofAllowed")),
+              "perf budgets: any depth-of-field code asks PerfBudgets.DofAllowed" + (dofUsers.Count == 0 ? " (none yet)" : ": " + string.Join(", ", dofUsers.Select(Path.GetFileName))));
+
+        // Fine hair fade data in the shipped models: COLOR_0 unorm8 and within the bytes budget per hero and for the roster.
+        var hd = Path.Combine(root, "Assets", "StreamingAssets", "Models", "heroes_hd");
+        if (!Directory.Exists(hd)) { check(true, "perf budgets: StreamingAssets/Models not prepared here (hair data skipped)"); return; }
+        long roster = 0; int withHair = 0; var badHair = new System.Collections.Generic.List<string>();
+        foreach (var z in Directory.GetFiles(hd, "*_HD.glbz"))
+        {
+            byte[] glb;
+            try { glb = ModelPack.Unpack(Gunzip(File.ReadAllBytes(z))); } catch (Exception) { continue; }
+            var (has, unorm8, bytes) = HairData(glb);
+            if (!has) continue;
+            withHair++; roster += bytes;
+            if (!unorm8) badHair.Add(Path.GetFileName(z) + " COLOR_0 not unorm8");
+            if (bytes > PerfBudgets.HairBytesPerHero) badHair.Add($"{Path.GetFileName(z)} {bytes / 1000} KB");
+        }
+        check(badHair.Count == 0 && roster <= PerfBudgets.HairBytesRoster,
+              $"perf budgets: fine hair fade data on {withHair} heroes, {roster / 1e6:0.00} MB compressed (budget {PerfBudgets.HairBytesPerHero / 1000} KB a hero, {PerfBudgets.HairBytesRoster / 1e6:0.0} MB in all)" + (badHair.Count > 0 ? ": " + string.Join(", ", badHair.Take(5)) : ""));
+    }
+
+    static byte[] Gunzip(byte[] b)
+    {
+        using var src = new MemoryStream(b); using var gz = new GZipStream(src, CompressionMode.Decompress); using var dst = new MemoryStream();
+        gz.CopyTo(dst); return dst.ToArray();
+    }
+
+    // Whether a mesh carries the hair fade layer (TEXCOORD_1 and COLOR_0 together), whether COLOR_0 is normalized unsigned bytes,
+    // and the gzipped size of those two attributes' bytes (what they add to the shipped file, roughly).
+    static (bool has, bool unorm8, long bytes) HairData(byte[] glb)
+    {
+        int jsonLen = BitConverter.ToInt32(glb, 12), bin = 20 + jsonLen + 8;
+        using var doc = System.Text.Json.JsonDocument.Parse(Encoding.UTF8.GetString(glb, 20, jsonLen));
+        var r = doc.RootElement;
+        if (!r.TryGetProperty("meshes", out var meshes)) return (false, true, 0);
+        var accs = r.GetProperty("accessors"); var views = r.GetProperty("bufferViews");
+        bool has = false, unorm8 = true; long bytes = 0;
+        foreach (var m in meshes.EnumerateArray())
+            foreach (var p in m.GetProperty("primitives").EnumerateArray())
+            {
+                var at = p.GetProperty("attributes");
+                if (!at.TryGetProperty("TEXCOORD_1", out var uv1) || !at.TryGetProperty("COLOR_0", out var col)) continue;
+                has = true;
+                var ca = accs[col.GetInt32()];
+                unorm8 &= ca.GetProperty("componentType").GetInt32() == 5121 && ca.TryGetProperty("normalized", out var nz) && nz.GetBoolean();
+                foreach (var ai in new[] { uv1.GetInt32(), col.GetInt32() })
+                {
+                    var a = accs[ai];
+                    if (!a.TryGetProperty("bufferView", out var bvi)) continue;
+                    var v = views[bvi.GetInt32()];
+                    int off = bin + (v.TryGetProperty("byteOffset", out var o) ? o.GetInt32() : 0), len = v.GetProperty("byteLength").GetInt32();
+                    if (off + len > glb.Length) continue;
+                    using var ms = new MemoryStream();
+                    using (var gz = new GZipStream(ms, CompressionLevel.SmallestSize, true)) gz.Write(glb, off, len);
+                    bytes += ms.Length;
+                }
+            }
+        return (has, unorm8, bytes);
+    }
+}

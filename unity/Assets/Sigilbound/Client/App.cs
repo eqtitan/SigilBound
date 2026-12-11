@@ -33,6 +33,7 @@ namespace Sigilbound.Client
         public BattleController Battle;
 
         // screen state
+        bool _scrollToOpen;   // the portrait campaign list scrolls its open chapter into view once (screenshot tours)
         int _heroUid; GameData.Slot _slot; int _chapterOpen = -1; int _prepStage = -1; bool _prepTitan, _prepPractice; ScreenId _prepBack;
         Vector2 _scroll; // the hero-list sort (_sort) is saved: RosterUi.cs
         readonly List<CharacterView> _lineup = new List<CharacterView>();
@@ -70,6 +71,7 @@ namespace Sigilbound.Client
             Quality.I.Apply();
             Quality.Notice = Toast; // thermal fallback messages
             Access.Warm();          // Settings > Accessibility (device preferences)
+            Lang.Warm();            // the language: English until translations ship (Core/Loc.cs)
             Vfx.ShakeSetting = () => Access.Shake; // Settings > Accessibility: Screen shake, off with Reduce motion
             PerfOverlay.Sync();     // debug FPS / draw-call overlay, if turned on in Settings
             Vfx.Create(Arena.Cam);
@@ -92,6 +94,9 @@ namespace Sigilbound.Client
             StartShotsIfAsked(); // -sbShots=DIR: screenshot tour (ShotsMode.cs)
             PreloadModels();
             ShowLoadProblem();
+            // Play telemetry (TelemetryHooks.cs): records only with the tester's Play log switch on; nothing is sent.
+            TelemetryHooks.CurrentScreen = () => Screen.ToString();
+            TelemetryHooks.SessionStart(_firstLaunch);
         }
 
         // Starts loading the high-detail models the player will see first (the menu lineup: the team, or
@@ -175,11 +180,69 @@ namespace Sigilbound.Client
             return true;
         }
         public string ExportSaveCode() { Save(); return SaveCodec.ToCode(G.S); }
-        void OnApplicationPause(bool paused) { if (paused) Save(); }
+        void OnApplicationPause(bool paused) { if (paused) Save(); TelemetryHooks.Pause(paused); }
         void OnApplicationFocus(bool focused) => Background.OnFocus(focused);
-        void OnApplicationQuit() => Save();
+        void OnApplicationQuit() { Save(); TelemetryHooks.Quit(); }
 
         public void Toast(string text) => _toasts.Add((text, Time.unscaledTime + 2.4f));
+
+        // A reward (owner, build 715 review): a small banner just under the currency bar for RewardSecs, never over the
+        // buttons (the bottom toast sat on How to play and Continue), coins flying from the tapped button to the gold chip,
+        // and the gold amount counting up as they land. from: the tapped button, in the caller's GUI space (it may be
+        // inside a scroll view; converted here).
+        public const float RewardSecs = 3f, CoinFly = 0.65f, CountUp = 0.7f;
+        readonly List<(string text, float until)> _rewards = new List<(string, float)>();
+        readonly List<(Vector2 from, float t0)> _coins = new List<(Vector2, float)>();
+        float _topBarBottom = 52, _goldFrom = -1, _goldAt;
+        Rect _goldChip;
+        public void RewardToast(string text, Reward rw, Rect from)
+        {
+            _rewards.Add((text, Time.unscaledTime + RewardSecs));
+            if (rw == null || rw.Gold <= 0) return;
+            var p = GUIUtility.GUIToScreenPoint(from.center);
+            Vector2 u = GUI.matrix.inverse.MultiplyPoint3x4(new Vector3(p.x, p.y, 0));   // screen to Ui units (outside any clip)
+            float now = Time.unscaledTime;
+            for (int i = 0; i < CoinCount; i++) _coins.Add((u, now + i * 0.05f));
+            _goldFrom = Mathf.Max(0, G.S.gold - rw.Gold); _goldAt = now + CoinFly;
+        }
+        public const int CoinCount = 8;
+        // The gold chip's amount while coins are landing: from the old amount up to the new one over CountUp.
+        long GoldShown()
+        {
+            if (_goldFrom < 0) return G.S.gold;
+            float k = (Time.unscaledTime - _goldAt) / CountUp;
+            if (k >= 1) { _goldFrom = -1; return G.S.gold; }
+            return k <= 0 ? (long)_goldFrom : (long)Mathf.Lerp(_goldFrom, G.S.gold, k);
+        }
+        void DrawRewards(Rect safe)
+        {
+            float now = Time.unscaledTime;
+            _rewards.RemoveAll(t => t.until < now);
+            float y = _topBarBottom + 6;
+            for (int i = _rewards.Count - 1; i >= 0; i--)
+            {
+                float tw = Mathf.Min(UiLayout.ToastWidth(safe.width), 420), left = _rewards[i].until - now;
+                var r = new Rect(safe.center.x - tw / 2, y, tw, 30);
+                var keep = GUI.color; GUI.color = new Color(1, 1, 1, Mathf.Clamp01(left / 0.3f) * Mathf.Clamp01((RewardSecs - left) / 0.15f));
+                Ui.Panel(r, new Color(0.08f, 0.06f, 0.03f, 0.92f), Palette.Gold, 9);
+                Icons.Draw(new Rect(r.x + 10, r.center.y - 8, 16, 16), Icon.Check, Palette.Good);
+                Ui.Text(new Rect(r.x + 30, r.y, r.width - 40, r.height), _rewards[i].text, 13, Palette.Text, FontStyle.Bold, TextAnchor.MiddleCenter);
+                GUI.color = keep;
+                y += 34;
+            }
+            if (_goldChip.width <= 0) { _coins.Clear(); return; }
+            var to = new Vector2(_goldChip.x + 15, _goldChip.center.y);
+            for (int i = _coins.Count - 1; i >= 0; i--)
+            {
+                float k = (now - _coins[i].t0) / CoinFly;
+                if (k >= 1) { _coins.RemoveAt(i); continue; }
+                if (k < 0) continue;
+                float e = k * k * (3 - 2 * k), lift = Mathf.Sin(k * Mathf.PI) * 60;   // eased, on an arc
+                var p = Vector2.Lerp(_coins[i].from, to, e) + new Vector2(((i % 3) - 1) * 14 * (1 - k), -lift);
+                float s = Mathf.Lerp(18, 13, k);
+                Icons.Currency(new Rect(p.x - s / 2, p.y - s / 2, s, s), Icons.Cur.Gold);
+            }
+        }
         public void Modal(string title, float height, Action<Rect> body, float maxWidth = ModalW) { _modalTitle = title; _modalHeight = height; _modalBody = body; _modalMaxW = maxWidth; _modalClosable = false; ModalSerial++; }
         // An information modal (tips, help, the status legend, What's New): a 48 dp close X in its corner and a tap
         // outside closes it too. Confirms and results stay plain Modals (they need an answer). Design rule 6.
@@ -203,7 +266,7 @@ namespace Sigilbound.Client
             if (FriendsScreen(s)) s = ScreenId.Home; // no Friends screens in Play Store builds (v1)
 #endif
             if (s != Screen && ManyWaysIn(s) && TabRoot(Screen)) _cameFrom[s] = Screen;
-            if (s != Screen) { PerfLog.ScreenChanged(); HeroModels.TrimSoon(); } // let go of hero models the new screen doesn't show
+            if (s != Screen) { PerfLog.ScreenChanged(); HeroModels.TrimSoon(); var feat = TelemetryHooks.FeatureOf(s); if (feat != null) TelemetryHooks.Feature(feat); } // let go of hero models the new screen doesn't show
             Screen = s; _scroll = Vector2.zero; CloseModal();
             _rp = RosterPanel.None; // a roster panel closes when you go anywhere (RosterUi.cs)
         }
@@ -211,6 +274,7 @@ namespace Sigilbound.Client
         void Update()
         {
             Scroller.Tick();
+            TelemetryHooks.Tick();
             if (Input.GetKeyDown(KeyCode.Escape)) Back(); // Android back button
             if (Screen != ScreenId.Battle) UpdateLineup();
             if (Arena != null) Arena.MenuShift = Screen == ScreenId.Home && Ui.Landscape && !_shotNoUi && _shotLineup == null ? _homeShiftX : 0f;
@@ -275,6 +339,8 @@ namespace Sigilbound.Client
             // (GitHub APK, Windows); the Play Store build (SB_STORE) doesn't compile this (StoreBuildTests).
             if (!NoSave && G.S.started && G.GrantTesterGift()) { Save(); Debug.Log("SBPUZZLE granted (tester build)"); }
 #endif
+            // Owner decision tomes-backpay: Act I boss Tomes for bosses beaten before the reward existed, once, with a toast.
+            if (!NoSave && G.S.started && !G.S.bossTomesBackpaid) { int bt = G.BackpayBossTomes(); Save(); if (bt > 0) Toast(Game.BackpayToast(bt)); }
             var ctx = new PopupContext
             {
                 ModalOpen = ModalOpen, TutorialBlocking = Tutorial.Blocking, FirstLaunch = _firstLaunch,
@@ -285,6 +351,7 @@ namespace Sigilbound.Client
                 UpdateAvailable = Updater.LatestBuild > 0,
                 SkyAskPending = SkySun.AskPending(G.S.cleared),
                 CalendarPending = !NoSave && G.S.started && PopupQueue.CalendarDue(G.LoginAvailable, CalendarAutoDay, G.Today),
+                ConsentPending = !NoSave && TelemetryHooks.ShouldAskConsent,
                 SinceClose = Time.unscaledTime - _modalClosedAt,
             };
             var next = PopupQueue.Next(ctx);
@@ -296,6 +363,7 @@ namespace Sigilbound.Client
                 case Popup.Calendar: CalendarAutoDay = G.Today; OpenCalendar(); break; // first launch of the day (RETENTION.md 6.2)
                 case Popup.Act2Intro: ShowAct2Intro(); break;
                 case Popup.SkyAsk: ShowSkyAsk(); break;
+                case Popup.Consent: ShowConsent(); break;
                 case Popup.Tip:
                     var tip = Tips.Next(G, Screen == ScreenId.Home, inBattle);
                     if (tip == null) break;
@@ -526,10 +594,12 @@ namespace Sigilbound.Client
             // Currency chips: a drawn icon (Icons.cs) plus the amount. A tap (or press and hold) says what it is and where
             // more comes from (owner's choices, 2026-12-02: Worn, Mystic and Radiant differed by colour only).
             float chipsEnd = (Ui.Landscape ? sc.xMax : Mathf.Min(Ui.W - 8, sc.xMax)) - Mathf.Max(44, Ui.Tap) - 6;
+            _topBarBottom = bar.yMax; _goldChip = default;
+            // Gold counts up as reward coins land (RewardToast, GoldShown).
             // Owner decision "Fit all" (stage 13 gate): the level and every currency always fit on the row. Core/TopBarFit
             // condenses the chips (short amounts, smaller icons, tighter padding, never smaller text) until they do.
             bool lvChip = G.S.started;
-            var curs = new[] { (Icons.Cur.Gold, (long)G.S.gold, "gold"), (Icons.Cur.WornShard, (long)G.S.shardCommon, "worn"), (Icons.Cur.MysticShard, (long)G.S.shardMystic, "mystic"),
+            var curs = new[] { (Icons.Cur.Gold, GoldShown(), "gold"), (Icons.Cur.WornShard, (long)G.S.shardCommon, "worn"), (Icons.Cur.MysticShard, (long)G.S.shardMystic, "mystic"),
                                (Icons.Cur.RadiantShard, (long)G.S.shardRadiant, "radiant"), (Icons.Cur.Essence, (long)G.S.essence, "essence"), (Icons.Cur.Tome, (long)G.S.tomes, "tomes") };
             int n0 = lvChip ? 1 : 0;
             var full = new string[curs.Length + n0]; var shortT = new string[full.Length];
@@ -545,6 +615,7 @@ namespace Sigilbound.Client
                 var (cur, amount, key) = curs[i - n0];
                 string text = fit.Texts[i]; var c = Icons.CurColor(cur);
                 var cr = new Rect(x, r.y + 8, w, 28);
+                if (cur == Icons.Cur.Gold) _goldChip = cr;
                 Ui.Panel(cr, Palette.Well, Palette.Bronze, 13);
                 // The same picture as everywhere else for this item (Icons.Currency: painted, vector fallback).
                 Icons.Currency(new Rect(x + fit.PadL, r.y + 22 - fit.Icon / 2, fit.Icon, fit.Icon), cur);
@@ -669,6 +740,7 @@ namespace Sigilbound.Client
                 }
                 _modalBody?.Invoke(new Rect(box.x + 16, box.y + 56, box.width - 32, box.height - 72));
             }
+            DrawRewards(safe);
             _toasts.RemoveAll(t => t.until < Time.unscaledTime);
             float y = Ui.Safe.yMax - 120;
             for (int i = _toasts.Count - 1; i >= 0; i--)
