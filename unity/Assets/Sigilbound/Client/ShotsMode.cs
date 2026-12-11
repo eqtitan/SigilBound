@@ -1523,6 +1523,11 @@ namespace Sigilbound.Client
                             if (def.HasForms) HeroForms.Show(m.Root.transform, HeroActions.FormOf(id, clip));
                             m.Pose(clip, PilotFrames[k]);
                             yield return null; yield return null;
+                            // hand-picked heroes (a proof): a lying pose is shot once the cloth has come to rest. The tour jumps from a
+                            // kneel straight to lying, which the game never does, and two frames later a cape still hung in the air
+                            // above him (Stormbearer, run 48716194263). The What's New tour and its tear lines keep their timing.
+                            if (_clipExplicit && k >= 3 && (clip == "Death01" || clip == "Defeat_Slump" || clip.EndsWith("_Defeat", StringComparison.Ordinal)))
+                                for (int w = 0; w < 30; w++) yield return null;
                             m.Pose(clip, PilotFrames[k]);
                             if (shoot)
                             {

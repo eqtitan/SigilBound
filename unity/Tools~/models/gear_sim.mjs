@@ -407,9 +407,10 @@ export function simulate(id, opts = {}) {
     const L = clipLen[clip] || 1, loop = /Loop|Idle/.test(clip), dur = loop ? Math.max(2 * L, 1.6) : L + 0.5;
     const st = { swing: 0, inside: 0, low: 9 }; let x = 0, lastX = 0;
     for (const v of views) frames[v][clip] = [];
-    const nSteps = Math.round(dur / STEP);
+    const nSteps = opts.tour ? opts.tour * 6 : Math.round(dur / STEP);
     for (let s = 0; s < nSteps; s++) {
-      const t = s * STEP, u = loop ? (t % L) / L : Math.min(1, t / L);
+      const t = s * STEP; let u = loop ? (t % L) / L : Math.min(1, t / L);
+      if (opts.tour) { const F = [0.08, 0.24, 0.41, 0.57, 0.74, 0.9]; u = F[Math.min(5, Math.floor(s / opts.tour))]; }   // the clip tour: six frozen poses, opts.tour solver steps each
       const world = poseWorld(h, clip, u);
       groundClamp(id, rig, world);
       // battle motion of the holder (--carry): run-in at 2.6 m/s along +z (hero faces +z), knockback 0.2 m back on a hit
@@ -439,7 +440,7 @@ export function simulate(id, opts = {}) {
 function main() {
   const a = process.argv.slice(2); if (!a.length) { console.error("usage: node gear_sim.mjs HERO [--glb F] [--clips A,B] [--views a,b] [--out DIR] [--size N] [--no-spring] [--carry] [--label T]"); process.exit(1); }
   const id = a[0], opt = (k) => { const i = a.indexOf(k); return i > 0 ? a[i + 1] : undefined; };
-  const opts = { glb: opt("--glb"), clips: opt("--clips")?.split(","), views: opt("--views")?.split(","), size: opt("--size") ? +opt("--size") : undefined, noSpring: a.includes("--no-spring"), carry: a.includes("--carry"), label: opt("--label"), inertia: opt("--inertia") !== undefined ? +opt("--inertia") : undefined };
+  const opts = { glb: opt("--glb"), clips: opt("--clips")?.split(","), views: opt("--views")?.split(","), size: opt("--size") ? +opt("--size") : undefined, noSpring: a.includes("--no-spring"), carry: a.includes("--carry"), label: opt("--label"), tour: opt("--tour") ? +opt("--tour") : 0, inertia: opt("--inertia") !== undefined ? +opt("--inertia") : undefined };
   const dir = opt("--out") || path.join("gear_out", id); fs.mkdirSync(dir, { recursive: true });
   const t0 = Date.now(); const { out, frames, S, views } = simulate(id, opts);
   for (const v of views) {

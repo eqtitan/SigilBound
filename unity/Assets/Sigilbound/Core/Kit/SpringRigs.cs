@@ -113,7 +113,8 @@ namespace Sigilbound.Core
             // Stormbearer's rebuilt cape: 6 x 6 chains in the cloth (chain_strip.py + physics_rig.py), root 1.19-1.23 m standing and
             // 0.93 m or more in the kneel. Short segments bend, so the swing limit can be wide (30 degrees) without the sheet turning
             // with him as a plank; the full hips, thighs and calves keep the rear leg of GaleBash and StormThrust behind the cloth.
-            ["stormbearer:cape"] = new SpringRig { Stiffness = 2.4f, Drag = 0.65f, Gravity = 1f, JointRadius = 0.025f, MaxAngle = 30f, Inflate = 0.045f, FloorBand = 0.05f, HipR = 0.18f, ThighR = 0.2f, CalfR = 0.22f, FootR = 0.18f, GravityFrom = 0.95f, GravityFull = 1.10f, GravityLie = 0.65f, SpinCarry = 0.7f, Inertia = 0.8f },
+            // Mask 1020: the cape kind's bodies plus arms and forearms, so an elbow does not poke through the cape's edge.
+            ["stormbearer:cape"] = new SpringRig { Stiffness = 2.4f, Drag = 0.65f, Gravity = 1f, JointRadius = 0.025f, MaxAngle = 30f, Inflate = 0.045f, FloorBand = 0.05f, Mask = 1020, HipR = 0.18f, ThighR = 0.2f, CalfR = 0.22f, FootR = 0.18f, GravityFrom = 0.95f, GravityFull = 1.10f, GravityLie = 0.65f, SpinCarry = 0.7f, Inertia = 0.8f },
             ["wick:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 1f, JointRadius = 0.025f, MaxAngle = 16f, Inflate = 0.045f, FloorBand = 0.05f, GravityFrom = 0.98f, GravityFull = 1.08f, Inertia = 0.8f },
             // Vorgrim's tail curls up off the floor at rest (L236): plain ground while he stands, the floor rule for the whole
             // chain once its root is under 10 cm (he lies; standing, crouching and kneeling keep the root at 17 cm or more)
