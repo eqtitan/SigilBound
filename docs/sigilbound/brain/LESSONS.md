@@ -2071,3 +2071,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: screen every clip from both front quarters. Before trusting or rejecting a strip finding, enlarge the frame (--size 900) and compare depth: at 300 px Zephyrine's blade looked drawn over her face while it was 0.66 m behind it.
 - Related: L203
 - Evidence: claude/action-sets-916fd3, Sig_Stormbearer_Win and Sig_Zephyrine_Win
+
+## L206 - The face check never measured Ashmira's weapons and passed an arm over her face
+- Status: solved
+- Systems: animation, qa, tooling
+- Symptom: face_clear reported at most 7% for every Ashmira clip. Rendered, her arm hid up to 64% of her face for 8 frames of Ripen and 41% on Win's raise, and the seed-blade hid 76% in one frame of RisingCut, all from the clip tour's own front camera.
+- Cause: face_clear counts only vertices bound to hand_r / hand_l. Her two items have bones of their own (acc_form1, acc_form2). It also ignores forearms, and its result is a share of the prop, not of the face: 11% of a staff can be half a face.
+- Fix: face_cover.mjs renders the face with and without the arms and everything under them, and reports the share of the face that is hidden. The three clips were re-posed with the arm out to her side.
+- Prevention: use face_cover.mjs for every clip, with --hide for the item a form does not show. Classify a prop by its bone's ancestors, never by a name list, and check that the prop's vertex count is what you expect before believing a 0%.
+- Related: L203, L205
+- Evidence: claude/action-sets-ashmira-joint, face_cover.mjs on the 59e6abd8 model
