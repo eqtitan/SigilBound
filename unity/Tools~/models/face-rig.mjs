@@ -14,7 +14,8 @@
 // Landmarks live in face_rig.json (model space metres, the hero facing +Z as every hero does in its GLB):
 //   { "<id>": { "eyes": [[xL, y], [xR, y]], "eye": [rx, ry], "mouth": [x, y], "mouthW": w, "chin": y } }
 //   eyes: centre of each eye; eye: radii of one eye; mouth: centre of the lips' meeting line; mouthW: corner to corner;
-//   chin: lowest point of the chin; yaw (optional, degrees): turn about +Y that brings the face to +Z, for an image-to-3D
+//   chin: lowest point of the chin; jawSide (optional, [from, to] metres at a 14 cm face): where JawOpen fades out sideways
+//   (default [0.03, 0.075]; narrower for a face framed by a hood, whose jaw edge would pull away from it); yaw (optional, degrees): turn about +Y that brings the face to +Z, for an image-to-3D
 //   hero that faces elsewhere in its GLB (L048); the landmarks are read in that turned view. A hero with a closed helmet
 //   gets { "none": "why" } and no morphs.
 // Usage (from unity/Tools~/models):
@@ -94,7 +95,8 @@ export function buildMorphs(pos, idx, L) {
     // JawOpen: lower face turned down about the pivot
     const below = smooth(my + 0.0015 * s, my - 0.008 * s, y);      // 0 at the lips' line, 1 just under it
     const neck = 1 - smooth(chin + 0.012 * s, chin - 0.05 * s, y);  // fades out from the chin down the neck (no fold)
-    const side = 1 - smooth(0.03 * s, 0.075 * s, Math.abs(x - mx));   // fades toward the jaw corners and ears
+    const [js0, js1] = L.jawSide || [0.03, 0.075];   // optional per hero: a jaw that meets a hood or collar close to the mouth (Nettle)
+    const side = 1 - smooth(js0 * s, js1 * s, Math.abs(x - mx));   // fades toward the jaw corners and ears
     const wj = below * neck * side;
     if (wj > 0) {
       const py = y - jawPivot[1], pz = z - jawPivot[2], a = th * wj;

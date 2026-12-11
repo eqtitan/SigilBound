@@ -5,6 +5,14 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-10 | Nettle remade
+fix: Nettle is remade from his portrait: a boy smiling out of a fox hood, daggers in his fists, his pack, satchel and a swinging fox tail.
+
+## 2026-12-10 | Weapons at rest when a hero falls
+fix: Staffs, bows, tridents, maces and swords lie on the ground beside a fallen hero instead of sinking through the floor or pointing at the sky.
+fix: Forearm shields lie flat when Brega, Lucan or Aurelia falls.
+new: Wynn's falcon takes flight when he goes down.
+
 ## 2026-12-05 | Home and battle polish
 fix: Daily quest buttons keep their painted frame: gold to claim, darker while in progress, dimmed with a check once done. The list scrolls instead of cutting off the last quest.
 fix: "Resets in" and "Tomorrow in" now count down to the real daily reset, like "5h 12m".
@@ -77,6 +85,9 @@ fix: Ysabeau's wings lie flat when she falls instead of propping her up.
 fix: Brega, Barley and Odo are rebuilt from their portraits: no more torn plates, shredded fleece or floating shards when they move.
 fix: Brega keeps his wheel shield and hammer, Barley carries his shears and Odo his log club.
 
+## 2026-12-05 | Nettle in one piece
+fix: Nettle's arms no longer tear into slivers when he attacks: both blades stay in his hands, and his tail now swings as he moves.
+
 ## 2026-12-04 | Login calendar and Renown
 new: The daily login is now a calendar: 30 days to a page, with Skill Tomes and Radiant Shards on days 29 and 30. Days you log in count, so missing a day never resets anything. It opens by itself once a day until you claim; tap the login card to see it any time. A new day comes with real time: changing your phone's date doesn't add days.
 new: Milestone heroes on the calendar: Selene on day 7, Lucan on day 30, then the Legendaries Seraphine, Ulfgar and Azura on days 60, 90 and 120. Already past day 7 or 30? Those heroes join you now.
@@ -87,6 +98,7 @@ new: Weekly and monthly quests on top of the dailies, with bigger rewards: Mysti
 change: Quests has tabs now: Daily, Weekly and Monthly. Each tab shows when it resets and how many rewards are waiting. Tap the Quests title on Home to open it.
 
 balance: Already beaten some of those bosses? You get their Skill Tomes once, the next time you open the game.
+
 ## 2026-12-04 | Smaller fixes
 fix: The "Retreat?" question from your phone's Back button now pauses the battle, so the clock stops while you decide.
 fix: A 6★ hero no longer shows a greyed-out "Rank Up to 7★" button. It says "Fully ascended!".

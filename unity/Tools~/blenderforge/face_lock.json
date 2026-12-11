@@ -137,9 +137,9 @@
   "mode": "avg"
  },
  "nettle": {
-  "cx": 0.01,
-  "cy": 0.07,
-  "rx": 0.1,
+  "cx": -0.005,
+  "cy": 0.06,
+  "rx": 0.08,
   "ry": 0.08,
   "auto_cx": false,
   "mode": "avg"

@@ -20,6 +20,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import ubc_parts as P  # noqa: E402
 import importlib  # noqa: E402
+import armpits  # noqa: E402  (opt-in: "armpits" and "soften" in a hero's landmarks)
 import i3d_legs  # noqa: E402  (opt-in digitigrade legs: "legs": "digitigrade" in a hero's landmarks)
 # landmark tables: i3d_landmarks (the new heroes), i3d_landmarks_portrait (roster heroes remodelled from their
 # portraits) and i3d_landmarks_titan (the Titan), whichever this branch carries
@@ -79,6 +80,8 @@ def main():
         body.select_set(True); bpy.context.view_layer.objects.active = body
         d = body.modifiers.new("Dec", "DECIMATE"); d.ratio = cap / n
         bpy.ops.object.modifier_apply(modifier="Dec")
+    # "armpits": metres under the shoulder joint - the sleeve fused to the ribs is cut free up to there and both sides closed
+    if L.get("armpits"): armpits.cut(body, L["joints"]["shoulder_l"], L["joints"]["elbow_l"], under=L["armpits"])
     # texture fixes for generator guesses (recolour masks are UV triangles of faces picked in the mesh's pose)
     recol = []
     if L.get("recolor"):
@@ -151,7 +154,9 @@ def main():
     for i, n in enumerate(chain):
         place(n, pts[i], pts[i + 1])
     for s, sg in (("l", 1), ("r", -1)):
-        place("clavicle_" + s, J["spine_03"].lerp(J["neck"], 0.8) + Vector((sg * 0.03, 0, 0)), rest["upperarm_" + s])
+        ch = J["spine_03"].lerp(J["neck"], 0.8) + Vector((sg * 0.03, 0, 0))
+        if L.get("clav_z") is not None: ch.z = L["clav_z"]   # the collarbone's inner end at this height (regen-a, Wynn: a low shoulder otherwise tips it steeply)
+        place("clavicle_" + s, ch, rest["upperarm_" + s])
         place("upperarm_" + s, rest["upperarm_" + s], rest["lowerarm_" + s])
         place("lowerarm_" + s, rest["lowerarm_" + s], rest["hand_" + s])
         place("hand_" + s, rest["hand_" + s], rest["handend_" + s])
@@ -287,6 +292,45 @@ def main():
         if tgt is not None:
             for gi in [g.group for g in v.groups]: body.vertex_groups[gi].remove([v.index])
             vg[tgt].add([v.index], 1.0, "REPLACE")
+    # arm claim (Holt, stage 17, lesson L240): where a thick arm lies against the flank in the generated pose, bone heat
+    # gives the arm's INNER skin to the torso. Going to the T-pose that half stays on the flank as shards, the faces
+    # between tear, and the arm is left an open sheet (its top half only): "the arm thins to a thread" in Sword_Attack.
+    # A vertex within arm_claim metres of the arm's bone line whose normal faces AWAY from that line is the arm's own
+    # skin (the flank beside it faces toward the arm): it gets the arm bones by its place along the arm, tent-blended
+    # across elbow and wrist, and eased in over the first quarter of the upper arm so the shoulder keeps its heat blend.
+    claim_r = L.get("arm_claim"); claimed = 0
+    if claim_r:
+        nm = mw.to_3x3().inverted().transposed()
+        for s in ("l", "r"):
+            pts_ = [J["shoulder_" + s], J["elbow_" + s], J["wrist_" + s], J["handend_" + s]]; bn_ = ["upperarm_" + s, "lowerarm_" + s, "hand_" + s]
+            if not all(n_ in body.vertex_groups for n_ in bn_): continue
+            gids = {body.vertex_groups[n_].index for n_ in bn_}
+            for v in body.data.vertices:
+                p = mw @ v.co
+                if any(t_(p) for _, t_ in over): continue
+                best = None
+                for k_ in range(3):
+                    a_, b_ = pts_[k_], pts_[k_ + 1]; ab = b_ - a_; u = (p - a_).dot(ab) / max(ab.length_squared, 1e-9); uc = max(0.0, min(1.0, u))
+                    q = a_ + ab * uc; d_ = (p - q).length
+                    if best is None or d_ < best[0]: best = (d_, k_, uc, q)
+                d_, k_, u, q = best
+                if d_ > claim_r or d_ < 1e-6 or (k_ == 0 and u < 0.10): continue
+                if (nm @ v.normal).normalized().dot((p - q) / d_) < 0.25: continue
+                have = sum(g.weight for g in v.groups if g.group in gids); tot = sum(g.weight for g in v.groups) or 1.0
+                if have / tot > 0.85: continue
+                ws_ = {bn_[k_]: 1.0}
+                if u > 0.85 and k_ < 2: ws_ = {bn_[k_]: 1 - (u - 0.85) / 0.3, bn_[k_ + 1]: (u - 0.85) / 0.3}
+                elif u < 0.15 and k_ > 0: ws_ = {bn_[k_]: 0.5 + u / 0.3, bn_[k_ - 1]: 0.5 - u / 0.3}
+                ease = min(1.0, (u - 0.10) / 0.15) if k_ == 0 else 1.0          # shoulder: keep part of the heat weights
+                old = [(body.vertex_groups[g.group].name, g.weight / tot) for g in v.groups]
+                for gi in [g.group for g in v.groups]: body.vertex_groups[gi].remove([v.index])
+                acc_ = {}
+                for n_, w_ in old: acc_[n_] = acc_.get(n_, 0) + w_ * (1 - ease)
+                for n_, w_ in ws_.items(): acc_[n_] = acc_.get(n_, 0) + w_ * ease
+                for n_, w_ in acc_.items():
+                    if w_ > 1e-4: vg[n_].add([v.index], w_, "REPLACE")
+                claimed += 1
+        print(f"[i3d] {a.hero}: arm claim gave {claimed} inner-arm vertices to the arm bones")
     # arm reach: arm-bone weight only within this distance of the arm in the mesh's pose, so bone heat can't drag
     # torso skin out with an arm folded against it into a curtain when the arm goes to the T-pose
     reach = L.get("arm_reach"); cut = 0
@@ -302,6 +346,15 @@ def main():
                 p = mw @ v.co
                 if any(t_(p) for _, t_ in over): continue
                 if min(segd(p, a_, b_) for a_, b_ in zip(chain_, chain_[1:])) <= reach: continue
+                if claim_r:
+                    # a thick arm (Holt: 14 cm reach, arm radius up to 20 cm): skin beyond the reach whose normal faces away
+                    # from the arm's bone line is still the arm's own, not torso skin dragged out. Cutting it left over a
+                    # thousand arm vertices on the torso (lesson L240).
+                    bq = None
+                    for a_, b_ in zip(chain_, chain_[1:]):
+                        ab = b_ - a_; u_ = max(0.0, min(1.0, (p - a_).dot(ab) / max(ab.length_squared, 1e-9))); q_ = a_ + ab * u_
+                        if bq is None or (p - q_).length < bq[0]: bq = ((p - q_).length, q_)
+                    if bq[0] <= claim_r * 1.15 and (nm @ v.normal).normalized().dot((p - bq[1]) / max(bq[0], 1e-6)) > 0.25: continue
                 for gi in gids: body.vertex_groups[gi].remove([v.index])
                 if sum(g.weight for g in v.groups) < 1e-3:
                     tgt = min((n_ for n_ in segs if n_ not in extra and not any(n_.startswith(k) for k in ("upperarm", "lowerarm", "hand"))),
@@ -324,6 +377,8 @@ def main():
             soft += 1
     print(f"[i3d] {a.hero}: heat-filled {filled}, rigid {forced}, blended {soft}")
 
+    # "soften": (everywhere, shoulders, hips) radii in metres - the weights spread by surface distance (armpits.py)
+    if L.get("soften"): armpits.soften(body, L["soften"], J)
     # --- pose A2 back to A1's rest and apply: the mesh moves into the T-pose ---
     for o in bpy.context.selected_objects: o.select_set(False)
     bpy.context.view_layer.objects.active = A2; A2.select_set(True)

@@ -16,9 +16,10 @@
 # Accepted as shipped after looking at the frames; the studs are on the model-fix backlog (stage 9 sweep).
 # hollis: first real-build measure 2026-12-02 (stage 7 candidate run 46825863698): Sword_Attack-2's lunge stretch reads higher
 # in the game than offline (Bastian and Ronan show the same frame); nothing torn or loose; frames looked at (Ronan's twin frame).
-# nettle: KNOWN TORN, must fix (re-rig or remodel): his arms tear into slivers in Sword_Attack (back Sword_Attack-3 in #44's run
-# 46586391087). Game loose spikes to 188 on that frame; #44 lowered the offline loose 80->72 and float 158->0, so this stage made
-# him no worse. Line records him as he ships; on the owner's must-fix list 2026-12-02.
+# nettle: re-rigged 2026-12-03 (aaa/nettle-rerig; was KNOWN TORN: arms in slivers in Sword_Attack, game loose 188). First real build
+# run 47250843820 (frames looked at: Sword_Attack, Run and Death01 front and back - arms whole, blades in hand; small slivers stay at the
+# hands from behind): game area 7042 sunk 28, offline --prepared area 7042 sunk 38. Line by the header rule: area 7042, sunk 38 (the
+# larger), loose/still/float/holes from --prepared. Holes rose 3017 -> 3341 cm: fan caps over the T-pose tear, looked at, no gaps visible.
 # ronan: first real-build measure 2026-12-02 (stage 8 candidate run 46825867468): Sword_Attack-2 lunge stretch, barrel and cask
 # in place; frame looked at (front Sword_Attack-2).
 # brega, barley, odo: remodelled 2026-12-03 (aaa/remodels-4, separate-parts builds). First real build run 47257375069 (frames
@@ -150,7 +151,12 @@ morwenna area=1955 loose=0 still=0 sunk=22 float=0 holes=6547
 mungo area=614 loose=0 still=56 sunk=15 float=102 holes=2793
 nell area=170 loose=0 still=0 sunk=93 float=279 holes=2104
 nerys area=96 loose=0 still=0 sunk=15 float=0 holes=3159
-nettle area=7292 loose=188 still=0 sunk=79 float=158 holes=3017
+# nettle 2026-12-05 (fix/holt-nettle-attack-arms, lesson L240): regenerated from his portrait (new body, pack, daggers and tail as separate
+# parts, the tail on Tail chain sb_30): area 7042 -> 79 (connected skin, nothing visible), holes 3341 -> 0. sunk 38 -> 72 lying in Death01 (the pack and the tail under him, no
+# springs offline; the old model read 24 in the real build at an offline 38): he joins LegacyGroundClamp, so sunk is not judged.
+nettle area=15 loose=0 still=0 sunk=68 float=0 holes=6
+# nettle 2026-12-10: 79 -> 138 from the flattened skirt corner (squash_spike.py): its short faces stretch a little in the lunge.
+# nettle 2026-12-11: 138 -> 15: shoulder joint moved into the arm, sleeves cut free of the ribs, weights spread by surface distance, forearm twist bones.
 neve area=16161 loose=0 still=0 sunk=17 float=187 holes=885
 nocturne area=369 loose=0 still=51 sunk=13 float=14 holes=8345
 nyssa area=1775 loose=0 still=0 sunk=50 float=43 holes=955

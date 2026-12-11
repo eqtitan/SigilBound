@@ -7,10 +7,22 @@
   "tool": "spring_rig.py",
   "verdict": "SHIP WITH NOTE (pilot)"
  },
+ "nettle": {
+  "chains": [
+   "tail"
+  ],
+  "verdict": "pending (fix/holt-nettle-attack-arms: regenerated 2026-12-05; springs judged in the real build)",
+  "note": "regenerated 2026-12-05: the tail is a separate generated part that accessory_attach.py puts on Tail chain sb_30_0..5 under the pelvis (physics_rig.py adds none); the classifier's ear (hood ears), cape (the pack) and skirt (tunic) guesses stay rigid: no chains (L040)."
+ },
  "brega": {
   "chains": [],
   "verdict": "no chains (classified 2026-12-03)",
   "note": "remodel 2026-12-03 (separate parts): plate armour, wheel shield on lowerarm_l and hammer on hand_r are rigid; classifier finds no hanging cloth."
+ },
+ "holt": {
+  "chains": [],
+  "verdict": "no chains (classified 2026-12-04)",
+  "note": "remodel 2026-12-03, mantle rebuild 2026-12-04 (separate parts): the fur mantle is its own mesh, rigid on spine_03 (a short ring round the neck; fused into the body it tore into shards in Sword_Attack); cauldron on lowerarm_l and ladle on hand_r rigid; trousers hug the legs: no chains."
  },
  "barley": {
   "chains": [],

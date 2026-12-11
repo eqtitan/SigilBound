@@ -218,14 +218,28 @@ static class SpringTests
             check(mid.GravityFactor > 0.5f && mid.GravityFactor < 1f, $"spring: upright-only gravity eases out over several steps when the hero drops (one step after: {mid.GravityFactor:0.00})");
         }
 
+        // 6f. some gravity back for a lying hero (SpringRig.GravityLie): GravityLieShare at or below it, none in the kneel above its fade, off at 0
+        {
+            float Gf(float rootY, float lie)
+            {
+                var s5 = Rig(1, new SpringRig { Stiffness = 1.5f, Drag = 0.5f, Gravity = 2f, JointRadius = 0.02f, GravityFrom = 0.98f, GravityFull = 1.08f, GravityLie = lie });
+                var ar = new[] { SQuat.Identity }; var ap = new[] { new SVec(0, rootY, 0) };
+                for (int f5 = 0; f5 < 90; f5++) s5.Update(1 / 60f, ar, ap, new SCapsule[0], 0, false);
+                return s5.GravityFactor;
+            }
+            check(Math.Abs(Gf(0.4f, 0.65f) - SpringRig.GravityLieShare) < 1e-3f && Gf(0.85f, 0.65f) < 1e-3f && Gf(1.2f, 0.65f) > 0.999f, "spring: GravityLie brings gravity back while the hero lies, not in a kneel, and leaves standing alone");
+            check(Gf(0.4f, 0f) < 1e-3f, "spring: without GravityLie upright-only gravity stays off while the hero lies (as before)");
+        }
+
         // 7. clip overrides name real clips and change only their own heroes
         foreach (var kv in AnimStyle.HdOverrides)
         {
             var o = kv.Value; var st = AnimStyle.Hd(kv.Key);
-            var names = new[] { o.Idle, o.Run }.Concat(o.BigHit ?? new string[0]).Concat(o.Strike ?? new string[0]).Where(x => x != null).ToList();
+            var names = new[] { o.Idle, o.Run, o.Ready, o.Cast, o.Block, o.Win }.Concat(o.BigHit ?? new string[0]).Concat(o.Strike ?? new string[0]).Concat(o.Fidget ?? new string[0]).Where(x => x != null).ToList();
             bool real = names.All(n => AnimStyle.HdClips.Contains(n));
             bool applied = (o.Idle == null || st.Idle == o.Idle) && (o.Run == null || AnimStyle.HdAliasesFor(kv.Key)["Run"] == o.Run) && (o.Strike == null || st.Strike.SequenceEqual(o.Strike)) && (o.BigHit == null || st.BigHit.SequenceEqual(o.BigHit));
             check(real && applied, $"clip override {kv.Key}: {string.Join(",", names)}");
+            check((o.Block == null || st.Block == o.Block) && (o.Fidget == null || st.Fidget.SequenceEqual(o.Fidget)) && (o.Ready == null || st.Ready == o.Ready) && (o.Cast == null || st.Cast == o.Cast) && (o.Win == null || (st.Win == o.Win && st.WinHold)), $"clip override {kv.Key}: block, fidget, ready, cast and win applied");
         }
         check(AnimStyle.HdAliasesFor("aldric")["Run"] == "Jog_Fwd_Loop" && ReferenceEquals(AnimStyle.HdAliasesFor("aldric"), AnimStyle.HdAliases), "clip override: other heroes keep the shared aliases");
 

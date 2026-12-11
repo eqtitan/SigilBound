@@ -245,5 +245,99 @@
     }
    }
   }
+ ],
+ "holt": [
+  {
+   "op": "move",
+   "note": "the pot hangs from its handle: 19 cm down the arm, so the handle is in his fist (his fist and bracer were sunk in the coals, review of run 47600774275)",
+   "sel": {
+    "bone": "lowerarm_roll_l"
+   },
+   "by": [
+    0.19,
+    0.01,
+    -0.05
+   ]
+  },
+  {
+   "op": "turn",
+   "note": "and swings 26 degrees outward about the fist, 5.7 cm or more clear of his leg and 6 cm of the floor in every standing clip",
+   "sel": {
+    "bone": "lowerarm_roll_l"
+   },
+   "deg": 26,
+   "axis": [
+    0,
+    0,
+    1
+   ],
+   "pivot": [
+    1.16,
+    1.47,
+    -0.165
+   ]
+  }
+ ],
+ "nettle": [
+  {
+   "op": "move",
+   "note": "the daggers moved 9 cm along the forearm into the fists: they were gripped at the wrist joint (x 0.64) while the fists run from 0.58 to 0.81, so the handle came out of the wrist and the fist was empty (review of run 47600774275)",
+   "sel": {
+    "bone": "hand_l"
+   },
+   "by": [
+    0.09,
+    0.01,
+    0
+   ]
+  },
+  {
+   "op": "move",
+   "note": "the same for the right dagger",
+   "sel": {
+    "bone": "hand_r"
+   },
+   "by": [
+    -0.09,
+    0.01,
+    0
+   ]
+  },
+  {
+   "op": "turn",
+   "note": "the blades tipped forward in the fists (a hammer grip stood them at right angles to the forearm: in the run the right one ended in his face, review of run 48789711482)",
+   "sel": {
+    "bone": "hand_r"
+   },
+   "axis": [
+    0,
+    1,
+    0
+   ],
+   "deg": -30,
+   "pivot": [
+    -0.72,
+    1.27,
+    0
+   ]
+  },
+  {
+   "op": "turn",
+   "note": "the left one further, so it also stays out of the hood when he lies dead (Death01)",
+   "sel": {
+    "bone": "hand_l"
+   },
+   "axis": [
+    0,
+    1,
+    0
+   ],
+   "deg": 48,
+   "pivot": [
+    0.72,
+    1.27,
+    0
+   ]
+  }
  ]
 }

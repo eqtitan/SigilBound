@@ -29,7 +29,7 @@ namespace Sigilbound.Core
         };
         // Per-hero clip overrides (character TD pilot 2026-11-28): where a hero's gown, robe or prop can't follow a shared
         // clip on every frame, that hero plays a gentler one. Run replaces the move clip (alias "Run"/"Run_Back").
-        public sealed class ClipOverride { public string Idle, Run; public string[] BigHit, Strike; }
+        public sealed class ClipOverride { public string Idle, Run, Ready, Cast, Block, Win; public string[] BigHit, Strike, Fidget; }   // Win: held on its last frame
         public static readonly Dictionary<string, ClipOverride> HdOverrides = new Dictionary<string, ClipOverride>
         {
             // full gown: the jog's knees and the kneel's trailing leg cut through the skirt; a formal walk and a head hit stay inside it
@@ -55,6 +55,17 @@ namespace Sigilbound.Core
             ["hask"] = new ClipOverride { Strike = new[] { "Sword_Attack" } },
             // big scythe: the crouching idle laid its blade on the ground by her feet (in-house report build 190)
             ["nell"] = new ClipOverride { Idle = "Idle_Loop" },
+            // fox hood: the daggers' crouching idle bows his head, so the hood's snout hid his whole face from the battle
+            // camera; standing idle keeps his head up and his eyes show under the snout (2026-12-05, L240)
+            // and both boxing punches hold the fists at the chin, which buried his blades in his own head at nearly every frame:
+            // he slashes and stabs instead (both measured clear), and big hits play Hit_Head (the kneel put a blade in his thigh)
+            ["nettle"] = new ClipOverride { Idle = "Idle_Loop", Strike = new[] { "Sword_Attack", "Spear_Thrust" }, BigHit = new[] { "Hit_Head" } },
+            // ladle and cauldron: the boxing guard (Punch_Enter) swung his ladle through his helmet and held it before his face,
+            // and the talking fidget held the ladle bowl at his forehead (real build 47583930489); he blocks by holding the
+            // cauldron out in front (Spell_Simple_Idle_Loop: ladle 70-83 cm from his head) and fidgets with Idle_Loop only (2026-12-06)
+            // and with the cauldron 15 cm off his leg, Hit_Kneel (1-3 cm) and the Interact victory (3.9 cm at its ends, and a gap
+            // at the bracer in its reach) still touched his leg: big hits play Hit_Head, he wins with Spell_Simple_Enter (both clear)
+            // and the jog pumped his ladle hand up to 3.8 cm into his head and neck: he runs with Walk_Loop (clear), as Kettle
         };
         public static IDictionary<string, string> HdAliasesFor(string heroId)
         {
@@ -112,6 +123,11 @@ namespace Sigilbound.Core
                 if (ov.Idle != null) { if (st.Ready == st.Idle) st.Ready = ov.Idle; st.Idle = ov.Idle; }
                 if (ov.BigHit != null) st.BigHit = ov.BigHit;
                 if (ov.Strike != null) st.Strike = ov.Strike;
+                if (ov.Ready != null) st.Ready = ov.Ready;
+                if (ov.Cast != null) { if (st.Ult == st.Cast) st.Ult = ov.Cast; st.Cast = ov.Cast; }
+                if (ov.Block != null) st.Block = ov.Block;
+                if (ov.Fidget != null) st.Fidget = ov.Fidget;
+                if (ov.Win != null) { st.Win = ov.Win; st.WinHold = true; st.WinSpeed = 1f; }
             }
             return st;
         }
