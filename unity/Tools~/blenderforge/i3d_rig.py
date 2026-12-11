@@ -367,6 +367,7 @@ def main():
     print(f"[i3d] {a.hero}: heat-filled {filled}, rigid {forced}, blended {soft}")
 
     # "soften": (everywhere, shoulders, hips) radii in metres - the weights spread by surface distance (armpits.py)
+    if L.get("trunk"): armpits.trunk_by_height(body, **L["trunk"])
     if L.get("soften"): armpits.soften(body, L["soften"], J)
     # --- pose A2 back to A1's rest and apply: the mesh moves into the T-pose ---
     for o in bpy.context.selected_objects: o.select_set(False)

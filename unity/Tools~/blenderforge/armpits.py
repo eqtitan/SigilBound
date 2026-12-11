@@ -128,6 +128,25 @@ def cut(ob, shoulder, elbow, under=0.03, gap=-0.006, res=0.03, right=None, label
     return done
 
 
+def trunk_by_height(body, heights, clav=(1.12, 1.32), arm=(0.5, 0.9), only=None):
+    """Gives the back and flanks to the spine (Odo 2026-12-11): the automatic weights had his whole lower back and both flanks on the collar
+    and upper arm bones, right above skin on the hips, so his swing pulled the waist apart (1,030 cm2 in the real build). heights: ((bone, z), ...)
+    from the bottom, each bone's full height, shares between two go over linearly. The collarbone keeps its share from clav[1] up and none
+    below clav[0]; skin with under arm[0] of its weight on the arm gives that up too, over arm[1] it is the arm and is left alone."""
+    mw = body.matrix_world; vg = {g.index: g.name for g in body.vertex_groups}; trunk = {n for n, _ in heights} | {"clavicle_l", "clavicle_r"}; n_ = 0
+    ramp = lambda v, a, b: max(0.0, min(1.0, (v - a) / (b - a)))
+    for v in body.data.vertices:
+        z = (mw @ v.co).z; w = {vg[g.group]: g.weight for g in v.groups if g.weight > 0}; tot = sum(w.values()) or 1.0; w = {k: x / tot for k, x in w.items()}
+        if z < heights[0][1] or z > clav[1] or any(w.get(k, 0) > 0.02 for k in ("Head", "neck_01")): continue
+        a = {k: x for k, x in w.items() if k.startswith(("upperarm", "lowerarm", "hand"))}; sa = sum(a.values()); keep = max(ramp(sa, *arm), ramp(z, *clav))
+        if sa > arm[1] or (only and not only(mw @ v.co)): continue
+        new = {k: x * (keep if k in a else ramp(z, *clav) if k.startswith("clavicle") else 0.0 if k in trunk else 1.0) for k, x in w.items()}; free = 1 - sum(new.values())
+        i = max(k for k, (_, h) in enumerate(heights) if h <= z); lo = heights[i]; hi = heights[min(i + 1, len(heights) - 1)]; t = ramp(z, lo[1], hi[1]) if hi is not lo else 0.0
+        new[lo[0]] = new.get(lo[0], 0) + free * (1 - t); new[hi[0]] = new.get(hi[0], 0) + free * t; n_ += 1
+        for k in set(w) | set(new): body.vertex_groups[k].add([v.index], new.get(k, 0.0), "REPLACE")
+    print(f"[i3d] trunk by height: {n_} vertices")
+
+
 def soften(body, radii, joints):
     """radii = (everywhere, shoulders, hips); joints = {"shoulder_l": Vector, ...}. The wide radii fade out 15 cm from their joint."""
     import numpy as np

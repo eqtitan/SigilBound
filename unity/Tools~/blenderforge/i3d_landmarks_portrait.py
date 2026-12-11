@@ -667,7 +667,9 @@ BATCH["odo"] = {**_STD,
                **_libspine((0.74, 0.86, 1.00, 1.14, 1.40, 1.47, 1.80), 0.08, pelvis=16.4),
                "hip_l": (0.21, -0.14, 0.53), "hip_r": (-0.21, -0.14, 0.53)},
     # weights spread by surface distance (armpits.py) in place of the four belly, chest and shoulder-top shares
-    "soften": (0.07, 0.26, 0.24),
+    "soften": (0.11, 0.40, 0.24),
+    # his back and flanks on the spine by height, not on the collar and upper arms (real build 48809648125: his waist tore in the swing)
+    "trunk": dict(heights=(("pelvis", 0.83), ("spine_01", 0.93), ("spine_02", 1.06), ("spine_03", 1.20)), arm=(0.25, 0.65), clav=(1.05, 1.28)),
     # each foot with its foot bone here; heel, forefoot and toes are then set per vertex by foot_weights.mjs
     "blend": [("foot_l", 0.9, lambda p: p.x > 0 and p.z < 0.10), ("foot_r", 0.9, lambda p: p.x < 0 and p.z < 0.10)],
     "glow_hue": (400, 400)}

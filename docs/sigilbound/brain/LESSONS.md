@@ -2661,3 +2661,15 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: a measure with a search radius must say so when it finds nothing, or search far enough for the worst case. Compare it with one picture of the worst frame.
 - Related: L261, L008, L046
 - Evidence: unity/Tools~/models/prop_clearance.mjs; unity/Assets/Sigilbound/Core/Rig/FallPose.cs; unity/Tools~/blenderforge/own_bone.py
+
+## L264 - A rebuilt hero was judged against the tear line of the model it replaced, so a torn waist passed
+- Status: solved
+- Systems: hero-models, qa
+- Symptom: real build 48809648125 was green, but Odo's back split at the waist in two frames of his swing (area 1,030). The lead saw it in the frames.
+- Cause: the smoke check fails a hero only past 1.25 times its accepted line plus 50. Odo's line was 1,464 (taken offline from the same torn swing), so anything under 1,880 passed. Morwenna's was still 1,955 from her old model.
+- Cause in the model: automatic weights gave his lower back and both flanks to the collar and upper arm bones, right above skin that follows the hips. The ten test poses never twist the trunk against a raised arm, so they said 10 of 10.
+- Fix: armpits.trunk_by_height (BATCH["odo"]["trunk"]) gives back and flanks to the spine by height before the weights are softened: offline 1,066 to 306, still 10 of 10. trunk_weights.mjs alone stopped at 634: it works on the finished T-pose model and leaves most of the arm's share.
+- Also: "all other clips are clear" was said of his club after looking at some clips. Two he plays were not: the support cast (9 cm into his belly) and the talking idle (8 cm into his hood). He now uses other clips there. Run prop_clearance without --clips before saying "all".
+- Prevention: on the day a rebuilt model is installed, set its tear_baseline.txt line to what it measures. A line over about 300 on a new model means look at those frames, not accept them. Put the hero's own attack clip beside the ten poses.
+- Related: L261, L263, L257, L008
+- Evidence: docs/sigilbound/art/tear_baseline.txt; unity/Tools~/blenderforge/armpits.py; unity/Assets/Sigilbound/Core/Kit/HeroAnim.cs

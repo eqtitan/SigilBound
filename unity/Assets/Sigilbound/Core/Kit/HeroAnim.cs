@@ -29,7 +29,7 @@ namespace Sigilbound.Core
         };
         // Per-hero clip overrides (character TD pilot 2026-11-28): where a hero's gown, robe or prop can't follow a shared
         // clip on every frame, that hero plays a gentler one. Run replaces the move clip (alias "Run"/"Run_Back").
-        public sealed class ClipOverride { public string Idle, Run; public string[] BigHit, Strike; }
+        public sealed class ClipOverride { public string Idle, Run, Support; public string[] BigHit, Strike, Fidget; }
         public static readonly Dictionary<string, ClipOverride> HdOverrides = new Dictionary<string, ClipOverride>
         {
             // full gown: the jog's knees and the kneel's trailing leg cut through the skirt; a formal walk and a head hit stay inside it
@@ -54,7 +54,8 @@ namespace Sigilbound.Core
             ["juno"] = new ClipOverride { Run = "Walk_Formal_Loop", BigHit = new[] { "Hit_Head" } },
             // Odo carries his club in his right fist; the jog swings that fist across his chest and buries the club in it (real build
             // 47591744519, Run frames 2 and 5). The walk keeps the fist at his side, the club swinging beside his thigh.
-            ["odo"] = new ClipOverride { Run = "Walk_Loop" },
+            // The support cast held the club 9 cm inside his belly and the talking idle 8 cm inside his hood (real build 48809648125).
+            ["odo"] = new ClipOverride { Run = "Walk_Loop", Support = "Spell_Simple_Shoot", Fidget = new[] { "Idle_Loop" } },
             ["lumen"] = new ClipOverride { Run = "Walk_Formal_Loop", BigHit = new[] { "Hit_Head" } },
             // tower shield: Punch_Cross sweeps the sword through the shield
             ["hask"] = new ClipOverride { Strike = new[] { "Sword_Attack" } },
@@ -117,6 +118,8 @@ namespace Sigilbound.Core
                 if (ov.Idle != null) { if (st.Ready == st.Idle) st.Ready = ov.Idle; st.Idle = ov.Idle; }
                 if (ov.BigHit != null) st.BigHit = ov.BigHit;
                 if (ov.Strike != null) st.Strike = ov.Strike;
+                if (ov.Support != null) { if (st.Win == st.Support) st.Win = ov.Support; st.Support = ov.Support; }
+                if (ov.Fidget != null) { if (System.Array.IndexOf(st.Fidget, st.Win) >= 0 && System.Array.IndexOf(ov.Fidget, st.Win) < 0) st.Win = ov.Fidget[0]; st.Fidget = ov.Fidget; }
             }
             return st;
         }
