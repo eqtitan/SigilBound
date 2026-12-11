@@ -2466,3 +2466,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: before trusting a preview for a pose, list what the game does to that pose after the clip (clamp, scale, cross-fade) and check the preview does it too. First reproduce the real build's fault offline, then fix it. For lying rules look at the pose (face down or on the back) and measure the largest tip jump per frame, not only the end pose.
 - Related: L043, L232
 - Evidence: real builds 47599263881, 48711440594; side-session notes gear-physics/nettle-tail
+
+## L245 - Bat-wing arms need three repairs together, and then the hands have moved: re-test the props
+- Status: solved
+- Systems: hero-models, character-td, tooling
+- Symptom: Nettle's tunic and sleeves stretched like a bat's wing whenever an arm rose (2 of the ten test poses on his bare body), and his right sleeve pinched to a point mid-slash in real build 48720522687.
+- Cause: his shoulder joint sat on the arm's outer edge (pose_check: 0.85-0.90 off centre), his sleeves were fused to his ribs 21 cm below it, and his model never got the forearm twist bones although the game code for them was there.
+- Fix: joint moved into the arm, armpits cut free, weights spread by surface distance (armpits.py from regen-b, collarbone height from regen-a), twist bones as the last build step. Joint alone 2/10, cut alone 3/10, joint and cut 2/10, joint and spreading 7/10, all three 10/10; tear area 148 to 15.
+- Prevention: (1) moving a shoulder joint changes the arm's length, so the hands hang elsewhere: the first 10/10 version pushed a dagger through his thigh at idle. Re-run the prop-through-body test after every joint move. (2) That test printed "clear" for twelve clips while its filter had matched no dagger triangles: a check must print how much it measured, and zero is a failure (L180). (3) armpits.py needs no scipy: it solves by conjugate gradients.
+- Related: L226, L227, L180
+- Evidence: real build 48720522687; art/holt-nettle-arms; unity/Tools~/blenderforge/armpits.py; side-session notes nettle_shoulders_before_after.jpg

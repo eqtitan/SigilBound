@@ -20,6 +20,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import ubc_parts as P  # noqa: E402
 import importlib  # noqa: E402
+import armpits  # noqa: E402  (opt-in: "armpits" and "soften" in a hero's landmarks)
 import i3d_legs  # noqa: E402  (opt-in digitigrade legs: "legs": "digitigrade" in a hero's landmarks)
 # landmark tables: i3d_landmarks (the new heroes), i3d_landmarks_portrait (roster heroes remodelled from their
 # portraits) and i3d_landmarks_titan (the Titan), whichever this branch carries
@@ -79,6 +80,8 @@ def main():
         body.select_set(True); bpy.context.view_layer.objects.active = body
         d = body.modifiers.new("Dec", "DECIMATE"); d.ratio = cap / n
         bpy.ops.object.modifier_apply(modifier="Dec")
+    # "armpits": metres under the shoulder joint - the sleeve fused to the ribs is cut free up to there and both sides closed
+    if L.get("armpits"): armpits.cut(body, L["joints"]["shoulder_l"], L["joints"]["elbow_l"], under=L["armpits"])
     # texture fixes for generator guesses (recolour masks are UV triangles of faces picked in the mesh's pose)
     recol = []
     if L.get("recolor"):
@@ -151,7 +154,9 @@ def main():
     for i, n in enumerate(chain):
         place(n, pts[i], pts[i + 1])
     for s, sg in (("l", 1), ("r", -1)):
-        place("clavicle_" + s, J["spine_03"].lerp(J["neck"], 0.8) + Vector((sg * 0.03, 0, 0)), rest["upperarm_" + s])
+        ch = J["spine_03"].lerp(J["neck"], 0.8) + Vector((sg * 0.03, 0, 0))
+        if L.get("clav_z") is not None: ch.z = L["clav_z"]   # the collarbone's inner end at this height (regen-a, Wynn: a low shoulder otherwise tips it steeply)
+        place("clavicle_" + s, ch, rest["upperarm_" + s])
         place("upperarm_" + s, rest["upperarm_" + s], rest["lowerarm_" + s])
         place("lowerarm_" + s, rest["lowerarm_" + s], rest["hand_" + s])
         place("hand_" + s, rest["hand_" + s], rest["handend_" + s])
@@ -372,6 +377,8 @@ def main():
             soft += 1
     print(f"[i3d] {a.hero}: heat-filled {filled}, rigid {forced}, blended {soft}")
 
+    # "soften": (everywhere, shoulders, hips) radii in metres - the weights spread by surface distance (armpits.py)
+    if L.get("soften"): armpits.soften(body, L["soften"], J)
     # --- pose A2 back to A1's rest and apply: the mesh moves into the T-pose ---
     for o in bpy.context.selected_objects: o.select_set(False)
     bpy.context.view_layer.objects.active = A2; A2.select_set(True)

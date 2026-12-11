@@ -512,14 +512,14 @@ BATCH["ashmira"] = {**_STD,   # body regenerated at mesh_simplify 0.9 / 25 steps
 # their own TRELLIS meshes attached by accessory_attach.py (sources in artgen/sources/<id>). Joints read off the
 # cleaned bodies' cross-sections.
 _LIB_TILT = (("spine_01", 5.8), ("spine_02", 1.3), ("spine_03", -13.0), ("neck", 16.8), ("head", 1.7))
-def _libspine(h, y0, x=0.0):
+def _libspine(h, y0, x=0.0, pelvis=0.0):
     """Trunk joints at heights h = (pelvis, spine_01, spine_02, spine_03, neck, head, head_top) laid so each bone leans
     like the clip library's skeleton (ubc_anims.glb; tilt toward the front = -y). A rest far from the library's bends
     the shared clips differently through RigExtras' per-bone re-expression: an upright neck pitched Nettle's head into
     his chest (2026-12-03)."""
     import math
     names = ("pelvis", "spine_01", "spine_02", "spine_03", "neck", "head", "head_top")
-    J = {"pelvis": (x, y0, h[0]), "spine_01": (x, y0, h[1])}
+    J = {"pelvis": (x, y0 + (h[1] - h[0]) * math.tan(math.radians(pelvis)), h[0]), "spine_01": (x, y0, h[1])}
     y = y0
     for (bone, tilt), nxt, z0, z1 in zip(_LIB_TILT, names[2:], h[1:], h[2:]):
         y -= (z1 - z0) * math.tan(math.radians(tilt)); J[nxt] = (x, y, z1)
@@ -569,8 +569,12 @@ BATCH["odo"] = {**_STD, "max_tris": 9200, "fill_max": 3.0, "fan_fill": True,
 # cream sleeves, orange tunic, closed fists; earlier bodies hid his face under the hood's snout or had a black visor and open hands);
 # pack, daggers and tail are separate items (accessory_attach.py). Joints read off the new body's cross-sections.
 BATCH["nettle"] = {**_STD, "max_tris": 8000, "fan_fill": True, "fill_max": 2.0,
-    "joints": {**_libspine((0.85, 0.94, 1.05, 1.17, 1.31, 1.38, 1.78), 0.0),
-               **_limbs((0.14, 0.04, 1.29), (0.24, 0.08, 1.04), (0.29, 0.04, 0.88), (0.30, -0.02, 0.75),
+    # 2026-12-11: the shoulder joint sat on the arm's outer edge and the sleeves were fused to the ribs 21 cm below it, so the skin
+    # under both arms stretched like a bat's wing. Joint into the arm (1.29 -> 1.26, 2.5 cm out so the daggers stay clear of his hips at idle), collarbone level with it, sleeves cut free up to
+    # 3 cm under the joint, weights spread by surface distance, pelvis leaning as the library's: 2 -> 10 of the ten test poses, bare body
+    "clav_z": 1.28, "armpits": 0.03, "soften": (0.03, 0.18, 0.10),
+    "joints": {**_libspine((0.85, 0.94, 1.05, 1.17, 1.31, 1.38, 1.78), 0.0, pelvis=16.4),
+               **_limbs((0.165, 0.05, 1.26), (0.24, 0.08, 1.04), (0.29, 0.04, 0.88), (0.30, -0.02, 0.75),
                         (0.10, 0.0, 0.80), (0.15, 0.04, 0.45), (0.20, 0.05, 0.11), (0.26, -0.17, 0.02))},
     "rigid": [("Head", lambda p: p.z > 1.50),   # the fox hood (pushed back like a cap, its snout above the forehead) and ears
               # the fists hang beside the tunic's hem: bone heat must not give their knuckles to the thighs
