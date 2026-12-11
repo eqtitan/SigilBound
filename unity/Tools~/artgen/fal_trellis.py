@@ -51,6 +51,10 @@ def main():
     if os.path.exists(rid_file):
         sub = json.load(open(rid_file)); print("resuming", sub["request_id"])
     else:
+        # an empty cut-out was sent once and billed for a random shape (Obrecht, 2026-12-11)
+        from PIL import Image
+        al = Image.open(a.image).convert("RGBA").getchannel("A"); cover = sum(al.histogram()[128:]) / (al.width * al.height)
+        if cover < 0.05: sys.exit(f"refusing to pay: only {cover:.1%} of {a.image} is opaque (look at the cut-out)")
         mime = mimetypes.guess_type(a.image)[0] or "image/png"
         uri = f"data:{mime};base64," + base64.b64encode(open(a.image, "rb").read()).decode()
         args = {"image_url": uri, "texture_size": int(a.texture), "mesh_simplify": a.simplify}

@@ -166,14 +166,6 @@ BATCH["marrow"] = {**_STD,   # regenerated (2026-11-28): the broken pillar hangs
                    (0.14, 0.88), ((0.20, 0.45), (-0.20, 0.45)), ((0.22, 0.10), (-0.20, 0.10)), ((0.27, -0.20, 0.02), (-0.25, -0.20, 0.02))),
     "rigid": [("hand_r", lambda p: p.x < -0.30 and p.z < 0.72)],
     "glow_hue": (8, 45)}
-
-BATCH["obrecht"] = {**_STD,
-    "joints": _hum((0.70, 0.82, 0.98, 1.15, 1.42, 1.48, 1.68), (0.40, 1.38),
-                   ((0.48, 1.0), (0.52, 0.70), (0.52, 0.55)), ((-0.48, 1.0), (-0.52, 0.70), (-0.52, 0.55)),
-                   (0.17, 0.62), ((0.20, 0.35), (-0.20, 0.35)), ((0.22, 0.08), (-0.22, 0.08)), ((0.25, -0.20, 0.02), (-0.25, -0.20, 0.02))),
-    "rigid": [("hand_l", _near_line((0.55, -0.85, 0.55), (0.55, 0.86, 0.55), 0.08)), ("hand_l", lambda p: p.y < -0.6 and p.x > 0.3),
-              ("spine_03", lambda p: p.y > 0.25 and p.z > 0.8 and p.x < 0.3)],
-    "glow_hue": (8, 45)}
 BATCH["saskia"] = {**_STD,
     "joints": _hum((1.00, 1.10, 1.22, 1.36, 1.55, 1.60, 1.80), (0.14, 1.48),
                    ((0.22, 1.18), (0.26, 0.95), (0.26, 0.86)), ((-0.22, 1.18), (-0.30, -0.20, 0.95), (-0.32, -0.25, 0.88)),
@@ -683,4 +675,20 @@ BATCH["morwenna"] = {**_STD,
     "clav_z": 1.49, "soften": (0.07, 0.16, 0.12),
     # her hair rests on her back: all on the head, it stuck out behind like a board when she bowed
     "blend": [("spine_03", lambda p: 0.8 * _ramp(1.60 - p.z, 0.0, 0.09), lambda p: p.y > 0.06 and 1.42 < p.z < 1.60 and abs(p.x) < 0.15)]}
+BATCH["obrecht"] = {**_STD,
+    "tear": 99.0, "split_limbs": False, "fill_holes": False, "arm_reach": None, "max_tris": 12000, "glow_hue": (8, 45),
+    # rebuilt from his card 2026-12-11: one solid golem body; joints read off the raw model's front and side pictures
+    "joints": {**_libspine((0.86, 0.97, 1.10, 1.25, 1.50, 1.57, 1.85), 0.08, pelvis=16.4),
+               **_limbs((0.42, 0.057, 1.43), (0.60, 0.06, 1.175), (0.715, 0.0, 0.885), (0.70, -0.02, 0.60),
+                        (0.20, 0.03, 0.77), (0.283, -0.02, 0.39), (0.317, 0.065, 0.108), (0.33, -0.25, 0.03))},
+    "clav_z": 1.50, "soften": (0.10, 0.20, 0.20),
+    "trunk": dict(heights=(("pelvis", 0.90), ("spine_01", 1.00), ("spine_02", 1.15), ("spine_03", 1.30)), arm=(0.25, 0.65), clav=(1.20, 1.42)),
+    # stone does not stretch: his limbs are solid pieces, cut at the seams he shows (stone_joints.py)
+    "stones": [("shoulder", (0.372, 0.0, 1.24), (0.997, 0, 0.07), lambda p: p.x > 0.2 and p.z > 1.14),
+               ("elbow", (0.60, 0.0, 1.175), (0.42, 0, -0.91), lambda p: p.x > 0.36 and 0.95 < p.z < 1.4),
+               ("wrist", (0.715, 0.0, 0.885), (0.2, 0, -0.98), lambda p: p.x > 0.50 and p.z < 1.05),
+               ("hip", (0.20, 0.0, 0.69), (0.55, 0, -0.83), lambda p: p.x > 0.0 and p.z < 0.95 and p.x < 0.50),
+               ("knee", (0.283, 0.0, 0.39), (0.1, 0, -1), lambda p: 0.0 < p.x < 0.5 and p.z < 0.55),
+               ("ankle", (0.317, 0.0, 0.115), (0, 0, -1), lambda p: p.x > 0.0 and p.z < 0.25)]}
+
 LANDMARKS.update(BATCH)

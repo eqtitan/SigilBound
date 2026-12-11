@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Obrecht, the furnace golem, from his portrait card (2026-12-11). Free to rerun: the paid picture and model are in artgen/sources/obrecht.
+#   bash build_obrecht.sh ../artgen/sources/obrecht [WORK_DIR]
+# body (his limbs are solid stones: stone_joints.py) -> even stone colour -> chimney on his back and poker in his fist (obr_parts.py) -> glow map
+set -euo pipefail
+wp() { cygpath -m "$1" 2>/dev/null || echo "$1"; }
+P="$(wp "$(cd "$1" && pwd)")"; HERE="$(wp "$(cd "$(dirname "$0")" && pwd)")"; M="$HERE/../models"
+PY="${SB_BPY:-$HERE/bpyenv/Scripts/python.exe}"; [ -x "$PY" ] || PY="$HERE/bpyenv/bin/python"; SPY="${SB_PY:-python3}"
+W="$(wp "${2:-$(mktemp -d)}")"; mkdir -p "$W/p0" "$W/prep" "$W/rig" "$W/acc" "$W/final"; H=SB_Hero_obrecht_HD
+( cd "$M" && node p0_part.mjs "$P/obr_body.glb" "$W/p0/body.glb" --hero obrecht --tex 2048 | grep '^P0' )
+"$PY" "$HERE/i3d_prep.py" -- "$W/p0/body.glb" obrecht "$W/prep" | grep '^\[prep\]'
+"$PY" "$HERE/i3d_rig.py" -- --hero obrecht --clean "$W/prep/obrecht_clean.blend" --out "$W/rig" | grep -E '^\[(i3d|stones)\]'
+rm -f "$W/rig/${H}_glow.png"
+"$SPY" "$HERE/obr_tone.py" "$W/rig/$H.glb" "$W/rig/${H}_albedo.jpg" stone
+"$PY" "$HERE/accessory_attach.py" -- "$W/rig/$H.glb" "$W/acc" obrecht "$P/obr_chimney.glb:back" "$P/obr_poker.glb:hand_r" \
+  --size obr_chimney=1.12 --side obr_chimney=-0.20 --lift obr_chimney=0.42 --fwd obr_chimney=-0.20 --pitch obr_chimney=-12 --tris obr_chimney=1500 \
+  --size obr_poker=1.62 --grip obr_poker=0.15 --side obr_poker=0.06 --tris obr_poker=1000 | grep '^\[acc\]'
+cp "$W/acc/$H.glb" "$W/acc/${H}_albedo.jpg" "$W/final/"; cd "$M"
+"$SPY" "$HERE/obr_tone.py" "$W/final/$H.glb" "$W/final/${H}_albedo.jpg" glow "$W/final/${H}_glow.png"
+node compress-hd.mjs "$W/final" | tail -1
+node solid_check.mjs "$W/final/$H.glb" | cut -c1-80
+node tear_check.mjs "$W/final/$H.glb" | grep TEAR || true
+echo "built $W/final/$H.glb"

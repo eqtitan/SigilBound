@@ -57,6 +57,8 @@ namespace Sigilbound.Core
             // 47591744519, Run frames 2 and 5). The walk keeps the fist at his side, the club swinging beside his thigh.
             // The support cast held the club 9 cm inside his belly and the talking idle 8 cm inside his hood (real build 48809648125).
             ["odo"] = new ClipOverride { Run = "Walk_Loop", Support = "Spell_Simple_Shoot", Fidget = new[] { "Idle_Loop" } },
+            // Obrecht's long poker goes 20 cm through his belly in the jog (offline, 2026-12-11); a furnace golem strides
+            ["obrecht"] = new ClipOverride { Run = "Walk_Loop" },
             ["lumen"] = new ClipOverride { Run = "Walk_Formal_Loop", BigHit = new[] { "Hit_Head" } },
             // tower shield: Punch_Cross sweeps the sword through the shield
             ["hask"] = new ClipOverride { Strike = new[] { "Sword_Attack" } },

@@ -2673,3 +2673,15 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: on the day a rebuilt model is installed, set its tear_baseline.txt line to what it measures. A line over about 300 on a new model means look at those frames, not accept them. Put the hero's own attack clip beside the ten poses.
 - Related: L261, L263, L257, L008
 - Evidence: docs/sigilbound/art/tear_baseline.txt; unity/Tools~/blenderforge/armpits.py; unity/Assets/Sigilbound/Core/Kit/HeroAnim.cs
+
+## L265 - A stone golem was rigged like skin, and an empty picture was sent to a paid call
+- Status: solved
+- Systems: hero-models, tooling
+- Symptom: Obrecht passed 2 to 4 of the ten test poses however his weights were set. Separately, his first paid 3D model had nothing to do with him.
+- Cause: blended weights stretch a surface, and a joint as thick as his (19 cm radius at the shoulder) must stretch far. Stone does not. The wrong model came from a cut-out that was fully transparent: the fill ran on a read-only copy of the image and changed nothing, and nobody looked at the file before paying ($0.02).
+- Fix: stone_joints.py (BATCH[...]["stones"]) cuts each limb at its seam, closes both sides with a dark dome, and gives each piece one bone: 10 of 10 poses, tear 20, where his old model measured 5,042. fal_trellis.py refuses a picture that is under 5 % opaque.
+- Also: domes closed with the cut edge's own picture points showed specks of the whole atlas, because those points lie on many islands. New faces need their own small patch of the picture.
+- Also: an install that copies only the mesh and albedo leaves the OLD glow and metal maps on the new layout. Copy all maps, and look at the glow map: the first one lit the bricks of his chimney.
+- Prevention: before rigging, ask what the body is made of. Stone, plate and wood are pieces on single bones. Look at every input picture before a paid call.
+- Related: L264, L261, L241, L008
+- Evidence: unity/Tools~/blenderforge/stone_joints.py; unity/Tools~/blenderforge/build_obrecht.sh; unity/Tools~/artgen/fal_trellis.py

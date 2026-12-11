@@ -5,6 +5,7 @@
 // and legs. A back prop passes with at least MIN cm everywhere (default 3).
 //   node prop_clearance.mjs HERO|FILE.glb [--n 24] [--min 3] [--skip hand_r,lowerarm_r]      exit 1 when under MIN
 // --skip: bone prefixes left out of the body (a HAND-held prop is meant to touch its own hand and forearm).
+// --bone hand_r: only the prop on that bone (Obrecht: his poker, not the chimney set into his back).
 // --trunk: also measure the trunk (pelvis, spine, clavicles): for a hand-held prop that swings across the belly.
 // --depth: also how far the prop goes INTO the body (signed by the nearest body vertex's normal): a hand-held prop may
 //   touch the body, but Odo's club sank into his chest in the jog (real build 47591744519) at 0.1 cm "clearance".
@@ -15,19 +16,20 @@ import { loadAll } from "./solid_check.mjs";
 import { skin } from "./tear_check.mjs";
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const argv = process.argv.slice(2), opt = (k, d) => { const i = argv.indexOf(k); return i >= 0 ? +argv[i + 1] : d; };
-const arg = argv.find((a, i) => !a.startsWith("--") && isNaN(+a) && argv[i - 1] !== "--skip" && argv[i - 1] !== "--clips");
+const arg = argv.find((a, i) => !a.startsWith("--") && isNaN(+a) && argv[i - 1] !== "--skip" && argv[i - 1] !== "--bone" && argv[i - 1] !== "--clips");
 const file = arg.endsWith(".glb") ? arg : path.join(HERE, "heroes_hd", `SB_Hero_${arg}_HD.glb`);
 const id = (path.basename(file, ".glb").match(/^SB_Hero_(.+)_HD$/) || [])[1] || arg;
 const N = opt("--n", 24), MIN = opt("--min", 3);
 const TRUNK = argv.includes("--trunk"), DEPTH = argv.includes("--depth");
 const SKIP = (() => { const i = argv.indexOf("--skip"); return i >= 0 ? argv[i + 1].split(",") : []; })();
+const BONE = (() => { const i = argv.indexOf("--bone"); return i >= 0 ? argv[i + 1] : null; })();
 const h = loadAll(file), nv = h.nv;
 const dom = new Int32Array(nv), domW = new Float32Array(nv);
 for (let v = 0; v < nv; v++) { let b = 0; for (let k = 1; k < 4; k++) if (h.W[v * 4 + k] > h.W[v * 4 + b]) b = k; dom[v] = h.joints[h.J[v * 4 + b]]; domW[v] = h.W[v * 4 + b]; }
 const name = (v) => h.names[dom[v]] || "";
 const prop = [], body = [];
 for (let v = 0; v < nv; v++) {
-  if (h.UV[v * 2] > 0.667 && domW[v] > 0.99) prop.push(v);
+  if (h.UV[v * 2] > 0.667 && domW[v] > 0.99) { if (!BONE || name(v) === BONE) prop.push(v); }
   else if ((TRUNK ? /^(upperarm|lowerarm|hand|Head|neck|thigh|calf|foot|pelvis|spine|clavicle)/ : /^(upperarm|lowerarm|hand|Head|neck|thigh|calf|foot)/).test(name(v)) && !SKIP.some((s) => name(v).startsWith(s))) body.push(v);
 }
 if (!prop.length) { console.error("no accessory vertices found"); process.exit(2); }

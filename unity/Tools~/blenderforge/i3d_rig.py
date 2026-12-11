@@ -20,6 +20,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import ubc_parts as P  # noqa: E402
 import importlib  # noqa: E402
+import stone_joints  # noqa: E402  (opt-in: "stones")
 import armpits  # noqa: E402  (opt-in: "armpits" and "soften" in a hero's landmarks)
 import i3d_legs  # noqa: E402  (opt-in digitigrade legs: "legs": "digitigrade" in a hero's landmarks)
 # landmark tables: i3d_landmarks (the new heroes), i3d_landmarks_portrait (roster heroes remodelled from their
@@ -91,6 +92,8 @@ def main():
         bpy.ops.object.modifier_apply(modifier="Dec")
     # "armpits": metres under the shoulder joint - the sleeve fused to the ribs is cut free up to there and both sides closed
     if L.get("armpits"): armpits.cut(body, L["joints"]["shoulder_l"], L["joints"]["elbow_l"], under=L["armpits"])
+    # "stones": a golem cut into solid pieces at its joints (stone_joints.py)
+    if L.get("stones"): stone_joints.cut(body, L["stones"], L["joints"])
     # "fists_a": (knuckle, second) - closed fists for an A-POSE body whose open hands hang down (Silas, regen-b 2026-12-05:
     # the key lay on the knuckles of an open hand; Kettle's "fists" step on aaa/kettle-portrait folds T-pose hands in the XZ
     # plane only). Per side, along the hand's own axis from the wrist joint to the hand end: vertices further than `knuckle`
@@ -369,6 +372,7 @@ def main():
     # "soften": (everywhere, shoulders, hips) radii in metres - the weights spread by surface distance (armpits.py)
     if L.get("trunk"): armpits.trunk_by_height(body, **L["trunk"])
     if L.get("soften"): armpits.soften(body, L["soften"], J)
+    if L.get("stones"): stone_joints.bind(body, L["stones"], L["joints"])
     # --- pose A2 back to A1's rest and apply: the mesh moves into the T-pose ---
     for o in bpy.context.selected_objects: o.select_set(False)
     bpy.context.view_layer.objects.active = A2; A2.select_set(True)
@@ -617,6 +621,8 @@ def main():
             if all(all(abs(x) < 1e-6 for x in body.data.uv_layers.active.data[l].uv) for l in poly.loop_indices):
                 for l in poly.loop_indices: body.data.uv_layers.active.data[l].uv = (uc, vc)
         glow_extra = (bx, by)
+    if L.get("stones"):
+        with open(os.path.join(a.out, "joint_paint.txt"), "w") as fh: print(*stone_joints.paint(body, im), file=fh)   # the colour step leaves this square alone
     im.save(os.path.join(a.out, f"SB_Hero_{a.hero}_HD_albedo.jpg"), quality=88, optimize=True)
     # glow: bright saturated element-coloured pixels (lava, flames, runes), half size
     g = im.resize((im.width // 2, im.height // 2)).convert("HSV")
