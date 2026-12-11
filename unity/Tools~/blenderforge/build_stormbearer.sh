@@ -42,7 +42,7 @@ F="$W/final/SB_Hero_stormbearer_HD"
 ${PY:-python} ../blenderforge/chain_strip.py "$F.glb" "$W/strip.glb" --kind cape && ${PY:-python} ../blenderforge/physics_rig.py "$W/strip.glb" "$F.glb" stormbearer
 # owner sheet faults 2026-12-11: the shield laid on the outer forearm with straps round it, a rolled cape collar with clasps over
 # the cut edge, the stiff side tuft drawn in, the near-black collar bands lifted to steel; then the shield hand closed on its grip
-node wear_fix.mjs "$F.glb" "${F}_albedo.jpg" "$F.glb" "${F}_albedo.jpg" --shield -15,0.75,-0.005 --straps 0.036 --cape-roll 0.024 --hair 0.12,0.45,0.35 \
+node wear_fix.mjs "$F.glb" "${F}_albedo.jpg" "$F.glb" "${F}_albedo.jpg" --shield -15,0.75,0.015 --straps 0.036 --cape-roll 0.024 --hair 0.12,0.45,0.35 --hips 1.15 \
   --lift '[{"bones":["clavicle_l","clavicle_r"],"box":[-0.2,0.2,1.36,1.62,-0.2,0.16],"below":78,"to":[84,100,126]},{"bones":["Head"],"box":[-0.3,0.3,1.55,1.9,-0.2,0.2],"below":34,"to":[62,50,42]}]'
 node fist_wrap.mjs "$F.glb" "$F.glb" --side l --bar --knuckle 0.085 --shaft 0.012 --half 0.023 --stretch 1.9 --thumb-from 0.08 --thumb-below -0.03 --thumb-drop -0.035 --thumb-in 0.03 | tail -1
 node solid_check.mjs "$W/final/SB_Hero_stormbearer_HD.glb" | cut -c1-80

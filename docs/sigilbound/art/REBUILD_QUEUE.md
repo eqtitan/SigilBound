@@ -7,11 +7,11 @@ How it was judged: each shipped model beside its card, standing; every hero not 
 | Rarity | Match | Small fix | In progress | Rebuild | Cost of rebuilds |
 |---|---|---|---|---|---|
 | Mythical | 1 | 0 | 0 | 0 | $0.00 |
-| Legendary | 1 | 6 | 5 | 17 | $5.78 |
+| Legendary | 1 | 7 | 5 | 16 | $5.44 |
 | Epic | 0 | 3 | 11 | 31 | $10.54 |
 | Rare | 1 | 2 | 8 | 39 | $13.26 |
 | Common | 2 | 2 | 5 | 25 | $8.50 |
-| **Total** | **5** | **13** | **29** | **112** | **$38.08** |
+| **Total** | **5** | **14** | **29** | **111** | **$37.74** |
 
 Cost: $0.34 a hero, the average of the 12 finished rebuilds in the HERO_PIPELINE.md log (Maelis 0.26, Seraphine, Solenne and Stormbearer 0.28, Kaelith, Silas and Pike 0.30, Juno 0.36, Zephyrine 0.38, Azura and Wynn 0.40, Nettle 0.58). Expect $0.28 when the first body is good.
 
@@ -19,7 +19,7 @@ Cost: $0.34 a hero, the average of the 12 finished rebuilds in the HERO_PIPELINE
 
 ## Rebuild, by rarity
 
-- **Legendary (17).** Shared old body, a different person from the card: aelira, aldric, clemence, ilsabet, leofric, morwenna, nocturne, ondessa, pyrrhus, ulfgar, vaelith, wick.
+- **Legendary (16).** Shared old body, a different person from the card: aelira, aldric, clemence, ilsabet, leofric, morwenna, nocturne, ondessa, pyrrhus, vaelith, wick.
   - hartwin: breaks up in the attack; gaps in the plate
   - kharra: both arms in shards even standing; no boulder shoulder; head smooth
   - morvoren: staff in two pieces; hair and back in shards
@@ -79,7 +79,8 @@ Cost: $0.34 a hero, the average of the 12 finished rebuilds in the HERO_PIPELINE
 - aveline (Legendary): weaving hoop missing; small holes behind the wings
 - gloam (Legendary): see-through gaps at shoulders and hem
 - nyssa (Legendary): card is purple; model is grey; arms see-through in the attack
-- stormbearer (Legendary): shield not worn; neck gaps; cape top; hair tuft (real build 48716194263)
+- stormbearer (Legendary): repaired offline 2026-12-11 (shield worn, left fist, cape collar, hip plate); waiting for a real build
+- ulfgar (Legendary): judged on his approved A2 body (#116, not merged yet); see-through inside the shoulder plates and at the knees; armour darker than the card
 - vessa (Legendary): small see-through spots where the body joins the spider
 - vex (Legendary): robe back see-through; white band on the crown
 - augustin (Epic): card is a golden lion in gold and crimson; model is silver; second lion head missing

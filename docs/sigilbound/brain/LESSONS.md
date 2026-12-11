@@ -2582,7 +2582,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Systems: hero-models, animation, tooling
 - Symptom: Stormbearer's shield hung beside his forearm, straps empty, and lay flat in most of his own moves.
 - Cause: it stood on the top of the arm in the arms-out pose and was seated by the tip of its grip loop, not its rim; a guard turns that side of the arm up, not toward the enemy.
-- Fix: `wear_fix.mjs --shield -15,0.75,-0.005 --straps 0.036` (rim plane on the arm, bands round the forearm; 35 degrees, chosen by eye in the guard, still lay flat in the run and the flourish; `shield_aim.mjs` measured every clip and gave -15), left hand closed with `fist_wrap.mjs --side l --bar`.
+- Fix: `wear_fix.mjs --shield -15,0.75,0.015 --straps 0.036` (rim plane on the arm, bands round the forearm; 35 degrees, chosen by eye in the guard, still lay flat in the run and the flourish; `shield_aim.mjs` measured every clip and gave -15), left hand closed with `fist_wrap.mjs --side l --bar`.
 - Prevention: give a reviewer the clips the hero really plays (the review failed him twice on shared clips his own guard had replaced); judge a shield in the hero's OWN guard, strike and block clips, never in the bind pose; run shield_aim.mjs over all of them before choosing the angle.
 - Related: L247, L253
 - Evidence: models/wear_fix.mjs; models/shield_aim.mjs; blenderforge/build_stormbearer.sh
@@ -2596,3 +2596,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: render every added part before measuring it; tear_check and solid_check do not see colour.
 - Related: L246
 - Evidence: models/wear_fix.mjs
+
+## L258 - A black smear on lifted cloth was the baked shadow map, not the paint
+- Status: open
+- Systems: hero-models, art-pipeline
+- Symptom: after Vex's coat was lifted, a ragged black smear and a blot stood out on the back of his waist in a real build; the albedo there was already light.
+- Cause: the occlusion bake on an open, layered robe (846 cm of open edge) wrote pure black where layers lie on each other; on a near-black coat nobody could see it.
+- Fix: the black patches on the back cloth filled from the cloth round them in SB_Hero_vex_HD_ao.jpg; waits for a real build to confirm.
+- Prevention: after a colour lift, render the AO map as if it were the albedo (project_paint render --albedo AO.jpg) and look for hard-edged black patches before repainting.
+- Related: L252
+- Evidence: shade-sheet-107/proof14_faults.jpg; heroes_hd/SB_Hero_vex_HD_ao.jpg

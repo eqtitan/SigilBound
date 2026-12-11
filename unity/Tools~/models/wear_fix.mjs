@@ -6,6 +6,7 @@
 //                  W metres wide, that go round the forearm and end inside the shield's dish (empty straps read as a floating shield)
 //   --cape-roll R  a rolled collar of the cape's own cloth, radius R, along the cape's cut top edge, with a gold clasp at each end
 //   --hair X,K,D   head vertices further out than X metres are drawn in to K of their overhang and down D of it (a stiff side tuft)
+//   --hips Y       body vertices below Y metres lose any share of the arm bones (a hip plate tugged outward by a lifted spear)
 //   --lift JSON    texture: [{"bones":["clavicle_l"],"box":[x0,x1,y0,y1,z0,z1],"below":LUM,"to":[r,g,b]}]: texels darker than LUM take the colour
 //   node wear_fix.mjs IN.glb IN_albedo.jpg OUT.glb OUT_albedo.jpg [options]
 import fs from "node:fs";
@@ -68,6 +69,12 @@ if (opt("--shield")) {
     console.log(`[wear] straps: leather patch at ${lv(0, 0).map((q) => q.toFixed(3))}`);
   }
   console.log(`[wear] shield: ${S.length} vertices, ${deg} deg to the front, ${(surf * 100).toFixed(1)} cm off the bone, back plane z ${back.toFixed(3)}, mirror ${flip < 0}`);
+}
+if (opt("--hips")) {
+  const y = +opt("--hips"), WA = prim.getAttribute("WEIGHTS_0"), q = [0, 0, 0, 0]; let n = 0;
+  for (let v = 0; v < h.nv; v++) { if (uv(v)[0] > ACC || at(v)[1] > y || /arm_|hand_/.test(T[v])) continue; WA.getElement(v, q); let off = 0; const keep = q.map((w, k) => { const arm = /^(upperarm|lowerarm|hand|thumb|index|middle|ring|pinky)_/.test(h.names[h.joints[h.J[v * 4 + k]]]); if (arm) off += w; return arm ? 0 : w; });
+    if (off < 1e-4) continue; const t = keep.reduce((x, w) => x + w, 0); WA.setElement(v, keep.map((w) => w / t)); n++; }
+  console.log(`[wear] hips: ${n} vertices under ${y} m let go of the arms`);
 }
 if (opt("--hair")) {
   const [X, K, DR] = nums(opt("--hair")); let n = 0;
