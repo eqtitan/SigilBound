@@ -654,7 +654,7 @@ BATCH["azura"] = {**_STD,
     # (round-5 motion review: a thorn under each elbow in every cast frame)
     "strip": [(("pelvis", "thigh_l", "thigh_r", "spine_01"), lambda p: 0.80 < p.z < 1.40 and (abs(p.x) > 0.195 or (abs(p.x) > 0.165 and p.z > 1.08))),   # above the hip flare her waist is under 0.16 wide: the inner elbows sit at 0.17-0.20
               (("pelvis", "thigh_l", "thigh_r"), lambda p: abs(p.x) > 0.148 and 1.10 < p.z < 1.40)],
-    "soften": (0.03, 0.18, 0.10),   # weights spread by surface distance (armpits.py, regen-b): every test pose under 0.5% stretch
+    "soften": (0.06, 0.18, 0.10),   # weights spread by surface distance (armpits.py, regen-b): every test pose under 0.5% stretch
     "glow_hue": (180, 220)}
 BATCH["seraphine"] = {**_STD,
     # REGENERATED 2026-12-05 (regen worker A, route b): the hooded bell-saint in a fitted ivory robe top, gold sash, short
@@ -674,7 +674,7 @@ BATCH["seraphine"] = {**_STD,
     "blend": [("Head", _ramp(1.60, 1.47, 0.6), lambda p: 1.47 < p.z <= 1.60 and abs(p.x) < 0.17),
               ("pelvis", _ramp(0.80, 1.12, 0.6), lambda p: 0.78 < p.z < 1.12 and abs(p.x) < 0.24)],
     "dense": lambda p: p.x < -0.385 and 0.70 < p.z < 1.02,   # her staff hand came out at 190 points: too coarse to close round the staff
-    "soften": (0.03, 0.18, 0.10),   # weights spread by surface distance (armpits.py, regen-b): every test pose under 0.5% stretch
+    "soften": (0.08, 0.18, 0.10),   # weights spread by surface distance (armpits.py, regen-b): every test pose under 0.5% stretch
     "layers": (lambda p: 1.40 < p.z < 1.74 and (abs(p.x) > 0.085 or p.y > 0.04), 0.03),   # her hood's lining came out through its shell
     "glow_hue": (400, 400)}
 BATCH["kaelith"] = {**_STD,

@@ -2596,3 +2596,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: floor_check.mjs measures the deepest point under the floor per clip, on the hero's own mesh. Depth left on one hero only is that hero's rig: Stormbearer still tips 12 cm in his spin because his pelvis rests 16 degrees off the library's and RigExtras corrects it in world axes (D * q), so the correction does not turn with him.
 - Related: L251, L248
 - Evidence: claude/action-sets-916fd3, floor_check.mjs
+
+## L258 - Skin folded into facets where more than four bones met, and no stretch check saw it
+- Status: solved
+- Systems: hero-models, animation, tooling
+- Symptom: the chests of Wynn, Azura, Seraphine and Kaelith creased into sharp facets in motion while every test pose was under 0.5 % stretch. Found by regen-b on Ashmira and Silas.
+- Cause: armpits.py soften kept the strongest four bones with a hard cut, so a bone vanished between two neighbouring points. Removing the hard cut alone made Azura's waist and Seraphine's hood tear more, because pelvis and chest weights then met within 3 cm.
+- Fix: the fifth weight comes off the kept four first (fade4), and the general spread is wider where two far bones meet: 6 cm on Azura, 8 cm on Seraphine. Folded edges on the chest: Wynn 785 to 94 cm, Azura 1908 to 117, Seraphine 507 to 251, Kaelith 300 to 3, summed over five frames of every clip.
+- Prevention: after a weight change compare folding, tear area and stretch together, hero by hero. One number improving can hide another getting worse. Do not build the same hero twice in parallel.
+- Related: L252, L254
+- Evidence: claude/regen-a-5be3d7, armpits.py, i3d_landmarks_portrait.py; crease_check.mjs is on claude/regen-b-aurex-wip

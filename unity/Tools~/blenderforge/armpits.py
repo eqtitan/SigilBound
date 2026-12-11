@@ -108,6 +108,15 @@ def cut(ob, shoulder, elbow, under=0.03, gap=0.012, res=0.03):
     bm.transform(mi); bm.to_mesh(ob.data); ob.data.update(); bm.free()
 
 
+def fade4(w):
+    """four bones per vertex without a hard cut: the fifth weight comes off the kept four first, so a bone fades out where it
+    loses its place instead of vanishing from one vertex to the next (regen-b: facets on the breastbone where six bones meet)"""
+    import numpy as np
+    if len(w) < 5: return
+    f = np.partition(w, -5)[-5]
+    if w.max() - f > 1e-6: np.subtract(w, f, out=w); np.maximum(w, 0, out=w)
+
+
 def soften(body, radii, joints):
     """radii = (everywhere, shoulders, hips); joints = {"shoulder_l": Vector, ...}. The wide radii fade out 15 cm from their joint."""
     import numpy as np
@@ -144,7 +153,7 @@ def soften(body, radii, joints):
         print(f"[soften] numpy solver: {it} rounds, worst residual {math.sqrt(((B - mul(w1)) ** 2).sum(0).max() / b2.max()):.1e}")
     w1 = np.clip(w1, 0, None)
     for i in range(nv):
-        top = np.argsort(-w1[i])[:4]; st = w1[i][top].sum()
+        fade4(w1[i]); top = np.argsort(-w1[i])[:4]; st = w1[i][top].sum()
         for g in list(me.vertices[i].groups): body.vertex_groups[g.group].remove([i])
         for k in top:
             if w1[i][k] / st > 0.004: body.vertex_groups[int(k)].add([i], float(w1[i][k] / st), "REPLACE")
