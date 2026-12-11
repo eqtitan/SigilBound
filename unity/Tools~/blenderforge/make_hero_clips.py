@@ -1227,7 +1227,7 @@ def bow_aim(d):  # the bow's long axis runs along the fist's index-to-pinky line
     point_weapon("r", d)
 
 def wynn_idle(breath=0.0, sway=0.0, look=14.0):
-    reset(); legs(0.22, 0.2, 0.04, 0.0, wide=0.08); hips(sway, 0, 0); lean(3 - breath * 0.4); twist(-6)
+    reset(); legs(0.14, 0.12, 0.006, 0.0, wide=0.06); hips(sway, 0, 0); lean(3 - breath * 0.4); twist(-6)
     arm_to("l", V(0.35, 0.05, -1), V(0.05, -0.55, -0.85)); grip("l", 0.35)               # free hand easy at his belt
     arm_to("r", V(-0.3, 0.05, -1), V(-0.15, -0.4, -0.9)); bow_aim(V(-0.15, -0.35, 1))
     nod(-3, yaw=look)                                                                   # a look to the bird on his shoulder
@@ -1247,19 +1247,19 @@ finish()
 # draw hand flicks out and back, the bow arm kicks, and he settles.
 new_action("Sig_Wynn_Loose")
 wynn_idle(); key(0)
-reset(); legs(0.3, 0.28, 0.07, 0.02, wide=0.09); twist(-14); lean(2)
+reset(); legs(0.28, 0.26, 0.035, 0.02, wide=0.09); twist(-14); lean(2)
 arm_to("r", V(-0.25, -0.95, 0.1), V(-0.15, -1, 0.1)); bow_aim(V(0, -0.15, 1))
 arm_to("l", V(0.55, -0.75, -0.4), V(-0.2, -0.98, 0.0)); nod(-2, yaw=-6)
 finish_pose(weapon_r=True, open_l=False); grip("l", 0.7); key(6)
-reset(); legs(0.32, 0.3, 0.08, 0.02, wide=0.09); twist(-22); lean(1)
+reset(); legs(0.32, 0.3, 0.045, 0.02, wide=0.09); twist(-22); lean(1)
 arm_to("r", V(-0.18, -1, 0.12), V(-0.1, -1, 0.12)); bow_aim(V(0, -0.1, 1))
 arm_to("l", V(0.6, -0.5, -0.62), V(-0.3, -0.95, 0.0)); nod(-2, yaw=-8)
 finish_pose(weapon_r=True, open_l=False); grip("l", 0.7); key(10)                                         # full draw
-reset(); legs(0.32, 0.3, 0.09, 0.0, wide=0.09); twist(-12); lean(-2)
+reset(); legs(0.32, 0.3, 0.05, 0.0, wide=0.09); twist(-12); lean(-2)
 arm_to("r", V(-0.2, -0.98, 0.2), V(-0.12, -0.95, 0.28)); bow_aim(V(0, 0.1, 1))
 arm_to("l", V(0.85, 0.1, -0.45), V(0.7, -0.7, 0.05)); nod(-4, yaw=-4)
 finish_pose(weapon_r=True, open_l=False); open_hand("l", 0.15); key(12)                                   # release: fingers open
-reset(); legs(0.28, 0.26, 0.07, 0.0, wide=0.09); twist(-8); lean(1)
+reset(); legs(0.24, 0.22, 0.035, 0.0, wide=0.08); twist(-8); lean(1)
 arm_to("r", V(-0.25, -0.8, -0.45), V(-0.15, -0.7, -0.6)); bow_aim(V(-0.1, -0.5, 0.85)); arm_to("l", V(0.45, -0.05, -0.9), V(0.15, -0.55, -0.8))
 nod(-3, yaw=4); finish_pose(weapon_r=True, open_l=False); grip("l", 0.4); key(18)
 wynn_idle(); key(28)

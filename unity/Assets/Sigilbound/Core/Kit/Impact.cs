@@ -46,7 +46,7 @@ namespace Sigilbound.Core
         {
             ["Sword_Attack"] = 0.289, ["Punch_Jab"] = 0.280, ["Punch_Cross"] = 0.300, ["Spear_Thrust"] = 0.426,
             // heroes' own strikes (HeroActions, blenderforge/make_hero_clips.py)
-            ["Sig_Ashmira_SeedBlade"] = 0.300, ["Sig_Kaelith_DuskReach"] = 0.450, ["Sig_Zephyrine_WindEdge"] = 0.375, ["Sig_Stormbearer_GaleBash"] = 0.370, ["Sig_Ilsabet_CometLash"] = 0.344, ["Sig_Ashmira_RisingCut"] = 0.268, ["Sig_Zephyrine_TwinCut"] = 0.354, ["Sig_Stormbearer_StormThrust"] = 0.333, ["Sig_Ilsabet_Backswing"] = 0.281, ["Sig_Kettle_HookSlash"] = 0.286,
+            ["Sig_Ashmira_SeedBlade"] = 0.300, ["Sig_Kaelith_DuskReach"] = 0.450, ["Sig_Wynn_Loose"] = 0.429, ["Sig_Zephyrine_WindEdge"] = 0.375, ["Sig_Stormbearer_GaleBash"] = 0.370, ["Sig_Ilsabet_CometLash"] = 0.344, ["Sig_Ashmira_RisingCut"] = 0.268, ["Sig_Zephyrine_TwinCut"] = 0.354, ["Sig_Stormbearer_StormThrust"] = 0.333, ["Sig_Ilsabet_Backswing"] = 0.281, ["Sig_Kettle_HookSlash"] = 0.286,
         };
         // Cast-style strikes on melee heroes (Solenne strikes with Spell_Simple_Shoot so her legs stay inside her gown,
         // owner decision 2026-12-01): the clip has no swing to measure (hands peak under 1 m/s, a held cast pose), so the

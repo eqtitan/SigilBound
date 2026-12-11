@@ -71,7 +71,7 @@ namespace Sigilbound.Core
             // NOT YET ON: these clips (Sig_Wynn_Idle/Loose/Win, already in the clip file) are built for his rebuilt model (bow in the
             // right hand, falcon on the left shoulder; regen-a). The model on main holds no bow in the right hand, so the row goes in
             // with his rebuilt model:
-            // ["wynn"] = new ActionSet { Idle = "Sig_Wynn_Idle", Ready = "Sig_Wynn_Idle", Cast = "Sig_Wynn_Loose", Win = "Sig_Wynn_Win" },
+            // ["wynn"] = new ActionSet { Idle = "Sig_Wynn_Idle", Ready = "Sig_Wynn_Idle", Strike = new[] { "Sig_Wynn_Loose" }, Cast = "Sig_Wynn_Loose", Win = "Sig_Wynn_Win" },
         };
 
         // Clips in the clip file whose hero row is not on yet (built for a model still in review): listed so the clip file,
