@@ -77,6 +77,8 @@ namespace Sigilbound.Core
         public readonly SQuat[] Local;       // output: local rotation per joint (relative to its parent)
         public readonly SpringRig Rig;
         bool _started; float _acc;
+        SQuat _spinR;                        // the first chain's anchor rotation last step (SpringRig.SpinCarry)
+        float _rootY;                        // the first chain root's height last step (the fall carry of SpringRig.GravityLie)
         float _gf = 1f;                      // upright-gravity factor, eased (SpringRig.GravityFrom / GravityFull)
         public float GravityFactor => _gf;
         public int Joints => _parent.Length;
@@ -135,6 +137,21 @@ namespace Sigilbound.Core
 
         void Solve(SQuat[] anchorRot, SVec[] anchorPos, SCapsule[] caps, int nCaps, float dt, bool kinematic)
         {
+            if (Rig.SpinCarry > 0 && _parent.Length > 0)
+            {   // a fast turn of the clip takes the cloth along: without it his body turned through the cape (Stormbearer's Tempest)
+                var r0 = anchorRot[_anchor[0]]; var o = anchorPos[_anchor[0]] + r0.Rotate(_lpos[0]);
+                if (_started && !kinematic)
+                {
+                    var d = r0 * _spinR.Inverse; float y = 2f * (float)Math.Atan2(d.Y, d.W), pi = (float)Math.PI;
+                    if (y > pi) y -= 2f * pi; else if (y < -pi) y += 2f * pi;
+                    if (Math.Abs(y) < 1f)   // more than 57 degrees in a step is a cut
+                    {
+                        float a = y * Rig.SpinCarry * 0.5f; var q = new SQuat(0, (float)Math.Sin(a), 0, (float)Math.Cos(a));
+                        for (int i = 0; i < _cur.Length; i++) { _cur[i] = o + q.Rotate(_cur[i] - o); _prev[i] = o + q.Rotate(_prev[i] - o); }
+                    }
+                }
+                _spinR = r0;
+            }
             float gf = 1f;
             if (Rig.GravityFull > Rig.GravityFrom && _parent.Length > 0)
             {   // how upright: the first chain root's height in holder space (GEAR_PHYSICS.md 2; the kit skeleton's cape root stands
@@ -142,6 +159,21 @@ namespace Sigilbound.Core
                 var h0 = anchorPos[_anchor[0]] + anchorRot[_anchor[0]].Rotate(_lpos[0]);
                 float u = Math.Max(0f, Math.Min(1f, (h0.Y - Rig.GravityFrom) / (Rig.GravityFull - Rig.GravityFrom)));
                 float target = u * u * (3f - 2f * u);
+                if (Rig.GravityLie > 0)
+                {   // he goes down: the cloth comes down with its root instead of hanging in the air above him (Ulfgar's cape reared
+                    // 0.7 m over his back for half a second in Defeat_Slump). A jump of 20 cm in a step is a cut, not a fall.
+                    float dy = h0.Y - _rootY; _rootY = h0.Y;
+                    if (_started && !kinematic && dy < 0f && dy > -0.2f)
+                    {
+                        var f = new SVec(0, dy * (1f - target), 0);
+                        for (int i = 0; i < _cur.Length; i++) { _cur[i] += f; _prev[i] += f; }
+                    }
+                }
+                if (Rig.GravityLie > 0)
+                {   // and back on once the hero lies (SpringRig.GravityLie): the cloth settles on him instead of keeping its last shape
+                    float v = Math.Max(0f, Math.Min(1f, (Rig.GravityLie + SpringRig.GravityLieFade - h0.Y) / SpringRig.GravityLieFade));
+                    target = Math.Max(target, v * v * (3f - 2f * v) * SpringRig.GravityLieShare);
+                }
                 _gf = !_started || kinematic ? target : _gf + (target - _gf) * Math.Min(1f, dt * 8f);
                 gf = _gf;
             }
@@ -209,6 +241,7 @@ namespace Sigilbound.Core
                         next = head + (r * cosMax + perp * sin) * L;
                     }
                 }
+                bool grounded = false;
                 for (int it = 0; it < CollisionPasses; it++)
                 for (int k = 0; k < nCaps; k++)
                 {
@@ -220,11 +253,18 @@ namespace Sigilbound.Core
                     {
                         next = c + (dl > 1e-9f ? dv * (1f / dl) : new SVec(0, 0, 0)) * rr;
                         next = head + (next - head).Normalized * L;
+                        if (caps[k].R >= ChainKinds.GroundR * 0.5f) grounded = true;
                     }
+                }
+                float grip = grounded && _started && !kinematic ? Rig.FloorGrip : 0f;
+                if (grip > 0f)
+                {   // friction (SpringRig.FloorGrip): a joint on the floor keeps most of its place there, so a heavy end comes to rest
+                    next = new SVec(next.X + (_cur[i].X - next.X) * grip, next.Y, next.Z + (_cur[i].Z - next.Z) * grip);
+                    next = head + (next - head).Normalized * L;
                 }
                 if (!kinematic)
                 {
-                    _prev[i] = _started ? _cur[i] : next;
+                    _prev[i] = _started ? _cur[i] + (next - _cur[i]) * grip : next;
                     _cur[i] = next;
                 }
                 var q = (SQuat.FromTo(boneDir, next - head) * restR).Normalized;
