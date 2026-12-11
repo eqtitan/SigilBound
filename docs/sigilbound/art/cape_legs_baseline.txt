@@ -10,9 +10,10 @@
 # 2026-12-04) plus the batch A inertia, so her line is that cape as it ships; her leg through the cape in Ult_DashStrike is the
 # must-fix model note (GEAR_PHYSICS.md 9). bastian takes main's trimmed model and colliders: Hit_Kneel 20 -> 35 at 1.5 cm, the cape
 # draping over the calf (frames looked at, side-session notes gear-physics/main-merge-lines).
-# stormbearer: rebuilt by hero-solids (6 x 4 cape chains, root 16 cm higher) with gear-C's band moved up to 1.15 / 1.25 m. Offline
-# frames looked at (gear-physics/stormbearer-newcape): the idle hangs, kneel and slump clean; Hit_Chest holds the cape close behind
-# his calf for a frame or two (5 cm by the measure, nothing seen through the leg). His real build confirms or replaces this line.
+# stormbearer (2026-12-10): rebuilt cape on 6 x 6 chains in the cloth, swing limit 30, some gravity while he lies, measured with his
+# signature clips; frames looked at (gear-physics/stormbearer-6x6/v2, independent review PASS WITH NOTES).
+# ilsabet (2026-12-10): same cape and settings; her line grew because her clip set now has six signature clips (action-sets). Frames
+# looked at for the three worst (CometLash, Backswing, MeteorRing; back and back-left): the cloth wraps the legs, none shows through.
 # Lines written 2026-12-05 from the SHIPPED cape settings (the cape kind's defaults). They record the game as it is, not a
 # target: Hilde, Ilsabet, Kaija and Ottavia already carry a lot. Re-write a line only after looking at the frames
 # (--write-baseline HERO). The number alone is not a pass: recipe W read 0 on every hero and failed review, because the wide
@@ -30,9 +31,9 @@ hilde n=5812 cm=4.8 tent=1.62
 bastian n=35 cm=1.5 tent=1.61
 clemence n=16572 cm=9.1 tent=1.87
 ottavia n=12208 cm=6.4 tent=1.85
-ilsabet n=9577 cm=5 tent=1.65
+ilsabet n=24700 cm=9.5 tent=1.66
 aldric n=494 cm=5.3 tent=1.47
 dorian n=131 cm=2.7 tent=1.5
 leofric n=21 cm=4.1 tent=1.49
 pyrrhus n=40 cm=1.5 tent=1.5
-stormbearer n=116 cm=5.1 tent=1.64
+stormbearer n=16 cm=4.2 tent=1.91

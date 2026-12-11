@@ -307,10 +307,11 @@
   "note": "free cape from the shoulders, as on aldric (same armour base)"
  },
  "stormbearer": {
-  "chains": [],
-  "tool": "i3d_rig.py + accessory_attach.py (back:chain cape sb_20..25)",
-  "verdict": "pending (claude/hero-solids-1c4b62: regenerated from his portrait card; reviews and a real build next)",
-  "note": "the cape is its own built sheet on 6 x 6 cape-kind chains sb_20..25 (accessory_attach --chains 6 --bones 6 --chain-clear 0.15, the names gear-C and action-sets key on; 2026-12-07: 6 x 4 swung as one plank; joints 15 cm off his back clear his 19 cm chest collider); never run physics_rig.py on this GLB, rebuild it with blenderforge/build_stormbearer.sh"
+  "chains": ["cape"],
+  "cape": {"K": 6, "J": 6, "top_band": [0.08, 0.18]},
+  "tool": "build_stormbearer.sh, then chain_strip.py --kind cape + physics_rig.py",
+  "verdict": "pending (real build next)",
+  "note": "cape on 6 x 6 chains sb_20..25. accessory_attach --chain-clear 0.15 put every pivot 15 cm behind the cloth, so the colliders kept the pivots out of his legs and let the cloth in (cape_legs 23690); physics_rig keeps the pivots in the cloth and pushes out only joints inside a collider (2026-12-10). After a rebuild with build_stormbearer.sh run chain_strip.py and physics_rig.py again, last"
  },
  "ulfgar": {
   "chains": [

@@ -142,6 +142,11 @@ namespace Sigilbound.Core
                 var h0 = anchorPos[_anchor[0]] + anchorRot[_anchor[0]].Rotate(_lpos[0]);
                 float u = Math.Max(0f, Math.Min(1f, (h0.Y - Rig.GravityFrom) / (Rig.GravityFull - Rig.GravityFrom)));
                 float target = u * u * (3f - 2f * u);
+                if (Rig.GravityLie > 0)
+                {   // and back on once the hero lies (SpringRig.GravityLie): the cloth settles on him instead of keeping its last shape
+                    float v = Math.Max(0f, Math.Min(1f, (Rig.GravityLie + SpringRig.GravityLieFade - h0.Y) / SpringRig.GravityLieFade));
+                    target = Math.Max(target, v * v * (3f - 2f * v) * SpringRig.GravityLieShare);
+                }
                 _gf = !_started || kinematic ? target : _gf + (target - _gf) * Math.Min(1f, dt * 8f);
                 gf = _gf;
             }

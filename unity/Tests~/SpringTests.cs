@@ -218,6 +218,19 @@ static class SpringTests
             check(mid.GravityFactor > 0.5f && mid.GravityFactor < 1f, $"spring: upright-only gravity eases out over several steps when the hero drops (one step after: {mid.GravityFactor:0.00})");
         }
 
+        // 6f. some gravity back for a lying hero (SpringRig.GravityLie): GravityLieShare at or below it, none in the kneel above its fade, off at 0
+        {
+            float Gf(float rootY, float lie)
+            {
+                var s5 = Rig(1, new SpringRig { Stiffness = 1.5f, Drag = 0.5f, Gravity = 2f, JointRadius = 0.02f, GravityFrom = 0.98f, GravityFull = 1.08f, GravityLie = lie });
+                var ar = new[] { SQuat.Identity }; var ap = new[] { new SVec(0, rootY, 0) };
+                for (int f5 = 0; f5 < 90; f5++) s5.Update(1 / 60f, ar, ap, new SCapsule[0], 0, false);
+                return s5.GravityFactor;
+            }
+            check(Math.Abs(Gf(0.4f, 0.65f) - SpringRig.GravityLieShare) < 1e-3f && Gf(0.85f, 0.65f) < 1e-3f && Gf(1.2f, 0.65f) > 0.999f, "spring: GravityLie brings gravity back while the hero lies, not in a kneel, and leaves standing alone");
+            check(Gf(0.4f, 0f) < 1e-3f, "spring: without GravityLie upright-only gravity stays off while the hero lies (as before)");
+        }
+
         // 7. clip overrides name real clips and change only their own heroes
         foreach (var kv in AnimStyle.HdOverrides)
         {

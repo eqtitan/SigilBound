@@ -37,6 +37,13 @@ namespace Sigilbound.Core
         // above GravityFull (standing, running), smoothstep between, eased over about 0.12 s. Full gravity in a kneel draped capes
         // into the legs, and wide leg colliders to stop that tented them (L239). 0 = gravity always (as before).
         public float GravityFrom = 0f, GravityFull = 0f;
+        // > 0 (with GravityFrom/GravityFull): a fifth of Gravity comes back once the chain root is at or below this height (the hero lies), and
+        // fades to none over the next GravityLieFade metres, so a lying hero's cape settles onto his back instead of standing off
+        // it as a board. Pick it between the highest lying root (add the ground clamp's lift, up to ~20 cm) and the lowest kneel.
+        public float GravityLie = 0f;
+        // Full gravity slid the outer strands off both sides of the legs and the sheet between them cut through the thighs; a fifth
+        // lays it over the back and legs (Stormbearer and Ulfgar, Defeat_Slump, 2026-12-10).
+        public const float GravityLieFade = 0.15f, GravityLieShare = 0.2f;
     }
 
     public static class SpringRigs
@@ -92,10 +99,10 @@ namespace Sigilbound.Core
             ["leofric:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 1f, JointRadius = 0.025f, MaxAngle = 16f, Inflate = 0.045f, FloorBand = 0.05f, GravityFrom = 0.98f, GravityFull = 1.08f, Inertia = 0.8f },
             ["nocturne:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 1f, JointRadius = 0.025f, MaxAngle = 12f, Inflate = 0.045f, FloorBand = 0.05f, GravityFrom = 0.98f, GravityFull = 1.08f, Inertia = 0.8f },
             ["pyrrhus:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 1f, JointRadius = 0.025f, MaxAngle = 16f, Inflate = 0.045f, FloorBand = 0.05f, GravityFrom = 0.98f, GravityFull = 1.08f, Inertia = 0.8f },
-            // Stormbearer's rebuilt cape (hero-solids, 6 x 4 chains seated on the shoulders) has its root 16 cm higher (1.43 m standing
-            // vs 1.26 m): at 0.98 his kneel (root 1.06 m) never switched gravity off and draped the cape into his legs, so the band
-            // moves up by the same 16 cm.
-            ["stormbearer:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 1f, JointRadius = 0.025f, MaxAngle = 16f, Inflate = 0.045f, FloorBand = 0.05f, GravityFrom = 1.15f, GravityFull = 1.25f, Inertia = 0.8f },
+            // Stormbearer's rebuilt cape: 6 x 6 chains in the cloth (chain_strip.py + physics_rig.py), root 1.19-1.23 m standing and
+            // 0.93 m or more in the kneel. Short segments bend, so the swing limit can be wide (30 degrees) without the sheet turning
+            // with him as a plank; the full hips, thighs and calves keep the rear leg of GaleBash and StormThrust behind the cloth.
+            ["stormbearer:cape"] = new SpringRig { Stiffness = 2.4f, Drag = 0.65f, Gravity = 1f, JointRadius = 0.025f, MaxAngle = 30f, Inflate = 0.045f, FloorBand = 0.05f, HipR = 0.18f, ThighR = 0.2f, CalfR = 0.22f, FootR = 0.18f, GravityFrom = 0.95f, GravityFull = 1.10f, GravityLie = 0.65f, Inertia = 0.8f },
             ["wick:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 1f, JointRadius = 0.025f, MaxAngle = 16f, Inflate = 0.045f, FloorBand = 0.05f, GravityFrom = 0.98f, GravityFull = 1.08f, Inertia = 0.8f },
             // Vorgrim's tail curls up off the floor at rest (L236): plain ground while he stands, the floor rule for the whole
             // chain once its root is under 10 cm (he lies; standing, crouching and kneeling keep the root at 17 cm or more)
