@@ -1481,7 +1481,7 @@ namespace Sigilbound.Client
                 if (v == null || v.Hero == null) { ShotLog($"clipcheck {id}: model did not load"); ShotLog($"SBTEAR-HERO {id} - BAD model did not load"); if (v) Destroy(v.gameObject); continue; }
                 yield return new WaitForSecondsRealtime(0.5f);
                 var m = v.Hero;
-                var clips = ClipTour.Clips(m.Style, HeroUlts.ClipFor(id)).Where(m.Has).ToList();
+                var clips = ClipTour.Clips(m.Style, HeroUlts.ClipFor(id), id).Where(m.Has).ToList();
                 ShotLog($"clipcheck {id}: {clips.Count} clips: {string.Join(" ", clips)}" + (shoot ? "" : " (measured, not shot)"));
                 // the tear detector on every frame (PLAN step 136): the worst of each measure per hero
                 var probe = TearProbe.Of(m.Root.transform, m.Height);
@@ -1494,17 +1494,22 @@ namespace Sigilbound.Client
                     ShotLog($"SBTEAR {id} {clip} {k} area={f.Area:0} share={f.Share * 100:0.00}% loose={f.Loose} still={f.Still} sunk={f.Sunk:0} scale={f.Scale:0.000}");
                 }
                 const float H = 2.3f;
-                var look = new Vector3(0, H * 0.45f, 0);
+                // framed for overhead poses: the head (about 2.2 up) sits a quarter down the frame and a raised hand (about
+                // 2.9) still fits; at 0.45H / 1.7H the head touched the top edge and raised arms left the frame (run 47574009519)
+                var look = new Vector3(0, H * 0.62f, 0);
                 var sides = !shoot ? new[] { ("measure", 55f) } : hi < bothSides ? new[] { ("front", 55f), ("back", -125f) } : new[] { ("front", 55f) };
                 foreach (var (side, azDeg) in sides)
                 {
-                    float dist = H * 1.7f, el = 33f * Mathf.Deg2Rad, az = azDeg * Mathf.Deg2Rad;   // closer than the pilot tour: judge the mesh, not the layout
+                    float dist = H * 2.2f, el = 33f * Mathf.Deg2Rad, az = azDeg * Mathf.Deg2Rad;   // closer than the pilot tour: judge the mesh, not the layout
                     var camPos = look + new Vector3(Mathf.Sin(az) * Mathf.Cos(el), Mathf.Sin(el), Mathf.Cos(az) * Mathf.Cos(el)) * dist;
                     bool measure = side != "back";   // the pose is the same from behind: measured once
                     foreach (var clip in clips)
                         for (int k = 0; k < PilotFrames.Length; k++)
                         {
                             Arena.Override(camPos, look, 34f, 1f);   // the menu framing clears overrides
+                            // a two-form hero's form 2 clips are shot with the form 2 props (run 47515188998 showed Ashmira's
+                            // pomegranate in her Ember Queen clips, so her blade was never on screen)
+                            if (def.HasForms) HeroForms.Show(m.Root.transform, HeroActions.FormOf(id, clip));
                             m.Pose(clip, PilotFrames[k]);
                             yield return null; yield return null;
                             m.Pose(clip, PilotFrames[k]);
@@ -1590,8 +1595,13 @@ namespace Sigilbound.Client
                 foreach (var b in bp.Bodies) bodies[b.Name] = b;
                 Transform fl = BodyShaper.Find(space, "foot_l"), fr = BodyShaper.Find(space, "foot_r");
                 int heroBad = 0;
+                // A hero's own clips (HeroActions, Sig_<hero>_<move>) are authored for that hero's body and only it plays them:
+                // they are checked on their owner, not on every library body (run 47515188998 failed 23 Sig_ moves on heroes
+                // that never play them). Every shared clip is still checked on every body.
+                var own = new System.Collections.Generic.HashSet<string>(titan ? new string[0] : ClipTour.Clips(AnimStyle.Hd(id), HeroUlts.ClipFor(id), id));
                 foreach (var clip in hr.Library.Keys.OrderBy(k => k))
                 {
+                    if (clip.StartsWith("Sig_", System.StringComparison.Ordinal) && !own.Contains(clip)) continue;
                     float limits = 0, inter = 0, interCol = 0; string pair = "-", muscle = "-"; bool nan = false;
                     var feet = new System.Collections.Generic.List<(Vector3 l, Vector3 r)>();
                     for (int k = 0; k <= 12; k++)

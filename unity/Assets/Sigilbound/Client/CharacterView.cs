@@ -509,9 +509,10 @@ namespace Sigilbound.Client
             // Signature ultimate (Legendary and Epic heroes, Core/Kit/HeroUlts): its own hand-made clip. Single-target
             // melee ultimates run in first when the clip travels; the rest play in place with a short step. The
             // action returns at the clip's impact time, so damage, numbers and effects land on the blow.
-            // A two-form hero's attack ultimate in form 2 has its own clip (HeroDef.FormUlt; Ashmira's Heart of the Pyre: Ult_Overhead).
+            // A two-form hero's attack ultimate in form 2 has its own clip (HeroDef.FormUlt; Ashmira's Heart of the Pyre: Sig_Ashmira_Pyre).
             string sig = Unit.Form == 2 && !support && Unit.Hero?.FormUlt != null ? Unit.Hero.FormUlt : HeroUlts.ClipFor(Unit.Template.Id);
-            string uc = ult && !support ? sig : ult && support && HeroUlts.ClipFor(Unit.Template.Id) == "Ult_Blessing" ? "Ult_Blessing" : null;
+            string own = HeroUlts.ClipFor(Unit.Template.Id);
+            string uc = ult && !support ? sig : ult && support && own != null && HeroUlts.SupportUlts.Contains(own) ? own : null;
             if (uc != null && m.Has(uc))
             {
                 if (melee && HeroUlts.Travels.Contains(uc))
@@ -563,8 +564,21 @@ namespace Sigilbound.Client
             if (_dead || _busy) return;
             bool caster = Looks.IsCaster(Unit.Template.Id);
             if (caster) Sound.I?.Cast(Unit.El, 0.5f); else Sound.I?.Swing(Impact.FamilyOf(Unit.Template.Id), 0.5f);
-            if (_model != null) { if (caster) _model.Cast(false); else _model.Strike(); return; }
+            if (_model != null) { _flourishFree = Time.time + (caster ? _model.Cast(false) : _model.Strike()); return; }
             StartCoroutine(PlaceholderShowcase(!caster));
+        }
+        // The hero screen's idle flourish (HeroActions, Legendary and up): now and then, while the hero stands idle.
+        float _flourishAt, _flourishFree;
+        public void FlourishTick()
+        {
+            if (_dead || _busy || _model == null || Unit.Titan) return;
+            var f = _model.Style.Flourish;
+            if (f == null || !_model.Has(f)) return;
+            if (_flourishAt <= 0f) { _flourishAt = Time.time + 3.5f; return; }
+            if (Time.time < _flourishAt || Time.time < _flourishFree) return;
+            _flourishAt = Time.time + Random.Range(9f, 15f);
+            _model.Play(f, false, 0.25f);
+            _flourishFree = Time.time + _model.Length(f);
         }
         IEnumerator PlaceholderShowcase(bool melee)
         {
@@ -654,17 +668,37 @@ namespace Sigilbound.Client
         // Two forms (ASHMIRA_FORMS.md): the hand items follow the unit's form; a switch after the first frame gets the
         // one-second transformation beat (a flame burst and a small rise). A model swapped in later (the HD model arriving
         // after the stand-in) is set again.
-        int _shownForm; GameObject _formModel;
+        int _shownForm; GameObject _formModel; bool _formBeatOwed;
         void FollowForm()
         {
             if (Unit == null || Unit.Hero == null || !Unit.Hero.HasForms) return;
             var root = _model?.Root;
+            // A switch made by her own action (Ripen) waits for the action's blow, then plays: the bloom flows into the ignition.
+            if (_formBeatOwed && !_busy && !_dead) { _formBeatOwed = false; FormBeat(); }
             if (Unit.Form == _shownForm && root == _formModel) return;
             bool beat = _shownForm != 0 && Unit.Form != _shownForm && !_dead;
             _shownForm = Unit.Form; _formModel = root;
             if (root != null) HeroForms.Show(root.transform, Unit.Form);
-            if (beat) { SkillFx.I?.FormBurst(transform.position, Unit.El); if (!_busy) StartCoroutine(FormRise()); }
+            // Her own action set for the form (HeroActions Form2: the Ember Queen's idle, strike and cast), on the HD model.
+            var set = HeroActions.For(Unit.Template.Id);
+            if (_model != null && set?.Form2 != null && !Unit.Titan)
+            {
+                var keep = _model.Style;
+                var st = AnimStyle.Hd(Unit.Template.Id, Unit.Form);
+                st.IdleSpeed = keep.IdleSpeed;   // the rig's gait tempo is already in it
+                _model.Style = st;
+                if (!beat && !_busy && !_dead) _model.Idle(0.2f);
+            }
+            if (beat) { if (_busy) _formBeatOwed = true; else FormBeat(); }
             _glowBones = null;   // the model or the form changed: find the glow bones again
+        }
+        void FormBeat()
+        {
+            SkillFx.I?.FormBurst(transform.position, Unit.El);
+            // The transformation showpiece (Mythical): her own 0.8 s clip, back to the new form's idle; else the small rise.
+            string tc = Unit.Form == 2 ? HeroActions.For(Unit.Template.Id)?.Transform : null;
+            if (tc != null && _model != null && _model.Has(tc)) _model.Play(tc, false, 0.1f);
+            else StartCoroutine(FormRise());
         }
 
         // Form 2's glow while it holds (not at Low quality, and not once fallen): horn-tip and tail-tip flames, embers on the
