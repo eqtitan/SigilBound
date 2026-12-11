@@ -99,6 +99,7 @@ namespace Sigilbound.Client
         {
             int quests = 0, questsDone = 0;
             foreach (var q in DailyQuests) { if (G.QuestClaimed(q.Id)) questsDone++; else if (G.QuestProgress(q.Id) >= q.Goal) quests++; }
+            quests += PeriodQuestsReady;   // one Quests entry: the dailies count on the tab, every reward waiting on its dot
             int ach = G.AchReadyCount;
             var tabs = new (string label, int ready)[]
             {
@@ -124,7 +125,7 @@ namespace Sigilbound.Client
         }
 
         // A card in a modal, for screens too short to open it under the team.
-        void ShowHomeCard(int tab) => InfoModal(tab == 0 ? "Daily Login" : "Daily Quests", (tab == 0 ? 64 : QuestsHeight) + 80 + Mathf.Max(44, Ui.Tap), b =>
+        void ShowHomeCard(int tab) => InfoModal(tab == 0 ? "Login Calendar" : "Daily Quests", (tab == 0 ? 64 : QuestsHeight) + 80 + Mathf.Max(44, Ui.Tap), b =>
         {
             var r = new Rect(b.x, b.y, b.width, tab == 0 ? 64 : QuestsHeight);
             if (tab == 0) LoginCard(r); else QuestsCard(r);
@@ -210,13 +211,44 @@ namespace Sigilbound.Client
             Ui.Card(r);
             bool login = G.LoginAvailable;
             float bw = 92, bh = Mathf.Min(r.height - 8, Mathf.Max(44, Ui.Tap));
-            Ui.Text(new Rect(r.x + 14, r.y + 8, r.width - bw - 24, 24), $"Daily Login · Day {(G.S.loginDay - (login ? 0 : 1)) % 7 + 1}", 16, Palette.Text, FontStyle.Bold);
-            // Claimed: a countdown to tomorrow's reward, and what it is (owner's choices, 2026-12-02).
-            Ui.Text(new Rect(r.x + 14, r.y + 32, r.width - bw - 24, 22), login ? LoginRewards[G.S.loginDay % LoginRewards.Length].ToString() : HomeNext.LoginWaitLine(G, G.Now()), 13, Palette.Dim);
-            var cb = new Rect(r.xMax - bw - 10, r.center.y - bh / 2, bw, bh);
-            if (login) { if (Ui.Button(cb, "Claim", Ui.Kind.Primary, 14)) { var rw = G.ClaimLogin(); Save(); Sound.I?.Play("coin"); Toast("Login reward: " + rw); } }
+            // The login calendar (stage R2): day N of the days logged in, today's cell, and the next milestone hero.
+            // Claimed: a countdown to tomorrow's calendar reward on a grey plate (Home rules, owner's choices 2026-12-02).
+            // The card opens the calendar; its button claims today.
+            int day = G.CalendarShownDay; var ms = Calendar.MilestoneOn(day); var next = G.CalendarNextMilestone;
+            string today = ms != null && Hero(ms.Hero) != null ? Hero(ms.Hero).Name : Calendar.CellReward(day).ToString();
+            string soon = next != null && next != ms && Hero(next.Hero) != null ? $" · {Hero(next.Hero).ShortName} in {G.DaysUntil(next)} day{(G.DaysUntil(next) == 1 ? "" : "s")}" : "";
+            // Text inside the frame's content rect, left of the button; each line picks the longest wording that fits, so
+            // the milestone countdown is never the part cut (stage 13 gate: "Login Calendar · D…", "… · Lucan…").
+            var inner = Ui.CardContent(r);
+            var cb = new Rect(Mathf.Min(r.xMax - bw - 10, inner.xMax - bw), r.center.y - bh / 2, bw, bh);
+            float tx = inner.x + 2, tw = cb.x - 8 - tx;
+            Ui.Text(new Rect(tx, r.y + 8, tw, 24), FirstFit(tw, 16, $"Login Calendar · Day {day}", $"Calendar · Day {day}", $"Day {day}"), 16, Palette.Text, FontStyle.Bold);
+            string line2;
+            if (!login) line2 = HomeNext.LoginWaitLine(G, G.Now());
+            else
+            {
+                string todayShort = ms != null && Hero(ms.Hero) != null ? Hero(ms.Hero).ShortName : RewardShort(Calendar.CellReward(day));
+                string soonShort = soon.Length > 0 ? $" · {Hero(next.Hero).ShortName} in {G.DaysUntil(next)}d" : "";
+                line2 = FirstFit(tw, 13, today + soon, todayShort + soon, todayShort + soonShort, todayShort);
+            }
+            Ui.Text(new Rect(tx, r.y + 32, tw, 22), line2, 13, Palette.Dim);
+            if (login) { if (Ui.Button(cb, "Claim", Ui.Kind.Primary, 14)) ClaimCalendarNow(); }
             else DonePlate(cb, "Claimed");
+            if (Ui.Button(new Rect(r.x, r.y, cb.x - 4 - r.x, r.height), "", Ui.Kind.Ghost)) OpenCalendar();
         }
+
+        // The first wording that fits width at size (else the last, which Ui.Text shrinks or cuts as a last resort).
+        static string FirstFit(float width, int size, params string[] options)
+        {
+            foreach (var o in options) if (Ui.MeasureText(o, size) <= width) return o;
+            return options[options.Length - 1];
+        }
+        // A cell's reward in short words: "6k gold, 2 Worn".
+        static string RewardShort(Reward r) => string.Join(", ", RewardParts(r).Select(p => p.cur switch
+        {
+            Icons.Cur.Gold => $"{p.amount} gold", Icons.Cur.WornShard => $"{p.amount} Worn", Icons.Cur.MysticShard => $"{p.amount} Mystic",
+            Icons.Cur.RadiantShard => $"{p.amount} Radiant", Icons.Cur.Tome => $"{p.amount} Tome", _ => $"{p.amount} essence",
+        }));
 
         Vector2 _questScroll;
         // The banner sits on the card and never scrolls; the rows go in the frame's content rect (the buttons stay off the
@@ -225,7 +257,9 @@ namespace Sigilbound.Client
         {
             Ui.Card(r);
             var inner = Ui.CardContent(r);
-            Ui.Banner(new Rect(r.center.x - 110, r.y + 6, 220, 26), "Daily Quests", 15);
+            float bannerW = QuestsBannerW(r.width);
+            Ui.Banner(new Rect(r.center.x - bannerW / 2, r.y + 6, bannerW, 26), "Quests", 15);
+            QuestsHeaderLink(r);
             if (HomeNext.QuestsAllDone(G))
             {
                 // Everything claimed: one line and the time to the reset (owner's choices, 2026-12-02).
@@ -252,6 +286,20 @@ namespace Sigilbound.Client
                 qy += UiLayout.QuestRowH;
             }
             if (scroll) { Scroller.End(); ScrollFade(list, _questScroll.y, contentH); }
+        }
+
+        // The Quests card's title row is the one way into the Quests screen (owner 2026-12-04: one Quests entry point with
+        // Daily / Weekly / Monthly tabs): a chevron, and the weekly and monthly rewards waiting as its badge. No extra row,
+        // so the compact Home column still fits 800x600 (ux rule 12).
+        // The ribbon leaves 66 units at each end for the ">" and the waiting count (stage 13 gate: on the 4:3 tablet the
+        // arrow sat on the ribbon's tail).
+        public static float QuestsBannerW(float cardW) => Mathf.Clamp(cardW - 2 * 66, 90, 220);
+        void QuestsHeaderLink(Rect r)
+        {
+            var hr = new Rect(r.x, r.y, r.width, 38);
+            Icons.Draw(new Rect(hr.xMax - 32, hr.center.y - 8, 16, 16), Icon.Next, Palette.Dim);
+            Ui.Badge(new Vector2(hr.xMax - 52, hr.center.y), PeriodQuestsReady);
+            if (Ui.Button(hr, "", Ui.Kind.Ghost)) OpenQuests();
         }
 
         // Reset save moved to Settings > Danger zone (UX review #17: it sat beside How to play).

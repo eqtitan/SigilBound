@@ -112,6 +112,29 @@ Her body, cape, pomegranate and seed-blade images were generated with Google's G
 (`unity/Tools~/blenderforge/build_ashmira.sh`). The tail is built in code. Prompts are in
 `docs/sigilbound/art/concepts_new/ashmira/`; cut-outs and raw meshes are in `unity/Tools~/artgen/sources/ashmira/`.
 The model is the project's own art.
+Close-up detail pass (2026-12-05): renders of her own model were repainted with Google's Gemini image model
+(`gemini-2.5-flash-image`, her own portrait as the style reference) and projected back onto her shipped UVs with
+`unity/Tools~/models/project_paint.mjs` (detail only; her palette comes from her shipped albedo). The prompts and the
+2048 master are in `unity/Tools~/artgen/sources/ashmira/closeup/`. Her gold eyes are drawn in code (`paint_irises.py`) and projected the same way.
+Cape (2026-12-05): regenerated from her portrait with Google's Gemini image model and turned into a mesh with fal.ai
+**`fal-ai/trellis`** (TRELLIS, Microsoft, **MIT licence**); sources in `unity/Tools~/artgen/sources/ashmira/cape2/`.
+
+## Maelis Deepcurrent (regenerated from his portrait, 2026-12-05)
+
+His body (A-pose, no weapon), trident and pauldron images were generated with Google's Gemini image model (`gemini-2.5-flash-image`,
+his own portrait card as the reference) and turned into meshes with fal.ai **`fal-ai/trellis`** (TRELLIS, Microsoft,
+**MIT licence**). Rigged and assembled in Blender (`unity/Tools~/blenderforge/build_maelis.sh`); the scale skirt (a drawn
+fish-scale swatch in his armour colours) is built in code. Prompts, images, cut-outs and raw meshes are in
+`unity/Tools~/artgen/sources/maelis/`. Face close-up pass: renders of his own model repainted with Gemini (`gemini-2.5-flash-image`, his
+concept as the reference) and projected onto his UVs (`project_paint.mjs`; `closeup/`). The model is the project's own art.
+
+## Silas Penumbra (regenerated from his portrait, 2026-12-05)
+
+His body (A-pose, jacket cut at the belt), moon-face shield and iron key images were generated with Google's Gemini image model
+(`gemini-2.5-flash-image`, his own portrait card as the reference) and turned into meshes with fal.ai **`fal-ai/trellis`**
+(TRELLIS, Microsoft, **MIT licence**). Rigged and assembled in Blender (`unity/Tools~/blenderforge/build_silas.sh`). Face close-up
+pass: renders of his own model repainted with Gemini and projected onto his UVs (`project_paint.mjs`). Prompts, images, cut-outs
+and raw meshes are in `unity/Tools~/artgen/sources/silas/`. The model is the project's own art.
 
 ## Gloam Barrowgate (original hero, 2026-11-29)
 
@@ -195,6 +218,7 @@ text of a licence a credit names. Add a row when you ship a new kind of file.
 | `StreamingAssets/Models/heroes_hd/SB_Hero_*.ktx2` | Hero texture compression (code, 2026-11-28) | KTX for Unity, libktx and Basis Universal (Apache License 2.0) |
 | `StreamingAssets/Models/heroes_hd/*_LOD1.sbl` | Generated hero data (project-made) | Sigilbound (project art) |
 | `StreamingAssets/Models/heroes_hd/*_LOD2.sbl` | Generated hero data (project-made) | Sigilbound (project art) |
+| `Resources/TwoSided.txt` | Generated hero data (project-made) | Sigilbound (project art) |
 | `StreamingAssets/Models/heroes_hd/index*.txt` | Generated hero data (project-made) | Sigilbound (project art) |
 | `StreamingAssets/Models/heroes_hd/body.json` | Generated hero data (project-made) | Sigilbound (project art) |
 | `StreamingAssets/Models/heroes_hd/titan.json` | Generated hero data (project-made) | Sigilbound (project art) |

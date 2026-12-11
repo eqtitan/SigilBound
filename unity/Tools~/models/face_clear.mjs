@@ -1,4 +1,4 @@
-// Face clearance from the battle cameras (hero action sets, ACTION_SETS.md; lesson L168): does a held prop or a hand pass in
+// Face clearance from the battle cameras (hero action sets, ACTION_SETS.md; lesson L203): does a held prop or a hand pass in
 // front of the hero's face as the clip tour's cameras see it? Real-build reviews failed clips for a blade, bell or staff
 // crossing the face for one frame, while offline renders and 3-D distances passed them: what counts is the picture.
 //
@@ -91,7 +91,7 @@ const cap = hero.charAt(0).toUpperCase() + hero.slice(1);
 const clips = aj.animations.filter((a) => wantClips.length ? wantClips.includes(a.name) : a.name.startsWith(`Sig_${cap}_`));
 // --side adds the battle's side cameras (azimuth 90 and -90): a fist pumping at chest height in a jog carried a blade
 // through the face from the side only (Zephyrine's rebuild, battle_l/battle_r frames)
-// -55 is the hero's other front quarter: battles show both sides, the clip tour shoots only 55 (lesson L170)
+// -55 is the hero's other front quarter: battles show both sides, the clip tour shoots only 55 (lesson L205)
 const camDefs = [[55, 33], [-125, 33], [-55, 33], ...(side ? [[90, 33], [-90, 33]] : [])];
 const cams = camDefs.map(([az, el]) => { const a = az * Math.PI / 180, e = el * Math.PI / 180; return nrm([-Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)]); });
 const camName = ['front', 'back', 'front-2', 'side-l', 'side-r'];
