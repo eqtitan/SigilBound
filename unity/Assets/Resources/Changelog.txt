@@ -6,6 +6,7 @@
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
 ## 2026-12-05 | A solid Odo, a new Juno and Stormbearer
+fix: Morwenna's legs stay inside her gown when she casts, takes a hit, wins, falls and slumps after a loss
 fix: Juno's boots stay inside her coat when she thrusts and when she falls, and her heel no longer shows behind her coat as she walks
 fix: Obrecht's shoulder stones and joints are stone grey instead of black, so they no longer look like holes
 fix: Morwenna and Juno walk with shorter steps, so their boots stay inside their gowns; Morwenna's ultimate keeps her feet under her gown too

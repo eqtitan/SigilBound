@@ -55,6 +55,7 @@ namespace Sigilbound.Core
         public static readonly Dictionary<string, double> ClipRelease = new Dictionary<string, double>
         {
             ["Spell_Simple_Shoot"] = 0.45,
+            ["Spell_Simple_Shoot_Gown"] = 0.45,   // the same cast with capped legs (blenderforge/gown_clips.py)
         };
         // Play speed per clip where the clip's own pace misses the anticipation window: Sword_Attack lands at 0.433 s
         // (window 0.12-0.40 s), Ult_DashStrike at 0.284 s (ultimate band 0.30-0.80 s, owner ruling 2026-12-01).
