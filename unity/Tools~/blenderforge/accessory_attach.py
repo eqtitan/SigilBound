@@ -74,6 +74,7 @@ def args():
     ap.add_argument("--chains", type=int, default=5); ap.add_argument("--bones", type=int, default=4)
     ap.add_argument("--links", type=int, default=3); ap.add_argument("--yaw", action="append", default=[])
     ap.add_argument("--pitch", action="append", default=[], help="ITEM=DEGREES rigid item: turned about X (after import, before --yaw)")
+    ap.add_argument("--aim", action="append", default=[], help="ITEM=OUT,DOWN degrees: a hand item points forward by default; turn its tip OUT to the hero's side of that hand and DOWN toward the floor (Odo's club, 2026-12-05: pointed straight ahead it lay across his belly once the idle turned his fists inward)")
     ap.add_argument("--tilt", action="append", default=[], help="ITEM=DEGREES hand item: its forward-pointing long axis turned OUTWARD (away from the body's midline) about the vertical (Zephyrine, regen-b 2026-12-05: straight-forward blades crossed her face whenever a clip raised the forearm)")
     ap.add_argument("--shield-roll", type=float, default=0.0, help="shield socket: turn the outer side about the forearm (degrees)")
     ap.add_argument("--bone", action="append", default=[], help="ITEM=BONE rigid item: bind to this bone instead of the socket's")
@@ -117,6 +118,7 @@ def args():
     kv = lambda lst: {k: float(v) for k, v in (x.split("=") for x in lst)}
     a.size, a.grip, a.yaw, a.tris, a.lift, a.fwd, a.pitch = kv(a.size), kv(a.grip), kv(a.yaw), kv(a.tris), kv(a.lift), kv(a.fwd), kv(a.pitch)
     a.tilt = kv(a.tilt)
+    a.aim = {s.split("=")[0]: tuple(float(x) for x in s.split("=")[1].split(",")) for s in a.aim}
     a.tint = {k_: tuple(float(x) for x in v_.split(",")) for k_, v_ in (t.split("=", 1) for t in a.tint)}
     a.dark_back = dict(t.split("=", 1) for t in a.dark_back)
     a.along = set(a.along); a.bone = dict(x.split("=") for x in a.bone)
@@ -1301,6 +1303,22 @@ def main():
                     # from its top (grip near 1) when the arm hangs; pointed forward it stuck out level in Idle_Loop
                     R = Vector((0, 0, 1)).rotation_difference(-d).to_matrix().to_4x4()
                 Y = Matrix.Rotation(math.radians(a.yaw.get(key, 0.0)), 4, "Z")   # about the item's own long axis
+                sfx = hb[4:]   # "_r" / "_l"
+                fist = None
+                if ("index_01" + sfx) in arm.data.bones and ("pinky_01" + sfx) in arm.data.bones:
+                    # the fist line: pinky knuckle -> index knuckle. Every clip aims a held weapon along it, so a tip pointed
+                    # straight forward sat 16-18 degrees off it and crossed the face in the hero's own moves (Stormbearer's
+                    # spear, Zephyrine's blades, action-sets 2026-12-05). Hand items now follow it unless --aim or --along.
+                    fist = (head("index_01" + sfx) - head("pinky_01" + sfx)).normalized()
+                    if fist.y > 0: fist = -fist
+                if key in a.aim:   # --aim OUT,DOWN: the forward tip turned toward the outside of that hand, then down (world axes)
+                    out_d, down_d = a.aim[key]; side = 1.0 if head(hb).x > 0 else -1.0
+                    R = Matrix.Rotation(math.radians(out_d) * side, 4, "Z") @ Matrix.Rotation(math.radians(down_d), 4, "X") @ R
+                elif fist is not None and key not in a.along and key not in a.tilt:
+                    R = Vector((0, -1, 0)).rotation_difference(fist).to_matrix().to_4x4() @ R
+                if fist is not None and key not in a.along:
+                    ax = (R.to_3x3() @ Vector((0, 0, 1))).normalized(); off = math.degrees(ax.angle(fist))
+                    print(f"[acc] {key}: axis {off:.1f} deg off the {hb} fist line" + (" - WARN over 5 deg: its clips will aim it elsewhere" if off > 5 else ""))
                 M = Matrix.Translation(palm) @ R @ Matrix.Scale(k, 4) @ Y @ Matrix.Translation(Vector((-gx, -gy, -gz)))
             elif sock in ("fist_r", "fist_l"):
                 # a closed fist generated as its own part (wave R1, Wenna): the body's open hand is cut away at rig time

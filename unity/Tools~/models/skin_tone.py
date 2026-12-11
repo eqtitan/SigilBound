@@ -1,39 +1,59 @@
-"""Evens a flushed patch of skin to the face's tone (regen-b, Aurex 2026-12-05: TRELLIS painted his neck and the underside of
-his jaw red-orange, hue ~14 and saturation ~0.63, against the face's hue ~20-27 and saturation ~0.3-0.45; the face pass keeps
-the model's broad colour, so the flush stayed). On the faces whose dominant bone is one of --bones (and below --ymax, bind pose,
-glTF y up), texels with hue under --hue-max and saturation over --sat-min take hue --hue and saturation --sat; their value
-(brightness) is kept, so shading and detail stay.
-    python skin_tone.py MODEL.glb ALBEDO.jpg [--bones neck_01,Head] [--ymax 1.64] [--hue-max 17] [--sat-min 0.5]
-                        [--hue 22] [--sat 0.4] [--out OUT.jpg]
+"""Evens flushed skin to the cheek's tone, smoothly (regen-b, Aurex 2026-12-05/10: TRELLIS painted his neck, jaw sides and the
+underside of his jaw red-orange; the face pass keeps the model's broad colour, so the flush stayed). The first version recoloured
+texels past a hue/saturation threshold and left hard patch edges beside the ones it skipped (review round 2); this one is a
+continuous curve: saturation over --sat is compressed toward it, hue under --hue is lifted toward it, brightness is kept.
+  - only faces whose dominant bone is one of --bones, above --ymin (bind pose, glTF: x left, y up, z forward)
+  - hair is spared by hue (fades out between hue 34 and 40), the mouth and eyes by position (--keep boxes, 1.5 cm fade)
+    python skin_tone.py MODEL.glb ALBEDO.jpg [--bones neck_01,Head] [--ymin 1.5] [--hue 30] [--sat 0.4]
+                        [--keep x0,x1,y0,y1]... [--out OUT.jpg]
 Run from unity/Tools~/models."""
-import argparse, colorsys, os, sys
+import argparse, os, sys
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "blenderforge"))
 import glb_io
 
 ap = argparse.ArgumentParser(); ap.add_argument("glb"); ap.add_argument("albedo")
-ap.add_argument("--bones", default="neck_01,Head"); ap.add_argument("--ymax", type=float, default=1.64)
-ap.add_argument("--hue-max", type=float, default=17); ap.add_argument("--sat-min", type=float, default=0.5)
-ap.add_argument("--hue", type=float, default=22); ap.add_argument("--sat", type=float, default=0.4); ap.add_argument("--out", default="")
+ap.add_argument("--bones", default="neck_01,Head"); ap.add_argument("--ymin", type=float, default=1.5)
+ap.add_argument("--hue", type=float, default=30); ap.add_argument("--sat", type=float, default=0.4)
+ap.add_argument("--keep", action="append", default=[], help="x0,x1,y0,y1 in metres, front of the head: left as painted (write --keep=-0.03,...)")
+ap.add_argument("--out", default="")
 a = ap.parse_args()
 h = glb_io.Hero(a.glb); V, F, UV = h.V, h.F, h.UV
-want = [h.jnames.index(b) for b in a.bones.split(",") if b in h.jnames]
 dom = h.J[np.arange(len(V)), h.W.argmax(1)]
-fdom = np.array([np.bincount(dom[f], minlength=max(dom) + 1).argmax() for f in F])
-sel = np.isin(fdom, want) & (V[F].mean(1)[:, 1] < a.ymax)
+want = [h.jnames.index(b) for b in a.bones.split(",") if b in h.jnames]
+isw = np.isin(dom, want)
+sel = (isw[F].sum(1) >= 2) & (V[F].mean(1)[:, 1] > a.ymin)
 im = np.asarray(Image.open(a.albedo).convert("RGB")).astype(np.float32) / 255.0; H, W = im.shape[:2]
-mask = Image.new("L", (W, H), 0); dr = ImageDraw.Draw(mask)
+pos = np.full((H, W, 3), np.nan, np.float32)   # every texel's bind-pose point
 for f in F[sel]:
-    dr.polygon([(UV[v, 0] * W, UV[v, 1] * H) for v in f], fill=255)
-m = np.asarray(mask) > 0
-mx = im.max(2); mn = im.min(2); sat = (mx - mn) / np.maximum(mx, 1e-6)
+    p = UV[f] * [W, H] - 0.5
+    x0, y0 = np.maximum(np.floor(p.min(0)).astype(int) - 1, 0); x1, y1 = np.minimum(np.ceil(p.max(0)).astype(int) + 1, [W - 1, H - 1])
+    if x1 < x0 or y1 < y0: continue
+    gx, gy = np.meshgrid(np.arange(x0, x1 + 1), np.arange(y0, y1 + 1))
+    (ax, ay), (bx, by), (cx, cy) = p
+    d = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy)
+    if abs(d) < 1e-9: continue
+    u = ((by - cy) * (gx - cx) + (cx - bx) * (gy - cy)) / d; v = ((cy - ay) * (gx - cx) + (ax - cx) * (gy - cy)) / d; w = 1 - u - v
+    ins = (u > -0.15) & (v > -0.15) & (w > -0.15)
+    q = u[..., None] * V[f[0]] + v[..., None] * V[f[1]] + w[..., None] * V[f[2]]
+    pos[gy[ins], gx[ins]] = q[ins]
+m = np.isfinite(pos[..., 0])
+mx = im.max(2); mn = im.min(2); d = np.maximum(mx - mn, 1e-6); S = (mx - mn) / np.maximum(mx, 1e-6)
 r, g, b = im[..., 0], im[..., 1], im[..., 2]
-hue = np.zeros_like(mx); d = np.maximum(mx - mn, 1e-6)
-hue = np.where(mx == r, ((g - b) / d) % 6, np.where(mx == g, (b - r) / d + 2, (r - g) / d + 4)) * 60
-bad = m & (hue < a.hue_max) & (sat > a.sat_min)
-ys, xs = np.where(bad)
-for y, x in zip(ys, xs):
-    im[y, x] = colorsys.hsv_to_rgb(a.hue / 360.0, a.sat, mx[y, x])
-Image.fromarray(np.clip(im * 255, 0, 255).astype(np.uint8)).save(a.out or a.albedo, quality=95)
-print(f"[tone] {os.path.basename(a.glb)}: {int(sel.sum())} faces, {int(bad.sum())} flushed texels to hue {a.hue:g} sat {a.sat:g}")
+hue = np.where(mx == r, (g - b) / d, np.where(mx == g, (b - r) / d + 2, (r - g) / d + 4)) * 60   # reds just under 360 come out negative
+ease = lambda t: np.clip(t, 0, 1) ** 2 * (3 - 2 * np.clip(t, 0, 1))
+wt = np.where(m, 1.0, 0.0) * ease((40 - hue) / 6) * ease((hue + 30) / 20)
+front = V[F[sel]].reshape(-1, 3)[:, 2].max() - 0.09
+for k in a.keep:
+    x0, x1, y0, y1 = (float(t) for t in k.split(","))
+    dist = np.hypot(np.maximum(np.maximum(x0 - pos[..., 0], pos[..., 0] - x1), 0), np.maximum(np.maximum(y0 - pos[..., 1], pos[..., 1] - y1), 0))
+    wt = np.where(m & (pos[..., 2] > front), wt * ease(dist / 0.015), wt)
+wt = np.nan_to_num(wt)
+S2 = np.where(S > a.sat, a.sat + (S - a.sat) * 0.12, S); hue2 = np.where(hue < a.hue, a.hue - (a.hue - hue) * 0.2, hue)
+S2 = S + (S2 - S) * wt; hue2 = hue + (hue2 - hue) * wt
+hh = (hue2 % 360) / 60; c = mx * S2; x = c * (1 - np.abs(hh % 2 - 1)); z = np.zeros_like(c); i = np.floor(hh).astype(int) % 6
+rgb = np.choose(i[..., None], [np.stack(t, 2) for t in ((c, x, z), (x, c, z), (z, c, x), (z, x, c), (x, z, c), (c, z, x))]) + (mx - c)[..., None]
+out = np.where((wt > 0.003)[..., None], rgb, im)
+Image.fromarray((np.clip(out, 0, 1) * 255).round().astype(np.uint8)).save(a.out or a.albedo, quality=95)
+print(f"[tone] {os.path.basename(a.glb)}: {int(sel.sum())} faces, {int((np.abs(out - im).max(2) > 0.02).sum())} texels eased toward hue {a.hue:g} sat {a.sat:g}")

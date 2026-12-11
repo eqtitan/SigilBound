@@ -33,7 +33,7 @@ W="$(wp "${2:-$(mktemp -d)}")"; mkdir -p "$W/p0" "$W/prep" "$W/rig" "$W/acc" "$W
 ( cd "$M" && node p0_part.mjs "$P/maelis_trident.glb" "$W/p0/maelis_trident.glb" --hero maelis --tris 1500 --tex 512 | grep '^P0' )
 bpy "$HERE/i3d_prep.py" "$W/p0/maelis_body.glb" maelis "$W/prep" | grep '^\[prep\]'
 bpy "$HERE/i3d_rig.py" --hero maelis --clean "$W/prep/maelis_clean.blend" --out "$W/rig" | grep '^\[i3d\]'
-bpy "$HERE/accessory_attach.py" "$W/rig/SB_Hero_maelis_HD.glb" "$W/acc" maelis "$W/p0/maelis_trident.glb:hand_l"   --size maelis_trident=2.10 --grip maelis_trident=0.56 --tris maelis_trident=1500   --skirt "$P/maelis_skirt_swatch.png" --skirt-top 0.99 --skirt-hem 0.58 --skirt-gap 0 --skirt-k 8 --skirt-j 3   --pauldrons "$P/maelis_skirt_swatch.png" --pauldron-rim 62,68,102 | grep '^\[acc\]'
+bpy "$HERE/accessory_attach.py" "$W/rig/SB_Hero_maelis_HD.glb" "$W/acc" maelis "$W/p0/maelis_trident.glb:hand_l"   --size maelis_trident=2.10 --grip maelis_trident=0.56 --aim maelis_trident=0,0 --tris maelis_trident=1500   --skirt "$P/maelis_skirt_swatch.png" --skirt-top 0.99 --skirt-hem 0.58 --skirt-gap 0 --skirt-k 8 --skirt-j 3   --pauldrons "$P/maelis_skirt_swatch.png" --pauldron-rim 62,68,102 | grep '^\[acc\]'
 cd "$M"
 node compress-hd.mjs "$W/acc" | tail -1
 ipy "$HERE/match_luma.py" "$W/acc/SB_Hero_maelis_HD_albedo.jpg" "$P/maelis_body_cut.png" --amount 0.8   # TRELLIS baked his armour near-black

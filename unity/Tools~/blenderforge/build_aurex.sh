@@ -7,8 +7,8 @@
 #      between the plates, short golden hair off the face; TRELLIS --simplify 0.9 --steps 25, L131) and on the golden longsword
 #   1b. subdivide_to.py: the body into the Legendary triangle band (simple subdivision, then decimate to 19.2k; L180)
 #   2. i3d_prep -> i3d_rig (BATCH["aurex"]: joints measured, head rigid)
-#   3. accessory_attach: the longsword in his right hand (portrait: sword in the right hand, held low), turned 45 deg outward
-#      (--tilt; review round 1: straight forward, the blade stood in front of his face in Idle_Talking_Loop)
+#   3. accessory_attach: the longsword in his right hand (portrait: sword in the right hand, held low), along his fist line (accessory_attach default, hero-solids 49bb5648; round 2 used --tilt 45)
+#      (review round 1: straight forward, the blade stood in front of his face in Idle_Talking_Loop)
 #   4. compress-hd, match_luma, lift_dark, lift_back, foot_weights, solid_check, tear_check (WORK_DIR/final); --install:
 #      heroes_hd, bake-maps, face rig, hd_materials, close-up face pass. After a model change: physics_classify.py.
 # Pythons: SB_BPY = a Python with bpy, or Blender itself (blender.exe, run as blender -b --python); SB_PY = a Python with
@@ -32,7 +32,7 @@ bpy "$HERE/subdivide_to.py" "$W/p0/aurex_body.glb" "$W/p0/aurex_body_sub.glb" --
 bpy "$HERE/i3d_prep.py" "$W/p0/aurex_body_sub.glb" aurex "$W/prep" | grep '^\[prep\]'
 bpy "$HERE/i3d_rig.py" --hero aurex --clean "$W/prep/aurex_clean.blend" --out "$W/rig" | grep '^\[i3d\]'
 bpy "$HERE/accessory_attach.py" "$W/rig/SB_Hero_aurex_HD.glb" "$W/acc" aurex "$W/p0/aurex_sword.glb:hand_r" \
-  --size aurex_sword=1.0 --grip aurex_sword=0.12 --tris aurex_sword=1000 --tilt aurex_sword=45 | grep '^\[acc\]'
+  --size aurex_sword=1.0 --grip aurex_sword=0.12 --tris aurex_sword=1000 | grep '^\[acc\]'
 cd "$M"
 node compress-hd.mjs "$W/acc" | tail -1
 ipy "$HERE/match_luma.py" "$W/acc/SB_Hero_aurex_HD_albedo.jpg" "$P/aurex_body_cut.png" --amount 0.8   # TRELLIS bakes cloth darker than its image (L171)
@@ -40,6 +40,7 @@ ipy "$HERE/lift_dark.py" "$W/acc/SB_Hero_aurex_HD_albedo.jpg"   # L104: no near-
 ipy "$HERE/lift_back.py" "$W/acc/SB_Hero_aurex_HD.glb" "$W/acc/SB_Hero_aurex_HD_albedo.jpg" --gain 1.35   # the invented back is darker than the front
 cp "$W/acc/SB_Hero_aurex_HD_albedo.jpg" "$W/final/"
 node foot_weights.mjs "$W/acc/SB_Hero_aurex_HD.glb" "$W/final/SB_Hero_aurex_HD.glb" | tail -1
+ipy "$HERE/smooth_patch.py" "$W/final/SB_Hero_aurex_HD.glb" "$W/final/SB_Hero_aurex_HD.glb" --box=-0.12,-0.045,1.65,1.74,0.01,0.13   # his right sideburn ended in a square step
 node solid_check.mjs "$W/final/SB_Hero_aurex_HD.glb" | cut -c1-80
 node tear_check.mjs "$W/final/SB_Hero_aurex_HD.glb" | grep TEAR || true   # judged against the OLD model's line until --write-baseline
 echo "built $W/final/SB_Hero_aurex_HD.glb"
@@ -57,9 +58,15 @@ if [ "${3:-}" = "--install" ]; then   # into the game: heroes_hd, q82 albedo, AO
   node project_paint.mjs render aurex "$V" face=0,0,0,1.70,0.03,0.15 --albedo "$V/base.jpg" > /dev/null
   node project_paint.mjs bake aurex "$V" "face=$C/face_paint.png@3@Head,neck_01@80" --radius 16 --size 2048 --albedo "$V/base.jpg" | tail -1
   cp "$V/SB_Hero_aurex_HD_albedo.jpg" heroes_hd/SB_Hero_aurex_HD_albedo.jpg
-  # his neck and jaw underside came out flushed red-orange (review round 1): those texels take the face's skin hue and
-  # saturation, keeping their brightness
-  ipy skin_tone.py heroes_hd/SB_Hero_aurex_HD.glb heroes_hd/SB_Hero_aurex_HD_albedo.jpg --bones neck_01,Head,spine_03 --hue-max 21 --sat-min 0.33 --hue 23 --sat 0.36 | tail -1
+  # his neck and jaw came out flushed red-orange: skin eased to the cheek's tone on a smooth curve, mouth and eyes kept
+  ipy skin_tone.py heroes_hd/SB_Hero_aurex_HD.glb heroes_hd/SB_Hero_aurex_HD_albedo.jpg --keep=-0.032,0.032,1.625,1.655 --keep=-0.05,0.05,1.705,1.74 | tail -1
+  # the portrait's sun face on the breastplate (TRELLIS made a blurred winged crest): closeup/chest_paint.png is this chest
+  # render with the crest cleared and the sun and trim point of his own concept image placed on it (no generation);
+  # hue=360: the gold replaces white plate (L197)
+  E="$W/chest"; mkdir -p "$E"; cp heroes_hd/SB_Hero_aurex_HD_albedo.jpg "$E/base.jpg"
+  node project_paint.mjs render aurex "$E" chest=0,0,0,1.35,0.05,0.28 --albedo "$E/base.jpg" > /dev/null
+  node project_paint.mjs bake aurex "$E" "chest=$C/chest_paint.png@3@spine_03,spine_02,spine_01@240@hue=360" --radius 16 --size 2048 --albedo "$E/base.jpg" | tail -1
+  cp "$E/SB_Hero_aurex_HD_albedo.jpg" heroes_hd/SB_Hero_aurex_HD_albedo.jpg
   ipy compress-textures.py heroes_hd | tail -1
   node solid_check.mjs aurex | tail -1
 fi

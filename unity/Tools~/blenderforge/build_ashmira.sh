@@ -35,7 +35,7 @@ bpy "$HERE/i3d_rig.py" --hero ashmira --clean "$W/prep/ashmira_clean.blend" --ou
 cp "$P/cape2/ashmira_cape2.glb" "$W/ashmira_cape.glb"   # the item keeps the key ashmira_cape
 bpy "$HERE/accessory_attach.py" "$W/rig/SB_Hero_ashmira_HD.glb" "$W/acc" ashmira \
   "$W/ashmira_cape.glb:back:chain" "$P/ashmira_pomegranate.glb:hand_r:form1" "$P/ashmira_blade.glb:hand_r:form2" \
-  --size ashmira_pomegranate=0.14 --grip ashmira_pomegranate=0.5 --size ashmira_blade=0.62 --grip ashmira_blade=0.12 \
+  --size ashmira_pomegranate=0.14 --grip ashmira_pomegranate=0.5 --aim ashmira_pomegranate=0,0 --aim ashmira_blade=0,0 --size ashmira_blade=0.62 --grip ashmira_blade=0.12 \
   --tris ashmira_pomegranate=1000 --tris ashmira_blade=1800 --hem 0.25 --yoke-seat --yoke-wide 1.5 \
   --planar "ashmira_cape=$P/cape2/ashmira_cape2_cut.png" | grep '^\[acc\]'
 cd "$HERE/../models"
