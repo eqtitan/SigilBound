@@ -26,3 +26,6 @@ node compress-hd.mjs "$W/final" | tail -1
 node solid_check.mjs "$W/final/$H.glb" | cut -c1-80
 node tear_check.mjs "$W/final/$H.glb" | grep TEAR || true
 echo "built $W/final/$H.glb"
+# After bake-maps.mjs obrecht: the bind-pose AO paints each stone's sunk-in surfaces black, which show once he moves as black
+# shoulder slabs, open shin rings and open cuffs (real build 48857772484):
+#   python ao_floor.py ../models/heroes_hd/SB_Hero_obrecht_HD_ao.jpg 150

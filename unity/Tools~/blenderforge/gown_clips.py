@@ -5,7 +5,8 @@ stepped out through the front of Morwenna's gown. No spring setting or collider 
 leg capsules and a 40-degree swing limit left the kick outside). Capped legs take shorter steps, which a floor-length gown
 hides; hips, spine, arms and timing stay the source clip's (so an ultimate's impact time does not move).
 Each copy is APPENDED to ubc_anims.glb (new output data for the capped bones, every other channel shares the source clip's
-data), so no other clip changes by a byte. After the clip file is rebuilt or merged, run this again (it skips copies that exist).
+data), so no other clip changes by a byte. After the clip file is rebuilt or merged, run this again. A copy that exists gets its
+capped channels rewritten in place from the source and the caps below (same byte count), so a cap change needs no new copy.
 Digitigrade heroes (meta_l/meta_r bones; i3d_legs.py) carry their own baked leg clip for every shared clip. None of them
 wears a gown, so each gets its baked leg clip of the source under the copy's name (same length, same keys, shared data).
     python gown_clips.py [CLIPS.glb] [HEROES_HD_DIR]
@@ -15,8 +16,14 @@ import os, sys, numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); import glb_io as G
 JOBS = [
     # source clip, gown copy, {bone: cap in degrees}
-    ("Walk_Formal_Loop", "Walk_Gown_Loop", {"thigh_l": 12, "thigh_r": 12, "calf_l": 20, "calf_r": 20}),
+    # caps 12/20 still let the trailing heel lift out behind the back hem in 1 of 6 frames (real build 48857772484, Juno and
+    # Morwenna Run); 9/10 keeps the heel down
+    ("Walk_Formal_Loop", "Walk_Gown_Loop", {"thigh_l": 9, "thigh_r": 9, "calf_l": 10, "calf_r": 10}),
     ("Ult_Channel", "Ult_Channel_Gown", {"thigh_l": 9, "thigh_r": 9, "calf_l": 12, "calf_r": 12}),
+    # Juno (real build 48857772484): the thrust's lunge pushed her back boot through the coat's back panel (frame 5), and the
+    # death's kicked leg went through the panel and up out of it (frames 0-3)
+    ("Spear_Thrust", "Spear_Thrust_Gown", {"thigh_l": 12, "thigh_r": 12, "calf_l": 12, "calf_r": 12}),
+    ("Death01", "Death01_Gown", {"thigh_l": 15, "thigh_r": 15, "calf_l": 15, "calf_r": 15}),
 ]
 a = sys.argv[1:]; f = a[0] if a else os.path.join(HERE, "..", "models", "ubc_anims.glb")
 hd = a[1] if len(a) > 1 else os.path.join(os.path.dirname(os.path.abspath(f)), "heroes_hd")
@@ -24,15 +31,15 @@ j, b = G.load(f); b = bytearray(b)
 names = [n.get("name", "") for n in j["nodes"]]
 added = 0
 for SRC, NEW, CAPS in JOBS:
-    if any(an["name"] == NEW for an in j["animations"]): print(f"[gown_clips] {NEW} is already there"); continue
     src = next(an for an in j["animations"] if an["name"] == SRC)
-    an = {"name": NEW, "channels": [{"sampler": c["sampler"], "target": dict(c["target"])} for c in src["channels"]],
-          "samplers": [dict(s) for s in src["samplers"]]}
-    for c in an["channels"]:
+    have = next((an for an in j["animations"] if an["name"] == NEW), None)
+    an = have or {"name": NEW, "channels": [{"sampler": c["sampler"], "target": dict(c["target"])} for c in src["channels"]],
+                  "samplers": [dict(s) for s in src["samplers"]]}
+    for ci, c in enumerate(an["channels"]):
         nm = names[c["target"]["node"]]
         if c["target"]["path"] != "rotation" or nm not in CAPS: continue
         lim, worst = CAPS[nm], 0.0
-        s = an["samplers"][c["sampler"]]; Q = G.acc(j, b, s["output"]).astype(float)
+        s = an["samplers"][c["sampler"]]; Q = G.acc(j, b, src["samplers"][src["channels"][ci]["sampler"]]["output"]).astype(float)
         r0 = np.array(j["nodes"][c["target"]["node"]].get("rotation", [0, 0, 0, 1]), float)
         out = []
         for q in Q:
@@ -44,16 +51,21 @@ for SRC, NEW, CAPS in JOBS:
                 d = np.r_[ax * np.sin(h), np.cos(h)]
             out.append(G.qmul(r0, d))
         out = np.asarray(out, np.float32)
+        if have:                                                      # rewrite the copy's own capped data in place
+            ac = j["accessors"][s["output"]]; bv = j["bufferViews"][ac["bufferView"]]
+            o = bv.get("byteOffset", 0) + ac.get("byteOffset", 0); b[o:o + out.nbytes] = out.tobytes()
+            print(f"[gown_clips] {NEW} {nm}: recapped at {lim} degrees ({SRC} reaches {worst:.0f})"); continue
         while len(b) % 4: b.append(0)                                 # new data at the end of the buffer, its own view and accessor
         off = len(b); b += out.tobytes()
         j["bufferViews"].append({"buffer": 0, "byteOffset": off, "byteLength": out.nbytes})
         j["accessors"].append({"bufferView": len(j["bufferViews"]) - 1, "componentType": 5126, "count": len(out), "type": "VEC4"})
         s["output"] = len(j["accessors"]) - 1
         print(f"[gown_clips] {NEW} {nm}: capped at {lim} degrees ({SRC} reaches {worst:.0f})")
-    j["animations"].append(an); added += 1
+    if not have: j["animations"].append(an)
+    added += 1
 j["buffers"][0]["byteLength"] = len(b)
 if added: G.save(f, j, b)
-print(f"[gown_clips] {added} added, {len(j['animations'])} clips in {os.path.basename(f)}")
+print(f"[gown_clips] {added} written, {len(j['animations'])} clips in {os.path.basename(f)}")
 
 # digitigrade heroes: their baked leg clip of each source under the copy's name (they never play the gown copies)
 import glob

@@ -208,3 +208,10 @@ result, an owner preference) to the sections below with the date and branch. Kee
 - A closed floor-length gown: run with `Walk_Gown_Loop`, and give a lunging ultimate its gown copy (`blenderforge/gown_clips.py` appends capped-leg copies; rerun it after the clip file is rebuilt). Springs and colliders cannot catch an 85-degree knee.
 - Dark seams on a generated model: render it with a flat grey texture first. Shape shading vs paint decides the fix. Black gutter between UV islands bleeds: `uv_pad.py` before any repaint.
 - A clip that lays a hero down (Death01, Defeat_Slump): measure each bone's depth with the ground clamp emulated (lift by the lowest trunk/head/arm collider). Props: clip-scoped `FallTurn`s on hand_r. A body wider than its colliders: `RigProfiles.LegacyGroundPad`.
+
+## 2026-12-11 Maps beyond albedo; gown copies by override (L269)
+- A dark patch that survives an albedo fix lives in another map. motion_strip shows albedo only; render AO and normal-lit
+  views on the mesh (a flat per-face painter in Python is enough) before painting again.
+- Solid-piece heroes bake near-black AO where stones sink into each other in the bind pose; blenderforge/ao_floor.py lifts it.
+- gown_clips.py now rewrites an existing copy's caps in place, and ClipOverride takes Death, so a gowned hero can get
+  Spear_Thrust_Gown / Death01_Gown (Juno) without touching the shared clip.

@@ -2720,3 +2720,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: a new clip that lays a hero down gets the same per-bone depth check as Death01, with props and the clamp emulated.
 - Related: L263, L046, L065, L241
 - Evidence: unity/Assets/Sigilbound/Core/Rig/FallPose.cs; unity/Assets/Sigilbound/Core/Rig/RigProfiles.cs; unity/Assets/Sigilbound/Client/BodyPhysics.cs
+
+## L269 - A dark patch that survives an albedo fix is in another map: the offline render showed albedo only
+- Status: open
+- Systems: hero-models, tooling
+- Symptom: in real build 48857772484 Obrecht's black shoulder slabs and bands were unchanged after two albedo fixes (uv_pad, tex_fix), and the reviewer also saw "open rings" round his shins, a "see-through" upper arm and "open cuffs" in the slump. Morwenna's dark oval on her upper arm survived an albedo repaint the same way. motion_strip showed none of it.
+- Cause: motion_strip draws albedo with back faces culled. The game also multiplies a baked AO map (bake-maps.mjs, bind pose) and a normal map. Obrecht's limb stones sink their cupped ends and shoulder tops into their neighbours in the bind pose, so 21% of his AO texels baked near black (5th percentile 15 of 255; Odo's is 92). When he moves, those surfaces show as black slabs and holes. The mesh has no open edges. Regen-a's Ilsabet cause (L264, back faces lit as facing away) was checked and ruled out: neither hero is two-sided, and the shipped mesh, LOD1 and weld have no normals against their winding on these patches. Morwenna's oval is not in her albedo, AO, normal or mask map, the mesh, LOD1 or the face morphs; its cause is still unknown.
+- Fix: (Obrecht only; Morwenna's oval stays open) blenderforge/ao_floor.py lifts Obrecht's AO to a floor of 150 (build_obrecht.sh notes it after bake-maps). Not yet confirmed in a real build.
+- Prevention: when a dark patch survives an albedo fix, render each map the shader multiplies (AO, normal-lit, mask) on the mesh before painting again. For a hero built from solid pieces, check the AO percentiles after bake-maps; a 5th percentile under about 60 means sunk-in surfaces baked black.
+- Related: L264, L267, L075, L004
+- Evidence: unity/Tools~/blenderforge/ao_floor.py; heroes_hd/SB_Hero_obrecht_HD_ao.jpg; real build 48857772484 Idle_Loop front 0, Sword_Attack 2, Sword_Idle, Defeat_Slump 4-5
