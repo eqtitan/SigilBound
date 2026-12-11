@@ -77,5 +77,6 @@ if [ "${3:-}" = "--install" ]; then   # into the game: heroes_hd, q82 albedo, AO
   ipy part_tone.py heroes_hd/SB_Hero_aurex_HD.glb heroes_hd/SB_Hero_aurex_HD_albedo.jpg --bones "." --box=-0.2,0.2,1.42,1.615,-0.3,0.0 --hue 0,39 --minsat 0.1 --to 172,170,178 --feather 4 | tail -1   # what is left of it behind the collar
   ipy compress-textures.py heroes_hd | tail -1
   node forearm_twist.mjs aurex | tail -1   # last: without twist bones Sword_Attack wrings the plate below his elbow to a third
+  node floor_ring.mjs aurex | tail -1   # the halo on its own bone: it lies flat on the floor when he does (Core/Rig/FloorRing.cs)
   node solid_check.mjs aurex | tail -1
 fi

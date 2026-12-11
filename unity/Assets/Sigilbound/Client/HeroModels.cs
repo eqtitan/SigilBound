@@ -1432,6 +1432,7 @@ namespace Sigilbound.Client
             var bodyPhys = root.GetComponent<BodyPhysics>();
             if (bodyPhys == null) { bodyPhys = root.AddComponent<BodyPhysics>(); bodyPhys.Init(holder, RigProfiles.Legacy(profileId)); }
             if (SpringBones.Needed(holder)) root.AddComponent<SpringBones>().Init(holder, id, bodyPhys);
+            if (FloorRingPose.Needed(holder)) root.AddComponent<FloorRingPose>().Init(holder);   // a halo lies flat on the floor when its hero does (Aurex)
             if (Companion.Needed(holder)) root.AddComponent<Companion>().Init(holder);   // a companion in the GLB (Gloam's Wisp)
             if (titan)
             {

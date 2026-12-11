@@ -51,6 +51,25 @@ static class SpringTests
 
     public static void Run(Action<bool, string> check)
     {
+        // a halo worn behind the head lies flat on the floor when its hero does (Core/Rig/FloorRing.cs; Aurex, run 48807273335)
+        {
+            var stand = FloorRing.Place(new SVec(0, 1.8f, -0.26f), new SVec(0, 0, 1), 0.54f);
+            check(stand.c.Y == 1.8f && stand.n.Z == 1f, "floor ring: a standing hero's halo is left alone");
+            var fall = FloorRing.Place(new SVec(0, 0.005f, -1.4f), new SVec(0.36f, 0.933f, 0f).Normalized, 0.54f);
+            float rim = fall.c.Y - 0.54f * (float)Math.Sqrt(Math.Max(0f, 1f - fall.n.Y * fall.n.Y));
+            check(rim > 0f && fall.n.Y > 0.99f && Math.Abs(fall.n.Length - 1f) < 1e-3f, "floor ring: lying down, the ring is flat and its rim stays above the floor");
+            bool ok = true; float last = -1f;
+            for (int i = 0; i <= 100; i++)
+            {
+                float lean = i * 0.0157f, y = 1.8f - 1.79f * i / 100f;   // falling on his back: the ring tips over as it comes down
+                var q = FloorRing.Place(new SVec(0, y, 0), new SVec(0, (float)Math.Sin(lean), (float)Math.Cos(lean)), 0.54f);
+                ok &= q.c.Y - 0.54f * (float)Math.Sqrt(Math.Max(0f, 1f - q.n.Y * q.n.Y)) > 0f && (last < 0f || Math.Abs(q.n.Y - last) < 0.08f); last = q.n.Y;
+            }
+            check(ok, "floor ring: through a whole fall the rim never goes under the floor and the ring never jumps");
+            string home = AppContext.BaseDirectory; while (home != null && !Directory.Exists(Path.Combine(home, "Assets", "Sigilbound"))) home = Path.GetDirectoryName(home);
+            var hm = File.ReadAllText(Path.Combine(home ?? "", "Assets", "Sigilbound", "Client", "HeroModels.cs"));
+            check(hm.Contains("if (FloorRingPose.Needed(holder))"), "floor ring: HeroModels gives the rule to a model with the ring bone");
+        }
         // 1. parity with the preview solver (scratchpad ctd/tools/springsim.py -> fixtures/spring_parity.json; the floor
         //    case - a cape-like sheet falling onto its back with FloorBand, MaxAngle, a torso and the ground, L043 -
         //    scratchpad capes_death/tools/mkfixture_floor.py -> fixtures/spring_parity_floor.json)
