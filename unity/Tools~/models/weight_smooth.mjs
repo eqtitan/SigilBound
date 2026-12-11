@@ -13,6 +13,19 @@
 // spine bone nearest in height (pelvis, spine_01..03), and the smoothing never brings a chain bone back. For a cloak that
 // bone heat tied to the tail (Vorgrim's cloak hung on tail_01 and tail_06: it tore into flat boards when the Roll swung
 // the tail root and the tail spring moved the tip, run 48857615682).
+// Optional `also` with `detach`: bone-name prefixes (e.g. spine_02, spine_03, clavicle); a chain vertex that carries any of them is
+// cloth, not the chain, and leaves the chain wherever it is (the cloak over Vorgrim's tail root, 2026-12-11).
+// Optional `limbs: true` (an op of its own, whole mesh unless boxed): each vertex keeps only the bones of its own limb chain and
+// the trunk (pelvis, spine, neck, head): a vertex led by an arm, leg or spring chain loses the other limbs' weights; a vertex led
+// by the trunk keeps only the roots (clavicle/upperarm, thigh, chain joints 0-1) of its strongest limb. Legs keep the other thigh
+// (the crotch). The changed vertices are then smoothed `iters` times among their own allowed bones (soft joints). For bone
+// heat that tied a hip to the hand and a hand to the thigh (Vorgrim's roll, run 48879182400). `limbs: "arms"` touches only the
+// arm <-> leg cross weights: a vertex with both loses the weaker side, faded by how one-sided it is (none at 50/50, all once one
+// side leads by `lead` = 0.5 of the two), so the change is smooth over the mesh; everything else is left alone. The full mode
+// made Vorgrim's run and kneel worse (his cloak hem and crotch need their leg mix); a hard cut by the larger weight or by bind
+// distance split the hand-thigh blend of his held sword into a rod and tore the mesh at the cut line.
+// Optional `only: "sb_30"` (an op of its own): smooth the chain's own vertices (all weight on the chain) among themselves, so
+// the segments blend instead of stepping at each joint.
 // (glTF metres: +x = the hero's left, +y up, +z front; `exclude` entries match bone-name prefixes).
 // Usage: node weight_smooth.mjs HERO [IN.glb] [OUT.glb]   (default: heroes_hd/SB_Hero_<HERO>_HD.glb in place)
 // Not idempotent: run it once per hero on the committed GLB (a second run smooths further).
@@ -67,6 +80,57 @@ async function smooth(hero, inp, out) {
       if ([...wt[i].keys()].some((j) => exBone.has(j))) continue;
       mix.set(i, m);
     }
+    if (op.limbs) {
+      const grp = jn.map((n) => (/^sb_/.test(n) ? n.replace(/_\d+$/, "") : /^(thigh|calf|foot|ball)_/.test(n) ? "leg" + n.slice(-1) : /^(clavicle|upperarm|lowerarm|hand|index|middle|pinky|ring|thumb)_/.test(n) ? "arm" + n.slice(-1) : "trunk"));
+      const isRoot = jn.map((n) => /^(clavicle|upperarm|thigh)_/.test(n) || /^sb_.*_[01]$/.test(n));
+      const allowed = new Map(); let changed = 0;
+      for (const i of [...mix.keys()]) {
+        const g = new Map(); for (const [j, w] of wt[i]) g.set(grp[j], (g.get(grp[j]) || 0) + w);
+        const d = [...g.entries()].sort((a, c) => c[1] - a[1])[0][0];
+        let ok;
+        const arm = (j) => grp[j].startsWith("arm");
+        if (op.limbs === "arms") {
+          // only arm <-> leg/trunk cross weights: an arm-led vertex keeps its own arm and the trunk; any other vertex drops arm
+          // bones, except a trunk-led one keeps the shoulder roots (clavicle, upperarm)
+          const armW = [...wt[i]].reduce((q, [j, w]) => q + (arm(j) ? w : 0), 0), legW = [...wt[i]].reduce((q, [j, w]) => q + (grp[j].startsWith("leg") ? w : 0), 0);
+          if (armW < 0.02 || legW < 0.02) { mix.delete(i); continue; }
+          // the weaker side fades out by how one-sided the vertex is: none at 50/50 (a blade held down along the thigh keeps its
+          // blend - a hard cut there split Vorgrim's sword into a rod), all of it once one side leads by `lead` (0.5) of the two
+          const f = Math.min(1, Math.abs(armW - legW) / (armW + legW) / (op.lead ?? 0.5)), drop = armW >= legW ? (j) => grp[j].startsWith("leg") : arm;
+          const r = new Map(); for (const [j, w] of wt[i]) r.set(j, drop(j) ? w * (1 - f) : w);
+          let sm = 0; for (const v of r.values()) sm += v; for (const [j, w] of r) r.set(j, w / sm);
+          wt[i] = r; allowed.set(i, f >= 1 ? (j) => !drop(j) : () => true); changed++; continue;
+        } else if (d !== "trunk") ok = (j) => grp[j] === d || grp[j] === "trunk" || (d.startsWith("leg") && jn[j].startsWith("thigh_"));
+        else { const s2 = [...g.entries()].filter(([k]) => k !== "trunk").sort((a, c) => c[1] - a[1])[0]; ok = (j) => grp[j] === "trunk" || (s2 && grp[j] === s2[0] && isRoot[j]); }
+        let lost = 0; const r = new Map(); for (const [j, w] of wt[i]) { if (ok(j)) r.set(j, w); else lost += w; }
+        if (lost < 1e-3 || r.size === 0) { mix.delete(i); continue; }
+        let sm = 0; for (const v of r.values()) sm += v; for (const [j, w] of r) r.set(j, w / sm);
+        wt[i] = r; allowed.set(i, ok); changed++;
+      }
+      for (let it = 0; it < (op.iters ?? 3); it++) {
+        const next = new Map();
+        for (const [i] of mix) { const ok = allowed.get(i), acc = new Map(wt[i]); let n = 1;
+          for (const q of nb.get(i) || []) { n++; for (const [j, w] of wt[q]) if (ok(j)) acc.set(j, (acc.get(j) || 0) + w); }
+          let sm = 0; for (const v of acc.values()) sm += v; const r = new Map(); for (const [j, w] of acc) r.set(j, w / sm); next.set(i, r); }
+        for (const [i, r] of next) wt[i] = r;
+      }
+      console.log(`[weight_smooth] ${hero}: ${changed} vertices kept to their own limb chain, smoothed ${op.iters ?? 3}x${op.note ? " (" + op.note + ")" : ""}`);
+      continue;
+    }
+    if (op.only) {
+      const ch = new Set(jn.map((n, j) => (n.startsWith(op.only + "_") ? j : -1)).filter((j) => j >= 0));
+      const own = (i) => { let s = 0; for (const [j, w] of wt[i]) if (ch.has(j)) s += w; return s >= 0.95; };
+      const sel = [...mix.keys()].filter(own); const ss = new Set(sel);
+      for (let it = 0; it < (op.iters ?? 3); it++) {
+        const next = new Map();
+        for (const i of sel) { const acc = new Map(wt[i]); let n = 1;
+          for (const q of nb.get(i) || []) { if (!ss.has(q)) continue; n++; for (const [j, w] of wt[q]) acc.set(j, (acc.get(j) || 0) + w); }
+          const r = new Map(); for (const [j, w] of acc) r.set(j, w / n); next.set(i, r); }
+        for (const [i, r] of next) wt[i] = r;
+      }
+      console.log(`[weight_smooth] ${hero}: ${sel.length} ${op.only} vertices blended along the chain ${op.iters ?? 3}x`);
+      continue;
+    }
     const detF = new Map();
     const det = op.detach ? new Set(jn.map((n, j) => (n.startsWith(op.detach + "_") ? j : -1)).filter((j) => j >= 0)) : new Set();
     if (det.size) {
@@ -77,7 +141,8 @@ async function smooth(hero, inp, out) {
       const spine = ["pelvis", "spine_01", "spine_02", "spine_03"].map((n) => jn.indexOf(n)).filter((j) => j >= 0);
       let moved = 0;
       for (const i of [...mix.keys()]) {
-        const f = Math.min(1, (segd([pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]]) - (op.tube ?? 0.2)) / (op.band ?? 0.1));
+        const cloth = (op.also || []).length && [...wt[i]].some(([j, w]) => w >= 0.05 && op.also.some((p) => jn[j].startsWith(p)));
+        const f = cloth ? 1 : Math.min(1, (segd([pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]]) - (op.tube ?? 0.2)) / (op.band ?? 0.1));
         if (f <= 0) { mix.delete(i); continue; }
         let share = 0; for (const j of det) share += (wt[i].get(j) || 0) * f;
         if (share <= 0) { mix.delete(i); continue; }   // only the moved vertices are smoothed

@@ -61,6 +61,14 @@ spine bone nearest in height, then smooths them 30 times without bringing a tail
 every clip (Roll peak 7281 to 1767 cm2, Death01 12191 to 4346, Defeat_Slump 1986 to 1301, Sword_Attack 3478 to 2488). Check any
 chained hero's cloth for weights on the chain: a spring bone should move only its own part.
 
+**Cross-limb weights, faded (`limbs: "arms"`, `also`, `only`, 2026-12-11).** The roll still tore after the detach (real build
+48879182400): the cloak over the tail root was still on the tail, hip vertices were on the right hand and hand vertices on the thigh.
+`also` takes the cloak (any chain vertex that carries spine_02, spine_03 or a clavicle) off the chain wherever it is; `limbs: "arms"`
+fades the weaker of arm and leg out of every vertex that has both, by how one-sided it is (a hard cut split the sword held along his
+thigh into a rod, L244); `only: "sb_30"` blends the tail's own segments so they do not step at each joint. Offline every clip is less torn
+than before (Roll 1932 to 1825 cm2 peak, Sword_Attack 2587 to 1820, Ult_Overhead 2498 to 1324). Left: the sword itself is weighted half
+to the thigh, so it bends with the leg; the fix is to split it off and bind it rigid to the hand.
+
 Open, small: when Talvo lies on his back (Death01), a spike near his tail tip looks like a loose chip, because its base is just under the
 floor. It is the tail's height on the floor and its mesh, not `LieGravity`; barely visible at battle distance (review of run 48812711914).
 

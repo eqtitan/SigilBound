@@ -9,7 +9,8 @@
     "drop": ["thigh_r", "pelvis"], "exclude": ["lowerarm", "hand", "Head", "neck"] }
  ],
  "vorgrim": [
-  { "note": "cloak off the tail chain: bone heat tied it to tail_01 and tail_06, and it tore into flat boards in the Roll (gear physics, run 48857615682)",
-    "detach": "sb_30", "tube": 0.10, "band": 0.20, "tip": 0.3, "iters": 30 }
+  {"note": "hand off the thigh and hip off the hand, faded (bone heat; the roll and the attack)", "limbs": "arms", "iters": 3},
+  {"note": "cloak off the tail chain, the cloak over the tail root too (the roll)", "detach": "sb_30", "tube": 0.1, "band": 0.2, "tip": 0.3, "iters": 30, "also": ["spine_02", "spine_03", "clavicle"]},
+  {"note": "tail segments blended, not stepped", "only": "sb_30", "iters": 3}
  ]
 }
