@@ -8,10 +8,6 @@
 ## 2026-12-11 | Fallen heroes stay on the ground
 fix: Heroes who sank through the floor when they died now lie on it: Lune, Wenna, Brega, Fennick, Nell, Hartwin, Nettle, Astrid and 13 more.
 
-## 2026-12-10 | Weapons at rest when a hero falls
-fix: Staffs, bows, tridents, maces and swords lie on the ground beside a fallen hero instead of sinking through the floor or pointing at the sky.
-fix: Forearm shields lie flat when Brega, Lucan, Aurelia, Silas or Skarn Stormbearer falls.
-new: Wynn's falcon takes flight when he goes down.
 ## 2026-12-11 | Clearer shards and enemy signs
 change: Worn, Mystic and Radiant shards look different, not only in colour: Mystic carries a diamond mark and Radiant a sparkle.
 new: When you spend shards, their chip flashes and the amount you spent drops away under it.
@@ -104,6 +100,10 @@ new: Hunt Sigils stand in for heroes when you rank up the featured hero, and a H
 new: Short of 7 login days? A hero of the same element joins you instead, and you keep every Muster reward. Featured heroes always stay in the summon pools.
 new: Find the Hunt under Events in Modes. Your daily login counts a Muster day by itself.
 
+## 2026-12-10 | Weapons at rest when a hero falls
+fix: Staffs, bows, tridents, maces and swords lie on the ground beside a fallen hero instead of sinking through the floor or pointing at the sky.
+fix: Forearm shields lie flat when Brega, Lucan, Aurelia, Silas or Skarn Stormbearer falls.
+new: Wynn's falcon takes flight when he goes down.
 ## 2026-12-05 | Home and battle polish
 fix: Daily quest buttons keep their painted frame: gold to claim, darker while in progress, dimmed with a check once done. The list scrolls instead of cutting off the last quest.
 fix: "Resets in" and "Tomorrow in" now count down to the real daily reset, like "5h 12m".
