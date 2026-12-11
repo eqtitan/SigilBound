@@ -76,7 +76,8 @@ its own direction, than any leg. Recipe: 8 Skirt chains in a full ring; `ring_bl
 back seam is not blended otherwise and splits); Stiffness 2.6, Drag 0.6, Gravity 1, JointRadius 0.025, MaxAngle 50, HoldThighR 0.13,
 HoldCalfR 0.13 (Kaelith, three joints a chain: 0.14 / 0.13. The real calf or boot is 9-11 cm, not the 5-6 cm of the colliders, and the
 cloth between two joints dips 2-3 cm; at 0.10 / 0.11 the knee showed for four frames as she dropped to kneel), Inertia 0.5, no
-FloorBand (the hold lays the hem on the floor itself). Check the kneel drop frame by frame, not every few frames.
+FloorBand (the hold lays the hem on the floor itself). Check the kneel drop frame by frame, not every few frames. As she goes down
+the gown closes round her legs by itself; judge Death01 (on her back, one leg kicked up) from both battle sides, not only the end pose.
 
 ## 4. Budgets per quality tier
 

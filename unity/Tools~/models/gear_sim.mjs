@@ -138,8 +138,8 @@ export class Solver {
     const c0 = this.chainOf[i], n0 = this.out[c0]; if (!n0) return next; const ai = this.anchor[this.rootOf[c0]]; let n = qrot(aRot[ai], n0);
     const { o, u, caps } = this.legs; n = nrm(sub(n, mul(u, dot(n, u)))); const h0 = dot(sub(next, o), u); let need;
     if (this.half === undefined) { const A = this.out.filter(Boolean).map((q) => Math.atan2(q[0], q[2])).sort((x, y) => x - y); let g = 0; A.forEach((x, k) => { g = Math.max(g, (k ? x - A[k - 1] : x + 2 * Math.PI - A[A.length - 1])); }); this.half = Math.min(0.7, g / 2); }
-    const half = this.half, ch = Math.cos(half), win = L * 0.5; const lie = 0.6 + 0.4 * Math.max(0, Math.min(1, (Math.abs(u[1]) - 0.2) / 0.4));   // the margin is for fast legs: once she lies the cloth rests on them
-    const clear = (h) => { let need = -1e9; for (const c of caps) { const R = (c.R + this.rig.JointRadius) * lie, a = dot(sub(c.A, o), u), b = dot(sub(c.B, o), u); const lo = h - Math.max(c.R, win), hi = h + Math.max(c.R, win); const far = Math.max(0, lo - Math.max(a, b), Math.min(a, b) - hi) * 2; if (far > 0.5) continue;   // past the leg's end the hold fades, it does not switch
+    const half = this.half, ch = Math.cos(half), win = L * 0.5; const stand = Math.max(0, Math.min(1, (-u[1] - 0.2) / 0.4)), lies = [0.8 + 0.2 * stand, 0.35 + 0.65 * stand];   // 1 = legs under her, 0 = lying or kicked up. The margin is for fast legs: once she lies the cloth rests on them, close at the shins, with room for the hips at the thighs
+    const clear = (h) => { let need = -1e9; for (let ci = 0; ci < caps.length; ci++) { const c = caps[ci], R = (c.R + this.rig.JointRadius) * lies[ci % 2], a = dot(sub(c.A, o), u), b = dot(sub(c.B, o), u); const lo = h - Math.max(c.R, win), hi = h + Math.max(c.R, win); const far = Math.max(0, lo - Math.max(a, b), Math.min(a, b) - hi) * 2; if (far > 0.5) continue;   // past the leg's end the hold fades, it does not switch
       for (const z of [lo, hi]) { let t = Math.abs(b - a) < 1e-6 ? (z === lo ? 0 : 1) : (z - a) / (b - a); t = Math.max(0, Math.min(1, t)); let q = sub(add(c.A, mul(sub(c.B, c.A), t)), o); q = sub(q, mul(u, dot(q, u)));
         const r = len(q), d = dot(q, n), cd = r > 1e-5 ? d / r : 0; need = Math.max(need, d + R - far, cd > 0 ? (r + R) / ch * Math.min(1, cd / ch) - far : -1e9); } } return need; };   // the cloth runs straight between neighbouring chains: the corner stands out further
     {   // a push also lifts the joint, and higher up the legs may ask for less: solve for the push that clears them where it leaves the joint
@@ -150,9 +150,10 @@ export class Solver {
     // the push builds fast and lets go slowly: over a shin lying flat, cloth pushed out also rises clear of it, and a push that let go at once would start again every few frames
     this.needS = this.needS || []; { const was = this.needS[i], t = Math.max(0, need); this.needS[i] = !this.started || was === undefined ? t : t > was ? was + Math.min(t - was, 3 / 60) : was - (was - t) * Math.min(1, 4 / 60); need = this.needS[i]; }
     const g = cross(u, n), v = sub(next, head), hn = dot(sub(head, o), n), hg = dot(sub(head, o), g); let vn = dot(v, n), vg = dot(v, g);
-    const out = Math.max(hn + vn, need), lim = Math.max(0.03, out * 0.25), side = Math.max(-lim, Math.min(lim, hg + vg));   // and in its own sector of the ring: front chains that drift apart leave the cloth flat across the front
-    const held = out <= hn + vn + 1e-6 && Math.abs(side - hg - vg) < 1e-6 && dot(v, u) >= 0;
-    vn = Math.max(vn, Math.min(0.98 * L, out - hn)); const room = Math.sqrt(Math.max(0, L * L - vn * vn)); vg = Math.max(-room, Math.min(room, side - hg));
+    let out = Math.max(hn + vn, need); if (this.started) out -= (out - need) * 0.5 * (1 - stand);   // nothing but air holds cloth out: as she goes down the gown closes round her legs, it does not stand open like a bell
+    const lim = Math.max(0.03, out * 0.25), side = Math.max(-lim, Math.min(lim, hg + vg));   // and in its own sector of the ring: front chains that drift apart leave the cloth flat across the front
+    const held = Math.abs(out - hn - vn) < 1e-6 && Math.abs(side - hg - vg) < 1e-6 && dot(v, u) >= 0;
+    vn = out < hn + vn - 1e-6 ? Math.max(-0.98 * L, out - hn) : Math.max(vn, Math.min(0.98 * L, out - hn)); const room = Math.sqrt(Math.max(0, L * L - vn * vn)); vg = Math.max(-room, Math.min(room, side - hg));
     const down = Math.sqrt(Math.max(0, L * L - vn * vn - vg * vg)); let w = held ? next : add(head, add(add(mul(n, vn), mul(g, vg)), mul(u, down)));   // always on down the gown, never folded back towards the waist
     const jr = this.rig.JointRadius;
     if (w[1] < jr) {   // on the floor, not under it, and running outward along it, towards the feet once she lies

@@ -340,6 +340,24 @@ static class SpringTests
                 return (stir, jump);
             }
             var fl = Fall(); check(fl.stir < 0.005f && fl.jump < 0.5f, $"spring: a gown over a flat shin comes to rest and its hem sweeps round as the hero falls (moves {fl.stir * 100:0.0} cm a frame in the kneel, turns at most {fl.jump:0.00} of its length in one frame of the fall)");
+            // on her back with one leg kicked up (Death01): the widest the hem ring gets round legs that are 30 cm apart
+            float Bell()
+            {
+                var par = new List<int>(); var anc = new List<int>(); var lp = new List<SVec>(); var lr = new List<SQuat>(); var ax = new List<SVec>();
+                for (int c = 0; c < 8; c++) { double a = c * Math.PI / 4; var o = new SVec((float)Math.Sin(a), 0, (float)Math.Cos(a)); for (int s = 0; s < 3; s++) { par.Add(s == 0 ? -1 : par.Count - 1); anc.Add(s == 0 ? 0 : -1); var d = (o * 0.35f + new SVec(0, -1f, 0)).Normalized * 0.3f; lp.Add(s == 0 ? o * 0.14f : d); lr.Add(SQuat.Identity); ax.Add(d); } }
+                var sv = new SpringSolver(par.ToArray(), anc.ToArray(), lp.ToArray(), lr.ToArray(), ax.ToArray(), new SpringRig { Stiffness = 2.6f, Drag = 0.6f, Gravity = 1f, JointRadius = 0.025f, MaxAngle = 50f, HoldThighR = 0.1f, HoldCalfR = 0.11f });
+                var caps = new[] { ChainKinds.Ground() }; float wide = 0f;
+                for (int f = 0; f < 120; f++)
+                {
+                    float fall = Math.Max(0f, Math.Min(1f, (f - 30) / 24f)), tilt = -fall * (float)Math.PI / 2f, kick = 0.7f * (float)Math.Sin(Math.PI * Math.Max(0f, Math.Min(1f, (f - 30) / 48f)));
+                    var hip = new SVec(0, 0.95f - 0.8f * fall, 0); var ar = new[] { SQuat.FromTo(new SVec(0, 1, 0), new SVec(0, (float)Math.Cos(tilt), (float)Math.Sin(tilt))) };
+                    SVec Leg(float x, float up, float len) { double g = tilt - up; return hip + new SVec(x, -(float)Math.Cos(g) * len, -(float)Math.Sin(g) * len); }
+                    sv.SetLegs(hip, Leg(0.09f, 0, 0), Leg(0.12f, kick, 0.42f), Leg(0.15f, kick, 0.84f), Leg(-0.09f, 0, 0), Leg(-0.12f, 0, 0.42f), Leg(-0.15f, 0, 0.84f)); sv.Update(1 / 60f, ar, new[] { hip }, caps, 1, false);
+                    if (f >= 62) for (int j = 2; j < 24; j += 3) wide = Math.Max(wide, Math.Abs(sv.Tail(j).X));
+                }
+                return wide;
+            }
+            float bell = Bell(); check(bell < 0.42f, $"spring: a gown closes round the legs of a hero falling on her back instead of standing open like a bell (hem {bell * 100:0} cm to the side, ankles 15 cm)");
             var on = Stride(true); var off = Stride(false);
             check(on.inside && on.back && !off.inside, "spring: a gown with HoldThighR/HoldCalfR keeps the legs inside it through a stride (without them a knee comes out)");
         }
