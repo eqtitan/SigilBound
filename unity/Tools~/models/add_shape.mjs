@@ -2,7 +2,7 @@
 // generated head was a flat ring with a wedge under it, or a loop handle (torus) on a helmet. Closed, smooth, one piece; it takes
 // the joint and the texture colour of the hero's vertex nearest --like (or the shape's own centre).
 //
-//   node add_shape.mjs HERO bowl --at X,Y,Z --radius R --depth D [--wall 0.007] [--cut AXIS,VALUE --within R2]   [--uv U,V]  (opens toward +x, D > 0 deep toward -x)
+//   node add_shape.mjs HERO bowl --at X,Y,Z --radius R --depth D [--wall 0.007] [--thick K] [--cut AXIS,VALUE --within R2]   [--uv U,V]  (opens toward +x, D > 0 deep toward -x)
 //        --cut z,0.262: first removes the old head: triangles of the same joint past that plane, within R2 of --at
 //   node add_shape.mjs HERO ring --at X,Y,Z --radius R --tube T --normal 0,0,1 [--like X,Y,Z]                        (rest pose, GLB metres)
 import path from "node:path"; import { fileURLToPath } from "node:url";
@@ -23,7 +23,20 @@ if (o("cut")) {
     if (f.every(past)) { cut++; continue; } span.push(f); }
   // a handle's long triangles reach across the plane: they stay, their far corners drawn in to a stub at the plane round --like
   const L = v3("like", at), g = n("stub", 0.011), moved = new Map(); for (const f of span) { for (const i of f) if (past(i)) moved.set(i, P0(i)); keep.push(...f); }
-  for (const [i, p] of moved) pos.setElement(i, p.map((c, q) => (q === a ? +val - 0.001 : L[q] + Math.max(-g, Math.min(g, c - L[q]))))); old = keep;
+  for (const [i, p] of moved) pos.setElement(i, p.map((c, q) => (q === a ? +val - 0.001 : L[q] + Math.max(-g, Math.min(g, c - L[q])))));
+  // the stub's open end closed with a fan (it sits inside the bowl's wall, but an open edge is an open edge)
+  const key = (i) => P0(i).map((c) => Math.round(c * 1e5)).join(), ed = new Map(), kept = new Set(keep);
+  for (let t = 0; t < keep.length; t += 3) for (let q = 0; q < 3; q++) { const x = keep[t + q], y = keep[t + ((q + 1) % 3)], k = [key(x), key(y)].sort().join("|"), h = ed.get(k); h ? h.n++ : ed.set(k, { n: 1, x, y }); }
+  const open = [...ed.values()].filter((h) => h.n === 1 && key(h.x) !== key(h.y) && [h.x, h.y].every((i) => dist(P0(i), L) < 0.12 && P0(i)[a] > +val - 0.03));
+  if (open.length > 2) { const hub = open[0].x; for (const h of open) if (key(h.x) !== key(hub) && key(h.y) !== key(hub)) keep.push(h.y, h.x, hub); }
+  old = keep;
+  // --thick K: the rod it hangs on, K times as thick about the line through --like along the cut's axis
+  if (o("thick")) {
+    const up = new Map(), find = (k) => { while (up.get(k) !== k) k = up.get(k); return k; }, K = n("thick"); for (const i of kept) up.set(key(i), key(i));
+    for (let t = 0; t < old.length; t += 3) { const f = [0, 1, 2].map((q) => find(key(old[t + q]))); up.set(f[1], f[0]); up.set(find(f[2]), f[0]); }
+    const root = moved.size ? find(key([...moved.keys()][0])) : null, rod = [...kept].filter((i) => find(key(i)) === root), q0 = rod.map(P0);
+    rod.forEach((i, m) => pos.setElement(i, q0[m].map((c, q) => (q === a ? c : L[q] + (c - L[q]) * K)))); console.log(`${hero}: rod of ${rod.length} vertices x${K} thick, ${open.length} open edges capped`);
+  }
 }
 const like = v3("like", at), used = new Set(old); let near = 0, best = 9; for (const i of used) { const d = dist(P0(i), like); if (d < best) { best = d; near = i; } }
 const P = [], N = [], I = [], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], unit = (a) => { const l = Math.hypot(...a) || 1; return a.map((c) => c / l); };
