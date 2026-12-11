@@ -38,6 +38,10 @@ cp "$W/face/SB_Hero_seraphine_HD_albedo.jpg" "$H"
 #     after it): her portrait has a high gold collar there, so the slot's faces (picked in the front close-up) take the
 #     collar gold with broad shading only.
 node pick_paint.mjs seraphine "$H" "$H" --colour 200,152,62 --own-median --lo 0.9 --hi 1.06 "v=0,0,0,1.69,0.02,0.13@512,925,50@470,970,35@555,970,35"
+# 2c. the underside of her jaw and her cheeks' edges were dark red with a jagged edge (seen when she lies on her back, real build
+#     48789694128): skin there takes the face's own tone
+"$PY" ../blenderforge/spot_tone.py -- heroes_hd/SB_Hero_seraphine_HD.glb "$H" "$H" "-0.1,0.1,1.56,1.655,-0.02,0.3:red:182,132,104:0.45" \
+  "0.035,0.11,1.63,1.75,-0.02,0.3:red:188,138,110:0.45" "-0.11,-0.035,1.63,1.75,-0.02,0.3:red:188,138,110:0.45" 2>&1 | grep '^\[spot\]'
 # 3
 "$PY" compress-textures.py heroes_hd 2>&1 | tail -1
 node bake-maps.mjs seraphine --force 2>&1 | tail -1

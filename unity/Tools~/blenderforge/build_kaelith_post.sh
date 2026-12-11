@@ -59,6 +59,10 @@ node pick_paint.mjs kaelith "$H" "$H" --colour 30,24,38 --only grey --greysat 0.
 #    hair above it: pale texels there go hair-black. The tiara itself is never repainted: its triangles' UVs all sit on
 #    one atlas texel each (shared with the staff), and pick_paint skips triangles with no UV area
 node pick_paint.mjs kaelith "$H" "$H" --colour 30,24,38 --only pale --lo 0.8 --hi 1.6   "v=0,0,0,1.75,0.02,0.16@400,300,90@620,300,90@510,250,80@330,370,40@700,370,40" "v=40,10,0,1.77,0.02,0.16@655,420,55@820,420,60@600,330,90"   "v=-40,10,0,1.77,0.02,0.16@369,420,55@204,420,60@424,330,90"
+# 2d2 (review of real build 48789694128) her hair's pale tips under the wings showed as a white strip at the back of the waist when
+#    she bends forward: hair-black; the orange streak in her cleavage takes the shaded tone of her own skin
+"$PY" ../blenderforge/spot_tone.py -- heroes_hd/SB_Hero_kaelith_HD.glb "$H" "$H" "-0.2,0.2,0.98,1.22,-0.3,0.03:pale:30,24,38:0.6" \
+  "-0.05,0.05,1.24,1.50,0.02,0.3:red:128,98,100:0.7" 2>&1 | grep '^\[spot\]'
 # 2e her veil (the card; the lead: no exception): a dark violet drape over the back of her head to her shoulder blades,
 #    built round her own head and hair (veil_kaelith.mjs), on Head above the neck and spine_03 below it, textured with
 #    her gown swatch (its folds and dark lace hem). It goes on after every paint pass above: it shares the gown's texels,

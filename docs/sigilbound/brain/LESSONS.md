@@ -2606,3 +2606,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: after a weight change compare folding, tear area and stretch together, hero by hero. One number improving can hide another getting worse. Do not build the same hero twice in parallel.
 - Related: L252, L254
 - Evidence: claude/regen-a-5be3d7, armpits.py, i3d_landmarks_portrait.py; crease_check.mjs is on claude/regen-b-aurex-wip
+
+## L259 - The photo tour stood Kaelith up from the dead and measured her cloth in mid-swing
+- Status: open
+- Systems: animation, hero-models, ci
+- Symptom: real build 48789694128 failed on "kaelith area 151>0": in the first three frames of Sig_Kaelith_Defeat her wings lay across her face and her gown stood open.
+- Cause: the clip-check tour poses Defeat straight after Death01, so she goes from lying to standing in one frame and the springs are still swinging when the picture is taken. In the game Defeat plays only on a living hero, with a 0.3 s blend.
+- Fix: none in the model. The same clips replayed through Core SpringSolver gave 174/157/114 cm2 in the tour's order, and 0 in every frame when started from her idle, big hit, ultimate or walk at 60, 30 and 15 fps. Settling the cloth at the start of each clip in ShotsMode.ClipCheckTour is proposed to the lead.
+- Prevention: before touching weights for an SBTEAR line, look at which clip came before that frame, and replay the clip the way the game starts it.
+- Related: L043, L122, L258
+- Evidence: run 48789694128 frames 449-451; CharacterView.Lose
