@@ -84,6 +84,9 @@ def args():
     ap.add_argument("--lash-links", type=int, default=10, help=":lash chain: number of links (one spring bone each)")
     ap.add_argument("--lash-pitch", type=float, default=0.055, help=":lash chain: length of one link in metres")
     ap.add_argument("--tris", action="append", default=[], help="ITEM=N triangle cap for a rigid item (default 3500)")
+    ap.add_argument("--side", action="append", default=[], help="ITEM=M rigid item: this far outward from its socket on the hero's left (negative: right), e.g. a dagger on the hip")
+    ap.add_argument("--sheet", action="append", default=[], help="ITEM: a chain item that is already a clean two-sided sheet, outer side +Y (card_parts.py); not resampled")
+    ap.add_argument("--cape-top", type=float, default=0.05, help="m: the chain cape's top edge above the shoulder joints (0.05); higher tucks it under a scarf")
     ap.add_argument("--tail", default="", help="procedural tail on a Tail-kind chain sb_30_*: R,G,B skin colour, e.g. 170,40,45")
     ap.add_argument("--skirt", default="", help="procedural robe skirt textured with this swatch image (add_skirt)")
     ap.add_argument("--skirt-top", type=float, default=1.0); ap.add_argument("--skirt-hem", type=float, default=0.45)
@@ -119,7 +122,7 @@ def args():
     ap.add_argument("--rev", action="append", default=[], help="ITEM shoulder_l/_r: the pauldron's cap is the other end of its long axis (the geometric guess was wrong)")
     a = ap.parse_args(argv)
     kv = lambda lst: {k: float(v) for k, v in (x.split("=") for x in lst)}
-    a.size, a.grip, a.yaw, a.tris, a.lift, a.fwd, a.pitch = kv(a.size), kv(a.grip), kv(a.yaw), kv(a.tris), kv(a.lift), kv(a.fwd), kv(a.pitch)
+    a.size, a.grip, a.yaw, a.tris, a.lift, a.fwd, a.side, a.pitch = kv(a.size), kv(a.grip), kv(a.yaw), kv(a.tris), kv(a.lift), kv(a.fwd), kv(a.side), kv(a.pitch)
     a.tilt = kv(a.tilt); a.palm = kv(a.palm)
     a.aim = {s.split("=")[0]: tuple(float(x) for x in s.split("=")[1].split(",")) for s in a.aim}
     a.tint = {k_: tuple(float(x) for x in v_.split(",")) for k_, v_ in (t.split("=", 1) for t in a.tint)}
@@ -949,7 +952,16 @@ def main():
         if hang: o, img, gimg, ibones = hang_item(path)
         else:
             o, img = item_mesh(path, MAX_TRIS["chain"] if chain else int(a.tris.get(key, MAX_TRIS["rigid"])))
-            if chain: cloth_shell(o, planar=key in a.planar)   # strip the invented wearer first: the inner side is flagged for the texture step
+            if chain and key in a.sheet:   # --sheet: already a clean two-sided sheet (card_parts.py), outer side +Y: kept as it is
+                b_ = bmesh.new(); b_.from_mesh(o.data); il_ = b_.faces.layers.int.new("inner"); b_.normal_update()
+                bmesh.ops.delete(b_, geom=[f for f in b_.faces if f.normal.y < 0], context="FACES")
+                d_ = bmesh.ops.duplicate(b_, geom=list(b_.faces) + list(b_.edges) + list(b_.verts))["geom"]
+                in_ = [g for g in d_ if isinstance(g, bmesh.types.BMFace)]
+                bmesh.ops.reverse_faces(b_, faces=in_)   # the inside at the same positions: the two can't cross
+                # flag by face, not by order: the copies reuse the slots of the deleted faces, so "index >= n" painted half the outside plain
+                for f_ in in_: f_[il_] = 1
+                b_.to_mesh(o.data); b_.free()
+            elif chain: cloth_shell(o, planar=key in a.planar)   # strip the invented wearer first: the inner side is flagged for the texture step
         # texture into the slot (right third; slot_rect), UVs remapped
         sx0, sy0, sw = slot_rect(slot)
         if img is not None:
@@ -1135,7 +1147,7 @@ def main():
         elif chain:
             # cape: already rebuilt as a sheet by cloth_shell above, outer side at +Y (behind the hero)
             P = verts_w(o); lo, hi = bbox(P)
-            top_z = max(head("upperarm_l").z, head("upperarm_r").z) + 0.05
+            top_z = max(head("upperarm_l").z, head("upperarm_r").z) + a.cape_top
             knee_z = (head("calf_l").z + head("calf_r").z) / 2; ankle_z = (head("foot_l").z + head("foot_r").z) / 2
             bot_z = knee_z + (ankle_z - knee_z) * a.hem
             span = (head("upperarm_l") - head("upperarm_r")).length * 1.25
@@ -1445,7 +1457,7 @@ def main():
                 k = size / (hi.x - lo.x); c = Vector(((lo.x + hi.x) / 2, (lo.y + hi.y) / 2, lo.z))
                 hp = head(bname) + b_off(off) * 0.0
                 top = max(p.z for p in BP if (Vector((p.x, p.y)) - Vector((hp.x, hp.y))).length < 0.12)
-                M = Matrix.Translation(Vector((hp.x, hp.y, top - 0.03))) @ Matrix.Scale(k, 4) @ Matrix.Translation(-c)
+                M = Matrix.Translation(Vector((hp.x + a.side.get(key, 0.0), hp.y + a.fwd.get(key, 0.0), top - 0.03 + a.lift.get(key, 0.0)))) @ Matrix.Scale(k, 4) @ Matrix.Translation(-c)
             else:
                 if key in a.yaw or key in a.pitch:
                     # --pitch / --yaw on a rigid item (wave R1): TRELLIS lays an item seen from behind its own way (L048):
@@ -1454,7 +1466,7 @@ def main():
                     o.data.transform(Matrix.Rotation(math.radians(a.yaw.get(key, 0.0)), 4, "Z") @ Matrix.Rotation(math.radians(a.pitch.get(key, 0.0)), 4, "X"))
                     o.matrix_world = Matrix(); P = verts_w(o); lo, hi = bbox(P)
                 L = max(hi - lo); k = size / L; c = (lo + hi) / 2
-                pos = head(bname) + b_off(off) + Vector((0, a.fwd.get(key, 0.0), a.lift.get(key, 0.0)))
+                pos = head(bname) + b_off(off) + Vector((a.side.get(key, 0.0), a.fwd.get(key, 0.0), a.lift.get(key, 0.0)))
                 if sock == "back":
                     # seat it on the back (wave R1: Wenna's shell, Fennick's rocket pack, Astrid's wings): its front face sinks
                     # 1.5 cm into the body surface behind the spine where it overlaps, so no gap shows and nothing floats

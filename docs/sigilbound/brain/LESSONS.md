@@ -2081,3 +2081,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: a closed body never needs the tear step. Read the `tore N stretched faces` line after each build; N must be 0.
 - Related: L199, L205
 - Evidence: build_ashmira.sh; i3d_landmarks_portrait.py ashmira
+
+## L207 - A hero passed every gate without the things that make the portrait that hero
+- Status: solved
+- Systems: hero-models, art-pipeline, character-td
+- Symptom: Silas and Aurex passed the pose, tear and fold gates, and a fresh reviewer failed both in a minute: no cloak and the wrong shield on Silas, no sun halo and no ribbons on Aurex.
+- Cause: the body was generated without parts (as it should be), and nothing listed the card's parts to check them off. A thin ring, rays and flat cloth are also what image-to-3D breaks.
+- Fix: `blenderforge/card_parts.py` builds them as geometry, free: halo, ribbons, crescent shield (his generated moon face set in it), cloak, dagger. `accessory_attach.py --sheet / --side / --cape-top` seat them; `part_tone.py` recolours gloves, skin and plate by bone.
+- Prevention: (1) before rigging, list every part on the card and tick each off on the finished model. (2) accessory_attach drops islands under 2% of an item's points as crumbs: the halo lost all its rays; give small parts more points. (3) A part whose texture strip has no area gets no glow. (4) Cut a shield where the arm passes: the card's crescent also cleared the upper arm in the jog. (5) Blender exits 0 when a script crashes, so a build script must empty its work folders first; ours went on with the last run's model and a fix looked like it had failed. (6) Never tell bmesh faces apart by index after a delete and a duplicate: the copies reuse the freed slots (half the ribbon was painted as lining); flag the faces in a layer. (7) A halo belongs on the Head bone: on the chest it cut through the shoulder whenever the head bowed.
+- Related: L048, L197
+- Evidence: card_parts.py; build_aurex.sh; build_silas.sh

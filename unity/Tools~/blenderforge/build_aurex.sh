@@ -25,14 +25,16 @@ bpy() {
   esac
 }
 ipy() { if [ -n "${SB_PY:-}" ]; then "$SB_PY" "$@"; else py -3 "$@"; fi; }
-W="$(wp "${2:-$(mktemp -d)}")"; mkdir -p "$W/p0" "$W/prep" "$W/rig" "$W/acc" "$W/final"
+W="$(wp "${2:-$(mktemp -d)}")"; mkdir -p "$W"; rm -rf "$W/p0" "$W/prep" "$W/rig" "$W/acc" "$W/final"; mkdir -p "$W/p0" "$W/prep" "$W/rig" "$W/acc" "$W/final"   # start clean: Blender exits 0 when a script crashes, and the build went on with the last run's files
 ( cd "$M" && node p0_part.mjs "$P/aurex_body.glb" "$W/p0/aurex_body.glb" --hero aurex --tex 2048 | grep '^P0' )
 ( cd "$M" && node p0_part.mjs "$P/aurex_sword.glb" "$W/p0/aurex_sword.glb" --hero aurex --tris 1000 --tex 512 | grep '^P0' )
 bpy "$HERE/subdivide_to.py" "$W/p0/aurex_body.glb" "$W/p0/aurex_body_sub.glb" --tris 19200 | grep '^\[subdiv\]'   # TRELLIS keeps ~11k at most: into the Legendary band (19-24k)
 bpy "$HERE/i3d_prep.py" "$W/p0/aurex_body_sub.glb" aurex "$W/prep" | grep '^\[prep\]'
 bpy "$HERE/i3d_rig.py" --hero aurex --clean "$W/prep/aurex_clean.blend" --out "$W/rig" | grep -E '^\[(i3d|armpit|soften)\]'
-bpy "$HERE/accessory_attach.py" "$W/rig/SB_Hero_aurex_HD.glb" "$W/acc" aurex "$W/p0/aurex_sword.glb:hand_r" \
-  --size aurex_sword=1.0 --grip aurex_sword=0.12 --tris aurex_sword=1000 | grep '^\[acc\]'
+for c in halo ribbons; do bpy "$HERE/card_parts.py" aurex_$c "$W/p0/aurex_$c.glb" | grep '^\[card\]'; done   # his card's sun and ribbons, built as geometry
+bpy "$HERE/accessory_attach.py" "$W/rig/SB_Hero_aurex_HD.glb" "$W/acc" aurex "$W/p0/aurex_sword.glb:hand_r" "$W/p0/aurex_halo.glb:back" "$W/p0/aurex_ribbons.glb:back:chain" \
+  --size aurex_sword=1.0 --grip aurex_sword=0.12 --tris aurex_sword=1000 \
+  --size aurex_halo=0.95 --bone aurex_halo=Head --lift aurex_halo=0.16 --fwd aurex_halo=0.07 --hem 0.1 --sheet aurex_ribbons --yoke-seat --chains 2 --bones 5 | grep '^\[acc\]'
 cd "$M"
 node compress-hd.mjs "$W/acc" | tail -1
 ipy "$HERE/match_luma.py" "$W/acc/SB_Hero_aurex_HD_albedo.jpg" "$P/aurex_body_cut.png" --amount 0.8   # TRELLIS bakes cloth darker than its image (L171)
@@ -69,7 +71,10 @@ if [ "${3:-}" = "--install" ]; then   # into the game: heroes_hd, q82 albedo, AO
   ipy -c "import sys; from PIL import Image, ImageDraw, ImageFilter as F; r = Image.open(sys.argv[1]).convert('RGB'); p = Image.open(sys.argv[2]).convert('RGB'); m = Image.new('L', r.size, 0); ImageDraw.Draw(m).rounded_rectangle([300, 262, 716, 668], 40, fill=255); r.paste(p, (0, 0), m.filter(F.GaussianBlur(14))); r.save(sys.argv[3])" "$E/chest.png" "$C/chest_paint.png" "$E/paint.png"
   node project_paint.mjs bake aurex "$E" "chest=$E/paint.png@3@spine_03,spine_02,spine_01@240@hue=360" --radius 16 --size 2048 --albedo "$E/base.jpg" | tail -1
   cp "$E/SB_Hero_aurex_HD_albedo.jpg" heroes_hd/SB_Hero_aurex_HD_albedo.jpg
-  ipy match_colour.py heroes_hd/SB_Hero_aurex_HD.glb heroes_hd/SB_Hero_aurex_HD_albedo.jpg --bone hand_r --zmin 0.35 --to 243,212,128 | tail -1   # the portrait's golden blade
+  ipy match_colour.py heroes_hd/SB_Hero_aurex_HD.glb heroes_hd/SB_Hero_aurex_HD_albedo.jpg --bone hand_r --zmin 0.35 --to 243,212,128 --glow heroes_hd/SB_Hero_aurex_HD_glow.png --glow-gain 0.22 | tail -1   # the portrait's golden blade, glowing
+  ipy match_colour.py heroes_hd/SB_Hero_aurex_HD.glb heroes_hd/SB_Hero_aurex_HD_albedo.jpg --bone spine_03 --acc --ymin 1.52 --to 236,188,96 --glow heroes_hd/SB_Hero_aurex_HD_glow.png --glow-gain 0.4 | tail -1   # the card's shining sun
+  ipy part_tone.py heroes_hd/SB_Hero_aurex_HD.glb heroes_hd/SB_Hero_aurex_HD_albedo.jpg --bones "^(spine_03|clavicle|upperarm|neck)" --box=-0.4,0.4,1.36,1.60,-0.3,0.3 --hue 8,33 --minsat 0.28 --to 168,166,172 | tail -1   # rust-coloured shoulder tops and upper back: plate, as on the card
+  ipy part_tone.py heroes_hd/SB_Hero_aurex_HD.glb heroes_hd/SB_Hero_aurex_HD_albedo.jpg --bones "." --box=-0.2,0.2,1.42,1.615,-0.3,0.0 --hue 0,39 --minsat 0.1 --to 172,170,178 --feather 4 | tail -1   # what is left of it behind the collar
   ipy compress-textures.py heroes_hd | tail -1
   node solid_check.mjs aurex | tail -1
 fi

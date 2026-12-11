@@ -62,6 +62,15 @@ then the ten poses.
    These are warnings, not a gate: Nettle passes ten of ten with the shoulder 5.5 cm high, Ashmira with the collarbone 16 degrees off.
    Inside these limits a small sweep still pays. Silas's hip 4 cm forward and 8 cm lower took his kneel from 1.05 to 0.31%, which no
    weight setting had done; his shoulder, 1 to 2 cm nearer the middle, only helped the cast (0.38 to 0.30%).
+   **A hero with bat-wing arms gets all of it, in this order** (must-fix-models, Nettle, 2026-12-11, `art/holt-nettle-arms` 66b4b945: 2 to 10 of 10 on the bare
+   body, tear area 148 to 15). No single step is enough: joint alone 2, cut alone 3, joint and cut 2, joint and spreading 7, all three 10.
+     1. pelvis and spine on the library's lean: `_libspine(..., pelvis=16.4)`;
+     2. shoulder joint from the arm's outer edge into its middle (Nettle 1.29 to 1.26 m high and 2.5 cm out), collarbone level with it (`"clav_z": 1.28`);
+     3. sleeve cut free of the ribs to 3 cm under the joint: `"armpits": 0.03`;
+     4. weights spread by surface distance: `"soften": (0.03, 0.18, 0.10)`, smaller than Silas's because Nettle is smaller;
+     5. forearm twist bones as the last build step;
+     6. colliders measured again (`physics_classify.py`), and the prop-through-body test run again: a moved shoulder moves the hand, and Nettle's
+        first ten-of-ten version pushed a dagger through his thigh at idle. That test must print how many prop triangles it measured; zero is a failure, not "clear".
 6. **Ten poses** (`pose_check.py`), set by directions in the hero's own body frame so they mean the same on any rig:
    T-pose, idle, walk, run, overhead strike, thrust, cast, crouch, kneel, lying.
    A pose passes when fewer than **0.5%** of triangles stretch past 1.8x or squash below 0.45x of the idle shape,

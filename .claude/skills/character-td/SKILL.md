@@ -203,3 +203,4 @@ result, an owner preference) to the sections below with the date and branch. Kee
   to the landmarks and tune the shoulder radius; without, `node armpit_fix.mjs HERO` (closed bodies only; it refuses the rest). Look at
   the arms hanging too: daylight slits there are invisible to the pose gate (L199). Check any "this does not help" test on a case
   where it must help before you report it (L200).
+- 2026-12-11 regen-b: list the card's parts first and tick them off on the finished model; thin or flat ones (halo, ribbons, cloak, crescent shield, dagger) come from `card_parts.py` as geometry, free; recolour gloves, skin or plate by bone with `part_tone.py` (L207).

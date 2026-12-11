@@ -13,6 +13,18 @@
   "verdict": "pending (aaa/new-hero-ashmira: offline previews done; game build and frame sweep next)",
   "note": "separate-parts build (blenderforge/build_ashmira.sh): cape on 5 cape-kind chains sb_20..24 (no tail since 2026-12-05: her portrait shows none), pomegranate and seed-blade on form swap bones; never run physics_rig.py on this GLB, rebuild it with build_ashmira.sh"
  },
+ "aurex": {
+  "chains": [],
+  "tool": "accessory_attach.py",
+  "verdict": "pending (regen-b: offline frames and cape_sim done; game build next)",
+  "note": "separate-parts build: the card's two ribbons are cape-kind chains made by accessory_attach.py (--sheet), settings aurex:cape in SpringRigs.cs; never run physics_rig.py on this GLB, rebuild it with blenderforge/build_aurex.sh"
+ },
+ "silas": {
+  "chains": [],
+  "tool": "accessory_attach.py",
+  "verdict": "pending (regen-b: offline frames and cape_sim done; game build next)",
+  "note": "separate-parts build: the cloak is cape-kind chains made by accessory_attach.py (--planar), settings silas:cape in SpringRigs.cs; never run physics_rig.py on this GLB, rebuild it with blenderforge/build_silas.sh"
+ },
  "augustin": {
   "chains": [],
   "tool": "accessory_attach.py",

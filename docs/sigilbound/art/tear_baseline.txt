@@ -38,7 +38,8 @@ astrid area=3246 loose=27 still=0 sunk=78 float=174 holes=1806
 augustin area=2910 loose=0 still=0 sunk=74 float=44 holes=86
 aurelia area=70 loose=0 still=0 sunk=26 float=14 holes=11278
 auren area=3598 loose=0 still=169 sunk=19 float=0 holes=7159
-aurex area=15649 loose=88 still=0 sunk=98 float=18 holes=3056
+# aurex: the old line was the old model's. 2026-12-11 (regen-b), offline, frames looked at; sunk = Death01 without the game's ground clamp.
+aurex area=79 loose=0 still=0 sunk=24 float=0 holes=0
 aveline area=1989 loose=0 still=0 sunk=58 float=0 holes=632
 azura area=445 loose=0 still=0 sunk=23 float=20 holes=12108
 barley area=23881 loose=0 still=0 sunk=45 float=40 holes=3644
@@ -157,7 +158,8 @@ sienna area=89 loose=0 still=232 sunk=17 float=48 holes=11186
 # (Opus reviewer, lying and kneeling clips front and back): nothing torn or loose; Defeat_Slump and Hit_Kneel show no sinking;
 # Death01 3-5 DID sink (both arms, shield and key under the floor: the sunk 57), fixed by the ground clamp
 # (RigProfiles.LegacyGroundClamp, like maelis 54 / aurex 98 here: the offline sweep does not simulate the clamp).
-silas area=246 loose=0 still=0 sunk=54 float=0 holes=0
+# 2026-12-11 (regen-b): rebuilt with his card's cloak, shield and dagger, frames looked at: still = the dagger on his belt, which hardly moves in the hits.
+silas area=34 loose=0 still=152 sunk=54 float=0 holes=15
 solenne area=520 loose=0 still=0 sunk=22 float=0 holes=10321
 sorrel area=626 loose=0 still=44 sunk=13 float=0 holes=7773
 sprig area=96 loose=0 still=0 sunk=20 float=0 holes=4542
