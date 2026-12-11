@@ -185,7 +185,7 @@ static class SpringTests
 
         // 6d. lying gravity (SpringRig.LieGravity): only Talvo's and Vorgrim's tails have it; it fades in over 0-20 degrees of the tail
         //     base's elevation; on their real clips (spring_lie_fixture.mjs) the game and gear_sim.mjs agree, the run and the fall on the
-        //     back come out bit for bit as without it, and face down the tail comes to the floor, in Low quality too
+        //     back come out bit for bit as without it; Roll and Defeat_Slump are the only two clips it may change; and face down the tail comes to the floor, in Low quality too
         {
             var with = SpringRigs.ById.Where(kv => kv.Value.LieGravity != 0f).Select(kv => kv.Key).OrderBy(k => k).ToList();
             bool kinds = Enum.GetValues(typeof(ChainKind)).Cast<ChainKind>().All(k => ChainKinds.Defaults(k) == null || ChainKinds.Defaults(k).LieGravity == 0f);
@@ -207,9 +207,16 @@ static class SpringTests
                     var js = hero.Value.GetProperty("joints").EnumerateArray().ToList();
                     SpringSolver Make(SpringRig r) => new SpringSolver(js.Select(j => j.GetProperty("parent").GetInt32()).ToArray(), js.Select(j => j.GetProperty("parent").GetInt32() < 0 ? 0 : -1).ToArray(),
                         js.Select(j => V(j.GetProperty("lpos"))).ToArray(), js.Select(j => Q(j.GetProperty("lrot"))).ToArray(), js.Select(j => V(j.GetProperty("axis"))).ToArray(), r);
+                    // the only two clips of theirs it may change (lead, 2026-12-11). Swimming and the root-motion roll lift the tail too, but no hero plays them.
+                    var allowed = new HashSet<string> { "Roll", "Defeat_Slump" }; var unplayed = new HashSet<string> { "Roll_RM", "Swim_Fwd_Loop" };
+                    var lift = hero.Value.GetProperty("lift").EnumerateObject().ToDictionary(x => x.Name, x => x.Value.GetDouble());
+                    var missing = AnimStyle.HdClips.Where(c => !lift.ContainsKey(c)).ToList();
+                    var raised = lift.Where(x => x.Value > 0).Select(x => x.Key).Where(c => !unplayed.Contains(c)).OrderBy(c => c).ToList();
+                    check(missing.Count == 0 && raised.SequenceEqual(allowed.OrderBy(c => c)),
+                          $"spring: Roll and Defeat_Slump are the only clips {hero.Name} plays that lying gravity can change ({lift.Count} clips; raised: {string.Join(", ", raised)}{(missing.Count > 0 ? "; not measured: " + string.Join(", ", missing) : "")})");
                     foreach (var clip in hero.Value.GetProperty("clips").EnumerateObject())
                     {
-                        var on = Make(rig); var off = Make(none); var low = Make(rig); float worst = 0, change = 0; int n = 0;
+                        var on = Make(rig); var off = Make(none); var low = Make(rig); float worst = 0, change = 0, rollEnd = 0; int n = 0;
                         foreach (var f in clip.Value.EnumerateArray())
                         {
                             var ar = new[] { Q(f.GetProperty("ar")) }; var ap = new[] { V(f.GetProperty("ap")) }; var cv = f.GetProperty("caps"); var caps = new SCapsule[cv.GetArrayLength() / 7];
@@ -222,10 +229,12 @@ static class SpringTests
                                 worst = Math.Max(worst, QDist(on.Local[i], new SQuat(o[i * 4].GetSingle(), o[i * 4 + 1].GetSingle(), o[i * 4 + 2].GetSingle(), o[i * 4 + 3].GetSingle())));
                                 change = Math.Max(change, (on.Tail(i) - off.Tail(i)).Length);
                             }
+                            rollEnd = Enumerable.Range(0, on.Joints).Max(i => (on.Tail(i) - off.Tail(i)).Length); if (rollEnd < 1e-3f) rollEnd = 0f;
                             n++;
                         }
                         check(n >= 40 && worst < 1e-4f, $"spring: {hero.Name}'s tail in {clip.Name}: the game's solver matches gear_sim.mjs over {n} frames (worst quaternion gap {worst:E1})");
-                        if (clip.Name != "Defeat_Slump") { check(change == 0f, $"spring: lying gravity changes nothing in {hero.Name}'s {clip.Name}"); continue; }
+                        if (!allowed.Contains(clip.Name)) { check(change == 0f, $"spring: lying gravity changes nothing in {hero.Name}'s {clip.Name}"); continue; }
+                        if (clip.Name == "Roll") { check(change > 0.2f && rollEnd == 0f, $"spring: {hero.Name}'s tail hangs over the body in the dodge and ends it as before (changed by up to {change * 100:0} cm)"); continue; }
                         float Tip(SpringSolver s) => s.Tail(s.Joints - 1).Y; float Top(SpringSolver s) => Enumerable.Range(0, s.Joints).Max(i => s.Tail(i).Y);
                         check(Top(off) > 0.6f && Top(on) < 0.5f && Tip(on) < 0.2f && Top(low) < 0.5f && Tip(low) < 0.2f,
                               $"spring: {hero.Name} lies face down with the tail on the floor (highest joint {Top(off) * 100:0} -> {Top(on) * 100:0} cm, tip {Tip(off) * 100:0} -> {Tip(on) * 100:0} cm; Low quality {Top(low) * 100:0} and {Tip(low) * 100:0} cm)");
