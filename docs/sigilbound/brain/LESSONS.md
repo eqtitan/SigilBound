@@ -2496,3 +2496,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: (1) anything held by a handle, strap or chain hangs; only things gripped solid are rigid. (2) Find a generated prop's axis by fitting what it is round about (here to 1 cm), not from the file's up; a near-ball belly alone gives a wrong answer, so start from the opening. (3) gear_sim read only numbers from SpringRigs.cs and ignored `Hang = true` without a word: after adding a setting, print what the preview parsed. (4) "Straight down" leaves the turn about its own line free: the pot spun until the handle ran along his arm, so SpringSolver.Orient keeps it across the forearm, turning about the hanging line only (a general shortest turn of half a circle tipped the pot over; the test caught it). (5) A capsule check said "never inside his body" while the meshes cut 50 idle frames of 50: measure triangle against triangle. Clearance by fatter leg colliders alone tilted the pot 45 degrees; gripping the handle 6 cm off-centre gave the room instead.
 - Related: L043, L237, L246
 - Evidence: art/holt-body3; unity/Tools~/models/hang_piece.mjs; Core/SpringSolver.cs; Tests~/SpringTests.cs
+
+## L248 - Review the clips the hero plays, not the usual set
+- Status: solved
+- Systems: hero-models, character-td, tooling
+- Symptom: three review rounds of Holt judged a jog and a kneel he should never play, and no sheet showed his battle stance (Sword_Idle). One reviewer's top note was the pot in that kneel.
+- Cause: a split of the Nettle branch removed Holt's `HdOverrides` line and its test on purpose but left the comments above it, so the code read as if the rule were there. The sheets used a fixed clip list.
+- Fix: the line, its test and his clipcheck.txt line are back; sheets and contact checks run the clips in clipcheck.txt.
+- Prevention: before the first sheet, read the hero's line in unity/Tools~/models/clipcheck.txt and his entry in HeroAnim.HdOverrides (the entry, not the comment), and render exactly those. When a branch split takes a data line out, take its comment out too.
+- Related: L240, L247
+- Evidence: commit 30957088; Core/Kit/HeroAnim.cs; unity/Tools~/models/clipcheck.txt

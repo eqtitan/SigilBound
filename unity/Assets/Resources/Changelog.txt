@@ -5,6 +5,10 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-11 | Holt remade
+fix: Holt is remade from his portrait: a big brown bear under a sooty iron pot helmet.
+fix: Holt's coal pot hangs from its handle and swings as he moves. His ladle sits in his fist.
+
 ## 2026-12-10 | Nettle remade
 fix: Nettle is remade from his portrait: a boy smiling out of a fox hood, daggers in his fists, his pack, satchel and a swinging fox tail.
 

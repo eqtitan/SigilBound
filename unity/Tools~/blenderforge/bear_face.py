@@ -34,14 +34,15 @@ l = lum(C); sat = C[..., 0] - C[..., 2]; iron = has * ss((np.where((Z < 1.63) & 
 iron = np.maximum(iron, has * (((X / .165) ** 2 + ((Z - .965) / .085) ** 2 < 1) & (Y < -.1)))                                                        # the belt's plate, its warm highlights too
 iron = np.maximum(iron, has * ss((l - .42) / .08) * ((np.abs(X + .125) < .075) & (np.abs(Z - 1.235) < .075) & (Y < -.05)) * ss((.30 - sat) / .05)); l = np.minimum(l, .78)      # the buckle
 C = mix(iron, (.04 + .50 * l)[..., None] * np.array([1.0, .95, .91], np.float32))
-rf0 = np.random.default_rng(3); nz = blur(rf0.random((256, 1024)).astype(np.float32), 1); fur = has * (1 - iron) * ss((sat - .06) / .05) * ss((Z - .60) / .05)
+rf0 = np.random.default_rng(3); nz = blur(rf0.random((256, 1024)).astype(np.float32), 1); fur = has * (1 - iron) * ss((sat - .06) / .05) * ss((Z - .53) / .03)
 along = np.abs(X) + (1.41 - Z) * .6; turn = np.arctan2(Y + .02, Z - 1.35 + .7 * (np.abs(X) - .33)); arm = ss((np.abs(X) - .30) / .06) * ss((.555 - np.abs(X)) / .01)
 tuft = lambda a, b, k: nz[((a * k + 40 * nz[(b * 97 % 256).astype(int), 7])).astype(int) % 256, (b * 1024).astype(int) % 1024]      # short strands, each column starting elsewhere
 strand = .6 * tuft(along, turn / 6.2832 + .5, 60.) + .4 * tuft(along, (turn / 6.2832 + .5) * .47, 35.)
 C = mix(fur, l[..., None] * np.array([1.25, .84, .56], np.float32) * 1.04 * (1 - .36 * ss((np.abs(X) - .20) / .12) * ss((Z - 1.2) / .15))[..., None])   # brown, darkest at the shoulders
 C = mix(fur * arm, np.clip(C * (1 + 1.5 * (strand - .5))[..., None], 0, 1))
-boot = has * ss((.29 - Z) / .015) * (np.abs(X) < .55); trou = has * (1 - boot) * np.maximum(ss((.075 - sat) / .04), ss((.56 - Z) / .04)) * ss((.90 - Z) / .03) * (1 - iron) * (np.abs(X) < .5)
+boot = has * ss((.29 - Z) / .015) * (np.abs(X) < .55); trou = has * (1 - boot) * np.maximum(ss((.075 - sat) / .04), ss((.53 - Z) / .03)) * ss((.90 - Z) / .03) * (1 - iron) * (np.abs(X) < .5)
 C = mix(boot, l[..., None] * np.array([1.12, .84, .62], np.float32) * .74); C = mix(trou, l[..., None] * np.array([1.04, .96, .86], np.float32) * .85)      # dark leather boots, sooty trousers
+spk = has * ((np.abs(X + .125) < .10) & (np.abs(Z - 1.235) < .10) & (Y < -.02)) * (1 - iron) * ss((lum(C) - .30) / .06) * (sat < .30); C = mix(spk, np.array([.20, .13, .085], np.float32))      # pale specks round the buckle
 # 2. bracers dark worn metal, fists dark fur (the card), 3. the muzzle tan, its nose black and wrapping over the tip, mouth softer
 l = lum(C)[..., None]; far = np.abs(X); br = ss((far - .56) / .03) * ss((.86 - far) / .03); fist = ss((far - .83) / .03)
 grey = 1 - ss((C[..., 0] - C[..., 2] - .10) / .06)

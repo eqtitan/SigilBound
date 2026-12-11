@@ -295,6 +295,18 @@
     1.39,
     -0.08
    ]
+  },
+  {
+   "op": "move",
+   "note": "the rod through the middle of the fist (it ran through the corner of his wrist, the ring end buried): 8 cm across, 5 cm back so the ring shows behind",
+   "sel": {
+    "bone": "hand_r"
+   },
+   "by": [
+    -0.025,
+    0.01,
+    -0.095
+   ]
   }
  ],
  "nettle": [

@@ -72,6 +72,9 @@ def accessories(h, P0, hid=None, tex=None):
             sel |= s
     return sel
 
+STEEL_FLOOR = {"holt": 0.16}   # a sooty iron ladle, darker than blade steel (2026-12-11)
+
+
 def mat_map(h, tex, hid=None):
     P0, _ = h.skin()
     acc = accessories(h, P0, hid, tex)
@@ -80,7 +83,7 @@ def mat_map(h, tex, hid=None):
     cover = tri_fill(h.UV % 1.0, h.F, fsel)
     t = np.asarray(Image.fromarray(tex).resize((N, N), Image.BILINEAR).convert("HSV")).astype(float) / 255
     hh, ss, vv = t[..., 0], t[..., 1], t[..., 2]
-    steel = (ss < 0.18) & (vv > 0.35) & (vv < 0.88)   # grey steel; near-white paint and bone stay matte
+    steel = (ss < 0.18) & (vv > STEEL_FLOOR.get(hid, 0.35)) & (vv < 0.88)   # grey steel; near-white paint and bone stay matte
     gold = (hh > 0.10) & (hh < 0.19) & (ss > 0.40) & (vv > 0.60)   # bright yellow gold; orange-brown wood stays matte
     metal = cover & (steel | gold)
     if metal.mean() < 0.0005: return None, 0

@@ -21,7 +21,7 @@ run "$HERE/i3d_rig.py" -- --hero $H1 --clean "$C" --out "$W/rig" | grep -E '^\[(
 (cd "$HERE/../models" && node i3d_refit.mjs $H1 "$W/rig/SB_Hero_${H1}_HD.glb" "$W/fit/SB_Hero_${H1}_HD.glb" | grep -E "pelvis|dropped")
 cp "$W/rig/SB_Hero_${H1}_HD_albedo.jpg" "$W/fit/"
 run "$HERE/accessory_attach.py" -- "$W/fit/SB_Hero_${H1}_HD.glb" "$W/acc" $H1 "$P/holt_cauldron_hang.glb:shield_arm" "$P/holt_ladle.glb:hand_r" \
-  --size holt_cauldron_hang=0.56 --size holt_ladle=0.80 --grip holt_ladle=0.32 --tris holt_cauldron_hang=2000 --tris holt_ladle=800 | grep '^\[acc\]'
+  --size holt_cauldron_hang=0.56 --size holt_ladle=0.80 --grip holt_ladle=0.32 --dim holt_ladle=0.6 --tris holt_cauldron_hang=2000 --tris holt_ladle=800 | grep '^\[acc\]'
 cd "$HERE/../models"
 node compress-hd.mjs "$W/acc" | tail -1
 "$PY" compress-textures.py "$W/acc" | tail -1
