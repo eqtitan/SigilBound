@@ -136,6 +136,10 @@ export class Solver {
       const h0 = add(aPos[this.anchor[0]], qrot(aRot[this.anchor[0]], this.lpos[0]));
       const u = Math.max(0, Math.min(1, (h0[1] - this.rig.GravityFrom) / (this.rig.GravityFull - this.rig.GravityFrom)));
       let target = u * u * (3 - 2 * u);
+      if (this.rig.GravityLie > 0) {   // he goes down: the cloth comes down with its root instead of hanging in the air (SpringRig.GravityLie)
+        const dy = this.rootY === undefined ? 0 : h0[1] - this.rootY; this.rootY = h0[1];
+        if (dy < 0 && dy > -0.2 && this.started && !kinematic) { const f = dy * (1 - target); for (let i = 0; i < this.cur.length; i++) { this.cur[i] = add(this.cur[i], [0, f, 0]); this.prev[i] = add(this.prev[i], [0, f, 0]); } }
+      }
       if (this.rig.GravityLie > 0) { const v = Math.max(0, Math.min(1, (this.rig.GravityLie + 0.15 - h0[1]) / 0.15)); target = Math.max(target, v * v * (3 - 2 * v) * 0.2); }   // and back on once he lies (SpringRig.GravityLie)
       this.gf = !this.started || kinematic || this.gf === undefined ? target : this.gf + (target - this.gf) * Math.min(1, dt * 8);
       gf = this.gf;
@@ -243,6 +247,17 @@ export function buildRig(h, id, opts = {}) {
 }
 
 // world matrices with the simulated sb_ joints written back (children re-derived from the parents)
+// The game's ground clamp (Client/BodyPhysics.Clamp, RigProfiles.LegacyGroundClamp): the body of a listed hero is lifted so its
+// lowest head, trunk or arm collider sits on the floor. Without it the preview had Nettle's tail root 17 cm lower than the game.
+let CLAMPED = null;
+function groundClamp(id, rig, world) {
+  if (!CLAMPED) { const src = fs.readFileSync(path.join(ASSETS, "Core", "Rig", "RigProfiles.cs"), "utf8"), m = src.match(/LegacyGroundClamp\s*=\s*new HashSet<string>\s*\{([^}]*)\}/); CLAMPED = new Set(m ? [...m[1].matchAll(/"([a-z_]+)"/g)].map((x) => x[1]) : []); }
+  if (!CLAMPED.has(id)) return 0;
+  let low = 0;
+  for (const b of rig.bodies) if (/^(head|neck|chest|spine|hips|upperarm|lowerarm)/.test(b.name)) low = Math.min(low, Math.min(world[b.a][13], b.b >= 0 ? world[b.b][13] : 1e9) - b.r);
+  if (low < 0) for (const w of world) if (w) w[13] -= low;
+  return -low;
+}
 function applySprings(h, world, rig, carry, kinematic, stats) {
   for (const g of rig.groups) {
     const aRot = g.anchors.map((a) => m2q(world[a])), aPos = g.anchors.map((a) => mpos(world[a]));
@@ -388,6 +403,7 @@ export function simulate(id, opts = {}) {
     for (let s = 0; s < nSteps; s++) {
       const t = s * STEP, u = loop ? (t % L) / L : Math.min(1, t / L);
       const world = poseWorld(h, clip, u);
+      groundClamp(id, rig, world);
       // battle motion of the holder (--carry): run-in at 2.6 m/s along +z (hero faces +z), knockback 0.2 m back on a hit
       if (opts.carry) {
         if (/Jog|Run|Walk/.test(clip)) x = 2.6 * t;

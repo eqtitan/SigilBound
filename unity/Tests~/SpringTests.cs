@@ -228,6 +228,15 @@ static class SpringTests
                 return s5.GravityFactor;
             }
             check(Math.Abs(Gf(0.4f, 0.65f) - SpringRig.GravityLieShare) < 1e-3f && Gf(0.85f, 0.65f) < 1e-3f && Gf(1.2f, 0.65f) > 0.999f, "spring: GravityLie brings gravity back while the hero lies, not in a kneel, and leaves standing alone");
+            float Hang(float lie)
+            {   // a chain held out level while its root falls 0.7 m in 14 steps: how far its tip is above the root at the end of the fall
+                var s7 = Rig(1, new SpringRig { Stiffness = 1.5f, Drag = 0.65f, Gravity = 2f, JointRadius = 0.02f, GravityFrom = 0.8f, GravityFull = 0.95f, GravityLie = lie });
+                var ar = new[] { new SQuat(0.7071068f, 0, 0, 0.7071068f) }; var ap = new[] { new SVec(0, 0.78f, 0) };
+                for (int f7 = 0; f7 < 60; f7++) s7.Update(1 / 60f, ar, ap, new SCapsule[0], 0, false);
+                for (int f7 = 1; f7 <= 14; f7++) { ap[0] = new SVec(0, 0.78f - 0.05f * f7, 0); s7.Update(1 / 60f, ar, ap, new SCapsule[0], 0, false); }
+                return s7.Tail(s7.Joints - 1).Y - ap[0].Y;
+            }
+            check(Hang(0.5f) < Hang(0f) - 0.05f, $"spring: with GravityLie the cloth comes down with a falling hero (tip {Hang(0.5f):0.00} m above the root, {Hang(0f):0.00} without)");
             check(Gf(0.4f, 0f) < 1e-3f, "spring: without GravityLie upright-only gravity stays off while the hero lies (as before)");
         }
 

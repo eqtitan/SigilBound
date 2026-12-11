@@ -77,6 +77,7 @@ namespace Sigilbound.Core
         public readonly SQuat[] Local;       // output: local rotation per joint (relative to its parent)
         public readonly SpringRig Rig;
         bool _started; float _acc;
+        float _rootY;                        // the first chain root's height last step (the fall carry of SpringRig.GravityLie)
         float _gf = 1f;                      // upright-gravity factor, eased (SpringRig.GravityFrom / GravityFull)
         public float GravityFactor => _gf;
         public int Joints => _parent.Length;
@@ -142,6 +143,16 @@ namespace Sigilbound.Core
                 var h0 = anchorPos[_anchor[0]] + anchorRot[_anchor[0]].Rotate(_lpos[0]);
                 float u = Math.Max(0f, Math.Min(1f, (h0.Y - Rig.GravityFrom) / (Rig.GravityFull - Rig.GravityFrom)));
                 float target = u * u * (3f - 2f * u);
+                if (Rig.GravityLie > 0)
+                {   // he goes down: the cloth comes down with its root instead of hanging in the air above him (Ulfgar's cape reared
+                    // 0.7 m over his back for half a second in Defeat_Slump). A jump of 20 cm in a step is a cut, not a fall.
+                    float dy = h0.Y - _rootY; _rootY = h0.Y;
+                    if (_started && !kinematic && dy < 0f && dy > -0.2f)
+                    {
+                        var f = new SVec(0, dy * (1f - target), 0);
+                        for (int i = 0; i < _cur.Length; i++) { _cur[i] += f; _prev[i] += f; }
+                    }
+                }
                 if (Rig.GravityLie > 0)
                 {   // and back on once the hero lies (SpringRig.GravityLie): the cloth settles on him instead of keeping its last shape
                     float v = Math.Max(0f, Math.Min(1f, (Rig.GravityLie + SpringRig.GravityLieFade - h0.Y) / SpringRig.GravityLieFade));
