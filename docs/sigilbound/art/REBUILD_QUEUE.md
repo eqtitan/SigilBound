@@ -37,8 +37,9 @@ One hero per lane first. The second starts only when the first has passed the ca
 | 2026-12-11 | regen-b | aelira (2 more pictures; her total $0.34) | $0.08 | $7.25 |
 | 2026-12-11 | regen-a | ilsabet (2 pictures, 3 models; list prices) | $0.14 | $7.39 |
 | 2026-12-11 | hero-remodel-b | kettle (1 picture, 1 model) | $0.06 | $7.45 |
+| 2026-12-11 | must-fix | holt (3 pictures, 1 model; list prices) | $0.14 | $7.59 |
 
-Approved before this budget and not yet spent: $0.50 (kettle and wenna 0.18, holt 0.16, lune 0.16).
+Approved before this budget and not yet spent: $0.34 (kettle and wenna 0.18, lune 0.16).
 
 ## Rebuild, by rarity
 
