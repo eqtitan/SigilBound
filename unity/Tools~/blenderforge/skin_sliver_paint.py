@@ -50,5 +50,5 @@ for c, (f, m, bone) in pieces.items():
         A[yy, xx] = tgt[None, :] * (0.85 + 0.3 * np.clip(L / 120, 0, 1))[:, None]; texels += len(yy)
 if not a.dry and done:
     Image.fromarray((A + 0.5).astype(np.uint8)).save(base + "_albedo.jpg", quality=95)
-    subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "models", "compress-textures.py"), a.dir], check=True)   # the APK check needs it (L179)
+    subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "models", "compress-textures.py"), a.dir], check=True)   # the APK check needs it (L234)
 print(f"{a.hero}: {done} skin slivers, {texels} texels {'found (dry run)' if a.dry else 'painted and recompressed'}")

@@ -167,7 +167,10 @@ namespace Sigilbound.Client
             if (locked)
             {
                 Icons.Draw(new Rect(tx, ty + 30, 14, 14), Icon.Lock, Palette.Dim);
-                Ui.Text(new Rect(tx + 18, ty + 29, tw - 18, 18), FirstFit(tw - 18, 12, $"{lockText} · {reward}", $"{lockText} · {rewardShort}"), 12, Palette.Dim);
+                // The lock icon already says "locked": on a narrow phone the line drops "Clear ... to unlock" to "After stage 2-6"
+                // before it cuts the reward (QA r3 N4).
+                string lockShort = Words.LockShort(lockText);
+                Ui.Text(new Rect(tx + 18, ty + 29, tw - 18, 18), FirstFit(tw - 18, 12, $"{lockText} · {reward}", $"{lockText} · {rewardShort}", $"{lockShort} · {rewardShort}"), 12, Palette.Dim);
             }
             // The button already shows "3/5"; the line repeats the count only where the button shows a percentage.
             else Ui.Text(new Rect(tx, ty + 29, tw, 18), goal >= 1000 ? FirstFit(tw, 12, $"{prog} · {reward}", $"{prog} · {rewardShort}") : FirstFit(tw, 12, reward, rewardShort), 12, Palette.Dim);
@@ -175,8 +178,13 @@ namespace Sigilbound.Client
             string shortProg = goal >= 1000 ? $"{Mathf.FloorToInt(100f * Mathf.Min(1f, v / (float)goal))}%" : $"{shown}/{goal}";
             string label = locked ? "Locked" : claimed ? "Done" : ready ? "Claim" : shortProg;
             float bh = Mathf.Min(tap, r.height - 8);
-            return Ui.Button(new Rect(bx, r.center.y - bh / 2, bw, bh), label, Ui.Kind.Primary, 13, ready && !locked);
+            _questRowBtn = new Rect(bx, r.center.y - bh / 2, bw, bh);
+            // Claim is the only gold button; progress, Done and Locked are the one painted state plate (build 715 review).
+            if (ready && !locked) return Ui.Button(_questRowBtn, label, Ui.Kind.Primary, 13);
+            Ui.StatePlate(_questRowBtn, label, claimed);
+            return false;
         }
+        Rect _questRowBtn;   // the last QuestRow's button: where a claim's reward banner and coins start
 
         void DrawQuests(Rect area)
         {
@@ -207,14 +215,14 @@ namespace Sigilbound.Client
                 {
                     int p = G.QuestProgress(q.Id); bool claimed = G.QuestClaimed(q.Id), done = p >= q.Goal;
                     if (QuestRow(ref y, rh, q.Name, null, p, q.Goal, q.Reward, claimed, done && !claimed, null))
-                    { var rw = G.ClaimQuest(q.Id); if (rw != null) { Save(); Sound.I?.Play("coin"); Toast("Quest complete: " + rw); } }
+                    { var rw = G.ClaimQuest(q.Id); if (rw != null) { Save(); Sound.I?.Play("coin"); RewardToast("Quest complete: " + rw, rw, _questRowBtn); } }
                 }
             else
                 foreach (var q in Retention.Of(_questsTab == 1 ? Period.Weekly : Period.Monthly).OrderBy(q => q.Counter == PeriodCounter.All ? 0 : 1))
                 {
                     string lockText = G.PeriodUnlocked(q) ? null : Words.Unlock(Game.StageLabel(q.UnlockStage - 1));
                     if (QuestRow(ref y, rh, q.Name, null, G.PeriodProgress(q), G.PeriodGoal(q), q.Reward, G.PeriodClaimed(q), G.PeriodReady(q), lockText))
-                    { var rw = G.ClaimPeriod(q.Id); if (rw != null) { Save(); Sound.I?.Play("coin"); Toast($"{q.Name}: {rw}"); } }
+                    { var rw = G.ClaimPeriod(q.Id); if (rw != null) { Save(); Sound.I?.Play("coin"); RewardToast($"{q.Name}: {rw}", rw, _questRowBtn); } }
                 }
             Scroller.End();
         }
@@ -235,7 +243,7 @@ namespace Sigilbound.Client
             foreach (var a in Game.Achievements)
             {
                 if (QuestRow(ref y, rh, a.Name, a.Desc, G.AchProgress(a), a.Goal, a.Reward, G.AchClaimed(a), G.AchReady(a), null))
-                { var rw = G.ClaimAch(a.Id); if (rw != null) { Save(); Sound.I?.Play("coin"); Toast($"{a.Name}: {rw}"); } }
+                { var rw = G.ClaimAch(a.Id); if (rw != null) { Save(); Sound.I?.Play("coin"); RewardToast($"{a.Name}: {rw}", rw, _questRowBtn); } }
             }
             Scroller.End();
         }
@@ -261,7 +269,7 @@ namespace Sigilbound.Client
             _scroll = Scroller.Begin(area, _scroll, content);
             float y = 8;
             y = HeroTabs(y, owned.Count);
-            Ui.Text(new Rect(Pad, y, Ui.W - Pad * 2, 36), "Every hero in Sigilbound. Undiscovered heroes can be summoned with shards.", 12, Palette.Dim, FontStyle.Normal, TextAnchor.UpperLeft, true);
+            Ui.Text(new Rect(Pad, y, Ui.W - Pad * 2, 36), "Every hero in Sigilbound. Summon undiscovered heroes with shards; Mythical heroes are earned.", 12, Palette.Dim, FontStyle.Normal, TextAnchor.UpperLeft, true);
             y += 40;
             foreach (var (rar, list) in groups)
             {

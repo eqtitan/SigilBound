@@ -36,6 +36,39 @@ A screenshot helps a lot. Settings → Send feedback also copies a report with y
       "come back tomorrow" for more than a day).
 - [ ] On every screen, do the gold buttons and frames line up with their words? Tap a button on its gold plate: does it
       respond?
+- [ ] **Battles** now show both teams in a line from your team's side. Is every hero fully on screen, in portrait and
+      landscape, feet and sides included? (Build 669 cut the front hero at the bottom in landscape and the outer heroes at the
+      sides in portrait. Stage 15 still cut the front-right hero's robe and turn ring at the bottom in landscape; this build
+      frames the ground under the front hero too. Tell us if any hero's feet, hem or ring is still cut off.)
+- [ ] One slim bar over each head: can you read level, health, turn meter and effects? Is it ever on top of a hero?
+- [ ] The glowing ring under a hero shows whose turn it is. Easy to follow without the old turn bar?
+- [ ] **Pause** (top left) now holds Status effects, Replay, Auto Climb and Leave battle. Does each one work with one tap?
+      In portrait, tap the middle of "Leave battle": the "Retreat?" dialog should open, never a hero's name.
+- [ ] The **clock** in the top-left pill: does it stop when you pause, and stop at the last blow? Is it still visible during
+      Enrage in portrait? On a manual turn at 2x or 3x, your thinking time should count once, as real seconds.
+- [ ] **Victory screen:** "Time 0:57 · Best 0:52", "New best!" when you beat it, and each hero card shows the XP it gained
+      (or Level Up! / Max level). Do the numbers make sense?
+- [ ] Best times show beside cleared stages in the stage list and under each stage in the Ember Orchard. Readable?
+- [ ] **Home:** the big button says what to do next (the campaign; after it the Ember Orchard until Ashmira wakes; then
+      the Titan, Hard mode, dungeons, arena). Does it point somewhere sensible for you? In portrait, can you see your whole team?
+- [ ] Claim all daily quests: does the card fold to "All done · resets in …"? Claim your login: does it count down to
+      tomorrow's reward?
+- [ ] **Daily quest plates:** on Home every quest shows a painted plate: gold "Claim" when ready, a darker plate with
+      "2/5" while in progress, dimmed with a check when done. Are all five rows whole in landscape (none cut in half)?
+- [ ] **Countdowns:** "Resets in" and "Tomorrow in" show real time left, like "5h 12m". Do they match your clock and tick down?
+- [ ] **Reward banner:** claim a quest or achievement. Does a small banner appear under your currencies, coins fly to your
+      gold and the number count up? It should never cover a button.
+- [ ] **Boss skull:** in a boss fight (and against the Titan) the boss's level badge shows a bone skull instead of its
+      level. Press and hold it: does it say "Boss · level N"? Normal enemies still show their level.
+- [ ] **Shields:** a shielded unit's health bar shows a light segment as wide as the shield. Does it shrink as the shield
+      takes hits, and does holding the bar say the shield's value?
+- [ ] **Auto Climb:** after a win, turn on Climb. Does the next stage start by itself, and does the Climb Summary list
+      everything you earned (in the Ember Orchard including Mythical Seeds)? At stage 100 with your 100th Seed it should say
+      "Awaken Ashmira", not "Reached the end".
+- [ ] Tap a currency at the top: does it say what it is and where to get more? Press and hold an element, status icon,
+      enemy intent icon or the BOSS badge: does a hint appear?
+- [ ] The Trials tab shows a small dot when tries are waiting, and red only when there's a reward to claim.
+- [ ] The Ember Orchard pays more XP the further you climb.
 
 ## 1b. Ashmira and the Ember Orchard (from build 631)
 - [ ] If you have won **14-6**: does a "A secret path opens" pop-up appear once, and is there an **Ember Orchard** card on the

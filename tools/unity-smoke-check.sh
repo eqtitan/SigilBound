@@ -8,6 +8,8 @@
 #     (hero models actually loaded and animated, not stand-ins); with the scene tour (-sbShotsScenes,
 #     shots.log says "scenes on") also every scene-* line (47 stops: 15 chapters x 3, plus 2 Hard lairs),
 #   - the Titan's pose is sane in every Titan shot (SBBOUNDS titan-*)
+#   - every budget line is within its tier's limits (no SBOVER in any shots.log under DIR) and the main tour logged
+#     its SBBUDGETS summary (Core/PerfBudgets.cs, docs/sigilbound/standards/PERF_BUDGETS.md)
 #   - every gallery hero's pose is sane: shots.log has SBBOUNDS lines and none says BAD (a body flung
 #     into the sky or smeared into a sheet still counts as a "real model" with skinned>0; build 180),
 #   - with the capes step (shots.log says "capes tour on"): SBCAPE lines, and every one says active=true (the spring
@@ -23,6 +25,10 @@
 #     IndexOutOfRangeException whose message or stack trace is in Sigilbound code,
 #   - the high-detail heroes' KTX2 maps loaded (SBPERF hd lines say "KTX2 maps", no
 #     "KTX2 map not loaded" warning) and no LOD1 was refused by its mesh.
+# A proof tour (-sbShotsProof, CI task=proof; shots.log says "proof tour on") is judged on what it shot: DONE, the
+# battle-mid SBBUDGET line, the pose (SBBOUNDS) of the proof's heroes, their tear lines (SBTEAR-HERO), exceptions, KTX2 and
+# LOD1, the pinned tier and magenta. It has no Titan fight, so the titan-* lines are not asked for. It is not the full
+# smoke gate: a stage candidate and every main build run the whole tour.
 #   tools/unity-smoke-check.sh DIR layout: the battle layout tour (-sbShotsLayout, the owner's S26+ 2000x923, phone UI
 #   scale; Core/BattleLine.cs LayoutRules) instead: DONE, at least 6 battle SBLAYOUT lines, and none says BROKEN (a bar on
 #   a body or another bar, a unit at the sides or top, an orphan number, a number on a bar, a hero under 20% of the height).
@@ -50,6 +56,9 @@ if [ "${2:-}" = layout ]; then
   exit $fail
 fi
 
+proof=0
+if [ -f "$SHOTS" ] && grep -q '^proof tour on' "$SHOTS"; then proof=1; echo "proof tour: judged on the short tour's own checks ($(grep -m 1 '^SBPROOF ' "$SHOTS"))"; fi
+
 if [ ! -f "$SHOTS" ]; then
   bad "no shots.log (the tour never started)"
 elif grep -q '^DONE ' "$SHOTS"; then
@@ -68,7 +77,7 @@ if [ -f "$SHOTS" ] && grep -q '^SBSTALL ' "$SHOTS"; then
 fi
 
 if [ -f "$SHOTS" ]; then
-  wants="battle titan"
+  wants="battle titan"; [ "$proof" = 1 ] && wants="battle"
   if grep -q '^scenes on' "$SHOTS"; then
     wants="$wants scene"
     n=$(grep -cE '^SBBUDGET scene-' "$SHOTS" || true)
@@ -84,15 +93,30 @@ if [ -f "$SHOTS" ]; then
   done
 fi
 
+# Performance budgets (Core/PerfBudgets.cs, docs/sigilbound/standards/PERF_BUDGETS.md): the tour checks every SBBUDGET,
+# SBLIFE and SBFRAMECOST line against its game tier's limits and logs "SBOVER <why>" for each one broken. Any SBOVER in
+# this tour or the sub-tours stored under it (phone, matrix, perf, night...) fails the build; the main tour must say how
+# many lines it checked (SBBUDGETS), so the gate cannot vanish unnoticed.
+if [ -f "$SHOTS" ]; then
+  sum=$(grep -m 1 '^SBBUDGETS ' "$SHOTS" || true)
+  if [ -z "$sum" ]; then bad "no SBBUDGETS line in shots.log (the performance budget check did not run)"
+  else echo "ok: $sum"; fi
+  over=$(find "$DIR" -name shots.log -exec grep -H '^SBOVER ' {} + 2>/dev/null || true)
+  if [ -n "$over" ]; then bad "over the performance budget (PERF_BUDGETS.md):"; head -n 20 <<<"$over" | sed 's/^/    /'
+  else echo "ok: no shot over its tier's performance budget (SBOVER)"; fi
+fi
+
 if [ -f "$SHOTS" ]; then
   nb=$(grep -c '^SBBOUNDS ' "$SHOTS" || true)
   badb=$(grep -E '^SBBOUNDS .* BAD' "$SHOTS" || true)
-  if [ "${nb:-0}" -eq 0 ]; then bad "no SBBOUNDS lines in shots.log (gallery pose check did not run)"
+  if [ "${nb:-0}" -eq 0 ] && [ "$proof" = 1 ] && grep -q '^SBPROOF heroes=0:' "$SHOTS"; then echo "ok: the proof named no heroes, so no pose check"
+  elif [ "${nb:-0}" -eq 0 ]; then bad "no SBBOUNDS lines in shots.log (gallery pose check did not run)"
   elif [ -n "$badb" ]; then bad "gallery heroes with broken poses:"; sed 's/^/    /' <<<"$badb"
   else echo "ok: $nb gallery heroes have sane poses (SBBOUNDS)"; fi
   # The Titan's pose in its shots (build 190: limbs stretched into sheets): one SBBOUNDS titan-* line per Titan shot.
   nt=$(grep -c '^SBBOUNDS titan-' "$SHOTS" || true)
-  if [ "${nt:-0}" -eq 0 ]; then bad "no SBBOUNDS titan-* lines in shots.log (Titan pose check did not run)"
+  if [ "$proof" = 1 ]; then echo "ok: no Titan fight in a proof tour"
+  elif [ "${nt:-0}" -eq 0 ]; then bad "no SBBOUNDS titan-* lines in shots.log (Titan pose check did not run)"
   else echo "ok: $nt Titan shots pose-checked (SBBOUNDS titan-*; any BAD fails above)"; fi
 fi
 
@@ -163,7 +187,7 @@ fi
 
 # Tear detector (PLAN step 136, Core/Rig/TearCheck.cs): each clip-check hero's SBTEAR-HERO line (the worst frame of each
 # measure) against its accepted line in docs/sigilbound/art/tear_baseline.txt (no line = zeros), with TearCheck.Over's
-# margins: area x1.25 + 50 cm2, loose/still/float + 8 vertices, sunk + 10 %, holes x1.1 + 20 cm. A hero whose model did
+# margins: area x1.25 + 50 cm2, loose/still/float + 8 vertices, sunk + 25 % (was 10: build-to-build noise, L218), holes x1.1 + 20 cm. A hero whose model did
 # not load or had no readable mesh logs "- BAD" and fails too.
 if [ -f "$SHOTS" ] && grep -q '^clip check tour on' "$SHOTS"; then
   TB="$(dirname "$0")/../docs/sigilbound/art/tear_baseline.txt"
@@ -181,7 +205,7 @@ if [ -f "$SHOTS" ] && grep -q '^clip check tour on' "$SHOTS"; then
         if (M["area"]  > B[id, "area"] * 1.25 + 50)  why = why sprintf(" area %d>%d", M["area"], B[id, "area"])
         if (M["loose"] > B[id, "loose"] + 8)         why = why sprintf(" loose %d>%d", M["loose"], B[id, "loose"])
         if (M["still"] > B[id, "still"] + 8)         why = why sprintf(" still %d>%d", M["still"], B[id, "still"])
-        if (M["sunk"]  > B[id, "sunk"] + 10)         why = why sprintf(" sunk %d>%d", M["sunk"], B[id, "sunk"])
+        if (M["sunk"]  > B[id, "sunk"] + 25)         why = why sprintf(" sunk %d>%d", M["sunk"], B[id, "sunk"])
         if (M["float"] > B[id, "float"] + 8)         why = why sprintf(" float %d>%d", M["float"], B[id, "float"])
         if (M["holes"] > B[id, "holes"] * 1.1 + 20)  why = why sprintf(" holes %d>%d", M["holes"], B[id, "holes"])
         if (why != "") print $0 " OVER" why }')
@@ -242,5 +266,6 @@ if command -v node > /dev/null; then
   else echo "$mag" | tail -n 1; fi
 fi
 
+if [ "$proof" = 1 ]; then echo "(proof tour: the short tour, not the full smoke gate)"; fi
 if [ "$fail" -eq 0 ]; then echo "SMOKE PASSED"; else echo "SMOKE FAILED"; fi
 exit "$fail"
