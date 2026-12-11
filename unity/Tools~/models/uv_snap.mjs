@@ -3,7 +3,9 @@
 // every repaint missed it, because the projection and the texel fill both skip a triangle with no texel area). This gives
 // every vertex whose texel is (near) black, inside an optional box, the UV of the nearest vertex whose texel is painted.
 // Geometry, weights and every other UV stay as they are.
-//   node uv_snap.mjs IN.glb ALBEDO.jpg OUT.glb [--lum 6] [--box x0,x1,y0,y1,z0,z1]   (GLB metres: y up, the hero faces +Z)
+//   node uv_snap.mjs IN.glb ALBEDO.jpg OUT.glb [--lum 6] [--piece] [--box x0,x1,y0,y1,z0,z1]   (GLB metres: y up, the hero faces +Z)
+//   --piece: whole separate pieces (a stud, a rivet) that are mostly black take ONE painted UV, the painted vertex nearest the
+//   piece's centre: vertex by vertex their triangles stretched across the atlas and came out striped (Dorian's strap studs).
 import fs from "node:fs";
 import jpeg from "jpeg-js";
 import { NodeIO } from "@gltf-transform/core";
@@ -31,7 +33,22 @@ const inBox = (v) => !box || (P[v * 3] >= box[0] && P[v * 3] <= box[1] && P[v * 
 const bad = [], good = [];
 for (let v = 0; v < n; v++) (lum(v) <= LUM && inBox(v) ? bad : good).push(v);
 let moved = 0;
-for (const v of bad) {
+if (argv.includes("--piece")) {
+  const I = prim.getIndices().getArray(), par = Int32Array.from({ length: n }, (_, i) => i), key = new Map();
+  const root = (x) => { while (par[x] !== x) { par[x] = par[par[x]]; x = par[x]; } return x; };
+  for (let v = 0; v < n; v++) { const k = [0, 1, 2].map((i) => Math.round(P[v * 3 + i] * 5000)).join(); if (key.has(k)) par[root(v)] = root(key.get(k)); else key.set(k, v); }
+  for (let i = 0; i < I.length; i += 3) { par[root(I[i + 1])] = root(I[i]); par[root(I[i + 2])] = root(I[i]); }
+  const black = new Set(bad), pieces = new Map();
+  for (let v = 0; v < n; v++) { const q = root(v); (pieces.get(q) || pieces.set(q, []).get(q)).push(v); }
+  for (const c of pieces.values()) {
+    if (!c.every(inBox) || c.filter((v) => black.has(v)).length <= c.length / 2) continue;
+    const own = new Set(c), m = [0, 1, 2].map((i) => c.reduce((a, v) => a + P[v * 3 + i], 0) / c.length);
+    let best = -1, bd = 1e9;
+    for (const g of good) { if (own.has(g) || lum(g) <= LUM * 4) continue; const d = Math.hypot(P[g * 3] - m[0], P[g * 3 + 1] - m[1], P[g * 3 + 2] - m[2]); if (d < bd) { bd = d; best = g; } }
+    if (best < 0 || bd > 0.06) continue;
+    const u = [UV[best * 2], UV[best * 2 + 1]]; for (const v of c) { UV[v * 2] = u[0]; UV[v * 2 + 1] = u[1]; moved++; }
+  }
+} else for (const v of bad) {
   let best = -1, bd = 1e9;
   for (const g of good) {
     const d = (P[v * 3] - P[g * 3]) ** 2 + (P[v * 3 + 1] - P[g * 3 + 1]) ** 2 + (P[v * 3 + 2] - P[g * 3 + 2]) ** 2;
@@ -41,4 +58,4 @@ for (const v of bad) {
 }
 UVa.setArray(scale === 1 ? Float32Array.from(UV) : raw.constructor.from(UV, (x) => Math.round(Math.min(1, Math.max(0, x)) * scale)));
 await io.write(dst, doc);
-console.log(`uv_snap: ${bad.length} vertices on black texels${box ? " in the box" : ""}, ${moved} took the UV of a painted neighbour within 3 cm`);
+console.log(`uv_snap: ${bad.length} vertices on black texels${box ? " in the box" : ""}, ${moved} took the UV of a painted neighbour`);

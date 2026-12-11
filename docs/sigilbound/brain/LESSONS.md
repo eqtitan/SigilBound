@@ -2476,3 +2476,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: a regenerated hero ships a glow map only when the portrait shows something glowing; otherwise set `glow_hue` (400, 400) and check that heroes_hd has no SB_Hero_<id>_HD_glow.png. A mark that stays equally bright in light and shadow is emission: open the glow map before repainting. Obrecht, Marrow, Kharra, Vex and Morwenna have speck-heavy glow maps and are noted in the status table.
 - Related: L238, L242
 - Evidence: build_juno.sh; i3d_landmarks_portrait.py BATCH["juno"]; frames 1194-1199 of run 47600074916
+
+## L246 - A whole sweep queue was repair work on models that do not match their cards
+- Status: solved
+- Systems: hero-models, art-pipeline, tooling
+- Symptom: Solenne was queued for skirt holes; beside her portrait card she is a different character. Dorian, Ilsabet and Bastian too. Separately, Dorian's black strap studs (a shared kit part, 33 heroes) came out striped when uv_snap moved each vertex to its own nearest painted texel.
+- Cause: the sweep list was built from see-through numbers and fault notes, never from the card. Neighbouring vertices of one small stud took UVs from far-apart charts, so its triangles stretched across the atlas.
+- Fix: the four are marked as rebuild candidates in the status table; `uv_snap.mjs --piece` gives a whole small piece one painted UV.
+- Prevention: put the portrait beside the model before any repair; a mismatch goes to the regeneration decision, not to patching. For studs and rivets on black texels use `--piece`, and look at the render before and after.
+- Related: L245
+- Evidence: uv_snap.mjs; hero_pipeline_status.csv rows dorian, bastian, solenne, ilsabet
