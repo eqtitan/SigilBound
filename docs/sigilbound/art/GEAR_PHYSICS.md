@@ -47,6 +47,14 @@ velocity lost per 1/60 s step. Wind is not in the runtime yet (section 5.6).
 Starting points, not laws: every hero is judged on its frames (section 7). Earrings, small charms and short scarf ends are
 optional: they cost joints for motion nobody sees at battle distance, so they come last and only on High/Ultra (section 6).
 
+**Lying face down (`LieGravity`, 2026-12-11).** A tail has no gravity, so it keeps the angle its base has in the clip. When the hero falls on
+their face that angle points up and the tail stood in the air (Talvo 98 cm, Vorgrim 73 cm). `LieGravity` pulls it down only while the tail's
+base points up: nothing at or below level, all of it from 20 degrees, in Low quality too. `talvo:tail` and `vorgrim:tail` have it at 3. It also
+acts for about 0.4 s of the dodge (`Roll`), where the tail now hangs over the body. Check any new long tail in Defeat_Slump, from the front.
+
+Open, small: when Talvo lies on his back (Death01), a spike near his tail tip looks like a loose chip, because its base is just under the
+floor. It is the tail's height on the floor and its mesh, not `LieGravity`; barely visible at battle distance (review of run 48812711914).
+
 ## 3. Colliders
 
 **Body set (every hero):** head sphere, neck, chest, spine, hips, upper/lower arms, thighs, calves - capsules sized from
