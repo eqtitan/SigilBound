@@ -1144,7 +1144,9 @@ namespace Sigilbound.Client
             switch (state)
             {
                 case "idle": return st.Idle;
-                case "walk": return "Walk_Loop";
+                // Heroes never play Walk_Loop in battle (only the Titan does); a gown hero's move is its gown walk, so the tour
+                // shows that instead of a clip no player sees (review of real build 48876022579, Juno).
+                case "walk": { var r = AnimStyle.HdAliasesFor(id)["Run"]; return r != null && r.Contains("Gown") ? r : "Walk_Loop"; }
                 case "run": return "Run";
                 case "attack": return st.Strike.FirstOrDefault(m.Has) ?? st.Strike.FirstOrDefault();
                 case "cast": return st.Cast;
@@ -1669,7 +1671,7 @@ namespace Sigilbound.Client
         // yet the GLB, its LOD1 and every map are whole there (L269). One line per hero and side from the skinned mesh the game
         // actually draws: triangles near each upper arm, how many are degenerate or face into the arm, the longest edge there,
         // and any null bone or bad weight. Juno is the control (a gown hero with no hole).
-        static readonly string[] ArmProbe = { "morwenna", "juno" };
+        static readonly string[] ArmProbe = { "morwenna", "juno", "obrecht" };
         readonly System.Collections.Generic.HashSet<string> _armLogged = new System.Collections.Generic.HashSet<string>();
         void LogArmMesh(string id, string side, string clip, CharacterView v)
         {
@@ -1700,17 +1702,49 @@ namespace Sigilbound.Client
                         near++;
                         var n = Vector3.Cross(p1 - p0, p2 - p0);
                         if (n.magnitude < 1e-7f) degen++;
-                        else if (Vector3.Dot(n, c - q) < 0f) inward++;   // Unity winding is clockwise: an outward face's cross points in
+                        else if (Vector3.Dot(n, c - q) < 0f) inward++;   // Unity's clockwise front faces: Cross(p1-p0, p2-p0) points out of the surface
                         maxEdge = Mathf.Max(maxEdge, Mathf.Max((p1 - p0).magnitude, Mathf.Max((p2 - p1).magnitude, (p0 - p2).magnitude)));
                     }
                     line += $" {s}:near={near} degen={degen} inwardCross={inward} maxEdge={maxEdge / Mathf.Max(1e-4f, L):0.00}L";
                 }
-                UnityEngine.Object.Destroy(baked);
                 ShotLog(line);
+                ShotLog(WholeMesh(id, side, root, vs, tri));
+                UnityEngine.Object.Destroy(baked);
             }
         }
 
-        void LogPose(string pass, string id, string state, int k, string clip, CharacterView v)
+        // The whole skinned mesh, each triangle given to its nearest bone segment (bone to its first child): degenerate
+        // triangles, triangles facing into that bone, and edges longer than half the upper arm. A weld or decimation that
+        // collapsed vertices shows as degenerate or long-edge counts on one bone (Obrecht's back shoulder and Sword_Attack arm,
+        // Morwenna's right upper arm; L269). Lists the five worst bones for each count.
+        static string WholeMesh(string id, string side, Transform root, Vector3[] vs, int[] tri)
+        {
+            var bones = root.GetComponentsInChildren<Transform>().Where(t => t.childCount > 0 && t != root && !t.name.StartsWith("socket_")).ToArray();
+            var A = bones.Select(b => b.position).ToArray(); var B = bones.Select(b => b.GetChild(0).position).ToArray();
+            var ua = BodyShaper.Find(root, "upperarm_l"); var la = BodyShaper.Find(root, "lowerarm_l");
+            float arm = ua != null && la != null ? Vector3.Distance(ua.position, la.position) : 0.3f, lim = 0.5f * arm;
+            var dg = new System.Collections.Generic.Dictionary<string, int>(); var inw = new System.Collections.Generic.Dictionary<string, int>(); var lng = new System.Collections.Generic.Dictionary<string, int>();
+            int nd = 0, ni = 0, nl = 0;
+            for (int i = 0; i < tri.Length; i += 3)
+            {
+                Vector3 p0 = vs[tri[i]], p1 = vs[tri[i + 1]], p2 = vs[tri[i + 2]], c = (p0 + p1 + p2) / 3f;
+                int best = -1; float bd = float.MaxValue; Vector3 bq = c;
+                for (int b = 0; b < A.Length; b++)
+                {
+                    var ab = B[b] - A[b]; float u = Mathf.Clamp01(Vector3.Dot(c - A[b], ab) / Mathf.Max(1e-8f, ab.sqrMagnitude)); var q = A[b] + ab * u;
+                    float d = (c - q).sqrMagnitude; if (d < bd) { bd = d; best = b; bq = q; }
+                }
+                string bn = best >= 0 ? bones[best].name : "-";
+                var n = Vector3.Cross(p1 - p0, p2 - p0);
+                if (n.magnitude < 1e-7f) { nd++; dg[bn] = dg.TryGetValue(bn, out var x) ? x + 1 : 1; }
+                else if (Vector3.Dot(n, c - bq) < 0f) { ni++; inw[bn] = inw.TryGetValue(bn, out var x) ? x + 1 : 1; }   // front-face cross points out, so this faces into the bone
+                if (Mathf.Max((p1 - p0).magnitude, Mathf.Max((p2 - p1).magnitude, (p0 - p2).magnitude)) > lim) { nl++; lng[bn] = lng.TryGetValue(bn, out var x) ? x + 1 : 1; }
+            }
+            string Top(System.Collections.Generic.Dictionary<string, int> m) => m.Count == 0 ? "-" : string.Join(",", m.OrderByDescending(kv => kv.Value).Take(5).Select(kv => kv.Key + ":" + kv.Value));
+            return $"SBMESH {id} {side} t={tri.Length / 3} arm={arm:0.000} degen={nd} [{Top(dg)}] inward={ni} [{Top(inw)}] long={nl} [{Top(lng)}]";
+        }
+
+                void LogPose(string pass, string id, string state, int k, string clip, CharacterView v)
         {
             var root = v.Hero.Root.transform; var feet = v.transform.position;
             float H = Mathf.Max(0.1f, v.Hero.Height * root.lossyScale.y / Mathf.Max(1e-4f, root.localScale.y));

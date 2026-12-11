@@ -61,7 +61,10 @@ namespace Sigilbound.Core
             // the formal walk still kicked her rear boot out through the robe's closed back (real build 48842626843): the gown walk;
             // her victory was the sword swing's squat, both legs out of the robe and its pink lining showing: the shared cast
             // build 48857772484: the thrust's lunge and the death's kick put her legs through the coat panels; gown copies cap the legs
-            ["juno"] = new ClipOverride { Run = "Walk_Gown_Loop", BigHit = new[] { "Hit_Head" }, Win = "Spell_Simple_Enter", Strike = new[] { "Spear_Thrust_Gown" }, Death = new[] { "Death01_Gown" } },
+            // build 48876022579: her heel poked through the closed back panel in both hits and her calf left it in the cast, so those
+            // use Morwenna's gown copies too
+            ["juno"] = new ClipOverride { Run = "Walk_Gown_Loop", Hit = new[] { "Hit_Chest_Gown" }, BigHit = new[] { "Hit_Head_Gown" }, Win = "Spell_Simple_Enter",
+                Strike = new[] { "Spear_Thrust_Gown" }, Cast = "Spell_Simple_Shoot_Gown", Death = new[] { "Death01_Gown" } },
             // Odo carries his club in his right fist; the jog swings that fist across his chest and buries the club in it (real build
             // 47591744519, Run frames 2 and 5). The walk keeps the fist at his side, the club swinging beside his thigh.
             // The support cast held the club 9 cm inside his belly and the talking idle 8 cm inside his hood (real build 48809648125).

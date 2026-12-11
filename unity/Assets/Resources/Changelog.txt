@@ -6,6 +6,7 @@
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
 ## 2026-12-05 | A solid Odo, a new Juno and Stormbearer
+fix: Juno's heel and calf stay inside her coat when she is hit and when she casts, and her knee no longer pokes through the coat after her thrust
 fix: Morwenna's legs stay inside her gown when she casts, takes a hit, wins, falls and slumps after a loss
 fix: Juno's boots stay inside her coat when she thrusts and when she falls, and her heel no longer shows behind her coat as she walks
 fix: Obrecht's shoulder stones and joints are stone grey instead of black, so they no longer look like holes

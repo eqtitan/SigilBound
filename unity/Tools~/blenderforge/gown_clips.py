@@ -23,7 +23,8 @@ JOBS = [
     ("Ult_Channel", "Ult_Channel_Gown", {"thigh_l": 6, "thigh_r": 6, "calf_l": 8, "calf_r": 8}),
     # Juno (real build 48857772484): the thrust's lunge pushed her back boot through the coat's back panel (frame 5), and the
     # death's kicked leg went through the panel and up out of it (frames 0-3)
-    ("Spear_Thrust", "Spear_Thrust_Gown", {"thigh_l": 12, "thigh_r": 12, "calf_l": 12, "calf_r": 12}),
+    # 12/12 still let her knee poke through the spring-swung front panel at the recovery (real build 48876022579, frame 5)
+    ("Spear_Thrust", "Spear_Thrust_Gown", {"thigh_l": 7, "thigh_r": 7, "calf_l": 9, "calf_r": 9}),
     ("Death01", "Death01_Gown", {"thigh_l": 15, "thigh_r": 15, "calf_l": 15, "calf_r": 15}),
     # Morwenna (real build 48857772484): her leg and boot stood outside her closed gown in the cast, both hits, her win and the slump
     ("Spell_Simple_Shoot", "Spell_Simple_Shoot_Gown", {"thigh_l": 10, "thigh_r": 10, "calf_l": 10, "calf_r": 10}),
