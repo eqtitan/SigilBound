@@ -9,6 +9,7 @@
 change: Worn, Mystic and Radiant shards look different, not only in colour: Mystic carries a diamond mark and Radiant a sparkle.
 new: When you spend shards, their chip flashes and the amount you spent drops away under it.
 change: An enemy's "attacks next" sign is an upright sword, so it no longer looks crossed out. Attacks on your whole team show a lightning bolt.
+fix: Thrain, the boss of 10-6, stands a little taller so he clearly looks bigger than your heroes on wide phones.
 fix: Gear slot buttons on the hero page show the whole label again, like "Weapon +0", instead of cutting it to "We…".
 
 ## 2026-12-11 | Legendary ultimates

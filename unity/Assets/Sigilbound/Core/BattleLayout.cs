@@ -57,6 +57,12 @@ namespace Sigilbound.Core
         public const double FootMargin = 0.22;           // clear ground between a footprint and the rim line
         public const double MaxRing = 1.4;               // the ring grows at most this much (the scenery keeps clear to ~1.42x)
         public const double BossWidth = 1.35;            // a boss stands 1.35x (BattleController's view scale)
+        // A short hero as a boss stands this much taller again, so it still reads clearly bigger than its allies. Thrain
+        // (body 0.88) at 10-6 measured 17.1-17.9% / 1.35 on the wide phone shapes over the whole idle, under the 18% rule
+        // (run 48856404375, L292): 1.12 puts the lowest frame at about 19%. Only the model and its bar anchor grow; the
+        // slots, the ring and the camera frame keep BossWidth (the frame already sizes a boss as a full-height hero).
+        public static readonly Dictionary<string, double> BossLift = new Dictionary<string, double> { ["thrain"] = 1.12 };
+        public static double BossScale(string id) => BossWidth * (id != null && BossLift.TryGetValue(id, out var k) ? k : 1);
 
         // The current battle's ring scale (1 = the classic 4.2 x 3.95 m rim). BattleController sets it from the
         // line-up (RingScale) before spawning and puts it back to 1 when the battle ends; the arena's circle, the
