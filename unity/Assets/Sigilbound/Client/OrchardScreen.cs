@@ -29,8 +29,27 @@ namespace Sigilbound.Client
             var o = G.Orchard;
             string sub = o.built ? $"{Hero(Game.MythicalId).ShortName} has joined you · {o.cleared}/{Game.OrchardStages} stages"
                 : G.CanBuildMythical ? "100 Mythical Seeds: awaken her!" : $"Secret path · {o.seeds}/{Game.SeedsToBuild} Mythical Seeds";
-            Ui.Text(new Rect(r.x + 14, r.y + 10, r.width - 28, 22), "✦ The Ember Orchard", 16, OrchardEmber, FontStyle.Bold);   // inside the painted band (UI_STYLE_GUIDE 3)
-            Ui.Text(new Rect(r.x + 14, r.y + 32, r.width - 28, r.height - 42), sub, 12, Palette.Text, FontStyle.Normal, TextAnchor.UpperLeft, true);
+            // Inside the painted band (UI_STYLE_GUIDE 3): the text sits in the card's inner rect (Ui.CardInner, the red rim), not at
+            // fixed offsets from its edge. Fixed offsets put the title over the band's top edge at every size (runs 48927962900,
+            // 48934372537). Three shapes: the tablet's low card in the switch row (one line, title and the count); the card in a
+            // narrow column beside the painting (16:9 phone and desktop: the title and line wrap); and the usual two lines.
+            var inner = Ui.CardInner(r);
+            float x = inner.x + 8, w = inner.width - 16;
+            const string title = "✦ The Ember Orchard";
+            if (inner.height < 30)
+            {
+                string brief = o.built ? $"{o.cleared}/{Game.OrchardStages} stages" : G.CanBuildMythical ? "Awaken her!" : $"{o.seeds}/{Game.SeedsToBuild} Seeds";
+                Ui.Text(new Rect(x, inner.y, w, inner.height), title, 12, OrchardEmber, FontStyle.Bold, TextAnchor.MiddleLeft);
+                Ui.Text(new Rect(x, inner.y, w, inner.height), brief, 12, Palette.Text, FontStyle.Normal, TextAnchor.MiddleRight);
+            }
+            else
+            {
+                int ts = inner.height >= 40 && w >= 200 ? 16 : 14;
+                var st = new GUIStyle(Ui.Label(ts, null, FontStyle.Bold)) { wordWrap = true };
+                float th = Mathf.Min(inner.height - 16, st.CalcHeight(new GUIContent(title), w));
+                Ui.Text(new Rect(x, inner.y + 1, w, th), title, ts, OrchardEmber, FontStyle.Bold, TextAnchor.UpperLeft, true);
+                Ui.Text(new Rect(x, inner.y + 1 + th, w, inner.yMax - inner.y - 1 - th), sub, 12, Palette.Text, FontStyle.Normal, TextAnchor.UpperLeft, true);
+            }
             if (Ui.Button(r, "", Ui.Kind.Ghost)) Go(ScreenId.Orchard);
         }
 
