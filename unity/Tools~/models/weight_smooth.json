@@ -10,6 +10,7 @@
  ],
  "vorgrim": [
   { "note": "cloak off the tail chain: bone heat tied it to tail_01 and tail_06, and it tore into flat boards in the Roll (gear physics, run 48857615682)",
-    "detach": "sb_30", "tube": 0.10, "band": 0.20, "tip": 0.3, "iters": 30 }
+    "detach": "sb_30", "tube": 0.10, "band": 0.20, "tip": 0.3, "iters": 30,
+    "also": ["spine", "clavicle"], "_also": "one change per real build (2026-12-11): a tail vertex that also carries a spine or clavicle bone is cloak and leaves the tail at any distance (the cloak at the tail root rode the root's 25-degree turn in the Roll)" }
  ]
 }

@@ -65,7 +65,8 @@ chained hero's cloth for weights on the chain: a spring bone should move only it
 (the cloak at the tail root off the chain), `only` (tail segments blended) and `rigid: "noarm"` (hip pieces off the hand) all scored
 better offline, but the real build 48892641799 showed new pale spikes and shards on Vorgrim (run-back, defeat-end-front and -back, on the
 floor in death-1) and the roll's planks unchanged. Vorgrim's weights are back to the `detach` alone (78e011a1). The ops stay in
-weight_smooth.mjs, unused; add one change at a time, each proven in a real build (L244).
+weight_smooth.mjs; add one change at a time, each proven in a real build (L244). Change 1 (after shading was ruled out by
+build 48904204386): `also: ["spine", "clavicle"]` alone, for the roll-1/2 planks at the tail root.
 
 Open, small: when Talvo lies on his back (Death01), a spike near his tail tip looks like a loose chip, because its base is just under the
 floor. It is the tail's height on the floor and its mesh, not `LieGravity`; barely visible at battle distance (review of run 48812711914).
