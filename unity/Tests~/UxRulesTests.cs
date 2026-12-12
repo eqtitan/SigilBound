@@ -161,7 +161,7 @@ static class UxRulesTests
                 check(body >= need && ph < 420 + 4 * 54 - 100 && bc.Contains("UiLayout.ResultsPortraitH(allyCount, foot.Height, spec.Note != null)"),
                     $"FTUE review: the portrait results card is sized to its content ({ph:0} units for 4 heroes, was {420 + 4 * 54:0}), no empty band");
             }
-            check(trials.Contains("listTop + (open + 1) * (rowH + rowGap) + 8 - view.height"), "FTUE review: the dungeon list scrolls only as far as the playable floor, keeping its card in view (L141)");
+            check(trials.Contains("float cardGap = Mathf.Max(10, 2 * Skin.FrameReach(") && trials.Contains("var r = Row(ref ly, cardH, cardGap);") && trials.Contains("listTop + (open + 1) * (rowH + rowGap) + 8 - view.height"), "FTUE review: the dungeon list scrolls only as far as the playable floor, keeping its card in view (L141)");
         }
 
         // ---------- style guide batch 2: list rows keep their words (A6, O7) ----------
