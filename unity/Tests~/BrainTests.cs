@@ -36,6 +36,13 @@ static class BrainTests
             var calls = Regex.Matches(File.ReadAllText(prog), @"^[ \t]+(\w+)\.Run\(Check\);[ \t]*\r?$", RegexOptions.Multiline).Cast<Match>().Select(m => m.Groups[1].Value).ToList();
             var twice = calls.GroupBy(c => c).Where(g => g.Count() > 1).Select(g => g.Key).ToList();
             check(calls.Count > 20 && twice.Count == 0, "brain: no test suite is called twice in Program.cs (a union merge keeps both sides' lines)" + (twice.Count > 0 ? ": " + string.Join(", ", twice) : ""));
+            // The same for the quick runners (`dotnet run -c Release -- liveops`): the first `args[0] == "x"` returns, so a second
+            // one from the other branch is dead code and the suites only it calls never run (L293: two "liveops", two "retention").
+            // A sub-command (`args[0] == "ftue" && args[1] == "fit"`) is its own runner, so the key is the name plus the sub-command.
+            var runners = Regex.Matches(File.ReadAllText(prog), @"args\[0\] == ""([\w-]+)""(?:\s*&&\s*args\[1\] == ""([\w-]+)"")?").Cast<Match>()
+                .Select(m => m.Groups[2].Success ? m.Groups[1].Value + " " + m.Groups[2].Value : m.Groups[1].Value).ToList();
+            var dupRunners = runners.GroupBy(r => r).Where(g => g.Count() > 1).Select(g => g.Key).ToList();
+            check(runners.Count > 10 && dupRunners.Count == 0, "brain: every quick runner name in Program.cs appears once (a second one is never reached)" + (dupRunners.Count > 0 ? ": " + string.Join(", ", dupRunners) : ""));
         }
         var attrs = Find(".gitattributes");
         if (attrs != null)
