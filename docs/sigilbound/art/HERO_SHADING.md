@@ -97,8 +97,9 @@ except what it already dropped (normal maps, metal reflection).
      to black, so the light is 0.12; Low has no post-processing (`_SigilGraded` 0, set by PostFx.SetTier) and gets
      `kFormPlain` 0.022. Tune dark paint only in a preview that includes that chain (L243).
    - heroes whose dark cloth is patchy paint (all screens): `HeroModels.DarkLiftOf` sets `_DarkLift` per hero; 0 keeps
-     that hero's dark paint as it was before the upgrade (no lift, steel look or plate light). Morwenna and Aurelia are at 0:
-     lifted, their dress and leggings showed blotches that black had hidden (runs 48842637376, 48860429318; L244).
+     that hero's dark paint as it was before the upgrade (no lift, steel look or plate light). Morwenna is at 0: lifted,
+     her dress showed blotches that black had hidden (runs 48842637376, 48860429318; L244). Aurelia had a row too, but it
+     turned her pauldron flat black (run 48871020695); the owner chose her lifted look, violet leggings included (2026-12-11).
 
 Tunables are named constants at the top of `ShadeHero` (`kAoDirect`, `kShadeSat`, `kRimNormalDetail`, `kRimCapsule`,
 `kRimAAFade`, `kDetailFar`, `kSkinScatter`, `kGoldShine`, `kMetalSpec`, `kMetalLift`, `kRimGain`, and the ones named above).

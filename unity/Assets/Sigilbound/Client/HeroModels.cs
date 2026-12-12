@@ -930,8 +930,9 @@ namespace Sigilbound.Client
 
         // Heroes whose dark paint keeps the look it had before the hero shading upgrade (shader _DarkLift: 0 = no lift, no steel
         // look, no plate light). Their dark cloth is painted in uneven patches that black hid; lifted, it read as blotches up close
-        // (reviewer, runs 48842637376 and 48860429318: Morwenna's dress, Aurelia's leggings; L244). Repainting is the real fix.
-        internal static readonly Dictionary<string, float> DarkLiftOf = new Dictionary<string, float> { ["morwenna"] = 0f, ["aurelia"] = 0f };
+        // (reviewer, runs 48842637376 and 48860429318: Morwenna's dress; L244). Repainting is the real fix. Aurelia had a row too; it
+        // also turned her pauldron flat black (run 48871020695) and the owner chose her violet leggings instead (2026-12-11).
+        internal static readonly Dictionary<string, float> DarkLiftOf = new Dictionary<string, float> { ["morwenna"] = 0f };
 
         static Material HdMaterial(string id, Texture2D alb, Texture2D nrm, Texture2D maskTex, Element el, bool hollow, bool titan = false, Texture2D aoTex = null)
         {
