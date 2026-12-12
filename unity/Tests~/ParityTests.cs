@@ -90,9 +90,7 @@ static class ParityTests
         {
             var key = (DungeonKey)Array.IndexOf(new[] { "vault", "trial", "forge" }, Json.Str(d, "key"));
             int f = Json.Int(d, "floor");
-            // Unity shows a floor's real enemy level (Trials.FloorLevel, FTUE_AND_PACING.md change E), not the web's copied stage level;
-            // the enemies themselves still match. FtueTests checks the Unity labels.
-            dBad += CompareWaves(Trials.DungeonWaves(key, f, today), Json.Arr(d, "waves"), $"{key} floor {f + 1}", unityShownLevel: true);
+            dBad += CompareWaves(Trials.DungeonWaves(key, f, today), Json.Arr(d, "waves"), $"{key} floor {f + 1}");
             foreach (var first in new[] { true, false })
             {
                 var r = Trials.DungeonRewards(key, f, first); var wr = Json.Obj(d, first ? "rewardsFirst" : "rewards");
@@ -244,7 +242,7 @@ static class ParityTests
     }
 
     // ease: Unity-only campaign easing (Game.CampaignEase, PLAN step 99), divided out to compare with the web stats.
-    public static int CompareWaves(List<List<EnemySpec>> mine, List<object> theirs, string label, double ease = 1, bool unityShownLevel = false)
+    public static int CompareWaves(List<List<EnemySpec>> mine, List<object> theirs, string label, double ease = 1)
     {
         int bad = 0;
         if (mine.Count != theirs.Count) { Console.WriteLine($"   {label}: {mine.Count} waves vs {theirs.Count}"); return 1; }
@@ -256,7 +254,7 @@ static class ParityTests
             {
                 var e = mine[w][i]; var o = tw[i];
                 var u = Battle.FromEnemy(ease == 1 ? e : new EnemySpec { Template = e.Template, Level = e.Level, Stars = e.Stars, Mul = e.Mul / ease, Spd = e.Spd, ShownLevel = e.ShownLevel, El = e.El, Boss = e.Boss });
-                if (e.Template.Id != Json.Str(o, "id") || e.El != El(Json.Str(o, "el")) || e.Boss != Json.Bool(o, "boss") || (!unityShownLevel && e.ShownLevel != N(o, "shownLevel"))
+                if (e.Template.Id != Json.Str(o, "id") || e.El != El(Json.Str(o, "el")) || e.Boss != Json.Bool(o, "boss") || e.ShownLevel != N(o, "shownLevel")
                     || u.MaxHp != N(o, "hp") || u.Atk != N(o, "atk") || u.Def != N(o, "def") || Math.Abs(u.Spd - (N(o, "spd") + RoleSpdShift(e.Template.Role))) > 1e-9)
                 { bad++; Console.WriteLine($"   {label} w{w} #{i}: {e.Template.Id}/{e.El}/{u.MaxHp}/{u.Atk}/{u.Def}/{u.Spd} vs {Json.Str(o, "id")}/{Json.Str(o, "el")}/{N(o, "hp")}/{N(o, "atk")}/{N(o, "def")}/{N(o, "spd")}"); }
             }

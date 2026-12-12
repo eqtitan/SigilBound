@@ -241,19 +241,12 @@ def act2():
         if b % 4 == 3:   # a roll at the end of each phrase
             for k in range(6): s.put(bodhran(False, seed=999 + b * 6 + k, amp=0.5 + 0.1 * k), t0 + (3 * dot) + k * e8 / 2, 0.3, -0.3)
         if b % 8 == 6: s.put(timp_roll(2 * bar, seed=b), t0, 0.25, 0.0)            # storm swells into each new section
-        if b % 8 == 0:   # the storm swell lands on a kick, at the loop start too (2026-12-04: bar 1 used to land on nothing)
+        if b % 8 == 0 and sec >= 1:
             s.put(kick(b) * 1.0, t0, 0.4)
         if sec == 3:
             for k in (0, 6): s.put(kick(b * 2 + k), t0 + k * e8, 0.25)
-    # wind across the whole loop (independent L/R, gusting); the gust curve is periodic so the wind's level meets itself
-    # at the loop point (2026-12-04 seam fix: smooth_rand's end and start differed)
-    n = s.n
-    def gust(seed):
-        k = 12; pts = np.random.default_rng(seed).standard_normal(k)
-        u = np.linspace(0, k, n, endpoint=False); i = np.floor(u).astype(int); f = u - i
-        w = 0.5 - 0.5 * np.cos(np.pi * f)
-        return pts[i % k] * (1 - w) + pts[(i + 1) % k] * w
-    wind = np.stack([band(noise(n, 1, 77 + c), 250, 1400) * (0.5 + 0.5 * np.tanh(1.5 * gust(78 + c))) for c in range(2)], 1)
+    # wind across the whole loop (independent L/R, gusting)
+    n = s.n; wind = np.stack([band(noise(n, 1, 77 + c), 250, 1400) * (0.5 + 0.5 * np.tanh(1.5 * smooth_rand(n, 0.12, 78 + c))) for c in range(2)], 1)
     s.put(wind / (np.abs(wind).max() + 1e-9), 0, 0.05)
     M = [(76, 3), (71, 3), (71, 2), (69, 1), (71, 3), (74, 3), (69, 3), (69, 2), (67, 1), (69, 3),
          (76, 3), (71, 2), (73, 1), (74, 3), (71, 3), (69, 2), (67, 1), (66, 3), (64, 6),
@@ -267,19 +260,6 @@ def act2():
     play(whistle, 16, 12, 0.07, 0.35)               # bars 17-24: the whistle answers an octave up
     play(fiddle, 16, 0, 0.09, -0.3)
     play(fiddle, 24, 0, 0.16, -0.25); play(fiddle, 24, 12, 0.07, 0.25); play(whistle, 24, 12, 0.05, 0.4)   # bars 25-32: all in
-    # The loop point (2026-12-04, owner: act 2 needed work): the all-in last section used to stop dead into the sparse
-    # bar 1 (bar 32 was 4.8 dB louder, the mids and highs 10-16 dB). The last melody note is tied over the loop point:
-    # fiddle, octave fiddle and whistle hold the E and die away through bars 1-2 (Song folds it onto the start), and the
-    # drone pad swells under them, so the climax hands over to the opening instead of cutting to it.
-    end = bars * bar; tie = 6 * e8
-    for voice, shift, g, p in [(fiddle, 0, 0.16, -0.25), (fiddle, 12, 0.07, 0.25), (whistle, 12, 0.05, 0.4)]:
-        held = voice(64 + shift, tie + 2 * bar, seed=311 + shift)
-        # silent while the written note sounds, crossfading in over its last 0.3 s, then dying away after the loop point
-        env = np.concatenate([np.zeros(N(tie - 0.3)), np.sin(np.linspace(0, np.pi / 2, N(0.3))) ** 2, np.exp(-np.arange(len(held)) / (SR * 1.6))])
-        held = held * env[:len(held)]
-        s.put(held, end - tie, g, p)
-    sw = np.concatenate([np.linspace(0, 1, N(bar)) ** 2, np.exp(-np.arange(N(2 * bar)) / (SR * 1.8))])
-    s.put((strings(52, 3 * bar, 1600, seed=401) + strings(59, 3 * bar, 1600, seed=402))[:len(sw)] * sw, end - bar, 0.05, 0.1)
     return s.render(2.2, 0.22, 4000, loud=-14.5)
 
 # ---------------------------------------------------------------- campaign map

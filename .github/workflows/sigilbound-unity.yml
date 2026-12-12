@@ -95,7 +95,7 @@ on:
         type: boolean
         default: false
       clip_heroes:
-        description: "Clip tour heroes instead of the newest What's New entry (comma-separated hero ids, e.g. a model batch with no visible change; the first 14 of a named list are shot, all are tear-checked)"
+        description: "Clip tour heroes instead of the newest What's New entry (comma-separated hero ids, e.g. a model batch with no visible change; the first 6 are shot, all are tear-checked)"
         type: string
         default: ""
       locale:
@@ -178,8 +178,6 @@ jobs:
         run: node tools/works-board.mjs --check
       - name: Prepare hero models (so the APK budget and packed-model checks run; CI fails them if skipped)
         run: (cd unity/Tools~/models && npm ci --no-audit --no-fund && node prepare-models.mjs)
-      - name: No cape further into the legs than its accepted line (every clip each listed hero plays, the game's spring solver; cape_legs_baseline.txt)
-        run: node unity/Tools~/models/cape_legs.mjs --check
       - name: Game-core tests (rules, web parity, save codes, Trials, looks, layout, APK budget)
         id: tests
         # bash runs with -o pipefail, so tee keeps the tests' exit status; the estimate line feeds the build digest.
@@ -532,16 +530,15 @@ jobs:
           cp "$APK" Sigilbound-Unity.apk
           cp Sigilbound-Unity.apk "Sigilbound-Unity-$VERSION-build$BUILD.apk"
           ls -la Sigilbound-Unity*.apk
-      - name: APK size budget (tester APK; the owner's ceiling is 220 MB, big content arrives after install)
+      - name: APK size budget (Google Play's base download limit is 200 MB)
         id: apksize
         run: |
-          SIZE=$(stat -c %s Sigilbound-Unity.apk); LIMIT=220000000
+          SIZE=$(stat -c %s Sigilbound-Unity.apk); LIMIT=190000000
           echo "apk_bytes=$SIZE" >> "$GITHUB_OUTPUT"
           echo "APK: $SIZE bytes ($((SIZE / 1000000)) MB), budget $((LIMIT / 1000000)) MB"
-          if [ "$SIZE" -gt "$LIMIT" ]; then echo "::error::APK is $((SIZE / 1000000)) MB, over the $((LIMIT / 1000000)) MB budget (owner ceiling, 2026-12-05). See docs/sigilbound/APK_SIZE.md."; exit 1; fi
-          # Warning band (L080): above 210 MB the next few heroes cross the gate. The store build is an AAB whose models go in a
-          # Play asset pack (#140); this file is the tester APK. Owner 2026-12-05: stay under 220 MB, send big content after install.
-          WARN=210000000; if [ "$SIZE" -gt "$WARN" ]; then echo "::warning::APK is $((SIZE / 1000000)) MB, over the $((WARN / 1000000)) MB warning line: $(((LIMIT - SIZE) / 1000000)) MB left under the gate. See docs/sigilbound/APK_SIZE.md."; fi
+          if [ "$SIZE" -gt "$LIMIT" ]; then echo "::error::APK is $((SIZE / 1000000)) MB, over the $((LIMIT / 1000000)) MB budget (Play's limit is 200 MB). See docs/sigilbound/APK_SIZE.md."; exit 1; fi
+          # Warning band (L080): above 180 MB the next few heroes cross the gate; Play Asset Delivery is an open owner decision.
+          WARN=180000000; if [ "$SIZE" -gt "$WARN" ]; then echo "::warning::APK is $((SIZE / 1000000)) MB, over the $((WARN / 1000000)) MB warning line: $(((LIMIT - SIZE) / 1000000)) MB left under the gate. See docs/sigilbound/APK_SIZE.md."; fi
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: sigilbound-unity-android
@@ -772,7 +769,7 @@ jobs:
             "$BIN" -screen-fullscreen 0 -screen-width 2000 -screen-height 923 -force-glcore \
             -logFile "$OUT/player.log" -sbShots="$OUT" -sbShotsNight -sbMobileScale || echo "player exited with $?"
           echo "Night tour took $(( $(date +%s) - START )) s; $(ls "$OUT"/*.png 2>/dev/null | wc -l) screenshots."
-          if grep -q '^DONE ' "$OUT/shots.log" 2>/dev/null; then grep -E '^SBNIGHT|^SBLIGHT|^SBBUDGET ' "$OUT/shots.log" || true
+          if grep -q '^DONE ' "$OUT/shots.log" 2>/dev/null; then grep -E '^SBNIGHT|^SBBUDGET ' "$OUT/shots.log" || true
           else echo "::warning::Night tour did not reach DONE; last lines:"; tail -n 5 "$OUT/shots.log" 2>/dev/null || true; fi
       - name: Perf tour (the phone check's 60-second sequence, before/after the step 149 transition fixes)
         # -sbShotsPerf (ShotsMode.PerfShots, PLAN step 149, about 4 minutes): a warm-up pass, then "before" (old transition
@@ -912,10 +909,9 @@ jobs:
             OUT="$PWD/unity-smoke/matrix/$name"; rm -rf "$OUT" && mkdir -p "$OUT"; START=$(date +%s)
             LIBGL_ALWAYS_SOFTWARE=1 bash tools/unity-run-watched.sh 360 "$OUT" -- xvfb-run -a -s "-screen 0 ${w}x${h}x24"               "$BIN" -screen-fullscreen 0 -screen-width "$w" -screen-height "$h" -force-glcore               -logFile "$OUT/player.log" -sbShots="$OUT" -sbShotsMatrix="$name" "${SCALE[@]}" "${LOC[@]}" || echo "player exited with $?"
             echo "Matrix $name took $(( $(date +%s) - START )) s; $(ls "$OUT"/*.png 2>/dev/null | wc -l) screenshots."
-            if grep -q '^DONE ' "$OUT/shots.log" 2>/dev/null; then grep -E '^SBMATRIX|^SBFIT|^SBLABEL .*BROKEN|^SBPLATES|^SBFLASH|^SBLAYOUT|^SBFRAME|^SBTOPBAR|^SBSHOTDIFF' "$OUT/shots.log" || true
+            if grep -q '^DONE ' "$OUT/shots.log" 2>/dev/null; then grep -E '^SBMATRIX|^SBFIT|^SBPLATES|^SBFLASH|^SBLAYOUT|^SBFRAME|^SBTOPBAR|^SBSHOTDIFF' "$OUT/shots.log" || true
               if grep -q '^SBLAYOUT .* inProgress=True .*BROKEN' "$OUT/shots.log"; then echo "::error::Battle layout rules broken at $name (SBLAYOUT; B9)"; LAYOUT_BAD=1; fi
               if grep -q '^SBFRAME .*BROKEN' "$OUT/shots.log"; then echo "::error::Painted frames drawn away from their rects at $name (SBFRAME; L178)"; LAYOUT_BAD=1; fi
-              if grep -q '^SBLABEL .*BROKEN' "$OUT/shots.log"; then echo "::error::A button lost a price or a number at $name (SBLABEL; L289)"; LAYOUT_BAD=1; fi
               if grep -q '^SBSHOTDIFF .* SAME$' "$OUT/shots.log"; then echo "::error::Two matrix shots in a row show the same screen at $name (SBSHOTDIFF; a tour step changed nothing)"; LAYOUT_BAD=1; fi
             else echo "::warning::Matrix tour ($name) did not reach DONE; last lines:"; tail -n 5 "$OUT/shots.log" 2>/dev/null || true; fi
           done

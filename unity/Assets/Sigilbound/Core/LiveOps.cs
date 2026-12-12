@@ -1,6 +1,5 @@
 // Live ops: the post-launch event calendar, baked into the build (docs/sigilbound/design/LIVE_OPS.md).
-// Pure C# (no UnityEngine) so Tests~ checks it. Player-facing names and hooks: the narrative lead's text, owner GO 2026-12-05
-// (shared notes story-lo1-text.md), verbatim; ids stay as they are (analytics and saves key on them). Days count from launch day (day 0, UTC). Until LaunchDate is set no event
+// Pure C# (no UnityEngine) so Tests~ checks it. Days count from launch day (day 0, UTC). Until LaunchDate is set no event
 // is ever active, so this file changes nothing for players until the owner's GO and a launch date.
 // Owner decisions this follows: D5 (event schedule baked into the APK), D6 (fully free: no paid element), D8 (featured heroes
 // stay in the summon pools). The budget caps below come from liveops-econ.mjs; change a reward, re-run it, update both.
@@ -37,11 +36,6 @@ namespace Sigilbound.Core
         public const int HorizonDays = 84;      // the 12-week launch calendar
         public const double FeaturedShare = 0.5; // a rate-up's share of Legendary results; rarity odds never change
 
-        // The event kinds the game can run so far (LIVE_OPS.md section 8): LO1 = Hunts and login campaigns. The Events hub
-        // shows only these; later stages add Rift and Boss Rush (LO3), rate-ups, theme and Chronicle quests, Renown Rally (LO2),
-        // Titan Seasons (LO4).
-        public static readonly EventKind[] Playable = { EventKind.Hunt, EventKind.LoginCampaign };
-
         public static readonly string[] MusicCues =
             { "music_event_hunt", "music_event_rift", "music_event_bossrush", "music_event_titan_season", "music_event_festival", "" };
         // RETENTION's login-calendar milestone heroes (PR #79): never featured, so an event never duplicates a free hero.
@@ -62,39 +56,39 @@ namespace Sigilbound.Core
         static LiveEvent Hunt(int n, int day, string hero, string under, string hook) => new LiveEvent
         { Id = $"hunt-{n}-{hero}", Kind = EventKind.Hunt, Name = $"The Hunt for {GameData.Hero(hero)?.Name ?? hero}", Hook = hook, StartDay = day, Days = 42, Hero = hero, Understudy = under, Music = "music_event_hunt", InBudget = false };
         static LiveEvent Rift(int n, int day, Element e, bool tome) => new LiveEvent
-        { Id = $"rift-{n}", Kind = EventKind.Rift, Name = $"The {e} Breach", Hook = $"A {e} shard-wind blows hard, and the Hollow ride in on it: six stages, first clears only.", StartDay = day, Days = 21, Theme = e, Music = "music_event_rift", Claims = RiftStages(tome) };
+        { Id = $"rift-{n}", Kind = EventKind.Rift, Name = $"The {e} Rift", Hook = $"A tear in the map spills {e} foes: six stages, first clears only.", StartDay = day, Days = 21, Theme = e, Music = "music_event_rift", Claims = RiftStages(tome) };
         static LiveEvent RateUp(int day, string hero) => new LiveEvent
         { Id = $"rateup-{hero}", Kind = EventKind.RateUp, Name = $"{GameData.Hero(hero)?.Name ?? hero} answers the call", Hook = "Half of every Legendary summoned is this hero; the odds of a Legendary stay the same.", StartDay = day, Days = 14, Hero = hero, Music = "" };
         static LiveEvent Boss(int n, int day) => new LiveEvent
-        { Id = $"bossrush-{n}", Kind = EventKind.BossRush, Name = "The Echo Gauntlet", Hook = "The Hall of Echoes sends back every chapter boss, one after another. Your deepest run pays once.", StartDay = day, Days = 3, Music = "music_event_bossrush", Tiers = BossTiers(), TierAt = BossDepth };
-        static LiveEvent Season(int n, int day, string name, string hook) => new LiveEvent
-        { Id = $"titan-season-{n}", Kind = EventKind.TitanSeason, Name = name, Hook = hook, StartDay = day, Days = 28, Music = "music_event_titan_season", Tiers = SeasonTiers(), TierAt = TitanAt() };
+        { Id = $"bossrush-{n}", Kind = EventKind.BossRush, Name = "Boss Rush", Hook = "The chapter bosses return back to back. Your deepest run pays once.", StartDay = day, Days = 3, Music = "music_event_bossrush", Tiers = BossTiers(), TierAt = BossDepth };
+        static LiveEvent Season(int n, int day, string hook) => new LiveEvent
+        { Id = $"titan-season-{n}", Kind = EventKind.TitanSeason, Name = $"Titan Season {n}", Hook = hook, StartDay = day, Days = 28, Music = "music_event_titan_season", Tiers = SeasonTiers(), TierAt = TitanAt() };
         static LiveEvent Rally(int n, int day) => new LiveEvent
-        { Id = $"renown-rally-{n}", Kind = EventKind.RenownRally, Name = "The Ringing · Renown Rally", Hook = "Bellspire's bells ring all weekend, once for every win: battle wins count for twice the Renown.", StartDay = day, Days = 3, Music = "", RenownWinCapBonus = 30 };
+        { Id = $"renown-rally-{n}", Kind = EventKind.RenownRally, Name = "Renown Rally", Hook = "All weekend, battle wins count for twice the Renown.", StartDay = day, Days = 3, Music = "", RenownWinCapBonus = 30 };
         static LiveEvent Week(int w, Element e) => new LiveEvent
         { Id = $"theme-week-{w}", Kind = EventKind.ThemeWeek, Name = $"{e} Week", Hook = $"Win 30 battles with a {e} hero in the team.", StartDay = (w - 1) * 7, Days = 7, Theme = e, Music = "", Single = Rw(mystic: 1) };
         static LiveEvent Chronicle(int n, int day) => new LiveEvent
-        { Id = $"chronicle-{n}", Kind = EventKind.Chronicle, Name = "The Hunter's Chronicle", Hook = "Finish the Hunt's story chapter and every Breach stage.", StartDay = day, Days = 28, Music = "", Single = Rw(mystic: 1, tome: 1) };
+        { Id = $"chronicle-{n}", Kind = EventKind.Chronicle, Name = "Bearer's Chronicle", Hook = "Finish the Hunt's story chapter and every Rift stage.", StartDay = day, Days = 28, Music = "", Single = Rw(mystic: 1, tome: 1) };
 
         public static readonly LiveEvent[] Schedule = BuildSchedule();
         static LiveEvent[] BuildSchedule()
         {
             var e = new List<LiveEvent>
             {
-                new LiveEvent { Id = "founders-week", Kind = EventKind.LoginCampaign, Name = "The Lamplighting", Hook = "The roadwardens are relighting the waystone lamps. Seven logins in your first two weeks light the whole road.", StartDay = 0, Days = 14, Music = "music_event_festival",
+                new LiveEvent { Id = "founders-week", Kind = EventKind.LoginCampaign, Name = "Founders' Week", Hook = "Seven logins in the first two weeks: a welcome for the first bearers.", StartDay = 0, Days = 14, Music = "music_event_festival",
                     Claims = new[] { G(10000), Rw(worn: 5), Rw(mystic: 1), G(15000), Rw(mystic: 2), Rw(tome: 1), Rw(radiant: 2) } },
-                Hunt(1, 0, "zephyrine", "astrid", "The Gale shard's spirit has been seen riding the storms over Stormcrown."),
+                Hunt(1, 0, "zephyrine", "astrid", "The wind-witch has been sighted over the Gale passes."),
                 Rift(1, 7, Element.Gale, false), Boss(1, 11),
-                RateUp(14, "vaelith"), Season(1, 14, "Season of Ash", "Kharvok wakes in ash, and Flame hits it less."), Rally(1, 25), Chronicle(1, 0),
+                RateUp(14, "vaelith"), Season(1, 14, "Kharvok wakes in ash: Flame hits him less."), Rally(1, 25), Chronicle(1, 0),
                 Hunt(2, 28, "nocturne", "ysra", "Something hunts the hunters after dark."),
                 Rift(2, 35, Element.Shadow, true), Boss(2, 39),
-                RateUp(42, "solenne"), Season(2, 42, "Season of Stone", "Kharvok's basalt hide sets hard as stone, and Tide hits it less."), Rally(2, 53), Chronicle(2, 28),
-                new LiveEvent { Id = "lantern-festival", Kind = EventKind.LoginCampaign, Name = "The Night of Lamps", Hook = "Saltreach lights every lamp it owns, to show the Hollow the city still stands. Five logins while they burn.", StartDay = 42, Days = 14, Music = "music_event_festival",
+                RateUp(42, "solenne"), Season(2, 42, "Kharvok's hide hardens in the cold: Tide hits him less."), Rally(2, 53), Chronicle(2, 28),
+                new LiveEvent { Id = "lantern-festival", Kind = EventKind.LoginCampaign, Name = "Lantern Festival", Hook = "Five logins while the lanterns burn.", StartDay = 42, Days = 14, Music = "music_event_festival",
                     Claims = new[] { G(5000), Rw(mystic: 1), G(5000), Rw(tome: 1), Rw(mystic: 2, radiant: 1) } },
-                Hunt(3, 56, "aelira", "liora", "The drowned queen has been seen walking up out of the Sunken Cathedral."),
+                Hunt(3, 56, "aelira", "liora", "The tide-queen's crown has been seen on the drowned road."),
                 Rift(3, 63, Element.Tide, true), Boss(3, 67),
-                RateUp(70, "kharra"), Season(3, 70, "Season of the Molten Heart", "Kharvok's open heart roars in the storm-wind, and Gale hits it less."), Rally(3, 81), Chronicle(3, 56),
-                new LiveEvent { Id = "seasons-close", Kind = EventKind.LoginCampaign, Name = "The Turning", Hook = "The shard-winds turn. Three logins to see the first season out.", StartDay = 77, Days = 7, Music = "music_event_festival",
+                RateUp(70, "kharra"), Season(3, 70, "Kharvok calls his kin: Gale hits him less."), Rally(3, 81), Chronicle(3, 56),
+                new LiveEvent { Id = "seasons-close", Kind = EventKind.LoginCampaign, Name = "Season's Close", Hook = "Three logins to see the first season out.", StartDay = 77, Days = 7, Music = "music_event_festival",
                     Claims = new[] { G(10000), Rw(mystic: 2), Rw(radiant: 1) } },
             };
             var themes = new[] { Element.Gale, Element.Tide, Element.Flame, Element.Light, Element.Shadow, Element.Gale, Element.Tide, Element.Flame, Element.Light, Element.Shadow, Element.Gale, Element.Tide };

@@ -48,7 +48,7 @@ headgear floated. New heroes and remodels are generated as **separate parts** (d
 4. Rig the body on the library skeleton (`i3d_prep.py`, landmarks, `i3d_rig.py`), then attach the items:
    `bpyenv/bin/python blenderforge/accessory_attach.py -- rig/SB_Hero_<id>_HD.glb OUT_DIR <id> mace.glb:hand_r cape.glb:back:chain`
    (up to two items per atlas; `--size ITEM=m`, `--grip ITEM=fraction`, `--chains K --bones J`). Rigid items snap to
-   their standard socket (`head_top`, `hand_r`, `hand_l`, `shield` (owner rule: shields on the OUTER forearm, face out), `back`, `hip_l/r`) and are bound 100% to its
+   their standard socket (`head_top`, `hand_r`, `hand_l`, `shield_arm`, `back`, `hip_l/r`) and are bound 100% to its
    bone; `:chain` cloth is stripped of any wearer TRELLIS invented, hung off the back and weighted to K x J spring
    chains (`sb_<k>_<j>` nodes, Client/SpringBones.cs; settings in Core/Kit/SpringRigs.cs). Pilot: Augustin, 22c,
    docs/sigilbound/art/SKELETON_LIBRARY.md 7.3.

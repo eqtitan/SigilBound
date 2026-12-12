@@ -113,7 +113,6 @@ namespace Sigilbound.Core
     {
         public List<RankStep> Steps = new List<RankStep>();
         public int Gold, FodderUsed; public bool GoldShort;
-        public int Short;   // PlanFodder: fodder heroes still missing after the plan (0 = the target can rank up once it is done)
         public List<(HeroSave h, string why)> Skipped = new List<(HeroSave, string)>();
         public int Heroes => Steps.Select(s => s.Hero.uid).Distinct().Count();
     }
@@ -314,8 +313,7 @@ namespace Sigilbound.Core
 
         // ---------- rank up all ----------
         // Promotes every eligible max-level hero (or the team only) towards targetStars (0 = one star each),
-        // the current team first, then saved teams, then the bench, strongest first within each (FTUE_AND_PACING.md change D:
-        // "strongest first" spent the gold on bench heroes that never fight), with cheapest safe fodder. Simulated: nothing changes until ApplyRankAll. Fodder
+        // strongest first, with cheapest safe fodder. Simulated: nothing changes until ApplyRankAll. Fodder
         // is never used twice and a promoted hero is never fodder. Stops a hero when gold would run out.
         // trainToCap also buys the levels needed (gold to XP), off by default.
         public RankAllPlan PlanRankAll(int targetStars, bool teamOnly, bool trainToCap, Protect p = Protect.Fodder)
@@ -324,7 +322,7 @@ namespace Sigilbound.Core
             int gold = S.gold;
             var gone = new HashSet<int>();      // used as fodder
             var promoted = new HashSet<int>();
-            var pool = (teamOnly ? Team : S.heroes.ToList()).OrderBy(x => S.team.Contains(x.uid) ? 0 : InSavedTeam(x) ? 1 : 2).ThenByDescending(Power).ThenBy(x => x.uid).ToList();
+            var pool = (teamOnly ? Team : S.heroes.ToList()).OrderByDescending(Power).ThenBy(x => x.uid).ToList();
             foreach (var h in pool)
             {
                 if (gone.Contains(h.uid)) continue;
@@ -355,76 +353,6 @@ namespace Sigilbound.Core
             plan.Gold = plan.Steps.Sum(s => s.Gold + s.TrainGold);
             plan.FodderUsed = plan.Steps.Sum(s => s.Fodder.Count);
             return plan;
-        }
-
-        // ---------- prepare fodder (FTUE_AND_PACING.md change D) ----------
-        // What it takes to rank up `target`: it needs target.stars other heroes at target.stars, and the auto-pick rules count
-        // only safe ones. When some are missing, this plans making them from spare heroes one star lower, and makes THEIR
-        // fodder the same way, down to 1-star duplicates (spare Rares are mostly last copies, so a 3-star fodder usually
-        // starts as a Common: 1 -> 2 -> 3 stars). Each made hero is trained to its cap and ranked up with its cheapest safe
-        // fodder. The usual protections hold everywhere (Epic+, last copies, locked, team, saved teams, geared). Simulated
-        // like PlanRankAll; ApplyRankAll carries it out in order. Short = fodder still missing afterwards (heroes or gold).
-        public int FodderReady(HeroSave target, Protect p = Protect.Fodder) =>
-            target == null ? 0 : PickFodder(target.stars, target.stars, p, new HashSet<int> { target.uid }, new HashSet<int>()).Count;
-        public RankAllPlan PlanFodder(HeroSave target, Protect p = Protect.Fodder)
-        {
-            var plan = new RankAllPlan();
-            if (target == null || target.stars >= MaxStars) return plan;
-            int s = target.stars;
-            var ready = PickFodder(s, s, p, new HashSet<int> { target.uid }, new HashSet<int>());
-            int need = s - ready.Count;
-            plan.Short = Math.Max(0, need);
-            if (need <= 0) return plan;
-            var st = new FodderSim { Gold = S.gold - RankUpGold(s), P = p };   // keep the target's own rank-up gold
-            foreach (var r in ready) st.Gone.Add(r.uid);
-            st.Reserved.Add(target.uid);
-            for (; need > 0; need--) if (MakeFodder(st, s, 0) == null) break;
-            plan.Steps = st.Steps; plan.GoldShort = st.GoldShort;
-            plan.Short = Math.Max(0, need);
-            plan.Gold = plan.Steps.Sum(x => x.Gold + x.TrainGold);
-            plan.FodderUsed = plan.Steps.Sum(x => x.Fodder.Count);
-            return plan;
-        }
-
-        sealed class FodderSim
-        {
-            public int Gold; public bool GoldShort; public Protect P;
-            public HashSet<int> Gone = new HashSet<int>(), Reserved = new HashSet<int>();
-            public Dictionary<int, (int stars, int level)> Made = new Dictionary<int, (int, int)>();   // heroes the plan ranks up
-            public List<RankStep> Steps = new List<RankStep>();
-            public (int, bool, HashSet<int>, HashSet<int>, Dictionary<int, (int, int)>, int) Save() =>
-                (Gold, GoldShort, new HashSet<int>(Gone), new HashSet<int>(Reserved), new Dictionary<int, (int, int)>(Made), Steps.Count);
-            public void Load((int gold, bool shortG, HashSet<int> gone, HashSet<int> res, Dictionary<int, (int, int)> made, int steps) k)
-            { Gold = k.gold; Gone = k.gone; Reserved = k.res; Made = k.made; Steps.RemoveRange(k.steps, Steps.Count - k.steps); }
-        }
-        // A spare copy stays after taking h (the last-copy rule, counted against what the plan already uses).
-        bool KeepsACopy(FodderSim st, HeroSave h) =>
-            (st.P & Protect.LastCopy) == 0 || S.heroes.Count(o => o.id == h.id && o.uid != h.uid && !st.Gone.Contains(o.uid) && !st.Reserved.Contains(o.uid)) >= 1;
-        // Plans one hero at `stars` (steps appended in the order they must run) or returns null and leaves the plan as it was:
-        // a spare hero one star lower if there is one, else one made that far first; then its fodder, existing or made.
-        HeroSave MakeFodder(FodderSim st, int stars, int depth)
-        {
-            if (stars <= 1 || depth > 8) return null;   // 1-star heroes only come from summons
-            var keep = st.Save();
-            int n = stars - 1;
-            var c = S.heroes.Where(o => o.stars == n && !st.Made.ContainsKey(o.uid) && !st.Gone.Contains(o.uid) && !st.Reserved.Contains(o.uid) && !IsProtected(o, st.P & ~Protect.LastCopy))
-                .OrderByDescending(o => o.level).ThenBy(o => (int)Hero(o.id).Rarity).ThenBy(o => o.uid).FirstOrDefault(o => KeepsACopy(st, o));
-            if (c == null) c = MakeFodder(st, n, depth + 1);
-            if (c == null) { st.Load(keep); return null; }
-            st.Reserved.Add(c.uid);
-            var fod = PickFodder(n, n, st.P, st.Reserved, st.Gone).Where(f => !st.Made.ContainsKey(f.uid)).ToList();
-            foreach (var f in fod) st.Gone.Add(f.uid);
-            while (fod.Count < n) { var m = MakeFodder(st, n, depth + 1); if (m == null) break; fod.Add(m); st.Gone.Add(m.uid); }
-            if (fod.Count < n) { st.Load(keep); return null; }
-            var (lvl, xp) = st.Made.TryGetValue(c.uid, out var mc) ? (mc.level, 0) : (c.level, c.xp);
-            int cap = MaxLevelFor(n), train = 0;
-            if (lvl < cap) { int xpNeed = -xp; for (int l = lvl; l < cap; l++) xpNeed += XpToNext(l); train = (int)Math.Ceiling(Math.Max(0, xpNeed) / (double)TrainXpPerGold); }
-            int cost = RankUpGold(n) + train;
-            if (cost > st.Gold) { st.Load(keep); st.GoldShort = true; return null; }
-            st.Gold -= cost;
-            st.Steps.Add(new RankStep { Hero = c, From = n, To = n + 1, Fodder = fod, Gold = RankUpGold(n), TrainGold = train });
-            st.Made[c.uid] = (n + 1, cap);
-            return c;
         }
 
         // Carries out the plan step by step, checking each again; stops at the first step that no longer

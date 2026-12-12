@@ -186,7 +186,7 @@ namespace Sigilbound.Client
         {
             var c = G.ClaimCalendar();
             if (c == null) return;
-            Save(); Sound.I?.Play(UiAudio.CalendarClaim(c.Hero != null));   // a milestone hero gets the bigger claim (Core/UiAudio)
+            Save(); Sound.I?.Play("coin");
             if (c.Hero != null)
             {
                 var t = Hero(c.Hero.id);
@@ -201,10 +201,10 @@ namespace Sigilbound.Client
                     string blurb = $"{t.Name}, {t.Rarity} {t.Element} {RoleName(t.Role)}, a login calendar milestone hero.";
                     Ui.Text(line, blurb, 13, Palette.Text, FontStyle.Normal, TextAnchor.UpperCenter, true);
                     if (Event.current.type == EventType.Repaint) { MilestoneRoom = line.height; MilestoneOverflow = Ui.WrapOverflow(line, blurb, 13, FontStyle.Normal, TextAnchor.UpperCenter); }
-                    if (ModalFooter(b, "Welcome")) { CloseModal(); EventClaimNotes(c); HuntClaimNotes(c); } // a Hunt hero on the same day comes next
+                    if (ModalFooter(b, "Welcome")) CloseModal();
                 });
             }
-            else { RewardToast($"Day {c.Day}: {c.Reward} · +{Renown.Login} Renown", c.Reward, new Rect(Ui.W / 2 - 40, Ui.H / 2 - 20, 80, 40)); EventClaimNotes(c); HuntClaimNotes(c); }   // the reward banner and coins (build 715 review)
+            else RewardToast($"Day {c.Day}: {c.Reward} · +{Renown.Login} Renown", c.Reward, new Rect(Ui.W / 2 - 40, Ui.H / 2 - 20, 80, 40));   // the reward banner and coins (build 715 review)
         }
 
         // ---------- Renown ----------
@@ -315,7 +315,7 @@ namespace Sigilbound.Client
                 if (Ui.Button(foot, "Claim", Ui.Kind.Primary, 13))
                 {
                     var got = G.ClaimRenown(level);
-                    if (got != null) { Save(); Sound.I?.Play(UiAudio.RewardM); Toast($"Renown level {level}: {got}"); }
+                    if (got != null) { Save(); Sound.I?.Play("coin"); Toast($"Renown level {level}: {got}"); }
                 }
             }
             else if (claimed)

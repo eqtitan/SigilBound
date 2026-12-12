@@ -18,31 +18,13 @@ namespace Sigilbound.Client
             if (_loaded) return;
             _loaded = true;
             _text = Accessibility.ClampLevel(PlayerPrefs.GetInt(KText, Accessibility.DefaultTextSize));
-            // Until the player chooses, Reduce motion follows the phone: on when Android's animations are switched off
-            // (Settings > Accessibility > Remove animations sets animator_duration_scale to 0; ACCESSIBILITY_AND_L10N.md A9).
-            _motion = PlayerPrefs.HasKey(KMotion) ? PlayerPrefs.GetInt(KMotion, 0) == 1 : PhoneReducesMotion();
+            // Respect the phone's own setting where Unity exposes one: no API for it, so Reduce motion starts off.
+            _motion = PlayerPrefs.GetInt(KMotion, 0) == 1;
             _flash = Accessibility.FlashLevel(PlayerPrefs.GetString(KFlash, "on"));
             _palette = Accessibility.PaletteMode(PlayerPrefs.GetString(KPalette, "default"));
             _hold = Mathf.Clamp(PlayerPrefs.GetInt(KHold, 1), 0, Accessibility.HoldSeconds.Length - 1);
             _taps = PlayerPrefs.GetInt(KTaps, 0) == 1;
             _names = PlayerPrefs.GetInt(KNames, 0) == 1;
-        }
-        // Android's "Remove animations" (animator duration scale 0). False elsewhere or when it can't be read.
-        static bool PhoneReducesMotion()
-        {
-#if UNITY_ANDROID && !UNITY_EDITOR
-            try
-            {
-                using (var up = new AndroidJavaClass("com.unity3d.player.UnityPlayer"))
-                using (var act = up.GetStatic<AndroidJavaObject>("currentActivity"))
-                using (var cr = act.Call<AndroidJavaObject>("getContentResolver"))
-                using (var global = new AndroidJavaClass("android.provider.Settings$Global"))
-                    return global.CallStatic<float>("getFloat", cr, "animator_duration_scale", 1f) == 0f;
-            }
-            catch (System.Exception) { return false; }
-#else
-            return false;
-#endif
         }
         // Read the preferences on the main thread at start-up (PlayerPrefs is main-thread only; the getters are
         // also called from draw code and colour lookups).

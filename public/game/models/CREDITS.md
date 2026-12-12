@@ -100,10 +100,6 @@ held item as its own image, turned into meshes with fal.ai `fal-ai/trellis` (MIT
 unity/Tools~/artgen/sources/<id>.
 Holt Ironpot (2026-12-04) the same way: a body without his fur mantle, the mantle, his cauldron and his ladle each their own
 image and mesh (fal.ai `fal-ai/nano-banana`, the portrait concept as reference; fal.ai `fal-ai/trellis`); same terms.
-Remodel wave R1 (repairs, 2026-12-04): Marrow Cinderhulk, Fennick Sootpaw, Astrid Windrider and Caspian Deepwell the same
-way (concepts from their portraits with fal.ai `fal-ai/nano-banana`, owner picks; a base body and each separate part - Fennick's
-rocket pack and pole, Marrow's pillar, Astrid's glider wings and spear, Caspian's trident - its own image and fal.ai `fal-ai/trellis`
-mesh; Marrow's body was made again in a T-pose from his concept); same terms.
 
 Remodels 2026-11-28: Wystan Quillmere (tunic robe) and Vorgrim Ashscale (half-cloak) from new front images made
 with Google Gemini (owner-approved prompts) and turned into meshes with fal.ai `fal-ai/trellis` (MIT model), same terms.
@@ -195,10 +191,10 @@ text of a licence a credit names. Add a row when you ship a new kind of file.
 
 | Files | Section | Credit |
 |---|---|---|
-| `StreamingAssets/Models/hooded_adventurer.glbz` | 3D model credits | Quaternius, base characters (CC0 1.0) |
-| `StreamingAssets/Models/adventurer.glbz` | 3D model credits | Quaternius, base characters (CC0 1.0) |
-| `StreamingAssets/Models/monarch.glbz` | 3D model credits | Quaternius, base characters (CC0 1.0) |
-| `StreamingAssets/Models/yeti.glbz` | 3D model credits | Quaternius, base characters (CC0 1.0) |
+| `StreamingAssets/Models/hooded_adventurer.glb` | 3D model credits | Quaternius, base characters (CC0 1.0) |
+| `StreamingAssets/Models/adventurer.glb` | 3D model credits | Quaternius, base characters (CC0 1.0) |
+| `StreamingAssets/Models/monarch.glb` | 3D model credits | Quaternius, base characters (CC0 1.0) |
+| `StreamingAssets/Models/yeti.glb` | 3D model credits | Quaternius, base characters (CC0 1.0) |
 | `StreamingAssets/Models/anims_ual.json` | Animations: `anims_ual.json` | Quaternius, Universal Animation Library (CC0 1.0) |
 | `StreamingAssets/Models/women_*.glb*` | Unity-only bodies: `women_medieval.glb`, `women_witch.glb`, `women_adventurer.glb` | Quaternius, Ultimate Modular Women (CC0 1.0) |
 | `StreamingAssets/Models/ubc_anims.glb*` | Unity-only clips for the high-detail rig: `ubc_anims.glb` (phase F/G) | Quaternius, Universal Animation Library (CC0 1.0) |

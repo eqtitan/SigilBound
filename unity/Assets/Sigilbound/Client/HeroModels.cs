@@ -246,16 +246,6 @@ namespace Sigilbound.Client
         public bool Die() { var n = Style.Death.FirstOrDefault(Has); return n != null && Play(n, false, 0.12f, 1f, true); }
         public void Win() { if (Style.WinHold) Play(Style.Win, false, 0.25f, Style.WinSpeed, true); else Play(Style.Win, true, 0.25f, Style.WinSpeed); }
         public void Run(bool back = false) => Play(back && Has("Run_Back") ? "Run_Back" : "Run", true, 0.15f, (back ? 1.5f : 1.4f) * Tempo);
-        // Travel at a matched play speed (Core.Travel, motion audit 2026-12-04): forward for the run-in; back = the run home as
-        // a backpedal (the run clip played backwards), never a forward jog sliding backwards. Tempo is the hero's gait.
-        public void RunAt(float speed, bool back)
-        {
-            var n = back && Has("Run_Back") ? "Run_Back" : "Run";
-            Play(n, true, 0.15f, (back ? -1f : 1f) * Mathf.Abs(speed) * Tempo);
-        }
-        // The file's own clip behind a battle-state name ("Run" -> "Jog_Fwd_Loop"), without Blender's path or suffix.
-        public string ClipName(string state) => !_names.TryGetValue(state, out var st) ? null
-            : System.Text.RegularExpressions.Regex.Replace(st.Split('|').Last().Replace(" - Queued Clone", ""), @"\.\d{3}$", "");
 
         // Seconds into `name`'s current cycle while it plays, else -1 (event crossings such as the Titan's footfalls).
         public float StateTime(string name)

@@ -41,10 +41,7 @@ namespace UnityEditor
         public AudioCompressionFormat compressionFormat;
         public float quality;
         public bool preloadAudioData;
-        public AudioSampleRateSetting sampleRateSetting;
-        public uint sampleRateOverride;
     }
-    public enum AudioSampleRateSetting { PreserveSampleRate = 0, OptimizeSampleRate = 1, OverrideSampleRate = 2 }
     public sealed class AudioImporter : AssetImporter
     {
         public bool forceToMono { get; set; }
@@ -104,11 +101,8 @@ namespace UnityEditor
         public TextureImporterFormat format { get; set; }
     }
 
-    public enum TextureImporterCompression { Uncompressed, Compressed, CompressedHQ, CompressedLQ }
     public sealed class TextureImporter : AssetImporter
     {
-        public bool isReadable { get; set; }
-        public TextureImporterCompression textureCompression { get; set; }
         public TextureImporterType textureType { get; set; }
         public bool sRGBTexture { get; set; }
         public bool mipmapEnabled { get; set; }

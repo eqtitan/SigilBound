@@ -166,7 +166,7 @@ static class RelicTests
 
         // ---- campaign boss stage with auto battle, then auto replay (a new battle opens it again) ----
         {
-            int bossStage = 2 * StagesPerChapter - 1;   // 2-6: 1-6 was eased by the FTUE pass, and with its weaker enemies two of the three seeded replays no longer opened it on the boss
+            int bossStage = StagesPerChapter - 1;   // 1-6
             var g = Team(7, "ysolde", 5, 30);
             int opened = 0, battles = 0;
             for (int k = 0; k < 3; k++)

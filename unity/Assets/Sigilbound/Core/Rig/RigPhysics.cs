@@ -85,9 +85,6 @@ namespace Sigilbound.Core
         // not the legs, whose knees and feet are meant to touch it) and how far the hips are lifted for the lowest of them.
         public static bool ClampsGround(string colliderName) => (Group(colliderName) & (BodyGroup.Head | BodyGroup.Neck | BodyGroup.Torso | BodyGroup.Hips | BodyGroup.Arms | BodyGroup.Forearms)) != 0;
         public static float GroundLift(float lowestBottom) => lowestBottom < 0f && lowestBottom > -2f ? -lowestBottom : 0f;
-        // Foot plant (RigProfile.FootDrop): the lift that puts the lower sole on the floor; never down (a stride or a jump keeps
-        // its air), at most 40 cm (a lying body is the trunk clamp's job), and the larger of this and the trunk lift is used
-        public static float FootLift(float lowestSole) => lowestSole < 0f && lowestSole > -0.4f ? -lowestSole : 0f;
 
         public static float SkeletonGirth(SkeletonKind k) => k == SkeletonKind.Brute ? 1.45f : 1f;
 

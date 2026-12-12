@@ -10,14 +10,6 @@ using Sigilbound.Core;
 
 static class ArtTests
 {
-    // The base bodies ship as NAME.glbz (gzipped, packed by prepare-models); read the plain .glb when it is there.
-    static byte[] ReadModel(string glb)
-    {
-        if (File.Exists(glb)) return File.ReadAllBytes(glb);
-        using (var gz = new System.IO.Compression.GZipStream(File.OpenRead(glb + "z"), System.IO.Compression.CompressionMode.Decompress))
-        using (var ms = new MemoryStream()) { gz.CopyTo(ms); return ModelPack.Unpack(ms.ToArray()); }
-    }
-
     static List<(string, int)> Chain(params (string Name, string Parent)[] bones)
     {
         var idx = bones.Select((b, i) => (b.Name, i)).ToDictionary(x => x.Name, x => x.i);
@@ -107,7 +99,7 @@ static class ArtTests
         var stats = new List<HeroAssetStats>();
         foreach (var (file, hero) in new[] { ("adventurer.glb", "brannoc"), ("monarch.glb", "hask"), ("hooded_adventurer.glb", "wren") })
         {
-            var info = GlbInfo.Read(ReadModel(Path.Combine(dir, file)));
+            var info = GlbInfo.Read(File.ReadAllBytes(Path.Combine(dir, file)));
             var st = info.ToStats(hero, file);
             foreach (var k in ArtSpec.RequiredSockets) st.Sockets.Add(k); // created by the tool from the mapped hand/chest/head bones
             stats.Add(st);

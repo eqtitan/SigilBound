@@ -81,12 +81,8 @@ namespace Sigilbound.EditorTools
             var stage = Path.Combine(Path.GetTempPath(), "sb-art-selftest");
             if (Directory.Exists(stage)) Directory.Delete(stage, true);
             Directory.CreateDirectory(stage);
-            var dst = Path.Combine(stage, ArtSpec.HeroFileName("brannoc", 0));
-            if (File.Exists(src)) File.Copy(src, dst);
-            else if (File.Exists(src + "z"))   // shipped gzipped and packed (prepare-models): unpack to a plain GLB for the importer
-                using (var gz = new System.IO.Compression.GZipStream(File.OpenRead(src + "z"), System.IO.Compression.CompressionMode.Decompress))
-                using (var ms = new MemoryStream()) { gz.CopyTo(ms); File.WriteAllBytes(dst, Sigilbound.Core.ModelPack.Unpack(ms.ToArray())); }
-            else { Debug.LogError("Sigilbound art self-test: " + src + " missing (run unity/Tools~/models first)"); return false; }
+            if (!File.Exists(src)) { Debug.LogError("Sigilbound art self-test: " + src + " missing (run unity/Tools~/models first)"); return false; }
+            File.Copy(src, Path.Combine(stage, ArtSpec.HeroFileName("brannoc", 0)));
             var report = Run(stage, new Options { OutputPrefabDir = TestRoot + "/Prefabs", GeneratedDir = TestRoot + "/Generated", KeepFailing = true, Quiet = quiet, ReportName = "SelfTest" }, TestRoot + "/Incoming");
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(TestRoot + "/Prefabs/brannoc.prefab");
             bool ok = prefab != null && prefab.GetComponent<HeroRig>() != null && report.Count == 1 && report[0].Clips.Contains("Idle") && report[0].Sockets.Count >= 4;

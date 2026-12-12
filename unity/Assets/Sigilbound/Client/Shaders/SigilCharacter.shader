@@ -86,9 +86,6 @@ Shader "Sigilbound/Character"
             // Night edge glow (Client/NightLights, step 151): extra element-colour rim all round the silhouette at night.
             // 0 by day, so day battles look the same.
             float _SigilNightRim;
-            // Dark heroes in every light (Core/BattleLight, Client/Arena): a key-side edge light by mood (0 at night and on the
-            // Titan) and a lift of the darkest albedo toward a readable charcoal, hue kept (0 = off, as before).
-            float _SigilEdge; float _SigilLift;
 
             struct Attributes
             {
@@ -159,12 +156,6 @@ Shader "Sigilbound/Character"
                 // colour by the grain and darken crevices a little (cheap stand-in for the bump map).
                 float3 albedo = _BaseColor.rgb * lerp(1.0, det.r * 1.15, _DetailStrength) * lerp(1.0, 0.8 + det.g * 0.4, _DetailStrength);
 
-                {   // midtone lift: only albedo darker than 0.25 luma rises (BattleLight.Lifted)
-                    float lum = max(dot(albedo, float3(0.2126, 0.7152, 0.0722)), 1e-4);
-                    float lt = lum + _SigilLift * saturate(1.0 - lum / 0.25) * 0.25;
-                    float ls = min(lt / lum, 3.0);
-                    albedo = albedo * ls + (lt - lum * ls);
-                }
                 // Seams (Titan stone, forge heroes): darken the stone along the seam and glow.
                 float3 emission = _EmissionColor.rgb;
                 if (_CrackPulse > 0)
@@ -217,8 +208,6 @@ Shader "Sigilbound/Character"
                 float rim = smoothstep(0.5, 0.95, 1.0 - nv) * (0.45 + 0.55 * saturate(n.y + 0.4));
                 col += _RimColor.rgb * _Rim * rim;
                 col += _RimColor.rgb * (_SigilNightRim * smoothstep(0.3, 0.9, 1.0 - nv));
-                // key-side edge light: the sun's colour on the lit edge of the silhouette, added so it shows on black cloth
-                col += light.color * (_SigilEdge * 0.6 * smoothstep(0.45, 0.95, 1.0 - nv) * saturate(dot(n, light.direction) + 0.35));
 
                 col += emission;
                 col = MixFog(col, i.fogFactor);

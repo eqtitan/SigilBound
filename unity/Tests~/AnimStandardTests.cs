@@ -26,7 +26,6 @@ static class AnimStandardTests
         Console.WriteLine("\nAnimation standard (beats and hit-stop):");
         HitStop(check);
         StopCap(check);
-        TravelFeel(check);
         Windows(check);
         Contacts(check);
         Sync(check);
@@ -75,36 +74,6 @@ static class AnimStandardTests
             "hit-stop: an area blow's targets hold together on one frame and cost the budget once");
         var spent = new Impact.StopBudget(1); spent.Grant(0.14, false); spent.Grant(0.14, false);
         check(Math.Abs(spent.Left) < 1e-9 && spent.Grant(0.05, false) == 0 && Math.Abs(spent.Used - 0.25) < 1e-9, "hit-stop: a spent budget grants no more holds (0.14 + 0.11, then 0)");
-    }
-
-    // Melee travel (Core.Travel, motion audit 2026-12-04): feet planted on the run-in and the backpedal at the lane's distances,
-    // a smooth speed profile, eased turns. The ground speeds are re-measured from the clip file when it is here.
-    static void TravelFeel(Action<bool, string> check)
-    {
-        var bad = new List<string>();
-        for (double d = 1.5; d <= 6.51; d += 0.25)
-        {
-            double t = Travel.Time(d), tb = Travel.BackTime(d);
-            if (t < Travel.MinTime - 1e-9 || t > Travel.MaxTime + 1e-9) bad.Add($"time {d:0.00} m {t:0.000}");
-            double slideIn = Travel.Slide("Jog_Fwd_Loop", d, t, 1), slideBack = Travel.Slide("Jog_Fwd_Loop", d, tb, 1);
-            if (slideIn > 0.6 || slideBack > 0.6) bad.Add($"{d:0.00} m slides {slideIn:0.00}/{slideBack:0.00} m/s");
-        }
-        check(bad.Count == 0, $"travel: on the jog the feet stay planted (under 0.6 m/s of slide, was 7-35 m/s) at 1.5-6.5 m, {Travel.MinTime:0.00}-{Travel.MaxTime:0.00} s" + (bad.Count > 0 ? " - " + string.Join(", ", bad.Take(4)) : ""));
-        double prev = 0, vmax = 0; bool mono = true;
-        for (int k = 1; k <= 600; k++) { double p = Travel.Progress(k / 600.0); if (p < prev - 1e-12) mono = false; vmax = Math.Max(vmax, (p - prev) * 600); prev = p; }
-        check(mono && Math.Abs(Travel.Progress(0)) < 1e-12 && Math.Abs(Travel.Progress(1) - 1) < 1e-9 && vmax <= Travel.Peak + 1e-3 && Math.Abs(Travel.Progress(0.5) - 0.5) < 1e-9,
-            $"travel: steady-speed profile from 0 to 1, peak {Travel.Peak:0.00}x the average (the old ease-in-out peaked at 2x)");
-        check(Travel.TurnIn >= 0.08 && Travel.TurnIn <= 0.2 && Travel.TurnHome >= 0.1 && Travel.TurnHome <= 0.25, "travel: turns ease over 0.08-0.25 s, never one frame");
-        var glb = Glb.Load();
-        if (glb == null) return;
-        bad.Clear();
-        foreach (var kv in Travel.GroundSpeed)
-        {
-            if (!glb.Has(kv.Key)) { bad.Add(kv.Key + " missing"); continue; }
-            double g = glb.GroundSpeed(kv.Key);
-            if (Math.Abs(g - kv.Value) > 0.15 * kv.Value) bad.Add($"{kv.Key} table {kv.Value:0.0} measured {g:0.00}");
-        }
-        check(bad.Count == 0, "travel: every locomotion clip's ground speed matches the clip file within 15% (planted ball joints)" + (bad.Count > 0 ? " - " + string.Join("; ", bad) : ""));
     }
 
     // Every clip a hero strikes with has a measured impact (no family guess), and every attacking clip lands inside its window.
@@ -295,46 +264,6 @@ static class AnimStandardTests
             double x = q[0], y = q[1], z = q[2], w = q[3];
             double tx = 2 * (y * v[2] - z * v[1]), ty = 2 * (z * v[0] - x * v[2]), tz = 2 * (x * v[1] - y * v[0]);
             return new[] { v[0] + w * tx + (y * tz - z * ty), v[1] + w * ty + (z * tx - x * tz), v[2] + w * tz + (x * ty - y * tx) };
-        }
-
-        // Ground speed of a locomotion clip (m/s at play speed 1): the median horizontal speed of each ball joint over the frames
-        // it is planted (within 1.2 cm of its lowest point), averaged over both feet - the speed the body must move for the feet
-        // to stick (Core.Travel.GroundSpeed).
-        public double GroundSpeed(string clip)
-        {
-            var a = _j.GetProperty("animations")[_anim[clip]];
-            var chans = new Dictionary<int, Dictionary<string, Ch>>(); double len = 0;
-            var samplers = a.GetProperty("samplers");
-            foreach (var c in a.GetProperty("channels").EnumerateArray())
-            {
-                var sm = samplers[c.GetProperty("sampler").GetInt32()];
-                var ts = Acc(sm.GetProperty("input").GetInt32()).Select(x => x[0]).ToArray();
-                var path = c.GetProperty("target").GetProperty("path").GetString();
-                int node = c.GetProperty("target").GetProperty("node").GetInt32();
-                if (!chans.TryGetValue(node, out var d)) chans[node] = d = new Dictionary<string, Ch>();
-                d[path] = new Ch { T = ts, V = Acc(sm.GetProperty("output").GetInt32()), Rot = path == "rotation" };
-                len = Math.Max(len, ts[ts.Length - 1]);
-            }
-            var nodes = _j.GetProperty("nodes");
-            (double[] p, double[] q) World(int ni, double t)
-            {
-                var nd = nodes[ni]; chans.TryGetValue(ni, out var ch);
-                double[] T = ch != null && ch.TryGetValue("translation", out var tc) ? Sample(tc, t) : nd.TryGetProperty("translation", out var tr) ? tr.EnumerateArray().Select(x => x.GetDouble()).ToArray() : new double[3];
-                double[] R = ch != null && ch.TryGetValue("rotation", out var rc) ? Sample(rc, t) : nd.TryGetProperty("rotation", out var ro) ? ro.EnumerateArray().Select(x => x.GetDouble()).ToArray() : new double[] { 0, 0, 0, 1 };
-                if (_parent[ni] < 0) return (T, R);
-                var P = World(_parent[ni], t); var o = QRot(P.q, T);
-                return (new[] { P.p[0] + o[0], P.p[1] + o[1], P.p[2] + o[2] }, QMul(P.q, R));
-            }
-            int N = (int)Math.Round(len * 60); var speeds = new List<double>();
-            foreach (var foot in new[] { "ball_l", "ball_r" })
-            {
-                if (!_node.TryGetValue(foot, out var fi)) continue;
-                var P = Enumerable.Range(0, N + 1).Select(k => World(fi, k / 60.0).p).ToArray();
-                double minY = P.Min(p => p[1]); var v = new List<double>();
-                for (int k = 1; k <= N; k++) if (P[k][1] < minY + 0.012) v.Add(Math.Sqrt(Math.Pow(P[k][0] - P[k - 1][0], 2) + Math.Pow(P[k][2] - P[k - 1][2], 2)) * 60);
-                if (v.Count > 0) { v.Sort(); speeds.Add(v[v.Count / 2]); }
-            }
-            return speeds.Count > 0 ? speeds.Average() : 0;
         }
 
         // The weapon hand's contact: of the two hands, the one with the fastest frame; contact = the extension (horizontal

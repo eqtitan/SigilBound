@@ -244,31 +244,6 @@ namespace Sigilbound.Core
         }
     }
 
-    // What the battle screen really drew on the boss's bar in its last repaint (filled by BattleController.DrawBar while a tour
-    // measures every frame), so the staged boss shot of the display matrix can't pass on a state that was set but never shown.
-    public struct BossBarSeen
-    {
-        public int Frame;            // the frame it was drawn in
-        public bool Skull, Glyph;    // the boss skull on the badge, the element chip above it
-        public float Shield;         // the shield overlay's width in units (0: none drawn)
-        public int Icons, Count, Debuffs;   // status icons drawn, the highest number in a count badge on a buff, debuff icons
-        // "ok", or BROKEN with what is missing: the matrix step fails on an SBLAYOUT line with inProgress=True and BROKEN.
-        public string Verdict(bool fresh)
-        {
-            var miss = new List<string>();
-            if (!fresh) miss.Add("boss bar");
-            else
-            {
-                if (!Skull) miss.Add("skull");
-                if (!Glyph) miss.Add("element glyph");
-                if (Shield < 1f) miss.Add("shield overlay");
-                if (Count < 2) miss.Add("buff count badge");
-                if (Debuffs < 1) miss.Add("debuff chip");
-            }
-            return miss.Count == 0 ? "ok" : "BROKEN (not on screen: " + string.Join(", ", miss) + ")";
-        }
-    }
-
     // ---------- the slim bar above each head (layout units, y down; Core PlateBox) ----------
     // About 200x20 px at the phone scale (1.92 px per unit at 2000x923): the level badge in the element colour, HP over a
     // thin turn-meter strip, a row of up to three status icons above with the shield chip at its right end. A boss's bar

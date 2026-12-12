@@ -22,7 +22,7 @@ before/after sheet.
 | 3 | One image per accessory: helm/hat, weapon, shield, cape (laid flat, from behind) | `prompts/accessory.txt` | cut-out checked over magenta (L098) |
 | 4 | 3D: body at `--simplify 0.9 --steps 25` (about 10k tris, L131); items small with `--tris` | `cutout.py`, `fal_trellis.py` | raw mesh looked at from the BACK (L098) |
 | 5 | Rig on the library skeleton: landmarks on the body, not the box (L065, L071) | `i3d_prep.py`, landmarks, `i3d_rig.py`, `rig_audit.mjs` | thigh L/R near 1, mid-line within 8 cm |
-| 6 | Attach parts: props rigid on their socket, capes `:chain` (cape kind, chains from 20), tails code-built (L133); **shields on the OUTER forearm** (owner rule 2026-12-04: the back of the arm, away from the body, face out, top toward the elbow; never the inner forearm or floating in the hand): socket `shield`, not the legacy `shield_arm` (L247) | `accessory_attach.py` | printed scale near 1 (L132) |
+| 6 | Attach parts: props rigid on their socket, capes `:chain` (cape kind, chains from 20), tails code-built (L133); **shields on the OUTER forearm** (owner rule 2026-12-04: the back of the arm, away from the body, face out, top toward the elbow; never the inner forearm or floating in the hand): socket `shield`, not the legacy `shield_arm` (L191) | `accessory_attach.py` | printed scale near 1 (L132) |
 | 7 | Physics standard: body colliders from measured girth, chains classified, `SpringRigs` entry | `BodyColliderData`, `RigProfiles`, `SpringRigs` | PhysicsTests |
 | 8 | Maps and face: normal + AO bake, mask (metal only on metal, L023), face rig (blink, jaw, smile/frown) | `bake-maps.mjs`, `hd_materials.py`, `face-rig.mjs --check` | face check sheet |
 | 9 | Every clip the hero plays, every 2nd frame, battle camera both sides + menu + head top/side | character-td sweep | one bad frame = not done (L008) |
@@ -64,7 +64,7 @@ Who owns what (lead, 2026-12-04): heroes in `overUntilRemodel` belong to this pr
 | Wave | Heroes |
 |--:|---|
 | 1 | hask, wren, pell, kettle, mira, ysolde |
-| R1 (repairs) | wenna, fennick, lune, marrow, astrid, caspian: failed stage 14 art gate with real in-game tears and their re-rig PRs (#80, #82) were pulled (owner, 2026-12-04); they ship torn until this lands, so R1 goes before wave 2. Concepts: `remodels/r1/`. Owner picks (2026-12-04): Wenna A, Fennick A, Lune B, Marrow A, Astrid B, Caspian A; built on aaa/remodel-r1 (separate parts, build table in `remodels/r1/README.md`), real-build proof pending |
+| R1 (repairs) | wenna, fennick, lune, marrow, astrid, caspian: failed stage 14 art gate with real in-game tears and their re-rig PRs (#80, #82) were pulled (owner, 2026-12-04); they ship torn until this lands, so R1 goes before wave 2. Concepts: `remodels/r1/` |
 | 2 | tamsin, maelis, gorrum, lumen, velka, nyx |
 | 3 | obrecht, aurex, nyssa, kharra, morvoren, hartwin |
 | 4 | vessa, aveline, vorgrim, hollis, ronan, bram |
@@ -211,4 +211,4 @@ Re-run: the ranking script lives with the wave notes (`docs/sigilbound/art/remod
 
 | Wave | Concepts | Owner pick | 3D + rig | Before/after approved | Real build | Merged |
 |--:|---|---|---|---|---|---|
-| 1 | done (12 images, 48 c) | Hask B, Pell A, Ysolde A, Wren A, Kettle A, Mira A | built, offline sweep done (aaa/remodel-wave1; $1.66 total) | waiting on the real build | to dispatch | - |
+| 1 | done: `remodels/wave1/` (12 images, 48 c) | waiting | - | - | - | - |

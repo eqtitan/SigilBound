@@ -376,11 +376,9 @@ namespace Sigilbound.Client
             return n;
         }
 
-        public BossBarSeen BossSeen;   // tours only (MeasureEveryFrame): what the boss's bar showed on the last repaint
         void DrawBar(Unit u, CharacterView v, Rect r, bool manual, bool target, Camera cam)
         {
-            bool boss = u.Boss && !u.Ally, seen = boss && MeasureEveryFrame && Event.current.type == EventType.Repaint;
-            if (seen) BossSeen = new BossBarSeen { Frame = Time.frameCount };
+            bool boss = u.Boss && !u.Ally;
             if (boss && Ui.Landscape)   // portrait: the BOSS badge only (its bar has no room for the plate, see UnitBars)
             {
                 // The boss reads as the boss: its name on a gold-rimmed crown plate above the bar, a BOSS badge on the bar.
@@ -447,17 +445,16 @@ namespace Sigilbound.Client
                     float pop = 0; foreach (var p in _pops) if (p.u == u && p.fx == type) pop = 1 - Mathf.Clamp01((Time.time - p.t) / PopTime);
                     if (pop > 0) ir = new Rect(ir.x - pop * 2, ir.y - pop * 2, ir.width + pop * 4, ir.height + pop * 4);
                     Ui.Hint(ir, StatusIcons.Describe(type));
-                    // Buff or debuff by shape, not colour alone (ACCESSIBILITY_AND_L10N.md A2): buffs round, debuffs square.
-                    bool isBuff = FxDef.IsBuff(type);
-                    Chips.Draw(ir, iS, new Color(0.05f, 0.04f, 0.07f, 0.85f), isBuff ? Palette.BuffFrame : Palette.Bad, isBuff ? Mathf.RoundToInt(iS / 2) : 1, StatusIcons.Get(type), (iS - 2) / iS);
+                    Ui.Round(ir, new Color(0.05f, 0.04f, 0.07f, 0.85f), FxDef.IsBuff(type) ? Palette.Gold : Palette.Bad, 3);
+                    var tex = StatusIcons.Get(type);
+                    if (tex != null) GUI.DrawTexture(new Rect(ir.x + 1, ir.y + 1, ir.width - 2, ir.height - 2), tex, ScaleMode.ScaleToFit);
                     if (count > 1)
                     {
                         float nb = Mathf.Max(10, iS * 0.62f);
                         var n = new Rect(ir.xMax - nb * 0.6f, ir.y - nb * 0.4f, nb, nb);
-                        Ui.Round(n, new Color(0.07f, 0.05f, 0.09f, 0.95f), isBuff ? Palette.BuffFrame : Palette.Bad, Mathf.RoundToInt(nb / 2));
+                        Ui.Round(n, new Color(0.07f, 0.05f, 0.09f, 0.95f), FxDef.IsBuff(type) ? Palette.Gold : Palette.Bad, Mathf.RoundToInt(nb / 2));
                         Ui.Text(n, NumText.Of(count), Mathf.Max(9, Mathf.RoundToInt(nb * 0.8f)), Color.white, FontStyle.Bold, TextAnchor.MiddleCenter);
                     }
-                    if (seen) { BossSeen.Icons++; if (!isBuff) BossSeen.Debuffs++; else if (count > 1) BossSeen.Count = Mathf.Max(BossSeen.Count, count); }
                     shown++;
                 }
             }
@@ -474,17 +471,8 @@ namespace Sigilbound.Client
                 float k = UnitBar.BossSkull * bS;
                 Icons.Draw(new Rect(badge.center.x - k / 2, badge.center.y - k / 2, k, k), Icon.Skull, Palette.Hex("#f4ecdc"));
                 Ui.Hint(badge, $"Boss · level {u.Level}");
-                if (seen) BossSeen.Skull = true;
             }
             else Ui.Text(new Rect(badge.x - 3, badge.y, badge.width + 6, badge.height), NumText.Of(u.Level), 11, Color.white, FontStyle.Bold, TextAnchor.MiddleCenter);
-            // The element as a glyph, not only the badge colour (ACCESSIBILITY_AND_L10N.md A1, L164): a small round chip in the
-            // icon row's free cell right above the badge (the icon row starts right of the badge column), inside the bar's box.
-            var er = new Rect(badge.center.x - iS / 2, iy, iS, iS);
-            Ui.Hint(er, Ui.ElementHint(u.El));
-            // Glyph near-white over a darker fill, filling most of the chip (reviewer, run 47512406910: the thin Flame and Gale
-            // glyphs read faint at phone size at 72% and 45% white; now about 13:1 on every element).
-            Chips.Draw(er, iS, new Color(ec.r * 0.2f, ec.g * 0.2f, ec.b * 0.2f, 0.95f), ec, Mathf.RoundToInt(iS / 2), Icons.ForElement(u.El), 0.86f, Color.Lerp(ec, Color.white, 0.75f));
-            if (seen) BossSeen.Glyph = true;
             float bx = r.x + bS + 3, bw = r.width - bS - 5 - (boss ? UnitBar.BossBadgeW + 2 : 0);
             if (boss)
             {
@@ -506,7 +494,6 @@ namespace Sigilbound.Client
                 {
                     GUI.DrawTexture(new Rect(sx, hp.y, sw, hp.height), Ui.Solid(ShieldFill));
                     GUI.DrawTexture(new Rect(sx, hp.y, sw, Mathf.Max(1f, hp.height * 0.25f)), Ui.Solid(ShieldEdge));
-                    if (seen) BossSeen.Shield = sw;
                 }
             }
             Ui.Bar(new Rect(bx, hp.yMax + 1.5f, bw, UnitBar.TmH), (float)(u.Tm / Core.Battle.TmFull), TmGold);

@@ -44,7 +44,7 @@ namespace Sigilbound.Client
 
         public static Icon IconOf(IntentKind k) => k switch
         {
-            IntentKind.Attack => Icon.Sword, IntentKind.AoE => Icon.Bolt, IntentKind.Heal => Icon.Heart,
+            IntentKind.Attack => Icon.Sword, IntentKind.AoE => Icon.Sword, IntentKind.Heal => Icon.Heart,
             IntentKind.Buff => Icon.Plus, IntentKind.Debuff => Icon.Minus, IntentKind.Ultimate => Icon.Crown,
             IntentKind.Stunned => Icon.Clock, _ => Icon.Info,
         };

@@ -113,11 +113,6 @@ namespace Sigilbound.Core
             new[] { "#4ab0ff", "#ff8a1a" },
             new[] { "#5bd17a", "#ff5a5a" },
         };
-        // Battle status icon frames: buffs are round with this rim, debuffs square with the Bad rim (shape first, colour
-        // second; ACCESSIBILITY_AND_L10N.md A2). Gold, except in the red-green palette, where Bad turns orange and gold sat
-        // 8.2 from it under deuteranopia (L165); there the buff rim is pale ice (43 apart).
-        public static readonly string[] BuffFrameHex = { "#f2c45c", "#cfe8ff", "#f2c45c" };
-        public static string BuffFrame(int mode) => BuffFrameHex[Math.Max(0, Math.Min(BuffFrameHex.Length - 1, mode))];
         static int M(int mode) => Math.Max(0, Math.Min(ElementHex.Length - 1, mode));
         public static string ElementColour(int mode, Element e) => ElementHex[M(mode)][(int)e];
         public static string RarityColour(int mode, Rarity r) => RarityHex[M(mode)][(int)r];

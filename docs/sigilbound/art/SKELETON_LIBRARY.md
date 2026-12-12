@@ -231,7 +231,7 @@ profile's collider and chain lists feed it instead of BodyPhysics' own build, sa
 ### 7.2 Sockets, grips, two-hand IK (sockets in the pilot; grips and IK next)
 
 - **Standard sockets** on every rig (`RigPhysics.StandardSockets`, created as `socket_<name>` nodes): `hand_r`,
-  `hand_l`, `back`, `hip_l`, `hip_r`, `shield` (outer forearm, face out: owner rule 2026-12-04; `shield_arm` is the legacy face-along-the-arm socket), `head_top`. Items attach to sockets, never to raw mesh weights:
+  `hand_l`, `back`, `hip_l`, `hip_r`, `shield_arm`, `head_top`. Items attach to sockets, never to raw mesh weights:
   no floating props or headgear.
 - **Grip poses** per weapon type (`GripPose`: fist, one-hand sword, two-hand haft, staff, bow, open cast hand) as
   finger muscle values (Humanoid finger muscles, a hand mask layer in the mixer) replacing `HandGrip`'s single curl.
@@ -250,7 +250,7 @@ swing. New flow (`unity/Tools~/artgen`, `.claude/skills/art-pipeline/SKILL.md`):
 2. One image per **accessory** (hat/helmet/crown, weapon, shield, cape, back gear), single object, plain background,
    matching the concept's design.
 3. TRELLIS per image -> separate meshes. The body is rigged on the library skeleton; rigid items are snapped to their
-   socket (`head_top`, `hand_r`, `shield`, `back`); cloth items (capes) get a chain at rig time and are weighted
+   socket (`head_top`, `hand_r`, `shield_arm`, `back`); cloth items (capes) get a chain at rig time and are weighted
    onto it.
 Tool: `unity/Tools~/blenderforge/accessory_attach.py` (one mesh, one atlas: body albedo on the left two thirds, up to
 two accessory textures in the right third, so the HD loader is unchanged).

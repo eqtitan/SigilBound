@@ -13,12 +13,6 @@ o=bpy.context.view_layer.objects.active; o.name='Body'
 o.parent=None
 bpy.ops.object.transform_apply(location=True,rotation=True,scale=True)
 for e in [x for x in bpy.context.scene.objects if x.type!='MESH']: bpy.data.objects.remove(e,do_unlink=True)
-# TRELLIS picks its own facing per model (L048): I3D_TURN=180 (degrees about Z) turns a body that came back facing +Y
-# (its back to the front camera) so it faces -Y like the rig expects (Ysolde, wave 1 2026-12-04)
-if os.environ.get('I3D_TURN'):
-    from mathutils import Matrix
-    o.data.transform(Matrix.Rotation(math.radians(float(os.environ['I3D_TURN'])),4,'Z')); o.data.update()
-    print('[prep] turned',os.environ['I3D_TURN'],'degrees about Z')
 bm=bmesh.new(); bm.from_mesh(o.data)
 bmesh.ops.remove_doubles(bm,verts=bm.verts,dist=1e-4)
 bm.verts.ensure_lookup_table(); bm.verts.index_update()

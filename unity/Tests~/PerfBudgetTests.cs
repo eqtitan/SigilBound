@@ -126,9 +126,8 @@ static class PerfBudgetTests
                 int oggs = Directory.GetFiles(Path.Combine(adir, "Assets", "Resources", "Audio"), "*.ogg").Length;
                 long est = AudioSize.Estimate(Path.Combine(adir, "Assets", "Resources", "Audio"));
                 check(clips.Count == oggs && clips.All(c => c.seconds > 0 && c.channels is 1 or 2), $"perf budgets: every clip's length and channels read from its Ogg headers ({clips.Count} of {oggs})");
-                // Build 848's calibration +-25%, plus the approved audio growth since then (AudioSize.AudioAllowance) on the high side.
-                check(est > 0.75 * AudioSize.MeasuredBuild848 && est < 1.25 * AudioSize.MeasuredBuild848 + AudioSize.AudioAllowance,
-                      $"perf budgets: audio estimate {est / 1e6:0.00} MB for {clips.Count} clips, {clips.Sum(c => c.seconds):0} s (build 848's APK had {AudioSize.MeasuredBuild848 / 1e6:0.00} MB, plus a {AudioSize.AudioAllowance / 1e6:0.0} MB approved allowance; recalibrate AudioSize.Scale from the real APK when this drifts)");
+                check(Math.Abs(est - AudioSize.MeasuredBuild848) < 0.25 * AudioSize.MeasuredBuild848,
+                      $"perf budgets: audio estimate {est / 1e6:0.00} MB for {clips.Count} clips, {clips.Sum(c => c.seconds):0} s (build 848's APK had {AudioSize.MeasuredBuild848 / 1e6:0.00} MB; recalibrate AudioSize.Scale from the real APK when this drifts)");
             }
             // A 10 s stereo one-shot at quality 0.5 adds about 90 KB; a mono 22 kHz voice line of 2 s about 9 KB.
             double add = AudioSize.RawBytes("sfx_new.ogg", 10, 2) * AudioSize.Scale;
@@ -151,7 +150,7 @@ static class PerfBudgetTests
               && shots.IndexOf("PerfBudgets.Check(line)", bl, StringComparison.Ordinal) > bl && shots.Contains("ShotLog(\"SBOVER \" + o)"),
               "perf budgets: ShotsMode checks every SBBUDGET line and logs SBOVER for each broken limit");
         check(shots.Contains("draws={Rc(_recDraws)}") && shots.Contains("\"Draw Calls Count\"") && shots.Contains("scenery={scenery}"), "perf budgets: SBBUDGET carries scenery triangles and the render counters");
-        check((shots.Contains("PerfBudgets.FrameCostLine(\"night-lights\"") || shots.Contains("PerfBudgets.FrameCostLine(\"battle-lighting\"")) && shots.Contains("SBBUDGETS checked="), "perf budgets: the night/lighting tour logs its frame cost (night-lights, or battle-lighting after #111), and every tour ends with an SBBUDGETS summary");
+        check(shots.Contains("PerfBudgets.FrameCostLine(\"night-lights\"") && shots.Contains("SBBUDGETS checked="), "perf budgets: the night tour logs its frame cost; every tour ends with an SBBUDGETS summary");
         {
             // Stage 16 candidate SBOVER (boss-heal-staged 214 renderers over High's 200): the staged heal was measured on top of
             // the hits' leftover numbers. It is now staged on a clear screen, so only what it stages is counted.

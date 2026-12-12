@@ -36,13 +36,7 @@ namespace Sigilbound.Core
         public PeriodSave weekly = new PeriodSave(), monthly = new PeriodSave();
         // Stage R2 (Core/CalendarRenown.cs): null until Game.MigrateRetention fills them (a save from before R2 has neither).
         public CalendarSave calendar; public RenownSave renown;
-        // Stage R4 (Core/Hunts.cs): Hunt progress, and the event clock (the launch day used before LiveOps.LaunchDate is set).
-        public List<HuntSave> hunts = new List<HuntSave>(); public HuntClockSave huntClock;
-        // Stage R3 (Core/Market.cs): the Lantern Market board, null until the market is first opened.
-        public MarketSave market;
-        // Live ops LO1 (Core/Events.cs): login-campaign claims per event id.
-        public List<EventSave> events = new List<EventSave>();
-        public bool IsDefault => weekly.IsEmpty && monthly.IsEmpty && calendar == null && renown == null && (hunts == null || hunts.Count == 0) && huntClock == null && market == null && (events == null || events.Count == 0);
+        public bool IsDefault => weekly.IsEmpty && monthly.IsEmpty && calendar == null && renown == null;
     }
 
     public static class Retention

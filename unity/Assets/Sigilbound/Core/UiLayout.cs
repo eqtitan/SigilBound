@@ -458,13 +458,6 @@ namespace Sigilbound.Core
         public const string Replay = "Replay", Climb = "Climb", View = "View", EditTeam = "Edit Team", Next = "Next", Again = "Again", Retry = "Retry", Back = "Back";
         public const string Victory = "VICTORY", Defeat = "DEFEAT", Cleared = "CLEARED";
         public static string BackTo(string place) => "Back to " + place;
-        // The defeat card's advice button (Core/StrengthAdvice, FTUE change C).
-        public const string AddHero = "Add a Hero", Train = "Train", RankUp = "Rank Up", OpenHero = "Open Hero", AutoEquip = "Auto-equip";
-        public static string AdviceButton(AdviceKind k) => k switch
-        {
-            AdviceKind.EmptySlot => AddHero, AdviceKind.Train => Train, AdviceKind.RankUp => RankUp, AdviceKind.Fodder => OpenHero,
-            AdviceKind.Gear => AutoEquip, _ => EditTeam,
-        };
         public static string Unlock(string stage) => $"Clear stage {stage} to unlock";
         // The short form beside a lock icon on a narrow row: "Clear stage 2-6 to unlock" -> "After stage 2-6" (QA r3 N4).
         public static string LockShort(string lockText)

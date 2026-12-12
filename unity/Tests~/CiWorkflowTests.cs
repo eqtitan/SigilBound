@@ -128,7 +128,7 @@ static class CiWorkflowTests
             "ci workflow: checks and secrets have timeouts; the tests run in Release (L001, L041)");
         check(Job("checks").Contains("name: sigilbound-prepared-models") && build.All(j => Job(j).Contains("name: sigilbound-prepared-models") && !Job(j).Contains("node prepare-models.mjs")),
             "ci workflow: models are prepared once (checks) and every build ships those exact bytes");
-        check(Job("android").Contains("WARN=210000000") && Job("android").Contains("LIMIT=220000000"), "ci workflow: the APK step errors over 220 MB and warns over 210 MB (owner ceiling 2026-12-05, L080)");
+        check(Job("android").Contains("WARN=180000000") && Job("android").Contains("LIMIT=190000000"), "ci workflow: the APK step errors over 190 MB and warns over 180 MB (L080)");
         check(Job("layout-tours").Contains("-sbShotsPhone -sbMobileScale"), "ci workflow: every build has a phone pass at the phone UI scale (L083)");
 
         // Rollback (owner decisions 2026-12-04, docs/sigilbound/studio/ROLLBACK.md; L153, L154).

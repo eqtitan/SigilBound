@@ -53,6 +53,3 @@ E. **Clip work (later, larger):** a plant beat before the strike after a run, id
 
 A-C are code-only and ready to build once the owner wants them; they need one dispatch of this branch plus main's beat
 tour for `beat_gif.mjs` (1x and 0.5x matched GIFs, ANIMATION_STANDARD 5).
-
-**Owner decision 2026-12-04:** A-C approved from the before/after GIFs (art/motion-feel run 47435103975 against stage 12 run
-47398702070). Follow-up: a glide clip for gown heroes on Walk_Formal_Loop (Vaelith), which still slide.

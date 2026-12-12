@@ -63,26 +63,3 @@ per bus so the in-game gains (music 0.55 x slider, ambience 0.6 x effects slider
   crackles, cut-outs, music too loud or quiet, wrong moment. The owner's ear on the S26+ is the final verdict; a "too loud",
   "too quiet" or "wrong" note re-opens the change, whatever the meter says. (proposed: **[gate before a store release]**)
 - Listened to on the phone speaker and on headphones, at the default sliders, with Background sound muted and on.
-
-## 7. Additions from the 2026-12-05 audio passes (#119, #122 and the audio director's PRs)
-
-These rows were written against the same numbers while this file was being added on main; they extend sections 2 and 6.
-- **Measure what ships:** the decoded Ogg, never the buffer before encoding; a mono file counts +3 dB, because it plays from
-  both speakers (sfx_measure.read).
-- **Judge the mix, not just the file:** layers starting on the same sample add up. A new layer on every hit needs a mix render
-  (`unity/Tools~/audio/sfx_render.py`) before it merges.
-- **Phone speaker:** every clip is also checked through the phone model (`summon_clips.phone_speaker`: mono, nothing under
-  ~400 Hz). Energy under 130 Hz spends loudness a phone never plays; a ladder of sizes (summon reveals) must rise on the
-  phone too, and UI sounds stay within 3 dB of their full-range loudness there.
-- **No clang band:** metal and bell layers keep 2-5 kHz at least 9 dB under the file.
-- **Summon reveals** (`sfx_reveal_<rarity>`): rising by rarity inside the stings row, -13.2 / -11.8 / -10.6 / -10.1 / -9.5
-  LUFS loudest 400 ms (+-0.5), louder and longer each step; music held down -3/-6/-10/-10 dB (`Core/RevealAudio`).
-- **UI family** (`sfx_ui_*`): taps, Back, toggles and the deny at -20 +-2; rewards, level and rank up and login claims rise
-  with what they give from -19 to -16, never over -15; <= -6 dBTP (`Core/UiAudio`).
-- **Hero ultimates** (`sfx_ult_<hero>`): -11 +-1 like the element signatures, no weaker on a phone than the element's, at
-  least 5 dB (fingerprint distance) from the element's and every other hero's; they bloom on the clip's blow
-  (`Core/UltAudio.Wait`), and a melee whoosh peaks just before the strike's contact (`Core/StrikeAudio`).
-- **Creatures** (`sfx_life_*`): -22 to -28 LUFS loudest, inside the -24 LUFS beds (`Core/CritterAudio`).
-- **Import quality** (owner decision audio-quality, 2026-12-05): 0.35 for everything except the most-heard short sounds
-  (hits, armour, crits, swings, casts, statuses, deaths, arrows, UI, summon reveals at 0.5) and the Home theme (0.45):
-  `Core/AudioQuality`. Size: seconds x import quality, not source bytes (`Core/AudioSize`).
