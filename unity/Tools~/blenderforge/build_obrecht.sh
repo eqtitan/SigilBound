@@ -29,3 +29,10 @@ echo "built $W/final/$H.glb"
 # After bake-maps.mjs obrecht: the bind-pose AO paints each stone's sunk-in surfaces black, which show once he moves as black
 # shoulder slabs, open shin rings and open cuffs (real build 48857772484):
 #   python ao_floor.py ../models/heroes_hd/SB_Hero_obrecht_HD_ao.jpg 150
+# Shoulders and arms (L269, L271), after the steps above on the shipped GLB; each patches in place, run from ../models:
+#   python black_fill.py --fix obrecht                                          (black-only triangles 112 -> 0)
+#   python black_fill.py --dark 40 --regions "shoulder,upper arm,forearm" --fix obrecht   (dark arm bands the portrait lacks)
+#   python ../blenderforge/hull_fill.py heroes_hd/SB_Hero_obrecht_HD.glb heroes_hd/SB_Hero_obrecht_HD.glb 1.0 0.005 clavicle_l,clavicle_r,upperarm_l,upperarm_r
+#   python ../blenderforge/hull_fill.py heroes_hd/SB_Hero_obrecht_HD.glb heroes_hd/SB_Hero_obrecht_HD.glb 1.0 0.0 clavicle_l,clavicle_r,upperarm_l,upperarm_r
+#   python ../blenderforge/arm_plates.py heroes_hd/SB_Hero_obrecht_HD_albedo.jpg heroes_hd/SB_Hero_obrecht_HD_albedo.jpg 0.22 0.004 3 ALBEDO_BEFORE_BAND_FILL.jpg
+#   python normal_fix.py --fix obrecht && python compress-textures.py heroes_hd
