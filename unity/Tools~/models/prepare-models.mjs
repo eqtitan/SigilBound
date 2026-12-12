@@ -130,7 +130,10 @@ function makeLod(doc, ratio = LOD_RATIO, error = LOD_ERROR, max = LOD_MAX, flags
 // KTX2 textures (ktx-worker.mjs). Encoding all of them takes minutes, so results are cached by a hash of the
 // inputs and settings in .ktx-cache (CI keeps it with actions/cache); only new or changed textures are encoded.
 const ktxCache = path.resolve(here, ".ktx-cache");
-const LETTER = { albedo: "a", normal: "n", mask: "m", ao: "o" }; // index_ktx.txt letters (HeroModels, HeroTextureLodTests)
+const LETTER = { albedo: "a", normal: "n", mask: "m", ao: "o" };
+// Heroes whose albedo ships as UASTC instead of ETC1S (ktx-worker.mjs albedoHQ): dark cloth that ETC1S turns into coloured
+// blocks (L244). About +0.64 MB each against the APK budget (ModelPackTests "apk budget"): only where a reviewer saw the blocks.
+const ALBEDO_HQ = new Set(["vex"]); // index_ktx.txt letters (HeroModels, HeroTextureLodTests)
 function ktxKey(kind, parts) {
   const h = crypto.createHash("sha1").update(`sb-ktx-1|${kind}|${JSON.stringify(KTX_SETTINGS[kind])}`);
   for (const x of parts) h.update(x == null ? "-" : x);
@@ -284,7 +287,7 @@ if (fs.existsSync(hdSrc)) {
     const e = texOf.get(id); if (!e || !e.albedo) continue;
     const mine = [];
     const add = (kind, map, parts, job) => { const key = ktxKey(kind, parts); jobs.push({ key, kind, name: `${id} ${map}`, ...job }); mine.push({ key, map }); };
-    const alb = read(e.albedo); add("albedo", "albedo", [alb], { src: alb });
+    const alb = read(e.albedo); add(ALBEDO_HQ.has(id) ? "albedoHQ" : "albedo", "albedo", [alb], { src: alb });
     if (e.normal) { const n = read(e.normal); add("normal", "normal", [n], { src: n }); }
     if (e.glow || e.mat) { const g = read(e.glow), mt = read(e.mat), ridges = id === titanId; add("mask", "mask", [g, mt, ridges ? "ridges" : ""], { glow: g, mat: mt, ridges }); }
     if (e.ao) { const o = read(e.ao); add("ao", "ao", [o], { src: o }); }

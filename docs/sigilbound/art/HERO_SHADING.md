@@ -98,8 +98,13 @@ except what it already dropped (normal maps, metal reflection).
      `kFormPlain` 0.022. Tune dark paint only in a preview that includes that chain (L243).
    - heroes whose dark cloth is patchy paint (all screens): `HeroModels.DarkLiftOf` sets `_DarkLift` per hero; 0 keeps
      that hero's dark paint as it was before the upgrade (no lift, steel look or plate light). Morwenna is at 0: lifted,
-     her dress showed blotches that black had hidden (runs 48842637376, 48860429318; L244). Aurelia had a row too, but it
-     turned her pauldron flat black (run 48871020695); the owner chose her lifted look, violet leggings included (2026-12-11).
+     her dress showed blotches that black had hidden (runs 48842637376, 48860429318; L244). Aurelia had a row too; the
+     owner chose her lifted look, violet leggings included (2026-12-11).
+   - baked AO: only ambient, fill, the direct share (`kAoDirect`) and the metal reflection use it. The highlights, rim,
+     kicker, close-up form light and plate light do not: kit heroes' AO is unreliable on small parts and turned Aurelia's
+     pauldrons flat black (runs 48871020695, 48928387090; L244).
+   - dark coloured cloth that ETC1S turns into coloured squares: list the hero in `ALBEDO_HQ` (prepare-models.mjs); its
+     albedo ships as UASTC (Vex, about +0.64 MB; L244).
 
 Tunables are named constants at the top of `ShadeHero` (`kAoDirect`, `kShadeSat`, `kRimNormalDetail`, `kRimCapsule`,
 `kRimAAFade`, `kDetailFar`, `kSkinScatter`, `kGoldShine`, `kMetalSpec`, `kMetalLift`, `kRimGain`, and the ones named above).

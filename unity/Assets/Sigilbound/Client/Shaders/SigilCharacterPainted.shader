@@ -329,7 +329,10 @@ Shader "Sigilbound/CharacterPainted"
                 float sm = max(smooth, skin * 0.32);
                 float specPow = exp2(2.0 + sm * 9.0);
                 float spec = pow(nh, specPow) * sm * (specPow + 8.0) / 64.0;
-                float lit = saturate(ndl * 4.0) * atten * ao;   // specular occlusion: no highlight inside crevices
+                // No baked AO on the highlights and edge terms (as before this upgrade): on kit heroes the AO atlas is hundreds of tiny
+                // islands at 256 px, and small parts get dark or black AO in the open (Aurelia's pauldrons and wire loops: flat black,
+                // reviewer, runs 48871020695 and 48928387090; L244). Ambient, fill, direct share and metal reflection keep it.
+                float lit = saturate(ndl * 4.0) * atten;
                 col += float3(0.04, 0.04, 0.04) * (1.0 - shine) * Lc * spec * lit;
                 // Metal and gold: a broad, hard-edged painted highlight; its colour keeps some brightness on dark metal
                 // (sqrt lifts a near-black steel to a visible grey) so black armour still shows where the light catches it.
@@ -366,7 +369,7 @@ Shader "Sigilbound/CharacterPainted"
                 float brightEase = 1.0 - kEdgeBright * saturate(lum0 * 1.5);
                 col += albedo * _Sheen * (1.0 - shine) * pow(1.0 - nv, 3.0) * 0.6 * Lc * brightEase;
                 float rimLit = 0.55 + 0.45 * saturate(dot(nRim, L) * 0.5 + 0.5);
-                float rim = smoothstep(0.55 - edgeAA, 0.93 + edgeAA, 1.0 - nv) * rimSoft * (0.4 + 0.6 * saturate(nRim.y + 0.4)) * rimLit * ao;
+                float rim = smoothstep(0.55 - edgeAA, 0.93 + edgeAA, 1.0 - nv) * rimSoft * (0.4 + 0.6 * saturate(nRim.y + 0.4)) * rimLit;
                 // The dark-paint boost only at true silhouette edges (the surface's own normal grazing the view): the rim normal
                 // leans on the body-capsule direction, which lies sideways across a wide cloak train, so the boost lit Vex's
                 // whole back chalk-white (run 47499256358).
@@ -380,7 +383,7 @@ Shader "Sigilbound/CharacterPainted"
                 float rimOld = smoothstep(0.5, 0.95, 1.0 - saturate(dot(n, v))) * (0.45 + 0.55 * saturate(n.y + 0.4)) * rimSoft;
                 float rimNow = rim * kRimGain * (1.0 + (kDarkRim + kBattleDarkRim * (1.0 - studio)) * darkEdge) * brightEase;
                 col += _RimColor.rgb * _Rim * max(rimOld * kOldRim - rimNow, 0.0) * black;
-                float kick = pow(saturate(dot(nRim, _SigilKickDir.xyz)), 1.5) * smoothstep(0.3, 0.85, 1.0 - nv) * ao;
+                float kick = pow(saturate(dot(nRim, _SigilKickDir.xyz)), 1.5) * smoothstep(0.3, 0.85, 1.0 - nv);
                 float3 hue = albedo / max(max(albedo.r, max(albedo.g, albedo.b)), 1e-3);   // the surface's colour at full value
                 // The kicker multiplies the surface's colour (reviewer, run 47545360463: as an added near-white it replaced the
                 // colour of a dark prop: Odo's club head from behind read as a white stone, not mossy wood).
@@ -392,14 +395,14 @@ Shader "Sigilbound/CharacterPainted"
                 // Half the paint's hue; paint at exactly zero has none, so it counts as white (else those texels got half the light: black patches).
                 float3 formHue = lerp(float3(1.0, 1.0, 1.0), (albedo + 0.002) / (max(albedo.r, max(albedo.g, albedo.b)) + 0.002), 0.5);
                 float3 frontDir = normalize(float3(_SigilKeyDir.x * 0.3, 0.35, _SigilKeyDir.z));
-                col += formHue * (kCloseForm * _SigilClose * studio * darkness * _DarkLift * ao * saturate(dot(n, frontDir) * 0.7 + 0.3));
+                col += formHue * (kCloseForm * _SigilClose * studio * darkness * _DarkLift * saturate(dot(n, frontDir) * 0.7 + 0.3));
                 // The plate light on black paint: falls off fast, so each plate turns from light to dark instead of going flat grey.
                 // In battle it comes from above the camera's side (the sun's side on the ground plane).
                 float3 plateDir = normalize(lerp(float3(v.x, v.y + 0.6, v.z) + light.direction * 0.5, frontDir, studio));
                 float plate = saturate(dot(n, plateDir));
                 float plateGain = lerp(kFormBattle * (1.0 - 0.45 * _SigilEnvNight), kFormPage * (1.0 - 0.4 * _SigilClose), studio);   // less at night and on top of the close-up light
                 plateGain = lerp(kFormPlain, plateGain, saturate(_SigilGraded));
-                col += formHue * (plateGain * black * ao * plate * plate);
+                col += formHue * (plateGain * black * plate * plate);
                 // No night rim deep inside a crevice (a collar under a helm, a neck inside a shell): no light reaches it, and it read
                 // as a flat pale patch (a collar inside a helm, run 47982472676). Only deep cavities: the outer silhouette keeps all of it.
                 float cavity = smoothstep(kCavityLo, kCavityHi, ao);

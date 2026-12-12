@@ -3,7 +3,7 @@
 // Apache-2.0), so no native tool is needed on CI. Unity loads the files with KTX for Unity (com.unity.cloud.ktx,
 // Apache-2.0), which transcodes them on the phone to ETC2/ASTC (Android) or BC1/BC7 (Windows): GPU-compressed
 // in memory instead of the RGBA32 a JPEG decodes to.
-//   albedo: ETC1S (supercompressed, about JPEG size), sRGB
+//   albedo: ETC1S (supercompressed, about JPEG size), sRGB; UASTC + zstd for the heroes in prepare-models.mjs ALBEDO_HQ (dark cloth)
 //   normal: ETC1S in normal-map mode, linear
 //   ao:     ETC1S, linear, 256 px (bake-maps.mjs, PLAN step 154; its own map: inside the UASTC mask it cost ~150 KB a
 //           hero, as ETC1S ~18 KB)
@@ -37,6 +37,10 @@ export function buildMask(glow, mat, ridges) {
 
 export const SETTINGS = {
   albedo: { isUASTC: false, qualityLevel: 160, compressionLevel: 1, isPerceptual: true, isSetKTX2SRGBTransferFunc: true },
+  // albedoHQ: heroes in prepare-models.mjs ALBEDO_HQ. ETC1S keeps colour at 5 bits a channel, so dark violet cloth came out
+  // as maroon, blue and violet 4x4 blocks, and as 16-texel squares in the blurred mip the shader takes its hue from (reviewer,
+  // run 48928387090: Vex's coat; L244). UASTC has none of it: about 0.83 MB instead of 0.19 MB for a 1024 px albedo.
+  albedoHQ: { isUASTC: true, needSupercompression: true, enableRDO: true, rdoQualityLevel: 3, uastcLDRQualityLevel: 1, isPerceptual: true, isSetKTX2SRGBTransferFunc: true },
   normal: { isUASTC: false, qualityLevel: 192, compressionLevel: 1, isNormalMap: true, isPerceptual: false, isSetKTX2SRGBTransferFunc: false },
   ao: { isUASTC: false, qualityLevel: 192, compressionLevel: 1, isPerceptual: false, isSetKTX2SRGBTransferFunc: false },
   mask: { isUASTC: true, needSupercompression: true, enableRDO: true, rdoQualityLevel: 1, uastcLDRQualityLevel: 1, isPerceptual: false, isSetKTX2SRGBTransferFunc: false },
