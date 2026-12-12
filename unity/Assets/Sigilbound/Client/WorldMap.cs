@@ -195,7 +195,9 @@ namespace Sigilbound.Client
 
             // Title; the Normal/Hard and Act switches are in the top bar (DrawCampaignSwitches), outside the painting.
             Ui.Banner(banner, (hard ? "Hard · " : "") + (act == 1 ? Act1Title : Act2Title), Mathf.RoundToInt(lay.BannerFont));
-            Ui.TextOnArt(counter, hard ? $"Hard {G.S.hardCleared}/{G.S.cleared}" : $"{G.S.cleared}/{TotalStages} stages", 13, Palette.Text, FontStyle.Bold, TextAnchor.MiddleLeft);
+            // The counter: in the column beside the painting, or at the right end of the reward row (the tablet; drawn below).
+            string count = hard ? $"Hard {G.S.hardCleared}/{G.S.cleared}" : $"{G.S.cleared}/{TotalStages} stages";
+            if (!lay.CounterInTrack) Ui.TextOnArt(counter, count, 13, Palette.Text, FontStyle.Bold, TextAnchor.MiddleLeft);
 
             if (listOpen)
             {
@@ -203,7 +205,13 @@ namespace Sigilbound.Client
                 try { DrawStageList(listArea, _chapterOpen, hard); } finally { Ui.OnTop = false; }
             }
             Ui.Cover = null;
-            if (!hard && !listOpen) DrawRewardTrack(Ui.ToRect(lay.Track), c0, cn);
+            if (!listOpen && lay.Track.H > 0)
+            {
+                float reserve = lay.CounterInTrack ? MapLayout.TrackCounterW : 0;
+                if (!hard) DrawRewardTrack(Ui.ToRect(lay.Track), c0, cn, reserve);
+                else Ui.Round(Ui.ToRect(lay.Track), new Color(0.07f, 0.05f, 0.1f, 0.85f), Palette.Bronze, 10);
+                if (lay.CounterInTrack) Ui.Text(counter, count, 13, Palette.Text, FontStyle.Bold, TextAnchor.MiddleRight);
+            }
         }
 
         // Which act the map shows: the player's pick, else where their progress is.
@@ -239,13 +247,13 @@ namespace Sigilbound.Client
         static Vector2 MapPos(Rect map, Vector2 p) => new Vector2(map.x + p.x * map.width, map.y + p.y * map.height);
 
         // Boss first-clear rewards per chapter (Game.StageRewards): ticked once claimed.
-        void DrawRewardTrack(Rect r, int c0, int cn)
+        void DrawRewardTrack(Rect r, int c0, int cn, float reserveRight = 0)
         {
             Ui.Round(r, new Color(0.07f, 0.05f, 0.1f, 0.85f), Palette.Bronze, 10);
             // Labelled (UI/UX review #8: the track had no name).
             float lw = 104;
             Ui.Text(new Rect(r.x + 10, r.y, lw - 10, r.height), "Boss rewards", 12, Palette.Hex("#d6c7a6"), FontStyle.Bold);
-            r = new Rect(r.x + lw, r.y, r.width - lw, r.height);
+            r = new Rect(r.x + lw, r.y, r.width - lw - reserveRight, r.height);
             float step = r.width / cn;
             for (int k = 0; k < cn; k++)
             {
@@ -259,7 +267,9 @@ namespace Sigilbound.Client
                 Ui.Round(slot, got ? Palette.Hex("#3a2c14") : Palette.Card, got ? Palette.Gold : Palette.Bronze, 14);
                 Icons.Currency(new Rect(slot.x + 6, slot.y + 6, 16, 16), Icons.Cur.MysticShard);
                 // A Radiant Shard as well: its own crystal on the slot's corner (was a 9-point "+R").
-                if (rw.Radiant > 0) Icons.Currency(new Rect(slot.xMax - 6, slot.y - 6, 14, 14), Icons.Cur.RadiantShard);
+                // Raised 6 over the slot's corner, but always 4 inside the row's border (the tablet's slimmer row: it touched it).
+                float cy = Mathf.Max(slot.y - 6, r.y + 4);
+                if (rw.Radiant > 0) Icons.Currency(new Rect(slot.xMax - 6, cy, 14, 14), Icons.Cur.RadiantShard);
                 if (got) Icons.Draw(new Rect(slot.xMax - 10, slot.yMax - 10, 12, 12), Icon.Check, Palette.Good);
             }
         }

@@ -49,6 +49,10 @@ namespace Sigilbound.Core
         public static float MedalSize(float imgH) => Math.Max(MedalMin, Math.Min(MedalMax, imgH * 0.13f));
         // The medallion with its six pips under it (pips 3 units below, 6 tall).
         public static Box MedalBox(float cx, float cy, float s) => new Box(cx - s / 2, cy - s / 2, s, s + 10);
+        // The pip bar (cx-21 to cx+22.5) is wider than a small medallion: no name may come within PipClear of it (one beside 7
+        // sat on its bar with no gap and read as one long bar: offline review).
+        public const float PipClear = 3;
+        public static Box PipBox(float cx, float cy, float s) => new Box(cx - 21 - PipClear, cy + s / 2 + 3 - PipClear, 43.5f + 2 * PipClear, 6 + 2 * PipClear);
 
         public struct Placed { public Box Label; public bool Clear; public bool TwoLines; }
 
@@ -71,18 +75,18 @@ namespace Sigilbound.Core
             for (int attempt = 0; attempt < orders.Count && attempt < 12; attempt++)
             {
                 var res = Place(centres, medal, widths, widths2, keepOut, bounds, orders[attempt], outward);
+                Repair(res, centres, medals, widths, widths2, keepOut, bounds, outward);   // each try repaired, then judged
                 int stuck = 0; double worst = double.MaxValue;
-                for (int i = 0; i < n; i++) { if (!res[i].Clear || !Reads(Words(res[i].Label, outward), i, medals)) stuck++; worst = Math.Min(worst, Own(Words(res[i].Label, outward), i, medals)); }
+                for (int i = 0; i < n; i++) { if (!res[i].Clear || !ReadsAmong(res[i].Label, i, medals, res, outward)) stuck++; worst = Math.Min(worst, Own(Words(res[i].Label, outward), i, medals)); }
                 if (stuck < bestStuck || (stuck == bestStuck && worst > bestWorst)) { bestStuck = stuck; bestWorst = worst; best = res; }
                 // Next: the stuck labels and the one that reads least clearly first (they are the most hemmed in).
                 int weakest = 0; double weak = double.MaxValue;
-                for (int i = 0; i < n; i++) { double o = Own(Words(res[i].Label, outward), i, medals) - (Reads(Words(res[i].Label, outward), i, medals) ? 0 : 100); if (o < weak) { weak = o; weakest = i; } }
+                for (int i = 0; i < n; i++) { double o = Own(Words(res[i].Label, outward), i, medals) - (ReadsAmong(res[i].Label, i, medals, res, outward) ? 0 : 100); if (o < weak) { weak = o; weakest = i; } }
                 var first = new List<int>(); var rest = new List<int>();
                 foreach (int i in orders[attempt]) (!res[i].Clear || i == weakest ? first : rest).Add(i);
                 first.AddRange(rest);
                 if (!orders.Exists(o => o.SequenceEqual(first))) orders.Add(first);
             }
-            Repair(best, centres, medals, widths, widths2, keepOut, bounds, outward);
             return best;
         }
 
@@ -92,7 +96,24 @@ namespace Sigilbound.Core
         {
             for (int i = 0; i < res.Length; i++)
             {
-                if (res[i].Clear && Reads(Words(res[i].Label, outward), i, medals)) continue;
+                if (res[i].Clear && ReadsAmong(res[i].Label, i, medals, res, outward)) continue;
+                if (Move(i)) continue;
+                // No spot of its own: move a neighbour out of the way (nearest first), then place it again; kept only if both then
+                // read as their own ("Bellspire Ruins" beside 5 over "Hollow Deep" on wide phones: neither had a spot alone).
+                var near = new List<int>();
+                for (int j = 0; j < res.Length; j++) if (j != i) near.Add(j);
+                near.Sort((a, b) => Dist(a, i).CompareTo(Dist(b, i)));
+                for (int k = 0; k < near.Count && k < 6; k++)
+                {
+                    int j = near[k]; var keepJ = res[j]; var keepI = res[i];
+                    if (Move(j, i) && (ReadsAmong(res[i].Label, i, medals, res, outward) || Move(i))
+                        && ReadsAmong(res[j].Label, j, medals, res, outward) && ReadsAmong(res[i].Label, i, medals, res, outward)) break;
+                    res[j] = keepJ; res[i] = keepI;
+                }
+            }
+            double Dist(int a, int b) => Math.Abs(centres[a].x - centres[b].x) + Math.Abs(centres[a].y - centres[b].y);
+            bool Move(int i, int avoid = -1)   // avoid: a name it may not stack with
+            {
                 Box best = default; double bestD = double.MaxValue; bool two = false;
                 foreach (bool tl in new[] { false, true })
                 {
@@ -104,16 +125,18 @@ namespace Sigilbound.Core
                             var c = new Box(x, y, w, h);
                             double d = Math.Abs(c.CenterX - centres[i].x) + Math.Abs(c.CenterY - centres[i].y);
                             if (d >= bestD || d > 160) continue;
-                            if (!Reads(Words(c, outward), i, medals) || Hits(c, i)) continue;
+                            if (!ReadsAmong(c, i, medals, res, outward) || Hits(c, i) || (avoid >= 0 && Stacked(c, res[avoid].Label))) continue;
                             best = c; bestD = d; two = tl;
                         }
                 }
-                if (bestD < double.MaxValue) res[i] = new Placed { Label = best, Clear = true, TwoLines = two };
+                if (bestD == double.MaxValue) return false;
+                res[i] = new Placed { Label = best, Clear = true, TwoLines = two };
+                return true;
             }
             bool Hits(Box c, int i)
             {
-                foreach (var m in medals) if (Area(c, m) > 0) return true;
-                for (int j = 0; j < res.Length; j++) if (j != i && Area(c, res[j].Label) > 0) return true;
+                foreach (var m in medals) if (Area(c, m) > 0 || Area(c, PipBox(m.CenterX, m.Y + m.W / 2, m.W)) > 0) return true;
+                for (int j = 0; j < res.Length; j++) if (j != i && Area(Grow(c, LabelSpace), res[j].Label) > 0) return true;
                 if (keepOut != null) foreach (var k in keepOut) if (Area(c, k) > 0) return true;
                 return false;
             }
@@ -147,8 +170,8 @@ namespace Sigilbound.Core
             bool Free(Box c, int i)
             {
                 if (c.X < bounds.X + 4 || c.XMax > bounds.XMax - 4 || c.Y < bounds.Y + 4 || c.YMax > bounds.YMax - 4) return false;
-                foreach (var p in centres) if (Area(c, MedalBox(p.x, p.y, medal)) > 0) return false;
-                for (int j = 0; j < placed.Length; j++) if (j != i && Area(c, placed[j].Label) > 0) return false;
+                foreach (var p in centres) if (Area(c, MedalBox(p.x, p.y, medal)) > 0 || Area(c, PipBox(p.x, p.y, medal)) > 0) return false;
+                for (int j = 0; j < placed.Length; j++) if (j != i && Area(Grow(c, LabelSpace), placed[j].Label) > 0) return false;
                 foreach (var k in keepOut) if (Area(c, k) > 0) return false;
                 return true;
             }
@@ -207,8 +230,8 @@ namespace Sigilbound.Core
                     {
                         var c = Inside(c0, bounds);
                         double hit = 0;
-                        for (int j = 0; j < n; j++) hit += Area(c, medals[j]);
-                        foreach (var o in placed) hit += Area(c, o);
+                        for (int j = 0; j < n; j++) hit += Area(c, medals[j]) + Area(c, PipBox(centres[j].x, centres[j].y, medal));
+                        foreach (var o in placed) hit += Area(Grow(c, LabelSpace), o);   // pills a few units apart, never one bar
                         if (keepOut != null) foreach (var o in keepOut) hit += Area(c, o);
                         if (hit <= 0)
                         {
@@ -240,6 +263,7 @@ namespace Sigilbound.Core
             return side < BesideGap ? Math.Min(sc, side - BesideGap) : sc;
         }
         public const float BesideGap = 28;
+        public const float TightBeside = 17;   // the words' gap: the pill (12 padding a side on phones) then nearly touches the circle
         // Whether a name (its words) reads as its own medallion's, by the rules the layout test holds every label to: no other
         // medallion nearer; within 8 more only when it sits under or over its own, covering its centre; under or over, its
         // middle nearer its own centre than any other's (by 4); and never level with another medallion just to its side.
@@ -250,15 +274,40 @@ namespace Sigilbound.Core
             for (int j = 0; j < medals.Count; j++) if (j != i) near = Math.Min(near, Gap(c, medals[j]));
             bool level = c.Y < mi.YMax && c.YMax > mi.Y;
             bool covers = !level && c.X <= mi.CenterX && c.XMax >= mi.CenterX;
-            if (near < own + 5 || (near < own + 8 && !covers)) return false;   // 4 for the test, 1 to spare ("Hollow Deep" over 8 sat 2 from 5's pips)
-            if (!level)
-            {
-                double Mid(Box m) { double dx = c.CenterX - m.CenterX, dy = c.Y + c.H / 2 - (m.Y + (m.H - 10) / 2); return Math.Sqrt(dx * dx + dy * dy); }
-                double mine = Mid(mi);
-                for (int j = 0; j < medals.Count; j++) if (j != i && Mid(medals[j]) < mine + 5) return false;
-            }
+            bool tight = Tight(c, mi);
+            if (near < own + 5 || (near < own + 8 && !covers && !tight)) return false;   // 4 for the test, 1 to spare ("Hollow Deep" over 8 sat 2 from 5's pips)
+            // Under or over: its middle nearer its own centre than any other's. Beside it: the same, unless it is tight against its
+            // own medallion's circle (TightBeside), which reads as its own whatever its length. Stacked with another name it
+            // doesn't: "Stormcrown Heights" left of 7, under "The Glass Wastes", read as 6's (offline review; the test checks stacks).
+            if (!tight && !MiddleOk(c, i, medals)) return false;
             return Beside(c, i, medals) >= BesideGap + 1;   // a unit to spare over the test's line
         }
+        // Reads, and a name beside its medallion is not stacked with another name: stacked, the pair reads as one medallion's
+        // two names ("Bellspire Ruins" right of 5 over "Hollow Deep", 16 apart, read as 8's; "Stormcrown Heights" by 7 under
+        // "The Glass Wastes" read as 6's second name: offline reviews).
+        public const float StackGap = 23;   // the test checks 22
+        static bool ReadsAmong(Box pill, int i, IList<Box> medals, Placed[] res, bool outward)
+        {
+            var w = Words(pill, outward);
+            if (!Reads(w, i, medals)) return false;
+            var mi = medals[i];
+            if (!(w.Y < mi.YMax + 2 && w.YMax > mi.Y - 2)) return true;   // beside its medallion (2 to spare over the test): never stacked
+            for (int j = 0; j < res.Length; j++) if (j != i && Stacked(pill, res[j].Label)) return false;
+            return true;
+        }
+        // Its middle nearer its own centre than any other's (by 1 beside it, by 5 under or over it).
+        static bool MiddleOk(Box c, int i, IList<Box> medals)
+        {
+            var mi = medals[i]; bool level = c.Y < mi.YMax && c.YMax > mi.Y;
+            double Mid(Box m) { double dx = c.CenterX - m.CenterX, dy = c.Y + c.H / 2 - (m.Y + (m.H - 10) / 2); return Math.Sqrt(dx * dx + dy * dy); }
+            double mine = Mid(mi);
+            for (int j = 0; j < medals.Count; j++) if (j != i && Mid(medals[j]) < mine + (level ? 1 : 5)) return false;
+            return true;
+        }
+        public static bool Tight(Box c, Box mi, float within = TightBeside) =>
+            c.Y < mi.YMax && c.YMax > mi.Y && Gap(c, mi) <= within && Math.Min(c.YMax, mi.YMax - 10) - Math.Max(c.Y, mi.Y) >= c.H * 0.6;
+        public static bool Stacked(Box a, Box b) =>
+            Math.Max(b.Y - a.YMax, a.Y - b.YMax) < StackGap && Math.Min(a.XMax, b.XMax) - Math.Max(a.X, b.X) >= 0.3 * Math.Min(a.W, b.W);
         // How far the words sit to the side of the nearest other medallion they are level with (a large number when none).
         public static double Beside(Box c, int i, IList<Box> medals)
         {
@@ -267,7 +316,7 @@ namespace Sigilbound.Core
             {
                 if (j == i) continue;
                 var m = medals[j];
-                double ov = Math.Min(c.YMax, m.YMax - 10) - Math.Max(c.Y, m.Y);
+                double ov = Math.Min(c.YMax, m.YMax) - Math.Max(c.Y, m.Y);   // its pips too: "The Drowned Mill" level with 6's pips read as 6's
                 if (ov < c.H * 0.4) continue;
                 best = Math.Min(best, Math.Max(0, Math.Max(m.X - c.XMax, c.X - m.XMax)));
             }
@@ -286,6 +335,8 @@ namespace Sigilbound.Core
             float x = Math.Max(r.X + 4, Math.Min(r.XMax - 4 - b.W, b.X)), y = Math.Max(r.Y + 4, Math.Min(r.YMax - 4 - b.H, b.Y));
             return new Box(x, y, b.W, b.H);
         }
+        public const float LabelSpace = 7;   // two pills 1, then 5, units apart read as one bar (offline reviews); a 0.25 sliver is ignored, so at least 6.75
+        static Box Grow(Box b, float d) => new Box(b.X - d, b.Y - d, b.W + 2 * d, b.H + 2 * d);
         static double Area(Box a, Box b)
         {
             double w = Math.Min(a.XMax, b.XMax) - Math.Max(a.X, b.X), h = Math.Min(a.YMax, b.YMax) - Math.Max(a.Y, b.Y);
@@ -326,16 +377,16 @@ namespace Sigilbound.Core
         //   phone and desktop), they take a column at its left, card at the bottom and counter at the top, and the painting sits
         //   in the rest. On main the card covered the painting's bottom-left corner and the counter its top-right frame.
         // - The 4:3 tablet in landscape has no room beside the painting. Its switches and card have their own row above the
-        //   map, the counter sits inside the painting's frame at the top left, and the title banner is a size smaller. Its
-        //   paddings and reward track are trimmed (8 and 14 units) so the painting fills the map's width (241 -> 263 tall):
+        //   map, the counter at the right end of the reward row under it, and the title banner is a size smaller. Its
+        //   paddings and reward track are trimmed (8 and 14 units) so the painting fills the map's width (241 -> 259 tall):
         //   at 241 "Saltmarsh Reaches" and "The Drowned Mill" had no spot that read as their own medallion's.
         // - Labels stay inside the painting's gilt frame (LabelBounds).
-        public struct CampaignRects { public Box Row, Map, Img, Banner, Counter, Card, Track, LabelBounds; public float BannerFont; public bool CounterLeft, CardBeside; }
-        public const float ColumnGap = 8, NarrowCol = 136, CounterH = 24, TabletTrackH = 44, TrackH = 58;
+        public struct CampaignRects { public Box Row, Map, Img, Banner, Counter, Card, Track, LabelBounds; public float BannerFont; public bool CounterLeft, CardBeside, CounterInTrack; }
+        public const float ColumnGap = 8, NarrowCol = 136, TrackCounterW = 116, CounterH = 24, TabletTrackH = 44, TrackH = 58;
         public static CampaignRects Campaign(Box area, bool switchRow, bool hard, bool orchard, bool act2, IList<(float x, float y)> pts, float tap)
         {
             var r = new CampaignRects();
-            float pad = switchRow ? 4 : 8, trackH = hard ? 0 : switchRow ? TabletTrackH : TrackH;
+            float pad = switchRow ? 4 : 8, trackH = switchRow ? TabletTrackH : hard ? 0 : TrackH;   // the tablet's row holds its counter in Hard too
             float switchH = switchRow ? Math.Max(44, tap) + SwitchRowPad : 0;
             if (switchRow) r.Row = new Box(area.X + 10, area.Y + 4, area.W - 20, switchH - SwitchRowPad);
             r.Map = new Box(area.X + 10, area.Y + pad + switchH, area.W - 20, area.H - 2 * pad - trackH - switchH);
@@ -355,28 +406,30 @@ namespace Sigilbound.Core
                 // A column at the painting's left: as wide as the card wants, or what the room allows.
                 float col = Math.Min(OrchardW, room - 2 * ColumnGap);
                 if (!card) col = Math.Min(col, Math.Max(counterW, (room - 2 * ColumnGap) / 2));
-                float x0 = r.Map.X + ColumnGap + col + ColumnGap;
-                r.Img = new Box(x0 + (r.Map.XMax - x0 - r.Img.W) / 2, r.Img.Y, r.Img.W, r.Img.H);
-                r.Counter = new Box(r.Map.X + ColumnGap + 4, r.Map.Y + 12, col - 8, CounterH);
+                // The column and the painting as one group, centred in the panel (the spare room split both sides).
+                float spare = room - 2 * ColumnGap - col, left = r.Map.X + spare / 2;
+                r.Img = new Box(left + ColumnGap + col + ColumnGap, r.Img.Y, r.Img.W, r.Img.H);
+                r.Counter = new Box(left + ColumnGap + 4, r.Map.Y + 12, col - 8, CounterH);
                 r.CounterLeft = true;
                 if (card)
                 {
                     float h = col >= 230 ? Math.Max(48, tap) + 14 : 112;   // a narrow column: the card's title and line wrap
-                    r.Card = new Box(r.Map.X + ColumnGap, r.Map.YMax - ColumnGap - h, col, h);
+                    r.Card = new Box(left + ColumnGap, r.Map.YMax - ColumnGap - h, col, h);
                     r.CardBeside = true;
                 }
                 r.BannerFont = 18;
-                r.Banner = new Box(r.Img.CenterX - 170, r.Map.Y + 8, 340, 30);
+                r.Banner = new Box(r.Img.CenterX - 170, Math.Max(r.Map.Y, r.Img.Y) + 3, 340, 30);   // on the frame's top edge (at 8, "Bellspire Ruins" had no room over 5)
             }
             else
             {
-                // Inside the painting: the counter at the top left, clear of the corner ornament and the gilt frame (13% of the width, 7% down).
+                // No room beside the painting (the tablet): the counter at the right end of the reward row under it, where it reads as
+                // the screen's count, not a place (inside the painting it read as a name: offline review before the next build).
                 r.BannerFont = switchRow ? 15 : 18;
                 float bw = switchRow ? 290 : 340, bh = switchRow ? 25 : 30;
                 r.Banner = new Box(r.Img.CenterX - bw / 2, Math.Max(r.Map.Y, r.Img.Y) + (switchRow ? 4 : 8), bw, bh);
-                float cx = r.Img.X + r.Img.W * 0.13f;
-                r.Counter = new Box(cx, Math.Max(r.Map.Y, r.Img.Y) + r.Img.H * 0.07f, Math.Max(60, r.Banner.X - 6 - cx), CounterH);
-                r.CounterLeft = true;
+                if (r.Track.H > 0) { r.Counter = new Box(r.Track.XMax - TrackCounterW, r.Track.Y, TrackCounterW - 10, r.Track.H); r.CounterInTrack = true; }
+                else r.Counter = new Box(r.Map.XMax - 190, r.Map.Y + 12, 176, 26);
+                r.CounterLeft = !r.CounterInTrack;
                 if (card && switchRow) r.Card = SwitchRow(r.Row, true).card;
                 else if (card) r.Card = OrchardCard(r.Map, tap);
             }
@@ -386,11 +439,20 @@ namespace Sigilbound.Core
             r.LabelBounds = new Box(lx, ly, Math.Min(inner.XMax, r.Map.XMax) - lx, Math.Min(inner.YMax, r.Map.YMax) - ly);
             return r;
         }
-        // What the labels keep off: the banner (to 2 under its ribbon) and the counter; the card too when it is on the map.
+        // What the labels keep off: the banner (to 4 under its ribbon: at 2 a name looked crammed under it) and the counter;
+        // the card too when it is on the map.
         public static List<Box> CampaignKeepOut(CampaignRects r, bool cardShown)
         {
-            var k = new List<Box> { new Box(r.Banner.X, r.Banner.Y - 5, r.Banner.W, r.Banner.H + 7), r.Counter };
+            var k = new List<Box> { new Box(r.Banner.X, r.Banner.Y - 5, r.Banner.W, r.Banner.H + 9) };
+            if (!r.CounterInTrack) k.Add(r.Counter);
             if (cardShown && !r.CardBeside && r.Card.W > 0 && r.Card.Y >= r.Map.Y) k.Add(r.Card);
+            // The gilt scrollwork rising from the frame's bottom edge (both paintings): the centre ornament and the two corners.
+            // "Stormcrown Heights" sat on the centre one (offline review); a full-width inset left 7 no spot of its own.
+            var g = r.Img;
+            k.Add(new Box(g.X + g.W * 0.465f, g.Y + g.H * 0.865f, g.W * 0.07f, g.H * 0.135f));   // its jewel
+            k.Add(new Box(g.X + g.W * 0.39f, g.Y + g.H * 0.91f, g.W * 0.22f, g.H * 0.09f));      // its curls
+            k.Add(new Box(g.X, g.Y + g.H * 0.80f, g.W * 0.17f, g.H * 0.20f));
+            k.Add(new Box(g.X + g.W * 0.83f, g.Y + g.H * 0.80f, g.W * 0.17f, g.H * 0.20f));
             return k;
         }
     }

@@ -200,11 +200,10 @@ static class LayoutStandardTests
                     // painting is whole and at least 90% of the map's height (100% on the tablet, which fills the map's width).
                     if (wide == 1f)
                     {
-                        var frameIn = new Box(img.X + img.W * 0.025f, img.Y + img.H * 0.045f, img.W * 0.95f, img.H * 0.91f);
                         bool cardOk = !orchard || (own ? lay.Card.YMax <= map.Y : lay.CardBeside && lay.Card.XMax <= img.X && lay.Card.Inside(map));
-                        bool counterOk = lay.Counter.XMax <= img.X || lay.Counter.X >= img.XMax || lay.Counter.Inside(frameIn);
+                        bool counterOk = lay.Counter.XMax <= img.X || lay.Counter.X >= img.XMax || (lay.CounterInTrack && lay.Counter.Inside(lay.Track));
                         bool imgOk = img.W * (1 - MapLayout.MaxCrop) <= map.W + 0.5f && img.H * (1 - MapLayout.MaxCrop) <= map.H + 0.5f && img.H >= map.H * (own ? 0.99f : 0.9f);   // at most a 3% sliver cropped
-                        bool rowsOk = lay.Track.H >= 34 && (!own || lay.Row.H >= 44) && !lay.Counter.Overlaps(lay.Banner);
+                        bool rowsOk = lay.Track.H >= 34 && (!own || lay.Row.H >= 44) && !lay.Counter.Overlaps(lay.Banner) && (!lay.CounterInTrack || lay.Track.W - 104 - MapLayout.TrackCounterW >= 10 * 36);   // room for 10 reward slots
                         if (!(cardOk && counterOk && imgOk && rowsOk)) { scrBad++; scrFirst = (scrFirst == null ? "" : scrFirst + "; ") + $"{s} orchard={orchard} act2={act2}: card {cardOk} counter {counterOk} painting {imgOk} rows {rowsOk}"; }
                     }
                     float pad = own ? MapLayout.LabelPadShort : MapLayout.LabelPad;
@@ -225,11 +224,20 @@ static class LayoutStandardTests
                         // ...under or over it, its middle is nearer its own medallion's centre than any other's (a name slid along under its
                         // medallion until its middle sat over a neighbour read as the neighbour's: run 48927962900)...
                         double Mid(int k) { double dx = text.CenterX - centres[k].Item1, dy = text.CenterY - centres[k].Item2; return Math.Sqrt(dx * dx + dy * dy); }
-                        bool lost = near < Gap(i) + 4 || (near < Gap(i) + 8 && !covers) || (!(l.Y < mi.YMax && l.YMax > mi.Y) && Enumerable.Range(0, placed.Length).Any(k => k != i && Mid(k) < Mid(i) + 4));
+                        bool level = l.Y < mi.YMax && l.YMax > mi.Y;
+                        // (beside its own medallion its middle may not be nearer another's either: "Stormcrown Heights" left of 7 read as 6's)
+                        // Tight beside its own circle (words within 18, its pill all but touching; level with 60% of it) a name reads as its own.
+                        // Beside it, no name may be stacked with another (they read as one medallion's two names).
+                        bool tight = level && Gap(i) <= 18 && Math.Min(l.YMax, mi.YMax - 10) - Math.Max(l.Y, mi.Y) >= l.H * 0.6;
+                        bool stacked = level && placed.Where((p, j) => j != i).Any(p => Math.Max(p.Label.Y - l.YMax, l.Y - p.Label.YMax) < 22 && Math.Min(l.XMax, p.Label.XMax) - Math.Max(l.X, p.Label.X) >= 0.3 * Math.Min(l.W, p.Label.W));
+                        bool midOk = !Enumerable.Range(0, placed.Length).Any(k => k != i && Mid(k) < Mid(i) + (level ? 0 : 4));
+                        bool lost = near < Gap(i) + 4 || (near < Gap(i) + 8 && !covers && !tight) || (!midOk && !tight) || stacked;
                         // ...and never at another medallion's height just to its side: that reads as the other's name whatever the gaps
                         // and middles say ("Saltmarsh Reaches" beside 2 and "The Drowned Mill" beside 1 on the tablet, run 48934372537).
                         lost |= Enumerable.Range(0, placed.Length).Any(k => { if (k == i) return false; var b = MapLayout.MedalBox(centres[k].Item1, centres[k].Item2, medal);
-                            double ov = Math.Min(text.YMax, b.YMax - 10) - Math.Max(text.Y, b.Y); return ov >= text.H * 0.4 && Math.Max(b.X - text.XMax, text.X - b.XMax) < 28; });
+                            double ov = Math.Min(text.YMax, b.YMax) - Math.Max(text.Y, b.Y); return ov >= text.H * 0.4 && Math.Max(b.X - text.XMax, text.X - b.XMax) < 28; });   // its pips count
+                        // Pills at least 6 apart: 1 or 5 apart they read as one bar.
+                        lost |= placed.Where((p, j) => j != i).Any(p => { double dx = Math.Max(0, Math.Max(p.Label.X - l.XMax, l.X - p.Label.XMax)), dy = Math.Max(0, Math.Max(p.Label.Y - l.YMax, l.Y - p.Label.YMax)); return Math.Sqrt(dx * dx + dy * dy) < 6; });
                         // Inside the painting's gilt frame, clear of every other label, the banner, the counter and every medallion.
                         lost |= !placed[i].Clear || !l.Inside(lay.LabelBounds) || placed.Where((p, j) => j != i).Any(p => p.Label.Overlaps(l)) || keep.Any(k => k.Overlaps(l))
                             || Enumerable.Range(0, placed.Length).Any(k => MapLayout.MedalBox(centres[k].Item1, centres[k].Item2, medal).Overlaps(l));
