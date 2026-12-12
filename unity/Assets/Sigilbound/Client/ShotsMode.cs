@@ -1168,6 +1168,7 @@ namespace Sigilbound.Client
         // wide=.." (head height, bounds top and width in units of the figure's height marker) for the review.
         static readonly string[] PilotStates = { "idle", "walk", "run", "attack", "cast", "ultimate", "hit", "heavyhit", "death", "victory" };
         static readonly float[] PilotFrames = { 0.08f, 0.24f, 0.4f, 0.56f, 0.72f, 0.9f };
+        const string SnapShot = "Snap";   // the clip tour's real snap: a big hit cuts a strike, then death (L292)
 
         static string PilotClip(HeroModel m, string id, string state)
         {
@@ -1533,6 +1534,20 @@ namespace Sigilbound.Client
                     wArea = Mathf.Max(wArea, f.Area); wSunk = Mathf.Max(wSunk, f.Sunk); wLoose = Mathf.Max(wLoose, f.Loose); wStill = Mathf.Max(wStill, f.Still);
                     ShotLog($"SBTEAR {id} {clip} {k} area={f.Area:0} share={f.Share * 100:0.00}% loose={f.Loose} still={f.Still} sunk={f.Sunk:0} scale={f.Scale:0.000}");
                 }
+                // the hand-picked tour plays each clip as the battle does (L292): from a settled idle, with the battle's own fade and speed,
+                // shot in flight at each frame time, plus one real snap (a big hit cutting a strike, then death). Jumping between frozen
+                // poses flung tails and capes in ways no player sees (Roll, build 48931375901). The tear lines keep their frozen frames.
+                bool play = shoot && _clipExplicit;
+                float tourStart = Time.realtimeSinceStartup;
+                if (play)
+                    foreach (var clip in clips)
+                        for (int k = 0; k < PilotFrames.Length; k++)
+                        {
+                            m.Pose(clip, PilotFrames[k]);
+                            yield return null; yield return null;
+                            m.Pose(clip, PilotFrames[k]);
+                            yield return new WaitForEndOfFrame(); Tear(clip, k);
+                        }
                 const float H = 2.3f;
                 var look = new Vector3(0, H * 0.45f, 0);
                 var sides = !shoot ? new[] { ("measure", 55f) } : hi < bothSides ? new[] { ("front", 55f), ("back", -125f) } : new[] { ("front", 55f) };
@@ -1541,7 +1556,42 @@ namespace Sigilbound.Client
                     float dist = H * 1.7f, el = 33f * Mathf.Deg2Rad, az = azDeg * Mathf.Deg2Rad;   // closer than the pilot tour: judge the mesh, not the layout
                     var camPos = look + new Vector3(Mathf.Sin(az) * Mathf.Cos(el), Mathf.Sin(el), Mathf.Cos(az) * Mathf.Cos(el)) * dist;
                     bool measure = side != "back";   // the pose is the same from behind: measured once
-                    foreach (var clip in clips.Concat(shotOnly))
+                    foreach (var clip in clips.Concat(shotOnly).Concat(play ? new[] { SnapShot } : new string[0]))
+                    {
+                        if (play)
+                        {
+                            Arena.Override(camPos, look, 34f, 1f);
+                            m.Idle(0.25f);
+                            for (float w = 0; w < 0.6f; w += Time.deltaTime) { Arena.Override(camPos, look, 34f, 1f); yield return null; }
+                            if (clip == SnapShot)
+                            {
+                                // a big hit cuts the strike at its contact, and the hero dies 0.3 into the flinch (BattleController/CharacterView do both)
+                                var strike = m.PeekStrike(); m.Strike();
+                                yield return m.WaitNormalized(0.45f, 3f);
+                                m.Hit(true); string hit = m.Current;
+                                for (int k = 0; k < 6; k++)
+                                {
+                                    if (k == 0) for (float w = 0; w < 0.06f; w += Time.deltaTime) yield return null;   // mid crossfade
+                                    if (k == 1) yield return m.WaitNormalized(0.3f, 3f);
+                                    if (k == 2) { m.Die(); for (float w = 0; w < 0.08f; w += Time.deltaTime) yield return null; }
+                                    if (k >= 3) yield return m.WaitNormalized(k == 3 ? 0.4f : k == 4 ? 0.7f : 0.95f, 6f);
+                                    Arena.Override(camPos, look, 34f, 1f);
+                                    ShotLog($"SBPOSE snap {id} {k} strike={strike} hit={hit} clip={m.Current} t={m.CurrentNormalized:0.00}");
+                                    yield return ShotCrop($"clip-{id}-{side}-{SnapShot}-{k}", null);
+                                }
+                                continue;
+                            }
+                            m.PlayAsGame(clip);
+                            for (int k = 0; k < PilotFrames.Length; k++)
+                            {
+                                yield return m.WaitNormalized(PilotFrames[k], 8f);
+                                Arena.Override(camPos, look, 34f, 1f);
+                                LogPose("check", id, clip, k, clip, v);
+                                if ((clip == "Death01" || clip == "Defeat_Slump") && k >= 3) LogRenderers(id, clip, k, v);
+                                yield return ShotCrop($"clip-{id}-{side}-{clip}-{k}", null);
+                            }
+                            continue;
+                        }
                         for (int k = 0; k < PilotFrames.Length; k++)
                         {
                             Arena.Override(camPos, look, 34f, 1f);   // the menu framing clears overrides
@@ -1562,7 +1612,9 @@ namespace Sigilbound.Client
                             }
                             else { yield return new WaitForEndOfFrame(); Tear(clip, k); }
                         }
+                    }
                 }
+                if (shoot) ShotLog($"clipcheck {id}: tour {Time.realtimeSinceStartup - tourStart:0}s" + (play ? " (played through)" : ""));
                 if (probe != null)
                 {
                     var tm = probe.Mesh;

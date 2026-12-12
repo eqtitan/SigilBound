@@ -243,6 +243,23 @@ namespace Sigilbound.Client
             Play(list.FirstOrDefault(Has) ?? "HitRecieve", false, 0.08f);
         }
         public bool Roll() => Has("Roll") && Play("Roll", false, 0.1f, 1.5f);
+        // The battle's own entry into `name` (Strike, Cast, Hit, Roll, Die, Defeat, Run, idles): the same fade, speed, loop and hold,
+        // so the clip tour can play a clip through and shoot what a player sees, not a jump between frozen poses (L292).
+        public bool PlayAsGame(string name)
+        {
+            if (!Has(name)) return false;
+            if (name == "Roll") return Roll();
+            if (name == "Run") { Run(); return true; }
+            if (Style.Death != null && Style.Death.Contains(name)) return Play(name, false, 0.12f, 1f, true);
+            if (name == Style.Defeat) { bool lp = name.EndsWith("_Loop", StringComparison.Ordinal); return Play(name, lp, 0.3f, Style.DefeatSpeed, !lp); }
+            if (Style.Strike != null && Style.Strike.Contains(name)) return Play(name, false, 0.1f, (float)Impact.SpeedOf(name));
+            if (Style.Hit != null && Style.Hit.Contains(name) || Style.BigHit != null && Style.BigHit.Contains(name)) return Play(name, false, 0.08f);
+            if (name == Style.Win) { Win(); return true; }
+            bool gait = name.StartsWith("Walk", StringComparison.Ordinal) || name.StartsWith("Jog", StringComparison.Ordinal);
+            if (gait || name == IdleName || name.EndsWith("_Loop", StringComparison.Ordinal) || name.StartsWith("Idle", StringComparison.Ordinal))
+                return Play(name, true, gait ? 0.15f : 0.25f, gait ? Tempo : IdleLoopSpeed);
+            return Play(name, false, 0.12f);   // casts, ults, support (Cast)
+        }
         public bool Die() { var n = Style.Death.FirstOrDefault(Has); return n != null && Play(n, false, 0.12f, 1f, true); }
         public void Win() { if (Style.WinHold) Play(Style.Win, false, 0.25f, Style.WinSpeed, true); else Play(Style.Win, true, 0.25f, Style.WinSpeed); }
         public void Run(bool back = false) => Play(back && Has("Run_Back") ? "Run_Back" : "Run", true, 0.15f, (back ? 1.5f : 1.4f) * Tempo);

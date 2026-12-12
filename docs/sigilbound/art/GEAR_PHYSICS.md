@@ -192,3 +192,5 @@ cape into a bell, and turns it into a dome when the hero slumps. The real fix is
 
 A split cape means two or more cloth panels, each on its own chains, with the gap behind the legs, so each leg
 can move forward without pushing through cloth. Rig each panel with `physics_rig.py` after the split (rule zero).
+
+Clip tour (L292): with `-sbClipHeroes` each clip is played through from a settled idle with the battle's own fade and speed and shot in flight, plus one `Snap` case (a big hit cuts the strike, then death); the tear line keeps its frozen frames. Verify spring fixes offline with `gear_sim.playTour` (same stepping: 20 fps, 3 steps a frame), and render the same frames with springs off to tell physics from animation.

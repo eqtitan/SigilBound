@@ -24,7 +24,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import jpeg from "jpeg-js";
 import { PNG } from "pngjs";
-import { loadHero, poseWorld, readGlb } from "./tear_check.mjs";
+import { loadHero, poseWorld, poseMix, readGlb } from "./tear_check.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ASSETS = path.join(HERE, "..", "..", "Assets", "Sigilbound");
@@ -252,7 +252,7 @@ export function buildRig(h, id, opts = {}) {
       else { parent.push(joints.length - 1); anchor.push(-1); }
       joints.push(t); lpos.push(n.translation || [0, 0, 0]); lrot.push(n.rotation || [0, 0, 0, 1]); axis.push(h.j.nodes[bones[s + 1]].translation || [0, 0, 0]);
     }
-    const rig = { ...rigOf(id, kind) }; if (opts.inertia !== undefined) rig.Inertia = opts.inertia;
+    const rig = { ...rigOf(id, kind) }; if (opts.inertia !== undefined) rig.Inertia = opts.inertia; if (opts.rig) Object.assign(rig, opts.rig);
     if (process.env.SB_RIG_SET) for (const kv of process.env.SB_RIG_SET.split(',')) { const [k, v] = kv.split('='); rig[k] = +v; }   // try settings: SB_RIG_SET=Gravity=1.2,CalfR=0.16
     const mask = rig.Mask ? rig.Mask : MASK[kind];
     const caps = bodies.filter((b) => b.g & mask).map((b) => ({ ...b, R: b.g === G.Thighs && rig.ThighR > 0 ? rig.ThighR : b.g === G.Calves && rig.CalfR > 0 ? rig.CalfR : b.r + rig.Inflate }));
@@ -420,7 +420,7 @@ export function simulate(id, opts = {}) {
     const nSteps = opts.tour ? opts.tour * 6 : Math.round(dur / STEP);
     for (let s = 0; s < nSteps; s++) {
       const t = s * STEP; let u = loop ? (t % L) / L : Math.min(1, t / L);
-      if (opts.tour) { const F = [0.08, 0.24, 0.41, 0.57, 0.74, 0.9]; u = F[Math.min(5, Math.floor(s / opts.tour))]; }   // the clip tour: six frozen poses, opts.tour solver steps each
+      if (opts.tour) { const F = [0.08, 0.24, 0.4, 0.56, 0.72, 0.9]; u = F[Math.min(5, Math.floor(s / opts.tour))]; }   // the clip tour (ShotsMode.PilotFrames): six frozen poses, opts.tour solver steps each (the game's tour: ~9 at 20 fps)
       const world = poseWorld(h, clip, u);
       groundClamp(id, rig, world);
       // battle motion of the holder (--carry): run-in at 2.6 m/s along +z (hero faces +z), knockback 0.2 m back on a hit
@@ -431,7 +431,7 @@ export function simulate(id, opts = {}) {
       }
       const d = opts.carry ? { r: [0, 0, 0, 1], t: [0, 0, -(x - lastX)] } : null; lastX = x;   // the holder moved +dx: a world-still point moves -dx
       applySprings(h, world, rig, d, kin, st);
-      if (s % 2 === 0) {
+      if (opts.tour ? s % opts.tour === opts.tour - 1 : s % 2 === 0) {   // the tour shoots each pose after its steps
         const P = skinAll(h, world);
         if (opts.onFrame) opts.onFrame({ h, P, clip, step: s, world });
         for (const v of views) {
@@ -445,6 +445,76 @@ export function simulate(id, opts = {}) {
     out.clips[clip] = { swing_cm: +(st.swing * 100).toFixed(1), inside_cm: +(st.inside * 100).toFixed(1), low_m: st.low === 9 ? null : +st.low.toFixed(3) };
   }
   return { out, frames, S, views };
+}
+
+// The hand-picked clip tour as ShotsMode plays it (L292): each clip from a settled idle with the battle's own fade and speed
+// (HeroModel.PlayAsGame), played through on HumanoidRig's crossfade at the game's frame rate (opts.fps, 3 solver steps a frame
+// at 20), shot in flight at each PilotFrames time; "Snap" = a big hit cutting the strike at 0.45, death 0.3 into the flinch.
+// opts.clips = tour names (Run = the jog); onShot({ clip, k, P, h, world }) and frames[view][clip] = the six shots.
+export const PILOT = [0.08, 0.24, 0.4, 0.56, 0.72, 0.9];
+export function entryOf(clip) {
+  if (clip === "Roll") return { name: "Roll", fade: 0.1, speed: 1.5 };
+  if (clip === "Run") return { name: "Jog_Fwd_Loop", fade: 0.15, speed: 1.4, loop: true };
+  if (clip === "Death01") return { name: clip, fade: 0.12, speed: 1, clamp: true };
+  if (clip === "Defeat_Slump") return { name: clip, fade: 0.3, speed: 1, clamp: true };
+  if (clip === "Sword_Attack") return { name: clip, fade: 0.1, speed: 1.1 };
+  if (/^Hit_/.test(clip)) return { name: clip, fade: 0.08, speed: 1 };
+  if (/^(Walk|Jog)/.test(clip)) return { name: clip, fade: 0.15, speed: 1, loop: true };
+  if (/_Loop$|^Idle|_Idle$/.test(clip)) return { name: clip, fade: 0.25, speed: 1, loop: true };
+  return { name: clip, fade: 0.12, speed: Math.abs(clip === "Ult_DashStrike" ? 1 : 1) };
+}
+export function playTour(id, opts = {}) {
+  const file = opts.glb || path.join(HERE, "heroes_hd", `SB_Hero_${id}_HD.glb`);
+  const h = loadAllPrims(file), alb = albedoOf(file), rig = buildRig(h, id, opts);
+  const views = opts.views || [], S = opts.size || 400, fps = opts.fps || 20, sub = Math.round(1 / (fps * STEP));
+  const R = readGlb(path.join(HERE, "ubc_anims.glb")), len = {};
+  for (const a of R.animations) { let m = 0; for (const s of a.samplers) { const t = R.acc(s.input); m = Math.max(m, t[t.length - 1]); } len[a.name] = m; }
+  let mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9]; for (let v = 0; v < h.nv; v++) for (let c = 0; c < 3; c++) { const x = h.P[v * 3 + c]; if (x < mn[c]) mn[c] = x; if (x > mx[c]) mx[c] = x; }
+  const height = Math.max(0.6, mx[1]), cams = Object.fromEntries(views.map((v) => [v, camera(v, S, [0, height * 0.5, 0], Math.max(height * 0.62, 0.55))]));
+  const frames = {}; for (const v of views) frames[v] = {};
+  const idle = opts.idle || "Sword_Idle", dt = 1 / fps;
+  let slots = [], cur = null;
+  const play = (e) => {
+    const L = len[e.name] || 1; slots = slots.filter((o) => o.name !== e.name);
+    for (const o of slots) { o.target = 0; o.rate = e.fade > 1e-3 ? 1 / e.fade : 1e3; }
+    cur = { name: e.name, len: L, time: 0, speed: e.speed, loop: !!e.loop, clamp: !!e.clamp, w: e.fade > 1e-3 ? 0 : 1, target: 1, rate: e.fade > 1e-3 ? 1 / e.fade : 1e3 };
+    slots.push(cur);
+  };
+  const norm = () => Math.min(1, cur.time / cur.len);
+  let world;
+  const frame = () => {
+    for (const o of slots) { o.time += dt * o.speed; if (!o.loop) o.time = Math.min(o.time, o.len); o.w += Math.sign(o.target - o.w) * Math.min(Math.abs(o.target - o.w), o.rate * dt); }
+    slots = slots.filter((o) => o.w > 1e-4 || o.target > 0);
+    const layers = slots.filter((o) => o.w > 1e-4).map((o) => ({ name: o.name, u: o.loop ? (o.time % o.len) / o.len : o.time / o.len, w: o.w }));
+    world = poseMix(h, layers.length ? layers : [{ name: cur.name, u: 0, w: 1 }]);
+    groundClamp(id, rig, world);
+    for (let k = 0; k < sub; k++) applySprings(h, world, rig, null, !!opts.noSpring, null);
+  };
+  const shoot = (clip, k) => {
+    const P = skinAll(h, world);
+    if (opts.onShot) opts.onShot({ clip, k, P, h, world, t: norm(), cur: cur.name });
+    for (const v of views) {
+      const img = render(h, P, alb, cams[v], 0); text(img, S, S, 6, 6, `${id} ${clip} ${k}`, [30, 30, 30], 2);
+      (frames[v][clip] ||= []).push(img);
+    }
+  };
+  const wait = (u, max = 8) => { for (let w = 0; w < max && norm() < u; w += dt) frame(); };
+  const hold = (sec) => { for (let w = 0; w < sec; w += dt) frame(); };
+  play({ name: idle, fade: 0, speed: 1, loop: true }); hold(1);
+  for (const clip of opts.clips) {
+    play({ name: idle, fade: 0.25, speed: 1, loop: true }); hold(0.6);
+    if (clip === "Snap") {
+      play(entryOf("Sword_Attack")); wait(0.45, 3);
+      play(entryOf("Hit_Kneel")); hold(0.06); shoot(clip, 0); wait(0.3, 3); shoot(clip, 1);
+      play(entryOf("Death01")); hold(0.08); shoot(clip, 2);
+      [0.4, 0.7, 0.95].forEach((u, i) => { wait(u, 6); shoot(clip, 3 + i); });
+      continue;
+    }
+    const e = entryOf(clip); if (!(e.name in len)) { console.error(`  no clip ${e.name}`); continue; }
+    play(e); frame();
+    PILOT.forEach((u, k) => { wait(u); shoot(clip, k); frame(); });
+  }
+  return { frames, S, views };
 }
 
 function main() {
