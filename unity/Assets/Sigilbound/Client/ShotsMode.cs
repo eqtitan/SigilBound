@@ -1863,6 +1863,30 @@ namespace Sigilbound.Client
             m_Pose(v, clip, k); yield return null; m_Pose(v, clip, k);
             yield return ShotCrop($"clip-{id}-{side}-{clip}-{k}-mip0");
             foreach (var (t, bias) in texs) t.mipMapBias = bias;
+            // SBREND + "-solo" (L269): the black may sit on another renderer the game attaches at runtime (accessory, trim, rim or
+            // hollow shell, LOD1). One line per renderer under the hero, then a shot with only the main body (the enabled skinned
+            // renderer with the most vertices, LOD0) drawn; if -solo clears a hole, the SBREND line of what it hid names the culprit.
+            var all = v.GetComponentsInChildren<Renderer>(true);
+            SkinnedMeshRenderer body = null;
+            foreach (var r in all) if (r is SkinnedMeshRenderer sk && sk.enabled && sk.gameObject.activeInHierarchy && sk.sharedMesh != null && (body == null || sk.sharedMesh.vertexCount > body.sharedMesh.vertexCount)) body = sk;
+            foreach (var r in all)
+            {
+                string path = r.name; for (var t = r.transform.parent; t != null && t != v.transform; t = t.parent) path = t.name + "/" + path;
+                string mesh = r is SkinnedMeshRenderer sm2 ? (sm2.sharedMesh != null ? sm2.sharedMesh.name + " v" + sm2.sharedMesh.vertexCount : "-") : r.GetComponent<MeshFilter>() is MeshFilter mf && mf.sharedMesh != null ? mf.sharedMesh.name + " v" + mf.sharedMesh.vertexCount : "-";
+                string mats = string.Join("|", r.sharedMaterials.Select(mt => mt == null ? "null" : mt.name + ":" + (mt.shader != null ? mt.shader.name : "-")));
+                var lg = r.GetComponentInParent<LODGroup>(); string lod = "none";
+                if (lg != null) { var ls = lg.GetLODs(); int li = System.Array.FindIndex(ls, l => l.renderers != null && l.renderers.Contains(r)); lod = $"{lg.name}#{li}/{ls.Length} groupOn={(lg.enabled ? 1 : 0)}"; }
+                var b = r.bounds;
+                ShotLog($"SBREND {id} {side} {clip} {k} {path} type={r.GetType().Name} mesh={mesh} mats={mats} on={(r.enabled && r.gameObject.activeInHierarchy ? 1 : 0)} visible={(r.isVisible ? 1 : 0)} lod={lod} body={(r == body ? 1 : 0)} c={b.center.x:0.00},{b.center.y:0.00},{b.center.z:0.00} s={b.size.x:0.00},{b.size.y:0.00},{b.size.z:0.00}");
+            }
+            var soloKeep = new System.Collections.Generic.List<(Renderer r, bool on)>();
+            var lgs = v.GetComponentsInChildren<LODGroup>(true).Select(g => (g, g.enabled)).ToList();
+            foreach (var (g, _) in lgs) { g.ForceLOD(0); }
+            foreach (var r in all) { soloKeep.Add((r, r.enabled)); if (r != body) r.enabled = false; }
+            m_Pose(v, clip, k); yield return null; m_Pose(v, clip, k);
+            yield return ShotCrop($"clip-{id}-{side}-{clip}-{k}-solo");
+            foreach (var (r, on) in soloKeep) r.enabled = on;
+            foreach (var (g, _) in lgs) g.ForceLOD(-1);
             // self-shadow split (L269): "-noshadow-recv" still casts but receives none; "-noshadow" neither casts nor receives.
             // A patch that clears with receive off is the hero's own shadow: fix bias / normal bias / its shadow settings, not the model.
             var sun = Arena.Sun; var urpA = UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline as UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset;
