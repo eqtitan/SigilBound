@@ -1802,6 +1802,11 @@ namespace Sigilbound.Client
             }
             yield return null;
             yield return ShotCrop($"clip-{id}-{side}-{clip}-{k}-baked");
+            // "-renormal" (L270): the same baked copy with its normals rebuilt from the triangles' winding. A hole this clears is
+            // vertex normals pointing against their triangles (lit from behind), which the face-shaded offline renders never showed.
+            foreach (var go in copies) { var bm = go.GetComponent<MeshFilter>().sharedMesh; bm.RecalculateNormals(); bm.RecalculateTangents(); }
+            yield return null;
+            yield return ShotCrop($"clip-{id}-{side}-{clip}-{k}-renormal");
             foreach (var smr in hidden) smr.enabled = true;
             foreach (var go in copies) { Destroy(go.GetComponent<MeshFilter>().sharedMesh); Destroy(go); }
             yield return null;

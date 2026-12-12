@@ -98,6 +98,21 @@ for (const f of fs.readdirSync(DIR).filter((n) => /^SB_Hero_[a-z]+_HD\.glb$/.tes
   };
   const fails = [], notes = [];
   let floating = 0, blendedProps = 0;
+  // flipped vertex normals (L270): a corner whose normal is more than 100 degrees from its triangle's facing is lit from
+  // behind in the game (black patch) and invisible in the face-shaded offline renders. A warning for now (owner/lead
+  // 2026-12-11) until the roster queue is worked; normal_fix.py --check lists where, --fix turns them.
+  const Nrm = prim.getAttribute("NORMAL");
+  if (Nrm) {
+    let flipped = 0; const a = [0, 0, 0], b = [0, 0, 0], c = [0, 0, 0], nn = [0, 0, 0];
+    for (let t = 0; t < idx.length; t += 3) {
+      P.getElement(idx[t], a); P.getElement(idx[t + 1], b); P.getElement(idx[t + 2], c);
+      const e1 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], e2 = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+      const n = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]], nl = Math.hypot(...n);
+      if (nl < 1e-14) continue;
+      for (let k = 0; k < 3; k++) { Nrm.getElement(idx[t + k], nn); const vl = Math.hypot(...nn) || 1; if ((n[0] * nn[0] + n[1] * nn[1] + n[2] * nn[2]) / (nl * vl) < -0.17) flipped++; }
+    }
+    if (flipped) notes.push(`WARN flipped normals ${flipped} corners`);
+  }
   for (const [pi, p] of pieces.entries()) {
     if (pi === 0) continue;
     const cnt = {}; let rigid = 0;

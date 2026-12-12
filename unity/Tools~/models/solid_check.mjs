@@ -52,6 +52,21 @@ export function loadAll(file) {
   }
   const cat = (arrs, C) => { const out = new C(arrs.reduce((s, a) => s + a.length, 0)); let o = 0; for (const a of arrs) { out.set(a, o); o += a.length; } return out; };
   Object.assign(h, { P: cat(Ps, Float64Array), J: cat(Js, Float64Array), W: cat(Ws, Float64Array), I: cat(Is, Uint32Array), UV: cat(UVs, Float64Array), onTex: cat(tex, Uint8Array), nv: base });
+  // vertex-normal mode (L270): the game lights by vertex normals, so a corner whose normal points more than 100 degrees from
+  // its triangle's facing is lit from behind and draws near-black. Marked per corner at rest (skinning keeps that angle);
+  // renderView darkens those corners the way the game does. SB_FACE_SHADE=1 turns it off (the old face-only shading).
+  h.flipC = new Uint8Array(h.I.length);
+  if (process.env.SB_FACE_SHADE !== "1" && prims[0].attributes.NORMAL !== undefined) {
+    const N = j.acc(prims[0].attributes.NORMAL), I = h.I, P = h.P;
+    for (let t = 0; t < h.mainTris * 3; t += 3) {
+      const A = I[t], B = I[t + 1], C = I[t + 2];
+      const e1 = [P[B * 3] - P[A * 3], P[B * 3 + 1] - P[A * 3 + 1], P[B * 3 + 2] - P[A * 3 + 2]], e2 = [P[C * 3] - P[A * 3], P[C * 3 + 1] - P[A * 3 + 1], P[C * 3 + 2] - P[A * 3 + 2]];
+      const n = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]], nl = Math.hypot(...n);
+      if (nl < 1e-14) continue;
+      for (let c = 0; c < 3; c++) { const v = I[t + c], vl = Math.hypot(N[v * 3], N[v * 3 + 1], N[v * 3 + 2]) || 1;
+        if ((n[0] * N[v * 3] + n[1] * N[v * 3 + 1] + n[2] * N[v * 3 + 2]) / (nl * vl) < -0.17) h.flipC[t + c] = 1; }
+    }
+  }
   return h;
 }
 
@@ -126,6 +141,8 @@ export function renderView(h, P, alb, view, S, wantRgb, wantIds, fit) {
           const tx = Math.min(alb.w - 1, Math.max(0, Math.floor((u - Math.floor(u)) * alb.w))), ty = Math.min(alb.h - 1, Math.max(0, Math.floor((v - Math.floor(v)) * alb.h)));
           const q = (ty * alb.w + tx) * 4; r = alb.d[q]; g = alb.d[q + 1]; b = alb.d[q + 2];
         }
+        const fl = h.flipC ? l1 * h.flipC[t] + l2 * h.flipC[t + 1] + l3 * h.flipC[t + 2] : 0;   // vertex-normal mode: lit from behind
+        if (fl > 0) { const k = 1 - 0.85 * fl; r *= k; g *= k; b *= k; }
         col[o * 3] = Math.min(255, r * shade + 20); col[o * 3 + 1] = Math.min(255, g * shade + 20); col[o * 3 + 2] = Math.min(255, b * shade + 20);
       }
     }

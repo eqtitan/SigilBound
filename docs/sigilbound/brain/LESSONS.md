@@ -2731,3 +2731,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: when a dark patch survives an albedo fix, render each map the shader multiplies (AO, normal-lit, mask) on the mesh before painting again. For a hero built from solid pieces, check the AO percentiles after bake-maps; a 5th percentile under about 60 means sunk-in surfaces baked black.
 - Related: L264, L267, L075, L004
 - Evidence: unity/Tools~/blenderforge/ao_floor.py; heroes_hd/SB_Hero_obrecht_HD_ao.jpg; real build 48857772484 Idle_Loop front 0, Sword_Attack 2, Sword_Idle, Defeat_Slump 4-5
+
+## L270 - Offline renders shade by the face, the game by the vertex normal: flipped vertex normals hide offline
+- Status: open
+- Systems: hero-models, tooling
+- Symptom: Morwenna's arm oval and Obrecht's rear-shoulder shards stayed black in the game through every shading A/B (normal map, spec/env, AO, mips, shadows, two-sided, skinning, solo body; L269) while every offline render was clean.
+- Cause: (suspected; proven only when -renormal clears it in a real build) solid_check/motion_strip light each triangle with its winding cross product and never read the GLB's NORMAL; SigilCharacterPainted lights by the vertex normal. A corner whose vertex normal points more than 100 degrees from its triangle's facing is lit from behind in the game and draws near-black, and no offline tool could see it. normal_fix.py --check found it on 123 of 160 HD heroes (Morwenna 688 corners, mostly crown, torso and shoulders; Obrecht 72, mostly hand and torso; Juno 159; Vorgrim 0). An earlier patch-only check (L269) had said none on these spots, so the whole-mesh count is the one to trust; the vertex-normal offline render of Obrecht's back still shows no shards, so for him this may not be the cause.
+- Fix: normal_fix.py --fix turns each vertex normal that points against the area-weighted facing of its triangles to that facing (int16 kept, in place): Morwenna 688 -> 105 flipped corners, Obrecht 72 -> 13, Juno 159 -> 45 (the rest sit on folds where a vertex's own triangles disagree). The clip tour shoots "-renormal" (the baked copy with RecalculateNormals) to prove or drop the cause. Not yet confirmed in a real build.
+- Prevention: offline checks must shade by the vertex normal as the game does: solid_check now darkens flipped corners (SB_FACE_SHADE=1 restores face shading), and model_audit warns "WARN flipped normals N corners" (a warning until the roster queue from normal_fix.py --check is worked). Run normal_fix.py --check on every new or rebuilt hero GLB.
+- Related: L269, L264, L035
+- Evidence: unity/Tools~/models/normal_fix.py; unity/Tools~/models/solid_check.mjs; unity/Tools~/models/model_audit.mjs; real build 48909759878 (-solo, -mip0 unchanged)
