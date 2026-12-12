@@ -52,6 +52,11 @@ namespace Sigilbound.Core
             // Ashmira (parts build): cape on sb_20..24 (accessory_attach.py), a procedural tail on its own Tail-kind chain sb_30
             ["ashmira:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 0f, JointRadius = 0.025f, MaxAngle = 12f, Inflate = 0.045f, FloorBand = 0.05f, HipR = 0.12f, Inertia = 0.8f },
             ["ashmira:tail"] = new SpringRig { Stiffness = 3.2f, Drag = 0.4f, Gravity = 0f, JointRadius = 0.025f, Inertia = 0.6f },   // run 47026289855: at 1.8 / gravity 0.05 the tail sagged onto the floor in idle (back view); stiffer keeps its curve
+            // Juno (regenerated from her card, 2026-12-05): a built robe skirt on Skirt-kind chains sb_0..7 (accessory_attach --skirt,
+            // two-layer ring, 50-degree front opening as on her card) over slim leggings and knee boots; Azura's skirt numbers with
+            // the skirt is wider toward the hem (second real build 47591744519: her calf showed through the back standing and a leg
+            // came through in the casts), so the legs push it with near-real radii (0.10 / 0.09; 2.0 cm clear at rest)
+            ["juno:skirt"] = new SpringRig { Stiffness = 2.4f, Drag = 0.55f, Gravity = 0.1f, JointRadius = 0.025f, MaxAngle = 30f, Inflate = 0.03f, FloorBand = 0.05f, ThighR = 0.10f, CalfR = 0.09f },
             // Gloam's tabard panels (front and back, cape kind, FloorBand): his knee pads and wrapped boots stand well out of the
             // measured thigh/calf girth, and a heavy stride swings the knee further than a cape's 12-degree limit lets the panel follow
             // Aveline's wings (MODEL_STANDARD rule 3, owner 2026-12-01): three wing pieces on soft-wing chains sb_35..37 from

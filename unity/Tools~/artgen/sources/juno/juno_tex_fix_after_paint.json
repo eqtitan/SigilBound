@@ -1,0 +1,100 @@
+[
+  {
+    "name": "pale strip where her hair meets her right temple",
+    "box": {
+      "x": [
+        -0.17,
+        -0.066
+      ],
+      "y": [
+        1.69,
+        1.81
+      ],
+      "z": [
+        -0.06,
+        1
+      ]
+    },
+    "bad": {
+      "lumMin": 105,
+      "satMax": 0.6
+    },
+    "fill": "inpaint",
+    "grow": 2
+  },
+  {
+    "name": "pale strip where her hair meets her temple (her left)",
+    "box": {
+      "x": [
+        0.066,
+        0.17
+      ],
+      "y": [
+        1.69,
+        1.81
+      ],
+      "z": [
+        -0.06,
+        1
+      ]
+    },
+    "bad": {
+      "lumMin": 105,
+      "satMax": 0.6
+    },
+    "fill": "inpaint",
+    "grow": 2
+  },
+  {
+    "name": "black specks on her fingertips and finger edges",
+    "bones": [
+      "hand_l",
+      "hand_r",
+      "thumb_01_l",
+      "thumb_02_l",
+      "thumb_03_l",
+      "index_01_l",
+      "index_02_l",
+      "index_03_l",
+      "middle_01_l",
+      "middle_02_l",
+      "middle_03_l",
+      "ring_01_l",
+      "ring_02_l",
+      "ring_03_l",
+      "pinky_01_l",
+      "pinky_02_l",
+      "pinky_03_l",
+      "thumb_01_r",
+      "thumb_02_r",
+      "thumb_03_r",
+      "index_01_r",
+      "index_02_r",
+      "index_03_r",
+      "middle_01_r",
+      "middle_02_r",
+      "middle_03_r",
+      "ring_01_r",
+      "ring_02_r",
+      "ring_03_r",
+      "pinky_01_r",
+      "pinky_02_r",
+      "pinky_03_r"
+    ],
+    "not": {
+      "x": [
+        -0.685,
+        0.685
+      ]
+    },
+    "bad": {
+      "lumMax": 66
+    },
+    "grow": 2,
+    "rgb": [
+      150,
+      92,
+      62
+    ]
+  }
+]

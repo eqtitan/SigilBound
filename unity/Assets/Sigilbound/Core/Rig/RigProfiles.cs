@@ -68,6 +68,7 @@ namespace Sigilbound.Core
         // Foot plant (with GroundClamp): the drop from the ankle (foot_*) and the ball joint (ball_*) to the sole, measured on the
         // hero's rest mesh; the hips are also lifted so the lower sole sits on the floor instead of under it (0 = off)
         public float FootDrop, BallDrop;
+        public float GroundPad;                             // metres the clamp keeps the trunk colliders above the floor (a body wider than them)
         public readonly List<ChainSpec> Chains = new List<ChainSpec>();
         public readonly List<RigidSpec> Rigid = new List<RigidSpec>();
         public readonly List<MoveOffset> MoveOffsets = new List<MoveOffset>();   // per-clip muscle adjustments (HumanoidRig's posture job)
@@ -208,6 +209,7 @@ namespace Sigilbound.Core
             if (t != null) { p.Girth = t.Girth; p.GroundClamp = t.GroundClamp; }
             if (LegacyGroundClamp.Contains(id)) p.GroundClamp = true;
             if (LegacyFootPlant.TryGetValue(id, out var fp)) { p.GroundClamp = true; p.FootDrop = fp.Foot; p.BallDrop = fp.Ball; }
+            if (LegacyGroundPad.TryGetValue(id, out var pad)) p.GroundPad = pad;
             return p;
         }
 
@@ -233,7 +235,14 @@ namespace Sigilbound.Core
         // under the floor and the rim left above it read as a panel stretched to a point past the feet (run 47271299069); the
         // clamp lifts the body onto its colliders (offline 4-10%). Gown chains were tried again and let the legs out (L018).
         // holt (from #82, 2026-12-05): Holt (shipped model) lay under the floor in Death01.
-        public static readonly HashSet<string> LegacyGroundClamp = new HashSet<string> { "maelis", "obrecht", "benedict", "marrow", "saskia", "lazlo", "aveline", "aurex", "wystan", "crusk", "odo", "kaelith", "aelira", "seraphine", "holt" };
+        // odo (regenerated as a solid, 2026-12-05): his first real build (run 47550212306) sank him to the belly through the floor in
+        // Death01 from frame 2 on (tear measure sunk 91-94); Defeat_Slump lay on the floor.
+        // juno (regenerated from her card, 2026-12-05): offline sunk 43 in her lying clips with the built skirt (L297: added with the model).
+        public static readonly HashSet<string> LegacyGroundClamp = new HashSet<string> { "maelis", "obrecht", "benedict", "marrow", "saskia", "lazlo", "aveline", "aurex", "wystan", "crusk", "odo", "kaelith", "aelira", "seraphine", "holt", "juno" };
+        // How far above the floor the clamp holds the lowest trunk, head or arm collider when a body is much wider than its colliders.
+        // Odo's belly lay 16 cm under the floor in Defeat_Slump even with the clamp (offline,
+        // the clamp emulated; real build 48842626843). Only a lying body gets near: standing, the lowest of them is a hand ~0.6 m up.
+        public static readonly Dictionary<string, float> LegacyGroundPad = new Dictionary<string, float> { ["odo"] = 0.14f };
 
         // Clip sets the editor bakes: set name -> source file under unity/Tools~/models (the reference rigs' clips).
         public static readonly (string Set, string Source, string Prefix)[] ClipSources =

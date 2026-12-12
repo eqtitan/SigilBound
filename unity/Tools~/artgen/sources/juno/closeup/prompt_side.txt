@@ -1,0 +1,7 @@
+Image 1 is an unlit texture render of a 3D game character's head seen from her left at three-quarters: Juno Ashveil, a fierce young fire dancer with warm tan skin and a dark chestnut-brown chin-length bob.
+
+Task: paint over the image like a texture artist doing a clean-up pass. The output must line up pixel for pixel with image 1 when laid on top of it: the same framing and zoom, the eye, brow, nose, mouth, chin, jaw outline, ear, hairline and hair at exactly the same positions and sizes. Do not recompose, re-centre, zoom out, crop or tidy the outline. Keep the flat light-grey background.
+
+Clean-up: replace the smeared, blurred eye and the dark smudges round it with a crisp clean dark-brown almond eye with a visible white and dark lashes, and a strong dark brow; clean even warm tan skin on the forehead, temple, cheek, jaw and chin; remove the mottled red and light flecks where the hair meets the skin at the temple and above the ear; lips closed, soft rose-brown, clean edges. Keep the hair as it is, just cleaner.
+
+Lighting: flat, even, texture-like: no cast shadows, no rim light, no darker half of the face.

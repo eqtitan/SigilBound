@@ -1432,6 +1432,7 @@ namespace Sigilbound.Client
             // chains of its own). Spring chains in the GLB (sb_* nodes: capes, skirts, tails, hair) collide with it.
             var bodyPhys = root.GetComponent<BodyPhysics>();
             if (bodyPhys == null) { bodyPhys = root.AddComponent<BodyPhysics>(); bodyPhys.Init(holder, RigProfiles.Legacy(profileId)); }
+            if (hr == null && !titan && FallPoseRig.Needed(id)) root.AddComponent<FallPoseRig>().Init(holder, id, anim);
             if (SpringBones.Needed(holder)) root.AddComponent<SpringBones>().Init(holder, id, bodyPhys);
             if (Companion.Needed(holder)) root.AddComponent<Companion>().Init(holder);   // a companion in the GLB (Gloam's Wisp)
             if (titan)

@@ -2963,3 +2963,211 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Proposed check (not in CI yet): walk along each thigh, shin, upper arm, forearm and the neck in every clip frame and see whether the mesh surrounds the bone. It flags both bad models (thigh 14 cm bare on Ysolde, 33 cm on Wren) and neither of main's. Vorgrim and Talvo fail it on main too, so it must compare with main's numbers rather than use one limit. It costs no build time.
 - Related: L287, L128, L235
 - Evidence: run 48819063030 (sigilbound-unity-motion and -smoke, clip-ysolde-*, clip-wren-*); art stage 1 steps 28 and 30
+
+## L292 - Closing an image-to-3D hero's holes exposes the generator's grey texels, and reverse copies cost the hero its LOD1
+- Status: open
+- Systems: hero-models, build-pipeline, art-pipeline
+- Symptom: Odo's third P1 pass was solid in shape, but the reviewer saw pale grey slabs under his hood flaps. prepare-models then shipped him with "full mesh only" (no LOD1 or LOD2), so HeroTextureLodTests failed. The model pack test also failed until prepare-models was re-run after the GLB changed.
+- Cause: (1) TRELLIS paints surfaces it never saw a flat pale grey; they were invisible while culled, and a reverse copy or a patch next to them shows them. (2) A reverse copy is a second set of vertices on the same positions, so meshoptimizer sees borders everywhere and can't cut the mesh by a fifth (LOD_MAX 0.8). (3) The prepared .glbz is a copy: a GLB edit after prepare-models leaves a stale pack.
+- Fix: not yet. Odo's GLB stays as main's. Candidates: give exposed faces the texel of their surrounding skin (UV move or atlas repaint); build LOD1 on a position-welded index buffer that keeps each reverse copy with the face it mirrors; or replace single-layer sheets with a real second layer.
+- Prevention: the P1 checklist item 3 (patch colours) covers exposed generator texels too; check `prepare-models` output for "full mesh only" after any P1 fix; always re-run prepare-models right before the tests (L001).
+- Related: L074, L081, L085, L001
+- Evidence: claude/hero-solids-1c4b62; prepare-models "LOD1: ... full mesh only: odo"; review 3 crops (lead notes)
+
+## L293 - A colour step at a UV break is usually the design, reverse copies hide every seam of a sheet, and TRELLIS grey has no fixed value
+- Status: solved
+- Systems: hero-models, art-pipeline, tooling
+- Symptom: the first automated seam check (P0, regen worker B) flagged every shipped hero, kit heroes worst: Sable's belt, Odo's hood edge and trouser line all scored as "seams". After the fix it found almost no seams on Odo's filled copy, which three reviewers had failed for patch colours.
+- Cause: (1) on image-to-3D and kit heroes, UV islands follow parts, so most island borders ARE colour borders; a plain step test cannot tell a belt from a seam. (2) solid_fill's reverse copies sit on the same welded corners as the faces they mirror, so every edge of a single-layer sheet had 3-4 faces and was skipped as non-manifold, and its open edges looked closed. (3) The shipped albedos have no spike at one grey value: the generator's "never seen" colour varies per hero, so a fixed grey test found nothing on Odo. (4) Seam pixels grow with the render size, the silhouette area with its square, so a per-area score halved when the size doubled.
+- Fix: unity/Tools~/models/seam_check.mjs. A seam is a patch edge (new geometry from --before RAW.glb, or a flat one-texel face, against old skin, colour more than 14 dE from the skin 7 texels in) or a bake line (the step 2 texels in is 10+ dE bigger than 7 texels in on both sides). Reverse copies are dropped by welded corner set for seams but kept for open edges. Generator grey = pale, washed out AND flat over 5x5 texels, gated on new faces only. Cracks = open edges next to a see-through pixel. Line metrics are 100 * px / sqrt(silhouette px). Unit tests: seam_check.test.mjs (designed border, gutter line, patch, matching patch, isNew).
+- Prevention: gate P0 on patch, open and paleNew (SEAM_LINES), with --before the raw generator output; treat bake and pale as "look" only. Any face-pair analysis on a solid_fill output dedupes reverse copies first. Normalise line metrics by the silhouette's size, not its area. A reviewer looks at the sheet (green patch seams, orange bake, yellow cracks, blue grey) before a line moves (L008).
+- Related: L292, L064, L035, L008
+- Evidence: claude/regen-b-994f82; side-session notes seam-check/sweep_main_7b8c148f.txt (all heroes), seam-check/odo_filled_seams.png (Odo pass 3: patch seams at the shoulders and armpits, grey under the hood flaps, as the third review said)
+
+## L294 - A regenerated hero needed four reviews: a clean concept, parts apart, no tearing, and the generator's own mesh each removed a class of fault
+- Status: solved
+- Systems: hero-models, art-pipeline, character-td, tooling
+- Symptom: Odo rebuilt from his own mesh (P0 route a) failed four independent reviews; regenerated from art (route b) he failed four more before only one small fault was left. Each round fixed what the last review named and exposed the next: arms shattered at the T-pose, armpits stretched into sheets, a club fused to the thigh, a club through the hood, a crumpled belly, a strap following the arm, black flank triangles.
+- Cause: several separate causes stacked. (1) i3d_rig.py is built for shells it may cut: its tear step and arm_reach (0.14) shred a watertight body. (2) A weapon generated in the hand fuses to whatever it hangs beside. (3) A rigid back item on spine_03 swings into the head. (4) A fat belly takes thigh weights. (5) The voxel remesh and nearest-point re-bake, needed for old open shells, damage a fresh TRELLIS body that is already solid: they add fill surface with guessed weights and bake hidden layers onto the layer in front.
+- Fix: the rig recipe in HERO_PIPELINE.md P0 step 0 (tear 99, no split, no fill, arm_reach None; belly and shoulder-top "blend" rules to the spine); weapon as its own part, seated with Tools~/models/piece_tilt.mjs (rebind to spine_02, below the hood, --cap-wood for a mis-painted end); the fast path in p0_part.mjs (regen worker A: keep the generator's mesh, weld and decimate only).
+- Prevention: route b starts from a concept that follows the pose rules, generates held items and skirts apart, runs the fast path, rigs with the recipe, and looks at its own motion strip (motion_strip.mjs) before any reviewer. Expect several review rounds per hero and plan the queue for it.
+- Related: L292, L293, L065, L071, L018
+- Evidence: claude/hero-solids-1c4b62; docs/sigilbound/art/HERO_PIPELINE.md batch row P0-R1; shared notes p1-solids/odo-regen (v2, v3, v4 and the four review folders)
+
+## L295 - Box rules for skin weights grabbed the arms: a fault between two close parts needs per-vertex work, not a wider box
+- Status: solved
+- Systems: hero-models, character-td, tooling
+- Symptom: after Odo's fourth review (strap end following the arm in Death01, black triangles under the armpit), a "blend" rule pinning the flanks and back of the trunk to the spine made both arms stretch into long strips in Death01, even when the box was limited to below elbow height. A box splitting each foot between the foot and toe bones left the kneeling foot a blade.
+- Cause: i3d_rig's blend and rigid tests are boxes in the generated pose, where the arms hang against the trunk. Any box wide enough for the flank (|x| < 0.40) also holds the inner upper arm at 0.375. The stretch then moves from the strap to the arm.
+- Fix: both rules reverted (the committed BATCH["odo"] is the round 4 set). The strap and flank faults went away on the fast-path body instead (L294); the foot went to a character-td weight pass.
+- Prevention: before adding a box, check what else lies inside it in the generated pose (prep front and side renders). Two failed box rules on one spot = stop and paint weights per vertex, or get a cleaner mesh. Never widen a box that already holds two parts.
+- Related: L294, L047, L099, L107
+- Evidence: shared notes p1-solids/odo-regen/v4/f_all.png (the reverted try); commit a28e0c46 (round 4 rules)
+
+## L296 - A back prop placed by eye went through the arm in the walk: measure its clearance in every clip
+- Status: solved
+- Systems: hero-models, character-td, tooling
+- Symptom: Odo regenerated club, slung across his back, passed the idle views and three placements by eye, and still went through the left wrist (sixth review) and the left forearm (seventh) in Walk_Loop. Rest clearance was 0.3 cm.
+- Cause: sheets show six views of two or three frames per clip; a swinging arm meets a low prop end between them. Each placement was judged on the frames that had failed before, not on all of them.
+- Fix: `unity/Tools~/models/prop_clearance.mjs` poses every clip-check clip at 24 times and prints the smallest distance from the prop to arms, head and legs. The club went to 0.70 m, upright between the shoulder blades on spine_02: 3.3 cm at its tightest (run, right upper arm). build_odo.sh runs the measure and fails under 3 cm. The painted dots on his arms went out in texture space (`skin_tone.mjs`), at no cost.
+- Prevention: no back or hip prop goes to a reviewer without the prop_clearance line. A long prop slung across the back of a wide body will meet the arm swing: keep it inside the trunk outline seen from behind, or shorten it.
+- Related: L294, L295, L047
+- Evidence: build_odo.sh; shared notes p1-solids/odo-regen/v8
+
+## L297 - The tear line said "sunk 94" and I did not look: the regenerated Odo went under the floor in his death clip
+- Status: open
+- Systems: hero-models, character-td, tooling
+- Symptom: Odo first real build as a regenerated solid (run 47550212306) passed every check on standing and moving frames and failed the cut-off review on one thing: in Death01 he sinks through the floor from frame 2, and only his belly shows. Defeat_Slump lies on the floor.
+- Cause: the shared death clip drops the hips for a reference-girth body; a barrel body with short legs ends under the floor (L046). The offline tear measure printed sunk=94 before the build. I wrote it into the baseline as inside the margin of the old model (88) and did not open the lying frames: the old model had the same fault, so the margin hid it.
+- Fix: odo added to RigProfiles.LegacyGroundClamp (the fix used for Aurex, Wystan and Crusk). Not yet seen in a build.
+- Prevention: a sunk value over about 30 on a lying clip is a fault until the frames say otherwise, whatever the old baseline was. For every regenerated hero, render Death01 and Defeat_Slump with the floor drawn before the build, and add the ground clamp with the model if the trunk goes under. A baseline inherited from a faulty model is not an approval.
+- Related: L046, L065, L294, L296
+- Evidence: shared notes p1-solids/odo-regen/v8/real-47550212306/REVIEW.md (frames 1233-1236 and 1317-1320)
+
+## L298 - Paint cannot remove what the generator modelled: a hair strand across Juno's temple failed three texture rounds
+- Status: solved
+- Systems: hero-models, art-pipeline, tooling
+- Symptom: Juno's regenerated body showed a black mark at her left temple. A face projection from the concept, two texture-fill rules, a second TRELLIS seed and a projected close-up paint all left it; one flat-colour fill on her back also made a dark rectangle (round 2).
+- Cause: the mark was geometry: the generator modelled a strand of hair lying across the temple, on faces that turn away from a front camera, so every repaint either skipped it or rejected it as a colour mismatch. Separately, a single median colour for a masked patch reads as a hard block.
+- Fix: a new body from a concept with the hair clearly behind both ears (centre parting, temples clear), then the face painted from two close-ups (front and her left) with project_paint. Texture fills now spread in from the surrounding texels (`tex_fix.mjs` fill inpaint). The last split down her face in the offline sheet was the flat-shaded light: an unlit render (`project_paint.mjs render`) showed no step.
+- Prevention: after two failed texture rounds on one mark, look at it from the side and at the raw mesh before a third: if it survives paint it is geometry, so regenerate with a prompt that keeps hair off the face. Never fill a patch with one flat colour. Before calling a straight face split a texture fault, check an unlit render. Check every side of the head yourself before sending a reviewer.
+- Related: L131, L294, L296, L297
+- Evidence: shared notes p1-solids/juno/REVIEW_v1..v4.md; build_juno.sh
+
+## L299 - Two accessory_attach defaults looked right at rest and failed in motion: weapons off the fist line, capes too few joints
+- Status: solved
+- Systems: hero-models, tooling, physics
+- Symptom: Stormbearer's rebuilt spear and Zephyrine's new blades crossed their own faces in their moves (action-sets, real build 47590894161); Ulfgar's and Stormbearer's new capes swung as one rigid plank and lay over the back as a board in Defeat_Slump (gear review, run 47599543261). Both heroes passed their offline rest-pose checks.
+- Cause: accessory_attach pointed a hand item straight forward out of the fist, but every clip aims a held weapon along the fist line (pinky_01 -> index_01 knuckles), which sits 16-18 degrees outward. Its chain capes defaulted to 4 bones (about 30 cm each), so a strand could bend at only 3 points; no spring setting fixes that without dropping cloth into the legs.
+- Fix: hand items now follow the fist line by default (an explicit --aim still wins) and the build prints each item's angle off it, warning over 5 degrees. Capes default to 6 x 6 chains (about 15 cm segments), with the top 8 cm (--cape-band) held by spine_03 and the clavicles instead of the chain roots; joints below the band sit --chain-clear behind the back (default 7 cm; Stormbearer needs 15 cm because his chest collider is 19 cm round the spine, wider than his back, and PhysicsTests fails a joint that starts inside it). Stormbearer rebuilt on both defaults: spear 0.0 degrees off, cape 6 x 6.
+- Prevention: a tool default that places something the clips move must be checked against those clips, not the bind pose: read the `[acc] ... fist line` line in every build. A rebuilt cape gets its spring entry re-tuned by the gear lane before its real build. Old builds that pass an explicit --aim (Odo's club 0,0) keep their reviewed placement.
+- Related: L039, L296
+- Evidence: accessory_attach.py (fist line, --cape-band, chain defaults); build_stormbearer.sh; gear-physics/stormbearer-real-47599543261
+
+## L300 - "0.1 cm clearance" hid a club buried 6 cm in the chest, and a dark hole was a modelled cup
+- Status: solved
+- Systems: hero-models, tooling, art-pipeline
+- Symptom: the regenerated Odo's club tucked into his chest in the jog and its thick end read as a black hole in the battle idle (reviewer, real build 47591744519). prop_clearance had reported 0.1 cm in the jog, which read as "touching".
+- Cause: prop_clearance measured the nearest vertex distance only, so a prop deep inside the body still scored near zero. No club aim kept the jog's chest-crossing fist clear. The black end was geometry: the generator made the sawn end a 10 cm deep cup that the shading fills with dark.
+- Fix: prop_clearance --depth signs the distance by the body's normal and prints how far the prop goes in; --clips tests candidate clips. Odo walks in battle (HdOverrides Run = Walk_Loop). New cup_fill.mjs lifts a prop end's cup floor to its rim and paints end grain.
+- Prevention: for a hand-held prop, read the depth column, not the clearance; when one clip buries the prop at every aim, change that hero's clip, not the prop. A dark round spot on a generated prop end: measure the end's profile (radius vs height) before repainting it.
+- Related: L296, L298
+- Evidence: prop_clearance.mjs; cup_fill.mjs; build_odo.sh; HeroAnim.cs HdOverrides odo
+
+## L301 - The glow map was nobody's job: Juno's cheek glowed through a clean albedo
+- Status: solved
+- Systems: hero-models, art-pipeline, tooling
+- Symptom: real build 47600074916: two bright dashes on Juno's left cheek, dots on her neck and specks on her skirt, lit the same in every frame. Every texture round had cleaned the albedo and the offline sheets showed none of it.
+- Cause: i3d_rig writes a _glow.png from every texel in a hue range (default 0-40: skin, gold and reds), and build_juno.sh copied it into the game beside the finished albedo. The offline renders draw the albedo only, so nobody saw it.
+- Fix: her glow map removed, `glow_hue` (400, 400) in her rig entry and the copy step taken out of build_juno.sh.
+- Prevention: a regenerated hero ships a glow map only when the portrait shows something glowing; otherwise set `glow_hue` (400, 400) and check that heroes_hd has no SB_Hero_<id>_HD_glow.png. A mark that stays equally bright in light and shadow is emission: open the glow map before repainting. A count of small lit spots does not show the fault: Obrecht, Marrow, Kharra and Vex were flagged that way and their spots are the lava cracks and crown gems on their cards. Draw the glow on the body and compare with the card.
+- Related: L294, L298
+- Evidence: build_juno.sh; i3d_landmarks_portrait.py BATCH["juno"]; frames 1194-1199 of run 47600074916
+
+## L302 - Regenerated heroes hold weapons on an open hand: the game curls finger bones that move nothing
+- Status: open
+- Systems: hero-models, art-pipeline, tooling
+- Symptom: Odo's real build 47978874580: the club came out between thumb and wrist with four fingers hanging open below it in most clips. Brega, Nettle and Stormbearer too.
+- Cause: i3d_rig skins the whole hand to hand_l/r, so HandGrip turns finger bones that carry no skin. Odo's handle was also 6.3 cm in radius and half buried in the palm: no finger could have closed on it.
+- Fix: `fist_wrap.mjs` winds the hero's OWN fingers and thumb round the held shaft in the bind pose, seats the shaft under the knuckles and narrows it at the grip. The hand stays one skin and no clip or bone changes. A separate fist part (Kettle) left a seam and swung off the wrist.
+- Prevention: every regenerated hero with a held shaft runs fist_wrap after accessory_attach, then `fist_wrap.mjs FILE --check` (open hand: reach under 110 degrees or skin over 9 cm off the shaft), then a LOOK at the hand from below and from the finger side. Degrees alone or a gap alone did not separate open from closed.
+- Related: L299, L300
+- Evidence: fist_wrap.mjs; build_odo.sh; build_stormbearer.sh
+
+## L303 - A belly rule for the front only sheared the skin when the torso twisted
+- Status: open
+- Systems: hero-models, art-pipeline, tooling
+- Symptom: Odo's belly stretched into smeared folds with a pale patch in Sword_Attack 2-3 of run 47978874580. The tear line passed because its baseline had been recorded with the fault in it.
+- Cause: the belly-front box rule gave the front to the spine bones while flanks and back kept heat weights, so skin at one height turned by different amounts. The pale patch was the edge light on sheared skin, not missing paint.
+- Fix: `trunk_weights.mjs`: trunk weight shared by height only, the same all the way round, and less arm and thigh pull on the trunk. Worst stretch 3030 to 1464.
+- Prevention: weight rules for a trunk go all the way round. Before accepting a tear baseline, list the area per clip: one clip far above the others is a fault, not a baseline.
+- Related: L295, L297
+- Evidence: trunk_weights.mjs; docs/sigilbound/art/tear_baseline.txt
+
+## L304 - A skirt hung from the hips lets a raised leg through: split it and let each panel follow its thigh
+- Status: solved
+- Systems: hero-models, art-pipeline, tooling
+- Symptom: Juno's legs came through her closed skirt in the casts and the death in a real build, twice, after wider hems and fatter leg colliders; Solenne's first skirt did the same offline.
+- Cause: the skirt's weights were hips and springs only, so nothing tied the cloth to the leg that moves it; colliders correct it late and only as far as the spring limit allows.
+- Fix: `accessory_attach.py --skirt-thigh 0.75` (the share ramps in over 22 cm below the waist) with a slit front and back (`--skirt-gap 14 --skirt-vent 20`): each panel moves with its own leg and the springs only add sway.
+- Prevention: give every built skirt over moving legs a thigh share; judge it offline in the walk, the attack, the kneel and the death before a build.
+- Related: L039, L294
+- Evidence: run 48714488947; blenderforge/accessory_attach.py; build_solenne.sh
+
+## L305 - A skin web in an offline strike picture was not there in the real game
+- Status: solved
+- Systems: hero-models, qa
+- Symptom: Odo scored 3 of 10 on the body-only ten-pose gate, and an offline render of his own strike (Sword_Attack 0.375) showed arm and back as one sheet of skin, 8.9 % of triangles stretched.
+- Cause: his trunk joints are up to 19 degrees off the clip library. The offline tools play the raw clip on that rig; the game re-expresses each clip per bone (RigExtras). With library-like trunk joints the offline pose moved toward the game's, which points the same way; not proven further.
+- Fix: none to the model. All six captured moments of the strike in real build 48719247864, front and back, show arm, armpit and back apart. Cutting the armpits and softening the weights were tried in scratch: 8.9 to 8.3 % at best, with a ragged seam or a small hole, so nothing was installed.
+- Prevention: for a hero that fails the trunk alignment, compare an offline stretch finding with the real-build frames of the same clip before repairing. Judge the worst frames of the clips the hero really plays, not the gate number alone.
+- Related: L001
+- Evidence: real build 48719247864, clip-odo-back-Sword_Attack-0 to 5
+
+## L306 - An upright trunk line makes a hero tip over in his own moves; correct the trunk before the armpits
+- Status: solved
+- Systems: hero-models, animation, character-td, tooling
+- Symptom: Stormbearer leaned 35 degrees in the middle of Tempest's spin and a foot went 12 cm under the floor; on the body-only gate he passed 2 of 10 poses. Odo (3 of 10) and Juno have the same fault.
+- Cause: all his trunk joints were typed on one vertical line. The clip library's pelvis leans 14 degrees forward and its upper chest 15 degrees back, so every clip arrived turned by that difference.
+- Fix: trunk from _libspine(..., pelvis=16.4), then the shoulder and collarbone, then the hips, then weights spread by surface distance ("soften", armpits.py). 2 to 10 of 10 poses, worst pelvis error 14.2 to 0.6 degrees, Tempest lean 35 to 18 degrees offline, worst stretch in his own clips 2.9 to 1.4 %. The same weights freed his hip plates from the spear arm and the blades of skin under his hands, so two repair steps now find nothing to do.
+- Also fixed the same way: Odo 3 to 10 of 10 (worst stretch in his swing 8.9 to 7.3 %, kneel 2.5 to 0.9 %) and Juno 8 to 10 of 10 (tear area 0). Odo needs hips 11 cm low under his belly; his feet then stand 4 to 5 cm deeper in the walk (6 cm higher in the battle idle). L305 had called his offline score harmless; the trunk fault behind it was real.
+- Rejected: --skirt-thigh on Juno's long closed skirt (tear area 0 to 6530 cm2, the cloth folds at the hip); it suits Solenne's two open panels only.
+- Prevention: (1) run pose_check.py before any weight repair: if the alignment fails, fix the trunk first. (2) Do not win the kneel pose by lowering the hip joint: hips at 0.78 m instead of 0.92 also scored 10 of 10, but the thighs became short and his feet sank 4 to 5 cm deeper in every clip. Soften the hips (0.26 m) instead and measure the lowest foot point. (3) Armpit cuts are not always needed; on plate armour the cut finds no clean line.
+- Related: L301, L226, L227, L305
+- Evidence: unity/Tools~/blenderforge/i3d_landmarks_portrait.py BATCH["stormbearer"]; shared notes ten-pose-odo-stormbearer.md
+
+## L307 - A depth check that looked only 6 cm around called a club 18 cm deep "6.5 cm"
+- Status: solved
+- Systems: hero-models, animation, tooling
+- Symptom: Odo's club passed through his belly as he fell. The offline check said 6.5 cm, at the first frame only; in fact it was 13 to 18 cm inside him for the first third of the fall.
+- Cause: prop_clearance.mjs --depth paired each club point with body points at most 6 cm away. A club deep inside a fat belly has none, so the worst frames counted as clear.
+- Fix: the check takes the nearest body point up to 20 cm away. In the game a listed bone may turn a little during a death clip (Core/Rig/FallPose.cs, Client/FallPoseRig.cs): Odo's shoulder, elbow and wrist give 9 to 16 degrees and the club stays 2 cm clear. Morwenna's crown has its own bone (own_bone.py) and tips flat, where it stood on its edge 18 cm into the floor.
+- Also: a pose that FAILS the ten-pose gate has two possible reasons, stretch (over 0.5 %) or the floor (more than 3 cm under). Juno's kneel failed on the floor (her skirt hem, 4.8 cm), not on stretch; softening her weights only made the stretch worse. Read both numbers before choosing a repair.
+- Prevention: a measure with a search radius must say so when it finds nothing, or search far enough for the worst case. Compare it with one picture of the worst frame.
+- Related: L306, L008, L046
+- Evidence: unity/Tools~/models/prop_clearance.mjs; unity/Assets/Sigilbound/Core/Rig/FallPose.cs; unity/Tools~/blenderforge/own_bone.py
+
+## L308 - A rebuilt hero was judged against the tear line of the model it replaced, so a torn waist passed
+- Status: solved
+- Systems: hero-models, qa
+- Symptom: real build 48809648125 was green, but Odo's back split at the waist in two frames of his swing (area 1,030). The lead saw it in the frames.
+- Cause: the smoke check fails a hero only past 1.25 times its accepted line plus 50. Odo's line was 1,464 (taken offline from the same torn swing), so anything under 1,880 passed. Morwenna's was still 1,955 from her old model.
+- Cause in the model: automatic weights gave his lower back and both flanks to the collar and upper arm bones, right above skin that follows the hips. The ten test poses never twist the trunk against a raised arm, so they said 10 of 10.
+- Fix: armpits.trunk_by_height (BATCH["odo"]["trunk"]) gives back and flanks to the spine by height before the weights are softened: offline 1,066 to 306, still 10 of 10. trunk_weights.mjs alone stopped at 634: it works on the finished T-pose model and leaves most of the arm's share.
+- Also: "all other clips are clear" was said of his club after looking at some clips. Two he plays were not: the support cast (9 cm into his belly) and the talking idle (8 cm into his hood). He now uses other clips there. Run prop_clearance without --clips before saying "all".
+- Prevention: on the day a rebuilt model is installed, set its tear_baseline.txt line to what it measures. A line over about 300 on a new model means look at those frames, not accept them. Put the hero's own attack clip beside the ten poses.
+- Related: L306, L307, L008
+- Evidence: docs/sigilbound/art/tear_baseline.txt; unity/Tools~/blenderforge/armpits.py; unity/Assets/Sigilbound/Core/Kit/HeroAnim.cs
+
+## L309 - A walk made for bare legs kicked the boot out through every closed gown, and no cloth setting could catch it
+- Status: solved
+- Systems: animation, hero-models
+- Symptom: in the real build Morwenna's and Juno's rear boot came out through the back of the gown in the run, and Morwenna's front leg stepped out of her gown in her ultimate's lunge. The shared Walk_Formal_Loop runs about 12 gowned heroes.
+- Cause: the formal walk bends the swinging knee to 85 degrees and swings the thigh 50, so the foot goes higher and further back than any floor-length hem. Ult_Channel's lunge swings the thigh 24 degrees forward.
+- Fix: blenderforge/gown_clips.py appends gown copies to ubc_anims.glb: Walk_Gown_Loop (thigh capped at 12 degrees from rest, knee at 20) and Ult_Channel_Gown (9 and 12). Only the capped bones get new data; every other channel shares the source clip's data, so no other clip changes and the ultimate's impact time stays. Morwenna and Juno run with the gown walk; Morwenna's ultimate is the gown copy.
+- Also: wider leg colliders and a 40-degree spring limit were tried first and left the boot outside. Cloth can only follow so far; the motion must fit the garment.
+- Also: the gown copies are appended, not rebuilt with make_clips.py, which re-exports the whole file and shifts other clips. After the clip file is rebuilt or merged (action-sets branch), run gown_clips.py again; it skips copies that exist.
+- Prevention: a closed floor-length gown gets the gown copies of walk and lunge clips. Check a new gowned hero's run and ultimate from the side and back before choosing clips.
+- Related: L018, L308, L008
+- Evidence: unity/Tools~/blenderforge/gown_clips.py; unity/Assets/Sigilbound/Core/Kit/HeroAnim.cs; real build 48842626843
+
+## L310 - The defeat slump buried long props and wide bodies; the ground clamp only knows the colliders
+- Status: solved
+- Systems: animation, hero-models
+- Symptom: in Defeat_Slump (arena losses) Odo's club and Obrecht's poker vanished into the floor, and Odo's belly and Morwenna's head and chest went under it. The fall-pose corrections only applied to Death clips.
+- Cause: the slump lays the body on its stomach with the right arm straight down, so a held prop points 1 to 1.3 m into the floor. The ground clamp lifts the hips until the lowest trunk, head or arm collider touches the floor, but Odo's belly and Obrecht's plates are wider than their colliders (16 and 9 cm still under). Morwenna had no clamp.
+- Fix: a FallTurn can now name its clip (FallPose.cs, mirrored in tear_check.mjs and FallPoseRig.cs); two hand_r turns per hero lift the prop in the kneel and lay it forward along the floor when he lies down. RigProfiles.LegacyGroundPad keeps the colliders 14 cm (Odo) and 8 cm (Obrecht) above the floor; Morwenna joined the ground clamp.
+- Also: the offline tools do not run the clamp. To measure a clamped hero lying down, emulate it: lift by the lowest trunk/head/arm collider bottom (BodyColliderData radii) and then read the mesh depth per bone.
+- Prevention: a new clip that lays a hero down gets the same per-bone depth check as Death01, with props and the clamp emulated.
+- Related: L307, L046, L065, L297
+- Evidence: unity/Assets/Sigilbound/Core/Rig/FallPose.cs; unity/Assets/Sigilbound/Core/Rig/RigProfiles.cs; unity/Assets/Sigilbound/Client/BodyPhysics.cs
+
+## L311 - Offline renders shade by the face, the game by the vertex normal: flipped vertex normals hide offline
+- Status: open
+- Systems: hero-models, tooling
+- Symptom: Morwenna's arm oval and Obrecht's rear-shoulder shards stayed black in the game through every shading A/B (normal map, spec/env, AO, mips, shadows, two-sided, skinning, solo body; L269 (hero-solids branch numbering)) while every offline render was clean.
+- Cause: (NOT confirmed: in real build 48914680587 "-renormal", the baked copy with normals rebuilt from the winding, left Morwenna's arm oval and Obrecht's shoulder shards unchanged, and so did the fixed GLBs; flipped vertex normals are not what makes these two holes, and the roster queue below waits until a real fault is linked to it) solid_check/motion_strip light each triangle with its winding cross product and never read the GLB's NORMAL; SigilCharacterPainted lights by the vertex normal. A corner whose vertex normal points more than 100 degrees from its triangle's facing is lit from behind in the game and draws near-black, and no offline tool could see it. normal_fix.py --check found it on 123 of 160 HD heroes (Morwenna 688 corners, mostly crown, torso and shoulders; Obrecht 72, mostly hand and torso; Juno 159; Vorgrim 0). An earlier patch-only check (L269 (hero-solids branch numbering)) had said none on these spots, so the whole-mesh count is the one to trust; the vertex-normal offline render of Obrecht's back still shows no shards, so for him this may not be the cause.
+- Fix: normal_fix.py --fix turns each vertex normal that points against the area-weighted facing of its triangles to that facing (int16 kept, in place): Morwenna 688 -> 105 flipped corners, Obrecht 72 -> 13, Juno 159 -> 45 (the rest sit on folds where a vertex's own triangles disagree). The clip tour shoots "-renormal" (the baked copy with RecalculateNormals); build 48914680587 dropped the cause for the two holes (both survive it). The fix is harmless (normals now agree with their faces).
+- Prevention: offline checks must shade by the vertex normal as the game does: solid_check now darkens flipped corners (SB_FACE_SHADE=1 restores face shading), and model_audit warns "WARN flipped normals N corners" (a warning until the roster queue from normal_fix.py --check is worked). Run normal_fix.py --check on every new or rebuilt hero GLB.
+- Related: L308, L035
+- Evidence: unity/Tools~/models/normal_fix.py; unity/Tools~/models/solid_check.mjs; unity/Tools~/models/model_audit.mjs; real build 48909759878 (-solo, -mip0 unchanged)

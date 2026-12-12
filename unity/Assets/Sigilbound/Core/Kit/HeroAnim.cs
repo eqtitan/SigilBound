@@ -14,13 +14,13 @@ namespace Sigilbound.Core
         // Ready (MECHANICS.md 3.1): the combat stance taken when the unit's turn starts; null = idle at 1.1x.
         public string Ready;
 
-        static readonly HashSet<string> Brawlers = new HashSet<string> { "odo", "kettle", "gorrum", "thrain", "gloam" }; // gloam: obsidian claws, no held weapon
+        static readonly HashSet<string> Brawlers = new HashSet<string> { "kettle", "gorrum", "thrain", "gloam" }; // gloam: obsidian claws, no held weapon; odo left 2026-12-05: his card shows the club in his hand (lead), so he fights with it (Heavy)
         static readonly HashSet<string> SmallFocus = new HashSet<string> { "candle", "mirror", "bell", "orb", "lantern" };
 
         // High-detail heroes (phase F): the free CC0 UAL clips retargeted onto the 65-joint rig
         // (models/ubc_anims.glb). Clip choice per weapon family, as docs/sigilbound/MECHANICS.md section 3.
         // The free UAL clips retargeted onto the high-detail rig (models/ubc_anims.glb, MECHANICS.md 3.0).
-        public static readonly string[] HdClips = "Crouch_Fwd_Loop Crouch_Idle_Loop Dance_Loop Death01 Driving_Loop Fixing_Kneeling Hit_Chest Hit_Head Idle_Loop Idle_Talking_Loop Idle_Torch_Loop Interact Jog_Fwd_Loop Jump_Land Jump_Loop Jump_Start PickUp_Table Pistol_Aim_Down Pistol_Aim_Neutral Pistol_Aim_Up Pistol_Idle_Loop Pistol_Reload Pistol_Shoot Punch_Cross Punch_Enter Punch_Jab Push_Loop Roll Roll_RM Sitting_Enter Sitting_Exit Sitting_Idle_Loop Sitting_Talking_Loop Spell_Simple_Enter Spell_Simple_Exit Spell_Simple_Idle_Loop Spell_Simple_Shoot Sprint_Loop Swim_Fwd_Loop Swim_Idle_Loop Sword_Attack Sword_Attack_RM Sword_Idle Walk_Formal_Loop Walk_Loop Defeat_Slump Spear_Thrust Hit_Kneel Ult_LeapSlam Ult_Whirlwind Ult_Overhead Ult_DashStrike Ult_Uppercut Ult_GroundPound Ult_Channel Ult_Volley Ult_Twirl Ult_Blessing Ult_TwinFlurry".Split(' ');
+        public static readonly string[] HdClips = "Crouch_Fwd_Loop Crouch_Idle_Loop Dance_Loop Death01 Driving_Loop Fixing_Kneeling Hit_Chest Hit_Head Idle_Loop Idle_Talking_Loop Idle_Torch_Loop Interact Jog_Fwd_Loop Jump_Land Jump_Loop Jump_Start PickUp_Table Pistol_Aim_Down Pistol_Aim_Neutral Pistol_Aim_Up Pistol_Idle_Loop Pistol_Reload Pistol_Shoot Punch_Cross Punch_Enter Punch_Jab Push_Loop Roll Roll_RM Sitting_Enter Sitting_Exit Sitting_Idle_Loop Sitting_Talking_Loop Spell_Simple_Enter Spell_Simple_Exit Spell_Simple_Idle_Loop Spell_Simple_Shoot Sprint_Loop Swim_Fwd_Loop Swim_Idle_Loop Sword_Attack Sword_Attack_RM Sword_Idle Walk_Formal_Loop Walk_Loop Defeat_Slump Spear_Thrust Hit_Kneel Ult_LeapSlam Ult_Whirlwind Ult_Overhead Ult_DashStrike Ult_Uppercut Ult_GroundPound Ult_Channel Ult_Volley Ult_Twirl Ult_Blessing Ult_TwinFlurry Walk_Gown_Loop Ult_Channel_Gown Spear_Thrust_Gown Death01_Gown Spell_Simple_Shoot_Gown Hit_Chest_Gown Hit_Head_Gown Interact_Gown Defeat_Slump_Gown".Split(' ');
 
         public static readonly Dictionary<string, string> HdAliases = new Dictionary<string, string>
         {
@@ -29,7 +29,7 @@ namespace Sigilbound.Core
         };
         // Per-hero clip overrides (character TD pilot 2026-11-28): where a hero's gown, robe or prop can't follow a shared
         // clip on every frame, that hero plays a gentler one. Run replaces the move clip (alias "Run"/"Run_Back").
-        public sealed class ClipOverride { public string Idle, Run; public string[] BigHit, Strike; }
+        public sealed class ClipOverride { public string Idle, Run, Support, Win, Cast, Defeat; public string[] Hit, BigHit, Strike, Fidget, Death; }
         public static readonly Dictionary<string, ClipOverride> HdOverrides = new Dictionary<string, ClipOverride>
         {
             // full gown: the jog's knees and the kneel's trailing leg cut through the skirt; a formal walk and a head hit stay inside it
@@ -50,6 +50,18 @@ namespace Sigilbound.Core
             ["sable"] = new ClipOverride { Run = "Walk_Formal_Loop", BigHit = new[] { "Hit_Head" } },
             ["vaelith"] = new ClipOverride { Run = "Walk_Formal_Loop", BigHit = new[] { "Hit_Head" } },
             ["rhea"] = new ClipOverride { Run = "Walk_Formal_Loop", BigHit = new[] { "Hit_Head" } },
+            // juno (regenerated, built long skirt): her first real build (run 47580014465) had both legs cut through the skirt back in the jog
+            // the formal walk still kicked her rear boot out through the robe's closed back (real build 48842626843): the gown walk;
+            // her victory was the sword swing's squat, both legs out of the robe and its pink lining showing: the shared cast
+            // build 48857772484: the thrust's lunge and the death's kick put her legs through the coat panels; gown copies cap the legs
+            // build 48876022579: her heel poked through the closed back panel in both hits and her calf left it in the cast, so those
+            // use Morwenna's gown copies too
+            ["juno"] = new ClipOverride { Run = "Walk_Gown_Loop", Hit = new[] { "Hit_Chest_Gown" }, BigHit = new[] { "Hit_Head_Gown" }, Win = "Spell_Simple_Enter",
+                Strike = new[] { "Spear_Thrust_Gown" }, Cast = "Spell_Simple_Shoot_Gown", Death = new[] { "Death01_Gown" } },
+            // Odo carries his club in his right fist; the jog swings that fist across his chest and buries the club in it (real build
+            // 47591744519, Run frames 2 and 5). The walk keeps the fist at his side, the club swinging beside his thigh.
+            // The support cast held the club 9 cm inside his belly and the talking idle 8 cm inside his hood (real build 48809648125).
+            ["odo"] = new ClipOverride { Run = "Walk_Loop", Support = "Spell_Simple_Shoot", Fidget = new[] { "Idle_Loop" } },
             ["lumen"] = new ClipOverride { Run = "Walk_Formal_Loop", BigHit = new[] { "Hit_Head" } },
             // tower shield: Punch_Cross sweeps the sword through the shield
             ["hask"] = new ClipOverride { Strike = new[] { "Sword_Attack" } },
@@ -112,6 +124,13 @@ namespace Sigilbound.Core
                 if (ov.Idle != null) { if (st.Ready == st.Idle) st.Ready = ov.Idle; st.Idle = ov.Idle; }
                 if (ov.BigHit != null) st.BigHit = ov.BigHit;
                 if (ov.Strike != null) st.Strike = ov.Strike;
+                if (ov.Death != null) st.Death = ov.Death;
+                if (ov.Hit != null) st.Hit = ov.Hit;
+                if (ov.Cast != null) { if (st.Ult == st.Cast) st.Ult = ov.Cast; st.Cast = ov.Cast; }
+                if (ov.Defeat != null) st.Defeat = ov.Defeat;
+                if (ov.Win != null) st.Win = ov.Win;
+                if (ov.Support != null) { if (st.Win == st.Support) st.Win = ov.Support; st.Support = ov.Support; }
+                if (ov.Fidget != null) { if (System.Array.IndexOf(st.Fidget, st.Win) >= 0 && System.Array.IndexOf(ov.Fidget, st.Win) < 0) st.Win = ov.Fidget[0]; st.Fidget = ov.Fidget; }
             }
             return st;
         }

@@ -10,7 +10,7 @@ namespace Sigilbound.Core
 
     public static class Impact
     {
-        static readonly HashSet<string> Brawlers = new HashSet<string> { "odo", "kettle", "gorrum", "thrain", "gloam" }; // gloam: obsidian claws, no held weapon
+        static readonly HashSet<string> Brawlers = new HashSet<string> { "kettle", "gorrum", "thrain", "gloam" }; // gloam: obsidian claws, no held weapon; odo: his club makes him Heavy (2026-12-05)
 
         public static WeaponFamily FamilyOf(string heroId)
         {
@@ -45,6 +45,7 @@ namespace Sigilbound.Core
         public static readonly Dictionary<string, double> ClipImpact = new Dictionary<string, double>
         {
             ["Sword_Attack"] = 0.289, ["Punch_Jab"] = 0.280, ["Punch_Cross"] = 0.300, ["Spear_Thrust"] = 0.426,
+            ["Spear_Thrust_Gown"] = 0.426,   // Spear_Thrust with capped legs (blenderforge/gown_clips.py): the same arms and timing
             ["Ult_Uppercut"] = 0.383,   // Solenne's strike (2026-12-03); the same contact as its ultimate entry (HeroUlts.Impact)
         };
         // Cast-style strikes on melee heroes (Solenne struck with Spell_Simple_Shoot until 2026-12-03, now Ult_Uppercut whose
@@ -54,6 +55,7 @@ namespace Sigilbound.Core
         public static readonly Dictionary<string, double> ClipRelease = new Dictionary<string, double>
         {
             ["Spell_Simple_Shoot"] = 0.45,
+            ["Spell_Simple_Shoot_Gown"] = 0.45,   // the same cast with capped legs (blenderforge/gown_clips.py)
         };
         // Play speed per clip where the clip's own pace misses the anticipation window: Sword_Attack lands at 0.433 s
         // (window 0.12-0.40 s), Ult_DashStrike at 0.284 s (ultimate band 0.30-0.80 s, owner ruling 2026-12-01).

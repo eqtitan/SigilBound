@@ -73,7 +73,7 @@ static class HdClipTests
     public static void Run(System.Action<bool, string> check)
     {
         var have = new System.Collections.Generic.HashSet<string>(Sigilbound.Core.AnimStyle.HdClips);
-        check(have.Count == 59, "hd clips: 45 free UAL clips (no T-pose reference) + 3 hand-made + 11 signature ultimates");
+        check(have.Count == 68, "hd clips: 45 free UAL clips (no T-pose reference) + 3 hand-made + 11 signature ultimates + 9 gown copies (gown_clips.py)");
         // Signature ultimates (docs/sigilbound/ultfx.py): every assigned clip exists, has an impact time, and only
         // Legendary and Epic heroes have one.
         var ultBad = Sigilbound.Core.HeroUlts.Table.Where(kv => !have.Contains(kv.Value) || !Sigilbound.Core.HeroUlts.Impact.ContainsKey(kv.Value)
@@ -112,7 +112,8 @@ static class ImpactTests
         check(Sigilbound.Core.Impact.HitStop(Sigilbound.Core.WeaponFamily.Heavy, true, true, false, 1) <= Sigilbound.Core.Impact.MaxHitStop + 1e-9, "hit-stop: capped at 0.25 s");
         double real3 = Sigilbound.Core.Impact.HitStop(B, false, false, false, 3) / 3; // real seconds at 3x
         check(real3 < 0.07 && real3 > 0.07 * 0.5, "hit-stop: shorter in real time at 3x but still visible (speed^-0.55)");
-        check(Sigilbound.Core.Impact.FamilyOf("lumen") == B && Sigilbound.Core.Impact.FamilyOf("odo") == Sigilbound.Core.WeaponFamily.Unarmed, "impact: families from the hero's prop");
+        check(Sigilbound.Core.Impact.FamilyOf("lumen") == B && Sigilbound.Core.Impact.FamilyOf("kettle") == Sigilbound.Core.WeaponFamily.Unarmed && Sigilbound.Core.Impact.FamilyOf("odo") == Sigilbound.Core.WeaponFamily.Heavy, "impact: families from the hero's prop");
+        check(Sigilbound.Core.AnimStyle.HdAliasesFor("odo")["Run"] == "Walk_Loop", "anim: odo walks in battle (the jog buried his club in his chest, real build 47591744519)");
     }
 }
 
