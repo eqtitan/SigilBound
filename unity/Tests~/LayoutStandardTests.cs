@@ -164,7 +164,7 @@ static class LayoutStandardTests
             float medal = MapLayout.MedalSize(img.H);
             var centres = MapLayout.Act1Painted.Select(p => (img.X + p.x * img.W, img.Y + p.y * img.H)).ToList();
             var widths = act1.Select(n => (float)W(n, 11) + 24).ToList();
-            var keep = new[] { new Box(map.CenterX - 170, map.Y + 3, 340, 40), new Box(map.XMax - 190, map.Y + 12, 176, 26) };
+            var keep = new[] { new Box(map.CenterX - 170, map.Y + 3, 340, 37), new Box(map.XMax - 190, map.Y + 12, 176, 26) };
             var placed = MapLayout.Labels(centres, medal, widths, keep, map);
             var medals = centres.Select(c => MapLayout.MedalBox(c.Item1, c.Item2, medal)).ToList();
             for (int i = 0; i < placed.Length; i++)
@@ -176,51 +176,68 @@ static class LayoutStandardTests
         }
         check(mapBad == 0, $"layout rule 6: campaign map labels sit clear of every medallion, label, the title and the counter, inside the map, at every landscape shape{(mapFirst != null ? "; first bad: " + mapFirst : "")}");
 
-        // ---- the Ember Orchard's card: an obstacle on the map, or in the tablet's switch row above it (#217) ----
-        // The real map rect: the content area starts about 67 below the top and ends 50 above the bottom (runs 47600419976,
-        // 48809219965). wide: the CI player's label widths, about 1.2 times the font-free estimate.
-        int orBad = 0; string orFirst = null;
+        // ---- the whole campaign screen (Core MapLayout.Campaign, what the client draws): card, counter, painting and labels ----
+        // The content area starts 67 below the top and ends 50 above the bottom (runs 47600419976, 48809219965). wide: the CI
+        // player's label widths, about 1.2 times the font-free estimate.
+        int orBad = 0; string orFirst = null; int scrBad = 0; string scrFirst = null;
         foreach (var s in M.Where(x => x.Landscape))
+            foreach (bool orchard in new[] { true, false })
             foreach (bool act2 in new[] { false, true })
                 foreach (float wide in new[] { 1f, 1.05f, 1.1f, 1.15f, 1.2f, 1.25f })
                 {
-                    bool own = s.UnitsW < 700; float row = own ? 44 + MapLayout.SwitchRowPad : 0, areaH = s.UnitsH - 67 - 50;
-                    var map = new Box(10, 67 + 8 + row, s.UnitsW - 20, areaH - 16 - 58 - row);
+                    bool own = s.UnitsW < 700;
+                    var area = new Box(0, 67, s.UnitsW, s.UnitsH - 117);
                     var pts = act2 ? MapLayout.Act2Painted : MapLayout.Act1Painted;
                     var names = act2 ? GameData.Chapters.Skip(GameData.ClassicChapters).ToArray() : act1;
-                    var img = MapLayout.ImageRect(map, MapLayout.Aspect(act2), pts);
+                    var lay = MapLayout.Campaign(area, own, false, orchard, act2, pts, 48);
+                    var map = lay.Map; var img = lay.Img;
                     float medal = MapLayout.MedalSize(img.H);
                     var centres = pts.Select(p => (img.X + p.x * img.W, img.Y + p.y * img.H)).ToList();
-                    var card = own ? MapLayout.SwitchRow(new Box(10, 67 + 4, s.UnitsW - 20, 44), true).card : MapLayout.OrchardCard(map, 48);
-                    var keep = new List<Box> { new Box(map.CenterX - 170, map.Y + 3, 340, 40), new Box(map.XMax - 190, map.Y + 12, 176, 26) };
-                    if (!own) keep.Add(card);
+                    var card = orchard ? lay.Card : new Box(-999, -999, 0, 0);
+                    var keep = MapLayout.CampaignKeepOut(lay, orchard);
+                    // The screen (once per shape and act): the card and counter keep off the painting's frame. Beside it on every
+                    // phone and desktop; on the tablet the card is in the switch row and the counter inside the gilt frame. The
+                    // painting is whole and at least 90% of the map's height (100% on the tablet, which fills the map's width).
+                    if (wide == 1f)
+                    {
+                        var frameIn = new Box(img.X + img.W * 0.025f, img.Y + img.H * 0.045f, img.W * 0.95f, img.H * 0.91f);
+                        bool cardOk = !orchard || (own ? lay.Card.YMax <= map.Y : lay.CardBeside && lay.Card.XMax <= img.X && lay.Card.Inside(map));
+                        bool counterOk = lay.Counter.XMax <= img.X || lay.Counter.X >= img.XMax || lay.Counter.Inside(frameIn);
+                        bool imgOk = img.W * (1 - MapLayout.MaxCrop) <= map.W + 0.5f && img.H * (1 - MapLayout.MaxCrop) <= map.H + 0.5f && img.H >= map.H * (own ? 0.99f : 0.9f);   // at most a 3% sliver cropped
+                        bool rowsOk = lay.Track.H >= 34 && (!own || lay.Row.H >= 44) && !lay.Counter.Overlaps(lay.Banner);
+                        if (!(cardOk && counterOk && imgOk && rowsOk)) { scrBad++; scrFirst = (scrFirst == null ? "" : scrFirst + "; ") + $"{s} orchard={orchard} act2={act2}: card {cardOk} counter {counterOk} painting {imgOk} rows {rowsOk}"; }
+                    }
                     float pad = own ? MapLayout.LabelPadShort : MapLayout.LabelPad;
                     var w2 = names.Select(n => { var (a, b) = MapLayout.Split(n); return b == null ? 0f : (float)Math.Max(W(a, 11), W(b, 11)) * wide + pad; }).ToList();
-                    var placed = MapLayout.Labels(centres, medal, names.Select(n => (float)W(n, 11) * wide + pad).ToList(), keep, map, outward: own, widths2: w2);
-                    if (own) MapLayout.Settle(placed, centres, medal, keep, map);
+                    var placed = MapLayout.Labels(centres, medal, names.Select(n => (float)W(n, 11) * wide + pad).ToList(), keep, lay.LabelBounds, outward: own, widths2: w2);
+                    if (own) MapLayout.Settle(placed, centres, medal, keep, lay.LabelBounds);
                     for (int i = 0; i < placed.Length; i++)
                     {
                         var l = placed[i].Label; var text = new Box(l.X + pad / 2, l.Y, l.W - pad, l.H);   // the words, without the pill's padding
                         double Gap(int k) { var b = MapLayout.MedalBox(centres[k].Item1, centres[k].Item2, medal); double dx = Math.Max(0, Math.Max(b.X - text.XMax, text.X - b.XMax)), dy = Math.Max(0, Math.Max(b.Y - text.YMax, text.Y - b.YMax)); return Math.Sqrt(dx * dx + dy * dy); }
                         bool onCard = l.Overlaps(card) || MapLayout.MedalBox(centres[i].Item1, centres[i].Item2, medal).Overlaps(card);
-                        // Every name reads as its own medallion's (owner decision map-true-shape, 2026-12-11): nearer its own medallion
-                        // than any other, and when another is within 8 units it sits under or over its own, covering its centre.
+                        // Every name reads as its own medallion's (owner decision map-true-shape, 2026-12-11): at least 4 nearer its own
+                        // medallion than any other, and 8 unless it sits under or over its own, covering its centre ("Hollow Deep" over 8
+                        // sat 2 from 5's pips: review of run 48934372537).
                         var mi = MapLayout.MedalBox(centres[i].Item1, centres[i].Item2, medal);
                         double near = Enumerable.Range(0, placed.Length).Where(k => k != i).Min(k => Gap(k));
                         bool covers = text.X <= centres[i].Item1 && text.XMax >= centres[i].Item1 && !(l.Y < mi.YMax && l.YMax > mi.Y);
-                        // ...and, under or over it, its middle is nearer its own medallion's centre than any other's (a name slid along under its medallion
-                        // until its middle sat over a neighbour read as the neighbour's: run 48927962900).
-                        // The one known exception: on the tablet's shorter map "Saltmarsh Reaches" has no spot, on one line or two, whose
-                        // middle is nearer 4 than 6 (2 sits left of the only row under 4, 6 right of it; 3, 5 and the title close the top).
-                        bool tight = own && names[i] == "Saltmarsh Reaches";
+                        // ...under or over it, its middle is nearer its own medallion's centre than any other's (a name slid along under its
+                        // medallion until its middle sat over a neighbour read as the neighbour's: run 48927962900)...
                         double Mid(int k) { double dx = text.CenterX - centres[k].Item1, dy = text.CenterY - centres[k].Item2; return Math.Sqrt(dx * dx + dy * dy); }
-                        bool lost = near < Gap(i) || (near < Gap(i) + 8 && !covers) || (!(l.Y < mi.YMax && l.YMax > mi.Y) && !tight && Enumerable.Range(0, placed.Length).Any(k => k != i && Mid(k) < Mid(i) + 4));
-                        lost |= !placed[i].Clear || !l.Inside(map) || placed.Where((p, j) => j != i).Any(p => p.Label.Overlaps(l)) || keep.Any(k => k.Overlaps(l))
+                        bool lost = near < Gap(i) + 4 || (near < Gap(i) + 8 && !covers) || (!(l.Y < mi.YMax && l.YMax > mi.Y) && Enumerable.Range(0, placed.Length).Any(k => k != i && Mid(k) < Mid(i) + 4));
+                        // ...and never at another medallion's height just to its side: that reads as the other's name whatever the gaps
+                        // and middles say ("Saltmarsh Reaches" beside 2 and "The Drowned Mill" beside 1 on the tablet, run 48934372537).
+                        lost |= Enumerable.Range(0, placed.Length).Any(k => { if (k == i) return false; var b = MapLayout.MedalBox(centres[k].Item1, centres[k].Item2, medal);
+                            double ov = Math.Min(text.YMax, b.YMax - 10) - Math.Max(text.Y, b.Y); return ov >= text.H * 0.4 && Math.Max(b.X - text.XMax, text.X - b.XMax) < 28; });
+                        // Inside the painting's gilt frame, clear of every other label, the banner, the counter and every medallion.
+                        lost |= !placed[i].Clear || !l.Inside(lay.LabelBounds) || placed.Where((p, j) => j != i).Any(p => p.Label.Overlaps(l)) || keep.Any(k => k.Overlaps(l))
                             || Enumerable.Range(0, placed.Length).Any(k => MapLayout.MedalBox(centres[k].Item1, centres[k].Item2, medal).Overlaps(l));
-                        if (onCard || lost) { orBad++; orFirst = (orFirst == null ? "" : orFirst + "; ") + $"{s} x{wide} '{names[i]}' {(onCard ? "on the card" : "not clear, or reads as another medallion's")} at {l}"; }
+                        if (onCard || lost) { orBad++; orFirst = (orFirst == null ? "" : orFirst + "; ") + $"{s} orchard={orchard} x{wide} '{names[i]}' {(onCard ? "on the card" : "not clear, or reads as another medallion's")} at {l}"; }
                     }
                 }
-        check(orBad == 0, $"layout rule 6: the map drawn at its painted shape, at every landscape shape, both acts and text widths x1 to x1.25: no label or medallion touches the Ember Orchard card, every label is clear and reads as its own medallion's name{(orFirst != null ? "; bad: " + orFirst : "")}");
+        check(orBad == 0, $"layout rule 6: the map drawn at its painted shape, at every landscape shape, both acts, with and without the Orchard and text widths x1 to x1.25: no label or medallion touches the Ember Orchard card, every label is inside the gilt frame, clear, and reads as its own medallion's name (no exceptions){(orFirst != null ? "; bad: " + orFirst : "")}");
+        check(scrBad == 0, $"campaign screen: the Orchard card and the stage counter keep off the painting and its gilt frame (a column beside it on phones and desktop; the tablet's switch row and inside its frame), the painting is whole, and the reward track and switch row keep their room{(scrFirst != null ? "; bad: " + scrFirst : "")}");
         var (rc, rs) = MapLayout.SwitchRow(new Box(10, 71, 620, 44), true); var none = MapLayout.SwitchRow(new Box(10, 71, 620, 44), false);
         check(rs.W >= UiLayout.CampaignSwitchesMinW && !rc.Overlaps(rs) && rs.XMax <= 630 && none.switches.W == 620, "campaign: the tablet's switch row holds the Orchard card and both switches side by side");
 

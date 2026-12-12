@@ -70,18 +70,20 @@ namespace Sigilbound.Client
             int act = MapAct(hard);
             var pts = act == 1 ? Act1Points : Act2Points;
             int c0 = act == 1 ? 0 : ClassicChapters, cn = act == 1 ? ClassicChapters : Chapters.Length - ClassicChapters;
-            float trackH = hard ? 0 : 58;
             bool listOpen = _chapterOpen >= 0 && _chapterOpen < Chapters.Length;
             // No room for the switches in the top bar (a 4:3 tablet in landscape): they get their own row above the painting.
-            float switchH = 0;
-            if (Ui.Landscape && !SwitchesInBar)
+            // The whole screen's rects come from Core MapLayout.Campaign (the layout tests and the owner's sheet use the same):
+            // the card and counter in a column beside the painting where there is room, on the tablet a switch row above it.
+            bool switchRow = Ui.Landscape && !SwitchesInBar;
+            var tpts = new List<(float x, float y)>(pts.Length); foreach (var v in pts) tpts.Add((v.x, v.y));
+            var lay = MapLayout.Campaign(Ui.ToBox(area), switchRow, hard, G.OrchardOpen, act == 2, tpts, Ui.Tap);
+            if (switchRow)
             {
-                switchH = Mathf.Max(44, Ui.Tap) + MapLayout.SwitchRowPad;   // 4 above, 8 below: the shorter map needs every unit for its labels
-                var (rowCard, rowSwitches) = MapLayout.SwitchRow(new Box(area.x + 10, area.y + 4, area.width - 20, switchH - MapLayout.SwitchRowPad), G.OrchardOpen);
+                var (rowCard, rowSwitches) = MapLayout.SwitchRow(lay.Row, G.OrchardOpen);
                 DrawCampaignSwitches(Ui.ToRect(rowSwitches));
                 if (G.OrchardOpen && !hard) OrchardEntryCard(Ui.ToRect(rowCard));
             }
-            var map = new Rect(area.x + 10, area.y + 8 + switchH, area.width - 20, area.height - 16 - trackH - switchH);
+            var map = Ui.ToRect(lay.Map);
             // An open stage list also covers the reward track (58 more units for its rows: UX review #1).
             var listArea = new Rect(map.x, map.y, map.width, area.yMax - 8 - map.y);
             // The paintings keep their shape (UI/UX review #8: drawn StretchToFill, landmarks widened up to 55% on
@@ -91,7 +93,7 @@ namespace Sigilbound.Client
             var img = map;
             if (paint != null)
             {
-                img = MapImageRect(map, MapLayout.Aspect(act == 2), pts);   // the painting's shape, not the imported texture's 2:1
+                img = Ui.ToRect(lay.Img);   // the painting's shape (MapLayout.Aspect), not the imported texture's 2:1
                 if (Event.current.type == EventType.Repaint)
                 {
                     GUI.DrawTexture(map, Ui.Solid(Palette.Hex("#1a140e")));
@@ -119,9 +121,8 @@ namespace Sigilbound.Client
 
             // The Ember Orchard's way in (once 14-6 is won): a card in the map's lower left corner, on both acts.
             MaybeOrchardReveal();
-            bool orchardCard = G.OrchardOpen && !hard && !listOpen && switchH == 0;   // else it is in the switch row
-            var orchardBox = MapLayout.OrchardCard(Ui.ToBox(map), Ui.Tap);
-            if (orchardCard) OrchardEntryCard(Ui.ToRect(orchardBox));
+            bool orchardCard = G.OrchardOpen && !hard && !listOpen && !switchRow;   // else it is in the switch row
+            if (orchardCard) OrchardEntryCard(Ui.ToRect(lay.Card));
             // An open stage list covers part of the map: the medallions and switches under it must not take its taps.
             Ui.Cover = listOpen ? StageListRect(listArea, _chapterOpen) : (Rect?)null;
             // Medallions.
@@ -130,22 +131,23 @@ namespace Sigilbound.Client
             // Medallions sized from the painting's height, labels placed clear of every medallion, label, the title
             // ribbon and the counter (Core/MapLayout, step 138: they piled on each other on the 20:9 phone).
             float s = MapLayout.MedalSize(img.height);
-            var banner = new Rect(map.center.x - 170, map.y + 8, 340, 30);
-            var counter = new Rect(map.xMax - 190, map.y + 12, 176, 26);
+            var banner = Ui.ToRect(lay.Banner);
+            var counter = Ui.ToRect(lay.Counter);
             var centres = new (float x, float y)[cn]; var widths = new float[cn]; var widths2 = new float[cn];
             var lst = Ui.Label(11, null, FontStyle.Bold);
             for (int k = 0; k < cn; k++)
             {
                 var p0 = MapPos(img, pts[k]); centres[k] = (p0.x, p0.y);
-                float pad = switchH > 0 ? MapLayout.LabelPadShort : MapLayout.LabelPad;
+                float pad = switchRow ? MapLayout.LabelPadShort : MapLayout.LabelPad;
                 widths[k] = Mathf.Min(200, lst.CalcSize(new GUIContent(Chapters[c0 + k])).x + pad);
                 var (l1, l2) = MapLayout.Split(Chapters[c0 + k]);   // the two-line form, for a long name with no clear one-line spot
                 widths2[k] = l2 == null ? 0 : Mathf.Max(lst.CalcSize(new GUIContent(l1)).x, lst.CalcSize(new GUIContent(l2)).x) + pad;
             }
-            var keepOut = new List<Box> { new Box(banner.x, banner.y - 5, banner.width, banner.height + 10), Ui.ToBox(counter) };
-            if (orchardCard) keepOut.Add(orchardBox);
-            var labels = MapLayout.Labels(centres, s, widths, keepOut, Ui.ToBox(map), outward: switchH > 0, widths2: widths2);
-            if (switchH > 0) MapLayout.Settle(labels, centres, s, keepOut, Ui.ToBox(map));
+            // Labels keep off the banner (to 2 under its ribbon) and the counter, inside the painting's gilt frame.
+            var keepOut = MapLayout.CampaignKeepOut(lay, orchardCard);
+            var bounds = paint != null ? lay.LabelBounds : Ui.ToBox(map);
+            var labels = MapLayout.Labels(centres, s, widths, keepOut, bounds, outward: switchRow, widths2: widths2);
+            if (switchRow) MapLayout.Settle(labels, centres, s, keepOut, bounds);
             for (int k = 0; k < cn; k++)
             {
                 int c = c0 + k;
@@ -192,8 +194,8 @@ namespace Sigilbound.Client
             }
 
             // Title; the Normal/Hard and Act switches are in the top bar (DrawCampaignSwitches), outside the painting.
-            Ui.Banner(banner, (hard ? "Hard · " : "") + (act == 1 ? Act1Title : Act2Title), 18);
-            Ui.TextOnArt(counter, hard ? $"Hard {G.S.hardCleared}/{G.S.cleared}" : $"{G.S.cleared}/{TotalStages} stages", 13, Palette.Text, FontStyle.Bold, TextAnchor.MiddleRight);
+            Ui.Banner(banner, (hard ? "Hard · " : "") + (act == 1 ? Act1Title : Act2Title), Mathf.RoundToInt(lay.BannerFont));
+            Ui.TextOnArt(counter, hard ? $"Hard {G.S.hardCleared}/{G.S.cleared}" : $"{G.S.cleared}/{TotalStages} stages", 13, Palette.Text, FontStyle.Bold, TextAnchor.MiddleLeft);
 
             if (listOpen)
             {
@@ -201,7 +203,7 @@ namespace Sigilbound.Client
                 try { DrawStageList(listArea, _chapterOpen, hard); } finally { Ui.OnTop = false; }
             }
             Ui.Cover = null;
-            if (!hard && !listOpen) DrawRewardTrack(new Rect(area.x + 10, map.yMax + 6, area.width - 20, trackH - 8), c0, cn);
+            if (!hard && !listOpen) DrawRewardTrack(Ui.ToRect(lay.Track), c0, cn);
         }
 
         // Which act the map shows: the player's pick, else where their progress is.
@@ -235,27 +237,6 @@ namespace Sigilbound.Client
         }
 
         static Vector2 MapPos(Rect map, Vector2 p) => new Vector2(map.x + p.x * map.width, map.y + p.y * map.height);
-
-        // Where a painting of the given aspect is drawn for the map rect: scaled to cover it (cropped), unless the
-        // crop would put a chapter within 34 units of the edge; then fitted inside it (letterboxed).
-        static Rect MapImageRect(Rect map, float aspect, Vector2[] pts)
-        {
-            float k = Mathf.Max(map.width / aspect, map.height); // cover: image height
-            var cover = new Rect(map.center.x - k * aspect / 2, map.center.y - k / 2, k * aspect, k);
-            const float margin = 34;
-            bool trims = map.width < cover.width * (1 - MapLayout.MaxCrop) || map.height < cover.height * (1 - MapLayout.MaxCrop);   // as Core MapLayout.ImageRect
-            foreach (var pt in trims ? new Vector2[0] : pts)
-            {
-                var p = MapPos(cover, pt);
-                if (p.x < map.x + margin || p.x > map.xMax - margin || p.y < map.y + margin || p.y > map.yMax - margin - 30)
-                {
-                    float f = Mathf.Min(map.width / aspect, map.height); // fit
-                    return new Rect(map.center.x - f * aspect / 2, map.center.y - f / 2, f * aspect, f);
-                }
-            }
-            if (trims) { float f = Mathf.Min(map.width / aspect, map.height); return new Rect(map.center.x - f * aspect / 2, map.center.y - f / 2, f * aspect, f); }
-            return cover;
-        }
 
         // Boss first-clear rewards per chapter (Game.StageRewards): ticked once claimed.
         void DrawRewardTrack(Rect r, int c0, int cn)
