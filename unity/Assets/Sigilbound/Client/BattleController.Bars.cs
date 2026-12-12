@@ -70,7 +70,7 @@ namespace Sigilbound.Client
             for (int i = 0; i < units.Count; i++)
             {
                 var u = units[i];
-                float scale = u.Titan ? (float)TitanSpec.Current.ViewScale : u.Boss ? (float)BattleLayout.BossWidth : 1f;
+                float scale = u.Titan ? (float)TitanSpec.Current.ViewScale : u.Boss ? (float)BattleLayout.BossScale(u.Template.Id) : 1f;
                 Vector3 pos; float yaw;
                 if (IsTitan)
                 {
@@ -86,7 +86,7 @@ namespace Sigilbound.Client
         float UnitHeight(Unit u, CharacterView v)
         {
             if (u.Titan) return TitanHeight(v) * 1.12f;
-            float s = u.Boss ? (float)BattleLayout.BossWidth : 1f;
+            float s = u.Boss ? (float)BattleLayout.BossScale(u.Template.Id) : 1f;
             return v != null && v.HeadTop ? Mathf.Max(1f, v.HeadTop.position.y - v.transform.position.y + 0.1f * s) : 2.0f * s;
         }
 

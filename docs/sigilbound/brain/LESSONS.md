@@ -2963,3 +2963,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Proposed check (not in CI yet): walk along each thigh, shin, upper arm, forearm and the neck in every clip frame and see whether the mesh surrounds the bone. It flags both bad models (thigh 14 cm bare on Ysolde, 33 cm on Wren) and neither of main's. Vorgrim and Talvo fail it on main too, so it must compare with main's numbers rather than use one limit. It costs no build time.
 - Related: L287, L128, L235
 - Evidence: run 48819063030 (sigilbound-unity-motion and -smoke, clip-ysolde-*, clip-wren-*); art stage 1 steps 28 and 30
+
+## L292 - A stage merged with a "known" display-matrix failure that the main build's publish step would not let through
+- Status: solved
+- Systems: qa, process, ci
+- Symptom: art stage 1 (PR #228) merged with the owner's GO on build 48856404375, whose display-matrix failed only on the 10-6 boss shot (Thrain 17.1-17.9% against the 18% rule on 7 wide phone shapes). The lead had ruled it a known fault to ship. But publish-android needs display-matrix to pass, so main run 48926456076 could not publish the APK, and a failed main run starts the auto-revert of the whole stage.
+- Cause: the merge check asked whether each failure was known and accepted, not whether the main run's publish gates would pass with it. The failure was steady (the boss shot holds a sized frame since e54acbc1, L290), not a flake that might pass on a rerun.
+- Fix: Thrain stands 1.12x taller again as a boss (BattleLayout.BossLift / BossScale; the measure still divides by the plain 1.35), merged as a non-art fix PR on a green candidate before the auto-revert could land.
+- Prevention: before merging a stage, read the candidate's failed jobs against publish-android's needs (android, linux-preview smoke, display-matrix layout, layout-tours battle, motion-tour motion). Any of those failing on the candidate means main will not publish: fix it on the stage branch first, or the stage is not ready, however known the fault. "Ship it as a known fault" is only possible for faults no publish gate reads.
+- Related: L290, L005, L014
+- Evidence: runs 48856404375 (candidate), 48926456076 (main); sigilbound-unity.yml publish-android needs
