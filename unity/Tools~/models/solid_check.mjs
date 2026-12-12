@@ -52,7 +52,7 @@ export function loadAll(file) {
   }
   const cat = (arrs, C) => { const out = new C(arrs.reduce((s, a) => s + a.length, 0)); let o = 0; for (const a of arrs) { out.set(a, o); o += a.length; } return out; };
   Object.assign(h, { P: cat(Ps, Float64Array), J: cat(Js, Float64Array), W: cat(Ws, Float64Array), I: cat(Is, Uint32Array), UV: cat(UVs, Float64Array), onTex: cat(tex, Uint8Array), nv: base });
-  // vertex-normal mode (L270): the game lights by vertex normals, so a corner whose normal points more than 100 degrees from
+  // vertex-normal mode (L311): the game lights by vertex normals, so a corner whose normal points more than 100 degrees from
   // its triangle's facing is lit from behind and draws near-black. Marked per corner at rest (skinning keeps that angle);
   // renderView darkens those corners the way the game does. SB_FACE_SHADE=1 turns it off (the old face-only shading).
   h.flipC = new Uint8Array(h.I.length);

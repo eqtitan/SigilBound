@@ -5,7 +5,7 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
-## 2026-12-05 | A solid Odo, a new Juno and Stormbearer
+## 2026-12-11 | A solid Odo, a new Juno and Stormbearer
 fix: Obrecht's shoulder no longer opens into a dark hollow when he raises his arm, and his arms are cracked stone plates like his chest instead of dark bands
 fix: Obrecht no longer shows black shards on his shoulders and upper arms (unpainted stone faces filled from their neighbours)
 fix: Morwenna, Obrecht and Juno no longer have patches lit from behind where their surface directions pointed inward (shoulders, arms, hands)
@@ -30,6 +30,92 @@ fix: Odo's club no longer passes through him when he falls, and Morwenna's crown
 fix: Juno's skirt opens wider at the front with a gold edge, as on her card, so her legs stay out of the cloth; her fingertips are clean.
 fix: Odo is rebuilt as one solid figure and looks like his card: a scowl, warm skin, mud on his belly, and his big club gripped in his fist, swung in his attacks; he walks into battle so the club stays clear of his chest.
 fix: Juno now looks like her card: no veil, a dark bob, a crimson robe with a gold collar and a long skirt that moves.
+## 2026-12-11 | Clearer shards and enemy signs
+change: Worn, Mystic and Radiant shards look different, not only in colour: Mystic carries a diamond mark and Radiant a sparkle.
+new: When you spend shards, their chip flashes and the amount you spent drops away under it.
+change: An enemy's "attacks next" sign is an upright sword, so it no longer looks crossed out. Attacks on your whole team show a lightning bolt.
+fix: Gear slot buttons on the hero page show the whole label again, like "Weapon +0", instead of cutting it to "We…".
+
+## 2026-12-11 | Legendary ultimates
+new: Every Legendary's ultimate has a sound of its own: Seraphine's Requiem tolls a bell, Hartwin's Radiant Antlers sounds a hunting horn, Zephyrine's Thousand Winds cuts four times.
+new: Ashmira's ultimate sounds different in each of her forms: a pomegranate burst as Orchard Warden, a blade and a roar as Ember Queen.
+
+## 2026-12-11 | Summon fanfares and menu sounds
+new: Every rarity has its own summon fanfare, from a soft harp lift for a Common to brass, choir and bells for a Legendary.
+new: Awakening Ashmira, the Mythical hero, has a fanfare of its own: embers on a dark chord that lifts into a bright one.
+change: A 10-pull plays only its best hero's fanfare, and the music steps back under the big ones.
+new: Menus have their own soft sounds: buttons, Back, filter chips, and a gentle "no" when a button is greyed out.
+new: Rewards sound as big as they are, from a quest to the arena week; training, ranking up and the daily login each have their own.
+
+## 2026-12-11 | Cleaner battle sound
+fix: Hits, crits and armour no longer clang like pots and pans: the ringing metal is gone and nothing clips any more.
+change: Hammers and other heavy weapons now hit louder than daggers.
+change: Big moments stay clear: fewer identical sounds play at once, and a crit, a defeat or an ultimate is never cut off.
+new: Every ultimate has its own sound for its element (Flame, Tide, Gale, Light, Shadow), and the rest of the battle quietens under it.
+
+## 2026-12-11 | Softer, richer scene sound
+change: Music and ambience are levelled and less harsh; the battle theme is no longer louder than everything else.
+new: Every land has its own ambience now: harbour creaks, singing glass, crystal caves, moors, fens and mountain wind.
+new: Home follows your time of day: a day camp, dusk, and a warm firelit camp at night. Forests and meadows have night sounds.
+new: Fire bowls, braziers, torches and the shoreline sound where they stand.
+change: Music fades smoothly between screens, steps back for ultimates, and the menu theme waits for the victory tune.
+fix: The Titan theme no longer ticks on every note, and the fire ambience no longer clicks every 24 seconds.
+
+## 2026-12-11 | Ulfgar and Morwenna repainted
+fix: Ulfgar wears slate-blue plate and a storm-blue cape, as in his portrait, instead of black plate and a blank white cape.
+fix: Ulfgar's cape hangs clear of his back armour instead of passing into it.
+fix: Morwenna's hair sits properly on her head, down round her ears and the back of her neck, instead of perched too high.
+fix: Clover, Orla, Hettie, Lyra, Selene, Isla, Liora, Seraphine and Ondessa wear their hair properly on their heads too, with Lyra's, Selene's and Isla's circlets on the brow.
+fix: Ottavia, Clemence, Ysabeau, Imogen, Tindra, Solenne and Aelira wear their hair properly on their heads too, tucked under their hats and helmets where they wear one.
+fix: Rhea, Rhosyn, Pernille, Dulcie, Morag, Greta, Nerys and Marisol wear their hair properly on their heads too, ponytails, headbands and bead circlets included.
+fix: Ilsabet, Zephyrine, Thessaly, Tilly, Ember, Hilde, Briar, Elowen and Tamsin wear their hair properly on their heads too.
+change: Aelira's horns sweep back from low on her temples behind her halo to sharp, ridged tips.
+
+## 2026-12-11 | Gentler early bosses
+balance: The Act I bosses that most teams found hardest are a little weaker: 1-6, 4-6, 5-6, 8-6, 9-6 and 10-6, and stage 2-2.
+
+## 2026-12-11 | Prepare fodder
+new: Rank Up has a Prepare fodder button: when a hero needs more heroes of its star to rank up, it turns your spare duplicates into them in one go (never locked, team, geared, Epic or better, or last copies).
+change: Rank Up All now ranks up your team first, then saved teams, then the rest.
+change: A hero at max level always opens Rank Up, and its page counts the safe fodder you have.
+
+## 2026-12-11 | A smoother first hour
+new: A hero you summon joins your team by itself when the team has an empty slot.
+new: The tutorial shows you how to train a hero with gold.
+change: After a lost campaign battle, the results say the one thing that will help most (fill a slot, swap in a stronger hero, equip gear, train or rank up), with a button that takes you there.
+fix: Dungeon floors show their enemies' real level and the stars your team needs (floor 10 is level 50, not 58).
+
+## 2026-12-11 | Brega and Dunstan
+fix: Brega's ship-wheel shield is strapped to the outside of his forearm, facing out, instead of hanging from his hand.
+fix: Brega stands with both feet on the ground instead of sinking into it, also when kneeling, lunging and falling.
+fix: Dunstan's shield is smaller and strapped flat to the middle of his forearm, its wide edge toward his body, so it no longer covers his hand.
+
+## 2026-12-11 | Marrow, Fennick, Astrid and Caspian remade
+fix: Marrow, Fennick, Astrid and Caspian are rebuilt from their portraits: no more torn chests, sliced arms or shards flying off when they move.
+fix: Fennick's rocket pack and Astrid's wings sit on their backs as solid pieces, and Astrid's wings sway as she moves.
+fix: Marrow's broken pillar, Caspian's trident and Fennick's firework pole are held firmly in their hands.
+
+## 2026-12-11 | Brighter battles and a new Sigil Forge
+change: Battles have a bright, warm key light, real shadows and a lighter floor, so heroes stand out.
+change: Dark heroes like Ulfgar, Morwenna and Vex keep a light edge and readable outfits at dusk and in dark lairs.
+change: The Sigil Forge and the Last Pyre have new stone floors, shaded crystals and carved ruins.
+new: Tap a fire bowl, brazier, torch or crystal to make it flare. Look for fire bowls at Home, in the Sigil Forge and in the Titan arena.
+
+## 2026-12-11 | Events
+new: Events: a new card in Modes gathers everything that is on right now, with its dates and how far along you are.
+new: The Lamplighting welcomes you in your first two weeks: seven logins pay gold, shards, a Skill Tome and 2 Radiant Shards. Later come The Night of Lamps and The Turning.
+
+## 2026-12-11 | The Lantern Market
+new: The Lantern Market: a pedlar's stall with six offers for gold or essence, from shards and Skill Tomes to heroes and gear. Find it on Home, beside How to play.
+new: New offers arrive at 00:00, 08:00 and 16:00 UTC. Each offer can be bought once, and your first refresh each day is free.
+change: Nothing in the game is for sale. The market takes only the gold and essence you earn by playing.
+
+## 2026-12-11 | The Hunt
+new: The Hunt: a chase for one featured Legendary. Log in on 7 of the 21 Muster days and the hero joins you, with a reward on each of the other days. The first Hunt is for Zephyrine.
+new: Once the hero joins, the Trail opens: earn points by battling with them, finishing your dailies, summoning and more, for Hunt Sigils and Hunt Tomes that upgrade that hero.
+new: Hunt Sigils stand in for heroes when you rank up the featured hero, and a Hunt Tome gives one skill level whatever the level. Any left at the end turn into essence.
+new: Short of 7 login days? A hero of the same element joins you instead, and you keep every Muster reward. Featured heroes always stay in the summon pools.
+new: Find the Hunt under Events in Modes. Your daily login counts a Muster day by itself.
 
 ## 2026-12-05 | Home and battle polish
 fix: Daily quest buttons keep their painted frame: gold to claim, darker while in progress, dimmed with a check once done. The list scrolls instead of cutting off the last quest.
@@ -113,6 +199,7 @@ new: Weekly and monthly quests on top of the dailies, with bigger rewards: Mysti
 change: Quests has tabs now: Daily, Weekly and Monthly. Each tab shows when it resets and how many rewards are waiting. Tap the Quests title on Home to open it.
 
 balance: Already beaten some of those bosses? You get their Skill Tomes once, the next time you open the game.
+
 ## 2026-12-04 | Smaller fixes
 fix: The "Retreat?" question from your phone's Back button now pauses the battle, so the clock stops while you decide.
 fix: A 6★ hero no longer shows a greyed-out "Rank Up to 7★" button. It says "Fully ascended!".
@@ -123,6 +210,7 @@ fix: Damage numbers no longer land on a health bar on wide phones and tablets.
 ## 2026-12-04 | Weightier hits
 fix: A flurry of many blows no longer stalls the fight: one attack pauses on its hits for at most a quarter second in all.
 fix: Heroes who land an ultimate where they stand (Ground Pound, Whirlwind, Overhead) now hold on the blow together with their target.
+fix: Melee heroes run in with their feet on the ground instead of skating, back away facing the foe, and turn smoothly instead of snapping round.
 
 ## 2026-12-03 | Best times and clearer results
 fix: The battle clock stops at the last blow. It no longer keeps running under the victory screen.

@@ -1,4 +1,4 @@
-# Flipped vertex normals (L270): a corner whose vertex normal points against its triangle's winding is lit from behind by
+# Flipped vertex normals (L311): a corner whose vertex normal points against its triangle's winding is lit from behind by
 # the game's shader (it lights by vertex normals), so it draws near-black whatever the normal map, AO, shadows, mips or
 # culling. The offline renders (solid_check, motion_strip) shade by the face cross product and never show it.
 #

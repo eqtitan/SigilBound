@@ -1,4 +1,4 @@
-# Black-only triangles (L269): a triangle whose whole UV footprint samples pure-black albedo draws as a black shard in the
+# Black-only triangles (L328): a triangle whose whole UV footprint samples pure-black albedo draws as a black shard in the
 # game whenever a pose turns it to the camera (Obrecht's rear shoulder, open upper arm, hollow elbow). They are usually
 # faces the image-to-3D bake never saw (inside a stone's seam), mapped onto unpainted texels.
 #

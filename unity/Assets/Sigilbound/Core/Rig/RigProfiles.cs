@@ -66,6 +66,9 @@ namespace Sigilbound.Core
         public float Girth = 1f;                            // collider girth on top of the skeleton's (RigPhysics.SkeletonGirth)
         public bool GroundClamp;                            // lift the hips so the trunk never sinks through the floor (BodyPhysics; brutes)
         public float GroundPad;                             // metres the clamp keeps the trunk colliders above the floor (a body wider than them)
+        // Foot plant (with GroundClamp): the drop from the ankle (foot_*) and the ball joint (ball_*) to the sole, measured on the
+        // hero's rest mesh; the hips are also lifted so the lower sole sits on the floor instead of under it (0 = off)
+        public float FootDrop, BallDrop;
         public readonly List<ChainSpec> Chains = new List<ChainSpec>();
         public readonly List<RigidSpec> Rigid = new List<RigidSpec>();
         public readonly List<MoveOffset> MoveOffsets = new List<MoveOffset>();   // per-clip muscle adjustments (HumanoidRig's posture job)
@@ -154,6 +157,7 @@ namespace Sigilbound.Core
         // wings, and the Titan (brute). Every other hero joins in batches (SKELETON_LIBRARY.md, migration plan).
         public static readonly Dictionary<string, RigProfile> Table = new Dictionary<string, RigProfile>
         {
+            // remodel wave 1 (2026-12-04, parts build): a chain flail in each fist, each chain on its own Chain-kind spring (sb_64, sb_65)
             ["ysolde"] = P("ysolde", SkeletonKind.Biped, GaitStyle.Light, p => p.Rigid.Add(new RigidSpec(RigidKind.Weapon, "hand_r"))),
             ["augustin"] = P("augustin", SkeletonKind.Biped, GaitStyle.Regal, p => { p.GaitAmount = 1.2f; p.Girth = 1.15f; p.Rigid.Add(new RigidSpec(RigidKind.Weapon, "hand_r")); }),
             // new hero built on the library (parts build, 2026-12-02): pomegranate / seed-blade on the form swap bones acc_form1/2 under hand_r
@@ -205,6 +209,7 @@ namespace Sigilbound.Core
             if (t != null) { p.Girth = t.Girth; p.GroundClamp = t.GroundClamp; }
             if (LegacyGroundClamp.Contains(id)) p.GroundClamp = true;
             if (LegacyGroundPad.TryGetValue(id, out var pad)) p.GroundPad = pad;
+            if (LegacyFootPlant.TryGetValue(id, out var fp)) { p.GroundClamp = true; p.FootDrop = fp.Foot; p.BallDrop = fp.Ball; }
             return p;
         }
 
@@ -215,6 +220,15 @@ namespace Sigilbound.Core
         // lazlo: re-rigged from his generated-pose mesh (2026-11-30); aveline: remodelled from concept D (2026-11-30, gown on the
         // pelvis, rigid wings, braid down her back). A long coat and a gown lie below the floor in Death01 / Defeat_Slump without it.
         // wystan, crusk (AAA rollout, Epic, 2026-12-01): Wystan sank to his feet through the floor in Death01; Crusk lay out of sight under it.
+        // Feet planted on the floor (owner, 2026-12-05: "brega ... needs feet anchors to ground"). Brega's rest mesh stands 3.8 cm
+        // under the floor and the shared clips, made for longer legs, push the toes 20-35 cm through it in the kneels and lunges:
+        // the hips are lifted so the lower sole (ankle or ball joint minus its drop to the sole, measured on the rest mesh with
+        // tear_check's skinning) sits on the floor. Drops in metres: ankle 0.106 + 0.038, ball 0.054 + 0.038, less 1 cm so the
+        // soles touch rather than hover.
+        public static readonly Dictionary<string, (float Foot, float Ball)> LegacyFootPlant = new Dictionary<string, (float Foot, float Ball)>
+        {
+            ["brega"] = (0.134f, 0.082f),
+        };
         // odo (owner must-fix 2026-12-02, "Odo sinks in Death01"): his round belly and short legs put most of him under the
         // floor when the shared clip lays him down (offline 85-88% of the mesh below it, old model and the 12-03 remodel alike).
         // kaelith, aelira, seraphine (2026-12-04): kit gowns. Lying in Death01 the stiff bell and the body sank 15-22% of the mesh
@@ -223,8 +237,8 @@ namespace Sigilbound.Core
         // holt (from #82, 2026-12-05): Holt (shipped model) lay under the floor in Death01.
         // odo (regenerated as a solid, 2026-12-05): his first real build (run 47550212306) sank him to the belly through the floor in
         // Death01 from frame 2 on (tear measure sunk 91-94); Defeat_Slump lay on the floor.
-        // stormbearer (regenerated from his card, 2026-12-05): offline sunk 63 in his lying clips (L241: added with the model).
-        // juno (regenerated from her card, 2026-12-05): offline sunk 43 in her lying clips with the built skirt (L241: added with the model).
+        // stormbearer (regenerated from his card, 2026-12-05): offline sunk 63 in his lying clips (L297: added with the model).
+        // juno (regenerated from her card, 2026-12-05): offline sunk 43 in her lying clips with the built skirt (L297: added with the model).
         // morwenna (2026-12-11): her head and chest went under the floor when Defeat_Slump laid her on her stomach (real build 48842626843).
         public static readonly HashSet<string> LegacyGroundClamp = new HashSet<string> { "morwenna", "maelis", "obrecht", "benedict", "marrow", "saskia", "lazlo", "aveline", "aurex", "wystan", "crusk", "odo", "kaelith", "aelira", "seraphine", "holt", "juno", "stormbearer" };
         // How far above the floor the clamp holds the lowest trunk, head or arm collider when a body is much wider than its colliders.

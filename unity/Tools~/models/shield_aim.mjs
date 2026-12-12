@@ -1,7 +1,7 @@
 // Which way should a forearm shield face? For angles from straight out of the back of the arm (0) toward the hero's front (90), over
 // the clips the hero REALLY plays (20 frames each): how many frames the held shaft passes through the shield's disc, how many the
 // shield lies flat like a tray (its face within 32 degrees of straight up or down), and how far it faces the enemy on average.
-//   node shield_aim.mjs HERO.glb CLIP [CLIP ...]        then wear_fix.mjs --shield DEG,0.75,0.015   (lesson L256; read only)
+//   node shield_aim.mjs HERO.glb CLIP [CLIP ...]        then wear_fix.mjs --shield DEG,0.75,0.015   (lesson L321; read only)
 // The disc is 31 cm, 12 cm off the forearm bone, 75 % down the forearm (Stormbearer); the clips come from ubc_anims.glb.
 import { loadAll } from "./solid_check.mjs";
 import { skin } from "./tear_check.mjs";

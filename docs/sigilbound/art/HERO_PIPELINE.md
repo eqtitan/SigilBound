@@ -273,7 +273,7 @@ Also required: `node tear_check.mjs HERO` is within its line, or the line is re-
 frames (L122, L137). The model stays under the 25k LOD0 triangle budget (MODEL_STANDARD).
 
 ### P2 Parts and attachments
-- A held shaft sits in a CLOSED hand: `fist_wrap.mjs` after accessory_attach, `fist_wrap.mjs FILE --check`, then look from below (L247).
+- A held shaft sits in a CLOSED hand: `fist_wrap.mjs` after accessory_attach, `fist_wrap.mjs FILE --check`, then look from below (L302).
 Checklist: separate parts where they move apart (weapon, shield, cape, hair, headwear). Shields sit on the outer
 forearm, centred, flat and facing out. Headwear and hair move together with the head (top + side views, L034). Nothing
 floats (model_audit gap ≤ 1 cm measured by ray, L097/L123), and no neutral_bone leftovers. Props are rigid on their bone
@@ -288,7 +288,7 @@ body, no torn skin, no floor sinking (L046/L125).
 ### P4 Materials and readability
 Checklist: albedo clean, with no baked lighting fighting the game light. No seam (seam criterion, P0), judged at the
 hero-page close-up. No generator-grey texels on any face a camera
-can see (L236). Metal reads as metal (mask maps). Hair fades at its edges (fine fade). Dark heroes read under the game
+can see (L292). Metal reads as metal (mask maps). Hair fades at its edges (fine fade). Dark heroes read under the game
 light by day and night (L104, NIGHT_LIGHTING.md). AO and normal maps are baked on the final mesh.
 
 ### P5 Actions

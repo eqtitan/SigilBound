@@ -1,4 +1,4 @@
-# arm_plates.py - arm stones repainted as plates (Obrecht, L271): Voronoi cells over the arm surface in rest-pose 3D, one torso-stone
+# arm_plates.py - arm stones repainted as plates (Obrecht, L329): Voronoi cells over the arm surface in rest-pose 3D, one torso-stone
 # tone per cell with light shading noise, dark cracks where two cells meet; baked into the arm faces' texels.
 # arm_plates.py ALB_IN ALB_OUT [cell_m crack_m seed ALB_ORIG]  (Obrecht: band-filled albedo in, 0.22 0.004 3, ALB_ORIG = the albedo before the band fill, for its lava lines)
 import sys, os, numpy as np

@@ -62,7 +62,7 @@ for (const clip of CLIPS || line) {
         if (d < best.d) best = { d, u, part: name(b) };
       }
     }
-    // the nearest body vertex however far: looking only 6 cm around called a club 18 cm deep "6.5 cm" (Odo's fall, L263)
+    // the nearest body vertex however far: looking only 6 cm around called a club 18 cm deep "6.5 cm" (Odo's fall, L307)
     if (near) for (let q = 0; q < prop.length; q += 2) {
       const v = prop[q]; let d = 0.04, b = -1;   // (20 cm)^2: further than that it is a gap between limbs, not flesh
       for (const c of body) { const x = P[v * 3] - P[c * 3], y = P[v * 3 + 1] - P[c * 3 + 1], z = P[v * 3 + 2] - P[c * 3 + 2], e = x * x + y * y + z * z; if (e < d) { d = e; b = c; } }

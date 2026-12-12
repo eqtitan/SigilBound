@@ -1,6 +1,6 @@
 """Morwenna's colours (free): one pale cool skin everywhere (the generator shaded her jaw, chest and arms orange, with grey-blue
 smudges by the hair), cool black for the brown in her hair and cloth. Only the body's two thirds of the atlas.
-    python morw_tone.py ALBEDO.jpg [dark|skin|glow OUT.png]   glow: the orb's violet only (nothing else on her card glows; L245)"""
+    python morw_tone.py ALBEDO.jpg [dark|skin|glow OUT.png]   glow: the orb's violet only (nothing else on her card glows; L301)"""
 import sys, numpy as np
 from PIL import Image
 f, what = sys.argv[1], sys.argv[2]; a = np.asarray(Image.open(f).convert("RGB")).astype(float); w = a.shape[1]; b = a[:, :w * 2 // 3]; L = b.mean(2, keepdims=True)

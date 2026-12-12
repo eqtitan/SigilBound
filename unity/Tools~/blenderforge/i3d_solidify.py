@@ -226,7 +226,7 @@ def nsum(c, e):   # per-vertex sum of neighbour colours and neighbour count over
     return s, np.bincount(e[:, 0], minlength=NV).astype(np.float64)
 # generator grey: the image-to-3D texture paints what it never saw a pale neutral grey. A vertex that is pale and
 # neutral while the painted surface round it (colours blurred over about 40 rings) is clearly coloured is treated as
-# unpainted and inpainted like a hole (L236). Real pale parts (steel, white hair) sit among pale neighbours and stay.
+# unpainted and inpainted like a hole (L292). Real pale parts (steel, white hair) sit among pale neighbours and stay.
 if "albedo" in hcol:
     c0 = hcol["albedo"][:, :3]; blur = c0.copy()
     for _ in range(40):   # about 15-20 cm of context: a pale patch 10 cm wide must still see the colour round it

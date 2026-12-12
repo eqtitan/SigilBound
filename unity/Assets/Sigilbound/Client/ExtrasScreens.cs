@@ -42,7 +42,7 @@ namespace Sigilbound.Client
                 bool locked = first >= G.S.cleared || first > hc;
                 bool isOpen = open == c && !locked;
                 var r = Row(ref y, isOpen ? 76 + Mathf.Max(48, Ui.Tap) : 60);
-                Ui.Panel(r, ChapterCard(Color.Lerp(Palette.Hex("#1a0a0a"), Palette.Panel, 0.4f), locked), Palette.Hex("#7a2a2a"));
+                Ui.Row(r, ChapterCard(Color.Lerp(Palette.Hex("#1a0a0a"), Palette.Panel, 0.4f), locked), Palette.Hex("#7a2a2a"));
                 int done = Mathf.Clamp(hc - first, 0, StagesPerChapter);
                 Ui.Text(new Rect(r.x + 14, r.y + 8, r.width - 60, 24), $"Hard {c + 1}. {Chapters[c]}", 16, locked ? Palette.Dim : Palette.Text, FontStyle.Bold);
                 Ui.Text(new Rect(r.x + 14, r.y + 32, r.width - 60, 20), $"Lv {Game.StageLevel(first) + Game.HardLvl}–{Game.StageLevel(first + 5) + Game.HardLvl} · {done}/{StagesPerChapter}", 12, Palette.Dim);
@@ -107,8 +107,12 @@ namespace Sigilbound.Client
                 {
                     int cost = Game.SkillUpCost(lv); int k = i;
                     string next = lv + 1 < 4 ? "+8% power" : s.Cooldown > 1 ? "−1 cooldown" : "mastery";
-                    if (Ui.Button(new Rect(r.x + 14, sy + 62, r.width - 28, tap), $"Upgrade · {cost} tome{(cost > 1 ? "s" : "")} · {next}", Ui.Kind.Secondary, 12, G.CanSkillUp(h, i)))
+                    // A featured Hunt hero with Hunt Tomes (stage R4): half the row upgrades with one Hunt Tome, whatever the level.
+                    int ht = G.HuntTomesFor(h); float uw = ht > 0 ? (r.width - 28 - 8) / 2 : r.width - 28;
+                    if (Ui.Button(new Rect(r.x + 14, sy + 62, uw, tap), ht > 0 ? $"{cost} tome{(cost > 1 ? "s" : "")} · {next}" : $"Upgrade · {cost} tome{(cost > 1 ? "s" : "")} · {next}", Ui.Kind.Secondary, 12, G.CanSkillUp(h, i)))
                     { if (G.SkillUp(h, k)) { Save(); Sound.I?.Play("buff"); Toast($"{s.Name} → Lv {lv + 2}"); } }
+                    if (ht > 0 && Ui.Button(new Rect(r.x + 14 + uw + 8, sy + 62, uw, tap), Loc.F("hunt.tome.button", "1 Hunt Tome ({n} left)", ("n", ht)), Ui.Kind.Primary, 12, G.CanSkillUpWithHuntTome(h, i)))
+                    { if (G.SkillUpWithHuntTome(h, k)) { Save(); Sound.I?.Play("buff"); Toast(Loc.F("hunt.tome.toast", "{skill} → Lv {lv} (Hunt Tome)", ("skill", s.Name), ("lv", lv + 2))); } }
                 }
                 else Ui.Text(new Rect(r.x + 14, sy + 62, r.width - 28, tap), "Mastered", 12, Palette.Gold, FontStyle.Bold);
             }
@@ -148,7 +152,7 @@ namespace Sigilbound.Client
         int AllQuestsReady => DailyReadyCount() + PeriodQuestsReady;
 
         // One quest row: name and detail, a bar, "progress · reward", and the button (enabled only when ready).
-        bool QuestRow(ref float y, float rh, string name, string detail, long v, long goal, Reward rw, bool claimed, bool ready, string lockText)
+        bool QuestRow(ref float y, float rh, string name, string detail, long v, long goal, Reward rw, bool claimed, bool ready, string lockText, bool detailLine = false)
         {
             string reward = rw.ToString(), rewardShort = RewardShort(rw); // "20k gold, 2 Mystic, 1 Tome" when the full words would be cut
             float tap = Mathf.Max(44, Ui.Tap);
@@ -159,8 +163,20 @@ namespace Sigilbound.Client
             var inner = Skin.Tex("card_small") != null ? Ui.ToRect(UiLayout.FrameInner(Ui.ToBox(r), Skin.Border9("card_small"), 0.3f)) : new Rect(r.x + 8, r.y, r.width - 16, r.height);
             // Text starts clear of the frame's corner ornament (the real-build shots of run 46780181726 had the first letters on it).
             float bw = 84, bx = inner.xMax - bw, tx = Mathf.Max(inner.x + 6, r.x + 22), tw = bx - 8 - tx, ty = r.center.y - 24;
-            string title = string.IsNullOrEmpty(detail) ? $"<b>{name}</b>" : $"<b>{name}</b> · {Ui.ColorTag(detail, Palette.Dim)}";
-            Ui.Text(new Rect(tx, ty, tw, 18), title, 12, locked ? Palette.Dim : Palette.Text);
+            // detailLine (achievements): the name on its own line and the description under it (UI batch 2: "Title · description"
+            // was cut at every shape; A6, O7). The row is DetailLineExtra taller, so the bar and reward keep their spacing.
+            if (detailLine && !string.IsNullOrEmpty(detail))
+            {
+                ty = r.center.y - 24 - DetailLineExtra / 2;
+                Ui.Text(new Rect(tx, ty, tw, 18), $"<b>{name}</b>", 12, locked ? Palette.Dim : Palette.Text);
+                ty += DetailLineExtra;
+                Ui.Text(new Rect(tx, ty, tw, 18), detail, 12, Palette.Dim);
+            }
+            else
+            {
+                string title = string.IsNullOrEmpty(detail) ? $"<b>{name}</b>" : $"<b>{name}</b> · {Ui.ColorTag(detail, Palette.Dim)}";
+                Ui.Text(new Rect(tx, ty, tw, 18), title, 12, locked ? Palette.Dim : Palette.Text);
+            }
             Ui.Bar(new Rect(tx, ty + 21, tw, 5), goal > 0 ? Mathf.Min(1f, v / (float)goal) : 0, Palette.Gold);
             long shown = System.Math.Min(v, goal);
             string prog = goal >= 10000 ? $"{Ui.Fmt(shown)}/{Ui.Fmt(goal)}" : $"{shown}/{goal}";
@@ -215,14 +231,14 @@ namespace Sigilbound.Client
                 {
                     int p = G.QuestProgress(q.Id); bool claimed = G.QuestClaimed(q.Id), done = p >= q.Goal;
                     if (QuestRow(ref y, rh, q.Name, null, p, q.Goal, q.Reward, claimed, done && !claimed, null))
-                    { var rw = G.ClaimQuest(q.Id); if (rw != null) { Save(); Sound.I?.Play("coin"); RewardToast("Quest complete: " + rw, rw, _questRowBtn); } }
+                    { var rw = G.ClaimQuest(q.Id); if (rw != null) { Save(); Sound.I?.Play(UiAudio.RewardS); RewardToast("Quest complete: " + rw, rw, _questRowBtn); } }
                 }
             else
                 foreach (var q in Retention.Of(_questsTab == 1 ? Period.Weekly : Period.Monthly).OrderBy(q => q.Counter == PeriodCounter.All ? 0 : 1))
                 {
                     string lockText = G.PeriodUnlocked(q) ? null : Words.Unlock(Game.StageLabel(q.UnlockStage - 1));
                     if (QuestRow(ref y, rh, q.Name, null, G.PeriodProgress(q), G.PeriodGoal(q), q.Reward, G.PeriodClaimed(q), G.PeriodReady(q), lockText))
-                    { var rw = G.ClaimPeriod(q.Id); if (rw != null) { Save(); Sound.I?.Play("coin"); RewardToast($"{q.Name}: {rw}", rw, _questRowBtn); } }
+                    { var rw = G.ClaimPeriod(q.Id); if (rw != null) { Save(); Sound.I?.Play(UiAudio.RewardM); RewardToast($"{q.Name}: {rw}", rw, _questRowBtn); } }
                 }
             Scroller.End();
         }
@@ -232,7 +248,7 @@ namespace Sigilbound.Client
         void DrawAchievements(Rect area)
         {
             float tap = Mathf.Max(44, Ui.Tap);
-            float rh = Mathf.Max(64, tap + 12);
+            float rh = Mathf.Max(64, tap + 12) + DetailLineExtra;   // the description has its own line
             float content = 60 + tap + 28 + Game.Achievements.Length * (rh + 6) + 20;
             _scroll = Scroller.Begin(area, _scroll, content);
             float y = 8;
@@ -242,18 +258,20 @@ namespace Sigilbound.Client
             y += 28;
             foreach (var a in Game.Achievements)
             {
-                if (QuestRow(ref y, rh, a.Name, a.Desc, G.AchProgress(a), a.Goal, a.Reward, G.AchClaimed(a), G.AchReady(a), null))
-                { var rw = G.ClaimAch(a.Id); if (rw != null) { Save(); Sound.I?.Play("coin"); RewardToast($"{a.Name}: {rw}", rw, _questRowBtn); } }
+                if (QuestRow(ref y, rh, a.Name, a.Desc, G.AchProgress(a), a.Goal, a.Reward, G.AchClaimed(a), G.AchReady(a), null, true))
+                { var rw = G.ClaimAch(a.Id); if (rw != null) { Save(); Sound.I?.Play(UiAudio.RewardM); RewardToast($"{a.Name}: {rw}", rw, _questRowBtn); } }
             }
             Scroller.End();
         }
 
+        const float DetailLineExtra = 16;
         float AchievementsCard(float y) { AchievementsCard(Row(ref y, 58)); return y; }
         void AchievementsCard(Rect r)
         {
             Ui.Card(r);
             Ui.Text(new Rect(r.x + 14, r.y + 6, r.width - 80, 24), "Achievements", 16, Palette.TrimHi, FontStyle.Bold, TextAnchor.MiddleLeft, false, true);
-            Ui.Text(new Rect(r.x + 14, r.y + 30, r.width - 80, 20), $"{Game.Achievements.Count(G.AchClaimed)}/{Game.Achievements.Length} claimed · rewards for milestones", 11, Palette.Dim);
+            string got = $"{Game.Achievements.Count(G.AchClaimed)}/{Game.Achievements.Length} claimed";   // the short form when the card is narrow (A6)
+            Ui.Text(new Rect(r.x + 14, r.y + 30, r.width - 80, 20), FirstFit(r.width - 80, 11, got + " · rewards for milestones", got), 11, Palette.Dim);
             Icons.Draw(new Rect(r.xMax - 32, r.center.y - 8, 16, 16), Icon.Next, Palette.Dim);
             Ui.Badge(new Vector2(r.xMax - 52, r.center.y), G.AchReadyCount); // the one red "something to collect" badge
             if (Ui.Button(r, "", Ui.Kind.Ghost)) { _scroll = Vector2.zero; Go(ScreenId.Achievements); }
@@ -278,11 +296,13 @@ namespace Sigilbound.Client
                 {
                     var t = list[i]; bool known = owned.Contains(t.Id);
                     var r = new Rect(Pad + (i % 4) * (cell + 8), y + (i / 4) * (cell + 8), cell, cell);
-                    Ui.Panel(r, known ? Palette.Panel2 : Palette.Well, known ? Palette.Rarity(t.Rarity) : Palette.Line, 10);
-                    if (known) Ui.Round(new Rect(r.x + 8, r.y + 8, 6, r.height - 34), Palette.Element(t.Element), null, 3);
+                    Ui.Row(r, known ? Palette.Panel2 : Palette.Well, known ? Palette.Rarity(t.Rarity) : Palette.Line);
+                    // Everything inside the painted frame's content rect (UI_STYLE_GUIDE 2: text never on a border).
+                    var ci = Ui.CardInner(r);
+                    if (known) Ui.Round(new Rect(ci.x + 2, ci.y + 2, 6, ci.height - 26), Palette.Element(t.Element), null, 3);
                     // Undiscovered: a dark silhouette mark instead of the name.
-                    Ui.Text(new Rect(r.x, r.y + 4, r.width, r.height - 28), known ? t.ShortName.Substring(0, 1) : "?", known ? 28 : 30, known ? Palette.Text : Palette.ButtonHi, FontStyle.Bold, TextAnchor.MiddleCenter);
-                    Ui.Text(new Rect(r.x + 2, r.yMax - 24, r.width - 4, 20), known ? t.ShortName : "???", 11, known ? Palette.Text : Palette.Dim, FontStyle.Normal, TextAnchor.MiddleCenter);
+                    Ui.Text(new Rect(ci.x, ci.y, ci.width, ci.height - 20), known ? t.ShortName.Substring(0, 1) : "?", known ? 28 : 30, known ? Palette.Text : Palette.ButtonHi, FontStyle.Bold, TextAnchor.MiddleCenter);
+                    Ui.Text(new Rect(ci.x, ci.yMax - 20, ci.width, 20), known ? t.ShortName : "???", 11, known ? Palette.Text : Palette.Dim, FontStyle.Normal, TextAnchor.MiddleCenter);
                     if (Ui.Button(r, "", Ui.Kind.Ghost)) CodexPopup(t, known);
                 }
                 y += Mathf.Ceil(list.Count / 4f) * (cell + 8) + 4;

@@ -105,6 +105,9 @@ Shader "Sigilbound/CharacterPainted"
             // Night edge glow (Client/NightLights, step 151): extra element-colour rim all round the silhouette at night.
             // 0 by day, so day battles look the same.
             float _SigilNightRim;
+            // Dark heroes in every light (Core/BattleLight, Client/Arena): a key-side edge light by mood (0 at night and on the
+            // Titan) and a lift of the darkest albedo toward a readable charcoal, hue kept (0 = off, as before).
+            float _SigilEdge; float _SigilLift;
             // Night metal (owner must-fix 2026-12-02: Ulfgar's blade turned white at night): 1 on night stops (Client/NightLights),
             // 0 by day and when never set. The metal terms below are a fixed warm studio light; at night they become a faint
             // moonlit blue, or steel glares white against a dark scene.
@@ -112,6 +115,11 @@ Shader "Sigilbound/CharacterPainted"
             // Smoke-tour A/B only (ShotsMode MapsTour): 1 draws the pre-step-154 look (the mesh's constant tangent, no AO map)
             // so one build shoots matched before/after frames. 0 in play: Shader.SetGlobalFloat is never called outside the tour.
             float _SigilPre154;
+            // Smoke-tour debug view only (ShotsMode DebugViews, Morwenna's arm notch, L328): set per renderer by a
+            // MaterialPropertyBlock for a few shots and put back to 0 after them; never set in play. 0 = normal look,
+            // 1 = albedo only (before the dark lift), 2 = N.L only, 3 = final minus the rim, night-rim and edge terms,
+            // 4 = flat magenta (which pixels this material draws at all). A uniform branch: no per-pixel divergence.
+            float _SigilDebugView;
 
             struct Attributes
             {
@@ -182,6 +190,14 @@ Shader "Sigilbound/CharacterPainted"
                     base.rgb = pow(((s + g) * 0.5 + float3(0.180, 0.122, 0.2)) * 0.5, 2.2);
                 }
                 float3 albedo = base.rgb * _Tint.rgb;
+                float3 albedoRaw = albedo;   // debug view 1
+                if (_Hollow < 0.5)
+                {   // midtone lift: only albedo darker than 0.25 luma rises (BattleLight.Lifted)
+                    float lum = max(dot(albedo, float3(0.2126, 0.7152, 0.0722)), 1e-4);
+                    float lt = lum + _SigilLift * saturate(1.0 - lum / 0.25) * 0.25;
+                    float ls = min(lt / lum, 3.0);
+                    albedo = albedo * ls + (lt - lum * ls);
+                }
                 float metal = mask.r * _Metallic;
                 float smooth = mask.a * _Smoothness;
                 float ao = lerp(1.0, mask.g * lerp(SAMPLE_TEXTURE2D(_OcclusionMap, sampler_OcclusionMap, i.uv).r, 1.0, _SigilPre154), _OcclusionStrength);
@@ -229,11 +245,21 @@ Shader "Sigilbound/CharacterPainted"
                 float nv = saturate(dot(n, v));
                 col += albedo * _Sheen * (1.0 - metal) * pow(1.0 - nv, 3.0) * 0.6 * light.color;
                 float rim = smoothstep(0.5, 0.95, 1.0 - nv) * (0.45 + 0.55 * saturate(n.y + 0.4));
-                col += _RimColor.rgb * _Rim * rim;
-                col += _RimColor.rgb * (_SigilNightRim * smoothstep(0.3, 0.9, 1.0 - nv));
+                float3 rimTerms = _RimColor.rgb * _Rim * rim;
+                rimTerms += _RimColor.rgb * (_SigilNightRim * smoothstep(0.3, 0.9, 1.0 - nv));
+                // key-side edge light: the sun's colour on the lit edge of the silhouette, added so it shows on black cloth
+                rimTerms += light.color * (_SigilEdge * 0.6 * smoothstep(0.45, 0.95, 1.0 - nv) * saturate(dot(n, light.direction) + 0.35));
+                col += rimTerms;
 
                 col += _GlowColor.rgb * mask.b;
                 col += _RidgeColor.rgb * mask.r;   // the Titan's crystal ridges (black on every other hero: their mask R is 0)
+                if (_SigilDebugView > 0.5)   // smoke-tour debug views (see _SigilDebugView above), unlit and unfogged
+                {
+                    if (_SigilDebugView < 1.5) return half4(albedoRaw, 1.0);
+                    if (_SigilDebugView < 2.5) return half4(saturate(ndl).xxx, 1.0);
+                    if (_SigilDebugView < 3.5) return half4(col - rimTerms, 1.0);
+                    return half4(1.0, 0.0, 1.0, 1.0);
+                }
                 col = MixFog(col, i.fogFactor);
                 return half4(col, 1.0);
             }

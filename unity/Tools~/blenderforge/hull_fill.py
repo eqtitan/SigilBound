@@ -1,4 +1,4 @@
-# hull_fill.py - Obrecht's hollow shoulder and arm stones (L269): per arm bone, vertices deeper than D0 inside the convex hull of that bone's vertices
+# hull_fill.py - Obrecht's hollow shoulder and arm stones (L328): per arm bone, vertices deeper than D0 inside the convex hull of that bone's vertices
 # are pushed out toward the nearest hull plane by ALPHA of the excess depth; the push is smoothed over neighbours, normals
 # recomputed where moved. hull_fill.py SRC.glb OUT.glb ALPHA D0 [bones]  (Obrecht: two passes, 1.0 0.005 then 1.0 0.0, bones clavicle_l,clavicle_r,upperarm_l,upperarm_r)
 import sys, numpy as np

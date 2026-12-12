@@ -65,7 +65,7 @@ static class HeroPipelineTests
         check(Problems(Header + Row("a", "P3", "PASS,PASS,-,-,-,-", "GO"), new[] { "a" }).Any(p => p.Contains("owner GO before every phase passed")), "pipeline: the owner rules on the final step only");
         check(Problems(Header + Row("a", "P1", none, "-", "sent back"), new[] { "a" }).Any(p => p.Contains("sent_back must read")), "pipeline: a sent_back cell names its route");
 
-        // a reverse copy (solid_fill's two-sided faces) is the same surface for the tear measure: measured once (L236)
+        // a reverse copy (solid_fill's two-sided faces) is the same surface for the tear measure: measured once (L292)
         {
             var quad = new float[] { 0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0 };
             var tris = new[] { 0, 1, 2, 0, 2, 3, 4, 6, 5, 4, 7, 6 };
@@ -91,7 +91,7 @@ static class HeroPipelineTests
         if (!File.Exists(csvPath)) return;
         var models = Directory.GetFiles(Path.Combine(root, "Tools~", "models", "heroes_hd"), "SB_Hero_*_HD.glb")
             .Select(f => Path.GetFileNameWithoutExtension(f).Substring(8).Replace("_HD", "")).Where(id => id != "titan").ToList();
-        // L262: a vertex with a zero normal is a NaN pixel in the game, and bloom spreads it over the whole screen (run 48789698700)
+        // L325: a vertex with a zero normal is a NaN pixel in the game, and bloom spreads it over the whole screen (run 48789698700)
         var dark = models.Select(id => (id, n: ZeroNormals(File.ReadAllBytes(Path.Combine(root, "Tools~", "models", "heroes_hd", "SB_Hero_" + id + "_HD.glb"))))).Where(x => x.n != 0).ToList();
         check(dark.Count == 0, "pipeline: every vertex of every hero model has a normal" + (dark.Count > 0 ? " - " + string.Join(", ", dark.Select(x => x.id + " " + (x.n < 0 ? "unread" : x.n + " without"))) : ""));
         // Core/Rig/FallPose.cs: each bone it turns is in that hero's model (Morwenna's crown bone is added by own_bone.py: a rebuild without

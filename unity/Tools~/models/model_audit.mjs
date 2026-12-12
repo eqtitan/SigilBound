@@ -99,7 +99,7 @@ for (const f of fs.readdirSync(DIR).filter((n) => /^SB_Hero_[a-z]+_HD\.glb$/.tes
   };
   const fails = [], notes = [];
   let floating = 0, blendedProps = 0;
-  // flipped vertex normals (L270): a corner whose normal is more than 100 degrees from its triangle's facing is lit from
+  // flipped vertex normals (L311): a corner whose normal is more than 100 degrees from its triangle's facing is lit from
   // behind in the game (black patch) and invisible in the face-shaded offline renders. A warning for now (owner/lead
   // 2026-12-11) until the roster queue is worked; normal_fix.py --check lists where, --fix turns them.
   const Nrm = prim.getAttribute("NORMAL");
@@ -114,7 +114,7 @@ for (const f of fs.readdirSync(DIR).filter((n) => /^SB_Hero_[a-z]+_HD\.glb$/.tes
     }
     if (flipped) notes.push(`WARN flipped normals ${flipped} corners`);
   }
-  // black-only triangles (L269): every sample of the triangle's UV footprint is pure black in the albedo, so a pose that
+  // black-only triangles (L328): every sample of the triangle's UV footprint is pure black in the albedo, so a pose that
   // turns it to the camera draws a black shard (Obrecht's shoulder). Warning only: eyes, pupils, hair and boots are black by
   // design. black_fill.py --check lists where (and how many sit on a painted surface); --fix fills them from neighbours.
   const alb = loadAlbedo(id, DIR), UVa = prim.getAttribute("TEXCOORD_0");

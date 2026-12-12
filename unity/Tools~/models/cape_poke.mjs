@@ -1,6 +1,6 @@
 // How far does the arm or shoulder armour come through the fixed top of a cape? For every clip (20 frames) both are put in the chest's
 // (spine_03) frame, the cape's top strip becomes a height field there, and the deepest body point BEHIND it is reported, with its place.
-// Springs are not simulated: only the strip above MINY metres is judged, which the game holds to the chest (lesson L259; read only).
+// Springs are not simulated: only the strip above MINY metres is judged, which the game holds to the chest (lesson L324; read only).
 //   node cape_poke.mjs HERO.glb MINY CLIP [CLIP ...]      cape = accessory atlas half (u > 0.667) on spine_03, clavicles and sb_2x chains
 import { loadAll } from "./solid_check.mjs";
 import { skin } from "./tear_check.mjs";

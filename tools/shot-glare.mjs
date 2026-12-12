@@ -1,4 +1,4 @@
-// Smoke gate (L262): a hero clip frame that is mostly glare means a broken pixel (a vertex without a normal becomes
+// Smoke gate (L325): a hero clip frame that is mostly glare means a broken pixel (a vertex without a normal becomes
 // not-a-number in the shader) spread over the screen by bloom. Run 48789698700 passed with all 192 of Stormbearer's frames white.
 // Only the clip pass is judged (files named *-clip-*): a hero on the plain dark stage has a mean brightness of at most about 55
 // of 255, the broken frames at least 100. Battle beats are left out: a real ultimate's flash reaches 152.

@@ -56,7 +56,7 @@ cp "$W/paint/SB_Hero_odo_HD_albedo.jpg" "$W/final/"
 # his own fingers closed round the club (the game's HandGrip moves nothing on a hand skinned to one bone) and the handle
 # narrowed to fit them; mud flecks from his card (run 47978874580)
 node fist_wrap.mjs "$W/final/SB_Hero_odo_HD.glb" "$W/final/SB_Hero_odo_HD.glb" --stretch 1.65 --shaft 0.036 --half 0.037 | tail -1
-# (trunk_weights.mjs is no longer run: the "soften" step in i3d_rig spreads the belly weights, L261)
+# (trunk_weights.mjs is no longer run: the "soften" step in i3d_rig spreads the belly weights, L306)
 # both thumbs came pale against tan hands
 node skin_tone.mjs "$W/final/SB_Hero_odo_HD.glb" "$W/final/SB_Hero_odo_HD_albedo.jpg" "$W/final/SB_Hero_odo_HD_albedo.jpg" --bones hand_l,hand_r --pale 0.8 --spot 0 | tail -1
 node mud_paint.mjs "$W/final/SB_Hero_odo_HD.glb" "$W/final/SB_Hero_odo_HD_albedo.jpg" "$W/final/SB_Hero_odo_HD_albedo.jpg" "$P/odo_mud.json"
