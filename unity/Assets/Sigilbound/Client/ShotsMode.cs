@@ -1812,15 +1812,9 @@ namespace Sigilbound.Client
                 foreach (var mt in smr.sharedMaterials)
                     if (mt != null && mt.HasProperty("_BaseMap") && mt.GetTexture("_BaseMap") is Texture2D bt)
                         ShotLog($"SBTEX {id} {side} {mt.name} albedo={bt.name} {bt.width}x{bt.height} format={bt.format} mips={bt.mipmapCount} filter={bt.filterMode} aniso={bt.anisoLevel}");
-            // UI/Default is always in the build (the UI draws with it); URP/Unlit and Unlit/Texture are stripped (build 48898616124)
-            var unlit = Shader.Find("UI/Default") ?? Shader.Find("Universal Render Pipeline/Unlit");
-            ShotLog($"SBTEX {id} {side} albedo shader={(unlit != null ? unlit.name : "none")}");
+            // URP/Unlit and Unlit/Texture are stripped from the build, and UI/Default writes no depth (far side draws over near): no unlit A/B (builds 48898616124, 48904204386)
             var variants = new (string tag, System.Func<Material, Material> make)[]
             {
-                // the shipped (ETC2-decoded) albedo with no lighting at all: an oval here is in the compressed texture or its mips
-                ("albedo", mt => { if (unlit == null) return new Material(mt); var u = new Material(unlit); var t = mt.GetTexture("_BaseMap");
-                    if (u.HasProperty("_MainTex")) u.SetTexture("_MainTex", t); if (u.HasProperty("_BaseMap")) u.SetTexture("_BaseMap", t);
-                    if (u.HasProperty("_Color")) u.SetColor("_Color", Color.white); return u; }),
                 // the AO map alone off (mask kept, so the glow channel stays as it is; "-nomask" flooded the hero with glow)
                 ("noao", mt => { var c = new Material(mt); if (c.HasProperty("_OcclusionStrength")) c.SetFloat("_OcclusionStrength", 0f);
                     if (c.HasProperty("_OcclusionMap")) c.SetTexture("_OcclusionMap", Texture2D.whiteTexture); return c; }),
@@ -1838,6 +1832,16 @@ namespace Sigilbound.Client
                 yield return ShotCrop($"clip-{id}-{side}-{clip}-{k}-{tag}");
                 foreach (var (r, m) in keep) { foreach (var mt in r.sharedMaterials) if (mt != null) Destroy(mt); r.sharedMaterials = m; }
             }
+            // "-mip0": every map of the hero sampled at its top mip only (mipMapBias -16, restored after). A hole this clears is
+            // mip bleed at UV-island edges (pad/dilate the islands); the offline box-filtered mip 3/4 render did not show it (build 48904204386)
+            var texs = new System.Collections.Generic.List<(Texture t, float bias)>();
+            foreach (var r in root.GetComponentsInChildren<Renderer>())
+                foreach (var mt in r.sharedMaterials)
+                    if (mt != null) foreach (var pn in mt.GetTexturePropertyNames()) { var t = mt.GetTexture(pn); if (t != null && !texs.Any(x => x.t == t)) texs.Add((t, t.mipMapBias)); }
+            foreach (var (t, _) in texs) t.mipMapBias = -16f;
+            m_Pose(v, clip, k); yield return null; m_Pose(v, clip, k);
+            yield return ShotCrop($"clip-{id}-{side}-{clip}-{k}-mip0");
+            foreach (var (t, bias) in texs) t.mipMapBias = bias;
             // self-shadow split (L269): "-noshadow-recv" still casts but receives none; "-noshadow" neither casts nor receives.
             // A patch that clears with receive off is the hero's own shadow: fix bias / normal bias / its shadow settings, not the model.
             var sun = Arena.Sun; var urpA = UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline as UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset;
