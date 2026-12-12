@@ -37,6 +37,19 @@ namespace Sigilbound.Core
         // above GravityFull (standing, running), smoothstep between, eased over about 0.12 s. Full gravity in a kneel draped capes
         // into the legs, and wide leg colliders to stop that tented them (L238). 0 = gravity always (as before).
         public float GravityFrom = 0f, GravityFull = 0f;
+        // > 0 (with GravityFrom/GravityFull): a fifth of Gravity comes back once the chain root is at or below this height (the hero lies), and
+        // fades to none over the next GravityLieFade metres, so a lying hero's cape settles onto his back instead of standing off
+        // it as a board. Pick it between the highest lying root (add the ground clamp's lift, up to ~20 cm) and the lowest kneel.
+        public float GravityLie = 0f;
+        // 0-1: the share of the clip's own turning (the yaw of the chain's bone) that the cloth follows at once. For heroes who spin in
+        // a strike: at 0 a cape cannot keep up with 30-50 degrees a step and the body cuts through it. Lower = more trail.
+        public float SpinCarry = 0f;
+        // Full gravity slid the outer strands off both sides of the legs and the sheet between them cut through the thighs; a fifth
+        // lays it over the back and legs (Stormbearer and Ulfgar, Defeat_Slump, 2026-12-10).
+        public const float GravityLieFade = 0.15f, GravityLieShare = 0.2f;
+        // 0-1: how much a joint that touches the floor holds its place there (friction). 0 = a frictionless floor, as before; a heavy
+        // end (a flail's ball) never came to rest on it and crept around the hand of a lying hero (Bastian, 2026-12-11).
+        public float FloorGrip = 0f;
         // > 0: a downward pull (as Gravity) that comes on only when the chain's first bone points UP in the clip: nothing at or below
         // level, all of it from LieGravityFull degrees, smoothstep between. A tail points down or back in every standing, running, kneeling and
         // face-up pose and points up only when the hero lies face down, where it stood in the air like a periscope (Defeat_Slump).

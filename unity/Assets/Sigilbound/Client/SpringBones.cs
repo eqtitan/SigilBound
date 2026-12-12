@@ -22,7 +22,7 @@ namespace Sigilbound.Client
         sealed class Group
         {
             public ChainKind Kind; public SpringSolver Solver;
-            public Transform[] Joints, Anchors; public SQuat[] ARot; public SVec[] APos;
+            public Transform[] Joints, Anchors, Tails; public int[] ChainStart; public string[] ChainName; public SQuat[] ARot; public SVec[] APos;
             public int[] Shape; public float[] R;          // body shapes this kind collides with (radius override or <= 0)
             public Transform[,] Extra; public float[] ExtraR; // optional foot capsules / hip sphere (SpringRig.FootR, HipR)
             public SCapsule[] Caps; public bool Ground;
@@ -46,6 +46,10 @@ namespace Sigilbound.Client
         // Fixed solver steps run since Init, all kinds summed (0 while kinematic): the screenshot tour's proof that a cape
         // really simulated between two frames (ShotsMode SBCAPE lines).
         public long StepsRun { get; private set; }
+        // Screenshot tour diagnosis (SBSPRING, GEAR_PHYSICS.md 7): while set, every chain is drawn at its animated rest (the clip
+        // alone, no swing, no colliders) - the solver keeps running underneath, so clearing it resumes the same motion.
+        public bool Frozen { get; set; }
+        float _lastDt;
         public static System.Func<bool> LowQuality = () => Quality.I != null && Quality.I.Tier == 0;
 
         // Lowest world height of the simulated chain nodes, tips included; the roots (sb_<k>_0) ride on the body, which
@@ -112,12 +116,14 @@ namespace Sigilbound.Client
 
         Group MakeGroup(Transform model, string heroId, ChainKind kind, List<List<Transform>> chains, SpringRig rigOverride = null)
         {
+            var tails = new List<Transform>(); var cstart = new List<int>(); var cname = new List<string>();
             var joints = new List<Transform>(); var parent = new List<int>(); var anchorIdx = new List<int>(); var anchors = new List<Transform>();
             var lpos = new List<SVec>(); var lrot = new List<SQuat>(); var axis = new List<SVec>();
             foreach (var bones in chains)
                 for (int s = 0; s < bones.Count - 1; s++) // the last node is the tip
                 {
-                    var t = bones[s];
+                    var t = bones[s]; tails.Add(bones[s + 1]);
+                    if (s == 0) { cstart.Add(joints.Count); cname.Add(t.name.Substring(0, t.name.LastIndexOf('_'))); }
                     if (s == 0)
                     {
                         int ai = anchors.IndexOf(t.parent); if (ai < 0) { anchors.Add(t.parent); ai = anchors.Count - 1; }
@@ -127,7 +133,7 @@ namespace Sigilbound.Client
                     joints.Add(t); lpos.Add(V(t.localPosition)); lrot.Add(Q(t.localRotation)); axis.Add(V(bones[s + 1].localPosition));
                 }
             var rig = rigOverride ?? SpringRigs.Of(heroId, kind);
-            var g = new Group { Kind = kind, Joints = joints.ToArray(), Anchors = anchors.ToArray() };
+            var g = new Group { Kind = kind, Joints = joints.ToArray(), Anchors = anchors.ToArray(), Tails = tails.ToArray(), ChainStart = cstart.ToArray(), ChainName = cname.ToArray() };
             g.Solver = new SpringSolver(parent.ToArray(), anchorIdx.ToArray(), lpos.ToArray(), lrot.ToArray(), axis.ToArray(), rig);
             g.ARot = new SQuat[g.Anchors.Length]; g.APos = new SVec[g.Anchors.Length];
             var mask = rig.Mask != 0 ? (BodyGroup)rig.Mask : ChainKinds.Mask(kind);
@@ -176,7 +182,7 @@ namespace Sigilbound.Client
             SQuat cr = SQuat.Identity; SVec ct = default;
             bool carry = _haveLast && Mathf.Abs(sc - _lastScale) < 1e-4f;
             if (carry) { cr = Q(inv * _lastRot); ct = V(inv * (_lastPos - _space.position) / sc); }
-            _lastPos = _space.position; _lastRot = _space.rotation; _lastScale = sc; _haveLast = true;
+            _lastPos = _space.position; _lastRot = _space.rotation; _lastScale = sc; _haveLast = true; _lastDt = Time.deltaTime;
             foreach (var g in _groups)
             {
                 for (int i = 0; i < g.Anchors.Length; i++)
@@ -195,8 +201,41 @@ namespace Sigilbound.Client
                 if (g.Ground) g.Caps[n++] = ChainKinds.Ground();
                 if (carry && !Kinematic) g.Solver.Carry(cr, ct);
                 StepsRun += g.Solver.Update(Time.deltaTime, g.ARot, g.APos, g.Caps, n, Kinematic);
-                for (int i = 0; i < g.Joints.Length; i++) g.Joints[i].localRotation = U(g.Solver.Local[i]);
+                for (int i = 0; i < g.Joints.Length; i++) g.Joints[i].localRotation = U(Frozen ? g.Solver.Rest(i) : g.Solver.Local[i]);
             }
+        }
+
+        // One SBSPRING line per chain for the screenshot tour (the spring chains are the one thing the game runs that the offline
+        // previews' frames did not predict): bend = the largest angle of one joint from its rest bend; off = the largest angle of
+        // a bone from where the clip alone puts it (bends added up the chain); stretch = the largest bone length over its rest
+        // length (the solver only turns bones, so anything but 1.000 is a bug elsewhere); hit = joints pushed out of the body /
+        // the floor / held at the swing limit in the last step; steps and dt of the last frame; gf = upright-gravity factor.
+        public IEnumerable<string> ChainReport()
+        {
+            var ci = System.Globalization.CultureInfo.InvariantCulture;
+            foreach (var g in _groups)
+                for (int c = 0; c < g.ChainStart.Length; c++)
+                {
+                    int a = g.ChainStart[c], b = c + 1 < g.ChainStart.Length ? g.ChainStart[c + 1] : g.Joints.Length;
+                    float bend = 0f, off = 0f, stretch = 0f; int bendAt = a, offAt = a, body = 0, ground = 0, clamp = 0;
+                    Quaternion sim = Quaternion.identity, rest = Quaternion.identity;
+                    for (int i = a; i < b; i++)
+                    {
+                        var l = U(g.Solver.Local[i]); var r = U(g.Solver.Rest(i));
+                        float d = Quaternion.Angle(l, r); if (d > bend) { bend = d; bendAt = i; }
+                        sim = sim * l; rest = rest * r;
+                        float o = Quaternion.Angle(sim, rest); if (o > off) { off = o; offAt = i; }
+                        var ax = g.Solver.Axis(i); float restLen = new Vector3(ax.X, ax.Y, ax.Z).magnitude * g.Joints[i].lossyScale.x;
+                        if (restLen > 1e-6f && g.Tails[i] != null) stretch = Mathf.Max(stretch, Vector3.Distance(g.Joints[i].position, g.Tails[i].position) / restLen);
+                        var h = g.Solver.Hit[i];
+                        if ((h & SpringSolver.HitBody) != 0) body++;
+                        if ((h & SpringSolver.HitGround) != 0) ground++;
+                        if ((h & SpringSolver.HitClamp) != 0) clamp++;
+                    }
+                    yield return string.Format(ci, "chain={0} kind={1} joints={2} bend={3:0.0}@{4} off={5:0.0}@{6} stretch={7:0.000} hit=body:{8},ground:{9},clamp:{10} steps={11} dt={12:0.0000} gf={13:0.00} frozen={14}",
+                        g.ChainName[c], g.Kind, b - a, bend, g.Joints[bendAt].name, off, g.Joints[offAt].name, stretch, body, ground, clamp,
+                        g.Solver.StepsTaken, _lastDt, g.Solver.GravityFactor, Frozen ? "true" : "false");
+                }
         }
 
         // Deterministic choice of who drops to kinematic: instances in enable order fill the budget first.

@@ -197,6 +197,51 @@ export function poseWorld(h, name, u) {
   return world;
 }
 
+// world matrices for a crossfade (HumanoidRig's mixer): layers [{ name, u, w }], each node's local pose the weighted
+// blend of the layers' samples (rotations sign-aligned and normalised); the game tour's play-through (L249)
+export function poseMix(h, layers) {
+  if (layers.length === 1) return poseWorld(h, layers[0].name, layers[0].u);
+  const ws = layers.map((l) => poseLocal(h, l.name, l.u)), tot = layers.reduce((a, l) => a + l.w, 0) || 1;
+  const world = new Array(h.j.nodes.length);
+  for (const i of order(h)) {
+    const n = h.j.nodes[i]; let local;
+    if (n.matrix) local = Float64Array.from(n.matrix);
+    else {
+      const t = [0, 0, 0], s = [0, 0, 0], r = [0, 0, 0, 0], r0 = ws[0][i].r;
+      layers.forEach((l, k) => {
+        const p = ws[k][i], w = l.w / tot, sg = (p.r[0] * r0[0] + p.r[1] * r0[1] + p.r[2] * r0[2] + p.r[3] * r0[3]) < 0 ? -1 : 1;
+        for (let c = 0; c < 3; c++) { t[c] += w * p.t[c]; s[c] += w * p.s[c]; }
+        for (let c = 0; c < 4; c++) r[c] += w * sg * p.r[c];
+      });
+      const m = Math.hypot(...r) || 1; local = trs(t, r.map((x) => x / m), s);
+    }
+    world[i] = h.parent[i] !== undefined ? mmul(world[h.parent[i]], local) : local;
+  }
+  return world;
+}
+function order(h) {
+  if (h._order) return h._order;
+  const o = [], seen = new Set(), visit = (i) => { if (seen.has(i)) return; if (h.parent[i] !== undefined) visit(h.parent[i]); seen.add(i); o.push(i); };
+  h.j.nodes.forEach((_, i) => visit(i)); return (h._order = o);
+}
+function poseLocal(h, name, u) {
+  const R = ref(), clip = name ? R.clips[name] : null, own = name && h.digi ? h.own[name] : null, t = clip ? u * clip.len : 0;
+  return h.j.nodes.map((n, i) => {
+    if (n.matrix || !h.rest[i]) return null;
+    let { t: tt, r, s } = h.rest[i];
+    const ch = clip && clip.ch[h.rel[i]], oc = own && h.legBone(n.name) ? own.ch[h.rel[i]] : null, src = oc || ch;
+    if (src) {
+      const wrote = !!(src.rotation || src.translation);
+      if (src.rotation) r = sample(src.rotation, oc ? u * own.len : t);
+      if (src.translation) tt = sample(src.translation, oc ? u * own.len : t);
+      if (src.scale) s = sample(src.scale, oc ? u * own.len : t);
+      const f = h.fix[i];
+      if (f && wrote && !oc) { r = qmul(f.D, r); const d = qrot(f.D, [tt[0] - f.T0[0], tt[1] - f.T0[1], tt[2] - f.T0[2]]); tt = [f.T1[0] + d[0], f.T1[1] + d[1], f.T1[2] + d[2]]; }
+    }
+    return { t: tt, r, s: s || [1, 1, 1] };
+  });
+}
+
 export function skin(h, name, u) {
   const world = poseWorld(h, name, u);
   const jm = h.joints.map((ji, k) => mmul(world[ji], h.ibm.subarray(k * 16, k * 16 + 16)));

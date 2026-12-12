@@ -51,6 +51,20 @@ static class SpringTests
 
     public static void Run(Action<bool, string> check)
     {
+        // 0. the SBSPRING diagnosis flags (screenshot tour): a chain driven through the legs reports body hits, and the flags
+        //    change nothing (same output as a solver nobody reads)
+        {
+            var a1 = Rig(4, new SpringRig { Stiffness = 4f, Drag = 0.3f, JointRadius = 0.04f, MaxAngle = 25f }); var r1 = new List<SQuat>();
+            int body = 0, clamp = 0; var ar = new SQuat[1]; var ap = new SVec[1];
+            Drive(a1, 120, f => 1f / 60f, r1);
+            for (int i = 0; i < a1.Joints; i++) { if ((a1.Hit[i] & SpringSolver.HitBody) != 0) body++; if ((a1.Hit[i] & SpringSolver.HitClamp) != 0) clamp++; }
+            var a2 = Rig(4, new SpringRig { Stiffness = 4f, Drag = 0.3f, JointRadius = 0.04f, MaxAngle = 25f }); var r2 = new List<SQuat>();
+            Drive(a2, 120, f => 1f / 60f, r2);
+            bool same = r1.Count == r2.Count; for (int i = 0; same && i < r1.Count; i++) same = r1[i].X == r2[i].X && r1[i].W == r2[i].W;
+            int anyHit = 0; var a3 = Rig(4, new SpringRig { Stiffness = 4f, Drag = 0.3f, JointRadius = 0.04f, MaxAngle = 25f });
+            for (int f = 0; f < 120; f++) { Drive(a3, 1, _ => 1f / 60f, null); for (int i = 0; i < a3.Joints; i++) anyHit |= a3.Hit[i]; }
+            check(same && (anyHit & SpringSolver.HitBody) != 0 && a1.Rest(0).W == 1f, $"spring: the SBSPRING flags see the chains pushed out of the legs (flags seen {anyHit}) and leave the motion as it was");
+        }
         // 1. parity with the preview solver (scratchpad ctd/tools/springsim.py -> fixtures/spring_parity.json; the floor
         //    case - a cape-like sheet falling onto its back with FloorBand, MaxAngle, a torso and the ground, L043 -
         //    scratchpad capes_death/tools/mkfixture_floor.py -> fixtures/spring_parity_floor.json)
@@ -218,7 +232,69 @@ static class SpringTests
             check(mid.GravityFactor > 0.5f && mid.GravityFactor < 1f, $"spring: upright-only gravity eases out over several steps when the hero drops (one step after: {mid.GravityFactor:0.00})");
         }
 
-        // 6f. lying gravity (SpringRig.LieGravity): only Talvo's and Vorgrim's tails have it; it fades in over 0-20 degrees of the tail
+        // 6f. some gravity back for a lying hero (SpringRig.GravityLie): GravityLieShare at or below it, none in the kneel above its fade, off at 0
+        {
+            float Gf(float rootY, float lie)
+            {
+                var s5 = Rig(1, new SpringRig { Stiffness = 1.5f, Drag = 0.5f, Gravity = 2f, JointRadius = 0.02f, GravityFrom = 0.98f, GravityFull = 1.08f, GravityLie = lie });
+                var ar = new[] { SQuat.Identity }; var ap = new[] { new SVec(0, rootY, 0) };
+                for (int f5 = 0; f5 < 90; f5++) s5.Update(1 / 60f, ar, ap, new SCapsule[0], 0, false);
+                return s5.GravityFactor;
+            }
+            check(Math.Abs(Gf(0.4f, 0.65f) - SpringRig.GravityLieShare) < 1e-3f && Gf(0.85f, 0.65f) < 1e-3f && Gf(1.2f, 0.65f) > 0.999f, "spring: GravityLie brings gravity back while the hero lies, not in a kneel, and leaves standing alone");
+            float Hang(float lie)
+            {   // a chain held out level while its root falls 0.7 m in 14 steps: how far its tip is above the root at the end of the fall
+                var s7 = Rig(1, new SpringRig { Stiffness = 1.5f, Drag = 0.65f, Gravity = 2f, JointRadius = 0.02f, GravityFrom = 0.8f, GravityFull = 0.95f, GravityLie = lie });
+                var ar = new[] { new SQuat(0.7071068f, 0, 0, 0.7071068f) }; var ap = new[] { new SVec(0, 0.78f, 0) };
+                for (int f7 = 0; f7 < 60; f7++) s7.Update(1 / 60f, ar, ap, new SCapsule[0], 0, false);
+                for (int f7 = 1; f7 <= 14; f7++) { ap[0] = new SVec(0, 0.78f - 0.05f * f7, 0); s7.Update(1 / 60f, ar, ap, new SCapsule[0], 0, false); }
+                return s7.Tail(s7.Joints - 1).Y - ap[0].Y;
+            }
+            check(Hang(0.5f) < Hang(0f) - 0.05f, $"spring: with GravityLie the cloth comes down with a falling hero (tip {Hang(0.5f):0.00} m above the root, {Hang(0f):0.00} without)");
+            check(Gf(0.4f, 0f) < 1e-3f, "spring: without GravityLie upright-only gravity stays off while the hero lies (as before)");
+        }
+
+        // 6h. spin carry (SpringRig.SpinCarry): a chain behind a body that turns 30 degrees a step stays behind it; 0 = it is left standing
+        {
+            float Lag(float carry)
+            {   // the angle between the chain's level direction and its rest direction after six fast steps
+                var s8 = Rig(1, new SpringRig { Stiffness = 1.5f, Drag = 0.65f, JointRadius = 0.02f, SpinCarry = carry });
+                var tilt = new SQuat(0.7071068f, 0, 0, 0.7071068f); var ap = new[] { new SVec(0, 0, 0) }; SQuat Yaw(int n) { double h = n * Math.PI / 12; return new SQuat(0, (float)Math.Sin(h), 0, (float)Math.Cos(h)); }
+                for (int f8 = 0; f8 < 30; f8++) s8.Update(1 / 60f, new[] { tilt }, ap, new SCapsule[0], 0, false);
+                var rest = s8.Tail(s8.Joints - 1);
+                for (int f8 = 1; f8 <= 6; f8++) s8.Update(1 / 60f, new[] { (Yaw(f8) * tilt).Normalized }, ap, new SCapsule[0], 0, false);
+                var want = Yaw(6).Rotate(rest); var got = s8.Tail(s8.Joints - 1); double a = Math.Atan2(want.X, want.Z), b = Math.Atan2(got.X, got.Z), e = Math.Abs(a - b); return (float)(Math.Min(e, 2 * Math.PI - e) * 180 / Math.PI);
+            }
+            float off = Lag(0f), on = Lag(0.7f);
+            check(on < off * 0.6f && Lag(1f) < 15f, $"spring: SpinCarry takes the cloth along in a fast turn (lag {off:0} degrees without, {on:0} at 0.7)");
+        }
+
+        // 6g. floor friction (SpringRig.FloorGrip): a chain whose root stops above the floor comes to rest; at 0 it still slides
+        {
+            float Slide(float grip)
+            {
+                var s6 = Rig(1, new SpringRig { Stiffness = 0f, Drag = 0.02f, Gravity = 3f, JointRadius = 0.02f, FloorGrip = grip });
+                var ar = new[] { SQuat.Identity }; var ap = new[] { new SVec(0, 0.1f, 0) };
+                var floor = new[] { new SCapsule { A = new SVec(0, -ChainKinds.GroundR, 0), B = new SVec(0, -ChainKinds.GroundR, 0), R = ChainKinds.GroundR } };
+                for (int f6 = 0; f6 < 60; f6++) { if (f6 < 20) ap[0] = new SVec(f6 * 0.02f, 0.1f, 0); s6.Update(1 / 60f, ar, ap, floor, 1, false); }
+                var a6 = s6.Tail(s6.Joints - 1); for (int f6 = 0; f6 < 10; f6++) s6.Update(1 / 60f, ar, ap, floor, 1, false);
+                return (s6.Tail(s6.Joints - 1) - a6).Length;
+            }
+            float free = Slide(0f), held = Slide(0.8f);
+            check(held < 2e-3f && held < free * 0.25f, $"spring: FloorGrip brings a chain on the floor to rest (moves {held * 100:0.00} cm in 10 steps, {free * 100:0.00} without)");
+        }
+
+        // 6i. the settings above are opt-in: no kind default has them, and only the heroes listed here do (a branch that gives them to
+        //     a hero adds the entry, with its own proof). Every other chain moves bit for bit as before them (PR notes, 2026-12-11).
+        {
+            var optIn = new HashSet<string> { };
+            bool Uses(SpringRig r) => r.GravityLie != 0f || r.SpinCarry != 0f || r.FloorGrip != 0f;
+            var kinds = Enum.GetValues(typeof(ChainKind)).Cast<ChainKind>().Where(k => Uses(ChainKinds.Defaults(k))).Select(k => k.ToString()).ToList();
+            var wrong = SpringRigs.ById.Where(kv => Uses(kv.Value) != optIn.Contains(kv.Key)).Select(kv => kv.Key).ToList();
+            check(kinds.Count == 0 && wrong.Count == 0, "spring: GravityLie, SpinCarry and FloorGrip are off except for the heroes listed in SpringTests 6i" + (kinds.Count + wrong.Count > 0 ? " - " + string.Join(", ", kinds.Concat(wrong)) : ""));
+        }
+
+        // 6j. lying gravity (SpringRig.LieGravity): only Talvo's and Vorgrim's tails have it; it fades in over 0-20 degrees of the tail
         //     base's elevation; on their real clips (spring_lie_fixture.mjs) the game and gear_sim.mjs agree, the run and the fall on the
         //     back come out bit for bit as without it; Roll and Defeat_Slump are the only two clips it may change; and face down the tail comes to the floor, in Low quality too
         {

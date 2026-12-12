@@ -991,6 +991,8 @@ namespace Sigilbound.Client
         // the end of Death01 and of Defeat: a wing or cape propping the body up reads from the side the camera sees in battle.
         // Heroes whose tail has lying gravity (SpringRig.LieGravity): the gear pass also plays the two clips it changes, the dodge roll at the
         // game's own speed and the battle-lost fall on the face (L238).
+        // gear frames that also get SBSPRING lines and a -nospring twin (Vorgrim's and Talvo's roll planks and dead-pose fins, build 48909844722)
+        static readonly System.Collections.Generic.HashSet<string> SpringDiagFrames = new System.Collections.Generic.HashSet<string> { "roll-2", "roll-3", "death-2", "death-2-top", "defeat-end-front", "defeat-end-back" };
         static readonly System.Collections.Generic.HashSet<string> TailFalls = new System.Collections.Generic.HashSet<string> { "talvo", "vorgrim" };
         static readonly System.Collections.Generic.HashSet<string> CapeLyingAround = new System.Collections.Generic.HashSet<string> { "ysabeau" };
         static readonly float[] CapeAttackFrac = { 0.3f, 0.5f, 0.75f };
@@ -1057,7 +1059,19 @@ namespace Sigilbound.Client
                 {
                     Cam();
                     if (turned) { yield return null; Cam(); }   // a new camera side: let the arena compose it once first
-                    yield return ShotCrop($"{shotTag}-{id}-{state}");
+                    // the spring diagnosis frames (gear pass, GEAR_PHYSICS.md 7): one SBSPRING line per chain as drawn, then the
+                    // same pose again with the chains frozen at the clip's pose (-nospring): if a fault leaves with the springs,
+                    // it is the springs, not the weights or the mesh
+                    bool diag = gear && SpringDiagFrames.Contains(state);
+                    System.Collections.Generic.List<string> springLines = null;
+                    yield return ShotCrop($"{shotTag}-{id}-{state}", diag ? () => { springLines = sb.ChainReport().ToList(); } : (Action)null);
+                    if (springLines != null) foreach (var line in springLines) ShotLog($"SBSPRING {id} {state} {line}");
+                    if (diag)
+                    {   // time stands still (the clip holds its pose) for one drawn frame with the chains at the clip's pose
+                        float keepScale = Time.timeScale; Time.timeScale = 0f; sb.Frozen = true; Cam();
+                        yield return ShotCrop($"{shotTag}-{id}-{state}-nospring");
+                        sb.Frozen = false; Time.timeScale = keepScale;
+                    }
                     long steps = sb.StepsRun - lastSteps; lastSteps = sb.StepsRun;
                     bool active = sb.isActiveAndEnabled && !sb.Kinematic && !SpringBones.LowQuality() && steps > 0;
                     // low: lowest simulated chain node (not the roots on the body) above the hero's floor (m; the solver's ground is the holder's y 0, L043);
@@ -1154,6 +1168,7 @@ namespace Sigilbound.Client
         // wide=.." (head height, bounds top and width in units of the figure's height marker) for the review.
         static readonly string[] PilotStates = { "idle", "walk", "run", "attack", "cast", "ultimate", "hit", "heavyhit", "death", "victory" };
         static readonly float[] PilotFrames = { 0.08f, 0.24f, 0.4f, 0.56f, 0.72f, 0.9f };
+        const string SnapShot = "Snap";   // the clip tour's real snap: a big hit cuts a strike, then death (L249)
 
         static string PilotClip(HeroModel m, string id, string state)
         {
@@ -1507,7 +1522,8 @@ namespace Sigilbound.Client
                 yield return new WaitForSecondsRealtime(0.5f);
                 var m = v.Hero;
                 var clips = ClipTour.Clips(m.Style, HeroUlts.ClipFor(id)).Where(m.Has).ToList();
-                ShotLog($"clipcheck {id}: {clips.Count} clips: {string.Join(" ", clips)}" + (shoot ? "" : " (measured, not shot)"));
+                var shotOnly = shoot ? ClipTour.ShotOnlyFor(id).Where(c => m.Has(c) && !clips.Contains(c)).ToList() : new System.Collections.Generic.List<string>();   // shot, not measured (L248)
+                ShotLog($"clipcheck {id}: {clips.Count} clips: {string.Join(" ", clips)}" + (shoot ? "" : " (measured, not shot)") + (shotOnly.Count > 0 ? $" + shot only: {string.Join(" ", shotOnly)}" : ""));
                 // the tear detector on every frame (PLAN step 136): the worst of each measure per hero
                 var probe = TearProbe.Of(m.Root.transform, m.Height);
                 float floorY = v.transform.position.y, wArea = 0, wSunk = 0; int wLoose = 0, wStill = 0, frames = 0;
@@ -1518,31 +1534,96 @@ namespace Sigilbound.Client
                     wArea = Mathf.Max(wArea, f.Area); wSunk = Mathf.Max(wSunk, f.Sunk); wLoose = Mathf.Max(wLoose, f.Loose); wStill = Mathf.Max(wStill, f.Still);
                     ShotLog($"SBTEAR {id} {clip} {k} area={f.Area:0} share={f.Share * 100:0.00}% loose={f.Loose} still={f.Still} sunk={f.Sunk:0} scale={f.Scale:0.000}");
                 }
+                // the hand-picked tour plays each clip as the battle does (L249): from a settled idle, with the battle's own fade and speed,
+                // shot in flight at each frame time, plus one real snap (a big hit cutting a strike, then death). Jumping between frozen
+                // poses flung tails and capes in ways no player sees (Roll, build 48931375901). The tear lines keep their frozen frames.
+                bool play = shoot && _clipExplicit;
+                float tourStart = Time.realtimeSinceStartup;
+                if (play)
+                    foreach (var clip in clips)
+                        for (int k = 0; k < PilotFrames.Length; k++)
+                        {
+                            m.Pose(clip, PilotFrames[k]);
+                            yield return null; yield return null;
+                            m.Pose(clip, PilotFrames[k]);
+                            yield return new WaitForEndOfFrame(); Tear(clip, k);
+                        }
                 const float H = 2.3f;
                 var look = new Vector3(0, H * 0.45f, 0);
                 var sides = !shoot ? new[] { ("measure", 55f) } : hi < bothSides ? new[] { ("front", 55f), ("back", -125f) } : new[] { ("front", 55f) };
+                Vector3 CamAt(float azDeg)
+                {
+                    float dist = H * 1.7f, el = 33f * Mathf.Deg2Rad, az = azDeg * Mathf.Deg2Rad;   // closer than the pilot tour: judge the mesh, not the layout
+                    return look + new Vector3(Mathf.Sin(az) * Mathf.Cos(el), Mathf.Sin(el), Mathf.Cos(az) * Mathf.Cos(el)) * dist;
+                }
+                // played through once: every side is shot at each frame time, one frame apart (one play per side doubled the
+                // tour: 1216 -> 2115 s of a 2400 s limit for two heroes, build 48938510889)
+                IEnumerator ShootSides(string name)
+                {
+                    foreach (var (side, azDeg) in sides) { Arena.Override(CamAt(azDeg), look, 34f, 1f); yield return ShotCrop($"clip-{id}-{side}-{name}", null); }
+                }
+                if (play)
+                    foreach (var clip in clips.Concat(shotOnly).Concat(new[] { SnapShot }))
+                    {
+                        Arena.Override(CamAt(sides[0].Item2), look, 34f, 1f);
+                        m.Idle(0.25f);
+                        for (float w = 0; w < 0.6f; w += Time.deltaTime) { Arena.Override(CamAt(sides[0].Item2), look, 34f, 1f); yield return null; }
+                        if (clip == SnapShot)
+                        {
+                            // a big hit cuts the strike at its contact, and the hero dies 0.3 into the flinch (BattleController/CharacterView do both)
+                            var strike = m.PeekStrike(); m.Strike();
+                            yield return m.WaitNormalized(0.45f, 3f);
+                            m.Hit(true); string hit = m.Current;
+                            for (int k = 0; k < 6; k++)
+                            {
+                                if (k == 0) { yield return null; yield return null; }   // mid crossfade (0.08 s)
+                                if (k == 1) yield return m.WaitNormalized(0.3f, 3f);
+                                if (k == 2) { m.Die(); yield return null; yield return null; }   // mid crossfade (0.12 s)
+                                if (k >= 3) yield return m.WaitNormalized(k == 3 ? 0.4f : k == 4 ? 0.7f : 0.95f, 6f);
+                                ShotLog($"SBPOSE snap {id} {k} strike={strike} hit={hit} clip={m.Current} t={m.CurrentNormalized:0.000}");
+                                yield return ShootSides($"{SnapShot}-{k}");
+                            }
+                            continue;
+                        }
+                        m.PlayAsGame(clip);
+                        for (int k = 0; k < PilotFrames.Length; k++)
+                        {
+                            yield return m.WaitNormalized(PilotFrames[k], 8f);
+                            LogPose("check", id, clip, k, clip, v);
+                            if ((clip == "Death01" || clip == "Defeat_Slump") && k >= 3) LogRenderers(id, clip, k, v);
+                            yield return ShootSides($"{clip}-{k}");
+                        }
+                    }
                 foreach (var (side, azDeg) in sides)
                 {
                     float dist = H * 1.7f, el = 33f * Mathf.Deg2Rad, az = azDeg * Mathf.Deg2Rad;   // closer than the pilot tour: judge the mesh, not the layout
                     var camPos = look + new Vector3(Mathf.Sin(az) * Mathf.Cos(el), Mathf.Sin(el), Mathf.Cos(az) * Mathf.Cos(el)) * dist;
                     bool measure = side != "back";   // the pose is the same from behind: measured once
-                    foreach (var clip in clips)
+                    foreach (var clip in play ? new string[0] : clips.Concat(shotOnly))
+                    {
                         for (int k = 0; k < PilotFrames.Length; k++)
                         {
                             Arena.Override(camPos, look, 34f, 1f);   // the menu framing clears overrides
                             m.Pose(clip, PilotFrames[k]);
                             yield return null; yield return null;
+                            // hand-picked heroes (a proof): a lying pose is shot once the cloth has come to rest. The tour jumps from a
+                            // kneel straight to lying, which the game never does, and two frames later a cape still hung in the air
+                            // above him (Stormbearer, run 48716194263). The What's New tour and its tear lines keep their timing.
+                            if (_clipExplicit && k >= 3 && (clip == "Death01" || clip == "Defeat_Slump" || clip.EndsWith("_Defeat", StringComparison.Ordinal)))
+                                for (int w = 0; w < 30; w++) yield return null;
                             m.Pose(clip, PilotFrames[k]);
                             if (shoot)
                             {
                                 LogPose("check", id, clip, k, clip, v);
                                 if ((clip == "Death01" || clip == "Defeat_Slump") && k >= 3) LogRenderers(id, clip, k, v);
                                 string c = clip; int kk = k;
-                                yield return ShotCrop($"clip-{id}-{side}-{clip}-{k}", measure ? () => Tear(c, kk) : (System.Action)null);
+                                yield return ShotCrop($"clip-{id}-{side}-{clip}-{k}", measure && !shotOnly.Contains(clip) ? () => Tear(c, kk) : (System.Action)null);
                             }
                             else { yield return new WaitForEndOfFrame(); Tear(clip, k); }
                         }
+                    }
                 }
+                if (shoot) ShotLog($"clipcheck {id}: tour {Time.realtimeSinceStartup - tourStart:0}s" + (play ? " (played through)" : ""));
                 if (probe != null)
                 {
                     var tm = probe.Mesh;

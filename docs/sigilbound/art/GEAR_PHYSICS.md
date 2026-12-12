@@ -53,6 +53,21 @@ base points up: nothing at or below level, all of it from 20 degrees, in Low qua
 acts for about 0.4 s of the dodge (`Roll`), where the tail now hangs over the body (accepted by the lead 2026-12-11; clear of the body in the
 preview). A test names Roll and Defeat_Slump as the only clips of theirs it may change, and the gear pass shoots both (`roll-*`, `defeat-*`). Check any new long tail in Defeat_Slump, from the front.
 
+**A cloak skinned to the tail (`weight_smooth` `detach`, 2026-12-11).** Bone heat had tied Vorgrim's cloak to his tail bones (tail_01 up
+to the shoulders, tail_06 on the back): in the dodge (`Roll`) the clip turns the tail root about 25 degrees against the pelvis and the
+spring moves the tip, and the cloak tore into flat boards and loose pieces (real build 48857615682, roll-1..3). `weight_smooth.json`
+vorgrim moves every weight on `sb_30_*` off the vertices more than 0.1 m from the tail's centre line (fading in over 0.2 m) to the
+spine bone nearest in height, then smooths them 30 times without bringing a tail bone back. Offline, the cloak's torn area falls in
+every clip (Roll peak 7281 to 1767 cm2, Death01 12191 to 4346, Defeat_Slump 1986 to 1301, Sword_Attack 3478 to 2488). Check any
+chained hero's cloth for weights on the chain: a spring bone should move only its own part.
+
+**Cross-limb weights, faded: tried and reverted (2026-12-11).** `limbs: "arms"` (arm and leg cross weights faded out), `also`
+(the cloak at the tail root off the chain), `only` (tail segments blended) and `rigid: "noarm"` (hip pieces off the hand) all scored
+better offline, but the real build 48892641799 showed new pale spikes and shards on Vorgrim (run-back, defeat-end-front and -back, on the
+floor in death-1) and the roll's planks unchanged. Vorgrim's weights are back to the `detach` alone (78e011a1). The ops stay in
+weight_smooth.mjs; add one change at a time, each proven in a real build (L244). Change 1 (after shading was ruled out by
+build 48904204386): `also: ["spine", "clavicle"]` alone, for the roll-1/2 planks at the tail root.
+
 Open, small: when Talvo lies on his back (Death01), a spike near his tail tip looks like a loose chip, because its base is just under the
 floor. It is the tail's height on the floor and its mesh, not `LieGravity`; barely visible at battle distance (review of run 48812711914).
 
@@ -129,6 +144,18 @@ turns, deterministic, on by default for capes, hair and tails), every chained he
    frame references. FAIL -> fix -> a NEW reviewer. Tears and see-through go to the solids agent.
 4. **Real build** (P5): the lead or Release Captain dispatches with `clip_heroes=<ids>`; the cape tour (`ShotsMode.CapeTour`,
    SBCAPE lines) and clip tour must show the same motion (L004).
+   Spring diagnosis (gear heroes, frames roll-2, roll-3, death-2, death-2-top, defeat-end-front/back): each of these frames
+   also gets one `SBSPRING` line per chain (bend = largest joint angle from its rest bend, off = largest bone angle from the
+   clip's own pose, stretch, joints pushed by the body / floor / held at the swing limit, steps and dt, gravity factor) and a
+   `-nospring` twin shot of the same instant with the chains frozen at the clip's pose (`SpringBones.Frozen`). A fault that
+   leaves in the twin is the springs (limits, stiffness, substeps, settling on death); one that stays is weights or mesh.
+   Offline checks use the tour's cameras (side -90/33, tour_f -55/33, tour_b 125/33, glTF x mirrored) and hide what is under the
+   floor (L245, L246): rendered from other views or without a solid floor, Vorgrim's faults looked "game only" for four builds.
+   Count stretch against the rest pose as well as the idle (a strip already long standing never shows against the idle), and
+   check seam gaps (corners sharing a rest position that part) before shipping any per-piece weight rule (L247).
+   Run `tear_check.mjs --prepared` on a reweighted GLB before pushing (the real build's gate, rest-relative). A reviewer's brief
+   lists every sheet to open (all gear-<hero>-* and clip-<hero>-front/back-* files, Roll included via ClipTour.ShotOnly) and asks
+   which it did not open (L248).
 5. **Owner** gets the PASS sheet via the lead for GO / NO-GO; only then the lead merges.
 
 ## 8. Batches
@@ -165,3 +192,5 @@ cape into a bell, and turns it into a dome when the hero slumps. The real fix is
 
 A split cape means two or more cloth panels, each on its own chains, with the gap behind the legs, so each leg
 can move forward without pushing through cloth. Rig each panel with `physics_rig.py` after the split (rule zero).
+
+Clip tour (L249): with `-sbClipHeroes` each clip is played through from a settled idle with the battle's own fade and speed and shot in flight, plus one `Snap` case (a big hit cuts the strike, then death); the tear line keeps its frozen frames. Verify spring fixes offline with `gear_sim.playTour` (same stepping: 20 fps, 3 steps a frame), and render the same frames with springs off to tell physics from animation.
