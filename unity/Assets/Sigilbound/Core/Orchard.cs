@@ -146,8 +146,10 @@ namespace Sigilbound.Core
         // The open grove's story line (Game.GroveLore) sits between its header and its tiles: three lines of 11 pt (lines are at most
         // 150 characters, LoreTests) in the 390-unit column, with room for a fourth.
         public const float LoreH = 58;
-        public static float OpenGroveH(float tap) => 64 + LoreH + 2 * (tap + TileGap);
-        public static float Content(float tap, int groves) => CardBottom(tap) + Gap + groves * Row + LoreH + 2 * (tap + TileGap) + 80;
+        // The open grove keeps its last best-time line 8 units clear of the painted row frame's band (UI_STYLE_GUIDE 3).
+        public const float FramePad = 8;
+        public static float OpenGroveH(float tap) => 64 + LoreH + FramePad + 2 * (tap + TileGap);
+        public static float Content(float tap, int groves) => CardBottom(tap) + Gap + groves * Row + LoreH + 2 * (tap + TileGap) + FramePad + 80;
         // The grove holding the next stage, and the order the screen draws the groves in: that one first, under the Seeds card.
         public static int CurrentGrove(int cleared) => Math.Max(0, Math.Min(Game.OrchardStages / Game.OrchardBossEvery - 1, cleared / Game.OrchardBossEvery));
         public static int[] GroveOrder(int current, int groves) => new[] { current }.Concat(Enumerable.Range(0, groves).Where(g => g != current)).ToArray();

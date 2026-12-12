@@ -219,6 +219,58 @@ static class AccessibilityTests
         check(Regex.Matches(group, @"Ui\.ElementBadge|Ui\.RarityLetter").Count == 0 && Between(settings, "void PalettePreview(", "\n        }").Contains("Ui.ElementBadge(") && Between(settings, "void PalettePreview(", "\n        }").Contains("Ui.RarityLetter("),
             "a11y: palette preview chips keep the element icons and rarity letters (step 106 cues)");
 
+        // ---------- battle cues without colour (ACCESSIBILITY_AND_L10N.md A1/A2; L164, L165) ----------
+        string bars = Src("BattleController.Bars.cs");
+        string badgeArea = Between(bars, "var badge = new Rect(r.x, by, bS, bS);", "float bx = r.x + bS + 3");
+        check(badgeArea.Contains("Icons.ForElement(u.El)") && badgeArea.Contains("new Rect(badge.center.x - iS / 2, iy, iS, iS)") && bars.Contains("float iconsX = r.x + bS + 2;"),
+            "a11y: every battle bar shows its element as a glyph above the level badge (the icon row's free cell), not by the badge colour alone");
+        check(bars.Contains("isBuff ? Palette.BuffFrame : Palette.Bad, isBuff ? Mathf.RoundToInt(iS / 2) : 1") && pal.Contains("Accessibility.BuffFrame(Access.ColourMode)"),
+            "a11y: battle status icons tell buff from debuff by shape (round vs square), with the colour second");
+        string bc0 = Src("BattleController.cs");
+        // Each chip is one picture, so one draw call (L288: the element chip in two draws put a battle shot over its draw budget).
+        check(badgeArea.Contains("Chips.Draw(er, iS,") && bars.Contains("Chips.Draw(ir, iS,") && bc0.Contains("Chips.Draw(gl, 18,")
+              && File.ReadAllText(Path.Combine(root, "Assets", "Sigilbound", "Editor", "Art", "StatusIconImportRules.cs")).Contains("ti.isReadable = true;"),
+            "a11y: element and status chips are drawn as one picture each (Client/Chips.cs), and the status icons are imported readable for it");
+        var dark = (0.05f, 0.04f, 0.07f, 0.85f); var gold = (1f, 0.8f, 0.3f, 1f);
+        check(ChipRaster.Box(7, 7, 14, 7, dark, gold) == dark && ChipRaster.Box(0.5f, 7, 14, 7, dark, gold).r == 1f && ChipRaster.Box(0.1f, 0.1f, 14, 7, dark, gold).a == 0f,
+            "chip raster: a round chip has its fill inside, its rim at the edge and nothing in the corners");
+        var mid = ChipRaster.Over((1f, 1f, 1f, 0.5f), (0f, 0f, 0f, 1f), true); var gam = ChipRaster.Over((1f, 1f, 1f, 0.5f), (0f, 0f, 0f, 1f), false);
+        check(Math.Abs(mid.r - 0.735f) < 0.01f && Math.Abs(gam.r - 0.5f) < 0.001f && mid.a == 1f && ChipRaster.Over((1f, 0f, 0f, 1f), dark, true).r > 0.999f,
+            "chip raster: a glyph blends over its chip as the GPU did (linear light), and an opaque glyph hides it");
+        double bfDef = new[] { "deutan", "protan" }.Min(t => De2000(Lab(Sim(Accessibility.BuffFrame(0), t)), Lab(Sim(Accessibility.GoodBadHex[0][1], t))));
+        double bfDp = new[] { "deutan", "protan" }.Min(t => De2000(Lab(Sim(Accessibility.BuffFrame(1), t)), Lab(Sim(Accessibility.GoodBadHex[1][1], t))));
+        double bfTr = De2000(Lab(Sim(Accessibility.BuffFrame(2), "tritan")), Lab(Sim(Accessibility.GoodBadHex[2][1], "tritan")));
+        check(Accessibility.BuffFrame(0) == "#f2c45c" && bfDp >= 25 && bfDp > bfDef && bfTr >= 15,
+            $"a11y: buff rims stay far from debuff rims in every palette, and the red-green palette raises it (default {bfDef:0.0}, red-green {bfDp:0.0}, blue-yellow {bfTr:0.0})");
+
+        // ---------- sounds have a visual twin; Reduce motion follows the phone (A8, A9) ----------
+        string bc = Src("BattleController.cs");
+        check(bc.Contains("_ultBanner = ultCue ? _banner : null;") && bc.Contains("ReferenceEquals(banner, _ultBanner)") && bc.Contains("Icons.ForElement(_ultEl)"),
+            "a11y: an ultimate's banner carries its element glyph and frame (the visual twin of its sting)");
+        check(access.Contains("PlayerPrefs.HasKey(KMotion) ? PlayerPrefs.GetInt(KMotion, 0) == 1 : PhoneReducesMotion()") && access.Contains("\"animator_duration_scale\""),
+            "a11y: until the player chooses, Reduce motion follows Android's Remove animations");
+
+        // ---------- the fit rule's last step on every text path (UI_LAYOUT rule 4; L166) ----------
+        string fitText = Between(ui, "public static void FitText(", "\n        }"), button = Between(ui, "public static bool Button(", "\n        }");
+        check(fitText.Contains("TextFit.Cut(text, r.width - 4, px") && fitText.Contains("Cut.Add(text)") && button.Contains("text = ButtonCut(lr, text, px,") && ui.Contains("shown = TextFit.ButtonLabel(text, lr.width, lr.height, room,"),
+            "a11y: nav labels (FitText) and button labels shrink, then cut with an ellipsis and log it; they never run past their room");
+
+        // What a button may keep whole (L289: the cut was measured inside the painted ornaments, so "10-1" read "1…" and the exchange lost its prices).
+        double M(string t, int p) => Accessibility.ApproxWidth(t, p, true);
+        string BtnLab(string t, double w, double h, bool one, double wrapped, out bool single) { single = false; return TextFit.ButtonLabel(t, w, h, w - 2 * UiLayout.ButtonInset((float)h), one, wrapped, 12, M, ref single); }
+        bool chips = new[] { "10-1", "10-5", "24-6", "Boss" }.All(t => BtnLab(t, 45, 40, true, 0, out _) == t);
+        check(chips && BtnLab("Later", 64, 40, true, 0, out _) == "Later", "button labels: a stage number or short word on a small button is never cut while it fits the plate");
+        check(BtnLab("Mystic\n120 essence", 97, 54, false, 34, out _) == "Mystic\n120 essence" && BtnLab("Radiant Shard\n1500 essence", 97, 54, false, 80, out _).Split('\n').Length == 2,
+            "button labels: a two-line label keeps both lines (the price), cut line by line at worst");
+        // Gear slots are a quarter of the card (about 78 wide, 64 high): wrapped inside the ornaments "Weapon +0" took 4 lines and read "We…".
+        string slotLab = BtnLab("Weapon +0\nVigor", 78, 64, false, 90, out var slotOne);
+        check(slotLab == "Weapon +0\nVigor" && slotOne, "button labels: a written two-line label (gear slot) is drawn unwrapped on the plate and keeps its +level");
+        check(TextFit.LosesNumber("10-1", "1…") && TextFit.LosesNumber("Worn Shard\n15 essence", "Worn S…") && !TextFit.LosesNumber("10-1", "10-1") && !TextFit.LosesNumber("Achievements", "Achievem…")
+              && Src("ShotsMode.cs").Contains("SBLABEL matrix-") && File.ReadAllText(Path.Combine(root, "..", ".github", "workflows", "sigilbound-unity.yml")).Contains("grep -q '^SBLABEL .*BROKEN'"),
+            "button labels: a cut that takes a price or a stage number is logged (SBLABEL) and fails the display matrix");
+        string longer = BtnLab("Anmelden und Belohnung abholen", 80, 30, false, 60, out var oneCut);
+        check(oneCut && longer.EndsWith(TextFit.Ellipsis) && M(longer, 12) <= 80 - 2 * TextFit.PlateEdge + 1, "button labels: a label too long for its plate is still cut inside it");
+
         // ---------- hold time and tap targets ----------
         check(Accessibility.Hold(1) == 1f && Accessibility.Hold(0) < 1f && Accessibility.Hold(2) > 1f && roster.Contains("public static float HoldSeconds => Access.HoldSeconds;"),
             "a11y: hold-to-confirm takes 1 s by default, shorter or longer by choice");
