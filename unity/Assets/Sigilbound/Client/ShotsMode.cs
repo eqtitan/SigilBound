@@ -1516,11 +1516,18 @@ namespace Sigilbound.Client
                             {
                                 LogPose("check", id, clip, k, clip, v);
                                 if ((clip == "Death01" || clip == "Defeat_Slump") && k >= 3) LogRenderers(id, clip, k, v);
-                                bool ab = k == 0 && ArmProbe.Contains(id) && _armLogged.Add(id + "|" + side);
+                                // Vorgrim's in-game-only planks and shards show lying dead and mid-roll, so his A/B runs on Death01's last frame (Roll below)
+                                bool ab = (id == "vorgrim" ? clip == "Death01" && k == PilotFrames.Length - 1 : k == 0) && ArmProbe.Contains(id) && _armLogged.Add(id + "|" + side);
                                 if (ab) LogArmMesh(id, side, clip, v);
                                 string c = clip; int kk = k;
                                 yield return ShotCrop($"clip-{id}-{side}-{clip}-{k}", measure ? () => Tear(c, kk) : (System.Action)null);
                                 if (ab && id != "juno") yield return SkinAB(id, side, clip, k, v);
+                                if (ab && id == "vorgrim" && m.Has("Roll"))
+                                {
+                                    m.Pose("Roll", PilotFrames[2]); yield return null; yield return null; m.Pose("Roll", PilotFrames[2]);
+                                    yield return ShotCrop($"clip-{id}-{side}-Roll-2");
+                                    yield return SkinAB(id, side, "Roll", 2, v);
+                                }
                             }
                             else { yield return new WaitForEndOfFrame(); Tear(clip, k); }
                         }
@@ -1675,7 +1682,7 @@ namespace Sigilbound.Client
         // yet the GLB, its LOD1 and every map are whole there (L269). One line per hero and side from the skinned mesh the game
         // actually draws: triangles near each upper arm, how many are degenerate or face into the arm, the longest edge there,
         // and any null bone or bad weight. Juno is the control (a gown hero with no hole).
-        static readonly string[] ArmProbe = { "morwenna", "juno", "obrecht" };
+        static readonly string[] ArmProbe = { "morwenna", "juno", "obrecht", "vorgrim" };
         readonly System.Collections.Generic.HashSet<string> _armLogged = new System.Collections.Generic.HashSet<string>();
         void LogArmMesh(string id, string side, string clip, CharacterView v)
         {
@@ -1805,23 +1812,18 @@ namespace Sigilbound.Client
                 foreach (var mt in smr.sharedMaterials)
                     if (mt != null && mt.HasProperty("_BaseMap") && mt.GetTexture("_BaseMap") is Texture2D bt)
                         ShotLog($"SBTEX {id} {side} {mt.name} albedo={bt.name} {bt.width}x{bt.height} format={bt.format} mips={bt.mipmapCount} filter={bt.filterMode} aniso={bt.anisoLevel}");
-            var unlit = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Unlit/Texture");
-            ShotLog($"SBTEX {id} {side} unlit shader={(unlit != null ? unlit.name : "none")}");
+            // UI/Default is always in the build (the UI draws with it); URP/Unlit and Unlit/Texture are stripped (build 48898616124)
+            var unlit = Shader.Find("UI/Default") ?? Shader.Find("Universal Render Pipeline/Unlit");
+            ShotLog($"SBTEX {id} {side} albedo shader={(unlit != null ? unlit.name : "none")}");
             var variants = new (string tag, System.Func<Material, Material> make)[]
             {
-                // (a) the shipped (KTX-decoded) albedo with no lighting at all: an oval here is in the compressed texture or its mips
-                ("unlit", mt => { if (unlit == null) return new Material(mt); var u = new Material(unlit); var t = mt.GetTexture("_BaseMap");
-                    if (u.HasProperty("_BaseMap")) u.SetTexture("_BaseMap", t); if (u.HasProperty("_MainTex")) u.SetTexture("_MainTex", t);
-                    if (u.HasProperty("_BaseColor")) u.SetColor("_BaseColor", Color.white); return u; }),
-                // (b) normal map off
-                ("nonormal", mt => { var c = new Material(mt); c.DisableKeyword("_NORMALMAP"); if (c.HasProperty("_BumpScale")) c.SetFloat("_BumpScale", 0f); return c; }),
-                // (c) AO and mask off
-                ("nomask", mt => { var c = new Material(mt); if (c.HasProperty("_OcclusionStrength")) c.SetFloat("_OcclusionStrength", 0f);
-                    if (c.HasProperty("_OcclusionMap")) c.SetTexture("_OcclusionMap", Texture2D.whiteTexture); if (c.HasProperty("_MaskMap")) c.SetTexture("_MaskMap", Texture2D.whiteTexture); return c; }),
-                // (d) specular and environment off
-                ("nospec", mt => { var c = new Material(mt); foreach (var n in new[] { "_Metallic", "_Smoothness", "_EnvStrength", "_Sheen" }) if (c.HasProperty(n)) c.SetFloat(n, 0f); return c; }),
-                // back faces drawn too: a hole this fills is triangles the game sees wound inward
-                ("twosided", mt => { var c = new Material(mt); if (c.HasProperty("_Cull")) c.SetFloat("_Cull", 0f); return c; }),
+                // the shipped (ETC2-decoded) albedo with no lighting at all: an oval here is in the compressed texture or its mips
+                ("albedo", mt => { if (unlit == null) return new Material(mt); var u = new Material(unlit); var t = mt.GetTexture("_BaseMap");
+                    if (u.HasProperty("_MainTex")) u.SetTexture("_MainTex", t); if (u.HasProperty("_BaseMap")) u.SetTexture("_BaseMap", t);
+                    if (u.HasProperty("_Color")) u.SetColor("_Color", Color.white); return u; }),
+                // the AO map alone off (mask kept, so the glow channel stays as it is; "-nomask" flooded the hero with glow)
+                ("noao", mt => { var c = new Material(mt); if (c.HasProperty("_OcclusionStrength")) c.SetFloat("_OcclusionStrength", 0f);
+                    if (c.HasProperty("_OcclusionMap")) c.SetTexture("_OcclusionMap", Texture2D.whiteTexture); return c; }),
             };
             foreach (var (tag, make) in variants)
             {
@@ -1836,8 +1838,25 @@ namespace Sigilbound.Client
                 yield return ShotCrop($"clip-{id}-{side}-{clip}-{k}-{tag}");
                 foreach (var (r, m) in keep) { foreach (var mt in r.sharedMaterials) if (mt != null) Destroy(mt); r.sharedMaterials = m; }
             }
+            // self-shadow split (L269): "-noshadow-recv" still casts but receives none; "-noshadow" neither casts nor receives.
+            // A patch that clears with receive off is the hero's own shadow: fix bias / normal bias / its shadow settings, not the model.
+            var sun = Arena.Sun; var urpA = UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline as UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset;
+            ShotLog($"SBSHADOW {id} {side} sun={(sun != null ? sun.shadows.ToString() : "none")} bias={(sun != null ? sun.shadowBias : -1f):0.###} normalBias={(sun != null ? sun.shadowNormalBias : -1f):0.###} lightRes={(sun != null ? sun.shadowResolution.ToString() : "-")}"
+                + (urpA != null ? $" urpDepthBias={UrpProp(urpA, "shadowDepthBias")} urpNormalBias={UrpProp(urpA, "shadowNormalBias")} cascades={urpA.shadowCascadeCount} res={urpA.mainLightShadowmapResolution} distance={urpA.shadowDistance:0.#} soft={urpA.supportsSoftShadows}" : " urp=none")
+                + $" qualityDistance={QualitySettings.shadowDistance:0.#}");
+            var shad = new System.Collections.Generic.List<(Renderer r, UnityEngine.Rendering.ShadowCastingMode c, bool recv)>();
+            foreach (var r in root.GetComponentsInChildren<Renderer>()) shad.Add((r, r.shadowCastingMode, r.receiveShadows));
+            foreach (var (tag, cast) in new[] { ("noshadow-recv", true), ("noshadow", false) })
+            {
+                foreach (var (r, c, _) in shad) { r.receiveShadows = false; r.shadowCastingMode = cast ? c : UnityEngine.Rendering.ShadowCastingMode.Off; }
+                m_Pose(v, clip, k); yield return null; m_Pose(v, clip, k);
+                yield return ShotCrop($"clip-{id}-{side}-{clip}-{k}-{tag}");
+            }
+            foreach (var (r, c, recv) in shad) { r.shadowCastingMode = c; r.receiveShadows = recv; }
             yield return null;
         }
+        // read by name: the URP asset's bias fields are not in every URP version (the CompileCheck stubs lack them)
+        static string UrpProp(object o, string name) => o?.GetType().GetProperty(name)?.GetValue(o) is object x ? (x is float f ? f.ToString("0.###") : x.ToString()) : "-";
         static void m_Pose(CharacterView v, string clip, int k) => v.Hero.Pose(clip, PilotFrames[k]);
 
         void LogPose(string pass, string id, string state, int k, string clip, CharacterView v)
