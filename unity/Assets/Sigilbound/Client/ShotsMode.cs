@@ -1521,7 +1521,8 @@ namespace Sigilbound.Client
                 yield return new WaitForSecondsRealtime(0.5f);
                 var m = v.Hero;
                 var clips = ClipTour.Clips(m.Style, HeroUlts.ClipFor(id)).Where(m.Has).ToList();
-                ShotLog($"clipcheck {id}: {clips.Count} clips: {string.Join(" ", clips)}" + (shoot ? "" : " (measured, not shot)"));
+                var shotOnly = shoot ? ClipTour.ShotOnlyFor(id).Where(c => m.Has(c) && !clips.Contains(c)).ToList() : new System.Collections.Generic.List<string>();   // shot, not measured (L248)
+                ShotLog($"clipcheck {id}: {clips.Count} clips: {string.Join(" ", clips)}" + (shoot ? "" : " (measured, not shot)") + (shotOnly.Count > 0 ? $" + shot only: {string.Join(" ", shotOnly)}" : ""));
                 // the tear detector on every frame (PLAN step 136): the worst of each measure per hero
                 var probe = TearProbe.Of(m.Root.transform, m.Height);
                 float floorY = v.transform.position.y, wArea = 0, wSunk = 0; int wLoose = 0, wStill = 0, frames = 0;
@@ -1540,7 +1541,7 @@ namespace Sigilbound.Client
                     float dist = H * 1.7f, el = 33f * Mathf.Deg2Rad, az = azDeg * Mathf.Deg2Rad;   // closer than the pilot tour: judge the mesh, not the layout
                     var camPos = look + new Vector3(Mathf.Sin(az) * Mathf.Cos(el), Mathf.Sin(el), Mathf.Cos(az) * Mathf.Cos(el)) * dist;
                     bool measure = side != "back";   // the pose is the same from behind: measured once
-                    foreach (var clip in clips)
+                    foreach (var clip in clips.Concat(shotOnly))
                         for (int k = 0; k < PilotFrames.Length; k++)
                         {
                             Arena.Override(camPos, look, 34f, 1f);   // the menu framing clears overrides
@@ -1557,7 +1558,7 @@ namespace Sigilbound.Client
                                 LogPose("check", id, clip, k, clip, v);
                                 if ((clip == "Death01" || clip == "Defeat_Slump") && k >= 3) LogRenderers(id, clip, k, v);
                                 string c = clip; int kk = k;
-                                yield return ShotCrop($"clip-{id}-{side}-{clip}-{k}", measure ? () => Tear(c, kk) : (System.Action)null);
+                                yield return ShotCrop($"clip-{id}-{side}-{clip}-{k}", measure && !shotOnly.Contains(clip) ? () => Tear(c, kk) : (System.Action)null);
                             }
                             else { yield return new WaitForEndOfFrame(); Tear(clip, k); }
                         }

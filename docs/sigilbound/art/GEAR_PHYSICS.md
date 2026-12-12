@@ -153,6 +153,9 @@ turns, deterministic, on by default for capes, hair and tails), every chained he
    floor (L245, L246): rendered from other views or without a solid floor, Vorgrim's faults looked "game only" for four builds.
    Count stretch against the rest pose as well as the idle (a strip already long standing never shows against the idle), and
    check seam gaps (corners sharing a rest position that part) before shipping any per-piece weight rule (L247).
+   Run `tear_check.mjs --prepared` on a reweighted GLB before pushing (the real build's gate, rest-relative). A reviewer's brief
+   lists every sheet to open (all gear-<hero>-* and clip-<hero>-front/back-* files, Roll included via ClipTour.ShotOnly) and asks
+   which it did not open (L248).
 5. **Owner** gets the PASS sheet via the lead for GO / NO-GO; only then the lead merges.
 
 ## 8. Batches

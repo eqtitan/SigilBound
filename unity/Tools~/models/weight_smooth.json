@@ -16,8 +16,7 @@
   {"note": "Low cloak off the chest bone (L245)", "respine": "pelvis", "below": 0.95, "band": 0.25, "iters": 3}
   ],
  "talvo": [
-  {"note": "Hand weight off the thigh (L245)", "limbs": "arms", "iters": 8},
   {"note": "Toe weight off the shin (L245)", "skip": ["ball_"], "iters": 3},
-  {"note": "Tail segments blended (L245)", "only": "sb_30", "iters": 8}
+  {"note": "Tail segments blended (L245); no arms rule: it stood a coat flap out at the hip (L248)", "only": "sb_30", "iters": 8}
  ]
 }

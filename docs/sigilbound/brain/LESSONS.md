@@ -2496,3 +2496,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: a weapon whose rest geometry runs from the hand to the body needs geometry, not weights: turn it to run from the fist as held (prop_turn-style, in Node) or remodel. Check "is it rigid on the hand?" by the idle at the tour cameras, not by the dead-pose numbers alone.
 - Related: L245, L246, L043
 - Evidence: shared notes gear-physics/talvo-pass/ (cmp_SAB.jpg, cmp_WEB.jpg, cmp_ST.jpg, README.md)
+
+## L248 - A weight rule that wins every offline clip can still stand a flap out; and a review must cover every sheet and clip
+- Status: open
+- Systems: character-td, rig-runtime
+- Symptom: Talvo's AFT8 weights (hand off the thigh, toe off the shin, tail blended) were less torn offline in every clip, yet build 48925351503 failed the tear gate (area 111 -> 200: Sword_Attack-2, Death01-3, Run-1/2) and the fresh reviewer saw a coat flap stand out from his hip like a wing in the idle, hits and run. The reviewer also had no roll frames (the clip tour has no Roll) and skipped about 16 idle and hit sheets.
+- Cause: `limbs: "arms"` removed hand weight from a coat flap that bone heat had half on the left hand (thigh_l 0.59 / hand_l 0.36) and thigh weight from the right armpit, unevenly from corner to corner: neighbouring corners now follow different bones. The offline stretch metric compares against the idle; the tear gate compares against the rest pose (3x a rest edge), so it caught what the idle-relative number called better. Nothing in the tour showed a roll from the clip-tour cameras.
+- Fix: Talvo ships toe + tail rules only (FT): tear area back to 111 (same frames as before), flap hangs flat, still less torn than the original in every clip (Roll 3079 -> 2453, Death01 3985 -> 3133, Defeat 1953 -> 738). ClipTour.ShotOnly adds Roll to Talvo's and Vorgrim's clip tour, shot front and back but not measured (the tear line keeps its clip set).
+- Prevention: before pushing a weight change run `tear_check.mjs --prepared` on the new GLB (the gate's own measure, rest-relative) next to the idle-relative stretch, and look at the idle front and back for cloth that stopped following what it hung from. Brief a reviewer with the full list of sheets to open (every gear-<hero>-* and every clip-<hero>-front/back-* file) and ask it to report any it did not open; a review that skips a clip or a sheet is not a full review. Never raise a tear baseline for a weight change without looking at the grown frames.
+- Related: L245, L247, L008
+- Evidence: shared notes gear-physics/b48925351503/ (talvo_grown.jpg, wing.jpg, wing_off.jpg, wing_FT.jpg); unity/Assets/Sigilbound/Core/Rig/TearCheck.cs ClipTour.ShotOnly

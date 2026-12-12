@@ -319,6 +319,15 @@ namespace Sigilbound.Core
         }
 
         // Every clip the hero's style can play, in tour order (logical names; the model resolves aliases such as "Run").
+        // Clips a hero's tour also SHOOTS, front and back like the rest, but does not measure: the tear line (SBTEAR-HERO, its
+        // baseline and tear_check.mjs) stays on Clips. For heroes under gear-physics review whose faults show in a clip the set
+        // leaves out: a reviewer judged Talvo and Vorgrim without a single roll frame (build 48925351503, L248).
+        public static readonly Dictionary<string, string[]> ShotOnly = new Dictionary<string, string[]>
+        {
+            ["talvo"] = new[] { "Roll" }, ["vorgrim"] = new[] { "Roll" },
+        };
+        public static IEnumerable<string> ShotOnlyFor(string id) => id != null && ShotOnly.TryGetValue(id, out var cs) ? cs : new string[0];
+
         public static List<string> Clips(AnimStyle st, string ultClip)
         {
             var clips = new List<string>();
