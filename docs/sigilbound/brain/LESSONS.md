@@ -485,6 +485,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: art-pipeline skill: look at front/side/back before landmarks; pin y on any joint hidden behind cloth; code that moves a node under the rig root converts through the holder, never the root's local axes.
 - Related: L009, L034, L040
 - Evidence: feat/gloam; scratchpad brute/3dwork/prep/g0.png, 3d/wisp_and_heel.jpg
+- Update (remodel wave 1, 2026-12-04): skipping the four-view check cost hours: Ysolde's TRELLIS body faced +Y, and every clip then leaned her "forward" into her back (an arched spine, the head tipped up) while each bone matched the other heroes exactly. i3d_prep.py now takes I3D_TURN=180 (degrees about Z) before cleaning; build_remodels_w1.sh sets it for her. Two further TRELLIS runs of the same cut-out (seeds 7, 21) came back facing -Y: facing changes per run, so check every new mesh.
 
 ## L049 - A shared strike swept the guard hand through a hunched hero's head
 - Status: solved
@@ -2092,7 +2093,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Cause: the triangle, renderer, particle and light limits were set from build 848's real lines, but that build did not log draw calls or SetPass yet: the PR itself added those counters. Their limits (SetPass 120 / 90 / 60) were written from general phone guidance with no measurement, and the offline test could only check them against lines that had no such fields. Main's real figures are SetPass 153 / 165 / 126 and draws 254 / 214 / 158 (High / Medium / Low).
 - Fix: draws and SetPass are holding lines at the measured worst plus about 20 % (draws 310 / 260 / 190, SetPass 200 / 200 / 150), with the old figures kept as PerfBudgets.SetPassTarget for the batching follow-up (PERF_BUDGETS.md 3d). PerfBudgetTests now checks the lines against that run's real worst lines and requires 13 % or more to spare.
 - Prevention: a limit for a number nobody has measured yet is not a gate. Log the number for one real build first, then set the line from it. A PR that adds a gate proves in a real build that main passes it before it merges (the lead's rule: never merge a gate that fails main), and the offline test carries real lines that include every gated field.
-- Related: L180, L084, L041
+- Related: L251, L084, L041
 - Evidence: run 47498475808 smoke artifact (shots.log, night/shots.log, matrix/*/shots.log); unity/Tests~/PerfBudgetTests.cs Run47498475808
 
 ## L208 - The fit rule's log saw one-line labels only: nav labels and button labels overflowed without a trace
@@ -2122,7 +2123,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Cause: the tool treats the branch being merged as "the PR" and the checked-out branch as the base that keeps its ids. That is right for a PR into a stage and backwards for main into a stage: main's ids are already published and other branches count from them.
 - Fix: `git merge --abort`; then a new branch from origin/main with the stage merged into it (`git checkout -B <tmp> origin/main && git merge --no-ff --no-commit stage/N && node tools/release/lessons-merge.mjs`), so the stage's lessons take the next free ids (L164-L193 -> L179-L208). The result has the old stage tip as a parent, so pushing it to stage/N is a fast-forward.
 - Prevention: to bring main into a stage, always merge the stage into main's tip, never main into the stage, and read the id map the tool prints before committing: ids at or below main's last id must not appear on the left. Until the tool refuses the wrong direction, check `git rev-parse --abbrev-ref HEAD` is the main-based branch first.
-- Related: L013, L179, L209
+- Related: L013, L250, L209
 - Evidence: stage/17 commit 776b2acb (main + stage/17); tools/release/lessons-merge.mjs
 
 ## L211 - Three heroes split out of two stale re-rig PRs: only one change survived its real build
@@ -2377,7 +2378,593 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L016, L221, L223, L234
 - Evidence: run 47586142499 (whole tour, both halves green): 30.6 minutes for the run, screens half 7.0, motion half 22.0, display matrix 26.1 (a whole-tour run on the stage before: 37.3). Run 47582924451, the first try, also found a tour flake: on a fast runner the story-storm-6 shot was the Defeat panel (the 3x speed left over from the result shot wiped the level-2 team inside the real-time wait) and its SetPass count failed the budget gate; the story and lair shots now run at 1x with a team that stands (ShotsMode.HoldTheLine). .github/workflows/sigilbound-unity.yml motion-tour; Client/ShotsMode.cs HalfArg, ScreensTour, MotionTour; tools/unity-smoke-check.sh
 
-## L236 - Making room for one row crowded the map's labels, and a smarter label search moved them on every phone
+## L236 - A fixed-time run-in skated and a forward jog carried heroes home backwards, unseen until the close camera
+- Status: solved
+- Systems: animation, character-td
+- Symptom: stage 12 beat frames (run 47398702070, frames 128-134 and 210-226): Nyssa crossed the lane in about 8 frames on a jog cycle, slid home backwards while jogging forwards, then turned 150 degrees in one frame.
+- Cause: travel was a fixed 0.26 s ease-in-out lerp whatever the distance (15-23 m/s average, peaks near 2x) under a 1.4x jog whose feet push 8.4 m/s; "Run_Back" is aliased to Jog_Fwd_Loop and played forwards; Face/FaceHome set the rotation in one frame. The far, high old camera hid all three; no test compared body speed with the clip's stride.
+- Fix: art/motion-feel (owner approved 2026-12-04 from the run 47435103975 before/after GIFs; gown heroes on Walk_Formal_Loop still slide - follow-up: a glide clip): Core/Kit/Travel.cs - distance-based time on a steady-speed profile, run clip speed from its measured ground speed, backpedal = the run clip backwards, eased turns.
+- Prevention: AnimStandardTests compares body speed with each locomotion clip's measured ground speed (feet slide under 0.6 m/s); the beat tour logs "travel ... slide=". When the camera moves closer, re-audit motion that the old view hid.
+- Related: L118, L143, L157
+- Evidence: docs/sigilbound/reviews/2026-12-04-motion-audit.md; Core/Kit/Travel.cs; scratchpad before sheets (nyssa_in.jpg, nyssa_back.jpg)
+
+## L237 - Four base bodies shipped as plain GLBs (3.0 MB) because they were committed files; gzipped they are 1.0 MB
+- Status: solved
+- Systems: build-pipeline, tests, licensing
+- Symptom: the APK space hunt (apk-space, 2026-12-05) found adventurer, hooded_adventurer, monarch and yeti in StreamingAssets/Models as plain .glb, 3.0 MB, next to 165 gzipped .glbz files.
+- Cause: prepare-models gzipped everything it generated but left these four plain on purpose, because they were tracked in git and gzipping would have deleted tracked files. Unity stores StreamingAssets uncompressed in the APK, so the plain bytes shipped as they were.
+- Fix: prepare-models gzips the four like the rest (1.0 MB); the tracked plain copies are removed from git and ignored; the loader already tried NAME.glbz first. ArtTests, the art self-test and ProjectSetup read the .glbz when the plain file is absent; CREDITS rows renamed.
+- Prevention: anything under StreamingAssets ships byte for byte, so every model there ships packed and gzipped. A generated file that is also tracked in git is a smell: untrack it rather than keep it in a worse shipping form.
+- Related: L007
+- Evidence: perf/gzip-base-models; prepare-models output 2.99 MB -> 1.02 MB for the four
+
+## L238 - New Core files passed the quick subsets but failed the real build's checks: the repo-wide file rule only runs in the full suite
+- Status: solved
+- Systems: tests, ci, economy
+- Symptom: retention R4 (PR #143) ran `-- retention` and `-- liveops` green and both CompileChecks at 0 errors, then real build run 47499800010 stopped at `checks` with no APK: "balance-paths.txt classifies every Core file ... unlisted: Core/Hunts.cs, Core/HuntLayout.cs, Core/LiveOps.cs".
+- Cause: CiWorkflowTests (stage 13) makes every top-level Core file appear in unity/Tests~/fixtures/balance-paths.txt as + (runs the sims) or - (never moves them). It runs only in the full suite, which is too long for a session (L138), so the quick subsets can't see it. PR #132 added LiveOps.cs on main, where the rule doesn't exist yet, so its checks were green; once both land, main fails.
+- Fix: listed Hunts.cs and LiveOps.cs as + (economy, partial class Game) and HuntLayout.cs as - (layout) in df34cfa5; flagged the #132 / stage 13 ordering to the lead and the Release Captain.
+- Prevention: when a change adds a file under unity/Assets/Sigilbound/Core, add its balance-paths.txt line in the same commit, and check the branch's own CI `checks` before asking for a real build. A PR that adds a Core file to main while a stage branch adds a repo-wide rule needs a note for whoever merges second.
+- Related: L138, L006, L020
+- Evidence: run 47499800010 (checks log); unity/Tests~/CiWorkflowTests.cs; unity/Tests~/fixtures/balance-paths.txt; PRs #132 and #143
+
+## L239 - A comment added by a scripted replace swallowed the statements after it on the same line, and only a real-build log showed it
+- Status: solved
+- Systems: tooling, qa
+- Symptom: real build 47523918071 logged "SBHUNT ... phase=Trail points=0 steps=0", so the owner-sheet shot of earned Trail steps showed every step locked; CompileCheck and every test were green.
+- Cause: a node replace turned `hs.hero = true; hs.heroDay = 0; hs.points = 1250; ...` into `hs.hero = true; hs.heroDay = 6; // why ... hs.points = 1250; ...` by appending a `//` comment to the replaced fragment, which commented out the rest of the line. It still compiled, and screenshot-mode code has no tests.
+- Fix: the comment moved to its own line (710f828d); the tour logs its state (SBHUNT points/steps) and that line is read before the sheet is built.
+- Prevention: a scripted edit never appends a `//` comment to a fragment in the middle of a line; put comments on their own line, or edit with the Edit tool and look at the result. Read the tour's state log lines (SBHUNT, SBMARKET, SBEVENT ...) for every shot on an owner sheet before sending it.
+- Related: L054, L136
+- Evidence: run 47523918071 shots.log; unity/Assets/Sigilbound/Client/ShotsMode.cs HuntStates
+
+## L240 - Layout tests passed text that the real font then cut: the width estimate runs narrow for bold italic and Cinzel
+- Status: solved
+- Systems: ui, tests
+- Symptom: three labels on the new Hunt, Market and Events screens passed their every-shape layout checks (Accessibility.ApproxWidth) but were cut in real builds: "New offers at 16:00 UTC" (47515128878), "Tester tools · day 0" and "Done · 20/20" (47546679324). The build's SBFIT log and the reviewer caught them.
+- Cause: ApproxWidth is a font-free estimate; the client draws these in bold italic (and buttons in Cinzel caps), which run wider. The checks compared the estimate to the box with no margin, and plates or frames (Inset, CardInner) took more room than the estimate allowed for.
+- Fix: shorter labels or two lines ("Done today", "Tester tools" / "Day N", a narrower refresh button); the tests now keep a 15% margin on these labels.
+- Prevention: a layout test that measures text with ApproxWidth keeps a 10-15% margin for bold, italic or Cinzel text; and before an owner sheet, read the build's SBFIT lines for the screens on the sheet (any cut=N > 0 for your text is a fault), not just the layout test.
+- Related: L148, L139, L239
+- Evidence: runs 47515128878 and 47546679324 (matrix/*/shots.log SBFIT); unity/Tests~/HuntTests.cs, MarketTests.cs
+
+## L241 - A "brighter battle" light that also raised the ambient flattened every shadow, and the key matched the old one at a day sun
+- Status: open
+- Systems: scenes, sky, arena, tests
+- Symptom: stages D/F asked for the owner's reference look (bright warm key, lighter floor, real shadows). The battle light already took the sun x1.5 and the ambient x1.7 + 0.06, so heroes and floor were brighter but the shadow side and the cast shadows washed out; Medium's 16 m shadow distance stopped short of the far enemies at #87's ~20 m camera. The first new key (x1.5, floor 1.45) came out exactly as bright as the old one at a typical day sun 1.15 (1.73 = 1.73): only the new BattleLightTests check caught it.
+- Cause: a shadow reads by the key/ambient ratio, not by brightness; raising both keeps the ratio. A minimum (KeyMin) only bites below it, so changing it changes nothing at an ordinary sun. The shadow distance is a quality-tier number set for the old, closer camera.
+- Fix: Core/BattleLight: warm key x1.65 (min 1.45, max 2.1) from 44 degrees, ambient x1.35 + 0.05 (contrast 2.78 -> 3.83), shadow strength 0.82, battle shadow distance = camera distance + 9 m on Medium and up, the floor's base colour x1.28 (the field and the forge patch). Dark heroes: a key-side edge light by mood and a lift of albedo under 0.25 luma inside both character shaders (L104: separation, not light). Branch aaa/battle-lighting.
+- Prevention: when asked for more contrast, test the ratio (key over ambient) and test at a typical value, not only at the limits; tie shadow distance to the camera's distance, not the tier alone; measure the darkest heroes' screen luma before and after (the lighting tour logs SBLIGHT luma per hero).
+- Related: L104, L060, L110
+- Evidence: unity/Tests~/BattleLightTests.cs; unity/Assets/Sigilbound/Core/BattleLight.cs; the lighting tour (-sbShotsNight, SBLIGHT lines)
+
+## L242 - The lighting tour's Forge case shot the Home screen twice and logged nothing, and the Titan's fire bowls had no floor to stand on
+- Status: open
+- Systems: scenes, tests, smoke tour
+- Symptom: build 47433832882 (PR #111). The four `light-forge-*` shots were the Home screen (oak trees, no heroes, identical before/after); no "did not start" line was logged. `SBTAP titan bowls=0`: the Titan arena got no fire bowls. The Home flare frame looked almost like the rest frame (the flame grew a little, a faint red patch of light, no sparks).
+- Cause: the tour starts from a fresh save, and `Battle.Begin` refuses a dungeon floor when dungeons are locked (`G.CanEnterFloor`) with only a toast; `Battle.InProgress` was still true from the previous case's controller state, so the check passed. The Titan camera looks up at the Titan, so every anchor's ray goes above the horizon (no floor on screen). The flare numbers (light 3.2, flame x2.6, 0.06-0.16 m sparks on a stopped system) were chosen offline and never seen.
+- Fix: the tour opens the Forge (cleared stages, Forge floors, runs) and also checks the battle camera is set (`Arena.LineViewFor`); on the Titan the bowls stand on column0 pillars along the anchor ray behind the heroes (TapPropRules.Pillar*); flare light 6 / 6.5 m, flame x4, bigger sparks and `Play()` before `Emit`. The Forge repaint and its bowls were still proven in this build by the layout tour's boss shot (layout/09-boss).
+- Prevention: a tour case that starts a mode must open that mode on its save and assert the battle really started (camera or screen, not a flag that can be stale); read the SBTAP/SBLIGHT counts (bowls=0, empty luma) before building a sheet; place props by what the scene's camera actually shows; judge an effect's strength from a real-build frame, not its numbers.
+- Related: L241, L004, L005
+- Evidence: docs/sigilbound/qa/evidence/battle-lighting-47433832882/README.md; unity/Assets/Sigilbound/Client/ShotsMode.cs (NightTour); unity/Assets/Sigilbound/Client/TapProps.cs
+
+## L243 - A hard edge in a weight rule stretches into a band: grade rigid and blended shares instead
+- Status: solved
+- Systems: hero-models, character-td, art-pipeline
+- Symptom: remodel wave 1 (2026-12-04). Kettle's long coat tore 2600 cm2 between his legs in Jog, Hit_Kneel and Death01 with a constant pelvis share (0.5-0.7) on the coat; Mira's coat tore 1300 cm2 at the knee; Ysolde stretched 1558 cm2 in a band at 1.18 m (where a "chest 70% to spine_03" rule ended) and at 1.55 m (where a rigid head began).
+- Cause: a rule that switches a share on at a height boundary gives neighbouring vertices very different bones; any twist or leg spread stretches the faces across that line. A fused coat is one surface over both thighs, so a constant pelvis share still leaves the hem on the legs and the top on the pelvis with a hard step between.
+- Fix: graded shares (a lambda share in i3d_landmarks_portrait BATCH "blend": 0.75 at the hips falling to 0 at the hem for Kettle, 0.6 -> 0 for Mira; the chest graded in over 16 cm; the jaw graded onto Head over 10 cm under the rigid part). Kettle 2631 -> 169, Mira 1295 -> 254, Ysolde 1558 -> 420 offline. The hem underside joined to the legs or boots is dropped with "trim_faces" (downward normals in a height band) so the hem hangs free (Wren 1344 -> 580).
+- Prevention: write every new weight rule with a graded edge, and run tear_check right after the rig; when the torn triangles sit on one height line, look for the rule that ends there. Not every hard edge is the cause: grading Hask's gorget onto his rigid helm made him worse (1050 -> 3242), so check the number after each change.
+- Related: L018, L047, L146
+- Evidence: unity/Tools~/blenderforge/build_remodels_w1.sh, BATCH kettle/mira/ysolde/wren; scratchpad tear views (kettle_tz, ys_tv)
+
+## L244 - Bone heat gives cloth to the nearest bone, not its own: jaws on the collarbones, skirt edges on the hands
+- Status: solved
+- Systems: hero-models, character-td, art-pipeline
+- Symptom: remodel wave 1. Ysolde and Wren read with their heads tipped back in every idle; Ysolde's chest arched back; dark shards flew round Ysolde's fists and knees.
+- Cause: i3d_rig's bone heat weights by distance: the jaw and bob ends (1.45-1.62 m) were 74% (Ysolde) and 65% (Wren) on the clavicles, her bodice 43% on the clavicles, and the skirt's side edges (0.56-0.80 m) and two loose back tails nearest the hanging hands went to the hands. The T-pose tear then cut those skirt bits loose and the fists carried them.
+- Fix: rigid Head above the chin (graded below, L243), the chest graded onto spine_03, skirt sides and tails rigid on the pelvis, and i3d_refit minIsland 300 for the chips the tear had already cut.
+- Prevention: after every i3d rig, print the dominant bone per height band (a 1.45-1.62 m band under 50% Head, or a chest band mostly clavicles, is a fault) and list the separate pieces with their bones (anything on a hand bone that is not the hand or its item is a fault). A head that "looks up" while every bone matches another hero's is weights or facing (L048), never the clip.
+- Related: L065, L071, L048
+- Evidence: BATCH ysolde/wren rules; tear_check "float" pieces before/after (309 and 150 vertices on the hands -> none)
+
+## L245 - Arms generated against the body tear at the flanks; regenerate the base body in an A-pose
+- Status: solved
+- Systems: hero-models, art-pipeline, character-td
+- Symptom: remodel wave R1. Wenna's first base body (turtle, arms hanging against her hips) tore 7700 cm2 along both flanks in Sword_Attack and Jog offline; hand and wrist rigid rules did not help. Marrow's raised casting arm read as a flat strip from behind in Spell_Simple_Shoot.
+- Cause: TRELLIS joins arms that touch the torso into one surface, so bone heat splits that surface between arm and spine and every arm swing stretches it. The concept pose ("arms slightly away") is not enough on squat or bulky characters.
+- Fix: Wenna's body was edited from her own body image (fal nano-banana, the body as the only reference) to a standard A-pose: "both arms held out to the sides and angled DOWN 40 degrees below horizontal ... hands at the height of her belt, never above the shoulders". 7727 -> 3076 cm2, the flanks clean. "Raised out at 45 degrees" gave a Y-pose with the hands above the head; three tries for Marrow (with and without Wenna's A-pose as a second, pose-only reference) kept his arms down, so he kept his first body and the arm is judged in the real build.
+- Prevention: before TRELLIS, check the body image for daylight between each arm and the torso from armpit to hand; if there is none, edit the body to the A-pose wording above first (4c) instead of tuning weights. Read xsec at mid-height: one continuous span from arm to arm means fused arms.
+- Related: L173, L172, L131
+- Evidence: unity/Tools~/artgen/sources/wenna/wenna_body_prompt.txt (and wenna_body_v1_cut.png); tear_check wenna 7727 -> 3076; docs/sigilbound/art/remodels/r1/README.md
+
+## L246 - A part made to sit on the back needs turning, seating on the back surface and the right bone
+- Status: solved
+- Systems: hero-models, art-pipeline, character-td
+- Symptom: remodel wave R1. Wenna's shell came out of TRELLIS lying dome-up along the depth axis (scaled by its depth and floating 15 cm behind her); Fennick's rocket pack and Astrid's wings hung 10 cm off their backs; in idle the shell rode up over her head.
+- Cause: TRELLIS picks its own axes for an object seen from behind (L048); accessory_attach's back socket centred the item at a fixed offset from spine_03 and ignored the body; the deepest back point in the item's height range was hair or a hump; a squat turtle's back is weighted to spine_01/02, so a shell on spine_03 swings apart from it.
+- Fix: accessory_attach.py rigid items take --pitch / --yaw (turn first), --lift / --fwd, and --bone; the back socket seats the item's front face 1.5 cm into the back surface, using the median over 4 cm slices of the deepest back point (hair and humps ignored). Wenna: --pitch -90 --bone spine_02 --lift 0.17 --fwd -0.06; Fennick --yaw -90 --lift 0.15; Astrid --yaw 180. The loose/float flags on all three cleared.
+- Prevention: render a raw back item from front, side, top and back before attaching it, and pick --pitch/--yaw from that; bind a back part to the spine bone that carries most of the back's weight (the refit's dominant-bone line), not always spine_03.
+- Related: L048, L169, L091
+- Evidence: unity/Tools~/blenderforge/accessory_attach.py (back seat, --pitch/--yaw/--bone); build_remodels_r1.sh; tear_check loose 1244/876/992 -> 0
+
+## L247 - A shield on the forearm socket faced along the arm: a tray under the hand, not strapped on the outer forearm
+- Status: solved
+- Systems: hero-models, art-pipeline, character-td
+- Symptom: owner, approving remodel wave 1 (2026-12-04): "shields go on the outer forearm". Hask's heater and Mira's scallop hung flat under the hand like a tray in Idle (top view: the face pointing at the floor) yet looked right in Sword_Idle, where the forearm points forward; offline sweeps, the tear gate and the real build all passed them.
+- Cause: accessory_attach's `shield_arm` turned the shield's face to +X, the forearm's own axis in the bind T-pose, so the shield sat across the arm like a disc on a stick. No check looks at which way a rigid item faces.
+- Fix: new `shield` socket: the shield's back on the back of the forearm (the side facing up in the T-pose, out when the arm hangs), face out, its top toward the elbow (point-up looked wrong on Hask's heater), seated on the measured forearm surface; `--shield-roll` turns the side if a rig differs. Hask and Mira rebuilt with it; owner rule written into the character-td skill, the art-pipeline skill, SKELETON_LIBRARY and the remodel brief.
+- Prevention: every shield uses `shield`; review it from the side and the top in Idle_Loop (arm hanging) as well as Sword_Idle: face out, strapped to the outer forearm, point down. Brega (12-03, `shield_arm`) needs the same rebuild.
+- Related: L091, L246, L008
+- Evidence: unity/Tools~/blenderforge/accessory_attach.py (shield); build_remodels_w1.sh; docs/sigilbound/art/remodels/wave1/owner/
+
+## L248 - Real-build faults no weight rule fixed: a T-pose body from the concept, thumbs on the hands, a robe on chains
+- Status: solved
+- Systems: hero-models, art-pipeline, character-td
+- Symptom: R1's real build (47464730497): a pale band over Marrow's hip in Sword_Attack's lunge, a thin flap off Wenna's right wrist in Hit_Kneel, and Lune's knee-length robe standing up stiffly when she lay in Death01. Four weight rules on Marrow and two on Wenna each left the fault in place (or traded it for holes).
+- Cause: Marrow's arms hung with the fists on his hips (one surface at 0.76-0.86 m), and his body was decimated from 19k to 15k so the hip was a few big triangles. Wenna's thumbs hang below the wrist (x 0.75-0.83, i3d_xsec) inside the zone bone heat splits between hand and forearm. Lune's robe was graded onto the pelvis only, so it never swings or lies down.
+- Fix: Marrow's body was generated again from his CONCEPT (not his body image) as a "strict T-POSE, arms stretched straight out sideways" (marrow_body_prompt.txt): it worked first time after three "edit the body to an A-pose" tries kept his arms down. Full TRELLIS detail (no decimation); its thumbs (separate islands) locked to the hands; the red molten wash TRELLIS guessed for his hidden back repainted to stone with i3d_repaint_pale --hot (crack lines kept). Wenna: hands with thumbs rigid from x 0.78, graded in over 0.62-0.78 (loose 51 -> 0, holes 863 -> 5). Lune: the robe's front and back below the hips picked by physics_rig boxes (split at z 0, no cut: `cut` shredded a full robe into strips), on cape chains from the pelvis with the floor band (SpringRigs lune:cape).
+- Prevention: when the body image keeps the arms down, regenerate from the concept with T-pose wording; read xsec at the hands for thumb spans in front of the wrist and put them on the hand rule; a robe or skirt that must lie down needs chains (boxes for fused panels without `cut`, or the gown wave's separate cloth).
+- Related: L245, L172, L165, L040, L043
+- Evidence: BATCH marrow/wenna; models/physics/overrides.json lune; build_remodels_r1.sh (repaint --hot); docs/sigilbound/art/remodels/r1/README.md
+
+## L249 - Switching branches in one worktree fails the LOD2 test on stale generated files
+- Status: open
+- Systems: build-pipeline, tests, tooling
+- Symptom: after `git checkout` of another remodel branch and `node prepare-models.mjs`, Tests~ failed "every shipped LOD2 file is listed in index_lod2.txt" for heroes that branch had not changed (Caspian; then Brega, Kettle, Mira, Pell; then Barley, Caspian, Holt, Odo), three times in one session.
+- Cause: prepare-models writes SB_Hero_<id>_HD_LOD2.sbl into the untracked StreamingAssets folder and rewrites index_lod2.txt, but never deletes a LOD2 file it did not write this run: a hero whose model on the other branch made a LOD2 and on this one does not keeps the old file.
+- Fix: delete the untracked LOD2 files that are not in index_lod2.txt, then rerun the tests (`comm -23` of the files against the index lists them). CI starts clean, so CI never sees it.
+- Prevention: after every branch switch, compare the LOD files with the index before running Tests~; the lasting fix is for prepare-models to remove LOD1/LOD2 files it did not write.
+- Related: L001, L160
+- Evidence: this session on aaa/remodel-r1, aaa/remodel-programme and aaa/brega-shield (2026-12-04)
+
+## L250 - Capes hung like boards in the run: the hero's own travel never reached the spring chains
+- Status: solved
+- Systems: rig-runtime, hero-models, character-td, tests
+- Symptom: gear physics audit (2026-12-05): in a live sweep of all 26 chained heroes every cape swung only 6-7 cm in Jog and barely moved on a hit, though the hero crosses the lane at 2.6 m/s and is pushed 0.2-0.34 m back by a hit. Spinning the hero on the hero page did not swing the cloth either.
+- Cause: SpringBones simulates in the model holder's space (deterministic, matches the previews, L039), and the battle moves the holder itself (run-in, knockback, turns, the page spin). The solver only ever saw the clip's motion inside the holder.
+- Fix: SpringRig.Inertia (0-1 per kind, per hero) and SpringSolver.Carry: each frame SpringBones passes the holder's world move and turn since the last frame, and the simulated tails (and their history) are carried by that share, so cloth trails a run, flicks on a knockback and swings out on a spin. A jump over 0.5 m or 60 degrees in a frame is ignored (spawn, teleport, snap). Kind defaults: cape, hair, small gear 0.8; tail 0.6; skirt 0.5; wings 0.4; ears 0.3.
+- Prevention: SpringTests 6b (off at 0 bit-exact, trails a run, ignores teleports and snapped turns, deterministic, on by default). When a simulation runs in a local space, list every motion of that space (who moves the parent?) and decide which ones the simulation should feel. gear_sim.mjs --carry shows the battle's travel in the previews.
+- Related: L039, L042, L043
+- Evidence: docs/sigilbound/art/GEAR_PHYSICS.md 5.1; shared notes gear-physics/batch1/wick_inertia_sheet_side.jpg (before/after); Core/SpringSolver.cs Carry; Client/SpringBones.cs
+
+## L251 - A tail that curls up off the floor flipped in the floor band, and stood out of the lying body without it
+- Status: solved
+- Systems: rig-runtime, hero-models, character-td
+- Symptom: gear batch 1, Vorgrim's long tail (rig tail_01..06 turned into Tail chain sb_30). With FloorBand (as Talvo's flat tail, which passed) the tail snapped between curled and flattened every few frames in the idle, with a straight bar sticking out of the hip (reviewer FAIL 1). With the plain ground the idle was steady, but in Death01 the curled rest stood up as a stiff hook over his lying body (reviewer FAIL 2). Reverted to the old timer sway.
+- Cause: FloorBand decides per joint, per step, from the head height and the rest direction (L043). Vorgrim's tail rests curled: its joints sit right at the band's edge and their rest directions point up and down along the curl, so the "flat" state toggles as the tail breathes, and each toggle re-aims the joint along the floor. Without the band nothing lays a curled rest down when the body lies.
+- Fix: gear batch 2: SpringRig.LieHeight. The floor rule is off while the chain root is above it (standing, crouching, kneeling: the curl keeps its shape on the plain ground) and holds for every joint of the chain once the root is below it (lying). Vorgrim 10 cm (his root is at 17 cm or more in every standing clip, under the floor when lying), Perpetua 15 cm. Reviewer PASS on both, idle and Death01 checked every 2nd GIF frame. SpringTests 6c.
+- Prevention: FloorBand only for parts whose rest lies flat or hangs straight (capes, fan wings, a tail along the floor). Before putting a floor-resting part on chains, look at its rest shape near the floor from the side, and always review the idle frame by frame (GIF frames, not a 7-frame sheet: the first sheet hid the flip from the builder, the reviewer's GIF check found it).
+- Related: L043, L039, L133
+- Evidence: shared notes gear-physics/batch1/vorgrim_sheet_back.jpg, vorgrim_sheet_side_l.jpg; unity/Tools~/models/physics/overrides.json vorgrim
+
+## L252 - Wing ribs left behind again: two wings, and the ribs were outside the classifier's wing part
+- Status: solved
+- Systems: hero-models, character-td, tooling
+- Symptom: gear batch 1, Kaelith's ragged wings on soft-wing chains: in the first live sweep thin lines stuck out of both wings in Walk, Hit_Chest and Interact (L126's fault on a new hero).
+- Cause: each wing has three ribs that are separate 20-48 vertex pieces rigid on spine_03. physics_rig's "spars" option only looks inside the wing part's mask and adds every rib to the first wing; Kaelith's ribs are outside the classifier's mask and belong to two wings.
+- Fix: physics_rig.py wing option "ribs" (metres): any anchor-rigid piece of at most 200 vertices and at least that long, lying inside a wing piece's bounds (+5 cm), rides that wing. Kaelith: `"wing": {"J": 3, "ribs": 0.15}`, 3 ribs per wing.
+- Prevention: L126's rule stands - before chaining a part list every island around it, not only inside the classifier's mask. gear_sim.mjs shows loose ribs in the first sweep; the roster audit lists the other rigid wings (Aurex, Vaelith, Tilly, Poppy, Astrid).
+- Related: L126, L040, L100
+- Evidence: unity/Tools~/blenderforge/physics_rig.py wing(); shared notes gear-physics/batch1/kaelith_sheet_back.jpg
+
+## L253 - Kaelith's lying wings looked flat in the offline preview and vanished under the floor in the game
+- Status: open
+- Systems: character-td, rig-runtime, tooling
+- Symptom: real build 47519730666 (task=proof, live gear frames): with LieHeight her wings were meant to lie flat on the floor when she lies. The reviewer saw only the two pink leading-edge spars beside her arms; the membranes were gone, even in the 70-degree top view. gear_sim.mjs, running the same solver and settings, shows both membranes flat and visible beside her. The membranes are closed thin solids (faces both ways), so back-face culling does not explain it, and the arena ground is flat (TerrainHeight 0) at the hero's spot.
+- Cause: not found. The preview and the game disagree for this pose; candidates are the order of clips before Death01 (the game's gear pass plays idle, run, strike, hit, then Death01 with a crossfade), the blend between the anchor and the chain in the wing's first 35% (anchor-rigid vertices follow the lying spine under the back), or the holder's floor versus the arena floor.
+- Fix: none yet. Kaelith is held out of the owner batch (overrides.json HELD). Next: pose Death01's end in the editor, orbit (L100), and log the wing vertices' heights against the floor.
+- Prevention: the offline preview is a candidate finder for lying poses, not proof: for any change to how gear lies on the floor, the batch is not done until a real-build top view of the lying pose shows it (the gear pass's death-2-top frame).
+- Related: L100, L251, L043
+- Evidence: shared notes gear-physics/owner-47519730666/frames/*-gear-kaelith-death-2-top.jpg; scratchpad kl2/end.jpg (preview)
+
+## L254 - Two reviews passed capes that sat 3-8 cm inside the legs: nobody looked at the kneel
+- Status: open
+- Systems: character-td, rig-runtime, tests, ci
+- Symptom: gear batch B gave 18 capes gravity so they hang in the idle (the values that had passed on Ulfgar and Lucan). An offline reviewer passed all 18 and a real-build reviewer failed only Ottavia (thigh through the cape in Spear_Thrust). A measure written afterwards showed every one of the 18 with cape cloth 3-8 cm inside the legs in Hit_Kneel and Defeat_Slump, and several in hit and cast clips, where the shipped settings had none.
+- Cause: the review sets were idle, run and death (offline) and the 13 live frames of the gear pass (real build): no kneel, no slump. A cape with no gravity stands off the legs; a hanging cape drapes onto bent legs, and 12 cm calf colliders with 3 bones per chain let the cloth between the joints through. The builder (me) also told the lead "12 heroes are clean inside the rest rule" from a sweep that had only tested six; the full table showed four.
+- Fix: none shipped; the 18 capes stay on the shipped settings. A sweep of 13 settings x 18 heroes over every clip each plays found recipe W (Gravity 1, MaxAngle 16, ThighR 0.22, CalfR 0.24, FootR 0.15) with 0 cloth in the legs, but a fresh reviewer on every clip type failed all 18: the wide colliders push the cape into a tent when the hero kneels, lies or stands with the legs together. Optimising the one number had traded a fault the number sees for one it does not. Kept: `cape_legs.mjs --check` in the checks job with lines from the shipped settings, so a later cape change cannot push cloth into the legs unnoticed.
+- Prevention: a settings change is reviewed on EVERY clip type the hero plays (kneel, slump, hit, strike, cast as well as idle, run, death), front and back; and a fault two reviews can miss gets a number and a gate. A number that reaches 0 still goes to a reviewer: it only sees what it measures. State a count only from the full table, never from a sample.
+- Related: L250, L251, L008, L039
+- Evidence: real build 47547009207; docs/sigilbound/art/cape_legs_baseline.txt; unity/Tools~/models/cape_legs.mjs
+
+## L255 - Leg padding cannot keep a long cape out of a lunging leg: the fix is in the model
+- Status: open
+- Systems: character-td, rig-runtime
+- Symptom: Ottavia's leg shows through her cape in Spear_Thrust and Ult_DashStrike. Rebuilt cape chains (7 strands x 4 joints) with 4.5 cm of leg padding gave 0 cloth in the legs offline, but the cape became a bell, and a dome when she slumps. A middle setting (1.5 cm padding) only partly helped: an independent reviewer still saw the leg in frame 5 of both clips, plus a mild A-line flare and a new raised hem shelf in Defeat_Slump. FAIL.
+- Cause: a single cape panel spans both legs. When one leg swings forward, padding that pushes the cloth clear also holds the cloth off the body in every other pose. No padding value is both clear in the lunge and flat when kneeling or lying.
+- Fix: none in settings. Ottavia stays on the shipped settings. A split or slit cape at the back of each leg goes to her remodel, and Clemence goes to must-fix with the same note (GEAR_PHYSICS.md section 9). Separately, upright-only gravity (GravityFrom/GravityFull) fixed the stiff standing fan on six capes and passed real build 47573480805, because it changes only the standing pose.
+- Prevention: before tuning colliders for a cape-in-leg fault, check whether the cape is one panel across both legs in a lunge. If it is, send it to the model queue instead of sweeping padding. A spring change should touch only the pose it is meant to fix (gate it by pose, as upright gravity does).
+- Related: L254, L039, L008
+- Evidence: real builds 47573480805 and 47563134242; side-session notes gear-physics/ottavia-middle and gearC-real; docs/sigilbound/art/GEAR_PHYSICS.md section 9
+
+## L256 - Short-legged heroes sink their feet: shared clips need a foot plant, not only the trunk clamp
+- Status: open
+- Systems: rig-runtime, art-pipeline
+- Symptom: the owner saw Brega's feet not anchored to the ground on the hero page. Offline (tear_check skinning) the rest mesh stood 3.8 cm under the floor, standing clips 4-6 cm, and the kneels, lunges and the slump pushed a foot 20-37 cm through it.
+- Cause: the i3d rest mesh's soles sit below y 0, and the shared clips are made for reference leg length, so a short body's hips drop too far; the ground clamp (L046) only lifts the trunk, head and arms, never for the feet.
+- Fix: RigProfile.FootDrop/BallDrop (RigProfiles.LegacyFootPlant): the ankle and ball joints' drop to the sole measured on the rest mesh; BodyPhysics lifts the hips so the lower sole is on the floor (never down, at most 40 cm), the larger of that and the trunk lift. Brega first.
+- Prevention: measure every new hero's rest soles and per-clip lowest foot (scratchpad feet.mjs: lowest foot vertex per frame) in the standalone review; give short or long-legged heroes a foot-plant line. Offline sheets do not show the lift: judge it in the real build.
+- Related: L046, L065
+- Evidence: aaa/brega-shield 2026-12-05
+
+## L257 - Two card families and a header that drew the wrong face, while each component's comment described the right look
+- Status: solved
+- Systems: ui
+- Symptom: UI art audit of stage 13 (run 47488163576, all 13 shapes): campaign chapters, Orchard groves, dungeon floors, Trials locked cards, codex tiles and toasts were flat tinted boxes beside painted frames, so the game read as two UI kits. Every sub-screen title was in the sans face, while banners, modal titles and buttons used Cinzel.
+- Cause: `Ui.Panel(r, fill, border)` drew the painted frame only when called with no tint, so every tinted caller fell back to the drawn box. `Ui.LockedCard` drew its own slate box. `Ui.ScreenHeader`'s comment said "gold serif", but `TextOnArt` had no serif option and drew sans. Nothing tested the look, only the layout. A first draft of the fix drew the tint under the painted frame; card_small's centre is opaque, so every chapter and Orchard tint vanished. The offline mockup caught it before any build.
+- Fix: a new opt-in `Ui.Row(r, fill, border)` draws the card_small frame at UiLayout.CardFrameK, then the tint inside it (CardInner), with a meaningful border kept as a soft inner rim at 60% (`Ui.AccentRim`). Chapters, Hard chapters, Orchard groves and its cards, summon shard panels and codex tiles use it. The first draft painted every tinted `Ui.Panel`, and the independent review failed it: toasts, Friends rows, the undo bar, Updater, phone check, release footers and number wells have buttons or text within 9 units of the edge. Plain `Ui.Panel` stays plain. LockedCard uses the same frame, dimmed. TextOnArt takes `serif` and ScreenHeader passes it. The rules are tests in UxRulesTests ("style guide 2/3"). The look is written down in `docs/sigilbound/standards/UI_STYLE_GUIDE.md`.
+- Prevention: a look decision lives in one shared component and gets a rule test, the same as layout (L017). Make a look that changes a component's inner room opt-in, and audit every caller's content offsets before turning it on. When a component's comment describes a look, check the code draws it. Before layering a tint with painted art, check the art's alpha (`PIL getpixel` on the centre). Mock batches from the real skin textures and fonts before asking for a build.
+- Related: L017, L028, L178
+- Evidence: scratchpad sheets b1mock-pair.jpg (UI art director session); run 47488163576 phone-portrait/15-phone-dungeon.png, 16-phone-campaign-stages.png, 17-phone-orchard.png; unity/Tests~/UxRulesTests.cs "style guide"
+
+## L258 - The campaign probe said chapter 1 was 97-100% for a mid team; the real starting team wins 1-3 to 1-6 at 0-3%
+- Status: open
+- Systems: balance, campaign, economy, tests
+- Symptom: `-- campaign 60` had every Act I stage at 87-100% for its mid lineup and no stage under 50%, while a new save's own team (Game.StartWith: starter, Pell, Odo; one Worn weapon each) won 1-3, 1-4, 1-5 and 1-6 on auto at 0%, 3%, 0% and 0% at the levels the stages give, and still 0-6% at 1-6 with a Rare added. Random first-week teams won Act I bosses 22-76% where the curated team won 73-100%.
+- Cause: CombatProbes.Campaign builds its team at the stars and level the stage expects, with four gear pieces of the stage's rarity at +N, and its mid lineup is the three starters plus an Epic. It answers "is this stage fair for the expected team", never "does a player have that team": new players have three heroes, two Commons capped at 10, weapons only, and summons never join the team by themselves. Same family as L115 (income), here for power.
+- Fix: open. `-- ftue [seeds]` (Tests~/FtueProbe.cs) plays a real new save day by day; `-- ftue bosses [runs]` adds random-collection and real-start columns. Findings and proposed fixes (A first team, B chapter 1 ease, E boss pacing): docs/sigilbound/design/FTUE_AND_PACING.md; the owner decides.
+- Prevention: any curve, boss, early-reward or tutorial change quotes `-- ftue` (day-1 median, first-loss minute, walls) and `-- ftue bosses` next to `campaign 60`; never cite the curated probe alone as proof that the early game is fair.
+- Related: L115, L020, L006, L090
+- Evidence: docs/sigilbound/design/FTUE_AND_PACING.md sections 1.1, 2, 2.2; unity/Tests~/FtueProbe.cs
+
+## L259 - `dotnet run --no-build` after a failed build ran the old binary: the full test suite printed where a new probe's output was expected
+- Status: solved
+- Systems: tests, tooling
+- Symptom: a new `-- ftue` mode printed 150 KB of PASS lines (the default suite) instead of the probe's table; it looked like the argument was ignored.
+- Cause: the preceding `dotnet build` had failed on a compile error that was filtered out of the output by a grep, and `dotnet run --no-build` happily ran the previous CoreTests.dll, which had no `ftue` branch and fell through to the full suite.
+- Fix: read the build's " Error(s)" line before every `--no-build` run (or drop `--no-build`).
+- Prevention: chain `dotnet build ... | grep "rror(s)"` and stop on anything but "0 Error(s)"; when a new mode prints the default suite, suspect a stale binary first.
+- Related: L001, L041
+- Evidence: this session's FtueProbe work (class name clash `Run`, then `Extras.Achievements` -> `Game.Achievements`)
+
+## L260 - A What's New entry that names no hero failed the clip-tour check when it became the newest date
+- Status: open
+- Systems: tests, docs, qa
+- Symptom: adding a player-facing entry dated 2026-12-05 ("A smoother first hour": team fill and defeat advice, no hero named) turned TearCheckTests "cliptour: the newest What's New entries name at least one hero today" red; dated 2026-12-04 it passed.
+- Cause: ClipTour.Newest takes every entry within one day of the top date, and the test demands that window names a hero; the 2026-12-04 entries name none, so a top entry without a hero leaves the window hero-less. Any stage with no model change fails it.
+- Fix: the entry carries 2026-12-04 for now (still on top); the lead re-dates it at merge (L078) and must expect this check. A real fix is to let the clip tour fall back to the last entries that do name heroes (or skip) instead of failing the build.
+- Prevention: before adding a hero-less What's New entry, run the suite; when the cliptour check fails on a hero-less stage, fix the check rather than inventing a hero mention.
+- Related: L128, L078, L013
+- Evidence: unity/Tests~/TearCheckTests.cs:120; unity/Assets/Sigilbound/Core/Rig/TearCheck.cs ClipTour.Newest; branch claude/game-design-ftue-94eb7c
+
+## L261 - The Rank Up button looked ready when auto-fill could fill nothing: CanRankUp counts heroes only a manual pick may use
+- Status: solved
+- Systems: ui, economy, tests
+- Symptom: the FTUE probe's "Prepare fodder" player never prepared anything: its trigger ("capped and !CanRankUp") was never true, although auto-fill found 0 of 3 safe fodder for a 3-star hero.
+- Cause: Game.CanRankUp uses RankUpFodder with Protect.Always (manual picks: any same-star hero outside the team, Epics and last copies included, behind a danger warning), while auto-fill and every planner use Protect.Fodder. The hero page enabled "Rank Up" on the first rule, so a player with spare Epics saw a ready button and an empty auto-fill.
+- Fix: Game.FodderReady (safe count, the auto-pick rules); the hero page shows "N safe ready" and the Rank Up panel offers Prepare fodder when it is short; the probe triggers on FodderReady (FTUE change D).
+- Prevention: when a UI says something is ready, compute it with the same rule set the action's default path uses (auto-fill), not the most permissive one; test the planner with a roster where only manual picks exist.
+- Related: L140, L164
+- Evidence: unity/Assets/Sigilbound/Core/Roster.cs FodderReady/PlanFodder; unity/Tests~/FtueTests.cs "ftue D"; branch claude/ftue-rankup-helper
+
+## L262 - New FTUE screens passed every test and portrait shot, and broke on every landscape phone: fixed heights and a scrolled-away target
+- Status: solved
+- Systems: ui, qa, ci
+- Symptom: proof run 47509598389: on all landscape shapes the tutorial's Train ring was drawn behind the nav (the Train row sat below the fold of the hero page), the summon card pushed OK / Again off the bottom (a fixed 240-unit portrait plus the new "joined" line), and the new Prepare fodder card sat below three empty slots, out of view. Portrait shapes were clean; all tests passed.
+- Cause: the new UI used fixed heights and placed new content at the end of scrolling screens, then pointed a coach ring at it in screen space without checking it was visible; landscape phones are about 480 units tall, so each piece fell off the screen there only.
+- Fix: the hero page scrolls the Train row into view during tutorial step 4 and the tutorial never rings a rect outside the visible area; the summon portrait is sized from Ui.H (110-240); Prepare fodder is drawn above the slots (commits 095dc649, 6dd2bfdd).
+- Prevention: size modal content from the screen height, put new primary content above the fold of a scrolling screen, check a coach target is inside the visible area before ringing it, and read the landscape matrix shots (not only portrait) before calling a screen done; a new screen gets its own tour step (ShotsMode.FtueScreens) so the matrix shoots it.
+- Related: L139, L141, L083, L109
+- Evidence: proof runs 47509598389 (faults) and 47517609236 (fixed); unity/Assets/Sigilbound/Client/ShotsMode.cs FtueScreens
+
+## L263 - A per-item reward that records nothing made the later back-pay unsafe to ship apart from it
+- Status: decision
+- Systems: economy, tests
+- Symptom: the boss-clear Skill Tome (#173) paid on each Act I boss first clear but wrote nothing to the save; the owner then asked to back-pay existing players (#196), and once #173 was already in a release candidate there was no per-boss "paid" marker to tell a pre-#173 clear from one #173 had paid.
+- Cause: the reward was designed as a pure StageRewards change; nobody planned for a follow-up that needs to know what was already paid.
+- Fix: #196 shipped in the SAME build as #173 (stage/18), so no save could have been paid by #173 alone. Fallback built and parked (claude/ftue-tome-backpay-cutoff): every win stamps a best time with its UTC day, so pay only items with no best time or a best dated before the reward's release day - it never double-pays, and may under-pay items bettered later.
+- Prevention: a new per-item reward (per stage, per boss, per hero) writes a small paid marker in the save from day one, so any later back-pay, refund or rule change can read exactly what was paid; when a back-pay must ship after the reward without a marker, use an existing dated record (best times) as the cutoff and accept under-paying over double-paying.
+- Related: L115, L147
+- Evidence: PRs #173, #196 (f7ff4d8c shipped; e08f04eb reverted by 6cb0b2fa); branch claude/ftue-tome-backpay-cutoff
+
+## L264 - The ornate card frame resizes itself with its rect: three tries to fit one list row before using the list's own panel
+- Status: solved
+- Systems: ui, qa
+- Symptom: the open dungeon floor row (Ui.Card, "card_highlight") stood wider than the locked rows; drawn inside the row it ran over the text; drawn on the row shrunk by its growth it came out narrower and one line short with the reward line outside (proofs 47546782592, 47554703617, 47565433773; each found by the reviewer).
+- Cause: Skin.DrawFrame scales its painted borders from the rect size (UiLayout.FrameScale) and, for big panels, grows the frame around the rect; a different rect gives a different frame scale and growth, so no simple inset makes it match a neighbour drawn another way.
+- Fix: the open rows use the same rounded panel as the locked rows (Ui.Round on the row rect) with a gold rim on the next floor; proof 47574909553 passed.
+- Prevention: rows in one list share one drawing primitive; the ornate frames are for standalone panels and cards, not for a row that must line up with differently drawn rows; when a frame misaligns, switch to the neighbours' primitive instead of tuning insets.
+- Related: L262, L028, L141
+- Evidence: unity/Assets/Sigilbound/Client/TrialsScreens.cs floor rows; proof runs above
+
+## L265 - Repainting a near-black kit bake by luminance ratio turned the plate into camouflage and repainted the weapons
+- Status: open
+- Systems: character-td, art-pipeline
+- Symptom: model-finish list (owner, 2026-12-04): Ulfgar's plate had to become slate blue (#8a9aac, his brief) and his pale cape storm blue. The first texture pass (out = target * L / median L) gave blotchy white-and-black camouflage on the plate, left black squares where dark texels had noisy saturation, and dropped his metal map from 0.18% to 0.08% of the atlas.
+- Cause: the baked plate is near black (median luminance 0.06), so tiny differences between texels became 2-3x brightness swings; saturation (chroma / max) is noise on near-black texels; and the plate rule picked every non-cape triangle, including the axe head and shield boss, which hd_materials.py then no longer read as steel.
+- Fix: unity/Tools~/blenderforge/albedo_recolor.py with per-hero rules in albedo_recolor.json: pick by chroma (max - min, not saturation), damp the shading with k = (L + soft) / (ref + soft), leave props out (notProps, the same prop_rigid.props pick hd_materials uses), then re-run hd_materials.py for the hero. Ulfgar: cape on its sb_2x chains, plate chroma <= 0.035 (the brown leather stays). Morwenna: the bare skull behind the ears painted as close-cropped hair. Only texels change, so tear lines, face locks and colliders stay valid.
+- Prevention: to recolour a dark bake, check the median luminance of the pick first and damp the ratio; pick by chroma, not saturation; compare the metal-map share before and after any albedo change (hd_materials picks steel by colour).
+- Related: L023, L034
+- Then (owner review of the first sheets): Ulfgar's back plate poked through the cape in the REST pose (up to 6 cm, 27% of the cape at 1.2-1.3 m), and the cape's top is weighted to spine_03/neck so the plate rule had painted it slate; Morwenna's hair shell ends 1.66-1.78 m with a notch of bare scalp round the ear, which paint alone did not fix ("look at the gap in the hair right where an ear should fit"). Fixes: blenderforge/cape_clear.py (cape island moved back to 2 cm behind the plate, spread over welded neighbours; SpringRigs ulfgar:cape Inflate 0.05 (0.065 put a chain joint inside the spine collider at rest: PhysicsTests), HipR 0.12; Ulfgar added to the cape tour); albedo_recolor chainIsland (the whole cape island); models/hair_cap.mjs + hair_cap.json (scalp above a hairline copied as a cap layer, up to 7 mm out, 0 at the line and round an ear ellipsoid, vertices appended) and a per-texel hairline rule feathered over 7 mm (the scalp texels are ~3 mm: a triangle or hard texel cut shows steps), target = the shell's own baked colour.
+- Round 3 (owner: the old spiky strand cards still poked out pale under the shell): piece_fix dropFringe drops the Head triangles in the band with two open edges outside the shell island (52 sawtooth teeth); the paint also fills the empty padding round each painted chart (bilinear/mip sampling pulled skin-coloured padding in at chart edges), and the line hugs the ear top (1.665 m) with the temple cut feathered.
+- Round 4 (owner: "see my image where hair should be on every model"): hair must cover the WHOLE scalp to a natural hairline (forehead ~6 cm above the brows, temple, round the ear top, behind the ear, the nape), with volume: hair_cap.json line all round (no front cut-off), cap 12 mm thick; the paint is limited to the scalp island (the first full-line pass repainted the crown's purple orbs).
+- Round 5 (owner reference for a natural hairline): a short sideburn in front of the ear, hair hugging the ear top with a thin rim, behind the ear to the nape. The ear is now its side outline (convex hull of the vertices standing out past the skull, hair cap vertices excluded) grown 3 mm; an ellipsoid either swallowed a ring of scalp or let the ear root be painted, the 1-px paint spread entered the ear's tiny charts, and big scalp triangles running under the ear lifted the cap over it (the cap now skips any triangle within 1 cm of the ear).
+- Round 6, the real fix (owner: "where you just painted on that hair is where the floating hair model should be, it lines up like a puzzle ... just move the 3d hair down"): her hair shell was simply placed too high. piece_fix hairDown moves the shell and the crown on it down (6.5 cm at the back easing to 2.5 cm at the front) and 6% wider so the skull never pokes through; the hair cap and scalp paint of rounds 2-5 were removed. A hair shell placed too high reads as bald scalp.
+- Prevention (owner): check a hair shell's PLACEMENT (its lower edge against the hairline, the gap under it) before painting or adding hair; in the roster bare-scalp check look for "hair shell sits high" first.
+- Prevention (more): measure cape-vs-body clearance in the rest pose before blaming the solver; select a cape by its island, not its chain bones; on coarse kit heads decide hair per texel by its 3D point, never per triangle; render hair checks with specular off (a flat dark patch reads as bare skin under the viewer's highlight); when a repaint follows a line, paint the chart padding too; find what the eye sees by sampling every texel of a triangle, not its centre.
+- Evidence: branch aaa/paint-ulfgar-morwenna; docs/sigilbound/art/rollout/model-finish/ulfgar_repaint_before_after.jpg, morwenna_nape_before_after.jpg
+
+## L266 - Moving a hair shell down left the circlet floating where the hair used to be, then sunk in the forehead
+- Status: open
+- Systems: character-td
+- Symptom: hair batch A (Clover, Orla, Hettie, Lyra, Selene, Isla, Liora, Seraphine, Ondessa; the Morwenna method of L164 round 6). The first sheet showed Lyra's, Selene's and Isla's circlets hovering above the lowered hair; moved down with the hair they sank into the forehead (only Lyra's star tips showed); the first per-hero renders also had empty tiles, and Seraphine's halo was picked as her "hair shell".
+- Cause: hairDown moved only the shell and pieces wholly above the scalp top, and a circlet dips below that at the front; the skull bulges forward under the brow, so a band moved 2.5 cm down there lands inside the skin; a floating halo has more triangles high up than the hair; and the sheet framed each hero's whole bounding box, which a staff or spear stretches.
+- Fix: unity/Tools~/models/piece_fix.mjs hairDown rel mode (the frame comes from each kit scalp, so one entry fits every kit head); rings: true also moves a Head piece that goes all the way round the head axis plus the gems inside its box, then pushes each 5-degree sector of it out by its deepest shortfall below the skin (+4 mm, the fringe and back hair ignored); the shell is the biggest high island that also hangs below the scalp top; renders are framed on the Head bone (scratchpad viewsx HEADC). Hettie keeps her cap (shellAboveOffset 0).
+- Prevention: when you move the hair, list everything that sits ON it (circlets, gems, flowers, clips) and move it too; check a band's front close-up at the brow, not just the four views; frame head sheets on the Head bone.
+- Related: L164, L034, L035
+- Evidence: branch aaa/hair-batch-a; docs/sigilbound/art/rollout/model-finish/hair-batch-a/batch_a_1.jpg, batch_a_2.jpg, batch_a_3.jpg
+
+## L267 - "Harsh" was bright beds, a ticking synth loop and a hot battle theme, not one loud file
+- Status: solved
+- Systems: audio, scenes, tooling
+- Symptom: owner feedback 2026-12-04: the audio sounds harsh. The first scene audit (BS.1770 loudness, true peak, a presence measure, a click detector and a loop-seam measure over every amb_ and music_ file) found: amb_meadow presence +19.9 dB over its body and amb_marsh +16 (cicadas, birds and crickets at full brightness; meadow at -17.5 LUFS was louder than the Titan music as heard); music_titan ticked on every note start (243 isolated spikes in 70 s, one per 16th note); music_battle at -10.7 LUFS and +0.1 dBTP, music_boss with 3 clipped runs; amb_fire clicked at its wrap every 24 s (a 10x step); act 2 music stepped at its seam; seven of the 17 biomes borrowed a near bed (the crag played rain and sea, the glass desert plain wind).
+- Cause: each bed and track was made by its own script against its own reference; nothing measured brightness, ticks or seams, and nobody can listen on these sessions.
+- Fix: unity/Tools~/audio/scene_audio.py (Blender's Python: numpy + audaspace, since the laptop has no ffmpeg) re-levels every bed to -24 LUFS and every loop to -16 LUFS with a circular true-peak limiter, cuts half a bed's excess presence (up to 9 dB) and all of a track's, softens isolated ticks with a +-2.5 ms blend into a low-passed copy, re-closes broken seams (equal-power for beds, a 6 ms wrap fade for music), and designs 13 new beds (every biome its own, two night variants, Home day/dusk/firelit night) from the shipped CC0 beds plus code-made layers. Client/Sound.Scene.cs adds scatter cues over the beds, equal-power crossfades, the menu theme waiting for the victory sting, a combat/ultimate duck and positional fire/shore loops.
+- Prevention: Tests~/SceneAudioTests.cs gates loudness, true peak, clipping, seams, ticks and presence from a committed measurement table whose rows carry each file's SHA-256 (a re-encode without re-measuring fails). The owner's ear passed every clip except Act 2, whose seam is fixed in L271.
+- Related: L007, L055
+- Evidence: unity/Tools~/audio/scene_audio.py, scene_dsp.py, scene-measurements.csv; unity/Tests~/SceneAudioTests.cs; docs/sigilbound/audio/MIXER.md
+
+## L268 - A clean loop came back from the Vorbis encoder with a click at its seam
+- Status: solved
+- Systems: audio, tooling
+- Symptom: music_map measured a seam step of 1.7 before processing and 17.5 after it was written as Ogg Vorbis and decoded again; music_battle went from 0.8 to 3.8.
+- Cause: the codec does not reproduce the first and last samples exactly (MDCT windowing and end padding), so a loop that wrapped cleanly as floating-point audio no longer did once encoded; the build measured only its float output.
+- Fix: encode_checked in scene_audio.py decodes every file it writes, re-measures true peak and the seam, and if the loop no longer meets itself applies the 6 ms wrap fade and encodes again (music_map 17.5 -> 1.2).
+- Prevention: measure what ships (the decoded file), never the buffer before encoding; the measurement table and SceneAudioTests read the encoded files.
+- Related: L267, L004
+- Evidence: unity/Tools~/audio/scene_audio.py encode_checked; scene-measurements.csv music_map row
+
+## L269 - A thin source bitrate means the audio is compressed twice
+- Status: solved
+- Systems: audio, build-pipeline
+- Symptom: re-encoding at "the original bitrate" turned music_menu (mono) into a 139 KB file, about 16 kbps, and the victory sting into 18 KB.
+- Cause: audaspace passes the bitrate to libvorbis as a nominal VBR target, which undershoots on sparse mono material; and Unity re-encodes every clip at its import quality (AudioImportRules: music 0.45, beds 0.35), so a thin source is compressed twice and the swirly top of low-bitrate Vorbis reads as harsh. The source size does not set the APK size; the import quality and the duration do.
+- Fix: sources are encoded generously (music 192 kbps stereo / 112 mono, beds 112, positional loops 80); the APK estimate is made from durations at the import quality.
+- Prevention: keep shipped audio sources near-transparent; budget APK audio by seconds and import quality, not by source bytes.
+- Related: L267, L075
+- Evidence: unity/Tools~/audio/scene_audio.py (BED_KBPS, music kbps); Editor/Audio/AudioImportRules.cs
+
+## L270 - The ambience test counted zero themes and still passed
+- Status: solved
+- Systems: tests, audio
+- Symptom: SoundTests' "each of the N arena themes has a bed" line read the theme count from `new Theme { Name = "` in Client/Scenery.cs; the themes had moved to Core/Biomes, the regex found nothing and the count was -1, so any bed table passed.
+- Cause: a source-grep test pinned to a file layout that a refactor changed, with no check that the count it compared against was sane.
+- Fix: SoundTests and SceneAudioTests read Core.Biomes.Count and Core.SceneAudioRules.ThemeBeds directly (Core compiles into Tests~) and require the table length to equal the biome count.
+- Prevention: a coverage test asserts its denominator is the real count from the source of truth, not a grep of a file that may move (same family as L145).
+- Related: L145, L267
+- Evidence: unity/Tests~/SoundTests.cs, unity/Tests~/SceneAudioTests.cs
+
+## L271 - Act 2's seam was in the arrangement, so no crossfade could fix it
+- Status: solved
+- Systems: audio, tooling
+- Symptom: the owner listened to the scene clips and flagged only Act 2. The pass had left its loop point changing texture 3.4x the track's own window-to-window change, just under a 3.5x gate set for music. A wrap fade had removed the click, but the jump remained.
+- Cause: make_music2.act2 ends with the all-in section (two fiddles, whistle, double kicks, a timpani swell) and loops straight into the sparse bar 1. Bar 32 was 4.8 dB louder, with the mids and highs 10-16 dB up. The swell into bar 1 landed on no kick, unlike every other section. The wind's gust curve (smooth_rand) did not wrap either. The generator already folded reverb tails correctly, so post-processing was treating a composition problem.
+- Fix: in make_music2.act2:
+  - the last melody note is tied over the loop point, so the fiddles and whistle hold the E and die away through bars 1-2;
+  - a pad swells under the tie;
+  - bar 1 gets the landing kick;
+  - the gust curve is periodic.
+
+  scene_audio.py now re-renders act2 from the generator (render_act2) instead of post-processing the shipped file. Result: seam texture 1.72x (from 3.36), level step 1.7 dB. The seam is no longer among the track's 8 largest changes; the fiddle entry at bar 9 (2.8x) is the largest. A whole-track scan found nothing else odd: no clipping, steady stereo correlation, no dropouts, no onset outliers.
+- Prevention: SceneAudioTests' seam gate is 2.5x for music as for beds. When a seam measure stays high after a crossfade, compare the last and first bars per band. A 10 dB band gap means the arrangement changes there, and the fix belongs in the generator. A gate set just above a known-bad value is not a fix: treat it as open.
+- Related: L267, L268
+- Evidence: unity/Tools~/audio/make_music2.py act2(); scene_audio.py render_act2; scene-measurements.csv music_act2 row; laptop_review/audio/scene/seam-music-act2-after.mp3
+
+## L272 - A fading sound voice outlived the prop it was placed at
+- Status: solved
+- Systems: audio, runtime, ci
+- Symptom: the build 47479345512 smoke tour (#122 at 1f2ef360) failed on 3 blocks of NullReferenceException at Transform.get_position in Sound.Where, called from Sound.Points and Sound.LateUpdate.
+- Cause: positional points pruned destroyed props (`p.T == null`) only from the candidate list. A voice already holding a point kept fading out for 0.4 s and read its Transform every frame. When a scene change destroyed the scenery mid-fade, that read threw. Tests~ cannot see this, because it never destroys a GameObject.
+- Fix: Client/Sound.Scene.cs drops points three ways: a PointTag component added at registration calls Unregister in OnDestroy, SceneManager.sceneUnloaded clears all points, and Gone(p), Unity's destroyed-object `== null` check, runs before every read. A voice whose prop is gone stops at once. Where() returns a far, silent position for a gone point. Hidden props (inactive) only fade out.
+- Prevention: anything that keeps a Transform across frames must null-check it on every read, not only when the list is pruned. State that outlives a selection (fading voices, held targets) is where the stale reference hides. SceneAudioTests checks the guards are in place, and the smoke tour's exception gate is the real proof (L004).
+- Related: L102, L004, L267
+- Evidence: CI run 47479345512 smoke log; unity/Assets/Sigilbound/Client/Sound.Scene.cs (Gone, PointTag, ClearPoints); unity/Tests~/SceneAudioTests.cs
+
+## L273 - Every file passed its own peak limit, yet a single crit clipped: the "pots and pans" were layers summing
+- Status: solved
+- Systems: audio, tests
+- Symptom: owner (2026-12-04): combat "sounds like pots and pans banging together". 67 of 207 files were over -1 dBTP, but even after levelling every file to -1.5 dBTP a mixed battle still went over full scale (+3 dBTP). The old mix peaked at +9.8 dBTP, and +12 on an ultimate.
+- Cause: Sound.Hit played three layers per blow at near full gain (weapon 1.0, armour 1.0 x weight, crit 0.6). Their transients start on the same sample, so they sum coherently to about +5 dBFS. The armour and crit layers were modal plate and bell synthesis ringing for 340-710 ms in 2-5 kHz, with pot and tin rattles in mail, swings and body falls. An area blow started 15 of them on one frame from the same few files (only +-5 % pitch apart), on a pool that stole voices at random. Per-file loudness checks can never see this: it only exists in the mix.
+- Fix: Tools~/audio/sfx_fix.py (de-ring notches after the strike, a 2-5 kHz tail cut on the metal layers, shorter armour and crit tails, mono one-shots, levels to AUDIO_STANDARD, a true-peak limiter). Sound.cs buses: voice and per-beat limits, priorities, 1/sqrt(n) on a shared beat, pitch and volume jitter, ducking under the new ultimate signatures. Layer gains share one blow's headroom (0.6/0.45/0.4 normal, 0.75/0.6 crit). sfx_render.py mixes a scripted battle with the game's timing and rules: 0 samples over full scale, -19.4 LUFS.
+- Prevention: judge effects by a rendered mix as well as per file (sfx_render.py prints overs and true peak). SfxLoudnessTests gates the per-beat limits, priorities, jitter and ducking, and checks that the renderer's gains equal Sound.cs's. A new layer on every hit needs a mix render before it merges.
+- Related: L119, L055
+- Evidence: branch audio/combat-sfx; laptop_review/audio/sfx/ (before/after MP3s and README); unity/Tools~/audio/sfx-loudness.csv
+
+## L274 - A mono file measures 3 LU quieter than it plays
+- Status: solved
+- Systems: audio, tests
+- Symptom: after the short one-shots were converted to mono, the summon cues and UI files read 3 LU quieter than in the stereo baseline, although nothing had been turned down.
+- Cause: BS.1770 sums channel energies. A mono file measured as one channel misses the second speaker, which Unity feeds the same signal (a centred mono clip plays at full gain on both channels).
+- Fix: sfx_measure.read measures mono files as played (the channel doubled). Every table and target is "as played".
+- Prevention: loudness numbers for game audio are always "as played". sfx_measure.py's self-test prints the one-channel and two-channel sine values (-23.0 / -20.0 LUFS for a -20 dBFS peak sine).
+- Related: L273
+- Evidence: unity/Tools~/audio/sfx_measure.py
+
+## L275 - Levelled files drifted to the edge of the band after the limiter and the Vorbis encode
+- Status: solved
+- Systems: audio, tooling
+- Symptom: the first full run left 6 files 0.0-0.3 LU outside the +-2 LU row (armour -15.0, swings -15.1, a lair cue -13.4), although each had been gained to its target.
+- Cause: the gain was set before the true-peak limiter and the encode. On spiky one-shots the limiter lowers the loudest 400 ms window and the encode moves peaks. The post-encode check only corrected peaks, so targets placed near the edge of the band fell out of it.
+- Fix: sfx_fix.py re-measures the decoded file and corrects loudness as well as peak (up to 8 passes). Targets sit at least 0.4 LU inside the row.
+- Prevention: measure the shipped (decoded) file, never the buffer before encoding. Keep levelling targets inside the tolerance, not on it. In an isolated worktree, run version-control commands as plain separate commands, because compound shell lines that name them are refused.
+- Related: L273, L274
+- Evidence: unity/Tools~/audio/sfx_fix.py main loop; sfx-loudness.csv
+
+## L276 - The bigger reveals measured louder and played quieter on a phone: their weight was sub-bass
+- Status: solved
+- Systems: audio, tooling
+- Symptom: the first render of the summon reveals (2026-12-05) sat on their full-range targets (Epic -11.8, Legendary -11.2, Mythical -10.8 LUFS loudest 400 ms), yet through the phone-speaker model they came out 2.3-2.7 dB quieter than that, and quieter than the old cues they replaced (Legendary -14.5 vs -11.7 LUFS in context). On a phone the ladder ran backwards: Epic under Rare, Mythical under Legendary.
+- Cause: BS.1770's K-weighting only rolls off under about 100 Hz, so booms, timpani and low brass roots (energy under 200 Hz was -4.5 dB of the file) counted toward the loudness target, but a phone speaker plays nothing under about 400 Hz. The bigger the rarity, the more low layers, so the louder it measured and the more of it a phone threw away.
+- Fix: make_summon.py shelves everything under 130 Hz down 6 dB (the saturated booms keep their harmonics, which phones do play), turns the booms down, opens the brass filter and raises the bells; summon-measurements.csv records each file's loudness through summon_clips.phone_speaker, and SummonAudioTests requires the phone ladder to rise (0.5 dB tolerance) as well as the full-range one.
+- Prevention: measure every new sound through the phone model as well as full range, and compare the two: a gap over about 1.5 dB means the level lives where phones cannot play it. Give a ladder of sizes a phone-speaker check, not only a loudness target.
+- Related: L273, L274
+- Evidence: unity/Tools~/audio/make_summon.py (build: the 130 Hz shelf), summon_clips.py (phone_speaker), summon-measurements.csv phone_loud400; unity/Tests~/SummonAudioTests.cs
+
+## L277 - Two approved PRs cited an audio standard "section 2" that was never committed
+- Status: solved
+- Systems: audio, docs
+- Symptom: Sound.cs, sfx_fix.py, CREDITS.md, ORG.md and the audio-designer agent (#119) and SceneAudioTests / MIXER.md (#122) all cite docs/sigilbound/standards/AUDIO_STANDARD.md section 2 for their targets, but the file was on neither branch nor on main (2026-12-05).
+- Cause: the audio-designer agent's first task was to write the standard; the combat pass kept the numbers in code and tests and cited the file it meant to write. No check reads a document a comment names.
+- Fix: the audio director wrote AUDIO_STANDARD.md from the numbers the two passes already test (no new targets except the summon row) and listed it in standards/README.md.
+- Prevention: when a change cites a document for its numbers, check the document exists in the same PR (git ls-tree on the branch). A doc that tests depend on gets committed before the code that cites it.
+- Related: L273, L029
+- Evidence: git ls-tree on origin/main, origin/audio/combat-sfx and origin/audio/scene-ambience-music (no AUDIO_STANDARD.md); docs/sigilbound/standards/AUDIO_STANDARD.md
+- Later (2026-12-05): main gained its own docs/sigilbound/standards/AUDIO_STANDARD.md the same day (f6b1e48d, from the 2026-12-02 principal review); merging main into the audio line kept main's file and added this line's rows as its section 7. Prevention stands: check the cited file exists on the branch you build on.
+
+## L278 - A click sat on the bloom of the approved ultimates: the boom's sine counted its phase from the file's start
+- Status: solved
+- Systems: audio, tooling
+- Symptom: building the per-hero ultimates (2026-12-05), a high-band step detector (9 kHz+ energy against its 20 ms neighbourhood) found 50-200x spikes exactly at 0.45 s in every signature, and 167x on #119's own sfx_ult_gale. A tide bubble cut at 1.68 s scored 54x.
+- Cause: sfx_ult.boom computes its phase as np.cumsum(f) from t = 0 and switches the sine on at the bloom with a step (k = t >= at), so the sine enters mid-cycle at full level. The tide's bubbles stop at 12-30 ms while still at about 20 % of their level. The loudness, true-peak and clang checks cannot see a one-sample step; the hit layered on the same frame hides it from a casual listen.
+- Fix: sfx_ult.boom starts its sine at zero phase on the onset with a 1 ms attack, and the tide's bubbles end on a 3 ms fade (owner chose "fix the clicks", 2026-12-05). The five element files and the 31 hero files were regenerated: gale's worst step 167x -> 7x, flame 48x -> 5x; loudness and phone level unchanged; the element files sit 0.4-1.4 dB from the approved ones by the fingerprint distance (gale 2.7, nearly all of it the click's own 10-16 kHz energy), the hero files about 2 dB (heroes are at least 5.5 apart). A boom phase shift makes a large sample-by-sample difference that is not audible, so compare versions by band energy and loudness, not by subtraction. Also found: make_hero_ults seeded its reverb with Python's hash(), which changes every run (PYTHONHASHSEED), so a rebuild never matched; it now uses zlib.crc32.
+- Prevention: seed every generator from a stable value (never hash(): it is randomized per process). Start every synthesized oscillator at its onset (phase from the onset, not from t = 0) with an attack of a millisecond or more, and end every grain on a fade. Run a step detector over new synthesized sounds alongside loudness and true peak.
+- Related: L273, L274
+- Evidence: unity/Tools~/audio/make_hero_ults.py (_boom, _tide); sfx_ult.py boom(); hero-ult-measurements.csv
+
+## L279 - One shared triangle cap became every hero's target, so rarity never showed in the geometry, and the map sizes the bands assume are not in the sources
+- Status: open
+- Systems: hero-models, build-pipeline
+- Symptom: the rarity-band audit found 151 of 160 heroes outside their new band: average LOD0 21.6k Common, 22.9k Rare, 22.7k Epic, 20.9k Legendary; 113 kit heroes sit exactly at 25.0k. The bands' 2048 maps for Epic and up would add about 62 MB to a 182.5 of 190 MB APK.
+- Cause: the old standard gave one 12-25k band to everyone, and the kit builder aims at the top of the range, so a Common was built like a Legendary. Every map source is 1024 (157 of 160), so 2048 maps are a re-bake, not a resize, and they were never budgeted.
+- Fix: audit only so far: MODEL_STANDARD 5a band table, `rarity_bands.json` (bands + exceptions, single source), `poly_budget.mjs` (table + CSV), a prepare-models line and `PolyBandTests` in warn mode (docs/sigilbound/art/POLY_BUDGET_AUDIT.md has the batch order). Map sizes are a target, not enforced, until the owner decides how to pay for them.
+- Prevention: a budget is a band per tier with a floor, never one cap, and the check reads the shipped files. Before adopting any texture or mesh target, run poly_budget.mjs for its APK effect against the `apk budget` line; a target that does not fit the APK is written as "target, not enforced" with the decision named.
+- Related: L065, L074, L116
+- Evidence: docs/sigilbound/art/POLY_BUDGET_AUDIT.md, POLY_BUDGET_AUDIT.csv; unity/Tools~/models/poly_budget.mjs; unity/Tests~/PolyBandTests.cs
+
+## L280 - A node string-replace edit silently missed because the file has CRLF line endings
+- Status: solved
+- Systems: tooling
+- Symptom: a node script that patched `prepare-models.mjs` with multi-line `s.replace(a, b)` threw "miss" (or, without a guard, would have written the file unchanged).
+- Cause: some Tools~ scripts are checked out with CRLF; the search text had LF line breaks, so no multi-line match.
+- Fix: made the edits with the Edit tool (it matches the file as it is).
+- Prevention: patch files with the Edit tool; if a script must do it, guard every replace (throw when the text is not found) and normalise `\r\n` first. Python is not on the laptop's PATH either, so don't plan on python one-liners there.
+- Related: L054, L136
+- Evidence: this PR's prepare-models.mjs edit (bandLine)
+
+## L281 - Trimming a kit hero's LOD0 cost it its LOD2: the LOD2's floor is set by the UV seams, not by LOD0
+- Status: decision
+- Systems: hero-models, build-pipeline
+- Symptom: the rarity-band batch 1 trim (25.0k -> 23.5k) left Aelira and Morwenna without a LOD2; the simplifier still stopped at their old ~6.1k triangles, now 26% of LOD0 (the limit is 25%).
+- Cause: meshoptimizer can't collapse across kit heroes' tiny UV islands (L116), so a kit LOD2 bottoms out at a fixed triangle count. A trim removes only the cheap vertices, so the LOD2 floor stays put while LOD0 shrinks. Locking the old LOD2's vertices during the trim doesn't help: the same 6.1k triangles are still over 25% of any LOD0 inside the 24k band.
+- Fix: accepted. Those two draw LOD1 on Low like the other kit heroes until the kit builder makes larger UV islands (PLAN step 155). prepare-models now deletes a LOD1/LOD2 file it no longer builds; a stale one had stayed on disk and failed HeroTextureLodTests.
+- Prevention: before a decimation batch, compare each hero's LOD2 triangles with 25% of the target LOD0 (poly_budget.mjs CSV: lod2_tris vs band max x 0.98 x 0.25) and name the heroes that will lose it in the PR. Deeper cuts (Rare, Common) lose more kit LOD2s; image-to-3D heroes keep theirs.
+- Related: L116, L279
+- Evidence: prepare-models "LOD2: 43 heroes" (was 45) on aaa/bands-b1-trim; docs/sigilbound/art/POLY_BUDGET_AUDIT.md (Status)
+
+## L282 - An offline tear line is not an in-game gate: four trimmed heroes "failed" against lines the game had never measured
+- Status: solved
+- Systems: tests, hero-models, character-td
+- Symptom: rarity-band batch 1's real build (run 47256606130) failed the smoke tear gate on aelira (641 > 461), clemence (589 > 105), ilsabet (335 > 123) and kaelith (737 > 454); the offline sweep of the same shipped meshes said "ok" for all 21, with stretched area unchanged before vs after the trim.
+- Cause: tear_check.mjs poses without springs or the game's ground handling, so the game reads about 1.3-1.6x the offline area on kit heroes and far more on spring capes (Clemence idle: 369 in game, 1 offline). Those four lines were written offline and never replaced by a real-build number. The seven trimmed heroes whose lines came from an earlier untrimmed real build measured within 3% of them trimmed (rook, leofric, pyrrhus, solenne, ulfgar, ondessa, stormbearer). The trim added no cape/body bridging triangles and left loose/still/float unchanged.
+- Fix: tear_compare.mjs reads a smoke artifact and names the cause per hero ("OVER line-offline" vs a real "OVER"), recording the in-game number in docs/sigilbound/art/tear_game.txt. PolyBandTests requires a passing in-game measure taken trimmed before a hero ships band-trimmed. band-decimate.mjs now also locks open borders (holes exactly unchanged), small/thin pieces and spring-chain cloth, and skips a hero it can't trim under those locks. The four were taken off the trim list so the re-run measures them untrimmed.
+- Prevention: never judge an in-game tear failure against a line written offline. First run tear_compare.mjs; if the line is offline-only, measure the hero unchanged in a real build before blaming the change. Before a mesh batch, list the heroes whose lines are offline-only and put them first in clip_heroes so they are shot.
+- Related: L122, L137, L281
+- Evidence: run 47256606130 player.log SBTEAR lines; re-run 47271299069 (the four measured untrimmed: 646/735/599/345, within 3% of their trimmed numbers; the 17 hardened-trim heroes all ok); docs/sigilbound/art/tear_game.txt; unity/Tools~/models/tear_compare.mjs
+
+## L283 - A 41% band trim is not a 4% trim: 34 of 42 Rares failed a rule the 4% trim never touched
+- Status: solved
+- Systems: hero-models, tests
+- Symptom: rarity-band batch 2 put 42 Rares (most at 25k) on the trim list for 14.7k. 26 were skipped by band-decimate.mjs (stuck at 15.2-18.1k at error 0.02 under the locks); ansel, corwin, lumen, mabon and mungo trimmed but failed HeroTextureLodTests (LOD1 kept 63-77%, limit 60%); orla and velka read 38-45% more stretched area offline and lost their LOD2; rhea's floating vertices went 24 -> 72. The LOD1 test lists only its first 4 failures, so mungo showed up a run later.
+- Cause: the deep cut runs into what a 4% trim never reaches. Locked seams, borders and small pieces can be most of a 15k mesh. prepare-models snaps positions to a 1/16384 grid, which makes the split copies of a UV seam share one position, and meshopt keeps every such seam, so LOD1 can't halve the trimmed mesh at any error (a probe on the unsnapped GLB reached 42% and fooled me; stepping LOD1's error up to 0.04 changed nothing). With fewer triangles left, the remaining ones stretch more in the offline pose.
+- Fix: the owner chose "trim as far as safe, regenerate later" (2026-12-04). 8 Rares are trimmed to the band (agathe, benedict, corvan, ember, juno, lazlo, nerys, quill). 31 are trimmed partway, 25k -> 17-22k, at the lowest count where LOD1 stays at or under 58% of the trimmed mesh and no offline tear key gets worse than the untrimmed copy (a search over targets in 1k steps on the snapped, welded mesh). Orla, velka and rhea stay whole. All 34 sit in rarity_bands.json "overUntilRemodel" with the LOD0 they ship at (and, for the 31, the trim target bandTarget uses instead of the band top); PolyBandTests counts them as known while they ship at or under that count. They are regenerated at the band later (B5-style).
+- Prevention: for a deep batch, run prepare-models with the whole candidate list first and read three things before choosing heroes: the "skipped" entries, HeroTextureLodTests' LOD1 ratios (read the SBL1 headers: the test's list is cut at 4), and an offline tear compare of an untrimmed copy against the trimmed one on every key. Probe LOD reach on the prepared (snapped) mesh, never the source GLB. Judge a trim in game as trimmed build vs untrimmed build on every key; sunk alone is not a trim signal: it swings both ways between runs of unchanged meshes (quill 26 -> 4, ysolde 14 -> 3 in runs 47358146078/47375456699; batch 1 aelira 21 -> 14, ondessa 20 -> 3), so a sunk-only rise within the hero's line keeps the trim when the worst-sunk frame looks the same (juno, grimsby, ivo, wynn kept, lead 2026-12-04); still/loose/area rises take the hero off (linnet still 231 -> 314). Pick the before/after frames from every clip, Run included: a filter meant for summary lines dropped the Run clip from the batch 2 and 3 sheets, and lyra's worst frame (batch 4) was a Run frame.
+- Related: L116, L281, L282
+- Evidence: untrimmed build 47358146078 vs trimmed build 47375456699 (docs/sigilbound/art/rollout/bands-b2/); batch 3 untrimmed 47394524887 vs trimmed 47411113349 (rollout/bands-b3/: 26 Commons, sunk-only rises in 4, all kept); batch 4 untrimmed 47427918136 vs trimmed 47445789329 (rollout/bands-b4/: 33 Epics, all kept); rarity_bands.json on aaa/bands-b2-rares; prepare-models band line; SBL1 headers (ansel 0.633, corwin 0.631, lumen 0.658, mungo 0.767); offline compare orla/velka/rhea
+
+## L284 - "Tear check ok" passed three band trims the owner saw damaged: check textures and skinned shapes, not only tears
+- Status: solved
+- Systems: hero-models, tests
+- Symptom: the owner's trim sheets (2026-12-05) showed three trimmed heroes damaged while every automatic check and the in-game tear record said ok: Quill (dark wedges on both shoulder blades, back view), Corvan (dark jagged marks in the white hair at the back of the head) and Dulcie (apron a flat wedge with a hard crease, orange hem hanging free). The sheets' camera had shot the back of only two heroes per batch, so nobody had looked at the backs.
+- Cause: the tear detector measures stretched area, loose/still/sunk/float pieces and open edges. A deep trim breaks two things it can't see. (1) Texture: big new triangles on fragmented image-to-3D UV atlases sample the wrong texels (dark marks); the triangles are not turned over and no edge opens. (2) Skinned shape: Dulcie's apron is a flat plane in the bind pose (z 0.12-0.13) that curves only through its skin weights; 516 -> 78 triangles left too few vertices to carry the bend, so it shows only when posed. A bind-pose distance check passes it.
+- Fix: Quill trimmed less (24.1k -> 20k, was 14.7k); Corvan and Dulcie ship whole until remodel, and so does Abel, who has a similar apron that creased offline at 19k; Ronan's apron is a flat panel even untrimmed and keeps its trim (overUntilRemodel at 25.0k, 24.8k and 24.3k, trimmed=no records from their untrimmed runs). Offline textured renders (render_ba-style, back views included) reproduced all three faults at the old counts. Quill at 20k matches the whole mesh from behind and passes the offline tear line; Corvan's hair marks stay even at 21k and Dulcie's apron stays wedge-shaped at 20k. A tried "guard" (lock texture breaks, flips, bind-pose deviation and skin-weight mismatches, re-trim) pushed the damage elsewhere while it held the old target. Even at the gentlest error it left small marks, so it was dropped.
+- Follow-up (Rares set 2 re-shoot): Grimsby (shoulder blade) and Ivo (hair, at only a 10% trim) showed the same dark marks in game and ship whole. An offline sweep of every trimmed hero (textured renders, untrimmed vs trimmed with the same framing, new dark 3x3 patches counted) scores the confirmed faults 45-75 and clean heroes 0-29, but it also scores Juno 94 although she looked clean in game, so offline marks pick candidates for a real-build look; on their own they don't decide.
+- Root cause: a lower shell poking through, not open edges; see L285 (layers lock).
+- Prevention: judge a band trim on textured renders from the front AND back, in posed frames, side by side with the untrimmed mesh, before a hero joins a batch. "Automatic check: passed" and in-game tear lines are not evidence of no visible damage. Flat cloth driven by skin weights (aprons, tabards, sashes) and image-to-3D atlases need a look at every count. When a mild trim still shows the fault, ship the hero whole until the remodel rather than hunting a count.
+- Related: L282, L283, L008
+- Evidence: in-game re-shoot with independent reviewer PASS, untrimmed run 47516902350 vs trimmed 47516905516 (Quill at 20k: no wedges; Corvan, Dulcie match untrimmed); owner card trim-sheets 2026-12-05; sheets and reviewer notes (rover, shared notes trim-sheets); offline pairs untrimmed vs 14.7k/15k vs 20k (quill back, corvan back of head, dulcie Sword_Attack-0); rarity_bands.json on aaa/bands-b2-rares and aaa/bands-b3-commons
+
+## L285 - Tear, hole and back-face checks can't see a lower shell poking through: lock stacked shells ("layers")
+- Status: decision
+- Systems: hero-models, tests
+- Symptom: trimmed heroes showed dark holes in game on hair caps, head bands and tunic backs (Quill, Corvan, Grimsby, Ivo, Wynn, Merrit), some at only a 10-13% trim. Pale shards on legs (Agathe, Nerys) are the same fault. Every automatic check stayed level: tear lines, the holes count (identical trimmed and untrimmed), flipped faces.
+- Cause: image-to-3D heroes are separate shells stacked a few millimetres apart (hair cap over scalp, head band, tunic back over the body, trousers over a leg shell). The trim moves a surface by about its error (0.005 of the mesh, ~5 mm), and the shell underneath pokes through. Offline renders that record the visible triangle per pixel showed it: at every dark pixel the trimmed render shows a different piece than the untrimmed one, the face still points at the camera, and no edge opens.
+- Closed by the owner's trim-decision (2026-12-05): no trims below Legendary, so the lock is not rolled out (L286).
+- Fix: rarity_bands.json "layers" (band-decimate.mjs LAYER_D): every vertex within 1.2% of the hero's height of another piece is locked, and the trim stays at error 0.005, so a locked hero is trimmed less instead of harder elsewhere. Per hero: keep the current trim where it is clean, use the locked trim where only that is clean, ship whole where neither is. Rares: 18 damaged with the old trim; 21 kept, 10 re-trimmed with the lock, 7 whole; batch saving 20.5% -> 10.8%.
+- Limit (R-lock A, locked run 47552725332 vs untrimmed 47552722449): the lock cleared Grimsby's, Ivo's and Wynn's holes, and Dorian and Amber are clean, but Wynn and Pike got NEW skin patches on the back of the right forearm, where the sleeve covers the arm. The offline check scored both near 0 with the lock. The lock's distance is measured in the bind pose; in posed frames the sleeve and the forearm move apart differently, so the lock moved the damage down the arm instead of removing it. Pike and Wynn ship whole. The lock is not proven; an in-game look decides every hero.
+- Prevention: before a hero joins a trim batch, run the "visible piece changed" check (pixels where the visible piece differs between whole and trimmed render and the colour changes, 3x3), front and back from the game's cameras, and lock layers where it fires. It is a candidate finder, not a verdict: it missed Merrit and flags Pernille/Clover, which looked clean in game. A hero ships trimmed only after an in-game front-and-back look (owner rule, card gate-170-rescore). A dark-pixel check alone missed Wynn and Merrit.
+- Related: L284, L283, L282
+- Evidence: trim-sheets/rootcause/ in the shared notes (scores, tools); Rares re-trim on aaa/bands-b2-rares 21c552fe; in-game verdicts: rover runs 47525143786/47525721440 and 47520466023/47520469538
+
+## L286 - Offline checks can't predict in-game trim damage: trims below Legendary wait for the remodels
+- Status: decision
+- Systems: hero-models, tests
+- Symptom: every in-game round of the triangle-trim batches found new damage that no offline check had predicted. Round by round: Quill, Corvan, Dulcie, then Grimsby, Ivo, Wynn, Merrit, Rowan, Kaito, Vaelith (at a 4% trim), then new forearm patches on Pike and Wynn after the layer lock fixed their old holes, and finally Solenne (a 6% Legendary trim).
+- Cause: the trims change image-to-3D meshes built from stacked shells, painted colour borders and skin weights. The damage shows only in the game's poses, shaders and frames. The offline checks measure parts of that:
+  - tear lines, holes, back faces: see none of it (L284, L285);
+  - textured renders and the piece-change finder: on the rover's labels it caught 5 of 6 cases with 4 false alarms in 21, and it missed Merrit, Vaelith and the lock's forearm patches.
+- Fix: owner decision 2026-12-05 21:47 UTC (card trim-decision, decisions/trim-decision): no trims below Legendary. 12 Legendaries stay trimmed (each seen clean front and back in game, about 6% trims); Vaelith, Solenne (a fleck on her sleeve in the last proof set, 47574416251/47574421400) and every non-Legendary hero ship untrimmed, listed in rarity_bands.json "overUntilRemodel" at their whole counts. They reach their bands through the remodel programme instead.
+  - APK: about 182.2 MB, against 175.5 MB with the trims (6.7 MB).
+  - band-decimate.mjs keeps the layer lock code as an unused opt-in; rarity_bands.json "layers" is removed.
+- Prevention: don't put a hero below Legendary back on "decimate" without a remodel or a new owner decision. Any trim ships only after an in-game front-and-back look by eye (owner rule, card gate-170-rescore). Treat offline finders as pointers to where to look.
+- Related: L282, L283, L284, L285
+- Evidence: decisions/trim-decision; untrimmed vs trimmed runs 47358146078/47375456699, 47394524887/47411113349, 47427918136/47445789329, 47525143786/47525721440, 47520466023/47520469538, 47545153742/47545188419, 47552722449/47552725332; trim-sheets in the shared notes
+
+## L287 - A green candidate had no pictures of the heroes the stage changed most
+- Status: solved
+- Systems: ci, hero-models
+- Symptom: the first art stage 1 candidate (run 47595481342) was green, but its clip tour photographed only six heroes. The nine remodelled heroes and Talvo, whose fallen pose the gate had to judge, had no clip frame.
+- Cause: the clip tour takes its heroes from the newest What's New entries and photographs the first 6; the rest are only measured (tear lines). In a big stage the remodels were far past the sixth place. A hand-picked clip_heroes list had the same limit.
+- Fix: ShotsMode.ClipNamedShotHeroes: a named list photographs its first 14 heroes (the default list keeps 6). Art stage candidates pass clip_heroes, most important heroes first (the first 2 are shot front and back).
+- Prevention: before dispatching an art candidate, list every hero the owner card must show and name them in clip_heroes. After the build, check that each one has clip-<hero>-* files before starting the art gate.
+- Related: L128, L235
+- Evidence: run 47595481342 artifact sigilbound-unity-motion (clip-* names); ShotsMode.cs ClipCheckTour
+
+## L288 - Element badges on the battle bars put a battle shot over its draw budget
+- Status: solved
+- Systems: ui, ci, runtime
+- Symptom: art stage 1 candidate 48819063030 failed display-matrix: matrix-battle-10-6-late on phone-s26-land made 264 draws (Medium limit 260). Every battle shot had risen by about 25 to 35 draws against stage 19 (that shot averaged 229 over the 13 shapes, 202 before). The candidate before it (47595481342) had the same rise and passed, with a worst of 256.
+- Cause: IMGUI makes one draw per texture and never batches two different ones. The element chip on each of seven bars was two textures (box, glyph) and the ultimate banner added three more, so about 17 of the extra draws were chips. The status icons already paid two draws each. The rest of the rise was not traced.
+- Fix: Client/Chips.cs bakes box and glyph into one texture on first use (Core/ChipRaster does the maths), for element chips, status icons and the banner glyph. The limits in PerfBudgets were not changed.
+- Prevention: anything repeated on every battle bar costs seven times its textures: draw it through Chips. When an SBOVER is only a few over, compare the average of that shot over all 13 shapes with the last stage before calling it noise; a rerun would have hidden this one.
+- Related: L164, L287
+- Evidence: runs 48819063030, 48806449829 and 47595481342 (sigilbound-unity-matrix, SBBUDGET lines); AccessibilityTests (chips)
+
+## L289 - The "cut long labels" rule cut stage numbers and prices off small buttons, and every gate was green
+- Status: solved
+- Systems: ui, ci
+- Symptom: art stage 1 candidate 48819063030: on upright phones every stage button of a ten-plus chapter read "1…", the Essence Exchange lost its prices at all 13 shapes, gear slots, Renown's Earlier/Later and Home's Achievements were cut. CI was green. The art reviewer caught the exchange only; the QA reviewer caught the rest from the SBFIT lines.
+- Cause: Ui.ButtonCut (#175) measured a label against the room inside the painted frame's ornaments (19 units a side on a 40-unit button), where short labels had always run over the ornaments. It also joined a two-line label into one line before cutting it, so the second line (the price) went first. It was tuned on German-length text, not on the small buttons of the normal English tour.
+- Fix: Core/TextFit.ButtonLabel: a one-line label may use the plate up to 4 units from its sides, a two-line label keeps its lines and is cut line by line at worst. Exchange buttons say "Worn", "Mystic", "Radiant" with the price; Market buttons say "Need gold" / "Need essence".
+- Prevention: after a change to a shared text helper, compare the "SBFIT ... cut=" lines of the whole display matrix with the last stage, shape by shape: a label that is newly cut is a fault until someone has looked at it. A button that loses a digit (a price, a stage number) now logs SBLABEL ... BROKEN and fails display-matrix; cut words are still only listed.
+- Related: L166, L287
+- Evidence: run 48819063030 against 48806449829 (sigilbound-unity-matrix, SBFIT lines; 22-matrix-campaign-ch10.png, 04-matrix-summon.png); AccessibilityTests (button labels)
+
+## L290 - The display matrix never showed a boss, while a card said the boss bar was proven there
+- Status: solved
+- Systems: ui, ci, qa
+- Symptom: art stage 1 candidate 48819063030: the boss bar (skull, element glyph, shield overlay together) was to be judged at all 13 shapes, and no matrix shot had a boss. Every battle shot was still in wave 1. The only boss bars were in the layout and smoke tours, at two landscape sizes, none with a shield, and none upright.
+- Cause: the matrix battle named 10-6 is a boss stage, so it looked covered, but its shots stop about 20 s in and the boss comes in the last wave. The owner card promised the proof before anyone checked that the shot exists.
+- Fix: ShotsMode.BossBarShot, the last matrix shot of every shape: it hurries to 10-6's boss, stages a shield, a buff stacked twice and a debuff, holds the fight still and shoots. BossBarSeen records what DrawBar really drew, and the SBLAYOUT "staged" line reads BROKEN (which fails the step) when any of it is missing or no boss came.
+- Prevention: before promising "proven in the candidate", name the shot file that will show it. A staged shot logs what was drawn, not what was set. A frozen staged shot is also measured by every other rule on that frame: run 48838506912 froze 10-6's boss (Thrain) where its idle reads just under the 18% landscape size rule (the layout tour's Hask also sits at 18%), so the shot now waits for a frame that meets the rule and logs the range it saw. Whether bosses near 18% are a game fault is the lead's call.
+- Related: L175, L233, L287
+- Evidence: run 48819063030 (sigilbound-unity-matrix, 35 to 41-matrix-battle-*); LayoutStandardTests (boss shot); run 48838506912 (display-matrix: boss-staged minHero 18% BROKEN at 8 landscape shapes)
+
+## L291 - A hero's leg came off in Run and the fall, and the tear check, the poses and the art reviewer all passed it
+- Status: solved
+- Systems: hero-models, character-td, qa
+- Symptom: art stage 1: the new Ysolde's thigh parts from her body in Run and Death01, and the new Wren's boots float with no shins under the robe in the same clips. Both had passed the tear check and the posed sheets, and the art reviewer of run 48819063030 called Wren clean. The release captain repeated that to the lead without looking. Main's versions of both are whole.
+- Cause: three looks each missed it in its own way:
+  - What the reviewer was shown: contact sheets with every clip frame shrunk to a few centimetres, Wren from the front only (only the first two heroes of a clip list are shot from behind). At that size a gap under a dark robe looks like shadow.
+  - The tear check's "loose" counts pieces that touched the body in the bind pose and left it. Ysolde's thigh was already a separate piece hidden under her skirt at rest, so it counted as "float" (1,199). Wren's boots still hang on thin slivers of mesh, so nothing was loose at all. Both numbers were taken into tear_baseline.txt when the remodel landed, and from then on they were the normal value.
+  - The ten posed sheets show rest-like poses, where the skirt and the robe cover the gap.
+- Fix: main's Ysolde and Wren are back in art stage 1 (their new models are in git at 080d76ca). All 43 other heroes whose model changes were looked at one by one in run, attack, cast, hit and fall, from two opposite sides.
+- Prevention: a remade hero is looked at alone, large, in Run and at the end of Death01, front and back, beside main's version, before anyone calls it clean. A new baseline line for a remodel with a high float, stretch or hole count needs a look at what those pieces are. Never pass on a reviewer's "clean" without opening the frames.
+- Proposed check (not in CI yet): walk along each thigh, shin, upper arm, forearm and the neck in every clip frame and see whether the mesh surrounds the bone. It flags both bad models (thigh 14 cm bare on Ysolde, 33 cm on Wren) and neither of main's. Vorgrim and Talvo fail it on main too, so it must compare with main's numbers rather than use one limit. It costs no build time.
+- Related: L287, L128, L235
+- Evidence: run 48819063030 (sigilbound-unity-motion and -smoke, clip-ysolde-*, clip-wren-*); art stage 1 steps 28 and 30
+
+## L292 - Making room for one row crowded the map's labels, and a smarter label search moved them on every phone
 - Status: solved
 - Systems: ui, tests
 - Symptom: on the 4:3 tablet in landscape the campaign switches ran under the menu button (Act II cut). Giving them a row above the map fixed that, but proof 1 (run 47600419976) drew "The Glass Wastes" over the Ember Orchard card. Making the card an obstacle and letting the label placer search until everything fitted cleared the card, and proof 2 (run 48809219965) then showed "The Drowned Mill" and "The Glass Wastes" beside the wrong medallions on every landscape phone.
@@ -2388,3 +2975,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Open: at the drawn aspect "Saltmarsh Reaches" overlaps 2's pips a little on every landscape phone, and both paintings are drawn 18% too tall.
 - Related: L108, L109, L141
 - Evidence: PR #217; notes folder ui-map-217/; unity/Tests~/LayoutStandardTests.cs; Core/MapLayout.cs
+
+## L293 - The map was drawn 18% too tall for months, and a first-free-spot label placer can't keep names with their medallions
+- Status: solved
+- Systems: ui, tests
+- Symptom: the campaign paintings are 2048x868, but the import rounds them to 2048x1024, and WorldMap took the aspect from the texture (paint.width / paint.height), so both maps were drawn 2:1, about 18% taller than painted. At the true shape (owner decision map-true-shape, 2026-12-11) the old placer put "Saltmarsh Reaches" where it had no clear spot, and "The Glass Wastes" and "The Drowned Mill" ended level with, or touching, a neighbour's medallion on every landscape phone.
+- Cause: (1) a texture's size is not the painting's size once the import resizes it to a power of two. (2) The placer took the first clear spot in a fixed order (under, over, right, left, corners), so it never asked whether that spot read as another medallion's. The old test checked only that labels were clear, and checked ownership for two names on the tablet.
+- Fix: the map uses MapLayout.Aspect(act2) (the files' 2048/868). The placer scores every clear spot by MapLayout.Own (room to the nearest other medallion, up to 40, less the room to its own) and slides labels under or over their medallion as long as the words still cover its centre. It tries a few orders and keeps the one with the fewest stuck labels, then the best worst-case score. Settle moves a label only if that doesn't make it read less clearly. The test now checks every name at every landscape shape, both acts and six text widths: clear, inside the map, nearer its own medallion than any other, and when another is within 8 units, sitting under or over its own.
+- Prevention: take an image's shape from the source file (or a constant next to it), never from the imported texture. A label placer should optimise "whose name is this?", not "is it free?", and its test should measure that for every label.
+- Related: L292, L108, L109
+- Evidence: unity/Assets/Sigilbound/Core/MapLayout.cs (Place, Own, Aspect); unity/Assets/Sigilbound/Client/WorldMap.cs; unity/Tests~/LayoutStandardTests.cs

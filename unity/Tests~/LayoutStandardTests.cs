@@ -272,6 +272,19 @@ static class LayoutStandardTests
         var missing = M.Where(s => !wf.Contains($"{s.Name}:{s.PxW}x{s.PxH}:{(s.Mobile ? "m" : "d")}")).Select(s => s.Name).ToList();
         check(missing.Count == 0 && wf.Contains("-sbShotsMatrix=\"$name\""),
             $"layout rule 1: the CI matrix step runs every DisplayShapes.Matrix shape at its size and scale{(missing.Count > 0 ? "; missing: " + string.Join(", ", missing) : "")}");
+        // The staged boss shot: what the bar drew decides, so a state that was set but not shown reads BROKEN, and the matrix
+        // step's own pattern fails on that line.
+        var all = new BossBarSeen { Frame = 1, Skull = true, Glyph = true, Shield = 20f, Icons = 3, Count = 2, Debuffs = 1 };
+        var noSkull = all; noSkull.Skull = false; var noGlyph = all; noGlyph.Glyph = false; var noShield = all; noShield.Shield = 0; var noCount = all; noCount.Count = 1; var noDebuff = all; noDebuff.Debuffs = 0;
+        check(all.Verdict(true) == "ok" && all.Verdict(false).StartsWith("BROKEN") && new[] { noSkull, noGlyph, noShield, noCount, noDebuff }.All(b => b.Verdict(true).StartsWith("BROKEN")),
+            "boss shot: the staged boss bar is ok only with the skull, element glyph, shield overlay, count badge and debuff chip all drawn in that frame");
+        string line = "SBLAYOUT matrix-battle-boss-staged staged inProgress=True boss=x " + noShield.Verdict(true);
+        check(System.Text.RegularExpressions.Regex.IsMatch(line, "^SBLAYOUT .* inProgress=True .*BROKEN") && wf.Contains("'^SBLAYOUT .* inProgress=True .*BROKEN'") && shots.Contains("staged inProgress=True BROKEN (no living boss"),
+            "boss shot: a missing part, or no boss at all, is a line the matrix step fails on");
+        string bars = Src("BattleController.Bars.cs"); int call = shots.IndexOf("yield return BossBarShot(n => Snap(n));"), namesAt = shots.IndexOf("Snap(\"battle-10-6-names\")");
+        check(call > namesAt && namesAt > 0 && shots.Contains("held = (float)Battle.Layout.MinHero;") && shots.Contains("SBLAYOUT {name} sized smallest unit") && shots.IndexOf("ShotLog($\"DONE", call) > call && shots.Contains("seen.Verdict(Time.frameCount - seen.Frame <= 3)")
+              && bars.Contains("seen = boss && MeasureEveryFrame && Event.current.type == EventType.Repaint") && bars.Contains("if (seen) BossSeen.Shield = sw;"),
+            "boss shot: every matrix shape ends on it (no earlier shot is renumbered), it reads what the bar drew, and it holds a frame measured at the size rule (the range seen is logged)");
     }
 }
 
