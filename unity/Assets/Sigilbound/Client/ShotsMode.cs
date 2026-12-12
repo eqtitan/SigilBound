@@ -1551,47 +1551,56 @@ namespace Sigilbound.Client
                 const float H = 2.3f;
                 var look = new Vector3(0, H * 0.45f, 0);
                 var sides = !shoot ? new[] { ("measure", 55f) } : hi < bothSides ? new[] { ("front", 55f), ("back", -125f) } : new[] { ("front", 55f) };
+                Vector3 CamAt(float azDeg)
+                {
+                    float dist = H * 1.7f, el = 33f * Mathf.Deg2Rad, az = azDeg * Mathf.Deg2Rad;   // closer than the pilot tour: judge the mesh, not the layout
+                    return look + new Vector3(Mathf.Sin(az) * Mathf.Cos(el), Mathf.Sin(el), Mathf.Cos(az) * Mathf.Cos(el)) * dist;
+                }
+                // played through once: every side is shot at each frame time, one frame apart (one play per side doubled the
+                // tour: 1216 -> 2115 s of a 2400 s limit for two heroes, build 48938510889)
+                IEnumerator ShootSides(string name)
+                {
+                    foreach (var (side, azDeg) in sides) { Arena.Override(CamAt(azDeg), look, 34f, 1f); yield return ShotCrop($"clip-{id}-{side}-{name}", null); }
+                }
+                if (play)
+                    foreach (var clip in clips.Concat(shotOnly).Concat(new[] { SnapShot }))
+                    {
+                        Arena.Override(CamAt(sides[0].Item2), look, 34f, 1f);
+                        m.Idle(0.25f);
+                        for (float w = 0; w < 0.6f; w += Time.deltaTime) { Arena.Override(CamAt(sides[0].Item2), look, 34f, 1f); yield return null; }
+                        if (clip == SnapShot)
+                        {
+                            // a big hit cuts the strike at its contact, and the hero dies 0.3 into the flinch (BattleController/CharacterView do both)
+                            var strike = m.PeekStrike(); m.Strike();
+                            yield return m.WaitNormalized(0.45f, 3f);
+                            m.Hit(true); string hit = m.Current;
+                            for (int k = 0; k < 6; k++)
+                            {
+                                if (k == 0) { yield return null; yield return null; }   // mid crossfade (0.08 s)
+                                if (k == 1) yield return m.WaitNormalized(0.3f, 3f);
+                                if (k == 2) { m.Die(); yield return null; yield return null; }   // mid crossfade (0.12 s)
+                                if (k >= 3) yield return m.WaitNormalized(k == 3 ? 0.4f : k == 4 ? 0.7f : 0.95f, 6f);
+                                ShotLog($"SBPOSE snap {id} {k} strike={strike} hit={hit} clip={m.Current} t={m.CurrentNormalized:0.000}");
+                                yield return ShootSides($"{SnapShot}-{k}");
+                            }
+                            continue;
+                        }
+                        m.PlayAsGame(clip);
+                        for (int k = 0; k < PilotFrames.Length; k++)
+                        {
+                            yield return m.WaitNormalized(PilotFrames[k], 8f);
+                            LogPose("check", id, clip, k, clip, v);
+                            if ((clip == "Death01" || clip == "Defeat_Slump") && k >= 3) LogRenderers(id, clip, k, v);
+                            yield return ShootSides($"{clip}-{k}");
+                        }
+                    }
                 foreach (var (side, azDeg) in sides)
                 {
                     float dist = H * 1.7f, el = 33f * Mathf.Deg2Rad, az = azDeg * Mathf.Deg2Rad;   // closer than the pilot tour: judge the mesh, not the layout
                     var camPos = look + new Vector3(Mathf.Sin(az) * Mathf.Cos(el), Mathf.Sin(el), Mathf.Cos(az) * Mathf.Cos(el)) * dist;
                     bool measure = side != "back";   // the pose is the same from behind: measured once
-                    foreach (var clip in clips.Concat(shotOnly).Concat(play ? new[] { SnapShot } : new string[0]))
+                    foreach (var clip in play ? new string[0] : clips.Concat(shotOnly))
                     {
-                        if (play)
-                        {
-                            Arena.Override(camPos, look, 34f, 1f);
-                            m.Idle(0.25f);
-                            for (float w = 0; w < 0.6f; w += Time.deltaTime) { Arena.Override(camPos, look, 34f, 1f); yield return null; }
-                            if (clip == SnapShot)
-                            {
-                                // a big hit cuts the strike at its contact, and the hero dies 0.3 into the flinch (BattleController/CharacterView do both)
-                                var strike = m.PeekStrike(); m.Strike();
-                                yield return m.WaitNormalized(0.45f, 3f);
-                                m.Hit(true); string hit = m.Current;
-                                for (int k = 0; k < 6; k++)
-                                {
-                                    if (k == 0) for (float w = 0; w < 0.06f; w += Time.deltaTime) yield return null;   // mid crossfade
-                                    if (k == 1) yield return m.WaitNormalized(0.3f, 3f);
-                                    if (k == 2) { m.Die(); for (float w = 0; w < 0.08f; w += Time.deltaTime) yield return null; }
-                                    if (k >= 3) yield return m.WaitNormalized(k == 3 ? 0.4f : k == 4 ? 0.7f : 0.95f, 6f);
-                                    Arena.Override(camPos, look, 34f, 1f);
-                                    ShotLog($"SBPOSE snap {id} {k} strike={strike} hit={hit} clip={m.Current} t={m.CurrentNormalized:0.00}");
-                                    yield return ShotCrop($"clip-{id}-{side}-{SnapShot}-{k}", null);
-                                }
-                                continue;
-                            }
-                            m.PlayAsGame(clip);
-                            for (int k = 0; k < PilotFrames.Length; k++)
-                            {
-                                yield return m.WaitNormalized(PilotFrames[k], 8f);
-                                Arena.Override(camPos, look, 34f, 1f);
-                                LogPose("check", id, clip, k, clip, v);
-                                if ((clip == "Death01" || clip == "Defeat_Slump") && k >= 3) LogRenderers(id, clip, k, v);
-                                yield return ShotCrop($"clip-{id}-{side}-{clip}-{k}", null);
-                            }
-                            continue;
-                        }
                         for (int k = 0; k < PilotFrames.Length; k++)
                         {
                             Arena.Override(camPos, look, 34f, 1f);   // the menu framing clears overrides
