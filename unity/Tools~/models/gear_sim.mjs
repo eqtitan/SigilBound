@@ -226,6 +226,7 @@ function loadAllPrims(file) {
   return h;
 }
 function albedoOf(file) {
+  if (!/\.glb$/.test(file)) file = path.join(HERE, "heroes_hd", path.basename(file).replace(/\.glbz$/, ".glb"));   // a prepared .glbz: the source GLB's albedo (same UVs)
   const f = file.replace(/\.glb$/, "_albedo.jpg");
   if (fs.existsSync(f)) { const im = jpeg.decode(fs.readFileSync(f), { useTArray: true, maxMemoryUsageInMB: 1024 }); return { w: im.width, h: im.height, d: im.data }; }
   const p = file.replace(/\.glb$/, "_albedo.png"); if (fs.existsSync(p)) { const im = PNG.sync.read(fs.readFileSync(p)); return { w: im.width, h: im.height, d: im.data }; }
@@ -447,7 +448,7 @@ export function simulate(id, opts = {}) {
   return { out, frames, S, views };
 }
 
-// The hand-picked clip tour as ShotsMode plays it (L292): each clip from a settled idle with the battle's own fade and speed
+// The hand-picked clip tour as ShotsMode plays it (L249): each clip from a settled idle with the battle's own fade and speed
 // (HeroModel.PlayAsGame), played through on HumanoidRig's crossfade at the game's frame rate (opts.fps, 3 solver steps a frame
 // at 20), shot in flight at each PilotFrames time; "Snap" = a big hit cutting the strike at 0.45, death 0.3 into the flinch.
 // opts.clips = tour names (Run = the jog); onShot({ clip, k, P, h, world }) and frames[view][clip] = the six shots.

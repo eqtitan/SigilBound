@@ -244,7 +244,7 @@ namespace Sigilbound.Client
         }
         public bool Roll() => Has("Roll") && Play("Roll", false, 0.1f, 1.5f);
         // The battle's own entry into `name` (Strike, Cast, Hit, Roll, Die, Defeat, Run, idles): the same fade, speed, loop and hold,
-        // so the clip tour can play a clip through and shoot what a player sees, not a jump between frozen poses (L292).
+        // so the clip tour can play a clip through and shoot what a player sees, not a jump between frozen poses (L249).
         public bool PlayAsGame(string name)
         {
             if (!Has(name)) return false;

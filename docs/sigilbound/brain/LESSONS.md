@@ -2493,6 +2493,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Symptom: Talvo dead (Death01) showed a long dark stick on the floor and the "detached forearm" of the real builds; offline at the tour cameras a 132 cm sliver.
 - Cause: in the T-pose rest the sabre's dark blade is a 71-triangle strip from the right hand (y 1.42) down and inward to the hip, 60 cm long already at rest; bone heat put its lower end 100% on the tail root (sb_30_0), so it spans hand to tail. The flaming orange part beyond the hand is already 100% on hand_r.
 - Fix: none shipped. Tried offline and rejected: all of it rigid on hand_r (clears the dead pose, but in the idle the blade points across the body - read as a stick through him); lower end blended to the pelvis or right thigh (dead-pose sliver stays 105-111 cm: the death flings the hand away from the hip; seams open up to 34 cm); removing the strip (the hand is empty in the idle and attack); per-corner piece weights by share (`stray`, seams opened up to 1 m, shards in the idle).
+- Fix (2026-12-12): weight_smooth `hang` op: the strip's three hip corners (100% sb_30_0) move to where they sit relative to hand_r in the Sword_Idle and go 100% on hand_r. The idle keeps its dark blade hanging from the fist; the rod across his body in the roll, the stick on the floor after death and the rods in the attack are gone (offline game-stepped tour, shared notes gear-physics/sabre-hang/). No rest triangle is over 0.4 m now; tear area unchanged (the strip was spring-led, outside the measure).
 - Prevention: a weapon whose rest geometry runs from the hand to the body needs geometry, not weights: turn it to run from the fist as held (prop_turn-style, in Node) or remodel. Check "is it rigid on the hand?" by the idle at the tour cameras, not by the dead-pose numbers alone.
 - Related: L245, L246, L043
 - Evidence: shared notes gear-physics/talvo-pass/ (cmp_SAB.jpg, cmp_WEB.jpg, cmp_ST.jpg, README.md)
@@ -2507,8 +2508,8 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L245, L247, L008
 - Evidence: shared notes gear-physics/b48925351503/ (talvo_grown.jpg, wing.jpg, wing_off.jpg, wing_FT.jpg); unity/Assets/Sigilbound/Core/Rig/TearCheck.cs ClipTour.ShotOnly
 
-## L292 - The clip tour jumped between frozen poses and shot springs mid-swing; players see the clip played through
-- Status: fixed (tour); open (Roll tail shape, Vorgrim cape arc)
+## L249 - The clip tour jumped between frozen poses and shot springs mid-swing; players see the clip played through
+- Status: solved
 - Systems: character-td, rig-runtime
 - Symptom: build 48931375901 shot Talvo's and Vorgrim's Roll for the first time: tails curled over the back or stood straight up, Vorgrim's cape a huge arc. The full-coverage reviewer failed both heroes on those frames.
 - Cause: the clip tour posed each frame time frozen (`m.Pose`) and shot two frames later: the hero jumped 16% of the clip (from the talking idle straight into Roll 0, then mid-flip into Roll 1), and the springs, about 9 solver steps later (20 fps x 3 steps), were caught mid-swing. The offline sim stepped differently, so it could not reproduce the build; stepped like the tour (gear_sim `tour: 9`, PilotFrames 0.4/0.56/0.72) it matched the build frame for frame.

@@ -198,7 +198,7 @@ export function poseWorld(h, name, u) {
 }
 
 // world matrices for a crossfade (HumanoidRig's mixer): layers [{ name, u, w }], each node's local pose the weighted
-// blend of the layers' samples (rotations sign-aligned and normalised); the game tour's play-through (L292)
+// blend of the layers' samples (rotations sign-aligned and normalised); the game tour's play-through (L249)
 export function poseMix(h, layers) {
   if (layers.length === 1) return poseWorld(h, layers[0].name, layers[0].u);
   const ws = layers.map((l) => poseLocal(h, l.name, l.u)), tot = layers.reduce((a, l) => a + l.w, 0) || 1;

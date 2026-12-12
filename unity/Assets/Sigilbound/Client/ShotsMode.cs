@@ -1168,7 +1168,7 @@ namespace Sigilbound.Client
         // wide=.." (head height, bounds top and width in units of the figure's height marker) for the review.
         static readonly string[] PilotStates = { "idle", "walk", "run", "attack", "cast", "ultimate", "hit", "heavyhit", "death", "victory" };
         static readonly float[] PilotFrames = { 0.08f, 0.24f, 0.4f, 0.56f, 0.72f, 0.9f };
-        const string SnapShot = "Snap";   // the clip tour's real snap: a big hit cuts a strike, then death (L292)
+        const string SnapShot = "Snap";   // the clip tour's real snap: a big hit cuts a strike, then death (L249)
 
         static string PilotClip(HeroModel m, string id, string state)
         {
@@ -1534,7 +1534,7 @@ namespace Sigilbound.Client
                     wArea = Mathf.Max(wArea, f.Area); wSunk = Mathf.Max(wSunk, f.Sunk); wLoose = Mathf.Max(wLoose, f.Loose); wStill = Mathf.Max(wStill, f.Still);
                     ShotLog($"SBTEAR {id} {clip} {k} area={f.Area:0} share={f.Share * 100:0.00}% loose={f.Loose} still={f.Still} sunk={f.Sunk:0} scale={f.Scale:0.000}");
                 }
-                // the hand-picked tour plays each clip as the battle does (L292): from a settled idle, with the battle's own fade and speed,
+                // the hand-picked tour plays each clip as the battle does (L249): from a settled idle, with the battle's own fade and speed,
                 // shot in flight at each frame time, plus one real snap (a big hit cutting a strike, then death). Jumping between frozen
                 // poses flung tails and capes in ways no player sees (Roll, build 48931375901). The tear lines keep their frozen frames.
                 bool play = shoot && _clipExplicit;

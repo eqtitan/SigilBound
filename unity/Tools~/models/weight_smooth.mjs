@@ -29,6 +29,9 @@
 // `minLeg` (0.4) is bound 100% to that bone; `rigid: "noarm"` instead only takes the arm bones off it (its leg and trunk blend stays:
 // bound to one bone, Vorgrim's hip pieces tore from the leg armour they are welded to). For pieces hung at the hip that bone heat shared with the resting hand (Vorgrim's
 // right-hip pieces stretched into pale slivers when the hand swung away in the attack, and by his head when he lay dead).
+// Optional `hang: "hand_r"` with `from: "sb_30_0"` (an op of its own, put it first; `len` 0.4 m, `clip` Sword_Idle, `u` 0): a weapon strip bone heat
+// stretched from the fist to the body (rest triangles longer than `len` joining the two bones) hangs from the fist as it does in that clip,
+// its `from` corners moved there and 100% on `hang` (Talvo's sabre, L247).
 // Optional `only: "sb_30"` (an op of its own): smooth the chain's own vertices (all weight on the chain) among themselves, so
 // the segments blend instead of stepping at each joint.
 // Optional `respine: "pelvis"` (an op of its own; `below` 0.95 m, `band` 0.25 m, `iters`): upper-spine weight on vertices low on the body
@@ -49,6 +52,15 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SPEC = JSON.parse(fs.readFileSync(path.join(HERE, "weight_smooth.json"), "utf8"));
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
 
+function mul4(a, b) { const o = new Float64Array(16); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) { let v = 0; for (let k = 0; k < 4; k++) v += a[k * 4 + r] * b[c * 4 + k]; o[c * 4 + r] = v; } return o; }
+function inv4(m) {   // affine, column-major
+  const a = m[0], b = m[4], c = m[8], d = m[1], e = m[5], f = m[9], g = m[2], h = m[6], k = m[10];
+  const A = e * k - f * h, B = -(d * k - f * g), C = d * h - e * g, det = a * A + b * B + c * C;
+  const r = [A / det, B / det, C / det, -(b * k - c * h) / det, (a * k - c * g) / det, -(a * h - b * g) / det, (b * f - c * e) / det, -(a * f - c * d) / det, (a * e - b * d) / det];
+  const o = new Float64Array(16); o[0] = r[0]; o[1] = r[1]; o[2] = r[2]; o[4] = r[3]; o[5] = r[4]; o[6] = r[5]; o[8] = r[6]; o[9] = r[7]; o[10] = r[8]; o[15] = 1;
+  const t = [m[12], m[13], m[14]]; o[12] = -(o[0] * t[0] + o[4] * t[1] + o[8] * t[2]); o[13] = -(o[1] * t[0] + o[5] * t[1] + o[9] * t[2]); o[14] = -(o[2] * t[0] + o[6] * t[1] + o[10] * t[2]);
+  return o;
+}
 async function smooth(hero, inp, out) {
   const ops = SPEC[hero];
   if (!ops) throw new Error(`no weight_smooth.json entry for ${hero}`);
@@ -75,6 +87,38 @@ async function smooth(hero, inp, out) {
   const link = (a, b) => { if (a === b) return; if (!nb.has(a)) nb.set(a, new Set()); nb.get(a).add(b); };
   for (let t = 0; t < idx.length; t += 3) for (let e = 0; e < 3; e++) { const a = rep[idx[t + e]], b = rep[idx[t + (e + 1) % 3]]; link(a, b); link(b, a); }
   for (const op of ops) {
+    if (op.hang) {
+      // hang (Talvo's sabre strip, L247): triangles longer than `len` (0.4 m) at rest that join corners led by `hang` (hand_r) to
+      // corners led by `from` (sb_30_0) are a weapon piece bone heat stretched from the fist to the body. The `from` corners move
+      // to where they sit relative to the `hang` bone in `clip` at `u` (the idle: the hand down by the hip, the strip a dark blade
+      // hanging from it) and go 100% on `hang`, so the blade keeps its idle shape in every pose instead of reaching for the tail.
+      const hb = jn.indexOf(op.hang), fb = jn.indexOf(op.from), len = op.len ?? 0.4; if (hb < 0 || fb < 0) throw new Error(`hang: no bone ${op.hang} / ${op.from}`);
+      const leadOf = (i) => [...wt[rep[i]]].sort((x, y) => y[1] - x[1])[0][0];
+      const dd = (x, y) => Math.hypot(pos[x * 3] - pos[y * 3], pos[x * 3 + 1] - pos[y * 3 + 1], pos[x * 3 + 2] - pos[y * 3 + 2]);
+      const move = new Set();
+      for (let t = 0; t < idx.length; t += 3) {
+        const c = [idx[t], idx[t + 1], idx[t + 2]];
+        if (Math.max(dd(c[0], c[1]), dd(c[1], c[2]), dd(c[0], c[2])) < len) continue;
+        if (!c.some((i) => leadOf(i) === hb)) continue;
+        for (const i of c) if (leadOf(i) === fb) move.add(rep[i]);
+      }
+      const T = await import("./tear_check.mjs"), h = T.loadHero(inp);
+      if (h.nv !== nv) throw new Error(`hang: ${inp} largest primitive has ${h.nv} vertices, not ${nv}`);
+      const { pos: posed, world } = T.skin(h, op.clip || "Sword_Idle", op.u ?? 0);
+      const hk = h.joints.findIndex((ji) => h.names[ji] === op.hang), S = mul4(world[h.joints[hk]], h.ibm.subarray(hk * 16, hk * 16 + 16)), Si = inv4(S);
+      let n = 0;
+      for (let i = 0; i < nv; i++) {
+        if (!move.has(rep[i])) continue;
+        const x = posed[i * 3], y = posed[i * 3 + 1], z = posed[i * 3 + 2];
+        const q = [Si[0] * x + Si[4] * y + Si[8] * z + Si[12], Si[1] * x + Si[5] * y + Si[9] * z + Si[13], Si[2] * x + Si[6] * y + Si[10] * z + Si[14]];
+        P.setElement(i, q); n++;
+        wt[i] = new Map([[hb, 1]]);
+      }
+      for (const r of move) wt[r] = new Map([[hb, 1]]);
+      for (let i = 0; i < nv; i++) if (move.has(rep[i])) { P.getElement(i, e3); pos.set(e3, i * 3); }
+      console.log(`[weight_smooth] ${hero}: ${move.size} corners (${n} vertices) of the ${op.hang}-${op.from} strip hung from ${op.hang} as in ${op.clip || "Sword_Idle"}${op.note ? " (" + op.note + ")" : ""}`);
+      continue;
+    }
     const b = op.box || {}, fade = op.fade ?? 0.03, ex = (op.exclude || []).map((s) => s.toLowerCase());
     const exBone = new Set(jn.map((n, i) => (ex.some((p) => n.toLowerCase().startsWith(p)) ? i : -1)).filter((i) => i >= 0));
     const mix = new Map();
