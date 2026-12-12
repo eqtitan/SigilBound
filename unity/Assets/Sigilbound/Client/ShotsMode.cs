@@ -1812,6 +1812,27 @@ namespace Sigilbound.Client
                 foreach (var mt in smr.sharedMaterials)
                     if (mt != null && mt.HasProperty("_BaseMap") && mt.GetTexture("_BaseMap") is Texture2D bt)
                         ShotLog($"SBTEX {id} {side} {mt.name} albedo={bt.name} {bt.width}x{bt.height} format={bt.format} mips={bt.mipmapCount} filter={bt.filterMode} aniso={bt.anisoLevel}");
+            // vertex colours (L269): the hero GLBs carry no COLOR_0 and SigilCharacterPainted reads none (no COLOR input), so this should
+            // say none; a count here means glTFast or a tool added colours, and their luminance near the arms says whether they are dark
+            foreach (var smr in root.GetComponentsInChildren<SkinnedMeshRenderer>())
+            {
+                var sm = smr.sharedMesh; if (sm == null) continue;
+                if (!sm.isReadable) { ShotLog($"SBVCOL {id} {side} {sm.name} unreadable"); continue; }
+                var cs = sm.colors; string near = "";
+                if (cs.Length > 0)
+                {
+                    var vs = sm.vertices;
+                    foreach (var bn in new[] { "upperarm_r", "upperarm_l", "clavicle_r", "clavicle_l" })
+                    {
+                        var b = BodyShaper.Find(root, bn); if (b == null) continue;
+                        var A = smr.transform.InverseTransformPoint(b.position); float rad = 0.2f / Mathf.Max(1e-4f, smr.transform.lossyScale.y);
+                        float mn = 1f, sum = 0f; int n = 0;
+                        for (int i = 0; i < vs.Length; i++) if ((vs[i] - A).magnitude <= rad) { float l = cs[i].grayscale; mn = Mathf.Min(mn, l); sum += l; n++; }
+                        near += $" {bn}=n{n}/min{(n > 0 ? mn : 0f):0.00}/mean{(n > 0 ? sum / n : 0f):0.00}";
+                    }
+                }
+                ShotLog($"SBVCOL {id} {side} {sm.name} colors={cs.Length}/{sm.vertexCount}{near}");
+            }
             // URP/Unlit and Unlit/Texture are stripped from the build, and UI/Default writes no depth (far side draws over near): no unlit A/B (builds 48898616124, 48904204386)
             var variants = new (string tag, System.Func<Material, Material> make)[]
             {
