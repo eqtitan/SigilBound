@@ -3,7 +3,7 @@
 // frame the game's way (albedo lit, back faces culled, see-through MAGENTA, solid_check.mjs rule) from the battle camera
 // on both sides and from behind. One row per clip and view, six frames across (0.08 .. 0.92 of the clip).
 //
-//   node motion_strip.mjs HERO|FILE.glb OUT.png [--clips A,B,...] [--frames 6] [--size 200] [--views battle_l,battle_r,back]
+//   node motion_strip.mjs HERO|FILE.glb OUT.png [--clips A,B,...] [--frames 6] [--size 200] [--views battle_l,battle_r,back] [--tight]
 //     FILE.glb outside heroes_hd: the albedo beside it is used (SB_HD_DIR is set to its folder).
 // Numbers only find candidates; the reviewer judges these frames (L008).
 import fs from "node:fs";
@@ -25,6 +25,7 @@ const { skin } = await import("./tear_check.mjs");
 
 const line = fs.readFileSync(path.join(HERE, "clipcheck.txt"), "utf8").split(/\r?\n/).find((l) => l.split(/\s+/)[0] === id);
 const clips = opt("--clips") ? opt("--clips").split(",") : (line ? line.trim().split(/\s+/).slice(1) : ["Idle_Loop", "Sword_Attack", "Spell_Simple_Shoot", "Hit_Chest", "Death01"]);
+const tight = argv.includes("--tight");
 const F = +(opt("--frames") || 6), S = +(opt("--size") || 200);
 const views = (opt("--views") || "battle_l,battle_r,back").split(",");
 const h = loadAll(file);
@@ -47,7 +48,10 @@ for (const clip of clips) {
   for (const v of views) {
     const cells = poses.map((P) => {
       if (!P) return null;
-      const r = renderView(h, P, alb, VIEW[v] || v, S, true, false, fit);
+      // --tight: each frame framed on its own pose (about the clip tour's framing; judge shoulders and elbows, not the motion)
+      let f = fit;
+      if (tight) { const a = [1e9, 1e9, 1e9], b = [-1e9, -1e9, -1e9]; box(P, a, b); f = { ctr: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], rad: 0.42 * Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) }; }
+      const r = renderView(h, P, alb, VIEW[v] || v, S, true, false, f);
       return { r, see: r.sil ? 100 * r.see / r.sil : 0 };
     });
     rows.push({ clip, v, cells });

@@ -2,6 +2,9 @@
 # game whenever a pose turns it to the camera (Obrecht's rear shoulder, open upper arm, hollow elbow). They are usually
 # faces the image-to-3D bake never saw (inside a stone's seam), mapped onto unpainted texels.
 #
+#   --dark N (either mode): samples under N count as black (default 10); above 10 only faces on a painted surface are filled
+#   --regions "shoulder,upper arm" with --dark N (fix only): every face of those regions whose MEAN sample is under N, no
+#   neighbour test (Obrecht's unpainted bands and folds join large dark areas); the portrait decides whether that dark is designed
 #   python black_fill.py --check [hero ...]   table: hero, black-only triangles, share of surface, where (dominant bone)
 #   (after --fix run `python compress-textures.py heroes_hd`: the APK-size test wants every albedo through it)
 #   python black_fill.py --fix hero ...       fills each black-only triangle's UV footprint (plus 2 px for filtering) in the
@@ -19,6 +22,7 @@ sys.path.insert(0, HERE)
 from normal_fix import read, view, body, region, DIR  # noqa: E402
 
 BLACK = 10
+REGIONS = []
 
 
 def load(h):
@@ -108,6 +112,13 @@ def fix(h):
                 maps[kind] = p; break
     alb = np.asarray(Image.open(maps["albedo"]).convert("RGB")).astype(int)
     dark = black_tris(alb, UV, F)   # every black-only triangle: Obrecht's shards cluster, so their neighbours are black too
+    if REGIONS:      # --regions: every face there whose mean sample is under --dark (Obrecht's unpainted arm bands and shoulder folds)
+        _, _, _, J, W, names = load(h)
+        reg = np.array([region(names[int(J[v, W[v].argmax()])]) for v in F[:, 0]])
+        mean = np.array([sample(alb, p).max(1) for p in samples(UV[F])]).mean(0)
+        dark = (mean < BLACK) & np.isin(reg, REGIONS)
+    elif BLACK > 10:   # --dark: near-black unpainted faces only where they sit on a painted surface (designed dark stays)
+        dark &= stray(alb, UV, F, P)
     todo = set(np.where(dark)[0]); n0 = len(todo)
     nb = neighbours(P, F)
     uvt = UV[F]
@@ -160,6 +171,10 @@ def fix(h):
 
 if __name__ == "__main__":
     a = sys.argv[1:]
+    if "--dark" in a:   # --dark N: count samples under N (default 10) as black, e.g. 50 for unpainted grey-black seams (Obrecht's shoulder)
+        i = a.index("--dark"); BLACK = int(a[i + 1]); del a[i:i + 2]
+    if "--regions" in a:   # --regions "shoulder,upper arm": with --dark, fill every face in those regions whose mean sample is darker
+        i = a.index("--regions"); REGIONS = a[i + 1].split(","); del a[i:i + 2]
     if not a or a[0] not in ("--check", "--fix"):
         print("usage: black_fill.py --check [hero ...] | --fix hero ..."); sys.exit(2)
     heroes = a[1:] or sorted(f[8:-7] for f in os.listdir(DIR) if f.startswith("SB_Hero_") and f.endswith("_HD.glb"))
