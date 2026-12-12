@@ -36,3 +36,10 @@ echo "built $W/final/$H.glb"
 #   python ../blenderforge/hull_fill.py heroes_hd/SB_Hero_obrecht_HD.glb heroes_hd/SB_Hero_obrecht_HD.glb 1.0 0.0 clavicle_l,clavicle_r,upperarm_l,upperarm_r
 #   python ../blenderforge/arm_plates.py heroes_hd/SB_Hero_obrecht_HD_albedo.jpg heroes_hd/SB_Hero_obrecht_HD_albedo.jpg 0.22 0.004 3 ALBEDO_BEFORE_BAND_FILL.jpg
 #   python normal_fix.py --fix obrecht && python compress-textures.py heroes_hd
+# Pass 2 (real build 48929082354: the plates ran onto the shoulder cap as a pale straight-edged slab; L329). The pass-1 arm
+# plates stay; only the cap gets its pre-plate paint back (six offline rounds of re-plating the arms never passed review):
+#   keep the shipped pass-1 albedo (50890aae) as PASS1.jpg; from the band-filled albedo (ALBEDO_BEFORE_PLATES.jpg) run
+#   python black_fill.py --dark 55 --regions shoulder --fix obrecht   (on a copy: CAP.jpg)
+#   python ../blenderforge/cap_restore.py obrecht PASS1.jpg CAP.jpg heroes_hd/SB_Hero_obrecht_HD_albedo.jpg --region shoulder --fade "upper arm" --feather 0.04
+#   python ../blenderforge/ao_floor.py heroes_hd/SB_Hero_obrecht_HD_ao.jpg 150 --hero obrecht --regions "shoulder,upper arm" --region-floor 205
+#   python compress-textures.py heroes_hd; check with dump_relight.py and tour_render.py (every clip at tour size) on the last build
