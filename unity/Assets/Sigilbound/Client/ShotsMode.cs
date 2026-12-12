@@ -1528,6 +1528,15 @@ namespace Sigilbound.Client
                                     yield return ShotCrop($"clip-{id}-{side}-Roll-2");
                                     yield return SkinAB(id, side, "Roll", 2, v);
                                 }
+                                // the wrap A/B (L269): border texels and mip bleed on Morwenna's arm oval and on Vorgrim's and Talvo's planks
+                                if (k == 0 && clip == clips[0] && WrapProbe.TryGetValue(id, out var wt) && _wrapLogged.Add(id + "|" + side))
+                                    foreach (var (wc, wk) in wt)
+                                    {
+                                        if (!m.Has(wc)) { ShotLog($"SBWRAP {id} {side} no clip {wc}"); continue; }
+                                        m.Pose(wc, PilotFrames[wk]); yield return null; yield return null; m.Pose(wc, PilotFrames[wk]);
+                                        yield return ShotCrop($"clip-{id}-{side}-{wc}-{wk}-wrapbase");
+                                        yield return WrapAB(id, side, wc, wk, v);
+                                    }
                             }
                             else { yield return new WaitForEndOfFrame(); Tear(clip, k); }
                         }
@@ -1759,6 +1768,60 @@ namespace Sigilbound.Client
         // skin weights forced to four bones and (2) as a CPU-baked static copy of the skinned mesh drawn by a plain
         // MeshRenderer with the same materials. Clean (2) with a holed (1) = the GPU skinning path; both holed = the mesh
         // or shader. SBSKIN logs the tier's skin weights and the most bone influences on any vertex near each upper arm.
+        // L269: the frames where the hole or plank shows, per hero (clip, PilotFrames index)
+        static readonly System.Collections.Generic.Dictionary<string, (string clip, int k)[]> WrapProbe = new System.Collections.Generic.Dictionary<string, (string, int)[]>
+        {
+            ["morwenna"] = new[] { ("Spell_Simple_Idle_Loop", 0) },
+            ["vorgrim"] = new[] { ("Roll", 2), ("Roll", 3), ("Run", 2) },
+            ["talvo"] = new[] { ("Run", 0), ("Run", 1), ("Roll", 0) },
+        };
+        readonly System.Collections.Generic.HashSet<string> _wrapLogged = new System.Collections.Generic.HashSet<string>();
+
+        // "-clamp": every map of the hero set to TextureWrapMode.Clamp (the game loads KTX maps as Repeat, and Basis builds their
+        // mips with wrapping). "-rawalb": the albedo copied out of its top mip into an uncompressed RGBA32 texture with Unity's
+        // own mips, clamped; "-rawalb0": the same with no mips. SBTEX2 logs each map's format, mips, wrap and whether a
+        // mipMapBias set on it reads back (why -mip0 changed nothing). The JPEG is not shipped, so the top mip stands in for it.
+        IEnumerator WrapAB(string id, string side, string clip, int k, CharacterView v)
+        {
+            var root = v.Hero.Root.transform;
+            var texs = new System.Collections.Generic.List<Texture>();
+            foreach (var r in root.GetComponentsInChildren<Renderer>())
+                foreach (var mt in r.sharedMaterials)
+                    if (mt != null) foreach (var pn in mt.GetTexturePropertyNames()) { var t = mt.GetTexture(pn); if (t != null && !texs.Contains(t)) texs.Add(t); }
+            foreach (var t in texs)
+            {
+                float was = t.mipMapBias; t.mipMapBias = -16f; float got = t.mipMapBias; t.mipMapBias = was;
+                string fmt = t is Texture2D t2 ? t2.format.ToString() : t.graphicsFormat.ToString();
+                ShotLog($"SBTEX2 {id} {side} {clip} {k} {t.name} {t.width}x{t.height} type={t.GetType().Name} format={fmt} mips={t.mipmapCount} wrap={t.wrapModeU}/{t.wrapModeV} filter={t.filterMode} aniso={t.anisoLevel} bias={was:0.##} biasReadBack={got:0.##} readable={t.isReadable}");
+            }
+            var wraps = new System.Collections.Generic.List<TextureWrapMode>();
+            foreach (var t in texs) { wraps.Add(t.wrapMode); t.wrapMode = TextureWrapMode.Clamp; }
+            m_Pose(v, clip, k); yield return null; m_Pose(v, clip, k);
+            yield return ShotCrop($"clip-{id}-{side}-{clip}-{k}-clamp");
+            for (int i = 0; i < texs.Count; i++) texs[i].wrapMode = wraps[i];
+            foreach (bool mips in new[] { true, false })
+            {
+                var keep = new System.Collections.Generic.List<(Material m, Texture t)>(); var made = new System.Collections.Generic.List<UnityEngine.Object>();
+                foreach (var r in root.GetComponentsInChildren<Renderer>())
+                    foreach (var mt in r.sharedMaterials)
+                        if (mt != null && mt.HasProperty("_BaseMap") && mt.GetTexture("_BaseMap") is Texture src && !keep.Any(x => x.m == mt))
+                        {
+                            var rt = RenderTexture.GetTemporary(src.width, src.height, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+                            Graphics.Blit(src, rt);   // a full-size quad: samples the top mip
+                            var prev = RenderTexture.active; RenderTexture.active = rt;
+                            var t = new Texture2D(src.width, src.height, TextureFormat.RGBA32, mips, false)
+                            { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear, anisoLevel = src.anisoLevel, name = src.name + (mips ? "-raw" : "-raw0") };
+                            t.ReadPixels(new Rect(0, 0, src.width, src.height), 0, 0); t.Apply(mips);
+                            RenderTexture.active = prev; RenderTexture.ReleaseTemporary(rt);
+                            keep.Add((mt, src)); made.Add(t); mt.SetTexture("_BaseMap", t);
+                        }
+                m_Pose(v, clip, k); yield return null; m_Pose(v, clip, k);
+                yield return ShotCrop($"clip-{id}-{side}-{clip}-{k}-{(mips ? "rawalb" : "rawalb0")}");
+                foreach (var (mt, src) in keep) mt.SetTexture("_BaseMap", src);
+                foreach (var o in made) Destroy(o);
+            }
+        }
+
         IEnumerator SkinAB(string id, string side, string clip, int k, CharacterView v)
         {
             var root = v.Hero.Root.transform; var was = QualitySettings.skinWeights;
