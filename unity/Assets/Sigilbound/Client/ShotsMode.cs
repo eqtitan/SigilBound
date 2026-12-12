@@ -683,6 +683,13 @@ namespace Sigilbound.Client
             yield return Snap("campaign-act1");
             _chapterOpen = 9; _scrollToOpen = true; yield return new WaitForSecondsRealtime(0.4f);
             yield return Snap("campaign-ch10");
+            // The Act II map too, every chapter closed (owner GO on the map's true shape needs both acts at every shape): it opens
+            // after Act I, so pretend that is cleared for one shot (nothing is saved in this mode) and skip the one-time intro.
+            int keepCleared = G.S.cleared; G.S.cleared = Mathf.Max(keepCleared, GameData.ClassicStages);
+            PlayerPrefs.SetInt("sb.act2Intro", 1); _act = 2; _chapterOpen = 99; _scroll = Vector2.zero; _scrollToOpen = false;
+            yield return new WaitForSecondsRealtime(0.4f);
+            yield return Snap("campaign-act2");
+            G.S.cleared = keepCleared;
             _chapterOpen = -1; _act = 0; _scroll = Vector2.zero; _scrollToOpen = false;
             yield return OrchardScreens(n => Snap(n));
             yield return FtueScreens(n => Snap(n));
