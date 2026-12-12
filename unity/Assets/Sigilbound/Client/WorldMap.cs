@@ -132,16 +132,19 @@ namespace Sigilbound.Client
             float s = MapLayout.MedalSize(img.height);
             var banner = new Rect(map.center.x - 170, map.y + 8, 340, 30);
             var counter = new Rect(map.xMax - 190, map.y + 12, 176, 26);
-            var centres = new (float x, float y)[cn]; var widths = new float[cn];
+            var centres = new (float x, float y)[cn]; var widths = new float[cn]; var widths2 = new float[cn];
             var lst = Ui.Label(11, null, FontStyle.Bold);
             for (int k = 0; k < cn; k++)
             {
                 var p0 = MapPos(img, pts[k]); centres[k] = (p0.x, p0.y);
-                widths[k] = Mathf.Min(200, lst.CalcSize(new GUIContent(Chapters[c0 + k])).x + (switchH > 0 ? MapLayout.LabelPadShort : MapLayout.LabelPad));
+                float pad = switchH > 0 ? MapLayout.LabelPadShort : MapLayout.LabelPad;
+                widths[k] = Mathf.Min(200, lst.CalcSize(new GUIContent(Chapters[c0 + k])).x + pad);
+                var (l1, l2) = MapLayout.Split(Chapters[c0 + k]);   // the two-line form, for a long name with no clear one-line spot
+                widths2[k] = l2 == null ? 0 : Mathf.Max(lst.CalcSize(new GUIContent(l1)).x, lst.CalcSize(new GUIContent(l2)).x) + pad;
             }
             var keepOut = new List<Box> { new Box(banner.x, banner.y - 5, banner.width, banner.height + 10), Ui.ToBox(counter) };
             if (orchardCard) keepOut.Add(orchardBox);
-            var labels = MapLayout.Labels(centres, s, widths, keepOut, Ui.ToBox(map), outward: switchH > 0);
+            var labels = MapLayout.Labels(centres, s, widths, keepOut, Ui.ToBox(map), outward: switchH > 0, widths2: widths2);
             if (switchH > 0) MapLayout.Settle(labels, centres, s, keepOut, Ui.ToBox(map));
             for (int k = 0; k < cn; k++)
             {
@@ -170,7 +173,15 @@ namespace Sigilbound.Client
                 // The chapter name on a dark pill where Core/MapLayout found room, readable when locked too (the lock
                 // icon tells the state: art review H5).
                 var label = Ui.ToRect(labels[k].Label);
-                Ui.TextOnArt(label, Chapters[c], 11, locked ? Palette.Hex("#cfc5b2") : Palette.Text, FontStyle.Bold);
+                var labelCol = locked ? Palette.Hex("#cfc5b2") : Palette.Text;
+                if (labels[k].TwoLines)
+                {
+                    var (l1, l2) = MapLayout.Split(Chapters[c]);
+                    if (Event.current.type == EventType.Repaint) Ui.Round(new Rect(label.x, label.y + 1, label.width, label.height - 2), new Color(0.04f, 0.03f, 0.06f, 0.72f), null, 8);
+                    Ui.Text(new Rect(label.x, label.y + 1, label.width, label.height / 2), l1, 11, labelCol, FontStyle.Bold, TextAnchor.MiddleCenter);
+                    Ui.Text(new Rect(label.x, label.center.y - 1, label.width, label.height / 2), l2, 11, labelCol, FontStyle.Bold, TextAnchor.MiddleCenter);
+                }
+                else Ui.TextOnArt(label, Chapters[c], 11, labelCol, FontStyle.Bold);
                 var hitM = new Rect(m.x - 6, m.y - 6, s + 12, s + 20);   // the medallion and its pips; the label is its own target
                 bool tapM = Ui.Button(hitM, "", Ui.Kind.Ghost); tapM |= Ui.Button(label, "", Ui.Kind.Ghost);
                 if (tapM)
@@ -232,7 +243,8 @@ namespace Sigilbound.Client
             float k = Mathf.Max(map.width / aspect, map.height); // cover: image height
             var cover = new Rect(map.center.x - k * aspect / 2, map.center.y - k / 2, k * aspect, k);
             const float margin = 34;
-            foreach (var pt in pts)
+            bool trims = map.width < cover.width * (1 - MapLayout.MaxCrop) || map.height < cover.height * (1 - MapLayout.MaxCrop);   // as Core MapLayout.ImageRect
+            foreach (var pt in trims ? new Vector2[0] : pts)
             {
                 var p = MapPos(cover, pt);
                 if (p.x < map.x + margin || p.x > map.xMax - margin || p.y < map.y + margin || p.y > map.yMax - margin - 30)
@@ -241,6 +253,7 @@ namespace Sigilbound.Client
                     return new Rect(map.center.x - f * aspect / 2, map.center.y - f / 2, f * aspect, f);
                 }
             }
+            if (trims) { float f = Mathf.Min(map.width / aspect, map.height); return new Rect(map.center.x - f * aspect / 2, map.center.y - f / 2, f * aspect, f); }
             return cover;
         }
 

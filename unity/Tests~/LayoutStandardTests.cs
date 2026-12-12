@@ -195,7 +195,8 @@ static class LayoutStandardTests
                     var keep = new List<Box> { new Box(map.CenterX - 170, map.Y + 3, 340, 40), new Box(map.XMax - 190, map.Y + 12, 176, 26) };
                     if (!own) keep.Add(card);
                     float pad = own ? MapLayout.LabelPadShort : MapLayout.LabelPad;
-                    var placed = MapLayout.Labels(centres, medal, names.Select(n => (float)W(n, 11) * wide + pad).ToList(), keep, map, outward: own);
+                    var w2 = names.Select(n => { var (a, b) = MapLayout.Split(n); return b == null ? 0f : (float)Math.Max(W(a, 11), W(b, 11)) * wide + pad; }).ToList();
+                    var placed = MapLayout.Labels(centres, medal, names.Select(n => (float)W(n, 11) * wide + pad).ToList(), keep, map, outward: own, widths2: w2);
                     if (own) MapLayout.Settle(placed, centres, medal, keep, map);
                     for (int i = 0; i < placed.Length; i++)
                     {
@@ -207,7 +208,13 @@ static class LayoutStandardTests
                         var mi = MapLayout.MedalBox(centres[i].Item1, centres[i].Item2, medal);
                         double near = Enumerable.Range(0, placed.Length).Where(k => k != i).Min(k => Gap(k));
                         bool covers = text.X <= centres[i].Item1 && text.XMax >= centres[i].Item1 && !(l.Y < mi.YMax && l.YMax > mi.Y);
-                        bool lost = near < Gap(i) || (near < Gap(i) + 8 && !covers);
+                        // ...and, under or over it, its middle is nearer its own medallion's centre than any other's (a name slid along under its medallion
+                        // until its middle sat over a neighbour read as the neighbour's: run 48927962900).
+                        // The one known exception: on the tablet's shorter map "Saltmarsh Reaches" has no spot, on one line or two, whose
+                        // middle is nearer 4 than 6 (2 sits left of the only row under 4, 6 right of it; 3, 5 and the title close the top).
+                        bool tight = own && names[i] == "Saltmarsh Reaches";
+                        double Mid(int k) { double dx = text.CenterX - centres[k].Item1, dy = text.CenterY - centres[k].Item2; return Math.Sqrt(dx * dx + dy * dy); }
+                        bool lost = near < Gap(i) || (near < Gap(i) + 8 && !covers) || (!(l.Y < mi.YMax && l.YMax > mi.Y) && !tight && Enumerable.Range(0, placed.Length).Any(k => k != i && Mid(k) < Mid(i) + 4));
                         lost |= !placed[i].Clear || !l.Inside(map) || placed.Where((p, j) => j != i).Any(p => p.Label.Overlaps(l)) || keep.Any(k => k.Overlaps(l))
                             || Enumerable.Range(0, placed.Length).Any(k => MapLayout.MedalBox(centres[k].Item1, centres[k].Item2, medal).Overlaps(l));
                         if (onCard || lost) { orBad++; orFirst = (orFirst == null ? "" : orFirst + "; ") + $"{s} x{wide} '{names[i]}' {(onCard ? "on the card" : "not clear, or reads as another medallion's")} at {l}"; }

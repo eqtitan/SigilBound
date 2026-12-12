@@ -29,10 +29,12 @@ namespace Sigilbound.Client
             var o = G.Orchard;
             string sub = o.built ? $"{Hero(Game.MythicalId).ShortName} has joined you · {o.cleared}/{Game.OrchardStages} stages"
                 : G.CanBuildMythical ? "100 Mythical Seeds: awaken her!" : $"Secret path · {o.seeds}/{Game.SeedsToBuild} Mythical Seeds";
-            bool low = r.height < 58;   // the low card in the tablet's switch row: the band inset would cut its second line
-            float t = low ? 2 : 10, u = low ? 22 : 32, uh = low ? r.height - 26 : r.height - 42;
-            Ui.Text(new Rect(r.x + 14, r.y + t, r.width - 28, 22), "✦ The Ember Orchard", 16, OrchardEmber, FontStyle.Bold);   // inside the painted band (UI_STYLE_GUIDE 3)
-            Ui.Text(new Rect(r.x + 14, r.y + u, r.width - 28, uh), sub, 12, Palette.Text, FontStyle.Normal, TextAnchor.UpperLeft, true);
+            // Inside the painted band (UI_STYLE_GUIDE 3). The low card in the tablet's switch row (48 tall) keeps both lines in
+            // its band with a size smaller type: at 16/12 its title ran over the band's top edge (run 48927962900).
+            bool low = r.height < 58;
+            float t = low ? 6 : 10, th = low ? 18 : 22, u = low ? 23 : 32, uh = low ? 16 : r.height - 42;
+            Ui.Text(new Rect(r.x + 14, r.y + t, r.width - 28, th), "✦ The Ember Orchard", low ? 14 : 16, OrchardEmber, FontStyle.Bold);
+            Ui.Text(new Rect(r.x + 14, r.y + u, r.width - 28, uh), sub, low ? 11 : 12, Palette.Text, FontStyle.Normal, TextAnchor.UpperLeft, true);
             if (Ui.Button(r, "", Ui.Kind.Ghost)) Go(ScreenId.Orchard);
         }
 
