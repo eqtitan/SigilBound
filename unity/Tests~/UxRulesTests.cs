@@ -500,8 +500,8 @@ static class UxRulesTests
         check(prep.Contains("UiLayout.Prep(Ui.ToBox(area), tap, Ui.FullW)") && screens.Contains("UiLayout.Home(Ui.ToBox(area), Ui.Tap, Ui.FullW)") && prep.Contains("UiLayout.StageRow(Ui.ToBox(row)") && modes.Contains("UiLayout.Modes(Ui.ToBox(area)")
               && Method(bc, "void DrawResults(Rect r, ResultsSpec spec)").Contains("UiLayout.ResultsFooter("),
             "ux rule 12: the client draws those screens from the same UiLayout arithmetic the checks above run");
-        check(map.Contains("MapImageRect(map, paint.width / (float)paint.height, pts)") && map.Contains("GUI.DrawTextureWithTexCoords(vis, paint, uv)") && !map.Contains("Skin.Tex(\"bg_campaign\"), ScaleMode.StretchToFill") && map.Contains("MapPos(img, pts[k])"),
-            "ux rule 12: the painted campaign maps keep their aspect (cropped or letterboxed) and the medallions follow the drawn image");
+        check(map.Contains("MapImageRect(map, MapLayout.Aspect(act == 2), pts)") && !map.Contains("paint.width / (float)paint.height") && map.Contains("GUI.DrawTextureWithTexCoords(vis, paint, uv)") && !map.Contains("Skin.Tex(\"bg_campaign\"), ScaleMode.StretchToFill") && map.Contains("MapPos(img, pts[k])"),
+            "ux rule 12: the painted campaign maps keep their painted aspect (2048x868, not the imported texture's 2:1; cropped or letterboxed) and the medallions follow the drawn image");
 
         // ---------- rule 13: safe area ----------
         var banner = Method(upd, "void DrawBanner()");

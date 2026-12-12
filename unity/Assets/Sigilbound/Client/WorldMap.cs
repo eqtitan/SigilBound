@@ -91,7 +91,7 @@ namespace Sigilbound.Client
             var img = map;
             if (paint != null)
             {
-                img = MapImageRect(map, paint.width / (float)paint.height, pts);
+                img = MapImageRect(map, MapLayout.Aspect(act == 2), pts);   // the painting's shape, not the imported texture's 2:1
                 if (Event.current.type == EventType.Repaint)
                 {
                     GUI.DrawTexture(map, Ui.Solid(Palette.Hex("#1a140e")));
