@@ -126,6 +126,8 @@ static class DigitigradeTests
             int clear = models_.IndexOf("ClearClips(anim);", StringComparison.Ordinal), sharedAt = models_.IndexOf("lib.Gltf.GetAnimationClips()", clear < 0 ? 0 : clear, StringComparison.Ordinal);
             check(clear > 0 && sharedAt > clear && models_.Contains("anim.RemoveClip(n)"),
                 "digitigrade: BuildHd clears glTFast's auto-added clips before adding the shared clips (they shadowed them in build 180)");
+            var tourSrc = File.ReadAllText(Path.Combine(client, "ShotsMode.cs")); int tour = tourSrc.IndexOf("IEnumerator ClipCheckTour()"), on = tourSrc.IndexOf("RigExtras.HoldTime = 0f;"), off = tourSrc.IndexOf("RigExtras.HoldTime = null;");
+            check(tour > 0 && on > tour && off > on && rig.Contains("if (HoldTime is float held)"), "clip tour: tails, jaws and wings stand at a fixed time while frames are measured, and move again after it (Talvo read 75, 117 and 595 on the same model)");
             check(rig.Contains("q.Equals(f.LastR) && p.Equals(f.LastP)"), "digitigrade: RigExtras skips bones no clip wrote since its last fix (no compounding)");
             var smoke = Find("tools", "unity-smoke-check.sh"); var shots = File.ReadAllText(Path.Combine(client, "ShotsMode.cs"));
             check(smoke != null && File.ReadAllText(smoke).Contains("SBBOUNDS") && shots.Contains("SBBOUNDS") && shots.Contains("LogBounds();"),

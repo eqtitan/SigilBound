@@ -91,6 +91,10 @@ namespace Sigilbound.Client
             return false;
         }
 
+        // The clip tour measures frozen frames: with the timer running, the same frame put the tail somewhere else in every build
+        // (Talvo read 75, 117 and 595). Set, the tail, jaw and wings stand at this time, with no sway left over from moving.
+        public static float? HoldTime;
+
         void LateUpdate()
         {
             if (!OwnPlaying()) foreach (var f in _fix)
@@ -107,6 +111,7 @@ namespace Sigilbound.Client
             var v = (transform.position - _lastPos) / dt; _lastPos = transform.position;
             float side = Vector3.Dot(v, transform.right);
             _swayVel += (-side * 0.08f - _sway) * 30f * dt; _swayVel *= Mathf.Exp(-6f * dt); _sway += _swayVel * dt;
+            if (HoldTime is float held) { t = held; _sway = _swayVel = 0f; _strike = Attacking() ? 1f : 0f; }
             for (int i = 0; i < _tail.Length; i++)
             {
                 if (_tail[i] == null) continue;

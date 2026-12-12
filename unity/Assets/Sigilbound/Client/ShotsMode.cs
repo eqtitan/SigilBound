@@ -1619,6 +1619,7 @@ namespace Sigilbound.Client
         IEnumerator ClipCheckTour()
         {
             ShotLog("clip check tour on");
+            RigExtras.HoldTime = 0f;   // the same frame measures the same in every build (SBTEAR)
             if (Battle.InProgress) Battle.End(ScreenId.Home);   // L037: never inherit a running battle
             CloseModal();
             RigProfiles.ForceLegacy = false;
@@ -1700,6 +1701,7 @@ namespace Sigilbound.Client
                 Destroy(v.gameObject);
                 yield return null;
             }
+            RigExtras.HoldTime = null;
             _shotLineup = null; _shotNoUi = false; _lineupKey = "";
         }
 
