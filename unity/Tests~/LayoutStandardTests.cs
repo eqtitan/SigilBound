@@ -309,6 +309,12 @@ static class LayoutStandardTests
         check(call > namesAt && namesAt > 0 && shots.Contains("held = (float)Battle.Layout.MinHero;") && shots.Contains("SBLAYOUT {name} sized smallest unit") && shots.IndexOf("ShotLog($\"DONE", call) > call && shots.Contains("seen.Verdict(Time.frameCount - seen.Frame <= 3)")
               && bars.Contains("seen = boss && MeasureEveryFrame && Event.current.type == EventType.Repaint") && bars.Contains("if (seen) BossSeen.Shield = sw;"),
             "boss shot: every matrix shape ends on it (no earlier shot is renumbered), it reads what the bar drew, and it holds a frame measured at the size rule (the range seen is logged)");
+        // L292: Thrain (body 0.88) as the 10-6 boss measured 17.1-17.9% / 1.35 on the wide phones over the whole idle (18% rule).
+        // He stands 1.12x taller again as a boss (about 19% at his lowest frame); the measure still divides by the plain BossWidth,
+        // and the slots, ring and camera frame keep BossWidth, so no other unit moves.
+        check(Math.Abs(BattleLayout.BossScale("thrain") - BattleLayout.BossWidth * 1.12) < 1e-9 && BattleLayout.BossScale("gorrum") == BattleLayout.BossWidth && BattleLayout.BossScale(null) == BattleLayout.BossWidth
+              && 0.171 * BattleLayout.BossLift["thrain"] >= 0.19 && bars.Contains("BattleLayout.BossScale(u.Template.Id) : 1f;") && bars.Contains("_bodies[i].H / Ui.H / (u.Boss ? (float)BattleLayout.BossWidth : 1f)"),
+            "boss size: Thrain stands 1.12x as a boss so his lowest idle frame on the wide phones clears 19%; other bosses, the slots and the size measure are unchanged");
     }
 }
 
