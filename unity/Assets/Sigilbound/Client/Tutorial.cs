@@ -24,6 +24,23 @@ namespace Sigilbound.Client
 
         static int _heroCount = -1; static bool _sawBattle;
 
+        // The hero page's Train row, in screen pixels (it lives inside a scroll view), and the frame it was drawn on: step 4
+        // rings it so a new player spends the starting gold on levels (FTUE_AND_PACING.md change A).
+        static Rect _trainRect; static int _trainFrame = -10, _trainHero, _trainLevelAt = -1;
+        static bool _trainVisible;
+        public static void NoteTrain(Rect guiRect, int heroUid, bool visible)
+        {
+            if (!Active) return;
+            _trainVisible = visible;
+            if (heroUid != _trainHero) _trainLevelAt = -1;
+            _trainRect = guiRect; _trainFrame = Time.frameCount; _trainHero = heroUid;
+        }
+        static Rect TrainRect()
+        {
+            if (Time.frameCount - _trainFrame > 2 || !_trainVisible) return Rect.zero;   // scrolled out of view: the page brings it back
+            return _trainRect;
+        }
+
         // Menus: called from App.OnGUI after the screen and nav are drawn (not under a modal).
         public static void Draw(App app, float navTop)
         {
@@ -43,8 +60,20 @@ namespace Sigilbound.Client
                     if (app.Screen == ScreenId.Heroes || app.Screen == ScreenId.Hero) { Step = 4; break; }
                     Coach(app, "Your heroes", "Tap Heroes to see everyone you have.", Nav(2), false); break;
                 case 4:
+                {
                     if (app.Screen != ScreenId.Heroes && app.Screen != ScreenId.Hero) { Step = 5; break; }
-                    Coach(app, "Team and levels", "Open a hero to see its skills, level it up and equip gear. Up to four heroes fight as your team.", Rect.zero, true); break;
+                    // On a hero's page: ring Train until a level is bought (gold buys levels: the 5,000 starting gold).
+                    var train = app.Screen == ScreenId.Hero ? TrainRect() : Rect.zero;
+                    var th = G.HeroByUid(_trainHero);
+                    if (train.width > 0 && th != null)
+                    {
+                        if (_trainLevelAt < 0) _trainLevelAt = th.level;
+                        if (th.level > _trainLevelAt) { Step = 5; _trainLevelAt = -1; break; }
+                        Coach(app, "Level up", "Gold buys levels: tap Train. Your starting gold is enough for several levels.", train, true);
+                    }
+                    else Coach(app, "Team and levels", "Tap a hero to train it with gold and equip gear. Up to four heroes fight as your team; new summons fill an empty slot.", Rect.zero, true);
+                    break;
+                }
                 case 5:
                     if (app.Screen == ScreenId.Campaign || app.Screen == ScreenId.Prep || app.Screen == ScreenId.Battle) { Step = 6; break; }
                     // The same route as the welcome tip: Continue Campaign on Home (or Battle, then Campaign elsewhere).
@@ -87,14 +116,21 @@ namespace Sigilbound.Client
                 var ring = new Rect(target.x - 4, target.y - 4, target.width + 8, target.height + 8);
                 var c = new Color(1f, 0.82f, 0.35f, 0.35f + 0.45f * pulse);
                 Ui.Round(ring, new Color(0, 0, 0, 0), c, 12);
-                Ui.Round(new Rect(ring.x - 2, ring.y - 2, ring.width + 4, ring.height + 4), new Color(0, 0, 0, 0), new Color(c.r, c.g, c.b, c.a * 0.5f), 14);
+                Ui.Round(new Rect(ring.x - 2, ring.y - 2, ring.width + 4, ring.height + 4), new Color(c.r, c.g, c.b, 0.10f * pulse), new Color(c.r, c.g, c.b, c.a * 0.7f), 14);
+                Ui.Round(new Rect(ring.x - 5, ring.y - 5, ring.width + 10, ring.height + 10), new Color(0, 0, 0, 0), new Color(c.r, c.g, c.b, c.a * 0.4f), 16);
                 bool below = target.center.y < Ui.H * 0.5f;
-                float ay = below ? ring.yMax + 6 + pulse * 6 : ring.y - 30 - pulse * 6;
+                float ay = below ? ring.yMax + 8 + pulse * 6 : ring.y - 40 - pulse * 6;
                 // A drawn arrow (no glyph: fonts on the owner's devices lacked them), turned to point at the target.
                 var keep = GUI.matrix;
-                var ar = new Rect(target.center.x - 11, ay + 1, 22, 22);
-                GUIUtility.RotateAroundPivot(below ? -90 : 90, ar.center);
-                Icons.Draw(ar, Icon.Next, Palette.Gold);
+                // A double chevron on a dark disc, 32 units, bouncing toward the target: a single small chevron inside the panel header
+                // read as an expand caret (reviewer, proof 47526139615).
+                var ar = new Rect(target.center.x - 16, ay, 32, 32);
+                Ui.Round(new Rect(ar.x - 3, ar.y - 3, ar.width + 6, ar.height + 6), new Color(0.05f, 0.04f, 0.08f, 0.85f), new Color(c.r, c.g, c.b, 0.9f), 19);
+                // GUIUtility.RotateAroundPivot uses the pivot without the UI scale, so the arrow turned about the wrong point and was
+                // never seen (reviewer, proof 47517609236): turn about the pivot where it really is on screen.
+                var pv = (Vector3)keep.MultiplyPoint3x4(ar.center);
+                GUI.matrix = Matrix4x4.TRS(pv, Quaternion.Euler(0, 0, below ? 0 : 180), Vector3.one) * Matrix4x4.TRS(-pv, Quaternion.identity, Vector3.one) * keep;
+                Icons.Draw(new Rect(ar.x + 4, ar.y + 4, ar.width - 8, ar.height - 8), Icon.Climb, Palette.Gold);   // two chevrons, pointing up; turned 180 to point down
                 GUI.matrix = keep;
             }
             // Auto height from the text (long steps wrapped into the buttons: UI/UX review #26); 48 dp buttons.
