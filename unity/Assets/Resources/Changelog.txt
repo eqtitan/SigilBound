@@ -6,6 +6,7 @@
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
 ## 2026-12-05 | A solid Odo, a new Juno and Stormbearer
+fix: Obrecht no longer shows black shards on his shoulders and upper arms (unpainted stone faces filled from their neighbours)
 fix: Morwenna, Obrecht and Juno no longer have patches lit from behind where their surface directions pointed inward (shoulders, arms, hands)
 fix: Morwenna's legs stay under her gown when she lies down after a lost arena fight and when she raises her ultimate
 fix: Morwenna's legs stay under her gown when she lies dead or slumped, and Juno's calf stays inside her coat as she starts a cast

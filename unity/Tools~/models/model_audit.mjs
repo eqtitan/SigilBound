@@ -21,6 +21,7 @@ import { fileURLToPath } from "node:url";
 import { NodeIO } from "@gltf-transform/core";
 import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
 import { flatShare, SOUP_SHARE } from "./weld-hd.mjs";
+import { loadAlbedo } from "./solid_check.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const DIR = path.join(HERE, "heroes_hd");
@@ -112,6 +113,20 @@ for (const f of fs.readdirSync(DIR).filter((n) => /^SB_Hero_[a-z]+_HD\.glb$/.tes
       for (let k = 0; k < 3; k++) { Nrm.getElement(idx[t + k], nn); const vl = Math.hypot(...nn) || 1; if ((n[0] * nn[0] + n[1] * nn[1] + n[2] * nn[2]) / (nl * vl) < -0.17) flipped++; }
     }
     if (flipped) notes.push(`WARN flipped normals ${flipped} corners`);
+  }
+  // black-only triangles (L269): every sample of the triangle's UV footprint is pure black in the albedo, so a pose that
+  // turns it to the camera draws a black shard (Obrecht's shoulder). Warning only: eyes, pupils, hair and boots are black by
+  // design. black_fill.py --check lists where (and how many sit on a painted surface); --fix fills them from neighbours.
+  const alb = loadAlbedo(id, DIR), UVa = prim.getAttribute("TEXCOORD_0");
+  if (alb && UVa) {
+    let black = 0; const ua = [0, 0], ub = [0, 0], uc = [0, 0];
+    const lumAt = (u, v) => { const x = Math.min(alb.w - 1, Math.max(0, Math.floor((u - Math.floor(u)) * alb.w))), y = Math.min(alb.h - 1, Math.max(0, Math.floor((v - Math.floor(v)) * alb.h))); const q = (y * alb.w + x) * 4; return Math.max(alb.d[q], alb.d[q + 1], alb.d[q + 2]); };
+    for (let t = 0; t < idx.length; t += 3) {
+      UVa.getElement(idx[t], ua); UVa.getElement(idx[t + 1], ub); UVa.getElement(idx[t + 2], uc);
+      const pts = [ua, ub, uc, [(ua[0] + ub[0]) / 2, (ua[1] + ub[1]) / 2], [(ub[0] + uc[0]) / 2, (ub[1] + uc[1]) / 2], [(ua[0] + uc[0]) / 2, (ua[1] + uc[1]) / 2], [(ua[0] + ub[0] + uc[0]) / 3, (ua[1] + ub[1] + uc[1]) / 3]];
+      if (pts.every((p) => lumAt(p[0], p[1]) < 10)) black++;
+    }
+    if (black) notes.push(`WARN black-only triangles ${black}`);
   }
   for (const [pi, p] of pieces.entries()) {
     if (pi === 0) continue;
