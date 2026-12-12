@@ -31,6 +31,9 @@
 // right-hip pieces stretched into pale slivers when the hand swung away in the attack, and by his head when he lay dead).
 // Optional `only: "sb_30"` (an op of its own): smooth the chain's own vertices (all weight on the chain) among themselves, so
 // the segments blend instead of stepping at each joint.
+// Optional `skip: true` or `skip: ["ball_", ...]` (an op of its own): weights on bones more than `hops` (1) skeleton hops from the
+// vertex's leading bone fade out by how far they trail it (as `limbs: "arms"`); trunk-trunk pairs and the two thighs are kept; a
+// list limits it to those bones; `iters` then blends the changed vertices among their remaining bones (Vorgrim's shin on the toe, L245).
 // (glTF metres: +x = the hero's left, +y up, +z front; `exclude` entries match bone-name prefixes).
 // Usage: node weight_smooth.mjs HERO [IN.glb] [OUT.glb]   (default: heroes_hd/SB_Hero_<HERO>_HD.glb in place)
 // Not idempotent: run it once per hero on the committed GLB (a second run smooths further).
@@ -84,6 +87,37 @@ async function smooth(hero, inp, out) {
       if (m <= 0) continue;
       if ([...wt[i].keys()].some((j) => exBone.has(j))) continue;
       mix.set(i, m);
+    }
+    if (op.skip) {
+      // skip: weights on a bone more than op.hops (1) skeleton hops from the vertex's leading bone fade out, by how far that
+      // bone trails the lead (none at 50/50, all once the lead is `lead` (0.5) of the two ahead). Trunk-trunk pairs (pelvis,
+      // spine, neck, head) and the two thighs (the crotch) are left alone. For bone heat that skipped bones on an image-to-3D
+      // soup: a toe on the shin, a hand on the thigh, a far tail segment on the pelvis (Vorgrim's tour-camera faults, 2026-12-11).
+      const par = jn.map(() => -1), nodes = skin.listJoints();
+      nodes.forEach((n, j) => n.listChildren().forEach((c) => { const k = nodes.indexOf(c); if (k >= 0) par[k] = j; }));
+      const up = (j) => { const a = []; for (let x = j; x >= 0; x = par[x]) a.push(x); return a; };
+      const hop = (a, c) => { const A = up(a); let y = c, s = 0; while (y >= 0 && !A.includes(y)) { y = par[y]; s++; } return y < 0 ? 99 : s + A.indexOf(y); };
+      const trunk = (j) => /^(pelvis|spine|neck|head|root)/i.test(jn[j]), thigh = (j) => /^thigh_/.test(jn[j]);
+      const H = op.hops ?? 1, lead = op.lead ?? 0.5; let changed = 0;
+      for (const i of [...mix.keys()]) {
+        const e = [...wt[i]].sort((x, y) => y[1] - x[1]); const [d, wd] = e[0]; const r = new Map(wt[i]); let any = false;
+        for (const [j, w] of e.slice(1)) {
+          if (Array.isArray(op.skip) && !op.skip.some((p) => jn[j].startsWith(p))) continue;   // a list: only these bones are taken off
+          if ((trunk(d) && trunk(j)) || (thigh(d) && thigh(j)) || hop(d, j) <= H) continue;
+          const f = Math.min(1, (wd - w) / (wd + w) / lead) * mix.get(i); if (f <= 0) continue;
+          r.set(j, w * (1 - f)); any = true;
+        }
+        if (!any) { mix.delete(i); continue; }
+        let sm = 0; for (const v of r.values()) sm += v; for (const [j, w] of r) r.set(j, w / sm); wt[i] = r; changed++;
+      }
+      if (op.iters) for (let it = 0; it < op.iters; it++) {   // then blend the changed vertices among their remaining bones
+        const next = new Map();
+        for (const i of mix.keys()) { const acc = new Map(wt[i]); for (const q of nb.get(i) || []) for (const [j, w] of wt[q]) if (wt[i].has(j)) acc.set(j, (acc.get(j) || 0) + w);
+          let sm = 0; for (const v of acc.values()) sm += v; const r = new Map(); for (const [j, w] of acc) r.set(j, w / sm); next.set(i, r); }
+        for (const [i, r] of next) wt[i] = r;
+      }
+      console.log(`[weight_smooth] ${hero}: ${changed} vertices lost weight on bones more than ${H} hop(s) from their lead${op.note ? " (" + op.note + ")" : ""}`);
+      continue;
     }
     if (op.limbs) {
       const grp = jn.map((n) => (/^sb_/.test(n) ? n.replace(/_\d+$/, "") : /^(thigh|calf|foot|ball)_/.test(n) ? "leg" + n.slice(-1) : /^(clavicle|upperarm|lowerarm|hand|index|middle|pinky|ring|thumb)_/.test(n) ? "arm" + n.slice(-1) : "trunk"));

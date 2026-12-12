@@ -2466,3 +2466,23 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: the clean-up below was reverted (78e011a1 weights): real build 48892641799 showed new spikes and shards the offline preview never had. Offline torn-area and preview frames do not predict the real game's pale planks and spikes on this model: prove each weight change in a real build, one change per build. A weight clean-up must be a continuous function of the old weights (fade, not if/else). After any clean-up, diff skinned positions against the old model in the dead pose (vdiff-style: biggest vertex moves and their weights) and look at the lying frames from the battle camera, both sides and the 70 degree top. Before blaming a prop, tint its texture charts and render them in motion: the piece you think it is may already be fine.
 - Related: L243, L039, L126
 - Evidence: unity/Tools~/models/weight_smooth.json vorgrim, weight_smooth.mjs `limbs`; shared notes gear-physics/vorgrim-cloak/ (cleanup_*.png)
+
+## L245 - Offline checks must use the tour cameras: off-camera views hid the faults for several builds
+- Status: open
+- Systems: character-td, rig-runtime
+- Symptom: four real builds of Vorgrim (48879182400 to 48915470479) showed planks, spikes and loose pieces in the roll and the dead pose that no offline frame showed, so each weight change was judged by numbers and guessed at; the faults were called "game only".
+- Cause: the offline frames were rendered from the review cameras (back, battle +-70 degrees, front), not from the cameras the tour shoots (gear pass side-on: az 90, el 33; clip tour az 55 / -125, el 33; Unity mirrors glTF x, so az flips). A spike edge-on in one view is a long plank in another. hero-solids found the same for Obrecht (its L269).
+- Fix: offline renders at side (-90, 33), tour_f (-55, 33) and tour_b (125, 33) on the tour's own clip fractions; a fault map (stretched triangles over 2.5x vs the idle, grouped into pieces, with the bones of their corners) names the weight to change. For Vorgrim it named: tail-only triangles 62 cm long at the tail base (segments stepping: `only: sb_30`), hand on the thigh (`limbs: "arms"`, 8 blends), toe on the shin (`skip: ["ball_"]`). Together every clip is less torn (Roll 1909 to 1659 cm2 peak, Sword_Attack 2545 to 1621, Ult 2500 to 1177, Death01 4880 to 4396; Hit_Kneel flat).
+- Prevention: render offline checks at the tour cameras and the tour's frame times, both tour sides; when a real-build fault "never shows offline", first render that exact camera before blaming the game. Map the fault geometry before changing weights. Add hero-solids' L269 to Related when the branches merge.
+- Related: L244, L243, L043, L126
+- Evidence: shared notes gear-physics/tour-cams/ (fault maps, variant table); scratchpad tools vfault.mjs, vtour.mjs, vhop.mjs
+
+## L246 - A body under the floor reads as shards: offline renders drew no floor, the game cuts the mesh at it
+- Status: open
+- Systems: character-td, rig-runtime
+- Symptom: Vorgrim dead (Death01) showed loose fragments on the floor, a lower leg apart from the body and arms sunk in the ground in every real build; Talvo a detached forearm. Offline the same pose looked whole, and freezing the springs (-nospring) changed nothing.
+- Cause: the shared Death01 lays these image-to-3D bodies 30-50 cm too low: 60% of Vorgrim's mesh and 56% of Talvo's is under the floor at the end (lowest -50 cm). The game's ground hides everything below it, so only the parts sticking up show, as pieces. The offline renderer draws the floor as grid lines only, never hiding anything, so it showed a whole body.
+- Fix: RigProfiles.LegacyGroundClamp gets vorgrim and talvo (the L046 lift: hips raised until the lowest trunk/head/arm collider is on the floor, every frame). Offline Death01 goes to 14% / 31% under the floor and, rendered with a solid floor, lies whole.
+- Prevention: offline lying frames must hide what is under y 0 (vfloor-style render) and report the share of the mesh under the floor; any image-to-3D hero with more than ~15% under it in a lying clip goes on the ground clamp before review (Odo, Aurex, Holt were the same).
+- Related: L043, L046, L065, L245
+- Evidence: unity/Assets/Sigilbound/Core/Rig/RigProfiles.cs LegacyGroundClamp; shared notes gear-physics/tour-cams/vf_cmp.jpg (no clamp / clamp / clamp + weights, floor solid)

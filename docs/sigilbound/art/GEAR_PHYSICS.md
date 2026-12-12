@@ -149,6 +149,8 @@ turns, deterministic, on by default for capes, hair and tails), every chained he
    clip's own pose, stretch, joints pushed by the body / floor / held at the swing limit, steps and dt, gravity factor) and a
    `-nospring` twin shot of the same instant with the chains frozen at the clip's pose (`SpringBones.Frozen`). A fault that
    leaves in the twin is the springs (limits, stiffness, substeps, settling on death); one that stays is weights or mesh.
+   Offline checks use the tour's cameras (side -90/33, tour_f -55/33, tour_b 125/33, glTF x mirrored) and hide what is under the
+   floor (L245, L246): rendered from other views or without a solid floor, Vorgrim's faults looked "game only" for four builds.
 5. **Owner** gets the PASS sheet via the lead for GO / NO-GO; only then the lead merges.
 
 ## 8. Batches
