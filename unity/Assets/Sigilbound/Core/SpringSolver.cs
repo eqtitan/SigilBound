@@ -83,13 +83,19 @@ namespace Sigilbound.Core
         public float GravityFactor => _gf;
         public int Joints => _parent.Length;
         public int StepsTaken { get; private set; }
+        // What the last step did to each joint (screenshot tour SBSPRING, diagnosis only; nothing reads it back):
+        // HitBody / HitGround = pushed out of a body capsule / the floor, HitClamp = held at the swing limit (MaxAngle).
+        public const byte HitBody = 1, HitGround = 2, HitClamp = 4;
+        public readonly byte[] Hit;
+        public SQuat Rest(int i) => _lrot[i];
+        public SVec Axis(int i) => _axis[i];
 
         public SpringSolver(int[] parent, int[] anchor, SVec[] lpos, SQuat[] lrot, SVec[] axis, SpringRig rig)
         {
             int n = parent.Length;
             _parent = parent; _anchor = anchor; _lpos = lpos; _lrot = lrot; _axis = axis; Rig = rig ?? new SpringRig();
             _len = new float[n]; for (int i = 0; i < n; i++) _len[i] = Math.Max(1e-5f, axis[i].Length);
-            _cur = new SVec[n]; _prev = new SVec[n]; _head = new SVec[n]; _rot = new SQuat[n]; _flat = new bool[n]; _lie = new bool[n]; _arot = new SQuat[n]; Local = new SQuat[n];
+            _cur = new SVec[n]; _prev = new SVec[n]; _head = new SVec[n]; _rot = new SQuat[n]; _flat = new bool[n]; _lie = new bool[n]; _arot = new SQuat[n]; Local = new SQuat[n]; Hit = new byte[n];
             for (int i = 0; i < n; i++) Local[i] = lrot[i];
         }
 
@@ -200,7 +206,7 @@ namespace Sigilbound.Core
                 else { pr = _rot[_parent[i]]; pp = _head[_parent[i]]; }
                 var head = pp + pr.Rotate(_lpos[i]);
                 var restR = (pr * _lrot[i]).Normalized;
-                float L = _len[i];
+                float L = _len[i]; Hit[i] = 0;
                 if (band > 0) _arot[i] = ((_parent[i] < 0 ? anchorRot[_anchor[i]] : _arot[_parent[i]]) * _lrot[i]).Normalized;
                 var boneDir = restR.Rotate(_axis[i]); var restDir = boneDir;
                 // Lying on the floor (the floor = holder y 0, as ChainKinds.Ground; L043): a joint whose head is on the floor
@@ -255,7 +261,7 @@ namespace Sigilbound.Core
                     {
                         var perp = (d - r * c).Normalized; float sin = (float)Math.Sqrt(Math.Max(0f, 1f - cosMax * cosMax));
                         if (perp.Length < 0.5f) perp = SVec.Cross(r, new SVec(1, 0, 0)).Normalized;
-                        next = head + (r * cosMax + perp * sin) * L;
+                        next = head + (r * cosMax + perp * sin) * L; Hit[i] |= HitClamp;
                     }
                 }
                 bool grounded = false;
@@ -270,7 +276,7 @@ namespace Sigilbound.Core
                     {
                         next = c + (dl > 1e-9f ? dv * (1f / dl) : new SVec(0, 0, 0)) * rr;
                         next = head + (next - head).Normalized * L;
-                        if (caps[k].R >= ChainKinds.GroundR * 0.5f) grounded = true;
+                        if (caps[k].R >= ChainKinds.GroundR * 0.5f) { grounded = true; Hit[i] |= HitGround; } else Hit[i] |= HitBody;
                     }
                 }
                 float grip = grounded && _started && !kinematic ? Rig.FloorGrip : 0f;

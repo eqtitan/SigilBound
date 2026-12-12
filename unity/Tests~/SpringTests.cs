@@ -51,6 +51,20 @@ static class SpringTests
 
     public static void Run(Action<bool, string> check)
     {
+        // 0. the SBSPRING diagnosis flags (screenshot tour): a chain driven through the legs reports body hits, and the flags
+        //    change nothing (same output as a solver nobody reads)
+        {
+            var a1 = Rig(4, new SpringRig { Stiffness = 4f, Drag = 0.3f, JointRadius = 0.04f, MaxAngle = 25f }); var r1 = new List<SQuat>();
+            int body = 0, clamp = 0; var ar = new SQuat[1]; var ap = new SVec[1];
+            Drive(a1, 120, f => 1f / 60f, r1);
+            for (int i = 0; i < a1.Joints; i++) { if ((a1.Hit[i] & SpringSolver.HitBody) != 0) body++; if ((a1.Hit[i] & SpringSolver.HitClamp) != 0) clamp++; }
+            var a2 = Rig(4, new SpringRig { Stiffness = 4f, Drag = 0.3f, JointRadius = 0.04f, MaxAngle = 25f }); var r2 = new List<SQuat>();
+            Drive(a2, 120, f => 1f / 60f, r2);
+            bool same = r1.Count == r2.Count; for (int i = 0; same && i < r1.Count; i++) same = r1[i].X == r2[i].X && r1[i].W == r2[i].W;
+            int anyHit = 0; var a3 = Rig(4, new SpringRig { Stiffness = 4f, Drag = 0.3f, JointRadius = 0.04f, MaxAngle = 25f });
+            for (int f = 0; f < 120; f++) { Drive(a3, 1, _ => 1f / 60f, null); for (int i = 0; i < a3.Joints; i++) anyHit |= a3.Hit[i]; }
+            check(same && (anyHit & SpringSolver.HitBody) != 0 && a1.Rest(0).W == 1f, $"spring: the SBSPRING flags see the chains pushed out of the legs (flags seen {anyHit}) and leave the motion as it was");
+        }
         // 1. parity with the preview solver (scratchpad ctd/tools/springsim.py -> fixtures/spring_parity.json; the floor
         //    case - a cape-like sheet falling onto its back with FloorBand, MaxAngle, a torso and the ground, L043 -
         //    scratchpad capes_death/tools/mkfixture_floor.py -> fixtures/spring_parity_floor.json)

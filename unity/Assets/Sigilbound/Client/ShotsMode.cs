@@ -991,6 +991,8 @@ namespace Sigilbound.Client
         // the end of Death01 and of Defeat: a wing or cape propping the body up reads from the side the camera sees in battle.
         // Heroes whose tail has lying gravity (SpringRig.LieGravity): the gear pass also plays the two clips it changes, the dodge roll at the
         // game's own speed and the battle-lost fall on the face (L238).
+        // gear frames that also get SBSPRING lines and a -nospring twin (Vorgrim's and Talvo's roll planks and dead-pose fins, build 48909844722)
+        static readonly System.Collections.Generic.HashSet<string> SpringDiagFrames = new System.Collections.Generic.HashSet<string> { "roll-2", "roll-3", "death-2", "death-2-top", "defeat-end-front", "defeat-end-back" };
         static readonly System.Collections.Generic.HashSet<string> TailFalls = new System.Collections.Generic.HashSet<string> { "talvo", "vorgrim" };
         static readonly System.Collections.Generic.HashSet<string> CapeLyingAround = new System.Collections.Generic.HashSet<string> { "ysabeau" };
         static readonly float[] CapeAttackFrac = { 0.3f, 0.5f, 0.75f };
@@ -1057,7 +1059,19 @@ namespace Sigilbound.Client
                 {
                     Cam();
                     if (turned) { yield return null; Cam(); }   // a new camera side: let the arena compose it once first
-                    yield return ShotCrop($"{shotTag}-{id}-{state}");
+                    // the spring diagnosis frames (gear pass, GEAR_PHYSICS.md 7): one SBSPRING line per chain as drawn, then the
+                    // same pose again with the chains frozen at the clip's pose (-nospring): if a fault leaves with the springs,
+                    // it is the springs, not the weights or the mesh
+                    bool diag = gear && SpringDiagFrames.Contains(state);
+                    System.Collections.Generic.List<string> springLines = null;
+                    yield return ShotCrop($"{shotTag}-{id}-{state}", diag ? () => { springLines = sb.ChainReport().ToList(); } : (Action)null);
+                    if (springLines != null) foreach (var line in springLines) ShotLog($"SBSPRING {id} {state} {line}");
+                    if (diag)
+                    {   // time stands still (the clip holds its pose) for one drawn frame with the chains at the clip's pose
+                        float keepScale = Time.timeScale; Time.timeScale = 0f; sb.Frozen = true; Cam();
+                        yield return ShotCrop($"{shotTag}-{id}-{state}-nospring");
+                        sb.Frozen = false; Time.timeScale = keepScale;
+                    }
                     long steps = sb.StepsRun - lastSteps; lastSteps = sb.StepsRun;
                     bool active = sb.isActiveAndEnabled && !sb.Kinematic && !SpringBones.LowQuality() && steps > 0;
                     // low: lowest simulated chain node (not the roots on the body) above the hero's floor (m; the solver's ground is the holder's y 0, L043);

@@ -144,6 +144,11 @@ turns, deterministic, on by default for capes, hair and tails), every chained he
    frame references. FAIL -> fix -> a NEW reviewer. Tears and see-through go to the solids agent.
 4. **Real build** (P5): the lead or Release Captain dispatches with `clip_heroes=<ids>`; the cape tour (`ShotsMode.CapeTour`,
    SBCAPE lines) and clip tour must show the same motion (L004).
+   Spring diagnosis (gear heroes, frames roll-2, roll-3, death-2, death-2-top, defeat-end-front/back): each of these frames
+   also gets one `SBSPRING` line per chain (bend = largest joint angle from its rest bend, off = largest bone angle from the
+   clip's own pose, stretch, joints pushed by the body / floor / held at the swing limit, steps and dt, gravity factor) and a
+   `-nospring` twin shot of the same instant with the chains frozen at the clip's pose (`SpringBones.Frozen`). A fault that
+   leaves in the twin is the springs (limits, stiffness, substeps, settling on death); one that stays is weights or mesh.
 5. **Owner** gets the PASS sheet via the lead for GO / NO-GO; only then the lead merges.
 
 ## 8. Batches
