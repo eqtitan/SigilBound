@@ -1693,8 +1693,6 @@ namespace Sigilbound.Client
                                 string c = clip; int kk = k;
                                 yield return ShotCrop($"clip-{id}-{side}-{clip}-{k}", measure ? () => Tear(c, kk) : (System.Action)null);
                                 if (ab && id != "juno") yield return SkinAB(id, side, clip, k, v);
-                                // shader debug views (L328): what draws Morwenna's dark arm notch, on her first frame from the front
-                                if (k == 0 && clip == clips[0] && side == "front" && DebugViewHeroes.Contains(id) && _debugLogged.Add(id)) yield return DebugViews(id, side, clip, k, v);
                                 if (ab && id == "vorgrim" && m.Has("Roll"))
                                 {
                                     m.Pose("Roll", PilotFrames[2]); yield return null; yield return null; m.Pose("Roll", PilotFrames[2]);
@@ -2103,28 +2101,6 @@ namespace Sigilbound.Client
         // read by name: the URP asset's bias fields are not in every URP version (the CompileCheck stubs lack them)
         static string UrpProp(object o, string name) => o?.GetType().GetProperty(name)?.GetValue(o) is object x ? (x is float f ? f.ToString("0.###") : x.ToString()) : "-";
         static void m_Pose(CharacterView v, string clip, int k) => v.Hero.Pose(clip, PilotFrames[k]);
-        // Shader debug views (L328): Morwenna's dark arm notch is not in her albedo, UVs (the dumped vt match the GLB) or mesh
-        // (no surface under those pixels in the dumped posed mesh). These shots set _SigilDebugView on her own renderers only
-        // (a MaterialPropertyBlock): 1 albedo, 2 N.L, 3 final without the rim terms, 4 flat magenta = the pixels her material
-        // draws at all. Each renderer's block is read first and the value put back to 0 after, so nothing else changes.
-        static readonly System.Collections.Generic.HashSet<string> DebugViewHeroes = new System.Collections.Generic.HashSet<string> { "morwenna" };
-        readonly System.Collections.Generic.HashSet<string> _debugLogged = new System.Collections.Generic.HashSet<string>();
-        static readonly int DebugViewId = Shader.PropertyToID("_SigilDebugView");
-        IEnumerator DebugViews(string id, string side, string clip, int k, CharacterView v)
-        {
-            var rs = v.Hero.Root.GetComponentsInChildren<Renderer>();
-            var mpb = new MaterialPropertyBlock();
-            ShotLog($"SBDEBUGVIEW {id} {side} {clip} {k} renderers={rs.Length} " + string.Join(",", rs.Select(r => r.name + ":" + (r.sharedMaterial != null && r.sharedMaterial.shader != null ? r.sharedMaterial.shader.name : "-"))));
-            string[] names = { "", "albedo", "ndotl", "norim", "magenta" };
-            for (int mode = 1; mode <= 4; mode++)
-            {
-                foreach (var r in rs) { r.GetPropertyBlock(mpb); mpb.SetFloat(DebugViewId, mode); r.SetPropertyBlock(mpb); }
-                m_Pose(v, clip, k); yield return null; m_Pose(v, clip, k);
-                yield return ShotCrop($"clip-{id}-{side}-{clip}-{k}-dbg-{names[mode]}");
-            }
-            foreach (var r in rs) { r.GetPropertyBlock(mpb); mpb.SetFloat(DebugViewId, 0f); r.SetPropertyBlock(mpb); }
-            m_Pose(v, clip, k);
-        }
 
 
         void LogPose(string pass, string id, string state, int k, string clip, CharacterView v)
