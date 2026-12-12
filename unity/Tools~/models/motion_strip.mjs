@@ -30,7 +30,9 @@ const views = (opt("--views") || "battle_l,battle_r,back").split(",");
 const h = loadAll(file);
 const restHead = skin(h, null, 0).world[h.headIdx]?.[13] ?? 1.6; h.unit = Math.max(0.3, restHead) / 1.6;
 const alb = loadAlbedo(id);
-const VIEW = { battle_l: [70, 33], battle_r: [-70, 33], back: [180, 12], front: [0, 8], menu: [20, 8] };
+const VIEW = { battle_l: [70, 33], battle_r: [-70, 33], back: [180, 12], front: [0, 8], menu: [20, 8],
+  // the clip tour's own cameras (ShotsMode: az 55 front, -125 back, el 33; Unity mirrors glTF x, so the azimuth flips)
+  tour_f: [-55, 33], tour_b: [125, 33], tour_fm: [55, 33], tour_bm: [-125, 33] };
 
 // one frame of reference per clip (the union of its poses), so the motion reads and a lying body is never cut off
 const box = (P, mn, mx) => { for (let v = 0; v < h.nv; v++) for (let c = 0; c < 3; c++) { mn[c] = Math.min(mn[c], P[v * 3 + c]); mx[c] = Math.max(mx[c], P[v * 3 + c]); } };

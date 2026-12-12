@@ -1802,6 +1802,24 @@ namespace Sigilbound.Client
             }
             yield return null;
             yield return ShotCrop($"clip-{id}-{side}-{clip}-{k}-baked");
+            // the game's own posed mesh (L269): the baked copy written as OBJ in world space with the tour camera in its header,
+            // so the offline renderer draws exactly what the game drew (positions, normals, UVs, triangles; Unity's left-handed axes)
+            if (id == "morwenna" || id == "obrecht")
+                foreach (var go in copies)
+                {
+                    var bm = go.GetComponent<MeshFilter>().sharedMesh; var tr = go.transform; var cam = Camera.main;
+                    var sb = new System.Text.StringBuilder();
+                    sb.AppendLine($"# SBOBJ {id} {side} {clip} {k} unity-world left-handed");
+                    if (cam != null) sb.AppendLine($"# cam pos {cam.transform.position.x:0.#####} {cam.transform.position.y:0.#####} {cam.transform.position.z:0.#####} fwd {cam.transform.forward.x:0.#####} {cam.transform.forward.y:0.#####} {cam.transform.forward.z:0.#####} up {cam.transform.up.x:0.#####} {cam.transform.up.y:0.#####} {cam.transform.up.z:0.#####} fov {cam.fieldOfView:0.##} aspect {cam.aspect:0.####}");
+                    foreach (var q in bm.vertices) { var w = tr.TransformPoint(q); sb.AppendLine($"v {w.x:0.######} {w.y:0.######} {w.z:0.######}"); }
+                    foreach (var q in bm.normals) { var w = tr.TransformDirection(q); sb.AppendLine($"vn {w.x:0.#####} {w.y:0.#####} {w.z:0.#####}"); }
+                    foreach (var q in bm.uv) sb.AppendLine($"vt {q.x:0.######} {q.y:0.######}");
+                    var tri = bm.triangles;
+                    for (int t = 0; t < tri.Length; t += 3) { int a = tri[t] + 1, b2 = tri[t + 1] + 1, c = tri[t + 2] + 1; sb.AppendLine($"f {a}/{a}/{a} {b2}/{b2}/{b2} {c}/{c}/{c}"); }
+                    var objPath = Path.Combine(_shotDir, $"obj-{id}-{side}-{clip}-{k}.obj");
+                    File.WriteAllText(objPath, sb.ToString());
+                    ShotLog($"SBOBJ {id} {side} {clip} {k} {Path.GetFileName(objPath)} v={bm.vertexCount} t={tri.Length / 3}");
+                }
             // "-renormal" (L270): the same baked copy with its normals rebuilt from the triangles' winding. A hole this clears is
             // vertex normals pointing against their triangles (lit from behind), which the face-shaded offline renders never showed.
             foreach (var go in copies) { var bm = go.GetComponent<MeshFilter>().sharedMesh; bm.RecalculateNormals(); bm.RecalculateTangents(); }
