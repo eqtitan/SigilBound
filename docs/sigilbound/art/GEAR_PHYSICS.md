@@ -151,6 +151,8 @@ turns, deterministic, on by default for capes, hair and tails), every chained he
    leaves in the twin is the springs (limits, stiffness, substeps, settling on death); one that stays is weights or mesh.
    Offline checks use the tour's cameras (side -90/33, tour_f -55/33, tour_b 125/33, glTF x mirrored) and hide what is under the
    floor (L245, L246): rendered from other views or without a solid floor, Vorgrim's faults looked "game only" for four builds.
+   Count stretch against the rest pose as well as the idle (a strip already long standing never shows against the idle), and
+   check seam gaps (corners sharing a rest position that part) before shipping any per-piece weight rule (L247).
 5. **Owner** gets the PASS sheet via the lead for GO / NO-GO; only then the lead merges.
 
 ## 8. Batches

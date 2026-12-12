@@ -31,6 +31,8 @@
 // right-hip pieces stretched into pale slivers when the hand swung away in the attack, and by his head when he lay dead).
 // Optional `only: "sb_30"` (an op of its own): smooth the chain's own vertices (all weight on the chain) among themselves, so
 // the segments blend instead of stepping at each joint.
+// Optional `respine: "pelvis"` (an op of its own; `below` 0.95 m, `band` 0.25 m, `iters`): upper-spine weight on vertices low on the body
+// goes to that bone (Vorgrim's cloak at hip height on spine_03 beside the tail root: a 59 cm strip even standing, L245).
 // Optional `skip: true` or `skip: ["ball_", ...]` (an op of its own): weights on bones more than `hops` (1) skeleton hops from the
 // vertex's leading bone fade out by how far they trail it (as `limbs: "arms"`); trunk-trunk pairs and the two thighs are kept; a
 // list limits it to those bones; `iters` then blends the changed vertices among their remaining bones (Vorgrim's shin on the toe, L245).
@@ -87,6 +89,29 @@ async function smooth(hero, inp, out) {
       if (m <= 0) continue;
       if ([...wt[i].keys()].some((j) => exBone.has(j))) continue;
       mix.set(i, m);
+    }
+    if (op.respine) {
+      // respine: upper-spine weight (spine_01..03) on vertices low on the body goes to op.respine (pelvis), fully below
+      // `below` - `band` metres and fading out up to `below`; then the changed vertices blend `iters` times among their bones.
+      // For cloth bone heat hung on the chest far below it: Vorgrim's cloak at hip height on spine_03 (85%) beside the tail root on
+      // sb_30_0 - chest and tail root pulled that seam into a 59 cm strip even standing (the roll-2 spike, L245).
+      const to = jn.indexOf(op.respine); if (to < 0) throw new Error(`no bone ${op.respine}`);
+      const up = new Set(jn.map((n, j) => (/^spine_0[1-9]/.test(n) ? j : -1)).filter((j) => j >= 0));
+      const below = op.below ?? 0.95, band = op.band ?? 0.25; let changed = 0;
+      for (const i of [...mix.keys()]) {
+        const f = Math.min(1, Math.max(0, (below - pos[i * 3 + 1]) / band)) * mix.get(i);
+        let share = 0; for (const [j, w] of wt[i]) if (up.has(j)) share += w * f;
+        if (share <= 1e-4) { mix.delete(i); continue; }
+        const r = new Map(); for (const [j, w] of wt[i]) r.set(j, up.has(j) ? w * (1 - f) : w); r.set(to, (r.get(to) || 0) + share); wt[i] = r; changed++;
+      }
+      for (let it = 0; it < (op.iters ?? 0); it++) {
+        const next = new Map();
+        for (const i of mix.keys()) { const acc = new Map(wt[i]); for (const q of nb.get(i) || []) for (const [j, w] of wt[q]) if (wt[i].has(j)) acc.set(j, (acc.get(j) || 0) + w);
+          let sm = 0; for (const v of acc.values()) sm += v; const r = new Map(); for (const [j, w] of acc) r.set(j, w / sm); next.set(i, r); }
+        for (const [i, r] of next) wt[i] = r;
+      }
+      console.log(`[weight_smooth] ${hero}: ${changed} vertices below ${below} m moved off the upper spine to ${op.respine}${op.note ? " (" + op.note + ")" : ""}`);
+      continue;
     }
     if (op.skip) {
       // skip: weights on a bone more than op.hops (1) skeleton hops from the vertex's leading bone fade out, by how far that

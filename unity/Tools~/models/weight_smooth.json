@@ -9,9 +9,15 @@
     "drop": ["thigh_r", "pelvis"], "exclude": ["lowerarm", "hand", "Head", "neck"] }
  ],
  "vorgrim": [
-  {"note": "hand off the thigh and hip off the hand, faded (bone heat; the roll and the dead pose at the tour cameras, L245)", "limbs": "arms", "iters": 8},
-  {"note": "toe off the shin, faded (bone heat gave the left shin armour ball_l: it stretched 13x when the foot turned in the defeat, L245)", "skip": ["ball_"], "iters": 3},
-  {"note": "cloak off the tail chain: bone heat tied it to tail_01 and tail_06, and it tore into flat boards in the Roll (gear physics, run 48857615682)", "detach": "sb_30", "tube": 0.1, "band": 0.2, "tip": 0.3, "iters": 30, "also": ["spine", "clavicle"], "_also": "a tail vertex that also carries a spine or clavicle bone is cloak and leaves the tail at any distance (real build 48909844722: no regressions)"},
-  {"note": "tail segments blended, not stepped (the 62 cm spike off the tail base in roll-2 at the gear camera, L245)", "only": "sb_30", "iters": 3}
+  {"note": "Hand weight off the thigh (L245)", "limbs": "arms", "iters": 8},
+  {"note": "Toe weight off the shin (L245)", "skip": ["ball_"], "iters": 3},
+  {"note": "Cloak off the tail chain (L244)", "detach": "sb_30", "tube": 0.1, "band": 0.2, "tip": 0.3, "iters": 30, "also": ["spine", "clavicle"]},
+  {"note": "Tail segments blended (L245)", "only": "sb_30", "iters": 3},
+  {"note": "Low cloak off the chest bone (L245)", "respine": "pelvis", "below": 0.95, "band": 0.25, "iters": 3}
+  ],
+ "talvo": [
+  {"note": "Hand weight off the thigh (L245)", "limbs": "arms", "iters": 8},
+  {"note": "Toe weight off the shin (L245)", "skip": ["ball_"], "iters": 3},
+  {"note": "Tail segments blended (L245)", "only": "sb_30", "iters": 8}
  ]
 }
