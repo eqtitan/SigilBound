@@ -42,4 +42,9 @@ echo "built $W/final/$H.glb"
 #   python black_fill.py --dark 55 --regions shoulder --fix obrecht   (on a copy: CAP.jpg)
 #   python ../blenderforge/cap_restore.py obrecht PASS1.jpg CAP.jpg heroes_hd/SB_Hero_obrecht_HD_albedo.jpg --region shoulder --fade "upper arm" --feather 0.04
 #   python ../blenderforge/ao_floor.py heroes_hd/SB_Hero_obrecht_HD_ao.jpg 150 --hero obrecht --regions "shoulder,upper arm" --region-floor 205
+# Pass 3 (real build 49147488201, L333): the Interact wedge was UV chips at different tones; the Ult_Whirlwind flecks pale specks
+# in dark bands. On the pass-2 albedo:
+#   python ../blenderforge/tone_even.py obrecht ALB ALB --regions "upper arm" --near "upper arm:shoulder" --within 0.12
+#   then fill specks on shoulder/upper-arm/torso faces: texels > 21 px median luma + 45 where that median < 90, saturation < 45,
+#   no glow within 5 px, blobs <= 60 texels; dilate 1, fill from a normalised Gaussian (sigma 3) of the texels outside
 #   python compress-textures.py heroes_hd; check with dump_relight.py and tour_render.py (every clip at tour size) on the last build
