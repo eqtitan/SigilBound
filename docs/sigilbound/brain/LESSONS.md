@@ -2984,7 +2984,6 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L179, L210, L013
 - Evidence: #143 merge b9777bd + 0b2ddc1, #149 merges 5da388b + 564e0f4 (runs 47591599515, 47591840636); the same merge as resolved in #156 (5edcfe93); unity/Tests~/BrainTests.cs "every quick runner name"
 
-
 ## L294 - Closing an image-to-3D hero's holes exposes the generator's grey texels, and reverse copies cost the hero its LOD1
 - Status: open
 - Systems: hero-models, build-pipeline, art-pipeline
