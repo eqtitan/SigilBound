@@ -134,13 +134,28 @@ def main(src, dst, mask_path, albedo, clips_path, maxlen=0.05, stretch=0.03, col
             else: rhsP[idx[p]] += Pl[q]; rhsW[idx[p]] += NW[q]
     lu = spl.splu(sp.csr_matrix((vals, (rows, cols)), shape=(len(free), len(free))).tocsc())
     Pl[free] = lu.solve(rhsP); FW = lu.solve(rhsW)
+    # PRESWAP (the model before cape_swap): lay each inner point on the old cloth's own rest surface where that is
+    # within SNAP, and take its paint from there (the collar trim, the cloth between cape and torso), instead of a
+    # flat membrane that leaves slots and a black collar (gear tour on 61055d32, 2026-12-13)
+    nuv = {}
+    if os.environ.get('PRESWAP'):
+        from scipy.spatial import cKDTree
+        pre = G.Hero(os.environ['PRESWAP']); pm = np.zeros(len(pre.V), bool); pm[mask[mask < len(pre.V)]] = True
+        pf = pre.F[pm[pre.F].all(1)]; snap = float(os.environ.get('SNAP', '0.08'))
+        bc = np.array([(a_ / 6, b_ / 6, 1 - a_ / 6 - b_ / 6) for a_ in range(7) for b_ in range(7 - a_)])
+        sp_ = np.einsum('kc,tcd->tkd', bc, pre.V[pf]).reshape(-1, 3); su = np.einsum('kc,tcd->tkd', bc, pre.UV[pf]).reshape(-1, 2)
+        d, ii = cKDTree(sp_).query(Pl[free]); ok = d < snap
+        Pl[free[ok]] = sp_[ii[ok]]
+        if os.environ.get("PRESWAP_UV"):
+            for n_, u_ in zip(free[ok], su[ii[ok]]): nuv[n_] = u_
+        print(f"[backfill] {int(ok.sum())} of {len(free)} inner points laid on the old cloth's rest surface")
     # soup vertices for the fill
     fn = np.cross(Pl[fill[:, 1]] - Pl[fill[:, 0]], Pl[fill[:, 2]] - Pl[fill[:, 0]])
     corners = fill.ravel(); k4 = np.zeros((len(corners), 4), int); w4 = np.zeros((len(corners), 4))
     for i, n_ in enumerate(corners):
         w = NW[n_] if n_ < nn0 else np.clip(FW[idx[n_]], 0, None)
         top = np.argsort(-w)[:4]; ww = w[top]; k4[i] = top; w4[i] = ww / ww.sum()
-    uvf = np.array([cuv.get(c, UV[0]) for c in np.repeat(fcomp, 3)])
+    uvf = np.array([nuv[n_] if n_ in nuv else cuv.get(c, UV[0]) for n_, c in zip(corners, np.repeat(fcomp, 3))])
     # two-sided: the rim of a hole can face either way (the fused cloth was folded), and his shader culls back faces,
     # so each patch triangle gets a reversed twin (its own corners, normals flipped) and never shows as a see-through gap
     nc = len(corners); tri = np.arange(nc).reshape(-1, 3)
