@@ -104,7 +104,10 @@ except what it already dropped (normal maps, metal reflection).
      kicker, close-up form light and plate light do not: kit heroes' AO is unreliable on small parts and turned Aurelia's
      pauldrons flat black (runs 48871020695, 48928387090; L244).
    - dark coloured cloth that ETC1S turns into coloured squares: list the hero in `ALBEDO_HQ` (prepare-models.mjs); its
-     albedo ships as UASTC (Vex, about +0.64 MB; L244).
+     albedo ships as UASTC (Vex and Kasimir, about +0.64 MB each; L244).
+   - thin parts: edge light (rim, kicker, sheen, night rim, plate light) and highlights fade to a quarter where a part is
+     under a pixel wide on screen: the normal turns fast across a pixel, or a flat face is seen edge-on (`kThin*`,
+     `kEdgeOn*`, `kFlat*`). This dims thin wires that break into dashes; it does not cure them, the mesh must (Aurelia's pauldron, run 48939339101; L245).
 
 Tunables are named constants at the top of `ShadeHero` (`kAoDirect`, `kShadeSat`, `kRimNormalDetail`, `kRimCapsule`,
 `kRimAAFade`, `kDetailFar`, `kSkinScatter`, `kGoldShine`, `kMetalSpec`, `kMetalLift`, `kRimGain`, and the ones named above).

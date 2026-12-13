@@ -224,7 +224,7 @@ static class HeroTextureLodTests
             "hero page: the halo and studio card fade out where they meet the ground (no wall edge)");
         // L241: the owner could not see Vex (#107 sheet): a near-black robe in a same-hue field. Dark paint is lifted by a gain
         // (hue kept) with a stronger rim and kicker; the page card and halo are paler; a close-up button frames face and torso.
-        check(sh.Contains("kDarkFloor") && sh.Contains("float lift = lerp(1.0, clamp(floorL / max(lumG, 1e-4), 1.0, gainMax), darkness * _DarkLift);") && sh.Contains("albedo *= lift;") && sh.Contains("kDarkFloorBattle") && sh.Contains("envTint * env * envNight * fres") && sh.Contains("* rimSoft * cavity)")
+        check(sh.Contains("kDarkFloor") && sh.Contains("float lift = lerp(1.0, clamp(floorL / max(lumG, 1e-4), 1.0, gainMax), darkness * _DarkLift);") && sh.Contains("albedo *= lift;") && sh.Contains("kDarkFloorBattle") && sh.Contains("envTint * env * envNight * fres") && sh.Contains("* rimSoft * cavity * thin)")
               && sh.Contains("kRimGain * (1.0 + (kDarkRim + kBattleDarkRim * (1.0 - studio)) * darkEdge)") && sh.Contains("float darkEdge = darkness * edgeOnly;") && sh.Contains("nv = max(nv, saturate(dot(n0, v)) * kEdgeTrue);") && sh.Contains("clamp(lumNow * kKickBody, kKickFloor, kKickCap)") && sh.Contains("kCloseForm * _SigilClose") && heroCamSrc.Contains("_heroClose ? ClosePitch : HeroPitch"),
             "hero shading: near-black paint is lifted by a gain (hue kept) and dark pixels get a stronger rim (L241)");
         check(sh.Contains("lift *= 1.0 - kWhiteEase * smoothstep(kWhiteLo, kWhiteHi, lum0) * (1.0 - battle);"), "hero page: white cloth is eased under the studio key so its folds show; battle unchanged");
@@ -244,11 +244,18 @@ static class HeroTextureLodTests
         // edge terms ignore it as before the upgrade; and dark cloth that ETC1S turns into coloured blocks ships as UASTC (Vex).
         var prep = File.ReadAllText(Path.Combine(root, "Tools~", "models", "prepare-models.mjs"));
         var kw = File.ReadAllText(Path.Combine(root, "Tools~", "models", "ktx-worker.mjs"));
-        check(sh.Contains("float lit = saturate(ndl * 4.0) * atten;") && sh.Contains("* rimLit;") && sh.Contains("smoothstep(0.3, 0.85, 1.0 - nv);")
+        check(sh.Contains("float lit = saturate(ndl * 4.0) * atten * thin;") && sh.Contains("* rimLit * thin;") && sh.Contains("smoothstep(0.3, 0.85, 1.0 - nv) * thin;")
               && !sh.Contains("* rimLit * ao") && !sh.Contains("black * ao * plate"),
             "hero shading: highlights, rim, kicker and plate light do not use the baked AO (Aurelia's pauldrons, L244)");
-        check(prep.Contains("const ALBEDO_HQ = new Set([\"vex\"]);") && prep.Contains("ALBEDO_HQ.has(id) ? \"albedoHQ\" : \"albedo\"") && kw.Contains("albedoHQ: { isUASTC: true"),
-            "hero textures: heroes in ALBEDO_HQ ship their albedo as UASTC, not ETC1S blocks (Vex's coat, L244)");
+        check(prep.Contains("const ALBEDO_HQ = new Set([\"vex\", \"kasimir\"]);") && prep.Contains("ALBEDO_HQ.has(id) ? \"albedoHQ\" : \"albedo\"") && kw.Contains("albedoHQ: { isUASTC: true"),
+            "hero textures: heroes in ALBEDO_HQ ship their albedo as UASTC, not ETC1S blocks (Vex's coat, Kasimir's cape, L244)");
+        // Thin parts: edge light and highlights fade where a part is under a pixel wide, by the normal's turn per pixel and on flat
+        // faces seen edge-on (Aurelia's wire loops came out as broken dashes, reviewer run 48939339101; L245).
+        check(sh.Contains("float thinPx = length(fwidth(n0));") && sh.Contains("texelsPerPixel, edgeAA, thinPx, light)")
+              && sh.Contains("float edgeOn = smoothstep(kEdgeOnLo, kEdgeOnHi, 1.0 - abs(dot(n0, v))) * (1.0 - smoothstep(kFlatLo, kFlatHi, edgeAA));")
+              && sh.Contains("max(smoothstep(kThinLo, kThinHi, thinPx), edgeOn)") && sh.Contains("plate * plate * thin)") && sh.Contains("* rimSoft * thin;")
+              && sh.Contains("brightEase * thin;"),
+            "hero shading: edge light and highlights fade on parts under a pixel wide (thin wires dash less; L245)");
         var shotsSrc = File.ReadAllText(Path.Combine(root, "Assets", "Sigilbound", "Client", "ShotsMode.cs"));
         check(screens.Contains("ToggleHeroClose();") && screens.Contains("if (_heroClose && !HeroPresentationOff) stage = Mathf.Max(stage, area.height - (22 + 2 * tap) + closePush)") && heroCamSrc.Contains("|{_heroClose}\"") && heroCamSrc.Contains("top * CloseFrom") && heroCamSrc.Contains("if (t.name == \"Head\") { _heroHead = t; break; }") && heroCamSrc.Contains("Arena.TeamView = (_closeEye + d, _closeTarget + d, CloseFov);") && heroCamSrc.Contains("_headTopUp = HeadTopOf(v.Hero.Root, _heroHead.position, top * HeadReach);") && heroCamSrc.Contains("_halfWidth = WidthOf(v.Hero.Root, p, WidthPercentile);") && heroCamSrc.Contains("foreach (var mf in root.GetComponentsInChildren<MeshFilter>(false))")
               && heroCamSrc.Contains("smr.BakeMesh(baked, true);") && heroCamSrc.Contains("var m = smr.transform.localToWorldMatrix;") && !heroCamSrc.Contains("Matrix4x4.TRS(smr.")   // L242: the hero's scale counts

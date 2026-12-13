@@ -229,6 +229,15 @@ Shader "Sigilbound/CharacterPainted"
             static const float kCloseForm = 0.035;     // close-up: front light added on near-black paint so helmets show their planes
             static const float kKickTint = 0.65;       // share of the surface's own hue in the kicker (a white kicker chalked lit edges)
             static const float kRimFacing = 0.3;       // rim left on surfaces that face the camera (the capsule share floods props and cloaks held off the body axis)
+            // Thin parts (wire loops, plate lips, straps under a pixel wide): the surface normal turns by this much across one pixel
+            // (length of fwidth of the mesh normal). There the edge bands and highlights are narrower than a pixel and come out as
+            // broken dashes (reviewer, run 48939339101: Aurelia's pauldron wires; L245). They fade to kThinKeep, as they were before the
+            // upgrade (dark); broad plates, faces and silhouettes turn far less per pixel and keep all of it.
+            static const float kThinLo = 0.35, kThinHi = 0.9, kThinKeep = 0.25;
+            // A flat face seen edge-on is thin on screen whatever its size (its width shrinks with its facing): a ribbon (Aurelia's wire
+            // loops are flat strips) lies wholly inside the rim band, under a pixel wide. Flat = the facing does not change across the
+            // pixel (edgeAA), unlike a rounded lip or a body's silhouette, which keep their edge light.
+            static const float kEdgeOnLo = 0.8, kEdgeOnHi = 0.95, kFlatLo = 0.02, kFlatHi = 0.08;
 
             // Hue (0..1), saturation, value of a gamma-space colour (branchless, Sam Hocevar's form).
             float3 Hsv(float3 c)
@@ -241,7 +250,7 @@ Shader "Sigilbound/CharacterPainted"
             }
 
             float3 ShadeHero(Varyings i, float4 base, float4 mask, float4 nRaw, float3 n0, float3 t, float3 b, float3 v,
-                             float3 albedo, float3 blur, float metal, float smooth, float ao, float texelsPerPixel, float edgeAA, Light light)
+                             float3 albedo, float3 blur, float metal, float smooth, float ao, float texelsPerPixel, float edgeAA, float thinPx, Light light)
             {
                 // --- dark paint lift: a gain toward kDarkFloor, strongest on near-black, gone by kDarkHi ---
                 float lum0 = dot(albedo, float3(0.2126, 0.7152, 0.0722));
@@ -332,7 +341,9 @@ Shader "Sigilbound/CharacterPainted"
                 // No baked AO on the highlights and edge terms (as before this upgrade): on kit heroes the AO atlas is hundreds of tiny
                 // islands at 256 px, and small parts get dark or black AO in the open (Aurelia's pauldrons and wire loops: flat black,
                 // reviewer, runs 48871020695 and 48928387090; L244). Ambient, fill, direct share and metal reflection keep it.
-                float lit = saturate(ndl * 4.0) * atten;
+                float edgeOn = smoothstep(kEdgeOnLo, kEdgeOnHi, 1.0 - abs(dot(n0, v))) * (1.0 - smoothstep(kFlatLo, kFlatHi, edgeAA));
+                float thin = lerp(1.0, kThinKeep, max(smoothstep(kThinLo, kThinHi, thinPx), edgeOn));   // sub-pixel parts: highlights and edges fade
+                float lit = saturate(ndl * 4.0) * atten * thin;
                 col += float3(0.04, 0.04, 0.04) * (1.0 - shine) * Lc * spec * lit;
                 // Metal and gold: a broad, hard-edged painted highlight; its colour keeps some brightness on dark metal
                 // (sqrt lifts a near-black steel to a visible grey) so black armour still shows where the light catches it.
@@ -367,9 +378,9 @@ Shader "Sigilbound/CharacterPainted"
                 // off, or the fold ridges of a bright cloth read as satin (Aurelia's yellow cape, runs 47552467938-47569479368: not
                 // clipped, not the gold guess, not the kicker alone).
                 float brightEase = 1.0 - kEdgeBright * saturate(lum0 * 1.5);
-                col += albedo * _Sheen * (1.0 - shine) * pow(1.0 - nv, 3.0) * 0.6 * Lc * brightEase;
+                col += albedo * _Sheen * (1.0 - shine) * pow(1.0 - nv, 3.0) * 0.6 * Lc * brightEase * thin;
                 float rimLit = 0.55 + 0.45 * saturate(dot(nRim, L) * 0.5 + 0.5);
-                float rim = smoothstep(0.55 - edgeAA, 0.93 + edgeAA, 1.0 - nv) * rimSoft * (0.4 + 0.6 * saturate(nRim.y + 0.4)) * rimLit;
+                float rim = smoothstep(0.55 - edgeAA, 0.93 + edgeAA, 1.0 - nv) * rimSoft * (0.4 + 0.6 * saturate(nRim.y + 0.4)) * rimLit * thin;
                 // The dark-paint boost only at true silhouette edges (the surface's own normal grazing the view): the rim normal
                 // leans on the body-capsule direction, which lies sideways across a wide cloak train, so the boost lit Vex's
                 // whole back chalk-white (run 47499256358).
@@ -380,10 +391,10 @@ Shader "Sigilbound/CharacterPainted"
                 float darkEdge = darkness * edgeOnly;
                 col += _RimColor.rgb * _Rim * rim * kRimGain * (1.0 + (kDarkRim + kBattleDarkRim * (1.0 - studio)) * darkEdge) * brightEase;
                 // Black paint keeps the edge light it had before (the wider band on the detailed normal), where it was the stronger one.
-                float rimOld = smoothstep(0.5, 0.95, 1.0 - saturate(dot(n, v))) * (0.45 + 0.55 * saturate(n.y + 0.4)) * rimSoft;
+                float rimOld = smoothstep(0.5, 0.95, 1.0 - saturate(dot(n, v))) * (0.45 + 0.55 * saturate(n.y + 0.4)) * rimSoft * thin;
                 float rimNow = rim * kRimGain * (1.0 + (kDarkRim + kBattleDarkRim * (1.0 - studio)) * darkEdge) * brightEase;
                 col += _RimColor.rgb * _Rim * max(rimOld * kOldRim - rimNow, 0.0) * black;
-                float kick = pow(saturate(dot(nRim, _SigilKickDir.xyz)), 1.5) * smoothstep(0.3, 0.85, 1.0 - nv);
+                float kick = pow(saturate(dot(nRim, _SigilKickDir.xyz)), 1.5) * smoothstep(0.3, 0.85, 1.0 - nv) * thin;
                 float3 hue = albedo / max(max(albedo.r, max(albedo.g, albedo.b)), 1e-3);   // the surface's colour at full value
                 // The kicker multiplies the surface's colour (reviewer, run 47545360463: as an added near-white it replaced the
                 // colour of a dark prop: Odo's club head from behind read as a white stone, not mossy wood).
@@ -402,11 +413,11 @@ Shader "Sigilbound/CharacterPainted"
                 float plate = saturate(dot(n, plateDir));
                 float plateGain = lerp(kFormBattle * (1.0 - 0.45 * _SigilEnvNight), kFormPage * (1.0 - 0.4 * _SigilClose), studio);   // less at night and on top of the close-up light
                 plateGain = lerp(kFormPlain, plateGain, saturate(_SigilGraded));
-                col += formHue * (plateGain * black * plate * plate);
+                col += formHue * (plateGain * black * plate * plate * thin);
                 // No night rim deep inside a crevice (a collar under a helm, a neck inside a shell): no light reaches it, and it read
                 // as a flat pale patch (a collar inside a helm, run 47982472676). Only deep cavities: the outer silhouette keeps all of it.
                 float cavity = smoothstep(kCavityLo, kCavityHi, ao);
-                col += _RimColor.rgb * (_SigilNightRim * (1.0 - studio) * smoothstep(0.3 - edgeAA, 0.9 + edgeAA, 1.0 - nv) * rimSoft * cavity);
+                col += _RimColor.rgb * (_SigilNightRim * (1.0 - studio) * smoothstep(0.3 - edgeAA, 0.9 + edgeAA, 1.0 - nv) * rimSoft * cavity * thin);
 
                 col += _GlowColor.rgb * mask.b;
                 col += _RidgeColor.rgb * mask.r;
@@ -455,13 +466,14 @@ Shader "Sigilbound/CharacterPainted"
                 float2 tx1 = duv1 * _BaseMap_TexelSize.zw, tx2 = duv2 * _BaseMap_TexelSize.zw;
                 float texelsPerPixel = sqrt(max(dot(tx1, tx1), dot(tx2, tx2)));
                 float edgeAA = min(fwidth(dot(n0, v)), 0.5);   // how much the facing changes across one pixel (rim AA)
+                float thinPx = length(fwidth(n0));               // how much the surface turns across one pixel (thin parts, ShadeHero)
                 Light light = GetMainLight(TransformWorldToShadowCoord(i.positionWS));
                 if (_SigilPreShade < 0.5)
                 {
                     float3 blur = SAMPLE_TEXTURE2D_LOD(_BaseMap, sampler_BaseMap, i.uv, max(kEvenLod, log2(max(texelsPerPixel, 1.0)))).rgb * _BaseColor.rgb;
                     if (_Hollow > 0.5) blur = HollowTint(blur);
                     blur *= _Tint.rgb;
-                    return half4(MixFog(ShadeHero(i, base, mask, nRaw, n0, t, b, v, albedo, blur, metal, smooth, ao, texelsPerPixel, edgeAA, light), i.fogFactor), 1.0);
+                    return half4(MixFog(ShadeHero(i, base, mask, nRaw, n0, t, b, v, albedo, blur, metal, smooth, ao, texelsPerPixel, edgeAA, thinPx, light), i.fogFactor), 1.0);
                 }
                 // ---- before the 2026-12-04 shading upgrade (kept for the tour's A/B frames) ----
                 float ndl = dot(n, light.direction);
