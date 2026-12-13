@@ -3116,3 +3116,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: before tuning a fault seen only in the real build, replay the build's own clip order and shot times offline (ShotsMode's sequence, not the settled tour), and read the SBGEAR steps line to rule the timestep in or out. Damping, not a tighter limit, quiets a swing the previous clip left behind.
 - Related: L305, L303, L126, L250
 - Evidence: real build 49161958166 frames 1083-1089 and shots.log; scratchpad capegen/groll_now.png, gr_sweep.jpg, vt_base vs vt_d8, rev_d8/
+
+## L307 - A fused cloth folded onto its joins still spans bones: drop only what stretches, then close the hole
+- Status: solved (offline; real build pending)
+- Systems: hero-models, character-td, tooling
+- Symptom: Vorgrim's roll (real build, frames 1084-1086, springs on and off) showed dark flat plates and needles off his back. They were the old fused cape that cape_swap had folded away (L305).
+- Cause: cape_swap's collapse snaps each old-cape corner to its nearest join point, but 1853 of those triangles still had area (2.49 m2, edges up to 70 cm) and corners on different bones, so they fanned open whenever the spine bent. Dropping all of the old cloth opened a collar slit and left his tail looking cut off. Snapping corners along the surface was worse (2.65 m2), and dropping whole triangles left too many holes (2972, over the 2874 gate).
+- Fix: blenderforge/vorgrim_backfill.py runs after cape_swap. It drops old-cape triangles that stretch more than 3 cm in any of 9 frames of any clip, plus the collar band (10 cm under the new cape's top) and the folded-flat triangles touching those. It fills each opened hole with a fan, splits it to 5 cm, solves harmonic positions and skin weights with the rim fixed, paints it with the darkest old-cape texel, and makes it two-sided with flat normals. Tear area went from 13707 to 4772 and holes from 2498 to 2449, and a fresh reviewer said SHIP WITH NOTES.
+- Prevention: patch geometry on an image-to-3D soup must keep flat per-corner normals. prepare-models welds and builds LOD1 only when 90% of corners carry their face normal (weld-hd SOUP_SHARE); smooth patch normals dropped Vorgrim to full mesh only, and the full test run caught it ("hero LOD1"). Choose what to drop by measured stretch over the clips, not by mask membership: the kept cloth is what ties the tail and collar on.
+- Related: L305, L304, L306
+- Evidence: scratchpad vg/review/ (back_culled and roll before/after), side-session-notes hero-solids/vorgrim-roll-plates.md
