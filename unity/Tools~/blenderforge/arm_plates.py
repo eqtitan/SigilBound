@@ -1,8 +1,8 @@
-# arm_plates.py - arm stones repainted as plates (Obrecht, L329): Voronoi cells over the arm surface in rest-pose 3D, one torso-stone
+# arm_plates.py - arm stones repainted as plates (Obrecht, L331): Voronoi cells over the arm surface in rest-pose 3D, one torso-stone
 # tone per cell with light shading noise, dark cracks where two cells meet; baked into the arm faces' texels.
 # arm_plates.py ALB_IN ALB_OUT [cell_m crack_m seed ALB_ORIG] [--regions a,b] [--match] [--feather M] [--crack-rgb r,g,b] [--crack-max X]
 #   (Obrecht: band-filled albedo in, ALB_ORIG = the albedo before the band fill, for its lava lines)
-# Pass 2 (real build 48929082354, L329): the plates on the shoulder cap (clavicle) ended in a straight pale edge against the back.
+# Pass 2 (real build 48929082354, L331): the plates on the shoulder cap (clavicle) ended in a straight pale edge against the back.
 #   --regions   which regions get plates (default "upper arm,forearm,shoulder"; pass 2: "upper arm,forearm")
 #   --match     scale the plate tones to the untouched stone next to the painted area, then the whole painted area (rims and
 #               cracks included) to the median tone of his shoulder and torso stone (border within ~5%)

@@ -1,4 +1,4 @@
-# cap_restore.py - put a region's earlier paint back and fade the neighbouring region into it (Obrecht pass 2, L329).
+# cap_restore.py - put a region's earlier paint back and fade the neighbouring region into it (Obrecht pass 2, L331).
 # Real build 48929082354: arm_plates.py ran its plates onto the shoulder cap (clavicle faces), which read as a flat pale
 # straight-edged slab in every back clip. Six offline rounds of repainting the arms (smaller cells, thin cracks, local tones)
 # never passed review (6/10 each: the arms read as a different stone). The change that did is this minimal one: keep the

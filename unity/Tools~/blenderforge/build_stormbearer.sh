@@ -32,8 +32,8 @@ node project_paint.mjs render stormbearer "$W/paint" face=0,0,0,1.66,0.02,0.15 -
 node project_paint.mjs bake stormbearer "$W/paint" "face=$P/closeup/face_paint.png@3@Head,neck_01@80" --radius 16 --size 2048 --glb "$W/final/SB_Hero_stormbearer_HD.glb" --albedo "$W/final/SB_Hero_stormbearer_HD_albedo.jpg" | tail -1 | cut -c1-60
 cp "$W/paint/SB_Hero_stormbearer_HD_albedo.jpg" "$W/final/"
 node compress-hd.mjs "$W/final" | tail -1
-# his own gauntlet fingers closed round the spear (L302: the hand is skinned to one bone, the game cannot close it)
-# thumb and cuff skin fused to the hip plate in the source picture hung as blades under both hands (L315)
+# his own gauntlet fingers closed round the spear (L304: the hand is skinned to one bone, the game cannot close it)
+# thumb and cuff skin fused to the hip plate in the source picture hung as blades under both hands (L317)
 node web_pull.mjs "$W/final/SB_Hero_stormbearer_HD.glb" "$W/final/SB_Hero_stormbearer_HD.glb" --share 0.05
 node fist_wrap.mjs "$W/final/SB_Hero_stormbearer_HD.glb" "$W/final/SB_Hero_stormbearer_HD.glb" --knuckle 0.085 --shaft 0.024 --half 0.026 --stretch 1.5 --thumb-from 0.08 --thumb-below -0.03 --thumb-drop -0.035 --thumb-in 0.03 | tail -1
 node fist_wrap.mjs "$W/final/SB_Hero_stormbearer_HD.glb" --check
@@ -45,7 +45,7 @@ ${PY:-python} ../blenderforge/chain_strip.py "$F.glb" "$W/strip.glb" --kind cape
 node wear_fix.mjs "$F.glb" "${F}_albedo.jpg" "$F.glb" "${F}_albedo.jpg" --shield -15,0.75,0.015 --straps 0.036 --cape-up 1.575,0.07 --cape-corner 0.035 --cape-roll 0.018 --hair 0.12,0.45,0.35 --hips 1.15 \
   --lift '[{"bones":["clavicle_l","clavicle_r"],"box":[-0.2,0.2,1.36,1.62,-0.2,0.16],"below":78,"to":[84,100,126]},{"bones":["Head"],"box":[-0.3,0.3,1.55,1.9,-0.2,0.2],"below":34,"to":[62,50,42]}]'
 node fist_wrap.mjs "$F.glb" "$F.glb" --side l --bar --knuckle 0.085 --shaft 0.012 --half 0.023 --stretch 1.9 --thumb-from 0.08 --thumb-below -0.03 --thumb-drop -0.035 --thumb-in 0.03 | tail -1
-# cape hem up 16 cm, to just below the knee (build 49141405498 checks, L330): the bottom 15 cm of the mid-calf cape sat inside
+# cape hem up 16 cm, to just below the knee (build 49141405498 checks, L332): the bottom 15 cm of the mid-calf cape sat inside
 # his legs in Hit_Chest/Hit_Kneel/Hit_Head/Defeat_Slump and his kneeling foot came through it; colliders could not move it
 ${PY:-python} ../blenderforge/cape_hem.py "$F.glb" "$F.glb" --lift 0.16 && node cape_legs.mjs stormbearer | tail -1
 node solid_check.mjs "$W/final/SB_Hero_stormbearer_HD.glb" | cut -c1-80

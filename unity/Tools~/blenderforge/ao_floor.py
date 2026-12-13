@@ -5,7 +5,7 @@ Once he moves, those surfaces show, and in the real build (48857772484) they rea
 rings round his shins and open cuffs at his joints. Above the floor the bake is kept as it is.
     python ao_floor.py SB_Hero_<id>_HD_ao.jpg FLOOR      (FLOOR 0-255; Obrecht 150)
     python ao_floor.py SB_Hero_<id>_HD_ao.jpg FLOOR --hero ID --regions "shoulder,upper arm" --region-floor N
-        also lifts every texel of those regions' faces to N. Obrecht pass 2 (real build 48929082354, L329): hull_fill pushed
+        also lifts every texel of those regions' faces to N. Obrecht pass 2 (real build 48929082354, L331): hull_fill pushed
         the shoulder and upper-arm stones out, so their once-hidden inner faces now show under a raised arm, still baked at
         the floor, and read as a dark pocket.
 Writes the JPEG in place with the "sb-tex-v1" comment that compress-textures.py and ApkSizeTests expect.

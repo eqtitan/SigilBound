@@ -279,11 +279,11 @@ if command -v node > /dev/null; then
   else echo "$mag" | tail -n 1; fi
 fi
 
-# Blown-out hero frames (L325): run 48789698700 passed with 192 white-glare frames of one hero.
+# Blown-out hero frames (L327): run 48789698700 passed with 192 white-glare frames of one hero.
 if command -v node > /dev/null; then
   gla=$(node tools/shot-glare.mjs "$DIR" 2>&1); rc=$?
   echo "$gla" | grep "^bad: [^0-9]\|^bad: .* mean " | sed "s/^/  /" || true
-  if [ "$rc" -eq 1 ]; then bad "$(echo "$gla" | tail -n 1 | sed "s/^bad: //") - a broken pixel spread by bloom, look for vertices without a normal (L325)"
+  if [ "$rc" -eq 1 ]; then bad "$(echo "$gla" | tail -n 1 | sed "s/^bad: //") - a broken pixel spread by bloom, look for vertices without a normal (L327)"
   else echo "$gla" | tail -n 1; fi
 fi
 

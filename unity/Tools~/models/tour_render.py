@@ -1,4 +1,4 @@
-"""Every clip frame of a hero at the game's own tour camera and shot size (L329, Obrecht pass 2).
+"""Every clip frame of a hero at the game's own tour camera and shot size (L331, Obrecht pass 2).
 
 The offline 8/10 that missed Obrecht's shoulder slab judged motion_strip frames, where the slab was a tenth of its tour size.
 This renders each tour frame (time (k + 0.5) / 6) where the game's camera put it: the build's SBOBJ dump gives the camera

@@ -4,16 +4,16 @@ Which lessons belong to which system, and how systems connect. Read the rows for
 
 | System | What it covers | Lessons |
 |---|---|---|
-| hero-models | GLBs, rigs, weights, meshes, materials | L002 L003 L004 L008 L010 L018 L019 L022 L023 L033 L034 L035 L036 L039 L040 L046 L047 L048 L050 L051 L052 L060 L063 L064 L065 L066 L071 L072 L073 L074 L075 L076 L077 L081 L085 L087 L091 L105 L106 L097 L098 L099 L100 L104 L105 L106 L107 L123 L094 L116 L117 L122 L123 L125 L125 L126 L129 L093 L129 L131 L133 L159 L166 L167 L180 L181 L182 L183 L184 L185 L187 L188 L191 L198 L211 L216 L217 L218 L243 L244 L245 L246 L247 L248 L250 L251 L252 L279 L281 L282 L283 L284 L285 L286 L287 L291 L312 L313 L292 L293 L294 L295 L296 L297 L298 L299 L300 L301 L314 L302 L303 L315 L316 L304 L317 L318 L319 L320 L321 L322 L323 L324 L305 L306 L325 L307 L308 L326 L309 L327 L310 L328 L311 L329 L330 |
-| animation | clips, retargeting, Animation/Animator | L002 L003 L022 L036 L049 L118 L119 L120 L156 L157 L236 L321 L324 L306 L307 L308 L309 L310 |
-| rig-runtime | RigExtras, DigitigradeLegs, SpringBones, CreatureRig, HumanoidRig, BodyPhysics | L002 L003 L015 L022 L036 L039 L041 L042 L043 L044 L046 L047 L048 L049 L052 L063 L065 L066 L071 L099 L100 L117 L125 L126 L180 L187 L164 L165 L250 L251 L253 L254 L255 L256 L330 |
+| hero-models | GLBs, rigs, weights, meshes, materials | L002 L003 L004 L008 L010 L018 L019 L022 L023 L033 L034 L035 L036 L039 L040 L046 L047 L048 L050 L051 L052 L060 L063 L064 L065 L066 L071 L072 L073 L074 L075 L076 L077 L081 L085 L087 L091 L105 L106 L097 L098 L099 L100 L104 L105 L106 L107 L123 L094 L116 L117 L122 L123 L125 L125 L126 L129 L093 L129 L131 L133 L159 L166 L167 L180 L181 L182 L183 L184 L185 L187 L188 L191 L198 L211 L216 L217 L218 L243 L244 L245 L246 L247 L248 L250 L251 L252 L279 L281 L282 L283 L284 L285 L286 L287 L291 L314 L315 L294 L295 L296 L297 L298 L299 L300 L301 L302 L303 L316 L304 L305 L317 L318 L306 L319 L320 L321 L322 L323 L324 L325 L326 L307 L308 L327 L309 L310 L328 L311 L329 L312 L330 L313 L331 L332 |
+| animation | clips, retargeting, Animation/Animator | L002 L003 L022 L036 L049 L118 L119 L120 L156 L157 L236 L323 L326 L308 L309 L310 L311 L312 |
+| rig-runtime | RigExtras, DigitigradeLegs, SpringBones, CreatureRig, HumanoidRig, BodyPhysics | L002 L003 L015 L022 L036 L039 L041 L042 L043 L044 L046 L047 L048 L049 L052 L063 L065 L066 L071 L099 L100 L117 L125 L126 L180 L187 L164 L165 L250 L251 L253 L254 L255 L256 L332 |
 | titan | Titan model, clips, TitanSpec, TitanBody | L003 L022 L053 L068 L069 L082 L114 |
-| art-pipeline | Gemini, cut-out, fal TRELLIS, artgen | L009 L012 L039 L040 L047 L048 L050 L051 L052 L063 L064 L065 L071 L072 L081 L091 L098 L105 L106 L130 L131 L132 L166 L167 L181 L185 L153 L154 L198 L199 L243 L244 L245 L246 L247 L248 L256 L265 L313 L292 L294 L293 L298 L300 L301 L314 L302 L303 L315 L316 L304 L317 L318 L319 L320 L323 |
-| character-td | per-frame visual review method | L137 L008 L018 L019 L033 L034 L035 L039 L040 L043 L046 L047 L049 L064 L065 L071 L077 L087 L091 L097 L099 L100 L105 L107 L122 L123 L124 L125 L126 L129 L166 L167 L180 L183 L185 L186 L187 L188 L197 L211 L216 L217 L218 L236 L243 L244 L245 L246 L247 L248 L250 L251 L252 L253 L254 L255 L265 L266 L282 L291 L313 L294 L295 L296 L297 L306 |
-| build-pipeline | prepare-models, compress, credits, KTX2, LOD1, bake-maps | L001 L007 L010 L073 L074 L075 L080 L081 L085 L093 L094 L116 L117 L184 L191 L193 L194 L213 L214 L219 L237 L249 L269 L279 L281 L292 |
+| art-pipeline | Gemini, cut-out, fal TRELLIS, artgen | L009 L012 L039 L040 L047 L048 L050 L051 L052 L063 L064 L065 L071 L072 L081 L091 L098 L105 L106 L130 L131 L132 L166 L167 L181 L185 L153 L154 L198 L199 L243 L244 L245 L246 L247 L248 L256 L265 L315 L294 L296 L295 L300 L302 L303 L316 L304 L305 L317 L318 L306 L319 L320 L321 L322 L325 |
+| character-td | per-frame visual review method | L137 L008 L018 L019 L033 L034 L035 L039 L040 L043 L046 L047 L049 L064 L065 L071 L077 L087 L091 L097 L099 L100 L105 L107 L122 L123 L124 L125 L126 L129 L166 L167 L180 L183 L185 L186 L187 L188 L197 L211 L216 L217 L218 L236 L243 L244 L245 L246 L247 L248 L250 L251 L252 L253 L254 L255 L265 L266 L282 L291 L315 L296 L297 L298 L299 L308 |
+| build-pipeline | prepare-models, compress, credits, KTX2, LOD1, bake-maps | L001 L007 L010 L073 L074 L075 L080 L081 L085 L093 L094 L116 L117 L184 L191 L193 L194 L213 L214 L219 L237 L249 L269 L279 L281 L294 |
 | tests | Tests~, CompileCheck, gates | L137 L138 L001 L013 L026 L028 L038 L041 L043 L044 L045 L049 L053 L054 L059 L063 L066 L078 L080 L082 L029 L085 L086 L119 L109 L112 L113 L114 L122 L119 L120 L096 L122 L134 L135 L142 L145 L148 L150 L152 L154 L156 L160 L162 L163 L168 L170 L174 L176 L178 L188 L192 L195 L200 L201 L202 L203 L206 L209 L207 L216 L217 L218 L224 L226 L230 L232 L237 L238 L240 L241 L242 L249 L250 L254 L258 L259 L260 L261 L263 L267 L270 L273 L274 L282 L283 L284 L285 L286 |
 | ci | workflow, smoke gate, queue, artifacts | L004 L005 L016 L024 L027 L036 L037 L038 L041 L042 L043 L044 L045 L075 L076 L079 L030 L119 L101 L102 L103 L109 L113 L119 L121 L096 L122 L128 L142 L148 L151 L152 L153 L154 L155 L157 L160 L162 L168 L174 L175 L177 L178 L186 L188 L192 L209 L213 L214 L207 L217 L218 L219 L220 L221 L223 L233 L234 L235 L238 L254 L262 L272 L287 L288 L289 L290 |
-| qa | in-house tester, checklists | L139 L140 L141 L004 L016 L024 L025 L026 L027 L028 L032 L037 L042 L045 L067 L069 L076 L077 L083 L087 L107 L096 L100 L101 L102 L103 L107 L108 L109 L113 L121 L122 L127 L128 L142 L148 L149 L151 L157 L172 L175 L177 L178 L186 L192 L208 L212 L216 L217 L230 L231 L239 L260 L262 L264 L290 L291 L320 L305 L325 L308 |
+| qa | in-house tester, checklists | L139 L140 L141 L004 L016 L024 L025 L026 L027 L028 L032 L037 L042 L045 L067 L069 L076 L077 L083 L087 L107 L096 L100 L101 L102 L103 L107 L108 L109 L113 L121 L122 L127 L128 L142 L148 L149 L151 L157 L172 L175 L177 L178 L186 L192 L208 L212 L216 L217 L230 L231 L239 L260 L262 L264 L290 L291 L322 L307 L327 L310 |
 | scenes | campaign scenery, cameras | L004 L055 L056 L058 L060 L061 L062 L068 L070 L083 L095 L101 L104 L143 L241 L242 L267 |
 | balance | curves, pools, roles, probes | L006 L020 L038 L053 L082 L084 L086 L090 L115 L134 L135 L147 L168 L189 L258 |
 | campaign | stages, waves, eases | L006 L090 L258 |
@@ -28,7 +28,7 @@ Which lessons belong to which system, and how systems connect. Read the rows for
 | docs | changelog, PLAN, roadmap | L013 L029 L030 L078 L084 L165 L173 L202 L205 L179 L230 L260 L277 |
 | process | who pushes, approvals | L138 L014 L029 L030 L031 L084 L092 L174 L188 L193 L209 L210 L179 L207 L215 L220 L223 L224 |
 | runtime | client runtime: model loading during play, the battle loop | L032 L088 L089 L095 L101 L102 L146 L150 L158 L159 L163 L176 L192 L227 L228 L229 L231 L272 L288 |
-| tooling | keys, scripts | L012 L051 L054 L069 L072 L091 L092 L097 L098 L105 L106 L123 L124 L126 L129 L130 L132 L133 L136 L144 L164 L169 L177 L183 L184 L199 L206 L210 L179 L215 L224 L239 L249 L252 L253 L259 L267 L268 L271 L275 L276 L278 L280 L313 L293 L294 L295 L296 L297 L298 L299 L300 L301 L314 L302 L303 L315 L316 L304 L317 L318 L319 L321 L322 L306 L325 L307 L326 L327 L328 L311 L329 L330 |
+| tooling | keys, scripts | L012 L051 L054 L069 L072 L091 L092 L097 L098 L105 L106 L123 L124 L126 L129 L130 L132 L133 L136 L144 L164 L169 L177 L183 L184 L199 L206 L210 L179 L215 L224 L239 L249 L252 L253 L259 L267 L268 L271 L275 L276 L278 L280 L315 L295 L296 L297 L298 L299 L300 L301 L302 L303 L316 L304 L305 L317 L318 L306 L319 L320 L321 L323 L324 L308 L327 L309 L328 L329 L330 L313 L331 L332 |
 | sky | real sun and moon: Core/SolarClock.cs (SolarClock NOAA sun + moon, bands, face-the-equator yaw; SkyState; SkyClock fixed tour clock; LocationGuess), SceneGen.LightOf(sky), Client/SkySun.cs (clock, coarse location, Settings > Sky), Client/SkyDisc.cs + Shaders/SigilSkyGlow.shader (disc, halo, edge glow and beams; Core/SkyEdge, texture profiles Core/SkyProfile), band light Core/SkyLook + hero front fill (_SigilFill globals in the character shaders), sky dome SceneryPaint.Dome + stars (colours per hour: Core/SkyColors, vertex colours linearised), Editor/AndroidLocationPermission.cs, ShotsMode SkyTour, Tests~/SkyTests.cs, Tests~/SkyMock.cs | L056 L057 L058 L059 L060 L061 L062 L103 L104 L124 L182 L241 |
 | telemetry | play telemetry, crash hashes, the play log, feedback reports, consent (design: docs/sigilbound/design/ANALYTICS_AND_PLAYTEST.md; Core/Telemetry.cs, Core/Playtest.cs, Client/TelemetryHooks.cs, Client/Feedback.cs, Client/ConsentScreen.cs, Tests~/TelemetryTests.cs) | L200 L201 |
 | story | lore bible (docs/sigilbound/story/LORE_BIBLE.md), chapter lines, hero names and stories, LoreTests, lore pages (story/lore/), the ranked fix list (story/FIX_LIST.md) | L202 L203 L204 L225 |
@@ -306,44 +306,44 @@ graph LR
   L113 --> L170[L170 migration rebuilt from fields the first action moves]
   L038 --> L171[L171 != date check: clock toggling claims twice]
   L108 --> L172[L172 painted frames reach past their boxes]
-  L292 --> L294[L294 regenerated hero: clean concept, parts apart, no tearing, the generator's own mesh]
-  L294 --> L295[L295 box rules for weights grab the arms: paint per vertex instead]
-  L295 --> L296[L296 back prop through the arm in the walk: measure clearance in every clip]
-  L296 --> L297[L297 sunk 94 on the tear line not looked at: Odo under the floor in Death01]
-  L297 --> L298[L298 paint cannot remove a modelled hair strand: regenerate]
-  L296 --> L299[L299 accessory defaults: fist-line aim, 6x6 cape chains]
-  L296 --> L300[L300 clearance hid a buried club; modelled cup end]
-  L298 --> L301[L301 leftover glow map: specks lit through a clean albedo]
-  L301 --> L314[L314 card beside the model before any repair]
-  L299 --> L302[L302 open hand on a held shaft: wrap the hero's own fingers]
-  L295 --> L303[L303 front-only belly weights shear in a twist]
-  L302 --> L315[L315 blades under the hands: skin fused to the hip plate]
-  L301 --> L316[L316 cloth layers sharing texels: protected parts win]
-  L294 --> L304[L304 skirt panels follow their own thigh]
-  L301 --> L317[L317 rebuilt hero keeps the old normal map]
-  L302 --> L318[L318 seat the haft in a generated fist from four sides]
-  L131 --> L319[L319 more points at the eyes for a blink]
-  L008 --> L320[L320 no verdict from one small standing picture]
-  L318 --> L321[L321 judge a shield in his own guard]
-  L314 --> L322[L322 new triangles and normalized UVs]
-  L317 --> L323[L323 black smear came from the AO map]
-  L322 --> L324[L324 cape top strip needs room for the arm]
-  L323 --> L305[L305 offline skin web not in the game]
-  L301 --> L306[L306 trunk first, then armpits; hips stay at their height]
-  L321 --> L325[L325 added parts need normals; a green run is not a look]
-  L306 --> L307[L307 a depth check with a short reach calls the worst frames clear]
-  L307 --> L308[L308 a rebuilt hero judged by its old tear line]
-  L308 --> L326[L326 stone rigged like skin; an empty picture paid for]
-  L018 --> L309[L309 a bare-leg walk kicks out of a gown; cap the legs]
-  L326 --> L327[L327 black UV gutter bleeds; pad the albedo]
-  L307 --> L310[L310 slump buries props and wide bodies; clamp pad]
-  L327 --> L328[L328 dark patch survives albedo fix: AO map]
-  L328 --> L311[L311 offline shades by face, game by vertex normal]
-  L311 --> L329[L329 hollow shoulder in clavicle; plates not flat fill]
-  L254 --> L330[L330 rebuilt cape in the legs: shorten the hem, not a new line]
-  L308 --> L328
-  L292 --> L293[L293 seam check: patch seams, cracks, generator grey on camera-visible faces]
-  L087 --> L313[L313 see-through needs the culled render; never close a gap between parts]
-  L313 --> L292[L292 closed holes show generator grey; reverse copies lose LOD1]
-  L312 --> L313
-  L093 --> L312[L312 single-layer shells see-through: two-sided by material]
+  L294 --> L296[L296 regenerated hero: clean concept, parts apart, no tearing, the generator's own mesh]
+  L296 --> L297[L297 box rules for weights grab the arms: paint per vertex instead]
+  L297 --> L298[L298 back prop through the arm in the walk: measure clearance in every clip]
+  L298 --> L299[L299 sunk 94 on the tear line not looked at: Odo under the floor in Death01]
+  L299 --> L300[L300 paint cannot remove a modelled hair strand: regenerate]
+  L298 --> L301[L301 accessory defaults: fist-line aim, 6x6 cape chains]
+  L298 --> L302[L302 clearance hid a buried club; modelled cup end]
+  L300 --> L303[L303 leftover glow map: specks lit through a clean albedo]
+  L303 --> L316[L316 card beside the model before any repair]
+  L301 --> L304[L304 open hand on a held shaft: wrap the hero's own fingers]
+  L297 --> L305[L305 front-only belly weights shear in a twist]
+  L304 --> L317[L317 blades under the hands: skin fused to the hip plate]
+  L303 --> L318[L318 cloth layers sharing texels: protected parts win]
+  L296 --> L306[L306 skirt panels follow their own thigh]
+  L303 --> L319[L319 rebuilt hero keeps the old normal map]
+  L304 --> L320[L320 seat the haft in a generated fist from four sides]
+  L131 --> L321[L321 more points at the eyes for a blink]
+  L008 --> L322[L322 no verdict from one small standing picture]
+  L320 --> L323[L323 judge a shield in his own guard]
+  L316 --> L324[L324 new triangles and normalized UVs]
+  L319 --> L325[L325 black smear came from the AO map]
+  L324 --> L326[L326 cape top strip needs room for the arm]
+  L325 --> L307[L307 offline skin web not in the game]
+  L303 --> L308[L308 trunk first, then armpits; hips stay at their height]
+  L323 --> L327[L327 added parts need normals; a green run is not a look]
+  L308 --> L309[L309 a depth check with a short reach calls the worst frames clear]
+  L309 --> L310[L310 a rebuilt hero judged by its old tear line]
+  L310 --> L328[L328 stone rigged like skin; an empty picture paid for]
+  L018 --> L311[L311 a bare-leg walk kicks out of a gown; cap the legs]
+  L328 --> L329[L329 black UV gutter bleeds; pad the albedo]
+  L309 --> L312[L312 slump buries props and wide bodies; clamp pad]
+  L329 --> L330[L330 dark patch survives albedo fix: AO map]
+  L330 --> L313[L313 offline shades by face, game by vertex normal]
+  L313 --> L331[L331 hollow shoulder in clavicle; plates not flat fill]
+  L254 --> L332[L332 rebuilt cape in the legs: shorten the hem, not a new line]
+  L310 --> L330
+  L294 --> L295[L295 seam check: patch seams, cracks, generator grey on camera-visible faces]
+  L087 --> L315[L315 see-through needs the culled render; never close a gap between parts]
+  L315 --> L294[L294 closed holes show generator grey; reverse copies lose LOD1]
+  L314 --> L315
+  L093 --> L314[L314 single-layer shells see-through: two-sided by material]

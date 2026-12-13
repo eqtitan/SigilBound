@@ -237,8 +237,8 @@ namespace Sigilbound.Core
         // holt (from #82, 2026-12-05): Holt (shipped model) lay under the floor in Death01.
         // odo (regenerated as a solid, 2026-12-05): his first real build (run 47550212306) sank him to the belly through the floor in
         // Death01 from frame 2 on (tear measure sunk 91-94); Defeat_Slump lay on the floor.
-        // stormbearer (regenerated from his card, 2026-12-05): offline sunk 63 in his lying clips (L297: added with the model).
-        // juno (regenerated from her card, 2026-12-05): offline sunk 43 in her lying clips with the built skirt (L297: added with the model).
+        // stormbearer (regenerated from his card, 2026-12-05): offline sunk 63 in his lying clips (L299: added with the model).
+        // juno (regenerated from her card, 2026-12-05): offline sunk 43 in her lying clips with the built skirt (L299: added with the model).
         // morwenna (2026-12-11): her head and chest went under the floor when Defeat_Slump laid her on her stomach (real build 48842626843).
         public static readonly HashSet<string> LegacyGroundClamp = new HashSet<string> { "morwenna", "maelis", "obrecht", "benedict", "marrow", "saskia", "lazlo", "aveline", "aurex", "wystan", "crusk", "odo", "kaelith", "aelira", "seraphine", "holt", "juno", "stormbearer" };
         // How far above the floor the clamp holds the lowest trunk, head or arm collider when a body is much wider than its colliders.

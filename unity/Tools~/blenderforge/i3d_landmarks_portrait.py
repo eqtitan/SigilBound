@@ -607,7 +607,7 @@ BATCH["odo"] = {**_STD, "max_tris": 9200, "fill_max": 3.0, "fan_fill": True,
 BATCH["stormbearer"] = {**_STD,
     "tear": 99.0, "split_limbs": False, "fill_holes": False, "arm_reach": None,
     # body v2 (no hanging tassets: the v1 tassets opened up as the legs moved, 6-9 % see-through in the attacks)
-    # Trunk laid like the clip library, pelvis included (2026-12-11, L306): with every trunk joint on one upright line his pelvis
+    # Trunk laid like the clip library, pelvis included (2026-12-11, L308): with every trunk joint on one upright line his pelvis
     # stood 14-16 degrees off the clips, so he leaned 35 degrees in Tempest's spin and a foot went 12 cm under the floor. Then the
     # shoulder and hip joints, then soft weights by surface distance: 2 to 10 of 10 test poses on the bare body.
     "joints": {**_hum(((0.0, 0.96), (0.0, 1.05), (0.0, 1.17), (0.0, 1.31), (0.0, 1.52), (0.0, 1.60), (0.0, 1.85)), (0.22, 1.40),
@@ -630,10 +630,10 @@ BATCH["solenne"] = {**_STD,
 }
 
 BATCH["juno"] = {**_STD,
-    "glow_hue": (400, 400),   # nothing on her card glows: the default 0-40 range lit specks on her cheek, neck and skirt (real build 47600074916, L301)
+    "glow_hue": (400, 400),   # nothing on her card glows: the default 0-40 range lit specks on her cheek, neck and skirt (real build 47600074916, L303)
     "tear": 99.0, "split_limbs": False, "fill_holes": False, "arm_reach": None,
     # body v2 (round 4): T-pose, temples clear (the v1 body had a strand of hair modelled across her left temple)
-    # trunk laid like the clip library, then shoulders, hips and weights (2026-12-11, L306): 8 to 10 of 10 test poses
+    # trunk laid like the clip library, then shoulders, hips and weights (2026-12-11, L308): 8 to 10 of 10 test poses
     "joints": {**_hum(((0.0, 0.98), (0.0, 1.06), (0.0, 1.16), (0.0, 1.28), (0.0, 1.49), (0.0, 1.57), (0.0, 1.85)), (0.175, 1.465),
                    ((0.41, 0.0, 1.46), (0.645, 0.0, 1.45), (0.85, 0.0, 1.44)), ((-0.41, 0.0, 1.46), (-0.645, 0.0, 1.45), (-0.85, 0.0, 1.44)),
                    (0.08, 0.96), ((0.19, -0.01, 0.50), (-0.19, -0.01, 0.50)), ((0.285, 0.02, 0.09), (-0.285, 0.02, 0.09)),
@@ -649,7 +649,7 @@ BATCH["juno"] = {**_STD,
 BATCH["odo"] = {**_STD,
     "tear": 99.0, "split_limbs": False, "fill_holes": False, "arm_reach": None,
     # body v3 (2026-12-05): hood off the brow, round feet, flat strap (second review of the regenerated model)
-    # Trunk laid like the clip library (2026-12-11, L306): pelvis 19 and upper chest 15 degrees off before, which tipped him forward.
+    # Trunk laid like the clip library (2026-12-11, L308): pelvis 19 and upper chest 15 degrees off before, which tipped him forward.
     # Hips lower than anatomy on purpose: his belly hangs over his thighs, and at 0.64 m the kneel crushed it (1.06 % of triangles).
     # Every 10 cm of drop or of forward offset costs about 3 cm of foot height in the walk, so no further than this.
     "joints": {**_hum(((0.06, 0.74), (0.07, 0.86), (0.08, 1.00), (0.08, 1.14), (0.08, 1.40), (0.06, 1.47), (0.06, 1.80)), (0.375, 1.22),
@@ -668,7 +668,7 @@ BATCH["odo"] = {**_STD,
 
 BATCH["morwenna"] = {**_STD,
     "glow_hue": (400, 400), "tear": 99.0, "split_limbs": False, "fill_holes": False, "arm_reach": None,
-    # rebuilt from her card 2026-12-11; trunk laid like the clip library from the start (L306): 10 of 10 test poses
+    # rebuilt from her card 2026-12-11; trunk laid like the clip library from the start (L308): 10 of 10 test poses
     "joints": {**_libspine((0.96, 1.05, 1.17, 1.32, 1.53, 1.61, 1.85), 0.02, pelvis=16.4),
                **_limbs((0.175, 0.035, 1.46), (0.215, 0.03, 1.21), (0.295, -0.01, 1.00), (0.31, -0.03, 0.84),
                         (0.095, -0.05, 0.95), (0.085, -0.03, 0.57), (0.07, 0.02, 0.12), (0.08, -0.13, 0.02))},

@@ -1,6 +1,6 @@
 """Predict a real-build tour frame for a new albedo (texture-only changes), from that build's own mesh dump.
 
-Why (L329 addendum, 2026-12-12): Obrecht's arm repaint scored 8/10 offline and failed in the real build: a straight-edged
+Why (L331 addendum, 2026-12-12): Obrecht's arm repaint scored 8/10 offline and failed in the real build: a straight-edged
 slab on the upper back in every back clip. motion_strip frames the whole clip from far away (the slab was a few pixels)
 and lights with one lambert term, while the game adds AO, rim, sheen, lift and metal terms that doubled the slab's
 contrast. This tool keeps everything the game did and changes only the paint:

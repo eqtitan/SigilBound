@@ -29,14 +29,14 @@ echo "built $W/final/$H.glb"
 # After bake-maps.mjs obrecht: the bind-pose AO paints each stone's sunk-in surfaces black, which show once he moves as black
 # shoulder slabs, open shin rings and open cuffs (real build 48857772484):
 #   python ao_floor.py ../models/heroes_hd/SB_Hero_obrecht_HD_ao.jpg 150
-# Shoulders and arms (L328, L329), after the steps above on the shipped GLB; each patches in place, run from ../models:
+# Shoulders and arms (L330, L331), after the steps above on the shipped GLB; each patches in place, run from ../models:
 #   python black_fill.py --fix obrecht                                          (black-only triangles 112 -> 0)
 #   python black_fill.py --dark 40 --regions "shoulder,upper arm,forearm" --fix obrecht   (dark arm bands the portrait lacks)
 #   python ../blenderforge/hull_fill.py heroes_hd/SB_Hero_obrecht_HD.glb heroes_hd/SB_Hero_obrecht_HD.glb 1.0 0.005 clavicle_l,clavicle_r,upperarm_l,upperarm_r
 #   python ../blenderforge/hull_fill.py heroes_hd/SB_Hero_obrecht_HD.glb heroes_hd/SB_Hero_obrecht_HD.glb 1.0 0.0 clavicle_l,clavicle_r,upperarm_l,upperarm_r
 #   python ../blenderforge/arm_plates.py heroes_hd/SB_Hero_obrecht_HD_albedo.jpg heroes_hd/SB_Hero_obrecht_HD_albedo.jpg 0.22 0.004 3 ALBEDO_BEFORE_BAND_FILL.jpg
 #   python normal_fix.py --fix obrecht && python compress-textures.py heroes_hd
-# Pass 2 (real build 48929082354: the plates ran onto the shoulder cap as a pale straight-edged slab; L329). The pass-1 arm
+# Pass 2 (real build 48929082354: the plates ran onto the shoulder cap as a pale straight-edged slab; L331). The pass-1 arm
 # plates stay; only the cap gets its pre-plate paint back (six offline rounds of re-plating the arms never passed review):
 #   keep the shipped pass-1 albedo (50890aae) as PASS1.jpg; from the band-filled albedo (ALBEDO_BEFORE_PLATES.jpg) run
 #   python black_fill.py --dark 55 --regions shoulder --fix obrecht   (on a copy: CAP.jpg)

@@ -1654,7 +1654,7 @@ namespace Sigilbound.Client
                 if (v == null || v.Hero == null) { ShotLog($"clipcheck {id}: model did not load"); ShotLog($"SBTEAR-HERO {id} - BAD model did not load"); if (v) Destroy(v.gameObject); continue; }
                 yield return new WaitForSecondsRealtime(0.5f);
                 var m = v.Hero;
-                // A gown hero's walk is its gown walk (heroes never play Walk_Loop in battle; L328), so the tour row shows that.
+                // A gown hero's walk is its gown walk (heroes never play Walk_Loop in battle; L330), so the tour row shows that.
                 var gownWalk = AnimStyle.HdAliasesFor(id)["Run"] is string gw && gw.Contains("Gown") ? gw : null;
                 var clips = ClipTour.Clips(m.Style, HeroUlts.ClipFor(id)).Select(c => c == "Walk_Loop" && gownWalk != null ? gownWalk : c).Distinct().Where(m.Has).ToList();
                 ShotLog($"clipcheck {id}: {clips.Count} clips: {string.Join(" ", clips)}" + (shoot ? "" : " (measured, not shot)"));
@@ -1850,7 +1850,7 @@ namespace Sigilbound.Client
         }
 
         // Morwenna's dark oval on her right upper arm (real builds 48842626843 and 48857772484) shows what is behind the arm,
-        // yet the GLB, its LOD1 and every map are whole there (L328). One line per hero and side from the skinned mesh the game
+        // yet the GLB, its LOD1 and every map are whole there (L330). One line per hero and side from the skinned mesh the game
         // actually draws: triangles near each upper arm, how many are degenerate or face into the arm, the longest edge there,
         // and any null bone or bad weight. Juno is the control (a gown hero with no hole).
         static readonly string[] ArmProbe = { "morwenna", "juno", "obrecht", "vorgrim" };
@@ -1898,7 +1898,7 @@ namespace Sigilbound.Client
         // The whole skinned mesh, each triangle given to its nearest bone segment (bone to its first child): degenerate
         // triangles, triangles facing into that bone, and edges longer than half the upper arm. A weld or decimation that
         // collapsed vertices shows as degenerate or long-edge counts on one bone (Obrecht's back shoulder and Sword_Attack arm,
-        // Morwenna's right upper arm; L328). Lists the five worst bones for each count.
+        // Morwenna's right upper arm; L330). Lists the five worst bones for each count.
         static string WholeMesh(string id, string side, Transform root, Vector3[] vs, int[] tri)
         {
             var bones = root.GetComponentsInChildren<Transform>().Where(t => t.childCount > 0 && t != root && !t.name.StartsWith("socket_")).ToArray();
@@ -1926,7 +1926,7 @@ namespace Sigilbound.Client
             return $"SBMESH {id} {side} t={tri.Length / 3} arm={arm:0.000} degen={nd} [{Top(dg)}] inward={ni} [{Top(inw)}] long={nl} [{Top(lng)}]";
         }
 
-                // The skinning A/B for Morwenna's arm oval and Obrecht's shoulder shards (L328): the same pose shot again (1) with
+                // The skinning A/B for Morwenna's arm oval and Obrecht's shoulder shards (L330): the same pose shot again (1) with
         // skin weights forced to four bones and (2) as a CPU-baked static copy of the skinned mesh drawn by a plain
         // MeshRenderer with the same materials. Clean (2) with a holed (1) = the GPU skinning path; both holed = the mesh
         // or shader. SBSKIN logs the tier's skin weights and the most bone influences on any vertex near each upper arm.
@@ -1973,7 +1973,7 @@ namespace Sigilbound.Client
             }
             yield return null;
             yield return ShotCrop($"clip-{id}-{side}-{clip}-{k}-baked");
-            // the game's own posed mesh (L328): the baked copy written as OBJ in world space with the tour camera in its header,
+            // the game's own posed mesh (L330): the baked copy written as OBJ in world space with the tour camera in its header,
             // so the offline renderer draws exactly what the game drew (positions, normals, UVs, triangles; Unity's left-handed axes)
             if (id == "morwenna" || id == "obrecht")
                 foreach (var go in copies)
@@ -1991,7 +1991,7 @@ namespace Sigilbound.Client
                     File.WriteAllText(objPath, sb.ToString());
                     ShotLog($"SBOBJ {id} {side} {clip} {k} {Path.GetFileName(objPath)} v={bm.vertexCount} t={tri.Length / 3}");
                 }
-            // "-renormal" (L311): the same baked copy with its normals rebuilt from the triangles' winding. A hole this clears is
+            // "-renormal" (L313): the same baked copy with its normals rebuilt from the triangles' winding. A hole this clears is
             // vertex normals pointing against their triangles (lit from behind), which the face-shaded offline renders never showed.
             foreach (var go in copies) { var bm = go.GetComponent<MeshFilter>().sharedMesh; bm.RecalculateNormals(); bm.RecalculateTangents(); }
             yield return null;
@@ -2006,7 +2006,7 @@ namespace Sigilbound.Client
                 foreach (var mt in smr.sharedMaterials)
                     if (mt != null && mt.HasProperty("_BaseMap") && mt.GetTexture("_BaseMap") is Texture2D bt)
                         ShotLog($"SBTEX {id} {side} {mt.name} albedo={bt.name} {bt.width}x{bt.height} format={bt.format} mips={bt.mipmapCount} filter={bt.filterMode} aniso={bt.anisoLevel}");
-            // vertex colours (L328): the hero GLBs carry no COLOR_0 and SigilCharacterPainted reads none (no COLOR input), so this should
+            // vertex colours (L330): the hero GLBs carry no COLOR_0 and SigilCharacterPainted reads none (no COLOR input), so this should
             // say none; a count here means glTFast or a tool added colours, and their luminance near the arms says whether they are dark
             foreach (var smr in root.GetComponentsInChildren<SkinnedMeshRenderer>())
             {
@@ -2057,7 +2057,7 @@ namespace Sigilbound.Client
             m_Pose(v, clip, k); yield return null; m_Pose(v, clip, k);
             yield return ShotCrop($"clip-{id}-{side}-{clip}-{k}-mip0");
             foreach (var (t, bias) in texs) t.mipMapBias = bias;
-            // SBREND + "-solo" (L328): the black may sit on another renderer the game attaches at runtime (accessory, trim, rim or
+            // SBREND + "-solo" (L330): the black may sit on another renderer the game attaches at runtime (accessory, trim, rim or
             // hollow shell, LOD1). One line per renderer under the hero, then a shot with only the main body (the enabled skinned
             // renderer with the most vertices, LOD0) drawn; if -solo clears a hole, the SBREND line of what it hid names the culprit.
             var all = v.GetComponentsInChildren<Renderer>(true);
@@ -2081,7 +2081,7 @@ namespace Sigilbound.Client
             yield return ShotCrop($"clip-{id}-{side}-{clip}-{k}-solo");
             foreach (var (r, on) in soloKeep) r.enabled = on;
             foreach (var (g, _) in lgs) g.ForceLOD(-1);
-            // self-shadow split (L328): "-noshadow-recv" still casts but receives none; "-noshadow" neither casts nor receives.
+            // self-shadow split (L330): "-noshadow-recv" still casts but receives none; "-noshadow" neither casts nor receives.
             // A patch that clears with receive off is the hero's own shadow: fix bias / normal bias / its shadow settings, not the model.
             var sun = Arena.Sun; var urpA = UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline as UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset;
             ShotLog($"SBSHADOW {id} {side} sun={(sun != null ? sun.shadows.ToString() : "none")} bias={(sun != null ? sun.shadowBias : -1f):0.###} normalBias={(sun != null ? sun.shadowNormalBias : -1f):0.###} lightRes={(sun != null ? sun.shadowResolution.ToString() : "-")}"
