@@ -52,16 +52,27 @@ namespace Sigilbound.Client
             {
                 int ts = inner.height >= 40 && w >= 200 ? 16 : 14;
                 var st = new GUIStyle(Ui.Label(ts, null, FontStyle.Bold)) { wordWrap = true };
-                // The 16:9 column's card wrapped the title a word per line ("The / Ember / Orchard": run 49143386622): there the
-                // title drops its "The" and the line names only the count.
-                string head = title;
-                if (st.CalcHeight(new GUIContent(head), w) > 2.5f * ts)
+                // The 16:9 column's card wrapped a word or two per line ("The / Ember / Orchard", run 49143386622; then
+                // "Ember / Orchard" and "Secret path · / 0/100 Seeds", run 49153086943). There nothing wraps: each line is
+                // measured whole (the title shortens, then drops to 12, the standard's floor) and the block sits centred.
+                if (st.CalcHeight(new GUIContent(title), w) > 2.5f * ts)
                 {
-                    head = "✦ Ember Orchard";
-                    if (!o.built && !G.CanBuildMythical) sub = $"Secret path · {o.seeds}/{Game.SeedsToBuild} Seeds";
+                    float Wd(string s, int sz, FontStyle f) => Ui.Label(sz, null, f).CalcSize(new GUIContent(s)).x;
+                    string head = "✦ Ember Orchard"; int hs = Wd(head, ts, FontStyle.Bold) <= w ? ts : 12;
+                    var lines = new System.Collections.Generic.List<string>();
+                    if (o.built) { lines.Add($"{Hero(Game.MythicalId).ShortName} joined"); lines.Add($"{o.cleared}/{Game.OrchardStages} stages"); }
+                    else if (G.CanBuildMythical) { lines.Add("100 Seeds:"); lines.Add("awaken her!"); }
+                    else { lines.Add("Secret path"); lines.Add($"{o.seeds}/{Game.SeedsToBuild} Seeds"); }
+                    float lh = 18, block = hs + 8 + lines.Count * lh, top = inner.y + Mathf.Max(0, (inner.height - block) / 2);
+                    Ui.Text(new Rect(inner.x, top, inner.width, hs + 6), head, hs, OrchardEmber, FontStyle.Bold, TextAnchor.MiddleCenter);
+                    for (int i = 0; i < lines.Count; i++)
+                        Ui.Text(new Rect(inner.x, top + hs + 8 + i * lh, inner.width, lh), lines[i], 12, Palette.Text, FontStyle.Normal, TextAnchor.MiddleCenter);
+                    if (Ui.Button(r, "", Ui.Kind.Ghost)) Go(ScreenId.Orchard);
+                    return;
                 }
-                float th = Mathf.Min(inner.height - 16, st.CalcHeight(new GUIContent(head), w));
-                Ui.Text(new Rect(x, inner.y + 1, w, th), head, ts, OrchardEmber, FontStyle.Bold, TextAnchor.UpperLeft, true);
+                string head2 = title;
+                float th = Mathf.Min(inner.height - 16, st.CalcHeight(new GUIContent(head2), w));
+                Ui.Text(new Rect(x, inner.y + 1, w, th), head2, ts, OrchardEmber, FontStyle.Bold, TextAnchor.UpperLeft, true);
                 Ui.Text(new Rect(x, inner.y + 1 + th, w, inner.yMax - inner.y - 1 - th), sub, 12, Palette.Text, FontStyle.Normal, TextAnchor.UpperLeft, true);
             }
             if (Ui.Button(r, "", Ui.Kind.Ghost)) Go(ScreenId.Orchard);
