@@ -94,6 +94,8 @@ namespace Sigilbound.Core
             // Talvo's long dragon tail (the rig's tail_01..06 as Tail chain sb_30): the tail rests along the floor, so
             // the plain ground pushed its joints up into a bunch; FloorBand lays them flat on the floor as capes (L043), a 30-degree
             // swing limit and a stiffer pull keep a heavy tail from whipping, the thighs and calves push it off the legs
+            // Talvo coat skirt (hero-solids rebuild, 2026-12-13): two wrap-around panels on Cape-kind chains (overrides talvo.coat), near-real leg radii (19/16 cm stood a hem corner up out of the Roll tuck) and full gravity with a loose limit (gravity 0.1 + MaxAngle 24 held it open as a bell upside down), L335
+            ["talvo:cape"] = new SpringRig { Stiffness = 3.5f, Drag = 0.7f, Gravity = 1f, JointRadius = 0.025f, MaxAngle = 35f, Inflate = 0.03f, FloorBand = 0.05f, ThighR = 0.10f, CalfR = 0.09f, Inertia = 0.5f },
             ["talvo:tail"] = new SpringRig { Stiffness = 3.0f, Drag = 0.45f, Gravity = 0f, JointRadius = 0.04f, MaxAngle = 30f, FloorBand = 0.05f, Inertia = 0.5f },
             // Stiff capes (GEAR_PHYSICS.md 2): with gravity 0 a cape keeps the spine's lean and stands out like a board in the idle.
             // Upright-only gravity lets it hang while the hero stands and switches off in kneels, lunges, slumps and lying, where

@@ -399,7 +399,58 @@
   ],
   "batch": "gear-1",
   "verdict": "pending (gear physics batch 1: reviewer, then owner)",
-  "note": "the rig already has tail_01..06 (rig-time landmarks), which RigExtras only swayed on a timer, through the legs and the floor: physics_rig turns them into one Tail-kind chain sb_30 (hips, thighs, calves, ground)"
+  "note": "the rig already has tail_01..06 (rig-time landmarks), which RigExtras only swayed on a timer, through the legs and the floor: physics_rig turns them into one Tail-kind chain sb_30 (hips, thighs, calves, ground)",
+  "coat": {
+   "add": true,
+   "chains": [],
+   "note": "coat skirt (hero-solids 03be4936: two wrap-around panels, each its own mesh with a 7 mm lining; top 1.00 m, hem 0.60 m; 44 deg front gap, 34 deg back vent): each panel taken whole (whole: islands inside the box, never the trousers) and hung on 4 Cape-kind chains spread by angle round the hip (across: angle); both layers on the same chains",
+   "boxes": [
+    {
+     "kind": "cape",
+     "box": [
+      0.0,
+      0.22,
+      0.55,
+      1.03,
+      -0.1,
+      0.32
+     ],
+     "whole": true,
+     "across": "angle",
+     "anchor": "pelvis",
+     "k0": 20,
+     "K": 4,
+     "J": 3,
+     "top": 0.97,
+     "top_band": [
+      0.03,
+      0.12
+     ]
+    },
+    {
+     "kind": "cape",
+     "box": [
+      -0.36,
+      -0.02,
+      0.55,
+      1.03,
+      -0.18,
+      0.3
+     ],
+     "whole": true,
+     "across": "angle",
+     "anchor": "pelvis",
+     "k0": 24,
+     "K": 4,
+     "J": 3,
+     "top": 0.97,
+     "top_band": [
+      0.03,
+      0.12
+     ]
+    }
+   ]
+  }
  },
  "vorgrim": {
   "chains": [
