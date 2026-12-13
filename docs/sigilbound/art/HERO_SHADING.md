@@ -77,6 +77,10 @@ except what it already dropped (normal maps, metal reflection).
    - dark paint (all screens): near-black albedo is lifted toward linear 0.026 by a pure gain (at most x1.9, hue kept);
      dark pixels get a stronger element rim and a little more kicker, but only at true silhouette edges (`kDarkFloor`,
      `kDarkGainMax`, `kDarkLo`/`kDarkHi`, `kDarkRim`, `kDarkKick`; L241).
+     Not a fault (lead decision 2026-12-13): a thin pale element-coloured line along a cape edge is often the rim on dark
+     armour just behind it - Stormbearer's green Gale rim on his leg armour reads as a pale cyan cape edge (Run back,
+     Hit_Kneel front, Ult_Overhead back). Check with the rim switched off before treating it as a cloth fault; tinting
+     the rim by the cloth's hue was tried, missed it and tinted Aldric's black cape lilac (reverted).
    - edges (all screens): the rim normal leans on the body-capsule direction to stop facet speckle, but that direction
      lies sideways on any part held off the body axis (a club, a cloak train). Every edge term therefore takes its facing
      from the surface's own normal as well (`kEdgeTrue`), and the studio kicker lights a surface in its own colour
