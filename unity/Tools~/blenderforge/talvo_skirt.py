@@ -62,7 +62,9 @@ def panel(B, a0, a1, front_at_end):
         if k == 0: R[k] = radial_body(B, y - 0.02, y + 0.02, th) - 0.014; continue
         if k == 1: R[k] = radial_body(B, y - 0.015, y + 0.015, th) + 0.003; continue
         rb = radial_body(B, y - 0.10, y + 0.01, th)               # holds the body over the 10 cm below it (legs swing under)
-        t = (TOPS - y) / (TOPS - HEM); R[k] = rb + 0.004 + 0.042 * t ** 1.5
+        t = (TOPS - y) / (TOPS - HEM)
+        side = np.abs(np.cos(np.radians(th)))                      # 1 at the hips' sides, where the hands hang
+        R[k] = rb + 0.004 + 0.042 * t ** 1.5 * (1 - 0.85 * side ** 2)   # flare front and back, not into the hanging arms
     for k in range(NR): R[k] = smooth(R[k].copy(), 4)
     for k in range(2, NR): R[k] = np.maximum(R[k], R[k - 1])
     for c in range(R.shape[1]): R[2:, c] = smooth(R[1:, c].copy(), 2)[1:]

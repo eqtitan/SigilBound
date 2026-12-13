@@ -108,11 +108,11 @@ def paint(md_in, md_out):
         base = np.array([150.0, 156, 166])
         lum = 0.78 + 0.22 * np.exp(-((U - 0.62) / 0.05) ** 2) + 0.28 * np.exp(-((U - 0.95) / 0.05) ** 2) - 0.12 * (U < 0.08)
         lum = lum * (1 + 0.04 * rng.normal(size=U.shape))
-        hot = np.clip((U - 0.58) / 0.42, 0, 1)[..., None] * 0.85              # the cutting edge glows hot in the albedo too
+        hot = np.clip((U - 0.62) / 0.38, 0, 1)[..., None] * 0.6              # the cutting edge glows hot in the albedo too
         return base[None, None] * lum[..., None] * (1 - hot) + np.array([255.0, 130, 40]) * hot
     def glow(w, h):
         u = (np.arange(w) + 0.5) / w; v = (np.arange(h) + 0.5) / h; U, Vv = np.meshgrid(u, v)
-        e = np.clip((U - 0.45) / 0.50, 0, 1) * (0.7 + 0.3 * np.clip(Vv * 1.3, 0, 1))   # the whole edge bevel burns, hottest at the edge and tip
+        e = 0.7 * np.clip((U - 0.55) / 0.45, 0, 1) ** 1.3 * (0.6 + 0.4 * np.clip(Vv * 1.3, 0, 1))   # modest: under the element rim, no bloom   # the whole edge bevel burns, hottest at the edge and tip
         flick = 0.85 + 0.15 * np.sin(Vv * 40 + rng.uniform(0, 6)) ; e = e * flick
         col = np.array([255.0, 120, 28]) * e[..., None] + np.array([255.0, 210, 120]) * (e[..., None] ** 3) * 0.5
         return col
