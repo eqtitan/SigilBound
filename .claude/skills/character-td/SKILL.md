@@ -41,6 +41,7 @@ result, an owner preference) to the sections below with the date and branch. Kee
 | Dark, metallic, sparkling hero | game render / maskproof | no _glow and no _mat map -> default white mask (L023) | neutral mask in HeroModels (shipped on fix/ctd-roster-3) |
 | Metal reads as cloth | close-ups of blades/rims | mask metal 0 everywhere | hd_materials.py _mat maps + shader metal reflection |
 | Specks floating off i3d meshes | component scan (comps.py), gallery close-up | TRELLIS islands | mesh_fix.py islands (check each: some pieces are intentional) - but first rule out L023 |
+| Wire loops / white dashes on plates, plate see-through from outside | facing share (face normals vs bone axis), solid_check see% | one-sided kit plates built inside-out: player sees insides and bare zero-width rims (L246) | sheet_solidify.py --flip + THICK, then re-bake AO from the flipped-only mesh |
 | Holes from behind | rimsim.py (back faces) | inside-out patches, thin shells | winding fix tried, rejected (exposes unpainted insides); open |
 | Mirrored mesh (prop in the wrong hand) | front grid of the prep render | generator mirrored the image | flip x and recentre before rigging (rend.py "mirror", "shift") |
 | Body under the floor when lying (brute, deep back) | lowest trunk collider per frame; floor drawn in the sweep | clips place hips for a reference-girth body | RigProfile.GroundClamp (L046) |
@@ -70,6 +71,7 @@ result, an owner preference) to the sections below with the date and branch. Kee
 - `mesh_fix.py SRC DST [--orient] [--no-islands]` - remove small loose pieces; winding fix is opt-in (rejected).
 - `hd_materials.py DIR [ids]` - `_mat.png` metal/smoothness for steel/gold prop texels + kit helms/crowns (hair-coloured skipped) + `index_mat.txt`.
 - `spring_rig.py SRC DST HERO` - pilot skirt ring + leg re-skin (Jasper). New chains: `physics_classify.py` + `physics_rig.py` (run LAST: compress-hd prunes tips; after a kit rebuild re-run `physics_rig.py` on the rebuilt GLB, L039).
+- `sheet_solidify.py SRC DST BONES_REGEX THICK [MIN_FACES] [--flip]` - turn one-sided sheet pieces outward and give them a rolled edge (keeps joints/weights/UVs); re-bake AO after (L246).
 - `shield_slide.py SRC DST MAX`, `face_lock.py face_lock.json SRC DST [ids]` (faces branch), `hg_seat.py SRC DST HERO` (headgear, superseded by the kit rebuild).
 - Kit rebuild of a hero (headgear pass 2): `ubc.py` (SB_HEADDUMP=DIR dumps labelled head triangles, SB_HEADONLY=1 stops after the head pass, 2-5 s) then
   scratchpad `ctd2/post.sh OUT STAGE ids` = compress-hd + compress-textures + the in-place patches the shipped kit GLBs carry
@@ -187,3 +189,4 @@ result, an owner preference) to the sections below with the date and branch. Kee
 - 2026-12-04 aaa/holt-mantle (PR #99): a fur mantle fused into a TRELLIS body tore into shards in Sword_Attack in two real builds after passing offline review. Five weight rules (one smooth field, extending it down the back, grading to spine_02, dropping the clavicle share, Laplacian smoothing) only moved the tear, and some tore in idle: stop after the first one that just moves it. Fix: body regenerated without the mantle (nano-banana edit of the body image), mantle generated alone as a ring, accessory_attach `mantle` socket (rigid spine_03; size it from the shoulder cross-section, or it hides inside the body). Re-read face_rig.json landmarks after any new head (the old ones blinked the muzzle). Offline frames from rdump are dark: brighten x2 before judging. L185.
 - 2026-12-04 aaa/bare-scalp-check: scalp_check.py (roster bare-scalp audit; skin mesh + skin colour - hair colour on kit, colour on i3d; covered face -> design skin); 94 flagged, 57 real = the kit hair shell ending high (L197).
 - 2026-12-05 fix/rerigs-lune-wenna-holt (#167): from #80/#82 only Holt's ground clamp ships; Wenna's re-rig failed its real-build review (shards), Lune's passed only as interim and waits for remodel R1b (L211).
+- 2026-12-13 art/hero-shading-upgrade: Aurelia's pauldron 'wire loops' were inside-out one-sided lames; flipped + 7 mm rolled edge + AO re-bake (sheet_solidify.py, L246); solid_check worst 4.92% -> 0.38%.
