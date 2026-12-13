@@ -28,6 +28,8 @@ node tex_fix.mjs "$W/final/$H.glb" "$A" "$A" "$P/morw_tex_fix.json" | tail -1
 node compress-hd.mjs "$W/final" | tail -1
 # the crown gets its own bone, so it can tip flat on the floor when she falls (Core/Rig/FallPose.cs has the numbers this prints)
 "$PY" "$HERE/own_bone.py" -- "$W/final/$H.glb" Head crown | grep "^\[own_bone\]"
+# the right shoulder feathers come down over the arm top: no open V there when her arm drops (morw_notch.py, L330)
+"$SPY" "$HERE/morw_notch.py" "$W/final/$H.glb" "$W/final/$H.glb" "$A"
 node solid_check.mjs "$W/final/$H.glb" | cut -c1-80
 node tear_check.mjs "$W/final/$H.glb" | grep TEAR || true
 echo "built $W/final/$H.glb"
