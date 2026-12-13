@@ -3414,3 +3414,19 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: before repainting a straight-edged patch, check whether its edge is a UV chip border; if it is, even out the chip tones and don't paint new structure. Before repainting a lining, sample every map at the inner layer's UVs and check its normals; if all are dark and right, the colour is coming from the shader. Keep a tone fix off a region another fix just restored.
 - Related: L331, L332, L298
 - Evidence: unity/Tools~/blenderforge/tone_even.py; real build 49147488201 (obrecht back Interact 2-3, front Ult_Whirlwind 2; stormbearer back Run 0/5); unity/Assets/Sigilbound/Client/Shaders/SigilCharacterPainted.shader rim lines
+
+## L334 - A coat fused to the legs hid three faults, and the leg meshes were off their bones
+- Status: solved
+- Systems: hero-models, tooling, rig-runtime
+- Symptom: Talvo (Epic, owner answer "Rebuild by hand", no paid generation). His coat skirt was one-sided sheets fused into the thighs, and its back panels were weighted to the tail. His "sabre" was a flat dark strip from the wrist plus a 1 m orange flame lump. The legs were closed tubes only below 0.77 m.
+- Cause: the generator's soup put cloth, legs and props in one surface. The old coat hid three more faults that showed once it was cut out: (1) the tail tube was open on top from the root to half way down sb_30_1; (2) the strip was fused into the wrist and the front of the fist, leaving two 12-edge holes when cut; (3) the leg meshes sit off their bones (left leg about 7 cm inboard of thigh_l, right about 5 cm outboard of thigh_r). Trousers lofted on the bone axes reached the centre plane down to the knee and shared crotch weights there, so tear_check measured 1,237 cm2 torn. Copying the old thigh's texels onto the new trousers also brought the old coat hem's gold onto the knee.
+- Fix: built in numpy on the shipped GLB by build_talvo.sh with five steps (talvo_coat, talvo_skirt, talvo_sabre, talvo_tail, gold_trim):
+  - trousers lofted on each leg mesh's own measured centre line, with the crotch plane half way between the legs; crotch weights blend toward pelvis 0.4 and each thigh 0.3, only above 0.74 m; lids at the waist and at the sleeve foot inside the calf; their own seamless cloth tile;
+  - the coat skirt as two closed panels (outer, lining, hem, edge and top strips);
+  - a steel sabre in the kit grip frame, plus domed caps on the cut loops at the wrist and fist;
+  - a tail-root tube 3 mm inside the old surface with one weight set per ring;
+  - the talvo line in TwoSided.txt for the shipped one-sided tail fins.
+  Result: see-through pixels down 25-80% in every clip vs shipped; torn area 142 cm2 (shipped 118); no sabre vertex inside the head in 168 frames. The open-edge line rose to 884 cm, all of it covered cut edges, after the frames were looked at.
+- Prevention: before cutting cloth off an image-to-3D hero, slice the parts it touches (tail, wrists, legs) and check that each is closed without the cloth. Centre new limb geometry on the limb mesh, not the bone. Give new cloth its own tile; copying neighbour texels carries trim. Measure tear_check by part (pose with tour_poses.mjs, edge ratio over 3x) before reading its total. Rewrite only the hero's own line in tear_baseline.txt by hand: --write-baseline also moves other heroes' comments.
+- Related: L333, L039, L008, L035
+- Evidence: unity/Tools~/blenderforge/build_talvo.sh, talvo_coat.py, talvo_skirt.py, talvo_sabre.py, talvo_tail.py, gold_trim.py, glb_io.py set_geometry; docs/sigilbound/art/tear_baseline.txt talvo line; unity/Assets/Resources/TwoSided.txt

@@ -10,3 +10,5 @@ seraphine
 # ulfgar (2026-12-05): his generated cape is single-layer cloth on spring chains (hero-remodel-b, #213); specks where its inner
 # side showed through in the six-Legendary trim check
 ulfgar
+# Talvo: his tail fins are single sheets; the rebuilt coat skirt (back vent for the tail) no longer hides them (L334)
+talvo
