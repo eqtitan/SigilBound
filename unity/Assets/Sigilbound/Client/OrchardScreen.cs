@@ -58,13 +58,19 @@ namespace Sigilbound.Client
                 if (st.CalcHeight(new GUIContent(title), w) > 2.5f * ts)
                 {
                     float Wd(string s, int sz, FontStyle f) => Ui.Label(sz, null, f).CalcSize(new GUIContent(s)).x;
-                    string head = "✦ Ember Orchard"; int hs = Wd(head, ts, FontStyle.Bold) <= w ? ts : 12;
+                    // CalcSize under-reads the slanted bold and the ✦ fallback glyph: "✦ Ember Orchard" measured as fitting
+                    // still ran into the red rim on both 16:9 cards (run 49163848349). So each try keeps a margin, and the
+                    // ✦ goes before the size drops below the floor; the shortest form is the last resort.
+                    bool Fits(string s, int sz) => Wd(s, sz, FontStyle.Bold) * 1.12f + 8 <= w;
+                    string head = "Orchard"; int hs = 12;
+                    foreach (var (s, sz) in new[] { ("✦ Ember Orchard", ts), ("✦ Ember Orchard", 12), ("Ember Orchard", ts), ("Ember Orchard", 12), ("✦ Orchard", 12) })
+                        if (Fits(s, sz)) { head = s; hs = sz; break; }
                     var lines = new System.Collections.Generic.List<string>();
                     if (o.built) { lines.Add($"{Hero(Game.MythicalId).ShortName} joined"); lines.Add($"{o.cleared}/{Game.OrchardStages} stages"); }
                     else if (G.CanBuildMythical) { lines.Add("100 Seeds:"); lines.Add("awaken her!"); }
                     else { lines.Add("Secret path"); lines.Add($"{o.seeds}/{Game.SeedsToBuild} Seeds"); }
                     float lh = 18, block = hs + 8 + lines.Count * lh, top = inner.y + Mathf.Max(0, (inner.height - block) / 2);
-                    Ui.Text(new Rect(inner.x, top, inner.width, hs + 6), head, hs, OrchardEmber, FontStyle.Bold, TextAnchor.MiddleCenter);
+                    Ui.Text(new Rect(x, top, w, hs + 6), head, hs, OrchardEmber, FontStyle.Bold, TextAnchor.MiddleCenter);
                     for (int i = 0; i < lines.Count; i++)
                         Ui.Text(new Rect(inner.x, top + hs + 8 + i * lh, inner.width, lh), lines[i], 12, Palette.Text, FontStyle.Normal, TextAnchor.MiddleCenter);
                     if (Ui.Button(r, "", Ui.Kind.Ghost)) Go(ScreenId.Orchard);
