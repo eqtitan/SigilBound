@@ -39,15 +39,29 @@ namespace Sigilbound.Client
             if (inner.height < 30)
             {
                 string brief = o.built ? $"{o.cleared}/{Game.OrchardStages} stages" : G.CanBuildMythical ? "Awaken her!" : $"{o.seeds}/{Game.SeedsToBuild} Seeds";
-                Ui.Text(new Rect(x, inner.y, w, inner.height), title, 12, OrchardEmber, FontStyle.Bold, TextAnchor.MiddleLeft);
+                // Measured, never overlapped (the tablet's 250-unit card drew the title into "0/100 Seeds": run 49143386622):
+                // a shorter title first, then the count alone; the type stays at 12 (the standard's floor).
+                string head = title;
+                float Wd(string s, FontStyle f) => Ui.Label(12, null, f).CalcSize(new GUIContent(s)).x;
+                if (Wd(head, FontStyle.Bold) + 10 + Wd(brief, FontStyle.Normal) > w) head = "✦ Ember Orchard";
+                if (Wd(head, FontStyle.Bold) + 10 + Wd(brief, FontStyle.Normal) > w && !o.built && !G.CanBuildMythical) brief = $"{o.seeds}/{Game.SeedsToBuild}";
+                Ui.Text(new Rect(x, inner.y, w, inner.height), head, 12, OrchardEmber, FontStyle.Bold, TextAnchor.MiddleLeft);
                 Ui.Text(new Rect(x, inner.y, w, inner.height), brief, 12, Palette.Text, FontStyle.Normal, TextAnchor.MiddleRight);
             }
             else
             {
                 int ts = inner.height >= 40 && w >= 200 ? 16 : 14;
                 var st = new GUIStyle(Ui.Label(ts, null, FontStyle.Bold)) { wordWrap = true };
-                float th = Mathf.Min(inner.height - 16, st.CalcHeight(new GUIContent(title), w));
-                Ui.Text(new Rect(x, inner.y + 1, w, th), title, ts, OrchardEmber, FontStyle.Bold, TextAnchor.UpperLeft, true);
+                // The 16:9 column's card wrapped the title a word per line ("The / Ember / Orchard": run 49143386622): there the
+                // title drops its "The" and the line names only the count.
+                string head = title;
+                if (st.CalcHeight(new GUIContent(head), w) > 2.5f * ts)
+                {
+                    head = "✦ Ember Orchard";
+                    if (!o.built && !G.CanBuildMythical) sub = $"Secret path · {o.seeds}/{Game.SeedsToBuild} Seeds";
+                }
+                float th = Mathf.Min(inner.height - 16, st.CalcHeight(new GUIContent(head), w));
+                Ui.Text(new Rect(x, inner.y + 1, w, th), head, ts, OrchardEmber, FontStyle.Bold, TextAnchor.UpperLeft, true);
                 Ui.Text(new Rect(x, inner.y + 1 + th, w, inner.yMax - inner.y - 1 - th), sub, 12, Palette.Text, FontStyle.Normal, TextAnchor.UpperLeft, true);
             }
             if (Ui.Button(r, "", Ui.Kind.Ghost)) Go(ScreenId.Orchard);

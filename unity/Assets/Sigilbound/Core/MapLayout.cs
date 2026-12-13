@@ -260,9 +260,11 @@ namespace Sigilbound.Core
             // A name at another medallion's height, just to its side, reads as that one's whatever the gaps say ("Saltmarsh Reaches"
             // beside 2 and "The Drowned Mill" beside 1 on the tablet, run 48934372537).
             double side = Beside(c, i, medals);
-            return side < BesideGap ? Math.Min(sc, side - BesideGap) : sc;
+            bool snug = !level && own <= SnugGap - 1 && c.X <= medals[i].CenterX && c.XMax >= medals[i].CenterX;
+            float far = level || snug ? BesideGap : BesideFar;
+            return side < far ? Math.Min(sc, side - far) : sc;
         }
-        public const float BesideGap = 28;
+        public const float BesideGap = 28, BesideFar = 58, SnugGap = 8;   // level with another: 28 beside its own medallion, 58 over or under it
         public const float TightBeside = 17;   // the words' gap: the pill (12 padding a side on phones) then nearly touches the circle
         // Whether a name (its words) reads as its own medallion's, by the rules the layout test holds every label to: no other
         // medallion nearer; within 8 more only when it sits under or over its own, covering its centre; under or over, its
@@ -280,6 +282,10 @@ namespace Sigilbound.Core
             // own medallion's circle (TightBeside), which reads as its own whatever its length. Stacked with another name it
             // doesn't: "Stormcrown Heights" left of 7, under "The Glass Wastes", read as 6's (offline review; the test checks stacks).
             if (!tight && !MiddleOk(c, i, medals)) return false;
+            // Over or under its own, it may not sit level with another medallion anywhere near: "Hollow Deep" over 8, level with 5
+            // and 35 to its right, read as 5's; "The Drowned Mill" under 2, level with 6's pips, as 6's (review of run 49143386622).
+            // Snug over or under it (words within SnugGap, covering its centre) it still reads as its own.
+            if (!level && !(covers && own <= SnugGap - 1) && Beside(c, i, medals) < BesideFar + 2) return false;
             return Beside(c, i, medals) >= BesideGap + 1;   // a unit to spare over the test's line
         }
         // Reads, and a name beside its medallion is not stacked with another name: stacked, the pair reads as one medallion's
@@ -295,13 +301,15 @@ namespace Sigilbound.Core
             for (int j = 0; j < res.Length; j++) if (j != i && Stacked(pill, res[j].Label)) return false;
             return true;
         }
-        // Its middle nearer its own centre than any other's (by 1 beside it, by 5 under or over it).
+        // Its middle nearer its own centre than any other's: by 1 beside it; under or over it, the other's 20% farther (and 2 to
+        // spare). By 5 alone, "Saltmarsh Reaches" under 4 and slid right (64 from 4, 71 from 6) read as 6's (review of run 49143386622).
+        public const float MiddleRatio = 1.2f;
         static bool MiddleOk(Box c, int i, IList<Box> medals)
         {
             var mi = medals[i]; bool level = c.Y < mi.YMax && c.YMax > mi.Y;
             double Mid(Box m) { double dx = c.CenterX - m.CenterX, dy = c.Y + c.H / 2 - (m.Y + (m.H - 10) / 2); return Math.Sqrt(dx * dx + dy * dy); }
             double mine = Mid(mi);
-            for (int j = 0; j < medals.Count; j++) if (j != i && Mid(medals[j]) < mine + (level ? 1 : 5)) return false;
+            for (int j = 0; j < medals.Count; j++) if (j != i && Mid(medals[j]) < (level ? mine + 1 : mine * MiddleRatio + 2)) return false;
             return true;
         }
         public static bool Tight(Box c, Box mi, float within = TightBeside) =>
