@@ -1,11 +1,12 @@
 """Shift the colour of chosen pieces of a shipped HD hero's albedo (value, saturation, hue), e.g. to separate a cape
-from armour of the same colour (L247: Aurelia's yellow cape merged with her new gold armour from behind; a pale
-champagne cape, value x1.06, saturation x0.6, hue +2, colour smoothed over 12 px, keeps her yellow look and the portrait's cream/gold palette).
+from armour of the same colour (L247: Aurelia's yellow cape merged with her new gold armour from behind; a golden
+cream cape, value x1.0, saturation x0.8, hue +2, colour smoothed over 12 px (x1.06/x0.6 looked right in the preview but
+near-white in the real build: judge pale cloth on real-build frames), keeps her yellow look and the portrait's cream/gold palette).
 
 Pieces are position-welded islands: --piece BONE_REGEX:MINFACES:MAXFACES (any number). The UV coverage is grown 2 px
 so the island edges and mip padding follow. Writes JPEG q82 with the sb-tex-v1 marker.
 
-usage: py cloth_tone.py HERO.glb ALBEDO_IN ALBEDO_OUT --piece "^spine_03$:2000:3000" [--v 1.06] [--s 0.6] [--h 2] [--chroma-blur 12]
+usage: py cloth_tone.py HERO.glb ALBEDO_IN ALBEDO_OUT --piece "^spine_03$:2000:3000" [--v 1.0] [--s 0.8] [--h 2] [--chroma-blur 12]
 """
 import argparse, re, numpy as np
 from PIL import Image, ImageDraw, ImageFilter
