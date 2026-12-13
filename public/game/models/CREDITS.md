@@ -100,6 +100,11 @@ held item as its own image, turned into meshes with fal.ai `fal-ai/trellis` (MIT
 unity/Tools~/artgen/sources/<id>.
 Holt Ironpot (2026-12-04) the same way: a body without his fur mantle, the mantle, his cauldron and his ladle each their own
 image and mesh (fal.ai `fal-ai/nano-banana`, the portrait concept as reference; fal.ai `fal-ai/trellis`); same terms.
+Vorgrim Ashscale's cape (2026-12-13): the cape alone as an image made with fal.ai `fal-ai/nano-banana` (Google Gemini image
+model, his concept sheet as the reference; prompt and cut-out in `unity/Tools~/artgen/sources/vorgrim/`); the mesh is a sheet
+cut to that image's outline (`unity/Tools~/blenderforge/cape_sheet.py`) and the image is its texture
+(`unity/Tools~/models/cape_swap.mjs`); same terms. A `fal-ai/trellis` mesh of it was made and not used. The model is the
+project's own art.
 
 Remodels 2026-11-28: Wystan Quillmere (tunic robe) and Vorgrim Ashscale (half-cloak) from new front images made
 with Google Gemini (owner-approved prompts) and turned into meshes with fal.ai `fal-ai/trellis` (MIT model), same terms.

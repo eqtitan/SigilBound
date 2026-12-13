@@ -4,7 +4,7 @@ for the kinds the hero's overrides enable. Chains are nodes sb_<k>_<i> (last nod
 (Core/Physics/ColliderSet.cs ChainKinds: 20-29 cape, 30-34 tail, 40-49 hair, 55-69 flap; skirts 0-19 come from the
 pilot's spring_rig.py ring). Runtime: Client/SpringBones.cs with the hero's body collider set.
 
-    python3 physics_rig.py SRC.glb DST.glb HERO [--overrides Tools~/models/physics/overrides.json]
+    python3 physics_rig.py SRC.glb DST.glb HERO [--overrides Tools~/models/physics/overrides.json] [--part KEY]
 
 Rules every chain obeys (tests check them on the shipped files): >= 2 bones + a tip, <= MaxJointsPerHero joints per
 hero, <= 255 skin joints, every chain joint at rest outside the colliders its kind collides with (by the kind's joint
@@ -18,6 +18,7 @@ import glb_io as glbio
 from glb_io import write_acc, save
 import physics_classify as pc
 
+OVDIR = ["."]  # folder of the overrides file (mask files sit next to it)
 MAX_JOINTS = 48  # ChainKinds.MaxJointsPerHero
 INFLATE = {"cape": 0.045}  # ChainKinds.Defaults Inflate
 JOINT_R = {"banner": 0.02, "cape": 0.025, "tail": 0.04, "hair": 0.02, "flap": 0.02, "chain": 0.02, "skirt": 0.03, "ear": 0.015, "wing": 0.03}  # ChainKinds.Defaults
@@ -35,7 +36,8 @@ class Builder:
     def __init__(self, src, hid):
         self.hid = hid
         self.body = b = pc.Body(src)
-        if any(n.startswith("sb_") for n in b.names): raise SystemExit("already has spring chains")
+        self.ovdir = OVDIR[0]
+        self.add = False   # set by main() from the entry's "add": build on a GLB that already has other chains
         self.R, _ = pc.measure(b)
         self.parts, self.rigid, self.caps = pc.classify(b, self.R)
         self.j, binb = glbio.load(src); self.bin = bytearray(binb)
@@ -295,6 +297,74 @@ class Builder:
                                 dropped=int(m.sum() - sel.sum()), pts=[[round(float(c), 3) for c in p] for p in pts]))
         return J
 
+    def outer_sheet(self, e):
+        """A cloak fused over an image-to-3D body (Vorgrim's cape, 2026-12-13): the triangles inside the box (by centroid; corners
+        not led by an `skip` bone prefix) that are the OUTERMOST layer seen from behind (a ray from the centroid toward -z meets
+        no other triangle but the skipped parts: the tail curls behind the hem), cleaned by a welded-neighbour vote, plus the cape's inside face (a triangle whose nearest triangle
+        behind is one of those, within `thick` m). Returns the vertex mask. The box "layer" rule took the backs of the legs and
+        the tail wherever they were the outermost layer; a sheet that hangs behind a closed body is outermost only on itself."""
+        x0, x1, y0, y1, z0, z1 = e["box"]; P = self.P; F = self.h.F; nt = len(F)
+        A, B, C = P[F[:, 0]], P[F[:, 1]], P[F[:, 2]]; cen = (A + B + C) / 3
+        skip = tuple(e.get("skip", ["sb_", "hand", "lowerarm", "calf", "foot", "ball", "Head", "neck"]))
+        bad = np.array([any(str(d).startswith(skip) for d in self.body.dom[f]) for f in F])
+        inb = (cen[:, 0] >= x0) & (cen[:, 0] <= x1) & (cen[:, 1] >= y0) & (cen[:, 1] <= y1) & (cen[:, 2] >= z0) & (cen[:, 2] <= z1) & ~bad
+        G = 0.05; lo = np.floor(np.minimum(np.minimum(A, B), C)[:, :2] / G).astype(int); hi = np.floor(np.maximum(np.maximum(A, B), C)[:, :2] / G).astype(int)
+        grid = {}
+        for t in np.nonzero(~bad)[0]:   # the tail, hands and legs are not layers of the cloak: they never hide it
+            for gx in range(lo[t, 0], hi[t, 0] + 1):
+                for gy in range(lo[t, 1], hi[t, 1] + 1): grid.setdefault((gx, gy), []).append(t)
+        def behind(t):   # nearest triangle behind t's centroid along -z: (id, gap) or (-1, inf)
+            o = cen[t]; c = grid.get((int(np.floor(o[0] / G)), int(np.floor(o[1] / G))), [])
+            c = np.array([q for q in c if q != t], int)
+            if len(c) == 0: return -1, np.inf
+            a, b_, cc = A[c], B[c], C[c]
+            d = (b_[:, 0] - a[:, 0]) * (cc[:, 1] - a[:, 1]) - (cc[:, 0] - a[:, 0]) * (b_[:, 1] - a[:, 1]); ok = np.abs(d) > 1e-12; d = np.where(ok, d, 1)
+            l1 = ((b_[:, 0] - o[0]) * (cc[:, 1] - o[1]) - (cc[:, 0] - o[0]) * (b_[:, 1] - o[1])) / d
+            l2 = ((cc[:, 0] - o[0]) * (a[:, 1] - o[1]) - (a[:, 0] - o[0]) * (cc[:, 1] - o[1])) / d; l3 = 1 - l1 - l2
+            z = l1 * a[:, 2] + l2 * b_[:, 2] + l3 * cc[:, 2]
+            hit = ok & (l1 >= 0) & (l2 >= 0) & (l3 >= 0) & (z < o[2] - 0.002)
+            if not hit.any(): return -1, np.inf
+            k = np.argmax(np.where(hit, z, -9)); return int(c[k]), float(o[2] - z[k])
+        sel = np.zeros(nt, np.int8); info = {}
+        for t in np.nonzero(inb)[0]:
+            info[t] = behind(t)
+            if info[t][0] < 0: sel[t] = 1
+        # welded-neighbour vote (3 passes): faces sharing a welded corner
+        wid = self.body.wid; Fw = wid[F]; byv = {}
+        for t in np.nonzero(inb)[0]:
+            for v in Fw[t]: byv.setdefault(int(v), []).append(int(t))
+        for _ in range(3):
+            nx = sel.copy()
+            for t in np.nonzero(inb)[0]:
+                nb = {q for v in Fw[t] for q in byv[int(v)] if q != t}
+                if not nb: continue
+                f = sum(1 for q in nb if sel[q]) / len(nb)
+                if f > 0.6: nx[t] = 1
+                elif f < 0.25: nx[t] = 0
+            sel = nx
+        th = e.get("thick", 0.05)
+        for _ in range(2):
+            for t in np.nonzero(inb)[0]:
+                if sel[t]: continue
+                q, g = info[t]
+                if q >= 0 and sel[q] and g < th: sel[t] = 2
+        # one sheet: small gaps inside it join it (a face most of whose welded neighbours are cape), then every piece of
+        # the selection smaller than `min_piece` of the largest is dropped (loose bits on the chains were flung clear of the
+        # body as shards in the roll and the falls, reviewer 2026-12-13)
+        for _ in range(2):
+            for t in np.nonzero(inb & (sel == 0))[0]:
+                nb = {q for v in Fw[t] for q in byv[int(v)] if q != t}
+                if nb and sum(1 for q in nb if sel[q]) / len(nb) > 0.5: sel[t] = 1
+        idx = np.nonzero(sel > 0)[0]
+        if len(idx):
+            lab = glbio.components(F[idx], wid); ids, cnt = np.unique(lab, return_counts=True)
+            small = set(ids[cnt < e.get("min_piece", 0.05) * cnt.max()].tolist())
+            for t, l in zip(idx, lab):
+                if int(l) in small: sel[t] = 0
+        m = np.zeros(len(P), bool); m[F[sel > 0].ravel()] = True
+        self.report.append(dict(kind="outer", faces=int((sel > 0).sum()), inside=int((sel == 2).sum())))
+        return m
+
     def boxes(self, ov):
         """Explicit parts for fused image-to-3D meshes, where the classifier only gives hints (L040): each entry names a
         kind, a box in glTF space [x0, x1, y0, y1, z0, z1] (y up, +z front), the anchor bone, the first chain number k0,
@@ -304,6 +374,10 @@ class Builder:
             if e.get("mode") == "tube": total += self.tube(e); continue
             x0, x1, y0, y1, z0, z1 = e["box"]; P = self.P
             m = (P[:, 0] >= x0) & (P[:, 0] <= x1) & (P[:, 1] >= y0) & (P[:, 1] <= y1) & (P[:, 2] >= z0) & (P[:, 2] <= z1)
+            if e.get("outer"): m = self.outer_sheet(e)
+            if e.get("mask"):
+                # the part's vertices listed in a JSON file next to the overrides (Vorgrim's cape, from a part-split of his mesh: 2026-12-13)
+                mm = np.zeros(len(P), bool); mm[json.load(open(os.path.join(self.ovdir, e["mask"])))] = True; m = (m & mm) if e.get("outer") else mm   # with "outer": the outer sheet inside the listed part
             if e.get("dom"): m &= np.isin(self.body.dom, e["dom"])
             if e.get("layer"):
                 # only the outer layer seen along z (a tabard panel over the legs): vertices within "layer" of the
@@ -408,9 +482,13 @@ def main():
     src, dst, hid = a[:3]
     here = os.path.dirname(os.path.abspath(__file__))
     ovp = a[a.index("--overrides") + 1] if "--overrides" in a else os.path.join(here, "..", "models", "physics", "overrides.json")
-    ov = load_overrides(ovp).get(hid)
+    ov = load_overrides(ovp).get(hid); OVDIR[0] = os.path.dirname(os.path.abspath(ovp))
+    # --part KEY: a later pass on an already rigged hero, its entry nested in the hero's (Vorgrim's split cape: "vorgrim": {"cape": {...}})
+    if ov and "--part" in a: ov = ov.get(a[a.index("--part") + 1])
     if not ov: raise SystemExit(f"{hid}: no physics overrides entry (classify first, then enable kinds)")
-    bd = Builder(src, hid); n = bd.build(ov); bd.save(dst)
+    bd = Builder(src, hid)
+    if any(n.startswith("sb_") for n in bd.body.names) and not ov.get("add"): raise SystemExit("already has spring chains")
+    n = bd.build(ov); bd.save(dst)
     print(json.dumps(dict(hero=hid, joints=n, chains=bd.report)))
 
 
