@@ -17,4 +17,7 @@ O="$(wp "$2")"; mkdir -p "$O/w"; H=SB_Hero_talvo_HD
 "$SPY" "$HERE/talvo_tail.py" "$O/w/t3.glb" "$O/w/t4.glb"
 "$SPY" "$HERE/talvo_finish.py" "$O/w/t4.glb" "$O/$H.glb"
 "$SPY" "$HERE/gold_trim.py" "$O/$H.glb" "$O/${H}_albedo.jpg" "$O/${H}_albedo.jpg" 0.5
+# colours to the card (lead review of build 49169900581): scales lifted to orange-gold, coat warmed to black, trim pulled further
+"$SPY" "$HERE/talvo_colour.py" "$O/${H}_albedo.jpg" "$O/${H}_albedo.jpg"
+"$SPY" "$HERE/gold_trim.py" "$O/$H.glb" "$O/${H}_albedo.jpg" "$O/${H}_albedo.jpg" 0.8
 echo "built $O/$H.glb (then: copy the GLB and maps to heroes_hd, python compress-textures.py heroes_hd)"
