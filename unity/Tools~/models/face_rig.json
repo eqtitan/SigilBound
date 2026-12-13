@@ -11,5 +11,6 @@
   "maelis": { "none": "shark head: the face is a fin and a jaw, not a human face; needs its own jaw rig" },
   "brega": { "none": "closed bucket helm (remodel 2026-12-03): only a visor slit" },
   "barley": { "eyes": [[-0.044, 1.716], [0.039, 1.715]], "eye": [0.019, 0.01], "mouth": [-0.004, 1.647], "mouthW": 0.055, "chin": 1.576 },
-  "ashmira": { "eyes": [[-0.035, 1.695], [0.0325, 1.695]], "eye": [0.02, 0.01], "mouth": [0.0, 1.636], "mouthW": 0.042, "chin": 1.594 }
+  "ashmira": { "eyes": [[-0.035, 1.695], [0.0325, 1.695]], "eye": [0.02, 0.01], "mouth": [0.0, 1.636], "mouthW": 0.042, "chin": 1.594 },
+  "ilsabet": { "eyes": [[-0.043, 1.733], [0.031, 1.732]], "eye": [0.022, 0.006], "mouth": [-0.003, 1.668], "mouthW": 0.046, "chin": 1.621 }
 }

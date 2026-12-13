@@ -139,7 +139,9 @@ hobb area=418 loose=0 still=49 sunk=12 float=0 holes=4577
 hollis area=1029 loose=0 still=44 sunk=14 float=44 holes=7247
 holt area=5350 loose=39 still=0 sunk=100 float=535 holes=2972
 ignis area=3185 loose=0 still=0 sunk=24 float=0 holes=6344
-ilsabet area=345 loose=0 still=38 sunk=25 float=294 holes=4393
+# ilsabet: REGENERATED 2026-12-11 (route b, claude/regen-a-ilsabet; owner GO on build 48860433320; repacked onto main 2026-12-13): the old
+# line (345, the old coat flap in Death01) was the old model's. Offline tear_check with her own clips: area 9, nothing loose, still or floating.
+ilsabet area=9 loose=0 still=0 sunk=18 float=0 holes=0
 imogen area=348 loose=0 still=0 sunk=23 float=25 holes=8492
 isla area=96 loose=160 still=160 sunk=17 float=0 holes=3180
 ivo area=945 loose=0 still=44 sunk=9 float=114 holes=5458
