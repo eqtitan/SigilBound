@@ -1,13 +1,15 @@
 // Give a hero a separate cape over its fused one (gear physics, Vorgrim 2026-12-13, L304).
 // The image-to-3D cape was one welded skin with the back and the tail: chained, it tore into strips in the roll however it
-// was selected. So the fused cape stays as a thin under-layer: retextured dark, squashed to SQUASH of its thickness toward
-// the body, and below the cape's top it takes the new cape's chain weights (RIDE ramp), so it moves with the cloth instead
-// of the hips and never shows through it (review 2026-12-13: a black patch mid-back in every idle). Removing its lower part
-// (Y_CUT) opens edges the tear check counts, so Vorgrim keeps it all. The new cape is a sheet cut to the approved cape
-// image's outline (blenderforge/cape_sheet.py), draped a little out from the body down to the ankle (CAPE_HEM), two skins
-// (outside: the image; underside: the image darkened) closed by a rim, on the cape chains physics_rig made, whose joints are
-// moved onto the sheet and spread evenly from the root to the hem. It shares no corner with the body, so it swings without
-// tearing. Everything is written as a flat-shaded soup like the hero, so weld-hd.mjs still welds it and makes its LODs.
+// was selected. So the fused cape is folded away instead of cut: every corner of it away from where it joins the body (and
+// off the tail) moves onto its nearest join point with that body corner's weights (COLLAPSE), so its triangles shrink to
+// slivers along the join, under the new cape, and no edge opens. Tried before (review 2026-12-13): removing it opened 9 m of
+// edges the tear check counts; squashing it still let it move through the new cloth with the hips (a black patch mid-back);
+// letting it ride the cape's chains (RIDE, COLLAPSE=0) stretched its join into long black needles in the roll. The new cape is
+// a sheet cut to the approved cape image's outline (blenderforge/cape_sheet.py), draped a little out from the body down to
+// the ankle (CAPE_HEM), two skins (outside: the image; underside: the image darkened) closed by a rim, on the cape chains
+// physics_rig made, whose joints are moved onto the sheet and spread evenly from the root to the hem. It shares no corner
+// with the body, so it swings without tearing. Everything is written as a flat-shaded soup like the hero, so weld-hd.mjs still
+// welds it and makes its LODs.
 // Weights: the two nearest chains by x, the two nearest joints along each by height; into the upper back bone above the
 // chain roots. Texture: every map is padded on the right by a quarter (old texels stay pixel-exact, u scaled by 0.8); the
 // cape lives in that column. Normal map flat there, ao white, glow from the ember pixels.
@@ -20,7 +22,7 @@ import { NodeIO } from "@gltf-transform/core";
 import sharp from "sharp";
 
 const [preFile, src, maskFile, sheetFile, imgFile, texDir, outDir, hero] = process.argv.slice(2);
-const CAPE = { top: +(process.env.CAPE_TOP ?? 1.44), hem: +(process.env.CAPE_HEM ?? 0.12), width: 0.85 };                     // metres, rest pose
+const CAPE = { top: +(process.env.CAPE_TOP ?? 1.32), hem: +(process.env.CAPE_HEM ?? 0.12), width: 0.85 };                     // metres, rest pose
 const RIGID = "spine_03", BLEND = 0.06, Y_CUT = +(process.env.Y_CUT ?? -1), GAP = 0.03, UNDER_OFF = 0.006, DARK = 0.42;
 const PADF = 0.25, US = 1 / (1 + PADF), C0 = US;                         // the new column: u in [C0, 1]
 const RA = [C0, 0.0, 1.0, 0.56], RB = [C0, 0.58, C0 + (1 - C0) * 0.5, 0.86]; // outside / underside rects (u0, v0, u1, v1)
@@ -154,8 +156,21 @@ const weightsAt = ([x, y]) => {
 // the squashed under-layer rides the cape: below the cape's top it takes the cape's chain weights at its own (x, y),
 // ramped in over RIDE so it stays behind the cloth in every pose instead of following the hips and thighs through it.
 // Every corner at one position gets the same weights (no seam opens).
-const RIDE = +(process.env.RIDE ?? 0.2); let rode = 0;
-if (RIDE > 0) for (let i = 0; i < nv; i++) { if (!movedV[i]) continue; const p = pos(i), r = cl((CAPE.top - BLEND - p[1]) / RIDE); if (r <= 0) continue;
+const RIDE = +(process.env.RIDE ?? 0.2), SEAM = +(process.env.SEAM ?? 0.12); let rode = 0;
+// ...and in over SEAM from where the old cape joins the body (a corner shared with a body triangle): riding right up to
+// that join stretched its triangles into long black needles in the roll (review 2026-12-13)
+const seamPts = []; { const bodyPos = new Set(); for (let t = 0; t < I.length; t += 3) { const tri = [I[t], I[t + 1], I[t + 2]]; if (!tri.every((i) => inMask[i])) for (const i of tri) bodyPos.add(pkey(pos(i))); }
+  const seen = new Set(); for (let i = 0; i < nv; i++) { if (!inMask[i]) continue; const p = pos(i), k = pkey(p); if (bodyPos.has(k) && !seen.has(k)) { seen.add(k); seamPts.push(p); } } }
+const seamD = (p) => { let d = Infinity; for (const q of seamPts) d = Math.min(d, (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 + (p[2] - q[2]) ** 2); return Math.sqrt(d); };
+// COLLAPSE (default): every corner of the old cape away from the join (and off the tail) moves onto its nearest join point
+// and takes that body corner's weights: its triangles shrink to slivers along the join, under the new cape, and no edge
+// opens (removing them opened 9 m of edges; riding the cape stretched them into needles in the roll).
+const COLLAPSE = (process.env.COLLAPSE ?? "1") !== "0"; let collapsed = 0;
+if (COLLAPSE) { const seamW = new Map(); for (let i = 0; i < nv; i++) { if (inMask[i]) continue; const k = pkey(pos(i)); if (!seamW.has(k)) { A.JOINTS_0.getElement(i, t4); A.WEIGHTS_0.getElement(i, w4); seamW.set(k, [t4.slice(), w4.slice()]); } }
+  const near = (p) => { let d = Infinity, b = null; for (const q of seamPts) { const e = (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 + (p[2] - q[2]) ** 2; if (e < d) { d = e; b = q; } } return b; };
+  for (let i = 0; i < nv; i++) { if (!movedV[i]) continue; const k = pkey(pos(i)); if (seamW.has(k)) continue; const q = near(pos(i)), w = seamW.get(pkey(q)); if (!w) continue;
+    A.POSITION.setElement(i, q); A.JOINTS_0.setElement(i, w[0]); A.WEIGHTS_0.setElement(i, w[1]); collapsed++; } }
+if (RIDE > 0 && !COLLAPSE) for (let i = 0; i < nv; i++) { if (!movedV[i]) continue; const p = pos(i), r = cl((CAPE.top - BLEND - p[1]) / RIDE) * cl(seamD(p) / SEAM); if (r <= 0) continue;
   A.JOINTS_0.getElement(i, t4); A.WEIGHTS_0.getElement(i, w4); const m = new Map();
   t4.forEach((j, k) => { if (w4[k] > 0) m.set(j, (m.get(j) || 0) + w4[k] * (1 - r)); });
   const c = weightsAt(p); c.j.forEach((j, k) => { if (c.w[k] > 0) m.set(j, (m.get(j) || 0) + c.w[k] * r); });
@@ -248,4 +263,4 @@ sizes.ao = await paint("ao.jpg", [255, 255, 255], undefined, undefined, true);
 sizes.glow = await paint("glow.png", [0, 0, 0], (w, h) => resized(glowCrop, w, h));
 await io.write(path.join(outDir, `SB_Hero_${hero}_HD.glb`), doc);
 const zr = [Math.min(...Z), Math.max(...Z)].map((z) => z.toFixed(2));
-console.log(`[cape_swap] ${hero}: fused cape ${kept} triangles kept (${squashed} corners squashed to ${SQUASH}, ${rode} ride the cape) (old weights, underside texels), ${removed} below the hips removed; new cape ${newT.length} triangles (two skins, ${rim} rim edges), ${newV.length} vertices, back z ${zr[0]}..${zr[1]}, ${moved} chain joints onto it (up to ${(maxMove * 100).toFixed(0)} cm); maps ${Object.entries(sizes).map(([k, [w, h]]) => `${k} ${w}x${h}`).join(", ")}`);
+console.log(`[cape_swap] ${hero}: fused cape ${kept} triangles kept (${squashed} corners squashed to ${SQUASH}, ${rode} ride the cape, ${seamPts.length} seam points, ${collapsed} collapsed onto the join) (old weights, underside texels), ${removed} below the hips removed; new cape ${newT.length} triangles (two skins, ${rim} rim edges), ${newV.length} vertices, back z ${zr[0]}..${zr[1]}, ${moved} chain joints onto it (up to ${(maxMove * 100).toFixed(0)} cm); maps ${Object.entries(sizes).map(([k, [w, h]]) => `${k} ${w}x${h}`).join(", ")}`);

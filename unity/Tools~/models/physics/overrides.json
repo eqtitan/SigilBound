@@ -417,7 +417,7 @@
     }
    ]
   },
-  "cape_note": "2026-12-13 (L304, L305): the fused image-to-3D cape tore on chains however it was cut, so it stays as a thin under-layer that rides the new cape's chains, and a separate cape hangs over it. Rebuild from the committed GLB before the cape: physics_rig.py PRE CHAINED vorgrim --part cape (this entry: the 5x4 chain sb_20..24 only), then models/cape_swap.mjs PRE CHAINED physics/vorgrim_cape_mask.json physics/vorgrim_cape_sheet.json artgen/sources/vorgrim/cape_cutout.png heroes_hd OUT vorgrim (defaults: nothing of the old cape removed, top 1.44, hem 0.12), then compress-textures.py OUT. The sheet is blenderforge/cape_sheet.py on the cut-out."
+  "cape_note": "2026-12-13 (L304, L305): the fused image-to-3D cape tore on chains however it was cut, so it is folded onto its join with the body (cape_swap COLLAPSE), and a separate cape hangs over it. Rebuild from the committed GLB before the cape: physics_rig.py PRE CHAINED vorgrim --part cape (this entry: the 5x4 chain sb_20..24 only), then models/cape_swap.mjs PRE CHAINED physics/vorgrim_cape_mask.json physics/vorgrim_cape_sheet.json artgen/sources/vorgrim/cape_cutout.png heroes_hd OUT vorgrim (defaults: nothing of the old cape removed, top 1.32, hem 0.12), then compress-textures.py OUT. The sheet is blenderforge/cape_sheet.py on the cut-out."
  },
  "perpetua": {
   "chains": [],
