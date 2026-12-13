@@ -575,8 +575,21 @@ namespace Sigilbound.Client
             if (_dead || _busy) return;
             bool caster = Looks.IsCaster(Unit.Template.Id);
             if (caster) Sound.I?.Cast(Unit.El, 0.5f); else Sound.I?.Swing(Impact.FamilyOf(Unit.Template.Id), 0.5f);
-            if (_model != null) { if (caster) _model.Cast(false); else _model.Strike(); return; }
+            if (_model != null) { _flourishFree = Time.time + (caster ? _model.Cast(false) : _model.Strike()); return; }
             StartCoroutine(PlaceholderShowcase(!caster));
+        }
+        // The hero screen's idle flourish (HeroActions, Legendary and up): now and then, while the hero stands idle.
+        float _flourishAt, _flourishFree;
+        public void FlourishTick()
+        {
+            if (_dead || _busy || _model == null || Unit.Titan) return;
+            var f = _model.Style.Flourish;
+            if (f == null || !_model.Has(f)) return;
+            if (_flourishAt <= 0f) { _flourishAt = Time.time + 3.5f; return; }
+            if (Time.time < _flourishAt || Time.time < _flourishFree) return;
+            _flourishAt = Time.time + Random.Range(9f, 15f);
+            _model.Play(f, false, 0.25f);
+            _flourishFree = Time.time + _model.Length(f);
         }
         IEnumerator PlaceholderShowcase(bool melee)
         {

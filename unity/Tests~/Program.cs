@@ -198,6 +198,7 @@ static class Program
         HdClipTests.Run(Check);
         ImpactTests.Run(Check);
         AnimStandardTests.Run(Check);
+        HeroActionTests.Run(Check);
         CreatureTests.Run(Check);
         ApkSizeTests.Run(Check);
         FlightTests.Run(Check);
@@ -215,6 +216,7 @@ static class Program
         HookTests.Run(Check);
         SpringTests.Run(Check);
         PhysicsTests.Run(Check);
+        TwoSidedTests.Run(Check);
         LairRevealTests.Run(Check);
         SceneGenTests.Run(Check);
         SkyTests.Run(Check);

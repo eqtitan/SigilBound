@@ -326,7 +326,7 @@ namespace Sigilbound.Core
             void AddAll(string[] cs) { foreach (var c in cs ?? new string[0]) Add(c); }
             Add(st.Idle); Add(st.Ready); Add("Walk_Loop"); Add("Run");
             AddAll(st.Strike); Add(st.Cast); Add(st.Support); Add(ultClip); Add(st.Ult);
-            AddAll(st.Hit); AddAll(st.BigHit); AddAll(st.Death); Add(st.Defeat); Add(st.Win); AddAll(st.Fidget); Add(st.Block);
+            AddAll(st.Hit); AddAll(st.BigHit); AddAll(st.Death); Add(st.Defeat); Add(st.Win); AddAll(st.Fidget); Add(st.Block); Add(st.Flourish);
             return clips;
         }
     }

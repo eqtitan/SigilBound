@@ -55,7 +55,7 @@ namespace Sigilbound.Core
             ["saskia"] = "Ult_Blessing",
             ["kasimir"] = "Ult_Whirlwind",
             ["imogen"] = "Ult_Blessing",
-            ["ilsabet"] = "Ult_Overhead",
+            ["ilsabet"] = "Sig_Ilsabet_Starfall",
             ["obrecht"] = "Ult_Whirlwind",
             ["ysabeau"] = "Ult_DashStrike",
             ["wendel"] = "Ult_Blessing",
@@ -98,9 +98,12 @@ namespace Sigilbound.Core
             ["Ult_Twirl"] = 0.7,
             ["Ult_Blessing"] = 0.62,
             ["Ult_TwinFlurry"] = 0.6,
+            // heroes' own ultimates (HeroActions, blenderforge/make_hero_clips.py; melee ones measured like the shared set)
+            ["Sig_Ilsabet_Starfall"] = 0.478,
         };
         // Clips that run in to the target first on a single-target melee ultimate (the rest play in place).
-        public static readonly HashSet<string> Travels = new HashSet<string> { "Ult_DashStrike", "Ult_LeapSlam", "Ult_Overhead", "Ult_TwinFlurry", "Ult_Uppercut", "Ult_Whirlwind" };
+        public static readonly HashSet<string> Travels = new HashSet<string> { "Ult_DashStrike", "Ult_LeapSlam", "Ult_Overhead", "Ult_TwinFlurry", "Ult_Uppercut", "Ult_Whirlwind",
+            "Sig_Ilsabet_Starfall" };
         public static string ClipFor(string heroId) => heroId != null && Table.TryGetValue(heroId, out var c) ? c : null;
     }
 }
