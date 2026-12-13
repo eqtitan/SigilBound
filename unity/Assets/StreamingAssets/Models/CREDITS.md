@@ -42,13 +42,15 @@ converted from glTF to GLB without other changes. The female heroes' baked model
 
 ## Unity-only clips for the high-detail rig: `ubc_anims.glb` (phase F/G)
 
-The file holds 59 clips. 46 of them are all the clips of **Quaternius, Universal Animation Library (Standard / free tier)**, CC0 1.0, from the same GitHub mirror as above (github.com/J-Ponzo/gltf-universal-animation-library, `glTF/AnimationLibrary_Godot_Standard.gltf`, with the pack's CC0 LICENSE). Retargeted onto the Universal Base Characters 65-joint skeleton by `unity/Tools~/blenderforge/ual_retarget.py` (world-space rotation deltas per bone; hips translation scaled by leg length). **Before a store release, re-download from quaternius.com or itch and confirm the clips match.**
+The file holds 71 clips. 46 of them are all the clips of **Quaternius, Universal Animation Library (Standard / free tier)**, CC0 1.0, from the same GitHub mirror as above (github.com/J-Ponzo/gltf-universal-animation-library, `glTF/AnimationLibrary_Godot_Standard.gltf`, with the pack's CC0 LICENSE). Retargeted onto the Universal Base Characters 65-joint skeleton by `unity/Tools~/blenderforge/ual_retarget.py` (world-space rotation deltas per bone; hips translation scaled by leg length). **Before a store release, re-download from quaternius.com or itch and confirm the clips match.**
 
 The other 13 clips are the project's own, keyed in Blender on the same skeleton by
 `unity/Tools~/blenderforge/make_clips.py`: Defeat_Slump, Spear_Thrust, Hit_Kneel, Ult_LeapSlam, Ult_Whirlwind,
 Ult_Overhead, Ult_DashStrike, Ult_Uppercut, Ult_GroundPound, Ult_Channel, Ult_Volley, Ult_Twirl, Ult_Blessing and
 Ult_TwinFlurry (no motion capture or outside animation). `Tests~/CreditsTests.cs` checks that every clip in
 `AnimStyle.HdClips` past the first 46 is named here.
+
+The heroes' own clips (hero action sets by rarity, `Core/Kit/HeroActions.cs`) are the project's own too, keyed in Blender on the same skeleton by `unity/Tools~/blenderforge/make_hero_clips.py` and merged into the file by `unity/Tools~/models/merge_clips.mjs` (no motion capture or outside animation): Sig_Ashmira_WardenIdle, Sig_Ashmira_SeedToss, Sig_Ashmira_Grace, Sig_Ashmira_Win, Sig_Ashmira_Flourish, Sig_Ashmira_Ignite, Sig_Ashmira_QueenIdle, Sig_Ashmira_SeedBlade, Sig_Ashmira_RisingCut, Sig_Ashmira_Blaze, Sig_Ashmira_Ripen, Sig_Ashmira_Pyre.
 
 ## High-detail heroes: kit parts (Universal Base Characters and Modular Character Outfits)
 
@@ -124,6 +126,14 @@ Her body, cape, pomegranate and seed-blade images were generated with Google's G
 (`unity/Tools~/blenderforge/build_ashmira.sh`). The tail is built in code. Prompts are in
 `docs/sigilbound/art/concepts_new/ashmira/`; cut-outs and raw meshes are in `unity/Tools~/artgen/sources/ashmira/`.
 The model is the project's own art.
+Close-up detail pass (2026-12-05): renders of her own model were repainted with Google's Gemini image model
+(`gemini-2.5-flash-image`, her own portrait as the style reference) and projected back onto her shipped UVs with
+`unity/Tools~/models/project_paint.mjs` (detail only; her palette comes from her shipped albedo). The prompts and the
+2048 master are in `unity/Tools~/artgen/sources/ashmira/closeup/`. Her gold eyes are drawn in code (`paint_irises.py`) and projected the same way.
+The cape's shoulder wrap and gold clasps and the closed sword hand are built in code from her own mesh
+(`shoulder_cape.mjs`, `form_hands.mjs`, 2026-12-11; nothing generated).
+Cape (2026-12-05): regenerated from her portrait with Google's Gemini image model and turned into a mesh with fal.ai
+**`fal-ai/trellis`** (TRELLIS, Microsoft, **MIT licence**); sources in `unity/Tools~/artgen/sources/ashmira/cape2/`.
 
 ## Gloam Barrowgate (original hero, 2026-11-29)
 
