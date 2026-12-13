@@ -502,6 +502,17 @@ export function playTour(id, opts = {}) {
   const wait = (u, max = 8) => { for (let w = 0; w < max && norm() < u; w += dt) frame(); };
   const hold = (sec) => { for (let w = 0; w < sec; w += dt) frame(); };
   play({ name: idle, fade: 0, speed: 1, loop: true }); hold(1);
+  if (opts.gearRoll) {
+    // the real build's gear shots in their own order (ShotsMode capes, gear: true): run, then the strike played through
+    // (fade 0.12, speed 1), then the Roll straight out of it (HeroModel.Roll: fade 0.1, speed 1.5), shot at 20/26/32/40/55%
+    // of its played length. The tour above settles in the idle before each clip; the game does not (Vorgrim roll-1, L305).
+    play(entryOf("Run")); hold(0.95);
+    const atk = opts.gearRoll === true ? "Sword_Attack" : opts.gearRoll;
+    play({ name: atk, fade: 0.12, speed: 1 }); hold(len[atk] || 1);
+    play(entryOf("Roll")); const T = (len.Roll || 1) / 1.5; let t = 0;
+    [0.2, 0.26, 0.32, 0.4, 0.55].forEach((f, k) => { for (; t < T * f - 1e-6; t += dt) frame(); shoot("GearRoll", k); });
+    return { frames, S, views };
+  }
   for (const clip of opts.clips) {
     play({ name: idle, fade: 0.25, speed: 1, loop: true }); hold(0.6);
     if (clip === "Snap") {

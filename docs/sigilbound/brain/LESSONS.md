@@ -3106,3 +3106,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L304, L039, L081, L085, L074, L007
 - Evidence: shared notes gear-physics/vorgrim-cape-split/README.md; scratch reviews v2-v4 (FAIL: black patch; under-layer below hem; needles in Roll f3, Defeat_Slump f4-5 fringe)
 
+
+## L306 - An offline tour that settles before every clip cannot judge a clip the game plays straight out of another
+- Status: solved
+- Systems: character-td, rig-runtime, tooling
+- Symptom: Vorgrim's cape passed the offline Roll at MaxAngle 24 (reviewer v9), but real build 49161958166 still showed it standing straight up off his back like a sail at roll-1 (frame 1084).
+- Cause: gear_sim's clip tour settles in the idle for 0.6 s before each clip. The build's gear shots (ShotsMode capes, gear: true) play run, then the strike through to its end, then the Roll straight out of it (fade 0.1, speed 1.5): the cape enters the dive still swinging from the strike. The game's timestep was not the cause: shots.log SBGEAR lines show 4 solver steps a frame at 11.8 fps (MaxSteps caps it, about 80% of real time) and no reset.
+- Fix: gear_sim playTour `gearRoll` plays the build's own order and shoots at the build's roll fractions (scratch wrapper vroll.mjs); on that sequence the sail showed offline too. Cape Drag 0.55 -> 0.8 keeps it on his back at roll-1 and bunched at roll-2; the other 16 clips were the same or better (fresh reviewer PASS).
+- Prevention: before tuning a fault seen only in the real build, replay the build's own clip order and shot times offline (ShotsMode's sequence, not the settled tour), and read the SBGEAR steps line to rule the timestep in or out. Damping, not a tighter limit, quiets a swing the previous clip left behind.
+- Related: L305, L303, L126, L250
+- Evidence: real build 49161958166 frames 1083-1089 and shots.log; scratchpad capegen/groll_now.png, gr_sweep.jpg, vt_base vs vt_d8, rev_d8/
