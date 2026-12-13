@@ -72,6 +72,7 @@ result, an owner preference) to the sections below with the date and branch. Kee
 - `hd_materials.py DIR [ids]` - `_mat.png` metal/smoothness for steel/gold prop texels + kit helms/crowns (hair-coloured skipped) + `index_mat.txt`.
 - `spring_rig.py SRC DST HERO` - pilot skirt ring + leg re-skin (Jasper). New chains: `physics_classify.py` + `physics_rig.py` (run LAST: compress-hd prunes tips; after a kit rebuild re-run `physics_rig.py` on the rebuilt GLB, L039).
 - `armour_gold.py HERO.glb ALB_IN ALB_OUT --target R,G,B --piece BONE:MIN:MAX[:SCALE] ... [--skip-bones RX] [--metal 150] [--smooth 140] [--mat IN OUT]` - bring dark armour paint to the portrait's gold by shading ratio, and mark it metal (L247).
+- `cloth_tone.py HERO.glb ALB_IN ALB_OUT --piece BONE:MIN:MAX [--v] [--s] [--h] [--chroma-blur 12]` - shift a cloth piece's colour (separate a cape from same-colour armour), colour smoothed so specks don't show (L247).
 - `smooth_normals.py SRC DST --piece BONE:MIN:MAX [--iter 2] [--crease 50]` - crease-guarded normal smoothing of a piece (jagged metal highlights on lumpy armour, L247).
 - `sheet_solidify.py SRC DST BONES_REGEX THICK [MIN_FACES] [--flip]` - turn one-sided sheet pieces outward and give them a rolled edge (keeps joints/weights/UVs); re-bake AO after (L246).
 - `shield_slide.py SRC DST MAX`, `face_lock.py face_lock.json SRC DST [ids]` (faces branch), `hg_seat.py SRC DST HERO` (headgear, superseded by the kit rebuild).
@@ -193,3 +194,4 @@ result, an owner preference) to the sections below with the date and branch. Kee
 - 2026-12-05 fix/rerigs-lune-wenna-holt (#167): from #80/#82 only Holt's ground clamp ships; Wenna's re-rig failed its real-build review (shards), Lune's passed only as interim and waits for remodel R1b (L211).
 - 2026-12-13 art/hero-shading-upgrade: Aurelia's pauldron 'wire loops' were inside-out one-sided lames; flipped + 7 mm rolled edge + AO re-bake (sheet_solidify.py, L246); solid_check worst 4.92% -> 0.38%.
 - 2026-12-13 art/hero-shading-upgrade: Aurelia's armour dark bronze -> portrait gold (armour_gold.py, metal 150 / smooth 140, metal map 3.3% -> 16.9%, cuirass normals smoothed with smooth_normals.py, L247); one target renders as three golds - scale per piece by the rendered colour; jagged metal highlights = lumpy normals.
+- 2026-12-13 art/hero-shading-upgrade: Aurelia's yellow cape -> pale champagne (cloth_tone.py) so her new gold armour separates from behind; a paler cloth needs its colour smoothed (L247).
