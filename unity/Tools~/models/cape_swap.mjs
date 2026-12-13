@@ -186,7 +186,13 @@ const N = P.map(() => [0, 0, 0]);
 for (const [a, b, c] of outT) { const n = cross(sub(P[b], P[a]), sub(P[c], P[a])); for (const i of [a, b, c]) for (let k = 0; k < 3; k++) N[i][k] += n[k]; }
 for (const n of N) { const l = Math.hypot(...n) || 1; for (let k = 0; k < 3; k++) n[k] /= l; }
 const newV = [];
-const imgUV = (i) => [(sheet.verts[i][0] - u0) / (u1 - u0), (sheet.verts[i][1] - v0) / (v1 - v0)];
+// the image's opaque outline (its pixels are the sheet's coordinates)
+const { data: ci, info: cinf } = await sharp(imgFile).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+let ax0 = cinf.width, ax1 = 0, ay0 = cinf.height, ay1 = 0;
+for (let y = 0; y < cinf.height; y++) for (let x = 0; x < cinf.width; x++) if (ci[(y * cinf.width + x) * 4 + 3] > 128) { ax0 = Math.min(ax0, x); ax1 = Math.max(ax1, x); ay0 = Math.min(ay0, y); ay1 = Math.max(ay1, y); }
+if (Math.abs(ax1 - ax0 + 1 - (u1 - u0)) > 0.15 * (u1 - u0) || Math.abs(ay1 - ay0 + 1 - (v1 - v0)) > 0.15 * (v1 - v0)) console.warn( // cape_sheet.py OPEN 16 trims the thin hem points: up to ~12%
+  "[cape_swap] the sheet and the image differ in extent; was the sheet cut from this image?");
+const imgUV = (i) => [(sheet.verts[i][0] - ax0) / (ax1 - ax0 + 1), (sheet.verts[i][1] - ay0) / (ay1 - ay0 + 1)]; // by image pixel: an opened sheet is smaller than the image's outline
 P.forEach((p, i) => { const [fx, fy] = imgUV(i); newV.push({ p, n: N[i], uv: inRect(RA, fx, fy), ...weightsAt(p) }); });
 P.forEach((p, i) => { const [fx, fy] = imgUV(i); newV.push({ p: [p[0], p[1], p[2] + UNDER_OFF], n: N[i].map((x) => -x), uv: inRect(RB, fx, fy), ...weightsAt(p) }); });
 const m = P.length, newT = [...outT.map((t) => t.map((i) => nv + i)), ...outT.map(([a, b, c]) => [nv + m + a, nv + m + c, nv + m + b])];
@@ -227,11 +233,6 @@ prim.getIndices().setArray(nt > 65535 ? new Uint32Array(idx) : new Uint16Array(i
 // 5) textures: each map padded on the right by a quarter, the cape painted into that column
 fs.mkdirSync(outDir, { recursive: true });
 const base = (s) => path.join(texDir, `SB_Hero_${hero}_HD_${s}`), out = (s) => path.join(outDir, `SB_Hero_${hero}_HD_${s}`);
-const { data: ci, info: cinf } = await sharp(imgFile).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
-let ax0 = cinf.width, ax1 = 0, ay0 = cinf.height, ay1 = 0;
-for (let y = 0; y < cinf.height; y++) for (let x = 0; x < cinf.width; x++) if (ci[(y * cinf.width + x) * 4 + 3] > 128) { ax0 = Math.min(ax0, x); ax1 = Math.max(ax1, x); ay0 = Math.min(ay0, y); ay1 = Math.max(ay1, y); }
-if (Math.abs(ax1 - ax0 + 1 - (u1 - u0)) > 0.04 * (u1 - u0) || Math.abs(ay1 - ay0 + 1 - (v1 - v0)) > 0.04 * (v1 - v0)) console.warn( // cape_sheet.py OPEN trims thin points: a few %
-  "[cape_swap] the sheet and the image differ in extent; was the sheet cut from this image?");
 const cw = ax1 - ax0 + 1, ch = ay1 - ay0 + 1, crop = Buffer.alloc(cw * ch * 3), rowAvg = [];
 for (let y = 0; y < ch; y++) { let s = [0, 0, 0], n = 0; // transparent texels take their row's colour so the hem edges bleed cape
   for (let x = 0; x < cw; x++) { const o = ((y + ay0) * cinf.width + x + ax0) * 4; if (ci[o + 3] > 128) { s = s.map((v, k) => v + ci[o + k]); n++; } }
