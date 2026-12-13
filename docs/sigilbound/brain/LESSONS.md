@@ -2964,6 +2964,27 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L287, L128, L235
 - Evidence: run 48819063030 (sigilbound-unity-motion and -smoke, clip-ysolde-*, clip-wren-*); art stage 1 steps 28 and 30
 
+
+## L292 - A stage merged with a "known" display-matrix failure that the main build's publish step would not let through
+- Status: solved
+- Systems: qa, process, ci
+- Symptom: art stage 1 (PR #228) merged with the owner's GO on build 48856404375, whose display-matrix failed only on the 10-6 boss shot (Thrain 17.1-17.9% against the 18% rule on 7 wide phone shapes). The lead had ruled it a known fault to ship. But publish-android needs display-matrix to pass, so main run 48926456076 could not publish the APK, and a failed main run starts the auto-revert of the whole stage.
+- Cause: the merge check asked whether each failure was known and accepted, not whether the main run's publish gates would pass with it. The failure was steady (the boss shot holds a sized frame since e54acbc1, L290), not a flake that might pass on a rerun.
+- Fix: Thrain stands 1.12x taller again as a boss (BattleLayout.BossLift / BossScale; the measure still divides by the plain 1.35), merged as a non-art fix PR on a green candidate before the auto-revert could land.
+- Prevention: before merging a stage, read the candidate's failed jobs against publish-android's needs (android, linux-preview smoke, display-matrix layout, layout-tours battle, motion-tour motion). Any of those failing on the candidate means main will not publish: fix it on the stage branch first, or the stage is not ready, however known the fault. "Ship it as a known fault" is only possible for faults no publish gate reads.
+- Related: L290, L005, L014
+- Evidence: runs 48856404375 (candidate), 48926456076 (main); sigilbound-unity.yml publish-android needs
+
+## L293 - A clean main merge still failed the suite: main's new ratchet counted the branch's strings, and both sides' quick runners stayed
+- Status: solved
+- Systems: tests, process
+- Symptom: merging main 21ab21e4 into #143 (Hunts) and #149 (Lantern Market), both green before, left only "keep both" conflicts, yet the suite failed: "370 player-facing literals still written straight into Ui/Toast calls (ratchet 360)" (364 on #149), and balance-paths.txt "doubled: Core/LiveOps.cs". Program.cs also had two `-- liveops` and two `-- retention` quick runners; the first one returns, so the branch's copy (which added HuntTests and MarketTests) never ran, and no check noticed.
+- Cause: a rule main added after the branch forked (L10nTests MaxRawUiLiterals, a ratchet that only goes down) applies to the branch's screens the moment main is merged in; neither side failed alone. Program.cs merges with merge=union (.gitattributes, L179), so both sides' runner lines stay; BrainTests caught a suite called twice, not a quick-runner name defined twice. balance-paths.txt got the same line added at two places, which git keeps (CiWorkflowTests caught that one).
+- Fix: the branches' 20 literals moved into the table (Loc.T / Loc.F / Loc.P) and the ratchet lowered to the new count; one LiveOps.cs line; one runner per name (the first, extended with the branch's suites). BrainTests now fails on a quick-runner name defined twice in Program.cs.
+- Prevention: after merging main into a branch, run the FULL suite (not a quick subset; L210 is the same trap for lesson ids), and read each FAIL as possibly main's new rule meeting the branch's code. When resolving a union-merged runner block, extend the surviving runner with the other side's suites instead of keeping both. Lower a ratchet to the new count when strings move into the table; never raise it. The BrainTests check keys a runner by its name plus its `args[1]` sub-command, so `ftue fit` and `ftue` are different runners (a name-only key failed on main's four `ftue` sub-commands).
+- Related: L179, L210, L013
+- Evidence: #143 merge b9777bd + 0b2ddc1, #149 merges 5da388b + 564e0f4 (runs 47591599515, 47591840636); the same merge as resolved in #156 (5edcfe93); unity/Tests~/BrainTests.cs "every quick runner name"
+
 ## L294 - Closing an image-to-3D hero's holes exposes the generator's grey texels, and reverse copies cost the hero its LOD1
 - Status: open
 - Systems: hero-models, build-pipeline, art-pipeline
