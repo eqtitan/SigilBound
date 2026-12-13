@@ -309,4 +309,4 @@ graph LR
   L038 --> L171[L171 != date check: clock toggling claims twice]
   L108 --> L172[L172 painted frames reach past their boxes]
   L303 --> L306[L306 settled tour hid a swing carried from the strike into the roll]
-  L305 --> L307[L307 drop only the stretching fused cloth, close the hole with a skinned patch]
+  L305 --> L307[L307 fused cloth that is the only body surface: no drop, no soften - rebuild or clip]

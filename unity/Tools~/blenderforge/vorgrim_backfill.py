@@ -15,7 +15,7 @@ Run after cape_swap.mjs (uses its mask).
 
 usage: vorgrim_backfill.py SRC DST MASK_JSON ALBEDO CLIPS_GLB [MAXLEN_M=0.05] [STRETCH_M=0.03] [COLLAR_M=0.10]
 """
-import collections, heapq, json, sys
+import os, collections, heapq, json, sys
 import numpy as np
 import scipy.sparse as sp, scipy.sparse.linalg as spl
 from PIL import Image
@@ -48,7 +48,7 @@ def main(src, dst, mask_path, albedo, clips_path, maxlen=0.05, stretch=0.03, col
     key0 = np.round(V / 2e-4).astype(np.int64); _, nd0 = np.unique(key0, axis=0, return_inverse=True); nd0 = nd0.ravel()
     flat = inm[F].all(1) & (area <= 1e-7) & ~web
     def edges(t): f = nd0[F[t]]; return {(min(f[k], f[(k + 1) % 3]), max(f[k], f[(k + 1) % 3])) for k in range(3)}
-    while True:
+    while not os.environ.get('NOFLAT'):
         de = set().union(*(edges(t) for t in np.where(web)[0])); add = [t for t in np.where(flat)[0] if edges(t) & de]
         if not add: break
         web[add] = True; flat[add] = False
