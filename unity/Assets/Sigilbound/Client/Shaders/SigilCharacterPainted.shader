@@ -36,6 +36,7 @@ Shader "Sigilbound/CharacterPainted"
         _Ramp ("Painterly ramp", Range(0, 1)) = 0.35
         [HDR] _RimColor ("Rim colour (element)", Color) = (0.62, 0.7, 1, 1)
         _Rim ("Rim strength", Range(0, 2)) = 0.7
+        _RimFrom ("Rim starts at (1 - facing)", Range(0, 0.9)) = 0.5
         _Sheen ("Cloth sheen", Range(0, 1)) = 0.15
         [HDR] _GlowColor ("Glow mask colour", Color) = (0, 0, 0, 1)
         [HDR] _RidgeColor ("Ridge glow (mask R, the Titan's crystals)", Color) = (0, 0, 0, 1)
@@ -67,6 +68,7 @@ Shader "Sigilbound/CharacterPainted"
             float _Ramp;
             float4 _RimColor;
             float _Rim;
+            float _RimFrom; // per hero (Client/HeroModels RimOf); 0.5 = every hero as before
             float _Sheen;
             float4 _GlowColor;
             float4 _RidgeColor;
@@ -151,13 +153,22 @@ Shader "Sigilbound/CharacterPainted"
                 return 0.05 + 0.45 * smoothstep(0.03, 0.17, d) + 0.42 * smoothstep(0.42, 0.6, d) + 0.08 * smoothstep(0.86, 0.98, d);
             }
 
-            half4 Frag(Varyings i) : SV_Target
+            half4 Frag(Varyings i, bool frontFace : SV_IsFrontFace) : SV_Target
             {
                 float4 base = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv) * _BaseColor;
                 clip(base.a - _Cutoff);
                 float4 mask = SAMPLE_TEXTURE2D(_MaskMap, sampler_MaskMap, i.uv);
                 float3 nTS = UnpackNormalScale(SAMPLE_TEXTURE2D(_BumpMap, sampler_BumpMap, i.uv), _BumpScale);
-                float3 n0 = normalize(i.normalWS);
+                // Two-sided heroes (Client/TwoSided.cs sets Cull Off for single-layer shells: capes, hems, half-shell legs):
+                // a back face is lit as the inside of the cloth, so its normal is flipped. With the default Cull Back every
+                // pixel is a front face and this changes nothing. The UV-derivative frame below follows n0, so the normal
+                // map flips with it.
+                // A back face whose own normal already faces the camera is cloth turned inside out by the skinning (two
+                // spring chains crossing fold the strip between them: Ilsabet's hip cloth, L297). Flipping that normal
+                // pointed it away, so the element rim lit the whole strip at full strength (flat salmon). Such a face
+                // keeps its normal. Front faces, and every pixel of a single-sided (Cull Back) hero, are unchanged.
+                float3 nG = normalize(i.normalWS);
+                float3 n0 = (frontFace || dot(nG, GetWorldSpaceNormalizeViewDir(i.positionWS)) > 0.0) ? nG : -nG;
                 // Tangent frame from the UV derivatives ("cotangent frame", PLAN step 154). The hero GLBs carry no
                 // TANGENT and glTFast makes none without a glTF material, so the mesh tangent was a constant: every
                 // normal map was applied turned by its UV island's angle. +X = +U, +Y = +V (the OpenGL convention
@@ -234,9 +245,9 @@ Shader "Sigilbound/CharacterPainted"
 
                 float nv = saturate(dot(n, v));
                 col += albedo * _Sheen * (1.0 - metal) * pow(1.0 - nv, 3.0) * 0.6 * light.color;
-                float rim = smoothstep(0.5, 0.95, 1.0 - nv) * (0.45 + 0.55 * saturate(n.y + 0.4));
+                float rim = smoothstep(_RimFrom, 0.95 + max(0.0, _RimFrom - 0.5) * 0.14, 1.0 - nv) * (0.45 + 0.55 * saturate(n.y + 0.4));
                 col += _RimColor.rgb * _Rim * rim;
-                col += _RimColor.rgb * (_SigilNightRim * smoothstep(0.3, 0.9, 1.0 - nv));
+                col += _RimColor.rgb * (_SigilNightRim * smoothstep(_RimFrom - 0.2, 0.9, 1.0 - nv));
                 // key-side edge light: the sun's colour on the lit edge of the silhouette, added so it shows on black cloth
                 col += light.color * (_SigilEdge * 0.6 * smoothstep(0.45, 0.95, 1.0 - nv) * saturate(dot(n, light.direction) + 0.35));
 
