@@ -277,7 +277,11 @@ buzzes twice as fast as at 60.
 
   An arc's height is relative to the distance. Trail and spark emission is a rate per second
   (section 4.6).
-- **Melee travel:** stop 1.15 m short (today's rule), at 7 m/s. Run cycle footfalls sync to
+- **Melee travel (2026-12-04, `Core/Kit/Travel.cs`, owner approved 2026-12-04):** run-in time = distance / 12 m/s, clamped
+  0.26-0.55 s, on a steady-speed profile (ease in and out over 20% each, peak 1.25x the average); the run clip plays at the
+  speed whose planted feet push at that ground speed (Jog_Fwd_Loop 6.0 m/s at 1x, clamped 0.8-2.6x). The return is a
+  backpedal (the run clip backwards, 9 m/s, 0.25-0.60 s). Turns ease over 0.12 s (to the target) and 0.18 s (home).
+- **Melee travel (before):** stop 1.15 m short (today's rule), at 7 m/s. Run cycle footfalls sync to
   distance (stride 1.4 m), so feet don't slide at any speed.
 
 ### 4.5 Feedback for buffs, debuffs, DoTs and deaths

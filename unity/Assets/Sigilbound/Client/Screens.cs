@@ -289,7 +289,7 @@ namespace Sigilbound.Client
                 Ui.Text(new Rect(ox + 4, qy + 28, tw, 18), $"{p}/{q.Goal} · {q.Reward}", 12, Palette.Dim);
                 // Claim is the only gold button; progress and Done sit on grey plates (they looked like Claim buttons).
                 var qb = new Rect(ox + lw - bw - 2, qy + 24 - bh / 2, bw, bh);
-                if (done && !claimed) { if (Ui.Button(qb, "Claim", Ui.Kind.Primary, 13)) { var rw = G.ClaimQuest(q.Id); if (rw != null) { Save(); Sound.I?.Play("coin"); RewardToast("Quest complete: " + rw, rw, qb); } } }
+                if (done && !claimed) { if (Ui.Button(qb, "Claim", Ui.Kind.Primary, 13)) { var rw = G.ClaimQuest(q.Id); if (rw != null) { Save(); Sound.I?.Play(UiAudio.RewardS); RewardToast("Quest complete: " + rw, rw, qb); } } }
                 else DonePlate(qb, claimed ? "Done" : $"{p}/{q.Goal}", claimed);
                 qy += UiLayout.QuestRowH;
             }
@@ -314,7 +314,10 @@ namespace Sigilbound.Client
         // One settings entry: the menu button in the top bar (owner's choices, 2026-12-02: there were two).
         void HomeChips(Rect r)
         {
-            if (Ui.Button(r, "How to play", Ui.Kind.Chip, 13)) ShowHelp();
+            // The Lantern Market (stage R3, RETENTION 6.6: an entry on Home) beside the help chip.
+            float half = (r.width - 8) / 2;
+            if (Ui.Button(new Rect(r.x, r.y, half, r.height), Loc.T("market.chip", "Lantern Market"), Ui.Kind.Chip, Ui.FitSize(Loc.T("market.chip", "Lantern Market"), half - 12, 13, 11))) OpenMarket();
+            if (Ui.Button(new Rect(r.x + half + 8, r.y, half, r.height), "How to play", Ui.Kind.Chip, 13)) ShowHelp();
         }
 
         // A state, not a button (Ui.StatePlate): the painted plate, dimmed with a check when done or claimed.
@@ -327,7 +330,7 @@ namespace Sigilbound.Client
                     "Elements: Flame beats Gale, Gale beats Tide, Tide beats Flame. Light and Shadow beat each other.\n\n" +
                     "Grow: win battles for XP or train with gold. At max level, rank up by using heroes with the same star count.\n\n" +
                     "Trials: the Titan (3 tries a day), Dungeons for gold, XP and the gear set you want (3 winning runs each a day), and the Arena (5 fights a day, Bronze to Sigil).\n\n" +
-                    "Free: there's no shop. Every shard is earned by playing.", 13, Palette.Text, FontStyle.Normal, TextAnchor.UpperLeft, true);
+                    "Free: nothing is for sale. Every shard is earned by playing, and the Lantern Market takes only gold and essence.", 13, Palette.Text, FontStyle.Normal, TextAnchor.UpperLeft, true);
                 if (ModalFooter(b)) CloseModal();
             });
 
@@ -349,7 +352,7 @@ namespace Sigilbound.Client
                 bool isOpen = open == c && !locked;
                 var r = Row(ref y, isOpen ? 76 + Mathf.Max(48, Ui.Tap) : 60);
                 var sc = Palette.Scene(c);
-                Ui.Panel(r, ChapterCard(Color.Lerp(sc.top, Palette.Panel, 0.6f), locked), Palette.Line);
+                Ui.Row(r, ChapterCard(Color.Lerp(sc.top, Palette.Panel, 0.6f), locked), Palette.Line);
                 int done = Mathf.Clamp(G.S.cleared - first, 0, StagesPerChapter);
                 Ui.Text(new Rect(r.x + 14, r.y + 8, r.width - 60, 24), $"{c + 1}. {Chapters[c]}", 16, locked ? Palette.Dim : Palette.Text, FontStyle.Bold);
                 Ui.Text(new Rect(r.x + 14, r.y + 32, r.width - 60, 20), $"{Game.ChapterElement(c)} · Lv {Game.StageLevel(first)}–{Game.StageLevel(first + 5)} · {done}/{StagesPerChapter}", 12, Palette.Dim);
@@ -372,6 +375,7 @@ namespace Sigilbound.Client
         }
 
         // ---------- team prep ----------
+        public void OpenHero(int uid) { _heroUid = uid; Go(ScreenId.Hero); } // the defeat card's advice (Core/StrengthAdvice)
         public void EditTeam(int stage, bool hard = false) => OpenPrep(stage, false, ScreenId.Campaign, hard); // from the results screen
         public void EditDungeonTeam(DungeonKey key, int floor) => OpenDungeonPrep(key, floor);
         // While the player picks a team, start loading this fight's enemy models (their Hollow copies, the
@@ -502,14 +506,23 @@ namespace Sigilbound.Client
                 int ti = G.S.team.IndexOf(h.uid);
                 // Team tag above the power on the right; the right column is as wide as its text needs and the name takes
                 // the rest, shrinking then "…" (step 138: "Morwenna Abyss-(" ran into "In team #2"; UI_LAYOUT.md rule 5).
-                string team = ti >= 0 ? $"In team #{ti + 1}" : null, pw = Ui.Fmt(G.Power(h)); // "Team 1-3" are the presets (UX review #14)
-                float rw = Mathf.Max(team != null ? Ui.Label(12, null, FontStyle.Bold).CalcSize(new GUIContent(team)).x : 0, Ui.Label(13, null, FontStyle.Bold).CalcSize(new GUIContent(pw)).x) + 2;
+                // In the team: a small gold "#2" chip with the team shield instead of the words "In team #2", so the name and its
+                // line keep the width (UI batch 2: the row cut its name, line and tag at every shape; A6, O7).
+                string team = ti >= 0 ? $"#{ti + 1}" : null, pw = Ui.Fmt(G.Power(h)); // "Team 1-3" are the presets (UX review #14)
+                float chipW = team != null ? Ui.TeamChipW : 0;
+                float rw = Mathf.Max(chipW, Ui.Label(13, null, FontStyle.Bold).CalcSize(new GUIContent(pw)).x) + 2;
                 var tt = UiLayout.TitleAndTag(Ui.ToBox(new Rect(r.x + tx, r.y, r.width - tx - 10, r.height)), rw);
                 var right = Ui.ToRect(tt.Tag); var name = Ui.ToRect(tt.Title);
-                if (team != null) Ui.Text(new Rect(right.x, r.y + 6, right.width, 20), team, 12, Palette.Gold, FontStyle.Bold, TextAnchor.MiddleRight);
+                if (team != null) Ui.TeamChip(new Rect(right.xMax - chipW, r.y + 7, chipW, 18), team);
                 Ui.Text(new Rect(right.x, ti >= 0 ? r.y + 26 : r.y, right.width, ti >= 0 ? 22 : 54), pw, 13, Palette.Text, FontStyle.Bold, TextAnchor.MiddleRight);
-                Ui.Text(new Rect(name.x, r.y + 4, name.width, 24), HeroLine(h), 14, Palette.Text, FontStyle.Bold);
-                Ui.Text(new Rect(name.x, r.y + 28, name.width, 20), $"Lv {h.level} · {Tag(t)}", 12, Palette.Dim);
+                // A long title ("Morwenna Abyss-Crowned" with six stars) keeps the stars and the first name; the hero page has
+                // the full name (batch 2 real build: the last 2 SBFIT cuts on the list).
+                bool fullFits = Ui.MeasureText($"{Ui.Stars(h.stars)}  {t.Name}", 14) <= name.width;
+                Ui.Text(new Rect(name.x, r.y + 4, name.width, 24), fullFits ? HeroLine(h) : $"{Ui.ColorTag(Ui.Stars(h.stars), Palette.Gold)}  {t.ShortName}", 14, Palette.Text, FontStyle.Bold);
+                // The rarity word goes first when the line is too long: the letter tab and the rim already show it.
+                string full = $"Lv {h.level} · {t.Rarity} · {t.Element} · {RoleName(t.Role)}";
+                Ui.Text(new Rect(name.x, r.y + 28, name.width, 20), Ui.MeasureText(full, 12) <= name.width ? $"Lv {h.level} · {Tag(t)}"
+                    : $"Lv {h.level} · {Ui.ColorTag(t.Element.ToString(), Palette.Element(t.Element))} · {RoleName(t.Role)}", 12, Palette.Dim);
                 if (Ui.Button(r, "", Ui.Kind.Ghost)) { _heroUid = h.uid; Go(ScreenId.Hero); }
             }
             Scroller.End();
@@ -555,14 +568,25 @@ namespace Sigilbound.Client
             Ui.Bar(new Rect(r.x + 14, r.y + 34, r.width - 28, 6), atCap ? 1 : h.xp / (float)XpToNext(h.level), Palette.Gold);
             if (atCap)
             {
-                Ui.Text(new Rect(r.x + 14, r.y + 44, r.width - 28, 20), h.stars >= MaxStars ? "Fully ascended!" : $"Rank up: {h.stars} other {h.stars}★ heroes ({G.RankUpFodder(h).Count} available) + {Ui.Fmt(RankUpGold(h.stars))} gold", 12, Palette.Dim, FontStyle.Normal, TextAnchor.MiddleLeft, true);
-                if (!maxed && Ui.Button(new Rect(r.x + 14, r.y + 66, r.width - 28, tap), $"Rank Up to {h.stars + 1}\u2605", Ui.Kind.Primary, 14, G.CanRankUp(h))) OpenRankUp(h);
+                // Safe fodder (what auto-fill may use) is the number that matters; the button always opens the Rank Up panel, where
+                // Prepare fodder makes what is missing (FTUE change D).
+                int safe = maxed ? 0 : G.FodderReady(h);
+                Ui.Text(new Rect(r.x + 14, r.y + 44, r.width - 28, 20), h.stars >= MaxStars ? "Fully ascended!" : $"Rank up: {h.stars} other {h.stars}★ heroes ({safe} safe ready) + {Ui.Fmt(RankUpGold(h.stars))} gold", 12, Palette.Dim, FontStyle.Normal, TextAnchor.MiddleLeft, true);
+                if (!maxed && Ui.Button(new Rect(r.x + 14, r.y + 66, r.width - 28, tap), safe >= h.stars || G.CanRankUp(h) || G.CanRankUpWithSigils(h) ? $"Rank Up to {h.stars + 1}\u2605" : "Rank Up · Prepare fodder", Ui.Kind.Primary, 14)) OpenRankUp(h); // Hunt Sigils count as fodder (stage R4)
             }
             else
             {
                 int lvlCost = Mathf.CeilToInt((XpToNext(h.level) - h.xp) / (float)TrainXpPerGold), maxCost = Mathf.CeilToInt(G.XpToCap(h) / (float)TrainXpPerGold);
-                if (Ui.Button(new Rect(r.x + 14, r.y + 50, r.width / 2 - 19, tap), $"Train +1 · {Ui.Fmt(lvlCost)}", Ui.Kind.Secondary, 13, G.S.gold >= lvlCost)) { G.Train(h, false); Save(); }
-                if (Ui.Button(new Rect(r.x + r.width / 2 + 5, r.y + 50, r.width / 2 - 19, tap), $"Train to {cap} · {Ui.Fmt(maxCost)}", Ui.Kind.Secondary, 13, G.S.gold >= maxCost)) { G.Train(h, true); Save(); }
+                var trainRow = new Rect(r.x + 14, r.y + 50, r.width - 28, tap);
+                // In the screen's own GUI space (the scroll view's origin is area.position, offset by the scroll): GUIToScreenPoint
+                // inside a scroll view put the ring half a button too high on portrait phones (reviewer, proof 47517609236).
+                Tutorial.NoteTrain(new Rect(area.x + trainRow.x - _scroll.x, area.y + trainRow.y - _scroll.y, trainRow.width, trainRow.height), h.uid,
+                    trainRow.y >= _scroll.y - 1 && trainRow.yMax <= _scroll.y + area.height + 1);   // fully inside the scroll view
+                // Tutorial step 4 rings this row: bring it on screen (on landscape phones it sat under the fold, so the ring was
+                // drawn behind the nav; real-build proof run 47509598389).
+                if (Tutorial.Step == 4 && _scroll.y < trainRow.yMax + 28 - area.height) _scroll.y = trainRow.yMax + 28 - area.height;   // the card's frame too
+                if (Ui.Button(new Rect(r.x + 14, r.y + 50, r.width / 2 - 19, tap), $"Train +1 · {Ui.Fmt(lvlCost)}", Ui.Kind.Secondary, 13, G.S.gold >= lvlCost)) { int lv0 = h.level; G.Train(h, false); Save(); if (h.level > lv0) { Sound.I?.Play(UiAudio.LevelUp); Toast($"{Hero(h.id).ShortName} reached level {h.level}."); } }
+                if (Ui.Button(new Rect(r.x + r.width / 2 + 5, r.y + 50, r.width / 2 - 19, tap), $"Train to {cap} · {Ui.Fmt(maxCost)}", Ui.Kind.Secondary, 13, G.S.gold >= maxCost)) { int lv0 = h.level; G.Train(h, true); Save(); if (h.level > lv0) { Sound.I?.Play(UiAudio.LevelUp); Toast($"{Hero(h.id).ShortName} reached level {h.level}."); } }
             }
 
             r = Row(ref y, 110);
@@ -654,7 +678,7 @@ namespace Sigilbound.Client
                 Ui.Text(Ui.ToRect(L.Main), $"{SlotMainStat(g.Slot).ToString().ToUpper()} +{Game.GearMainValue(g)}", 13, Palette.Text);
                 Ui.Text(Ui.ToRect(L.Subs), string.Join(" · ", g.subs.Select(s => SkillText.StatName((Stat)s.stat, s.val))) + (owner != null ? $"\nOn {Hero(owner.id).ShortName}" : ""), 11, Palette.Hex("#c9bda6"), FontStyle.Normal, TextAnchor.UpperLeft, true);
                 int cost = Game.GearUpgradeCost(g);
-                if (g.level < GearMaxLevel && Ui.Button(Ui.ToRect(L.Up), $"Up · {Ui.Fmt(cost)}", Ui.Kind.Secondary, 12, G.S.gold >= cost)) { if (G.UpgradeGear(g)) { Save(); Toast($"Upgraded to +{g.level}"); } }
+                if (g.level < GearMaxLevel && Ui.Button(Ui.ToRect(L.Up), $"Up · {Ui.Fmt(cost)}", Ui.Kind.Secondary, 12, G.S.gold >= cost)) { if (G.UpgradeGear(g)) { Save(); Sound.I?.Play(UiAudio.LevelUp, 0.8f); Toast($"Upgraded to +{g.level}"); } }
                 if (Ui.Button(Ui.ToRect(L.Lock), g.locked ? "Locked" : "Lock", g.locked ? Ui.Kind.ChipOn : Ui.Kind.Chip, 11)) { g.locked = !g.locked; Save(); }
                 if (owner == null && !g.locked && Ui.Button(Ui.ToRect(L.Sell), "Sell", Ui.Kind.Danger, 11)) { int v = Game.GearSellValue(g); G.SellGear(g); Save(); Toast($"Sold for {Ui.Fmt(v)} gold"); }
                 if (owner != h && Ui.Button(Ui.ToRect(L.Equip), "Equip", Ui.Kind.Primary, 13)) { G.Equip(h, g); Save(); Go(ScreenId.Hero); }
@@ -678,9 +702,9 @@ namespace Sigilbound.Client
                 var r = Row(ref y, 148);
                 var rates = ShardRates(s);
                 Color c = s == Shard.Common ? Palette.Hex("#c9a37b") : s == Shard.Mystic ? Palette.Blue : Palette.Hex("#ffb02e");
-                Ui.Panel(r, new Color(0.12f, 0.1f, 0.17f, 0.94f), c);
+                Ui.Row(r, new Color(0.12f, 0.1f, 0.17f, 0.94f), c);
                 string name = ShardName(s);
-                Icons.Currency(new Rect(r.x + 14, r.y + 12, 16, 16), Icons.ShardCur(s));
+                Icons.Currency(new Rect(r.x + 16, r.y + 13, 16, 16), Icons.ShardCur(s));   // clear of the painted row rim
                 Ui.Text(new Rect(r.x + 36, r.y + 8, r.width - 50, 24), $"{name}  {Ui.ColorTag($"owned {Ui.Fmt(G.ShardCount(s))}", Palette.Dim)}", 16, c, FontStyle.Bold);
                 string rateText = string.Join(" · ", Enumerable.Range(0, 4).Where(i => rates[i] > 0).Select(i => Ui.ColorTag($"{(Rarity)i} {rates[i]}%", Palette.Rarity((Rarity)i))));
                 Ui.Text(new Rect(r.x + 14, r.y + 34, r.width - 28, 20), rateText, 12, Palette.Text);
@@ -689,14 +713,14 @@ namespace Sigilbound.Client
                 if (Ui.Button(new Rect(r.x + r.width / 2 + 5, r.y + 88, r.width / 2 - 19, 46), G.ShardCount(s) >= 10 ? "Summon ×10" : $"×10 · {G.ShardCount(s)}/10", Ui.Kind.Secondary, 15, G.ShardCount(s) >= 10)) DoSummon(s, 10); // disabled: says how many you have
             }
             var e = Row(ref y, 110);
-            Ui.Panel(e, new Color(0.12f, 0.1f, 0.17f, 0.94f));
+            Ui.Row(e, new Color(0.12f, 0.1f, 0.17f, 0.94f));
             Ui.Text(new Rect(e.x + 14, e.y + 8, e.width - 28, 22), $"Essence Exchange  {Ui.ColorTag($"you have {Ui.Fmt(G.S.essence)}", Palette.Dim)}", 15, Palette.Text, FontStyle.Bold);
             int k = 0;
             foreach (Shard s in System.Enum.GetValues(typeof(Shard)))
             {
                 int cost = ExchangeCost(s);
-                if (Ui.Button(new Rect(e.x + 14 + k * ((e.width - 40) / 3 + 6), e.y + 42, (e.width - 40) / 3, 54), $"{ShardName(s)}\n{cost} essence", Ui.Kind.Secondary, 12, G.S.essence >= cost))
-                { if (G.Exchange(s)) { Save(); Toast($"+1 {ShardName(s)}"); } }
+                if (Ui.Button(new Rect(e.x + 14 + k * ((e.width - 40) / 3 + 6), e.y + 42, (e.width - 40) / 3, 54), $"{ShardName(s).Replace(" Shard", "")}\n{cost} essence", Ui.Kind.Secondary, 12, G.S.essence >= cost))
+                { if (G.Exchange(s)) { Save(); Sound.I?.Play(UiAudio.RewardS); Toast($"+1 {ShardName(s)}"); } }
                 k++;
             }
             Scroller.End();
@@ -706,26 +730,37 @@ namespace Sigilbound.Client
         void DoSummon(Shard s, int n)
         {
             var res = G.Summon(s, n);
+            var joined = G.LastJoined.ToList();
             if (res.Count == 0) { Toast("Not enough shards."); return; }
             Save();
             TelemetryHooks.Summon(s.ToString(), res.Select(h => Hero(h.id).Rarity));
             var best = res.Max(h => Hero(h.id).Rarity);
-            // audio.js / ui.js: a low cast, then a fanfare by the best rarity.
-            Sound.I?.Play("cast", 0.5f, 0.6f, 0);
-            Sound.I?.Play(best >= Rarity.Legendary ? "legendary" : best >= Rarity.Epic ? "epic" : best >= Rarity.Rare ? "rare" : "confirm", 1, 1, 0);
+            // The best rarity's reveal fanfare (Core/RevealAudio): one cue, so a 10-pull never stacks into noise (L273).
+            Sound.I?.Reveal(best);
             Vfx.I.Burst(new Vector3(0, 1.2f, 0.6f), Palette.Rarity(best), true);
             if (best >= Rarity.Epic) Vfx.I.Shake(0.15f);
             // A single pull with a painted portrait gets the card reveal above its line.
             bool card = res.Count == 1 && Portraits.Get(res[0].id) != null;
-            Modal(best == Rarity.Legendary ? "LEGENDARY!" : "Summoned!", 120 + res.Count * 26 + 60 + (card ? 250 : 0), b =>
+            // The portrait card shrinks to what the screen has room for (on a landscape phone the 240-unit card pushed OK and
+            // Again off the bottom; real-build proof run 47509598389).
+            string joinedText = joined.Count > 0 ? $"{string.Join(", ", joined.Select(j => Hero(j.id).ShortName))} joined your team!" : null;
+            float joinedH = joinedText == null ? 0 : Mathf.Ceil(Ui.Label(13, null, FontStyle.Normal, TextAnchor.MiddleCenter, true).CalcHeight(new GUIContent(joinedText), Mathf.Min(App.ModalW, Ui.W - 40) - 60)) + 6;
+            // Height from what the card holds (the modal adds 56 above its body and 16 below): the old 120 + 60 allowance left a
+            // blank band over the buttons (reviewer, proof 47546782592).
+            float tpS = Mathf.Max(44, Ui.Tap);
+            float rest = 72 + res.Count * 26 + joinedH + 14 + tpS;
+            float ch = card ? Mathf.Clamp(Ui.H - 48 - rest - 10, 110, 240) : 0, cw = ch * 0.75f;
+            Modal(best == Rarity.Legendary ? "LEGENDARY!" : "Summoned!", rest + (card ? ch + 10 : 0), b =>
             {
                 float top = 0;
-                if (card) { float cw = 180, ch = 240; Portraits.Card(new Rect(b.center.x - cw / 2, b.y, cw, ch), res[0].id, Palette.Rarity(Hero(res[0].id).Rarity)); top = ch + 10; }
+                if (card) { Portraits.Card(new Rect(b.center.x - cw / 2, b.y, cw, ch), res[0].id, Palette.Rarity(Hero(res[0].id).Rarity)); top = ch + 10; }
                 for (int i = 0; i < res.Count; i++)
                 {
                     var t = Hero(res[i].id);
-                    Ui.Text(new Rect(b.x, b.y + top + i * 26, b.width, 24), $"{Ui.ColorTag(Ui.Stars(res[i].stars), Palette.Gold)}  {Ui.ColorTag(t.Name, Palette.Rarity(t.Rarity))}  {Ui.ColorTag(t.Element.ToString(), Palette.Element(t.Element))}", 14, Palette.Text, FontStyle.Bold, TextAnchor.MiddleCenter);
+                    Ui.Text(new Rect(b.x, b.y + top + i * 26, b.width, 24), $"{Ui.ColorTag(Ui.Stars(res[i].stars), Palette.Gold)}  {Ui.ColorTag(t.Name, Palette.RarityName(t.Rarity))}  {Ui.ColorTag(t.Element.ToString(), Palette.Element(t.Element))}", 14, Palette.Text, FontStyle.Bold, TextAnchor.MiddleCenter);
                 }
+                // A summon that filled an empty team slot says so (FTUE change A): one line, names shortened to fit.
+                if (joinedText != null) Ui.Text(new Rect(b.x, b.y + top + res.Count * 26 + 2, b.width, joinedH), joinedText, 13, Palette.Gold, FontStyle.Normal, TextAnchor.MiddleCenter, true);   // two lines: long names, other languages
                 bool again = G.ShardCount(s) >= n; float tp = Mathf.Max(44, Ui.Tap);
                 var row = again ? new[] { ("OK", UiRole.Secondary, true), ($"Again ×{n}", UiRole.Primary, true) } : new[] { ("OK", UiRole.Primary, true) };
                 int hit = Ui.ButtonRow(new Rect(b.x, b.yMax - tp, b.width, tp), row);

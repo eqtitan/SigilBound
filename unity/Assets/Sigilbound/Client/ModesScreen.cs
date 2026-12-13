@@ -23,7 +23,7 @@ namespace Sigilbound.Client
             var M = G.EnsureModes(); var A = M.arena; var tier = Trials.TierFor(A.points);
             int total = GameData.TotalStages, cleared = G.S.cleared;
             int runs = Enum.GetValues(typeof(DungeonKey)).Cast<DungeonKey>().Sum(k => G.DungeonRunsLeft(k));
-            return new[]
+            var cards = new System.Collections.Generic.List<ModeCard>
             {
                 new ModeCard { Title = "Campaign", Icon = Icon.Map, Tint = Palette.Hex("#c08a3a"), Open = true,
                     Status = cleared >= total ? $"All {total} stages cleared" : $"Next: stage {Game.StageLabel(cleared)}\n{cleared}/{total} cleared",
@@ -41,6 +41,17 @@ namespace Sigilbound.Client
                     Status = $"Daily boss · {ElName(TitanElement(DateTime.Now))} today\n{G.S.daily.titanTries}/3 tries",
                     Go = () => Go(ScreenId.Titan) },
             };
+            // Events (live ops LO1): the hub of running events (the Hunt, login campaigns), a card while any is on.
+            var running = G.HubEvents();
+            if (running.Count > 0)
+            {
+                var hunt = G.CurrentHunt();
+                string lead = hunt != null ? "The Hunt for " + Hero(hunt.Hero).ShortName : running[0].Name;
+                string count = running.Count == 1 ? "1 event running" : running.Count + " events running";
+                cards.Add(new ModeCard { Title = "Events", Icon = Icon.Star, Tint = Palette.Rarity(Rarity.Legendary), Open = true,
+                    Status = lead + "\n" + count, Go = OpenEvents });
+            }
+            return cards.ToArray();
         }
 
         void DrawModes(Rect area)
@@ -80,7 +91,7 @@ namespace Sigilbound.Client
             Icons.Draw(em, Icon.Portal, new Color(c.Tint.r, c.Tint.g, c.Tint.b, 0.35f * dim));
             var ic = new Rect(em.center.x - s * 0.3f, em.center.y - s * 0.3f, s * 0.6f, s * 0.6f);
             // The owner's painted emblem (map, skull, portal, sword, crown) when the skin is on.
-            string pn = c.Icon == Icon.Map ? "map" : c.Icon == Icon.Skull ? "skull" : c.Icon == Icon.Portal ? "portal" : c.Icon == Icon.Sword ? "sword" : c.Icon == Icon.Crown ? "crown" : null;
+            string pn = c.Icon == Icon.Map ? "map" : c.Icon == Icon.Skull ? "skull" : c.Icon == Icon.Portal ? "portal" : c.Icon == Icon.Sword ? "sword" : c.Icon == Icon.Crown ? "crown" : c.Icon == Icon.Star ? "star" : null; // star: the Events card (reviewer: flat glyph)
             var big = new Rect(em.center.x - s * 0.42f, em.center.y - s * 0.42f, s * 0.84f, s * 0.84f);
             if (pn == null || !Icons.Painted(big, pn, c.Open ? 1f : 0.45f)) Icons.Draw(ic, c.Icon, c.Open ? Color.Lerp(c.Tint, Color.white, 0.35f) : Palette.Dim);
             if (!c.Open) Icons.Draw(new Rect(em.xMax - s * 0.28f, em.yMax - s * 0.3f, s * 0.26f, s * 0.26f), Icon.Lock, Palette.Dim);

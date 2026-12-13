@@ -21,6 +21,7 @@ namespace Sigilbound.Client
         readonly List<Chain> _chains = new List<Chain>();
         Transform _space; SCapsule[] _caps;
         Transform _hips; bool _clamp; public float GroundLift { get; private set; }
+        Transform[] _soles; float[] _drops;   // foot plant: ankle and ball joints with their drop to the sole (RigProfile.FootDrop)
         public int ChainJoints { get { int n = 0; foreach (var c in _chains) n += c.Joints.Length; return n; } }
 
         // space: the model holder (unscaled glTF metres); called on the rest pose, before the holder is scaled.
@@ -28,6 +29,16 @@ namespace Sigilbound.Client
         {
             _space = space;
             _clamp = p.GroundClamp; _hips = p.GroundClamp ? BodyShaper.Find(space, "pelvis") : null;
+            if (p.FootDrop > 0f)
+            {
+                var ts = new List<Transform>(); var ds = new List<float>();
+                foreach (var s in new[] { "l", "r" })
+                {
+                    var f = BodyShaper.Find(space, "foot_" + s); if (f != null) { ts.Add(f); ds.Add(p.FootDrop); }
+                    var b = BodyShaper.Find(space, "ball_" + s); if (b != null && p.BallDrop > 0f) { ts.Add(b); ds.Add(p.BallDrop); }
+                }
+                if (ts.Count > 0) { _soles = ts.ToArray(); _drops = ds.ToArray(); }
+            }
             float girth = RigPhysics.SkeletonGirth(p.Skeleton) * p.Girth;
             foreach (var c in p.Colliders)
             {
@@ -132,6 +143,12 @@ namespace Sigilbound.Client
                 lowest = Mathf.Min(lowest, Mathf.Min(a, b) - Bodies[i].R);
             }
             GroundLift = RigPhysics.GroundLift(lowest);
+            if (_soles != null)
+            {
+                float sole = float.MaxValue;
+                for (int i = 0; i < _soles.Length; i++) sole = Mathf.Min(sole, _space.InverseTransformPoint(_soles[i].position).y - _drops[i]);
+                GroundLift = Mathf.Max(GroundLift, RigPhysics.FootLift(sole));
+            }
             if (GroundLift > 0f) _hips.position += _space.TransformVector(new Vector3(0f, GroundLift, 0f));
         }
 

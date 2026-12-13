@@ -125,18 +125,25 @@ namespace Sigilbound.Client
                 if (locked)
                 {
                     // The shared locked look (opaque, readable, says why) instead of the whole row at 45%.
-                    if (Ui.LockedCard(fr, $"Floor {f + 1}  ·  Lv {Game.StageLevel(Trials.DungeonIdx(f))}", $"Clear floor {f} to unlock")) Toast($"Clear floor {f} to unlock");
+                    if (Ui.LockedCard(fr, $"Floor {f + 1} · {Trials.FloorLabel(f)}", $"Clear floor {f} to unlock")) Toast($"Clear floor {f} to unlock");
                     continue;
                 }
-                Ui.Card(fr, f == open && runs > 0);
+                // Open rows use the locked rows' own shape (a rounded panel on the row rect), with a gold rim on the floor you play
+                // next, so every row lines up and the text sits where the locked rows put theirs. The ornate card frame resized itself
+                // with the rect: grown around it the row stood wider than the list (proof 47546782592), inside it ran over the text
+                // (47554703617), on a shrunk rect it came out short (47565433773).
+                bool lit = f == open && runs > 0;
+                Ui.Round(fr, Palette.Panel, lit ? Palette.Gold : Palette.Hex("#8a6a3a"), 12);
+                if (lit) Ui.Round(new Rect(fr.x + 2, fr.y + 2, fr.width - 4, fr.height - 4), new Color(0, 0, 0, 0), new Color(Palette.Gold.r, Palette.Gold.g, Palette.Gold.b, 0.45f), 10);
+                var rowHit = fr;   // the whole row is the tap target
                 int rar = Trials.ForgeRarity(f);
                 string what = (forge ? $"{Ui.ColorTag(GearRarityNames[rar], Palette.GearRarity(rar))} {G.ForgeSet} gear · " : "") + rw + (rw.Xp > 0 ? $" · {Ui.Fmt(rw.Xp)} XP" : "");
-                Ui.Text(new Rect(fr.x + 14, fr.y + 6, fr.width - 70, 22), $"{(Trials.IsBossFloor(f) ? "Boss · " : "")}Floor {f + 1}  {Ui.ColorTag($"Lv {Game.StageLevel(Trials.DungeonIdx(f))}", Palette.Dim)}", 14, Palette.Text, FontStyle.Bold, TextAnchor.MiddleLeft, false, true);
+                Ui.Text(new Rect(fr.x + 14, fr.y + 6, fr.width - 70, 22), $"{(Trials.IsBossFloor(f) ? "Boss · " : "")}Floor {f + 1} · {Ui.ColorTag(Trials.FloorLabel(f), Palette.Dim)}", 14, Palette.Text, FontStyle.Bold, TextAnchor.MiddleLeft, false, true);
                 Ui.Text(new Rect(fr.x + 14, fr.y + 28, fr.width - 70, 20), what, 11, Palette.Dim);
                 Ui.Text(new Rect(fr.xMax - 90, fr.y, 60, fr.height), runs <= 0 ? "Tomorrow" : done ? "Done" : "Team", 12, done ? Palette.Good : Palette.Gold, FontStyle.Bold, TextAnchor.MiddleRight);
                 Icons.Draw(new Rect(fr.xMax - 28, fr.center.y - 8, 16, 16), done ? Icon.Check : Icon.Next, done ? Palette.Good : Palette.Gold);
                 // Team setup first, as for the campaign and the Titan (UX review #17: a tap started the run).
-                if (Ui.Button(fr, "", Ui.Kind.Ghost))
+                if (Ui.Button(rowHit, "", Ui.Kind.Ghost))
                 {
                     if (runs <= 0) Toast("No runs left today for this dungeon.");
                     else OpenDungeonPrep(key, f);
@@ -167,7 +174,7 @@ namespace Sigilbound.Client
                 Ui.Card(pr, true);
                 Ui.Text(new Rect(pr.x + 16, pr.y + 8, pr.width - 130, 22), "Weekly reward", 15, Palette.TrimHi, FontStyle.Bold, TextAnchor.MiddleLeft, false, true);
                 Ui.Text(new Rect(pr.x + 16, pr.y + 30, pr.width - 130, 36), $"You finished last week in {A.pendingTier}: {Trials.TierNamed(A.pendingTier).Week}", 11, Palette.Dim, FontStyle.Normal, TextAnchor.UpperLeft, true);
-                if (Ui.Button(new Rect(pr.xMax - 100, pr.center.y - tap / 2, 86, tap), "Claim", Ui.Kind.Primary, 14)) { var rw = G.ClaimArenaWeekly(); Save(); if (rw != null) Toast("Weekly reward: " + rw); }
+                if (Ui.Button(new Rect(pr.xMax - 100, pr.center.y - tap / 2, 86, tap), "Claim", Ui.Kind.Primary, 14)) { var rw = G.ClaimArenaWeekly(); Save(); if (rw != null) { Sound.I?.Play(UiAudio.RewardL); Toast("Weekly reward: " + rw); } }
             }
             var r = Row(ref y, 140);
             Ui.Card(r);
@@ -185,7 +192,7 @@ namespace Sigilbound.Client
                 Ui.Text(new Rect(cr.x + 16, cr.y + 8, cr.width - 130, 22), rv.Name, 16, Palette.Text, FontStyle.Bold, TextAnchor.MiddleLeft, false, true);
                 Ui.Text(new Rect(cr.x + 16, cr.y + 30, cr.width - 130, 20), $"{rv.Label} · Lv {rv.Level} · Power ~{Ui.Fmt(rv.Power)}", 12, Palette.Dim);
                 Ui.Text(new Rect(cr.xMax - 110, cr.y + 8, 96, 40), $"Win {Ui.ColorTag("+" + rv.Gain, Palette.Good)}\nLoss {Ui.ColorTag(Trials.ArenaLoss.ToString(), Palette.Bad)}", 12, Palette.Text, FontStyle.Normal, TextAnchor.UpperRight);
-                Ui.Text(new Rect(cr.x + 16, cr.y + 54, cr.width - 32, 26), string.Join("  ·  ", rv.Ids.Select(id => $"{Ui.ColorTag(Hero(id).ShortName, Palette.Rarity(Hero(id).Rarity))}")), 13, Palette.Text);
+                Ui.Text(new Rect(cr.x + 16, cr.y + 54, cr.width - 32, 26), string.Join("  ·  ", rv.Ids.Select(id => $"{Ui.ColorTag(Hero(id).ShortName, Palette.RarityName(Hero(id).Rarity))}")), 13, Palette.Text);
                 // Team setup first, like every other fight (UI/UX review #10: Fight started at once).
                 if (Ui.Button(new Rect(cr.x + 16, cr.y + 86, cr.width - 32, tap), G.S.daily.arenaTries > 0 ? "Team \u25B6" : "No fights left today", Ui.Kind.Primary, 15, G.S.daily.arenaTries > 0)) OpenArenaPrep(rv);
             }

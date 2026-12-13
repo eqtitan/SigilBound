@@ -57,7 +57,34 @@ A join is **hidden by overlap** (the piece tucks under hair, a collar or a plate
 ## 5. Level of detail and budgets
 
 - LOD1 at 30-60% of the triangles for every hero but the Titan (L074, `index_lod1.txt`). **[audit: LOD1 present]**
-- Triangle and joint budgets per hero: as `HeroTextureLodTests` and `ChainKinds` enforce (48 spring joints).
+- Triangle and joint budgets per hero: the rarity bands below (5a) and `ChainKinds` (48 spring joints).
+
+### 5a. Rarity triangle bands (owner decision 2026-12-03)
+
+A rarer hero earns more geometry and texture, so rarity reads on screen. LOD0 is the shipped mesh (after the weld);
+LOD1 about 50% of LOD0, LOD2 about 20% (the 5 / section 9 ranges still apply).
+
+| Rarity | LOD0 triangles | LOD1 (~50%) | LOD2 (~20%) | Maps |
+|---|--:|--:|--:|---|
+| Common | 8,000-12,000 | 4-6k | 1.6-2.4k | 1024 |
+| Rare | 12,000-15,000 | 6-7.5k | 2.4-3k | 1024 |
+| Epic | 15,000-19,000 | 7.5-9.5k | 3-3.8k | 2048 * |
+| Legendary | 19,000-24,000 | 9.5-12k | 3.8-4.8k | 2048 * |
+| Mythical | 24,000-30,000 | 12-15k | 4.8-6k | 2048 * + emissive mask |
+| Bosses / Titan | up to 40,000 | - | - | 2048 * |
+
+- The bands and the approved exceptions live in `unity/Tools~/models/rarity_bands.json`; nothing else holds the numbers.
+  Exceptions: **ashmira** (Mythical, 22.7k, owner-approved with the band brief).
+- **[audit]** `node poly_budget.mjs` (after prepare-models) writes the table (`docs/sigilbound/art/POLY_BUDGET_AUDIT.csv`);
+  prepare-models prints one "Rarity bands" line; `Tests~/PolyBandTests.cs` fails a hero outside its band once
+  `rarity_bands.json` says `"mode": "fail"` (it says `"warn"` until the fix batches in `POLY_BUDGET_AUDIT.md` land).
+- Over the band: list the hero in `rarity_bands.json` "decimate"; prepare-models trims the shipped copy (`band-decimate.mjs`:
+  meshoptimizer, seams kept, face-rig vertices locked, every kept vertex exact) to the band's top x 0.98, then the sign-off
+  sweep (rule 8) in a real build (dispatch input `clip_heroes`). A trimmed kit hero may lose its LOD2 (L281).
+  Under the band: regenerate or rebuild from the source; never subdivide to reach a number (no visible gain, L065).
+- \* Maps: every hero but Gloam ships 1024 today, from 1024 sources. 2048 for Epic and up adds about 62 MB to the APK
+  (182.5 of 190 MB). Owner 2026-12-03: Mythical ships 2048 now; Epic, Legendary and the Titan stay 1024 until Play
+  Asset Delivery is settled, so for them the map column is a **target, not enforced** (`POLY_BUDGET_AUDIT.md`, "Textures").
 
 ## 6. Animation fit
 
@@ -84,7 +111,7 @@ our tools allow. A hero is **AAA+ done** only when all of them hold, or the PR n
 | Area | Target |
 |---|---|
 | **Topology** | Retopologised or welded to a clean, mostly-quad flow on the body; edge loops at the elbows, knees, shoulders, hips and jaw so joints bend without collapsing; no long thin triangles on the silhouette; no internal faces except tucked joins. |
-| **Triangle budget** | LOD0 12,000-25,000 triangles (bosses and the Titan up to 40,000); LOD1 40-55% of LOD0; LOD2 15-25% for crowded battles (step 134 adds LOD2). **[audit]** |
+| **Triangle budget** | LOD0 in the hero's rarity band (5a: Common 8-12k up to Mythical 24-30k; bosses and the Titan up to 40,000); LOD1 40-55% of LOD0; LOD2 15-25% for crowded battles (step 134 adds LOD2). **[audit: poly_budget.mjs, PolyBandTests]** |
 | **UVs and texel density** | No stretched or overlapping islands on visible surfaces (mirrored halves allowed); 4-8 px edge padding; consistent texel density across a hero (face and hands may be 1.5x). |
 | **Maps** | Albedo with no baked lighting, a tangent-space **normal map** baked from a high-detail source (or derived), and a packed mask (metal, smoothness, AO, emissive). Every hero, both build routes. |
 | **Materials** | Painted-character shader with the mask driving metal and gloss (L023); emissive only on glowing parts; no white or blank texels anywhere visible (rule 4). |
