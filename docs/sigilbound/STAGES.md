@@ -5,8 +5,8 @@ release page ("v0.22.0, build N"); APK: https://github.com/eqtitan/SigilBound/re
 Stage board for the phone (owner's private page, republish on every change): https://claude.ai/artifact/92QHT7iT7iBEdZ6887P6BM
 
 ## Now (2026-12-13)
-- **On the release page:** build 1754 (main ca69984, art stage 1 plus the Thrain boss-size fix). The build before it,
-  build 1661, is on `unity-previous`.
+- **On the release page:** build 1761 (main f9830e5): build 1754 (art stage 1 plus the Thrain boss-size fix) with
+  only the #214 brain check added, nothing a player sees. Build 1754 is on `unity-previous`.
 - **Next:** art stage 2 (Ashmira, Ilsabet, Odo and Juno, owner GO "Yes, all four"; #107 battle lighting only once its
   fixes pass), then the next non-art stage (#214, #217, the boss-shot freeze fix, the minion overlap next to Thrain).
 - **Missing blocks:** the shipped blocks for builds 1439, 1583 and stage 19 below are still to be written.
@@ -42,6 +42,9 @@ Stage board for the phone (owner's private page, republish on every change): htt
   #112 Vex if the size allows). The triangle trims (#93 #98 #102 #103) wait for the owner's new sheets.
 
 ## Shipped stages
+### Outside a stage: build 1761 (main f9830e5, 2026-12-13)
+- #214 brain check: fails on a quick-runner name defined twice in the test runner (lesson L293). Nothing visible.
+
 ### Art stage 1 + Thrain fix: build 1754 (main ca69984, 2026-12-12)
 - Live ops: Events hub, The Hunt, Lantern Market (#156, carrying #143 and #149).
 - Brighter battles and Sigil Forge (#111), motion feel (#117), accessibility battle cues (#137).
