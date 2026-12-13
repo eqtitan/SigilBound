@@ -2518,3 +2518,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Cost: one play per side doubled the smoke tour for two heroes (1216 -> 2115 s of a 2400 s limit, build 48938510889: Talvo 351 s, Vorgrim 377 s); the tour now plays each clip once and shoots every side at each frame time, one frame apart. Run the brain test with the gates after any lesson edit (c480f94c numbered this lesson L292 and broke the sequential-id check).
 - Related: L248, L237, L008
 - Evidence: shared notes gear-physics/tour-stepping/ (vorgrim_roll3.jpg, tour_vs_cont.jpg); unity/Assets/Sigilbound/Client/ShotsMode.cs (clip tour, `play`), HeroModels.cs PlayAsGame, Tools~/models/gear_sim.mjs playTour
+
+## L250 - A cape fused over an image-to-3D body does not come free by selection and springs: picked edges tear, a picked hem flares
+- Status: open
+- Systems: character-td, rig-runtime, hero-models
+- Symptom: Vorgrim's cape balloons into an arc in the 1.5x dodge. Re-weighting it along the spine changed nothing (the lower cape was already on the pelvis), and a trim opened holes. The cape was split by geometry (the outermost back sheet plus its inside face, 5 cape chains x 4 bones on spine_03, a two-sided body patch under it): calm clips held, but two Fable full-coverage reviews FAILED it. The roll and the falls threw shards, the attack held the cape out like a board, and a one-sheet clean-up then cut the hem short, left strips behind and made the hem jut out at rest.
+- Cause: the generator fused cape, back and tail root into one shell. A picked edge that does not follow the cloth's real border leaves cloth on the body; the cloth then tears from it when the chains swing. A sheet whose rest shape flares out behind the legs is held in that flare by the springs.
+- Fix: none shipped. The work is kept as a patch (physics_rig.py "outer" boxes + --part, cape_fill.mjs, overrides vorgrim.cape); shared notes gear-physics/vorgrim-cape-split/.
+- Prevention: before chaining a fused cape, check that the selection follows the cloth's true border in a bone-coloured view at the worst frames, and that its rest shape hangs; if either fails, ask for a remodel with the cape as its own mesh (accessory_attach.py back:chain) instead of tuning springs.
+- Related: L018, L039, L040, L245
+- Evidence: shared notes gear-physics/vorgrim-cape-split/ (v1, v2 sheets), gear-physics/vorgrim-cape/
