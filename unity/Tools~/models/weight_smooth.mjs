@@ -31,14 +31,14 @@
 // right-hip pieces stretched into pale slivers when the hand swung away in the attack, and by his head when he lay dead).
 // Optional `hang: "hand_r"` with `from: "sb_30_0"` (an op of its own, put it first; `len` 0.4 m, `clip` Sword_Idle, `u` 0): a weapon strip bone heat
 // stretched from the fist to the body (rest triangles longer than `len` joining the two bones) hangs from the fist as it does in that clip,
-// its `from` corners moved there and 100% on `hang` (Talvo's sabre, L247).
+// its `from` corners moved there and 100% on `hang` (Talvo's sabre, L301).
 // Optional `only: "sb_30"` (an op of its own): smooth the chain's own vertices (all weight on the chain) among themselves, so
 // the segments blend instead of stepping at each joint.
 // Optional `respine: "pelvis"` (an op of its own; `below` 0.95 m, `band` 0.25 m, `iters`): upper-spine weight on vertices low on the body
-// goes to that bone (Vorgrim's cloak at hip height on spine_03 beside the tail root: a 59 cm strip even standing, L245).
+// goes to that bone (Vorgrim's cloak at hip height on spine_03 beside the tail root: a 59 cm strip even standing, L299).
 // Optional `skip: true` or `skip: ["ball_", ...]` (an op of its own): weights on bones more than `hops` (1) skeleton hops from the
 // vertex's leading bone fade out by how far they trail it (as `limbs: "arms"`); trunk-trunk pairs and the two thighs are kept; a
-// list limits it to those bones; `iters` then blends the changed vertices among their remaining bones (Vorgrim's shin on the toe, L245).
+// list limits it to those bones; `iters` then blends the changed vertices among their remaining bones (Vorgrim's shin on the toe, L299).
 // (glTF metres: +x = the hero's left, +y up, +z front; `exclude` entries match bone-name prefixes).
 // Usage: node weight_smooth.mjs HERO [IN.glb] [OUT.glb]   (default: heroes_hd/SB_Hero_<HERO>_HD.glb in place)
 // Not idempotent: run it once per hero on the committed GLB (a second run smooths further).
@@ -88,7 +88,7 @@ async function smooth(hero, inp, out) {
   for (let t = 0; t < idx.length; t += 3) for (let e = 0; e < 3; e++) { const a = rep[idx[t + e]], b = rep[idx[t + (e + 1) % 3]]; link(a, b); link(b, a); }
   for (const op of ops) {
     if (op.hang) {
-      // hang (Talvo's sabre strip, L247): triangles longer than `len` (0.4 m) at rest that join corners led by `hang` (hand_r) to
+      // hang (Talvo's sabre strip, L301): triangles longer than `len` (0.4 m) at rest that join corners led by `hang` (hand_r) to
       // corners led by `from` (sb_30_0) are a weapon piece bone heat stretched from the fist to the body. The `from` corners move
       // to where they sit relative to the `hang` bone in `clip` at `u` (the idle: the hand down by the hip, the strip a dark blade
       // hanging from it) and go 100% on `hang`, so the blade keeps its idle shape in every pose instead of reaching for the tail.
@@ -138,7 +138,7 @@ async function smooth(hero, inp, out) {
       // respine: upper-spine weight (spine_01..03) on vertices low on the body goes to op.respine (pelvis), fully below
       // `below` - `band` metres and fading out up to `below`; then the changed vertices blend `iters` times among their bones.
       // For cloth bone heat hung on the chest far below it: Vorgrim's cloak at hip height on spine_03 (85%) beside the tail root on
-      // sb_30_0 - chest and tail root pulled that seam into a 59 cm strip even standing (the roll-2 spike, L245).
+      // sb_30_0 - chest and tail root pulled that seam into a 59 cm strip even standing (the roll-2 spike, L299).
       const to = jn.indexOf(op.respine); if (to < 0) throw new Error(`no bone ${op.respine}`);
       const up = new Set(jn.map((n, j) => (/^spine_0[1-9]/.test(n) ? j : -1)).filter((j) => j >= 0));
       const below = op.below ?? 0.95, band = op.band ?? 0.25; let changed = 0;

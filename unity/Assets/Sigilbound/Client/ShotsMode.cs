@@ -990,7 +990,7 @@ namespace Sigilbound.Client
         // Heroes whose lying pose is also shot from the front and from behind at the battle camera's height (33 degrees), at
         // the end of Death01 and of Defeat: a wing or cape propping the body up reads from the side the camera sees in battle.
         // Heroes whose tail has lying gravity (SpringRig.LieGravity): the gear pass also plays the two clips it changes, the dodge roll at the
-        // game's own speed and the battle-lost fall on the face (L238).
+        // game's own speed and the battle-lost fall on the face (L254).
         // gear frames that also get SBSPRING lines and a -nospring twin (Vorgrim's and Talvo's roll planks and dead-pose fins, build 48909844722)
         static readonly System.Collections.Generic.HashSet<string> SpringDiagFrames = new System.Collections.Generic.HashSet<string> { "roll-2", "roll-3", "death-2", "death-2-top", "defeat-end-front", "defeat-end-back" };
         static readonly System.Collections.Generic.HashSet<string> TailFalls = new System.Collections.Generic.HashSet<string> { "talvo", "vorgrim" };
@@ -1019,7 +1019,7 @@ namespace Sigilbound.Client
             // Gear pass (docs/sigilbound/art/GEAR_PHYSICS.md 7): the heroes a build was asked to clip-check (-sbClipHeroes) that
             // carry spring chains get the same live frames, named gear-<hero>-<state> with SBGEAR lines (information: the
             // cape gates read SBCAPE only), and in the run the hero really travels at the battle's run-in speed, so the frames
-            // show world inertia (L234). The clip tour's frozen poses cannot judge springs (L126).
+            // show world inertia (L250). The clip tour's frozen poses cannot judge springs (L126).
             var gearIds = new System.Collections.Generic.List<string>();
             foreach (var a in Environment.GetCommandLineArgs())
                 if (a.StartsWith("-sbClipHeroes=", StringComparison.Ordinal)) gearIds.AddRange(a.Substring(14).Split(',').Where(x => x.Length > 0));
@@ -1168,7 +1168,7 @@ namespace Sigilbound.Client
         // wide=.." (head height, bounds top and width in units of the figure's height marker) for the review.
         static readonly string[] PilotStates = { "idle", "walk", "run", "attack", "cast", "ultimate", "hit", "heavyhit", "death", "victory" };
         static readonly float[] PilotFrames = { 0.08f, 0.24f, 0.4f, 0.56f, 0.72f, 0.9f };
-        const string SnapShot = "Snap";   // the clip tour's real snap: a big hit cuts a strike, then death (L249)
+        const string SnapShot = "Snap";   // the clip tour's real snap: a big hit cuts a strike, then death (L303)
 
         static string PilotClip(HeroModel m, string id, string state)
         {
@@ -1522,7 +1522,7 @@ namespace Sigilbound.Client
                 yield return new WaitForSecondsRealtime(0.5f);
                 var m = v.Hero;
                 var clips = ClipTour.Clips(m.Style, HeroUlts.ClipFor(id)).Where(m.Has).ToList();
-                var shotOnly = shoot ? ClipTour.ShotOnlyFor(id).Where(c => m.Has(c) && !clips.Contains(c)).ToList() : new System.Collections.Generic.List<string>();   // shot, not measured (L248)
+                var shotOnly = shoot ? ClipTour.ShotOnlyFor(id).Where(c => m.Has(c) && !clips.Contains(c)).ToList() : new System.Collections.Generic.List<string>();   // shot, not measured (L302)
                 ShotLog($"clipcheck {id}: {clips.Count} clips: {string.Join(" ", clips)}" + (shoot ? "" : " (measured, not shot)") + (shotOnly.Count > 0 ? $" + shot only: {string.Join(" ", shotOnly)}" : ""));
                 // the tear detector on every frame (PLAN step 136): the worst of each measure per hero
                 var probe = TearProbe.Of(m.Root.transform, m.Height);
@@ -1534,7 +1534,7 @@ namespace Sigilbound.Client
                     wArea = Mathf.Max(wArea, f.Area); wSunk = Mathf.Max(wSunk, f.Sunk); wLoose = Mathf.Max(wLoose, f.Loose); wStill = Mathf.Max(wStill, f.Still);
                     ShotLog($"SBTEAR {id} {clip} {k} area={f.Area:0} share={f.Share * 100:0.00}% loose={f.Loose} still={f.Still} sunk={f.Sunk:0} scale={f.Scale:0.000}");
                 }
-                // the hand-picked tour plays each clip as the battle does (L249): from a settled idle, with the battle's own fade and speed,
+                // the hand-picked tour plays each clip as the battle does (L303): from a settled idle, with the battle's own fade and speed,
                 // shot in flight at each frame time, plus one real snap (a big hit cutting a strike, then death). Jumping between frozen
                 // poses flung tails and capes in ways no player sees (Roll, build 48931375901). The tear lines keep their frozen frames.
                 bool play = shoot && _clipExplicit;

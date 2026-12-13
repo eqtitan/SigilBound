@@ -448,7 +448,7 @@ export function simulate(id, opts = {}) {
   return { out, frames, S, views };
 }
 
-// The hand-picked clip tour as ShotsMode plays it (L249): each clip from a settled idle with the battle's own fade and speed
+// The hand-picked clip tour as ShotsMode plays it (L303): each clip from a settled idle with the battle's own fade and speed
 // (HeroModel.PlayAsGame), played through on HumanoidRig's crossfade at the game's frame rate (opts.fps, 3 solver steps a frame
 // at 20), shot in flight at each PilotFrames time; "Snap" = a big hit cutting the strike at 0.45, death 0.3 into the flinch.
 // opts.clips = tour names (Run = the jog); onShot({ clip, k, P, h, world }) and frames[view][clip] = the six shots.

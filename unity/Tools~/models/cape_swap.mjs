@@ -1,4 +1,4 @@
-// Give a hero a separate cape over its fused one (gear physics, Vorgrim 2026-12-13, L250).
+// Give a hero a separate cape over its fused one (gear physics, Vorgrim 2026-12-13, L304).
 // The image-to-3D cape was one welded skin with the back and the tail: chained, it tore into strips in the roll however it
 // was selected. So the fused cape stays as a thin under-layer: retextured dark, squashed to SQUASH of its thickness toward
 // the body, and below the cape's top it takes the new cape's chain weights (RIDE ramp), so it moves with the cloth instead

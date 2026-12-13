@@ -9,15 +9,15 @@
     "drop": ["thigh_r", "pelvis"], "exclude": ["lowerarm", "hand", "Head", "neck"] }
  ],
  "vorgrim": [
-  {"note": "Hand weight off the thigh (L245)", "limbs": "arms", "iters": 8},
-  {"note": "Toe weight off the shin (L245)", "skip": ["ball_"], "iters": 3},
-  {"note": "Cloak off the tail chain (L244)", "detach": "sb_30", "tube": 0.1, "band": 0.2, "tip": 0.3, "iters": 30, "also": ["spine", "clavicle"]},
-  {"note": "Tail segments blended (L245)", "only": "sb_30", "iters": 3},
-  {"note": "Low cloak off the chest bone (L245)", "respine": "pelvis", "below": 0.95, "band": 0.25, "iters": 3}
+  {"note": "Hand weight off the thigh (L299)", "limbs": "arms", "iters": 8},
+  {"note": "Toe weight off the shin (L299)", "skip": ["ball_"], "iters": 3},
+  {"note": "Cloak off the tail chain (L298)", "detach": "sb_30", "tube": 0.1, "band": 0.2, "tip": 0.3, "iters": 30, "also": ["spine", "clavicle"]},
+  {"note": "Tail segments blended (L299)", "only": "sb_30", "iters": 3},
+  {"note": "Low cloak off the chest bone (L299)", "respine": "pelvis", "below": 0.95, "band": 0.25, "iters": 3}
   ],
  "talvo": [
-  {"note": "Sabre strip hung from the fist as in the idle (L247)", "hang": "hand_r", "from": "sb_30_0", "len": 0.4, "clip": "Sword_Idle"},
-  {"note": "Toe weight off the shin (L245)", "skip": ["ball_"], "iters": 3},
-  {"note": "Tail segments blended (L245); no arms rule: it stood a coat flap out at the hip (L248)", "only": "sb_30", "iters": 8}
+  {"note": "Sabre strip hung from the fist as in the idle (L301)", "hang": "hand_r", "from": "sb_30_0", "len": 0.4, "clip": "Sword_Idle"},
+  {"note": "Toe weight off the shin (L299)", "skip": ["ball_"], "iters": 3},
+  {"note": "Tail segments blended (L299); no arms rule: it stood a coat flap out at the hip (L302)", "only": "sb_30", "iters": 8}
  ]
 }

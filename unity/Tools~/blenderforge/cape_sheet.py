@@ -1,4 +1,4 @@
-# Cut a cloth sheet to a cut-out image's outline (gear physics, Vorgrim's cape 2026-12-13, L250): an even mesh for spring
+# Cut a cloth sheet to a cut-out image's outline (gear physics, Vorgrim's cape 2026-12-13, L304): an even mesh for spring
 # chains whose outline - the torn hem included - is the approved image's, so the image maps on it 1:1.
 # Interior points every STEP px, outline points every EDGE px, Delaunay (Blender's mathutils), triangles kept only inside.
 #   blender -b --python cape_sheet.py -- IMAGE.png OUT.json [STEP 16] [EDGE 6] [OPEN 5]
