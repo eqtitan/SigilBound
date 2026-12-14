@@ -1192,8 +1192,9 @@ namespace Sigilbound.Client
             var tour = CapeHeroes.Select(h => (h.id, h.attack, h.at, h.backAtNote, gear: false)).Concat(gearIds.Select(g => (id: g, attack: (string)null, at: (float[])null, backAtNote: false, gear: true))).ToList();
             foreach (var (tourId, attackPick, attackAt, backAtNote, gear) in tour)
             {
-                // TEST BRANCH (cape-cloth-test): "<hero>-cloth" loads the hero with its cape on Unity Cloth (ClothCape), shot as <hero>-cloth
-                bool cloth = tourId.EndsWith("-cloth", StringComparison.Ordinal); string id = cloth ? tourId.Substring(0, tourId.Length - 6) : tourId;
+                // TEST BRANCH (cape-cloth-test): "<hero>cloth" (e.g. leofriccloth; the workflow's clip_heroes takes only a-z) loads
+                // the hero with its cape on Unity Cloth (ClothCape), shot and logged as gear-<hero>cloth-<state>
+                string clothOf = ClothTestBase(tourId); bool cloth = clothOf != null; string id = cloth ? clothOf : tourId;
                 ClothCape.On.Clear(); if (cloth) ClothCape.On.Add(id);
                 string shotTag = gear ? "gear" : "cape", logTag = gear ? "SBGEAR" : "SBCAPE"; float travel = 0f;
                 var def = GameData.Hero(id);
@@ -1495,11 +1496,17 @@ namespace Sigilbound.Client
         // A short hand-picked list (-sbClipHeroes / the workflow's clip_heroes, at most ClipBothSidesList heroes) is shot from
         // both sides: a targeted proof (kit gowns lying in Death01, 2026-12-04) needs the back of every hero, not of the first two.
         const int ClipBothSidesList = 3;
+        // TEST BRANCH: "<hero>cloth" names the cloth-cape test of <hero> when it is not a hero id itself; else null
+        static string ClothTestBase(string tourId)
+        {
+            if (!tourId.EndsWith("cloth", StringComparison.Ordinal) || tourId.Length <= 5 || GameData.Hero(tourId) != null) return null;
+            var b = tourId.Substring(0, tourId.Length - 5); return GameData.Hero(b) != null ? b : null;
+        }
         bool _clipExplicit;
         System.Collections.Generic.List<string> ClipCheckHeroes()
         {
             foreach (var a in Environment.GetCommandLineArgs())
-                if (a.StartsWith("-sbClipHeroes=", StringComparison.Ordinal)) { _clipExplicit = true; return a.Substring(14).Split(',').Where(s => s.Length > 0).ToList(); }
+                if (a.StartsWith("-sbClipHeroes=", StringComparison.Ordinal)) { _clipExplicit = true; return a.Substring(14).Split(',').Where(s => s.Length > 0).Select(s => ClothTestBase(s) ?? s).Distinct().ToList(); }   // TEST BRANCH: the cloth test's id is its hero's in the clip check
             if (ClipCheckOverride != null) return ClipCheckOverride.ToList();
             var newest = ClipTour.Newest(ChangelogAll());
             var ids = ClipTour.HeroesNamed(newest, GameData.Heroes);
