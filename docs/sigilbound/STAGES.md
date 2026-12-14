@@ -4,11 +4,12 @@ Kept by the release train (`.claude/skills/release-train/SKILL.md`). Newest firs
 release page ("v0.22.0, build N"); APK: https://github.com/eqtitan/SigilBound/releases/download/unity-latest/Sigilbound-Unity.apk
 Stage board for the phone (owner's private page, republish on every change): https://claude.ai/artifact/92QHT7iT7iBEdZ6887P6BM
 
-## Now (2026-12-13)
-- **On the release page:** build 1761 (main f9830e5): build 1754 (art stage 1 plus the Thrain boss-size fix) with
-  only the #214 brain check added, nothing a player sees. Build 1754 is on `unity-previous`.
-- **Next:** art stage 2 (Ashmira, Ilsabet, Odo and Juno, owner GO "Yes, all four"; #107 battle lighting only once its
-  fixes pass), then the next non-art stage (#214, #217, the boss-shot freeze fix, the minion overlap next to Thrain).
+## Now (2026-12-14)
+- **On the release page:** build 1846 (main 6398d1e2): art stage 3 (the battle lighting upgrade, Stormbearer rebuilt,
+  Ashmira repacked, the build team's faster CI). Build 1835 (art stage 2, Odo and Juno) is on `unity-previous`.
+- **Next:** non-art stage A (branch `stage/nonart-a`): #223 gown solver (no hero uses it yet), #140 store launch (Play
+  base-module limit 500 MB, warning at 190 MB, plus two docs), the zero-normals clean-up (zero-area triangles and
+  cancelling normals removed from every hero; nothing visible should change), and lesson L352 (GitHub API rate limit).
 - **Missing blocks:** the shipped blocks for builds 1439, 1583 and stage 19 below are still to be written.
 - **Daily train:** the Release Captain cuts a stage at noon Eastern from what is merge-ready. Art, balance and store
   changes ship only with the owner's GO (studio floor `decisions`, relayed by the lead).
@@ -17,12 +18,18 @@ Stage board for the phone (owner's private page, republish on every change): htt
 <!-- The work in progress now, in player words (no PR numbers needed). tools/works-board.mjs turns this section into the
      Friends "What's in the works" board (unity/Assets/Resources/WorksBoard.txt); prepare-models regenerates it and the CI
      checks job fails when it is out of date. Keep it current with every release. -->
-- **Art stage:** new sounds and music, Ulfgar's helm and cape, remade heroes, hair fixes, brighter battles.
-- **Stages 17 and 18:** Brega, Barley, Odo and Clemence fixed; Holt stays on the ground; Send feedback with a picture; story fixes; quests keep their progress; a Skill Tome from each Act I boss the first time you beat it.
-- **Holt and Nettle:** rebuilt arms for their attacks.
-- **Stage 16:** painted quest plates, real countdowns, boss skull badge, shield on the health bar, Orchard Auto Climb.
+- **Next update:** cleaner hero surfaces with no black or white flashes, gowns that will soon hold the legs, and the game made ready for the Play Store.
+- **After that:** a steadier boss intro, clearer badges on hero icons, Thrain's minions kept clear of his shoulder, and the Hollow's new look and ultimate effects.
+- **Ilsabet:** her flail and armour are being fixed under the new lighting; she joins after December 18.
 
 ## Next stage
+- **Non-art stage A** (branch `stage/nonart-a`, from main 6398d1e2): #223 gown solver, #140 store launch, zero-normals
+  (`claude/zero-normals` 128665d1, re-run on heroes changed since its base: only Stormbearer needed it), lesson L352
+  (one shared GitHub API limit). Lesson ids: #223 L240-L242 -> L353-L355, #140 L166 -> L356, zero-normals L296 -> L357.
+- **Queued after it:** the boss-layout "pulled" flake (build team, after Dec 18); the works-board text; the count badge
+  fix (db427e0e, `a11y/stack-badge-room`); Thrain's notes (desktop boss margin 18.9% against 18%, a minion over his
+  shoulder, the count badge, the upright minion bar); #91 Hollow look and ultimate VFX (art, owner GO); Ilsabet (owner
+  held, after Dec 18). #217 (campaign switches on the tablet) already shipped inside #231 in build 1800.
 - **Stages 17 and 18, one release** (branch `stage/18`): the stage 14 hero fixes without Holt and Nettle (#96
   Brega/Barley/Odo, #97 seven must-fixes, #100 Clemence, #101 kit gowns; #95 Nettle and #99 Holt are taken out until
   their attack arms are rebuilt), #167 Holt on the ground, #139 tear lines, #153 lessons-merge, #132 live-ops plan,
@@ -42,6 +49,29 @@ Stage board for the phone (owner's private page, republish on every change): htt
   #112 Vex if the size allows). The triangle trims (#93 #98 #102 #103) wait for the owner's new sheets.
 
 ## Shipped stages
+### Art stage 3: build 1846 (main 6398d1e2, run 49321802771, 2026-12-14)
+- #237 (stage/art-3b): the battle lighting upgrade #107 (at 5e475a91) merged with main's BattleLight; Stormbearer
+  rebuilt; Ashmira repacked; the build team's CI speed-up #235 (display matrix in 4 parts, motion tour in 2 parts, upload
+  stall timeouts and retries, SBLAYOUT `smallest=`).
+- Ilsabet dropped by the owner (flail held upside down; her plate looked lifted under the new lighting); parked until
+  after Dec 18.
+- Gates: candidates 49209217255 and 49301073002; QA GO WITH NOTES. Notes: battle lighting costs x1.13-1.21 on the phone
+  against the x1.10 budget (on the performance list); APK 185.4 MB. Lessons L316-L351.
+
+### Art stage 2: build 1835 (main 16c6e2b7, run 49299075382, 2026-12-14)
+- #236 (stage/art-2b): Odo and Juno (owner GO). Corran and Tansy kept main's files (owner: "Put back main's"); Tansy's
+  tear line is 2234 (1700 offline only before).
+- Gates: candidates 49199041035 and 49211868012. Notes on the fix list: Juno's coat balloons (Defeat_Slump frames 1-3)
+  and her calf in the back walk; Odo holds his club lower than on his card; the clip camera crops some shots.
+  Lessons L296-L315.
+
+### Campaign map: build 1800 (main d7ad449d, run 49190981292, 2026-12-13)
+- #231 the campaign map in its true painted shape (owner GO), carrying #217 (campaign switches never under the menu
+  button on the tablet).
+- Gates: QA GO WITH NOTES: the 16:9 Orchard card title is shortened to "✦ Orchard"; no Hard-mode map shot (the tablet's
+  Hard mode draws an empty reward row); switch placement comes from the previous frame (check a fast rotation on a
+  device); an empty dark column at 20:9 and 21:9 (owner-approved look). Lessons L294-L295.
+
 ### Outside a stage: build 1761 (main f9830e5, 2026-12-13)
 - #214 brain check: fails on a quick-runner name defined twice in the test runner (lesson L293). Nothing visible.
 

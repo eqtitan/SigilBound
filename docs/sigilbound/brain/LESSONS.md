@@ -3579,3 +3579,65 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: compare clip-check frames only between runs that shot them in the same job (check the artifact name: sigilbound-unity-smoke vs sigilbound-unity-motion). For a "before" of a hero, dispatch the same task the candidate used. Never report a pixel move across jobs as a model change.
 - Related: L004, L282
 - Evidence: runs 49175101826 (proof, smoke), 49199041035 and 49211868012 (build-apk, motion); PR #236
+
+## L352 - One session's `gh run watch` used up the GitHub API limit that every session shares
+- Status: solved
+- Systems: process, ci
+- Symptom: every session's `gh` calls on Actions runs failed for about 35 minutes with 403 "rate limit exceeded for user ID", while `gh api rate_limit` still showed 4945 core calls left.
+- Cause: the 5,000 calls an hour belong to the owner's account, not to a session, so every session and agent draws from one pool. `gh run watch` at its default interval (a few seconds, several calls per tick) polled long builds, and more than one watch loop ran at once; the Actions run endpoints hit a limit that the core figure did not show.
+- Fix: stopped the extra watchers and waited for the reset; the remaining watch used a long interval.
+- Prevention: watch a run with `gh run watch <id> -i 180` (or slower), one watcher per run, never two loops on the same run; check `gh api rate_limit` before a long wait and back off when it falls; a 403 "rate limit exceeded" means wait, not retry.
+- Related: L005
+- Evidence: 2026-12-14 14:50-15:24 UTC, runs 49299075382 and 49313106808
+
+## L353 - Cloth cannot follow a body that drops or spins faster than its springs, whatever the settings
+- Status: solved
+- Systems: rig-runtime, character-td
+- Symptom: capes that moved well reared 0.7 m over the back for half a second when a hero fell face down (Ulfgar, Defeat_Slump), and Stormbearer's body cut through his cape in Tempest. Sweeps of stiffness, drag, gravity and inertia only traded the fault for cloth in the legs.
+- Cause: the solver keeps tails where they were and pulls them after the body; the light pull a lying cape needs gives about 0.6 m/s, while the body falls at several m/s and turns 30-50 degrees a step. Inertia only covers the hero's travel through the world, not what the clip does to the chain's bone. In Tempest the clip was also at fault: its pelvis keys turn 182 degrees, snap 271 back in 0.07 s and go on.
+- Fix: SpringRig.GravityLie (a fifth of gravity once the hero lies, and the cloth is carried down with its falling root) and SpringRig.SpinCarry (the cloth follows a share of the clip's own yaw). Both 0 by default, opt-in per hero.
+- Prevention: when a sweep only trades one fault for another, plot the body's own speed (drop and yaw per step) against what the cloth can follow. Before tuning cloth for a spin, check the clip: the hips never reverse mid-turn and no key is more than about 60 degrees from the last.
+- Related: L039
+- Evidence: real build 48716194263; side-session notes gear-physics/ulfgar-cape-rebuild and stormbearer-6x6; Tests~/SpringTests.cs 6f, 6h
+
+## L354 - A flail skinned to the hand is a pole: chains and balls need spring bones, and links turned to interlock
+- Status: open
+- Systems: hero-models, rig-runtime, character-td
+- Symptom: Bastian's ball and chain stuck out straight from his fist in every clip, the links hung apart in the air, and the ball was held up when he lay down (real build 47595434768). On spring bones the ball then never stopped sliding on the floor.
+- Cause: every link and the ball were weighted to hand_r. The links were modelled with the ring facing along the chain, so 1.5 cm discs stood 5 cm apart and never touched. The solver's floor had no friction.
+- Fix: blenderforge/flail_chain.py turns each link so its long side runs along the chain, alternating by a quarter turn, closes the gaps, and hangs links and ball on one Chain-kind spring chain from the grip to the ball's centre. Settings that worked: Stiffness 0.05, Drag 0.2, Gravity 3, JointRadius 0.08 (the ball's), FloorGrip 0.8, Mask 712. Offline review PASS. Not shipped: Bastian's body is queued for a rebuild; use the tool on the new one (branch claude/gear-bastian-chain).
+- Prevention: anything that hangs from a hand (flail, censer, lantern, keys) gets spring bones when the hero is rigged, and its links are checked for contact in the rest pose. The chain gets shorter when the links interlock (Bastian 0.63 to 0.44 m): model a few more links.
+- Related: L039
+- Evidence: side-session notes gear-physics/bastian-flail; claude/gear-bastian-chain 612591af
+
+## L355 - A cloth rule that switches on and off makes the cloth twitch: ease every push, and test that it comes to rest
+- Status: open
+- Systems: rig-runtime, character-td
+- Symptom: full-ring gowns (Seraphine, Kaelith) kept the legs inside, but the skirt jumped up to 20 cm for one frame, every 5 frames in a kneel and all through an idle. Two reviews of contact sheets passed it.
+- Cause: four rules that switched instead of easing. The floor push on a hem that only brushed the floor; the leg hold past the end of a leg; a push that let go the moment the cloth rose clear of a lying shin, so it fell back and started again; a length limit that rounded down cloth nobody was pushing. Later two more: a push stepped towards its target overshot, because pushing a nearly level joint also lifts it to where the legs ask for less; and a front hem under a falling hero changed sides in one frame, because outward pointed into the floor.
+- Fix: SpringSolver.HoldLegs eases the floor contact in over 4 cm, fades past a leg's end, builds fast and lets go slowly, and limits only what it pushes. Tests~/SpringTests.cs 6j holds a kneel and fails if any joint still moves 1 cm a frame (10.8 before, 0.0 now). The push is solved for (the smallest that clears the legs where it leaves the joint), runs along the floor towards the feet once she lies, and no held joint turns faster than 4 m/s; 6j also plays a kneel over a flat shin and a fall (the old rule turned the hem right round in one frame).
+  A third review then found both gowns standing open like a bell when they died on their backs: every rule only pushed cloth outwards. As the legs leave the vertical the gown now closes round them (half way each step), tight at the shins and looser at the thighs (one tight margin for both let the hip through).
+  A fourth review still saw the inside of Seraphine's: the clip itself kicks a leg up. She now falls in Defeat_Slump, where the gown already passed.
+- Prevention: a new solver rule must be continuous in the cloth's position. Hold a still pose for several seconds and measure the largest move per frame: it has to reach zero. When it does not, find the rule; do not raise the limit. Measure every frame: a check on every sixth frame missed a knee that showed for four. Reviewers compare consecutive frames with numbers, not only contact sheets. When the pose itself opens the garment, change the clip, not the cloth.
+- Related: L039 L353
+- Evidence: side-session notes gear-physics/gowns v2 to v8; PR #223
+
+## L356 - Play's "200 MB base limit" was wrong for years of docs: the base limit is 500 MB; 200 MB only shows a mobile-data notice
+- Status: solved
+- Systems: store, build-pipeline, ci
+- Symptom: READINESS 12, PLAY_SPECS 4, LAUNCH_PLAN, OWNER_GO, PLAY_CONSOLE, APK_SIZE and two CI step names all called 200 MB "Play's base download limit", and size budgets (190/215/220 MB) were reasoned against it. The post-install delivery plan (2026-12-05) asked for the real limits, and the live page disagreed.
+- Cause: the number was written from memory (an old Play rule) and then copied from doc to doc; nobody re-checked it against Google's page when PAD and the size gates were designed.
+- Fix: checked support.google.com answer 9859372 on 2026-12-05: base module 500 MB, each feature module 500 MB, each asset pack 1.5 GB, at most 100 packs, modules + install-time packs 4 GB, fast-follow + on-demand 30 GB, total 34 GB; apps over 200 MB get a non-blocking mobile-data notice at install. Store docs and the "Store base module size" step corrected; the step now warns when base + install-time packs pass 190 MB. perf-devices corrected #202 and #136.
+- Prevention: any external limit (Play, Unity, GitHub) quoted in a doc or a CI message names its source page and the date it was checked. Re-check it on the live page before it drives a design or a gate; never copy a limit from another of our docs.
+- Related: L205
+- Evidence: branch claude/store-launch-b7554f; shared note post-install-delivery-plan.md ([store-launch] answers)
+
+## L357 - 29 heroes had vertices whose rebuilt normal is zero; one of them blew a build's frame white
+- Status: solved
+- Systems: hero-models, tooling, qa
+- Symptom: Morwenna's -renormal shot (the game's Mesh.RecalculateNormals) came out blown white in build 49185980444. A roster scan on main then found 29 heroes with 2,107 vertices that sit only on zero-area triangles and 18 vertices shared by faces of opposite winding, all of which get no normal when normals are rebuilt.
+- Cause: image-to-3D clean-up and patch tools leave zero-area triangles behind, and two-sided patches built on one set of vertices make the faces' normals cancel. Shipped normals hide both, so only a rebuild (the -renormal shot, or any runtime recalculation) shows them.
+- Fix: Tools~/models/zero-normals.mjs --fix drops the zero-area triangles and gives each opposite-facing group of faces its own copy of a cancelling vertex (every attribute copied). It was run on all 29; offline renders before and after differ in 0 pixels (58 clip sheets). ModelPackTests now fails any hero source with either kind, and any prepared hero with cancelling vertices. prepare-models' position snap collapses a few tiny triangles to zero area in the shipped copy (8-34 vertices on some heroes); those draw no pixel, so the shipped check counts only cancelling vertices, which shade visible faces.
+- Prevention: a patch tool that makes a two-sided sheet must give the back faces their own vertices. Run zero-normals.mjs on any hero model you write; the model-pack check catches the rest.
+- Related: L081
+- Evidence: unity/Tools~/models/zero-normals.mjs; ModelPackTests "no prepared hero has vertices whose rebuilt normal is zero"
