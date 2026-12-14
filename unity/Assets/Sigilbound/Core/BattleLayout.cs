@@ -61,7 +61,11 @@ namespace Sigilbound.Core
         // (body 0.88) at 10-6 measured 17.1-17.9% / 1.35 on the wide phone shapes over the whole idle, under the 18% rule
         // (run 48856404375, L292): 1.12 puts the lowest frame at about 19%. Only the model and its bar anchor grow; the
         // slots, the ring and the camera frame keep BossWidth (the frame already sizes a boss as a full-height hero).
-        public static readonly Dictionary<string, double> BossLift = new Dictionary<string, double> { ["thrain"] = 1.12 };
+        // Hask (the Sigil Forge boss, Warlord Hask) idles at 18.0-19% / 1.35 at 2000x923 with the camera at its first pull; each
+        // 0.12 m pull-back step (a swing reaching the edge, kept for the rest of the wave) costs about half a point, so the
+        // layout tour's boss shots fell under the rule at random (6 of 120 runs, 2026-12-11..13: minHero=18% BROKEN at pulled
+        // 0.60-0.84 m). 1.12 puts him near 20% at 0.84 m, as for Thrain.
+        public static readonly Dictionary<string, double> BossLift = new Dictionary<string, double> { ["thrain"] = 1.12, ["hask"] = 1.12 };
         public static double BossScale(string id) => BossWidth * (id != null && BossLift.TryGetValue(id, out var k) ? k : 1);
 
         // The current battle's ring scale (1 = the classic 4.2 x 3.95 m rim). BattleController sets it from the

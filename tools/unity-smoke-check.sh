@@ -115,8 +115,13 @@ if [ -f "$SHOTS" ]; then
 fi
 
 if [ "$half" = motion ]; then
-  # The motion half has no gallery and no Titan fight; its passes must all have run.
+  # The motion half has no gallery and no Titan fight; its passes must all have run. CI runs it as two parts side by side
+  # (-sbMotionPart; shots.log says "SBMOTIONPART 1|2"): part 1 must have the beat tour and the move checks, part 2 the capes
+  # and the clip check. Without a part (SBMOTIONPART 0, or an older build with no such line) all four.
+  mpart=$(grep -m 1 '^SBMOTIONPART ' "$SHOTS" 2>/dev/null | awk '{print $2}'); mpart=${mpart:-0}
+  echo "motion part: $mpart (0 = every pass)"; grep '^SBPASS ' "$SHOTS" 2>/dev/null | sed 's/^/info: /' || true
   for want in "SBBEAT-START:the beat tour" "SBMOVE-TOTAL:the move checks" "capes tour on:the cape tour" "clip check tour on:the clip check"; do
+    case "$mpart:${want%%:*}" in 1:capes*|1:clip*|2:SBBEAT*|2:SBMOVE*) echo "ok: ${want#*:} is the other motion part's"; continue;; esac
     if grep -q "^${want%%:*}" "$SHOTS" 2>/dev/null; then echo "ok: ${want#*:} ran"; else bad "the motion half did not run ${want#*:} (no \"${want%%:*}\" line in shots.log)"; fi
   done
 elif [ -f "$SHOTS" ]; then
