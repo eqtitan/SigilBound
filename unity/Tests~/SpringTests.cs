@@ -183,6 +183,33 @@ static class SpringTests
             check(top < 0.12f && plain.Tail(4).Y > 0.2f, $"spring: with LieHeight the whole chain lies on the floor once its root is down (highest tail {top * 100:0.0} cm)");
         }
 
+        // 6d0. LayFlat (Ysabeau's fan, L363): two half-fan chains on one anchor span an upright plane; once the hero has been low
+        //     LayDelay seconds the whole fan turns as one piece so that plane lies level (the floor rule folded it edge-on)
+        {
+            SpringSolver Fan(float layFlat)
+            {
+                var par = new int[6]; var anc = new int[6]; var lp = new SVec[6]; var lr = new SQuat[6]; var ax = new SVec[6];
+                for (int c = 0; c < 2; c++)
+                    for (int k = 0; k < 3; k++)
+                    {
+                        int i = c * 3 + k; par[i] = k == 0 ? -1 : i - 1; anc[i] = k == 0 ? 0 : -1; lr[i] = SQuat.Identity;
+                        ax[i] = new SVec(c == 0 ? -0.12f : 0.12f, 0.16f, 0f); lp[i] = k == 0 ? new SVec(0, 0, 0) : ax[i - 1];
+                    }
+                return new SpringSolver(par, anc, lp, lr, ax, new SpringRig { Stiffness = 3f, Drag = 0.5f, JointRadius = 0.03f, MaxAngle = 20f, FloorBand = 0.25f, LieHeight = 0.35f, LayFlat = layFlat });
+            }
+            var ar = new[] { SQuat.Identity }; var ap = new[] { new SVec(0, 0.15f, 0) }; var caps = new[] { ChainKinds.Ground() };
+            var on = Fan(1f); var off = Fan(0f);
+            float early = 0;
+            for (int f2 = 0; f2 < 60; f2++)
+            {
+                on.Update(1 / 60f, ar, ap, caps, 1, false); off.Update(1 / 60f, ar, ap, caps, 1, false);
+                if (f2 < 12) for (int i = 0; i < 6; i++) early = Math.Max(early, QDist(on.Local[i], off.Local[i]));
+            }
+            float Level(SpringSolver f) { var n = SVec.Cross(f.Tail(2) - f.Head(0), f.Tail(5) - f.Head(3)); return Math.Abs(n.Y) / Math.Max(1e-6f, n.Length); }
+            check(early == 0f, "spring: LayFlat waits LayDelay before laying a fan (a roll passes the floor band without it)");
+            check(Level(on) > 0.95f, $"spring: LayFlat lays a lying hero's wing fan level, whole (plane normal {Level(on):0.00} of vertical)");
+        }
+
         // 6d. lying hold (LieHeight without FloorBand, wings, L253): while the chain root is low the chain eases back to its
         //     animated rest and holds it exactly (as a rigid part), whatever it was doing; above LieHeight it swings as usual
         {
