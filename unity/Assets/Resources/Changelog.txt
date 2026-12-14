@@ -7,6 +7,7 @@
 
 ## 2026-12-13 | Aveline remodelled
 change: Aveline has a new, more detailed model that matches her card: a flowing emerald gown, larger fae wings and glowing threads strung from her hands to her weaving hoop.
+fix: Aveline's hoop lies flat around her when she falls instead of standing through the floor, and her hem no longer dips into the ground.
 
 ## 2026-12-11 | Clearer shards and enemy signs
 change: Worn, Mystic and Radiant shards look different, not only in colour: Mystic carries a diamond mark and Radiant a sparkle.

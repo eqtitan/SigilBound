@@ -120,6 +120,13 @@ namespace Sigilbound.Core
             // spine_03 (physics_rig.py "wing"). The soft-wing kind collides with the head, torso and arms; a 20-degree swing
             // limit keeps a torso twist (Run, Sword_Attack) from carrying a wing across her face.
             ["aveline:softwings"] = new SpringRig { Stiffness = 4f, Drag = 0.5f, Gravity = 0.1f, JointRadius = 0.02f, MaxAngle = 15f, Inertia = 0.4f },   // v3 (2026-12-13): 4 wing sheets on sb_35..38 (wing_chain.py), stiff membranes that sway and lag, not cloth
+            // Aveline v3 hoop (2026-12-14, gear-system review: it stood upright through the floor in Death01): the ring on one Chain-kind
+            // bone sb_64 (hoop_chain.py) along the ring's axis, pointing down. Standing, gravity and the spring agree and it holds still; lying
+            // face up or down, gravity pulls the level axis down and the ring lies flat round her. Mask 1024 is no BodyGroup, so it meets
+            // nothing: the hip and thigh colliders shoved the short axis bone sideways (ring on edge), and face down her pelvis is at floor
+            // height, so the floor held the axis level (ring upright). Only the ring's turn matters; the axis bones are never seen (face down
+            // their tip dips ~13 cm under the floor: SBGEAR reports it, only the cape tour's SBCAPE low= fails a build).
+            ["aveline:chain"] = new SpringRig { Stiffness = 2f, Drag = 0.6f, Gravity = 10f, JointRadius = 0.03f, MaxAngle = 100f, Mask = 1024, Inertia = 0.15f },
             // Ulfgar's cape over full plate (owner 2026-12-04: "why is his cape passing into his back armor?"): the back plate stands
             // ~2.3 cm proud of his measured chest girth: the mesh sits 2 cm off it (blenderforge/cape_clear.py) and the chains keep
             // 0.5 cm more off every body collider than the cape kind (0.065 put sb_22_1 inside the spine collider at rest)

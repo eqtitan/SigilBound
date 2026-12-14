@@ -33,15 +33,20 @@ the game and the bakes need is committed here.
 6. Parts: `py parts_aveline_tex.py aveline_wings_1.png PARTS`, `blender parts_aveline.py -- RIG/SB_Hero_aveline_HD.glb PARTS PARTS`, then
    `blender accessory_attach.py -- RIG/SB_Hero_aveline_HD.glb OUT aveline PARTS/aveline_wings.glb:fitted PARTS/aveline_hoop.glb:fitted
    --fitted-bone aveline_wings=spine_03 --fitted-bone aveline_hoop=pelvis --fitted-strands aveline_hoop=PARTS/aveline_hoop_strands.json
-   --skirt aveline_gown_swatch_tinted.png --skirt-top 1.10 --skirt-hem 0.06 --skirt-gap 34 --skirt-tuck 0.008 --skirt-flare 2.4 --skirt-ragged 0.03 --skirt-tiles 2 --skirt-tile-shift 0.25`
+   --skirt aveline_gown_swatch_tinted.png --skirt-top 1.10 --skirt-hem 0.10 --skirt-gap 34 --skirt-tuck 0.008 --skirt-flare 2.4 --skirt-ragged 0.03 --skirt-tiles 2 --skirt-tile-shift 0.25`
    (the swatch tinted to her bodice green 28,100,34).
-7. Ship: `compress-hd.mjs`, step 5's bake on the shipped atlas, `compress-textures.py`, `face-rig.mjs aveline` (landmarks in face_rig.json).
+7. Ship: `compress-hd.mjs` on step 6's output, then the chains on the compressed GLB: `py wing_chain.py` (wings, sb_35..38) and
+   `py hoop_chain.py` (hoop, sb_64 along its axis), then `node repack-glb.mjs IN OUT` (drops the old weights the chain tools leave;
+   compress-hd after them would prune the chain tips), step 5's bake on the shipped atlas, `compress-textures.py`, `face-rig.mjs aveline`
+   (landmarks in face_rig.json). The hem is at 0.10 m (was 0.06: it cut the floor grid, 2026-12-14).
 
 ## Checks
 - P0 PASS (see 0, open 0); rig 66 bones, tore 0; LOD0 22,872 triangles (Legendary band 19-24k).
 - Pose gate: all ten poses pass on stretch (worst kneel 0.37%). Crouch and kneel put the floor-length gown under the floor, as with every
   kit gown (RigProfiles.LegacyGroundClamp). Clip worsts: Sword_Attack 1.50%, Defeat_Slump 1.01% (hair at the shoulder), Jog 0.81%, Death01 0.79%.
 - Tear (offline, prepared): area 37 (was 1989), sunk 19 (was 58), float 0; baseline updated.
+- gear-system review fixes (2026-12-14, L318): the hoop lies flat round her in Death01 and Defeat_Slump and stays level standing and
+  after Hit_Kneel (gear_sim); the hem clears the grid. Tear unchanged; GLB 0.95 MB.
 - Fresh reviewer (2026-12-13): FAIL on the first pass. Fixed: glowing threads hand to hoop and across it, wound hoop, gown flare,
   front slit and ragged hem, larger wings. Still open: see the hand-off notes below.
 
