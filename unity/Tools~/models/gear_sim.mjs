@@ -453,8 +453,10 @@ export function simulate(id, opts = {}) {
 // at 20), shot in flight at each PilotFrames time; "Snap" = a big hit cutting the strike at 0.45, death 0.3 into the flinch.
 // opts.clips = tour names (Run = the jog); onShot({ clip, k, P, h, world }) and frames[view][clip] = the six shots.
 export const PILOT = [0.08, 0.24, 0.4, 0.56, 0.72, 0.9];
-export function entryOf(clip) {
-  if (clip === "Roll") return { name: "Roll", fade: 0.1, speed: 1.5 };
+// Per-hero dodge in place of the shared Roll (AnimStyle.HdOverrides Roll, mirrored here); ROLL_CLIP env tries one.
+export const ROLL_OVERRIDE = { vorgrim: "Jump_Start" };
+export function entryOf(clip, id) {
+  if (clip === "Roll") return { name: process.env.ROLL_CLIP || ROLL_OVERRIDE[id] || "Roll", fade: 0.1, speed: 1.5 };
   if (clip === "Run") return { name: "Jog_Fwd_Loop", fade: 0.15, speed: 1.4, loop: true };
   if (clip === "Death01") return { name: clip, fade: 0.12, speed: 1, clamp: true };
   if (clip === "Defeat_Slump") return { name: clip, fade: 0.3, speed: 1, clamp: true };
@@ -509,7 +511,7 @@ export function playTour(id, opts = {}) {
     play(entryOf("Run")); hold(0.95);
     const atk = opts.gearRoll === true ? "Sword_Attack" : opts.gearRoll;
     play({ name: atk, fade: 0.12, speed: 1 }); hold(len[atk] || 1);
-    play(entryOf("Roll")); const T = (len.Roll || 1) / 1.5; let t = 0;
+    const re = entryOf("Roll", id); play(re); const T = (len[re.name] || 1) / 1.5; let t = 0;
     [0.2, 0.26, 0.32, 0.4, 0.55].forEach((f, k) => { for (; t < T * f - 1e-6; t += dt) frame(); shoot("GearRoll", k); });
     return { frames, S, views };
   }

@@ -29,7 +29,7 @@ namespace Sigilbound.Core
         };
         // Per-hero clip overrides (character TD pilot 2026-11-28): where a hero's gown, robe or prop can't follow a shared
         // clip on every frame, that hero plays a gentler one. Run replaces the move clip (alias "Run"/"Run_Back").
-        public sealed class ClipOverride { public string Idle, Run; public string[] BigHit, Strike; }
+        public sealed class ClipOverride { public string Idle, Run, Roll; public string[] BigHit, Strike; }
         public static readonly Dictionary<string, ClipOverride> HdOverrides = new Dictionary<string, ClipOverride>
         {
             // full gown: the jog's knees and the kneel's trailing leg cut through the skirt; a formal walk and a head hit stay inside it
@@ -55,11 +55,17 @@ namespace Sigilbound.Core
             ["hask"] = new ClipOverride { Strike = new[] { "Sword_Attack" } },
             // big scythe: the crouching idle laid its blade on the ground by her feet (in-house report build 190)
             ["nell"] = new ClipOverride { Idle = "Idle_Loop" },
+            // the dodge: his fused old cape is his only surface on the back and hip, and the Roll's curled spine fans it out
+            // as dark plates (L307; five mesh routes rejected). A crouch-and-spring keeps his spine upright (owner decision
+            // 2026-12-13: swap the roll now, remodel his back later).
+            ["vorgrim"] = new ClipOverride { Roll = "Jump_Start" },
         };
         public static IDictionary<string, string> HdAliasesFor(string heroId)
         {
-            if (heroId == null || !HdOverrides.TryGetValue(heroId, out var o) || o.Run == null) return HdAliases;
-            var d = new Dictionary<string, string>(HdAliases) { ["Run"] = o.Run, ["Run_Back"] = o.Run };
+            if (heroId == null || !HdOverrides.TryGetValue(heroId, out var o) || (o.Run == null && o.Roll == null)) return HdAliases;
+            var d = new Dictionary<string, string>(HdAliases);
+            if (o.Run != null) { d["Run"] = o.Run; d["Run_Back"] = o.Run; }
+            if (o.Roll != null) d["Roll"] = o.Roll;   // HeroModel.Roll() plays "Roll"
             return d;
         }
         public static bool HdGrips(string heroId)
