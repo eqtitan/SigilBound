@@ -188,6 +188,8 @@ Every hero gets the same named sockets, so worn gear has one consistent anchor. 
 
 **Rigid collar, dynamic cutoff.** The collar strip is 100% on the clasp's bone. Simulation starts 5-10 cm below the collar rim: on the springs, the strand roots sit 6 cm down (cape_sheet `t_root`) and the stiffness gradient (StiffnessTip) is the ramp; on Unity Cloth (an experiment, below) it is a max-distance ramp of 0 at the collar, 0.05 m, 0.15 m, then 0.35 m or more at the hem. The spine tether is a 3-6 cm limit on the upper-mid back (on springs: the strand roots' MaxAngle or a back capsule); the belt loop holds a waist band within 4 cm. Neither is in use yet: they are there for the first cape that needs them.
 
+**Back gear on the floor.** A hero whose back gear (on Mount_Back_Gear) would sink through the floor when lying down gets a floor clamp. It is a capsule along the item's back face, about 6 cm in radius, on the socket's bone (spine_03), added as clamp points to the GroundClamp hip lift, so a lying body lifts until the item rests on the floor. Measure the capsule on the item's back face, not as a sphere at the socket: a deep item like Mabon's hourglass reaches 0.56 m behind the spine. Code: RigProfiles.LegacyBackGear (BackGearFloor) and BodyPhysics clamp points back_gear_a/back_gear_b. Heroes now: mabon, merrit (hero-props, claude/hero-props-fix 4b4d4027, PR #234).
+
 **Body archetypes** (`GearMounts.ArchetypeOf`, from the rig: a brute skeleton in RigProfiles, then tail chains sb_30..34, then a stout build where the shoulder span is at least 0.45 of the head's height; `GearMounts.For` gives the offsets):
 
 | Archetype | Changes from Standard | Colliders | Heroes now (SpringTests 8c) |
