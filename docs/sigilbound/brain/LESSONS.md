@@ -3006,15 +3006,15 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L294, L108, L109
 - Evidence: unity/Assets/Sigilbound/Core/MapLayout.cs (Place, Own, Aspect); unity/Assets/Sigilbound/Client/WorldMap.cs; unity/Tests~/LayoutStandardTests.cs; unity/Assets/Sigilbound/Client/OrchardScreen.cs (OrchardEntryCard); runs 48927962900, 48934372537, 49143386622, 49163848349 (IMGUI CalcSize under-reads slanted bold and fallback glyphs like ✦: keep a margin), 49153086943 (the map passed; the narrow 16:9 Orchard card still broke "Ember / Orchard" because a shorter title was assumed to fit, not measured: measure every line whole at the floor size, then stack whole phrases)
 
-## L296 - The "boss-layout race" was a boss standing on the size line: idle phase and a one-way camera pull-back decided each run
+## L296 - The "boss-layout race" is a unit standing on the 18% size line, and it is not Hask
 - Status: open
 - Systems: ci, ui, qa
 - Symptom: layout-tours failed at random (6 of 120 runs, 2026-12-11..13) with `SBLAYOUT boss / boss-heal / boss-heal-staged ... minHero=18% ... BROKEN pulled=0.60-0.84m` at 2000x923. Re-runs passed. It read as a timing race around the boss shot.
-- Cause: not a race in the tour. Warlord Hask (the Sigil Forge boss) idles at 18.0-19% (measure / BossWidth) against the 18% landscape rule. The camera's pull-back only grows within a wave: each swing that reaches the edge adds 0.12 m, which costs about half a point. So whether a shot passed came down to the idle phase at the shot and how many swings came before it. The "18%" in a BROKEN line is the rounded value of 17.5-17.99%. That is the same fault Thrain had (L292).
-- Fix: Hask stands 1.12x as a boss (BattleLayout.BossLift), so he is near 20% at the deepest pull seen. The rule, the tour and the measure are unchanged. LayoutStandardTests checks the lift.
-- Prevention: when a size or edge gate flakes, read the measured value against its limit before calling it a race. A value that sits on the line flakes by itself. Give it room in the game, never by moving the line or picking a kinder frame. Remember the pull-back is a ratchet within a wave: later shots in a wave are smaller.
+- Cause: (partly known) not a race in the tour. The smallest unit of the Sigil Forge boss wave (Hollow Corvan, Warlord Hask (boss), Hollow Brannoc) sits right on the 18% landscape rule. The "18%" in a BROKEN line is 17.5-17.99% rounded. A unit's height follows its head bone in its current pose, and the camera's pull-back only grows within a wave (each 0.12 m step, from a swing reaching the edge, costs about half a point). So pass or fail came down to pose and swings, not timing. It is NOT Hask: build-team lifted him 1.12x (run 49192881907, he was visibly about 24% against 20%), and the boss shots still read minHero=18%. The lift was taken out again. "Hask sits at 18%" in L290 was never measured per unit.
+- Fix: (so far) every SBLAYOUT line now names the unit behind minHero and its exact % (`smallest=<id>[(boss)] <pct>`, LayoutReport.Smallest). Next (after 2026-12-18): read the unit from normal runs and give that unit room in the game, never by moving the line or picking a kinder frame.
+- Prevention: when a size or edge gate flakes, log which unit sets the value and read its exact number before choosing a fix. A fix aimed at the wrong unit passes by luck (run 1 did) and proves nothing. Don't take "X sits at the limit" from a lesson without the per-unit number.
 - Related: L290, L292, L231
-- Evidence: layout-tours logs of runs 48845873129, 48904204386, 48920385018, 49143386622, 49169389760; PR #235 (claude/build-team-a94198); Core/BattleLayout.cs BossLift
+- Evidence: layout-tours logs of runs 48845873129, 48904204386, 48920385018, 49143386622, 49169389760 and 49192881907 (09-boss.png before/after against 49182233405); PR #235; Core/BattleLine.cs LayoutReport.Smallest
 
 ## L297 - GitHub's artifact upload waited 5-10 minutes to call a stall, then hung the step for an hour
 - Status: open

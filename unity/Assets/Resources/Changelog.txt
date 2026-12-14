@@ -5,9 +5,6 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
-## 2026-12-13 | Forge boss
-fix: Warlord Hask, the Sigil Forge boss, stands a little taller so he clearly looks bigger than your heroes on wide phones.
-
 ## 2026-12-11 | Clearer shards and enemy signs
 change: Worn, Mystic and Radiant shards look different, not only in colour: Mystic carries a diamond mark and Radiant a sparkle.
 new: When you spend shards, their chip flashes and the amount you spent drops away under it.

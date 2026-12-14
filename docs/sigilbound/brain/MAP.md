@@ -299,7 +299,7 @@ graph LR
   L166 --> L289[L289 cut rule ate stage numbers and prices: compare SBFIT cuts with the last stage]
   L175 --> L290[L290 matrix never reached the boss wave: name the shot before promising proof]
   L287 --> L291[L291 a leg came off unseen: look at Run and the fall large, front and back, beside main]
-  L292 --> L296[L296 boss flake was a boss on the size line: give it room, not the line]
+  L292 --> L296[L296 boss flake: a unit on the 18% line, not Hask: log the smallest unit first]
   L005 --> L297[L297 upload stalls: short stall timeout, step limit, retry under a new name]
   L221 --> L298[L298 serial display matrix was every proof's longest job: split across runners]
 ```

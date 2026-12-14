@@ -328,12 +328,6 @@ static class LayoutStandardTests
         check(Math.Abs(BattleLayout.BossScale("thrain") - BattleLayout.BossWidth * 1.12) < 1e-9 && BattleLayout.BossScale("gorrum") == BattleLayout.BossWidth && BattleLayout.BossScale(null) == BattleLayout.BossWidth
               && 0.171 * BattleLayout.BossLift["thrain"] >= 0.19 && bars.Contains("BattleLayout.BossScale(u.Template.Id) : 1f;") && bars.Contains("_bodies[i].H / Ui.H / (u.Boss ? (float)BattleLayout.BossWidth : 1f)"),
             "boss size: Thrain stands 1.12x as a boss so his lowest idle frame on the wide phones clears 19%; other bosses, the slots and the size measure are unchanged");
-        // The layout tour's Warlord Hask (Sigil Forge boss) idled at 18.0-19% at 2000x923 and lost about half a point per 0.12 m
-        // camera pull-back step, so his boss shots failed the 18% rule at random (6 of 120 runs). The same lift keeps him near 20%
-        // at the deepest pull seen (0.84 m); the rule itself stays 18%.
-        check(Math.Abs(BattleLayout.BossScale("hask") - BattleLayout.BossWidth * 1.12) < 1e-9 && LayoutReport.MinHeroRule == 0.18
-              && (0.180 - 2 * 0.005) * BattleLayout.BossLift["hask"] >= 0.19,
-            "boss size: Hask stands 1.12x as a boss, so two camera pull-back steps leave him above 19% (the 18% rule is unchanged)");
     }
 }
 
