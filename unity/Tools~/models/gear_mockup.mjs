@@ -2,7 +2,7 @@
 // (gear_sim playTour, one solver update per frame at 30 fps) twice - BEFORE = the old solver (no frame blending, one update per step,
 // Hang/Sheet/Segments/Under off) and AFTER = the hero's settings in Core/Kit/SpringRigs.cs - and writes every skin joint's world matrix
 // per frame. A three.js page (tools mockup/index.html) plays them on the hero's own GLB.
-//   node gear_mockup.mjs OUT_DIR leofric clemence ysabeau
+//   node gear_mockup.mjs OUT_DIR leofric clemence ysabeau [--after-glb DIR]   (DIR/SB_Hero_<id>_HD.glb: the AFTER model, e.g. cape_drape.py output)
 // Writes OUT_DIR/<id>.glb, <id>_albedo.jpg, <id>.bin (Float32 column-major 4x4 per joint per frame) and OUT_DIR/heroes.json (index).
 import fs from "node:fs";
 import path from "node:path";
@@ -19,11 +19,11 @@ function idleOf(id) {
   return set.find((c) => /Idle/.test(c)) || "Sword_Idle";
 }
 
-function bake(id, clip, idle, before) {
+function bake(id, clip, idle, before, glb) {
   INTERP.on = !before;
   const frames = []; let joints = null, n = 0;
   playTour(id, {
-    clips: [clip], views: [], fps: FPS, idle, rig: before ? OFF : undefined, legacySteps: before,
+    clips: [clip], views: [], fps: FPS, idle, glb, rig: before ? OFF : undefined, legacySteps: before,
     onFrame: ({ h, world, cur }) => {
       n++;
       if (!joints) joints = h.j.skins[0].joints;
@@ -40,7 +40,8 @@ function bake(id, clip, idle, before) {
 }
 
 function main() {
-  const [out, ...ids] = process.argv.slice(2);
+  const args = process.argv.slice(2), ai = args.indexOf("--after-glb"), adir = ai >= 0 ? args.splice(ai, 2)[1] : null;
+  const [out, ...ids] = args;
   fs.mkdirSync(out, { recursive: true });
   const index = { fps: FPS, heroes: [] };
   for (const id of ids) {
@@ -50,7 +51,8 @@ function main() {
     for (const [clip, label] of clips) {
       const c = { clip, label };
       for (const v of ["before", "after"]) {
-        const { frames, joints } = bake(id, clip, idle, v === "before");
+        const ag = adir && fs.existsSync(path.join(adir, `SB_Hero_${id}_HD.glb`)) ? path.join(adir, `SB_Hero_${id}_HD.glb`) : undefined;
+        const { frames, joints } = bake(id, clip, idle, v === "before", v === "after" ? ag : undefined);
         if (!frames.length) { console.error(`  ${id} ${clip}: no frames`); continue; }
         if (!names) {
           const src = path.join(HERE, "heroes_hd", `SB_Hero_${id}_HD.glb`);
@@ -65,6 +67,8 @@ function main() {
     entry.joints = names;
     fs.writeFileSync(path.join(out, `${id}.bin`), Buffer.concat(parts));
     fs.copyFileSync(path.join(HERE, "heroes_hd", `SB_Hero_${id}_HD.glb`), path.join(out, `${id}.glb`));
+    const ag = adir && path.join(adir, `SB_Hero_${id}_HD.glb`);
+    fs.copyFileSync(ag && fs.existsSync(ag) ? ag : path.join(HERE, "heroes_hd", `SB_Hero_${id}_HD.glb`), path.join(out, `${id}_after.glb`));
     fs.copyFileSync(path.join(HERE, "heroes_hd", `SB_Hero_${id}_HD_albedo.jpg`), path.join(out, `${id}_albedo.jpg`));
     index.heroes.push(entry);
   }
