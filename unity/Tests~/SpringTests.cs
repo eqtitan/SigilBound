@@ -551,7 +551,7 @@ static class SpringTests
         var listed = File.Exists(matIndex) ? File.ReadAllLines(matIndex).Where(l => l.Trim().Length > 0).Select(l => l.Trim()).ToList() : new List<string>();
         var maps = Directory.GetFiles(models, "SB_Hero_*_HD_mat.png").Select(f => { var n = Path.GetFileName(f).Substring(8); return n.Substring(0, n.Length - 11); }).ToList();
         check(listed.All(maps.Contains) && maps.All(listed.Contains), $"materials: {maps.Count} accessory metal maps, all listed in index_mat.txt");
-        var rigged = new List<string>(); var mountMiss = new List<string>(); int humanoid = 0, other = 0;
+        var rigged = new List<string>(); var mountMiss = new List<string>(); int humanoid = 0, other = 0; var arch = new Dictionary<string, GearArchetype>();
         foreach (var f in Directory.GetFiles(models, "SB_Hero_*_HD.glb").OrderBy(x => x))
         {
             var id = Path.GetFileName(f).Substring(8); id = id.Substring(0, id.Length - 7);
@@ -563,6 +563,11 @@ static class SpringTests
             {
                 humanoid++;
                 foreach (var m in GearMounts.All) if (GearMounts.BoneOf(m, names.Contains) == null) mountMiss.Add($"{id}:{m.Name}");
+                var wp = NodeWorld(d.RootElement);
+                float Y(string b) => names.IndexOf(b) is int k && k >= 0 ? wp[k].Y : 0f;
+                float span = names.Contains("upperarm_l") && names.Contains("upperarm_r") ? System.Numerics.Vector3.Distance(wp[names.IndexOf("upperarm_l")], wp[names.IndexOf("upperarm_r")]) : 0f;
+                var prof = RigProfiles.Of(id);
+                arch[id] = GearMounts.ArchetypeOf(prof != null && prof.Skeleton == SkeletonKind.Brute, names.Any(GearMounts.IsTailChain), span, Y("Head"));
             }
             else other++;
             var sb = names.Where(x => x.StartsWith("sb_")).ToList();
@@ -576,6 +581,28 @@ static class SpringTests
             check(ok && joints <= 255 && settings, $"spring: {id} {chains.Count} chains, {joints} joints, settings {(settings ? "found" : "MISSING")}");
         }
         check(humanoid > 0 && mountMiss.Count == 0, $"mounts: all {GearMounts.All.Length} gear mount sockets resolve on {humanoid} humanoid heroes ({other} creatures without the humanoid spine skipped){(mountMiss.Count > 0 ? "; missing " + string.Join(",", mountMiss.Take(12)) : "")}");
+        // 8c. body archetypes (GearMounts.ArchetypeOf): the list goes in CAPE_STANDARD 9; known cases checked
+        foreach (var g in arch.GroupBy(kv => kv.Value).OrderBy(g => g.Key)) Console.WriteLine($"  archetype {g.Key} {g.Count()}: {(g.Key == GearArchetype.Standard ? "(the rest)" : string.Join(" ", g.Select(kv => kv.Key).OrderBy(x => x)))}");
+        GearArchetype A(string h) => arch.TryGetValue(h, out var a) ? a : GearArchetype.Standard;
+        check(arch.Count == 0 || (A("vorgrim") == GearArchetype.Tailed && A("ysabeau") != GearArchetype.Tailed && A("leofric") == GearArchetype.Standard),
+            $"mounts: archetypes - vorgrim {A("vorgrim")} (Tailed), ysabeau {A("ysabeau")} (wings are not a tail), leofric {A("leofric")} (Standard)");
         check(SpringRigs.ById.Keys.Select(SpringRigs.HeroOf).All(rigged.Contains), $"spring: every SpringRigs entry is rigged ({string.Join(",", rigged)})");
+    
+    // world positions of a glTF's nodes at rest (translation, rotation, scale down the hierarchy)
+    static System.Numerics.Vector3[] NodeWorld(JsonElement root)
+    {
+        var nodes = root.GetProperty("nodes").EnumerateArray().ToList(); int n = nodes.Count;
+        var parent = Enumerable.Repeat(-1, n).ToArray();
+        for (int i = 0; i < n; i++) if (nodes[i].TryGetProperty("children", out var ch)) foreach (var c in ch.EnumerateArray()) parent[c.GetInt32()] = i;
+        var local = new System.Numerics.Matrix4x4[n]; var world = new System.Numerics.Matrix4x4?[n];
+        float[] F(JsonElement e, string k, float[] def) => e.TryGetProperty(k, out var a) ? a.EnumerateArray().Select(x => (float)x.GetDouble()).ToArray() : def;
+        for (int i = 0; i < n; i++)
+        {
+            var t = F(nodes[i], "translation", new[] { 0f, 0f, 0f }); var r = F(nodes[i], "rotation", new[] { 0f, 0f, 0f, 1f }); var sc = F(nodes[i], "scale", new[] { 1f, 1f, 1f });
+            local[i] = System.Numerics.Matrix4x4.CreateScale(sc[0], sc[1], sc[2]) * System.Numerics.Matrix4x4.CreateFromQuaternion(new System.Numerics.Quaternion(r[0], r[1], r[2], r[3])) * System.Numerics.Matrix4x4.CreateTranslation(t[0], t[1], t[2]);
+        }
+        System.Numerics.Matrix4x4 W(int i) => world[i] ??= parent[i] < 0 ? local[i] : local[i] * W(parent[i]);
+        return Enumerable.Range(0, n).Select(i => W(i).Translation).ToArray();
     }
+}
 }

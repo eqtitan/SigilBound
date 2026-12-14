@@ -37,7 +37,7 @@ A cape is **cloth on a spring chain**: Verlet chains `sb_20..29` (ChainKind.Cape
 **Pinned only at the shoulders.** A cape is held only along the shoulder and collar line. Everything below hangs from it.
 
 **A sheet, not a garment** (owner, mockup review 2026-12-13: "fitted look around back instead of cape acting as a sheet"). Re-hanging a kit cape (cape_drape.py) keeps its fitted cut: it wraps round the ribs, is shaped round the pauldrons and is the same width from collar to hem. `unity/Tools~/blenderforge/cape_sheet.py SRC DST` replaces it with a new cloth sheet:
-- a straight top line between the shoulder points (upperarm joints) at the height of the `Mount_Cape_Clasp` socket (section 9), behind the pauldrons, 2 cm off whatever is there; it touches the body only along that line, and that collar strip is rigid on the socket's bone;
+- a straight top line between the shoulder points (upperarm joints) at the height of the `Mount_Cape_Clasp_Center` socket (section 9), behind the pauldrons, the 2.5 cm armour standoff off whatever is there; it touches the body only along that line, and that collar strip is rigid on the socket's bone;
 - flat across the back (no wrap); the edges hang straight down past the arms;
 - a flared cut: `--flare 0.6`, so the hem is 60% wider than the shoulders;
 - folds that start small at the collar and deepen to `--fold-depth` 5 cm at the hem, about `--folds` 4.5 across, a little uneven in spacing and depth. These are the folds the owner chose ("previous wrinkles looked much better", 2026-12-13); the gathered-fold variant of e990eb00 was reverted. A narrow cape (under 0.35 m across the shoulders, e.g. Clemence) takes `--strands 5 --folds 3 --fold-depth 0.035`: with 7 strands and deep folds it split into separate strips (blind review 6);
@@ -164,18 +164,41 @@ section 3 before it can pass.
 - **Still to scan:** image-to-3D heroes whose portrait shows a cape but whose GLB has no cape chain. Run `physics_classify.py` over the 40
   image-to-3D heroes (placeholder_audit section 3) during the rollout. Each one found joins the re-cut list.
 
-## 9. Gear mount sockets (owner's ArmorMountGenerator, 2026-12-13)
+## 9. Gear mount sockets (owner's ArmorMountGenerator and unity-gear-physics skill, 2026-12-13)
 
-Every hero gets the same named sockets, so worn gear has one consistent anchor. The table is `Core/Rig/GearMounts.cs`. The game makes each socket once, under its bone (the first of its bones the model has), in `Client/SpringBones.MakeMounts`. A socket that is already there is never moved, so a hand-tuned one stays. Offsets are in glTF model axes at the bind pose (m; +Y up, -Z back, +X the hero's left); the game mirrors x, as glTFast does.
+Every hero gets the same named sockets, so worn gear has one consistent anchor. The table is `Core/Rig/GearMounts.cs`; the socket names are the skill's (`.claude/skills/unity-gear-physics`), so the skill and our code match. The game makes each socket once, under its bone (the first of its bones the model has), in `Client/SpringBones.MakeMounts`, with the offsets of the hero's body archetype. A socket that is already there is never moved, so a hand-tuned one stays. Offsets are in glTF model axes at the bind pose (m; +Y up, -Z back, +X the hero's left); the game mirrors x, as glTFast does.
 
-| Socket | Bone (fallback) | Offset (x, y, z) | Turn | Carries |
+| Socket | Bone (fallback) | Offset (x, y, z), Standard | Turn | Carries |
 |---|---|---|---|---|
-| Mount_Cape_Clasp | spine_03 (spine_02) | 0, 0.18, -0.09 | | the cape's collar line, rigid (cape_sheet.py hangs the top line at its height) |
+| Mount_Cape_Clasp_Center | spine_03 (spine_02) | 0, 0.18, -0.09 | | the cape's collar line, rigid (cape_sheet.py hangs the top line at its height) |
 | Mount_Back_Gear | spine_03 (spine_02) | 0, 0.07, -0.14 | | weapons and shields worn on the back, quivers |
 | Mount_Pauldron_L / _R | clavicle (upperarm) | +-0.06, 0.04, 0 | | pauldrons |
 | Mount_Belt | pelvis | 0, 0, 0 | | belts, pouches, sheathed weapons |
 | Mount_Tasset_L / _R | thigh (pelvis, for a hero with no legs: Vessa) | +-0.05, 0, 0 | -+10 deg about z | tassets |
 | Mount_Forearm_L / _R | lowerarm | 0, 0.12, -0.04 | | bracers, forearm guards |
+| Mount_Cape_Clasp_L / _R | clavicle (spine_03) | +-0.03, 0.05, -0.04 | | dual clavicle clasps: wide, heavy cloaks and mantles (blend the middle of the collar to spine_03 so raised arms do not tear it) |
+| Mount_Cape_Gorget_Front | spine_03 (spine_02) | 0, 0.17, 0.09 | | the throat notch: cowls, wraps, circular cloaks |
+| Mount_Cape_Spine_Tether | spine_02 (spine_03) | 0, 0.02, -0.11 | | anti-flap: holds the upper-mid back so a cape cannot flip over the head in a dash |
+| Mount_Cape_Belt_Loop | pelvis | 0, 0.02, -0.11 | | waist retention for long cloaks and surcoats |
+| Mount_Hood_Base / Mount_Hood_Head | spine_03 / Head (neck_01) | 0, 0.19, -0.08 / 0, 0.08, 0 | | hood down / hood up (swap meshes, do not simulate the change) |
 
-Our spine_03 sits about 10 cm below the owner's Godot UpperChest, so the clasp's height offset is 0.18 (Godot 0.08): it lands on the shoulder line. Check: SpringTests 8b, every humanoid hero model (160) has a bone for every socket.
+**Names and bones.** The skill names Humanoid bones; ours are: UpperChest = spine_03, Chest = spine_02, Hips = pelvis, Neck = neck_01, Head = Head, Shoulder = clavicle, UpperArm = upperarm, LowerArm = lowerarm, UpperLeg = thigh, Tail_01/02 = the tail chain sb_30_0/1 (`GearMounts.BoneAlias`). The old name Mount_Cape_Clasp is now Mount_Cape_Clasp_Center (`GearMounts.NameAlias`). Our spine_03 sits about 10 cm below the skill's UpperChest, so the sockets on it carry +0.10 m of height over the skill's numbers: the clasp lands on the shoulder line.
 
+**Armour standoff.** Collar mounts sit 2.5 cm (`GearMounts.ArmourStandoff`) off the armour or body under them, so a collar never sinks into a gorget or backplate; cape_sheet.py hangs the top line that far off whatever is there.
+
+**Rigid collar, dynamic cutoff.** The collar strip is 100% on the clasp's bone. Simulation starts 5-10 cm below the collar rim: on the springs, the strand roots sit 6 cm down (cape_sheet `t_root`) and the stiffness gradient (StiffnessTip) is the ramp; on Unity Cloth (an experiment, below) it is a max-distance ramp of 0 at the collar, 0.05 m, 0.15 m, then 0.35 m or more at the hem. The spine tether is a 3-6 cm limit on the upper-mid back (on springs: the strand roots' MaxAngle or a back capsule); the belt loop holds a waist band within 4 cm. Neither is in use yet: they are there for the first cape that needs them.
+
+**Body archetypes** (`GearMounts.ArchetypeOf`, from the rig: a brute skeleton in RigProfiles, then tail chains sb_30..34, then a stout build where the shoulder span is at least 0.45 of the head's height; `GearMounts.For` gives the offsets):
+
+| Archetype | Changes from Standard | Colliders | Heroes now (SpringTests 8c) |
+|---|---|---|---|
+| Standard | none | the physics standard's body set | the other 151 |
+| Stout | clasp 0, 0.16, -0.07; back gear z -0.16; pauldrons x +-0.085 | torso and hip capsules 20-30% wider; the cape drapes outside the shoulder plates | benedict, crusk, holt, obrecht |
+| HeavyBrute | clasp 0, 0.20, -0.12, pitched 15 degrees back over the hump; back gear 0, 0.08, -0.18; pauldrons x +-0.095 | a tilted capsule over the upper-spine hump; shells round spiked pauldrons | gloam, titan |
+| Tailed | clasp 0, 0.17, -0.09 (horns, neck ridge); belt 0, 0.05, 0 on the pelvic crest above the tail root | tail capsules on the tail chain (SpringRig.TailR) so the cape rides over the tail base | ashmira, talvo, vorgrim |
+
+**The Tailed rule:** a tailed hero's cape gets tail colliders AND a split hem (or a hem raised to mid-calf) so the tail moves freely. Vorgrim's slit cape (hero-solids) is this rule.
+
+**Unity Cloth** is an experiment pending the owner's choice: Leofric's sheet on Cloth (branch claude/cape-cloth-test, never merged; build 49202454120, clip-tour id `leofric-cloth`). Until the owner picks it, every cape stays on the spring chains of this standard.
+
+Checks: SpringTests 8b (every one of the 16 sockets resolves on all 160 humanoid heroes) and 8c (the archetype list; vorgrim Tailed, ysabeau's wings not a tail, leofric Standard).

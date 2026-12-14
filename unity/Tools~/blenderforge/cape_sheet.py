@@ -21,7 +21,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import glb_io as G  # noqa: E402
 
 HALF_THICK = 0.0015
-CLASP = ("spine_03", (0.0, 0.18, -0.09))   # Core/Rig/GearMounts.cs Mount_Cape_Clasp: bone, offset in model axes (m)
+CLASP = ("spine_03", (0.0, 0.18, -0.09))   # Core/Rig/GearMounts.cs Mount_Cape_Clasp_Center (Standard archetype): bone, offset in model axes (m)
+STANDOFF = 0.025                            # GearMounts.ArmourStandoff: the top line this far off the armour or body under it
 
 
 def quat_of(R):
@@ -54,13 +55,13 @@ def main():
     out = lambda z: z * back
     ua, ub = gpos("upperarm_l"), gpos("upperarm_r")
     cx = float((ua[0] + ub[0]) / 2); hw0 = float(abs(ua[0] - ub[0]) / 2)
-    # the collar line hangs from the Cape_Clasp mount socket (CAPE_STANDARD 9, Core/Rig/GearMounts.cs): rigid on its bone
+    # the collar line hangs from the Cape_Clasp mount socket (Mount_Cape_Clasp_Center, CAPE_STANDARD 9, Core/Rig/GearMounts.cs): rigid on its bone
     cb, co = CLASP; y0 = float(gpos(cb)[1] + co[1])
     lo = float(np.percentile(V[cv, 1], 1)); L = y0 - lo
-    # the top line: behind everything between the shoulder points (pauldrons included), 2 cm off
+    # the top line: behind everything between the shoulder points (pauldrons included), the armour standoff off
     B = V[body]; near = (np.abs(B[:, 0] - cx) < hw0 + 0.08)
     up = near & (B[:, 1] > y0 - 0.30) & (B[:, 1] < y0 + 0.05)
-    o0 = float(out(B[up, 2]).max()) + 0.02
+    o0 = float(out(B[up, 2]).max()) + STANDOFF
     # lean: just enough to clear the body below by `clear`, at least `lean` degrees
     slope = math.tan(math.radians(a.lean))
     for y in np.arange(y0 - 0.05, lo, -0.02):

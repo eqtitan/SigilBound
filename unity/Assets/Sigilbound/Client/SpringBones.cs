@@ -88,26 +88,39 @@ namespace Sigilbound.Client
 
         // model: the holder the GLB was instantiated under (unscaled glTF space = the previews' space).
         // body: the hero's body collider set (made here if the caller has none).
-        // Core/GearMounts: the gear mount sockets, made once under their bones (an existing one is kept as it is: hand-tuned).
-        public static void MakeMounts(Transform model)
+        // Core/GearMounts: the gear mount sockets for the hero's body archetype, made once under their bones (an existing one
+        // is kept as it is: hand-tuned).
+        public static GearArchetype ArchetypeOf(Transform model, string heroId)
         {
-            foreach (var s in GearMounts.All)
+            var prof = RigProfiles.Of(heroId);
+            bool tail = false; foreach (var t in model.GetComponentsInChildren<Transform>(true)) if (GearMounts.IsTailChain(t.name)) { tail = true; break; }
+            Transform ul = BodyShaper.Find(model, "upperarm_l"), ur = BodyShaper.Find(model, "upperarm_r"), hd = BodyShaper.Find(model, "Head");
+            float span = ul != null && ur != null ? Vector3.Distance(model.InverseTransformPoint(ul.position), model.InverseTransformPoint(ur.position)) : 0f;
+            float headY = hd != null ? model.InverseTransformPoint(hd.position).y : 0f;
+            return GearMounts.ArchetypeOf(prof != null && prof.Skeleton == SkeletonKind.Brute, tail, span, headY);
+        }
+
+        public static void MakeMounts(Transform model, string heroId)
+        {
+            var arch = ArchetypeOf(model, heroId);
+            foreach (var s0 in GearMounts.All)
             {
+                var s = GearMounts.For(s0, arch);
                 string bn = GearMounts.BoneOf(s, n => BodyShaper.Find(model, n) != null);
                 if (bn == null) continue;
                 var bone = BodyShaper.Find(model, bn);
                 if (bone.Find(s.Name) != null) continue;
                 var m = new GameObject(s.Name).transform; m.SetParent(bone, false);
-                // offsets are glTF axes; glTFast mirrors glTF x into Unity (-x), so x and the turn about z change sign
+                // offsets are glTF axes; glTFast mirrors glTF x into Unity (-x), so x and the turns about y and z change sign
                 m.localPosition = bone.InverseTransformVector(model.TransformVector(new Vector3(-s.X, s.Y, s.Z)));
-                m.rotation = model.rotation * Quaternion.Euler(0f, 0f, -s.RotZ);
+                m.rotation = model.rotation * Quaternion.Euler(s.RotX, 0f, -s.RotZ);
             }
         }
 
         public void Init(Transform model, string heroId, BodyPhysics body = null)
         {
             _space = model;
-            MakeMounts(model);
+            MakeMounts(model, heroId);
             _body = body != null ? body : GetComponent<BodyPhysics>();
             if (_body == null) { _body = gameObject.AddComponent<BodyPhysics>(); _body.Init(model, RigProfiles.Legacy(heroId)); }
             var chains = new SortedDictionary<int, SortedDictionary<int, Transform>>();
