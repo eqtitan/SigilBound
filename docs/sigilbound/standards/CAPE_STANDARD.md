@@ -1,8 +1,8 @@
-# Cape standard (gear system, 2026-12-13): DRAFT, waiting on the owner's GO
+# Cape standard (gear system, 2026-12-13; spring cape chosen 2026-12-14)
 
 Every hero cape, cloak, long coat tail and fan-wing panel follows this. Why each rule exists: `docs/sigilbound/art/CAPE_SYSTEM.md`
 and lessons L307-L311. Owner mockup: the "Cape physics mockup" artifact (Leofric, Clemence, Ysabeau; shipped vs standard).
-Status: owner review 1 (2026-12-13) asked for the cape to hang from the shoulders (section 3, now in the mockup). The owner's cape spec (Godot 4, parts 1-2, 2026-12-13) is mapped onto our settings in sections 2-5 (section 4a: item by item, with where we differ and why). Physics proven offline; real-build proof pending (builds 49185849750, 49188156996). Nothing rolls out before the owner's GO.
+Status: owner review 1 (2026-12-13) asked for the cape to hang from the shoulders (section 3, now in the mockup). The owner's cape spec (Godot 4, parts 1-2, 2026-12-13) is mapped onto our settings in sections 2-5 (section 4a: item by item, with where we differ and why). Physics proven offline; real-build proof pending (builds 49185849750, 49188156996). Nothing rolls out before the owner's GO. **Decision 2026-12-14:** the owner chose the spring cape for every hero; Unity Cloth is rejected for now (section 10). Leofric's sheet cape is the first to ship; the rest follow the section 7 rollout after Dec 18.
 
 Part of the gear standards set, in this order: **capes**, **weapons** (whips, bows, flails, staffs and spears, thrown weapons, banners,
 sheathed weapons), then helmets, halos, horns, hair, tails, wings and fans, belts and sashes, pouches, scarves, jewellery, shoulder trims.
@@ -146,13 +146,31 @@ The package is Godot (SpringBoneSimulator3D plus a controller script). These are
 | Frame-rate match | `cape_measure.mjs --fps 20` vs 60 | target: tip rms within 3 cm of 60 fps (Talvo tail 2.5 cm measured) |
 | Real build | workflow_dispatch + smoke frames (L004) | gear roll, slump and death frames: no sail, fin, strip or leg clip |
 
-## 7. Rollout (after GO)
+## 7. Rollout (after Dec 18, the pace rule; plan written 2026-12-14, offline only)
 
-Kit capes take `cape_drape.py` and then the section 4 settings. Re-check each with the side view (air off the small of the back) and the back view (no lobes over the seat).
+The spring sheet cape (`cape_sheet.py`, section 3), proven on Leofric, goes to every caped hero in batches.
 
-Batches of 4-6 heroes, Legendaries first. Per batch: SpringRigs opt-ins, 6k list and fixture, `cape_measure` before/after table,
-a before/after sheet and one real build. gear-physics runs per-hero tours on request; hero-solids re-cuts any cape that breaks
-section 3 before it can pass.
+**First: Leofric alone.** His sheet cape ships as an art change with a real-build before/after against main for the owner's GO.
+His settings are the template:
+`Stiffness 2.4, StiffnessTip 0.8, Inflate 0.09, MaxPull 3, Flutter 0.6`, plus the section 4 cape opt-ins (Hang, Sheet, Segments, Under).
+
+**Per hero:**
+1. Cut the sheet with `cape_sheet.py` (Blender; needs a numpy-capable Python): folds as at 6f091d85, flare 0.6, collar line at Mount_Cape_Clasp_Center, standoff 2.5 cm.
+2. Start from Leofric's settings. Then run `node cape_legs.mjs <hero>` (SB_GLB for the scratch GLB) BEFORE any mockup or sheet is shown (L319). Pass = no worse than the hero's line. Prefer stiffness and Inflate over raising a line.
+3. `cape_measure.mjs` before/after table, then a blind review of the kneel, face-down, run and idle frames.
+4. SpringTests 6k: add the hero to the opt-in list and the `spring_cape.json` fixture.
+
+**Per batch** (4-6 heroes): one real build with the batch in clip_heroes (a-z ids only, L318), a before/after sheet, then the owner's GO.
+
+**Batches** (Legendaries first within each; the largest leg debts on the 2026-12-14 cape_legs check get the most attention):
+- **A, big debts (the new sheet should clear most of it):** clemence (n 13945, 7.9 cm; her Ult_DashStrike leg-through is a must-fix), ottavia (12208, 6.4 cm), ilsabet (9577), kaija (8038; her GLB is hero-solids' to touch, so ask first), imogen (6539), hilde (5812).
+- **B, middling:** sprig (2735), aurelia (2676), aldric (494), tallow (327), dunstan (217), dorian (131).
+- **C, near clean:** nocturne (85, but 7.6 cm in Ult_DashStrike), pyrrhus, stormbearer, wick, bastian, lucan, ulfgar.
+- **After hero-solids' work:** vorgrim (Tailed rule: tail colliders and a split hem; his rebuild first); ashmira and augustin (re-cut as their own layer first, section 8).
+- **Not capes:** gloam (re-classify).
+- **Still to scan:** the image-to-3D heroes whose portrait shows a cape (section 8).
+
+After each batch, lower each hero's line in `cape_legs_baseline.txt` to the new numbers, so the gains are locked in.
 
 ## 8. Which heroes need what (2026-12-13 scan of every GLB with a cape chain)
 
@@ -201,6 +219,22 @@ Every hero gets the same named sockets, so worn gear has one consistent anchor. 
 
 **The Tailed rule:** a tailed hero's cape gets tail colliders AND a split hem (or a hem raised to mid-calf) so the tail moves freely. Vorgrim's slit cape (hero-solids) is this rule.
 
-**Unity Cloth** is an experiment pending the owner's choice: Leofric's sheet on Cloth (branch claude/cape-cloth-test, never merged; build 49202454120, clip-tour id `leofric-cloth`). Until the owner picks it, every cape stays on the spring chains of this standard.
+**Unity Cloth** was tried and rejected (section 10). Every cape is a spring cape.
 
 Checks: SpringTests 8b (every one of the 16 sockets resolves on all 160 humanoid heroes) and 8c (the archetype list; vorgrim Tailed, ysabeau's wings not a tail, leofric Standard).
+
+## 10. Decision: spring cape, not Unity Cloth (owner, 2026-12-14)
+
+The owner compared Leofric's spring sheet cape with Unity's built-in Cloth (Heavy Wool preset) in the same build and the same clips: CI run 49302209923, test branch claude/cape-cloth-test eee535e8, clip-tour ids `leofric` and `leofriccloth`. Side-by-side: side-session notes `gear-system/leofric-spring-vs-cloth.png` and `.md`. The owner chose **Spring cape**.
+
+- **What Cloth showed.** A torn, speckled mess on his back in every standing clip, and no cape at all once he was down.
+  - Extra frame time: +2.66 ms for one hero (108.53 vs 105.87 ms, CI machine with 4 cores and software graphics, not a phone).
+  - 2,170 cloth points.
+  - Settle speed: 3,000-6,000 cm/s standing, against under 50 for a calm cape. A 364,864 cm/s spike on landing, then 29 cm/s after 3 s lying.
+- **Why it probably failed (not proven).** A quick setup: the full-detail double-sided cape, front and back sharing its points, and a 1.2 m swing limit.
+- **If Cloth is ever tried again:**
+  - a coarse, one-sided proxy sheet of about 250 points that drives the visible cape;
+  - a short swing limit;
+  - the cost measured on a phone, not CI;
+  - the `com.unity.modules.cloth` manifest module (L318).
+- **The test branch** claude/cape-cloth-test is parked, never merged: its ClothCape.cs, the Cloth module in manifest.json and the `<hero>cloth` clip-tour ids stay off main. Its one useful change, Leofric's stiffer settings and 9 cm Inflate (L319), is on claude/cape-system.

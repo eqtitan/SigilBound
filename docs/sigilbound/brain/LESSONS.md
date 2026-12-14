@@ -3254,3 +3254,19 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: before showing a new cape cut or cape settings, run `node cape_legs.mjs <hero>` with them (SB_GLB for a scratch GLB). A mockup verdict is not a gate. Judge kneels and face-down falls, not only runs and idles.
 - Related: L254, L004, L126
 - Evidence: unity/Tools~/models/cape_legs.mjs; docs/sigilbound/art/cape_legs_baseline.txt; claude/cape-cloth-test eee535e8
+
+## L320 - Unity Cloth on the full-detail cape took five builds and still broke; the owner kept the spring cape
+- Status: decision
+- Systems: character-td, build-pipeline
+- Symptom: Leofric's sheet cape on Unity Cloth (claude/cape-cloth-test) needed five real builds:
+  - module missing (L318);
+  - a hyphen in the clip id (L318);
+  - the cloth skinned to zero-scaled bones, so it exploded;
+  - the cape-in-legs gate (L319);
+  - the comparison build 49302209923.
+  In the last one the cloth was a torn, speckled mess standing and vanished lying down: 2,170 points, settle 3,000-6,000 cm/s standing, a 364,864 cm/s landing spike, +2.66 ms on CI. The owner chose the spring cape on 2026-12-14 (CAPE_STANDARD 10).
+- Cause: the trial fed Cloth the full-detail, double-sided game mesh, with a 1.2 m swing limit. That is a setup no shipping game uses. Each fault could only be seen in a real build, because nothing offline runs Unity Cloth.
+- Fix: dropped. Spring cape for every hero; the test branch is parked, never merged.
+- Prevention: trial an engine feature on the cheapest asset that could pass, not the shipping mesh: a coarse one-sided proxy (about 250 points for a cape), short limits. List everything only a real build can show, and fold as many fixes as possible into the first build. Compare against what ships today in the same build, so one run settles the choice.
+- Related: L318, L319, L004
+- Evidence: docs/sigilbound/standards/CAPE_STANDARD.md section 10; CI run 49302209923; claude/cape-cloth-test eee535e8
