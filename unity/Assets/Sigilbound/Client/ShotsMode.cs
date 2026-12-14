@@ -1247,7 +1247,7 @@ namespace Sigilbound.Client
                     // bounds: the skinned renderer's world box (y range) and whether it was drawn (stale bounds = culled)
                     float floorY = v.transform.position.y, low = sb.LowestNodeY() - floorY;
                     string bounds = smr != null ? $"{smr.bounds.min.y - floorY:0.00}..{smr.bounds.max.y - floorY:0.00} drawn={(smr.isVisible ? "true" : "false")} offscreenUpdate={(smr.updateWhenOffscreen ? "true" : "false")}" : "none";
-                    ShotLog($"{logTag} {id} {state} joints={sb.Joints} active={(active ? "true" : "false")} steps={steps} clip={curClip} t={Time.time - clipStart:0.00} low={low:0.000} bounds={bounds}" + (gear ? $" nodes={sb.NodeHeights(floorY)}" : ""));
+                    ShotLog($"{logTag} {id} {state} joints={sb.Joints} active={(active ? "true" : "false")} steps={steps} clip={curClip} t={Time.time - clipStart:0.00} low={low:0.000} bounds={bounds}" + (gear ? $" nodes={sb.NodeHeights(floorY)} lay={sb.LayStates()}" : ""));
                 }
                 bool Begin(string clip, bool loop, bool clamp = false)
                 {
@@ -2048,7 +2048,8 @@ namespace Sigilbound.Client
             foreach (var r in root.GetComponentsInChildren<SkinnedMeshRenderer>()) { if (!r.enabled) continue; if (!any) { bb = r.bounds; any = true; } else bb.Encapsulate(r.bounds); }
             var head = BodyShaper.Find(root, "Head");
             float hy = head != null ? (head.position.y - feet.y) / H : -1f;
-            ShotLog($"SBPOSE {pass} {id} {state} {k} clip={clip} head={hy:0.00} top={(bb.max.y - feet.y) / H:0.00} wide={Mathf.Max(bb.size.x, bb.size.z) / H:0.00}");
+            var sbs = root.GetComponentInChildren<SpringBones>(); string lay = sbs != null ? sbs.LayStates() : "";   // a LayFlat fan's fold state in each clip frame (L367)
+            ShotLog($"SBPOSE {pass} {id} {state} {k} clip={clip} head={hy:0.00} top={(bb.max.y - feet.y) / H:0.00} wide={Mathf.Max(bb.size.x, bb.size.z) / H:0.00}{(lay.Length > 0 ? " lay=" + lay : "")}");
         }
 
         // A centred square crop of the frame as JPEG (the pilot tour shoots about 600 frames).
