@@ -3629,3 +3629,14 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: before resolving a "both edit line X" conflict, grep X in each side's own file (`git show SHA:PATH | grep`). After every stage merge, put each merged branch's What's New entry on top dated the merge day before running tests.
 - Related: L321, L318, L322
 - Evidence: stage/art-3 merge of 5e475a91 (shader), Changelog.txt fix commit on stage/art-3
+
+## L357 - A grip that met its own spec still read upside down next to the card, and a lighting upgrade greyed a hero approved before it
+- Status: solved
+- Systems: hero-models, character-td
+- Symptom: in art 3 (build 49209217255) the owner saw Ilsabet's flail "held upside down" and her blackened plate slate grey with a violet cast, most of all from behind. Her approved build (48860433320) had the same model.
+- Cause: the flail was built to a written rule ("the chain leaves the fist on the little-finger side") with the fist at the TOP of the handle, so a 22 cm haft hung between fist and chain; the card holds it at the chain end with the haft out of the other side. The old near-black lighting hid the haft; the hero shading upgrade (dark-paint lift, plate light, form hue) merged after her approval lit it, and lifted her plate.
+- Fix: blenderforge/flail_grip.py slides the flail and its chain bones 14 cm along the handle (fist at the chain end); HeroModels.DarkLiftOf["ilsabet"] = 0, the row Morwenna already had, keeps her approved black. No other hero changes.
+- Prevention: check a held weapon against the card's grip (which end the fist is on, which side the long part leaves), not only against a written rule. When a lighting change merges, re-look at heroes approved before it, darkest first.
+- Related: L330, L318, L008
+- Evidence: unity/Tools~/blenderforge/flail_grip.py; HeroModels.cs DarkLiftOf; HeroTextureLodTests (L330 check); laptop_review/art3/c-ilsabet-*.png
+

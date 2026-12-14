@@ -238,8 +238,8 @@ static class HeroTextureLodTests
         // L330: some heroes' dark cloth is painted in uneven patches that black hid; lifted, it showed blotches up close (runs 48842637376,
         // 48860429318). A per-hero row (HeroModels.DarkLiftOf -> _DarkLift) keeps their dark paint as it was before the upgrade.
         check(sh.Contains("_DarkLift (") && sh.Contains("float _DarkLift;") && sh.Contains("float noHue = kNoHue * _DarkLift *") && sh.Contains("float black = _DarkLift *") && sh.Contains("darkness * _DarkLift * saturate(dot(n, frontDir)")
-              && hm.Contains("[\"morwenna\"] = 0f") && hm.Contains("mat.SetFloat(\"_DarkLift\", darkLift);"),
-            "hero shading: heroes listed in DarkLiftOf keep their dark paint as before the upgrade (no lift, steel look or plate light) (L330)");
+              && hm.Contains("[\"morwenna\"] = 0f") && hm.Contains("[\"ilsabet\"] = 0f") && hm.Contains("mat.SetFloat(\"_DarkLift\", darkLift);"),
+            "hero shading: heroes listed in DarkLiftOf (Morwenna, Ilsabet) keep their dark paint as before the upgrade (no lift, steel look or plate light) (L330)");
         // L330: the baked AO of kit heroes is unreliable on small parts (Aurelia's pauldrons black in the open), so the highlights and
         // edge terms ignore it as before the upgrade; and dark cloth that ETC1S turns into coloured blocks ships as UASTC (Vex).
         var prep = File.ReadAllText(Path.Combine(root, "Tools~", "models", "prepare-models.mjs"));
