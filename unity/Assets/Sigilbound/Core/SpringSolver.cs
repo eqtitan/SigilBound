@@ -385,8 +385,8 @@ namespace Sigilbound.Core
                     next = head + (next - head).Normalized * L;
                 }
                 // LayFlat: a fan not yet laid keeps its tips above the floor (a half-fan pointed 35 cm into the floor in the wait before
-                // it laid: build 49204717333 death-2, L319)
-                if (_layN != null && next.Y < jr && head.Y >= jr) { next = new SVec(next.X, jr, next.Z); next = head + (next - head).Normalized * L; }
+                // it laid: build 49204717333 death-2, L319), also from a root on the floor under her back (49215411637 death-2, L321)
+                if (_layN != null && next.Y < jr) { next = new SVec(next.X, jr, next.Z); next = head + (next - head).Normalized * L; }
                 if (!kinematic)
                 {
                     _prev[i] = _started ? _cur[i] + (next - _cur[i]) * grip : next;
@@ -549,6 +549,9 @@ namespace Sigilbound.Core
         // instead of after LayDelay. The gallery's death-2 shot came 0.2 s after she lay down, inside the wait (build 49204717333);
         // a Roll is on its back for 0.12 s and keeps the wait, or the fan would flash level mid-roll (L319)
         public bool Lying;
+        float _uc, _uay; SVec _backA; bool _haveBack;
+        // the lay state for the gallery's SBGEAR line (L321: the game laid her fan 0.15 s late and the log could not say why)
+        public string LayState => _layN == null ? "" : $"ly{(Lying ? 1 : 0)}u{(_under ? 1 : 0)}l{(_layOn ? 1 : 0)}t{_lowT:0.00}c{_uc:0.00}y{_uay:0.00}";
         public const float LayExit = 0.15f;
         bool _layOn;
         // ...and only once the hero has stayed low LayDelay seconds: a roll passes through the floor band upside down for a frame or two
@@ -579,6 +582,21 @@ namespace Sigilbound.Core
             }
             float bl = b.Length; if (n == 0 || bl < 1e-4f) return false;
             float c = b.Y / bl; ay /= n;
+            if (_layN != null)
+            {   // a LayFlat fan reads the BACK, not the roots' offset: Ysabeau's roots sit mostly up her spine, so a chest raised a
+                // little on her back left the offset short of UnderCos and her fan stood as a plank (real builds, L321). The back is
+                // the roots' offset made level in the first (standing) pose, kept in the anchor's space.
+                int r0 = 0; while (r0 < _parent.Length && _parent[r0] >= 0) r0++;
+                var ar = anchorRot[_anchor[r0]];
+                if (!_haveBack)
+                {
+                    var b0 = new SVec(0, 0, 0); for (int i = 0; i < _parent.Length; i++) if (_parent[i] < 0) b0 = b0 + _lpos[i];
+                    var up = ar.Inverse.Rotate(new SVec(0, 1, 0)); var h = b0 - up * SVec.Dot(b0, up);
+                    if (h.Length > 1e-4f) { _backA = h.Normalized; _haveBack = true; }
+                }
+                if (_haveBack) c = ar.Rotate(_backA).Y;
+            }
+            _uc = c; _uay = ay;
             return _under ? c < -SpringRig.UnderExit && ay < SpringRig.UnderHeight + SpringRig.UnderBand
                           : c < -SpringRig.UnderCos && ay < SpringRig.UnderHeight;
         }

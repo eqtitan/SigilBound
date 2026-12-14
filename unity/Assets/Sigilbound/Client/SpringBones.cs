@@ -51,6 +51,7 @@ namespace Sigilbound.Client
         public bool Frozen { get; set; }
         // a death or defeat clip is playing (HeroModel.SetCurrent): solvers lay a LayFlat fan at once when he is on his back (L319)
         public void SetLying(bool on) { foreach (var g in _groups) g.Solver.Lying = on; }
+        public string LayStates() { var s = ""; foreach (var g in _groups) { var l = g.Solver.LayState; if (l.Length > 0) s += (s.Length > 0 ? "," : "") + l; } return s; }
         float _lastDt;
         public static System.Func<bool> LowQuality = () => Quality.I != null && Quality.I.Tier == 0;
 

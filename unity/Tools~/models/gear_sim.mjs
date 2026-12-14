@@ -167,7 +167,17 @@ export class Solver {
     let b = [0, 0, 0], ay = 0, n = 0;
     for (let i = 0; i < this.parent.length; i++) if (this.parent[i] < 0) { b = add(b, qrot(aRot[this.anchor[i]], this.lpos[i])); ay += aPos[this.anchor[i]][1]; n++; }
     const bl = len(b); if (!n || bl < 1e-4) return false;
-    const c = b[1] / bl; ay /= n;
+    let c = b[1] / bl; ay /= n;
+    if (this.layN) {   // a LayFlat fan reads the back, not the roots' offset (Core/SpringSolver.UnderBody, L321)
+      let r0 = 0; while (r0 < this.parent.length && this.parent[r0] >= 0) r0++;
+      const ar = aRot[this.anchor[r0]];
+      if (!this.backA) {
+        let b0 = [0, 0, 0]; for (let i = 0; i < this.parent.length; i++) if (this.parent[i] < 0) b0 = add(b0, this.lpos[i]);
+        const up = qrot(qinv(ar), [0, 1, 0]), d = b0[0] * up[0] + b0[1] * up[1] + b0[2] * up[2], h = sub(b0, mul(up, d)), hl = len(h);
+        if (hl > 1e-4) this.backA = mul(h, 1 / hl);
+      }
+      if (this.backA) c = qrot(ar, this.backA)[1];
+    }
     return this.under ? c < -UNDER.exit && ay < UNDER.h + UNDER.band : c < -UNDER.cos && ay < UNDER.h;
   }
   solve(aRot, aPos, caps, dt, kinematic) {
@@ -255,7 +265,7 @@ export class Solver {
       const cr = this.collide(next, head, L, jr, flat, caps); next = cr.next; const grounded = cr.grounded;
       const grip = grounded && this.started && !kinematic ? this.rig.FloorGrip : 0;   // friction (SpringRig.FloorGrip)
       if (grip > 0) { const o = this.cur[i]; next = [next[0] + (o[0] - next[0]) * grip, next[1], next[2] + (o[2] - next[2]) * grip]; next = add(head, mul(nrm(sub(next, head)), L)); }
-      if (this.layN && next[1] < jr && head[1] >= jr) { next = [next[0], jr, next[2]]; next = add(head, mul(nrm(sub(next, head)), L)); }   // LayFlat: tips above the floor before the lay (L319)
+      if (this.layN && next[1] < jr) { next = [next[0], jr, next[2]]; next = add(head, mul(nrm(sub(next, head)), L)); }   // LayFlat: tips above the floor before the lay (L319)
       if (!kinematic) { this.prev[i] = this.started ? add(this.cur[i], mul(sub(next, this.cur[i]), grip)) : next; this.cur[i] = next; }
       const q = qn(qmul(fromTo(boneDir, sub(next, head)), restR));
       this.rot[i] = q; this.head[i] = head; this.local[i] = qn(qmul(qinv(pr), q));

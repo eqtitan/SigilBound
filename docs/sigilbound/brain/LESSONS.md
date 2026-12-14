@@ -3263,3 +3263,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: a swing limit trades one fault for another when a collider is missing; check which body parts a chain can hit before tuning its angles. Before tuning springs for a fault, render the same frame with NOSPRING=1; if it looks the same, the fault is the pose or the clip. Measure lying heights against the body's lowest point offline, not against the grid.
 - Related: L319, L318, L253
 - Evidence: scratchpad tours T_lay7 / T_lay8 / T_nsall (gear-physics); real build 49204717333 SBGEAR node heights
+
+## L321 - A fix proven only offline did nothing in the game: Ysabeau's death plank stayed through two builds
+- Status: open
+- Systems: rig-runtime, qa
+- Symptom: real builds 49213879870 and 49215411637 (with the L319 death-clip lay) showed the same plank in death-2 / death-2-top as 49204717333: at t 2.07 one half-fan 14 to 31 cm up, the other 8 to 35 cm under the floor; laid level (all nodes 5 cm) only at t 2.21. The offline tour lies down at 1.05 s and lays at once, so it never showed the wait.
+- Cause: the on-the-back test never came on in steady state: the defeat-end shots at t 2.34-2.40 still had the plank (the laid death-2-front at 2.21 followed the gallery's turn). The test read the roots' mean offset from spine_03, which points mostly up her spine (standing: 19 cm up, 17 cm back), so lying with the chest raised a little left it short of UnderCos 0.5. The floor clamp skipped the fan because its root lies under her back, below the joint radius.
+- Fix: a LayFlat fan's on-the-back test reads her back (the roots' offset made level in the first standing pose, in the anchor's space) instead of the raw offset; the floor clamp holds for any LayFlat tip under the floor; the SBGEAR line logs lay=ly(Lying)u(under)l(laid)t(low time)c(root cos)y(anchor height) per fan so the next build names the cause.
+- Prevention: when a fix depends on game state the offline tour cannot reproduce (the ground clamp, the clip timing), log that state in the gallery line in the same change, so one build both tests the fix and explains a miss.
+- Related: L319, L318, L253
+- Evidence: SBGEAR ysabeau death-2 nodes in 49204717333, 49213879870 and 49215411637
