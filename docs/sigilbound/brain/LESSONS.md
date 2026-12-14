@@ -3234,3 +3234,23 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: look at a high-detail generation's eyes from 25 degrees above before rigging; patch sculpted features on the hi mesh, never on the game mesh. Keep the hi mesh out of the repo (it is 20 MB) but commit the T-pose bake source. Read the card's signature prop (Aveline's threads) as a blocker item, not decoration.
 - Related: L071, L018, L187, L039, L008
 - Evidence: unity/Tools~/artgen/sources/aveline/v3/README.md; blenderforge/eye_patch_hi.py, hi_bake_source.py, parts_aveline.py; offline tear area 1989 -> 37, sunk 58 -> 19
+
+## L318 - Vorgrim's tail bends in the offline preview but is a rigid straight bar in the game (open: parked on c4f5eb55 until after Dec 18)
+- Status: open
+- Systems: SpringBones / SpringSolver (tail chain sb_30), gear_sim.mjs, accessory_attach --tail, SpringRigs vorgrim:tail and vorgrim:cape
+- Symptom: real builds 49205441454 (c4f5eb55, straight tail, the pick) and 49208458854 (3e95caeb, curled tail on claude/hero-solids-vorgrim-curl, worse: its cape tents at rest and the slit reads as a black stripe). A fresh reviewer looked at all 204 frames of each. Offline (vpt.mjs / gear_sim) the tail curves and the cape looks fine. In the game, frames in the build's unity-motion artifact:
+  1. The tail is a dead-straight rigid red bar: gear-vorgrim-run-back, clip back Run-1/3/5, back Spell_Simple_Shoot-1 and Spell_Simple_Enter-1, gear death-1/2, front Death01-3/4/5. In the run it sits past the cape's side edge.
+  2. Sword_Attack: the cape is flung sideways off the back and the whole tail is exposed (back 0/3/4, front 1/2). The tail root shows as an open cut tube end (back 3/4).
+  3. The cape flips up over the shoulder as a pale strip: back Run-2, front Run-3.
+  4. Face down, the tail sticks up through or over the cape: back Defeat_Slump-4/5, gear defeat-2, defeat-end-back.
+  5. Mild: in Sword_Idle back 0-5 the tail bends on the floor past the cape's left edge. The Spell front 0 sliver between the legs is barely visible.
+- Cause: not found yet. The game's tail chain does not deform the way gear_sim plays it, so all the offline tuning (L314, the curl/soft-tail pass) was judged on a preview that does not match the game (L004 again).
+- Fix: (plan, in order; not done yet)
+  1. Find the game-versus-offline tail gap first: compare the solver inputs and the bind (rest pose, sb_30 joint axes and lengths, tail weights) the game reads against gear_sim's. Check whether Talvo and Ashmira (the other procedural tails) show the same gap in their real-build frames. Prove it with one real build before tuning anything.
+  2. Cap the tail root: accessory_attach's tail tube is open at its first ring (fault 2).
+  3. The cape fling and flip (faults 2 and 3), jointly with gear-system: SpringRigs vorgrim:cape (MaxPull, SpinCarry, MaxAngle) and tail capsules (TailR).
+  4. Face-down tail over the cape (fault 4) after step 1, since the game's tail does not lie as offline.
+  Judge every step on a real build (clip_heroes=vorgrim); do not take an offline verdict.
+- Prevention: for chain behaviour (tails, capes), compare a real build early, before several offline tuning rounds. Here three rounds passed offline review and the real build showed different behaviour.
+- Related: L004, L314, L305
+- Evidence: runs 49205441454, 49208458854 (unity-motion artifacts); the reviewer's A/B sheets were in the hero-solids scratchpad rv/ (temporary)
