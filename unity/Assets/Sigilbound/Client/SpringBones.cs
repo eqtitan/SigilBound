@@ -49,6 +49,8 @@ namespace Sigilbound.Client
         // Screenshot tour diagnosis (SBSPRING, GEAR_PHYSICS.md 7): while set, every chain is drawn at its animated rest (the clip
         // alone, no swing, no colliders) - the solver keeps running underneath, so clearing it resumes the same motion.
         public bool Frozen { get; set; }
+        // a death or defeat clip is playing (HeroModel.SetCurrent): solvers lay a LayFlat fan at once when he is on his back (L319)
+        public void SetLying(bool on) { foreach (var g in _groups) g.Solver.Lying = on; }
         float _lastDt;
         public static System.Func<bool> LowQuality = () => Quality.I != null && Quality.I.Tier == 0;
 

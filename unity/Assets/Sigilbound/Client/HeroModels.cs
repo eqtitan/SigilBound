@@ -77,7 +77,7 @@ namespace Sigilbound.Client
             if (!Has(name)) return false;
             if (_hr != null)
             {
-                _current = name;
+                SetCurrent(name);
                 if (loop) _loopSpeed[_names[name]] = speed;
                 (string, float)? q = !loop && !clamp && IdleName != null && IdleName != name ? (_names[IdleName], IdleLoopSpeed) : ((string, float)?)null;
                 return _hr.Play(_names[name], loop, fade, speed, clamp, loop && Ambient(_names[name]), q);
@@ -90,7 +90,7 @@ namespace Sigilbound.Client
                 return true;
             }
             if (Anim == null) return false;
-            _current = name;
+            SetCurrent(name);
             var st = Anim[_names[name]];
             st.wrapMode = loop ? WrapMode.Loop : clamp ? WrapMode.ClampForever : WrapMode.Once;
             st.speed = speed;
@@ -104,6 +104,15 @@ namespace Sigilbound.Client
             }
             return true;
         }
+        // the clip last started also tells the hero's spring bones whether he is dying or defeated (SpringSolver.Lying, L319)
+        SpringBones _springs; bool _springsLooked;
+        void SetCurrent(string name)
+        {
+            _current = name;
+            if (!_springsLooked) { _springs = Root != null ? Root.GetComponentInChildren<SpringBones>(true) : null; _springsLooked = _springs != null; }
+            if (_springs != null) _springs.SetLying(LyingClip(name) || _names.TryGetValue(name, out var c) && LyingClip(c));
+        }
+        static bool LyingClip(string n) => n != null && (n.StartsWith("Death", StringComparison.Ordinal) || n.StartsWith("Defeat", StringComparison.Ordinal));
         public string Current => _current;   // the clip last started with Play (the beat tour logs it)
         string _current; bool _frozen; readonly Dictionary<AnimationState, float> _frozenSpeeds = new Dictionary<AnimationState, float>();
 
@@ -190,9 +199,9 @@ namespace Sigilbound.Client
         // Plays `name` from `fromT` (normalized) at `speed` (negative = backwards), holding when done.
         public bool PlayFrom(string name, float fromT, float speed)
         {
-            if (_hr != null && Has(name)) { _current = name; return _hr.PlayFrom(_names[name], fromT, speed); }
+            if (_hr != null && Has(name)) { SetCurrent(name); return _hr.PlayFrom(_names[name], fromT, speed); }
             if (Anim == null || !Has(name)) return false;
-            _current = name;
+            SetCurrent(name);
             var st = Anim[_names[name]];
             st.wrapMode = WrapMode.ClampForever; st.speed = speed; st.time = Mathf.Clamp01(fromT) * st.length;
             Anim.CrossFade(st.name, 0.08f);
@@ -288,7 +297,7 @@ namespace Sigilbound.Client
         public bool Pose(string name, float t)
         {
             if (!Has(name)) return false;
-            _current = name;
+            SetCurrent(name);
             if (_hr != null) { _hr.Pose(_names[name], t); return true; }
             if (Anim == null) return false;
             Anim.Stop();

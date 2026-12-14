@@ -3243,3 +3243,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: a wing whose root band is weighted to the anchor cannot turn far as one piece without a crease at the hinge; keep LayFlat to poses that need a small turn. A wing fan is a surface, not a line: rules that aim bones one by one (floor, hang) must keep the membrane's plane, or turn the chain as one piece. Check lying clips in a top view as well as the tour views.
 - Related: L253, L311, L251
 - Evidence: offline tours (gear-physics scratchpad ys/T_b2 vs ys/T_lay5, ys/TT_after5; review crops ys/rev1); build 49193002244 frames 1086-1089
+
+## L319 - Offline Ysabeau lay down at 1.05 s into Death01, the game at about 1.9 s; a timed rule passed offline and missed the game's shots
+- Status: solved
+- Systems: rig-runtime, qa
+- Symptom: real build 49204717333 (L318's LayFlat): death-2 and death-2-top still showed the wing plank, with one half-fan 35 cm through the floor; death-2-front and -back, 0.1 s later, showed the fan level (all six joints at 3.4 cm in the SBGEAR log).
+- Cause: LayFlat waited LayDelay (0.25 s) after she lay down, so a Roll (on its back for 0.12 s) would not flash a level fan. Offline (gear_sim playTour) she is on her back from 1.05 s into Death01, so the tour frames were all past the wait; in the game's gear pass she lies down at about 1.9 s, and its death-2 shot (t 2.07) fell inside the wait. Until the lay, the floor rule let the tips through the floor.
+- Fix: HeroModel.SetCurrent tells SpringBones whether a Death*/Defeat* clip plays (SpringSolver.Lying); on his back in one, the fan lays at once. Roll keeps the wait (offline log: Roll is on its back 0.12 s and does not lay). Before the lay, a LayFlat chain's tips are clamped above the floor. gear_sim mirrors both.
+- Prevention: a rule with a time in it (delays, holds, exits) must be checked at the game's timing: read the build's SBGEAR/SBCAPE log times (t=, steps=) against when the condition starts, not only the offline tour, which plays clips on its own clock.
+- Related: L318, L253
+- Evidence: real build 49204717333 gear-ysabeau-death-2 / -top (plank) vs -front (level); SBSHOTS SBGEAR log lines; Core/SpringSolver.cs Lying

@@ -289,7 +289,7 @@ namespace Sigilbound.Core
             if (_layN != null)
             {   // SpringRig.LayFlat: how long the hero has been low (any root, or Under); Low quality (kinematic) lays at once
                 bool low = false; for (int j = 0; j < _parent.Length && !low; j++) if (_parent[j] < 0 && LayGroup(j, anchorRot, anchorPos)) low = true;
-                _lowT = low ? _lowT + dt : 0f; layNow = low && (kinematic || _layOn || _lowT >= LayDelay - 1e-4f); _layOn = layNow;
+                _lowT = low ? _lowT + dt : 0f; layNow = low && (kinematic || _under && Lying || _layOn || _lowT >= LayDelay - 1e-4f); _layOn = layNow;
             }
             for (int i = 0; i < _parent.Length; i++)
             {
@@ -384,6 +384,9 @@ namespace Sigilbound.Core
                     next = new SVec(next.X + (_cur[i].X - next.X) * grip, next.Y, next.Z + (_cur[i].Z - next.Z) * grip);
                     next = head + (next - head).Normalized * L;
                 }
+                // LayFlat: a fan not yet laid keeps its tips above the floor (a half-fan pointed 35 cm into the floor in the wait before
+                // it laid: build 49204717333 death-2, L319)
+                if (_layN != null && next.Y < jr && head.Y >= jr) { next = new SVec(next.X, jr, next.Z); next = head + (next - head).Normalized * L; }
                 if (!kinematic)
                 {
                     _prev[i] = _started ? _cur[i] + (next - _cur[i]) * grip : next;
@@ -542,6 +545,10 @@ namespace Sigilbound.Core
                 if (_parent[j] < 0 && _anchor[j] == _anchor[i] && (anchorPos[_anchor[j]] + anchorRot[_anchor[j]].Rotate(_lpos[j])).Y < h) return true;
             return false;
         }
+        // Set by the hero model while a death or defeat clip plays (Client/HeroModels): on his back in one, the fan lays at once
+        // instead of after LayDelay. The gallery's death-2 shot came 0.2 s after she lay down, inside the wait (build 49204717333);
+        // a Roll is on its back for 0.12 s and keeps the wait, or the fan would flash level mid-roll (L319)
+        public bool Lying;
         public const float LayExit = 0.15f;
         bool _layOn;
         // ...and only once the hero has stayed low LayDelay seconds: a roll passes through the floor band upside down for a frame or two

@@ -209,7 +209,7 @@ export class Solver {
     if (this.layN) {   // SpringRig.LayFlat delay (Core/SpringSolver.cs LayDelay 0.25 s; kinematic lays at once)
       const hL = R.LieHeight + (this.layOn ? 0.15 : 0);   // LayExit (Core/SpringSolver.cs)
       const low = this.under || this.parent.some((p, j) => p < 0 && add(aPos[this.anchor[j]], qrot(aRot[this.anchor[j]], this.lpos[j]))[1] < hL);
-      this.lowT = low ? (this.lowT || 0) + dt : 0; layNow = low && (kinematic || this.layOn || this.lowT >= 0.25 - 1e-4); this.layOn = layNow;
+      this.lowT = low ? (this.lowT || 0) + dt : 0; layNow = low && (kinematic || this.under && this.lying || this.layOn || this.lowT >= 0.25 - 1e-4); this.layOn = layNow;
     }
     for (let i = 0; i < this.parent.length; i++) {
       let pr, pp;
@@ -255,6 +255,7 @@ export class Solver {
       const cr = this.collide(next, head, L, jr, flat, caps); next = cr.next; const grounded = cr.grounded;
       const grip = grounded && this.started && !kinematic ? this.rig.FloorGrip : 0;   // friction (SpringRig.FloorGrip)
       if (grip > 0) { const o = this.cur[i]; next = [next[0] + (o[0] - next[0]) * grip, next[1], next[2] + (o[2] - next[2]) * grip]; next = add(head, mul(nrm(sub(next, head)), L)); }
+      if (this.layN && next[1] < jr && head[1] >= jr) { next = [next[0], jr, next[2]]; next = add(head, mul(nrm(sub(next, head)), L)); }   // LayFlat: tips above the floor before the lay (L319)
       if (!kinematic) { this.prev[i] = this.started ? add(this.cur[i], mul(sub(next, this.cur[i]), grip)) : next; this.cur[i] = next; }
       const q = qn(qmul(fromTo(boneDir, sub(next, head)), restR));
       this.rot[i] = q; this.head[i] = head; this.local[i] = qn(qmul(qinv(pr), q));
@@ -621,6 +622,7 @@ export function playTour(id, opts = {}) {
     // opts.travel(clip) m/s: the holder runs forward (+z) while that clip plays, as the battle's run-in moves it (Client/SpringBones
     // passes the holder's move to Carry); a world-still point moves back in holder space
     const tv = opts.travel ? opts.travel(cur.name) : 0, carry = tv ? { r: [0, 0, 0, 1], t: [0, 0, -tv * dt] } : null;
+    for (const g of rig.groups) g.solver.lying = /^(Death|Defeat)/.test(cur.name);   // HeroModel.SetCurrent -> SpringSolver.Lying (L319)
     if (opts.legacySteps) for (let k = 0; k < sub; k++) applySprings(h, world, rig, k ? null : carry, !!opts.noSpring, null);
     else applySprings(h, world, rig, carry, !!opts.noSpring, null, dt);
     if (opts.onFrame) opts.onFrame({ h, world, rig, cur: cur.name, t: norm() });   // per-frame measures (cape_measure.mjs)
