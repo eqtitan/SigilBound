@@ -110,6 +110,14 @@ cut to that image's outline (`unity/Tools~/blenderforge/cape_sheet.py`) and the 
 (`unity/Tools~/models/cape_swap.mjs`); same terms. A `fal-ai/trellis` mesh of it was made and not used. The model is the
 project's own art.
 
+Vorgrim Ashscale's back (2026-12-13, plan D trial, not shipped): a cape-less back view made with Google Gemini (gemini-3-pro-image-preview) and its mesh with fal.ai TRELLIS (MIT); prompt, cut-out and model in `unity/Tools~/artgen/sources/vorgrim/vorgrim_back*`.
+
+Vorgrim Ashscale full rebuild (2026-12-13, owner option B): a cape-less, tail-less, weaponless base body and his greatsword as
+images made with Google Gemini (gemini-3-pro-image-preview), and the body, sword and cape meshes made with fal.ai TRELLIS (MIT)
+from those images and his existing cape cut-out; prompts, cut-outs and models in `unity/Tools~/artgen/sources/vorgrim/`
+(vorgrim_body*, vorgrim_sword*, vorgrim_cape.glb). Rigged and assembled by `unity/Tools~/blenderforge/build_vorgrim.sh`;
+the tail is procedural.
+
 Remodels 2026-11-28: Wystan Quillmere (tunic robe) and Vorgrim Ashscale (half-cloak) from new front images made
 with Google Gemini (owner-approved prompts) and turned into meshes with fal.ai `fal-ai/trellis` (MIT model), same terms.
 

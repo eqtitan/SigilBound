@@ -340,6 +340,17 @@ BATCH["augustin"] = {**_STD,
 # (artgen/prompts/base_body.txt); the mace and cape are their own meshes, attached by accessory_attach.py
 # SHIPPED as SB_Hero_augustin_HD (2026-11-28): this body + accessory_attach.py mace:hand_r cape:back:chain --hem 0.85 --flare 0.3;
 # the "augustin" entry below is the old fused-shell build, kept for reference only
+# Vorgrim Ashscale full rebuild (owner option B, 2026-12-13, L307): a cape-less, tail-less, weaponless base body from his
+# portrait (artgen/sources/vorgrim/vorgrim_body*); TRELLIS came back turned, so i3d_prep runs with I3D_TURN=-35. The sword,
+# cape (chain) and a procedural tail are attached by accessory_attach.py (build_vorgrim.sh).
+BATCH["vorgrim_acc"] = {**_STD,
+    "joints": _hum((0.92, 1.02, 1.14, 1.28, 1.45, 1.52, 1.80), (0.25, 1.33),
+                   ((0.33, 1.06), (0.39, 0.80), (0.40, 0.68)), ((-0.33, 1.06), (-0.38, 0.80), (-0.38, 0.66)),
+                   (0.12, 0.85), ((0.17, 0.48), (-0.17, 0.48)), ((0.18, 0.10), (-0.19, 0.10)), ((0.22, -0.20, 0.02), (-0.22, -0.20, 0.02))),
+    # the tear leaves armpit and shoulder loops (review 2026-12-13): cap long loops, fan the rest, and paint every cap
+    # with one black backplate texel (copied neighbour UVs stretched orange-tan patches over the elbows and shoulders)
+    "fill_max": 3.0, "fan_fill": True, "cap_sample": (0.0, 0.25, 1.0),
+    "glow_hue": (8, 45)}   # the lava cracks
 BATCH["augustin_acc"] = {**_STD,
     "joints": _hum((0.98, 1.08, 1.20, 1.32, 1.44, 1.52, 1.84), (0.27, 1.35),
                    ((0.39, 0.03, 1.10), (0.40, -0.05, 0.80), (0.37, -0.08, 0.68)), ((-0.40, 0.03, 1.10), (-0.39, -0.05, 0.80), (-0.34, -0.08, 0.66)),

@@ -75,6 +75,22 @@ def args():
     ap.add_argument("--tris", action="append", default=[], help="ITEM=N triangle cap for a rigid item (default 3500)")
     ap.add_argument("--tail", default="", help="procedural tail on a Tail-kind chain sb_30_*: R,G,B skin colour, e.g. 170,40,45")
     ap.add_argument("--tail-len", type=float, default=0.95); ap.add_argument("--tail-bones", type=int, default=6)
+    ap.add_argument("--tail-sweep", type=float, default=1.0, help="procedural tail: scale of its backward sweep (below 1 drops it "
+                    "more steeply, so it hangs inside a cape and leaves under the hem)")
+    ap.add_argument("--tail-r", default="0.028,0.009", help="procedural tail radius at the root and the tip (m)")
+    ap.add_argument("--cape-w", type=float, default=0.0, help="cape: top width in m (0 = 1.25 x the shoulder span); narrower "
+                    "hangs it from the backplate between big pauldrons (Vorgrim), --flare widens the hem")
+    ap.add_argument("--cape-clear", type=float, default=0.04, help="cape: gap kept over the body surface (m)")
+    ap.add_argument("--cape-hug", type=float, default=0.0, help="cape: pull the top band (this many m from the top, fading "
+                    "out) in onto the back surface + --cape-clear, so a cape hung off a high backplate stays on the body (Vorgrim)")
+    ap.add_argument("--cape-cliff", type=float, default=0.06, help="cape: depth step (m) over which a sheet quad is dropped")
+    ap.add_argument("--cape-fill", type=int, default=0, help="cape: passes that fill sheet pinholes from their neighbours")
+    ap.add_argument("--cape-std", action="store_true", help="cape standard (docs/sigilbound/standards/CAPE_STANDARD.md, 2026-12-13): "
+                    "strands follow the cape's local width (A-line), a rigid collar row, --cape-lean degrees back off the spine")
+    ap.add_argument("--cape-collar", type=float, default=0.05, help="with --cape-std: the top band (m) weighted 100%% to spine_03")
+    ap.add_argument("--cape-lean", type=float, default=7.0, help="with --cape-std: rest lean back off the spine (degrees)")
+    ap.add_argument("--back-x", type=float, default=0.0, help="cape: measure the back from torso points within this |x| only (m); "
+                    "0 = the whole cape span. For backs with spiked pauldrons that would hang the cape far off the spine (Vorgrim)")
     ap.add_argument("--lift", action="append", default=[], help="ITEM=M mantle: its top above the neck joint (default 0.03)")
     ap.add_argument("--fwd", action="append", default=[], help="ITEM=M mantle: moved along -Y (Blender front) by -M; positive = back")
     ap.add_argument("--along", action="append", default=[], help="ITEM hand_r/hand_l: hang the item along the hand bone (its top in the palm, the rest below the fist when the arm hangs: a lantern) instead of pointing it forward out of the fist")
@@ -185,7 +201,7 @@ def oval_links(n, pitch, top, rmaj, rmin, stretch=1.7, seg=12, sid=6, axis=Vecto
     return out
 
 
-def cloth_shell(o, thick=0.0, nx=44, nz=76, cliff=0.06, relax=3):
+def cloth_shell(o, thick=0.0, nx=44, nz=76, cliff=0.06, relax=3, fill=0):
     """Image-to-3D models a cape as worn by an invented mannequin (pilot 2026-11-28: a whole torso and legs inside, and
     bits of it survive any face-culling rule). So the cape is rebuilt as a sheet: its outer side is the one that looks
     like a smooth surface from outside (lowest spread of first-hit depth); an nx x nz grid of rays from that side
@@ -223,6 +239,16 @@ def cloth_shell(o, thick=0.0, nx=44, nz=76, cliff=0.06, relax=3):
                     grid[(i, j)] = (h[0].copy(), (uv.x, uv.y)); break
                 org = h[0] + dr * 1e-3
     bm.free()
+    # fill (opt-in, Vorgrim 2026-12-13): grid points whose ray went through a pinhole of the generated cloth, with 3+ of
+    # their 4 neighbours hit, take the neighbours' mean position and one neighbour's texel (pinholes from behind, L308)
+    for _ in range(fill):
+        add = {}
+        for i in range(nx + 1):
+            for j in range(nz + 1):
+                if (i, j) in grid: continue
+                ns = [grid[k] for k in ((i - 1, j), (i + 1, j), (i, j - 1), (i, j + 1)) if k in grid]
+                if len(ns) >= 3: add[(i, j)] = (sum((n[0] for n in ns), Vector()) / len(ns), ns[0][1])
+        grid.update(add)
     # soften the relief (depth only, UVs stay): steep walls between grid rows show their inside from the battle camera's
     # angle as dark specks and jagged spikes along the edges (pilot review 2026-11-29)
     for _ in range(relax):
@@ -340,6 +366,7 @@ def add_tail(a, arm, body, atlas, rect, AW, H, uv_name, head, BP):
     anc = Vector((0.0, (max(p.y for p in band) if band else 0.12) - 0.01, pz - 0.06))
     ctrl = [Vector(c) for c in ((0, 0, 0), (0, 0.10, -0.06), (0.02, 0.20, -0.22), (0.06, 0.27, -0.42),
                                 (0.13, 0.30, -0.60), (0.22, 0.29, -0.72))]
+    ctrl = [Vector((c.x, c.y * a.tail_sweep, c.z)) for c in ctrl]
     # resample the control polyline by arc length to L
     seg = [(ctrl[i + 1] - ctrl[i]).length for i in range(len(ctrl) - 1)]; tot = sum(seg); k = L / tot
     def at(s):   # s in 0..1 of the length
@@ -363,7 +390,7 @@ def add_tail(a, arm, body, atlas, rect, AW, H, uv_name, head, BP):
     for i, p in enumerate(pts):
         t = (pts[min(i + 1, RINGS)] - pts[max(i - 1, 0)]).normalized()
         n1 = t.cross(Vector((1, 0, 0))).normalized(); n2 = t.cross(n1).normalized()
-        r = 0.028 + (0.009 - 0.028) * (i / RINGS) ** 0.8
+        r0, r1 = (float(x) for x in a.tail_r.split(",")); r = r0 + (r1 - r0) * (i / RINGS) ** 0.8
         ring_v.append([bm.verts.new(p + (n1 * math.cos(2 * math.pi * s / SIDES) + n2 * math.sin(2 * math.pi * s / SIDES)) * r) for s in range(SIDES)])
         tpar.append(i / RINGS)
     for i in range(RINGS):
@@ -462,7 +489,7 @@ def main():
         if hang: o, img, gimg, ibones = hang_item(path)
         else:
             o, img = item_mesh(path, MAX_TRIS["chain"] if chain else int(a.tris.get(key, MAX_TRIS["rigid"])))
-            if chain: cloth_shell(o)   # strip the invented wearer first: the inner side is flagged for the texture step
+            if chain: cloth_shell(o, cliff=a.cape_cliff, fill=a.cape_fill)   # strip the invented wearer first: the inner side is flagged for the texture step
         # texture into the slot (right third; slot_rect), UVs remapped
         sx0, sy0, sw = slot_rect(slot)
         if img is not None:
@@ -612,7 +639,7 @@ def main():
             top_z = max(head("upperarm_l").z, head("upperarm_r").z) + 0.05
             knee_z = (head("calf_l").z + head("calf_r").z) / 2; ankle_z = (head("foot_l").z + head("foot_r").z) / 2
             bot_z = knee_z + (ankle_z - knee_z) * a.hem
-            span = (head("upperarm_l") - head("upperarm_r")).length * 1.25
+            span = a.cape_w or (head("upperarm_l") - head("upperarm_r")).length * 1.25
             topband = [p for p in P if p.z > hi.z - 0.12 * (hi.z - lo.z)]
             tw = max(p.x for p in topband) - min(p.x for p in topband)
             kz = (top_z - bot_z) / (hi.z - lo.z); kx = span / tw; ky = min(kx, kz) * 0.6   # flatten the generated drape: it hangs from the back
@@ -623,7 +650,7 @@ def main():
             P = [v.co.copy() for v in o.data.vertices]
             # the body's back surface (tail included): the cape drapes over it. Required outward offset per (x, z) cell,
             # carried down the cape below an obstacle (cloth hanging off it) and blurred, so it bulges instead of spiking
-            torso = [p for p in BP if head("spine_02").z < p.z < top_z and abs(p.x) < span / 2]
+            torso = [p for p in BP if head("spine_02").z < p.z < top_z and abs(p.x) < (a.back_x or span / 2)]
             back_y = max(p.y for p in torso)
             cell = 0.04; surf = {}
             for p in BP:
@@ -644,7 +671,7 @@ def main():
                 for kz_ in kzs:
                     s_ = max([surf.get((kx_ + i, kz_ + j), -9) for i in (-1, 0, 1) for j in (-1, 0, 1)])
                     c_ = cape_y.get((kx_, kz_))
-                    need[(kx_, kz_)] = max(0.0, s_ + 0.04 - c_) if c_ is not None and s_ > -9 else 0.0
+                    need[(kx_, kz_)] = max(0.0, s_ + a.cape_clear - c_) if c_ is not None and s_ > -9 else 0.0
             for kx_ in kxs:   # carry down
                 run = 0.0
                 for kz_ in reversed(kzs):
@@ -660,10 +687,38 @@ def main():
             for v in o.data.vertices:
                 d_ = field(v.co.x, v.co.z)
                 if d_ > 0.002: v.co.y += d_; pushed += 1
+            if a.cape_hug > 0:   # pull the top band in onto the back (a high backplate ridge left it hanging off, L307)
+                ztop = max(v.co.z for v in o.data.vertices); hugged = 0
+                for v in o.data.vertices:
+                    d_ = ztop - v.co.z
+                    if d_ >= a.cape_hug: continue
+                    k = (ix(v.co.x), ix(v.co.z))
+                    s_ = max([surf.get((k[0] + i, k[1] + j), -9) for i in (-1, 0, 1) for j in (-1, 0, 1)])
+                    if s_ <= -9 or s_ + a.cape_clear >= v.co.y: continue
+                    w_ = 0.5 + 0.5 * math.cos(math.pi * d_ / a.cape_hug)
+                    v.co.y += (s_ + a.cape_clear - v.co.y) * w_; hugged += 1
+                print(f"[acc] {key}: top band pulled onto the back, {hugged} verts")
+            if a.cape_std:   # the rest pose leans back off the spine: the cape hangs with air off the back
+                ztop = max(v.co.z for v in o.data.vertices); tl = math.tan(math.radians(a.cape_lean))
+                for v in o.data.vertices: v.co.y += (ztop - v.co.z) * tl
             # spring chains: K columns across the width, J bones from the top band to the hem
             K, J = a.chains, a.bones
             P = [v.co.copy() for v in o.data.vertices]; lo, hi = bbox(P)
             xs = [lo.x + (hi.x - lo.x) * (0.1 + 0.8 * k / (K - 1)) for k in range(K)]
+            ztop_c = hi.z
+            if a.cape_std:   # the cape's own width per 4 cm band: A-line strands stay on the cloth they drive (L305)
+                band = {}
+                for p in P:
+                    b_ = int(math.floor(p.z / 0.04)); l_, r_ = band.get(b_, (9, -9)); band[b_] = (min(l_, p.x), max(r_, p.x))
+                def xr(z):
+                    b_ = int(math.floor(z / 0.04))
+                    for d_ in range(0, 40):
+                        for bb in (b_ - d_, b_ + d_):
+                            if bb in band: return band[bb]
+                    return (lo.x, hi.x)
+                def colx(k, z): l_, r_ = xr(z); return l_ + (r_ - l_) * (0.1 + 0.8 * k / (K - 1))
+            else:
+                def colx(k, z): return xs[k]
             z0, z1 = top_z - 0.06, lo.z
             # chain numbers say the kind (Core/Rig/RigChains.cs): capes are 20..29, so the game gives them the cape kind's
             # settings (ground + FloorBand, L043) and collider groups; 0..19 would make them skirts
@@ -677,7 +732,7 @@ def main():
             for k, x in enumerate(xs):
                 pts = []
                 for j in range(J + 1):
-                    z = z0 + (z1 - z0) * j / J
+                    z = z0 + (z1 - z0) * j / J; x = colx(k, z)
                     near = [p.y for p in P if abs(p.x - x) < 0.06 and abs(p.z - z) < 0.06]
                     y = (sorted(near)[len(near) // 2] if near else (pts[-1].y if pts else back_y + 0.03))
                     pts.append(Vector((x, y, z)))
@@ -694,12 +749,16 @@ def main():
             for v, p in zip(o.data.vertices, P):
                 t = (z0 - p.z) / (z0 - z1) * J
                 # across: the two neighbouring chains
-                f = (p.x - xs[0]) / (xs[-1] - xs[0]) * (K - 1); f = min(max(f, 0), K - 1)
+                x0_, x1_ = colx(0, p.z), colx(K - 1, p.z)
+                f = (p.x - x0_) / (x1_ - x0_) * (K - 1); f = min(max(f, 0), K - 1)
                 k0 = min(int(f), K - 2); wk = [(k0, 1 - (f - k0)), (k0 + 1, f - k0)]
                 # along: tent around the bone midpoints
                 g = min(max(t - 0.5, 0), J - 1); j0 = min(int(g), J - 2) if J > 1 else 0
                 wj = [(j0, 1 - (g - j0)), (j0 + 1, g - j0)] if J > 1 else [(0, 1.0)]
                 spine = min(max(1 - t / 0.5, 0), 1)
+                if a.cape_std:   # rigid collar: the top band is 100% chest, then the chain takes over within half a bone
+                    zc = ztop_c - a.cape_collar
+                    spine = 1.0 if p.z >= zc else 0.0   # below the collar: the chains only (gear-system, 2026-12-13)
                 w = {"spine_03": spine} if spine > 0 else {}
                 for kk, a_ in wk:
                     for jj, b_ in wj:
