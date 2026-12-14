@@ -3529,3 +3529,33 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: brief reviewers with clip-<id>-detail.png for the hero page, never NN-hero.png.
 - Related: L342
 - Evidence: ShotsMode.cs ProofTour and ClipCheckTour, run 48842621862 (written as L253 on claude/ashmira-final; carried to stage/art-3b as L346)
+
+## L347 - The "boss-layout race" is a unit standing on the 18% size line, and it is not Hask
+- Status: open
+- Systems: ci, ui, qa
+- Symptom: layout-tours failed at random (6 of 120 runs, 2026-12-11..13) with `SBLAYOUT boss / boss-heal / boss-heal-staged ... minHero=18% ... BROKEN pulled=0.60-0.84m` at 2000x923. Re-runs passed. It read as a timing race around the boss shot.
+- Cause: (partly known) not a race in the tour. The smallest unit of the Sigil Forge boss wave (Hollow Corvan, Warlord Hask (boss), Hollow Brannoc) sits right on the 18% landscape rule. The "18%" in a BROKEN line is 17.5-17.99% rounded. A unit's height follows its head bone in its current pose, and the camera's pull-back only grows within a wave (each 0.12 m step, from a swing reaching the edge, costs about half a point). So pass or fail came down to pose and swings, not timing. It is NOT Hask: build-team lifted him 1.12x (run 49192881907, he was visibly about 24% against 20%), and the boss shots still read minHero=18%. The lift was taken out again. "Hask sits at 18%" in L290 was never measured per unit.
+- Fix: (so far) every SBLAYOUT line now names the unit behind minHero and its exact % (`smallest=<id>[(boss)] <pct>`, LayoutReport.Smallest). Next (after 2026-12-18): read the unit from normal runs and give that unit room in the game, never by moving the line or picking a kinder frame.
+- Prevention: when a size or edge gate flakes, log which unit sets the value and read its exact number before choosing a fix. A fix aimed at the wrong unit passes by luck (run 1 did) and proves nothing. Don't take "X sits at the limit" from a lesson without the per-unit number.
+- Related: L290, L292, L231
+- Evidence: layout-tours logs of runs 48845873129, 48904204386, 48920385018, 49143386622, 49169389760 and 49192881907 (09-boss.png before/after against 49182233405); PR #235; Core/BattleLine.cs LayoutReport.Smallest
+
+## L348 - GitHub's artifact upload waited 5-10 minutes to call a stall, then hung the step for an hour
+- Status: open
+- Systems: ci
+- Symptom: run 49157996787 linux-preview went red twice in a row with "Upload progress stalled.": first on the smoke shots at about 64 MB, then on the Linux build hand-over at 167 of 183 MB. On the second, the failed step sat for 73 minutes, and the tour jobs waited 70 minutes for a build that never came.
+- Cause: upload-artifact v4 (@actions/artifact) checks progress once per ACTIONS_ARTIFACT_UPLOAD_TIMEOUT_MS (default 300000), so a stall shows after 5-10 minutes. The rejected upload is not torn down at once. No upload step had a time limit or a retry. A retry under the same name can hit the half-made artifact.
+- Fix: ACTIONS_ARTIFACT_UPLOAD_TIMEOUT_MS=120000 for the whole run, timeout-minutes on every upload step (CiWorkflowTests counts them), a second try under a `-retry` name (three tries for the Linux build hand-over), and downloads that take either name (`pattern: name*`, `merge-multiple: true`). Shot and log uploads that fail twice give a warning, not a red run.
+- Prevention: every artifact a later job needs gets a retry under a new name, and its consumers download by pattern. Every upload step gets a time limit. Never give the same name to a retry.
+- Related: L005, L221, L234
+- Evidence: run 49157996787 (linux-preview attempts 1 and 2); upload-artifact ea165f8d dist/upload/index.js getUploadChunkTimeout; PR #235
+
+## L349 - The longest job of every proof was 13 display shapes run one after another
+- Status: open
+- Systems: ci
+- Symptom: proofs took 38-68 minutes (52 proof runs, 2026-12-11..13). display-matrix took 28-57 minutes in every one, more than everything else. The motion half came next at about 27 minutes. The Linux build itself took about 3 minutes with the Library cache.
+- Cause: the matrix step loops over 13 shapes (2-5 minutes each, depending on runner speed) on one runner. The motion half runs eleven passes in one player.
+- Fix: four display-matrix-part jobs (about 3 shapes each) and two motion-tour-part jobs (-sbMotionPart=1|2; each pass logs SBPASS <pass> took N s). display-matrix and motion-tour merge the parts' shots into the old artifact names (upload-artifact/merge) and keep their outputs, so publish-android, proof-core (exact job names), task=proof, full_tour and clip_heroes are unchanged.
+- Prevention: before tuning steps, measure job medians across many runs (jobs API, every attempt) and find the critical path. Split long serial loops across runners, because public-repo runners are free. When splitting a gated job, keep a job with the old name and outputs, because tools match job names exactly (proof-core PROOF_JOBS) and matrix jobs get "(1)" names.
+- Related: L221, L235, L234
+- Evidence: per-run job table and per-shape times (runs 49176798256, 49180545033, 49182233405); PR #235

@@ -412,19 +412,38 @@ namespace Sigilbound.Client
             foreach (var u in eng.Allies) { u.MaxHp = 5000000; u.Hp = u.MaxHp; }
         }
 
+        // -sbMotionPart=1|2 (CI's motion-tour-part jobs run the two side by side, about half the motion half's 27 minutes each):
+        // part 1 = beat tour, pilot tour and move checks; part 2 = capes, puzzle, forms, the clip check, maps, LOD, faces and
+        // the low-tier battle. Without it the motion half runs every pass. Each pass logs how long it took (SBPASS), so the
+        // split can be rebalanced from a real run's logs.
+        static int MotionPartArg()
+        {
+            foreach (var a in Environment.GetCommandLineArgs())
+                if (a == "-sbMotionPart=1" || a == "-sbMotionPart=2") return a[a.Length - 1] - '0';
+            return 0;
+        }
+
         IEnumerator MotionTour()
         {
-            if (!NoBeatsArg()) yield return BeatTour();
-            if (!NoPilotArg()) { yield return PilotTour(); yield return MoveChecks(); }
-            if (!NoCapesArg()) yield return CapeTour();
-            if (!NoPuzzleArg()) yield return PuzzleTour();
-            yield return FormTour();
-            yield return ClipCheckTour();
-            yield return MapsTour();
-            yield return ShadeTour();
-            yield return LodTour();
-            yield return FaceTour();
-            yield return LowTierPass();
+            int part = MotionPartArg();
+            ShotLog($"SBMOTIONPART {part}");
+            float t0 = Time.realtimeSinceStartup;
+            string Took(string pass) { var line = $"SBPASS {pass} took {Time.realtimeSinceStartup - t0:0} s"; t0 = Time.realtimeSinceStartup; return line; }
+            if (part != 2)
+            {
+                if (!NoBeatsArg()) { yield return BeatTour(); ShotLog(Took("beat")); }
+                if (!NoPilotArg()) { yield return PilotTour(); ShotLog(Took("pilot")); yield return MoveChecks(); ShotLog(Took("moves")); }
+            }
+            if (part == 1) yield break;
+            if (!NoCapesArg()) { yield return CapeTour(); ShotLog(Took("capes")); }
+            if (!NoPuzzleArg()) { yield return PuzzleTour(); ShotLog(Took("puzzle")); }
+            yield return FormTour(); ShotLog(Took("forms"));
+            yield return ClipCheckTour(); ShotLog(Took("clipcheck"));
+            yield return MapsTour(); ShotLog(Took("maps"));
+            yield return ShadeTour(); ShotLog(Took("shade"));
+            yield return LodTour(); ShotLog(Took("lod"));
+            yield return FaceTour(); ShotLog(Took("faces"));
+            yield return LowTierPass(); ShotLog(Took("lowtier"));
         }
 
         // The proof tour (-sbShotsProof; CI task=proof, docs/sigilbound/studio/PROOFS.md): only what an agent's proof reads.
