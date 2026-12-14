@@ -3244,3 +3244,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Also: the rebuild (49206222153) then stopped at the workflow's input check, because clip_heroes takes only `^[a-z]+(,[a-z]+)*$` and the test id "leofric-cloth" had a hyphen; renamed leofriccloth. Before dispatching, check every hero or test id against the workflow's input rule (.github/workflows/sigilbound-unity.yml, clip_heroes).
 - Related: L001, L004
 - Evidence: unity/Tests~/ModuleManifestTests.cs; build 49202454120 log; unity/Packages/manifest.json
+
+## L319 - The owner's chosen sheet cape went into Leofric's legs in a real build check: the mockup was never run through the cape-in-legs gate
+- Status: solved
+- Systems: character-td, tests
+- Symptom: cloth-test rebuild 49298932858 (claude/cape-cloth-test 0db361b7) failed the checks job before Unity: "1 hero(es) over their cape-in-legs line", leofric n=1039 cm=6.1 against his line n=21 cm=4.1 (Hit_Kneel 237 at 4.9 cm, Defeat_Slump 802 at 6.1 cm). The cape sheet and settings had passed several blind reviews in the three.js mockup.
+- Cause: the mockup (gear_mockup.mjs) shows run, idle, attack and death views; it never plays the kneel or face-down clips the gate judges, and nobody ran cape_legs.mjs on the new sheet. Its soft settings (stiffness 1.4 -> 0.5) let the hem fall into the calves and boots.
+- Fix: stiffness 2.4 -> 0.8 and Inflate 0.09 (from 0.045), with MaxPull 3 and Flutter 0.6: n=13, 1.3 cm. A fresh blind review chose it over the soft settings with Inflate 0.13 (n=0, but the cape tented off the back like a board). Notes left: the first face-down frame still floats a little; the hem may touch the rear boot in the kneel.
+- Prevention: before showing a new cape cut or cape settings, run `node cape_legs.mjs <hero>` with them (SB_GLB for a scratch GLB). A mockup verdict is not a gate. Judge kneels and face-down falls, not only runs and idles.
+- Related: L254, L004, L126
+- Evidence: unity/Tools~/models/cape_legs.mjs; docs/sigilbound/art/cape_legs_baseline.txt; claude/cape-cloth-test eee535e8
