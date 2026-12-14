@@ -363,7 +363,7 @@ static class SpringTests
         // 6k. cape system (docs/sigilbound/art/CAPE_SYSTEM.md): frame blending, Hang, Sheet, Segments and Under.
         {
             // opt-in: no kind default has Hang/Sheet/Segments; only the proof heroes do until the real-build verdict
-            var optIn = new HashSet<string> { "clemence:cape", "leofric:cape", "stormbearer:cape", "vorgrim:cape", "talvo:tail", "kaija:cape", "ottavia:cape" };
+            var optIn = new HashSet<string> { "clemence:cape", "leofric:cape", "stormbearer:cape", "vorgrim:cape", "talvo:tail", "kaija:cape", "ottavia:cape", "ysabeau:softwings" };
             bool Uses(SpringRig r) => r.Hang != 0f || r.Sheet != 0f || r.Segments != 0f || r.Under != 0f;
             var kinds = Enum.GetValues(typeof(ChainKind)).Cast<ChainKind>().Where(k => Uses(ChainKinds.Defaults(k))).Select(k => k.ToString()).ToList();
             var wrong = SpringRigs.ById.Where(kv => Uses(kv.Value) != optIn.Contains(kv.Key)).Select(kv => kv.Key).ToList();

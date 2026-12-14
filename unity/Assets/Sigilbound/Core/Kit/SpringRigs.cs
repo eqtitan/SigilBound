@@ -77,8 +77,10 @@ namespace Sigilbound.Core
         // along the floor under the legs. At 0 the floor rule went joint by joint: strands that reached the floor lay flat, strands
         // caught on a lying thigh rode up over it, and the step between them stood up as a fin between the legs (Leofric, Clemence,
         // Kaija, Ottavia; real build 49176798256 death-2-top). Leaves at UnderExit / UnderHeight + UnderBand, so it does not flicker.
+        // UnderCos 0.5, not 0.7: Ysabeau's wing roots sit up the back (cos -0.6 lying), and at 0.5 it still fires only on the back
+        // (Death01) and 2-4 updates mid-roll for every opted-in hero.
         public float Under = 0f;
-        public const float UnderCos = 0.7f, UnderExit = 0.5f, UnderHeight = 0.35f, UnderBand = 0.1f;
+        public const float UnderCos = 0.5f, UnderExit = 0.3f, UnderHeight = 0.35f, UnderBand = 0.1f;
     }
 
     public static class SpringRigs
@@ -120,7 +122,7 @@ namespace Sigilbound.Core
             // FloorBand 0.25 (was 0.05; owner must-fix 2026-12-02 "her wing props up when she lies down"): lying on her back the
             // wing roots sit ~15 cm up on her shoulder blades, above a 5 cm band, so the floor pushed the wings up into a prop
             // instead of laying them flat. Her wing joints stay 0.7 m or more above the floor in every standing and kneeling clip (lowest: Sword_Attack 0.72 m).
-            ["ysabeau:softwings"] = new SpringRig { Stiffness = 3.0f, Drag = 0.5f, Gravity = 0f, JointRadius = 0.03f, MaxAngle = 20f, FloorBand = 0.25f, Inertia = 0.4f },
+            ["ysabeau:softwings"] = new SpringRig { Stiffness = 3.0f, Drag = 0.5f, Gravity = 0f, JointRadius = 0.03f, MaxAngle = 20f, FloorBand = 0.25f, Inertia = 0.4f, Under = 1f },   // Under: one wing stood 22 cm up off the floor on her back (L311)
             // Astrid's glider wings (remodel wave R1, 2026-12-04): one generated piece seated on her back, a soft-wing chain per
             // side like Ysabeau's (physics_rig.py "wing" split_x); fused to her back and arms they smeared through her body in
             // stage 14's Sword_Attack. Same 20-degree limit and floor band

@@ -270,7 +270,7 @@ export class Solver {
 }
 // SpringRig.Hang (Core/SpringSolver.HangDir): a rest direction that points above the drape cone (less than HangDeg below level) is turned
 // down toward it by Hang, keeping its heading; one pointing (almost) straight up has no heading and blends to straight down.
-export const UNDER = { cos: 0.7, exit: 0.5, h: 0.35, band: 0.1 };   // SpringRig.UnderCos/UnderExit/UnderHeight/UnderBand
+export const UNDER = { cos: 0.5, exit: 0.3, h: 0.35, band: 0.1 };   // SpringRig.UnderCos/UnderExit/UnderHeight/UnderBand
 export const HANG_DEG = +process.env.SB_HANG_DEG || 15;   // SpringSolver.HangDeg
 export function hangDir(d, L, hang) {
   const u = d[1] / L, lim = -Math.sin(HANG_DEG * Math.PI / 180);

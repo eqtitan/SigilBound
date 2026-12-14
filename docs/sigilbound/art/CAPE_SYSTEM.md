@@ -72,7 +72,7 @@ from 60 fps. With frame blending Talvo's tail at 20 fps is 2.5 cm rms from 60 fp
    game solver must match the preview (worst gap 6e-6).
 
 Proof heroes (`SpringRigs.cs`): Clemence, Leofric, Stormbearer, Vorgrim capes (Hang 1, Sheet 1 / Clemence 0.5, Segments 1, Under 1);
-Talvo's tail (Segments); Kaija and Ottavia capes (Under only). Other heroes stay on their settings until a real build confirms (6k lists who has them).
+Talvo's tail (Segments); Kaija and Ottavia capes and Ysabeau's fan wings (Under only). Other heroes stay on their settings until a real build confirms (6k lists who has them).
 
 ## 4. Fresh reviewer (offline, tour cameras, every clip front and back)
 
