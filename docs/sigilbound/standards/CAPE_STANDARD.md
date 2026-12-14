@@ -172,6 +172,30 @@ His settings are the template:
 
 After each batch, lower each hero's line in `cape_legs_baseline.txt` to the new numbers, so the gains are locked in.
 
+**Flail chains, in the same after-Dec-18 rollout (lead, 2026-12-14; offline planning only now).**
+Hero-props' audit against the owner's flail sheet failed five heroes for one reason: the kit flail is one rigid piece on hand_r, so the chain never hangs slack.
+- **The rule:** WEAPONS_INVENTORY.md "Flail rule" (claude/hero-props-fix 3b5d19da).
+- **Evidence:** side-session notes `flail_audit_a.jpg`, `flail_audit_b.jpg`, `flail_audit_ambrose_zoom.jpg`.
+
+The heroes and the faults:
+
+| Hero | Item | Fault | Plan |
+|---|---|---|---|
+| bastian | shackle and ball | chain sticks out sideways in idle, the ball floats | chain from the fist; with his batch C cape |
+| ansel | censer | held out level behind him in idle | chain from the haft tip |
+| dorian | anchor chain | held out level in idle | chain from the fist, anchor hanging low; with his batch B cape |
+| ysolde | chain-whip | a stiff straight rod in idle | chain from the fist, whip-length limit |
+| ambrose | key ring | keys float at hand height, curl back from the tip | the portrait has no haft: hero-props changes the prop to haft-less (kit_props is theirs), then the ring hangs from the fist |
+
+- **The fix:** a spring chain from the haft's tip swivel, or from the fist where there is no haft. Its length is no longer than the haft. It hangs slack under gravity when idle, is taut only in strikes, and swings away from the torso.
+- **Template:** reuse the chain setup from Ilsabet's re-seat (regen-a), the first worked example. Don't design a second one.
+  - Body colliders as for capes (torso, hips, thighs), so the head swings clear of the body.
+  - A floor clamp for the down clips.
+- **Per hero:**
+  1. An offline `gear_sim.mjs` idle and strike check against the portrait.
+  2. A blind review.
+  3. Batch with the capes into the same real build and owner before/after.
+
 ## 8. Which heroes need what (2026-12-13 scan of every GLB with a cape chain)
 
 - **Re-hang in place with `cape_drape.py`** (kit capes, own island, 20): aldric, aurelia, bastian, clemence, dorian, dunstan, hilde,
