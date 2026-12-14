@@ -30,6 +30,34 @@ Caveats: keyword sorting, so check a row against the portrait before acting on i
 | briar | Rare | kit | thorn-vine whip | held | kit_props `whip` {"thorn":true} | right hand rigid, 0.81 m |
 | ysolde | Rare | kit | burning chain-whip | held | kit_props `whip` {"burn":true,"chain":true} | no separate hand piece (fused into the body mesh, or none) |
 
+## Flail rule (owner, 2026-12-14)
+
+From the owner's reference sheet (laptop review `flail_how_to_hold_owner_ref.jpg`, after Ilsabet held hers wrong). Every
+flail, ball-and-chain, censer, chain-whip or anchor-on-a-chain obeys all of these, in every clip:
+
+1. **Grip near the pommel**, hand wrapped round the haft's end, not its middle.
+2. **Haft held out from the body**, never across or into the torso.
+3. **The chain hangs from a swivel at the haft's tip** (no haft: from the fist).
+4. **The chain is no longer than the haft**, so the head cannot hit the wielder's hand.
+5. **Slack when idle**: the chain hangs down under gravity; it is taut only while swinging or striking. A chain held stiff
+   and level in an idle pose is wrong. A rigid chain on the hand bone cannot obey this: it needs a spring chain or a pose
+   per clip.
+6. **Swings away from the torso** on an elliptical path; never toward the wielder, no "helicopter" spin over the head.
+
+Audit 2026-12-14 (offline `gear_sim.mjs` renders of the shipped GLBs, idle plus the strike, against the portraits; Ilsabet
+is with regen-a):
+
+| Hero | Verdict | Why |
+|---|---|---|
+| bastian | FAIL | shackle chain rigid on the hand: in idle it sticks straight out sideways with the ball floating in mid-air (rule 5); portrait: the ball hangs from the fist |
+| ansel | FAIL | censer chain rigid, held out level behind him in idle (rule 5); portrait: the censer hangs on its chain |
+| dorian | FAIL | anchor chain rigid, held out level in idle (rule 5); portrait: chain coiled in the hand, anchor hanging low |
+| ysolde | FAIL | chain-whip held as a stiff straight rod in idle (rule 5) |
+| ambrose | FAIL | key ring on a haft: the chain curls back from the tip and the keys float at hand height (rules 3, 5); portrait: a ring of keys hanging from the hand, no haft |
+| vex | n/a | an orb held in the hand (no chain shows), not a flail |
+| malachar | n/a | the chains are on his tower shield, not a flail |
+| pike | n/a | a harpoon (spear rule); note: the portrait shows a chain and a hook, not a long harpoon |
+
 ## flail / chain (9 heroes)
 
 | Hero | Rarity | Build | Item (design text) | Held/worn | Source | Current rig |
