@@ -1826,7 +1826,7 @@ namespace Sigilbound.Client
                 }
                 const float H = 2.3f;
                 // a hero named for this run (-sbClipHeroes): the head from three sides, so a review can judge eyes, face and hair
-                // (at the clip distance a face is 40 px wide), and every clip is played up to its shots, cloth included (claude/ashmira-final lesson L249)
+                // (at the clip distance a face is 40 px wide), and every clip is played up to its shots, cloth included (lesson L342)
                 bool proof = shoot && _clipExplicit && heroes.Count <= ClipBothSidesList;
                 if (proof)
                     foreach (var (side, azDeg) in new[] { ("front", 0f), ("left", 50f), ("right", -50f) })

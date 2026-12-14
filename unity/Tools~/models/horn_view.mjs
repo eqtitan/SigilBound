@@ -2,7 +2,7 @@
 // cameras that look at her: the proof run's clip shots (perspective, az -55 front and 125 back in glTF terms, el 33, 2.2 H
 // away, aimed at 0.62 H; ShotsMode.ClipCheck) and the battle sides (ortho, az +-70, el 33). Parts hidden behind the body do
 // not count. A 3D gap says nothing here: Ashmira's pomegranate passed 12-25 cm from her horns and still read as through
-// them from the front shot (run 48842621862, L252). Ashmira's numbers are built in: GLB=..., H (hero height) 1.93 m, horns =
+// them from the front shot (run 48842621862, L345). Ashmira's numbers are built in: GLB=..., H (hero height) 1.93 m, horns =
 // Head vertices more than 12 cm to the side above 1.45 m. PARTS=regex picks the bones; N=steps per clip; V=1 prints each step.
 import {loadAll} from "./solid_check.mjs"; import {skin} from "./tear_check.mjs";
 const h=loadAll(process.env.GLB||'heroes_hd/SB_Hero_ashmira_HD.glb'),jn=h.joints.map(i=>h.names[i]);
