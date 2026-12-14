@@ -135,7 +135,7 @@ namespace Sigilbound.Core
         readonly float[] _chain;             // the chain's place among the roots (SpringRig.Flutter phase)
         float _flTime, _flSpeed, _flTarget;  // SpringRig.Flutter: clock, eased holder speed, the speed Carry last saw
 
-        public void Reset() { _under = false; _lowT = 0f; _layOn = false; _started = false; _acc = 0; _havePrev = false; }
+        public void Reset() { _under = false; _lowT = 0f; _foldT = 0f; _layOn = false; _started = false; _acc = 0; _havePrev = false; }
 
         // Frame-rate independence (cape system, CAPE_SYSTEM.md 3): a frame that runs several fixed steps used to run all of them on the
         // frame's one pose, so at 12-20 fps the body jumped a whole frame at the first step and stood still for the rest: the cloth
@@ -290,6 +290,7 @@ namespace Sigilbound.Core
             {   // SpringRig.LayFlat: how long the hero has been low (any root, or Under); Low quality (kinematic) lays at once
                 bool low = false; for (int j = 0; j < _parent.Length && !low; j++) if (_parent[j] < 0 && LayGroup(j, anchorRot, anchorPos)) low = true;
                 _lowT = low ? _lowT + dt : 0f; layNow = low && (kinematic || _under && Lying || _layOn || _lowT >= LayDelay - 1e-4f); _layOn = layNow;
+                _foldT = layNow && Lying && _haveBack ? (kinematic ? FoldTime : Math.Min(FoldTime, _foldT + dt)) : 0f;
             }
             for (int i = 0; i < _parent.Length; i++)
             {
@@ -562,8 +563,28 @@ namespace Sigilbound.Core
         SQuat LayRot(SQuat anchorRot, SQuat restR, int i)
         {
             var nW = anchorRot.Rotate(_layN[i]);
-            return (SQuat.FromTo(nW, new SVec(0, nW.Y >= 0 ? 1 : -1, 0)) * restR).Normalized;
+            var flat = (SQuat.FromTo(nW, new SVec(0, nW.Y >= 0 ? 1 : -1, 0)) * restR).Normalized;
+            if (_foldT <= 0f) return flat;
+            // ...and once the hero is dead or defeated (Lying), the wing folds closed like a hand fan, eased over FoldTime: laid
+            // open at her back's height it sank under the battle floor and showed only its two long gold spars (real build
+            // 49301313832, L322). Each spar is one straight chain (about 1 m) and the membrane's inner edge is skinned to spine_03,
+            // so the spar turns IN the fan's own plane (about _layN: no sail stands up) to point down her back, spread FoldDeg to its
+            // side, and dips FoldDrop below the floor plane so it ends under her and the floor instead of beside her legs.
+            var d = _lrot[i].Rotate(_axis[i]); var nA = _layN[i];
+            var down = _upA * -1f; down = down - nA * SVec.Dot(down, nA);
+            var side = d - nA * SVec.Dot(d, nA); side = side - down.Normalized * SVec.Dot(side, down.Normalized);
+            float sl = side.Length; side = sl > 1e-4f ? side * (1f / sl) : new SVec(0, 0, 0);
+            float a = FoldDeg * (float)Math.PI / 180f;
+            var fA = (down.Normalized * (float)Math.Cos(a) + side * (float)Math.Sin(a)).Normalized;
+            var fold = (SQuat.FromTo(nW, new SVec(0, nW.Y >= 0 ? 1 : -1, 0)) * anchorRot * SQuat.FromTo(d, fA) * _lrot[i]).Normalized;
+            var dW = fold.Rotate(_axis[i]).Normalized;
+            fold = (SQuat.FromTo(dW, (dW + new SVec(0, -(float)Math.Tan(FoldDrop * Math.PI / 180f), 0)).Normalized) * fold).Normalized;
+            float t = _foldT / FoldTime; t = t * t * (3f - 2f * t);
+            return Nlerp(flat, fold, t);
         }
+        public const float FoldTime = 0.3f, FoldDeg = 15f, FoldDrop = 4f;
+        float _foldT;
+        SVec _upA;
 
         // Model-space tail of joint i after the last update (tests, debugging).
         public SVec Tail(int i) => _head[i] + _rot[i].Rotate(_axis[i]);
@@ -592,7 +613,7 @@ namespace Sigilbound.Core
                 {
                     var b0 = new SVec(0, 0, 0); for (int i = 0; i < _parent.Length; i++) if (_parent[i] < 0) b0 = b0 + _lpos[i];
                     var up = ar.Inverse.Rotate(new SVec(0, 1, 0)); var h = b0 - up * SVec.Dot(b0, up);
-                    if (h.Length > 1e-4f) { _backA = h.Normalized; _haveBack = true; }
+                    if (h.Length > 1e-4f) { _backA = h.Normalized; _upA = up.Normalized; _haveBack = true; }
                 }
                 if (_haveBack) c = ar.Rotate(_backA).Y;
             }

@@ -130,7 +130,19 @@ export class Solver {
       }
     }
   }
-  layRot(aR, restR, i) { const nW = qrot(aR, this.layN[i]); return qn(qmul(fromTo(nW, [0, nW[1] >= 0 ? 1 : -1, 0]), restR)); }
+  layRot(aR, restR, i) {   // Core/SpringSolver.LayRot: flat, then folded down the back once Lying (FoldTime 0.3 s, FoldDeg 15, L322)
+    const nW = qrot(aR, this.layN[i]), flat = qn(qmul(fromTo(nW, [0, nW[1] >= 0 ? 1 : -1, 0]), restR));
+    if (!(this.foldT > 0)) return flat;
+    const dt = (u, v) => u[0] * v[0] + u[1] * v[1] + u[2] * v[2], nA = this.layN[i], d = qrot(this.lrot[i], this.axis[i]);
+    let down = mul(this.upA, -1); down = nrm(sub(down, mul(nA, dt(down, nA))));
+    let side = sub(d, mul(nA, dt(d, nA))); side = sub(side, mul(down, dt(side, down))); const sl = len(side); side = sl > 1e-4 ? mul(side, 1 / sl) : [0, 0, 0];
+    const a = 15 * Math.PI / 180, fA = nrm(add(mul(down, Math.cos(a)), mul(side, Math.sin(a))));
+    let fold = qn(qmul(qmul(qmul(fromTo(nW, [0, nW[1] >= 0 ? 1 : -1, 0]), aR), fromTo(d, fA)), this.lrot[i]));
+    const dW = nrm(qrot(fold, this.axis[i])); fold = qn(qmul(fromTo(dW, nrm(add(dW, [0, -Math.tan(4 * Math.PI / 180), 0]))), fold));
+    let t = this.foldT / 0.3; t = t * t * (3 - 2 * t);
+    let b = fold; if (flat[0] * b[0] + flat[1] * b[1] + flat[2] * b[2] + flat[3] * b[3] < 0) b = b.map(x => -x);
+    return qn(flat.map((x, k) => x + (b[k] - x) * t));
+  }
   // Carry (GEAR_PHYSICS.md 5): the holder moved by `d` (holder space, metres) since the last update; the simulated tails keep
   // their world place (scaled by rig.Inertia), so a run-in trails the cloth back and a knockback flicks it forward.
   carry(r, t, dt = 0) {   // Core/SpringSolver.Carry: a world-still point moves p -> r p + t in holder space
@@ -174,7 +186,7 @@ export class Solver {
       if (!this.backA) {
         let b0 = [0, 0, 0]; for (let i = 0; i < this.parent.length; i++) if (this.parent[i] < 0) b0 = add(b0, this.lpos[i]);
         const up = qrot(qinv(ar), [0, 1, 0]), d = b0[0] * up[0] + b0[1] * up[1] + b0[2] * up[2], h = sub(b0, mul(up, d)), hl = len(h);
-        if (hl > 1e-4) this.backA = mul(h, 1 / hl);
+        if (hl > 1e-4) { this.backA = mul(h, 1 / hl); this.upA = mul(up, 1 / len(up)); }
       }
       if (this.backA) c = qrot(ar, this.backA)[1];
     }
@@ -220,6 +232,7 @@ export class Solver {
       const hL = R.LieHeight + (this.layOn ? 0.15 : 0);   // LayExit (Core/SpringSolver.cs)
       const low = this.under || this.parent.some((p, j) => p < 0 && add(aPos[this.anchor[j]], qrot(aRot[this.anchor[j]], this.lpos[j]))[1] < hL);
       this.lowT = low ? (this.lowT || 0) + dt : 0; layNow = low && (kinematic || this.under && this.lying || this.layOn || this.lowT >= 0.25 - 1e-4); this.layOn = layNow;
+      this.foldT = layNow && this.lying && this.backA ? (kinematic ? 0.3 : Math.min(0.3, (this.foldT || 0) + dt)) : 0;
     }
     for (let i = 0; i < this.parent.length; i++) {
       let pr, pp;

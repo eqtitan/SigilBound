@@ -3265,7 +3265,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Evidence: scratchpad tours T_lay7 / T_lay8 / T_nsall (gear-physics); real build 49204717333 SBGEAR node heights
 
 ## L321 - A fix proven only offline did nothing in the game: Ysabeau's death plank stayed through two builds
-- Status: open
+- Status: solved
 - Systems: rig-runtime, qa
 - Symptom: real builds 49213879870 and 49215411637 (with the L319 death-clip lay) showed the same plank in death-2 / death-2-top as 49204717333: at t 2.07 one half-fan 14 to 31 cm up, the other 8 to 35 cm under the floor; laid level (all nodes 5 cm) only at t 2.21. The offline tour lies down at 1.05 s and lays at once, so it never showed the wait.
 - Cause: the on-the-back test never came on in steady state: the defeat-end shots at t 2.34-2.40 still had the plank (the laid death-2-front at 2.21 followed the gallery's turn). The test read the roots' mean offset from spine_03, which points mostly up her spine (standing: 19 cm up, 17 cm back), so lying with the chest raised a little left it short of UnderCos 0.5. The floor clamp skipped the fan because its root lies under her back, below the joint radius.
@@ -3273,3 +3273,14 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: when a fix depends on game state the offline tour cannot reproduce (the ground clamp, the clip timing), log that state in the gallery line in the same change, so one build both tests the fix and explains a miss.
 - Related: L319, L318, L253
 - Evidence: SBGEAR ysabeau death-2 nodes in 49204717333, 49213879870 and 49215411637
+- Proven (real build 49301313832): SBGEAR lay=ly1u1l1 from t 1.33 in Death01: the fan lays. What it showed next is L322.
+
+## L322 - A wing laid flat at the hero's back sits at floor level: the floor hides the membrane and leaves the spars as rods
+- Status: open
+- Systems: rig-runtime, qa
+- Symptom: real build 49301313832, Ysabeau death-1/-2/-top/-front/-back and defeat-end: her fan was laid (lay=ly1u1l1), yet every shot showed two long thin gold rods across the ground and no green membrane, the same as the plank builds.
+- Cause: the laid plane passes through her wing roots, which sit about 1 cm above the floor when she lies on her back. The membrane (270 of 485 fan vertices skinned to spine_03) lay just under the floor, and only the spars' raised gold edges poked through. Offline renders have no game floor (lying bodies sink 0.58 m), so the grid over the fan looked like a drawing artifact.
+- Fix: once Lying (death/defeat clip), SpringSolver.LayRot closes each half-fan like a hand fan over FoldTime 0.3 s. Each spar turns about the fan's own normal, so no sail stands up (a shortest-turn fold stood the membrane on edge through her body), until it points down her back, spread FoldDeg 15 to its side and dipped FoldDrop 4 degrees under the floor plane. Lead's pick (c), 2026-12-14. Knockdowns and Roll still lay open (not Lying); Low quality (kinematic) has no back reading and lays open too.
+- Prevention: before calling a laid or floor-hugging part fixed, compare its height to the game floor (SBGEAR nodes / lay=) and not to the offline grid. Anything within 2 cm of the floor is hidden or z-fights, so a fix must lift it clear or tuck it away.
+- Related: L321, L319, L320
+- Evidence: unity/Assets/Sigilbound/Core/SpringSolver.cs (LayRot, FoldTime/FoldDeg/FoldDrop); unity/Tools~/models/gear_sim.mjs (layRot); real build 49301313832
