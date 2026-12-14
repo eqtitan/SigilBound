@@ -29,8 +29,58 @@ namespace Sigilbound.Client
             var o = G.Orchard;
             string sub = o.built ? $"{Hero(Game.MythicalId).ShortName} has joined you · {o.cleared}/{Game.OrchardStages} stages"
                 : G.CanBuildMythical ? "100 Mythical Seeds: awaken her!" : $"Secret path · {o.seeds}/{Game.SeedsToBuild} Mythical Seeds";
-            Ui.Text(new Rect(r.x + 14, r.y + 10, r.width - 28, 22), "✦ The Ember Orchard", 16, OrchardEmber, FontStyle.Bold);   // inside the painted band (UI_STYLE_GUIDE 3)
-            Ui.Text(new Rect(r.x + 14, r.y + 32, r.width - 28, r.height - 42), sub, 12, Palette.Text, FontStyle.Normal, TextAnchor.UpperLeft, true);
+            // Inside the painted band (UI_STYLE_GUIDE 3): the text sits in the card's inner rect (Ui.CardInner, the red rim), not at
+            // fixed offsets from its edge. Fixed offsets put the title over the band's top edge at every size (runs 48927962900,
+            // 48934372537). Three shapes: the tablet's low card in the switch row (one line, title and the count); the card in a
+            // narrow column beside the painting (16:9 phone and desktop: the title and line wrap); and the usual two lines.
+            var inner = Ui.CardInner(r);
+            float x = inner.x + 8, w = inner.width - 16;
+            const string title = "✦ The Ember Orchard";
+            if (inner.height < 30)
+            {
+                string brief = o.built ? $"{o.cleared}/{Game.OrchardStages} stages" : G.CanBuildMythical ? "Awaken her!" : $"{o.seeds}/{Game.SeedsToBuild} Seeds";
+                // Measured, never overlapped (the tablet's 250-unit card drew the title into "0/100 Seeds": run 49143386622):
+                // a shorter title first, then the count alone; the type stays at 12 (the standard's floor).
+                string head = title;
+                float Wd(string s, FontStyle f) => Ui.Label(12, null, f).CalcSize(new GUIContent(s)).x;
+                if (Wd(head, FontStyle.Bold) + 10 + Wd(brief, FontStyle.Normal) > w) head = "✦ Ember Orchard";
+                if (Wd(head, FontStyle.Bold) + 10 + Wd(brief, FontStyle.Normal) > w && !o.built && !G.CanBuildMythical) brief = $"{o.seeds}/{Game.SeedsToBuild}";
+                Ui.Text(new Rect(x, inner.y, w, inner.height), head, 12, OrchardEmber, FontStyle.Bold, TextAnchor.MiddleLeft);
+                Ui.Text(new Rect(x, inner.y, w, inner.height), brief, 12, Palette.Text, FontStyle.Normal, TextAnchor.MiddleRight);
+            }
+            else
+            {
+                int ts = inner.height >= 40 && w >= 200 ? 16 : 14;
+                var st = new GUIStyle(Ui.Label(ts, null, FontStyle.Bold)) { wordWrap = true };
+                // The 16:9 column's card wrapped a word or two per line ("The / Ember / Orchard", run 49143386622; then
+                // "Ember / Orchard" and "Secret path · / 0/100 Seeds", run 49153086943). There nothing wraps: each line is
+                // measured whole (the title shortens, then drops to 12, the standard's floor) and the block sits centred.
+                if (st.CalcHeight(new GUIContent(title), w) > 2.5f * ts)
+                {
+                    float Wd(string s, int sz, FontStyle f) => Ui.Label(sz, null, f).CalcSize(new GUIContent(s)).x;
+                    // CalcSize under-reads the slanted bold and the ✦ fallback glyph: "✦ Ember Orchard" measured as fitting
+                    // still ran into the red rim on both 16:9 cards (run 49163848349). So each try keeps a margin, and the
+                    // ✦ goes before the size drops below the floor; the shortest form is the last resort.
+                    bool Fits(string s, int sz) => Wd(s, sz, FontStyle.Bold) * 1.12f + 8 <= w;
+                    string head = "Orchard"; int hs = 12;
+                    foreach (var (s, sz) in new[] { ("✦ Ember Orchard", ts), ("✦ Ember Orchard", 12), ("Ember Orchard", ts), ("Ember Orchard", 12), ("✦ Orchard", 12) })
+                        if (Fits(s, sz)) { head = s; hs = sz; break; }
+                    var lines = new System.Collections.Generic.List<string>();
+                    if (o.built) { lines.Add($"{Hero(Game.MythicalId).ShortName} joined"); lines.Add($"{o.cleared}/{Game.OrchardStages} stages"); }
+                    else if (G.CanBuildMythical) { lines.Add("100 Seeds:"); lines.Add("awaken her!"); }
+                    else { lines.Add("Secret path"); lines.Add($"{o.seeds}/{Game.SeedsToBuild} Seeds"); }
+                    float lh = 18, block = hs + 8 + lines.Count * lh, top = inner.y + Mathf.Max(0, (inner.height - block) / 2);
+                    Ui.Text(new Rect(x, top, w, hs + 6), head, hs, OrchardEmber, FontStyle.Bold, TextAnchor.MiddleCenter);
+                    for (int i = 0; i < lines.Count; i++)
+                        Ui.Text(new Rect(inner.x, top + hs + 8 + i * lh, inner.width, lh), lines[i], 12, Palette.Text, FontStyle.Normal, TextAnchor.MiddleCenter);
+                    if (Ui.Button(r, "", Ui.Kind.Ghost)) Go(ScreenId.Orchard);
+                    return;
+                }
+                string head2 = title;
+                float th = Mathf.Min(inner.height - 16, st.CalcHeight(new GUIContent(head2), w));
+                Ui.Text(new Rect(x, inner.y + 1, w, th), head2, ts, OrchardEmber, FontStyle.Bold, TextAnchor.UpperLeft, true);
+                Ui.Text(new Rect(x, inner.y + 1 + th, w, inner.yMax - inner.y - 1 - th), sub, 12, Palette.Text, FontStyle.Normal, TextAnchor.UpperLeft, true);
+            }
             if (Ui.Button(r, "", Ui.Kind.Ghost)) Go(ScreenId.Orchard);
         }
 

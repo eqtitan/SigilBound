@@ -164,6 +164,15 @@ static class UxRulesTests
             check(trials.Contains("listTop + (open + 1) * (rowH + rowGap) + 8 - view.height"), "FTUE review: the dungeon list scrolls only as far as the playable floor, keeping its card in view (L141)");
         }
 
+        // ---------- campaign switches: never under the menu button (tablet landscape) ----------
+        {
+            string wmap = files["WorldMap.cs"];
+            check(UiLayout.CampaignSwitchesMinW == 272 && !UiLayout.CampaignSwitchesInBar(271) && UiLayout.CampaignSwitchesInBar(272)
+                  && app.Contains("SwitchesInBar = UiLayout.CampaignSwitchesInBar(switchRoom);") && app.Contains("Ui.Landscape && SwitchesInBar) DrawCampaignSwitches(")
+                  && wmap.Contains("bool switchRow = Ui.Landscape && !SwitchesInBar;") && Src("../Core/MapLayout.cs").Contains("r.Map = new Box(area.X + 10, area.Y + pad + switchH,"),
+                "campaign: the Normal/Hard and Act switches sit in the top bar only when they fit before the menu button; otherwise on their own row above the map");
+        }
+
         // ---------- style guide batch 2: list rows keep their words (A6, O7) ----------
         check(screens.Contains("Ui.TeamChip(new Rect(right.xMax - chipW") && Method(ui, "public static void TeamChip(").Contains("Round(r, Palette.Well, Palette.Gold, 9)") && !screens.Contains("$\"In team #{ti + 1}\"") && screens.Contains("Ui.MeasureText(full, 12) <= name.width")
               && extras.Contains("QuestRow(ref y, rh, a.Name, a.Desc, G.AchProgress(a), a.Goal, a.Reward, G.AchClaimed(a), G.AchReady(a), null, true)") && extras.Contains("Mathf.Max(64, tap + 12) + DetailLineExtra")
@@ -533,8 +542,8 @@ static class UxRulesTests
         check(prep.Contains("UiLayout.Prep(Ui.ToBox(area), tap, Ui.FullW)") && screens.Contains("UiLayout.Home(Ui.ToBox(area), Ui.Tap, Ui.FullW)") && prep.Contains("UiLayout.StageRow(Ui.ToBox(row)") && modes.Contains("UiLayout.Modes(Ui.ToBox(area)")
               && Method(bc, "void DrawResults(Rect r, ResultsSpec spec)").Contains("UiLayout.ResultsFooter("),
             "ux rule 12: the client draws those screens from the same UiLayout arithmetic the checks above run");
-        check(map.Contains("MapImageRect(map, paint.width / (float)paint.height, pts)") && map.Contains("GUI.DrawTextureWithTexCoords(vis, paint, uv)") && !map.Contains("Skin.Tex(\"bg_campaign\"), ScaleMode.StretchToFill") && map.Contains("MapPos(img, pts[k])"),
-            "ux rule 12: the painted campaign maps keep their aspect (cropped or letterboxed) and the medallions follow the drawn image");
+        check(map.Contains("img = Ui.ToRect(lay.Img);") && Src("../Core/MapLayout.cs").Contains("r.Img = ImageRect(r.Map, Aspect(act2), pts);") && !map.Contains("paint.width / (float)paint.height") && map.Contains("GUI.DrawTextureWithTexCoords(vis, paint, uv)") && !map.Contains("Skin.Tex(\"bg_campaign\"), ScaleMode.StretchToFill") && map.Contains("MapPos(img, pts[k])"),
+            "ux rule 12: the painted campaign maps keep their painted aspect (2048x868, not the imported texture's 2:1; cropped or letterboxed) and the medallions follow the drawn image");
 
         // ---------- rule 13: safe area ----------
         var banner = Method(upd, "void DrawBanner()");
