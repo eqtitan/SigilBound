@@ -76,4 +76,5 @@ def fix(src, dst, orient=False, isl=True):
     return log
 
 if __name__ == "__main__":
-    print(fix(sys.argv[1], sys.argv[2], "--orient" in sys.argv, "--no-islands" not in sys.argv))
+    A = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]   # bpyenv python or blender -b --python ... --
+    print(fix(A[0], A[1], "--orient" in A, "--no-islands" not in A))

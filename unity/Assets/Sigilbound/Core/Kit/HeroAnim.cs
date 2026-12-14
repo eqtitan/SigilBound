@@ -29,7 +29,7 @@ namespace Sigilbound.Core
         };
         // Per-hero clip overrides (character TD pilot 2026-11-28): where a hero's gown, robe or prop can't follow a shared
         // clip on every frame, that hero plays a gentler one. Run replaces the move clip (alias "Run"/"Run_Back").
-        public sealed class ClipOverride { public string Idle, Run, Roll; public string[] BigHit, Strike; }
+        public sealed class ClipOverride { public string Idle, Run, Roll; public string[] BigHit, Strike, Fidget; }
         public static readonly Dictionary<string, ClipOverride> HdOverrides = new Dictionary<string, ClipOverride>
         {
             // full gown: the jog's knees and the kneel's trailing leg cut through the skirt; a formal walk and a head hit stay inside it
@@ -58,7 +58,9 @@ namespace Sigilbound.Core
             // the dodge: his fused old cape is his only surface on the back and hip, and the Roll's curled spine fans it out
             // as dark plates (L307; five mesh routes rejected). A crouch-and-spring keeps his spine upright (owner decision
             // 2026-12-13: swap the roll now, remodel his back later).
-            ["vorgrim"] = new ClipOverride { Roll = "Jump_Start" },
+            // Fidget (rebuild 2026-12-13, L308): Idle_Talking_Loop raises his sword hand to the chest, which stands the 1.15 m
+            // greatsword straight up behind his head; he fidgets with Idle_Loop only.
+            ["vorgrim"] = new ClipOverride { Roll = "Jump_Start", Fidget = new[] { "Idle_Loop" } },
         };
         public static IDictionary<string, string> HdAliasesFor(string heroId)
         {
@@ -118,6 +120,7 @@ namespace Sigilbound.Core
                 if (ov.Idle != null) { if (st.Ready == st.Idle) st.Ready = ov.Idle; st.Idle = ov.Idle; }
                 if (ov.BigHit != null) st.BigHit = ov.BigHit;
                 if (ov.Strike != null) st.Strike = ov.Strike;
+                if (ov.Fidget != null) st.Fidget = ov.Fidget;
             }
             return st;
         }
