@@ -38,6 +38,12 @@ namespace Sigilbound.Core
         // Modals and toasts take their width from the safe screen, never from the screen behind (rule 6).
         public const float ModalW = 560, WideModalW = 900, ToastMaxW = 620;
         public static float ModalWidth(float safeW, float max) => Math.Max(0, Math.Min(safeW - 32, max));
+        // The campaign's Normal/Hard and Act switches (WorldMap.DrawCampaignSwitches): four segments of at least 62 units, the
+        // 12-unit gap between the two switches and 12 of side room. In landscape they sit in the top bar after the currency
+        // chips only when that room is there; on a 4:3 tablet it isn't (Act II and the menu button were cut), so they move
+        // to a row at the top of the map instead.
+        public const float CampaignSwitchesMinW = 4 * 62 + 12 + 12;
+        public static bool CampaignSwitchesInBar(float room) => room >= CampaignSwitchesMinW;
         // The results modal in landscape keeps its painted frame clear of the battle HUD's corner buttons (Pause, Auto,
         // speed: one tap wide each, at the screen's top corners). FTUE review: on the S26+ the 900-wide frame touched them.
         public static float ResultsMaxW(float screenW, float tap, bool landscape) => landscape ? Math.Min(WideModalW, screenW - 2 * (tap + ResultsHudClear)) : WideModalW;
