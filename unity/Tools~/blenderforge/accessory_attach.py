@@ -89,6 +89,8 @@ def args():
                     "strands follow the cape's local width (A-line), a rigid collar row, --cape-lean degrees back off the spine")
     ap.add_argument("--cape-collar", type=float, default=0.05, help="with --cape-std: the top band (m) weighted 100%% to spine_03")
     ap.add_argument("--cape-lean", type=float, default=7.0, help="with --cape-std: rest lean back off the spine (degrees)")
+    ap.add_argument("--cape-slit", type=float, default=0.0, help="with --cape-std: a centre slit from the hem up to this height (m), "
+                    "so a tail rooted under the cape passes through it (CAPE_STANDARD.md 3); the two panels get separate chains (even --chains)")
     ap.add_argument("--back-x", type=float, default=0.0, help="cape: measure the back from torso points within this |x| only (m); "
                     "0 = the whole cape span. For backs with spiked pauldrons that would hang the cape far off the spine (Vorgrim)")
     ap.add_argument("--lift", action="append", default=[], help="ITEM=M mantle: its top above the neck joint (default 0.03)")
@@ -701,6 +703,13 @@ def main():
             if a.cape_std:   # the rest pose leans back off the spine: the cape hangs with air off the back
                 ztop = max(v.co.z for v in o.data.vertices); tl = math.tan(math.radians(a.cape_lean))
                 for v in o.data.vertices: v.co.y += (ztop - v.co.z) * tl
+            if a.cape_std and a.cape_slit > 0:   # the slit: drop the one column of sheet quads that crosses the centre line
+                bm_ = bmesh.new(); bm_.from_mesh(o.data)
+                cut = [f for f in bm_.faces if min(v.co.x for v in f.verts) < 0 < max(v.co.x for v in f.verts)
+                       and f.calc_center_median().z < a.cape_slit]
+                bmesh.ops.delete(bm_, geom=cut, context="FACES"); bm_.to_mesh(o.data); bm_.free(); o.data.update()
+                if a.chains % 2: sys.exit("--cape-slit needs an even --chains (one set of strands per panel)")
+                print(f"[acc] {key}: centre slit up to {a.cape_slit:.2f} m, {len(cut)} faces cut")
             # spring chains: K columns across the width, J bones from the top band to the hem
             K, J = a.chains, a.bones
             P = [v.co.copy() for v in o.data.vertices]; lo, hi = bbox(P)
@@ -751,6 +760,8 @@ def main():
                 # across: the two neighbouring chains
                 x0_, x1_ = colx(0, p.z), colx(K - 1, p.z)
                 f = (p.x - x0_) / (x1_ - x0_) * (K - 1); f = min(max(f, 0), K - 1)
+                if a.cape_std and a.cape_slit > 0 and p.z < a.cape_slit + 0.05:   # each panel only on its own strands
+                    f = min(f, K / 2 - 1) if p.x < 0 else max(f, K / 2)
                 k0 = min(int(f), K - 2); wk = [(k0, 1 - (f - k0)), (k0 + 1, f - k0)]
                 # along: tent around the bone midpoints
                 g = min(max(t - 0.5, 0), J - 1); j0 = min(int(g), J - 2) if J > 1 else 0

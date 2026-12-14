@@ -17,7 +17,7 @@ RUN "$HERE/i3d_rig.py" --hero vorgrim_acc --clean "$W/prep/vorgrim_acc_clean.ble
 RUN "$HERE/mesh_fix.py" "$W/rig/SB_Hero_vorgrim_acc_HD.glb" "$W/rig/SB_Hero_vorgrim_acc_HD.glb" | grep -i "island\|removed" || true   # the torn pauldron-spike specks (tear_check float)
 RUN "$HERE/accessory_attach.py" "$W/rig/SB_Hero_vorgrim_acc_HD.glb" "$W/acc" vorgrim \
   "$P/vorgrim_sword.glb:hand_r" "$P/vorgrim_cape.glb:back:chain" \
-  --size vorgrim_sword=1.15 --grip vorgrim_sword=0.18 --tris vorgrim_sword=1800 --hem 0.0 --cape-std --chains 7 --cape-cliff 0.12 --cape-fill 6 --back-x 0.14 --cape-w 0.50 --cape-clear 0.022 --cape-hug 0.10 --flare 0.35 --bones 5 --tail 150,32,34 --tail-r 0.10,0.03 --tail-len 0.90 --tail-bones 5 --tail-sweep 0.6 | grep '^\[acc\]'
+  --size vorgrim_sword=1.15 --grip vorgrim_sword=0.18 --tris vorgrim_sword=1800 --hem 0.0 --cape-std --chains 6 --cape-slit 0.95 --cape-cliff 0.12 --cape-fill 6 --back-x 0.14 --cape-w 0.50 --cape-clear 0.022 --cape-hug 0.10 --flare 0.35 --bones 5 --tail 150,32,34 --tail-r 0.10,0.03 --tail-len 0.90 --tail-bones 5 --tail-sweep 0.6 | grep '^\[acc\]'
 cd "$HERE/../models"
 node compress-hd.mjs "$W/acc" | tail -1
 PYTHONPATH= "${SYSPY:-python}" compress-textures.py "$W/acc" | tail -1
