@@ -277,6 +277,7 @@ namespace Sigilbound.Core
                 fl = Rig.Flutter * Rig.Gravity * dt * (0.2f + 0.05f * _flSpeed);
             }
             float band = Rig.FloorBand;
+            if (_layN != null && !_haveBack) ReadBack(anchorRot);   // every path, Low quality (kinematic) too: its fold needs the back (L322)
             if (Rig.Under > 0f && band > 0f && !kinematic) _under = UnderBody(anchorRot, anchorPos);
             else _under = false;
             float sag = 0f;                      // SpringRig.LieGravity: how far the stiffness gives way to it, 0 unless the chain's base points up
@@ -593,6 +594,17 @@ namespace Sigilbound.Core
         // SpringRig.Under: the chain roots' mean offset from their anchors points at the floor (cos below -UnderCos) and the anchors
         // are low: the hero lies on his back on the cloth. Once on, it holds until the offset turns past -UnderExit or the anchors rise
         // UnderBand above UnderHeight (a roll passes through it for a few frames; a flicker would flip the floor rule each step).
+        // a LayFlat fan's back and up in its anchor's space, read once in the first (standing) pose: the roots' offset made level
+        void ReadBack(SQuat[] anchorRot)
+        {
+            int r0 = 0; while (r0 < _parent.Length && _parent[r0] >= 0) r0++;
+            if (r0 >= _parent.Length) return;
+            var ar = anchorRot[_anchor[r0]];
+            var b0 = new SVec(0, 0, 0); for (int i = 0; i < _parent.Length; i++) if (_parent[i] < 0) b0 = b0 + _lpos[i];
+            var up = ar.Inverse.Rotate(new SVec(0, 1, 0)); var h = b0 - up * SVec.Dot(b0, up);
+            if (h.Length > 1e-4f) { _backA = h.Normalized; _upA = up.Normalized; _haveBack = true; }
+        }
+
         bool UnderBody(SQuat[] anchorRot, SVec[] anchorPos)
         {
             var b = new SVec(0, 0, 0); float ay = 0f; int n = 0;
@@ -608,14 +620,7 @@ namespace Sigilbound.Core
                 // little on her back left the offset short of UnderCos and her fan stood as a plank (real builds, L321). The back is
                 // the roots' offset made level in the first (standing) pose, kept in the anchor's space.
                 int r0 = 0; while (r0 < _parent.Length && _parent[r0] >= 0) r0++;
-                var ar = anchorRot[_anchor[r0]];
-                if (!_haveBack)
-                {
-                    var b0 = new SVec(0, 0, 0); for (int i = 0; i < _parent.Length; i++) if (_parent[i] < 0) b0 = b0 + _lpos[i];
-                    var up = ar.Inverse.Rotate(new SVec(0, 1, 0)); var h = b0 - up * SVec.Dot(b0, up);
-                    if (h.Length > 1e-4f) { _backA = h.Normalized; _upA = up.Normalized; _haveBack = true; }
-                }
-                if (_haveBack) c = ar.Rotate(_backA).Y;
+                if (_haveBack) c = anchorRot[_anchor[r0]].Rotate(_backA).Y;
             }
             _uc = c; _uay = ay;
             return _under ? c < -SpringRig.UnderExit && ay < SpringRig.UnderHeight + SpringRig.UnderBand

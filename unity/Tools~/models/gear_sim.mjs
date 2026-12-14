@@ -183,11 +183,6 @@ export class Solver {
     if (this.layN) {   // a LayFlat fan reads the back, not the roots' offset (Core/SpringSolver.UnderBody, L321)
       let r0 = 0; while (r0 < this.parent.length && this.parent[r0] >= 0) r0++;
       const ar = aRot[this.anchor[r0]];
-      if (!this.backA) {
-        let b0 = [0, 0, 0]; for (let i = 0; i < this.parent.length; i++) if (this.parent[i] < 0) b0 = add(b0, this.lpos[i]);
-        const up = qrot(qinv(ar), [0, 1, 0]), d = b0[0] * up[0] + b0[1] * up[1] + b0[2] * up[2], h = sub(b0, mul(up, d)), hl = len(h);
-        if (hl > 1e-4) { this.backA = mul(h, 1 / hl); this.upA = mul(up, 1 / len(up)); }
-      }
       if (this.backA) c = qrot(ar, this.backA)[1];
     }
     return this.under ? c < -UNDER.exit && ay < UNDER.h + UNDER.band : c < -UNDER.cos && ay < UNDER.h;
@@ -226,6 +221,12 @@ export class Solver {
       if (up > 0) { grav += R.LieGravity * up * dt; sag = R.LieGravity * up / Math.max(1e-3, R.Stiffness); }
     }
     const cosMax = R.MaxAngle > 0 ? Math.cos(R.MaxAngle * Math.PI / 180) : -2, band = R.FloorBand;
+    if (this.layN && !this.backA) {   // Core/SpringSolver.ReadBack: every path, kinematic too (L322)
+      let r0 = 0; while (r0 < this.parent.length && this.parent[r0] >= 0) r0++;
+      const ar = aRot[this.anchor[r0]]; let b0 = [0, 0, 0]; for (let i = 0; i < this.parent.length; i++) if (this.parent[i] < 0) b0 = add(b0, this.lpos[i]);
+      const up = qrot(qinv(ar), [0, 1, 0]), d = b0[0] * up[0] + b0[1] * up[1] + b0[2] * up[2], h = sub(b0, mul(up, d)), hl = len(h);
+      if (hl > 1e-4) { this.backA = mul(h, 1 / hl); this.upA = mul(up, 1 / len(up)); }
+    }
     this.under = R.Under > 0 && band > 0 && !kinematic ? this.underBody(aRot, aPos) : false;   // SpringRig.Under (Core/SpringSolver.cs)
     let layNow = false;
     if (this.layN) {   // SpringRig.LayFlat delay (Core/SpringSolver.cs LayDelay 0.25 s; kinematic lays at once)
