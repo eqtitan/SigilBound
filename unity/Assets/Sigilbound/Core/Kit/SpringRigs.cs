@@ -84,6 +84,11 @@ namespace Sigilbound.Core
         // chain, Stiffness / Drag at its first, in a straight line by the joint's place down the chain. A cape is firm under the collar
         // and loose at the hem, so the hem trails a run and swings while the shoulders hold. 0 = one value for every joint (as before).
         public float StiffnessTip = 0f, DragTip = 0f;
+        // > 0: the hero's tail (chain sb_30, its bones in order) is a row of capsules for this chain, TailR (m) at the root narrowing to
+        // TailTaper of it at the tip. The tail group then runs before this one, so the cloth meets this frame's tail. A tail rooted under
+        // a cape swung and rose straight through it (Vorgrim rebuild: run, strike, slump; 2026-12-13). 0 = off.
+        public float TailR = 0f;
+        public const float TailTaper = 0.4f;
         public const float UnderCos = 0.5f, UnderExit = 0.3f, UnderHeight = 0.35f, UnderBand = 0.1f;
     }
 

@@ -111,6 +111,10 @@ namespace Sigilbound.Client
             foreach (var kv in chains) if (ChainKinds.CountsTowardHeroLimit(kv.Key)) heroJoints += kv.Value.Count - 1;
             HeroLimitJoints = heroJoints;
             foreach (var kv in byKind) _groups.Add(MakeGroup(model, heroId, (ChainKind)(kv.Key / 2), kv.Value, kv.Key % 2 == 1 ? SpringRigs.HellsPuzzle : null));
+            if (_groups.Exists(x => x.Solver.Rig.TailR > 0f))   // SpringRig.TailR: the tail moves first, so the cloth meets this frame's tail
+            {
+                var tl = _groups.FindAll(x => x.Kind == ChainKind.Tail); _groups.RemoveAll(x => x.Kind == ChainKind.Tail); _groups.InsertRange(0, tl);
+            }
             if (isActiveAndEnabled) Count(true); // AddComponent ran OnEnable before the chains existed
         }
 
@@ -154,6 +158,12 @@ namespace Sigilbound.Client
             }
             var pel = BodyShaper.Find(model, "pelvis");
             if (pel != null && rig.HipR > 0) ex.Add((pel, pel, rig.HipR));
+            if (rig.TailR > 0f)
+            {
+                var tb = new List<Transform>(); for (int k = 0; ; k++) { var t = BodyShaper.Find(model, "sb_30_" + k); if (t == null) break; tb.Add(t); }
+                for (int k = 0; k + 1 < tb.Count; k++)
+                    ex.Add((tb[k], tb[k + 1], rig.TailR * (1f - (1f - SpringRig.TailTaper) * k / Mathf.Max(1, tb.Count - 2))));
+            }
             g.Extra = new Transform[ex.Count, 2]; g.ExtraR = new float[ex.Count];
             for (int i = 0; i < ex.Count; i++) { g.Extra[i, 0] = ex[i].Item1; g.Extra[i, 1] = ex[i].Item2; g.ExtraR[i] = ex[i].Item3; }
             g.Ground = (mask & BodyGroup.Ground) != 0;

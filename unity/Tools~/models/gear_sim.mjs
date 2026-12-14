@@ -43,7 +43,7 @@ const MASK = {
   ears: G.Head, banner: G.Torso | G.Hips,
   sash: G.Hips | G.Thighs | G.Ground, pouch: G.Hips | G.Thighs | G.Ground, chain: G.Hips | G.Thighs | G.Ground,
 };
-const BASE = { Stiffness: 1.5, Drag: 0.45, Gravity: 0, JointRadius: 0.03, MaxAngle: 0, ThighR: 0, CalfR: 0, FootR: 0, HipR: 0, Inflate: 0, Mask: 0, FloorBand: 0, Inertia: 0, LieHeight: 0, GravityFrom: 0, GravityFull: 0, SpinCarry: 0, GravityLie: 0, FloorGrip: 0, LieGravity: 0, Hang: 0, Sheet: 0, Segments: 0, Under: 0, StiffnessTip: 0, DragTip: 0 };
+const BASE = { Stiffness: 1.5, Drag: 0.45, Gravity: 0, JointRadius: 0.03, MaxAngle: 0, ThighR: 0, CalfR: 0, FootR: 0, HipR: 0, Inflate: 0, Mask: 0, FloorBand: 0, Inertia: 0, LieHeight: 0, GravityFrom: 0, GravityFull: 0, SpinCarry: 0, GravityLie: 0, FloorGrip: 0, LieGravity: 0, Hang: 0, Sheet: 0, Segments: 0, Under: 0, StiffnessTip: 0, DragTip: 0, TailR: 0 };
 function parseRig(body) { const r = { ...BASE }; for (const m of body.matchAll(/(\w+)\s*=\s*(-?[\d.]+)f?/g)) r[m[1]] = +m[2]; return r; }
 function readDefaults() {
   const src = fs.readFileSync(path.join(ASSETS, "Core", "Rig", "RigChains.cs"), "utf8"), out = {};
@@ -345,8 +345,13 @@ export function buildRig(h, id, opts = {}) {
     const extra = [];
     for (const s of ["l", "r"]) { const fo = idx("foot_" + s), ba = idx("ball_" + s); if (fo >= 0 && ba >= 0 && rig.FootR > 0) extra.push({ a: fo, b: ba, R: rig.FootR }); }
     if (idx("pelvis") >= 0 && rig.HipR > 0) extra.push({ a: idx("pelvis"), b: idx("pelvis"), R: rig.HipR });
+    if (rig.TailR > 0) {   // SpringRig.TailR (Client/SpringBones.MakeGroup): the tail's bones as capsules, narrowing to TailTaper at the tip
+      const tb = []; for (let k = 0; idx("sb_30_" + k) >= 0; k++) tb.push(idx("sb_30_" + k));
+      for (let k = 0; k + 1 < tb.length; k++) extra.push({ a: tb[k], b: tb[k + 1], R: Math.fround(rig.TailR * (1 - (1 - 0.4) * k / Math.max(1, tb.length - 2))) });
+    }
     groups.push({ kind, joints, anchors, rig, caps: caps.concat(extra), ground: !!(mask & G.Ground), solver: new Solver(parent, anchor, lpos, lrot, axis, rig), list });
   }
+  if (groups.some((g) => g.rig.TailR > 0)) groups.sort((a, b) => (b.kind === "tail") - (a.kind === "tail"));   // SpringRig.TailR: the tail moves first (Client/SpringBones)
   return { groups, bodies, chains };
 }
 
