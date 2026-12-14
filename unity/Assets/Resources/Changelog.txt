@@ -18,6 +18,11 @@ fix: Juno no longer has patches lit from behind on her arms and hands.
 ## 2026-12-13 | Stormbearer, remade
 fix: Stormbearer now looks like his card: bright silver armour, his own windswept hair, his gold storm shield, his spear gripped in his gauntlet, and the shield strapped to his arm and turned to the enemy. He no longer tips over in his Tempest spin, and his cape stays clear of his legs when he is hit, kneels or slumps.
 
+## 2026-12-13 | Ashmira's own moves
+new: Ashmira Emberseed has her own moves in both forms, and a fiery transformation when she becomes the Ember Queen.
+new: Ashmira shows off with a little flourish of her own on the hero page.
+change: Ashmira looks like her card: no tail, a cape that wraps over her shoulders with two gold clasps, gold eyes, and a hand that closes round her seed-blade.
+fix: Ashmira lies on the floor when she falls, and her feet stay on top of it when a heavy hit drops her to one knee.
 ## 2026-12-11 | Clearer shards and enemy signs
 change: Worn, Mystic and Radiant shards look different, not only in colour: Mystic carries a diamond mark and Radiant a sparkle.
 new: When you spend shards, their chip flashes and the amount you spent drops away under it.

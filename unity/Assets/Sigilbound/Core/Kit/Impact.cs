@@ -46,6 +46,8 @@ namespace Sigilbound.Core
         {
             ["Sword_Attack"] = 0.289, ["Punch_Jab"] = 0.280, ["Punch_Cross"] = 0.300, ["Spear_Thrust"] = 0.426,
             ["Spear_Thrust_Gown"] = 0.426,   // Spear_Thrust with capped legs (blenderforge/gown_clips.py): the same arms and timing
+            // heroes' own strikes (HeroActions, blenderforge/make_hero_clips.py)
+            ["Sig_Ashmira_SeedBlade"] = 0.300, ["Sig_Ashmira_RisingCut"] = 0.268,
             ["Ult_Uppercut"] = 0.383,   // Solenne's strike (2026-12-03); the same contact as its ultimate entry (HeroUlts.Impact)
         };
         // Cast-style strikes on melee heroes (Solenne struck with Spell_Simple_Shoot until 2026-12-03, now Ult_Uppercut whose

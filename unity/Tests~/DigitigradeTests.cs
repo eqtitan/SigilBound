@@ -49,6 +49,8 @@ static class DigitigradeTests
             {
                 var name = a.GetProperty("name").GetString();
                 if (name.Contains("TPose")) continue;
+                // a hero's own clips (HeroActions, Sig_<hero>_<move>) are played by that hero only: no leg clips for others
+                if (name.StartsWith("Sig_")) continue;
                 // *_Gown clips (blenderforge/gown_clips.py) are capped-leg copies played only by heroes whose HeroAnim
                 // override names them (Juno); a digitigrade hero never plays them, and baking them into Corran's and
                 // Tansy's files moved them 4-10 px in game (art stage 2 candidate 49199041035; owner kept main's files)
