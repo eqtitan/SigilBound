@@ -3579,3 +3579,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: compare clip-check frames only between runs that shot them in the same job (check the artifact name: sigilbound-unity-smoke vs sigilbound-unity-motion). For a "before" of a hero, dispatch the same task the candidate used. Never report a pixel move across jobs as a model change.
 - Related: L004, L282
 - Evidence: runs 49175101826 (proof, smoke), 49199041035 and 49211868012 (build-apk, motion); PR #236
+
+## L352 - One session's `gh run watch` used up the GitHub API limit that every session shares
+- Status: solved
+- Systems: process, ci
+- Symptom: every session's `gh` calls on Actions runs failed for about 35 minutes with 403 "rate limit exceeded for user ID", while `gh api rate_limit` still showed 4945 core calls left.
+- Cause: the 5,000 calls an hour belong to the owner's account, not to a session, so every session and agent draws from one pool. `gh run watch` at its default interval (a few seconds, several calls per tick) polled long builds, and more than one watch loop ran at once; the Actions run endpoints hit a limit that the core figure did not show.
+- Fix: stopped the extra watchers and waited for the reset; the remaining watch used a long interval.
+- Prevention: watch a run with `gh run watch <id> -i 180` (or slower), one watcher per run, never two loops on the same run; check `gh api rate_limit` before a long wait and back off when it falls; a 403 "rate limit exceeded" means wait, not retry.
+- Related: L005
+- Evidence: 2026-12-14 14:50-15:24 UTC, runs 49299075382 and 49313106808
