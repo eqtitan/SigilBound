@@ -33,6 +33,9 @@ static class HeroTextureLodTests
         // ---- KTX2 maps ----
         var missing = ids.Where(id => !ktx.TryGetValue(id, out var m) || !m.Contains("a")).ToList();
         check(missing.Count == 0, $"hero textures: all {ids.Count} high-detail heroes ship KTX2 maps" + (missing.Count > 0 ? " — not: " + string.Join(", ", missing.Take(5)) : ""));
+        // Heroes whose albedo ships as UASTC + zstd (prepare-models.mjs ALBEDO_HQ: dark cloth ETC1S turned into coloured blocks, L330).
+        var hqM = System.Text.RegularExpressions.Regex.Match(File.ReadAllText(Path.Combine(root, "Tools~", "models", "prepare-models.mjs")), @"ALBEDO_HQ = new Set\(\[([^\]]*)\]\)");
+        var albedoHq = new HashSet<string>(hqM.Success ? hqM.Groups[1].Value.Split(',').Select(x => x.Trim().Trim('"')).Where(x => x.Length > 0) : new string[0]);
         int files = 0, bad = 0; var badNames = new List<string>(); long ktxBytes = 0;
         foreach (var kv in ktx)
             foreach (var c in kv.Value)
@@ -42,10 +45,10 @@ static class HeroTextureLodTests
                 files++;
                 if (f == null || !File.Exists(f)) { bad++; badNames.Add($"{kv.Key} {c}"); continue; }
                 var b = File.ReadAllBytes(f); ktxBytes += b.Length;
-                string why = CheckKtx2(b, map);
+                string why = CheckKtx2(b, map, map == "albedo" && albedoHq.Contains(kv.Key));
                 if (why != null) { bad++; badNames.Add($"{kv.Key} {map}: {why}"); }
             }
-        check(files > 0 && bad == 0, $"hero textures: {files} KTX2 maps are Basis Universal KTX2 files with a full mip chain (albedo/normal/AO ETC1S, mask UASTC+zstd), {ktxBytes / 1048576.0:0.0} MB" + (bad > 0 ? " — not: " + string.Join("; ", badNames.Take(4)) : ""));
+        check(files > 0 && bad == 0, $"hero textures: {files} KTX2 maps are Basis Universal KTX2 files with a full mip chain (albedo/normal/AO ETC1S, mask and {albedoHq.Count} ALBEDO_HQ albedo UASTC+zstd), {ktxBytes / 1048576.0:0.0} MB" + (bad > 0 ? " — not: " + string.Join("; ", badNames.Take(4)) : ""));
         var plainMaps = Directory.GetFiles(hdOut).Select(Path.GetFileName).Where(n => n.EndsWith(".jpg") || n.EndsWith(".png")).ToList();
         check(plainMaps.Count == 0, "hero textures: no JPEG/PNG maps ship next to the KTX2 ones (one form per map)" + (plainMaps.Count > 0 ? " — " + string.Join(", ", plainMaps.Take(4)) : ""));
         // Memory on the device, from the formats KTX for Unity transcodes to: ETC1S -> ETC2 RGB / BC1 (0.5 byte per
@@ -60,7 +63,7 @@ static class HeroTextureLodTests
                 var f = Path.Combine(hdOut, $"SB_Hero_{kv.Key}_HD_{MapName(c)}.ktx2");
                 if (!File.Exists(f)) continue;
                 var b = File.ReadAllBytes(f); long px = (long)BitConverter.ToUInt32(b, 20) * BitConverter.ToUInt32(b, 24);
-                after += px * (c == 'm' ? 1.0 : 0.5) * 4 / 3; before += px * 4.0 * 4 / 3;
+                after += px * (c == 'm' || (c == 'a' && albedoHq.Contains(kv.Key)) ? 1.0 : 0.5) * 4 / 3; before += px * 4.0 * 4 / 3;
             }
         }
         check(heroes > 0 && after * 5 < before, $"hero textures: GPU memory per hero about {after / heroes / 1048576:0.00} MB (was {before / heroes / 1048576:0.00} MB as RGBA32)");
@@ -188,11 +191,93 @@ static class HeroTextureLodTests
             "hero AAA+ maps: the hero shader builds the normal-map frame from UV derivatives (meshes carry no tangents) and reads the baked AO map");
         check(hm.Contains("if (!low && maps.Contains(\"o\"))") && hm.Contains("mat.SetTexture(\"_OcclusionMap\", aoTex)"),
             "hero AAA+ maps: the AO map is loaded above Low only (like normal maps) and set on the hero material");
+        // Shading upgrade (2026-12-04, docs/sigilbound/art/HERO_SHADING.md): no keywords (one variant per pass), the old look
+        // kept behind the tour-only _SigilPreShade switch, derivatives taken outside that branch, trilinear hero maps, the
+        // hero page's studio light, and the tour that shoots the owner's before/after frames.
+        var shots = File.ReadAllText(Path.Combine(root, "Assets", "Sigilbound", "Client", "ShotsMode.cs"));
+        var heroCam = Path.Combine(root, "Assets", "Sigilbound", "Client", "App.HeroCamera.cs");
+        int branch = sh.IndexOf("if (_SigilPreShade < 0.5)"), deriv = sh.IndexOf("float texelsPerPixel = sqrt(");
+        check(branch > 0 && deriv > 0 && deriv < branch && sh.Contains("float3 ShadeHero(") && !sh.Contains("shader_feature") && !sh.Contains("#pragma multi_compile_local"),
+            "hero shading upgrade: one shader, no new keywords; the old look stays behind _SigilPreShade and the texel footprint is measured before the branch");
+        check(hm.Contains("t.filterMode = FilterMode.Trilinear"), "hero shading upgrade: hero maps are trilinear (no mip bands)");
+        check(File.Exists(heroCam) && File.ReadAllText(heroCam).Contains("\"_SigilStudio\"") && sh.Contains("float _SigilStudio;"),
+            "hero shading upgrade: the hero page sets the studio light the shader reads");
+        check(shots.Contains("yield return ShadeTour();") && shots.Contains("Shader.SetGlobalFloat(\"_SigilPreShade\", 0f); HeroPresentationOff = false;"),
+            "hero shading upgrade: the screenshot tour shoots before/after frames and switches the old look off again");
+        // L324: Ui.Offset is the column's only inside its OnGUI (Updater.Overlay begins full width last), so the hero
+        // page's stage must become an NDC box in DrawHero, not in Update (run 47433824941: hero framed at the left edge).
+        var screens = File.ReadAllText(Path.Combine(root, "Assets", "Sigilbound", "Client", "Screens.cs"));
+        check(screens.Contains("_heroStage = NdcBox(") && File.Exists(heroCam) && !File.ReadAllText(heroCam).Contains("NdcBox("),
+            "hero page camera: the stage box is converted to NDC in DrawHero (Ui.Offset is wrong in Update)");
+        // L325: the low hero page camera looks into the menu forest; the page clears scenery around the hero and stands
+        // the hero in front of a studio card, on a taller stage (run 47457182556: a bush read as a lump behind Vex).
+        var heroCamSrc = File.Exists(heroCam) ? File.ReadAllText(heroCam) : "";
+        var arena = File.ReadAllText(Path.Combine(root, "Assets", "Sigilbound", "Client", "Arena.cs"));
+        check(arena.Contains("public void ClearStage(") && arena.Contains("_stageHidden") && heroCamSrc.Contains("Arena.ClearStage(p,")
+              && heroCamSrc.Contains("Arena.ClearStage(null,") && heroCamSrc.Contains("\"HeroCard\""),
+            "hero page: scenery near the hero is hidden while the page is open (and restored), and a studio card stands behind the hero");
+        check(screens.Contains("float stage = Ui.Landscape ? HeroStageH : Mathf.Max(HeroStageH,") && screens.Contains("stageY + stage - (_heroClose ? closePush + 8 : 56))") && heroCamSrc.Contains("HeroStageH = 356f"),
+            "hero page: the 3D stage is taller (at least 330 layout units) so the hero is bigger, and the fit keeps the feet above the hint");
+        // L326: the halo and studio card cut the ground in a straight line (run 47471068218: read as a wall edge); both
+        // textures fade out toward the ground.
+        check(heroCamSrc.Contains("GroundFade(") && heroCamSrc.Contains("CardTexture(CardGroundV)") && heroCamSrc.Contains("RadialTexture(false, HaloGroundV)"),
+            "hero page: the halo and studio card fade out where they meet the ground (no wall edge)");
+        // L327: the owner could not see Vex (#107 sheet): a near-black robe in a same-hue field. Dark paint is lifted by a gain
+        // (hue kept) with a stronger rim and kicker; the page card and halo are paler; a close-up button frames face and torso.
+        check(sh.Contains("kDarkFloor") && sh.Contains("float lift = lerp(1.0, clamp(floorL / max(lumG, 1e-4), 1.0, gainMax), darkness * _DarkLift);") && sh.Contains("albedo *= lift;") && sh.Contains("kDarkFloorBattle") && sh.Contains("envTint * env * envNight * fres") && sh.Contains("* rimSoft * cavity * thin)")
+              && sh.Contains("kRimGain * (1.0 + (kDarkRim + kBattleDarkRim * (1.0 - studio)) * darkEdge)") && sh.Contains("float darkEdge = darkness * edgeOnly;") && sh.Contains("nv = max(nv, saturate(dot(n0, v)) * kEdgeTrue);") && sh.Contains("clamp(lumNow * kKickBody, kKickFloor, kKickCap)") && sh.Contains("kCloseForm * _SigilClose") && heroCamSrc.Contains("_heroClose ? ClosePitch : HeroPitch"),
+            "hero shading: near-black paint is lifted by a gain (hue kept) and dark pixels get a stronger rim (L327)");
+        check(sh.Contains("lift *= 1.0 - kWhiteEase * smoothstep(kWhiteLo, kWhiteHi, lum0) * (1.0 - battle);"), "hero page: white cloth is eased under the studio key so its folds show; battle unchanged");
+        // L329: textures are stored as one coarse colour per 4x4 block; a gain or a steep threshold on that colour drew squares on cloth
+        // (run 48789716151). Hue, lift and the material guesses read a blurred albedo; the gold edge is gradual and above cloth yellow.
+        check(sh.Contains("SAMPLE_TEXTURE2D_LOD(_BaseMap, sampler_BaseMap, i.uv, max(kEvenLod, log2(max(texelsPerPixel, 1.0))))") && sh.Contains("float3 hsv = Hsv(sqrt(saturate(even * lift)));") && sh.Contains("smoothstep(0.108, 0.135, hsv.x)"),
+            "hero shading: hue, lift and the gold guess come from a blurred albedo, so texture blocks do not show (L329)");
+        check(sh.Contains("max(rimOld * kOldRim - rimNow, 0.0) * black") && sh.Contains("plateGain * black * plate * plate") && sh.Contains("0.45 * _SigilEnvNight") && sh.Contains("plateGain = lerp(kFormPlain, plateGain, saturate(_SigilGraded));")
+              && File.ReadAllText(Path.Combine(root, "Assets", "Sigilbound", "Client", "PostFx.cs")).Contains("Shader.SetGlobalFloat(\"_SigilGraded\", tier >= 1 ? 1f : 0f);"),
+            "hero shading: black armour keeps its old edge light and gets a plate light sized for the tone curve, smaller on Low where there is none (L329)");
+        // L330: some heroes' dark cloth is painted in uneven patches that black hid; lifted, it showed blotches up close (runs 48842637376,
+        // 48860429318). A per-hero row (HeroModels.DarkLiftOf -> _DarkLift) keeps their dark paint as it was before the upgrade.
+        check(sh.Contains("_DarkLift (") && sh.Contains("float _DarkLift;") && sh.Contains("float noHue = kNoHue * _DarkLift *") && sh.Contains("float black = _DarkLift *") && sh.Contains("darkness * _DarkLift * saturate(dot(n, frontDir)")
+              && hm.Contains("[\"morwenna\"] = 0f") && hm.Contains("mat.SetFloat(\"_DarkLift\", darkLift);"),
+            "hero shading: heroes listed in DarkLiftOf keep their dark paint as before the upgrade (no lift, steel look or plate light) (L330)");
+        // L330: the baked AO of kit heroes is unreliable on small parts (Aurelia's pauldrons black in the open), so the highlights and
+        // edge terms ignore it as before the upgrade; and dark cloth that ETC1S turns into coloured blocks ships as UASTC (Vex).
+        var prep = File.ReadAllText(Path.Combine(root, "Tools~", "models", "prepare-models.mjs"));
+        var kw = File.ReadAllText(Path.Combine(root, "Tools~", "models", "ktx-worker.mjs"));
+        check(sh.Contains("float lit = saturate(ndl * 4.0) * atten * thin;") && sh.Contains("* rimLit * thin;") && sh.Contains("smoothstep(0.3, 0.85, 1.0 - nv) * thin;")
+              && !sh.Contains("* rimLit * ao") && !sh.Contains("black * ao * plate"),
+            "hero shading: highlights, rim, kicker and plate light do not use the baked AO (Aurelia's pauldrons, L330)");
+        check(prep.Contains("const ALBEDO_HQ = new Set([\"vex\", \"kasimir\"]);") && prep.Contains("ALBEDO_HQ.has(id) ? \"albedoHQ\" : \"albedo\"") && kw.Contains("albedoHQ: { isUASTC: true"),
+            "hero textures: heroes in ALBEDO_HQ ship their albedo as UASTC, not ETC1S blocks (Vex's coat, Kasimir's cape, L330)");
+        // Thin parts: edge light and highlights fade where a part is under a pixel wide, by the normal's turn per pixel and on flat
+        // faces seen edge-on (Aurelia's wire loops came out as broken dashes, reviewer run 48939339101; L331).
+        check(sh.Contains("float thinPx = length(fwidth(n0));") && sh.Contains("texelsPerPixel, edgeAA, thinPx, light)")
+              && sh.Contains("float edgeOn = smoothstep(kEdgeOnLo, kEdgeOnHi, 1.0 - abs(dot(n0, v))) * (1.0 - smoothstep(kFlatLo, kFlatHi, edgeAA));")
+              && sh.Contains("max(smoothstep(kThinLo, kThinHi, thinPx), edgeOn)") && sh.Contains("plate * plate * thin)") && sh.Contains("* rimSoft * thin;")
+              && sh.Contains("brightEase * thin;"),
+            "hero shading: edge light and highlights fade on parts under a pixel wide (thin wires dash less; L331)");
+        var shotsSrc = File.ReadAllText(Path.Combine(root, "Assets", "Sigilbound", "Client", "ShotsMode.cs"));
+        check(screens.Contains("ToggleHeroClose();") && screens.Contains("if (_heroClose && !HeroPresentationOff) stage = Mathf.Max(stage, area.height - (22 + 2 * tap) + closePush)") && heroCamSrc.Contains("|{_heroClose}\"") && heroCamSrc.Contains("top * CloseFrom") && heroCamSrc.Contains("if (t.name == \"Head\") { _heroHead = t; break; }") && heroCamSrc.Contains("Arena.TeamView = (_closeEye + d, _closeTarget + d, CloseFov);") && heroCamSrc.Contains("_headTopUp = HeadTopOf(v.Hero.Root, _heroHead.position, top * HeadReach);") && heroCamSrc.Contains("_halfWidth = WidthOf(v.Hero.Root, p, WidthPercentile);") && heroCamSrc.Contains("foreach (var mf in root.GetComponentsInChildren<MeshFilter>(false))")
+              && heroCamSrc.Contains("smr.BakeMesh(baked, true);") && heroCamSrc.Contains("var m = smr.transform.localToWorldMatrix;") && !heroCamSrc.Contains("Matrix4x4.TRS(smr.")   // L328: the hero's scale counts
+              && shotsSrc.Contains("shade-{id}-page-close") && shotsSrc.Contains("clip-{id}-face"),
+            "hero page: a close-up button refits the camera to face and torso, and the shade tour shoots it (L327)");
+        // Gold guess switch: heroes listed in Resources/GoldMapped.txt (their metal map marks the trim) get no albedo guess.
+        var goldHm = File.ReadAllText(Path.Combine(root, "Assets", "Sigilbound", "Client", "HeroModels.cs"));
+        string goldList = Path.Combine(root, "Assets", "Resources", "GoldMapped.txt");
+        var goldIds = File.Exists(goldList) ? File.ReadAllLines(goldList).Select(l => (l.IndexOf('#') >= 0 ? l.Substring(0, l.IndexOf('#')) : l).Trim()).Where(l => l.Length > 0).ToList() : new List<string>();
+        var matIds = new HashSet<string>(Lines(Path.Combine(root, "Assets", "StreamingAssets", "Models", "heroes_hd", "index_mat.txt")));
+        check(sh.Contains("smoothstep(0.5, 0.65, hsv.z) * _GoldGuess;") && goldHm.Contains("mat.SetFloat(\"_GoldGuess\", GoldMapped(id) ? 0f : 1f);") && File.Exists(goldList)
+              && goldIds.All(matIds.Contains) && goldIds.Distinct().Count() == goldIds.Count,
+            $"hero shading: the gold guess is off only for heroes listed in GoldMapped.txt, and each of those ships a metal map ({goldIds.Count} listed; without a map: {string.Join(", ", goldIds.Where(i => !matIds.Contains(i)))})");
+        var postSrc = File.ReadAllText(Path.Combine(root, "Assets", "Sigilbound", "Client", "PostFx.cs"));
+        check(postSrc.Contains("DepthOfFieldMode.Gaussian") && postSrc.Contains("PerfBudgets.DofAllowed(_tier, focus.HasValue, battle)") && heroCamSrc.Contains("PostFx.SetHeroFocus(_heroClose ?") && heroCamSrc.Contains("PostFx.SetHeroFocus(null)")
+              && heroCamSrc.Contains("_heroClose ? CloseFov : HeroFov"),
+            "hero page close-up: a longer lens and a cheap Gaussian depth of field behind the hero (High/Ultra), off everywhere else");
     }
 
     // KTX2 header (Khronos KTX 2.0 spec, section 3): identifier, vkFormat, typeSize, pixelWidth, pixelHeight, depth,
     // layers, faces, levelCount, supercompressionScheme. Basis Universal files have vkFormat 0.
-    static string CheckKtx2(byte[] b, string map)
+    static string CheckKtx2(byte[] b, string map, bool uastc = false)
     {
         var id = new byte[] { 0xAB, 0x4B, 0x54, 0x58, 0x20, 0x32, 0x30, 0xBB, 0x0D, 0x0A, 0x1A, 0x0A };
         if (b.Length < 80 || !b.Take(12).SequenceEqual(id)) return "not KTX2";
@@ -201,7 +286,7 @@ static class HeroTextureLodTests
         if (w < 64 || h < 64 || w % 4 != 0 || h % 4 != 0) return $"{w}x{h}"; // block formats need multiples of 4 (768 px normal maps are fine)
         uint want = 1; for (uint s = Math.Max(w, h); s > 1; s >>= 1) want++;
         if (levels != want) return $"{levels} mip levels of {want}";
-        uint scheme = map == "mask" ? 2u : 1u; // 1 BasisLZ (ETC1S), 2 Zstandard (UASTC)
+        uint scheme = map == "mask" || uastc ? 2u : 1u; // 1 BasisLZ (ETC1S), 2 Zstandard (UASTC)
         if (sc != scheme) return $"supercompression {sc}, expected {scheme}";
         return null;
     }
