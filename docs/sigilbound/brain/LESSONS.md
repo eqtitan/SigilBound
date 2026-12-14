@@ -3396,3 +3396,196 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: when armour is recoloured, check every neighbour of the same hue (capes, sashes) from behind - unlit, they converge; when a cloth is made paler, smooth its colour or the hidden specks show, and judge its brightness on real-build frames (the preview underestimates pale cloth); brighten dark paint by ratio to the piece mean with a capped ratio, never a flat gain; match pieces by their rendered colour, not their albedo; keep hand/finger triangles out of arm pieces; for big metal areas use partial metal (~150) and smoothness ~140, not the trim values (210/215); when a metal highlight looks jagged, check the normals before the paint. prev3's KTX dumps are stored upside down: flip a source image before loading it as a preview texture.
 - Related: L332, L330, L023
 - Evidence: shade-sheet-107/gold_l247/ (before/after at tour, battle and close cameras, bind and posed; reviewer verdicts); heroes_hd/SB_Hero_aurelia_HD.glb, _albedo.jpg, _mat.png.
+
+## L334 - Two accessory_attach defaults looked right at rest and failed in motion: weapons off the fist line, capes too few joints
+- Status: solved
+- Systems: hero-models, tooling, rig-runtime
+- Symptom: Stormbearer's rebuilt spear and Zephyrine's new blades crossed their own faces in their moves (action-sets, real build 47590894161); Ulfgar's and Stormbearer's new capes swung as one rigid plank and lay over the back as a board in Defeat_Slump (gear review, run 47599543261). Both heroes passed their offline rest-pose checks.
+- Cause: accessory_attach pointed a hand item straight forward out of the fist, but every clip aims a held weapon along the fist line (pinky_01 -> index_01 knuckles), which sits 16-18 degrees outward. Its chain capes defaulted to 4 bones (about 30 cm each), so a strand could bend at only 3 points; no spring setting fixes that without dropping cloth into the legs.
+- Fix: hand items now follow the fist line by default (an explicit --aim still wins) and the build prints each item's angle off it, warning over 5 degrees. Capes default to 6 x 6 chains (about 15 cm segments), with the top 8 cm (--cape-band) held by spine_03 and the clavicles instead of the chain roots; joints below the band sit --chain-clear behind the back (default 7 cm; Stormbearer needs 15 cm because his chest collider is 19 cm round the spine, wider than his back, and PhysicsTests fails a joint that starts inside it). Stormbearer rebuilt on both defaults: spear 0.0 degrees off, cape 6 x 6.
+- Prevention: a tool default that places something the clips move must be checked against those clips, not the bind pose: read the `[acc] ... fist line` line in every build. A rebuilt cape gets its spring entry re-tuned by the gear lane before its real build. Old builds that pass an explicit --aim (Odo's club 0,0) keep their reviewed placement.
+- Related: L039, L298 on claude/hero-solids-1c4b62
+- Evidence: accessory_attach.py (fist line, --cape-band, chain defaults); build_stormbearer.sh; gear-physics/stormbearer-real-47599543261 (written as L301 on claude/hero-solids-1c4b62; carried to stage/art-3 as L334)
+
+## L335 - Regenerated heroes hold weapons on an open hand: the game curls finger bones that move nothing
+- Status: open
+- Systems: hero-models, art-pipeline, tooling
+- Symptom: Odo's real build 47978874580: the club came out between thumb and wrist with four fingers hanging open below it in most clips. Brega, Nettle and Stormbearer too.
+- Cause: i3d_rig skins the whole hand to hand_l/r, so HandGrip turns finger bones that carry no skin. Odo's handle was also 6.3 cm in radius and half buried in the palm: no finger could have closed on it.
+- Fix: `fist_wrap.mjs` winds the hero's OWN fingers and thumb round the held shaft in the bind pose, seats the shaft under the knuckles and narrows it at the grip. The hand stays one skin and no clip or bone changes. A separate fist part (Kettle) left a seam and swung off the wrist.
+- Prevention: every regenerated hero with a held shaft runs fist_wrap after accessory_attach, then `fist_wrap.mjs FILE --check` (open hand: reach under 110 degrees or skin over 9 cm off the shaft), then a LOOK at the hand from below and from the finger side. Degrees alone or a gap alone did not separate open from closed.
+- Related: L334, L302 on claude/hero-solids-1c4b62
+- Evidence: fist_wrap.mjs; build_odo.sh; build_stormbearer.sh (written as L304 on claude/hero-solids-1c4b62; carried to stage/art-3 as L335)
+
+## L336 - An upright trunk line makes a hero tip over in his own moves; correct the trunk before the armpits
+- Status: solved
+- Systems: hero-models, animation, character-td, tooling
+- Symptom: Stormbearer leaned 35 degrees in the middle of Tempest's spin and a foot went 12 cm under the floor; on the body-only gate he passed 2 of 10 poses. Odo (3 of 10) and Juno have the same fault.
+- Cause: all his trunk joints were typed on one vertical line. The clip library's pelvis leans 14 degrees forward and its upper chest 15 degrees back, so every clip arrived turned by that difference.
+- Fix: trunk from _libspine(..., pelvis=16.4), then the shoulder and collarbone, then the hips, then weights spread by surface distance ("soften", armpits.py). 2 to 10 of 10 poses, worst pelvis error 14.2 to 0.6 degrees, Tempest lean 35 to 18 degrees offline, worst stretch in his own clips 2.9 to 1.4 %. The same weights freed his hip plates from the spear arm and the blades of skin under his hands, so two repair steps now find nothing to do.
+- Also fixed the same way: Odo 3 to 10 of 10 (worst stretch in his swing 8.9 to 7.3 %, kneel 2.5 to 0.9 %) and Juno 8 to 10 of 10 (tear area 0). Odo needs hips 11 cm low under his belly; his feet then stand 4 to 5 cm deeper in the walk (6 cm higher in the battle idle). L307 on claude/hero-solids-1c4b62 had called his offline score harmless; the trunk fault behind it was real.
+- Rejected: --skirt-thigh on Juno's long closed skirt (tear area 0 to 6530 cm2, the cloth folds at the hip); it suits Solenne's two open panels only.
+- Prevention: (1) run pose_check.py before any weight repair: if the alignment fails, fix the trunk first. (2) Do not win the kneel pose by lowering the hip joint: hips at 0.78 m instead of 0.92 also scored 10 of 10, but the thighs became short and his feet sank 4 to 5 cm deeper in every clip. Soften the hips (0.26 m) instead and measure the lowest foot point. (3) Armpit cuts are not always needed; on plate armour the cut finds no clean line.
+- Related: L303 on claude/hero-solids-1c4b62, L226, L227, L325 on claude/hero-solids-1c4b62, L307 on claude/hero-solids-1c4b62
+- Evidence: unity/Tools~/blenderforge/i3d_landmarks_portrait.py BATCH["stormbearer"]; shared notes ten-pose-odo-stormbearer.md (written as L308 on claude/hero-solids-1c4b62; carried to stage/art-3 as L336)
+
+## L337 - Blades under the hands: skin fused to the hip plate in the source picture
+- Status: open
+- Systems: hero-models, art-pipeline, tooling
+- Symptom: long dark blades hung under both of Stormbearer's gauntlets when he raised his arms. The solid and tear measures passed; a reviewer saw them.
+- Cause: the generated body stands with its arms down, so thumb and cuff were fused to the hip plate. Those points kept a pelvis share and stayed half way when the arms went up to the T-pose. The skin is closed, so no hole or tear is counted.
+- Fix: `web_pull.mjs` finds points far out along the arm with a trunk share, relaxes them onto the skin around them and gives them its bones. Run it before fist_wrap.
+- Prevention: look at both hands of a regenerated hero in the T-pose, from the front and from below, before any action review. Magenta on solid_check sheets is the hole marker, not paint: tell reviewers.
+- Related: L335, L039
+- Evidence: web_pull.mjs; build_stormbearer.sh (written as L317 on claude/hero-solids-1c4b62; carried to stage/art-3 as L337)
+
+## L338 - A shield that is right in the bind pose lies flat like a tray in the fight
+- Status: solved
+- Systems: hero-models, animation, tooling
+- Symptom: Stormbearer's shield hung beside his forearm, straps empty, and lay flat in most of his own moves.
+- Cause: it stood on the top of the arm in the arms-out pose and was seated by the tip of its grip loop, not its rim; a guard turns that side of the arm up, not toward the enemy.
+- Fix: `wear_fix.mjs --shield -15,0.75,0.015 --straps 0.036` (rim plane on the arm, bands round the forearm; 35 degrees, chosen by eye in the guard, still lay flat in the run and the flourish; `shield_aim.mjs` measured every clip and gave -15), left hand closed with `fist_wrap.mjs --side l --bar`.
+- Prevention: give a reviewer the clips the hero really plays (the review failed him twice on shared clips his own guard had replaced); judge a shield in the hero's OWN guard, strike and block clips, never in the bind pose; run shield_aim.mjs over all of them before choosing the angle.
+- Related: L335, L320 on claude/hero-solids-1c4b62
+- Evidence: models/wear_fix.mjs; models/shield_aim.mjs; blenderforge/build_stormbearer.sh (written as L323 on claude/hero-solids-1c4b62; carried to stage/art-3 as L338)
+
+## L339 - A cape's fixed top strip cannot dodge the arm, so the model must leave the room
+- Status: open
+- Systems: hero-models, animation
+- Symptom: in real build 48724020795 Stormbearer's cape showed bare back plate under his collar, and his upper arm came 1 to 3 cm through its top corner when he walked or was hit.
+- Cause: the strip above the first chain joints is held to the chest; cloth settings move it by 0.6 cm at most. Its edge was level with the armpits and lay tight on the back.
+- Fix: wear_fix.mjs --cape-up 1.575,0.07 --cape-corner 0.035; 0 cm through in eight of the nine clips rechecked. GaleBash still has the left elbow 5 cm through at 4/20: that needs the clip changed.
+- Prevention: run cape_poke.mjs over the hero's own clips before a cape goes to a build; look at the cape top from behind and above, not only from eye height.
+- Related: L324 on claude/hero-solids-1c4b62
+- Evidence: gear-physics/real-48724020795-faults.jpg in the shared notes; unity/Tools~/models/cape_poke.mjs (written as L326 on claude/hero-solids-1c4b62; carried to stage/art-3 as L339)
+
+## L340 - Added parts without normals turned the whole screen white in the real build, and every check stayed green
+- Status: solved
+- Systems: hero-models, tooling, qa
+- Symptom: run 48789698700 was green, but all 192 clip frames of Stormbearer are a white glare; only his shield straps and cape roll show, in black.
+- Cause: wear_fix.mjs wrote the new parts' normals as fractions into an attribute stored as whole numbers (normalized int16), so 1,001 vertices got the normal (0, 0, 0). The shader normalizes that to not-a-number, and bloom spreads such a pixel over the picture. The offline renderers compute their own normals, so three reviews and every offline measure saw nothing.
+- Fix: the normals are scaled to the stored type, as the texture coordinates already were. Model rebuilt.
+- Prevention: HeroPipelineTests now fails when any vertex of any hero model has no normal (it failed on the broken model first: 1,025 found). A tool that appends vertices must write each attribute in its stored type. A green proof run is not a look: open the frames before calling a build good.
+- Second net: tools/shot-glare.mjs in the smoke check fails a hero clip frame with a mean brightness over 90 of 255 (broken frames 100 and up; about 830 good ones from three builds, 55 at most). It skips battle beats: a real ultimate's flash reaches 152, so a limit on every shot would fail good builds.
+- Related: L338, L324 on claude/hero-solids-1c4b62, L004, L307 on claude/hero-solids-1c4b62
+- Evidence: real build 48789698700, clip-stormbearer-*; unity/Tools~/models/wear_fix.mjs; unity/Tests~/HeroPipelineTests.cs ZeroNormals (written as L327 on claude/hero-solids-1c4b62; carried to stage/art-3 as L340)
+
+## L341 - A rebuilt hero was measured against the old model's cape line, and the line was right: his new cape was in his legs
+- Status: solved
+- Systems: hero-models, rig-runtime, tooling
+- Symptom: build 49141405498 (8a1c0089) stopped at the checks job: cape_legs.mjs --check put Stormbearer at 1038 vertex-frames and 6.9 cm against main's line of 47 and 2 cm (Hit_Chest 6.9, Defeat_Slump 6.3, Hit_Kneel 4.8). The line came from main's older model; the lane's rebuilt Stormbearer had never been run through cape_legs.
+- Cause: the rebuild's cape hangs to mid-calf (hem 0.29 m above the floor; main's model has a short cape). Logging the vertices inside the legs showed every one in the bottom 15 cm of the cape (rest height 0.29-0.44 m). From behind, in Hit_Kneel his kneeling foot came out through the hem, a real fault, not a different measure. Setting a new line would have accepted it.
+- Fix: the hem was raised 16 cm, to just below the knee, by cape_hem.py: cape vertices (more than half on sb_2x chains) below 1.0 m are squeezed upward (factor 0.77), and only POSITION changes, so weights, UVs and the hem stripe stay. Result: 4 vertex-frames at 1.1 cm, under main's line. A fresh reviewer passed it: proper cape, stripe intact, the feet below the hem in the kneels, no regression. Spring settings could not fix it. Leg capsules (ThighR/CalfR up to 0.14/0.11), FootR 0.08-0.12 and MaxAngle 30-45 left 620-1190 vertex-frames at 6-10 cm, because the colliders push the chain joints (15 cm apart) and the hem lies between them.
+- Prevention: run node cape_legs.mjs --check before every push from a lane that rebuilds caped heroes; it is part of this lane's pre-push gates now. On an OVER, log which cape vertices go in, and at what rest height, before choosing between a fix and a new line. A new line is for frames that look clean, never for a foot through the cloth. When the bad vertices are all near the hem, shorten the cloth: collider radii only move joints.
+- Related: L254, L039, L259, L331 on claude/hero-solids-1c4b62
+- Evidence: unity/Tools~/blenderforge/cape_hem.py; unity/Tools~/blenderforge/build_stormbearer.sh (end); unity/Tools~/models/cape_legs.mjs; build 49141405498 checks log (written as L332 on claude/hero-solids-1c4b62; carried to stage/art-3 as L341)
+
+## L342 - A Blender round trip of the shared clip file moved Ult_Whirlwind's contact by 2 frames
+- Status: solved
+- Systems: animation, tooling, tests
+- Symptom: after adding 35 hero clips with a make_clips.py-style script (import ubc_anims.glb, add actions, export all), AnimStandardTests failed "Ult_Whirlwind table 0.360 measured 0.380 (-2.0 frames)"; the 59 old clips also came back named "<clip>_Armature" (Blender 4.2 importer, as L106).
+- Cause: re-exporting every clip resamples them; Whirlwind's hand reach has a flat plateau, so float noise moved its first reach maximum. Any round trip can shift a measured contact on a clip nobody meant to touch.
+- Fix: make_hero_clips.py exports only the new Sig_* clips; unity/Tools~/models/merge_clips.mjs copies them into the untouched ubc_anims.glb (gltf-transform, key values copied as they are), so the shared clips stay byte-exact; imported names lose "_Armature".
+- Prevention: add clips to the shared file by merging, never by re-exporting it; AnimStandardTests re-measures every table entry from the file (L118) and catches a moved contact.
+- Related: L118, L106
+- Evidence: branch claude/action-sets-916fd3; node clip_contacts.mjs ubc_anims.glb Ult_Whirlwind (0.360 again after the merge) (written as L236 on claude/ashmira-final; carried to stage/art-3 as L342)
+
+## L343 - The move gate checked each hero's own clips on every other body
+- Status: solved
+- Systems: animation, ci, tests
+- Symptom: proof run 47515188998 of action-set batch 1 failed SBMOVE with 23 BAD lines, all Sig_ clips on ysolde, corran, nyssa, gloam and the Titan (forearm through chest or head, up to 33 cm on the Titan); the same clips on their owner body (Ashmira's read 0.2-7 cm) were ok.
+- Cause: ShotsMode.MoveChecks runs every clip in the humanoid library on every migrated hero. That is right for shared clips, but a hero's own clip is authored for one body and only that hero plays it; a brute or the Titan can never fit a slim hero's sword draw. Nothing local runs this gate (it needs the real build), so 45 clips were added before it ran once.
+- Fix: MoveChecks skips a Sig_ clip unless the hero's own action set names it (ClipTour.Clips with the hero id); shared clips are still checked on every body. HeroActionTests pins the rule.
+- Prevention: when a gate loops over a shared list, ask what the new entries mean for every member of the loop; ask for a proof build after the first hero of a new kind of asset, not after six.
+- Related: L049, L128, L157
+- Evidence: run 47515188998 shots.log SBMOVE lines; Client/ShotsMode.cs MoveChecks; claude/action-sets-916fd3 (written as L239 on claude/ashmira-final; carried to stage/art-3 as L343)
+
+## L344 - Offline previews kept passing props that cross the face in the battle camera
+- Status: solved
+- Systems: animation, character-td, qa
+- Symptom: action-set batch 1 passed independent offline review (35/35, then 45/45) three times, yet each real build failed clips again: 3 of 45, then 13 of 45, then 8 of 13 reworked. Most fails were a blade, bell or staff passing in front of the face for a frame, or a both-arms-level frame between keys; some fixes made new ones (a 'bring the bell down in front' key held both arms level with the bell at her chin).
+- Cause: the offline sheets were small (200-260 px, four cameras, every 2nd or 3rd frame, flat light, rigid chains); the reviewer judged a picture that does not match the game's elevated 33-degree battle camera, and keys were written from intent ('in front of the chest') without measuring where the hand and prop end up. 3-D distance to the head does not predict the fails either (a failed bell was 0.42 m away): what counts is the picture.
+- Fix: unity/Tools~/models/face_clear.mjs poses each hero's own prop vertices (bound >= 90% to a hand) with the clip on the hero's skeleton and reports, per clip, the worst frame's share of prop vertices that the clip tour's front cameras see over the face disc. Hand positions are measured from the clip file before a build. Raises route up the side of the body instead of up the front.
+- Prevention: before asking for a build, run face_clear.mjs on every changed hero and look at each flagged frame (it also flags accepted cases, such as a staff held upright at the side, so it is a screen, not a gate); treat only the real build's clip tour, judged by reviewers with no history, as the verdict.
+- Related: L004, L008, L238 on claude/ashmira-final
+- Evidence: runs 47515188998, 47546367580, 47560783435; face_clear.mjs output before and after (claude/action-sets-916fd3) (written as L240 on claude/ashmira-final; carried to stage/art-3 as L344)
+
+## L345 - The face check never measured Ashmira's weapons and passed an arm over her face
+- Status: solved
+- Systems: animation, qa, tooling
+- Symptom: face_clear reported at most 7% for every Ashmira clip. Rendered, her arm hid up to 64% of her face for 8 frames of Ripen and 41% on Win's raise, and the seed-blade hid 76% in one frame of RisingCut, all from the clip tour's own front camera.
+- Cause: face_clear counts only vertices bound to hand_r / hand_l. Her two items have bones of their own (acc_form1, acc_form2). It also ignores forearms, and its result is a share of the prop, not of the face: 11% of a staff can be half a face.
+- Fix: face_cover.mjs renders the face with and without the arms and everything under them, and reports the share of the face that is hidden. The three clips were re-posed with the arm out to her side.
+- Prevention: use face_cover.mjs for every clip, with --hide for the item a form does not show. Classify a prop by its bone's ancestors, never by a name list, and check that the prop's vertex count is what you expect before believing a 0%.
+- Related: L344, L242 on claude/ashmira-final
+- Evidence: claude/action-sets-ashmira-joint, face_cover.mjs on the 59e6abd8 model (written as L243 on claude/ashmira-final; carried to stage/art-3 as L345)
+
+## L346 - Feet dipped through the floor between two good keys
+- Status: solved
+- Systems: animation, art-pipeline, tooling
+- Symptom: every key stood on the floor, yet Ashmira's Ripen put a foot 16 cm under it, Zephyrine's ThousandWinds 20 cm and Stormbearer's Tempest 12 cm, on every body the clips were tried on.
+- Cause: between two keys the hips move in a line while the thigh and calf turn on their own, so the foot follows neither. The stance solver only ran on the keys.
+- Fix: finish() in make_hero_clips.py checks every frame and bends a sunken leg back up to the floor (_plant), keeping the knee's plane and the foot's direction. 21 clips changed; contacts and spins did not.
+- Prevention: floor_check.mjs measures the deepest point under the floor per clip, on the hero's own mesh. Depth left on one hero only is that hero's rig: Stormbearer still tips 12 cm in his spin because his pelvis rests 16 degrees off the library's and RigExtras corrects it in world axes (D * q), so the correction does not turn with him.
+- Related: L246 on claude/ashmira-final, L345
+- Evidence: claude/action-sets-916fd3, floor_check.mjs (written as L247 on claude/ashmira-final; carried to stage/art-3 as L346)
+
+## L347 - A cape's swing limit kept it in the way of the leg in a hero's own moves
+- Status: solved
+- Systems: character-td, rig-runtime, animation
+- Symptom: build 48791632652, Ashmira seen from behind: her back leg came through the cape in RisingCut and Pyre. The shared clips were clean and every gate was green.
+- Cause: MaxAngle 12 stops the cloth 12 degrees from its rest, and a leg kicked far back needs more than that. Wider leg colliders alone left 14 cm. The setting was tuned on shared clips before her own moves existed.
+- Fix: MaxAngle 25 with CalfR and ThighR 0.20: 37.6 cm to 0 in Pyre, 26 cm to 0.5 in RisingCut, 0 in SeedBlade; idle and death unchanged. At 70 degrees the cape flipped over her back on the landing.
+- Prevention: when a hero gets new moves, run `cape_sim.mjs HERO --clips <her clips> --secs 1.4 --frames 15` again, then look at the drawn cloth: a zero count alone also passes a cape that flies up.
+- Related: L204, L344
+- Evidence: run 48791632652; SpringRigs ashmira:cape (written as L248 on claude/ashmira-final; carried to stage/art-3 as L347)
+
+## L348 - A cape passed in the simulator and failed in the build: the camera jumps, the game plays
+- Status: solved
+- Systems: character-td, rig-runtime, ci, tooling
+- Symptom: run 48807262274, Ashmira's leap from behind: her shin stood through the cape. cape_sim.mjs had said 0 cm for the same clip, cape and settings.
+- Cause: not the solver. The clip tour poses six moments of a clip and shoots two frames after each, so the body jumps 16% of the clip at once. A leg lands on the far side of cloth that never had time to move, and the cloth stays there: 38.8 cm through even 60 steps later. In a battle the same clip plays smoothly and the leg pushes the cape ahead of it (at most 0.5 cm at 60 fps, 1.6 cm at 20).
+- Fix: `cape_sim.mjs --tour 2` takes the camera's route and reproduces the build's faults frame for frame. The tour itself now plays a hand-picked hero's clip up to each shot at true speed (ClipTour.Approach) and lets the last clip's cloth settle first, which also removes faults carried into the next clip (Defeat_Slump frame 0 after Death01).
+- Prevention: a simulator and a build that disagree are two routes to the same pose; reproduce the other one's route before trusting either. Do not call the build's frame false before that: the kinematic cloth of crowded battles (`--kin`, over ChainKinds.BattleBudget or low quality) cannot be pushed by a leg and really shows 14-34 cm in the leap.
+- Related: L204, L347, L119
+- Evidence: run 48807262274; cape_sim.mjs --tour/--kin/--fps; TearCheckTests "cliptour" (written as L249 on claude/ashmira-final; carried to stage/art-3 as L348)
+
+## L349 - A hand with no finger weights cannot close: swap the hand with the form
+- Status: solved
+- Systems: character-td, art-pipeline, tooling
+- Symptom: Ashmira's sword hand stayed open round the seed-blade in every clip, and closing the finger bones changed nothing.
+- Cause: i3d_rig skins a whole generated hand to hand_r, and her modelled fingers end before the library's finger bones begin. One mesh hand also had to serve two items: an open palm for the pomegranate, a fist for the blade.
+- Fix: `form_hands.mjs`: the hand skin past the wrist exists twice, open on acc_form1 and closed by fist_wrap on acc_form2, the bones HeroForms already scales to zero for the hidden form. Both share one wrist ring, so there is no seam. 450 more triangles.
+- Prevention: before tuning a grip, count the vertices weighted to finger bones; 0 means geometry, not a pose. Measure the hand first: fist_wrap's defaults fit a larger one.
+- Related: L348
+- Evidence: form_hands.mjs, build_ashmira.sh (written as L250 on claude/ashmira-final; carried to stage/art-3 as L349)
+
+## L350 - A smooth part added to a flat-shaded hero switched off the smoothing of the whole hero
+- Status: solved
+- Systems: hero-models, build-pipeline
+- Symptom: "hero LOD1: none: ashmira" after her cape wrap was added; every offline picture looked right.
+- Cause: weld-hd.mjs smooths and welds a hero only when at least 90% of the triangles are flat-shaded. 2604 smooth triangles out of 25040 took her below that, so she would have shipped faceted, unwelded and without a LOD1.
+- Fix: shoulder_cape.mjs writes its triangles flat, one vertex per corner; the welder smooths them with the rest.
+- Prevention: parts added to an image-to-3D hero use the body's format. After adding one, check that prepare-models still names the hero in index_lod1.txt.
+- Related: L081, L085, L349
+- Evidence: shoulder_cape.mjs, weld-hd.mjs SOUP_SHARE, index_lod1.txt (written as L251 on claude/ashmira-final; carried to stage/art-3 as L350)
+
+## L351 - A hand 25 cm from the horns still read as through them: judge it from the camera, not in 3D
+- Status: solved
+- Systems: animation, character-td
+- Symptom: Ashmira's real-build review (run 48842621862) saw her pomegranate hand through her right horn in Grace, Flourish and Ripen, and her shin through the cape at the top of Heart of the Pyre. The arm-through-head count said 0 in all three, and the cape count said 0 in Pyre.
+- Cause: the hand never touched a horn (12-25 cm away). Raised beside her head, it lined up with a horn from the front shot camera, so a horn sat on her wrist in the picture. In Pyre the trailing leg reached back through the cape sheet, and cape_sim only looks from straight behind.
+- Fix: horn_view.mjs counts the hand drawn over or under a horn from the shot and battle cameras (Flourish 95% -> 0, Grace 77% -> 0, Ripen 90% -> 0 at the front shot). The pomegranate is now offered forward at shoulder height, as on her card. Pyre's leap tucks both knees, the arms go up in front of the horns (the blade had cut them: 83-173 triangles at t 0.32-0.44, now 0), and the measured contact stays at 0.72 s.
+- Prevention: a hand or prop raised near horns, a halo or a hood is judged in screen space from the cameras that shoot it; a 3D gap or a zero intersection count proves nothing. A leg that trails behind a caped hero goes through the cape: tuck it, or check it from the side.
+- Related: L348, L208
+- Evidence: horn_view.mjs, make_hero_clips.py (Sig_Ashmira_Grace, Flourish, Ripen, pyre_air), run 48842621862 (written as L252 on claude/ashmira-final; carried to stage/art-3 as L351)
+
+## L352 - The proof run's "hero" shot is always the starter; the checked hero's page is clip-<id>-detail
+- Status: solved
+- Systems: character-td
+- Symptom: Ashmira's review reported her hero page as Ysolde's, so her page went unchecked.
+- Cause: the proof tour shoots heroes[0] (the starter) as NN-hero.png. Each checked hero's own page is NN-clip-<id>-detail.png. The reviewer's brief named the wrong file.
+- Fix: none needed in the game. Her page was 07-clip-ashmira-detail.png.
+- Prevention: brief reviewers with clip-<id>-detail.png for the hero page, never NN-hero.png.
+- Related: L348
+- Evidence: ShotsMode.cs ProofTour and ClipCheckTour, run 48842621862 (written as L253 on claude/ashmira-final; carried to stage/art-3 as L352)

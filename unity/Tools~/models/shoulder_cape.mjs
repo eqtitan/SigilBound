@@ -100,7 +100,7 @@ for (const c of [Math.round(claspC), NC - Math.round(claspC)]) {
   for (let q = 0; q < 3; q++) for (let k = 0; k < S; k++) { const l = (k + 1) % S, A = id2[q], B = id2[q + 1]; if (B.length === 1) face(A[k], A[l], B[0], n); else { const o = sub(V.P[A[k] - nv], at); face(A[k], A[l], B[l], add(o, n, R)); face(A[k], B[l], B[k], add(o, n, R)); } }
 }
 // one vertex per corner with the face's normal, like the generated body: prepare-models.mjs (weld-hd.mjs) smooths and welds a hero only
-// while at least 90% of the triangles are flat; 2604 smooth ones took her under it, so she shipped faceted and without a LOD1 (L251)
+// while at least 90% of the triangles are flat; 2604 smooth ones took her under it, so she shipped faceted and without a LOD1 (L350)
 { const Q = { P: [], N: [], UV: [], J: [], W: [] };
   for (let t = 0; t < F.length; t += 3) { const f = [F[t], F[t + 1], F[t + 2]].map((i) => i - nv), n = norm(cross(sub(V.P[f[1]], V.P[f[0]]), sub(V.P[f[2]], V.P[f[0]]))); f.forEach((i, k) => { for (const q of ["P", "UV", "J", "W"]) Q[q].push(V[q][i]); Q.N.push(n); F[t + k] = nv + Q.P.length - 1; }); }
   Object.assign(V, Q); }

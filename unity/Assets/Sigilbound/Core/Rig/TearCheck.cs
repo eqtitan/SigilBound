@@ -258,7 +258,7 @@ namespace Sigilbound.Core
     public static class ClipTour
     {
         // A proof plays a clip up to each shot at its own speed, as a battle does, instead of jumping from pose to pose: after a
-        // jump a trailing leg stands on the far side of a cape that never had time to move (Ashmira's leap, run 48807262274; lesson L249 on claude/ashmira-final, not yet in the brain).
+        // jump a trailing leg stands on the far side of a cape that never had time to move (Ashmira's leap, run 48807262274; lesson L348).
         // The clip positions (0..1) to pose on the way from `from` to `to`, one per frame at `fps`; `to` itself is the last one.
         public static List<float> Approach(float from, float to, float seconds, int fps)
         {
