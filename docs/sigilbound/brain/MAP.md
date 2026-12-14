@@ -266,7 +266,7 @@ graph LR
   L251 --> L253[L253 lying wings flat offline, gone in the game]
   L253 --> L318[L318 floor rule folds a wing fan edge-on; LayFlat lays it level whole]
   L318 --> L319[L319 offline death timing 1.05 s vs game 1.9 s: lay at once in death clips; check timed rules at game timing]
-  L319 --> L320[L320 fin and sail are the clip pose; crumple needs arm colliders, not a swing limit]
+  L319 --> L320[L320 crumple: segment collision, not a swing limit; sail: Death01 as her defeat; fin is the fan edge-on]
   L250 --> L254[L254 capes inside the legs in the kneel: two reviews missed it]
   L254 --> L255[L255 leg padding cannot fix a cape across a lunging leg: model fix]
   L115 --> L258[L258 curated probe hid a 0% chapter 1 for the real start]

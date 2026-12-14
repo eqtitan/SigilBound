@@ -29,7 +29,7 @@ namespace Sigilbound.Core
         };
         // Per-hero clip overrides (character TD pilot 2026-11-28): where a hero's gown, robe or prop can't follow a shared
         // clip on every frame, that hero plays a gentler one. Run replaces the move clip (alias "Run"/"Run_Back").
-        public sealed class ClipOverride { public string Idle, Run, Roll; public string[] BigHit, Strike, Fidget; }
+        public sealed class ClipOverride { public string Idle, Run, Roll, Defeat; public string[] BigHit, Strike, Fidget; }
         public static readonly Dictionary<string, ClipOverride> HdOverrides = new Dictionary<string, ClipOverride>
         {
             // full gown: the jog's knees and the kneel's trailing leg cut through the skirt; a formal walk and a head hit stay inside it
@@ -55,6 +55,9 @@ namespace Sigilbound.Core
             ["hask"] = new ClipOverride { Strike = new[] { "Sword_Attack" } },
             // big scythe: the crouching idle laid its blade on the ground by her feet (in-house report build 190)
             ["nell"] = new ClipOverride { Idle = "Idle_Loop" },
+            // open fan wings: face down at the end of Defeat_Slump one half-fan stood up off her back like a sail (the halves form a V,
+            // so laying the fan level leaves one half raised); on her back in Death01 the fan lies flat (L318, L319, L320)
+            ["ysabeau"] = new ClipOverride { Defeat = "Death01" },
             // the dodge: his fused old cape is his only surface on the back and hip, and the Roll's curled spine fans it out
             // as dark plates (L307; five mesh routes rejected). A crouch-and-spring keeps his spine upright (owner decision
             // 2026-12-13: swap the roll now, remodel his back later).
@@ -121,6 +124,7 @@ namespace Sigilbound.Core
                 if (ov.BigHit != null) st.BigHit = ov.BigHit;
                 if (ov.Strike != null) st.Strike = ov.Strike;
                 if (ov.Fidget != null) st.Fidget = ov.Fidget;
+                if (ov.Defeat != null) { st.Defeat = ov.Defeat; st.DefeatSpeed = 1f; }
             }
             return st;
         }
