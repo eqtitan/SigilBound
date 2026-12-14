@@ -3270,3 +3270,18 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: trial an engine feature on the cheapest asset that could pass, not the shipping mesh: a coarse one-sided proxy (about 250 points for a cape), short limits. List everything only a real build can show, and fold as many fixes as possible into the first build. Compare against what ships today in the same build, so one run settles the choice.
 - Related: L318, L319, L004
 - Evidence: docs/sigilbound/standards/CAPE_STANDARD.md section 10; CI run 49302209923; claude/cape-cloth-test eee535e8
+
+## L321 - Leofric's cape lay flat in the offline sim but stood up as a panel in the game when he died on his back
+- Status: open
+- Systems: character-td, tests
+- Symptom: claude/leofric-cape 391c3919, real build 49351232358, against main run 49321802771. The fresh blind reviewer said "no".
+  - **Colour: PASS.** The AO patch under the new UVs was 22/255, lifted to 175 (L353 on claude/leofric-cape); slate albedo.
+  - **Hem in the thrusts: PARTLY.** No ribbons with flutter off and MaxAngle 24, but a thin twisted strip (cape tour attack-0..2).
+  - **Down: FAIL.** Seen in the motion tour `gear-leofric-death-1`, `gear-leofric-death-2` and `gear-leofric-death-2-top`, and the cape tour `cape-leofric-death-*`. He lies on his back and the cape sticks out beside him as a stiff raised panel. Main's old cape lies flat.
+  - **The gap:** gear_sim and cape_measure show the same clip lying flat (Death01 stand 0, gap 5.6 cm), so no offline tuning could see it.
+  - Sheet: side-session notes `gear-system/leofric-cape-fixed2-before-after.png`.
+- Cause: not found. The offline sim does not reproduce the game's lying pose for this cape (the L004 class: an offline preview is not the build). Candidates: the gear tour's clip order and travel before the death, the ground clamp lift, and the solver's lying stepping in the game against the sim.
+- Fix: none yet. Leofric is deferred to the after-Dec-18 rollout (lead, 2026-12-14). CAPE_STANDARD 7 step 0: make the sim reproduce that frame before tuning any cape.
+- Prevention: before tuning a cape's lying behaviour offline, check that the sim reproduces the last real build's lying frame for that hero. A blind comparison of sim and build frames is part of the check.
+- Related: L004, L319, L320
+- Evidence: CI run 49351232358 (motion-tour artifact); claude/leofric-cape 391c3919; docs/sigilbound/standards/CAPE_STANDARD.md section 7

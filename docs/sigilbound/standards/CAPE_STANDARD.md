@@ -150,9 +150,15 @@ The package is Godot (SpringBoneSimulator3D plus a controller script). These are
 
 The spring sheet cape (`cape_sheet.py`, section 3), proven on Leofric, goes to every caped hero in batches.
 
-**First: Leofric alone.** His sheet cape ships as an art change with a real-build before/after against main for the owner's GO.
-His settings are the template:
-`Stiffness 2.4, StiffnessTip 0.8, Inflate 0.09, MaxPull 3, Flutter 0.6`, plus the section 4 cape opt-ins (Hang, Sheet, Segments, Under).
+**Step 0 (before tuning any cape): make the offline sim reproduce the game's lying pose (L321).**
+- The problem: in real build 49351232358 (claude/leofric-cape 391c3919) Leofric's cape stands up beside him as a stiff panel when he dies on his back (motion tour `gear-leofric-death-1`, `-death-2`, `-death-2-top`). gear_sim and cape_measure show it lying flat in the same clip, with stand 0.
+- The task: find what the game does that the sim doesn't (the gear tour's clip order and travel, the ground clamp, the lying stepping), until `gear_sim` renders that frame as the build does. Only then tune.
+- The check: a blind reviewer compares the sim frame and the build frame side by side.
+
+**Then Leofric** (the owner chose "Fix all 3, then ship", 2026-12-14; deferred to the rollout by the lead the same day).
+- Branch claude/leofric-cape (from main) holds the narrow port of the cape solver plus his cape. It is not merged; Ysabeau's wing branch needs its solver.
+- His settings there: `Stiffness 2.4, StiffnessTip 0.8, Inflate 0.09, MaxPull 3, MaxAngle 24, GravityLie 0.55, Flutter 0`, plus Hang, Sheet, Segments and Under.
+- Colour passes (AO patch 175, slate albedo 56,84,104). Still to fix, after step 0: the hem in the thrusts (a thin twisted strip) and the panel beside him when he dies.
 
 **Per hero:**
 1. Cut the sheet with `cape_sheet.py` (Blender; needs a numpy-capable Python): folds as at 6f091d85, flare 0.6, collar line at Mount_Cape_Clasp_Center, standoff 2.5 cm.
