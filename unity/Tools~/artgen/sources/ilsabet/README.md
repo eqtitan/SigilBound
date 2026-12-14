@@ -9,9 +9,16 @@ Card: `portrait_ilsabet.jpg`. The card wins over the older text in NEW_HEROES.md
 - All seven Sig_Ilsabet_ clips: right hand, chain on the little-finger side (along -blade), aimed by the clip; the chain and ball now hang on 4 spring bones (L261).
 - Wrist joint to the far side of the ball: 0.68 m, never over 0.75 m. Lowest clearance is CometLash, 8 cm at the slam (Starfall 12, MeteorRing 14, others 29-30).
 - Short free end on the handle: her left hand comes close in the CometLash and Starfall slams.
-- Grip flipped (2026-12-14, owner on art 3 build 49209217255: "held upside down"): `py blenderforge/flail_grip.py IN OUT --shift 0.14`
-  slides the flail and its chain bones 14 cm along the handle, so the fist holds the chain end (as on her card) and the long haft
-  stands out of the thumb side. The far haft keeps 1.4 cm or more from her body in all 16 of her clips (it was 0.5 cm on the old side).
+- WIP, parked until after 2026-12-18 (lead): the re-seat below is in her model, but her 7 Sig_ clips still swing the ball into her body; the plan and the measured frames are in L357. The What's New line for the grip waits for that pass.
+- Grip as on her card (2026-12-14, owner on art 3: "held upside down", then on the first fix: "The bat is used to swing the
+  chained ball"): `py blenderforge/flail_grip.py IN OUT --turn --angle 145 --lift 30` turns the flail and its chain bones about the
+  vertical through the fist, so the fist holds the pommel end, the handle stands out of the thumb side angled forward, and
+  the chain hangs from the handle's far tip (the handle is the lever). 180 put the ball against her hip in Idle; 145 hangs it
+  clear; the 30 degree lift shows the handle from the front (level, it pointed at the battle camera). The far haft keeps
+  4.2 cm or more from her body in all 16 clips checked. The chain now collides with head, neck, torso, hips, legs and floor
+  (SpringRigs ilsabet:chain Mask 719; the chain default was hips, thighs and floor only, so the ball went through her face).
+  Chain 0.29 m, handle 0.30 m: not longer than the handle (owner's flail guide).
+  The first try (`--shift 0.14`, fist on the chain end) was rejected.
   Her plate keeps its approved black under the hero lighting upgrade: HeroModels.DarkLiftOf["ilsabet"] = 0 and MidLiftOf["ilsabet"] = 0 (no battle midtone lift; that lift was most of the grey) (L357).
 - Re-measure on the new rig, and check the shared clips too (walk, run, hits, Death01, Defeat_Slump): the flail was never measured there.
 
