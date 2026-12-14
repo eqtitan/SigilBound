@@ -3432,3 +3432,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: before cutting cloth off an image-to-3D hero, slice the parts it touches (tail, wrists, legs) and check that each is closed without the cloth. Centre new limb geometry on the limb mesh, not the bone. Give new cloth its own tile; copying neighbour texels carries trim. Measure tear_check by part (pose with tour_poses.mjs, edge ratio over 3x) before reading its total. Rewrite only the hero's own line in tear_baseline.txt by hand: --write-baseline also moves other heroes' comments.
 - Related: L333, L039, L008, L035
 - Evidence: unity/Tools~/blenderforge/build_talvo.sh, talvo_coat.py, talvo_skirt.py, talvo_sabre.py, talvo_tail.py, gold_trim.py, glb_io.py set_geometry; docs/sigilbound/art/tear_baseline.txt talvo line; unity/Assets/Resources/TwoSided.txt
+
+## L335 - A two-sided patch built on one set of vertices blew the screen white once the game rebuilt its normals
+- Status: solved
+- Systems: hero-models, tooling, qa
+- Symptom: Morwenna's real build 49185980444 failed the motion tour: 2 of 173 clip frames blown out (worst 147), both her Spell_Simple_Idle_Loop f0 "-renormal" shots (front and back). Her plain shots were fine.
+- Cause: morw_vfill.py made its fan two-sided by laying both windings on the same 7 vertices. Their stored normals were fine, but the -renormal shot rebuilds normals from the triangles (L313), the two windings cancelled to (0,0,0), and bloom spread the not-a-number pixel (L327).
+- Fix: the fan gets two vertex sets, front and back, each wound one way with its own normal (back = negated). Rebuilt normals: 7 zero -> 0 on her mesh; stored normals of the front set unchanged.
+- Prevention: a two-sided piece is two vertex sets, never one set under both windings. Check a tool that appends faces by rebuilding normals offline (sum of face normals per vertex; none near zero), not only the stored ones. Open: 39 committed heroes have some vertices whose rebuilt normal is near zero (scan in the Evidence); none blew out so far, but a roster test needs a look at those first.
+- Related: L327, L313, L330
+- Evidence: real build 49185980444 (1106/1192 clip-morwenna-*-Spell_Simple_Idle_Loop-0-renormal); unity/Tools~/blenderforge/morw_vfill.py

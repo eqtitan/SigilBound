@@ -47,16 +47,24 @@ ctr = V[rim].mean(0); nv = len(V); k = len(rim)
 # the fan gets its own copies of the rim vertices (same position, weights and normal) so it takes one paint: the cuff's
 # (the rim vertex furthest from the feathers, leftmost in the shot); sharing the rim's UVs dragged feather texels in
 pale = UV[palev]
-Vn = np.r_[V, ctr[None], V[rim]]; UVn = np.r_[UV, np.repeat(pale[None], k + 1, 0)]
 w = np.zeros(len(h.jnames))
 for v in rim:
     for q in range(4): w[int(Jn[v, q])] += W[v, q]
 top = np.argsort(-w)[:4]; ww = w[top] / w[top].sum()
-Jn2 = np.r_[Jn, top[None].astype(Jn.dtype), Jn[rim]]; W2 = np.r_[W, ww[None].astype(W.dtype), W[rim]]
-nrm = N[rim].mean(0); nrm /= np.linalg.norm(nrm); N2 = np.r_[N, nrm[None], N[rim]]
+nrm = N[rim].mean(0); nrm /= np.linalg.norm(nrm)
+# two-sided by two vertex sets, front and back, each with its own normal: one set under both windings had its rebuilt
+# normal cancel to zero (the game's -renormal shot rebuilds normals from the triangles), and bloom blew the spot out
+# white (real build 49185980444, L327)
+fc = np.cross(V[rim[0]] - ctr, V[rim[1]] - ctr); flip = (fc @ nrm) < 0
+blkV = np.r_[ctr[None], V[rim]]; blkJ = np.r_[top[None].astype(Jn.dtype), Jn[rim]]; blkW = np.r_[ww[None].astype(W.dtype), W[rim]]
+blkN = np.r_[nrm[None], N[rim]]
+Vn = np.r_[V, blkV, blkV]; UVn = np.r_[UV, np.repeat(pale[None], 2 * (k + 1), 0)]
+Jn2 = np.r_[Jn, blkJ, blkJ]; W2 = np.r_[W, blkW, blkW]; N2 = np.r_[N, blkN, -blkN]
 tri = []
-ids = nv + 1 + np.arange(k)
-for a, bb in zip(ids, np.roll(ids, -1)):
-    tri += [[nv, a, bb], [nv, bb, a]]   # both windings: Morwenna is one-sided
+for base, back in ((nv, False), (nv + k + 1, True)):
+    ids = base + 1 + np.arange(k)
+    for a, bb in zip(ids, np.roll(ids, -1)):
+        t = [base, a, bb] if (flip == back) else [base, bb, a]   # front faces wind with nrm, back faces against it
+        tri.append(t)
 F2 = np.r_[F, np.array(tri, F.dtype)]
-nb = G.set_geometry(j, b, Vn, N2, UVn, Jn2, W2, F2); G.save(out, j, nb); print('added', len(tri), 'triangles,', k + 1, 'vertices')
+nb = G.set_geometry(j, b, Vn, N2, UVn, Jn2, W2, F2); G.save(out, j, nb); print("added", len(tri), "triangles,", 2 * (k + 1), "vertices")
