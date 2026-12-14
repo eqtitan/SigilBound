@@ -387,11 +387,15 @@ static class SpringTests
                         if (clip.Name == "Roll") { check(change > 0.2f && rollEnd == 0f, $"spring: {hero.Name}'s tail hangs over the body in the dodge and ends it as before (changed by up to {change * 100:0} cm)"); continue; }
                         // measured from the tail's own root, for every hero (owner 2026-12-13, L310): a bulky hero's pelvis sits high face down
                         // (Vorgrim's tail root 63 cm), so a fixed height failed a tail that only goes down. On the floor = no joint more than
-                        // 5 cm above the root, the tip under 20 cm, and lying gravity lowers the highest joint by more than 20 cm against it off.
+                        // 5 cm above the root and the tip under 20 cm, for the game's solver and the Low-quality kinematic one. Lying gravity must
+                        // lower the highest joint, and with lying gravity off the tail must stand more than 5 cm above its root - the fault it fixes
+                        // (the tail standing up as a periscope). That replaced a "drops by more than 20 cm" margin, a stand-in that a tail curled
+                        // lower at rest missed by rounding while lying flat (Vorgrim's half-curl tail, 2026-12-13: 65 -> 45 cm; lead's call, L318).
                         float Tip(SpringSolver s) => s.Tail(s.Joints - 1).Y; float Top(SpringSolver s) => Enumerable.Range(0, s.Joints).Max(i => s.Tail(i).Y);
                         float Arch(SpringSolver s) => Top(s) - s.Head(0).Y;
-                        check(Top(off) - Top(on) > 0.2f && Arch(on) < 0.05f && Tip(on) < 0.2f && Arch(low) < 0.05f && Tip(low) < 0.2f,
-                              $"spring: {hero.Name} lies face down with the tail on the floor (highest joint {Top(off) * 100:0} -> {Top(on) * 100:0} cm, {Arch(on) * 100:0} cm above its root at {on.Head(0).Y * 100:0} cm; tip {Tip(off) * 100:0} -> {Tip(on) * 100:0} cm; Low quality {Arch(low) * 100:0} cm above the root, tip {Tip(low) * 100:0} cm)");
+                        bool OnFloor(SpringSolver s) => Arch(s) < 0.05f && Tip(s) < 0.2f;
+                        check(OnFloor(on) && OnFloor(low) && Top(off) > Top(on) && Arch(off) >= 0.05f,
+                              $"spring: {hero.Name} lies face down with the tail on the floor (highest joint {Top(off) * 100:0} -> {Top(on) * 100:0} cm, {Arch(on) * 100:0} cm above its root at {on.Head(0).Y * 100:0} cm; tip {Tip(off) * 100:0} -> {Tip(on) * 100:0} cm; Low quality {Arch(low) * 100:0} cm above the root, tip {Tip(low) * 100:0} cm; without lying gravity {Arch(off) * 100:0} cm above the root: {(Arch(off) < 0.05f ? "not standing, the check cannot tell" : "standing, caught")})");
                     }
                 }
             }

@@ -3234,3 +3234,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: look at a high-detail generation's eyes from 25 degrees above before rigging; patch sculpted features on the hi mesh, never on the game mesh. Keep the hi mesh out of the repo (it is 20 MB) but commit the T-pose bake source. Read the card's signature prop (Aveline's threads) as a blocker item, not decoration.
 - Related: L071, L018, L187, L039, L008
 - Evidence: unity/Tools~/artgen/sources/aveline/v3/README.md; blenderforge/eye_patch_hi.py, hi_bake_source.py, parts_aveline.py; offline tear area 1989 -> 37, sunk 58 -> 19
+
+## L318 - A test margin that stands in for the requirement fails a correct result; check the requirement and prove the check still fails on the fault
+- Status: solved
+- Systems: SpringTests (lying gravity), SpringRigs (vorgrim:tail), accessory_attach --tail-side
+- Symptom: (2026-12-13, claude/hero-solids-vorgrim-curl) Vorgrim's tail got half its sideways curl and softer springs (stiffness 2.6, drag 0.45) to remove stiff frames. Face down it lay flat, 2 cm above its root with the tip at 3 cm. SpringTests still failed.
+- Cause: SpringTests asked that lying gravity lower the highest joint by MORE than 20 cm, and the curled tail sat lower even without it, so the drop was 65 -> 45 cm, exactly 20. Stiffness 3.0 and lying gravity 4 did not move it.
+- Fix: the lead refused to relax the margin. The test now checks the requirement itself: on the floor means no joint more than 5 cm above the root and the tip under 20 cm, for the game's solver and the Low-quality one. Lying gravity must still lower the highest joint (a positive drop). And with lying gravity off the tail must stand more than 5 cm above its root, the original periscope fault: Vorgrim 22 cm and Talvo 60 cm, both "standing, caught". A fresh reviewer graded it STRICT ENOUGH and suggested testing the arch, not the whole floor rule, for the off case.
+- Prevention: when a check fails on a result that looks right, find what the margin stands in for and test that directly, with a built-in negative case showing the check still catches the fault. Never just move the number.
+- Related: L310, L314
+- Evidence: SpringTests "lies face down with the tail on the floor" lines; reviewer crops $S/vR/cu vs c4
