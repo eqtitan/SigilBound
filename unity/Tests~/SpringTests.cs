@@ -218,6 +218,160 @@ static class SpringTests
             check(mid.GravityFactor > 0.5f && mid.GravityFactor < 1f, $"spring: upright-only gravity eases out over several steps when the hero drops (one step after: {mid.GravityFactor:0.00})");
         }
 
+        // 6f. some gravity back for a lying hero (SpringRig.GravityLie): GravityLieShare at or below it, none in the kneel above its fade, off at 0
+        {
+            float Gf(float rootY, float lie)
+            {
+                var s5 = Rig(1, new SpringRig { Stiffness = 1.5f, Drag = 0.5f, Gravity = 2f, JointRadius = 0.02f, GravityFrom = 0.98f, GravityFull = 1.08f, GravityLie = lie });
+                var ar = new[] { SQuat.Identity }; var ap = new[] { new SVec(0, rootY, 0) };
+                for (int f5 = 0; f5 < 90; f5++) s5.Update(1 / 60f, ar, ap, new SCapsule[0], 0, false);
+                return s5.GravityFactor;
+            }
+            check(Math.Abs(Gf(0.4f, 0.65f) - SpringRig.GravityLieShare) < 1e-3f && Gf(0.85f, 0.65f) < 1e-3f && Gf(1.2f, 0.65f) > 0.999f, "spring: GravityLie brings gravity back while the hero lies, not in a kneel, and leaves standing alone");
+            float Hang(float lie)
+            {   // a chain held out level while its root falls 0.7 m in 14 steps: how far its tip is above the root at the end of the fall
+                var s7 = Rig(1, new SpringRig { Stiffness = 1.5f, Drag = 0.65f, Gravity = 2f, JointRadius = 0.02f, GravityFrom = 0.8f, GravityFull = 0.95f, GravityLie = lie });
+                var ar = new[] { new SQuat(0.7071068f, 0, 0, 0.7071068f) }; var ap = new[] { new SVec(0, 0.78f, 0) };
+                for (int f7 = 0; f7 < 60; f7++) s7.Update(1 / 60f, ar, ap, new SCapsule[0], 0, false);
+                for (int f7 = 1; f7 <= 14; f7++) { ap[0] = new SVec(0, 0.78f - 0.05f * f7, 0); s7.Update(1 / 60f, ar, ap, new SCapsule[0], 0, false); }
+                return s7.Tail(s7.Joints - 1).Y - ap[0].Y;
+            }
+            check(Hang(0.5f) < Hang(0f) - 0.05f, $"spring: with GravityLie the cloth comes down with a falling hero (tip {Hang(0.5f):0.00} m above the root, {Hang(0f):0.00} without)");
+            check(Gf(0.4f, 0f) < 1e-3f, "spring: without GravityLie upright-only gravity stays off while the hero lies (as before)");
+        }
+
+        // 6h. spin carry (SpringRig.SpinCarry): a chain behind a body that turns 30 degrees a step stays behind it; 0 = it is left standing
+        {
+            float Lag(float carry)
+            {   // the angle between the chain's level direction and its rest direction after six fast steps
+                var s8 = Rig(1, new SpringRig { Stiffness = 1.5f, Drag = 0.65f, JointRadius = 0.02f, SpinCarry = carry });
+                var tilt = new SQuat(0.7071068f, 0, 0, 0.7071068f); var ap = new[] { new SVec(0, 0, 0) }; SQuat Yaw(int n) { double h = n * Math.PI / 12; return new SQuat(0, (float)Math.Sin(h), 0, (float)Math.Cos(h)); }
+                for (int f8 = 0; f8 < 30; f8++) s8.Update(1 / 60f, new[] { tilt }, ap, new SCapsule[0], 0, false);
+                var rest = s8.Tail(s8.Joints - 1);
+                for (int f8 = 1; f8 <= 6; f8++) s8.Update(1 / 60f, new[] { (Yaw(f8) * tilt).Normalized }, ap, new SCapsule[0], 0, false);
+                var want = Yaw(6).Rotate(rest); var got = s8.Tail(s8.Joints - 1); double a = Math.Atan2(want.X, want.Z), b = Math.Atan2(got.X, got.Z), e = Math.Abs(a - b); return (float)(Math.Min(e, 2 * Math.PI - e) * 180 / Math.PI);
+            }
+            float off = Lag(0f), on = Lag(0.7f);
+            check(on < off * 0.6f && Lag(1f) < 15f, $"spring: SpinCarry takes the cloth along in a fast turn (lag {off:0} degrees without, {on:0} at 0.7)");
+        }
+
+        // 6g. floor friction (SpringRig.FloorGrip): a chain whose root stops above the floor comes to rest; at 0 it still slides
+        {
+            float Slide(float grip)
+            {
+                var s6 = Rig(1, new SpringRig { Stiffness = 0f, Drag = 0.02f, Gravity = 3f, JointRadius = 0.02f, FloorGrip = grip });
+                var ar = new[] { SQuat.Identity }; var ap = new[] { new SVec(0, 0.1f, 0) };
+                var floor = new[] { new SCapsule { A = new SVec(0, -ChainKinds.GroundR, 0), B = new SVec(0, -ChainKinds.GroundR, 0), R = ChainKinds.GroundR } };
+                for (int f6 = 0; f6 < 60; f6++) { if (f6 < 20) ap[0] = new SVec(f6 * 0.02f, 0.1f, 0); s6.Update(1 / 60f, ar, ap, floor, 1, false); }
+                var a6 = s6.Tail(s6.Joints - 1); for (int f6 = 0; f6 < 10; f6++) s6.Update(1 / 60f, ar, ap, floor, 1, false);
+                return (s6.Tail(s6.Joints - 1) - a6).Length;
+            }
+            float free = Slide(0f), held = Slide(0.8f);
+            check(held < 2e-3f && held < free * 0.25f, $"spring: FloorGrip brings a chain on the floor to rest (moves {held * 100:0.00} cm in 10 steps, {free * 100:0.00} without)");
+        }
+
+        // 6j. a gown that holds the legs (SpringRig.HoldThighR / HoldCalfR): after a stride that takes a leg out between two chains, the
+        //     chains on that side stay further out than the leg; without it the leg is left outside
+        {
+            (bool inside, bool back) Stride(bool hold)
+            {
+                var par = new List<int>(); var anc = new List<int>(); var lp = new List<SVec>(); var lr = new List<SQuat>(); var ax = new List<SVec>();
+                for (int c = 0; c < 8; c++) { double a = c * Math.PI / 4; for (int s = 0; s < 3; s++) { par.Add(s == 0 ? -1 : par.Count - 1); anc.Add(s == 0 ? 0 : -1); lp.Add(s == 0 ? new SVec((float)Math.Sin(a) * 0.14f, 0, (float)Math.Cos(a) * 0.14f) : new SVec(0, -0.3f, 0)); lr.Add(SQuat.Identity); ax.Add(new SVec(0, -0.3f, 0)); } }
+                var sv = new SpringSolver(par.ToArray(), anc.ToArray(), lp.ToArray(), lr.ToArray(), ax.ToArray(), new SpringRig { Stiffness = 2.6f, Drag = 0.6f, Gravity = 0.1f, JointRadius = 0.025f, MaxAngle = 28f, HoldThighR = hold ? 0.085f : 0f, HoldCalfR = hold ? 0.065f : 0f });
+                var ar = new[] { SQuat.Identity }; var hip = new SVec(0, 1, 0); var ap = new[] { hip }; var caps = new SCapsule[2]; bool inside = true;
+                bool Held(SVec knee, SVec ankle)
+                {   // the front chains' tails at the knee's and ankle's height are in front of them
+                    bool ok = true; foreach (int c in new[] { 7, 0, 1 }) { var n = new SVec((float)Math.Sin(c * Math.PI / 4), 0, (float)Math.Cos(c * Math.PI / 4)); for (int s = 1; s < 3; s++) { var t = sv.Tail(c * 3 + s); var q = Math.Abs(t.Y - knee.Y) < Math.Abs(t.Y - ankle.Y) ? knee : ankle; if (Math.Abs(t.Y - q.Y) < 0.08f) ok &= SVec.Dot(t - q, n) > 0.05f; } }
+                    return ok;
+                }
+                SVec kL = default, aL = default;
+                for (int f = 0; f < 240; f++)
+                {
+                    double ph = f < 180 ? Math.Sin(f * 0.14) : 0; SVec Knee(double p, float x) => new SVec(x, 1f - 0.45f * (float)Math.Cos(p), 0.45f * (float)Math.Sin(p));
+                    SVec hl = new SVec(0.09f, 1, 0), hr = new SVec(-0.09f, 1, 0); kL = Knee(ph * 0.9, 0.09f); var kR = Knee(-ph * 0.9, -0.09f); aL = kL + new SVec(0, -0.42f, 0.05f * (float)ph); var aR = kR + new SVec(0, -0.42f, -0.05f * (float)ph);
+                    caps[0] = new SCapsule { A = hl, B = kL, R = 0.05f }; caps[1] = new SCapsule { A = hr, B = kR, R = 0.05f };
+                    if (hold) sv.SetLegs(hip, hl, kL, aL, hr, kR, aR);
+                    sv.Update(1 / 60f, ar, ap, caps, 2, false); if (f > 20 && f < 180) inside &= Held(kL, aL);
+                }
+                return (inside, Held(kL, aL));
+            }
+            // and when she drops to her knees the gown pools on the floor: no joint under it, none folded back up inside out
+            (float low, float fold, float stir) Kneel()
+            {
+                var par = new List<int>(); var anc = new List<int>(); var lp = new List<SVec>(); var lr = new List<SQuat>(); var ax = new List<SVec>();
+                for (int c = 0; c < 8; c++) { double a = c * Math.PI / 4; for (int s = 0; s < 3; s++) { par.Add(s == 0 ? -1 : par.Count - 1); anc.Add(s == 0 ? 0 : -1); lp.Add(s == 0 ? new SVec((float)Math.Sin(a) * 0.14f, 0, (float)Math.Cos(a) * 0.14f) : new SVec(0, -0.3f, 0)); lr.Add(SQuat.Identity); ax.Add(new SVec(0, -0.3f, 0)); } }
+                var sv = new SpringSolver(par.ToArray(), anc.ToArray(), lp.ToArray(), lr.ToArray(), ax.ToArray(), new SpringRig { Stiffness = 2.6f, Drag = 0.6f, Gravity = 1f, JointRadius = 0.025f, MaxAngle = 50f, HoldThighR = 0.1f, HoldCalfR = 0.11f });
+                var ar = new[] { SQuat.Identity }; var caps = new[] { ChainKinds.Ground() }; float low = 9f, fold = 1f, stir = 0f; var last = new SVec[24];
+                for (int f = 0; f < 120; f++)
+                {
+                    float y = 1f - 0.5f * Math.Min(1f, f / 20f), k = Math.Min(1f, f / 20f); var hip = new SVec(0, y, 0);
+                    SVec K(float x) => new SVec(x, y - 0.45f + 0.02f * k, 0.1f * k); SVec A(float x) => new SVec(x, Math.Max(0.08f, y - 0.9f), -0.3f * k);
+                    sv.SetLegs(hip, new SVec(0.09f, y, 0), K(0.09f), A(0.09f), new SVec(-0.09f, y, 0), K(-0.09f), A(-0.09f));
+                    sv.Update(1 / 60f, ar, new[] { hip }, caps, 1, false);
+                    for (int j = 0; j < 24; j++) { var t = sv.Tail(j); if (f > 90) stir = Math.Max(stir, (t - last[j]).Length); last[j] = t; }
+                    if (f < 5) continue;
+                    for (int c = 0; c < 8; c++) { var t0 = sv.Tail(c * 3); var t1 = sv.Tail(c * 3 + 1); var t2 = sv.Tail(c * 3 + 2); low = Math.Min(low, Math.Min(t1.Y, t2.Y)); fold = Math.Min(fold, SVec.Dot((t1 - t0).Normalized, (t2 - t1).Normalized)); }
+                }
+                return (low, fold, stir);
+            }
+            var kn = Kneel(); check(kn.low > 0.005f && kn.fold > -0.1f && kn.stir < 0.01f, $"spring: a gown that holds the legs pools on the floor when the hero kneels (lowest joint {kn.low:0.000} m, sharpest bend cos {kn.fold:0.00}, once settled it moves {kn.stir * 100:0.0} cm a frame at most)");
+            // one knee up, the other shin flat behind her, then she falls on her face: the cloth over the flat shin comes to rest (a push that
+            // also lifts the joint must be solved, not stepped towards), and the front hem sweeps to her feet, it does not jump there (L355)
+            (float stir, float jump) Fall()
+            {
+                var par = new List<int>(); var anc = new List<int>(); var lp = new List<SVec>(); var lr = new List<SQuat>(); var ax = new List<SVec>();
+                for (int c = 0; c < 8; c++) { double a = c * Math.PI / 4; for (int s = 0; s < 3; s++) { par.Add(s == 0 ? -1 : par.Count - 1); anc.Add(s == 0 ? 0 : -1); lp.Add(s == 0 ? new SVec((float)Math.Sin(a) * 0.14f, 0, (float)Math.Cos(a) * 0.14f) : new SVec(0, -0.3f, 0)); lr.Add(SQuat.Identity); ax.Add(new SVec(0, -0.3f, 0)); } }
+                var sv = new SpringSolver(par.ToArray(), anc.ToArray(), lp.ToArray(), lr.ToArray(), ax.ToArray(), new SpringRig { Stiffness = 2.6f, Drag = 0.6f, Gravity = 1f, JointRadius = 0.025f, MaxAngle = 50f, HoldThighR = 0.1f, HoldCalfR = 0.11f });
+                var caps = new[] { ChainKinds.Ground() }; float stir = 0f, jump = 0f; var last = new SVec[24]; var lastHead = new SVec[24];
+                for (int f = 0; f < 180; f++)
+                {
+                    float k = Math.Min(1f, f / 14f), fall = Math.Max(0f, Math.Min(1f, (f - 90) / 24f)), tilt = fall * (float)Math.PI / 2f; float y = 0.95f - 0.45f * k - 0.35f * fall;
+                    var hip = new SVec(0, y, 0.35f * fall); var ar = new[] { SQuat.FromTo(new SVec(0, 1, 0), new SVec(0, (float)Math.Cos(tilt), (float)Math.Sin(tilt))) }; float s = 1f - fall;
+                    var hl = new SVec(0.09f, y, hip.Z); var hr = new SVec(-0.09f, y, hip.Z);
+                    var kl = new SVec(0.1f, (0.5f - 0.15f * k) * s + 0.12f * fall, 0.42f * k * s - 0.1f * fall); var al = new SVec(0.1f, 0.08f, 0.45f * k * s - 0.5f * fall);
+                    var kr = new SVec(-0.1f, (0.5f - 0.42f * k) * s + 0.12f * fall, 0.05f * k * s - 0.1f * fall); var an = new SVec(-0.1f, 0.08f, -0.32f * k * s - 0.5f * fall);
+                    sv.SetLegs(hip, hl, kl, al, hr, kr, an); sv.Update(1 / 60f, ar, new[] { hip }, caps, 1, false);
+                    for (int j = 0; j < 24; j++)
+                    {
+                        var t = sv.Tail(j); var h = j % 3 == 0 ? hip + ar[0].Rotate(lp[j]) : sv.Tail(j - 1); var dir = (t - h).Normalized;
+                        if (f > 60 && f < 90) stir = Math.Max(stir, (t - last[j]).Length); if (f > 90) jump = Math.Max(jump, (dir - lastHead[j]).Length); last[j] = t; lastHead[j] = dir;
+                    }
+                }
+                return (stir, jump);
+            }
+            var fl = Fall(); check(fl.stir < 0.005f && fl.jump < 0.5f, $"spring: a gown over a flat shin comes to rest and its hem sweeps round as the hero falls (moves {fl.stir * 100:0.0} cm a frame in the kneel, turns at most {fl.jump:0.00} of its length in one frame of the fall)");
+            // on her back with one leg kicked up (Death01): the widest the hem ring gets round legs that are 30 cm apart
+            float Bell()
+            {
+                var par = new List<int>(); var anc = new List<int>(); var lp = new List<SVec>(); var lr = new List<SQuat>(); var ax = new List<SVec>();
+                for (int c = 0; c < 8; c++) { double a = c * Math.PI / 4; var o = new SVec((float)Math.Sin(a), 0, (float)Math.Cos(a)); for (int s = 0; s < 3; s++) { par.Add(s == 0 ? -1 : par.Count - 1); anc.Add(s == 0 ? 0 : -1); var d = (o * 0.35f + new SVec(0, -1f, 0)).Normalized * 0.3f; lp.Add(s == 0 ? o * 0.14f : d); lr.Add(SQuat.Identity); ax.Add(d); } }
+                var sv = new SpringSolver(par.ToArray(), anc.ToArray(), lp.ToArray(), lr.ToArray(), ax.ToArray(), new SpringRig { Stiffness = 2.6f, Drag = 0.6f, Gravity = 1f, JointRadius = 0.025f, MaxAngle = 50f, HoldThighR = 0.1f, HoldCalfR = 0.11f });
+                var caps = new[] { ChainKinds.Ground() }; float wide = 0f;
+                for (int f = 0; f < 120; f++)
+                {
+                    float fall = Math.Max(0f, Math.Min(1f, (f - 30) / 24f)), tilt = -fall * (float)Math.PI / 2f, kick = 0.7f * (float)Math.Sin(Math.PI * Math.Max(0f, Math.Min(1f, (f - 30) / 48f)));
+                    var hip = new SVec(0, 0.95f - 0.8f * fall, 0); var ar = new[] { SQuat.FromTo(new SVec(0, 1, 0), new SVec(0, (float)Math.Cos(tilt), (float)Math.Sin(tilt))) };
+                    SVec Leg(float x, float up, float len) { double g = tilt - up; return hip + new SVec(x, -(float)Math.Cos(g) * len, -(float)Math.Sin(g) * len); }
+                    sv.SetLegs(hip, Leg(0.09f, 0, 0), Leg(0.12f, kick, 0.42f), Leg(0.15f, kick, 0.84f), Leg(-0.09f, 0, 0), Leg(-0.12f, 0, 0.42f), Leg(-0.15f, 0, 0.84f)); sv.Update(1 / 60f, ar, new[] { hip }, caps, 1, false);
+                    if (f >= 62) for (int j = 2; j < 24; j += 3) wide = Math.Max(wide, Math.Abs(sv.Tail(j).X));
+                }
+                return wide;
+            }
+            float bell = Bell(); check(bell < 0.42f, $"spring: a gown closes round the legs of a hero falling on her back instead of standing open like a bell (hem {bell * 100:0} cm to the side, ankles 15 cm)");
+            var on = Stride(true); var off = Stride(false);
+            check(on.inside && on.back && !off.inside, "spring: a gown with HoldThighR/HoldCalfR keeps the legs inside it through a stride (without them a knee comes out)");
+        }
+
+        // 6i. the settings above are opt-in: no kind default has them, and only the heroes listed here do (a branch that gives them to
+        //     a hero adds the entry, with its own proof). Every other chain moves bit for bit as before them (PR notes, 2026-12-11).
+        {
+            var optIn = new HashSet<string> { };
+            bool Uses(SpringRig r) => r.GravityLie != 0f || r.SpinCarry != 0f || r.FloorGrip != 0f || r.HoldThighR != 0f || r.HoldCalfR != 0f;
+            var kinds = Enum.GetValues(typeof(ChainKind)).Cast<ChainKind>().Where(k => Uses(ChainKinds.Defaults(k))).Select(k => k.ToString()).ToList();
+            var wrong = SpringRigs.ById.Where(kv => Uses(kv.Value) != optIn.Contains(kv.Key)).Select(kv => kv.Key).ToList();
+            check(kinds.Count == 0 && wrong.Count == 0, "spring: GravityLie, SpinCarry, FloorGrip and HoldThighR/HoldCalfR are off except for the heroes listed in SpringTests 6i" + (kinds.Count + wrong.Count > 0 ? " - " + string.Join(", ", kinds.Concat(wrong)) : ""));
+        }
+
         // 7. clip overrides name real clips and change only their own heroes
         foreach (var kv in AnimStyle.HdOverrides)
         {
