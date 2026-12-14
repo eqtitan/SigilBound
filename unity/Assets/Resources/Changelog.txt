@@ -15,6 +15,8 @@ fix: Odo and Juno stand and fight in their proper stance; Odo kneels without his
 fix: Juno walks with shorter steps and wins with a sweep of her arm, so her boots stay inside her coat.
 fix: Juno's boots, heel and calf stay inside her coat when she thrusts, is hit, casts and falls, and her knee no longer pokes through it.
 fix: Juno no longer has patches lit from behind on her arms and hands.
+## 2026-12-13 | Stormbearer, remade
+fix: Stormbearer now looks like his card: bright silver armour, his own windswept hair, his gold storm shield, his spear gripped in his gauntlet, and the shield strapped to his arm and turned to the enemy. He no longer tips over in his Tempest spin, and his cape stays clear of his legs when he is hit, kneels or slumps.
 
 ## 2026-12-11 | Clearer shards and enemy signs
 change: Worn, Mystic and Radiant shards look different, not only in colour: Mystic carries a diamond mark and Radiant a sparkle.

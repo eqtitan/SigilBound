@@ -238,7 +238,8 @@ namespace Sigilbound.Core
         // odo (regenerated as a solid, 2026-12-05): his first real build (run 47550212306) sank him to the belly through the floor in
         // Death01 from frame 2 on (tear measure sunk 91-94); Defeat_Slump lay on the floor.
         // juno (regenerated from her card, 2026-12-05): offline sunk 43 in her lying clips with the built skirt (L301: added with the model).
-        public static readonly HashSet<string> LegacyGroundClamp = new HashSet<string> { "maelis", "obrecht", "benedict", "marrow", "saskia", "lazlo", "aveline", "aurex", "wystan", "crusk", "odo", "kaelith", "aelira", "seraphine", "holt", "juno" };
+        // stormbearer (regenerated from his card, 2026-12-05): offline sunk 63 in his lying clips (added with the model).
+        public static readonly HashSet<string> LegacyGroundClamp = new HashSet<string> { "maelis", "obrecht", "benedict", "marrow", "saskia", "lazlo", "aveline", "aurex", "wystan", "crusk", "odo", "kaelith", "aelira", "seraphine", "holt", "juno", "stormbearer" };
         // How far above the floor the clamp holds the lowest trunk, head or arm collider when a body is much wider than its colliders.
         // Odo's belly lay 16 cm under the floor in Defeat_Slump even with the clamp (offline,
         // the clamp emulated; real build 48842626843). Only a lying body gets near: standing, the lowest of them is a hand ~0.6 m up.

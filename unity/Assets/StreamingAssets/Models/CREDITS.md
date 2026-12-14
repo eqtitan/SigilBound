@@ -130,6 +130,14 @@ without a weapon, the club on its own) and turned into meshes with fal.ai `fal-a
 above. Build: `unity/Tools~/blenderforge/build_odo.sh`; prompts, cut-outs and raw meshes are in
 `unity/Tools~/artgen/sources/odo/`.
 
+## Gale Stormbearer (regenerated from his portrait card, 2026-12-05)
+
+Stormbearer was rebuilt from new front images made with Google Gemini (project-written prompts from his portrait card: the
+body, the shield and the spear as separate images) and turned into meshes with fal.ai `fal-ai/trellis` (MIT model), same
+terms as above; his face was given a detail pass from one Gemini edit of a close-up render of his own model. His cape is
+built in code (`unity/Tools~/models/make_cape_sheet.mjs`) from a swatch made in code. Build:
+`unity/Tools~/blenderforge/build_stormbearer.sh`; prompts, cut-outs and raw meshes are in `unity/Tools~/artgen/sources/stormbearer/`.
+
 ## Ashmira Emberseed (original hero, 2026-12-02)
 
 Ashmira was designed from owner-supplied mood references, used as plain-word design notes only: no reference image went
