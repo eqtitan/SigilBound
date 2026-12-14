@@ -3,7 +3,7 @@
 Generated 2026-12-14 by hero-props (read-only scan; no model changes). For every hero: the held or worn weapon from its design
 (`docs/sigilbound/concepts/concepts.json` + `new_heroes.json`: `weapon`, `kit`, `outfit.acc`), sorted into the gear types below by
 keyword; its **source** (kit heroes: the `kit_props.classify` result from `unity/Tools~/blenderforge/kit_items_expected.json`, or
-`kit_acc` for worn/back items; others: part of the image-to-3D mesh, GEAR_AUDIT.md Build column, L297); and its **current rig**,
+`kit_acc` for worn/back items; others: part of the image-to-3D mesh, GEAR_AUDIT.md Build column, L353); and its **current rig**,
 measured on the shipped GLB (`unity/Tools~/models/heroes_hd`): mesh pieces weighted mostly to `hand_r`/`hand_l` and at least
 25 cm long, rigid = every vertex >= 95% on one bone; spring = an `sb_` chain rooted on a hand or forearm; GEAR_AUDIT's
 "On chains" when it names the item. "Worn" rows come from the kit/accessory lists (sheaths, quivers, back banners).

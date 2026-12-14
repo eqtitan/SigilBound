@@ -296,6 +296,7 @@ namespace Sigilbound.Client
                 if (u.Titan) continue;
                 if (v.Hero == null) settled = false;
                 float frac = _bodies[i].H / Ui.H / (u.Boss ? (float)BattleLayout.BossWidth : 1f);
+                if (frac < r.MinHero) r.Smallest = $"{u.Template.Id}{(u.Boss ? "(boss)" : "")} {frac * 100:0.0}%";
                 r.MinHero = Mathf.Min((float)r.MinHero, frac);
                 if (u.Ally) r.MinAlly = Mathf.Min((float)r.MinAlly, frac); else r.MinFoe = Mathf.Min((float)r.MinFoe, frac);
             }

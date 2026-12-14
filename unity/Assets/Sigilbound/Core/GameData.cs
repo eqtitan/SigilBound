@@ -329,7 +329,7 @@ namespace Sigilbound.Core
             // Skill numbers tuned from the design's first numbers with Tests~ "ashmira" (the RosterTests balance yardstick against
             // Seraphine raised to Mythical: 22% -> 48%); the edge over Legendaries is the 1.7 rarity multiplier, not the kit.
             new HeroDef { Id = "ashmira", Name = "Ashmira Emberseed", Rarity = Rarity.Mythical, Element = Element.Flame, Role = Role.Support,
-                BaseFormName = "Orchard Warden", FormName = "Ember Queen", FormRole = Role.Attack, FormAtk = 1.3, FormDef = 0.85, FormTm = 0.1, FormUlt = "Ult_Overhead",
+                BaseFormName = "Orchard Warden", FormName = "Ember Queen", FormRole = Role.Attack, FormAtk = 1.3, FormDef = 0.85, FormTm = 0.1, FormUlt = "Sig_Ashmira_Pyre",
                 Skills = new[]
                 {
                     S("Seed Toss", E, 1.2, 0, F(FxType.Burn, 2, 0.5)),

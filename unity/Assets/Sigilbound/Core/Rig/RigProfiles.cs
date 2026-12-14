@@ -64,10 +64,12 @@ namespace Sigilbound.Core
         // Physics standard (Core/Rig/RigPhysics.cs): body colliders from the skeleton, chains for what should move,
         // rigid binding for weapons, shields and headgear.
         public float Girth = 1f;                            // collider girth on top of the skeleton's (RigPhysics.SkeletonGirth)
+        public bool ClampLying;                            // the clamp only lifts a body whose trunk is down (a kneel's low arm does not)
         public bool GroundClamp;                            // lift the hips so the trunk never sinks through the floor (BodyPhysics; brutes)
         // Foot plant (with GroundClamp): the drop from the ankle (foot_*) and the ball joint (ball_*) to the sole, measured on the
         // hero's rest mesh; the hips are also lifted so the lower sole sits on the floor instead of under it (0 = off)
         public float FootDrop, BallDrop;
+        public float GroundPad;                             // metres the clamp keeps the trunk colliders above the floor (a body wider than them)
         public BackGearFloor? BackGear;                     // with GroundClamp: a big rigid item on the back also stays above the floor
         public readonly List<ChainSpec> Chains = new List<ChainSpec>();
         public readonly List<RigidSpec> Rigid = new List<RigidSpec>();
@@ -171,7 +173,8 @@ namespace Sigilbound.Core
             ["ysolde"] = P("ysolde", SkeletonKind.Biped, GaitStyle.Light, p => p.Rigid.Add(new RigidSpec(RigidKind.Weapon, "hand_r"))),
             ["augustin"] = P("augustin", SkeletonKind.Biped, GaitStyle.Regal, p => { p.GaitAmount = 1.2f; p.Girth = 1.15f; p.Rigid.Add(new RigidSpec(RigidKind.Weapon, "hand_r")); }),
             // new hero built on the library (parts build, 2026-12-02): pomegranate / seed-blade on the form swap bones acc_form1/2 under hand_r
-            ["ashmira"] = P("ashmira", SkeletonKind.Biped, GaitStyle.Regal, p => { p.GaitAmount = 1.1f; p.Rigid.Add(new RigidSpec(RigidKind.Weapon, "hand_r")); }),
+            // ground clamp once her trunk is down (ClampLying, 2026-12-11; Tools~/posebox measured the library-rig heroes lying under the floor)
+            ["ashmira"] = P("ashmira", SkeletonKind.Biped, GaitStyle.Regal, p => { p.GaitAmount = 1.1f; p.GroundClamp = p.ClampLying = true; p.Rigid.Add(new RigidSpec(RigidKind.Weapon, "hand_r")); }),
             ["corran"] = P("corran", SkeletonKind.BipedDigitigrade, GaitStyle.Light, p => { p.HockFold = 0.6f; p.GaitAmount = 0.8f; p.Rigid.Add(new RigidSpec(RigidKind.Weapon, "hand_r")); }),
             ["nyssa"] = P("nyssa", SkeletonKind.Biped, GaitStyle.Light, p =>
             {
@@ -216,10 +219,11 @@ namespace Sigilbound.Core
         {
             var t = Of(id);
             var p = new RigProfile { Id = id, Skeleton = t != null && t.Skeleton == SkeletonKind.Brute ? SkeletonKind.Brute : SkeletonKind.Biped, Gait = GaitStyle.Neutral };
-            if (t != null) { p.Girth = t.Girth; p.GroundClamp = t.GroundClamp; }
+            if (t != null) { p.Girth = t.Girth; p.GroundClamp = t.GroundClamp; p.ClampLying = t.ClampLying; }
             if (LegacyGroundClamp.Contains(id)) p.GroundClamp = true;
             if (LegacyFootPlant.TryGetValue(id, out var fp)) { p.GroundClamp = true; p.FootDrop = fp.Foot; p.BallDrop = fp.Ball; }
             if (LegacyBackGear.TryGetValue(id, out var bg)) { p.GroundClamp = true; p.BackGear = bg; }
+            if (LegacyGroundPad.TryGetValue(id, out var pad)) p.GroundPad = pad;
             return p;
         }
 
@@ -245,10 +249,18 @@ namespace Sigilbound.Core
         // under the floor and the rim left above it read as a panel stretched to a point past the feet (run 47271299069); the
         // clamp lifts the body onto its colliders (offline 4-10%). Gown chains were tried again and let the legs out (L018).
         // holt (from #82, 2026-12-05): Holt (shipped model) lay under the floor in Death01.
+        // odo (regenerated as a solid, 2026-12-05): his first real build (run 47550212306) sank him to the belly through the floor in
+        // Death01 from frame 2 on (tear measure sunk 91-94); Defeat_Slump lay on the floor.
+        // juno (regenerated from her card, 2026-12-05): offline sunk 43 in her lying clips with the built skirt (L301: added with the model).
+        // stormbearer (regenerated from his card, 2026-12-05): offline sunk 63 in his lying clips (added with the model).
         // mabon, merrit (PR #234, 2026-12-14): big rigid items on the back (Mabon's hourglass, Merrit's kite shield), made by
         // kit_acc and bound to spine_03, the Mount_Back_Gear bone (GearMounts). Lying on the back in Death01 the trunk clamp
         // alone left them under the floor (real build 49202801254), so a floor capsule along the item's back face joins the clamp.
-        public static readonly HashSet<string> LegacyGroundClamp = new HashSet<string> { "maelis", "obrecht", "benedict", "marrow", "saskia", "lazlo", "aveline", "aurex", "wystan", "crusk", "odo", "kaelith", "aelira", "seraphine", "holt", "mabon", "merrit" };
+        public static readonly HashSet<string> LegacyGroundClamp = new HashSet<string> { "maelis", "obrecht", "benedict", "marrow", "saskia", "lazlo", "aveline", "aurex", "wystan", "crusk", "odo", "kaelith", "aelira", "seraphine", "holt", "juno", "stormbearer", "mabon", "merrit" };
+        // How far above the floor the clamp holds the lowest trunk, head or arm collider when a body is much wider than its colliders.
+        // Odo's belly lay 16 cm under the floor in Defeat_Slump even with the clamp (offline,
+        // the clamp emulated; real build 48842626843). Only a lying body gets near: standing, the lowest of them is a hand ~0.6 m up.
+        public static readonly Dictionary<string, float> LegacyGroundPad = new Dictionary<string, float> { ["odo"] = 0.14f };
         // Back-gear floor capsules, measured on the shipped GLBs (the back-most 2 cm of each item, per 10 cm of height): offsets
         // from spine_03 in glTF model axes at the bind pose (metres, +Y up, -Z back, +X the hero's left; the game mirrors x as
         // glTFast does, like GearMounts), radius to the item's back face.

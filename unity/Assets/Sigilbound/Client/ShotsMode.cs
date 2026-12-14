@@ -412,18 +412,38 @@ namespace Sigilbound.Client
             foreach (var u in eng.Allies) { u.MaxHp = 5000000; u.Hp = u.MaxHp; }
         }
 
+        // -sbMotionPart=1|2 (CI's motion-tour-part jobs run the two side by side, about half the motion half's 27 minutes each):
+        // part 1 = beat tour, pilot tour and move checks; part 2 = capes, puzzle, forms, the clip check, maps, LOD, faces and
+        // the low-tier battle. Without it the motion half runs every pass. Each pass logs how long it took (SBPASS), so the
+        // split can be rebalanced from a real run's logs.
+        static int MotionPartArg()
+        {
+            foreach (var a in Environment.GetCommandLineArgs())
+                if (a == "-sbMotionPart=1" || a == "-sbMotionPart=2") return a[a.Length - 1] - '0';
+            return 0;
+        }
+
         IEnumerator MotionTour()
         {
-            if (!NoBeatsArg()) yield return BeatTour();
-            if (!NoPilotArg()) { yield return PilotTour(); yield return MoveChecks(); }
-            if (!NoCapesArg()) yield return CapeTour();
-            if (!NoPuzzleArg()) yield return PuzzleTour();
-            yield return FormTour();
-            yield return ClipCheckTour();
-            yield return MapsTour();
-            yield return LodTour();
-            yield return FaceTour();
-            yield return LowTierPass();
+            int part = MotionPartArg();
+            ShotLog($"SBMOTIONPART {part}");
+            float t0 = Time.realtimeSinceStartup;
+            string Took(string pass) { var line = $"SBPASS {pass} took {Time.realtimeSinceStartup - t0:0} s"; t0 = Time.realtimeSinceStartup; return line; }
+            if (part != 2)
+            {
+                if (!NoBeatsArg()) { yield return BeatTour(); ShotLog(Took("beat")); }
+                if (!NoPilotArg()) { yield return PilotTour(); ShotLog(Took("pilot")); yield return MoveChecks(); ShotLog(Took("moves")); }
+            }
+            if (part == 1) yield break;
+            if (!NoCapesArg()) { yield return CapeTour(); ShotLog(Took("capes")); }
+            if (!NoPuzzleArg()) { yield return PuzzleTour(); ShotLog(Took("puzzle")); }
+            yield return FormTour(); ShotLog(Took("forms"));
+            yield return ClipCheckTour(); ShotLog(Took("clipcheck"));
+            yield return MapsTour(); ShotLog(Took("maps"));
+            yield return ShadeTour(); ShotLog(Took("shade"));
+            yield return LodTour(); ShotLog(Took("lod"));
+            yield return FaceTour(); ShotLog(Took("faces"));
+            yield return LowTierPass(); ShotLog(Took("lowtier"));
         }
 
         // The proof tour (-sbShotsProof; CI task=proof, docs/sigilbound/studio/PROOFS.md): only what an agent's proof reads.
@@ -1445,6 +1465,7 @@ namespace Sigilbound.Client
         // A short hand-picked list (-sbClipHeroes / the workflow's clip_heroes, at most ClipBothSidesList heroes) is shot from
         // both sides: a targeted proof (kit gowns lying in Death01, 2026-12-04) needs the back of every hero, not of the first two.
         const int ClipBothSidesList = 3;
+        const int ProofFps = 30;
         bool _clipExplicit;
         System.Collections.Generic.List<string> ClipCheckHeroes()
         {
@@ -1623,6 +1644,154 @@ namespace Sigilbound.Client
             _shotLineup = null; _shotNoUi = false; _lineupKey = "";
         }
 
+        // Shading upgrade proof (technical artist, 2026-12-04): two heroes per rarity (kit and image-to-3D, with and without a
+        // metal map, skin, a near-black outfit, the Mythical). Every frame twice, "before" (_SigilPreShade 1: the old shader
+        // branch, the old hero page camera and light, bilinear maps) and "after", for the owner's before/after sheet:
+        //   page   the real hero screen with its UI, front and back (High)
+        //   close  alone on the arena from the menu 3/4 view, front and back (High)
+        //   battle alone at the battle camera's distance, front and back (High), and front at Low
+        //   team   a real battle frame, paused, before and after: a day team at High and Low, and the dark heroes
+        //          (Ulfgar, Morwenna, Vex, Azura) at New York 22:00 at High, Medium and Low (their rim specks, must-fix audit)
+        static readonly string[] ShadeHeroes = { "abel", "odo", "dunstan", "brega", "aurelia", "maelis", "aldric", "morwenna", "ashmira", "ulfgar", "vex",
+            "kasimir", "seraphine", "wendel" };   // ulfgar, vex: dark-hero rim specks; kasimir: very dark paint; seraphine: the palest; wendel: the most deep-crevice AO
+
+        void ShadeBefore(bool pre, System.Collections.Generic.IEnumerable<Material> mats)
+        {
+            Shader.SetGlobalFloat("_SigilPreShade", pre ? 1f : 0f);
+            HeroPresentationOff = pre;
+            foreach (var x in mats)
+                if (x != null && x.HasProperty("_BaseMap") && x.GetTexture("_BaseMap") is Texture t)
+                { t.filterMode = pre ? FilterMode.Bilinear : FilterMode.Trilinear; t.anisoLevel = pre ? 1 : 2; }
+        }
+
+        static System.Collections.Generic.List<Material> HeroMats(Component root) =>
+            root == null ? new System.Collections.Generic.List<Material>() :
+            root.GetComponentsInChildren<SkinnedMeshRenderer>(true).Select(r => r.sharedMaterial).Where(x => x != null && x.HasProperty("_BumpScale")).Distinct().ToList();
+
+        IEnumerator ShadeTour()
+        {
+            ShotLog("shade tour on");
+            if (Battle.InProgress) Battle.End(ScreenId.Home);   // L037
+            CloseModal();
+            PinTier("High", "shade tour");
+            foreach (var id in ShadeHeroes)
+            {
+                var def = GameData.Hero(id);
+                if (def == null) { ShotLog($"shade {id}: no such hero"); continue; }
+                // the hero page, as the player sees it
+                var h = G.AddHero(id);
+                _shotLineup = null; _shotNoUi = false; _lineupKey = ""; _scroll = Vector2.zero;
+                _heroUid = h.uid; Go(ScreenId.Hero);
+                float wait = Time.realtimeSinceStartup + 25f;
+                yield return new WaitForSecondsRealtime(1f);
+                while (Time.realtimeSinceStartup < wait && !_lineup.Any(cv => cv != null && cv.Hero != null)) yield return null;
+                yield return new WaitForSecondsRealtime(1.5f);
+                var pv = _lineup.FirstOrDefault(cv => cv != null);
+                var pmats = HeroMats(pv);
+                ShotLog($"shade {id}: {def.Rarity} mats={pmats.Count} {string.Join(", ", pmats.Select(x => $"{x.name} metalEnv={(x.HasProperty("_EnvStrength") ? x.GetFloat("_EnvStrength") : 0):0.0}"))}");
+                foreach (var side in new[] { "front", "back" })
+                {
+                    if (pv != null && side == "back") pv.transform.Rotate(0, 180, 0, Space.World);
+                    foreach (var pre in new[] { true, false })
+                    {
+                        ShadeBefore(pre, pmats);
+                        yield return new WaitForSecondsRealtime(0.8f);   // the studio light eases (3/s) and the camera refits
+                        yield return Shot($"shade-{id}-page-{side}-{(pre ? "before" : "after")}");
+                    }
+                }
+                ShadeBefore(false, pmats);
+                // The page's close-up (face and torso), front again; the Mythical showcase and the darkest hero at twice the
+                // screen size so the owner's sheet shows full detail (owner, #107 sheet).
+                if (pv != null) pv.transform.Rotate(0, 180, 0, Space.World);
+                _heroClose = true;
+                yield return new WaitForSecondsRealtime(0.8f);
+                yield return Shot($"shade-{id}-page-close", id == "ashmira" || id == "vex" ? 2 : 1);
+                _heroClose = false;
+                // alone on the arena: menu 3/4 close view and the battle camera's distance
+                _shotLineup = new System.Collections.Generic.List<string>(); _shotNoUi = true;
+                Go(ScreenId.Home);
+                yield return new WaitForSecondsRealtime(0.5f);
+                var v = CharacterView.Create(new Unit { Template = def, Name = def.Name, El = def.Element, Ally = true, Key = "K0" }, Vector3.zero, 0f, 1f);
+                wait = Time.realtimeSinceStartup + 40f;
+                while (Time.realtimeSinceStartup < wait && (v == null || v.Hero == null)) yield return null;
+                if (v == null || v.Hero == null) { ShotLog($"shade {id}: model did not load"); if (v) Destroy(v.gameObject); G.S.heroes.Remove(h); continue; }
+                yield return new WaitForSecondsRealtime(0.5f);
+                var m = v.Hero; var idle = m.Style.Idle ?? m.Style.Ready;
+                var mats = HeroMats(v);
+                const float H = 2.3f;
+                // (name, azimuth, elevation, look height, distance, fov): battle = the battle camera's pitch and range
+                var views = new[] { ("close-front", 20f, 8f, H * 0.55f, H * 1.25f, 34f), ("close-back", -160f, 8f, H * 0.55f, H * 1.25f, 34f),
+                                    ("battle-front", 15f, 33f, H * 0.45f, 11.5f, 34f), ("battle-back", -165f, 33f, H * 0.45f, 11.5f, 34f) };
+                foreach (var tier in new[] { "High", "Low" })
+                {
+                    PinTier(tier, "shade tour");
+                    yield return new WaitForSecondsRealtime(0.3f);
+                    mats = HeroMats(v);   // Low swaps nothing in the material list, but re-read after the tier change
+                    foreach (var (view, azDeg, elDeg, lookY, dist, fov) in views)
+                    {
+                        if (tier == "Low" && view != "battle-front") continue;
+                        foreach (var pre in new[] { true, false })
+                        {
+                            ShadeBefore(pre, mats);
+                            var look = new Vector3(0, lookY, 0);
+                            float el = elDeg * Mathf.Deg2Rad, az = azDeg * Mathf.Deg2Rad;
+                            Arena.Override(look + new Vector3(Mathf.Sin(az) * Mathf.Cos(el), Mathf.Sin(el), Mathf.Cos(az) * Mathf.Cos(el)) * dist, look, fov, 1f);
+                            m.Pose(idle, 0.4f);
+                            yield return null; yield return null;
+                            m.Pose(idle, 0.4f);
+                            yield return ShotCrop($"shade-{id}-{tier.ToLowerInvariant()}-{view}-{(pre ? "before" : "after")}");
+                        }
+                    }
+                }
+                PinTier("High", "shade tour");
+                ShadeBefore(false, mats);
+                Arena.ClearOverride();
+                Destroy(v.gameObject);
+                G.S.heroes.Remove(h);
+                yield return null;
+            }
+            // real battle frames, paused mid-fight, the same frame before and after
+            var teams = new (string name, string[] ids, bool night, string[] tiers)[]
+            {
+                ("day", new[] { "aldric", "maelis", "odo", "ashmira" }, false, new[] { "High", "Low" }),
+                ("night", new[] { "ulfgar", "morwenna", "vex", "azura" }, true, new[] { "High", "Medium", "Low" }),
+            };
+            foreach (var tm in teams)
+            {
+                var keep = G.S.team.ToList();
+                var added = tm.ids.Select(x => { var hh = G.AddHero(x); hh.level = 30; hh.stars = 5; return hh; }).ToList();
+                G.S.team.Clear(); G.S.team.AddRange(added.Select(x => x.uid));
+                if (tm.night) { SkySun.FixedUtc = new System.DateTime(2026, 11, 29, 3, 0, 0, System.DateTimeKind.Utc); SkySun.FixedLat = 40.7; SkySun.FixedLon = -74.0; SkySun.FixedName = "ny-2200"; }
+                _shotLineup = null; _shotNoUi = false; _lineupKey = "";
+                CloseModal(); Go(ScreenId.Home); yield return new WaitForSecondsRealtime(1f);
+                G.S.settings.auto = true; G.S.settings.speed = 1;
+                foreach (var tier in tm.tiers)
+                {
+                    PinTier(tier, "shade tour team");
+                    Battle.Begin(BattleSpec.ForStage(tm.night ? 1 : 2 * GameData.StagesPerChapter + 1));
+                    yield return new WaitForSecondsRealtime(4f);
+                    var all = FindObjectsByType<CharacterView>(FindObjectsSortMode.None).SelectMany(x => HeroMats(x)).Distinct().ToList();
+                    float ts = Time.timeScale; Time.timeScale = 0f;
+                    foreach (var pre in new[] { true, false })
+                    {
+                        ShadeBefore(pre, all);
+                        yield return null; yield return null;
+                        yield return Shot($"shade-team-{tm.name}-{tier.ToLowerInvariant()}-{(pre ? "before" : "after")}");
+                    }
+                    ShadeBefore(false, all);
+                    Time.timeScale = ts;
+                    Battle.End(ScreenId.Home);
+                    yield return new WaitForSecondsRealtime(0.5f);
+                }
+                if (tm.night) { SkySun.FixedUtc = null; SkySun.FixedLat = SkySun.FixedLon = null; SkySun.FixedName = null; }
+                G.S.team.Clear(); G.S.team.AddRange(keep); _lineupKey = "";
+                foreach (var x in added) G.S.heroes.Remove(x);
+            }
+            Shader.SetGlobalFloat("_SigilPreShade", 0f); HeroPresentationOff = false;
+            PinTier(TierArg("High"), "back after the shade tour");
+            _shotLineup = null; _shotNoUi = false; _lineupKey = "";
+        }
+
         IEnumerator ClipCheckTour()
         {
             ShotLog("clip check tour on");
@@ -1648,6 +1817,9 @@ namespace Sigilbound.Client
                     while (Time.realtimeSinceStartup < wait && !_lineup.Any(cv => cv != null && cv.Hero != null)) yield return null;
                     yield return new WaitForSecondsRealtime(2f);   // the idle settles into its pose
                     yield return Shot($"clip-{id}-detail");
+                    // A real head-and-shoulders close-up (the hero page's Close-up), at twice the screen size, so faces and eyes
+                    // can be judged: the detail shot above frames the whole hero.
+                    if (!HeroPresentationOff) { _heroClose = true; yield return new WaitForSecondsRealtime(0.8f); yield return Shot($"clip-{id}-face", 2); _heroClose = false; }
                 }
                 // alone on the arena, every clip
                 _shotLineup = new System.Collections.Generic.List<string>(); _shotNoUi = true;
@@ -1659,7 +1831,7 @@ namespace Sigilbound.Client
                 if (v == null || v.Hero == null) { ShotLog($"clipcheck {id}: model did not load"); ShotLog($"SBTEAR-HERO {id} - BAD model did not load"); if (v) Destroy(v.gameObject); continue; }
                 yield return new WaitForSecondsRealtime(0.5f);
                 var m = v.Hero;
-                var clips = ClipTour.Clips(m.Style, HeroUlts.ClipFor(id)).Where(m.Has).ToList();
+                var clips = ClipTour.Clips(m.Style, HeroUlts.ClipFor(id), id).Where(m.Has).ToList();
                 ShotLog($"clipcheck {id}: {clips.Count} clips: {string.Join(" ", clips)}" + (shoot ? "" : " (measured, not shot)"));
                 // the tear detector on every frame (PLAN step 136): the worst of each measure per hero
                 var probe = TearProbe.Of(m.Root.transform, m.Height);
@@ -1672,6 +1844,12 @@ namespace Sigilbound.Client
                     ShotLog($"SBTEAR {id} {clip} {k} area={f.Area:0} share={f.Share * 100:0.00}% loose={f.Loose} still={f.Still} sunk={f.Sunk:0} scale={f.Scale:0.000}");
                 }
                 const float H = 2.3f;
+                // a hero named for this run (-sbClipHeroes): the head from three sides, so a review can judge eyes, face and hair
+                // (at the clip distance a face is 40 px wide), and every clip is played up to its shots, cloth included (lesson L342)
+                bool proof = shoot && _clipExplicit && heroes.Count <= ClipBothSidesList;
+                if (proof)
+                    foreach (var (side, azDeg) in new[] { ("front", 0f), ("left", 50f), ("right", -50f) })
+                        yield return FaceFrame(m, m.Style.Idle ?? m.Style.Ready, azDeg, 4f, -1f, H * 0.32f, $"head-{id}-{side}");
                 var look = new Vector3(0, H * 0.45f, 0);
                 var sides = !shoot ? new[] { ("measure", 55f) } : hi < bothSides ? new[] { ("front", 55f), ("back", -125f) } : new[] { ("front", 55f) };
                 foreach (var (side, azDeg) in sides)
@@ -1683,6 +1861,16 @@ namespace Sigilbound.Client
                         for (int k = 0; k < PilotFrames.Length; k++)
                         {
                             Arena.Override(camPos, look, 34f, 1f);   // the menu framing clears overrides
+                            // a two-form hero's form 2 clips are shot with the form 2 props (run 47515188998 showed Ashmira's
+                            // pomegranate in her Ember Queen clips, so her blade was never on screen)
+                            if (def.HasForms) HeroForms.Show(m.Root.transform, HeroActions.FormOf(id, clip));
+                            if (proof)
+                            {
+                                Time.captureFramerate = ProofFps;   // game time: 1/30 s per frame however slow the renderer is
+                                if (k == 0) for (int w = 0; w < ProofFps / 2; w++) { m.Pose(clip, 0f); yield return null; }   // the last clip's cloth comes to rest first
+                                foreach (var t in ClipTour.Approach(k == 0 ? 0f : PilotFrames[k - 1], PilotFrames[k], m.Length(clip), ProofFps)) { m.Pose(clip, t); yield return null; }
+                                Time.captureFramerate = 0;
+                            }
                             m.Pose(clip, PilotFrames[k]);
                             yield return null; yield return null;
                             m.Pose(clip, PilotFrames[k]);
@@ -1768,8 +1956,13 @@ namespace Sigilbound.Client
                 foreach (var b in bp.Bodies) bodies[b.Name] = b;
                 Transform fl = BodyShaper.Find(space, "foot_l"), fr = BodyShaper.Find(space, "foot_r");
                 int heroBad = 0;
+                // A hero's own clips (HeroActions, Sig_<hero>_<move>) are authored for that hero's body and only it plays them:
+                // they are checked on their owner, not on every library body (run 47515188998 failed 23 Sig_ moves on heroes
+                // that never play them). Every shared clip is still checked on every body.
+                var own = new System.Collections.Generic.HashSet<string>(titan ? new string[0] : ClipTour.Clips(AnimStyle.Hd(id), HeroUlts.ClipFor(id), id));
                 foreach (var clip in hr.Library.Keys.OrderBy(k => k))
                 {
+                    if (clip.StartsWith("Sig_", System.StringComparison.Ordinal) && !own.Contains(clip)) continue;
                     float limits = 0, inter = 0, interCol = 0; string pair = "-", muscle = "-"; bool nan = false;
                     var feet = new System.Collections.Generic.List<(Vector3 l, Vector3 r)>();
                     for (int k = 0; k <= 12; k++)
@@ -2546,14 +2739,14 @@ namespace Sigilbound.Client
         }
         static float ThumbDiff(float[] a, float[] b) { float s = 0; for (int i = 0; i < a.Length; i++) s += Mathf.Abs(a[i] - b[i]); return s / a.Length; }
 
-        IEnumerator Shot(string name)
+        IEnumerator Shot(string name, int superSize = 1)
         {
             yield return new WaitForSecondsRealtime(0.8f);
             yield return new WaitForEndOfFrame();
             _shotFrames = Skin.FramesDrawn; _shotDrifted = Skin.FramesDrifted; _shotDriftMax = Skin.FrameDriftMax;
             if (_shotDrifted > 0) ShotLog(FrameLine(name));
             Skin.ResetFrameCheck();
-            var tex = ScreenCapture.CaptureScreenshotAsTexture();
+            var tex = superSize > 1 ? ScreenCapture.CaptureScreenshotAsTexture(superSize) : ScreenCapture.CaptureScreenshotAsTexture();
             try
             {
                 // Two matrix shots in a row that look the same mean a tour step didn't change the screen (SBSHOTDIFF ... SAME

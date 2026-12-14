@@ -20,7 +20,9 @@ namespace Sigilbound.Client
         sealed class Chain { public SpringSolver Solver; public Transform[] Joints; public Quaternion[] Rest, Base, Written; public Transform[] Anchors; public SQuat[] ARot; public SVec[] APos; }
         readonly List<Chain> _chains = new List<Chain>();
         Transform _space; SCapsule[] _caps;
-        Transform _hips; bool _clamp; public float GroundLift { get; private set; }
+        bool _lying;   // RigProfile.ClampLying
+        LegFloorRig _legs; public HeroModel Model;   // Core/Rig/LegFloor: Model says which clip plays (HeroModels sets it)
+        Transform _hips; bool _clamp; float _pad; public float GroundLift { get; private set; }
         Transform _gearA, _gearB; float _gearR;   // "back_gear" clamp collider for gear on Mount_Back_Gear (GearMounts; RigProfile.BackGear)
         Transform[] _soles; float[] _drops;   // foot plant: ankle and ball joints with their drop to the sole (RigProfile.FootDrop)
         public int ChainJoints { get { int n = 0; foreach (var c in _chains) n += c.Joints.Length; return n; } }
@@ -29,7 +31,7 @@ namespace Sigilbound.Client
         public void Init(Transform space, RigProfile p)
         {
             _space = space;
-            _clamp = p.GroundClamp; _hips = p.GroundClamp ? BodyShaper.Find(space, "pelvis") : null;
+            _clamp = p.GroundClamp; _pad = p.GroundPad; _hips = p.GroundClamp ? BodyShaper.Find(space, "pelvis") : null;
             if (p.FootDrop > 0f)
             {
                 var ts = new List<Transform>(); var ds = new List<float>();
@@ -48,6 +50,8 @@ namespace Sigilbound.Client
                     _gearA = Point(space, gb, "back_gear_a", -g.AX, g.AY, g.AZ); _gearB = Point(space, gb, "back_gear_b", -g.BX, g.BY, g.BZ); _gearR = g.R;
                 }
             }
+            _lying = p.ClampLying;
+            if (LegFloor.On.Contains(p.Id)) _legs = LegFloorRig.Build(space);
             float girth = RigPhysics.SkeletonGirth(p.Skeleton) * p.Girth;
             foreach (var c in p.Colliders)
             {
@@ -109,7 +113,7 @@ namespace Sigilbound.Client
                 ch.ARot = new SQuat[ch.Anchors.Length]; ch.APos = new SVec[ch.Anchors.Length];
                 _chains.Add(ch);
             }
-            Debug.Log($"SBPHYS {p.Id}: {Bodies.Count} body colliders (girth {girth:0.00}), {_chains.Count} chains, {ChainJoints} chain joints, {p.Rigid.Count} rigid items, {Sockets.Count} sockets");
+            Debug.Log($"SBPHYS {p.Id}: {Bodies.Count} body colliders (girth {girth:0.00}), {_chains.Count} chains, {ChainJoints} chain joints, {p.Rigid.Count} rigid items, {Sockets.Count} sockets{(LegFloor.On.Contains(p.Id) ? _legs != null ? ", legs on the floor" : ", legs NOT on the floor (mesh not readable or no foot skin)" : "")}");
         }
 
         void OnEnable() { foreach (var c in _chains) c.Solver.Reset(); }
@@ -118,6 +122,7 @@ namespace Sigilbound.Client
         {
             if (_space == null) return;
             if (_clamp && _hips != null) Clamp();
+            if (_legs != null && Model != null) _legs.Apply(_clamp ? GroundLift : 0f, LegFloor.InScope(Model.Current, Model.Style), Time.deltaTime, Model.Posed);
             if (_chains.Count == 0) return;
             var inv = Quaternion.Inverse(_space.rotation);
             for (int i = 0; i < Bodies.Count; i++)
@@ -141,19 +146,20 @@ namespace Sigilbound.Client
         // Ground clamp (RigProfile.GroundClamp, brute bodies): the shared clips lay a reference-girth body on the floor, so a
         // hunched brute's back and shoulder plates (0.3-0.4 m behind the spine) sank through it in Death01 and the kneels.
         // After the clip, lift the hips so the lowest trunk, head and arm collider sits on the floor (RigPhysics.GroundLift).
-        // The clip rewrites the hips every frame, so the lift never accumulates.
+        // The clip rewrites the hips every frame, so the lift never accumulates. GroundPad keeps a body wider than its colliders up.
         void Clamp()
         {
-            float lowest = float.MaxValue;
+            float lowest = float.MaxValue, trunk = float.MaxValue;
             for (int i = 0; i < Bodies.Count; i++)
             {
                 if (!RigPhysics.ClampsGround(Bodies[i].Name)) continue;
                 float a = _space.InverseTransformPoint(Bodies[i].A.position).y, b = _space.InverseTransformPoint(Bodies[i].B.position).y;
-                lowest = Mathf.Min(lowest, Mathf.Min(a, b) - Bodies[i].R);
+                float bottom = Mathf.Min(a, b) - Bodies[i].R; lowest = Mathf.Min(lowest, bottom);
+                if (RigPhysics.ClampsTrunk(Bodies[i].Name)) trunk = Mathf.Min(trunk, bottom);
             }
             if (_gearA != null && _gearB != null)
                 lowest = Mathf.Min(lowest, Mathf.Min(_space.InverseTransformPoint(_gearA.position).y, _space.InverseTransformPoint(_gearB.position).y) - _gearR);
-            GroundLift = RigPhysics.GroundLift(lowest);
+            GroundLift = _lying ? RigPhysics.LyingLift(lowest, trunk) : RigPhysics.GroundLift(lowest - _pad);
             if (_soles != null)
             {
                 float sole = float.MaxValue;
