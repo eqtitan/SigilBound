@@ -3559,3 +3559,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: before tuning steps, measure job medians across many runs (jobs API, every attempt) and find the critical path. Split long serial loops across runners, because public-repo runners are free. When splitting a gated job, keep a job with the old name and outputs, because tools match job names exactly (proof-core PROOF_JOBS) and matrix jobs get "(1)" names.
 - Related: L221, L235, L234
 - Evidence: per-run job table and per-shape times (runs 49176798256, 49180545033, 49182233405); PR #235
+
+## L350 - A merge brief said both branches edit the same shader line; one branch predated that line entirely
+- Status: solved
+- Systems: process, hero-models, docs
+- Symptom: the art-3 brief said PR #107 and another branch both edit the hero shader's _SigilEdge line. #107 (based on 4b7490db) had no _SigilEdge or _SigilLift at all: it rewrote the fragment into ShadeHero before main's BattleLight landed, so "keep #107's line" had nothing to keep. Separately, the full run failed "changelog: newest entry first": art-2b's 2026-12-11 Odo/Juno entry sat above the 2026-12-13 repack entries, and #107's 2026-12-10 entry auto-merged far below released ones.
+- Cause: the brief was written from the conflict summary, not from the branch's own copy of the file; and each branch dated its What's New entry when it was written, so a stage of several merges stacks them out of order.
+- Fix: main's BattleLight terms (_SigilLift on albedo and on ShadeHero's blurred albedo, the key-side edge on the detailed normal) were added to #107's ShadeHero, and its old-look path is main's code. What's New: every merged entry moved on top with the merge date.
+- Prevention: before resolving a "both edit line X" conflict, grep X in each side's own file (`git show SHA:PATH | grep`). After every stage merge, put each merged branch's What's New entry on top dated the merge day before running tests.
+- Related: L316, L013
+- Evidence: stage/art-3 merge of 5e475a91 (shader), Changelog.txt fix commit on stage/art-3; carried to stage/art-3b as L350 without the Ilsabet parts (owner dropped her)
