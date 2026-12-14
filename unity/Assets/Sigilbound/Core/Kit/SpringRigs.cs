@@ -172,7 +172,7 @@ namespace Sigilbound.Core
             // D 0.5 -> 0.6, G 1.2, MaxPull 3; at Leofric's 1.56 -> 0.7 the kneel bone depth stayed 0.4 cm), and his tail as capsules (TailR) so the cloth meets it instead of the tail lying across the cape
             // (cape_measure: Hit_Kneel deepest bone in a collider 0.4 -> 0 cm, gap 8.9 -> under 2 cm; 2026-12-13)
             ["vorgrim:cape"] = new SpringRig { Stiffness = 1.8f, StiffnessTip = 0.8f, Drag = 0.5f, DragTip = 0.6f, Gravity = 1.2f, JointRadius = 0.03f, MaxAngle = 24f, Inflate = 0.045f, FloorBand = 0.06f, Inertia = 0.8f, Hang = 1f, Sheet = 1f, Segments = 1f, Under = 1f, TailR = 0.09f, MaxPull = 3f },
-            ["vorgrim:tail"] = new SpringRig { Stiffness = 4.0f, Drag = 0.5f, Gravity = 0f, JointRadius = 0.04f, MaxAngle = 30f, FloorBand = 0.05f, LieHeight = 0.1f, LieGravity = 3f, Inertia = 0.5f },
+            ["vorgrim:tail"] = new SpringRig { Stiffness = 2.6f, Drag = 0.45f, Gravity = 0f, JointRadius = 0.04f, MaxAngle = 30f, FloorBand = 0.05f, LieHeight = 0.1f, LieGravity = 3f, Inertia = 0.5f },
         };
 
         // Hell's Puzzle's 3-link hang chain (ChainKinds.PuzzleChain, any holder): the chain kind's motion, but each joint
