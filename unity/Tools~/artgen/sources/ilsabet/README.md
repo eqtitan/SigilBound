@@ -12,7 +12,7 @@ Card: `portrait_ilsabet.jpg`. The card wins over the older text in NEW_HEROES.md
 - Grip flipped (2026-12-14, owner on art 3 build 49209217255: "held upside down"): `py blenderforge/flail_grip.py IN OUT --shift 0.14`
   slides the flail and its chain bones 14 cm along the handle, so the fist holds the chain end (as on her card) and the long haft
   stands out of the thumb side. The far haft keeps 1.4 cm or more from her body in all 16 of her clips (it was 0.5 cm on the old side).
-  Her plate keeps its approved black under the hero lighting upgrade: HeroModels.DarkLiftOf["ilsabet"] = 0 (L357).
+  Her plate keeps its approved black under the hero lighting upgrade: HeroModels.DarkLiftOf["ilsabet"] = 0 and MidLiftOf["ilsabet"] = 0 (no battle midtone lift; that lift was most of the grey) (L357).
 - Re-measure on the new rig, and check the shared clips too (walk, run, hits, Death01, Defeat_Slump): the flail was never measured there.
 
 ## Paid calls (limit $0.38)

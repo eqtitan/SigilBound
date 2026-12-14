@@ -46,6 +46,9 @@ Shader "Sigilbound/CharacterPainted"
         // in Resources/GoldMapped.txt, whose metal map is the truth (Client/HeroModels.GoldMapped).
         _GoldGuess ("Gold guess from albedo", Range(0, 1)) = 1
         _DarkLift ("Dark paint lift, steel look and plate light (HeroModels.DarkLiftOf)", Range(0, 1)) = 1
+        // Share of the battle midtone lift (_SigilLift, BattleLight.Lifted) this hero takes: 1 for every hero; 0 keeps black paint
+        // black (HeroModels.MidLiftOf: Ilsabet's blackened plate read slate grey under it, art 3 build 49209217255, L357).
+        _MidLift ("Battle midtone lift share (HeroModels.MidLiftOf)", Range(0, 1)) = 1
         [Enum(UnityEngine.Rendering.CullMode)] _Cull ("Cull", Float) = 2
     }
 
@@ -82,6 +85,7 @@ Shader "Sigilbound/CharacterPainted"
             float _Hollow;
             float _GoldGuess;
             float _DarkLift;
+            float _MidLift;
         CBUFFER_END
 
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
@@ -482,7 +486,7 @@ Shader "Sigilbound/CharacterPainted"
                 if (_Hollow < 0.5)
                 {   // midtone lift: only albedo darker than 0.25 luma rises (BattleLight.Lifted)
                     float lum = max(dot(albedo, float3(0.2126, 0.7152, 0.0722)), 1e-4);
-                    float lt = lum + _SigilLift * saturate(1.0 - lum / 0.25) * 0.25;
+                    float lt = lum + _SigilLift * saturate(1.0 - lum / 0.25) * 0.25 * _MidLift;
                     float ls = min(lt / lum, 3.0);
                     albedo = albedo * ls + (lt - lum * ls);
                 }
@@ -504,7 +508,7 @@ Shader "Sigilbound/CharacterPainted"
                     if (_Hollow < 0.5)
                     {   // the same midtone lift on the blurred albedo, so ShadeHero compares like with like
                         float lumB = max(dot(blur, float3(0.2126, 0.7152, 0.0722)), 1e-4);
-                        float ltB = lumB + _SigilLift * saturate(1.0 - lumB / 0.25) * 0.25;
+                        float ltB = lumB + _SigilLift * saturate(1.0 - lumB / 0.25) * 0.25 * _MidLift;
                         float lsB = min(ltB / lumB, 3.0);
                         blur = blur * lsB + (ltB - lumB * lsB);
                     }

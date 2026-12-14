@@ -957,6 +957,11 @@ namespace Sigilbound.Client
         // (build 48860433320) before the upgrade, so her row keeps that blackened look.
         internal static readonly Dictionary<string, float> DarkLiftOf = new Dictionary<string, float> { ["morwenna"] = 0f, ["ilsabet"] = 0f };
 
+        // Heroes that take less of the battle midtone lift (shader _MidLift x _SigilLift, BattleLight.Lifted: near-black paint raised
+        // toward grey so dark heroes read in battle). Ilsabet's blackened plate went slate grey with a violet cast under it (art 3
+        // build 49209217255); her DarkLiftOf row alone did not help (build 49301580071), the lift is applied before the shading. L357.
+        internal static readonly Dictionary<string, float> MidLiftOf = new Dictionary<string, float> { ["ilsabet"] = 0f };
+
         static Material HdMaterial(string id, Texture2D alb, Texture2D nrm, Texture2D maskTex, Element el, bool hollow, bool titan = false, Texture2D aoTex = null)
         {
             var sh = Shader.Find("Sigilbound/CharacterPainted");
@@ -965,6 +970,7 @@ namespace Sigilbound.Client
             mat.name = "HD_" + id;
             if (mat.HasProperty("_GoldGuess")) mat.SetFloat("_GoldGuess", GoldMapped(id) ? 0f : 1f);
             if (!titan && DarkLiftOf.TryGetValue(id, out var darkLift) && mat.HasProperty("_DarkLift")) mat.SetFloat("_DarkLift", darkLift);
+            if (!titan && MidLiftOf.TryGetValue(id, out var midLift) && mat.HasProperty("_MidLift")) mat.SetFloat("_MidLift", midLift);
             if (mat.HasProperty("_BaseMap")) mat.SetTexture("_BaseMap", alb);
             mat.mainTexture = alb;
             if (nrm != null && mat.HasProperty("_BumpMap")) { mat.SetTexture("_BumpMap", nrm); mat.EnableKeyword("_NORMALMAP"); }
