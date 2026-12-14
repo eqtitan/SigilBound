@@ -11,6 +11,7 @@ import { playTour, INTERP } from "./gear_sim.mjs";
 import { strikeOf } from "./cape_measure.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), FPS = 30;
+const RUN_SPEED = 6;   // m/s: the Run clip is played with the hero running forward (a battle run-in is 6-12 m/s over 0.26-0.55 s), so the cloth trails as in the game
 const OFF = { Hang: 0, Sheet: 0, Segments: 0, Under: 0 };
 
 function idleOf(id) {
@@ -24,6 +25,7 @@ function bake(id, clip, idle, before, glb) {
   const frames = []; let joints = null, n = 0;
   playTour(id, {
     clips: [clip], views: [], fps: FPS, idle, glb, rig: before ? OFF : undefined, legacySteps: before,
+    travel: (name) => (clip === "Run" && /^(Jog|Run)/.test(name) ? RUN_SPEED : 0),
     onFrame: ({ h, world, cur }) => {
       n++;
       if (!joints) joints = h.j.skins[0].joints;

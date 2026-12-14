@@ -2,7 +2,7 @@
 
 Every hero cape, cloak, long coat tail and fan-wing panel follows this. Why each rule exists: `docs/sigilbound/art/CAPE_SYSTEM.md`
 and lessons L307-L311. Owner mockup: the "Cape physics mockup" artifact (Leofric, Clemence, Ysabeau; shipped vs standard).
-Status: owner review 1 (2026-12-13) asked for the cape to hang from the shoulders (section 3, now in the mockup). Physics proven offline; real-build proof pending (builds 49185849750, 49188156996). Nothing rolls out before the owner's GO.
+Status: owner review 1 (2026-12-13) asked for the cape to hang from the shoulders (section 3, now in the mockup). The owner's cape spec (Godot 4, parts 1-2, 2026-12-13) is mapped onto our settings in sections 2-5 (section 4a: item by item, with where we differ and why). Physics proven offline; real-build proof pending (builds 49185849750, 49188156996). Nothing rolls out before the owner's GO.
 
 Part of the gear standards set, in this order: **capes**, **weapons** (whips, bows, flails, staffs and spears, thrown weapons, banners,
 sheathed weapons), then helmets, halos, horns, hair, tails, wings and fans, belts and sashes, pouches, scarves, jewellery, shoulder trims.
@@ -23,6 +23,14 @@ A cape is **cloth on a spring chain**: Verlet chains `sb_20..29` (ChainKind.Cape
 - No bone longer than **20 cm**; the last joint sits **at the hem**.
 - Strands **6-9 cm apart** at the root, all on the cloth they drive (L305), rest shape **hanging**, not flared behind the legs.
 - At most 10 cape chains, 36 joints in all.
+- The cape is its **own skinned mesh** (or its own island), skinned **only to its cape chains** below the collar row (section 3).
+- **No scale on the skeleton**: every skeleton and chain node has scale 1; a hero's size is a scale on the holder above the model
+  (HeroModel), never on a bone. A scaled bone stretches the chain lengths the solver keeps. Scan 2026-12-13: 0 scaled nodes on all 23
+  caped heroes.
+- Owner reference: 3-5 chains x 4-6 bones. We use **more strands** (5-7, 6-9 cm apart) because one strand per leg let a thigh pass
+  between strands and the cloth between them tore into strips (L255, L305); bones per strand match (4-6 at 20 cm on a knee-to-floor
+  cape). **Gap today:** the 20 kit capes have 5-6 strands of **3 bones of about 28 cm** (Kaija, Ottavia 4). Three long bones bend
+  at two points only, so a soft hem kinks the sheet below the first joint; they are re-chained to 20 cm bones in the rollout (7).
 
 ## 3. Anchoring, rest shape and weights (owner 2026-12-13: "The top of the cape looks like its stuck to the back of the model instead of flowing")
 
@@ -30,10 +38,10 @@ A cape is **cloth on a spring chain**: Verlet chains `sb_20..29` (ChainKind.Cape
 
 | Rule | Standard |
 |---|---|
-| Pin | Only the collar and yoke row (above the chain roots) is rigid, on clavicles / spine_03 (half on neck_01 at the very collar). |
+| Pin | Only the collar and yoke row (above the chain roots) is rigid: 100% on the upper chest and shoulders (spine_03, clavicles; half on neck_01 at the very collar). The owner's "rigid collar". |
 | Free rows | From the first row under the collar down to the hem: chain bones only. No weight on spine, pelvis, thighs or neck. |
-| Rest shape | A straight fall from the shoulder line's furthest-back point, tilted out 14-22 degrees from vertical, just enough to clear everything below. It never follows the body's contour. |
-| Stand-off | The inner face sits at least 3 cm off the shoulder blades and at least 5 cm off the small of the back and the seat, in the bind pose. In idle and run there is air between the cape and the small of the back. |
+| Rest shape | One plane that starts at the collar itself and leans out from vertical just enough to clear everything below: at least 7 degrees (the owner's 5-10), more only where the hero's own waist and seat need it (Leofric 9, Clemence 18; at most 25). No step or hump under the collar (review 3: a plane started behind the collar read as a backpack). It never follows the body's contour. |
+| Stand-off | In the bind pose the inner face rests on the shoulder blades (1.5 cm, the cloth's thickness) and the air gap opens below them: at least 3 cm off the seat, more at the small of the back (Clemence 8 cm at half length). In motion the colliders hold it 7 cm off the torso, hips and thighs (section 5). |
 | Cross-section | Smooth: the side edges wrap forward (0.10-0.16 m at the edge, as the kit cape) and soft vertical folds deepen to the hem (about 1.2 cm). No lobes over the seat or the shoulder blades. |
 | Shading | Normals come from the final drape shape, never from the shrink-wrapped one (old normals keep drawing the lobes). |
 | Thickness | The sheet moves as one smooth field (no sharp per-vertex moves), so its two faces never cross: crossing faces show as rectangular marks. |
@@ -57,8 +65,42 @@ FloorBand 0.05, Inertia 0.8. The standard turns on, for every cape:
 | Segments | 1 | whole bones meet the leg capsules: no cloth through thighs |
 | Under | 1 | on its back the whole cape lies flat under the body: no fins between the legs |
 
-Per-hero values may change only Drag (0.45-0.65), Inertia (0.6-0.9), Sheet (0.5-1) and the collider sizes, and each change needs
+Plus the **cloth gradient** (owner's spec part 2, item 4): firm under the collar, loose at the hem, in a straight line down each chain.
+
+| Setting | Collar (first joint) | Hem (last joint) | Owner's spec (collar / hem) |
+|---|---|---|---|
+| Stiffness / StiffnessTip | 2.4 | 0.8 | 0.6-0.8 / 0.15-0.3 |
+| Drag / DragTip | 0.4 | 0.55 | 0.3-0.5 / 0.4-0.6 |
+| Gravity | 1 | 1 | 1.0 |
+
+Same solver maths as the owner's (Verlet spring bones, VRM style: stiffness and gravity per second, drag = velocity lost per step), so
+the values compare directly. Drag and gravity are the owner's. **Stiffness is 3x the owner's, at the same 3:1 ratio**: at the owner's
+values gravity wins on our 28 cm bones and the cape drops straight onto the legs in the idle, which loses the air off the back that
+the owner asked for (offline side views 2026-12-13). Revisit after the kit capes are re-chained to 20 cm bones (section 2).
+
+Material presets (owner item 8; per hero, no code change): **wool** (default) as above; **silk** Stiffness 1.8 -> 0.6, Drag 0.35 -> 0.5,
+Gravity 0.7; **heavy wool / leather** Stiffness 3.0 -> 1.4, Drag 0.5 -> 0.6, Gravity 1.2. Silk and leather are proposals, not yet
+proven on a hero.
+
+Per-hero values may change only the material preset, Inertia (0.6-0.9), Sheet (0.5-1) and the collider sizes, and each change needs
 a measured reason in a comment. MaxAngle stays at the kind default.
+
+### 4a. The owner's cape spec, item by item
+
+| Owner's item | Ours | Same or why different |
+|---|---|---|
+| Spring bones on bone chains, no soft-body / cloth sim on characters | SpringSolver chains | Same. Soft body only for static world props (banners, flags). |
+| Cape is its own skinned mesh on its own chains, 3-5 chains x 4-6 bones | section 2 | More strands (6-9 cm apart) so legs never pass between them; kit capes still at 3 bones (gap, re-chain in rollout). |
+| No scale on the skeleton; global scale on a parent | section 2 | Same: hero size is the holder's scale; 0 scaled bones today. |
+| Simulator directly under the skeleton | SpringBones on the hero model, simulated in the holder's space | Same idea: the cloth is solved in the hero's own space, so the battle camera and arena moves never reach it. |
+| Capsules on chest, hips, both thighs | Torso, Hips, Thighs, Calves, Extra, Ground (section 5) | Ours adds calves and the floor, for long capes in kneels and on the ground. |
+| Rigid collar: top row 100% on upper chest and shoulders | section 3, Pin | Same. |
+| Stiffness / drag / gravity gradient | section 4, StiffnessTip / DragTip | Same shape; stiffness 3x (above). |
+| Collision radius 0.05-0.08 (top), 0.08-0.12 (hem) | JointRadius 0.025 + Inflate 0.045 = 7 cm, whole length | Ours tests whole bones against the legs (Segments), not only joints, so the hem does not need a bigger ball to stay out of the thighs. |
+| Reference space for dashes, rolls, teleports (or clamp and reset) | Holder space + Inertia 0.8 + CarryLimit (a move over 0.5 m or a turn over 60 deg in one frame is a teleport: no carry) + Reset after a 0.25 s gap | Same. |
+| Sprint billow: gravity + wind - velocity x drag scale | Inertia 0.8: the cloth keeps 80% of its world place each frame and the springs pull it back | Same effect (a trail that grows with speed). No wind in battle. Mockup Run plays the hero running forward at 6 m/s. |
+| Fast-turn guard: rest pose 5-10 deg back from the spine | section 3 rest shape (7-25 deg) + SpinCarry for heroes who spin in a strike | Same; more lean only where the body needs it. |
+| Stiffness, drag, gravity, wind exposed per cape; silk / wool / leather presets | SpringRigs per hero + presets above | Same, without wind. |
 
 ## 5. Colliders and the floor
 

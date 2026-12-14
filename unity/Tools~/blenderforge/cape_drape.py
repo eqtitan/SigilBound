@@ -1,17 +1,17 @@
 """Hang a cape from the shoulders instead of shrink-wrapping it to the back (cape standard, owner 2026-12-13: "The top of the
 cape looks like its stuck to the back of the model instead of flowing"; docs/sigilbound/standards/CAPE_STANDARD.md 3).
 
-    python cape_drape.py SRC.glb DST.glb [--blade 0.03] [--seat 0.05] [--min-deg 14] [--max-deg 22] [--ease 0.08] [--folds 0.012]
+    python cape_drape.py SRC.glb DST.glb [--blade 0.015] [--seat 0.03] [--min-deg 7] [--max-deg 25] [--ease 0.08] [--folds 0.012]
 
 ubc.py make_cape (kit heroes) ray-casts the sheet onto the back, 3.5 cm off the body's own contour down to the seat, and weights
 it to spine, pelvis and thighs; physics_rig.py then fits the chains to that shape. In motion the springs return to it, so the
 cape reads as skin-tight on the back and buttocks. This patch, in place on the shipped GLB:
 
-1. Shape: below the collar the sheet goes to a drape - a straight fall from the shoulder line's furthest-back point, `blade` off
-   the shoulder blades, tilted out (min-deg..max-deg from vertical) just enough to clear the small of the back and the seat by
-   `seat`; the kit cape's side wrap; soft vertical folds (`folds`) deepening to the hem. It moves as one smooth field (the old
-   shape's low-pass replaced, then smoothed over 3 cm) so the sheet's two faces never cross, eased in over `ease` under the
-   collar (no shelf), and kept 2 cm off the body. Normals are rebuilt from the new shape.
+1. Shape: below the collar the sheet becomes one plane that starts at the collar itself and leans out (min-deg..max-deg from
+   vertical) just enough to rest `blade` off the shoulder blades and clear the small of the back and the seat by `seat`; the kit
+   cape's side wrap; soft vertical folds (`folds`) deepening to the hem. It moves as one smooth field (the old shape's low-pass
+   replaced, then smoothed over 3 cm) so the sheet's two faces never cross, eased in over `ease` under the collar, and kept 2 cm
+   off the body. Normals are rebuilt from the new shape. (A plane started `blade` behind the collar read as a hump: review 3.)
 2. Chains: every sb_20..29 joint moves with the cloth at its height, so the bones lie in the cloth again (inverse binds rebuilt).
 3. Weights: below the chain roots the cape is on its chains only - spine, pelvis, thigh and neck weights removed. The collar row
    (above the chain roots) keeps its shoulder anchor.
@@ -27,8 +27,8 @@ BODY = ("spine", "pelvis", "thigh", "calf", "neck", "head", "clavicle", "upperar
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("src"); ap.add_argument("dst")
-    ap.add_argument("--blade", type=float, default=0.03); ap.add_argument("--seat", type=float, default=0.05)
-    ap.add_argument("--min-deg", type=float, default=14.0); ap.add_argument("--max-deg", type=float, default=22.0)
+    ap.add_argument("--blade", type=float, default=0.015); ap.add_argument("--seat", type=float, default=0.03)
+    ap.add_argument("--min-deg", type=float, default=7.0); ap.add_argument("--max-deg", type=float, default=25.0)
     ap.add_argument("--smooth", type=float, default=0.06); ap.add_argument("--ease", type=float, default=0.08); ap.add_argument("--folds", type=float, default=0.012); ap.add_argument("--pin", type=float, default=0.05)
     a = ap.parse_args()
     h = G.Hero(a.src); j, binb = G.load(a.src); binb = bytearray(binb)
@@ -63,17 +63,20 @@ def main():
     ok = np.nonzero(prof > -9)[0]; kpk = int(ok[np.argmin(np.abs(ys[ok] - (root_y - a.pin)))]); ypk = float(ys[kpk])
     sh = (ys > root_y - 0.08) & (ys < root_y + 0.04) & (prof > -9)     # the shoulder line's furthest-back point, not a dip under it
     blade = float(prof[sh].max() if sh.any() else prof[kpk]) + a.blade
-    below = (ys < ypk) & (prof > -9)
-    clear = np.where(ys[below] > root_y - 0.25, a.blade, a.seat)
-    need = (prof[below] + clear - blade) / np.maximum(ypk - ys[below], 1e-3)
-    slope = float(np.clip(max(math.tan(math.radians(a.min_deg)), need.max() if len(need) else 0), 0, math.tan(math.radians(a.max_deg))))
-    line = lambda y: blade + slope * np.maximum(ypk - y, 0.0)               # the cape's inner face, wanted
-    # the cape's inner face now, per row (centre strip), and the push each row needs
+    # the cape's inner face now, per row (centre strip)
     cstrip = cv & (np.abs(V[:, 0] - cx) < 0.04)   # the centre line only: the edges wrap forward round the shoulders
     inner = np.full(len(ys), np.nan)
     for k, y in enumerate(ys):
         m = cstrip & (np.abs(V[:, 1] - y) < step)
         if m.any(): inner[k] = out(V[m]).min()
+    # one plane from the collar itself (owner review 2: starting it `blade` behind the collar and easing out made a hump under
+    # the shoulders): it leans out just enough to clear the shoulder blades by `blade` and the small of the back and seat by `seat`
+    blade = float(inner[kpk]) if not np.isnan(inner[kpk]) else float(prof[kpk]) + THICK
+    below = (ys < ypk - 0.04) & (prof > -9)
+    clear = np.where(ys[below] > root_y - 0.25, a.blade, a.seat)
+    need = (prof[below] + clear - blade) / np.maximum(ypk - ys[below], 1e-3)
+    slope = float(np.clip(max(math.tan(math.radians(a.min_deg)), need.max() if len(need) else 0), 0, math.tan(math.radians(a.max_deg))))
+    line = lambda y: blade + slope * np.maximum(ypk - y, 0.0)               # the cape's inner face, wanted
     push = np.where(np.isnan(inner) | (ys >= ypk), 0.0, np.maximum(0.0, line(ys) - np.nan_to_num(inner, nan=9)))
     # monotone down the cape (a row never moves less than the row above it: the sheet falls, it does not fold back in), smoothed
     for k in range(len(ys) - 2, -1, -1): push[k] = max(push[k], push[k + 1]) if ys[k] < ypk else push[k]

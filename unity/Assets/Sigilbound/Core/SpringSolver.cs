@@ -98,7 +98,16 @@ namespace Sigilbound.Core
             _cur = new SVec[n]; _prev = new SVec[n]; _head = new SVec[n]; _rot = new SQuat[n]; _flat = new bool[n]; _lie = new bool[n]; _arot = new SQuat[n]; Local = new SQuat[n]; Hit = new byte[n];
             for (int i = 0; i < n; i++) Local[i] = lrot[i];
             if (Rig.Sheet > 0f) _rtip = new SVec[n];
+            _down = new float[n];   // the joint's place down its chain, 0 at the root .. 1 at the last joint (SpringRig.StiffnessTip)
+            var depth = new int[n]; var root = new int[n]; var deepest = new int[n];
+            for (int i = 0; i < n; i++)
+            {
+                depth[i] = parent[i] < 0 ? 0 : depth[parent[i]] + 1; root[i] = parent[i] < 0 ? i : root[parent[i]];
+                deepest[root[i]] = Math.Max(deepest[root[i]], depth[i]);
+            }
+            for (int i = 0; i < n; i++) _down[i] = deepest[root[i]] > 0 ? depth[i] / (float)deepest[root[i]] : 0f;
         }
+        readonly float[] _down;
 
         public void Reset() { _under = false; _started = false; _acc = 0; _havePrev = false; }
 
@@ -296,7 +305,12 @@ namespace Sigilbound.Core
                     next = head + restDir;
                     if (sag > 0f) next = next + new SVec(0, -sag * L, 0);   // where stiffness and LieGravity balance: Low quality has no steps to fall in
                 }
-                else next = _cur[i] + (_cur[i] - _prev[i]) * (1f - drag) + restDir * (stiff / L) + new SVec(0, -grav, 0);
+                else
+                {
+                    float sI = Rig.StiffnessTip > 0f ? (Rig.Stiffness + (Rig.StiffnessTip - Rig.Stiffness) * _down[i]) * dt : stiff;
+                    float dI = Rig.DragTip > 0f ? Rig.Drag + (Rig.DragTip - Rig.Drag) * _down[i] : drag;
+                    next = _cur[i] + (_cur[i] - _prev[i]) * (1f - dI) + restDir * (sI / L) + new SVec(0, -grav, 0);
+                }
                 next = head + (next - head).Normalized * L;
                 if (cosMax > -1.5f)
                 {   // swing limit (physics standard): a teleporting clip root (a dash) can't whip the chain past MaxAngle

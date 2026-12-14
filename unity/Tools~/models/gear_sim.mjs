@@ -43,7 +43,7 @@ const MASK = {
   ears: G.Head, banner: G.Torso | G.Hips,
   sash: G.Hips | G.Thighs | G.Ground, pouch: G.Hips | G.Thighs | G.Ground, chain: G.Hips | G.Thighs | G.Ground,
 };
-const BASE = { Stiffness: 1.5, Drag: 0.45, Gravity: 0, JointRadius: 0.03, MaxAngle: 0, ThighR: 0, CalfR: 0, FootR: 0, HipR: 0, Inflate: 0, Mask: 0, FloorBand: 0, Inertia: 0, LieHeight: 0, GravityFrom: 0, GravityFull: 0, SpinCarry: 0, GravityLie: 0, FloorGrip: 0, LieGravity: 0, Hang: 0, Sheet: 0, Segments: 0, Under: 0 };
+const BASE = { Stiffness: 1.5, Drag: 0.45, Gravity: 0, JointRadius: 0.03, MaxAngle: 0, ThighR: 0, CalfR: 0, FootR: 0, HipR: 0, Inflate: 0, Mask: 0, FloorBand: 0, Inertia: 0, LieHeight: 0, GravityFrom: 0, GravityFull: 0, SpinCarry: 0, GravityLie: 0, FloorGrip: 0, LieGravity: 0, Hang: 0, Sheet: 0, Segments: 0, Under: 0, StiffnessTip: 0, DragTip: 0 };
 function parseRig(body) { const r = { ...BASE }; for (const m of body.matchAll(/(\w+)\s*=\s*(-?[\d.]+)f?/g)) r[m[1]] = +m[2]; return r; }
 function readDefaults() {
   const src = fs.readFileSync(path.join(ASSETS, "Core", "Rig", "RigChains.cs"), "utf8"), out = {};
@@ -113,6 +113,10 @@ export class Solver {
     const n = parent.length; this.L = axis.map((a) => Math.max(1e-5, len(a)));
     this.cur = Array(n).fill(null); this.prev = Array(n).fill(null); this.head = Array(n); this.rot = Array(n); this.flat = Array(n).fill(false); this.lie = Array(n).fill(false); this.arot = Array(n);
     this.local = lrot.slice(); this.started = false; this.acc = 0;
+    // the joint's place down its chain, 0 at the root .. 1 at the last joint (SpringRig.StiffnessTip, Core/SpringSolver.cs)
+    const depth = [], root = [], deepest = Array(n).fill(0);
+    for (let i = 0; i < n; i++) { depth[i] = parent[i] < 0 ? 0 : depth[parent[i]] + 1; root[i] = parent[i] < 0 ? i : root[parent[i]]; deepest[root[i]] = Math.max(deepest[root[i]], depth[i]); }
+    this.down = depth.map((d, i) => (deepest[root[i]] > 0 ? d / deepest[root[i]] : 0));
   }
   // Carry (GEAR_PHYSICS.md 5): the holder moved by `d` (holder space, metres) since the last update; the simulated tails keep
   // their world place (scaled by rig.Inertia), so a run-in trails the cloth back and a knockback flicks it forward.
@@ -203,7 +207,11 @@ export class Solver {
       }
       let next;
       if (kinematic || !this.started) next = sag > 0 ? add(add(head, restDir), [0, -sag * L, 0]) : add(head, restDir);
-      else next = add(add(add(this.cur[i], mul(sub(this.cur[i], this.prev[i]), 1 - drag)), mul(restDir, stiff / L)), [0, -grav, 0]);
+      else {
+        const sI = R.StiffnessTip > 0 ? (R.Stiffness + (R.StiffnessTip - R.Stiffness) * this.down[i]) * dt : stiff;
+        const dI = R.DragTip > 0 ? R.Drag + (R.DragTip - R.Drag) * this.down[i] : drag;
+        next = add(add(add(this.cur[i], mul(sub(this.cur[i], this.prev[i]), 1 - dI)), mul(restDir, sI / L)), [0, -grav, 0]);
+      }
       next = add(head, mul(nrm(sub(next, head)), L));
       if (cosMax > -1.5) {
         const d = mul(sub(next, head), 1 / L), r = mul(restDir, 1 / L), c = dot(d, r);
@@ -568,8 +576,11 @@ export function playTour(id, opts = {}) {
     groundClamp(id, rig, world);
     // one solver update per frame with the frame's time, as Client/SpringBones.LateUpdate (Update caps it at 4 steps: at 12 fps the
     // game runs 4 of the 5 steps due, and the old preview ran all 5 as separate updates; cape system, CAPE_SYSTEM.md 4)
-    if (opts.legacySteps) for (let k = 0; k < sub; k++) applySprings(h, world, rig, null, !!opts.noSpring, null);
-    else applySprings(h, world, rig, null, !!opts.noSpring, null, dt);
+    // opts.travel(clip) m/s: the holder runs forward (+z) while that clip plays, as the battle's run-in moves it (Client/SpringBones
+    // passes the holder's move to Carry); a world-still point moves back in holder space
+    const tv = opts.travel ? opts.travel(cur.name) : 0, carry = tv ? { r: [0, 0, 0, 1], t: [0, 0, -tv * dt] } : null;
+    if (opts.legacySteps) for (let k = 0; k < sub; k++) applySprings(h, world, rig, k ? null : carry, !!opts.noSpring, null);
+    else applySprings(h, world, rig, carry, !!opts.noSpring, null, dt);
     if (opts.onFrame) opts.onFrame({ h, world, rig, cur: cur.name, t: norm() });   // per-frame measures (cape_measure.mjs)
   };
   const shoot = (clip, k) => {

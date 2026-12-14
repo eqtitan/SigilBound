@@ -3169,12 +3169,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Evidence: real build 49176798256 frames 1086-1089, 1101-1104 (springs on/off); scratch und/ (before/after offline, no change); SpringTests 6k Under check and Kaija parity
 
 ## L312 - Kit capes were modelled shrink-wrapped to the back and seat, so no physics could make them hang from the shoulders
-- Status: open (mockup to the owner; shipped GLBs unchanged until GO)
+- Status: open
 - Systems: character-td, rig-runtime
 - Symptom: owner, mockup review 2026-12-13: "The top of the cape looks like its stuck to the back of the model instead of flowing". From behind, Clemence's white cape showed the shape of her back and buttocks.
 - Cause: ubc.py make_cape ray-casts the sheet onto the dressed body, 3.5 cm off the body's own contour down to 40% of its length, and weights it to spine, pelvis and thighs. physics_rig.py then fits the chains to that shape, and the springs return to it every frame. It is the rest shape, not the solver. 20 kit heroes share it (0.5 cm off the upper back, lobes over the seat).
 - Fix: cape_drape.py re-hangs a shipped kit cape in place. Only the collar is pinned. Below it there is a straight fall from the shoulder line (3 cm off the blades, 5 cm off the seat, 14-22 degrees out), the kit side wrap and soft folds, the free rows go on chains only, the chain joints and inverse binds move with the cloth, and the normals are rebuilt. CAPE_STANDARD.md section 3.
 - Fooled me, in order (three blind reviews): (1) a high-pass of the old shape kept the seat lobes; (2) the stored normals still drew the lobes after the vertices moved; (3) a per-vertex clamp and per-vertex layer moves pushed one face of the 1.2 cm sheet through the other (2 cm rectangular marks), and only a smooth move field fixed it; (4) measuring the cape's inner face over a 20 cm strip picked up the side edges that wrap forward at the shoulders, which gave an 18 cm false push.
+- Pass 2 (owner's Godot cape spec): (5) "trails only a little" in the mockup was the preview, not the cape: the tour ran the Run clip in place, while the game carries the holder's run-in into the cloth (Inertia). With the hero moving at 6 m/s both versions trail. (6) The spec's stiffness 0.7 -> 0.25 with gravity 1 dropped the cape straight onto the legs on our 28 cm bones; 2.4 -> 0.8 (same 3:1 ratio) keeps the gap. (7) A soft hem on 3 long bones kinks below the first joint and reads as a board with a lump (review 4): bone count, not settings.
 - Prevention: when cloth "sticks" to a body, check the bind-pose rest shape (profile against the body back, weights) before touching the solver. Reshape a two-faced sheet only with a smooth field, rebuild its normals, and judge the change from the side, where the gap shows.
 - Related: L304, L305, L307, L311
 - Evidence: notes gear-system/ (mockup); scratch drape/ (rv_* sheets, side profile table); cape_drape.py report per hero (CAPE_STANDARD.md section 8)
