@@ -220,6 +220,8 @@ jobs:
           compression-level: 0
       - name: Hero uniqueness audit (no new near-twins; docs/sigilbound/UNIQUE.md)
         run: python3 "unity/Tools~/blenderforge/audit.py" --check
+      - name: Kit item rules (every kit hero's design resolves to the items its portrait shows; kit_items_expected.json)
+        run: python3 "unity/Tools~/blenderforge/kit_rules_check.py" --check
       - name: Compile check (Client + Editor scripts against Unity reference assemblies)
         run: dotnet build unity/Tests~/CompileCheck/Editor.csproj
       - name: Compile check of the Play Store variant (SB_STORE, no in-app updater, no Friends or chat)
