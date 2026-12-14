@@ -570,7 +570,8 @@ namespace Sigilbound.Core
             // open at her back's height it sank under the battle floor and showed only its two long gold spars (real build
             // 49301313832, L322). Each spar is one straight chain (about 1 m) and the membrane's inner edge is skinned to spine_03,
             // so the spar turns IN the fan's own plane (about _layN: no sail stands up) to point down her back, spread FoldDeg to its
-            // side, and dips FoldDrop below the floor plane so it ends under her and the floor instead of beside her legs.
+            // side, level with the root (no dip: a 4 degree dip put the 1 m spars' tips 6 cm under the floor and failed the motion-tour
+            // floor guard, build 49317619446; the fold alone already hid them under her, L322).
             var d = _lrot[i].Rotate(_axis[i]); var nA = _layN[i];
             var down = _upA * -1f; down = down - nA * SVec.Dot(down, nA);
             var side = d - nA * SVec.Dot(d, nA); side = side - down.Normalized * SVec.Dot(side, down.Normalized);
@@ -578,12 +579,10 @@ namespace Sigilbound.Core
             float a = FoldDeg * (float)Math.PI / 180f;
             var fA = (down.Normalized * (float)Math.Cos(a) + side * (float)Math.Sin(a)).Normalized;
             var fold = (SQuat.FromTo(nW, new SVec(0, nW.Y >= 0 ? 1 : -1, 0)) * anchorRot * SQuat.FromTo(d, fA) * _lrot[i]).Normalized;
-            var dW = fold.Rotate(_axis[i]).Normalized;
-            fold = (SQuat.FromTo(dW, (dW + new SVec(0, -(float)Math.Tan(FoldDrop * Math.PI / 180f), 0)).Normalized) * fold).Normalized;
             float t = _foldT / FoldTime; t = t * t * (3f - 2f * t);
             return Nlerp(flat, fold, t);
         }
-        public const float FoldTime = 0.3f, FoldDeg = 15f, FoldDrop = 4f;
+        public const float FoldTime = 0.3f, FoldDeg = 15f;
         float _foldT;
         SVec _upA;
 

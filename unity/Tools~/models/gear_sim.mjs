@@ -137,8 +137,7 @@ export class Solver {
     let down = mul(this.upA, -1); down = nrm(sub(down, mul(nA, dt(down, nA))));
     let side = sub(d, mul(nA, dt(d, nA))); side = sub(side, mul(down, dt(side, down))); const sl = len(side); side = sl > 1e-4 ? mul(side, 1 / sl) : [0, 0, 0];
     const a = 15 * Math.PI / 180, fA = nrm(add(mul(down, Math.cos(a)), mul(side, Math.sin(a))));
-    let fold = qn(qmul(qmul(qmul(fromTo(nW, [0, nW[1] >= 0 ? 1 : -1, 0]), aR), fromTo(d, fA)), this.lrot[i]));
-    const dW = nrm(qrot(fold, this.axis[i])); fold = qn(qmul(fromTo(dW, nrm(add(dW, [0, -Math.tan(4 * Math.PI / 180), 0]))), fold));
+    const fold = qn(qmul(qmul(qmul(fromTo(nW, [0, nW[1] >= 0 ? 1 : -1, 0]), aR), fromTo(d, fA)), this.lrot[i]));
     let t = this.foldT / 0.3; t = t * t * (3 - 2 * t);
     let b = fold; if (flat[0] * b[0] + flat[1] * b[1] + flat[2] * b[2] + flat[3] * b[3] < 0) b = b.map(x => -x);
     return qn(flat.map((x, k) => x + (b[k] - x) * t));
