@@ -3442,3 +3442,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: a two-sided piece is two vertex sets, never one set under both windings. Check a tool that appends faces by rebuilding normals offline (sum of face normals per vertex; none near zero), not only the stored ones. Open: 39 committed heroes have some vertices whose rebuilt normal is near zero (scan in the Evidence); none blew out so far, but a roster test needs a look at those first.
 - Related: L327, L313, L330
 - Evidence: real build 49185980444 (1106/1192 clip-morwenna-*-Spell_Simple_Idle_Loop-0-renormal); unity/Tools~/blenderforge/morw_vfill.py
+
+## L336 - A re-skin passes or fails at its border: copied stone, flat fills and unlevelled seams each failed a review
+- Status: solved
+- Systems: hero-models, tooling
+- Symptom: Obrecht's left-arm re-skin (obrecht_arm.py, L333) failed four fresh reviews in a row: orange specks on the shoulder blade, pale saw-teeth at the elbow, a dark ring round the arm, thin straight cracks, an arm darker than the forearm, a straight tone edge on the shoulder blade.
+- Cause: each was a border or source fault, not the idea. (1) The unwrap started at a fixed x, so shoulder corners left of it got negative u and read the old atlas's lava edge. (2) The column beside the bake was flat grey and bled into the seam. (3) A copy of his back carried its groove and mirrored edges round the arm. (4) Crack and border shading pulled the mean below the forearm's. (5) New paint met old paint on triangle edges with no blend.
+- Fix: the unwrap starts at the set's own minimum; the whole column is stone; the stone is procedural (periodic Voronoi round the arm, no seam) with colours from his forearm; the patch takes the forearm's mean and spread; pale old faces touching the set join it; seam levelling spreads the old paint's tone at every border corner into the patch (sigma 2 cm). Fifth review: SHIP WITH NOTES, no frame worse.
+- Prevention: when a patch gets its own atlas area, assert every new UV lies inside that area, fill the whole area, and level the border against the old paint before any review. Measure tone against the neighbour the eye compares with (the forearm), after all shading terms.
+- Related: L333, L331, L330
+- Evidence: unity/Tools~/blenderforge/obrecht_arm.py; offline tours before/after (gear-physics scratchpad obr/T_before, obr/T_r10)

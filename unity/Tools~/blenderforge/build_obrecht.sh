@@ -48,3 +48,8 @@ echo "built $W/final/$H.glb"
 #   then fill specks on shoulder/upper-arm/torso faces: texels > 21 px median luma + 45 where that median < 90, saturation < 45,
 #   no glow within 5 px, blobs <= 60 texels; dilate 1, fill from a normalised Gaussian (sigma 3) of the texels outside
 #   python compress-textures.py heroes_hd; check with dump_relight.py and tour_render.py (every clip at tour size) on the last build
+# Pass 4 (L333, L336): the chips survived pass 3 (real build 49147488201, Interact back 2-3), so the left upper arm and the
+# back of that shoulder stop using them: one cylinder unwrap round the arm bone in a new 256 px atlas column, painted with
+# fresh stone plates (periodic Voronoi; colours and spread measured from his forearm); pale old faces touching the set
+# join it. All maps widen 1536 -> 1792; geometry and weights unchanged.
+#   python ../blenderforge/obrecht_arm.py heroes_hd/SB_Hero_obrecht_HD.glb OUT && cp OUT/* heroes_hd/ && python compress-textures.py heroes_hd
