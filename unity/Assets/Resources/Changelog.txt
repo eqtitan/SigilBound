@@ -110,6 +110,12 @@ new: Once the hero joins, the Trail opens: earn points by battling with them, fi
 new: Hunt Sigils stand in for heroes when you rank up the featured hero, and a Hunt Tome gives one skill level whatever the level. Any left at the end turn into essence.
 new: Short of 7 login days? A hero of the same element joins you instead, and you keep every Muster reward. Featured heroes always stay in the summon pools.
 new: Find the Hunt under Events in Modes. Your daily login counts a Muster day by itself.
+## 2026-12-10 | Heroes in a better light
+change: Hero shading: gold trim shines like metal, dark armour catches the light, faces look warmer and shadows keep their colour.
+fix: Hero textures no longer blur in bands as heroes move, and fine detail stops sparkling at battle distance.
+new: The hero page shows your hero bigger, lit like a portrait in front of a soft studio backdrop, at any time of day. Tap Close-up to see their face and armour up close.
+change: Dark-clad heroes like Vex stand out better: their darkest colours are a little lighter and their edges catch more light.
+new: Leave a hero alone on their page for a few seconds and they slowly turn so you can see every side.
 
 ## 2026-12-05 | Home and battle polish
 fix: Daily quest buttons keep their painted frame: gold to claim, darker while in progress, dimmed with a check once done. The list scrolls instead of cutting off the last quest.
