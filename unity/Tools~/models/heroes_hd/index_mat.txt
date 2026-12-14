@@ -33,6 +33,7 @@ liora
 lucan
 lumen
 lyra
+mabon
 maelis
 marisol
 marrow
@@ -62,4 +63,5 @@ ulfgar
 vaelith
 velka
 wendel
+wren
 zephyrine

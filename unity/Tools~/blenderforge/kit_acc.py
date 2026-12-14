@@ -417,22 +417,22 @@ def hourglass_parts(mat, C, H=0.74, lean=-8.0, side=-0.06):
     little left in the upper one above the neck and a thin stream between (the glass is opaque in the hero shader, so
     the sand is painted onto the bulb where it lies). C = the back point it rests on (Blender coords, +Y = back);
     mat(hex, kind) gives a material."""
-    wood, gold, glass, sand = mat("#3a2418", "leather"), mat("#c9a14a", "metal"), mat("#cdb8ee", "glass"), mat("#b48cff", "glow")
+    wood, gold, glass, sand = mat("#3a2418", "leather"), mat("#c9a14a", "metal"), mat("#b39ddb", "glass"), mat("#8a3fd1", "glow")
     R = 0.15; ax = Vector((side, C.y + R + 0.03, C.z + 0.16))
     M = Matrix.Rotation(math.radians(lean), 3, "Y")
     out = []
     for sz in (-1, 1):
         z = sz * H / 2
         out.append(G.lathe([(0, z - 0.025 * sz), (R + 0.02, z - 0.025 * sz), (R + 0.03, z), (R + 0.02, z + 0.02 * sz), (0, z + 0.02 * sz)][::sz], wood, center=ax, segs=24, M=M))
-        out.append(G.lathe([(R + 0.026, z - 0.008), (R + 0.036, z - 0.006), (R + 0.036, z + 0.006), (R + 0.026, z + 0.008)], gold, center=ax, segs=24, M=M))
+        out.append(G.lathe([(R + 0.024, z - 0.01), (R + 0.036, z - 0.006), (R + 0.036, z + 0.006), (R + 0.024, z + 0.01), (R + 0.029, z)], gold, center=ax, segs=24, M=M))   # seated on the plate edge
         out.append(G.lathe([(0, z + 0.02 * sz), (0.03, z + 0.024 * sz), (0.022, z + 0.05 * sz), (0, z + 0.065 * sz)][::sz], gold, center=ax, segs=12, M=M))
     for k in range(4):
         a = math.radians(45 + 90 * k); p = Vector((math.cos(a) * R, math.sin(a) * R, 0))
         prof = [(0.014, -H / 2), (0.022, -H / 2 + 0.03), (0.012, -H / 2 + 0.07), (0.016, -0.12), (0.024, -0.06), (0.012, 0.0), (0.024, 0.06), (0.016, 0.12), (0.012, H / 2 - 0.07), (0.022, H / 2 - 0.03), (0.014, H / 2)]
         out.append(G.lathe(prof, wood, center=ax + M @ p, segs=8, M=M))
     # the bulbs, banded by material along the height: (z, r) from the bottom plate to the top plate
-    zs = [-H / 2 + 0.02, -0.3, -0.24, -0.17, -0.1, -0.05, -0.015, 0.0, 0.015, 0.05, 0.1, 0.17, 0.24, 0.3, H / 2 - 0.02]
-    rad = lambda z: max(0.012, 0.125 * math.sin(min(1.0, abs(z) / (H / 2 - 0.02)) * math.pi) ** 0.8)
+    zs = [-H / 2 + 0.025, -0.3, -0.24, -0.17, -0.1, -0.05, -0.015, 0.0, 0.015, 0.05, 0.1, 0.17, 0.24, 0.3, H / 2 - 0.025]   # the bulb tips sit on the end plates' faces
+    rad = lambda z: max(0.008, 0.125 * math.sin(min(1.0, abs(z) / (H / 2 - 0.025)) * math.pi) ** 0.8)
     def band(z0, z1, m):
         pts = [z for z in zs if z0 <= z <= z1]
         return G.lathe([(rad(z), z) for z in pts], m, center=ax, segs=20, M=M)
@@ -441,19 +441,24 @@ def hourglass_parts(mat, C, H=0.74, lean=-8.0, side=-0.06):
     out.append(G.lathe([(rad(zs[-1]), zs[-1]), (0, zs[-1])], glass, center=ax, segs=20, M=M))
     out.append(G.lathe([(0.004, -0.1), (0.004, 0.015)], sand, center=ax, segs=6, M=M))   # the falling stream
     # leather straps round the posts to the back: two bands where the posts meet his shoulders and waist
-    for zb in (-0.18, 0.12):
-        ring = [ax + M @ Vector((math.cos(j / 20 * TAU) * (R + 0.03), math.sin(j / 20 * TAU) * (R + 0.03), zb)) for j in range(21)]
+    # (seated on the posts: at the posts' own profile heights, through their outer faces, one ring point on each post)
+    for zb in (-0.12, 0.12):
+        ring = [ax + M @ Vector((math.cos(math.pi / 4 + j / 40 * TAU) * (R + 0.016), math.sin(math.pi / 4 + j / 40 * TAU) * (R + 0.016), zb)) for j in range(41)]
         out.append(G.sweep(ring, (0.018, 0.004), mat("#4a3220", "leather"), segs=4, side=M @ Vector((0, 0, 1)), cap=False))
     return out
 
 
-def back_shield(text, mats, C, scale=1.3, lean=-14.0, side=0.08):
+def back_shield(text, mats, C, scale=1.15, lean=-14.0, side=0.05):
     """A shield carried on the back (Merrit: "his master's oversized kite shield strapped on his back"): kit_props'
     shield of that shape and face, turned so its face looks back and its point down, its inside on the back surface at C,
     a little to his left and leaning (portrait: it shows past his left side)."""
     import kit_props as KP
     o = KP.build_shield({"id": "back", "kit": [text.replace("on his back", "").replace("on her back", "").replace("strapped", "")]}, mats)
     if o is None: return []
+    # no arm grip or straps behind it: carried on the back they float in the gap between the shield and the back
+    import bmesh as _bm
+    bm = _bm.new(); bm.from_mesh(o.data)
+    _bm.ops.delete(bm, geom=[v for v in bm.verts if v.co.z < -0.004], context="VERTS"); bm.to_mesh(o.data); bm.free()
     # shield local: face in XY, +Z out of its face, +Y its top -> world: out = +Y (back), top = +Z (up), X = Y x Z
     R = Matrix(((-1, 0, 0), (0, 0, 1), (0, 1, 0))).transposed()   # columns: local X, Y, Z in world
     R = Matrix.Rotation(math.radians(lean), 3, "Y") @ R
@@ -479,7 +484,8 @@ def back_item(X, B, text):
     diag = Vector((0.45, 0, 1)).normalized()
     kind = back_kind(text)
     if kind == "hourglass":
-        parts += hourglass_parts(X.mat, C); piece = "hourglass"
+        Ch = C + Vector((0, 0.075, -0.04))                 # clear of the shoulders and arms, low enough to stay behind the head
+        parts += hourglass_parts(X.mat, Ch); piece = "hourglass"
     elif kind == "shield":
         o = G.join(back_shield(text, X.mats, C)); o.name = "Kit_Acc"
         return X.add(o, {"spine_03": 0.85, "spine_02": 0.15}, tag="Kit_Acc", piece="back shield")

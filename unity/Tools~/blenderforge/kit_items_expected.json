@@ -1146,9 +1146,9 @@
   ],
   "offhand": null,
   "shield": [
-   "round",
+   "figurehead",
    {
-    "face": "wood"
+    "face": "metal"
    }
   ]
  },
@@ -3295,13 +3295,19 @@
   "main": [
    "staff",
    {
-    "head": "crook"
+    "head": "crook",
+    "hook": 1.5,
+    "len": 1.5,
+    "r": 0.028,
+    "walnut": true
    }
   ],
   "offhand": [
    "focus",
    {
-    "kind": "lantern"
+    "kind": "lantern",
+    "s": 1.6,
+    "warm": true
    }
   ],
   "shield": null
