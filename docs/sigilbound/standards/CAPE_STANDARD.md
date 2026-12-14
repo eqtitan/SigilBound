@@ -36,6 +36,16 @@ A cape is **cloth on a spring chain**: Verlet chains `sb_20..29` (ChainKind.Cape
 
 **Pinned only at the shoulders.** A cape is held only along the shoulder and collar line. Everything below hangs from it.
 
+**A sheet, not a garment** (owner, mockup review 2026-12-13: "fitted look around back instead of cape acting as a sheet"). Re-hanging a kit cape (cape_drape.py) keeps its fitted cut: it wraps round the ribs, is shaped round the pauldrons and is the same width from collar to hem. `unity/Tools~/blenderforge/cape_sheet.py SRC DST` replaces it with a new cloth sheet:
+- a straight top line between the shoulder points (upperarm joints), behind the pauldrons, 2 cm off whatever is there; it touches the body only along that line;
+- flat across the back (no wrap); the edges hang straight down past the arms;
+- a flared cut: `--flare 0.6`, so the hem is 60% wider than the shoulders;
+- folds gathered at the collar (0.6 cm) that deepen to `--fold-depth` 5 cm at the hem, about `--folds` 4.5 across, unevenly spaced. A narrow cape (under 0.35 m across the shoulders, e.g. Clemence) takes `--strands 5 --folds 3 --fold-depth 0.035`: with 7 strands and deep folds it split into separate strips (blind review 6);
+- thin cloth: two faces 3 mm apart with open edges, and a soft, uneven hem;
+- its own chains, `--strands` 7 x `--bones` 5 (about 20 cm each). The strip above the roots is 100% on spine_03; below that, each point is shared between its two nearest strands and bones. The old cape's chains are renamed `old_sb_..`, so the spring rig ignores them;
+- one patch of the old cape's own cloth for its colour.
+Values on the sheet are the 5-bone ones in section 4 (1.4 -> 0.5).
+
 | Rule | Standard |
 |---|---|
 | Pin | Only the collar and yoke row (above the chain roots) is rigid: 100% on the upper chest and shoulders (spine_03, clavicles; half on neck_01 at the very collar). The owner's "rigid collar". |
