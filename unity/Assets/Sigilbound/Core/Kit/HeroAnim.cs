@@ -29,7 +29,7 @@ namespace Sigilbound.Core
         };
         // Per-hero clip overrides (character TD pilot 2026-11-28): where a hero's gown, robe or prop can't follow a shared
         // clip on every frame, that hero plays a gentler one. Run replaces the move clip (alias "Run"/"Run_Back").
-        public sealed class ClipOverride { public string Idle, Run; public string[] BigHit, Strike, Death; }
+        public sealed class ClipOverride { public string Idle, Run; public string[] BigHit, Strike, Death, Fidget; }
         public static readonly Dictionary<string, ClipOverride> HdOverrides = new Dictionary<string, ClipOverride>
         {
             // full gown: the jog's knees and the kneel's trailing leg cut through the skirt; a formal walk and a head hit stay inside it
@@ -59,7 +59,9 @@ namespace Sigilbound.Core
             // the item went under the floor (real build 49202801254) or, with the back_gear ground clamp alone, propped the whole
             // body up to 50 cm on it. They fall forward onto the stomach instead (Defeat_Slump), the item staying on top.
             ["mabon"] = new ClipOverride { Death = new[] { "Defeat_Slump", "Death01" } },
-            ["merrit"] = new ClipOverride { Death = new[] { "Defeat_Slump", "Death01" } },
+            // Merrit also: Idle_Talking_Loop raises his sword hand to the chest and the blade stands in front of his face for the
+            // whole clip (real build 49213728663); he fidgets with Idle_Loop only.
+            ["merrit"] = new ClipOverride { Death = new[] { "Defeat_Slump", "Death01" }, Fidget = new[] { "Idle_Loop" } },
         };
         public static IDictionary<string, string> HdAliasesFor(string heroId)
         {
@@ -118,6 +120,7 @@ namespace Sigilbound.Core
                 if (ov.BigHit != null) st.BigHit = ov.BigHit;
                 if (ov.Strike != null) st.Strike = ov.Strike;
                 if (ov.Death != null) st.Death = ov.Death;
+                if (ov.Fidget != null) st.Fidget = ov.Fidget;
             }
             return st;
         }
