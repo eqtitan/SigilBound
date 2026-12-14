@@ -319,7 +319,7 @@ graph LR
   L005 --> L352[L352 one GitHub API limit for every session: gh run watch -i 180, one watcher per run]
   L039 --> L353[L353 cloth cannot follow a fast fall or spin: carry it]
   L039 --> L354[L354 a flail skinned to the hand is a pole]
-  L232 --> L355[L355 a cloth rule that switches makes cloth twitch]
+  L353 --> L355[L355 a cloth rule that switches makes cloth twitch]
   L205 --> L356[L356 Play size limit from memory]
 ```
   L007 --> L112[L112 credits coverage table and test]

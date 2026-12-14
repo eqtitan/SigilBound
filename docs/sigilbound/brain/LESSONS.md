@@ -3619,7 +3619,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
   A third review then found both gowns standing open like a bell when they died on their backs: every rule only pushed cloth outwards. As the legs leave the vertical the gown now closes round them (half way each step), tight at the shins and looser at the thighs (one tight margin for both let the hip through).
   A fourth review still saw the inside of Seraphine's: the clip itself kicks a leg up. She now falls in Defeat_Slump, where the gown already passed.
 - Prevention: a new solver rule must be continuous in the cloth's position. Hold a still pose for several seconds and measure the largest move per frame: it has to reach zero. When it does not, find the rule; do not raise the limit. Measure every frame: a check on every sixth frame missed a knee that showed for four. Reviewers compare consecutive frames with numbers, not only contact sheets. When the pose itself opens the garment, change the clip, not the cloth.
-- Related: L039 L232
+- Related: L039 L353
 - Evidence: side-session notes gear-physics/gowns v2 to v8; PR #223
 
 ## L356 - Play's "200 MB base limit" was wrong for years of docs: the base limit is 500 MB; 200 MB only shows a mobile-data notice
