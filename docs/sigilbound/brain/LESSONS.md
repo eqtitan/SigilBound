@@ -3452,3 +3452,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: when a patch gets its own atlas area, assert every new UV lies inside that area, fill the whole area, and level the border against the old paint before any review. Measure tone against the neighbour the eye compares with (the forearm), after all shading terms.
 - Related: L333, L331, L330
 - Evidence: unity/Tools~/blenderforge/obrecht_arm.py; offline tours before/after (gear-physics scratchpad obr/T_before, obr/T_r10)
+
+## L337 - Bind-pose AO painted a dark oval on a raised arm, and no offline render could see it
+- Status: solved
+- Systems: hero-models, tooling, qa
+- Symptom: Morwenna showed a dark oval on her right arm band in Idle_Loop front f0, in every build (49185980444, 49192789274) and in the no-shadow shot too; offline renders (lit and unlit) showed a clean band.
+- Cause: bake-maps.mjs bakes AO in the bind pose, where her feathered shoulder pieces and arm patch sit right over the upper arms, so about 100 pale arm faces got near-black AO (2-46 of 255). Raised arms turn them to the camera. The offline renderers do not read the AO map, so only a real build showed it; re-baking (--force) gave the same values.
+- Fix: morw_armao.py raises the AO under her pale arm, forearm and hand faces to at least 140 (about the arm skin's 25th percentile); nothing else changes.
+- Prevention: when a dark mark shows in a build but in no offline render and survives the no-shadow shot, suspect the AO map first (the offline tools skip it). Check AO on faces that move far from the bind pose (raised arms, lifted legs). Keep the "sb-tex-v1" comment when rewriting a map.
+- Related: L335, L327
+- Evidence: unity/Tools~/blenderforge/morw_armao.py; build 49192789274 frames 1177 and 1111 (noshadow)
