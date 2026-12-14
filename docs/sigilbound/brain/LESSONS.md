@@ -3454,11 +3454,12 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Evidence: unity/Tools~/blenderforge/obrecht_arm.py; offline tours before/after (gear-physics scratchpad obr/T_before, obr/T_r10)
 
 ## L337 - Bind-pose AO painted a dark oval on a raised arm, and no offline render could see it
-- Status: solved
+- Status: open
 - Systems: hero-models, tooling, qa
 - Symptom: Morwenna showed a dark oval on her right arm band in Idle_Loop front f0, in every build (49185980444, 49192789274) and in the no-shadow shot too; offline renders (lit and unlit) showed a clean band.
 - Cause: bake-maps.mjs bakes AO in the bind pose, where her feathered shoulder pieces and arm patch sit right over the upper arms, so about 100 pale arm faces got near-black AO (2-46 of 255). Raised arms turn them to the camera. The offline renderers do not read the AO map, so only a real build showed it; re-baking (--force) gave the same values.
 - Fix: morw_armao.py raises the AO under her pale arm, forearm and hand faces to at least 140 (about the arm skin's 25th percentile); nothing else changes.
-- Prevention: when a dark mark shows in a build but in no offline render and survives the no-shadow shot, suspect the AO map first (the offline tools skip it). Check AO on faces that move far from the bind pose (raised arms, lifted legs). Keep the "sb-tex-v1" comment when rewriting a map.
+- Prevention: when a dark mark shows in a build but in no offline render and survives the no-shadow shot, do NOT take the AO map as the cause on this lesson alone: first name the faces in the mark (a face-ID render, L338) and check it against L330 (her oval was ruled out of every map and found to be a see-through gap at that pose). Only call it AO once the AO under the named faces is dark and lifting it changes the next build. Check AO on faces that move far from the bind pose (raised arms, lifted legs). Keep the "sb-tex-v1" comment when rewriting a map.
 - Related: L335, L327
 - Evidence: unity/Tools~/blenderforge/morw_armao.py; build 49192789274 frames 1177 and 1111 (noshadow)
+- Not fixed (real build 49208028281, 2026-12-14): with the AO floor at 140 the oval on her raised right arm is as dark as in 49192789274 (Idle_Loop front 0 mean 59 vs 60, Idle_Talking front 2 58 vs 63; also back Idle_Loop 0). AO was not the cause. The face-ID render of that arm names upperarm_r faces with clean albedo and AO; offline renders still show no oval, as in L330. Next: dump her posed mesh at Idle_Loop front 0 (the dump runs only for Spell idle, where the arm hides the oval) and find the gap there.
