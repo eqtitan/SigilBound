@@ -4,7 +4,7 @@ Which lessons belong to which system, and how systems connect. Read the rows for
 
 | System | What it covers | Lessons |
 |---|---|---|
-| hero-models | GLBs, rigs, weights, meshes, materials | L002 L003 L004 L008 L010 L018 L019 L022 L023 L033 L034 L035 L036 L039 L040 L046 L047 L048 L050 L051 L052 L060 L063 L064 L065 L066 L071 L072 L073 L074 L075 L076 L077 L081 L085 L087 L091 L105 L106 L097 L098 L099 L100 L104 L105 L106 L107 L123 L094 L116 L117 L122 L123 L125 L125 L126 L129 L093 L129 L131 L133 L159 L166 L167 L180 L181 L182 L183 L184 L185 L187 L188 L191 L198 L211 L216 L217 L218 L243 L244 L245 L246 L247 L248 L250 L251 L252 L279 L281 L282 L283 L284 L285 L286 L287 L291 L296 L294 |
+| hero-models | GLBs, rigs, weights, meshes, materials | L002 L003 L004 L008 L010 L018 L019 L022 L023 L033 L034 L035 L036 L039 L040 L046 L047 L048 L050 L051 L052 L060 L063 L064 L065 L066 L071 L072 L073 L074 L075 L076 L077 L081 L085 L087 L091 L105 L106 L097 L098 L099 L100 L104 L105 L106 L107 L123 L094 L116 L117 L122 L123 L125 L125 L126 L129 L093 L129 L131 L133 L159 L166 L167 L180 L181 L182 L183 L184 L185 L187 L188 L191 L198 L211 L216 L217 L218 L243 L244 L245 L246 L247 L248 L250 L251 L252 L279 L281 L282 L283 L284 L285 L286 L287 L291 L296 L297 |
 | animation | clips, retargeting, Animation/Animator | L002 L003 L022 L036 L049 L118 L119 L120 L156 L157 L236 |
 | rig-runtime | RigExtras, DigitigradeLegs, SpringBones, CreatureRig, HumanoidRig, BodyPhysics | L002 L003 L015 L022 L036 L039 L041 L042 L043 L044 L046 L047 L048 L049 L052 L063 L065 L066 L071 L099 L100 L117 L125 L126 L180 L187 L164 L165 L250 L251 L253 L254 L255 L256 |
 | titan | Titan model, clips, TitanSpec, TitanBody | L003 L022 L053 L068 L069 L082 L114 |
@@ -299,7 +299,7 @@ graph LR
   L166 --> L289[L289 cut rule ate stage numbers and prices: compare SBFIT cuts with the last stage]
   L175 --> L290[L290 matrix never reached the boss wave: name the shot before promising proof]
   L287 --> L291[L291 a leg came off unseen: look at Run and the fall large, front and back, beside main]
-  L094 --> L294[L294 albedo-derived normal + mesh AO on image-to-3D heroes: no detail, dirtier faces and wings]
+  L094 --> L297[L297 albedo-derived normal + mesh AO on image-to-3D heroes: no detail, dirtier faces and wings]
 ```
   L007 --> L112[L112 credits coverage table and test]
   L026 --> L113[L113 tours never save: fixture from the tour]

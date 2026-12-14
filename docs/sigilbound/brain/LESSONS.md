@@ -3017,8 +3017,8 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L071, L018, L187, L039, L008
 - Evidence: unity/Tools~/artgen/sources/aveline/v3/README.md; blenderforge/eye_patch_hi.py, hi_bake_source.py, parts_aveline.py; offline tear area 1989 -> 37, sunk 58 -> 19
 =======
-## L294 - Normal and AO maps derived for the 11 flat image-to-3D heroes added no detail and dirtied them
-- Status: decision pending (lead/owner)
+## L297 - Normal and AO maps derived for the 11 flat image-to-3D heroes added no detail and dirtied them
+- Status: decision
 - Systems: hero-models, art-pipeline
 - Symptom: the placeholder audit's 11 heroes without normal/AO maps (Aveline, Morvoren, Augustin, Benedict, Brannoc, Corran, Nettle, Perpetua, Poppy, Saskia, Tansy) and the Titan were baked with bake-maps.mjs (normal from the albedo, AO from the mesh). Two fresh reviewers, before/after against portraits: FAIL both times. Round 1: Aveline's pale wings got grey blotches, Morvoren's eye sockets went "raccoon", Poppy's face darker, no hero better. Round 2 (AO softened x0.6 and cleared on the head and spring-chain pieces): AO faults gone, but the albedo-derived normal map still made Aveline's wings veiny, Benedict's eyes embossed and a stepped patch on Morvoren's shoulder; elsewhere "no visible change".
 - Cause: AO: the occlusion is real (stacked wing planes, deep eye sockets, hair over the face) and the paint already holds those shadows, so it doubles them; keeping the most open triangle per shared texel instead of the mean changed nothing (overlap is not the cause here). Normal: these textures carry painted light, low-res blocks and specks, not surface relief, so a high-pass of their brightness turns paint into bumps; at strength 30 the wings crumpled like paper, at 12 it is invisible except where it is wrong. The 119 kit heroes look right because their normal maps come from a real high-detail Blender bake.
