@@ -120,6 +120,10 @@ def args():
     ap.add_argument("--cape-lean", type=float, default=7.0, help="with --cape-std: rest lean back off the spine (degrees)")
     ap.add_argument("--cape-slit", type=float, default=0.0, help="with --cape-std: a centre slit from the hem up to this height (m), "
                     "so a tail rooted under the cape passes through it (CAPE_STANDARD.md 3); the two panels get separate chains (even --chains)")
+    ap.add_argument("--cape-slit-w", type=float, default=0.0, help="with --cape-slit: the slit opens to this width (m) at the hem, closing to one "
+                    "quad column at its top, so a swinging tail clears both edges")
+    ap.add_argument("--tail-side", type=float, default=1.0, help="scales the tail's sideways curl (1 = as before); under a slit cape "
+                    "a small value keeps it in the slit instead of out past one edge (Vorgrim)")
     ap.add_argument("--back-x", type=float, default=0.0, help="cape: measure the back from torso points within this |x| only (m); "
                     "0 = the whole cape span. For backs with spiked pauldrons that would hang the cape far off the spine (Vorgrim)")
     ap.add_argument("--palm", action="append", default=[], help="ITEM=OUT,UP hand item: the grip point from the wrist joint, metres along the hand and up in the T-pose (default 0.06,-0.015; a fist generated closed wants its own middle)")
@@ -477,7 +481,7 @@ def add_tail(a, arm, body, atlas, rect, AW, H, uv_name, head, BP):
         # and behind her left leg, not the gap between the thighs (from the front it showed as a red stripe to the floor)
         ctrl = [Vector(c) for c in ((0, 0, 0), (0.04, 0.045, -0.09), (0.08, 0.06, -0.28), (0.09, 0.08, -0.50),
                                     (0.13, 0.15, -0.66), (0.21, 0.24, -0.76))]
-    ctrl = [Vector((c.x, c.y * a.tail_sweep, c.z)) for c in ctrl]
+    ctrl = [Vector((c.x * a.tail_side, c.y * a.tail_sweep, c.z)) for c in ctrl]
     # resample the control polyline by arc length to L
     seg = [(ctrl[i + 1] - ctrl[i]).length for i in range(len(ctrl) - 1)]; tot = sum(seg); k = L / tot
     def at(s):   # s in 0..1 of the length
@@ -1162,8 +1166,14 @@ def main():
                 for v in o.data.vertices: v.co.y += (ztop - v.co.z) * tl
             if a.cape_std and a.cape_slit > 0:   # the slit: drop the one column of sheet quads that crosses the centre line
                 bm_ = bmesh.new(); bm_.from_mesh(o.data)
-                cut = [f for f in bm_.faces if min(v.co.x for v in f.verts) < 0 < max(v.co.x for v in f.verts)
-                       and f.calc_center_median().z < a.cape_slit]
+                zh_ = min(v.co.z for v in bm_.verts)   # --cape-slit-w: a V opening this wide at the hem, closing at the slit top
+                def open_(f):
+                    c = f.calc_center_median()
+                    if c.z >= a.cape_slit: return False
+                    if min(v.co.x for v in f.verts) < 0 < max(v.co.x for v in f.verts): return True
+                    hw = 0.5 * a.cape_slit_w * (a.cape_slit - c.z) / max(a.cape_slit - zh_, 1e-3)
+                    return abs(c.x) < hw
+                cut = [f for f in bm_.faces if open_(f)]
                 bmesh.ops.delete(bm_, geom=cut, context="FACES"); bm_.to_mesh(o.data); bm_.free(); o.data.update()
                 if a.chains % 2: sys.exit("--cape-slit needs an even --chains (one set of strands per panel)")
                 print(f"[acc] {key}: centre slit up to {a.cape_slit:.2f} m, {len(cut)} faces cut")
