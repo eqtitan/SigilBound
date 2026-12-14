@@ -227,12 +227,7 @@ export function bakeAo(hero, { size = AO_SIZE, rays = AO_RAYS, reach = AO_REACH 
   const dirs = [];
   for (let k = 0; k < rays; k++) { const u = (k + 0.5) / rays, r = Math.sqrt(u), phi = k * 2.399963229728653; dirs.push([r * Math.cos(phi), r * Math.sin(phi), Math.sqrt(1 - u)]); }
   const sum = new Float64Array(size * size), cnt = new Float64Array(size * size);
-  // A texel two charts share (image-to-3D atlases overlap themselves: Morvoren 22.7%, L094) belongs to two places on the
-  // body, and their average AO darkens both with the other's shadow (her muddy face). Such texels stay neutral (AO 1).
-  const { chartOf } = charts(hero), owner = new Int32Array(size * size).fill(-1), shared = new Uint8Array(size * size);
-  rasterUv(hero, size, (texel, w0, w1, w2, t) => { const ch = chartOf[t]; if (owner[texel] < 0) owner[texel] = ch; else if (owner[texel] !== ch) shared[texel] = 1; });
   rasterUv(hero, size, (texel, w0, w1, w2, t) => {
-    if (shared[texel]) { sum[texel] += 1; cnt[texel] = 1; return; }
     const a = idx[t * 3], b = idx[t * 3 + 1], c = idx[t * 3 + 2];
     const fn = faceNormal(pos, a, b, c);
     let nx = nrm[a * 3] * w0 + nrm[b * 3] * w1 + nrm[c * 3] * w2, ny = nrm[a * 3 + 1] * w0 + nrm[b * 3 + 1] * w1 + nrm[c * 3 + 1] * w2, nz = nrm[a * 3 + 2] * w0 + nrm[b * 3 + 2] * w1 + nrm[c * 3 + 2] * w2;
@@ -275,8 +270,7 @@ export function bakeAo(hero, { size = AO_SIZE, rays = AO_RAYS, reach = AO_REACH 
     for (let yy = y * f; yy < (y + 1) * f; yy++) for (let xx = x * f; xx < (x + 1) * f; xx++) { const i = yy * size + xx; s += fill[i] ? Math.max(0, Math.min(1, bl[i])) : 1; n++; }
     const v = Math.round(255 * s / n); img.data.set([v, v, v, 255], (y * os + x) * 4);
   }
-  const sharedN = shared.reduce((s, x) => s + x, 0);
-  return { img, mean, coverage: covered / (size * size), shared: sharedN / Math.max(1, covered), triangles: idx.length / 3, dropped: charts(hero).dropped };
+  return { img, mean, coverage: covered / (size * size), triangles: idx.length / 3, dropped: charts(hero).dropped };
 }
 
 // ---------- normal from albedo ----------
@@ -381,7 +375,7 @@ async function main() {
     if (force || !fs.existsSync(aoPath)) {
       const ao = bakeAo(hero, { size: aoSize, rays });
       fs.writeFileSync(aoPath, encodeJpegMarked(ao.img, 92));
-      notes.push(`AO ${ao.img.width}px (baked at ${aoSize}) mean ${ao.mean.toFixed(2)} on ${(ao.coverage * 100).toFixed(0)}% of the atlas (${(ao.shared * 100).toFixed(1)}% shared by two charts, kept neutral), ${(fs.statSync(aoPath).size / 1024).toFixed(0)} KB`);
+      notes.push(`AO ${ao.img.width}px (baked at ${aoSize}) mean ${ao.mean.toFixed(2)} on ${(ao.coverage * 100).toFixed(0)}% of the atlas, ${(fs.statSync(aoPath).size / 1024).toFixed(0)} KB`);
     } else notes.push("AO kept (--force to re-bake)");
     const nPath = mapFile(id, "normal");
     if (mode === "derive" || (mode === "auto" && !nPath)) {

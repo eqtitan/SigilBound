@@ -1571,9 +1571,8 @@ namespace Sigilbound.Client
         // menu 3/4 view, the battle camera front and back and a head close-up, every view twice: "before" (the shader's
         // _SigilPre154 A/B switch: the old constant tangent, no AO map; derived normal maps off) and "after".
         // 2026-12-01: roster rollout (#63) maps tour; the 7 Legendaries (#66) were checked in their own build
-        // 2026-12-13 (placeholder audit): the 11 heroes the rollout skipped got their maps; Legendaries first, abel as the kit control
-        static readonly string[] MapsHeroes = { "aveline", "morvoren", "augustin", "saskia", "benedict", "corran", "perpetua", "brannoc", "nettle", "poppy", "tansy", "abel" };
-        static readonly string[] MapsDerivedNormal = { "aveline", "morvoren", "augustin", "saskia", "benedict", "corran", "perpetua", "brannoc", "nettle", "poppy", "tansy" };
+        static readonly string[] MapsHeroes = { "abel", "odo", "maelis", "gloam", "aldric" };   // gloam, aldric: roster rollout check (strongest derived map; a Legendary kit hero)
+        static readonly string[] MapsDerivedNormal = { "odo", "maelis", "gloam" };
 
         IEnumerator MapsTour()
         {
