@@ -24,7 +24,8 @@ Stage board for the phone (owner's private page, republish on every change): htt
 
 ## Next stage
 - **Non-art stage A** (branch `stage/nonart-a`, from main 6398d1e2): #223 gown solver, #140 store launch, zero-normals
-  (`claude/zero-normals` 128665d1, re-run on heroes changed since its base), lesson L352 (one shared GitHub API limit).
+  (`claude/zero-normals` 128665d1, re-run on heroes changed since its base: only Stormbearer needed it), lesson L352
+  (one shared GitHub API limit). Lesson ids: #223 L240-L242 -> L353-L355, #140 L166 -> L356, zero-normals L296 -> L357.
 - **Queued after it:** the boss-layout "pulled" flake (build team, after Dec 18); the works-board text; the count badge
   fix (db427e0e, `a11y/stack-badge-room`); Thrain's notes (desktop boss margin 18.9% against 18%, a minion over his
   shoulder, the count badge, the upright minion bar); #91 Hollow look and ultimate VFX (art, owner GO); Ilsabet (owner
