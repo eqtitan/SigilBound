@@ -30,7 +30,7 @@ A cape is **cloth on a spring chain**: Verlet chains `sb_20..29` (ChainKind.Cape
 - Owner reference: 3-5 chains x 4-6 bones. We use **more strands** (5-7, 6-9 cm apart) because one strand per leg let a thigh pass
   between strands and the cloth between them tore into strips (L255, L305); bones per strand match (4-6 at 20 cm on a knee-to-floor
   cape). **Gap today:** the 20 kit capes have 5-6 strands of **3 bones of about 28 cm** (Kaija, Ottavia 4). Three long bones bend
-  at two points only, so a soft hem kinks the sheet below the first joint; they are re-chained to 20 cm bones in the rollout (7).
+  at two points only, so a soft hem kinks the sheet below the first joint; `cape_drape.py --bones 5` (the default) re-chains each strand to 5 equal bones (about 18 cm) with new joints and re-weighted cloth; the mockup shows it, shipped GLBs take it in the rollout (7).
 
 ## 3. Anchoring, rest shape and weights (owner 2026-12-13: "The top of the cape looks like its stuck to the back of the model instead of flowing")
 
@@ -48,7 +48,7 @@ A cape is **cloth on a spring chain**: Verlet chains `sb_20..29` (ChainKind.Cape
 | Chains | Chain joints lie in the cloth they drive, after the drape. |
 
 How it is made:
-- **Kit capes** (`ubc.py make_cape`, its own island): `unity/Tools~/blenderforge/cape_drape.py SRC DST` re-hangs a shipped GLB in place. It applies the rest shape, stand-off, cross-section and normals above, moves the chain joints with the cloth and rebuilds their inverse binds, and takes the free rows off the body. Vertex count, UVs and chains stay. Pass `--report` for the numbers.
+- **Kit capes** (`ubc.py make_cape`, its own island): `unity/Tools~/blenderforge/cape_drape.py SRC DST` re-hangs a shipped GLB in place. It applies the rest shape, stand-off, cross-section and normals above, moves the chain joints with the cloth and rebuilds their inverse binds, and takes the free rows off the body. Vertex count, UVs and chains stay.
 - **Fused capes** (image-to-3D, the cape is part of the body mesh) cannot be re-hung in place. They are re-cut or rebuilt as their own layer by hero-solids first (section 8).
 - Cutting: the cape is its own mesh or cleanly separable, never fused into the body or tail root (L304). A floor-length cape that hangs behind both legs gets a **slit or two panels**; one panel never spans both legs below the knee (L255). Strands are 6-9 cm apart at the root, with the joints on the cloth they drive (L305).
 
@@ -69,17 +69,18 @@ Plus the **cloth gradient** (owner's spec part 2, item 4): firm under the collar
 
 | Setting | Collar (first joint) | Hem (last joint) | Owner's spec (collar / hem) |
 |---|---|---|---|
-| Stiffness / StiffnessTip | 2.4 | 0.8 | 0.6-0.8 / 0.15-0.3 |
+| Stiffness / StiffnessTip | 1.4 (2.4 on a 3-bone cape) | 0.5 (0.8) | 0.6-0.8 / 0.15-0.3 |
 | Drag / DragTip | 0.4 | 0.55 | 0.3-0.5 / 0.4-0.6 |
 | Gravity | 1 | 1 | 1.0 |
 
 Same solver maths as the owner's (Verlet spring bones, VRM style: stiffness and gravity per second, drag = velocity lost per step), so
-the values compare directly. Drag and gravity are the owner's. **Stiffness is 3x the owner's, at the same 3:1 ratio**: at the owner's
-values gravity wins on our 28 cm bones and the cape drops straight onto the legs in the idle, which loses the air off the back that
-the owner asked for (offline side views 2026-12-13). Revisit after the kit capes are re-chained to 20 cm bones (section 2).
+the values compare directly. Drag and gravity are the owner's. **Stiffness is 2x the owner's on a 5-bone cape (3x on the old
+3-bone ones), at their 3:1 ratio**: at the owner's values gravity wins and the cape drops straight onto the legs in the idle, which
+loses the air off the back the owner asked for (offline side views 2026-12-13). The 3-bone values stay on shipped capes until each is
+re-chained; the two change together.
 
-Material presets (owner item 8; per hero, no code change): **wool** (default) as above; **silk** Stiffness 1.8 -> 0.6, Drag 0.35 -> 0.5,
-Gravity 0.7; **heavy wool / leather** Stiffness 3.0 -> 1.4, Drag 0.5 -> 0.6, Gravity 1.2. Silk and leather are proposals, not yet
+Material presets (owner item 8; per hero, no code change): **wool** (default) as above; **silk** Stiffness 1.0 -> 0.35, Drag 0.35 -> 0.5,
+Gravity 0.7; **heavy wool / leather** Stiffness 1.8 -> 0.8, Drag 0.5 -> 0.6, Gravity 1.2 (5-bone values). Silk and leather are proposals, not yet
 proven on a hero.
 
 Per-hero values may change only the material preset, Inertia (0.6-0.9), Sheet (0.5-1) and the collider sizes, and each change needs

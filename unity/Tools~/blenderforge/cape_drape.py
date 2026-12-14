@@ -29,7 +29,7 @@ def main():
     ap = argparse.ArgumentParser(); ap.add_argument("src"); ap.add_argument("dst")
     ap.add_argument("--blade", type=float, default=0.015); ap.add_argument("--seat", type=float, default=0.03)
     ap.add_argument("--min-deg", type=float, default=7.0); ap.add_argument("--max-deg", type=float, default=25.0)
-    ap.add_argument("--smooth", type=float, default=0.06); ap.add_argument("--ease", type=float, default=0.08); ap.add_argument("--folds", type=float, default=0.012); ap.add_argument("--pin", type=float, default=0.05)
+    ap.add_argument("--smooth", type=float, default=0.06); ap.add_argument("--ease", type=float, default=0.08); ap.add_argument("--folds", type=float, default=0.012); ap.add_argument("--pin", type=float, default=0.05); ap.add_argument("--bones", type=int, default=5)
     a = ap.parse_args()
     h = G.Hero(a.src); j, binb = G.load(a.src); binb = bytearray(binb)
     V = h.V.copy(); W = h.W.copy(); Jt = h.J.copy()
@@ -163,9 +163,17 @@ def main():
         nn /= np.maximum(np.linalg.norm(nn, axis=1, keepdims=True), 1e-9)
         flip = (nn * h.N).sum(1) < 0; nn[flip] *= -1   # keep each face's side
         N = h.N.copy(); N[cv] = nn[cv]; G.write_acc(binb, j, at["NORMAL"], N)
-    G.write_acc(binb, j, at["POSITION"], V); G.write_acc(binb, j, at["WEIGHTS_0"], W); G.write_acc(binb, j, at["JOINTS_0"], Jt)
     sk = j["skins"][j["nodes"][mi]["skin"]]
-    G.write_acc(binb, j, sk["inverseBindMatrices"], ibm.transpose(0, 2, 1).reshape(-1, 16))
+    if a.bones: ibm, W, Jt = rechain(h, j, sk, newp, V, cv, W, Jt, ibm, a.bones)
+    G.write_acc(binb, j, at["POSITION"], V); G.write_acc(binb, j, at["WEIGHTS_0"], W); G.write_acc(binb, j, at["JOINTS_0"], Jt)
+    flat = ibm.transpose(0, 2, 1).reshape(-1, 16).astype(np.float32)
+    ia = j["accessors"][sk["inverseBindMatrices"]]
+    if ia["count"] == len(flat): G.write_acc(binb, j, sk["inverseBindMatrices"], flat)
+    else:   # more joints: a new accessor at the end of the buffer (the old one stays, unused)
+        while len(binb) % 16: binb.append(0)
+        j["bufferViews"].append({"buffer": 0, "byteOffset": len(binb), "byteLength": flat.nbytes}); binb += flat.tobytes()
+        j["accessors"].append({"bufferView": len(j["bufferViews"]) - 1, "componentType": 5126, "count": len(flat), "type": "MAT4"})
+        sk["inverseBindMatrices"] = len(j["accessors"]) - 1; j["buffers"][0]["byteLength"] = len(binb)
     G.save(a.dst, j, binb)
     gaps = []
     for frac in (0.3, 0.5, 0.7):   # air between the back and the cape's inner face, down the cape (centre line)
@@ -174,6 +182,56 @@ def main():
         gaps.append(f"{(out(V[m]).min() - prof[k]) * 100:.1f}" if prof[k] > -9 and m.any() else "-")
     print(f"blades at {ypk:.2f} m, fall {math.degrees(math.atan(slope)):.1f} deg; cape moved up to {d.max() * 100:.1f} cm; "
           f"{moved_w} vertices taken off the body; air off the back at 30/50/70% down: {' / '.join(gaps)} cm")
+
+
+def rechain(h, j, sk, newp, V, cv, W, Jt, ibm, nb):
+    """Each cape strand (sb_2k_0 .. tip) becomes nb equal bones along its own line (owner's spec 4-6 bones; CAPE_STANDARD 2): the
+    existing nodes are moved, new ones added under the tip, the new joints get inverse binds, and each cape vertex's chain weight is
+    shared out again by its height along its strand (its mix between strands kept). Three bones of ~28 cm bent at two points only,
+    so a soft hem kinked the sheet into a board with a lump (review 4, 2026-12-13)."""
+    names = h.names; strands = sorted({n[:5] for n in names if n.startswith("sb_2") and n.endswith("_0")})
+    joints = list(sk["joints"]); ibm = list(ibm); jpos = {}
+    for st in strands:
+        old = []
+        k = 0
+        while f"{st}_{k}" in names: old.append(names.index(f"{st}_{k}")); k += 1
+        pts = np.array([newp[i] for i in old]); seg = np.linalg.norm(np.diff(pts, axis=0), axis=1); cum = np.r_[0, np.cumsum(seg)]
+        tgt = np.linspace(0, cum[-1], nb + 1)
+        P = np.array([np.interp(tgt, cum, pts[:, c]) for c in range(3)]).T
+        nodes = list(old)
+        while len(nodes) < nb + 1:   # new nodes under the old tip
+            j["nodes"].append({"name": f"{st}_{len(nodes)}"}); ni = len(j["nodes"]) - 1
+            j["nodes"][nodes[-1]].setdefault("children", []).append(ni); nodes.append(ni)
+        for q in range(1, nb + 1):
+            j["nodes"][nodes[q]]["translation"] = [float(x) for x in P[q] - P[q - 1]]
+            j["nodes"][nodes[q]].pop("rotation", None)
+        for q in range(nb):   # bone nodes are joints; the tip is not
+            if nodes[q] not in joints: joints.append(nodes[q]); ibm.append(np.eye(4))
+            M = np.eye(4); M[:3, 3] = P[q]; ibm[joints.index(nodes[q])] = np.linalg.inv(M)
+        jpos[st] = (P, [joints.index(nodes[q]) for q in range(nb)])
+    sk["joints"] = joints; ibm = np.array(ibm)
+    jn = [names[i] if i < len(names) else j["nodes"][i]["name"] for i in joints]
+    W2 = W.copy(); J2 = Jt.copy()
+    for v in np.nonzero(cv)[0]:
+        share = {}; rest = {}
+        for c in range(4):
+            if W[v, c] <= 0: continue
+            n = jn[Jt[v, c]]
+            if n.startswith("sb_2") and n[:5] in jpos: share[n[:5]] = share.get(n[:5], 0) + W[v, c]
+            else: rest[Jt[v, c]] = rest.get(Jt[v, c], 0) + W[v, c]
+        if not share: continue
+        acc = dict(rest)
+        for st, wsum in share.items():
+            P, ji = jpos[st]
+            ys = P[:, 1]; t = float(np.interp(-V[v, 1], -ys, np.arange(nb + 1)))   # place down the strand, 0 .. nb
+            c = t - 0.5; b0 = int(np.clip(np.floor(c), 0, nb - 1)); b1 = min(b0 + 1, nb - 1); f = float(np.clip(c - b0, 0, 1))
+            if c < 0: b0 = b1 = 0; f = 0.0
+            acc[ji[b0]] = acc.get(ji[b0], 0) + wsum * (1 - f); acc[ji[b1]] = acc.get(ji[b1], 0) + wsum * f
+        top = sorted(acc.items(), key=lambda x: -x[1])[:4]; tot = sum(w for _, w in top)
+        W2[v] = 0; J2[v] = 0
+        for c, (ji_, w) in enumerate(top): W2[v, c] = w / tot; J2[v, c] = ji_
+    print(f"re-chained {len(strands)} strands to {nb} bones of {np.mean([np.linalg.norm(np.diff(jpos[s][0], axis=0), axis=1).mean() for s in strands]) * 100:.0f} cm; {len(joints)} joints")
+    return ibm, W2, J2
 
 
 if __name__ == "__main__":
