@@ -28,6 +28,14 @@ def smooth(e0, e1, x):
     t = np.clip((x - e0) / (e1 - e0), 0, 1); return t * t * (3 - 2 * t)
 
 
+SEG_MAX = 0.2  # longest cloth bone (m), cape system standard
+
+
+def chain_bones(length, chains, budget=36):
+    """Bones per chain for a hanging sheet of this length: ceil(length / SEG_MAX), at least 3, at most what keeps chains x bones within budget."""
+    return int(max(3, min(math.ceil(length / SEG_MAX - 1e-6), budget // max(1, chains))))
+
+
 def mat_rot(R):
     M = np.eye(4); M[:3, :3] = R; return glbio.mat_rot(M)
 
@@ -150,7 +158,12 @@ class Builder:
         m = self.whole_islands(part["mask"]); anchor = o.get("anchor", "spine_03")
         ytop = o.get("top", float(self.pos(anchor)[1]))
         width = float(np.percentile(self.P[m, 0], 96) - np.percentile(self.P[m, 0], 4))
-        K = o.get("K", int(np.clip(round(width / 0.07), 5, 7))); J = o.get("J", 3)
+        K = o.get("K", int(np.clip(round(width / 0.07), 5, 7)))
+        # bones per chain from the cloth's length (cape system, docs/sigilbound/art/CAPE_SYSTEM.md 5): a bone no longer than SEG_MAX, so a
+        # thigh cannot fit between two joints and the hem bends where it meets the floor or a leg. A fixed 3 gave floor-length capes 30 cm
+        # bones (Leofric, Clemence, Stormbearer). Within the hero's joint budget (MAX_JOINTS, other chains included at build time).
+        drop = ytop - float(np.percentile(self.P[m, 1], 3))
+        J = o.get("J", chain_bones(drop, K))
         return self.sheet("cape", m, anchor, 20, K, J, ytop, top_band=tuple(o.get("top_band", (0.05, 0.15))))
 
     def hair(self, part, o):

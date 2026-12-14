@@ -3116,3 +3116,33 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: before tuning a fault seen only in the real build, replay the build's own clip order and shot times offline (ShotsMode's sequence, not the settled tour), and read the SBGEAR steps line to rule the timestep in or out. Damping, not a tighter limit, quiets a swing the previous clip left behind.
 - Related: L305, L303, L126, L250
 - Evidence: real build 49161958166 frames 1083-1089 and shots.log; scratchpad capegen/groll_now.png, gr_sweep.jpg, vt_base vs vt_d8, rev_d8/
+
+## L307 - Capes failed as capes for three solver reasons, not hero settings: bind-shape limit, free strands, tip-only collision
+- Status: solved
+- Systems: rig-runtime, character-td, hero-models
+- Symptom: across heroes and builds the same cape faults came back after every per-hero patch: sails at the start of the roll, fins between the legs face down (Leofric, Clemence, Stormbearer), walls beside a leg, strips and needles, cloth through the thighs.
+- Cause: (1) the spring pulls each joint to its bind direction relative to the spine and the swing limit is measured around it, so when the back pitches the cape is held standing (Roll: 53-100% of cape joints point up unsupported, 65-100% sit on the limit); (2) chains are simulated alone, so strands part 15-37 cm and swap sides (slump: 7-8 crossings = the fins); (3) only bone tips meet the capsules and bones are 25-30 cm, so legs pass between joints. Per-hero patches (upright-only gravity, tight limits, wide colliders) traded (3) for (1) and back.
+- Fix: opt-in SpringRig.Hang (rest directions less than 15 degrees below level turned down to that cone; standing poses bit-exact), Sheet (neighbour strands max 1.15x apart, no crossing, relax + re-collide), Segments (whole bone vs capsule). physics_rig chain_bones: at most 0.2 m per bone. Proof heroes: roll stand 0.53-1.00 -> 0, slump crossings 8 -> 0, Clemence Death01 seg 9.3 -> 1.7 cm. Report: docs/sigilbound/art/CAPE_SYSTEM.md.
+- Prevention: before tuning a cape value, run cape_measure.mjs and name which of the three it is; a fault that moves to another clip when tuned is a solver fault. New capes take Hang/Sheet/Segments and the cutting standard in CAPE_SYSTEM.md section 5. Full Sheet can pull a floor-length cape into the body face down (Clemence: 0.5).
+- Related: L018, L039, L250, L254, L255, L305, L306, L308
+- Evidence: CAPE_SYSTEM.md table; side-session notes cape-system/ (table.md, proof sheets, reviewer verdict); SpringTests 6k
+
+## L308 - The spring result depended on frame rate, and the preview stepped differently from the game
+- Status: solved
+- Systems: rig-runtime, tooling, character-td
+- Symptom: offline cloth looked different from the real build, and per-hero tuning on CI frames (about 12 fps) did not hold on phones; Talvo's tail "hook" in the roll only appears at high frame rates.
+- Cause: the solver runs up to 4 fixed 1/60 steps a frame but all on that frame's single pose, so the body teleports a whole frame on the first step: at 12-20 fps cape tips were 5-13 cm rms (up to 73 cm) from 60 fps. gear_sim called update once per step, so it never hit MaxSteps: at 12 fps it ran 5 steps where the game runs 4.
+- Fix: SpringSolver.Interpolate (on): step k of n sees anchors and colliders blended (k+1)/n from the last stepped frame; one step a frame is bit-identical. gear_sim mirrors it and calls applySprings once per frame with the frame time. Talvo's tail at 20 fps: 11.1 -> 2.5 cm rms from 60 fps.
+- Prevention: judge spring motion as a 60 fps phone sees it; a look that exists only at CI frame rates is an artefact. Keep the preview's update cadence identical to SpringBones.LateUpdate and keep the 6k parity fixture green.
+- Related: L042, L303, L306, L307
+- Evidence: scratch fpsdiff2.mjs results in CAPE_SYSTEM.md section 2; SpringTests 6k frame-blending check (15 vs 60 fps gap 5.8e-2 -> 1.1e-3)
+
+## L309 - The lying-gravity parity fixture recorded the cape, not the tail, so the tail check tested nothing
+- Status: open
+- Systems: rig-runtime, tooling
+- Symptom: SpringTests 6j passed "Vorgrim lies face down with the tail on the floor" while the tail was never in the fixture; fixing the generator made the check fail (highest joint 61 cm, limit 50).
+- Cause: spring_lie_fixture.mjs logged the first solver of each hero; for Vorgrim that is the cape (20 joints), not the LieGravity tail.
+- Fix: the generator logs only solvers with LieGravity > 0 (both heroes 6 joints). The 61 cm tail is an open tuning question for gear-physics; the limit was not moved.
+- Prevention: a fixture generator filters on the feature it tests and the test asserts the joint count it expects; a parity check that cannot fail is checked by breaking it once.
+- Related: L113, L301, L307
+- Evidence: spring_lie_gravity.json before (20 joints for vorgrim) and after (6); SpringTests 6j output

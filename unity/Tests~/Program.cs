@@ -13,6 +13,7 @@ static class Program
     static int Main(string[] args)
     {
         // `dotnet run --project Tests~ -- idles`: each hero's in-game idle clip (review renders pose with it).
+        if (args.Length > 0 && args[0] == "spring") { SpringTests.Run(Check); Console.WriteLine(failures == 0 ? "All checks passed." : $"{failures} FAILED"); return failures == 0 ? 0 : 1; }   // spring solver only (cape system iteration; the gate is the full run)
         if (args.Length > 0 && args[0] == "lore") { LoreTests.Run(Check); BrainTests.Run(Check); Console.WriteLine(failures == 0 ? "All checks passed." : $"{failures} FAILED"); return failures == 0 ? 0 : 1; }
         if (args.Length > 0 && args[0] == "credits") { CreditsTests.Run(Check); BattleBranchTests.Run(Check); ClipCoverageTests.Run(Check); SaveFixtureTests.Run(Check); Console.WriteLine(failures == 0 ? "All checks passed." : $"{failures} FAILED"); return failures == 0 ? 0 : 1; }
         if (args.Length > 0 && args[0] == "idles")

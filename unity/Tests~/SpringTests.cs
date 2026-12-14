@@ -81,6 +81,7 @@ static class SpringTests
             var s = new SpringSolver(js.Select(j => j.GetProperty("parent").GetInt32()).ToArray(), js.Select(j => j.GetProperty("anchor").GetInt32()).ToArray(),
                 js.Select(j => V(j.GetProperty("lpos"))).ToArray(), js.Select(j => Q(j.GetProperty("lrot"))).ToArray(), js.Select(j => V(j.GetProperty("axis"))).ToArray(), rig);
             float worst = 0; int n = 0; float lowest = 9;
+            SpringSolver.Interpolate = false;   // these fixtures predate frame blending (cape system): their multi-step frames ran on one pose; 6k covers blending
             foreach (var f in r.GetProperty("frames").EnumerateArray())
             {
                 var caps = f.GetProperty("caps").EnumerateArray().Select(c => new SCapsule { A = V(c, 0), B = V(c, 3), R = c[6].GetSingle() }).ToArray();
@@ -89,6 +90,7 @@ static class SpringTests
                 foreach (var q in f.GetProperty("out").EnumerateArray()) { worst = Math.Max(worst, QDist(s.Local[i++], Q(q))); }
                 n++;
             }
+            SpringSolver.Interpolate = true;
             for (int i = 0; i < s.Joints; i++) lowest = Math.Min(lowest, s.Tail(i).Y);
             check(n > 100 && worst < 1e-4f, $"spring: game solver matches the preview solver{what} over {n} frames (worst quaternion gap {worst:E1})");
             if (minFlat > 0) check(rig.FloorBand > 0 && lowest > 0f && Enumerable.Range(0, s.Joints).All(i => s.Tail(i).Y < 0.05f),
@@ -350,6 +352,118 @@ static class SpringTests
                         check(Top(off) > 0.6f && Top(on) < 0.5f && Tip(on) < 0.2f && Top(low) < 0.5f && Tip(low) < 0.2f,
                               $"spring: {hero.Name} lies face down with the tail on the floor (highest joint {Top(off) * 100:0} -> {Top(on) * 100:0} cm, tip {Tip(off) * 100:0} -> {Tip(on) * 100:0} cm; Low quality {Top(low) * 100:0} and {Tip(low) * 100:0} cm)");
                     }
+                }
+            }
+        }
+
+        // 6k. cape system (docs/sigilbound/art/CAPE_SYSTEM.md): frame blending, Hang, Sheet and Segments.
+        {
+            // opt-in: no kind default has Hang/Sheet/Segments; only the proof heroes do until the real-build verdict
+            var optIn = new HashSet<string> { "clemence:cape", "leofric:cape", "stormbearer:cape", "vorgrim:cape", "talvo:tail" };
+            bool Uses(SpringRig r) => r.Hang != 0f || r.Sheet != 0f || r.Segments != 0f;
+            var kinds = Enum.GetValues(typeof(ChainKind)).Cast<ChainKind>().Where(k => Uses(ChainKinds.Defaults(k))).Select(k => k.ToString()).ToList();
+            var wrong = SpringRigs.ById.Where(kv => Uses(kv.Value) != optIn.Contains(kv.Key)).Select(kv => kv.Key).ToList();
+            check(kinds.Count == 0 && wrong.Count == 0, "spring: Hang, Sheet and Segments are off except for the cape-system heroes listed in SpringTests 6k" + (kinds.Count + wrong.Count > 0 ? " - " + string.Join(", ", kinds.Concat(wrong)) : ""));
+
+            // one chain of 4 x 0.25 m hanging from a shoulder anchor; the anchor pitched forward by `pitch` degrees (a back bent over)
+            SpringSolver Cape(SpringRig r) => new SpringSolver(new[] { -1, 0, 1, 2 }, new[] { 0, -1, -1, -1 }, new[] { new SVec(0, 0, -0.15f), new SVec(0, -0.25f, 0), new SVec(0, -0.25f, 0), new SVec(0, -0.25f, 0) },
+                new[] { SQuat.Identity, SQuat.Identity, SQuat.Identity, SQuat.Identity }, new[] { new SVec(0, -0.25f, -0.02f), new SVec(0, -0.25f, 0), new SVec(0, -0.25f, 0), new SVec(0, -0.25f, 0) }, r);
+            float TipY(SpringRig r, float pitch, int frames = 120)
+            {
+                var s = Cape(r); float a = pitch * (float)Math.PI / 360f; var ar = new[] { new SQuat((float)Math.Sin(a), 0, 0, (float)Math.Cos(a)) }; var ap = new[] { new SVec(0, 1.3f, 0) };
+                for (int f = 0; f < frames; f++) s.Update(1 / 60f, ar, ap, new SCapsule[0], 0, false);
+                return s.Tail(3).Y - 1.3f;
+            }
+            // the cape kind's defaults (no gravity: the shipped kit capes before upright gravity), with and without Hang
+            var stiff = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 0f, JointRadius = 0.025f, MaxAngle = 12f };
+            var hung = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 0f, JointRadius = 0.025f, MaxAngle = 12f, Hang = 1f };
+            // pitched 120 degrees (back past level, the roll's dive): without Hang the swing limit holds the cape up off the back; with it, it hangs
+            float up0 = TipY(stiff, -120f), up1 = TipY(hung, -120f), st0 = TipY(stiff, 0f), st1 = TipY(hung, 0f);
+            check(up0 > 0.3f && up1 < -0.3f && st0 == st1,
+                  $"spring: Hang drapes a cape off a back pitched 120 degrees (tip {up0 * 100:0} -> {up1 * 100:0} cm from its root) and leaves a standing pose bit for bit ({st0 * 100:0.0} cm)");
+
+            // Sheet: two strands, a capsule pushed between them from the side holds one; with Sheet they stay within SheetStretch of their spacing
+            float Open(SpringRig r)
+            {
+                var s = new SpringSolver(new[] { -1, 0, 1, -1, 3, 4 }, new[] { 0, -1, -1, 0, -1, -1 },
+                    new[] { new SVec(-0.05f, 0, 0), new SVec(0, -0.25f, 0), new SVec(0, -0.25f, 0), new SVec(0.05f, 0, 0), new SVec(0, -0.25f, 0), new SVec(0, -0.25f, 0) },
+                    Enumerable.Repeat(SQuat.Identity, 6).ToArray(), Enumerable.Repeat(new SVec(0, -0.25f, 0), 6).ToArray(), r);
+                var ar = new[] { SQuat.Identity }; var ap = new[] { new SVec(0, 1.2f, 0) }; float worst = 0;
+                for (int f = 0; f < 90; f++)
+                {
+                    float x = -0.4f + f * 0.006f;   // a leg sweeping in from the left at the hem
+                    var caps = new[] { new SCapsule { A = new SVec(x, 0.2f, -0.3f), B = new SVec(x, 0.6f, 0.3f), R = 0.08f } };
+                    s.Update(1 / 60f, ar, ap, caps, 1, false);
+                    worst = Math.Max(worst, (s.Tail(5) - s.Tail(2)).Length);
+                }
+                return worst;
+            }
+            float open0 = Open(new SpringRig { Stiffness = 1f, Drag = 0.5f, JointRadius = 0.02f }), open1 = Open(new SpringRig { Stiffness = 1f, Drag = 0.5f, JointRadius = 0.02f, Sheet = 1f });
+            check(open1 < open0 * 0.8f && open1 < 0.1f * SpringRig.SheetStretch + 0.06f,
+                  $"spring: Sheet keeps two strands together when a leg pushes one aside (hem gap {open0 * 100:0.0} -> {open1 * 100:0.0} cm, rest 10 cm)");
+
+            // Segments: a capsule across the middle of a long bone (both ends clear) is pushed out only when whole bones collide
+            float Mid(SpringRig r)
+            {
+                var s = new SpringSolver(new[] { -1 }, new[] { 0 }, new[] { new SVec(0, 0, 0) }, new[] { SQuat.Identity }, new[] { new SVec(0, -0.6f, 0) }, r);
+                var cap = new SCapsule { A = new SVec(-0.3f, 0.7f, 0.03f), B = new SVec(0.3f, 0.7f, 0.03f), R = 0.08f };
+                for (int f = 0; f < 60; f++) s.Update(1 / 60f, new[] { SQuat.Identity }, new[] { new SVec(0, 1f, 0) }, new[] { cap }, 1, false);
+                var h = new SVec(0, 1f, 0); var t = s.Tail(0); var d = t - h;
+                float u = Math.Max(0f, Math.Min(1f, SVec.Dot(new SVec(0, 0.7f, 0.03f) - h, d) / SVec.Dot(d, d)));
+                var p = h + d * u; return (float)Math.Sqrt((p.Y - 0.7f) * (p.Y - 0.7f) + (p.Z - 0.03f) * (p.Z - 0.03f)) - cap.R - r.JointRadius;
+            }
+            float m0 = Mid(new SpringRig { Stiffness = 1f, Drag = 0.5f, JointRadius = 0.02f }), m1 = Mid(new SpringRig { Stiffness = 1f, Drag = 0.5f, JointRadius = 0.02f, Segments = 1f });
+            check(m0 < -0.05f && m1 > -0.005f, $"spring: Segments keeps the middle of a bone out of a leg its joints clear (bone {-m0 * 100:0.0} -> {Math.Max(0f, -m1) * 100:0.0} cm inside)");
+
+            // frame blending: the same motion at 15 fps lands closer to 60 fps with it than without (the legs no longer jump a whole frame at once)
+            float Gap(bool blend)
+            {
+                var r60 = new List<SQuat>(); var r15 = new List<SQuat>();
+                SpringSolver.Interpolate = blend;
+                var s60 = Rig(4, new SpringRig { Stiffness = 1.5f, Drag = 0.4f, JointRadius = 0.04f }); var s15 = Rig(4, new SpringRig { Stiffness = 1.5f, Drag = 0.4f, JointRadius = 0.04f });
+                var all60 = new List<SQuat>(); Drive(s60, 240, _ => 1f / 60f, all60);
+                // 15 fps: drive with the same motion sampled every 4th frame
+                var ar = new SQuat[1]; var ap = new SVec[1]; var caps = new SCapsule[4]; float worst = 0;
+                for (int f = 0; f < 240; f += 4)
+                {
+                    float t = f / 60f, ang = 0.7f * (float)Math.Sin(t * 3);
+                    ar[0] = new SQuat(0, (float)Math.Sin(ang / 2), 0, (float)Math.Cos(ang / 2)); ap[0] = new SVec(0.1f * (float)Math.Sin(t * 2), 0.9f, 0.2f * (float)Math.Sin(t * 4));
+                    var kL = new SVec(0.1f, 0.45f, 0.3f * (float)Math.Sin(t * 6)); var kR = new SVec(-0.1f, 0.45f, -0.3f * (float)Math.Sin(t * 6));
+                    caps[0] = new SCapsule { A = new SVec(0.1f, 0.85f, 0), B = kL, R = 0.09f }; caps[1] = new SCapsule { A = kL, B = new SVec(0.1f, 0.05f, 0), R = 0.07f };
+                    caps[2] = new SCapsule { A = new SVec(-0.1f, 0.85f, 0), B = kR, R = 0.09f }; caps[3] = new SCapsule { A = kR, B = new SVec(-0.1f, 0.05f, 0), R = 0.07f };
+                    s15.Update(f == 0 ? 1 / 60f : 4 / 60f, ar, ap, caps, 4, false);
+                    int k = f * s60.Joints; for (int i = 0; i < s60.Joints; i++) worst = Math.Max(worst, QDist(s15.Local[i], all60[k + i]));
+                }
+                SpringSolver.Interpolate = true;
+                return worst;
+            }
+            float g0 = Gap(false), g1 = Gap(true);
+            check(g1 < g0, $"spring: frame blending brings 15 fps cloth closer to 60 fps (worst quaternion gap {g0:E1} -> {g1:E1})");
+
+            // parity: the game's solver matches gear_sim.mjs on Clemence's and Vorgrim's capes played at 20 fps (blended steps, Hang, Sheet, Segments)
+            var fx = Path.Combine(AppContext.BaseDirectory, "fixtures", "spring_cape.json");
+            if (!File.Exists(fx)) check(false, "spring: fixture spring_cape.json missing (node spring_cape_fixture.mjs)");
+            else
+            {
+                using var d = JsonDocument.Parse(File.ReadAllText(fx));
+                foreach (var hero in d.RootElement.GetProperty("heroes").EnumerateObject())
+                {
+                    var js = hero.Value.GetProperty("joints").EnumerateArray().ToList();
+                    var s = new SpringSolver(js.Select(j => j.GetProperty("parent").GetInt32()).ToArray(), js.Select(j => j.GetProperty("anchor").GetInt32()).ToArray(),
+                        js.Select(j => V(j.GetProperty("lpos"))).ToArray(), js.Select(j => Q(j.GetProperty("lrot"))).ToArray(), js.Select(j => V(j.GetProperty("axis"))).ToArray(), SpringRigs.ById[hero.Name + ":cape"]);
+                    float worst = 0; int n = 0;
+                    foreach (var f in hero.Value.GetProperty("frames").EnumerateArray())
+                    {
+                        var arj = f.GetProperty("ar"); var apj = f.GetProperty("ap"); var cv = f.GetProperty("caps");
+                        var ar = new SQuat[arj.GetArrayLength() / 4]; for (int k = 0; k < ar.Length; k++) ar[k] = new SQuat(arj[k * 4].GetSingle(), arj[k * 4 + 1].GetSingle(), arj[k * 4 + 2].GetSingle(), arj[k * 4 + 3].GetSingle());
+                        var ap = new SVec[apj.GetArrayLength() / 3]; for (int k = 0; k < ap.Length; k++) ap[k] = V(apj, k * 3);
+                        var caps = new SCapsule[cv.GetArrayLength() / 7]; for (int k = 0; k < caps.Length; k++) caps[k] = new SCapsule { A = V(cv, k * 7), B = V(cv, k * 7 + 3), R = cv[k * 7 + 6].GetSingle() };
+                        s.Update(f.GetProperty("dt").GetSingle(), ar, ap, caps, caps.Length, f.GetProperty("kin").GetBoolean());
+                        var o = f.GetProperty("out");
+                        for (int i = 0; i < s.Joints; i++) worst = Math.Max(worst, QDist(s.Local[i], new SQuat(o[i * 4].GetSingle(), o[i * 4 + 1].GetSingle(), o[i * 4 + 2].GetSingle(), o[i * 4 + 3].GetSingle())));
+                        n++;
+                    }
+                    check(n > 100 && worst < 1e-4f, $"spring: {hero.Name}'s cape at 20 fps with the cape system: the game's solver matches gear_sim.mjs over {n} frames (worst quaternion gap {worst:E1})");
                 }
             }
         }

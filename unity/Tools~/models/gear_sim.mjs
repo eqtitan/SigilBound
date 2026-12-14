@@ -43,7 +43,7 @@ const MASK = {
   ears: G.Head, banner: G.Torso | G.Hips,
   sash: G.Hips | G.Thighs | G.Ground, pouch: G.Hips | G.Thighs | G.Ground, chain: G.Hips | G.Thighs | G.Ground,
 };
-const BASE = { Stiffness: 1.5, Drag: 0.45, Gravity: 0, JointRadius: 0.03, MaxAngle: 0, ThighR: 0, CalfR: 0, FootR: 0, HipR: 0, Inflate: 0, Mask: 0, FloorBand: 0, Inertia: 0, LieHeight: 0, GravityFrom: 0, GravityFull: 0, SpinCarry: 0, GravityLie: 0, FloorGrip: 0, LieGravity: 0 };
+const BASE = { Stiffness: 1.5, Drag: 0.45, Gravity: 0, JointRadius: 0.03, MaxAngle: 0, ThighR: 0, CalfR: 0, FootR: 0, HipR: 0, Inflate: 0, Mask: 0, FloorBand: 0, Inertia: 0, LieHeight: 0, GravityFrom: 0, GravityFull: 0, SpinCarry: 0, GravityLie: 0, FloorGrip: 0, LieGravity: 0, Hang: 0, Sheet: 0, Segments: 0 };
 function parseRig(body) { const r = { ...BASE }; for (const m of body.matchAll(/(\w+)\s*=\s*(-?[\d.]+)f?/g)) r[m[1]] = +m[2]; return r; }
 function readDefaults() {
   const src = fs.readFileSync(path.join(ASSETS, "Core", "Rig", "RigChains.cs"), "utf8"), out = {};
@@ -125,11 +125,22 @@ export class Solver {
     }
   }
   update(dt, aRot, aPos, caps, kinematic) {
-    if (kinematic) { this.solve(aRot, aPos, caps, 0, true); this.started = false; return 0; }
-    if (!this.started || dt > 0.25 || dt < 0) { this.started = false; this.acc = 0; this.solve(aRot, aPos, caps, STEP, false); this.started = true; return 1; }
+    if (kinematic) { this.solve(aRot, aPos, caps, 0, true); this.started = false; this.prevPose = null; return 0; }
+    const keep = () => { if (INTERP.on) this.prevPose = { r: aRot.map((q) => q.slice()), p: aPos.map((v) => v.slice()), c: caps.map((c) => ({ A: c.A.slice(), B: c.B.slice(), R: c.R })) }; };
+    if (!this.started || dt > 0.25 || dt < 0) { this.started = false; this.acc = 0; this.solve(aRot, aPos, caps, STEP, false); this.started = true; keep(); return 1; }
     this.acc += dt; let steps = 0;
-    while (this.acc >= STEP - 1e-7 && steps < 4) { this.solve(aRot, aPos, caps, STEP, false); this.acc -= STEP; steps++; }
+    let due = 0; for (let a = this.acc; a >= STEP - 1e-7 && due < 4; a -= STEP) due++;   // Core/SpringSolver.Update: frame-rate independence
+    const pv = this.prevPose, blend = INTERP.on && pv && due > 1 && pv.c.length === caps.length && pv.r.length === aRot.length;
+    while (this.acc >= STEP - 1e-7 && steps < 4) {
+      if (blend && steps < due - 1) {
+        const t = (steps + 1) / due, L3 = (a, b) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+        const ir = aRot.map((q, i) => { let b = q; const a = pv.r[i]; if (a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3] < 0) b = b.map((x) => -x); return qn([0, 1, 2, 3].map((k) => a[k] + (b[k] - a[k]) * t)); });
+        this.solve(ir, aPos.map((v, i) => L3(pv.p[i], v)), caps.map((c, i) => ({ A: L3(pv.c[i].A, c.A), B: L3(pv.c[i].B, c.B), R: c.R })), STEP, false);
+      } else this.solve(aRot, aPos, caps, STEP, false);
+      this.acc -= STEP; steps++;
+    }
     if (steps === 4) this.acc = 0;
+    if (steps > 0) keep();
     return steps;
   }
   solve(aRot, aPos, caps, dt, kinematic) {
@@ -174,6 +185,8 @@ export class Solver {
         const ad = qrot(this.arot[i], this.axis[i]), hz = [ad[0], 0, ad[2]], hl = len(hz);
         if (hl > 1e-4 * L) { const sy = Math.min(0.95, Math.max(-0.95, (jr - head[1]) / L)); restDir = mul(add(mul(hz, Math.sqrt(1 - sy * sy) / hl), [0, sy, 0]), L); }
       }
+      if (R.Hang > 0 && !flat) restDir = hangDir(restDir, L, R.Hang);   // SpringRig.Hang (Core/SpringSolver.cs)
+      if (R.Sheet > 0) (this.rtip ||= [])[i] = add(head, restDir);
       if (lie && band <= 0 && !kinematic && this.started) {   // hold the animated rest while lying (Core/SpringSolver.cs)
         let e = add(head, restDir);   // snap, as Core/SpringSolver.cs
         this.prev[i] = e; this.cur[i] = e; const qh = qn(qmul(fromTo(boneDir, sub(e, head)), restR));
@@ -188,14 +201,7 @@ export class Solver {
         const d = mul(sub(next, head), 1 / L), r = mul(restDir, 1 / L), c = dot(d, r);
         if (c < cosMax) { let perp = nrm(sub(d, mul(r, c))); const sn = Math.sqrt(Math.max(0, 1 - cosMax * cosMax)); if (len(perp) < 0.5) perp = nrm(cross(r, [1, 0, 0])); next = add(head, mul(add(mul(r, cosMax), mul(perp, sn)), L)); }
       }
-      let grounded = false;
-      for (let it = 0; it < PASSES; it++) for (const cp of caps) {
-        if (flat && cp.R < GROUND_R * 0.5) continue;
-        const ab = sub(cp.B, cp.A), abl = dot(ab, ab);
-        const t = abl > 1e-12 ? Math.max(0, Math.min(1, dot(sub(next, cp.A), ab) / abl)) : 0;
-        const c = add(cp.A, mul(ab, t)), rr = cp.R + jr, dv = sub(next, c), dl = len(dv);
-        if (dl < rr) { next = add(c, mul(dl > 1e-9 ? mul(dv, 1 / dl) : [0, 0, 0], rr)); next = add(head, mul(nrm(sub(next, head)), L)); if (cp.R >= GROUND_R * 0.5) grounded = true; }
-      }
+      const cr = this.collide(next, head, L, jr, flat, caps); next = cr.next; const grounded = cr.grounded;
       const grip = grounded && this.started && !kinematic ? this.rig.FloorGrip : 0;   // friction (SpringRig.FloorGrip)
       if (grip > 0) { const o = this.cur[i]; next = [next[0] + (o[0] - next[0]) * grip, next[1], next[2] + (o[2] - next[2]) * grip]; next = add(head, mul(nrm(sub(next, head)), L)); }
       if (!kinematic) { this.prev[i] = this.started ? add(this.cur[i], mul(sub(next, this.cur[i]), grip)) : next; this.cur[i] = next; }
@@ -203,8 +209,70 @@ export class Solver {
       this.rot[i] = q; this.head[i] = head; this.local[i] = qn(qmul(qinv(pr), q));
       this.restTip = this.restTip || []; this.restTip[i] = add(head, boneDir); this.tip = this.tip || []; this.tip[i] = next;
     }
+    if (R.Sheet > 0 && !kinematic) this.sheetPass(aRot, aPos, caps, jr);
+  }
+  collide(next, head, L, jr, flat, caps) {   // Core/SpringSolver.Collide
+    let grounded = false; const seg = this.rig.Segments > 0, c01 = (x) => x < 0 ? 0 : x > 1 ? 1 : x;
+    for (let it = 0; it < PASSES; it++) for (const cp of caps) {
+      if (flat && cp.R < GROUND_R * 0.5) continue;
+      const ab = sub(cp.B, cp.A), abl = dot(ab, ab);
+      if (seg && cp.R < GROUND_R * 0.5) {
+        const d1 = sub(next, head), r0 = sub(head, cp.A), a = dot(d1, d1), f = dot(ab, r0), c1 = dot(d1, r0), b = dot(d1, ab); let su, tu;
+        if (abl <= 1e-12) { tu = 0; su = a > 1e-12 ? c01(-c1 / a) : 0; }
+        else { const den = a * abl - b * b; su = den > 1e-12 ? c01((b * f - c1 * abl) / den) : 0; tu = (b * su + f) / abl; if (tu < 0) { tu = 0; su = a > 1e-12 ? c01(-c1 / a) : 0; } else if (tu > 1) { tu = 1; su = a > 1e-12 ? c01((b - c1) / a) : 0; } }
+        const cpt = add(head, mul(d1, su)), cc = add(cp.A, mul(ab, tu)), sv = sub(cpt, cc), sl = len(sv), sr = cp.R + jr;
+        if (sl < sr && su >= 0.25) { const tg = add(cc, mul(sl > 1e-9 ? mul(sv, 1 / sl) : nrm(sub(next, cc)), sr)); next = add(head, mul(nrm(sub(tg, head)), L)); continue; }
+      }
+      const t = abl > 1e-12 ? Math.max(0, Math.min(1, dot(sub(next, cp.A), ab) / abl)) : 0;
+      const c = add(cp.A, mul(ab, t)), rr = cp.R + jr, dv = sub(next, c), dl = len(dv);
+      if (dl < rr) { next = add(c, mul(dl > 1e-9 ? mul(dv, 1 / dl) : [0, 0, 0], rr)); next = add(head, mul(nrm(sub(next, head)), L)); if (cp.R >= GROUND_R * 0.5) grounded = true; }
+    }
+    return { next, grounded };
+  }
+  sheetPass(aRot, aPos, caps, jr) {   // Core/SpringSolver.SheetPass (SpringRig.Sheet)
+    const n = this.parent.length;
+    if (!this.pairs) {
+      this.pairs = []; let prev = -1;
+      for (let i = 0; i <= n; i++) {
+        if (i < n && this.parent[i] >= 0) continue;
+        if (prev >= 0 && i < n && this.anchor[prev] === this.anchor[i] && len(sub(this.head[prev], this.head[i])) < 0.25) {
+          const na = i - prev; let nb = 1; while (i + nb < n && this.parent[i + nb] >= 0) nb++;
+          for (let k = 0; k < Math.min(na, nb); k++) this.pairs.push([prev + k, i + k, Math.max(1e-3, len(sub(this.cur[i + k], this.cur[prev + k])))]);
+        }
+        prev = i;
+      }
+      return;
+    }
+    const sh = this.rig.Sheet * 0.5;
+    for (const [a, b, d0] of this.pairs) {
+      let dv = sub(this.cur[b], this.cur[a]); const d = len(dv);
+      if (d > d0 * 1.15 && d > 1e-6) { const corr = mul(dv, (d - d0 * 1.15) / d * sh); this.cur[a] = add(this.cur[a], corr); this.cur[b] = sub(this.cur[b], corr); }
+      const rv = sub(this.rtip[b], this.rtip[a]), rl = len(rv);
+      if (rl > 1e-6) { const u = mul(rv, 1 / rl); dv = sub(this.cur[b], this.cur[a]); const along = dot(dv, u), mn = d0 * 0.3; if (along < mn) { const push = mul(u, (mn - along) * sh); this.cur[a] = sub(this.cur[a], push); this.cur[b] = add(this.cur[b], push); } }
+    }
+    for (let i = 0; i < n; i++) {
+      if (this.lie[i] && this.rig.FloorBand <= 0) continue;
+      let pr, pp; if (this.parent[i] < 0) { pr = aRot[this.anchor[i]]; pp = aPos[this.anchor[i]]; } else { pr = this.rot[this.parent[i]]; pp = this.head[this.parent[i]]; }
+      const head = add(pp, qrot(pr, this.lpos[i])), restR = qn(qmul(pr, this.lrot[i])), L = this.L[i];
+      const next = this.collide(add(head, mul(nrm(sub(this.cur[i], head)), L)), head, L, jr, this.flat[i], caps).next;
+      this.cur[i] = next; const q = qn(qmul(fromTo(qrot(restR, this.axis[i]), sub(next, head)), restR));
+      this.rot[i] = q; this.head[i] = head; this.local[i] = qn(qmul(qinv(pr), q)); this.tip[i] = next;
+    }
   }
 }
+// SpringRig.Hang (Core/SpringSolver.HangDir): a rest direction that points above the drape cone (less than HangDeg below level) is turned
+// down toward it by Hang, keeping its heading; one pointing (almost) straight up has no heading and blends to straight down.
+export const HANG_DEG = +process.env.SB_HANG_DEG || 15;   // SpringSolver.HangDeg
+export function hangDir(d, L, hang) {
+  const u = d[1] / L, lim = -Math.sin(HANG_DEG * Math.PI / 180);
+  if (u <= lim) return d;
+  const hz = [d[0], 0, d[2]], hl = len(hz);
+  let t;
+  if (hl > 0.2 * L) { const e = Math.asin(Math.max(-1, Math.min(1, u))), el = e + (Math.asin(lim) - e) * hang; t = add(mul(hz, Math.cos(el) / hl), [0, Math.sin(el), 0]); }
+  else { t = add(mul(d, (1 - hang) / L), [0, -hang, 0]); const tl = len(t); if (tl < 1e-4) return d; t = mul(t, 1 / tl); }
+  return mul(t, L);
+}
+export const INTERP = { on: !process.env.SB_NO_INTERP };   // Core/SpringSolver.Interpolate
 
 // ---------- the hero: chains, colliders, skinning ----------
 function loadAllPrims(file) {
@@ -277,13 +345,13 @@ function groundClamp(id, rig, world) {
   if (low < 0) for (const w of world) if (w) w[13] -= low;
   return -low;
 }
-function applySprings(h, world, rig, carry, kinematic, stats) {
+function applySprings(h, world, rig, carry, kinematic, stats, dt = STEP) {
   for (const g of rig.groups) {
     const aRot = g.anchors.map((a) => m2q(world[a])), aPos = g.anchors.map((a) => mpos(world[a]));
     const caps = g.caps.map((c) => ({ A: mpos(world[c.a]), B: c.b >= 0 ? mpos(world[c.b]) : mpos(world[c.a]), R: c.R }));
     if (g.ground) caps.push({ A: [0, -GROUND_R, 0], B: [0, -GROUND_R, 0], R: GROUND_R });
     if (carry) g.solver.carry(carry.r, carry.t);
-    g.solver.update(STEP, aRot, aPos, caps, kinematic);
+    g.solver.update(dt, aRot, aPos, caps, kinematic);
     // write back: chain joints in order, then everything below them
     const set = new Set(g.joints);
     g.joints.forEach((ji, k) => { const p = h.parent[ji]; const n = h.j.nodes[ji]; world[ji] = mmul(world[p], trs(n.translation || [0, 0, 0], g.solver.local[k], n.scale || [1, 1, 1])); });
@@ -489,7 +557,11 @@ export function playTour(id, opts = {}) {
     const layers = slots.filter((o) => o.w > 1e-4).map((o) => ({ name: o.name, u: o.loop ? (o.time % o.len) / o.len : o.time / o.len, w: o.w }));
     world = poseMix(h, layers.length ? layers : [{ name: cur.name, u: 0, w: 1 }]);
     groundClamp(id, rig, world);
-    for (let k = 0; k < sub; k++) applySprings(h, world, rig, null, !!opts.noSpring, null);
+    // one solver update per frame with the frame's time, as Client/SpringBones.LateUpdate (Update caps it at 4 steps: at 12 fps the
+    // game runs 4 of the 5 steps due, and the old preview ran all 5 as separate updates; cape system, CAPE_SYSTEM.md 4)
+    if (opts.legacySteps) for (let k = 0; k < sub; k++) applySprings(h, world, rig, null, !!opts.noSpring, null);
+    else applySprings(h, world, rig, null, !!opts.noSpring, null, dt);
+    if (opts.onFrame) opts.onFrame({ h, world, rig, cur: cur.name, t: norm() });   // per-frame measures (cape_measure.mjs)
   };
   const shoot = (clip, k) => {
     const P = skinAll(h, world);
@@ -556,5 +628,5 @@ export function still(id, views = ["back", "side_l"], S = 200, label = true) {
   const P = skinAll(h, poseWorld(h, clipsFor(id)[0], 0.3));
   return views.map((v) => { const img = render(h, P, alb, camera(v, S, ctr, rad)); if (label) text(img, S, S, 4, 4, id, [20, 20, 20], 2); return img; });
 }
-export { writePng, gif };
+export { writePng, gif, applySprings, groundClamp, loadAllPrims, skinAll, render, camera, text };
 export function bindWorld(h) { return poseWorld(h, null, 0); }

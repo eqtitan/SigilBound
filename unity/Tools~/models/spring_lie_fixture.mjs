@@ -11,7 +11,7 @@ const CLIPS = { Jog_Fwd_Loop: 40, Death01: 70, Defeat_Slump: 170, Roll: 116 };  
 const update = Solver.prototype.update, carry = Solver.prototype.carry; let log = null, move = null;
 Solver.prototype.carry = function (r, t) { move = r5([...r, ...t]); return carry.call(this, r, t); };
 Solver.prototype.update = function (dt, aRot, aPos, caps, kin) {
-  log?.push({ s: this, c: move, ar: r5([...aRot[0]]), ap: r5([...aPos[0]]), caps: caps.flatMap((c) => r5([...c.A, ...c.B, c.R])) }); move = null;
+  if (this.rig.LieGravity > 0) log?.push({ s: this, c: move, ar: r5([...aRot[0]]), ap: r5([...aPos[0]]), caps: caps.flatMap((c) => r5([...c.A, ...c.B, c.R])) }); move = null;
   return update.call(this, dt, aRot, aPos, caps, kin);
 };
 const WARM = 60, heroes = {};   // simulate() settles in the idle for 60 steps first: dropped, the replay below starts from rest
