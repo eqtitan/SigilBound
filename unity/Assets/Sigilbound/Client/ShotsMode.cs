@@ -2048,7 +2048,7 @@ namespace Sigilbound.Client
             foreach (var r in root.GetComponentsInChildren<SkinnedMeshRenderer>()) { if (!r.enabled) continue; if (!any) { bb = r.bounds; any = true; } else bb.Encapsulate(r.bounds); }
             var head = BodyShaper.Find(root, "Head");
             float hy = head != null ? (head.position.y - feet.y) / H : -1f;
-            var lay = root.GetComponentInChildren<SpringBones>()?.LayStates() ?? "";   // a LayFlat fan's fold state in each clip frame (L362)
+            var sbs = root.GetComponentInChildren<SpringBones>(); string lay = sbs != null ? sbs.LayStates() : "";   // a LayFlat fan's fold state in each clip frame (L362)
             ShotLog($"SBPOSE {pass} {id} {state} {k} clip={clip} head={hy:0.00} top={(bb.max.y - feet.y) / H:0.00} wide={Mathf.Max(bb.size.x, bb.size.z) / H:0.00}{(lay.Length > 0 ? " lay=" + lay : "")}");
         }
 
