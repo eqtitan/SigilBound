@@ -3233,3 +3233,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: look at a high-detail generation's eyes from 25 degrees above before rigging; patch sculpted features on the hi mesh, never on the game mesh. Keep the hi mesh out of the repo (it is 20 MB) but commit the T-pose bake source. Read the card's signature prop (Aveline's threads) as a blocker item, not decoration.
 - Related: L071, L018, L187, L039, L008
 - Evidence: unity/Tools~/artgen/sources/aveline/v3/README.md; blenderforge/eye_patch_hi.py, hi_bake_source.py, parts_aveline.py; offline tear area 1989 -> 37, sunk 58 -> 19
+
+## L318 - The floor rule folded a wing fan edge-on into a plank; the fix lays the whole fan level as one piece
+- Status: solved
+- Systems: rig-runtime, character-td
+- Symptom: Ysabeau's death pose (real build 49193002244): with springs her wing fan lay as a thin plank along the floor; with springs off the panel stood up broad off her back (the owner's 2026-12-02 must-fix "her wing props up").
+- Cause: each half of the fan is one chain. FloorBand aims every bone along the floor by its own animated heading, with the smallest rotation; that rotation turns the membrane about the chain, so a fan that pointed into the floor ended on its edge. The lying hold (LieHeight without FloorBand, L253) is the springs-off pose, which the owner had rejected.
+- Fix: SpringRig.LayFlat (SpringSolver + gear_sim.mjs). The fan's plane is the plane of the two most spread chains on the anchor. Once the hero has been low (a root under LieHeight, or Under) for LayDelay 0.25 s, the whole chain turns as one piece about its root, by the smallest rotation that makes that plane level. Both halves lie together. The delay keeps a roll (upside down for a frame or two) as before; once laid it holds until the roots rise LayExit 0.15 m above LieHeight. Ysabeau: LayFlat 1 with Under only (no LieHeight): on her back. Face down in Defeat_Slump the laid fan creased at the hinge, because the wing's root band stays on spine_03 and a 60-degree turn of the chains bends the membrane there (review 1, REVERT), so that clip keeps its old behaviour. SpringTests 6d.
+- Prevention: a wing whose root band is weighted to the anchor cannot turn far as one piece without a crease at the hinge; keep LayFlat to poses that need a small turn. A wing fan is a surface, not a line: rules that aim bones one by one (floor, hang) must keep the membrane's plane, or turn the chain as one piece. Check lying clips in a top view as well as the tour views.
+- Related: L253, L311, L251
+- Evidence: offline tours (gear-physics scratchpad ys/T_b2 vs ys/T_lay5, ys/TT_after5; review crops ys/rev1); build 49193002244 frames 1086-1089

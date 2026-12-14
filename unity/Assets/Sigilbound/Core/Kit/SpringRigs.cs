@@ -32,6 +32,9 @@ namespace Sigilbound.Core
         // floor at rest (L251). 0 = FloorBand as before (per joint, by its own height). > 0 WITHOUT FloorBand: while the
         // hero lies the chain eases back to its animated rest and holds it (wings, L253).
         public float LieHeight = 0f;
+        // > 0: while the hero lies (the chain root below LieHeight, or Under), a chain that spans a plane with another chain on the
+        // same anchor (a wing fan) turns as one piece about its root so that plane lies level, keeping its shape (SpringSolver.LayFlat)
+        public float LayFlat = 0f;
         // Upright-only gravity (stiff capes, GEAR_PHYSICS.md 2): > 0 = Gravity is scaled by how upright the hero stands, read from
         // the first chain root's height in holder space: none at or below GravityFrom (kneel, lunge, slump, lying), all of it at or
         // above GravityFull (standing, running), smoothstep between, eased over about 0.12 s. Full gravity in a kneel draped capes
@@ -140,7 +143,7 @@ namespace Sigilbound.Core
             // FloorBand 0.25 (was 0.05; owner must-fix 2026-12-02 "her wing props up when she lies down"): lying on her back the
             // wing roots sit ~15 cm up on her shoulder blades, above a 5 cm band, so the floor pushed the wings up into a prop
             // instead of laying them flat. Her wing joints stay 0.7 m or more above the floor in every standing and kneeling clip (lowest: Sword_Attack 0.72 m).
-            ["ysabeau:softwings"] = new SpringRig { Stiffness = 3.0f, Drag = 0.5f, Gravity = 0f, JointRadius = 0.03f, MaxAngle = 20f, FloorBand = 0.25f, Inertia = 0.4f, Under = 1f },   // Under: one wing stood 22 cm up off the floor on her back (L311)
+            ["ysabeau:softwings"] = new SpringRig { Stiffness = 3.0f, Drag = 0.5f, Gravity = 0f, JointRadius = 0.03f, MaxAngle = 20f, FloorBand = 0.25f, Inertia = 0.4f, Under = 1f, LayFlat = 1f },   // Under: one wing stood 22 cm up off the floor on her back (L311); LayFlat (on her back only, via Under): the floor rule folded each fan edge-on into a plank (L318)
             // Astrid's glider wings (remodel wave R1, 2026-12-04): one generated piece seated on her back, a soft-wing chain per
             // side like Ysabeau's (physics_rig.py "wing" split_x); fused to her back and arms they smeared through her body in
             // stage 14's Sword_Attack. Same 20-degree limit and floor band
