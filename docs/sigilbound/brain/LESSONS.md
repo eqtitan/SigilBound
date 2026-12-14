@@ -2984,6 +2984,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L179, L210, L013
 - Evidence: #143 merge b9777bd + 0b2ddc1, #149 merges 5da388b + 564e0f4 (runs 47591599515, 47591840636); the same merge as resolved in #156 (5edcfe93); unity/Tests~/BrainTests.cs "every quick runner name"
 
+<<<<<<< HEAD
 ## L294 - Making room for one row crowded the map's labels, and a smarter label search moved them on every phone
 - Status: solved
 - Systems: ui, tests
@@ -3015,3 +3016,15 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: look at a high-detail generation's eyes from 25 degrees above before rigging; patch sculpted features on the hi mesh, never on the game mesh. Keep the hi mesh out of the repo (it is 20 MB) but commit the T-pose bake source. Read the card's signature prop (Aveline's threads) as a blocker item, not decoration.
 - Related: L071, L018, L187, L039, L008
 - Evidence: unity/Tools~/artgen/sources/aveline/v3/README.md; blenderforge/eye_patch_hi.py, hi_bake_source.py, parts_aveline.py; offline tear area 1989 -> 37, sunk 58 -> 19
+=======
+## L294 - Normal and AO maps derived for the 11 flat image-to-3D heroes added no detail and dirtied them
+- Status: decision pending (lead/owner)
+- Systems: hero-models, art-pipeline
+- Symptom: the placeholder audit's 11 heroes without normal/AO maps (Aveline, Morvoren, Augustin, Benedict, Brannoc, Corran, Nettle, Perpetua, Poppy, Saskia, Tansy) and the Titan were baked with bake-maps.mjs (normal from the albedo, AO from the mesh). Two fresh reviewers, before/after against portraits: FAIL both times. Round 1: Aveline's pale wings got grey blotches, Morvoren's eye sockets went "raccoon", Poppy's face darker, no hero better. Round 2 (AO softened x0.6 and cleared on the head and spring-chain pieces): AO faults gone, but the albedo-derived normal map still made Aveline's wings veiny, Benedict's eyes embossed and a stepped patch on Morvoren's shoulder; elsewhere "no visible change".
+- Cause: AO: the occlusion is real (stacked wing planes, deep eye sockets, hair over the face) and the paint already holds those shadows, so it doubles them; keeping the most open triangle per shared texel instead of the mean changed nothing (overlap is not the cause here). Normal: these textures carry painted light, low-res blocks and specks, not surface relief, so a high-pass of their brightness turns paint into bumps; at strength 30 the wings crumpled like paper, at 12 it is invisible except where it is wrong. The 119 kit heroes look right because their normal maps come from a real high-detail Blender bake.
+- Fix: none shipped. The maps, the AO softening tool (ao_soften.py) and both review sets are kept outside the repo (side-session notes, detail_maps_flat_heroes/). Real surface detail for these heroes needs a high-detail source: a remodel or sculpt baked like the kit heroes.
+- Prevention: before rolling maps out to a group, preview AO-only and normal-only separately on the group's most delicate parts (faces, wings, pale cloth) and judge with a reviewer; do not derive normal maps from albedo on generated (image-to-3D) textures whose shading is painted in.
+- Update 2026-12-13 (Aveline v3, real bake): a tangent-space normal map baked in Blender from regen-a's 160k TRELLIS-2 source (blenderforge/hi_bake_normal.py: object-space bake, own UV-derivative tangent frame) is correct but nearly invisible: the 17k game mesh already sits 0.3 cm from the source, so there is little relief left to carry; on the face it hardened the cheek line and made the nose faceted, the mesh AO greyed her face again. Fresh reviews: FAIL (normal + AO), then PASS WITH NOTE "almost invisible" (normal only, head neutral). Not shipped. Detail for image-to-3D heroes has to come from the texture/repaint and the shader, not from baked relief.
+- Related: L093, L094, L075
+- Evidence: art/detail-maps-flat-heroes (not pushed); notes folder detail_maps_flat_heroes/ (dm_split.jpg = before | normal only | AO only; dm_max.jpg = AO mean vs max; dm_str.jpg = strength 12 vs 30; review1/, review2/).
+>>>>>>> origin/art/detail-maps-flat-heroes
