@@ -62,6 +62,9 @@ namespace Sigilbound.Core
             // use Morwenna's gown copies too
             ["juno"] = new ClipOverride { Run = "Walk_Gown_Loop", Hit = new[] { "Hit_Chest_Gown" }, BigHit = new[] { "Hit_Head_Gown" }, Win = "Spell_Simple_Enter",
                 Strike = new[] { "Spear_Thrust_Gown" }, Cast = "Spell_Simple_Shoot_Gown", Death = new[] { "Death01_Gown" } },
+            // open fan wings: face down at the end of Defeat_Slump one half-fan stood up off her back like a sail (the halves form a V,
+            // so laying the fan level leaves one half raised); on her back in Death01 the fan lies flat (L353, L354, L355)
+            ["ysabeau"] = new ClipOverride { Defeat = "Death01" },
             // Odo carries his club in his right fist; the jog swings that fist across his chest and buries the club in it (real build
             // 47591744519, Run frames 2 and 5). The walk keeps the fist at his side, the club swinging beside his thigh.
             // The support cast held the club 9 cm inside his belly and the talking idle 8 cm inside his hood (real build 48809648125).
@@ -137,7 +140,7 @@ namespace Sigilbound.Core
                 if (ov.Death != null) st.Death = ov.Death;
                 if (ov.Hit != null) st.Hit = ov.Hit;
                 if (ov.Cast != null) { if (st.Ult == st.Cast) st.Ult = ov.Cast; st.Cast = ov.Cast; }
-                if (ov.Defeat != null) st.Defeat = ov.Defeat;
+                if (ov.Defeat != null) { st.Defeat = ov.Defeat; st.DefeatSpeed = 1f; }   // a death clip as the defeat plays at its own speed (Ysabeau, L355)
                 if (ov.Win != null) st.Win = ov.Win;
                 if (ov.Support != null) { if (st.Win == st.Support) st.Win = ov.Support; st.Support = ov.Support; }
                 if (ov.Fidget != null) { if (System.Array.IndexOf(st.Fidget, st.Win) >= 0 && System.Array.IndexOf(ov.Fidget, st.Win) < 0) st.Win = ov.Fidget[0]; st.Fidget = ov.Fidget; }

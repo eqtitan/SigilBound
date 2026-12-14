@@ -74,6 +74,8 @@ namespace Sigilbound.Core
         readonly bool[] _lie;                // chain root low enough that the hero is lying (SpringRig.LieHeight)
         readonly bool[] _flat;               // joint lying on the floor this step (SpringRig.FloorBand)
         readonly SQuat[] _arot;              // purely animated rotation (parents at their animated rest): the heading on the floor
+        readonly SVec[] _layN;               // SpringRig.LayFlat: a root's fan-plane normal in its anchor's space (zero: no partner chain)
+        readonly bool[] _lay;                // joint laid flat this step (SpringRig.LayFlat)
         public readonly SQuat[] Local;       // output: local rotation per joint (relative to its parent)
         public readonly SpringRig Rig;
         bool _started; float _acc;
@@ -97,6 +99,26 @@ namespace Sigilbound.Core
             _len = new float[n]; for (int i = 0; i < n; i++) _len[i] = Math.Max(1e-5f, axis[i].Length);
             _cur = new SVec[n]; _prev = new SVec[n]; _head = new SVec[n]; _rot = new SQuat[n]; _flat = new bool[n]; _lie = new bool[n]; _arot = new SQuat[n]; Local = new SQuat[n]; Hit = new byte[n];
             for (int i = 0; i < n; i++) Local[i] = lrot[i];
+            _lay = new bool[n];
+            if (Rig.LayFlat > 0f)
+            {   // the plane a wing fan spans: its own rest direction and the most spread other chain on the same anchor (Ysabeau's two
+                // half-fans, or a pair of wings); a lone chain has no plane and is never laid flat
+                _layN = new SVec[n];
+                for (int i = 0; i < n; i++)
+                {
+                    if (parent[i] >= 0) continue;
+                    var di = lrot[i].Rotate(axis[i]).Normalized; float best = 2f; SVec dj = default; int pj = -1;
+                    for (int j = 0; j < n; j++)
+                    {
+                        if (j == i || parent[j] >= 0 || anchor[j] != anchor[i]) continue;
+                        var d = lrot[j].Rotate(axis[j]).Normalized; float c = SVec.Dot(di, d);
+                        if (c < best) { best = c; dj = d; pj = j; }
+                    }
+                    // one sign for both halves (lower index first): opposite normals turned the halves opposite ways when level
+                    var nn = best < 0.98f ? (i < pj ? SVec.Cross(di, dj) : SVec.Cross(dj, di)) : default;
+                    _layN[i] = nn.Length > 1e-3f ? nn.Normalized : default;
+                }
+            }
             if (Rig.Sheet > 0f) _rtip = new SVec[n];
             _down = new float[n];   // the joint's place down its chain, 0 at the root .. 1 at the last joint (SpringRig.StiffnessTip)
             var depth = new int[n]; var root = new int[n]; var deepest = new int[n];
@@ -113,7 +135,9 @@ namespace Sigilbound.Core
         readonly float[] _chain;             // the chain's place among the roots (SpringRig.Flutter phase)
         float _flTime, _flSpeed, _flTarget;  // SpringRig.Flutter: clock, eased holder speed, the speed Carry last saw
 
-        public void Reset() { _under = false; _started = false; _acc = 0; _havePrev = false; }
+        // Only for rigs on the cape system (Hang, Sheet, Segments or Under): every other chain steps exactly as before it shipped.
+        bool Blends => Interpolate && (Rig.Hang > 0 || Rig.Sheet > 0 || Rig.Segments > 0 || Rig.Under > 0);
+        public void Reset() { _under = false; _lowT = 0f; _foldT = 0f; _layOn = false; _started = false; _acc = 0; _havePrev = false; }
 
         // Frame-rate independence (cape system, CAPE_SYSTEM.md 3): a frame that runs several fixed steps used to run all of them on the
         // frame's one pose, so at 12-20 fps the body jumped a whole frame at the first step and stood still for the rest: the cloth
@@ -121,8 +145,6 @@ namespace Sigilbound.Core
         // average, up to 73 cm). Step k of n now sees the pose (anchors and colliders) blended (k+1)/n of the way from the last
         // stepped frame to this one. One step a frame (60 fps, the parity fixtures) is unchanged.
         public static bool Interpolate = true;
-        // Only for rigs on the cape system (Hang, Sheet, Segments or Under): every other chain steps exactly as before it shipped.
-        bool Blends => Interpolate && (Rig.Hang > 0 || Rig.Sheet > 0 || Rig.Segments > 0 || Rig.Under > 0);
         bool _havePrev;
         bool _under;                         // SpringRig.Under: the hero lies on his back on this cape (sticky between steps)
         SQuat[] _pRot, _iRot; SVec[] _pPos, _iPos; SCapsule[] _pCaps, _iCaps;
@@ -257,6 +279,7 @@ namespace Sigilbound.Core
                 fl = Rig.Flutter * Rig.Gravity * dt * (0.2f + 0.05f * _flSpeed);
             }
             float band = Rig.FloorBand;
+            if (_layN != null && !_haveBack) ReadBack(anchorRot);   // every path, Low quality (kinematic) too: its fold needs the back (L357)
             if (Rig.Under > 0f && band > 0f && !kinematic) _under = UnderBody(anchorRot, anchorPos);
             else _under = false;
             float sag = 0f;                      // SpringRig.LieGravity: how far the stiffness gives way to it, 0 unless the chain's base points up
@@ -264,6 +287,13 @@ namespace Sigilbound.Core
             {
                 float up = LieGravityShare((anchorRot[_anchor[0]] * _lrot[0]).Normalized.Rotate(_axis[0]).Y / _len[0]);
                 if (up > 0f) { grav += Rig.LieGravity * up * dt; sag = Rig.LieGravity * up / Math.Max(1e-3f, Rig.Stiffness); }
+            }
+            bool layNow = false;
+            if (_layN != null)
+            {   // SpringRig.LayFlat: how long the hero has been low (any root, or Under); Low quality (kinematic) lays at once
+                bool low = false; for (int j = 0; j < _parent.Length && !low; j++) if (_parent[j] < 0 && LayGroup(j, anchorRot, anchorPos)) low = true;
+                _lowT = low ? _lowT + dt : 0f; layNow = low && (kinematic || _under && Lying || _layOn || _lowT >= LayDelay - 1e-4f); _layOn = layNow;
+                _foldT = layNow && Lying && _haveBack ? (kinematic ? FoldTime : Math.Min(FoldTime, _foldT + dt)) : 0f;
             }
             for (int i = 0; i < _parent.Length; i++)
             {
@@ -287,6 +317,19 @@ namespace Sigilbound.Core
                 // (the hero lies: every joint comes down to the floor and runs along it).
                 bool lie = Rig.LieHeight > 0 && (_parent[i] < 0 ? head.Y < Rig.LieHeight : _lie[_parent[i]]);
                 _lie[i] = lie;
+                // LayFlat (Ysabeau's fan, wing pass 2026-12-13): while the hero lies, a wing turns as ONE piece about its root so the
+                // fan's plane faces up, and keeps its whole shape. The floor rule aims each bone along the floor by its own heading
+                // and left a fan that pointed into the floor edge-on: a thin plank in Death01 (build 49193002244); the animated rest
+                // instead stood the fan up off her back (owner must-fix 2026-12-02 "her wing props up").
+                _lay[i] = _layN != null && (_parent[i] < 0 ? _layN[i].Length > 0.5f && layNow && LayGroup(i, anchorRot, anchorPos) : _lay[_parent[i]]);
+                if (_lay[i])
+                {
+                    var ql = _parent[i] < 0 ? LayRot(anchorRot[_anchor[i]], restR, i) : LayChild(restR, i, head);
+                    var tl = head + ql.Rotate(_axis[i]); _prev[i] = tl; _cur[i] = tl; _flat[i] = false;
+                    if (_rtip != null) _rtip[i] = tl;
+                    _rot[i] = ql; _head[i] = head; Local[i] = (pr.Inverse * ql).Normalized;
+                    continue;
+                }
                 bool flat = band > 0 && (_under || (Rig.LieHeight > 0 ? lie : head.Y < jr + band && (restDir.Y < 0 || _parent[i] >= 0 && _flat[_parent[i]])));
                 _flat[i] = flat;
                 if (flat)
@@ -345,6 +388,9 @@ namespace Sigilbound.Core
                     next = new SVec(next.X + (_cur[i].X - next.X) * grip, next.Y, next.Z + (_cur[i].Z - next.Z) * grip);
                     next = head + (next - head).Normalized * L;
                 }
+                // LayFlat: a fan not yet laid keeps its tips above the floor (a half-fan pointed 35 cm into the floor in the wait before
+                // it laid: build 49204717333 death-2, L354), also from a root on the floor under her back (49215411637 death-2, L356)
+                if (_layN != null && next.Y < jr) { next = new SVec(next.X, jr, next.Z); next = head + (next - head).Normalized * L; }
                 if (!kinematic)
                 {
                     _prev[i] = _started ? _cur[i] + (next - _cur[i]) * grip : next;
@@ -463,7 +509,7 @@ namespace Sigilbound.Core
             }
             for (int i = 0; i < n; i++)
             {
-                if (_lie[i] && Rig.FloorBand <= 0f) continue;   // the lying hold keeps its pose
+                if (_lie[i] && Rig.FloorBand <= 0f || _lay[i]) continue;   // the lying hold / the laid-flat fan keeps its pose
                 SQuat pr; SVec pp;
                 if (_parent[i] < 0) { pr = anchorRot[_anchor[i]]; pp = anchorPos[_anchor[i]]; }
                 else { pr = _rot[_parent[i]]; pp = _head[_parent[i]]; }
@@ -486,10 +532,78 @@ namespace Sigilbound.Core
                 else { pr = _rot[_parent[i]]; pp = _head[_parent[i]]; }
                 var head = pp + pr.Rotate(_lpos[i]);
                 var restR = (pr * _lrot[i]).Normalized;
-                var q = (SQuat.FromTo(restR.Rotate(_axis[i]), _cur[i] - head) * restR).Normalized;
+                var q = _lay[i] ? (_parent[i] < 0 ? LayRot(anchorRot[_anchor[i]], restR, i) : LayChild(restR, i, head))
+                                : (SQuat.FromTo(restR.Rotate(_axis[i]), _cur[i] - head) * restR).Normalized;
+                if (_lay[i]) _cur[i] = head + q.Rotate(_axis[i]);
                 _rot[i] = q; _head[i] = head; Local[i] = (pr.Inverse * q).Normalized;
             }
         }
+
+        // SpringRig.LayFlat: a fan lies once ANY root on its anchor is low (or Under): a face-down slump left one half-fan's root
+        // above LieHeight, and that half stood up as a fin beside the laid one
+        bool LayGroup(int i, SQuat[] anchorRot, SVec[] anchorPos)
+        {
+            if (_under) return true;
+            float h = Rig.LieHeight + (_layOn ? LayExit : 0f);   // once laid, it holds until the roots rise LayExit higher (a slump's end
+            for (int j = 0; j < _parent.Length; j++)             // pose sat at the line and dropped the fan half way: a creased V)
+                if (_parent[j] < 0 && _anchor[j] == _anchor[i] && (anchorPos[_anchor[j]] + anchorRot[_anchor[j]].Rotate(_lpos[j])).Y < h) return true;
+            return false;
+        }
+        // Set by the hero model while a death or defeat clip plays (Client/HeroModels): on his back in one, the fan lays at once
+        // instead of after LayDelay. The gallery's death-2 shot came 0.2 s after she lay down, inside the wait (build 49204717333);
+        // a Roll is on its back for 0.12 s and keeps the wait, or the fan would flash level mid-roll (L354)
+        public bool Lying;
+        float _uc, _uay; SVec _backA; bool _haveBack;
+        // the lay state for the gallery's SBGEAR line (L356: the game laid her fan 0.15 s late and the log could not say why)
+        public string LayState => _layN == null ? "" : $"ly{(Lying ? 1 : 0)}u{(_under ? 1 : 0)}l{(_layOn ? 1 : 0)}t{_lowT:0.00}c{_uc:0.00}y{_uay:0.00}";
+        public const float LayExit = 0.15f;
+        bool _layOn;
+        // ...and only once the hero has stayed low LayDelay seconds: a roll passes through the floor band upside down for a frame or two
+        public const float LayDelay = 0.25f;
+        float _lowT;
+
+        // SpringRig.LayFlat: the root's animated rest turned by the smallest rotation that makes its fan plane horizontal
+        SQuat LayRot(SQuat anchorRot, SQuat restR, int i)
+        {
+            var nW = anchorRot.Rotate(_layN[i]);
+            var flat = (SQuat.FromTo(nW, new SVec(0, nW.Y >= 0 ? 1 : -1, 0)) * restR).Normalized;
+            if (_foldT <= 0f) return flat;
+            // ...and once the hero is dead or defeated (Lying), the wing folds closed like a hand fan, eased over FoldTime: laid
+            // open at her back's height it sank under the battle floor and showed only its two long gold spars (real build
+            // 49301313832, L357). Each spar is one straight chain (about 1 m) and the membrane's inner edge is skinned to spine_03,
+            // so the spar turns IN the fan's own plane (about _layN: no sail stands up) to point down her back, spread FoldDeg to its
+            // side, level with the root (no dip: a 4 degree dip put the 1 m spars' tips 6 cm under the floor and failed the motion-tour
+            // floor guard, build 49317619446; the fold alone already hid them under her, L357).
+            var d = _lrot[i].Rotate(_axis[i]); var nA = _layN[i];
+            var down = _upA * -1f; down = down - nA * SVec.Dot(down, nA);
+            var side = d - nA * SVec.Dot(d, nA); side = side - down.Normalized * SVec.Dot(side, down.Normalized);
+            float sl = side.Length; side = sl > 1e-4f ? side * (1f / sl) : new SVec(0, 0, 0);
+            float a = FoldDeg * (float)Math.PI / 180f;
+            var fA = (down.Normalized * (float)Math.Cos(a) + side * (float)Math.Sin(a)).Normalized;
+            var fold = (SQuat.FromTo(nW, new SVec(0, nW.Y >= 0 ? 1 : -1, 0)) * anchorRot * SQuat.FromTo(d, fA) * _lrot[i]).Normalized;
+            float t = _foldT / FoldTime; t = t * t * (3f - 2f * t);
+            return Nlerp(flat, fold, t);
+        }
+        public const float FoldTime = 0.3f, FoldDeg = 5f, ZigDeg = 170f;
+
+        // ...and each later joint of a folding spar turns back ZigDeg about the vertical (the folded fan plane is level), toward
+        // its root: a spar is about 1 m of three straight bones, and folded straight down her back it reached past her hips and
+        // lay beside her legs as a gold rod in death-1 (real build 49333257265, L357). Zig-zagged it stays within one bone
+        // (about 33 cm) of her shoulders, under her torso.
+        SQuat LayChild(SQuat restR, int i, SVec head)
+        {
+            if (_foldT <= 0f) return restR;
+            int r = i; while (_parent[r] >= 0) r = _parent[r];
+            var rh = _head[r];
+            float h = ZigDeg * (float)Math.PI / 360f, sn = (float)Math.Sin(h), cs = (float)Math.Cos(h);
+            var qa = (new SQuat(0, sn, 0, cs) * restR).Normalized; var qb = (new SQuat(0, -sn, 0, cs) * restR).Normalized;
+            var ta = head + qa.Rotate(_axis[i]) - rh; var tb = head + qb.Rotate(_axis[i]) - rh;
+            var fold = ta.X * ta.X + ta.Z * ta.Z <= tb.X * tb.X + tb.Z * tb.Z ? qa : qb;
+            float t = _foldT / FoldTime; t = t * t * (3f - 2f * t);
+            return Nlerp(restR, fold, t);
+        }
+        float _foldT;
+        SVec _upA;
 
         // Model-space tail of joint i after the last update (tests, debugging).
         public SVec Tail(int i) => _head[i] + _rot[i].Rotate(_axis[i]);
@@ -498,6 +612,17 @@ namespace Sigilbound.Core
         // SpringRig.Under: the chain roots' mean offset from their anchors points at the floor (cos below -UnderCos) and the anchors
         // are low: the hero lies on his back on the cloth. Once on, it holds until the offset turns past -UnderExit or the anchors rise
         // UnderBand above UnderHeight (a roll passes through it for a few frames; a flicker would flip the floor rule each step).
+        // a LayFlat fan's back and up in its anchor's space, read once in the first (standing) pose: the roots' offset made level
+        void ReadBack(SQuat[] anchorRot)
+        {
+            int r0 = 0; while (r0 < _parent.Length && _parent[r0] >= 0) r0++;
+            if (r0 >= _parent.Length) return;
+            var ar = anchorRot[_anchor[r0]];
+            var b0 = new SVec(0, 0, 0); for (int i = 0; i < _parent.Length; i++) if (_parent[i] < 0) b0 = b0 + _lpos[i];
+            var up = ar.Inverse.Rotate(new SVec(0, 1, 0)); var h = b0 - up * SVec.Dot(b0, up);
+            if (h.Length > 1e-4f) { _backA = h.Normalized; _upA = up.Normalized; _haveBack = true; }
+        }
+
         bool UnderBody(SQuat[] anchorRot, SVec[] anchorPos)
         {
             var b = new SVec(0, 0, 0); float ay = 0f; int n = 0;
@@ -508,6 +633,14 @@ namespace Sigilbound.Core
             }
             float bl = b.Length; if (n == 0 || bl < 1e-4f) return false;
             float c = b.Y / bl; ay /= n;
+            if (_layN != null)
+            {   // a LayFlat fan reads the BACK, not the roots' offset: Ysabeau's roots sit mostly up her spine, so a chest raised a
+                // little on her back left the offset short of UnderCos and her fan stood as a plank (real builds, L356). The back is
+                // the roots' offset made level in the first (standing) pose, kept in the anchor's space.
+                int r0 = 0; while (r0 < _parent.Length && _parent[r0] >= 0) r0++;
+                if (_haveBack) c = anchorRot[_anchor[r0]].Rotate(_backA).Y;
+            }
+            _uc = c; _uay = ay;
             return _under ? c < -SpringRig.UnderExit && ay < SpringRig.UnderHeight + SpringRig.UnderBand
                           : c < -SpringRig.UnderCos && ay < SpringRig.UnderHeight;
         }
