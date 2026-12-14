@@ -21,6 +21,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import glb_io as G  # noqa: E402
 
 HALF_THICK = 0.0015
+CLASP = ("spine_03", (0.0, 0.18, -0.09))   # Core/Rig/GearMounts.cs Mount_Cape_Clasp: bone, offset in model axes (m)
 
 
 def quat_of(R):
@@ -32,7 +33,7 @@ def quat_of(R):
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("src"); ap.add_argument("dst")
     ap.add_argument("--strands", type=int, default=7); ap.add_argument("--bones", type=int, default=5)
-    ap.add_argument("--flare", type=float, default=1.0); ap.add_argument("--folds", type=float, default=4.5)
+    ap.add_argument("--flare", type=float, default=0.6); ap.add_argument("--folds", type=float, default=4.5)
     ap.add_argument("--fold-depth", type=float, default=0.05); ap.add_argument("--lean", type=float, default=7.0)
     ap.add_argument("--clear", type=float, default=0.04); ap.add_argument("--nu", type=int, default=57); ap.add_argument("--nt", type=int, default=40)
     a = ap.parse_args()
@@ -53,7 +54,8 @@ def main():
     out = lambda z: z * back
     ua, ub = gpos("upperarm_l"), gpos("upperarm_r")
     cx = float((ua[0] + ub[0]) / 2); hw0 = float(abs(ua[0] - ub[0]) / 2)
-    y0 = float(max(ua[1], ub[1])) + 0.05
+    # the collar line hangs from the Cape_Clasp mount socket (CAPE_STANDARD 9, Core/Rig/GearMounts.cs): rigid on its bone
+    cb, co = CLASP; y0 = float(gpos(cb)[1] + co[1])
     lo = float(np.percentile(V[cv, 1], 1)); L = y0 - lo
     # the top line: behind everything between the shoulder points (pauldrons included), 2 cm off
     B = V[body]; near = (np.abs(B[:, 0] - cx) < hw0 + 0.08)
@@ -70,17 +72,14 @@ def main():
     us = np.linspace(-1, 1, nu); ts = np.linspace(0, 1, nt)
     def surf(u, t):
         hw = np.clip((t - 0.8) / 0.2, 0, 1); hw = hw * hw * (3 - 2 * hw)
-        tt = t * (1 + (0.035 * np.sin(u * 3.1 + 0.4) + 0.02 * np.sin(u * 6.7 + 2.1) + 0.01 * np.sin(u * 11.3 + 0.5)) / L * hw)   # soft, uneven hem
+        tt = t * (1 + (0.022 * np.sin(u * 3.9 + 0.4) + 0.012 * np.sin(u * 7.3 + 2.1)) / L * hw)   # soft, uneven hem (no notches)
         y = y0 - tt * L
         x = cx + u * hw0 * (1 + a.flare * tt ** 0.8)
         amp = 0.006 + a.fold_depth * tt
-        # natural folds, not pleats: uneven spacing that drifts down the cape (folds merge and part), uneven depth, and a
-        # second harmonic so a fold is a soft roll with a sharper valley instead of a sine
-        # gathered: about 1.6x as many small folds at the collar, merging into fewer, larger ones at the hem
-        nf = a.folds * (1.6 - 0.75 * tt)
-        ph = math.pi * nf * (u + 1) + 1.4 * np.sin(u * 2.3 + 0.7) + 1.2 * tt * np.sin(u * 3.7 + 1.3)
-        amp = amp * (0.25 + 0.75 * (0.5 + 0.5 * np.sin(u * 3.3 + 2.0 + 1.6 * tt)) ** 1.5)
-        o = o0 + slope * (y0 - y) + amp * (0.8 * np.cos(ph) + 0.25 * np.cos(2 * ph + 0.9))
+        # the folds the owner chose (6f091d85; "previous wrinkles looked much better", 2026-12-13): keep these as they are
+        ph = math.pi * a.folds * (u + 1) + 0.9 * np.sin(u * 2.3 + 0.7)               # uneven fold spacing
+        amp = amp * (0.75 + 0.25 * np.sin(u * 5.1 + 2.0))                              # and depth
+        o = o0 + slope * (y0 - y) + amp * np.cos(ph)
         return np.stack([x, y, o * back], -1) if np.ndim(u) else np.array([x, y, o * back])
     U, T = np.meshgrid(us, ts)            # (nt, nu)
     P = surf(U, T)                        # mid-surface

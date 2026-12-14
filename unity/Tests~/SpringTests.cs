@@ -551,13 +551,20 @@ static class SpringTests
         var listed = File.Exists(matIndex) ? File.ReadAllLines(matIndex).Where(l => l.Trim().Length > 0).Select(l => l.Trim()).ToList() : new List<string>();
         var maps = Directory.GetFiles(models, "SB_Hero_*_HD_mat.png").Select(f => { var n = Path.GetFileName(f).Substring(8); return n.Substring(0, n.Length - 11); }).ToList();
         check(listed.All(maps.Contains) && maps.All(listed.Contains), $"materials: {maps.Count} accessory metal maps, all listed in index_mat.txt");
-        var rigged = new List<string>();
+        var rigged = new List<string>(); var mountMiss = new List<string>(); int humanoid = 0, other = 0;
         foreach (var f in Directory.GetFiles(models, "SB_Hero_*_HD.glb").OrderBy(x => x))
         {
             var id = Path.GetFileName(f).Substring(8); id = id.Substring(0, id.Length - 7);
             var bytes = File.ReadAllBytes(f); int n = BitConverter.ToInt32(bytes, 12);
             using var d = JsonDocument.Parse(System.Text.Encoding.UTF8.GetString(bytes, 20, n));
             var names = d.RootElement.GetProperty("nodes").EnumerateArray().Select(x => x.TryGetProperty("name", out var nm) ? nm.GetString() : "").ToList();
+            // 8b. gear mount sockets (Core/GearMounts, CAPE_STANDARD 9): every humanoid hero has a bone for every socket
+            if (names.Contains("pelvis") && names.Contains("spine_03"))
+            {
+                humanoid++;
+                foreach (var m in GearMounts.All) if (GearMounts.BoneOf(m, names.Contains) == null) mountMiss.Add($"{id}:{m.Name}");
+            }
+            else other++;
             var sb = names.Where(x => x.StartsWith("sb_")).ToList();
             if (sb.Count == 0) { if (SpringRigs.Has(id)) check(false, $"spring: {id} has settings but no chains"); continue; }
             rigged.Add(id);
@@ -568,6 +575,7 @@ static class SpringTests
             bool settings = SpringRigs.Has(id) || PhysicsTests.Overrides(models).ContainsKey(id);
             check(ok && joints <= 255 && settings, $"spring: {id} {chains.Count} chains, {joints} joints, settings {(settings ? "found" : "MISSING")}");
         }
+        check(humanoid > 0 && mountMiss.Count == 0, $"mounts: all {GearMounts.All.Length} gear mount sockets resolve on {humanoid} humanoid heroes ({other} creatures without the humanoid spine skipped){(mountMiss.Count > 0 ? "; missing " + string.Join(",", mountMiss.Take(12)) : "")}");
         check(SpringRigs.ById.Keys.Select(SpringRigs.HeroOf).All(rigged.Contains), $"spring: every SpringRigs entry is rigged ({string.Join(",", rigged)})");
     }
 }

@@ -88,9 +88,26 @@ namespace Sigilbound.Client
 
         // model: the holder the GLB was instantiated under (unscaled glTF space = the previews' space).
         // body: the hero's body collider set (made here if the caller has none).
+        // Core/GearMounts: the gear mount sockets, made once under their bones (an existing one is kept as it is: hand-tuned).
+        public static void MakeMounts(Transform model)
+        {
+            foreach (var s in GearMounts.All)
+            {
+                string bn = GearMounts.BoneOf(s, n => BodyShaper.Find(model, n) != null);
+                if (bn == null) continue;
+                var bone = BodyShaper.Find(model, bn);
+                if (bone.Find(s.Name) != null) continue;
+                var m = new GameObject(s.Name).transform; m.SetParent(bone, false);
+                // offsets are glTF axes; glTFast mirrors glTF x into Unity (-x), so x and the turn about z change sign
+                m.localPosition = bone.InverseTransformVector(model.TransformVector(new Vector3(-s.X, s.Y, s.Z)));
+                m.rotation = model.rotation * Quaternion.Euler(0f, 0f, -s.RotZ);
+            }
+        }
+
         public void Init(Transform model, string heroId, BodyPhysics body = null)
         {
             _space = model;
+            MakeMounts(model);
             _body = body != null ? body : GetComponent<BodyPhysics>();
             if (_body == null) { _body = gameObject.AddComponent<BodyPhysics>(); _body.Init(model, RigProfiles.Legacy(heroId)); }
             var chains = new SortedDictionary<int, SortedDictionary<int, Transform>>();

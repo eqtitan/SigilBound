@@ -37,11 +37,11 @@ A cape is **cloth on a spring chain**: Verlet chains `sb_20..29` (ChainKind.Cape
 **Pinned only at the shoulders.** A cape is held only along the shoulder and collar line. Everything below hangs from it.
 
 **A sheet, not a garment** (owner, mockup review 2026-12-13: "fitted look around back instead of cape acting as a sheet"). Re-hanging a kit cape (cape_drape.py) keeps its fitted cut: it wraps round the ribs, is shaped round the pauldrons and is the same width from collar to hem. `unity/Tools~/blenderforge/cape_sheet.py SRC DST` replaces it with a new cloth sheet:
-- a straight top line between the shoulder points (upperarm joints), behind the pauldrons, 2 cm off whatever is there; it touches the body only along that line;
+- a straight top line between the shoulder points (upperarm joints) at the height of the `Mount_Cape_Clasp` socket (section 9), behind the pauldrons, 2 cm off whatever is there; it touches the body only along that line, and that collar strip is rigid on the socket's bone;
 - flat across the back (no wrap); the edges hang straight down past the arms;
-- a flared cut: `--flare 1.0`, so the hem is twice as wide as the shoulders;
-- folds gathered at the collar: about 1.6x `--folds` (4.5) small ones there, merging into fewer, larger ones that deepen to `--fold-depth` 5 cm at the hem, unevenly spaced and of uneven depth (even folds read as pleats, blind review 8). A narrow cape (under 0.35 m across the shoulders, e.g. Clemence) takes `--strands 5 --folds 3 --fold-depth 0.035`: with 7 strands and deep folds it split into separate strips (blind review 6);
-- thin cloth: two faces 3 mm apart with open edges, and a soft, wavy hem (up to about 6 cm longer or shorter across, no notches);
+- a flared cut: `--flare 0.6`, so the hem is 60% wider than the shoulders;
+- folds that start small at the collar and deepen to `--fold-depth` 5 cm at the hem, about `--folds` 4.5 across, a little uneven in spacing and depth. These are the folds the owner chose ("previous wrinkles looked much better", 2026-12-13); the gathered-fold variant of e990eb00 was reverted. A narrow cape (under 0.35 m across the shoulders, e.g. Clemence) takes `--strands 5 --folds 3 --fold-depth 0.035`: with 7 strands and deep folds it split into separate strips (blind review 6);
+- thin cloth: two faces 3 mm apart with open edges, and a soft, slightly uneven hem (about 3 cm, no notches);
 - its own chains, `--strands` 7 x `--bones` 5 (about 20 cm each). The strip above the roots is 100% on spine_03; below that, each point is shared between its two nearest strands and bones. The old cape's chains are renamed `old_sb_..`, so the spring rig ignores them;
 - one patch of the old cape's own cloth for its colour.
 Values on the sheet are the 5-bone ones in section 4 (1.4 -> 0.5).
@@ -124,7 +124,7 @@ The package is Godot (SpringBoneSimulator3D plus a controller script). These are
 | End / tip bone on each chain | the last node of each strand (`sb_2k_N`) is a tip, not a skin joint; the hem is simulated up to it | already so |
 | Teleport reset | `SpringSolver.CarryLimit` (over 0.5 m or 60 degrees in a frame is not carried) and `ResetDt` (a long frame restarts the chain) | already so |
 | Hem flutter and gusts (in battle, flutter only) | `SpringRig.Flutter`: a vertical sine at `FlutterHz` 7.5, Flutter x (0.2 + 0.05 x holder speed) of gravity, times the square of the joint's place down its chain, with a phase per chain and down the chain; no world wind | adopted: in C#, the preview and SpringTests 6d3. Cape value 0.6; off on shipped capes |
-| Material presets (gradient top -> hem) | per-hero SpringRigs, 5-bone values = 2x the package's stiffness (our pull per bone scales 1/L), same drag and gravity: **silk** 0.9 -> 0.24, D 0.30, G 0.75, MaxPull 4; **linen** 1.3 -> 0.44, D 0.42, G 1.0, MaxPull 3 (Clemence); **heavy wool** 1.56 -> 0.7, D 0.55, G 1.25, MaxPull 2.5 (Leofric); **leather** 1.7 -> 1.0, D 0.62, G 1.4, MaxPull 2; **tattered** 1.0 -> 0.2, D 0.25, G 0.85, MaxPull 4 | proposals; the mockup uses 1.4 -> 0.75, D 0.45 -> 0.65, G 1, MaxPull 3, Flutter 0.6 for both (a firmer hem keeps the flare; drag first against the side swing of the run) |
+| Material presets (gradient top -> hem) | per-hero SpringRigs, 5-bone values = 2x the package's stiffness (our pull per bone scales 1/L), same drag and gravity: **silk** 0.9 -> 0.24, D 0.30, G 0.75, MaxPull 4; **linen** 1.3 -> 0.44, D 0.42, G 1.0, MaxPull 3 (Clemence); **heavy wool** 1.56 -> 0.7, D 0.55, G 1.25, MaxPull 2.5 (Leofric); **leather** 1.7 -> 1.0, D 0.62, G 1.4, MaxPull 2; **tattered** 1.0 -> 0.2, D 0.25, G 0.85, MaxPull 4 | proposals; the mockup uses 1.4 -> 0.5, D 0.4 -> 0.55, G 1, MaxPull 3, Flutter 0.6 for both |
 | Tuning order: rubber-banding -> drag before stiffness; back clipping -> upper radius and the chest / hip capsules | the same: `Drag`/`DragTip` first; `JointRadius`, `Inflate` and `HipR` for the back | adopted as the tuning order |
 
 ## 5. Colliders and the floor
@@ -163,3 +163,19 @@ section 3 before it can pass.
 - **Not a cape:** gloam's sb_2x chains hang from the pelvis on the body island. Classify him again (a flap or skirt), not under this standard.
 - **Still to scan:** image-to-3D heroes whose portrait shows a cape but whose GLB has no cape chain. Run `physics_classify.py` over the 40
   image-to-3D heroes (placeholder_audit section 3) during the rollout. Each one found joins the re-cut list.
+
+## 9. Gear mount sockets (owner's ArmorMountGenerator, 2026-12-13)
+
+Every hero gets the same named sockets, so worn gear has one consistent anchor. The table is `Core/Rig/GearMounts.cs`. The game makes each socket once, under its bone (the first of its bones the model has), in `Client/SpringBones.MakeMounts`. A socket that is already there is never moved, so a hand-tuned one stays. Offsets are in glTF model axes at the bind pose (m; +Y up, -Z back, +X the hero's left); the game mirrors x, as glTFast does.
+
+| Socket | Bone (fallback) | Offset (x, y, z) | Turn | Carries |
+|---|---|---|---|---|
+| Mount_Cape_Clasp | spine_03 (spine_02) | 0, 0.18, -0.09 | | the cape's collar line, rigid (cape_sheet.py hangs the top line at its height) |
+| Mount_Back_Gear | spine_03 (spine_02) | 0, 0.07, -0.14 | | weapons and shields worn on the back, quivers |
+| Mount_Pauldron_L / _R | clavicle (upperarm) | +-0.06, 0.04, 0 | | pauldrons |
+| Mount_Belt | pelvis | 0, 0, 0 | | belts, pouches, sheathed weapons |
+| Mount_Tasset_L / _R | thigh (pelvis, for a hero with no legs: Vessa) | +-0.05, 0, 0 | -+10 deg about z | tassets |
+| Mount_Forearm_L / _R | lowerarm | 0, 0.12, -0.04 | | bracers, forearm guards |
+
+Our spine_03 sits about 10 cm below the owner's Godot UpperChest, so the clasp's height offset is 0.18 (Godot 0.08): it lands on the shoulder line. Check: SpringTests 8b, every humanoid hero model (160) has a bone for every socket.
+
