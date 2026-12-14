@@ -3233,3 +3233,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: look at a high-detail generation's eyes from 25 degrees above before rigging; patch sculpted features on the hi mesh, never on the game mesh. Keep the hi mesh out of the repo (it is 20 MB) but commit the T-pose bake source. Read the card's signature prop (Aveline's threads) as a blocker item, not decoration.
 - Related: L071, L018, L187, L039, L008
 - Evidence: unity/Tools~/artgen/sources/aveline/v3/README.md; blenderforge/eye_patch_hi.py, hi_bake_source.py, parts_aveline.py; offline tear area 1989 -> 37, sunk 58 -> 19
+
+## L318 - CompileCheck passed code that used Unity Cloth, but the Unity build failed: the Cloth module was not enabled
+- Status: solved
+- Systems: tests, build-pipeline
+- Symptom: the cloth-test build (run 49202454120, claude/cape-cloth-test 1e82cc06) stopped in Unity with CS1069 "The type name 'Cloth' could not be found ... enable the built in package 'Cloth'", after both CompileChecks reported 0 errors and the full gate run passed.
+- Cause: CompileCheck compiles against every UnityEngine module (the UnityEngine.Modules nuget, or Unity's whole Managed folder with -p:UnityManaged), not only the built-in modules unity/Packages/manifest.json enables. A type from a module the project leaves out (cloth here; ai, video, terrain, vehicles, physics2d, wind, tilemap, uielements likewise) compiles offline and fails only in the real build.
+- Fix: com.unity.modules.cloth added to the test branch's manifest (c33c7daf). New check ModuleManifestTests (full run): every optional built-in module whose types the code under unity/Assets uses as a type must be in manifest.json.
+- Prevention: when code uses a Unity type you have not used in this project before, check its module is enabled in manifest.json (Unity's error names the package). Trust ModuleManifestTests, not CompileCheck, for module coverage; add the module's types to its table when a new optional module comes in.
+- Related: L001, L004
+- Evidence: unity/Tests~/ModuleManifestTests.cs; build 49202454120 log; unity/Packages/manifest.json

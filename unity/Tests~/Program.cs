@@ -215,6 +215,7 @@ static class Program
         StoryScenesTests.Run(Check);
         HookTests.Run(Check);
         SpringTests.Run(Check);
+        ModuleManifestTests.Run(Check);
         PhysicsTests.Run(Check);
         LairRevealTests.Run(Check);
         SceneGenTests.Run(Check);
