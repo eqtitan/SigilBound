@@ -454,11 +454,38 @@
  },
  "vorgrim": {
   "chains": [
-   "tail"
+   "tail",
+   "cape"
   ],
   "batch": "gear-2",
   "verdict": "pending (gear physics batch 2)",
-  "note": "rig tail_01..06 as Tail chain sb_30; his tail curls up off the floor, so SpringRigs vorgrim:tail uses LieHeight (floor rule only while he lies, L251). Batch 1 tried FloorBand alone (flipped in idle) and the plain ground (stood up in Death01)"
+  "note": "rig tail_01..06 as Tail chain sb_30; his tail curls up off the floor, so SpringRigs vorgrim:tail uses LieHeight (floor rule only while he lies, L251). Batch 1 tried FloorBand alone (flipped in idle) and the plain ground (stood up in Death01)",
+  "cape": {
+   "add": true,
+   "chains": [],
+   "boxes": [
+    {
+     "kind": "cape",
+     "mask": "vorgrim_cape_mask.json",
+     "box": [
+      -0.55,
+      0.55,
+      0.42,
+      1.42,
+      -0.7,
+      0.0
+     ],
+     "anchor": "spine_03",
+     "k0": 20,
+     "K": 5,
+     "J": 4,
+     "top": 1.25,
+     "outer": true,
+     "thick": 0.05
+    }
+   ]
+  },
+  "cape_note": "2026-12-13 (L304, L305): the fused image-to-3D cape tore on chains however it was cut, so it is folded onto its join with the body (cape_swap COLLAPSE), and a separate cape hangs over it. Rebuild from the committed GLB before the cape: physics_rig.py PRE CHAINED vorgrim --part cape (this entry: the 5x4 chain sb_20..24 only), then models/cape_swap.mjs PRE CHAINED physics/vorgrim_cape_mask.json physics/vorgrim_cape_sheet.json artgen/sources/vorgrim/cape_cutout.png heroes_hd OUT vorgrim (defaults: nothing of the old cape removed, top 1.32, hem 0.12), then compress-textures.py OUT. The sheet is blenderforge/cape_sheet.py on the cut-out."
  },
  "perpetua": {
   "chains": [],

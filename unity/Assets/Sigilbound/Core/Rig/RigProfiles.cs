@@ -240,7 +240,9 @@ namespace Sigilbound.Core
         // stormbearer (regenerated from his card, 2026-12-05): offline sunk 63 in his lying clips (L299: added with the model).
         // juno (regenerated from her card, 2026-12-05): offline sunk 43 in her lying clips with the built skirt (L299: added with the model).
         // morwenna (2026-12-11): her head and chest went under the floor when Defeat_Slump laid her on her stomach (real build 48842626843).
-        public static readonly HashSet<string> LegacyGroundClamp = new HashSet<string> { "morwenna", "maelis", "obrecht", "benedict", "marrow", "saskia", "lazlo", "aveline", "aurex", "wystan", "crusk", "odo", "kaelith", "aelira", "seraphine", "holt", "juno", "stormbearer" };
+        // vorgrim, talvo (gear physics, 2026-12-11, L300): Death01 put 60% / 56% of the mesh under the floor (down to 50 cm), and the
+        // floor cut the body into the "loose fragments" and "separated leg" of the real builds; clamped, 14% / 31%.
+        public static readonly HashSet<string> LegacyGroundClamp = new HashSet<string> { "morwenna", "maelis", "obrecht", "benedict", "marrow", "saskia", "lazlo", "aveline", "aurex", "wystan", "crusk", "odo", "kaelith", "aelira", "seraphine", "holt", "juno", "stormbearer", "vorgrim", "talvo" };
         // How far above the floor the clamp holds the lowest trunk, head or arm collider when a body is much wider than its colliders.
         // Odo's belly and Obrecht's stone plates lay 16 and 9 cm under the floor in Defeat_Slump even with the clamp (offline,
         // the clamp emulated; real build 48842626843). Only a lying body gets near: standing, the lowest of them is a hand ~0.6 m up.

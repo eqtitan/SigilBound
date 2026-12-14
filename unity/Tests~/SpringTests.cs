@@ -51,6 +51,20 @@ static class SpringTests
 
     public static void Run(Action<bool, string> check)
     {
+        // 0. the SBSPRING diagnosis flags (screenshot tour): a chain driven through the legs reports body hits, and the flags
+        //    change nothing (same output as a solver nobody reads)
+        {
+            var a1 = Rig(4, new SpringRig { Stiffness = 4f, Drag = 0.3f, JointRadius = 0.04f, MaxAngle = 25f }); var r1 = new List<SQuat>();
+            int body = 0, clamp = 0; var ar = new SQuat[1]; var ap = new SVec[1];
+            Drive(a1, 120, f => 1f / 60f, r1);
+            for (int i = 0; i < a1.Joints; i++) { if ((a1.Hit[i] & SpringSolver.HitBody) != 0) body++; if ((a1.Hit[i] & SpringSolver.HitClamp) != 0) clamp++; }
+            var a2 = Rig(4, new SpringRig { Stiffness = 4f, Drag = 0.3f, JointRadius = 0.04f, MaxAngle = 25f }); var r2 = new List<SQuat>();
+            Drive(a2, 120, f => 1f / 60f, r2);
+            bool same = r1.Count == r2.Count; for (int i = 0; same && i < r1.Count; i++) same = r1[i].X == r2[i].X && r1[i].W == r2[i].W;
+            int anyHit = 0; var a3 = Rig(4, new SpringRig { Stiffness = 4f, Drag = 0.3f, JointRadius = 0.04f, MaxAngle = 25f });
+            for (int f = 0; f < 120; f++) { Drive(a3, 1, _ => 1f / 60f, null); for (int i = 0; i < a3.Joints; i++) anyHit |= a3.Hit[i]; }
+            check(same && (anyHit & SpringSolver.HitBody) != 0 && a1.Rest(0).W == 1f, $"spring: the SBSPRING flags see the chains pushed out of the legs (flags seen {anyHit}) and leave the motion as it was");
+        }
         // 1. parity with the preview solver (scratchpad ctd/tools/springsim.py -> fixtures/spring_parity.json; the floor
         //    case - a cape-like sheet falling onto its back with FloorBand, MaxAngle, a torso and the ground, L043 -
         //    scratchpad capes_death/tools/mkfixture_floor.py -> fixtures/spring_parity_floor.json)
@@ -67,6 +81,7 @@ static class SpringTests
             var s = new SpringSolver(js.Select(j => j.GetProperty("parent").GetInt32()).ToArray(), js.Select(j => j.GetProperty("anchor").GetInt32()).ToArray(),
                 js.Select(j => V(j.GetProperty("lpos"))).ToArray(), js.Select(j => Q(j.GetProperty("lrot"))).ToArray(), js.Select(j => V(j.GetProperty("axis"))).ToArray(), rig);
             float worst = 0; int n = 0; float lowest = 9;
+            SpringSolver.Interpolate = false;   // these fixtures predate frame blending (cape system): their multi-step frames ran on one pose; 6k covers blending
             foreach (var f in r.GetProperty("frames").EnumerateArray())
             {
                 var caps = f.GetProperty("caps").EnumerateArray().Select(c => new SCapsule { A = V(c, 0), B = V(c, 3), R = c[6].GetSingle() }).ToArray();
@@ -75,6 +90,7 @@ static class SpringTests
                 foreach (var q in f.GetProperty("out").EnumerateArray()) { worst = Math.Max(worst, QDist(s.Local[i++], Q(q))); }
                 n++;
             }
+            SpringSolver.Interpolate = true;
             for (int i = 0; i < s.Joints; i++) lowest = Math.Min(lowest, s.Tail(i).Y);
             check(n > 100 && worst < 1e-4f, $"spring: game solver matches the preview solver{what} over {n} frames (worst quaternion gap {worst:E1})");
             if (minFlat > 0) check(rig.FloorBand > 0 && lowest > 0f && Enumerable.Range(0, s.Joints).All(i => s.Tail(i).Y < 0.05f),
@@ -216,6 +232,268 @@ static class SpringTests
             var mid = Rig(1, new SpringRig { Stiffness = 1.5f, Drag = 0.5f, Gravity = 2f, JointRadius = 0.02f, GravityFrom = 0.98f, GravityFull = 1.08f });
             { var ar = new[] { SQuat.Identity }; var ap = new[] { new SVec(0, 1.2f, 0) }; for (int f4 = 0; f4 < 30; f4++) mid.Update(1 / 60f, ar, ap, new SCapsule[0], 0, false); ap[0] = new SVec(0, 0.85f, 0); mid.Update(1 / 60f, ar, ap, new SCapsule[0], 0, false); }
             check(mid.GravityFactor > 0.5f && mid.GravityFactor < 1f, $"spring: upright-only gravity eases out over several steps when the hero drops (one step after: {mid.GravityFactor:0.00})");
+        }
+
+        // 6f. some gravity back for a lying hero (SpringRig.GravityLie): GravityLieShare at or below it, none in the kneel above its fade, off at 0
+        {
+            float Gf(float rootY, float lie)
+            {
+                var s5 = Rig(1, new SpringRig { Stiffness = 1.5f, Drag = 0.5f, Gravity = 2f, JointRadius = 0.02f, GravityFrom = 0.98f, GravityFull = 1.08f, GravityLie = lie });
+                var ar = new[] { SQuat.Identity }; var ap = new[] { new SVec(0, rootY, 0) };
+                for (int f5 = 0; f5 < 90; f5++) s5.Update(1 / 60f, ar, ap, new SCapsule[0], 0, false);
+                return s5.GravityFactor;
+            }
+            check(Math.Abs(Gf(0.4f, 0.65f) - SpringRig.GravityLieShare) < 1e-3f && Gf(0.85f, 0.65f) < 1e-3f && Gf(1.2f, 0.65f) > 0.999f, "spring: GravityLie brings gravity back while the hero lies, not in a kneel, and leaves standing alone");
+            float Hang(float lie)
+            {   // a chain held out level while its root falls 0.7 m in 14 steps: how far its tip is above the root at the end of the fall
+                var s7 = Rig(1, new SpringRig { Stiffness = 1.5f, Drag = 0.65f, Gravity = 2f, JointRadius = 0.02f, GravityFrom = 0.8f, GravityFull = 0.95f, GravityLie = lie });
+                var ar = new[] { new SQuat(0.7071068f, 0, 0, 0.7071068f) }; var ap = new[] { new SVec(0, 0.78f, 0) };
+                for (int f7 = 0; f7 < 60; f7++) s7.Update(1 / 60f, ar, ap, new SCapsule[0], 0, false);
+                for (int f7 = 1; f7 <= 14; f7++) { ap[0] = new SVec(0, 0.78f - 0.05f * f7, 0); s7.Update(1 / 60f, ar, ap, new SCapsule[0], 0, false); }
+                return s7.Tail(s7.Joints - 1).Y - ap[0].Y;
+            }
+            check(Hang(0.5f) < Hang(0f) - 0.05f, $"spring: with GravityLie the cloth comes down with a falling hero (tip {Hang(0.5f):0.00} m above the root, {Hang(0f):0.00} without)");
+            check(Gf(0.4f, 0f) < 1e-3f, "spring: without GravityLie upright-only gravity stays off while the hero lies (as before)");
+        }
+
+        // 6h. spin carry (SpringRig.SpinCarry): a chain behind a body that turns 30 degrees a step stays behind it; 0 = it is left standing
+        {
+            float Lag(float carry)
+            {   // the angle between the chain's level direction and its rest direction after six fast steps
+                var s8 = Rig(1, new SpringRig { Stiffness = 1.5f, Drag = 0.65f, JointRadius = 0.02f, SpinCarry = carry });
+                var tilt = new SQuat(0.7071068f, 0, 0, 0.7071068f); var ap = new[] { new SVec(0, 0, 0) }; SQuat Yaw(int n) { double h = n * Math.PI / 12; return new SQuat(0, (float)Math.Sin(h), 0, (float)Math.Cos(h)); }
+                for (int f8 = 0; f8 < 30; f8++) s8.Update(1 / 60f, new[] { tilt }, ap, new SCapsule[0], 0, false);
+                var rest = s8.Tail(s8.Joints - 1);
+                for (int f8 = 1; f8 <= 6; f8++) s8.Update(1 / 60f, new[] { (Yaw(f8) * tilt).Normalized }, ap, new SCapsule[0], 0, false);
+                var want = Yaw(6).Rotate(rest); var got = s8.Tail(s8.Joints - 1); double a = Math.Atan2(want.X, want.Z), b = Math.Atan2(got.X, got.Z), e = Math.Abs(a - b); return (float)(Math.Min(e, 2 * Math.PI - e) * 180 / Math.PI);
+            }
+            float off = Lag(0f), on = Lag(0.7f);
+            check(on < off * 0.6f && Lag(1f) < 15f, $"spring: SpinCarry takes the cloth along in a fast turn (lag {off:0} degrees without, {on:0} at 0.7)");
+        }
+
+        // 6g. floor friction (SpringRig.FloorGrip): a chain whose root stops above the floor comes to rest; at 0 it still slides
+        {
+            float Slide(float grip)
+            {
+                var s6 = Rig(1, new SpringRig { Stiffness = 0f, Drag = 0.02f, Gravity = 3f, JointRadius = 0.02f, FloorGrip = grip });
+                var ar = new[] { SQuat.Identity }; var ap = new[] { new SVec(0, 0.1f, 0) };
+                var floor = new[] { new SCapsule { A = new SVec(0, -ChainKinds.GroundR, 0), B = new SVec(0, -ChainKinds.GroundR, 0), R = ChainKinds.GroundR } };
+                for (int f6 = 0; f6 < 60; f6++) { if (f6 < 20) ap[0] = new SVec(f6 * 0.02f, 0.1f, 0); s6.Update(1 / 60f, ar, ap, floor, 1, false); }
+                var a6 = s6.Tail(s6.Joints - 1); for (int f6 = 0; f6 < 10; f6++) s6.Update(1 / 60f, ar, ap, floor, 1, false);
+                return (s6.Tail(s6.Joints - 1) - a6).Length;
+            }
+            float free = Slide(0f), held = Slide(0.8f);
+            check(held < 2e-3f && held < free * 0.25f, $"spring: FloorGrip brings a chain on the floor to rest (moves {held * 100:0.00} cm in 10 steps, {free * 100:0.00} without)");
+        }
+
+        // 6i. the settings above are opt-in: no kind default has them, and only the heroes listed here do (a branch that gives them to
+        //     a hero adds the entry, with its own proof). Every other chain moves bit for bit as before them (PR notes, 2026-12-11).
+        {
+            var optIn = new HashSet<string> { };
+            bool Uses(SpringRig r) => r.GravityLie != 0f || r.SpinCarry != 0f || r.FloorGrip != 0f;
+            var kinds = Enum.GetValues(typeof(ChainKind)).Cast<ChainKind>().Where(k => Uses(ChainKinds.Defaults(k))).Select(k => k.ToString()).ToList();
+            var wrong = SpringRigs.ById.Where(kv => Uses(kv.Value) != optIn.Contains(kv.Key)).Select(kv => kv.Key).ToList();
+            check(kinds.Count == 0 && wrong.Count == 0, "spring: GravityLie, SpinCarry and FloorGrip are off except for the heroes listed in SpringTests 6i" + (kinds.Count + wrong.Count > 0 ? " - " + string.Join(", ", kinds.Concat(wrong)) : ""));
+        }
+
+        // 6j. lying gravity (SpringRig.LieGravity): only Talvo's and Vorgrim's tails have it; it fades in over 0-20 degrees of the tail
+        //     base's elevation; on their real clips (spring_lie_fixture.mjs) the game and gear_sim.mjs agree, the run and the fall on the
+        //     back come out bit for bit as without it; Roll and Defeat_Slump are the only two clips it may change; and face down the tail comes to the floor, in Low quality too
+        {
+            var with = SpringRigs.ById.Where(kv => kv.Value.LieGravity != 0f).Select(kv => kv.Key).OrderBy(k => k).ToList();
+            bool kinds = Enum.GetValues(typeof(ChainKind)).Cast<ChainKind>().All(k => ChainKinds.Defaults(k) == null || ChainKinds.Defaults(k).LieGravity == 0f);
+            check(with.SequenceEqual(new[] { "talvo:tail", "vorgrim:tail" }) && kinds, $"spring: only the two long tails have lying gravity ({string.Join(", ", with)})");
+            float Share(double deg) => SpringSolver.LieGravityShare((float)Math.Sin(deg * Math.PI / 180));
+            float step = 0; for (double d = -10; d < 30; d += 0.5) step = Math.Max(step, Share(d + 0.5) - Share(d));
+            check(Share(-90) == 0f && Share(-1) == 0f && Share(0) == 0f && Share(10) > 0.3f && Share(10) < 0.7f && Share(20.1) == 1f && step < 0.05f,
+                  $"spring: lying gravity fades in from 0 to 20 degrees (largest change in half a degree {step * 100:0.0}%)");
+            var fx = Path.Combine(AppContext.BaseDirectory, "fixtures", "spring_lie_gravity.json");
+            if (!File.Exists(fx)) check(false, "spring: fixture spring_lie_gravity.json missing (node spring_lie_fixture.mjs)");
+            else
+            {
+                using var d = JsonDocument.Parse(File.ReadAllText(fx));
+                foreach (var hero in d.RootElement.GetProperty("heroes").EnumerateObject())
+                {
+                    var rig = SpringRigs.ById[hero.Name + ":tail"]; var none = new SpringRig();
+                    foreach (var fi in typeof(SpringRig).GetFields().Where(x => !x.IsStatic)) fi.SetValue(none, fi.GetValue(rig));
+                    none.LieGravity = 0f;
+                    var js = hero.Value.GetProperty("joints").EnumerateArray().ToList();
+                    SpringSolver Make(SpringRig r) => new SpringSolver(js.Select(j => j.GetProperty("parent").GetInt32()).ToArray(), js.Select(j => j.GetProperty("parent").GetInt32() < 0 ? 0 : -1).ToArray(),
+                        js.Select(j => V(j.GetProperty("lpos"))).ToArray(), js.Select(j => Q(j.GetProperty("lrot"))).ToArray(), js.Select(j => V(j.GetProperty("axis"))).ToArray(), r);
+                    // the only two clips of theirs it may change (lead, 2026-12-11). Swimming and the root-motion roll lift the tail too, but no hero plays them.
+                    var allowed = new HashSet<string> { "Roll", "Defeat_Slump" }; var unplayed = new HashSet<string> { "Roll_RM", "Swim_Fwd_Loop" };
+                    // the gown clips (L330) are played only by gown heroes (their Run alias is a gown walk); these two tails are not on one
+                    bool gown = AnimStyle.HdAliasesFor(hero.Name)["Run"] is string gw && gw.Contains("Gown");
+                    if (!gown) foreach (var c in AnimStyle.HdClips.Where(c => c.EndsWith("_Gown") || c.Contains("_Gown_"))) unplayed.Add(c);
+                    var lift = hero.Value.GetProperty("lift").EnumerateObject().ToDictionary(x => x.Name, x => x.Value.GetDouble());
+                    var missing = AnimStyle.HdClips.Where(c => !lift.ContainsKey(c)).ToList();
+                    var raised = lift.Where(x => x.Value > 0).Select(x => x.Key).Where(c => !unplayed.Contains(c)).OrderBy(c => c).ToList();
+                    check(missing.Count == 0 && raised.SequenceEqual(allowed.OrderBy(c => c)),
+                          $"spring: Roll and Defeat_Slump are the only clips {hero.Name} plays that lying gravity can change ({lift.Count} clips; raised: {string.Join(", ", raised)}{(missing.Count > 0 ? "; not measured: " + string.Join(", ", missing) : "")})");
+                    foreach (var clip in hero.Value.GetProperty("clips").EnumerateObject())
+                    {
+                        var on = Make(rig); var off = Make(none); var low = Make(rig); float worst = 0, change = 0, rollEnd = 0; int n = 0;
+                        foreach (var f in clip.Value.EnumerateArray())
+                        {
+                            var ar = new[] { Q(f.GetProperty("ar")) }; var ap = new[] { V(f.GetProperty("ap")) }; var cv = f.GetProperty("caps"); var caps = new SCapsule[cv.GetArrayLength() / 7];
+                            for (int k = 0; k < caps.Length; k++) caps[k] = new SCapsule { A = V(cv, k * 7), B = V(cv, k * 7 + 3), R = cv[k * 7 + 6].GetSingle() };
+                            if (f.GetProperty("c") is var m && m.ValueKind == JsonValueKind.Array) { on.Carry(Q(m), V(m, 4)); off.Carry(Q(m), V(m, 4)); }
+                            on.Update(1 / 60f, ar, ap, caps, caps.Length, false); off.Update(1 / 60f, ar, ap, caps, caps.Length, false); low.Update(1 / 60f, ar, ap, caps, caps.Length, true);
+                            var o = f.GetProperty("out");
+                            for (int i = 0; i < on.Joints; i++)
+                            {
+                                worst = Math.Max(worst, QDist(on.Local[i], new SQuat(o[i * 4].GetSingle(), o[i * 4 + 1].GetSingle(), o[i * 4 + 2].GetSingle(), o[i * 4 + 3].GetSingle())));
+                                change = Math.Max(change, (on.Tail(i) - off.Tail(i)).Length);
+                            }
+                            rollEnd = Enumerable.Range(0, on.Joints).Max(i => (on.Tail(i) - off.Tail(i)).Length); if (rollEnd < 1e-3f) rollEnd = 0f;
+                            n++;
+                        }
+                        check(n >= 40 && worst < 1e-4f, $"spring: {hero.Name}'s tail in {clip.Name}: the game's solver matches gear_sim.mjs over {n} frames (worst quaternion gap {worst:E1})");
+                        if (!allowed.Contains(clip.Name)) { check(change == 0f, $"spring: lying gravity changes nothing in {hero.Name}'s {clip.Name}"); continue; }
+                        if (clip.Name == "Roll") { check(change > 0.2f && rollEnd == 0f, $"spring: {hero.Name}'s tail hangs over the body in the dodge and ends it as before (changed by up to {change * 100:0} cm)"); continue; }
+                        // measured from the tail's own root, for every hero (owner 2026-12-13, L310): a bulky hero's pelvis sits high face down
+                        // (Vorgrim's tail root 63 cm), so a fixed height failed a tail that only goes down. On the floor = no joint more than
+                        // 5 cm above the root, the tip under 20 cm, and lying gravity lowers the highest joint by more than 20 cm against it off.
+                        float Tip(SpringSolver s) => s.Tail(s.Joints - 1).Y; float Top(SpringSolver s) => Enumerable.Range(0, s.Joints).Max(i => s.Tail(i).Y);
+                        float Arch(SpringSolver s) => Top(s) - s.Head(0).Y;
+                        check(Top(off) - Top(on) > 0.2f && Arch(on) < 0.05f && Tip(on) < 0.2f && Arch(low) < 0.05f && Tip(low) < 0.2f,
+                              $"spring: {hero.Name} lies face down with the tail on the floor (highest joint {Top(off) * 100:0} -> {Top(on) * 100:0} cm, {Arch(on) * 100:0} cm above its root at {on.Head(0).Y * 100:0} cm; tip {Tip(off) * 100:0} -> {Tip(on) * 100:0} cm; Low quality {Arch(low) * 100:0} cm above the root, tip {Tip(low) * 100:0} cm)");
+                    }
+                }
+            }
+        }
+
+        // 6k. cape system (docs/sigilbound/art/CAPE_SYSTEM.md): frame blending, Hang, Sheet, Segments and Under.
+        {
+            // opt-in: no kind default has Hang/Sheet/Segments; only the proof heroes do until the real-build verdict
+            var optIn = new HashSet<string> { "clemence:cape", "leofric:cape", "stormbearer:cape", "vorgrim:cape", "talvo:tail", "kaija:cape", "ottavia:cape", "talvo:cape" };
+            bool Uses(SpringRig r) => r.Hang != 0f || r.Sheet != 0f || r.Segments != 0f || r.Under != 0f;
+            var kinds = Enum.GetValues(typeof(ChainKind)).Cast<ChainKind>().Where(k => Uses(ChainKinds.Defaults(k))).Select(k => k.ToString()).ToList();
+            var wrong = SpringRigs.ById.Where(kv => Uses(kv.Value) != optIn.Contains(kv.Key)).Select(kv => kv.Key).ToList();
+            check(kinds.Count == 0 && wrong.Count == 0, "spring: Hang, Sheet, Segments and Under are off except for the cape-system heroes listed in SpringTests 6k" + (kinds.Count + wrong.Count > 0 ? " - " + string.Join(", ", kinds.Concat(wrong)) : ""));
+
+            // Under: a hero on his back (the anchor pitched so the chain root faces the floor, 20 cm up) with a thigh lying across the
+            // cape's path. Without it the first joint is not on the floor rule (its rest runs level) and the strand is held up on the thigh
+            // (the step to flat neighbours is the fin, real build 49176798256); with it every joint lies at joint height on the floor
+            // under the leg. Standing: untouched.
+            {
+                SpringSolver Lying(SpringRig r) => new SpringSolver(new[] { -1, 0, 1, 2 }, new[] { 0, -1, -1, -1 }, new[] { new SVec(0, 0, -0.15f), new SVec(0, -0.25f, 0), new SVec(0, -0.25f, 0), new SVec(0, -0.25f, 0) },
+                    new[] { SQuat.Identity, SQuat.Identity, SQuat.Identity, SQuat.Identity }, new[] { new SVec(0, -0.25f, 0), new SVec(0, -0.25f, 0), new SVec(0, -0.25f, 0), new SVec(0, -0.25f, 0) }, r);
+                float High(SpringRig r, float pitchDeg, float ay)
+                {
+                    var s = Lying(r); float a = pitchDeg * (float)Math.PI / 360f; var ar = new[] { new SQuat((float)Math.Sin(a), 0, 0, (float)Math.Cos(a)) }; var ap = new[] { new SVec(0, ay, 0) };
+                    var leg = new[] { new SCapsule { A = new SVec(-0.3f, 0.08f, 0.45f), B = new SVec(0.3f, 0.08f, 0.45f), R = 0.08f } };
+                    for (int f = 0; f < 120; f++) s.Update(1 / 60f, ar, ap, leg, 1, false);
+                    return Enumerable.Range(0, s.Joints).Max(i => s.Tail(i).Y);
+                }
+                var cape = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 0f, JointRadius = 0.025f, MaxAngle = 12f, FloorBand = 0.05f };
+                var under = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 0f, JointRadius = 0.025f, MaxAngle = 12f, FloorBand = 0.05f, Under = 1f };
+                float off = High(cape, -90f, 0.2f), on = High(under, -90f, 0.2f), standA = High(cape, 0f, 1.3f), standB = High(under, 0f, 1.3f);
+                check(off - on > 0.02f && on < 0.03f && standA == standB,
+                      $"spring: Under lays a cape flat under a hero on his back, under the leg (highest joint {off * 100:0.0} -> {on * 100:0.0} cm; standing unchanged {standA == standB})");
+            }
+
+            // one chain of 4 x 0.25 m hanging from a shoulder anchor; the anchor pitched forward by `pitch` degrees (a back bent over)
+            SpringSolver Cape(SpringRig r) => new SpringSolver(new[] { -1, 0, 1, 2 }, new[] { 0, -1, -1, -1 }, new[] { new SVec(0, 0, -0.15f), new SVec(0, -0.25f, 0), new SVec(0, -0.25f, 0), new SVec(0, -0.25f, 0) },
+                new[] { SQuat.Identity, SQuat.Identity, SQuat.Identity, SQuat.Identity }, new[] { new SVec(0, -0.25f, -0.02f), new SVec(0, -0.25f, 0), new SVec(0, -0.25f, 0), new SVec(0, -0.25f, 0) }, r);
+            float TipY(SpringRig r, float pitch, int frames = 120)
+            {
+                var s = Cape(r); float a = pitch * (float)Math.PI / 360f; var ar = new[] { new SQuat((float)Math.Sin(a), 0, 0, (float)Math.Cos(a)) }; var ap = new[] { new SVec(0, 1.3f, 0) };
+                for (int f = 0; f < frames; f++) s.Update(1 / 60f, ar, ap, new SCapsule[0], 0, false);
+                return s.Tail(3).Y - 1.3f;
+            }
+            // the cape kind's defaults (no gravity: the shipped kit capes before upright gravity), with and without Hang
+            var stiff = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 0f, JointRadius = 0.025f, MaxAngle = 12f };
+            var hung = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 0f, JointRadius = 0.025f, MaxAngle = 12f, Hang = 1f };
+            // pitched 120 degrees (back past level, the roll's dive): without Hang the swing limit holds the cape up off the back; with it, it hangs
+            float up0 = TipY(stiff, -120f), up1 = TipY(hung, -120f), st0 = TipY(stiff, 0f), st1 = TipY(hung, 0f);
+            check(up0 > 0.3f && up1 < -0.3f && st0 == st1,
+                  $"spring: Hang drapes a cape off a back pitched 120 degrees (tip {up0 * 100:0} -> {up1 * 100:0} cm from its root) and leaves a standing pose bit for bit ({st0 * 100:0.0} cm)");
+
+            // Sheet: two strands, a capsule pushed between them from the side holds one; with Sheet they stay within SheetStretch of their spacing
+            float Open(SpringRig r)
+            {
+                var s = new SpringSolver(new[] { -1, 0, 1, -1, 3, 4 }, new[] { 0, -1, -1, 0, -1, -1 },
+                    new[] { new SVec(-0.05f, 0, 0), new SVec(0, -0.25f, 0), new SVec(0, -0.25f, 0), new SVec(0.05f, 0, 0), new SVec(0, -0.25f, 0), new SVec(0, -0.25f, 0) },
+                    Enumerable.Repeat(SQuat.Identity, 6).ToArray(), Enumerable.Repeat(new SVec(0, -0.25f, 0), 6).ToArray(), r);
+                var ar = new[] { SQuat.Identity }; var ap = new[] { new SVec(0, 1.2f, 0) }; float worst = 0;
+                for (int f = 0; f < 90; f++)
+                {
+                    float x = -0.4f + f * 0.006f;   // a leg sweeping in from the left at the hem
+                    var caps = new[] { new SCapsule { A = new SVec(x, 0.2f, -0.3f), B = new SVec(x, 0.6f, 0.3f), R = 0.08f } };
+                    s.Update(1 / 60f, ar, ap, caps, 1, false);
+                    worst = Math.Max(worst, (s.Tail(5) - s.Tail(2)).Length);
+                }
+                return worst;
+            }
+            float open0 = Open(new SpringRig { Stiffness = 1f, Drag = 0.5f, JointRadius = 0.02f }), open1 = Open(new SpringRig { Stiffness = 1f, Drag = 0.5f, JointRadius = 0.02f, Sheet = 1f });
+            check(open1 < open0 * 0.8f && open1 < 0.1f * SpringRig.SheetStretch + 0.06f,
+                  $"spring: Sheet keeps two strands together when a leg pushes one aside (hem gap {open0 * 100:0.0} -> {open1 * 100:0.0} cm, rest 10 cm)");
+
+            // Segments: a capsule across the middle of a long bone (both ends clear) is pushed out only when whole bones collide
+            float Mid(SpringRig r)
+            {
+                var s = new SpringSolver(new[] { -1 }, new[] { 0 }, new[] { new SVec(0, 0, 0) }, new[] { SQuat.Identity }, new[] { new SVec(0, -0.6f, 0) }, r);
+                var cap = new SCapsule { A = new SVec(-0.3f, 0.7f, 0.03f), B = new SVec(0.3f, 0.7f, 0.03f), R = 0.08f };
+                for (int f = 0; f < 60; f++) s.Update(1 / 60f, new[] { SQuat.Identity }, new[] { new SVec(0, 1f, 0) }, new[] { cap }, 1, false);
+                var h = new SVec(0, 1f, 0); var t = s.Tail(0); var d = t - h;
+                float u = Math.Max(0f, Math.Min(1f, SVec.Dot(new SVec(0, 0.7f, 0.03f) - h, d) / SVec.Dot(d, d)));
+                var p = h + d * u; return (float)Math.Sqrt((p.Y - 0.7f) * (p.Y - 0.7f) + (p.Z - 0.03f) * (p.Z - 0.03f)) - cap.R - r.JointRadius;
+            }
+            float m0 = Mid(new SpringRig { Stiffness = 1f, Drag = 0.5f, JointRadius = 0.02f }), m1 = Mid(new SpringRig { Stiffness = 1f, Drag = 0.5f, JointRadius = 0.02f, Segments = 1f });
+            check(m0 < -0.05f && m1 > -0.005f, $"spring: Segments keeps the middle of a bone out of a leg its joints clear (bone {-m0 * 100:0.0} -> {Math.Max(0f, -m1) * 100:0.0} cm inside)");
+
+            // frame blending: the same motion at 15 fps lands closer to 60 fps with it than without (the legs no longer jump a whole frame at once)
+            float Gap(bool blend)
+            {
+                var r60 = new List<SQuat>(); var r15 = new List<SQuat>();
+                SpringSolver.Interpolate = blend;
+                var s60 = Rig(4, new SpringRig { Stiffness = 1.5f, Drag = 0.4f, JointRadius = 0.04f }); var s15 = Rig(4, new SpringRig { Stiffness = 1.5f, Drag = 0.4f, JointRadius = 0.04f });
+                var all60 = new List<SQuat>(); Drive(s60, 240, _ => 1f / 60f, all60);
+                // 15 fps: drive with the same motion sampled every 4th frame
+                var ar = new SQuat[1]; var ap = new SVec[1]; var caps = new SCapsule[4]; float worst = 0;
+                for (int f = 0; f < 240; f += 4)
+                {
+                    float t = f / 60f, ang = 0.7f * (float)Math.Sin(t * 3);
+                    ar[0] = new SQuat(0, (float)Math.Sin(ang / 2), 0, (float)Math.Cos(ang / 2)); ap[0] = new SVec(0.1f * (float)Math.Sin(t * 2), 0.9f, 0.2f * (float)Math.Sin(t * 4));
+                    var kL = new SVec(0.1f, 0.45f, 0.3f * (float)Math.Sin(t * 6)); var kR = new SVec(-0.1f, 0.45f, -0.3f * (float)Math.Sin(t * 6));
+                    caps[0] = new SCapsule { A = new SVec(0.1f, 0.85f, 0), B = kL, R = 0.09f }; caps[1] = new SCapsule { A = kL, B = new SVec(0.1f, 0.05f, 0), R = 0.07f };
+                    caps[2] = new SCapsule { A = new SVec(-0.1f, 0.85f, 0), B = kR, R = 0.09f }; caps[3] = new SCapsule { A = kR, B = new SVec(-0.1f, 0.05f, 0), R = 0.07f };
+                    s15.Update(f == 0 ? 1 / 60f : 4 / 60f, ar, ap, caps, 4, false);
+                    int k = f * s60.Joints; for (int i = 0; i < s60.Joints; i++) worst = Math.Max(worst, QDist(s15.Local[i], all60[k + i]));
+                }
+                SpringSolver.Interpolate = true;
+                return worst;
+            }
+            float g0 = Gap(false), g1 = Gap(true);
+            check(g1 < g0, $"spring: frame blending brings 15 fps cloth closer to 60 fps (worst quaternion gap {g0:E1} -> {g1:E1})");
+
+            // parity: the game's solver matches gear_sim.mjs on Clemence's and Vorgrim's capes played at 20 fps (blended steps, Hang, Sheet, Segments)
+            var fx = Path.Combine(AppContext.BaseDirectory, "fixtures", "spring_cape.json");
+            if (!File.Exists(fx)) check(false, "spring: fixture spring_cape.json missing (node spring_cape_fixture.mjs)");
+            else
+            {
+                using var d = JsonDocument.Parse(File.ReadAllText(fx));
+                foreach (var hero in d.RootElement.GetProperty("heroes").EnumerateObject())
+                {
+                    var js = hero.Value.GetProperty("joints").EnumerateArray().ToList();
+                    var s = new SpringSolver(js.Select(j => j.GetProperty("parent").GetInt32()).ToArray(), js.Select(j => j.GetProperty("anchor").GetInt32()).ToArray(),
+                        js.Select(j => V(j.GetProperty("lpos"))).ToArray(), js.Select(j => Q(j.GetProperty("lrot"))).ToArray(), js.Select(j => V(j.GetProperty("axis"))).ToArray(), SpringRigs.ById[hero.Name + ":cape"]);
+                    float worst = 0; int n = 0;
+                    foreach (var f in hero.Value.GetProperty("frames").EnumerateArray())
+                    {
+                        var arj = f.GetProperty("ar"); var apj = f.GetProperty("ap"); var cv = f.GetProperty("caps");
+                        var ar = new SQuat[arj.GetArrayLength() / 4]; for (int k = 0; k < ar.Length; k++) ar[k] = new SQuat(arj[k * 4].GetSingle(), arj[k * 4 + 1].GetSingle(), arj[k * 4 + 2].GetSingle(), arj[k * 4 + 3].GetSingle());
+                        var ap = new SVec[apj.GetArrayLength() / 3]; for (int k = 0; k < ap.Length; k++) ap[k] = V(apj, k * 3);
+                        var caps = new SCapsule[cv.GetArrayLength() / 7]; for (int k = 0; k < caps.Length; k++) caps[k] = new SCapsule { A = V(cv, k * 7), B = V(cv, k * 7 + 3), R = cv[k * 7 + 6].GetSingle() };
+                        s.Update(f.GetProperty("dt").GetSingle(), ar, ap, caps, caps.Length, f.GetProperty("kin").GetBoolean());
+                        var o = f.GetProperty("out");
+                        for (int i = 0; i < s.Joints; i++) worst = Math.Max(worst, QDist(s.Local[i], new SQuat(o[i * 4].GetSingle(), o[i * 4 + 1].GetSingle(), o[i * 4 + 2].GetSingle(), o[i * 4 + 3].GetSingle())));
+                        n++;
+                    }
+                    check(n >= 60 && worst < 1e-4f, $"spring: {hero.Name}'s cape at 20 fps with the cape system: the game's solver matches gear_sim.mjs over {n} frames (worst quaternion gap {worst:E1})");
+                }
+            }
         }
 
         // 7. clip overrides name real clips and change only their own heroes

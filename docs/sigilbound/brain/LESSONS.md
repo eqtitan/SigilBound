@@ -3440,3 +3440,186 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: for built (separate-mesh) skirts and coats, start from near-real leg radii (Juno 0.10/0.09), not the tabard's 0.19/0.16 (those were for a fused tabard that has to clear the leg surface it was cut from). Check the Roll tuck and Death01 landing before anything else; if a single spike stays through every spring setting, look at the colliders. A skirt that should fall over the body when he is upside down needs real gravity and room to swing (L305: loosen MaxAngle before adding gravity rules).
 - Related: L334, L040, L043, L305, L008
 - Evidence: overrides.json talvo.coat; SpringRigs.cs talvo:cape; real build pending; scratchpad tcoat/roll2.jpg (spike), sweep1.jpg (spring changes, spike stays), sweep2.jpg (radii 10/9: gone)
+
+## L336 - Cloth cannot follow a body that drops or spins faster than its springs, whatever the settings
+- Status: solved
+- Systems: rig-runtime, character-td
+- Symptom: capes that moved well reared 0.7 m over the back for half a second when a hero fell face down (Ulfgar, Defeat_Slump), and Stormbearer's body cut through his cape in Tempest. Sweeps of stiffness, drag, gravity and inertia only traded the fault for cloth in the legs.
+- Cause: the solver keeps tails where they were and pulls them after the body; the light pull a lying cape needs gives about 0.6 m/s, while the body falls at several m/s and turns 30-50 degrees a step. Inertia only covers the hero's travel through the world, not what the clip does to the chain's bone. In Tempest the clip was also at fault: its pelvis keys turn 182 degrees, snap 271 back in 0.07 s and go on.
+- Fix: SpringRig.GravityLie (a fifth of gravity once the hero lies, and the cloth is carried down with its falling root) and SpringRig.SpinCarry (the cloth follows a share of the clip's own yaw). Both 0 by default, opt-in per hero.
+- Prevention: when a sweep only trades one fault for another, plot the body's own speed (drop and yaw per step) against what the cloth can follow. Before tuning cloth for a spin, check the clip: the hips never reverse mid-turn and no key is more than about 60 degrees from the last.
+- Related: L039
+- Evidence: real build 48716194263; side-session notes gear-physics/ulfgar-cape-rebuild and stormbearer-6x6; Tests~/SpringTests.cs 6f, 6h
+
+## L337 - A flail skinned to the hand is a pole: chains and balls need spring bones, and links turned to interlock
+- Status: open
+- Systems: hero-models, rig-runtime, character-td
+- Symptom: Bastian's ball and chain stuck out straight from his fist in every clip, the links hung apart in the air, and the ball was held up when he lay down (real build 47595434768). On spring bones the ball then never stopped sliding on the floor.
+- Cause: every link and the ball were weighted to hand_r. The links were modelled with the ring facing along the chain, so 1.5 cm discs stood 5 cm apart and never touched. The solver's floor had no friction.
+- Fix: blenderforge/flail_chain.py turns each link so its long side runs along the chain, alternating by a quarter turn, closes the gaps, and hangs links and ball on one Chain-kind spring chain from the grip to the ball's centre. Settings that worked: Stiffness 0.05, Drag 0.2, Gravity 3, JointRadius 0.08 (the ball's), FloorGrip 0.8, Mask 712. Offline review PASS. Not shipped: Bastian's body is queued for a rebuild; use the tool on the new one (branch claude/gear-bastian-chain).
+- Prevention: anything that hangs from a hand (flail, censer, lantern, keys) gets spring bones when the hero is rigged, and its links are checked for contact in the rest pose. The chain gets shorter when the links interlock (Bastian 0.63 to 0.44 m): model a few more links.
+- Related: L039
+- Evidence: side-session notes gear-physics/bastian-flail; claude/gear-bastian-chain 612591af
+
+## L338 - Approved from one fall, upright in the other: two tails stood in the air after a lost arena battle
+- Status: open
+- Systems: character-td, rig-runtime
+- Symptom: Talvo's and Vorgrim's new tails passed review and the owner's GO on sheets that showed Death01 (on the back). In Defeat_Slump (on the face) both tails stood straight up, 98 and 73 cm high. The frames were in the same build; nobody put them on a sheet.
+- Cause: the tails have no gravity and follow their base's angle, which points up when the hero lies face down. The floor rules go by height, and Vorgrim's tail root is higher in that pose (0.42 m) than in his battle stance (0.36 m), so no height could trigger a fix.
+- Fix: SpringRig.LieGravity, a pull that fades in as the chain's first bone points 0 to 20 degrees up. Every solver value of 28 chained heroes over 495 clips is unchanged except these two in Defeat_Slump; the dodge (Roll), outside that set, changes too and was accepted. The test allows only those two clips.
+- Prevention: a sheet for anything that hangs or trails shows BOTH falls, Death01 and Defeat_Slump, from the front and the back. To tell poses apart use a bone's direction, not its height. To claim "nothing else changes", compare old and new solver output bit for bit over every clip, and list the clips played outside clipcheck.txt too: the dodge (Roll) was not in it and did change.
+- Related: L251, L253, L43
+- Evidence: SpringTests.cs 6j; spring_lie_fixture.mjs; shared notes gear-physics/tails/fall_old_vs_new.jpg, real_builds_now.jpg, roll_old_vs_new.jpg
+
+## L339 - A cloak skinned to the tail tears when the tail moves: spring bones must move only their own part
+- Status: open
+- Systems: character-td, rig-runtime
+- Symptom: Vorgrim's cloak turned into flat stiff boards and loose pieces round his hips in the dodge roll (real build 48857615682, gear-vorgrim-roll-1..3), and its hem looked like slabs in the attack. The roll had never been photographed, so nobody had seen it.
+- Cause: bone heat skinned the cloak partly to the tail bones (tail_01 up to the shoulders, tail_06 on the back). The Roll clip turns the tail root about 25 degrees against the pelvis and the tail spring moves the tip, so the cloak was pulled apart between the spine and the tail. Without springs it tore too: the weights, not the solver, were the fault.
+- Fix: weight_smooth.mjs `detach` (with `tube`, `band`, `tip`): vertices away from the chain's centre line lose the chain's weights to the spine bone nearest in height, faded over a band, then smoothed without bringing a chain bone back. A hard cut at the tube made a plank stick out; taking calf weights off the tail (`unleg`) made it worse and was dropped. Offline the cloak's torn area falls in every clip (Roll 7281 to 1767 cm2 peak).
+- Prevention: when a hero gets a spring chain, list the vertices weighted to the chain that are far from it (vw-style check: weights on sb_<k>_* beyond the part's radius) and fix them before review. Photograph every clip the hero plays, the dodge included, before calling a chained hero done.
+- Related: L039, L338, L126
+- Evidence: unity/Tools~/models/weight_smooth.json vorgrim; shared notes gear-physics/vorgrim-cloak/roll_old_new.jpg, idle_run_attack_old_new.jpg, hit_death_defeat_old_new.jpg; tails/b48857615682_vorgrim_cape_roll_2_3_fullsize.jpg
+
+## L340 - A hard cut between blended limbs tears the mesh: fade cross weights out, never cut them
+- Status: open
+- Systems: character-td, rig-runtime
+- Symptom: cleaning Vorgrim's bone-heat cross weights (hip vertices on the right hand, hand vertices on the thigh) by keeping only each vertex's leading limb split his held sword into a dark rod across his body when he lay dead (Death01), and a thin strip pulled off his chest. Cleaning only vertices clearly near one bone (by bind distance) left a cut line and made every clip worse (Jog 1014 to 1938 cm2 torn peak, idle mean 157 to 337).
+- Cause: the sword blade hangs from the hand down along the thigh and bone heat blends it smoothly from hand to thigh. Any rule that picks one side per vertex makes a jump in the weights where the choice flips, and the triangles across that line tear. The blend is in one welded piece with the cloak, so the blade cannot be cut out by connectivity.
+- Fix: weight_smooth.mjs `limbs: "arms"` fades the weaker side out by how one-sided the vertex is (none at 50/50, all once one side leads by `lead` = 0.5 of the two), which is continuous over the mesh, then smooths 3 times. With the cloak `detach` (`also`: spine_02, spine_03, clavicle) and the tail blend (`only: sb_30`) every clip is less torn than the pushed fix (Roll 1932 to 1825, Sword_Attack 2587 to 1820, Ult_Overhead 2498 to 1324, Jog 1014 to 822). The full `limbs` mode (all limbs) made the run and kneel worse and was dropped. The held sword itself was never the fault: it is two texture charts already 100% on hand_r. What the hand dragged were small pieces hung at the right hip (found by texture chart: triangles joined where position and uv both match, since the mesh is a soup of single triangles); `rigid: "noarm"` takes the arm off them and keeps their leg blend (binding them whole to thigh_r tore them from the leg armour they are welded to: Jog 822 to 1130).
+- Prevention: the clean-up below was reverted (78e011a1 weights): real build 48892641799 showed new spikes and shards the offline preview never had. Offline torn-area and preview frames do not predict the real game's pale planks and spikes on this model: prove each weight change in a real build, one change per build. A weight clean-up must be a continuous function of the old weights (fade, not if/else). After any clean-up, diff skinned positions against the old model in the dead pose (vdiff-style: biggest vertex moves and their weights) and look at the lying frames from the battle camera, both sides and the 70 degree top. Before blaming a prop, tint its texture charts and render them in motion: the piece you think it is may already be fine.
+- Related: L339, L039, L126
+- Evidence: unity/Tools~/models/weight_smooth.json vorgrim, weight_smooth.mjs `limbs`; shared notes gear-physics/vorgrim-cloak/ (cleanup_*.png)
+
+## L341 - Offline checks must use the tour cameras: off-camera views hid the faults for several builds
+- Status: open
+- Systems: character-td, rig-runtime
+- Symptom: four real builds of Vorgrim (48879182400 to 48915470479) showed planks, spikes and loose pieces in the roll and the dead pose that no offline frame showed, so each weight change was judged by numbers and guessed at; the faults were called "game only".
+- Cause: the offline frames were rendered from the review cameras (back, battle +-70 degrees, front), not from the cameras the tour shoots (gear pass side-on: az 90, el 33; clip tour az 55 / -125, el 33; Unity mirrors glTF x, so az flips). A spike edge-on in one view is a long plank in another. hero-solids found the same for Obrecht (its L269).
+- Fix: offline renders at side (-90, 33), tour_f (-55, 33) and tour_b (125, 33) on the tour's own clip fractions; a fault map (stretched triangles over 2.5x vs the idle, grouped into pieces, with the bones of their corners) names the weight to change. For Vorgrim it named: tail-only triangles 62 cm long at the tail base (segments stepping: `only: sb_30`), hand on the thigh (`limbs: "arms"`, 8 blends), toe on the shin (`skip: ["ball_"]`), and a cloak strip at hip height on the chest bone that is 59 cm long even standing (`respine: "pelvis"`; a fault the idle-relative stretch metric cannot see, so also count slivers against the rest pose). Together every clip is less torn (Roll 1909 to 1659 cm2 peak, Sword_Attack 2545 to 1621, Ult 2500 to 1177, Death01 4880 to 4396; Hit_Kneel flat).
+- Prevention: render offline checks at the tour cameras and the tour's frame times, both tour sides; when a real-build fault "never shows offline", first render that exact camera before blaming the game. Map the fault geometry before changing weights. Add hero-solids' L269 to Related when the branches merge.
+- Related: L340, L339, L043, L126
+- Evidence: shared notes gear-physics/tour-cams/ (fault maps, variant table); scratchpad tools vfault.mjs, vtour.mjs, vhop.mjs
+
+## L342 - A body under the floor reads as shards: offline renders drew no floor, the game cuts the mesh at it
+- Status: open
+- Systems: character-td, rig-runtime
+- Symptom: Vorgrim dead (Death01) showed loose fragments on the floor, a lower leg apart from the body and arms sunk in the ground in every real build; Talvo a detached forearm. Offline the same pose looked whole, and freezing the springs (-nospring) changed nothing.
+- Cause: the shared Death01 lays these image-to-3D bodies 30-50 cm too low: 60% of Vorgrim's mesh and 56% of Talvo's is under the floor at the end (lowest -50 cm). The game's ground hides everything below it, so only the parts sticking up show, as pieces. The offline renderer draws the floor as grid lines only, never hiding anything, so it showed a whole body.
+- Fix: RigProfiles.LegacyGroundClamp gets vorgrim and talvo (the L046 lift: hips raised until the lowest trunk/head/arm collider is on the floor, every frame). Offline Death01 goes to 14% / 31% under the floor and, rendered with a solid floor, lies whole.
+- Prevention: offline lying frames must hide what is under y 0 (vfloor-style render) and report the share of the mesh under the floor; any image-to-3D hero with more than ~15% under it in a lying clip goes on the ground clamp before review (Odo, Aurex, Holt were the same).
+- Related: L043, L046, L065, L341
+- Evidence: unity/Assets/Sigilbound/Core/Rig/RigProfiles.cs LegacyGroundClamp; shared notes gear-physics/tour-cams/vf_cmp.jpg (no clamp / clamp / clamp + weights, floor solid)
+
+## L343 - Talvo's sabre strip: a weapon piece fused from hand to hip has no weight-only fix
+- Status: open
+- Systems: character-td, rig-runtime
+- Symptom: Talvo dead (Death01) showed a long dark stick on the floor and the "detached forearm" of the real builds; offline at the tour cameras a 132 cm sliver.
+- Cause: in the T-pose rest the sabre's dark blade is a 71-triangle strip from the right hand (y 1.42) down and inward to the hip, 60 cm long already at rest; bone heat put its lower end 100% on the tail root (sb_30_0), so it spans hand to tail. The flaming orange part beyond the hand is already 100% on hand_r.
+- Fix: none shipped. Tried offline and rejected: all of it rigid on hand_r (clears the dead pose, but in the idle the blade points across the body - read as a stick through him); lower end blended to the pelvis or right thigh (dead-pose sliver stays 105-111 cm: the death flings the hand away from the hip; seams open up to 34 cm); removing the strip (the hand is empty in the idle and attack); per-corner piece weights by share (`stray`, seams opened up to 1 m, shards in the idle).
+- Fix (2026-12-12): weight_smooth `hang` op: the strip's three hip corners (100% sb_30_0) move to where they sit relative to hand_r in the Sword_Idle and go 100% on hand_r. The idle keeps its dark blade hanging from the fist; the rod across his body in the roll, the stick on the floor after death and the rods in the attack are gone (offline game-stepped tour, shared notes gear-physics/sabre-hang/). No rest triangle is over 0.4 m now; tear area unchanged (the strip was spring-led, outside the measure).
+- Prevention: a weapon whose rest geometry runs from the hand to the body needs geometry, not weights: turn it to run from the fist as held (prop_turn-style, in Node) or remodel. Check "is it rigid on the hand?" by the idle at the tour cameras, not by the dead-pose numbers alone.
+- Related: L341, L342, L043
+- Evidence: shared notes gear-physics/talvo-pass/ (cmp_SAB.jpg, cmp_WEB.jpg, cmp_ST.jpg, README.md)
+
+## L344 - A weight rule that wins every offline clip can still stand a flap out; and a review must cover every sheet and clip
+- Status: open
+- Systems: character-td, rig-runtime
+- Symptom: Talvo's AFT8 weights (hand off the thigh, toe off the shin, tail blended) were less torn offline in every clip, yet build 48925351503 failed the tear gate (area 111 -> 200: Sword_Attack-2, Death01-3, Run-1/2) and the fresh reviewer saw a coat flap stand out from his hip like a wing in the idle, hits and run. The reviewer also had no roll frames (the clip tour has no Roll) and skipped about 16 idle and hit sheets.
+- Cause: `limbs: "arms"` removed hand weight from a coat flap that bone heat had half on the left hand (thigh_l 0.59 / hand_l 0.36) and thigh weight from the right armpit, unevenly from corner to corner: neighbouring corners now follow different bones. The offline stretch metric compares against the idle; the tear gate compares against the rest pose (3x a rest edge), so it caught what the idle-relative number called better. Nothing in the tour showed a roll from the clip-tour cameras.
+- Fix: Talvo ships toe + tail rules only (FT): tear area back to 111 (same frames as before), flap hangs flat, still less torn than the original in every clip (Roll 3079 -> 2453, Death01 3985 -> 3133, Defeat 1953 -> 738). ClipTour.ShotOnly adds Roll to Talvo's and Vorgrim's clip tour, shot front and back but not measured (the tear line keeps its clip set).
+- Prevention: before pushing a weight change run `tear_check.mjs --prepared` on the new GLB (the gate's own measure, rest-relative) next to the idle-relative stretch, and look at the idle front and back for cloth that stopped following what it hung from. Brief a reviewer with the full list of sheets to open (every gear-<hero>-* and every clip-<hero>-front/back-* file) and ask it to report any it did not open; a review that skips a clip or a sheet is not a full review. Never raise a tear baseline for a weight change without looking at the grown frames.
+- Related: L341, L343, L008
+- Evidence: shared notes gear-physics/b48925351503/ (talvo_grown.jpg, wing.jpg, wing_off.jpg, wing_FT.jpg); unity/Assets/Sigilbound/Core/Rig/TearCheck.cs ClipTour.ShotOnly
+
+## L345 - The clip tour jumped between frozen poses and shot springs mid-swing; players see the clip played through
+- Status: solved
+- Systems: character-td, rig-runtime
+- Symptom: build 48931375901 shot Talvo's and Vorgrim's Roll for the first time: tails curled over the back or stood straight up, Vorgrim's cape a huge arc. The full-coverage reviewer failed both heroes on those frames.
+- Cause: the clip tour posed each frame time frozen (`m.Pose`) and shot two frames later: the hero jumped 16% of the clip (from the talking idle straight into Roll 0, then mid-flip into Roll 1), and the springs, about 9 solver steps later (20 fps x 3 steps), were caught mid-swing. The offline sim stepped differently, so it could not reproduce the build; stepped like the tour (gear_sim `tour: 9`, PilotFrames 0.4/0.56/0.72) it matched the build frame for frame.
+- Fix: the hand-picked clip tour (`-sbClipHeroes`) plays each clip as the battle does: a settled idle (0.6 s), then `HeroModel.PlayAsGame` (Roll 0.1 s fade at 1.5x, hits 0.08 s, death 0.12 s held, strikes at Impact.SpeedOf, loops 0.25 s), shot in flight at each PilotFrames time; plus one real snap per hero (`clip-<id>-<side>-Snap-0..5`: a big hit cuts the strike at 0.45, death 0.3 into the flinch). Tear lines keep their frozen frames (a measure pass before the shots), so the gate numbers do not move. Offline: `gear_sim.playTour` does the same with HumanoidRig's crossfade (`tear_check.poseMix`).
+- Prevention: judge spring cloth only on frames reached the way the game reaches them; before chasing a fault seen in a tour, reproduce it in the offline sim stepped like that tour, and check it with springs off (Vorgrim's Roll-1 cape arc and Talvo's Roll-0 tail curl are there without springs: animation and weights, not physics; a tighter swing limit or stiffer tail made the curl stronger).
+- Cost: one play per side doubled the smoke tour for two heroes (1216 -> 2115 s of a 2400 s limit, build 48938510889: Talvo 351 s, Vorgrim 377 s); the tour now plays each clip once and shoots every side at each frame time, one frame apart. Run the brain test with the gates after any lesson edit (c480f94c numbered this lesson L292 and broke the sequential-id check).
+- Related: L344, L253, L008
+- Evidence: shared notes gear-physics/tour-stepping/ (vorgrim_roll3.jpg, tour_vs_cont.jpg); unity/Assets/Sigilbound/Client/ShotsMode.cs (clip tour, `play`), HeroModels.cs PlayAsGame, Tools~/models/gear_sim.mjs playTour
+
+## L346 - A cape fused over an image-to-3D body does not come free by selection and springs: picked edges tear, a picked hem flares
+- Status: open
+- Systems: character-td, rig-runtime, hero-models
+- Symptom: Vorgrim's cape balloons into an arc in the 1.5x dodge. Re-weighting it along the spine changed nothing (the lower cape was already on the pelvis), and a trim opened holes. The cape was split by geometry (the outermost back sheet plus its inside face, 5 cape chains x 4 bones on spine_03, a two-sided body patch under it): calm clips held, but two Fable full-coverage reviews FAILED it. The roll and the falls threw shards, the attack held the cape out like a board, and a one-sheet clean-up then cut the hem short, left strips behind and made the hem jut out at rest.
+- Cause: the generator fused cape, back and tail root into one shell. A picked edge that does not follow the cloth's real border leaves cloth on the body; the cloth then tears from it when the chains swing. A sheet whose rest shape flares out behind the legs is held in that flare by the springs.
+- Fix: (2026-12-13, route B, L347) the fused cape is not freed at all: it stays as a thin under-layer and a separate cape cut from an approved image hangs over it (models/cape_swap.mjs). Candidate on claude/gear-solver; reviewer still fails fast and lying frames (see L347).
+- Prevention: before chaining a fused cape, check that the selection follows the cloth's true border in a bone-coloured view at the worst frames, and that its rest shape hangs; if either fails, ask for a remodel with the cape as its own mesh (accessory_attach.py back:chain) instead of tuning springs.
+- Related: L018, L039, L040, L341
+- Evidence: shared notes gear-physics/vorgrim-cape-split/ (v1, v2 sheets), gear-physics/vorgrim-cape/
+
+## L347 - A new cape over a fused one: keep the old cloth, but fold it onto its join with the body
+- Status: open
+- Systems: character-td, rig-runtime, hero-models
+- Symptom: Vorgrim's separate cape (route B, after L346) showed, in turn: flat brown (UVs and normals written as 0), a board that swung from 20 cm behind its cloth and lay under the floor, a hard black patch mid-back in every idle (the old cape poking through), the old cape hanging below the new hem in a run, thin needles from the torn hem in rolls and falls, and the gates failing on LOD1 and texture size.
+- Cause: (1) gltf-transform setElement writes floats into normalized Int16/Uint16 accessors unscaled: 0.7 becomes 0. (2) physics_rig put the chain joints on the old cape; the new cloth hung far behind them. (3) The old cape kept its hip and thigh weights, so in pose it moved through the new cloth whatever its thickness (squashing to 5 % did not help). (4) Removing the old cape's lower part opens edges the tear check counts (holes 3473 > 2874). (5) Writing the new cape smooth-shaded dropped the hero under weld-hd.mjs's 90 % flat-soup test: no weld, LOD1 kept 79 %. (6) Thin torn points of an alpha outline become long needles when the sheet is seen edge-on.
+- Fix: models/cape_swap.mjs: encode normalized accessors by hand (x * 32767 etc.); move each chain joint onto the sheet and spread the joints evenly from the root to the hem (IBMs rewritten); fold the old cape onto its join with the body (COLLAPSE: each corner away from the join, off the tail, moves to its nearest join point with that body corner's weights; triangles become slivers, no edge opens, holes 2606 -> 2498); riding the new cape's chains (RIDE) hid it standing but stretched the join into long black needles in the roll, and fading the ride near the join made more needles; cape to the ankle (hem 0.12) so the old cloth never shows below it; the cape written as a flat soup like the hero; albedo/normal as PNG for compress-textures.py and AO at its shipped size. blenderforge/cape_sheet.py OPEN 5 cuts torn points thinner than 10 px. Springs: 2.2 / 0.55 / MaxAngle 24, Inertia 0.8 once the joints sat on the cloth; plain gravity (upright-only gravity from 0.98-1.08 m switched off in the roll's dive and lying down, so the cape stood out as a canopy and the slump's hem as a fringe; GravityLie/SpinCarry did no better than plain gravity). The cape top sits at 1.32 m: at 1.44 its edge showed as a black arc over the head when he leans forward (Sword_Idle front). The spin and dive flares (Sword_Attack f1 flag, Roll f0-f1 sail, Run f4-5 plank) were the swing limit holding the cape near its standing shape, not clip motion: at MaxAngle 14 gravity could not drape it over his back in the dive; MaxAngle 24 drapes it (30 swung the hem out after the roll into Snap; 8 was worse; inertia and LieGravity changed nothing). Prevention: when a cape stands off a horizontal body, loosen MaxAngle before adding gravity rules. The hem is cut with a 16 px opening (cape_sheet.py OPEN 16): at 5 px its torn points fanned out as a fringe of strips when the hem met the floor or legs (Hit_Kneel, Defeat_Slump, Run); a shorter hem did not help. The cape's UVs map by image pixel, not by the sheet's own extent: an opened sheet is ~11% smaller than the image's outline, and mapping its box onto the image squeezed the painting so pale background showed as slivers along the hem and sides.
+- Prevention: when a hero gets a new cloth over an old one, fold the old one onto its join with the body; never delete it (holes), only flatten it (it still moves with the hips) or blend it onto the new cloth's chains (the join stretches into needles). Put chain joints on the cloth they drive. Write new geometry in the hero's own shading (soup or not) and re-run weld-hd.mjs's flat test before the gates. Check normalized accessors after any write (a mesh that renders one flat colour). Review rolls and falls edge-on for needles before the reviewer does.
+- Related: L346, L039, L081, L085, L074, L007
+- Evidence: shared notes gear-physics/vorgrim-cape-split/README.md; scratch reviews v2-v4 (FAIL: black patch; under-layer below hem; needles in Roll f3, Defeat_Slump f4-5 fringe)
+
+
+## L348 - An offline tour that settles before every clip cannot judge a clip the game plays straight out of another
+- Status: solved
+- Systems: character-td, rig-runtime, tooling
+- Symptom: Vorgrim's cape passed the offline Roll at MaxAngle 24 (reviewer v9), but real build 49161958166 still showed it standing straight up off his back like a sail at roll-1 (frame 1084).
+- Cause: gear_sim's clip tour settles in the idle for 0.6 s before each clip. The build's gear shots (ShotsMode capes, gear: true) play run, then the strike through to its end, then the Roll straight out of it (fade 0.1, speed 1.5): the cape enters the dive still swinging from the strike. The game's timestep was not the cause: shots.log SBGEAR lines show 4 solver steps a frame at 11.8 fps (MaxSteps caps it, about 80% of real time) and no reset.
+- Fix: gear_sim playTour `gearRoll` plays the build's own order and shoots at the build's roll fractions (scratch wrapper vroll.mjs); on that sequence the sail showed offline too. Cape Drag 0.55 -> 0.8 keeps it on his back at roll-1 and bunched at roll-2; the other 16 clips were the same or better (fresh reviewer PASS).
+- Prevention: before tuning a fault seen only in the real build, replay the build's own clip order and shot times offline (ShotsMode's sequence, not the settled tour), and read the SBGEAR steps line to rule the timestep in or out. Damping, not a tighter limit, quiets a swing the previous clip left behind.
+- Related: L347, L345, L126, L250
+- Evidence: real build 49161958166 frames 1083-1089 and shots.log; scratchpad capegen/groll_now.png, gr_sweep.jpg, vt_base vs vt_d8, rev_d8/
+
+## L349 - Capes failed as capes for three solver reasons, not hero settings: bind-shape limit, free strands, tip-only collision
+- Status: solved
+- Systems: rig-runtime, character-td, hero-models
+- Symptom: across heroes and builds the same cape faults came back after every per-hero patch: sails at the start of the roll, fins between the legs face down (Leofric, Clemence, Stormbearer), walls beside a leg, strips and needles, cloth through the thighs.
+- Cause: (1) the spring pulls each joint to its bind direction relative to the spine and the swing limit is measured around it, so when the back pitches the cape is held standing (Roll: 53-100% of cape joints point up unsupported, 65-100% sit on the limit); (2) chains are simulated alone, so strands part 15-37 cm and swap sides (slump: 7-8 crossings = the fins); (3) only bone tips meet the capsules and bones are 25-30 cm, so legs pass between joints. Per-hero patches (upright-only gravity, tight limits, wide colliders) traded (3) for (1) and back.
+- Fix: opt-in SpringRig.Hang (rest directions less than 15 degrees below level turned down to that cone; standing poses bit-exact), Sheet (neighbour strands max 1.15x apart, no crossing, relax + re-collide), Segments (whole bone vs capsule). physics_rig chain_bones: at most 0.2 m per bone. Proof heroes: roll stand 0.53-1.00 -> 0, slump crossings 8 -> 0, Clemence Death01 seg 9.3 -> 1.7 cm. Report: docs/sigilbound/art/CAPE_SYSTEM.md.
+- Prevention: before tuning a cape value, run cape_measure.mjs and name which of the three it is; a fault that moves to another clip when tuned is a solver fault. New capes take Hang/Sheet/Segments and the cutting standard in CAPE_SYSTEM.md section 5. Full Sheet can pull a floor-length cape into the body face down (Clemence: 0.5).
+- Related: L018, L039, L250, L254, L255, L347, L348, L350
+- Evidence: CAPE_SYSTEM.md table; side-session notes cape-system/ (table.md, proof sheets, reviewer verdict); SpringTests 6k
+
+## L350 - The spring result depended on frame rate, and the preview stepped differently from the game
+- Status: solved
+- Systems: rig-runtime, tooling, character-td
+- Symptom: offline cloth looked different from the real build, and per-hero tuning on CI frames (about 12 fps) did not hold on phones; Talvo's tail "hook" in the roll only appears at high frame rates.
+- Cause: the solver runs up to 4 fixed 1/60 steps a frame but all on that frame's single pose, so the body teleports a whole frame on the first step: at 12-20 fps cape tips were 5-13 cm rms (up to 73 cm) from 60 fps. gear_sim called update once per step, so it never hit MaxSteps: at 12 fps it ran 5 steps where the game runs 4.
+- Fix: SpringSolver.Interpolate (on): step k of n sees anchors and colliders blended (k+1)/n from the last stepped frame; one step a frame is bit-identical. gear_sim mirrors it and calls applySprings once per frame with the frame time. Talvo's tail at 20 fps: 11.1 -> 2.5 cm rms from 60 fps.
+- Prevention: judge spring motion as a 60 fps phone sees it; a look that exists only at CI frame rates is an artefact. Keep the preview's update cadence identical to SpringBones.LateUpdate and keep the 6k parity fixture green.
+- Related: L042, L345, L348, L349
+- Evidence: scratch fpsdiff2.mjs results in CAPE_SYSTEM.md section 2; SpringTests 6k frame-blending check (15 vs 60 fps gap 5.8e-2 -> 1.1e-3)
+
+## L351 - The lying-gravity parity fixture recorded the cape, not the tail, so the tail check tested nothing
+- Status: open
+- Systems: rig-runtime, tooling
+- Symptom: SpringTests 6j passed "Vorgrim lies face down with the tail on the floor" while the tail was never in the fixture; fixing the generator made the check fail (highest joint 61 cm, limit 50).
+- Cause: spring_lie_fixture.mjs logged the first solver of each hero; for Vorgrim that is the cape (20 joints), not the LieGravity tail.
+- Fix: the generator logs only solvers with LieGravity > 0 (both heroes 6 joints). The 61 cm tail is an open tuning question for gear-physics; the limit was not moved.
+- Prevention: a fixture generator filters on the feature it tests and the test asserts the joint count it expects; a parity check that cannot fail is checked by breaking it once.
+- Related: L113, L343, L349
+- Evidence: spring_lie_gravity.json before (20 joints for vorgrim) and after (6); SpringTests 6j output
+
+## L352 - A fixed floor height failed a tail that only went down: lying checks are measured from the chain's own root
+- Status: decision
+- Systems: rig-runtime, character-td
+- Symptom: once the lie fixture recorded the right chain (L351), SpringTests 6j failed "Vorgrim lies face down with the tail on the floor": highest joint 61 cm against a 50 cm limit, while real build 49171000627 showed no tail over his back.
+- Cause: the limit was an absolute height. Vorgrim's pelvis sits high face down (armour, spiked back): his tail root is at 63 cm and the tail only goes down from it (63 61 54 37 21 9 11 cm). The check scored the hip, not the tail.
+- Fix: owner decision 2026-12-13 (via the lead): 6j is measured from each tail's own root for every hero - no joint more than 5 cm above the root, tip under 20 cm, and lying gravity lowers the highest joint by more than 20 cm against it off. SpringSolver.Head(i) exposes the root. Vorgrim -1 cm above root, Talvo 2 cm.
+- Prevention: a pose check for a chain measures from the chain's root (or the body under it), not from the floor; before calling a hero's chain faulty, print its root height. Changing a check's measure goes to the lead and owner, never round a failing gate (L001).
+- Related: L351, L349, L001
+- Evidence: SpringTests 6j output; side-session notes cape-system.md (tail root numbers)
+
+## L353 - A cape under a hero on his back took the floor rule joint by joint: strands on the floor lay flat, strands on a thigh stood up as fins
+- Status: open
+- Systems: rig-runtime, character-td
+- Symptom: real build 49176798256 (death-2, death-2-top): Leofric's blue strips and Clemence's white panel stand up between and over the legs while they lie on their backs; with springs off the cape is hidden under the body. Kaija and Ottavia show the same. Offline (gear_sim, 12 and 20 fps) the cape lies flat beside one leg instead, so the preview did not show the fin.
+- Cause: the floor rule (FloorBand) is decided per joint: a joint lies flat only if its head is within the band of the floor AND its rest points into it (or its parent is flat). Under a supine body the cape's rest runs level, so whether a strand goes flat depends on where the fall left it; strands that land on a thigh stay off the rule, collide with the leg and ride over it, and the step between them and their flat neighbours is the fin. The end state depends on the fall path, which differs between the game and the preview.
+- Fix: SpringRig.Under (opt-in; Leofric, Clemence, Stormbearer, Vorgrim, Kaija, Ottavia capes): while the chain roots face the floor under a low anchor (cos < -0.7, anchor under 0.35 m; leaves at -0.5 / 0.45 m) every joint takes the floor rule, so the whole cape runs along the floor under the legs whatever path it fell by. Fires only on the back (Death01), 2-3 updates mid-roll, never in slump, kneel, run or strike. No visible offline change (offline already lies flat): the proof is the real build.
+- Prevention: a rule that decides per joint where a sheet lies gives a different end state per fall path; for lying states decide once for the chain from the body's pose. When the real build shows a fault the preview cannot, prefer a fix that makes the end state path-independent over tuning the path.
+- Related: L349, L350, L043, L251
+- Evidence: real build 49176798256 frames 1086-1089, 1101-1104 (springs on/off); scratch und/ (before/after offline, no change); SpringTests 6k Under check and Kaija parity
