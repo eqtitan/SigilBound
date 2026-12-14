@@ -3253,3 +3253,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: a rule with a time in it (delays, holds, exits) must be checked at the game's timing: read the build's SBGEAR/SBCAPE log times (t=, steps=) against when the condition starts, not only the offline tour, which plays clips on its own clock.
 - Related: L318, L253
 - Evidence: real build 49204717333 gear-ysabeau-death-2 / -top (plank) vs -front (level); SBSHOTS SBGEAR log lines; Core/SpringSolver.cs Lying
+
+## L320 - A wing fin and a face-down sail were the clips' own poses, not the springs; check springs-off before tuning
+- Status: open
+- Systems: rig-runtime, hero-models, qa
+- Symptom: fresh review of Ysabeau's wings (L319): Sword_Attack frame 4 showed a crumpled fan (panels crossing) in the back view and one half-fan standing up as a fin in front; Defeat_Slump back frame 5 (face down) showed one half-fan standing up like a sail. Offline the floor grid also drew over the lying fan.
+- Cause: the crumple is the springs: at MaxAngle 20 a half-fan swings past its neighbour, and the wing chains have no arm colliders. The fin and the sail are the wings' animated rest: her wing roots are rigid on spine_03, so the attack's spine twist and the face-down slump carry the open fan up; the springs-off tour (NOSPRING=1) shows the same shapes. The grid is an offline artefact: gear_sim does not apply the game's ground clamp, so a lying body sinks about 58 cm below the grid (the fan's lowest point is 1 cm below the body's; in the game its joints sit 3.4 cm up, SBGEAR log).
+- Fix: open. MaxAngle 10 ended the crumple but a fresh review found the fan now in front of the raised sword arm in Ult_DashStrike back 4 (pommel through the panel); 13 still cut the forearm, 16 still crossed panels; MaxAngle stays 20. Next: give softwings chains upper/lower-arm capsules so the fan meets the arm instead of passing it. The fin and the sail are open too: they need a clip choice (a defeat or strike override, which the owner sees) or a wing-rest rework (roots that fold toward the spine when the back faces down), not spring tuning.
+- Prevention: a swing limit trades one fault for another when a collider is missing; check which body parts a chain can hit before tuning its angles. Before tuning springs for a fault, render the same frame with NOSPRING=1; if it looks the same, the fault is the pose or the clip. Measure lying heights against the body's lowest point offline, not against the grid.
+- Related: L319, L318, L253
+- Evidence: scratchpad tours T_lay7 / T_lay8 / T_nsall (gear-physics); real build 49204717333 SBGEAR node heights
