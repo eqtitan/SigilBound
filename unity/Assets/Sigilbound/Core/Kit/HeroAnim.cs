@@ -29,7 +29,7 @@ namespace Sigilbound.Core
         };
         // Per-hero clip overrides (character TD pilot 2026-11-28): where a hero's gown, robe or prop can't follow a shared
         // clip on every frame, that hero plays a gentler one. Run replaces the move clip (alias "Run"/"Run_Back").
-        public sealed class ClipOverride { public string Idle, Run; public string[] BigHit, Strike; }
+        public sealed class ClipOverride { public string Idle, Run; public string[] BigHit, Strike, Death; }
         public static readonly Dictionary<string, ClipOverride> HdOverrides = new Dictionary<string, ClipOverride>
         {
             // full gown: the jog's knees and the kneel's trailing leg cut through the skirt; a formal walk and a head hit stay inside it
@@ -55,6 +55,11 @@ namespace Sigilbound.Core
             ["hask"] = new ClipOverride { Strike = new[] { "Sword_Attack" } },
             // big scythe: the crouching idle laid its blade on the ground by her feet (in-house report build 190)
             ["nell"] = new ClipOverride { Idle = "Idle_Loop" },
+            // big rigid gear on the back (Mabon's hourglass, Merrit's kite shield; PR #234): Death01 lays them on their backs, so
+            // the item went under the floor (real build 49202801254) or, with the back_gear ground clamp alone, propped the whole
+            // body up to 50 cm on it. They fall forward onto the stomach instead (Defeat_Slump), the item staying on top.
+            ["mabon"] = new ClipOverride { Death = new[] { "Defeat_Slump", "Death01" } },
+            ["merrit"] = new ClipOverride { Death = new[] { "Defeat_Slump", "Death01" } },
         };
         public static IDictionary<string, string> HdAliasesFor(string heroId)
         {
@@ -112,6 +117,7 @@ namespace Sigilbound.Core
                 if (ov.Idle != null) { if (st.Ready == st.Idle) st.Ready = ov.Idle; st.Idle = ov.Idle; }
                 if (ov.BigHit != null) st.BigHit = ov.BigHit;
                 if (ov.Strike != null) st.Strike = ov.Strike;
+                if (ov.Death != null) st.Death = ov.Death;
             }
             return st;
         }

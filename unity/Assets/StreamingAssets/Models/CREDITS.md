@@ -61,6 +61,11 @@ that list on download (`godot/models/ubc/README.md`, with each folder's `License
 assembled, recoloured and painted for the game by `unity/Tools~/blenderforge`; textures are scaled down for phones.
 All high-detail heroes share the Universal Base Characters 65-joint skeleton.
 
+Kit held items and carried props (weapons, shields, the figurehead shield, the hourglass, lanterns, horns) are built in
+code by `unity/Tools~/blenderforge/kit_props.py` and `kit_acc.py` and painted by the game's own bakes; they are the
+project's own work. `prop_swap.py` swaps one into a shipped hero in place (2026-12-13: Kaija, Hendrick, Dunstan,
+Saoirse, Mabon, Merrit, Wren).
+
 ## Titan and creature clips (project-made)
 
 The Titan's 11 clips (Titan_Idle, Titan_Walk, Titan_Slam, Titan_Sweep, Titan_Leap, Titan_Land, Titan_Breath,

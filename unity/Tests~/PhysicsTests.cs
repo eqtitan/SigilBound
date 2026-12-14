@@ -162,6 +162,11 @@ static class PhysicsTests
         check(RigPhysics.FootLift(-0.05f) == 0.05f && RigPhysics.FootLift(0.1f) == 0f && RigPhysics.FootLift(-0.6f) == 0f, "foot plant: lifts a sunk sole, never lowers, ignores nonsense");
         check(RigProfiles.Legacy("maelis").GroundClamp && !RigProfiles.Legacy("ysolde").GroundClamp && RigProfiles.LegacyGroundClamp.All(id => GameData.Hero(id) != null),
               "physics: legacy-rig heroes on the ground clamp list (Maelis's back armour, L046/L065) get it, other legacy heroes don't, and every listed id is a hero");
+        check(RigProfiles.LegacyBackGear.All(kv => GameData.Hero(kv.Key) != null && RigProfiles.LegacyGroundClamp.Contains(kv.Key) && RigProfiles.Legacy(kv.Key).BackGear.HasValue
+                  && kv.Value.Bone == "spine_03" && kv.Value.AZ < -0.15f && kv.Value.BZ < -0.15f && kv.Value.R > 0.02f && kv.Value.BY > kv.Value.AY)
+              && RigProfiles.Legacy("mabon").BackGear.HasValue && RigProfiles.Legacy("merrit").BackGear.HasValue && !RigProfiles.Legacy("ysolde").BackGear.HasValue
+              && AnimStyle.Hd("mabon").Death[0] == "Defeat_Slump" && AnimStyle.Hd("merrit").Death[0] == "Defeat_Slump" && AnimStyle.Hd("ysolde").Death[0] == "Death01",
+              "physics: back-gear floor capsules (Mabon's hourglass, Merrit's back shield) sit behind spine_03 on clamped heroes, so lying on the back they rest on the item, not under the floor; in battle they fall forward (Defeat_Slump) instead");
 
         // 2. a hero without measured data keeps the library's fraction x bone length (compatible extension)
         {
