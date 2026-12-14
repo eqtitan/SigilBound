@@ -71,6 +71,13 @@ namespace Sigilbound.Core
             ["hask"] = new ClipOverride { Strike = new[] { "Sword_Attack" } },
             // big scythe: the crouching idle laid its blade on the ground by her feet (in-house report build 190)
             ["nell"] = new ClipOverride { Idle = "Idle_Loop" },
+            // big rigid gear on the back (Mabon's hourglass, Merrit's kite shield; PR #234): Death01 lays them on their backs, so
+            // the item went under the floor (real build 49202801254) or, with the back_gear ground clamp alone, propped the whole
+            // body up to 50 cm on it. They fall forward onto the stomach instead (Defeat_Slump), the item staying on top.
+            ["mabon"] = new ClipOverride { Death = new[] { "Defeat_Slump", "Death01" } },
+            // Merrit also: Idle_Talking_Loop raises his sword hand to the chest and the blade stands in front of his face for the
+            // whole clip (real build 49213728663); he fidgets with Idle_Loop only.
+            ["merrit"] = new ClipOverride { Death = new[] { "Defeat_Slump", "Death01" }, Fidget = new[] { "Idle_Loop" } },
         };
         public static IDictionary<string, string> HdAliasesFor(string heroId)
         {

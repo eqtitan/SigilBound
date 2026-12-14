@@ -23,6 +23,7 @@ namespace Sigilbound.Client
         bool _lying;   // RigProfile.ClampLying
         LegFloorRig _legs; public HeroModel Model;   // Core/Rig/LegFloor: Model says which clip plays (HeroModels sets it)
         Transform _hips; bool _clamp; float _pad; public float GroundLift { get; private set; }
+        Transform _gearA, _gearB; float _gearR;   // "back_gear" clamp collider for gear on Mount_Back_Gear (GearMounts; RigProfile.BackGear)
         Transform[] _soles; float[] _drops;   // foot plant: ankle and ball joints with their drop to the sole (RigProfile.FootDrop)
         public int ChainJoints { get { int n = 0; foreach (var c in _chains) n += c.Joints.Length; return n; } }
 
@@ -40,6 +41,14 @@ namespace Sigilbound.Client
                     var b = BodyShaper.Find(space, "ball_" + s); if (b != null && p.BallDrop > 0f) { ts.Add(b); ds.Add(p.BallDrop); }
                 }
                 if (ts.Count > 0) { _soles = ts.ToArray(); _drops = ds.ToArray(); }
+            }
+            if (p.GroundClamp && p.BackGear is BackGearFloor g)
+            {
+                var gb = BodyShaper.Find(space, g.Bone);
+                if (gb != null)
+                {
+                    _gearA = Point(space, gb, "back_gear_a", -g.AX, g.AY, g.AZ); _gearB = Point(space, gb, "back_gear_b", -g.BX, g.BY, g.BZ); _gearR = g.R;
+                }
             }
             _lying = p.ClampLying;
             if (LegFloor.On.Contains(p.Id)) _legs = LegFloorRig.Build(space);
@@ -148,6 +157,8 @@ namespace Sigilbound.Client
                 float bottom = Mathf.Min(a, b) - Bodies[i].R; lowest = Mathf.Min(lowest, bottom);
                 if (RigPhysics.ClampsTrunk(Bodies[i].Name)) trunk = Mathf.Min(trunk, bottom);
             }
+            if (_gearA != null && _gearB != null)
+                lowest = Mathf.Min(lowest, Mathf.Min(_space.InverseTransformPoint(_gearA.position).y, _space.InverseTransformPoint(_gearB.position).y) - _gearR);
             GroundLift = _lying ? RigPhysics.LyingLift(lowest, trunk) : RigPhysics.GroundLift(lowest - _pad);
             if (_soles != null)
             {
@@ -156,6 +167,14 @@ namespace Sigilbound.Client
                 GroundLift = Mathf.Max(GroundLift, RigPhysics.FootLift(sole));
             }
             if (GroundLift > 0f) _hips.position += _space.TransformVector(new Vector3(0f, GroundLift, 0f));
+        }
+
+        // a marker on bone at an offset in model metres (x already mirrored to the game's axes); the holder is unscaled here
+        static Transform Point(Transform space, Transform bone, string name, float x, float y, float z)
+        {
+            var t = new GameObject(name).transform; t.SetParent(bone, false);
+            t.position = bone.position + space.TransformVector(new Vector3(x, y, z));
+            return t;
         }
 
         static SVec V(Vector3 v) => new SVec(v.x, v.y, v.z);
