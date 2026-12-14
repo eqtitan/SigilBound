@@ -338,7 +338,7 @@ export function buildRig(h, id, opts = {}) {
       else { parent.push(joints.length - 1); anchor.push(-1); }
       joints.push(t); lpos.push(n.translation || [0, 0, 0]); lrot.push(n.rotation || [0, 0, 0, 1]); axis.push(h.j.nodes[bones[s + 1]].translation || [0, 0, 0]);
     }
-    const rig = { ...rigOf(id, kind) }; if (opts.inertia !== undefined) rig.Inertia = opts.inertia; if (opts.rig) Object.assign(rig, opts.rig);
+    const rig = { ...rigOf(id, kind) }; if (opts.inertia !== undefined) rig.Inertia = opts.inertia; if (opts.rig) Object.assign(rig, opts.rig); if (opts.rigByKind?.[kind]) Object.assign(rig, opts.rigByKind[kind]);   // per chain kind (cape, tail...)
     if (process.env.SB_RIG_SET) for (const kv of process.env.SB_RIG_SET.split(',')) { const [k, v] = kv.split('='); rig[k] = +v; }   // try settings: SB_RIG_SET=Gravity=1.2,CalfR=0.16
     const mask = rig.Mask ? rig.Mask : MASK[kind];
     const caps = bodies.filter((b) => b.g & mask).map((b) => ({ ...b, R: b.g === G.Thighs && rig.ThighR > 0 ? rig.ThighR : b.g === G.Calves && rig.CalfR > 0 ? rig.CalfR : b.r + rig.Inflate }));
