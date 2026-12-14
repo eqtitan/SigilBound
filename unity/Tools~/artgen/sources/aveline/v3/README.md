@@ -57,3 +57,13 @@ the game and the bakes need is committed here.
   Sword_Attack, Hit_Kneel and Death01. Also wing chains (wings are rigid on spine_03; the old `aveline:softwings` SpringRigs entry is for
   the old model) and hair chains (Defeat_Slump bows the head into the shoulder locks).
 - Open: the face morphs are shallow (Blink 7 vertices, the 17k mesh is coarse round the eyes and lips).
+
+## Next pass (lead, 2026-12-14): after PR #223 reaches main, with the gown
+Her owner sheet waits until the whole hero has no known faults. Real build 49208615352 (f14bbb8a) passed the hoop and hem fix,
+but two faults remain:
+- Death01, back camera (clip-aveline-back-Death01-5): the hoop, now lying, tilts through her legs and gown. The sb_64 axis bone
+  meets nothing (Mask 1024), so the ring takes no account of her legs.
+- Her legs show through the gown in Jog, Sword_Attack, Hit_Kneel and Death01: the gown's 8x3 skirt chains need the leg
+  colliders from PR #223.
+Do both in one pass on this branch once #223 is in main, then a real build and her owner sheet.
+
