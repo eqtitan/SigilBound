@@ -70,10 +70,21 @@ namespace Sigilbound.Core
         // hero's rest mesh; the hips are also lifted so the lower sole sits on the floor instead of under it (0 = off)
         public float FootDrop, BallDrop;
         public float GroundPad;                             // metres the clamp keeps the trunk colliders above the floor (a body wider than them)
+        public BackGearFloor? BackGear;                     // with GroundClamp: a big rigid item on the back also stays above the floor
         public readonly List<ChainSpec> Chains = new List<ChainSpec>();
         public readonly List<RigidSpec> Rigid = new List<RigidSpec>();
         public readonly List<MoveOffset> MoveOffsets = new List<MoveOffset>();   // per-clip muscle adjustments (HumanoidRig's posture job)
         public List<ColliderSpec> Colliders => RigPhysics.BodySet(Skeleton);
+    }
+
+    // A floor capsule for a big rigid item worn on the back (RigProfile.BackGear): two points on Bone (offsets in glTF model
+    // axes at the bind pose, x mirrored in the game) and a radius. The ground clamp (Client/BodyPhysics.Clamp) keeps its
+    // bottom on or above the floor, as it does for the trunk colliders, so a hero lying on the back rests on the item.
+    public readonly struct BackGearFloor
+    {
+        public readonly string Bone; public readonly float AX, AY, AZ, BX, BY, BZ, R;
+        public BackGearFloor(string bone, float ax, float ay, float az, float bx, float by, float bz, float r)
+        { Bone = bone; AX = ax; AY = ay; AZ = az; BX = bx; BY = by; BZ = bz; R = r; }
     }
 
     public static class RigProfiles
@@ -211,6 +222,7 @@ namespace Sigilbound.Core
             if (t != null) { p.Girth = t.Girth; p.GroundClamp = t.GroundClamp; p.ClampLying = t.ClampLying; }
             if (LegacyGroundClamp.Contains(id)) p.GroundClamp = true;
             if (LegacyFootPlant.TryGetValue(id, out var fp)) { p.GroundClamp = true; p.FootDrop = fp.Foot; p.BallDrop = fp.Ball; }
+            if (LegacyBackGear.TryGetValue(id, out var bg)) { p.GroundClamp = true; p.BackGear = bg; }
             if (LegacyGroundPad.TryGetValue(id, out var pad)) p.GroundPad = pad;
             return p;
         }
@@ -241,11 +253,22 @@ namespace Sigilbound.Core
         // Death01 from frame 2 on (tear measure sunk 91-94); Defeat_Slump lay on the floor.
         // juno (regenerated from her card, 2026-12-05): offline sunk 43 in her lying clips with the built skirt (L301: added with the model).
         // stormbearer (regenerated from his card, 2026-12-05): offline sunk 63 in his lying clips (added with the model).
-        public static readonly HashSet<string> LegacyGroundClamp = new HashSet<string> { "maelis", "obrecht", "benedict", "marrow", "saskia", "lazlo", "aveline", "aurex", "wystan", "crusk", "odo", "kaelith", "aelira", "seraphine", "holt", "juno", "stormbearer" };
+        // mabon, merrit (PR #234, 2026-12-14): big rigid items on the back (Mabon's hourglass, Merrit's kite shield), made by
+        // kit_acc and bound to spine_03, the Mount_Back_Gear bone (GearMounts). Lying on the back in Death01 the trunk clamp
+        // alone left them under the floor (real build 49202801254), so a floor capsule along the item's back face joins the clamp.
+        public static readonly HashSet<string> LegacyGroundClamp = new HashSet<string> { "maelis", "obrecht", "benedict", "marrow", "saskia", "lazlo", "aveline", "aurex", "wystan", "crusk", "odo", "kaelith", "aelira", "seraphine", "holt", "juno", "stormbearer", "mabon", "merrit" };
         // How far above the floor the clamp holds the lowest trunk, head or arm collider when a body is much wider than its colliders.
         // Odo's belly lay 16 cm under the floor in Defeat_Slump even with the clamp (offline,
         // the clamp emulated; real build 48842626843). Only a lying body gets near: standing, the lowest of them is a hand ~0.6 m up.
         public static readonly Dictionary<string, float> LegacyGroundPad = new Dictionary<string, float> { ["odo"] = 0.14f };
+        // Back-gear floor capsules, measured on the shipped GLBs (the back-most 2 cm of each item, per 10 cm of height): offsets
+        // from spine_03 in glTF model axes at the bind pose (metres, +Y up, -Z back, +X the hero's left; the game mirrors x as
+        // glTFast does, like GearMounts), radius to the item's back face.
+        public static readonly Dictionary<string, BackGearFloor> LegacyBackGear = new Dictionary<string, BackGearFloor>
+        {
+            ["mabon"] = new BackGearFloor("spine_03", -0.05f, -0.31f, -0.505f, -0.05f, 0.45f, -0.505f, 0.065f),    // hourglass, 0.95-1.81 m, back face -0.56
+            ["merrit"] = new BackGearFloor("spine_03", 0.03f, -0.36f, -0.244f, 0.03f, 0.09f, -0.244f, 0.055f),    // kite shield, 0.87-1.52 m, back face -0.29
+        };
 
         // Clip sets the editor bakes: set name -> source file under unity/Tools~/models (the reference rigs' clips).
         public static readonly (string Set, string Source, string Prefix)[] ClipSources =

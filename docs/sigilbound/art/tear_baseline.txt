@@ -170,7 +170,11 @@ lucan area=548 loose=0 still=0 sunk=14 float=0 holes=9487
 lumen area=724 loose=0 still=0 sunk=17 float=16 holes=5199
 lune area=10435 loose=0 still=0 sunk=98 float=127 holes=3552
 lyra area=1071 loose=0 still=0 sunk=18 float=0 holes=5146
-mabon area=413 loose=0 still=0 sunk=17 float=0 holes=3653
+# mabon 2026-12-14 (PR #234, back hourglass): still 508 accepted after looking (real build 49193536282 OVER still 508>0; tear_check --prepared
+# reproduces it). Not the prop: the 508 are his old chest-front piece (spine_02/spine_01 0.48 each) moving 2.00 cm in Jog_Fwd_Loop f5, at the
+# 2 cm limit, in main's model too. The hourglass (2474 verts rigid on spine_03) lifts that frame's median body move 29.6 -> 30.9 cm over the
+# 30 cm gate, so the old piece is counted. Frames f0-f5 front+side, main vs new, looked at by a fresh reviewer: moves with the torso, no lag/gap.
+mabon area=413 loose=0 still=508 sunk=17 float=0 holes=3653
 maelis area=1896 loose=0 still=0 sunk=54 float=111 holes=1391
 malachar area=663 loose=0 still=0 sunk=14 float=128 holes=5697
 marisol area=120 loose=0 still=0 sunk=17 float=0 holes=4207

@@ -3641,3 +3641,33 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: a patch tool that makes a two-sided sheet must give the back faces their own vertices. Run zero-normals.mjs on any hero model you write; the model-pack check catches the rest.
 - Related: L081
 - Evidence: unity/Tools~/models/zero-normals.mjs; ModelPackTests "no prepared hero has vertices whose rebuilt normal is zero"
+
+## L358 - Kit item keyword rules: the first matching rule wins, so a rule added for one hero silently changes another
+- Status: solved
+- Systems: hero-models, tooling
+- Symptom: the placeholder audit found seven kit heroes holding the wrong item although their designs named the right one: Wren's crook lost to the lantern rule, Dunstan's "horn" became head horns plus a stock sword, Merrit's back shield fell through to a sack, Hendrick's "ship's figurehead" shield came out a stock round shield.
+- Cause: kit_props.classify / offhand / shield_type and kit_acc.route are ordered keyword lists where the first hit wins, and nothing checked the whole roster after a rule changed. One more trap: the shield text was split into clauses at every apostrophe (`re.split(r"[,;]|\band\b|'", ...)`), so "ship's figurehead" became "ship" + "s figurehead" and no rule matched.
+- Fix: kit_rules_check.py runs every rule on all 119 kit heroes without Blender (bpy stubbed; the routing is pure text) and compares with kit_items_expected.json; CI runs `--check`. The clause split keeps apostrophes inside words (`(?<!\w)'|'(?!\w)`). Pair items ("X and Y") give the second item to the off hand.
+- Prevention: after any change to kit_props / kit_acc rules or to a kit hero's design text, run `python kit_rules_check.py`, read every changed row, then `--write` and commit the table with the rule. A row that changes for a hero you did not mean to touch is the bug.
+- Related: L091, L129, L359
+- Evidence: unity/Tools~/blenderforge/kit_rules_check.py; commit af83a3e6; placeholder_audit.md (laptop-review worktree)
+
+## L359 - GEAR_AUDIT.md's Build column tells kit heroes from image-to-3D ones: fix a kit hero's item in the kit rules, an i3d hero's in its mesh
+- Status: decision
+- Systems: hero-models, art-pipeline
+- Symptom: the audit list mixed both kinds; the fix for a wrong held item is different for each (a kit item comes from keyword rules and code-built props, an i3d item is part of the generated mesh).
+- Cause: nothing in the hero's GLB says which pipeline made it.
+- Fix: read the Build column of docs/sigilbound/art/GEAR_AUDIT.md first ("kit" = blenderforge ubc.py from the design text; otherwise image-to-3D). For a shipped kit hero, do not rebuild with ubc.py (it wipes every later patch: face rig, maps, remodels); patch the item in place with prop_swap.py (L360).
+- Prevention: before touching a hero's item, look up the Build column and pick the tool from it.
+- Related: L091, L358, L360
+- Evidence: docs/sigilbound/art/GEAR_AUDIT.md; kit_rules_check.py reads the kit rows from it
+
+## L360 - Swapping a kit prop in place: per-island UV packing into the fragmented atlas, and bake albedo with metallic at 0
+- Status: solved
+- Systems: hero-models, build-pipeline, character-td
+- Symptom: (1) the shipped kit atlases have no free square bigger than 20-150 px (34-50% covered), so a new prop packed as one block came out at about 140 px/m; (2) brass baked olive and ice steel grey: the albedo of every metal part came out far darker than its material colour; (3) Mabon's patched model went over his tear line on open boundary length.
+- Cause: (1) the atlas is many small UV islands with gaps between them; (2) Cycles' DIFFUSE bake scales colour by (1 - metallic) (base 0.66/0.40/0.07 baked 0.82/0.66/0.29 at metal 0, 0.28/0.22/0.08 at 0.9); (3) lathed and swept prop pieces have open ends, and tear_check counts open boundary cm.
+- Fix: prop_swap.py places each UV island on its own into free texels (integral-image search, 3 px padding, per-island shrink 1/.8/.64/.5, density lowered x0.9 until all fit), bakes albedo with metallic temporarily 0 (the mat map carries the metal), welds coincident vertices and fills open ends before unwrapping, and appends the prop in bind space in the GLB's exact layout. prop_tex.mjs copies only the masked prop texels into the shipped maps.
+- Prevention: for any baked kit prop, set metallic 0 for the colour bake; check tear_check against the hero's line after a mesh patch; re-run bake-maps --force --normal keep after it.
+- Related: L116, L093, L282, L359
+- Evidence: unity/Tools~/blenderforge/prop_swap.py, unity/Tools~/models/prop_tex.mjs (this PR)
