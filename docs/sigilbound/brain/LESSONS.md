@@ -2983,3 +2983,33 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: after merging main into a branch, run the FULL suite (not a quick subset; L210 is the same trap for lesson ids), and read each FAIL as possibly main's new rule meeting the branch's code. When resolving a union-merged runner block, extend the surviving runner with the other side's suites instead of keeping both. Lower a ratchet to the new count when strings move into the table; never raise it. The BrainTests check keys a runner by its name plus its `args[1]` sub-command, so `ftue fit` and `ftue` are different runners (a name-only key failed on main's four `ftue` sub-commands).
 - Related: L179, L210, L013
 - Evidence: #143 merge b9777bd + 0b2ddc1, #149 merges 5da388b + 564e0f4 (runs 47591599515, 47591840636); the same merge as resolved in #156 (5edcfe93); unity/Tests~/BrainTests.cs "every quick runner name"
+
+## L294 - The "boss-layout race" was a boss standing on the size line: idle phase and a one-way camera pull-back decided each run
+- Status: open
+- Systems: ci, ui, qa
+- Symptom: layout-tours failed at random (6 of 120 runs, 2026-12-11..13) with `SBLAYOUT boss / boss-heal / boss-heal-staged ... minHero=18% ... BROKEN pulled=0.60-0.84m` at 2000x923. Re-runs passed. It read as a timing race around the boss shot.
+- Cause: not a race in the tour. Warlord Hask (the Sigil Forge boss) idles at 18.0-19% (measure / BossWidth) against the 18% landscape rule. The camera's pull-back only grows within a wave: each swing that reaches the edge adds 0.12 m, which costs about half a point. So whether a shot passed came down to the idle phase at the shot and how many swings came before it. The "18%" in a BROKEN line is the rounded value of 17.5-17.99%. That is the same fault Thrain had (L292).
+- Fix: Hask stands 1.12x as a boss (BattleLayout.BossLift), so he is near 20% at the deepest pull seen. The rule, the tour and the measure are unchanged. LayoutStandardTests checks the lift.
+- Prevention: when a size or edge gate flakes, read the measured value against its limit before calling it a race. A value that sits on the line flakes by itself. Give it room in the game, never by moving the line or picking a kinder frame. Remember the pull-back is a ratchet within a wave: later shots in a wave are smaller.
+- Related: L290, L292, L231
+- Evidence: layout-tours logs of runs 48845873129, 48904204386, 48920385018, 49143386622, 49169389760; PR #235 (claude/build-team-a94198); Core/BattleLayout.cs BossLift
+
+## L295 - GitHub's artifact upload waited 5-10 minutes to call a stall, then hung the step for an hour
+- Status: open
+- Systems: ci
+- Symptom: run 49157996787 linux-preview went red twice in a row with "Upload progress stalled.": first on the smoke shots at about 64 MB, then on the Linux build hand-over at 167 of 183 MB. On the second, the failed step sat for 73 minutes, and the tour jobs waited 70 minutes for a build that never came.
+- Cause: upload-artifact v4 (@actions/artifact) checks progress once per ACTIONS_ARTIFACT_UPLOAD_TIMEOUT_MS (default 300000), so a stall shows after 5-10 minutes. The rejected upload is not torn down at once. No upload step had a time limit or a retry. A retry under the same name can hit the half-made artifact.
+- Fix: ACTIONS_ARTIFACT_UPLOAD_TIMEOUT_MS=120000 for the whole run, timeout-minutes on every upload step (CiWorkflowTests counts them), a second try under a `-retry` name (three tries for the Linux build hand-over), and downloads that take either name (`pattern: name*`, `merge-multiple: true`). Shot and log uploads that fail twice give a warning, not a red run.
+- Prevention: every artifact a later job needs gets a retry under a new name, and its consumers download by pattern. Every upload step gets a time limit. Never give the same name to a retry.
+- Related: L005, L221, L234
+- Evidence: run 49157996787 (linux-preview attempts 1 and 2); upload-artifact ea165f8d dist/upload/index.js getUploadChunkTimeout; PR #235
+
+## L296 - The longest job of every proof was 13 display shapes run one after another
+- Status: open
+- Systems: ci
+- Symptom: proofs took 38-68 minutes (52 proof runs, 2026-12-11..13). display-matrix took 28-57 minutes in every one, more than everything else. The motion half came next at about 27 minutes. The Linux build itself took about 3 minutes with the Library cache.
+- Cause: the matrix step loops over 13 shapes (2-5 minutes each, depending on runner speed) on one runner. The motion half runs eleven passes in one player.
+- Fix: four display-matrix-part jobs (about 3 shapes each) and two motion-tour-part jobs (-sbMotionPart=1|2; each pass logs SBPASS <pass> took N s). display-matrix and motion-tour merge the parts' shots into the old artifact names (upload-artifact/merge) and keep their outputs, so publish-android, proof-core (exact job names), task=proof, full_tour and clip_heroes are unchanged.
+- Prevention: before tuning steps, measure job medians across many runs (jobs API, every attempt) and find the critical path. Split long serial loops across runners, because public-repo runners are free. When splitting a gated job, keep a job with the old name and outputs, because tools match job names exactly (proof-core PROOF_JOBS) and matrix jobs get "(1)" names.
+- Related: L221, L235, L234
+- Evidence: per-run job table and per-shape times (runs 49176798256, 49180545033, 49182233405); PR #235
