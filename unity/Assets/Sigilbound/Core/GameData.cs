@@ -7,7 +7,10 @@ using System.Linq;
 
 namespace Sigilbound.Core
 {
-    public enum Element { Flame, Gale, Tide, Light, Shadow }
+    // Sin (owner 2026-12-13, docs/sigilbound/art/DEADLY_SINS.md section 1a): the Deadly Sins' own element, appended so saved
+    // numbers keep their meaning. It is outside GameData.Elements (the five that chapters, the Titan, Trials and the element
+    // filters rotate through), so adding it moves no stage, Titan day or dungeon.
+    public enum Element { Flame, Gale, Tide, Light, Shadow, Sin }
     // Mythical (owner decision 2026-12-02, docs/sigilbound/design/MYTHICAL.md) sorts after Legendary, so every ">= Legendary"
     // and ">= Epic" check includes it. It is earned in the Ember Orchard (Core/Orchard.cs), never summoned (GameData.Summonable).
     public enum Rarity { Common, Rare, Epic, Legendary, Mythical }
@@ -78,10 +81,16 @@ namespace Sigilbound.Core
 
     public static class GameData
     {
-        public static readonly Element[] Elements = (Element[])Enum.GetValues(typeof(Element));
+        // The five shared elements (rotations, filters, the element chart). Sin is not among them (see Element).
+        public static readonly Element[] Elements = { Element.Flame, Element.Gale, Element.Tide, Element.Light, Element.Shadow };
+        public static readonly Element[] AllElements = (Element[])Enum.GetValues(typeof(Element));
 
         public static double ElementMultiplier(Element att, Element def)
         {
+            // Sin preys on Light; Flame purges Sin (one strength and one weakness, like each triangle element).
+            if (att == Element.Sin || def == Element.Sin)
+                return att == Element.Sin && def == Element.Light || att == Element.Flame && def == Element.Sin ? 1.3
+                     : att == Element.Light && def == Element.Sin || att == Element.Sin && def == Element.Flame ? 0.8 : 1;
             if (Strong(att) == def) return 1.3;
             if (Strong(def) == att) return 0.8;
             return 1;
@@ -89,8 +98,11 @@ namespace Sigilbound.Core
         public static Element Strong(Element e) => e switch
         {
             Element.Flame => Element.Gale, Element.Gale => Element.Tide, Element.Tide => Element.Flame,
-            Element.Light => Element.Shadow, _ => Element.Light,
+            Element.Light => Element.Shadow, Element.Shadow => Element.Light, _ => Element.Light,   // Sin: Light (WeakTo: Flame)
         };
+
+        // The element that deals extra damage to this one (Strong is one-way per element; Flame beats both Gale and Sin).
+        public static Element WeakTo(Element e) => e == Element.Sin ? Element.Flame : AllElements.First(x => x != Element.Sin && Strong(x) == e);
 
         public static int NaturalStars(Rarity r) => (int)r + 1;
         public static double RarityMult(Rarity r) => r switch { Rarity.Common => 1.0, Rarity.Rare => 1.15, Rarity.Epic => 1.32, Rarity.Legendary => 1.5, _ => 1.7 };

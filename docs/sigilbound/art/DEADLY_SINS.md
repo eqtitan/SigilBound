@@ -18,6 +18,43 @@ heroes the player recruits, not villains; their lore line is what the sin cost t
 | 1 | Envy | Envy, the Covetous Crown | data and brief ready; model waits on spend and three owner sheets |
 | 2-7 | Pride, Greed, Wrath, Lust, Gluttony, Sloth | not designed | the owner sends each package; order and rarity are the owner's |
 
+## 1a. The Sin element (owner 2026-12-13: a new element shared by all seven Sins)
+
+| | Rule | Why |
+|---|---|---|
+| Strong against | **Light**: Sin deals x1.3 to Light, Light deals x0.8 to Sin | sin corrupts virtue |
+| Weak against | **Flame**: Flame deals x1.3 to Sin, Sin deals x0.8 to Flame | fire purges |
+| Neutral | Gale, Tide, Shadow and Sin itself | |
+
+One strength and one weakness, the shape of a triangle element: averaged over the other five elements a Sin hero deals and takes
+exactly what a Gale hero does (1.02 / 1.02; SinsTests checks it). Outside the Sins it gives Flame a second prey and Light a second
+threat, felt only against a Sin.
+
+**Code** (`Core/GameData.cs`): `Element.Sin` is appended to the enum (value 5), so saved numbers keep their meaning.
+`GameData.Elements` stays the five shared elements, so chapter elements, the Titan's day, Trials and the element filters rotate
+exactly as before; `AllElements` includes Sin. `ElementMultiplier` holds the two Sin rules; `WeakTo(e)` names an element's
+counter (Sin: Flame).
+
+**Colour and glyph.** Sin colour **raspberry `#c8357a`** (her emerald stays her own sin colour; every Sin has its own sin colour on
+the model, the element colour is the frame and badge). Colour-blind palettes: near-white `#eeffff` (red-green) and blue-violet
+`#6644ee` (blue-yellow), picked by `-- sinhex` so the six element colours stay at least 20 apart (CIEDE2000) under each palette's
+vision types and read on the dark panel (`Accessibility.SinHex`). **Glyph: a cracked crown** (three spikes, a crack down the
+middle), drawn like the other element icons; until it is drawn `Icons.cs` falls back to the Shadow icon, which no player can see
+while no Sin has shipped. The glyph is part of the ship checklist (section 5).
+
+**Summons.** A Sin is a Legendary and, once its model ships, joins the normal Legendary pool at the normal rate (no separate
+banner unless the owner wants one: LiveOps can feature a Sin like any Legendary). Until then the Sins live in `Sins.Unreleased`,
+outside `GameData.Heroes`: not summonable, not in the Codex, saves or enemy pools. A sixth "Sin" chip in the element filter and the Release
+panel is added at ship (section 5); today both list only the five.
+
+**Battles.** The multiplier above, nothing else. Campaign chapters, Titan days and Trials never take the Sin element (it is not in
+`Elements`); a Sin enemy appears only where a mode adds one on purpose (a future Sins event). The element chart (Help, prep screen)
+gains a Sin row when the first Sin ships; the break hint (`BreakerOf`) already finds Flame for a Sin enemy.
+
+**Balance.** Envy is measured against the classic Legendary attackers at one element for all (the RosterTests yardstick), so the
+element does not move her 53%. `-- campaign 60` and `-- roles` read only shipped heroes, so the new element leaves them unchanged:
+run after the change, Act I mid 98.9/99.2%, Act II 87.8/94.5%; roles Attack 49.2, Defense 49.8, HP 47.2, Support 53.9 (spread 6.7).
+
 ## 2. Shared visual language (every Sin)
 
 So seven different heroes read as one set at phone size:
@@ -48,12 +85,12 @@ the floor-length cape with holes, long black wavy hair over the shoulders.
 | Surface | Albedo | Metal | Rough | Note |
 |---|---|---|---|---|
 | Porcelain mask | `#E4E2DC`, dark emerald cracks and a tear streak | 0 | 0.65-0.78 | matte; dark AO in the cracks |
-| Armour | concept: dark gunmetal steel with antique gold filigree `#9B804E`; bible: oxidised bronze `#4E4335` (Q3) | 0.85-0.95 | 0.35-0.55 | rougher in engravings; verdigris hints |
+| Armour | concept: dark gunmetal steel with antique gold filigree `#9B804E`; bible: oxidised bronze `#4E4335` (owner: the concept) | 0.85-0.95 | 0.35-0.55 | rougher in engravings; verdigris hints |
 | Emerald crystal | `#1D8A56` to core `#7BF0B0` | 0 | 0.08-0.18 | the only emissive: blade edge, mirror swirl, crown and chest gems, the left eye |
 | Leather | `#4B3527` | 0 | 0.75-0.92 | belts, pouch, grip |
 | Cloth | `#213A32` deep forest emerald | 0 | 0.75-0.92 | alpha-cut ragged hem and holes on cape and tabard |
 
-Game element: **Gale** (its UI colour `#3fb57a` is her emerald). Q1 asks Gale or Shadow.
+Game element: **Sin** (section 1a; owner 2026-12-13). Her emerald is her own sin colour on the model; the element colour is raspberry.
 
 ### Parts
 - **Crown**: tall, five spikes with a fleur at the front, green gem insets; part of the base mesh (rigid on the head).
@@ -63,12 +100,12 @@ Game element: **Gale** (its UI colour `#3fb57a` is her emerald). Q1 asks Gale or
 - **Mirror halo** on `Mount_Back_Gear`: gothic gold ring with four spiked cross-arms, thorn vines, jagged pale-emerald glass shards
   round the inner rim. Rigid, a slow spin about its own axis (one turn in 40 s) and the shards ticking in the flourish. It is set
   **behind the cape**: the standard back-gear offset (z -0.14) would put the cape through its bracket, so its socket offset is
-  pushed back (z about -0.28) and the cape gets one sphere collider at the bracket. Size in game: Q5.
+  pushed back (z about -0.28) and the cape gets one sphere collider at the bracket. In battle 1.6x shoulder width, full size on the hero page; fades out for the ultimate (owner, Q5 and Q9).
 - **Scythe** in the **right hand** (`hand_r`, closed fist): straight dark shaft with a leather grip, a bronze serpent coiled at the
   collar, a faceted emerald crescent blade in gold filigree, a pommel spike. 1.9 m tip to pommel in the concept; in game scaled so the
   blade clears the floor at idle (prop rules L132).
 - **Hand mirror** in the **left hand** (`hand_l`): oval, bronze and gold filigree frame, emerald inlays, swirling dark-emerald glass.
-  In the two-handed ultimate it hooks to the belt (`Mount_Belt`) for frames 1-38 (Q2).
+  In the two-handed ultimate it hooks to the belt (`Mount_Belt`) for frames 1-38 (owner, Q2).
 - **Tattered emerald cape**: built as a sheet (`cape_sheet.py`) on `Mount_Cape_Clasp_Center`, per `CAPE_STANDARD.md` (spring
   chains, not Unity Cloth: the package's Cloth settings and `CapePhysicsController` are mapped onto our springs below). Floor
   length (about 1.3 m clasp to hem), so `ceil(1.3/0.2)` = 7 bones per strand x 5 strands = 35 joints (limit 36), **a slit
@@ -112,8 +149,9 @@ hit-stop band (a per-clip gap and stop).
 ### Portrait card
 Truth source: the owner's concept art. A free crop (head to belt, 3:4, 384x512) is drafted outside the repo
 (side-session notes `deadly-sins/portrait_envy_draft.jpg`); it ships as `Assets/Resources/Portraits/portrait_envy.jpg` with the
-model. Needs: the halo arc behind the head kept, the eye-light and crack readable at 96 px, the element (Gale) frame. No new image
-generation. The repo is public, so the owner's unreleased art lands there only with the model and the owner's OK (Q6).
+model. Needs: the halo arc behind the head kept, the eye-light and crack readable at 96 px, the element (Sin, raspberry) frame. No new image
+generation. The repo is public: the concept, the turnaround and the crop are committed only when she ships (owner, Q6). Until
+then they are referenced by local path: `laptop_review/envy/` in the laptop-review worktree and the side-session notes folder.
 
 ## 4. Model plan (ready to run when spend is approved)
 
@@ -159,29 +197,21 @@ the Play decision). The package's "15-30k base + 2-5k per prop" would reach 45k;
   (workflow_dispatch + smoke), then the owner's before/after sheet.
 
 ## 5. Status and next steps
-1. Owner answers (section 6), through the lead.
+1. Owner answers: done except Q8 (section 6).
 2. Spend approved: M1, gate, M2-M4; log every call in the REBUILD_QUEUE ledger.
 3. M5-M7 free; real build; reviewer; owner GO; then the row moves into `GameData.Heroes` (append), with Looks, ROSTER.md, HeroUlts,
-   HeroActions, portrait, credits (`CREDITS.md`, L007), and the full sims.
+   HeroActions, portrait, credits (`CREDITS.md`, L007), the Sin glyph, the Sin chip in the element filter and chart, the Sin cast and ultimate sounds (`cast_sin`, `sfx_ult_sin.ogg`: SoundTests and SfxLoudnessTests require them once a Sin is in Heroes), and the full sims. Element code at ship (review 2026-12-13; none of it is visible while no Sin has shipped):
+   `Ui.ElementHint` built from `ElementMultiplier` over `AllElements` (today Sin would read "weak to" with nothing after it, and
+   Flame/Light would not mention Sin); the element mask in `Core/Roster.cs` widened from `0b11111` to `0b111111`; the callers that
+   read `Strong` directly (`PrepScreens` chart, `Screens` counters, `TrialsScreens`) taught the Sin rules; a Sin case in
+   `Client/SkillFx.cs` and a Sin motif in `HeroSignatures` (both fall back to Shadow now).
 
-## 6. Open questions for the owner
-- **Q1 Element**: Gale (green, matches her emerald; only one other Gale attacking Legendary) or Shadow (the sin theme; four
-  Shadow attacking Legendaries already)? Default: Gale.
-- **Q2 Hand mirror in the two-handed ultimate**: the attack sheet swings the scythe two-handed with no mirror. Hook it to the belt
-  for the move (default), or let it vanish into the halo?
-- **Q3 Armour colour**: the concept is dark gunmetal steel with gold; the bible and the attack sheet say oxidised bronze. Default: the
-  concept (portraits are truth).
-- **Q4 Attack timing**: the sheet's frames (45 at 30 fps = 1.50 s) and its seconds (0.15/0.35/0.55 = 1.05 s) disagree. Default:
-  the frames. If 1.05 s is wanted, the whole move is played at 1.43x.
-- **Q5 Halo size in battle**: the concept halo is about 2.5x her shoulder width. Full size reads well on the hero page but crowds the
-  battle line. Default: 1.6x shoulder width in battle, full size on the hero page and summon reveal.
-- **Q6 Public repo**: the repo is public. May the concept, turnaround and portrait crop be committed now (art review), or only when
-  she ships (default)?
-- **Q7 Name**: "Envy, the Covetous Crown" (cards show "Envy"). Keep or rename?
-- **Q8 Series order and rarity** for the other six Sins.
-- **Q9 Halo in the ultimate**: the halo is in neither the turnaround nor the attack sheet, and the overhead swing would pass through
-  it. Default: it fades out for the ultimate and back in on recovery.
-- **Q10 Attack-sheet look**: the attack sheet draws both eyes normal, brighter bronze armour and a green hood or scarf. Default: the
-  concept wins (one glowing eye, no hood).
-- **Q11 Cape cut**: the concept hangs the cape off her left shoulder, the turnaround is a full symmetric back cape. Default: the
-  turnaround's symmetric cape (it suits the clasp standard); say if the one-shoulder drape is wanted.
+## 6. Owner answers (2026-12-13, through the lead)
+- **Q1 Element**: a new Sin element shared by all seven (section 1a).
+- **Q2-Q5, Q9-Q11**: the defaults, the concept wins. The hand mirror hooks to the belt in the ultimate; the armour is the concept's
+  dark gunmetal steel with gold; the frames are the timing (45 at 30 fps = 1.50 s); the halo is 1.6x shoulder width in battle and
+  full size on the hero page and reveal, and fades out for the ultimate; one glowing eye, no hood; the turnaround's symmetric cape.
+- **Q6**: art is committed only when she ships; reference it by local path until then.
+- **Q7**: the name stays "Envy, the Covetous Crown".
+- **Q8 (open)**: the order and rarity of the other six Sins.
+- Spend: still on hold ("Wait"). The three sheets are still to come.

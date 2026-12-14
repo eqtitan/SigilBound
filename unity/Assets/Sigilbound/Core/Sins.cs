@@ -11,12 +11,12 @@ namespace Sigilbound.Core
 {
     public static class Sins
     {
-        // Envy, the Covetous Crown: a masked knight-queen who takes what others have. Gale (the emerald element, #3fb57a;
-        // open owner question Q1: Gale or Shadow). Attack role, scythe in the right hand, hand mirror in the left.
+        // Envy, the Covetous Crown: a masked knight-queen who takes what others have. Element Sin (owner 2026-12-13: the
+        // series' own element; her emerald is her sin colour, the element's is raspberry). Attack role, scythe in the right hand, hand mirror in the left.
         // Her theme in numbers: she strips buffs and keeps the strength for herself; her ultimate reaps the whole line twice.
         public static readonly HeroDef Envy = new HeroDef
         {
-            Id = "envy", Name = "Envy, the Covetous Crown", Rarity = Rarity.Legendary, Element = Element.Gale, Role = Role.Attack,
+            Id = "envy", Name = "Envy, the Covetous Crown", Rarity = Rarity.Legendary, Element = Element.Sin, Role = Role.Attack,
             Skills = new[]
             {
                 // Basic: a short reaping cut; a chance to tear one buff away.

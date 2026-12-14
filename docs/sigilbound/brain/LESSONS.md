@@ -3025,3 +3025,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: data for an unshipped hero lives outside Heroes with its own balance check; it moves in (append, never reorder) with its model, Looks, ROSTER.md, ult and action rows, and then campaign/roles are run again.
 - Related: L006, L020, L168
 - Evidence: unity/Assets/Sigilbound/Core/Sins.cs; unity/Tests~/SinsTests.cs; unity/Tests~/fixtures/balance-paths.txt
+
+## L298 - A new enum value reaches every array indexed by it and every test that loops over the enum
+- Status: solved
+- Systems: tests, balance, ui, audio
+- Symptom: adding Element.Sin (owner 2026-12-13) would have shifted the chapter, Titan-day and Trials rotations (all `Elements[i % Elements.Length]` over Enum.GetValues), overrun Accessibility.ElementHex (indexed by (int)element, 5 entries), and failed SoundTests, SfxLoudnessTests and TitanCameraTests, which loop over Enum.GetNames(Element) and wanted cast_sin, sfx_ult_sin.ogg and a Titan seam colour for an element no battle can hold yet.
+- Cause: "all values of the enum" was used to mean "the elements in play", and arrays were indexed by the enum's number.
+- Fix: Element.Sin appended (saved numbers unchanged); GameData.Elements is now the explicit five that rotate, AllElements has all six; the Sin colours live in Accessibility.SinHex beside ElementHex; the sound tests loop over the five plus any element a shipped hero has, so the Sin sounds become required the day a Sin ships.
+- Prevention: before adding an enum value, grep for Enum.GetValues/GetNames of it, `[(int)x]` indexes and `% X.Length` rotations; keep a named list of the values in play apart from the enum, and write tests over that list, not the enum.
+- Related: L297
+- Evidence: unity/Assets/Sigilbound/Core/GameData.cs (Element, Elements, AllElements, ElementMultiplier, WeakTo); unity/Assets/Sigilbound/Core/Accessibility.cs (SinHex); unity/Tests~/SinsTests.cs; unity/Tests~/SoundTests.cs; unity/Tests~/SfxLoudnessTests.cs; unity/Tests~/TitanCameraTests.cs

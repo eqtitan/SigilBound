@@ -119,7 +119,10 @@ namespace Sigilbound.Core
         public static readonly string[] BuffFrameHex = { "#f2c45c", "#cfe8ff", "#f2c45c" };
         public static string BuffFrame(int mode) => BuffFrameHex[Math.Max(0, Math.Min(BuffFrameHex.Length - 1, mode))];
         static int M(int mode) => Math.Max(0, Math.Min(ElementHex.Length - 1, mode));
-        public static string ElementColour(int mode, Element e) => ElementHex[M(mode)][(int)e];
+        // The Sin element (DEADLY_SINS.md 1a) by mode, kept apart from ElementHex so the five shared colours stay exactly as
+        // they are: a deep raspberry, near-white in the red-green mode (lightness carries it), blue-violet in the blue-yellow one.
+        public static readonly string[] SinHex = { "#c8357a", "#eeffff", "#6644ee" };   // modes 1-2 picked by Tests~ `-- sinhex`
+        public static string ElementColour(int mode, Element e) => e == Element.Sin ? SinHex[M(mode)] : ElementHex[M(mode)][(int)e];
         public static string RarityColour(int mode, Rarity r) => RarityHex[M(mode)][(int)r];
         public static string GearColour(int mode, int rarity) => GearHex[M(mode)][Math.Max(1, Math.Min(5, rarity)) - 1];
     }
