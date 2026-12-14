@@ -43,7 +43,7 @@ const MASK = {
   ears: G.Head, banner: G.Torso | G.Hips,
   sash: G.Hips | G.Thighs | G.Ground, pouch: G.Hips | G.Thighs | G.Ground, chain: G.Hips | G.Thighs | G.Ground,
 };
-const BASE = { Stiffness: 1.5, Drag: 0.45, Gravity: 0, JointRadius: 0.03, MaxAngle: 0, ThighR: 0, CalfR: 0, FootR: 0, HipR: 0, Inflate: 0, Mask: 0, FloorBand: 0, Inertia: 0, LieHeight: 0, GravityFrom: 0, GravityFull: 0, SpinCarry: 0, GravityLie: 0, FloorGrip: 0, LieGravity: 0, Hang: 0, Sheet: 0, Segments: 0, Under: 0, StiffnessTip: 0, DragTip: 0, TailR: 0 };
+const BASE = { Stiffness: 1.5, Drag: 0.45, Gravity: 0, JointRadius: 0.03, MaxAngle: 0, ThighR: 0, CalfR: 0, FootR: 0, HipR: 0, Inflate: 0, Mask: 0, FloorBand: 0, Inertia: 0, LieHeight: 0, GravityFrom: 0, GravityFull: 0, SpinCarry: 0, GravityLie: 0, FloorGrip: 0, LieGravity: 0, Hang: 0, Sheet: 0, Segments: 0, Under: 0, StiffnessTip: 0, DragTip: 0, TailR: 0, MaxPull: 0 };
 function parseRig(body) { const r = { ...BASE }; for (const m of body.matchAll(/(\w+)\s*=\s*(-?[\d.]+)f?/g)) r[m[1]] = +m[2]; return r; }
 function readDefaults() {
   const src = fs.readFileSync(path.join(ASSETS, "Core", "Rig", "RigChains.cs"), "utf8"), out = {};
@@ -120,9 +120,11 @@ export class Solver {
   }
   // Carry (GEAR_PHYSICS.md 5): the holder moved by `d` (holder space, metres) since the last update; the simulated tails keep
   // their world place (scaled by rig.Inertia), so a run-in trails the cloth back and a knockback flicks it forward.
-  carry(r, t) {   // Core/SpringSolver.Carry: a world-still point moves p -> r p + t in holder space
+  carry(r, t, dt = 0) {   // Core/SpringSolver.Carry: a world-still point moves p -> r p + t in holder space
     const s = this.rig.Inertia || 0; if (s <= 0 || !this.started) return;
     if (len(t) > 0.5 || Math.abs(r[3]) < Math.cos(60 * Math.PI / 360)) return;   // CarryLimit
+    const tl = len(t), cap = Math.fround((this.rig.MaxPull || 0) * dt);   // SpringRig.MaxPull: carried travel capped at MaxPull m/s
+    if (cap > 0 && tl > cap) t = mul(t, Math.fround(cap / tl));
     for (let i = 0; i < this.cur.length; i++) if (this.cur[i]) {
       this.cur[i] = add(this.cur[i], mul(sub(add(qrot(r, this.cur[i]), t), this.cur[i]), s));
       this.prev[i] = add(this.prev[i], mul(sub(add(qrot(r, this.prev[i]), t), this.prev[i]), s));
@@ -372,7 +374,7 @@ function applySprings(h, world, rig, carry, kinematic, stats, dt = STEP) {
     const aRot = g.anchors.map((a) => m2q(world[a])), aPos = g.anchors.map((a) => mpos(world[a]));
     const caps = g.caps.map((c) => ({ A: mpos(world[c.a]), B: c.b >= 0 ? mpos(world[c.b]) : mpos(world[c.a]), R: c.R }));
     if (g.ground) caps.push({ A: [0, -GROUND_R, 0], B: [0, -GROUND_R, 0], R: GROUND_R });
-    if (carry) g.solver.carry(carry.r, carry.t);
+    if (carry) g.solver.carry(carry.r, carry.t, dt);
     g.solver.update(dt, aRot, aPos, caps, kinematic);
     // write back: chain joints in order, then everything below them
     const set = new Set(g.joints);

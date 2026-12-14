@@ -145,10 +145,12 @@ namespace Sigilbound.Core
         public const float CarryMaxMove = 0.5f, CarryMaxTurnDeg = 60f;
         public static bool CarryLimit(SQuat r, SVec t) =>
             t.Length <= CarryMaxMove && Math.Abs(r.W) >= (float)Math.Cos(CarryMaxTurnDeg * Math.PI / 360.0);
-        public void Carry(SQuat r, SVec t)
+        public void Carry(SQuat r, SVec t, float dt = 0f)
         {
             float s = Rig.Inertia;
             if (s <= 0f || !_started || !CarryLimit(r, t)) return;
+            float tl = t.Length, cap = Rig.MaxPull * dt;   // SpringRig.MaxPull: the travel carried is capped at MaxPull m/s
+            if (cap > 0f && tl > cap) t = t * (cap / tl);
             for (int i = 0; i < _cur.Length; i++)
             {
                 _cur[i] = _cur[i] + (r.Rotate(_cur[i]) + t - _cur[i]) * s;

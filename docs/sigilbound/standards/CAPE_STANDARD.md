@@ -113,6 +113,20 @@ a measured reason in a comment. MaxAngle stays at the kind default.
 | Fast-turn guard: rest pose 5-10 deg back from the spine | section 3 rest shape (7-25 deg) + SpinCarry for heroes who spin in a strike | Same; more lean only where the body needs it. |
 | Stiffness, drag, gravity, wind exposed per cape; silk / wool / leather presets | SpringRigs per hero + presets above | Same, without wind. |
 
+### 4b. The owner's Godot cape package (2026-12-13): what we adopted
+
+The package is Godot (SpringBoneSimulator3D plus a controller script). These are the same ideas in our SpringRigs.
+
+| Package item | Unity / Sigilbound equivalent | Status |
+|---|---|---|
+| Horizontal blend 15-25% between adjacent chains | `cape_sheet.py` weights: each point is shared linearly between its two nearest strands (up to 50/50 midway) and its two nearest bones | adopted (more blend than the package's floor; with 7 strands on a narrow cape it still split into strips, so narrow capes take 5) |
+| `max_horizontal_pull` 1.4-1.8 ("sticks straight out like a board during dashes") | `SpringRig.MaxPull` (m/s): the most holder travel that `SpringSolver.Carry` passes into the cloth; turns are carried in full | adopted: in C#, the preview and SpringTests 6d2. Cape value 3 m/s, so a 12 m/s run-in trails like a 3 m/s run. Off on shipped capes until the owner's GO |
+| End / tip bone on each chain | the last node of each strand (`sb_2k_N`) is a tip, not a skin joint; the hem is simulated up to it | already so |
+| Teleport reset | `SpringSolver.CarryLimit` (over 0.5 m or 60 degrees in a frame is not carried) and `ResetDt` (a long frame restarts the chain) | already so |
+| Hem flutter and gusts (in battle, flutter only) | none yet: a speed-scaled sine on the lower bones would be a new SpringRig field | not adopted; next if a review asks for hem ripple |
+| Material presets (gradient top -> hem) | per-hero SpringRigs, 5-bone values = 2x the package's stiffness (our pull per bone scales 1/L), same drag and gravity: **silk** 0.9 -> 0.24, D 0.30, G 0.75, MaxPull 4; **linen** 1.3 -> 0.44, D 0.42, G 1.0, MaxPull 3 (Clemence); **heavy wool** 1.56 -> 0.7, D 0.55, G 1.25, MaxPull 2.5 (Leofric); **leather** 1.7 -> 1.0, D 0.62, G 1.4, MaxPull 2; **tattered** 1.0 -> 0.2, D 0.25, G 0.85, MaxPull 4 | proposals; the mockup uses 1.4 -> 0.5, D 0.4 -> 0.55, G 1, MaxPull 3 for both |
+| Tuning order: rubber-banding -> drag before stiffness; back clipping -> upper radius and the chest / hip capsules | the same: `Drag`/`DragTip` first; `JointRadius`, `Inflate` and `HipR` for the back | adopted as the tuning order |
+
 ## 5. Colliders and the floor
 
 - Mask: Torso, Hips, Thighs, Calves, Extra, Ground (ChainKinds.Mask).

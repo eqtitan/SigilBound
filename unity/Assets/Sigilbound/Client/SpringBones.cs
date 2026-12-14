@@ -209,7 +209,7 @@ namespace Sigilbound.Client
                 for (int i = 0; i < g.ExtraR.Length; i++)
                     g.Caps[n++] = new SCapsule { A = V(_space.InverseTransformPoint(g.Extra[i, 0].position)), B = V(_space.InverseTransformPoint(g.Extra[i, 1].position)), R = g.ExtraR[i] };
                 if (g.Ground) g.Caps[n++] = ChainKinds.Ground();
-                if (carry && !Kinematic) g.Solver.Carry(cr, ct);
+                if (carry && !Kinematic) g.Solver.Carry(cr, ct, Time.deltaTime);
                 StepsRun += g.Solver.Update(Time.deltaTime, g.ARot, g.APos, g.Caps, n, Kinematic);
                 for (int i = 0; i < g.Joints.Length; i++) g.Joints[i].localRotation = U(Frozen ? g.Solver.Rest(i) : g.Solver.Local[i]);
             }

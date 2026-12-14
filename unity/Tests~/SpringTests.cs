@@ -212,6 +212,21 @@ static class SpringTests
             check(swung > 1e-4f && held < 1e-6f, $"spring: LieHeight without a floor band holds the animated rest while the hero lies (swing standing {swung:E1}, lying {held:E1})");
         }
 
+        // 6d2. MaxPull (owner's Godot cape package, max_horizontal_pull): a 12 m/s run-in carried with MaxPull 3 trails exactly as a
+        //      3 m/s one, and less than uncapped, so a fast dash no longer streams the cape out flat
+        {
+            SpringSolver Run(float pull, float speed)
+            {
+                var rig = new SpringRig { Stiffness = 1.4f, Drag = 0.4f, Gravity = 1f, JointRadius = 0.03f, Inertia = 0.8f, MaxPull = pull };
+                var s = Rig(5, rig); var ar = new[] { SQuat.Identity }; var ap = new[] { new SVec(0, 1.3f, 0) }; var none = new SCapsule[0];
+                for (int f = 0; f < 90; f++) { s.Carry(SQuat.Identity, new SVec(0, 0, -speed / 60f), 1 / 60f); s.Update(1 / 60f, ar, ap, none, 0, false); }
+                return s;
+            }
+            float Trail(SpringSolver s) => -s.Tail(s.Joints - 1).Z;
+            float fast = Trail(Run(0f, 12f)), capped = Trail(Run(3f, 12f)), slow = Trail(Run(0f, 3f));
+            check(capped < fast - 0.05f && Math.Abs(capped - slow) < 1e-5f, $"spring: MaxPull caps the run carried into the cloth (hem trail at 12 m/s {fast * 100:0} cm, capped at 3 m/s {capped * 100:0} cm, a 3 m/s run {slow * 100:0} cm)");
+        }
+
         // 6e. upright-only gravity (SpringRig.GravityFrom / GravityFull, stiff capes): gravity pulls the chain down while its root
         //     stands high, none when it is low (kneel, lunge, slump, lying), eased in between; 0 = gravity always, as before
         {
