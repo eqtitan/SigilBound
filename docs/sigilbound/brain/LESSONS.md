@@ -3579,3 +3579,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: compare clip-check frames only between runs that shot them in the same job (check the artifact name: sigilbound-unity-smoke vs sigilbound-unity-motion). For a "before" of a hero, dispatch the same task the candidate used. Never report a pixel move across jobs as a model change.
 - Related: L004, L282
 - Evidence: runs 49175101826 (proof, smoke), 49199041035 and 49211868012 (build-apk, motion); PR #236
+
+## L352 - Shipping one hero's cape meant porting a whole unshipped solver, and its frame blending would have changed every hero
+- Status: solved
+- Systems: character-td, build-pipeline
+- Symptom: Leofric's spring sheet cape had owner GO, but claude/cape-system was 1,190 commits off main. Merging main into it gave 18 conflicts, mostly in other teams' files. It also carried eight other heroes' unapproved spring settings.
+- Cause: the cape system was built on a long-lived branch. The new SpringSolver features (Hang, Sheet, Segments, Under, GravityLie, StiffnessTip, MaxPull, ...) and the gear_sim mirror never reached main. Its frame blending (SpringSolver.Interpolate) was on for every chain, not only the opted-in capes. That would have changed every hero's cloth and hair below 60 fps, unreviewed; the old parity fixture caught it (gap 4.1e-4).
+- Fix: branch claude/leofric-cape from main. It ports only the solver, SpringBones, GearMounts, gear_sim and tear_check's poseMix, plus Leofric's GLB, albedo and SpringRigs entry. Every other hero keeps main's settings. Blending is gated to cape-system rigs (SpringSolver.Blends; gear_sim `blends`), so every other chain steps exactly as before. Same cape_legs numbers as on cape-system (14 / 1.5 cm).
+- Prevention: a solver change ships with its first approved hero, not on a long-lived branch. A global behaviour change in a shared solver needs an opt-in or its own review. When a branch is far from main, port the owner-approved piece onto a fresh branch from main instead of merging main in.
+- Related: L319, L320, L014
+- Evidence: claude/leofric-cape; unity/Assets/Sigilbound/Core/SpringSolver.cs Blends
