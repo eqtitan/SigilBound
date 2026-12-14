@@ -940,6 +940,7 @@ jobs:
   # Since build-team (2026-12-13) the 13 shapes run as four parts on four runners (the one job took 28 to 57 minutes, the
   # longest job of every proof); display-matrix below merges their shots into sigilbound-unity-matrix and holds the publish.
   display-matrix-part:
+    name: display-matrix-part ${{ matrix.part }}
     needs: [checks, secrets, android]
     if: ${{ !cancelled() && needs.secrets.outputs.can_build == 'true' && github.event_name != 'pull_request' && needs.checks.result == 'success' }}
     runs-on: ubuntu-latest
@@ -1227,6 +1228,7 @@ jobs:
   # (at the artifact's top, where clip-* frames always were), maps, LOD, faces, low tier. motion-tour below merges them
   # into sigilbound-unity-motion and holds the publish.
   motion-tour-part:
+    name: motion-tour-part ${{ matrix.part }}
     needs: [checks, secrets, android]
     if: ${{ !cancelled() && needs.secrets.outputs.can_build == 'true' && github.event_name != 'pull_request' && needs.checks.result == 'success' && !(github.event_name == 'workflow_dispatch' && inputs.task == 'proof' && !inputs.full_tour && !inputs.scenes) }}
     runs-on: ubuntu-latest
