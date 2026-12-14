@@ -1,7 +1,8 @@
 // TEST BRANCH ONLY (claude/cape-cloth-test, never merge; owner 2026-12-13 "Test Unity Cloth on one hero"): the cape sheet on
 // Unity Cloth instead of the spring chains, adapted from the owner's CapeMaterialPreset + CapePhysicsController (Heavy Wool).
 // - the sheet's outer face is copied into its own skinned mesh with a Cloth component (two-sided by a reversed copy of its
-//   triangles); the spring sheet is hidden by scaling its chain roots to zero (the collar strip stays, on spine_03)
+//   triangles), skinned to spine_03 only; the spring sheet is hidden by scaling its chain roots to zero (the collar strip
+//   stays, on spine_03)
 // - the collar strip (100% on the Cape_Clasp bone, spine_03) has max distance 0: pinned, rigid at the clasp
 // - body capsules: the hero's BodyPhysics colliders (physics standard)
 // - motion from the unit's own movement (position delta, smoothed); no world wind; drag capped at maxHorizontalPull; lift;
@@ -69,7 +70,12 @@ namespace Sigilbound.Client
                 }
             }
             int nTri = nt.Count; for (int t = 0; t < nTri; t += 3) { nt.Add(nt[t]); nt.Add(nt[t + 2]); nt.Add(nt[t + 1]); }   // the back side
-            var cm = new Mesh { name = "ClothCape" }; cm.SetVertices(nv); cm.SetNormals(nn); cm.SetUVs(0, nuv); cm.boneWeights = nbw.ToArray(); cm.bindposes = mesh.bindposes; cm.SetTriangles(nt, 0); cm.RecalculateBounds();
+            // the cloth copy is skinned to the clasp's bone only (spine_03): the spring chains it came from are scaled to nothing
+            // below to hide the spring sheet, and skinning the cloth to them collapsed its anchors (build 49214728705: the cape
+            // vanished into a white glare and its vertices ran at 155 m/s)
+            int anchor = System.Array.FindIndex(bones, b => b != null && b.name == "spine_03"); if (anchor < 0) return false;
+            var clothBw = nbw.Select(_ => new BoneWeight { boneIndex0 = anchor, weight0 = 1f }).ToArray();
+            var cm = new Mesh { name = "ClothCape" }; cm.SetVertices(nv); cm.SetNormals(nn); cm.SetUVs(0, nuv); cm.boneWeights = clothBw; cm.bindposes = mesh.bindposes; cm.SetTriangles(nt, 0); cm.RecalculateBounds();
             var go = new GameObject("ClothCape"); go.transform.SetParent(smr.transform.parent, false);
             go.transform.localPosition = smr.transform.localPosition; go.transform.localRotation = smr.transform.localRotation; go.transform.localScale = smr.transform.localScale;
             var r2 = go.AddComponent<SkinnedMeshRenderer>(); r2.bones = bones; r2.rootBone = smr.rootBone; r2.sharedMaterials = new[] { smr.sharedMaterials[0] }; r2.sharedMesh = cm; r2.updateWhenOffscreen = true;
