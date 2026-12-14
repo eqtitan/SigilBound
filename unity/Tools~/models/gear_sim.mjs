@@ -288,8 +288,14 @@ export class Solver {
       const hL = R.LieHeight + (this.layOn ? 0.15 : 0);   // LayExit (Core/SpringSolver.cs)
       const low = this.under || this.parent.some((p, j) => p < 0 && add(aPos[this.anchor[j]], qrot(aRot[this.anchor[j]], this.lpos[j]))[1] < hL);
       this.lowT = low ? (this.lowT || 0) + dt : 0; layNow = low && (kinematic || this.under && this.lying || this.layOn || this.lowT >= 0.25 - 1e-4); this.layOn = layNow; this.layNow = layNow;
-      const fr = this.parent.findIndex(p => p < 0), back = this.backA && fr >= 0 ? -qrot(aRot[this.anchor[fr]], this.backA)[1] : 0;   // TiltFrom/TiltTo (L362)
-      this.tiltT = this.lying && this.backA ? Math.max(this.tiltT || 0, Math.min(1, Math.max(0, (back - 0.3) / 0.25))) : 0;
+      const fr = this.parent.findIndex(p => p < 0);
+      if (!this.lying && fr >= 0) {   // the tip is measured from her last pose before the clip (Core/SpringSolver: _backT, L362)
+        let b0 = [0, 0, 0]; for (let i = 0; i < this.parent.length; i++) if (this.parent[i] < 0) b0 = add(b0, this.lpos[i]);
+        const up = qrot(qinv(aRot[this.anchor[fr]]), [0, 1, 0]), h = sub(b0, mul(up, b0[0] * up[0] + b0[1] * up[1] + b0[2] * up[2]));
+        if (len(h) > 1e-4) this.backT = mul(h, 1 / len(h));
+      }
+      const back = this.backT && fr >= 0 ? -qrot(aRot[this.anchor[fr]], this.backT)[1] : 0;   // TiltFrom/TiltTo (L362)
+      this.tiltT = this.lying && this.backT ? Math.max(this.tiltT || 0, Math.min(1, Math.max(0, (back - 0.3) / 0.25))) : 0;
       this.foldT = this.lying && this.backA && (layNow || this.foldT > 0) ? (kinematic ? 0.3 : Math.min(0.3, (this.foldT || 0) + dt)) : 0;
     }
     for (let i = 0; i < this.parent.length; i++) {

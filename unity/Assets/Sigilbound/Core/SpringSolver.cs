@@ -394,8 +394,12 @@ namespace Sigilbound.Core
                 int fr = 0; while (fr < _parent.Length && _parent[fr] >= 0) fr++;
                 // ...and as she tips onto her back while falling (latched: it never reopens): the fan closes with the fall itself, so the
                 // game's slower fall (L359) cannot catch it half open
-                float back = _haveBack && fr < _parent.Length ? -anchorRot[_anchor[fr]].Rotate(_backA).Y : 0f;
-                _tiltT = Lying && _haveBack ? Math.Max(_tiltT, Math.Min(1f, Math.Max(0f, (back - TiltFrom) / (TiltTo - TiltFrom)))) : 0f;
+                // ...measured from her last pose before the clip (re-read every update until Lying): the back read once from the first pose
+                // is the BIND pose in the game, where her upper spine sits 31 deg off the clips' stance, so a stand read +0.52 and the mid-fall
+                // tip never reached TiltFrom (confirm build 49362880907, L362); the lying test (Under) keeps the first reading
+                if (!Lying && fr < _parent.Length) { var bt = Level(anchorRot[_anchor[fr]]); if (bt.Length > 1e-4f) { _backT = bt.Normalized; _haveBackT = true; } }
+                float back = _haveBackT && fr < _parent.Length ? -anchorRot[_anchor[fr]].Rotate(_backT).Y : 0f; _bk = back;
+                _tiltT = Lying && _haveBackT ? Math.Max(_tiltT, Math.Min(1f, Math.Max(0f, (back - TiltFrom) / (TiltTo - TiltFrom)))) : 0f;
                 _foldT = Lying && _haveBack && (layNow || _foldT > 0f) ? (kinematic ? FoldTime : Math.Min(FoldTime, _foldT + dt)) : 0f;
             }
             for (int i = 0; i < _parent.Length; i++)
@@ -659,7 +663,7 @@ namespace Sigilbound.Core
         public bool Lying;
         float _uc, _uay; SVec _backA; bool _haveBack;
         // the lay state for the gallery's SBGEAR line (L361: the game laid her fan 0.15 s late and the log could not say why)
-        public string LayState => _layN == null ? "" : $"ly{(Lying ? 1 : 0)}u{(_under ? 1 : 0)}l{(_layOn ? 1 : 0)}t{_lowT:0.00}c{_uc:0.00}y{_uay:0.00}";
+        public string LayState => _layN == null ? "" : $"ly{(Lying ? 1 : 0)}u{(_under ? 1 : 0)}l{(_layOn ? 1 : 0)}t{_lowT:0.00}c{_uc:0.00}y{_uay:0.00}k{_tiltT:0.00}b{_bk:0.00}f{FoldAmount():0.00}";
         public const float LayExit = 0.15f;
         bool _layOn;
         // ...and only once the hero has stayed low LayDelay seconds: a roll passes through the floor band upside down for a frame or two
@@ -716,7 +720,13 @@ namespace Sigilbound.Core
             float t = FoldAmount();
             return Nlerp(restR, fold, t);
         }
-        float _foldT, _tiltT; bool _layNow; SVec[] _foldN;
+        float _foldT, _tiltT, _bk; bool _layNow, _haveBackT; SVec[] _foldN; SVec _backT;
+        // the roots' offset (anchor space) made level in this pose: the hero's back
+        SVec Level(SQuat ar)
+        {
+            var b0 = new SVec(0, 0, 0); for (int i = 0; i < _parent.Length; i++) if (_parent[i] < 0) b0 = b0 + _lpos[i];
+            var up = ar.Inverse.Rotate(new SVec(0, 1, 0)); return b0 - up * SVec.Dot(b0, up);
+        }
         float FoldAmount() { float a = _foldT / FoldTime, b = _tiltT; a = a * a * (3f - 2f * a); b = b * b * (3f - 2f * b); return Math.Max(a, b); }
         SVec _upA;
 
