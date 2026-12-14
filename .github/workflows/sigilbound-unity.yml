@@ -983,7 +983,7 @@ jobs:
         run: |
           API="repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
           for i in $(seq 1 210); do
-            ID=$(gh api "$API/artifacts?per_page=100" --jq '[.artifacts[] | select((.name | startswith("sigilbound-linux-preview")) and .expired == false)] | sort_by(.created_at) | last | .id // empty' 2>/dev/null || true)
+            ID=$(gh api "$API/artifacts?per_page=100" --jq '[.artifacts[] | select((.name | startswith("sigilbound-linux-preview")) and .expired == false and .size_in_bytes > 0)] | sort_by(.created_at) | last | .id // empty' 2>/dev/null || true)
             if [ -n "$ID" ]; then echo "Linux build found (artifact $ID) after $(( (i - 1) * 20 )) s"; exit 0; fi
             ST=$(gh api "$API/jobs?per_page=100&filter=latest" --jq '.jobs[] | select(.name == "linux-preview") | .status' 2>/dev/null | head -n 1 || true)
             if [ "$ST" = completed ]; then echo "::error::linux-preview ended without a Linux build; no display matrix"; exit 1; fi
@@ -996,6 +996,21 @@ jobs:
           # sigilbound-linux-preview, or -retry / -retry2 after a stalled hand-over (same zip)
           pattern: sigilbound-linux-preview*
           merge-multiple: true
+      - name: The Linux build is really here (two more tries, 30 s apart)
+        # L362: the wait above can see the hand-over listed before it downloads (runs 49338296836 and 49362880907: "Total of
+        # 0 artifact(s)", unzip exit 9). Fetch-only guard; why listing runs ahead of finalising is build-team's to find.
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -f Sigilbound-Linux.zip ]; then echo "SBFETCH linux try=1"; exit 0; fi
+          for t in 2 3; do
+            sleep 30
+            rm -rf linux-dl
+            gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --pattern 'sigilbound-linux-preview*' --dir linux-dl || true
+            Z=$(find linux-dl -name Sigilbound-Linux.zip 2>/dev/null | head -n 1)
+            if [ -n "$Z" ]; then mv "$Z" Sigilbound-Linux.zip; rm -rf linux-dl; echo "SBFETCH linux try=$t"; exit 0; fi
+          done
+          echo "::error::Linux build listed but not downloadable after 3 tries (L362)"; exit 1
       - name: Unzip it
         run: unzip -q Sigilbound-Linux.zip && ls Sigilbound-Linux | head
       - name: Display matrix (each fixed screen at every display shape; UI_LAYOUT.md, PLAN step 138)
@@ -1133,7 +1148,7 @@ jobs:
         run: |
           API="repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
           for i in $(seq 1 210); do
-            ID=$(gh api "$API/artifacts?per_page=100" --jq '[.artifacts[] | select((.name | startswith("sigilbound-linux-preview")) and .expired == false)] | sort_by(.created_at) | last | .id // empty' 2>/dev/null || true)
+            ID=$(gh api "$API/artifacts?per_page=100" --jq '[.artifacts[] | select((.name | startswith("sigilbound-linux-preview")) and .expired == false and .size_in_bytes > 0)] | sort_by(.created_at) | last | .id // empty' 2>/dev/null || true)
             if [ -n "$ID" ]; then echo "Linux build found (artifact $ID) after $(( (i - 1) * 20 )) s"; exit 0; fi
             ST=$(gh api "$API/jobs?per_page=100&filter=latest" --jq '.jobs[] | select(.name == "linux-preview") | .status' 2>/dev/null | head -n 1 || true)
             if [ "$ST" = completed ]; then echo "::error::linux-preview ended without a Linux build; no layout or phone tour"; exit 1; fi
@@ -1146,6 +1161,21 @@ jobs:
           # sigilbound-linux-preview, or -retry / -retry2 after a stalled hand-over (same zip)
           pattern: sigilbound-linux-preview*
           merge-multiple: true
+      - name: The Linux build is really here (two more tries, 30 s apart)
+        # L362: the wait above can see the hand-over listed before it downloads (runs 49338296836 and 49362880907: "Total of
+        # 0 artifact(s)", unzip exit 9). Fetch-only guard; why listing runs ahead of finalising is build-team's to find.
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -f Sigilbound-Linux.zip ]; then echo "SBFETCH linux try=1"; exit 0; fi
+          for t in 2 3; do
+            sleep 30
+            rm -rf linux-dl
+            gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --pattern 'sigilbound-linux-preview*' --dir linux-dl || true
+            Z=$(find linux-dl -name Sigilbound-Linux.zip 2>/dev/null | head -n 1)
+            if [ -n "$Z" ]; then mv "$Z" Sigilbound-Linux.zip; rm -rf linux-dl; echo "SBFETCH linux try=$t"; exit 0; fi
+          done
+          echo "::error::Linux build listed but not downloadable after 3 tries (L362)"; exit 1
       - name: Unzip it
         run: unzip -q Sigilbound-Linux.zip && ls Sigilbound-Linux | head
       - name: Battle layout tour (the owner's S26+ at 2000x923, phone UI scale; a gate)
@@ -1270,7 +1300,7 @@ jobs:
         run: |
           API="repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
           for i in $(seq 1 210); do
-            ID=$(gh api "$API/artifacts?per_page=100" --jq '[.artifacts[] | select((.name | startswith("sigilbound-linux-preview")) and .expired == false)] | sort_by(.created_at) | last | .id // empty' 2>/dev/null || true)
+            ID=$(gh api "$API/artifacts?per_page=100" --jq '[.artifacts[] | select((.name | startswith("sigilbound-linux-preview")) and .expired == false and .size_in_bytes > 0)] | sort_by(.created_at) | last | .id // empty' 2>/dev/null || true)
             if [ -n "$ID" ]; then echo "Linux build found (artifact $ID) after $(( (i - 1) * 20 )) s"; exit 0; fi
             ST=$(gh api "$API/jobs?per_page=100&filter=latest" --jq '.jobs[] | select(.name == "linux-preview") | .status' 2>/dev/null | head -n 1 || true)
             if [ "$ST" = completed ]; then echo "::error::linux-preview ended without a Linux build; no motion tour"; exit 1; fi
@@ -1283,6 +1313,21 @@ jobs:
           # sigilbound-linux-preview, or -retry / -retry2 after a stalled hand-over (same zip)
           pattern: sigilbound-linux-preview*
           merge-multiple: true
+      - name: The Linux build is really here (two more tries, 30 s apart)
+        # L362: the wait above can see the hand-over listed before it downloads (runs 49338296836 and 49362880907: "Total of
+        # 0 artifact(s)", unzip exit 9). Fetch-only guard; why listing runs ahead of finalising is build-team's to find.
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -f Sigilbound-Linux.zip ]; then echo "SBFETCH linux try=1"; exit 0; fi
+          for t in 2 3; do
+            sleep 30
+            rm -rf linux-dl
+            gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --pattern 'sigilbound-linux-preview*' --dir linux-dl || true
+            Z=$(find linux-dl -name Sigilbound-Linux.zip 2>/dev/null | head -n 1)
+            if [ -n "$Z" ]; then mv "$Z" Sigilbound-Linux.zip; rm -rf linux-dl; echo "SBFETCH linux try=$t"; exit 0; fi
+          done
+          echo "::error::Linux build listed but not downloadable after 3 tries (L362)"; exit 1
       - name: Unzip it
         run: unzip -q Sigilbound-Linux.zip && ls Sigilbound-Linux | head
       - name: Motion half of the smoke tour (beat, pilot, moves, capes, puzzle, forms, clip check, maps, LOD, faces, low tier)

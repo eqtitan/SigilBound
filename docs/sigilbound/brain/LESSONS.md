@@ -3683,3 +3683,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: a trim does not ship on gate results alone. A first pass that compares frames lists every persistent spot, never a top-N by size. Align each frame pair with a search of at least +-24 px (trimmed builds of Pyrrhus and Ulfgar sat 12 to 15 px off, feet more than body, and a +-12 px search clamped), and check a scan's frame count in its output: a crashed background scan still reported Completed. A new check for trim damage is scored on the gate eval cases first, three times, with its rules fixed before the scores are read, and replaces the by-eye review only when it beats it there. Check a candidate at two picture sizes: a signal that changes with size is noise.
 - Related: L218, L217, L122, L004
 - Evidence: tools/release/gate-eval/README.md (standing rule, see-through table); trim sheets round 2 (reviewer reports for R2, C2, L1, F1); solid_check.mjs at claude/hero-solids-1c4b62 0627e2c3
+
+## L362 - A tour job saw the Linux build listed but downloaded nothing: wait for bytes, retry the download, fail clearly
+- Status: open
+- Systems: ci
+- Symptom: twice on 2026-12-14 a split tour job (motion-tour-part 2 in run 49338296836, display-matrix-part 1 in run 49362880907) passed its "wait for the Linux build" step, then actions/download-artifact logged "Total of 0 artifact(s)" and unzip failed with exit 9. A re-run of the failed job passed both times.
+- Cause: the wait step accepts any sigilbound-linux-preview* artifact the run's artifact list shows, and linux-preview uploads with continue-on-error under three names (L348). The list can show an artifact before it is finalised, or a half-made first try, while download-artifact matches no finished one. Why listing runs ahead of finalising is not yet known.
+- Fix: guard only, the root cause goes to build-team after 2026-12-18. Fetch-only guard (lead's approval as acting build-team owner, 2026-12-14): the wait takes only an artifact with size_in_bytes > 0; after download-artifact, a step checks for Sigilbound-Linux.zip and, if it is missing, tries gh run download twice more 30 s apart, logging SBFETCH linux try=N, then fails with "::error::Linux build listed but not downloadable after 3 tries". No tour, matrix or threshold changed. CiWorkflowTests checks all three tour jobs carry it.
+- Prevention: when a step waits on a listing, wait for the thing to be usable (bytes, a finished state), and check the result of a download before using it. Count SBFETCH try=2/3 lines in candidates: if they appear, the race is live and build-team's root-cause fix is due.
+- Related: L348, L349, L292, L005
+- Evidence: runs 49338296836 and 49362880907 (failed-job logs); stage/nonart-b candidate (SBFETCH lines per part)
