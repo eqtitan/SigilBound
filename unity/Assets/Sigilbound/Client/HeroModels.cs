@@ -1269,7 +1269,7 @@ namespace Sigilbound.Client
                 CopyBlendShapes(full, m, lod.Keep); // the face rig (face-rig.mjs, step 154) on the kept vertices
                 if (full.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.BlendIndices) != m.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.BlendIndices))
                 { UnityEngine.Object.Destroy(m); Debug.LogWarning($"Sigilbound: LOD1 of {id} lost its skin, using the full mesh"); return null; }
-                m.UploadMeshData(true); // GPU copy only: nothing reads a hero mesh's vertices back
+                if (!ClothCape.Readable.Contains(id)) m.UploadMeshData(true); // GPU copy only: nothing reads a hero mesh's vertices back (TEST BRANCH: the cloth test hero keeps it)
                 return m;
             }
             catch (Exception ex) { Debug.LogWarning($"Sigilbound: LOD1 of {id} not built, using the full mesh: {ex.Message}"); return null; }
@@ -1450,6 +1450,7 @@ namespace Sigilbound.Client
             var bodyPhys = root.GetComponent<BodyPhysics>();
             if (bodyPhys == null) { bodyPhys = root.AddComponent<BodyPhysics>(); bodyPhys.Init(holder, RigProfiles.Legacy(profileId)); }
             if (SpringBones.Needed(holder)) root.AddComponent<SpringBones>().Init(holder, id, bodyPhys);
+            ClothCape.Try(holder, id, bodyPhys);   // TEST BRANCH: Unity Cloth cape for the ids the clip tour asks for (ClothCape.On)
             if (Companion.Needed(holder)) root.AddComponent<Companion>().Init(holder);   // a companion in the GLB (Gloam's Wisp)
             if (titan)
             {

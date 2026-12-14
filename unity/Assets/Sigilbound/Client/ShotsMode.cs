@@ -1190,8 +1190,11 @@ namespace Sigilbound.Client
             foreach (var a in Environment.GetCommandLineArgs())
                 if (a.StartsWith("-sbClipHeroes=", StringComparison.Ordinal)) gearIds.AddRange(a.Substring(14).Split(',').Where(x => x.Length > 0));
             var tour = CapeHeroes.Select(h => (h.id, h.attack, h.at, h.backAtNote, gear: false)).Concat(gearIds.Select(g => (id: g, attack: (string)null, at: (float[])null, backAtNote: false, gear: true))).ToList();
-            foreach (var (id, attackPick, attackAt, backAtNote, gear) in tour)
+            foreach (var (tourId, attackPick, attackAt, backAtNote, gear) in tour)
             {
+                // TEST BRANCH (cape-cloth-test): "<hero>-cloth" loads the hero with its cape on Unity Cloth (ClothCape), shot as <hero>-cloth
+                bool cloth = tourId.EndsWith("-cloth", StringComparison.Ordinal); string id = cloth ? tourId.Substring(0, tourId.Length - 6) : tourId;
+                ClothCape.On.Clear(); if (cloth) ClothCape.On.Add(id);
                 string shotTag = gear ? "gear" : "cape", logTag = gear ? "SBGEAR" : "SBCAPE"; float travel = 0f;
                 var def = GameData.Hero(id);
                 if (def == null) { ShotLog($"capes {id}: no such hero"); continue; }
@@ -1230,12 +1233,14 @@ namespace Sigilbound.Client
                     // it is the springs, not the weights or the mesh
                     bool diag = gear && SpringDiagFrames.Contains(state);
                     System.Collections.Generic.List<string> springLines = null;
-                    yield return ShotCrop($"{shotTag}-{id}-{state}", diag ? () => { springLines = sb.ChainReport().ToList(); } : (Action)null);
+                    yield return ShotCrop($"{shotTag}-{tourId}-{state}", diag ? () => { springLines = sb.ChainReport().ToList(); } : (Action)null);
+                    var cc = m.Root.GetComponentInChildren<ClothCape>();
+                    if (cc != null) ShotLog($"SBCLOTH {id} {state} t={Time.time - clipStart:0.00} {cc.Report()} frameMs={Time.smoothDeltaTime * 1000f:0.0}");
                     if (springLines != null) foreach (var line in springLines) ShotLog($"SBSPRING {id} {state} {line}");
                     if (diag)
                     {   // time stands still (the clip holds its pose) for one drawn frame with the chains at the clip's pose
                         float keepScale = Time.timeScale; Time.timeScale = 0f; sb.Frozen = true; Cam();
-                        yield return ShotCrop($"{shotTag}-{id}-{state}-nospring");
+                        yield return ShotCrop($"{shotTag}-{tourId}-{state}-nospring");
                         sb.Frozen = false; Time.timeScale = keepScale;
                     }
                     long steps = sb.StepsRun - lastSteps; lastSteps = sb.StepsRun;
@@ -1315,6 +1320,21 @@ namespace Sigilbound.Client
                     yield return Advance(len * 0.95f);
                     az = 0f; yield return Frame("defeat-end-front", true); az = 180f; yield return Frame("defeat-end-back", true); az = 90f;
                 }
+                // TEST BRANCH: settle and cost of the cloth cape. Lying still after the fall, then idle: the largest vertex speed at
+                // 1, 2 and 3 s; then the frame time over 2 s of idle with the cloth on, and 2 s with it off (same pose)
+                var ccl = m.Root.GetComponentInChildren<ClothCape>();
+                if (ccl != null)
+                {
+                    for (int k = 1; k <= 3; k++) { yield return Advance(1f); ShotLog($"SBCLOTH {id} lying-{k}s {ccl.Report()}"); }
+                    Begin(m.Style.Idle != null && m.Has(m.Style.Idle) ? m.Style.Idle : "Idle", true);
+                    for (int k = 1; k <= 3; k++) { yield return Advance(1f); ShotLog($"SBCLOTH {id} idle-{k}s {ccl.Report()}"); }
+                    float a0 = Time.realtimeSinceStartup; int fa = Time.frameCount; yield return Advance(2f); float onMs = (Time.realtimeSinceStartup - a0) * 1000f / Mathf.Max(1, Time.frameCount - fa);
+                    ccl.Cloth.enabled = false;
+                    float b0 = Time.realtimeSinceStartup; int fb = Time.frameCount; yield return Advance(2f); float offMs = (Time.realtimeSinceStartup - b0) * 1000f / Mathf.Max(1, Time.frameCount - fb);
+                    ccl.Cloth.enabled = true;
+                    ShotLog($"SBCLOTH {id} cost frameMs on={onMs:0.00} off={offMs:0.00} delta={onMs - offMs:0.00} cores={SystemInfo.processorCount} {ccl.Report()}");
+                }
+                ClothCape.On.Clear();
                 ShotLog($"capes {id}: done in {Time.realtimeSinceStartup - t0:0.0} s");
                 Arena.ClearOverride();
                 Destroy(v.gameObject);
