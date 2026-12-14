@@ -227,6 +227,28 @@ static class SpringTests
             check(capped < fast - 0.05f && Math.Abs(capped - slow) < 1e-5f, $"spring: MaxPull caps the run carried into the cloth (hem trail at 12 m/s {fast * 100:0} cm, capped at 3 m/s {capped * 100:0} cm, a 3 m/s run {slow * 100:0} cm)");
         }
 
+        // 6d3. Flutter (owner's cape package, hem flutter, no world wind): the hem ripples, more in a run than standing, the root
+        //      bone barely moves, and Flutter 0 is the plain solver to the bit
+        {
+            float[] Hem(float flutter, float speed, int joint)
+            {
+                var rig = new SpringRig { Stiffness = 1.4f, StiffnessTip = 0.5f, Drag = 0.4f, DragTip = 0.55f, Gravity = 1f, JointRadius = 0.03f, Inertia = 0.8f, MaxPull = 3f, Flutter = flutter };
+                var s = Rig(5, rig); var ar = new[] { SQuat.Identity }; var ap = new[] { new SVec(0, 1.3f, 0) }; var none = new SCapsule[0];
+                var ys = new float[60];
+                for (int f = 0; f < 150; f++)
+                {
+                    s.Carry(SQuat.Identity, new SVec(0, 0, -speed / 60f), 1 / 60f); s.Update(1 / 60f, ar, ap, none, 0, false);
+                    if (f >= 90) ys[f - 90] = s.Tail(joint).Y;
+                }
+                return ys;
+            }
+            float Range(float[] a) { float lo = 1e9f, hi = -1e9f; foreach (var v in a) { lo = Math.Min(lo, v); hi = Math.Max(hi, v); } return hi - lo; }
+            float runHem = Range(Hem(0.6f, 6f, 4)), standHem = Range(Hem(0.6f, 0f, 4)), offHem = Range(Hem(0f, 6f, 4)), runRoot = Range(Hem(0.6f, 6f, 0));
+            bool same = true; var a0 = Hem(0f, 6f, 4); var b0 = Hem(0f, 6f, 4); for (int i = 0; i < a0.Length; i++) same &= a0[i] == b0[i];
+            check(runHem > offHem + 0.002f && runHem > standHem && runRoot < runHem * 0.25f && same,
+                $"spring: Flutter ripples the hem, more in a run (hem bob {runHem * 100:0.0} cm running, {standHem * 100:0.0} cm standing, {offHem * 100:0.0} cm off; root {runRoot * 100:0.00} cm)");
+        }
+
         // 6e. upright-only gravity (SpringRig.GravityFrom / GravityFull, stiff capes): gravity pulls the chain down while its root
         //     stands high, none when it is low (kneel, lunge, slump, lying), eased in between; 0 = gravity always, as before
         {

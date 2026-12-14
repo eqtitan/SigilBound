@@ -92,6 +92,11 @@ namespace Sigilbound.Core
         // straight out like a board during dashes"). A 6-12 m/s battle run-in streamed a cape out flat behind the hero; capped,
         // the cloth trails at an angle and still hangs. Turns are carried in full. 0 = off.
         public float MaxPull = 0f;
+        // > 0: hem flutter (owner's Godot cape package, flutter only, no world wind): a vertical sine on each joint, Flutter x
+        // (0.2 + 0.05 x the holder's speed in m/s) of gravity, growing with the square of the joint's place down its chain, at
+        // FlutterHz with a phase per chain and down the chain, so the hem ripples across and more in a run. 0 = off.
+        public float Flutter = 0f;
+        public const float FlutterHz = 7.5f;
         public const float TailTaper = 0.4f;
         public const float UnderCos = 0.5f, UnderExit = 0.3f, UnderHeight = 0.35f, UnderBand = 0.1f;
     }

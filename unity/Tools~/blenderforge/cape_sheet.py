@@ -9,7 +9,7 @@ This builds a new sheet in its place:
   there. Flat across the back: no wrap round the ribs or sides; the edges hang straight down past the arms.
 - a flared cut: wider at the hem than the collar (flare), falling from the top line with a lean that clears the back and seat.
 - gathered folds that start small at the collar pins and deepen to the hem (folds across, fold-depth at the hem).
-- thin cloth (two faces 3 mm apart, open edges) and a soft ragged hem.
+- thin cloth (two faces 3 mm apart, open edges) and a soft, gently uneven hem.
 - its own chains: `strands` x `bones` (sb_20.. nodes _0.._bones, root under spine_03, globals unrotated as physics_rig), the collar
   strip above the roots 100% on spine_03, everything below on the chains only (bilinear between neighbouring strands and bones).
 - UVs: one small patch of the old cape's cloth (the middle of its outer face), so the sheet keeps the cape's colour.
@@ -32,7 +32,7 @@ def quat_of(R):
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("src"); ap.add_argument("dst")
     ap.add_argument("--strands", type=int, default=7); ap.add_argument("--bones", type=int, default=5)
-    ap.add_argument("--flare", type=float, default=0.6); ap.add_argument("--folds", type=float, default=4.5)
+    ap.add_argument("--flare", type=float, default=1.0); ap.add_argument("--folds", type=float, default=4.5)
     ap.add_argument("--fold-depth", type=float, default=0.05); ap.add_argument("--lean", type=float, default=7.0)
     ap.add_argument("--clear", type=float, default=0.04); ap.add_argument("--nu", type=int, default=57); ap.add_argument("--nt", type=int, default=40)
     a = ap.parse_args()
@@ -69,13 +69,18 @@ def main():
     nu, nt = a.nu, a.nt
     us = np.linspace(-1, 1, nu); ts = np.linspace(0, 1, nt)
     def surf(u, t):
-        tt = t * (1 + (0.025 * np.sin(u * 9.1) + 0.015 * np.sin(u * 23 + 1)) / L * np.clip((t - 0.85) / 0.15, 0, 1))   # ragged hem
+        hw = np.clip((t - 0.8) / 0.2, 0, 1); hw = hw * hw * (3 - 2 * hw)
+        tt = t * (1 + (0.035 * np.sin(u * 3.1 + 0.4) + 0.02 * np.sin(u * 6.7 + 2.1) + 0.01 * np.sin(u * 11.3 + 0.5)) / L * hw)   # soft, uneven hem
         y = y0 - tt * L
         x = cx + u * hw0 * (1 + a.flare * tt ** 0.8)
         amp = 0.006 + a.fold_depth * tt
-        ph = math.pi * a.folds * (u + 1) + 0.9 * np.sin(u * 2.3 + 0.7)               # uneven fold spacing
-        amp = amp * (0.75 + 0.25 * np.sin(u * 5.1 + 2.0))                              # and depth
-        o = o0 + slope * (y0 - y) + amp * np.cos(ph)
+        # natural folds, not pleats: uneven spacing that drifts down the cape (folds merge and part), uneven depth, and a
+        # second harmonic so a fold is a soft roll with a sharper valley instead of a sine
+        # gathered: about 1.6x as many small folds at the collar, merging into fewer, larger ones at the hem
+        nf = a.folds * (1.6 - 0.75 * tt)
+        ph = math.pi * nf * (u + 1) + 1.4 * np.sin(u * 2.3 + 0.7) + 1.2 * tt * np.sin(u * 3.7 + 1.3)
+        amp = amp * (0.25 + 0.75 * (0.5 + 0.5 * np.sin(u * 3.3 + 2.0 + 1.6 * tt)) ** 1.5)
+        o = o0 + slope * (y0 - y) + amp * (0.8 * np.cos(ph) + 0.25 * np.cos(2 * ph + 0.9))
         return np.stack([x, y, o * back], -1) if np.ndim(u) else np.array([x, y, o * back])
     U, T = np.meshgrid(us, ts)            # (nt, nu)
     P = surf(U, T)                        # mid-surface
