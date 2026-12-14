@@ -3589,3 +3589,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: a solver change ships with its first approved hero, not on a long-lived branch. A global behaviour change in a shared solver needs an opt-in or its own review. When a branch is far from main, port the owner-approved piece onto a fresh branch from main instead of merging main in.
 - Related: L319, L320, L014
 - Evidence: claude/leofric-cape; unity/Assets/Sigilbound/Core/SpringSolver.cs Blends
+
+## L353 - Leofric's new cape rendered near-black because its UVs sampled a black patch of the AO map
+- Status: solved
+- Systems: character-td, hero-models
+- Symptom: real build 49338296836. The sheet cape read near-black navy and vanished into his dark armour in every clip, after its albedo had already been lifted to slate blue. A blind reviewer also saw its folds as separate strips.
+- Cause: cape_sheet.py packs the new cape's UVs into a tiny patch (about 9x6 px of the 1024 atlas). The albedo there was checked and recoloured, but the AO map at the same UVs is 22/255, against 173 under the old cape. So the game multiplied the cape down to about 9% brightness. The offline renderer ignores AO, so no offline preview showed it.
+- Fix: the AO patch under the cape set to 175 (only cape vertices sample it: checked per vertex). Albedo (56,84,104) slate. MaxAngle 16 -> 24, because 86% of the joints sat at the swing limit in the strike, holding each strand as a stiff tongue (cape_measure clamp 0.74 at 24). Legs n=4, 1.3 cm.
+- Prevention: when a mesh is re-cut or its UVs move, sample EVERY map (albedo, AO, normal, mask, glow) at the new UVs and compare with what the part sampled before. Judge colour only in a real build.
+- Related: L004, L352
+- Evidence: claude/leofric-cape; unity/Tools~/models/heroes_hd/SB_Hero_leofric_HD_ao.jpg
