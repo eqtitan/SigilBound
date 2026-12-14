@@ -326,7 +326,7 @@ static class SpringTests
         // 6i. the settings above are opt-in: no kind default has them, and only the heroes listed here do (a branch that gives them to
         //     a hero adds the entry, with its own proof). Every other chain moves bit for bit as before them (PR notes, 2026-12-11).
         {
-            var optIn = new HashSet<string> { };
+            var optIn = new HashSet<string> { "leofric:cape" };   // GravityLie 0.55: his sheet cape settles onto his back face down (owner review 2026-12-14; cape_legs 14 / 1.5 cm)
             bool Uses(SpringRig r) => r.GravityLie != 0f || r.SpinCarry != 0f || r.FloorGrip != 0f;
             var kinds = Enum.GetValues(typeof(ChainKind)).Cast<ChainKind>().Where(k => Uses(ChainKinds.Defaults(k))).Select(k => k.ToString()).ToList();
             var wrong = SpringRigs.ById.Where(kv => Uses(kv.Value) != optIn.Contains(kv.Key)).Select(kv => kv.Key).ToList();
