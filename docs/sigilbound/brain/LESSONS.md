@@ -3631,3 +3631,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: any external limit (Play, Unity, GitHub) quoted in a doc or a CI message names its source page and the date it was checked. Re-check it on the live page before it drives a design or a gate; never copy a limit from another of our docs.
 - Related: L205
 - Evidence: branch claude/store-launch-b7554f; shared note post-install-delivery-plan.md ([store-launch] answers)
+
+## L357 - 29 heroes had vertices whose rebuilt normal is zero; one of them blew a build's frame white
+- Status: solved
+- Systems: hero-models, tooling, qa
+- Symptom: Morwenna's -renormal shot (the game's Mesh.RecalculateNormals) came out blown white in build 49185980444. A roster scan on main then found 29 heroes with 2,107 vertices that sit only on zero-area triangles and 18 vertices shared by faces of opposite winding, all of which get no normal when normals are rebuilt.
+- Cause: image-to-3D clean-up and patch tools leave zero-area triangles behind, and two-sided patches built on one set of vertices make the faces' normals cancel. Shipped normals hide both, so only a rebuild (the -renormal shot, or any runtime recalculation) shows them.
+- Fix: Tools~/models/zero-normals.mjs --fix drops the zero-area triangles and gives each opposite-facing group of faces its own copy of a cancelling vertex (every attribute copied). It was run on all 29; offline renders before and after differ in 0 pixels (58 clip sheets). ModelPackTests now fails any hero source with either kind, and any prepared hero with cancelling vertices. prepare-models' position snap collapses a few tiny triangles to zero area in the shipped copy (8-34 vertices on some heroes); those draw no pixel, so the shipped check counts only cancelling vertices, which shade visible faces.
+- Prevention: a patch tool that makes a two-sided sheet must give the back faces their own vertices. Run zero-normals.mjs on any hero model you write; the model-pack check catches the rest.
+- Related: L081
+- Evidence: unity/Tools~/models/zero-normals.mjs; ModelPackTests "no prepared hero has vertices whose rebuilt normal is zero"

@@ -86,6 +86,7 @@ static class ModelPackTests
         // triangles: every shipped vertex must be one of the source's (position within the snap, weights within the
         // rounding), with fewer triangles than the source.
         var trimmed = BandTrimmed(root);
+        var zeroBad = new List<string>();
         int ok = 0, n = 0, welded = 0, trimmedOk = 0; double worstPos = 0, worstW = 0; long weldBefore = 0, weldAfter = 0, trimBefore = 0, trimAfter = 0; var bad = new List<string>();
         foreach (var z in Directory.GetFiles(hdOut, "*_HD.glbz").OrderBy(f => f))
         {
@@ -101,6 +102,8 @@ static class ModelPackTests
                 if (File.Exists(src))
                 {
                     var (p0, w0, i0) = Attributes(File.ReadAllBytes(src));
+                    var (sDeg, sCan) = ZeroNormals(p0, i0);   // committed source: neither kind
+                    if (sDeg + sCan > 0) zeroBad.Add($"{name.Substring(0, name.Length - 1)} {sDeg}+{sCan}");
                     float ext = p0.Max(Math.Abs);
                     string hid = name.Substring(8, name.Length - 8 - "_HD.glbz".Length);
                     if (trimmed.Contains(hid))
@@ -128,6 +131,8 @@ static class ModelPackTests
                         if (same) { welded++; weldBefore += p0.Length / 3; weldAfter += pos.Length / 3; }
                     }
                 }
+                var (_, zCan) = ZeroNormals(pos, idx);   // shipped: faces that cancel (prepare's snap may collapse tiny triangles to zero
+                if (zCan > 0) zeroBad.Add($"{name} {zCan} cancelling");   // area; those draw no pixel, so only cancelling vertices are checked here)
                 bool sums = true;
                 for (int i = 0; i + 3 < w.Length; i += 4) { float s = w[i] + w[i + 1] + w[i + 2] + w[i + 3]; if (s > 0.5f && Math.Abs(s - 1) > 1e-6) sums = false; }
                 if (header && same && sums) ok++; else bad.Add(name);
@@ -135,6 +140,10 @@ static class ModelPackTests
             catch (Exception e) { bad.Add(name + " " + e.GetType().Name); }
         }
         check(n > 0 && ok == n, $"model pack: all {n} prepared heroes unpack to valid GLBs with the same vertices and weights summing to 1 (the largest weight takes the others' rounding)" + (bad.Count > 0 ? " — not: " + string.Join(", ", bad.Take(4)) : ""));
+        // Rebuilt normals (L357, zero-normals.mjs): no shipped vertex may get a zero normal when the game rebuilds normals
+        // (Mesh.RecalculateNormals): one that sits only on zero-area triangles, or whose faces point opposite ways and cancel,
+        // shades black or NaN and bloom blows the frame white (Morwenna's arm patch, build 49185980444).
+        check(zeroBad.Count == 0, $"model pack: no hero source has vertices whose rebuilt normal is zero (only on zero-area triangles, or opposite windings on one vertex) and no prepared hero has cancelling ones (fix: node zero-normals.mjs --fix)" + (zeroBad.Count > 0 ? " — not: " + string.Join(", ", zeroBad.Take(8)) : ""));
         if (trimmed.Count > 0) check(trimmedOk == trimmed.Count, $"model pack: {trimmedOk} of {trimmed.Count} band-trimmed heroes ship only source vertices (positions and weights kept), {trimBefore} -> {trimAfter} triangles");
         check(welded >= 30 && weldAfter * 10 < weldBefore * 4, $"model pack: {welded} image-to-3D heroes ship welded with smooth normals, {weldBefore} -> {weldAfter} vertices ({100.0 * weldAfter / Math.Max(1, weldBefore):0}%), every triangle corner keeping its position and weights");
         check(worstPos < 1.0 / 16384 && worstW <= 2.0 / 256 + 1e-6, $"model pack: snapping moves vertices at most {worstPos * 16384:0.00}/16384 of the model and weights at most {worstW * 256:0.00}/256");
@@ -218,6 +227,32 @@ static class ModelPackTests
             worstPos = Math.Max(worstPos, bestP / ext); worstW = Math.Max(worstW, bestW);
         }
         return true;
+    }
+
+    // zero-normals.mjs scan, same thresholds: referenced vertices only on zero-area triangles, and vertices whose unit face
+    // normals sum to under 1e-3 per face
+    static (int degenerate, int cancelling) ZeroNormals(float[] pos, int[] idx)
+    {
+        int nv = pos.Length / 3; var s = new double[nv * 3]; var cnt = new int[nv]; var live = new int[nv];
+        for (int f = 0; f + 2 < idx.Length; f += 3)
+        {
+            int a = idx[f] * 3, b = idx[f + 1] * 3, c = idx[f + 2] * 3;
+            double ux = pos[b] - pos[a], uy = pos[b + 1] - pos[a + 1], uz = pos[b + 2] - pos[a + 2], vx = pos[c] - pos[a], vy = pos[c + 1] - pos[a + 1], vz = pos[c + 2] - pos[a + 2];
+            double x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx, l = Math.Sqrt(x * x + y * y + z * z);
+            for (int k = 0; k < 3; k++)
+            {
+                int v = idx[f + k]; cnt[v]++;
+                if (l >= 1e-12) { live[v]++; s[3 * v] += x / l; s[3 * v + 1] += y / l; s[3 * v + 2] += z / l; }
+            }
+        }
+        int deg = 0, can = 0;
+        for (int v = 0; v < nv; v++)
+        {
+            if (cnt[v] == 0) continue;
+            if (live[v] == 0) { deg++; continue; }
+            if (Math.Sqrt(s[3 * v] * s[3 * v] + s[3 * v + 1] * s[3 * v + 1] + s[3 * v + 2] * s[3 * v + 2]) / live[v] < 1e-3) can++;
+        }
+        return (deg, can);
     }
 
     static (float[] pos, float[] w, int[] idx) Attributes(byte[] glb)
