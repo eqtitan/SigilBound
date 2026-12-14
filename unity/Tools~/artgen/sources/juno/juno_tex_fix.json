@@ -1,0 +1,35 @@
+[
+  {
+    "name": "grey-white flecks in the hair (lock and back of the head)",
+    "bones": [
+      "Head",
+      "neck_01"
+    ],
+    "box": {
+      "y": [
+        1.55,
+        2
+      ]
+    },
+    "not": {
+      "x": [
+        -0.085,
+        0.085
+      ],
+      "y": [
+        1.55,
+        1.78
+      ],
+      "z": [
+        0.03,
+        1
+      ]
+    },
+    "bad": {
+      "satMax": 0.25,
+      "lumMin": 50
+    },
+    "fill": "inpaint",
+    "grow": 1
+  }
+]

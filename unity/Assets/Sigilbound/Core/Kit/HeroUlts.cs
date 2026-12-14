@@ -94,6 +94,7 @@ namespace Sigilbound.Core
             ["Ult_Uppercut"] = 0.383,
             ["Ult_GroundPound"] = 0.406,
             ["Ult_Channel"] = 0.56,
+            ["Ult_Channel_Gown"] = 0.56,   // Ult_Channel with capped legs (blenderforge/gown_clips.py): the same arms and timing
             ["Ult_Volley"] = 0.5,
             ["Ult_Twirl"] = 0.7,
             ["Ult_Blessing"] = 0.62,

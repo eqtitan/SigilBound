@@ -5,6 +5,17 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-11 | Odo and Juno match their cards
+fix: Odo is rebuilt as one solid figure and looks like his card: a scowl, warm skin, mud on his belly, and his big club gripped in his fist, swung in his attacks; he walks into battle so the club stays clear of his chest.
+fix: Odo's waist no longer pulls apart when he swings his club, and the club no longer sinks into his belly or hood when he casts or idles.
+fix: Odo's club no longer passes through him when he falls; after an arena loss it lies on the floor instead of sinking into it, and Odo no longer sinks through it.
+fix: Juno now looks like her card: no veil, a dark bob, a crimson robe with a gold collar and a long skirt that moves.
+fix: Juno's skirt opens wider at the front with a gold edge, as on her card, so her legs stay out of the cloth; her fingertips are clean.
+fix: Odo and Juno stand and fight in their proper stance; Odo kneels without his belly crumpling, and Juno's shoulders and waist keep their shape when she moves.
+fix: Juno walks with shorter steps and wins with a sweep of her arm, so her boots stay inside her coat.
+fix: Juno's boots, heel and calf stay inside her coat when she thrusts, is hit, casts and falls, and her knee no longer pokes through it.
+fix: Juno no longer has patches lit from behind on her arms and hands.
+
 ## 2026-12-11 | Clearer shards and enemy signs
 change: Worn, Mystic and Radiant shards look different, not only in colour: Mystic carries a diamond mark and Radiant a sparkle.
 new: When you spend shards, their chip flashes and the amount you spent drops away under it.
