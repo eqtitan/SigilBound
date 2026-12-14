@@ -5,6 +5,10 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-14 | Private feedback pictures
+fix: Sharing a feedback report no longer saves the screen picture to your phone's photos or gallery.
+fix: Send feedback fits landscape screens: the note and the attach options sit side by side.
+change: The game is a little smaller to download: music, ambience and big effects are packed tighter, while hits and menu sounds stay as they were.
 ## 2026-12-14 | Heroes hold their portrait props
 fix: Seven heroes now carry what their portraits show (Kaija's ice saw, Hendrick's figurehead shield, Mabon's hourglass and more)
 

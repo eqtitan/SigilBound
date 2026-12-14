@@ -207,6 +207,7 @@ static class Program
         SoundTests.Run(Check);
         SceneAudioTests.Run(Check);
         SfxLoudnessTests.Run(Check);
+        AudioQualityTests.Run(Check);
         HeroUltAudioTests.Run(Check);
         SummonAudioTests.Run(Check);
         UiAudioTests.Run(Check);

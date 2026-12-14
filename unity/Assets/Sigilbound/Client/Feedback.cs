@@ -4,7 +4,9 @@
 //   <persistentDataPath>/feedback/<yyyyMMdd-HHmmss>/report.txt (+ shot.jpg, + playlog.jsonl)
 // The newest 20 reports are kept (Core/Playtest.cs FeedbackStore). The report text is copied to the clipboard, and on
 // Android "Share" opens the system share sheet with the text and the screenshot, so the tester picks where it goes
-// (the tester chat, email...). Nothing is sent by the game itself. Errors and exceptions are kept in a small ring
+// (the tester chat, email...). Nothing is sent by the game itself, and the picture is shared from the game's own cache
+// through Plugins/Android/SigilboundShareProvider.java: it never goes into the phone's Pictures folder or gallery.
+// Errors and exceptions are kept in a small ring
 // buffer from game start. Design: docs/sigilbound/design/ANALYTICS_AND_PLAYTEST.md.
 using System;
 using System.Collections;
@@ -22,7 +24,7 @@ namespace Sigilbound.Client
         static readonly LinkedList<string> _errors = new LinkedList<string>();
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
-        static void Hook() { Application.logMessageReceived -= OnLog; Application.logMessageReceived += OnLog; }
+        static void Hook() { Application.logMessageReceived -= OnLog; Application.logMessageReceived += OnLog; DropShareCopy(); }
 
         static void OnLog(string msg, string stack, LogType type)
         {
@@ -144,9 +146,15 @@ namespace Sigilbound.Client
         // ---------- share ----------
         public static bool CanShare => Application.platform == RuntimePlatform.Android;
 
-        // Android share sheet with the report text and, when there is one, the screenshot (copied into the shared
-        // Pictures/Sigilbound collection through MediaStore, which needs no permission on Android 10+; on older phones
-        // or if that fails, the text goes alone). The tester chooses the app; nothing is sent until they do.
+        // Android share sheet with the report text and, when there is one, the screenshot. The picture is copied into the
+        // game's own cache (feedback-share.jpg) and handed over as content://<package>.sbshare/feedback-share.jpg by
+        // SigilboundShareProvider (not exported; the intent grants the chosen app read access to that one URI). Nothing is
+        // written to the phone's shared storage, and no permission is needed on any Android version. The tester chooses
+        // the app; nothing is sent until they do. If the copy fails, the text goes alone.
+        public const string ShareFile = "feedback-share.jpg";   // SigilboundShareProvider.FILE
+        public static string ShareCopyPath => Path.Combine(Application.temporaryCachePath, ShareFile);
+        static void DropShareCopy() { try { if (File.Exists(ShareCopyPath)) File.Delete(ShareCopyPath); } catch (Exception) { } }
+
         public static bool Share(Saved s)
         {
             if (s == null || !CanShare) return false;
@@ -159,7 +167,7 @@ namespace Sigilbound.Client
                 {
                     intent.Call<AndroidJavaObject>("putExtra", "android.intent.extra.SUBJECT", "Sigilbound feedback (build " + BuildLabel + ")");
                     intent.Call<AndroidJavaObject>("putExtra", "android.intent.extra.TEXT", s.Text);
-                    AndroidJavaObject uri = s.ShotPath != null ? ImageUri(act, s.ShotPath) : null;
+                    AndroidJavaObject uri = s.ShotPath != null ? ShareUri(act, s.ShotPath) : null;
                     if (uri != null)
                     {
                         intent.Call<AndroidJavaObject>("setType", "image/jpeg");
@@ -181,31 +189,14 @@ namespace Sigilbound.Client
         }
 
 #if UNITY_ANDROID
-        static AndroidJavaObject ImageUri(AndroidJavaObject act, string path)
+        static AndroidJavaObject ShareUri(AndroidJavaObject act, string path)
         {
             try
             {
-                using (var ver = new AndroidJavaClass("android.os.Build$VERSION")) if (ver.GetStatic<int>("SDK_INT") < 29) return null;
-                using (var resolver = act.Call<AndroidJavaObject>("getContentResolver"))
-                using (var values = new AndroidJavaObject("android.content.ContentValues"))
-                using (var media = new AndroidJavaClass("android.provider.MediaStore$Images$Media"))
-                {
-                    values.Call("put", "_display_name", "sigilbound-feedback-" + Path.GetFileName(Path.GetDirectoryName(path)) + ".jpg");
-                    values.Call("put", "mime_type", "image/jpeg");
-                    values.Call("put", "relative_path", "Pictures/Sigilbound");
-                    using (var collection = media.GetStatic<AndroidJavaObject>("EXTERNAL_CONTENT_URI"))
-                    {
-                        var uri = resolver.Call<AndroidJavaObject>("insert", collection, values);
-                        if (uri == null) return null;
-                        var bytes = File.ReadAllBytes(path);
-                        using (var os = resolver.Call<AndroidJavaObject>("openOutputStream", uri))
-                        {
-                            if (os == null) { uri.Dispose(); return null; }
-                            os.Call("write", (sbyte[])(Array)bytes); os.Call("close");   // JNI byte[] is sbyte[] on the C# side
-                        }
-                        return uri;
-                    }
-                }
+                File.Copy(path, ShareCopyPath, true);   // the app's own cache: private, never in the gallery
+                string pkg = act.Call<string>("getPackageName");
+                using (var uriClass = new AndroidJavaClass("android.net.Uri"))
+                    return uriClass.CallStatic<AndroidJavaObject>("parse", "content://" + pkg + ".sbshare/" + ShareFile);
             }
             catch (Exception) { return null; }
         }

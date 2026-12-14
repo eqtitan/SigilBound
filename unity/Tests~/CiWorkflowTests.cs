@@ -220,6 +220,10 @@ static class CiWorkflowTests
             && Regex.Matches(y, @"pattern: sigilbound-linux-preview\*").Count == 3 && Job("publish-android").Contains("pattern: sigilbound-unity-android*")
             && Job("android").Contains("name: sigilbound-unity-android-retry\n") && Job("layout-tours").Contains("name: sigilbound-unity-layout-retry\n"),
             $"ci workflow: every upload ({upl}) has a time limit and the run a 2-minute stall timeout; stalled uploads get another try under a name the downloads also take");
+        // L362: a listed Linux build that does not download (twice on 2026-12-14) gets two more tries and a clear error, in every tour job.
+        check(Regex.Matches(y, @"\.expired == false and \.size_in_bytes > 0\)\]").Count == 3 && Regex.Matches(y, "SBFETCH linux try=\\$t").Count == 3
+            && Regex.Matches(y, "::error::Linux build listed but not downloadable after 3 tries").Count == 3,
+            "ci workflow: every tour job waits for a Linux build with bytes, tries the download three times 30 s apart and fails with a clear error (L362)");
         string shotsHalf = File.ReadAllText(Path.Combine(repo, "unity", "Assets", "Sigilbound", "Client", "ShotsMode.cs")).Replace("\r\n", "\n");
         int mo = shotsHalf.IndexOf("IEnumerator MotionTour()", StringComparison.Ordinal), moEnd = mo < 0 ? -1 : shotsHalf.IndexOf("\n        }\n", mo, StringComparison.Ordinal);
         string moBody = mo < 0 || moEnd < 0 ? "" : shotsHalf.Substring(mo, moEnd - mo);
