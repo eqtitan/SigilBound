@@ -30,6 +30,9 @@ node compress-hd.mjs "$W/final" | tail -1
 "$PY" "$HERE/own_bone.py" -- "$W/final/$H.glb" Head crown | grep "^\[own_bone\]"
 # the right shoulder feathers come down over the arm top: no open V there when her arm drops (morw_notch.py, L330)
 "$SPY" "$HERE/morw_notch.py" "$W/final/$H.glb" "$W/final/$H.glb" "$A"
+# ...and the V-shaped dip in the pale band's top rim under them is closed by a small pale fan (morw_vfill.py; real build
+# 49176665108 still showed the dip as a near-black window with the arm hanging; rim saved from that build's dump)
+"$SPY" "$HERE/morw_vfill.py" "$W/final/$H.glb" "$W/final/$H.glb" "$HERE/../models/physics/morwenna_vfill_rim.json"
 node solid_check.mjs "$W/final/$H.glb" | cut -c1-80
 node tear_check.mjs "$W/final/$H.glb" | grep TEAR || true
 echo "built $W/final/$H.glb"
