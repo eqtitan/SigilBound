@@ -38,6 +38,9 @@ def mats_for(mats):
         _EXTRA["iron"] = P.flat("K_Iron", P.hexc("#4a4c52"), metal=0.85, rough=0.45)
         _EXTRA["gold"] = P.flat("K_Gold", P.hexc("#d4a640"), metal=0.95, rough=0.3)
         _EXTRA["paper"] = P.flat("K_Paper", P.hexc("#e8dcc0"), rough=0.8)
+        _EXTRA["icesteel"] = P.flat("K_IceSteel", P.hexc("#a9c6d8"), metal=0.7, rough=0.28)
+        _EXTRA["rime"] = P.flat("K_Rime", P.hexc("#e6f6ff"), emit=0.5, rough=0.35)
+        _EXTRA["brass"] = P.flat("K_Brass", P.hexc("#b8903e"), metal=0.9, rough=0.35)
         _EXTRA["marble"] = P.flat("K_Marble", P.hexc("#ece8e0"), rough=0.4)
         _EXTRA["glass_dark"] = P.flat("K_GlassDark", P.hexc("#1a1428"), metal=0.3, rough=0.08)
         _EXTRA["glass_pale"] = P.flat("K_GlassPale", P.hexc("#a8d4e8"), emit=0.35, metal=0.2, rough=0.08)
@@ -1220,6 +1223,105 @@ def w_focus(m, o):
         out.append(gem(m, (0, 0, 0.28), 0.02))
     return out
 
+
+# ---------------------------------------------------------------- signature props (placeholder audit 2026-12-13)
+
+def w_icesaw(m, o):
+    """Kaija's two-handed ice saw (portrait: a long single-edged blade, big raked teeth along its top edge rimmed with
+    frost, a short cross-guard and a long two-hand grip). Blade along +Z, teeth toward +Y, straight edge toward -Y."""
+    L = o.get("len", 1.05); W = o.get("width", 0.095); T = 0.014; out = []
+    z0 = 0.1
+    # the body of the blade: straight back edge, the toothed edge built from the teeth below; the tip is cut square and
+    # raked back like a pit saw's
+    body = [(-W * 0.42, z0), (W * 0.30, z0), (W * 0.36, z0 + L * 0.95), (W * 0.05, z0 + L), (-W * 0.42, z0 + L * 0.98)]
+    out.append(blade2d(body, T, m["icesteel"]))
+    # a fuller: a darker strip along the blade, read as a groove at battle size
+    out.append(blade2d([(-W * 0.18, z0 + 0.05), (-W * 0.06, z0 + 0.05), (-W * 0.06, z0 + L * 0.85), (-W * 0.18, z0 + L * 0.82)], T + 0.002, m["iron"]))
+    # teeth: raked triangles toward the tip, each frost-rimmed on its leading face
+    n = 13; pitch = (L * 0.9) / n
+    for k in range(n):
+        zb = z0 + 0.04 + k * pitch; h = 0.042 + 0.006 * math.sin(k * 1.9)
+        tooth = [(W * 0.30, zb), (W * 0.30 + h, zb + pitch * 0.75), (W * 0.30, zb + pitch)]
+        out.append(blade2d(tooth, T * 0.8, m["icesteel"]))
+        rim = [(W * 0.30 + h * 0.55, zb + pitch * 0.42), (W * 0.30 + h, zb + pitch * 0.75), (W * 0.30 + h * 0.5, zb + pitch * 0.9)]
+        out.append(blade2d(rim, T * 0.9, m["rime"]))
+    # frost crust along the straight edge
+    for k in range(6):
+        z = z0 + 0.12 + k * L * 0.14
+        out.append(crystal(m, (0, -W * 0.42, z), h=0.035, r=0.012, mat=m["rime"], tilt=(95, 0)))
+    # rivets where the blade meets the tang
+    for y in (-W * 0.2, W * 0.12):
+        for sx in (-1, 1): out.append(xform(lathe([(0, 0), (0.008, 0), (0, 0.004)], m["iron"], segs=6), (sx * T * 0.5, y, z0 + 0.04), ry(90 * sx)))
+    out += crossguard(m, 0.09, half=0.075, mat=m["iron"], curl=0.0)
+    out.append(grip(m, z0=-0.34, z1=0.08, r=0.019))
+    out += bands(m, [-0.13], r=0.021, mat=m["iron"])
+    out.append(pommel(m, -0.36, r=0.026, mat=m["iron"]))
+    return out
+
+def w_horn(m, o):
+    """A curved brass militia horn (Dunstan's portrait: held in the fist near its middle, the bell low and forward): a
+    tapering tube on a half circle from the mouthpiece to a flared bell, brass bands and a leather carrying strap."""
+    R = 0.17; out = []; pts = []; rad = []
+    n = 16
+    for i in range(n + 1):
+        t = i / n; a = math.radians(-20 + 200 * t)
+        pts.append(Vector((0, -math.cos(a) * R + R * 0.2, math.sin(a) * R * 1.15 - R * 0.35)))
+        rad.append(0.007 + 0.03 * t ** 2.2)
+    out.append(tube(pts, rad, m["brass"], segs=12))
+    end, prev = pts[-1], pts[-2]
+    d = (end - prev).normalized()
+    bell = lathe([(0.036, 0.0), (0.05, 0.02), (0.062, 0.035), (0.058, 0.04), (0.03, 0.03)], m["brass"], segs=16)
+    bell.data.transform(d.to_track_quat("Z", "X").to_matrix().to_4x4()); bell.data.transform(Matrix.Translation(end))
+    out.append(bell)
+    mp = pts[0]; d0 = (pts[0] - pts[1]).normalized()
+    mouth = lathe([(0.006, 0), (0.009, 0.01), (0.012, 0.025), (0.004, 0.03)], m["metal"], segs=10)
+    mouth.data.transform(d0.to_track_quat("Z", "X").to_matrix().to_4x4()); mouth.data.transform(Matrix.Translation(mp))
+    out.append(mouth)
+    for t in (0.3, 0.62, 0.9):
+        i = int(t * n); out.append(xform(torus(rad[i] + 0.003, 0.003, m["iron"], seg=12, mseg=4), pts[i], (pts[min(i + 1, n)] - pts[i]).normalized().to_track_quat("Z", "X").to_matrix()))
+    # strap from the mouthpiece band to the bell band, sagging below the curve
+    a_, b_ = pts[int(0.3 * n)], pts[int(0.9 * n)]
+    sag = [a_.lerp(b_, k / 8) + Vector((0, 0.0, -0.06 * math.sin(k / 8 * math.pi))) + Vector((0.025, 0, 0)) for k in range(9)]
+    out.append(tube(sag, 0.006, m["leather"], segs=4, sq=0.35))
+    return out
+
+def figurehead(m, H=0.62):
+    """Hendrick's carved horse-head figurehead (portrait: a ship's prow carving, the horse's head and arched neck above a
+    curved prow board, brass-banded), in the shield frame: board in XY with its top at -Y (toward the elbow, owner rule
+    2026-12-04), +Z out from the forearm."""
+    out = []; W = 0.13
+    # the prow board: a tall curved plank, wider at the chest of the carving, narrowing to a keel point
+    ol = [(-W, -H * 0.18), (-W * 1.05, H * 0.1), (-W * 0.8, H * 0.34), (-W * 0.3, H * 0.5), (0, H * 0.55), (W * 0.3, H * 0.5), (W * 0.8, H * 0.34),
+          (W * 1.05, H * 0.1), (W, -H * 0.18), (W * 0.7, -H * 0.3), (0, -H * 0.34), (-W * 0.7, -H * 0.3)]
+    out.append(subdivided_plate(ol, 0.03, m["wood"], 0.05, cuts=2))
+    out.append(tube([(x, y, 0.032) for x, y in ol], 0.01, m["brass"], segs=5, closed=True))
+    for y in (H * 0.05, H * 0.3):
+        out.append(tube([(-W * 1.02 + 2.04 * W * k / 8, y, 0.034 + 0.05 * (1 - abs(k / 4 - 1) ** 2)) for k in range(9)], 0.01, m["brass"], segs=4, sq=0.35))
+        for k in (1, 4, 7): out.append(xform(lathe([(0, 0), (0.008, 0.0), (0.0, 0.007)], m["brass"], segs=6), (-W * 1.02 + 2.04 * W * k / 8, y, 0.04 + 0.05 * (1 - abs(k / 4 - 1) ** 2))))
+    # a carved scroll on the board's chest (the portrait's medallion)
+    sc = [(math.cos(a) * (0.03 + 0.012 * a), math.sin(a) * (0.03 + 0.012 * a) + H * 0.18, 0.085) for a in (k / 10 * 2.2 * math.pi for k in range(23))]
+    out.append(tube(sc, 0.008, m["darkwood"], segs=5))
+    # the arched neck: from the board's top, curving out (+Z) and up (-Y), thick at the chest, thin at the throat
+    neck = [Vector((0, -H * 0.18 - 0.0, 0.07)), Vector((0, -H * 0.3, 0.1)), Vector((0, -H * 0.4, 0.15)), Vector((0, -H * 0.47, 0.21)), Vector((0, -H * 0.5, 0.27))]
+    out.append(tube(neck, [0.07, 0.066, 0.06, 0.053, 0.048], m["wood"], segs=12, sq=0.75))
+    # the head: a long tapering skull pointing out and down, the muzzle at its end, nostrils and jaw line
+    top = neck[-1]; fwd = Vector((0, 0.35, 1)).normalized()
+    head = [top + fwd * (0.03 * k) + Vector((0, 0.012 * k * k * 0.12, 0)) for k in range(7)]
+    out.append(tube(head, [0.052, 0.054, 0.05, 0.045, 0.04, 0.036, 0.03], m["wood"], segs=12, sq=0.72))
+    muzzle = head[-1] + fwd * 0.02
+    out.append(xform(lathe([(0, -0.03), (0.03, -0.02), (0.033, 0.0), (0.028, 0.02), (0, 0.03)], m["wood"], segs=12, sx=0.8), muzzle, fwd.to_track_quat("Z", "Y").to_matrix()))
+    for sx in (-1, 1):
+        out.append(xform(lathe([(0, 0), (0.008, 0), (0, 0.004)], m["darkwood"], segs=6), muzzle + Vector((sx * 0.016, 0.012, 0.022))))   # nostrils
+        out.append(xform(lathe([(0, 0), (0.009, 0), (0, 0.005)], m["darkwood"], segs=8), head[2] + Vector((sx * 0.044, -0.006, 0.0)), ry(90 * sx)))   # eyes
+        ear = head[0] + Vector((sx * 0.025, -0.05, -0.005))
+        out.append(xform(lathe([(0.016, 0), (0.012, 0.025), (0.0, 0.055)], m["wood"], segs=6, sx=0.6), ear, rx(-160)))
+    # the mane: carved fins down the back of the neck
+    for k in range(7):
+        t = k / 6; p = neck[0].lerp(neck[-1], t) + Vector((0, -0.04, -0.045))
+        fin = blade2d([(0, 0), (0.055 - 0.02 * t, -0.02), (0.02, 0.03)], 0.016, m["darkwood"])
+        xform(fin, (0, 0, 0), rz(90) @ rx(-20 - 25 * t)); xform(fin, p); out.append(fin)
+    return out
+
 # ---------------------------------------------------------------- classifier
 
 def _has(t, *ks):
@@ -1285,6 +1387,7 @@ RULES = [
     (("harp-trident",), "trident", {"strings": True}),
     (("harp",), "focus", {"kind": "harp", "light": True}),
     (("lute",), "focus", {"kind": "lute"}),
+    (("militia horn", "hunting horn", "signal horn", "blowing horn"), "horn", {}),
     (("great conch",), "focus", {"kind": "conch", "great": True}),
     (("conch",), "focus", {"kind": "conch"}),
     (("panpipes",), "focus", {"kind": "panpipes"}),
@@ -1305,7 +1408,7 @@ RULES = [
     (("bog-oak",), "staff", {"head": "lily"}),
     (("eclipse sceptre",), "staff", {"head": "sceptre", "len": 1.0, "smat": "darkwood"}),
     (("lightning-rod", "standard"), "staff", {"head": "standard"}),
-    (("crook",), "staff", {"head": "crook", "lantern": True}),
+    (("crook",), "staff", {"head": "crook"}),
     (("lamplighter",), "staff", {"head": "pole_lamp", "smat": "darkwood"}),
     (("brew-pole", "kettle"), "staff", {"head": "pole_kettle"}),
     (("quarterstaff",), "staff", {"head": "plain", "shod": True, "len": 2.0}),
@@ -1328,7 +1431,7 @@ RULES = [
     (("peel",), "peel", {}),
     (("spade", "shovel"), "spade", {}),
     (("pickaxe",), "pickaxe", {}),
-    (("ice saw",), "sword", {"len": 0.7, "width": 0.05, "single": True, "guard": "none", "handle": 0.18}),
+    (("ice saw",), "icesaw", {}),
     (("axe", "hatchet"), "axe", {}),
     (("ladle",), "mace", {"kind": "ladle"}),
     (("gate-key", "key"), "mace", {"kind": "key"}),
@@ -1365,10 +1468,27 @@ RULES = [
     (("staff",), "staff", {"head": "plain"}),
 ]
 
+def _match(w):
+    """The first rule whose keywords name the item w is about: the part before "with" (a crook with a hanging lantern is
+    a crook, whatever order the rules are in), else the whole text."""
+    def hit(t): return next(((keys, typ, opts) for keys, typ, opts in RULES if _has(t, *keys) or any(k in t for k in keys if " " in k or "-" in k)), None)
+    head = re.split(r"\bwith\b", w)[0].strip()
+    return (hit(head) if head and head != w else None) or hit(w)
+
+def _pair(w):
+    """'X and Y' where both name hand items (Wren: a shepherd's crook and a prayer lantern): (X, Y), else None."""
+    parts = [p.strip() for p in re.split(r"\band\b", re.sub(r"\([^)]*\)", "", w))]
+    if len(parts) != 2 or any(_has(p, "shield", "buckler", "pavise") for p in parts): return None
+    a, b = _match(parts[0]), _match(parts[1])
+    if not a or not b or b[1] == "none": return None
+    return parts[0], parts[1]
+
 def classify(c):
     """(type, opts) for the design's main hand prop. Every roster design maps through RULES; a design
     matching nothing is reported (print) and given a plain staff."""
     w = _main_weapon_text(str(c.get("weapon", "")))
+    pr = _pair(w)
+    if pr: w = pr[0]
     if not w or not any(_has(w, *k) or any(x in w for x in k if " " in x or "-" in x) for k, _, _ in RULES):
         # the weapon line names only a shield (or a horn): the main-hand weapon from the kit list, else bare-handed
         kitw = [str(k).lower().replace("custom:", "") for k in c.get("kit", []) if not _has(str(k).lower(), "shield", "buckler", "pavise")]
@@ -1376,54 +1496,56 @@ def classify(c):
         if hit: w = hit
         elif _has(w, "horn"): return "focus", {"kind": "conch"}
         elif not w or _has(str(c.get("weapon", "")).lower(), "shield"): return "none", {}
-    for keys, typ, opts in RULES:
-        if _has(w, *keys) or any(k in w for k in keys if " " in k or "-" in k):
-            o = dict(opts)
-            # keyword variants
-            if typ == "bow":
-                if _has(w, "recurve", "short"): o.update(half=0.45, recurve=0.06)
-                if _has(w, "great", "longbow"): o.update(half=0.8)
-                if _has(w, "crystal"): o.update(crystal=True, mat="glow")
-                if _has(w, "reed"): o.update(reed=True)
-            if typ == "crossbow" and _has(w, "firethorn", "thorn"): o.update(thorn=True, ember=True)
-            if typ == "axe":
-                if _has(w, "war", "bearded"): o.update(bearded=True, haft=0.75, big=1.15)
-                if _has(w, "hatchet"): o.update(haft=0.42, big=0.75)
-                if _has(w, "boarding"): o.update(haft=0.55, big=0.95)
-            if typ == "pickaxe" and _has(w, "crystal"): o.update(crystal=True)
-            if typ == "maul":
-                if _has(w, "slag", "lava", "volcanic"): o.update(lava=True, hmat="iron")
-            if typ == "hammer":
-                if _has(w, "war"): o.update(head="block", big=1.15, hmat="stone" if _has(w, "basalt") else "metal")
-            if typ == "mace":
-                if _has(w, "runed", "sun-forged", "runes"): o.update(runes=True)
-                if _has(w, "sun"): o.update(sun=True)
-            if typ == "spear":
-                if _has(w, "boar", "crossbar"): o.update(lugs=True, len=2.3, hs=1.2)
-                if _has(w, "slim", "sky"): o.update(r=0.013, len=2.1, smat="metal")
-                if _has(w, "sun-disc", "sun"): o.update(ring=True)
-                if _has(w, "star"): o.update(head="star", smat="glow")
-                if _has(w, "boarding"): o.update(len=1.5)
-                if _has(w, "whaling") or "whaling" in str(c.get("kit", "")): o.update(len=2.2)
-            if typ == "glaive":
-                if _has(w, "wave", "curl"): o.update(curl=0.06)
-                if _has(w, "gale", "leaf"): o.update(curl=0.0)
-                if "sunrise" in str(c.get("kit", "")).lower(): o.update(sunrise=True, bmat="gold")
-            if typ == "trident" and _has(w, "coral"): o.update(hmat="acc")
-            if typ == "sword":
-                if _has(w, "crescent"): o.update(crescent=True)
-                if _has(w, "thorn", "blackthorn"): o.update(thorns=True)
-                if _has(w, "cracked", "slab"): o.update(cracks=True, width=0.09)
-                if _has(w, "light", "shining", "sun"): o.update(glow_edge=True)
-                if _has(w, "swordfish"): o.update(bmat="paper")
-                if _has(w, "gold"): o.update(bmat="gold")
-                if _has(w, "storm", "burning"): o.update(glow_edge=True)
-            if typ == "club" and _has(w, "spiked"): o.update(kind="spiked")
-            if typ == "spade":
-                if "lantern" in str(c.get("kit", "")).lower(): o.update(lantern=True)
-                if _has(w, "shovel"): o.update(shovel=True)
-            if typ == "focus" and o.get("kind") == "orb" and _has(w, "abyss", "black", "void"): o.update(omat="iron")
-            return typ, o
+    m_ = _match(w)
+    if m_:
+        keys, typ, opts = m_
+        o = dict(opts)
+        # keyword variants
+        if typ == "bow":
+            if _has(w, "recurve", "short"): o.update(half=0.45, recurve=0.06)
+            if _has(w, "great", "longbow"): o.update(half=0.8)
+            if _has(w, "crystal"): o.update(crystal=True, mat="glow")
+            if _has(w, "reed"): o.update(reed=True)
+        if typ == "crossbow" and _has(w, "firethorn", "thorn"): o.update(thorn=True, ember=True)
+        if typ == "axe":
+            if _has(w, "war", "bearded"): o.update(bearded=True, haft=0.75, big=1.15)
+            if _has(w, "hatchet"): o.update(haft=0.42, big=0.75)
+            if _has(w, "boarding"): o.update(haft=0.55, big=0.95)
+        if typ == "pickaxe" and _has(w, "crystal"): o.update(crystal=True)
+        if typ == "maul":
+            if _has(w, "slag", "lava", "volcanic"): o.update(lava=True, hmat="iron")
+        if typ == "hammer":
+            if _has(w, "war"): o.update(head="block", big=1.15, hmat="stone" if _has(w, "basalt") else "metal")
+        if typ == "mace":
+            if _has(w, "runed", "sun-forged", "runes"): o.update(runes=True)
+            if _has(w, "sun"): o.update(sun=True)
+        if typ == "spear":
+            if _has(w, "boar", "crossbar"): o.update(lugs=True, len=2.3, hs=1.2)
+            if _has(w, "slim", "sky"): o.update(r=0.013, len=2.1, smat="metal")
+            if _has(w, "sun-disc", "sun"): o.update(ring=True)
+            if _has(w, "star"): o.update(head="star", smat="glow")
+            if _has(w, "boarding"): o.update(len=1.5)
+            if _has(w, "whaling") or "whaling" in str(c.get("kit", "")): o.update(len=2.2)
+        if typ == "glaive":
+            if _has(w, "wave", "curl"): o.update(curl=0.06)
+            if _has(w, "gale", "leaf"): o.update(curl=0.0)
+            if "sunrise" in str(c.get("kit", "")).lower(): o.update(sunrise=True, bmat="gold")
+        if typ == "trident" and _has(w, "coral"): o.update(hmat="acc")
+        if typ == "sword":
+            if _has(w, "crescent"): o.update(crescent=True)
+            if _has(w, "thorn", "blackthorn"): o.update(thorns=True)
+            if _has(w, "cracked", "slab"): o.update(cracks=True, width=0.09)
+            if _has(w, "light", "shining", "sun"): o.update(glow_edge=True)
+            if _has(w, "swordfish"): o.update(bmat="paper")
+            if _has(w, "gold"): o.update(bmat="gold")
+            if _has(w, "storm", "burning"): o.update(glow_edge=True)
+        if typ == "club" and _has(w, "spiked"): o.update(kind="spiked")
+        if typ == "spade":
+            if "lantern" in str(c.get("kit", "")).lower(): o.update(lantern=True)
+            if _has(w, "shovel"): o.update(shovel=True)
+        if typ == "focus" and o.get("kind") == "orb" and _has(w, "abyss", "black", "void"): o.update(omat="iron")
+        if typ == "staff" and o.get("head") == "crook" and _has(w, "hanging"): o.update(lantern=True)
+        return typ, o
     print(f"[kit_props] {c.get('id')}: no rule for weapon {w!r}: plain staff")
     return "staff", {"head": "plain"}
 
@@ -1435,7 +1557,7 @@ BUILDERS = {
     "blowpipe": w_blowpipe, "javelin": w_javelin, "cards": w_cards, "boomerang": w_boomerang, "chakram": w_chakram,
     "ribbon": w_ribbon, "umbrella": w_umbrella, "shears": w_shears, "smoker": w_smoker, "barrel": w_barrel, "drum": w_drum,
     "marionette": w_marionette, "orrery": w_orrery, "shuttle": w_shuttle, "kite": w_kite, "fan": w_fan, "twig": w_twig,
-    "focus": w_focus, "none": lambda m, o: [],
+    "focus": w_focus, "icesaw": w_icesaw, "horn": w_horn, "none": lambda m, o: [],
 }
 
 def _resolve(m, o):
@@ -1459,10 +1581,13 @@ def build_weapon(c, mats, typ=None, opts=None):
     return o
 
 def offhand(c):
-    """(type, opts) for a mirrored off-hand weapon, or None: twin/dual/pair weapons and 'X and Y' pairs."""
+    """(type, opts) for the off-hand item, or None: a mirrored copy of twin/dual/pair weapons, or the second item of an
+    'X and Y' pair of hand items (Wren's crook and lantern)."""
     w = str(c.get("weapon", "")).lower()
     if _has(w, "twin", "dual", "pair") or re.search(r"\b(daggers|knives|sabres|hatchets|axes|sickles|blades)\b", w):
         return classify(c)
+    pr = _pair(_main_weapon_text(w))
+    if pr: return classify({"id": c.get("id"), "weapon": pr[1]})
     return None
 
 def build_offhand(c, mats):
@@ -1484,7 +1609,7 @@ def shield_type(c):
     shape = "round"
     for keys, s in ((("tower",), "tower"), (("pavise",), "pavise"), (("kite",), "kite"), (("heater",), "heater"), (("buckler",), "buckler"),
                     (("square", "milestone", "oven-door", "door"), "square"), (("hexagonal",), "hex"), (("half-moon", "half-disc", "sundial", "plough", "crescent"), "halfmoon"),
-                    (("dome", "cauldron", "bowl"), "dome"), (("oval", "woven", "oar"), "oval"), (("fluke", "twin-lobed"), "fluke"), (("prow", "figurehead"), "kite"),
+                    (("dome", "cauldron", "bowl"), "dome"), (("oval", "woven", "oar"), "oval"), (("fluke", "twin-lobed"), "fluke"), (("figurehead",), "figurehead"), (("prow",), "kite"),
                     (("sail", "windmill", "lattice"), "tower"), (("scallop",), "scallop")):
         if _has(clause, *keys) or any(k in clause for k in keys if "-" in k):
             shape = s; break
@@ -1540,6 +1665,7 @@ def build_shield(c, mats):
     if t is None: return None
     shape, o = t
     m = mats_for(mats)
+    if shape == "figurehead": return join(figurehead(m), "Kit_Shield")
     W, H = {"buckler": (0.15, 0.15), "round": (0.26, 0.28), "dome": (0.25, 0.25), "scallop": (0.27, 0.27)}.get(shape, (0.25, 0.3))
     # glass: stained glass is a dark iron backing under coloured panes; black glass is smoked glass; other
     # glass (a lens) is pale and softly lit. The plain glow face rendered every one of them as a white slab.

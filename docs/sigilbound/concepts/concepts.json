@@ -260,12 +260,13 @@
    "glow": "#e8c23a"
   },
   "kit": [
-   "shepherd's crook, 1.9 m, with a hanging prayer lantern",
+   "shepherd's crook, 1.9 m, in her right hand",
+   "prayer lantern held up in her left hand",
    "rope belt with wooden prayer beads",
    "hood kept up, white hair spilling out"
   ],
-  "weapon": "crook with hanging prayer lantern",
-  "silhouette": "A hooded nun with a tall crook whose hook dangles a glowing lantern above her.",
+  "weapon": "shepherd's crook and prayer lantern",
+  "silhouette": "A hooded nun with a tall crook in one hand and a glowing lantern held up in the other.",
   "signature": "A prayer lantern hanging from a shepherd's crook.",
   "pose": "Crook planted beside her, lantern swaying above the head, other hand on heart.",
   "fx": "Vesper Hymn: the lantern swings and drops golden motes that settle on allies as small light petals.",
@@ -1805,9 +1806,8 @@
   },
   "kit": [
    "oak heater shield painted with a white oak tree",
-   "arming sword",
    "kettle hat with leaf crest",
-   "militia horn at the hip"
+   "brass militia horn in his right hand"
   ],
   "weapon": "oak-tree heater shield and militia horn",
   "silhouette": "A grey-moustached old soldier under a wide brimmed iron hat, oak shield up.",
@@ -4826,7 +4826,6 @@
   },
   "kit": [
    "round barrow-stone shield carved with spirals",
-   "short leaf-blade sword",
    "tattered pale wraith banner rising from her back"
   ],
   "weapon": "spiral barrow-stone shield",

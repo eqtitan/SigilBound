@@ -398,6 +398,71 @@ def hip_item(X, B, text, slot):
     return X.add(G.join(parts), {"pelvis": 0.7, ("thigh_l" if a > FRONT else "thigh_r"): 0.3}, tag="Kit_Acc", piece=piece)
 
 
+def back_kind(text):
+    """Which back_item builder a carried item goes to, or None when its text names nothing it can build."""
+    # what the item IS comes first: a shield or an hourglass strapped on the back names a strap too
+    for kind, keys in (("shield", ("shield",)), ("hourglass", ("hourglass", "sandglass")), ("keg", ("keg",)), ("quiver", ("quiver", "javelin")), ("case", ("scroll case", "spyglass", "candle", "horn")),
+                       ("anvil", ("anvil",)), ("skep", ("skep", "hive")), ("basket", ("basket",)), ("reliquary", ("shrine", "reliquary")),
+                       ("chimney", ("chimney",)), ("rocket", ("rocket", "firework")), ("banner", ("banner", "pole")), ("rope", ("rope", "net"))):
+        if has(text, *keys): return kind
+    if has(text, "bedroll"): return "bedroll"
+    if has(text, "backpack", "pack"): return "backpack"
+    if has(text, "sack", "bag", "bundle", "sackcloth"): return "sack"
+    return None   # names nothing buildable: reported, never a silent sack (Merrit's back shield was one)
+
+
+def hourglass_parts(mat, C, H=0.74, lean=-8.0, side=-0.06):
+    """Mabon's hourglass (portrait: as tall as his torso, rising behind his head on his right): two dark turned-wood end
+    plates with gold rims and knobs, four turned posts, and the glass bulbs - the lower bulb heaped with lilac sand, a
+    little left in the upper one above the neck and a thin stream between (the glass is opaque in the hero shader, so
+    the sand is painted onto the bulb where it lies). C = the back point it rests on (Blender coords, +Y = back);
+    mat(hex, kind) gives a material."""
+    wood, gold, glass, sand = mat("#3a2418", "leather"), mat("#c9a14a", "metal"), mat("#cdb8ee", "glass"), mat("#b48cff", "glow")
+    R = 0.15; ax = Vector((side, C.y + R + 0.03, C.z + 0.16))
+    M = Matrix.Rotation(math.radians(lean), 3, "Y")
+    out = []
+    for sz in (-1, 1):
+        z = sz * H / 2
+        out.append(G.lathe([(0, z - 0.025 * sz), (R + 0.02, z - 0.025 * sz), (R + 0.03, z), (R + 0.02, z + 0.02 * sz), (0, z + 0.02 * sz)][::sz], wood, center=ax, segs=24, M=M))
+        out.append(G.lathe([(R + 0.026, z - 0.008), (R + 0.036, z - 0.006), (R + 0.036, z + 0.006), (R + 0.026, z + 0.008)], gold, center=ax, segs=24, M=M))
+        out.append(G.lathe([(0, z + 0.02 * sz), (0.03, z + 0.024 * sz), (0.022, z + 0.05 * sz), (0, z + 0.065 * sz)][::sz], gold, center=ax, segs=12, M=M))
+    for k in range(4):
+        a = math.radians(45 + 90 * k); p = Vector((math.cos(a) * R, math.sin(a) * R, 0))
+        prof = [(0.014, -H / 2), (0.022, -H / 2 + 0.03), (0.012, -H / 2 + 0.07), (0.016, -0.12), (0.024, -0.06), (0.012, 0.0), (0.024, 0.06), (0.016, 0.12), (0.012, H / 2 - 0.07), (0.022, H / 2 - 0.03), (0.014, H / 2)]
+        out.append(G.lathe(prof, wood, center=ax + M @ p, segs=8, M=M))
+    # the bulbs, banded by material along the height: (z, r) from the bottom plate to the top plate
+    zs = [-H / 2 + 0.02, -0.3, -0.24, -0.17, -0.1, -0.05, -0.015, 0.0, 0.015, 0.05, 0.1, 0.17, 0.24, 0.3, H / 2 - 0.02]
+    rad = lambda z: max(0.012, 0.125 * math.sin(min(1.0, abs(z) / (H / 2 - 0.02)) * math.pi) ** 0.8)
+    def band(z0, z1, m):
+        pts = [z for z in zs if z0 <= z <= z1]
+        return G.lathe([(rad(z), z) for z in pts], m, center=ax, segs=20, M=M)
+    out.append(G.lathe([(0, zs[0]), (rad(zs[0]), zs[0])], sand, center=ax, segs=20, M=M))
+    out.append(band(zs[0], -0.1, sand)); out.append(band(-0.1, 0.015, glass)); out.append(band(0.015, 0.1, sand)); out.append(band(0.1, zs[-1], glass))
+    out.append(G.lathe([(rad(zs[-1]), zs[-1]), (0, zs[-1])], glass, center=ax, segs=20, M=M))
+    out.append(G.lathe([(0.004, -0.1), (0.004, 0.015)], sand, center=ax, segs=6, M=M))   # the falling stream
+    # leather straps round the posts to the back: two bands where the posts meet his shoulders and waist
+    for zb in (-0.18, 0.12):
+        ring = [ax + M @ Vector((math.cos(j / 20 * TAU) * (R + 0.03), math.sin(j / 20 * TAU) * (R + 0.03), zb)) for j in range(21)]
+        out.append(G.sweep(ring, (0.018, 0.004), mat("#4a3220", "leather"), segs=4, side=M @ Vector((0, 0, 1)), cap=False))
+    return out
+
+
+def back_shield(text, mats, C, scale=1.3, lean=-14.0, side=0.08):
+    """A shield carried on the back (Merrit: "his master's oversized kite shield strapped on his back"): kit_props'
+    shield of that shape and face, turned so its face looks back and its point down, its inside on the back surface at C,
+    a little to his left and leaning (portrait: it shows past his left side)."""
+    import kit_props as KP
+    o = KP.build_shield({"id": "back", "kit": [text.replace("on his back", "").replace("on her back", "").replace("strapped", "")]}, mats)
+    if o is None: return []
+    # shield local: face in XY, +Z out of its face, +Y its top -> world: out = +Y (back), top = +Z (up), X = Y x Z
+    R = Matrix(((-1, 0, 0), (0, 0, 1), (0, 1, 0))).transposed()   # columns: local X, Y, Z in world
+    R = Matrix.Rotation(math.radians(lean), 3, "Y") @ R
+    M = R.to_4x4() @ Matrix.Scale(scale, 4)
+    M.translation = Vector((side, C.y + 0.03 * scale, C.z - 0.02))
+    o.data.transform(M)
+    return [o]
+
+
 def back_item(X, B, text):
     zc = B.s3.z - 0.05
     by = B.back_y(zc) + (0.08 if "golem" in X.species else 0.0)   # clear the golem's stone back slab
@@ -412,13 +477,19 @@ def back_item(X, B, text):
             o.append(G.lathe([(0, L - 0.02), (r + 0.004, L - 0.02), (r + 0.004, L + 0.004), (0, L + 0.004)], caps, center=p0, segs=16, M=M))
         return o
     diag = Vector((0.45, 0, 1)).normalized()
-    if has(text, "keg"):
+    kind = back_kind(text)
+    if kind == "hourglass":
+        parts += hourglass_parts(X.mat, C); piece = "hourglass"
+    elif kind == "shield":
+        o = G.join(back_shield(text, X.mats, C)); o.name = "Kit_Acc"
+        return X.add(o, {"spine_03": 0.85, "spine_02": 0.15}, tag="Kit_Acc", piece="back shield")
+    elif kind == "keg":
         M = G.frame((1, 0, 0)); wood = X.mat("#8a5a2a", "leather")
         p0 = C + Vector((-0.11, 0.1, 0))
         parts.append(G.lathe([(0, 0), (0.08, 0), (0.095, 0.06), (0.098, 0.11), (0.095, 0.16), (0.08, 0.22), (0, 0.22)], wood, center=p0, segs=20, M=M))
         for t in (0.03, 0.19): parts.append(G.lathe([(0.087, t - 0.008), (0.092 if t < 0.1 else 0.09, t - 0.008), (0.092, t + 0.008), (0.087, t + 0.008)], X.metal_of("iron"), center=p0, segs=20, M=M))
         piece = "keg"
-    elif has(text, "quiver", "javelin"):
+    elif kind == "quiver":
         lm = X.mat(G.colour_in(text, "#5a3a22"), "leather") if not has(text, "white") else X.mat("#ece6da", "leather")
         qc = C + Vector((0, 0.06, -0.1))
         parts += tube(qc, diag, 0.048, 0.46, lm, caps=X.metal_of("brass"))
@@ -435,7 +506,7 @@ def back_item(X, B, text):
                 parts.append(G.sweep([top + off - diag * 0.05, tip], 0.003, X.mat("#7a5a3a", "leather"), segs=5))
                 parts.append(G.extrude([(0, 0), (0.012, 0.02), (0.012, 0.05), (0, 0.04), (-0.012, 0.05), (-0.012, 0.02)], 0.002, X.glow if has(text, "light") else X.mat("#ece6da"), tip - diag * 0.05, Vector((1, 0, 0)), diag))
         piece = "quiver"
-    elif has(text, "scroll case", "spyglass", "candle", "horn"):
+    elif kind == "case":
         if has(text, "spyglass"):
             br = X.metal_of("brass")
             for k, (r, L, o_) in enumerate(((0.03, 0.2, -0.1), (0.025, 0.16, 0.06), (0.02, 0.12, 0.18))):
@@ -458,12 +529,12 @@ def back_item(X, B, text):
         else:
             parts += tube(C + Vector((0, 0.05, 0.05)), diag, 0.04, 0.5, X.mat(G.colour_in(text, "#6a4528"), "leather"), caps=X.metal_of("brass"))
             piece = "scroll case"
-    elif has(text, "anvil"):
+    elif kind == "anvil":
         im = X.metal_of("iron")
         ol = [(-0.16, 0.0), (-0.1, 0.02), (-0.06, 0.02), (-0.04, -0.06), (-0.07, -0.1), (0.07, -0.1), (0.04, -0.06), (0.06, 0.02), (0.12, 0.02), (0.12, 0.06), (-0.06, 0.06), (-0.12, 0.05)]
         parts.append(G.extrude(ol, 0.09, im, C + Vector((0, 0.07, 0.0)), Vector((1, 0, 0)), Vector((0, 0, 1)), bevel=0.008))
         piece = "anvil"
-    elif has(text, "skep", "hive"):
+    elif kind == "skep":
         sm = X.mat("#c9a04a", "leather")
         parts.append(G.lathe([(0, 0.0), (0.13, 0.0)] + [(0.13 * math.cos(t), 0.26 * math.sin(t) + 0.02) for t in [math.pi / 2 * i / 7 for i in range(8)]], sm, center=C + Vector((0, 0.13, -0.1)), segs=24, M=G.frame((0, 0.25, 1))))
         for k in range(6):
@@ -471,20 +542,20 @@ def back_item(X, B, text):
             ring = [C + Vector((0, 0.13, -0.1)) + Vector((math.cos(j / 24 * TAU) * r, math.sin(j / 24 * TAU) * r * 0.97, z)) for j in range(25)]
             parts.append(G.sweep(ring, 0.008, sm, segs=6, cap=False))
         piece = "skep hive"
-    elif has(text, "basket"):
+    elif kind == "basket":
         wm = X.mat("#a8803a", "leather")
         parts.append(G.lathe([(0, 0), (0.13, 0), (0.16, 0.3), (0.155, 0.3), (0.125, 0.006), (0, 0.006)], wm, center=C + Vector((0, 0.14, -0.18)), rx=1.0, ry=0.7, segs=24))
         for k in range(6):
             p = C + Vector(((k - 2.5) * 0.04, 0.14, 0.12))
             parts.append(G.sweep(G.bezier(p, p + Vector((0, 0.02, 0.08)), p + Vector((0.03, 0.06, 0.1)), n=5), G.taper(6, 0.01, 0.004), X.glow, segs=6))
         piece = "basket"
-    elif has(text, "shrine", "reliquary"):
+    elif kind == "reliquary":
         gm = X.metal_of("gold")
         parts.append(G.box(C + Vector((0, 0.11, 0.0)), (0.22, 0.14, 0.3), gm, bevel=0.01))
         parts.append(G.extrude([(-0.13, 0), (0.13, 0), (0, 0.1)], 0.15, gm, C + Vector((0, 0.11, 0.15)), Vector((1, 0, 0)), Vector((0, 0, 1))))
         parts.append(G.box(C + Vector((0, 0.035, 0.0)), (0.12, 0.01, 0.18), X.glow, bevel=0.0))
         piece = "reliquary"
-    elif has(text, "chimney"):
+    elif kind == "chimney":
         st = X.mat("#5a524a", "stone")
         for sx in (-1, 1):
             for k in range(4):
@@ -492,7 +563,7 @@ def back_item(X, B, text):
             top = C + Vector((sx * 0.1, 0.08, 0.33))
             parts.append(G.lathe([(0, 0), (0.035, 0.02), (0.02, 0.08), (0, 0.13)], X.glow, center=top, segs=8))
         piece = "chimney stack"
-    elif has(text, "rocket", "firework"):
+    elif kind == "rocket":
         parts.append(G.box(C + Vector((0, 0.07, 0)), (0.2, 0.08, 0.26), X.mat("#5a3a22", "leather"), bevel=0.015))
         for k in range(5):
             p = C + Vector(((k - 2) * 0.04, 0.1, 0.2))
@@ -500,7 +571,7 @@ def back_item(X, B, text):
             parts += tube(p, (0, 0, 1), 0.016, 0.22, X.mat(col))
             parts.append(G.lathe([(0, 0), (0.018, 0), (0, 0.05)], X.mat("#efe6cf"), center=p + Vector((0, 0, 0.11)), segs=8))
         piece = "rocket pack"
-    elif has(text, "banner", "pole"):
+    elif kind == "banner":
         parts += tube(C + Vector((0.08, 0.06, 0.35)), (0, 0, 1), 0.012, 1.3, X.mat("#3a2a1a", "leather"))
         fl = []
         top = C + Vector((0.08, 0.07, 0.9))
@@ -509,7 +580,7 @@ def back_item(X, B, text):
             fl.append(top + Vector((-0.02 - 0.0 * t, 0.01 + 0.03 * math.sin(t * 5), -0.5 * t)))
         parts.append(G.sweep(fl, [(0.13 * (1 - 0.4 * t), 0.004) for t in [i / 8 for i in range(9)]], X.mat(G.colour_in(text, "#3a3448")), segs=6, side=Vector((1, 0, 0))))
         piece = "banner"
-    elif has(text, "rope", "net"):
+    elif kind == "rope":
         rm = X.mat("#b9a463", "leather")
         sh, _ = X.U.rest_bone(X.arm, "clavicle_l")
         cc = Vector((sh.x + 0.02, sh.y + 0.02, sh.z - 0.06))
@@ -594,55 +665,114 @@ def apron(X, B, text, tabard=False):
     return X.add(o, w, tag="Kit_Acc", piece="tabard" if tabard else "apron")
 
 
-def accessories(c, arm, mats, U):
-    X = Ctx(c, arm, mats, U)
-    B = Body(X)
+def route(c):
+    """[(item, kind)] for the design's custom accessories and kit details: which builder each one goes to (pure text, no
+    Blender; kit_rules_check.py compares every kit hero with kit_items_expected.json). kind is "skip" (another track owns it:
+    held items, head gear, cloth, effects), a builder name, "back:<kind>" (back_kind), "hip" or "unmapped"."""
     o = c.get("outfit", {}) or {}
-    # the design's custom accessories (pack accessories are already loaded by ubc_parts) and kit details
+    head_txt = str(o.get("head", "")).replace("custom:", "").lower()
     items = [str(a).replace("custom:", "").lower() for a in (o.get("acc") or []) if str(a).startswith("custom")] + \
             [str(k).lower() for k in c.get("kit", []) if not str(k).startswith("custom:")]
     weapon = str(c.get("weapon", "")).lower()
-    done = set(); hip = 0; unmapped = []
+    done = set(); out = []
     for it in items:
         if not it or it in done: continue
         done.add(it)
-        if has(it, "tail", "ears", "flower", "bloom") and not has(it, "tailed"): continue
-        if has(it, "goggle", "lens"):
-            if not has(X.head_txt, "goggle", "lens", "spectacle") and "goggles" not in done:
-                done.add("goggles"); import kit_head as KH_; X.add(KH_.goggles(X, it), "Head", piece="goggles")
-            continue
-        if any(has(it, s) for s in SKIP) and not has(it, "bandolier", "belt", "sash", "quiver", "pauldron", "collar", "scarf"):
-            continue
-        if any(has(it, s) for s in NOT_ACC) and not has(it, "apron", "tabard", "pauldron", "anklet", "wrap", "bracer", "bangle", "lantern hung", "belt", "sash", "back", "quiver"):
-            continue
-        if has(it, "crown", "circlet", "halo", "horn", "antler", "veil", "mask", "hood", "hat", "helm", "cap", "headband", "orb", "staff", "spear", "sword",
-               "blade", "dagger", "bow", "shield", "hammer", "axe", "lantern in", "bell", "book", "tome", "mirror", "glow", "flame", "fire", "spark", "light", "gem") \
-                and not has(it, "war horn", "belt", "sash", "quiver", "pauldron", "satchel", "pouch", "bandolier", "collar", "lantern hung", "back"):
-            continue
-        if weapon and it in weapon: continue
+        out.append((it, _kind(it, weapon, head_txt, done)))
+    # custom: kit items (Mabon's hourglass was skipped with all of them): built when they are something carried on the back
+    # or at the hip that nothing else in the design already builds. Held items, effects and repeats of the weapon stay out.
+    used = {k for _, k in out if k.startswith("back:") or k == "hip"}
+    for k in c.get("kit", []):
+        if not str(k).startswith("custom:"): continue
+        it = str(k)[7:].lower()
+        if not it or it in done: continue
+        done.add(it)
+        kind = _kind(it, weapon, head_txt, done)
+        if not (kind.startswith("back:") or kind == "unmapped") or (kind != "unmapped" and kind in used) or _names_weapon(it, weapon): kind = "skip"
+        used.add(kind); out.append((it, kind))
+    return out
+
+
+_PLAIN = {"with", "worn", "back", "long", "short", "large", "small", "carved", "strapped", "slung", "carried", "full", "brass", "gold",
+          "iron", "wooden", "leather", "hand", "hands", "glowing", "great", "giant", "tall", "single", "pair", "twin", "from", "that"}
+
+
+def _names_weapon(it, weapon):
+    """True when the item repeats a noun of the weapon line (Emeric's 'one javelin in hand', Dace's chimney brush)."""
+    words = lambda t: {w.rstrip("s") for w in re.findall(r"[a-z]{4,}", t)} - _PLAIN
+    return bool(words(it) & words(weapon))
+
+
+INSTRUMENT_HORN = ("war horn", "militia horn", "hunting horn", "signal horn", "blowing horn", "drinking horn")
+
+
+def _kind(it, weapon, head_txt, done):
+    # an item held in a hand is kit_props' (Wren's crook line was built as a second bead necklace from "prayer")
+    if re.search(r"\b(in|held in|held up in) (his|her|their|one|the other) (right |left )?hand\b", it): return "skip"
+    if has(it, "tail", "ears", "flower", "bloom", "rose") and not has(it, "tailed"): return "skip"
+    # a horn you blow is an item, not a head horn: in the hand when the weapon line names it, else carried
+    if any(h in it for h in INSTRUMENT_HORN):
+        if any(h in weapon for h in INSTRUMENT_HORN) or any(h.split()[0] in weapon and "horn" in weapon for h in INSTRUMENT_HORN): return "skip"
+        return "back:case" if has(it, "back", "war horn") else "hip"
+    if has(it, "goggle", "lens"):
+        if not has(head_txt, "goggle", "lens", "spectacle") and "goggles" not in done:
+            done.add("goggles"); return "goggles"
+        return "skip"
+    if any(has(it, s) for s in SKIP) and not has(it, "bandolier", "belt", "sash", "quiver", "pauldron", "collar", "scarf"):
+        return "skip"
+    if any(has(it, s) for s in NOT_ACC) and not has(it, "apron", "tabard", "pauldron", "anklet", "wrap", "bracer", "bangle", "lantern hung", "belt", "sash", "back", "quiver"):
+        return "skip"
+    if has(it, "crown", "circlet", "halo", "horn", "antler", "veil", "mask", "hood", "hat", "helm", "armet", "cap", "headband", "orb", "staff", "spear", "sword",
+           "blade", "dagger", "bow", "shield", "hammer", "axe", "lantern in", "bell", "book", "tome", "mirror", "glow", "flame", "fire", "spark", "light", "gem") \
+            and not has(it, "war horn", "belt", "sash", "quiver", "pauldron", "satchel", "pouch", "bandolier", "collar", "lantern hung", "back"):
+        return "skip"
+    if weapon and it in weapon: return "skip"
+    if has(it, "pauldron"): return "pauldron1" if has(it, "left", "single", "one shoulder", "asymmetric") else "pauldron"
+    if has(it, "bandolier", "sash", "harness") or has(it, "climbing rope"): return "sash"
+    if has(it, "belt") and not has(it, "on his belt", "on her belt", "at his belt", "at her belt", "at the back of the belt"): return "belt"
+    if has(it, "scarf", "kerchief"): return "scarf"
+    if has(it, "necklace", "prayer", "bead", "charm string", "chain") and not has(it, "watch"): return "necklace"
+    if has(it, "collar") and not has(it, "clasp"): return "collar"
+    if has(it, "bangle", "bracer", "arm wrap", "wrap", "wrapped", "glove", "ribbon") and not has(it, "bramble"): return "bracers"
+    if has(it, "anklet"): return "anklets"
+    if has(it, "whistle"): return "necklace"
+    if has(it, "earring"): return "earring"
+    if has(it, "apron"): return "apron"
+    if has(it, "tabard"): return "tabard"
+    if has(it, "bramble"): return "bramble"
+    if has(it, "keg", "quiver", "javelin", "scroll case", "spyglass", "war horn", "anvil", "skep", "hive", "basket", "reliquary", "shrine", "chimney",
+           "rocket", "banner", "sack", "backpack", "strapped", "bedroll") or (has(it, "rope", "net") and has(it, "shoulder", "over")) or has(it, "on the back", "on his back", "on her back"):
+        k = back_kind(it)
+        return ("back:" + k) if k else "unmapped"
+    if has(it, "pouch", "satchel", "vial", "holster", "smoker", "padlock", "hook", "spool", "watch", "lantern", "rope", "coil"): return "hip"
+    return "unmapped"
+
+
+def accessories(c, arm, mats, U):
+    X = Ctx(c, arm, mats, U)
+    B = Body(X)
+    hip = 0
+    for it, kind in route(c):
+        if kind == "skip": continue
+        if kind == "unmapped": REPORT.append((c["id"], "UNMAPPED: " + it)); continue
         try:
-            if has(it, "pauldron"):
-                pauldron(X, B, it, sides=(1,) if has(it, "left", "single", "one shoulder", "asymmetric") else (1, -1)); continue
-            if has(it, "bandolier", "sash", "harness") or has(it, "climbing rope"): sash(X, B, it); continue
-            if has(it, "belt") and not has(it, "on his belt", "on her belt", "at his belt", "at her belt", "at the back of the belt"): belt(X, B, it); continue
-            if has(it, "scarf", "kerchief"): scarf(X, B, it); continue
-            if has(it, "necklace", "prayer", "bead", "charm string", "chain") and not has(it, "watch"): necklace(X, B, it); continue
-            if has(it, "collar") and not has(it, "clasp"): collar(X, B, it); continue
-            if has(it, "bangle", "bracer", "arm wrap", "wrap", "wrapped", "glove", "ribbon") and not has(it, "bramble"): bracers(X, B, it); continue
-            if has(it, "anklet"): anklets(X, B, it); continue
-            if has(it, "whistle"): necklace(X, B, it); continue
-            if has(it, "earring"): earring(X, B, it); continue
-            if has(it, "apron"): apron(X, B, it); continue
-            if has(it, "tabard"): apron(X, B, it, tabard=True); continue
-            if has(it, "bramble"): pauldron(X, B, "bramble", sides=(1,)); continue
-            if has(it, "keg", "quiver", "javelin", "scroll case", "spyglass", "war horn", "anvil", "skep", "hive", "basket", "reliquary", "shrine", "chimney",
-                   "rocket", "banner", "sack", "backpack", "strapped", "bedroll") or (has(it, "rope", "net") and has(it, "shoulder", "over")) or has(it, "on the back", "on his back", "on her back"):
-                back_item(X, B, it); continue
-            if has(it, "pouch", "satchel", "vial", "holster", "smoker", "padlock", "hook", "spool", "watch", "lantern", "rope", "coil"):
-                hip_item(X, B, it, hip); hip += 1; continue
-            unmapped.append(it)
+            if kind == "goggles": import kit_head as KH_; X.add(KH_.goggles(X, it), "Head", piece="goggles")
+            elif kind == "pauldron": pauldron(X, B, it, sides=(1, -1))
+            elif kind == "pauldron1": pauldron(X, B, it, sides=(1,))
+            elif kind == "sash": sash(X, B, it)
+            elif kind == "belt": belt(X, B, it)
+            elif kind == "scarf": scarf(X, B, it)
+            elif kind == "necklace": necklace(X, B, it)
+            elif kind == "collar": collar(X, B, it)
+            elif kind == "bracers": bracers(X, B, it)
+            elif kind == "anklets": anklets(X, B, it)
+            elif kind == "earring": earring(X, B, it)
+            elif kind == "apron": apron(X, B, it)
+            elif kind == "tabard": apron(X, B, it, tabard=True)
+            elif kind == "bramble": pauldron(X, B, "bramble", sides=(1,))
+            elif kind.startswith("back:"): back_item(X, B, it)
+            elif kind == "hip": hip_item(X, B, it, hip); hip += 1
         except Exception as e:
             print(f"[kit_acc] {c['id']}: {it!r} failed: {e}")
-            unmapped.append(it + " (error)")
-    for u in unmapped: REPORT.append((c["id"], "UNMAPPED: " + u))
+            REPORT.append((c["id"], "UNMAPPED: " + it + " (error)"))
     return X.out
