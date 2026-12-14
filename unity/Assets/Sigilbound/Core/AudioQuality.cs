@@ -17,6 +17,8 @@ namespace Sigilbound.Core
             "sfx_hit_", "sfx_armour_", "sfx_crit", "sfx_swing_", "sfx_cast_", "sfx_arrow", "sfx_buff", "sfx_debuff", "sfx_poison",
             "sfx_shield", "sfx_stun", "sfx_heal", "sfx_kill", "sfx_downed", "sfx_ui_", "sfx_tap", "sfx_confirm", "sfx_reward",
             "sfx_reveal_", "hurt", "coin", "level_up",
+            // lead 2026-12-14 (#240, owner rule "keep hits and UI as now"): the kill sound and the summon rarity fanfares stay as testers have them
+            "big_kill", "sfx_summon_",
         };
         // file: the name under Resources/Audio, with or without ".ogg".
         public static float For(string file)

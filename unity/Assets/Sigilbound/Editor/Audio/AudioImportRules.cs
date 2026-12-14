@@ -19,7 +19,7 @@ namespace Sigilbound.EditorTools
     public sealed class AudioImportRules : AssetPostprocessor
     {
         const string Dir = "Assets/Resources/Audio/";
-        public override uint GetVersion() => 6;   // bump to reimport with new rules (5: amb_pt_* positional loops in memory; 6: Core/AudioQuality)
+        public override uint GetVersion() => 7;   // bump to reimport with new rules (7: big_kill and sfx_summon_* back to 0.5; 5: amb_pt_* positional loops in memory; 6: Core/AudioQuality)
 
         void OnPreprocessAudio()
         {

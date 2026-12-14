@@ -23,11 +23,12 @@ static class AudioQualityTests
             && AudioQuality.For("sfx_hit_blade_2.ogg") == 0.5f && AudioQuality.For("sfx_armour_plate.ogg") == 0.5f && AudioQuality.For("sfx_crit.ogg") == 0.5f
             && AudioQuality.For("sfx_swing_heavy.ogg") == 0.5f && AudioQuality.For("sfx_cast_flame.ogg") == 0.5f && AudioQuality.For("sfx_stun.ogg") == 0.5f
             && AudioQuality.For("sfx_kill.ogg") == 0.5f && AudioQuality.For("sfx_arrow.ogg") == 0.5f && AudioQuality.For("sfx_ui_tap_3.ogg") == 0.5f
-            && AudioQuality.For("sfx_reveal_mythical.ogg") == 0.5f && AudioQuality.For("coin.ogg") == 0.5f && AudioQuality.For("hurt.ogg") == 0.5f;
-        check(classes, "audio quality: music, ambience, set-pieces and ultimates at 0.35; hits, armour, crits, swings, casts, statuses, deaths, arrows, UI and reveals at 0.5; the Home theme at 0.45");
+            && AudioQuality.For("sfx_reveal_mythical.ogg") == 0.5f && AudioQuality.For("coin.ogg") == 0.5f && AudioQuality.For("hurt.ogg") == 0.5f
+            && AudioQuality.For("big_kill.ogg") == 0.5f && AudioQuality.For("sfx_summon_legendary.ogg") == 0.5f && AudioQuality.For("sfx_summon_rare.ogg") == 0.5f;
+        check(classes, "audio quality: music, ambience, set-pieces and ultimates at 0.35; hits, armour, crits, swings, casts, statuses, deaths, arrows, UI, the big kill, reveals and summon fanfares at 0.5; the Home theme at 0.45");
         var rules = File.ReadAllText(Path.Combine(root, "unity", "Assets", "Sigilbound", "Editor", "Audio", "AudioImportRules.cs"));
-        check(rules.Contains("s.quality = Sigilbound.Core.AudioQuality.For(file);") && rules.Contains("GetVersion() => 6"),
-            "audio quality: AudioImportRules imports with Core/AudioQuality (and re-imports: version 6)");
+        check(rules.Contains("s.quality = Sigilbound.Core.AudioQuality.For(file);") && rules.Contains("GetVersion() => 7"),
+            "audio quality: AudioImportRules imports with Core/AudioQuality (and re-imports: version 7)");
 
         // the saving, by perf's fitted model (#136: seconds x channels x (32 + 64 q) kbps / 8 x 0.5636), against the old rule
         var lines = File.ReadAllLines(Path.Combine(root, "unity", "Tools~", "audio", "sfx-loudness.csv")).Where(l => l.Trim().Length > 0).ToList();
