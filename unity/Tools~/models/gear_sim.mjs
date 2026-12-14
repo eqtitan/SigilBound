@@ -43,7 +43,7 @@ const MASK = {
   ears: G.Head, banner: G.Torso | G.Hips,
   sash: G.Hips | G.Thighs | G.Ground, pouch: G.Hips | G.Thighs | G.Ground, chain: G.Hips | G.Thighs | G.Ground,
 };
-const BASE = { Stiffness: 1.5, Drag: 0.45, Gravity: 0, JointRadius: 0.03, MaxAngle: 0, ThighR: 0, CalfR: 0, FootR: 0, HipR: 0, Inflate: 0, Mask: 0, FloorBand: 0, Inertia: 0, LieHeight: 0, GravityFrom: 0, GravityFull: 0, SpinCarry: 0, GravityLie: 0, FloorGrip: 0, LieGravity: 0, Hang: 0, Sheet: 0, Segments: 0 };
+const BASE = { Stiffness: 1.5, Drag: 0.45, Gravity: 0, JointRadius: 0.03, MaxAngle: 0, ThighR: 0, CalfR: 0, FootR: 0, HipR: 0, Inflate: 0, Mask: 0, FloorBand: 0, Inertia: 0, LieHeight: 0, GravityFrom: 0, GravityFull: 0, SpinCarry: 0, GravityLie: 0, FloorGrip: 0, LieGravity: 0, Hang: 0, Sheet: 0, Segments: 0, Under: 0 };
 function parseRig(body) { const r = { ...BASE }; for (const m of body.matchAll(/(\w+)\s*=\s*(-?[\d.]+)f?/g)) r[m[1]] = +m[2]; return r; }
 function readDefaults() {
   const src = fs.readFileSync(path.join(ASSETS, "Core", "Rig", "RigChains.cs"), "utf8"), out = {};
@@ -143,6 +143,13 @@ export class Solver {
     if (steps > 0) keep();
     return steps;
   }
+  underBody(aRot, aPos) {   // Core/SpringSolver.UnderBody: the roots face the floor under a low body (sticky)
+    let b = [0, 0, 0], ay = 0, n = 0;
+    for (let i = 0; i < this.parent.length; i++) if (this.parent[i] < 0) { b = add(b, qrot(aRot[this.anchor[i]], this.lpos[i])); ay += aPos[this.anchor[i]][1]; n++; }
+    const bl = len(b); if (!n || bl < 1e-4) return false;
+    const c = b[1] / bl; ay /= n;
+    return this.under ? c < -UNDER.exit && ay < UNDER.h + UNDER.band : c < -UNDER.cos && ay < UNDER.h;
+  }
   solve(aRot, aPos, caps, dt, kinematic) {
     let gf = 1;
     if (this.rig.SpinCarry > 0 && this.parent.length) {   // a fast turn takes the cloth along (SpringRig.SpinCarry, Core/SpringSolver.cs)
@@ -172,6 +179,7 @@ export class Solver {
       if (up > 0) { grav += R.LieGravity * up * dt; sag = R.LieGravity * up / Math.max(1e-3, R.Stiffness); }
     }
     const cosMax = R.MaxAngle > 0 ? Math.cos(R.MaxAngle * Math.PI / 180) : -2, band = R.FloorBand;
+    this.under = R.Under > 0 && band > 0 && !kinematic ? this.underBody(aRot, aPos) : false;   // SpringRig.Under (Core/SpringSolver.cs)
     for (let i = 0; i < this.parent.length; i++) {
       let pr, pp;
       if (this.parent[i] < 0) { pr = aRot[this.anchor[i]]; pp = aPos[this.anchor[i]]; } else { pr = this.rot[this.parent[i]]; pp = this.head[this.parent[i]]; }
@@ -179,7 +187,7 @@ export class Solver {
       if (band > 0) this.arot[i] = qn(qmul(this.parent[i] < 0 ? aRot[this.anchor[i]] : this.arot[this.parent[i]], this.lrot[i]));
       const boneDir = qrot(restR, this.axis[i]); let restDir = boneDir;
       const lie = R.LieHeight > 0 && (this.parent[i] < 0 ? head[1] < R.LieHeight : this.lie[this.parent[i]]); this.lie[i] = lie;
-      const flat = band > 0 && (R.LieHeight > 0 ? lie : head[1] < jr + band && (restDir[1] < 0 || this.parent[i] >= 0 && this.flat[this.parent[i]]));
+      const flat = band > 0 && (this.under || (R.LieHeight > 0 ? lie : head[1] < jr + band && (restDir[1] < 0 || this.parent[i] >= 0 && this.flat[this.parent[i]])));
       this.flat[i] = flat;
       if (flat) {
         const ad = qrot(this.arot[i], this.axis[i]), hz = [ad[0], 0, ad[2]], hl = len(hz);
@@ -262,6 +270,7 @@ export class Solver {
 }
 // SpringRig.Hang (Core/SpringSolver.HangDir): a rest direction that points above the drape cone (less than HangDeg below level) is turned
 // down toward it by Hang, keeping its heading; one pointing (almost) straight up has no heading and blends to straight down.
+export const UNDER = { cos: 0.7, exit: 0.5, h: 0.35, band: 0.1 };   // SpringRig.UnderCos/UnderExit/UnderHeight/UnderBand
 export const HANG_DEG = +process.env.SB_HANG_DEG || 15;   // SpringSolver.HangDeg
 export function hangDir(d, L, hang) {
   const u = d[1] / L, lim = -Math.sin(HANG_DEG * Math.PI / 180);

@@ -100,7 +100,7 @@ namespace Sigilbound.Core
             if (Rig.Sheet > 0f) _rtip = new SVec[n];
         }
 
-        public void Reset() { _started = false; _acc = 0; _havePrev = false; }
+        public void Reset() { _under = false; _started = false; _acc = 0; _havePrev = false; }
 
         // Frame-rate independence (cape system, CAPE_SYSTEM.md 3): a frame that runs several fixed steps used to run all of them on the
         // frame's one pose, so at 12-20 fps the body jumped a whole frame at the first step and stood still for the rest: the cloth
@@ -109,6 +109,7 @@ namespace Sigilbound.Core
         // stepped frame to this one. One step a frame (60 fps, the parity fixtures) is unchanged.
         public static bool Interpolate = true;
         bool _havePrev;
+        bool _under;                         // SpringRig.Under: the hero lies on his back on this cape (sticky between steps)
         SQuat[] _pRot, _iRot; SVec[] _pPos, _iPos; SCapsule[] _pCaps, _iCaps;
         static SQuat Nlerp(SQuat a, SQuat b, float t)
         {
@@ -232,6 +233,8 @@ namespace Sigilbound.Core
             float drag = Rig.Drag, stiff = Rig.Stiffness * dt, grav = Rig.Gravity * dt * gf, jr = Rig.JointRadius;
             float cosMax = Rig.MaxAngle > 0 ? (float)Math.Cos(Rig.MaxAngle * Math.PI / 180.0) : -2f;
             float band = Rig.FloorBand;
+            if (Rig.Under > 0f && band > 0f && !kinematic) _under = UnderBody(anchorRot, anchorPos);
+            else _under = false;
             float sag = 0f;                      // SpringRig.LieGravity: how far the stiffness gives way to it, 0 unless the chain's base points up
             if (Rig.LieGravity > 0f && _parent.Length > 0)
             {
@@ -260,7 +263,7 @@ namespace Sigilbound.Core
                 // (the hero lies: every joint comes down to the floor and runs along it).
                 bool lie = Rig.LieHeight > 0 && (_parent[i] < 0 ? head.Y < Rig.LieHeight : _lie[_parent[i]]);
                 _lie[i] = lie;
-                bool flat = band > 0 && (Rig.LieHeight > 0 ? lie : head.Y < jr + band && (restDir.Y < 0 || _parent[i] >= 0 && _flat[_parent[i]]));
+                bool flat = band > 0 && (_under || (Rig.LieHeight > 0 ? lie : head.Y < jr + band && (restDir.Y < 0 || _parent[i] >= 0 && _flat[_parent[i]])));
                 _flat[i] = flat;
                 if (flat)
                 {
@@ -460,5 +463,23 @@ namespace Sigilbound.Core
 
         // Model-space tail of joint i after the last update (tests, debugging).
         public SVec Tail(int i) => _head[i] + _rot[i].Rotate(_axis[i]);
+        public SVec Head(int i) => _head[i];
+
+        // SpringRig.Under: the chain roots' mean offset from their anchors points at the floor (cos below -UnderCos) and the anchors
+        // are low: the hero lies on his back on the cloth. Once on, it holds until the offset turns past -UnderExit or the anchors rise
+        // UnderBand above UnderHeight (a roll passes through it for a few frames; a flicker would flip the floor rule each step).
+        bool UnderBody(SQuat[] anchorRot, SVec[] anchorPos)
+        {
+            var b = new SVec(0, 0, 0); float ay = 0f; int n = 0;
+            for (int i = 0; i < _parent.Length; i++)
+            {
+                if (_parent[i] >= 0) continue;
+                b = b + anchorRot[_anchor[i]].Rotate(_lpos[i]); ay += anchorPos[_anchor[i]].Y; n++;
+            }
+            float bl = b.Length; if (n == 0 || bl < 1e-4f) return false;
+            float c = b.Y / bl; ay /= n;
+            return _under ? c < -SpringRig.UnderExit && ay < SpringRig.UnderHeight + SpringRig.UnderBand
+                          : c < -SpringRig.UnderCos && ay < SpringRig.UnderHeight;
+        }
     }
 }

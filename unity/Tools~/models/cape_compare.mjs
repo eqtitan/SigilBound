@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 import { playTour, VIEWS, writePng, text, INTERP } from "./gear_sim.mjs";
 import { strikeOf } from "./cape_measure.mjs";
 
-Object.assign(VIEWS, { tour_f: [-55, 33], tour_b: [125, 33], side: [-90, 33], tour_top: [125, 70], top: [180, 82] });
+Object.assign(VIEWS, { tour_f: [-55, 33], tour_b: [125, 33], side: [-90, 33], tour_top: [125, 70], top: [180, 82], lo: [-90, 8] });
 const parseSet = (s) => { const r = {}; if (s) for (const kv of s.split(",")) { const [k, v] = kv.split("="); r[k] = +v; } return r; };
 
 export function shots(id, rig, opts) {

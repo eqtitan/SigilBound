@@ -3146,3 +3146,23 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: a fixture generator filters on the feature it tests and the test asserts the joint count it expects; a parity check that cannot fail is checked by breaking it once.
 - Related: L113, L301, L307
 - Evidence: spring_lie_gravity.json before (20 joints for vorgrim) and after (6); SpringTests 6j output
+
+## L310 - A fixed floor height failed a tail that only went down: lying checks are measured from the chain's own root
+- Status: decision
+- Systems: rig-runtime, character-td
+- Symptom: once the lie fixture recorded the right chain (L309), SpringTests 6j failed "Vorgrim lies face down with the tail on the floor": highest joint 61 cm against a 50 cm limit, while real build 49171000627 showed no tail over his back.
+- Cause: the limit was an absolute height. Vorgrim's pelvis sits high face down (armour, spiked back): his tail root is at 63 cm and the tail only goes down from it (63 61 54 37 21 9 11 cm). The check scored the hip, not the tail.
+- Fix: owner decision 2026-12-13 (via the lead): 6j is measured from each tail's own root for every hero - no joint more than 5 cm above the root, tip under 20 cm, and lying gravity lowers the highest joint by more than 20 cm against it off. SpringSolver.Head(i) exposes the root. Vorgrim -1 cm above root, Talvo 2 cm.
+- Prevention: a pose check for a chain measures from the chain's root (or the body under it), not from the floor; before calling a hero's chain faulty, print its root height. Changing a check's measure goes to the lead and owner, never round a failing gate (L001).
+- Related: L309, L307, L001
+- Evidence: SpringTests 6j output; side-session notes cape-system.md (tail root numbers)
+
+## L311 - A cape under a hero on his back took the floor rule joint by joint: strands on the floor lay flat, strands on a thigh stood up as fins
+- Status: open
+- Systems: rig-runtime, character-td
+- Symptom: real build 49176798256 (death-2, death-2-top): Leofric's blue strips and Clemence's white panel stand up between and over the legs while they lie on their backs; with springs off the cape is hidden under the body. Kaija and Ottavia show the same. Offline (gear_sim, 12 and 20 fps) the cape lies flat beside one leg instead, so the preview did not show the fin.
+- Cause: the floor rule (FloorBand) is decided per joint: a joint lies flat only if its head is within the band of the floor AND its rest points into it (or its parent is flat). Under a supine body the cape's rest runs level, so whether a strand goes flat depends on where the fall left it; strands that land on a thigh stay off the rule, collide with the leg and ride over it, and the step between them and their flat neighbours is the fin. The end state depends on the fall path, which differs between the game and the preview.
+- Fix: SpringRig.Under (opt-in; Leofric, Clemence, Stormbearer, Vorgrim, Kaija, Ottavia capes): while the chain roots face the floor under a low anchor (cos < -0.7, anchor under 0.35 m; leaves at -0.5 / 0.45 m) every joint takes the floor rule, so the whole cape runs along the floor under the legs whatever path it fell by. Fires only on the back (Death01), 2-3 updates mid-roll, never in slump, kneel, run or strike. No visible offline change (offline already lies flat): the proof is the real build.
+- Prevention: a rule that decides per joint where a sheet lies gives a different end state per fall path; for lying states decide once for the chain from the body's pose. When the real build shows a fault the preview cannot, prefer a fix that makes the end state path-independent over tuning the path.
+- Related: L307, L308, L043, L251
+- Evidence: real build 49176798256 frames 1086-1089, 1101-1104 (springs on/off); scratch und/ (before/after offline, no change); SpringTests 6k Under check and Kaija parity

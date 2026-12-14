@@ -348,22 +348,47 @@ static class SpringTests
                         check(n >= 40 && worst < 1e-4f, $"spring: {hero.Name}'s tail in {clip.Name}: the game's solver matches gear_sim.mjs over {n} frames (worst quaternion gap {worst:E1})");
                         if (!allowed.Contains(clip.Name)) { check(change == 0f, $"spring: lying gravity changes nothing in {hero.Name}'s {clip.Name}"); continue; }
                         if (clip.Name == "Roll") { check(change > 0.2f && rollEnd == 0f, $"spring: {hero.Name}'s tail hangs over the body in the dodge and ends it as before (changed by up to {change * 100:0} cm)"); continue; }
+                        // measured from the tail's own root, for every hero (owner 2026-12-13, L310): a bulky hero's pelvis sits high face down
+                        // (Vorgrim's tail root 63 cm), so a fixed height failed a tail that only goes down. On the floor = no joint more than
+                        // 5 cm above the root, the tip under 20 cm, and lying gravity lowers the highest joint by more than 20 cm against it off.
                         float Tip(SpringSolver s) => s.Tail(s.Joints - 1).Y; float Top(SpringSolver s) => Enumerable.Range(0, s.Joints).Max(i => s.Tail(i).Y);
-                        check(Top(off) > 0.6f && Top(on) < 0.5f && Tip(on) < 0.2f && Top(low) < 0.5f && Tip(low) < 0.2f,
-                              $"spring: {hero.Name} lies face down with the tail on the floor (highest joint {Top(off) * 100:0} -> {Top(on) * 100:0} cm, tip {Tip(off) * 100:0} -> {Tip(on) * 100:0} cm; Low quality {Top(low) * 100:0} and {Tip(low) * 100:0} cm)");
+                        float Arch(SpringSolver s) => Top(s) - s.Head(0).Y;
+                        check(Top(off) - Top(on) > 0.2f && Arch(on) < 0.05f && Tip(on) < 0.2f && Arch(low) < 0.05f && Tip(low) < 0.2f,
+                              $"spring: {hero.Name} lies face down with the tail on the floor (highest joint {Top(off) * 100:0} -> {Top(on) * 100:0} cm, {Arch(on) * 100:0} cm above its root at {on.Head(0).Y * 100:0} cm; tip {Tip(off) * 100:0} -> {Tip(on) * 100:0} cm; Low quality {Arch(low) * 100:0} cm above the root, tip {Tip(low) * 100:0} cm)");
                     }
                 }
             }
         }
 
-        // 6k. cape system (docs/sigilbound/art/CAPE_SYSTEM.md): frame blending, Hang, Sheet and Segments.
+        // 6k. cape system (docs/sigilbound/art/CAPE_SYSTEM.md): frame blending, Hang, Sheet, Segments and Under.
         {
             // opt-in: no kind default has Hang/Sheet/Segments; only the proof heroes do until the real-build verdict
-            var optIn = new HashSet<string> { "clemence:cape", "leofric:cape", "stormbearer:cape", "vorgrim:cape", "talvo:tail" };
-            bool Uses(SpringRig r) => r.Hang != 0f || r.Sheet != 0f || r.Segments != 0f;
+            var optIn = new HashSet<string> { "clemence:cape", "leofric:cape", "stormbearer:cape", "vorgrim:cape", "talvo:tail", "kaija:cape", "ottavia:cape" };
+            bool Uses(SpringRig r) => r.Hang != 0f || r.Sheet != 0f || r.Segments != 0f || r.Under != 0f;
             var kinds = Enum.GetValues(typeof(ChainKind)).Cast<ChainKind>().Where(k => Uses(ChainKinds.Defaults(k))).Select(k => k.ToString()).ToList();
             var wrong = SpringRigs.ById.Where(kv => Uses(kv.Value) != optIn.Contains(kv.Key)).Select(kv => kv.Key).ToList();
-            check(kinds.Count == 0 && wrong.Count == 0, "spring: Hang, Sheet and Segments are off except for the cape-system heroes listed in SpringTests 6k" + (kinds.Count + wrong.Count > 0 ? " - " + string.Join(", ", kinds.Concat(wrong)) : ""));
+            check(kinds.Count == 0 && wrong.Count == 0, "spring: Hang, Sheet, Segments and Under are off except for the cape-system heroes listed in SpringTests 6k" + (kinds.Count + wrong.Count > 0 ? " - " + string.Join(", ", kinds.Concat(wrong)) : ""));
+
+            // Under: a hero on his back (the anchor pitched so the chain root faces the floor, 20 cm up) with a thigh lying across the
+            // cape's path. Without it the first joint is not on the floor rule (its rest runs level) and the strand is held up on the thigh
+            // (the step to flat neighbours is the fin, real build 49176798256); with it every joint lies at joint height on the floor
+            // under the leg. Standing: untouched.
+            {
+                SpringSolver Lying(SpringRig r) => new SpringSolver(new[] { -1, 0, 1, 2 }, new[] { 0, -1, -1, -1 }, new[] { new SVec(0, 0, -0.15f), new SVec(0, -0.25f, 0), new SVec(0, -0.25f, 0), new SVec(0, -0.25f, 0) },
+                    new[] { SQuat.Identity, SQuat.Identity, SQuat.Identity, SQuat.Identity }, new[] { new SVec(0, -0.25f, 0), new SVec(0, -0.25f, 0), new SVec(0, -0.25f, 0), new SVec(0, -0.25f, 0) }, r);
+                float High(SpringRig r, float pitchDeg, float ay)
+                {
+                    var s = Lying(r); float a = pitchDeg * (float)Math.PI / 360f; var ar = new[] { new SQuat((float)Math.Sin(a), 0, 0, (float)Math.Cos(a)) }; var ap = new[] { new SVec(0, ay, 0) };
+                    var leg = new[] { new SCapsule { A = new SVec(-0.3f, 0.08f, 0.45f), B = new SVec(0.3f, 0.08f, 0.45f), R = 0.08f } };
+                    for (int f = 0; f < 120; f++) s.Update(1 / 60f, ar, ap, leg, 1, false);
+                    return Enumerable.Range(0, s.Joints).Max(i => s.Tail(i).Y);
+                }
+                var cape = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 0f, JointRadius = 0.025f, MaxAngle = 12f, FloorBand = 0.05f };
+                var under = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 0f, JointRadius = 0.025f, MaxAngle = 12f, FloorBand = 0.05f, Under = 1f };
+                float off = High(cape, -90f, 0.2f), on = High(under, -90f, 0.2f), standA = High(cape, 0f, 1.3f), standB = High(under, 0f, 1.3f);
+                check(off - on > 0.02f && on < 0.03f && standA == standB,
+                      $"spring: Under lays a cape flat under a hero on his back, under the leg (highest joint {off * 100:0.0} -> {on * 100:0.0} cm; standing unchanged {standA == standB})");
+            }
 
             // one chain of 4 x 0.25 m hanging from a shoulder anchor; the anchor pitched forward by `pitch` degrees (a back bent over)
             SpringSolver Cape(SpringRig r) => new SpringSolver(new[] { -1, 0, 1, 2 }, new[] { 0, -1, -1, -1 }, new[] { new SVec(0, 0, -0.15f), new SVec(0, -0.25f, 0), new SVec(0, -0.25f, 0), new SVec(0, -0.25f, 0) },
@@ -463,7 +488,7 @@ static class SpringTests
                         for (int i = 0; i < s.Joints; i++) worst = Math.Max(worst, QDist(s.Local[i], new SQuat(o[i * 4].GetSingle(), o[i * 4 + 1].GetSingle(), o[i * 4 + 2].GetSingle(), o[i * 4 + 3].GetSingle())));
                         n++;
                     }
-                    check(n > 100 && worst < 1e-4f, $"spring: {hero.Name}'s cape at 20 fps with the cape system: the game's solver matches gear_sim.mjs over {n} frames (worst quaternion gap {worst:E1})");
+                    check(n >= 60 && worst < 1e-4f, $"spring: {hero.Name}'s cape at 20 fps with the cape system: the game's solver matches gear_sim.mjs over {n} frames (worst quaternion gap {worst:E1})");
                 }
             }
         }

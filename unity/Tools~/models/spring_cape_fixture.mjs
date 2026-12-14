@@ -1,4 +1,4 @@
-// Writes unity/Tests~/fixtures/spring_cape.json: two caped heroes (Clemence, Vorgrim) played as the game plays them (gear_sim playTour at 20 fps:
+// Writes unity/Tests~/fixtures/spring_cape.json: three caped heroes (Clemence, Vorgrim; Kaija on her back for Under) played as the game plays them (gear_sim playTour at 20 fps:
 // one solver update per frame of 1/20 s, so three blended steps a frame) with their cape settings from Core/Kit/SpringRigs.cs - Hang, Sheet and
 // Segments on (cape system, docs/sigilbound/art/CAPE_SYSTEM.md). It records the solver's inputs (rounded) and gear_sim's output on those rounded
 // inputs; SpringTests 6k replays them through Core/SpringSolver.cs and the two must agree. Run again after a change to the solver, these
@@ -8,14 +8,15 @@ import { Solver, playTour } from "./gear_sim.mjs";
 const HERE = path.dirname(fileURLToPath(import.meta.url)), r5 = (a) => a.map((x) => Math.round(x * 1e5) / 1e5);
 const update = Solver.prototype.update; let log = null;
 Solver.prototype.update = function (dt, aRot, aPos, caps, kin) {
-  if (log && this.rig.Hang > 0) log.push({ s: this, dt, ar: aRot.map((q) => r5([...q])), ap: aPos.map((v) => r5([...v])), caps: caps.flatMap((c) => r5([...c.A, ...c.B, c.R])), kin });
+  if (log && (this.rig.Hang > 0 || this.rig.Under > 0)) log.push({ s: this, dt, ar: aRot.map((q) => r5([...q])), ap: aPos.map((v) => r5([...v])), caps: caps.flatMap((c) => r5([...c.A, ...c.B, c.R])), kin });
   return update.call(this, dt, aRot, aPos, caps, kin);
 };
 const heroes = {};
-for (const [id, strike] of [["clemence", "Sword_Attack"], ["vorgrim", "Sword_Attack"]]) {
+// Kaija: Under alone (SpringRig.Under), on her back in Death01 - the floor rule for the whole cape at once
+for (const [id, strike] of [["clemence", "Sword_Attack"], ["vorgrim", "Sword_Attack"], ["kaija", null]]) {
   log = [];
-  playTour(id, { fps: 20, views: [], gearRoll: strike });
-  playTour(id, { fps: 20, views: [], clips: ["Defeat_Slump"] });
+  if (strike) { playTour(id, { fps: 20, views: [], gearRoll: strike }); playTour(id, { fps: 20, views: [], clips: ["Defeat_Slump"] }); }
+  else playTour(id, { fps: 20, views: [], clips: ["Death01"] });
   // 140 frames: the slump's last frames are chaotic contact, where the game's floats and this file's doubles drift apart (Clemence at half
   // sheet: first gap over 1e-5 at frame 147); the frames kept cover the roll and the fall
   const fr = log.slice(0, 140); log = null; const src = fr[0].s;

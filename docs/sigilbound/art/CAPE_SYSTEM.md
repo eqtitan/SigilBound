@@ -60,6 +60,10 @@ from 60 fps. With frame blending Talvo's tail at 20 fps is 2.5 cm rms from 60 fp
    Full strength pulled Clemence's floor-length cape 13 cm into her body face down: she uses 0.5.
 4. **Segments** (`SpringRig.Segments`, opt-in): the whole bone is collided with the capsules (closest points, rotated about its
    head); contact in its first quarter falls back to the tip test.
+4b. **Under** (`SpringRig.Under`, opt-in): while the cape roots face the floor under a low body (the hero on his back), every joint
+   takes the floor rule at once, so the whole cape lies on the floor under the legs. Before, the rule went joint by joint and strands
+   caught on a thigh stood up as fins between the legs (real build 49176798256; Leofric, Clemence, Kaija, Ottavia). It decides the end
+   state from the pose, not from the path the cloth fell by, which is where the game and the preview differ (L311).
 5. **Chain length standard** (`physics_rig.py chain_bones`): new cape rigs get ceil(length / 0.2 m) bones per chain (min 3,
    within 36 joints), instead of a fixed 3. Shipped GLBs are not rebuilt.
 6. **Preview = game**: `gear_sim.mjs` mirrors all of the above and now calls the solver once per frame with the frame time, as
@@ -67,8 +71,8 @@ from 60 fps. With frame blending Talvo's tail at 20 fps is 2.5 cm rms from 60 fp
    steps where the game runs 4). `SpringTests 6k` replays Clemence's and Vorgrim's capes at 20 fps from `spring_cape.json` and the
    game solver must match the preview (worst gap 6e-6).
 
-Proof heroes (`SpringRigs.cs`): Clemence, Leofric, Stormbearer, Vorgrim capes (Hang 1, Sheet 1 / Clemence 0.5, Segments 1);
-Talvo's tail (Segments). Other heroes stay on their settings until a real build confirms (6k lists who has them).
+Proof heroes (`SpringRigs.cs`): Clemence, Leofric, Stormbearer, Vorgrim capes (Hang 1, Sheet 1 / Clemence 0.5, Segments 1, Under 1);
+Talvo's tail (Segments); Kaija and Ottavia capes (Under only). Other heroes stay on their settings until a real build confirms (6k lists who has them).
 
 ## 4. Fresh reviewer (offline, tour cameras, every clip front and back)
 
@@ -92,7 +96,6 @@ gear-physics, not new motion. Talvo's coat (gear-talvo-coat GLB): same to slight
 
 - Real-build proof (L004): needs one dispatch of `claude/cape-system` with clip_heroes = clemence, leofric, stormbearer, vorgrim,
   talvo; compare gear-<hero>-roll and the clip tour slump/death frames before/after. CI shoots at ~12 fps: judge with that in mind.
-- `SpringTests 6j`: Vorgrim's tail lies face down with its highest joint at 61 cm (limit 50). Hidden until now because the
-  fixture generator recorded his cape (L309). Owner of the tail: gear-physics.
+- `SpringTests 6j` now measures each tail from its own root (owner, L310); Vorgrim passes (root 63 cm, nothing above it).
 - Rolling the opt-ins out to the other 20+ chained heroes, after the real-build verdict.
 - `MaxSteps` 4 still drops time below 15 fps (CI emulator ~12 fps runs 80% speed): left as is (cost), noted.
