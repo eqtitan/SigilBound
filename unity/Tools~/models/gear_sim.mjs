@@ -43,7 +43,7 @@ const MASK = {
   ears: G.Head, banner: G.Torso | G.Hips,
   sash: G.Hips | G.Thighs | G.Ground, pouch: G.Hips | G.Thighs | G.Ground, chain: G.Hips | G.Thighs | G.Ground,
 };
-const BASE = { Stiffness: 1.5, Drag: 0.45, Gravity: 0, JointRadius: 0.03, MaxAngle: 0, ThighR: 0, CalfR: 0, FootR: 0, HipR: 0, Inflate: 0, Mask: 0, FloorBand: 0, Inertia: 0, LieHeight: 0, GravityFrom: 0, GravityFull: 0, SpinCarry: 0, GravityLie: 0, FloorGrip: 0, LieGravity: 0, Hang: 0, Sheet: 0, Segments: 0, Under: 0, StiffnessTip: 0, DragTip: 0, TailR: 0 };
+const BASE = { Stiffness: 1.5, Drag: 0.45, Gravity: 0, JointRadius: 0.03, MaxAngle: 0, ThighR: 0, CalfR: 0, FootR: 0, HipR: 0, Inflate: 0, Mask: 0, FloorBand: 0, Inertia: 0, LieHeight: 0, GravityFrom: 0, GravityFull: 0, SpinCarry: 0, GravityLie: 0, FloorGrip: 0, LieGravity: 0, Hang: 0, Sheet: 0, Segments: 0, Under: 0, StiffnessTip: 0, DragTip: 0, TailR: 0, MaxPull: 0, Flutter: 0 };
 function parseRig(body) { const r = { ...BASE }; for (const m of body.matchAll(/(\w+)\s*=\s*(-?[\d.]+)f?/g)) r[m[1]] = +m[2]; return r; }
 function readDefaults() {
   const src = fs.readFileSync(path.join(ASSETS, "Core", "Rig", "RigChains.cs"), "utf8"), out = {};
@@ -117,12 +117,17 @@ export class Solver {
     const depth = [], root = [], deepest = Array(n).fill(0);
     for (let i = 0; i < n; i++) { depth[i] = parent[i] < 0 ? 0 : depth[parent[i]] + 1; root[i] = parent[i] < 0 ? i : root[parent[i]]; deepest[root[i]] = Math.max(deepest[root[i]], depth[i]); }
     this.down = depth.map((d, i) => (deepest[root[i]] > 0 ? d / deepest[root[i]] : 0));
+    const ord = []; let roots = 0; for (let i = 0; i < n; i++) if (parent[i] < 0) ord[i] = roots++;
+    this.chain = root.map((r) => ord[r]); this.flTime = 0; this.flSpeed = 0; this.flTarget = 0;   // SpringRig.Flutter
   }
   // Carry (GEAR_PHYSICS.md 5): the holder moved by `d` (holder space, metres) since the last update; the simulated tails keep
   // their world place (scaled by rig.Inertia), so a run-in trails the cloth back and a knockback flicks it forward.
-  carry(r, t) {   // Core/SpringSolver.Carry: a world-still point moves p -> r p + t in holder space
+  carry(r, t, dt = 0) {   // Core/SpringSolver.Carry: a world-still point moves p -> r p + t in holder space
+    if (dt > 0 && len(t) <= 0.5 && Math.abs(r[3]) >= Math.cos(60 * Math.PI / 360)) this.flTarget = Math.fround(len(t) / dt);   // SpringRig.Flutter's speed
     const s = this.rig.Inertia || 0; if (s <= 0 || !this.started) return;
     if (len(t) > 0.5 || Math.abs(r[3]) < Math.cos(60 * Math.PI / 360)) return;   // CarryLimit
+    const tl = len(t), cap = Math.fround((this.rig.MaxPull || 0) * dt);   // SpringRig.MaxPull: carried travel capped at MaxPull m/s
+    if (cap > 0 && tl > cap) t = mul(t, Math.fround(cap / tl));
     for (let i = 0; i < this.cur.length; i++) if (this.cur[i]) {
       this.cur[i] = add(this.cur[i], mul(sub(add(qrot(r, this.cur[i]), t), this.cur[i]), s));
       this.prev[i] = add(this.prev[i], mul(sub(add(qrot(r, this.prev[i]), t), this.prev[i]), s));
@@ -177,6 +182,11 @@ export class Solver {
       gf = this.gf;
     }
     const R = this.rig, drag = R.Drag, stiff = R.Stiffness * dt, jr = R.JointRadius; let grav = R.Gravity * dt * gf;
+    let fl = 0;   // SpringRig.Flutter, this step (Core/SpringSolver.cs)
+    if (R.Flutter > 0 && this.started && !kinematic) {
+      this.flSpeed = Math.fround(this.flSpeed + (this.flTarget - this.flSpeed) * Math.min(1, dt * 8)); this.flTime = Math.fround(this.flTime + dt);
+      fl = Math.fround(R.Flutter * R.Gravity * dt * (0.2 + 0.05 * this.flSpeed));
+    }
     let sag = 0;   // SpringRig.LieGravity (Core/SpringSolver.cs): a pull that comes on only when the chain's first bone points up
     if (R.LieGravity > 0 && this.parent.length) {
       const up = lieGravityShare(qrot(qn(qmul(aRot[this.anchor[0]], this.lrot[0])), this.axis[0])[1] / this.L[0]);
@@ -211,6 +221,7 @@ export class Solver {
         const sI = R.StiffnessTip > 0 ? (R.Stiffness + (R.StiffnessTip - R.Stiffness) * this.down[i]) * dt : stiff;
         const dI = R.DragTip > 0 ? R.Drag + (R.DragTip - R.Drag) * this.down[i] : drag;
         next = add(add(add(this.cur[i], mul(sub(this.cur[i], this.prev[i]), 1 - dI)), mul(restDir, sI / L)), [0, -grav, 0]);
+        if (fl > 0) next = add(next, [0, Math.fround(fl * this.down[i] * this.down[i] * Math.sin(this.flTime * 7.5 - this.down[i] * 3 + this.chain[i] * 1.7)), 0]);
       }
       next = add(head, mul(nrm(sub(next, head)), L));
       if (cosMax > -1.5) {
@@ -372,7 +383,7 @@ function applySprings(h, world, rig, carry, kinematic, stats, dt = STEP) {
     const aRot = g.anchors.map((a) => m2q(world[a])), aPos = g.anchors.map((a) => mpos(world[a]));
     const caps = g.caps.map((c) => ({ A: mpos(world[c.a]), B: c.b >= 0 ? mpos(world[c.b]) : mpos(world[c.a]), R: c.R }));
     if (g.ground) caps.push({ A: [0, -GROUND_R, 0], B: [0, -GROUND_R, 0], R: GROUND_R });
-    if (carry) g.solver.carry(carry.r, carry.t);
+    if (carry) g.solver.carry(carry.r, carry.t, dt);
     g.solver.update(dt, aRot, aPos, caps, kinematic);
     // write back: chain joints in order, then everything below them
     const set = new Set(g.joints);

@@ -127,6 +127,13 @@ reference), turned into a mesh with fal.ai `fal-ai/trellis` (MIT model), same te
 are repainted from that image (`unity/Tools~/blenderforge/i3d_aveline_fix.py`, SciPy and Pillow as tools); the image,
 cut-out, prompt and raw mesh are in `unity/Tools~/artgen/sources/aveline/`. The model is the project's own art.
 
+Remodel 2026-12-13 (v3, high-detail bakes): Aveline from a new body image and a face repaint made with Google's Gemini image
+model through fal.ai's hosted **`fal-ai/nano-banana`** endpoint (her own portrait as the reference), turned into a 480k-triangle mesh
+with fal.ai **`fal-ai/trellis-2`** (MIT model), same terms; the game mesh and the normal/AO bake source come from that mesh. Her gown
+swatch and wing sheet are generated the same way; the hoop, its threads and the gown are built in code
+(`unity/Tools~/blenderforge/parts_aveline*.py`, `accessory_attach.py`). Sources: `unity/Tools~/artgen/sources/aveline/v3/`. The model is
+the project's own art.
+
 ## Ashmira Emberseed (original hero, 2026-12-02)
 
 Ashmira was designed from owner-supplied mood references, used as plain-word design notes only: no reference image went

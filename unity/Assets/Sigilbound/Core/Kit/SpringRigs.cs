@@ -88,6 +88,15 @@ namespace Sigilbound.Core
         // TailTaper of it at the tip. The tail group then runs before this one, so the cloth meets this frame's tail. A tail rooted under
         // a cape swung and rose straight through it (Vorgrim rebuild: run, strike, slump; 2026-12-13). 0 = off.
         public float TailR = 0f;
+        // > 0: the most holder travel (m/s) that Carry passes into the cloth (Godot cape package's max_horizontal_pull: "cape sticks
+        // straight out like a board during dashes"). A 6-12 m/s battle run-in streamed a cape out flat behind the hero; capped,
+        // the cloth trails at an angle and still hangs. Turns are carried in full. 0 = off.
+        public float MaxPull = 0f;
+        // > 0: hem flutter (owner's Godot cape package, flutter only, no world wind): a vertical sine on each joint, Flutter x
+        // (0.2 + 0.05 x the holder's speed in m/s) of gravity, growing with the square of the joint's place down its chain, at
+        // FlutterHz with a phase per chain and down the chain, so the hem ripples across and more in a run. 0 = off.
+        public float Flutter = 0f;
+        public const float FlutterHz = 7.5f;
         public const float TailTaper = 0.4f;
         public const float UnderCos = 0.5f, UnderExit = 0.3f, UnderHeight = 0.35f, UnderBand = 0.1f;
     }
@@ -110,7 +119,7 @@ namespace Sigilbound.Core
             // Aveline's wings (MODEL_STANDARD rule 3, owner 2026-12-01): three wing pieces on soft-wing chains sb_35..37 from
             // spine_03 (physics_rig.py "wing"). The soft-wing kind collides with the head, torso and arms; a 20-degree swing
             // limit keeps a torso twist (Run, Sword_Attack) from carrying a wing across her face.
-            ["aveline:softwings"] = new SpringRig { Stiffness = 3.0f, Drag = 0.5f, Gravity = 0f, JointRadius = 0.03f, MaxAngle = 20f, Inertia = 0.4f },
+            ["aveline:softwings"] = new SpringRig { Stiffness = 4f, Drag = 0.5f, Gravity = 0.1f, JointRadius = 0.02f, MaxAngle = 15f, Inertia = 0.4f },   // v3 (2026-12-13): 4 wing sheets on sb_35..38 (wing_chain.py), stiff membranes that sway and lag, not cloth
             // Ulfgar's cape over full plate (owner 2026-12-04: "why is his cape passing into his back armor?"): the back plate stands
             // ~2.3 cm proud of his measured chest girth: the mesh sits 2 cm off it (blenderforge/cape_clear.py) and the chains keep
             // 0.5 cm more off every body collider than the cape kind (0.065 put sb_22_1 inside the spine collider at rest)

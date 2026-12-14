@@ -4,10 +4,12 @@ Kept by the release train (`.claude/skills/release-train/SKILL.md`). Newest firs
 release page ("v0.22.0, build N"); APK: https://github.com/eqtitan/SigilBound/releases/download/unity-latest/Sigilbound-Unity.apk
 Stage board for the phone (owner's private page, republish on every change): https://claude.ai/artifact/92QHT7iT7iBEdZ6887P6BM
 
-## Now (2026-12-05)
-- **On the release page:** build 1169 (main 3ad40cc, stage 13). The build before it, build 1054, is on `unity-previous`.
-- **Next APK:** stages 17 and 18 together, without Holt and Nettle (owner: "Ship today without Holt and Nettle").
-  Their new arms follow in a later build after the owner has seen them. Stage 16 follows when its proof is green.
+## Now (2026-12-13)
+- **On the release page:** build 1761 (main f9830e5): build 1754 (art stage 1 plus the Thrain boss-size fix) with
+  only the #214 brain check added, nothing a player sees. Build 1754 is on `unity-previous`.
+- **Next:** art stage 2 (Ashmira, Ilsabet, Odo and Juno, owner GO "Yes, all four"; #107 battle lighting only once its
+  fixes pass), then the next non-art stage (#214, #217, the boss-shot freeze fix, the minion overlap next to Thrain).
+- **Missing blocks:** the shipped blocks for builds 1439, 1583 and stage 19 below are still to be written.
 - **Daily train:** the Release Captain cuts a stage at noon Eastern from what is merge-ready. Art, balance and store
   changes ship only with the owner's GO (studio floor `decisions`, relayed by the lead).
 
@@ -40,6 +42,25 @@ Stage board for the phone (owner's private page, republish on every change): htt
   #112 Vex if the size allows). The triangle trims (#93 #98 #102 #103) wait for the owner's new sheets.
 
 ## Shipped stages
+### Outside a stage: build 1761 (main f9830e5, 2026-12-13)
+- #214 brain check: fails on a quick-runner name defined twice in the test runner (lesson L293). Nothing visible.
+
+### Art stage 1 + Thrain fix: build 1754 (main ca69984, 2026-12-12)
+- Live ops: Events hub, The Hunt, Lantern Market (#156, carrying #143 and #149).
+- Brighter battles and Sigil Forge (#111), motion feel (#117), accessibility battle cues (#137).
+- Heroes remodelled from their portraits (#113, #123), Brega and Dunstan shields (#210), hair batches A to D with Ulfgar
+  and Morwenna repainted (#127, #105), gear physics and upright capes (#206), 12 Legendary trims (#103 stack).
+- UI: number font and Common names (#189, #200), style guide (#146), long text (#175), shard shapes (#109); first hour
+  (#147, #160); gentler early bosses (#151); audio chain (#163, #138, #145, #150); gzipped base bodies (#199), 220 MB
+  APK ceiling (#202).
+- Owner GO: decisions/art-1 "Yes, all of it". Merged as #228 (main 1603c89); that main run failed publish on a known
+  display-matrix failure (Thrain too small as the 10-6 boss on wide phones, lesson L292). #232 (Thrain 1.12x as a boss)
+  fixed it as a non-art change and main ca69984 published build 1754 (APK about 175 MB).
+- Gates: candidate QA GO WITH NOTES; post-merge QA on build 1754 GO (nothing new; desktop boss 18.9% against 18%). Carried over: a shield minion
+  overlaps Thrain's shoulder a little more at 1.12x; the count badge over an icon; the boss-shot "pulled" race.
+- The automatic revert of the failed run pushed a branch but could not open its PR (Actions may not create PRs); the
+  owner is changing that setting. The branch was deleted after build 1754 published.
+
 ### Stage 13: build 1169 (main 3ad40cc, 2026-12-05)
 - #75 Weekly and monthly quests, with a Quests screen in tabs.
 - #79 Login calendar with milestone heroes; Renown is a chip in the top bar.

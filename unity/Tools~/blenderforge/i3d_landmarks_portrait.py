@@ -35,7 +35,8 @@ def _limb(a, b, r, skip=0.07):
 
 
 def _legs(hip, knee_l, knee_r, ank_l, ank_r, toe_l, toe_r):
-    return {"hip_l": (hip[0], hip[1]), "hip_r": (-hip[0], hip[1]), "knee_l": knee_l, "knee_r": knee_r,
+    # hip (x, z) or (x, y, z): pin y under a tunic or coat, whose cross-section pulls the joint to its front (Wynn, Seraphine)
+    return {"hip_l": tuple(hip), "hip_r": (-hip[0],) + tuple(hip[1:]), "knee_l": knee_l, "knee_r": knee_r,
             "ankle_l": ank_l, "ankle_r": ank_r, "toe_l": toe_l, "toe_r": toe_r}
 
 
@@ -50,6 +51,22 @@ def _hum(spine, sh, arm_l, arm_r, hip, knees, ankles, toes):
         j["elbow_" + s], j["wrist_" + s], j["handend_" + s] = arm
     j.update(_legs(hip, knees[0], knees[1], ankles[0], ankles[1], toes[0], toes[1]))
     return j
+
+
+_LIB_TILT = (("spine_01", 5.8), ("spine_02", 1.3), ("spine_03", -13.0), ("neck", 16.8), ("head", 1.7))
+def _libspine(h, y0, x=0.0, pelvis=0.0):
+    """Trunk joints at heights h = (pelvis, spine_01, spine_02, spine_03, neck, head, head_top) laid so each bone leans
+    like the clip library's skeleton (ubc_anims.glb; tilt toward the front = -y). A rest far from the library's bends
+    the shared clips differently through RigExtras' per-bone re-expression: an upright neck pitched Nettle's head into
+    his chest (2026-12-03). pelvis = the pelvis bone's own lean: the library's is 16.4; 0 (the old default, kept for the
+    heroes already built on it) sinks the lying clips through the floor (L065; Ashmira's Death01, 2026-12-10)."""
+    import math
+    names = ("pelvis", "spine_01", "spine_02", "spine_03", "neck", "head", "head_top")
+    J = {"pelvis": (x, y0 + (h[1] - h[0]) * math.tan(math.radians(pelvis)), h[0]), "spine_01": (x, y0, h[1])}
+    y = y0
+    for (bone, tilt), nxt, z0, z1 in zip(_LIB_TILT, names[2:], h[1:], h[2:]):
+        y -= (z1 - z0) * math.tan(math.radians(tilt)); J[nxt] = (x, y, z1)
+    return J
 
 
 _STD = {"tear": 2.5, "fill_holes": True, "arm_reach": 0.14, "split_limbs": True}
@@ -550,23 +567,157 @@ BATCH["ashmira"] = {**_STD,   # body regenerated at mesh_simplify 0.9 / 25 steps
     "blend": [("spine_03", 0.5, lambda p: p.y > 0.04 and 1.36 < p.z < 1.50)],   # hair ends on the upper back
     "fill_max": 3.0, "fan_fill": True,
     "glow_hue": (400, 400)}
+# Odo REGENERATED 2026-12-05 (hero pipeline P0, route b): frog hood with a short mantle as on his portrait (no long cape).
+# The body is generated WITHOUT the club (the first body had it in his hand, fused to the thigh); the club is its own
+# part on hand_r (accessory_attach.py). A P0 body is one watertight skin: no tearing at the T-pose step, and no
+# arm_reach (it strips thick arms onto the clavicle: armpits then stretch into sheets in motion).
+BATCH["odo"] = {**_STD,
+    "tear": 99.0, "split_limbs": False, "fill_holes": False, "arm_reach": None,
+    # body v3 (2026-12-05): hood off the brow, round feet, flat strap (second review of the regenerated model)
+    "joints": _hum(((0.06, 0.74), (0.07, 0.86), (0.08, 1.00), (0.08, 1.14), (0.08, 1.40), (0.06, 1.47), (0.06, 1.80)), (0.375, 1.22),
+                   ((0.50, 0.08, 0.95), (0.51, 0.06, 0.74), (0.52, 0.04, 0.56)), ((-0.50, 0.08, 0.95), (-0.51, 0.06, 0.74), (-0.52, 0.04, 0.56)),
+                   (0.16, 0.64), ((0.24, 0.03, 0.34), (-0.24, 0.03, 0.34)), ((0.24, 0.04, 0.11), (-0.24, 0.04, 0.11)),
+                   ((0.26, -0.20, 0.02), (-0.26, -0.20, 0.02))),
+    # the big belly follows the spine, not the thighs: without this it crumpled into shards in Hit_Kneel and
+    # Defeat_Slump (first review of the regenerated model). Shares ramp with height so there is no hard edge (L099).
+    "blend": [("spine_01", lambda p: max(0.0, min(0.85, (p.z - 0.66) / 0.12)) if p.y < 0.02 and 0.66 < p.z <= 0.94 and abs(p.x) < 0.34 else 0.0, lambda p: p.y < 0.02 and 0.66 < p.z <= 0.94 and abs(p.x) < 0.34),
+              ("spine_02", 0.85, lambda p: p.y < 0.02 and 0.94 < p.z < 1.12 and abs(p.x) < 0.34),
+              # the strap and mantle over the tops of the shoulders ride the chest, not the arms (third review: the strap
+              # stretched down to the left wrist in Death01)
+              ("spine_03", 0.9, lambda p: abs(p.x) < 0.36 and 1.27 < p.z < 1.46),
+              # each foot moves as one piece with its foot bone: with toe-bone weights it drew out into a pointed wedge
+              # in the slump and the kneel
+              ("foot_l", 0.9, lambda p: p.x > 0 and p.z < 0.10), ("foot_r", 0.9, lambda p: p.x < 0 and p.z < 0.10)],
+    "glow_hue": (400, 400)}
+LANDMARKS.update(BATCH)
+
+# Fabian Orrery (Epic, Light; regen worker A, route (b) 2026-12-05): regenerated from his portrait (gnome scholar, long
+# braided beard, slate robe with gold trim, empty hands held out palm-up); the armillary sphere is its own part
+# (fabian_orrery.glb on hand_l, accessory_attach). Chibi proportions: big head, short legs inside an ankle-length robe.
+def _ramp(z0, z1, top):   # share `top` at z0, fading to 0 at z1 (L099: blend shares must ramp, a hard edge tears)
+    return lambda p: top * max(0.0, min(1.0, (z1 - p.z) / (z1 - z0)))
+BATCH["fabian"] = {**_STD,
+    # v3 body (fabian_body_v3.glb, 2026-12-05): jacket to mid-hip over trousers and boots; the coat skirt is a procedural
+    # --skirt part on Skirt-kind spring chains (hero-solids decision: coats and skirts are their own part). v1 (ankle robe)
+    # failed both Fable reviews; v2 (knee coat in the body) folded inside out at the back in Jog.
+    # P0-body rig recipe (HERO_PIPELINE P0 step 0): no tearing, no limb splits, no caps, no arm reach.
+    "tear": 99.0, "split_limbs": False, "fill_holes": False, "arm_reach": None,
+    # v4 body (fabian_body_v4.glb, P0 fast path): symmetric A-pose. v3's presenting pose (one arm forward palm-up) folded
+    # 10-14% at both flanks whatever the arm weights (L239 trap); the jacket, trousers and flat light are v3's.
+    "joints": _hum((0.70, 0.80, 0.93, 1.10, 1.42, 1.50, 1.88), (0.30, 1.33),
+                   ((0.46, 0.02, 1.06), (0.58, 0.03, 0.78), (0.64, 0.04, 0.62)), ((-0.46, 0.02, 1.06), (-0.58, 0.03, 0.78), (-0.64, 0.04, 0.62)),
+                   (0.13, 0.64), ((0.18, 0.33), (-0.18, 0.33)), ((0.26, 0.0, 0.10), (-0.24, 0.0, 0.10)), ((0.27, -0.24, 0.02), (-0.25, -0.24, 0.02))),
+    "rigid": [("Head", lambda p: p.z > 1.50),   # skull, hair top and the pointed ears
+              # the beard hangs from the jaw: on the head down to its lower third (it folded inside out on the chest when
+              # the head turned in Sword_Attack while it rode spine_03 and the arms)
+              ("Head", lambda p: abs(p.x) < 0.20 and p.y < -0.04 and 1.15 < p.z <= 1.50)],
+    "blend": [("pelvis", _ramp(0.55, 0.88, 0.6), lambda p: 0.52 < p.z < 0.88 and abs(p.x) < 0.42 and p.y <= 0.0),   # jacket front flaps
+              ("pelvis", _ramp(0.55, 0.92, 0.6), lambda p: 0.52 < p.z < 0.92 and abs(p.x) < 0.45 and p.y > 0.0),     # jacket back flaps
+              ("spine_03", _ramp(0.98, 1.15, 0.6), lambda p: abs(p.x) < 0.18 and p.y < -0.05 and 0.95 < p.z <= 1.15),  # beard tip and clasp
+              ("spine_03", _ramp(1.28, 1.50, 0.6), lambda p: p.y > 0.12 and 1.18 < p.z <= 1.50),                    # hair down the back
+              ("spine_03", _ramp(1.27, 1.50, 1.0), lambda p: 0.13 < abs(p.x) < 0.36 and 1.22 < p.z <= 1.50 and p.y > -0.12)],  # collar
+    "glow_hue": (400, 400)}
+LANDMARKS.update(BATCH)
+
+# Wynn Brightfeather (Rare, Light; regen worker A, route (b) 2026-12-05): regenerated from his portrait (falconer-archer,
+# ochre tunic, leather pauldrons and straps, quiver on the back). Bow (hand_r) and falcon (hand_l) are their own parts
+# (accessory_attach). P0-body rig recipe (HERO_PIPELINE P0 step 0).
+BATCH["wynn"] = {**_STD,
+    # v2 body (wynn_body_v2.glb, P0 fast path: the generator's own mesh, turned -90 deg to face -Y): v1 failed both Fable
+    # reviews (fist fused to the tunic hem, a grey slab quiver, dark baked shards). The quiver is now its own part (back).
+    "tear": 99.0, "split_limbs": False, "fill_holes": False, "arm_reach": None,
+    # shoulder at (0.20, 1.38), 6 cm under the arm's centre (2026-12-11): at (0.22, 1.48) the pivot sat near the top of the
+    # arm, the skin under and behind it swung 13 cm out, and 8 of the 10 test poses stretched (3.1% of him in his own idle);
+    # arms on their measured centres; the collarbone level with it (clav_z)
+    "joints": _hum((0.98, 1.08, 1.20, 1.34, 1.55, 1.64, 1.86), (0.20, 1.38),
+                   ((0.301, 0.037, 1.18), (0.353, -0.024, 0.97), (0.377, -0.038, 0.86)), ((-0.301, 0.037, 1.18), (-0.350, -0.026, 0.97), (-0.376, -0.037, 0.86)),
+                   (0.105, 0.0, 0.92), ((0.150, 0.065, 0.50), (-0.150, 0.065, 0.50)), ((0.22, 0.0, 0.10), (-0.22, 0.0, 0.10)), ((0.23, -0.15, 0.02), (-0.23, -0.15, 0.02))),
+    "clav_z": 1.40,
+    "blend": [("pelvis", _ramp(0.84, 1.08, 0.5), lambda p: 0.82 < p.z < 1.08 and abs(p.x) < 0.24)],   # the tunic skirt over the thighs
+    "soften": (0.03, 0.18, 0.10),   # weights spread by surface distance (armpits.py, regen-b): every test pose under 0.5% stretch
+    "glow_hue": (400, 400)}
+LANDMARKS.update(BATCH)
+
+# Azura Deepstar (Legendary, Tide; regen worker A, route (b) 2026-12-05): regenerated from her portrait - crystal crown,
+# long black hair, midnight bodice over leggings and boots (v2: the skirt is a --skirt part, the cape a back:chain part,
+# the star spear on hand_r). P0 fast path (her own mesh, subdivided once to reach the Legendary band). P0-body recipe.
+BATCH["azura"] = {**_STD,
+    "tear": 99.0, "split_limbs": False, "fill_holes": False, "arm_reach": None,
+    # trunk laid like the clip library (TRIPO_RIG_STANDARD lean gate, 2026-12-10): read off the body it was 11-32 degrees off
+    "joints": {**_hum((0.98, 1.08, 1.20, 1.33, 1.52, 1.60, 1.88), (0.17, 1.38),
+                   ((0.208, 0.020, 1.16), (0.293, -0.042, 0.97), (0.316, -0.066, 0.86)), ((-0.218, 0.010, 1.16), (-0.303, -0.047, 0.97), (-0.312, -0.070, 0.86)),   # the arms' own centres (2026-12-10: elbows and hands sat 4-6 cm outside the arm)
+                   (0.08, 0.92), ((0.06, 0.52), (-0.16, 0.52)), ((0.10, 0.0, 0.10), (-0.22, 0.0, 0.10)), ((0.11, -0.15, 0.02), (-0.24, -0.15, 0.02))),
+               **_libspine((0.98, 1.08, 1.2, 1.33, 1.52, 1.6, 1.88), -0.06, pelvis=16.4)},
+    "clav_z": 1.40,   # shoulder at (0.17, 1.38), under the arm's centre, collarbone level (2026-12-11): all ten test poses under 0.5% stretch (four failed at 1.45)
+    "rigid": [("Head", lambda p: p.z > 1.56)],   # head, crown and the hair on the skull
+    # The long hair down her back goes with the chest only between her shoulder blades (share rising to 0.8 from z 1.08 to
+    # 1.35, fading out to the head at 1.56). Its lower end, and the dress under it, go with the pelvis like the rest of
+    # the hips. Rounds 3-4: with the whole tail 80% on spine_03 down to z 1.0, its tip and ~17 dress vertices under it
+    # swung 10 cm out behind her hip whenever the chest leaned (Idle_Loop every frame, 36 cm in Sword_Attack): a navy
+    # block clear of the skirt top. (Round 3 blamed thigh weights; those were real, 100 vertices, but not the block.)
+    "blend": [("spine_03", lambda p: 0.8 * max(0.0, min(1.0, (p.z - 1.08) / 0.27, (1.56 - p.z) / 0.20)), lambda p: p.y > 0.06 and 1.08 < p.z <= 1.56 and abs(p.x) < 0.2),   # a long ramp (1.08-1.35): at 1.12-1.30 the hair turned one hard corner in the Sword_Attack bow
+              # hips, lower back and the hair tip above the hip joints go with the pelvis, not the thighs or the chest.
+              # Full share from z 0.98 to 1.08, ramping in from 0.90 and out by 1.16. |x| < 0.175 (her waist is 0.16
+              # wide): her A-pose elbows and forearms hang at x 0.19-0.30 beside the hips (0.28 caught them: a sheet
+              # from wrist to waist in Sword_Attack).
+              ("pelvis", lambda p: max(0.0, min(1.0, (p.z - 0.90) / 0.08, (1.16 - p.z) / 0.08)), lambda p: 0.90 < p.z < 1.16 and abs(p.x) < 0.175)],
+    # the arms hang at |x| > 0.195 beside the hips in her A-pose: no pelvis, thigh or lower-spine weight on them
+    # (round-5 motion review: a thorn under each elbow in every cast frame)
+    "strip": [(("pelvis", "thigh_l", "thigh_r", "spine_01"), lambda p: 0.80 < p.z < 1.40 and (abs(p.x) > 0.195 or (abs(p.x) > 0.165 and p.z > 1.08))),   # above the hip flare her waist is under 0.16 wide: the inner elbows sit at 0.17-0.20
+              (("pelvis", "thigh_l", "thigh_r"), lambda p: abs(p.x) > 0.148 and 1.10 < p.z < 1.40)],
+    "soften": (0.06, 0.18, 0.10),   # weights spread by surface distance (armpits.py, regen-b): every test pose under 0.5% stretch
+    "glow_hue": (180, 220)}
+BATCH["seraphine"] = {**_STD,
+    # REGENERATED 2026-12-05 (regen worker A, route b): the hooded bell-saint in a fitted ivory robe top, gold sash, short
+    # tunic and leggings, generated with the gown OFF (the gown is a procedural --skirt on Skirt chains, hero-solids rule:
+    # every gown gets the physics standard). Symmetric A-pose, open hands. Joints read off 5 cm slices of the prepped body.
+    # P0-body rig recipe (HERO_PIPELINE P0 step 0).
+    "tear": 99.0, "split_limbs": False, "fill_holes": False, "arm_reach": None,
+    # trunk laid like the clip library (TRIPO_RIG_STANDARD lean gate, 2026-12-10): read off the body it was 11-32 degrees off
+    "joints": {**_hum((0.96, 1.06, 1.18, 1.31, 1.50, 1.58, 1.85), (0.16, 1.39),
+                   ((0.29, 0.02, 1.18), (0.41, 0.02, 0.97), (0.48, 0.02, 0.86)), ((-0.29, 0.02, 1.18), (-0.41, 0.02, 0.97), (-0.48, 0.02, 0.86)),
+                   (0.105, 0.0, 0.92), ((0.147, 0.030, 0.47), (-0.147, 0.030, 0.47)), ((0.18, 0.0, 0.10), (-0.18, 0.0, 0.10)), ((0.19, -0.14, 0.02), (-0.19, -0.14, 0.02))),
+               **_libspine((0.96, 1.06, 1.18, 1.31, 1.5, 1.58, 1.85), -0.02, pelvis=16.4)},
+    "clav_z": 1.41,
+    "rigid": [("Head", lambda p: p.z > 1.60 and abs(p.x) < 0.15)],   # head, circlet and the hood over the skull
+    # the hood's lower edge round the neck follows the head part-way, so it neither tears from the head nor sticks to
+    # the shoulders; the short tunic under the gown goes with the pelvis (it is hidden by the gown's waist ring)
+    "blend": [("Head", _ramp(1.60, 1.47, 0.6), lambda p: 1.47 < p.z <= 1.60 and abs(p.x) < 0.17),
+              ("pelvis", _ramp(0.80, 1.12, 0.6), lambda p: 0.78 < p.z < 1.12 and abs(p.x) < 0.24)],
+    "dense": lambda p: p.x < -0.385 and 0.70 < p.z < 1.02,   # her staff hand came out at 190 points: too coarse to close round the staff
+    "soften": (0.08, 0.18, 0.10),   # weights spread by surface distance (armpits.py, regen-b): every test pose under 0.5% stretch
+    "layers": (lambda p: 1.40 < p.z < 1.74 and (abs(p.x) > 0.085 or p.y > 0.04), 0.03),   # her hood's lining came out through its shell
+    "glow_hue": (400, 400)}
+BATCH["kaelith"] = {**_STD,
+    # REGENERATED 2026-12-05 (regen worker A, route b): the dark sorceress in a fitted purple bodice, leggings and boots,
+    # generated with the gown OFF and the veil off her front, symmetric A-pose with open relaxed hands (the shipped model's
+    # left hand was a stiff claw). The gown is a procedural --skirt on Skirt chains, the wings a separate part on
+    # gear-physics' soft-wing chains. Joints read off 5 cm slices of the prepped body. P0-body rig recipe.
+    "tear": 99.0, "split_limbs": False, "fill_holes": False, "arm_reach": None,
+    # trunk laid like the clip library (TRIPO_RIG_STANDARD lean gate, 2026-12-10): read off the body it was 11-32 degrees off
+    "joints": {**_hum((1.00, 1.10, 1.21, 1.33, 1.50, 1.58, 1.85), (0.16, 1.42),
+                   ((0.24, 0.02, 1.18), (0.33, 0.02, 0.95), (0.36, 0.02, 0.86)), ((-0.24, 0.02, 1.18), (-0.33, 0.02, 0.95), (-0.36, 0.02, 0.86)),
+                   (0.09, 0.95), ((0.15, 0.47), (-0.15, 0.47)), ((0.19, 0.0, 0.10), (-0.19, 0.0, 0.10)), ((0.20, -0.15, 0.02), (-0.20, -0.15, 0.02))),
+               **_libspine((1.0, 1.1, 1.21, 1.33, 1.5, 1.58, 1.85), -0.01, pelvis=16.4)},
+    "rigid": [("Head", lambda p: p.z > 1.58)],   # head, circlet and the hair on the skull
+    # Azura's final recipe for a long straight back hair (rounds 3-5): it follows the chest only between the shoulder
+    # blades and its tip goes with the pelvis, or it swings out behind the hip whenever the chest leans
+    "blend": [("spine_03", lambda p: 0.8 * max(0.0, min(1.0, (p.z - 1.08) / 0.27, (1.58 - p.z) / 0.20)), lambda p: p.y > 0.06 and 1.08 < p.z <= 1.58 and abs(p.x) < 0.2),
+              ("pelvis", lambda p: max(0.0, min(1.0, (p.z - 0.92) / 0.08, (1.18 - p.z) / 0.08)), lambda p: 0.92 < p.z < 1.18 and abs(p.x) < 0.17)],
+    # her A-pose forearms hang beside the hips: no pelvis, thigh or lower-spine weight on them (Azura's elbow thorns)
+    "strip": [(("pelvis", "thigh_l", "thigh_r", "spine_01"), lambda p: 0.80 < p.z < 1.40 and (abs(p.x) > 0.19 or (abs(p.x) > 0.165 and p.z > 1.10)))],
+    # her right hand closes on the staff: the open hand below the wrist is cut away and a modelled fist (props_kaelith.py
+    # fist, accessory_attach fist_r) takes its place
+    "trim": [lambda p: p.x < -0.235 and 0.70 < p.z < 1.015],   # r3: cut inside the cuff (at 0.94 the heel of her hand and thumb stayed as a wedge by the fist); r2: her fingers reach in to x -0.25 (at -0.28 they poked out of the fist)
+    "trim_cap": lambda p: p.x < -0.22 and 0.70 < p.z < 1.08,   # hand height only (r2: without the floor the trim cut her right boot)
+    "soften": (0.03, 0.18, 0.10),   # weights spread by surface distance (armpits.py, regen-b): every test pose under 0.5% stretch
+    "glow_hue": (400, 400)}
+LANDMARKS.update(BATCH)
+
 # ---- Remodels 2026-12-03 (owner picks from their portraits: Brega B, Holt B, Barley A, Odo A), separate-parts builds:
 # base body from fal nano-banana (portrait as reference) -> TRELLIS at simplify 0.9 / 25 steps (L131); accessories are
 # their own TRELLIS meshes attached by accessory_attach.py (sources in artgen/sources/<id>). Joints read off the
 # cleaned bodies' cross-sections.
-_LIB_TILT = (("spine_01", 5.8), ("spine_02", 1.3), ("spine_03", -13.0), ("neck", 16.8), ("head", 1.7))
-def _libspine(h, y0, x=0.0):
-    """Trunk joints at heights h = (pelvis, spine_01, spine_02, spine_03, neck, head, head_top) laid so each bone leans
-    like the clip library's skeleton (ubc_anims.glb; tilt toward the front = -y). A rest far from the library's bends
-    the shared clips differently through RigExtras' per-bone re-expression: an upright neck pitched Nettle's head into
-    his chest (2026-12-03)."""
-    import math
-    names = ("pelvis", "spine_01", "spine_02", "spine_03", "neck", "head", "head_top")
-    J = {"pelvis": (x, y0, h[0]), "spine_01": (x, y0, h[1])}
-    y = y0
-    for (bone, tilt), nxt, z0, z1 in zip(_LIB_TILT, names[2:], h[1:], h[2:]):
-        y -= (z1 - z0) * math.tan(math.radians(tilt)); J[nxt] = (x, y, z1)
-    return J
 def _limbs(sh, el, wr, he, hip, kn, an, toe):
     """Mirrored limb joints (left side given, +x): each (x, z) or (x, y, z)."""
     m = lambda p: (-p[0],) + tuple(p[1:])
@@ -606,152 +757,33 @@ BATCH["odo"] = {**_STD, "max_tris": 9200, "fill_max": 3.0, "fan_fill": True,
               # Punch_Cross); the shoulder tops under it go with it
               ("spine_03", lambda p: 1.30 < p.z < 1.48 and abs(p.x) > 0.24)],
     "glow_hue": (400, 400)}
-LANDMARKS.update(BATCH)
-# ---- Remodel wave 1 (2026-12-04, owner picks: Hask B, Pell A, Ysolde A, Wren A, Kettle A, Mira A; REMODEL_PROGRAMME.md),
-# separate-parts builds like the 12-03 remodels. Joints read off i3d_xsec.py cross-sections of the cleaned bodies (front = -y).
-BATCH["hask"] = {**_STD, "max_tris": 10500, "fill_max": 3.0, "fan_fill": True,
-    "joints": {**_libspine((0.86, 0.98, 1.10, 1.24, 1.50, 1.60, 1.85), 0.0),
-               **_limbs((0.28, 1.38), (0.40, 1.04), (0.41, 0.88), (0.41, 0.74),
-                        (0.13, 0.82), (0.19, 0.46), (0.23, 0.12), (0.28, -0.16, 0.03))},
-    "rigid": [("Head", lambda p: p.z > 1.58 and abs(p.x) < 0.2),   # the great helm with the face inside it
-              # the gauntlets rest on the hip plates in the generated pose (one surface there): bone heat stretched the
-              # plates up with the arm in Sword_Attack / Hit_Kneel / Interact, so the hands and wrists go 100% to their bones
-              ("hand_l", lambda p: p.x > 0.33 and 0.70 < p.z < 0.90), ("hand_r", lambda p: p.x < -0.33 and 0.70 < p.z < 0.90),
-              ("lowerarm_l", lambda p: p.x > 0.31 and 0.90 <= p.z < 1.00), ("lowerarm_r", lambda p: p.x < -0.31 and 0.90 <= p.z < 1.00)],
+# Ilsabet Cometfall (Legendary, Ember; regen worker A, route (b) 2026-12-11): regenerated from her portrait in a 45 degree
+# A-pose with open armpits; plate armour over a fitted body, both hands fists, flail and hip cloth left off (their own parts).
+BATCH["ilsabet"] = {**_STD,
+    "tear": 99.0, "split_limbs": False, "fill_holes": False, "arm_reach": None,
+    "joints": {**_hum((0.97, 1.07, 1.19, 1.33, 1.55, 1.63, 1.85), (0.19, 1.46),
+                   ((0.335, 0.048, 1.32), (0.475, -0.045, 1.165), (0.540, -0.062, 1.11)), ((-0.335, 0.048, 1.32), (-0.475, -0.045, 1.165), (-0.540, -0.062, 1.11)),
+                   (0.105, -0.055, 0.98), ((0.190, 0.065, 0.51), (-0.190, 0.065, 0.51)), ((0.24, 0.080, 0.11), (-0.24, 0.080, 0.11)), ((0.28, -0.12, 0.02), (-0.28, -0.12, 0.02))),
+               **_libspine((0.97, 1.07, 1.19, 1.33, 1.55, 1.63, 1.85), -0.035, pelvis=16.4)},
+    "clav_z": 1.48,
+    "rigid": [("Head", lambda p: p.z > 1.64)],
+    # the automatic weights gave the thighs 5% of the waist, 20 cm above the hip joint: it stretched whenever a leg rose
+    # ... and the upper arms held the ribs, so the breastplate ballooned when both arms went overhead (Starfall)
+    "strip": [(("thigh_l", "thigh_r"), lambda p: p.z > 1.04), (("upperarm_l", "upperarm_r"), lambda p: p.z < 1.36 and abs(p.x) < 0.16)],
+    "soften": (0.06, 0.16, 0.24),   # body alone: all ten test poses pass (worst kneel 0.32%), worst clip Death01 1.39%; the knee 2.5 cm behind its slice centre, like a real hinge, halved the crease behind it
     "glow_hue": (400, 400)}
-BATCH["pell"] = {**_STD, "max_tris": 9500, "fill_max": 3.0, "fan_fill": True,
-    "joints": {**_libspine((0.70, 0.82, 0.98, 1.16, 1.44, 1.52, 1.85), 0.0),
-               **_limbs((0.17, 1.40), (0.30, 1.08), (0.38, 0.86), (0.42, 0.72),
-                        (0.11, 0.66), (0.15, 0.36), (0.18, 0.12), (0.23, -0.23, 0.03))},
-    "rigid": [("Head", lambda p: p.z > 1.66)],   # the candle crown
-    "glow_hue": (25, 55), "glow_sv": (110, 215)}   # the candle flames
-# Ysolde's TRELLIS body faced +Y: i3d_prep turns it 180 degrees (I3D_TURN, build_remodels_w1.sh; L048); joints read after the turn
-BATCH["ysolde"] = {**_STD, "max_tris": 11000, "fill_max": 3.0, "fan_fill": True,
-    "joints": {**_libspine((0.92, 1.02, 1.14, 1.28, 1.54, 1.60, 1.85), -0.03),
-               **_limbs((0.17, 1.40), (0.29, 1.10), (0.355, 0.94), (0.35, 0.82),
-                        (0.11, 0.86), (0.19, 0.46), (0.25, 0.08, 0.12), (0.30, -0.10, 0.03))},
-    # bone heat gave the jaw, chin and the ends of her bob to the clavicles (74% of 1.45-1.62 m): the face stayed with the
-    # shoulders and her head read tipped back in every idle. Head and hair above the chin go 100% to Head
-    "rigid": [("Head", lambda p: p.z > 1.58 and abs(p.x) < 0.2),
-              # the two skirt tails behind her are loose sheets (separate pieces at y +0.2): bone heat put them on the hands and
-              # they flew round her as dark shards; they ride the pelvis
-              ("pelvis", lambda p: 0.36 < p.z < 0.60 and abs(p.x) < 0.12 and p.y > 0.12),
-              # the skirt's side edges (0.56-0.80 m) were nearest the hand bones: bone heat gave them to the hands and they rode
-              # the fists as floating shards (309 and 150 vertices); the skirt sides go to the pelvis
-              ("pelvis", lambda p: 0.56 < p.z < 0.80 and 0.18 < abs(p.x) < 0.32)],
-    # her bodice front and back were 43% on the clavicles: the idles roll the shoulders back and pulled the chest with them
-    # (an arched back). The chest goes 70% to spine_03, graded in from the waist; the jaw and bob ends below the rigid head
-    # are graded onto Head (hard edges at 1.18 and 1.55 m stretched into bands in Sword_Attack, 1558 cm2)
-    "blend": [("spine_03", (lambda p: 0.7 * min(1.0, max(0.0, (p.z - 1.08) / 0.16))), lambda p: 1.08 < p.z < 1.44 and abs(p.x) < 0.14),
-              ("Head", (lambda p: min(1.0, max(0.0, (p.z - 1.48) / 0.10))), lambda p: 1.48 < p.z <= 1.58 and abs(p.x) < 0.2)],
-    "glow_hue": (400, 400)}
-BATCH["wren"] = {**_STD, "max_tris": 9000, "fill_max": 3.0, "fan_fill": True,
-    "joints": {**_libspine((0.94, 1.04, 1.16, 1.30, 1.50, 1.58, 1.85), 0.0),
-               **_limbs((0.19, 1.40), (0.33, 1.10), (0.43, 0.90), (0.46, 0.79),
-                        (0.11, 0.88), (0.17, 0.48), (0.23, 0.12), (0.28, -0.22, 0.03))},
-    # the habit hangs from the hips to mid-calf: half its weight on the pelvis so it does not split with the legs
-    "blend": [("pelvis", 0.6, lambda p: 0.26 < p.z < 0.88 and abs(p.x) < 0.33)],
-    # the hem underside joins the boot tops (one surface): it stretched into a sheet from the hem to the forward boot in
-    # Jog_Fwd_Loop, so the downward faces there are dropped and the habit hangs free of the boots
-    # the face and veil front on the clavicles the same way (65%): the face goes 100% to Head; the hood falling over the
-    # shoulders stays with them
-    "rigid": [("Head", lambda p: (p.z > 1.62) or (p.z > 1.50 and abs(p.x) < 0.11 and p.y < -0.02))],
-    "trim_faces": [lambda c, n: 0.18 < c.z < 0.32 and n.z < -0.4],
-    "glow_hue": (400, 400)}
-BATCH["kettle"] = {**_STD, "max_tris": 9200, "fill_max": 3.0, "fan_fill": True,
-    "joints": {**_libspine((0.94, 1.04, 1.16, 1.30, 1.46, 1.53, 1.85), 0.03),
-               **_limbs((0.18, 1.40), (0.25, 1.12), (0.29, 0.90), (0.31, 0.76),
-                        (0.12, 0.86), (0.17, 0.48), (0.19, 0.12), (0.24, -0.16, 0.03))},
-    "rigid": [("Head", lambda p: p.z > 1.62 and abs(p.x) < 0.25)],   # the top hat (tilted to his left)
-    # the coat tails front and back share weight with the pelvis (the legs stay on the legs)
-    # the long coat is one surface from the hips to the knees, bridging both thighs: a share on the pelvis graded from 0.75 at
-    # the hips to 0 at the hem (constant shares tore 2600 cm2 in Jog / Hit_Kneel / Death01; graded: 169)
-    "blend": [("pelvis", (lambda p: 0.75 * min(1.0, max(0.0, (p.z - 0.46) / 0.30))), lambda p: 0.46 < p.z < 0.90 and abs(p.x) < 0.33)],
-    "trim_faces": [lambda c, n: 0.40 < c.z < 0.56 and n.z < -0.4],   # the coat hem underside joined to the trousers
-    "glow_hue": (400, 400)}
-BATCH["mira"] = {**_STD, "max_tris": 9000, "fill_max": 3.0, "fan_fill": True,
-    "joints": {**_libspine((0.92, 1.02, 1.14, 1.28, 1.52, 1.58, 1.85), -0.03),
-               **_limbs((0.17, 1.40), (0.31, 1.12), (0.37, 0.94), (0.38, 0.81),
-                        (0.11, 0.86), (0.20, 0.46), (0.24, 0.12), (0.30, -0.24, 0.03))},
-    # the coat skirt the same way as Kettle's (graded 0.6 -> 0 toward the hem; front/back panels alone tore 1300 cm2 at the knee)
-    "blend": [("pelvis", (lambda p: 0.6 * min(1.0, max(0.0, (p.z - 0.44) / 0.30))), lambda p: 0.44 < p.z < 0.88 and abs(p.x) < 0.36)],
-    "trim_faces": [lambda c, n: 0.42 < c.z < 0.54 and n.z < -0.4],   # the coat hem underside joined to the trousers
-    "glow_hue": (400, 400)}
-LANDMARKS.update(BATCH)
-# ---- Remodel wave R1 (repairs, 2026-12-04, owner picks: Wenna A, Fennick A, Lune B, Marrow A, Astrid B, Caspian A).
-# Their 11-28 portrait re-rigs tore in stage 14's real build (run 47431487172, owner pulled #80 / #82): the shell, rocket
-# pack, feather mantle, pillar, wings and trident were fused into the body. Now separate parts (accessory_attach), and these
-# entries replace the 11-28 ones above. Joints read off front grids and i3d_xsec.py cross-sections (front = -y).
-# max_tris: body + parts land inside the rarity band (MODEL_STANDARD 5a: Rare 12-15k, Epic 15-19k triangles).
-_grade = lambda z0, z1, s=1.0: (lambda p: s * min(1.0, max(0.0, (p.z - z0) / (z1 - z0))))
-# Wenna's first R1 body had her arms pressed to her sides (one surface from 0.6 to 1.0 m: the flanks tore 7700 cm2 in
-# Sword_Attack); her body was generated again in an A-pose with the arms clear (wenna_body_prompt.txt)
-BATCH["wenna"] = {**_STD, "max_tris": 11500, "fill_max": 3.0, "fan_fill": True,
-    "joints": {**_libspine((0.55, 0.70, 0.88, 1.08, 1.42, 1.56, 1.85), 0.08),
-               **_limbs((0.38, 1.40), (0.68, 1.22), (0.95, 1.10), (1.06, 1.06),
-                        (0.17, 0.52), (0.33, 0.30), (0.38, 0.10), (0.45, -0.15, 0.02))},
-    # the hands with their thumbs (which hang below the wrist at x 0.75-0.83, i3d_xsec) rigid from x 0.78, graded in over
-    # 0.62-0.78: from 0.92 the thumb was split between hand and forearm and stood off the wrist as a thin flap in
-    # Hit_Kneel and Sword_Attack (real build 47464730497)
-    "rigid": [("hand_l", lambda p: p.x > 0.78), ("hand_r", lambda p: p.x < -0.78), ("Head", lambda p: p.z > 1.62)],
-    "blend": [("Head", _grade(1.50, 1.62), lambda p: 1.50 < p.z <= 1.62 and abs(p.x) < 0.25),
-              ("hand_l", (lambda p: min(1.0, max(0.0, (p.x - 0.62) / 0.16))), lambda p: 0.62 < p.x <= 0.78),
-              ("hand_r", (lambda p: min(1.0, max(0.0, (-p.x - 0.62) / 0.16))), lambda p: -0.78 <= p.x < -0.62)],
-    "glow_hue": (400, 400)}
-BATCH["fennick"] = {**_STD, "max_tris": 10600, "fill_max": 3.0, "fan_fill": True,
-    "joints": {**_libspine((0.68, 0.78, 0.92, 1.08, 1.38, 1.45, 1.85), 0.05),
-               **_limbs((0.17, 1.36), (0.32, 1.10), (0.40, 0.92), (0.43, 0.82),
-                        (0.10, 0.66), (0.15, 0.34), (0.17, 0.10), (0.22, -0.15, 0.02)),
-               # his right hand is held out palm up, forward of the hip
-               "elbow_r": (-0.30, 0.0, 1.10), "wrist_r": (-0.40, -0.18, 1.00), "handend_r": (-0.46, -0.24, 0.99)},
-    "rigid": [("Head", lambda p: p.z > 1.50 and abs(p.x) < 0.30)],   # big head, ears, goggles
-    "blend": [("Head", _grade(1.42, 1.50), lambda p: 1.42 < p.z <= 1.50 and abs(p.x) < 0.20)],
-    "glow_hue": (400, 400)}
-BATCH["lune"] = {**_STD, "max_tris": 13600, "fill_max": 3.0, "fan_fill": True,
-    "joints": {**_libspine((0.86, 0.96, 1.08, 1.22, 1.46, 1.54, 1.85), 0.0),
-               **_limbs((0.20, 1.42), (0.36, 1.10), (0.41, 0.92), (0.40, 0.80),
-                        (0.11, 0.80), (0.17, 0.40), (0.18, 0.10), (0.22, -0.18, 0.02))},
-    # the owl face mask is rigid; the taloned feet are separate islands (the trouser hem gap): 100% on the feet
-    "rigid": [("Head", lambda p: p.z > 1.56), ("foot_l", lambda p: p.x > 0 and p.z < 0.07), ("foot_r", lambda p: p.x < 0 and p.z < 0.07)],
-    # the knee-length robe (owner pick B) from the hips to 0.45 m: graded onto the pelvis like Kettle's coat
-    "blend": [("pelvis", _grade(0.46, 0.80, 0.75), lambda p: 0.46 < p.z < 0.88 and abs(p.x) < 0.33),
-              ("Head", _grade(1.48, 1.56), lambda p: 1.48 < p.z <= 1.56 and abs(p.x) < 0.2)],
-    "trim_faces": [lambda c, n: 0.40 < c.z < 0.50 and n.z < -0.4],   # the robe hem underside joined to the trousers
-    "glow_hue": (400, 400)}
-# Marrow's first R1 body (arms hanging, fists on the hips) stretched a pale band over his hip in Sword_Attack's lunge in the
-# real build (47464730497) and no weight rule removed it; his body was generated again in a T-pose (arms out, slightly
-# down: marrow_body_prompt.txt) at full TRELLIS detail, so nothing joins the arms to the hips (L245)
-BATCH["marrow"] = {**_STD, "max_tris": 15000, "fill_max": 3.0, "fan_fill": True,
-    "joints": {**_libspine((0.80, 0.92, 1.06, 1.22, 1.56, 1.66, 1.85), 0.0),
-               **_limbs((0.30, 1.47), (0.58, 1.38), (0.84, 1.27), (0.93, 1.24),
-                        (0.13, 0.74), (0.19, 0.40), (0.22, 0.08), (0.30, -0.18, 0.02))},
-    "rigid": [("hand_l", lambda p: p.x > 0.82), ("hand_r", lambda p: p.x < -0.82), ("Head", lambda p: p.z > 1.72 and abs(p.x) < 0.14),
-              # the thumbs are their own islands in front of the wrists (x 0.70-0.81): bone heat gave them to the forearms
-              # and they floated off the fists; they ride the hands
-              ("hand_l", lambda p: 0.68 < p.x <= 0.82 and p.y < -0.11 and 1.22 < p.z < 1.38),
-              ("hand_r", lambda p: -0.82 <= p.x < -0.68 and p.y < -0.11 and 1.22 < p.z < 1.38)],
-    # the loincloth (0.48-0.95 m) front and back: a pelvis share graded to 0 at the hem, as Kettle's coat (L172)
-    "blend": [("pelvis", _grade(0.48, 0.92, 0.6), lambda p: 0.48 < p.z < 0.95 and abs(p.x) < 0.25),
-              ("Head", _grade(1.62, 1.72), lambda p: 1.62 < p.z <= 1.72 and abs(p.x) < 0.14)],
-    "glow_hue": (8, 45)}
-BATCH["astrid"] = {**_STD, "max_tris": 11300, "fill_max": 3.0, "fan_fill": True,
-    "joints": {**_libspine((0.94, 1.04, 1.16, 1.30, 1.53, 1.60, 1.85), 0.0),
-               **_limbs((0.18, 1.45), (0.28, 1.14), (0.33, 0.96), (0.34, 0.86),
-                        (0.10, 0.90), (0.14, 0.48), (0.19, 0.10), (0.26, -0.18, 0.02)),
-               # her right arm hangs straight down against the thigh holster (x -0.20..-0.27), not mirrored from the left
-               "elbow_r": (-0.21, 1.14), "wrist_r": (-0.235, 0.97), "handend_r": (-0.24, 0.86)},
-    # hands rigid: the right one lies on the holster (one surface from 0.82 to 0.98 m), so it is picked by distance
-    "rigid": [("hand_l", lambda p: p.x > 0.27 and 0.80 < p.z < 0.98), ("hand_r", _near((-0.235, -0.07, 0.90), 0.065)),
-              ("Head", lambda p: p.z > 1.62 and abs(p.x) < 0.2)],
-    "blend": [("Head", _grade(1.52, 1.62), lambda p: 1.52 < p.z <= 1.62 and abs(p.x) < 0.15)],
-    "glow_hue": (400, 400)}
-BATCH["caspian"] = {**_STD, "max_tris": 14300, "fill_max": 3.0, "fan_fill": True,
-    "joints": {**_libspine((0.62, 0.74, 0.90, 1.06, 1.26, 1.34, 1.85), 0.0),
-               **_limbs((0.30, 1.18), (0.40, 0.95), (0.42, 0.78), (0.42, 0.66),
-                        (0.12, 0.62), (0.20, 0.38), (0.22, 0.12), (0.28, -0.18, 0.02))},
-    # the brass helmet with its corals is one rigid piece on Head (the 11-28 rig let the corals tear)
-    "rigid": [("Head", lambda p: p.z > 1.32 and abs(p.x) < 0.34)],
-    # the neck ring under the helmet stretched in head turns (Spell_Simple, Jog): graded onto Head over the corselet top
-    "blend": [("Head", _grade(1.12, 1.32, 0.8), lambda p: 1.12 < p.z <= 1.32 and abs(p.x) < 0.26)],
+# Aveline Skyloom v3 (Legendary, Gale; regen worker A, 2026-12-13): regenerated from her portrait with TRELLIS-2 at 1536 (a
+# 470k-triangle source kept for the normal and AO bake), body in a short silk underskirt in a 40 degree A-pose; the long gown,
+# wings and hoop are their own parts. Joints from cross-sections of the p0 mesh (1.85 m).
+BATCH["aveline"] = {**_STD,
+    "tear": 99.0, "split_limbs": False, "fill_holes": False, "arm_reach": None,
+    "joints": {**_hum((0.95, 1.05, 1.17, 1.31, 1.52, 1.59, 1.85), (0.19, 1.44),
+                   ((0.32, 0.02, 1.17), (0.43, 0.0, 1.01), (0.50, -0.01, 0.925)), ((-0.32, 0.02, 1.17), (-0.43, 0.0, 1.01), (-0.50, -0.01, 0.925)),
+                   (0.09, -0.01, 0.93), ((0.118, 0.025, 0.55), (-0.118, 0.025, 0.55)), ((0.122, 0.035, 0.13), (-0.122, 0.035, 0.13)), ((0.135, -0.15, 0.02), (-0.135, -0.15, 0.02))),
+               **_libspine((0.95, 1.05, 1.17, 1.31, 1.52, 1.59, 1.85), -0.03, pelvis=16.4)},
+    "clav_z": 1.46,
+    "rigid": [("Head", lambda p: p.z > 1.62)],
+    "strip": [(("thigh_l", "thigh_r"), lambda p: p.z > 1.0), (("upperarm_l", "upperarm_r"), lambda p: (p.z < 1.34 and abs(p.x) < 0.15) or (abs(p.x) < 0.11 and p.y > 0.0))],
+    "soften": (0.06, 0.16, 0.24),
     "glow_hue": (400, 400)}
 LANDMARKS.update(BATCH)

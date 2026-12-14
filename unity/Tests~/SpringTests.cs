@@ -212,6 +212,43 @@ static class SpringTests
             check(swung > 1e-4f && held < 1e-6f, $"spring: LieHeight without a floor band holds the animated rest while the hero lies (swing standing {swung:E1}, lying {held:E1})");
         }
 
+        // 6d2. MaxPull (owner's Godot cape package, max_horizontal_pull): a 12 m/s run-in carried with MaxPull 3 trails exactly as a
+        //      3 m/s one, and less than uncapped, so a fast dash no longer streams the cape out flat
+        {
+            SpringSolver Run(float pull, float speed)
+            {
+                var rig = new SpringRig { Stiffness = 1.4f, Drag = 0.4f, Gravity = 1f, JointRadius = 0.03f, Inertia = 0.8f, MaxPull = pull };
+                var s = Rig(5, rig); var ar = new[] { SQuat.Identity }; var ap = new[] { new SVec(0, 1.3f, 0) }; var none = new SCapsule[0];
+                for (int f = 0; f < 90; f++) { s.Carry(SQuat.Identity, new SVec(0, 0, -speed / 60f), 1 / 60f); s.Update(1 / 60f, ar, ap, none, 0, false); }
+                return s;
+            }
+            float Trail(SpringSolver s) => -s.Tail(s.Joints - 1).Z;
+            float fast = Trail(Run(0f, 12f)), capped = Trail(Run(3f, 12f)), slow = Trail(Run(0f, 3f));
+            check(capped < fast - 0.05f && Math.Abs(capped - slow) < 1e-5f, $"spring: MaxPull caps the run carried into the cloth (hem trail at 12 m/s {fast * 100:0} cm, capped at 3 m/s {capped * 100:0} cm, a 3 m/s run {slow * 100:0} cm)");
+        }
+
+        // 6d3. Flutter (owner's cape package, hem flutter, no world wind): the hem ripples, more in a run than standing, the root
+        //      bone barely moves, and Flutter 0 is the plain solver to the bit
+        {
+            float[] Hem(float flutter, float speed, int joint)
+            {
+                var rig = new SpringRig { Stiffness = 1.4f, StiffnessTip = 0.5f, Drag = 0.4f, DragTip = 0.55f, Gravity = 1f, JointRadius = 0.03f, Inertia = 0.8f, MaxPull = 3f, Flutter = flutter };
+                var s = Rig(5, rig); var ar = new[] { SQuat.Identity }; var ap = new[] { new SVec(0, 1.3f, 0) }; var none = new SCapsule[0];
+                var ys = new float[60];
+                for (int f = 0; f < 150; f++)
+                {
+                    s.Carry(SQuat.Identity, new SVec(0, 0, -speed / 60f), 1 / 60f); s.Update(1 / 60f, ar, ap, none, 0, false);
+                    if (f >= 90) ys[f - 90] = s.Tail(joint).Y;
+                }
+                return ys;
+            }
+            float Range(float[] a) { float lo = 1e9f, hi = -1e9f; foreach (var v in a) { lo = Math.Min(lo, v); hi = Math.Max(hi, v); } return hi - lo; }
+            float runHem = Range(Hem(0.6f, 6f, 4)), standHem = Range(Hem(0.6f, 0f, 4)), offHem = Range(Hem(0f, 6f, 4)), runRoot = Range(Hem(0.6f, 6f, 0));
+            bool same = true; var a0 = Hem(0f, 6f, 4); var b0 = Hem(0f, 6f, 4); for (int i = 0; i < a0.Length; i++) same &= a0[i] == b0[i];
+            check(runHem > offHem + 0.002f && runHem > standHem && runRoot < runHem * 0.25f && same,
+                $"spring: Flutter ripples the hem, more in a run (hem bob {runHem * 100:0.0} cm running, {standHem * 100:0.0} cm standing, {offHem * 100:0.0} cm off; root {runRoot * 100:0.00} cm)");
+        }
+
         // 6e. upright-only gravity (SpringRig.GravityFrom / GravityFull, stiff capes): gravity pulls the chain down while its root
         //     stands high, none when it is low (kneel, lunge, slump, lying), eased in between; 0 = gravity always, as before
         {
@@ -514,13 +551,20 @@ static class SpringTests
         var listed = File.Exists(matIndex) ? File.ReadAllLines(matIndex).Where(l => l.Trim().Length > 0).Select(l => l.Trim()).ToList() : new List<string>();
         var maps = Directory.GetFiles(models, "SB_Hero_*_HD_mat.png").Select(f => { var n = Path.GetFileName(f).Substring(8); return n.Substring(0, n.Length - 11); }).ToList();
         check(listed.All(maps.Contains) && maps.All(listed.Contains), $"materials: {maps.Count} accessory metal maps, all listed in index_mat.txt");
-        var rigged = new List<string>();
+        var rigged = new List<string>(); var mountMiss = new List<string>(); int humanoid = 0, other = 0;
         foreach (var f in Directory.GetFiles(models, "SB_Hero_*_HD.glb").OrderBy(x => x))
         {
             var id = Path.GetFileName(f).Substring(8); id = id.Substring(0, id.Length - 7);
             var bytes = File.ReadAllBytes(f); int n = BitConverter.ToInt32(bytes, 12);
             using var d = JsonDocument.Parse(System.Text.Encoding.UTF8.GetString(bytes, 20, n));
             var names = d.RootElement.GetProperty("nodes").EnumerateArray().Select(x => x.TryGetProperty("name", out var nm) ? nm.GetString() : "").ToList();
+            // 8b. gear mount sockets (Core/GearMounts, CAPE_STANDARD 9): every humanoid hero has a bone for every socket
+            if (names.Contains("pelvis") && names.Contains("spine_03"))
+            {
+                humanoid++;
+                foreach (var m in GearMounts.All) if (GearMounts.BoneOf(m, names.Contains) == null) mountMiss.Add($"{id}:{m.Name}");
+            }
+            else other++;
             var sb = names.Where(x => x.StartsWith("sb_")).ToList();
             if (sb.Count == 0) { if (SpringRigs.Has(id)) check(false, $"spring: {id} has settings but no chains"); continue; }
             rigged.Add(id);
@@ -531,6 +575,7 @@ static class SpringTests
             bool settings = SpringRigs.Has(id) || PhysicsTests.Overrides(models).ContainsKey(id);
             check(ok && joints <= 255 && settings, $"spring: {id} {chains.Count} chains, {joints} joints, settings {(settings ? "found" : "MISSING")}");
         }
+        check(humanoid > 0 && mountMiss.Count == 0, $"mounts: all {GearMounts.All.Length} gear mount sockets resolve on {humanoid} humanoid heroes ({other} creatures without the humanoid spine skipped){(mountMiss.Count > 0 ? "; missing " + string.Join(",", mountMiss.Take(12)) : "")}");
         check(SpringRigs.ById.Keys.Select(SpringRigs.HeroOf).All(rigged.Contains), $"spring: every SpringRigs entry is rigged ({string.Join(",", rigged)})");
     }
 }

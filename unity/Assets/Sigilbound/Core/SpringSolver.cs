@@ -106,8 +106,12 @@ namespace Sigilbound.Core
                 deepest[root[i]] = Math.Max(deepest[root[i]], depth[i]);
             }
             for (int i = 0; i < n; i++) _down[i] = deepest[root[i]] > 0 ? depth[i] / (float)deepest[root[i]] : 0f;
+            _chain = new float[n]; int roots = 0; var ord = new int[n];
+            for (int i = 0; i < n; i++) { if (parent[i] < 0) ord[i] = roots++; _chain[i] = ord[root[i]]; }
         }
         readonly float[] _down;
+        readonly float[] _chain;             // the chain's place among the roots (SpringRig.Flutter phase)
+        float _flTime, _flSpeed, _flTarget;  // SpringRig.Flutter: clock, eased holder speed, the speed Carry last saw
 
         public void Reset() { _under = false; _started = false; _acc = 0; _havePrev = false; }
 
@@ -145,10 +149,13 @@ namespace Sigilbound.Core
         public const float CarryMaxMove = 0.5f, CarryMaxTurnDeg = 60f;
         public static bool CarryLimit(SQuat r, SVec t) =>
             t.Length <= CarryMaxMove && Math.Abs(r.W) >= (float)Math.Cos(CarryMaxTurnDeg * Math.PI / 360.0);
-        public void Carry(SQuat r, SVec t)
+        public void Carry(SQuat r, SVec t, float dt = 0f)
         {
+            if (dt > 0f && CarryLimit(r, t)) _flTarget = t.Length / dt;   // SpringRig.Flutter's speed
             float s = Rig.Inertia;
             if (s <= 0f || !_started || !CarryLimit(r, t)) return;
+            float tl = t.Length, cap = Rig.MaxPull * dt;   // SpringRig.MaxPull: the travel carried is capped at MaxPull m/s
+            if (cap > 0f && tl > cap) t = t * (cap / tl);
             for (int i = 0; i < _cur.Length; i++)
             {
                 _cur[i] = _cur[i] + (r.Rotate(_cur[i]) + t - _cur[i]) * s;
@@ -241,6 +248,12 @@ namespace Sigilbound.Core
             }
             float drag = Rig.Drag, stiff = Rig.Stiffness * dt, grav = Rig.Gravity * dt * gf, jr = Rig.JointRadius;
             float cosMax = Rig.MaxAngle > 0 ? (float)Math.Cos(Rig.MaxAngle * Math.PI / 180.0) : -2f;
+            float fl = 0f;   // SpringRig.Flutter, this step
+            if (Rig.Flutter > 0f && _started && !kinematic)
+            {
+                _flSpeed += (_flTarget - _flSpeed) * Math.Min(1f, dt * 8f); _flTime += dt;
+                fl = Rig.Flutter * Rig.Gravity * dt * (0.2f + 0.05f * _flSpeed);
+            }
             float band = Rig.FloorBand;
             if (Rig.Under > 0f && band > 0f && !kinematic) _under = UnderBody(anchorRot, anchorPos);
             else _under = false;
@@ -310,6 +323,7 @@ namespace Sigilbound.Core
                     float sI = Rig.StiffnessTip > 0f ? (Rig.Stiffness + (Rig.StiffnessTip - Rig.Stiffness) * _down[i]) * dt : stiff;
                     float dI = Rig.DragTip > 0f ? Rig.Drag + (Rig.DragTip - Rig.Drag) * _down[i] : drag;
                     next = _cur[i] + (_cur[i] - _prev[i]) * (1f - dI) + restDir * (sI / L) + new SVec(0, -grav, 0);
+                    if (fl > 0f) next = next + new SVec(0, fl * _down[i] * _down[i] * (float)Math.Sin(_flTime * SpringRig.FlutterHz - _down[i] * 3f + _chain[i] * 1.7f), 0);
                 }
                 next = head + (next - head).Normalized * L;
                 if (cosMax > -1.5f)
