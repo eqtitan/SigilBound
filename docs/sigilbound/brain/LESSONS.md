@@ -3569,3 +3569,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: before resolving a "both edit line X" conflict, grep X in each side's own file (`git show SHA:PATH | grep`). After every stage merge, put each merged branch's What's New entry on top dated the merge day before running tests.
 - Related: L316, L013
 - Evidence: stage/art-3 merge of 5e475a91 (shader), Changelog.txt fix commit on stage/art-3; carried to stage/art-3b as L350 without the Ilsabet parts (owner dropped her)
+
+## L351 - A hero "moved 4-10 px" between two builds, but the two frames came from different tour jobs
+- Status: solved
+- Systems: process, tests, hero-models
+- Symptom: art stage 2's candidate showed Corran and Tansy standing 4-10 px higher than main, so the owner had their files put back to main's and a rebuild run. The rebuild, with byte-identical files, still differed from main by the same amount.
+- Cause: main's frames came from a `task=proof` run, which shoots the clip tour in the smoke job; candidates (`task=build-apk`) shoot it in the motion job, which places heroes differently (sunk: smoke 36/56, motion 24-27/53-54 for Corran/Tansy). The file change itself moved them about 3 units.
+- Fix: compared like for like (motion against motion) and judged by file identity; art stage 2 shipped with main's Corran and Tansy files.
+- Prevention: compare clip-check frames only between runs that shot them in the same job (check the artifact name: sigilbound-unity-smoke vs sigilbound-unity-motion). For a "before" of a hero, dispatch the same task the candidate used. Never report a pixel move across jobs as a model change.
+- Related: L004, L282
+- Evidence: runs 49175101826 (proof, smoke), 49199041035 and 49211868012 (build-apk, motion); PR #236
