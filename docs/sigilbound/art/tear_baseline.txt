@@ -214,7 +214,8 @@ stormbearer area=599 loose=0 still=0 sunk=11 float=0 holes=10350
 tallow area=588 loose=90 still=241 sunk=13 float=0 holes=5150
 talvo area=118 loose=0 still=0 sunk=62 float=0 holes=210
 tamsin area=72 loose=0 still=226 sunk=20 float=48 holes=13431
-tansy area=1700 loose=0 still=0 sunk=67 float=384 holes=374
+# tansy: first real-build measure 2026-12-13 (run 49175101826): Death01-2 lying frame reads 1.3x the offline line (L282); frames looked at, unchanged since 12-02; Sword_Attack-2 wrist sliver on backlog.
+tansy area=2234 loose=0 still=0 sunk=67 float=384 holes=374
 thessaly area=111 loose=0 still=0 sunk=21 float=0 holes=7575
 thrain area=764 loose=0 still=103 sunk=13 float=8 holes=3386
 tilly area=96 loose=0 still=0 sunk=16 float=46 holes=3325

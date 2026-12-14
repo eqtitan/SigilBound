@@ -42,12 +42,14 @@ converted from glTF to GLB without other changes. The female heroes' baked model
 
 ## Unity-only clips for the high-detail rig: `ubc_anims.glb` (phase F/G)
 
-The file holds 59 clips. 46 of them are all the clips of **Quaternius, Universal Animation Library (Standard / free tier)**, CC0 1.0, from the same GitHub mirror as above (github.com/J-Ponzo/gltf-universal-animation-library, `glTF/AnimationLibrary_Godot_Standard.gltf`, with the pack's CC0 LICENSE). Retargeted onto the Universal Base Characters 65-joint skeleton by `unity/Tools~/blenderforge/ual_retarget.py` (world-space rotation deltas per bone; hips translation scaled by leg length). **Before a store release, re-download from quaternius.com or itch and confirm the clips match.**
+The file holds 68 clips. 46 of them are all the clips of **Quaternius, Universal Animation Library (Standard / free tier)**, CC0 1.0, from the same GitHub mirror as above (github.com/J-Ponzo/gltf-universal-animation-library, `glTF/AnimationLibrary_Godot_Standard.gltf`, with the pack's CC0 LICENSE). Retargeted onto the Universal Base Characters 65-joint skeleton by `unity/Tools~/blenderforge/ual_retarget.py` (world-space rotation deltas per bone; hips translation scaled by leg length). **Before a store release, re-download from quaternius.com or itch and confirm the clips match.**
 
-The other 13 clips are the project's own, keyed in Blender on the same skeleton by
+The other 22 clips are the project's own, keyed in Blender on the same skeleton by
 `unity/Tools~/blenderforge/make_clips.py`: Defeat_Slump, Spear_Thrust, Hit_Kneel, Ult_LeapSlam, Ult_Whirlwind,
 Ult_Overhead, Ult_DashStrike, Ult_Uppercut, Ult_GroundPound, Ult_Channel, Ult_Volley, Ult_Twirl, Ult_Blessing and
-Ult_TwinFlurry (no motion capture or outside animation). `Tests~/CreditsTests.cs` checks that every clip in
+Ult_TwinFlurry (no motion capture or outside animation), and the gown copies Walk_Gown_Loop, Ult_Channel_Gown, Spear_Thrust_Gown, Death01_Gown, Spell_Simple_Shoot_Gown,
+Hit_Chest_Gown, Hit_Head_Gown, Interact_Gown and Defeat_Slump_Gown (the same clips with the leg turns capped by `unity/Tools~/blenderforge/gown_clips.py`, so the feet
+stay under a floor-length gown). `Tests~/CreditsTests.cs` checks that every clip in
 `AnimStyle.HdClips` past the first 46 is named here.
 
 ## High-detail heroes: kit parts (Universal Base Characters and Modular Character Outfits)
@@ -113,6 +115,20 @@ model through fal.ai's hosted **`fal-ai/nano-banana`** endpoint (owner-approved 
 reference), turned into a mesh with fal.ai `fal-ai/trellis` (MIT model), same terms. Wing, braid and gown-back texels
 are repainted from that image (`unity/Tools~/blenderforge/i3d_aveline_fix.py`, SciPy and Pillow as tools); the image,
 cut-out, prompt and raw mesh are in `unity/Tools~/artgen/sources/aveline/`. The model is the project's own art.
+
+## Juno Ashveil (regenerated from her portrait card, 2026-12-05)
+
+Juno was rebuilt from a new front image made with Google Gemini (a project-written prompt from her portrait card) and
+turned into a mesh with fal.ai `fal-ai/trellis` (MIT model), same terms as above; her face was given a detail pass from two
+Gemini edits of close-up renders of her own model. Her skirt is built in code from a swatch made from her concept. Build:
+`unity/Tools~/blenderforge/build_juno.sh`; prompts, cut-outs and raw meshes are in `unity/Tools~/artgen/sources/juno/`.
+
+## Odo Mudlark (regenerated as a solid, 2026-12-05)
+
+Odo was rebuilt from new front images made with Google Gemini (project-written prompts from his portrait card: the body
+without a weapon, the club on its own) and turned into meshes with fal.ai `fal-ai/trellis` (MIT model), same terms as
+above. Build: `unity/Tools~/blenderforge/build_odo.sh`; prompts, cut-outs and raw meshes are in
+`unity/Tools~/artgen/sources/odo/`.
 
 ## Ashmira Emberseed (original hero, 2026-12-02)
 

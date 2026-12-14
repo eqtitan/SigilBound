@@ -168,6 +168,28 @@ export function loadHero(file) {
 }
 
 // world matrices of every node for clip `name` at normalized time u (null clip = rest)
+// Core/Rig/FallPose.cs (mirror): in the clips a turn names (by the start of their name; "Death" when it names none) a listed
+// hero's bone turns by a set angle over a part of the clip; turns on one bone multiply.
+let FALLS = null;
+export function falls() {
+  if (FALLS) return FALLS;
+  const f = path.join(HERE, "..", "..", "Assets", "Sigilbound", "Core", "Rig", "FallPose.cs"), num = "\\s*(-?[\\d.]+)f?\\s*";
+  const re = new RegExp(`new FallTurn\\("(\\w+)",\\s*"(\\w+)",${Array(8).fill(num).join(",")}(?:,\\s*"(\\w+)")?\\)`, "g");
+  return (FALLS = fs.existsSync(f) ? [...fs.readFileSync(f, "utf8").matchAll(re)].map((m) => ({ hero: m[1], bone: m[2], axis: [+m[3], +m[4], +m[5]], deg: +m[6], at: m.slice(7, 11).map(Number), clip: m[11] || "Death" })) : []);
+}
+const smooth = (a, b, x) => { const t = b <= a ? (x >= a ? 1 : 0) : Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+function fallTurn(h, bone, clip, u) {
+  if (!clip) return null;
+  const id = (path.basename(h.file).match(/^SB_Hero_(.+)_HD/) || [])[1];
+  let q = null;
+  for (const w of falls()) {
+    if (w.hero !== id || w.bone !== bone || !clip.startsWith(w.clip)) continue;
+    const a = w.deg * smooth(w.at[0], w.at[1], u) * (1 - smooth(w.at[2], w.at[3], u)) * Math.PI / 360, l = Math.hypot(...w.axis);
+    const t = [...w.axis.map((x) => x / l * Math.sin(a)), Math.cos(a)]; q = q ? qmul(q, t) : t;
+  }
+  return q;
+}
+
 export function poseWorld(h, name, u) {
   const R = ref(), clip = name ? R.clips[name] : null, own = name && h.digi ? h.own[name] : null;
   const t = clip ? u * clip.len : 0, world = new Array(h.j.nodes.length);
@@ -190,6 +212,7 @@ export function poseWorld(h, name, u) {
         const f = h.fix[i];
         if (f && wrote && !oc) { r = qmul(f.D, r); const d = qrot(f.D, [tt[0] - f.T0[0], tt[1] - f.T0[1], tt[2] - f.T0[2]]); tt = [f.T1[0] + d[0], f.T1[1] + d[1], f.T1[2] + d[2]]; }
       }
+      const ft = fallTurn(h, n.name, name, u); if (ft) r = qmul(r, ft);
       local = trs(tt, r, s);
     }
     world[i] = h.parent[i] !== undefined ? mmul(world[h.parent[i]], local) : local;
@@ -235,6 +258,10 @@ export function prepare(bind, tris, unit, spring) {
   for (let t = 0; t < tris.length; t += 3) for (let e = 0; e < 3; e++) bl[t + e] = dist(bind, tris[t + e], tris[t + (e + 1) % 3]);
   const skip = new Uint8Array(tris.length / 3);
   if (spring) for (let t = 0; t < tris.length; t += 3) if (spring[tris[t]] || spring[tris[t + 1]] || spring[tris[t + 2]]) skip[t / 3] = 1;
+  // a face on the same three welded corners as an earlier one (the reverse copy that makes a single-layer cape or a P1
+  // patch two-sided, solid_fill.mjs) is the same surface: measured once (Core/Rig/TearCheck.cs does the same)
+  const seenTri = new Set();
+  for (let t = 0; t < tris.length; t += 3) { const k = [weld[tris[t]], weld[tris[t + 1]], weld[tris[t + 2]]].sort((x, y) => x - y).join(","); if (seenTri.has(k)) skip[t / 3] = 1; else seenTri.add(k); }
   const m = { nv, nw, weld, rep, pid, size, main, tris, bind, bl, unit, skip };
   const wb = new Float64Array(nw * 3); for (let w = 0; w < nw; w++) for (let c = 0; c < 3; c++) wb[w * 3 + c] = bind[rep[w] * 3 + c];
   m.wbind = wb;
