@@ -64,6 +64,7 @@ namespace Sigilbound.Core
         // Physics standard (Core/Rig/RigPhysics.cs): body colliders from the skeleton, chains for what should move,
         // rigid binding for weapons, shields and headgear.
         public float Girth = 1f;                            // collider girth on top of the skeleton's (RigPhysics.SkeletonGirth)
+        public bool ClampLying;                            // the clamp only lifts a body whose trunk is down (a kneel's low arm does not)
         public bool GroundClamp;                            // lift the hips so the trunk never sinks through the floor (BodyPhysics; brutes)
         // Foot plant (with GroundClamp): the drop from the ankle (foot_*) and the ball joint (ball_*) to the sole, measured on the
         // hero's rest mesh; the hips are also lifted so the lower sole sits on the floor instead of under it (0 = off)
@@ -161,7 +162,8 @@ namespace Sigilbound.Core
             ["ysolde"] = P("ysolde", SkeletonKind.Biped, GaitStyle.Light, p => p.Rigid.Add(new RigidSpec(RigidKind.Weapon, "hand_r"))),
             ["augustin"] = P("augustin", SkeletonKind.Biped, GaitStyle.Regal, p => { p.GaitAmount = 1.2f; p.Girth = 1.15f; p.Rigid.Add(new RigidSpec(RigidKind.Weapon, "hand_r")); }),
             // new hero built on the library (parts build, 2026-12-02): pomegranate / seed-blade on the form swap bones acc_form1/2 under hand_r
-            ["ashmira"] = P("ashmira", SkeletonKind.Biped, GaitStyle.Regal, p => { p.GaitAmount = 1.1f; p.Rigid.Add(new RigidSpec(RigidKind.Weapon, "hand_r")); }),
+            // ground clamp once her trunk is down (ClampLying, 2026-12-11; Tools~/posebox measured the library-rig heroes lying under the floor)
+            ["ashmira"] = P("ashmira", SkeletonKind.Biped, GaitStyle.Regal, p => { p.GaitAmount = 1.1f; p.GroundClamp = p.ClampLying = true; p.Rigid.Add(new RigidSpec(RigidKind.Weapon, "hand_r")); }),
             ["corran"] = P("corran", SkeletonKind.BipedDigitigrade, GaitStyle.Light, p => { p.HockFold = 0.6f; p.GaitAmount = 0.8f; p.Rigid.Add(new RigidSpec(RigidKind.Weapon, "hand_r")); }),
             ["nyssa"] = P("nyssa", SkeletonKind.Biped, GaitStyle.Light, p =>
             {
@@ -206,7 +208,7 @@ namespace Sigilbound.Core
         {
             var t = Of(id);
             var p = new RigProfile { Id = id, Skeleton = t != null && t.Skeleton == SkeletonKind.Brute ? SkeletonKind.Brute : SkeletonKind.Biped, Gait = GaitStyle.Neutral };
-            if (t != null) { p.Girth = t.Girth; p.GroundClamp = t.GroundClamp; }
+            if (t != null) { p.Girth = t.Girth; p.GroundClamp = t.GroundClamp; p.ClampLying = t.ClampLying; }
             if (LegacyGroundClamp.Contains(id)) p.GroundClamp = true;
             if (LegacyFootPlant.TryGetValue(id, out var fp)) { p.GroundClamp = true; p.FootDrop = fp.Foot; p.BallDrop = fp.Ball; }
             if (LegacyGroundPad.TryGetValue(id, out var pad)) p.GroundPad = pad;
@@ -238,7 +240,8 @@ namespace Sigilbound.Core
         // odo (regenerated as a solid, 2026-12-05): his first real build (run 47550212306) sank him to the belly through the floor in
         // Death01 from frame 2 on (tear measure sunk 91-94); Defeat_Slump lay on the floor.
         // juno (regenerated from her card, 2026-12-05): offline sunk 43 in her lying clips with the built skirt (L301: added with the model).
-        public static readonly HashSet<string> LegacyGroundClamp = new HashSet<string> { "maelis", "obrecht", "benedict", "marrow", "saskia", "lazlo", "aveline", "aurex", "wystan", "crusk", "odo", "kaelith", "aelira", "seraphine", "holt", "juno" };
+        // stormbearer (regenerated from his card, 2026-12-05): offline sunk 63 in his lying clips (added with the model).
+        public static readonly HashSet<string> LegacyGroundClamp = new HashSet<string> { "maelis", "obrecht", "benedict", "marrow", "saskia", "lazlo", "aveline", "aurex", "wystan", "crusk", "odo", "kaelith", "aelira", "seraphine", "holt", "juno", "stormbearer" };
         // How far above the floor the clamp holds the lowest trunk, head or arm collider when a body is much wider than its colliders.
         // Odo's belly lay 16 cm under the floor in Defeat_Slump even with the clamp (offline,
         // the clamp emulated; real build 48842626843). Only a lying body gets near: standing, the lowest of them is a hand ~0.6 m up.

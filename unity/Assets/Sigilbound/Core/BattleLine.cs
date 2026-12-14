@@ -376,13 +376,14 @@ namespace Sigilbound.Core
         // landscape shapes (tablets, desktops) 15%, portrait 7% (a row across the narrow side; it was 6% at 5v5 21:9).
         public static double MinHeroFor(double aspect) => aspect < 1 ? 0.07 : aspect >= 1.7 ? MinHeroRule : 0.15;   // portrait 7%: a steeper portrait camera (46) keeps the two ranks' bars clear (candidate 3)
         public bool HudShown;   // measured on a frame with the battle HUD drawn (not a cinematic): only those count
+        public string Smallest;   // the unit behind minHero ("corvan 18.3%"), so a size failure names who is small (L347)
         public string Detail;   // which bar sits on which body ("vex bar on ulfgar"), so a BROKEN line says where
         public double MinHeroLimit;   // 0 = MinHeroRule
         public bool Ok => (HudShown || !CountHud) ? Rules : true;
         public bool CountHud;   // the real build sets it: a cinematic frame (no HUD) is logged but never fails
         public bool Rules => BarOnBody == 0 && BarOnBar == 0 && AtEdge == 0 && Orphans == 0 && NumbersOnBars == 0 && MinHero >= (MinHeroLimit > 0 ? MinHeroLimit : MinHeroRule);
         public string Line => $"bars={Units} barOnBody={BarOnBody} barOnBar={BarOnBar} atEdge={AtEdge} orphans={Orphans} numbersOnBars={NumbersOnBars} " +
-                              $"minHero={MinHero * 100:0}% minAlly={MinAlly * 100:0}% minFoe={MinFoe * 100:0}% {(CountHud ? (HudShown ? "hud=on " : "hud=off ") : "")}{(CountHud && !HudShown ? (Rules ? "cinematic" : "cinematic-unchecked") : Ok ? "ok" : "BROKEN")}{(string.IsNullOrEmpty(Detail) ? "" : " [" + Detail + "]")}";
+                              $"minHero={MinHero * 100:0}% minAlly={MinAlly * 100:0}% minFoe={MinFoe * 100:0}% {(CountHud ? (HudShown ? "hud=on " : "hud=off ") : "")}{(CountHud && !HudShown ? (Rules ? "cinematic" : "cinematic-unchecked") : Ok ? "ok" : "BROKEN")}{(string.IsNullOrEmpty(Detail) ? "" : " [" + Detail + "]")}{(string.IsNullOrEmpty(Smallest) ? "" : " smallest=" + Smallest)}";
     }
 
     public static class LayoutRules

@@ -126,7 +126,7 @@ static class CiWorkflowTests
             "ci workflow: on the laptop, linux-preview never frees disk space and keeps its own Library instead of actions/cache");
         check(Job("checks").Contains("timeout-minutes:") && Job("secrets").Contains("timeout-minutes:") && Job("checks").Contains("dotnet run -c Release --project unity/Tests~"),
             "ci workflow: checks and secrets have timeouts; the tests run in Release (L001, L041)");
-        check(Job("checks").Contains("name: sigilbound-prepared-models") && build.All(j => Job(j).Contains("name: sigilbound-prepared-models") && !Job(j).Contains("node prepare-models.mjs")),
+        check(Job("checks").Contains("name: sigilbound-prepared-models") && build.All(j => Job(j).Contains("pattern: sigilbound-prepared-models*") && !Job(j).Contains("node prepare-models.mjs")),
             "ci workflow: models are prepared once (checks) and every build ships those exact bytes");
         check(Job("android").Contains("WARN=210000000") && Job("android").Contains("LIMIT=220000000"), "ci workflow: the APK step errors over 220 MB and warns over 210 MB (owner ceiling 2026-12-05, L080)");
         check(Job("layout-tours").Contains("-sbShotsPhone -sbMobileScale"), "ci workflow: every build has a phone pass at the phone UI scale (L083)");
@@ -144,16 +144,20 @@ static class CiWorkflowTests
         check(Regex.IsMatch(y, @"\n  pull_request:\n(    #[^\n]*\n)*    paths: \[[^\]\n]*""tools/\*\*""[^\]\n]*""docs/sigilbound/brain/\*\*""[^\]\n]*""\.gitattributes""\]"),
             "ci workflow: a PR that touches only tools/, the brain or the merge rules still gets a checks run");
         // The display matrix runs as its own job beside the smoke tour (L221), and still holds the publish.
-        string dm = Job("display-matrix");
+        // Since build-team (2026-12-13) the shapes run in four display-matrix-part jobs side by side; display-matrix merges their
+        // shots and holds the publish (outputs.layout), so its name and output stay what publish-android and proof-core read.
+        string dm = Job("display-matrix-part"), dmGate = Job("display-matrix");
         check(dm.Contains("-sbShotsMatrix=\"$name\"") && !lp.Contains("-sbShotsMatrix") && Regex.IsMatch(dm, @"\n    needs: \[checks, secrets, android\]\n") && !Regex.IsMatch(dm, @"\n    needs: [^\n]*linux-preview"),
             "ci workflow: the display matrix is its own job that starts with linux-preview, not after it");
         check(lp.IndexOf("name: sigilbound-linux-preview", StringComparison.Ordinal) is int handOver && handOver > 0 && handOver < lp.IndexOf("name: Smoke tour", StringComparison.Ordinal)
-            && dm.Contains("name: sigilbound-linux-preview") && dm.Contains("select(.name == \"linux-preview\") | .status") && dm.Contains("actions: read"),
+            && dm.Contains("pattern: sigilbound-linux-preview*") && dm.Contains("startswith(\"sigilbound-linux-preview\")") && dm.Contains("select(.name == \"linux-preview\") | .status") && dm.Contains("actions: read"),
             "ci workflow: linux-preview hands its build over before the smoke tour; display-matrix waits for it and stops if linux-preview ended without one");
         check(Regex.IsMatch(pa, @"\n    needs: \[[^\]\n]*display-matrix") && Regex.IsMatch(pa, @"\n    if: [^\n]*needs\.display-matrix\.outputs\.layout == 'passed'")
             && Regex.IsMatch(win, @"\n    needs: \[[^\]\n]*display-matrix") && win.Contains("needs.display-matrix.outputs.layout == 'passed'") && !y.Contains("linux-preview.outputs.layout"),
             "ci workflow: publish-android and the Windows publish wait for the display matrix's layout gate");
-        check(dm.Contains("'^SBLAYOUT .* inProgress=True .*BROKEN'") && dm.Contains("'^SBOVER '") && dm.Contains("name: sigilbound-unity-matrix") && !dm.Contains("game-ci/unity-builder"),
+        check(dm.Contains("'^SBLAYOUT .* inProgress=True .*BROKEN'") && dm.Contains("'^SBOVER '") && dm.Contains("name: sigilbound-unity-matrix-part-${{ matrix.part }}") && !dm.Contains("game-ci/unity-builder")
+            && dmGate.Contains("needs: [display-matrix-part]") && dmGate.Contains("name: sigilbound-unity-matrix\n") && dmGate.Contains("PARTS: ${{ needs.display-matrix-part.result }}")
+            && dmGate.Contains("layout: ${{ steps.verdict.outputs.layout }}") && dmGate.Contains("echo \"layout=passed\"") && !dmGate.Contains("game-ci/unity-builder"),
             "ci workflow: the display matrix fails on a broken battle layout or a shot over budget, uploads its own artifact and uses no Unity licence");
         // The battle layout tour and the phone tour are their own job beside the smoke tour, and the battle layout still gates the publish.
         string lt = Job("layout-tours"), lpNow = Job("linux-preview");
@@ -192,15 +196,30 @@ static class CiWorkflowTests
             $"ci workflow: the smoke tour may take {limMain} s ({limScenes} s with scenes) inside a {stepLimit}-minute step, and warns from 80% of its limit (L234)");
         // The whole tour runs as two halves side by side (L235): linux-preview shoots the screens half, the motion-tour job
         // the motion half; a short proof tour needs no motion job; nothing is published unless both halves passed.
-        string mt = Job("motion-tour"), lpHalf = Job("linux-preview");
+        // Since build-team the motion half runs as two motion-tour-part jobs (-sbMotionPart=1|2); motion-tour merges and gates.
+        string mt = Job("motion-tour-part"), mtGate = Job("motion-tour"), lpHalf = Job("linux-preview");
         check(lpHalf.Contains("else EXTRA+=(-sbShotsHalf=screens);") && mt.Contains("EXTRA=(-sbShotsHalf=motion)") && Regex.Matches(y, @"EXTRA=\(-sbShotsHalf=motion\)").Count == 1
             && Regex.IsMatch(mt, @"\n    needs: \[checks, secrets, android\]\n") && mt.Contains("select(.name == \"linux-preview\") | .status") && Regex.IsMatch(mt, @"\n    runs-on: ubuntu-latest\n")
             && Regex.IsMatch(mt, @"\n    if: [^\n]*inputs\.task == 'proof' && !inputs\.full_tour && !inputs\.scenes\)") && mt.Contains("bash tools/unity-smoke-check.sh \"$OUT\"")
-            && mt.Contains("-sbClipHeroes=$CLIP_HEROES") && mt.Contains("LIMIT * 8 / 10"),
+            && mt.Contains("-sbClipHeroes=$CLIP_HEROES") && mt.Contains("LIMIT * 8 / 10") && mt.Contains("EXTRA+=(\"-sbMotionPart=$PART\")")
+            && mtGate.Contains("needs: [motion-tour-part]") && mtGate.Contains("name: sigilbound-unity-motion\n") && mtGate.Contains("motion: ${{ steps.verdict.outputs.motion }}") && mtGate.Contains("echo \"motion=passed\""),
             "ci workflow: the motion half of the tour is its own job beside linux-preview's screens half, with the clip heroes, and is skipped for a short proof tour");
         check(Regex.IsMatch(pa, @"\n    needs: \[[^\]\n]*motion-tour") && Regex.IsMatch(pa, @"\n    if: [^\n]*needs\.motion-tour\.outputs\.motion == 'passed'")
             && Regex.IsMatch(win, @"\n    needs: \[[^\]\n]*motion-tour") && Regex.IsMatch(win, @"Publish to the unity-latest release[\s\S]*needs\.motion-tour\.outputs\.motion == 'passed'"),
             "ci workflow: nothing is published unless the motion half of the same run passed");
+        var parts = Regex.Matches(dm, @"\n            shapes: ([^\n]+)").Select(m => m.Groups[1].Value.Split(' ')).ToList();
+        var shapesAll = parts.SelectMany(x => x).ToList();
+        check(parts.Count >= 2 && shapesAll.Count == Sigilbound.Core.DisplayShapes.Matrix.Length && shapesAll.Distinct().Count() == shapesAll.Count
+            && Regex.IsMatch(mt, @"\n          - part: 1\n") && Regex.IsMatch(mt, @"\n          - part: 2\n") && mt.Contains("fail-fast: false") && dm.Contains("fail-fast: false"),
+            $"ci workflow: the display matrix runs in {parts.Count} parts with every shape in exactly one, and the motion half in two parts; one part failing never cancels the others");
+        // Upload stalls (run 49157996787): a short stall timeout for the run, a time limit and a second try on every upload, and
+        // the Linux build hand-over tried three times under its own names, which every tour job accepts.
+        int upl = Regex.Matches(y, @"uses: actions/upload-artifact@").Count, uplTimed = Regex.Matches(y, @"timeout-minutes: \d+\n        uses: actions/upload-artifact@").Count;
+        check(y.Contains("\nenv:\n  ACTIONS_ARTIFACT_UPLOAD_TIMEOUT_MS: \"120000\"\n") && upl > 0 && uplTimed == upl
+            && lp.Contains("name: sigilbound-linux-preview-retry\n") && lp.Contains("name: sigilbound-linux-preview-retry2\n") && lp.Contains("name: sigilbound-unity-smoke-retry\n")
+            && Regex.Matches(y, @"pattern: sigilbound-linux-preview\*").Count == 3 && Job("publish-android").Contains("pattern: sigilbound-unity-android*")
+            && Job("android").Contains("name: sigilbound-unity-android-retry\n") && Job("layout-tours").Contains("name: sigilbound-unity-layout-retry\n"),
+            $"ci workflow: every upload ({upl}) has a time limit and the run a 2-minute stall timeout; stalled uploads get another try under a name the downloads also take");
         string shotsHalf = File.ReadAllText(Path.Combine(repo, "unity", "Assets", "Sigilbound", "Client", "ShotsMode.cs")).Replace("\r\n", "\n");
         int mo = shotsHalf.IndexOf("IEnumerator MotionTour()", StringComparison.Ordinal), moEnd = mo < 0 ? -1 : shotsHalf.IndexOf("\n        }\n", mo, StringComparison.Ordinal);
         string moBody = mo < 0 || moEnd < 0 ? "" : shotsHalf.Substring(mo, moEnd - mo);
@@ -209,7 +228,8 @@ static class CiWorkflowTests
             && shotsHalf.Contains("ShotLog($\"SBHALF {half ?? \"whole\"}\")"),
             "ci workflow: the tour's two halves cover every pass between them, and without -sbShotsHalf the tour still runs both");
         string gateHalf = File.ReadAllText(Path.Combine(repo, "tools", "unity-smoke-check.sh"));
-        check(gateHalf.Contains("[ \"$half\" = motion ] && wants=\"\"") && new[] { "SBBEAT-START:", "SBMOVE-TOTAL:", "capes tour on:", "clip check tour on:" }.All(gateHalf.Contains),
+        check(gateHalf.Contains("[ \"$half\" = motion ] && wants=\"\"") && new[] { "SBBEAT-START:", "SBMOVE-TOTAL:", "capes tour on:", "clip check tour on:" }.All(gateHalf.Contains)
+            && gateHalf.Contains("1:capes*|1:clip*|2:SBBEAT*|2:SBMOVE*") && moBody.Contains("ShotLog($\"SBMOTIONPART {part}\")") && moBody.Contains("if (part == 1) yield break;"),
             "ci workflow: the smoke gate asks the motion half for each of its passes (beat, moves, capes, clip check), so a pass that did not run fails");
         string rb = Path.Combine(repo, ".github", "workflows", "sigilbound-rollback.yml");
         string rby = File.Exists(rb) ? File.ReadAllText(rb).Replace("\r\n", "\n") : "";

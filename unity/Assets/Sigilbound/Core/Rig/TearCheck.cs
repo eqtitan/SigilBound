@@ -257,6 +257,17 @@ namespace Sigilbound.Core
     // model change is checked in the real build without editing a hand-kept list.
     public static class ClipTour
     {
+        // A proof plays a clip up to each shot at its own speed, as a battle does, instead of jumping from pose to pose: after a
+        // jump a trailing leg stands on the far side of a cape that never had time to move (Ashmira's leap, run 48807262274; lesson L342).
+        // The clip positions (0..1) to pose on the way from `from` to `to`, one per frame at `fps`; `to` itself is the last one.
+        public static List<float> Approach(float from, float to, float seconds, int fps)
+        {
+            int n = seconds > 0 && to > from ? System.Math.Max(1, (int)System.Math.Ceiling((to - from) * seconds * fps - 1e-4)) : 1;
+            var list = new List<float>(n);
+            for (int i = 1; i <= n; i++) list.Add(i == n ? to : from + (to - from) * i / n);
+            return list;
+        }
+
         // the newest entries: every entry dated within WindowDays of the top one. A stage merges several PRs whose entries
         // keep their own dates; "the top date only" toured just the last merge (stage 6 candidate, build 551: only Bastian,
         // named in passing, while eight changed heroes went unmeasured; L128). The tour caps the hero count (ClipTourMax).
@@ -330,14 +341,18 @@ namespace Sigilbound.Core
         }
 
         // Every clip the hero's style can play, in tour order (logical names; the model resolves aliases such as "Run").
-        public static List<string> Clips(AnimStyle st, string ultClip)
+        public static List<string> Clips(AnimStyle st, string ultClip, string heroId = null)
         {
             var clips = new List<string>();
             void Add(string c) { if (c != null && !clips.Contains(c)) clips.Add(c); }
             void AddAll(string[] cs) { foreach (var c in cs ?? new string[0]) Add(c); }
             Add(st.Idle); Add(st.Ready); Add("Walk_Loop"); Add("Run");
             AddAll(st.Strike); Add(st.Cast); Add(st.Support); Add(ultClip); Add(st.Ult);
-            AddAll(st.Hit); AddAll(st.BigHit); AddAll(st.Death); Add(st.Defeat); Add(st.Win); AddAll(st.Fidget); Add(st.Block);
+            AddAll(st.Hit); AddAll(st.BigHit); AddAll(st.Death); Add(st.Defeat); Add(st.Win); AddAll(st.Fidget); Add(st.Block); Add(st.Flourish);
+            // a hero's own action set: its transformation, form 2 clips and form 2 ultimate (HeroActions)
+            var set = HeroActions.For(heroId);
+            if (set != null) { Add(set.Transform); if (set.Form2 != null) { var f2 = AnimStyle.Hd(heroId, 2); Add(f2.Idle); AddAll(f2.Strike); Add(f2.Cast); } }
+            if (heroId != null) Add(GameData.Heroes.FirstOrDefault(h => h.Id == heroId)?.FormUlt);
             return clips;
         }
     }

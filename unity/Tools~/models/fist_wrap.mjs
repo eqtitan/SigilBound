@@ -12,6 +12,8 @@
 //   --thumb-below  skin is thumb only when lower than this above the shaft's centre (index finger left as spikes: lower it)
 //   --thumb-drop / --thumb-in  the thumb tip moves down past the shaft and this far round under it, toward the finger tips
 //   --bar       no item in this hand (a shield hand): close it on an unseen grip bar across the palm (--bar-drop metres under it)
+//   --seat      the fingers are curled already (Silas): move the item into the curl, --knuckle M along the hand and --half M under the
+//               hand's middle line, narrow it to --shaft, and leave every finger as it is (winding curled fingers made spikes)
 //   --force     go on though the shaft lies more than 45 degrees off the knuckle line (Lune 81: the fingers closed beside it)
 //   --check     measure only, exit 1 on an open hand: the fingers must reach at least 110 degrees round the shaft AND no
 //               finger skin may stand more than 9 cm off its surface. Measured (2026-12-10): open Odo 88 / 12.8, Brega 94 /
@@ -73,12 +75,12 @@ if (CHECK) process.exit(open(before) ? 1 : 0);
 const fing = hand.filter((v) => F.get(v)[0] > KN && !isThumb(F.get(v))), end = Math.max(...fing.map((v) => F.get(v)[0] - KN));
 const mid = []; for (let i = 0; i <= 4; i++) { const t = end * i / 4, y = hand.filter((v) => !isThumb(F.get(v)) && Math.abs(F.get(v)[0] - KN - t) < end / 6).map((v) => F.get(v)[1]).sort((a, b) => a - b); mid.push(y.length ? (y[Math.floor(y.length * 0.08)] + y[Math.floor(y.length * 0.92)]) / 2 : mid[i - 1]); }
 const midAt = (s) => { const x = Math.min(3.999, Math.max(0, s / end * 4)), i = Math.floor(x); return mid[i] + (mid[i + 1] - mid[i]) * (x - i); };
-const R = RS + HALF, C = [KN, mid[0] - R], out = new Map();
-for (const v of fing) {
+const R = RS + HALF, C = [KN, mid[0] - R], out = new Map(), SEAT = argv.includes("--seat");
+for (const v of SEAT ? [] : fing) {
   const [a, n, d] = F.get(v), s = a - KN, q = n - midAt(s), th = s * ST / R, r = Math.max(RS + 0.002, R + q);
   out.set(v, { p: [C[0] + Math.sin(th) * r, C[1] + Math.cos(th) * r, d], th });
 }
-for (const v of hand) { const f = F.get(v); if (!isThumb(f)) continue; const k = ss(f[0], KN - 0.11, KN); let p = [f[0] + TI * k, f[1] - TD * k];
+for (const v of SEAT ? [] : hand) { const f = F.get(v); if (!isThumb(f)) continue; const k = ss(f[0], KN - 0.11, KN); let p = [f[0] + TI * k, f[1] - TD * k];
   const dx = p[0] - C[0], dy = p[1] - C[1], r = Math.hypot(dx, dy), lim = RS + 0.004 + 0.3 * Math.max(0, r - RS) ;   // never inside the shaft
   if (r < lim) p = [C[0] + dx / r * lim, C[1] + dy / r * lim]; out.set(v, { p: [...p, f[2]], th: 0 }); }
 // UV-seam copies of one point move together, also when a copy's top weight is the forearm's (an open edge otherwise)
@@ -97,4 +99,4 @@ for (const [v, o] of out) {
   if (NR && o.th) { NR.getElement(v, e); const a = dot(e, A), n = dot(e, N), d = dot(e, D), c = Math.cos(o.th), s = Math.sin(o.th); NR.setElement(v, unit(add(add(A.map((x) => x * (a * c + n * s)), N, n * c - a * s), D, d))); }
 }
 await io.write(dst, doc);
-console.log(`fist_wrap: ${fing.length} finger vertices wrapped, shaft ${(r0 * 100).toFixed(1)} -> ${(r0 * kMin * 100).toFixed(1)} cm, item moved ${((C[0] - C0[0]) * 100).toFixed(1)}, ${((C[1] - C0[1]) * 100).toFixed(1)} cm; fingers now reach ${after.deg} degrees, tips ${after.gap.toFixed(1)} cm off it`);
+console.log(`fist_wrap: ${SEAT ? "item seated in the curled fingers" : fing.length + " finger vertices wrapped"}, shaft ${(r0 * 100).toFixed(1)} -> ${(r0 * kMin * 100).toFixed(1)} cm, item moved ${((C[0] - C0[0]) * 100).toFixed(1)}, ${((C[1] - C0[1]) * 100).toFixed(1)} cm; fingers now reach ${after.deg} degrees, tips ${after.gap.toFixed(1)} cm off it`);

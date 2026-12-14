@@ -1,0 +1,7 @@
+Image 1 is an unlit texture render of a 3D game character, the torso seen from the front, from the collarbones to the hips: Ashmira, a red-skinned demon woman with indigo-blue hair, curled golden ram horns and a dark navy satin bodysuit. Image 2 is her official portrait and image 3 is an approved detail pass of her face from the front: match their face, colours and painting style.
+
+Task: paint over image 1 like a texture artist doing a detail pass. The output must line up pixel for pixel with image 1 when laid on top of it: the same square framing and zoom, every feature, outline, hair lock, horn and seam at the same position and size. Do not recompose, re-centre, zoom out, crop, add or remove anything. Keep the colours and the flat light-grey background.
+
+Detail to add: a clean satin sheen and crisp seam lines on the navy bodysuit, sharp clean edges where the suit meets the red skin, smooth red skin with subtle painted form, a defined collarbone and navel.
+
+Lighting: flat, even, texture-like: no cast shadows, no rim light, no glow, no strong highlights.
