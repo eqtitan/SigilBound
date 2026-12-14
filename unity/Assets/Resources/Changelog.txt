@@ -23,6 +23,11 @@ new: Ashmira Emberseed has her own moves in both forms, and a fiery transformati
 new: Ashmira shows off with a little flourish of her own on the hero page.
 change: Ashmira looks like her card: no tail, a cape that wraps over her shoulders with two gold clasps, gold eyes, and a hand that closes round her seed-blade.
 fix: Ashmira lies on the floor when she falls, and her feet stay on top of it when a heavy hit drops her to one knee.
+## 2026-12-13 | Ilsabet Cometheart, remade
+change: Ilsabet Cometheart has a new model that matches her portrait: blackened plate, a glowing amber heart-gem and red hip cloth that moves with her.
+new: Ilsabet's comet flail hangs and swings on its own chain.
+new: Ilsabet has her own attack, skill, ultimate and victory pose, and a little flourish of her own on the hero page.
+
 ## 2026-12-11 | Clearer shards and enemy signs
 change: Worn, Mystic and Radiant shards look different, not only in colour: Mystic carries a diamond mark and Radiant a sparkle.
 new: When you spend shards, their chip flashes and the amount you spent drops away under it.

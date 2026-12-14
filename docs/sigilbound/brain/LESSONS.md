@@ -3213,3 +3213,63 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: offline checks must shade by the vertex normal as the game does: solid_check now darkens flipped corners (SB_FACE_SHADE=1 restores face shading), and model_audit warns "WARN flipped normals N corners" (a warning until the roster queue from normal_fix.py --check is worked). Run normal_fix.py --check on every new or rebuilt hero GLB.
 - Related: L312, L035
 - Evidence: unity/Tools~/models/normal_fix.py; unity/Tools~/models/solid_check.mjs; unity/Tools~/models/model_audit.mjs; real build 48909759878 (-solo, -mip0 unchanged)
+
+## L316 - A flail fixed stiff to the hand stood straight up when she slumped; cloth springs tuned by eye on one clip broke another
+- Status: solved
+- Systems: hero-models, animation, tooling
+- Symptom: Ilsabet's modelled flail passed every mesh check, but in hits it pointed out level and in Defeat_Slump it stood upright on its chain. Her hip cloth flew up and crumpled in a spin, and after calming it the rear leg went through it when she walked.
+- Cause: closeup.mjs, tear_check and pose_reach show the rest shape of spring parts, never the simulated one. Only a real build or a replay through Core SpringSolver shows what a player sees.
+- Fix: accessory_attach `hand_r:swing` hangs a weapon's own chain on Chain-kind spring bones, one loose piece per bone, so links never bend. Cloth limit 14 degrees, stiffness 5; leg radii a little over her measured girth (SpringRigs ilsabet:skirt and ilsabet:chain).
+- Prevention: replay every clip through the solver from idle (60 fps, 0.15 s blend) before the reviewer, and look at a strip per clip, shared clips too (hits, kneel, slump, death). A weapon with a chain never ships stiff.
+- Related: L043, L122, L319
+- Evidence: claude/regen-a-ilsabet (written there as L261; L294 on repack/ilsabet, L316 on stage/art-3)
+
+## L317 - The image model repainted the face in its own frame, not over the render
+- Status: solved
+- Systems: hero-models, art-pipeline
+- Symptom: asked for a pixel-for-pixel paint-over of a square render, nano-banana sent back a portrait-shaped picture with the face wider and the features moved by up to a tenth of the frame.
+- Cause: image edit models recompose; wording does not hold them, and a second paid try moves things somewhere else.
+- Fix: artgen/paint_warp.py (on claude/regen-a-ilsabet) bends the picture so about 20 named points land on the render's points, free; then a project_paint bake with a wide radius.
+- Prevention: pay once, then warp. Lay the result half over the render and look before baking. Bake the normal map again after the paint, or the old face stays in the relief.
+- Related: L131
+- Evidence: claude/regen-a-ilsabet (written there as L262), unity/Tools~/artgen/sources/ilsabet/closeup
+
+## L318 - Near-black armour came out flesh pink in the real build: the element rim light is added on top of the paint
+- Status: solved
+- Systems: hero-models, tooling
+- Symptom: in build 48817855661 a Flame hero in black plate had a pink lower back that read as bare skin, a pink forearm, and flat pink hip cloth whenever it swung. The offline pictures and every gate were clean.
+- Cause: SigilCharacterPainted adds the element colour x 0.7 on every surface that slopes away from the camera by more than about 60 degrees, whatever the paint under it. The battle camera looks down at 33 degrees, so a lower back or a lifted cloth panel is one large slope. Light paint hides it, black paint does not. The offline render has no rim.
+- Fix: `_RimFrom` in the shader (default 0.5, so no other hero changes) and one row in HeroModels.RimOf: Ilsabet's rim starts at 0.72 with strength 0.3, a thin lit edge. Confirmed in build 48842616834; the lifted cloth stayed pink for another reason (L319).
+- Prevention: before a build, draw dark heroes with the rim formula at the tour camera (33 degrees up, azimuth 55 and -125) and look at the lower back, forearms and cloth. Dark Flame, Gale and Light heroes are the ones at risk; give them a RimOf row, do not repaint. Any new edge term added to the shader (main's key-side _SigilEdge, #107's edge terms) must be checked on the RimOf heroes too.
+- Related: L004, L316, L319
+- Evidence: claude/regen-a-ilsabet (written there as L263), runs 48817855661 and 48842616834
+
+## L319 - Cloth folded inside out by two crossing spring chains was lit as facing away: flat salmon strips
+- Status: open
+- Systems: hero-models, rig-runtime
+- Symptom: in build 48842616834 Ilsabet's armour was fixed (L318) but strips of her hip cloth still went flat salmon when they swung: Walk back, Run front trailing flaps, the knee fold in Hit_Kneel.
+- Cause: those triangles are weighted across two neighbouring spring chains. When the chains swing across each other the strip between them folds inside out; the camera sees a back face whose normal already faces it, the two-sided shader flipped it away, and a normal facing away gets the full element rim and no proper light.
+- Fix: SigilCharacterPainted keeps the normal of a back face that already faces the camera (front faces and single-sided heroes unchanged); TwoSidedTests pins the line. Owner GO on build 48860433320. The fold itself is still there; a chain-to-chain spacing constraint would remove it (gear-physics).
+- Prevention: for a two-sided hero, count posed triangles whose winding disagrees with their skinned normals and render back faces in a marked colour at the tour camera before a build. When a fault survives a fix that should have removed it, measure again instead of turning the same knob further.
+- Related: L318, L039, L316
+- Evidence: claude/regen-a-ilsabet (written there as L264), run 48842616834; build 48860433320
+
+## L320 - The move gate checked each hero's own clips on every other body
+- Status: solved
+- Systems: animation, ci, tests
+- Symptom: proof run 47515188998 of action-set batch 1 failed SBMOVE with 23 BAD lines, all Sig_ clips on bodies that never play them (up to 33 cm through the Titan's chest); the same clips on their owner were ok.
+- Cause: ShotsMode.MoveChecks runs every clip in the humanoid library on every migrated hero. Right for shared clips, but a hero's own clip is authored for one body. Nothing local runs this gate (it needs the real build).
+- Fix: MoveChecks skips a Sig_ clip unless the hero's own clips (ClipTour.Clips of its style) name it; shared clips are still checked on every body. DigitigradeTests skips Sig_ clips the same way (no leg clips for heroes that never play them). HeroActionTests pins the MoveChecks rule.
+- Prevention: when a gate loops over a shared list, ask what the new entries mean for every member of the loop.
+- Related: L049, L128, L157
+- Evidence: run 47515188998 (claude/action-sets-916fd3, written there as L244); repack/ilsabet
+
+## L321 - A hero repack brief said "add her to main's list", and main had no list: check main before porting "only her lines"
+- Status: solved
+- Systems: hero-models, process
+- Symptom: repacking Ilsabet from a Dec-5 branch onto main, the brief said TwoSided.txt = main's list + ilsabet and "apply only the _RimFrom lines onto main's shader". Main had no TwoSided system at all (no TwoSided.cs, no list, no loader call) and no HeroActions; her look and moves need both.
+- Cause: the brief was written from the branch's diff, which shows the two-sided system and the action sets as if main had them; they came from branches that never merged (hero-solids, action-sets #168).
+- Fix: carried the minimum machinery with only her entries: TwoSided.cs + a one-hero list (the branch's odo, kharra, marrow, obrecht, maelis, nettle and seraphine left out, they would change other heroes), HeroActions with her row only. Checked her numbers are the approved build's: offline tear_check equal, the played-cloth replay byte-identical with main's Core and the branch's Core (SpringSolver's new terms are off at their defaults), all 59 shared clips hash identical.
+- Prevention: before porting "only her lines" onto a file or list, check main has the file at all (`git show origin/main:PATH`); when it doesn't, list for the lead which general machinery comes in and what was left out. Prove a repack by running the approved branch's own check tools on both trees, not by reading diffs. Lesson ids cannot be reserved ahead: BrainTests wants them sequential from main's last id, so a branch numbered L330+ while L316-L329 sit on unmerged branches fails the suite; number from main's last id and give the lead the renumber map for the merge (L316-L321 here, planned L330-L335).
+- Related: L316, L319, L320
+- Evidence: repack/ilsabet
