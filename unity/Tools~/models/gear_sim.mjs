@@ -130,13 +130,24 @@ export class Solver {
       }
     }
   }
-  layRot(aR, restR, i) {   // Core/SpringSolver.LayRot: flat, then folded down the back once Lying (FoldTime 0.3 s, FoldDeg 15, L322)
+  layChild(restR, i, head) {   // Core/SpringSolver.LayChild: later joints of a folding spar zig-zag back ZigDeg 170 toward the root (L322)
+    if (!(this.foldT > 0)) return restR;
+    let r = i; while (this.parent[r] >= 0) r = this.parent[r];
+    const rh = this.head[r], hh = 170 * Math.PI / 360, sn = Math.sin(hh), cs = Math.cos(hh);
+    const qa = qn(qmul([0, sn, 0, cs], restR)), qb = qn(qmul([0, -sn, 0, cs], restR));
+    const ta = sub(add(head, qrot(qa, this.axis[i])), rh), tb = sub(add(head, qrot(qb, this.axis[i])), rh);
+    const fold = ta[0] * ta[0] + ta[2] * ta[2] <= tb[0] * tb[0] + tb[2] * tb[2] ? qa : qb;
+    let t = this.foldT / 0.3; t = t * t * (3 - 2 * t);
+    let b = fold; if (restR[0] * b[0] + restR[1] * b[1] + restR[2] * b[2] + restR[3] * b[3] < 0) b = b.map(x => -x);
+    return qn(restR.map((x, k) => x + (b[k] - x) * t));
+  }
+  layRot(aR, restR, i) {   // Core/SpringSolver.LayRot: flat, then folded down the back once Lying (FoldTime 0.3 s, FoldDeg 5, L322)
     const nW = qrot(aR, this.layN[i]), flat = qn(qmul(fromTo(nW, [0, nW[1] >= 0 ? 1 : -1, 0]), restR));
     if (!(this.foldT > 0)) return flat;
     const dt = (u, v) => u[0] * v[0] + u[1] * v[1] + u[2] * v[2], nA = this.layN[i], d = qrot(this.lrot[i], this.axis[i]);
     let down = mul(this.upA, -1); down = nrm(sub(down, mul(nA, dt(down, nA))));
     let side = sub(d, mul(nA, dt(d, nA))); side = sub(side, mul(down, dt(side, down))); const sl = len(side); side = sl > 1e-4 ? mul(side, 1 / sl) : [0, 0, 0];
-    const a = 15 * Math.PI / 180, fA = nrm(add(mul(down, Math.cos(a)), mul(side, Math.sin(a))));
+    const a = 5 * Math.PI / 180, fA = nrm(add(mul(down, Math.cos(a)), mul(side, Math.sin(a))));
     const fold = qn(qmul(qmul(qmul(fromTo(nW, [0, nW[1] >= 0 ? 1 : -1, 0]), aR), fromTo(d, fA)), this.lrot[i]));
     let t = this.foldT / 0.3; t = t * t * (3 - 2 * t);
     let b = fold; if (flat[0] * b[0] + flat[1] * b[1] + flat[2] * b[2] + flat[3] * b[3] < 0) b = b.map(x => -x);
@@ -243,7 +254,7 @@ export class Solver {
       const lie = R.LieHeight > 0 && (this.parent[i] < 0 ? head[1] < R.LieHeight : this.lie[this.parent[i]]); this.lie[i] = lie;
       this.lay[i] = !!this.layN && (this.parent[i] < 0 ? !!this.layN[i] && layNow : this.lay[this.parent[i]]);   // SpringRig.LayFlat
       if (this.lay[i]) {
-        const ql = this.parent[i] < 0 ? this.layRot(aRot[this.anchor[i]], restR, i) : restR, tl = add(head, qrot(ql, this.axis[i]));
+        const ql = this.parent[i] < 0 ? this.layRot(aRot[this.anchor[i]], restR, i) : this.layChild(restR, i, head), tl = add(head, qrot(ql, this.axis[i]));
         this.prev[i] = tl; this.cur[i] = tl; this.flat[i] = false; if (R.Sheet > 0) (this.rtip ||= [])[i] = tl;
         this.rot[i] = ql; this.head[i] = head; this.local[i] = qn(qmul(qinv(pr), ql)); this.restTip = this.restTip || []; this.restTip[i] = add(head, boneDir); this.tip = this.tip || []; this.tip[i] = tl;
         continue;

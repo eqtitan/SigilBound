@@ -322,7 +322,7 @@ namespace Sigilbound.Core
                 _lay[i] = _layN != null && (_parent[i] < 0 ? _layN[i].Length > 0.5f && layNow && LayGroup(i, anchorRot, anchorPos) : _lay[_parent[i]]);
                 if (_lay[i])
                 {
-                    var ql = _parent[i] < 0 ? LayRot(anchorRot[_anchor[i]], restR, i) : restR;
+                    var ql = _parent[i] < 0 ? LayRot(anchorRot[_anchor[i]], restR, i) : LayChild(restR, i, head);
                     var tl = head + ql.Rotate(_axis[i]); _prev[i] = tl; _cur[i] = tl; _flat[i] = false;
                     if (_rtip != null) _rtip[i] = tl;
                     _rot[i] = ql; _head[i] = head; Local[i] = (pr.Inverse * ql).Normalized;
@@ -530,7 +530,7 @@ namespace Sigilbound.Core
                 else { pr = _rot[_parent[i]]; pp = _head[_parent[i]]; }
                 var head = pp + pr.Rotate(_lpos[i]);
                 var restR = (pr * _lrot[i]).Normalized;
-                var q = _lay[i] ? (_parent[i] < 0 ? LayRot(anchorRot[_anchor[i]], restR, i) : restR)
+                var q = _lay[i] ? (_parent[i] < 0 ? LayRot(anchorRot[_anchor[i]], restR, i) : LayChild(restR, i, head))
                                 : (SQuat.FromTo(restR.Rotate(_axis[i]), _cur[i] - head) * restR).Normalized;
                 if (_lay[i]) _cur[i] = head + q.Rotate(_axis[i]);
                 _rot[i] = q; _head[i] = head; Local[i] = (pr.Inverse * q).Normalized;
@@ -582,7 +582,24 @@ namespace Sigilbound.Core
             float t = _foldT / FoldTime; t = t * t * (3f - 2f * t);
             return Nlerp(flat, fold, t);
         }
-        public const float FoldTime = 0.3f, FoldDeg = 15f;
+        public const float FoldTime = 0.3f, FoldDeg = 5f, ZigDeg = 170f;
+
+        // ...and each later joint of a folding spar turns back ZigDeg about the vertical (the folded fan plane is level), toward
+        // its root: a spar is about 1 m of three straight bones, and folded straight down her back it reached past her hips and
+        // lay beside her legs as a gold rod in death-1 (real build 49333257265, L322). Zig-zagged it stays within one bone
+        // (about 33 cm) of her shoulders, under her torso.
+        SQuat LayChild(SQuat restR, int i, SVec head)
+        {
+            if (_foldT <= 0f) return restR;
+            int r = i; while (_parent[r] >= 0) r = _parent[r];
+            var rh = _head[r];
+            float h = ZigDeg * (float)Math.PI / 360f, sn = (float)Math.Sin(h), cs = (float)Math.Cos(h);
+            var qa = (new SQuat(0, sn, 0, cs) * restR).Normalized; var qb = (new SQuat(0, -sn, 0, cs) * restR).Normalized;
+            var ta = head + qa.Rotate(_axis[i]) - rh; var tb = head + qb.Rotate(_axis[i]) - rh;
+            var fold = ta.X * ta.X + ta.Z * ta.Z <= tb.X * tb.X + tb.Z * tb.Z ? qa : qb;
+            float t = _foldT / FoldTime; t = t * t * (3f - 2f * t);
+            return Nlerp(restR, fold, t);
+        }
         float _foldT;
         SVec _upA;
 
