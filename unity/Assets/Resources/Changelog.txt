@@ -5,6 +5,10 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-15 | Power-level your food heroes
+new: Power-level food: on Rank Up All, train your spare heroes to max level in one tap, cheapest first, with a gold budget you pick.
+new: Prepare fodder and Rank Up All can then promote them.
+
 ## 2026-12-15 | A smoother campaign map
 fix: The campaign map opens faster and no longer lags: it works out where the chapter names go once, not every frame.
 
