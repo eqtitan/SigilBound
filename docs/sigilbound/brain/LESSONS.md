@@ -3761,6 +3761,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: a string that SBFIT lists twice is a layout bug: give its box the lines it needs (TextFit.WrapLines) or a shorter wording whose full text is one tap away; never loosen the check. UxRulesTests "L368" checks the login line, Skill Tomes line, rank chips and Titan title at the matrix widths with ApproxWidth + 15%, and that the other fixes stay in the source.
 - Related: L289, L166, L175, L178
 - Evidence: run 49348907879 SBFIT lines; unity/Assets/Sigilbound/Core/UiLayout.cs (LoginTextW, RankTargetChips); Core/TextFit.cs (WrapLines); Client/Screens.cs, CalendarScreens.cs, ExtrasScreens.cs, RankUpPanel.cs, ModesScreen.cs, BattleController.Bars.cs, ConsentScreen.cs, App.TeamCamera.cs; Tests~/UxRulesTests.cs
+- Update (2026-12-15, second real build 49479988757): the calendar fix still cut the name and dropped the "Then" line on tablet 4:3 landscape and traded the Ultimate line away on phone landscape, so CalendarScreens.cs went back to main's code (lead); the calendar's cut stays on the UI fix list for a proper pass after 2026-12-18. The taller login line costs one visible quest row at 16:9 phone and 4:3 tablet landscape (rows scroll): shown to the owner as a look trade.
 
 ## L369 - A turn-capped helper type spent its whole cap reading, twice, and changed nothing
 - Status: solved

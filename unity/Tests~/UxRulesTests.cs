@@ -583,22 +583,19 @@ static class UxRulesTests
             var narrow = UiLayout.Modes(new Box(0, 44, 1040, 380), 6, 1040).Min(b => b.W);
             if (TextFit.WrapLines(GameData.Titan.Name, narrow - 24, 15, (t, px) => W(t, px, true)) > 2) errs.Add($"the Titan's name over two lines in a {narrow:0}-unit mode card");
             check(errs.Count == 0, $"L368: the login wait line, Skill Tomes line, Next star chip and Titan mode title get the room they need (no SBFIT cut){(errs.Count > 0 ? "; " + errs[0] : "")}");
-            var cal = Method(Src("CalendarScreens.cs"), "void CalendarPanel(Rect r)");
             var bars = Src("BattleController.Bars.cs"); var consent = Src("ConsentScreen.cs");
             // Battle names stay after the icon row's start (iconsX): starting them at the bar's edge put the element icon over
             // their first letters (run 49471120335); their cut waits on an owner choice (wider pill or a second line).
             check(screens.Contains("Ui.FitsAtFloor(rl, tw, 12) ? rl :") && Method(screens, "void DrawHomeWide(Rect area)").Contains("LoginCardH(") && Method(screens, "void LoginCard(Rect r)").Contains("TextAnchor.UpperLeft, true)")
-                  && cal.Contains("TextFit.WrapSplit(s, lineW, size,") && cal.Contains("Block(nameL,") && cal.Contains("Block(kindL,") && cal.Contains("Block(ruleL,") && cal.Contains("Block(thenL,")
-                  && cal.Contains("free - (showUlt ? 19 : 0)") && !cal.Contains("TextAnchor.UpperCenter, true)")
                   && modes.Contains("Ui.FitsLine(c.Title, band.width - 12, 12, true)") && bars.Contains("Ui.Text(new Rect(iconsX, iy - 2, Mathf.Max(20, rightEnd - iconsX)") && !bars.Contains("float nx =")
                   && consent.Contains("st.CalcHeight(") && consent.Contains("Mathf.Max(30, hs[i] + 6)") && !consent.Contains("b.width, 30), \"• \"") && Src("App.TeamCamera.cs").Contains("public const float FriendsTeamX = -3.0f;"),
-                "L368: the quest reward line (count dropped only when the whole line doesn't fit), calendar panel (word-boundary lines, every one counted before the portrait), mode titles, consent details (30-unit rows when they fit) and the Friends board keep their layout fixes; battle names keep main's start");
+                "L368: the quest reward line (count dropped only when the whole line doesn't fit), mode titles, consent details (30-unit rows when they fit) and the Friends board keep their layout fixes; battle names keep main's start");
             // WrapSplit breaks only at spaces: a word wider than the box keeps its own line whole.
             {
                 double M(string t, int px) => t.Length * 8.0;
                 var ws = TextFit.WrapSplit("Lucan Brightshield", 80, 14, M);
                 check(ws.Count == 2 && ws[0] == "Lucan" && ws[1] == "Brightshield" && TextFit.WrapLines("Then Seraphine on day 60", 1000, 12, M) == 1,
-                    "L368: calendar lines wrap at word boundaries (never \"Brightshiel / d\")");
+                    "L368: TextFit.WrapSplit breaks only at spaces (never \"Brightshiel / d\")");
             }
         }
 
