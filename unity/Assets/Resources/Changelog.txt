@@ -8,6 +8,7 @@
 ## 2026-12-15 | Text that fits
 fix: Longer text is no longer cut short: the login countdown, quest rewards and the Skill Tomes line.
 fix: The Rank Up "Next" choice and the Titan's card fit too.
+fix: Long unit names in battle show in full above their health bar.
 
 ## 2026-12-14 | Ysabeau's wings fold away
 fix: Ysabeau's wing fan folds away as she falls instead of standing up beside her

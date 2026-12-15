@@ -17,6 +17,7 @@ static class BattleLineTests
     {
         Formation(check);
         Fights(check);
+        NamesAbove(check);
         Titan(check);
         Numbers(check);
         NumbersDense(check);
@@ -39,7 +40,7 @@ static class BattleLineTests
     }
 
     // ---------- a fight, projected ----------
-    sealed class Fig { public bool Ally, Boss; public V3 Feet; public double H, HalfW; public PlateBox Ground; }
+    sealed class Fig { public bool Ally, Boss; public V3 Feet; public double H, HalfW; public PlateBox Ground; public float NameW = -1; }
     sealed class Laid
     {
         public List<Fig> Figs = new List<Fig>(); public List<PlateBox> Bodies = new List<PlateBox>(), Bars = new List<PlateBox>();
@@ -90,10 +91,11 @@ static class BattleLineTests
             f.Ground = new PlateBox(x0, gy0, x1 - x0, gy1 - gy0);
             var head = Units(v, s, f.Feet + new V3(0, f.H + 0.04, 0));
             L.Heads.Add(head);
-            L.Bars.Add(UnitBar.Above((float)head.x, (float)head.y, f.Boss, false, f.Boss && !f.Ally && s.Landscape, s.Scale, !s.Landscape));   // portrait: compact bars and no crown plate, as the client   // portrait: compact bars, as the client
+            bool plate = f.Boss && !f.Ally && s.Landscape;
+            L.Bars.Add(UnitBar.Above((float)head.x, (float)head.y, f.Boss, false, plate, s.Scale, !s.Landscape, plate ? -1f : Math.Min(f.NameW, s.UnitsW - 8 - 2 * UnitBar.NamePad)));   // portrait: compact bars and no crown plate, as the client   // portrait: compact bars, as the client
         }
         blocks ??= (i, j) => true;
-        UnitBar.Resolve(L.Bars, L.Bodies, blocks, L.Figs.Select(f => f.Boss).ToList(), HudBottom, 4, s.UnitsW - 4);
+        UnitBar.Resolve(L.Bars, L.Bodies, blocks, L.Figs.Select(f => f.Boss).ToList(), HudBottom, 4, s.UnitsW - 4, L.Figs.Any(f => f.NameW >= 0));
         var r = new LayoutReport { Units = L.Figs.Count, MinHero = 1, MinAlly = 1, MinFoe = 1, MinHeroLimit = LayoutReport.MinHeroNominal };
         r.BarOnBody = LayoutRules.BarsOnBodies(L.Bars, L.Bodies, blocks);
         r.BarOnBar = LayoutRules.BarsOnBars(L.Bars);
@@ -161,6 +163,81 @@ static class BattleLineTests
         for (int i = 0; i < L0.Bars.Count; i++) { double lift = L0.Heads[i].y - (L0.Bars[i].Y + L0.Bars[i].H); above &= lift > 0; maxLift = Math.Max(maxLift, lift); }
         check(above && maxLift < 120, $"slim bars sit above their own heads, never on them (largest lift {maxLift:0} units)");
     }
+    // ---------- names above the bar (owner decision ui-cut-sheet-3 "pills (b)", L368) ----------
+    // With Show names on, every unit carries the longest battle name of the game (allies: a hero's short name; foes "Hollow
+    // " or "Warlord " + it), measured as Accessibility.ApproxWidth bold + 15% (L368), on its own line above its bar. At every
+    // display shape and fight: the name line sits on top of the bar box with the bar its normal size under it, the box is as
+    // wide as the name (never cut), and no name, bar, intent icon or body of one unit overlaps another's (UnitBar.Resolve).
+    static void NamesAbove(Action<bool, string> check)
+    {
+        // At the Large text size (the name box is measured at the player's size; Ui.Text may draw it smaller, never wider).
+        // Extra large still finds no clear spot for 5 foes on a 4:3 tablet in portrait (L368 update, 2026-12-15).
+        int px = Accessibility.TextSize(11, Accessibility.TextFactors.Length - 2);
+        float W(string t) => (float)(Accessibility.ApproxWidth(t, px, false) * 1.15);
+        var shorts = GameData.Heroes.Select(h => h.ShortName).ToList();
+        string allyName = shorts.OrderByDescending(n => W(n)).First();
+        string foeName = shorts.Select(n => "Hollow " + n).Append("Hollow Morwenna").OrderByDescending(n => W(n)).First();
+        string bossName = shorts.Select(n => "Warlord " + n).OrderByDescending(n => W(n)).First();   // Battle.FromEnemy
+        float allyW = W(allyName) + 1, foeW = W(foeName) + 1, bossW = W(bossName) + 1;
+        double maxLift = 0; int bad = 0, shapes = 0, tapped = 0; string first = null; bool sawPortrait3 = false;
+        foreach (var s in DisplayShapes.Matrix)
+        {
+            shapes++;
+            // only = -1: Show names on (every unit named, the camera keeps its name room); only = k: Show names off and unit k
+            // tapped (its name shows for a moment, the camera as without names).
+            foreach (var (c, only) in Cases.SelectMany(c => Enumerable.Range(-1, c.allies.Length + c.foes.Length + 1).Select(k => (c, k))))
+            {
+                var L = new Laid { Shape = s };
+                double aspect = aspectOf(s);
+                if (only >= 0) tapped++;
+                L.View = BattleLine.View(c.allies, new List<IList<LineUnit>> { c.foes }, aspect, only < 0);
+                foreach (var (side, list) in new[] { (true, c.allies), (false, c.foes) })
+                {
+                    var slots = BattleLine.Slots(list, side, BattleLine.Centre, aspect < 1);
+                    for (int i = 0; i < list.Length; i++)
+                        L.Figs.Add(new Fig { Ally = side, Boss = list[i].Boss, Feet = slots[i].pos, H = FigH * (list[i].Boss ? BattleLayout.BossWidth : 1), HalfW = 0.42 * list[i].Width, NameW = only >= 0 && only != L.Figs.Count ? -1 : side ? allyW : list[i].Boss ? bossW : foeW });
+                }
+                Measure(L, null);
+                if (!s.Landscape && c.foes.Length == 3) sawPortrait3 = true;
+                var errs = new List<string>();
+                if (L.R.BarOnBody > 0 || L.R.BarOnBar > 0 || L.R.AtEdge > 0 || L.R.MinHero < LayoutReport.MinHeroFor(aspect) * 0.85) errs.Add(L.R.Line);   // the camera's name room keeps heroes at the shape's rule (as Fights)
+                var names = new List<PlateBox>(); var intents = new List<(int i, PlateBox r)>();
+                for (int i = 0; i < L.Figs.Count; i++)
+                {
+                    var f = L.Figs[i]; bool plate = f.Boss && !f.Ally && s.Landscape;
+                    if (plate || f.NameW < 0) { names.Add(new PlateBox(0, -999, 0, 0)); if (!f.Ally) { var b0 = L.Bars[i]; float bo = plate ? UnitBar.BossPlateH : 0; intents.Add((i, new PlateBox(b0.X + b0.W - UnitBar.IconS - 2, b0.Y + bo, UnitBar.IconS + 2, UnitBar.IconS + 2))); } continue; }
+                    float barW = UnitBar.Width(f.Boss, false, !s.Landscape);
+                    var (nl, bar) = UnitBar.Split(L.Bars[i], barW);
+                    names.Add(nl);
+                    if (Math.Abs(bar.W - barW) > 0.01 || Math.Abs(bar.H - UnitBar.Height(false)) > 0.01 || nl.Y + nl.H > bar.Y + 0.01 || nl.H < UnitBar.NameH - 0.01)
+                        errs.Add($"unit {i}: name line not on top of a normal-size bar (name {nl.Y:0}+{nl.H:0}, bar {bar.X:0},{bar.Y:0} {bar.W:0}x{bar.H:0})");
+                    if (nl.W + 0.01 < f.NameW + 2 * UnitBar.NamePad) errs.Add($"unit {i}: name line {nl.W:0} narrower than the name {f.NameW:0}");
+                    if (Math.Abs((nl.X + nl.W / 2) - (bar.X + bar.W / 2)) > 0.01) errs.Add($"unit {i}: name not centred over its bar");
+                    double lift = L.Heads[i].y - (bar.Y + bar.H);   // the named box stays over its own head, within the placer's reach
+                    maxLift = Math.Max(maxLift, lift);
+                    if (lift <= 0 || lift > 20 * 8 + 40) errs.Add($"unit {i}: named bar not just above its own head (lift {lift:0})");
+                    if (Math.Abs((bar.X + bar.W / 2) - L.Heads[i].x) > 30 * 10 + 1) errs.Add($"unit {i}: named bar far from its own head");
+                    if (!f.Ally) intents.Add((i, new PlateBox(bar.X + bar.W - UnitBar.IconS - 2, bar.Y, UnitBar.IconS + 2, UnitBar.IconS + 2)));
+                }
+                for (int i = 0; i < names.Count; i++)
+                {
+                    if (names[i].Y < -900) continue;
+                    for (int j = 0; j < L.Bars.Count; j++)
+                        if (i != j && UnitBar.Grow(names[i], UnitBar.Gap - 0.01f).Overlaps(L.Bars[j])) errs.Add($"unit {i}'s name on unit {j}'s bar or name");
+                    foreach (var (k, ir) in intents) if (k != i && names[i].Overlaps(ir)) errs.Add($"unit {i}'s name on unit {k}'s intent icon");
+                    for (int j = 0; j < L.Bodies.Count; j++)
+                        if (i != j && names[i].Overlaps(UnitBar.Grow(L.Bodies[j], UnitBar.BodyGap))) errs.Add($"unit {i}'s name on unit {j}'s body");
+                }
+                if (errs.Count > 0) { bad++; first ??= $"{s.Name} {c.name}{(only >= 0 ? " unit " + only + " tapped" : "")}: {errs[0]}"; if (Environment.GetEnvironmentVariable("SB_LINE_DEBUG") == "2") { Console.WriteLine($"  {s.Name} {c.name}: {errs[0]}"); if (s.Name == Environment.GetEnvironmentVariable("SB_LINE_SHAPE")) Dump(L); } if (bad == 1 && Environment.GetEnvironmentVariable("SB_LINE_DEBUG") == "1") Dump(L); }
+            }
+        }
+        check(bad == 0 && sawPortrait3 && shapes == DisplayShapes.Matrix.Length && tapped > 0,
+              $"battle names above the bar (pills (b), L368): at all {shapes} display shapes, every fight (portrait with three foes too), with Show names on and with one unit tapped ({tapped} layouts), \"{bossName}\", \"{foeName}\" and \"{allyName}\" sit whole on their own line over a normal-size bar, clear of every other unit's name, bar, intent icon and body, above its own head (largest lift {maxLift:0}; text size {px}) ({bad} bad){(first != null ? "; first: " + first : "")}");
+        var src = Src("unity/Assets/Sigilbound/Client/BattleController.Bars.cs");
+        check(src.Contains("UnitBar.Above(hx, hy, boss, u.Titan, plate, s, !Ui.Landscape, named ?") && src.Contains("UnitBar.Split(") && !src.Contains("u.Ally ? u.Template.ShortName : u.Name, 11, Palette.Text, FontStyle.Bold, TextAnchor.MiddleLeft"),
+              "battle names: the client sizes each named bar box by the name and draws the name on the line above the bar, never in the icon row (L368)");
+    }
+
     static void Dump(Laid L)
     {
         for (int i = 0; i < L.Figs.Count; i++)
@@ -431,7 +508,7 @@ static class BattleLineTests
         var titanBody = new PlateBox(100, 300, 80, 700);
         check(LayoutRules.AtEdge(titanBody, 0, 1040, 923) && !LayoutRules.AtEdge(titanBody, 0, 1040, 923, false) && LayoutRules.AtEdge(new PlateBox(-5, 300, 80, 200), 0, 1040, 923, false),
               "edge rule: the bottom counts except in the Titan's worm view; the sides always count");
-        check(bars.Contains("boss && Ui.Landscape, s, !Ui.Landscape)") && bars.Contains("if (boss && Ui.Landscape)") && vfx.Contains("out double shrink") && Src("unity/Assets/Sigilbound/Core/BattleLine.cs").Contains("float floor = Math.Min(hudBottom, b0.Y);"),
+        check(bars.Contains("bool plate = boss && Ui.Landscape, named = !plate") && bars.Contains("if (boss && Ui.Landscape)") && vfx.Contains("out double shrink") && Src("unity/Assets/Sigilbound/Core/BattleLine.cs").Contains("float floor = Math.Min(hudBottom, b0.Y);"),
               "candidate 3: portrait bosses drop the crown plate, a number with no clear spot shrinks, the placer starts from the bar's own height");
     }
 }

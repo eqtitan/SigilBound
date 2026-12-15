@@ -37,6 +37,13 @@ namespace Sigilbound.Core
         // keeps FrameHalfW of each unit's width either side.
         public const double FitX = 0.94, FitYLo = -0.95, FitYHi = 0.8, FrameHalfW = 0.68;
         public const double HeadRoom = 0.75;   // metres above a unit's height kept on screen (its bar)
+        // With Show names on, more room above every head for each bar's name line (pills (b), L368): the named boxes are a line
+        // taller and up to a name wide, and dense rows (5 foes on a 4:3 tablet) need a second tier of boxes under the HUD.
+        // Tuned offline: the least that kept every named box clear at the Large text size was 0.4 m landscape and 1.2 m portrait
+        // (0.8 at Default; 5 foes on a 4:3 tablet in portrait is the tight case). Tests~ BattleLineTests "names above" checks these
+        // values at every matrix shape and fight. Extra large text still fails that tablet case offline (names drawn at most
+        // NameH + 3 tall shrink back toward 13 px there, L368).
+        public const double NameRoomLand = 0.5, NameRoomPort = 1.2;
         public const double HeroH = 2.0;        // the nominal height the camera fits (the real head is under it)
 
         public static double FaceYaw(bool ally) => Math.Atan2(Axis.X, Axis.Z) * 180 / Math.PI + (ally ? 0 : 180);
@@ -163,13 +170,13 @@ namespace Sigilbound.Core
         // down on the rows from higher up, where the footprint sits inside the body's box; adding it there squeezed the 4:3 bars).
         public const double FootDepth = 0.75;   // the ring's visible rim (it fades past ~0.75 m); 0.85 squeezed the 4:3 5v5 bars
         public static V3 Depth(double yawDeg) => new V3(-Math.Sin(yawDeg * Math.PI / 180), 0, Math.Cos(yawDeg * Math.PI / 180));
-        public static void FramePoints(List<V3> pts, V3 pos, double height, double halfW, bool boss = false, double yawDeg = CamYaw, double depth = 0)
+        public static void FramePoints(List<V3> pts, V3 pos, double height, double halfW, bool boss = false, double yawDeg = CamYaw, double depth = 0, double room = 0)
         {
             var side = new V3(Math.Cos(yawDeg * Math.PI / 180), 0, Math.Sin(yawDeg * Math.PI / 180));
             foreach (double s in new[] { -1.0, 1.0 })
             {
                 pts.Add(pos + side * (halfW * s));
-                pts.Add(pos + side * (halfW * s) + new V3(0, height + HeadRoom + (boss ? BossRoom : 0), 0));
+                pts.Add(pos + side * (halfW * s) + new V3(0, height + HeadRoom + room + (boss ? BossRoom : 0), 0));
                 if (depth > 0) pts.Add(pos + Depth(yawDeg) * (depth * s));
             }
         }
@@ -182,17 +189,18 @@ namespace Sigilbound.Core
             aspect < 1 ? (PortraitYaw, PortraitPitch, PortraitFov, PortraitYLo, PortraitYHi) : (CamYaw, CamPitch, CamFov, FitYLo, FitYHi);
 
         // The battle camera for these allies and every wave of foes (each wave stands where the first did).
-        public static CamView View(IList<LineUnit> allies, IList<IList<LineUnit>> waves, double aspect)
+        public static CamView View(IList<LineUnit> allies, IList<IList<LineUnit>> waves, double aspect, bool names = false)
         {
+            double room = !names ? 0 : aspect < 1 ? NameRoomPort : NameRoomLand;
             var c = CameraFor(aspect);
             var pts = new List<V3>();
             bool portrait = aspect < 1;
             var a = Slots(allies, true, Centre, portrait);
-            for (int i = 0; i < a.Length; i++) FramePoints(pts, a[i].pos, HeroH, FrameHalfW * allies[i].Width, false, c.yaw, portrait ? 0 : FootDepth);
+            for (int i = 0; i < a.Length; i++) FramePoints(pts, a[i].pos, HeroH, FrameHalfW * allies[i].Width, false, c.yaw, portrait ? 0 : FootDepth, room);
             foreach (var w in waves)
             {
                 var s = Slots(w, false, Centre, portrait);
-                for (int i = 0; i < s.Length; i++) FramePoints(pts, s[i].pos, HeroH * (w[i].Boss ? BattleLayout.BossWidth : 1), FrameHalfW * w[i].Width, w[i].Boss, c.yaw, portrait ? 0 : FootDepth);
+                for (int i = 0; i < s.Length; i++) FramePoints(pts, s[i].pos, HeroH * (w[i].Boss ? BattleLayout.BossWidth : 1), FrameHalfW * w[i].Width, w[i].Boss, c.yaw, portrait ? 0 : FootDepth, room);
             }
             double fx = portrait ? PortraitFitX : FitX;
             return Fit(pts, c.yaw, c.pitch, c.fov, Math.Max(0.2, aspect), -fx, fx, c.y0, c.y1);
@@ -289,10 +297,25 @@ namespace Sigilbound.Core
         public static float Height(bool plate) => FrameH + (plate ? BossPlateH : 0);
 
         // The bar's first-choice box for a head at (hx, hy) (units, y down), pxPerUnit the UI scale.
-        public static PlateBox Above(float hx, float hy, bool boss, bool titan, bool plate, float pxPerUnit, bool compact = false)
+        // nameW >= 0 (Show names, or a tapped unit; owner decision ui-cut-sheet-3 "pills (b)", L368): the unit's name gets its
+        // own line, NameH tall, above the icon row. The bar keeps its size; the box is as wide as the name needs (NamePad
+        // either side), centred on the bar, so Resolve keeps the whole name clear of every other bar, name and body.
+        public const float NameH = 12f, NamePad = 1f;
+        public static PlateBox Above(float hx, float hy, bool boss, bool titan, bool plate, float pxPerUnit, bool compact = false, float nameW = -1f)
         {
-            float w = Width(boss, titan, compact), h = Height(plate);
-            return new PlateBox(hx - w / 2 + BadgeS / 2, hy - HeadGapPx / Math.Max(0.1f, pxPerUnit) - h, w, h);
+            float w = Width(boss, titan, compact), h = Height(plate), x = hx - w / 2 + BadgeS / 2;
+            if (nameW >= 0)
+            {
+                float bw = w; w = Math.Max(bw, nameW + 2 * NamePad); h += NameH;
+                x += bw / 2 - w / 2;
+            }
+            return new PlateBox(x, hy - HeadGapPx / Math.Max(0.1f, pxPerUnit) - h, w, h);
+        }
+        // A named box split into the name line (top) and the bar under it, the bar barW wide and centred under the name.
+        public static (PlateBox name, PlateBox bar) Split(PlateBox box, float barW)
+        {
+            float bw = Math.Min(barW, box.W);
+            return (new PlateBox(box.X, box.Y, box.W, NameH), new PlateBox(box.X + (box.W - bw) / 2, box.Y + NameH, bw, box.H - NameH));
         }
 
         public static PlateBox Grow(PlateBox b, float g) => new PlateBox(b.X - g, b.Y - g, b.W + 2 * g, b.H + 2 * g);
@@ -304,9 +327,36 @@ namespace Sigilbound.Core
         // Titan fight the Titan's body behind the team is not one for the heroes' bars). big: a boss or Titan bar.
         // Returns the bars that found no free spot, on a body and on another bar.
         public static (int onBody, int onBar) Resolve(List<PlateBox> bars, IList<PlateBox> bodies, Func<int, int, bool> blocks, IList<bool> big,
-                                                      float hudBottom, float minX, float maxX)
+                                                      float hudBottom, float minX, float maxX, bool retry = false)
         {
-            var order = Enumerable.Range(0, bars.Count).OrderBy(i => bars[i].Y).ToList();
+            var first = Enumerable.Range(0, bars.Count).OrderBy(i => bars[i].Y).ToList();
+            var start = new List<PlateBox>(bars);
+            var res = ResolveIn(first, bars, bodies, blocks, big, hudBottom, minX, maxX);
+            if (!retry || res.onBody + res.onBar == 0) return res;   // only bars with a name line (retry) try other orders
+            // Highest first left a bar with no clear spot (dense rows of wide named boxes): try the other orders (left to right,
+            // right to left, lowest first, middle out, outside in, widest first) and keep the first that places every bar clear, else the highest-first result.
+            var orders = new[]
+            {
+                Enumerable.Range(0, start.Count).OrderBy(i => start[i].X).ToList(),
+                Enumerable.Range(0, start.Count).OrderByDescending(i => start[i].X).ToList(),
+                Enumerable.Range(0, start.Count).OrderByDescending(i => start[i].Y).ToList(),
+                Enumerable.Range(0, start.Count).OrderBy(i => Math.Abs(start[i].X + start[i].W / 2 - (minX + maxX) / 2)).ToList(),
+                Enumerable.Range(0, start.Count).OrderByDescending(i => Math.Abs(start[i].X + start[i].W / 2 - (minX + maxX) / 2)).ToList(),
+                Enumerable.Range(0, start.Count).OrderByDescending(i => start[i].W).ThenBy(i => start[i].Y).ToList(),
+            };
+            var keep = new List<PlateBox>(bars);
+            foreach (var o in orders)
+            {
+                var trial = new List<PlateBox>(start);
+                var r = ResolveIn(o, trial, bodies, blocks, big, hudBottom, minX, maxX);
+                if (r.onBody + r.onBar == 0) { for (int i = 0; i < bars.Count; i++) bars[i] = trial[i]; return r; }
+            }
+            for (int i = 0; i < bars.Count; i++) bars[i] = keep[i];
+            return res;
+        }
+        static (int onBody, int onBar) ResolveIn(List<int> order, List<PlateBox> bars, IList<PlateBox> bodies, Func<int, int, bool> blocks, IList<bool> big,
+                                                 float hudBottom, float minX, float maxX)
+        {
             var placed = new List<(PlateBox b, bool big)>();
             int onBody = 0, onBar = 0;
             bool OnBody(PlateBox b, int self)

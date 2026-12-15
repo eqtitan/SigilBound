@@ -734,7 +734,7 @@ namespace Sigilbound.Client
                 yield return new WaitForSecondsRealtime(5f);
                 yield return Snap($"battle-{label}-late"); LogLayout($"matrix-battle-{label}-late"); LogFlash($"battle-{label}-late");
                 BattleController.MeasureEveryFrame = keepMeasure;
-                if (label == "10-6") { bool keepNames = Access.ShowNames; Access.ShowNames = true; yield return new WaitForSecondsRealtime(0.3f); yield return Snap("battle-10-6-names"); Access.ShowNames = keepNames; }   // Settings > Show names
+                if (label == "10-6") { bool keepNames = Access.ShowNames; Access.ShowNames = true; yield return new WaitForSecondsRealtime(1.2f); yield return Snap("battle-10-6-names"); Access.ShowNames = keepNames; }   // Settings > Show names
                 Battle.End(ScreenId.Home);
             }
             yield return BossBarShot(n => Snap(n));

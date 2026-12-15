@@ -35,14 +35,17 @@ namespace Sigilbound.Client
         float _pullShown, _pullSpeed; bool _pullAtTarget;
         public const float PullEaseSeconds = 0.3f;
         float _lineAspect;      // the aspect the view was worked out for
+        bool _lineNames;        // and whether Show names was on (its camera keeps room for the name lines, BattleLine.NameRoomLand)
         CamView _lineView;
         // The battle's camera for this aspect (Arena.FrameBattle asks for it, and again when the screen turns).
         (Vector3 eye, Vector3 target, float fov) LineView(float aspect)
         {
             if (_b == null) return (Vector3.zero, Vector3.forward, 30f);
-            if (Mathf.Abs(aspect - _lineAspect) > 0.01f || _lineView.Fov <= 0)
+            bool namesOnly = Mathf.Abs(aspect - _lineAspect) <= 0.01f && _lineView.Fov > 0 && !IsTitan && _lineNames != Access.ShowNames;
+            if (Mathf.Abs(aspect - _lineAspect) > 0.01f || _lineView.Fov <= 0 || namesOnly)
             {
-                _lineAspect = aspect; _pull = 0; _pullShown = 0;
+                _lineAspect = aspect; _lineNames = Access.ShowNames;
+                if (!namesOnly) { _pull = 0; _pullShown = 0; }   // Show names toggled: the pull-back so far still holds
                 if (IsTitan)
                 {
                     var widths = new List<double>(_b.Allies.Count); foreach (var u in _b.Allies) widths.Add(UnitWidth(u));
@@ -54,7 +57,7 @@ namespace Sigilbound.Client
                 {
                     var waves = new List<IList<LineUnit>>();
                     foreach (var w in _b.Waves) waves.Add(LineOf(w));
-                    _lineView = BattleLine.View(LineOf(_b.Allies), waves, aspect);
+                    _lineView = BattleLine.View(LineOf(_b.Allies), waves, aspect, Access.ShowNames);
                 }
             }
             var v = BattleLine.Pulled(_lineView, _pullAtTarget ? _pull : _pullShown);
@@ -146,7 +149,7 @@ namespace Sigilbound.Client
         public static bool MeasureEveryFrame;               // the battle layout tour: renderer bounds on every repaint
         readonly List<(Unit u, CharacterView v)> _barUnits = new List<(Unit, CharacterView)>();
         readonly List<PlateBox> _bodies = new List<PlateBox>(), _bars = new List<PlateBox>();
-        readonly List<bool> _bigBar = new List<bool>();
+        readonly List<bool> _bigBar = new List<bool>(), _named = new List<bool>();
         readonly List<float> _headY = new List<float>();
         readonly Dictionary<CharacterView, Renderer[]> _rends = new Dictionary<CharacterView, Renderer[]>();
         bool BarBlocks(int bar, int body) => !(_barUnits[body].u.Titan && !_barUnits[bar].u.Titan);   // the Titan behind the team is no obstacle for hero bars
@@ -222,9 +225,10 @@ namespace Sigilbound.Client
         // Lays out, measures and draws one bar per living unit. hudBottom: the slim HUD's bottom (bars stay under it).
         void UnitBars(Camera cam, bool manual, List<Unit> targets, float hudBottom)
         {
-            _barUnits.Clear(); _bodies.Clear(); _bars.Clear(); _bigBar.Clear(); _headY.Clear();
+            _barUnits.Clear(); _bodies.Clear(); _bars.Clear(); _bigBar.Clear(); _headY.Clear(); _named.Clear();
             _barBlocks ??= BarBlocks;
             float s = Ui.Scale;
+            float minX = Mathf.Max(0, Ui.Safe.x) + 4, maxX = Mathf.Min(Ui.W, Ui.Safe.xMax) - 4;
             var side = cam.transform.right; side.y = 0; side.Normalize();
             foreach (var kv in _views)
             {
@@ -244,13 +248,26 @@ namespace Sigilbound.Client
                 _barUnits.Add((u, v)); _bodies.Add(body); _headY.Add(hy); _bigBar.Add(boss || u.Titan);
                 // Portrait: compact bars, and the boss keeps its BOSS badge but not the crown plate above (no room between the
                 // packed foe row's bars on a portrait tablet, candidate 3 offline).
-                _bars.Add(UnitBar.Above(hx, hy, boss, u.Titan, boss && Ui.Landscape, s, !Ui.Landscape));
+                // A shown name (Show names, or a tapped unit) gets its own line above the bar, as wide as the name drawn at
+                // the player's text size (owner decision ui-cut-sheet-3 "pills (b)"; it was cut in the icon row: "Holl...", L368).
+                // A landscape boss already shows its name on the crown plate.
+                bool plate = boss && Ui.Landscape, named = !plate && (Access.ShowNames || NameShown(u));
+                _named.Add(named);
+                _bars.Add(UnitBar.Above(hx, hy, boss, u.Titan, plate, s, !Ui.Landscape, named ? Mathf.Min(NameW(u), maxX - minX - 2 * UnitBar.NamePad) : -1f));
             }
-            float minX = Mathf.Max(0, Ui.Safe.x) + 4, maxX = Mathf.Min(Ui.W, Ui.Safe.xMax) - 4;
-            UnitBar.Resolve(_bars, _bodies, _barBlocks, _bigBar, hudBottom, minX, maxX);
+            UnitBar.Resolve(_bars, _bodies, _barBlocks, _bigBar, hudBottom, minX, maxX, _named.Contains(true));
             if (Event.current.type == EventType.Repaint) Measure(cam, side, hudBottom);
             for (int i = 0; i < _barUnits.Count; i++)
-                DrawBar(_barUnits[i].u, _barUnits[i].v, Ui.ToRect(_bars[i]), manual, manual && targets.Contains(_barUnits[i].u), cam);
+                DrawBar(_barUnits[i].u, _barUnits[i].v, Ui.ToRect(_bars[i]), _named[i], manual, manual && targets.Contains(_barUnits[i].u), cam);
+        }
+
+        // The battle name as the bar draws it: the ally's short name or the foe's full name, 11 bold at the player's text size
+        // (measured the way Ui.Text draws it, L368), plus a unit of slack.
+        static string BarName(Unit u) => u.Ally ? u.Template.ShortName : u.Name;
+        float NameW(Unit u)
+        {
+            _gc.text = Loc.Show(BarName(u));
+            return Ui.Label(11, null, FontStyle.Bold).CalcSize(_gc).x + 1;
         }
 
         static readonly Color ShieldFill = new Color(0.78f, 0.9f, 1f, 0.72f), ShieldEdge = new Color(1f, 1f, 1f, 0.95f);   // the HP-bar shield overlay
@@ -378,10 +395,17 @@ namespace Sigilbound.Client
         }
 
         public BossBarSeen BossSeen;   // tours only (MeasureEveryFrame): what the boss's bar showed on the last repaint
-        void DrawBar(Unit u, CharacterView v, Rect r, bool manual, bool target, Camera cam)
+        void DrawBar(Unit u, CharacterView v, Rect r, bool named, bool manual, bool target, Camera cam)
         {
             bool boss = u.Boss && !u.Ally, seen = boss && MeasureEveryFrame && Event.current.type == EventType.Repaint;
             if (seen) BossSeen = new BossBarSeen { Frame = Time.frameCount };
+            if (named)
+            {
+                // The name on its own line above the bar (pills (b)): centred over the bar, the bar its normal size under it.
+                var (nl, bar) = UnitBar.Split(new PlateBox(r.x, r.y, r.width, r.height), UnitBar.Width(boss, u.Titan, !Ui.Landscape));
+                Ui.Text(Ui.ToRect(nl), BarName(u), 11, Palette.Text, FontStyle.Bold, TextAnchor.MiddleCenter);
+                r = Ui.ToRect(bar);
+            }
             if (boss && Ui.Landscape)   // portrait: the BOSS badge only (its bar has no room for the plate, see UnitBars)
             {
                 // The boss reads as the boss: its name on a gold-rimmed crown plate above the bar, a BOSS badge on the bar.
@@ -433,8 +457,7 @@ namespace Sigilbound.Client
                 Ui.Round(tr, m > 0 ? Palette.Hex("#1f3326") : Palette.Hex("#3a1c1c"), m > 0 ? Palette.Good : Palette.Bad, 3);
                 Ui.Text(tr, m > 0 ? "▲ WEAK" : "▼ RESIST", 10, m > 0 ? Palette.Hex("#bfe8c8") : Palette.Hex("#ffc0b0"), FontStyle.Bold, TextAnchor.MiddleCenter);
             }
-            else if (Access.ShowNames || NameShown(u))
-                Ui.Text(new Rect(iconsX, iy - 2, Mathf.Max(20, rightEnd - iconsX), iS + 4), u.Ally ? u.Template.ShortName : u.Name, 11, Palette.Text, FontStyle.Bold, TextAnchor.MiddleLeft);
+            else if (named) { }   // the name has the line above; the icon row stays as it was with the name shown
             else if (u.Effects.Count > 0 && !(u.Effects.Count == 1 && u.Effects[0].Type == FxType.Form))
             {
                 // One icon per kind of effect (buffs first), up to StatusIcons.BarMax; the same buff stacked shows its count as a
