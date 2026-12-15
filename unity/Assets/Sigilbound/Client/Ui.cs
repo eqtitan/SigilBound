@@ -226,6 +226,23 @@ namespace Sigilbound.Client
             return min;
         }
 
+        // True when one line of text fits width at px, in the face FitSize measures with (the serif bold title face, or sans).
+        public static bool FitsLine(string text, float width, int px, bool serif = false) =>
+            Label(px, null, serif ? FontStyle.Bold : FontStyle.Normal, TextAnchor.MiddleCenter, false, serif && SerifCanDraw(text)).CalcSize(new GUIContent(text)).x <= width;
+
+        // One line's width at the smallest size Ui.Text shrinks it to before it cuts (FitLine's floor), in its own face (not
+        // bold unless fs says so). Layout choices made with it match what the fit rule will draw (L368).
+        public static float FloorWidth(string text, int size, FontStyle fs = FontStyle.Normal)
+        {
+            if (string.IsNullOrEmpty(text)) return 0;
+            size = Mathf.Max(MinText, size);
+            int floor = Mathf.Min(Accessibility.FitFloor(size, Access.TextLevel), TextFit.Floor(Accessibility.TextSize(size, Accessibility.DefaultTextSize)));
+            _gc.text = Loc.Show(text);
+            return RawLabel(floor, null, fs, TextAnchor.MiddleLeft).CalcSize(_gc).x;
+        }
+        // True when Ui.Text draws text whole in one line of width (FitLine's test: width + 1, half a unit of slack).
+        public static bool FitsAtFloor(string text, float width, int size, FontStyle fs = FontStyle.Normal) => FloorWidth(text, size, fs) <= width + 1.5f;
+
         // A short dark pill behind a line of text that sits on art or the 3D scene (art review H5).
         public static void TextOnArt(Rect r, string text, int size, Color color, FontStyle fs = FontStyle.Normal, TextAnchor align = TextAnchor.MiddleCenter, bool serif = false)
         {

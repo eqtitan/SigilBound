@@ -91,7 +91,7 @@ namespace Sigilbound.Client
             float extra = passive != null ? (t.HasForms ? 40 : 24) : 0;
             float formH = t.HasForms ? 30 + t.FormSkills.Length * 64 : 0;
             float tap = Mathf.Max(44, Ui.Tap), step = 70 + tap;
-            var r = Row(ref y, 52 + extra + t.Skills.Length * step + formH);
+            var r = Row(ref y, 52 + SkillTomesFootH + extra + t.Skills.Length * step + formH);
             Ui.Card(r);
             Ui.Text(new Rect(r.x + 14, r.y + 6, 100, 24), "Skills", 15, Palette.Text, FontStyle.Bold);
             if (passive != null) Ui.Text(new Rect(r.x + 14, r.y + 30, r.width - 28, extra - 4), Ui.ColorTag(t.HasForms ? "Forms · " : "Passive · ", Palette.Gold) + passive, 12, Palette.Text, FontStyle.Normal, TextAnchor.UpperLeft, true);
@@ -129,9 +129,12 @@ namespace Sigilbound.Client
                     Ui.Text(new Rect(r.x + 14, sy + 20, r.width - 28, 42), SkillText.Describe(s), 12, Palette.Dim, FontStyle.Normal, TextAnchor.UpperLeft, true);
                 }
             }
-            Ui.Text(new Rect(r.x + 14, r.yMax - 22, r.width - 28, 18), "Skill Tomes: Hard bosses, dungeon floors 5 and 10, achievements, weekly Arena.", 11, Palette.Dim);
+            // Two lines of room (it was cut on one line at every shape: SBFIT, build 1854; L368); one line sits in the middle.
+            Ui.Text(new Rect(r.x + 14, r.yMax - 22 - SkillTomesFootH, r.width - 28, 18 + SkillTomesFootH), SkillTomesFoot, 11, Palette.Dim, FontStyle.Normal, TextAnchor.MiddleLeft, true);
             return y;
         }
+        public const string SkillTomesFoot = "Skill Tomes: Hard bosses, dungeon floors 5 and 10, achievements, weekly Arena.";
+        public const float SkillTomesFootH = 16;   // the second line's room under the skills
 
         // ---------- quests: Daily · Weekly · Monthly (PLAN step 156 stage R1) ----------
         // One Quests screen (owner 2026-12-04: one "Quests" entry point with Daily / Weekly / Monthly tabs; Achievements keep

@@ -24,6 +24,7 @@ static class UxRulesTests
         double la = 0.2126 * L(r) + 0.7152 * L(g) + 0.0722 * L(b), lb = 0.2126 * L(0x0b) + 0.7152 * L(0x0d) + 0.0722 * L(0x10);
         return (la + 0.05) / (lb + 0.05);
     }
+    static float ExtrasFootH(string src) { var m = Regex.Match(src, @"SkillTomesFootH = (\d+)"); return m.Success ? float.Parse(m.Groups[1].Value) : 0; }
     static string Method(string src, string sig)
     {
         int a = src.IndexOf(sig, StringComparison.Ordinal); if (a < 0) return "";
@@ -513,7 +514,7 @@ static class UxRulesTests
             var (bt, bb) = HomeLayout.TeamBand();
             if (H.Cta.Y < (bb + HomeLayout.Margin) * h) errs.Add($"Continue at {H.Cta.Y:0} over the team's feet at {(bb + HomeLayout.Margin) * h:0}");
             if (H.Cta.Overlaps(H.Right) || H.Title.Overlaps(H.Right) || !H.Cta.Inside(area)) errs.Add("Continue or the title overlaps the column");
-            float colH = UiLayout.HomeColumnH(5, chipsH);
+            float colH = Math.Max(UiLayout.HomeColumnH(5, chipsH), UiLayout.HomeColumnH(5, chipsH, UiLayout.LoginHTall));   // the tall login card too (L368)
             if (UiLayout.LoginH + UiLayout.HomeGap + UiLayout.AchievementsH > H.Left.H) errs.Add("achievements cut off");
             if (fw >= 800 && colH > H.Left.H + 0.25f) errs.Add($"column content {colH:0} > {H.Left.H:0}");
             if (H.Right.W < 260) errs.Add($"column {H.Right.W:0} wide");
@@ -544,6 +545,59 @@ static class UxRulesTests
             "ux rule 12: the client draws those screens from the same UiLayout arithmetic the checks above run");
         check(map.Contains("img = Ui.ToRect(lay.Img);") && Src("../Core/MapLayout.cs").Contains("r.Img = ImageRect(r.Map, Aspect(act2), pts);") && !map.Contains("paint.width / (float)paint.height") && map.Contains("GUI.DrawTextureWithTexCoords(vis, paint, uv)") && !map.Contains("Skin.Tex(\"bg_campaign\"), ScaleMode.StretchToFill") && map.Contains("MapPos(img, pts[k])"),
             "ux rule 12: the painted campaign maps keep their painted aspect (2048x868, not the imported texture's 2:1; cropped or letterboxed) and the medallions follow the drawn image");
+
+        // ---------- L368: the display matrix's cut text (SBFIT, build 1854) fixed by layout ----------
+        // Widths from Accessibility.ApproxWidth with 15% added for the real font (it ran narrower than the matrix's cuts).
+        {
+            double W(string t, int px, bool serif = false) => Accessibility.ApproxWidth(t, px, serif) * 1.15;
+            var errs = new List<string>();
+            var cardBig = new UiLayout.Border9(76, 76, 76, 76);   // skin.txt "card"
+            const string wait = "Tomorrow in 23h 59m: 2 Mystic Shards";
+            // Tomorrow can be a milestone day: the line then names the hero in full.
+            var waits = new[] { wait }.Concat(Calendar.Milestones.Select(m => "Tomorrow in 23h 59m: " + GameData.Heroes.First(h => h.Id == m.Hero).Name)).ToList();
+            // Home's landscape columns: 320 at 16:9 and wider (UiLayout.Home), 260 in the 4:3 tablet's compact column.
+            foreach (float cw in new[] { 260f, 320f })
+            {
+                var c64 = new Box(0, 0, cw, UiLayout.LoginH); var c84 = new Box(0, 0, cw, UiLayout.LoginHTall);
+                var i84 = UiLayout.FrameContent(c84, cardBig);
+                float tw64 = UiLayout.LoginTextW(c64, UiLayout.FrameContent(c64, cardBig)), tw84 = UiLayout.LoginTextW(c84, i84);
+                if (W(wait, TextFit.Floor(13)) <= tw64) errs.Add($"column {cw:0}: the wait line fits one line, so this check no longer covers the tall card");
+                float boxH = i84.YMax - 26;   // Screens.LoginCard: from 30 under the card top to 4 under its content
+                // Ui.TextPx shrinks a wrapped box from 13 to TextFit.Floor(13) until it fits (a line is about 1.25 em)
+                foreach (var wl in waits)
+                    if (!Enumerable.Range(TextFit.Floor(13), 13 - TextFit.Floor(13) + 1).Any(px => TextFit.WrapLines(wl, tw84, px, (t, p2) => W(t, p2)) * px * 1.25 <= boxH + 2))
+                        errs.Add($"column {cw:0}: \"{wl}\" overflows {tw84:0}x{boxH:0}");
+            }
+            var extrasSrc = Src("ExtrasScreens.cs");
+            var foot = Regex.Match(extrasSrc, @"SkillTomesFoot = ""([^""]+)""").Groups[1].Value;
+            foreach (float w in new[] { 300f, 330f })
+                if (foot.Length == 0 || TextFit.WrapLines(foot, w, 11, (t, px) => W(t, px)) > 2) errs.Add($"Skill Tomes line over two lines at {w:0}");
+            if (18 + ExtrasFootH(extrasSrc) < 2 * 14) errs.Add("Skill Tomes box under two 11-point lines");
+            foreach (float room in new[] { 260f, 328f, 420f })
+            {
+                var (first, each) = UiLayout.RankTargetChips(room);
+                if (Math.Abs(first + 5 * each - room) > 0.01 || each < Math.Min(UiLayout.RankChipMinW, room / 6) - 0.01) errs.Add($"rank chips at {room:0}: {first:0} + 5x{each:0}");
+                // "Next ★": the star is a tail icon (16 + 4), the label keeps TextFit.PlateEdge from each side of its plate
+                if (room >= 328 && W("Next ", 11, true) > first - 20 - 2 * TextFit.PlateEdge) errs.Add($"\"Next\" does not fit a {first:0}-unit chip");
+            }
+            var narrow = UiLayout.Modes(new Box(0, 44, 1040, 380), 6, 1040).Min(b => b.W);
+            if (TextFit.WrapLines(GameData.Titan.Name, narrow - 24, 15, (t, px) => W(t, px, true)) > 2) errs.Add($"the Titan's name over two lines in a {narrow:0}-unit mode card");
+            check(errs.Count == 0, $"L368: the login wait line, Skill Tomes line, Next star chip and Titan mode title get the room they need (no SBFIT cut){(errs.Count > 0 ? "; " + errs[0] : "")}");
+            var bars = Src("BattleController.Bars.cs"); var consent = Src("ConsentScreen.cs");
+            // Battle names stay after the icon row's start (iconsX): starting them at the bar's edge put the element icon over
+            // their first letters (run 49471120335); their cut waits on an owner choice (wider pill or a second line).
+            check(screens.Contains("Ui.FitsAtFloor(rl, tw, 12) ? rl :") && Method(screens, "void DrawHomeWide(Rect area)").Contains("LoginCardH(") && Method(screens, "void LoginCard(Rect r)").Contains("TextAnchor.UpperLeft, true)")
+                  && modes.Contains("Ui.FitsLine(c.Title, band.width - 12, 12, true)") && bars.Contains("Ui.Text(new Rect(iconsX, iy - 2, Mathf.Max(20, rightEnd - iconsX)") && !bars.Contains("float nx =")
+                  && consent.Contains("st.CalcHeight(") && consent.Contains("Mathf.Max(30, hs[i] + 6)") && !consent.Contains("b.width, 30), \"• \"") && Src("App.TeamCamera.cs").Contains("public const float FriendsTeamX = -3.0f;"),
+                "L368: the quest reward line (count dropped only when the whole line doesn't fit), mode titles, consent details (30-unit rows when they fit) and the Friends board keep their layout fixes; battle names keep main's start");
+            // WrapSplit breaks only at spaces: a word wider than the box keeps its own line whole.
+            {
+                double M(string t, int px) => t.Length * 8.0;
+                var ws = TextFit.WrapSplit("Lucan Brightshield", 80, 14, M);
+                check(ws.Count == 2 && ws[0] == "Lucan" && ws[1] == "Brightshield" && TextFit.WrapLines("Then Seraphine on day 60", 1000, 12, M) == 1,
+                    "L368: TextFit.WrapSplit breaks only at spaces (never \"Brightshiel / d\")");
+            }
+        }
 
         // ---------- rule 13: safe area ----------
         var banner = Method(upd, "void DrawBanner()");

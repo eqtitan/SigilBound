@@ -249,9 +249,14 @@ namespace Sigilbound.Client
             Section(new Rect(Pad, y, RW, RosterLayout.LabelH), "Target"); y += RosterLayout.LabelH;
             string[] labels = { "Next ★", "2★", "3★", "4★", "5★", "6★" };
             int[] vals = { 0, 2, 3, 4, 5, 6 };
-            float w = (RW - 5 * G6) / 6;
+            // "Next ★" takes a wider chip than the five star counts (it was cut to "N…" at an even sixth at every shape: SBFIT,
+            // build 1854; L368), never leaving them under RankChipMinW.
+            var (w0, w) = UiLayout.RankTargetChips(RW - 5 * G6);
             for (int i = 0; i < labels.Length; i++)
-                if (Chip(new Rect(Pad + i * (w + G6), y, w, T), labels[i], prefs.rankAllTarget == vals[i], Ui.FitSize(labels[i], w - 10, 13, 9, true)) && prefs.rankAllTarget != vals[i]) { prefs.rankAllTarget = vals[i]; Save(); }
+            {
+                float cx = Pad + (i == 0 ? 0 : w0 + G6 + (i - 1) * (w + G6)), cw = i == 0 ? w0 : w;
+                if (Chip(new Rect(cx, y, cw, T), labels[i], prefs.rankAllTarget == vals[i], Ui.FitSize(labels[i], cw - 10, 13, 9, true)) && prefs.rankAllTarget != vals[i]) { prefs.rankAllTarget = vals[i]; Save(); }
+            }
             y += T + 6;
             bool team = CheckRow(new Rect(Pad, y, RW, T), prefs.rankAllTeamOnly, "Team heroes only"); y += T;
             if (team != prefs.rankAllTeamOnly) { prefs.rankAllTeamOnly = team; Save(); }

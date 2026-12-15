@@ -305,7 +305,23 @@ namespace Sigilbound.Core
         // The compact column (16:9 phone and 4:3 tablet landscape) keeps its shorter quest card: its rows scroll inside the
         // card with the fade (accepted in build 848, stage 16 art r2), so the whole column still fits a 480-unit height.
         public static float QuestsHCompact(int quests) => 40 + quests * QuestRowH + 6;
-        public static float HomeColumnH(int quests, float chipsH) => LoginH + HomeGap + AchievementsH + HomeGap + QuestsHCompact(quests) + HomeGap + chipsH;
+        // A tall login card (LoginHTall) takes its extra height from the quest card, whose rows scroll inside it, so the column's
+        // content stays the same height (L368: +20 made the 4:3 column scroll).
+        public static float QuestsHCompact(int quests, float loginH) => QuestsHCompact(quests) - Math.Max(0, loginH - LoginH);
+        public static float HomeColumnH(int quests, float chipsH, float loginH = LoginH) => loginH + HomeGap + AchievementsH + HomeGap + QuestsHCompact(quests, loginH) + HomeGap + chipsH;
+        // The login card's Claim button (Claimed plate) on its right, and the text's width left of it inside the card frame's
+        // content rect (Screens.LoginCard). Claimed, "Tomorrow in 6h 6m: 2 Mystic Shards" did not fit one line at the 11-point
+        // floor in any landscape column (SBFIT, build 1854; L368): the card grows to LoginHTall and the line wraps to two.
+        public const float LoginButtonW = 92, LoginHTall = 84;
+        // Rank Up All's six target chips in `room` (the row less its five gaps): "Next ★" gets up to RankNextChipW, the five star
+        // counts share the rest and keep at least RankChipMinW each (L368).
+        public const float RankNextChipW = 80, RankChipMinW = 40;
+        public static (float first, float each) RankTargetChips(float room)
+        {
+            float even = room / 6, first = Math.Max(even, Math.Min(RankNextChipW, room - 5 * RankChipMinW));
+            return (first, (room - first) / 5);
+        }
+        public static float LoginTextW(Box card, Box inner) => Math.Min(card.XMax - LoginButtonW - 10, inner.XMax - LoginButtonW) - 8 - (inner.X + 2);
 
         // ---------- a title with a tag on the same line (UI_LAYOUT.md rule 5) ----------
         // The tag ("2 left", "In team #2", a count) is right-aligned and keeps the width it measures, up to 45% of the
