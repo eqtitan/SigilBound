@@ -26,7 +26,7 @@ Which lessons belong to which system, and how systems connect. Read the rows for
 | platform | Windows/Android specifics, app ids | L021 L031 L057 L088 L089 L205 |
 | licensing | credits, licences | L007 L075 L112 L237 |
 | docs | changelog, PLAN, roadmap | L013 L029 L030 L078 L084 L165 L173 L202 L205 L179 L230 L260 L277 L350 |
-| process | who pushes, approvals | L138 L014 L029 L030 L031 L084 L092 L174 L188 L193 L209 L210 L179 L207 L215 L220 L223 L224 L292 L293 L299 L350 L351 L352 |
+| process | who pushes, approvals | L138 L014 L029 L030 L031 L084 L092 L174 L188 L193 L209 L210 L179 L207 L215 L220 L223 L224 L292 L293 L299 L350 L351 L352 L369 |
 | runtime | client runtime: model loading during play, the battle loop | L032 L088 L089 L095 L101 L102 L146 L150 L158 L159 L163 L176 L192 L227 L228 L229 L231 L272 L288 |
 | tooling | keys, scripts | L012 L051 L054 L069 L072 L091 L092 L097 L098 L105 L106 L123 L124 L126 L129 L130 L132 L133 L136 L144 L164 L169 L177 L183 L184 L199 L206 L210 L179 L215 L224 L239 L249 L252 L253 L259 L267 L268 L271 L275 L276 L278 L280 L297 L298 L299 L300 L301 L302 L303 L304 L305 L306 L307 L308 L310 L311 L315 L328 L329 L330 L331 L332 L334 L335 L336 L339 L340 L342 L343 L357 L358 |
 | sky | real sun and moon: Core/SolarClock.cs (SolarClock NOAA sun + moon, bands, face-the-equator yaw; SkyState; SkyClock fixed tour clock; LocationGuess), SceneGen.LightOf(sky), Client/SkySun.cs (clock, coarse location, Settings > Sky), Client/SkyDisc.cs + Shaders/SigilSkyGlow.shader (disc, halo, edge glow and beams; Core/SkyEdge, texture profiles Core/SkyProfile), band light Core/SkyLook + hero front fill (_SigilFill globals in the character shaders), sky dome SceneryPaint.Dome + stars (colours per hour: Core/SkyColors, vertex colours linearised), Editor/AndroidLocationPermission.cs, ShotsMode SkyTour, Tests~/SkyTests.cs, Tests~/SkyMock.cs | L056 L057 L058 L059 L060 L061 L062 L103 L104 L124 L182 L241 L316 |
@@ -332,6 +332,7 @@ graph LR
   L363 --> L365[L365 fins were the clips own poses: check springs off first]
   L366 --> L367[L367 a part laid at the back sits at floor level: fold it away, keep it inside the body outline]
   L289 --> L368[L368 SBFIT listed the same cuts for weeks: give the box the lines it needs, never loosen the check]
+  L224 --> L369[L369 multi-file edit jobs go to a helper without a small turn cap: locate, edit, test]
 ```
   L007 --> L112[L112 credits coverage table and test]
   L026 --> L113[L113 tours never save: fixture from the tour]

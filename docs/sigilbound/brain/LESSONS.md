@@ -3759,3 +3759,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: a string that SBFIT lists twice is a layout bug: give its box the lines it needs (TextFit.WrapLines) or a shorter wording whose full text is one tap away; never loosen the check. UxRulesTests "L368" checks the login line, Skill Tomes line, rank chips and Titan title at the matrix widths with ApproxWidth + 15%, and that the other fixes stay in the source.
 - Related: L289, L166, L175, L178
 - Evidence: run 49348907879 SBFIT lines; unity/Assets/Sigilbound/Core/UiLayout.cs (LoginTextW, RankTargetChips); Core/TextFit.cs (WrapLines); Client/Screens.cs, CalendarScreens.cs, ExtrasScreens.cs, RankUpPanel.cs, ModesScreen.cs, BattleController.Bars.cs, ConsentScreen.cs, App.TeamCamera.cs; Tests~/UxRulesTests.cs
+
+## L369 - A turn-capped helper type spent its whole cap reading, twice, and changed nothing
+- Status: solved
+- Systems: process
+- Symptom: the UI cut-text stage (2026-12-15) went first to the unity-ui-specialist helper type. It stopped at its 20-turn limit with about 20 tool calls of reading, was resumed, and stopped at the limit again after about 40 calls: no edit, no commit, branch still at main 8cdf762c.
+- Cause: that helper type has a small turn cap, and the job was a multi-file edit (seven screens, a scene, a test, a lesson) that needs more turns than the cap before the first edit even lands; the brief asked it to read lessons and standards first, so the cap went on reading.
+- Fix: the same brief went to a general-purpose helper (no small cap), told to locate, then edit, then test; it finished in one run (82 tool calls) and pushed stage/ui-cut 247cd48f.
+- Prevention: for multi-file edit jobs pick a helper type without a small turn cap (general-purpose); keep capped specialists for reviews and single-file jobs. Brief editors to locate, edit, then test, with only the lessons they need named, not "read everything first". If a helper stops at its cap with no diff, switch type instead of resuming it.
+- Related: L368, L224
+- Evidence: Release Captain notes 2026-12-15 (side-session-notes release-captain.md); stage/ui-cut 247cd48f
