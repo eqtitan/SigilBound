@@ -40,10 +40,10 @@ static class BattleLineTests
     }
 
     // ---------- a fight, projected ----------
-    sealed class Fig { public bool Ally, Boss; public V3 Feet; public double H, HalfW; public PlateBox Ground; public float NameW = -1; }
+    sealed class Fig { public bool Ally, Boss; public V3 Feet; public double H, HalfW; public PlateBox Ground; public float NameW = -1; public bool Named; }
     sealed class Laid
     {
-        public List<Fig> Figs = new List<Fig>(); public List<PlateBox> Bodies = new List<PlateBox>(), Bars = new List<PlateBox>();
+        public List<Fig> Figs = new List<Fig>(); public List<PlateBox> Bodies = new List<PlateBox>(), Bars = new List<PlateBox>(), Plain = new List<PlateBox>();
         public List<(double x, double y)> Heads = new List<(double, double)>(); public CamView View; public DisplayShape Shape; public LayoutReport R;
     }
     const float HudBottom = 6 + 48 + 4;
@@ -92,10 +92,19 @@ static class BattleLineTests
             var head = Units(v, s, f.Feet + new V3(0, f.H + 0.04, 0));
             L.Heads.Add(head);
             bool plate = f.Boss && !f.Ally && s.Landscape;
-            L.Bars.Add(UnitBar.Above((float)head.x, (float)head.y, f.Boss, false, plate, s.Scale, !s.Landscape, plate ? -1f : Math.Min(f.NameW, s.UnitsW - 8 - 2 * UnitBar.NamePad)));   // portrait: compact bars and no crown plate, as the client   // portrait: compact bars, as the client
+            f.Named = !plate && f.NameW >= 0;
+            L.Plain.Add(UnitBar.Above((float)head.x, (float)head.y, f.Boss, false, plate, s.Scale, !s.Landscape));
+            L.Bars.Add(f.Named ? UnitBar.Above((float)head.x, (float)head.y, f.Boss, false, plate, s.Scale, !s.Landscape, Math.Min(f.NameW, s.UnitsW - 8 - 2 * UnitBar.NamePad)) : L.Plain[L.Plain.Count - 1]);   // portrait: compact bars and no crown plate, as the client   // portrait: compact bars, as the client
         }
         blocks ??= (i, j) => true;
-        UnitBar.Resolve(L.Bars, L.Bodies, blocks, L.Figs.Select(f => f.Boss).ToList(), HudBottom, 4, s.UnitsW - 4, L.Figs.Any(f => f.NameW >= 0));
+        if (L.Figs.Any(f => f.Named))
+        {
+            // As the client: a named box with no clear spot falls back to main's plain box (name in the pill) for that unit.
+            var named = L.Figs.Select(f => f.Named).ToList();
+            UnitBar.PlaceNamed(L.Bars, L.Plain, named, L.Bodies, blocks, L.Figs.Select(f => f.Boss).ToList(), HudBottom, 4, s.UnitsW - 4);
+            for (int i = 0; i < L.Figs.Count; i++) L.Figs[i].Named = named[i];
+        }
+        else UnitBar.Resolve(L.Bars, L.Bodies, blocks, L.Figs.Select(f => f.Boss).ToList(), HudBottom, 4, s.UnitsW - 4);
         var r = new LayoutReport { Units = L.Figs.Count, MinHero = 1, MinAlly = 1, MinFoe = 1, MinHeroLimit = LayoutReport.MinHeroNominal };
         r.BarOnBody = LayoutRules.BarsOnBodies(L.Bars, L.Bodies, blocks);
         r.BarOnBar = LayoutRules.BarsOnBars(L.Bars);
@@ -170,19 +179,23 @@ static class BattleLineTests
     // wide as the name (never cut), and no name, bar, intent icon or body of one unit overlaps another's (UnitBar.Resolve).
     static void NamesAbove(Action<bool, string> check)
     {
-        // At the Large text size (the name box is measured at the player's size; Ui.Text may draw it smaller, never wider).
-        // Extra large still finds no clear spot for 5 foes on a 4:3 tablet in portrait (L368 update, 2026-12-15).
-        int px = Accessibility.TextSize(11, Accessibility.TextFactors.Length - 2);
-        float W(string t) => (float)(Accessibility.ApproxWidth(t, px, false) * 1.15);
+        // At the Default, Large and Extra large text sizes (the name box is measured at the player's size; Ui.Text may draw it
+        // smaller, never wider). A unit is either named above its bar with nothing overlapping, or on main's fallback (its name in
+        // the pill, cut) because UnitBar.PlaceNamed found no clear spot for it (lead's rule: no known overlap ships).
         var shorts = GameData.Heroes.Select(h => h.ShortName).ToList();
+        var fallbacks = new SortedDictionary<string, int>(); int xlTabletPortFallback = 0, defaultPortrait3Fallback = 0;
+        double maxLift = 0; int bad = 0, shapes = 0, tapped = 0, namedSeen = 0; string first = null; bool sawPortrait3 = false;
+        foreach (int level in new[] { Accessibility.DefaultTextSize, Accessibility.DefaultTextSize + 1, Accessibility.TextFactors.Length - 1 })
+        {
+        int px = Accessibility.TextSize(11, level);
+        float W(string t) => (float)(Accessibility.ApproxWidth(t, px, false) * 1.15);
         string allyName = shorts.OrderByDescending(n => W(n)).First();
         string foeName = shorts.Select(n => "Hollow " + n).Append("Hollow Morwenna").OrderByDescending(n => W(n)).First();
         string bossName = shorts.Select(n => "Warlord " + n).OrderByDescending(n => W(n)).First();   // Battle.FromEnemy
         float allyW = W(allyName) + 1, foeW = W(foeName) + 1, bossW = W(bossName) + 1;
-        double maxLift = 0; int bad = 0, shapes = 0, tapped = 0; string first = null; bool sawPortrait3 = false;
         foreach (var s in DisplayShapes.Matrix)
         {
-            shapes++;
+            if (level == Accessibility.DefaultTextSize) shapes++;
             // only = -1: Show names on (every unit named, the camera keeps its name room); only = k: Show names off and unit k
             // tapped (its name shows for a moment, the camera as without names).
             foreach (var (c, only) in Cases.SelectMany(c => Enumerable.Range(-1, c.allies.Length + c.foes.Length + 1).Select(k => (c, k))))
@@ -205,7 +218,15 @@ static class BattleLineTests
                 for (int i = 0; i < L.Figs.Count; i++)
                 {
                     var f = L.Figs[i]; bool plate = f.Boss && !f.Ally && s.Landscape;
-                    if (plate || f.NameW < 0) { names.Add(new PlateBox(0, -999, 0, 0)); if (!f.Ally) { var b0 = L.Bars[i]; float bo = plate ? UnitBar.BossPlateH : 0; intents.Add((i, new PlateBox(b0.X + b0.W - UnitBar.IconS - 2, b0.Y + bo, UnitBar.IconS + 2, UnitBar.IconS + 2))); } continue; }
+                    if (!plate && f.NameW >= 0 && !f.Named)
+                    {
+                        string key = $"{Accessibility.TextSizeNames[level]} {s.Name}";
+                        fallbacks[key] = fallbacks.TryGetValue(key, out var n0) ? n0 + 1 : 1;
+                        if (level == Accessibility.TextFactors.Length - 1 && s.Name == "tablet-4x3-port") xlTabletPortFallback++;
+                        if (level == Accessibility.DefaultTextSize && !s.Landscape && c.foes.Length == 3) defaultPortrait3Fallback++;
+                    }
+                    if (f.Named) namedSeen++;
+                    if (plate || f.NameW < 0 || !f.Named) { names.Add(new PlateBox(0, -999, 0, 0)); if (!f.Ally) { var b0 = L.Bars[i]; float bo = plate ? UnitBar.BossPlateH : 0; intents.Add((i, new PlateBox(b0.X + b0.W - UnitBar.IconS - 2, b0.Y + bo, UnitBar.IconS + 2, UnitBar.IconS + 2))); } continue; }
                     float barW = UnitBar.Width(f.Boss, false, !s.Landscape);
                     var (nl, bar) = UnitBar.Split(L.Bars[i], barW);
                     names.Add(nl);
@@ -228,14 +249,19 @@ static class BattleLineTests
                     for (int j = 0; j < L.Bodies.Count; j++)
                         if (i != j && names[i].Overlaps(UnitBar.Grow(L.Bodies[j], UnitBar.BodyGap))) errs.Add($"unit {i}'s name on unit {j}'s body");
                 }
-                if (errs.Count > 0) { bad++; first ??= $"{s.Name} {c.name}{(only >= 0 ? " unit " + only + " tapped" : "")}: {errs[0]}"; if (Environment.GetEnvironmentVariable("SB_LINE_DEBUG") == "2") { Console.WriteLine($"  {s.Name} {c.name}: {errs[0]}"); if (s.Name == Environment.GetEnvironmentVariable("SB_LINE_SHAPE")) Dump(L); } if (bad == 1 && Environment.GetEnvironmentVariable("SB_LINE_DEBUG") == "1") Dump(L); }
+                if (errs.Count > 0) { bad++; first ??= $"{Accessibility.TextSizeNames[level]} {s.Name} {c.name}{(only >= 0 ? " unit " + only + " tapped" : "")}: {errs[0]}"; if (Environment.GetEnvironmentVariable("SB_LINE_DEBUG") == "2") { Console.WriteLine($"  {s.Name} {c.name}: {errs[0]}"); if (s.Name == Environment.GetEnvironmentVariable("SB_LINE_SHAPE")) Dump(L); } if (bad == 1 && Environment.GetEnvironmentVariable("SB_LINE_DEBUG") == "1") Dump(L); }
             }
         }
-        check(bad == 0 && sawPortrait3 && shapes == DisplayShapes.Matrix.Length && tapped > 0,
-              $"battle names above the bar (pills (b), L368): at all {shapes} display shapes, every fight (portrait with three foes too), with Show names on and with one unit tapped ({tapped} layouts), \"{bossName}\", \"{foeName}\" and \"{allyName}\" sit whole on their own line over a normal-size bar, clear of every other unit's name, bar, intent icon and body, above its own head (largest lift {maxLift:0}; text size {px}) ({bad} bad){(first != null ? "; first: " + first : "")}");
+        }
+        if (Environment.GetEnvironmentVariable("SB_LINE_DEBUG") == "3") foreach (var kv in fallbacks) Console.WriteLine($"  fallback {kv.Key}: {kv.Value}");
+        check(bad == 0 && namedSeen > 0 && sawPortrait3 && shapes == DisplayShapes.Matrix.Length && tapped > 0,
+              $"battle names above the bar (pills (b), L368): at all {shapes} display shapes, Default/Large/Extra large text, every fight (portrait with three foes too), with Show names on and with one unit tapped ({tapped} layouts), the longest names sit whole on their own line over a normal-size bar, clear of every other unit's name, bar, intent icon and body, above its own head (largest lift {maxLift:0}), or fall back to main's in-pill name for that unit; no layout has a bar on a body or a bar ({bad} bad; fallbacks: {(fallbacks.Count == 0 ? "none" : string.Join(", ", fallbacks.Select(kv => kv.Key + " " + kv.Value)))}){(first != null ? "; first: " + first : "")}");
+        check(xlTabletPortFallback > 0 && defaultPortrait3Fallback == 0 && fallbacks.Keys.All(k => k == "Extra large tablet-4x3-port"),
+              $"battle names: the fallback to main's in-pill name is taken at Extra large text on the 4:3 tablet in portrait ({xlTabletPortFallback} units) and nowhere else (L368)");
         var src = Src("unity/Assets/Sigilbound/Client/BattleController.Bars.cs");
-        check(src.Contains("UnitBar.Above(hx, hy, boss, u.Titan, plate, s, !Ui.Landscape, named ?") && src.Contains("UnitBar.Split(") && !src.Contains("u.Ally ? u.Template.ShortName : u.Name, 11, Palette.Text, FontStyle.Bold, TextAnchor.MiddleLeft"),
-              "battle names: the client sizes each named bar box by the name and draws the name on the line above the bar, never in the icon row (L368)");
+        check(src.Contains("UnitBar.Above(hx, hy, boss, u.Titan, plate, s, !Ui.Landscape, Mathf.Min(NameW(u),") && src.Contains("UnitBar.Split(") && src.Contains("UnitBar.PlaceNamed(_bars, _plainBars, _named,")
+              && src.Contains("else if (Access.ShowNames || NameShown(u))   // no clear spot") && src.IndexOf("else if (named) { }") >= 0 && src.IndexOf("else if (named) { }") < src.IndexOf("u.Ally ? u.Template.ShortName : u.Name, 11, Palette.Text, FontStyle.Bold, TextAnchor.MiddleLeft"),
+              "battle names: the client sizes each named bar box by the name and draws it on the line above the bar; a unit PlaceNamed takes the line from draws main's in-pill name (L368)");
     }
 
     static void Dump(Laid L)
@@ -465,7 +491,7 @@ static class BattleLineTests
                vfx = Src("unity/Assets/Sigilbound/Client/Vfx.cs"), shots = Src("unity/Assets/Sigilbound/Client/ShotsMode.cs"),
                smoke = Src("tools/unity-smoke-check.sh"), wf = Src(".github/workflows/sigilbound-unity.yml"), cv = Src("unity/Assets/Sigilbound/Client/CharacterView.cs");
         if (bc.Length == 0) { check(true, "battle layout sources: not in this checkout (skipped)"); return; }
-        check(bars.Contains("BattleLine.Slots(") && bars.Contains("BattleLine.View(") && bars.Contains("BattleLine.TitanView(") && bars.Contains("UnitBar.Resolve(") && bars.Contains("LayoutRules."),
+        check(bars.Contains("BattleLine.Slots(") && bars.Contains("BattleLine.View(") && bars.Contains("BattleLine.TitanView(") && bars.Contains("UnitBar.PlaceNamed(") && bars.Contains("LayoutRules."),
               "client: the battle places units, the camera and the bars from Core BattleLine / UnitBar and measures LayoutRules");
         check(bars.Contains("if (!IsTitan) Grow(ScreenBox(cam, feet + depth * near") && bars.Contains("BattleLine.FootDepth") && !bars.Contains("if (IsTitan && u.Ally && v.Model != null"),
               "client: the edge check (atEdge) uses every unit's real renderer bounds across and in depth, and the turn ring's footprint in landscape (stage 15 QA S3-1)");

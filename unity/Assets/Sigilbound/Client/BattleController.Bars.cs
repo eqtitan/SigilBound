@@ -148,7 +148,7 @@ namespace Sigilbound.Client
         public bool LayoutSettled { get; private set; }     // every model loaded and standing at its spot
         public static bool MeasureEveryFrame;               // the battle layout tour: renderer bounds on every repaint
         readonly List<(Unit u, CharacterView v)> _barUnits = new List<(Unit, CharacterView)>();
-        readonly List<PlateBox> _bodies = new List<PlateBox>(), _bars = new List<PlateBox>();
+        readonly List<PlateBox> _bodies = new List<PlateBox>(), _bars = new List<PlateBox>(), _plainBars = new List<PlateBox>();
         readonly List<bool> _bigBar = new List<bool>(), _named = new List<bool>();
         readonly List<float> _headY = new List<float>();
         readonly Dictionary<CharacterView, Renderer[]> _rends = new Dictionary<CharacterView, Renderer[]>();
@@ -225,7 +225,7 @@ namespace Sigilbound.Client
         // Lays out, measures and draws one bar per living unit. hudBottom: the slim HUD's bottom (bars stay under it).
         void UnitBars(Camera cam, bool manual, List<Unit> targets, float hudBottom)
         {
-            _barUnits.Clear(); _bodies.Clear(); _bars.Clear(); _bigBar.Clear(); _headY.Clear(); _named.Clear();
+            _barUnits.Clear(); _bodies.Clear(); _bars.Clear(); _bigBar.Clear(); _headY.Clear(); _named.Clear(); _plainBars.Clear();
             _barBlocks ??= BarBlocks;
             float s = Ui.Scale;
             float minX = Mathf.Max(0, Ui.Safe.x) + 4, maxX = Mathf.Min(Ui.W, Ui.Safe.xMax) - 4;
@@ -253,9 +253,12 @@ namespace Sigilbound.Client
                 // A landscape boss already shows its name on the crown plate.
                 bool plate = boss && Ui.Landscape, named = !plate && (Access.ShowNames || NameShown(u));
                 _named.Add(named);
-                _bars.Add(UnitBar.Above(hx, hy, boss, u.Titan, plate, s, !Ui.Landscape, named ? Mathf.Min(NameW(u), maxX - minX - 2 * UnitBar.NamePad) : -1f));
+                var plain = UnitBar.Above(hx, hy, boss, u.Titan, plate, s, !Ui.Landscape);
+                _plainBars.Add(plain);
+                _bars.Add(named ? UnitBar.Above(hx, hy, boss, u.Titan, plate, s, !Ui.Landscape, Mathf.Min(NameW(u), maxX - minX - 2 * UnitBar.NamePad)) : plain);
             }
-            UnitBar.Resolve(_bars, _bodies, _barBlocks, _bigBar, hudBottom, minX, maxX, _named.Contains(true));
+            // A name with no clear spot above its bar falls back, for that unit, to main's name inside the pill (UnitBar.PlaceNamed).
+            UnitBar.PlaceNamed(_bars, _plainBars, _named, _bodies, _barBlocks, _bigBar, hudBottom, minX, maxX);
             if (Event.current.type == EventType.Repaint) Measure(cam, side, hudBottom);
             for (int i = 0; i < _barUnits.Count; i++)
                 DrawBar(_barUnits[i].u, _barUnits[i].v, Ui.ToRect(_bars[i]), _named[i], manual, manual && targets.Contains(_barUnits[i].u), cam);
@@ -458,6 +461,8 @@ namespace Sigilbound.Client
                 Ui.Text(tr, m > 0 ? "▲ WEAK" : "▼ RESIST", 10, m > 0 ? Palette.Hex("#bfe8c8") : Palette.Hex("#ffc0b0"), FontStyle.Bold, TextAnchor.MiddleCenter);
             }
             else if (named) { }   // the name has the line above; the icon row stays as it was with the name shown
+            else if (Access.ShowNames || NameShown(u))   // no clear spot for the line above (UnitBar.PlaceNamed): main's name in the pill
+                Ui.Text(new Rect(iconsX, iy - 2, Mathf.Max(20, rightEnd - iconsX), iS + 4), u.Ally ? u.Template.ShortName : u.Name, 11, Palette.Text, FontStyle.Bold, TextAnchor.MiddleLeft);
             else if (u.Effects.Count > 0 && !(u.Effects.Count == 1 && u.Effects[0].Type == FxType.Form))
             {
                 // One icon per kind of effect (buffs first), up to StatusIcons.BarMax; the same buff stacked shows its count as a

@@ -41,8 +41,8 @@ namespace Sigilbound.Core
         // taller and up to a name wide, and dense rows (5 foes on a 4:3 tablet) need a second tier of boxes under the HUD.
         // Tuned offline: the least that kept every named box clear at the Large text size was 0.4 m landscape and 1.2 m portrait
         // (0.8 at Default; 5 foes on a 4:3 tablet in portrait is the tight case). Tests~ BattleLineTests "names above" checks these
-        // values at every matrix shape and fight. Extra large text still fails that tablet case offline (names drawn at most
-        // NameH + 3 tall shrink back toward 13 px there, L368).
+        // values at every matrix shape and fight. At Extra large text that tablet case has no clear spot for some names: those
+        // units fall back to main's in-pill name (PlaceNamed, L368).
         public const double NameRoomLand = 0.5, NameRoomPort = 1.2;
         public const double HeroH = 2.0;        // the nominal height the camera fits (the real head is under it)
 
@@ -316,6 +316,37 @@ namespace Sigilbound.Core
         {
             float bw = Math.Min(barW, box.W);
             return (new PlateBox(box.X, box.Y, box.W, NameH), new PlateBox(box.X + (box.W - bw) / 2, box.Y + NameH, bw, box.H - NameH));
+        }
+
+        // Places bars whose first-choice boxes carry a name line (named[i]) and falls back, unit by unit, to main's box (plain[i]:
+        // the name inside the pill, cut) for any named box that ends on a body or within Gap of another bar after Resolve, then
+        // places again; repeats until every named box left is clear (lead's rule: no known overlap ships, L368). named is
+        // updated in place: false = that unit draws main's in-pill name.
+        public static (int onBody, int onBar) PlaceNamed(List<PlateBox> bars, IList<PlateBox> plain, IList<bool> named, IList<PlateBox> bodies,
+                                                         Func<int, int, bool> blocks, IList<bool> big, float hudBottom, float minX, float maxX)
+        {
+            var firstChoice = new List<PlateBox>(bars);
+            for (int round = 0; ; round++)
+            {
+                var trial = new List<PlateBox>(firstChoice);
+                bool any = false; for (int i = 0; i < named.Count; i++) any |= named[i];
+                var r = Resolve(trial, bodies, blocks, big, hudBottom, minX, maxX, any);
+                var fail = new List<int>();
+                for (int i = 0; i < trial.Count && any; i++)
+                {
+                    if (!named[i]) continue;
+                    bool bad = false;
+                    for (int j = 0; j < bodies.Count && !bad; j++) bad = j != i && blocks(i, j) && trial[i].Overlaps(Grow(bodies[j], BodyGap));
+                    for (int j = 0; j < trial.Count && !bad; j++) bad = j != i && Grow(trial[i], (big != null && ((i < big.Count && big[i]) || (j < big.Count && big[j])) ? BossGap : Gap) - 0.01f).Overlaps(trial[j]);   // as Resolve keeps
+                    if (bad) fail.Add(i);
+                }
+                if (fail.Count == 0 || round >= named.Count)
+                {
+                    for (int i = 0; i < bars.Count; i++) bars[i] = trial[i];
+                    return r;
+                }
+                foreach (int i in fail) { named[i] = false; firstChoice[i] = plain[i]; }
+            }
         }
 
         public static PlateBox Grow(PlateBox b, float g) => new PlateBox(b.X - g, b.Y - g, b.W + 2 * g, b.H + 2 * g);
