@@ -259,6 +259,7 @@ static class Program
         PhoneCheckTests.Run(Check);
         PerfPolicyTests.Run(Check);
         PerfBudgetTests.Run(Check);
+        MapCostTests.Run(Check);
         BrainTests.Run(Check);
         LoreTests.Run(Check);
         BattleVisualsTests.Run(Check);

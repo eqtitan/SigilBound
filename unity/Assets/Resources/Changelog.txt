@@ -5,6 +5,9 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-15 | A smoother campaign map
+fix: The campaign map opens faster and no longer lags: it works out where the chapter names go once, not every frame.
+
 ## 2026-12-15 | Text that fits
 fix: Longer text is no longer cut short: the login countdown, quest rewards and the Skill Tomes line.
 fix: The Rank Up "Next" choice and the Titan's card fit too.

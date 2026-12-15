@@ -701,6 +701,7 @@ namespace Sigilbound.Client
             // the same list (access-l10n, run 47503687463: 10-matrix-campaign-ch10 a copy of 09).
             _act = 1; Go(ScreenId.Campaign); _chapterOpen = 99; _scroll = Vector2.zero; yield return new WaitForSecondsRealtime(0.4f);
             yield return Snap("campaign-act1");
+            yield return MapCost("campaign-act1");
             _chapterOpen = 9; _scrollToOpen = true; yield return new WaitForSecondsRealtime(0.4f);
             yield return Snap("campaign-ch10");
             // The Act II map too, every chapter closed (owner GO on the map's true shape needs both acts at every shape): it opens
@@ -709,6 +710,7 @@ namespace Sigilbound.Client
             PlayerPrefs.SetInt("sb.act2Intro", 1); _act = 2; _chapterOpen = 99; _scroll = Vector2.zero; _scrollToOpen = false;
             yield return new WaitForSecondsRealtime(0.4f);
             yield return Snap("campaign-act2");
+            yield return MapCost("campaign-act2");
             G.S.cleared = keepCleared;
             _chapterOpen = -1; _act = 0; _scroll = Vector2.zero; _scrollToOpen = false;
             yield return OrchardScreens(n => Snap(n));
@@ -2600,6 +2602,22 @@ namespace Sigilbound.Client
         }
 
         // Logs a budget line (SBBUDGET, SBLIFE, SBFRAMECOST) and an "SBOVER <why>" line for every PerfBudgets limit it breaks.
+        // The campaign map's CPU cost (L370): labels laid out afresh once after clearing the cache (open; code already warm), then the median of 30 passes that reuse them.
+        // Landscape only (portrait draws the stage list). PerfBudgets turns a slow open or pass into SBOVER, which fails the job.
+        IEnumerator MapCost(string shot)
+        {
+            if (!Ui.Landscape) yield break;
+            _mapLabels.Clear(); MapOpenMs = -1; MapPassMs = -1;
+            int seen = MapPasses; var pass = new System.Collections.Generic.List<float>();
+            for (int f = 0; f < 90 && pass.Count < 30; f++)
+            {
+                yield return null;
+                if (MapPasses != seen) { seen = MapPasses; if (MapPassMs >= 0) pass.Add(MapPassMs); MapPassMs = -1; }
+            }
+            pass.Sort();
+            BudgetLog(PerfBudgets.MapCostLine(shot, Quality.I != null ? Quality.I.TierName : "?", MapOpenMs, pass.Count > 0 ? pass[pass.Count / 2] : -1, pass.Count));
+        }
+
         void BudgetLog(string line)
         {
             ShotLog(line);

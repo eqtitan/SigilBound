@@ -55,12 +55,29 @@ namespace Sigilbound.Client
             });
         }
 
+        // The map's labels, laid out once per set of inputs (Core MapLayout.LabelCache, L370): laying them out on every IMGUI pass
+        // cost 14-28 ms a pass on a desktop CPU and made the map lag on phones (builds 1800-1873).
+        readonly MapLayout.LabelCache _mapLabels = new MapLayout.LabelCache();
+        // The map's CPU time in its Layout pass (no drawing happens there), for the tour's SBMAPCOST line: the last pass that
+        // laid the labels out (open) and the last one that reused them (pass).
+        internal static float MapOpenMs = -1, MapPassMs = -1;
+        internal static int MapPasses;
+
         void DrawWorldMap(Rect area)
         {
             // Ui.Cover is a static: whatever happens while the map draws, the next screen must not inherit it
             // (code review L2: an exception left every button under the old stage list dead).
+            bool timed = Event.current.type == EventType.Layout;
+            long t0 = timed ? System.Diagnostics.Stopwatch.GetTimestamp() : 0;
+            int misses = _mapLabels.Misses;
             try { DrawWorldMapInner(area); }
             finally { Ui.Cover = null; Ui.OnTop = false; }
+            if (timed)
+            {
+                float ms = (float)((System.Diagnostics.Stopwatch.GetTimestamp() - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency);
+                if (_mapLabels.Misses != misses) MapOpenMs = ms; else MapPassMs = ms;
+                MapPasses++;
+            }
         }
 
         void DrawWorldMapInner(Rect area)
@@ -146,8 +163,7 @@ namespace Sigilbound.Client
             // Labels keep off the banner (to 2 under its ribbon) and the counter, inside the painting's gilt frame.
             var keepOut = MapLayout.CampaignKeepOut(lay, orchardCard);
             var bounds = paint != null ? lay.LabelBounds : Ui.ToBox(map);
-            var labels = MapLayout.Labels(centres, s, widths, keepOut, bounds, outward: switchRow, widths2: widths2);
-            if (switchRow) MapLayout.Settle(labels, centres, s, keepOut, bounds);
+            var labels = _mapLabels.Get(centres, s, widths, keepOut, bounds, switchRow, widths2, settle: switchRow);   // read-only
             for (int k = 0; k < cn; k++)
             {
                 int c = c0 + k;

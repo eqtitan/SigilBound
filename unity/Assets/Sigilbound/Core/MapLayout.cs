@@ -65,6 +65,12 @@ namespace Sigilbound.Core
         public static Placed[] Labels(IList<(float x, float y)> centres, float medal, IList<float> widths, IList<Box> keepOut, Box bounds, bool outward = false, IList<float> widths2 = null)
         {
             int n = centres.Count;
+            // Arrays once (identical values): the search below runs hundreds of thousands of checks, and interface calls and boxed
+            // enumerators on IList cost several times the arithmetic under Mono (the player), L370.
+            var cs = new (float x, float y)[n]; for (int i = 0; i < n; i++) cs[i] = centres[i];
+            var ws = new float[widths.Count]; for (int i = 0; i < ws.Length; i++) ws[i] = widths[i];
+            float[] ws2 = null; if (widths2 != null) { ws2 = new float[widths2.Count]; for (int i = 0; i < ws2.Length; i++) ws2[i] = widths2[i]; }
+            Box[] ko = null; if (keepOut != null) { ko = new Box[keepOut.Count]; for (int i = 0; i < ko.Length; i++) ko[i] = keepOut[i]; }
             var order = new List<int>(n);
             for (int i = 0; i < n; i++) order.Add(i);
             var medals = new Box[n];
@@ -72,10 +78,11 @@ namespace Sigilbound.Core
             Placed[] best = null; int bestStuck = int.MaxValue; double bestWorst = double.MinValue;
             var orders = new List<List<int>> { order };
             var rev = new List<int>(order); rev.Reverse(); orders.Add(rev);
+            var memo = new Memo();
             for (int attempt = 0; attempt < orders.Count && attempt < 12; attempt++)
             {
-                var res = Place(centres, medal, widths, widths2, keepOut, bounds, orders[attempt], outward);
-                Repair(res, centres, medals, widths, widths2, keepOut, bounds, outward);   // each try repaired, then judged
+                var res = Place(cs, medal, ws, ws2, ko, bounds, orders[attempt], outward, memo);
+                Repair(res, cs, medals, ws, ws2, ko, bounds, outward, memo);   // each try repaired, then judged
                 int stuck = 0; double worst = double.MaxValue;
                 for (int i = 0; i < n; i++) { if (!res[i].Clear || !ReadsAmong(res[i].Label, i, medals, res, outward)) stuck++; worst = Math.Min(worst, Own(Words(res[i].Label, outward), i, medals)); }
                 if (stuck < bestStuck || (stuck == bestStuck && worst > bestWorst)) { bestStuck = stuck; bestWorst = worst; best = res; }
@@ -92,7 +99,7 @@ namespace Sigilbound.Core
 
         // Last: a name that still doesn't read as its own medallion's (Reads) takes the nearest clear spot where it does, on one
         // line or two, searched on a 2-unit grid over the map. The candidate rows above can miss a spot by a unit.
-        static void Repair(Placed[] res, IList<(float x, float y)> centres, Box[] medals, IList<float> widths, IList<float> widths2, IList<Box> keepOut, Box bounds, bool outward)
+        static void Repair(Placed[] res, (float x, float y)[] centres, Box[] medals, float[] widths, float[] widths2, Box[] keepOut, Box bounds, bool outward, Memo memo)
         {
             for (int i = 0; i < res.Length; i++)
             {
@@ -112,9 +119,28 @@ namespace Sigilbound.Core
                 }
             }
             double Dist(int a, int b) => Math.Abs(centres[a].x - centres[b].x) + Math.Abs(centres[a].y - centres[b].y);
+            // The nearest spot (Manhattan distance d from its medallion's centre, up to 160) on the 2-unit grid that is clear and reads
+            // as its own, one line before two, ties to the first in grid order: what scanning the grid with "d < best so far" finds.
             bool Move(int i, int avoid = -1)   // avoid: a name it may not stack with
             {
-                Box best = default; double bestD = double.MaxValue; bool two = false;
+                if (!memo.Grid.TryGetValue(i, out var grid)) memo.Grid[i] = grid = Grid(i);
+                Box best = default; double bestD = double.MaxValue; bool two = false; int found = -1;
+                foreach (var (c, d, tl) in grid)
+                {
+                    if (found >= 0 && (int)d > found) break;   // later spots are farther
+                    if (d >= bestD) continue;
+                    if (LabelHit(c, i) || (avoid >= 0 && Stacked(c, res[avoid].Label)) || !NotStacked(c, i, medals, res, outward)) continue;
+                    best = c; bestD = d; two = tl; found = (int)d;
+                }
+                if (found < 0) return false;
+                res[i] = new Placed { Label = best, Clear = true, TwoLines = two };
+                return true;
+            }
+            // Label i's grid spots that no try can make valid or invalid: clear of every medallion, pip bar and obstacle, and reading
+            // as its own (Reads); in order of whole distance (floor d), grid order (one line, then two; rows, then columns) inside each.
+            (Box c, double d, bool tl)[] Grid(int i)
+            {
+                var cand = new List<(Box c, double d, bool tl)>();
                 foreach (bool tl in new[] { false, true })
                 {
                     if (tl && (widths2 == null || widths2[i] <= 0)) continue;
@@ -124,20 +150,26 @@ namespace Sigilbound.Core
                         {
                             var c = new Box(x, y, w, h);
                             double d = Math.Abs(c.CenterX - centres[i].x) + Math.Abs(c.CenterY - centres[i].y);
-                            if (d >= bestD || d > 160) continue;
-                            if (!ReadsAmong(c, i, medals, res, outward) || Hits(c, i) || (avoid >= 0 && Stacked(c, res[avoid].Label))) continue;
-                            best = c; bestD = d; two = tl;
+                            if (d > 160 || FixedHit(c) || !Reads(Words(c, outward), i, medals)) continue;
+                            cand.Add((c, d, tl));
                         }
                 }
-                if (bestD == double.MaxValue) return false;
-                res[i] = new Placed { Label = best, Clear = true, TwoLines = two };
-                return true;
+                var start = new int[162];
+                foreach (var k in cand) start[(int)k.d + 1]++;
+                for (int b = 1; b < start.Length; b++) start[b] += start[b - 1];
+                var outp = new (Box c, double d, bool tl)[cand.Count];
+                foreach (var k in cand) outp[start[(int)k.d]++] = k;   // stable: grid order kept inside each bucket
+                return outp;
             }
-            bool Hits(Box c, int i)
+            bool FixedHit(Box c)
             {
                 foreach (var m in medals) if (Area(c, m) > 0 || Area(c, PipBox(m.CenterX, m.Y + m.W / 2, m.W)) > 0) return true;
-                for (int j = 0; j < res.Length; j++) if (j != i && Area(Grow(c, LabelSpace), res[j].Label) > 0) return true;
                 if (keepOut != null) foreach (var k in keepOut) if (Area(c, k) > 0) return true;
+                return false;
+            }
+            bool LabelHit(Box c, int i)
+            {
+                for (int j = 0; j < res.Length; j++) if (j != i && Area(Grow(c, LabelSpace), res[j].Label) > 0) return true;
                 return false;
             }
         }
@@ -177,6 +209,49 @@ namespace Sigilbound.Core
             }
         }
 
+        // The campaign map's labels, laid out once per set of inputs. Labels (+ Settle) is pure, but one call costs 14-28 ms on a
+        // desktop CPU for Act I on phone shapes (230 on the tablet), several times that on a phone, and allocates 1.7-4.4 MB;
+        // IMGUI draws the map at least twice a frame (Layout, Repaint, every input event), so laying out on every pass made the
+        // map lag from build 1800 (#231) on (L370). The key is every input, compared bit for bit, so a hit returns exactly what a
+        // fresh call would. The returned array is shared: read it, don't change it.
+        public sealed class LabelCache
+        {
+            float[] _key = new float[0], _scratch = new float[128];
+            int _keyN = -1, _n;
+            Placed[] _val;
+            public int Misses { get; private set; }
+            public int Hits { get; private set; }
+            public void Clear() { _keyN = -1; _val = null; }
+
+            public Placed[] Get(IList<(float x, float y)> centres, float medal, IList<float> widths, IList<Box> keepOut, Box bounds, bool outward, IList<float> widths2, bool settle)
+            {
+                _n = 0;
+                Put(centres.Count); Put(medal); Put(bounds.X); Put(bounds.Y); Put(bounds.W); Put(bounds.H); Put(outward ? 1 : 0); Put(settle ? 1 : 0);
+                for (int i = 0; i < centres.Count; i++) { Put(centres[i].x); Put(centres[i].y); }
+                Put(widths.Count); for (int i = 0; i < widths.Count; i++) Put(widths[i]);
+                Put(widths2 == null ? -1 : widths2.Count); if (widths2 != null) for (int i = 0; i < widths2.Count; i++) Put(widths2[i]);
+                Put(keepOut == null ? -1 : keepOut.Count);
+                if (keepOut != null) for (int i = 0; i < keepOut.Count; i++) { var k = keepOut[i]; Put(k.X); Put(k.Y); Put(k.W); Put(k.H); }
+                if (_val != null && _n == _keyN && Same()) { Hits++; return _val; }
+                Misses++;
+                var res = Labels(centres, medal, widths, keepOut, bounds, outward, widths2);
+                if (settle) Settle(res, centres, medal, keepOut, bounds);
+                if (_key.Length < _n) _key = new float[_scratch.Length];
+                Array.Copy(_scratch, _key, _n); _keyN = _n; _val = res;
+                return res;
+            }
+            void Put(float v)
+            {
+                if (_n == _scratch.Length) Array.Resize(ref _scratch, _scratch.Length * 2);
+                _scratch[_n++] = v;
+            }
+            bool Same()
+            {
+                for (int i = 0; i < _n; i++) if (BitConverter.SingleToInt32Bits(_scratch[i]) != BitConverter.SingleToInt32Bits(_key[i])) return false;
+                return true;
+            }
+        }
+
         // Each label takes the clear spot that reads most clearly as its own medallion's name: nearest its medallion and
         // furthest from every other one (Own). The first clear spot in a fixed order hung "The Glass Wastes" level with
         // medallion 8 and "Saltmarsh Reaches" over medallion 2 once the map was drawn at its painted shape.
@@ -191,9 +266,21 @@ namespace Sigilbound.Core
             return best < 0 ? (name, null) : (name.Substring(0, best), name.Substring(best + 1));
         }
 
-        static Placed[] Place(IList<(float x, float y)> centres, float medal, IList<float> widths, IList<float> widths2, IList<Box> keepOut, Box bounds, List<int> order, bool outward)
+        // What a label's candidate spots cost and score depends only on the label, the medallions, the obstacles and the bounds,
+        // which one Labels call never changes; only the labels placed before it change between tries. So each label's candidates
+        // (with their medallion and obstacle overlaps and their score) and each label's Repair grid (spots clear of medallions
+        // and obstacles that read as its own, nearest first) are worked out once per call and reused by every try (L370).
+        // The sums are added in the same order as before, so every comparison, and every label, is what it was.
+        sealed class PCand { public Box C; public double HitM; public double[] Ko; public double Score; }
+        sealed class Memo
         {
-            int n = centres.Count;
+            public readonly Dictionary<int, (Box first, PCand[] cands)> Place = new Dictionary<int, (Box, PCand[])>();
+            public readonly Dictionary<int, (Box c, double d, bool tl)[]> Grid = new Dictionary<int, (Box, double, bool)[]>();
+        }
+
+        static Placed[] Place((float x, float y)[] centres, float medal, float[] widths, float[] widths2, Box[] keepOut, Box bounds, List<int> order, bool outward, Memo memo)
+        {
+            int n = centres.Length;
             var medals = new Box[n];
             for (int i = 0; i < n; i++) medals[i] = MedalBox(centres[i].x, centres[i].y, medal);
             var res = new Placed[n];
@@ -202,16 +289,35 @@ namespace Sigilbound.Core
             {
                 var (cx, cy) = centres[i];
                 var m = medals[i];
-                var one = Best(i, Math.Min(widths[i], bounds.W - 8), LabelH);
+                var one = Best(i, Math.Min(widths[i], bounds.W - 8), LabelH, false);
                 if (widths2 != null && widths2[i] > 0 && (!one.clear || one.score < TwoLineBelow))
                 {
-                    var two = Best(i, Math.Min(widths2[i], bounds.W - 8), TwoLineH);
+                    var two = Best(i, Math.Min(widths2[i], bounds.W - 8), TwoLineH, true);
                     if (two.clear && (!one.clear || two.score > one.score + 2)) { placed.Add(two.box); res[i] = new Placed { Label = two.box, Clear = true, TwoLines = true }; continue; }
                 }
                 placed.Add(one.box);
                 res[i] = new Placed { Label = one.box, Clear = one.clear };
 
-                (Box box, bool clear, double score) Best(int i0, float w, float h)
+                (Box box, bool clear, double score) Best(int i0, float w, float h, bool tl)
+                {
+                    if (!memo.Place.TryGetValue(i0 * 2 + (tl ? 1 : 0), out var pc)) memo.Place[i0 * 2 + (tl ? 1 : 0)] = pc = Cands(i0, w, h);
+                    Box best = pc.first; double bestHit = double.MaxValue, bestScore = double.MinValue; bool clear = false;
+                    foreach (var k in pc.cands)
+                    {
+                        var c = k.C;
+                        double hit = k.HitM;
+                        foreach (var o in placed) hit += Area(Grow(c, LabelSpace), o);   // pills a few units apart, never one bar
+                        if (k.Ko != null) foreach (var a in k.Ko) hit += a;
+                        if (hit <= 0)
+                        {
+                            double sc = k.Score;
+                            if (!clear || sc > bestScore + 1e-6) { best = c; bestScore = sc; clear = true; }
+                        }
+                        else if (!clear && hit < bestHit) { bestHit = hit; best = c; }
+                    }
+                    return (best, clear, bestScore);
+                }
+                (Box first, PCand[] cands) Cands(int i0, float w, float h)
                 {
                     var cands = new List<Box>();
                     // Under the pips and over the medallion, slid sideways as far as the words still cover the medallion's centre;
@@ -225,25 +331,21 @@ namespace Sigilbound.Core
                         bool leftFirst = outward && cx < bounds.CenterX;
                         cands.Add(leftFirst ? l : r); cands.Add(leftFirst ? r : l);
                     }
-                    Box best = cands[0]; double bestHit = double.MaxValue, bestScore = double.MinValue; bool clear = false;
-                    foreach (var c0 in cands)
+                    var outp = new PCand[cands.Count];
+                    for (int q = 0; q < cands.Count; q++)
                     {
-                        var c = Inside(c0, bounds);
+                        var c = Inside(cands[q], bounds);
                         double hit = 0;
                         for (int j = 0; j < n; j++) hit += Area(c, medals[j]) + Area(c, PipBox(centres[j].x, centres[j].y, medal));
-                        foreach (var o in placed) hit += Area(Grow(c, LabelSpace), o);   // pills a few units apart, never one bar
-                        if (keepOut != null) foreach (var o in keepOut) hit += Area(c, o);
-                        if (hit <= 0)
-                        {
-                            float inset = (outward ? LabelPadShort : LabelPad) / 2;   // judged by the words, not the pill round them
-                            double sc = Own(new Box(c.X + inset, c.Y, c.W - 2 * inset, c.H), i0, medals) - 0.02 * Math.Abs(c.CenterX - cx);
-                            if (Reads(new Box(c.X + inset, c.Y, c.W - 2 * inset, c.H), i0, medals)) sc += 100;   // the test's own rules first
-                            if (c.Y >= m.YMax) sc += UnderBias;   // names under their medallions where that reads as well: one rule, not a mix
-                            if (!clear || sc > bestScore + 1e-6) { best = c; bestScore = sc; clear = true; }
-                        }
-                        else if (!clear && hit < bestHit) { bestHit = hit; best = c; }
+                        double[] ko = null;
+                        if (keepOut != null) { ko = new double[keepOut.Length]; for (int k = 0; k < ko.Length; k++) ko[k] = Area(c, keepOut[k]); }
+                        float inset = (outward ? LabelPadShort : LabelPad) / 2;   // judged by the words, not the pill round them
+                        double sc = Own(new Box(c.X + inset, c.Y, c.W - 2 * inset, c.H), i0, medals) - 0.02 * Math.Abs(c.CenterX - cx);
+                        if (Reads(new Box(c.X + inset, c.Y, c.W - 2 * inset, c.H), i0, medals)) sc += 100;   // the test's own rules first
+                        if (c.Y >= m.YMax) sc += UnderBias;   // names under their medallions where that reads as well: one rule, not a mix
+                        outp[q] = new PCand { C = c, HitM = hit, Ko = ko, Score = sc };
                     }
-                    return (best, clear, bestScore);
+                    return (cands[0], outp);
                 }
             }
             return res;
@@ -251,10 +353,10 @@ namespace Sigilbound.Core
 
         // Edges alone missed a wide name slid along under its medallion until its middle sat over a neighbour ("Saltmarsh
         // Reaches" over 6, run 48927962900): readers pair a name with the medallion its middle is nearest, so that counts too.
-        public static double Own(Box c, int i, IList<Box> medals)
+        public static double Own(Box c, int i, Box[] medals)
         {
             double own = Gap(c, medals[i]), other = 40, ownC = Centre(c, medals[i]), otherC = 120;
-            for (int j = 0; j < medals.Count; j++) if (j != i) { other = Math.Min(other, Gap(c, medals[j])); otherC = Math.Min(otherC, Centre(c, medals[j])); }
+            for (int j = 0; j < medals.Length; j++) if (j != i) { other = Math.Min(other, Gap(c, medals[j])); otherC = Math.Min(otherC, Centre(c, medals[j])); }
             bool level = c.Y < medals[i].YMax && c.YMax > medals[i].Y;   // beside it: read by what it touches, not by its middle
             double sc = level ? other - own : Math.Min(other - own, 0.5 * (otherC - ownC));
             // A name at another medallion's height, just to its side, reads as that one's whatever the gaps say ("Saltmarsh Reaches"
@@ -269,11 +371,11 @@ namespace Sigilbound.Core
         // Whether a name (its words) reads as its own medallion's, by the rules the layout test holds every label to: no other
         // medallion nearer; within 8 more only when it sits under or over its own, covering its centre; under or over, its
         // middle nearer its own centre than any other's (by 4); and never level with another medallion just to its side.
-        public static bool Reads(Box c, int i, IList<Box> medals)
+        public static bool Reads(Box c, int i, Box[] medals)
         {
             var mi = medals[i];
             double own = Gap(c, mi), near = double.MaxValue;
-            for (int j = 0; j < medals.Count; j++) if (j != i) near = Math.Min(near, Gap(c, medals[j]));
+            for (int j = 0; j < medals.Length; j++) if (j != i) near = Math.Min(near, Gap(c, medals[j]));
             bool level = c.Y < mi.YMax && c.YMax > mi.Y;
             bool covers = !level && c.X <= mi.CenterX && c.XMax >= mi.CenterX;
             bool tight = Tight(c, mi);
@@ -292,7 +394,7 @@ namespace Sigilbound.Core
         // two names ("Bellspire Ruins" right of 5 over "Hollow Deep", 16 apart, read as 8's; "Stormcrown Heights" by 7 under
         // "The Glass Wastes" read as 6's second name: offline reviews).
         public const float StackGap = 23;   // the test checks 22
-        static bool ReadsAmong(Box pill, int i, IList<Box> medals, Placed[] res, bool outward)
+        static bool ReadsAmong(Box pill, int i, Box[] medals, Placed[] res, bool outward)
         {
             var w = Words(pill, outward);
             if (!Reads(w, i, medals)) return false;
@@ -301,15 +403,24 @@ namespace Sigilbound.Core
             for (int j = 0; j < res.Length; j++) if (j != i && Stacked(pill, res[j].Label)) return false;
             return true;
         }
+        // ReadsAmong without its Reads half (the Repair grid holds only spots that read as their own).
+        static bool NotStacked(Box pill, int i, Box[] medals, Placed[] res, bool outward)
+        {
+            var w = Words(pill, outward);
+            var mi = medals[i];
+            if (!(w.Y < mi.YMax + 2 && w.YMax > mi.Y - 2)) return true;
+            for (int j = 0; j < res.Length; j++) if (j != i && Stacked(pill, res[j].Label)) return false;
+            return true;
+        }
         // Its middle nearer its own centre than any other's: by 1 beside it; under or over it, the other's 20% farther (and 2 to
         // spare). By 5 alone, "Saltmarsh Reaches" under 4 and slid right (64 from 4, 71 from 6) read as 6's (review of run 49143386622).
         public const float MiddleRatio = 1.2f;
-        static bool MiddleOk(Box c, int i, IList<Box> medals)
+        static bool MiddleOk(Box c, int i, Box[] medals)
         {
             var mi = medals[i]; bool level = c.Y < mi.YMax && c.YMax > mi.Y;
             double Mid(Box m) { double dx = c.CenterX - m.CenterX, dy = c.Y + c.H / 2 - (m.Y + (m.H - 10) / 2); return Math.Sqrt(dx * dx + dy * dy); }
             double mine = Mid(mi);
-            for (int j = 0; j < medals.Count; j++) if (j != i && Mid(medals[j]) < (level ? mine + 1 : mine * MiddleRatio + 2)) return false;
+            for (int j = 0; j < medals.Length; j++) if (j != i && Mid(medals[j]) < (level ? mine + 1 : mine * MiddleRatio + 2)) return false;
             return true;
         }
         public static bool Tight(Box c, Box mi, float within = TightBeside) =>
@@ -317,10 +428,10 @@ namespace Sigilbound.Core
         public static bool Stacked(Box a, Box b) =>
             Math.Max(b.Y - a.YMax, a.Y - b.YMax) < StackGap && Math.Min(a.XMax, b.XMax) - Math.Max(a.X, b.X) >= 0.3 * Math.Min(a.W, b.W);
         // How far the words sit to the side of the nearest other medallion they are level with (a large number when none).
-        public static double Beside(Box c, int i, IList<Box> medals)
+        public static double Beside(Box c, int i, Box[] medals)
         {
             double best = 1e9;
-            for (int j = 0; j < medals.Count; j++)
+            for (int j = 0; j < medals.Length; j++)
             {
                 if (j == i) continue;
                 var m = medals[j];
