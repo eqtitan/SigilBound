@@ -71,6 +71,21 @@ namespace Sigilbound.Core
             return measure(text, px) <= plate ? text : Cut(text, plate, px, measure);
         }
 
+        // The lines a word-wrapped text takes at width (greedy, at spaces; a word wider than width takes its own line). Layout
+        // math for boxes that wrap instead of cutting (L368): a box sized for WrapLines lines never needs the ellipsis.
+        public static int WrapLines(string text, double width, int px, Func<string, int, double> measure)
+        {
+            if (string.IsNullOrEmpty(text)) return 0;
+            int lines = 1; string cur = "";
+            foreach (var w in text.Split(' '))
+            {
+                string next = cur.Length == 0 ? w : cur + " " + w;
+                if (cur.Length > 0 && measure(next, px) > width + 0.5) { lines++; cur = w; }
+                else cur = next;
+            }
+            return lines;
+        }
+
         // True when the cut took a digit: a price, a stage number or a count the player needs (the SBLABEL gate, L289).
         public static bool LosesNumber(string text, string shown)
         {

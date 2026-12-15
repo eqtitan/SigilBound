@@ -5,6 +5,10 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-15 | Text that fits
+fix: Longer text is no longer cut short: the login countdown, quest rewards and the Skill Tomes line.
+fix: The calendar's next hero, the Rank Up "Next" choice, the Titan's card and more battle names fit too.
+
 ## 2026-12-14 | Ysabeau's wings fold away
 fix: Ysabeau's wing fan folds away as she falls instead of standing up beside her
 

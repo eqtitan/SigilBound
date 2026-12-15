@@ -83,7 +83,11 @@ namespace Sigilbound.Client
             // Title band.
             var band = new Rect(r.x + 6, r.y + 6, r.width - 12, 38);
             Ui.Round(band, new Color(0, 0, 0, 0.35f), null, 10);
-            Ui.Text(band, c.Title, Ui.FitSize(c.Title, band.width - 12, 17, 12, true), c.Open ? Palette.Gold : Palette.Hex("#cfc5b2"), FontStyle.Bold, TextAnchor.MiddleCenter, false, true); // shrinks to fit (the Titan's name was cut off)
+            // Shrinks to fit (the Titan's name was cut off); still too wide at 12, it wraps to two lines in the band ("Kharvok the
+            // Ashen Titan" was cut at 19.5:9 and S26+ landscape: SBFIT, build 1854; L368).
+            int tpx = Ui.FitSize(c.Title, band.width - 12, 17, 12, true);
+            bool twoLines = !Ui.FitsLine(c.Title, band.width - 12, 12, true);
+            Ui.Text(twoLines ? new Rect(band.x + 6, band.y, band.width - 12, band.height) : band, c.Title, twoLines ? 15 : tpx, c.Open ? Palette.Gold : Palette.Hex("#cfc5b2"), FontStyle.Bold, TextAnchor.MiddleCenter, twoLines, true);
             // Emblem: glow, rune ring and the mode's icon.
             float s = Mathf.Max(0, Mathf.Min(r.width * 0.62f, (r.height - 150) * 0.9f));
             var em = new Rect(r.center.x - s / 2, band.yMax + Mathf.Max(8, (r.height - 150 - s) / 2), s, s);

@@ -226,6 +226,10 @@ namespace Sigilbound.Client
             return min;
         }
 
+        // True when one line of text fits width at px, in the face FitSize measures with (the serif bold title face, or sans).
+        public static bool FitsLine(string text, float width, int px, bool serif = false) =>
+            Label(px, null, serif ? FontStyle.Bold : FontStyle.Normal, TextAnchor.MiddleCenter, false, serif && SerifCanDraw(text)).CalcSize(new GUIContent(text)).x <= width;
+
         // A short dark pill behind a line of text that sits on art or the 3D scene (art review H5).
         public static void TextOnArt(Rect r, string text, int size, Color color, FontStyle fs = FontStyle.Normal, TextAnchor align = TextAnchor.MiddleCenter, bool serif = false)
         {

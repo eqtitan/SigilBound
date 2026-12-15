@@ -20,6 +20,9 @@ namespace Sigilbound.Client
         public const float HeroViewScale = 1.5f;   // the hero page's single hero (App.UpdateLineup)
         GameObject _worksWall;
         static readonly Vector3 WallPos = new Vector3(2.4f, 0, 5.0f);   // behind and right of the team: they turn to read it (moved right: the team hid its words, stage 12 art gate)
+        // The team's sideways shift on Friends: -2.4 left the nearest hero's spear across the board's "Ilsabet" heading (owner's
+        // UI fix list, 2026-12-15; L368); 0.6 m further left keeps held weapons clear of the board's left column.
+        public const float FriendsTeamX = -3.0f;
         const float WallYaw = 14f;   // the board's face (local -Z) turned toward the camera and the team
         public const float TeamPitch = 11f, TeamFov = 30f;
         const float PortraitTeamTop = 130f, PortraitTeamBottom = 130f;   // units under the top bar / above the nav kept for the title, chips and the two buttons
@@ -34,7 +37,7 @@ namespace Sigilbound.Client
         {
             float x = ids.Count <= 1 ? 0 : (float)Creatures.LineupXs(ids)[i] * 0.6f;
             var p = new Vector3(x, 0, 0.25f + (i % 2) * 0.85f);
-            if (Screen == ScreenId.Friends) p += new Vector3(-2.4f, 0, -0.4f);   // left and forward of the board, so no hero stands in front of its words
+            if (Screen == ScreenId.Friends) p += new Vector3(FriendsTeamX, 0, -0.4f);   // left and forward of the board, so no hero stands in front of its words
             return p;
         }
 

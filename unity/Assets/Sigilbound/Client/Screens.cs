@@ -80,7 +80,7 @@ namespace Sigilbound.Client
             HomeTabs(strip);
             if (_homeTab >= 0 && sheet.height >= 60)
             {
-                float content = _homeTab == 1 ? QuestsHeight : 64;
+                float content = _homeTab == 1 ? QuestsHeight : _homeTab == 0 ? LoginCardH(sheet.width) : 64;
                 var view = new Rect(sheet.x, sheet.y, sheet.width, Mathf.Min(sheet.height, content + 2));
                 _homeSheetScroll = Scroller.Begin(view, _homeSheetScroll, content);
                 var r = new Rect(0, 0, view.width, content);
@@ -158,12 +158,12 @@ namespace Sigilbound.Client
                 // One full-height column on the right edge: login, achievements, quests, the help chips (it scrolls
                 // only on screens shorter than a 1024x768 window).
                 var col = Ui.ToRect(L.Left);
-                float content = UiLayout.HomeColumnH(DailyQuests.Length, chipsH);
+                float lh = LoginCardH(col.width), content = UiLayout.HomeColumnH(DailyQuests.Length, chipsH, lh);
                 _homeLeftScroll = Scroller.Begin(col, _homeLeftScroll, content);
                 float cy = 0, g = UiLayout.HomeGap;
-                LoginCard(new Rect(0, cy, col.width, UiLayout.LoginH)); cy += UiLayout.LoginH + g;
+                LoginCard(new Rect(0, cy, col.width, lh)); cy += lh + g;
                 AchievementsCard(new Rect(0, cy, col.width, UiLayout.AchievementsH)); cy += UiLayout.AchievementsH + g;
-                float cq = HomeNext.QuestsAllDone(G) ? 84 : UiLayout.QuestsHCompact(DailyQuests.Length);   // rows scroll inside (848)
+                float cq = HomeNext.QuestsAllDone(G) ? 84 : UiLayout.QuestsHCompact(DailyQuests.Length, lh);   // rows scroll inside (848)
                 QuestsCard(new Rect(0, cy, col.width, cq)); cy += cq + g;
                 HomeChips(new Rect(0, cy, col.width, chipsH));
                 Scroller.End();
@@ -173,7 +173,8 @@ namespace Sigilbound.Client
             var left = Ui.ToRect(L.Left); var right = Ui.ToRect(L.Right);
             // Right: the main call to action at the bottom (pinned), the login reward and achievements above it.
             float ry = right.y;
-            LoginCard(new Rect(right.x, ry, right.width, 64)); ry += 74;
+            float loginH = LoginCardH(right.width);
+            LoginCard(new Rect(right.x, ry, right.width, loginH)); ry += loginH + 10;
             if (cta.y - ry >= 58 + 10) AchievementsCard(new Rect(right.x, ry, right.width, 58));
 
             // Left: the daily quests card takes the column above the help chips (and the achievements, when they move
@@ -215,7 +216,7 @@ namespace Sigilbound.Client
         {
             Ui.Card(r);
             bool login = G.LoginAvailable;
-            float bw = 92, bh = Mathf.Min(r.height - 8, Mathf.Max(44, Ui.Tap));
+            float bw = UiLayout.LoginButtonW, bh = Mathf.Min(r.height - 8, Mathf.Max(44, Ui.Tap));
             // The login calendar (stage R2): day N of the days logged in, today's cell, and the next milestone hero.
             // Claimed: a countdown to tomorrow's calendar reward on a grey plate (Home rules, owner's choices 2026-12-02).
             // The card opens the calendar; its button claims today.
@@ -226,7 +227,7 @@ namespace Sigilbound.Client
             // the milestone countdown is never the part cut (stage 13 gate: "Login Calendar · D…", "… · Lucan…").
             var inner = Ui.CardContent(r);
             var cb = new Rect(Mathf.Min(r.xMax - bw - 10, inner.xMax - bw), r.center.y - bh / 2, bw, bh);
-            float tx = inner.x + 2, tw = cb.x - 8 - tx;
+            float tx = inner.x + 2, tw = UiLayout.LoginTextW(Ui.ToBox(r), Ui.ToBox(inner));
             Ui.Text(new Rect(tx, r.y + 8, tw, 24), FirstFit(tw, 16, $"Login Calendar · Day {day}", $"Calendar · Day {day}", $"Day {day}"), 16, Palette.Text, FontStyle.Bold);
             string line2;
             if (!login) line2 = HomeNext.LoginWaitLine(G, G.Now());
@@ -236,10 +237,22 @@ namespace Sigilbound.Client
                 string soonShort = soon.Length > 0 ? $" · {Hero(next.Hero).ShortName} in {G.DaysUntil(next)}d" : "";
                 line2 = FirstFit(tw, 13, today + soon, todayShort + soon, todayShort + soonShort, todayShort);
             }
-            Ui.Text(new Rect(tx, r.y + 32, tw, 22), line2, 13, Palette.Dim);
+            // Claimed on a card LoginCardH made tall: the countdown line wraps to two lines under the title (L368).
+            if (!login && r.height >= UiLayout.LoginHTall - 0.5f) Ui.Text(new Rect(tx, r.y + 30, tw, inner.yMax - r.y - 26), line2, 13, Palette.Dim, FontStyle.Normal, TextAnchor.UpperLeft, true);
+            else Ui.Text(new Rect(tx, r.y + 32, tw, 22), line2, 13, Palette.Dim);
             if (login) { if (Ui.Button(cb, "Claim", Ui.Kind.Primary, 14)) ClaimCalendarNow(); }
             else DonePlate(cb, "Claimed", true);
             if (Ui.Button(new Rect(r.x, r.y, cb.x - 4 - r.x, r.height), "", Ui.Kind.Ghost)) OpenCalendar();
+        }
+
+        // The login card's height at width w: LoginHTall once today is claimed and the "Tomorrow in …" line (measured with the
+        // widest countdown) doesn't fit one line at the fit rule's floor, so it wraps to two lines instead of being cut (L368).
+        float LoginCardH(float w)
+        {
+            if (G.LoginAvailable) return UiLayout.LoginH;
+            var r = new Rect(0, 0, w, UiLayout.LoginH);
+            float tw = UiLayout.LoginTextW(Ui.ToBox(r), Ui.ToBox(Ui.CardContent(r)));
+            return Ui.MeasureText($"Tomorrow in 23h 59m: {HomeNext.TomorrowText(G)}", TextFit.Floor(13)) > tw ? UiLayout.LoginHTall : UiLayout.LoginH;
         }
 
         // The first wording that fits width at size (else the last, which Ui.Text shrinks or cuts as a last resort).
@@ -286,7 +299,10 @@ namespace Sigilbound.Client
                 float tw = lw - bw - 16;
                 Ui.Text(new Rect(ox + 4, qy, tw, 18), q.Name, 13, Palette.Text);
                 Ui.Bar(new Rect(ox + 4, qy + 21, Mathf.Min(220, tw), 6), p / (float)q.Goal, Palette.Gold);
-                Ui.Text(new Rect(ox + 4, qy + 28, tw, 18), $"{p}/{q.Goal} · {q.Reward}", 12, Palette.Dim);
+                // The count leads the line while it fits; in a narrow column (4:3 tablet: "0/4 · 3,000 gold, 1 Mystic Shard" was cut)
+                // the line is the reward alone, as the count is on the row's plate and bar, and the Quests screen keeps both (L368).
+                string rl = $"{p}/{q.Goal} · {q.Reward}", rw0 = q.Reward.ToString();
+                Ui.Text(new Rect(ox + 4, qy + 28, tw, 18), FirstFit(tw, TextFit.Floor(12), rl, rw0, RewardShort(q.Reward)), 12, Palette.Dim);
                 // Claim is the only gold button; progress and Done sit on grey plates (they looked like Claim buttons).
                 var qb = new Rect(ox + lw - bw - 2, qy + 24 - bh / 2, bw, bh);
                 if (done && !claimed) { if (Ui.Button(qb, "Claim", Ui.Kind.Primary, 13)) { var rw = G.ClaimQuest(q.Id); if (rw != null) { Save(); Sound.I?.Play(UiAudio.RewardS); RewardToast("Quest complete: " + rw, rw, qb); } } }
