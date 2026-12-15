@@ -183,7 +183,7 @@ static class BattleLineTests
         // smaller, never wider). A unit is either named above its bar with nothing overlapping, or on main's fallback (its name in
         // the pill, cut) because UnitBar.PlaceNamed found no clear spot for it (lead's rule: no known overlap ships).
         var shorts = GameData.Heroes.Select(h => h.ShortName).ToList();
-        var fallbacks = new SortedDictionary<string, int>(); int xlTabletPortFallback = 0, defaultPortrait3Fallback = 0;
+        var fallbacks = new SortedDictionary<string, int>(); int xlTabletPortFallback = 0, defaultPortrait3Fallback = 0, defaultPlainFallback = 0;
         double maxLift = 0; int bad = 0, shapes = 0, tapped = 0, namedSeen = 0; string first = null; bool sawPortrait3 = false;
         foreach (int level in new[] { Accessibility.DefaultTextSize, Accessibility.DefaultTextSize + 1, Accessibility.TextFactors.Length - 1 })
         {
@@ -221,6 +221,7 @@ static class BattleLineTests
                     if (!plate && f.NameW >= 0 && !f.Named)
                     {
                         string key = $"{Accessibility.TextSizeNames[level]} {s.Name}";
+                        if (level == Accessibility.DefaultTextSize && (c.name == "4v3" || !s.Mobile)) defaultPlainFallback++;
                         fallbacks[key] = fallbacks.TryGetValue(key, out var n0) ? n0 + 1 : 1;
                         if (level == Accessibility.TextFactors.Length - 1 && s.Name == "tablet-4x3-port") xlTabletPortFallback++;
                         if (level == Accessibility.DefaultTextSize && !s.Landscape && c.foes.Length == 3) defaultPortrait3Fallback++;
@@ -239,6 +240,20 @@ static class BattleLineTests
                     if (lift <= 0 || lift > 20 * 8 + 40) errs.Add($"unit {i}: named bar not just above its own head (lift {lift:0})");
                     if (Math.Abs((bar.X + bar.W / 2) - L.Heads[i].x) > 30 * 10 + 1) errs.Add($"unit {i}: named bar far from its own head");
                     if (!f.Ally) intents.Add((i, new PlateBox(bar.X + bar.W - UnitBar.IconS - 2, bar.Y, UnitBar.IconS + 2, UnitBar.IconS + 2)));
+                    // Ownership (real build 49553060006: names a unit across read as the wrong unit's): the name's centre inside its
+                    // own bar's home span, nothing of another unit between the box and its own head, its own head the nearest.
+                    var own = L.Bodies[i]; float cx = nl.X + nl.W / 2, by = bar.Y + bar.H, hx = own.X + own.W / 2;
+                    var home = L.Plain[i];   // its own bar's home: main's first-choice bar right above its head
+                    if (cx < home.X || cx > home.X + home.W || by > own.Y) errs.Add($"unit {i}: name centre {cx:0} outside its own bar's home {home.X:0}..{home.X + home.W:0}");
+                    if (cx < bar.X || cx > bar.X + bar.W) errs.Add($"unit {i}: name centre outside its own bar");
+                    var corr = new PlateBox(Math.Min(cx, hx) - UnitBar.OwnCorridor, by, Math.Abs(cx - hx) + 2 * UnitBar.OwnCorridor, Math.Max(0.01f, own.Y - by));
+                    double dOwn = Math.Pow(cx - hx, 2) + Math.Pow(by - own.Y, 2);
+                    for (int j = 0; j < L.Figs.Count; j++)
+                    {
+                        if (j == i) continue;
+                        if (L.Bars[j].Overlaps(corr) || L.Bodies[j].Overlaps(corr)) errs.Add($"unit {i}: unit {j}'s bar or body between its name and its head");
+                        if (Math.Pow(cx - (L.Bodies[j].X + L.Bodies[j].W / 2), 2) + Math.Pow(by - L.Bodies[j].Y, 2) <= dOwn) errs.Add($"unit {i}: its name is nearer unit {j}'s head than its own");
+                    }
                 }
                 for (int i = 0; i < names.Count; i++)
                 {
@@ -256,8 +271,17 @@ static class BattleLineTests
         if (Environment.GetEnvironmentVariable("SB_LINE_DEBUG") == "3") foreach (var kv in fallbacks) Console.WriteLine($"  fallback {kv.Key}: {kv.Value}");
         check(bad == 0 && namedSeen > 0 && sawPortrait3 && shapes == DisplayShapes.Matrix.Length && tapped > 0,
               $"battle names above the bar (pills (b), L368): at all {shapes} display shapes, Default/Large/Extra large text, every fight (portrait with three foes too), with Show names on and with one unit tapped ({tapped} layouts), the longest names sit whole on their own line over a normal-size bar, clear of every other unit's name, bar, intent icon and body, above its own head (largest lift {maxLift:0}), or fall back to main's in-pill name for that unit; no layout has a bar on a body or a bar ({bad} bad; fallbacks: {(fallbacks.Count == 0 ? "none" : string.Join(", ", fallbacks.Select(kv => kv.Key + " " + kv.Value)))}){(first != null ? "; first: " + first : "")}");
-        check(xlTabletPortFallback > 0 && defaultPortrait3Fallback == 0 && fallbacks.Keys.All(k => k == "Extra large tablet-4x3-port"),
-              $"battle names: the fallback to main's in-pill name is taken at Extra large text on the 4:3 tablet in portrait ({xlTabletPortFallback} units) and nowhere else (L368)");
+        // Where the fallback may kick in (the ownership rule, real build 49553060006): dense fights (4-5 foes, a boss or wide foes
+        // in landscape) and the larger text sizes. Never at Default for three foes in portrait, the plain 4v3 fight at any shape,
+        // or the desktop shapes; always for some units at Extra large on the 4:3 tablet in portrait.
+        // And no more of them than on 2026-12-15 (the ownership rule's first build), per text size over all 13 shapes and every
+        // fight: a placer change that drops more names into the pill fails here.
+        var caps = new Dictionary<string, int> { ["Default"] = 171, ["Large"] = 214, ["Extra large"] = 249 };
+        var perSize = caps.Keys.ToDictionary(k => k, k => fallbacks.Where(kv => kv.Key.StartsWith(k + " ")).Sum(kv => kv.Value));
+        check(perSize.All(kv => kv.Value <= caps[kv.Key]),
+              $"battle names: fallbacks to the in-pill name stay at or under the recorded caps per text size ({string.Join(", ", perSize.Select(kv => $"{kv.Key} {kv.Value}/{caps[kv.Key]}"))}) (L368)");
+        check(xlTabletPortFallback > 0 && defaultPortrait3Fallback == 0 && defaultPlainFallback == 0,
+              $"battle names: the fallback to main's in-pill name is taken at Extra large text on the 4:3 tablet in portrait ({xlTabletPortFallback} units), never at Default for three foes in portrait, the plain 4v3 fight or desktop (L368)");
         var src = Src("unity/Assets/Sigilbound/Client/BattleController.Bars.cs");
         check(src.Contains("UnitBar.Above(hx, hy, boss, u.Titan, plate, s, !Ui.Landscape, Mathf.Min(NameW(u),") && src.Contains("UnitBar.Split(") && src.Contains("UnitBar.PlaceNamed(_bars, _plainBars, _named,")
               && src.Contains("else if (Access.ShowNames || NameShown(u))   // no clear spot") && src.IndexOf("else if (named) { }") >= 0 && src.IndexOf("else if (named) { }") < src.IndexOf("u.Ally ? u.Template.ShortName : u.Name, 11, Palette.Text, FontStyle.Bold, TextAnchor.MiddleLeft"),

@@ -319,35 +319,90 @@ namespace Sigilbound.Core
         }
 
         // Places bars whose first-choice boxes carry a name line (named[i]) and falls back, unit by unit, to main's box (plain[i]:
-        // the name inside the pill, cut) for any named box that ends on a body or within Gap of another bar after Resolve, then
-        // places again; repeats until every named box left is clear (lead's rule: no known overlap ships, L368). named is
-        // updated in place: false = that unit draws main's in-pill name.
+        // the name inside the pill, cut) for any named box that ends on a body, within Gap of another bar or away from its own
+        // unit (Owns), then places again; repeats until every named box left is clear and its own unit's (lead's rule: no known
+        // overlap ships, L368). named is updated in place: false = that unit draws main's in-pill name.
         public static (int onBody, int onBar) PlaceNamed(List<PlateBox> bars, IList<PlateBox> plain, IList<bool> named, IList<PlateBox> bodies,
                                                          Func<int, int, bool> blocks, IList<bool> big, float hudBottom, float minX, float maxX)
         {
             var firstChoice = new List<PlateBox>(bars);
-            for (int round = 0; ; round++)
+            List<int> Fails(List<PlateBox> trial)
             {
-                var trial = new List<PlateBox>(firstChoice);
-                bool any = false; for (int i = 0; i < named.Count; i++) any |= named[i];
-                var r = Resolve(trial, bodies, blocks, big, hudBottom, minX, maxX, any);
                 var fail = new List<int>();
-                for (int i = 0; i < trial.Count && any; i++)
+                for (int i = 0; i < trial.Count; i++)
                 {
                     if (!named[i]) continue;
                     bool bad = false;
                     for (int j = 0; j < bodies.Count && !bad; j++) bad = j != i && blocks(i, j) && trial[i].Overlaps(Grow(bodies[j], BodyGap));
                     for (int j = 0; j < trial.Count && !bad; j++) bad = j != i && Grow(trial[i], (big != null && ((i < big.Count && big[i]) || (j < big.Count && big[j])) ? BossGap : Gap) - 0.01f).Overlaps(trial[j]);   // as Resolve keeps
+                    bad = bad || !Owns(i, trial, plain[i], bodies, blocks);
                     if (bad) fail.Add(i);
                 }
-                if (fail.Count == 0 || round >= named.Count)
+                return fail;
+            }
+            for (int round = 0; ; round++)
+            {
+                bool any = false; for (int i = 0; i < named.Count; i++) any |= named[i];
+                // Highest first, then the other placing orders: keep the first with no bar on a body or a bar and every named box
+                // its own unit's, else the one with the fewest overlaps, then the fewest named boxes that fail.
+                List<PlateBox> best = null; List<int> bestFail = null; (int, int) bestR = (0, 0);
+                foreach (var o in Orders(firstChoice, minX, maxX, any))
                 {
-                    for (int i = 0; i < bars.Count; i++) bars[i] = trial[i];
-                    return r;
+                    var trial = new List<PlateBox>(firstChoice);
+                    var r = ResolveIn(o, trial, bodies, blocks, big, hudBottom, minX, maxX);
+                    var fail = any ? Fails(trial) : new List<int>();
+                    int over = r.onBody + r.onBar, bestOver = bestR.Item1 + bestR.Item2;   // no bar on a body or a bar comes first, then the fewest fallbacks
+                    bool better = best == null || over < bestOver || (over == bestOver && fail.Count < bestFail.Count);
+                    if (better) { best = trial; bestFail = fail; bestR = r; }
+                    if (fail.Count == 0 && r.onBody + r.onBar == 0) break;
                 }
-                foreach (int i in fail) { named[i] = false; firstChoice[i] = plain[i]; }
+                if (bestFail.Count == 0 || round >= named.Count)
+                {
+                    for (int i = 0; i < bars.Count; i++) bars[i] = best[i];
+                    return bestR;
+                }
+                foreach (int i in bestFail) { named[i] = false; firstChoice[i] = plain[i]; }
             }
         }
+        // The placing orders Resolve tries: highest first, then (named boxes only) left to right, right to left, lowest first,
+        // middle out, outside in, widest first.
+        static IEnumerable<List<int>> Orders(List<PlateBox> start, float minX, float maxX, bool all)
+        {
+            var idx = Enumerable.Range(0, start.Count);
+            yield return idx.OrderBy(i => start[i].Y).ToList();
+            if (!all) yield break;
+            float mid = (minX + maxX) / 2;
+            yield return idx.OrderBy(i => start[i].X).ToList();
+            yield return idx.OrderByDescending(i => start[i].X).ToList();
+            yield return idx.OrderByDescending(i => start[i].Y).ToList();
+            yield return idx.OrderBy(i => Math.Abs(start[i].X + start[i].W / 2 - mid)).ToList();
+            yield return idx.OrderByDescending(i => Math.Abs(start[i].X + start[i].W / 2 - mid)).ToList();
+            yield return idx.OrderByDescending(i => start[i].W).ThenBy(i => start[i].Y).ToList();
+        }
+
+        // A named box reads as its own unit's (real build 49553060006: on 4:3 tablets the placer moved names a unit across, so
+        // "Morwenna" sat over Vex): its centre is inside the span of its own bar's home (home: main's first-choice bar right above
+        // the head), nothing of another unit (bar or body)
+        // lies in the corridor from the box down to its own head, and its own head is the nearest head to the box's bottom.
+        public static bool Owns(int i, IList<PlateBox> bars, PlateBox home, IList<PlateBox> bodies, Func<int, int, bool> blocks)
+        {
+            var b = bars[i]; var own = bodies[i];
+            float cx = b.X + b.W / 2, by = b.Y + b.H, hx = own.X + own.W / 2, hy = own.Y;
+            if (cx < home.X || cx > home.X + home.W || by > hy) return false;
+            float x0 = Math.Min(cx, hx) - OwnCorridor, x1 = Math.Max(cx, hx) + OwnCorridor;
+            var corridor = new PlateBox(x0, by, x1 - x0, Math.Max(0.01f, hy - by));
+            for (int j = 0; j < bodies.Count; j++)
+            {
+                if (j == i) continue;
+                if (j < bars.Count && bars[j].Overlaps(corridor)) return false;
+                if (blocks(i, j) && bodies[j].Overlaps(corridor)) return false;
+                float jx = bodies[j].X + bodies[j].W / 2, jy = bodies[j].Y;
+                if (Sq(cx - jx) + Sq(by - jy) <= Sq(cx - hx) + Sq(by - hy)) return false;   // every head counts, the Titan's too
+            }
+            return true;
+        }
+        public const float OwnCorridor = 4f;   // units either side of the line from a named box to its own head
+        static float Sq(float v) => v * v;
 
         public static PlateBox Grow(PlateBox b, float g) => new PlateBox(b.X - g, b.Y - g, b.W + 2 * g, b.H + 2 * g);
         public const float BodyGap = 2f;   // units clear round every other body (about 4 px on a phone)

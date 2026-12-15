@@ -149,7 +149,9 @@ namespace Sigilbound.Client
         public static bool MeasureEveryFrame;               // the battle layout tour: renderer bounds on every repaint
         readonly List<(Unit u, CharacterView v)> _barUnits = new List<(Unit, CharacterView)>();
         readonly List<PlateBox> _bodies = new List<PlateBox>(), _bars = new List<PlateBox>(), _plainBars = new List<PlateBox>();
-        readonly List<bool> _bigBar = new List<bool>(), _named = new List<bool>();
+        readonly List<bool> _bigBar = new List<bool>(), _named = new List<bool>(), _placedNamed = new List<bool>();
+        readonly List<PlateBox> _placedBars = new List<PlateBox>();
+        int _placedFrame = -1;
         readonly List<float> _headY = new List<float>();
         readonly Dictionary<CharacterView, Renderer[]> _rends = new Dictionary<CharacterView, Renderer[]>();
         bool BarBlocks(int bar, int body) => !(_barUnits[body].u.Titan && !_barUnits[bar].u.Titan);   // the Titan behind the team is no obstacle for hero bars
@@ -258,7 +260,14 @@ namespace Sigilbound.Client
                 _bars.Add(named ? UnitBar.Above(hx, hy, boss, u.Titan, plate, s, !Ui.Landscape, Mathf.Min(NameW(u), maxX - minX - 2 * UnitBar.NamePad)) : plain);
             }
             // A name with no clear spot above its bar falls back, for that unit, to main's name inside the pill (UnitBar.PlaceNamed).
-            UnitBar.PlaceNamed(_bars, _plainBars, _named, _bodies, _barBlocks, _bigBar, hudBottom, minX, maxX);
+            // Placed once per frame (it can try every placing order with names on); the frame's other IMGUI events reuse it.
+            if (_placedFrame == Time.frameCount && _placedBars.Count == _bars.Count && _named.Count == _placedNamed.Count)
+                for (int i = 0; i < _bars.Count; i++) { _bars[i] = _placedBars[i]; _named[i] = _placedNamed[i]; }
+            else
+            {
+                UnitBar.PlaceNamed(_bars, _plainBars, _named, _bodies, _barBlocks, _bigBar, hudBottom, minX, maxX);
+                _placedFrame = Time.frameCount; _placedBars.Clear(); _placedBars.AddRange(_bars); _placedNamed.Clear(); _placedNamed.AddRange(_named);
+            }
             if (Event.current.type == EventType.Repaint) Measure(cam, side, hudBottom);
             for (int i = 0; i < _barUnits.Count; i++)
                 DrawBar(_barUnits[i].u, _barUnits[i].v, Ui.ToRect(_bars[i]), _named[i], manual, manual && targets.Contains(_barUnits[i].u), cam);
