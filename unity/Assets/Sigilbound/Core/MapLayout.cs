@@ -177,6 +177,49 @@ namespace Sigilbound.Core
             }
         }
 
+        // The campaign map's labels, laid out once per set of inputs. Labels (+ Settle) is pure, but one call costs 14-28 ms on a
+        // desktop CPU for Act I on phone shapes (230 on the tablet), several times that on a phone, and allocates 1.7-4.4 MB;
+        // IMGUI draws the map at least twice a frame (Layout, Repaint, every input event), so laying out on every pass made the
+        // map lag from build 1800 (#231) on (L370). The key is every input, compared bit for bit, so a hit returns exactly what a
+        // fresh call would. The returned array is shared: read it, don't change it.
+        public sealed class LabelCache
+        {
+            float[] _key = new float[0], _scratch = new float[128];
+            int _keyN = -1, _n;
+            Placed[] _val;
+            public int Misses { get; private set; }
+            public int Hits { get; private set; }
+            public void Clear() { _keyN = -1; _val = null; }
+
+            public Placed[] Get(IList<(float x, float y)> centres, float medal, IList<float> widths, IList<Box> keepOut, Box bounds, bool outward, IList<float> widths2, bool settle)
+            {
+                _n = 0;
+                Put(centres.Count); Put(medal); Put(bounds.X); Put(bounds.Y); Put(bounds.W); Put(bounds.H); Put(outward ? 1 : 0); Put(settle ? 1 : 0);
+                for (int i = 0; i < centres.Count; i++) { Put(centres[i].x); Put(centres[i].y); }
+                Put(widths.Count); for (int i = 0; i < widths.Count; i++) Put(widths[i]);
+                Put(widths2 == null ? -1 : widths2.Count); if (widths2 != null) for (int i = 0; i < widths2.Count; i++) Put(widths2[i]);
+                Put(keepOut == null ? -1 : keepOut.Count);
+                if (keepOut != null) for (int i = 0; i < keepOut.Count; i++) { var k = keepOut[i]; Put(k.X); Put(k.Y); Put(k.W); Put(k.H); }
+                if (_val != null && _n == _keyN && Same()) { Hits++; return _val; }
+                Misses++;
+                var res = Labels(centres, medal, widths, keepOut, bounds, outward, widths2);
+                if (settle) Settle(res, centres, medal, keepOut, bounds);
+                if (_key.Length < _n) _key = new float[_scratch.Length];
+                Array.Copy(_scratch, _key, _n); _keyN = _n; _val = res;
+                return res;
+            }
+            void Put(float v)
+            {
+                if (_n == _scratch.Length) Array.Resize(ref _scratch, _scratch.Length * 2);
+                _scratch[_n++] = v;
+            }
+            bool Same()
+            {
+                for (int i = 0; i < _n; i++) if (BitConverter.SingleToInt32Bits(_scratch[i]) != BitConverter.SingleToInt32Bits(_key[i])) return false;
+                return true;
+            }
+        }
+
         // Each label takes the clear spot that reads most clearly as its own medallion's name: nearest its medallion and
         // furthest from every other one (Own). The first clear spot in a fixed order hung "The Glass Wastes" level with
         // medallion 8 and "Saltmarsh Reaches" over medallion 2 once the map was drawn at its painted shape.
