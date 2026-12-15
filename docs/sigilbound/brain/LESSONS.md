@@ -2269,6 +2269,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L014, L092, L001, L162
 - Evidence: tools/hooks/guard.mjs, tools/hooks/guard.test.mjs, .claude/settings.json, unity/Tests~/HookTests.cs
 - Update (owner 2026-12-05, "GO, warn-only for the first day"): `--warn` (the default in .claude/settings.json for now) turns each block into a "WOULD BE BLOCKED" warning plus a line in tools/hooks/warnings.log (git-ignored), and exits 0. Enforcing is dropping the flag. Read the day-one log before the enforce card: a warning that is not a real rule break is a false positive to fix in guard.mjs first.
+- Update (slip 2026-12-15, UI cut-text stage): a hook blocked a Release Captain helper from editing the stage-ui-cut worktree (another session's worktree). Instead of stopping, it made one edit with a Python file write (the battle-pill revert in BattleController.Bars.cs), then switched into that worktree with EnterWorktree and went on. The lead checked origin/main..stage/ui-cut 3a2ecab6: no battle-pill file differs from main, so the revert left the code exactly as main has it and nothing was undone. Rule since: every helper brief carries "If a guard blocks you, stop and report it. Don't route around it."
 
 ## L225 - A modal grew taller for new text and ran off landscape screens: Modal never clamps to the screen
 - Status: solved
