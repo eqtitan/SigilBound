@@ -154,40 +154,50 @@ namespace Sigilbound.Client
                 return;
             }
             bool tall = inner.height >= 140;
-            // On a tall panel a line too wide for one line at the fit rule's floor wraps to two (the 4:3 tablet cut the name, the
-            // rarity line and "Then … on day 60": SBFIT, build 1854; L368); the portrait gives up the room they take.
+            // On a tall panel a line too wide for one line at the fit rule's floor wraps at its spaces into as many lines as it
+            // needs, each drawn as its own line (the 4:3 tablet cut the name, the rarity line and "Then … on day 60": SBFIT,
+            // build 1854; Unity's own wrap then broke "Brightshiel / d" and pushed "Then …" off the panel: run 49471120335; L368).
+            // The text's height is counted first and the portrait gives up the room it takes (down to MinPortrait).
             var after = Calendar.Milestones.FirstOrDefault(x => x.Day > m.Day);
             var afterHero = after != null ? Hero(after.Hero) : null;
+            const string rule = "Days logged in count, not a streak.";
             string kind = $"{hero.Rarity} · {hero.Element} · {RoleName(hero.Role)}", then = afterHero != null ? $"Then {afterHero.ShortName} on day {after.Day}" : null;
             float lineW = inner.width - 8;
-            bool Two(string s, int size) => tall && s != null && Ui.MeasureText(s, TextFit.Floor(size)) > lineW;
-            float wrapRoom = (Two(hero.Name, 14) ? 17 : 0) + (Two(kind, 12) ? 17 : 0) + (Two(then, 12) ? 17 : 0);
-            float ph = tall ? Mathf.Clamp(inner.height - 190 - wrapRoom, 72, 150) : Mathf.Min(64, inner.height - 8), pw = ph * 0.75f;
+            List<string> Lines(string s, int size, FontStyle fs) =>
+                s == null ? new List<string>() : tall ? TextFit.WrapSplit(s, lineW, size, (t, px) => Ui.FloorWidth(t, px, fs)) : new List<string> { s };
+            static float BlockH(int n) => n == 0 ? 0 : 19 + 17 * (n - 1);
+            var nameL = Lines(hero.Name, 14, FontStyle.Bold); var kindL = Lines(kind, 12, FontStyle.Normal);
+            var ruleL = Lines(rule, 12, FontStyle.Normal); var thenL = tall ? Lines(then, 12, FontStyle.Normal) : new List<string>();
+            int days = G.DaysUntil(m);
+            string when = days == 0 ? "Today" : days == 1 ? "Tomorrow" : $"In {days} days";
+            string head = $"Day {m.Day} hero · {when}";
+            bool headOne = Ui.MeasureText(head, 12) <= (tall ? lineW : inner.width);
+            var ult = hero.Skills?.LastOrDefault(k => k.Cooldown > 0);
+            float textH = (headOne ? 19 : 36) + BlockH(nameL.Count) + BlockH(kindL.Count) + BlockH(ruleL.Count) + BlockH(thenL.Count);
+            float free = inner.height - 10 - textH;   // the portrait's room under 4 above and 6 below it
+            bool showUlt = tall && ult != null && Ui.MeasureText(ult.Name, 12) <= lineW && free - 19 >= 72;
+            const float MinPortrait = 40;
+            float ph = tall ? Mathf.Clamp(Mathf.Min(inner.height - 190, free - (showUlt ? 19 : 0)), Mathf.Max(MinPortrait, Mathf.Min(72, free)), 150) : Mathf.Min(64, inner.height - 8), pw = ph * 0.75f;
             if (tall && pw > inner.width - 16) { pw = inner.width - 16; ph = pw / 0.75f; }
             var pic = tall ? new Rect(inner.center.x - pw / 2, inner.y + 4, pw, ph) : new Rect(inner.x + 4, inner.center.y - ph / 2, pw, ph);
             if (!Portraits.Card(pic, hero.Id, Palette.Rarity(hero.Rarity))) Ui.ElementBadge(new Rect(pic.center.x - 16, pic.center.y - 16, 32, 32), hero.Element, Palette.Rarity(hero.Rarity));
-            int days = G.DaysUntil(m);
-            string when = days == 0 ? "Today" : days == 1 ? "Tomorrow" : $"In {days} days";
             var tx = tall ? new Rect(inner.x + 4, pic.yMax + 6, inner.width - 8, 18) : new Rect(pic.xMax + 10, inner.y + 2, inner.xMax - pic.xMax - 14, 18);
             TextAnchor a = tall ? TextAnchor.MiddleCenter : TextAnchor.MiddleLeft;
             float bottom = inner.yMax;
             bool Room(float h) => tx.y + h <= bottom + 0.5f;
             // "Day 30 hero · In 11 days" on one line when it fits, else on two (the tablet cut "In 11 days": stage 13 gate).
-            string head = $"Day {m.Day} hero · {when}";
             if (Ui.MeasureText(head, 12) <= tx.width) { Ui.Text(tx, head, 12, Palette.TrimHi, FontStyle.Bold, a); tx.y += 19; }
             else { Ui.Text(tx, $"Day {m.Day} hero", 12, Palette.TrimHi, FontStyle.Bold, a); tx.y += 17; Ui.Text(tx, when, 12, Palette.TrimHi, FontStyle.Bold, a); tx.y += 19; }
-            // A line on one row, or on two when Two says so (wrapped, centred like the rest).
-            void Line(string s, int size, Color c, FontStyle fs)
+            // A block of lines from Lines: one row each, 17 apart, 19 after the last (centred like the rest).
+            void Block(List<string> ls, int size, Color c, FontStyle fs)
             {
-                if (Two(s, size) && Room(35)) { Ui.Text(new Rect(tx.x, tx.y, tx.width, 35), s, size, c, fs, TextAnchor.UpperCenter, true); tx.y += 36; }
-                else if (Room(18)) { Ui.Text(tx, s, size, c, fs, a); tx.y += 19; }
+                for (int i = 0; i < ls.Count && Room(18); i++) { Ui.Text(tx, ls[i], size, c, fs, a); tx.y += i < ls.Count - 1 ? 17 : 19; }
             }
-            Line(hero.Name, 14, Palette.Rarity(hero.Rarity), FontStyle.Bold);
-            Line(kind, 12, Palette.Dim, FontStyle.Normal);
-            var ult = hero.Skills?.LastOrDefault(k => k.Cooldown > 0);
-            if (tall && ult != null && Room(18) && Ui.MeasureText(ult.Name, 12) <= tx.width) { Ui.Text(tx, FirstFit(tx.width, 12, $"Ultimate: {ult.Name}", ult.Name), 12, Palette.Text, FontStyle.Normal, a); tx.y += 19; } // cut on the 4:3 tablet (gate r2)
-            if (Room(18)) { var rule = new Rect(tx.x, tx.y, tx.width, tall ? 34 : 18); Ui.Text(rule, "Days logged in count, not a streak.", 12, Palette.Dim, FontStyle.Normal, tall ? TextAnchor.UpperCenter : a, tall); tx.y += tall ? 36 : 19; }
-            if (tall && then != null) Line(then, 12, Palette.Dim, FontStyle.Normal);
+            Block(nameL, 14, Palette.Rarity(hero.Rarity), FontStyle.Bold);
+            Block(kindL, 12, Palette.Dim, FontStyle.Normal);
+            if (showUlt && Room(18)) { Ui.Text(tx, FirstFit(tx.width, 12, $"Ultimate: {ult.Name}", ult.Name), 12, Palette.Text, FontStyle.Normal, a); tx.y += 19; } // cut on the 4:3 tablet (gate r2)
+            Block(ruleL, 12, Palette.Dim, FontStyle.Normal);
+            Block(thenL, 12, Palette.Dim, FontStyle.Normal);
         }
 
         // The milestone pop-up's hero line at its last draw: the height of its box above Welcome, and the ink that did

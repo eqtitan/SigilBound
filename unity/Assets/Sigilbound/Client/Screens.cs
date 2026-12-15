@@ -299,10 +299,12 @@ namespace Sigilbound.Client
                 float tw = lw - bw - 16;
                 Ui.Text(new Rect(ox + 4, qy, tw, 18), q.Name, 13, Palette.Text);
                 Ui.Bar(new Rect(ox + 4, qy + 21, Mathf.Min(220, tw), 6), p / (float)q.Goal, Palette.Gold);
-                // The count leads the line while it fits; in a narrow column (4:3 tablet: "0/4 · 3,000 gold, 1 Mystic Shard" was cut)
-                // the line is the reward alone, as the count is on the row's plate and bar, and the Quests screen keeps both (L368).
+                // The count leads the line whenever the whole line fits (measured as the fit rule draws it: the bold estimate
+                // dropped it on 20:9 phones too, run 49471120335); only when it doesn't (4:3 tablet: "0/4 · 3,000 gold, 1 Mystic
+                // Shard" was cut) is the line the reward alone, as the count is on the row's plate and bar (L368).
                 string rl = $"{p}/{q.Goal} · {q.Reward}", rw0 = q.Reward.ToString();
-                Ui.Text(new Rect(ox + 4, qy + 28, tw, 18), FirstFit(tw, TextFit.Floor(12), rl, rw0, RewardShort(q.Reward)), 12, Palette.Dim);
+                string qline = Ui.FitsAtFloor(rl, tw, 12) ? rl : Ui.FitsAtFloor(rw0, tw, 12) ? rw0 : RewardShort(q.Reward);
+                Ui.Text(new Rect(ox + 4, qy + 28, tw, 18), qline, 12, Palette.Dim);
                 // Claim is the only gold button; progress and Done sit on grey plates (they looked like Claim buttons).
                 var qb = new Rect(ox + lw - bw - 2, qy + 24 - bh / 2, bw, bh);
                 if (done && !claimed) { if (Ui.Button(qb, "Claim", Ui.Kind.Primary, 13)) { var rw = G.ClaimQuest(q.Id); if (rw != null) { Save(); Sound.I?.Play(UiAudio.RewardS); RewardToast("Quest complete: " + rw, rw, qb); } } }

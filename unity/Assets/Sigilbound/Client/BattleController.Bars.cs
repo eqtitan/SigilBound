@@ -434,12 +434,7 @@ namespace Sigilbound.Client
                 Ui.Text(tr, m > 0 ? "▲ WEAK" : "▼ RESIST", 10, m > 0 ? Palette.Hex("#bfe8c8") : Palette.Hex("#ffc0b0"), FontStyle.Bold, TextAnchor.MiddleCenter);
             }
             else if (Access.ShowNames || NameShown(u))
-            {
-                // The name starts at the bar's left edge, over the level badge's empty corner of the icon row (unless a form dot
-                // sits there): "Morwenna" and "Hollow Kettle" were cut in the narrower room after it (SBFIT, build 1854; L368).
-                float nx = u.Hero != null && u.Hero.HasForms ? iconsX : r.x;
-                Ui.Text(new Rect(nx, iy - 2, Mathf.Max(20, rightEnd - nx), iS + 4), u.Ally ? u.Template.ShortName : u.Name, 11, Palette.Text, FontStyle.Bold, TextAnchor.MiddleLeft);
-            }
+                Ui.Text(new Rect(iconsX, iy - 2, Mathf.Max(20, rightEnd - iconsX), iS + 4), u.Ally ? u.Template.ShortName : u.Name, 11, Palette.Text, FontStyle.Bold, TextAnchor.MiddleLeft);
             else if (u.Effects.Count > 0 && !(u.Effects.Count == 1 && u.Effects[0].Type == FxType.Form))
             {
                 // One icon per kind of effect (buffs first), up to StatusIcons.BarMax; the same buff stacked shows its count as a

@@ -31,11 +31,14 @@ namespace Sigilbound.Client
             else
             {
                 // Each item takes the height it wraps to plus a gap (portrait QA: a wrapped item's second line sat tight on the next
-                // item in fixed 30-unit rows; L368). The gap closes to 2 if the list would reach the buttons.
+                // item in fixed 30-unit rows; L368). Rows stay at least 30 as before, so one-line items in landscape keep main's
+                // spacing (a tighter list left an empty band above the buttons: run 49471120335); only when those rows would reach
+                // the buttons does the gap close, down to 2.
                 var st = Ui.Label(12, null, FontStyle.Normal, TextAnchor.UpperLeft, true);
                 var hs = ConsentText.Details.Select(d => Mathf.Ceil(st.CalcHeight(new GUIContent(Loc.Show("• " + d)), b.width))).ToArray();
                 float room = b.yMax - 2 * t - 8 - 6 - y, gap = Mathf.Clamp((room - hs.Sum()) / Mathf.Max(1, hs.Length - 1), 2, 8);
-                for (int i = 0; i < hs.Length; i++) { Ui.Text(new Rect(b.x, y, b.width, hs[i]), "• " + ConsentText.Details[i], 12, Palette.Text, FontStyle.Normal, TextAnchor.UpperLeft, true); y += hs[i] + gap; }
+                bool rows30 = hs.Sum(h => Mathf.Max(30, h + 6)) - 6 <= room;
+                for (int i = 0; i < hs.Length; i++) { Ui.Text(new Rect(b.x, y, b.width, hs[i]), "• " + ConsentText.Details[i], 12, Palette.Text, FontStyle.Normal, TextAnchor.UpperLeft, true); y += rows30 ? Mathf.Max(30, hs[i] + 6) : hs[i] + gap; }
             }
             // A framed button like every menu button (QA 17+18: the Ghost one drew no painted frame), narrower than the two answers.
             float dw = Mathf.Min(b.width, 220);
