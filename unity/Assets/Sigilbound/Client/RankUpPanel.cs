@@ -284,37 +284,39 @@ namespace Sigilbound.Client
         // Power-level food: bulk gold training of spare heroes to their cap, so Prepare fodder and Rank Up All can promote them.
         float DrawPowerLevel(float y)
         {
-            float T = RosterLayout.Tap, G6 = RosterLayout.Gap;
-            Section(new Rect(Pad, y, RW, RosterLayout.LabelH), Loc.T("power.title", "Power-level food")); y += RosterLayout.LabelH;
-            Ui.Text(new Rect(Pad, y, RW, 34), Loc.T("power.help", "Train your spare heroes to max level with gold, cheapest first, so they can be ranked up into fodder. Never locked, team, saved-team, geared, Epic+ or last copies."), 12, Palette.Dim, FontStyle.Normal, TextAnchor.UpperLeft, true);
-            y += 38;
+            float T = RosterLayout.Tap, G6 = RosterLayout.Gap, B = Mathf.Max(T, 48);
+            var c = new Rect(Pad, y, RW, 8 + 22 + 6 + 48 + 6 + T + 8 + 40 + 6 + B + 12);
+            Ui.Card(c);
+            float x = c.x + 14, w = c.width - 28, cy = c.y + 8;
+            Ui.Text(new Rect(x, cy, w, 22), Loc.T("power.title", "Power-level food"), 14, Palette.Text, FontStyle.Bold); cy += 28;
+            Ui.Text(new Rect(x, cy, w, 48), Loc.T("power.help", "Trains spare heroes to max level with gold, cheapest first, so they can be ranked up as fodder."), 12, Palette.Text, FontStyle.Normal, TextAnchor.UpperLeft, true); cy += 54;
             int[] shares = { 25, 50, 100 }; string[] labels = { Loc.T("power.g25", "25% gold"), Loc.T("power.g50", "50% gold"), Loc.T("power.gall", "All gold") };
-            float cw = (RW - 2 * G6) / 3f;
+            float cw = (w - 2 * G6) / 3f;
             for (int i = 0; i < 3; i++)
-                if (Chip(new Rect(Pad + i * (cw + G6), y, cw, T), labels[i], _powerShare == shares[i], Ui.FitSize(labels[i], cw - 10, 13, 9, true))) _powerShare = shares[i];
-            y += T + 6;
+                if (Chip(new Rect(x + i * (cw + G6), cy, cw, T), labels[i], _powerShare == shares[i], Ui.FitSize(labels[i], cw - 10, 13, 9, true))) _powerShare = shares[i];
+            cy += T + 8;
             var plan = G.PlanPowerLevel(G.S.gold * _powerShare / 100);
             string preview = plan.Steps.Count == 0
                 ? (plan.Waiting > 0 ? Loc.T("power.nogold", "Not enough gold in this budget to finish any food hero yet.") : Loc.T("power.none", "No spare food heroes below max level."))
                 : Loc.F("power.preview", "Preview: {n} trained to max · {gold}", ("n", plan.Heroes), ("gold", Ui.ColorTag(Ui.Fmt(plan.Gold) + " gold", Palette.Gold)))
                   + (plan.Waiting > 0 ? Loc.F("power.waiting", "  ·  {n} more need extra gold", ("n", plan.Waiting)) : "");
-            Ui.Text(new Rect(Pad, y, RW, 40), preview, 12, Palette.Text, FontStyle.Normal, TextAnchor.UpperLeft, true);
-            y += 44;
-            if (Ui.Button(new Rect(Pad, y, RW, Mathf.Max(T, 48)), Loc.T("power.button", "Power-level \u25B6"), Ui.Kind.Primary, 15, plan.Steps.Count > 0)) AskPowerLevel(plan);
-            return y + Mathf.Max(T, 48) + 8;
+            Ui.Text(new Rect(x, cy, w, 40), preview, 12, Palette.Text, FontStyle.Normal, TextAnchor.UpperLeft, true); cy += 46;
+            if (Ui.Button(new Rect(x, cy, w, B), Loc.T("power.button", "Power-level \u25B6"), Ui.Kind.Primary, 15, plan.Steps.Count > 0)) AskPowerLevel(plan);
+            return y + c.height + 10;
         }
 
         void AskPowerLevel(PowerLevelPlan plan)
         {
             var lines = plan.Steps.Select(s => $"{Ui.ColorTag(Hero(s.Hero.id).ShortName, Palette.Text)} {s.Hero.stars}\u2605 Lv{s.FromLevel}\u2192{s.ToLevel} \u00B7 {Ui.Fmt(s.Gold)}").ToList();
             int shown = Mathf.Min(lines.Count, 8);
-            float h = 170 + shown * 20 + (lines.Count > shown ? 20 : 0);
+            float h = 190 + shown * 20 + (lines.Count > shown ? 20 : 0);
             Modal(Loc.T("power.ask", "Power-level food?"), h, b =>
             {
                 float T = RosterLayout.Tap;
                 Ui.Text(new Rect(b.x, b.y, b.width, 22), Loc.F("power.sum", "{n} heroes to max level \u00B7 {gold} gold", ("n", plan.Heroes), ("gold", Ui.Fmt(plan.Gold))), 13, Palette.Gold, FontStyle.Bold);
                 for (int i = 0; i < shown; i++) Ui.Text(new Rect(b.x, b.y + 26 + i * 20, b.width, 20), lines[i], 11, Palette.Dim);
                 if (lines.Count > shown) Ui.Text(new Rect(b.x, b.y + 26 + shown * 20, b.width, 20), $"+{lines.Count - shown} more", 11, Palette.Dim);
+                Ui.Text(new Rect(b.x, b.yMax - T - 24, b.width, 20), Loc.T("rankup.prepare.rules", "Never locked, team, saved-team, geared, Epic+ or last copies."), 11, Palette.Dim);
                 if (Ui.Button(new Rect(b.x, b.yMax - T, b.width / 2 - 5, T), "Cancel", Ui.Kind.Secondary)) CloseModal();
                 if (Ui.Button(new Rect(b.x + b.width / 2 + 5, b.yMax - T, b.width / 2 - 5, T), Loc.T("power.confirm", "Power-level"), Ui.Kind.Primary))
                 {
