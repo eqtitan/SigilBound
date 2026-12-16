@@ -849,6 +849,13 @@ namespace Sigilbound.Client
             ShotLog($"SBFTUE prepare ready={G.FodderReady(ep)}/{ep.stars} steps={prep.Steps.Count} short={prep.Short} gold={prep.Gold}");
             yield return snap("ftue-prepare-fodder");
             CloseModal();
+            // Power-level food card (Rank Up All): spare 1-star heroes below max level, shot scrolled to the card.
+            OpenRankAll(); _rpScroll = Vector2.zero; yield return new WaitForSecondsRealtime(1f);
+            _rpScroll = new Vector2(0, Mathf.Max(0, _rankH)); yield return new WaitForSecondsRealtime(0.5f);
+            var pl = G.PlanPowerLevel(G.S.gold);
+            ShotLog($"SBFTUE powerlevel heroes={pl.Heroes} gold={pl.Gold} waiting={pl.Waiting}");
+            yield return snap("ftue-power-level");
+            CloseModal();
             G = keepG; Go(ScreenId.Home); yield return new WaitForSecondsRealtime(1f);
         }
 
