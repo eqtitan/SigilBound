@@ -336,6 +336,28 @@ static class ParityTests
         Check(Promo.Redeem(g, " Unity Test ", out var e) == PromoResult.Redeemed && g.S.shardRadiant == rad0 + 2 && e.Label == "Test", "a valid code grants its reward (case, spaces and dashes ignored)");
         Check(Promo.Redeem(g, "UNITYTEST", out _) == PromoResult.AlreadyUsed, "a code works once per save");
         Promo.Codes.Remove(Promo.Hash("unity-test"));
+        // Tester Skill Tomes (fingerprint only; the plain code is never written down): reusable, +100 Tomes every time,
+        // never recorded in modes.codes. The welcome code stays once per save. Both are reached by fingerprint (RedeemKey).
+        var pg = new Game(seed: 4) { Now = () => now };
+        pg.StartWith("hask");
+        int tomes0 = pg.S.tomes;
+        var r1 = Promo.RedeemKey(pg, "rg7l66-gglzao", out var tomeEntry); int tomes1 = pg.S.tomes;
+        var r2 = Promo.RedeemKey(pg, "rg7l66-gglzao", out _);
+        Check(r1 == PromoResult.Redeemed && r2 == PromoResult.Redeemed && tomeEntry != null && tomeEntry.Reusable && tomeEntry.Reward.Tome == 100
+            && tomes1 == tomes0 + 100 && pg.S.tomes == tomes0 + 200 && !pg.EnsureModes().codes.Contains("rg7l66-gglzao"),
+            "the tester Skill Tome code grants +100 Tomes on every redeem and is never marked used");
+        int rad1 = pg.S.shardRadiant;
+        Check(Promo.RedeemKey(pg, "1qestrz-ml0zya", out var welcomeEntry) == PromoResult.Redeemed && !welcomeEntry.Reusable && pg.S.shardRadiant == rad1 + 5
+            && Promo.RedeemKey(pg, "1qestrz-ml0zya", out _) == PromoResult.AlreadyUsed && pg.S.shardRadiant == rad1 + 5,
+            "the welcome code still works once per save (second try AlreadyUsed)");
+        // Store build: the tester entry sits inside #if !SB_STORE (Tests~ never defines SB_STORE; CI's CompileCheck builds that variant).
+        string promoRoot = AppContext.BaseDirectory;
+        for (int i = 0; i < 8 && promoRoot != null && !File.Exists(Path.Combine(promoRoot, "Assets", "Sigilbound", "Core", "Promo.cs")); i++) promoRoot = Path.GetDirectoryName(promoRoot);
+        var promoFile = promoRoot == null ? "" : Path.Combine(promoRoot, "Assets", "Sigilbound", "Core", "Promo.cs");
+        var promoSrc = !File.Exists(promoFile) ? "" : File.ReadAllText(promoFile);
+        Check(promoSrc.Length > 0 && !StoreBuildTests.Visible(promoSrc, true).Contains("rg7l66-gglzao") && StoreBuildTests.Visible(promoSrc, false).Contains("rg7l66-gglzao")
+            && StoreBuildTests.Visible(promoSrc, true).Contains("1qestrz-ml0zya"),
+            "store: the tester Skill Tome code is inside #if !SB_STORE (the store build has only the welcome code)");
         // First-time tips and the auto-replay summary.
         var tg = new Game(seed: 2) { Now = () => now };
         tg.StartWith("hask");
