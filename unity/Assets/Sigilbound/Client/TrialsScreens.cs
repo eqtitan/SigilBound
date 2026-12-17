@@ -86,8 +86,11 @@ namespace Sigilbound.Client
             var sets = (GearSet[])Enum.GetValues(typeof(GearSet));
             int setRows = (sets.Length + 2) / 3;
             const float cardH = 96, rowH = 54, rowGap = 8;
-            float setsH = forge ? 40 + setRows * (tap + 6) + 4 + 10 : 0;
-            float listTop = 8 + cardH + 10 + setsH;
+            // The painted card frames reach past their rects (Skin.DrawFrame around): the gap under the dungeon's card (and the
+            // Forge card) is two reaches plus a little, so its corner jewels never touch the Floor 1 row (FTUE review, 47574909553).
+            float cardGap = Mathf.Max(10, 2 * Skin.FrameReach(new Rect(0, 0, Ui.W - 2 * Pad, cardH), "card").Out + 4);
+            float setsH = forge ? 40 + setRows * (tap + 6) + 4 + cardGap : 0;
+            float listTop = 8 + cardH + cardGap + setsH;
             float content = listTop + Trials.DungeonFloors * (rowH + rowGap) + 8;
             int open = Mathf.Min(best, Trials.DungeonFloors - 1);
             string openKey = key + "/" + open;
@@ -100,14 +103,14 @@ namespace Sigilbound.Client
             }
             _scroll = Scroller.Begin(view, _scroll, content);
             float ly = 8;
-            var r = Row(ref ly, cardH);
+            var r = Row(ref ly, cardH, cardGap);
             Ui.Card(r);
             Ui.Text(new Rect(r.x + 16, r.y + 8, r.width - 32, 36), D.Blurb, 12, Palette.Text, FontStyle.Normal, TextAnchor.UpperLeft, true);
             Ui.Text(new Rect(r.x + 16, r.y + 46, r.width - 32, 20), $"Reward: {D.Reward}", 12, Palette.Dim, FontStyle.Normal, TextAnchor.MiddleLeft);
             Ui.Text(new Rect(r.x + 16, r.y + 66, r.width - 32, 22), $"Today's foes lean {ElName(el)}: bring {string.Join(", ", counters)}.", 12, Palette.Dim, FontStyle.Normal, TextAnchor.MiddleLeft);
             if (forge)
             {
-                r = Row(ref ly, setsH - 10);
+                r = Row(ref ly, setsH - cardGap, cardGap);
                 Ui.Card(r);
                 Ui.Text(new Rect(r.x + 16, r.y + 8, r.width - 32, 20), $"Gear set to forge · {G.ForgeSet}: {SetBonus(G.ForgeSet).desc}", 12, Palette.Hex("#c9bda6"));
                 float sw = (r.width - 32 - 8 * 2) / 3;
