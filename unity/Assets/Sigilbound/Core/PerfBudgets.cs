@@ -51,6 +51,14 @@ namespace Sigilbound.Core
             ["hair-fade"]        = new[] { 1.03f, 1.05f, 1.05f, 1.05f }, // fine hair fade (PR #129), hero close-up
         };
 
+        // The campaign map's CPU time in its IMGUI Layout pass (no drawing in that pass, so not the software-GL noise of L096),
+        // from the matrix tour's "SBMAPCOST <shot> tier=.. open=.. pass=.. passes=.." line (L370). open: the pass that lays the
+        // labels out (once per screen size, act and progress); pass: the median of the passes that reuse them. Laying the labels
+        // out on every pass cost 14-28 ms a pass on a desktop CPU (builds 1800-1873): MapPassMs fails that on any runner.
+        // open is a re-layout after the cache is cleared, with the code already JIT-warm (not a first-launch open).
+        // MapOpenMs is a generous holding line from the phone estimate (about 60-150 ms); tighten it from the first CI numbers.
+        public const double MapPassMs = 8, MapOpenMs = 400;
+
         public static float MaxCostRatio(string feature, int tier) =>
             feature != null && CostRatio.TryGetValue(feature, out var r) && tier >= 0 && tier < r.Length ? r[tier] : 0f;
         public static IEnumerable<string> Features => CostRatio.Keys;
@@ -103,7 +111,7 @@ namespace Sigilbound.Core
             var f = Fields(line);
             f.TryGetValue("tier", out var tierName);
             int tier = TierIndex(tierName ?? "");
-            if (tag == "SBBUDGET" || tag == "SBLIFE" || tag == "SBFRAMECOST")
+            if (tag == "SBBUDGET" || tag == "SBLIFE" || tag == "SBFRAMECOST" || tag == "SBMAPCOST")
                 if (tier < 0) { over.Add($"{shot} has no known tier (tier={tierName ?? "missing"})"); return over; }
 
             void Max(string key, double limit)
@@ -124,6 +132,17 @@ namespace Sigilbound.Core
                 if (Num(f, "kinds", out var kinds) && Num(f, "plantDraws", out var draws) && draws > kinds)
                     over.Add($"{shot} plantDraws={draws} over kinds={kinds}: plants must be instanced or batched, one draw per kind ({TierNames[tier]})");
             }
+            else if (tag == "SBMAPCOST")
+            {
+                // "SBMAPCOST campaign-act1 tier=Medium open=35.2 pass=0.6 passes=30" (ms of CPU in the map's Layout pass)
+                if (!Num(f, "passes", out var n) || n < 1 || !Num(f, "open", out var o) || o < 0 || !Num(f, "pass", out var p) || p < 0)
+                    over.Add($"{shot} map cost not measured: no layout or no reusing pass (map not drawn, or its labels laid out on every pass)");
+                else
+                {
+                    if (o > MapOpenMs) over.Add($"{shot} map open={o.ToString("0.0", CultureInfo.InvariantCulture)} ms over {MapOpenMs.ToString(CultureInfo.InvariantCulture)} (labels laid out)");
+                    if (p > MapPassMs) over.Add($"{shot} map pass={p.ToString("0.0", CultureInfo.InvariantCulture)} ms over {MapPassMs.ToString(CultureInfo.InvariantCulture)} (per IMGUI pass: is something laid out every frame?)");
+                }
+            }
             else if (tag == "SBFRAMECOST")
             {
                 // "SBFRAMECOST <feature> <shot> tier=High before=180.0 after=205.0" (median frame ms, same build, same shot)
@@ -139,6 +158,10 @@ namespace Sigilbound.Core
             }
             return over;
         }
+
+        // The map cost line ShotsMode writes (one format for the tour and the tests).
+        public static string MapCostLine(string shot, string tier, float openMs, float passMs, int passes) =>
+            $"SBMAPCOST {shot} tier={tier} open={openMs.ToString("0.0", CultureInfo.InvariantCulture)} pass={passMs.ToString("0.0", CultureInfo.InvariantCulture)} passes={passes}";
 
         // The ratio line ShotsMode writes for a before/after pair (one format for every feature).
         public static string FrameCostLine(string feature, string shot, string tier, float beforeMs, float afterMs) =>

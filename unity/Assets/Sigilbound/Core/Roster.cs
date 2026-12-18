@@ -108,6 +108,17 @@ namespace Sigilbound.Core
         public double SecondsLeft(DateTime now) => Done ? 0 : Math.Max(0, Seconds - (now - At).TotalSeconds);
     }
 
+    // Power-level: bulk gold training of spare ("food") heroes to their level cap, so Prepare fodder / Rank up all can promote them.
+    public sealed class PowerStep { public HeroSave Hero; public int FromLevel, ToLevel, Gold; }
+    public sealed class PowerLevelPlan
+    {
+        public List<PowerStep> Steps = new List<PowerStep>();
+        public int Gold;                 // total gold the plan spends
+        public int Budget;               // gold the plan was allowed to spend
+        public int Waiting;              // food heroes still below cap that the budget did not reach
+        public int Heroes => Steps.Count;
+    }
+
     public sealed class RankStep { public HeroSave Hero; public int From, To; public List<HeroSave> Fodder = new List<HeroSave>(); public int Gold, TrainGold; }
     public sealed class RankAllPlan
     {
@@ -425,6 +436,40 @@ namespace Sigilbound.Core
             st.Steps.Add(new RankStep { Hero = c, From = n, To = n + 1, Fodder = fod, Gold = RankUpGold(n), TrainGold = train });
             st.Made[c.uid] = (n + 1, cap);
             return c;
+        }
+
+        // ---------- power-level food heroes ----------
+        // Food = heroes the rank-up auto-pick may use (Protect.Fodder: never locked, team, saved-team, geared, Epic+ or a last
+        // copy) that are below their level cap and not yet 6★. The plan trains the cheapest-to-cap first, so the budget caps the
+        // most heroes. Simulated: nothing changes until ApplyPowerLevel. Training is the same gold-to-XP rate as the hero screen.
+        public int GoldToCap(HeroSave h) => (int)Math.Ceiling(XpToCap(h) / (double)TrainXpPerGold);
+        public PowerLevelPlan PlanPowerLevel(int budget, Protect p = Protect.Fodder)
+        {
+            var plan = new PowerLevelPlan { Budget = Math.Max(0, Math.Min(budget, S.gold)) };
+            var food = S.heroes.Where(h => h.stars < MaxStars && h.level < MaxLevelFor(h.stars) && !IsProtected(h, p))
+                .Select(h => (h, cost: GoldToCap(h))).Where(x => x.cost > 0)
+                .OrderBy(x => x.cost).ThenBy(x => x.h.uid).ToList();
+            int left = plan.Budget;
+            foreach (var (h, cost) in food)
+            {
+                if (cost > left) { plan.Waiting++; continue; }
+                left -= cost;
+                plan.Steps.Add(new PowerStep { Hero = h, FromLevel = h.level, ToLevel = MaxLevelFor(h.stars), Gold = cost });
+            }
+            plan.Gold = plan.Steps.Sum(x => x.Gold);
+            return plan;
+        }
+        // Trains each planned hero to its cap, re-checking gold and the hero first. Returns how many were done.
+        public int ApplyPowerLevel(PowerLevelPlan plan)
+        {
+            int done = 0;
+            foreach (var st in plan.Steps)
+            {
+                if (!S.heroes.Contains(st.Hero) || st.Hero.level >= MaxLevelFor(st.Hero.stars)) continue;
+                if (!Train(st.Hero, true)) break;
+                done++;
+            }
+            return done;
         }
 
         // Carries out the plan step by step, checking each again; stops at the first step that no longer

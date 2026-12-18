@@ -18,6 +18,8 @@ static class SinsTests
             check(!Act2EnemyIds.Contains(h.Id), $"{h.Id}: not an Act II enemy");
             check(h.Skills.Length == 3 && h.Skills.Skip(1).All(s => s.Cooldown >= 3), $"{h.Id}: a Legendary kit (basic, skill, ultimate)");
         }
+        check(Sins.Series.Length == 7 && Sins.Series[0] == "envy" && Sins.Unreleased.All(h => Sins.Series.Contains(h.Id) && h.Rarity == Rarity.Legendary && h.Element == Element.Sin),
+            "the seven Sins in release order (owner Q8: Envy, Wrath, Pride, Greed, Lust, Gluttony, Sloth), each Legendary and Sin");
         var envy = Sins.Envy;
         check(envy.Rarity == Rarity.Legendary && envy.Element == Element.Sin && envy.Name == "Envy, the Covetous Crown",
             "envy: Legendary, the Sin element, named Envy, the Covetous Crown (owner 2026-12-13)");

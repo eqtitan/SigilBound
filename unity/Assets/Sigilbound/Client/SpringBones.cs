@@ -22,14 +22,18 @@ namespace Sigilbound.Client
         sealed class Group
         {
             public ChainKind Kind; public SpringSolver Solver;
-            public Transform[] Joints, Anchors; public SQuat[] ARot; public SVec[] APos;
+            public Transform[] Joints, Anchors, Tails; public int[] ChainStart; public string[] ChainName; public SQuat[] ARot; public SVec[] APos;
             public int[] Shape; public float[] R;          // body shapes this kind collides with (radius override or <= 0)
             public Transform[,] Extra; public float[] ExtraR; // optional foot capsules / hip sphere (SpringRig.FootR, HipR)
             public SCapsule[] Caps; public bool Ground;
+            public Transform[] Legs;   // pelvis, then hip, knee, ankle left and right (a gown that holds the legs, SpringRig.HoldThighR)
         }
 
         Transform _space;
         BodyPhysics _body;
+        // a death or defeat clip is playing (HeroModel.SetCurrent): solvers lay a LayFlat fan at once when he is on his back (L364)
+        public void SetLying(bool on) { foreach (var g in _groups) g.Solver.Lying = on; }
+        public string LayStates() { var s = ""; foreach (var g in _groups) { var l = g.Solver.LayState; if (l.Length > 0) s += (s.Length > 0 ? "," : "") + l; } return s; }
         readonly List<Group> _groups = new List<Group>();
         int _joints;
         bool _counted;
@@ -46,6 +50,10 @@ namespace Sigilbound.Client
         // Fixed solver steps run since Init, all kinds summed (0 while kinematic): the screenshot tour's proof that a cape
         // really simulated between two frames (ShotsMode SBCAPE lines).
         public long StepsRun { get; private set; }
+        // Screenshot tour diagnosis (SBSPRING, GEAR_PHYSICS.md 7): while set, every chain is drawn at its animated rest (the clip
+        // alone, no swing, no colliders) - the solver keeps running underneath, so clearing it resumes the same motion.
+        public bool Frozen { get; set; }
+        float _lastDt;
         public static System.Func<bool> LowQuality = () => Quality.I != null && Quality.I.Tier == 0;
 
         // Lowest world height of the simulated chain nodes, tips included; the roots (sb_<k>_0) ride on the body, which
@@ -84,9 +92,39 @@ namespace Sigilbound.Client
 
         // model: the holder the GLB was instantiated under (unscaled glTF space = the previews' space).
         // body: the hero's body collider set (made here if the caller has none).
+        // Core/GearMounts: the gear mount sockets for the hero's body archetype, made once under their bones (an existing one
+        // is kept as it is: hand-tuned).
+        public static GearArchetype ArchetypeOf(Transform model, string heroId)
+        {
+            var prof = RigProfiles.Of(heroId);
+            bool tail = false; foreach (var t in model.GetComponentsInChildren<Transform>(true)) if (GearMounts.IsTailChain(t.name)) { tail = true; break; }
+            Transform ul = BodyShaper.Find(model, "upperarm_l"), ur = BodyShaper.Find(model, "upperarm_r"), hd = BodyShaper.Find(model, "Head");
+            float span = ul != null && ur != null ? Vector3.Distance(model.InverseTransformPoint(ul.position), model.InverseTransformPoint(ur.position)) : 0f;
+            float headY = hd != null ? model.InverseTransformPoint(hd.position).y : 0f;
+            return GearMounts.ArchetypeOf(prof != null && prof.Skeleton == SkeletonKind.Brute, tail, span, headY);
+        }
+
+        public static void MakeMounts(Transform model, string heroId)
+        {
+            var arch = ArchetypeOf(model, heroId);
+            foreach (var s0 in GearMounts.All)
+            {
+                var s = GearMounts.For(s0, arch);
+                string bn = GearMounts.BoneOf(s, n => BodyShaper.Find(model, n) != null);
+                if (bn == null) continue;
+                var bone = BodyShaper.Find(model, bn);
+                if (bone.Find(s.Name) != null) continue;
+                var m = new GameObject(s.Name).transform; m.SetParent(bone, false);
+                // offsets are glTF axes; glTFast mirrors glTF x into Unity (-x), so x and the turns about y and z change sign
+                m.localPosition = bone.InverseTransformVector(model.TransformVector(new Vector3(-s.X, s.Y, s.Z)));
+                m.rotation = model.rotation * Quaternion.Euler(s.RotX, 0f, -s.RotZ);
+            }
+        }
+
         public void Init(Transform model, string heroId, BodyPhysics body = null)
         {
             _space = model;
+            MakeMounts(model, heroId);
             _body = body != null ? body : GetComponent<BodyPhysics>();
             if (_body == null) { _body = gameObject.AddComponent<BodyPhysics>(); _body.Init(model, RigProfiles.Legacy(heroId)); }
             var chains = new SortedDictionary<int, SortedDictionary<int, Transform>>();
@@ -107,17 +145,23 @@ namespace Sigilbound.Client
             foreach (var kv in chains) if (ChainKinds.CountsTowardHeroLimit(kv.Key)) heroJoints += kv.Value.Count - 1;
             HeroLimitJoints = heroJoints;
             foreach (var kv in byKind) _groups.Add(MakeGroup(model, heroId, (ChainKind)(kv.Key / 2), kv.Value, kv.Key % 2 == 1 ? SpringRigs.HellsPuzzle : null));
+            if (_groups.Exists(x => x.Solver.Rig.TailR > 0f))   // SpringRig.TailR: the tail moves first, so the cloth meets this frame's tail
+            {
+                var tl = _groups.FindAll(x => x.Kind == ChainKind.Tail); _groups.RemoveAll(x => x.Kind == ChainKind.Tail); _groups.InsertRange(0, tl);
+            }
             if (isActiveAndEnabled) Count(true); // AddComponent ran OnEnable before the chains existed
         }
 
         Group MakeGroup(Transform model, string heroId, ChainKind kind, List<List<Transform>> chains, SpringRig rigOverride = null)
         {
+            var tails = new List<Transform>(); var cstart = new List<int>(); var cname = new List<string>();
             var joints = new List<Transform>(); var parent = new List<int>(); var anchorIdx = new List<int>(); var anchors = new List<Transform>();
             var lpos = new List<SVec>(); var lrot = new List<SQuat>(); var axis = new List<SVec>();
             foreach (var bones in chains)
                 for (int s = 0; s < bones.Count - 1; s++) // the last node is the tip
                 {
-                    var t = bones[s];
+                    var t = bones[s]; tails.Add(bones[s + 1]);
+                    if (s == 0) { cstart.Add(joints.Count); cname.Add(t.name.Substring(0, t.name.LastIndexOf('_'))); }
                     if (s == 0)
                     {
                         int ai = anchors.IndexOf(t.parent); if (ai < 0) { anchors.Add(t.parent); ai = anchors.Count - 1; }
@@ -127,7 +171,7 @@ namespace Sigilbound.Client
                     joints.Add(t); lpos.Add(V(t.localPosition)); lrot.Add(Q(t.localRotation)); axis.Add(V(bones[s + 1].localPosition));
                 }
             var rig = rigOverride ?? SpringRigs.Of(heroId, kind);
-            var g = new Group { Kind = kind, Joints = joints.ToArray(), Anchors = anchors.ToArray() };
+            var g = new Group { Kind = kind, Joints = joints.ToArray(), Anchors = anchors.ToArray(), Tails = tails.ToArray(), ChainStart = cstart.ToArray(), ChainName = cname.ToArray() };
             g.Solver = new SpringSolver(parent.ToArray(), anchorIdx.ToArray(), lpos.ToArray(), lrot.ToArray(), axis.ToArray(), rig);
             g.ARot = new SQuat[g.Anchors.Length]; g.APos = new SVec[g.Anchors.Length];
             var mask = rig.Mask != 0 ? (BodyGroup)rig.Mask : ChainKinds.Mask(kind);
@@ -148,8 +192,19 @@ namespace Sigilbound.Client
             }
             var pel = BodyShaper.Find(model, "pelvis");
             if (pel != null && rig.HipR > 0) ex.Add((pel, pel, rig.HipR));
+            if (rig.TailR > 0f)
+            {
+                var tb = new List<Transform>(); for (int k = 0; ; k++) { var t = BodyShaper.Find(model, "sb_30_" + k); if (t == null) break; tb.Add(t); }
+                for (int k = 0; k + 1 < tb.Count; k++)
+                    ex.Add((tb[k], tb[k + 1], rig.TailR * (1f - (1f - SpringRig.TailTaper) * k / Mathf.Max(1, tb.Count - 2))));
+            }
             g.Extra = new Transform[ex.Count, 2]; g.ExtraR = new float[ex.Count];
             for (int i = 0; i < ex.Count; i++) { g.Extra[i, 0] = ex[i].Item1; g.Extra[i, 1] = ex[i].Item2; g.ExtraR[i] = ex[i].Item3; }
+            if (g.Solver.HoldsLegs)
+            {
+                g.Legs = new[] { pel, BodyShaper.Find(model, "thigh_l"), BodyShaper.Find(model, "calf_l"), BodyShaper.Find(model, "foot_l"), BodyShaper.Find(model, "thigh_r"), BodyShaper.Find(model, "calf_r"), BodyShaper.Find(model, "foot_r") };
+                foreach (var l in g.Legs) if (l == null) { g.Legs = null; break; }
+            }
             g.Ground = (mask & BodyGroup.Ground) != 0;
             g.Caps = new SCapsule[g.Shape.Length + ex.Count + (g.Ground ? 1 : 0)];
             _joints += g.Joints.Length;
@@ -176,7 +231,7 @@ namespace Sigilbound.Client
             SQuat cr = SQuat.Identity; SVec ct = default;
             bool carry = _haveLast && Mathf.Abs(sc - _lastScale) < 1e-4f;
             if (carry) { cr = Q(inv * _lastRot); ct = V(inv * (_lastPos - _space.position) / sc); }
-            _lastPos = _space.position; _lastRot = _space.rotation; _lastScale = sc; _haveLast = true;
+            _lastPos = _space.position; _lastRot = _space.rotation; _lastScale = sc; _haveLast = true; _lastDt = Time.deltaTime;
             foreach (var g in _groups)
             {
                 for (int i = 0; i < g.Anchors.Length; i++)
@@ -193,10 +248,44 @@ namespace Sigilbound.Client
                 for (int i = 0; i < g.ExtraR.Length; i++)
                     g.Caps[n++] = new SCapsule { A = V(_space.InverseTransformPoint(g.Extra[i, 0].position)), B = V(_space.InverseTransformPoint(g.Extra[i, 1].position)), R = g.ExtraR[i] };
                 if (g.Ground) g.Caps[n++] = ChainKinds.Ground();
-                if (carry && !Kinematic) g.Solver.Carry(cr, ct);
+                if (g.Legs != null) g.Solver.SetLegs(At(g.Legs[0]), At(g.Legs[1]), At(g.Legs[2]), At(g.Legs[3]), At(g.Legs[4]), At(g.Legs[5]), At(g.Legs[6]));
+                if (carry && !Kinematic) g.Solver.Carry(cr, ct, Time.deltaTime);
                 StepsRun += g.Solver.Update(Time.deltaTime, g.ARot, g.APos, g.Caps, n, Kinematic);
-                for (int i = 0; i < g.Joints.Length; i++) g.Joints[i].localRotation = U(g.Solver.Local[i]);
+                for (int i = 0; i < g.Joints.Length; i++) g.Joints[i].localRotation = U(Frozen ? g.Solver.Rest(i) : g.Solver.Local[i]);
             }
+        }
+
+        // One SBSPRING line per chain for the screenshot tour (the spring chains are the one thing the game runs that the offline
+        // previews' frames did not predict): bend = the largest angle of one joint from its rest bend; off = the largest angle of
+        // a bone from where the clip alone puts it (bends added up the chain); stretch = the largest bone length over its rest
+        // length (the solver only turns bones, so anything but 1.000 is a bug elsewhere); hit = joints pushed out of the body /
+        // the floor / held at the swing limit in the last step; steps and dt of the last frame; gf = upright-gravity factor.
+        public IEnumerable<string> ChainReport()
+        {
+            var ci = System.Globalization.CultureInfo.InvariantCulture;
+            foreach (var g in _groups)
+                for (int c = 0; c < g.ChainStart.Length; c++)
+                {
+                    int a = g.ChainStart[c], b = c + 1 < g.ChainStart.Length ? g.ChainStart[c + 1] : g.Joints.Length;
+                    float bend = 0f, off = 0f, stretch = 0f; int bendAt = a, offAt = a, body = 0, ground = 0, clamp = 0;
+                    Quaternion sim = Quaternion.identity, rest = Quaternion.identity;
+                    for (int i = a; i < b; i++)
+                    {
+                        var l = U(g.Solver.Local[i]); var r = U(g.Solver.Rest(i));
+                        float d = Quaternion.Angle(l, r); if (d > bend) { bend = d; bendAt = i; }
+                        sim = sim * l; rest = rest * r;
+                        float o = Quaternion.Angle(sim, rest); if (o > off) { off = o; offAt = i; }
+                        var ax = g.Solver.Axis(i); float restLen = new Vector3(ax.X, ax.Y, ax.Z).magnitude * g.Joints[i].lossyScale.x;
+                        if (restLen > 1e-6f && g.Tails[i] != null) stretch = Mathf.Max(stretch, Vector3.Distance(g.Joints[i].position, g.Tails[i].position) / restLen);
+                        var h = g.Solver.Hit[i];
+                        if ((h & SpringSolver.HitBody) != 0) body++;
+                        if ((h & SpringSolver.HitGround) != 0) ground++;
+                        if ((h & SpringSolver.HitClamp) != 0) clamp++;
+                    }
+                    yield return string.Format(ci, "chain={0} kind={1} joints={2} bend={3:0.0}@{4} off={5:0.0}@{6} stretch={7:0.000} hit=body:{8},ground:{9},clamp:{10} steps={11} dt={12:0.0000} gf={13:0.00} frozen={14}",
+                        g.ChainName[c], g.Kind, b - a, bend, g.Joints[bendAt].name, off, g.Joints[offAt].name, stretch, body, ground, clamp,
+                        g.Solver.StepsTaken, _lastDt, g.Solver.GravityFactor, Frozen ? "true" : "false");
+                }
         }
 
         // Deterministic choice of who drops to kinematic: instances in enable order fill the budget first.
@@ -209,6 +298,7 @@ namespace Sigilbound.Client
             return false;
         }
 
+        SVec At(Transform t) => V(_space.InverseTransformPoint(t.position));
         static SVec V(Vector3 v) => new SVec(v.x, v.y, v.z);
         static SQuat Q(Quaternion q) => new SQuat(q.x, q.y, q.z, q.w);
         static Quaternion U(SQuat q) => new Quaternion(q.X, q.Y, q.Z, q.W);

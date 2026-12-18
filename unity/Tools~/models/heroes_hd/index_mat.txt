@@ -33,6 +33,7 @@ liora
 lucan
 lumen
 lyra
+mabon
 maelis
 marisol
 marrow
@@ -57,9 +58,9 @@ saskia
 selene
 silas
 sorrel
-stormbearer
 ulfgar
 vaelith
 velka
 wendel
+wren
 zephyrine

@@ -807,3 +807,11 @@ a boss's HP.
 from 49% to 61% (average Titan damage 66k -> 77k; without the puzzle 41% / 55k). Larger boss bonuses or a cheaper price did not
 move campaign boss stages (losses there are team wipes, not boss HP), so the campaign rule is unchanged.
 
+## 15. Power-level food (2026-12-15)
+
+Code: `Core/Roster.cs` (`PlanPowerLevel`, `ApplyPowerLevel`, `GoldToCap`), `Client/RankUpPanel.cs` (`DrawPowerLevel`, `AskPowerLevel`), `Tests~/RankUpTests.cs` (`PowerLevel`).
+
+- Food = heroes the rank-up auto-pick may use (`Protect.Fodder`: never locked, team, saved-team, geared, Epic+ or last copy) that are below their level cap and below 6★.
+- The plan trains the cheapest-to-cap first inside a gold budget (25%, 50% or all of current gold; not saved), skipping nothing it can afford; `Waiting` counts food heroes the budget did not reach. Gold per hero is the hero-screen rate (`ceil(XP to cap / TrainXpPerGold)`).
+- Planning changes nothing. Apply trains each hero with `Train(h, true)`, re-checking gold, and stops if gold runs out. Prepare fodder and Rank Up All then promote the trained heroes as before.
+- Where: Heroes -> Rank Up All (and the single-hero Rank Up panel), the "Power-level food" card.

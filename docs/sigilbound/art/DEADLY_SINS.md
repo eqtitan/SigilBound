@@ -16,7 +16,15 @@ heroes the player recruits, not villains; their lore line is what the sin cost t
 | # | Sin | Champion (working name) | Status |
 |---|---|---|---|
 | 1 | Envy | Envy, the Covetous Crown | data and brief ready; model waits on spend and three owner sheets |
-| 2-7 | Pride, Greed, Wrath, Lust, Gluttony, Sloth | not designed | the owner sends each package; order and rarity are the owner's |
+| 2 | Wrath | not designed | Legendary; the next release after Envy |
+| 3 | Pride | not designed | Legendary |
+| 4 | Greed | not designed | Legendary |
+| 5 | Lust | not designed | Legendary |
+| 6 | Gluttony | not designed | Legendary |
+| 7 | Sloth | not designed | Legendary |
+
+Owner, 2026-12-17 (Q8, decisions/sins-q8): all seven Sins are Legendary, one per release, Envy first, then Wrath, Pride,
+Greed, Lust, Gluttony, Sloth. The owner sends each package; each Sin gets its own brief here and its own row in `Sins.cs`.
 
 ## 1a. The Sin element (owner 2026-12-13: a new element shared by all seven Sins)
 
@@ -197,7 +205,7 @@ the Play decision). The package's "15-30k base + 2-5k per prop" would reach 45k;
   (workflow_dispatch + smoke), then the owner's before/after sheet.
 
 ## 5. Status and next steps
-1. Owner answers: done except Q8 (section 6).
+1. Owner answers: all in (section 6).
 2. Spend approved: M1, gate, M2-M4; log every call in the REBUILD_QUEUE ledger.
 3. M5-M7 free; real build; reviewer; owner GO; then the row moves into `GameData.Heroes` (append), with Looks, ROSTER.md, HeroUlts,
    HeroActions, portrait, credits (`CREDITS.md`, L007), the Sin glyph, the Sin chip in the element filter and chart, the Sin cast and ultimate sounds (`cast_sin`, `sfx_ult_sin.ogg`: SoundTests and SfxLoudnessTests require them once a Sin is in Heroes), and the full sims. Element code at ship (review 2026-12-13; none of it is visible while no Sin has shipped):
@@ -213,5 +221,5 @@ the Play decision). The package's "15-30k base + 2-5k per prop" would reach 45k;
   full size on the hero page and reveal, and fades out for the ultimate; one glowing eye, no hood; the turnaround's symmetric cape.
 - **Q6**: art is committed only when she ships; reference it by local path until then.
 - **Q7**: the name stays "Envy, the Covetous Crown".
-- **Q8 (open)**: the order and rarity of the other six Sins.
+- **Q8** (2026-12-17, decisions/sins-q8): all Legendary, one per release, in the order Wrath, Pride, Greed, Lust, Gluttony, Sloth.
 - Spend: still on hold ("Wait"). The three sheets are still to come.

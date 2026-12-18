@@ -80,7 +80,7 @@ namespace Sigilbound.Client
             HomeTabs(strip);
             if (_homeTab >= 0 && sheet.height >= 60)
             {
-                float content = _homeTab == 1 ? QuestsHeight : 64;
+                float content = _homeTab == 1 ? QuestsHeight : _homeTab == 0 ? LoginCardH(sheet.width) : 64;
                 var view = new Rect(sheet.x, sheet.y, sheet.width, Mathf.Min(sheet.height, content + 2));
                 _homeSheetScroll = Scroller.Begin(view, _homeSheetScroll, content);
                 var r = new Rect(0, 0, view.width, content);
@@ -158,12 +158,12 @@ namespace Sigilbound.Client
                 // One full-height column on the right edge: login, achievements, quests, the help chips (it scrolls
                 // only on screens shorter than a 1024x768 window).
                 var col = Ui.ToRect(L.Left);
-                float content = UiLayout.HomeColumnH(DailyQuests.Length, chipsH);
+                float lh = LoginCardH(col.width), content = UiLayout.HomeColumnH(DailyQuests.Length, chipsH, lh);
                 _homeLeftScroll = Scroller.Begin(col, _homeLeftScroll, content);
                 float cy = 0, g = UiLayout.HomeGap;
-                LoginCard(new Rect(0, cy, col.width, UiLayout.LoginH)); cy += UiLayout.LoginH + g;
+                LoginCard(new Rect(0, cy, col.width, lh)); cy += lh + g;
                 AchievementsCard(new Rect(0, cy, col.width, UiLayout.AchievementsH)); cy += UiLayout.AchievementsH + g;
-                float cq = HomeNext.QuestsAllDone(G) ? 84 : UiLayout.QuestsHCompact(DailyQuests.Length);   // rows scroll inside (848)
+                float cq = HomeNext.QuestsAllDone(G) ? 84 : UiLayout.QuestsHCompact(DailyQuests.Length, lh);   // rows scroll inside (848)
                 QuestsCard(new Rect(0, cy, col.width, cq)); cy += cq + g;
                 HomeChips(new Rect(0, cy, col.width, chipsH));
                 Scroller.End();
@@ -173,7 +173,8 @@ namespace Sigilbound.Client
             var left = Ui.ToRect(L.Left); var right = Ui.ToRect(L.Right);
             // Right: the main call to action at the bottom (pinned), the login reward and achievements above it.
             float ry = right.y;
-            LoginCard(new Rect(right.x, ry, right.width, 64)); ry += 74;
+            float loginH = LoginCardH(right.width);
+            LoginCard(new Rect(right.x, ry, right.width, loginH)); ry += loginH + 10;
             if (cta.y - ry >= 58 + 10) AchievementsCard(new Rect(right.x, ry, right.width, 58));
 
             // Left: the daily quests card takes the column above the help chips (and the achievements, when they move
@@ -215,7 +216,7 @@ namespace Sigilbound.Client
         {
             Ui.Card(r);
             bool login = G.LoginAvailable;
-            float bw = 92, bh = Mathf.Min(r.height - 8, Mathf.Max(44, Ui.Tap));
+            float bw = UiLayout.LoginButtonW, bh = Mathf.Min(r.height - 8, Mathf.Max(44, Ui.Tap));
             // The login calendar (stage R2): day N of the days logged in, today's cell, and the next milestone hero.
             // Claimed: a countdown to tomorrow's calendar reward on a grey plate (Home rules, owner's choices 2026-12-02).
             // The card opens the calendar; its button claims today.
@@ -226,7 +227,7 @@ namespace Sigilbound.Client
             // the milestone countdown is never the part cut (stage 13 gate: "Login Calendar · D…", "… · Lucan…").
             var inner = Ui.CardContent(r);
             var cb = new Rect(Mathf.Min(r.xMax - bw - 10, inner.xMax - bw), r.center.y - bh / 2, bw, bh);
-            float tx = inner.x + 2, tw = cb.x - 8 - tx;
+            float tx = inner.x + 2, tw = UiLayout.LoginTextW(Ui.ToBox(r), Ui.ToBox(inner));
             Ui.Text(new Rect(tx, r.y + 8, tw, 24), FirstFit(tw, 16, $"Login Calendar · Day {day}", $"Calendar · Day {day}", $"Day {day}"), 16, Palette.Text, FontStyle.Bold);
             string line2;
             if (!login) line2 = HomeNext.LoginWaitLine(G, G.Now());
@@ -236,10 +237,22 @@ namespace Sigilbound.Client
                 string soonShort = soon.Length > 0 ? $" · {Hero(next.Hero).ShortName} in {G.DaysUntil(next)}d" : "";
                 line2 = FirstFit(tw, 13, today + soon, todayShort + soon, todayShort + soonShort, todayShort);
             }
-            Ui.Text(new Rect(tx, r.y + 32, tw, 22), line2, 13, Palette.Dim);
+            // Claimed on a card LoginCardH made tall: the countdown line wraps to two lines under the title (L368).
+            if (!login && r.height >= UiLayout.LoginHTall - 0.5f) Ui.Text(new Rect(tx, r.y + 30, tw, inner.yMax - r.y - 26), line2, 13, Palette.Dim, FontStyle.Normal, TextAnchor.UpperLeft, true);
+            else Ui.Text(new Rect(tx, r.y + 32, tw, 22), line2, 13, Palette.Dim);
             if (login) { if (Ui.Button(cb, "Claim", Ui.Kind.Primary, 14)) ClaimCalendarNow(); }
             else DonePlate(cb, "Claimed", true);
             if (Ui.Button(new Rect(r.x, r.y, cb.x - 4 - r.x, r.height), "", Ui.Kind.Ghost)) OpenCalendar();
+        }
+
+        // The login card's height at width w: LoginHTall once today is claimed and the "Tomorrow in …" line (measured with the
+        // widest countdown) doesn't fit one line at the fit rule's floor, so it wraps to two lines instead of being cut (L368).
+        float LoginCardH(float w)
+        {
+            if (G.LoginAvailable) return UiLayout.LoginH;
+            var r = new Rect(0, 0, w, UiLayout.LoginH);
+            float tw = UiLayout.LoginTextW(Ui.ToBox(r), Ui.ToBox(Ui.CardContent(r)));
+            return Ui.MeasureText($"Tomorrow in 23h 59m: {HomeNext.TomorrowText(G)}", TextFit.Floor(13)) > tw ? UiLayout.LoginHTall : UiLayout.LoginH;
         }
 
         // The first wording that fits width at size (else the last, which Ui.Text shrinks or cuts as a last resort).
@@ -286,7 +299,12 @@ namespace Sigilbound.Client
                 float tw = lw - bw - 16;
                 Ui.Text(new Rect(ox + 4, qy, tw, 18), q.Name, 13, Palette.Text);
                 Ui.Bar(new Rect(ox + 4, qy + 21, Mathf.Min(220, tw), 6), p / (float)q.Goal, Palette.Gold);
-                Ui.Text(new Rect(ox + 4, qy + 28, tw, 18), $"{p}/{q.Goal} · {q.Reward}", 12, Palette.Dim);
+                // The count leads the line whenever the whole line fits (measured as the fit rule draws it: the bold estimate
+                // dropped it on 20:9 phones too, run 49471120335); only when it doesn't (4:3 tablet: "0/4 · 3,000 gold, 1 Mystic
+                // Shard" was cut) is the line the reward alone, as the count is on the row's plate and bar (L368).
+                string rl = $"{p}/{q.Goal} · {q.Reward}", rw0 = q.Reward.ToString();
+                string qline = Ui.FitsAtFloor(rl, tw, 12) ? rl : Ui.FitsAtFloor(rw0, tw, 12) ? rw0 : RewardShort(q.Reward);
+                Ui.Text(new Rect(ox + 4, qy + 28, tw, 18), qline, 12, Palette.Dim);
                 // Claim is the only gold button; progress and Done sit on grey plates (they looked like Claim buttons).
                 var qb = new Rect(ox + lw - bw - 2, qy + 24 - bh / 2, bw, bh);
                 if (done && !claimed) { if (Ui.Button(qb, "Claim", Ui.Kind.Primary, 13)) { var rw = G.ClaimQuest(q.Id); if (rw != null) { Save(); Sound.I?.Play(UiAudio.RewardS); RewardToast("Quest complete: " + rw, rw, qb); } } }
@@ -534,28 +552,46 @@ namespace Sigilbound.Client
             if (h == null) { Go(ScreenId.Heroes); return; }
             var t = Hero(h.id); var st = G.HeroStats(h); int cap = MaxLevelFor(h.stars); bool atCap = h.level >= cap;
             float tap = Mathf.Max(44, Ui.Tap);
-            // Where the hero stands in 3D. Portrait (B8): a taller stage, and the camera fits the whole hero into it
-            // (App.TeamCamera.cs FitHeroCamera), so the Level panel no longer hides them below the shoulders.
-            float stage = Ui.Landscape ? 230 : Mathf.Max(230, area.height * 0.42f);
+            // Where the hero stands in 3D: at least HeroStageH (the hero page presentation, App.HeroCamera.cs), and in portrait
+            // (B8) a share of the screen, so the camera fits the whole hero above the Level panel.
+            float stage = Ui.Landscape ? HeroStageH : Mathf.Max(HeroStageH, area.height * 0.42f);
+            // Close-up: the stage runs down to the bottom bar, so the face and torso are really bigger (run 47499256358: fitted
+            // into the strip above the Level panel the close-up was barely larger than the full body). The panel scrolls below.
+            // In close-up the Level panel starts below the visible area (closePush), so no empty frame edge shows under the hero.
+            const float closePush = 24f;
+            if (_heroClose && !HeroPresentationOff) stage = Mathf.Max(stage, area.height - (22 + 2 * tap) + closePush);
             float content = 300 + (stage - 230) + 150 + 120 + 130 + t.Skills.Length * (90 + tap) + 90 + tap * 3 + (G.PuzzleOwned ? 70 + tap : 0) + (string.IsNullOrEmpty(t.Dedication) ? 0 : 22);
             _scroll = Scroller.Begin(area, _scroll, content);
             float y = 8;
             // The shared header (Back + title); Lock and Release on the row under it, both 48 dp.
             if (Ui.ScreenHeader(new Rect(Pad, y, Ui.W - Pad * 2, tap), t.Name)) GoBack();
             y += tap + 6;
-            float hw = (Ui.W - Pad * 2 - 8) / 2;
+            // Three in a row when the presentation is on: Lock, Release, Close-up (in the scene the button touched heroes' heads).
+            bool closeBtn = !HeroPresentationOff;
+            // The Close-up button is the narrow one, so "Kept: Mythical" still fits on one line in the Release slot.
+            const float closeW = 104;
+            float hw = closeBtn ? (Ui.W - Pad * 2 - 16 - closeW) / 2 : (Ui.W - Pad * 2 - 8) / 2;
+            if (closeBtn && Ui.Button(new Rect(Pad + (hw + 8) * 2, y, closeW, tap), _heroClose ? "Full body" : "Close-up", _heroClose ? Ui.Kind.ChipOn : Ui.Kind.Chip, 12)) ToggleHeroClose();
             if (Ui.Button(new Rect(Pad, y, hw, tap), h.locked ? "Locked" : "Lock", h.locked ? Ui.Kind.ChipOn : Ui.Kind.Chip, 13)) { h.locked = !h.locked; Save(); }
             // A hero the rules keep (Mythical, locked, in your team, your last) shows why instead of a Release that does nothing.
             string keep = G.ReleaseBlock(h);
-            if (Ui.Button(new Rect(Pad + hw + 8, y, hw, tap), keep == null ? "Release" : $"Kept: {keep}", Ui.Kind.Secondary, 13, keep == null)) AskRelease(h);
+            if (Ui.Button(new Rect(Pad + hw + 8, y, hw, tap), keep == null ? "Release" : $"Kept: {keep}", Ui.Kind.Secondary, keep != null && closeBtn ? 11 : 13, keep == null)) AskRelease(h);
             y += tap + 8;
             Ui.TextOnArt(new Rect(Pad + 8, y, Ui.W - 48, 20), $"{Ui.ColorTag(Ui.Stars(h.stars), Palette.Gold)}   {Tag(t)}   Power {Ui.ColorTag(Ui.Fmt(st.Power), Palette.Gold)}", 13, Palette.Text, FontStyle.Normal, TextAnchor.MiddleLeft);
             // The hero stands here in 3D (App.UpdateHeroViewer: drag to spin, tap to attack); the hint sits under their feet and
             // above the Level panel, with a gap. HeroHintGap (stage 15 QA S4-1): the panel's painted frame reaches about 7 units
             // above its rect, so the hint ends HeroHintGap above the panel, not 8 (it sat on the frame's top edge).
+            // App.HeroCamera frames the hero into _heroStage (NDC now, while Ui.Offset is the column's, L318); FitHeroCamera uses
+            // _heroBox when the presentation is off (the A/B tour's before frames).
+            float stageY = area.y + y - _scroll.y;
+            // Both start below the stars line (the strip begins at it: a full-body top at +4 let Brega's helmet run up behind the
+            // stats row, run 47592553290), so horns, crowns and helmets never touch it; the full body ends above the hint.
+            _heroStage = NdcBox(area.x + 8, stageY + (_heroClose ? 28 : 26), area.xMax - 8, stageY + stage - (_heroClose ? closePush + 8 : 56));
             _heroBox = Ui.Landscape ? (Vector4?)null : NdcBox(Ui.Safe.x + 8, area.y + y + 24, Ui.Safe.xMax - 8, area.y + y + stage - 22 - UiLayout.HeroHintGap);
             y += stage;
-            if (!ShotNoHints) Ui.Text(new Rect(Pad, y - 16 - UiLayout.HeroHintGap, Ui.W - 32, 16), "Drag to spin · tap to attack", 11, Palette.Dim, FontStyle.Normal, TextAnchor.MiddleCenter);
+            // not over the close-up, and not in the store tour
+            if (!_heroClose)
+                if (!ShotNoHints) Ui.Text(new Rect(Pad, y - 16 - UiLayout.HeroHintGap, Ui.W - 32, 16), "Drag to spin · tap to attack", 11, Palette.Dim, FontStyle.Normal, TextAnchor.MiddleCenter);
             if (!string.IsNullOrEmpty(t.Dedication)) // owner request: Gloam Barrowgate is dedicated to Sam Kieth
             { Ui.Text(new Rect(Pad, y, Ui.W - 32, 18), "Dedicated to " + t.Dedication, 12, Palette.Gold, FontStyle.Italic, TextAnchor.MiddleCenter); y += 22; }
 

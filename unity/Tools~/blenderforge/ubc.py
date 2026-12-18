@@ -333,7 +333,8 @@ def make_cape(arm, mat, clasp_mat, long_=True, train=False, ember=None, ragged=F
         out.append(bind(k, arm, {"clavicle_l" if sx > 0 else "clavicle_r": 1.0}))
     return out
 
-def kit(c, arm):
+def kit_mats(c):
+    """The kit materials of a design (shared by kit() and blenderforge/prop_swap.py, which patches one prop into a shipped GLB)."""
     pal = c.get("palette", {}); el = P.hexc(ELEM.get(c.get("element"), pal.get("glow")))
     _mc = P.hexc(pal.get("metal", "#aab0b8")); _light = (0.3 * _mc[0] + 0.59 * _mc[1] + 0.11 * _mc[2]) > 0.72 and "tint" not in P.LEGACY.get(c.get("id"), ())
     # a light palette metal (white-and-gold plate) is enamel, not a mirror: a mirror-white reflects the dark scene and reads black
@@ -348,6 +349,23 @@ def kit(c, arm):
     # sash cloth: the accent dyed halfway toward the gown, so the waist doesn't read as a glowing ring
     _a, _m = P.hexc(pal.get("accent")), P.hexc(pal.get("main"))
     mats["sash"] = P.flat("K_Sash", tuple(_a[i] * 0.55 + _m[i] * 0.45 for i in range(3)) + (1,), rough=0.55)
+    return mats
+
+def shield(c, arm, mats):
+    """The design's shield, strapped flat to the OUTSIDE of the left forearm, centred along it (none if it has no shield)."""
+    if KP.shield_type(c) is None: return []
+    # strapped flat to the OUTSIDE of the left forearm, centred along it
+    lh, lt = rest_bone(arm, "lowerarm_l"); hl, _ = rest_bone(arm, "hand_l")
+    # the outside of the forearm = the back of the hand, which faces UP in the rest T-pose (palm down)
+    along = (hl - lh).normalized(); out_dir = Vector((0, 0, 1))
+    out_dir = (out_dir - along * out_dir.dot(along)).normalized()
+    o = KP.build_shield(c, mats)                                # face in XY, local Y along the forearm, +Z out
+    y = along; z = out_dir; xax = y.cross(z).normalized()
+    M = Matrix((xax, y, z)).transposed().to_4x4(); M.translation = lh + (hl - lh) * 0.5 + out_dir * 0.06
+    o.matrix_world = M @ o.matrix_world; apply_xform(o); o.name = "Kit_Shield"; return [bind(o, arm, {"lowerarm_l": 1.0})]
+
+def kit(c, arm):
+    mats = kit_mats(c)
     text = " ".join([str(c.get("weapon", ""))] + [str(k) for k in c.get("kit", [])] + [str(x) for x in (c.get("outfit", {}).get("acc") or [])]
                     + [str(c.get("outfit", {}).get("head", ""))]).lower()
     out = weapon(c, arm, mats)
@@ -357,16 +375,7 @@ def kit(c, arm):
         o = KP.build_offhand(c, mats)
         if o is not None:
             o.matrix_world = grip_frame(arm, "l") @ o.matrix_world; apply_xform(o); o.name = "Kit_Offhand"; out.append(bind(o, arm, {"hand_l": 1.0}))
-    if KP.shield_type(c) is not None:
-        # strapped flat to the OUTSIDE of the left forearm, centred along it
-        lh, lt = rest_bone(arm, "lowerarm_l"); hl, _ = rest_bone(arm, "hand_l")
-        # the outside of the forearm = the back of the hand, which faces UP in the rest T-pose (palm down)
-        along = (hl - lh).normalized(); out_dir = Vector((0, 0, 1))
-        out_dir = (out_dir - along * out_dir.dot(along)).normalized()
-        o = KP.build_shield(c, mats)                                # face in XY, local Y along the forearm, +Z out
-        y = along; z = out_dir; xax = y.cross(z).normalized()
-        M = Matrix((xax, y, z)).transposed().to_4x4(); M.translation = lh + (hl - lh) * 0.5 + out_dir * 0.06
-        o.matrix_world = M @ o.matrix_world; apply_xform(o); o.name = "Kit_Shield"; out.append(bind(o, arm, {"lowerarm_l": 1.0}))
+    out += shield(c, arm, mats)
     hb = head_box(arm); top = Vector((hb["cx"], hb["cy"], hb["top"]))
     # Crowns, circlets, halos, horns and headwear, modelled and fitted to the head (kit_head.py)
     out += KH.head(c, arm, mats, sys.modules[__name__])

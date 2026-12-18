@@ -70,6 +70,8 @@
 # aelira, kaelith, clemence, ilsabet: area from real build run 47271299069 (untrimmed; their earlier lines were offline-only, L145),
 # accepted by owner 2026-12-04 after frame review, run 47271299069; Kaelith skirt and Clemence cape queued as must-fix.
 # Their other fields are unchanged (the larger of game and offline).
+# stormbearer (rebuilt from his portrait card, hero-solids 2026-12-11; owner GO 2026-12-13, stormbearer-ship): a rebuilt model gets a
+# new line the day it is installed, never the old model's.
 abel area=844 loose=0 still=56 sunk=26 float=62 holes=2405
 aelira area=646 loose=0 still=0 sunk=25 float=0 holes=7097
 agathe area=153 loose=0 still=0 sunk=12 float=32 holes=3477
@@ -85,6 +87,12 @@ ansel area=413 loose=0 still=310 sunk=25 float=256 holes=4138
 ashmira area=279 loose=0 still=0 sunk=27 float=0 holes=63
 astrid area=555 loose=0 still=0 sunk=16 float=0 holes=49
 augustin area=4076 loose=0 still=0 sunk=75 float=0 holes=78
+# aurelia wendel: the game's area, 2026-12-11 (proof run 48719632335 on #107 71c9a9c1); the old 70 and 848 were offline numbers, and
+# #107 moves no bone or vertex. Aurelia reads the same 306 without #107 (run 47575087242, same model, all 102 frames within 5 cm2):
+# 86 body vertices swing partly with her cape springs, which the offline tool holds still (the likely rest of the difference).
+# Wendel: the game builds him 1.2x wide (heroes_hd/body.json), which the offline tool leaves out; with that width it reads
+# 1183 / 814 / 756 on his worst frames, the game 1172 / 809 / 757. Main without #107 reads 1172 too, all 84 frames equal (run
+# 48790849720). Frames looked at front and back: limbs, cloth and props whole. Sunk is the larger of the two. Accepted by the lead.
 aurelia area=306 loose=0 still=0 sunk=26 float=14 holes=11278
 auren area=3598 loose=0 still=169 sunk=19 float=0 holes=7159
 aurex area=15649 loose=88 still=0 sunk=98 float=18 holes=3056
@@ -162,7 +170,11 @@ lucan area=548 loose=0 still=0 sunk=14 float=0 holes=9487
 lumen area=724 loose=0 still=0 sunk=17 float=16 holes=5199
 lune area=10435 loose=0 still=0 sunk=98 float=127 holes=3552
 lyra area=1071 loose=0 still=0 sunk=18 float=0 holes=5146
-mabon area=413 loose=0 still=0 sunk=17 float=0 holes=3653
+# mabon 2026-12-14 (PR #234, back hourglass): still 508 accepted after looking (real build 49193536282 OVER still 508>0; tear_check --prepared
+# reproduces it). Not the prop: the 508 are his old chest-front piece (spine_02/spine_01 0.48 each) moving 2.00 cm in Jog_Fwd_Loop f5, at the
+# 2 cm limit, in main's model too. The hourglass (2474 verts rigid on spine_03) lifts that frame's median body move 29.6 -> 30.9 cm over the
+# 30 cm gate, so the old piece is counted. Frames f0-f5 front+side, main vs new, looked at by a fresh reviewer: moves with the torso, no lag/gap.
+mabon area=413 loose=0 still=508 sunk=17 float=0 holes=3653
 maelis area=1896 loose=0 still=0 sunk=54 float=111 holes=1391
 malachar area=663 loose=0 still=0 sunk=14 float=128 holes=5697
 marisol area=120 loose=0 still=0 sunk=17 float=0 holes=4207
@@ -210,11 +222,12 @@ silas area=429 loose=0 still=95 sunk=12 float=84 holes=6331
 solenne area=530 loose=0 still=0 sunk=22 float=0 holes=10353
 sorrel area=851 loose=0 still=44 sunk=16 float=0 holes=7773
 sprig area=293 loose=0 still=0 sunk=20 float=0 holes=4542
-stormbearer area=599 loose=0 still=0 sunk=11 float=0 holes=10350
+stormbearer area=53 loose=0 still=0 sunk=65 float=32 holes=0
 tallow area=588 loose=90 still=241 sunk=13 float=0 holes=5150
 talvo area=118 loose=0 still=0 sunk=62 float=0 holes=210
 tamsin area=72 loose=0 still=226 sunk=20 float=48 holes=13431
-tansy area=1700 loose=0 still=0 sunk=67 float=384 holes=374
+# tansy: first real-build measure 2026-12-13 (run 49175101826): Death01-2 lying frame reads 1.3x the offline line (L282); frames looked at, unchanged since 12-02; Sword_Attack-2 wrist sliver on backlog.
+tansy area=2234 loose=0 still=0 sunk=67 float=384 holes=374
 thessaly area=111 loose=0 still=0 sunk=21 float=0 holes=7575
 thrain area=764 loose=0 still=103 sunk=13 float=8 holes=3386
 tilly area=96 loose=0 still=0 sunk=16 float=46 holes=3325
@@ -231,7 +244,7 @@ vesper area=133 loose=0 still=228 sunk=19 float=0 holes=12372
 vessa area=0 loose=0 still=0 sunk=0 float=13 holes=639
 vex area=13270 loose=0 still=0 sunk=73 float=12 holes=847
 vorgrim area=27449 loose=0 still=0 sunk=58 float=0 holes=2595
-wendel area=1172 loose=0 still=45 sunk=16 float=0 holes=10214
+wendel area=1172 loose=0 still=45 sunk=18 float=0 holes=10214
 wenna area=2426 loose=95 still=0 sunk=95 float=1534 holes=3181
 wick area=566 loose=0 still=41 sunk=13 float=22 holes=3630
 wren area=940 loose=0 still=0 sunk=15 float=0 holes=6755

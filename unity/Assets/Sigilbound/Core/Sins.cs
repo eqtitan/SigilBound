@@ -32,6 +32,8 @@ namespace Sigilbound.Core
         };
 
         public static readonly HeroDef[] Unreleased = { Envy };
+        // Release order (owner 2026-12-17, Q8): all seven Legendary, one per release.
+        public static readonly string[] Series = { "envy", "wrath", "pride", "greed", "lust", "gluttony", "sloth" };
         public static HeroDef Of(string id) => Unreleased.FirstOrDefault(h => h.Id == id);
 
         // ---- Action set (the owner's 45-frame sheet in our format) ----
