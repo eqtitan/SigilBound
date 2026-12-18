@@ -50,14 +50,15 @@ n1, n2 = noise(6), noise(2)
 yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
 vein = (np.abs(np.sin((xx * 0.9 + yy * 0.35 + n1 * 40) * 0.22)) < 0.06).astype(np.float32) * 0.5 \
      + (np.abs(np.sin((xx * -0.3 + yy * 0.8 + n1 * 30) * 0.15)) < 0.05).astype(np.float32) * 0.35
-base_edge = np.array([118, 86, 52], np.float32); base_mid = np.array([214, 190, 146], np.float32)
+# the game lights the open fan from behind and above: these read ~1.5x brighter in the build than offline (review 50225003266)
+base_edge = np.array([80, 58, 36], np.float32); base_mid = np.array([150, 128, 92], np.float32)
 col = base_edge[None, None] * (1 - lit[..., None]) + base_mid[None, None] * lit[..., None]
 col *= (0.9 + 0.12 * n1 + 0.06 * n2)[..., None]
 col *= (1 - 0.22 * np.clip(vein, 0, 1))[..., None]
 A[mem_m] = col[mem_m]
 # ribs: dark wood with grain
 grain = 0.85 + 0.15 * np.sin(yy * 0.9 + n2 * 6)
-wood = np.array([92, 60, 34], np.float32)[None, None] * (grain * (0.92 + 0.1 * n1))[..., None]
+wood = np.array([56, 36, 22], np.float32)[None, None] * (grain * (0.92 + 0.1 * n1))[..., None]
 A[rib_m] = wood[rib_m]
 
 # chest: the flat yellow piece is a strap (the small spine_03 component through the shard spot, gold texels) -> brown
@@ -66,10 +67,15 @@ s = (P[:, 0] > 0.07) & (P[:, 0] < 0.14) & (P[:, 1] > 1.29) & (P[:, 1] < 1.38) & 
 strap_c = [c for c in np.unique(comp[s]) if (comp == c).sum() < 600]
 sm = fmask(h.F[np.isin(fcomp, strap_c)])
 lum = A[..., :3].mean(-1); lum = lum / max(lum[sm].mean(), 1)
-A[sm] = (np.array([98, 60, 33], np.float32)[None] * np.clip(0.75 + 0.35 * lum[sm], 0.6, 1.25)[:, None])
+A[sm] = (np.array([66, 43, 29], np.float32)[None] * np.clip(0.85 + 0.2 * lum[sm], 0.75, 1.1)[:, None])
 sf = [f for f in h.F if s[f].all()]
-bm = fmask(sf)
-A[bm] = np.array([188, 148, 64], np.float32)[None] * np.clip(0.8 + 0.3 * lum[bm], 0.7, 1.2)[:, None]
+A[fmask(sf)] = np.array([66, 43, 29], np.float32)   # the old shard faces: same dark leather as the strap
+def area(f):
+    a, b = h.UV[f[1]] - h.UV[f[0]], h.UV[f[2]] - h.UV[f[0]]; return abs(a[0] * b[1] - a[1] * b[0])
+big = max(sf, key=area); cx, cy = h.UV[big].mean(0) * [W, H]          # small dull-brass buckle frame on the biggest face
+bk = Image.new("L", (W, H), 0); ImageDraw.Draw(bk).rectangle([cx - 3, cy - 3, cx + 3, cy + 3], outline=255, width=2)
+bm = np.array(bk) > 0
+A[bm] = np.array([132, 104, 56], np.float32)
 # the pale mint patch above it on the tunic front (the same flat piece, lit) -> the tunic's own olive, keeping its light
 C = P[h.F].mean(1); uvc = h.UV[h.F].mean(1)
 pxc = A[np.clip((uvc[:, 1] * H).astype(int), 0, H - 1), np.clip((uvc[:, 0] * W).astype(int), 0, W - 1)]
