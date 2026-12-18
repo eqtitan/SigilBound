@@ -102,6 +102,26 @@ static class CiWorkflowTests
             && Regex.IsMatch(lp, @"Perf tour[\s\S]{0,800}if: [^\n]*inputs\.task != 'proof'")
             && Regex.IsMatch(lp, @"name: Smoke tour[\s\S]*CLIP_HEROES: [^\n]*inputs\.clip_heroes") && Regex.IsMatch(y, @"\n      clip_heroes:\n"),
             "ci workflow: a proof publishes nothing, skips the night and perf tours, and keeps clip_heroes");
+        // Review videos (owner decision 2026-12-18, L405): clip_heroes or capture_scene run the video pass after the smoke tour,
+        // at 1280x720, encoded by sheet-video.mjs into the smoke artifact's video/ folder, raw frames deleted, never a gate.
+        var vid = Regex.Match(lp, @"\n      - name: Review videos[\s\S]*?(?=\n      - name: )").Value;
+        check(Regex.IsMatch(y, @"\n      capture_scene:\n        description: [^\n]+\n        type: string\n")
+            && Regex.IsMatch(vid, @"\n        if: [^\n]*github\.event_name == 'workflow_dispatch'[^\n]*\(inputs\.clip_heroes != '' \|\| inputs\.capture_scene != ''\)")
+            && Regex.IsMatch(vid, @"CAPTURE_SCENE: \$\{\{ inputs\.capture_scene \}\}") && vid.Contains("[[ \"$CAPTURE_SCENE\" =~ ^$ITEM(\\;$ITEM)*$ ]]")
+            && vid.Contains("-sbShotsVideo") && vid.Contains("\"-sbCapture=$CAPTURE_SCENE\"") && vid.Contains("video heroes 1280 720 \"-sbClipHeroes=$CLIP_HEROES\"")
+            && vid.Contains("SIZE=\"${SIZE:-1280x720}\"") && vid.Contains("-screen 0 ${w}x${h}x24") && vid.Contains("-screen-width \"$w\" -screen-height \"$h\"")
+            && Regex.IsMatch(vid, @"node tools/release/sheet-video\.mjs encode ""\$OUT/video-frames"" unity-smoke/video") && Regex.IsMatch(vid, @"\n          rm -rf ""\$OUT""\n")
+            && !vid.Contains("GITHUB_OUTPUT") && !vid.Contains("continue-on-error: false")
+            && lp.IndexOf("name: Review videos", StringComparison.Ordinal) > lp.IndexOf("name: Smoke tour", StringComparison.Ordinal)
+            && lp.IndexOf("name: Review videos", StringComparison.Ordinal) < lp.IndexOf("name: Upload the smoke shots and logs", StringComparison.Ordinal),
+            "ci workflow: clip_heroes or capture_scene record the review videos after the smoke tour (1280x720, -sbShotsVideo), encoded to the smoke artifact's video/ and no raw frames kept");
+        string vShots = File.ReadAllText(Path.Combine(repo, "unity", "Assets", "Sigilbound", "Client", "ShotsMode.cs")).Replace("\r\n", "\n");
+        string vSrc = File.ReadAllText(Path.Combine(repo, "unity", "Assets", "Sigilbound", "Client", "ShotsMode.Video.cs")).Replace("\r\n", "\n");
+        check(vShots.Contains("if (VideoArg()) { yield return VideoTour(); yield break; }") && vSrc.Contains("Time.captureFramerate = TrailerFps;")
+            && vSrc.Contains("yield return Clip(name, seconds, null, VideoRoot);") && vSrc.Contains("const string VideoRoot = \"video-frames\";")
+            && Regex.IsMatch(vSrc, @"\[""day""\] = [^\n]*LookSpec\(""day""\)") && Regex.IsMatch(vSrc, @"\[""forge""\] = [^\n]*LookSpec\(""forge""\)") && vSrc.Contains("[\"arena\"] = ")
+            && vSrc.Contains("SBVIDEO-COVER") && vSrc.Contains("VideoSeconds = 5") && vShots.Contains("var added = LookTeam(G, ids);"),
+            "review videos: -sbShotsVideo records each clip at a fixed 30 fps of game time into video-frames/, ClipLookPass's battle setup is shared, the day and forge scenes exist, and SBVIDEO-COVER logs what each battle clip held (L157)");
         // A ' inside ${VAR:-default} opens a quote in bash: proof-run's first version failed on "What's" (run 47499433458).
         check(!Regex.IsMatch(y, @"\$\{[A-Za-z_]+:-[^}\n]*'[^}\n]*\}"), "ci workflow: no apostrophe inside a ${VAR:-default} in a run block (bash reads it as a quote)");
         check(Job("proof-run").Contains("inputs.task == 'proof'") && !Job("proof-run").Contains("needs:"),

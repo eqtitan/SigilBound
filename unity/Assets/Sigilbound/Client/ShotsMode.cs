@@ -151,6 +151,7 @@ namespace Sigilbound.Client
             yield return new WaitForSecondsRealtime(12f); // models (slow on software GL), arena and fonts settle
             yield return Shot("intro");
             if (ProofArg()) { yield return ProofTour(); yield break; }
+            if (VideoArg()) { yield return VideoTour(); yield break; }   // review videos (ShotsMode.Video.cs)
 
             // The whole tour, or one half of it (-sbShotsHalf=screens|motion; CI runs the halves side by side, L235). Each
             // half is a full run of its own: it pins the tier, starts the same fresh game and ends with DONE.
@@ -441,6 +442,7 @@ namespace Sigilbound.Client
             if (!NoPuzzleArg()) { yield return PuzzleTour(); ShotLog(Took("puzzle")); }
             yield return FormTour(); ShotLog(Took("forms"));
             yield return ClipCheckTour(); ShotLog(Took("clipcheck"));
+            yield return ClipLookPass(); ShotLog(Took("cliplook"));
             yield return MapsTour(); ShotLog(Took("maps"));
             yield return ShadeTour(); ShotLog(Took("shade"));
             yield return LodTour(); ShotLog(Took("lod"));
@@ -498,6 +500,61 @@ namespace Sigilbound.Client
             _watchStop = true;
             Application.Quit(0);
         }
+
+        // The clip heroes in real battles (-sbClipHeroes only; nothing without it): the battle camera, landscape, paused
+        // twice mid-fight, by day (stage 3-2 at New York noon, the shade tour's day stage) and in the Sigil Forge (floor 1),
+        // named look-<case>-<n>. A colour or cloth fix is judged against the card in the light the player sees, not only
+        // in the close-up tours (L373: a cape matched to the card by numbers read teal against the warm scene).
+        IEnumerator ClipLookPass()
+        {
+            var ids = Environment.GetCommandLineArgs().Where(a => a.StartsWith("-sbClipHeroes=", StringComparison.Ordinal))
+                .SelectMany(a => a.Substring(14).Split(',')).Where(x => x.Length > 0 && x != "titan" && GameData.Hero(x) != null).Distinct().Take(4).ToList();
+            if (ids.Count == 0) yield break;
+            if (Battle.InProgress) Battle.End(ScreenId.Home);
+            var keep = G.S.team.ToList(); int cleared = G.S.cleared;
+            var added = LookTeam(G, ids);
+            FixLookSky();
+            ShotLog($"SBLOOK heroes={string.Join(",", ids)}");
+            foreach (var where in new[] { "day", "forge" })
+            {
+                CloseModal(); Go(ScreenId.Home); yield return new WaitForSecondsRealtime(1f);
+                Battle.Begin(LookSpec(where));
+                if (!Battle.InProgress) { ShotLog($"SBLOOK {where} did not start a battle"); continue; }
+                for (int n = 0; n < 2; n++)
+                {
+                    yield return new WaitForSecondsRealtime(n == 0 ? 4f : 2.5f);
+                    float ts = Time.timeScale; Time.timeScale = 0f;
+                    yield return null; yield return null;
+                    ShotLog($"SBLOOK {where}-{n} mood={Arena.Light?.Mood} sun={(Arena.Sun != null ? Arena.Sun.intensity : 0):0.00} amb={RenderSettings.ambientLight.grayscale:0.000}");
+                    yield return Shot($"look-{where}-{n}");
+                    Time.timeScale = ts;
+                }
+                Battle.End(ScreenId.Home);
+                yield return new WaitForSecondsRealtime(0.5f);
+            }
+            UnfixLookSky();
+            G.S.team.Clear(); G.S.team.AddRange(keep); G.S.cleared = cleared; _lineupKey = "";
+            foreach (var x in added) G.S.heroes.Remove(x);
+        }
+
+        // The look battles' setup, shared by ClipLookPass and the review videos (ShotsMode.Video.cs): the heroes as the whole
+        // team at level 30, 5 stars; the Sigil Forge open with runs left (a fresh save refuses it: build 47433832882 shot
+        // Home instead); auto at speed 1; the battle camera with its UI. The caller restores the team and cleared if it must.
+        System.Collections.Generic.List<HeroSave> LookTeam(Game g, System.Collections.Generic.IEnumerable<string> ids)
+        {
+            var added = ids.Select(x => { var hh = g.AddHero(x); hh.level = 30; hh.stars = 5; return hh; }).ToList();
+            g.S.team.Clear(); g.S.team.AddRange(added.Select(x => x.uid));
+            g.S.cleared = Math.Max(g.S.cleared, GameData.TotalStages - 1);
+            var modes = g.EnsureModes(); modes.floorsForge = Math.Max(modes.floorsForge, 1); g.S.daily.runsForge = 99;
+            _shotLineup = null; _shotNoUi = false; _lineupKey = "";
+            g.S.settings.auto = true; g.S.settings.speed = 1;
+            return added;
+        }
+        // New York noon on 2026-11-29 (the shade tour's day), so two builds light the same fight the same way.
+        static void FixLookSky() { SkySun.FixedUtc = new System.DateTime(2026, 11, 29, 17, 0, 0, System.DateTimeKind.Utc); SkySun.FixedLat = 40.7; SkySun.FixedLon = -74.0; SkySun.FixedName = "ny-1200"; }
+        static void UnfixLookSky() { SkySun.FixedUtc = null; SkySun.FixedLat = SkySun.FixedLon = null; SkySun.FixedName = null; }
+        // "day" = stage 3-2; "forge" = the Sigil Forge, floor 1.
+        static BattleSpec LookSpec(string where) => where == "forge" ? BattleSpec.ForDungeon(DungeonKey.Forge, 1) : BattleSpec.ForStage(2 * GameData.StagesPerChapter + 1);
 
         // One battle at the Low tier at the end of the main tour (the tour itself is pinned to High): the look and the
         // budget of the lightest tier, shot after everything else so no other check runs on a mid-tour tier change.
