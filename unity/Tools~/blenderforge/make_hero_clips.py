@@ -1524,6 +1524,10 @@ idle_loop("Sig_Kaelith_Idle", kae_idle, (
 ))
 
 
+# ------------------------------------------------------------------ chain-weapon heroes (template, off unless CHAIN_SETS names them)
+import os
+if os.environ.get("CHAIN_SETS"): exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "chain_set.py")).read(), globals())
+
 # ------------------------------------------------------------------ export everything
 tr = arm.animation_data.nla_tracks
 for t in list(tr): tr.remove(t)
