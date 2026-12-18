@@ -43,8 +43,13 @@ namespace Sigilbound.Client
         public static Pal Of(Element e) => Palettes[e.ToString().ToLowerInvariant()];
 
         readonly List<(Vector3 p, float t)> _buffGround = new List<(Vector3 p, float t)>(), _hitGround = new List<(Vector3 p, float t)>();
+        // L409 round 3: while an area flood lies on the ground (AreaGround: its centre, reach and end), a unit inside it gets
+        // no ground set of its own (the hit's pool and shock and the signature's rings stacked on the flood under every target).
+        readonly List<(Vector3 c, float r, float until)> _areaGround = new List<(Vector3 c, float r, float until)>();
+        void AreaGround(Vector3 c, float r, float life) { _areaGround.RemoveAll(x => Time.time >= x.until); _areaGround.Add((c, r, Time.time + life)); }
         bool FreshGround(List<(Vector3 p, float t)> seen, Vector3 at)
         {
+            foreach (var (c, r, until) in _areaGround) if (Time.time < until && new Vector2(at.x - c.x, at.z - c.z).sqrMagnitude < r * r) return false;
             float rep = (float)BattleFx.GroundRepeat;
             foreach (var (bp, bt) in seen) if (Time.time - bt < rep && (bp - at).sqrMagnitude < 0.09f) return false;
             seen.RemoveAll(x => Time.time - x.t >= rep); seen.Add((at, Time.time));
@@ -737,6 +742,7 @@ namespace Sigilbound.Client
         public void Aoe(Vector3 centre, float radius, Element el)
         {
             var P = Of(el); var g = Ground(centre);
+            AreaGround(g, radius * 1.3f, 1.2f);
             // No big rune circle stamped over the targets (owner-approved battle layout: it hid Boss Hask); the element's
             // own ground layer below stays.
             // element ground layer
@@ -747,8 +753,8 @@ namespace Sigilbound.Client
                 case Element.Tide: GroundFx(_pool, g, radius * 1.2f, radius * 2.2f, P.Main, (float)BattleFx.PoolGain, 1.4f, 0.3f); GroundFx(_foam, g, radius * 0.8f, radius * 2.2f, AQUA.Main, 0.4f, 1.0f, 0.2f); break;
                 case Element.Flame: GroundFx(_lava, g, radius * 1.2f, radius * 2.0f, P.Main, 0.7f, 1.3f, 0.1f); break;
                 case Element.Light: GroundFx(_rays, g, radius * 1.2f, radius * 2.4f, P.Core, 0.55f, 1.0f, 0.6f); break;
-                case Element.Shadow: GroundFx(_swirl, g, radius * 1.2f, radius * 2.2f, P.Main, (float)BattleFx.PoolGain, 1.4f, 0.6f); break;   // L409: thin arms, not a swirling disc   // was a black ink disc (review E3)
-                default: GroundFx(_shock, g, radius * 0.6f, radius * 2.3f, P.Core, 0.5f, 0.9f, 2.5f); break;
+                case Element.Shadow: GroundFx(_swirl, g, radius * 1.2f, radius * 2.2f, P.Main, (float)BattleFx.PoolGain * 0.7f, 1.4f, 0.6f); break;   // L409: thin arms, not a swirling disc   // was a black ink disc (review E3)
+                default: GroundFx(_ring, g, radius * 0.6f, radius * 2.3f, P.Main, 0.5f, 0.9f, 2.5f); break;   // L409: a thin spinning ring (the core-coloured shock band bloomed: Stormrend 0.67)
             }
             Wall(centre, radius * 0.7f, radius * 0.95f, 0.3f, 1.8f, P.Main, 0.6f, (float)BattleFx.LifeOnTarget(1.1));   // review E2: 0.9 read as a solid ring from the battle camera
             for (int i = 0; i < N(24); i++) { var off = Random.insideUnitCircle * radius; Spark(_over, centre + new Vector3(off.x, 0.1f, off.y), new Vector3(0, Random.Range(1f, 3f), 0), Hdr(P.Core, 1), Random.Range(0.1f, 0.22f), Random.Range(0.5f, 1f)); }
@@ -786,11 +792,13 @@ namespace Sigilbound.Client
             // and a flat wall over the whole area read as one solid sticker. Now the front ring runs out (Shock: a band, clear
             // inside), a thin second ring follows it, the pool is clear in the middle, the wall is a low rim, and a short wisp
             // rises. Same four decals and walls as before.
-            GroundFx(_shock, g, 0.4f, radius * 2.1f, P.Main, 0.8f, 0.5f);
+            GroundFx(_shock, g, 0.4f, radius * 2.1f, P.Main, 0.55f, 0.5f);   // L409 round 3: 0.8 bloomed over the team
             GroundFx(_ring, g, 0.3f, radius * 1.7f, P.Main, 0.5f, 0.65f);
             // pool: false after an Aoe that lays its own (Shadow): stacked additive layers burned a white line on pale hems,
             // whose lowest few centimetres sit under the ground decals (round 3, 11-fx-area-purple-staged).
-            if (pool) GroundFx(_pool, g, radius * 0.8f, radius * 1.5f, P.Main, (float)BattleFx.PoolGain * 0.6f, 0.45f);
+            // L409 round 3 (12-6 Maelstrom 0.55 staged): the pool under the wave stacked on the area's own ground layer and the
+            // hits' pools into a filled glow that bloomed over the team; the wave is its two moving rings only (`pool` is kept
+            // for callers and ignored).
             Wall(pos, 0.4f, radius, 0.45f, 0.08f, P.Main, 0.45f, 0.55f);
             Wisp(pos, P, radius * 0.45f);
             // a rolling ring of dust puffs pushed out with the wave
@@ -809,7 +817,7 @@ namespace Sigilbound.Client
             var P = HEAL;
             // A spreading pool (clear in the middle, so the feet show), the ring running out ahead of it, a short wisp rising
             // (review E2: was a solid plate with a white-hot centre).
-            GroundFx(_pool, pos, 0.9f, 2.0f, P.Main, (float)BattleFx.PoolGain, 1.0f);
+            GroundFx(_pool, pos, 1.4f, 2.6f, P.Main, (float)BattleFx.PoolGain, 1.0f);   // L409 round 3: its rim spreads out past the feet
             GroundFx(_ring, pos, 0.6f, 1.8f, P.Main, 0.6f, 0.8f);
             Wisp(pos, P, 0.5f);
             Wall(pos, 0.6f, 0.5f, 1.2f, 2.1f, P.Main, 0.8f, (float)BattleFx.LifeOnTarget(1.1));
@@ -888,8 +896,13 @@ namespace Sigilbound.Client
                     Embers(pos, n, P, 1.8f * s); break;
                 case Motif.Water:
                     for (int i = 0; i < n; i++) Spark(_fall, pos, Out(2.2f * s) + Vector3.up * 2.2f * s, Hdr(i % 2 == 0 ? AQUA.Core : P.Main, 0.9f), Random.Range(0.05f, 0.11f) * s, 0.7f);
-                    GroundFx(_foam, new Vector3(pos.x, 0.02f, pos.z), 0.3f * s, 1.5f * s, AQUA.Core, 0.5f, 0.6f, 0.3f);
-                    GroundFx(_ring, Ground(pos), 0.15f * s, 1.0f * s, AQUA.Core, 0.5f, 0.4f); break;   // round 7: no squat tube (a disc)
+                    // L409 round 3: one ground set per unit per GroundRepeat s, shared with the hit (FreshGround(_hitGround, Ground(pos)))
+                    if (FreshGround(_hitGround, Ground(pos)))
+                    {
+                        GroundFx(_foam, new Vector3(pos.x, 0.02f, pos.z), 0.3f * s, 1.5f * s, AQUA.Core, 0.5f, 0.6f, 0.3f);
+                        GroundFx(_ring, Ground(pos), 0.15f * s, 1.0f * s, AQUA.Core, 0.5f, 0.4f);   // round 7: no squat tube (a disc)
+                    }
+                    break;
                 case Motif.Bubbles:
                     for (int i = 0; i < n; i++) Spark(_over, pos + Random.insideUnitSphere * 0.4f * s, new Vector3(Random.Range(-0.2f, 0.2f), Random.Range(0.4f, 0.9f), Random.Range(-0.2f, 0.2f)), Hdr(Pale(AQUA.Main, 0.3f), 0.6f), Random.Range(0.1f, 0.2f) * s, 1.2f); break;
                 case Motif.Frost:

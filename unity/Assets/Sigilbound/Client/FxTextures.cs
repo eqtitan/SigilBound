@@ -116,7 +116,7 @@ namespace Sigilbound.Client
         {
             float d = Len(u, v), a = MathF.Atan2(v, u);
             float phase = a * 3 - d * 7.5f;   // three arms winding outward
-            float arm = MathF.Pow(MathF.Max(0, MathF.Cos(phase)), 14);
+            float arm = MathF.Pow(MathF.Max(0, MathF.Cos(phase)), 26);   // L409 round 3: thinner arms (staged 0.60)
             float rim = C01(1 - MathF.Abs(d - 0.86f) / 0.05f);
             return MathF.Max(arm * 0.55f * Sm(1f, 0.8f, d), rim * 0.45f);
         });

@@ -96,7 +96,8 @@ namespace Sigilbound.Core
         public const double GroundCentre = 0.1, GroundRipple = 0.1, GroundRimFrom = 0.45, GroundRimTo = 0.8;
         public const double GroundCentreMax = 0.25, GroundInner = 0.3;
         // Round 5: the brightest a ground decal adds to the floor (displayed channel), so the floor shows through any circle.
-        public const double GroundPeak = 0.5;
+        // L409 round 3: 0.5 stacked over a night floor passed the bloom threshold and hazed the whole area (staged Maelstrom 0.55).
+        public const double GroundPeak = 0.24;
         // The layout tour's floor check (ShotsMode FloorStats, staged area shots): the floor within FloorProbe m of the circle's
         // centre must keep FloorKeep of its luminance spread and at most FloorClip of its pixels may clip; else SOLID (a gate).
         public const double FloorProbe = 1.5, FloorKeep = 0.6, FloorClip = 0.3;   // round 10: 0.35 passed a filled water plate (0.45)

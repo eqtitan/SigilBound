@@ -2235,7 +2235,18 @@ namespace Sigilbound.Client
                 LogBudget(tag);
                 yield return SceneFloor(tag);
                 // Round 8: the skills that showed a fault in these scenes, staged on the team (a random battle casts others).
-                foreach (var (hero, skillNo, name, skillEl) in StagedSkills(tag))
+                // L409 round 3: the battle holds its turns first (the current one finishes) and the last cast's effects fade, so
+                // each staged frame measures the staged skill alone.
+                var staged = StagedSkills(tag);
+                bool held = false;
+                if (staged.Length > 0 && Battle.InProgress)
+                {
+                    Battle.HoldTurns = true;
+                    for (float until = Time.realtimeSinceStartup + 10f; Battle.InProgress && !Battle.AtHold && Time.realtimeSinceStartup < until; ) yield return null;
+                    held = Battle.AtHold;
+                    yield return new WaitForSecondsRealtime(1.6f);
+                }
+                foreach (var (hero, skillNo, name, skillEl) in staged)
                 {
                     if (!Battle.InProgress || !Battle.StageSkill(hero, skillNo, skillEl)) { ShotLog($"SBFX fx-skill-{name}-staged skipped (no battle, SkillFx or hero)"); continue; }
                     yield return new WaitForSecondsRealtime(0.3f);
@@ -2243,9 +2254,10 @@ namespace Sigilbound.Client
                     yield return ShotNow($"fx-skill-{name}-staged"); LogBudget($"fx-skill-{name}-staged");
                     yield return SceneFloor($"fx-skill-{name}-staged");
                     Time.timeScale = keepScale;
-                    ShotLog($"SBFX fx-skill-{name}-staged hero={hero} skill={skillNo} at=({Battle.LastAreaAt.x:0.0},{Battle.LastAreaAt.z:0.0})");
+                    ShotLog($"SBFX fx-skill-{name}-staged hero={hero} skill={skillNo} at=({Battle.LastAreaAt.x:0.0},{Battle.LastAreaAt.z:0.0}) turnsHeld={held}");
                     yield return new WaitForSecondsRealtime(1.6f);
                 }
+                if (Battle != null) Battle.HoldTurns = false;
                 Battle.End(ScreenId.Home);
             }
             foreach (var (h, lv) in keepLv) h.level = lv;
