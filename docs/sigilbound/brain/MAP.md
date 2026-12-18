@@ -17,11 +17,11 @@ Which lessons belong to which system, and how systems connect. Read the rows for
 | scenes | campaign scenery, cameras | L004 L055 L056 L058 L060 L061 L062 L068 L070 L083 L095 L101 L104 L143 L241 L242 L267 L320 L372 |
 | balance | curves, pools, roles, probes | L006 L020 L038 L053 L082 L084 L086 L090 L115 L134 L135 L147 L168 L189 L258 |
 | campaign | stages, waves, eases | L006 L090 L258 |
-| economy | currencies, reward sources and sinks, quests, login, market, events (design: docs/sigilbound/design/RETENTION.md, retention-econ.mjs; built: Core/Retention.cs, Core/CalendarRenown.cs, Core/LoginGuard.cs) | L115 L147 L170 L171 L173 L176 L189 L190 L222 L238 L258 L261 L263 |
+| economy | currencies, reward sources and sinks, quests, login, market, events (design: docs/sigilbound/design/RETENTION.md, retention-econ.mjs; built: Core/Retention.cs, Core/CalendarRenown.cs, Core/LoginGuard.cs) | L115 L147 L170 L171 L173 L176 L189 L190 L222 L238 L258 L261 L263 L373 |
 | audio | Client/Sound.cs, Resources/Audio, the make_*.py sound scripts, loudness (standard: docs/sigilbound/standards/AUDIO_STANDARD.md) | L055 L164 L267 L268 L269 L270 L271 L272 L119 L273 L274 L275 L276 L277 L278 |
 | save | SaveData, SaveCodec, SaveStore, save fixtures (standard: docs/sigilbound/standards/SAVE_STANDARD.md) | L113 L176 |
 | store | Play policy, READINESS.md, listing, privacy (standard: docs/sigilbound/standards/STORE_STANDARD.md) | L031 L165 L057 L205 L206 L356 |
-| ui | IMGUI, shared components, overlays | L139 L140 L141 L011 L017 L025 L028 L068 L083 L086 L108 L109 L110 L111 L127 L142 L143 L145 L146 L148 L149 L151 L152 L158 L161 L163 L172 L173 L175 L178 L195 L196 L201 L202 L208 L225 L226 L227 L228 L229 L231 L232 L240 L257 L261 L262 L264 L288 L289 L290 L294 L295 L316 L318 L319 L320 L321 L322 L347 L368 L370 L371 |
+| ui | IMGUI, shared components, overlays | L139 L140 L141 L011 L017 L025 L028 L068 L083 L086 L108 L109 L110 L111 L127 L142 L143 L145 L146 L148 L149 L151 L152 L158 L161 L163 L172 L173 L175 L178 L195 L196 L201 L202 L208 L225 L226 L227 L228 L229 L231 L232 L240 L257 L261 L262 L264 L288 L289 L290 L294 L295 L316 L318 L319 L320 L321 L322 L347 L368 L370 L371 L373 |
 | arena | ArenaReactor, effects | L015 L055 L110 L241 |
 | platform | Windows/Android specifics, app ids | L021 L031 L057 L088 L089 L205 |
 | licensing | credits, licences | L007 L075 L112 L237 |

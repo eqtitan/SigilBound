@@ -3803,3 +3803,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: before changing a look, identify the object in the shot, by its position against the stop's piece list or a debug name or tint pass, then change it. A cheap check: the change must move pixels where the symptom is. Any piece passed both ramp and glow materials gets the glow on its second part only.
 - Related: L172
 - Evidence: #194 proof 47568790813 (scene-06-1, scene-06-2 unchanged); glass-194-first-attempt-unchanged.jpg in the notes; Client/SceneryKit.cs Place
+
+## L373 - A side panel's fixed wording was cut on the 4:3 tablet: the layout check measured the cells, never the panel text
+- Status: solved
+- Systems: ui, economy
+- Symptom: the stage 17+18 QA (matrix tablet-4x3-land/08-matrix-calendar.png) found the Login Calendar hero panel cutting the name to "Lucan Bri..." and the wrapped "not a streak." rule running into "Then Serap...". The calendar layout test passed at every shape.
+- Cause: the panel text is only about 120 px wide there. The name had no short-name fallback, and the rule always wrapped into a fixed two-line box. The layout test checked the cells' text but not the panel's.
+- Fix: FirstFit for the name (full, then short), the rule (three wordings before wrapping, and a wrap only where both lines fit) and the next-hero line. RetentionCalendarTests now measures the panel lines against L.Panel.W at all 13 shapes and names the panel text width when it fails.
+- Prevention: a layout test covers every text line in a region, not only the grid. Give fixed wording FirstFit options and test the shortest one against the narrowest shape.
+- Related: L225, L004
+- Evidence: unity/Assets/Sigilbound/Client/CalendarScreens.cs CalendarPanel; unity/Tests~/RetentionCalendarTests.cs
