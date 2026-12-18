@@ -7,6 +7,8 @@
 
 ## 2026-12-18 | Lighter battle lighting
 fix: Battles do less lighting work on phones, with the same look.
+## 2026-12-18 | Login Calendar on tablets
+fix: On a tablet held sideways, the Login Calendar's hero panel no longer cuts off the hero's name or the "not a streak" note.
 
 ## 2026-12-17 | Tidier dungeon card
 fix: the dungeon info card no longer touches the Floor 1 row on tablets and tall phones.

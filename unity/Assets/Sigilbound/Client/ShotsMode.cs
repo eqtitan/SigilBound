@@ -2141,7 +2141,7 @@ namespace Sigilbound.Client
         // shipped version in both. Each shot logs SBLIGHT: every hero's mean screen luma inside its box (L104: measure the
         // darkest heroes, not the average), so the sheet's verdict has numbers behind it. After each pair the shipped light's
         // two halves run alone (BattleLight.TourPart) and "before" runs again, each timed against the first "before" as an
-        // SBLIGHTPART line (not a budget line): which half costs, and how far the same scene drifts between battles (L373).
+        // SBLIGHTPART line (not a budget line): which half costs, and how far the same scene drifts between battles (L374).
         IEnumerator NightTour()
         {
             System.DateTime Ny(int h, int m) => new System.DateTime(2026, 11, 29, 0, 0, 0, System.DateTimeKind.Utc).AddHours(h + 5).AddMinutes(m);   // EST -> UTC
@@ -2175,7 +2175,7 @@ namespace Sigilbound.Client
                 PinTier(tier, "lighting comparison");
                 yield return new WaitForSecondsRealtime(1f);
                 foreach (var k in cases)
-                    // before, after (the budget pair), then the cost split (L373): the shipped light's two halves alone, and
+                    // before, after (the budget pair), then the cost split (L374): the shipped light's two halves alone, and
                     // "before" again last, so a drift between the first and the last battle shows as before2 != before.
                     foreach (var (step, before, part) in new[] { ("before", true, 0), ("after", false, 0), ("light", false, 1), ("shader", false, 2), ("before2", true, 0) })
                     {

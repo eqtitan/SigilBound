@@ -308,7 +308,7 @@ Shader "Sigilbound/CharacterPainted"
                 float studio = saturate(_SigilStudio);
                 // Terms that are exactly zero in battle (studio 0: the hero page's studio light, fill, kicker and close-up light;
                 // no night rim by day; no key edge at night) sit behind branches on those uniforms, so a battle pixel skips
-                // their maths (L373: the same picture for less work on every tier). Every derivative is taken in Frag (L317).
+                // their maths (L374: the same picture for less work on every tier). Every derivative is taken in Frag (L317).
                 if (studio > 0.0)
                 {
                     L = normalize(lerp(L, _SigilKeyDir.xyz, studio)); Lc = lerp(Lc, _SigilKeyColor.rgb, studio); atten = lerp(atten, 1.0, studio);
