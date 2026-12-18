@@ -2539,7 +2539,7 @@
    "glow": "#5ab0ff"
   },
   "kit": [
-   "custom:shield carved from a ship's figurehead (a carved sea-maiden), brass-banded",
+   "custom:shield carved from a ship's figurehead (a carved horse's head and arched neck), brass-banded",
    "custom:boarding axe"
   ],
   "weapon": "boarding axe",
@@ -4244,10 +4244,9 @@
    "glow": "#b080ff"
   },
   "kit": [
-   "custom:large hourglass strapped to his back, full of lilac sand",
-   "custom:short brass-tipped cane"
+   "custom:large hourglass strapped to his back, full of lilac sand"
   ],
-  "weapon": "cane",
+  "weapon": "bare hands",
   "silhouette": "a robed old man with a tall hourglass shape rising behind his head",
   "signature": "a giant hourglass on his back whose violet sand flows upward when he gives his allies time",
   "pose": "cane forward, turning toward an ally",

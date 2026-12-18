@@ -169,6 +169,7 @@ namespace Sigilbound.Client
         // Back to its spot and idle, unfrozen (a Titan move cut short by a retreat left it mid-leap).
         public void ResetToHome()
         {
+            if (_turnCo != null) { StopCoroutine(_turnCo); _turnCo = null; }
             transform.position = _home; transform.rotation = _homeRot;
             if (_model != null) { _model.SetFrozen(false); _model.Idle(0.1f); }
         }
@@ -194,7 +195,7 @@ namespace Sigilbound.Client
             if (built == null) { if (holder) Destroy(holder.gameObject); ShowStandIn(true); yield break; }
             foreach (Transform child in Model) if (child != holder && child != HeadTop) child.gameObject.SetActive(false);
             // The block stand-in bobs on Model (Update, plus or minus 2.5 cm from a random phase) until the real model is here. Put
-            // Model back on the ground, or the hero keeps whatever height the bob had that frame, up to 5 cm apart per load (L236).
+            // Model back on the ground, or the hero keeps whatever height the bob had that frame, up to 5 cm apart per load (L371).
             Model.localPosition = Vector3.zero;
             StartCoroutine(PopIn(holder));
             _model = built;
@@ -490,6 +491,24 @@ namespace Sigilbound.Client
         // legs reach well ahead of her). The target's reach is added by BattleController to the aim point.
         float MeleeStop => 1.15f + (float)Creatures.MeleeReach(Unit?.Template?.Id);
 
+        // The signature clip an ultimate plays (null: the generic strike). Shared by the action and UltContactIn.
+        string UltClip(bool support)
+        {
+            string sig = Unit.Form == 2 && !support && Unit.Hero?.FormUlt != null ? Unit.Hero.FormUlt : HeroUlts.ClipFor(Unit.Template.Id);
+            // a support ultimate plays the shared blessing or the hero's own support ultimate (HeroUlts.SupportUlts)
+            string own = HeroUlts.ClipFor(Unit.Template.Id);
+            return !support ? sig : own != null && HeroUlts.SupportUlts.Contains(own) ? own : null;
+        }
+        // Seconds (scaled time) from the start of an ultimate's action to its blow: the run-in or step, then the clip's impact
+        // frame at its speed, as the action below plays it. 0 when the ultimate has no signature clip. Sound.Ult starts the
+        // signature so its bloom lands on this blow (audio plan item 4; clips whose blow comes late, e.g. Starfall at 0.77 s).
+        public float UltContactIn(bool melee, bool support)
+        {
+            var m = Hero; string uc = UltClip(support);
+            if (m == null || uc == null || !m.Has(uc) || !HeroUlts.Impact.TryGetValue(uc, out var imp)) return 0f;
+            float lead = melee && HeroUlts.Travels.Contains(uc) ? 0.26f : 0.15f;   // the run-in or the short step (DoAct calls Sound.Ult after its 0.2 s pause)
+            return lead + (float)imp * m.Length(uc) / Mathf.Max(0.1f, (float)Impact.SpeedOf(uc));
+        }
         IEnumerator ModelAttack(Vector3 targetPos, bool melee, bool support, bool ult, System.Action onSlam, int skill = -1)
         {
             _busy = true;
@@ -512,17 +531,14 @@ namespace Sigilbound.Client
             // Signature ultimate (Legendary and Epic heroes, Core/Kit/HeroUlts): its own hand-made clip. Single-target
             // melee ultimates run in first when the clip travels; the rest play in place with a short step. The
             // action returns at the clip's impact time, so damage, numbers and effects land on the blow.
-            // A two-form hero's attack ultimate in form 2 has its own clip (HeroDef.FormUlt; Ashmira's Heart of the Pyre: Ult_Overhead).
-            string sig = Unit.Form == 2 && !support && Unit.Hero?.FormUlt != null ? Unit.Hero.FormUlt : HeroUlts.ClipFor(Unit.Template.Id);
-            string uc = ult && !support ? sig : ult && support && HeroUlts.ClipFor(Unit.Template.Id) == "Ult_Blessing" ? "Ult_Blessing" : null;
+            // A two-form hero's attack ultimate in form 2 has its own clip (HeroDef.FormUlt; Ashmira's Heart of the Pyre: Sig_Ashmira_Pyre).
+            string uc = ult ? UltClip(support) : null;
             if (uc != null && m.Has(uc))
             {
                 if (melee && HeroUlts.Travels.Contains(uc))
                 {
                     Vector3 to = _home + dir * Mathf.Max(0.35f, 1 - MeleeStop / Mathf.Max(MeleeStop + 0.05f, dir.magnitude));
-                    m.Run();
-                    for (float k = 0; k < 1; k += Time.deltaTime / 0.26f) { transform.position = Vector3.Lerp(_home, to, EaseIO(k)); yield return null; }
-                    transform.position = to;
+                    yield return RunTo(_home, to, false);
                 }
                 else
                 {
@@ -538,9 +554,7 @@ namespace Sigilbound.Client
             if (melee)
             {
                 Vector3 to = _home + dir * Mathf.Max(0.35f, 1 - MeleeStop / Mathf.Max(MeleeStop + 0.05f, dir.magnitude));
-                m.Run();
-                for (float k = 0; k < 1; k += Time.deltaTime / 0.26f) { transform.position = Vector3.Lerp(_home, to, EaseIO(k)); yield return null; }
-                transform.position = to;
+                yield return RunTo(_home, to, false);
                 SkillFx.I?.WeaponTrail(BodyShaper.Find(m.Root.transform, "hand_r") ?? BodyShaper.Find(m.Root.transform, "Hand.R"), Unit.El);
                 string strike = null;
                 if (!m.HasSkill(skill)) { m.Strike(); strike = m.LastStrike; } else m.Skill(skill);
@@ -566,8 +580,21 @@ namespace Sigilbound.Client
             if (_dead || _busy) return;
             bool caster = Looks.IsCaster(Unit.Template.Id);
             if (caster) Sound.I?.Cast(Unit.El, 0.5f); else Sound.I?.Swing(Impact.FamilyOf(Unit.Template.Id), 0.5f);
-            if (_model != null) { if (caster) _model.Cast(false); else _model.Strike(); return; }
+            if (_model != null) { _flourishFree = Time.time + (caster ? _model.Cast(false) : _model.Strike()); return; }
             StartCoroutine(PlaceholderShowcase(!caster));
+        }
+        // The hero screen's idle flourish (HeroActions, Legendary and up): now and then, while the hero stands idle.
+        float _flourishAt, _flourishFree;
+        public void FlourishTick()
+        {
+            if (_dead || _busy || _model == null || Unit.Titan) return;
+            var f = _model.Style.Flourish;
+            if (f == null || !_model.Has(f)) return;
+            if (_flourishAt <= 0f) { _flourishAt = Time.time + 3.5f; return; }
+            if (Time.time < _flourishAt || Time.time < _flourishFree) return;
+            _flourishAt = Time.time + Random.Range(9f, 15f);
+            _model.Play(f, false, 0.25f);
+            _flourishFree = Time.time + _model.Length(f);
         }
         IEnumerator PlaceholderShowcase(bool melee)
         {
@@ -613,14 +640,14 @@ namespace Sigilbound.Client
             if (this == null) yield break;
             _busy = true;
             Vector3 from = transform.position;
-            bool far = Vector3.Distance(from, _home) > 0.6f;
+            bool far = Vector3.Distance(from, _home) > 0.6f, ran = false;
             if (_model != null && Unit.Titan && Random.value < 0.5f)
             {
                 var roars = new[] { "Yes", "No", "Wave" }.Where(_model.Has).ToArray();
                 if (roars.Length > 0) _model.Play(roars[Random.Range(0, roars.Length)], false, 0.2f, 1.3f);
             }
-            else if (_model != null && far) _model.Run(true);
-            for (float k = 0; k < 1; k += Time.deltaTime / 0.25f)
+            else if (_model != null && far) { ran = true; yield return RunTo(from, _home, true); if (this == null) yield break; }
+            for (float k = ran ? 1 : 0; k < 1; k += Time.deltaTime / 0.25f)
             {
                 transform.position = Vector3.Lerp(from, _home, Ease(k));
                 if (ArmR != null && _animator == null)
@@ -657,17 +684,37 @@ namespace Sigilbound.Client
         // Two forms (ASHMIRA_FORMS.md): the hand items follow the unit's form; a switch after the first frame gets the
         // one-second transformation beat (a flame burst and a small rise). A model swapped in later (the HD model arriving
         // after the stand-in) is set again.
-        int _shownForm; GameObject _formModel;
+        int _shownForm; GameObject _formModel; bool _formBeatOwed;
         void FollowForm()
         {
             if (Unit == null || Unit.Hero == null || !Unit.Hero.HasForms) return;
             var root = _model?.Root;
+            // A switch made by her own action (Ripen) waits for the action's blow, then plays: the bloom flows into the ignition.
+            if (_formBeatOwed && !_busy && !_dead) { _formBeatOwed = false; FormBeat(); }
             if (Unit.Form == _shownForm && root == _formModel) return;
             bool beat = _shownForm != 0 && Unit.Form != _shownForm && !_dead;
             _shownForm = Unit.Form; _formModel = root;
             if (root != null) HeroForms.Show(root.transform, Unit.Form);
-            if (beat) { SkillFx.I?.FormBurst(transform.position, Unit.El); if (!_busy) StartCoroutine(FormRise()); }
+            // Her own action set for the form (HeroActions Form2: the Ember Queen's idle, strike and cast), on the HD model.
+            var set = HeroActions.For(Unit.Template.Id);
+            if (_model != null && set?.Form2 != null && !Unit.Titan)
+            {
+                var keep = _model.Style;
+                var st = AnimStyle.Hd(Unit.Template.Id, Unit.Form);
+                st.IdleSpeed = keep.IdleSpeed;   // the rig's gait tempo is already in it
+                _model.Style = st;
+                if (!beat && !_busy && !_dead) _model.Idle(0.2f);
+            }
+            if (beat) { if (_busy) _formBeatOwed = true; else FormBeat(); }
             _glowBones = null;   // the model or the form changed: find the glow bones again
+        }
+        void FormBeat()
+        {
+            SkillFx.I?.FormBurst(transform.position, Unit.El);
+            // The transformation showpiece (Mythical): her own 0.8 s clip, back to the new form's idle; else the small rise.
+            string tc = Unit.Form == 2 ? HeroActions.For(Unit.Template.Id)?.Transform : null;
+            if (tc != null && _model != null && _model.Has(tc)) _model.Play(tc, false, 0.1f);
+            else StartCoroutine(FormRise());
         }
 
         // Form 2's glow while it holds (not at Low quality, and not once fallen): horn-tip and tail-tip flames, embers on the
@@ -847,6 +894,7 @@ namespace Sigilbound.Client
         IEnumerator CounterRoutine(Vector3 attacker)
         {
             _busy = true;
+            if (_turnCo != null) { StopCoroutine(_turnCo); _turnCo = null; }   // its own 0.10 s turn wins
             Quaternion from = transform.rotation; var d = attacker - transform.position; d.y = 0;
             Quaternion to = d.sqrMagnitude > 0.01f ? Quaternion.LookRotation(d) : from;
             for (float t = 0; t < 0.10f; t += Time.deltaTime) { transform.rotation = Quaternion.Slerp(from, to, t / 0.10f); yield return null; }
@@ -920,9 +968,48 @@ namespace Sigilbound.Client
             if (Ring) Ring.gameObject.SetActive(false);
         }
 
-        // Turn toward a point while acting, then back to the rest pose (units idle facing the centre).
-        public void Face(Vector3 target) { var d = target - transform.position; d.y = 0; if (d.sqrMagnitude > 0.01f) transform.rotation = Quaternion.LookRotation(d); }
-        public void FaceHome() => transform.rotation = _homeRot;
+        // Melee travel (Core.Travel, motion audit 2026-12-04): the time follows the distance, the speed is steady (ease in and out
+        // over Travel.Ramp), and the run clip plays at the speed whose feet push at that ground speed, so they stay planted.
+        // back: the run home, a backpedal (the run clip backwards) facing the foe. Before: a fixed 0.26 s / 0.25 s lerp on a
+        // 1.4x jog (feet skated at 2-5x their stride) and a forward jog sliding backwards home.
+        IEnumerator RunTo(Vector3 from, Vector3 to, bool back)
+        {
+            var m = _model; float dist = Vector3.Distance(from, to);
+            float dur = (float)(back ? Travel.BackTime(dist) : Travel.Time(dist));
+            if (m != null)
+            {
+                string clip = m.ClipName(back && m.Has("Run_Back") ? "Run_Back" : "Run");
+                float scale = Model != null ? Model.localScale.x : 1f;
+                float speed = (float)Travel.ClipSpeed(clip, dist, dur, scale) / Mathf.Max(0.3f, m.Tempo);
+                m.RunAt(speed, back);
+                BattleController.Beat?.Invoke($"travel {Unit.Template.Id} {(back ? "back" : "in")} dist={dist:0.00} time={dur:0.000} clip={clip ?? "-"} speed={speed * m.Tempo:0.00} slide={Travel.Slide(clip, dist, dur, scale):0.00}");
+            }
+            for (float t = 0; t < dur; t += Time.deltaTime)
+            {
+                transform.position = Vector3.LerpUnclamped(from, to, (float)Travel.Progress(t / dur));
+                yield return null;
+                if (this == null) yield break;
+            }
+            transform.position = to;
+        }
+
+        // Turn toward a point while acting, then back to the rest pose (units idle facing the centre). Eased over
+        // Travel.TurnIn / TurnHome seconds (motion audit 2026-12-04: a one-frame turn popped 150 degrees at the new camera).
+        public void Face(Vector3 target) { var d = target - transform.position; d.y = 0; if (d.sqrMagnitude > 0.01f) TurnTo(Quaternion.LookRotation(d), (float)Travel.TurnIn); }
+        public void FaceHome() => TurnTo(_homeRot, (float)Travel.TurnHome);
+        Coroutine _turnCo;
+        void TurnTo(Quaternion to, float dur)
+        {
+            if (_turnCo != null) StopCoroutine(_turnCo);
+            if (!isActiveAndEnabled || Quaternion.Angle(transform.rotation, to) < 1f) { transform.rotation = to; _turnCo = null; return; }
+            _turnCo = StartCoroutine(TurnRoutine(to, dur));
+        }
+        IEnumerator TurnRoutine(Quaternion to, float dur)
+        {
+            Quaternion from = transform.rotation;
+            for (float t = 0; t < dur; t += Time.deltaTime) { transform.rotation = Quaternion.Slerp(from, to, Ease(t / dur)); yield return null; }
+            transform.rotation = to; _turnCo = null;
+        }
 
         static float Ease(float k) => 1 - Mathf.Pow(1 - Mathf.Clamp01(k), 3);
         static float EaseIO(float k) { k = Mathf.Clamp01(k); return k < 0.5f ? 2 * k * k : 1 - Mathf.Pow(-2 * k + 2, 2) / 2; }
