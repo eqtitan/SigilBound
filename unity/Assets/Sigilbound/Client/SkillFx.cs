@@ -728,7 +728,9 @@ namespace Sigilbound.Client
             // element ground layer
             switch (el)
             {
-                case Element.Tide: GroundFx(_caustic, g, radius * 1.6f, radius * 2.1f, P.Main, 0.4f, 1.4f, 0.3f); GroundFx(_foam, g, radius * 0.8f, radius * 2.2f, AQUA.Main, 0.4f, 1.0f, 0.2f); break;
+                // Round 10 (Breach, Mournful Wave: a filled blue plate, the caustic web across the whole disc): a rim-weighted pool and
+                // the thin foam ring.
+                case Element.Tide: GroundFx(_pool, g, radius * 1.2f, radius * 2.2f, P.Main, (float)BattleFx.PoolGain, 1.4f, 0.3f); GroundFx(_foam, g, radius * 0.8f, radius * 2.2f, AQUA.Main, 0.4f, 1.0f, 0.2f); break;
                 case Element.Flame: GroundFx(_lava, g, radius * 1.2f, radius * 2.0f, P.Main, 0.7f, 1.3f, 0.1f); break;
                 case Element.Light: GroundFx(_rays, g, radius * 1.2f, radius * 2.4f, P.Core, 0.55f, 1.0f, 0.6f); break;
                 case Element.Shadow: GroundFx(_pool, g, radius * 1.2f, radius * 2.2f, P.Main, (float)BattleFx.PoolGain, 1.4f, 0.2f); break;   // was a black ink disc (review E3)

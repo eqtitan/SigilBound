@@ -205,7 +205,7 @@ namespace Sigilbound.Client
         public static float[] Foam(int n) => Mono(n, (u, v) =>
         {
             float d = Len(u, v), froth = Sm(0.42f, 0.7f, Fbm(u * 6 + 3, v * 6 + 3, 51));
-            return Band(d, 0.74f, 0.2f) * (0.25f + 0.75f * froth) + Band(d, 0.9f, 0.05f) * 0.6f * froth;
+            return Band(d, 0.78f, 0.1f) * (0.25f + 0.75f * froth) + Band(d, 0.9f, 0.05f) * 0.6f * froth;   // round 10: a thin band, not a plate
         });
         // Lava (additive): bright molten veins over a dimmer melt, with a ragged edge.
         public static float[] Lava(int n) => Mono(n, (u, v) =>

@@ -99,7 +99,7 @@ namespace Sigilbound.Core
         public const double GroundPeak = 0.5;
         // The layout tour's floor check (ShotsMode FloorStats, staged area shots): the floor within FloorProbe m of the circle's
         // centre must keep FloorKeep of its luminance spread and at most FloorClip of its pixels may clip; else SOLID (a gate).
-        public const double FloorProbe = 1.5, FloorKeep = 0.35, FloorClip = 0.3;
+        public const double FloorProbe = 1.5, FloorKeep = 0.6, FloorClip = 0.3;   // round 10: 0.35 passed a filled water plate (0.45)
         public static bool FloorSolid(double kept, double clipped) => kept < FloorKeep || clipped > FloorClip;
         // Round 7 (the scene shots' check, ShotsMode SceneFloor): an additive disc keeps the floor's spread but lifts it flat
         // (a green disc over a dark floor), so there the floor kept is its relative contrast (spread / mean) with the effect

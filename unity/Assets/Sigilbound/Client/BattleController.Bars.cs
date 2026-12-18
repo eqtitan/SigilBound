@@ -140,6 +140,34 @@ namespace Sigilbound.Client
         }
         // A heavy hit on the Titan (E5): the stagger it gets at most once a turn and its hit shake, through the real view code.
         // Returns "ok", or why nothing could move (busy, away from home, no Titan), for the SBFX line.
+        // The Titan's chest relative to its feet (the stagger's recoil, measured for the peak frame; round 10), or false.
+        public bool TitanChestOffset(out Vector3 off)
+        {
+            off = Vector3.zero;
+            foreach (var kv in _views)
+            {
+                if (!kv.Key.Titan || kv.Value == null) continue;
+                var body = TitanBody.Of(kv.Value); if (body == null || body.Chest == null) return false;
+                off = body.Chest.position - kv.Value.transform.position; return true;
+            }
+            return false;
+        }
+        // Round 10: a hero's skill landing on the Titan as a real one does (its hit, its signature, and for an ultimate the
+        // scenery's answer, ArenaEvents.RaiseShock: the storm bolt on a storm arena). Main's bolt frame came from Abyssal Spear.
+        public bool StageSkillOnTitan(string heroId, int idx)
+        {
+            var fx = SkillFx.I; var h = GameData.Hero(heroId);
+            if (fx == null || h == null || idx < 0 || idx >= h.Skills.Length) return false;
+            foreach (var kv in _views)
+            {
+                if (!kv.Key.Titan || !kv.Key.Alive || kv.Value == null) continue;
+                var body = TitanBody.Of(kv.Value); var at = body != null ? body.ChestPoint(kv.Value) : kv.Value.Center;
+                fx.Impact(at, h.Element, false); fx.Signature(at, h.Element, HeroSignatures.Of(heroId, h.Element), idx == 2 ? 1.0f : 0.9f);
+                if (idx == 2) ArenaEvents.RaiseShock(kv.Value.transform.position, 1f, false);
+                return true;
+            }
+            return false;
+        }
         public string StageTitanStagger()
         {
             foreach (var kv in _views)

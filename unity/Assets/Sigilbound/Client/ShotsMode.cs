@@ -2565,6 +2565,29 @@ namespace Sigilbound.Client
                         Time.timeScale = keep;
                     }
                     ShotLog($"SBFX fx-titan-stagger {staggered}");
+                    // Round 10: -0 and -1 looked alike, so a frame at the stagger's peak too: a second staged hit, the chest's
+                    // offset from its rest measured each frame over 0.1-0.35 s, the shot taken when it stops growing (the
+                    // biggest recoil), else at 0.35 s.
+                    for (int f = 0; f < 20; f++) yield return null;   // the first stagger settles
+                    if (Battle.TitanChestOffset(out var rest))
+                    {
+                        string again; tries = 0;
+                        while ((again = Battle.StageTitanStagger()) == "busy" && tries++ < 150) yield return null;
+                        float best = 0; int peakAt = -1;
+                        for (int f = 1; f <= 11; f++)
+                        {
+                            yield return null;
+                            if (!Battle.TitanChestOffset(out var now)) break;
+                            float d = (now - rest).magnitude;
+                            if (f >= 3 && d < best * 0.97f) { peakAt = f - 1; break; }   // past the peak: shoot this frame (one after it)
+                            if (d > best) best = d;
+                        }
+                        Time.timeScale = 0;
+                        yield return ShotNow("fx-titan-stagger-peak"); LogBudget("fx-titan-stagger-peak");
+                        Time.timeScale = keep;
+                        ShotLog($"SBFX fx-titan-stagger-peak {again} recoil={best:0.00}m frame={(peakAt < 0 ? "0.35s" : $"{peakAt / 30f:0.00}s")}");
+                    }
+                    else ShotLog("SBFX fx-titan-stagger-peak skipped (no Titan chest)");
                     for (int f = 0; f < 15; f++) yield return null;   // the shake settles before the bolt
                     // The storm bolt (review E4) mid-strike: its forks and the impact flash, landing on open ground left of the
                     // team (the last strike point lay behind the right-hand hero, who hid the flash).
@@ -2579,6 +2602,18 @@ namespace Sigilbound.Client
                         yield return ShotNow("fx-bolt-staged"); LogBudget("fx-bolt-staged");
                         Time.timeScale = keep;
                         ShotLog($"SBFX fx-bolt-staged at=({at.x:0.0},{at.z:0.0})");
+                        // Round 10: the same bolt from main's skill (Abyssal Spear, Azura's ultimate, on the Titan), so before and
+                        // after compare one skill.
+                        for (int f = 0; f < 50; f++) yield return null;   // the first bolt's cooldown (1.6 s) runs out
+                        if (Battle.StageSkillOnTitan("azura", 2))
+                        {
+                            for (int f = 0; f < 2; f++) yield return null;
+                            Time.timeScale = 0;
+                            yield return ShotNow("fx-bolt-abyssal-spear-staged"); LogBudget("fx-bolt-abyssal-spear-staged");
+                            Time.timeScale = keep;
+                            ShotLog("SBFX fx-bolt-abyssal-spear-staged azura skill=2 on the Titan");
+                        }
+                        else ShotLog("SBFX fx-bolt-abyssal-spear-staged skipped (no Titan or SkillFx)");
                     }
                     else ShotLog("SBFX fx-bolt-staged skipped (no arena reactor on the Titan arena)");
                     Time.captureFramerate = keepCapture;

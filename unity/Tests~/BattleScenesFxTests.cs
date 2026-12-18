@@ -193,6 +193,11 @@ static class BattleScenesFxTests
         check(pillar.Contains("edge *= smoothstep(0.0, max(_RimSoft, 1e-3), facing);") && pillar.Contains("else vert *= vert;") && fx.Contains("_RimSoft\", (float)BattleFx.PillarRimSoft")
               && BattleFx.WallVeil <= 0.6 && BattleFx.PillarRimSoft >= 0.2 && fx.Contains("k * (float)BattleFx.WallVeil") && fx.Contains("var star = CritStarAt(pos);") && BattleFx.CritOffset >= 0.5 && BattleFx.CritScale <= 0.75,
             "E2/E3 round 9: walls fade at their sides and top (no glass box) at a lower strength; the crit starburst is beside the body, smaller");
+        // Round 10: the Tide area is a rim-weighted pool, not a caustic plate; the floor gate keeps 0.6 of the contrast; the stagger
+        // peak and main's Abyssal Spear bolt are staged.
+        check(!fx.Contains("case Element.Tide: GroundFx(_caustic") && fx.Contains("case Element.Tide: GroundFx(_pool") && BattleFx.FloorKeep >= 0.6
+              && shotsSrc.Contains("ShotNow(\"fx-titan-stagger-peak\")") && shotsSrc.Contains("ShotNow(\"fx-bolt-abyssal-spear-staged\")") && shotsSrc.Contains("Battle.StageSkillOnTitan(\"azura\", 2)"),
+            "E2/E5 round 10: water areas see-through, floor gate at 0.6, stagger peak and Abyssal Spear bolt staged");
         check(BattleFx.DomeOpacity <= 0.5 && BattleFx.DomeCore <= 0.05 && fx.Contains("BattleFx.DomeOpacity") && !fx.Contains("Debris(pos, N(5), 2.4f"),
             "Shield dome and crit flash: a low fresnel rim, no dot over the hero, no dark rock chunks in the flash");
         check(BattleFx.BoltForks >= 3 && fx.Contains("BattleFx.FlashNear") && arena.Contains("RockMat()") && BattleFx.RockLift > 1 && BattleFx.RockGlow > 0,
