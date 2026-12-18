@@ -401,7 +401,7 @@ namespace Sigilbound.Core
                 fl = Rig.Flutter * Rig.Gravity * dt * (0.2f + 0.05f * _flSpeed);
             }
             float band = Rig.FloorBand;
-            if (Rig.Wrap > 0f && _wrapU == null) ReadWrap();
+            if ((Rig.Wrap > 0f || Rig.Bow > 0f) && _wrapU == null) ReadWrap();
             if (_layN != null && !_haveBack) ReadBack(anchorRot);   // every path, Low quality (kinematic) too: its fold needs the back (L367)
             if (Rig.Under > 0f && band > 0f && !kinematic) _under = UnderBody(anchorRot, anchorPos);
             else _under = false;
@@ -479,8 +479,11 @@ namespace Sigilbound.Core
                     }
                 }
                 if (Rig.Hang > 0f && !flat) restDir = HangDir(restDir, L, Rig.Hang);   // cape system (SpringRig.Hang); the swing limit below follows it
-                if (Rig.Wrap > 0f && !flat && _haveWrap && _wrapU[i] > 0f)   // SpringRig.Wrap: the outer strands come round the sides
-                    restDir = (restDir + anchorRot[_anchor[_root[i]]].Rotate(_wrapN) * (Rig.Wrap * upright * _wrapU[i] * _downT[i] * L)).Normalized * L;
+                if ((Rig.Wrap > 0f || Rig.Bow > 0f) && !flat && _haveWrap)
+                {   // SpringRig.Wrap: the outer strands come round the sides; SpringRig.Bow: the middle ones stand back off him
+                    float k = Rig.Wrap * _wrapU[i] - Rig.Bow * (1f - Math.Min(1f, _wrapU[i]));
+                    if (k != 0f) restDir = (restDir + anchorRot[_anchor[_root[i]]].Rotate(_wrapN) * (k * upright * _downT[i] * L)).Normalized * L;
+                }
                 if (_rtip != null) _rtip[i] = head + restDir;
                 // LieHeight without a FloorBand (wings, L253): while the hero lies the chain goes straight to its animated rest and
                 // holds it, with no swing limit and no colliders - the part lies exactly as it did before it had chains. Laying a

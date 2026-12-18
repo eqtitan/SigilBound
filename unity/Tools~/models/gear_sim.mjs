@@ -43,7 +43,7 @@ const MASK = {
   ears: G.Head, banner: G.Torso | G.Hips,
   sash: G.Hips | G.Thighs | G.Ground, pouch: G.Hips | G.Thighs | G.Ground, chain: G.Hips | G.Thighs | G.Ground,
 };
-const BASE = { Stiffness: 1.5, Drag: 0.45, Gravity: 0, JointRadius: 0.03, MaxAngle: 0, ThighR: 0, CalfR: 0, FootR: 0, HipR: 0, Inflate: 0, Mask: 0, FloorBand: 0, Inertia: 0, LieHeight: 0, LayFlat: 0, GravityFrom: 0, GravityFull: 0, SpinCarry: 0, GravityLie: 0, FloorGrip: 0, LieGravity: 0, Hang: 0, Sheet: 0, Segments: 0, Under: 0, StiffnessTip: 0, DragTip: 0, TailR: 0, MaxPull: 0, Flutter: 0, HoldThighR: 0, HoldCalfR: 0, UnderAlong: 0, Wrap: 0 };
+const BASE = { Stiffness: 1.5, Drag: 0.45, Gravity: 0, JointRadius: 0.03, MaxAngle: 0, ThighR: 0, CalfR: 0, FootR: 0, HipR: 0, Inflate: 0, Mask: 0, FloorBand: 0, Inertia: 0, LieHeight: 0, LayFlat: 0, GravityFrom: 0, GravityFull: 0, SpinCarry: 0, GravityLie: 0, FloorGrip: 0, LieGravity: 0, Hang: 0, Sheet: 0, Segments: 0, Under: 0, StiffnessTip: 0, DragTip: 0, TailR: 0, MaxPull: 0, Flutter: 0, HoldThighR: 0, HoldCalfR: 0, UnderAlong: 0, Wrap: 0, Bow: 0 };
 function parseRig(body) { const r = { ...BASE }; for (const m of body.matchAll(/(\w+)\s*=\s*(-?[\d.]+)f?/g)) r[m[1]] = +m[2]; return r; }
 function readDefaults() {
   const src = fs.readFileSync(path.join(ASSETS, "Core", "Rig", "RigChains.cs"), "utf8"), out = {};
@@ -277,7 +277,7 @@ export class Solver {
       if (up > 0) { grav += R.LieGravity * up * dt; sag = R.LieGravity * up / Math.max(1e-3, R.Stiffness); }
     }
     const cosMax = R.MaxAngle > 0 ? Math.cos(R.MaxAngle * Math.PI / 180) : -2, band = R.FloorBand;
-    if (R.Wrap > 0 && !this.wrapU) this.readWrap();
+    if ((R.Wrap > 0 || R.Bow > 0) && !this.wrapU) this.readWrap();
     if (this.layN && !this.backA) {   // Core/SpringSolver.ReadBack: every path, kinematic too (L367)
       let r0 = 0; while (r0 < this.parent.length && this.parent[r0] >= 0) r0++;
       const ar = aRot[this.anchor[r0]]; let b0 = [0, 0, 0]; for (let i = 0; i < this.parent.length; i++) if (this.parent[i] < 0) b0 = add(b0, this.lpos[i]);
@@ -325,7 +325,7 @@ export class Solver {
         if (hl > 1e-4 * L) { const sy = Math.min(0.95, Math.max(-0.95, (jr - head[1]) / L)); restDir = mul(add(mul(hz, Math.sqrt(1 - sy * sy) / hl), [0, sy, 0]), L); }
       }
       if (R.Hang > 0 && !flat) restDir = hangDir(restDir, L, R.Hang);   // SpringRig.Hang (Core/SpringSolver.cs)
-      if (R.Wrap > 0 && !flat && this.wrapN) { const u = this.wrapU[i]; if (u > 0) restDir = mul(nrm(add(restDir, mul(qrot(aRot[this.anchor[this.rootOf[this.chainOf[i]]]], this.wrapN), R.Wrap * upright * u * this.down[i] * L))), L); }   // SpringRig.Wrap (edge and hem, upright only)
+      if ((R.Wrap > 0 || R.Bow > 0) && !flat && this.wrapN) { const u = this.wrapU[i], k = R.Wrap * u - R.Bow * (1 - Math.min(1, u)); if (k !== 0) restDir = mul(nrm(add(restDir, mul(qrot(aRot[this.anchor[this.rootOf[this.chainOf[i]]]], this.wrapN), k * upright * this.down[i] * L))), L); }   // SpringRig.Wrap (edges and hem in) and Bow (middle out), upright only
       if (R.Sheet > 0) (this.rtip ||= [])[i] = add(head, restDir);
       if (lie && band <= 0 && !kinematic && this.started) {   // hold the animated rest while lying (Core/SpringSolver.cs)
         let e = add(head, restDir);   // snap, as Core/SpringSolver.cs
@@ -715,12 +715,16 @@ export function playTour(id, opts = {}) {
     const L = len[e.name] || 1; slots = slots.filter((o) => o.name !== e.name);
     for (const o of slots) { o.target = 0; o.rate = e.fade > 1e-3 ? 1 / e.fade : 1e3; }
     cur = { name: e.name, len: L, time: 0, speed: e.speed, loop: !!e.loop, clamp: !!e.clamp, w: e.fade > 1e-3 ? 0 : 1, target: 1, rate: e.fade > 1e-3 ? 1 / e.fade : 1e3 };
+    // a one-shot that neither loops nor holds queues the idle (HeroModel.Play -> HumanoidRig queueIdle): opts.queueIdle (the gear pass)
+    cur.queue = !!opts.queueIdle && !e.loop && !e.clamp && e.name !== idle;
     slots.push(cur);
   };
   const norm = () => Math.min(1, cur.time / cur.len);
   let world;
   const frame = () => {
     for (const o of slots) { o.time += dt * o.speed; if (!o.loop) o.time = Math.min(o.time, o.len); o.w += Math.sign(o.target - o.w) * Math.min(Math.abs(o.target - o.w), o.rate * dt); }
+    // HumanoidRig.Evaluate: the queued idle fades in over 0.22 s from 0.22 s before the one-shot's end (L372: the hit's cape kick)
+    if (cur.queue && cur.time >= cur.len - 0.22 * Math.abs(cur.speed)) { cur.queue = false; play({ name: idle, fade: 0.22, speed: 1, loop: true }); }
     slots = slots.filter((o) => o.w > 1e-4 || o.target > 0);
     const layers = slots.filter((o) => o.w > 1e-4).map((o) => ({ name: o.name, u: o.loop ? (o.time % o.len) / o.len : o.time / o.len, w: o.w }));
     world = poseMix(h, layers.length ? layers : [{ name: cur.name, u: 0, w: 1 }]);
@@ -754,7 +758,7 @@ export function playTour(id, opts = {}) {
     // the strike played through (fade 0.12), shot at 30/50/75%; the hit at 40%; Death01 straight out of it (clamped), shot at
     // 30/55/85% and once more a frame later (death-2-top). onShot gets { clip: state, nodes } with every chain joint's height
     // above the floor, as the build's SBGEAR nodes= list, so a sim frame and a build frame compare number for number.
-    let state = null, t0 = 0, now = 0, travel = 0;
+    let state = null, t0 = 0, now = 0, travel = 0; opts.queueIdle = opts.queueIdle !== false;
     const tick = () => { frame(); now += dt; };
     const gtv = opts.travel; opts.travel = () => travel;
     const nodes = () => { const o = {}; for (const g of rig.groups) for (const ji of g.joints) o[h.names[ji]] = +world[ji][13].toFixed(3); return o; };
