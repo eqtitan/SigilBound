@@ -186,13 +186,23 @@ namespace Sigilbound.Client
         // a lighter floor and shadows that reach the far enemies. The Titan's arena keeps its own light. RestoreLight puts
         // the arena's light back when the battle ends. BattleLight.Before (smoke-tour A/B) draws the pre-change light.
         Color _battleAmb, _battleSunCol; float _battleSun = -1, _battleShadow = 1, _battleShadowDist = -1; Quaternion _battleSunRot;
-        readonly List<Renderer> _battleGround = new List<Renderer>(); static MaterialPropertyBlock _floorBlock;
+        // The lighter battle floor is set on the ground's own material (Scenery's GroundPaint / ArenaFloorPaint, one per painted
+        // arena, used by that one renderer) and put back after the battle. A MaterialPropertyBlock gave the same colour but took
+        // the biggest surface on screen out of the SRP Batcher on every battle frame (L371). The colour each material had before
+        // the lift is kept here, so a lift is never applied twice (a cached paint reused by the next arena).
+        static readonly List<(Material m, int id, Color c)> _floorLifted = new List<(Material, int, Color)>();
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor"), ColorId = Shader.PropertyToID("_Color");
+        static void RestoreFloor()
+        {
+            foreach (var (m, id, c) in _floorLifted) if (m) m.SetColor(id, c);
+            _floorLifted.Clear();
+        }
         public void BrightenBattle(bool titan)
         {
             _battleSun = -1;   // the arena was just built with its own light: nothing to put back from the last battle
+            RestoreFloor();    // ...except a floor lift whose battle never ended here (its material may be the cached paint again)
             if (titan) return;
-            bool before = BattleLight.Before;
+            bool before = !BattleLight.LightOn;
             _battleAmb = RenderSettings.ambientLight;
             RenderSettings.ambientLight = new Color((float)BattleLight.Ambient(_battleAmb.r, before), (float)BattleLight.Ambient(_battleAmb.g, before), (float)BattleLight.Ambient(_battleAmb.b, before));
             _battleSun = Sun != null ? Sun.intensity : 0;
@@ -213,32 +223,27 @@ namespace Sigilbound.Client
             int tier = Quality.I != null ? Quality.I.Tier : 2;
             float camDist = Vector3.Distance(Cam.transform.position, ToUnity(BattleLayout.Centre));
             _battleShadowDist = SetShadowDistance(BattleLight.ShadowDistance(tier, camDist));
-            // a lighter floor: the ground's albedo raised (a property block on the one ground renderer; the material is shared)
-            _battleGround.Clear();
+            // a lighter floor: the ground's albedo raised on its own material (see _floorLifted), the same colour on every tier
             if (_scenery)
                 foreach (var r in _scenery.GetComponentsInChildren<Renderer>(false))
                 {
                     if (r.gameObject.name != "Ground" && r.gameObject.name != "GroundArena") continue;   // the field and the forge floor patch
                     var m = r.sharedMaterial; if (m == null) continue;
                     int id = m.HasProperty(BaseColorId) ? BaseColorId : m.HasProperty(ColorId) ? ColorId : -1;
-                    if (id == -1) continue;
+                    if (id == -1 || _floorLifted.Exists(f => f.m == m)) continue;
                     var c = m.GetColor(id);
-                    _floorBlock ??= new MaterialPropertyBlock();
-                    r.GetPropertyBlock(_floorBlock);
-                    _floorBlock.SetColor(id, new Color((float)BattleLight.Floor(c.r), (float)BattleLight.Floor(c.g), (float)BattleLight.Floor(c.b), c.a));
-                    r.SetPropertyBlock(_floorBlock);
-                    _battleGround.Add(r);
+                    _floorLifted.Add((m, id, c));
+                    m.SetColor(id, new Color((float)BattleLight.Floor(c.r), (float)BattleLight.Floor(c.g), (float)BattleLight.Floor(c.b), c.a));
                 }
         }
         public void RestoreLight()
         {
             if (_battleSun < 0) return;
             RenderSettings.ambientLight = _battleAmb;
-            if (Sun != null && !BattleLight.Before) { Sun.color = _battleSunCol; Sun.shadowStrength = _battleShadow; }
+            if (Sun != null && BattleLight.LightOn) { Sun.color = _battleSunCol; Sun.shadowStrength = _battleShadow; }
             if (Sun != null) { Sun.intensity = _battleSun; Sun.transform.rotation = _battleSunRot; }
             if (_battleShadowDist >= 0) { SetShadowDistance(_battleShadowDist); _battleShadowDist = -1; }
-            foreach (var r in _battleGround) if (r) r.SetPropertyBlock(null);
-            _battleGround.Clear();
+            RestoreFloor();
             _battleSun = -1;
         }
         // Sets the pipeline's shadow distance and returns the previous one.
@@ -487,7 +492,7 @@ namespace Sigilbound.Client
             Shader.SetGlobalColor(FillColorId, heroFill ? new Color(lk.FillR, lk.FillG, lk.FillB) * lk.Fill : Color.black);
             // Dark heroes read in every light (Core/BattleLight, L104): a key-side edge light by mood (off at night, where the
             // element edge glow takes over) and a lift of the darkest albedo. Not on the Titan, nor in the tour's "before".
-            bool lightOff = titan || BattleLight.Before;
+            bool lightOff = titan || !BattleLight.ShaderOn;
             Shader.SetGlobalFloat(EdgeId, lightOff ? 0f : (float)BattleLight.Edge(li.Mood, li.Night, li.WorldTint));
             Shader.SetGlobalFloat(LiftId, lightOff ? 0f : (float)BattleLight.Lift);
             // The sky (painted clouds) and the distant ridges are painted arcs built with the scenery.

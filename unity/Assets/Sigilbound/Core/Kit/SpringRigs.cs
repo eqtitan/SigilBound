@@ -39,10 +39,10 @@ namespace Sigilbound.Core
         public float GravityFrom = 0f, GravityFull = 0f;
         // > 0 (with GravityFrom/GravityFull): a fifth of Gravity comes back once the chain root is at or below this height (the hero lies), and
         // fades to none over the next GravityLieFade metres, so a lying hero's cape settles onto his back instead of standing off
-        // it as a board. Pick it between the highest lying root (add the ground clamp's lift, up to ~20 cm) and the lowest kneel.
+        // it as a board. Pick it between the highest lying root (add the ground clamp's lift, up to ~20 cm) and the lowest kneel (L353).
         public float GravityLie = 0f;
         // 0-1: the share of the clip's own turning (the yaw of the chain's bone) that the cloth follows at once. For heroes who spin in
-        // a strike: at 0 a cape cannot keep up with 30-50 degrees a step and the body cuts through it. Lower = more trail.
+        // a strike: at 0 a cape cannot keep up with 30-50 degrees a step and the body cuts through it. Lower = more trail (L353).
         public float SpinCarry = 0f;
         // Full gravity slid the outer strands off both sides of the legs and the sheet between them cut through the thighs; a fifth
         // lays it over the back and legs (Stormbearer and Ulfgar, Defeat_Slump, 2026-12-10).

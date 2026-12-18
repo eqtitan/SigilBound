@@ -23,6 +23,12 @@ namespace Sigilbound.Core
         // Smoke-tour A/B only (ShotsMode NightTour): true restores the pre-change battle light and no edge light or lift,
         // so one build shoots matched before/after frames. Never set in play.
         public static bool Before;
+        // Smoke-tour cost split only (ShotsMode NightTour, L371): with Before false, 0 = the shipped light (play), 1 = its light
+        // only (key, ambient, floor, shadow distance; no edge light or lift), 2 = its shader terms only (edge light and lift under
+        // the old light). The tour times each half against "before" so a frame-cost overrun names its cause. Never set in play.
+        public static int TourPart;
+        public static bool LightOn => !Before && TourPart != 2;
+        public static bool ShaderOn => !Before && TourPart != 1;
 
         // ---------- the key light ----------
         // The key's colour: a warm white blended over the arena's (band) sun colour.
