@@ -5,6 +5,10 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-18 | Ilsabet Cometheart, remade
+change: Ilsabet Cometheart has a new model that matches her portrait: blackened plate, a glowing amber heart-gem and red hip cloth that moves with her.
+new: Ilsabet's comet flail hangs and swings on its own chain, held out in a guard and swung clear of her.
+new: Ilsabet has her own attack, skill, ultimate and victory pose, and a little flourish of her own on the hero page.
 ## 2026-12-18 | Brighter night battles
 fix: Night battles light the floor under the fight with soft moonlight, so your heroes stand out.
 fix: Lair reveals at night are brighter, so you can see the lair.
