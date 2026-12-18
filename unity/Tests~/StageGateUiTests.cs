@@ -143,8 +143,8 @@ static partial class RetentionTests
             "tours: every matrix shot logs SBFRAME (painted frames drawn more than 1 px from their rects), and the smoke gate fails on BROKEN (L178)");
         string wfAll = Src("../../../../.github/workflows/sigilbound-unity.yml".Replace("/", Path.DirectorySeparatorChar.ToString()));
         check(shots.Contains("if (name.StartsWith(\"matrix-\"))") && shots.Contains("SBSHOTDIFF {name} vs {_prevThumbName}") && wfAll.Contains("'^SBSHOTDIFF .* SAME$'")
-              && shots.Contains("_chapterOpen = 9; _scrollToOpen = true;") && shots.Contains("_chapterOpen = 99; _scroll = Vector2.zero;") && Src("Screens.cs").Contains("if (isOpen && _scrollToOpen)"),
-            "tours: the matrix campaign shots are act I closed then chapter 10 open and scrolled into view (portrait used to repeat the same list), and two matrix shots in a row that look the same fail the gate (SBSHOTDIFF SAME)");
+              && shots.Contains("_chapterOpen = 9; _scrollToOpen = true;") && shots.Contains("_chapterOpen = 99; _scroll = Vector2.zero;") && shots.Contains("yield return Snap(\"campaign-act2\");") && Src("Screens.cs").Contains("if (isOpen && _scrollToOpen)"),
+            "tours: the matrix campaign shots are act I closed, chapter 10 open and scrolled into view, then act II closed (portrait used to repeat the same list), and two matrix shots in a row that look the same fail the gate (SBSHOTDIFF SAME)");
         check(cal.Contains("var line = new Rect(b.x, b.y + ph + 12, b.width, foot - 6 - (b.y + ph + 12));") && cal.Contains("joins you\", 300, b =>") && shots.Contains("SBPOPUP {prefix}calendar-milestone room=")
               && Src("../../../../.github/workflows/sigilbound-unity.yml".Replace("/", Path.DirectorySeparatorChar.ToString())).Contains("'^SBPOPUP .*BROKEN'"),
             "calendar: the milestone pop-up's hero line sits in the room above Welcome (two rows on a narrow phone), the tours log SBPOPUP and the phone tour fails on BROKEN (stage 13 art gate r3)");

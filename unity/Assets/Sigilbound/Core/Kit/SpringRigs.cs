@@ -29,14 +29,84 @@ namespace Sigilbound.Core
         public float Inertia = 0f;
         // > 0 (with FloorBand): the floor rule applies only while the chain root is below this height (m, the hero is lying),
         // and then to every joint of the chain; above it the chain meets the plain ground. For parts that curl up off the
-        // floor at rest (L227). 0 = FloorBand as before (per joint, by its own height). > 0 WITHOUT FloorBand: while the
-        // hero lies the chain eases back to its animated rest and holds it (wings, L229).
+        // floor at rest (L251). 0 = FloorBand as before (per joint, by its own height). > 0 WITHOUT FloorBand: while the
+        // hero lies the chain eases back to its animated rest and holds it (wings, L253).
         public float LieHeight = 0f;
         // Upright-only gravity (stiff capes, GEAR_PHYSICS.md 2): > 0 = Gravity is scaled by how upright the hero stands, read from
         // the first chain root's height in holder space: none at or below GravityFrom (kneel, lunge, slump, lying), all of it at or
         // above GravityFull (standing, running), smoothstep between, eased over about 0.12 s. Full gravity in a kneel draped capes
-        // into the legs, and wide leg colliders to stop that tented them (L230). 0 = gravity always (as before).
+        // into the legs, and wide leg colliders to stop that tented them (L254). 0 = gravity always (as before).
         public float GravityFrom = 0f, GravityFull = 0f;
+        // > 0 (with GravityFrom/GravityFull): a fifth of Gravity comes back once the chain root is at or below this height (the hero lies), and
+        // fades to none over the next GravityLieFade metres, so a lying hero's cape settles onto his back instead of standing off
+        // it as a board. Pick it between the highest lying root (add the ground clamp's lift, up to ~20 cm) and the lowest kneel.
+        public float GravityLie = 0f;
+        // 0-1: the share of the clip's own turning (the yaw of the chain's bone) that the cloth follows at once. For heroes who spin in
+        // a strike: at 0 a cape cannot keep up with 30-50 degrees a step and the body cuts through it. Lower = more trail.
+        public float SpinCarry = 0f;
+        // Full gravity slid the outer strands off both sides of the legs and the sheet between them cut through the thighs; a fifth
+        // lays it over the back and legs (Stormbearer and Ulfgar, Defeat_Slump, 2026-12-10).
+        public const float GravityLieFade = 0.15f, GravityLieShare = 0.2f;
+        // 0-1: how much a joint that touches the floor holds its place there (friction). 0 = a frictionless floor, as before; a heavy
+        // end (a flail's ball) never came to rest on it and crept around the hand of a lying hero (Bastian, 2026-12-11).
+        public float FloorGrip = 0f;
+        // A gown that goes all the way round holds the legs: both > 0 = every joint stays further out from the body than any leg at
+        // its height, in its own chain's direction round the hips (leg radii in metres, knees and boots included). Colliders push a
+        // joint to the nearest side, so a leg that slipped between two chains in a walk stayed outside the gown for good (Seraphine,
+        // Kaelith). For chains in a full ring only (Skirt kind); 0 = off.
+        public float HoldThighR = 0f, HoldCalfR = 0f;
+        // > 0: a downward pull (as Gravity) that comes on only when the chain's first bone points UP in the clip: nothing at or below
+        // level, all of it from LieGravityFull degrees, smoothstep between. A tail points down or back in every standing, running, kneeling and
+        // face-up pose and points up only when the hero lies face down, where it stood in the air like a periscope (Defeat_Slump).
+        // Root height cannot tell that pose: Vorgrim's tail root is higher there (0.42 m) than in his battle stance (0.36 m).
+        public float LieGravity = 0f;
+        public const float LieGravityFull = 20f;
+        // Cape system (docs/sigilbound/art/CAPE_SYSTEM.md; all 0 = off, the solver bit-exact as before):
+        // Hang 0-1: a joint whose rest direction (where the clip's spine points it) is less than SpringSolver.HangDeg (15) below level is
+        // turned down toward that by this share (SpringSolver.HangDir). A cape's shape comes from gravity and what it lies on: at 0 the
+        // stiffness and the swing limit held the cape at its standing shape relative to the back, so a back that pitched (the roll's dive,
+        // lying face down) stood it up as a sail or a fin (cape_measure.mjs: 53-100% of cape joints pointing up with nothing under them in
+        // the roll). The swing limit is measured around the turned direction. Standing and running poses are untouched.
+        public float Hang = 0f;
+        // > 0: neighbouring chains of one sheet (same anchor, roots within SheetLink at rest) are held together like cloth: a joint pair may
+        // open to SheetStretch x its rest spacing and must keep SheetOrder of it across (no swapping sides); this share of the error is
+        // corrected each step. At 0 every chain was free: one strand fell between the legs (fins), two were pushed apart round a leg (walls)
+        // and the skin between them stretched into strips and needles.
+        public float Sheet = 0f;
+        public const float SheetLink = 0.25f, SheetStretch = 1.15f, SheetOrder = 0.3f;
+        // > 0: collide the whole bone with the body capsules, not only its tip. Chains have 3-4 bones of 25-30 cm on a cape; a thigh fits
+        // between two joints, so the cloth between them went through the leg while every joint tested clear.
+        public float Segments = 0f;
+        // > 0: while the hero lies (the chain root below LieHeight, or Under), a chain that spans a plane with another chain on the
+        // same anchor (a wing fan) turns as one piece about its root so that plane lies level, keeping its shape (SpringSolver.LayFlat)
+        public float LayFlat = 0f;
+        // > 0 (with FloorBand): a hero on his back lies ON his cape. While the chain roots sit on the floor side of their anchor
+        // (UnderCos) and the anchor is low (UnderHeight), every joint of the cape takes the floor rule at once, so the whole sheet runs
+        // along the floor under the legs. At 0 the floor rule went joint by joint: strands that reached the floor lay flat, strands
+        // caught on a lying thigh rode up over it, and the step between them stood up as a fin between the legs (Leofric, Clemence,
+        // Kaija, Ottavia; real build 49176798256 death-2-top). Leaves at UnderExit / UnderHeight + UnderBand, so it does not flicker.
+        // UnderCos 0.5, not 0.7: Ysabeau's wing roots sit up the back (cos -0.6 lying), and at 0.5 it still fires only on the back
+        // (Death01) and 2-4 updates mid-roll for every opted-in hero.
+        public float Under = 0f;
+        // Cloth gradient (owner's cape spec, 2026-12-13; CAPE_STANDARD.md 5): > 0 = the stiffness / drag at the LAST joint of each
+        // chain, Stiffness / Drag at its first, in a straight line by the joint's place down the chain. A cape is firm under the collar
+        // and loose at the hem, so the hem trails a run and swings while the shoulders hold. 0 = one value for every joint (as before).
+        public float StiffnessTip = 0f, DragTip = 0f;
+        // > 0: the hero's tail (chain sb_30, its bones in order) is a row of capsules for this chain, TailR (m) at the root narrowing to
+        // TailTaper of it at the tip. The tail group then runs before this one, so the cloth meets this frame's tail. A tail rooted under
+        // a cape swung and rose straight through it (Vorgrim rebuild: run, strike, slump; 2026-12-13). 0 = off.
+        public float TailR = 0f;
+        // > 0: the most holder travel (m/s) that Carry passes into the cloth (Godot cape package's max_horizontal_pull: "cape sticks
+        // straight out like a board during dashes"). A 6-12 m/s battle run-in streamed a cape out flat behind the hero; capped,
+        // the cloth trails at an angle and still hangs. Turns are carried in full. 0 = off.
+        public float MaxPull = 0f;
+        // > 0: hem flutter (owner's Godot cape package, flutter only, no world wind): a vertical sine on each joint, Flutter x
+        // (0.2 + 0.05 x the holder's speed in m/s) of gravity, growing with the square of the joint's place down its chain, at
+        // FlutterHz with a phase per chain and down the chain, so the hem ripples across and more in a run. 0 = off.
+        public float Flutter = 0f;
+        public const float FlutterHz = 7.5f;
+        public const float TailTaper = 0.4f;
+        public const float UnderCos = 0.5f, UnderExit = 0.3f, UnderHeight = 0.35f, UnderBand = 0.1f;
     }
 
     public static class SpringRigs
@@ -49,15 +119,26 @@ namespace Sigilbound.Core
             // the cape kind's settings (ground + FloorBand, L043; colliders from BodyColliderData) plus a hip sphere that keeps
             // the cloth over his tail and seat
             ["augustin:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 0f, JointRadius = 0.025f, MaxAngle = 12f, Inflate = 0.045f, FloorBand = 0.05f, HipR = 0.15f, Inertia = 0.8f },
-            // Ashmira (parts build): cape on sb_20..24 (accessory_attach.py), a procedural tail on its own Tail-kind chain sb_30
-            ["ashmira:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 0f, JointRadius = 0.025f, MaxAngle = 12f, Inflate = 0.045f, FloorBand = 0.05f, HipR = 0.12f, Inertia = 0.8f },
-            ["ashmira:tail"] = new SpringRig { Stiffness = 3.2f, Drag = 0.4f, Gravity = 0f, JointRadius = 0.025f, Inertia = 0.6f },   // run 47026289855: at 1.8 / gravity 0.05 the tail sagged onto the floor in idle (back view); stiffer keeps its curve
+            // Ashmira (parts build): cape on sb_20..24 (accessory_attach.py); no tail (2026-12-05: her portrait shows none, three real-build tail rounds failed)
+            // CalfR: her calf came through the hem in Hit_Chest (4.9 cm, run 48713050888); cape_sim.mjs: 0 at 0.14, and the swing limit changes nothing
+            // her own moves (RisingCut, Pyre, run 48791632652): the back leg came through, up to 38 cm. At 12 degrees the swing limit held the cape in the leg's way
+            // (Inertia: main's world-inertia setting for capes, GEAR_PHYSICS.md 5, kept as on main)
+            ["ashmira:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 0f, JointRadius = 0.025f, MaxAngle = 25f, Inflate = 0.045f, FloorBand = 0.05f, HipR = 0.12f, CalfR = 0.20f, ThighR = 0.20f, Inertia = 0.8f },
+            // Juno (regenerated from her card, 2026-12-05): a built robe skirt on Skirt-kind chains sb_0..7 (accessory_attach --skirt,
+            // two-layer ring, 50-degree front opening as on her card) over slim leggings and knee boots; Azura's skirt numbers with
+            // the skirt is wider toward the hem (second real build 47591744519: her calf showed through the back standing and a leg
+            // came through in the casts), so the legs push it with near-real radii (0.10 / 0.09; 2.0 cm clear at rest)
+            ["juno:skirt"] = new SpringRig { Stiffness = 2.4f, Drag = 0.55f, Gravity = 0.1f, JointRadius = 0.025f, MaxAngle = 30f, Inflate = 0.03f, FloorBand = 0.05f, ThighR = 0.10f, CalfR = 0.09f },
             // Gloam's tabard panels (front and back, cape kind, FloorBand): his knee pads and wrapped boots stand well out of the
             // measured thigh/calf girth, and a heavy stride swings the knee further than a cape's 12-degree limit lets the panel follow
             // Aveline's wings (MODEL_STANDARD rule 3, owner 2026-12-01): three wing pieces on soft-wing chains sb_35..37 from
             // spine_03 (physics_rig.py "wing"). The soft-wing kind collides with the head, torso and arms; a 20-degree swing
             // limit keeps a torso twist (Run, Sword_Attack) from carrying a wing across her face.
             ["aveline:softwings"] = new SpringRig { Stiffness = 3.0f, Drag = 0.5f, Gravity = 0f, JointRadius = 0.03f, MaxAngle = 20f, Inertia = 0.4f },
+            // Ulfgar's cape over full plate (owner 2026-12-04: "why is his cape passing into his back armor?"): the back plate stands
+            // ~2.3 cm proud of his measured chest girth: the mesh sits 2 cm off it (blenderforge/cape_clear.py) and the chains keep
+            // 0.5 cm more off every body collider than the cape kind (0.065 put sb_22_1 inside the spine collider at rest)
+            ["ulfgar:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 0f, JointRadius = 0.025f, MaxAngle = 12f, Inflate = 0.05f, FloorBand = 0.05f, HipR = 0.12f },
             // Clemence's floor-length cape (2026-12-04): the cape default (12 degrees from the animated rest, no gravity) kept
             // it pointing where her back pointed, so in the Sword_Attack lunge and the run it jutted out behind her as a flat
             // stiff sheet over her leg (run 47271299069). Gravity with a softer pull and a wider limit lets it hang: in a
@@ -70,14 +151,18 @@ namespace Sigilbound.Core
             // FloorBand 0.25 (was 0.05; owner must-fix 2026-12-02 "her wing props up when she lies down"): lying on her back the
             // wing roots sit ~15 cm up on her shoulder blades, above a 5 cm band, so the floor pushed the wings up into a prop
             // instead of laying them flat. Her wing joints stay 0.7 m or more above the floor in every standing and kneeling clip (lowest: Sword_Attack 0.72 m).
-            ["ysabeau:softwings"] = new SpringRig { Stiffness = 3.0f, Drag = 0.5f, Gravity = 0f, JointRadius = 0.03f, MaxAngle = 20f, FloorBand = 0.25f, Inertia = 0.4f },
+            ["ysabeau:softwings"] = new SpringRig { Stiffness = 9.0f, Drag = 0.5f, Gravity = 0f, JointRadius = 0.03f, MaxAngle = 20f, FloorBand = 0.25f, Inertia = 0.4f, Under = 1f, LayFlat = 1f, Segments = 1f },   // Under: one wing stood 22 cm up off the floor on her back (cape system Under, CAPE_SYSTEM.md); LayFlat (on her back only, via Under): the floor rule folded each fan edge-on into a plank (L363); Segments + Stiffness 9: a half-fan swung through her raised sword arm and crossed its neighbour in Sword_Attack 4; the bone as a segment meets the arm (L365)
+            // Astrid's glider wings (remodel wave R1, 2026-12-04): one generated piece seated on her back, a soft-wing chain per
+            // side like Ysabeau's (physics_rig.py "wing" split_x); fused to her back and arms they smeared through her body in
+            // stage 14's Sword_Attack. Same 20-degree limit and floor band
+            ["astrid:softwings"] = new SpringRig { Stiffness = 3.0f, Drag = 0.5f, Gravity = 0f, JointRadius = 0.03f, MaxAngle = 20f, FloorBand = 0.05f },
             // Talvo's long dragon tail (the rig's tail_01..06 as Tail chain sb_30): the tail rests along the floor, so
             // the plain ground pushed its joints up into a bunch; FloorBand lays them flat on the floor as capes (L043), a 30-degree
             // swing limit and a stiffer pull keep a heavy tail from whipping, the thighs and calves push it off the legs
             ["talvo:tail"] = new SpringRig { Stiffness = 3.0f, Drag = 0.45f, Gravity = 0f, JointRadius = 0.04f, MaxAngle = 30f, FloorBand = 0.05f, Inertia = 0.5f },
             // Stiff capes (GEAR_PHYSICS.md 2): with gravity 0 a cape keeps the spine's lean and stands out like a board in the idle.
             // Upright-only gravity lets it hang while the hero stands and switches off in kneels, lunges, slumps and lying, where
-            // gravity draped capes into the legs; the shipped colliders stay (wide ones tented the cape, L230). Picked per hero by
+            // gravity draped capes into the legs; the shipped colliders stay (wide ones tented the cape, L254). Picked per hero by
             // cape_legs.mjs (cloth in the legs and tent no worse than the shipped settings in any clip): these nine pass; the eight
             // long white kit capes (aurelia clemence hilde ilsabet imogen kaija ottavia sprig) got more cloth in the legs, so stay off.
             ["aldric:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 1f, JointRadius = 0.025f, MaxAngle = 12f, Inflate = 0.045f, FloorBand = 0.05f, GravityFrom = 0.98f, GravityFull = 1.08f, Inertia = 0.8f },
@@ -89,7 +174,7 @@ namespace Sigilbound.Core
             ["pyrrhus:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 1f, JointRadius = 0.025f, MaxAngle = 16f, Inflate = 0.045f, FloorBand = 0.05f, GravityFrom = 0.98f, GravityFull = 1.08f, Inertia = 0.8f },
             ["stormbearer:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 1f, JointRadius = 0.025f, MaxAngle = 16f, Inflate = 0.045f, FloorBand = 0.05f, GravityFrom = 0.98f, GravityFull = 1.08f, Inertia = 0.8f },
             ["wick:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 1f, JointRadius = 0.025f, MaxAngle = 16f, Inflate = 0.045f, FloorBand = 0.05f, GravityFrom = 0.98f, GravityFull = 1.08f, Inertia = 0.8f },
-            // Vorgrim's tail curls up off the floor at rest (L227): plain ground while he stands, the floor rule for the whole
+            // Vorgrim's tail curls up off the floor at rest (L251): plain ground while he stands, the floor rule for the whole
             // chain once its root is under 10 cm (he lies; standing, crouching and kneeling keep the root at 17 cm or more)
             ["vorgrim:tail"] = new SpringRig { Stiffness = 4.0f, Drag = 0.5f, Gravity = 0f, JointRadius = 0.04f, MaxAngle = 30f, FloorBand = 0.05f, LieHeight = 0.1f, Inertia = 0.5f },
         };

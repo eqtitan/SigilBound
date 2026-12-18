@@ -156,8 +156,18 @@ static class PhysicsTests
         check(ChainKinds.BattleBudget >= 10 * ChainKinds.MaxJointsPerHero / 2 && ChainKinds.MaxJointsPerHero <= 64, $"physics: budgets {ChainKinds.MaxJointsPerHero} joints per hero, {ChainKinds.BattleBudget} per battle");
         check(RigPhysics.BodySet(SkeletonKind.Biped).All(c => RigPhysics.Group(c.Name) != BodyGroup.Extra) && BodyColliderData.Names.SequenceEqual(RigPhysics.BodySet(SkeletonKind.Biped).Select(c => c.Name)),
               "physics: every library body collider has a group and the measured data follows RigPhysics.BodySet's order");
+        check(RigProfiles.Legacy("brega").GroundClamp && RigProfiles.Legacy("brega").FootDrop > RigProfiles.Legacy("brega").BallDrop && RigProfiles.Legacy("brega").BallDrop > 0f
+              && RigProfiles.Legacy("ysolde").FootDrop == 0f && RigProfiles.LegacyFootPlant.Keys.All(id => GameData.Hero(id) != null),
+              "foot plant: Brega's soles are planted (ankle and ball drops), heroes without a line are untouched");
+        check(RigPhysics.FootLift(-0.05f) == 0.05f && RigPhysics.FootLift(0.1f) == 0f && RigPhysics.FootLift(-0.6f) == 0f, "foot plant: lifts a sunk sole, never lowers, ignores nonsense");
         check(RigProfiles.Legacy("maelis").GroundClamp && !RigProfiles.Legacy("ysolde").GroundClamp && RigProfiles.LegacyGroundClamp.All(id => GameData.Hero(id) != null),
               "physics: legacy-rig heroes on the ground clamp list (Maelis's back armour, L046/L065) get it, other legacy heroes don't, and every listed id is a hero");
+        check(RigProfiles.LegacyBackGear.All(kv => GameData.Hero(kv.Key) != null && RigProfiles.LegacyGroundClamp.Contains(kv.Key) && RigProfiles.Legacy(kv.Key).BackGear.HasValue
+                  && kv.Value.Bone == "spine_03" && kv.Value.AZ < -0.15f && kv.Value.BZ < -0.15f && kv.Value.R > 0.02f && kv.Value.BY > kv.Value.AY)
+              && RigProfiles.Legacy("mabon").BackGear.HasValue && RigProfiles.Legacy("merrit").BackGear.HasValue && !RigProfiles.Legacy("ysolde").BackGear.HasValue
+              && AnimStyle.Hd("mabon").Death[0] == "Defeat_Slump" && AnimStyle.Hd("merrit").Death[0] == "Defeat_Slump" && AnimStyle.Hd("ysolde").Death[0] == "Death01"
+              && !AnimStyle.Hd("merrit").Fidget.Contains("Idle_Talking_Loop") && AnimStyle.Hd("ysolde").Fidget.Contains("Idle_Talking_Loop"),
+              "physics: back-gear floor capsules (Mabon's hourglass, Merrit's back shield) sit behind spine_03 on clamped heroes, so lying on the back they rest on the item, not under the floor; in battle they fall forward (Defeat_Slump) instead");
 
         // 2. a hero without measured data keeps the library's fraction x bone length (compatible extension)
         {

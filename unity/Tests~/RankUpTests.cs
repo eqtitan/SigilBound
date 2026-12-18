@@ -16,6 +16,7 @@ static class RankUpTests
         Protections(check);
         ManualPicks(check);
         RankAll(check);
+        PowerLevel(check);
     }
 
     static HeroSave A(Game g, string id, int stars, int level) { var h = g.AddHero(id); h.stars = stars; h.level = level; return h; }
@@ -126,5 +127,36 @@ static class RankUpTests
         check(p3.Steps.Count == 2 && p3.Steps[1].TrainGold > 0 && p3.Gold == RankUpGold(2) + RankUpGold(3) + train, $"rank up all: 2★ → 4★ with training costs {p3.Gold} gold (training {train})");
         int g3gold = g3.S.gold;
         check(g3.ApplyRankAll(p3) == 2 && z.stars == 4 && g3gold - g3.S.gold == p3.Gold, "rank up all: applying the trained plan spends exactly the preview");
+    }
+
+    // Power-level food: bulk gold training of safe spare heroes to cap, cheapest first, inside a budget.
+    static void PowerLevel(Action<bool, string> check)
+    {
+        var g = new Game(seed: 5);
+        var team = A(g, "ysolde", 3, 10); g.S.team.Add(team.uid);
+        var locked = A(g, "brannoc", 2, 5); locked.locked = true;
+        g.AddHero("mira");
+        var near = A(g, "mira", 2, MaxLevelFor(2) - 1);
+        var far = A(g, "mira", 2, 2);
+        var capped = A(g, "mira", 2, MaxLevelFor(2));
+        var last = A(g, "kettle", 2, 1);                 // the only copy: protected
+        g.S.gold = 1_000_000;
+        var plan = g.PlanPowerLevel(g.S.gold);
+        var ids = plan.Steps.Select(s => s.Hero).ToList();
+        check(ids.Contains(near) && ids.Contains(far), "power-level: spare below-cap heroes are planned");
+        check(!ids.Contains(team) && !ids.Contains(locked) && !ids.Contains(capped) && !ids.Contains(last), "power-level: team, locked, capped and last-copy heroes are left alone");
+        check(plan.Steps.Select(x => x.Gold).SequenceEqual(plan.Steps.Select(x => x.Gold).OrderBy(x => x)), "power-level: cheapest to cap first");
+        check(plan.Gold == plan.Steps.Sum(s => s.Gold) && plan.Gold <= plan.Budget, "power-level: plan cost adds up and stays in budget");
+        int cheapest = plan.Steps[0].Gold;
+        var small = g.PlanPowerLevel(cheapest);
+        check(small.Steps.Count >= 1 && small.Gold <= cheapest && !small.Steps.Any(x => x.Hero == far) && small.Waiting >= 1, "power-level: a small budget finishes only what it can afford");
+        var before = (g.S.gold, near.level, far.level);
+        g.PlanPowerLevel(g.S.gold);
+        check(before == (g.S.gold, near.level, far.level), "power-level: planning changes nothing");
+        int done = g.ApplyPowerLevel(plan);
+        check(done == plan.Steps.Count && near.level == MaxLevelFor(2) && far.level == MaxLevelFor(2), "power-level: apply trains every planned hero to cap");
+        check(g.S.gold == 1_000_000 - plan.Gold, "power-level: gold spent matches the plan");
+        var broke = new Game(seed: 6); A(broke, "mira", 2, 2); broke.AddHero("mira"); broke.S.gold = 0;
+        check(broke.PlanPowerLevel(broke.S.gold).Steps.Count == 0, "power-level: no gold, no plan");
     }
 }

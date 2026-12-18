@@ -1,5 +1,5 @@
 // What the game's sounds cost in the APK, estimated from the source files (PERF_BUDGETS.md 2c, L194). Unity re-encodes every
-// Assets/Resources/Audio/*.ogg at its import quality (Editor/Audio/AudioImportRules: ambience 0.35, music 0.45, the rest 0.5),
+// Assets/Resources/Audio/*.ogg at its import quality (Editor/Audio/AudioImportRules with Core/AudioQuality),
 // so the source file's own size says little. Each file's length and channel count do: bytes = seconds x channels x the
 // per-channel bitrate of its quality x one scale factor, calibrated on a real APK (build 848: 207 clips, 7,385,600 bytes of
 // .resource streams). Unity-free so ModelPackTests' "apk budget" line can count audio changes (it used a fixed 50 MB "rest").
@@ -13,10 +13,13 @@ namespace Sigilbound.Core
     {
         // Build 848's audio streams, measured in the APK; the scale factor is fitted so the model gives this for that build's files.
         public const long MeasuredBuild848 = 7_385_600;
+        // The approved growth since build 848: the remaining AAA audio's 4.0 MB allowance (perf-devices, PR #136 PerfBudgets.ApkPlan
+        // stage 3, agreed with the audio director 2026-12-05). The calibration check allows the estimate to grow by this much.
+        public const long AudioAllowance = 4_000_000;
 
-        // AudioImportRules' quality per file name.
-        public static float Quality(string file) =>
-            file.StartsWith("amb_", StringComparison.Ordinal) ? 0.35f : file.StartsWith("music_", StringComparison.Ordinal) ? 0.45f : 0.5f;
+        // The import quality per file name: the same pure function AudioImportRules applies (Core/AudioQuality, owner decision
+        // audio-quality 2026-12-05), so the estimate can't drift from the import rules.
+        public static float Quality(string file) => AudioQuality.For(file);
 
         // Vorbis at a 0..1 import quality: about 32 + 64 x q kbps per channel (0.5 -> 64 kbps a channel), before calibration.
         public static double KbpsPerChannel(float q) => 32 + 64 * q;
@@ -43,8 +46,13 @@ namespace Sigilbound.Core
             return (last / (double)rate, channels);
         }
 
+        // Ambience beds import at 24 kHz (AudioImportRules' sample-rate override since the scene audio pass, #122); build 848's
+        // calibration had them at their 32 kHz source rate. Measured with libvorbis at quality 0.35 on the shipped beds (2026-12-05,
+        // audio director): a 24 kHz encode is 0.75x the size of the 32 kHz one.
+        public const double AmbRateFactor = 0.75;
         // The uncalibrated model for one file (bytes).
-        public static double RawBytes(string file, double seconds, int channels) => seconds * channels * KbpsPerChannel(Quality(file)) * 1000 / 8;
+        public static double RawBytes(string file, double seconds, int channels) =>
+            seconds * channels * KbpsPerChannel(Quality(file)) * 1000 / 8 * (file.StartsWith("amb_", StringComparison.Ordinal) ? AmbRateFactor : 1.0);
 
         // Every clip in a folder: (file, seconds, channels, raw model bytes); files that are not Vorbis are skipped.
         public static List<(string file, double seconds, int channels, double raw)> Scan(string dir)

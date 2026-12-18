@@ -1,0 +1,3472 @@
+{
+ "abel": {
+  "acc": [
+   [
+    "white flour apron",
+    "apron"
+   ],
+   [
+    "gold sash",
+    "sash"
+   ],
+   [
+    "carved millstone slung on his back by a leather strap",
+    "unmapped"
+   ],
+   [
+    "short wooden grain shovel",
+    "skip"
+   ]
+  ],
+  "main": [
+   "spade",
+   {
+    "shovel": true
+   }
+  ],
+  "offhand": null,
+  "shield": null
+ },
+ "aelira": {
+  "acc": [
+   [
+    "long train cape",
+    "skip"
+   ],
+   [
+    "great conch shell horn",
+    "skip"
+   ],
+   [
+    "coral crown",
+    "skip"
+   ],
+   [
+    "floating water ring halo",
+    "skip"
+   ],
+   [
+    "train cape",
+    "skip"
+   ]
+  ],
+  "main": [
+   "focus",
+   {
+    "great": true,
+    "kind": "conch"
+   }
+  ],
+  "offhand": null,
+  "shield": null
+ },
+ "agathe": {
+  "acc": [
+   [
+    "golden reliquary shrine on her back with little doors that shine",
+    "back:reliquary"
+   ],
+   [
+    "prayer cord",
+    "necklace"
+   ],
+   [
+    "reliquary shrine worn like a backpack",
+    "skip"
+   ],
+   [
+    "short gold-capped walking staff",
+    "skip"
+   ]
+  ],
+  "main": [
+   "staff",
+   {
+    "gold": true,
+    "head": "plain",
+    "len": 1.4
+   }
+  ],
+  "offhand": null,
+  "shield": null
+ },
+ "aldric": {
+  "acc": [
+   [
+    "tattered night-blue cape with silver star flecks",
+    "skip"
+   ],
+   [
+    "translucent violet shadow-twin, twice his size, standing behind him (breaker)",
+    "skip"
+   ],
+   [
+    "tall hexagonal shield of black glass with silver constellation lines",
+    "skip"
+   ],
+   [
+    "silver longsword",
+    "skip"
+   ],
+   [
+    "shadow-twin aura",
+    "skip"
+   ]
+  ],
+  "main": [
+   "sword",
+   {
+    "handle": 0.24,
+    "len": 1.0,
+    "width": 0.042
+   }
+  ],
+  "offhand": null,
+  "shield": [
+   "hex",
+   {
+    "dark_glass": true,
+    "emblem": "star",
+    "face": "glass",
+    "stained": false
+   }
+  ]
+ },
+ "amber": {
+  "acc": [
+   [
+    "blown-glass dome shield, glowing molten orange inside",
+    "skip"
+   ],
+   [
+    "glassblower's pipe as a club",
+    "skip"
+   ],
+   [
+    "lens goggles",
+    "skip"
+   ]
+  ],
+  "main": [
+   "blowpipe",
+   {}
+  ],
+  "offhand": null,
+  "shield": [
+   "dome",
+   {
+    "dark_glass": false,
+    "emblem": "lava",
+    "face": "glass",
+    "stained": false
+   }
+  ]
+ },
+ "ambrose": {
+  "acc": [
+   [
+    "heavy greatcoat with a lamp-black lining",
+    "skip"
+   ],
+   [
+    "giant padlock at his belt",
+    "hip"
+   ],
+   [
+    "iron ring of oversized keys on a chain, swung like a flail",
+    "skip"
+   ],
+   [
+    "padlock",
+    "skip"
+   ]
+  ],
+  "main": [
+   "flail",
+   {
+    "haft": true,
+    "kind": "keys"
+   }
+  ],
+  "offhand": null,
+  "shield": null
+ },
+ "ansel": {
+  "acc": [
+   [
+    "rope belt with red-glass prayer beads",
+    "belt"
+   ],
+   [
+    "brass censer on a long chain, trailing smoke rings",
+    "skip"
+   ]
+  ],
+  "main": [
+   "flail",
+   {
+    "haft": false,
+    "kind": "censer"
+   }
+  ],
+  "offhand": null,
+  "shield": null
+ },
+ "aurelia": {
+  "acc": [
+   [
+    "round gold pauldrons",
+    "pauldron"
+   ],
+   [
+    "royal-blue cape",
+    "skip"
+   ],
+   [
+    "kite shield with a gold sunburst on blue",
+    "skip"
+   ],
+   [
+    "arming sword",
+    "skip"
+   ],
+   [
+    "sun-crest helm",
+    "skip"
+   ],
+   [
+    "blue cape",
+    "skip"
+   ]
+  ],
+  "main": [
+   "sword",
+   {}
+  ],
+  "offhand": null,
+  "shield": [
+   "kite",
+   {
+    "emblem": "sun",
+    "face": "wood"
+   }
+  ]
+ },
+ "auren": {
+  "acc": [
+   [
+    "big feather fan, taller than his torso",
+    "skip"
+   ],
+   [
+    "floating wind ribbons",
+    "bracers"
+   ],
+   [
+    "ribbon circlet",
+    "skip"
+   ]
+  ],
+  "main": [
+   "fan",
+   {
+    "big": true
+   }
+  ],
+  "offhand": null,
+  "shield": null
+ },
+ "azura": {
+  "acc": [
+   [
+    "starry night-sea cape",
+    "skip"
+   ],
+   [
+    "star-tipped spear (crystal shaft, five-point star blade)",
+    "skip"
+   ],
+   [
+    "floating water-star crown",
+    "skip"
+   ],
+   [
+    "cape of night sea with star flecks",
+    "skip"
+   ],
+   [
+    "deep-blue aura",
+    "skip"
+   ]
+  ],
+  "main": [
+   "spear",
+   {
+    "head": "star",
+    "smat": "glow"
+   }
+  ],
+  "offhand": null,
+  "shield": null
+ },
+ "bastian": {
+  "acc": [
+   [
+    "ragged long grey cape",
+    "skip"
+   ],
+   [
+    "iron shackle ball on a chain cuffed to his right wrist",
+    "necklace"
+   ],
+   [
+    "hollow-stone left arm with glowing violet veins",
+    "skip"
+   ],
+   [
+    "ragged long cape",
+    "skip"
+   ]
+  ],
+  "main": [
+   "flail",
+   {
+    "haft": false,
+    "kind": "shackle"
+   }
+  ],
+  "offhand": null,
+  "shield": null
+ },
+ "bram": {
+  "acc": [
+   [
+    "rope coil over the left shoulder",
+    "back:rope"
+   ],
+   [
+    "ship's anchor (1.3 m) slung on the right shoulder by its ring",
+    "skip"
+   ],
+   [
+    "yellow oilskin coat",
+    "skip"
+   ],
+   [
+    "rope coil",
+    "hip"
+   ],
+   [
+    "knit cap",
+    "skip"
+   ]
+  ],
+  "main": [
+   "anchor",
+   {
+    "rope": true
+   }
+  ],
+  "offhand": null,
+  "shield": null
+ },
+ "brann": {
+  "acc": [
+   [
+    "championship belt",
+    "belt"
+   ],
+   [
+    "huge ember-fist gauntlets",
+    "skip"
+   ],
+   [
+    "mohawk",
+    "skip"
+   ]
+  ],
+  "main": [
+   "fist",
+   {
+    "ember": true
+   }
+  ],
+  "offhand": null,
+  "shield": null
+ },
+ "briar": {
+  "acc": [
+   [
+    "bramble wrap on one shoulder",
+    "bramble"
+   ],
+   [
+    "thorn-vine whip, green with rose blossoms",
+    "skip"
+   ],
+   [
+    "flower-and-thorn crown",
+    "skip"
+   ],
+   [
+    "bramble shoulder wrap",
+    "bramble"
+   ]
+  ],
+  "main": [
+   "whip",
+   {
+    "thorn": true
+   }
+  ],
+  "offhand": null,
+  "shield": null
+ },
+ "calder": {
+  "acc": [
+   [
+    "lighthouse-lens staff (big faceted lens on a brass staff)",
+    "goggles"
+   ],
+   [
+    "sou'wester hat",
+    "skip"
+   ],
+   [
+    "navy greatcoat",
+    "skip"
+   ]
+  ],
+  "main": [
+   "staff",
+   {
+    "head": "lens"
+   }
+  ],
+  "offhand": null,
+  "shield": null
+ },
+ "cinder": {
+  "acc": [
+   [
+    "ash scarf",
+    "scarf"
+   ],
+   [
+    "cracked slab greatsword with ember cracks",
+    "skip"
+   ],
+   [
+    "bandaged arm",
+    "skip"
+   ]
+  ],
+  "main": [
+   "sword",
+   {
+    "cracks": true,
+    "guard_w": 0.16,
+    "handle": 0.3,
+    "len": 1.25,
+    "width": 0.09
+   }
+  ],
+  "offhand": null,
+  "shield": null
+ },
+ "clemence": {
+  "acc": [
+   [
+    "long sky-blue cape lined with gold",
+    "skip"
+   ],
+   [
+    "huge ribbed glass lens shield",
+    "skip"
+   ],
+   [
+    "short gold sword",
+    "skip"
+   ],
+   [
+    "rotating light-beam ring above the helm",
+    "skip"
+   ]
+  ],
+  "main": [
+   "sword",
+   {
+    "bmat": "gold",
+    "len": 0.62,
+    "width": 0.05
+   }
+  ],
+  "offhand": null,
+  "shield": [
+   "round",
+   {
+    "dark_glass": false,
+    "face": "glass",
+    "stained": false
+   }
+  ]
+ },
+ "clover": {
+  "acc": [
+   [
+    "hand spool of kite string",
+    "hip"
+   ],
+   [
+    "diamond kite with a long ribbon tail, tethered to her spool and hovering above her",
+    "skip"
+   ]
+  ],
+  "main": [
+   "kite",
+   {}
+  ],
+  "offhand": null,
+  "shield": null
+ },
+ "cole": {
+  "acc": [
+   [
+    "charcoal sack on the back",
+    "back:sack"
+   ],
+   [
+    "twin woodsman's hatchets",
+    "skip"
+   ],
+   [
+    "charcoal sack",
+    "back:sack"
+   ],
+   [
+    "slouch hat",
+    "skip"
+   ],
+   [
+    "soot smudges",
+    "skip"
+   ]
+  ],
+  "main": [
+   "axe",
+   {
+    "big": 0.75,
+    "haft": 0.42
+   }
+  ],
+  "offhand": [
+   "axe",
+   {
+    "big": 0.75,
+    "haft": 0.42
+   }
+  ],
+  "shield": null
+ },
+ "corvan": {
+  "acc": [
+   [
+    "driftwood staff, 1.9 m, gnarled",
+    "skip"
+   ],
+   [
+    "spinning water globe hovering in the staff's fork",
+    "skip"
+   ],
+   [
+    "sea-blue scarf",
+    "scarf"
+   ],
+   [
+    "shell buttons on robe",
+    "skip"
+   ]
+  ],
+  "main": [
+   "staff",
+   {
+    "gnarl": 0.012,
+    "head": "fork"
+   }
+  ],
+  "offhand": null,
+  "shield": null
+ },
+ "corwin": {
+  "acc": [
+   [
+    "stiff high collar",
+    "collar"
+   ],
+   [
+    "blackthorn rapier with a thorny basket guard",
+    "skip"
+   ],
+   [
+    "high-collared coat",
+    "skip"
+   ],
+   [
+    "black rose at the lapel",
+    "skip"
+   ]
+  ],
+  "main": [
+   "sword",
+   {
+    "fuller": false,
+    "guard": "cup",
+    "len": 0.95,
+    "thorns": true,
+    "width": 0.014
+   }
+  ],
+  "offhand": null,
+  "shield": null
+ },
+ "dace": {
+  "acc": [
+   [
+    "long pointed gnome ears",
+    "skip"
+   ],
+   [
+    "bulbous soot-smudged nose",
+    "skip"
+   ],
+   [
+    "square cast-iron oven-door shield with a glowing vent grille",
+    "skip"
+   ],
+   [
+    "round chimney brush on a jointed pole, worn on his back",
+    "skip"
+   ]
+  ],
+  "main": [
+   "club",
+   {
+    "kind": "brush"
+   }
+  ],
+  "offhand": null,
+  "shield": [
+   "square",
+   {
+    "face": "wood"
+   }
+  ]
+ },
+ "dorian": {
+  "acc": [
+   [
+    "brass spyglass on the back",
+    "back:case"
+   ],
+   [
+    "short navy cape",
+    "skip"
+   ],
+   [
+    "small anchor on a long rope-wrapped chain, swung like a flail",
+    "skip"
+   ],
+   [
+    "brass spyglass slung on the back",
+    "back:case"
+   ],
+   [
+    "peaked cap",
+    "skip"
+   ],
+   [
+    "brass buttons",
+    "skip"
+   ]
+  ],
+  "main": [
+   "flail",
+   {
+    "haft": false,
+    "kind": "anchor"
+   }
+  ],
+  "offhand": null,
+  "shield": null
+ },
+ "drift": {
+  "acc": [
+   [
+    "long frost scarf",
+    "scarf"
+   ],
+   [
+    "skate-blade sword shaped like a giant skate runner",
+    "skip"
+   ],
+   [
+    "ice skates",
+    "skip"
+   ],
+   [
+    "frost scarf",
+    "scarf"
+   ],
+   [
+    "orange mittens",
+    "skip"
+   ]
+  ],
+  "main": [
+   "sword",
+   {
+    "curve": -0.02,
+    "guard": "cross",
+    "len": 0.9,
+    "single": true,
+    "width": 0.03
+   }
+  ],
+  "offhand": null,
+  "shield": null
+ },
+ "dulcie": {
+  "acc": [
+   [
+    "long white apron with an ember-orange hem",
+    "apron"
+   ],
+   [
+    "loaf-shaped satchel",
+    "hip"
+   ],
+   [
+    "bread peel taller than she is, blade scorched black at the tip",
+    "skip"
+   ]
+  ],
+  "main": [
+   "peel",
+   {}
+  ],
+  "offhand": null,
+  "shield": null
+ },
+ "dunstan": {
+  "acc": [
+   [
+    "short green cape",
+    "skip"
+   ],
+   [
+    "oak heater shield painted with a white oak tree",
+    "skip"
+   ],
+   [
+    "kettle hat with leaf crest",
+    "skip"
+   ],
+   [
+    "brass militia horn in his right hand",
+    "skip"
+   ]
+  ],
+  "main": [
+   "horn",
+   {}
+  ],
+  "offhand": null,
+  "shield": [
+   "heater",
+   {
+    "emblem": "tree",
+    "face": "wood"
+   }
+  ]
+ },
+ "edric": {
+  "acc": [
+   [
+    "shield cut from a windmill sail: a tall lattice frame with canvas, 1.5 m long",
+    "skip"
+   ],
+   [
+    "flour-sack mallet",
+    "skip"
+   ]
+  ],
+  "main": [
+   "hammer",
+   {
+    "haft": 0.55,
+    "head": "sack"
+   }
+  ],
+  "offhand": null,
+  "shield": [
+   "tower",
+   {
+    "face": "wood"
+   }
+  ]
+ },
+ "elowen": {
+  "acc": [
+   [
+    "white quiver of light bolts",
+    "back:quiver"
+   ],
+   [
+    "crystal great bow taller than her",
+    "skip"
+   ],
+   [
+    "glowing light-shard arrow nocked",
+    "skip"
+   ]
+  ],
+  "main": [
+   "bow",
+   {
+    "crystal": true,
+    "half": 0.8,
+    "mat": "glow"
+   }
+  ],
+  "offhand": null,
+  "shield": null
+ },
+ "ember": {
+  "acc": [
+   [
+    "tall lit candle strapped upright on the back",
+    "back:case"
+   ],
+   [
+    "tall lit candle on his back, wax dripping onto shoulders",
+    "back:case"
+   ],
+   [
+    "iron candlestick staff",
+    "skip"
+   ],
+   [
+    "red sash",
+    "sash"
+   ]
+  ],
+  "main": [
+   "staff",
+   {
+    "head": "candle"
+   }
+  ],
+  "offhand": null,
+  "shield": null
+ },
+ "emeric": {
+  "acc": [
+   [
+    "back quiver fanning five gilded javelins",
+    "back:quiver"
+   ],
+   [
+    "fan of five gilded javelins on his back",
+    "skip"
+   ],
+   [
+    "one javelin in hand",
+    "skip"
+   ]
+  ],
+  "main": [
+   "javelin",
+   {}
+  ],
+  "offhand": null,
+  "shield": null
+ },
+ "fabian": {
+  "acc": [
+   [
+    "sky-blue mantle with gold stars",
+    "skip"
+   ],
+   [
+    "long pointed gnome ears",
+    "skip"
+   ],
+   [
+    "clockwork brass orrery floating above his open palm, rings turning",
+    "skip"
+   ]
+  ],
+  "main": [
+   "orrery",
+   {}
+  ],
+  "offhand": null,
+  "shield": null
+ },
+ "faelan": {
+  "acc": [
+   [
+    "feathered pauldron mantle (grey-green eagle feathers)",
+    "pauldron"
+   ],
+   [
+    "great war horn slung on the back",
+    "back:case"
+   ],
+   [
+    "gale glaive with a curved leaf blade",
+    "skip"
+   ],
+   [
+    "feathered pauldron mantle",
+    "pauldron"
+   ],
+   [
+    "great war horn on the back",
+    "back:case"
+   ],
+   [
+    "plaid wrap",
+    "bracers"
+   ]
+  ],
+  "main": [
+   "glaive",
+   {
+    "curl": 0.0,
+    "kind": "glaive"
+   }
+  ],
+  "offhand": null,
+  "shield": null
+ },
+ "gideon": {
+  "acc": [
+   [
+    "dark red half cape",
+    "skip"
+   ],
+   [
+    "tall pavise shield with a burning brazier bowl on top",
+    "skip"
+   ],
+   [
+    "flaming halberd",
+    "skip"
+   ],
+   [
+    "fire-crest helm",
+    "skip"
+   ],
+   [
+    "lion pauldron (rank)",
+    "pauldron"
+   ]
+  ],
+  "main": [
+   "glaive",
+   {
+    "kind": "halberd"
+   }
+  ],
+  "offhand": null,
+  "shield": [
+   "pavise",
+   {
+    "emblem": "lava",
+    "face": "wood"
+   }
+  ]
+ },
+ "gorrum": {
+  "acc": [
+   [
+    "slag-crusted maul, head twice his shoulder width",
+    "skip"
+   ],
+   [
+    "curled ram horns",
+    "skip"
+   ],
+   [
+    "glowing slag cracks on maul and knuckles",
+    "skip"
+   ]
+  ],
+  "main": [
+   "maul",
+   {
+    "hmat": "iron",
+    "lava": true
+   }
+  ],
+  "offhand": null,
+  "shield": null
+ },
+ "greta": {
+  "acc": [
+   [
+    "weighted net draped over one shoulder",
+    "back:rope"
+   ],
+   [
+    "weighted throwing net with orange cork floats",
+    "skip"
+   ],
+   [
+    "wading boots",
+    "skip"
+   ],
+   [
+    "net-mending needle at the belt",
+    "belt"
+   ]
+  ],
+  "main": [
+   "net",
+   {}
+  ],
+  "offhand": null,
+  "shield": null
+ },
+ "grimsby": {
+  "acc": [
+   [
+    "charm strings",
+    "necklace"
+   ],
+   [
+    "bone staff topped with dangling knuckle chimes",
+    "skip"
+   ],
+   [
+    "stitched bone mask",
+    "skip"
+   ]
+  ],
+  "main": [
+   "staff",
+   {
+    "chimes": true,
+    "gnarl": 0.04,
+    "head": "crook"
+   }
+  ],
+  "offhand": null,
+  "shield": null
+ },
+ "hale": {
+  "acc": [
+   [
+    "anvil strapped on the back",
+    "back:anvil"
+   ],
+   [
+    "sun-forged mace with glowing runes",
+    "skip"
+   ],
+   [
+    "small anvil strapped on the back",
+    "back:anvil"
+   ],
+   [
+    "leather jerkin",
+    "skip"
+   ]
+  ],
+  "main": [
+   "mace",
+   {
+    "kind": "flanged",
+    "runes": true,
+    "sun": true
+   }
+  ],
+  "offhand": null,
+  "shield": null
+ },
+ "hask": {
+  "acc": [
+   [
+    "tower shield 1.9 m (taller than him), green field, 30 carved tally notches",
+    "skip"
+   ],
+   [
+    "short arming sword",
+    "skip"
+   ],
+   [
+    "armet with visor up",
+    "skip"
+   ]
+  ],
+  "main": [
+   "sword",
+   {}
+  ],
+  "offhand": null,
+  "shield": [
+   "tower",
+   {
+    "face": "wood"
+   }
+  ]
+ },
+ "hendrick": {
+  "acc": [
+   [
+    "long navy captain's coat tails with brass buttons",
+    "skip"
+   ],
+   [
+    "shield carved from a ship's figurehead (a carved horse's head and arched neck), brass-banded",
+    "skip"
+   ],
+   [
+    "boarding axe",
+    "skip"
+   ]
+  ],
+  "main": [
+   "axe",
+   {
+    "big": 0.95,
+    "haft": 0.55
+   }
+  ],
+  "offhand": null,
+  "shield": [
+   "figurehead",
+   {
+    "face": "metal"
+   }
+  ]
+ },
+ "hettie": {
+  "acc": [
+   [
+    "three-tined pitchfork with a gold ribbon tied below the tines",
+    "skip"
+   ]
+  ],
+  "main": [
+   "fork",
+   {
+    "kind": "pitchfork"
+   }
+  ],
+  "offhand": null,
+  "shield": null
+ },
+ "hilde": {
+  "acc": [
+   [
+    "hooded slate-grey oilskin storm cape",
+    "skip"
+   ],
+   [
+    "tall pavise shield painted with an ivory wind-rose, spiked foot for planting",
+    "skip"
+   ],
+   [
+    "short broad sword",
+    "skip"
+   ]
+  ],
+  "main": [
+   "sword",
+   {
+    "len": 0.62,
+    "width": 0.05
+   }
+  ],
+  "offhand": null,
+  "shield": [
+   "pavise",
+   {
+    "emblem": "sun",
+    "face": "wood"
+   }
+  ]
+ },
+ "hobb": {
+  "acc": [
+   [
+    "iron helm whose chin guard is a glowing lantern",
+    "skip"
+   ],
+   [
+    "square milestone shield (carved waystone)",
+    "skip"
+   ],
+   [
+    "short iron club",
+    "skip"
+   ]
+  ],
+  "main": [
+   "club",
+   {
+    "kind": "knobbly"
+   }
+  ],
+  "offhand": null,
+  "shield": [
+   "square",
+   {
+    "face": "stone"
+   }
+  ]
+ },
+ "hollis": {
+  "acc": [
+   [
+    "little shadow lantern hung on the spade handle",
+    "hip"
+   ],
+   [
+    "broad gravedigger's spade",
+    "skip"
+   ],
+   [
+    "violet-glowing shadow lantern tied to the spade",
+    "hip"
+   ],
+   [
+    "ragged hood",
+    "skip"
+   ],
+   [
+    "work gloves",
+    "bracers"
+   ]
+  ],
+  "main": [
+   "spade",
+   {
+    "lantern": true
+   }
+  ],
+  "offhand": null,
+  "shield": null
+ },
+ "ignis": {
+  "acc": [
+   [
+    "ember mantle",
+    "skip"
+   ],
+   [
+    "fire-tome staff: an open book on top of the staff, pages fluttering",
+    "skip"
+   ],
+   [
+    "glowing fire tattoos on the scalp",
+    "skip"
+   ]
+  ],
+  "main": [
+   "staff",
+   {
+    "head": "tome"
+   }
+  ],
+  "offhand": null,
+  "shield": null
+ },
+ "ilsabet": {
+  "acc": [
+   [
+    "asymmetric molten pauldron (left)",
+    "pauldron1"
+   ],
+   [
+    "long split cape of soot-black silk with a glowing hem",
+    "skip"
+   ],
+   [
+    "meteor hammer: a molten iron ball on a long chain",
+    "skip"
+   ],
+   [
+    "small comet orbiting above her head, trailing embers (breaker)",
+    "skip"
+   ]
+  ],
+  "main": [
+   "flail",
+   {
+    "haft": false,
+    "kind": "ball",
+    "molten": true,
+    "spikes": false
+   }
+  ],
+  "offhand": null,
+  "shield": null
+ },
+ "imogen": {
+  "acc": [
+   [
+    "crossed scarlet sash with brass studs",
+    "sash"
+   ],
+   [
+    "short flame-red cape",
+    "skip"
+   ],
+   [
+    "war drum slung at the hip, skin glowing",
+    "skip"
+   ],
+   [
+    "two torch-headed drumsticks",
+    "skip"
+   ]
+  ],
+  "main": [
+   "drum",
+   {}
+  ],
+  "offhand": null,
+  "shield": null
+ },
+ "isla": {
+  "acc": [
+   [
+    "pale green shawl",
+    "skip"
+   ],
+   [
+    "marsh-light bell hanging from a bent reed pole",
+    "skip"
+   ],
+   [
+    "reed circlet",
+    "skip"
+   ],
+   [
+    "shawl",
+    "skip"
+   ]
+  ],
+  "main": [
+   "staff",
+   {
+    "head": "pole_bell"
+   }
+  ],
+  "offhand": null,
+  "shield": null
+ },
+ "ivo": {
+  "acc": [
+   [
+    "bell-tower pauldrons shaped like crenellated towers",
+    "pauldron"
+   ],
+   [
+    "bell maul: a maul whose head is a small bronze bell",
+    "skip"
+   ],
+   [
+    "bright white-gold mantle",
+    "skip"
+   ],
+   [
+    "crenellated tower pauldrons",
+    "pauldron"
+   ]
+  ],
+  "main": [
+   "maul",
+   {
+    "head": "bell"
+   }
+  ],
+  "offhand": null,
+  "shield": null
+ },
+ "jory": {
+  "acc": [
+   [
+    "coiled rope at his hip",
+    "hip"
+   ],
+   [
+    "long whaling harpoon with a barbed head and rope line",
+    "skip"
+   ]
+  ],
+  "main": [
+   "spear",
+   {
+    "head": "harpoon",
+    "len": 2.2,
+    "rope": true
+   }
+  ],
+  "offhand": null,
+  "shield": null
+ },
+ "juno": {
+  "acc": [
+   [
+    "gold bangles",
+    "bracers"
+   ],
+   [
+    "twin fire ribbons on short batons (3 m ribbons)",
+    "skip"
+   ],
+   [
+    "ash veil",
+    "skip"
+   ],
+   [
+    "bangles",
+    "bracers"
+   ]
+  ],
+  "main": [
+   "ribbon",
+   {}
+  ],
+  "offhand": [
+   "ribbon",
+   {}
+  ],
+  "shield": null
+ },
+ "kaelith": {
+  "acc": [
+   [
+    "large ragged wraith wings",
+    "skip"
+   ],
+   [
+    "eclipse disc with glowing corona",
+    "skip"
+   ],
+   [
+    "ragged wraith wings",
+    "skip"
+   ],
+   [
+    "silver eclipse sceptre",
+    "skip"
+   ],
+   [
+    "violet aura",
+    "skip"
+   ]
+  ],
+  "main": [
+   "staff",
+   {
+    "head": "sceptre",
+    "len": 1.0,
+    "smat": "darkwood"
+   }
+  ],
+  "offhand": null,
+  "shield": null
+ },
+ "kaija": {
+  "acc": [
+   [
+    "short frost-blue cape",
+    "skip"
+   ],
+   [
+    "two-handed ice saw, 1.8 m, jagged teeth rimmed with frost",
+    "skip"
+   ]
+  ],
+  "main": [
+   "icesaw",
+   {}
+  ],
+  "offhand": null,
+  "shield": null
+ },
+ "kaito": {
+  "acc": [
+   [
+    "storm-blue katana",
+    "skip"
+   ],
+   [
+    "white headband with 1 m tails",
+    "skip"
+   ],
+   [
+    "zig-zag scarf",
+    "scarf"
+   ],
+   [
+    "wrapped forearms",
+    "bracers"
+   ]
+  ],
+  "main": [
+   "sword",
+   {
+    "curve": 0.05,
+    "fuller": false,
+    "glow_edge": true,
+    "guard": "tsuba",
+    "handle": 0.26,
+    "len": 0.82,
+    "single": true,
+    "width": 0.03
+   }
+  ],
+  "offhand": null,
+  "shield": null
+ },
+ "kasimir": {
+  "acc": [
+   [
+    "thick leather smith's apron-skirt",
+    "apron"
+   ],
+   [
+    "short scorched half-cape",
+    "skip"
+   ],
+   [
+    "two-handed branding iron, 2 m long, its head a glowing stamp shaped like a broken sigil",
+    "skip"
+   ]
+  ],
+  "main": [
+   "fork",
+   {
+    "kind": "brand"
+   }
+  ],
+  "offhand": null,
+  "shield": null
+ },
+ "kestrel": {
+  "acc": [
+   [
+    "conical cavalry lance with round vamplate",
+    "skip"
+   ],
+   [
+    "wind-sock streamer on the lance",
+    "skip"
+   ],
+   [
+    "plumed visor helm",
+    "skip"
+   ]
+  ],
+  "main": [
+   "spear",
+   {
+    "head": "lance",
+    "lance": true
+   }
+  ],
+  "offhand": null,
+  "shield": null
+ },
+ "kettle": {
+  "acc": [
+   [
+    "coil of rope and a bone charm",
+    "hip"
+   ],
+   [
+    "grave-hook: long pole with barbed iron hook",
+    "skip"
+   ],
+   [
+    "tattered long coat with ragged hem",
+    "skip"
+   ],
+   [
+    "tall bent stovepipe hat",
+    "skip"
+   ],
+   [
+    "jutting underbite jaw (head sculpt)",
+    "skip"
+   ]
+  ],
+  "main": [
+   "glaive",
+   {
+    "barbs": true,
+    "kind": "hook"
+   }
+  ],
+  "offhand": null,
+  "shield": null
+ },
+ "leofric": {
+  "acc": [
+   [
+    "long cape whose hem is a breaking wave",
+    "skip"
+   ],
+   [
+    "whale-fluke shield, twin-lobed, of carved whalebone and sea-steel",
+    "skip"
+   ],
+   [
+    "short boarding spear",
+    "skip"
+   ]
+  ],
+  "main": [
+   "spear",
+   {
+    "head": "leaf",
+    "len": 1.5
+   }
+  ],
+  "offhand": null,
+  "shield": [
+   "fluke",
+   {
+    "face": "metal"
+   }
+  ]
+ },
+ "linnet": {
+  "acc": [
+   [
+    "long pointed elf ears",
+    "skip"
+   ],
+   [
+    "red wind ribbons trailing from her wrists",
+    "bracers"
+   ],
+   [
+    "wide panpipes of eight reeds bound in red cord",
+    "skip"
+   ]
+  ],
+  "main": [
+   "focus",
+   {
+    "kind": "panpipes"
+   }
+  ],
+  "offhand": null,
+  "shield": null
+ },
+ "liora": {
+  "acc": [
+   [
+    "sea-glass necklace",
+    "necklace"
+   ],
+   [
+    "harp-trident: a trident with glowing harp strings strung between its tines",
+    "skip"
+   ],
+   [
+    "fin ears",
+    "skip"
+   ],
+   [
+    "fin-tail hem",
+    "skip"
+   ]
+  ],
+  "main": [
+   "trident",
+   {
+    "strings": true
+   }
+  ],
+  "offhand": null,
+  "shield": null
+ },
+ "loam": {
+  "acc": [
+   [
+    "red neck kerchief",
+    "scarf"
+   ],
+   [
+    "plough-share shield (curved iron plough blade)",
+    "skip"
+   ],
+   [
+    "pitchfork",
+    "skip"
+   ],
+   [
+    "straw hat",
+    "skip"
+   ],
+   [
+    "red kerchief",
+    "scarf"
+   ]
+  ],
+  "main": [
+   "fork",
+   {
+    "kind": "pitchfork"
+   }
+  ],
+  "offhand": null,
+  "shield": [
+   "halfmoon",
+   {
+    "face": "iron"
+   }
+  ]
+ },
+ "lucan": {
+  "acc": [
+   [
+    "white cape",
+    "skip"
+   ],
+   [
+    "rose-window shield (round stained glass)",
+    "skip"
+   ],
+   [
+    "flanged sun mace",
+    "skip"
+   ],
+   [
+    "halo-crested helm",
+    "skip"
+   ]
+  ],
+  "main": [
+   "mace",
+   {
+    "kind": "flanged"
+   }
+  ],
+  "offhand": null,
+  "shield": [
+   "round",
+   {
+    "dark_glass": false,
+    "emblem": "sun",
+    "face": "glass",
+    "stained": true
+   }
+  ]
+ },
+ "lumen": {
+  "acc": [
+   [
+    "white tabard with a gold eight-point star",
+    "tabard"
+   ],
+   [
+    "longsword, 1.2 m, raised",
+    "skip"
+   ],
+   [
+    "half cape on left shoulder",
+    "skip"
+   ]
+  ],
+  "main": [
+   "sword",
+   {
+    "handle": 0.24,
+    "len": 1.0,
+    "width": 0.042
+   }
+  ],
+  "offhand": null,
+  "shield": null
+ },
+ "lyra": {
+  "acc": [
+   [
+    "constellation harp: frame of light with star-studded strings",
+    "skip"
+   ],
+   [
+    "star circlet",
+    "skip"
+   ]
+  ],
+  "main": [
+   "focus",
+   {
+    "kind": "harp",
+    "light": true
+   }
+  ],
+  "offhand": null,
+  "shield": null
+ },
+ "mabon": {
+  "acc": [
+   [
+    "pocket-watch chain",
+    "hip"
+   ],
+   [
+    "large hourglass strapped to his back, full of lilac sand",
+    "back:hourglass"
+   ]
+  ],
+  "main": [
+   "none",
+   {}
+  ],
+  "offhand": null,
+  "shield": null
+ },
+ "malachar": {
+  "acc": [
+   [
+    "broken-door tower shield hung with snapped chains",
+    "skip"
+   ],
+   [
+    "oversized shadow gauntlet",
+    "skip"
+   ],
+   [
+    "armet with one violet eye-slit glow",
+    "skip"
+   ]
+  ],
+  "main": [
+   "fist",
+   {
+    "ember": true
+   }
+  ],
+  "offhand": null,
+  "shield": [
+   "tower",
+   {
+    "emblem": "chains",
+    "face": "wood"
+   }
+  ]
+ },
+ "marisol": {
+  "acc": [
+   [
+    "pearl-net sash",
+    "sash"
+   ],
+   [
+    "wave-curl glaive (blade curls like a breaking wave)",
+    "skip"
+   ],
+   [
+    "pearl headband",
+    "skip"
+   ],
+   [
+    "shell anklets",
+    "anklets"
+   ]
+  ],
+  "main": [
+   "glaive",
+   {
+    "curl": 0.06,
+    "kind": "glaive"
+   }
+  ],
+  "offhand": null,
+  "shield": null
+ },
+ "merrit": {
+  "acc": [
+   [
+    "parchment sash hung with wax-sealed oath scrolls",
+    "sash"
+   ],
+   [
+    "short shining sword",
+    "skip"
+   ],
+   [
+    "parchment sash with wax-sealed oath scrolls",
+    "sash"
+   ],
+   [
+    "his master's oversized kite shield strapped on his back",
+    "back:shield"
+   ],
+   [
+    "too-big pot helm",
+    "skip"
+   ]
+  ],
+  "main": [
+   "sword",
+   {
+    "glow_edge": true,
+    "len": 0.62,
+    "width": 0.05
+   }
+  ],
+  "offhand": null,
+  "shield": null
+ },
+ "mira": {
+  "acc": [
+   [
+    "scallop-shell buckler, 60 cm, deep ribs, coral rim",
+    "skip"
+   ],
+   [
+    "brass sailor's whistle on a rope lanyard",
+    "necklace"
+   ],
+   [
+    "short boat-hook as sidearm",
+    "hip"
+   ],
+   [
+    "rope belt with knots",
+    "belt"
+   ]
+  ],
+  "main": [
+   "glaive",
+   {
+    "kind": "hook"
+   }
+  ],
+  "offhand": null,
+  "shield": [
+   "buckler",
+   {
+    "face": "metal"
+   }
+  ]
+ },
+ "morag": {
+  "acc": [
+   [
+    "big wicker basket on her back spilling glowing kelp",
+    "back:basket"
+   ],
+   [
+    "wicker back-basket spilling glowing kelp",
+    "skip"
+   ],
+   [
+    "long-tined kelp rake",
+    "skip"
+   ]
+  ],
+  "main": [
+   "fork",
+   {
+    "kind": "rake"
+   }
+  ],
+  "offhand": null,
+  "shield": null
+ },
+ "morwenna": {
+  "acc": [
+   [
+    "long train cape",
+    "skip"
+   ],
+   [
+    "floating black-thorn crown (glowing violet tips)",
+    "skip"
+   ],
+   [
+    "abyss orb (black water sphere) in her palm",
+    "skip"
+   ],
+   [
+    "tendril hem",
+    "skip"
+   ]
+  ],
+  "main": [
+   "focus",
+   {
+    "kind": "orb",
+    "omat": "iron"
+   }
+  ],
+  "offhand": null,
+  "shield": null
+ },
+ "mungo": {
+  "acc": [
+   [
+    "rope harness across the chest",
+    "skip"
+   ],
+   [
+    "gold hoop earring",
+    "skip"
+   ],
+   [
+    "iron cargo hook on his belt",
+    "hip"
+   ],
+   [
+    "iron-hooped brine barrel carried on one shoulder, sloshing",
+    "skip"
+   ]
+  ],
+  "main": [
+   "barrel",
+   {}
+  ],
+  "offhand": null,
+  "shield": null
+ },
+ "nerys": {
+  "acc": [
+   [
+    "ice-ring chakram (60 cm) with a film of water across the ring like a mirror",
+    "skip"
+   ],
+   [
+    "ice circlet",
+    "skip"
+   ]
+  ],
+  "main": [
+   "chakram",
+   {
+    "film": true,
+    "ice": true
+   }
+  ],
+  "offhand": null,
+  "shield": null
+ },
+ "nocturne": {
+  "acc": [
+   [
+    "ink cloak that frays into drifting star-smoke",
+    "skip"
+   ],
+   [
+    "crescent-moon greatsword",
+    "skip"
+   ],
+   [
+    "porcelain half-mask",
+    "skip"
+   ],
+   [
+    "ink cloak with star-smoke",
+    "skip"
+   ]
+  ],
+  "main": [
+   "sword",
+   {
+    "crescent": true,
+    "guard_w": 0.16,
+    "handle": 0.3,
+    "len": 1.25,
+    "width": 0.07
+   }
+  ],
+  "offhand": null,
+  "shield": null
+ },
+ "nyx": {
+  "acc": [
+   [
+    "short night scarf",
+    "scarf"
+   ],
+   [
+    "white crescent-moon mask across the face",
+    "skip"
+   ],
+   [
+    "two curved crescent daggers",
+    "skip"
+   ],
+   [
+    "night scarf with tails",
+    "skip"
+   ]
+  ],
+  "main": [
+   "dagger",
+   {
+    "crescent": true
+   }
+  ],
+  "offhand": [
+   "dagger",
+   {
+    "crescent": true
+   }
+  ],
+  "shield": null
+ },
+ "ondessa": {
+  "acc": [
+   [
+    "slow ring of floating violet will-o'-wisps (aura)",
+    "skip"
+   ],
+   [
+    "train of lily pads",
+    "skip"
+   ],
+   [
+    "lily crown",
+    "skip"
+   ],
+   [
+    "wisp ring",
+    "skip"
+   ],
+   [
+    "gnarled bog-oak staff tipped with a closed, glowing lily bud",
+    "skip"
+   ]
+  ],
+  "main": [
+   "staff",
+   {
+    "head": "lily"
+   }
+  ],
+  "offhand": null,
+  "shield": null
+ },
+ "oriel": {
+  "acc": [
+   [
+    "sun-disc halo with 12 rays",
+    "skip"
+   ],
+   [
+    "gold-bound staff with a small disc",
+    "skip"
+   ],
+   [
+    "sheer veil",
+    "skip"
+   ]
+  ],
+  "main": [
+   "staff",
+   {
+    "head": "disc",
+    "smat": "darkwood"
+   }
+  ],
+  "offhand": null,
+  "shield": null
+ },
+ "orla": {
+  "acc": [
+   [
+    "heron-feather cloak",
+    "skip"
+   ],
+   [
+    "brew-pole with a hanging copper kettle, steaming",
+    "skip"
+   ],
+   [
+    "herb pouches",
+    "hip"
+   ]
+  ],
+  "main": [
+   "staff",
+   {
+    "head": "pole_kettle"
+   }
+  ],
+  "offhand": null,
+  "shield": null
+ },
+ "oswin": {
+  "acc": [
+   [
+    "sun-disc spear (a gold ring around the spearhead)",
+    "skip"
+   ],
+   [
+    "plumed helm",
+    "skip"
+   ]
+  ],
+  "main": [
+   "spear",
+   {
+    "head": "leaf",
+    "ring": true
+   }
+  ],
+  "offhand": null,
+  "shield": null
+ },
+ "ottavia": {
+  "acc": [
+   [
+    "long pointed elf ears through slots in the helm",
+    "skip"
+   ],
+   [
+    "asymmetric short sky-blue cape",
+    "skip"
+   ],
+   [
+    "halberd whose axe blade is a gold half-sunrise",
+    "skip"
+   ]
+  ],
+  "main": [
+   "glaive",
+   {
+    "bmat": "gold",
+    "kind": "halberd",
+    "sunrise": true
+   }
+  ],
+  "offhand": null,
+  "shield": null
+ },
+ "pell": {
+  "acc": [
+   [
+    "short rust-coloured tabard robe over the tunic",
+    "skip"
+   ],
+   [
+    "tin candle crown with three flames (emissive)",
+    "skip"
+   ],
+   [
+    "long taper-candle wand, 70 cm",
+    "skip"
+   ],
+   [
+    "wax drips on shoulders",
+    "skip"
+   ],
+   [
+    "satchel of spare candles",
+    "hip"
+   ]
+  ],
+  "main": [
+   "focus",
+   {
+    "kind": "candle",
+    "len": 0.62
+   }
+  ],
+  "offhand": null,
+  "shield": null
+ },
+ "pernille": {
+  "acc": [
+   [
+    "marionette crossbar with a small jointed puppet knight dancing on violet strings",
+    "skip"
+   ]
+  ],
+  "main": [
+   "marionette",
+   {}
+  ],
+  "offhand": null,
+  "shield": null
+ },
+ "perrin": {
+  "acc": [
+   [
+    "coiled mooring rope",
+    "hip"
+   ],
+   [
+    "tall oar-blade shield (a cut-down rowing oar)",
+    "skip"
+   ],
+   [
+    "harbour cudgel",
+    "skip"
+   ],
+   [
+    "gull-wing hat",
+    "skip"
+   ],
+   [
+    "brass whistle",
+    "necklace"
+   ]
+  ],
+  "main": [
+   "club",
+   {
+    "kind": "knobbly"
+   }
+  ],
+  "offhand": null,
+  "shield": [
+   "oval",
+   {
+    "face": "wood"
+   }
+  ]
+ },
+ "pike": {
+  "acc": [
+   [
+    "iron hook replacing the left hand",
+    "hip"
+   ],
+   [
+    "chain harpoon in the right hand",
+    "necklace"
+   ],
+   [
+    "tricorne",
+    "skip"
+   ],
+   [
+    "salt crust",
+    "skip"
+   ]
+  ],
+  "main": [
+   "spear",
+   {
+    "head": "harpoon",
+    "rope": true
+   }
+  ],
+  "offhand": null,
+  "shield": null
+ },
+ "pyrrhus": {
+  "acc": [
+   [
+    "ember cape",
+    "skip"
+   ],
+   [
+    "volcanic round shield with lava cracks",
+    "skip"
+   ],
+   [
+    "war hammer with a basalt head",
+    "skip"
+   ],
+   [
+    "horns of living flame",
+    "skip"
+   ],
+   [
+    "ember aura",
+    "skip"
+   ]
+  ],
+  "main": [
+   "hammer",
+   {
+    "big": 1.15,
+    "head": "block",
+    "hmat": "metal"
+   }
+  ],
+  "offhand": null,
+  "shield": [
+   "round",
+   {
+    "emblem": "lava",
+    "face": "stone"
+   }
+  ]
+ },
+ "quill": {
+  "acc": [
+   [
+    "scroll case on the back",
+    "back:case"
+   ],
+   [
+    "giant quill-pen staff (white feather, gold nib)",
+    "skip"
+   ],
+   [
+    "ink-stained tome chained at the hip",
+    "skip"
+   ],
+   [
+    "scroll case",
+    "back:case"
+   ]
+  ],
+  "main": [
+   "staff",
+   {
+    "head": "quill"
+   }
+  ],
+  "offhand": null,
+  "shield": null
+ },
+ "rhea": {
+  "acc": [
+   [
+    "mirror-polished tower shield that reflects light",
+    "skip"
+   ],
+   [
+    "short sword",
+    "skip"
+   ],
+   [
+    "white tabard with a blue star (lumen's star, colours reversed)",
+    "tabard"
+   ]
+  ],
+  "main": [
+   "sword",
+   {
+    "len": 0.62,
+    "width": 0.05
+   }
+  ],
+  "offhand": null,
+  "shield": [
+   "tower",
+   {
+    "dark_glass": false,
+    "face": "mirror",
+    "stained": false
+   }
+  ]
+ },
+ "rhosyn": {
+  "acc": [
+   [
+    "cross-chest bandolier of smoking coal pouches",
+    "skip"
+   ],
+   [
+    "single left leather pauldron",
+    "pauldron1"
+   ],
+   [
+    "leather sling with a glowing coal in the pouch",
+    "skip"
+   ]
+  ],
+  "main": [
+   "sling",
+   {}
+  ],
+  "offhand": null,
+  "shield": null
+ },
+ "ronan": {
+  "acc": [
+   [
+    "small ale keg strapped on the back",
+    "back:keg"
+   ],
+   [
+    "giant oak tankard on a long handle (swung like a mallet)",
+    "skip"
+   ],
+   [
+    "ale keg on the back",
+    "back:keg"
+   ],
+   [
+    "apron with towel",
+    "apron"
+   ]
+  ],
+  "main": [
+   "tankard",
+   {}
+  ],
+  "offhand": null,
+  "shield": null
+ },
+ "rowan": {
+  "acc": [
+   [
+    "moss mantle",
+    "skip"
+   ],
+   [
+    "round shield of woven living branches with leaves",
+    "skip"
+   ],
+   [
+    "thorn antlers",
+    "skip"
+   ]
+  ],
+  "main": [
+   "none",
+   {}
+  ],
+  "offhand": null,
+  "shield": [
+   "oval",
+   {
+    "face": "wood"
+   }
+  ]
+ },
+ "sable": {
+  "acc": [
+   [
+    "starry night cloak",
+    "skip"
+   ],
+   [
+    "glass hand-mirror, oval, 45 cm, silver frame",
+    "skip"
+   ],
+   [
+    "night cloak with star flecks (glow mask)",
+    "skip"
+   ],
+   [
+    "star veil",
+    "skip"
+   ]
+  ],
+  "main": [
+   "focus",
+   {
+    "kind": "mirror"
+   }
+  ],
+  "offhand": null,
+  "shield": null
+ },
+ "saoirse": {
+  "acc": [
+   [
+    "tattered wraith banner on a tall back pole",
+    "back:banner"
+   ],
+   [
+    "round barrow-stone shield carved with spirals",
+    "skip"
+   ],
+   [
+    "tattered pale wraith banner rising from her back",
+    "back:banner"
+   ]
+  ],
+  "main": [
+   "none",
+   {}
+  ],
+  "offhand": null,
+  "shield": [
+   "round",
+   {
+    "emblem": "spiral",
+    "face": "stone"
+   }
+  ]
+ },
+ "selene": {
+  "acc": [
+   [
+    "crescent-moon hoop held in one hand",
+    "skip"
+   ],
+   [
+    "small moon orb orbiting her",
+    "skip"
+   ],
+   [
+    "crescent circlet",
+    "skip"
+   ]
+  ],
+  "main": [
+   "chakram",
+   {
+    "moon": true
+   }
+  ],
+  "offhand": null,
+  "shield": null
+ },
+ "seraphine": {
+  "acc": [
+   [
+    "light gold sash",
+    "sash"
+   ],
+   [
+    "halo with seven small bells",
+    "skip"
+   ],
+   [
+    "large hand-bell, 35 cm",
+    "skip"
+   ],
+   [
+    "bell-shaped robe with bell fringe",
+    "skip"
+   ],
+   [
+    "light aura",
+    "skip"
+   ]
+  ],
+  "main": [
+   "focus",
+   {
+    "kind": "bell"
+   }
+  ],
+  "offhand": null,
+  "shield": null
+ },
+ "sienna": {
+  "acc": [
+   [
+    "firethorn crossbow (thorny wooden stock, ember bolts)",
+    "skip"
+   ],
+   [
+    "bolt quiver at the hip",
+    "back:quiver"
+   ],
+   [
+    "hood",
+    "skip"
+   ]
+  ],
+  "main": [
+   "crossbow",
+   {
+    "ember": true,
+    "thorn": true
+   }
+  ],
+  "offhand": null,
+  "shield": null
+ },
+ "silas": {
+  "acc": [
+   [
+    "half-moon shield with an eclipse face",
+    "skip"
+   ],
+   [
+    "huge iron gate-key used as a mace",
+    "skip"
+   ],
+   [
+    "key ring at the belt",
+    "belt"
+   ]
+  ],
+  "main": [
+   "mace",
+   {
+    "kind": "key"
+   }
+  ],
+  "offhand": null,
+  "shield": [
+   "halfmoon",
+   {
+    "emblem": "moon",
+    "face": "metal"
+   }
+  ]
+ },
+ "solenne": {
+  "acc": [
+   [
+    "sunrise arc",
+    "skip"
+   ],
+   [
+    "gold cape",
+    "skip"
+   ],
+   [
+    "sun-headed hammer",
+    "skip"
+   ],
+   [
+    "sunrise arc behind her back",
+    "skip"
+   ],
+   [
+    "sun-ray crown",
+    "skip"
+   ]
+  ],
+  "main": [
+   "hammer",
+   {
+    "head": "sun"
+   }
+  ],
+  "offhand": null,
+  "shield": null
+ },
+ "sorrel": {
+  "acc": [
+   [
+    "ore sack and rope over the shoulder",
+    "back:rope"
+   ],
+   [
+    "miner's pickaxe with a violet crystal head",
+    "skip"
+   ],
+   [
+    "crystal head lamp",
+    "skip"
+   ],
+   [
+    "ore sack",
+    "back:sack"
+   ]
+  ],
+  "main": [
+   "pickaxe",
+   {
+    "crystal": true
+   }
+  ],
+  "offhand": null,
+  "shield": null
+ },
+ "sprig": {
+  "acc": [
+   [
+    "mossy leaf cloak",
+    "skip"
+   ],
+   [
+    "forked twig wand sprouting leaves with a tiny bird nest",
+    "skip"
+   ],
+   [
+    "leaf cloak",
+    "skip"
+   ],
+   [
+    "blossoms",
+    "skip"
+   ]
+  ],
+  "main": [
+   "twig",
+   {}
+  ],
+  "offhand": null,
+  "shield": null
+ },
+ "stormbearer": {
+  "acc": [
+   [
+    "storm-grey cape",
+    "skip"
+   ],
+   [
+    "pinwheel-vane shield with four spinning wind vanes",
+    "skip"
+   ],
+   [
+    "lightning-rod standard topped with a crackling cloud vane",
+    "skip"
+   ],
+   [
+    "hovering storm-cloud halo",
+    "skip"
+   ],
+   [
+    "aura",
+    "skip"
+   ]
+  ],
+  "main": [
+   "staff",
+   {
+    "head": "standard"
+   }
+  ],
+  "offhand": null,
+  "shield": [
+   "round",
+   {
+    "emblem": "wheel",
+    "face": "wood"
+   }
+  ]
+ },
+ "tallow": {
+  "acc": [
+   [
+    "watchman's leather cloak clasp",
+    "skip"
+   ],
+   [
+    "candle-iron helm with wax drips",
+    "skip"
+   ],
+   [
+    "lit watch torch as main weapon",
+    "hip"
+   ],
+   [
+    "small round watch-buckler on the forearm",
+    "skip"
+   ],
+   [
+    "watchman's rattle at the belt",
+    "belt"
+   ]
+  ],
+  "main": [
+   "staff",
+   {
+    "head": "torch"
+   }
+  ],
+  "offhand": null,
+  "shield": [
+   "buckler",
+   {
+    "face": "iron"
+   }
+  ]
+ },
+ "tamsin": {
+  "acc": [
+   [
+    "reed-weave longbow, 1.7 m",
+    "skip"
+   ],
+   [
+    "reed quiver with fletched darts",
+    "back:quiver"
+   ],
+   [
+    "wide field hat with feather",
+    "skip"
+   ],
+   [
+    "herb satchel",
+    "hip"
+   ]
+  ],
+  "main": [
+   "bow",
+   {
+    "half": 0.8,
+    "reed": true
+   }
+  ],
+  "offhand": null,
+  "shield": null
+ },
+ "thessaly": {
+  "acc": [
+   [
+    "reef-coral pauldron on one shoulder",
+    "pauldron1"
+   ],
+   [
+    "ship-prow shield (figurehead shield)",
+    "skip"
+   ],
+   [
+    "cutlass",
+    "skip"
+   ],
+   [
+    "admiral's bicorne",
+    "skip"
+   ],
+   [
+    "coral pauldron",
+    "pauldron"
+   ]
+  ],
+  "main": [
+   "sword",
+   {
+    "curve": 0.08,
+    "guard": "knuckle",
+    "len": 0.7,
+    "single": true,
+    "width": 0.035
+   }
+  ],
+  "offhand": null,
+  "shield": [
+   "kite",
+   {
+    "face": "wood"
+   }
+  ]
+ },
+ "thrain": {
+  "acc": [
+   [
+    "glowing smith's hammer",
+    "skip"
+   ],
+   [
+    "heavy leather forge apron",
+    "apron"
+   ],
+   [
+    "braided red beard with iron rings",
+    "skip"
+   ],
+   [
+    "tongs at the belt",
+    "belt"
+   ]
+  ],
+  "main": [
+   "hammer",
+   {
+    "glow": true,
+    "head": "smith"
+   }
+  ],
+  "offhand": null,
+  "shield": null
+ },
+ "tilly": {
+  "acc": [
+   [
+    "dusty moth wings",
+    "skip"
+   ],
+   [
+    "moth wings (dusty lilac, eye spots)",
+    "skip"
+   ],
+   [
+    "moth-shaped candle lantern",
+    "hip"
+   ],
+   [
+    "pointed hat with antennae",
+    "skip"
+   ]
+  ],
+  "main": [
+   "focus",
+   {
+    "kind": "lantern",
+    "moth": true
+   }
+  ],
+  "offhand": null,
+  "shield": null
+ },
+ "tindra": {
+  "acc": [
+   [
+    "nightjar-feather mantle (mottled grey-violet, flares at the shoulders)",
+    "skip"
+   ],
+   [
+    "dart pouch",
+    "hip"
+   ],
+   [
+    "fen-reed blowpipe, 1.6 m",
+    "skip"
+   ]
+  ],
+  "main": [
+   "blowpipe",
+   {}
+  ],
+  "offhand": null,
+  "shield": null
+ },
+ "tobias": {
+  "acc": [
+   [
+    "lute",
+    "skip"
+   ],
+   [
+    "wide hat",
+    "skip"
+   ],
+   [
+    "travel coat",
+    "skip"
+   ],
+   [
+    "bedroll on back",
+    "back:bedroll"
+   ]
+  ],
+  "main": [
+   "focus",
+   {
+    "kind": "lute"
+   }
+  ],
+  "offhand": null,
+  "shield": null
+ },
+ "ulfgar": {
+  "acc": [
+   [
+    "storm-grey cape",
+    "skip"
+   ],
+   [
+    "winged storm helm",
+    "skip"
+   ],
+   [
+    "round shield with a lightning-bolt boss",
+    "skip"
+   ],
+   [
+    "bearded war axe",
+    "skip"
+   ],
+   [
+    "storm cape",
+    "skip"
+   ],
+   [
+    "crackling aura",
+    "skip"
+   ]
+  ],
+  "main": [
+   "axe",
+   {
+    "bearded": true,
+    "big": 1.15,
+    "haft": 0.75
+   }
+  ],
+  "offhand": null,
+  "shield": [
+   "round",
+   {
+    "emblem": "bolt",
+    "face": "wood"
+   }
+  ]
+ },
+ "umbra": {
+  "acc": [
+   [
+    "three small void orbs orbiting her hands",
+    "skip"
+   ],
+   [
+    "blank mask",
+    "skip"
+   ],
+   [
+    "layered robe",
+    "skip"
+   ]
+  ],
+  "main": [
+   "focus",
+   {
+    "kind": "orb",
+    "omat": "iron",
+    "orbit": true
+   }
+  ],
+  "offhand": null,
+  "shield": null
+ },
+ "vaelith": {
+  "acc": [
+   [
+    "wings of living flame",
+    "skip"
+   ],
+   [
+    "wings of living flame (alpha-clip fire sheets, flapping slowly)",
+    "skip"
+   ],
+   [
+    "wavy flamberge sword",
+    "skip"
+   ],
+   [
+    "ember crown",
+    "skip"
+   ],
+   [
+    "ember aura particles",
+    "skip"
+   ],
+   [
+    "dark cape",
+    "skip"
+   ]
+  ],
+  "main": [
+   "sword",
+   {
+    "glow_edge": true,
+    "len": 1.05,
+    "wavy": true,
+    "width": 0.045
+   }
+  ],
+  "offhand": null,
+  "shield": null
+ },
+ "velka": {
+  "acc": [
+   [
+    "ice-crystal staff, cluster of crystals at the top",
+    "skip"
+   ],
+   [
+    "frost veil with ice beads",
+    "skip"
+   ],
+   [
+    "robe hem that trails frost",
+    "skip"
+   ]
+  ],
+  "main": [
+   "staff",
+   {
+    "head": "crystal",
+    "smat": "metal"
+   }
+  ],
+  "offhand": null,
+  "shield": null
+ },
+ "vesper": {
+  "acc": [
+   [
+    "poison-vial bandolier",
+    "sash"
+   ],
+   [
+    "long black beaked night mask",
+    "skip"
+   ],
+   [
+    "sickle",
+    "skip"
+   ],
+   [
+    "bandolier of green vials",
+    "sash"
+   ]
+  ],
+  "main": [
+   "sickle",
+   {}
+  ],
+  "offhand": null,
+  "shield": null
+ },
+ "wendel": {
+  "acc": [
+   [
+    "woven straw skep hive on his back",
+    "back:skep"
+   ],
+   [
+    "brass bee smoker on his belt",
+    "hip"
+   ],
+   [
+    "short honey-gold mantle",
+    "skip"
+   ],
+   [
+    "skep hive on his back, circled by glowing green bees",
+    "skip"
+   ],
+   [
+    "bee smoker",
+    "skip"
+   ]
+  ],
+  "main": [
+   "smoker",
+   {}
+  ],
+  "offhand": null,
+  "shield": null
+ },
+ "wick": {
+  "acc": [
+   [
+    "patchwork cape",
+    "skip"
+   ],
+   [
+    "ring of six floating street lamps circling him",
+    "skip"
+   ],
+   [
+    "lamplighter's pole with a flame hook",
+    "skip"
+   ],
+   [
+    "flame halo",
+    "skip"
+   ]
+  ],
+  "main": [
+   "staff",
+   {
+    "head": "pole_lamp",
+    "smat": "darkwood"
+   }
+  ],
+  "offhand": null,
+  "shield": null
+ },
+ "wren": {
+  "acc": [
+   [
+    "prayer-bead loop",
+    "necklace"
+   ],
+   [
+    "shepherd's crook, 1.9 m, in her right hand",
+    "skip"
+   ],
+   [
+    "prayer lantern held up in her left hand",
+    "skip"
+   ],
+   [
+    "rope belt with wooden prayer beads",
+    "belt"
+   ],
+   [
+    "hood kept up, white hair spilling out",
+    "skip"
+   ]
+  ],
+  "main": [
+   "staff",
+   {
+    "head": "crook",
+    "hook": 1.5,
+    "len": 1.5,
+    "r": 0.028,
+    "walnut": true
+   }
+  ],
+  "offhand": [
+   "focus",
+   {
+    "kind": "lantern",
+    "s": 1.6,
+    "warm": true
+   }
+  ],
+  "shield": null
+ },
+ "wynn": {
+  "acc": [
+   [
+    "thick leather falconry glove on the left arm",
+    "skip"
+   ],
+   [
+    "white-gold falcon perched on the left arm",
+    "skip"
+   ],
+   [
+    "short recurve bow",
+    "skip"
+   ],
+   [
+    "falconer's glove",
+    "bracers"
+   ],
+   [
+    "feather cap",
+    "skip"
+   ]
+  ],
+  "main": [
+   "bow",
+   {
+    "half": 0.45,
+    "recurve": 0.06
+   }
+  ],
+  "offhand": null,
+  "shield": null
+ },
+ "ysabeau": {
+  "acc": [
+   [
+    "back-mounted glider of bamboo ribs and sea-green sailcloth",
+    "skip"
+   ],
+   [
+    "sash",
+    "sash"
+   ],
+   [
+    "folding glider frame on her back that opens into a wing twice her width",
+    "skip"
+   ],
+   [
+    "hooked cutlass",
+    "skip"
+   ]
+  ],
+  "main": [
+   "sword",
+   {
+    "curve": 0.08,
+    "guard": "knuckle",
+    "len": 0.7,
+    "single": true,
+    "width": 0.035
+   }
+  ],
+  "offhand": null,
+  "shield": null
+ },
+ "ysolde": {
+  "acc": [
+   [
+    "burning chain-whip, 3 m arc, links glow at the joints",
+    "skip"
+   ],
+   [
+    "gold circlet with ember gem",
+    "skip"
+   ],
+   [
+    "leather bracers",
+    "bracers"
+   ],
+   [
+    "ember trail particles",
+    "skip"
+   ]
+  ],
+  "main": [
+   "whip",
+   {
+    "burn": true,
+    "chain": true
+   }
+  ],
+  "offhand": null,
+  "shield": null
+ },
+ "ysra": {
+  "acc": [
+   [
+    "bladed petal war-fan",
+    "skip"
+   ],
+   [
+    "night-bloom flowers in hair",
+    "skip"
+   ],
+   [
+    "veil",
+    "skip"
+   ]
+  ],
+  "main": [
+   "fan",
+   {}
+  ],
+  "offhand": null,
+  "shield": null
+ },
+ "zephyrine": {
+  "acc": [
+   [
+    "flowing scarf",
+    "scarf"
+   ],
+   [
+    "twin wind sabres with ribbons",
+    "skip"
+   ],
+   [
+    "ponytail turning into wind",
+    "skip"
+   ],
+   [
+    "floating feet",
+    "skip"
+   ]
+  ],
+  "main": [
+   "sword",
+   {
+    "curve": 0.08,
+    "guard": "knuckle",
+    "len": 0.7,
+    "single": true,
+    "width": 0.035
+   }
+  ],
+  "offhand": [
+   "sword",
+   {
+    "curve": 0.08,
+    "guard": "knuckle",
+    "len": 0.7,
+    "single": true,
+    "width": 0.035
+   }
+  ],
+  "shield": null
+ }
+}
