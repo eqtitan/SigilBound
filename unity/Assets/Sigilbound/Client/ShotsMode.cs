@@ -2473,7 +2473,7 @@ namespace Sigilbound.Client
             bool unreliable = System.Math.Abs(nL) >= FloorSeamMaxDL / 2 || nH >= FloorSeamMaxHue / 2;
             bool broken = !forge && !unreliable && (System.Math.Abs(gL) > FloorSeamMaxDL || gH > FloorSeamMaxHue);
             string verdict = forge ? "exempt forge" : unreliable ? "UNRELIABLE" : broken ? "BROKEN" : "ok";
-            ShotLog($"{head} base dL={bv.DL * 100:+0.0;-0.0}% dHue={HueGap(bv):0.0} gap dL={gL * 100:+0.0;-0.0}% dHue={gH:0.0} noise dL={nL * 100:+0.0;-0.0}% dHue={nH:0.0} n={s.N} hidden=units:{_seamUnits} fx:{_seamFx} {verdict}");
+            ShotLog($"{head} base dL={bv.DL * 100:+0.0;-0.0}% dHue={HueGap(bv):0.0} gap dL={gL * 100:+0.0;-0.0}% dHue={gH:0.0} noise dL={nL * 100:+0.0;-0.0}% dHue={nH:0.0} n={s.N} hidden=units:{_seamUnits} fx:{_seamFx} order=shot,seam,2frames,metrics {verdict}");
         }
 
         IEnumerator HeroLuma(string name)
@@ -3241,7 +3241,13 @@ namespace Sigilbound.Client
                 ShotLog("saved " + path);
             }
             finally { Destroy(tex); }
-            if (seamShot) yield return FloorSeam(name);   // after the save: exact A / A / B pictures of one frame (L412)
+            if (seamShot)
+            {
+                yield return FloorSeam(name);   // after the save: exact A / A / B pictures of one frame (L412)
+                // then two normal frames before any caller measures (SBBUDGET, SBPLATES, SBLAYOUT...): the units' isVisible and
+                // the render counters come back from a fully visible frame, not from the hidden-unit floor renders (L420)
+                yield return null; yield return null; yield return new WaitForEndOfFrame();
+            }
         }
     }
 }

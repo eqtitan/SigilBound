@@ -316,6 +316,11 @@ if [ -n "$floorseam" ]; then
   if echo "$floorseam" | grep -q ' UNRELIABLE$'; then echo "note: arena floor seam not measurable (A/A noise at or over half the threshold; neither passed nor failed, L412):"; echo "$floorseam" | grep ' UNRELIABLE$' | sed 's/^/    /'; fi
 fi
 
+# Scene-stop budgets must come from a fully visible frame: SBFLOOR hides the units for its three renders, and a budget line
+# taken in that window logs skinned=0 and the extra renders' draws (L420).
+nounits=$(find "$DIR" -name shots.log -exec grep -h '^SBBUDGET scene-[0-9]' {} + 2>/dev/null | grep ' skinned=0 ' || true)
+if [ -n "$nounits" ]; then bad "scene budget lines with no units on screen (measured inside the SBFLOOR renders?):"; echo "$nounits" | sed 's/^/    /'; fi
+
 if [ "$proof" = 1 ]; then echo "(proof tour: the short tour, not the full smoke gate)"; fi
 if [ "$fail" -eq 0 ]; then echo "SMOKE PASSED"; else echo "SMOKE FAILED"; fi
 exit "$fail"
