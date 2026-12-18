@@ -22,7 +22,8 @@ static class AnimStandardTests
     static readonly string[] Measured = { "Sword_Attack", "Punch_Jab", "Punch_Cross", "Spear_Thrust",
         "Ult_LeapSlam", "Ult_Overhead", "Ult_DashStrike", "Ult_Uppercut", "Ult_GroundPound", "Ult_Whirlwind",
         // heroes' own strikes and melee ultimates (HeroActions, blenderforge/make_hero_clips.py)
-        "Sig_Ashmira_SeedBlade", "Sig_Ashmira_RisingCut", "Sig_Ashmira_Pyre" };
+        "Sig_Ashmira_SeedBlade", "Sig_Ashmira_RisingCut", "Sig_Ashmira_Pyre",
+        "Sig_Ilsabet_CometLash", "Sig_Ilsabet_Starfall", "Sig_Ilsabet_Backswing" };
 
     public static void Run(Action<bool, string> check)
     {

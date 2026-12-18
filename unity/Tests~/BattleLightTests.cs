@@ -111,7 +111,7 @@ static class BattleLightTests
         root = Path.Combine(root, "Assets", "Sigilbound");
         string Read(string rel) { var p = Path.Combine(root, rel); return File.Exists(p) ? File.ReadAllText(p) : ""; }
         var ch = Read("Client/Shaders/SigilCharacter.shader"); var pa = Read("Client/Shaders/SigilCharacterPainted.shader");
-        bool Wired(string s) => s.Contains("float _SigilEdge; float _SigilLift;") && s.Contains("_SigilLift * saturate(1.0 - lum / 0.25) * 0.25") && s.Contains("_SigilEdge * 0.6 * smoothstep(0.45, 0.95, 1.0 - nv)");
+        bool Wired(string s) => s.Contains("float _SigilEdge; float _SigilLift;") && s.Contains("_SigilLift * saturate(1.0 - lum / 0.25) * 0.25") && (s.Contains("_SigilEdge * 0.6 * smoothstep(0.45, 0.95, 1.0 - nv)") || s.Contains("_SigilEdge * 0.6 * smoothstep(0.45 + max(0.0, _RimFrom - 0.5), 0.95, 1.0 - nv)"));   // the painted shader starts it at _RimFrom (RimFromEdgeTests)
         check(Wired(ch) && Wired(pa) && pa.Contains("if (_Hollow < 0.5)"), "dark heroes: both character shaders draw the edge light and the midtone lift (Hollows keep their own look)");
         var arena = Read("Client/Arena.cs");
         check(arena.Contains("BattleLight.Edge(li.Mood, li.Night, li.WorldTint)") && arena.Contains("BattleLight.Key(_battleSun)") && arena.Contains("BattleLight.ShadowDistance(tier, camDist)") && arena.Contains("\"GroundArena\"") && arena.Contains("SetShadowDistance(_battleShadowDist)"),
