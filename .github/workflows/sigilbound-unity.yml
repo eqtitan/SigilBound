@@ -949,9 +949,10 @@ jobs:
 
   # The display matrix as its own job, beside the smoke tour (lesson L221): it used to be an 18-minute step at the end of
   # linux-preview. It starts with linux-preview, waits for that job's Linux build (the sigilbound-linux-preview artifact,
-  # uploaded right after the build), then runs the 13 shapes while linux-preview runs the smoke tour. No Unity, no licence
+  # uploaded right after the build), then runs the 8 shapes while linux-preview runs the smoke tour. No Unity, no licence
   # seat. Always on GitHub runners, so a proof on the laptop runner gets the second machine for free.
-  # Since build-team (2026-12-13) the 13 shapes run as four parts on four runners (the one job took 28 to 57 minutes, the
+  # Since build-team (2026-12-13) the shapes run as parts on separate runners (three since the landscape lock, 2026-12-18:
+  # the five portrait shapes were retired, decisions/landscape-only) (the one job took 28 to 57 minutes, the
   # longest job of every proof); display-matrix below merges their shots into sigilbound-unity-matrix and holds the publish.
   display-matrix-part:
     name: display-matrix-part ${{ matrix.part }}
@@ -969,13 +970,11 @@ jobs:
         # Core/DisplayShapes.Matrix in exactly one part (LayoutStandardTests, CiWorkflowTests).
         include:
           - part: 1
-            shapes: phone-16x9-land:1920x1080:m phone-19.5x9-land:2340x1080:m phone-s26-land:2000x923:m desktop-16x9:1920x1080:d
+            shapes: phone-16x9-land:1920x1080:m phone-19.5x9-land:2340x1080:m phone-s26-land:2000x923:m
           - part: 2
-            shapes: phone-20x9-land:2400x1080:m phone-21x9-land:2520x1080:m desktop-21x9:2560x1080:d
+            shapes: phone-20x9-land:2400x1080:m phone-21x9-land:2520x1080:m tablet-4x3-land:2048x1536:m
           - part: 3
-            shapes: phone-16x9-port:1080x1920:m phone-19.5x9-port:1080x2340:m phone-20x9-port:1080x2400:m
-          - part: 4
-            shapes: phone-21x9-port:1080x2520:m tablet-4x3-land:2048x1536:m tablet-4x3-port:1536x2048:m
+            shapes: desktop-16x9:1920x1080:d desktop-21x9:2560x1080:d
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Install xvfb and Mesa software OpenGL
@@ -1027,7 +1026,7 @@ jobs:
         run: unzip -q Sigilbound-Linux.zip && ls Sigilbound-Linux | head
       - name: Display matrix (each fixed screen at every display shape; UI_LAYOUT.md, PLAN step 138)
         # This part's shapes (matrix.shapes above); one short run per shape in Core/DisplayShapes.Matrix (-sbShotsMatrix=<name>, about 1-2 minutes each): phones at
-        # 16:9, 19.5:9 (2340x1080 and the owner's 2000x923), 20:9 and 21:9 both ways round, a 4:3 tablet both ways round
+        # 16:9, 19.5:9 (2340x1080 and the owner's 2000x923), 20:9 and 21:9 and a 4:3 tablet, all landscape
         # (phone UI scale), and 16:9 and 21:9 desktops (desktop scale). Shots go to unity-smoke/matrix/<shape>. Not a gate yet: a
         # shape that does not reach DONE is a warning. Keep this list in step with DisplayShapes.Matrix (CiWorkflowTests).
         # Battle layout gate at every shape (B9, build 669): a BROKEN SBLAYOUT battle line fails this step and holds the
@@ -1082,7 +1081,7 @@ jobs:
         if: ${{ !cancelled() && steps.matrixup2.outcome == 'failure' }}
         run: echo "::warning title=Shots not uploaded::sigilbound-unity-matrix-part-${{ matrix.part }} failed to upload twice (GitHub's artifact storage). The gates above still decided the run; re-run this job for the shots."
 
-  # Holds the publish on the display matrix (outputs.layout) and merges its four parts' shots into sigilbound-unity-matrix.
+  # Holds the publish on the display matrix (outputs.layout) and merges its parts' shots into sigilbound-unity-matrix.
   display-matrix:
     needs: [display-matrix-part]
     if: ${{ !cancelled() && needs.display-matrix-part.result != 'skipped' }}
@@ -1204,10 +1203,10 @@ jobs:
           echo "Battle layout tour took $(( $(date +%s) - START )) s; $(ls "$LOUT"/*.png 2>/dev/null | wc -l) screenshots."
           if bash tools/unity-smoke-check.sh "$LOUT" layout; then echo "battle=passed" >> "$GITHUB_OUTPUT"
           else echo "battle=broken" >> "$GITHUB_OUTPUT"; echo "::error::Battle layout tour failed (details above; shots in the sigilbound-unity-layout artifact). Nothing is published to unity-latest."; exit 1; fi
-      - name: Phone tour (phone-shaped screens at the phone UI scale, portrait and landscape; L083)
+      - name: Phone tour (a phone-shaped screen at the phone UI scale, landscape; L083)
         # A short second tour (-sbShotsPhone, about 3 minutes each) at the phone's UI scale (-sbMobileScale: 480 units tall,
         # 25% bigger than the desktop scale of the main tour) and the Medium tier. Not a gate yet: a tour that does not
-        # reach DONE is a warning. Shots go to unity-smoke/phone-portrait and unity-smoke/phone-landscape.
+        # reach DONE is a warning. Shots go to unity-smoke/phone-landscape (the portrait pass was retired with the landscape lock).
         # One gate (stage 13's login calendar): a pop-up whose text does not fit above its button (SBPOPUP ... BROKEN) fails
         # this step and holds the publish (outputs.battle).
         id: phone
@@ -1217,7 +1216,7 @@ jobs:
         run: |
           BIN="$PWD/Sigilbound-Linux/Sigilbound.x86_64"; chmod +x "$BIN"; POPUP_BAD=0
           LOC=(); [ -n "$SB_LOCALE" ] && LOC=("-sbLocale=$SB_LOCALE")
-          for shape in portrait:720x1600 landscape:1600x720; do
+          for shape in landscape:1600x720; do
             name=${shape%%:*}; size=${shape#*:}; w=${size%x*}; h=${size#*x}
             OUT="$PWD/unity-smoke/phone-$name"; rm -rf "$OUT" && mkdir -p "$OUT"; START=$(date +%s)
             LIBGL_ALWAYS_SOFTWARE=1 bash tools/unity-run-watched.sh 600 "$OUT" -- xvfb-run -a -s "-screen 0 ${w}x${h}x24" \
