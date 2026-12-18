@@ -717,7 +717,7 @@ namespace Sigilbound.Client
             Impact(to, el, true);
         }
 
-        public void Shockwave(Vector3 pos, Element el, float radius = 3)
+        public void Shockwave(Vector3 pos, Element el, float radius = 3, bool pool = true)
         {
             var P = Of(el); var g = Ground(pos);
             // Review E2 (15-3's purple plate, 13-1's frost plate): the inner shock in the white-hot core colour, a glow disc
@@ -726,7 +726,9 @@ namespace Sigilbound.Client
             // rises. Same four decals and walls as before.
             GroundFx(_shock, g, 0.4f, radius * 2.1f, P.Main, 0.8f, 0.5f);
             GroundFx(_ring, g, 0.3f, radius * 1.7f, P.Main, 0.5f, 0.65f);
-            GroundFx(_pool, g, radius * 0.8f, radius * 1.5f, P.Main, (float)BattleFx.PoolGain * 0.6f, 0.45f);
+            // pool: false after an Aoe that lays its own (Shadow): stacked additive layers burned a white line on pale hems,
+            // whose lowest few centimetres sit under the ground decals (round 3, 11-fx-area-purple-staged).
+            if (pool) GroundFx(_pool, g, radius * 0.8f, radius * 1.5f, P.Main, (float)BattleFx.PoolGain * 0.6f, 0.45f);
             Wall(pos, 0.4f, radius, 0.45f, 0.08f, P.Main, 0.45f, 0.55f);
             Wisp(pos, P, radius * 0.45f);
             // a rolling ring of dust puffs pushed out with the wave
@@ -736,7 +738,9 @@ namespace Sigilbound.Client
                 float th = i / (float)n * Mathf.PI * 2 + Random.Range(-0.15f, 0.15f); var d = new Vector3(Mathf.Cos(th), 0, Mathf.Sin(th));
                 Puff(new Vector3(pos.x, 0.3f, pos.z) + d * 0.4f, d * radius * Random.Range(1.2f, 1.7f) + Vector3.up * 0.3f, new Color(DUST.r, DUST.g, DUST.b, 0.5f), Random.Range(1.1f, 1.7f), Random.Range(0.7f, 1.0f));
             }
-            Debris(pos, N(6), radius * 0.9f, 3f, 0.16f);
+            // Glowing element motes thrown out with the wave (round 3: grey rock chunks here lit as dark hard spheres in the
+            // purple flood, beside the heroes; a caster's wave throws no rock).
+            Embers(pos, N(6), P, 3f);
         }
         public void Heal(Vector3 pos)
         {
@@ -1097,7 +1101,7 @@ namespace Sigilbound.Client
         {
             if (Access.Flash >= 2) return;
             float fl = Mathf.Max(0.25f, Access.FlashScale);
-            GroundFx(_glow, at + Vector3.up * 0.6f, 2.5f, 7f, c, 1.1f * fl, 0.28f, 0, 0, true);
+            GroundFx(_glow, at + Vector3.up * 1.2f, 3.5f, 9f, c, 1.3f * fl, 0.28f, 0, 0, true);   // round 3: raised and wider, so it reads past a hero in front
             for (int i = 0; i < N(10); i++) Streak(at + Vector3.up * 0.3f, Random.onUnitSphere * Random.Range(4f, 9f) + Vector3.up * 4f, Hdr(c, 1.4f), Random.Range(0.08f, 0.16f), Random.Range(0.3f, 0.55f));
         }
         // A short rising wisp over a ground circle (review E2): a few soft motes lifting from the ring.

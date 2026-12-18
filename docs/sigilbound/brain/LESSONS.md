@@ -3840,6 +3840,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Symptom: battle scenes review E1: robed Hollow foes read dark violet as approved, but white and pale dresses (10-1, 06-6, 13-3) came out as a light pink wash under the red rim.
 - Cause: HollowTint was a fixed blend, `((s + luma) / 2 + violet) / 2` in gamma: a white albedo ends at about 0.59, a dark robe at about 0.24. Any linear blend toward a colour keeps the source's brightness range, so the look depended on each model's albedo.
 - Fix: claude/battle-effects: a knee before the blend (unchanged below 0.3 gamma, white bends to 0.45), in SigilCharacterPainted and mirrored in Core BattleFx.HollowTint; dark robes are bit-identical.
+- Fix, third round (proof 50248430642): on the snow biome the sun and sky still lifted a pale dress above the robed foe beside it, so the lit result bends too: linear luminance over 0.035 (about a lit dark robe) is compressed (HollowLit, both lighting paths, before the edge light so the rim stays).
 - Prevention: a "make every X read as Y" tint compresses the input range first and is tested on the brightest and darkest real inputs (BattleScenesFxTests: white, pale, robe).
 - Related: L104, L241
 - Evidence: unity/Assets/Sigilbound/Client/Shaders/SigilCharacterPainted.shader HollowTint; Core/BattleFx.cs HollowTint
@@ -3851,6 +3852,17 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Cause: the seams added `seam colour x glowGain x flare` (up to about 4.75) and the core sprite `seam x 2.5`; once the weakest channel passes 1 every channel clips and the hue is lost. Dark puffs had the mirror problem: alpha-blended near-black smoke over the glow read as dirt (E3).
 - Fix: claude/battle-effects: a ramp on the glow mask (ember edge -> element colour -> white only in a flaring core) with a soft cap (1.6 x peak / (peak + 0.6)) in the shader and Core BattleFx.TitanSeam; the core sprite is a hue halo capped at 0.95 plus a small white centre; dark smoke goes through SkillFx.Murk (faint dark rim, glowing element core, smoke sorted behind).
 - Fix, second round (proof run 50239128089 made the intro worse: thin flat-white cracks): the Titan's glow mask is nearly binary, so "white where the mask is 1" was white everywhere. The hot centre now reads the mask a few mips down (high only in the middle of a wide area), tops out at a pale element colour (0.25), and the cap is lower (1.4 x peak / (peak + 0.45)); the test runs in linear colour, as the shader sees it.
+- Fix, third round (proof 50248430642): the chest, one wide mask area, was a flat orange blob clipped to red. A third, much blurrier read of the mask (5.5 mips down) rises toward the middle of a wide area; brightness falls from there to 0.35 at the edge and the pale centre follows it. Thin cracks are unchanged.
 - Prevention: never brighten an HDR colour by multiplying all channels past 1 to make it "hotter"; normalise the hue, cap it, and add white only to a small core. Look at the mask itself before designing a ramp on it: a "gradient" may be a step. BattleScenesFxTests runs every titan.json seam at idle and in a flare, with the old add as the control.
 - Related: L110, L374
 - Evidence: unity/Assets/Sigilbound/Core/BattleFx.cs TitanSeam; Client/SkillFx.cs CoreGlow, Murk; unity/Tests~/BattleScenesFxTests.cs
+
+## L378 - A staged shot that waited on the wall clock missed a 0.28 s flash: one slow headless frame jumped past it
+- Status: solved
+- Systems: scenes, arena, tests
+- Symptom: effects proof round 3: in fx-bolt-staged the forked bolt showed but its impact flash never did; the stagger and shake (E5) were proven only by a log line. In the purple area shot, dark hard spheres sat by a robed hero and her hem edge burned white.
+- Cause: the shot waited 0.04 s real time, but effect coroutines step on Time.deltaTime; on the slow CI renderer one frame can be 0.1 to 0.33 s of game time, so a 0.28 s flash was over before the capture (the 0.22 s bolt survived by flickering). The strike point also lay behind a hero. The spheres were the shockwave's grey rock chunks (alpha particles) lit dark in the purple flood; the white hem was stacked additive ground decals (they float 4 to 5 cm up) drawn over the lowest few centimetres of pale cloth.
+- Fix: claude/battle-effects: the Titan arena staged shots run on Time.captureFramerate = 30 (game time per frame), freeze with timeScale 0 for each capture, and add a stagger strip fx-titan-stagger-0/1/2; the bolt lands on open ground and its flash billboard is raised and wider. The shockwave throws glowing element motes, not rock, and skips its own pool after a Shadow area that lays one.
+- Prevention: stage any short effect (under about 0.5 s) on captureFramerate frames, never on WaitForSecondsRealtime. Pick a staged effect's spot where nothing stands in front of it. Physical debris belongs to physical hits only; a caster's wave throws light.
+- Related: L004, L377
+- Evidence: unity/Assets/Sigilbound/Client/ShotsMode.cs (titan-2 block); Client/SkillFx.cs Shockwave, SkyFlash; unity/Tests~/BattleScenesFxTests.cs

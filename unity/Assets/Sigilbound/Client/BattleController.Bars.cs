@@ -138,6 +138,20 @@ namespace Sigilbound.Client
                 if (++i >= 4) break;
             }
         }
+        // A heavy hit on the Titan (E5): the stagger it gets at most once a turn and its hit shake, through the real view code.
+        // Returns "ok", or why nothing could move (busy, away from home, no Titan), for the SBFX line.
+        public string StageTitanStagger()
+        {
+            foreach (var kv in _views)
+            {
+                if (!kv.Key.Titan || kv.Value == null) continue;
+                if (!kv.Key.Alive) return "dead";
+                if (kv.Value.Busy) return "busy";
+                kv.Value.Hit(true);
+                return "ok";
+            }
+            return "no titan";
+        }
         // A foe caster's ultimate on the team (E2): the area flood and its shockwave, centred as the real one (x 0.3).
         public bool StageArea(Element el)
         {
@@ -146,7 +160,7 @@ namespace Sigilbound.Client
             foreach (var kv in _views) if (kv.Key.Ally && kv.Key.Alive && kv.Value != null) { sum += kv.Value.transform.position; n++; }
             if (n == 0) return false;
             var c = sum / n; c.x *= 0.3f;
-            fx.Aoe(c, 1.9f, el); fx.Shockwave(c, el, 2.6f);
+            fx.Aoe(c, 1.9f, el); fx.Shockwave(c, el, 2.6f, el != Element.Shadow);
             return true;
         }
         // A team heal: a heal number at 65% and "Turn Meter +25%" on every living ally (the word merges into one line).

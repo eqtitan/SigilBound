@@ -2448,20 +2448,41 @@ namespace Sigilbound.Client
                 yield return new WaitForSecondsRealtime(4f);
                 yield return LayoutQuiet(10f);
                 yield return Shot("titan-2"); LogLayout("titan-2");
-                // The storm bolt (review E4) mid-strike: its forks and the flash where it lands, at a ground point in view.
-                if (ArenaReactor.Live != null && Arena.Cam != null)
+                // Staged effects on the Titan arena run on game time (Time.captureFramerate: 1/30 s per frame however slow the
+                // headless renderer is). A wall-clock wait let one slow frame jump past the bolt's 0.28 s impact flash (round 3).
                 {
-                    var ray = Arena.Cam.ViewportPointToRay(new Vector3(0.78f, 0.62f, 0));
-                    float d = ray.direction.y < -0.01f ? Mathf.Min(60f, -ray.origin.y / ray.direction.y) : 40f;
-                    var at = ray.origin + ray.direction * d; at.y = 0;
-                    ArenaReactor.Live.StageStrike(at);
-                    yield return new WaitForSecondsRealtime(0.04f);
-                    float keep = Time.timeScale; Time.timeScale = 0;
-                    yield return ShotNow("fx-bolt-staged"); LogBudget("fx-bolt-staged");
-                    Time.timeScale = keep;
-                    ShotLog($"SBFX fx-bolt-staged at=({at.x:0.0},{at.z:0.0})");
+                    float keep = Time.timeScale; int keepCapture = Time.captureFramerate;
+                    Time.captureFramerate = 30;
+                    // The Titan's heavy stagger and hit shake (review E5): a strip at about 0.03, 0.17 and 0.3 s after the hit.
+                    string staggered; int tries = 0;
+                    while ((staggered = Battle.StageTitanStagger()) == "busy" && tries++ < 150) yield return null;   // between its moves
+                    int[] at3 = { 1, 4, 4 };
+                    for (int i = 0; i < 3; i++)
+                    {
+                        for (int f = 0; f < at3[i]; f++) yield return null;
+                        Time.timeScale = 0;
+                        yield return ShotNow($"fx-titan-stagger-{i}"); LogBudget($"fx-titan-stagger-{i}");
+                        Time.timeScale = keep;
+                    }
+                    ShotLog($"SBFX fx-titan-stagger {staggered}");
+                    for (int f = 0; f < 15; f++) yield return null;   // the shake settles before the bolt
+                    // The storm bolt (review E4) mid-strike: its forks and the impact flash, landing on open ground left of the
+                    // team (the last strike point lay behind the right-hand hero, who hid the flash).
+                    if (ArenaReactor.Live != null && Arena.Cam != null)
+                    {
+                        var ray = Arena.Cam.ViewportPointToRay(new Vector3(0.16f, 0.5f, 0));
+                        float d = ray.direction.y < -0.01f ? Mathf.Min(60f, -ray.origin.y / ray.direction.y) : 40f;
+                        var at = ray.origin + ray.direction * d; at.y = 0;
+                        ArenaReactor.Live.StageStrike(at);
+                        for (int f = 0; f < 2; f++) yield return null;   // 0.07 s: the flash is at full strength (ramps in over 0.03 s)
+                        Time.timeScale = 0;
+                        yield return ShotNow("fx-bolt-staged"); LogBudget("fx-bolt-staged");
+                        Time.timeScale = keep;
+                        ShotLog($"SBFX fx-bolt-staged at=({at.x:0.0},{at.z:0.0})");
+                    }
+                    else ShotLog("SBFX fx-bolt-staged skipped (no arena reactor on the Titan arena)");
+                    Time.captureFramerate = keepCapture;
                 }
-                else ShotLog("SBFX fx-bolt-staged skipped (no arena reactor on the Titan arena)");
                 Battle.End(ScreenId.Home);
                 // Results and timers (owner, build 638): an Orchard win with a best time to beat (a staged slower best, so the
                 // "New best!" tag shows; one hero at its level cap for "Max level"), the Climb Summary as a campaign climb that

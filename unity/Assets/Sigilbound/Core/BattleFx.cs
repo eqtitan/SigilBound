@@ -46,6 +46,10 @@ namespace Sigilbound.Core
         // sits with the robed foes.
         public const double HollowKnee = 0.3, HollowBend = 11.2;
         public static readonly double[] HollowViolet = { 0.180, 0.122, 0.2 };
+        // ...and the lit result (round 3: on the snow biome sun and sky lifted a pale dress well above the robed foe beside it):
+        // linear luminance above HollowLitKnee (about a lit dark robe) bends down by HollowLitBend, hue kept (HollowLit in the shader).
+        public const double HollowLitKnee = 0.035, HollowLitBend = 45.5;
+        public static double HollowLit(double lum) => Math.Min(lum, HollowLitKnee) + Math.Max(lum - HollowLitKnee, 0) / (1 + Math.Max(lum - HollowLitKnee, 0) * HollowLitBend);
         public static double[] HollowTint(double r, double g, double b)   // gamma in, gamma out
         {
             double K(double s) => Math.Min(s, HollowKnee) + Math.Max(s - HollowKnee, 0) / (1 + Math.Max(s - HollowKnee, 0) * HollowBend);
@@ -97,13 +101,19 @@ namespace Sigilbound.Core
         // SeamBlurBias mips down, high only in the middle of a wide glow area), tops out at SeamWhite (a pale element colour,
         // never flat white), and the brightness cap is lower.
         public const double SeamCap = 1.4, SeamKnee = 0.45, SeamEmber = 0.22, SeamWhite = 0.25, SeamBlurBias = 2.5;
-        public static double[] TitanSeam(double r, double g, double b, double m) => TitanSeam(r, g, b, m, m);
-        public static double[] TitanSeam(double r, double g, double b, double m, double mb)
+        // Round 3 (proof 50248430642): the chest, one wide glow area, was still a flat orange blob clipped to red. A third read,
+        // mc (the mask SeamCoreBias mips down), rises toward the middle of a wide area; there the brightness falls from the middle
+        // to SeamFall at its edge and the hot centre follows mc. Thin cracks (mb low) are unchanged.
+        public const double SeamCoreBias = 5.5, SeamFall = 0.35;
+        public static double[] TitanSeam(double r, double g, double b, double m) => TitanSeam(r, g, b, m, m, m);
+        public static double[] TitanSeam(double r, double g, double b, double m, double mb) => TitanSeam(r, g, b, m, mb, mb);
+        public static double[] TitanSeam(double r, double g, double b, double m, double mb, double mc)
         {
             double peak = Math.Max(Math.Max(r, g), Math.Max(b, 1e-4));
             double[] hue = { r / peak, g / peak, b / peak }, o = new double[3];
-            double toHue = Smooth(0.08, 0.6, m), hot = Smooth(0.9, 1.0, mb) * Math.Max(0, Math.Min(1, (peak - 1.0) / 2.0)) * SeamWhite;
-            double bright = SeamCap * peak / (peak + SeamKnee) * Math.Max(0, Math.Min(1, m * 2.5));
+            double wide = Smooth(0.85, 1.0, mb), fall = 1 + (SeamFall + (1 - SeamFall) * mc - 1) * wide;
+            double toHue = Smooth(0.08, 0.6, m), hot = Smooth(0.9, 1.0, mb) * Smooth(0.6, 1.0, mc) * Math.Max(0, Math.Min(1, (peak - 1.0) / 2.0)) * SeamWhite;
+            double bright = SeamCap * peak / (peak + SeamKnee) * Math.Max(0, Math.Min(1, m * 2.5)) * fall;
             for (int i = 0; i < 3; i++)
             {
                 double c = hue[i] * hue[i] * SeamEmber + (hue[i] - hue[i] * hue[i] * SeamEmber) * toHue;

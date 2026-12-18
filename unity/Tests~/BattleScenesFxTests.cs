@@ -74,6 +74,17 @@ static class BattleScenesFxTests
         check(flat.Count == 0, "E4 Titan seams: no flat white anywhere - every seam colour, idle and flaring, thin crack or wide area, keeps its hue"
             + (flat.Count > 0 ? " - not: " + string.Join("; ", flat.Take(6)) : ""));
         check(ramp && hotter, $"E4 Titan seams: dark ember at the edge; the middle of a wide glow area a paler (hotter) element colour (ramp {ramp}, hotter {hotter})");
+        // Round 3: the chest (a wide area: m = mb = 1) falls off from its middle (mc 1) to its edge (mc 0.3), the middle paler
+        // and no channel of the edge clipped; a thin crack (mb 0) is unchanged by mc.
+        bool falls = true;
+        foreach (var (el, hex) in SeamHexes)
+        {
+            var c = Hex(hex).Select(x => Math.Pow(x, 2.2) * 1.35 * 2.2 * 1.6).ToArray();
+            var centre = BattleFx.TitanSeam(c[0], c[1], c[2], 1, 1, 1); var rim = BattleFx.TitanSeam(c[0], c[1], c[2], 1, 1, 0.3);
+            var crack = BattleFx.TitanSeam(c[0], c[1], c[2], 1, 0, 0); var crackOld = BattleFx.TitanSeam(c[0], c[1], c[2], 1, 0);
+            if (!(rim.Max() < 0.6 * centre.Max() && rim.Max() < 1 && Sat(Shown(centre)) <= Sat(Shown(rim)) && crack.Zip(crackOld, (a, b) => Math.Abs(a - b)).Max() < 1e-9)) falls = false;
+        }
+        check(falls && BattleFx.SeamCoreBias > BattleFx.SeamBlurBias, "E4 Titan chest: a wide glow area falls off from a paler middle to a dimmer, unclipped edge; thin cracks unchanged");
         check(oldWhite, "E4 Titan seams: the control - the old colour x gain add washes the flaring Shadow crack out to lavender-white (the bug this ramp fixes)");
         check(BattleFx.CoreHalo <= 0.6 && BattleFx.CoreHot < 0.3, "E4 chest core: the halo stays well under 1 (it adds onto the glowing chest), a small hot centre");
         check(BattleFx.BoltForks >= 2 && BattleFx.BoltWidthTop > 0.5, $"E4 storm bolt: {BattleFx.BoltForks} forks, a {BattleFx.BoltWidthTop} m glowing width at the top (was 0.5 m of grey)");
@@ -94,6 +105,12 @@ static class BattleScenesFxTests
             $"E1 Hollow body: a white dress comes out at {Luma(white):0.00} (gamma; was {Luma(Old(1, 1, 1)):0.00}, the pink wash), no lighter than a mid robe ({midRobe:0.00})");
         check(robe.Zip(robeOld, (a, b) => Math.Abs(a - b)).Max() < 1e-9 && white[2] >= white[1] && white[0] >= white[1],
             "E1 Hollow body: dark robes (the approved look) unchanged; white still reads violet (red and blue over green)");
+        // Round 3, the lit result: on a bright biome (sun and sky about twice the dusk light) a white dress and a dark robe side by
+        // side; linear luminance of the albedo x the light, then HollowLit.
+        double Lin(double[] g) => Math.Pow(g[0], 2.2) * 0.2126 + Math.Pow(g[1], 2.2) * 0.7152 + Math.Pow(g[2], 2.2) * 0.0722;
+        double dressSnow = Lin(white) * 2.2, robeSnow = Lin(robe) * 2.2, robeDusk = Lin(robe) * 1.0;
+        check(BattleFx.HollowLit(dressSnow) <= BattleFx.HollowLit(robeSnow) * 1.3 && dressSnow > robeSnow * 2 && Math.Abs(BattleFx.HollowLit(robeDusk) - robeDusk) < 1e-9,
+            $"E1 Hollow lit: on snow a white dress ends at {BattleFx.HollowLit(dressSnow):0.000} next to a robe at {BattleFx.HollowLit(robeSnow):0.000} (was {dressSnow:0.000}); a robe in normal light unchanged");
     }
 
     static void Numbers(Action<bool, string> check)
@@ -131,10 +148,15 @@ static class BattleScenesFxTests
               && shader.Contains($"kSeamEmber = {BattleFx.SeamEmber}") && shader.Contains($"kSeamWhite = {BattleFx.SeamWhite}") && shader.Contains("GlowOf(mask.b, i.uv)") && shader.Contains("SAMPLE_TEXTURE2D_BIAS(_MaskMap")
               && models.Contains("SetFloat(\"_GlowRamp\", 1f)"),
             "E4 Titan seams: the shader's ramp has BattleFx's numbers and the Titan's material turns it on");
+        check(shader.Contains($"kSeamCoreBias = {BattleFx.SeamCoreBias}, kSeamFall = {BattleFx.SeamFall}") && shader.Contains("TitanSeam(_GlowColor.rgb, m, mb, min(mb, mc))"),
+            "E4 Titan chest: the shader's falloff has BattleFx's numbers");
+        check(shader.Contains($"kHollowLitKnee = {BattleFx.HollowLitKnee}, kHollowLitBend = {BattleFx.HollowLitBend}") && Regex.Matches(shader, @"if \(_Hollow > 0\.5\) col = HollowLit\(col\);").Count == 2,
+            "E1 Hollow lit: both lighting paths bend the lit Hollow body with BattleFx's numbers");
         check(shader.Contains($"kHollowKnee = {BattleFx.HollowKnee}, kHollowBend = {BattleFx.HollowBend}") && shader.Contains("s = min(s, kHollowKnee) + over / (1.0 + over * kHollowBend);"),
             "E1 Hollow body: the shader's knee has BattleFx's numbers");
         var shots = C("ShotsMode.cs");
-        check(new[] { "fx-numbers-busy-staged", "fx-area-{tag}-staged", "fx-bolt-staged" }.All(shots.Contains) && fx.Contains("GroundFx(_ring, g, 0.3f, radius * 1.7f"),
+        check(new[] { "fx-numbers-busy-staged", "fx-area-{tag}-staged", "fx-bolt-staged", "fx-titan-stagger-{i}" }.All(shots.Contains) && shots.Contains("StageTitanStagger()")
+              && !fx.Contains("Debris(pos, N(6), radius * 0.9f") && fx.Contains("GroundFx(_ring, g, 0.3f, radius * 1.7f"),
             "effects proof: the layout tour stages busy numbers, the frost and purple area circles and the storm bolt; the shockwave is a ring, not a plate");
         check(vfx.Contains("Plates, Bodies, out double riseUsed") && bars.Contains("vfx.Bodies.Add("), "E6 numbers: the battle hands the bodies to the number placer");
     }

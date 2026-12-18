@@ -195,14 +195,19 @@ Shader "Sigilbound/CharacterPainted"
             // mask m runs ember (edge) -> element colour -> white (only the hottest middle, only in a flare), soft-capped so the
             // hue's other channels stay under 1 instead of every channel clipping to flat white.
             static const float kSeamCap = 1.4, kSeamKnee = 0.45, kSeamEmber = 0.22, kSeamWhite = 0.25, kSeamBlurBias = 2.5;
-            float3 TitanSeam(float3 g, float m, float mb)
+            static const float kSeamCoreBias = 5.5, kSeamFall = 0.35;
+            // mc: the mask blurred much further (kSeamCoreBias), so inside a wide glow area (the chest) it rises toward the middle.
+            // There the brightness falls from the middle to kSeamFall at the area's edge, and the paler hot centre follows it
+            // (round 3: the chest was one flat orange blob clipped to red). Thin cracks (mb low) are untouched.
+            float3 TitanSeam(float3 g, float m, float mb, float mc)
             {
                 float peak = max(max(g.r, g.g), max(g.b, 1e-4));
                 float3 hue = g / peak;
-                float toHue = smoothstep(0.08, 0.6, m), hot = smoothstep(0.9, 1.0, mb) * saturate((peak - 1.0) / 2.0) * kSeamWhite;
+                float wide = smoothstep(0.85, 1.0, mb), fall = lerp(1.0, kSeamFall + (1.0 - kSeamFall) * mc, wide);
+                float toHue = smoothstep(0.08, 0.6, m), hot = smoothstep(0.9, 1.0, mb) * smoothstep(0.6, 1.0, mc) * saturate((peak - 1.0) / 2.0) * kSeamWhite;
                 float3 c = hue * hue * kSeamEmber + (hue - hue * hue * kSeamEmber) * toHue;
                 c += (1.0 - c) * hot;
-                return c * (kSeamCap * peak / (peak + kSeamKnee) * saturate(m * 2.5));
+                return c * (kSeamCap * peak / (peak + kSeamKnee) * saturate(m * 2.5) * fall);
             }
             // mb: the glow mask a few mips down (blurred), high only in the middle of a wide glow area: the hot centre reads it,
             // so a nearly binary mask (the Titan's) still gets a colour body and only a small paler middle.
@@ -210,10 +215,22 @@ Shader "Sigilbound/CharacterPainted"
             {
                 if (_GlowRamp < 0.5) return _GlowColor.rgb * m;
                 float mb = SAMPLE_TEXTURE2D_BIAS(_MaskMap, sampler_MaskMap, uv, kSeamBlurBias).b;
-                return TitanSeam(_GlowColor.rgb, m, min(m, mb));
+                float mc = SAMPLE_TEXTURE2D_BIAS(_MaskMap, sampler_MaskMap, uv, kSeamCoreBias).b;
+                mb = min(m, mb);
+                return TitanSeam(_GlowColor.rgb, m, mb, min(mb, mc));
             }
             // Hollow enemies (review E1; Core BattleFx.HollowKnee/HollowBend): pale albedo knees down before the violet pull.
             static const float kHollowKnee = 0.3, kHollowBend = 11.2;
+            // ...and on the lit result (round 3: on the snow biome the sun and sky lifted a pale dress well above the robed foe
+            // beside it). Luminance above kHollowLitKnee (linear, about where a lit dark robe sits) bends down, hue kept.
+            static const float kHollowLitKnee = 0.035, kHollowLitBend = 45.5;
+            float3 HollowLit(float3 c)
+            {
+                float l = dot(c, float3(0.2126, 0.7152, 0.0722));
+                float over = max(l - kHollowLitKnee, 0.0);
+                float l2 = min(l, kHollowLitKnee) + over / (1.0 + over * kHollowLitBend);
+                return c * (l2 / max(l, 1e-5));
+            }
             static const float kMetalSpec = 2.0;       // strength of the painted metal highlight
             static const float kMetalLift = 0.6;       // how far the metal highlight colour is lifted toward sqrt(albedo)
             // Dark paint (owner, #107 sheet: "can't really see Vex"): near-black albedo is raised toward a floor by a pure gain,
@@ -396,6 +413,7 @@ Shader "Sigilbound/CharacterPainted"
                     col += envTint * env * envNight * fres * shine * (0.3 + 0.7 * max(smooth, gold * 0.6)) * _EnvStrength * ao;
                 }
 
+                if (_Hollow > 0.5) col = HollowLit(col);   // before the edge light, so the Hollow silhouette keeps its rim
                 // --- edges: cloth sheen, element rim (smooth band, lit side brighter), studio kicker, night edge glow ---
                 float nv = saturate(dot(nRim, v));
                 // An edge only where the surface's own normal grazes the view as well: the capsule share of nRim lies sideways
@@ -565,6 +583,7 @@ Shader "Sigilbound/CharacterPainted"
                     col += lerp(float3(0.04, 0.04, 0.04), albedo, metal) * env * fres * metal * (0.3 + 0.7 * smooth) * _EnvStrength * ao;
                 }
                 // --- end metal reflection ---
+                if (_Hollow > 0.5) col = HollowLit(col);   // as in the full path
 
                 float nv = saturate(dot(n, v));
                 col += albedo * _Sheen * (1.0 - metal) * pow(1.0 - nv, 3.0) * 0.6 * light.color;

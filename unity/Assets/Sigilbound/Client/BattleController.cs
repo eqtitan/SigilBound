@@ -759,7 +759,7 @@ namespace Sigilbound.Client
                     if (ult && tgtView != null && !support && !single)
                     {
                         var c = tgtView.transform.position; c.x *= 0.3f;
-                        fx.Aoe(c, 1.9f, u.El); StartCoroutine(Later(0.45f, () => fx.Shockwave(c, u.El, 2.6f)));
+                        fx.Aoe(c, 1.9f, u.El); StartCoroutine(Later(0.45f, () => fx.Shockwave(c, u.El, 2.6f, u.El != Element.Shadow)));
                     }
                 }
                 // Titan turns: the camera breathes down and tilts up at it during the wind-up; the HD Titan's
