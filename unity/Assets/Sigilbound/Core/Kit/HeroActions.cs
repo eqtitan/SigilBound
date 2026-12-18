@@ -55,7 +55,9 @@ namespace Sigilbound.Core
             },
             // Legendary. Ilsabet Cometheart (rebuilt from her portrait, regen-a 2026-12-11; owner-approved in build 48860433320):
             // her comet flail's own strikes, cast, ultimate (HeroUlts.Table), victory and idle flourish.
-            ["ilsabet"] = new ActionSet { Idle = "Sig_Ilsabet_Idle", Ready = "Sig_Ilsabet_Idle", Strike = new[] { "Sig_Ilsabet_CometLash", "Sig_Ilsabet_Backswing" }, Cast = "Sig_Ilsabet_MeteorRing", Win = "Sig_Ilsabet_Win", Flourish = "Sig_Ilsabet_Flourish" },
+            ["ilsabet"] = new ActionSet { Idle = "Sig_Ilsabet_Idle", Ready = "Sig_Ilsabet_Idle", Strike = new[] { "Sig_Ilsabet_CometLash", "Sig_Ilsabet_Backswing" }, Cast = "Sig_Ilsabet_MeteorRing", Win = "Sig_Ilsabet_Win", Flourish = "Sig_Ilsabet_Flourish",
+                // her flail held in its guard through the shared walk, run and hits (make_hero_clips ils_layer; the shared arm swing put the ball between her knees)
+                Walk = "Sig_Ilsabet_Walk", Run = "Sig_Ilsabet_Run", Hit = new[] { "Sig_Ilsabet_Hit" }, BigHit = new[] { "Sig_Ilsabet_BigHit", "Sig_Ilsabet_HitHead" }, Defeat = "Sig_Ilsabet_Defeat" },
         };
 
         // Clips in the clip file whose hero row is not on yet (built for a model still in review): listed so the clip file,
