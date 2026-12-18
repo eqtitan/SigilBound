@@ -1,9 +1,15 @@
 # APK size (Unity build)
 
-Google Play caps the base download at 200 MB. CI fails the Android build when the APK is over **190 MB**
+**Owner ceiling (2026-12-05): the tester APK stays under 220 MB, and big content is delivered after install** (see the
+post-install delivery plan). CI fails the Android build when the APK is over **220 MB**
 (`android` job, step "APK size budget"), and the `checks` job estimates it before any build
 (`Tests~/ModelPackTests.cs`: prepared `StreamingAssets/Models` as shipped + landmarks + 50 MB for everything else,
-measured from build 278). Above **180 MB** the test prints a WARN line and the android job a `::warning::`.
+measured from build 278). Above **210 MB** the test prints a WARN line and the android job a `::warning::`. Art stages plan to a
+**215 MB** ship line, 5 MB under the ceiling. Until 2026-12-05 the lines were 180 / 185 / 190 MB. Google Play's limits apply only to
+the store AAB, whose models ship in an install-time asset pack (#140): base module 500 MB, each asset pack 1.5 GB, at most 100
+packs, 4 GB for the base plus install-time packs, 30 GB for fast-follow and on-demand packs. Over 200 MB Play shows a
+non-blocking "large app on mobile data" note at install; it is not a limit (support.google.com/googleplay/android-developer/
+answer/9859372, checked 2026-12-05). The side-loaded tester APK has no Play limit; 220 MB is the owner's ceiling.
 
 ## Measured: build 296 (step 133 branch, run 46545008011, 2026-12-01)
 
@@ -97,7 +103,7 @@ Not reached with lossless or invisible changes alone. The options, roughly in or
      Android; check on a device that `Application.streamingAssetsPath` still resolves the hero files
      (the split moves them out of the base APK's `assets/`).
    - The store build is an AAB already (`BuildScript.AndroidStore`). The side-loaded test APK cannot use
-     asset packs, so it stays one file and keeps the 190 MB gate.
+     asset packs, so it stays one file and keeps the APK gate (220 MB since 2026-12-05).
    - Later, unowned heroes could move to a fast-follow or on-demand pack (needs the Play Asset Delivery
      API to request and wait for the pack before a hero loads).
 2. **Texture quality** (art decision): normal maps at 512 px instead of 768 px save about 7 MB; albedo

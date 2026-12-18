@@ -1,0 +1,6 @@
+file,bytes,sha256,ch,dur_s,loud400,tp_dbtp,clang_db,phone_loud400,target
+sfx_reveal_common.ogg,18971,4c09394296a85ad1a3e4d1f79e53b11f3d856cacee4b9548c607bf222d5bbc42,2,0.900,-13.14,-6.08,-27.0,-13.82,-13.2
+sfx_reveal_rare.ogg,33906,8277c27d7b3bcc70bfd69b91eb6d422f5387aeb0557abd913a3ff57e3012af1d,2,1.500,-11.76,-1.81,-27.1,-12.83,-11.8
+sfx_reveal_epic.ogg,55002,15ea027db3faf42c11a2d6d6620506d11dffbef89d4bebd57980dbb1137ec765,2,2.400,-10.57,-2.76,-21.5,-12.72,-10.6
+sfx_reveal_legendary.ogg,94318,08a115e0a61fd2649f74495abb4f329d98b97b05629a80074d518e4e50e1f1b1,2,3.600,-10.06,-2.43,-18.4,-11.43,-10.1
+sfx_reveal_mythical.ogg,132783,6fef24430d4c85c447936f27fcc08a89450ababb83ac609a0da50a1025bcd399,2,4.800,-9.46,-1.62,-20.1,-11.56,-9.5

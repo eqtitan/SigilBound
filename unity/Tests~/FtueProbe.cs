@@ -33,13 +33,17 @@ static class FtueProbe
 
     // Informed = also presses "Rank up all" (every hero, train to cap) once a day with the gold left after the team, which
     // builds the 2- and 3-star fodder the team's next stars need. Naive = ranks up team heroes only.
-    static bool Informed;
+    // Helper = when stuck (3+ losses on the next stage) taps "Prepare fodder" (Game.PlanFodder, change D) on each capped team
+    // hero short of safe fodder, then ranks up.
+    static bool Informed, Helper;
+    const int Days = 21;
     public static void Run(int seeds)
     {
-        foreach (var inf in new[] { false, true })
+        foreach (var mode in new[] { 0, 1, 2 })
         {
-            Informed = inf; Console.WriteLine();
-            Console.WriteLine(inf ? "===== INFORMED player (also presses Rank up all, every hero, train to cap, daily) =====" : "===== NAIVE player (team rank-ups only) =====");
+            Informed = mode == 1; Helper = mode == 2; Console.WriteLine();
+            Console.WriteLine(mode == 1 ? "===== INFORMED player (also presses Rank up all, every hero, train to cap, daily) ====="
+                : mode == 2 ? "===== HELPER player (taps Prepare fodder on each capped team hero: change D) =====" : "===== NAIVE player (team rank-ups only) =====");
             RunOne(seeds);
         }
     }
@@ -64,7 +68,7 @@ static class FtueProbe
         if (fc.Count > 0) Console.WriteLine($"FIRST TEAM HERO AT LEVEL CAP: median minute {fc[fc.Count / 2]:0}");
         var fr = all.Where(r => r.FirstRankUpMin >= 0).Select(r => r.FirstRankUpMin).OrderBy(x => x).ToList();
         Console.WriteLine($"FIRST RANK-UP: {fr.Count}/{all.Count} runs; median minute {(fr.Count > 0 ? fr[fr.Count / 2].ToString("0") : "-")}");
-        Console.WriteLine("-- days (day 1 60 min, then 30 min a day) --");
+        Console.WriteLine("-- days (day 1 60 min, then 30 min a day, 21 days) --");
         int days = all[0].StageAtDay.Count;
         for (int d = 0; d < days; d++)
         {
@@ -89,7 +93,7 @@ static class FtueProbe
         }
         Console.WriteLine("-- run 1 log (first 40 lines) --");
         foreach (var l in all[0].Log.Take(40)) Console.WriteLine("  " + l);
-        foreach (var l in all[0].Log.Where(x => x.Contains("END DAY"))) Console.WriteLine("  " + l);
+        foreach (var l in all[0].Log.Where(x => x.Contains("END DAY") || x.Contains("PLAN "))) Console.WriteLine("  " + l);
     }
 
     static PRun Play(string starter, int seed, bool log)
@@ -102,7 +106,7 @@ static class FtueProbe
         g.StartWith(starter);
         void L(string s) { if (log) run.Log.Add($"{run.Min,5:0.0}m  {s}"); }
 
-        for (dayN = 0; dayN < 14; dayN++)
+        for (dayN = 0; dayN < Days; dayN++)
         {
             double budget = dayN == 0 ? 60 : 30, start = run.Min;
             g.EnsureDaily(); g.EnsureModes();
@@ -185,6 +189,15 @@ static class FtueProbe
                 if (f.Count >= h.stars && g.RankUp(h, f.Take(h.stars).ToList())) { run.RankUps++; if (run.FirstRankUpMin < 0) run.FirstRankUpMin = run.Min; L($"rank up {h.id} to {h.stars} stars"); }
             }
         }
+        // Change D: prepare fodder for a capped team hero who can't rank up, then rank up.
+        if (Helper && run.LossesAt.TryGetValue(g.S.cleared, out var stuckHere) && stuckHere >= 3)
+            foreach (var h in g.Team.Where(h => h.stars < MaxStars && h.level >= MaxLevelFor(h.stars) && g.FodderReady(h) < h.stars).ToList())
+            {
+                var plan = g.PlanFodder(h);
+                int n = g.ApplyRankAll(plan);
+                if (n > 0) L($"prepare fodder for {h.id}: {n} steps");
+                { var f = g.AutoFill(h); if (f.Count >= h.stars && g.RankUp(h, f.Take(h.stars).ToList())) { run.RankUps++; L($"rank up {h.id} to {h.stars} stars"); } }
+            }
         // Train with gold, weakest first, keeping the next rank-up's gold.
         foreach (var h in g.Team.OrderBy(h => h.level))
             while (h.level < MaxLevelFor(h.stars) && g.S.gold > RankUpGold(h.stars) + 500 && g.Train(h, false)) { }
@@ -276,13 +289,15 @@ static class FtueProbe
     // `-- ftue bosses [runs]`: every Act I boss stage against RANDOM four-hero teams (one Common, two Rares, one Epic: what a
     // first week's summons give) at exactly the stars, level and gear the campaign probe gives its curated lineup. Shows how
     // much of the probe's "mid" win rate comes from the hand-picked starters + Kaito.
-    public static void Bosses(int runs)
+    static readonly List<HeroDef>[] Pools = new[] { Rarity.Common, Rarity.Rare, Rarity.Rare, Rarity.Epic }.Select(Game.SummonPool).ToArray();
+    // Win % at stage idx for the curated mid lineup (kind 0), a random C/R/R/E team (1) or starter + Pell + Odo + a Rare (2),
+    // at the campaign probe's stars, level and four gear pieces.
+    static int BossWin(int idx, int kind, int runs)
     {
-        Console.WriteLine("BOSSES: curated mid lineup vs random C/R/R/E teams at the probe's stars, level and gear");
-        var pools = new[] { Rarity.Common, Rarity.Rare, Rarity.Rare, Rarity.Epic }.Select(Game.SummonPool).ToArray();
-        for (int idx = StagesPerChapter - 1; idx < ClassicStages; idx += StagesPerChapter)
-        {
-            int Win(Func<Game, Random, string[]> pick, int salt)
+        Func<Game, Random, string[]> pick = kind == 0 ? (g, r) => new[] { "ysolde", "corvan", "hask", "kaito" }
+            : kind == 1 ? (g, r) => Pools.Select(p => p[r.Next(p.Count)].Id).Distinct().ToArray()
+            : (Func<Game, Random, string[]>)((g, r) => new[] { Starters[r.Next(3)], "pell", "odo", Pools[1][r.Next(Pools[1].Count)].Id }.Distinct().ToArray());
+        int salt = kind;
             {
                 int lvl = Game.StageLevel(idx), wins = 0; var rng = new Random(idx * 7 + salt);
                 for (int k = 0; k < runs; k++)
@@ -300,9 +315,31 @@ static class FtueProbe
                 }
                 return wins * 100 / runs;
             }
-            int cur = Win((g, r) => new[] { "ysolde", "corvan", "hask", "kaito" }, 0);
-            int rnd = Win((g, r) => pools.Select(p => p[r.Next(p.Count)].Id).Distinct().ToArray(), 1);
-            int fresh = Win((g, r) => new[] { Starters[r.Next(3)], "pell", "odo", pools[1][r.Next(pools[1].Count)].Id }.Distinct().ToArray(), 2);
+    }
+
+    // `-- ftue fit [runs]`: for each Act I boss, the gentlest extra ease (on top of today's) that lifts a random C/R/R/E team
+    // to 55%, in steps of 0.025 down to 0.75; probe-only (mutates Curve.StageEase and restores it).
+    public static void Fit(int runs)
+    {
+        var se = (Dictionary<int, double>)Curve.StageEase;
+        var keep = se.ToDictionary(k => k.Key, k => k.Value);
+        for (int idx = StagesPerChapter - 1; idx < ClassicStages; idx += StagesPerChapter)
+        {
+            double baseE = keep.TryGetValue(idx, out var b0) ? b0 : 1;
+            int r0 = BossWin(idx, 1, runs), c0 = BossWin(idx, 0, runs);
+            double f = 1; int r = r0, c = c0;
+            while (r < 55 && f > 0.751) { f -= 0.025; se[idx] = baseE * f; r = BossWin(idx, 1, runs); c = BossWin(idx, 0, runs); }
+            se.Clear(); foreach (var kv in keep) se[kv.Key] = kv.Value;
+            Console.WriteLine($"FIT {Game.StageLabel(idx),-5}: random {r0}% -> {r}%  curated {c0}% -> {c}%  ease x{f:0.000}");
+        }
+    }
+
+    public static void Bosses(int runs)
+    {
+        Console.WriteLine("BOSSES: curated mid lineup vs random C/R/R/E teams at the probe's stars, level and gear");
+        for (int idx = StagesPerChapter - 1; idx < ClassicStages; idx += StagesPerChapter)
+        {
+            int cur = BossWin(idx, 0, runs), rnd = BossWin(idx, 1, runs), fresh = BossWin(idx, 2, runs);
             Console.WriteLine($"BOSS {Game.StageLabel(idx),-5} lv {Game.StageLevel(idx),2}: curated {cur,3}%  random C/R/R/E {rnd,3}%  starter+Pell+Odo+Rare {fresh,3}%");
         }
         // The real first boss: Game.StartWith's three heroes (a summon never joins the team by itself), the starting Worn

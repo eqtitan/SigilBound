@@ -74,5 +74,7 @@ test("a proof passed only when linux-preview, display-matrix and layout-tours al
   assert.equal(proofResult(j({ "linux-preview": "success" })).passed, true, "a run from before the tours had their own jobs");
   assert.equal(proofResult(j({ "display-matrix": "success", "layout-tours": "success" })).passed, false, "no linux-preview, no proof");
   assert.equal(proofResult(j({ "linux-preview": "success", "display-matrix": "skipped" })).passed, true);
+  assert.equal(proofResult(j({ "linux-preview": "success", "display-matrix": "success", "layout-tours": "success", "motion-tour": "skipped" })).passed, true, "a short proof tour has no motion job");
+  assert.equal(proofResult(j({ "linux-preview": "success", "display-matrix": "success", "layout-tours": "success", "motion-tour": "failure" })).passed, false, "a full_tour proof whose motion half failed");
   assert.match(batchReport("b", { id: 1, status: "completed", conclusion: "failure", jobs: j({ "linux-preview": "success", "layout-tours": "failure" }) }, []), /linux-preview success, layout-tours failure/);
 });

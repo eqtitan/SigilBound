@@ -34,6 +34,9 @@ namespace Sigilbound.Client
         public static System.Action<string> Beat;
         readonly Dictionary<Unit, CharacterView> _views = new Dictionary<Unit, CharacterView>();
         Unit _actor; int _sel; bool _awaiting; string _banner = ""; bool _finished;
+        // The banner text while it names an ultimate (and its caster's element): the banner then carries the element glyph and
+        // an element frame, the visual twin of the ultimate's sting (UI_STANDARD 5: no information by sound alone; ACCESSIBILITY_AND_L10N.md A8).
+        string _ultBanner; Element _ultEl;
         Coroutine _loop;
 
         Game G => App.G;
@@ -91,6 +94,7 @@ namespace Sigilbound.Client
             bool campaign = spec.Mode == BattleMode.Stage || spec.Mode == BattleMode.Hard;
             App.Arena.Build(Mathf.Min(chapter, Chapters.Length - 1), IsTitan, bossArena, campaign ? spec.Stage % StagesPerChapter : -1, spec.Mode == BattleMode.Hard);
             App.Arena.BrightenBattle(IsTitan);   // battles read by light, not glow (owner's reference; put back in End)
+            TapProps.Battle = IsTitan ? TapPropRules.Scene.Titan : spec.Mode == BattleMode.Dungeon && spec.Dungeon == DungeonKey.Forge ? TapPropRules.Scene.Forge : TapPropRules.Scene.None;
             SetRing(); // the line-up's widths (and the LOD crowd) before framing
             // The battle line and its camera (BattleController.Bars.cs, Core BattleLine): worked out for this aspect on demand.
             _lineView = default; _lineAspect = 0; _pull = 0;
@@ -151,6 +155,7 @@ namespace Sigilbound.Client
         {
             HeroModels.Crowd = 0; // menus and the hero screen have no crowd (Core.HdLodRule)
             App.Arena.RestoreLight();       // the menus get their own light back
+            TapProps.Battle = TapPropRules.Scene.None;
             App.Arena.LineViewFor = null;   // the menus' camera
             if (_loop != null) StopCoroutine(_loop);
             Time.timeScale = 1; _paused = false; _retreatHold = false;
@@ -654,7 +659,7 @@ namespace Sigilbound.Client
         {
             if (IsTitan) yield return TitanIntro();
             else yield return LairReveal();
-            if (_bossMusic) Sound.I?.Music("boss");   // MUSIC: the boss theme takes over from the lair reveal (or at once if it was skipped)
+            if (_bossMusic) Sound.I?.Music("boss", SceneAudioRules.FadeBossIn, SceneAudioRules.FadeBossOut);   // MUSIC: the boss theme takes over from the lair reveal (or at once if it was skipped)
             yield return new WaitForSeconds(0.5f);
             while (!_b.Over)
             {
@@ -705,6 +710,8 @@ namespace Sigilbound.Client
         {
             var sk = u.Template.Skills[skillIdx];
             _banner = sk.Name; bool leap = false, fists = false, torrent = false;
+            bool ultCue = skillIdx == 2 || sk.Target == Target.AllEnemies;   // as `ult` below (ui.js)
+            _ultBanner = ultCue ? _banner : null; _ultEl = u.El;
             // The Titan's moves show their numbers at the impact (impact / reached), not after the cinematic.
             Coroutine shownCo = null; bool shown = false; var early = new List<Coroutine>(); var reachedUnits = new HashSet<Unit>();
             // One action's hit-stop budget (MECHANICS.md 4.1: 0.25 s at 1x in all, counters included).
@@ -712,7 +719,7 @@ namespace Sigilbound.Client
             yield return new WaitForSeconds(0.2f);
             int formBefore = u.Form;
             var events = _b.Act(u, skillIdx, target);
-            if (u.Form != formBefore && u.Form == 2) _banner = $"{sk.Name} · {Core.Battle.FormText(u.Hero)}";
+            if (u.Form != formBefore && u.Form == 2) { _banner = $"{sk.Name} · {Core.Battle.FormText(u.Hero)}"; if (ultCue) _ultBanner = _banner; }
             var color = Palette.Element(u.El);
             var view = _views.TryGetValue(u, out var v) ? v : null;
             // Hell's Puzzle (BattleController.Puzzle.cs): its cinematic first, then the attack with the rest of the events.
@@ -729,6 +736,8 @@ namespace Sigilbound.Client
             if (u.Titan) Sound.I?.Play("titanSwing", 0.9f, 1, 0.04f, upan);
             else if (melee || Impact.FamilyOf(u.Template.Id) == WeaponFamily.Bow) Sound.I?.Swing(Impact.FamilyOf(u.Template.Id), 0.6f, upan);
             else Sound.I?.Cast(u.El, 0.6f, upan);
+            // A hero's ultimate (the third skill) carries its element's signature from the wind-up, and the mix ducks under it.
+            if (!u.Titan && skillIdx == 2) Sound.I?.Ult(u.El, upan, u.Template?.Id, u.Template != null && u.Template.IsForm2, view != null ? view.UltContactIn(melee, support) : 0f);
             if (view != null)
             {
                 var tgtView = hit.Count > 0 && _views.ContainsKey(hit[0]) ? _views[hit[0]] : null;
@@ -766,6 +775,7 @@ namespace Sigilbound.Client
                 // The Titan's blows land inside its own choreography: the beat tour's contact is logged here, on the blow's frame.
                 System.Action impact = () => { if (!shown) { shown = true; Beat?.Invoke($"contact {u.Template.Id} clip={view.Hero?.Current ?? "-"} melee=0 ult={(ult || finale ? 1 : 0)} targets={hit.Count}"); shownCo = StartCoroutine(ShowEvents(events, showColor, multi, stop, null, u)); } };
                 System.Action<Unit> reached = t => { if (reachedUnits.Add(t)) { Beat?.Invoke($"contact {u.Template.Id} clip={view.Hero?.Current ?? "-"} melee=0 ult=1 targets=1"); early.Add(StartCoroutine(ShowEvents(events.Where(e => e.Unit == t).ToList(), showColor, multi, stop, null, u))); } };
+                if (ult || finale) Sound.I?.Duck(SceneAudioRules.DuckUltDb, 2.2f);   // MIX: music and beds step back for an ultimate
                 if (u.Titan) { App.Arena.BreathFocus = view.HeadTop ? view.HeadTop.position : view.transform.position + Vector3.up * 5f; App.Arena.BreathTarget = 1; }
                 if (finale) yield return Earthsplitter(u, view, impact);
                 else if (leap) yield return FaultlineLeap(u, view, impact);
@@ -1114,6 +1124,7 @@ namespace Sigilbound.Client
             string where = Game.OrchardLabel(k);
             if (_b.Result != BattleResult.Victory)
             {
+                if (ClimbResult(false, null, 0, null)) return;   // Auto Climb: a loss ends it with its summary
                 ShowResults(Words.Defeat, new ResultsSpec { Where = where, LoseText = "The Orchard's fire runs hot. Level up, upgrade gear and try again." }
                     .Add(Words.BackTo("Orchard"), UiRole.Secondary, () => End(ScreenId.Orchard))
                     .Add(Words.Retry, UiRole.Primary, () => { App.CloseModal(); Begin(BattleSpec.ForOrchard(k)); }));
@@ -1122,6 +1133,7 @@ namespace Sigilbound.Client
             var res = G.CompleteOrchard(k); App.Save();
             if (res == null) { End(ScreenId.Orchard); return; }
             App.PushProfile();
+            if (ClimbResult(true, res.Reward, res.Gear != null ? 1 : 0, res.LevelUps)) return;   // Auto Climb: the summary, or a countdown on the results
             int next = k + 1; bool canNext = G.OrchardStageOpen(next);
             var spec = new ResultsSpec { Win = true, Mvp = true, Where = where, Reward = res.Reward, First = res.FirstClear,
                 FirstText = G.CanBuildMythical ? "100 Mythical Seeds! Awaken her in the Orchard." : $"First clear: a Mythical Seed ({G.Orchard.seeds}/{Game.SeedsToBuild})", Ups = UpsOf(res.LevelUps) };
@@ -1367,11 +1379,21 @@ namespace Sigilbound.Client
             {
                 _gc.text = Loc.Show(banner);
                 float room = portrait ? right - left : au.x - pr.xMax - 24;
-                float bw = Mathf.Min(room, Ui.Label(15, null, FontStyle.Bold).CalcSize(_gc).x + 48);
+                bool ultMark = !_paused && _ultBanner != null && ReferenceEquals(banner, _ultBanner);
+                float bw = Mathf.Min(room, Ui.Label(15, null, FontStyle.Bold).CalcSize(_gc).x + 48 + (ultMark ? 22 : 0));
                 var br = portrait ? new Rect(Ui.W / 2 - bw / 2, top + bs + 4, bw, 26) : new Rect(Ui.W / 2 - bw / 2, top + (bs - 26) / 2, bw, 26);
                 if (!portrait) br.x = Mathf.Clamp(br.x, pr.xMax + 12, au.x - 12 - bw);
                 Ui.Round(br, new Color(0.07f, 0.05f, 0.09f, 0.92f), Palette.Gold, 6);
-                Ui.Text(br, banner, 15, Palette.Gold, FontStyle.Bold, TextAnchor.MiddleCenter);
+                if (ultMark)
+                {
+                    // An ultimate: an inner frame in the caster's element and its glyph at the left, so it reads without the sting.
+                    var uc = Palette.Element(_ultEl);
+                    Ui.Round(new Rect(br.x + 2, br.y + 2, br.width - 4, br.height - 4), new Color(0, 0, 0, 0), uc, 5);
+                    var gl = new Rect(br.x + 8, br.center.y - 9, 18, 18);
+                    Chips.Draw(gl, 18, new Color(uc.r * 0.3f, uc.g * 0.3f, uc.b * 0.3f, 0.95f), uc, 9, Icons.ForElement(_ultEl), 12f / 18f, Color.Lerp(uc, Color.white, 0.45f));
+                    Ui.Text(new Rect(br.x + 22, br.y, br.width - 22, br.height), banner, 15, Palette.Gold, FontStyle.Bold, TextAnchor.MiddleCenter);
+                }
+                else Ui.Text(br, banner, 15, Palette.Gold, FontStyle.Bold, TextAnchor.MiddleCenter);
             }
 
             // ---- unit tags: one slim bar per unit (BattleController.Bars.cs; Core UnitBar), under the top row ----
