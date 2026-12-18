@@ -454,3 +454,15 @@ from 1-6 to 2-6 (with 1-6 eased, two of the three seeded replays no longer opene
 It breaks the week-2 plateau (team heroes reach 4 stars; progress continues after day 10 instead of stopping at 38-39).
 The cost is gold: used on the first wall (days 3-5) it competes with gear upgrades and that player is slower for a few days.
 Gold stays the binding currency, which is RETENTION's intent for the Market. No balance change: `campaign 60` and `roles` unchanged.
+
+## 11. Built: "What's next" on Home (change F, no balance change)
+
+The line under the Home title (it showed "Campaign 23/90 · 47 heroes · 12 wins") shows the next goal while there is one, in
+gold, and opens the place it names on a tap; otherwise the stats come back. Same rect in both orientations, so the Home
+layout does not move. Rules, first that holds (`HomeNext.Goal`): an empty team slot with a spare hero -> Heroes; the next
+mode to open and how many stages away ("Next: Dungeons open after stage 1-6 (6 stages to go)", then the Arena) -> Trials;
+the strongest capped team hero below 6 stars and its safe fodder ("Next: rank up Hilde to 4 stars (1 of 3 fodder ready)")
+-> its page (Rank Up and Prepare fodder); essence enough for a Mystic Shard -> Summon (the Exchange). No star glyph in the text.
+Tests: FtueTests "ftue F" (8 checks). The existing Home shots (phone tour, every matrix shape) show it: a fresh save shows
+the Dungeons line, the matrix save its rank-up line. Not built from section 5 F: the locked-mode teaser cards and hiding Hard
+until chapter 1 (smaller value; Hard needs its own look at AutoClimb and HomeNext).
