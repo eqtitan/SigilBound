@@ -125,7 +125,7 @@ static class UxRulesTests
         // ---------- painted frames: no seam inside (FTUE review, proof 47554703617) ----------
         {
             string skin = Src("Skin.cs"), frame = Method(skin, "public static bool DrawFrame(Rect r, string name, float maxK, bool around)");
-            check(!frame.Contains("GUI.color") && !frame.Contains("Ui.Solid("),
+            check(!frame.Contains("GUI.color") && !frame.Contains("GUI.DrawTexture(") && !frame.Contains("Ui.Solid(new"),   // Ui.Solid(r) (main: taps skip the frame) is not a wash
                 "frames: drawn as painted, with no tint on the centre piece (that left a seam at every join) and no wash over the inside (that dimmed the gold)");
         }
         // ---------- numerals and Common names (UI art director; owner GO pending) ----------
