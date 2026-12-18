@@ -5,9 +5,11 @@
 // fixed step is the only true pacing (L042). Frames go to <dir>/video-frames/<name>/00000.jpg...; the workflow encodes each
 // folder to video/<name>.mp4 and video/<name>.gif (tools/release/sheet-video.mjs encode) and drops the frames.
 //   -sbClipHeroes=a,b   per hero (the first VideoHeroMax): <hero>_battle, the hero alone as the team in the look battle
-//                       "day" (ClipLookPass's setup: stage 3-2 at New York noon, level 30, 5 stars), a seeded fight
-//                       recorded from VideoLead s for VideoSeconds s (SBVIDEO-COVER says how many strikes, ultimates and
-//                       hits it held, L157); and <hero>_turntable, the hero alone on the arena in its idle, the camera once round.
+//                       "day" (ClipLookPass's setup: stage 3-2 at New York noon, level 30, 5 stars), a seeded fight with a
+//                       staged opening (StageOpening: a foe acts first, then the hero strikes, then its ult) recorded from
+//                       HeroLead s for VideoSeconds s (SBVIDEO-COVER says how many strikes, ultimates and hits it held,
+//                       L157); and <hero>_turntable, the hero alone in its idle on the same day-lit stage 3-2 arena under
+//                       the battle light (TurntableBackdrop), the camera once round.
 //   -sbCapture=<items>  named captures (the workflow's capture_scene): items split by ';', each "<id>" or
 //                       "<id>:key=value,key=value", looked up in Captures (day, forge, arena for now; the team is the clip
 //                       heroes, else the starters), recorded as video-frames/scene_<id>[_<stage>]. A new sheet item (effects,
@@ -28,7 +30,10 @@ namespace Sigilbound.Client
     {
         static bool VideoArg() => Environment.GetCommandLineArgs().Any(a => a == "-sbShotsVideo");
         public const int VideoSeconds = 5, VideoHeroMax = 8, VideoSeed = 20261218;
-        public const float VideoLead = 4f;   // game seconds into the fight before recording: the battle intro has settled
+        public const float VideoLead = 4f;
+        // The hero clips' lead: the battle loop waits 0.5 s before its first actor, so 0.3 s shows the idle, then the
+        // staged foe's wind-up, its hit on the hero, the hero's strike and (time allowing) its ult inside the 5 s.
+        public const float HeroLead = 0.3f;   // game seconds into the fight before recording: the battle intro has settled
         const string VideoRoot = "video-frames";
 
         // A capture: what it records into video-frames/<name>, from its key=value args, with this team (clip heroes or starters).
@@ -95,7 +100,7 @@ namespace Sigilbound.Client
             bool heroClips = !Environment.GetCommandLineArgs().Contains("-sbVideoNoHeroes");
             foreach (var id in heroClips ? heroes : new List<string>())
             {
-                yield return VideoBattle($"{id}_battle", new List<string> { id }, LookSpec("day"), null); clips++;
+                yield return VideoBattle($"{id}_battle", new List<string> { id }, LookSpec("day"), new Dictionary<string, string> { ["staged"] = "1", ["lead"] = HeroLead.ToString(System.Globalization.CultureInfo.InvariantCulture) }); clips++;
                 yield return VideoTurntable(id); clips++;
                 ShotLog($"SBVIDEO {id} done at {Time.realtimeSinceStartup - t0:0} s");
             }
@@ -121,7 +126,8 @@ namespace Sigilbound.Client
 
         // One battle from the battle camera with its UI: a warm-up fight loads every model, then the same seeded fight starts
         // again at fixed game time from its first frame (BeatSegment's way), so main and a branch play the same fight.
-        // Keys: seconds (default VideoSeconds), lead (game seconds before recording, default VideoLead), seed, gif, reveal.
+        // Keys: seconds (default VideoSeconds), lead (game seconds before recording, default VideoLead), seed, gif, reveal,
+        // staged (1 = StageOpening on the recorded fight).
         IEnumerator VideoBattle(string name, List<string> team, BattleSpec spec, Dictionary<string, string> args)
         {
             args ??= new Dictionary<string, string>();
@@ -157,6 +163,8 @@ namespace Sigilbound.Client
             try
             {
                 Battle.Begin(spec);
+                // before the battle loop's first actor (it waits 0.5 s after Begin), so the staged order is the one played
+                if (Arg(args, "staged", "0") == "1") ShotLog($"SBVIDEO {name} {StageOpening(Battle.Engine)}");
                 for (int f = 0; f < lead * TrailerFps && Battle.InProgress; f++) yield return null;
                 beats.Clear();
                 yield return Clip(name, seconds, null, VideoRoot);
@@ -178,6 +186,36 @@ namespace Sigilbound.Client
             }
         }
 
+        // A staged opening for a one-hero review clip (capture-only: the engine's units for this fight, no game rule changed).
+        // Turn order is by turn meter (Core Battle.NextActor: the fullest meter over TmFull acts; acting sets it to 0), so:
+        // the first foe of the opening wave starts over full and acts first (a hit taken), the hero starts just under it
+        // and acts second; its skills 2 and 3 wait (cooldowns tick at the start of its turn), so that turn is its basic
+        // strike and its next one can be the ult. The foes are slowed to a third of the hero's speed (a weak, slow group),
+        // so the hero's second turn comes before theirs. Same seed, same order in every build.
+        static string StageOpening(Sigilbound.Core.Battle b)
+        {
+            var hero = b?.Allies.FirstOrDefault(u => u.Alive);
+            var foes = b?.Enemies.Where(u => u.Alive).ToList();
+            if (hero == null || foes == null || foes.Count == 0) return "staged: no hero or no foes (left as played)";
+            foreach (var u in b.Units) u.Tm = 0;
+            foes[0].Tm = Sigilbound.Core.Battle.TmFull + 200;
+            hero.Tm = Sigilbound.Core.Battle.TmFull + 100;
+            for (int i = 1; i < hero.Cds.Length; i++) hero.Cds[i] = i == 2 ? 2 : 3;
+            foreach (var f in foes) f.Spd = Math.Min(f.Spd, hero.Spd / 3);
+            return $"staged: first {foes[0].Template.Id}, then {hero.Template.Id} (basic, then ult); {foes.Count} foes at spd<={hero.Spd / 3:0.#}";
+        }
+
+        // The turntable's backdrop: the arena the day look battle builds (BattleController.Begin's Build + BrightenBattle for
+        // LookSpec("day")), called directly with nothing changed in them. Returns the battle field's centre.
+        static int TurntableStage => 2 * GameData.StagesPerChapter + 1;
+        Vector3 TurntableBackdrop()
+        {
+            int st = TurntableStage;
+            Arena.Build(Mathf.Min(Game.ChapterOf(st), GameData.Chapters.Length - 1), false, Game.IsBossStage(st), st % GameData.StagesPerChapter, false);
+            Arena.BrightenBattle(false);
+            return Arena.ToUnity(BattleLayout.Centre);
+        }
+
         // What the CI encoder should do with this clip (tools/release/sheet-video.mjs reads video-frames/<name>/encode.json).
         void EncodeHints(string name, Dictionary<string, string> args)
         {
@@ -185,8 +223,10 @@ namespace Sigilbound.Client
             try { System.IO.File.WriteAllText(System.IO.Path.Combine(_shotDir, VideoRoot, name, "encode.json"), $"{{\"gifWidth\": {w}}}"); } catch (Exception) { }
         }
 
-        // The hero alone on the arena (the clip check's stage, no UI) playing its idle in real time while the camera goes
-        // once round it at the clip check's height and distance.
+        // The hero alone (no UI) playing its idle in real time while the camera goes once round it at the clip check's height
+        // and distance, on the day look battle's own arena: stage 3-2 at New York noon (FixLookSky) under the battle light
+        // (Arena.BrightenBattle), exactly as that fight is lit in play, so colours read true. The Home backdrop it used
+        // before was the last chapter's (LookTeam clears every stage), moonlit and dark (proof run 50370600082).
         IEnumerator VideoTurntable(string id)
         {
             var def = GameData.Hero(id);
@@ -195,8 +235,10 @@ namespace Sigilbound.Client
             CloseModal();
             _shotLineup = new List<string>(); _shotNoUi = true; _lineupKey = "";
             Go(ScreenId.Home);
+            var centre = TurntableBackdrop();
+            ShotLog($"SBVIDEO {name} backdrop=day-look stage {TurntableStage / GameData.StagesPerChapter + 1}-{TurntableStage % GameData.StagesPerChapter + 1} arena, sky {SkySun.FixedName ?? "live"}, battle light, mood={Arena.Light?.Mood} sun={(Arena.Sun != null ? Arena.Sun.intensity : 0):0.00} amb={RenderSettings.ambientLight.grayscale:0.000}");
             yield return new WaitForSecondsRealtime(0.5f);
-            var v = CharacterView.Create(new Unit { Template = def, Name = def.Name, El = def.Element, Ally = true, Key = "K0" }, Vector3.zero, 0f, 1f);
+            var v = CharacterView.Create(new Unit { Template = def, Name = def.Name, El = def.Element, Ally = true, Key = "K0" }, centre, 0f, 1f);
             float wait = Time.realtimeSinceStartup + 40f;
             while (Time.realtimeSinceStartup < wait && (v == null || v.Hero == null)) yield return null;
             if (v == null || v.Hero == null) { ShotLog($"SBVIDEO {name}: model did not load"); if (v) Destroy(v.gameObject); yield break; }
@@ -205,7 +247,7 @@ namespace Sigilbound.Client
             if (idle != null) m.Play(idle, loop: true);
             yield return new WaitForSecondsRealtime(0.5f);
             const float H = 2.3f;
-            var look = new Vector3(0, H * 0.45f, 0);
+            var look = centre + new Vector3(0, H * 0.45f, 0);
             float dist = H * 1.9f, el = 18f * Mathf.Deg2Rad, frames = VideoSeconds * TrailerFps;
             yield return Clip(name, VideoSeconds, null, VideoRoot, i =>
             {
@@ -213,6 +255,7 @@ namespace Sigilbound.Client
                 Arena.Override(look + new Vector3(Mathf.Sin(az) * Mathf.Cos(el), Mathf.Sin(el), Mathf.Cos(az) * Mathf.Cos(el)) * dist, look, 34f, 1f);
             });
             Arena.ClearOverride();
+            Arena.RestoreLight();
             Destroy(v.gameObject);
             _shotLineup = null; _shotNoUi = false; _lineupKey = "";
         }
