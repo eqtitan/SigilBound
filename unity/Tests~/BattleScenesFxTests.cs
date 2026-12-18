@@ -3,7 +3,7 @@
 //   E1 Hollow bodies: pale albedo bends down before the violet pull (white dresses read as a light pink wash).
 //   E2 ground circles: see-through middle, a soft band, soft edge (were solid plates with white-hot centres).
 //   E3 dark effect smoke: a glowing element core, the dark only a faint rim (was a black smudge behind targets).
-//   E4 the Titan: seams ramp ember -> element colour -> white core (clipped to flat white), a chest core that keeps its hue,
+//   E4 the Titan: seams ramp ember -> element colour -> a paler middle (clipped to flat white), a chest core that keeps its hue,
 //      a forked glowing storm bolt with a flash where it lands (was one thin grey line).
 //   E6 damage numbers keep off the units' bodies where a clear spot is near (they landed on the hero who was hit).
 using System;
@@ -49,30 +49,33 @@ static class BattleScenesFxTests
     static void Seams(Action<bool, string> check)
     {
         double idle = 1.35, flare = 1.35 * 2.2 * 1.6;   // GlowGain; GlowGain x FlareGain x the hit pulse (TitanBody)
-        var flat = new List<string>(); var lost = new List<string>(); bool white = true, ramp = true, oldWhite = true;
+        // The proof (run 50239128089): the Titan's mask is nearly binary (m = 1 across whole cracks and the chest), so every
+        // case is tried with the sharp mask m and the blurred mask mb (thin crack: mb low; wide area's middle: mb 1).
+        var flat = new List<string>(); bool ramp = true, hotter = true, oldWhite = true;
         foreach (var (el, hex) in SeamHexes)
         {
-            var c = Hex(hex);
+            var c = Hex(hex).Select(x => Math.Pow(x, 2.2)).ToArray();   // the shader sees linear colour (PlayerSettings: Linear)
             foreach (var g in new[] { idle, flare })
             {
-                var body = Shown(BattleFx.TitanSeam(c[0] * g, c[1] * g, c[2] * g, 0.6));
-                double want = Sat(c);
-                if (Sat(body) < want * 0.6) flat.Add($"{el} x{g:0.0} sat {Sat(body):0.00} of {want:0.00}");
+                foreach (var m in new[] { 0.6, 1.0 })
+                    foreach (var mb in new[] { 0.0, 0.5, 1.0 })
+                    {
+                        var shown = Shown(BattleFx.TitanSeam(c[0] * g, c[1] * g, c[2] * g, m, Math.Min(m, mb)));
+                        if (Sat(shown) < Sat(c) * 0.55 || shown.Min() > 0.8) flat.Add($"{el} x{g:0.0} m {m} mb {mb}: sat {Sat(shown):0.00} of {Sat(c):0.00}, min {shown.Min():0.00}");
+                    }
                 var edge = BattleFx.TitanSeam(c[0] * g, c[1] * g, c[2] * g, 0.12);
                 if (edge.Max() > 0.35 * BattleFx.TitanSeam(c[0] * g, c[1] * g, c[2] * g, 0.6).Max()) ramp = false;
             }
-            var core = Shown(BattleFx.TitanSeam(c[0] * flare, c[1] * flare, c[2] * flare, 1.0));
-            if (core.Min() < 0.7) white = false;
-            var idleCore = Shown(BattleFx.TitanSeam(c[0] * idle, c[1] * idle, c[2] * idle, 1.0));
-            if (el != "Light" && Sat(idleCore) < Sat(c) * 0.6) lost.Add(el);
-            // the old add (colour x gain x mask) in a flare: every channel over 1, flat white
-            var old = Shown(new[] { c[0] * flare, c[1] * flare, c[2] * flare });   // the crack's middle (mask 1)
-            if (el != "Light" && Sat(old) > Sat(c) * 0.6) oldWhite = false;
+            var mid = BattleFx.TitanSeam(c[0] * flare, c[1] * flare, c[2] * flare, 1, 1); var thin = BattleFx.TitanSeam(c[0] * flare, c[1] * flare, c[2] * flare, 1, 0);
+            if (!(Sat(Shown(mid)) < Sat(Shown(thin)))) hotter = false;
+            var old = Shown(new[] { c[0] * flare, c[1] * flare, c[2] * flare });   // the old add at the crack's middle (mask 1)
+            if (el == "Shadow" && Sat(old) > Sat(c) * 0.5) oldWhite = false;   // the phone-portrait shot's Shadow day: purple-white
         }
-        check(flat.Count == 0, "E4 Titan seams: across the crack the element colour holds at idle and in a flare" + (flat.Count > 0 ? " - not: " + string.Join(", ", flat) : ""));
-        check(ramp && white && lost.Count == 0, $"E4 Titan seams: dark ember at the edge, white only in a flaring core (white {white}, idle core keeps its hue{(lost.Count > 0 ? ", not: " + string.Join(", ", lost) : "")})");
-        check(oldWhite, "E4 Titan seams: the control - the old colour x gain add clips the flaring crack to white (the bug this ramp fixes)");
-        check(BattleFx.CoreHalo <= 1.0 && BattleFx.CoreHot < 0.4, "E4 chest core: halo's brightest channel at most 1 (keeps the hue), a small white centre");
+        check(flat.Count == 0, "E4 Titan seams: no flat white anywhere - every seam colour, idle and flaring, thin crack or wide area, keeps its hue"
+            + (flat.Count > 0 ? " - not: " + string.Join("; ", flat.Take(6)) : ""));
+        check(ramp && hotter, $"E4 Titan seams: dark ember at the edge; the middle of a wide glow area a paler (hotter) element colour (ramp {ramp}, hotter {hotter})");
+        check(oldWhite, "E4 Titan seams: the control - the old colour x gain add washes the flaring Shadow crack out to lavender-white (the bug this ramp fixes)");
+        check(BattleFx.CoreHalo <= 0.6 && BattleFx.CoreHot < 0.3, "E4 chest core: the halo stays well under 1 (it adds onto the glowing chest), a small hot centre");
         check(BattleFx.BoltForks >= 2 && BattleFx.BoltWidthTop > 0.5, $"E4 storm bolt: {BattleFx.BoltForks} forks, a {BattleFx.BoltWidthTop} m glowing width at the top (was 0.5 m of grey)");
     }
 
@@ -125,11 +128,14 @@ static class BattleScenesFxTests
         check(!fx.Contains("Hdr(seam, Mathf.Clamp(strength, 0, 2.5f))") && fx.Contains("BattleFx.CoreHalo"), "E4 chest core: no seam x 2.5 white blob");
         check(arena.Contains("\"_TintColor\"") && arena.Contains("BattleFx.BoltForks") && arena.Contains("SkyFlash("), "E4 storm bolt: its tint is set, it forks, it flashes where it lands");
         check(shader.Contains("float3 TitanSeam(") && shader.Contains($"kSeamCap = {BattleFx.SeamCap}") && shader.Contains($"kSeamKnee = {BattleFx.SeamKnee}")
-              && shader.Contains($"kSeamEmber = {BattleFx.SeamEmber}") && shader.Contains($"kSeamWhite = {BattleFx.SeamWhite}") && shader.Contains("GlowOf(mask.b)")
+              && shader.Contains($"kSeamEmber = {BattleFx.SeamEmber}") && shader.Contains($"kSeamWhite = {BattleFx.SeamWhite}") && shader.Contains("GlowOf(mask.b, i.uv)") && shader.Contains("SAMPLE_TEXTURE2D_BIAS(_MaskMap")
               && models.Contains("SetFloat(\"_GlowRamp\", 1f)"),
             "E4 Titan seams: the shader's ramp has BattleFx's numbers and the Titan's material turns it on");
         check(shader.Contains($"kHollowKnee = {BattleFx.HollowKnee}, kHollowBend = {BattleFx.HollowBend}") && shader.Contains("s = min(s, kHollowKnee) + over / (1.0 + over * kHollowBend);"),
             "E1 Hollow body: the shader's knee has BattleFx's numbers");
+        var shots = C("ShotsMode.cs");
+        check(new[] { "fx-numbers-busy-staged", "fx-area-{tag}-staged", "fx-bolt-staged" }.All(shots.Contains) && fx.Contains("GroundFx(_ring, g, 0.3f, radius * 1.7f"),
+            "effects proof: the layout tour stages busy numbers, the frost and purple area circles and the storm bolt; the shockwave is a ring, not a plate");
         check(vfx.Contains("Plates, Bodies, out double riseUsed") && bars.Contains("vfx.Bodies.Add("), "E6 numbers: the battle hands the bodies to the number placer");
     }
 }

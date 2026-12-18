@@ -51,8 +51,11 @@ namespace Sigilbound.Client
         readonly List<(Transform t, Material m, float age)> _cracks = new List<(Transform, Material, float)>();
         LineRenderer _bolt; float _boltT;
 
-        void OnEnable() { ArenaEvents.Hit += OnHit; ArenaEvents.Kill += OnKill; ArenaEvents.Shock += OnShock; }
-        void OnDisable() { ArenaEvents.Hit -= OnHit; ArenaEvents.Kill -= OnKill; ArenaEvents.Shock -= OnShock; RestoreLight(); }
+        public static ArenaReactor Live;   // the arena's reactor now (the layout tour's staged bolt)
+        void OnEnable() { Live = this; ArenaEvents.Hit += OnHit; ArenaEvents.Kill += OnKill; ArenaEvents.Shock += OnShock; }
+        void OnDisable() { if (Live == this) Live = null; ArenaEvents.Hit -= OnHit; ArenaEvents.Kill -= OnKill; ArenaEvents.Shock -= OnShock; RestoreLight(); }
+        // A bolt now, landing at `at` (the layout tour's fx-bolt-staged shot; storm or not).
+        public void StageStrike(Vector3 at) => Lightning(true, at);
         void OnDestroy() => RestoreLight();
 
         void Start()

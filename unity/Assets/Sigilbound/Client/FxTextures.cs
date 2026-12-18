@@ -101,7 +101,7 @@ namespace Sigilbound.Client
         public static float[] Shock(int n) => Mono(n, (u, v) =>
         {
             float d = Len(u, v), ang = MathF.Atan2(v, u);
-            float front = d < 0.86f ? MathF.Pow(Sm(0.35f, 0.86f, d), 2.4f) : C01(1 - (d - 0.86f) / 0.06f);
+            float front = d < 0.86f ? MathF.Pow(Sm(0.55f, 0.86f, d), 2.4f) : C01(1 - (d - 0.86f) / 0.06f);   // a band clear inside (review E2: was filled from 0.35)
             return front * (0.7f + 0.3f * Around(ang, 3, 11));
         });
         public static float[] Burst(int n) => Mono(n, (u, v) => { float d = Len(u, v), a = MathF.Atan2(v, u); return C01(1 - d) * (0.4f + 0.6f * MathF.Pow(MathF.Abs(MathF.Cos(a * 6)), 8)); });
@@ -183,7 +183,7 @@ namespace Sigilbound.Client
         // lightly broken up so it reads as light on the ground rather than a printed disc.
         public static float[] Pool(int n) => Mono(n, (u, v) => (float)Sigilbound.Core.BattleFx.PoolAlpha(Len(u, v)) * (0.8f + 0.2f * Fbm(u * 4 + 7, v * 4 + 7, 71)));
         // Caustics: ridged noise web inside a soft disc (tide ground glow).
-        public static float[] Caustic(int n) => Mono(n, (u, v) => MathF.Pow(Ridge(u * 3.2f + 9, v * 3.2f + 9, 41), 7) * Sm(1, 0.55f, Len(u, v)));
+        public static float[] Caustic(int n) => Mono(n, (u, v) => MathF.Pow(Ridge(u * 3.2f + 9, v * 3.2f + 9, 41), 7) * Sm(1, 0.55f, Len(u, v)) * (0.3f + 0.7f * Sm(0.05f, 0.5f, Len(u, v))));   // clearer middle (review E2)
         // Foam ring: a ragged frothy band (tide splash).
         public static float[] Foam(int n) => Mono(n, (u, v) =>
         {

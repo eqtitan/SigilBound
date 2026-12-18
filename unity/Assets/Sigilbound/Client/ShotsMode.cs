@@ -2371,6 +2371,26 @@ namespace Sigilbound.Client
                     yield return new WaitForSecondsRealtime(0.25f);
                     yield return ShotNow("battle-numbers-staged"); LogLayout("battle-numbers-staged");
                 }
+                // Battle scenes review effects, staged so the proof shows each (E6 numbers over bodies, E2 frost and purple
+                // area circles at full size). Held still (timeScale 0) for the frame, then the fight goes on.
+                if (Battle.InProgress)
+                {
+                    if (Vfx.I != null) Vfx.I.ClearNumbers();
+                    Battle.StageBusyHits();
+                    yield return new WaitForSecondsRealtime(0.25f);
+                    yield return ShotNow("fx-numbers-busy-staged"); LogLayout("fx-numbers-busy-staged");
+                    if (Vfx.I != null) Vfx.I.ClearNumbers();
+                    foreach (var (el, tag) in new[] { (Element.Tide, "frost"), (Element.Shadow, "purple") })
+                    {
+                        if (!Battle.InProgress || !Battle.StageArea(el)) { ShotLog($"SBFX fx-area-{tag}-staged skipped (no battle or no SkillFx)"); continue; }
+                        yield return new WaitForSecondsRealtime(0.3f);
+                        float keep = Time.timeScale; Time.timeScale = 0;
+                        yield return ShotNow($"fx-area-{tag}-staged"); LogBudget($"fx-area-{tag}-staged");
+                        Time.timeScale = keep;
+                        ShotLog($"SBFX fx-area-{tag}-staged element={el} (Aoe + Shockwave on the team, 0.3 s in)");
+                        yield return new WaitForSecondsRealtime(1.6f);
+                    }
+                }
                 Battle.End(ScreenId.Home);
 
                 // The Sigil Forge boss floor: Warlord Hask when a boss floor rolls him (the last wave's middle foe).
@@ -2428,6 +2448,20 @@ namespace Sigilbound.Client
                 yield return new WaitForSecondsRealtime(4f);
                 yield return LayoutQuiet(10f);
                 yield return Shot("titan-2"); LogLayout("titan-2");
+                // The storm bolt (review E4) mid-strike: its forks and the flash where it lands, at a ground point in view.
+                if (ArenaReactor.Live != null && Arena.Cam != null)
+                {
+                    var ray = Arena.Cam.ViewportPointToRay(new Vector3(0.78f, 0.62f, 0));
+                    float d = ray.direction.y < -0.01f ? Mathf.Min(60f, -ray.origin.y / ray.direction.y) : 40f;
+                    var at = ray.origin + ray.direction * d; at.y = 0;
+                    ArenaReactor.Live.StageStrike(at);
+                    yield return new WaitForSecondsRealtime(0.04f);
+                    float keep = Time.timeScale; Time.timeScale = 0;
+                    yield return ShotNow("fx-bolt-staged"); LogBudget("fx-bolt-staged");
+                    Time.timeScale = keep;
+                    ShotLog($"SBFX fx-bolt-staged at=({at.x:0.0},{at.z:0.0})");
+                }
+                else ShotLog("SBFX fx-bolt-staged skipped (no arena reactor on the Titan arena)");
                 Battle.End(ScreenId.Home);
                 // Results and timers (owner, build 638): an Orchard win with a best time to beat (a staged slower best, so the
                 // "New best!" tag shows; one hero at its level cap for "Max level"), the Climb Summary as a campaign climb that

@@ -42,8 +42,9 @@ namespace Sigilbound.Core
         // The body (SigilCharacterPainted HollowTint, the same numbers): half desaturated and pulled halfway to a dark violet,
         // after pale albedo is bent down (battle scenes review E1: white and pale dresses, 10-1, 06-6, 13-3, came out at about
         // 0.6 in gamma, a light pink wash under the red rim). Gamma values below HollowKnee are unchanged (the robed foes, the
-        // approved look); white ends at about 0.45, so the brightest Hollow body is no lighter than a mid robe.
-        public const double HollowKnee = 0.3, HollowBend = 5.24;
+        // approved look); white ends at about 0.38 (0.45 in the first proof: still a touch light), so the brightest Hollow body
+        // sits with the robed foes.
+        public const double HollowKnee = 0.3, HollowBend = 11.2;
         public static readonly double[] HollowViolet = { 0.180, 0.122, 0.2 };
         public static double[] HollowTint(double r, double g, double b)   // gamma in, gamma out
         {
@@ -91,12 +92,17 @@ namespace Sigilbound.Core
         // middle) runs through a ramp: a dark ember at the edge, the element colour across the crack, white only in the hottest
         // middle and only while it flares. Brightness is soft-capped (SeamCap x peak / (peak + SeamKnee)) so the element hue
         // keeps its channels under 1 while the main channel can still feed bloom.
-        public const double SeamCap = 1.6, SeamKnee = 0.6, SeamEmber = 0.22, SeamWhite = 0.8;
-        public static double[] TitanSeam(double r, double g, double b, double m)
+        // The proof (run 50239128089) showed the Titan's mask is nearly binary: every crack texel is m = 1, so "white in the
+        // middle" turned whole cracks and the chest white. The hot centre now reads a blurred mask (mb: the mask sampled
+        // SeamBlurBias mips down, high only in the middle of a wide glow area), tops out at SeamWhite (a pale element colour,
+        // never flat white), and the brightness cap is lower.
+        public const double SeamCap = 1.4, SeamKnee = 0.45, SeamEmber = 0.22, SeamWhite = 0.25, SeamBlurBias = 2.5;
+        public static double[] TitanSeam(double r, double g, double b, double m) => TitanSeam(r, g, b, m, m);
+        public static double[] TitanSeam(double r, double g, double b, double m, double mb)
         {
             double peak = Math.Max(Math.Max(r, g), Math.Max(b, 1e-4));
             double[] hue = { r / peak, g / peak, b / peak }, o = new double[3];
-            double toHue = Smooth(0.08, 0.6, m), hot = Smooth(0.82, 1.0, m) * Math.Max(0, Math.Min(1, (peak - 1.0) / 2.0)) * SeamWhite;
+            double toHue = Smooth(0.08, 0.6, m), hot = Smooth(0.9, 1.0, mb) * Math.Max(0, Math.Min(1, (peak - 1.0) / 2.0)) * SeamWhite;
             double bright = SeamCap * peak / (peak + SeamKnee) * Math.Max(0, Math.Min(1, m * 2.5));
             for (int i = 0; i < 3; i++)
             {
@@ -108,7 +114,7 @@ namespace Sigilbound.Core
         }
         // The chest core sprite (SkillFx.CoreGlow): an element-coloured halo whose brightest channel stays at CoreHalo, and a
         // small white centre CoreHot of its size, so the core does not burn the whole chest white.
-        public const double CoreHalo = 0.95, CoreHot = 0.28;
+        public const double CoreHalo = 0.55, CoreHot = 0.22;
 
         // ---------- the storm bolt (review E4; ArenaReactor.Lightning) ----------
         // One thin grey line before: its additive material's tint was never set (the legacy particle shader reads _TintColor,

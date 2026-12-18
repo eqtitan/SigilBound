@@ -124,6 +124,31 @@ namespace Sigilbound.Client
                 else if (ai++ == 1) Vfx.I.Number(NumberAnchor(kv.Key, kv.Value), "642", new Color(0.7f, 0.7f, 0.8f), 1f, "RESIST", new Color(0.78f, 0.82f, 0.95f));
             }
         }
+        // Battle scenes review effects (layout tour fx-*-staged shots): each effect at a fixed moment, through the real code.
+        // A busy moment (E6): crits with WEAK and plain hits on four allies at once, front row and back, so numbers meet bodies.
+        public void StageBusyHits()
+        {
+            if (Vfx.I == null) return;
+            int i = 0;
+            foreach (var kv in _views)
+            {
+                if (!kv.Key.Ally || !kv.Key.Alive || kv.Value == null) continue;
+                if (i % 2 == 0) Vfx.I.Number(NumberAnchor(kv.Key, kv.Value), "CRIT " + Ui.Fmt(1410 + 113 * i), new Color(1f, 0.85f, 0.2f), 1.3f, "WEAK!", new Color(1f, 0.62f, 0.25f));
+                else Vfx.I.Number(NumberAnchor(kv.Key, kv.Value), Ui.Fmt(973 + 41 * i), Color.white);
+                if (++i >= 4) break;
+            }
+        }
+        // A foe caster's ultimate on the team (E2): the area flood and its shockwave, centred as the real one (x 0.3).
+        public bool StageArea(Element el)
+        {
+            var fx = SkillFx.I; if (fx == null) return false;
+            Vector3 sum = Vector3.zero; int n = 0;
+            foreach (var kv in _views) if (kv.Key.Ally && kv.Key.Alive && kv.Value != null) { sum += kv.Value.transform.position; n++; }
+            if (n == 0) return false;
+            var c = sum / n; c.x *= 0.3f;
+            fx.Aoe(c, 1.9f, el); fx.Shockwave(c, el, 2.6f);
+            return true;
+        }
         // A team heal: a heal number at 65% and "Turn Meter +25%" on every living ally (the word merges into one line).
         public void StageHeals()
         {
