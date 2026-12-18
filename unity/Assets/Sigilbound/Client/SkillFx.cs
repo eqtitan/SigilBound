@@ -267,6 +267,14 @@ namespace Sigilbound.Client
         // A dark effect puff that reads as magic, not dirt (review E3, Core BattleFx.Murk*): the element's glow in the middle
         // (additive, MurkCore of the puff's drawn size) over a faint dark puff (MurkDarkAlpha at most), so the dark is only a
         // thin rim round a coloured core. Same systems as before (smoke + over): no extra draws.
+        // Where a crit's starburst goes: beside the body toward the middle of the screen, and a little toward the camera.
+        Vector3 CritStarAt(Vector3 pos)
+        {
+            if (_cam == null) return pos;
+            var cam = _cam.transform; float side = _cam.WorldToViewportPoint(pos).x < 0.5f ? 1f : -1f;
+            var toCam = (cam.position - pos).normalized;
+            return pos + cam.right * side * (float)BattleFx.CritOffset + toCam * 0.4f;
+        }
         // A colour for a flash drawn over a body at gain k: its brightest displayed channel at most BattleFx.AirPeak (round 7).
         static Color OnBody(Color c, float k)
         {
@@ -408,7 +416,7 @@ namespace Sigilbound.Client
             {
                 d.B.SetTexture("_MainTex", tex);
                 d.B.SetVector("_TintColor", Ldr(c, 1, 1f));
-                d.B.SetFloat("_Opacity", op); d.B.SetFloat("_Core", core); d.B.SetFloat("_Fresnel", (float)BattleFx.PillarFresnel);
+                d.B.SetFloat("_Opacity", op); d.B.SetFloat("_Core", core); d.B.SetFloat("_Fresnel", (float)BattleFx.PillarFresnel); d.B.SetFloat("_RimSoft", (float)BattleFx.PillarRimSoft);
                 d.B.SetVector("_VFade", new Vector4(fade.x, fade.y, 0, 0));
                 d.B.SetVector("_Scroll", fade == Vector2.zero ? Vector4.zero : new Vector4(0.05f, -0.35f, 0, 0)); // domes: a still hex shell
             }
@@ -435,7 +443,7 @@ namespace Sigilbound.Client
                 float u = t / life, ease = 1 - Mathf.Pow(1 - u, 2), a = Mathf.Clamp01(u / 0.15f) * Mathf.Clamp01((1 - u) / 0.5f);
                 float r = Mathf.Lerp(r0, r1, ease), h = Mathf.Lerp(h0, h1, ease);
                 d.T.position = Ground(p, 0.01f); d.T.rotation = Quaternion.Euler(0, t * 40, 0); d.T.localScale = new Vector3(r * 2, h, r * 2);
-                PillarLook(d, _wisps, c, k, a, fade, (float)BattleFx.PillarCore);
+                PillarLook(d, _wisps, c, k * (float)BattleFx.WallVeil, a, fade, (float)BattleFx.PillarCore);   // round 9: a soft veil
                 yield return null;
             }
             Release(d);
@@ -703,8 +711,11 @@ namespace Sigilbound.Client
             {
                 GroundFx(_ring, pos, 0.4f, 2.6f, OnBody(P.Core, 0.55f), 0.55f, 0.3f, 0, 0, true);
                 float fl = Mathf.Max(0.25f, Access.FlashScale); // Flash effects: dimmer crit burst and flare
-                GroundFx(_burst, pos, 1, 2.4f, OnBody(P.Core, 0.6f * fl), 0.6f * fl, 0.24f, 0, 0, true);
-                GroundFx(_flare, pos, 2f, 4.2f, OnBody(P.Core, 0.8f * fl), 0.8f * fl, 0.24f, 0, 0, true, true);
+                // Round 9 (04-1: the crit starburst sat on the hero's chest): drawn off the torso, toward the middle of the field
+                // (where the blow came from) and nearer the camera, and smaller (BattleFx.CritOffset, CritScale).
+                var star = CritStarAt(pos); float cs = (float)BattleFx.CritScale;
+                GroundFx(_burst, star, 1 * cs, 2.4f * cs, OnBody(P.Core, 0.6f * fl), 0.6f * fl, 0.24f, 0, 0, true);
+                GroundFx(_flare, star, 2f * cs, 4.2f * cs, OnBody(P.Core, 0.8f * fl), 0.8f * fl, 0.24f, 0, 0, true, true);
                 Embers(pos, N(5), P, 3.5f);   // round 4: grey rock chunks read as dark specks inside the flash
             }
         }

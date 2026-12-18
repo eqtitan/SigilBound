@@ -183,11 +183,16 @@ static class BattleScenesFxTests
         // Round 8: the faulty skills staged in their own scenes and floor-checked; scene shots wait for every model; no contact
         // shadow without a body; the storm flash and the bolt's glow capped over bodies.
         var shotsSrc = C("ShotsMode.cs"); var cv = C("CharacterView.cs");
-        check(shotsSrc.Contains("(\"morag\", 0, \"rake\")") && shotsSrc.Contains("(\"grimsby\", 1, \"crack-the-sigil\")") && shotsSrc.Contains("(\"lumen\", 2, \"dawnbreak\")")
-              && shotsSrc.Contains("yield return SceneFloor($\"fx-skill-{name}-staged\");") && bars.Contains("public bool StageSkill(string heroId, int idx)")
+        check(shotsSrc.Contains("(\"morag\", 0, \"rake\", null)") && shotsSrc.Contains("(\"grimsby\", 1, \"crack-the-sigil\", null)") && shotsSrc.Contains("(\"grimsby\", 1, \"crack-the-sigil-gale\", Element.Gale)") && shotsSrc.Contains("(\"lumen\", 2, \"dawnbreak\", null)")
+              && shotsSrc.Contains("yield return SceneFloor($\"fx-skill-{name}-staged\");") && bars.Contains("public bool StageSkill(string heroId, int idx, Element? el = null)")
               && shotsSrc.Contains("Battle.ModelsPending()") && cv.Contains("_shadow.gameObject.SetActive(!AwaitingModel)") && cv.Contains("AwaitingModel = false; ShadowFollowsBody();")
               && fx.Contains("OnBody(c, 1.3f * fl)") && fx.Contains("OnBody(P.Core, 1.0f), 1.0f, 0.2f"),
             "E2/E4 round 8: staged Rake, Crack the Sigil and Dawnbreak in their scenes with the floor check; models loaded before scene shots; no shadow without a body; storm flash capped");
+        // Round 9: walls are soft veils (silhouette falloff, eased fade, lower strength); the crit starburst sits off the torso.
+        var pillar = C(Path.Combine("Shaders", "SigilFxPillar.shader"));
+        check(pillar.Contains("edge *= smoothstep(0.0, max(_RimSoft, 1e-3), facing);") && pillar.Contains("else vert *= vert;") && fx.Contains("_RimSoft\", (float)BattleFx.PillarRimSoft")
+              && BattleFx.WallVeil <= 0.6 && BattleFx.PillarRimSoft >= 0.2 && fx.Contains("k * (float)BattleFx.WallVeil") && fx.Contains("var star = CritStarAt(pos);") && BattleFx.CritOffset >= 0.5 && BattleFx.CritScale <= 0.75,
+            "E2/E3 round 9: walls fade at their sides and top (no glass box) at a lower strength; the crit starburst is beside the body, smaller");
         check(BattleFx.DomeOpacity <= 0.5 && BattleFx.DomeCore <= 0.05 && fx.Contains("BattleFx.DomeOpacity") && !fx.Contains("Debris(pos, N(5), 2.4f"),
             "Shield dome and crit flash: a low fresnel rim, no dot over the hero, no dark rock chunks in the flash");
         check(BattleFx.BoltForks >= 3 && fx.Contains("BattleFx.FlashNear") && arena.Contains("RockMat()") && BattleFx.RockLift > 1 && BattleFx.RockGlow > 0,

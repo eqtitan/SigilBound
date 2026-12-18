@@ -2125,9 +2125,9 @@ namespace Sigilbound.Client
                 LogBudget(tag);
                 yield return SceneFloor(tag);
                 // Round 8: the skills that showed a fault in these scenes, staged on the team (a random battle casts others).
-                foreach (var (hero, skillNo, name) in StagedSkills(tag))
+                foreach (var (hero, skillNo, name, skillEl) in StagedSkills(tag))
                 {
-                    if (!Battle.InProgress || !Battle.StageSkill(hero, skillNo)) { ShotLog($"SBFX fx-skill-{name}-staged skipped (no battle, SkillFx or hero)"); continue; }
+                    if (!Battle.InProgress || !Battle.StageSkill(hero, skillNo, skillEl)) { ShotLog($"SBFX fx-skill-{name}-staged skipped (no battle, SkillFx or hero)"); continue; }
                     yield return new WaitForSecondsRealtime(0.3f);
                     float keepScale = Time.timeScale; Time.timeScale = 0;
                     yield return ShotNow($"fx-skill-{name}-staged"); LogBudget($"fx-skill-{name}-staged");
@@ -2310,13 +2310,14 @@ namespace Sigilbound.Client
         // Round 7: every campaign scene shot checks the floor round each unit's feet with and without the ground effects (the
         // same frozen frame, ground decals and tubes hidden for one capture): where an effect changed the floor, it must keep
         // FloorKeep of the floor's relative contrast (BattleFx.FloorKept) and clip at most FloorClip (SBFX floor <tag> ... SOLID fails the smoke tour).
-        // Scene tag -> the skills staged there (round 8): 12-3's green ground hit (Rake, the Tide splash) and Crack the Sigil,
-        // 06-1's Dawnbreak (its dust puffs over the team).
-        static (string hero, int idx, string name)[] StagedSkills(string tag) => tag switch
+        // Scene tag -> the skills staged there (round 8): 12-3's Rake (the Tide splash) and Crack the Sigil, 06-1's Dawnbreak
+        // (its dust puffs over the team). Round 9: main's green plate on 12-3 was Crack the Sigil cast in the Black Fens' chapter
+        // element (Gale: a foe takes it half the time), so it is staged in Gale too.
+        static (string hero, int idx, string name, Element? el)[] StagedSkills(string tag) => tag switch
         {
-            "scene-12-3" => new[] { ("morag", 0, "rake"), ("grimsby", 1, "crack-the-sigil") },
-            "scene-06-1" => new[] { ("lumen", 2, "dawnbreak") },
-            _ => System.Array.Empty<(string, int, string)>(),
+            "scene-12-3" => new (string, int, string, Element?)[] { ("morag", 0, "rake", null), ("grimsby", 1, "crack-the-sigil", null), ("grimsby", 1, "crack-the-sigil-gale", Element.Gale) },
+            "scene-06-1" => new (string, int, string, Element?)[] { ("lumen", 2, "dawnbreak", null) },
+            _ => System.Array.Empty<(string, int, string, Element?)>(),
         };
         IEnumerator SceneFloor(string tag)
         {

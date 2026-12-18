@@ -19,6 +19,10 @@ namespace Sigilbound.Core
         public static double LifeOnTarget(double asked) => Math.Min(asked, MaxLifeOnTarget);
         // Its top fades over this fraction of its height (uv), its foot feathers over FadeBottom.
         public const double FadeTop = 0.6, FadeBottom = 0.12;
+        // Effects round 9 (walls read as glass boxes round the heroes, 15-6H, 03-3, 08-3): the silhouette fades out where the
+        // surface turns edge-on (facing under PillarRimSoft), the vertical fade is eased, and a wall is drawn at WallVeil of
+        // its asked strength.
+        public const double PillarRimSoft = 0.3, WallVeil = 0.6;
 
         // ---------- cast circles ----------
         // A caster's circle matches its element floor disc (CharacterView.Aura: 1.1 m x its scale x its line-up
@@ -172,6 +176,8 @@ namespace Sigilbound.Core
         public const double DomeOpacity = 0.3, DomeCore = 0.03;
         // Round 7: the most a flash in front of a body (hit glow, rings, crit burst and flare, shield ring) adds, displayed.
         public const double AirPeak = 0.6;
+        // Round 9: a crit's starburst sits CritOffset m beside the body (toward the field's middle), at CritScale of its old size.
+        public const double CritOffset = 0.7, CritScale = 0.7;
         // Falling arena rocks (round 4: black blobs in the Titan sky): base colour x RockLift and an ember glow of RockGlow.
         public const double RockLift = 1.5, RockGlow = 0.35;
 
