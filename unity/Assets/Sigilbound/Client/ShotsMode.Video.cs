@@ -32,7 +32,7 @@ namespace Sigilbound.Client
     public sealed partial class App
     {
         static bool VideoArg() => Environment.GetCommandLineArgs().Any(a => a == "-sbShotsVideo");
-        public const int VideoSeconds = 5, VideoHeroMax = 8, VideoSeed = 20261218;
+        public const int VideoSeconds = 5, VideoHeroMax = 7, VideoSeed = 20261218;
         public const float VideoLead = 4f;
         // The hero clips' lead: the battle loop waits 0.5 s before its first actor, so 0.3 s shows the idle, then the
         // staged foe's wind-up, its hit on the hero, the hero's strike and (time allowing) its ult inside the 5 s.
@@ -116,8 +116,9 @@ namespace Sigilbound.Client
         {
             float t0 = Time.realtimeSinceStartup;
             var known = VideoArgList("-sbClipHeroes=").Where(id => id != "titan" && GameData.Hero(id) != null).ToList();
-            // Capped so the videos stay under about 10 minutes of the proof: proof run 50370600082 measured about 50 s a hero
-            // (both clips and their encode) after a 21 s player start, so 8 heroes are about 7 minutes; the rest are logged.
+            // Capped so the videos stay under about 10 minutes of the proof: proof run 50386323860 (leofric, ilsabet; staged fight,
+            // day turntable, sound) measured about 68 s a hero with its encode after an 18 s player start, so 7 heroes are about
+            // 8 minutes; the rest are logged.
             var heroes = known.Take(VideoHeroMax).ToList();
             if (known.Count > heroes.Count) ShotLog($"SBVIDEO skipped (over the {VideoHeroMax}-hero video cap): {string.Join(",", known.Skip(VideoHeroMax))}");
             var captures = ParseCaptures(Environment.GetCommandLineArgs().FirstOrDefault(a => a.StartsWith("-sbCapture=", StringComparison.Ordinal))?.Substring(11));

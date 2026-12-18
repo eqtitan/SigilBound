@@ -87,10 +87,9 @@ smoke tour, and puts its files in the same `sigilbound-unity-smoke` artifact:
   One 5 s MP4 and one GIF: the two clips side by side labelled main and branch, the hero's card
   (`unity/Assets/Resources/Portraits/portrait_<hero>.jpg`, or `--card`) in the corner, a strip with both commits and the
   time code, and the branch's sound (`--audio main|both|none`; both = main left, branch right). `--help` lists the options. Compare only videos from this step on both runs (L351).
-- **Time:** measured on proof run 50370600082 (leofric): capture 66 s and encode 11 s for one hero, so about 50 s a hero
-  after a 21 s player start. The cap is 8 heroes (`VideoHeroMax`), about 7 minutes, under the 10-minute budget (L405).
-  Phase 2 starts the battle clip 0.3 s in instead of 4 s (about 110 fewer frames, roughly 10 s a hero), so about 40 s a
-  hero: 8 heroes about 6 to 7 minutes with the encode (an estimate until a run prints it; L406).
+- **Time:** measured on proof run 50386323860 (leofric and ilsabet, with the staged fight, the day turntable and sound):
+  capture 131 s and encode 24 s for two heroes, about 68 s a hero after an 18 s player start. The cap is 7 heroes
+  (`VideoHeroMax`), about 8 minutes, under the 10-minute budget (L405, L406).
 
 ## The agent's steps
 1. **Offline first, on the commit you will push.** For hero work:
