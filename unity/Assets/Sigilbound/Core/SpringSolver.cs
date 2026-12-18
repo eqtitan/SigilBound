@@ -468,7 +468,7 @@ namespace Sigilbound.Core
                 {
                     var ad = _arot[i].Rotate(_axis[i]); var hz = new SVec(ad.X, 0, ad.Z); float hl = hz.Length;
                     if (_under && Rig.UnderAlong > 0f && _havePelvis && hl > 1e-4f * L)
-                    {   // SpringRig.UnderAlong (L372): towards the pelvis, not the animated heading
+                    {   // SpringRig.UnderAlong (L373): towards the pelvis, not the animated heading
                         var a0 = anchorPos[_anchor[_root[i]]]; var bv = new SVec(_pelvis.X - a0.X, 0, _pelvis.Z - a0.Z); float bl = bv.Length;
                         if (bl > 1e-4f) { float k = Math.Min(1f, Rig.UnderAlong); hz = hz * ((1f - k) / hl) + bv * (k / bl); hl = hz.Length; }
                     }
