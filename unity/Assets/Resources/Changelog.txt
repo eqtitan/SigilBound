@@ -5,6 +5,9 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-18 | Four heroes rebuilt
+new: Ansel, Dorian, Ysolde and Ambrose are rebuilt to match their portrait cards, each with their own chain gear: Ansel's censer, Dorian's anchor, Ysolde's chain whip and Ambrose's hook and keys.
+change: Ansel now fights as a support with his censer instead of swinging it like a sword.
 ## 2026-12-18 | Brighter night battles
 fix: Night battles light the floor under the fight with soft moonlight, so your heroes stand out.
 fix: Lair reveals at night are brighter, so you can see the lair.

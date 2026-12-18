@@ -392,7 +392,9 @@ static class SpringTests
         // 6i. the settings above are opt-in: no kind default has them, and only the heroes listed here do (a branch that gives them to
         //     a hero adds the entry, with its own proof). Every other chain moves bit for bit as before them (PR notes, 2026-12-11).
         {
-            var optIn = new HashSet<string> { };
+            // ysolde:chain (regen-a 2026-12-18, chain heroes): FloorGrip/GravityLie let her whip chain lie on the floor in Death01
+            // instead of standing off the lying hand (gear_sim Death01, scratch notes ch/ysolde/work/NOTES.md)
+            var optIn = new HashSet<string> { "ysolde:chain" };
             bool Uses(SpringRig r) => r.GravityLie != 0f || r.SpinCarry != 0f || r.FloorGrip != 0f || r.HoldThighR != 0f || r.HoldCalfR != 0f;
             var kinds = Enum.GetValues(typeof(ChainKind)).Cast<ChainKind>().Where(k => Uses(ChainKinds.Defaults(k))).Select(k => k.ToString()).ToList();
             var wrong = SpringRigs.ById.Where(kv => Uses(kv.Value) != optIn.Contains(kv.Key)).Select(kv => kv.Key).ToList();

@@ -153,7 +153,7 @@
  },
  "dorian": {
   "chains": [
-   "cape"
+   "chain"
   ],
   "batch": 2,
   "verdict": "SHIP",
@@ -408,5 +408,22 @@
   "batch": "gear-2",
   "verdict": "not shipped (gear batch 2 trial)",
   "why": "a Banner chain hung from the top of her back banner barely shows at battle distance, and the box also took pole pieces; needs the cloth split from the pole and a chain from the pole edge"
+ },
+ "ansel": {
+  "chains": [],
+  "verdict": "SHIP robe rigid on the pelvis grade (regen-a 2026-12-18 sweep)",
+  "note": "censer chain from accessory_attach (SpringRigs ansel:chain)"
+ },
+ "ambrose": {
+  "chains": [],
+  "verdict": "no coat chains (classified 2026-12-18): fused greatcoat over the legs",
+  "note": "v2 remodel: graded pelvis blend on the greatcoat (L243); spring chains only on the keys and hook (accessory_attach)"
+ },
+ "ysolde": {
+  "chains": [
+   "chain"
+  ],
+  "verdict": "SHIP whip chain on one Chain-kind chain sb_64 from the right handle (regen-a 2026-12-18)",
+  "note": "v2 remodel: two rigid handles (hand_r, hand_l), 33 procedural links; one anchor (no two-ended chain). Skirt classified but not chained (short panels on the pelvis). Whip moves keyed by gear-physics"
  }
 }

@@ -145,6 +145,16 @@ terms as above; his face was given a detail pass from one Gemini edit of a close
 built in code (`unity/Tools~/models/make_cape_sheet.mjs`) from a swatch made in code. Build:
 `unity/Tools~/blenderforge/build_stormbearer.sh`; prompts, cut-outs and raw meshes are in `unity/Tools~/artgen/sources/stormbearer/`.
 
+## Chain heroes: Ansel, Dorian, Ysolde and Ambrose (rebuilt from their portrait cards, 2026-12-18)
+
+Each was rebuilt from owner-picked concepts made with Google's Gemini image model through fal.ai's hosted
+`fal-ai/nano-banana` endpoint (project-written prompts, the portrait card as the reference): a base body without props and
+each part as its own image (Ansel's censer, Dorian's anchor, Ysolde's whip handle, Ambrose's key ring and hook). The bodies
+were turned into high-detail meshes with fal.ai `fal-ai/trellis-2` (TRELLIS-2 by Microsoft, MIT licence) and the parts
+with fal.ai `fal-ai/trellis` (MIT model), same terms as above. Remeshing, rigging, the chain links (procedural), repaints
+and the normal and AO maps baked from the high-detail meshes were made in-project with the blenderforge tools. Prompts,
+images and notes are in `unity/Tools~/artgen/sources/<id>/v2/`. The models are the project's own art.
+
 ## Ashmira Emberseed (original hero, 2026-12-02)
 
 Ashmira was designed from owner-supplied mood references, used as plain-word design notes only: no reference image went
