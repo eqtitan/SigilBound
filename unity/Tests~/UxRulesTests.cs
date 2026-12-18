@@ -605,6 +605,56 @@ static class UxRulesTests
             }
         }
 
+        // ---------- L368/L373 calendar: the Login Calendar's milestone panel at every display shape ----------
+        // Every shape x every milestone hero (as the next one, with the one after it) x the longest "when" texts: the required rows
+        // (head, name, rarity line, "Then ...") are all planned (none dropped), each row fits the text column at the floor size
+        // (ApproxWidth + 15%, bold 10% wider), a tall panel keeps a portrait of at least PortraitMin and the "not a streak" rule,
+        // and on phones in landscape the Ultimate shows. The panel geometry mirrors CalendarScreens.CalendarPanel: Skin.FrameReach("card").Out off each side,
+        // then Ui.CardContent (UiLayout.FrameContent with skin "card" 76).
+        {
+            double FW(string t, int px, bool bold) => Accessibility.ApproxWidth(t, TextFit.Floor(px), false) * 1.15 * (bold ? 1.1 : 1);
+            var card = new UiLayout.Border9(76, 76, 76, 76);
+            var errs = new List<string>(); var seen = new List<string>();
+            foreach (var s in DisplayShapes.Matrix)
+            {
+                var area = new Box(0, 0, s.Landscape ? s.UnitsW : DisplayShapes.ColumnW, s.UnitsH - 44 - 64);
+                var P = CalendarLayout.Calendar(area, s.Landscape, 48).Panel;
+                float k = UiLayout.FrameScale(P.W, P.H, card, 0.5f), reach = 76 * k * 0.55f + 1;
+                var inner = UiLayout.FrameContent(new Box(P.X + reach, P.Y, Math.Max(0, P.W - 2 * reach), P.H), card);
+                bool phoneLand = s.Mobile && s.Landscape && s.Name.StartsWith("phone");
+                for (int i = 0; i < Calendar.Milestones.Length; i++)
+                    foreach (var when in new[] { "Today", "Tomorrow", "In 23 days", "In 113 days" })
+                    {
+                        var ms = Calendar.Milestones[i]; var h = GameData.Hero(ms.Hero);
+                        var next = i + 1 < Calendar.Milestones.Length ? Calendar.Milestones[i + 1] : null;
+                        var c = new CalendarLayout.PanelContent
+                        {
+                            Day = ms.Day, When = when, Name = h.Name, ShortName = h.ShortName, Rarity = new[] { h.Rarity.ToString(), h.Element.ToString(), GameData.RoleName(h.Role) },
+                            Ultimate = h.Skills.LastOrDefault(x => x.Cooldown > 0)?.Name, AfterName = next != null ? GameData.Hero(next.Hero).ShortName : null, AfterDay = next?.Day ?? 0,
+                        };
+                        var plan = CalendarLayout.Panel(inner.W, inner.H, c, FW);
+                        var kinds = plan.Rows.Select(r => r.Kind).ToList();
+                        string at = $"{s.Name} {h.Id} \"{when}\" (text {plan.TextW:0}x{inner.H:0})";
+                        if (plan.Dropped > 0) errs.Add($"{at}: {plan.Dropped} row(s) dropped");
+                        foreach (var need in new[] { CalendarLayout.PanelLine.Head, CalendarLayout.PanelLine.Name, CalendarLayout.PanelLine.Rarity })
+                            if (!kinds.Contains(need)) errs.Add($"{at}: no {need} row");
+                        if (plan.Tall && next != null && !kinds.Contains(CalendarLayout.PanelLine.Then)) errs.Add($"{at}: no Then row");
+                        foreach (var r in plan.Rows) if (FW(r.Text, r.Size, r.Bold) > plan.TextW + 0.5) errs.Add($"{at}: \"{r.Text}\" cut ({FW(r.Text, r.Size, r.Bold):0} > {plan.TextW:0})");
+                        if (plan.Tall && plan.Portrait < CalendarLayout.PortraitMin - 0.01f) errs.Add($"{at}: portrait {plan.Portrait:0} under {CalendarLayout.PortraitMin}");
+                        if (phoneLand && !kinds.Contains(CalendarLayout.PanelLine.Ultimate)) errs.Add($"{at}: no Ultimate on a phone in landscape");
+                        if (plan.Tall && !kinds.Contains(CalendarLayout.PanelLine.Rule)) errs.Add($"{at}: no \"not a streak\" rule on a side panel");
+                        if (h.Id == "lucan" && when == "In 23 days") seen.Add($"{s.Name}: {plan.Rows.Count} rows, portrait {plan.Portrait:0}, text {plan.TextW:0}, rule={kinds.Contains(CalendarLayout.PanelLine.Rule)} ult={kinds.Contains(CalendarLayout.PanelLine.Ultimate)}");
+                    }
+            }
+            if (Environment.GetEnvironmentVariable("SB_CALPANEL_DUMP") == "1") foreach (var l in seen) Console.WriteLine("  calpanel " + l);
+            check(errs.Count == 0, $"L368/L373 calendar: at all {DisplayShapes.Matrix.Length} shapes the milestone panel plans every required line whole (head, name, rarity, Then), drops none, keeps a {CalendarLayout.PortraitMin}-unit portrait, shows the rule on every side panel and the Ultimate on phones in landscape ({errs.Count} faults){(errs.Count > 0 ? "; first: " + errs[0] : "")}");
+            var cal = Src("CalendarScreens.cs"); var shotsSrc = Src("ShotsMode.cs");
+            var wf = File.ReadAllText(Path.Combine(root, "..", ".github", "workflows", "sigilbound-unity.yml"));
+            check(cal.Contains("CalendarLayout.Panel(inner.width, inner.height, content, (t, px, bold) => Ui.FloorWidth(") && cal.Contains("CalPanelDropped = plan.Dropped")
+                  && shotsSrc.Contains("SBCALPANEL matrix-calendar lines={CalPanelLines} dropped={CalPanelDropped}") && wf.Contains("grep -q '^SBCALPANEL .*BROKEN'"),
+                "L373 calendar: the panel draws CalendarLayout.Panel's rows measured at the floor size, and the matrix tour logs SBCALPANEL and fails on a dropped line");
+        }
+
         // ---------- rule 13: safe area ----------
         var banner = Method(upd, "void DrawBanner()");
         check(banner.Contains("Ui.Begin(true);") && banner.Contains("Ui.SafeContent(16)") && banner.Contains("Ui.Button(btn,") && banner.Contains("Ui.Tap") && !banner.Contains("Screen.dpi"),
