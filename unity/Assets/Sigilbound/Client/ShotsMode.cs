@@ -529,6 +529,19 @@ namespace Sigilbound.Client
                     yield return null; yield return null;
                     ShotLog($"SBLOOK {where}-{n} mood={Arena.Light?.Mood} sun={(Arena.Sun != null ? Arena.Sun.intensity : 0):0.00} amb={RenderSettings.ambientLight.grayscale:0.000}");
                     yield return Shot($"look-{where}-{n}");
+                    if (n == 0)
+                    {   // the same paused frame without the battle light's edge light, then without its midtone lift
+                        // (Core/BattleLight): which term washes a dark cape out at battle size (L373). Restored after.
+                        float edge = Shader.GetGlobalFloat("_SigilEdge"), lift = Shader.GetGlobalFloat("_SigilLift");
+                        foreach (var (tag, e, l) in new[] { ("noedge", 0f, lift), ("nolift", edge, 0f) })
+                        {
+                            Shader.SetGlobalFloat("_SigilEdge", e); Shader.SetGlobalFloat("_SigilLift", l);
+                            yield return null; yield return null;
+                            ShotLog($"SBLOOK {where}-{n}-{tag} edge={e:0.00} lift={l:0.00}");
+                            yield return Shot($"look-{where}-{n}-{tag}");
+                        }
+                        Shader.SetGlobalFloat("_SigilEdge", edge); Shader.SetGlobalFloat("_SigilLift", lift);
+                    }
                     Time.timeScale = ts;
                 }
                 Battle.End(ScreenId.Home);
@@ -1248,6 +1261,8 @@ namespace Sigilbound.Client
             Time.timeScale = 1f;
             Time.maximumDeltaTime = SpringSolver.Step * SpringSolver.MaxSteps;
             float tourStart = Time.realtimeSinceStartup;
+            // the battle light's terms as the close-ups see them (L373: the close-ups matched the card, battle size did not)
+            ShotLog($"SBCAPELIGHT edge={Shader.GetGlobalFloat("_SigilEdge"):0.00} lift={Shader.GetGlobalFloat("_SigilLift"):0.00} sun={(Arena.Sun != null ? Arena.Sun.intensity : 0):0.00} amb={RenderSettings.ambientLight.grayscale:0.000}");
             yield return new WaitForSecondsRealtime(1f);
             // Gear pass (docs/sigilbound/art/GEAR_PHYSICS.md 7): the heroes a build was asked to clip-check (-sbClipHeroes) that
             // carry spring chains get the same live frames, named gear-<hero>-<state> with SBGEAR lines (information: the
