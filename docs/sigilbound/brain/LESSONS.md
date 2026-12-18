@@ -3913,3 +3913,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: anything lying on a surface that must read as that surface takes that surface's material and texture, not a palette from another system. When a seam check fails on hue alone, look for a layer with its own colour path (ramp, tint, vertex colour) inside the measured band.
 - Related: L382, L381, L380
 - Evidence: proofs 50281614290 (SBFLOOR 08-6, 09-6, 12-6, 15-6H); unity/Assets/Sigilbound/Client/Scenery.cs FieldWithFloor, FieldUv, ClutterMesh; SceneryPaint.Ramp
+
+## L384 - An A/B taken one frame apart measures the battle's motion, not the change
+- Status: open
+- Systems: scenes, arena, ci
+- Symptom: proof 50304485839 (fda417cd) failed SBFLOOR on six night stops (07-6, 08-6, 09-6, 12-6, 14-6, 15-6), and the failing set moved between runs (09-6 new, 15-6H gone). Hue gaps of 6.5-9 points sat at luma about 20, where hue is mostly noise, and 14-6 failed on luma (-7.5%). The fix in L383 could not be judged by a check that noisy.
+- Cause: the baseline (floor hidden) was a screen capture one frame after the shot. The battle ran in between: bodies, particles, fire flicker and moving lights changed the edge's pixels as much as the floor did, most at night where the values are low.
+- Fix: ShotsMode.FloorSeam renders the battle camera three times into a texture in the same frame (no Update between, timeScale 0 during): A floor on, A again, B with the field's floor and clutter submeshes and the forge rubble off. Only the floor differs between A and B. The A/A gap is logged as noise; a stop whose noise reaches half a threshold is UNRELIABLE, listed by tools/unity-smoke-check.sh, never passed or failed. The 6% and 3 points are unchanged.
+- Prevention: an A/B proof check switches only the change and captures both sides of the same frame (render to texture), with an A/A control logged next to it. Never compare captures taken frames apart in a running scene.
+- Related: L382, L383, L005
+- Evidence: proofs 50281614290, 50304485839 (moving failing sets); unity/Assets/Sigilbound/Client/ShotsMode.cs FloorSeam, CameraPicture; tools/unity-smoke-check.sh
