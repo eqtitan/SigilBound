@@ -53,15 +53,15 @@ namespace Sigilbound.Core
         // rank on screen at 21:9 (proof run 50239375737). A 4:3 tablet is bound by its HEIGHT, so it gets less depth.
         // Every unit still stands PortraitMinHalf from the lane's middle (a boss steps forward from the front rank).
         public const double PortraitSpacing = 1.1, PortraitMinHalf = 1.1;
-        // The ranks' depth and the extra lane width in portrait: 4:3 (aspect 0.75 and wider) 2.4 m and +0.5 m, 16:9 and taller
-        // (0.5625 and narrower) 3.0 m and +2 m, linear between (PortraitT). C1 round 3: the 4:3 lane is narrower (+0.5, was +1)
-        // and its camera a little steeper through a longer lens (CameraFor), which won back most of the size the taller
-        // bottom band (the skill description box) cost, with the bars and the two teams still clear.
+        // The ranks' depth and the extra lane width in portrait: 4:3 (aspect 0.75 and wider) 2.2 m and +0.5 m, 16:9 and taller
+        // (0.5625 and narrower) 3.0 m and +2 m, linear between (PortraitT). C1 rounds 3-4: the 4:3 lane is narrower (+0.5,
+        // was +1), its ranks shallower (2.2, was 2.4) and its camera a little steeper through a longer lens (CameraFor), which
+        // with the compact skill panel keeps its heroes over main's size, the bars and the two teams still clear.
         public static double PortraitT(double aspect) => Math.Max(0, Math.Min(1, (0.75 - aspect) / (0.75 - 0.5625)));
         public static (double stagger, double laneExtra) PortraitRanks(double aspect)
         {
             double t = PortraitT(aspect);
-            return (2.4 + 0.6 * t, 0.5 + 1.5 * t);
+            return (2.2 + 0.8 * t, 0.5 + 1.5 * t);
         }
         // bool portrait: the 16:9 portrait ranks (tests); the battle passes the real aspect to SlotsAt.
         public static (V3 pos, double yaw)[] Slots(IList<LineUnit> units, bool ally, V3 centre, bool portrait) => SlotsAt(units, ally, centre, portrait ? 9 / 16.0 : 16 / 9.0);
@@ -213,10 +213,21 @@ namespace Sigilbound.Core
         // front row's legs on 4:3 tablets (footRoom 47) and 16:9 phones (40). The rows sit at the bottom of the room.
         public const double PortraitTopUnits = 100, PortraitSkillUnits = 8 + 56 + 8, PortraitDescUnits = 46, PortraitHemMargin = 8;
         public const double PortraitBottomUnits = PortraitSkillUnits + PortraitDescUnits + PortraitHemMargin;
+        // A 4:3 tablet held upright (C1 round 4: the stacked panel cost its heroes 10.6% -> 9.9%, under main): the compact
+        // panel, the description box BESIDE the round buttons as in landscape (buttons unchanged: 56 units, 10 apart), so the
+        // band is 8 under plus the box (PortraitCompactDescUnits: three 12-pt lines in the narrower box, 30 + 3 x 14 + 2;
+        // never under the 56-unit buttons). Only the short portrait screen: taller phones have the height for the stacked panel.
+        public const double PortraitCompactDescUnits = 74;
+        public static bool CompactSkillPanel(double aspect) => aspect < 1 && aspect > 0.7;
+        // The skill panel's top over the safe bottom (nominal), and the band the portrait frame keeps clear (plus the margin).
+        public static double PanelUnits(double aspect) => CompactSkillPanel(aspect) ? 8 + Math.Max(56, PortraitCompactDescUnits) : PortraitSkillUnits + PortraitDescUnits;
+        public static double BottomFor(double aspect) => PanelUnits(aspect) + PortraitHemMargin;
         // The fit box's bottom and top (NDC, y up) for a portrait screen of this aspect; safeTop / safeBottom: the device's
-        // safe-area insets in layout units (a notch, the gesture bar); bottomUnits: the band kept clear over the safe bottom.
-        public static (double y0, double y1) PortraitBand(double aspect, double safeTop = 0, double safeBottom = 0, double bottomUnits = PortraitBottomUnits)
+        // safe-area insets in layout units (a notch, the gesture bar); bottomUnits: the band kept clear over the safe bottom
+        // (BottomFor(aspect) when not given).
+        public static (double y0, double y1) PortraitBand(double aspect, double safeTop = 0, double safeBottom = 0, double bottomUnits = -1)
         {
+            if (bottomUnits < 0) bottomUnits = BottomFor(aspect);
             double h = DisplayShapes.ColumnW / Math.Max(0.2, aspect);   // the screen's height in layout units (DisplayShapes.ScaleOf)
             return (-1 + 2 * (bottomUnits + safeBottom) / h, 1 - 2 * (PortraitTopUnits + safeTop) / h);
         }
@@ -225,7 +236,7 @@ namespace Sigilbound.Core
         // rule (passing or failing by the idle pose). Boss fights look from a little lower (28) through a longer lens (24):
         // the far row loses less to perspective, about +8% for the smallest foe; ordinary fights keep the approved 31 / 30.
         public const double BossPitch = 28, BossFov = 24;
-        public static (double yaw, double pitch, double fov, double y0, double y1) CameraFor(double aspect, bool boss = false, double safeTop = 0, double safeBottom = 0, double bottomUnits = PortraitBottomUnits)
+        public static (double yaw, double pitch, double fov, double y0, double y1) CameraFor(double aspect, bool boss = false, double safeTop = 0, double safeBottom = 0, double bottomUnits = -1)
         {
             if (aspect < 1)
             {
@@ -238,8 +249,8 @@ namespace Sigilbound.Core
         // The battle camera for these allies and every wave of foes (each wave stands where the first did). A fight with a
         // boss in any wave keeps the boss framing for all its waves (no camera jump between waves). safeTop / safeBottom: the
         // portrait safe-area insets in layout units; bottomUnits: the portrait band kept clear over the safe bottom (the skill
-        // panel and the hem margin, PortraitBottomUnits by default).
-        public static CamView View(IList<LineUnit> allies, IList<IList<LineUnit>> waves, double aspect, double safeTop = 0, double safeBottom = 0, double bottomUnits = PortraitBottomUnits)
+        // panel and the hem margin, BottomFor(aspect) by default).
+        public static CamView View(IList<LineUnit> allies, IList<IList<LineUnit>> waves, double aspect, double safeTop = 0, double safeBottom = 0, double bottomUnits = -1)
         {
             bool boss = false;
             foreach (var w in waves) foreach (var u in w) boss |= u.Boss;

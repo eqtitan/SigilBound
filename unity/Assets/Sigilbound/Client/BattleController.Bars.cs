@@ -58,7 +58,7 @@ namespace Sigilbound.Client
                     bool port = aspect < 1 && !Ui.Landscape;
                     // The bottom band: the tallest skill panel this team's skills draw (PortraitSkillBand; nominal until the HUD has
                     // measured it), the hem margin, and any lift the real hems asked for (Measure).
-                    _viewBand = _skillBand > 0 ? _skillBand : (float)(BattleLine.PortraitSkillUnits + BattleLine.PortraitDescUnits);
+                    _viewBand = _skillBand > 0 ? _skillBand : (float)BattleLine.PanelUnits(aspect);
                     _lineView = BattleLine.View(LineOf(_b.Allies), waves, aspect, port ? Ui.Safe.y : 0, port ? Mathf.Max(0, Ui.H - Ui.Safe.yMax) : 0,
                                                 _viewBand + BattleLine.PortraitHemMargin + _lift);
                 }
@@ -73,14 +73,25 @@ namespace Sigilbound.Client
         // in OnGUI; the camera is worked out again when it differs from the band the view used.
         float _skillBand, _viewBand, _lift;   // units over the safe bottom; _lift: added when a real hem still reached the panel
         public const float MaxLift = 60f;
-        void PortraitSkillBand(float dw)
+        // beside: the compact panel (a 4:3 tablet upright), the box beside the buttons, so the band is the taller of the two.
+        void PortraitSkillBand(float left, float right, bool beside)
         {
             if (_skillBand > 0 || _b == null) return;
-            float d = Mathf.Max(56, Ui.Tap), dh = 44;
+            float d = Mathf.Max(56, Ui.Tap), g = 10, band = 0;
             var style = Ui.Label(12, null, FontStyle.Normal, TextAnchor.UpperLeft, true);
             foreach (var u in _b.Allies)
-                if (!u.Titan) foreach (var sk in u.Template.Skills) { _gc.text = SkillText.Describe(sk, _b.PaceNow); dh = Mathf.Max(dh, style.CalcHeight(_gc, dw - 20) + 30); }
-            _skillBand = 8 + d + 8 + dh;
+            {
+                if (u.Titan) continue;
+                var sks = u.Template.Skills;
+                float x0 = right - sks.Length * (d + g) + g, dw = beside ? Mathf.Min(360, x0 - left - 10) : right - left;
+                foreach (var sk in sks)
+                {
+                    _gc.text = SkillText.Describe(sk, _b.PaceNow);
+                    float dh = Mathf.Max(beside ? d : 44, style.CalcHeight(_gc, dw - 20) + 30);
+                    band = Mathf.Max(band, beside ? 8 + dh : 8 + d + 8 + dh);
+                }
+            }
+            _skillBand = band;
             if (Mathf.Abs(_skillBand - _viewBand) > 0.5f) { _lineView = default; App.Arena.Reframe(); }
         }
 

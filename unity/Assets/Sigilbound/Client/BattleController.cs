@@ -1400,8 +1400,10 @@ namespace Sigilbound.Client
             }
 
             // The manual turn's skill panel: the round buttons bottom right, what the selected one does beside them (portrait:
-            // over them). Laid out here, drawn after the bars; portrait frames its rows above the tallest box (PortraitSkillBand).
-            if (portrait && !IsTitan) PortraitSkillBand(right - left);
+            // over them; a 4:3 tablet upright beside them, the compact panel, BattleLine.CompactSkillPanel). Laid out here, drawn
+            // after the bars; portrait frames its rows above the tallest box (PortraitSkillBand).
+            bool beside = !portrait || BattleLine.CompactSkillPanel(Ui.W / Ui.H);
+            if (portrait && !IsTitan) PortraitSkillBand(left, right, beside);
             float d = Mathf.Max(56, Ui.Tap), g = 10, bottom = safe.yMax - 8, x0 = 0, dw = 0; Rect desc = default; string what = null;
             var sks = manual ? _actor.Template.Skills : null;
             if (manual)
@@ -1409,10 +1411,10 @@ namespace Sigilbound.Client
                 x0 = right - sks.Length * (d + g) + g;
                 HudSkills = new Rect(x0, bottom - d, right - x0, d);
                 what = SkillText.Describe(sks[_sel], _b.PaceNow);
-                dw = portrait ? right - left : Mathf.Min(360, x0 - left - 10);
+                dw = beside ? Mathf.Min(360, x0 - left - 10) : right - left;
                 _gc.text = what;
-                float dh = Mathf.Max(portrait ? 44 : d, Ui.Label(12, null, FontStyle.Normal, TextAnchor.UpperLeft, true).CalcHeight(_gc, dw - 20) + 30);
-                desc = portrait ? new Rect(left, bottom - d - 8 - dh, dw, dh) : new Rect(Mathf.Max(left, x0 - dw - 10), bottom - dh, dw, dh);
+                float dh = Mathf.Max(beside ? d : 44, Ui.Label(12, null, FontStyle.Normal, TextAnchor.UpperLeft, true).CalcHeight(_gc, dw - 20) + 30);
+                desc = beside ? new Rect(Mathf.Max(left, x0 - dw - 10), bottom - dh, dw, dh) : new Rect(left, bottom - d - 8 - dh, dw, dh);
                 HudSkillPanel = dw > 120 ? Rect.MinMaxRect(Mathf.Min(desc.x, x0), Mathf.Min(desc.y, bottom - d), Mathf.Max(desc.xMax, right), bottom) : HudSkills;
             }
 

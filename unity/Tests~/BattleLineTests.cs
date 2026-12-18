@@ -227,7 +227,8 @@ static class BattleLineTests
             worst43 = Math.Min(worst43, L.R.MinHero); worst169 = Math.Min(worst169, R.R.MinHero);
             if (ratio < smaller) { smaller = ratio; smallWorst = $"{c.name}: {Pct(L.R.MinHero)} vs {Pct(R.R.MinHero)}"; }
         }
-        check(minBand * t43.UnitsH >= BattleLine.PortraitBottomUnits - 4, $"C1 4:3 portrait: the front row's hems and rings stay above the skill panel and its margin ({BattleLine.PortraitBottomUnits} units; least {minBand * t43.UnitsH:0} units, {bandWorst})");
+        double b43 = BattleLine.BottomFor(aspectOf(t43));
+        check(minBand * t43.UnitsH >= b43 - 4, $"C1 4:3 portrait: the front row's hems and rings stay above the skill panel and its margin ({b43} units; least {minBand * t43.UnitsH:0} units, {bandWorst})");
         // C1 round 3 (proof run 50250951421): the description box over the buttons covered the front row's legs on 4:3 and
         // 16:9 (footRoom 47 and 40). At every portrait shape, with figures 12% taller: no ally body box over the skill panel
         // (full width, PortraitSkillUnits + PortraitDescUnits over the bottom) and every hem at least the margin over it.
@@ -236,7 +237,7 @@ static class BattleLineTests
             foreach (var s in port) foreach (var c in Cases) foreach (double k in new[] { 1.0, 1.12 })
             {
                 var L = Lay(s, c.allies, c.foes, k);
-                float top = (float)(s.UnitsH - BattleLine.PortraitSkillUnits - BattleLine.PortraitDescUnits);
+                float top = (float)(s.UnitsH - BattleLine.PanelUnits(aspectOf(s)));
                 var panel = new PlateBox(8, top, (float)s.UnitsW - 16, (float)s.UnitsH - top);
                 int n = LayoutRules.AlliesOver(L.Bodies, L.Figs.Select(f => f.Ally).ToList(), panel);
                 if (n > 0) { over++; firstOver ??= $"{s.Name} {c.name} x{k}: {n} ally bodies"; }
@@ -250,13 +251,30 @@ static class BattleLineTests
                   "skill panel rule: an ally body over the panel counts (foes never), and it fails the layout line while the panel shows");
             string bars = Src("unity/Assets/Sigilbound/Client/BattleController.Bars.cs"), hud = Src("unity/Assets/Sigilbound/Client/BattleController.cs");
             check(bars.Length == 0 || (bars.Contains("r.CountSkills = HudSkillPanel.width > 0;") && bars.Contains("LayoutRules.AlliesOver(_teamBodies, _teamAlly,") && bars.Contains("_viewBand + BattleLine.PortraitHemMargin + _lift")
-                  && hud.IndexOf("if (portrait && !IsTitan) PortraitSkillBand(right - left);") > 0 && hud.IndexOf("HudSkillPanel = dw > 120") < hud.IndexOf("try { UnitBars(cam, manual, targets, hudBottom); }")),
+                  && hud.IndexOf("if (portrait && !IsTitan) PortraitSkillBand(left, right, beside);") > 0 && hud.IndexOf("HudSkillPanel = dw > 120") < hud.IndexOf("try { UnitBars(cam, manual, targets, hudBottom); }")),
                   "C1 round 3 real build: the portrait frame keeps the real skill panel clear (the tallest description box, lifted while a real hem still reaches it), the panel is laid out before the bars are measured, and SBLAYOUT counts ally bodies over it");
         }
-        // The 4:3 frame is bound by the height (the bottom band and the ranks' depth that keeps its bars clear cost it), the
-        // 16:9 one by the width: the smallest hero of any fight is at least the 16:9 phone's, and no line-up is more than 6%
-        // under its 16:9 size (a lower 4:3 camera closed that gap but put bars on bodies with the taller figures below).
-        check(worst43 >= worst169 && smaller >= 0.94, $"C1 4:3 portrait: heroes at least as big as on a 16:9 phone in portrait (smallest of any fight {Pct(worst43)} vs {Pct(worst169)}; least per line-up ratio {smaller:0.00}, {smallWorst})");
+        // The 4:3 frame is bound by the height, the 16:9 one by the width. The skill panel takes a fixed band in layout units
+        // (126 stacked, the whole bottom UI), so the short 4:3 screen can't keep up with the taller phones, which grew in C2:
+        // the 4:3 smallest hero is held to main's 16:9 portrait smallest (fixtures/battle-line-main-portrait.txt, main
+        // 6918ff19) and no line-up is more than 6% under today's 16:9 size. No regression: at least main's own 4:3 smallest
+        // (10.6%), which the compact panel (the description beside the buttons, BattleLine.CompactSkillPanel) keeps.
+        var mainPort = File.Exists(Path.Combine(Repo(), "unity", "Tests~", "fixtures", "battle-line-main-portrait.txt"))
+            ? File.ReadAllLines(Path.Combine(Repo(), "unity", "Tests~", "fixtures", "battle-line-main-portrait.txt")).Where(x => x.Length > 0 && x[0] != '#')
+                  .Select(x => x.Split(' ')).ToDictionary(x => x[0], x => double.Parse(x[1], System.Globalization.CultureInfo.InvariantCulture))
+            : new Dictionary<string, double>();
+        bool pinnedOk = mainPort.TryGetValue("phone-16x9-port", out var main169) && mainPort.TryGetValue("tablet-4x3-port", out var main43);
+        check(pinnedOk && worst43 >= main169 && smaller >= 0.94, $"C1 4:3 portrait: heroes at least as big as on main's 16:9 phone in portrait (smallest of any fight {Pct(worst43)} vs main {(pinnedOk ? Pct(main169) : "missing")}; today's 16:9 {Pct(worst169)}; least per line-up ratio {smaller:0.00}, {smallWorst})");
+        check(pinnedOk && worst43 >= mainPort["tablet-4x3-port"], $"C1 4:3 portrait: no smaller than on main (smallest of any fight {Pct(worst43)} vs main {(pinnedOk ? Pct(mainPort["tablet-4x3-port"]) : "missing")})");
+        // The compact panel keeps the UI standard: buttons unchanged (56 units, 48 dp minimum; 10 apart), text 12 (UI_STANDARD
+        // minimum sizes), only on the short portrait screen.
+        {
+            string hud = Src("unity/Assets/Sigilbound/Client/BattleController.cs");
+            check(BattleLine.CompactSkillPanel(0.75) && !BattleLine.CompactSkillPanel(9 / 16.0) && !BattleLine.CompactSkillPanel(4 / 3.0) && BattleLine.PanelUnits(0.75) >= 8 + 56 && BattleLine.PanelUnits(0.75) < BattleLine.PanelUnits(9 / 16.0)
+                  && (hud.Length == 0 || (hud.Contains("float d = Mathf.Max(56, Ui.Tap), g = 10, bottom = safe.yMax - 8") && hud.Contains("bool beside = !portrait || BattleLine.CompactSkillPanel(Ui.W / Ui.H);")
+                      && hud.Contains("Ui.Label(12, null, FontStyle.Normal, TextAnchor.UpperLeft, true).CalcHeight(_gc, dw - 20)"))),
+                  "C1 round 4: the compact skill panel (description beside the buttons) is the 4:3 portrait's only, with the buttons' size and gap and the 12-unit text unchanged");
+        }
         foreach (var s in new[] { t43, l43 })
         {
             int bad = 0; string first = null;

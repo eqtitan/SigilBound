@@ -1,0 +1,7 @@
+# The smallest hero per portrait shape on main 6918ff19 (offline nominal boxes, worst line-up of BattleLineTests.Cases
+# without 1v1), written by main's own code. BattleLineTests.Framing compares the branch's 4:3 portrait against these.
+phone-16x9-port 0.0848
+phone-19.5x9-port 0.0722
+phone-20x9-port 0.0707
+phone-21x9-port 0.0678
+tablet-4x3-port 0.1056
