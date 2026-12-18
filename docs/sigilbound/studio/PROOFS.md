@@ -78,7 +78,7 @@ smoke tour, and puts its files in the same `sigilbound-unity-smoke` artifact:
   (`unity/Assets/Resources/Portraits/portrait_<hero>.jpg`, or `--card`) in the corner, a strip with both commits and the
   time code. `--help` lists the options. Compare only videos from this step on both runs (L351).
 - **Time:** measured on proof run 50370600082 (leofric): capture 66 s and encode 11 s for one hero, so about 50 s a hero
-  after a 21 s player start. The cap is 8 heroes (`VideoHeroMax`), about 7 minutes, under the 10-minute budget.
+  after a 21 s player start. The cap is 8 heroes (`VideoHeroMax`), about 7 minutes, under the 10-minute budget (L405).
 
 ## The agent's steps
 1. **Offline first, on the commit you will push.** For hero work:
