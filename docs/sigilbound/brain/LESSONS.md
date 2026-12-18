@@ -4269,3 +4269,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: a layer that must match at a seam carries the base's exact hue in the seam band and stores it without a second lossy step. Judge "small" paint differences at the darkest stop's code values, not in floats.
 - Related: L408, L416, L414
 - Evidence: proof 50373965479 SBFLOOR scene-15-6; offline band probe (scratchpad paint/Probe3.cs); unity/Assets/Sigilbound/Client/SceneryPaint.cs Floor, FloorTexel
+
+## L418 - A median over two colour clusters flips between runs: a unit's ring in the seam window made the hue gap 1.7 or 7.0
+- Status: open
+- Systems: scenes, arena, ci
+- Symptom: SBFLOOR scene-15-6 on the same commit (106d68ca) gave gap dHue 1.7 in proof 50380521518 and 7.0 in night build-apk 50385005232. The second frame had a bright blue turn ring under a foe at the floor's rim; L was about 16 of 255.
+- Cause: the measure took per-channel medians over all samples on each side. When a ring, glow or body covers a sizeable share of one side's samples, the median sits on the boundary between the ring's colour cluster and the ground's. Battle positions differ run to run, so a few pixels decide which cluster the median comes from, and the hue jumps. The floor and field were the same both times.
+- Fix: ShotsMode.SeamMask takes the screen boxes of every visible renderer outside the arena scenery (units with their rings and shadows, skill and hit effects, numbers) once per shot. FloorMeasure skips sample points inside them, for both sides and for all three pictures (A, A, B). Boxes over a quarter of the screen (world-space particle bounds) are left out and counted. The SBFLOOR line logs mask boxes=, masked= and big=. Thresholds unchanged.
+- Prevention: a seam or colour check samples only the surfaces it judges, and masks everything else the same way on both sides. A check that flips on the same commit is sampling something that moves.
+- Related: L412, L410, L417
+- Evidence: proof 50380521518 vs build-apk 50385005232 (scene-15-6); unity/Assets/Sigilbound/Client/ShotsMode.cs SeamMask, FloorMeasure
