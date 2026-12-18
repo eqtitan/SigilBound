@@ -227,7 +227,32 @@ static class BattleLineTests
             worst43 = Math.Min(worst43, L.R.MinHero); worst169 = Math.Min(worst169, R.R.MinHero);
             if (ratio < smaller) { smaller = ratio; smallWorst = $"{c.name}: {Pct(L.R.MinHero)} vs {Pct(R.R.MinHero)}"; }
         }
-        check(minBand * t43.UnitsH >= BattleLine.PortraitBottomUnits - 4, $"C1 4:3 portrait: the front row's hems and rings stay above the skill-button band ({BattleLine.PortraitBottomUnits} units; least {minBand * t43.UnitsH:0} units, {bandWorst})");
+        check(minBand * t43.UnitsH >= BattleLine.PortraitBottomUnits - 4, $"C1 4:3 portrait: the front row's hems and rings stay above the skill panel and its margin ({BattleLine.PortraitBottomUnits} units; least {minBand * t43.UnitsH:0} units, {bandWorst})");
+        // C1 round 3 (proof run 50250951421): the description box over the buttons covered the front row's legs on 4:3 and
+        // 16:9 (footRoom 47 and 40). At every portrait shape, with figures 12% taller: no ally body box over the skill panel
+        // (full width, PortraitSkillUnits + PortraitDescUnits over the bottom) and every hem at least the margin over it.
+        {
+            int over = 0; double hemLeast = double.MaxValue; string firstOver = null, hemWorst = null;
+            foreach (var s in port) foreach (var c in Cases) foreach (double k in new[] { 1.0, 1.12 })
+            {
+                var L = Lay(s, c.allies, c.foes, k);
+                float top = (float)(s.UnitsH - BattleLine.PortraitSkillUnits - BattleLine.PortraitDescUnits);
+                var panel = new PlateBox(8, top, (float)s.UnitsW - 16, (float)s.UnitsH - top);
+                int n = LayoutRules.AlliesOver(L.Bodies, L.Figs.Select(f => f.Ally).ToList(), panel);
+                if (n > 0) { over++; firstOver ??= $"{s.Name} {c.name} x{k}: {n} ally bodies"; }
+                double hem = top - L.Figs.Where(f => f.Ally).Max(f => f.Ground.Y + f.Ground.H);
+                if (hem < hemLeast) { hemLeast = hem; hemWorst = $"{s.Name} {c.name} x{k}"; }
+            }
+            check(over == 0 && hemLeast >= BattleLine.PortraitHemMargin - 5,   // the fit's 0.01 NDC tolerance is up to 4.6 units at 21:9
+                  $"C1 round 3: at all {port.Count} portrait shapes no ally body over the skill panel and every front-row hem over it (least {hemLeast:0} units, {hemWorst}){(firstOver != null ? "; first: " + firstOver : "")}");
+            check(LayoutRules.AlliesOver(new[] { new PlateBox(0, 0, 10, 10), new PlateBox(0, 0, 10, 10) }, new[] { true, false }, new PlateBox(5, 5, 10, 10)) == 1
+                  && !new LayoutReport { CountSkills = true, BodyOnSkills = 1, MinHero = 1 }.Rules && new LayoutReport { CountSkills = false, BodyOnSkills = 1, MinHero = 1 }.Rules,
+                  "skill panel rule: an ally body over the panel counts (foes never), and it fails the layout line while the panel shows");
+            string bars = Src("unity/Assets/Sigilbound/Client/BattleController.Bars.cs"), hud = Src("unity/Assets/Sigilbound/Client/BattleController.cs");
+            check(bars.Length == 0 || (bars.Contains("r.CountSkills = HudSkillPanel.width > 0;") && bars.Contains("LayoutRules.AlliesOver(_teamBodies, _teamAlly,") && bars.Contains("_viewBand + BattleLine.PortraitHemMargin + _lift")
+                  && hud.IndexOf("if (portrait && !IsTitan) PortraitSkillBand(right - left);") > 0 && hud.IndexOf("HudSkillPanel = dw > 120") < hud.IndexOf("try { UnitBars(cam, manual, targets, hudBottom); }")),
+                  "C1 round 3 real build: the portrait frame keeps the real skill panel clear (the tallest description box, lifted while a real hem still reaches it), the panel is laid out before the bars are measured, and SBLAYOUT counts ally bodies over it");
+        }
         // The 4:3 frame is bound by the height (the bottom band and the ranks' depth that keeps its bars clear cost it), the
         // 16:9 one by the width: the smallest hero of any fight is at least the 16:9 phone's, and no line-up is more than 6%
         // under its 16:9 size (a lower 4:3 camera closed that gap but put bars on bodies with the taller figures below).
@@ -285,10 +310,12 @@ static class BattleLineTests
         }
         // The portrait fit box is the room between the HUD and the bottom UI, in layout units, and moves under a notch.
         {
-            var (y0, y1, _) = BattleLine.PortraitBand(1080 / 2400.0); var (n0, n1, _) = BattleLine.PortraitBand(1080 / 2400.0, 30, 20);
+            var (y0, y1) = BattleLine.PortraitBand(1080 / 2400.0); var (n0, n1) = BattleLine.PortraitBand(1080 / 2400.0, 30, 20);
             double h = 2400 / (1080 / DisplayShapes.ColumnW);
             check(Math.Abs((1 - y1) / 2 * h - BattleLine.PortraitTopUnits) < 1e-3 && Math.Abs((y0 + 1) / 2 * h - BattleLine.PortraitBottomUnits) < 1e-3 && n1 < y1 && n0 > y0,
-                  $"portrait fit box: {BattleLine.PortraitTopUnits} units under the top (HUD and banner rows) and {BattleLine.PortraitBottomUnits} over the bottom (skill buttons), plus the safe-area insets");
+                  $"portrait fit box: {BattleLine.PortraitTopUnits} units under the top (HUD and banner rows) and {BattleLine.PortraitBottomUnits} over the bottom (skill buttons, description box, hem margin), plus the safe-area insets");
+            check(BattleLine.PortraitBottomUnits == BattleLine.PortraitSkillUnits + BattleLine.PortraitDescUnits + BattleLine.PortraitHemMargin && BattleLine.PortraitSkillUnits >= 8 + 56 + 8 && BattleLine.PortraitDescUnits >= 44,
+                  "C1 round 3: the portrait bottom band is the whole skill panel (buttons 8 + 56 + 8, the description box at least its 44-unit minimum) plus the hem margin, not the buttons alone");
         }
     }
 

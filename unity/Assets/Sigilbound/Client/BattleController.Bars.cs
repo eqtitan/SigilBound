@@ -56,11 +56,32 @@ namespace Sigilbound.Client
                     foreach (var w in _b.Waves) waves.Add(LineOf(w));
                     // Portrait frames the rows between the slim HUD and the bottom UI, below a notch and above the gesture bar.
                     bool port = aspect < 1 && !Ui.Landscape;
-                    _lineView = BattleLine.View(LineOf(_b.Allies), waves, aspect, port ? Ui.Safe.y : 0, port ? Mathf.Max(0, Ui.H - Ui.Safe.yMax) : 0);
+                    // The bottom band: the tallest skill panel this team's skills draw (PortraitSkillBand; nominal until the HUD has
+                    // measured it), the hem margin, and any lift the real hems asked for (Measure).
+                    _viewBand = _skillBand > 0 ? _skillBand : (float)(BattleLine.PortraitSkillUnits + BattleLine.PortraitDescUnits);
+                    _lineView = BattleLine.View(LineOf(_b.Allies), waves, aspect, port ? Ui.Safe.y : 0, port ? Mathf.Max(0, Ui.H - Ui.Safe.yMax) : 0,
+                                                _viewBand + BattleLine.PortraitHemMargin + _lift);
                 }
             }
             var v = BattleLine.Pulled(_lineView, _pullAtTarget ? _pull : _pullShown);
             return (Arena.ToUnity(v.Eye), Arena.ToUnity(v.Target), (float)v.Fov);
+        }
+
+        // Portrait (C1 round 3, proof run 50250951421: the description box over the skill buttons covered the front row's
+        // legs on 4:3 tablets and 16:9 phones): the band the frame keeps clear is the real skill panel, buttons and the
+        // tallest description box any of this team's skills draws (the same sums as DrawSlimHud), measured once a battle
+        // in OnGUI; the camera is worked out again when it differs from the band the view used.
+        float _skillBand, _viewBand, _lift;   // units over the safe bottom; _lift: added when a real hem still reached the panel
+        public const float MaxLift = 60f;
+        void PortraitSkillBand(float dw)
+        {
+            if (_skillBand > 0 || _b == null) return;
+            float d = Mathf.Max(56, Ui.Tap), dh = 44;
+            var style = Ui.Label(12, null, FontStyle.Normal, TextAnchor.UpperLeft, true);
+            foreach (var u in _b.Allies)
+                if (!u.Titan) foreach (var sk in u.Template.Skills) { _gc.text = SkillText.Describe(sk, _b.PaceNow); dh = Mathf.Max(dh, style.CalcHeight(_gc, dw - 20) + 30); }
+            _skillBand = 8 + d + 8 + dh;
+            if (Mathf.Abs(_skillBand - _viewBand) > 0.5f) { _lineView = default; App.Arena.Reframe(); }
         }
 
         // Where a side's units stand, and the yaw they idle at.
@@ -349,6 +370,28 @@ namespace Sigilbound.Client
             if (_pullAtTarget) { _pullAtTarget = false; App.Arena.Reframe(); }
             if (edges) r.AtEdge = pullFor;
             if (_footRoom >= 0) r.FootRoom = _footRoom;
+            // Portrait: the skill panel stays clear of the front row. Logged as skillBand (its top over the screen bottom), and
+            // while a manual turn shows its panel, an ally body box over it fails the line (bodyOnSkills).
+            if (!Ui.Landscape && !IsTitan)
+            {
+                float safeB = Mathf.Max(0, Ui.H - Ui.Safe.yMax);
+                if (HudSkillPanel.width > 0) r.SkillBand = Ui.H - HudSkillPanel.y; else if (_skillBand > 0) r.SkillBand = safeB + _skillBand;
+                r.CountSkills = HudSkillPanel.width > 0;
+                if (r.CountSkills)
+                {
+                    _teamBodies.Clear(); _teamAlly.Clear();
+                    for (int i = 0; i < _barUnits.Count; i++) if (_home[i] && !_barUnits[i].u.Titan) { _teamBodies.Add(_bodies[i]); _teamAlly.Add(_barUnits[i].u.Ally); }
+                    var hp = HudSkillPanel;
+                    r.BodyOnSkills = LayoutRules.AlliesOver(_teamBodies, _teamAlly, new PlateBox(hp.x, hp.y, hp.width, hp.height));
+                }
+                // The real hems (renderer bounds, the turn ring) reach lower than the nominal frame's: lift the frame's bottom
+                // until the lowest one clears the panel by the hem margin (only up, at most MaxLift, models loaded).
+                if (edges && settled && !_cinema && _skillBand > 0 && _footRoom >= 0 && _lift < MaxLift)
+                {
+                    float need = safeB + _skillBand + (float)BattleLine.PortraitHemMargin - _footRoom;
+                    if (need > 1f) { _lift = Mathf.Min(MaxLift, _lift + need + 1f); _lineView = default; App.Arena.Reframe(); }
+                }
+            }
             EasePull();
             Layout = r;
             for (int i = _pops.Count - 1; i >= 0; i--) if (Time.time - _pops[i].t > PopTime) _pops.RemoveAt(i);

@@ -97,7 +97,7 @@ namespace Sigilbound.Client
             TapProps.Battle = IsTitan ? TapPropRules.Scene.Titan : spec.Mode == BattleMode.Dungeon && spec.Dungeon == DungeonKey.Forge ? TapPropRules.Scene.Forge : TapPropRules.Scene.None;
             SetRing(); // the line-up's widths (and the LOD crowd) before framing
             // The battle line and its camera (BattleController.Bars.cs, Core BattleLine): worked out for this aspect on demand.
-            _lineView = default; _lineAspect = 0; _pull = 0;
+            _lineView = default; _lineAspect = 0; _pull = 0; _skillBand = 0; _viewBand = 0; _lift = 0;
             App.Arena.LineViewFor = LineView;
             App.Arena.FrameBattle(CamKey, IsTitan);
             Clear();
@@ -1326,6 +1326,9 @@ namespace Sigilbound.Client
         // Where the HUD put its skill buttons and Auto/speed this frame (the tutorial's rings use them). HudTurns: the unit
         // whose turn it is, round its turn ring (the turn strip is gone).
         public static Rect HudTurns, HudSkills, HudAutoSpeed;
+        // The manual turn's whole skill panel (the description box and the round buttons), worked out before the bars are
+        // measured so SBLAYOUT can count ally bodies over it (C1 round 3); zero when no manual turn shows.
+        public static Rect HudSkillPanel;
         float _t0; bool _paused;
         readonly EnemyIntentUi _intents = new EnemyIntentUi();
 
@@ -1335,7 +1338,7 @@ namespace Sigilbound.Client
             bool portrait = !Ui.Landscape;
             float top = safe.y + 6, left = Mathf.Max(8, safe.x + 8), right = Mathf.Min(Ui.W - 8, safe.xMax - 8);
             float bs = Mathf.Max(48, Ui.Tap);   // 48 dp (UI_STANDARD.md 1)
-            HudTurns = HudSkills = Rect.zero;
+            HudTurns = HudSkills = HudSkillPanel = Rect.zero;
             bool manual = _awaiting && _actor != null && _actor.Ally && !Auto && !_paused;
             var targets = manual ? _b.AffectedBy(_actor, _sel) : NoUnits;
 
@@ -1396,6 +1399,23 @@ namespace Sigilbound.Client
                 else Ui.Text(br, banner, 15, Palette.Gold, FontStyle.Bold, TextAnchor.MiddleCenter);
             }
 
+            // The manual turn's skill panel: the round buttons bottom right, what the selected one does beside them (portrait:
+            // over them). Laid out here, drawn after the bars; portrait frames its rows above the tallest box (PortraitSkillBand).
+            if (portrait && !IsTitan) PortraitSkillBand(right - left);
+            float d = Mathf.Max(56, Ui.Tap), g = 10, bottom = safe.yMax - 8, x0 = 0, dw = 0; Rect desc = default; string what = null;
+            var sks = manual ? _actor.Template.Skills : null;
+            if (manual)
+            {
+                x0 = right - sks.Length * (d + g) + g;
+                HudSkills = new Rect(x0, bottom - d, right - x0, d);
+                what = SkillText.Describe(sks[_sel], _b.PaceNow);
+                dw = portrait ? right - left : Mathf.Min(360, x0 - left - 10);
+                _gc.text = what;
+                float dh = Mathf.Max(portrait ? 44 : d, Ui.Label(12, null, FontStyle.Normal, TextAnchor.UpperLeft, true).CalcHeight(_gc, dw - 20) + 30);
+                desc = portrait ? new Rect(left, bottom - d - 8 - dh, dw, dh) : new Rect(Mathf.Max(left, x0 - dw - 10), bottom - dh, dw, dh);
+                HudSkillPanel = dw > 120 ? Rect.MinMaxRect(Mathf.Min(desc.x, x0), Mathf.Min(desc.y, bottom - d), Mathf.Max(desc.xMax, right), bottom) : HudSkills;
+            }
+
             // ---- unit tags: one slim bar per unit (BattleController.Bars.cs; Core UnitBar), under the top row ----
             // While the pause panel is open it covers the bars: their taps must not reach through it (B10, build 669: "Leave
             // battle" in portrait lay on the back-row bars, drawn first, which took the tap).
@@ -1412,14 +1432,7 @@ namespace Sigilbound.Client
             // A manual turn: the skills as round buttons bottom right, what the selected one does beside them.
             if (manual)
             {
-                var sks = _actor.Template.Skills; var names = ShortNames(_actor.Template);
-                float d = Mathf.Max(56, Ui.Tap), g = 10, bottom = safe.yMax - 8, x0 = right - sks.Length * (d + g) + g;
-                HudSkills = new Rect(x0, bottom - d, right - x0, d);
-                string what = SkillText.Describe(sks[_sel], _b.PaceNow);
-                float dw = portrait ? right - left : Mathf.Min(360, x0 - left - 10);
-                _gc.text = what;
-                float dh = Mathf.Max(portrait ? 44 : d, Ui.Label(12, null, FontStyle.Normal, TextAnchor.UpperLeft, true).CalcHeight(_gc, dw - 20) + 30);
-                var desc = portrait ? new Rect(left, bottom - d - 8 - dh, dw, dh) : new Rect(Mathf.Max(left, x0 - dw - 10), bottom - dh, dw, dh);
+                var names = ShortNames(_actor.Template);
                 if (dw > 120)
                 {
                     Ui.Round(desc, new Color(0.06f, 0.05f, 0.08f, 0.8f), Palette.Bronze, 10);

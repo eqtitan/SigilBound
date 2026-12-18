@@ -8,6 +8,7 @@
 ## 2026-12-18 | Bigger heroes in portrait battles
 fix: On tall phones held upright, battle heroes are about a quarter bigger and no longer stand over a big strip of empty floor.
 fix: On tablets held upright, the front row no longer stands on the bottom edge and its health bars stay off the heroes behind.
+fix: Held upright, the skill description on your turn no longer covers your front row's legs.
 change: Boss fights frame the fighters a little closer.
 
 ## 2026-12-18 | Login Calendar on tablets
