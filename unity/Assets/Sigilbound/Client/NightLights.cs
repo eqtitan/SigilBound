@@ -77,6 +77,7 @@ namespace Sigilbound.Client
             Summary = "";
             if (li != null && !li.Night && darkSky)
             {
+                if (BattleLight.MoonPoolQuads(tier) == 0) return;   // Low: the floor lift only, nothing added
                 var p = scenery.gameObject.AddComponent<NightLights>();
                 p._tier = tier; p._cam = cam; p._started = true;   // pool only: no real lights to start
                 p.BuildPools(scenery);
@@ -192,15 +193,27 @@ namespace Sigilbound.Client
         void BuildPools(Transform scenery)
         {
             _moonQuads = BattleLight.MoonPoolQuads(_tier);
-            int nh = _src.Count + (_lamp != null ? 1 : 0), np = nh + _moonQuads;
-            _poolMat = Materials.Unlit(Color.white); _poolMat.mainTexture = Radial(); _poolMat.renderQueue = 2990;
-            _pools = Quads(scenery, "NightPools", np, _poolMat, out _pv, out _pc);
-            if (nh > 0)
-            {
-                _haloMat = Materials.Unlit(Color.white); _haloMat.mainTexture = Radial();
-                _halos = Quads(scenery, "NightHalos", nh, _haloMat, out _hv, out _hc);
-            }
+            int nh = _src.Count + (_lamp != null ? 1 : 0);
+            // the moon quads ride in the sources' pool mesh; with no sources none is built here (see EnsureMoonPool)
+            if (BattleLight.PoolMeshes(_tier, nh, false) == 0) return;
+            PoolMesh(nh + _moonQuads);
+            _haloMat = Materials.Unlit(Color.white); _haloMat.mainTexture = Radial();
+            _halos = Quads(scenery, "NightHalos", nh, _haloMat, out _hv, out _hc);
             UpdatePainted(0f);
+        }
+        void PoolMesh(int n)
+        {
+            _poolMat = Materials.Unlit(Color.white); _poolMat.mainTexture = Radial(); _poolMat.renderQueue = 2990;
+            _pools = Quads(transform, "NightPools", n, _poolMat, out _pv, out _pc);
+        }
+        // A stop with no light sources (or a dark-sky stop by day) gets its pool mesh only when a lit battle turns the moon
+        // pool on, and only on Medium and up (BattleLight.PoolMeshes): Home, the menus and Low add nothing.
+        void EnsureMoonPool()
+        {
+            if (_pools != null || MoonPool <= 0) return;
+            int nh = _src.Count + (_lamp != null ? 1 : 0);
+            if (BattleLight.PoolMeshes(_tier, nh, true) == 0) return;
+            PoolMesh(_moonQuads);
         }
 
         static Mesh Quads(Transform parent, string name, int n, Material m, out Vector3[] v, out Color[] c)
@@ -261,7 +274,8 @@ namespace Sigilbound.Client
                 _hv[i * 4] = lp + (-right - up) * h; _hv[i * 4 + 1] = lp + (right - up) * h; _hv[i * 4 + 2] = lp + (right + up) * h; _hv[i * 4 + 3] = lp + (-right + up) * h;
                 Fill4(_hc, i, new Color(1f, 0.93f, 0.75f, 0.7f));
             }
-            // the moonlit pool under the fight: a wide soft quad (every tier) and a core (Medium and up), over the battle rim
+            // the moonlit pool under the fight (Medium and up): a wide soft quad and a core over the battle rim, folded to a point
+            // (no pixels drawn) while the pool is off, so Home and the menus pay no fill for it
             {
                 var mc = BattleLight.MoonPoolColor; var ctr = new Vector3((float)BattleLayout.Centre.X, 0.05f, (float)BattleLayout.Centre.Z);
                 float rx = (float)BattleLayout.Rx, rz = (float)BattleLayout.Rz;
@@ -269,8 +283,9 @@ namespace Sigilbound.Client
                 {
                     int i = _src.Count + (_lamp != null ? 1 : 0) + q;
                     float k = (float)(q == 0 ? BattleLight.MoonPoolWide : BattleLight.MoonPoolCore);
-                    double peak = q == 0 ? (_tier <= 0 ? BattleLight.MoonPoolWideAlphaLow : BattleLight.MoonPoolWideAlpha) : BattleLight.MoonPoolCoreAlpha;
-                    Flat(_pv, i, ctr, Vector3.forward, rz * k, rx * k);
+                    double peak = q == 0 ? BattleLight.MoonPoolWideAlpha : BattleLight.MoonPoolCoreAlpha;
+                    float on = MoonPool > 0 ? 1f : 0f;
+                    Flat(_pv, i, ctr, Vector3.forward, rz * k * on, rx * k * on);
                     Fill4(_pc, i, new Color((float)mc[0], (float)mc[1], (float)mc[2], (float)peak * MoonPool));
                 }
             }
@@ -337,6 +352,7 @@ namespace Sigilbound.Client
         void Update()
         {
             if (!_started) StartLights();
+            EnsureMoonPool();
             float t = Time.time;
             UpdatePainted(t);
             for (int i = 0; i < _lights.Count; i++)

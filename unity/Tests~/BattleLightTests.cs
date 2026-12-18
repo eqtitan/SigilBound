@@ -34,10 +34,10 @@ static class BattleLightTests
             double heroesHigh = Srgb(BattleLight.UnderPool(f, 0.26, 2)), heroesLow = Srgb(BattleLight.UnderPool(f, 0.26, 0)), mid = Srgb(BattleLight.UnderPool(f, 0, 2));
             check(BattleLight.Floor(0.5, true) > BattleLight.Floor(0.5) && BattleLight.Floor(1.5, true) <= BattleLight.NightFloorCap && BattleLight.Floor(0.5, false) == BattleLight.Floor(0.5),
                   $"night: the floor lifts more by night (x{BattleLight.NightFloorLift} vs x{BattleLight.FloorLift}), capped at {BattleLight.NightFloorCap}; day unchanged");
-            check(heroesHigh >= 0.27 && heroesHigh <= 0.36 && heroesLow >= 0.27 && heroesLow <= 0.36 && mid <= 0.42 && BattleLight.UnderPool(f, 1.0, 2) == f && BattleLight.UnderPool(f, 1.0, 0) == f,
-                  $"night: the moon pool lifts the floor under the heroes to sRGB {heroesHigh:0.00} (Low {heroesLow:0.00}), its middle {mid:0.00} (<= 0.42), nothing past its edge");
+            check(heroesHigh >= 0.27 && heroesHigh <= 0.36 && heroesLow >= 0.22 && heroesLow < heroesHigh && BattleLight.UnderPool(f, 0, 0) == f && mid <= 0.42 && BattleLight.UnderPool(f, 1.0, 2) == f,
+                  $"night: the moon pool lifts the floor under the heroes to sRGB {heroesHigh:0.00}, its middle {mid:0.00} (<= 0.42), nothing past its edge; Low has no pool, the floor lift alone gives {heroesLow:0.00}");
             var mc = BattleLight.MoonPoolColor;
-            check(mc[2] > mc[1] && mc[1] > mc[0] && BattleLight.MoonPoolQuads(0) == 1 && BattleLight.MoonPoolQuads(1) == 2 && BattleLight.MoonPoolWide > BattleLight.MoonPoolCore && BattleLight.MoonPoolCore >= 1,
+            check(mc[2] > mc[1] && mc[1] > mc[0] && BattleLight.MoonPoolQuads(0) == 0 && BattleLight.MoonPoolQuads(1) == 2 && BattleLight.MoonPoolWide > BattleLight.MoonPoolCore && BattleLight.MoonPoolCore >= 1,
                   "night: the moon pool is cool, covers the battle rim, one quad on Low and two from Medium up");
             check(BattleLight.RevealFogK > 1 && BattleLight.RevealFogK <= 2 && BattleLight.RevealRimK > 1 && BattleLight.RevealRimK <= 3 && BattleLight.RevealRimRangeK >= 1 && BattleLight.RevealRimRangeK <= 1.6,
                   "night: the lair reveal pushes the fog back and raises the lair's own rim light, within limits");
@@ -52,9 +52,14 @@ static class BattleLightTests
             check(Biomes.Of(7).DarkSky && dark == 1 && BattleLight.NightLook(false, true) && BattleLight.NightLook(true, false) && !BattleLight.NightLook(false, false),
                   "night: chapter 8's amethyst badlands count as night by look (floor lift and moon pool at every stop), no other biome");
             // what the build-apk night tour should log (SBLIGHT floor= after/before, hero luma after/before)
-            var (nlo, nm, nhi) = BattleLight.ExpectFloorRatio(true); var (dlo, dm, dhi) = BattleLight.ExpectFloorRatio(false);
+            // Low adds nothing to a night stop (round 4: light-deep-low 124 renderers of 90): the same pool meshes (renderers and
+            // draws) as main for every count of light sources, with the pool on or off; no light is added on any tier
+            bool lowSame = true; for (int src = 0; src < 6; src++) foreach (bool on in new[] { false, true }) lowSame &= BattleLight.PoolMeshes(0, src, on) == BattleLight.PoolMeshesMain(src);
+            bool upAtMostOne = true; for (int t = 1; t < 4; t++) for (int src = 0; src < 6; src++) upAtMostOne &= BattleLight.PoolMeshes(t, src, true) - BattleLight.PoolMeshesMain(src) <= 1 && BattleLight.PoolMeshes(t, src, false) == BattleLight.PoolMeshesMain(src);
+            check(lowSame && upAtMostOne, "night cost: a Low night stage has exactly main's renderers and draws for the same stop (no moon pool, the floor lift is a material colour); Medium and up add at most one pool mesh, only on a stop with no light sources and only while a lit battle uses it");
+            var (nlo, nm, nhi) = BattleLight.ExpectFloorRatio(true); var (dlo, dm, dhi) = BattleLight.ExpectFloorRatio(false); var (llo, lm, lhi) = BattleLight.ExpectFloorRatio(true, 0);
             check(nm > dhi && nlo > 1.4 && dm > 1.0 && dm < 1.45 && BattleLight.HeroLumaMin >= 0.9,
-                  $"night tour expectations: light-night and light-deep floor= after/before x{nlo:0.00}-{nhi:0.00} (model {nm:0.00}); light-day, -dusk, -forge x{dlo:0.00}-{dhi:0.00} (model {dm:0.00}, unchanged by A3); every hero's luma after/before >= {BattleLight.HeroLumaMin} (High and Low)");
+                  $"night tour expectations: light-night and light-deep floor= after/before x{nlo:0.00}-{nhi:0.00} (model {nm:0.00}) on High, x{llo:0.00}-{lhi:0.00} (model {lm:0.00}, floor lift only) on Low; light-day, -dusk, -forge x{dlo:0.00}-{dhi:0.00} (model {dm:0.00}, unchanged by A3); every hero's luma after/before >= {BattleLight.HeroLumaMin} (High and Low)");
         }
         // dark albedo lifted (near-black to a charcoal), bright kept, never darker, monotonic
         double black = BattleLight.Lifted(0.02);
@@ -136,7 +141,8 @@ static class BattleLightTests
         check(arena.Contains("BattleLight.Floor(c.r, night)") && arena.Contains("NightLights.MoonPool = night ? 1f : 0f;") && arena.Split("NightLights.MoonPool = 0f;").Length - 1 == 2
               && arena.Contains("public void RevealLight(bool on)") && arena.Contains("_lairRim = l;")
               && arena.Contains("BattleLight.NightLook(Light.Night, Layout?.Biome?.DarkSky ?? false)") && arena.Contains("(float)BattleLight.RevealSkyK") && arena.IndexOf("RevealLight(false);   // first") < arena.IndexOf("RenderSettings.ambientLight = _battleAmb;")
-              && nl.Contains("if (li != null && !li.Night && darkSky)")              && nl.Contains("BattleLight.MoonPoolQuads(_tier)") && nl.Contains("* MoonPool));") && nl.Split("AddComponent<Light>()").Length - 1 == 3
+              && nl.Contains("if (li != null && !li.Night && darkSky)") && nl.Contains("if (BattleLight.MoonPoolQuads(tier) == 0) return;") && nl.Contains("if (BattleLight.PoolMeshes(_tier, nh, false) == 0) return;") && nl.Contains("if (BattleLight.PoolMeshes(_tier, nh, true) == 0) return;")
+              && arena.Contains("react.LightChanging();") && arena.Contains("react.Rebase();") && Read("Client/ArenaReact.cs").Contains("public void Rebase()")              && nl.Contains("BattleLight.MoonPoolQuads(_tier)") && nl.Contains("* MoonPool));") && nl.Split("AddComponent<Light>()").Length - 1 == 3
               && bc.Contains("arena.RevealLight(true);") && bc.Contains("arena.RevealLight(false);") && tour.Contains("parts.Add($\"floor="),
               "night (A3): the floor lift is the material set-and-restore, the moon pool rides the pool mesh and is off outside a night battle, the reveal light is put back, SBLIGHT logs floor luma");
         // L374: terms that are zero in battle sit behind uniform branches in the hero shader, and ShadeHero (called inside the

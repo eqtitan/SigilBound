@@ -75,7 +75,7 @@ namespace Sigilbound.Core
         // and the far field dark, so it still reads as night:
         //   - the floor's base colour is raised more than by day (same material set-and-restore as the day lift, L374);
         //   - a soft moonlit pool under the fight: cool quads in NightLights' existing pool mesh (no new material or light;
-        //     zero extra draws where the stop already has night pools). Low gets the wide pool only, Medium+ a core too.
+        //     zero extra draws where the stop already has night pools). Low: the floor lift only; Medium+ a wide quad and a core.
         // Expected floor under the heroes: about sRGB 0.30, the middle of the pool 0.37, the field beyond the pool ~0.21.
         // Night by look: a night stop, or a biome whose sky is night-dark at every hour (Biome.DarkSky: chapter 8's amethyst
         // badlands, proof 50247432442: 08-1 and 08-3 stayed violet-dark with dim heroes).
@@ -85,16 +85,24 @@ namespace Sigilbound.Core
         // The pool's colour (linear, blended over the floor) and peak alpha per quad; sizes are x the battle rim's half-axes
         // (BattleLayout.Rx/Rz), centred on BattleLayout.Centre. The shared radial texture falls off as (1 - d)^2.2.
         public static readonly double[] MoonPoolColor = { 0.25, 0.30, 0.42 };
-        public const double MoonPoolWide = 1.9, MoonPoolWideAlpha = 0.22, MoonPoolWideAlphaLow = 0.26;
+        public const double MoonPoolWide = 1.9, MoonPoolWideAlpha = 0.22;
         public const double MoonPoolCore = 1.05, MoonPoolCoreAlpha = 0.12;
-        public static int MoonPoolQuads(int tier) => tier <= 0 ? 1 : 2;
+        // Low gets no pool at all (its renderer budget is tight: light-deep-low 124 of 90; owner's coordinator, round 4): the
+        // floor lift alone, a material colour, costs nothing. Medium and up: a wide quad and a core.
+        public static int MoonPoolQuads(int tier) => tier <= 0 ? 0 : 2;
+        // How many pool meshes (renderers, draws) a night arena has. Main: one when the stop has fire/glow sources or a lamp,
+        // else none. Now the moon quads ride in that mesh; a stop with no sources builds its own only on Medium and up, and
+        // only once a lit battle turns the pool on (never on Home or the menus). On Low this is main's count exactly.
+        public static int PoolMeshes(int tier, int sources, bool moonOn) => sources > 0 ? 1 : MoonPoolQuads(tier) > 0 && moonOn ? 1 : 0;
+        public static int PoolMeshesMain(int sources) => sources > 0 ? 1 : 0;
         // The pool's alpha at distance d (0 centre, 1 edge) of one quad, as the shared radial texture draws it.
         public static double PoolAlpha(double peak, double d) => d >= 1 ? 0 : peak * Math.Pow(1 - Math.Max(0, d), 2.2);
         // A floor of linear value f under the pool at d (the wide quad's d; the core quad's is d x Wide/Core).
         public static double UnderPool(double f, double d, int tier)
         {
             double c = 0.2126 * MoonPoolColor[0] + 0.7152 * MoonPoolColor[1] + 0.0722 * MoonPoolColor[2];
-            double a = PoolAlpha(tier <= 0 ? MoonPoolWideAlphaLow : MoonPoolWideAlpha, d);
+            if (MoonPoolQuads(tier) == 0) return f;
+            double a = PoolAlpha(MoonPoolWideAlpha, d);
             f = f * (1 - a) + c * a;
             if (MoonPoolQuads(tier) > 1) { a = PoolAlpha(MoonPoolCoreAlpha, d * MoonPoolWide / MoonPoolCore); f = f * (1 - a) + c * a; }
             return f;
@@ -133,10 +141,10 @@ namespace Sigilbound.Core
         // the offline floor model: light-night (10-6 by night) and light-deep (8-3, a DarkSky stop) get the night lift and pool;
         // day, dusk and forge only the day lift (unchanged by A3). Hero luma (the middle of each hero's box) after/before
         // >= HeroLumaMin in every case: the key is the same, the floor behind them only lighter.
-        public static (double lo, double model, double hi) ExpectFloorRatio(bool nightLook)
+        public static (double lo, double model, double hi) ExpectFloorRatio(bool nightLook, int tier = 2)
         {
             const double f = 0.03;   // a dark night floor (linear) before the battle's lift
-            double model = nightLook ? ToSrgb(UnderPool(f * Gain(NightFloorLift), 0, 2)) / ToSrgb(f) : ToSrgb(f * Gain(FloorLift)) / ToSrgb(f);
+            double model = nightLook ? ToSrgb(UnderPool(f * Gain(NightFloorLift), 0, tier)) / ToSrgb(f) : ToSrgb(f * Gain(FloorLift)) / ToSrgb(f);
             return (model * 0.8, model, model * 1.2);
         }
         public const double HeroLumaMin = 0.95;

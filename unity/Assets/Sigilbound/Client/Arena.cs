@@ -267,6 +267,13 @@ namespace Sigilbound.Client
             if (on == _revealLit) return;
             if (on && (Light == null || !Light.Night || !BattleLight.LightOn)) return;
             _revealLit = on;
+            var react = _scenery ? _scenery.GetComponent<ArenaReactor>() : null;
+            if (react != null) react.LightChanging();   // a storm flash ends on the old light first
+            RevealLightSet(on);
+            if (react != null) react.Rebase();          // its flashes now start from this light, and after the reveal from the battle's
+        }
+        void RevealLightSet(bool on)
+        {
             if (!on)
             {
                 RenderSettings.fogStartDistance = _fogS; RenderSettings.fogEndDistance = _fogE;
