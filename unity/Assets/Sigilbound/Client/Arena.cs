@@ -279,7 +279,8 @@ namespace Sigilbound.Client
             _fogS = RenderSettings.fogStartDistance; _fogE = RenderSettings.fogEndDistance;
             RenderSettings.fogStartDistance = _fogS * (float)BattleLight.RevealFogK; RenderSettings.fogEndDistance = _fogE * (float)BattleLight.RevealFogK;
             _revAmb = RenderSettings.ambientLight;
-            RenderSettings.ambientLight = new Color((float)BattleLight.RevealAmb(_revAmb.r), (float)BattleLight.RevealAmb(_revAmb.g), (float)BattleLight.RevealAmb(_revAmb.b), _revAmb.a);
+            float ak = (float)BattleLight.RevealAmbScale(Mathf.Max(_revAmb.r, Mathf.Max(_revAmb.g, _revAmb.b)));   // hue kept, brightest channel capped
+            RenderSettings.ambientLight = new Color(_revAmb.r * ak, _revAmb.g * ak, _revAmb.b * ak, _revAmb.a);
             if (Sun != null) { _revKey = Sun.intensity; Sun.intensity = _revKey * (float)BattleLight.RevealKeyK; }
             if (_lairRim != null) { _rimI = _lairRim.intensity; _rimRange = _lairRim.range; _lairRim.intensity = _rimI * (float)BattleLight.RevealRimK; _lairRim.range = _rimRange * (float)BattleLight.RevealRimRangeK; }
             // the painted sky dome and arcs ("Sky", "SkyDome", "SkyRidge*"; not the moon, stars or the sun's glow)

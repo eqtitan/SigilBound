@@ -103,24 +103,28 @@ namespace Sigilbound.Core
         // navy fog colour, lit only by its rim light. While the reveal plays at night the fog is pushed back and the lair's
         // existing rim light (Arena.LairRim, one point light on every tier) is raised; both are put back when it ends.
         public const double RevealFogK = 1.6, RevealRimK = 2.2, RevealRimRangeK = 1.4;
-        // The fog push and rim boost alone moved the night reveal only 15 -> 21 (0-255, proof 50247432442): the rim light is one
-        // point light that the per-object light limit may drop on a big landmark, and the painted sky behind the title is
-        // unlit. So the reveal by night also raises the key and the ambient (every lit surface on every tier: the lair, the
-        // foes, the ground) and the painted sky and ridges' base colour (unlit, so a multiply keeps their night blue, no grey
-        // wash), all put back when the reveal ends. Ambient capped per channel; the sky multiply is linear.
-        public const double RevealKeyK = 1.6, RevealAmbK = 3.4, RevealAmbCap = 0.8, RevealSkyK = 4.2;
-        public static double RevealAmb(double a) => Math.Min(RevealAmbCap, Math.Max(a, a * RevealAmbK));
+        // Round 2 (proof 50247432442) moved the night reveal only 15 -> 21 (0-255) with the fog and rim alone. Round 3 (proof
+        // 50258188537) also raised the painted sky and ridges x4.2 and the reveal looked like day (lair-reveal-2: the region's
+        // upper part 7 -> 92, sky 10 -> 142): a material colour is gamma, so x k is about x k^2.2 in linear light (L377). Now the
+        // sky and ridges get at most x1.5 (dim clouds and moon, still night) and the lit world carries the lift: the key
+        // (a linear intensity, so x k is x k) and the ambient, scaled with its hue kept (no grey wash) and its brightest
+        // channel capped. All put back when the reveal ends.
+        public const double RevealKeyK = 2.0, RevealAmbK = 3.4, RevealAmbCap = 0.8, RevealSkyK = 1.45;
+        // The ambient's scale for a colour whose brightest channel is maxChannel: hue kept, never darker, capped.
+        public static double RevealAmbScale(double maxChannel) => maxChannel <= 1e-4 ? 1 : Math.Max(1, Math.Min(RevealAmbK, RevealAmbCap / maxChannel));
+        // A gamma material or ambient colour x k changes linear light by about k^2.2.
+        public static double Gain(double k) => Math.Pow(k, 2.2);
         // sRGB -> linear and back (Rec. 709 curve), for the expectations below.
         public static double ToLinear(double c) => c <= 0.04045 ? c / 12.92 : Math.Pow((c + 0.055) / 1.055, 2.4);
         public static double ToSrgb(double l) => l <= 0.0031308 ? l * 12.92 : 1.055 * Math.Pow(l, 1 / 2.4) - 0.055;
-        // The reveal frame's lit region (lair, foes, ground) under the raised key and ambient: lit linear value v from a key
-        // share k (the rest ambient), as a factor. A typical night landmark face takes about half its light from each.
-        public static double RevealLitK(double keyShare = 0.5) => keyShare * RevealKeyK + (1 - keyShare) * RevealAmbK;
-        // Expected reveal region mean (0-255) from the proof's 21: the lit half scaled by RevealLitK, the sky half by RevealSkyK.
-        public static double RevealExpect(double now255, double litShare = 0.6)
+        // The reveal region's expected mean (0-255), calibrated on lair-reveal-2's middle (x 30-70%, y 30-85%) in proofs 2 and 3:
+        // its upper 58% (sky, ridges, the throne) went 7.0 -> 92.5 at sky x4.2 (x4.2^1.85, bloom and clouds included), its lower
+        // part (ground, foes) 37.9 -> 50.6 at key x1.6 with the ambient. top/bottom: that region's halves before any reveal lift.
+        public static (double top, double bottom, double mean) RevealExpect(double top, double bottom)
         {
-            double l = ToLinear(now255 / 255.0);
-            return 255 * ToSrgb(l * (litShare * RevealLitK() + (1 - litShare) * RevealSkyK));
+            double t = Math.Min(255, top * Math.Pow(RevealSkyK, 1.85));
+            double b = Math.Min(255, bottom * (50.6 / 37.9) * Math.Pow(RevealKeyK / 1.6, 0.2));
+            return (t, b, 0.58 * t + 0.42 * b);
         }
 
         // ---------- what the night tour should log (judge the build-apk run against these; L377) ----------
@@ -132,7 +136,7 @@ namespace Sigilbound.Core
         public static (double lo, double model, double hi) ExpectFloorRatio(bool nightLook)
         {
             const double f = 0.03;   // a dark night floor (linear) before the battle's lift
-            double model = nightLook ? ToSrgb(UnderPool(f * NightFloorLift, 0, 2)) / ToSrgb(f) : ToSrgb(f * FloorLift) / ToSrgb(f);
+            double model = nightLook ? ToSrgb(UnderPool(f * Gain(NightFloorLift), 0, 2)) / ToSrgb(f) : ToSrgb(f * Gain(FloorLift)) / ToSrgb(f);
             return (model * 0.8, model, model * 1.2);
         }
         public const double HeroLumaMin = 0.95;
