@@ -4159,3 +4159,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: a review clip states what it must hold and stages it deterministically (turn meters, cooldowns, seed) instead of hoping a window catches it (L157); any capture that leans on the Home arena checks which chapter G.S.cleared makes it. SBVIDEO-COVER should read strike>=1 hit>=1; a PARTIAL on a typical hero means the staging broke. Open until a run confirms the window and the AI's ult choice on the hero's second turn.
 - Related: L157, L405, L242
 - Evidence: unity/Assets/Sigilbound/Client/ShotsMode.Video.cs (StageOpening, TurntableBackdrop, HeroLead); unity/Tests~/CiWorkflowTests.cs; docs/sigilbound/studio/PROOFS.md "Review videos"; proof run 50370600082
+
+## L407 - Six sessions polling CI every 2-3 minutes hit GitHub's secondary rate limit and blocked dispatches
+- Status: solved
+- Systems: ci, tooling
+- Symptom: 2026-12-18 about 20:30 UTC: `gh run view` and `gh workflow run` returned "HTTP 403: API rate limit exceeded" while the core limit still showed 4,871 of 5,000 left. Workflow dispatches were refused, and the Release Captain's build watchers died mid-wait, so a main build result went unreported.
+- Cause: the secondary (rate-of-calls) limit, not the hourly budget. About six sessions each ran several background watchers at once (`gh run watch` at its default 3 s interval, plus `until gh pr checks ...; sleep 120` loops). Some of these were duplicates on the same run.
+- Fix: the watches were stopped and restarted as one watcher per run, polling every 10 minutes. PR checks come from the app's PR status (no API calls), not from `gh pr checks` loops.
+- Prevention: one watch per run, never two on the same run; poll every 10 minutes or more (`gh run watch <id> -i 600`, or `until ...; do sleep 600; done`); prefer the app's PR status or ci-monitor events to gh polling; read `gh api rate_limit` only on a 403, and a 403 with core quota left is the secondary limit, so back off for several minutes instead of retrying at once; batch the reads you need into one call.
+- Related: L005
+- Evidence: Release Captain session 2026-12-18 (watchers on main runs 50372410420 and 50380505809; PR #259 checks); lead's note on refused dispatches
