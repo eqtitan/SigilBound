@@ -226,13 +226,24 @@ namespace Sigilbound.Client
                 // ring moonlight and the brazier glow the field around it caught at night), probes, shadows, batching and the
                 // battle's floor lift. The field is flat under the whole floor and one terrain cell round it (SceneGen.TerrainHeight,
                 // ArenaFloor.FlatMask); the floor sits ArenaFloor.Lift above it.
-                // The clutter is submesh 2 with the field's own material (L394); the forge's rubble (A1, meant to differ from the
-                // field) keeps the props' ramp as its own renderer.
+                // The clutter (off the forge) is its own renderer with the field's own material and the field texture's colour at
+                // each bit (L394), its normals mostly up (L397), shadows off: as a field submesh its tufts cast the field's
+                // shadows across the floor, darker at the rim under a low night key (14-6, L398). Its light bounds are the
+                // field's, so URP picks it the field's lights and probe (L392).
                 var gmf = ground.GetComponent<MeshFilter>();
-                bool clutterIn = !th.Forge && _clutterMesh != null;
-                var both = FieldWithFloor(gmf.sharedMesh, _floorMesh, clutterIn ? _clutterMesh : null, ground.transform.localScale, FieldUv(layout != null && layout.Relief > 0));
+                var both = FieldWithFloor(gmf.sharedMesh, _floorMesh, ground.transform.localScale);
                 gmf.sharedMesh = both; ground.AddComponent<SceneryMeshOwner>().Mesh = both;
-                ground.GetComponent<Renderer>().sharedMaterials = both.subMeshCount > 2 ? new[] { _groundMat, _arenaFloorMat, _groundMat } : new[] { _groundMat, _arenaFloorMat };
+                ground.GetComponent<Renderer>().sharedMaterials = new[] { _groundMat, _arenaFloorMat };
+                if (!th.Forge && _clutterMesh != null)
+                {
+                    var cm = ClutterOnField(_clutterMesh, FieldUv(layout != null && layout.Relief > 0));
+                    var cl = new GameObject("FloorClutter"); cl.transform.SetParent(root, false);
+                    cl.AddComponent<MeshFilter>().sharedMesh = cm; cl.AddComponent<SceneryMeshOwner>().Mesh = cm;
+                    var cr = cl.AddComponent<MeshRenderer>(); cr.sharedMaterial = _groundMat; cr.receiveShadows = true;
+                    cr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                    var fb = both.bounds; var sc = ground.transform.localScale;
+                    cr.localBounds = new Bounds(Vector3.Scale(fb.center, sc), Vector3.Scale(fb.size, sc));
+                }
                 if (th.Forge && _clutterMesh != null && _ramp != null)
                 {
                     var cl = new GameObject("FloorClutter"); cl.transform.SetParent(root, false);
@@ -560,19 +571,13 @@ namespace Sigilbound.Client
 
         // The arena floor's patch (Core/ArenaFloor): a fan of rings out to the ragged outline, flat, with the paint's world-space
         // mapping (Unity's Plane convention: u runs to -x, v to -z, over +-half metres).
-        // The field mesh (Plane or relief) plus the floor as submesh 1 and the clutter as submesh 2, in the field's local space
-        // (scale: the field's 9x on x and z). The clutter is drawn with the field's own material and reads the field texture at
-        // its spot (fieldUv), so it takes the ground's colour and the ground's light at every hour (review A2 round 6, L394: on the
-        // props' ramp its shade leaned to the chapter's silhouette colour and the fog, a hue shift at night).
-        public const float ClutterTilt = 0.25f;
-        static Mesh FieldWithFloor(Mesh field, Mesh floor, Mesh clutter, Vector3 scale, System.Func<float, float, Vector2> fieldUv)
+        // The field mesh (Plane or relief) plus the floor as submesh 1, in the field's local space (scale: the field's 9x on x and z).
+        static Mesh FieldWithFloor(Mesh field, Mesh floor, Vector3 scale)
         {
             var fv = field.vertices; var fn = field.normals; var fu = field.uv; var ft = field.triangles;
             var pv = floor.vertices; var pn = floor.normals; var pu = floor.uv; var pt = floor.triangles;
-            var cv = clutter != null ? clutter.vertices : new Vector3[0]; var cn = clutter != null ? clutter.normals : new Vector3[0];
-            var ct = clutter != null ? clutter.triangles : new int[0];
             int nf = fv.Length, np = pv.Length;
-            var v = new Vector3[nf + np + cv.Length]; var n = new Vector3[v.Length]; var uv = new Vector2[v.Length];
+            var v = new Vector3[nf + np]; var n = new Vector3[v.Length]; var uv = new Vector2[v.Length];
             System.Array.Copy(fv, v, nf); System.Array.Copy(fu, uv, nf);
             if (fn.Length == nf) System.Array.Copy(fn, n, nf); else for (int i = 0; i < nf; i++) n[i] = Vector3.up;
             for (int i = 0; i < np; i++)
@@ -580,22 +585,27 @@ namespace Sigilbound.Client
                 v[nf + i] = new Vector3(pv[i].x / scale.x, pv[i].y + ArenaFloor.Lift, pv[i].z / scale.z);
                 n[nf + i] = pn.Length == np ? pn[i] : Vector3.up; uv[nf + i] = pu[i];
             }
+            var t1 = new int[pt.Length]; for (int i = 0; i < pt.Length; i++) t1[i] = pt[i] + nf;
+            var m = new Mesh { name = "FieldWithFloor", indexFormat = v.Length > 65000 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16 };
+            m.vertices = v; m.normals = n; m.uv = uv; m.subMeshCount = 2;
+            m.SetTriangles(ft, 0); m.SetTriangles(t1, 1);
+            m.RecalculateBounds();
+            return m;
+        }
+        // The clutter re-coloured as the field (L394): each vertex reads the field texture at its own spot (fieldUv), its normal
+        // kept a quarter of the way from straight up (ClutterTilt, L397) so side fires light it as they light the ground.
+        public const float ClutterTilt = 0.25f;
+        static Mesh ClutterOnField(Mesh clutter, System.Func<float, float, Vector2> fieldUv)
+        {
+            var cv = clutter.vertices; var cn = clutter.normals;
+            var n = new Vector3[cv.Length]; var uv = new Vector2[cv.Length];
             for (int i = 0; i < cv.Length; i++)
             {
-                int j = nf + np + i;
-                v[j] = new Vector3(cv[i].x / scale.x, cv[i].y, cv[i].z / scale.z);
-                // a world normal, carried through the 9x scale (normals use the inverse). Kept a quarter of the way from straight up:
-                // full cap normals caught the side braziers' and lair fires' coloured light the flat ground does not, a hue shift at
-                // night (14-6, L397); a quarter keeps a hint of form
-                var w = Vector3.Lerp(Vector3.up, cn.Length == cv.Length ? cn[i] : Vector3.up, ClutterTilt);
-                n[j] = new Vector3(w.x * scale.x, w.y * scale.y, w.z * scale.z).normalized;
-                uv[j] = fieldUv(cv[i].x, cv[i].z);
+                n[i] = Vector3.Lerp(Vector3.up, cn.Length == cv.Length ? cn[i] : Vector3.up, ClutterTilt).normalized;
+                uv[i] = fieldUv(cv[i].x, cv[i].z);
             }
-            var t1 = new int[pt.Length]; for (int i = 0; i < pt.Length; i++) t1[i] = pt[i] + nf;
-            var t2 = new int[ct.Length]; for (int i = 0; i < ct.Length; i++) t2[i] = ct[i] + nf + np;
-            var m = new Mesh { name = "FieldWithFloor", indexFormat = v.Length > 65000 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16 };
-            m.vertices = v; m.normals = n; m.uv = uv; m.subMeshCount = ct.Length > 0 ? 3 : 2;
-            m.SetTriangles(ft, 0); m.SetTriangles(t1, 1); if (ct.Length > 0) m.SetTriangles(t2, 2);
+            var m = new Mesh { name = "FloorClutterField", indexFormat = clutter.indexFormat };
+            m.vertices = cv; m.normals = n; m.uv = uv; m.triangles = clutter.triangles;
             m.RecalculateBounds();
             return m;
         }

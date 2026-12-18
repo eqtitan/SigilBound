@@ -4054,3 +4054,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: anything meant to read as part of a surface takes its normals as well as its material and texture. Lighting differs by normal under side lights, even with the same material.
 - Related: L394, L395
 - Evidence: proof 50341308284 SBFLOOR scene-14-6; unity/Assets/Sigilbound/Client/Scenery.cs FieldWithFloor
+
+## L398 - Clutter folded into the field's renderer cast the field's shadows across the floor
+- Status: open
+- Systems: scenes, arena
+- Symptom: proof 50354895138 (cc64f1ae, merged with main's night arenas): only scene-14-6 failed, now on luma. The floor was 7.8% darker than the hidden-floor baseline, with A/A noise -0.6% and hue fixed (0.6).
+- Cause: since L394 the clutter (tufts 6-13 cm, pebbles, leaves) had been submesh 2 of the field renderer, which casts shadows (a Unity Plane's default). As a separate renderer it never cast. Under the night key, low and stronger after main's night lift, the tufts' shadows fell across the floor's rim, where the seam is measured. The ember groves boss stop has the densest rim clutter and the lowest key.
+- Fix: the clutter is its own renderer again (FloorClutter), shadows off. It uses the field's material and texture colour (ClutterOnField) with normals mostly up. Its localBounds are set to the field's bounds, so URP picks it the same lights and probe as the field (L392), and the night lift reaches it through the shared material. The ShotsMode baseline hides it by name.
+- Prevention: before folding a mesh into another renderer, compare every renderer setting it will inherit (shadow casting, receiving, probes, layer), not only the material and lights.
+- Related: L392, L394, L397
+- Evidence: proof 50354895138 SBFLOOR scene-14-6; unity/Assets/Sigilbound/Client/Scenery.cs ClutterOnField, FloorClutter
