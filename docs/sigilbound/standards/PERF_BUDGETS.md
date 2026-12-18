@@ -153,7 +153,7 @@ is given one.
 | Feature | Low | Medium | High | Ultra | Today |
 |---|---|---|---|---|---|
 | `night-lights` (step 151 C + edge glow) | x1.05 | x1.20 | x1.20 | x1.25 | +14 % High, +17 % Medium, +3 % Low: passes, with about 3 % to spare. The night tour now logs it. |
-| `battle-lighting` (#111: key light x1.65, shadow distance, flare props) | x1.05 | x1.10 | x1.10 | x1.12 | to be logged by #111's proof tour |
+| `battle-lighting` (#111: key light x1.65, shadow distance, flare props) | x1.05 | x1.10 | x1.10 | x1.12 | over: night tour of build 1893 (CI software GL) x1.15-1.25 Low, x1.14-1.18 High, with equal renderers, draws and lights on Low; the tour now splits the light into halves (SBLIGHTPART) to find the cost (L374) |
 | `arena-life` (plants, creatures) | x1.03 | x1.08 | x1.10 | x1.12 | not built yet |
 | `dof` (hero-page close-up) | x1.02 (off) | x1.02 (off) | x1.15 | x1.25 | not built yet |
 | `hair-fade` (#129, hero close-up) | x1.03 | x1.05 | x1.05 | x1.05 | to be logged by #129's proof build |

@@ -312,7 +312,7 @@ namespace Sigilbound.Client
             return ps;
         }
 
-        ParticleSystem MakeBurst(string name, Color c, bool additive, float size, float life, float speed, float gravity)
+        ParticleSystem MakeBurst(string name, Color c, bool glow, float size, float life, float speed, float gravity)
         {
             var go = new GameObject(name); go.transform.SetParent(transform, false);
             var ps = go.AddComponent<ParticleSystem>();
@@ -320,15 +320,19 @@ namespace Sigilbound.Client
             var main = ps.main; main.loop = true; main.playOnAwake = false; main.maxParticles = 160; main.simulationSpace = ParticleSystemSimulationSpace.World;
             main.startLifetime = new ParticleSystem.MinMaxCurve(life * 0.6f, life); main.startSpeed = new ParticleSystem.MinMaxCurve(speed * 0.6f, speed);
             main.startSize = new ParticleSystem.MinMaxCurve(size * 0.5f, size); main.gravityModifier = gravity;
-            main.startColor = new ParticleSystem.MinMaxGradient(c, Color.Lerp(c, Color.white, 0.35f));
+            // Glowing bursts (flames, lava, crystal, spores) lean further toward white, since they blend rather than add (below).
+            main.startColor = new ParticleSystem.MinMaxGradient(c, Color.Lerp(c, Color.white, glow ? 0.55f : 0.35f));
             var em = ps.emission; em.rateOverTime = 0;
             var col = ps.colorOverLifetime; col.enabled = true;
             var g = new Gradient(); g.SetKeys(new[] { new GradientColorKey(Color.white, 0), new GradientColorKey(Color.white, 1) }, new[] { new GradientAlphaKey(0, 0), new GradientAlphaKey(1, 0.1f), new GradientAlphaKey(0.8f, 0.6f), new GradientAlphaKey(0, 1) });
             col.color = g;
             var sz = ps.sizeOverLifetime; sz.enabled = true; sz.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0, 0.6f, 1, 1.3f));
             var r = go.GetComponent<ParticleSystemRenderer>();
-            var add = Shader.Find("Legacy Shaders/Particles/Additive"); var blend = Shader.Find("Sprites/Default");
-            var mat = additive && add != null ? new Material(add) : blend != null ? new Material(blend) : Materials.Unlit(Color.white);
+            // Sprites/Default for every burst, as the Home campfire and the crater steam use: the legacy additive particle shader draws
+            // nothing on particle renderers under URP, so the brazier flames, lair flares and lava/crystal/spore vents never showed in a
+            // build (stage 18 smoke 90-lair-reveal-1-battle: embers, no flame). Mesh quads and lines with it do draw (cracks, sky bolt).
+            var blend = Shader.Find("Sprites/Default");
+            var mat = blend != null ? new Material(blend) : Materials.Unlit(Color.white);
             mat.mainTexture = Scenery.MoteTex(false);
             if (mat.HasProperty("_BaseMap")) mat.SetTexture("_BaseMap", mat.mainTexture);
             r.sharedMaterial = mat;

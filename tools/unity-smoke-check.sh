@@ -138,7 +138,7 @@ elif [ -f "$SHOTS" ]; then
   else echo "ok: $nt Titan shots pose-checked (SBBOUNDS titan-*; any BAD fails above)"; fi
 fi
 
-# The same hero loaded six times stands at the same height (L371): SBHEIGHT root and pelvis within 2 mm over a hero's loads.
+# The same hero loaded six times stands at the same height (L377): SBHEIGHT root and pelvis within 2 mm over a hero's loads.
 if [ -f "$SHOTS" ] && grep -q '^load heights on' "$SHOTS"; then
   hts=$(grep '^SBHEIGHT ' "$SHOTS" | awk '{n[$2]++; for(i=3;i<=NF;i++){split($i,a,"="); if(a[1]!="root"&&a[1]!="pelvis")continue; k=$2" "a[1]; v=a[2]+0
       if(!(k in lo)||v<lo[k])lo[k]=v; if(!(k in hi)||v>hi[k])hi[k]=v}}

@@ -1190,7 +1190,7 @@ namespace Sigilbound.Client
         static readonly float[] CapeAttackFrac = { 0.3f, 0.5f, 0.75f };
         static readonly float[] CapeDeathFrac = { 0.3f, 0.55f, 0.85f };   // Death01: the fall, then lying on the cape (L043), plus a top view
 
-        // The same hero loaded several times stands at the same height every time (L371: it varied by up to 5 cm, which put lying
+        // The same hero loaded several times stands at the same height every time (L377: it varied by up to 5 cm, which put lying
         // heroes' arms and tails under the floor in one build and not in the next). Each load logs "SBHEIGHT <hero> load=<k>
         // root=<y> pelvis=<y>" (metres above the view's floor, the idle frozen at its first frame); tools/unity-smoke-check.sh
         // fails a hero whose loads differ by more than 2 mm.
@@ -2133,6 +2133,7 @@ namespace Sigilbound.Client
             var stops = new System.Collections.Generic.List<(int c, int st, bool hard)>();
             for (int c = 0; c < GameData.Chapters.Length; c++) foreach (int st in new[] { 0, 2, GameData.StagesPerChapter - 1 }) stops.Add((c, st, false));
             stops.Add((1, GameData.StagesPerChapter - 1, true)); stops.Add((GameData.Chapters.Length - 1, GameData.StagesPerChapter - 1, true));
+            stops.Add((5, 1, false));   // Glass Wastes stop 2: two glass spires in view (the glass body fix)
             foreach (var (c, st, hard) in stops)
             {
                 CloseModal(); Go(ScreenId.Home); yield return new WaitForSecondsRealtime(0.4f);
@@ -2172,7 +2173,9 @@ namespace Sigilbound.Client
         // night, at High and Low, with the owner's darkest heroes (Ulfgar, Morwenna, Vex) beside Azura. "before" =
         // BattleLight.Before (the old key, ambient, floor and shadows, no edge light or lift); the night lights stay the
         // shipped version in both. Each shot logs SBLIGHT: every hero's mean screen luma inside its box (L104: measure the
-        // darkest heroes, not the average), so the sheet's verdict has numbers behind it.
+        // darkest heroes, not the average), so the sheet's verdict has numbers behind it. After each pair the shipped light's
+        // two halves run alone (BattleLight.TourPart) and "before" runs again, each timed against the first "before" as an
+        // SBLIGHTPART line (not a budget line): which half costs, and how far the same scene drifts between battles (L374).
         IEnumerator NightTour()
         {
             System.DateTime Ny(int h, int m) => new System.DateTime(2026, 11, 29, 0, 0, 0, System.DateTimeKind.Utc).AddHours(h + 5).AddMinutes(m);   // EST -> UTC
@@ -2206,31 +2209,39 @@ namespace Sigilbound.Client
                 PinTier(tier, "lighting comparison");
                 yield return new WaitForSecondsRealtime(1f);
                 foreach (var k in cases)
-                    foreach (bool before in new[] { true, false })
+                    // before, after (the budget pair), then the cost split (L374): the shipped light's two halves alone, and
+                    // "before" again last, so a drift between the first and the last battle shows as before2 != before.
+                    foreach (var (step, before, part) in new[] { ("before", true, 0), ("after", false, 0), ("light", false, 1), ("shader", false, 2), ("before2", true, 0) })
                     {
-                        BattleLight.Before = before;
+                        BattleLight.Before = before; BattleLight.TourPart = part;
+                        bool pair = step == "before" || step == "after";
                         SkySun.FixedUtc = k.utc;
                         CloseModal(); Go(ScreenId.Home); yield return new WaitForSecondsRealtime(0.4f);
                         bool boss = k.stage >= 0 && k.stage % GameData.StagesPerChapter == GameData.StagesPerChapter - 1;
                         Battle.Begin(k.forge > 0 ? BattleSpec.ForDungeon(DungeonKey.Forge, k.forge) : BattleSpec.ForStage(k.stage));
                         yield return new WaitForSecondsRealtime(boss ? 4.2f : 3.2f);
                         if (!Battle.InProgress || Arena.LineViewFor == null) ShotLog($"SBLIGHT {k.name} did not start a battle");
-                        string name = $"light-{k.name}-{tier.ToLowerInvariant()}-{(before ? "before" : "after")}";
+                        string name = $"light-{k.name}-{tier.ToLowerInvariant()}-{step}";
                         var li = Arena.Light;
                         ShotLog($"SBLIGHT {name} mood={li?.Mood} night={li?.Night} worldTint={li?.WorldTint:0.00} sun={(Arena.Sun != null ? Arena.Sun.intensity : 0):0.00} amb={RenderSettings.ambientLight.grayscale:0.000} {(NightLights.Summary.Length > 0 ? NightLights.Summary : "no night lights")}");
                         yield return Shot(name);
                         yield return HeroLuma(name);
-                        LogBudget(name);
+                        if (pair) LogBudget(name);
                         var ft = new System.Collections.Generic.List<float>();
                         for (int fi = 0; fi < 40; fi++) { yield return null; ft.Add(Time.unscaledDeltaTime * 1000f); }
                         ft.Sort(); ShotLog($"SBLIGHTFRAME {name} median {ft[ft.Count / 2]:0.0} ms p90 {ft[ft.Count * 9 / 10]:0.0} ms");
                         // Battle lighting's frame budget (PerfBudgets "battle-lighting"): the shipped light against "before", same shot.
-                        if (before) lightBefore[k.name + tier] = ft[ft.Count / 2];
-                        else if (lightBefore.TryGetValue(k.name + tier, out var beforeMs)) BudgetLog(PerfBudgets.FrameCostLine("battle-lighting", k.name, tier, beforeMs, ft[ft.Count / 2]));
+                        if (step == "before") lightBefore[k.name + tier] = ft[ft.Count / 2];
+                        else if (lightBefore.TryGetValue(k.name + tier, out var beforeMs))
+                        {
+                            if (step == "after") BudgetLog(PerfBudgets.FrameCostLine("battle-lighting", k.name, tier, beforeMs, ft[ft.Count / 2]));
+                            // the split is not a budget line: "SBLIGHTPART <case> tier=Low part=light before=88.1 ms=90.2 x1.02"
+                            else ShotLog($"SBLIGHTPART {k.name} tier={tier} part={step} before={beforeMs:0.0} ms={ft[ft.Count / 2]:0.0} x{ft[ft.Count / 2] / Mathf.Max(0.1f, beforeMs):0.00}");
+                        }
                         Battle.End(ScreenId.Home);
                     }
             }
-            BattleLight.Before = false;
+            BattleLight.Before = false; BattleLight.TourPart = 0;
             // Tappable props (stages D/F): each scene's fire bowls at rest and mid-flare (as a tap), High, noon.
             PinTier("High", "tap props"); SkySun.FixedUtc = Ny(12, 0);
             foreach (var where in new[] { "home", "forge", "titan" })
