@@ -283,7 +283,7 @@ namespace Sigilbound.Client
         // ring (the lane keeps more of its value); lift: raises a very dark biome's worn ring; spots: leaf litter, ash or
         // shingle blotches in the biome's colour (alpha = amount), seeded per stage. forge: the Sigil Forge / Last Pyre floor
         // (ForgeStone): fitted flagstones with mortar, worn tops, soot and a few ember cracks across the whole fighting area.
-        // World space, so the 512 px arena patch (Scenery: GroundArena) and the 256 px field agree where they meet.
+        // World space, so the 512 px arena patch (Scenery: the field's submesh 1) and the 256 px field agree where they meet.
         public static Texture2D Ground(Color g1, Color g2, Color worn, Color rock, uint seed, bool flag, Color wet, float waterZ, Color horizon, int n = 256, float extent = 45f,
                                        float[] path = null, float world = 1f, float lane = 1f, float lift = 1f, Color spots = default, bool forge = false,
                                        System.Action<Color32[]> pixels = null)
@@ -360,7 +360,7 @@ namespace Sigilbound.Client
             return c;
         }
 
-        // ---------- the arena floor (Core/ArenaFloor; Scenery GroundArena): sharp (512 px over about 17 m, 256 on Low) detail
+        // ---------- the arena floor (Core/ArenaFloor; Scenery: the field's submesh 1): sharp (512 px over about 17 m, 256 on Low) detail
         // over the field's own colour. field(x, z) is the field texture exactly as the field mesh shows it at that spot (its
         // texels through its own uv mapping, Scenery.FieldSampler), so at the outline the floor IS the field, in every chapter,
         // whatever that mapping and paint are (review A2 round 3: a disc of another hue or brightness; L380). The detail is a

@@ -217,13 +217,15 @@ namespace Sigilbound.Client
             far.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             if (_arenaFloorMat != null && _floorMesh != null)
             {
-                // the field is flat under the whole floor and one terrain cell round it (SceneGen.TerrainHeight, ArenaFloor.FlatMask)
-                var patch = new GameObject();
-                patch.name = "GroundArena"; patch.transform.SetParent(root, false);
-                patch.transform.localPosition = new Vector3(0, ArenaFloor.Lift, 0);
-                patch.AddComponent<MeshFilter>().sharedMesh = _floorMesh;
-                var pr = patch.AddComponent<MeshRenderer>(); pr.sharedMaterial = _arenaFloorMat; pr.receiveShadows = true;
-                pr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                // The floor is a second submesh of the field's own renderer (review A2 round 4, L381): one renderer, so it gets
+                // exactly the field's lights (URP picks each renderer's point and spot lights itself: the separate patch lost the
+                // ring moonlight and the brazier glow the field around it caught at night), probes, shadows, batching and the
+                // battle's floor lift. The field is flat under the whole floor and one terrain cell round it (SceneGen.TerrainHeight,
+                // ArenaFloor.FlatMask); the floor sits ArenaFloor.Lift above it.
+                var gmf = ground.GetComponent<MeshFilter>();
+                var both = FieldWithFloor(gmf.sharedMesh, _floorMesh, ground.transform.localScale);
+                gmf.sharedMesh = both; ground.AddComponent<SceneryMeshOwner>().Mesh = both;
+                ground.GetComponent<Renderer>().sharedMaterials = new[] { _groundMat, _arenaFloorMat };
                 // the clutter: one mesh painted from the props' ramp (it batches with them), never taller than the occluder pass's
                 // flat-decal line, so it is never hidden as a blocker
                 if (_clutterMesh != null && _ramp != null)
@@ -553,6 +555,27 @@ namespace Sigilbound.Client
 
         // The arena floor's patch (Core/ArenaFloor): a fan of rings out to the ragged outline, flat, with the paint's world-space
         // mapping (Unity's Plane convention: u runs to -x, v to -z, over +-half metres).
+        // The field mesh (Plane or relief) plus the floor as submesh 1, in the field's local space (scale: the field's 9x on x and z).
+        static Mesh FieldWithFloor(Mesh field, Mesh floor, Vector3 scale)
+        {
+            var fv = field.vertices; var fn = field.normals; var fu = field.uv; var ft = field.triangles;
+            var pv = floor.vertices; var pn = floor.normals; var pu = floor.uv; var pt = floor.triangles;
+            int nf = fv.Length;
+            var v = new Vector3[nf + pv.Length]; var n = new Vector3[v.Length]; var uv = new Vector2[v.Length];
+            System.Array.Copy(fv, v, nf); System.Array.Copy(fu, uv, nf);
+            if (fn.Length == nf) System.Array.Copy(fn, n, nf); else for (int i = 0; i < nf; i++) n[i] = Vector3.up;
+            for (int i = 0; i < pv.Length; i++)
+            {
+                v[nf + i] = new Vector3(pv[i].x / scale.x, pv[i].y + ArenaFloor.Lift, pv[i].z / scale.z);
+                n[nf + i] = pn.Length == pv.Length ? pn[i] : Vector3.up; uv[nf + i] = pu[i];
+            }
+            var t1 = new int[pt.Length]; for (int i = 0; i < pt.Length; i++) t1[i] = pt[i] + nf;
+            var m = new Mesh { name = "FieldWithFloor", indexFormat = v.Length > 65000 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16 };
+            m.vertices = v; m.normals = n; m.uv = uv; m.subMeshCount = 2;
+            m.SetTriangles(ft, 0); m.SetTriangles(t1, 1);
+            m.RecalculateBounds();
+            return m;
+        }
         static Mesh FloorMesh(bool forge, uint seed, int tier, float half)
         {
             int segs = ArenaFloor.Segments[Mathf.Clamp(tier, 0, 3)], rings = ArenaFloor.Rings;

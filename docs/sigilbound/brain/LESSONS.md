@@ -3883,3 +3883,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: before matching a new layer to an existing surface, check in a real frame that the surface shows what its source says (sample the before shot); share the surface's inputs (texture and mapping) instead of a model of them, and make the proof measure the seam, not a person's eye.
 - Related: L379, L377, L101
 - Evidence: proofs 50239372817, 50250763437 vs 50226342264 (scene-01-1, 02-3, 11-3, 13-1, 14-1); unity/Assets/Sigilbound/Client/Scenery.cs Terrain, TerrainUvMap, FieldSampler; Client/ShotsMode.cs FloorSeam; tools/unity-smoke-check.sh
+
+## L381 - A floor patch as its own renderer lost the night lights the field caught around it
+- Status: open
+- Systems: scenes, arena
+- Symptom: proof 50268511226 (deeb9548): day stages passed SBFLOOR, but six night, lair and lamp-lit stops failed (08-6, 12-6, 14-6, 15-6, 10-3, 12-1; dL -5% to -12%, dHue up to 15). In 12-6 the floor read near black while the field round it caught the brazier and moonlight glow. The paint was the same; the light was not.
+- Cause: URP picks the point and spot lights per renderer (and limits how many). The field is a 90 m renderer whose bounds hold every brazier, lamp, the NightRingMoon and the NightLights fire lights; the floor was a separate 17 m renderer ("GroundArena") with its own light list, so lights the field took (above all near the floor edge, where the seam is measured) never reached the floor. It was also missing from Arena's occluder-skip lists, which name "Ground" only.
+- Fix: the floor is no longer its own renderer. Scenery.FieldWithFloor appends the floor mesh to the field mesh as submesh 1 and the field renderer draws it with a second material (ArenaFloorPaint). One renderer means the same light list, probes, shadows, layers and keywords as the field, and every name check for "Ground" (the night floor lift in Arena.BrightenBattle, now over all sharedMaterials, and the occluder passes) covers it. The draw count is unchanged and the floor is one renderer less (ArenaFloor.Renderers).
+- Prevention: a layer that must match a surface's lighting is a submesh of that surface's renderer, not a sibling renderer; a sibling has its own per-object light list, probe and culling.
+- Related: L380, L379, L377
+- Evidence: proof 50268511226 (SBFLOOR lines for scene-08-6, 10-3, 12-1, 12-6, 14-6, 15-6); unity/Assets/Sigilbound/Client/Scenery.cs FieldWithFloor; Client/Arena.cs BrightenBattle

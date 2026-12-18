@@ -227,13 +227,16 @@ namespace Sigilbound.Client
             if (_scenery)
                 foreach (var r in _scenery.GetComponentsInChildren<Renderer>(false))
                 {
-                    if (r.gameObject.name != "Ground" && r.gameObject.name != "GroundArena") continue;   // the field and the forge floor patch
-                    var m = r.sharedMaterial; if (m == null) continue;
-                    int id = m.HasProperty(BaseColorId) ? BaseColorId : m.HasProperty(ColorId) ? ColorId : -1;
-                    if (id == -1 || _floorLifted.Exists(f => f.m == m)) continue;
-                    var c = m.GetColor(id);
-                    _floorLifted.Add((m, id, c));
-                    m.SetColor(id, new Color((float)BattleLight.Floor(c.r), (float)BattleLight.Floor(c.g), (float)BattleLight.Floor(c.b), c.a));
+                    if (r.gameObject.name != "Ground") continue;   // the field and the arena floor (its second material, L381)
+                    foreach (var m in r.sharedMaterials)
+                    {
+                        if (m == null) continue;
+                        int id = m.HasProperty(BaseColorId) ? BaseColorId : m.HasProperty(ColorId) ? ColorId : -1;
+                        if (id == -1 || _floorLifted.Exists(f => f.m == m)) continue;
+                        var c = m.GetColor(id);
+                        _floorLifted.Add((m, id, c));
+                        m.SetColor(id, new Color((float)BattleLight.Floor(c.r), (float)BattleLight.Floor(c.g), (float)BattleLight.Floor(c.b), c.a));
+                    }
                 }
         }
         public void RestoreLight()

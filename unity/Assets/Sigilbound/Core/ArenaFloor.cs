@@ -1,4 +1,4 @@
-// The arena floor under the fight (battle-scenes review A1/A2; Client/Scenery GroundArena + FloorClutter, SceneryPaint.Floor):
+// The arena floor under the fight (battle-scenes review A1/A2; Client/Scenery: submesh 1 of the field "Ground" + FloorClutter, SceneryPaint.Floor):
 // a sharp painted patch over the worn ring (worn earth, footprints, small stones, cracks, damp edges by water; the Sigil
 // Forge's flagstones ending in a ragged border of broken stones and rubble), whose outline is ragged, never a straight line,
 // and one merged clutter mesh (tufts, pebbles, leaves, rubble chips) inside the fighting ring. Low phones: a softer floor
@@ -52,7 +52,7 @@ namespace Sigilbound.Core
         public static long TextureBytes(int tier) { long n = Px[T(tier)]; return n * n * 4 * 4 / 3; }   // RGBA32 with mips
         public static int FloorTris(int tier) => Segments[T(tier)] * (1 + 2 * (Rings - 1));
         public static int Draws(int tier) => ClutterCount[T(tier)] > 0 ? 2 : 1;
-        public static int Renderers(int tier) => Draws(tier);
+        public static int Renderers(int tier) => Draws(tier) - 1;   // the floor itself is a submesh of the field's renderer (L381); the clutter is one
         static int T(int tier) => Math.Max(0, Math.Min(3, tier));
 
         // The field mesh is a grid (SceneGen.TerrainGrid cells over 90 m): a floor point's cell has corners up to one cell

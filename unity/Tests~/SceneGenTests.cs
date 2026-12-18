@@ -95,8 +95,9 @@ static class SceneGenTests
               && paint.Contains("AtLum(s.Rock, lum") && paint.Contains("AtLum(hue, lum") && !paint.Contains("c * 0.5f, crack")
               && scen.Contains("var field = FieldSampler(fieldPx, 256, layout != null && layout.Relief > 0);") && scen.Contains("uv[z * n + x] = uo + udx * lx + udz * lz;")
               && scen.Contains("relief ? TerrainUvMap(_planeV, _planeU) : PlaneUvMap(_planeV, _planeU)")
+              && scen.Contains("ground.GetComponent<Renderer>().sharedMaterials = new[] { _groundMat, _arenaFloorMat };") && !scen.Contains("\"GroundArena\"")
               && scen.Contains("Materials.Lit(Color.white, 0, 0.08f)) { name = \"ArenaFloorPaint\"") && scen.Contains("Materials.Lit(Color.white, 0, 0.08f)) { name = \"GroundPaint\""),
-              "arena floor: its colour is the field's own texels through the field's own uv mapping, detail is brightness-neutral, stones and cracks take the chapter's palette, and its material matches the field's");
+              "arena floor: a submesh of the field's own renderer (the same lights, L381), its colour the field's own texels through the field's own uv mapping, detail is brightness-neutral, stones and cracks take the chapter's palette, and its material matches the field's");
         check(shots != null && shots.Contains("FloorSeamMaxDL = 0.06f, FloorSeamMaxHue = 3f") && shots.Contains("FloorSeam(name, tex)") && smoke.Contains("^SBFLOOR .* dL=") && smoke.Contains("BROKEN$"),
               "arena floor: the scene tour measures the floor against the field at its edge in the real frame (SBFLOOR: |dL| over 6% or dHue over 3 points is BROKEN) and the smoke check fails on it");
     }
