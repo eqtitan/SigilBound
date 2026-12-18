@@ -695,7 +695,7 @@ namespace Sigilbound.Core
             var down = _upA * -1f; down = down - nA * SVec.Dot(down, nA);
             var side = d - nA * SVec.Dot(d, nA); side = side - down.Normalized * SVec.Dot(side, down.Normalized);
             float sl = side.Length; side = sl > 1e-4f ? side * (1f / sl) : new SVec(0, 0, 0);
-            float a = FoldDeg * (float)Math.PI / 180f;
+            float a = (ZigAmount() > 0f ? FoldDeg : Rig.StrikeFoldDeg) * (float)Math.PI / 180f;
             var fA = (down.Normalized * (float)Math.Cos(a) + side * (float)Math.Sin(a)).Normalized;
             var fold = (lv * anchorRot * SQuat.FromTo(d, fA) * _lrot[i]).Normalized;
             float t = FoldAmount();
@@ -712,7 +712,7 @@ namespace Sigilbound.Core
         // (about 33 cm) of her shoulders, under her torso.
         SQuat LayChild(SQuat restR, int i, SVec head)
         {
-            if (FoldAmount() <= 0f) return restR;
+            if (ZigAmount() <= 0f) return restR;   // a strike fold keeps the wing one flat panel (StrikeFoldDeg)
             int r = i; while (_parent[r] >= 0) r = _parent[r];
             var rh = _head[r];
             float h = ZigDeg * (float)Math.PI / 360f, sn = (float)Math.Sin(h), cs = (float)Math.Cos(h);
@@ -721,7 +721,7 @@ namespace Sigilbound.Core
             var qa = (new SQuat(ax.X * sn, ax.Y * sn, ax.Z * sn, cs) * restR).Normalized; var qb = (new SQuat(-ax.X * sn, -ax.Y * sn, -ax.Z * sn, cs) * restR).Normalized;
             var ta = head + qa.Rotate(_axis[i]) - rh; var tb = head + qb.Rotate(_axis[i]) - rh;
             var fold = (_layNow ? ta.X * ta.X + ta.Z * ta.Z <= tb.X * tb.X + tb.Z * tb.Z : ta.Length <= tb.Length) ? qa : qb;
-            float t = FoldAmount();
+            float t = ZigAmount();
             return Nlerp(restR, fold, t);
         }
         float _foldT, _tiltT, _bk; bool _layNow, _haveBackT; SVec[] _foldN; SVec _backT;
@@ -731,6 +731,7 @@ namespace Sigilbound.Core
             var b0 = new SVec(0, 0, 0); for (int i = 0; i < _parent.Length; i++) if (_parent[i] < 0) b0 = b0 + _lpos[i];
             var up = ar.Inverse.Rotate(new SVec(0, 1, 0)); return b0 - up * SVec.Dot(b0, up);
         }
+        float ZigAmount() { float a = _foldT / FoldTime, b = _tiltT; a = a * a * (3f - 2f * a); b = b * b * (3f - 2f * b); return Math.Max(a, b); }   // the lying part of the fold
         float FoldAmount() { float a = _foldT / FoldTime, b = _tiltT, c = _strikeT / FoldTime; a = a * a * (3f - 2f * a); b = b * b * (3f - 2f * b); c = c * c * (3f - 2f * c); return Math.Max(Math.Max(a, b), c); }
         SVec _upA;
 
@@ -749,7 +750,8 @@ namespace Sigilbound.Core
             var ar = anchorRot[_anchor[r0]];
             var b0 = new SVec(0, 0, 0); for (int i = 0; i < _parent.Length; i++) if (_parent[i] < 0) b0 = b0 + _lpos[i];
             var up = ar.Inverse.Rotate(new SVec(0, 1, 0)); var h = b0 - up * SVec.Dot(b0, up);
-            if (h.Length > 1e-4f) { _backA = h.Normalized; _upA = up.Normalized; _haveBack = true; }
+            _upA = up.Normalized;   // always: a strike fold points the spars down even when the roots sit on the anchor (no back offset)
+            if (h.Length > 1e-4f) { _backA = h.Normalized; _haveBack = true; }
         }
 
         bool UnderBody(SQuat[] anchorRot, SVec[] anchorPos)

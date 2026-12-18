@@ -231,8 +231,10 @@ static class SpringTests
             Step(30); float open = Tip(on);
             on.Striking = true; off.Striking = true; Step(9);
             float closed = Tip(on), offTip = Tip(off);
+            float zig = Math.Max(QDist(on.Local[1], SQuat.Identity), QDist(on.Local[4], SQuat.Identity));   // a strike fold keeps each spar straight (StrikeFoldDeg; the zig-zag is for lying)
             on.Striking = false; off.Striking = false; Step(30);
             check(closed < open - 0.2f && Math.Abs(offTip - open) < 1e-3f, $"spring: StrikeFold closes a standing fan down her back while she strikes (tip {open:0.00} -> {closed:0.00} m; StrikeFold 0 stays {offTip:0.00})");
+            check(zig < 0.05f, $"spring: a strike fold keeps each folded spar straight, one flat panel (later joints off their rest by {zig:0.000})");
             check(Math.Abs(Tip(on) - Tip(plain)) < 1e-3f, $"spring: StrikeFold opens the fan again after the strike (tip {Tip(on):0.00} vs never struck {Tip(plain):0.00})");
         }
 
