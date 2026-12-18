@@ -113,7 +113,7 @@ namespace Sigilbound.Core
         public const double RevealFogK = 1.6, RevealRimK = 2.2, RevealRimRangeK = 1.4;
         // Round 2 (proof 50247432442) moved the night reveal only 15 -> 21 (0-255) with the fog and rim alone. Round 3 (proof
         // 50258188537) also raised the painted sky and ridges x4.2 and the reveal looked like day (lair-reveal-2: the region's
-        // upper part 7 -> 92, sky 10 -> 142): a material colour is gamma, so x k is about x k^2.2 in linear light (L377). Now the
+        // upper part 7 -> 92, sky 10 -> 142): a material colour is gamma, so x k is about x k^2.2 in linear light (L387). Now the
         // sky and ridges get at most x1.5 (dim clouds and moon, still night) and the lit world carries the lift: the key
         // (a linear intensity, so x k is x k) and the ambient, scaled with its hue kept (no grey wash) and its brightest
         // channel capped. All put back when the reveal ends.
@@ -135,7 +135,7 @@ namespace Sigilbound.Core
             return (t, b, 0.58 * t + 0.42 * b);
         }
 
-        // ---------- what the night tour should log (judge the build-apk run against these; L377) ----------
+        // ---------- what the night tour should log (judge the build-apk run against these; L387) ----------
         // SBLIGHT floor= is the screen luma at the battle rim's centre (the moon pool's middle); "before" is BattleLight.Before
         // (no battle floor lift, no pool), "after" the shipped light. Ratios are after/before of the floor= value (sRGB), from
         // the offline floor model: light-night (10-6 by night) and light-deep (8-3, a DarkSky stop) get the night lift and pool;

@@ -255,7 +255,7 @@ namespace Sigilbound.Client
         // The arena changes its light under a running reactor (Arena.RevealLight, the night lair reveal): end any flash on the
         // old light, then take the new light as the base. Without this the reactor's Start, which runs during the reveal,
         // kept the reveal's raised key and ambient as its base and every storm flash after the reveal put them back
-        // (15-6 kept the reveal's light for the whole battle; Hard 15-6, with no reveal, did not: L377).
+        // (15-6 kept the reveal's light for the whole battle; Hard 15-6, with no reveal, did not: L387).
         public void LightChanging() => RestoreLight();
         public void Rebase()
         {

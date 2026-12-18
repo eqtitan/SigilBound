@@ -30,7 +30,7 @@ static class BattleLightTests
         // so heroes read while it still reads as night
         {
             double Srgb(double l) => l <= 0.0031308 ? l * 12.92 : 1.055 * Math.Pow(l, 1 / 2.4) - 0.055;
-            double f = 0.03 * BattleLight.Gain(BattleLight.NightFloorLift) / BattleLight.Gain(BattleLight.FloorLift);   // a night floor at sRGB ~0.19 after the day lift (gamma colours, L377)
+            double f = 0.03 * BattleLight.Gain(BattleLight.NightFloorLift) / BattleLight.Gain(BattleLight.FloorLift);   // a night floor at sRGB ~0.19 after the day lift (gamma colours, L387)
             double heroesHigh = Srgb(BattleLight.UnderPool(f, 0.26, 2)), heroesLow = Srgb(BattleLight.UnderPool(f, 0.26, 0)), mid = Srgb(BattleLight.UnderPool(f, 0, 2));
             check(BattleLight.Floor(0.5, true) > BattleLight.Floor(0.5) && BattleLight.Floor(1.5, true) <= BattleLight.NightFloorCap && BattleLight.Floor(0.5, false) == BattleLight.Floor(0.5),
                   $"night: the floor lifts more by night (x{BattleLight.NightFloorLift} vs x{BattleLight.FloorLift}), capped at {BattleLight.NightFloorCap}; day unchanged");
