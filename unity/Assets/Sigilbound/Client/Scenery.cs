@@ -226,23 +226,27 @@ namespace Sigilbound.Client
                 // ring moonlight and the brazier glow the field around it caught at night), probes, shadows, batching and the
                 // battle's floor lift. The field is flat under the whole floor and one terrain cell round it (SceneGen.TerrainHeight,
                 // ArenaFloor.FlatMask); the floor sits ArenaFloor.Lift above it.
-                // The clutter (off the forge) is its own renderer with the field's own material and the field texture's colour at
-                // each bit (L394), its normals mostly up (L397), shadows off: as a field submesh its tufts cast the field's
-                // shadows across the floor, darker at the rim under a low night key (14-6, L398). Its light bounds are the
-                // field's, so URP picks it the field's lights and probe (L392).
-                var gmf = ground.GetComponent<MeshFilter>();
-                var both = FieldWithFloor(gmf.sharedMesh, _floorMesh, ground.transform.localScale);
+                // One renderer for field, floor and (off the forge) clutter: submeshes 0, 1, 2, so all three get the field's light
+                // list, probe, layer and lift by construction (L392; a separate clutter renderer got its own point lights, L399).
+                // The clutter takes the field's material and the field texture's colour at each bit (L394), normals mostly up (L397).
+                // Shadows: the combined renderer casts none (the clutter's tufts shaded the floor's rim, L398); a shadow-only
+                // twin of the plain field mesh, also named "Ground", casts exactly the field's own shadows as before.
+                var gmf = ground.GetComponent<MeshFilter>(); var fieldMesh = gmf.sharedMesh;
+                bool clutterIn = !th.Forge && _clutterMesh != null;
+                var cm = clutterIn ? ClutterOnField(_clutterMesh, FieldUv(layout != null && layout.Relief > 0)) : null;
+                var both = FieldWithFloor(fieldMesh, _floorMesh, cm, ground.transform.localScale);
+                if (cm != null) Object.Destroy(cm);
                 gmf.sharedMesh = both; ground.AddComponent<SceneryMeshOwner>().Mesh = both;
-                ground.GetComponent<Renderer>().sharedMaterials = new[] { _groundMat, _arenaFloorMat };
-                if (!th.Forge && _clutterMesh != null)
+                var gr = ground.GetComponent<Renderer>();
+                gr.sharedMaterials = clutterIn ? new[] { _groundMat, _arenaFloorMat, _groundMat } : new[] { _groundMat, _arenaFloorMat };
+                if (clutterIn)
                 {
-                    var cm = ClutterOnField(_clutterMesh, FieldUv(layout != null && layout.Relief > 0));
-                    var cl = new GameObject("FloorClutter"); cl.transform.SetParent(root, false);
-                    cl.AddComponent<MeshFilter>().sharedMesh = cm; cl.AddComponent<SceneryMeshOwner>().Mesh = cm;
-                    var cr = cl.AddComponent<MeshRenderer>(); cr.sharedMaterial = _groundMat; cr.receiveShadows = true;
-                    cr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                    var fb = both.bounds; var sc = ground.transform.localScale;
-                    cr.localBounds = new Bounds(Vector3.Scale(fb.center, sc), Vector3.Scale(fb.size, sc));
+                    gr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                    var shadow = new GameObject("Ground"); shadow.transform.SetParent(root, false);
+                    shadow.transform.localPosition = ground.transform.localPosition; shadow.transform.localScale = ground.transform.localScale;
+                    shadow.AddComponent<MeshFilter>().sharedMesh = fieldMesh;
+                    var sr = shadow.AddComponent<MeshRenderer>(); sr.sharedMaterial = _groundMat; sr.receiveShadows = false;
+                    sr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly;
                 }
                 if (th.Forge && _clutterMesh != null && _ramp != null)
                 {
@@ -571,13 +575,16 @@ namespace Sigilbound.Client
 
         // The arena floor's patch (Core/ArenaFloor): a fan of rings out to the ragged outline, flat, with the paint's world-space
         // mapping (Unity's Plane convention: u runs to -x, v to -z, over +-half metres).
-        // The field mesh (Plane or relief) plus the floor as submesh 1, in the field's local space (scale: the field's 9x on x and z).
-        static Mesh FieldWithFloor(Mesh field, Mesh floor, Vector3 scale)
+        // The field mesh (Plane or relief) plus the floor as submesh 1 and the clutter (root space, ClutterOnField) as submesh 2,
+        // in the field's local space (scale: the field's 9x on x and z; normals carried through it).
+        static Mesh FieldWithFloor(Mesh field, Mesh floor, Mesh clutter, Vector3 scale)
         {
             var fv = field.vertices; var fn = field.normals; var fu = field.uv; var ft = field.triangles;
             var pv = floor.vertices; var pn = floor.normals; var pu = floor.uv; var pt = floor.triangles;
+            var cv = clutter != null ? clutter.vertices : new Vector3[0]; var cn = clutter != null ? clutter.normals : new Vector3[0];
+            var cu = clutter != null ? clutter.uv : new Vector2[0]; var ct = clutter != null ? clutter.triangles : new int[0];
             int nf = fv.Length, np = pv.Length;
-            var v = new Vector3[nf + np]; var n = new Vector3[v.Length]; var uv = new Vector2[v.Length];
+            var v = new Vector3[nf + np + cv.Length]; var n = new Vector3[v.Length]; var uv = new Vector2[v.Length];
             System.Array.Copy(fv, v, nf); System.Array.Copy(fu, uv, nf);
             if (fn.Length == nf) System.Array.Copy(fn, n, nf); else for (int i = 0; i < nf; i++) n[i] = Vector3.up;
             for (int i = 0; i < np; i++)
@@ -585,10 +592,18 @@ namespace Sigilbound.Client
                 v[nf + i] = new Vector3(pv[i].x / scale.x, pv[i].y + ArenaFloor.Lift, pv[i].z / scale.z);
                 n[nf + i] = pn.Length == np ? pn[i] : Vector3.up; uv[nf + i] = pu[i];
             }
+            for (int i = 0; i < cv.Length; i++)
+            {
+                int j = nf + np + i; var w = cn.Length == cv.Length ? cn[i] : Vector3.up;
+                v[j] = new Vector3(cv[i].x / scale.x, cv[i].y, cv[i].z / scale.z);
+                n[j] = new Vector3(w.x * scale.x, w.y * scale.y, w.z * scale.z).normalized;   // normals use the inverse scale
+                uv[j] = cu[i];
+            }
             var t1 = new int[pt.Length]; for (int i = 0; i < pt.Length; i++) t1[i] = pt[i] + nf;
+            var t2 = new int[ct.Length]; for (int i = 0; i < ct.Length; i++) t2[i] = ct[i] + nf + np;
             var m = new Mesh { name = "FieldWithFloor", indexFormat = v.Length > 65000 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16 };
-            m.vertices = v; m.normals = n; m.uv = uv; m.subMeshCount = 2;
-            m.SetTriangles(ft, 0); m.SetTriangles(t1, 1);
+            m.vertices = v; m.normals = n; m.uv = uv; m.subMeshCount = ct.Length > 0 ? 3 : 2;
+            m.SetTriangles(ft, 0); m.SetTriangles(t1, 1); if (ct.Length > 0) m.SetTriangles(t2, 2);
             m.RecalculateBounds();
             return m;
         }

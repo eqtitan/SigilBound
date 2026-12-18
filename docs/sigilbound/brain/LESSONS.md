@@ -4064,3 +4064,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: before folding a mesh into another renderer, compare every renderer setting it will inherit (shadow casting, receiving, probes, layer), not only the material and lights.
 - Related: L392, L394, L397
 - Evidence: proof 50354895138 SBFLOOR scene-14-6; unity/Assets/Sigilbound/Client/Scenery.cs ClutterOnField, FloorClutter
+
+## L399 - Fixing one stop by splitting a renderer moved the failure to other stops
+- Status: open
+- Systems: scenes, arena
+- Symptom: proof 50365267060 (2e032515): 14-6 passed, but 12-1 (gap dL -6.2%) and 15-6 (hue 8.0) broke, both with noise near 0. Each round had moved the failure to different stops.
+- Cause: L398 made the clutter its own renderer again, so it got its own per-object light list from URP, the L392 mistake. Setting its localBounds to the field's did not give it the field's lights. One coloured light (15-6) and a missing one (12-1) showed through the dense rim clutter.
+- Fix: field, floor and clutter are one renderer by construction (Ground: submeshes 0, 1, 2), so they share one light list, probe, layer and lift. The shadow problem behind L398 is handled apart from the lighting: the combined renderer casts no shadows, and a shadow-only twin of the plain field mesh (also named "Ground", so lift and occluder rules treat it as the field) casts exactly the field's shadows. SceneGenTests pins one FloorClutter renderer (forge only), the three materials on the field renderer and the shadow twin.
+- Prevention: when a fix needs one renderer setting to differ (shadows) while another must match (lights), split the setting off (a shadow-only twin), not the geometry. A check that flips between stops each round means a mechanism is still split; stop patching stops.
+- Related: L392, L398, L394
+- Evidence: proofs 50354895138, 50365267060 (scratchpad floor_all_r10.txt); unity/Assets/Sigilbound/Client/Scenery.cs FieldWithFloor and the shadow twin
