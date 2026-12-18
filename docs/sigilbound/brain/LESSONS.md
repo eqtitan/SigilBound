@@ -3783,7 +3783,18 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: anything an IMGUI screen computes from its inputs (layout searches, text fitting over lists) is computed once per input set, never per pass. A new heavy screen gets a CPU-time line from its Layout pass in a tour, not only count budgets. Time a Core search under Unity's Mono (MonoBleedingEdge mono.exe with its Roslyn csc.exe), not only .NET: the player is several times slower on interface-heavy loops. In a search that runs many tries, work out once anything that does not change between tries. MapOpenMs = 400 stays; tighten it from the next CI SBMAPCOST numbers.
 - Related: L096, L192, L295, L294
 - Evidence: unity/Assets/Sigilbound/Core/MapLayout.cs (LabelCache, Memo, Place, Repair), Client/WorldMap.cs, Client/ShotsMode.cs (MapCost), Core/PerfBudgets.cs (SBMAPCOST); unity/Tests~/MapCostTests.cs; offline timing of Labels at c6bb5910 vs 0ec438bb; check run 49589642518 (SBOVER open lines); owner phone check on build 1880 (2026-12-15): Campaign "Fast now"
-## L371 - An owner package's numbers can disagree with themselves and with our standards: check each against the game before using it
+
+## L371 - A wash that hid the line inside painted frames dimmed their gold instead
+- Status: solved
+- Systems: ui
+- Symptom: every modal and panel had a faint line inside its frame. The first fix replaced it with one dark wash from the gold's inner edge, and on the real build (run 48820786975) the inner gold strand was about 38% darker, with a hard cut through the corner gems.
+- Cause: the line came from tinting only the centre piece of the 9-slice. The wash was one rectangle with one inset for every side, but the painted gold differs per side and the corner ornaments reach much further in, so no rectangle fits.
+- Fix: no tint and no wash. The frames' own fill is nearly black already (median 13 to 29 of 255) and matches across the pieces, so the text reads without help (Client/Skin.cs DrawFrame).
+- Prevention: before darkening art in code, measure the art: the tint may not be needed. Don't lay a rectangle over an ornate frame. UxRulesTests wants DrawFrame free of tints and washes.
+- Related: L172, L178
+- Evidence: PR #193; unity/Tests~/UxRulesTests.cs
+
+## L372 - An owner package's numbers can disagree with themselves and with our standards: check each against the game before using it
 - Status: open
 - Systems: art-pipeline, animation, hero-models
 - Symptom: the Envy package (2026-12-13) gives the 45-frame Covetous Reaping as 0.15 + 0.35 + 0.55 s (1.05 s), but 45 frames at its own 30 fps are 1.50 s, and 12 frames are 0.40 s, not 0.15. Its Tripo checklist asks for a 15-30k body plus 2-5k per prop (up to 45k), where our Legendary band is 19-24k in total. Its cape uses Unity Cloth settings (stretching, bending, max-distance painting) where our capes are spring chains. Its halo goes on Mount_Back_Gear at the standard offset (z -0.14), which puts the cape (hung from z -0.09) through the halo's bracket.
@@ -3793,7 +3804,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L039, L255, L132
 - Evidence: docs/sigilbound/art/DEADLY_SINS.md; unity/Assets/Sigilbound/Core/Sins.cs (CovetousReaping); unity/Tests~/SinsTests.cs
 
-## L372 - A hero with no model is kept out of GameData.Heroes, not added and hidden
+## L373 - A hero with no model is kept out of GameData.Heroes, not added and hidden
 - Status: solved
 - Systems: balance, tests, process
 - Symptom: the Sins session had to land Envy's data (Legendary, kit, action set) before her model, with her kept out of the summon pool. Adding her to GameData.Heroes would fail RosterTests (every hero needs a Looks row, a model and a ROSTER.md line), reach the summon pool (Game.SummonPool reads Heroes), LiveOps and the Codex.
@@ -3803,12 +3814,12 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L006, L020, L168
 - Evidence: unity/Assets/Sigilbound/Core/Sins.cs; unity/Tests~/SinsTests.cs; unity/Tests~/fixtures/balance-paths.txt
 
-## L373 - A new enum value reaches every array indexed by it and every test that loops over the enum
+## L374 - A new enum value reaches every array indexed by it and every test that loops over the enum
 - Status: solved
 - Systems: tests, balance, ui, audio
 - Symptom: adding Element.Sin (owner 2026-12-13) would have shifted the chapter, Titan-day and Trials rotations (all `Elements[i % Elements.Length]` over Enum.GetValues), overrun Accessibility.ElementHex (indexed by (int)element, 5 entries), and failed SoundTests, SfxLoudnessTests and TitanCameraTests, which loop over Enum.GetNames(Element) and wanted cast_sin, sfx_ult_sin.ogg and a Titan seam colour for an element no battle can hold yet.
 - Cause: "all values of the enum" was used to mean "the elements in play", and arrays were indexed by the enum's number.
 - Fix: Element.Sin appended (saved numbers unchanged); GameData.Elements is now the explicit five that rotate, AllElements has all six; the Sin colours live in Accessibility.SinHex beside ElementHex; the sound tests loop over the five plus any element a shipped hero has, so the Sin sounds become required the day a Sin ships.
 - Prevention: before adding an enum value, grep for Enum.GetValues/GetNames of it, `[(int)x]` indexes and `% X.Length` rotations; keep a named list of the values in play apart from the enum, and write tests over that list, not the enum.
-- Related: L372
+- Related: L373
 - Evidence: unity/Assets/Sigilbound/Core/GameData.cs (Element, Elements, AllElements, ElementMultiplier, WeakTo); unity/Assets/Sigilbound/Core/Accessibility.cs (SinHex); unity/Tests~/SinsTests.cs; unity/Tests~/SoundTests.cs; unity/Tests~/SfxLoudnessTests.cs; unity/Tests~/TitanCameraTests.cs
