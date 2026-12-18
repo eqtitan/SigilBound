@@ -812,7 +812,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Fix: step 127: constant recalibrated from build 278 (50 MB), a WARN line over 180 MB in the test and a ::warning:: in the android job, the estimate split into glbz/KTX2/LOD1, the source line relabelled "texture sources (JPEG/PNG, not shipped)", APK_SIZE.md gives the measured numbers.
 - Prevention: after any engine, plugin or format change, recalibrate ApkBaseline from the next real APK (APK size minus StreamingAssets/Models minus landmarks); read the test line that names what it measures before trusting a size claim.
 - Related: L075, L074, L010
-- Evidence: docs/sigilbound/reviews/2026-11-30-whole-game-review.md R02; release asset Sigilbound-Unity-0.21.1-build278.apk 183,248,085 bytes
+- Evidence: docs/sigilbound/reviews/2026-11-30-whole-game-review.md R02; release asset Sigilbound-Unity-0.21.1-build278.apk 183,248,085 bytes; recalibrated 2026-12-17 from build 1894 (run 50143329615: APK 185,352,649 bytes, estimate 1.8 MB low) to 51,802,690 (ModelPackTests.ApkBaseline)
 
 ## L081 - Image-to-3D heroes are flat-shaded triangle soups: blocky Odo
 - Status: solved
@@ -3814,22 +3814,52 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L225, L004
 - Evidence: unity/Assets/Sigilbound/Client/CalendarScreens.cs CalendarPanel; unity/Tests~/RetentionCalendarTests.cs
 
-## L374 - A flat patch 3 mm over a coarse relief grid: the field cut through it in stair steps and a square notch
+## L374 - The battle light "cost" x1.15-1.25 on Low with no extra renderer, light, pass or shader path to cut
+- Status: open
+- Systems: arena, hero-models, ci, tests
+- Symptom: the night tour of build 1893 (run 50133145167, `night/shots.log`) logged SBFRAMECOST battle-lighting x1.14-1.18 on High (budget x1.10) and x1.15-1.25 on Low (budget x1.05); stage 3's notes read x1.13-1.21 as "on the phone". On light-deep-low the light's "after" shot had 138 renderers against Low's 90, which read as the light adding renderers.
+- Cause: the ratios are CI software GL at the phone's 2000x923, not a phone (L096). On Low the before/after pair differs in no work the budgets count: same renderers (40/40 day), triangles, draws (121/121), lights (2/2: sun and fill), no sun shadows (Quality: none on Low; BattleLight.ShadowDistance 0), and the hero shader runs the same ShadeHero path on both sides (BattleLight.Before only zeroes the _SigilEdge/_SigilLift values). The one structural difference was the floor lift's MaterialPropertyBlock, which took the ground out of the SRP Batcher. The deep's renderers are over before the light too (108, draws 198 over 190): the crystal seam places 53 scenery items on Low (I-2: 30) and the 30 extra in "after" are skill effects in flight (FxTube, particle systems), not light. #107's own shader cost is in neither side of the pair, so no tour measures it.
+- Fix: the floor lift is set on the ground's own material and put back (Arena.RestoreFloor; never applied twice on a reused paint); ShadeHero skips terms that are exactly zero where they are zero (studio light, fill, kicker and close-up light in battle, night rim by day, key edge at night) behind uniform branches; no look change on any tier. The night tour now runs each half of the light alone (BattleLight.TourPart) and "before" again after the pair, logged as SBLIGHTPART (not a budget line). A scenery rebuild with the same paint key mid-battle would now show the lift on the new ground too until the battle ends (nothing in play does that). Open until a dispatch reads the split and the drift.
+- Prevention: before cutting a look to pass a frame-cost line, compare the pair's counts (renderers, draws, SetPass, lights, shadow distance); equal counts with a ratio over budget mean per-pixel cost or measurement, so split the feature in the tour and re-measure "before" at the end first. Over-budget renderers in an "after" shot: check the "before" shot and the SBBUDGET-TOP names before blaming the change. Never set a MaterialPropertyBlock on a large surface for a per-battle colour; set the material and restore it.
+- Related: L096, L207, L316, L317, L370
+- Evidence: runs 50133145167 (night tour) and 50143329615 (main, build 1894); Client/Arena.cs BrightenBattle/RestoreFloor; Client/Shaders/SigilCharacterPainted.shader ShadeHero; Client/ShotsMode.cs NightTour; Tests~/BattleLightTests.cs
+
+## L375 - Arena flames never showed: the legacy additive particle shader draws nothing on particle renderers under URP
+- Status: solved
+- Systems: arena
+- Symptom: in every build the arena braziers and lair fires showed embers but no flame (stage 18 smoke 90-lair-reveal-1-battle.png). VFX found the same on the Home campfire.
+- Cause: ArenaReact.MakeBurst gave additive bursts a "Legacy Shaders/Particles/Additive" material. Under URP that shader draws nothing on a ParticleSystemRenderer, though mesh quads and line renderers with it do draw. Shader.Find still returned it (UrpSetup keeps it in the build), so no fallback ran and no test noticed.
+- Fix: MakeBurst uses Sprites/Default for every burst (glowing ones lean further toward white); AccessibilityTests source-checks it.
+- Prevention: particle systems use Sprites/Default (or a URP particle shader), never the legacy additive one. A shader that is found is not proof it draws: look at the effect in a build frame. Other legacy-additive particle users to check: Scenery glowy motes, SkillFx.
+- Related: L004
+- Evidence: unity/Assets/Sigilbound/Client/ArenaReact.cs MakeBurst; HomeCamp.cs (VFX aaa/biome-floors-3 f42b99b9)
+
+## L376 - The shared attack rolls the forearm up to 168 degrees and our skeleton had no twist bones, so elbows pinched to a strap
+- Status: solved
+- Systems: hero-models, rig-runtime, character-td
+- Symptom: Holt and Brega (i3d heroes with thick forearms) pinched at the elbow in Sword_Attack 1-3: the forearm narrowed to a third, a twisted strap at the wrist (candy wrapper).
+- Cause: the clip rolls lowerarm 150-168 degrees about its own axis against the upper arm; with no twist bones, linear blend skinning puts the whole roll at the elbow blend. Steepening the elbow weight blend left a stepped joint and failed review.
+- Fix: Tools~/models/forearm_twist.mjs adds lowerarm_twist_01/02_<s> (1/3, 2/3 along the forearm) and lowerarm_roll_<s> (children of lowerarm, identity rest), shares each forearm vertex's lowerarm weight with the helpers by its place along the forearm, and moves rigid forearm items (a shield, a cauldron) 100% to lowerarm_roll. Client/ForearmTwist.cs (order 50) takes the roll off lowerarm each frame (swing-twist split), gives it to the hand and roll bone exactly and 1/3, 2/3 to the helpers; the helpers' angle stays continuous through crossfades past 180 degrees (kept on last frame's side up to 200, then eased back 24 degrees a frame). tear_check.mjs emulates one frame of it. Run forearm_twist.mjs as a hero build's last step (after face-rig).
+- Prevention: after any rig, measure the forearm section through the attack clips (scratchpad thick.mjs in the PR notes); a hero whose elbow narrows gets twist bones. A hero with twist bones needs its rigid forearm items found on lowerarm_roll by any code that looks for them on lowerarm (PropDrop's shield finder). Check wrists in motion (crossfades into hit clips) in a real build. `elbow_sweep.mjs` lists the roster (92 of 159 on 2026-12-11, rollout/model-finish/elbow-pinch); ten looked at by eye all folded, but on four of them nobody would see it at normal size, and on two with strapped bracers (Hask, Stormbearer) the twist smeared the straps: keep such a bracer rigid, and look at every hero after the tool.
+- Related: L008, L039
+- Evidence: fix/holt-nettle-attack-arms (Holt real build 47570257708, Brega review 2026-12-05); branch fix/forearm-twist
+
+## L377 - A flat patch 3 mm over a coarse relief grid: the field cut through it in stair steps and a square notch
 - Status: solved
 - Systems: scenes, arena
 - Symptom: battle-scenes review A1: the Sigil Forge / Last Pyre floor showed a hard square notch at lower right on every landscape screen, stair-step edges on the left, and the floor floated over a flat rust field.
 - Cause: the sharp floor was a 14 x 14 m plane 3 mm above the field, but SceneGen.TerrainHeight lets the relief start at ring 1.15 (inside the patch's corners) and the field mesh is a 24-48 cell grid over 90 m (1.9-3.75 m cells). A grid triangle interpolates between its corners, so a raised corner one cell away lifts the field through the patch in straight lines. The patch's own straight edges (x = +-7) cut through painted stones.
 - Fix: Core/ArenaFloor: a ragged outline (noise read round a circle, ring 1.42 +- 0.06, forge 1.64), TerrainHeight multiplied by ArenaFloor.FlatMask: flat out to the widest outline plus one cell diagonal (90 / grid x 1.415 + 0.25 m) at the layout's tier. The forge's stones end per stone (jittered), then broken half-stones, then chips and soot, all inside the outline. The same patch (paint + detail fading to the field's look at the outline) now lies under every arena but the Titan.
 - Prevention: anything laid flat on the field is checked against the field's grid corners, not the height function: SceneGenTests "arena floor: the field is flat under the whole floor and one terrain cell round it" samples the outline at every stop and tier. A painted region that must end inside a mesh ends by a margin, and the outline is never a straight line.
-- Related: L320, L372, L101
+- Related: L320, L372, L101, L378
 - Evidence: battle_scenes_findings.jpg A1 (builds 1894, proof 50226342264); unity/Assets/Sigilbound/Core/ArenaFloor.cs; Core/SceneGen.cs TerrainHeight; Client/SceneryPaint.cs ForgeFloor, Floor
 
-## L375 - Low's renderer count was over budget although the scenery was static-batched: a batched prop is still one renderer
+## L378 - Low's renderer count was over budget although the scenery was static-batched: a batched prop is still one renderer
 - Status: solved
 - Systems: scenes, arena, runtime
 - Symptom: light-deep-low (8-3, Low) logged 111 renderers against Low's 90, and 124 after PR #249. About 63 of them were scenery (53 placed pieces plus the sky, ridges, fields and motes).
 - Cause: StaticBatchingUtility.Combine merges vertex buffers and saves draw calls, but every prop keeps its own MeshRenderer, and SBBUDGET counts visible renderers. Nothing capped how many pieces a Low layout places (only its triangles).
 - Fix: Low folds small, near-ground and far pieces (scatter, tufts, approach, mid-ground, skyline, boss banners) into one renderer per group with one submesh per material (Core/SceneGen.MergeGroup, Client/Scenery.MergeLow), after NightLights.Build has read each light source's own bounds; the GameObjects stay for sounds, lights and tap registrations. SceneGen.SceneryRenderers counts each stop's scenery renderers; Low worst 29 (8-3: 18, was about 62). Low gives up the boss stages' scatter sway and the tap flare of scatter crystals and lanterns.
 - Prevention: SceneGenTests holds every Low stop (Hard included) to PerfBudgets.LowSceneryRenderers (30). Anything that reads a renderer's bounds or materials (NightLights sources, TapProps, the occluder pass) runs before a merge, or the merged piece is one it never needs; merged groups are larger than the occluder pass's 18 m skip, so only pieces SceneRules already keeps off every guarded and reveal sight line are merged.
-- Related: L192, L288, L095
+- Related: L192, L288, L095, L374, L377
 - Evidence: docs/sigilbound/standards/PERF_BUDGETS.md 3b-3c; unity/Assets/Sigilbound/Client/Scenery.cs MergeLow; unity/Tests~/SceneGenTests.cs ArenaFloors

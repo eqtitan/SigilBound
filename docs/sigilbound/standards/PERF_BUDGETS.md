@@ -153,7 +153,7 @@ is given one.
 | Feature | Low | Medium | High | Ultra | Today |
 |---|---|---|---|---|---|
 | `night-lights` (step 151 C + edge glow) | x1.05 | x1.20 | x1.20 | x1.25 | +14 % High, +17 % Medium, +3 % Low: passes, with about 3 % to spare. The night tour now logs it. |
-| `battle-lighting` (#111: key light x1.65, shadow distance, flare props) | x1.05 | x1.10 | x1.10 | x1.12 | to be logged by #111's proof tour |
+| `battle-lighting` (#111: key light x1.65, shadow distance, flare props) | x1.05 | x1.10 | x1.10 | x1.12 | over: night tour of build 1893 (CI software GL) x1.15-1.25 Low, x1.14-1.18 High, with equal renderers, draws and lights on Low; the tour now splits the light into halves (SBLIGHTPART) to find the cost (L374) |
 | `arena-life` (plants, creatures) | x1.03 | x1.08 | x1.10 | x1.12 | not built yet |
 | `dof` (hero-page close-up) | x1.02 (off) | x1.02 (off) | x1.15 | x1.25 | not built yet |
 | `hair-fade` (#129, hero close-up) | x1.03 | x1.05 | x1.05 | x1.05 | to be logged by #129's proof build |
@@ -163,7 +163,7 @@ is given one.
 light-deep-low (8-3) logged 111, then 124 after PR #249: about 63 of them scenery. Low now folds scatter, tufts, the approach,
 the mid-ground, the skyline and the boss banners into one renderer per group (`SceneGen.MergeGroup`, `Scenery.MergeLow`,
 after NightLights has read its sources). `SceneGen.SceneryRenderers` counts each stop's scenery renderers and SceneGenTests
-holds every Low stop (Hard included) to `PerfBudgets.LowSceneryRenderers` = 30 (worst 29; 8-3 now 18). L375.
+holds every Low stop (Hard included) to `PerfBudgets.LowSceneryRenderers` = 30 (worst 29; 8-3 now 18). L378.
 
 ### 3c. Risk by risk
 

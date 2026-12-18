@@ -15,7 +15,7 @@ static class SceneGenTests
 {
     static IEnumerable<(int c, int s)> Stages() { for (int c = 0; c < GameData.Chapters.Length; c++) for (int s = 0; s < GameData.StagesPerChapter; s++) yield return (c, s); }
 
-    // The arena floor (Core/ArenaFloor, review A1/A2) and Low's scenery renderers (L374, L375).
+    // The arena floor (Core/ArenaFloor, review A1/A2) and Low's scenery renderers (L377, L378).
     static void ArenaFloors(Action<bool, string> check)
     {
         string Few(List<string> l) => l.Count == 0 ? "" : $" - {l.Count}: " + string.Join("; ", l.Distinct().Take(5));
