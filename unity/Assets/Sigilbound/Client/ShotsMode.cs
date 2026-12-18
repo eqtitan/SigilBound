@@ -1141,7 +1141,7 @@ namespace Sigilbound.Client
                     yield return ShotCrop($"puzzle-{n}-{b}");
                     var pv = FindObjectsByType<HellsPuzzle>(FindObjectsSortMode.None).FirstOrDefault();
                     float cw = Battle.PuzzleCamWeight;
-                    ShotLog($"SBPUZZLE beat {b} cam={(cw >= 0.999f ? "closeup" : cw > 0.001f ? "easing" : "battle")} w={cw:0.00} glow={(pv != null ? pv.GlowNow : -1):0.00} holderHp={view?.Hp}/{view?.MaxHp}");
+                    ShotLog($"SBPUZZLE beat {b} cam={(cw >= 0.999f ? "closeup" : cw > 0.001f ? "easing" : "battle")} w={cw:0.00} glow={(pv != null ? pv.GlowNow : -1):0.00} at={Battle.PuzzleClock:0.00} holderHp={view?.Hp}/{view?.MaxHp}");
                     if (cw >= 0.999f) ShotLog($"SBPUZZLE cam=closeup beat={b}");
                     Time.timeScale = 1f;
                     if (b == "spent") spentAt = Time.realtimeSinceStartup;

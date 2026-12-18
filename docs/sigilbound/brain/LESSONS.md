@@ -3783,3 +3783,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: anything an IMGUI screen computes from its inputs (layout searches, text fitting over lists) is computed once per input set, never per pass. A new heavy screen gets a CPU-time line from its Layout pass in a tour, not only count budgets. Time a Core search under Unity's Mono (MonoBleedingEdge mono.exe with its Roslyn csc.exe), not only .NET: the player is several times slower on interface-heavy loops. In a search that runs many tries, work out once anything that does not change between tries. MapOpenMs = 400 stays; tighten it from the next CI SBMAPCOST numbers.
 - Related: L096, L192, L295, L294
 - Evidence: unity/Assets/Sigilbound/Core/MapLayout.cs (LabelCache, Memo, Place, Repair), Client/WorldMap.cs, Client/ShotsMode.cs (MapCost), Core/PerfBudgets.cs (SBMAPCOST); unity/Tests~/MapCostTests.cs; offline timing of Labels at c6bb5910 vs 0ec438bb; check run 49589642518 (SBOVER open lines); owner phone check on build 1880 (2026-12-15): Campaign "Fast now"
+
+## L371 - Stretching a sound cue in time made it 2 dB quieter by the loudness standard, with the same peak
+- Status: solved
+- Systems: audio, tests
+- Symptom: Hell's Puzzle's cue regenerated about 1.4x longer (owner decision hells-puzzle-3s, 3.0 s cinematic) with the same levelling call measured -14.25 LUFS loudest-400 ms (sting band -11 +-2, was -12.13), so SfxLoudnessTests would fail; sample peak and the crush itself were unchanged.
+- Cause: make_puzzle.py levels the loudest 0.2 s window (stereo.finish), but the gate measures the loudest 400 ms window (BS.1770, sfx_measure.py). The crush, tinkle, clack and rattle used to sit inside one 400 ms window; stretched, they spread over about 560 ms, so less energy falls in any 400 ms.
+- Fix: re-level for the gate's window (finish -11.8, ceiling -1.8): loudest 400 ms -12.06 (old -12.13), integrated -14.86 (old -14.79), true peak -1.31 dBTP; the cue's sfx-loudness.csv row re-measured (only that row: a full sfx_audit.py run on another decoder rewrites every row). Without ffmpeg on the laptop the script writes Vorbis through soundfile.
+- Prevention: after any change to a cue's timing, measure it with sfx_measure.py before committing and compare loud, lufs and tp with its old row; level to the gate's window, not the script's.
+- Related: L267
+- Evidence: unity/Tools~/audio/make_puzzle.py (STRETCH, finish), sfx-loudness.csv row sfx_hells_puzzle; branch claude/hells-puzzle-3s

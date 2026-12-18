@@ -18,7 +18,10 @@ namespace Sigilbound.Client
     {
         public const string Socket = "hip_r";            // RigPhysics.StandardSockets: the right hip
         public const string ClipName = "HellsPuzzle_Unfold";
-        public const float ClipLength = 1.5f;            // HELLS_PUZZLE.md 3 (1x battle speed)
+        public const float ClipLength = 1.5f;            // HELLS_PUZZLE.md 3: the clip's own length (design grid)
+        // Play speed: the clip, its glow (hp_glow bone) and the beat grid stretch together (owner decision hells-puzzle-3s:
+        // 1.5 grid seconds last 2.09 s at 1x).
+        public static float PlaySpeed => (float)(1.0 / PuzzleCloseup.Stretch);
         public const float GlowGain = 3.2f;              // previews: strength 3.2 x hp_glow
         public static readonly Color Ember = new Color(1f, 0x4A / 255f, 0x1C / 255f);   // #FF4A1C
         const float LinkPitch = 0.024f;                   // m (glTF space of the hero, before its height scale)
@@ -191,13 +194,13 @@ namespace Sigilbound.Client
             st.enabled = true; st.weight = 1f; st.time = Mathf.Min(t, st.length); _anim.Sample(); st.enabled = false;
         }
 
-        // Plays the unfold (5 phases over 1.5 s at 1x; legacy Animation runs on scaled time, so it follows battle speed)
+        // Plays the unfold (5 phases over 1.5 grid seconds, 2.09 s at 1x; legacy Animation runs on scaled time, so it follows battle speed)
         // and leaves the box dull and shut for the rest of the battle. Returns false when there is no model to animate.
         public bool Open()
         {
             Spent = true;
             if (_anim == null || _anim[ClipName] == null) return false;
-            var st = _anim[ClipName]; st.wrapMode = WrapMode.ClampForever; st.speed = 1f; st.time = 0f;   // from the start (it opens twice on the Titan)
+            var st = _anim[ClipName]; st.wrapMode = WrapMode.ClampForever; st.speed = PlaySpeed; st.time = 0f;   // from the start (it opens twice on the Titan)
             _anim.Play(ClipName);
             return true;
         }
@@ -205,7 +208,7 @@ namespace Sigilbound.Client
         public void Hold(bool on)
         {
             var st = _anim != null ? _anim[ClipName] : null;
-            if (st != null) st.speed = on ? 0f : 1f;
+            if (st != null) st.speed = on ? 0f : PlaySpeed;
         }
         // Spent without the show (a battle skipped or the cinematic cut short): dull glow, shut.
         public void MarkSpent() { Spent = true; Pose(ClipLength); }

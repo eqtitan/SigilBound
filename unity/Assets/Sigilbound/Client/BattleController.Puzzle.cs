@@ -1,16 +1,17 @@
 // Hell's Puzzle in battle (docs/sigilbound/art/HELLS_PUZZLE.md 3 and 5, Core/Relics.cs). Presentation only: the
 // engine already applied the bonus and the price (Battle.Hit emits Open, Crush and Price); this stages them before the
-// holder's own attack, on the clip's beat grid (times at 1x battle speed; the timeline runs on scaled time, so it
-// follows the battle speed like every other move):
+// holder's own attack, on the clip's beat grid (grid times; at 1x each grid second lasts PuzzleCloseup.Stretch, about
+// 1.4 s: owner decision hells-puzzle-3s, the whole show 3.0 s at 1x; the timeline runs on scaled time, so it follows the
+// battle speed like every other move):
 //   0.00 dormant, 0.15 awakening, 0.35 first opening, 0.55 full bloom, 0.80 four rune-chains whip out of the open
 //   plates (no hooks), 0.90 they coil round the target and cinch, 1.00 crush: red flash, Hit_Big and the big red number
 //   (1.6x a crit, "Hell's Puzzle" under it), 1.05 the chains shatter into ember sparks, 1.05-1.12 the box snaps shut,
 //   1.15 the price: a red wisp from the holder into the seams, the holder flinches with its red "-30%", 1.30 spent: the
 //   seams stay dim for the rest of the battle.
-// The close-up (Core/PuzzleCloseup.cs, owner request after CI run 46238013232): a 0.25 s push-in on the holder's hip and
-// the box before the unfold, the unfold's 0.00-0.80 in the close-up, then a 0.40 s hold with the box open while the
-// camera eases back, so the chains, the crush and the flinch play in the battle view (0.65 s added at 1x, scaled by
-// battle speed). The sound cue waits through the hold at 1x. Skipped with Reduce motion, in auto-replay/Auto Climb once
+// The close-up (Core/PuzzleCloseup.cs, owner request after CI run 46238013232): a 0.25-grid push-in on the holder's hip
+// and the box before the unfold, the unfold's 0.00-0.80 in the close-up, then a 0.40-grid hold with the box open while the
+// camera eases back, so the chains, the crush and the flinch play in the battle view (0.91 s added at 1x, scaled by
+// battle speed; the whole show 3.0 s at 1x). The sound cue waits through the hold at 1x. Skipped with Reduce motion, in auto-replay/Auto Climb once
 // seen this session, when no box hangs or no clear angle exists; a tap eases it back at once.
 // Reduce motion: no whip, coil or shake (the chains appear in place and fade), the flash sphere doesn't swell. Flash
 // effects (Settings > Accessibility) scale the red flash and the screen flash. Low quality: half the links, no sparks.
@@ -58,7 +59,7 @@ namespace Sigilbound.Client
             var arena = App.Arena;
             var shot = PuzzleCloseupShot(u, view, tv, pz, reduce);
             bool close = shot.Found;
-            float c0 = Time.time, real0 = Time.unscaledTime, skipT = -1, skipW = 0, w = 0;
+            float c0 = Time.time; _puzzleC0 = c0; float real0 = Time.unscaledTime, skipT = -1, skipW = 0, w = 0;
             int phase = 0;   // 0 pre-roll, 1 unfold to the chains, 2 hold (easing back), 3 battle view
             float phaseT = Time.time;
             float Weight()
@@ -91,7 +92,8 @@ namespace Sigilbound.Client
             bool animated = pz != null && pz.Open();
             var cue = Sound.I?.PlayCue("hellsPuzzle", view.Center, 0.95f);
             float t0 = Time.time;
-            IEnumerator Until(float t) { while (Time.time - t0 < t) { Cam(); yield return null; } }
+            const float S = (float)PuzzleCloseup.Stretch;   // grid -> seconds at 1x (owner decision hells-puzzle-3s)
+            IEnumerator Until(float t) { while (Time.time - t0 < t * S) { Cam(); yield return null; } }
             void Beat(int i) { PuzzleBeatHook?.Invoke(PuzzleBeats[i]); }
             Beat(0);
             _banner = Relics.PuzzleName;
@@ -131,18 +133,21 @@ namespace Sigilbound.Client
             yield return Until(1.15f);
             // the price
             _banner = "“…and owe me.”";
-            if (pz != null && pz.Hung) StartCoroutine(Vfx.I.Projectile(view.Center, pz.Core, FlashRed, 0.15f));
+            if (pz != null && pz.Hung) StartCoroutine(Vfx.I.Projectile(view.Center, pz.Core, FlashRed, 0.15f * S));
             StartCoroutine(ShowEvents(price, PuzzleRed));
             Beat(7);
             yield return Until(1.30f); Beat(8);
             yield return Until(1.50f);
             if (!animated) pz?.MarkSpent();
             yield return chains;
-            _banner = "";
+            _banner = ""; _puzzleC0 = -1;
         }
 
         // ---------- the close-up (Core/PuzzleCloseup.cs) ----------
         bool _puzzleCam;                 // the close-up is on screen: the HUD steps aside, the subtitle stays
+        float _puzzleC0 = -1;            // scaled time the show started (-1 = none running)
+        // Seconds of the show so far (scaled time: the tour's beat freezes don't count), or -1; the tour logs it per beat.
+        public float PuzzleClock => _puzzleC0 < 0 ? -1f : Time.time - _puzzleC0;
         static bool _closeupSeen;        // auto-replay and Auto Climb show it once per session
         public float PuzzleCamWeight { get; private set; }   // 0 = the battle view, 1 = the close-up (the screenshot tour logs it)
         public static void ForgetPuzzleCloseup() => _closeupSeen = false;   // the screenshot tour
@@ -178,7 +183,8 @@ namespace Sigilbound.Client
             return shot;
         }
 
-        // Four rune-chains from the open box to the target: whip (0.80-0.90), coil and cinch (0.90-1.00), shatter (1.05-1.15).
+        // Four rune-chains from the open box to the target: whip (0.80-0.90), coil and cinch (0.90-1.00), shatter (1.05-1.15),
+        // grid times (seconds = grid x PuzzleCloseup.Stretch at 1x).
         IEnumerator PuzzleChains(HellsPuzzle pz, CharacterView from, CharacterView to, bool titan, bool reduce, bool low, float t0)
         {
             float H = to.HeadTop ? Mathf.Max(1f, to.HeadTop.position.y - to.transform.position.y) : titan ? 6f : 2.2f;
@@ -222,9 +228,9 @@ namespace Sigilbound.Client
                 if (tangent.sqrMagnitude > 1e-6f) l.rotation = Quaternion.FromToRotation(Vector3.up, tangent.normalized) * Quaternion.Euler(0, k % 2 == 0 ? 0 : 90, 0);
             }
             bool sparked = false;
-            while (Time.time - t0 < 1.17f && root != null && to != null)
+            while ((Time.time - t0) / (float)PuzzleCloseup.Stretch < 1.17f && root != null && to != null)
             {
-                float t = Time.time - t0;
+                float t = (Time.time - t0) / (float)PuzzleCloseup.Stretch;   // grid time
                 float head = reduce ? 1f : Mathf.Clamp01((t - 0.80f) / 0.10f); head *= head;          // whip: the head accelerates
                 float wrap = reduce ? 1f : Mathf.Clamp01((t - 0.90f) / 0.10f);
                 float shatter = Mathf.Clamp01((t - 1.05f) / 0.10f);
@@ -266,7 +272,7 @@ namespace Sigilbound.Client
             Destroy(glow);
         }
 
-        // The red flash on the target at the crush: a burst sphere 1.2x its size, alpha 0.6 -> 0 in 0.18 s.
+        // The red flash on the target at the crush: a burst sphere 1.2x its size, alpha 0.6 -> 0 in 0.18 grid (0.25 s at 1x).
         IEnumerator PuzzleFlash(CharacterView tv, bool reduce)
         {
             float fs = Access.FlashScale; if (fs <= 0 || tv == null) yield break;
@@ -276,9 +282,10 @@ namespace Sigilbound.Client
             var mat = Materials.Unlit(new Color(FlashRed.r, FlashRed.g, FlashRed.b, 0.6f * fs));
             var r = sph.GetComponent<Renderer>(); r.sharedMaterial = mat; r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             sph.transform.position = tv.transform.position + Vector3.up * H * 0.5f;
-            for (float t = 0; t < 0.18f && sph != null; t += Time.deltaTime)
+            float dur = 0.18f * (float)PuzzleCloseup.Stretch;
+            for (float t = 0; t < dur && sph != null; t += Time.deltaTime)
             {
-                float k = t / 0.18f;
+                float k = t / dur;
                 sph.transform.localScale = Vector3.one * H * 1.2f * (reduce ? 1f : 0.8f + 0.4f * k);
                 Materials.SetBase(mat, new Color(FlashRed.r, FlashRed.g, FlashRed.b, 0.6f * fs * (1 - k) * (1 - k)));
                 yield return null;

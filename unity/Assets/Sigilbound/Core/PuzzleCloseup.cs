@@ -1,11 +1,15 @@
 // Hell's Puzzle's close-up (owner request after CI run 46238013232: at the battle camera the 21 cm box is a few pixels,
 // so its unfold barely read). Plain math, testable outside Unity; BattleController.Puzzle.cs drives the camera with it.
-// Timeline (1x seconds, on scaled time like the rest of the cinematic, so 2x/3x battle speed shortens it):
-//   pre-roll 0.25 s (added): the camera pushes in on the holder's hip and the still-dormant box;
-//   the unfold's 0.00-0.80 (dormant, awakening, first opening, full bloom) plays in the close-up;
-//   hold 0.40 s (added): the box stays open at bloom's end while the camera eases back to the battle view;
+// Timeline (1x seconds, on scaled time like the rest of the cinematic, so 2x/3x battle speed shortens it). The whole
+// sequence plays Stretch (3.0 / 2.15, about 1.4x) slower than its design grid (owner decision hells-puzzle-3s,
+// 2026-12-18: about 2.15 s -> 3.0 s at 1x, spread evenly): grid times stay the design's (HELLS_PUZZLE.md 3), seconds are
+// grid x Stretch.
+//   pre-roll 0.25 grid (0.35 s, added): the camera pushes in on the holder's hip and the still-dormant box;
+//   the unfold's grid 0.00-0.80 (dormant, awakening, first opening, full bloom; 1.12 s) plays in the close-up;
+//   hold 0.40 grid (0.56 s, added): the box stays open at bloom's end while the camera eases back to the battle view;
 //   then the chains launch (the unfold's 0.80) and the chains, the crush and the "-30%" flinch play in the normal view.
-// Added time: 0.65 s at 1x (0.33 s at 2x, 0.22 s at 3x).
+// Whole show 3.0 s at 1x (1.5 s at 2x, 1.0 s at 3x); without the close-up 1.50 grid = 2.09 s. Added by the close-up:
+// 0.91 s at 1x (0.45 s at 2x, 0.30 s at 3x). The tap guard and the tap's ease-back are not stretched (they answer a tap).
 // Skipped: with Reduce motion; in auto-replay and Auto Climb once it has been seen this session (the lair reveal's rule
 // for replays); a tap during it eases back at once (0.12 s) and cuts what is left of the pre-roll or the hold.
 // Framing: the eye stands on the holder's front-outward side (the side the box hangs on), a little above the box, far
@@ -31,9 +35,11 @@ namespace Sigilbound.Core
 
     public static class PuzzleCloseup
     {
-        public const double PreRoll = 0.25;      // push in before the unfold starts (added)
-        public const double ChainsAt = 0.80;     // the unfold's clock: the chains whip out (HELLS_PUZZLE.md 3)
-        public const double Back = 0.40;         // held open at bloom's end while the camera eases back (added)
+        public const double Stretch = 3.0 / 2.15; // seconds per design-grid second (owner decision hells-puzzle-3s)
+        public const double PreRoll = 0.25 * Stretch;   // seconds: push in before the unfold starts (added)
+        public const double ChainsAt = 0.80;     // the unfold's grid clock: the chains whip out (HELLS_PUZZLE.md 3)
+        public const double Back = 0.40 * Stretch;      // seconds: held open at bloom's end while the camera eases back (added)
+        public const double UnfoldEnd = 1.50;    // the unfold's grid clock: spent (the cinematic's last beat)
         public const double SkipEase = 0.12;     // a tap: the quick ease back
         public const double TapGuard = 0.15;     // real seconds before a tap counts (the tap that chose the skill)
         public const double Fov = 34;            // degrees, vertical
@@ -42,8 +48,12 @@ namespace Sigilbound.Core
         public static readonly int[] Yaws = { 0, 15, -15, 30, -30, 45, -45, 60, -60 };   // degrees round the holder from the preferred side
         public static readonly double[] Distances = { 1.0, 0.8 };
 
+        // Seconds of a design-grid time (HELLS_PUZZLE.md 3) at 1x.
+        public static double Sec(double grid) => grid * Stretch;
         // Seconds the close-up adds to the cinematic at this battle speed.
         public static double Added(double speed) => (PreRoll + Back) / Math.Max(1, speed);
+        // The whole show (pre-roll, the unfold to spent, the hold) at this battle speed; without the close-up, the unfold only.
+        public static double Total(double speed, bool closeup = true) => ((closeup ? PreRoll + Back : 0) + Sec(UnfoldEnd)) / Math.Max(1, speed);
 
         // Why the close-up is skipped, or null when it plays.
         public static string SkipReason(bool reduceMotion, bool replaying, bool seenThisSession) =>
@@ -54,12 +64,12 @@ namespace Sigilbound.Core
         public static double PushIn(double u) => Ease(u);           // u: 0..1 of the pre-roll
         public static double EaseBack(double u) => 1 - Ease(u);     // u: 0..1 of the hold (or of SkipEase after a tap)
 
-        // The show's clock c (1x seconds, 0 = the close-up starts): the camera's weight, and the unfold's own time.
-        public static double ChainLaunch => PreRoll + ChainsAt + Back;
-        public static double Weight(double c) => c < PreRoll ? PushIn(c / PreRoll) : c < PreRoll + ChainsAt ? 1 : EaseBack((c - PreRoll - ChainsAt) / Back);
-        public static double UnfoldTime(double c) => c < PreRoll ? 0 : c < PreRoll + ChainsAt ? c - PreRoll : c < ChainLaunch ? ChainsAt : c - PreRoll - Back;
-        // Show clock of an unfold time (a beat) before the chains.
-        public static double ShowTime(double unfold) => unfold < ChainsAt ? PreRoll + unfold : unfold + PreRoll + Back;
+        // The show's clock c (1x seconds, 0 = the close-up starts): the camera's weight, and the unfold's own (grid) time.
+        public static double ChainLaunch => PreRoll + Sec(ChainsAt) + Back;
+        public static double Weight(double c) => c < PreRoll ? PushIn(c / PreRoll) : c < PreRoll + Sec(ChainsAt) ? 1 : EaseBack((c - PreRoll - Sec(ChainsAt)) / Back);
+        public static double UnfoldTime(double c) => c < PreRoll ? 0 : c < PreRoll + Sec(ChainsAt) ? (c - PreRoll) / Stretch : c < ChainLaunch ? ChainsAt : (c - PreRoll - Back) / Stretch;
+        // Show clock (1x seconds) of an unfold grid time (a beat).
+        public static double ShowTime(double unfold) => unfold < ChainsAt ? PreRoll + Sec(unfold) : Sec(unfold) + PreRoll + Back;
 
         // feet: the holder's feet; height: its height (m); facing: toward its target; box: the box's centre.
         public static CloseupShot Frame(V3 feet, double height, V3 facing, V3 box, IList<CamCapsule> bodies)
