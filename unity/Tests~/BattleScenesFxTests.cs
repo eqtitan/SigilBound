@@ -116,12 +116,14 @@ static class BattleScenesFxTests
         for (int i = 0; i < 60; i++) { double m = (lo + hi) / 2; if (Srgb(Aces(m)) < display) lo = m; else hi = m; }
         return (lo + hi) / 2;
     }
+    // The peak rimDelta of the last CastContrast per scene (the best moment: the staged shot is taken at the effect's peak).
+    static readonly Dictionary<string, double> LastRim = new Dictionary<string, double>();
     sealed class Timed { public GroundCall C; public double Start, Dx, Dz; public double[] Col; }
     // The worst contrast kept for one cast (decals with their start times) over the scenes, the units' offsets from the
     // effect's centre and every moment, with the clipped share at that moment.
     static (double kept, double clip, string at, double cover) CastContrast(IList<Timed> calls, IEnumerable<FloorScene> scenes, double[] offsets, double tMin = 0, double tMax = 99)
     {
-        double worst = double.MaxValue, worstClip = 0, cover = 0; string at = "";
+        double worst = double.MaxValue, worstClip = 0, cover = 0; string at = ""; LastRim.Clear();
         double probe = BattleFx.FloorProbe * 0.6, end = calls.Max(c => c.Start + c.C.Life);
         foreach (var sc in scenes)
         {
@@ -140,7 +142,7 @@ static class BattleScenesFxTests
                             double alpha = AlphaAt(TexOf(c.Tex), (gx - tc.Dx) / half, (gz - tc.Dz) / half);
                             if (alpha <= 0) continue;
                             double k = c.K * fade, cr = tc.Col[0] * k * 0.5, cg = tc.Col[1] * k * 0.5, cb = tc.Col[2] * k * 0.5;
-                            double pk = 2 * Math.Max(cr, Math.Max(cg, cb)), cap = (Peak > 0 ? Peak : BattleFx.GroundPeak) * fade;
+                            double pk = 2 * Math.Max(cr, Math.Max(cg, cb)), cap = (Peak > 0 ? Peak : BattleFx.GroundPeakAt(half * 2)) * fade;
                             if (pk > cap && pk > 0) { cr *= cap / pk; cg *= cap / pk; cb *= cap / pk; }
                             double sa = Math.Min(1, 2 * alpha);
                             ar += 2 * cr * sa; ag += 2 * cg * sa; ab += 2 * cb * sa;
@@ -196,6 +198,21 @@ static class BattleScenesFxTests
                         hr += cr * mul; hg += cg * mul; hb += cb * mul; hn++;
                     }
                     hr *= BloomK / hn; hg *= BloomK / hn; hb *= BloomK / hn;
+                    // Readability (L409 round 4): the rim against the floor right next to it, as ShotsMode's rimDelta reads it:
+                    // the RimPercentile of the displayed colour change (largest channel) over the floor within RimProbe m.
+                    {
+                        var ds = new List<double>(1024);
+                        for (int j = 0; j < 32; j++) for (int i = 0; i < 32; i++)
+                        {
+                            double pu = i / 31.0 * 2 - 1, pv = j / 31.0 * 2 - 1; if (pu * pu + pv * pv > 1) continue;
+                            double fx = pu * BattleFx.RimProbe, fz = pv * BattleFx.RimProbe, gx = off + fx, gz = fz;
+                            double f = FloorAt(fx, fz), ar = DecalAt(gx, gz, out var ag, out var ab), wr = WallAt(gx, gz, out var wg, out var wb);
+                            double o = Srgb(Aces(f));
+                            ds.Add(Math.Max(Srgb(Aces(f + ar + wr + hr)) - o, Math.Max(Srgb(Aces(f + ag + wg + hg)) - o, Srgb(Aces(f + ab + wb + hb)) - o)));
+                        }
+                        ds.Sort(); double rd = ds[Math.Min(ds.Count - 1, (int)(ds.Count * BattleFx.RimPercentile))];
+                        LastRim[sc.Name] = Math.Max(LastRim.TryGetValue(sc.Name, out var rp) ? rp : 0, rd);
+                    }
                     double sw = 0, sqw = 0, so = 0, sqo = 0; int n = 0, clipped = 0, lit = 0, ground = 0;
                     for (int j = 0; j < 40; j++) for (int i = 0; i < 40; i++)
                     {
@@ -380,7 +397,7 @@ static class BattleScenesFxTests
         // The proof's 12-6 team: three allies close round the area's centre (frames 174-176), the probe on each.
         var team4 = new[] { (-1.3, 0.45), (-0.8, -0.55), (0.4, -0.2) };
         bool sigShares = fx.Contains("FreshGround(_hitGround, Ground(pos))"), areaSkips = fx.Contains("AreaGround(g, radius * 1.3f");
-        List<List<Timed>> Staged(string el, string motif, bool shockPool, bool legacy, bool sigOnce, bool b9904 = false)
+        List<List<Timed>> Staged(string el, string motif, bool shockPool, bool legacy, bool sigOnce, bool b9904 = false, bool area = true, bool single = false)
         {
             var per = new List<List<Timed>>();
             double cx = team4.Average(t => t.Item1) * 0.3, cz = team4.Average(t => t.Item2);
@@ -396,14 +413,14 @@ static class BattleScenesFxTests
                     }
                 }
                 // b9904a87's default area layer: the core-coloured shock band (now a thin ring)
-                Add(In("Aoe", AoeCase(el)).Select(c => b9904 && AoeCase(el) == "default" && c.Tex != "wall" ? new GroundCall { Tex = "shock", S0 = c.S0, S1 = c.S1, K = 0.5, Life = c.Life, Method = c.Method, Colour = "P.Core" } : c), cx, cz);
-                Add(In("Shockwave").Where(c => c.Tex != "pool"), cx, cz);
+                if (area) Add(In("Aoe", AoeCase(el)).Select(c => b9904 && AoeCase(el) == "default" && c.Tex != "wall" ? new GroundCall { Tex = "shock", S0 = c.S0, S1 = c.S1, K = 0.5, Life = c.Life, Method = c.Method, Colour = "P.Core" } : c), cx, cz);
+                if (area) Add(In("Shockwave").Where(c => c.Tex != "pool"), cx, cz);
                 // b9904a87 (the proof's code): the wave still laid its pool (radius 2.6: 2.08-3.90 m, PoolGain x 0.6, 0.45 s)
-                if (b9904 && shockPool) Add(new[] { new GroundCall { Tex = "pool", S0 = 2.6 * 0.8, S1 = 2.6 * 1.5, K = BattleFx.PoolGain * 0.6, Life = 0.45, Method = "Shockwave", Colour = "P.Main" } }, cx, cz);
-                foreach (var (tx, tz) in team4)
+                if (area && b9904 && shockPool) Add(new[] { new GroundCall { Tex = "pool", S0 = 2.6 * 0.8, S1 = 2.6 * 1.5, K = BattleFx.PoolGain * 0.6, Life = 0.45, Method = "Shockwave", Colour = "P.Main" } }, cx, cz);
+                foreach (var (tx, tz) in single ? team4.Take(1) : team4)
                 {
                     // this code: a target inside the live area flood lays no ground set of its own (SkillFx.AreaGround)
-                    if (!b9904 && areaSkips && Math.Sqrt((tx - cx) * (tx - cx) + (tz - cz) * (tz - cz)) < 1.9 * 1.3) continue;
+                    if (area && !b9904 && areaSkips && Math.Sqrt((tx - cx) * (tx - cx) + (tz - cz) * (tz - cz)) < 1.9 * 1.3) continue;
                     Add(In("Impact"), tx, tz);
                     if (!sigOnce) Add(In("Signature", motif), tx, tz);
                 }
@@ -457,16 +474,44 @@ static class BattleScenesFxTests
             var per = Staged(sel, smotif, true, false, sigShares);
             for (int i = 0; i < per.Count; i++) casts.Add(($"{sname} (ally {i + 1})", per[i], new[] { 0.0 }));
         }
-        double lowest = double.MaxValue; string lowestAt = null; var under = new List<string>(); var log = new List<string>();
+        // the staged hits without an area: Crack the Sigil (every ally), Thousand Winds (one ally), and the support staging
+        foreach (var (sname, sel, smotif, single) in new[] { ("staged Crack the Sigil", "shadow", "case Motif.Runes", false), ("staged Crack the Sigil gale", "gale", "case Motif.Runes", false), ("staged Thousand Winds", "gale", "case Motif.Wind", true) })
+        {
+            var per = Staged(sel, smotif, false, false, sigShares, false, false, single);
+            for (int i = 0; i < (single ? 1 : per.Count); i++) casts.Add(($"{sname} (ally {i + 1})", per[i], new[] { 0.0 }));
+        }
+        foreach (var (sname, method, pal) in new[] { ("staged Ascend", "Buff", "GOLD"), ("staged team heal", "Heal", "HEAL") })
+        {
+            var l = new List<Timed>();
+            foreach (var (tx, tz) in team4) foreach (var tc in Cast(In(method), pal)) { tc.Dx = tx - team4[0].Item1; tc.Dz = tz - team4[0].Item2; l.Add(tc); }
+            casts.Add(($"{sname} (ally 1)", l, new[] { 0.0 }));
+        }
+        double lowest = double.MaxValue; string lowestAt = null; var under = new List<string>(); var log = new List<string>(); var rims = new List<(string name, double rim, string at)>();
         foreach (var (name, tcalls, offs) in casts)
         {
             if (tcalls.Count == 0) continue;
             var (kept, clip, at, cover) = CastContrast(tcalls, Scenes, offs);
+            double rimMin = LastRim.Count > 0 ? LastRim.Values.Min() : 0; string rimAt = LastRim.Count > 0 ? LastRim.OrderBy(kv => kv.Value).First().Key : "";
+            rims.Add((name, rimMin, rimAt));
             log.Add($"{name} {kept:0.00} cover {cover * 100:0}% (margin to {BattleFx.FloorKeep}: {kept - BattleFx.FloorKeep:+0.00;-0.00}; {string.Join("+", tcalls.Select(c => c.C.Tex).Distinct())}; worst {at}; clipped {clip * 100:0}%)");
             if (kept < lowest) { lowest = kept; lowestAt = name; }
             if (kept < DiscMin || BattleFx.FloorSolid(kept, clip)) under.Add($"{name} {kept:0.00}");
         }
         foreach (var l in log) Console.WriteLine("  floor contrast (calibrated): " + l);
+        foreach (var r in rims.Where(r => r.name.StartsWith("staged"))) Console.WriteLine($"  rimDelta (offline, at peak, lowest scene): {r.name} {r.rim:0.000} ({r.at})");
+        // The readability line comes from effects that read well in the real build at b9904a87 (peak 0.5): Crack the Sigil
+        // (proof 50399513841, frame 169: crisp purple rings at each foot) and Eruption (frame 174: the orange rings).
+        Peak = 0.5;
+        double RefRim(List<List<Timed>> per) { double m = double.MaxValue; foreach (var l in per) { CastContrast(l, Scenes, new[] { 0.0 }); m = Math.Min(m, LastRim.Values.Min()); } return m; }
+        double refCrack = RefRim(Staged("shadow", "case Motif.Runes", true, false, false, true, false, false)), refErupt = RefRim(Staged("flame", "case Motif.Embers", true, false, false, true));
+        Peak = 0;
+        Console.WriteLine($"  rimDelta reference (b9904a87, readable in the real build): Crack the Sigil {refCrack:0.000}, Eruption {refErupt:0.000}; RimMin {BattleFx.RimMin}");
+        var smoke = File.ReadAllText(Path.Combine(root, "..", "tools", "unity-smoke-check.sh"));
+        check(shots.Contains("SkillFx.I.FlatPeak()") && shots.Contains("SBFX peak fx-skill-") && shots.Contains("rimDelta=") && smoke.Contains("FAINT"),
+            "staged skill shots: taken at their ground effects' peak (age logged), rimDelta logged for every floor check, a FAINT staged shot fails the smoke check");
+        var faint = rims.Where(r => r.name.StartsWith("staged") && BattleFx.RimFaint(r.rim)).Select(r => $"{r.name} {r.rim:0.000}").ToList();
+        check(faint.Count == 0 && BattleFx.RimMin <= Math.Min(refCrack, refErupt),
+            $"readability: every staged ground effect's rim stands out from the floor next to it (rimDelta at its peak at least {BattleFx.RimMin}, at most the readable references: Crack the Sigil {refCrack:0.000}, Eruption {refErupt:0.000})" + (faint.Count > 0 ? "; faint: " + string.Join(", ", faint) : ""));
         // The night readings (the two this round fixes) are reproduced. The day Ascend reading (0.58, 05-6) is not: the model
         // rates main's buff rings 1.0+ there even with the whole team's rings, so something else in that frame (another
         // effect, bloom off the bright floor) took the contrast; it stays logged as an open gap (L409), not tuned away.
@@ -624,7 +669,7 @@ static class BattleScenesFxTests
         // shadow without a body; the storm flash and the bolt's glow capped over bodies.
         var shotsSrc = C("ShotsMode.cs"); var cv = C("CharacterView.cs");
         check(shotsSrc.Contains("(\"morag\", 0, \"rake\", null)") && shotsSrc.Contains("(\"grimsby\", 1, \"crack-the-sigil\", null)") && shotsSrc.Contains("(\"grimsby\", 1, \"crack-the-sigil-gale\", Element.Gale)") && shotsSrc.Contains("(\"lumen\", 2, \"dawnbreak\", null)")
-              && shotsSrc.Contains("yield return SceneFloor($\"fx-skill-{name}-staged\");") && bars.Contains("public bool StageSkill(string heroId, int idx, Element? el = null)")
+              && shotsSrc.Contains("yield return SceneFloor($\"fx-skill-{name}-staged\", Battle.LastAreaAt);") && bars.Contains("public bool StageSkill(string heroId, int idx, Element? el = null)")
               && shotsSrc.Contains("Battle.ModelsPending()") && cv.Contains("_shadow.gameObject.SetActive(!AwaitingModel)") && cv.Contains("AwaitingModel = false; ShadowFollowsBody();")
               && fx.Contains("OnBody(c, 1.3f * fl)") && fx.Contains("OnBody(P.Core, 1.0f), 1.0f, 0.2f"),
             "E2/E4 round 8: staged Rake, Crack the Sigil and Dawnbreak in their scenes with the floor check; models loaded before scene shots; no shadow without a body; storm flash capped");

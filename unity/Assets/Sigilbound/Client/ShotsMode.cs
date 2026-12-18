@@ -2248,11 +2248,19 @@ namespace Sigilbound.Client
                 }
                 foreach (var (hero, skillNo, name, skillEl) in staged)
                 {
-                    if (!Battle.InProgress || !Battle.StageSkill(hero, skillNo, skillEl)) { ShotLog($"SBFX fx-skill-{name}-staged skipped (no battle, SkillFx or hero)"); continue; }
-                    yield return new WaitForSecondsRealtime(0.3f);
-                    float keepScale = Time.timeScale; Time.timeScale = 0;
+                    float runScale = Time.timeScale; Time.timeScale = 1;
+                    float stagedAt = Time.time;
+                    if (!Battle.InProgress || !Battle.StageSkill(hero, skillNo, skillEl)) { Time.timeScale = runScale; ShotLog($"SBFX fx-skill-{name}-staged skipped (no battle, SkillFx or hero)"); continue; }
+                    // L409 round 4: taken when its ground effects are brightest together (SkillFx.FlatPeak), not at a fixed 0.3 s
+                    // (Thousand Winds' hit rings had faded by then).
+                    yield return null;
+                    var (peakIn, peakLevel) = SkillFx.I.FlatPeak();
+                    if (peakIn > 0.02f) yield return new WaitForSeconds(peakIn);
+                    float age = Time.time - stagedAt;
+                    float keepScale = runScale; Time.timeScale = 0;
                     yield return ShotNow($"fx-skill-{name}-staged"); LogBudget($"fx-skill-{name}-staged");
-                    yield return SceneFloor($"fx-skill-{name}-staged");
+                    ShotLog($"SBFX peak fx-skill-{name}-staged age={age:0.00}s level={peakLevel:0.00}");
+                    yield return SceneFloor($"fx-skill-{name}-staged", Battle.LastAreaAt);
                     Time.timeScale = keepScale;
                     ShotLog($"SBFX fx-skill-{name}-staged hero={hero} skill={skillNo} at=({Battle.LastAreaAt.x:0.0},{Battle.LastAreaAt.z:0.0}) turnsHeld={held}");
                     yield return new WaitForSecondsRealtime(1.6f);
@@ -2430,6 +2438,25 @@ namespace Sigilbound.Client
             try { done(FloorOf(tex, centre, radius)); }
             finally { Destroy(tex); }
         }
+        float RimDelta(Texture2D with, Texture2D without, Vector3 centre, float radius)
+        {
+            var cam = Arena.Cam; var fwd = Vector3.ProjectOnPlane(cam.transform.forward, Vector3.up).normalized;
+            Vector3 c = cam.WorldToScreenPoint(centre), ex = cam.WorldToScreenPoint(centre + cam.transform.right * radius), ey = cam.WorldToScreenPoint(centre + fwd * radius);
+            if (c.z <= 0) return 0;
+            float rx = Mathf.Abs(ex.x - c.x), ry = Mathf.Max(4f, Mathf.Abs(ey.y - c.y));
+            var ds = new System.Collections.Generic.List<float>(2304);
+            for (int j = 0; j < 48; j++) for (int i = 0; i < 48; i++)
+            {
+                float u = i / 47f * 2 - 1, v = j / 47f * 2 - 1;
+                if (u * u + v * v > 1) continue;
+                int x = Mathf.RoundToInt(c.x + u * rx), y = Mathf.RoundToInt(c.y + v * ry);
+                if (x < 0 || y < 0 || x >= with.width || y >= with.height) continue;
+                Color a = with.GetPixel(x, y), b = without.GetPixel(x, y);
+                ds.Add(Mathf.Max(a.r - b.r, Mathf.Max(a.g - b.g, a.b - b.b)));
+            }
+            if (ds.Count == 0) return 0;
+            ds.Sort(); return ds[Mathf.Min(ds.Count - 1, (int)(ds.Count * (float)BattleFx.RimPercentile))];
+        }
         (float m, float s, float clip) FloorOf(Texture2D tex, Vector3 centre, float radius)
         {
             var cam = Arena.Cam; var fwd = Vector3.ProjectOnPlane(cam.transform.forward, Vector3.up).normalized;
@@ -2466,7 +2493,7 @@ namespace Sigilbound.Client
             "scene-05-6" => new (string, int, string, Element?)[] { ("oriel", 2, "ascend", null), ("dulcie", 1, "fresh-from-the-oven", null) },
             _ => System.Array.Empty<(string, int, string, Element?)>(),
         };
-        IEnumerator SceneFloor(string tag)
+        IEnumerator SceneFloor(string tag, Vector3? stagedAt = null)
         {
             if (Arena.Cam == null || SkillFx.I == null || !Battle.InProgress) yield break;
             float keep = Time.timeScale; Time.timeScale = 0;
@@ -2488,7 +2515,14 @@ namespace Sigilbound.Client
                     worst = Mathf.Min(worst, kept); worstClip = Mathf.Max(worstClip, a.clip);
                     if (BattleFx.FloorSolid(kept, a.clip)) solid = true;
                 }
-                ShotLog($"SBFX floor {tag} units={units} touched={touched} contrast={worst:0.00} clipped={worstClip * 100:0}% {(solid ? "SOLID" : "ok")}");
+                // L409 round 4, readability: the rim against the floor next to it, rimDelta = the RimPercentile of the displayed
+                // colour change (largest channel) within RimProbe m of each unit and of the staged area's centre, the best of them.
+                // A staged shot whose rim is under RimMin fails (FAINT); scene shots only log it.
+                float rim = 0;
+                var centres = Battle.FeetPoints(); if (stagedAt.HasValue) centres.Add(new Vector3(stagedAt.Value.x, 0, stagedAt.Value.z));
+                foreach (var cpt in centres) rim = Mathf.Max(rim, RimDelta(with, without, cpt, (float)BattleFx.RimProbe));
+                bool faint = stagedAt.HasValue && BattleFx.RimFaint(rim);
+                ShotLog($"SBFX floor {tag} units={units} touched={touched} contrast={worst:0.00} clipped={worstClip * 100:0}% rimDelta={rim:0.000} {(solid ? "SOLID" : faint ? "FAINT" : "ok")}");
             }
             finally
             {

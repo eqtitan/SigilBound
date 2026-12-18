@@ -98,10 +98,23 @@ namespace Sigilbound.Core
         // Round 5: the brightest a ground decal adds to the floor (displayed channel), so the floor shows through any circle.
         // L409 round 3: 0.5 stacked over a night floor passed the bloom threshold and hazed the whole area (staged Maelstrom 0.55).
         public const double GroundPeak = 0.24;
+        // L409 round 4 (Thousand Winds and Ascend staged read faint on a night floor): a small ground ring (a hit, a buff, a
+        // signature) may be brighter than a wide area layer; it covers little of the floor, so it keeps the floor readable
+        // while its rim stands out. The cap rises from GroundPeak at PeakSize m across to PeakBoost x that for small rings.
+        public const double PeakSize = 3.0, PeakBoost = 2.0;
+        public static double GroundPeakAt(double size) => GroundPeak * Math.Max(1, Math.Min(PeakBoost, PeakSize / Math.Max(0.01, size)));
         // The layout tour's floor check (ShotsMode FloorStats, staged area shots): the floor within FloorProbe m of the circle's
         // centre must keep FloorKeep of its luminance spread and at most FloorClip of its pixels may clip; else SOLID (a gate).
         public const double FloorProbe = 1.5, FloorKeep = 0.6, FloorClip = 0.3;   // round 10: 0.35 passed a filled water plate (0.45)
         public static bool FloorSolid(double kept, double clipped) => kept < FloorKeep || clipped > FloorClip;
+        // L409 round 4 (readability, the other side of FloorKeep): a staged ground effect's rim must stand out from the floor
+        // next to it. rimDelta = the RimPercentile of the displayed colour change (largest channel, with minus without the
+        // flat effects) over the floor within RimProbe m of each target and of the area's centre; below RimMin it is FAINT.
+        // RimMin from the offline model on proof 50406426284's frames: the two that read faint (Thousand Winds, Ascend at
+        // b0ae7770) rate 0.21-0.22, the readable ones (Eruption, Dawnbreak, Maelstrom, Stormrend, Starless) 0.26-0.38, and
+        // b9904a87's crisp Crack the Sigil and Eruption 0.39-0.43.
+        public const double RimProbe = 2.2, RimPercentile = 0.97, RimMin = 0.24;
+        public static bool RimFaint(double rimDelta) => rimDelta < RimMin;
         // Round 7 (the scene shots' check, ShotsMode SceneFloor): an additive disc keeps the floor's spread but lifts it flat
         // (a green disc over a dark floor), so there the floor kept is its relative contrast (spread / mean) with the effect
         // over that without it.

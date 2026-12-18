@@ -291,6 +291,12 @@ if [ -f "$SHOTS" ] && grep -q '^SBFX floor .* SOLID' "$SHOTS"; then
   bad "a ground effect hides the floor in a scene shot (a solid disc; Core BattleFx.FloorSolid):"; grep '^SBFX floor .* SOLID' "$SHOTS" | sed 's/^/    /'
 fi
 
+# L409 round 4: a staged ground effect whose rim does not stand out from the floor next to it (SBFX floor fx-skill-*-staged
+# ... rimDelta=<v> FAINT: ShotsMode RimDelta under Core BattleFx.RimMin), taken at its peak (SBFX peak ... age=).
+if [ -f "$SHOTS" ] && grep -q '^SBFX floor .* FAINT' "$SHOTS"; then
+  bad "a staged ground effect is too faint to read (rimDelta under BattleFx.RimMin):"; grep '^SBFX floor .* FAINT' "$SHOTS" | sed 's/^/    /'
+fi
+
 # Name plates (PLAN step 137, L068/L083): printed, not a gate yet.
 if [ -f "$SHOTS" ] && grep -q "^SBPLATES " "$SHOTS"; then grep "^SBPLATES " "$SHOTS" | sed "s/^/info: /"; fi
 

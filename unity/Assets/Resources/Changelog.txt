@@ -6,7 +6,7 @@
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
 ## 2026-12-18 | Ground effects you can see through
-fix: Buff rings, area spells and hit circles on the ground are thin glowing rims and swirling arms, so the ground and the fighters' feet show through, even at night.
+fix: Buff rings, area spells and hit circles on the ground are thin glowing rims and swirling arms, so the ground and the fighters' feet show through, even at night; small hit and buff rings stay bright enough to see.
 ## 2026-12-18 | Health bars stay over their fighters
 fix: Health bars stay right over their own fighter from the first frame of a battle, stacking above a neighbour's bar on crowded screens (tablets, boss fights) instead of sliding to the side.
 ## 2026-12-18 | Clearer battle effects

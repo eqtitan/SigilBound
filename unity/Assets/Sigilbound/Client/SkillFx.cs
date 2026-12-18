@@ -358,10 +358,32 @@ namespace Sigilbound.Client
         // A flat quad on the ground (or a camera-facing one): scales s0 -> s1, spins rv rad/s, fades.
         // `upright` keeps a billboard level (anamorphic flares) instead of a random roll.
         void GroundFx(Texture2D tex, Vector3 p, float s0, float s1, Color c, float k, float life, float rv = 0, float delay = 0, bool billboard = false, bool upright = false)
-            => StartCoroutine(GroundRoutine(tex, p, s0, s1, c, k, life, rv, delay, billboard, upright, false));
+        {
+            if (!billboard) NoteFlat(delay, life);
+            StartCoroutine(GroundRoutine(tex, p, s0, s1, c, k, life, rv, delay, billboard, upright, false));
+        }
+        // L409 round 4: when each flat ground effect starts and how long it lives, so a staged shot can be taken at the
+        // moment the ground effects are brightest together (FlatPeak; the fade is GroundRoutine's).
+        readonly List<(float start, float life)> _flatTimes = new List<(float start, float life)>();
+        void NoteFlat(float delay, float life) { _flatTimes.RemoveAll(x => Time.time > x.start + x.life); _flatTimes.Add((Time.time + delay, life)); }
+        public (float wait, float level) FlatPeak(float horizon = 1.5f)
+        {
+            float best = 0, bestT = 0;
+            for (float t = 0; t <= horizon; t += 0.02f)
+            {
+                float lv = 0, now = Time.time + t;
+                foreach (var (st, life) in _flatTimes)
+                {
+                    float u = (now - st) / life; if (u <= 0 || u >= 1) continue;
+                    lv += Mathf.Clamp01(u / 0.12f) * Mathf.Clamp01((1 - u) / 0.45f);
+                }
+                if (lv > best + 1e-4f) { best = lv; bestT = t; }
+            }
+            return (bestT, best);
+        }
         // The same with an alpha-blended quad: `c` is a real colour whose alpha is the opacity (crust, ink).
         void GroundFxA(Texture2D tex, Vector3 p, float s0, float s1, Color c, float life, float rv = 0, float delay = 0)
-            => StartCoroutine(GroundRoutine(tex, p, s0, s1, c, 1, life, rv, delay, false, false, true));
+        { NoteFlat(delay, life); StartCoroutine(GroundRoutine(tex, p, s0, s1, c, 1, life, rv, delay, false, false, true)); }
         IEnumerator GroundRoutine(Texture2D tex, Vector3 p, float s0, float s1, Color c, float k, float life, float rv, float delay, bool billboard, bool upright, bool alpha)
         {
             if (delay > 0) yield return new WaitForSeconds(delay);
@@ -381,7 +403,7 @@ namespace Sigilbound.Client
                 Color col; if (alpha) { col = c; col.a = c.a * a; } else col = Hdr(c, k * a);
                 // Round 5: the palettes are HDR (gold's main is 3.4 / 2.2 / 0.5), so even a see-through texture added a channel past
                 // 1 and burned a cream or magenta disc where the floor should show. A ground decal adds at most GroundPeak.
-                if (onGround) { float pk = 2f * Mathf.Max(col.r, Mathf.Max(col.g, col.b)), cap = (float)BattleFx.GroundPeak * a; if (pk > cap && pk > 0) { col *= cap / pk; col.a = 1; } }
+                if (onGround) { float pk = 2f * Mathf.Max(col.r, Mathf.Max(col.g, col.b)), cap = (float)BattleFx.GroundPeakAt(s) * a; if (pk > cap && pk > 0) { col *= cap / pk; col.a = 1; } }
                 d.B.SetVector("_TintColor", col); d.B.SetVector("_Color", col);
                 d.R.SetPropertyBlock(d.B);
                 yield return null;
