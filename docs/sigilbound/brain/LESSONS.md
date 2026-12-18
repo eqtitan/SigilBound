@@ -3933,3 +3933,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: on a red PR, first see which event the failing run was (pull_request or workflow_dispatch) and at which base. For a budget miss, compare that scene's SBBUDGET line (shots.log in the smoke artifact) with main's run, and check the scene can draw what the diff changes, before blaming the diff.
 - Related: L005, L209
 - Evidence: runs 47601047078 (red), 47602441814 (main), 50240229015 (green); PR #218
+
+## L386 - Five portrait shapes were checked for three weeks on a game that could not turn to portrait
+- Status: solved
+- Systems: ci, ui, tests
+- Symptom: the owner chose "whole game landscape" (2026-12-18, decisions/landscape-only) and asked for the phones to be locked. They already were: ProjectSetup and App.Awake have allowed only landscape left and right since e98a1bd1 (2026-11-25). Meanwhile the display matrix kept 5 portrait shapes out of 13 (a whole CI part and most of another), the phone tour ran a portrait pass, layout rule 1 required portrait shapes, and the calendar work of this week reviewed and fixed portrait panels players could never see.
+- Cause: the matrix was written when portrait was planned (PLAN step 138) and nothing tied it to the orientation the build actually allows. Reviewers judged portrait shots on their own merits, so nobody asked whether the screen could appear.
+- Fix: DisplayShapes.Matrix is landscape only (8 shapes), the CI matrix runs in 3 parts, the phone tour runs landscape only, and layout rule 1 now fails if any shape is portrait or if ProjectSetup/App.Awake stop blocking portrait. The portrait layout code stays as the fallback for a PC window dragged taller than wide (Ui.Landscape is width > height), unchecked. Docs (UI_STANDARD, UI_LAYOUT, TESTER_CHECKLIST, LISTING, inhouse-tester) say landscape only.
+- Prevention: a checked shape must be one the shipped build can show; the test that defines the matrix also reads the orientation settings. Before fixing a layout on a shape, ask whether players can reach that shape.
+- Related: L083, L221
+- Evidence: unity/Assets/Sigilbound/Core/DisplayShapes.cs; unity/Assets/Sigilbound/Editor/ProjectSetup.cs; unity/Tests~/LayoutStandardTests.cs rule 1; .github/workflows/sigilbound-unity.yml display-matrix-part and Phone tour

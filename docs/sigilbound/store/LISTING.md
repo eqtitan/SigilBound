@@ -51,6 +51,8 @@ wordmark on the right third, no small text, nothing important within 15% of the 
 Owner approves.
 
 ### Phone screenshots: 8 at 1920x1080 landscape
+The game is landscape only on phones and tablets (owner, 2026-12-18, decisions/landscape-only), so every store
+screenshot and the trailer stay landscape; Play Console's orientation-related answers should say landscape.
 **Source:** the store-frames tour, built 12-05: `powershell -File tools/store-shots.ps1 [-Team a,b,c,d] [-Hero id]` on the
 laptop builds the store-look Windows player (`BuildScript.WindowsStoreLook`: `SB_STORE`, five-tab nav, no Friends,
 named Sigilbound) and runs `-sbShotsStore` (`Client/ShotsMode.Store.cs`) on its GPU: a seeded late-game save (team of
