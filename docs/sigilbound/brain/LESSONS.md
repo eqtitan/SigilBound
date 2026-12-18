@@ -3933,3 +3933,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: before cutting scenery for a renderer budget, split the peak shot's renderers by owner (scenery, heroes, effects). If effects make the peak, cap them per tier at the spawn path rather than merging scenery that was never the peak.
 - Related: L378, L384
 - Evidence: run 50303005352 (unity-smoke/night/shots.log light-deep-low-before/after); unity/Assets/Sigilbound/Client/FxBudget.cs; Core/PerfBudgets.cs LowFxRenderers; Tests~/PerfBudgetTests.cs
+
+## L386 - Clutter caps with their own normals caught side light the flat ground did not
+- Status: open
+- Systems: scenes, arena
+- Symptom: proof 50341308284 (2b0b41e8), exact A/A/B with noise 0.0: 44 stops ok and one failure, scene-14-6 (ember groves, night boss: braziers and lair fire at the sides), gap dL -2.1%, dHue 3.7. Offline, the floor paint matched the field in the measured band to 0.27 chroma points even with 8-bit rounding, so the paint was not the cause.
+- Cause: after L383 the clutter took the field's material and colour, but its pebble and chip caps kept their own sloped normals. Under coloured point lights low at the sides (braziers, lair fire), the caps facing them took more orange and those facing away went darker, while the flat ground took neither. On a stop with mostly pebbles and leaves next to the rim, that moved the band's colour.
+- Fix: clutter normals are carried into the field mesh only a quarter of the way from straight up (Scenery.ClutterTilt 0.25), so the clutter lights almost exactly like the ground and keeps a hint of form.
+- Prevention: anything meant to read as part of a surface takes its normals as well as its material and texture. Lighting differs by normal under side lights, even with the same material.
+- Related: L383, L384
+- Evidence: proof 50341308284 SBFLOOR scene-14-6; unity/Assets/Sigilbound/Client/Scenery.cs FieldWithFloor

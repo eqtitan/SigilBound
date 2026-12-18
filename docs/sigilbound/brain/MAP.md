@@ -14,7 +14,7 @@ Which lessons belong to which system, and how systems connect. Read the rows for
 | tests | Tests~, CompileCheck, gates | L137 L138 L001 L013 L026 L028 L038 L041 L043 L044 L045 L049 L053 L054 L059 L063 L066 L078 L080 L082 L029 L085 L086 L119 L109 L112 L113 L114 L122 L119 L120 L096 L122 L134 L135 L142 L145 L148 L150 L152 L154 L156 L160 L162 L163 L168 L170 L174 L176 L178 L188 L192 L195 L200 L201 L202 L203 L206 L209 L207 L216 L217 L218 L224 L226 L230 L232 L237 L238 L240 L241 L242 L249 L250 L254 L258 L259 L260 L261 L263 L267 L270 L273 L274 L282 L283 L284 L285 L286 L293 L294 L295 L317 L336 L337 L351 L361 L368 L370 L374 |
 | ci | workflow, smoke gate, queue, artifacts | L004 L005 L016 L024 L027 L036 L037 L038 L041 L042 L043 L044 L045 L075 L076 L079 L030 L119 L101 L102 L103 L109 L113 L119 L121 L096 L122 L128 L142 L148 L151 L152 L153 L154 L155 L157 L160 L162 L168 L174 L175 L177 L178 L186 L188 L192 L209 L213 L214 L207 L217 L218 L219 L220 L221 L223 L233 L234 L235 L238 L254 L262 L272 L287 L288 L289 L290 L292 L337 L342 L347 L348 L349 L352 L356 L361 L362 L370 L374 L382 L384 |
 | qa | in-house tester, checklists | L139 L140 L141 L004 L016 L024 L025 L026 L027 L028 L032 L037 L042 L045 L067 L069 L076 L077 L083 L087 L107 L096 L100 L101 L102 L103 L107 L108 L109 L113 L121 L122 L127 L128 L142 L148 L149 L151 L157 L172 L175 L177 L178 L186 L192 L208 L212 L216 L217 L230 L231 L239 L260 L262 L264 L290 L291 L292 L309 L312 L334 L338 L339 L347 L357 L363 L364 L365 L366 L367 L368 |
-| scenes | campaign scenery, cameras | L004 L055 L056 L058 L060 L061 L062 L068 L070 L083 L095 L101 L104 L143 L241 L242 L267 L320 L372 L377 L378 L379 L380 L381 L382 L383 L384 L385 |
+| scenes | campaign scenery, cameras | L004 L055 L056 L058 L060 L061 L062 L068 L070 L083 L095 L101 L104 L143 L241 L242 L267 L320 L372 L377 L378 L379 L380 L381 L382 L383 L384 L385 L386 |
 | balance | curves, pools, roles, probes | L006 L020 L038 L053 L082 L084 L086 L090 L115 L134 L135 L147 L168 L189 L258 |
 | campaign | stages, waves, eases | L006 L090 L258 |
 | economy | currencies, reward sources and sinks, quests, login, market, events (design: docs/sigilbound/design/RETENTION.md, retention-econ.mjs; built: Core/Retention.cs, Core/CalendarRenown.cs, Core/LoginGuard.cs) | L115 L147 L170 L171 L173 L176 L189 L190 L222 L238 L258 L261 L263 L373 |
@@ -22,7 +22,7 @@ Which lessons belong to which system, and how systems connect. Read the rows for
 | save | SaveData, SaveCodec, SaveStore, save fixtures (standard: docs/sigilbound/standards/SAVE_STANDARD.md) | L113 L176 |
 | store | Play policy, READINESS.md, listing, privacy (standard: docs/sigilbound/standards/STORE_STANDARD.md) | L031 L165 L057 L205 L206 L356 |
 | ui | IMGUI, shared components, overlays | L139 L140 L141 L011 L017 L025 L028 L068 L083 L086 L108 L109 L110 L111 L127 L142 L143 L145 L146 L148 L149 L151 L152 L158 L161 L163 L172 L173 L175 L178 L195 L196 L201 L202 L208 L225 L226 L227 L228 L229 L231 L232 L240 L257 L261 L262 L264 L288 L289 L290 L294 L295 L316 L318 L319 L320 L321 L322 L347 L368 L370 L371 L373 |
-| arena | ArenaReactor, effects, the arena floor (Core/ArenaFloor) | L015 L055 L110 L241 L374 L375 L377 L378 L379 L380 L381 L382 L383 L384 L385 |
+| arena | ArenaReactor, effects, the arena floor (Core/ArenaFloor) | L015 L055 L110 L241 L374 L375 L377 L378 L379 L380 L381 L382 L383 L384 L385 L386 |
 | platform | Windows/Android specifics, app ids | L021 L031 L057 L088 L089 L205 |
 | licensing | credits, licences | L007 L075 L112 L237 |
 | docs | changelog, PLAN, roadmap | L013 L029 L030 L078 L084 L165 L173 L202 L205 L179 L230 L260 L277 L350 |
@@ -341,6 +341,7 @@ graph LR
   L380 --> L381[L381 floor as its own renderer lost the night lights: now a submesh of the field]
   L381 --> L382[L382 seam check measured the night lighting gradient: baseline with the floor hidden, same frame]
   L382 --> L383[L383 clutter on the props ramp carried the night hue: clutter takes the field's material]
+  L383 --> L386[L386 clutter cap normals caught side light: normals mostly up]
   L383 --> L384[L384 A/B one frame apart measured battle motion: three renders of one frame plus an A/A control]
   L378 --> L385[L385 Low renderer peak was skill effects: FxBudget caps them on Low]
   L172 --> L371[L371 a wash dimmed the frames gold]

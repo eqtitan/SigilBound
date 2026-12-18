@@ -560,6 +560,7 @@ namespace Sigilbound.Client
         // (scale: the field's 9x on x and z). The clutter is drawn with the field's own material and reads the field texture at
         // its spot (fieldUv), so it takes the ground's colour and the ground's light at every hour (review A2 round 6, L383: on the
         // props' ramp its shade leaned to the chapter's silhouette colour and the fog, a hue shift at night).
+        public const float ClutterTilt = 0.25f;
         static Mesh FieldWithFloor(Mesh field, Mesh floor, Mesh clutter, Vector3 scale, System.Func<float, float, Vector2> fieldUv)
         {
             var fv = field.vertices; var fn = field.normals; var fu = field.uv; var ft = field.triangles;
@@ -579,7 +580,10 @@ namespace Sigilbound.Client
             {
                 int j = nf + np + i;
                 v[j] = new Vector3(cv[i].x / scale.x, cv[i].y, cv[i].z / scale.z);
-                var w = cn.Length == cv.Length ? cn[i] : Vector3.up;   // a world normal, carried through the 9x scale (normals use the inverse)
+                // a world normal, carried through the 9x scale (normals use the inverse). Kept a quarter of the way from straight up:
+                // full cap normals caught the side braziers' and lair fires' coloured light the flat ground does not, a hue shift at
+                // night (14-6, L386); a quarter keeps a hint of form
+                var w = Vector3.Lerp(Vector3.up, cn.Length == cv.Length ? cn[i] : Vector3.up, ClutterTilt);
                 n[j] = new Vector3(w.x * scale.x, w.y * scale.y, w.z * scale.z).normalized;
                 uv[j] = fieldUv(cv[i].x, cv[i].z);
             }
