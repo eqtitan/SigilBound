@@ -5,7 +5,7 @@
 2. adds a hair shell over the skull (the kit flattened her skull and hair under the cap, L034, so the shell is a dome of
    its own that meets the head only at the hairline, where its last row tucks under the skin; parted 2 cm to her left),
    a closed curtain of hair down her back to just below the shoulders (lobed, pointed hem, dark inner face) and four
-   wide locks that leave the part and drape down the sides: two framing her face and lying over her right shoulder, two
+   wide locks that leave the part and drape down the sides: two framing her face (the right pair ends above the collar and rides the head), two
    swept back on her left. Every piece is closed and starts inside the shell; the game culls back faces (L035) and the
    new faces point outward (checked);
 3. rigs it: shell and lock tops 100% Head; the hanging part on four Hair spring chains sb_40..43 of 3 bones + a tip
@@ -38,24 +38,33 @@ HAIR_MASK = 1 | 2 | 4 | 16            # ChainKinds.Mask(Hair): head, neck, torso
 
 # Spring chains (model space, y up, +z front, +x her left): root, two joints, tip. k -> points.
 CHAINS = {
-    40: [(-0.100, 1.600, 0.020), (-0.120, 1.535, 0.035), (-0.131, 1.478, 0.042), (-0.135, 1.425, 0.050)],     # over her right shoulder
+    # behind her right shoulder (the curtain's right side). Not in front: a chain beside the jaw or down onto the chest
+    # was pushed out of the chest / raised-arm colliders as a dark spike in front of her face whenever the head tipped
+    # back (Death01), so the two locks framing her right cheek end above the collar and ride the head.
+    40: [(-0.105, 1.600, -0.070), (-0.135, 1.530, -0.120), (-0.150, 1.470, -0.150), (-0.160, 1.420, -0.170)],
     41: [(-0.055, 1.610, -0.140), (-0.058, 1.530, -0.165), (-0.060, 1.465, -0.172), (-0.062, 1.400, -0.180)],  # back, her right
     42: [(0.055, 1.610, -0.140), (0.058, 1.530, -0.165), (0.060, 1.465, -0.172), (0.062, 1.400, -0.180)],      # back, her left
     43: [(0.105, 1.600, -0.070), (0.135, 1.530, -0.120), (0.157, 1.465, -0.155), (0.185, 1.410, -0.180)],      # swept back on her left
 }
-# Locks: chain, half width, thickness out / in, wave amplitude and phase, control points; the first `ride` points are
-# laid on the hair shell (4 mm proud), so a lock leaves the part and drapes down the side of the head before it hangs.
+# Locks: chain(s), half width, thickness out / in, wave amplitude and phase, control points; the first `ride` points are
+# laid just under the hair shell's surface, so a lock leaves the part as a low ridge and only stands out where it hangs.
+# The hanging points sit about 1 cm inside the curtain's edge, so a lock grows out of the mass instead of lying on it.
 LOCKS = [
-    dict(ch={40: 1.0}, w=0.040, to=0.014, ti=0.008, amp=0.010, ph=2.2, ride=3, pts=[(0.015, 1.775, 0.055), (-0.060, 1.750, 0.070), (-0.095, 1.690, 0.055), (-0.104, 1.630, 0.036), (-0.108, 1.570, 0.030), (-0.122, 1.515, 0.040), (-0.132, 1.470, 0.046), (-0.133, 1.438, 0.052)]),
-    dict(ch={40: 1.0}, w=0.040, to=0.014, ti=0.008, amp=0.010, ph=0.9, ride=3, pts=[(-0.010, 1.790, 0.010), (-0.085, 1.730, 0.015), (-0.105, 1.670, 0.008), (-0.112, 1.610, 0.000), (-0.116, 1.565, 0.002), (-0.130, 1.520, 0.012), (-0.140, 1.482, 0.022), (-0.141, 1.458, 0.028)]),
-    dict(ch={43: 1.0}, w=0.036, to=0.015, ti=0.008, amp=0.006, ph=5.6, ride=3, pts=[(0.025, 1.780, 0.050), (0.075, 1.740, 0.060), (0.100, 1.680, 0.040), (0.105, 1.620, 0.012), (0.111, 1.570, -0.030), (0.126, 1.520, -0.070), (0.146, 1.470, -0.108)]),
-    dict(ch={43: 1.0}, w=0.038, to=0.016, ti=0.008, amp=0.010, ph=1.2, ride=3, pts=[(0.040, 1.785, -0.010), (0.095, 1.720, -0.030), (0.110, 1.650, -0.050), (0.121, 1.580, -0.080), (0.141, 1.520, -0.115), (0.166, 1.465, -0.150), (0.191, 1.420, -0.175), (0.211, 1.398, -0.186)]),
+    dict(ch={}, w=0.031, to=0.020, ti=0.013, amp=0.012, ph=2.2, ride=3, pts=[(0.015, 1.775, 0.055), (-0.060, 1.750, 0.070), (-0.095, 1.690, 0.055), (-0.098, 1.630, 0.034), (-0.101, 1.590, 0.030), (-0.104, 1.560, 0.028), (-0.105, 1.538, 0.028)]),
+    dict(ch={}, w=0.031, to=0.020, ti=0.013, amp=0.012, ph=0.9, ride=3, pts=[(-0.010, 1.790, 0.010), (-0.085, 1.730, 0.015), (-0.105, 1.670, 0.008), (-0.104, 1.610, -0.004), (-0.107, 1.580, -0.004), (-0.110, 1.555, -0.002), (-0.112, 1.538, 0.000)]),
+    dict(ch={}, w=0.030, to=0.019, ti=0.012, amp=0.011, ph=5.6, ride=3, pts=[(0.025, 1.780, 0.050), (0.075, 1.740, 0.060), (0.100, 1.680, 0.040), (0.099, 1.625, 0.016), (0.102, 1.580, -0.004), (0.106, 1.540, -0.018)]),
+    dict(ch={43: 1.0}, sw=0.4, w=0.031, to=0.020, ti=0.012, amp=0.013, ph=1.2, ride=3, pts=[(0.040, 1.785, -0.010), (0.095, 1.720, -0.030), (0.110, 1.650, -0.050), (0.113, 1.580, -0.082), (0.129, 1.525, -0.116), (0.147, 1.480, -0.142), (0.160, 1.450, -0.158)]),
+    # wavy strand groups in the curtain's edges and hem
+    dict(ch={}, w=0.016, to=0.011, ti=0.008, amp=0.012, ph=0.4, pts=[(-0.098, 1.665, -0.045), (-0.110, 1.610, -0.050), (-0.119, 1.565, -0.060), (-0.125, 1.530, -0.070), (-0.127, 1.510, -0.076)]),
+    dict(ch={41: 0.7, 42: 0.3}, w=0.017, to=0.011, ti=0.008, amp=0.013, ph=3.1, pts=[(-0.028, 1.610, -0.160), (-0.033, 1.535, -0.176), (-0.030, 1.465, -0.188), (-0.035, 1.415, -0.196), (-0.031, 1.385, -0.199)]),
+    dict(ch={42: 0.7, 43: 0.3}, sw=0.6, w=0.017, to=0.011, ti=0.008, amp=0.013, ph=4.7, pts=[(0.068, 1.610, -0.148), (0.084, 1.535, -0.166), (0.099, 1.472, -0.182), (0.116, 1.425, -0.195), (0.126, 1.392, -0.200)]),
 ]
-# The curtain down her back: a closed sheet (lit outside, dark inside) on chains 41, 42, 43 by its position across.
-CUR_COLS, CUR_ROWS = 16, 8
-CUR_CHAINS = [(-0.30, 41), (0.20, 42), (0.72, 43)]     # position across (-1 her right edge .. +1 her left edge) -> chain
-RINGS = 12      # rings per lock
-SIDE = 4        # vertices across each half (outer, inner) of a ring
+# The curtain down her back: a closed sheet (lit outside, dark inside) on chains 40..43 by its position across.
+CUR_COLS, CUR_ROWS = 16, 11
+CUR_CHAINS = [(-0.72, 40), (-0.25, 41), (0.22, 42), (0.72, 43)]     # position across (-1 her right edge .. +1 her left edge) -> chain
+HAIR_RGB = (44, 25, 13)   # albedo that reads as the card's brown under the game light (gear_sim render: lit median vs the card's)
+RINGS = 14      # rings per lock
+SIDE = 5        # vertices across each half (outer, inner) of a ring
 
 
 def set_geometry(j, binb, V, N, UV, J, W, F, ibm_extra=(), raw_old=None):
@@ -201,19 +210,21 @@ def build_lock(L):
     underside, both side edges are UV seams), a soft wave that grows toward the tip, tapered to a point at both ends."""
     n = RINGS; pts = [np.array(p, float) for p in L["pts"]]
     for i in range(L.get("ride", 0)):
-        d = unit(pts[i] - C); pts[i] = C + d * (dome_r(d) + (0.004 if i else -0.012))
+        d = unit(pts[i] - C); pts[i] = C + d * (dome_r(d) - (0.007 if i else 0.02))
     cen = catmull(pts, n); s = np.linspace(0, 1, n); V = []; UV = []; half = []
     for i in range(n):
         t = unit(cen[min(i + 1, n - 1)] - cen[max(i - 1, 0)])
         o = unit(cen[i] - np.array([0.0, min(cen[i][1], C[1]), -0.015])); o = unit(o - (o @ t) * t); wd = np.cross(t, o)
-        wave = L["amp"] * smooth(0.25, 0.9, s[i]) * np.sin(s[i] * 9.0 + L["ph"])
-        c = cen[i] + wd * wave + o * (0.4 * L["amp"] * smooth(0.5, 1.0, s[i]) * np.cos(s[i] * 7.0 + L["ph"]))
-        sc = float(smooth(0, 0.18, s[i]) * (1 - 0.82 * smooth(0.72, 1.0, s[i])))
-        w = L["w"] * max(sc, 0.12)
-        for side, th in ((0, L["to"] * max(sc, 0.12)), (1, -L["ti"] * max(sc, 0.12))):
+        hang = float(smooth(0.3, 0.7, s[i])) if L.get("ride") else float(smooth(0.1, 0.5, s[i]))
+        wave = 1.6 * L["amp"] * hang * np.sin(s[i] * 7.2 + L["ph"])               # a gentle S, a little over one turn
+        c = cen[i] + wd * wave + o * (0.35 * L["amp"] * hang * np.cos(s[i] * 7.2 + L["ph"]))
+        sw = max(float(smooth(0, 0.22, s[i]) * (1 - 0.88 * smooth(0.5, 1.0, s[i]))), 0.1)      # width: widest at the cheek, a long taper
+        st = max(float(smooth(0.05, 0.45, s[i]) * (1 - 0.85 * smooth(0.6, 1.0, s[i]))), 0.1)   # thickness: thin on the head, round where it hangs
+        w = L["w"] * sw
+        for side, th in ((0, L["to"] * st), (1, -L["ti"] * st)):
             for a in range(SIDE):
                 x = -1 + 2 * a / (SIDE - 1); xx = x if side == 0 else -x
-                V.append(c + wd * (w * xx) + o * (th * (1 - x * x) ** 0.6)); UV.append((a / (SIDE - 1), s[i])); half.append(side)
+                V.append(c + wd * (w * xx) + o * (th * (1 - x * x) ** 0.5)); UV.append((a / (SIDE - 1), s[i])); half.append(side)
     for side in (0, 1):                                                 # end points, one per half (a face never spans both rectangles)
         V += [cen[0] - unit(cen[1] - cen[0]) * 0.004, cen[-1] + unit(cen[-1] - cen[-2]) * 0.006]
         UV += [(0.5, 0.0), (0.5, 1.0)]; half += [side, side]
@@ -248,12 +259,14 @@ def build_curtain():
     out = np.zeros((NR + 1, NC + 1, 3)); inn = np.zeros((NR + 1, NC + 1, 3)); uv = np.zeros((NR + 1, NC + 1, 2)); S = np.zeros(NC + 1)
     for c in range(NC + 1):
         s = -1 + 2 * c / NC; S[c] = s; lobe = c % 2
-        hem = 1.405 + 0.125 * abs(s) ** 2.2 - 0.030 * lobe + 0.012 * np.sin(c * 1.9)
+        hem = 1.405 + 0.125 * abs(s) ** 2.2 - 0.030 * lobe + 0.020 * np.sin(c * 1.9)
         if s > 0.25: hem -= 0.02 * smooth(0.25, 0.8, s)                              # the swept side hangs a little longer
         for r in range(NR + 1):
             t = r / NR; y = 1.745 + (hem - 1.745) * t; a = s * psi(y)
             grow = 1.0 + (0.035 * lobe - 0.012) * smooth(0.3, 0.6, t) + 0.16 * smooth(0.3, 1.0, s) * t * t     # lobes; flare on her left
-            wave = 0.014 * smooth(0.3, 1.0, t) * np.sin(t * 8.0 + c * 0.9)
+            low = float(smooth(0.35, 0.9, t))                                        # the lower half waves: an S the columns share
+            wave = 0.030 * low * np.sin(t * 9.0 + c * 0.9)
+            grow += 0.105 * low * np.sin(t * 9.4 + c * 0.9 + 1.0)
             x = ax(y) * grow * np.sin(a) + wave * np.cos(a); z = -0.02 - az(y) * grow * np.cos(a) + wave * np.sin(a)
             out[r, c] = (x, y, z)
             th = 0.022 * (1 - 0.75 * smooth(0.7, 1.0, t))                             # thinner toward the tips
@@ -291,12 +304,12 @@ def paint(rect, base, seed, shade):
     darker at the root and the tip, a soft sheen band a third of the way down, darker toward both side edges."""
     x0, y0, w, h = rect; rng = np.random.default_rng(seed)
     col = np.zeros(w + 16)
-    for per, amp in ((2, 0.16), (5, 0.12), (11, 0.08)):
+    for per, amp in ((2, 0.24), (5, 0.18), (11, 0.12)):
         k = rng.standard_normal(w // per + 20); col += amp * np.interp(np.arange(w + 16) / per, np.arange(len(k)), k)
     yy, xx = np.mgrid[0:h, 0:w]; v = yy / (h - 1.0); u = xx / (w - 1.0)
-    drift = 2.0 * np.sin(v * 5.0 + 0.7) + 1.2 * np.sin(v * 11.0 + u * 3.0)
+    drift = 6.0 * np.sin(v * 7.5 + 0.7) + 1.2 * np.sin(v * 11.0 + u * 3.0)
     f = 1.0 + np.interp(xx + 8 + drift, np.arange(w + 16), col)
-    f *= np.interp(v, [0, 0.06, 0.3, 0.42, 0.7, 1.0], [0.62, 0.9, 1.10, 1.04, 0.98, 0.84])
+    f *= np.interp(v, [0, 0.06, 0.3, 0.42, 0.7, 1.0], [0.62, 0.9, 1.22, 1.06, 0.98, 0.84])
     f *= 0.86 + 0.14 * np.sin(np.pi * np.clip(u, 0, 1)) ** 0.7
     rgb = np.clip(np.array(base, float)[None, None, :] * (f * shade)[:, :, None], 0, 255)
     rgb[:, :, 0] += 6 * (f - 1); return np.clip(rgb, 0, 255).astype(np.uint8)
@@ -410,12 +423,17 @@ def main():
     hj = names.index("Head"); nJ = np.zeros((len(nV), 4), int); nW = np.zeros((len(nV), 4)); nJ[:, 0] = hj; nW[:, 0] = 1.0
     Jn = 3
     for i in np.nonzero(lock_of >= 0)[0]:
-        ws = {}; f = 0.0
-        if lock_of[i] < len(LOCKS): mix = LOCKS[lock_of[i]]["ch"]; low = cens[lock_of[i]][:, 1].min()
+        ws = {}; f = 0.0; side = 1.0
+        # sw: how much of a lock follows its chain (the rest stays on Head). The two left locks at full swing stood off
+        # her silhouette beside her chin when she fell back (Death01)
+        if lock_of[i] < len(LOCKS): mix = LOCKS[lock_of[i]]["ch"]; low = cens[lock_of[i]][:, 1].min(); side = LOCKS[lock_of[i]].get("sw", 1.0)
         else:
             s = cs_[i - cur0]; xs = [a for a, _ in CUR_CHAINS]; low = 9.0
             k1 = int(np.clip(np.searchsorted(xs, s), 1, len(xs) - 1)); t = float(np.clip((s - xs[k1 - 1]) / (xs[k1] - xs[k1 - 1]), 0, 1))
             mix = {CUR_CHAINS[k1 - 1][1]: 1 - t, CUR_CHAINS[k1][1]: t}
+            # the curtain's side edges (beside the neck, short, 9 cm in front of the back chains) stay on Head: on a back
+            # chain they swung round under her chin when the head tipped back (Death01)
+            side = float(1 - smooth(0.82, 1.0, abs(s)))
         for k, wk in mix.items():
             if wk <= 0: continue
             pts = chain_p[k]; ytop = pts[0][1]; yb = min(pts[-1][1], low)
@@ -424,7 +442,8 @@ def main():
                 tent = 1.0 if (bb == 0 and spv <= 0.5) or (bb == Jn - 1 and spv >= Jn - 0.5) else max(0.0, 1 - abs(spv - (bb + 0.5)))
                 if tent > 0: ws[chain_j[k][bb]] = ws.get(chain_j[k][bb], 0) + wk * tent
             f += wk * float(smooth(ytop + 0.03, ytop - 0.08, nV[i, 1]))      # above the chain roots: Head
-        if f <= 0: continue
+        f *= side
+        if f <= 0 or not ws: continue
         tot = sum(ws.values()); ws = {kk: v / tot * f for kk, v in ws.items()}; ws[hj] = ws.get(hj, 0) + (1 - f)
         top = sorted(ws.items(), key=lambda kv: -kv[1])[:4]; s_ = sum(w for _, w in top)
         nJ[i] = [kk for kk, _ in top] + [0] * (4 - len(top)); nW[i] = [w / s_ for _, w in top] + [0.0] * (4 - len(top))
@@ -433,7 +452,7 @@ def main():
     G.save(dst, j, b2)
 
     # 4. texels
-    lit = paint(RECT_LIT, (60, 38, 26), 11, 1.0); dark = paint(RECT_DARK, (60, 38, 26), 23, 0.68)
+    lit = paint(RECT_LIT, HAIR_RGB, 11, 1.0); dark = paint(RECT_DARK, HAIR_RGB, 23, 0.62)
     da = patch_jpg(src_alb, dst_alb, [(RECT_LIT, lit), (RECT_DARK, dark)], 1024)
     ao_l = np.full((RECT_LIT[3], RECT_LIT[2], 3), 235, np.uint8); ao_d = np.full((RECT_DARK[3], RECT_DARK[2], 3), 200, np.uint8)
     do = patch_jpg(src_ao, dst_ao, [(RECT_LIT, ao_l), (RECT_DARK, ao_d)], Image.open(src_ao).size[0])
