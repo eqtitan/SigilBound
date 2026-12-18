@@ -3783,3 +3783,78 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: anything an IMGUI screen computes from its inputs (layout searches, text fitting over lists) is computed once per input set, never per pass. A new heavy screen gets a CPU-time line from its Layout pass in a tour, not only count budgets. Time a Core search under Unity's Mono (MonoBleedingEdge mono.exe with its Roslyn csc.exe), not only .NET: the player is several times slower on interface-heavy loops. In a search that runs many tries, work out once anything that does not change between tries. MapOpenMs = 400 stays; tighten it from the next CI SBMAPCOST numbers.
 - Related: L096, L192, L295, L294
 - Evidence: unity/Assets/Sigilbound/Core/MapLayout.cs (LabelCache, Memo, Place, Repair), Client/WorldMap.cs, Client/ShotsMode.cs (MapCost), Core/PerfBudgets.cs (SBMAPCOST); unity/Tests~/MapCostTests.cs; offline timing of Labels at c6bb5910 vs 0ec438bb; check run 49589642518 (SBOVER open lines); owner phone check on build 1880 (2026-12-15): Campaign "Fast now"
+
+## L371 - A flail fixed stiff to the hand stood straight up when she slumped; cloth springs tuned by eye on one clip broke another
+- Status: solved
+- Systems: hero-models, animation, tooling
+- Symptom: Ilsabet's modelled flail passed every mesh check, but in hits it pointed out level and in Defeat_Slump it stood upright on its chain. Her hip cloth flew up and crumpled in a spin, and after calming it the rear leg went through it when she walked.
+- Cause: closeup.mjs, tear_check and pose_reach show the rest shape of spring parts, never the simulated one. Only a real build or a replay through Core SpringSolver shows what a player sees.
+- Fix: accessory_attach `hand_r:swing` hangs a weapon's own chain on Chain-kind spring bones, one loose piece per bone, so links never bend. Cloth limit 14 degrees, stiffness 5; leg radii a little over her measured girth (SpringRigs ilsabet:skirt and ilsabet:chain).
+- Prevention: replay every clip through the solver from idle (60 fps, 0.15 s blend) before the reviewer, and look at a strip per clip, shared clips too (hits, kneel, slump, death). A weapon with a chain never ships stiff.
+- Related: L043, L122, L374
+- Evidence: claude/regen-a-ilsabet (written there as L261; L294 on repack/ilsabet, L316 on stage/art-3, L371 on main)
+
+## L372 - The image model repainted the face in its own frame, not over the render
+- Status: solved
+- Systems: hero-models, art-pipeline
+- Symptom: asked for a pixel-for-pixel paint-over of a square render, nano-banana sent back a portrait-shaped picture with the face wider and the features moved by up to a tenth of the frame.
+- Cause: image edit models recompose; wording does not hold them, and a second paid try moves things somewhere else.
+- Fix: artgen/paint_warp.py (on claude/regen-a-ilsabet) bends the picture so about 20 named points land on the render's points, free; then a project_paint bake with a wide radius.
+- Prevention: pay once, then warp. Lay the result half over the render and look before baking. Bake the normal map again after the paint, or the old face stays in the relief.
+- Related: L131
+- Evidence: claude/regen-a-ilsabet (written there as L262), unity/Tools~/artgen/sources/ilsabet/closeup
+
+## L373 - Near-black armour came out flesh pink in the real build: the element rim light is added on top of the paint
+- Status: solved
+- Systems: hero-models, tooling
+- Symptom: in build 48817855661 a Flame hero in black plate had a pink lower back that read as bare skin, a pink forearm, and flat pink hip cloth whenever it swung. The offline pictures and every gate were clean.
+- Cause: SigilCharacterPainted adds the element colour x 0.7 on every surface that slopes away from the camera by more than about 60 degrees, whatever the paint under it. The battle camera looks down at 33 degrees, so a lower back or a lifted cloth panel is one large slope. Light paint hides it, black paint does not. The offline render has no rim.
+- Fix: `_RimFrom` in the shader (default 0.5, so no other hero changes) and one row in HeroModels.RimOf: Ilsabet's rim starts at 0.72 with strength 0.3, a thin lit edge. Confirmed in build 48842616834; the lifted cloth stayed pink for another reason (L374).
+- Prevention: before a build, draw dark heroes with the rim formula at the tour camera (33 degrees up, azimuth 55 and -125) and look at the lower back, forearms and cloth. Dark Flame, Gale and Light heroes are the ones at risk; give them a RimOf row, do not repaint. Any new edge term added to the shader (main's key-side _SigilEdge, #107's edge terms) must be checked on the RimOf heroes too.
+- Related: L004, L371, L374
+- Evidence: claude/regen-a-ilsabet (written there as L263), runs 48817855661 and 48842616834
+
+## L374 - Cloth folded inside out by two crossing spring chains was lit as facing away: flat salmon strips
+- Status: open
+- Systems: hero-models, rig-runtime
+- Symptom: in build 48842616834 Ilsabet's armour was fixed (L373) but strips of her hip cloth still went flat salmon when they swung: Walk back, Run front trailing flaps, the knee fold in Hit_Kneel.
+- Cause: those triangles are weighted across two neighbouring spring chains. When the chains swing across each other the strip between them folds inside out; the camera sees a back face whose normal already faces it, the two-sided shader flipped it away, and a normal facing away gets the full element rim and no proper light.
+- Fix: SigilCharacterPainted keeps the normal of a back face that already faces the camera (front faces and single-sided heroes unchanged); TwoSidedTests pins the line. Owner GO on build 48860433320. The fold itself is still there; a chain-to-chain spacing constraint would remove it (gear-physics).
+- Prevention: for a two-sided hero, count posed triangles whose winding disagrees with their skinned normals and render back faces in a marked colour at the tour camera before a build. When a fault survives a fix that should have removed it, measure again instead of turning the same knob further.
+- Related: L373, L039, L371
+- Evidence: claude/regen-a-ilsabet (written there as L264), run 48842616834; build 48860433320
+
+## L375 - The move gate checked each hero's own clips on every other body
+- Status: solved
+- Systems: animation, ci, tests
+- Symptom: proof run 47515188998 of action-set batch 1 failed SBMOVE with 23 BAD lines, all Sig_ clips on bodies that never play them (up to 33 cm through the Titan's chest); the same clips on their owner were ok.
+- Cause: ShotsMode.MoveChecks runs every clip in the humanoid library on every migrated hero. Right for shared clips, but a hero's own clip is authored for one body. Nothing local runs this gate (it needs the real build).
+- Fix: MoveChecks skips a Sig_ clip unless the hero's own clips (ClipTour.Clips of its style) name it; shared clips are still checked on every body. DigitigradeTests skips Sig_ clips the same way (no leg clips for heroes that never play them). HeroActionTests pins the MoveChecks rule.
+- Prevention: when a gate loops over a shared list, ask what the new entries mean for every member of the loop.
+- Related: L049, L128, L157
+- Evidence: run 47515188998 (claude/action-sets-916fd3, written there as L244); repack/ilsabet
+
+## L376 - A hero repack brief said "add her to main's list", and main had no list: check main before porting "only her lines"
+- Status: solved
+- Systems: hero-models, process
+- Symptom: repacking Ilsabet from a Dec-5 branch onto main, the brief said TwoSided.txt = main's list + ilsabet and "apply only the _RimFrom lines onto main's shader". Main had no TwoSided system at all (no TwoSided.cs, no list, no loader call) and no HeroActions; her look and moves need both.
+- Cause: the brief was written from the branch's diff, which shows the two-sided system and the action sets as if main had them; they came from branches that never merged (hero-solids, action-sets #168).
+- Fix: carried the minimum machinery with only her entries: TwoSided.cs + a one-hero list (the branch's odo, kharra, marrow, obrecht, maelis, nettle and seraphine left out, they would change other heroes), HeroActions with her row only. Checked her numbers are the approved build's: offline tear_check equal, the played-cloth replay byte-identical with main's Core and the branch's Core (SpringSolver's new terms are off at their defaults), all 59 shared clips hash identical.
+- Prevention: before porting "only her lines" onto a file or list, check main has the file at all (`git show origin/main:PATH`); when it doesn't, list for the lead which general machinery comes in and what was left out. Prove a repack by running the approved branch's own check tools on both trees, not by reading diffs. Lesson ids cannot be reserved ahead: BrainTests wants them sequential from main's last id, so a branch numbered L330+ while L316-L329 sit on unmerged branches fails the suite; number from main's last id and give the lead the renumber map for the merge (L371-L376 here, planned L330-L335).
+- Related: L371, L374, L375
+- Evidence: repack/ilsabet
+
+## L377 - A grip that met its own spec still read upside down next to the card, and a lighting upgrade greyed a hero approved before it
+- Status: open
+- Note: plate solved; grip re-seated, her 7 Sig_ clips need re-timing: parked by the lead until after 2026-12-18)
+- Systems: hero-models, character-td
+- Symptom: in art 3 (build 49209217255) the owner saw Ilsabet's flail "held upside down" and her blackened plate slate grey with a violet cast, most of all from behind. Her approved build (48860433320) had the same model.
+- Cause: the flail was built to a written rule ("the chain leaves the fist on the little-finger side") with the fist at the TOP of the handle, so a 22 cm haft hung between fist and chain; the card holds it at the chain end with the haft out of the other side. The old near-black lighting hid the haft; the art 3 lighting merged after her approval lit it and lifted her plate. The plate lift was mostly the new battle midtone lift (_SigilLift 0.17, BattleLight.Lifted, applied to the albedo before any shading: near-black paint of luminance 0.01 becomes 0.05, five times brighter), not the shading upgrade's dark-paint terms.
+- Fix: blenderforge/flail_grip.py --turn --angle 145 --lift 30 turns the flail and its chain bones: the fist on the pommel, the handle out of the thumb side angled forward and up so it shows from the front, the chain from the handle tip (as on her card and the owner's flail guide); her chain's SpringRigs Mask now includes head and torso (the chain default, hips/thighs/ground, let the ball pass through her face and chest). The first fix (--shift 0.14, fist on the chain end) misread the card and the owner rejected it: "The bat is used to swing the chained ball". HeroModels.DarkLiftOf["ilsabet"] = 0 (the row Morwenna has) and a new per-hero share of the midtone lift, HeroModels.MidLiftOf["ilsabet"] = 0 (shader _MidLift, default 1). The first build with only the DarkLiftOf row (49301580071) measured her plate as bright as art 3: the row does not reach the midtone lift. No other hero changes.
+- Prevention: check a held weapon against the card's grip (which end the fist is on, which side the long part leaves), not only against a written rule; for a weapon with a working part (flail, whip, sling) also ask what the part does: the handle is the lever, so the chain leaves its far tip, never the fist. When a lighting change merges, re-look at heroes approved before it, darkest first. Before reusing a per-hero switch, list every term the change added (global uniforms set by Arena/BattleLight as well as the shader) and check which ones the switch covers; measure the real build against the approved one (mean hero colour on matching frames) before calling it fixed.
+- Related: L324, L373, L008
+- Evidence: unity/Tools~/blenderforge/flail_grip.py; HeroModels.cs DarkLiftOf; HeroTextureLodTests (L324 check); laptop_review/art3/c-ilsabet-*.png
+
+- Open (grip, the plan; WIP state on claude/regen-a-ilsabet-grip): the re-seat (--turn --angle 145 --lift 30, chain Mask 719) is right in calm poses (fresh reviewer: Idle, Win), but her 7 Sig_ clips were keyed for the old grip, where the ball hung under the fist. With the chain from the handle tip, 24 cm past the fist and above it whenever the thumb is up, the same arm paths put the ball in her body. Measured (gear_sim springs with her colliders, ball centre minus radius against body vertices, >1 cm; t in seconds from clip start): Win head 3.3 cm at 0.33; CometLash left arm 1.1 at 0.37, and its strike brings the ball back to her pelvis (reviewer, front sheet row 4 col 7: toward herself); Backswing torso 5.2 at 0.33-0.40, right arm 4.0 at 0.40; MeteorRing torso 6.5 at 0.40-0.80, right arm 7.6 at 0.43-0.77, head 4.9 at 0.83-0.90; Starfall head 8.5 at 0.57-0.63; Flourish torso 3.6 at 0.23-1.33 and the ball on her face (reviewer, front row 10 cols 2 and 6); Idle, Walk_Loop, Hit_Kneel clear. From the front the handle still points at the camera in Walk_Loop and Hit_Kneel, so the chain seems to leave the fist.
+- Next pass: follow .claude/skills/character-td/SKILL.md. Re-time each Sig_ clip's right arm and wrist for the pommel grip: the handle leads, the ball trails it on an elliptical path that opens AWAY from her torso (owner's flail sheet: laptop_review/flail_how_to_hold_owner_ref.jpg; slack at rest, taut only in the swing, never toward herself); turn the wrist so the handle shows from the battle camera. Then measure again (zero frames over 1 cm), and a fresh reviewer with her card and the owner's sheet checks every frame of all 7 clips, front, side and back, before any build.
+- Reusable for chained-weapon heroes (CAPE_STANDARD section 7): (1) blenderforge/flail_grip.py --turn --angle A --lift L re-seats any hand-held handle+chain (pieces rigid on the hand plus a sb_<n>_ chain) and moves the chain bones and inverse binds with it; (2) give the chain a SpringRigs Mask with head and torso (the chain kind's default is hips, thighs and ground only); (3) check chain length <= handle length (hers 0.29 m vs 0.30 m); (4) measure ball hits per clip with the gear_sim onFrame hook (scripts ballhits.mjs and clear.py, side-session-notes ilsabet_fix; worth a Tools~ home on the next hero); (5) clips keyed for one grip do not survive a re-seat: budget the motion pass with the re-seat.

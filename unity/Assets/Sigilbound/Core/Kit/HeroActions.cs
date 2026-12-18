@@ -53,6 +53,9 @@ namespace Sigilbound.Core
                 Transform = "Sig_Ashmira_Ignite",
                 Form2 = new ActionSet { Idle = "Sig_Ashmira_QueenIdle", Ready = "Sig_Ashmira_QueenIdle", Strike = new[] { "Sig_Ashmira_SeedBlade", "Sig_Ashmira_RisingCut" }, Cast = "Sig_Ashmira_Blaze" },
             },
+            // Legendary. Ilsabet Cometheart (rebuilt from her portrait, regen-a 2026-12-11; owner-approved in build 48860433320):
+            // her comet flail's own strikes, cast, ultimate (HeroUlts.Table), victory and idle flourish.
+            ["ilsabet"] = new ActionSet { Idle = "Sig_Ilsabet_Idle", Ready = "Sig_Ilsabet_Idle", Strike = new[] { "Sig_Ilsabet_CometLash", "Sig_Ilsabet_Backswing" }, Cast = "Sig_Ilsabet_MeteorRing", Win = "Sig_Ilsabet_Win", Flourish = "Sig_Ilsabet_Flourish" },
         };
 
         // Clips in the clip file whose hero row is not on yet (built for a model still in review): listed so the clip file,

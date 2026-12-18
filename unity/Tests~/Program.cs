@@ -217,6 +217,8 @@ static class Program
         HookTests.Run(Check);
         SpringTests.Run(Check);
         PhysicsTests.Run(Check);
+        TwoSidedTests.Run(Check);
+        RimFromEdgeTests.Run(Check);
         LairRevealTests.Run(Check);
         SceneGenTests.Run(Check);
         SkyTests.Run(Check);
