@@ -3811,7 +3811,8 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Cause: the panel text is only about 120 px wide there. The name had no short-name fallback, and the rule always wrapped into a fixed two-line box. The layout test checked the cells' text but not the panel's.
 - Fix: FirstFit for the name (full, then short), the rule (three wordings before wrapping, and a wrap only where both lines fit) and the next-hero line. RetentionCalendarTests now measures the panel lines against L.Panel.W at all 13 shapes and names the panel text width when it fails.
 - Prevention: a layout test covers every text line in a region, not only the grid. Give fixed wording FirstFit options and test the shortest one against the narrowest shape.
-- Related: L225, L004
+- Update (L375): the test's text width was a guess (L.Panel.W - 40 = 120); the real column there was 74, so the rarity line and "Then ..." were still cut and lines could still drop. Fixed by L375.
+- Related: L225, L004, L375
 - Evidence: unity/Assets/Sigilbound/Client/CalendarScreens.cs CalendarPanel; unity/Tests~/RetentionCalendarTests.cs
 
 ## L374 - The battle light "cost" x1.15-1.25 on Low with no extra renderer, light, pass or shader path to cut
@@ -3823,3 +3824,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: before cutting a look to pass a frame-cost line, compare the pair's counts (renderers, draws, SetPass, lights, shadow distance); equal counts with a ratio over budget mean per-pixel cost or measurement, so split the feature in the tour and re-measure "before" at the end first. Over-budget renderers in an "after" shot: check the "before" shot and the SBBUDGET-TOP names before blaming the change. Never set a MaterialPropertyBlock on a large surface for a per-battle colour; set the material and restore it.
 - Related: L096, L207, L316, L317, L370
 - Evidence: runs 50133145167 (night tour) and 50143329615 (main, build 1894); Client/Arena.cs BrightenBattle/RestoreFloor; Client/Shaders/SigilCharacterPainted.shader ShadeHero; Client/ShotsMode.cs NightTour; Tests~/BattleLightTests.cs
+
+## L375 - The calendar panel check passed on a guessed text width: 120 in the test, 74 on the tablet
+- Status: solved
+- Systems: ui, economy, tests, ci
+- Symptom: after #209 (L373) the 4:3 tablet in landscape still cut "Epic · Light · Defense" and "Then Seraphine on day 60" in the Login Calendar's hero panel, and the panel could still drop lines without any log: Room() skipped a line that had no height left (by the floor measure the 16:9 phone in landscape loses "Then ..." under a wrapped head and rarity line). #209's layout test was green.
+- Cause: the test took the text column as L.Panel.W - 40 (120 on the tablet). The panel really loses the card frame's reach on each side (about 22) and the card content inset (about 17) and 4 of margin: 160 - 86 = 74. Fit choices were made with bold MeasureText at full size, not the floor size the fit rule draws, and the portrait size ignored how many lines followed it.
+- Fix: CalendarLayout.Panel plans the rows before drawing: required rows (head, name, rarity line, Then) wrap at " · " or spaces onto their own rows, measured with Ui.FloorWidth; the portrait takes the height left (never more than before, at least PortraitMin 48); the rule and then the Ultimate are added only while that holds; a required row with no room counts as Dropped. Intended look changes: the portrait now shrinks (to 48 at least) to make room for the rule and the Ultimate instead of skipping them, and fit choices use the floor size, so at in-between widths a line may now stay whole and drawn a little smaller (full name, one-line head, longer rule or Then wording) where it used to switch to a shorter form. A single word wider than the column is still a cut (SBFIT), not a Dropped row. PanelMinW 150 -> 180, so the tablet's column is 94. The matrix tour logs SBCALPANEL matrix-calendar lines= dropped= portrait= and the workflow fails on BROKEN (a dropped row or no panel drawn).
+- Prevention: a layout test derives a region's text width from the same frame math the client uses (FrameScale, FrameContent, the frame reach), never from a hand-picked inset. A line the layout skips for lack of room is counted and logged, never silently left out. UxRulesTests "L368/L373 calendar" plans the panel at all 13 shapes x every milestone hero x four "when" texts.
+- Related: L373, L368, L180, L004
+- Evidence: unity/Assets/Sigilbound/Core/CalendarLayout.cs Panel; Client/CalendarScreens.cs CalendarPanel; Client/ShotsMode.cs SBCALPANEL; .github/workflows/sigilbound-unity.yml; unity/Tests~/UxRulesTests.cs

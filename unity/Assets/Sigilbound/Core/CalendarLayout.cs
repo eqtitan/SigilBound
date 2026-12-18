@@ -4,6 +4,7 @@
 // Cells never go under MinCellW x MinCellH; when the screen is too short the page scrolls (ContentH > the area).
 // The Renown strip is one row of reward cards, scrolled sideways to the next reward.
 using System;
+using System.Collections.Generic;
 
 namespace Sigilbound.Core
 {
@@ -24,7 +25,9 @@ namespace Sigilbound.Core
     public static class CalendarLayout
     {
         // PanelGap: the painted card frame of the hero panel reaches past its box (run 46810313185 shots: it covered the last row).
-        public const float MinCellW = 56, MinCellH = 52, Gap = 6, PanelGap = 16, PanelMinW = 150, PanelH = 120, PanelHPortrait = 92;
+        // PanelMinW 180: the 4:3 tablet in landscape (640 units) gave the panel 160, a 74-unit text column that cut the
+        // hero's name, the rarity line and "Then Seraphine on day 60" (L375); at 180 the column is 94 and day cells 65.
+        public const float MinCellW = 56, MinCellH = 52, Gap = 6, PanelGap = 16, PanelMinW = 180, PanelH = 120, PanelHPortrait = 92;
 
         // area: the screen's content rect (below the top bar, above the nav), in layout units; tap: Ui.Tap (48 dp).
         public static CalendarBoxes Calendar(Box area, bool landscape, float tap, float pad = 12)
@@ -68,6 +71,96 @@ namespace Sigilbound.Core
                 b.Cells[i] = new Box(b.Grid.X + c * (cellW + Gap), b.Grid.Y + r * (cellH + Gap), cellW, cellH);
             }
             return b;
+        }
+
+        // ---------- the milestone hero panel's lines (CalendarScreens.CalendarPanel draws exactly this; L368, L373, L375) ----------
+        // Every line is decided before anything is drawn: the required lines (the "Day N hero" head, the name, the rarity line
+        // and, on a tall panel, "Then <next hero> on day N") each fit their width at the floor size or wrap onto rows of their
+        // own; the portrait takes the height left (never more than it had before, never under PortraitMin); the rule ("not a
+        // streak") and then the Ultimate are added only while the portrait keeps PortraitMin (drawn in the usual order). A
+        // required row that still has no room is counted in Dropped (the matrix tour logs SBCALPANEL and fails on it).
+        public const float PortraitMin = 48, PanelRowH = 18, PanelTallH = 140;
+        public enum PanelLine { Head, Name, Rarity, Ultimate, Rule, Then }
+        public struct PanelRow { public string Text; public int Size; public bool Bold; public PanelLine Kind; public float Advance; }
+        public sealed class PanelContent
+        {
+            public int Day; public string When, Name, ShortName, Ultimate, AfterName; public int AfterDay;
+            public string[] Rarity;   // rarity, element, role
+        }
+        public sealed class PanelPlan
+        {
+            public bool Tall; public float TextW, Portrait; public int Dropped;
+            public List<PanelRow> Rows = new List<PanelRow>();
+        }
+        public static readonly string[] RuleWordings = { "Days logged in count, not a streak.", "Days logged in, not a streak.", "Logins, not a streak.", "Not a streak." };
+
+        // innerW x innerH: the panel's content rect (Ui.CardContent of the card inside its frame reach). measure(text, size, bold):
+        // one line's width at the size the fit rule may shrink it to (Ui.FloorWidth; Tests~ uses ApproxWidth + 15%).
+        public static PanelPlan Panel(float innerW, float innerH, PanelContent c, Func<string, int, bool, double> measure)
+        {
+            var p = new PanelPlan { Tall = innerH >= PanelTallH };
+            float ph = p.Tall ? Math.Max(72, Math.Min(150, innerH - 190)) : Math.Min(64, innerH - 8);
+            if (p.Tall && ph * 0.75f > innerW - 16) ph = (innerW - 16) / 0.75f;
+            p.TextW = p.Tall ? innerW - 8 : innerW - ph * 0.75f - 18;
+            float tw = p.TextW;
+            bool Fits(string t, int px, bool bold) => measure(t, px, bold) <= tw + 0.5;
+            PanelRow Row(string t, int px, bool bold, PanelLine k, float adv = 19) => new PanelRow { Text = t, Size = px, Bold = bold, Kind = k, Advance = adv };
+            string First(int px, params string[] o) { foreach (var x in o) if (Fits(x, px, false)) return x; return null; }
+            // Rows of text broken at its separators (" · " for the rarity line, spaces otherwise), never inside a word.
+            List<string> Wrap(string[] parts, string sep, int px, bool bold)
+            {
+                var rows = new List<string>(); string cur = "";
+                foreach (var w in parts)
+                {
+                    string next = cur.Length == 0 ? w : cur + sep + w;
+                    if (cur.Length > 0 && !Fits(next, px, bold)) { rows.Add(cur); cur = w; } else cur = next;
+                }
+                if (cur.Length > 0) rows.Add(cur);
+                return rows;
+            }
+
+            var head = new List<PanelRow>();
+            string one = $"Day {c.Day} hero · {c.When}";
+            if (Fits(one, 12, true)) head.Add(Row(one, 12, true, PanelLine.Head));
+            else { head.Add(Row($"Day {c.Day} hero", 12, true, PanelLine.Head, 17)); head.Add(Row(c.When, 12, true, PanelLine.Head)); }
+            var name = new List<PanelRow> { Row(Fits(c.Name, 14, true) ? c.Name : c.ShortName, 14, true, PanelLine.Name) };
+            var rarity = new List<PanelRow>();
+            foreach (var r in Wrap(c.Rarity, " · ", 12, false)) rarity.Add(Row(r, 12, false, PanelLine.Rarity));
+            var ult = new List<PanelRow>();
+            if (p.Tall && !string.IsNullOrEmpty(c.Ultimate) && Fits(c.Ultimate, 12, false)) ult.Add(Row(First(12, $"Ultimate: {c.Ultimate}", c.Ultimate), 12, false, PanelLine.Ultimate));
+            var rule = new List<PanelRow>();
+            string ruleText = First(12, RuleWordings);
+            if (ruleText != null) rule.Add(Row(ruleText, 12, false, PanelLine.Rule, 20));
+            else { foreach (var r in Wrap(RuleWordings[RuleWordings.Length - 1].Split(' '), " ", 12, false)) rule.Add(Row(r, 12, false, PanelLine.Rule)); rule[rule.Count - 1] = Row(rule[rule.Count - 1].Text, 12, false, PanelLine.Rule, 20); }
+            var then = new List<PanelRow>();
+            if (p.Tall && c.AfterName != null)
+            {
+                string t = First(12, $"Then {c.AfterName} on day {c.AfterDay}", $"Then {c.AfterName}, day {c.AfterDay}", $"Day {c.AfterDay}: {c.AfterName}");
+                if (t != null) then.Add(Row(t, 12, false, PanelLine.Then));
+                else foreach (var r in Wrap($"Then {c.AfterName} on day {c.AfterDay}".Split(' '), " ", 12, false)) then.Add(Row(r, 12, false, PanelLine.Then));
+            }
+
+            // The rows' height: every advance but the last, then one row box.
+            float Need(List<PanelRow> rows) { float h = 0; for (int i = 0; i < rows.Count - 1; i++) h += rows[i].Advance; return rows.Count > 0 ? h + PanelRowH : 0; }
+            List<PanelRow> Join(bool withUlt, bool withRule)
+            {
+                var all = new List<PanelRow>(head); all.AddRange(name); all.AddRange(rarity);
+                if (withUlt) all.AddRange(ult); if (withRule) all.AddRange(rule); all.AddRange(then);
+                return all;
+            }
+            // A tall panel: the portrait sits 4 under the top and the text 6 under it. A short one: the text starts 2 under the top.
+            float room = p.Tall ? innerH + 0.5f - 10 : innerH + 0.5f - 2, minPic = Math.Min(PortraitMin, ph);
+            float Pic(List<PanelRow> rows) => p.Tall ? Math.Min(ph, room - Need(rows)) : (Need(rows) <= room ? ph : -1);
+            var plan = Join(false, false);
+            bool withUlt = false, withRule = false;
+            if (rule.Count > 0 && Pic(Join(false, true)) >= minPic) withRule = true;
+            if (ult.Count > 0 && Pic(Join(true, withRule)) >= minPic) withUlt = true;
+            plan = Join(withUlt, withRule);
+            p.Portrait = p.Tall ? Math.Max(minPic, Pic(plan)) : ph;
+            float textRoom = p.Tall ? room - p.Portrait : room;
+            while (plan.Count > 0 && Need(plan) > textRoom) { plan.RemoveAt(plan.Count - 1); p.Dropped++; }
+            p.Rows = plan;
+            return p;
         }
 
         // A day cell's painted small-card frame (skin card_small) at a thin scale, drawn inside the cell (around = false,

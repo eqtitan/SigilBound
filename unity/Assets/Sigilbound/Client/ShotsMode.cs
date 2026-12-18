@@ -649,12 +649,14 @@ namespace Sigilbound.Client
             yield return new WaitForSecondsRealtime(8f);   // models, arena and fonts settle
             System.Collections.IEnumerator Snap(string name)
             {
-                Ui.Cut.Clear(); Ui.CutNumbers.Clear(); Skin.ResetFrameCheck();
+                Ui.Cut.Clear(); Ui.CutNumbers.Clear(); Skin.ResetFrameCheck(); CalPanelLines = CalPanelDropped = -1; CalPanelPortrait = -1;
                 yield return Shot("matrix-" + name);
                 ShotLog(FrameLine("matrix-" + name, !name.StartsWith("battle-")));   // menus must measure frames; the battle HUD may draw none
                 ShotLog($"SBFIT matrix-{name} cut={Ui.Cut.Count}{(Ui.Cut.Count > 0 ? " " + string.Join(" | ", Ui.Cut.Take(Loc.IsPseudo ? 64 : 12)) : "")}");
                 // A button that lost a price or a stage number (L289). English only: the pseudo-language is 35% longer on purpose.
                 if (!Loc.IsPseudo) ShotLog($"SBLABEL matrix-{name} {(Ui.CutNumbers.Count == 0 ? "ok" : "BROKEN " + string.Join(" | ", Ui.CutNumbers.Take(12)))}");
+                // The Login Calendar's milestone panel: a required line with no room (dropped) or no panel drawn at all is BROKEN (L375).
+                if (name == "calendar") ShotLog($"SBCALPANEL matrix-calendar lines={CalPanelLines} dropped={CalPanelDropped} portrait={CalPanelPortrait:0}{(CalPanelDropped != 0 || CalPanelLines <= 0 ? " BROKEN" : "")}");
             }
             // Calendar day 19 of page 1 (Lucan on day 30 next) and Renown from the save, level 5 claimed (stage R2).
             G.S.loginDay = 18; G.S.loginLast = ""; G.MigrateRetention(); G.ClaimRenown(5);

@@ -5,6 +5,9 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-18 | Login Calendar hero panel
+fix: The Login Calendar's hero panel no longer cuts off the hero's rarity or the next milestone hero on tablets and phones held sideways, and shows every line.
+
 ## 2026-12-18 | Lighter battle lighting
 fix: Battles do less lighting work on phones, with the same look.
 ## 2026-12-18 | Login Calendar on tablets
