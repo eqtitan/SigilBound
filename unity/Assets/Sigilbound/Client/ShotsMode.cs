@@ -1655,9 +1655,26 @@ namespace Sigilbound.Client
             var head = m.Root.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == "Head");
             // lookY < 0: aim at the Head bone in the idle pose (a fixed height missed the face on shorter heroes), a little above its pivot
             var look = lookY < 0 && head != null ? head.position + Vector3.up * 0.08f : new Vector3(0, Mathf.Abs(lookY), 0); float el = elDeg * Mathf.Deg2Rad, az = azDeg * Mathf.Deg2Rad;
-            Arena.Override(look + new Vector3(Mathf.Sin(az) * Mathf.Cos(el), Mathf.Sin(el), Mathf.Cos(az) * Mathf.Cos(el)) * dist, look, 34f, 1f);
+            var dir = new Vector3(Mathf.Sin(az) * Mathf.Cos(el), Mathf.Sin(el), Mathf.Cos(az) * Mathf.Cos(el));
+            float clear = FaceClearance(m.Root, look, dir);
+            if (clear > dist - 0.1f) { ShotLog($"{name}: camera moved out from {dist:0.00} to {clear + 0.12f:0.00} m (the hero's own mesh stood in front of the face)"); dist = clear + 0.12f; }
+            Arena.Override(look + dir * dist, look, 34f, 1f);
             m.Pose(idle, 0.4f); yield return null; yield return null; m.Pose(idle, 0.4f);
             yield return ShotCrop(name);
+        }
+
+        // How far out along dir from the face the hero's own mesh reaches, within 15 cm of that line. A fixed 0.74 m put the
+        // head camera inside Obrecht, whose head sits low between his shoulders with chest and fists further forward
+        // (run 50373517045, 167-head-obrecht-front was all stone); the camera now stands clear of anything on its line.
+        static float FaceClearance(GameObject root, Vector3 look, Vector3 dir)
+        {
+            float best = 0f;
+            foreach (var w in WorldVerts(root))
+            {
+                var v = w - look; float along = Vector3.Dot(v, dir);
+                if (along > best && (v - dir * along).sqrMagnitude < 0.15f * 0.15f) best = along;
+            }
+            return best;
         }
 
         // PLAN step 154 tool 3 (LOD2, Core.HdLodRule): each proof hero alone in its idle, from the battle camera close up and
