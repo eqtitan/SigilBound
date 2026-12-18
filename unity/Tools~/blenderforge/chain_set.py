@@ -280,7 +280,8 @@ POSES = {
         }),
     "ambrose": dict(
         guard=(V(-0.38, -0.12, -0.92), V(-0.45, -0.45, -0.77), V(-0.25, -0.2, -0.95)),  # hook hanging point down, out from the coat
-        stun=True,   # his own dazed stand: the shared Crouch_Idle_Loop pushes his calf-length coat out over the heels
+        stun=True,
+        death_src="Defeat_Slump",   # falls forward, as the gowned heroes do: on his back (Death01) the coat flap stretched into a sheet over his leg (real build, tear 630)   # his own dazed stand: the shared Crouch_Idle_Loop pushes his calf-length coat out over the heels
         run=(V(-0.4, -0.15, -0.9), V(-0.5, -0.6, -0.6), V(-0.3, -0.4, -0.87)),
         moves={
             "Strike": [K(0, G, G, G, G),                                                                   # a hooking cut, pulled back past the hip (contact 8)
@@ -384,7 +385,7 @@ def chain_set(hero):
     chain_layer(H, "Hit_Chest", "Hit")
     chain_layer(H, "Hit_Kneel", "BigHit", pose=_run(H), still=True)
     chain_layer(H, "Hit_Head", "HitHead")
-    chain_layer(H, "Death01", "Death", chest=True)
+    chain_layer(H, _P(H).get("death_src", "Death01"), "Death", chest=True)
     chain_layer(H, "Defeat_Slump", "Defeat", chest=True, pose=_run(H), upto=_P(H).get("defeat_upto", 1.0))
     chain_layer(H, "Spell_Simple_Enter", "Support", still=True)
     chain_layer(H, "Spell_Simple_Shoot", "Shoot", still=True)
