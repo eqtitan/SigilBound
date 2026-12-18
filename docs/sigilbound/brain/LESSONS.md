@@ -3843,3 +3843,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: after any rig, measure the forearm section through the attack clips (scratchpad thick.mjs in the PR notes); a hero whose elbow narrows gets twist bones. A hero with twist bones needs its rigid forearm items found on lowerarm_roll by any code that looks for them on lowerarm (PropDrop's shield finder). Check wrists in motion (crossfades into hit clips) in a real build. `elbow_sweep.mjs` lists the roster (92 of 159 on 2026-12-11, rollout/model-finish/elbow-pinch); ten looked at by eye all folded, but on four of them nobody would see it at normal size, and on two with strapped bracers (Hask, Stormbearer) the twist smeared the straps: keep such a bracer rigid, and look at every hero after the tool.
 - Related: L008, L039
 - Evidence: fix/holt-nettle-attack-arms (Holt real build 47570257708, Brega review 2026-12-05); branch fix/forearm-twist
+
+## L377 - Heroes stood up to 5 cm higher or lower from one load to the next: the stand-in's bob stayed under the real model
+- Status: open
+- Systems: hero-models, tests, ci
+- Symptom: the same hero in the same pose sat up to 5 cm higher or lower in two builds (SBCAPE bounds of runs 47602441814 and 48789706973: Clemence -5 cm, Kaija +3 cm, Ottavia 0), by about the same amount in every clip. A lying Talvo lost his upper arm in the floor and a gear review failed on it.
+- Cause: while a model loads, CharacterView.Update bobs the hidden block stand-in by moving Model by sin(time + random phase) * 2.5 cm. It stops when the real model arrives, and nothing put Model back, so the hero kept that frame's height for good.
+- Fix: LoadModel sets Model.localPosition to zero before the real model takes over.
+- Prevention: the tour loads two heroes six times each and logs SBHEIGHT; tools/unity-smoke-check.sh fails when a hero's loads differ by more than 2 mm. An offset that is the same in every clip is set at load: compare SBCAPE bounds across clips before blaming cloth. A before/after from builds without this fix can differ by 5 cm on its own.
+- Related: L218, L043
+- Evidence: unity/Assets/Sigilbound/Client/CharacterView.cs LoadModel and Update; ShotsMode.cs LoadHeights. Status stays open until a real build logs equal heights.
