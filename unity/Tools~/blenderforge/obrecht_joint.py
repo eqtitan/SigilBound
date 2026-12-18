@@ -22,13 +22,15 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import glb_io as G
 from obrecht_arm import stone, CELL, CRACKW, UPX
 
-PADW = 256
+PADW = 512                   # new column: the joint plus his whole upper back (L371)
 OLD_U = 1536 / 1792          # left of this = the old image-to-3D atlas (the arm column sits right of it)
 XMIN = 0.12                  # the joint region starts this far out on his left (m)
 ZBACK = -0.06                # back of the shoulder (rest z, the hero faces +Z)
 REACH = 0.32                 # within this of the upper-arm joint (m)
 NEAR = 0.12                  # spine faces this close to the arm/clavicle set join it (m)
 LEVEL = 0.025                # seam levelling fall-off (m)
+BACKNZ = -0.15               # upper-back faces: normal pointing backwards at least this much (rest, hero faces +Z)
+BACKY = 1.05                 # and above this height (m)
 
 
 BLENDER = os.environ.get("BLENDER", r"C:/Program Files/Blender Foundation/Blender 4.2/blender.exe")
@@ -77,8 +79,18 @@ def main(src, out_dir):
     from scipy.spatial import cKDTree
     dA = cKDTree(cen[A]).query(cen)[0]
     B = old & (np.isin(fdom, ["spine_03", "spine_02"]).sum(1) >= 2) & (cen[:, 0] > 0.0) & (cen[:, 2] < ZBACK) & (dA < NEAR)
-    sel = A | B
-    print(f"[joint] {A.sum()} arm/clavicle + {B.sum()} back faces re-skinned")
+    # the whole upper back too (L371: real build 50226316072 showed the old atlas's jagged pale chips and a ragged dark line
+    # down the spine groove all over the shoulder blades, and a ragged pale edge under the chimney): every old-atlas face
+    # of spine_02/spine_03/the clavicles facing backwards, on the body piece only (the chimney is its own piece)
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+    vk = np.unique(np.round(V / 1e-4).astype(np.int64), axis=0, return_inverse=True)[1].ravel()[F]
+    nf = len(F); rr = np.repeat(np.arange(nf), 3); g = coo_matrix((np.ones(3 * nf), (rr, vk.ravel() + nf)), shape=(nf + vk.max() + 1,) * 2)
+    lab = connected_components(g, directed=False)[1][:nf]; body = lab == np.bincount(lab).argmax()
+    fnz = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); fnz = fnz[:, 2] / np.maximum(np.linalg.norm(fnz, axis=1), 1e-12)
+    C = old & body & (np.isin(fdom, ["spine_02", "spine_03", "clavicle_l", "clavicle_r"]).sum(1) >= 2) & (fnz < BACKNZ) & (cen[:, 1] > BACKY)
+    sel = A | B | C
+    print(f"[joint] {A.sum()} arm/clavicle + {B.sum()} joint back + {(C & ~A & ~B).sum()} upper-back faces re-skinned")
 
     # conformal (LSCM) unwrap of the region in Blender: a planar projection stretched the faces that wrap over the shoulder
     # (median 1.6x, p95 10x), which smears the stone back into blocks. Scaled so the region keeps UPX px per metre overall.
@@ -87,7 +99,7 @@ def main(src, out_dir):
     a3 = 0.5 * np.linalg.norm(fn, axis=1)
     T = np.c_[pu, pv].reshape(-1, 3, 2); e1, e2 = T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]; a2 = 0.5 * np.abs(e1[:, 0] * e2[:, 1] - e1[:, 1] * e2[:, 0])
     k = np.sqrt(a3.sum() / max(a2.sum(), 1e-12)) * UPX; pu, pv = pu * k, pv * k; a2 = a2 * k * k
-    # turn the island so its long axis runs down the column (the column is 256 px wide, 1024 tall)
+    # turn the island so its long axis runs down the column (the column is PADW px wide, 1024 tall)
     q = np.c_[pu, pv] - np.c_[pu, pv].mean(0); ev = np.linalg.eigh(q.T @ q)[1][:, ::-1]; q = q @ ev; pv, pu = q[:, 0], q[:, 1]
     pu -= pu.min(); pv -= pv.min()
     cw, ch = int(np.ceil(pu.max())) + 8, int(np.ceil(pv.max())) + 8
