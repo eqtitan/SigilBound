@@ -12,7 +12,7 @@
 // and the box before the unfold, the unfold's 0.00-0.80 in the close-up, then a 0.40-grid hold with the box open while the
 // close-up stays on the box, then one 0.35 s eased move (aimed at the box) lands on the battle view as the chains launch, so the chains, the crush and the flinch play in the battle view (1.51 s added at 1x, scaled by
 // battle speed; the whole show 5.0 s at 1x). Through the hold the plates breathe and the glow pulses (HellsPuzzle.Hold).
-// (The breath: one draw-in, 25% of the open pose, glow x0.5, while the close-up is on the box.)
+// (The breath: one draw-in, 25% of the open pose, glow x0.15, while the close-up is on the box.)
 // The sound cue runs on the show clock: at 1x with the close-up it starts with the push-in (an ember bed) and hums through
 // the hold; otherwise it starts at the unfold and skips its hold section (PuzzleCueSync). Skipped with Reduce motion, in auto-replay/Auto Climb once
 // seen this session, when no box hangs or no clear angle exists; a tap eases it back at once.
@@ -35,7 +35,7 @@ namespace Sigilbound.Client
         // The screenshot tour freezes the battle on each beat (ShotsMode.PuzzleTour): dormant, awakening, opening, bloom,
         // chains, impact, snap, flinch, spent.
         public static System.Action<string> PuzzleBeatHook;
-        // ...and inside the hold at the breath's extremes (PuzzleCloseup.HoldShots: out1, in1, out2, in2).
+        // ...and inside the hold at the breath's extremes (PuzzleCloseup.HoldShots: out1, in1, out2, then mid-move).
         public static System.Action<string> PuzzleHoldHook;
         public static readonly string[] PuzzleBeats = { "dormant", "awakening", "opening", "bloom", "chains", "impact", "snap", "flinch", "spent" };
 

@@ -5,7 +5,7 @@
 // mask from its glow map; every frame its _GlowColor is ember x GlowGain x the hp_glow bone's scale, which the clip
 // HellsPuzzle_Unfold animates (glTF can't animate material values, so the clip drives a bone).
 // Through the close-up's hold (Hold(true)), while the camera is still on the box, the open plates breathe: drawn in and
-// out once by 25% of their open pose (slide and tilt), the glow dimming to half with them (PuzzleCloseup.Breath, owner decision hells-puzzle-5s-hold), layered here on the held
+// out once by 25% of their open pose (slide and tilt), the glow dimming to x0.15 with them (PuzzleCloseup.Breath, owner decision hells-puzzle-5s-hold), layered here on the held
 // clip pose (the baked clip is unchanged); a hold cut short eases the breath out in SkipEase.
 // It hangs at the holder's hip_r on a 3-link spring chain made here (nodes sb_66_0..3 under the pelvis, chain kind,
 // SpringRigs.HellsPuzzle: joints 10 cm wide, so the 21 cm box rests outside the thigh) and simulated by the holder's

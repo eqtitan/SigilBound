@@ -208,7 +208,7 @@ static class PuzzleCloseupTests
         var mk = Src("Tools~/audio/make_puzzle.py");
         check(mk.Contains("STRETCH = 5.0 / 2.15") && mk.Contains("PRE = T(0.25)") && mk.Contains("HOLD = T(0.40)") && mk.Contains("BREATHS = 1") && mk.Contains("MOVE = 0.35") && PuzzleCloseup.Move == 0.35
               && Math.Abs(PuzzleCloseup.PreRoll - 0.25 * PuzzleCloseup.Stretch) < 1e-9 && Math.Abs(PuzzleCloseup.Back - 0.40 * PuzzleCloseup.Stretch) < 1e-9 && Math.Abs(PuzzleCloseup.Stretch - 5.0 / 2.15) < 1e-12,
-            "puzzle cue: make_puzzle.py renders its sections on the same clock (push-in, hold, two breaths) as PuzzleCloseup");
+            "puzzle cue: make_puzzle.py renders its sections on the same clock (push-in, hold, one breath) as PuzzleCloseup");
         var row = Src("Tools~/audio/sfx-loudness.csv").Split('\n').Select(l => l.Trim().Split(',')).FirstOrDefault(c => c[0] == "sfx_hells_puzzle.ogg");
         double Cell(int i) => row != null && row.Length > i ? double.Parse(row[i], System.Globalization.CultureInfo.InvariantCulture) : double.NaN;
         double sec = Cell(7), loud = Cell(9), tp = Cell(10);   // file,set,category,bytes,sha256,ch,sr,sec,lufs,loud,tp,...
