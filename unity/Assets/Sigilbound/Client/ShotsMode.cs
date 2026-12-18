@@ -2345,32 +2345,25 @@ namespace Sigilbound.Client
         // BROKEN and lists UNRELIABLE stops.
         public const float FloorSeamMaxDL = 0.06f, FloorSeamMaxHue = 3f;
         struct Seam { public double DL, Fl, Ol; public double[] Chi, Cho; public int N; }
-        // Units and effects, masked out of the seam samples on both sides and in all three pictures (L418): the screen boxes of
-        // every visible renderer outside the arena scenery (heroes and foes with their rings and shadows, skill and hit effects,
-        // numbers). A ring or glow covering a share of one side's samples put that side's per-channel median on the edge
-        // between two colour clusters, where a run-to-run shift of a few pixels flipped the hue gap (15-6: 1.7 then 7.0).
-        // Boxes over a quarter of the screen (a world-space particle system's bounds) are left out and counted.
-        readonly System.Collections.Generic.List<Rect> _seamMask = new System.Collections.Generic.List<Rect>();
-        int _seamMasked, _seamMaskBig;
-        void SeamMask(Camera cam)
+        // Units and effects are switched off for the three seam pictures (L419; they come back before the next frame, so the
+        // scene shot itself shows them): every enabled renderer outside the arena scenery (heroes and foes with their rings,
+        // contact shadows and bars, skill and hit effects, numbers). A ring or glow in the window had put one side's
+        // per-channel median between two colour clusters and flipped the hue gap from run to run (15-6: 1.7, then 7.0); masking
+        // their screen boxes instead starved six stops of edge angles. Counted as units (under a CharacterView) and fx.
+        readonly System.Collections.Generic.List<Renderer> _seamHidden = new System.Collections.Generic.List<Renderer>();
+        int _seamUnits, _seamFx;
+        void HideForSeam()
         {
-            _seamMask.Clear(); _seamMasked = 0; _seamMaskBig = 0;
+            _seamHidden.Clear(); _seamUnits = 0; _seamFx = 0;
             var scen = Arena != null ? Arena.SceneryRoot : null;
             foreach (var r in FindObjectsByType<Renderer>(FindObjectsSortMode.None))
             {
                 if (!r.enabled || !r.gameObject.activeInHierarchy || (scen != null && r.transform.IsChildOf(scen))) continue;
-                var b = r.bounds; float x0 = 1, y0 = 1, x1 = 0, y1 = 0; bool any = false;
-                for (int i = 0; i < 8; i++)
-                {
-                    var c = b.center + Vector3.Scale(b.extents, new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1));
-                    var v = cam.WorldToViewportPoint(c); if (v.z <= 0) continue; any = true;
-                    x0 = Mathf.Min(x0, v.x); y0 = Mathf.Min(y0, v.y); x1 = Mathf.Max(x1, v.x); y1 = Mathf.Max(y1, v.y);
-                }
-                if (!any || x1 < 0 || y1 < 0 || x0 > 1 || y0 > 1) continue;
-                if ((x1 - x0) * (y1 - y0) > 0.25f) { _seamMaskBig++; continue; }
-                _seamMask.Add(Rect.MinMaxRect(x0, y0, x1, y1));
+                if (r.GetComponentInParent<CharacterView>() != null) _seamUnits++; else _seamFx++;
+                r.enabled = false; _seamHidden.Add(r);
             }
         }
+        void RestoreAfterSeam() { foreach (var r in _seamHidden) if (r != null) r.enabled = true; _seamHidden.Clear(); }
         Seam? FloorMeasure(Texture2D tex, out string why)
         {
             why = null;
@@ -2388,7 +2381,6 @@ namespace Sigilbound.Client
                 var (x, z) = ArenaFloor.At(ang, ring);
                 var sp = cam.WorldToViewportPoint(new Vector3((float)x, L.Height((float)x, (float)z) + ArenaFloor.Lift, (float)z));
                 if (sp.z <= 0 || sp.x < 0.02f || sp.x > 0.98f || sp.y < 0.22f || sp.y > 0.9f) return false;   // HUD: skill bar below, turn bar above
-                foreach (var m in _seamMask) if (m.Contains(new Vector2(sp.x, sp.y))) { _seamMasked++; return false; }   // a unit or effect (L418)
                 c = px[Mathf.Clamp((int)(sp.y * H), 0, H - 1) * W + Mathf.Clamp((int)(sp.x * W), 0, W - 1)];
                 return true;
             }
@@ -2454,8 +2446,8 @@ namespace Sigilbound.Client
                     else if (t.name == "FloorClutter" && t.gameObject.activeSelf) clutter = t.gameObject;
                 }
             // one frame, three pictures: nothing in the battle advances between them (no Update runs between the renders)
-            SeamMask(cam);   // one mask for A, A and B
             float keepScale = Time.timeScale; Time.timeScale = 0f;
+            HideForSeam();   // units and effects off for A, A and B, back on after (L419)
             Seam? a = null, a2 = null, b = null; string why = null, bwhy = "no floor renderer";
             try
             {
@@ -2470,7 +2462,7 @@ namespace Sigilbound.Client
                     finally { field.sharedMaterials = mats; if (clutter != null) clutter.SetActive(true); }
                 }
             }
-            finally { Time.timeScale = keepScale; }
+            finally { Time.timeScale = keepScale; RestoreAfterSeam(); }
             if (!a.HasValue) { ShotLog($"SBFLOOR {name} {why}"); yield break; }
             var s = a.Value;
             string head = $"SBFLOOR {name} floorL={s.Fl:0.0} fieldL={s.Ol:0.0} dL={s.DL * 100:+0.0;-0.0}% dHue={HueGap(s):0.0}";
@@ -2481,7 +2473,7 @@ namespace Sigilbound.Client
             bool unreliable = System.Math.Abs(nL) >= FloorSeamMaxDL / 2 || nH >= FloorSeamMaxHue / 2;
             bool broken = !forge && !unreliable && (System.Math.Abs(gL) > FloorSeamMaxDL || gH > FloorSeamMaxHue);
             string verdict = forge ? "exempt forge" : unreliable ? "UNRELIABLE" : broken ? "BROKEN" : "ok";
-            ShotLog($"{head} base dL={bv.DL * 100:+0.0;-0.0}% dHue={HueGap(bv):0.0} gap dL={gL * 100:+0.0;-0.0}% dHue={gH:0.0} noise dL={nL * 100:+0.0;-0.0}% dHue={nH:0.0} n={s.N} mask boxes={_seamMask.Count} masked={_seamMasked} big={_seamMaskBig} {verdict}");
+            ShotLog($"{head} base dL={bv.DL * 100:+0.0;-0.0}% dHue={HueGap(bv):0.0} gap dL={gL * 100:+0.0;-0.0}% dHue={gH:0.0} noise dL={nL * 100:+0.0;-0.0}% dHue={nH:0.0} n={s.N} hidden=units:{_seamUnits} fx:{_seamFx} {verdict}");
         }
 
         IEnumerator HeroLuma(string name)

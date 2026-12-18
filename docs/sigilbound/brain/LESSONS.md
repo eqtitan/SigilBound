@@ -4275,7 +4275,18 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Systems: scenes, arena, ci
 - Symptom: SBFLOOR scene-15-6 on the same commit (106d68ca) gave gap dHue 1.7 in proof 50380521518 and 7.0 in night build-apk 50385005232. The second frame had a bright blue turn ring under a foe at the floor's rim; L was about 16 of 255.
 - Cause: the measure took per-channel medians over all samples on each side. When a ring, glow or body covers a sizeable share of one side's samples, the median sits on the boundary between the ring's colour cluster and the ground's. Battle positions differ run to run, so a few pixels decide which cluster the median comes from, and the hue jumps. The floor and field were the same both times.
+- Superseded by L419: the box mask starved stops of edge angles.
 - Fix: ShotsMode.SeamMask takes the screen boxes of every visible renderer outside the arena scenery (units with their rings and shadows, skill and hit effects, numbers) once per shot. FloorMeasure skips sample points inside them, for both sides and for all three pictures (A, A, B). Boxes over a quarter of the screen (world-space particle bounds) are left out and counted. The SBFLOOR line logs mask boxes=, masked= and big=. Thresholds unchanged.
 - Prevention: a seam or colour check samples only the surfaces it judges, and masks everything else the same way on both sides. A check that flips on the same commit is sampling something that moves.
 - Related: L412, L410, L417
 - Evidence: proof 50380521518 vs build-apk 50385005232 (scene-15-6); unity/Assets/Sigilbound/Client/ShotsMode.cs SeamMask, FloorMeasure
+
+## L419 - Masking moving things out of a sample window starved the check: switch them off instead
+- Status: open
+- Systems: scenes, arena, ci
+- Symptom: proof 50396543310 (e0ce62dd, L418's box mask) was green, but six stops were no longer measured ("too few edge angles on screen": 01-6 n=18, 03-6 13, 08-1 6, 15-1 8, 15-6 21, 06-2 12; 15-6 had n=71 before). A green that comes from skipped stops is a loosened check.
+- Cause: a unit's screen box covers the ground around and behind it. Six heroes and foes stand near the floor's rim, so their boxes covered most of the edge angles on stops where the camera looks along the line.
+- Fix: the box mask is gone. For the three seam pictures (A, A, B of one frozen frame), ShotsMode.HideForSeam switches off every enabled renderer outside the arena scenery: units with their rings, contact shadows and bars, skill and hit effects, numbers. RestoreAfterSeam switches them back in a finally, after the scene shot has been saved, so the shot still shows them. Every edge angle is sampled, and the line logs hidden=units:N fx:M.
+- Prevention: to keep moving things out of a measure, take them out of the picture for the measure; masking their screen area also removes the surface behind them. Compare each stop's n with the previous run whenever a check changes.
+- Related: L418, L412
+- Evidence: proof 50396543310 (n per stop vs parena13/shots.log); unity/Assets/Sigilbound/Client/ShotsMode.cs HideForSeam, RestoreAfterSeam, FloorSeam
