@@ -740,35 +740,10 @@ namespace Sigilbound.Client
                 Battle.End(ScreenId.Home);
             }
             yield return BossBarShot(n => Snap(n));
-            yield return ManualTurnShot(n => Snap(n));   // portrait only, after the boss shot so no earlier shot is renumbered
             ShotLog($"DONE {_shotCount}");
             _watchStop = true;
             Application.Quit(0);
         }
-        // C1 (proof run 50239375737): a portrait battle on a manual turn, so the proof shows the round skill buttons and the
-        // skill's description over the band the portrait frame keeps clear under the front row (BattleLine.PortraitBottomUnits);
-        // the SBLAYOUT line's footRoom is the units under the lowest unit's drawn hem. Portrait shapes only; nothing is saved.
-        IEnumerator ManualTurnShot(Func<string, IEnumerator> snap)
-        {
-            if (UnityEngine.Screen.width >= UnityEngine.Screen.height) yield break;
-            const string name = "matrix-battle-manual";
-            bool keepMeasure = BattleController.MeasureEveryFrame, keepAuto = G.S.settings.auto; int keepSpeed = G.S.settings.speed;
-            BattleController.MeasureEveryFrame = true;
-            CloseModal(); Go(ScreenId.Home); yield return new WaitForSecondsRealtime(0.5f);
-            G.S.settings.auto = false; G.S.settings.speed = 1;
-            Battle.Begin(BattleSpec.ForStage(GameData.StagesPerChapter * 10 - 1));
-            HoldTheLine();
-            float until = Time.realtimeSinceStartup + 20f;
-            while (Time.realtimeSinceStartup < until && BattleController.HudSkills.width <= 0) yield return null;
-            yield return LayoutQuiet(4f);
-            var sk = BattleController.HudSkills;
-            yield return snap("battle-manual");
-            LogLayout(name);
-            ShotLog($"SBLAYOUT {name} skills={(sk.width > 0 ? $"{sk.x:0},{sk.y:0} {sk.width:0}x{sk.height:0} (units, top {Ui.H - sk.y:0} over the bottom)" : "not shown (no manual turn within 20 s)")}");
-            BattleController.MeasureEveryFrame = keepMeasure; G.S.settings.auto = keepAuto; G.S.settings.speed = keepSpeed;
-            Battle.End(ScreenId.Home);
-        }
-
         // The boss bar with everything on it at once, at this shape (the matrix battles above never get past wave 1, so no shape
         // showed a boss: access-l10n, run 48819063030): skull, element glyph, shield overlay, a stacked buff with its count
         // badge and a debuff, on stage 10-6's boss. Staged on the running fight and held still for the shot; Battle.End throws

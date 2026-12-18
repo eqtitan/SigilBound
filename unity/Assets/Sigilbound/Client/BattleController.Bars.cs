@@ -54,45 +54,11 @@ namespace Sigilbound.Client
                 {
                     var waves = new List<IList<LineUnit>>();
                     foreach (var w in _b.Waves) waves.Add(LineOf(w));
-                    // Portrait frames the rows between the slim HUD and the bottom UI, below a notch and above the gesture bar.
-                    bool port = aspect < 1 && !Ui.Landscape;
-                    // The bottom band: the tallest skill panel this team's skills draw (PortraitSkillBand; nominal until the HUD has
-                    // measured it), the hem margin, and any lift the real hems asked for (Measure).
-                    _viewBand = _skillBand > 0 ? _skillBand : (float)BattleLine.PanelUnits(aspect);
-                    _lineView = BattleLine.View(LineOf(_b.Allies), waves, aspect, port ? Ui.Safe.y : 0, port ? Mathf.Max(0, Ui.H - Ui.Safe.yMax) : 0,
-                                                _viewBand + BattleLine.PortraitHemMargin + _lift);
+                    _lineView = BattleLine.View(LineOf(_b.Allies), waves, aspect);
                 }
             }
             var v = BattleLine.Pulled(_lineView, _pullAtTarget ? _pull : _pullShown);
             return (Arena.ToUnity(v.Eye), Arena.ToUnity(v.Target), (float)v.Fov);
-        }
-
-        // Portrait (C1 round 3, proof run 50250951421: the description box over the skill buttons covered the front row's
-        // legs on 4:3 tablets and 16:9 phones): the band the frame keeps clear is the real skill panel, buttons and the
-        // tallest description box any of this team's skills draws (the same sums as DrawSlimHud), measured once a battle
-        // in OnGUI; the camera is worked out again when it differs from the band the view used.
-        float _skillBand, _viewBand, _lift;   // units over the safe bottom; _lift: added when a real hem still reached the panel
-        public const float MaxLift = 60f;
-        // beside: the compact panel (a 4:3 tablet upright), the box beside the buttons, so the band is the taller of the two.
-        void PortraitSkillBand(float left, float right, bool beside)
-        {
-            if (_skillBand > 0 || _b == null) return;
-            float d = Mathf.Max(56, Ui.Tap), g = 10, band = 0;
-            var style = Ui.Label(12, null, FontStyle.Normal, TextAnchor.UpperLeft, true);
-            foreach (var u in _b.Allies)
-            {
-                if (u.Titan) continue;
-                var sks = u.Template.Skills;
-                float x0 = right - sks.Length * (d + g) + g, dw = beside ? Mathf.Min(360, x0 - left - 10) : right - left;
-                foreach (var sk in sks)
-                {
-                    _gc.text = SkillText.Describe(sk, _b.PaceNow);
-                    float dh = Mathf.Max(beside ? d : 44, style.CalcHeight(_gc, dw - 20) + 30);
-                    band = Mathf.Max(band, beside ? 8 + dh : 8 + d + 8 + dh);
-                }
-            }
-            _skillBand = band;
-            if (Mathf.Abs(_skillBand - _viewBand) > 0.5f) { _lineView = default; App.Arena.Reframe(); }
         }
 
         // Where a side's units stand, and the yaw they idle at.
@@ -100,7 +66,7 @@ namespace Sigilbound.Client
         {
             var widths = new List<double>(units.Count); foreach (var u in units) widths.Add(UnitWidth(u));
             var line = new List<LineUnit>(units.Count); foreach (var u in units) line.Add(LineOf(u));
-            var slots = IsTitan ? null : BattleLine.SlotsAt(line, ally, BattleLine.Centre, App.Arena.Cam.aspect);   // portrait: two staggered ranks, deeper on taller screens
+            var slots = IsTitan ? null : BattleLine.Slots(line, ally, BattleLine.Centre, App.Arena.Cam.aspect < 1);   // portrait: two staggered ranks
             for (int i = 0; i < units.Count; i++)
             {
                 var u = units[i];
@@ -186,9 +152,7 @@ namespace Sigilbound.Client
         bool BarBlocks(int bar, int body) => !(_barUnits[body].u.Titan && !_barUnits[bar].u.Titan);   // the Titan behind the team is no obstacle for hero bars
         System.Func<int, int, bool> _barBlocks, _ruleBlocks;
         readonly List<bool> _home = new List<bool>();
-        readonly List<PlateBox> _stillBars = new List<PlateBox>(), _teamBodies = new List<PlateBox>();
-        readonly List<bool> _teamAlly = new List<bool>();
-        float _footRoom = -1;   // units under the lowest unit's drawn extent at the last edge measure
+        readonly List<PlateBox> _stillBars = new List<PlateBox>();
         float _edgeAt;
 
         static PlateBox ScreenBox(Camera cam, Vector3 a, Vector3 b, Vector3 c, Vector3 d, out bool behind)
@@ -310,14 +274,6 @@ namespace Sigilbound.Client
             _ruleBlocks ??= (i, j) => BarBlocks(i, j) && _home[i] && _home[j];
             r.BarOnBody = LayoutRules.BarsOnBodies(_bars, _bodies, _ruleBlocks);
             r.BarOnBar = LayoutRules.BarsOnBars(_stillBars);
-            // Portrait: the two teams stay apart on screen (units at their spots; the Titan's worm view is not counted).
-            r.CountTeams = !Ui.Landscape && !IsTitan;
-            if (r.CountTeams)
-            {
-                _teamBodies.Clear(); _teamAlly.Clear();
-                for (int i = 0; i < _barUnits.Count; i++) if (_home[i] && !_barUnits[i].u.Titan) { _teamBodies.Add(_bodies[i]); _teamAlly.Add(_barUnits[i].u.Ally); }
-                r.TeamOverlap = LayoutRules.TeamsOverlap(_teamBodies, _teamAlly);
-            }
             if (r.BarOnBody > 0)
             {
                 var sb = new System.Text.StringBuilder();
@@ -380,29 +336,6 @@ namespace Sigilbound.Client
                 }
             if (_pullAtTarget) { _pullAtTarget = false; App.Arena.Reframe(); }
             if (edges) r.AtEdge = pullFor;
-            if (_footRoom >= 0) r.FootRoom = _footRoom;
-            // Portrait: the skill panel stays clear of the front row. Logged as skillBand (its top over the screen bottom), and
-            // while a manual turn shows its panel, an ally body box over it fails the line (bodyOnSkills).
-            if (!Ui.Landscape && !IsTitan)
-            {
-                float safeB = Mathf.Max(0, Ui.H - Ui.Safe.yMax);
-                if (HudSkillPanel.width > 0) r.SkillBand = Ui.H - HudSkillPanel.y; else if (_skillBand > 0) r.SkillBand = safeB + _skillBand;
-                r.CountSkills = HudSkillPanel.width > 0;
-                if (r.CountSkills)
-                {
-                    _teamBodies.Clear(); _teamAlly.Clear();
-                    for (int i = 0; i < _barUnits.Count; i++) if (_home[i] && !_barUnits[i].u.Titan) { _teamBodies.Add(_bodies[i]); _teamAlly.Add(_barUnits[i].u.Ally); }
-                    var hp = HudSkillPanel;
-                    r.BodyOnSkills = LayoutRules.AlliesOver(_teamBodies, _teamAlly, new PlateBox(hp.x, hp.y, hp.width, hp.height));
-                }
-                // The real hems (renderer bounds, the turn ring) reach lower than the nominal frame's: lift the frame's bottom
-                // until the lowest one clears the panel by the hem margin (only up, at most MaxLift, models loaded).
-                if (edges && settled && !_cinema && _skillBand > 0 && _footRoom >= 0 && _lift < MaxLift)
-                {
-                    float need = safeB + _skillBand + (float)BattleLine.PortraitHemMargin - _footRoom;
-                    if (need > 1f) { _lift = Mathf.Min(MaxLift, _lift + need + 1f); _lineView = default; App.Arena.Reframe(); }
-                }
-            }
             EasePull();
             Layout = r;
             for (int i = _pops.Count - 1; i >= 0; i--) if (Time.time - _pops[i].t > PopTime) _pops.RemoveAt(i);
@@ -433,18 +366,14 @@ namespace Sigilbound.Client
         // Units standing at their spots whose drawn extent (renderer bounds, ring) touches the screen's sides or bottom.
         int EdgeCount(Camera cam, Vector3 side)
         {
-            int n = 0; float low = float.MinValue;
+            int n = 0;
             for (int i = 0; i < _barUnits.Count; i++)
             {
                 var (u, v) = _barUnits[i];
                 if (u.Titan || v == null || v.Hero == null) continue;
                 bool home = (v.transform.position - v.Home).sqrMagnitude < 0.01f;
-                if (!home) continue;
-                var ext = Extent(u, v, cam, side);
-                low = Mathf.Max(low, ext.Y + ext.H);
-                if (LayoutRules.AtEdge(ext, Ui.Safe.x, Ui.Safe.xMax, Ui.Safe.yMax, !IsTitan)) n++;
+                if (home && LayoutRules.AtEdge(Extent(u, v, cam, side), Ui.Safe.x, Ui.Safe.xMax, Ui.Safe.yMax, !IsTitan)) n++;
             }
-            _footRoom = low > float.MinValue && !IsTitan ? Ui.H - low : -1;
             return n;
         }
 

@@ -3814,42 +3814,12 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L225, L004
 - Evidence: unity/Assets/Sigilbound/Client/CalendarScreens.cs CalendarPanel; unity/Tests~/RetentionCalendarTests.cs
 
-## L374 - Framing tuned to land just on a size gate passed or failed by the idle pose; a fixed NDC box ignored the screen's real room
+## L374 - Boss framing tuned to land just on a size gate passed or failed by the idle pose
 - Status: solved
 - Systems: ui, scenes
-- Symptom: battle-scenes review (2026-12-18). C3: the boss shot's smallest foe measured 18.3% in build 1894 and 17.9% (BROKEN against the 18% rule) on unchanged main in proof run 50226342264. C2: tall phones in portrait drew heroes about 9% of the height over a fifth of empty floor. C1: on a 4:3 tablet in portrait the front row stood on the bottom edge and its bars sat on the row behind.
-- Cause: C3: a boss fight's frame is bound vertically (the boss's crown plate at the top, the front allies' feet at the bottom); the far regular foes lost to perspective and the real build's 0.60 m pull-back, leaving a 0.3% margin that the idle animation's head height crossed. C1/C2: the portrait fit box was a fixed NDC band (-0.9..0.72), but the portrait UI is a 390-unit column, so the HUD and bottom UI take a different share at every aspect; a portrait row is bound by the WIDTH, so tall phones had height to spare, centred as empty floor, while the height-bound 4:3 frame put feet on the edge. The offline test also used the landscape HUD floor (58) in portrait (88) and only nominal 2 m figures, so the 4:3 bar fault never showed offline.
-- Fix: Core/BattleLine.cs: boss fights (any wave) use BossPitch 28 / BossFov 24 (ordinary fights keep 31 / 30); portrait pitch 40 / lens 36, ranks 1.1 m apart, their depth and the lane by aspect (PortraitRanks, see L375; teams kept PortraitMinHalf 1.1 m from the lane's middle), the fit box from layout units (PortraitBand: 100 under the top, 64 over the bottom, safe-area insets added by the client) and, with height to spare, the rows refit low with the feet at the bottom UI (PortraitRestUnits 120; superseded by L376: the band is the whole skill panel). No portrait crown-plate room for a boss (portrait bars have none).
-- Prevention: a gate that a measurement must clear gets a test with an explicit margin under the conditions the real build saw (BattleLineTests "C3": >= 18% nominal with the camera backed off the 0.6 m the proof logged), never only "passes today". Fit boxes for UI-sized room are worked out in layout units per shape, not fixed NDC. Offline layout tests use the real HUD floor per orientation and re-run with figures 12% taller than nominal (real models read taller).
-- Related: L143, L142, L161, L109
-- Evidence: proof run 50226342264 layout-tours SBLAYOUT boss line; proof run 50239375737 (boss 19.8%; its Titan shot caught Azura mid-attack on a different day's Titan, titan-2 48% as before; fixtures/battle-line-pinned.txt pins landscape and Titan layouts to main); docs battle-scenes findings C1-C3; unity/Tests~/BattleLineTests.cs Framing; unity/Assets/Sigilbound/Core/BattleLine.cs CameraFor, PortraitBand, View
-
-## L375 - Every layout rule passed while the two teams mixed on screen and the hems sat in the skill buttons
-- Status: solved
-- Systems: ui, scenes
-- Symptom: proof run 50239375737 (claude/battle-framing 23d5d544): at 21:9 portrait the middle allies and their bars stood among the foes' front rank and the knight overlapped a foe; on the 4:3 tablet the front row's hems ended about 38 units above the bottom, 26 into the 64-unit skill-button band. Every SBLAYOUT line read ok and the offline tests passed.
-- Cause: the rules only knew bars against bodies, edges and size. Deepening the ranks (3.4 m on the old 6 m lane) to free the bars brought each team's front rank to the other's, which no rule measured. The portrait fit and the C1 test used the foot point, but a robe hem and the turn ring reach about 0.75 m toward the camera (the landscape fit already kept FootDepth; portrait had dropped it).
-- Fix: PortraitRanks: 4:3 2.4 m deep with the lane 1 m wider, 16:9 and taller 3.0 m with the lane 2 m wider (linear between; the client passes the real aspect, SlotsAt); ranks 1.1 m apart; portrait fits FootDepth too. LayoutReport.TeamOverlap (ally body over foe body) is a rule in portrait in the real build and offline at all five portrait shapes with 12% taller figures; SBLAYOUT logs footRoom; the matrix tour ends each portrait shape on a manual-turn shot with the skill buttons up.
-- Prevention: when a change moves units to satisfy one rule, add the rule for what it could break (teams apart) before the proof. Measure clearance from the lowest drawn part (hem, ring), not the anchor point. A band the UI reserves gets a shot with that UI showing.
-- Related: L374, L142, L143
-- Evidence: proof run 50239375737 matrix phone-21x9-port 44-matrix-battle-boss-staged, tablet-4x3-port 37-matrix-battle-10-6-start; unity/Tests~/BattleLineTests.cs Framing; unity/Assets/Sigilbound/Core/BattleLine.cs PortraitRanks, LayoutRules.TeamsOverlap
-
-## L376 - The band the frame kept clear was the buttons, but the UI there was the buttons plus a description box
-- Status: solved
-- Systems: ui, scenes
-- Symptom: proof run 50250951421 (claude/battle-framing 2144d90b) was green, but its new manual-turn shot showed the skill description box ("Deepstar Thrust / Hits one enemy...") over the front row's legs on the 4:3 tablet (footRoom 47) and the 16:9 phone (40); the front-left hero on 4:3 was cut at the knees. Tall phones (footRoom 128-133) were clear.
-- Cause: the portrait band (64 units) was sized from the round buttons alone; the description box drawn over them (44+ units) was not counted, and no rule compared bodies with the panel. The real hems also reached 14-24 units lower than the offline frame predicted.
-- Fix: PortraitBottomUnits = buttons 72 + description 46 + hem margin 8; the client frames above the tallest description box its team's skills really draw (PortraitSkillBand, measured once a battle in OnGUI) and lifts the frame (up to 60 units) while a real hem still reaches the panel. SBLAYOUT logs skillBand and, while the panel shows, bodyOnSkills (an ally body box over the panel fails the line). A 4:3 tablet upright gets the compact panel (the description beside the buttons, band 90 instead of 126; buttons and 12-unit text unchanged), a 42-degree / 28-degree camera, ranks 2.2 m and a narrower lane: 10.9% nominal against main's 10.6% (fixtures/battle-line-main-portrait.txt). A fixed-unit band costs a short screen most: check a shape against its own value on main, not only against a taller shape.
-- Prevention: size a reserved band from every element drawn in it, from the real rects, and log it. A clearance check that a screenshot can disprove needs a rule in the log that fails the same way.
-- Related: L375, L374
-- Evidence: proof run 50250951421 matrix tablet-4x3-port and phone-16x9-port 46-matrix-battle-manual; unity/Assets/Sigilbound/Client/BattleController.Bars.cs PortraitSkillBand; unity/Tests~/BattleLineTests.cs Framing
-
-## L377 - A nominal-box size check passed "no smaller than main" while the real build drew the heroes a tenth smaller
-- Status: solved
-- Systems: ui, scenes
-- Symptom: claude/battle-framing 002d8e3a passed the offline check "4:3 portrait smallest hero >= main's 10.6%" (10.9% nominal), and the comment and changelog said the heroes kept main's size. Proof run 50266150329 measured the 4:3 portrait heroes at 10.8-11.0% against main's real 11.7-12.8%: about 7-16% smaller.
-- Cause: the offline boxes are nominal (2 m figures, fixed widths); the real models, the real description box and the client's hem lift change the frame differently on each branch, so nominal and real differences do not match. Main's numbers were taken from the nominal model only.
-- Fix: the comment, the test message and the changelog now say plainly that tablets upright trade about a tenth of hero size for a clear skill panel; the offline check is labelled nominal.
-- Prevention: a "no smaller than main" claim about hero size is proven by the real-build SBLAYOUT smallest= on both main and the branch at the same shape, not by nominal boxes. Label every offline size check as nominal in its message.
-- Related: L376, L374
-- Evidence: proof run 50266150329 (002d8e3a) matrix tablet-4x3-port SBLAYOUT; unity/Tests~/BattleLineTests.cs Framing; unity/Tests~/fixtures/battle-line-main-portrait.txt
+- Symptom: battle-scenes review (2026-12-18), C3: the landscape boss shot's smallest foe measured 18.3% in build 1894 and 17.9% (BROKEN against the 18% rule) on unchanged main in proof run 50226342264 (corvan, pulled=0.60m, 2000x923).
+- Cause: a boss fight's frame is bound vertically (the boss's crown plate at the top, the front allies' feet at the bottom); the far regular foes lost to perspective and the real build's 0.60 m pull-back, leaving a 0.3% margin that the idle animation's head height crossed.
+- Fix: Core/BattleLine.cs: landscape fights with a boss in any wave use BossPitch 28 / BossFov 24 on every wave (no camera jump between waves); ordinary fights keep 31 / 30. Proof run 50239375737 read the boss shot's smallest at 19.8%. fixtures/battle-line-pinned.txt pins the landscape line-ups, the ordinary landscape cameras and the Titan fight to main.
+- Prevention: a gate that a measurement must clear gets a test with an explicit margin under the conditions the real build saw (BattleLineTests "C3": >= 18% nominal with the camera backed off the 0.6 m the proof logged), never only "passes today".
+- Related: L143, L142
+- Evidence: proof run 50226342264 layout-tours SBLAYOUT boss line; proof run 50239375737; unity/Tests~/BattleLineTests.cs Framing, Pinned; unity/Assets/Sigilbound/Core/BattleLine.cs CameraFor, View
