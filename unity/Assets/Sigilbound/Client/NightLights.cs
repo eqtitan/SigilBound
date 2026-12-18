@@ -67,12 +67,22 @@ namespace Sigilbound.Client
         Vector3[] _pv, _hv; Color[] _pc, _hc;
         int _maxAddRestore = -1;
 
-        public static void Build(Transform scenery, SceneLight li, Light sun, Camera cam, int tier)
+        // darkSky: a biome that is night-dark at every hour (Biome.DarkSky): by day it gets the moonlit pool only (no edge
+        // glow, fire lights or moon turn; the stop is not night), so its battles read like the night stops (review A3).
+        public static void Build(Transform scenery, SceneLight li, Light sun, Camera cam, int tier, bool darkSky = false)
         {
             Shader.SetGlobalFloat(ExtraId, 0f);
             Shader.SetGlobalFloat(NightRimId, 0f);
             Shader.SetGlobalFloat(EnvNightId, li != null && li.Night ? 1f : 0f);
             Summary = "";
+            if (li != null && !li.Night && darkSky)
+            {
+                var p = scenery.gameObject.AddComponent<NightLights>();
+                p._tier = tier; p._cam = cam; p._started = true;   // pool only: no real lights to start
+                p.BuildPools(scenery);
+                Summary = $"dark sky tier {Quality.Tiers[tier]}: moon pool {p._moonQuads}";
+                return;
+            }
             if (li == null || !li.Night || Option <= 0) return;
             var n = scenery.gameObject.AddComponent<NightLights>();
             Shader.SetGlobalFloat(NightRimId, EdgeGlow);

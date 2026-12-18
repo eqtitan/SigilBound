@@ -41,6 +41,19 @@ static class BattleLightTests
                   "night: the moon pool is cool, covers the battle rim, one quad on Low and two from Medium up");
             check(BattleLight.RevealFogK > 1 && BattleLight.RevealFogK <= 2 && BattleLight.RevealRimK > 1 && BattleLight.RevealRimK <= 3 && BattleLight.RevealRimRangeK >= 1 && BattleLight.RevealRimRangeK <= 1.6,
                   "night: the lair reveal pushes the fog back and raises the lair's own rim light, within limits");
+            // the reveal by night (proof 50247432442: scene-15-6-reveal 21, lair-reveal-2 25.5 of 255 with fog and rim alone):
+            // key, ambient and the painted sky raised, aiming at the coordinator's 40-50 with the key short of burning the heroes
+            double r15 = BattleLight.RevealExpect(21), r2 = BattleLight.RevealExpect(25.5);
+            check(r15 >= 40 && r15 <= 50 && r2 >= 40 && r2 <= 52 && BattleLight.RevealKeyK <= 1.7 && BattleLight.RevealAmb(0.25) <= BattleLight.RevealAmbCap && BattleLight.RevealAmb(0.9) == BattleLight.RevealAmbCap,
+                  $"night: expected lair reveal region (0-255): scene-15-6-reveal 21 -> {r15:0}, lair-reveal-2 25.5 -> {r2:0} (target 40-50); key x{BattleLight.RevealKeyK}, ambient x{BattleLight.RevealAmbK} (cap {BattleLight.RevealAmbCap}), sky x{BattleLight.RevealSkyK}");
+            // chapter 8 (amethyst badlands) is night by look at every stop; no other biome is
+            int dark = 0; for (int t = 0; t < Biomes.Count; t++) if (Biomes.ByIndex(t).DarkSky) dark++;
+            check(Biomes.Of(7).DarkSky && dark == 1 && BattleLight.NightLook(false, true) && BattleLight.NightLook(true, false) && !BattleLight.NightLook(false, false),
+                  "night: chapter 8's amethyst badlands count as night by look (floor lift and moon pool at every stop), no other biome");
+            // what the build-apk night tour should log (SBLIGHT floor= after/before, hero luma after/before)
+            var (nlo, nm, nhi) = BattleLight.ExpectFloorRatio(true); var (dlo, dm, dhi) = BattleLight.ExpectFloorRatio(false);
+            check(nm > dhi && nlo > 1.4 && dm > 1.0 && dm < 1.3 && BattleLight.HeroLumaMin >= 0.9,
+                  $"night tour expectations: light-night and light-deep floor= after/before x{nlo:0.00}-{nhi:0.00} (model {nm:0.00}); light-day, -dusk, -forge x{dlo:0.00}-{dhi:0.00} (model {dm:0.00}, unchanged by A3); every hero's luma after/before >= {BattleLight.HeroLumaMin} (High and Low)");
         }
         // dark albedo lifted (near-black to a charcoal), bright kept, never darker, monotonic
         double black = BattleLight.Lifted(0.02);
@@ -121,7 +134,8 @@ static class BattleLightTests
         var nl = Read("Client/NightLights.cs"); var bc = Read("Client/BattleController.cs");
         check(arena.Contains("BattleLight.Floor(c.r, night)") && arena.Contains("NightLights.MoonPool = night ? 1f : 0f;") && arena.Split("NightLights.MoonPool = 0f;").Length - 1 == 2
               && arena.Contains("public void RevealLight(bool on)") && arena.Contains("_lairRim = l;")
-              && nl.Contains("BattleLight.MoonPoolQuads(_tier)") && nl.Contains("* MoonPool));") && nl.Split("AddComponent<Light>()").Length - 1 == 3
+              && arena.Contains("BattleLight.NightLook(Light.Night, Layout?.Biome?.DarkSky ?? false)") && arena.Contains("(float)BattleLight.RevealSkyK") && arena.IndexOf("RevealLight(false);   // first") < arena.IndexOf("RenderSettings.ambientLight = _battleAmb;")
+              && nl.Contains("if (li != null && !li.Night && darkSky)")              && nl.Contains("BattleLight.MoonPoolQuads(_tier)") && nl.Contains("* MoonPool));") && nl.Split("AddComponent<Light>()").Length - 1 == 3
               && bc.Contains("arena.RevealLight(true);") && bc.Contains("arena.RevealLight(false);") && tour.Contains("parts.Add($\"floor="),
               "night (A3): the floor lift is the material set-and-restore, the moon pool rides the pool mesh and is off outside a night battle, the reveal light is put back, SBLIGHT logs floor luma");
         // L374: terms that are zero in battle sit behind uniform branches in the hero shader, and ShadeHero (called inside the

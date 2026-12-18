@@ -201,7 +201,7 @@ namespace Sigilbound.Client
         {
             _battleSun = -1;   // the arena was just built with its own light: nothing to put back from the last battle
             RestoreFloor();    // ...except a floor lift whose battle never ended here (its material may be the cached paint again)
-            NightLights.MoonPool = 0f; _revealLit = false;   // no moon pool unless this battle's light turns it on below (a new arena: its own fog)
+            NightLights.MoonPool = 0f; _revealLit = false; RestoreSky();   // no moon pool unless this battle's light turns it on below (a new arena: its own fog)
             if (titan) return;
             bool before = !BattleLight.LightOn;
             _battleAmb = RenderSettings.ambientLight;
@@ -225,7 +225,7 @@ namespace Sigilbound.Client
             float camDist = Vector3.Distance(Cam.transform.position, ToUnity(BattleLayout.Centre));
             _battleShadowDist = SetShadowDistance(BattleLight.ShadowDistance(tier, camDist));
             // by night a stronger floor lift and the soft moonlit pool under the fight (Core/BattleLight, review A3)
-            bool night = Light != null && Light.Night;
+            bool night = Light != null && BattleLight.NightLook(Light.Night, Layout?.Biome?.DarkSky ?? false);
             NightLights.MoonPool = night ? 1f : 0f;
             // a lighter floor: the ground's albedo raised on its own material (see _floorLifted), the same colour on every tier
             if (_scenery)
@@ -243,29 +243,58 @@ namespace Sigilbound.Client
         public void RestoreLight()
         {
             if (_battleSun < 0) return;
+            RevealLight(false);   // first: it puts back the battle's key and ambient, which the lines below then restore
             RenderSettings.ambientLight = _battleAmb;
             if (Sun != null && BattleLight.LightOn) { Sun.color = _battleSunCol; Sun.shadowStrength = _battleShadow; }
             if (Sun != null) { Sun.intensity = _battleSun; Sun.transform.rotation = _battleSunRot; }
             if (_battleShadowDist >= 0) { SetShadowDistance(_battleShadowDist); _battleShadowDist = -1; }
             RestoreFloor();
             NightLights.MoonPool = 0f;
-            RevealLight(false);
             _battleSun = -1;
         }
-        // The lair reveal by night (Core/BattleLight, review A3): the fog pushed back and the lair's rim light raised while the
-        // reveal plays, both put back when it ends. Nothing by day, nothing new on any tier (the rim light is the lair's own).
-        Light _lairRim; float _rimI, _rimRange, _fogS, _fogE; bool _revealLit;
+        // The lair reveal by night (Core/BattleLight, review A3): the fog pushed back, the lair's rim light, the key and the ambient
+        // raised and the painted sky and ridges lightened while the reveal plays, all put back when it ends. Nothing by day,
+        // nothing new on any tier (the rim light is the lair's own; the sky colour is set on its own materials and restored).
+        Light _lairRim; float _rimI, _rimRange, _fogS, _fogE, _revKey; Color _revAmb; bool _revealLit;
+        static readonly List<(Material m, int id, Color c)> _skyLifted = new List<(Material, int, Color)>();
+        static void RestoreSky()
+        {
+            foreach (var (m, id, c) in _skyLifted) if (m) m.SetColor(id, c);
+            _skyLifted.Clear();
+        }
         public void RevealLight(bool on)
         {
             if (on == _revealLit) return;
             if (on && (Light == null || !Light.Night || !BattleLight.LightOn)) return;
             _revealLit = on;
-            float k = on ? (float)BattleLight.RevealFogK : 1f;
-            if (on) { _fogS = RenderSettings.fogStartDistance; _fogE = RenderSettings.fogEndDistance; }
-            RenderSettings.fogStartDistance = _fogS * k; RenderSettings.fogEndDistance = _fogE * k;
-            if (_lairRim == null) return;
-            if (on) { _rimI = _lairRim.intensity; _rimRange = _lairRim.range; _lairRim.intensity = _rimI * (float)BattleLight.RevealRimK; _lairRim.range = _rimRange * (float)BattleLight.RevealRimRangeK; }
-            else { _lairRim.intensity = _rimI; _lairRim.range = _rimRange; }
+            if (!on)
+            {
+                RenderSettings.fogStartDistance = _fogS; RenderSettings.fogEndDistance = _fogE;
+                RenderSettings.ambientLight = _revAmb;
+                if (Sun != null) Sun.intensity = _revKey;
+                if (_lairRim != null) { _lairRim.intensity = _rimI; _lairRim.range = _rimRange; }
+                RestoreSky();
+                return;
+            }
+            _fogS = RenderSettings.fogStartDistance; _fogE = RenderSettings.fogEndDistance;
+            RenderSettings.fogStartDistance = _fogS * (float)BattleLight.RevealFogK; RenderSettings.fogEndDistance = _fogE * (float)BattleLight.RevealFogK;
+            _revAmb = RenderSettings.ambientLight;
+            RenderSettings.ambientLight = new Color((float)BattleLight.RevealAmb(_revAmb.r), (float)BattleLight.RevealAmb(_revAmb.g), (float)BattleLight.RevealAmb(_revAmb.b), _revAmb.a);
+            if (Sun != null) { _revKey = Sun.intensity; Sun.intensity = _revKey * (float)BattleLight.RevealKeyK; }
+            if (_lairRim != null) { _rimI = _lairRim.intensity; _rimRange = _lairRim.range; _lairRim.intensity = _rimI * (float)BattleLight.RevealRimK; _lairRim.range = _rimRange * (float)BattleLight.RevealRimRangeK; }
+            // the painted sky dome and arcs ("Sky", "SkyDome", "SkyRidge*"; not the moon, stars or the sun's glow)
+            if (_scenery)
+                foreach (var r in _scenery.GetComponentsInChildren<Renderer>(false))
+                {
+                    string n = r.gameObject.name;
+                    if (n != "Sky" && n != "SkyDome" && !n.StartsWith("SkyRidge")) continue;
+                    var m = r.sharedMaterial; if (m == null) continue;
+                    int id = m.HasProperty(BaseColorId) ? BaseColorId : m.HasProperty(ColorId) ? ColorId : -1;
+                    if (id == -1 || _skyLifted.Exists(f => f.m == m)) continue;
+                    var c = m.GetColor(id); _skyLifted.Add((m, id, c));
+                    float k = (float)BattleLight.RevealSkyK;
+                    m.SetColor(id, new Color(c.r * k, c.g * k, c.b * k, c.a));
+                }
         }
         // Sets the pipeline's shadow distance and returns the previous one.
         static float SetShadowDistance(float d)
@@ -536,7 +565,7 @@ namespace Sigilbound.Client
             if (lair && night) LairRim(set, Scenery.ShadowColor(chapter, false));
             double msScenery = PerfLog.Ms(tScenery); long tBatch = PerfLog.Now;
             // Night battle lighting (step 151): C (real fire lights by tier, painted pools) + the night edge glow on characters.
-            NightLights.Build(_scenery.transform, titan ? null : li, Sun, Cam, tier);
+            NightLights.Build(_scenery.transform, titan ? null : li, Sun, Cam, tier, !titan && (Layout?.Biome?.DarkSky ?? false));
             StaticBatch(_scenery);
             double msBatch = PerfLog.Ms(tBatch);
             // The visible sun or moon, along the light (after the static batch: it follows the camera every frame).

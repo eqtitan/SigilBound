@@ -77,6 +77,9 @@ namespace Sigilbound.Core
         //   - a soft moonlit pool under the fight: cool quads in NightLights' existing pool mesh (no new material or light;
         //     zero extra draws where the stop already has night pools). Low gets the wide pool only, Medium+ a core too.
         // Expected floor under the heroes: about sRGB 0.30, the middle of the pool 0.37, the field beyond the pool ~0.21.
+        // Night by look: a night stop, or a biome whose sky is night-dark at every hour (Biome.DarkSky: chapter 8's amethyst
+        // badlands, proof 50247432442: 08-1 and 08-3 stayed violet-dark with dim heroes).
+        public static bool NightLook(bool night, bool darkSky) => night || darkSky;
         public const double NightFloorLift = 1.6, NightFloorCap = 2.0;
         public static double Floor(double c, bool night) => night ? Math.Min(NightFloorCap, c * NightFloorLift) : Floor(c);
         // The pool's colour (linear, blended over the floor) and peak alpha per quad; sizes are x the battle rim's half-axes
@@ -100,6 +103,39 @@ namespace Sigilbound.Core
         // navy fog colour, lit only by its rim light. While the reveal plays at night the fog is pushed back and the lair's
         // existing rim light (Arena.LairRim, one point light on every tier) is raised; both are put back when it ends.
         public const double RevealFogK = 1.6, RevealRimK = 2.2, RevealRimRangeK = 1.4;
+        // The fog push and rim boost alone moved the night reveal only 15 -> 21 (0-255, proof 50247432442): the rim light is one
+        // point light that the per-object light limit may drop on a big landmark, and the painted sky behind the title is
+        // unlit. So the reveal by night also raises the key and the ambient (every lit surface on every tier: the lair, the
+        // foes, the ground) and the painted sky and ridges' base colour (unlit, so a multiply keeps their night blue, no grey
+        // wash), all put back when the reveal ends. Ambient capped per channel; the sky multiply is linear.
+        public const double RevealKeyK = 1.6, RevealAmbK = 3.4, RevealAmbCap = 0.8, RevealSkyK = 4.2;
+        public static double RevealAmb(double a) => Math.Min(RevealAmbCap, Math.Max(a, a * RevealAmbK));
+        // sRGB -> linear and back (Rec. 709 curve), for the expectations below.
+        public static double ToLinear(double c) => c <= 0.04045 ? c / 12.92 : Math.Pow((c + 0.055) / 1.055, 2.4);
+        public static double ToSrgb(double l) => l <= 0.0031308 ? l * 12.92 : 1.055 * Math.Pow(l, 1 / 2.4) - 0.055;
+        // The reveal frame's lit region (lair, foes, ground) under the raised key and ambient: lit linear value v from a key
+        // share k (the rest ambient), as a factor. A typical night landmark face takes about half its light from each.
+        public static double RevealLitK(double keyShare = 0.5) => keyShare * RevealKeyK + (1 - keyShare) * RevealAmbK;
+        // Expected reveal region mean (0-255) from the proof's 21: the lit half scaled by RevealLitK, the sky half by RevealSkyK.
+        public static double RevealExpect(double now255, double litShare = 0.6)
+        {
+            double l = ToLinear(now255 / 255.0);
+            return 255 * ToSrgb(l * (litShare * RevealLitK() + (1 - litShare) * RevealSkyK));
+        }
+
+        // ---------- what the night tour should log (judge the build-apk run against these; L377) ----------
+        // SBLIGHT floor= is the screen luma at the battle rim's centre (the moon pool's middle); "before" is BattleLight.Before
+        // (no battle floor lift, no pool), "after" the shipped light. Ratios are after/before of the floor= value (sRGB), from
+        // the offline floor model: light-night (10-6 by night) and light-deep (8-3, a DarkSky stop) get the night lift and pool;
+        // day, dusk and forge only the day lift (unchanged by A3). Hero luma (the middle of each hero's box) after/before
+        // >= HeroLumaMin in every case: the key is the same, the floor behind them only lighter.
+        public static (double lo, double model, double hi) ExpectFloorRatio(bool nightLook)
+        {
+            const double f = 0.03;   // a dark night floor (linear) before the battle's lift
+            double model = nightLook ? ToSrgb(UnderPool(f * NightFloorLift, 0, 2)) / ToSrgb(f) : ToSrgb(f * FloorLift) / ToSrgb(f);
+            return (model * 0.8, model, model * 1.2);
+        }
+        public const double HeroLumaMin = 0.95;
 
         // ---------- dark heroes ----------
         // Midtone lift: albedo with luma l < DarkBelow is raised to l + Lift x (1 - l / DarkBelow) x DarkBelow (hue kept;
