@@ -22,6 +22,10 @@ THEMES = {
     "gold ruins": dict(top="#28203a", bot="#c8a870", grass="#58652f", grass2="#76763c", worn="#8e8474", hill="#4c5a2c", rock="#a49a88", bark="#5a4636",
                        leaves=["#4c682c", "#667a32"], tuft="#6a7a34", cloth="#7a2a4a", sil="#36304c", mote="#ffd27a", style="ruins", flag=True,
                        props=["column0", "wall0", "arch", "column1", "banner_pole", "brazier", "crystal0", "oak0", "wall1", "column2"]),
+    # stages D/F repaint (Core/Biomes burning ruins: ash and basalt, light worn stone; The Last Pyre and the Sigil Forge)
+    "burning ruins": dict(top="#1a0a0a", bot="#ff6a2a", grass="#4e4540", grass2="#5c5048", worn="#9a8a7a", hill="#463a32", rock="#5e534c", bark="#3a2e26",
+                          leaves=["#5a5a2a", "#7a5a26"], tuft="#6e5e40", cloth="#6a1a1a", sil="#381410", mote="#ff8a3a", style="ruins", flag=True,
+                          props=["column0", "wall0", "arch", "column1", "brazier", "crystal0", "wall1", "column2", "dead0"]),
     "glow marsh": dict(top="#0e1a2a", bot="#2a5a7a", grass="#2c4846", grass2="#385850", worn="#5e586c", hill="#284242", rock="#4a5460", bark="#38384a",
                        leaves=["#2a4a4a"], tuft="#4a7a6a", water="#123040", cloth="#2a3a5a", sil="#122838", mote="#80e8ff", style="hills",
                        props=["mushrooms0", "reeds1", "oak1", "mushrooms1", "rock2", "dead1", "reeds0"]),
