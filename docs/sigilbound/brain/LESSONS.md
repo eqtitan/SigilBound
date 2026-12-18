@@ -4061,3 +4061,81 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: a fixture with one line per DisplayShapes.Matrix entry is out of date the moment the matrix changes. When a merge brings in a matrix change, regenerate or prune such fixtures in the same merge, and check that the remaining values are unchanged; don't re-pin them blindly.
 - Related: L388, L396
 - Evidence: unity/Tests~/BattleLineTests.cs Pinned; unity/Tests~/fixtures/battle-line-pinned.txt; stage/battle-framing merge
+
+## L398 - A legacy additive material set with .color drew at the shader's default half grey: the storm bolt was "one thin grey line"
+- Status: solved
+- Systems: arena, scenes
+- Symptom: battle scenes review E4: the Titan arena's storm bolt read as one thin grey line on the red sky, never as lightning.
+- Cause: ArenaReactor built the bolt's material as `new Material(Legacy Particles/Additive) { color = ... }`. `Material.color` writes `_Color`; the legacy particle shaders read `_TintColor`, so the bolt drew at the default (0.5, 0.5, 0.5, 0.5) tint: half grey at half alpha, 0.12-0.5 m wide, untextured.
+- Fix: claude/battle-effects: `_TintColor` set, a soft-core glow texture across the line's width (white core, blue-violet halo), two forks drawn as out-and-back spurs of the same LineRenderer (still one draw) and SkillFx.SkyFlash where it lands (one pooled decal).
+- Prevention: for a legacy particle material set `_TintColor` (or use SkillFx's `Hdr` tints), never `.color`; BattleScenesFxTests checks the bolt sets `_TintColor`. When an effect "reads grey", check its material's tint property before its colour values.
+- Related: L110
+- Evidence: unity/Assets/Sigilbound/Client/ArenaReact.cs Lightning; unity/Tests~/BattleScenesFxTests.cs
+
+## L399 - The Titan's hit reaction was a percent of its placeholder MaxHp, and an ultimate's first blow never saw `_ultBy`
+- Status: solved
+- Systems: titan, arena, tests
+- Symptom: battle scenes review E5: the Titan's heavy stagger only ever played on crits; big hits and ultimates got the light flinch (or none while it was busy), and it never shook when struck.
+- Cause: `v.Hit(e.Crit || e.Amount / MaxHp > 0.14)` on the Titan's 99,999,999 placeholder (L053 again, in presentation code this time: no damage number read it, so no balance check could catch it). Also: the contact's ShowEvents is started with StartCoroutine before `_ultBy` is assigned, and a coroutine runs synchronously to its first yield, so the first hit of every ultimate was shown with `_ultBy == null`.
+- Fix: claude/battle-effects: Impact.ReactShare measures the Titan against Relics.TitanMaxHp (180k); Impact.TitanStagger gives a crit, an ultimate (`_ultActor`, set at the start of the action) or a hit over 1.5% one heavy stagger per Titan turn, only when the view is not mid-move; CharacterView.TitanShake gives it a damped hit shake at home. TitanStaggerTests (with a control: the same inputs stagger again the next turn).
+- Prevention: any rule that reads `MaxHp` says what it does on the Titan, presentation included (L053). State a coroutine reads must be set before `StartCoroutine`, not after: it runs to its first yield inside the call.
+- Related: L053, L114, L032
+- Evidence: unity/Assets/Sigilbound/Core/Kit/Impact.cs TitanStagger; Client/BattleController.cs ShowEvents; unity/Tests~/TitanMechanicsTests.cs TitanStaggerTests
+
+## L400 - A tint that pulls colour "halfway" keeps half the albedo's range: white dresses stayed a light pink wash on the Hollow
+- Status: solved
+- Systems: hero-models, arena
+- Symptom: battle scenes review E1: robed Hollow foes read dark violet as approved, but white and pale dresses (10-1, 06-6, 13-3) came out as a light pink wash under the red rim.
+- Cause: HollowTint was a fixed blend, `((s + luma) / 2 + violet) / 2` in gamma: a white albedo ends at about 0.59, a dark robe at about 0.24. Any linear blend toward a colour keeps the source's brightness range, so the look depended on each model's albedo.
+- Fix: claude/battle-effects: a knee before the blend (unchanged below 0.3 gamma, white bends to 0.45), in SigilCharacterPainted and mirrored in Core BattleFx.HollowTint; dark robes are bit-identical.
+- Fix, third round (proof 50248430642): on the snow biome the sun and sky still lifted a pale dress above the robed foe beside it, so the lit result bends too: linear luminance over 0.035 (about a lit dark robe) is compressed (HollowLit, both lighting paths, before the edge light so the rim stays).
+- Prevention: a "make every X read as Y" tint compresses the input range first and is tested on the brightest and darkest real inputs (BattleScenesFxTests: white, pale, robe).
+- Related: L104, L241
+- Evidence: unity/Assets/Sigilbound/Client/Shaders/SigilCharacterPainted.shader HollowTint; Core/BattleFx.cs HollowTint
+
+## L401 - An HDR glow scaled by a gain clips every channel to white: colour must be ramped and soft-capped, not multiplied
+- Status: solved
+- Systems: titan, arena
+- Symptom: battle scenes review E4: the Titan's seams and its chest core burned flat white in wind-ups (worst in the phone-portrait intro), the element colour gone.
+- Cause: the seams added `seam colour x glowGain x flare` (up to about 4.75) and the core sprite `seam x 2.5`; once the weakest channel passes 1 every channel clips and the hue is lost. Dark puffs had the mirror problem: alpha-blended near-black smoke over the glow read as dirt (E3).
+- Fix: claude/battle-effects: a ramp on the glow mask (ember edge -> element colour -> white only in a flaring core) with a soft cap (1.6 x peak / (peak + 0.6)) in the shader and Core BattleFx.TitanSeam; the core sprite is a hue halo capped at 0.95 plus a small white centre; dark smoke goes through SkillFx.Murk (faint dark rim, glowing element core, smoke sorted behind).
+- Fix, second round (proof run 50239128089 made the intro worse: thin flat-white cracks): the Titan's glow mask is nearly binary, so "white where the mask is 1" was white everywhere. The hot centre now reads the mask a few mips down (high only in the middle of a wide area), tops out at a pale element colour (0.25), and the cap is lower (1.4 x peak / (peak + 0.45)); the test runs in linear colour, as the shader sees it.
+- Fix, third round (proof 50248430642): the chest, one wide mask area, was a flat orange blob clipped to red. A third, much blurrier read of the mask (5.5 mips down) rises toward the middle of a wide area; brightness falls from there to 0.35 at the edge and the pale centre follows it. Thin cracks are unchanged.
+- Prevention: never brighten an HDR colour by multiplying all channels past 1 to make it "hotter"; normalise the hue, cap it, and add white only to a small core. Look at the mask itself before designing a ramp on it: a "gradient" may be a step. BattleScenesFxTests runs every titan.json seam at idle and in a flare, with the old add as the control.
+- Related: L110, L398
+- Evidence: unity/Assets/Sigilbound/Core/BattleFx.cs TitanSeam; Client/SkillFx.cs CoreGlow, Murk; unity/Tests~/BattleScenesFxTests.cs
+
+## L402 - A staged shot that waited on the wall clock missed a 0.28 s flash: one slow headless frame jumped past it
+- Status: solved
+- Systems: scenes, arena, tests
+- Symptom: effects proof round 3: in fx-bolt-staged the forked bolt showed but its impact flash never did; the stagger and shake (E5) were proven only by a log line. In the purple area shot, dark hard spheres sat by a robed hero and her hem edge burned white.
+- Cause: the shot waited 0.04 s real time, but effect coroutines step on Time.deltaTime; on the slow CI renderer one frame can be 0.1 to 0.33 s of game time, so a 0.28 s flash was over before the capture (the 0.22 s bolt survived by flickering). The strike point also lay behind a hero. The spheres were the shockwave's grey rock chunks (alpha particles) lit dark in the purple flood; the white hem was stacked additive ground decals (they float 4 to 5 cm up) drawn over the lowest few centimetres of pale cloth.
+- Fix: claude/battle-effects: the Titan arena staged shots run on Time.captureFramerate = 30 (game time per frame), freeze with timeScale 0 for each capture, and add a stagger strip fx-titan-stagger-0/1/2; the bolt lands on open ground and its flash billboard is raised and wider. The shockwave throws glowing element motes, not rock, and skips its own pool after a Shadow area that lays one.
+- Prevention: stage any short effect (under about 0.5 s) on captureFramerate frames, never on WaitForSecondsRealtime. Pick a staged effect's spot where nothing stands in front of it. Physical debris belongs to physical hits only; a caster's wave throws light.
+- Related: L004, L401
+- Evidence: unity/Assets/Sigilbound/Client/ShotsMode.cs (titan-2 block); Client/SkillFx.cs Shockwave, SkyFlash; unity/Tests~/BattleScenesFxTests.cs
+
+## L403 - Fixing ground circles one call at a time left plates behind: the rule belongs in the one place every decal passes
+- Status: solved
+- Systems: arena, scenes, tests
+- Symptom: effects proof round 4 (50260781660): after E2 had reworked the heal, buff, area and impact circles, the Sunfall disc, Starless Rain's plate and an Ascend buff's cream discs under every foe were still solid plates; a shield's solid dot billboard hid the hero inside its dome, with dark rock chunks from the crit flash inside it.
+- Cause: about 50 GroundFx calls use 13 textures (glow, lava, dot, burst, rays...), most of them filled discs; each round fixed the calls a shot happened to show. The review standard (thin rim, soft rings, centre alpha at most 0.25) was never enforced where every decal is drawn.
+- Fix: claude/battle-effects: FxTextures.GroundSet lists every ground texture; SkillFx paints a grounded copy of each (alpha x Core BattleFx.GroundMask: middle at most 0.22, full at the rim) and GroundRoutine swaps it in for every additive decal lying on the ground. The test compiles the pure-math FxTextures (SB_FXTEX, only when the file is checked out: the sims job's sparse checkout lacks Client) and checks every texture's middle. Shield: a low fresnel dome and a thin ring billboard; crits throw glowing embers, not rock.
+- Prevention: when a look rule applies to a family of effects, put it in the shared draw path and test the family offline, not the instances in the latest shots. A new ground texture must join FxTextures.GroundSet (the test fails on a GroundFx texture missing from it).
+- Related: L401, L402
+- Evidence: unity/Assets/Sigilbound/Client/FxTextures.cs GroundSet, Grounded; Client/SkillFx.cs GroundRoutine; unity/Tests~/BattleScenesFxTests.cs Ground
+
+## L404 - A see-through texture still drew a solid disc: the HDR tint, not the alpha, burned the floor out
+- Status: solved
+- Systems: arena, scenes, tests
+- Symptom: effects proof round 5 (50267966817): after L403 every ground texture had a middle under 0.25 alpha (tested offline), yet the Ascend buff still left a cream disc under every unit and the staged Sunfall area was a magenta disc with no floor showing. Damage numbers still crossed bodies in busy moments; the Titan's chest stayed a flat blob in the phone-portrait close-up.
+- Cause: the palettes are HDR (gold's main is 3.4 / 2.2 / 0.5) and additive decals add tint x alpha x 2, so alpha 0.2 still adds more than 1 per channel, and three buffs in one instant stacked three pools. The offline check measured the texture, not what reaches the screen. Numbers: in a busy moment the one slot above the bars was taken by the first number, and the rest fell to the bars-only placement on the bodies. Chest: a mask blur of fixed mip size cannot know the blob's size, so a large blob in a close-up stays a plateau.
+- Fix: claude/battle-effects: a ground decal adds at most BattleFx.GroundPeak (0.5) whatever its tint; one buff ring per unit per instant; the layout tour samples the floor inside each staged area before and with the effect (SBFX floor, a gate in tools/unity-smoke-check.sh: SOLID fails). Numbers try rows stacked above the bars (full size, then smaller) before any spot beside a body; SBNUM logs each slot and overlap. The chest's centre comes from the distance to the core bone across the view (_CorePos from TitanBody).
+- Outcome, round 6 (proof 50276105992): the number part did not hold. In the real build SBNUM showed 69 of 72 numbers on a body (slot=on-body) and only 3 "near"; the above-the-bars rows never won, though the offline placement model passed every case. E6 was taken out of the branch: number placement is main's again, and SBNUM stays as a measurement (no gate) for a follow-up.
+- Outcome, round 7 (proof 50276105992): three more of the same kind. A short wide tube (the Tide splash crown, 0.65 m wide, 0.9 m high) showed its inner wall across its whole ellipse from the 31-degree battle camera: a solid green plate under the hit hero that no decal mask could catch, and the floor check only ran on two staged shots. An additive disc keeps the floor's spread (it only lifts it), so a spread-only check passes a flat tint. And the Hollow fix crushed: a 45.5 bend kept pale dresses at the robe's level but flattened their folds to near-black. Now the splash crowns are grounded rings, every campaign scene shot compares the floor round each unit with and without the ground effects by relative contrast (SBFX floor scene-*, BattleFx.FloorKept, a gate), smoke and dust take the element's colour through Murk, flashes over a body add at most BattleFx.AirPeak, and the Hollow curve is gentler (0.045 / 12.5, folds keep a quarter of their step) with a faint floor in the paint's hue.
+- Outcome, round 8 (proof 50283528413): a random battle casts different skills each run, so the round 7 fixes were unproven; the skills that showed a fault are now staged in their own scenes (fx-skill-rake/crack-the-sigil/dawnbreak-staged) and floor-checked. The "ring darkening the floor" in 12-1 and 15-1 was not the ring: a foe's model was still loading at the shot (the scene shot waits a fixed 2.5 s), so only its contact shadow and bar showed. Scene shots now wait for every model, and the contact shadow shows only with a body. "Never dark" Murk was still dark: the element's deep colour (Flame's maroon) stood as a column behind the hero; the puff is now the main colour (MurkRim).
+- Outcome, round 9 (proof 50304989523): main's green plate on 12-3 was Crack the Sigil, a Shadow skill, cast in the chapter's element (Gale): half of a stage's foes take the chapter element (Game.ChapterElement), so a staged skill must name the element it was seen in (fx-skill-crack-the-sigil-gale-staged). A fresnel that peaks at the silhouette draws hard bright sides (a glass box): the pillar now fades to nothing edge-on (PillarRimSoft) and walls draw at WallVeil.
+- Outcome, round 10 (proof 50340539906): the floor gate passed a filled water plate (Breach, Mournful Wave) at 0.45 because its limit, 0.35, was set when only staged shots ran; a gate threshold has to be checked against a known-bad frame, not only the passing ones. FloorKeep is 0.6 now, and the Tide area is a rim-weighted pool and a thin foam ring.
+- Prevention: check a look rule on what is drawn (the colour that reaches the screen, or the real frame), not only on the texture or the layout model. When effects stack, cap the sum or dedupe them per instant. A placement model that passes offline is not proof: measure it in the real build (SBNUM) before calling a layout fix done. Check the whole proof (every scene frame), not a staged sample, and measure contrast relative to brightness. A tube lower than it is wide reads as a disc from above. Compressing a range to hit a target level also has to keep the slope (folds), not only the level.
+- Related: L403, L401
+- Evidence: unity/Assets/Sigilbound/Client/SkillFx.cs GroundRoutine, Buff; Client/ShotsMode.cs FloorStats; Client/Vfx.cs SBNUM (numbers, measured only); Client/TitanBody.cs _CorePos

@@ -19,6 +19,7 @@ Shader "Sigilbound/FxPillar"
         _Fresnel ("Fresnel power", Range(0.5, 6)) = 2
         _VFade ("Vertical fade (x bottom feather, y top fade)", Vector) = (0.12, 0.6, 0, 0)
         _Scroll ("Noise scroll (uv per second)", Vector) = (0.05, -0.35, 0, 0)
+        _RimSoft ("Silhouette falloff (facing below this fades to 0)", Range(0, 1)) = 0.3
     }
 
     SubShader
@@ -39,6 +40,7 @@ Shader "Sigilbound/FxPillar"
             float _Fresnel;
             float4 _VFade;
             float4 _Scroll;
+            float _RimSoft;
         CBUFFER_END
         ENDHLSL
 
@@ -88,10 +90,14 @@ Shader "Sigilbound/FxPillar"
                 // Fresnel: 1 at the silhouette, 0 facing the camera (abs: the far wall's inside counts too).
                 float facing = abs(dot(n, v));
                 float edge = lerp(_Core, 1.0, pow(saturate(1.0 - facing), _Fresnel));
+                // Effects round 9 (a "glass box": hard bright sides at the silhouette): the brightest band sits a little inside
+                // the outline and falls to nothing at the grazing edge, so the sides are soft (BattleFx.PillarRimSoft).
+                edge *= smoothstep(0.0, max(_RimSoft, 1e-3), facing);
                 // Vertical: feathered at the ground, fading out over the top part.
                 float y = i.uv.y;
                 float vert = smoothstep(0.0, max(_VFade.x, 1e-3), y) * (1.0 - smoothstep(1.0 - max(_VFade.y, 1e-3), 1.0, y));
                 if (_VFade.x <= 0.0 && _VFade.y <= 0.0) vert = 1.0;
+                else vert *= vert;   // round 9: an eased top and foot, no hard rim where the fade ends
                 // Soft scrolling noise, never below 0.45 so it only breathes.
                 float2 uv = i.uv * _MainTex_ST.xy + _MainTex_ST.zw + _Scroll.xy * _Time.y;
                 float noise = 0.45 + 0.55 * SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, uv).a;

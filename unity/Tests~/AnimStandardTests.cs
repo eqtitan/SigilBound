@@ -187,7 +187,7 @@ static class AnimStandardTests
         int dmg = bc.IndexOf("case EvType.Damage:", show, StringComparison.Ordinal);
         int hold = bc.IndexOf("StartCoroutine(v.HitStop(holdNow))", dmg, StringComparison.Ordinal);
         int sound = bc.IndexOf("Sound.I?.Hit(", dmg, StringComparison.Ordinal);
-        int react = bc.IndexOf("v.Hit(e.Crit", dmg, StringComparison.Ordinal);
+        int react = bc.IndexOf("v.Hit(big)", dmg, StringComparison.Ordinal);   // big: Impact.HeavyHit / TitanStagger (review E5)
         int num = bc.IndexOf("Vfx.I.Number(NumberAnchor(e.Unit, v), (e.Crit", dmg, StringComparison.Ordinal);
         int firstYield = bc.IndexOf("yield return", dmg, StringComparison.Ordinal);
         check(show > 0 && hold > dmg && hold < sound && sound < react && react < num && num < firstYield,

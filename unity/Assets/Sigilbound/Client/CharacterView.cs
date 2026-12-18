@@ -19,6 +19,10 @@ namespace Sigilbound.Client
         // True from the start of a model load until HeroModels.Build has revealed it (or the block stand-in shows):
         // the menus draw a soft placeholder there meanwhile (LoadingPlaceholder, in-house report S4), never a gap.
         public bool AwaitingModel { get; private set; }
+        // Effects round 8 (smoke 12-1, 15-1: a dark ellipse where a foe still loading stood): the contact shadow shows only
+        // with a body above it (the model, or the stand-in once the load is slow or fails).
+        Transform _shadow;
+        void ShadowFollowsBody() { if (_shadow != null) _shadow.gameObject.SetActive(!AwaitingModel); }
         public Vector3 Home => _home;
         // Thrown back from `from` by `dist` metres and back again (Titan finishers): out 0.14 s, hold, back 0.5 s.
         public void Shove(Vector3 from, float dist) { if (!gameObject.activeInHierarchy) return; if (_hitCo != null) { StopCoroutine(_hitCo); _hitCo = null; } StartCoroutine(ShoveRoutine(from, dist)); }
@@ -155,6 +159,7 @@ namespace Sigilbound.Client
             // real shadows are off), sized to the unit; the Titan's is wider.
             var blob = Part(PrimitiveType.Quad, root, new Vector3(0, 0.006f, 0), new Vector3(1, 1, 1) * scale * (unit.Titan ? 2.6f : 1.05f), BlobMaterial, new Vector3(90, 0, 0));
             blob.name = "ContactShadow";
+            view._shadow = blob.transform; view.ShadowFollowsBody();
             // No coloured element disc (owner-approved battle layout: the element shows on the bar's level badge). The turn
             // cue is a soft ring on the ground (SoftRing), lit by SetHighlight for the unit whose turn it is, a target, or
             // the boss's warm glow.
@@ -189,7 +194,7 @@ namespace Sigilbound.Client
             bool finished = false;
             StartCoroutine(StandInIfSlow(() => finished, giveUp));
             yield return HeroModels.Build(Unit, Gear, holder, m => built = m);
-            finished = true; AwaitingModel = false;
+            finished = true; AwaitingModel = false; ShadowFollowsBody();
             Debug.Log($"SBMODEL view {Unit?.Template?.Id}: {(built != null ? "model shown" : "kept the stand-in")}");
             if (this == null) yield break;
             if (built == null) { if (holder) Destroy(holder.gameObject); ShowStandIn(true); yield break; }
@@ -230,6 +235,7 @@ namespace Sigilbound.Client
         void ShowStandIn(bool on)
         {
             if (on) AwaitingModel = false;
+            if (on) ShadowFollowsBody();
             foreach (Transform child in Model) if (child != HeadTop && child.name != "GLB") child.gameObject.SetActive(on);
         }
         IEnumerator StandInIfSlow(System.Func<bool> finished, float giveUp)
@@ -608,6 +614,7 @@ namespace Sigilbound.Client
         // short stops, a counter during a hold) extend one hold instead of ending each other's.
         float _holdUntil; bool _holding;
         public bool Holding => _holding || Time.time < _holdUntil;
+        public bool Busy => _busy;   // mid-move (attack, travel, recover): a hit reaction clip would cut the move
         public IEnumerator FreezeFor(float seconds)
         {
             if (_model == null || seconds <= 0) yield break;
@@ -676,7 +683,10 @@ namespace Sigilbound.Client
                 else if (!big && noHpLost && !Unit.Titan && Unit.Template.Role != Role.Defense && Random.value < 0.35f && _model.Roll()) { } // Defense never dodges
                 else _model.Hit(big);
             }
+            // The Titan gets the hit shake too, scaled to its bulk (not its knockback), and only when it stands at home: a move
+            // in progress owns its transform (Titan_Walk, the leap), so a shake then would fight the travel.
             if (!Unit.Titan) _hitCo = StartCoroutine(HitRoutine(big));
+            else if (!_busy && (transform.position - _home).sqrMagnitude < 0.01f) { if (_hitCo != null) StopCoroutine(_hitCo); _hitCo = StartCoroutine(TitanShake(big)); }
             if (_face != null) _face.Set(FaceExpression.Pain, FaceExpressions.PainSeconds);
         }
         Coroutine _hitCo; float _auraAt;
@@ -938,6 +948,24 @@ namespace Sigilbound.Client
             yield return new WaitForSeconds(0.05f);
             for (float t = 0; t < 0.30f; t += Time.deltaTime) { float k = t / 0.30f; transform.position = _home + back * (1 - EaseIO(k)); yield return null; }
             transform.position = _home;
+        }
+        // The Titan's hit shake (MECHANICS.md 13): a damped sideways tremor with a small rock back, after hit-stop, 0.32 s
+        // (heavy 0.42 s); 5 cm / 9 cm at the peak, so its 4 m bulk reads the blow without sliding. Ends exactly at home, and
+        // stops early if a move takes the transform (busy).
+        IEnumerator TitanShake(bool big)
+        {
+            while (Holding) yield return null;
+            if (this == null) yield break;
+            float len = big ? 0.42f : 0.32f, amp = big ? 0.09f : 0.05f;
+            Vector3 side = transform.right, back = -transform.forward;
+            for (float t = 0; t < len; t += Time.deltaTime)
+            {
+                if (this == null || _busy || _dead) yield break;
+                float k = t / len, env = (1 - k) * (1 - k);
+                transform.position = _home + side * (Mathf.Sin(k * 6f * Mathf.PI) * amp * env) + back * (Mathf.Sin(Mathf.Min(1f, k * 2f) * Mathf.PI) * amp * 0.6f);
+                yield return null;
+            }
+            if (this != null && !_busy) transform.position = _home;
         }
 
         public void Die()
