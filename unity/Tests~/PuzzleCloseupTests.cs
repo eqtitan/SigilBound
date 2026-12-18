@@ -33,10 +33,10 @@ static class PuzzleCloseupTests
               && Math.Abs(PuzzleCloseup.UnfoldTime(PuzzleCloseup.ChainLaunch - 0.2) - PuzzleCloseup.ChainsAt) < 1e-9
               && Math.Abs(PuzzleCloseup.ShowTime(0.95) - PuzzleCloseup.ChainLaunch - 0.15 * PuzzleCloseup.Stretch) < 1e-9 && PuzzleCloseup.ChainsAt == 0.80,
             "puzzle close-up: the box is held open (unfold 0.80) while the camera eases back; the chains, crush and flinch keep their order after it");
-        // owner decision hells-puzzle-3s (2026-12-18): the whole show about 2.15 s -> 3.0 s at 1x, spread evenly (every part
-        // about 1.4x slower), still scaled by battle speed
-        check(Math.Abs(PuzzleCloseup.Total(1) - 3.0) < 0.005 && Math.Abs(PuzzleCloseup.Total(2) - 1.5) < 0.005 && Math.Abs(PuzzleCloseup.Total(3) - 1.0) < 0.005,
-            $"puzzle timing: the whole show takes {PuzzleCloseup.Total(1):0.00} s at 1x, {PuzzleCloseup.Total(2):0.00} s at 2x, {PuzzleCloseup.Total(3):0.00} s at 3x (owner: 3.0 / 1.5 / 1.0)");
+        // owner decisions hells-puzzle-3s then hells-puzzle-5s (2026-12-18): the whole show about 2.15 s -> 5.0 s at 1x, spread
+        // evenly (every part about 2.33x slower), still scaled by battle speed
+        check(Math.Abs(PuzzleCloseup.Total(1) - 5.0) < 0.005 && Math.Abs(PuzzleCloseup.Total(2) - 2.5) < 0.005 && Math.Abs(PuzzleCloseup.Total(3) - 5.0 / 3) < 0.005,
+            $"puzzle timing: the whole show takes {PuzzleCloseup.Total(1):0.00} s at 1x, {PuzzleCloseup.Total(2):0.00} s at 2x, {PuzzleCloseup.Total(3):0.00} s at 3x (owner: 5.0 / 2.5 / 1.67)");
         double oldTotal = 0.25 + 1.50 + 0.40;   // before the decision: pre-roll + unfold + hold
         check(Math.Abs(PuzzleCloseup.PreRoll / 0.25 - PuzzleCloseup.Total(1) / oldTotal) < 1e-9 && Math.Abs(PuzzleCloseup.Back / 0.40 - PuzzleCloseup.Total(1) / oldTotal) < 1e-9
               && Math.Abs(PuzzleCloseup.Sec(1.00) / 1.00 - PuzzleCloseup.Total(1) / oldTotal) < 1e-9 && Math.Abs(PuzzleCloseup.Total(1, false) - 1.50 * PuzzleCloseup.Stretch) < 1e-9,
@@ -45,9 +45,9 @@ static class PuzzleCloseupTests
         bool monotone = true; double prev = 1;
         for (double c = PuzzleCloseup.PreRoll + PuzzleCloseup.Sec(PuzzleCloseup.ChainsAt); c <= PuzzleCloseup.ChainLaunch + 1e-9; c += 0.01) { double w = PuzzleCloseup.Weight(c); monotone &= w <= prev + 1e-12; prev = w; }
         check(monotone, "puzzle close-up: eases back without bouncing");
-        check(PuzzleCloseup.Added(1) <= 1.0 && PuzzleCloseup.Added(1) > 0.3 && Math.Abs(PuzzleCloseup.Added(2) - PuzzleCloseup.Added(1) / 2) < 1e-9
+        check(Math.Abs(PuzzleCloseup.Added(1) - 0.65 * PuzzleCloseup.Stretch) < 1e-9 && PuzzleCloseup.Added(1) <= 1.55 && Math.Abs(PuzzleCloseup.Added(2) - PuzzleCloseup.Added(1) / 2) < 1e-9
               && Math.Abs(PuzzleCloseup.Added(3) - PuzzleCloseup.Added(1) / 3) < 1e-9,
-            $"puzzle close-up: adds {PuzzleCloseup.Added(1):0.00} s at 1x (at most 1 s), {PuzzleCloseup.Added(2):0.00} s at 2x, {PuzzleCloseup.Added(3):0.00} s at 3x");
+            $"puzzle close-up: adds {PuzzleCloseup.Added(1):0.00} s at 1x (0.65 grid; at most 1.55 s since owner decision hells-puzzle-5s, was 1 s), {PuzzleCloseup.Added(2):0.00} s at 2x, {PuzzleCloseup.Added(3):0.00} s at 3x");
         check(PuzzleCloseup.SkipEase <= 0.15 && PuzzleCloseup.EaseBack(1) == 0 && PuzzleCloseup.PushIn(1) == 1,
             "puzzle close-up: a tap eases it back within 0.15 s");
 

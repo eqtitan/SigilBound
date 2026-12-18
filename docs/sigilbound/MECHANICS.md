@@ -491,7 +491,7 @@ Status column: **pending** until the owner approves, rejects or asks for changes
   balance band extended to the original 24 heroes, 54 heroes retuned, 13-6 and 15-6 eased.
 - **2026-11-28:** Section 13 (the remodelled Titan's own moves, clips, timings and body effects; PLAN step 114).
 - **2026-11-29:** Section 14 (Hell's Puzzle relic, tester builds only).
-- **2026-12-18:** Section 14: the Hell's Puzzle cinematic plays 3.0 s at 1x (owner decision hells-puzzle-3s).
+- **2026-12-18:** Section 14: the Hell's Puzzle cinematic plays 5.0 s at 1x (owner decisions hells-puzzle-3s, then hells-puzzle-5s).
 - **2026-11-30:** Doc fixes from the whole-game review (PLAN step 125; mechanics review L-3, L-4, L-5, L-10, L-11). No game
   numbers changed. Section 2: the overlap rule is marked deferred. Section 3.1: Revive uses the "Revived!" Text event, not an
   `EvType.Revive`. Section 9.1: excess turn meter is lost; a Counter does damage only. Section 9.3: Cleanse removes Broken.
@@ -787,11 +787,11 @@ A unique relic given once to every save in the tester build (GitHub APK and Wind
 
 Events: `PuzzleBeat.Open` (Text on the holder, Source = the target), `Crush` (the bonus Damage), `Price` (Damage on the
 holder, no Source). The client (`Client/BattleController.Puzzle.cs`) stages them before the holder's attack on the
-clip's 1.5 s beat grid (scaled by battle speed). Owner decision hells-puzzle-3s (2026-12-18): the whole cinematic (close-up
-push-in, unfold, hold) takes **3.0 s at 1x** (was about 2.15 s), 1.5 s at 2x and 1.0 s at 3x. The time is spread evenly:
-every grid time lasts `PuzzleCloseup.Stretch` = 3.0 / 2.15 (about 1.4x) as long, so the crush (grid 1.00) lands at 1.40 s
+clip's 1.5 s beat grid (scaled by battle speed). Owner decisions hells-puzzle-3s then hells-puzzle-5s (2026-12-18): the whole cinematic (close-up
+push-in, unfold, hold) takes **5.0 s at 1x** (was about 2.15 s), 2.5 s at 2x and about 1.67 s at 3x. The time is spread evenly:
+every grid time lasts `PuzzleCloseup.Stretch` = 5.0 / 2.15 (about 2.33x) as long, so the crush (grid 1.00) lands at 2.33 s
 after the unfold starts, still on the holder's empowered contact (the box starts that much earlier). Without the close-up
-(Reduce motion, replays) it is 2.09 s at 1x. Tap to skip is not slowed. Battle results and damage are unchanged.
+(Reduce motion, replays) it is 3.49 s at 1x. Tap to skip is not slowed. Battle results and damage are unchanged.
 
 Probes (2026-11-29, `dotnet run -c Release -- titandmg [puzzle]`, `-- campaign 60 [puzzle]`; the first hero of every
 probe team holds it):

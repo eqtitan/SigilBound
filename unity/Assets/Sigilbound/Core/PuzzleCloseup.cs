@@ -1,15 +1,15 @@
 // Hell's Puzzle's close-up (owner request after CI run 46238013232: at the battle camera the 21 cm box is a few pixels,
 // so its unfold barely read). Plain math, testable outside Unity; BattleController.Puzzle.cs drives the camera with it.
 // Timeline (1x seconds, on scaled time like the rest of the cinematic, so 2x/3x battle speed shortens it). The whole
-// sequence plays Stretch (3.0 / 2.15, about 1.4x) slower than its design grid (owner decision hells-puzzle-3s,
-// 2026-12-18: about 2.15 s -> 3.0 s at 1x, spread evenly): grid times stay the design's (HELLS_PUZZLE.md 3), seconds are
+// sequence plays Stretch (5.0 / 2.15, about 2.33x) slower than its design grid (owner decisions hells-puzzle-3s and
+// hells-puzzle-5s, 2026-12-18: about 2.15 s -> 5.0 s at 1x, spread evenly): grid times stay the design's (HELLS_PUZZLE.md 3), seconds are
 // grid x Stretch.
-//   pre-roll 0.25 grid (0.35 s, added): the camera pushes in on the holder's hip and the still-dormant box;
-//   the unfold's grid 0.00-0.80 (dormant, awakening, first opening, full bloom; 1.12 s) plays in the close-up;
-//   hold 0.40 grid (0.56 s, added): the box stays open at bloom's end while the camera eases back to the battle view;
+//   pre-roll 0.25 grid (0.58 s, added): the camera pushes in on the holder's hip and the still-dormant box;
+//   the unfold's grid 0.00-0.80 (dormant, awakening, first opening, full bloom; 1.86 s) plays in the close-up;
+//   hold 0.40 grid (0.93 s, added): the box stays open at bloom's end while the camera eases back to the battle view;
 //   then the chains launch (the unfold's 0.80) and the chains, the crush and the "-30%" flinch play in the normal view.
-// Whole show 3.0 s at 1x (1.5 s at 2x, 1.0 s at 3x); without the close-up 1.50 grid = 2.09 s. Added by the close-up:
-// 0.91 s at 1x (0.45 s at 2x, 0.30 s at 3x). The tap guard and the tap's ease-back are not stretched (they answer a tap).
+// Whole show 5.0 s at 1x (2.5 s at 2x, 1.67 s at 3x); without the close-up 1.50 grid = 3.49 s. Added by the close-up:
+// 1.51 s at 1x (0.76 s at 2x, 0.50 s at 3x). The tap guard and the tap's ease-back are not stretched (they answer a tap).
 // Skipped: with Reduce motion; in auto-replay and Auto Climb once it has been seen this session (the lair reveal's rule
 // for replays); a tap during it eases back at once (0.12 s) and cuts what is left of the pre-roll or the hold.
 // Framing: the eye stands on the holder's front-outward side (the side the box hangs on), a little above the box, far
@@ -35,7 +35,7 @@ namespace Sigilbound.Core
 
     public static class PuzzleCloseup
     {
-        public const double Stretch = 3.0 / 2.15; // seconds per design-grid second (owner decision hells-puzzle-3s)
+        public const double Stretch = 5.0 / 2.15; // seconds per design-grid second (owner decision hells-puzzle-5s)
         public const double PreRoll = 0.25 * Stretch;   // seconds: push in before the unfold starts (added)
         public const double ChainsAt = 0.80;     // the unfold's grid clock: the chains whip out (HELLS_PUZZLE.md 3)
         public const double Back = 0.40 * Stretch;      // seconds: held open at bloom's end while the camera eases back (added)

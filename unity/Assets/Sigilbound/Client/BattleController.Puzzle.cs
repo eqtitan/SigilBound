@@ -1,7 +1,7 @@
 // Hell's Puzzle in battle (docs/sigilbound/art/HELLS_PUZZLE.md 3 and 5, Core/Relics.cs). Presentation only: the
 // engine already applied the bonus and the price (Battle.Hit emits Open, Crush and Price); this stages them before the
 // holder's own attack, on the clip's beat grid (grid times; at 1x each grid second lasts PuzzleCloseup.Stretch, about
-// 1.4 s: owner decision hells-puzzle-3s, the whole show 3.0 s at 1x; the timeline runs on scaled time, so it follows the
+// 2.33 s: owner decision hells-puzzle-5s, the whole show 5.0 s at 1x; the timeline runs on scaled time, so it follows the
 // battle speed like every other move):
 //   0.00 dormant, 0.15 awakening, 0.35 first opening, 0.55 full bloom, 0.80 four rune-chains whip out of the open
 //   plates (no hooks), 0.90 they coil round the target and cinch, 1.00 crush: red flash, Hit_Big and the big red number
@@ -10,8 +10,8 @@
 //   seams stay dim for the rest of the battle.
 // The close-up (Core/PuzzleCloseup.cs, owner request after CI run 46238013232): a 0.25-grid push-in on the holder's hip
 // and the box before the unfold, the unfold's 0.00-0.80 in the close-up, then a 0.40-grid hold with the box open while the
-// camera eases back, so the chains, the crush and the flinch play in the battle view (0.91 s added at 1x, scaled by
-// battle speed; the whole show 3.0 s at 1x). The sound cue waits through the hold at 1x. Skipped with Reduce motion, in auto-replay/Auto Climb once
+// camera eases back, so the chains, the crush and the flinch play in the battle view (1.51 s added at 1x, scaled by
+// battle speed; the whole show 5.0 s at 1x). The sound cue waits through the hold at 1x. Skipped with Reduce motion, in auto-replay/Auto Climb once
 // seen this session, when no box hangs or no clear angle exists; a tap eases it back at once.
 // Reduce motion: no whip, coil or shake (the chains appear in place and fade), the flash sphere doesn't swell. Flash
 // effects (Settings > Accessibility) scale the red flash and the screen flash. Low quality: half the links, no sparks.
@@ -92,7 +92,7 @@ namespace Sigilbound.Client
             bool animated = pz != null && pz.Open();
             var cue = Sound.I?.PlayCue("hellsPuzzle", view.Center, 0.95f);
             float t0 = Time.time;
-            const float S = (float)PuzzleCloseup.Stretch;   // grid -> seconds at 1x (owner decision hells-puzzle-3s)
+            const float S = (float)PuzzleCloseup.Stretch;   // grid -> seconds at 1x (owner decision hells-puzzle-5s)
             IEnumerator Until(float t) { while (Time.time - t0 < t * S) { Cam(); yield return null; } }
             void Beat(int i) { PuzzleBeatHook?.Invoke(PuzzleBeats[i]); }
             Beat(0);

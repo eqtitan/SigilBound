@@ -1,6 +1,6 @@
-"""Hell's Puzzle's activation cue (docs/sigilbound/art/HELLS_PUZZLE.md 5.5): one 2.44 s sound on the clip's beat grid,
-played by BattleController.PuzzleShow at the unfold's start. STRETCH (owner decision hells-puzzle-3s, 2026-12-18: the whole
-cinematic about 2.15 s -> 3.0 s at 1x, spread evenly) moves every event to its stretched beat (grid x STRETCH) and
+"""Hell's Puzzle's activation cue (docs/sigilbound/art/HELLS_PUZZLE.md 5.5): one 4.07 s sound on the clip's beat grid,
+played by BattleController.PuzzleShow at the unfold's start. STRETCH (owner decisions hells-puzzle-3s and -5s, 2026-12-18: the
+whole cinematic about 2.15 s -> 5.0 s at 1x, spread evenly) moves every event to its stretched beat (grid x STRETCH) and
 lengthens the slow layers (hum swell, grind ripple, rattle, wisp, hiss, whisper); the short hits (tick, latch, whoosh,
 crush, tinkle, clack) keep their own length and pitch, so nothing is resampled. Must equal Core/PuzzleCloseup.Stretch. Entirely code-made (numpy, ffmpeg): no recordings, no
 voice asset, no TTS.
@@ -16,7 +16,7 @@ import os, shutil
 import numpy as np
 from stereo import *
 
-STRETCH = 3.0 / 2.15                 # seconds per grid second (Core/PuzzleCloseup.Stretch)
+STRETCH = 5.0 / 2.15                 # seconds per grid second (Core/PuzzleCloseup.Stretch)
 def T(x): return x * STRETCH         # a grid time or a slow layer's length, stretched
 
 if shutil.which("ffmpeg") is None:   # libsndfile's Vorbis encoder instead (quality about ffmpeg's -q:a 2)

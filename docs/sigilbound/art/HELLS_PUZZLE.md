@@ -59,21 +59,21 @@ these before TRELLIS (`repaint.py`; L050).
 
 ## 3. Unfold clip (`hp_anim.py`, keys on the accessory's own bones)
 
-Times are the design grid (s). In game each grid second lasts `PuzzleCloseup.Stretch` = 3.0 / 2.15 (about 1.4) seconds at
-1x (owner decision hells-puzzle-3s, 2026-12-18: the whole cinematic about 2.15 s -> 3.0 s, spread evenly; the clip plays at
+Times are the design grid (s). In game each grid second lasts `PuzzleCloseup.Stretch` = 5.0 / 2.15 (about 2.33) seconds at
+1x (owner decisions hells-puzzle-3s then hells-puzzle-5s, 2026-12-18: the whole cinematic about 2.15 s -> 5.0 s, spread evenly; the clip plays at
 speed 1 / Stretch, the cue is rendered on the stretched grid); everything scales with battle speed. The chain crush is
-locked to grid 1.00 (1.40 s at 1x, the holder's empowered hit contact frame).
+locked to grid 1.00 (2.33 s at 1x, the holder's empowered hit contact frame).
 
 | Phase | Grid (s) | At 1x since 2026-12-18 (s) | Bones |
 |---|---|---|---|
-| Dormant | 0.00-0.15 | 0.00-0.21 | all shut; `hp_glow` 0.10; lid shut (half-lidded look: a sliver of iris shows); `hp_body` shiver 2 deg at 0.08-0.16 |
-| 1 Awakening | 0.15-0.35 | 0.21-0.49 | `hp_glow` 0.10 -> 1.0 (ease-in); lid snaps open 0 -> 80 deg in 0.20-0.25 (3 frames); plate 01 (front-top) slides out 20% (0.20-0.30) |
-| 2 First opening | 0.35-0.55 | 0.49-0.77 | upper ring 01-05 slide out 3.75 cm (back-out ease, 0.12 s each) and tilt 35 deg, stagger 0.03 s round the ring |
-| 3 Full bloom | 0.55-0.80 | 0.77-1.12 | lower ring 06-10, bottom 11, top 00 slide out and tilt 55 deg (stagger 0.02 s); upper ring 35 -> 55 deg (0.55-0.70); `hp_glow` 1.0 -> 1.6 peak at 0.75, held to 0.80 |
-| (release) | 0.80-1.05 | 1.12-1.47 | held open while the chains fly and bind (VFX, 4); `hp_glow` 1.6 -> 1.2 by 1.00 |
-| 4 Snap shut | 1.05-1.12 | 1.47-1.56 | all 12 slam back in one ripple (top first, bottom last, 0.03 s each, ease-in); `hp_glow` -> 0.5; recoil wobble on `hp_body` 1.11-1.22 (3 deg, damped) |
-| (price) | 1.15-1.30 | 1.60-1.81 | `hp_glow` 0.5 -> 1.0 as the red wisp from the holder enters the seams |
-| 5 Spent | 1.30-1.50 | 1.81-2.09 | lid shuts 1.30-1.40; `hp_glow` 1.0 -> 0.15; stays dull for the rest of the battle |
+| Dormant | 0.00-0.15 | 0.00-0.35 | all shut; `hp_glow` 0.10; lid shut (half-lidded look: a sliver of iris shows); `hp_body` shiver 2 deg at 0.08-0.16 |
+| 1 Awakening | 0.15-0.35 | 0.35-0.81 | `hp_glow` 0.10 -> 1.0 (ease-in); lid snaps open 0 -> 80 deg in 0.20-0.25 (3 frames); plate 01 (front-top) slides out 20% (0.20-0.30) |
+| 2 First opening | 0.35-0.55 | 0.81-1.28 | upper ring 01-05 slide out 3.75 cm (back-out ease, 0.12 s each) and tilt 35 deg, stagger 0.03 s round the ring |
+| 3 Full bloom | 0.55-0.80 | 1.28-1.86 | lower ring 06-10, bottom 11, top 00 slide out and tilt 55 deg (stagger 0.02 s); upper ring 35 -> 55 deg (0.55-0.70); `hp_glow` 1.0 -> 1.6 peak at 0.75, held to 0.80 |
+| (release) | 0.80-1.05 | 1.86-2.44 | held open while the chains fly and bind (VFX, 4); `hp_glow` 1.6 -> 1.2 by 1.00 |
+| 4 Snap shut | 1.05-1.12 | 2.44-2.60 | all 12 slam back in one ripple (top first, bottom last, 0.03 s each, ease-in); `hp_glow` -> 0.5; recoil wobble on `hp_body` 1.11-1.22 (3 deg, damped) |
+| (price) | 1.15-1.30 | 2.67-3.02 | `hp_glow` 0.5 -> 1.0 as the red wisp from the holder enters the seams |
+| 5 Spent | 1.30-1.50 | 3.02-3.49 | lid shuts 1.30-1.40; `hp_glow` 1.0 -> 0.15; stays dull for the rest of the battle |
 
 **Emissive parameter:** `hp_glow`'s local scale (uniform) = the multiplier of the glow mask (seams, core, iris), colour
 ember red `#FF4A1C`. glTF cannot animate material values without KHR_animation_pointer, which glTFast does not map
@@ -147,7 +147,7 @@ caption under it, rising 0.6 s. One number (the four chains are one hit).
   (the HP actually lost) at 1.15. Owner decision 8.2: 30% of current or of max HP.
 
 ### 5.5 Sound
-Grid times; the cue is rendered stretched (`make_puzzle.py` STRETCH = 3.0 / 2.15: 2.44 s long, each event at grid x 1.395;
+Grid times; the cue is rendered stretched (`make_puzzle.py` STRETCH = 5.0 / 2.15: 4.07 s long, each event at grid x 2.326;
 the short hits keep their own length and pitch, the slow layers and the whisper lengthen; levelled so its loudest 400 ms
 stays at about -12.1 LUFS, true peak -1.3 dBTP, as before).
 
@@ -175,7 +175,7 @@ Item mechanic, with the approved numbers:
 - once per battle; unique; one per account;
 - the empowered hit deals about **15% of a boss's max HP** (about **5% of the Titan's**);
 - the holder loses **30% HP** (8.2: of CURRENT HP, never fatal);
-- the box starts 1.00 s before the holder's contact frame so the crush lands on it.
+- the box starts 1.00 grid (2.33 s at 1x) before the holder's contact frame so the crush lands on it.
 
 Integration work:
 1. The puzzle as its own renderer and material on the holder (8.4), glow colour ember, `_GlowColor` x `hp_glow`.
@@ -252,16 +252,16 @@ Spend for this step: 2 Gemini images (8 c) + 1 TRELLIS model (2 c) = **10 US cen
   bursts for now. Red flash sphere and the crit screen flash (Flash effects setting), shake 0.18 / 0.22 (Screen shake
   setting), the big red number (1.6x a crit) captioned "Hell's Puzzle", the holder's red "-30%" with the HP lost under it.
   Reduce motion: no whip, coil or shake; the chains appear in place.
-- **Timing (owner decision hells-puzzle-3s, 2026-12-18):** the whole show (push-in, unfold, hold) is 3.0 s at 1x, 1.5 s
-  at 2x, 1.0 s at 3x (was 0.25 + 1.50 + 0.40 = 2.15 s at 1x). Every grid time below lasts `PuzzleCloseup.Stretch` (3.0 /
-  2.15) as long: push-in 0.35 s, unfold to the chains 1.12 s, hold 0.56 s, crush 1.40 s after the unfold starts, spent at
-  2.09 s. Tap to skip (0.15 s guard, 0.12 s ease back) is not stretched. The tour logs each beat's show time
-  (`SBPUZZLE beat <b> ... at=<s>`). Tests: PuzzleCloseupTests (3.0 / 1.5 / 1.0 s, even spread, wiring).
-- **Close-up (owner request after CI run 46238013232, where the bloom was a few pixels):** `Core/PuzzleCloseup.cs`. A 0.25 s
-  push-in on the holder's hip and the dormant box, the unfold's 0.00-0.80 (awakening, opening, bloom) in the close-up
-  (FOV 34, box about 18% of the frame height, the torso in view), then a 0.40 s hold with the box open (clip and sound
-  paused at 1x) while the camera eases back, so the chains, the crush and the "-30%" play in the battle view. 0.65 s
-  added at 1x, scaled by battle speed (0.33 s at 2x, 0.22 s at 3x). The eye stands front-outward of the holder (the box's
+- **Timing (owner decisions hells-puzzle-3s then hells-puzzle-5s, 2026-12-18):** the whole show (push-in, unfold, hold) is
+  5.0 s at 1x, 2.5 s at 2x, 1.67 s at 3x (was 0.25 + 1.50 + 0.40 = 2.15 s at 1x). Every grid time below lasts
+  `PuzzleCloseup.Stretch` (5.0 / 2.15) as long: push-in 0.58 s, unfold to the chains 1.86 s, hold 0.93 s, crush 2.33 s
+  after the unfold starts, spent at 3.02 s, the clip's end at 3.49 s. Tap to skip (0.15 s guard, 0.12 s ease back) is not stretched. The tour logs each beat's show time
+  (`SBPUZZLE beat <b> ... at=<s>`). Tests: PuzzleCloseupTests (5.0 / 2.5 / 1.67 s, even spread, wiring).
+- **Close-up (owner request after CI run 46238013232, where the bloom was a few pixels):** `Core/PuzzleCloseup.cs`. A 0.25-grid
+  (0.58 s at 1x) push-in on the holder's hip and the dormant box, the unfold's 0.00-0.80 (awakening, opening, bloom) in the close-up
+  (FOV 34, box about 18% of the frame height, the torso in view), then a 0.40-grid (0.93 s) hold with the box open (clip and sound
+  paused at 1x) while the camera eases back, so the chains, the crush and the "-30%" play in the battle view. 1.51 s
+  added at 1x, scaled by battle speed (0.76 s at 2x, 0.50 s at 3x). The eye stands front-outward of the holder (the box's
   side), a little above it; 9 angles x 2 distances are tried and the first whose 0.22 m camera sphere and sight lines
   clear every unit's BodyPhysics capsules (a rough capsule for a stand-in) wins; none clear = no close-up. Skipped with
   Reduce motion, in auto-replay/Auto Climb once seen this session (the lair reveal's replay rule; there is no 3x rule for
