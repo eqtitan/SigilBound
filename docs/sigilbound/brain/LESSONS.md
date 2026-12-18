@@ -557,6 +557,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: time added to a cinematic goes before its cue starts or where the cue can wait (PlayCue + Pause), never between a cue's events; PuzzleCloseupTests checks the hold, the paused cue and that the camera is back before the chains.
 - Related: L004
 - Evidence: unity/Assets/Sigilbound/Core/PuzzleCloseup.cs, Client/BattleController.Puzzle.cs, Client/Sound.cs (PlayCue), unity/Tests~/PuzzleCloseupTests.cs
+- Later (2026-12-18, owner decision hells-puzzle-5s-hold): the paused cue left a dead 0.93 s at 1x, so the cue now runs on the close-up's show clock with its own push-in and hold sections (an ember bed, a breathing hum) and is seeked over the hold section when the hold does not play (PuzzleCueSync; the section is silent at both edges so the seek cuts nothing). Prevention stands with one addition: time a cue can wait through is better filled than paused, and a seekable section must start and end in silence.
 
 ## L056 - The battle cameras never see the sky
 - Status: solved

@@ -4,6 +4,9 @@
 // dim with the hero's eyes). The material is the hero shader (Sigilbound/CharacterPainted) with the puzzle's albedo and a
 // mask from its glow map; every frame its _GlowColor is ember x GlowGain x the hp_glow bone's scale, which the clip
 // HellsPuzzle_Unfold animates (glTF can't animate material values, so the clip drives a bone).
+// Through the close-up's hold (Hold(true)) the open plates breathe: drawn in and out twice by a few percent of their open
+// pose, the glow dimming with them (PuzzleCloseup.Breath, owner decision hells-puzzle-5s-hold), layered here on the held
+// clip pose (the baked clip is unchanged); a hold cut short eases the breath out in SkipEase.
 // It hangs at the holder's hip_r on a 3-link spring chain made here (nodes sb_66_0..3 under the pelvis, chain kind,
 // SpringRigs.HellsPuzzle: joints 10 cm wide, so the 21 cm box rests outside the thigh) and simulated by the holder's
 // SpringBones against its body colliders like any GLB chain. If the hero's model is swapped (a stand-in replaced by the
@@ -28,6 +31,8 @@ namespace Sigilbound.Client
 
         CharacterView _view; HeroModel _on;
         Transform _box, _glowBone, _chainRoot; Material _mat; Animation _anim;
+        Transform[] _plates; Vector3[] _shutPos, _heldPos; Quaternion[] _shutRot, _heldRot;   // the breath: plates shut (clip at 0) and as held
+        float _holdT0 = -1, _relT = -1, _relA; bool _heldSet;
         public bool Spent { get; private set; }
         public bool Hung => _box != null;
         public Transform Box => _box;
@@ -92,18 +97,51 @@ namespace Sigilbound.Client
             if (_view == null) return;
             var hero = _view.Hero;
             if (hero != _on) { Unhang(); _on = hero; if (hero != null) StartCoroutine(Hang(hero)); }
+            float glowGain = Breathe();
             if (_mat != null && _glowBone != null)
             {
-                var c = Ember * GlowGain * Mathf.Max(0f, _glowBone.localScale.x);
+                var c = Ember * GlowGain * Mathf.Max(0f, _glowBone.localScale.x) * glowGain;
                 if (_mat.HasProperty("_GlowColor")) _mat.SetColor("_GlowColor", c);
                 if (_mat.HasProperty("_EmissionColor")) _mat.SetColor("_EmissionColor", c);
             }
         }
 
+        // The hold's breath on the plates (after the clip has posed them this frame); returns the glow's multiplier.
+        float Breathe()
+        {
+            float a = 0, glow = 1;
+            if (_holdT0 >= 0)
+            {
+                double u = (Time.time - _holdT0) / PuzzleCloseup.Back;   // scaled time, like the hold
+                a = (float)PuzzleCloseup.BreathIn(u); glow = (float)PuzzleCloseup.BreathGlowGain(u);
+            }
+            else if (_relT >= 0)
+            {
+                float k = 1 - (Time.time - _relT) / (float)PuzzleCloseup.SkipEase;
+                if (k <= 0) _relT = -1;
+                else { a = _relA * k; glow = 1 - (float)(PuzzleCloseup.BreathGlow / PuzzleCloseup.BreathSlide) * a; }
+            }
+            if (_plates == null) return glow;
+            if (_holdT0 >= 0 && !_heldSet)
+            {
+                for (int i = 0; i < _plates.Length; i++) { _heldPos[i] = _plates[i].localPosition; _heldRot[i] = _plates[i].localRotation; }
+                _heldSet = true;
+            }
+            if (a <= 0) return glow;
+            for (int i = 0; i < _plates.Length; i++)
+            {
+                var p = _plates[i];
+                var pos = _holdT0 >= 0 ? _heldPos[i] : p.localPosition; var rot = _holdT0 >= 0 ? _heldRot[i] : p.localRotation;
+                p.localPosition = Vector3.LerpUnclamped(pos, _shutPos[i], a);
+                p.localRotation = Quaternion.Slerp(rot, _shutRot[i], a);
+            }
+            return glow;
+        }
+
         void Unhang()
         {
             if (_chainRoot != null) Destroy(_chainRoot.gameObject);
-            _chainRoot = null; _box = null; _glowBone = null; _anim = null;
+            _chainRoot = null; _box = null; _glowBone = null; _anim = null; _plates = null; _holdT0 = _relT = -1;
             if (_mat != null) Destroy(_mat);
             _mat = null;
         }
@@ -174,6 +212,13 @@ namespace Sigilbound.Client
             _anim.playAutomatically = false;
             _box = BodyShaper.Find(boxHolder, "hp_root") ?? boxHolder;
             _chainRoot = n0;
+            // the 12 plates and their shut pose (the clip at 0), for the hold's breath
+            var plates = new System.Collections.Generic.List<Transform>();
+            for (int i = 0; i < 12; i++) { var pl = BodyShaper.Find(boxHolder, $"hp_plate_{i:00}"); if (pl != null) plates.Add(pl); }
+            Pose(0f);
+            _plates = plates.ToArray(); _shutPos = new Vector3[_plates.Length]; _shutRot = new Quaternion[_plates.Length];
+            _heldPos = new Vector3[_plates.Length]; _heldRot = new Quaternion[_plates.Length];
+            for (int i = 0; i < _plates.Length; i++) { _shutPos[i] = _plates[i].localPosition; _shutRot[i] = _plates[i].localRotation; }
             Pose(Spent ? ClipLength : 0f);   // dormant (glow 0.10), or spent (0.15) if it already opened in this battle
             // the chain joins the holder's spring simulation (a new SpringBones if the hero had no chains)
             var host = body.gameObject;
@@ -200,18 +245,28 @@ namespace Sigilbound.Client
         {
             Spent = true;
             if (_anim == null || _anim[ClipName] == null) return false;
+            _holdT0 = _relT = -1;
             var st = _anim[ClipName]; st.wrapMode = WrapMode.ClampForever; st.speed = PlaySpeed; st.time = 0f;   // from the start (it opens twice on the Titan)
             _anim.Play(ClipName);
             return true;
         }
-        // Holds the unfold where it is (the close-up easing back at bloom's end), then lets it run on.
+        // Holds the unfold where it is (the close-up easing back at bloom's end), the plates breathing, then lets it run on.
         public void Hold(bool on)
         {
             var st = _anim != null ? _anim[ClipName] : null;
             if (st != null) st.speed = on ? 0f : PlaySpeed;
+            if (on)
+            {
+                _holdT0 = Time.time; _relT = -1; _heldSet = false;
+                Debug.Log($"SBPUZZLE breathe cycles={PuzzleCloseup.BreathCycles} slide={PuzzleCloseup.BreathSlide} glow={PuzzleCloseup.BreathGlow} plates={(_plates != null ? _plates.Length : 0)} hold={PuzzleCloseup.Back:0.00}s");
+            }
+            else if (_holdT0 >= 0)
+            {
+                _relA = (float)PuzzleCloseup.BreathIn((Time.time - _holdT0) / PuzzleCloseup.Back); _relT = _relA > 0 ? Time.time : -1; _holdT0 = -1;   // cut short: ease out
+            }
         }
         // Spent without the show (a battle skipped or the cinematic cut short): dull glow, shut.
-        public void MarkSpent() { Spent = true; Pose(ClipLength); }
+        public void MarkSpent() { Spent = true; _holdT0 = _relT = -1; Pose(ClipLength); }
         public float GlowNow => _glowBone != null ? _glowBone.localScale.x : -1f;
     }
 }

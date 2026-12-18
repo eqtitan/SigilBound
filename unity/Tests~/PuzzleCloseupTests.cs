@@ -1,7 +1,8 @@
 // Hell's Puzzle's close-up (Core/PuzzleCloseup.cs, owner request after CI run 46238013232): when it is skipped, its
 // timing (fully in on awakening, opening and bloom; back at the battle view before the chains launch; about 1 s added at
 // most, scaled by battle speed), the framing (the box large, the camera never inside a body, the outward side first)
-// and the client wiring (tap to skip, the held sound, the tour's close-up frames).
+// and the client wiring (tap to skip, the cue's sections, the tour's close-up frames); the hold's breath (plates and glow,
+// inside the hold, ending before the crush) and the cue's measured loudness (owner decision hells-puzzle-5s-hold).
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -51,6 +52,39 @@ static class PuzzleCloseupTests
         check(PuzzleCloseup.SkipEase <= 0.15 && PuzzleCloseup.EaseBack(1) == 0 && PuzzleCloseup.PushIn(1) == 1,
             "puzzle close-up: a tap eases it back within 0.15 s");
 
+        // ---- the hold's breath (owner decision hells-puzzle-5s-hold: the bloom hold was a dead pause) ----
+        double holdAt = PuzzleCloseup.PreRoll + PuzzleCloseup.Sec(PuzzleCloseup.ChainsAt), crushAt = PuzzleCloseup.ShowTime(1.00);
+        check(Math.Abs(PuzzleCloseup.BreathStart - holdAt) < 1e-9 && Math.Abs(PuzzleCloseup.BreathEnd - PuzzleCloseup.ChainLaunch) < 1e-9
+              && PuzzleCloseup.BreathStart > PuzzleCloseup.ShowTime(0.55) && PuzzleCloseup.BreathEnd < crushAt
+              && Math.Abs(PuzzleCloseup.BreathEnd - PuzzleCloseup.BreathStart - PuzzleCloseup.Back) < 1e-9,
+            $"puzzle breath: the plates breathe only inside the hold ({PuzzleCloseup.BreathStart:0.00}-{PuzzleCloseup.BreathEnd:0.00} s at 1x), after bloom, ending when the chains launch, before the crush ({crushAt:0.00} s)");
+        check(Math.Abs(PuzzleCloseup.Total(1) - 5.0) < 0.005 && Math.Abs(PuzzleCloseup.ShowTime(1.00) - (PuzzleCloseup.Sec(1.00) + PuzzleCloseup.PreRoll + PuzzleCloseup.Back)) < 1e-9,
+            "puzzle breath: the show's timing and the crush beat are unchanged by it");
+        int peaks = 0; double maxIn = 0, minGlow = 1; bool rest = true;
+        for (int i = 1; i < 1000; i++)
+        {
+            double u = i / 1000.0, b = PuzzleCloseup.Breath(u);
+            if (b > PuzzleCloseup.Breath(u - 0.001) && b >= PuzzleCloseup.Breath(u + 0.001)) peaks++;
+            maxIn = Math.Max(maxIn, PuzzleCloseup.BreathIn(u)); minGlow = Math.Min(minGlow, PuzzleCloseup.BreathGlowGain(u));
+        }
+        foreach (var u in new[] { -0.5, 0.0, 1.0, 1.5 }) rest &= PuzzleCloseup.Breath(u) == 0 && PuzzleCloseup.BreathGlowGain(u) == 1;
+        check(peaks == 2 && PuzzleCloseup.BreathCycles == 2 && Math.Abs(PuzzleCloseup.Breath(0.25) - 1) < 1e-9 && Math.Abs(PuzzleCloseup.Breath(0.75) - 1) < 1e-9
+              && PuzzleCloseup.Breath(0.5) < 1e-9,
+            $"puzzle breath: two in-and-out cycles over the hold ({peaks} draws found)");
+        check(rest && PuzzleCloseup.Breath(0.01) < 0.005 && PuzzleCloseup.Breath(0.99) < 0.005,
+            "puzzle breath: starts and ends on the held open pose with an eased start and stop (no pop at the hold's edges)");
+        check(maxIn >= 0.02 && maxIn <= 0.08 && Math.Abs(maxIn - PuzzleCloseup.BreathSlide) < 1e-6 && minGlow >= 0.7 && minGlow < 0.95,
+            $"puzzle breath: small, a few percent of the open pose (plates in by {maxIn:P0}), the glow pulsing with it (down to x{minGlow:0.00})");
+
+        // ---- the cue's sections: the push-in's ember bed and the hold's hum (Tools~/audio/make_puzzle.py) ----
+        check(Math.Abs(PuzzleCloseup.CueUnfold - PuzzleCloseup.PreRoll) < 1e-9 && Math.Abs(PuzzleCloseup.CueHoldAt - PuzzleCloseup.BreathStart) < 1e-9
+              && Math.Abs(PuzzleCloseup.CueHoldEnd - PuzzleCloseup.BreathEnd) < 1e-9,
+            "puzzle cue: runs on the show clock, its hold section exactly the breath's window");
+        check(PuzzleCloseup.CueSkipHold(PuzzleCloseup.CueHoldAt) == PuzzleCloseup.CueHoldEnd && Math.Abs(PuzzleCloseup.CueSkipHold(PuzzleCloseup.CueHoldAt + 0.02) - PuzzleCloseup.CueHoldEnd - 0.02) < 1e-9
+              && PuzzleCloseup.CueSkipHold(1.0) == 1.0 && PuzzleCloseup.CueSkipHold(PuzzleCloseup.CueHoldEnd + 0.5) == PuzzleCloseup.CueHoldEnd + 0.5
+              && PuzzleCloseup.CueSkipHold(PuzzleCloseup.CueHoldAt + 0.5) <= PuzzleCloseup.CueHoldEnd + 0.1,
+            "puzzle cue: without the hold it seeks over its hold section and keeps a frame's overshoot, so the whoosh still meets the chains");
+
         // ---- framing ----
         // A 1.8 m holder at the origin facing +z (toward the enemies), the box at its right hip (+x in Unity).
         var feet = new V3(0, 0, 0); var facing = new V3(0, 0, 1); var box = new V3(0.27, 0.78, 0.02);
@@ -95,8 +129,21 @@ static class PuzzleCloseupTests
         check(bc.Contains("PuzzleCloseup.SkipReason(reduce, Replaying, _closeupSeen)") && bc.Contains("Input.GetMouseButtonDown(0)") && bc.Contains("PuzzleCloseup.TapGuard"),
             "puzzle close-up wiring: the battle applies Reduce motion, the replay rule and tap to skip");
         check(bc.Contains("BodyPhysics") && bc.Contains("PuzzleCloseup.Frame("), "puzzle close-up wiring: the camera checks every unit's body capsules");
-        check(bc.Contains("PlayCue(\"hellsPuzzle\"") && bc.Contains("cue.Pause()") && bc.Contains("cue.UnPause()") && bc.Contains("pz?.Hold(true)"),
-            "puzzle close-up wiring: the breath cue is kept and waits with the held box at 1x");
+        check(bc.Contains("PlayCue(\"hellsPuzzle\"") && !bc.Contains("cue.Pause()") && bc.Contains("pz?.Hold(true)") && bc.Contains("PuzzleCueSync(cue, cue.clip")
+              && bc.Contains("PuzzleCloseup.CueSkipHold(ct)") && bc.Contains("cue.time = (float)PuzzleCloseup.CueUnfold") && bc.Contains("bool full = close && Time.timeScale <= 1.01f"),
+            "puzzle cue wiring: at 1x with the close-up the cue starts with the push-in and hums through the hold (no pause); otherwise it starts at its unfold and seeks over the hold section");
+        check(hpSrc.Contains("PuzzleCloseup.BreathIn(") && hpSrc.Contains("PuzzleCloseup.BreathGlowGain(") && hpSrc.Contains("* glowGain") && hpSrc.Contains("hp_plate_"),
+            "puzzle breath wiring: HellsPuzzle layers the breath on the held plates and the glow at runtime");
+        var mk = Src("Tools~/audio/make_puzzle.py");
+        check(mk.Contains("STRETCH = 5.0 / 2.15") && mk.Contains("PRE = T(0.25)") && mk.Contains("HOLD = T(0.40)") && mk.Contains("BREATHS = 2")
+              && Math.Abs(PuzzleCloseup.PreRoll - 0.25 * PuzzleCloseup.Stretch) < 1e-9 && Math.Abs(PuzzleCloseup.Back - 0.40 * PuzzleCloseup.Stretch) < 1e-9 && Math.Abs(PuzzleCloseup.Stretch - 5.0 / 2.15) < 1e-12,
+            "puzzle cue: make_puzzle.py renders its sections on the same clock (push-in, hold, two breaths) as PuzzleCloseup");
+        var row = Src("Tools~/audio/sfx-loudness.csv").Split('\n').Select(l => l.Trim().Split(',')).FirstOrDefault(c => c[0] == "sfx_hells_puzzle.ogg");
+        double Cell(int i) => row != null && row.Length > i ? double.Parse(row[i], System.Globalization.CultureInfo.InvariantCulture) : double.NaN;
+        double sec = Cell(7), loud = Cell(9), tp = Cell(10);   // file,set,category,bytes,sha256,ch,sr,sec,lufs,loud,tp,...
+        check(row != null && row[2] == "sting" && loud >= -13 && loud <= -9 && Math.Abs(loud - -12.28) <= 0.3 && tp <= -1.1 && Math.Abs(tp - -1.23) <= 0.3
+              && sec >= PuzzleCloseup.ShowTime(PuzzleCloseup.UnfoldEnd) && sec <= PuzzleCloseup.ShowTime(PuzzleCloseup.UnfoldEnd) + 1.0,
+            $"puzzle cue: {sec:0.00} s on the show clock (the hold's hum and the push-in's bed in it), loudest 400 ms {loud:0.00} LUFS (sting -11 +-2; pinned -12.28), true peak {tp:0.00} dBTP");
         int closeAt = bc.IndexOf("phase = 3;", StringComparison.Ordinal), chainsAt = bc.IndexOf("StartCoroutine(PuzzleChains(", StringComparison.Ordinal);
         check(closeAt > 0 && chainsAt > closeAt, "puzzle close-up wiring: the camera is back at the battle view before the chains start");
         check(bc.Contains("SBPUZZLE cam=closeup") && shots.Contains("SBPUZZLE cam=closeup") && shots.Contains("ForgetPuzzleCloseup") && shots.Contains("PuzzleCamWeight"),

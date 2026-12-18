@@ -52,7 +52,7 @@ namespace Sigilbound.Client
             ["lairBell"] = "sfx_lair_bell", ["lairWheel"] = "sfx_lair_wheel", ["lairPyre"] = "sfx_lair_pyre", ["lairBeam"] = "sfx_lair_beam",
             ["lairSnuff"] = "sfx_lair_snuff", ["lairThunder"] = "sfx_lair_thunder", ["lairChime"] = "sfx_lair_chime", ["lairDrip"] = "sfx_lair_drip", ["lairShard"] = "sfx_lair_shard",
             ["lairReveal"] = "sfx_lair_reveal",   // the boss-lair camera reveal: sub swell, choir/wind pad, a low boom at ~2.2 s
-            ["hellsPuzzle"] = "sfx_hells_puzzle",   // Hell's Puzzle: the whole unfold (1.5 grid s, 3.49 s at 1x) on one cue, with a code-made whisper placeholder (Tools~/audio/make_puzzle.py)
+            ["hellsPuzzle"] = "sfx_hells_puzzle",   // Hell's Puzzle: the whole show on one cue (5.55 s on the close-up's show clock: push-in bed, unfold, hold hum, chains to spent), with a code-made whisper placeholder (Tools~/audio/make_puzzle.py)
         };
         // Ambience beds (amb_*.ogg, streamed, loaded when a scene needs one). Which bed each arena theme, night and Home
         // use: Core/SceneAudioRules (Tools~/audio/scene_audio.py makes them; every biome has its own since 2026-12-04).

@@ -70,6 +70,7 @@ locked to grid 1.00 (2.33 s at 1x, the holder's empowered hit contact frame).
 | 1 Awakening | 0.15-0.35 | 0.35-0.81 | `hp_glow` 0.10 -> 1.0 (ease-in); lid snaps open 0 -> 80 deg in 0.20-0.25 (3 frames); plate 01 (front-top) slides out 20% (0.20-0.30) |
 | 2 First opening | 0.35-0.55 | 0.81-1.28 | upper ring 01-05 slide out 3.75 cm (back-out ease, 0.12 s each) and tilt 35 deg, stagger 0.03 s round the ring |
 | 3 Full bloom | 0.55-0.80 | 1.28-1.86 | lower ring 06-10, bottom 11, top 00 slide out and tilt 55 deg (stagger 0.02 s); upper ring 35 -> 55 deg (0.55-0.70); `hp_glow` 1.0 -> 1.6 peak at 0.75, held to 0.80 |
+| (hold, close-up only) | 0.80 held | +0.93 | the clip held at 0.80 while the camera eases back (`PuzzleCloseup.Back`); the open plates **breathe**: drawn in and out twice toward shut by 6% of their open pose (slide and tilt, eased cosine, `PuzzleCloseup.Breath`), `hp_glow` x 0.75 when drawn in, in step; layered at runtime in `HellsPuzzle.Breathe` on the held pose (the baked clip is unchanged); starts and ends on the held pose, ends when the chains launch (owner decision hells-puzzle-5s-hold, 2026-12-18) |
 | (release) | 0.80-1.05 | 1.86-2.44 | held open while the chains fly and bind (VFX, 4); `hp_glow` 1.6 -> 1.2 by 1.00 |
 | 4 Snap shut | 1.05-1.12 | 2.44-2.60 | all 12 slam back in one ripple (top first, bottom last, 0.03 s each, ease-in); `hp_glow` -> 0.5; recoil wobble on `hp_body` 1.11-1.22 (3 deg, damped) |
 | (price) | 1.15-1.30 | 2.67-3.02 | `hp_glow` 0.5 -> 1.0 as the red wisp from the holder enters the seams |
@@ -147,16 +148,34 @@ caption under it, rising 0.6 s. One number (the four chains are one hit).
   (the HP actually lost) at 1.15. Owner decision 8.2: 30% of current or of max HP.
 
 ### 5.5 Sound
-Grid times; the cue is rendered stretched (`make_puzzle.py` STRETCH = 5.0 / 2.15: 4.04 s long after the silent tail is trimmed, each event at grid x 2.326;
-the short hits keep their own length and pitch, the slow layers and the whisper lengthen; levelled so its loudest 400 ms
-stays at about -12.1 LUFS, true peak -1.3 dBTP, as before).
+Grid times; the cue is rendered stretched (`make_puzzle.py` STRETCH = 5.0 / 2.15, each event at grid x 2.326; the short
+hits keep their own length and pitch, the slow layers and the whisper lengthen) and **on the show clock of the close-up at
+1x** (owner decision hells-puzzle-5s-hold, 2026-12-18): cue time = show time, 5.55 s long after the silent tail is trimmed.
+Two sections only fit the pictures with the close-up at 1x:
+- **push-in, 0-0.58 s (into the dormant 0.23 s after it):** a low ember crackle (sparse filtered pops, rising 7 -> 20 a
+  second) and a faint swell (pink noise 180-2400 Hz) rising into the first tick, gone by the first opening. It filled the
+  0.81 s of silence from the push-in's start to the tick (bed loudest 400 ms -31.0 LUFS).
+- **hold, 2.44-3.37 s (0.93 s):** a low hum where the cue used to pause: the core hum's last pitch (80 Hz) held with a
+  slow-beating second voice, saturated so its weight is in harmonics a phone plays (L276), louder when the plates are open
+  and about 5 dB softer when they draw in (in step with the breath), a soft inhale on each draw and a few ember pops; its
+  own bus and short reverb, silent at both edges (loudest 400 ms -20.8 LUFS, -26.0 through the phone model).
+
+`BattleController.PuzzleShow` starts the cue with the push-in when the close-up plays at 1x and lets it hum through the
+hold (no pause any more; a tap that cuts the hold short seeks it on to the whoosh). Otherwise (no close-up, 2x/3x, a tap
+in the push-in) it starts the cue at its unfold (0.58 s, a 0.05 s fade-in) and `PuzzleCueSync` seeks over the hold section
+when the cue gets there, so it plays as the cue without the two sections did. Levelled so its loudest 400 ms stays at
+about -12.3 LUFS (sting -11 +-2), true peak -1.23 dBTP (ceiling -2.0, was -1.8: the longer encode reached -1.13), pinned
+in PuzzleCloseupTests. Listening renders: `puzzle_sound_AFTER_5s_hold.mp3`, `puzzle_hold_only.mp3` (side-session notes,
+battle-scenes).
 
 | Time (s) | Sound |
 |---|---|
 | 0.10 | dry iron tick (the shiver) |
 | 0.15-0.70 | whisper, first half: "Open me..." |
 | 0.20 | lid snap (small metal latch) |
+| (push-in) | ember crackle and a faint swell into the tick (close-up at 1x) |
 | 0.35-0.80 | bone-on-iron slides, a rising ripple (12 short grinds, pitch up) and a core hum swelling to 0.75 |
+| (hold) | a low 80 Hz hum breathing twice with the plates and the glow (close-up at 1x) |
 | 0.80 | chain whip whoosh (x4, slightly detuned) |
 | 0.90-1.00 | chain rattle tightening |
 | 1.00 | crush: low impact + bass drop + red-flash sizzle |
@@ -259,8 +278,8 @@ Spend for this step: 2 Gemini images (8 c) + 1 TRELLIS model (2 c) = **10 US cen
   (`SBPUZZLE beat <b> ... at=<s>`). Tests: PuzzleCloseupTests (5.0 / 2.5 / 1.67 s, even spread, wiring).
 - **Close-up (owner request after CI run 46238013232, where the bloom was a few pixels):** `Core/PuzzleCloseup.cs`. A 0.25-grid
   (0.58 s at 1x) push-in on the holder's hip and the dormant box, the unfold's 0.00-0.80 (awakening, opening, bloom) in the close-up
-  (FOV 34, box about 18% of the frame height, the torso in view), then a 0.40-grid (0.93 s) hold with the box open (clip and sound
-  paused at 1x) while the camera eases back, so the chains, the crush and the "-30%" play in the battle view. 1.51 s
+  (FOV 34, box about 18% of the frame height, the torso in view), then a 0.40-grid (0.93 s) hold with the box open (the clip
+  held, its plates and glow breathing twice, the cue humming its hold section at 1x) while the camera eases back, so the chains, the crush and the "-30%" play in the battle view. 1.51 s
   added at 1x, scaled by battle speed (0.76 s at 2x, 0.50 s at 3x). The eye stands front-outward of the holder (the box's
   side), a little above it; 9 angles x 2 distances are tried and the first whose 0.22 m camera sphere and sight lines
   clear every unit's BodyPhysics capsules (a rough capsule for a stand-in) wins; none clear = no close-up. Skipped with
@@ -271,7 +290,8 @@ Spend for this step: 2 Gemini images (8 c) + 1 TRELLIS model (2 c) = **10 US cen
 - **Sound:** `sfx_hells_puzzle.ogg`, one code-made cue on the section 5.5 timeline (`Tools~/audio/make_puzzle.py`). The
   whisper is a **placeholder**: breath noise through moving vowel formants, no words; the line shows as a subtitle in the
   battle banner ("Open me..." then "...and owe me."). No voice asset or TTS was used. The cue plays at 1x pitch at any
-  battle speed (at 2x/3x it runs past the visuals).
+  battle speed (at 2x/3x it runs past the visuals). It runs on the close-up's show clock with a push-in bed and a hold hum,
+  skipped by seeking when those parts of the show are not there (5.5).
 - **Tour:** `ShotsMode.PuzzleTour` (skip with `-sbShotsNoPuzzle`): a pilot hero holds it, Home frame, then a 2-6 boss
   fight on auto; every beat freezes the battle for one frame (puzzle-<n>-<beat>.jpg) and logs `SBPUZZLE` lines; dormant,
   awakening, opening and bloom are shot from the close-up (`SBPUZZLE beat <b> cam=closeup w=1.00` and

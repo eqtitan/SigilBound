@@ -11,7 +11,9 @@
 // The close-up (Core/PuzzleCloseup.cs, owner request after CI run 46238013232): a 0.25-grid push-in on the holder's hip
 // and the box before the unfold, the unfold's 0.00-0.80 in the close-up, then a 0.40-grid hold with the box open while the
 // camera eases back, so the chains, the crush and the flinch play in the battle view (1.51 s added at 1x, scaled by
-// battle speed; the whole show 5.0 s at 1x). The sound cue waits through the hold at 1x. Skipped with Reduce motion, in auto-replay/Auto Climb once
+// battle speed; the whole show 5.0 s at 1x). Through the hold the plates breathe and the glow pulses (HellsPuzzle.Hold).
+// The sound cue runs on the show clock: at 1x with the close-up it starts with the push-in (an ember bed) and hums through
+// the hold; otherwise it starts at the unfold and skips its hold section (PuzzleCueSync). Skipped with Reduce motion, in auto-replay/Auto Climb once
 // seen this session, when no box hangs or no clear angle exists; a tap eases it back at once.
 // Reduce motion: no whip, coil or shake (the chains appear in place and fade), the flash sphere doesn't swell. Flash
 // effects (Settings > Accessibility) scale the red flash and the screen flash. Low quality: half the links, no sparks.
@@ -75,6 +77,7 @@ namespace Sigilbound.Client
                 if (skipT < 0 && phase < 3 && Time.unscaledTime - real0 > PuzzleCloseup.TapGuard && Input.GetMouseButtonDown(0))
                 {
                     skipW = Weight(); skipT = Time.time;
+                    if (phase < 2) _puzzleCueHold = false;   // no hold now: the cue skips its hold section
                     Debug.Log($"SBPUZZLE cam=battle reason=tap at={Time.time - c0:0.00}");
                 }
                 w = Weight();
@@ -82,6 +85,11 @@ namespace Sigilbound.Client
                 _cinema = _skippable = _puzzleCam = w > 0.001f; PuzzleCamWeight = w;
             }
             bool SkipDone() => skipT >= 0 && Time.time - skipT >= PuzzleCloseup.SkipEase;
+            // The cue (PuzzleCloseup.CueUnfold / CueHoldAt): with the close-up at 1x it starts now, its ember bed under the
+            // push-in, and plays its hold section (the breathing hum) through the hold; otherwise it starts with the unfold.
+            bool full = close && Time.timeScale <= 1.01f;
+            var cue = full ? Sound.I?.PlayCue("hellsPuzzle", view.Center, 0.95f) : null;
+            _puzzleCueHold = full;
             if (close)
             {
                 Debug.Log($"SBPUZZLE cam=closeup eye={shot.Eye} look={shot.Look} fov={shot.Fov:0} dist={shot.Distance:0.00} yaw={shot.Yaw} box={PuzzleCloseup.BoxFraction(shot, HolderHeight(view)):0.00} preRoll={PuzzleCloseup.PreRoll} back={PuzzleCloseup.Back} added={PuzzleCloseup.Added(Time.timeScale):0.00}s speed={Time.timeScale:0.#}");
@@ -90,7 +98,13 @@ namespace Sigilbound.Client
             }
             phase = 1;
             bool animated = pz != null && pz.Open();
-            var cue = Sound.I?.PlayCue("hellsPuzzle", view.Center, 0.95f);
+            if (!full) cue = Sound.I?.PlayCue("hellsPuzzle", view.Center, 0.95f);
+            if (cue != null)
+            {
+                bool late = cue.time < PuzzleCloseup.CueUnfold - 0.03f;   // no push-in, or a tap cut it short
+                if (late) cue.time = (float)PuzzleCloseup.CueUnfold;
+                StartCoroutine(PuzzleCueSync(cue, cue.clip, ++_puzzleCueRun, late));
+            }
             float t0 = Time.time;
             const float S = (float)PuzzleCloseup.Stretch;   // grid -> seconds at 1x (owner decision hells-puzzle-5s)
             IEnumerator Until(float t) { while (Time.time - t0 < t * S) { Cam(); yield return null; } }
@@ -103,18 +117,15 @@ namespace Sigilbound.Client
             yield return Until(0.80f);
             if (close && !SkipDone())
             {
-                // the hold: the box stays open at bloom's end, the sound waits with it (at 1x; at 2x/3x the cue already
-                // runs behind the pictures), and the camera eases back before the chains launch
+                // the hold: the box stays open at bloom's end, its plates breathing (HellsPuzzle.Hold), the cue humming
+                // under it at 1x (its hold section), and the camera eases back before the chains launch
                 phase = 2; phaseT = Time.time;
                 pz?.Hold(true);
-                bool hush = cue != null && Time.timeScale <= 1.01f; float vol = cue != null ? cue.volume : 0;
-                while (Time.time - phaseT < PuzzleCloseup.Back && !SkipDone())
-                {
-                    if (hush && cue.isPlaying) { cue.volume = vol * Mathf.Clamp01(1 - (Time.time - phaseT) / 0.04f); if (cue.volume <= 0) cue.Pause(); }
-                    Cam(); yield return null;
-                }
-                if (hush && cue != null) { cue.volume = vol; cue.UnPause(); }
+                while (Time.time - phaseT < PuzzleCloseup.Back && !SkipDone()) { Cam(); yield return null; }
                 pz?.Hold(false);
+                if (_puzzleCueHold && cue != null && cue.time < PuzzleCloseup.CueHoldEnd - 0.03f && cue.time >= PuzzleCloseup.CueHoldAt - 0.2f)
+                    cue.time = (float)PuzzleCloseup.CueHoldEnd;   // a tap cut the hold short: on to the chains' whoosh
+                _puzzleCueHold = false;
                 t0 += Time.time - phaseT;   // every later beat moves by the hold
             }
             phase = 3;
@@ -141,6 +152,30 @@ namespace Sigilbound.Client
             if (!animated) pz?.MarkSpent();
             yield return chains;
             _banner = ""; _puzzleC0 = -1;
+        }
+
+        // ---------- the cue's sections (Core/PuzzleCloseup.CueHoldAt) ----------
+        bool _puzzleCueHold;             // the hold will play with the cue's hum (the close-up at 1x, no tap yet)
+        int _puzzleCueRun;               // the latest show's cue (the Titan opens it twice)
+        // Seeks the cue over its hold section when it gets there and the hold is not playing (no close-up, 2x/3x, a tap
+        // before the hold). It outlives the show: at 2x/3x the cue (1x pitch) is still behind the pictures when the show
+        // ends. late: the cue started at its unfold (not with the push-in), so it fades in over 0.05 s from mid-bed.
+        IEnumerator PuzzleCueSync(AudioSource cue, AudioClip clip, int run, bool late)
+        {
+            float at = (float)PuzzleCloseup.CueHoldAt, end = (float)PuzzleCloseup.CueHoldEnd, real0 = Time.unscaledTime, vol = cue.volume;
+            while (cue != null && cue.clip == clip && run == _puzzleCueRun && Time.unscaledTime - real0 < 15f)
+            {
+                if (late) { float k = Mathf.Clamp01((Time.unscaledTime - real0) / 0.05f); cue.volume = vol * k; late = k < 1; }
+                float ct = cue.time;
+                if (ct >= end && !late) yield break;
+                if (ct >= at && ct < end && !_puzzleCueHold)
+                {
+                    cue.time = (float)PuzzleCloseup.CueSkipHold(ct);
+                    Debug.Log($"SBPUZZLE cue skips its hold section at={ct:0.00} to={cue.time:0.00}");
+                }
+                yield return null;
+            }
+            if (cue != null && cue.clip == clip && run == _puzzleCueRun) cue.volume = vol;
         }
 
         // ---------- the close-up (Core/PuzzleCloseup.cs) ----------

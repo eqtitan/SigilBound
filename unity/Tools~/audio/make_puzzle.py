@@ -1,5 +1,12 @@
-"""Hell's Puzzle's activation cue (docs/sigilbound/art/HELLS_PUZZLE.md 5.5): one 4.04 s sound on the clip's beat grid,
-played by BattleController.PuzzleShow at the unfold's start. STRETCH (owner decisions hells-puzzle-3s and -5s, 2026-12-18: the
+"""Hell's Puzzle's activation cue (docs/sigilbound/art/HELLS_PUZZLE.md 5.5): one sound on the show clock of the
+close-up at 1x (Core/PuzzleCloseup: cue time = show time), so it has two sections the pictures only have with the close-up:
+  0 - CUE_UNFOLD        the push-in (PreRoll): a low ember crackle and a faint swell into the first tick (was 0.81 s of
+                        silence from the push-in's start to the tick);
+  CUE_HOLD - +HOLD      the hold at bloom's end (Back): a low hum breathing twice with the plates and the glow
+                        (PuzzleCloseup.Breath), where the cue used to pause.
+BattleController.PuzzleShow starts it with the push-in when both sections will play (close-up at 1x) and otherwise from
+CUE_UNFOLD at the unfold's start, seeking over the hold section (the cue then plays exactly as the old one did). The hold
+section is its own bus with its own short reverb, silent at both edges, so the seek over it is clean. STRETCH (owner decisions hells-puzzle-3s and -5s, 2026-12-18: the
 whole cinematic about 2.15 s -> 5.0 s at 1x, spread evenly) moves every event to its stretched beat (grid x STRETCH) and
 lengthens the slow layers (hum swell, grind ripple, rattle, wisp, hiss, whisper); the short hits (tick, latch, whoosh,
 crush, tinkle, clack) keep their own length and pitch, so nothing is resampled. Must equal Core/PuzzleCloseup.Stretch. Entirely code-made (numpy, ffmpeg): no recordings, no
@@ -18,6 +25,11 @@ from stereo import *
 
 STRETCH = 5.0 / 2.15                 # seconds per grid second (Core/PuzzleCloseup.Stretch)
 def T(x): return x * STRETCH         # a grid time or a slow layer's length, stretched
+PRE = T(0.25)                        # the close-up's push-in (PuzzleCloseup.PreRoll): the cue's unfold starts here
+HOLD = T(0.40)                       # the close-up's hold at bloom's end (PuzzleCloseup.Back)
+CUE_UNFOLD, CUE_HOLD = PRE, PRE + T(0.80)   # PuzzleCloseup.CueUnfold, CueHoldAt (= ChainLaunch - Back)
+def C(grid): return PRE + T(grid) + (HOLD if grid >= 0.80 else 0)   # a grid time on the cue's (show) clock
+BREATHS = 2                          # PuzzleCloseup.BreathCycles: the plates draw in and out twice in the hold
 
 if shutil.which("ffmpeg") is None:   # libsndfile's Vorbis encoder instead (quality about ffmpeg's -q:a 2)
     import soundfile as _sf
@@ -95,6 +107,40 @@ def suck():                      # 1.15-1.30 wisp suck-in (a reversed breath)
 def hiss():                      # 1.30-1.50 cooling hiss
     n = N(T(0.35)); return hp(noise(n, 0, 95), 2500) * np.exp(-tt(n) / T(0.14)) * 0.5
 
+def breath(u):                   # PuzzleCloseup.Breath: 0 open .. 1 drawn in, BREATHS eased cycles over the hold (u 0..1)
+    u = np.clip(u, 0, 1); return 0.5 * (1 - np.cos(2 * np.pi * BREATHS * u))
+
+def crackles(sec, rate0, rate1, seed, lo=1400, hi=6000):   # sparse ember pops, the rate rising rate0 -> rate1 per second
+    r = np.random.default_rng(seed); n = N(sec); out = np.zeros(n); t = 0.0
+    while True:
+        t += r.exponential(1 / (rate0 + (rate1 - rate0) * min(1, t / sec)))
+        if t >= sec - 0.02: break
+        k = N(r.uniform(0.004, 0.012)); e = np.exp(-np.arange(k) / (SR * r.uniform(0.0015, 0.004)))
+        e[:N(0.001)] *= np.linspace(0, 1, N(0.001)); e[-N(0.002):] *= np.linspace(1, 0, N(0.002))   # each pop on a fade (L278)
+        x = band(r.standard_normal(k), lo * r.uniform(0.8, 1.2), hi) * e * r.uniform(0.25, 1.0) ** 1.5
+        i = N(t); out[i:i + k] += x[:n - i]
+    return out
+
+def ember_bed():                 # the push-in: ember crackle and a faint swell up to the tick, gone by the first opening
+    end = C(0.35); n = N(end); t = tt(n); tick = C(0.10)
+    swell = band(noise(n, 1, 120), 180, 1400) * 0.5 + band(noise(n, 1, 121), 500, 2400) * 0.25
+    env = np.interp(t, [0, 0.12, tick * 0.5, tick, C(0.20), end], [0, 0.12, 0.3, 1.0, 0.45, 0]) ** 1.3
+    pops = crackles(end, 7, 20, 122) * np.interp(t, [0, 0.12, tick, end], [0, 1, 1, 0.3])
+    return swell * env * 0.55 + pops * 0.7
+
+def hold_hum():                  # the hold: the core hum's last pitch (80 Hz) held, breathing twice with the plates
+    n = N(HOLD); t = tt(n); b = breath(t / HOLD)
+    f = 80 * (1 - 0.015 * b)                                     # sags a little as the plates draw in
+    ph = 2 * np.pi * np.cumsum(f) / SR; ph -= ph[0]              # phase from the section's onset (L278)
+    ph2 = 2 * np.pi * np.cumsum(f * 1.0085) / SR; ph2 -= ph2[0]  # a second voice: a slow beat
+    tone = 0.5 * np.sin(ph) + sum(np.sin(k * (ph if k % 2 else ph2)) / k ** 0.7 for k in range(2, 9))
+    tone = np.tanh(tone * 0.8)
+    tone = lp(tone, 130) * 0.4 + band(tone, 130, 2500) + band(tone, 280, 1100) * 0.8   # the weight in harmonics a phone speaker plays (L276)
+    tone = tone * (1 - 0.4 * b)                                   # louder open, softer drawn in: in step with the glow
+    air = band(noise(n, 1, 130), 350, 1800) * b * 0.35            # the draw: a soft inhale as the plates come in
+    pops = crackles(HOLD, 9, 9, 131) * 0.35
+    return tone + air + pops
+
 # whisper placeholder: breath noise through vowel formants (F1, F2, F3 per vowel), syllable envelopes
 V = {"o": (480, 860, 2450), "e": (560, 1750, 2500), "n": (300, 1300, 2400), "i": (300, 2250, 2950), "a": (720, 1220, 2550), "u": (350, 800, 2300)}
 def whisper(sylls, sec):
@@ -109,19 +155,26 @@ def whisper(sylls, sec):
 open_me = whisper([(0.0, "o", 0.0), (0.06, "o", 1.0), (0.16, "e", 0.8), (0.24, "n", 0.5), (0.30, "n", 0.2), (0.34, "i", 0.9), (0.50, "i", 0.6), (0.55, "i", 0.0)], 0.56)
 owe_me = whisper([(0.0, "a", 0.0), (0.05, "a", 0.8), (0.12, "n", 0.4), (0.18, "o", 1.0), (0.30, "u", 0.7), (0.34, "n", 0.3), (0.38, "i", 0.9), (0.48, "i", 0.4), (0.50, "i", 0.0)], 0.5)
 
-L = T(1.75)
+L = C(1.75)
+BED_GAIN, HOLD_GAIN = 0.55, 0.30   # the push-in's bed and the hold's hum, under the effects (measured: HELLS_PUZZLE.md 5.5)
 sfx = mix(L, [
-    (tick(), T(0.10), 0.5), (latch(), T(0.20), 0.55), (grinds(), T(0.35), 0.45), (hum(), T(0.15), 0.35),
-    (whoosh(30, 500), T(0.80), 0.35, -0.3), (whoosh(31, 560), T(0.81), 0.35, 0.3), (whoosh(32, 470), T(0.82), 0.3, -0.15), (whoosh(33, 600), T(0.83), 0.3, 0.15),
-    (rattle(), T(0.90), 0.6), (crush(), T(1.00), 1.0), (tinkle(), T(1.05), 0.5), (clack(), T(1.12), 0.7), (suck(), T(1.15), 0.4), (hiss(), T(1.30), 0.35),
+    (tick(), C(0.10), 0.5), (latch(), C(0.20), 0.55), (grinds(), C(0.35), 0.45), (hum(), C(0.15), 0.35),
+    (whoosh(30, 500), C(0.80), 0.35, -0.3), (whoosh(31, 560), C(0.81), 0.35, 0.3), (whoosh(32, 470), C(0.82), 0.3, -0.15), (whoosh(33, 600), C(0.83), 0.3, 0.15),
+    (rattle(), C(0.90), 0.6), (crush(), C(1.00), 1.0), (tinkle(), C(1.05), 0.5), (clack(), C(1.12), 0.7), (suck(), C(1.15), 0.4), (hiss(), C(1.30), 0.35),
 ])
-voice = mix(L, [(open_me, T(0.15), 1.0), (owe_me, T(1.10), 1.0)])
+bed = mix(L, [(ember_bed(), 0.0, BED_GAIN)])
+voice = mix(L, [(open_me, C(0.15), 1.0), (owe_me, C(1.10), 1.0)])
 voice = verb(voice, 0.6, 0.3, 3000, predelay=0.01, seed=7, tail=False)
-# the whisper about 6 dB under the effects
+# the whisper about 6 dB under the effects (the effects without the push-in's bed, as before it)
 def rms(x): return np.sqrt(np.mean(x ** 2) + 1e-12)
 voice *= rms(sfx) / rms(voice) * 10 ** (-6 / 20) * 1.6
-x = verb(sfx, 0.9, 0.18, 3500, predelay=0.012, seed=8) [:N(L)] + voice[:N(L)]
-y = finish(x, -11.8, win=0.2, ceil_db=-1.8)   # STRETCH spreads the crush cluster over more than one 400 ms window: -11.8 here keeps the loudest 400 ms (BS.1770) at the old -12.1 LUFS
+x = verb(sfx + bed, 0.9, 0.18, 3500, predelay=0.012, seed=8) [:N(L)] + voice[:N(L)]
+# the hold's own bus: a short reverb of its own, faded to silence at both edges so the seek over it (no close-up, 2x/3x,
+# a tap) cuts nothing that is sounding
+hb = verb(st(hold_hum()), 0.7, 0.2, 3000, predelay=0.01, seed=9, tail=False)[:N(HOLD)]
+he = np.interp(tt(len(hb)), [0, 0.06, HOLD - 0.12, HOLD], [0, 1, 1, 0]) ** 1.5
+x[N(CUE_HOLD):N(CUE_HOLD) + len(hb)] += hb * he[:, None] * HOLD_GAIN
+y = finish(x, -11.8, win=0.2, ceil_db=-2.0)   # ceiling -2.0 (was -1.8): the longer encode came out at -1.13 dBTP, too near the -1 row (L275). STRETCH spreads the crush cluster over more than one 400 ms window: -11.8 here keeps the loudest 400 ms (BS.1770) at the old -12.1 LUFS
 os.makedirs(OUT, exist_ok=True)
 write_ogg(y, os.path.join(OUT, "sfx_hells_puzzle.ogg"), q=2)
 print("sfx_hells_puzzle", stats(y))

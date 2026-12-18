@@ -491,7 +491,7 @@ Status column: **pending** until the owner approves, rejects or asks for changes
   balance band extended to the original 24 heroes, 54 heroes retuned, 13-6 and 15-6 eased.
 - **2026-11-28:** Section 13 (the remodelled Titan's own moves, clips, timings and body effects; PLAN step 114).
 - **2026-11-29:** Section 14 (Hell's Puzzle relic, tester builds only).
-- **2026-12-18:** Section 14: the Hell's Puzzle cinematic plays 5.0 s at 1x (owner decisions hells-puzzle-3s, then hells-puzzle-5s).
+- **2026-12-18:** Section 14: the Hell's Puzzle cinematic plays 5.0 s at 1x (owner decisions hells-puzzle-3s, then hells-puzzle-5s); the box breathes through the hold (hells-puzzle-5s-hold).
 - **2026-11-30:** Doc fixes from the whole-game review (PLAN step 125; mechanics review L-3, L-4, L-5, L-10, L-11). No game
   numbers changed. Section 2: the overlap rule is marked deferred. Section 3.1: Revive uses the "Revived!" Text event, not an
   `EvType.Revive`. Section 9.1: excess turn meter is lost; a Counter does damage only. Section 9.3: Cleanse removes Broken.
@@ -792,6 +792,9 @@ push-in, unfold, hold) takes **5.0 s at 1x** (was about 2.15 s), 2.5 s at 2x and
 every grid time lasts `PuzzleCloseup.Stretch` = 5.0 / 2.15 (about 2.33x) as long, so the crush (grid 1.00) lands at 2.33 s
 after the unfold starts on the clip's clock (3.26 s with the close-up's hold, 3.84 s into the show), still on the holder's empowered contact (the box starts that much earlier). Without the close-up
 (Reduce motion, replays) it is 3.49 s at 1x. Tap to skip is not slowed. Battle results and damage are unchanged.
+Through the close-up's hold (0.93 s at 1x, before the chains) the open box breathes: its plates draw in and out twice by
+6% of their open pose and the glow dims 25% with them, over a low hum in the cue (owner decision hells-puzzle-5s-hold,
+2026-12-18; presentation only, no timing changed).
 
 Probes (2026-11-29, `dotnet run -c Release -- titandmg [puzzle]`, `-- campaign 60 [puzzle]`; the first hero of every
 probe team holds it):

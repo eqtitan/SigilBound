@@ -7,6 +7,8 @@
 //   pre-roll 0.25 grid (0.58 s, added): the camera pushes in on the holder's hip and the still-dormant box;
 //   the unfold's grid 0.00-0.80 (dormant, awakening, first opening, full bloom; 1.86 s) plays in the close-up;
 //   hold 0.40 grid (0.93 s, added): the box stays open at bloom's end while the camera eases back to the battle view;
+//     the open plates breathe in and out twice and the glow pulses with them, over a low hum (Breath, owner decision
+//     hells-puzzle-5s-hold);
 //   then the chains launch (the unfold's 0.80) and the chains, the crush and the "-30%" flinch play in the normal view.
 // Whole show 5.0 s at 1x (2.5 s at 2x, 1.67 s at 3x); without the close-up 1.50 grid = 3.49 s. Added by the close-up:
 // 1.51 s at 1x (0.76 s at 2x, 0.50 s at 3x). The tap guard and the tap's ease-back are not stretched (they answer a tap).
@@ -70,6 +72,30 @@ namespace Sigilbound.Core
         public static double UnfoldTime(double c) => c < PreRoll ? 0 : c < PreRoll + Sec(ChainsAt) ? (c - PreRoll) / Stretch : c < ChainLaunch ? ChainsAt : (c - PreRoll - Back) / Stretch;
         // Show clock (1x seconds) of an unfold grid time (a beat).
         public static double ShowTime(double unfold) => unfold < ChainsAt ? PreRoll + Sec(unfold) : Sec(unfold) + PreRoll + Back;
+
+        // The hold's breath (owner decision hells-puzzle-5s-hold, 2026-12-18: the bloom hold was a dead pause). Through the
+        // hold the open plates draw in and out BreathCycles times by BreathSlide of their open pose (slide and tilt, an eased
+        // cosine), and hp_glow dims by BreathGlow in step; HellsPuzzle layers it on the held clip pose at runtime. It starts
+        // and ends on the held pose at rest (no pop), and ends when the chains launch, before the crush.
+        public const double BreathCycles = 2;
+        public const double BreathSlide = 0.06;    // fraction of the open pose: the 3.75 cm slide and 55 degree tilt
+        public const double BreathGlow = 0.25;     // hp_glow x (1 - 0.25) when drawn in
+        public static double BreathStart => PreRoll + Sec(ChainsAt);   // show clock: the hold starts
+        public static double BreathEnd => ChainLaunch;                 // show clock: the hold ends
+        // u: 0..1 of the hold -> 0 (the open pose) .. 1 (drawn in); 0 outside the hold.
+        public static double Breath(double u) => u <= 0 || u >= 1 ? 0 : 0.5 * (1 - Math.Cos(2 * Math.PI * BreathCycles * u));
+        public static double BreathIn(double u) => BreathSlide * Breath(u);           // how far the plates are drawn back toward shut
+        public static double BreathGlowGain(double u) => 1 - BreathGlow * Breath(u);  // hp_glow multiplier
+
+        // The sound cue (Tools~/audio/make_puzzle.py) runs on the show clock at 1x with the close-up: cue time = show time.
+        // Its push-in section (an ember crackle and swell, 0..CueUnfold) and hold section (a hum breathing with the plates,
+        // CueHoldAt..CueHoldEnd) only fit the pictures there; otherwise BattleController starts it at CueUnfold and seeks
+        // over the hold section, so it plays as the cue without them.
+        public static double CueUnfold => PreRoll;
+        public static double CueHoldAt => BreathStart;
+        public static double CueHoldEnd => ChainLaunch;
+        // Where the cue goes when it reaches the hold section and the hold is not playing (a frame late: keep the overshoot).
+        public static double CueSkipHold(double cueTime) => cueTime < CueHoldAt || cueTime >= CueHoldEnd ? cueTime : CueHoldEnd + Math.Min(cueTime - CueHoldAt, 0.1);
 
         // feet: the holder's feet; height: its height (m); facing: toward its target; box: the box's centre.
         public static CloseupShot Frame(V3 feet, double height, V3 facing, V3 box, IList<CamCapsule> bodies)
