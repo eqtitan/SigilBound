@@ -127,6 +127,31 @@ namespace Sigilbound.Core
                     var nn = best < 0.98f ? (i < pj ? SVec.Cross(di, dj) : SVec.Cross(dj, di)) : default;
                     _layN[i] = nn.Length > 1e-3f ? nn.Normalized : default;
                 }
+                // more than two chains on one anchor (Ysabeau's rib fan, 4 ribs a wing, L367): every root takes ONE plane, the sum of
+                // the cross products of all its anchor's chain directions (signs aligned to the most spread pair). Per-root partners
+                // paired a left rib with a right one, so each rib closed in its own plane and the folded fan stayed open as a star
+                for (int i = 0; i < n; i++)
+                {
+                    if (parent[i] >= 0) continue;
+                    int cnt = 0; for (int j = 0; j < n; j++) if (parent[j] < 0 && anchor[j] == anchor[i]) cnt++;
+                    if (cnt <= 2) continue;
+                    SVec refN = default; float bestC = 2f; var sum = new SVec(0, 0, 0);
+                    for (int a = 0; a < n; a++)
+                        for (int b = a + 1; b < n; b++)
+                        {
+                            if (parent[a] >= 0 || parent[b] >= 0 || anchor[a] != anchor[i] || anchor[b] != anchor[i]) continue;
+                            var da = lrot[a].Rotate(axis[a]).Normalized; var db = lrot[b].Rotate(axis[b]).Normalized; float c = SVec.Dot(da, db);
+                            if (c < bestC) { bestC = c; refN = SVec.Cross(da, db); }
+                        }
+                    for (int a = 0; a < n; a++)
+                        for (int b = a + 1; b < n; b++)
+                        {
+                            if (parent[a] >= 0 || parent[b] >= 0 || anchor[a] != anchor[i] || anchor[b] != anchor[i]) continue;
+                            var cr = SVec.Cross(lrot[a].Rotate(axis[a]).Normalized, lrot[b].Rotate(axis[b]).Normalized);
+                            sum = sum + (SVec.Dot(cr, refN) >= 0f ? cr : cr * -1f);
+                        }
+                    _layN[i] = sum.Length > 1e-3f ? sum.Normalized : default;
+                }
             }
             if (Rig.Sheet > 0f) _rtip = new SVec[n];
             _downT = new float[n];   // the joint's place down its chain, 0 at the root .. 1 at the last joint (SpringRig.StiffnessTip)
@@ -695,6 +720,8 @@ namespace Sigilbound.Core
             var down = _upA * -1f; down = down - nA * SVec.Dot(down, nA);
             var side = d - nA * SVec.Dot(d, nA); side = side - down.Normalized * SVec.Dot(side, down.Normalized);
             float sl = side.Length; side = sl > 1e-4f ? side * (1f / sl) : new SVec(0, 0, 0);
+            if (_foldSide == null || _foldSide.Length != _parent.Length) _foldSide = new SVec[_parent.Length];
+            _foldSide[i] = anchorRot.Rotate(side);   // model space, for LayChild's tie-break
             float a = (ZigAmount() > 0f ? FoldDeg : Rig.StrikeFoldDeg) * (float)Math.PI / 180f;
             var fA = (down.Normalized * (float)Math.Cos(a) + side * (float)Math.Sin(a)).Normalized;
             var fold = (lv * anchorRot * SQuat.FromTo(d, fA) * _lrot[i]).Normalized;
@@ -720,11 +747,16 @@ namespace Sigilbound.Core
             var ax = _layNow ? new SVec(0, 1, 0) : _foldN[r].Normalized;
             var qa = (new SQuat(ax.X * sn, ax.Y * sn, ax.Z * sn, cs) * restR).Normalized; var qb = (new SQuat(-ax.X * sn, -ax.Y * sn, -ax.Z * sn, cs) * restR).Normalized;
             var ta = head + qa.Rotate(_axis[i]) - rh; var tb = head + qb.Rotate(_axis[i]) - rh;
-            var fold = (_layNow ? ta.X * ta.X + ta.Z * ta.Z <= tb.X * tb.X + tb.Z * tb.Z : ta.Length <= tb.Length) ? qa : qb;
+            float da = _layNow ? ta.X * ta.X + ta.Z * ta.Z : ta.Length, db = _layNow ? tb.X * tb.X + tb.Z * tb.Z : tb.Length;
+            // a tie (the first turn of a joint square to its fold axis lands both ways at the same distance) went by rounding noise:
+            // the 4 ribs of one wing turned opposite ways and flipped frame to frame, and the folded fan splayed into a V kneeling
+            // and a star face down (Defeat_Slump, L367). A tie turns toward the wing's outer side (LayRot's side), the same for every rib
+            var sd = _foldSide != null ? _foldSide[r] : new SVec(0, 0, 0);
+            var fold = (Math.Abs(da - db) > 1e-3f * Math.Max(1e-3f, Math.Max(da, db)) ? da <= db : SVec.Dot(ta - tb, sd) >= 0f) ? qa : qb;
             float t = ZigAmount();
             return Nlerp(restR, fold, t);
         }
-        float _foldT, _tiltT, _bk; bool _layNow, _haveBackT; SVec[] _foldN; SVec _backT;
+        float _foldT, _tiltT, _bk; bool _layNow, _haveBackT; SVec[] _foldN, _foldSide; SVec _backT;
         // the roots' offset (anchor space) made level in this pose: the hero's back
         SVec Level(SQuat ar)
         {

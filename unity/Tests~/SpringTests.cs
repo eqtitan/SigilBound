@@ -238,6 +238,49 @@ static class SpringTests
             check(Math.Abs(Tip(on) - Tip(plain)) < 1e-3f, $"spring: StrikeFold opens the fan again after the strike (tip {Tip(on):0.00} vs never struck {Tip(plain):0.00})");
         }
 
+        // 6d2. rib fan (Ysabeau's wings re-rigged, 4 rib chains a wing on one anchor, L367): a strike closes all 4 ribs of a wing onto
+        //     one line like a hand fan and they open again after; lying, every rib of a wing Z-folds to the same side (ribs that
+        //     picked opposite sides splayed the folded fan into a V and a crumpled star)
+        {
+            float[] angs = { 15f, 51f, 86f, 112f };
+            SpringSolver Ribs()
+            {
+                int n = 2 * angs.Length * 3; var par = new int[n]; var anc = new int[n]; var lp = new SVec[n]; var lr = new SQuat[n]; var ax = new SVec[n];
+                for (int c = 0; c < 2 * angs.Length; c++)
+                {
+                    float sd = c < angs.Length ? 1f : -1f, a = angs[c % angs.Length] * (float)Math.PI / 180f;
+                    var d = new SVec(sd * (float)Math.Sin(a), -(float)Math.Cos(a), -0.02f) * 0.16f;
+                    for (int k = 0; k < 3; k++)
+                    {
+                        int i = c * 3 + k; par[i] = k == 0 ? -1 : i - 1; anc[i] = k == 0 ? 0 : -1; lr[i] = SQuat.Identity;
+                        ax[i] = d; lp[i] = k == 0 ? new SVec(0, 0, -0.1f) : d;
+                    }
+                }
+                return new SpringSolver(par, anc, lp, lr, ax, new SpringRig { Stiffness = 9f, Drag = 0.5f, JointRadius = 0.03f, MaxAngle = 20f, FloorBand = 0.25f, LieHeight = 0.35f, LayFlat = 1f, Under = 1f, Segments = 1f, StrikeFold = 0.1f, StrikeFoldDeg = 35f });
+            }
+            var ar = new[] { SQuat.Identity }; var ap = new[] { new SVec(0, 1.3f, 0) }; var caps = new[] { ChainKinds.Ground() };
+            var on = Ribs(); var plain = Ribs();
+            void Step(int n) { for (int f5 = 0; f5 < n; f5++) { on.Update(1 / 60f, ar, ap, caps, 1, false); plain.Update(1 / 60f, ar, ap, caps, 1, false); } }
+            SVec Dir(SpringSolver x, int rib, int bone) { int i = rib * 3 + bone; return (x.Tail(i) - x.Head(i)).Normalized; }
+            float Spread(SpringSolver x, int bone)
+            {
+                float worst = 1f;
+                for (int sd = 0; sd < 2; sd++) for (int p = 0; p < angs.Length; p++) for (int q = p + 1; q < angs.Length; q++)
+                    worst = Math.Min(worst, SVec.Dot(Dir(x, sd * angs.Length + p, bone), Dir(x, sd * angs.Length + q, bone)));
+                return (float)(Math.Acos(Math.Min(1f, worst)) * 180 / Math.PI);
+            }
+            Step(30); float open = Spread(on, 0);
+            on.Striking = true; Step(12); float closed = Spread(on, 0);
+            on.Striking = false; Step(40);
+            float back = 0; for (int i = 0; i < 2 * angs.Length * 3; i++) back = Math.Max(back, (on.Tail(i) - plain.Tail(i)).Length);
+            check(open > 60f && closed < 2f, $"spring: a strike closes every rib of a wing onto one line, like a hand fan (spread {open:0} -> {closed:0.0} deg)");
+            check(back < 1e-3f, $"spring: the rib fan opens again after the strike ({back * 100:0.00} cm from never struck)");
+            // she falls face down: her up axis lies along the floor, her back faces the sky, the anchor near the floor
+            on.Lying = true; ar[0] = SQuat.FromTo(new SVec(0, 1, 0), new SVec(0, 0, 1)); ap[0] = new SVec(0, 0.05f, 0); Step(90);
+            float zig = Math.Max(Spread(on, 1), Spread(on, 2));
+            check(zig < 10f, $"spring: lying, every rib of a wing folds to the same side (later bones {zig:0.0} deg apart; {on.LayState})");
+        }
+
         // 6d. lying hold (LieHeight without FloorBand, wings, L253): while the chain root is low the chain eases back to its
         //     animated rest and holds it exactly (as a rigid part), whatever it was doing; above LieHeight it swings as usual
         {

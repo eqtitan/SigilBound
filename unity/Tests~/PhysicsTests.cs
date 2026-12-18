@@ -149,8 +149,8 @@ static class PhysicsTests
     public static void Run(Action<bool, string> check)
     {
         // 1. kinds and budgets are consistent
-        check(Enum.GetValues(typeof(ChainKind)).Cast<ChainKind>().All(k => ChainKinds.Of(ChainKinds.First(k)) == k) && ChainKinds.Of(0) == ChainKind.Skirt && ChainKinds.Of(29) == ChainKind.Cape && ChainKinds.Of(69) == ChainKind.Banner,
-              "physics: chain numbers map to every chain kind (0 skirt, 20 cape, 30 tail, 35 soft wings, 40 hair, 50 ears, 55 sash, 60 pouch, 64 chain, 67 banner)");
+        check(Enum.GetValues(typeof(ChainKind)).Cast<ChainKind>().All(k => ChainKinds.Of(ChainKinds.First(k)) == k) && ChainKinds.Of(0) == ChainKind.Skirt && ChainKinds.Of(29) == ChainKind.Cape && ChainKinds.Of(69) == ChainKind.Banner && ChainKinds.Of(70) == ChainKind.SoftWings && ChainKinds.Of(79) == ChainKind.SoftWings,
+              "physics: chain numbers map to every chain kind (0 skirt, 20 cape, 30 tail, 35 soft wings, 40 hair, 50 ears, 55 sash, 60 pouch, 64 chain, 67 banner, 70 soft wings)");
         check(Enum.GetValues(typeof(ChainKind)).Cast<ChainKind>().All(k => (ChainKinds.Mask(k) & (BodyGroup.Arms | BodyGroup.Forearms)) == 0 || k == ChainKind.Hair || k == ChainKind.SoftWings),
               "physics: only hair and wings collide with the arms (cloth never catches on a swinging arm)");
         check(ChainKinds.BattleBudget >= 10 * ChainKinds.MaxJointsPerHero / 2 && ChainKinds.MaxJointsPerHero <= 64, $"physics: budgets {ChainKinds.MaxJointsPerHero} joints per hero, {ChainKinds.BattleBudget} per battle");

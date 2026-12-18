@@ -32,7 +32,7 @@ const STEP = 1 / 60, PASSES = 2, GROUND_R = 1000;
 
 // ---------- settings read from the C# sources (single source of truth) ----------
 const KINDS = ["skirt", "cape", "tail", "softwings", "hair", "ears", "sash", "pouch", "chain", "banner"];
-export const kindOf = (k) => k < 20 ? "skirt" : k < 30 ? "cape" : k < 35 ? "tail" : k < 40 ? "softwings" : k < 50 ? "hair" : k < 55 ? "ears" : k < 60 ? "sash" : k < 64 ? "pouch" : k < 67 ? "chain" : "banner";
+export const kindOf = (k) => k < 20 ? "skirt" : k < 30 ? "cape" : k < 35 ? "tail" : k < 40 ? "softwings" : k < 50 ? "hair" : k < 55 ? "ears" : k < 60 ? "sash" : k < 64 ? "pouch" : k < 67 ? "chain" : k >= 70 && k < 80 ? "softwings" : "banner";   // Core/Rig/RigChains.cs (70-79: soft wing again, L367)
 const G = { Head: 1, Neck: 2, Torso: 4, Hips: 8, Arms: 16, Forearms: 32, Thighs: 64, Calves: 128, Extra: 256, Ground: 512 };
 const MASK = {
   skirt: G.Hips | G.Thighs | G.Calves | G.Ground,
@@ -130,6 +130,15 @@ export class Solver {
         for (let j = 0; j < n; j++) { if (j === i || parent[j] >= 0 || anchor[j] !== anchor[i]) continue; const d = nrm(qrot(lrot[j], axis[j])), c = dot(di, d); if (c < best) { best = c; dj = d; pj = j; } }
         const nn = best < 0.98 ? (i < pj ? cross(di, dj) : cross(dj, di)) : [0, 0, 0]; this.layN[i] = len(nn) > 1e-3 ? nrm(nn) : null;
       }
+      for (let i = 0; i < n; i++) {   // > 2 chains on one anchor: one plane for all (Core/SpringSolver.cs, Ysabeau's rib fan, L367)
+        if (parent[i] >= 0) continue;
+        const roots = []; for (let j = 0; j < n; j++) if (parent[j] < 0 && anchor[j] === anchor[i]) roots.push(j);
+        if (roots.length <= 2) continue;
+        const D = roots.map((j) => nrm(qrot(lrot[j], axis[j]))); let refN = null, bestC = 2, sum = [0, 0, 0];
+        for (let a = 0; a < D.length; a++) for (let b = a + 1; b < D.length; b++) { const c = dot(D[a], D[b]); if (c < bestC) { bestC = c; refN = cross(D[a], D[b]); } }
+        for (let a = 0; a < D.length; a++) for (let b = a + 1; b < D.length; b++) { const cr = cross(D[a], D[b]); sum = add(sum, dot(cr, refN) >= 0 ? cr : mul(cr, -1)); }
+        this.layN[i] = len(sum) > 1e-3 ? nrm(sum) : null;
+      }
     }
   }
   foldAmount() { let a = (this.foldT || 0) / 0.3, b = this.tiltT || 0, c = (this.strikeT || 0) / 0.3; a = a * a * (3 - 2 * a); b = b * b * (3 - 2 * b); c = c * c * (3 - 2 * c); return Math.max(a, b, c); }   // Core/SpringSolver.FoldAmount
@@ -141,7 +150,8 @@ export class Solver {
     const ax = this.layNow ? [0, 1, 0] : nrm(this.foldN[r]);   // not yet laid: about the fan's own normal (L367)
     const qa = qn(qmul([ax[0] * sn, ax[1] * sn, ax[2] * sn, cs], restR)), qb = qn(qmul([-ax[0] * sn, -ax[1] * sn, -ax[2] * sn, cs], restR));
     const ta = sub(add(head, qrot(qa, this.axis[i])), rh), tb = sub(add(head, qrot(qb, this.axis[i])), rh);
-    const fold = (this.layNow ? ta[0] * ta[0] + ta[2] * ta[2] <= tb[0] * tb[0] + tb[2] * tb[2] : len(ta) <= len(tb)) ? qa : qb;
+    const da = this.layNow ? ta[0] * ta[0] + ta[2] * ta[2] : len(ta), db = this.layNow ? tb[0] * tb[0] + tb[2] * tb[2] : len(tb), sd = (this.foldSide || [])[r] || [0, 0, 0];
+    const fold = (Math.abs(da - db) > Math.fround(1e-3) * Math.max(Math.fround(1e-3), Math.max(da, db)) ? da <= db : dot(sub(ta, tb), sd) >= 0) ? qa : qb;   // tie: toward the wing's outer side (Core/SpringSolver.LayChild, L367)
     const t = this.zigAmount();
     let b = fold; if (restR[0] * b[0] + restR[1] * b[1] + restR[2] * b[2] + restR[3] * b[3] < 0) b = b.map(x => -x);
     return qn(restR.map((x, k) => x + (b[k] - x) * t));
@@ -153,6 +163,7 @@ export class Solver {
     const dt = (u, v) => u[0] * v[0] + u[1] * v[1] + u[2] * v[2], nA = this.layN[i], d = qrot(this.lrot[i], this.axis[i]);
     let down = mul(this.upA, -1); down = nrm(sub(down, mul(nA, dt(down, nA))));
     let side = sub(d, mul(nA, dt(d, nA))); side = sub(side, mul(down, dt(side, down))); const sl = len(side); side = sl > 1e-4 ? mul(side, 1 / sl) : [0, 0, 0];
+    (this.foldSide ||= [])[i] = qrot(aR, side);   // model space, LayChild's tie-break (Core/SpringSolver.LayRot)
     const a = (this.zigAmount() > 0 ? 5 : this.rig.StrikeFoldDeg) * Math.PI / 180, fA = nrm(add(mul(down, Math.cos(a)), mul(side, Math.sin(a))));
     const fold = qn(qmul(qmul(qmul(lv, aR), fromTo(d, fA)), this.lrot[i]));
     const t = this.foldAmount();
