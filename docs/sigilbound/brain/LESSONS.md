@@ -812,7 +812,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Fix: step 127: constant recalibrated from build 278 (50 MB), a WARN line over 180 MB in the test and a ::warning:: in the android job, the estimate split into glbz/KTX2/LOD1, the source line relabelled "texture sources (JPEG/PNG, not shipped)", APK_SIZE.md gives the measured numbers.
 - Prevention: after any engine, plugin or format change, recalibrate ApkBaseline from the next real APK (APK size minus StreamingAssets/Models minus landmarks); read the test line that names what it measures before trusting a size claim.
 - Related: L075, L074, L010
-- Evidence: docs/sigilbound/reviews/2026-11-30-whole-game-review.md R02; release asset Sigilbound-Unity-0.21.1-build278.apk 183,248,085 bytes
+- Evidence: docs/sigilbound/reviews/2026-11-30-whole-game-review.md R02; release asset Sigilbound-Unity-0.21.1-build278.apk 183,248,085 bytes; recalibrated 2026-12-17 from build 1894 (run 50143329615: APK 185,352,649 bytes, estimate 1.8 MB low) to 51,802,690 (ModelPackTests.ApkBaseline)
 
 ## L081 - Image-to-3D heroes are flat-shaded triangle soups: blocky Odo
 - Status: solved
@@ -3814,7 +3814,17 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L225, L004
 - Evidence: unity/Assets/Sigilbound/Client/CalendarScreens.cs CalendarPanel; unity/Tests~/RetentionCalendarTests.cs
 
-## L374 - Arena flames never showed: the legacy additive particle shader draws nothing on particle renderers under URP
+## L374 - The battle light "cost" x1.15-1.25 on Low with no extra renderer, light, pass or shader path to cut
+- Status: open
+- Systems: arena, hero-models, ci, tests
+- Symptom: the night tour of build 1893 (run 50133145167, `night/shots.log`) logged SBFRAMECOST battle-lighting x1.14-1.18 on High (budget x1.10) and x1.15-1.25 on Low (budget x1.05); stage 3's notes read x1.13-1.21 as "on the phone". On light-deep-low the light's "after" shot had 138 renderers against Low's 90, which read as the light adding renderers.
+- Cause: the ratios are CI software GL at the phone's 2000x923, not a phone (L096). On Low the before/after pair differs in no work the budgets count: same renderers (40/40 day), triangles, draws (121/121), lights (2/2: sun and fill), no sun shadows (Quality: none on Low; BattleLight.ShadowDistance 0), and the hero shader runs the same ShadeHero path on both sides (BattleLight.Before only zeroes the _SigilEdge/_SigilLift values). The one structural difference was the floor lift's MaterialPropertyBlock, which took the ground out of the SRP Batcher. The deep's renderers are over before the light too (108, draws 198 over 190): the crystal seam places 53 scenery items on Low (I-2: 30) and the 30 extra in "after" are skill effects in flight (FxTube, particle systems), not light. #107's own shader cost is in neither side of the pair, so no tour measures it.
+- Fix: the floor lift is set on the ground's own material and put back (Arena.RestoreFloor; never applied twice on a reused paint); ShadeHero skips terms that are exactly zero where they are zero (studio light, fill, kicker and close-up light in battle, night rim by day, key edge at night) behind uniform branches; no look change on any tier. The night tour now runs each half of the light alone (BattleLight.TourPart) and "before" again after the pair, logged as SBLIGHTPART (not a budget line). A scenery rebuild with the same paint key mid-battle would now show the lift on the new ground too until the battle ends (nothing in play does that). Open until a dispatch reads the split and the drift.
+- Prevention: before cutting a look to pass a frame-cost line, compare the pair's counts (renderers, draws, SetPass, lights, shadow distance); equal counts with a ratio over budget mean per-pixel cost or measurement, so split the feature in the tour and re-measure "before" at the end first. Over-budget renderers in an "after" shot: check the "before" shot and the SBBUDGET-TOP names before blaming the change. Never set a MaterialPropertyBlock on a large surface for a per-battle colour; set the material and restore it.
+- Related: L096, L207, L316, L317, L370
+- Evidence: runs 50133145167 (night tour) and 50143329615 (main, build 1894); Client/Arena.cs BrightenBattle/RestoreFloor; Client/Shaders/SigilCharacterPainted.shader ShadeHero; Client/ShotsMode.cs NightTour; Tests~/BattleLightTests.cs
+
+## L375 - Arena flames never showed: the legacy additive particle shader draws nothing on particle renderers under URP
 - Status: solved
 - Systems: arena
 - Symptom: in every build the arena braziers and lair fires showed embers but no flame (stage 18 smoke 90-lair-reveal-1-battle.png). VFX found the same on the Home campfire.
