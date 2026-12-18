@@ -99,6 +99,10 @@ static class BattleLineTests
         var r = new LayoutReport { Units = L.Figs.Count, MinHero = 1, MinAlly = 1, MinFoe = 1, MinHeroLimit = LayoutReport.MinHeroNominal };
         r.BarOnBody = LayoutRules.BarsOnBodies(L.Bars, L.Bodies, blocks);
         r.BarOnBar = LayoutRules.BarsOnBars(L.Bars);
+        r.BarFromOwner = LayoutRules.BarFromOwner(L.Bars, L.Heads.Select(h => (float)h.x).ToList(), s.UnitsW).frac;
+        // Logged, not a rule offline: nominal boxes pack the 5-foe rows so foe bars slide 10-14% on main's own camera too
+        // (real frames read <= ~6%); the real build counts it (SBLAYOUT), offline checks the boss fights' ally bars (C3).
+        r.CountBarFromOwner = false;
         for (int i = 0; i < L.Figs.Count; i++)
         {
             var f = L.Figs[i];
@@ -170,20 +174,47 @@ static class BattleLineTests
         string Pct(double v) => $"{v * 100:0.0}%";
 
         // C3: the boss fight's smallest hero sat on the 18% rule in real builds (17.9% in run 50226342264, 18.3% in build
-        // 1894), the camera backed off 0.60 m there for a real model at an edge. Nominal boxes read ~5% under the real
-        // models in that shot, so the boss framing must keep the nominal smallest hero >= BossNominal even backed off that
-        // far, at every landscape phone shape: about 19% real. Ordinary fights keep the approved camera.
-        const double BossNominal = 0.18, ProofPull = 0.6;
-        double bossMin = 1; string bossWorst = null;
+        // 1894). The owner's rule is the REAL build's SBLAYOUT smallest >= 18% on the boss shots (the smoke / layout check,
+        // unchanged). Nominal boxes cannot prove it: they read about 2 points under the real models (proof run 50338760254:
+        // 17.9% nominal for the 28 / 24 camera at its worst pull, 19.8% real). So this is a no-regression check: backed off
+        // the worst pull the real build logged (0.84 m, runs 50338760254 and before: 0.60-0.84), every boss shot's nominal
+        // smallest hero is at least main's nominal for the same shot (main: the ordinary 31 / 30 camera), and the predicted
+        // real value (nominal + RealOffset) is logged. The boss pitch (32) also keeps at least main's head room between the
+        // front allies' heads and the foes' feet, so their bars stay over them (barFromOwner).
+        const double WorstPull = 0.84, RealOffset = 0.019;
+        double bossMin = 1, mainMin = 1, worstGain = double.MaxValue, roomLoss = double.MaxValue, allyFar = 0; string bossWorst = null, gainWorst = null, roomWorst = null;
+        double Room(Laid P)   // the least head room: an ally's head top to the feet of a foe over its bar's span (units)
+        {
+            double g = double.MaxValue;
+            for (int i = 0; i < P.Figs.Count; i++) if (P.Figs[i].Ally)
+                for (int j = 0; j < P.Figs.Count; j++) if (!P.Figs[j].Ally)
+                {
+                    var fb = P.Bodies[j]; double hx = P.Heads[i].x;
+                    if (fb.X < hx + UnitBar.BarW / 2 && fb.X + fb.W > hx - UnitBar.BarW / 2) g = Math.Min(g, P.Bodies[i].Y - (fb.Y + fb.H));
+                }
+            return g;
+        }
         foreach (var s in land.Where(x => x.Mobile && x.PxW / (double)x.PxH >= 1.7))
             foreach (var c in Cases.Where(c => c.foes.Any(f => f.Boss)))
             {
                 var L = Lay(s, c.allies, c.foes);
-                var P = new Laid { Shape = s, View = BattleLine.Pulled(L.View, ProofPull), Figs = L.Figs };
+                var P = new Laid { Shape = s, View = BattleLine.Pulled(L.View, WorstPull), Figs = L.Figs };
                 Measure(P, null);
+                var M = new Laid { Shape = s, View = BattleLine.Pulled(BattleLine.View(c.allies, new List<IList<LineUnit>> { c.foes }, s.PxW / (double)s.PxH, false), WorstPull), Figs = L.Figs };
+                Measure(M, null);
                 if (P.R.MinHero < bossMin) { bossMin = P.R.MinHero; bossWorst = $"{s.Name} {c.name}"; }
+                mainMin = Math.Min(mainMin, M.R.MinHero);
+                if (P.R.MinHero - M.R.MinHero < worstGain) { worstGain = P.R.MinHero - M.R.MinHero; gainWorst = $"{s.Name} {c.name}: {Pct(P.R.MinHero)} vs main {Pct(M.R.MinHero)}"; }
+                if (Room(P) - Room(M) < roomLoss) { roomLoss = Room(P) - Room(M); roomWorst = $"{s.Name} {c.name}: {Room(P):0} vs main {Room(M):0} units"; }
+                var ally = Enumerable.Range(0, P.Figs.Count).Where(i => P.Figs[i].Ally).ToList();
+                allyFar = Math.Max(allyFar, LayoutRules.BarFromOwner(P.Bars, P.Heads.Select(h => (float)h.x).ToList(), s.UnitsW, i => P.Figs[i].Ally).frac);
             }
-        check(bossMin >= BossNominal, $"C3 boss fights: the smallest hero clears the 18% landscape rule with margin, >= {Pct(BossNominal)} nominal with the camera backed off {ProofPull} m as in run 50226342264 (smallest {Pct(bossMin)}, {bossWorst}; it was 17.0%)");
+        check(worstGain >= 0, $"C3 boss fights (nominal, no-regression): backed off {WorstPull} m, every boss shot's smallest hero >= main's nominal for the same shot (smallest {Pct(bossMin)} vs main {Pct(mainMin)}, {bossWorst}; least gain {gainWorst}); predicted real smallest {Pct(bossMin + RealOffset)}, the real gate is SBLAYOUT >= 18%");
+        check(roomLoss >= 0 && allyFar <= LayoutReport.BarFromOwnerMax, $"C3 boss fights: at least main's head room under the foes' feet (least change {roomWorst}) and every ally bar over its own head (largest offset {Pct(allyFar)}, limit {Pct(LayoutReport.BarFromOwnerMax)})");
+        check(LayoutRules.BarFromOwner(new[] { new PlateBox(400, 0, 104, 27) }, new[] { 100f }, 1000).frac > LayoutReport.BarFromOwnerMax
+              && !new LayoutReport { CountBarFromOwner = true, BarFromOwner = 0.2, MinHero = 1 }.Rules && new LayoutReport { CountBarFromOwner = false, BarFromOwner = 0.2, MinHero = 1 }.Rules
+              && Src("unity/Assets/Sigilbound/Client/BattleController.Bars.cs") is var bsrc && (bsrc.Length == 0 || bsrc.Contains("r.CountBarFromOwner = Ui.Landscape && !IsTitan;")),
+              "barFromOwner: a bar far from its owner's head counts, fails the layout line where counted (landscape, not the Titan) and the real build logs it");
         var plain = BattleLine.CameraFor(2000 / 923.0); var bossCam = BattleLine.CameraFor(2000 / 923.0, true);
         check(plain.pitch == 31 && plain.fov == 30 && bossCam.pitch == BattleLine.BossPitch && bossCam.fov == BattleLine.BossFov && LayoutReport.MinHeroRule == 0.18,
               "C3: ordinary fights keep the approved 31-degree / 30-degree camera, boss fights use the boss framing, and the 18% rule is unchanged");
