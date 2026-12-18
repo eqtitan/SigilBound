@@ -3811,7 +3811,8 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Cause: the panel text is only about 120 px wide there. The name had no short-name fallback, and the rule always wrapped into a fixed two-line box. The layout test checked the cells' text but not the panel's.
 - Fix: FirstFit for the name (full, then short), the rule (three wordings before wrapping, and a wrap only where both lines fit) and the next-hero line. RetentionCalendarTests now measures the panel lines against L.Panel.W at all 13 shapes and names the panel text width when it fails.
 - Prevention: a layout test covers every text line in a region, not only the grid. Give fixed wording FirstFit options and test the shortest one against the narrowest shape.
-- Related: L225, L004
+- Update (L386): the test's text width was a guess (L.Panel.W - 40 = 120); the real column there was 74, so the rarity line and "Then ..." were still cut and lines could still drop. Fixed by L386.
+- Related: L225, L004, L386
 - Evidence: unity/Assets/Sigilbound/Client/CalendarScreens.cs CalendarPanel; unity/Tests~/RetentionCalendarTests.cs
 
 ## L374 - The battle light "cost" x1.15-1.25 on Low with no extra renderer, light, pass or shader path to cut
@@ -3934,7 +3935,17 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L005, L209
 - Evidence: runs 47601047078 (red), 47602441814 (main), 50240229015 (green); PR #218
 
-## L386 - An owner package's numbers can disagree with themselves and with our standards: check each against the game before using it
+## L386 - The calendar panel check passed on a guessed text width: 120 in the test, 74 on the tablet
+- Status: solved
+- Systems: ui, economy, tests, ci
+- Symptom: after #209 (L373) the 4:3 tablet in landscape still cut "Epic · Light · Defense" and "Then Seraphine on day 60" in the Login Calendar's hero panel, and the panel could still drop lines without any log: Room() skipped a line that had no height left (by the floor measure the 16:9 phone in landscape loses "Then ..." under a wrapped head and rarity line). #209's layout test was green.
+- Cause: the test took the text column as L.Panel.W - 40 (120 on the tablet). The panel really loses the card frame's reach on each side (about 22) and the card content inset (about 17) and 4 of margin: 160 - 86 = 74. Fit choices were made with bold MeasureText at full size, not the floor size the fit rule draws, and the portrait size ignored how many lines followed it.
+- Fix: CalendarLayout.Panel plans the rows before drawing: required rows (head, name, rarity line, Then) wrap at " · " or spaces onto their own rows, measured with Ui.FloorWidth; the portrait takes the height left (never more than before, at least PortraitMin 48); the rule and then the Ultimate are added only while that holds; a required row with no room counts as Dropped. Intended look changes: the portrait now shrinks (to 48 at least) to make room for the rule and the Ultimate instead of skipping them, and fit choices use the floor size, so at in-between widths a line may now stay whole and drawn a little smaller (full name, one-line head, longer rule or Then wording) where it used to switch to a shorter form. A single word wider than the column is still a cut (SBFIT), not a Dropped row. PanelMinW 150 -> 180, so the tablet's column is 94. The matrix tour logs SBCALPANEL matrix-calendar lines= dropped= portrait= and the workflow fails on BROKEN (a dropped row or no panel drawn).
+- Prevention: a layout test derives a region's text width from the same frame math the client uses (FrameScale, FrameContent, the frame reach), never from a hand-picked inset. Widening one region narrows its neighbour: the first check build (50240787470) cut the day tiles' "Claimed" on the same tablet (SBFIT cut=1), because the grid lost 20 units to the panel; a tile whose foot cannot fit check + word now moves the check beside the day number. Read every SBFIT line of the shape you changed, not just the one you fixed. A line the layout skips for lack of room is counted and logged, never silently left out. UxRulesTests "L368/L373 calendar" plans the panel at all 13 shapes x every milestone hero x four "when" texts.
+- Related: L373, L368, L180, L004
+- Evidence: unity/Assets/Sigilbound/Core/CalendarLayout.cs Panel; Client/CalendarScreens.cs CalendarPanel; Client/ShotsMode.cs SBCALPANEL; .github/workflows/sigilbound-unity.yml; unity/Tests~/UxRulesTests.cs
+
+## L387 - An owner package's numbers can disagree with themselves and with our standards: check each against the game before using it
 - Status: open
 - Systems: art-pipeline, animation, hero-models
 - Symptom: the Envy package (2026-12-13) gives the 45-frame Covetous Reaping as 0.15 + 0.35 + 0.55 s (1.05 s), but 45 frames at its own 30 fps are 1.50 s, and 12 frames are 0.40 s, not 0.15. Its Tripo checklist asks for a 15-30k body plus 2-5k per prop (up to 45k), where our Legendary band is 19-24k in total. Its cape uses Unity Cloth settings (stretching, bending, max-distance painting) where our capes are spring chains. Its halo goes on Mount_Back_Gear at the standard offset (z -0.14), which puts the cape (hung from z -0.09) through the halo's bracket.
@@ -3944,7 +3955,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L039, L255, L132
 - Evidence: docs/sigilbound/art/DEADLY_SINS.md; unity/Assets/Sigilbound/Core/Sins.cs (CovetousReaping); unity/Tests~/SinsTests.cs
 
-## L387 - A hero with no model is kept out of GameData.Heroes, not added and hidden
+## L388 - A hero with no model is kept out of GameData.Heroes, not added and hidden
 - Status: solved
 - Systems: balance, tests, process
 - Symptom: the Sins session had to land Envy's data (Legendary, kit, action set) before her model, with her kept out of the summon pool. Adding her to GameData.Heroes would fail RosterTests (every hero needs a Looks row, a model and a ROSTER.md line), reach the summon pool (Game.SummonPool reads Heroes), LiveOps and the Codex.
@@ -3954,12 +3965,12 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L006, L020, L168
 - Evidence: unity/Assets/Sigilbound/Core/Sins.cs; unity/Tests~/SinsTests.cs; unity/Tests~/fixtures/balance-paths.txt
 
-## L388 - A new enum value reaches every array indexed by it and every test that loops over the enum
+## L389 - A new enum value reaches every array indexed by it and every test that loops over the enum
 - Status: solved
 - Systems: tests, balance, ui, audio
 - Symptom: adding Element.Sin (owner 2026-12-13) would have shifted the chapter, Titan-day and Trials rotations (all `Elements[i % Elements.Length]` over Enum.GetValues), overrun Accessibility.ElementHex (indexed by (int)element, 5 entries), and failed SoundTests, SfxLoudnessTests and TitanCameraTests, which loop over Enum.GetNames(Element) and wanted cast_sin, sfx_ult_sin.ogg and a Titan seam colour for an element no battle can hold yet.
 - Cause: "all values of the enum" was used to mean "the elements in play", and arrays were indexed by the enum's number.
 - Fix: Element.Sin appended (saved numbers unchanged); GameData.Elements is now the explicit five that rotate, AllElements has all six; the Sin colours live in Accessibility.SinHex beside ElementHex; the sound tests loop over the five plus any element a shipped hero has, so the Sin sounds become required the day a Sin ships.
 - Prevention: before adding an enum value, grep for Enum.GetValues/GetNames of it, `[(int)x]` indexes and `% X.Length` rotations; keep a named list of the values in play apart from the enum, and write tests over that list, not the enum.
-- Related: L387
+- Related: L388
 - Evidence: unity/Assets/Sigilbound/Core/GameData.cs (Element, Elements, AllElements, ElementMultiplier, WeakTo); unity/Assets/Sigilbound/Core/Accessibility.cs (SinHex); unity/Tests~/SinsTests.cs; unity/Tests~/SoundTests.cs; unity/Tests~/SfxLoudnessTests.cs; unity/Tests~/TitanCameraTests.cs

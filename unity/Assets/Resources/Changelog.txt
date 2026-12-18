@@ -5,6 +5,8 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-18 | Login Calendar hero panel
+fix: The Login Calendar's hero panel no longer cuts off the hero's rarity or the next milestone hero on tablets and phones held sideways, and shows every line.
 ## 2026-12-18 | Hard mode after chapter 1
 change: Hard mode now opens when chapter 1 is cleared (with the Dungeons), not after the very first stage.
 
