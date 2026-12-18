@@ -21,7 +21,7 @@ Which lessons belong to which system, and how systems connect. Read the rows for
 | audio | Client/Sound.cs, Resources/Audio, the make_*.py sound scripts, loudness (standard: docs/sigilbound/standards/AUDIO_STANDARD.md) | L055 L164 L267 L268 L269 L270 L271 L272 L119 L273 L274 L275 L276 L277 L278 |
 | save | SaveData, SaveCodec, SaveStore, save fixtures (standard: docs/sigilbound/standards/SAVE_STANDARD.md) | L113 L176 |
 | store | Play policy, READINESS.md, listing, privacy (standard: docs/sigilbound/standards/STORE_STANDARD.md) | L031 L165 L057 L205 L206 L356 |
-| ui | IMGUI, shared components, overlays | L139 L140 L141 L011 L017 L025 L028 L068 L083 L086 L108 L109 L110 L111 L127 L142 L143 L145 L146 L148 L149 L151 L152 L158 L161 L163 L172 L173 L175 L178 L195 L196 L201 L202 L208 L225 L226 L227 L228 L229 L231 L232 L240 L257 L261 L262 L264 L288 L289 L290 L294 L295 L316 L318 L319 L320 L321 L322 L347 L368 L370 |
+| ui | IMGUI, shared components, overlays | L139 L140 L141 L011 L017 L025 L028 L068 L083 L086 L108 L109 L110 L111 L127 L142 L143 L145 L146 L148 L149 L151 L152 L158 L161 L163 L172 L173 L175 L178 L195 L196 L201 L202 L208 L225 L226 L227 L228 L229 L231 L232 L240 L257 L261 L262 L264 L288 L289 L290 L294 L295 L316 L318 L319 L320 L321 L322 L347 L368 L370 L371 |
 | arena | ArenaReactor, effects | L015 L055 L110 L241 |
 | platform | Windows/Android specifics, app ids | L021 L031 L057 L088 L089 L205 |
 | licensing | credits, licences | L007 L075 L112 L237 |
@@ -334,6 +334,7 @@ graph LR
   L289 --> L368[L368 SBFIT listed the same cuts for weeks: give the box the lines it needs, never loosen the check]
   L224 --> L369[L369 multi-file edit jobs go to a helper without a small turn cap: locate, edit, test]
   L192 --> L370[L370 map labels laid out every IMGUI pass: cache per input set, time the Layout pass]
+  L172 --> L371[L371 a wash dimmed the frames gold]
 ```
   L007 --> L112[L112 credits coverage table and test]
   L026 --> L113[L113 tours never save: fixture from the tour]

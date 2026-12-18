@@ -3783,3 +3783,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: anything an IMGUI screen computes from its inputs (layout searches, text fitting over lists) is computed once per input set, never per pass. A new heavy screen gets a CPU-time line from its Layout pass in a tour, not only count budgets. Time a Core search under Unity's Mono (MonoBleedingEdge mono.exe with its Roslyn csc.exe), not only .NET: the player is several times slower on interface-heavy loops. In a search that runs many tries, work out once anything that does not change between tries. MapOpenMs = 400 stays; tighten it from the next CI SBMAPCOST numbers.
 - Related: L096, L192, L295, L294
 - Evidence: unity/Assets/Sigilbound/Core/MapLayout.cs (LabelCache, Memo, Place, Repair), Client/WorldMap.cs, Client/ShotsMode.cs (MapCost), Core/PerfBudgets.cs (SBMAPCOST); unity/Tests~/MapCostTests.cs; offline timing of Labels at c6bb5910 vs 0ec438bb; check run 49589642518 (SBOVER open lines); owner phone check on build 1880 (2026-12-15): Campaign "Fast now"
+
+## L371 - A wash that hid the line inside painted frames dimmed their gold instead
+- Status: solved
+- Systems: ui
+- Symptom: every modal and panel had a faint line inside its frame. The first fix replaced it with one dark wash from the gold's inner edge, and on the real build (run 48820786975) the inner gold strand was about 38% darker, with a hard cut through the corner gems.
+- Cause: the line came from tinting only the centre piece of the 9-slice. The wash was one rectangle with one inset for every side, but the painted gold differs per side and the corner ornaments reach much further in, so no rectangle fits.
+- Fix: no tint and no wash. The frames' own fill is nearly black already (median 13 to 29 of 255) and matches across the pieces, so the text reads without help (Client/Skin.cs DrawFrame).
+- Prevention: before darkening art in code, measure the art: the tint may not be needed. Don't lay a rectangle over an ornate frame. UxRulesTests wants DrawFrame free of tints and washes.
+- Related: L172, L178
+- Evidence: PR #193; unity/Tests~/UxRulesTests.cs
