@@ -56,7 +56,7 @@ namespace Sigilbound.Client
         void OnDisable() { if (Live == this) Live = null; ArenaEvents.Hit -= OnHit; ArenaEvents.Kill -= OnKill; ArenaEvents.Shock -= OnShock; RestoreLight(); }
         // A bolt now, landing at `at` (the layout tour's fx-bolt-staged shot; storm or not).
         public void StageStrike(Vector3 at) => Lightning(true, at);
-        void OnDestroy() => RestoreLight();
+        void OnDestroy() { RestoreLight(); if (_rockMat != null) Destroy(_rockMat); }
 
         void Start()
         {
@@ -353,7 +353,7 @@ namespace Sigilbound.Client
                 if (r == null)
                 {
                     if (_rocks.Count >= max) return;
-                    var go = SceneryKit.Place(transform, "debris" + (_rocks.Count % 2), Vector3.zero, 1, 0, Ramp, Ramp);
+                    var go = SceneryKit.Place(transform, "debris" + (_rocks.Count % 2), Vector3.zero, 1, 0, RockMat(), RockMat());
                     if (go == null) return;
                     go.name = "Debris";
                     r = new Rock { T = go.transform }; _rocks.Add(r);
@@ -369,6 +369,22 @@ namespace Sigilbound.Client
                 r.V = new Vector3(Random.Range(-0.6f, 0.6f), Random.Range(-3f, -1f), Random.Range(-0.6f, 0.6f));
                 r.Spin = Random.insideUnitSphere * 360f; r.Age = 0; r.Landed = false; r.Rest = 0.12f * s;
             }
+        }
+        // Falling rocks against a dark sky read as black blobs (round 4, the Titan lair): their own copy of the ramp, lifted
+        // (BattleFx.RockLift) and with a faint ember glow in the arena's mote colour, so they show as lit stone. One material.
+        Material _rockMat;
+        Material RockMat()
+        {
+            if (_rockMat != null) return _rockMat;
+            _rockMat = new Material(Ramp) { name = "DebrisLit" };
+            float lift = (float)BattleFx.RockLift;
+            if (_rockMat.HasProperty("_BaseColor")) _rockMat.SetColor("_BaseColor", _rockMat.GetColor("_BaseColor") * lift);
+            if (_rockMat.HasProperty("_EmissionColor"))
+            {
+                _rockMat.EnableKeyword("_EMISSION");
+                _rockMat.SetColor("_EmissionColor", Color.Lerp(Tint, new Color(0.9f, 0.25f, 0.08f), 0.5f) * (float)BattleFx.RockGlow);
+            }
+            return _rockMat;
         }
         void UpdateRocks(float dt)
         {
@@ -412,8 +428,8 @@ namespace Sigilbound.Client
             for (int y = 0; y < H; y++)
             {
                 float d = Mathf.Abs((y + 0.5f) / H - 0.5f) * 2f;                  // 0 on the core, 1 at the halo's edge
-                float core = Mathf.Exp(-d * d * 90f), halo = Mathf.Exp(-d * d * 7f) * (1 - d);
-                var c = Color.Lerp(BoltHalo, Color.white, core); c.a = Mathf.Clamp01(core + 0.55f * halo);
+                float core = Mathf.Exp(-d * d * 160f), halo = Mathf.Exp(-d * d * 5f) * (1 - d);   // round 4: a narrow core in a wide glow
+                var c = Color.Lerp(BoltHalo, Color.white, core); c.a = Mathf.Clamp01(core + 0.75f * halo);
                 for (int x = 0; x < W; x++) px[y * W + x] = c;
             }
             t.SetPixels32(px); t.Apply(false, true);
@@ -452,14 +468,14 @@ namespace Sigilbound.Client
                 if (i > 0 && i < Main - 1) main[i] += new Vector3(Random.Range(-1.6f, 1.6f), 0, Random.Range(-0.8f, 0.8f));
             }
             // The forks leave the main channel at about a third and two thirds of the way down, angled down and out.
-            int[] roots = { Random.Range(4, 7), Random.Range(9, 12) };
+            int[] roots = { Random.Range(3, 5), Random.Range(6, 9), Random.Range(10, 12) };
             int w = 0;
             for (int i = 0; i < Main; i++)
             {
                 _bolt.SetPosition(w++, main[i]);
                 int f = System.Array.IndexOf(roots, i);
                 if (f < 0 || f >= BattleFx.BoltForks) continue;
-                var dir = new Vector3((f == 0 ? -1 : 1) * Random.Range(0.6f, 1f), -Random.Range(0.8f, 1.2f), Random.Range(-0.3f, 0.3f)).normalized;
+                var dir = new Vector3((f % 2 == 0 ? -1 : 1) * Random.Range(0.6f, 1f), -Random.Range(0.8f, 1.2f), Random.Range(-0.3f, 0.3f)).normalized;
                 float len = Random.Range(5f, 9f);
                 var spur = new Vector3[Spur];
                 for (int j = 0; j < Spur; j++) spur[j] = main[i] + dir * len * (j + 1) / Spur + (j < Spur - 1 ? new Vector3(Random.Range(-0.7f, 0.7f), 0, Random.Range(-0.4f, 0.4f)) : Vector3.zero);

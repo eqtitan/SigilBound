@@ -3866,3 +3866,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: stage any short effect (under about 0.5 s) on captureFramerate frames, never on WaitForSecondsRealtime. Pick a staged effect's spot where nothing stands in front of it. Physical debris belongs to physical hits only; a caster's wave throws light.
 - Related: L004, L377
 - Evidence: unity/Assets/Sigilbound/Client/ShotsMode.cs (titan-2 block); Client/SkillFx.cs Shockwave, SkyFlash; unity/Tests~/BattleScenesFxTests.cs
+
+## L379 - Fixing ground circles one call at a time left plates behind: the rule belongs in the one place every decal passes
+- Status: solved
+- Systems: arena, scenes, tests
+- Symptom: effects proof round 4 (50260781660): after E2 had reworked the heal, buff, area and impact circles, the Sunfall disc, Starless Rain's plate and an Ascend buff's cream discs under every foe were still solid plates; a shield's solid dot billboard hid the hero inside its dome, with dark rock chunks from the crit flash inside it.
+- Cause: about 50 GroundFx calls use 13 textures (glow, lava, dot, burst, rays...), most of them filled discs; each round fixed the calls a shot happened to show. The review standard (thin rim, soft rings, centre alpha at most 0.25) was never enforced where every decal is drawn.
+- Fix: claude/battle-effects: FxTextures.GroundSet lists every ground texture; SkillFx paints a grounded copy of each (alpha x Core BattleFx.GroundMask: middle at most 0.22, full at the rim) and GroundRoutine swaps it in for every additive decal lying on the ground. The test compiles the pure-math FxTextures (SB_FXTEX, only when the file is checked out: the sims job's sparse checkout lacks Client) and checks every texture's middle. Shield: a low fresnel dome and a thin ring billboard; crits throw glowing embers, not rock.
+- Prevention: when a look rule applies to a family of effects, put it in the shared draw path and test the family offline, not the instances in the latest shots. A new ground texture must join FxTextures.GroundSet (the test fails on a GroundFx texture missing from it).
+- Related: L377, L378
+- Evidence: unity/Assets/Sigilbound/Client/FxTextures.cs GroundSet, Grounded; Client/SkillFx.cs GroundRoutine; unity/Tests~/BattleScenesFxTests.cs Ground

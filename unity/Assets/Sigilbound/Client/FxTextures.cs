@@ -91,6 +91,23 @@ namespace Sigilbound.Client
         }
 
         // ---------- the textures ----------
+        // The textures SkillFx lays flat on the ground (GroundFx, not billboarded) and their painters: each gets a grounded copy
+        // (Grounded: alpha x Core BattleFx.GroundMask) so no ground decal is a solid plate (round 4). BattleScenesFxTests renders
+        // every one and checks its middle.
+        public static readonly (string Name, Func<int, float[]> Paint)[] GroundSet =
+        {
+            ("dot", Dot), ("ring", Ring), ("crack", Crack), ("burst", Burst), ("rune", Rune), ("glow", Glow), ("shock", Shock),
+            ("rays", Rays), ("flare", Flare), ("caustic", Caustic), ("foam", Foam), ("lava", Lava), ("pool", Pool),
+        };
+        public static float[] Grounded(float[] px, int n)
+        {
+            for (int y = 0; y < n; y++) for (int x = 0; x < n; x++)
+            {
+                float u = x / (n - 1f) * 2 - 1, v = y / (n - 1f) * 2 - 1;
+                px[(y * n + x) * 4 + 3] *= (float)Sigilbound.Core.BattleFx.GroundMask(Len(u, v));
+            }
+            return px;
+        }
         public static float[] Dot(int n) => Mono(n, (u, v) => { float d = C01(1 - Len(u, v)); return d * d; });
         // Flash / glow: a hot pin-point core inside a wide soft halo.
         public static float[] Glow(int n) => Mono(n, (u, v) => { float d = Len(u, v); return 0.55f * MathF.Exp(-d * d * 30) + 0.45f * MathF.Pow(C01(1 - d), 2.2f); });

@@ -22,7 +22,34 @@ static class BattleScenesFxTests
         Seams(check);
         Hollow(check);
         Numbers(check);
+        Ground(check);
         Sources(check);
+    }
+
+    // Round 4: every additive decal laid on the ground is drawn through its grounded copy; each one's middle (inside
+    // GroundInner of its radius) stays at most GroundCentreMax alpha, so none is a solid plate.
+    static void Ground(Action<bool, string> check)
+    {
+        bool mask = true;
+        for (double d = 0; d < BattleFx.GroundInner; d += 0.01) if (BattleFx.GroundMask(d) > BattleFx.GroundCentreMax) mask = false;
+        check(mask && BattleFx.GroundMask(0.85) >= 0.999, "E2 ground mask: see-through middle (at most 0.25 inside 0.3 of the radius), full strength at the rim");
+#if SB_FXTEX
+        const int n = 64;
+        var solid = new List<string>();
+        foreach (var gs in Sigilbound.Client.FxTextures.GroundSet)
+        {
+            var px = Sigilbound.Client.FxTextures.Grounded(gs.Paint(n), n);
+            double worst = 0;
+            for (int y = 0; y < n; y++) for (int x = 0; x < n; x++)
+            {
+                double u = x / (n - 1.0) * 2 - 1, v = y / (n - 1.0) * 2 - 1;
+                if (Math.Sqrt(u * u + v * v) < BattleFx.GroundInner) worst = Math.Max(worst, px[(y * n + x) * 4 + 3]);
+            }
+            if (worst > BattleFx.GroundCentreMax + 1e-6) solid.Add($"{gs.Name} {worst:0.00}");
+        }
+        check(solid.Count == 0 && Sigilbound.Client.FxTextures.GroundSet.Length >= 13,
+            $"E2 ground decals: all {Sigilbound.Client.FxTextures.GroundSet.Length} ground textures have a middle at most {BattleFx.GroundCentreMax} alpha" + (solid.Count > 0 ? " - not: " + string.Join(", ", solid) : ""));
+#endif
     }
 
     static void Pools(Action<bool, string> check)
@@ -128,8 +155,18 @@ static class BattleScenesFxTests
         var wall = new NumBox(800, 400, 1600, 2000);
         var fall = NumberLayout.PlaceBattle(800, 400, 100, 30, null, 1600, 720, 86, 30, 0, bars, new List<NumBox> { wall }, out _, out _, out bool s2);
         check(s2 && fall.X == old.X && fall.Y == old.Y, "E6 numbers: with no clear spot off the bodies a number is still shown (bars-only placement)");
+        // Round 4: a hero's bar over its body, the number's anchor on the chest, room above: the line (number and tag) goes just
+        // above the bar in the same column, not beside the body.
+        var bar = new NumBox(800, 520, 120, 16); var torso = new NumBox(800, 440, 90, 150);
+        double lw = 260, lh = 40;   // "CRIT 1,636  WEAK": the box is the whole line
+        NumberLayout.PlacingUnitPx = 180;
+        var top = NumberLayout.PlaceBattle(800, 450, lw, lh, null, 1600, 900, 86, 30, 0, new List<NumBox> { bar }, new List<NumBox> { torso }, out double tr, out double tsc, out bool ts);
+        NumberLayout.PlacingUnitPx = 0;
+        check(ts && tsc == 1 && Math.Abs(top.X - 800) < 1 && top.Y - lh / 2 >= bar.Y + bar.H / 2 && !top.Overlaps(torso) && !top.Overlaps(bar),
+            $"E6 numbers: with room above, a number on a body goes to the slot just above its bar ({top.X:0},{top.Y:0}), the whole line clear");
     }
 
+    static readonly HashSet<string> GroundNames = new HashSet<string> { "dot", "ring", "crack", "burst", "rune", "glow", "shock", "rays", "flare", "caustic", "foam", "lava", "pool" };
     static void Sources(Action<bool, string> check)
     {
         string root = AppContext.BaseDirectory;
@@ -138,6 +175,13 @@ static class BattleScenesFxTests
         string C(string f) => File.ReadAllText(Path.Combine(root, "Assets", "Sigilbound", "Client", f));
         var fx = C("SkillFx.cs"); var arena = C("ArenaReact.cs"); var shader = C(Path.Combine("Shaders", "SigilCharacterPainted.shader"));
         var models = C("HeroModels.cs"); var vfx = C("Vfx.cs"); var bars = C("BattleController.Bars.cs");
+        check(!fx.Contains("GroundFx(_dot") && fx.Contains("_grounded.TryGetValue(tex, out var flat)") && fx.Contains("FxTextures.GroundSet")
+              && Regex.Matches(fx, @"GroundFx\(_(\w+),").Cast<Match>().Select(m => m.Groups[1].Value).All(t => GroundNames.Contains(t)),
+            "E2 ground decals: every texture GroundFx lays down has a grounded copy, used whenever it lies on the ground; no dot plates");
+        check(BattleFx.DomeOpacity <= 0.5 && BattleFx.DomeCore <= 0.05 && fx.Contains("BattleFx.DomeOpacity") && !fx.Contains("Debris(pos, N(5), 2.4f"),
+            "Shield dome and crit flash: a low fresnel rim, no dot over the hero, no dark rock chunks in the flash");
+        check(BattleFx.BoltForks >= 3 && fx.Contains("BattleFx.FlashNear") && arena.Contains("RockMat()") && BattleFx.RockLift > 1 && BattleFx.RockGlow > 0,
+            "E4 storm bolt: 3 forks, the flash drawn on the camera's side of the team; falling rocks lit (no black blobs)");
         check(!fx.Contains("GroundFx(_dot, pos,") && Regex.Matches(fx, @"GroundFx\(_pool,").Count >= 5 && fx.Contains("FxTextures.Pool("),
             "E2 ground circles: heal, buff, death, area and impact circles use the pool, no solid dot plate under a unit");
         check(!Regex.IsMatch(fx, @"Smoke\([^;\n]*\bINK\b") && !fx.Contains("GroundFxA(_glow, g, radius") && Regex.Matches(fx, @"\bMurk\(").Count >= 7 && fx.Contains("sortingFudge"),

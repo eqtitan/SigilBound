@@ -83,6 +83,18 @@ namespace Sigilbound.Core
             return PoolCentre * Smooth(0.95, 0.4, d) + (1 - PoolCentre) * Math.Max(0, 1 - Math.Abs(d - PoolBand) / PoolBandWidth);
         }
 
+        // Every additive decal lying on the ground (round 4, proof 50260781660: the Sunfall disc, Starless Rain's plate, the
+        // Ascend buff's cream discs under each foe) goes through this mask (SkillFx grounded copies, FxTextures.Grounded): a
+        // see-through middle (GroundCentre, plus GroundRipple soft rings, never more than GroundCentreMax inside GroundInner of
+        // its radius), rising to the texture's own strength from GroundRimFrom to GroundRimTo. A plate becomes rim + rings.
+        public const double GroundCentre = 0.1, GroundRipple = 0.1, GroundRimFrom = 0.45, GroundRimTo = 0.8;
+        public const double GroundCentreMax = 0.25, GroundInner = 0.3;
+        public static double GroundMask(double d)
+        {
+            double rim = Smooth(GroundRimFrom, GroundRimTo, d), s = Math.Sin(d * Math.PI * 5);
+            return Math.Min(1, GroundCentre + (1 - GroundCentre) * rim + GroundRipple * s * s * (1 - rim));
+        }
+
         // ---------- dark effect smoke (review E3; SkillFx.Murk) ----------
         // Dark puffs (shadow ink, the area blow's element smoke, smoke and wisp motifs) read as dirt or a black hole behind the
         // target ("Abyssal Spear's black smudge"). A dark effect now glows in its element's colour in the middle and keeps the
@@ -130,8 +142,16 @@ namespace Sigilbound.Core
         // One thin grey line before: its additive material's tint was never set (the legacy particle shader reads _TintColor,
         // not _Color), so it drew at the default half-grey. Now a glowing core with a soft halo across its width, BoltForks
         // forks off the main channel, and a flash where it lands (one pooled decal: at most +1 draw while it shows).
-        public const int BoltForks = 2;
-        public const double BoltWidthTop = 1.3, BoltWidthEnd = 0.35;
+        // Round 4 (proof 50260781660): still a thin line far off, the flash hidden behind a knight. Three forks, a wider glow
+        // (the halo is most of the width), and the flash drawn FlashNear m from the camera on its line to the strike, so it
+        // reads over the heroes (scaled to keep its size on screen).
+        public const int BoltForks = 3;
+        public const double BoltWidthTop = 2.4, BoltWidthEnd = 0.9, FlashNear = 6.0;
+        // Shield domes (round 4: the bubble nearly hid the hero inside): a fresnel rim at DomeOpacity, DomeCore of it across
+        // the middle; no solid dot over the body.
+        public const double DomeOpacity = 0.45, DomeCore = 0.03;
+        // Falling arena rocks (round 4: black blobs in the Titan sky): base colour x RockLift and an ember glow of RockGlow.
+        public const double RockLift = 1.5, RockGlow = 0.35;
 
         static double Smooth(double a, double b, double x) { double t = Math.Max(0, Math.Min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
         static int Clamp(int tier) => Math.Max(0, Math.Min(3, tier));

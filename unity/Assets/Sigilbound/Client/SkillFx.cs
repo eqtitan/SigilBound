@@ -42,6 +42,7 @@ namespace Sigilbound.Client
         static readonly Color DUST = new Color(0.46f, 0.4f, 0.33f, 1), STONE = new Color(0.62f, 0.56f, 0.5f, 1), INK = new Color(0.07f, 0.02f, 0.12f, 1);
         public static Pal Of(Element e) => Palettes[e.ToString().ToLowerInvariant()];
 
+        readonly Dictionary<Texture2D, Texture2D> _grounded = new Dictionary<Texture2D, Texture2D>();
         Camera _cam; Material _add, _alpha, _pillar; bool _pillarShader; Mesh _tube;
         ParticleSystem _over, _under, _fall, _flame, _smoke, _streaks, _debris, _leaves;
         Texture2D _wisps;
@@ -92,6 +93,14 @@ namespace Sigilbound.Client
             _foam = T(128, () => FxTextures.Foam(128)); _lava = T(128, () => FxTextures.Lava(128)); _crust = T(128, () => FxTextures.Crust(128));
             _pool = T(128, () => FxTextures.Pool(128));   // ground circles: see-through middle, a soft band (review E2)
             _wisps = T(64, () => FxTextures.Wisps(64)); _wisps.wrapMode = TextureWrapMode.Repeat; // tiles: it scrolls
+            // Grounded copies (round 4): every additive decal lying on the ground draws its copy with a see-through middle.
+            var byName = new Dictionary<string, Texture2D> { ["dot"] = _dot, ["ring"] = _ring, ["crack"] = _crack, ["burst"] = _burst, ["rune"] = _rune, ["glow"] = _glow,
+                ["shock"] = _shock, ["rays"] = _rays, ["flare"] = _flare, ["caustic"] = _caustic, ["foam"] = _foam, ["lava"] = _lava, ["pool"] = _pool };
+            foreach (var gs in FxTextures.GroundSet)
+            {
+                var src = byName[gs.Name]; int gn = src.width; var paint = gs.Paint;
+                _grounded[src] = T(gn, () => FxTextures.Grounded(paint(gn), gn));
+            }
             // Pillars and domes: the FxPillar shader (fresnel falloff, soft top, opacity cap); without it the old
             // additive particle shader, with the tube's vertex alpha giving it the same soft top.
             var pillar = Shader.Find("Sigilbound/FxPillar");
@@ -321,6 +330,7 @@ namespace Sigilbound.Client
             if (delay > 0) yield return new WaitForSeconds(delay);
             var d = alpha ? Take(_adecals, PrimitiveType.Quad, "DecalA", _alpha) : Take(_decals, PrimitiveType.Quad, "Decal", _add);
             float rot = upright ? 0 : Random.Range(0, 360f);
+            if (!billboard && !alpha && _grounded.TryGetValue(tex, out var flat)) tex = flat;   // on the ground: rim and rings, no plate
             d.B.SetTexture("_MainTex", tex);
             for (float t = 0; t < life; t += Time.deltaTime)
             {
@@ -421,7 +431,7 @@ namespace Sigilbound.Client
                 float u = t / life, ease = 1 - Mathf.Pow(1 - u, 3), a = Mathf.Clamp01(u / 0.08f) * Mathf.Clamp01((1 - u) / 0.6f);
                 float r = Mathf.Lerp(r0, r1, ease);
                 d.T.position = p; d.T.localScale = Vector3.one * r * 2; d.T.rotation = Quaternion.Euler(0, t * 40, 0);
-                PillarLook(d, _hex, c, 0.85f, a, Vector2.zero, (float)BattleFx.PillarCore * 0.6f); // a shell: clear across the unit, a hex rim
+                PillarLook(d, _hex, c, (float)BattleFx.DomeOpacity, a, Vector2.zero, (float)BattleFx.DomeCore); // a fresnel rim only: clear across the unit (round 4)
                 yield return null;
             }
             Release(d);
@@ -658,19 +668,21 @@ namespace Sigilbound.Client
         public void Impact(Vector3 pos, Element el, bool crit)
         {
             var P = Of(el); float s = crit ? 1.55f : 1f; var g = Ground(pos);
-            GroundFx(_glow, pos, 0.6f * s, 1.7f * s, P.Core, 1.1f, 0.15f, 0, 0, true);
-            GroundFx(_shock, pos, 0.3f, 1.5f * s, P.Main, 0.7f, 0.26f, 0, 0, true);
+            // Round 4 (the "bubble" over a crit target, 06-6): the flash in the air is a short glow and thin rings, not a filled
+            // shock disc in front of the body.
+            GroundFx(_glow, pos, 0.6f * s, 1.7f * s, P.Core, 0.7f, 0.15f, 0, 0, true);
+            GroundFx(_ring, pos, 0.3f, 1.5f * s, P.Main, 0.5f, 0.26f, 0, 0, true);
             GroundFx(_shock, g, 0.5f * s, 1.6f * s, P.Main, 0.5f, 0.5f);
             GroundFx(_pool, g, 0.8f * s, 1.5f * s, P.Main, 0.4f, 1.0f); // lingering glow: a spreading pool, clear in the middle (review E2)
             Sparks(pos, N(crit ? 24 : 14), P.Core, crit ? 5.5f : 3.6f, 0.11f, 0.45f);
             Detail(pos, el, 0.7f * s);
             if (crit)
             {
-                GroundFx(_shock, pos, 0.4f, 2.6f, P.Core, 0.9f, 0.3f, 0, 0, true);
+                GroundFx(_ring, pos, 0.4f, 2.6f, P.Core, 0.55f, 0.3f, 0, 0, true);
                 float fl = Mathf.Max(0.25f, Access.FlashScale); // Flash effects: dimmer crit burst and flare
                 GroundFx(_burst, pos, 1, 2.4f, P.Core, 0.6f * fl, 0.24f, 0, 0, true);
                 GroundFx(_flare, pos, 2f, 4.2f, P.Core, 0.8f * fl, 0.24f, 0, 0, true, true);
-                Debris(pos, N(5), 2.4f, 3.5f, 0.14f);
+                Embers(pos, N(5), P, 3.5f);   // round 4: grey rock chunks read as dark specks inside the flash
             }
         }
 
@@ -772,7 +784,7 @@ namespace Sigilbound.Client
         {
             var P = AQUA;
             Dome(pos + Vector3.up * 0.85f, 0.6f, 1.05f, P.Main, (float)BattleFx.LifeOnTarget(1.2));
-            GroundFx(_dot, pos + Vector3.up * 0.9f, 1, 1.5f, P.Main, 0.6f, 0.2f, 0, 0, true);
+            GroundFx(_ring, pos + Vector3.up * 0.9f, 1, 1.5f, P.Main, 0.35f, 0.2f, 0, 0, true);   // round 4: was a solid dot over the hero
             GroundFx(_rune, pos, 0.9f, 1.3f, P.Main, 0.6f, 0.8f, 1);
         }
 
@@ -781,7 +793,6 @@ namespace Sigilbound.Client
         {
             Color c = kind == "burn" ? Palettes["flame"].Main : kind == "bleed" ? L(2.6f, 0.12f, 0.1f) : kind == "freeze" ? AQUA.Main : L(0.6f, 2.6f, 0.35f);
             var cy = pos + Vector3.up * 1.0f;
-            GroundFx(_dot, cy, 0.5f, 0.9f, c, 0.45f, 0.35f, 0, 0, true);
             GroundFx(_ring, cy, 0.35f, 1.0f, c, 0.6f, 0.4f, 0, 0, true);
             for (int i = 0; i < N(10); i++) Spark(_over, pos + new Vector3(Random.Range(-0.35f, 0.35f), Random.Range(0.3f, 1.2f), Random.Range(-0.3f, 0.3f)), new Vector3(0, Random.Range(0.5f, 1f), 0), Hdr(c, 0.9f), Random.Range(0.1f, 0.2f), 0.6f);
             if (kind == "poison") Murk(pos + Vector3.up * 0.8f, N(4), new Pal { Main = c, Deep = c * 0.35f }, 0.3f, 0.6f, 0.7f, 0.55f, new Color(0.06f, 0.16f, 0.03f));   // review E3: a glowing green core, a thin dark rim
@@ -1101,7 +1112,11 @@ namespace Sigilbound.Client
         {
             if (Access.Flash >= 2) return;
             float fl = Mathf.Max(0.25f, Access.FlashScale);
-            GroundFx(_glow, at + Vector3.up * 1.2f, 3.5f, 9f, c, 1.3f * fl, 0.28f, 0, 0, true);   // round 3: raised and wider, so it reads past a hero in front
+            // Round 4: a hero in front still hid it, so the billboard is drawn on the camera's line to the strike, nearer than the
+            // team (BattleFx.FlashNear m from the camera) and scaled to keep its size on screen: it reads over the heroes.
+            var hit = at + Vector3.up * 1.2f; var eye = _cam != null ? _cam.transform.position : hit;
+            float dist = Vector3.Distance(eye, hit), f = dist > (float)BattleFx.FlashNear ? (float)BattleFx.FlashNear / dist : 1f;
+            GroundFx(_glow, Vector3.Lerp(eye, hit, f), 3.5f * f, 9f * f, c, 1.3f * fl, 0.28f, 0, 0, true);
             for (int i = 0; i < N(10); i++) Streak(at + Vector3.up * 0.3f, Random.onUnitSphere * Random.Range(4f, 9f) + Vector3.up * 4f, Hdr(c, 1.4f), Random.Range(0.08f, 0.16f), Random.Range(0.3f, 0.55f));
         }
         // A short rising wisp over a ground circle (review E2): a few soft motes lifting from the ring.

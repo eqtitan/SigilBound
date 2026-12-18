@@ -167,6 +167,16 @@ namespace Sigilbound.Core
                 var both = new List<NumBox>((bars?.Count ?? 0) + bodies.Count);
                 if (bars != null) both.AddRange(bars);
                 both.AddRange(bodies);
+                // Round 4 (09-fx-numbers-busy-staged: "CRIT 1,636 WEAK" across a chest, "1,096" on a staff with room above):
+                // first the slot just above the bars and heads in its column, if it is clear of bars, bodies and numbers for
+                // its whole rise (the box is the whole line, number and tag) and still its unit's.
+                var up = AboveRow(ax, ay, w, h, screenW, screenH, top, both);
+                if (up.HasValue)
+                {
+                    var sw = Swept(up.Value, rise);
+                    if (up.Value.Y + rise + h / 2 <= screenH - top && up.Value.X - w / 2 >= Margin && up.Value.X + w / 2 <= screenW - Margin && FreeOf(sw, both, 0) && FreeOf(sw, live, h) && !Orphan(up.Value, ax, ay, h, PlacingUnitPx) && !Orphan(new NumBox(sw.X, up.Value.Y + rise, sw.W, sw.H), ax, ay, h, PlacingUnitPx))
+                    { riseUsed = rise; scale = 1; show = true; return up.Value; }
+                }
                 var b = PlaceOne(ax, ay, w, h, live, screenW, screenH, top, rise, rnd, both, out riseUsed, out bool clear);
                 if (clear && FreeOf(b, live, h)) { scale = 1; show = true; return b; }
             }
