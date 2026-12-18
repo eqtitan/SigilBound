@@ -5,7 +5,7 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
-## 2026-12-05 | Arena flames
+## 2026-12-18 | Arena flames
 fix: The braziers and lair fires in battle now show their flames.
 
 ## 2026-12-17 | Tidier dungeon card
