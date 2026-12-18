@@ -3785,7 +3785,8 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Evidence: unity/Assets/Sigilbound/Core/MapLayout.cs (LabelCache, Memo, Place, Repair), Client/WorldMap.cs, Client/ShotsMode.cs (MapCost), Core/PerfBudgets.cs (SBMAPCOST); unity/Tests~/MapCostTests.cs; offline timing of Labels at c6bb5910 vs 0ec438bb; check run 49589642518 (SBOVER open lines); owner phone check on build 1880 (2026-12-15): Campaign "Fast now"
 
 ## L371 - A wash that hid the line inside painted frames dimmed their gold instead
-- Status: solved
+- Status: open
+- Update 2026-12-18: the fix (#193) was merged, then reverted from main until the owner OKs its build screenshots (owner scope: the five non-visual PRs only). It ships again with that OK.
 - Systems: ui
 - Symptom: every modal and panel had a faint line inside its frame. The first fix replaced it with one dark wash from the gold's inner edge, and on the real build (run 48820786975) the inner gold strand was about 38% darker, with a hard cut through the corner gems.
 - Cause: the line came from tinting only the centre piece of the 9-slice. The wash was one rectangle with one inset for every side, but the painted gold differs per side and the corner ornaments reach much further in, so no rectangle fits.
@@ -3795,7 +3796,8 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Evidence: PR #193; unity/Tests~/UxRulesTests.cs
 
 ## L372 - A code-only diagnosis picked the wrong piece: the "black obelisks" were glass spires, not the far landmark
-- Status: solved
+- Status: open
+- Update 2026-12-18: the fix (#194) was merged, then reverted from main until the owner OKs its build screenshots (owner scope: the five non-visual PRs only). It ships again with that OK.
 - Systems: scenes, art-pipeline
 - Symptom: Glass Wastes stops 1-5 showed black obelisks top right; stop 6's spires were pale. I blamed the far-landmark silhouette rule (a real rule that darkens far landmarks), built a per-biome haze (#194 16ea857f) and its scenes proof showed the obelisks unchanged.
 - Cause: the obelisks were the glass_spire set pieces. SceneryKit.Place gives a mesh's first part the colour ramp and only its second the glow material, so the spire bodies took the ramp's shadow end; GlowFor's "pale cyan glass body" never reached them. I matched a plausible code path to the symptom without confirming which object the pixels belonged to.
@@ -3825,7 +3827,8 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Evidence: runs 50133145167 (night tour) and 50143329615 (main, build 1894); Client/Arena.cs BrightenBattle/RestoreFloor; Client/Shaders/SigilCharacterPainted.shader ShadeHero; Client/ShotsMode.cs NightTour; Tests~/BattleLightTests.cs
 
 ## L375 - Arena flames never showed: the legacy additive particle shader draws nothing on particle renderers under URP
-- Status: solved
+- Status: open
+- Update 2026-12-18: the fix (#212) was merged, then reverted from main until the owner OKs its build screenshots (owner scope: the five non-visual PRs only). It ships again with that OK.
 - Systems: arena
 - Symptom: in every build the arena braziers and lair fires showed embers but no flame (stage 18 smoke 90-lair-reveal-1-battle.png). VFX found the same on the Home campfire.
 - Cause: ArenaReact.MakeBurst gave additive bursts a "Legacy Shaders/Particles/Additive" material. Under URP that shader draws nothing on a ParticleSystemRenderer, though mesh quads and line renderers with it do draw. Shader.Find still returned it (UrpSetup keeps it in the build), so no fallback ran and no test noticed.
@@ -3835,7 +3838,8 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Evidence: unity/Assets/Sigilbound/Client/ArenaReact.cs MakeBurst; HomeCamp.cs (VFX aaa/biome-floors-3 f42b99b9)
 
 ## L376 - The shared attack rolls the forearm up to 168 degrees and our skeleton had no twist bones, so elbows pinched to a strap
-- Status: solved
+- Status: open
+- Update 2026-12-18: the fix (#207) was merged, then reverted from main until the owner OKs its build screenshots (owner scope: the five non-visual PRs only). It ships again with that OK.
 - Systems: hero-models, rig-runtime, character-td
 - Symptom: Holt and Brega (i3d heroes with thick forearms) pinched at the elbow in Sword_Attack 1-3: the forearm narrowed to a third, a twisted strap at the wrist (candy wrapper).
 - Cause: the clip rolls lowerarm 150-168 degrees about its own axis against the upper arm; with no twist bones, linear blend skinning puts the whole roll at the elbow blend. Steepening the elbow weight blend left a stepped joint and failed review.
@@ -3886,6 +3890,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 
 ## L381 - Mushroom caps bloomed to flat cream discs: a bright mote colour at 0.9 glow loses all shading
 - Status: open
+- Update 2026-12-18: the fix (#218) was merged, then reverted from main until the owner OKs its build screenshots (owner scope: the five non-visual PRs only). It ships again with that OK.
 - Systems: scenes
 - Symptom: VFX found five flat, unshaded cream ovals between the gravestones on the Sunken Cathedral (run 47582641000, 96-life-cathedral.png) and thought they were its own props. Main shows the same thing: a big flat cream cap in scene-09-3.
 - Cause: the kit mushrooms' caps are the glow submesh, and Scenery gave them the theme _glow: Glow(mote * 0.4, mote, 0.9). With the fens' bright green motes the bloom burns that to a flat pale disc, the same thing that once happened to the crystals at 1.2.
