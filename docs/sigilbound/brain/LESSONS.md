@@ -3854,7 +3854,37 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L218, L043
 - Evidence: unity/Assets/Sigilbound/Client/CharacterView.cs LoadModel and Update; ShotsMode.cs LoadHeights. Status stays open until a real build logs equal heights.
 
-## L378 - An owner package's numbers can disagree with themselves and with our standards: check each against the game before using it
+## L378 - Carrying main up a stack of PRs left old lesson ids pointing at main's different lessons
+- Status: open
+- Systems: tooling, process
+- Symptom: merging main 21ab21e4 into gear batch A (#181) renumbered its lessons L179-L182 to L226-L229. Carrying A up into the cape check (#195) and the gear-C stage (#206), `lessons-merge.mjs --update-branch` renumbered only each branch's own new lessons (L183, L184). That branch's own references to A's old ids (21 references in #195 alone, in GEAR_PHYSICS.md, SpringRigs.cs, SpringSolver.cs, SpringTests.cs, LESSONS.md Related, MAP.md) still said L179-L182, which on main are four unrelated lessons (the merge tool, a neck rest, hidden sides, night metal).
+- Cause: the tool remaps ids only for lessons the merged-in side added, and only on the lines that side added. A stacked branch also carries lines that refer to its parent's lessons, and those ids moved in the parent's earlier merge, which the tool never sees.
+- Fix: by hand, for each stacked branch: take the parent's id map, then rewrite the old ids only on the lines the stacked branch added since its old merge base (a scratch script: diff base..branch, match the added lines with ids masked, replace). Conflict sides taken from the stacked branch need the same rewrite.
+- Prevention: when carrying main up a stack, keep each level's id map and apply the parent's map to the child before or after its own `--update-branch` merge; then grep the child's added lines for the parent's old ids. Better: teach lessons-merge a `--carry MAP` option.
+- Related: L210, L013
+- Evidence: merges eca031d8 (#181), 65f1bdd6 (#195), 8470de0f (#206), 2026-12-05
+
+## L379 - A merge broke a Python tool and every gate stayed green, because nothing parses the Python
+- Status: solved
+- Systems: tooling, tests, ci
+- Symptom: hero-solids merged main into its branch (94ffa0d9). `blenderforge/i3d_landmarks_portrait.py` lost a closing line where main's Odo entry met the branch's, and no longer parsed. Tests~ ("All checks passed."), CompileCheck (0 errors) and CI checks were all green, and the head went to the lead for a build before the session noticed by hand (fixed in 4f41b712).
+- Cause: the gates cover C#, the Node tools that run in CI, and the brain. The Python tools (blenderforge, artgen, the release scripts run by Blender's or the system Python) are only run by hand, so a syntax error from a merge is invisible until someone runs that tool.
+- Fix: a checks-job step, "Every Python tool parses", that `ast.parse`s every .py under unity/Tools~ and tools/ (113 files, about a second) and fails with file:line on any syntax error.
+- Prevention: after resolving a merge conflict in a .py, parse it (`python -c "import ast;ast.parse(open(F).read())"`) before committing; CI now catches the rest. A gate only proves what it loads: when a new language or tool family enters the repo, add the cheapest check that at least loads every file.
+- Related: L001, L378
+- Evidence: hero-solids 94ffa0d9 -> 4f41b712 (2026-12-05); claude/gear-stormbearer-cape 6889aef6
+
+## L380 - A cape on three long segments moves as one rigid plane, and no spring setting fixes it
+- Status: open
+- Systems: character-td, rig-runtime, hero-models
+- Symptom: Stormbearer's rebuilt cape (6 strands x 3 segments of about 30 cm) failed its real build (47599543261): a stiff diagonal wing in Punch_Cross four frames running, flat panels in Run, Sword_Attack and Ult_Overhead, an undraped board in Defeat_Slump. Ulfgar's cape (6 x 3, 29 cm segments, proof 47595173700) showed the same "rigid unfolded slab" with a hard bend at a joint, and the lunge shelf on the gear-C capes is the same fault.
+- Cause: cloth only bends at the joints, so a 30 cm segment is a straight board. The swing limit (12-20 degrees) keeps every joint near its animated rest, which follows the torso, so a twist or lean turns the whole sheet with him. Widening the limit (30-45 degrees) lets it hang, but drapes cloth into the legs (Stormbearer: Ult_Overhead 48 -> 628-1180 vertex-frames, Hit_Chest up to 8 cm); gear batch B hit the same wall.
+- Fix: none in settings. Ask the model side for denser chains (6 strands x 5-6 joints, segments 15-18 cm) and a shoulder band weighted to spine_03 and the clavicles, then re-tune (swing limit about 25 with upright gravity) against the cape-in-legs gate.
+- Prevention: before tuning a cape's springs, count its segments: more than about 20 cm per segment is a model fix, not a settings sweep. accessory_attach and physics_rig cape defaults should build 5-6 joints per strand.
+- Related: L230, L231, L039
+- Evidence: real builds 47599543261 (Stormbearer), 47595173700 (Ulfgar); side-session notes gear-physics/stormbearer-real-47599543261
+
+## L381 - An owner package's numbers can disagree with themselves and with our standards: check each against the game before using it
 - Status: open
 - Systems: art-pipeline, animation, hero-models
 - Symptom: the Envy package (2026-12-13) gives the 45-frame Covetous Reaping as 0.15 + 0.35 + 0.55 s (1.05 s), but 45 frames at its own 30 fps are 1.50 s, and 12 frames are 0.40 s, not 0.15. Its Tripo checklist asks for a 15-30k body plus 2-5k per prop (up to 45k), where our Legendary band is 19-24k in total. Its cape uses Unity Cloth settings (stretching, bending, max-distance painting) where our capes are spring chains. Its halo goes on Mount_Back_Gear at the standard offset (z -0.14), which puts the cape (hung from z -0.09) through the halo's bracket.
@@ -3864,7 +3894,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L039, L255, L132
 - Evidence: docs/sigilbound/art/DEADLY_SINS.md; unity/Assets/Sigilbound/Core/Sins.cs (CovetousReaping); unity/Tests~/SinsTests.cs
 
-## L379 - A hero with no model is kept out of GameData.Heroes, not added and hidden
+## L382 - A hero with no model is kept out of GameData.Heroes, not added and hidden
 - Status: solved
 - Systems: balance, tests, process
 - Symptom: the Sins session had to land Envy's data (Legendary, kit, action set) before her model, with her kept out of the summon pool. Adding her to GameData.Heroes would fail RosterTests (every hero needs a Looks row, a model and a ROSTER.md line), reach the summon pool (Game.SummonPool reads Heroes), LiveOps and the Codex.
@@ -3874,12 +3904,12 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L006, L020, L168
 - Evidence: unity/Assets/Sigilbound/Core/Sins.cs; unity/Tests~/SinsTests.cs; unity/Tests~/fixtures/balance-paths.txt
 
-## L380 - A new enum value reaches every array indexed by it and every test that loops over the enum
+## L383 - A new enum value reaches every array indexed by it and every test that loops over the enum
 - Status: solved
 - Systems: tests, balance, ui, audio
 - Symptom: adding Element.Sin (owner 2026-12-13) would have shifted the chapter, Titan-day and Trials rotations (all `Elements[i % Elements.Length]` over Enum.GetValues), overrun Accessibility.ElementHex (indexed by (int)element, 5 entries), and failed SoundTests, SfxLoudnessTests and TitanCameraTests, which loop over Enum.GetNames(Element) and wanted cast_sin, sfx_ult_sin.ogg and a Titan seam colour for an element no battle can hold yet.
 - Cause: "all values of the enum" was used to mean "the elements in play", and arrays were indexed by the enum's number.
 - Fix: Element.Sin appended (saved numbers unchanged); GameData.Elements is now the explicit five that rotate, AllElements has all six; the Sin colours live in Accessibility.SinHex beside ElementHex; the sound tests loop over the five plus any element a shipped hero has, so the Sin sounds become required the day a Sin ships.
 - Prevention: before adding an enum value, grep for Enum.GetValues/GetNames of it, `[(int)x]` indexes and `% X.Length` rotations; keep a named list of the values in play apart from the enum, and write tests over that list, not the enum.
-- Related: L379
+- Related: L382
 - Evidence: unity/Assets/Sigilbound/Core/GameData.cs (Element, Elements, AllElements, ElementMultiplier, WeakTo); unity/Assets/Sigilbound/Core/Accessibility.cs (SinHex); unity/Tests~/SinsTests.cs; unity/Tests~/SoundTests.cs; unity/Tests~/SfxLoudnessTests.cs; unity/Tests~/TitanCameraTests.cs
