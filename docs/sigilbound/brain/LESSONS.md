@@ -3843,3 +3843,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: size a reserved band from every element drawn in it, from the real rects, and log it. A clearance check that a screenshot can disprove needs a rule in the log that fails the same way.
 - Related: L375, L374
 - Evidence: proof run 50250951421 matrix tablet-4x3-port and phone-16x9-port 46-matrix-battle-manual; unity/Assets/Sigilbound/Client/BattleController.Bars.cs PortraitSkillBand; unity/Tests~/BattleLineTests.cs Framing
+
+## L377 - A nominal-box size check passed "no smaller than main" while the real build drew the heroes a tenth smaller
+- Status: solved
+- Systems: ui, scenes
+- Symptom: claude/battle-framing 002d8e3a passed the offline check "4:3 portrait smallest hero >= main's 10.6%" (10.9% nominal), and the comment and changelog said the heroes kept main's size. Proof run 50266150329 measured the 4:3 portrait heroes at 10.8-11.0% against main's real 11.7-12.8%: about 7-16% smaller.
+- Cause: the offline boxes are nominal (2 m figures, fixed widths); the real models, the real description box and the client's hem lift change the frame differently on each branch, so nominal and real differences do not match. Main's numbers were taken from the nominal model only.
+- Fix: the comment, the test message and the changelog now say plainly that tablets upright trade about a tenth of hero size for a clear skill panel; the offline check is labelled nominal.
+- Prevention: a "no smaller than main" claim about hero size is proven by the real-build SBLAYOUT smallest= on both main and the branch at the same shape, not by nominal boxes. Label every offline size check as nominal in its message.
+- Related: L376, L374
+- Evidence: proof run 50266150329 (002d8e3a) matrix tablet-4x3-port SBLAYOUT; unity/Tests~/BattleLineTests.cs Framing; unity/Tests~/fixtures/battle-line-main-portrait.txt

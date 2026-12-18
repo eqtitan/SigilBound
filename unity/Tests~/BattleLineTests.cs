@@ -257,15 +257,16 @@ static class BattleLineTests
         // The 4:3 frame is bound by the height, the 16:9 one by the width. The skill panel takes a fixed band in layout units
         // (126 stacked, the whole bottom UI), so the short 4:3 screen can't keep up with the taller phones, which grew in C2:
         // the 4:3 smallest hero is held to main's 16:9 portrait smallest (fixtures/battle-line-main-portrait.txt, main
-        // 6918ff19) and no line-up is more than 6% under today's 16:9 size. No regression: at least main's own 4:3 smallest
-        // (10.6%), which the compact panel (the description beside the buttons, BattleLine.CompactSkillPanel) keeps.
+        // 6918ff19) and no line-up is more than 6% under today's 16:9 size. Nominal no-regression: at least main's own 4:3
+        // smallest on nominal boxes (10.6%). This does NOT prove the real build: proof run 50266150329 drew the 4:3 heroes
+        // 10.8-11.0% against main's real 11.7-12.8% (L377); compare the real SBLAYOUT smallest= with main's for that.
         var mainPort = File.Exists(Path.Combine(Repo(), "unity", "Tests~", "fixtures", "battle-line-main-portrait.txt"))
             ? File.ReadAllLines(Path.Combine(Repo(), "unity", "Tests~", "fixtures", "battle-line-main-portrait.txt")).Where(x => x.Length > 0 && x[0] != '#')
                   .Select(x => x.Split(' ')).ToDictionary(x => x[0], x => double.Parse(x[1], System.Globalization.CultureInfo.InvariantCulture))
             : new Dictionary<string, double>();
         bool pinnedOk = mainPort.TryGetValue("phone-16x9-port", out var main169) && mainPort.TryGetValue("tablet-4x3-port", out var main43);
         check(pinnedOk && worst43 >= main169 && smaller >= 0.94, $"C1 4:3 portrait: heroes at least as big as on main's 16:9 phone in portrait (smallest of any fight {Pct(worst43)} vs main {(pinnedOk ? Pct(main169) : "missing")}; today's 16:9 {Pct(worst169)}; least per line-up ratio {smaller:0.00}, {smallWorst})");
-        check(pinnedOk && worst43 >= mainPort["tablet-4x3-port"], $"C1 4:3 portrait: no smaller than on main (smallest of any fight {Pct(worst43)} vs main {(pinnedOk ? Pct(mainPort["tablet-4x3-port"]) : "missing")})");
+        check(pinnedOk && worst43 >= mainPort["tablet-4x3-port"], $"C1 4:3 portrait, nominal boxes offline only (not the real build, L377): no smaller than main's nominal (smallest of any fight {Pct(worst43)} vs main {(pinnedOk ? Pct(mainPort["tablet-4x3-port"]) : "missing")})");
         // The compact panel keeps the UI standard: buttons unchanged (56 units, 48 dp minimum; 10 apart), text 12 (UI_STANDARD
         // minimum sizes), only on the short portrait screen.
         {

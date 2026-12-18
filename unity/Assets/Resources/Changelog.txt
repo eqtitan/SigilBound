@@ -9,7 +9,8 @@
 fix: On tall phones held upright, battle heroes are about a quarter bigger and no longer stand over a big strip of empty floor.
 fix: On tablets held upright, the front row no longer stands on the bottom edge and its health bars stay off the heroes behind.
 fix: Held upright, the skill description on your turn no longer covers your front row's legs.
-change: Boss fights frame the fighters a little closer.
+change: On tablets held upright, battle heroes are about a tenth smaller than before, so the skill panel stays clear of your front row.
+change: Boss fights frame the fighters a little closer, from a lower camera with a longer lens, on every wave of a boss stage, not only the boss wave.
 
 ## 2026-12-18 | Login Calendar on tablets
 fix: On a tablet held sideways, the Login Calendar's hero panel no longer cuts off the hero's name or the "not a streak" note.

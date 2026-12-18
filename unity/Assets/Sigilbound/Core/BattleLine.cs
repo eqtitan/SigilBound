@@ -55,8 +55,10 @@ namespace Sigilbound.Core
         public const double PortraitSpacing = 1.1, PortraitMinHalf = 1.1;
         // The ranks' depth and the extra lane width in portrait: 4:3 (aspect 0.75 and wider) 2.2 m and +0.5 m, 16:9 and taller
         // (0.5625 and narrower) 3.0 m and +2 m, linear between (PortraitT). C1 rounds 3-4: the 4:3 lane is narrower (+0.5,
-        // was +1), its ranks shallower (2.2, was 2.4) and its camera a little steeper through a longer lens (CameraFor), which
-        // with the compact skill panel keeps its heroes over main's size, the bars and the two teams still clear.
+        // was +1), its ranks shallower (2.2, was 2.4) and its camera a little steeper through a longer lens (CameraFor). With the
+        // compact skill panel that wins back part of the size the clear bottom band costs, not all: in the real build a 4:3
+        // tablet upright draws its heroes about a tenth smaller than main (proof run 50266150329: 10.8-11.0% vs main's
+        // 11.7-12.8%), the trade for the skill panel staying clear of the front row. The bars and the two teams stay clear.
         public static double PortraitT(double aspect) => Math.Max(0, Math.Min(1, (0.75 - aspect) / (0.75 - 0.5625)));
         public static (double stagger, double laneExtra) PortraitRanks(double aspect)
         {
