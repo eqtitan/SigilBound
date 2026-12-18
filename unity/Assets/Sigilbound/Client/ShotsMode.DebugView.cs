@@ -22,7 +22,7 @@ namespace Sigilbound.Client
 {
     public sealed partial class App
     {
-        static readonly string[] DebugViewHeroes = { "morwenna" };
+        static readonly string[] DebugViewHeroes = { };   // off: a merge branch never ships it on (L371); add a hero id here only on a test-only branch
         static readonly (string name, float mode)[] DebugModes =
         {
             ("lit", 0f), ("albedo", 1f), ("normal", 2f), ("vnormal", 3f), ("nmap", 4f), ("ao", 5f), ("rim", 6f), ("shadow", 7f), ("grey", 9f),
