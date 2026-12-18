@@ -3883,3 +3883,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: before tuning a cape's springs, count its segments: more than about 20 cm per segment is a model fix, not a settings sweep. accessory_attach and physics_rig cape defaults should build 5-6 joints per strand.
 - Related: L230, L231, L039
 - Evidence: real builds 47599543261 (Stormbearer), 47595173700 (Ulfgar); side-session notes gear-physics/stormbearer-real-47599543261
+
+## L381 - Mushroom caps bloomed to flat cream discs: a bright mote colour at 0.9 glow loses all shading
+- Status: open
+- Systems: scenes
+- Symptom: VFX found five flat, unshaded cream ovals between the gravestones on the Sunken Cathedral (run 47582641000, 96-life-cathedral.png) and thought they were its own props. Main shows the same thing: a big flat cream cap in scene-09-3.
+- Cause: the kit mushrooms' caps are the glow submesh, and Scenery gave them the theme _glow: Glow(mote * 0.4, mote, 0.9). With the fens' bright green motes the bloom burns that to a flat pale disc, the same thing that once happened to the crystals at 1.2.
+- Fix: (pushed; waiting for a real-build proof) a separate _cap material, Glow(mote * 0.55, mote, 0.3), on both placement paths (Place and GlowFor for generated pieces) and in the primitive fallback. PerfPolicyTests source-checks it.
+- Prevention: an emissive surface that should keep its shape stays under the bloom threshold: a lit body plus a glow of about 0.3, as the crystals and glass do. Before blaming a lane's props for a scenery fault, look for the same piece in main's scene tour.
+- Related: L004
+- Evidence: unity/Assets/Sigilbound/Client/Scenery.cs (_cap, Place, GlowFor); unity/Tools~/scenery/make_props.py mushrooms (cap = GLOW)
