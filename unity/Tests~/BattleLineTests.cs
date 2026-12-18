@@ -18,6 +18,7 @@ static class BattleLineTests
         Formation(check);
         Fights(check);
         Framing(check);
+        Pinned(check);
         Titan(check);
         Numbers(check);
         NumbersDense(check);
@@ -264,6 +265,47 @@ static class BattleLineTests
             check(Math.Abs((1 - y1) / 2 * h - BattleLine.PortraitTopUnits) < 1e-3 && Math.Abs((y0 + 1) / 2 * h - BattleLine.PortraitBottomUnits) < 1e-3 && n1 < y1 && n0 > y0,
                   $"portrait fit box: {BattleLine.PortraitTopUnits} units under the top (HUD and banner rows) and {BattleLine.PortraitBottomUnits} over the bottom (skill buttons), plus the safe-area insets");
         }
+    }
+
+    // ---------- pinned to main (coordinator, proof run 50239375737) ----------
+    // The battle-scenes framing items change portrait fights and the landscape boss camera only. Every landscape line-up,
+    // the Titan fight's line-up and camera (at every shape) and the ordinary landscape cameras are pinned to main's values
+    // (fixtures/battle-line-pinned.txt, written by main 6918ff19's code), so a later change can't leak into them unseen.
+    static string F(V3 v) => $"{v.X:0.0000},{v.Y:0.0000},{v.Z:0.0000}";
+    static List<string> PinLines()
+    {
+        var l = new List<string>();
+        foreach (var ally in new[] { true, false })
+            foreach (var c in Cases)
+                l.Add($"PIN slots {(ally ? "A" : "F")} {c.name}: " + string.Join(" ", BattleLine.Slots(ally ? c.allies : c.foes, ally).Select(x => F(x.pos) + "@" + x.yaw.ToString("0.0000"))));
+        var w = new List<double> { 1, 1.3, 1, 1 };
+        l.Add("PIN titanAlly " + string.Join(" ", Enumerable.Range(0, 4).Select(i => F(BattleLine.TitanAlly(i, w, 1.3)))));
+        foreach (var s in DisplayShapes.Matrix)
+        {
+            var (v, pulled) = BattleLine.TitanView(BattleLayout.DefaultTitanCamera, s.PxW / (double)s.PxH, w, 1.3);
+            l.Add($"PIN titanView {s.Name}: {F(v.Eye)} {F(v.Target)} {v.Fov:0.0000} {pulled:0.00}");
+        }
+        foreach (var s in DisplayShapes.Matrix.Where(x => x.Landscape))
+            foreach (var c in Cases.Where(c => !c.foes.Any(f => f.Boss)))
+            {
+                var v = BattleLine.View(c.allies, new List<IList<LineUnit>> { c.foes }, s.PxW / (double)s.PxH);
+                l.Add($"PIN view {s.Name} {c.name}: {F(v.Eye)} {F(v.Target)} {v.Fov:0.0000}");
+            }
+        return l;
+    }
+    static void Pinned(Action<bool, string> check)
+    {
+        var path = Path.Combine(Repo(), "unity", "Tests~", "fixtures", "battle-line-pinned.txt");
+        if (!File.Exists(path)) { check(false, "battle line pinned values: fixtures/battle-line-pinned.txt missing"); return; }
+        var want = File.ReadAllLines(path).Select(x => x.Trim()).Where(x => x.Length > 0).ToList();
+        var got = PinLines();
+        var diff = want.Zip(got, (a, b) => (a, b)).Where(p => p.a != p.b).ToList();
+        check(want.Count == got.Count && diff.Count == 0,
+              $"landscape line-ups, the Titan fight (line-up and camera at all {DisplayShapes.Matrix.Length} shapes) and the ordinary landscape cameras match main exactly ({got.Count} values){(diff.Count > 0 ? "; first change: " + diff[0].b : "")}");
+        // The client builds the Titan fight from TitanAlly / TitanView only: never the line-up camera or the ranks.
+        string bars = Src("unity/Assets/Sigilbound/Client/BattleController.Bars.cs");
+        check(bars.Contains("var slots = IsTitan ? null : BattleLine.Slots(") && bars.Contains("BattleLine.TitanView(CamKey, aspect, widths, _maxWidth)") && bars.Contains("Arena.ToUnity(BattleLine.TitanAlly(i, widths, _maxWidth))"),
+              "client: the Titan fight places its heroes with TitanAlly and its camera with TitanView, untouched by the line-up framing");
     }
 
     static void Dump(Laid L)
