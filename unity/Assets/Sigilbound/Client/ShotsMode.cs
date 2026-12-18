@@ -439,6 +439,7 @@ namespace Sigilbound.Client
             if (!NoPuzzleArg()) { yield return PuzzleTour(); ShotLog(Took("puzzle")); }
             yield return FormTour(); ShotLog(Took("forms"));
             yield return ClipCheckTour(); ShotLog(Took("clipcheck"));
+            yield return ClipLookPass(); ShotLog(Took("cliplook"));
             yield return MapsTour(); ShotLog(Took("maps"));
             yield return ShadeTour(); ShotLog(Took("shade"));
             yield return LodTour(); ShotLog(Took("lod"));
@@ -494,6 +495,48 @@ namespace Sigilbound.Client
             ShotLog($"DONE {_shotCount}");
             _watchStop = true;
             Application.Quit(0);
+        }
+
+        // The clip heroes in real battles (-sbClipHeroes only; nothing without it): the battle camera, landscape, paused
+        // twice mid-fight, by day (stage 3-2 at New York noon, the shade tour's day stage) and in the Sigil Forge (floor 1),
+        // named look-<case>-<n>. A colour or cloth fix is judged against the card in the light the player sees, not only
+        // in the close-up tours (L373: a cape matched to the card by numbers read teal against the warm scene).
+        IEnumerator ClipLookPass()
+        {
+            var ids = Environment.GetCommandLineArgs().Where(a => a.StartsWith("-sbClipHeroes=", StringComparison.Ordinal))
+                .SelectMany(a => a.Substring(14).Split(',')).Where(x => x.Length > 0 && x != "titan" && GameData.Hero(x) != null).Distinct().Take(4).ToList();
+            if (ids.Count == 0) yield break;
+            if (Battle.InProgress) Battle.End(ScreenId.Home);
+            var keep = G.S.team.ToList(); int cleared = G.S.cleared;
+            var added = ids.Select(x => { var hh = G.AddHero(x); hh.level = 30; hh.stars = 5; return hh; }).ToList();
+            G.S.team.Clear(); G.S.team.AddRange(added.Select(x => x.uid));
+            // the Sigil Forge must be open with runs left (a fresh save refuses it: build 47433832882 shot Home instead)
+            G.S.cleared = Math.Max(cleared, GameData.TotalStages - 1);
+            var modes = G.EnsureModes(); modes.floorsForge = Math.Max(modes.floorsForge, 1); G.S.daily.runsForge = 99;
+            SkySun.FixedUtc = new System.DateTime(2026, 11, 29, 17, 0, 0, System.DateTimeKind.Utc); SkySun.FixedLat = 40.7; SkySun.FixedLon = -74.0; SkySun.FixedName = "ny-1200";
+            _shotLineup = null; _shotNoUi = false; _lineupKey = "";
+            G.S.settings.auto = true; G.S.settings.speed = 1;
+            ShotLog($"SBLOOK heroes={string.Join(",", ids)}");
+            foreach (var where in new[] { "day", "forge" })
+            {
+                CloseModal(); Go(ScreenId.Home); yield return new WaitForSecondsRealtime(1f);
+                Battle.Begin(where == "forge" ? BattleSpec.ForDungeon(DungeonKey.Forge, 1) : BattleSpec.ForStage(2 * GameData.StagesPerChapter + 1));
+                if (!Battle.InProgress) { ShotLog($"SBLOOK {where} did not start a battle"); continue; }
+                for (int n = 0; n < 2; n++)
+                {
+                    yield return new WaitForSecondsRealtime(n == 0 ? 4f : 2.5f);
+                    float ts = Time.timeScale; Time.timeScale = 0f;
+                    yield return null; yield return null;
+                    ShotLog($"SBLOOK {where}-{n} mood={Arena.Light?.Mood} sun={(Arena.Sun != null ? Arena.Sun.intensity : 0):0.00} amb={RenderSettings.ambientLight.grayscale:0.000}");
+                    yield return Shot($"look-{where}-{n}");
+                    Time.timeScale = ts;
+                }
+                Battle.End(ScreenId.Home);
+                yield return new WaitForSecondsRealtime(0.5f);
+            }
+            SkySun.FixedUtc = null; SkySun.FixedLat = SkySun.FixedLon = null; SkySun.FixedName = null;
+            G.S.team.Clear(); G.S.team.AddRange(keep); G.S.cleared = cleared; _lineupKey = "";
+            foreach (var x in added) G.S.heroes.Remove(x);
         }
 
         // One battle at the Low tier at the end of the main tour (the tour itself is pinned to High): the look and the
