@@ -64,8 +64,8 @@ echo "built $W/final/$H.glb"
 # the chimney's bottom course was cut by his back in a wavy line visible at battle size): one whole-body re-texture from
 # his card - a new unwrap of the whole model, the stone painted from 3D rest position (Voronoi plates, so no seam can
 # show), glowing seams where the old glow map had them, the face keeping its old light and shade, chimney and poker
-# resampled - plus a rounded stone mound round the chimney base (foot on his back, a bead where the course hangs clear of
-# it; real build 50362412242: a flat-bottomed collar and rubble read as a plate and spikes). Supersedes passes 4 and 5.
+# resampled - plus a low rounded stone ring round the chimney base, rigid with it (real builds 50362412242 and 50373517045:
+# a flat-bottomed collar, rubble and a tall mound read as a plate, spikes and flaps). Supersedes passes 4 and 5.
 #   python ../blenderforge/obrecht_stone.py heroes_hd/SB_Hero_obrecht_HD.glb OUT
 #   rm heroes_hd/SB_Hero_obrecht_HD_{albedo,normal}.jpg heroes_hd/SB_Hero_obrecht_HD_{glow,mat}.png heroes_hd/SB_Hero_obrecht_HD_ao.jpg && cp OUT/* heroes_hd/
 #   node bake-maps.mjs obrecht --normal derive --force

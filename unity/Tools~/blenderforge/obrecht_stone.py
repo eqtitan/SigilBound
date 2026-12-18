@@ -11,9 +11,9 @@ with the old image-to-3D paint showing as jagged pale chips (real build 50241312
 - the glowing seams of the card (chest, arms, wherever the old glow map had them) are the cracks inside those zones;
   his eyes keep their old glow; his face keeps the light and shade of its old paint under the new stone colour;
 - the chimney and the poker keep their own pictures, resampled into the new atlas;
-- a rounded stone mound is added round the chimney's bottom course, its foot on his back all the way round and its rim
-  just over the line where his back cuts the course (that cut showed as a wavy line at battle size; on the rear side the
-  course hangs clear of his back, and the mound fills that gap).
+- a low rounded stone ring is added round the chimney's bottom course (at most 5 cm up the bricks), its foot on his back where
+  the back is close and its rim just over the line where his back cuts the course (that cut showed as a wavy line at
+  battle size; on the rear side the course hangs clear of his back).
 Writes the GLB, _albedo.png, _glow.png and _mat.png; then run bake-maps.mjs obrecht --normal derive --force (normal + AO
 for the new atlas) and ao_floor.py, as build_obrecht.sh says.
 """
@@ -35,6 +35,7 @@ WOBBLE = float(os.environ.get("STONE_WOBBLE", 0.025)) # crack wobble (m)
 PLATE = np.array([86.0, 79.0, 74.0]); CRACK = np.array([36.0, 32.0, 30.0]); SPREAD = 10.0
 GLOWC = np.array([225.0, 105.0, 35.0])   # glowing seams; the game adds the glow map x1.5 on top of the albedo, so a
 EYEC = np.array([190.0, 70.0, 15.0])     # bright orange in both maps came out white-yellow (run 50362412242): deeper here
+GLOWE = np.array([200.0, 70.0, 18.0])    # the seams' glow map: still pale-cored in run 50373517045, so redder than their albedo
 BLENDER = os.environ.get("BLENDER", r"C:/Program Files/Blender Foundation/Blender 4.2/blender.exe")
 _UNWRAP = """
 import bpy, sys, math
@@ -158,12 +159,11 @@ def box_tris(c):
 
 
 def collar(V, N, F, J, W, lab, chim, torso, fdom):
-    """Stone mound round the chimney's lowest course. Returns triangles (t,3,3), corner normals (t,3,3), J/W per corner.
+    """Low stone ring round the chimney's lowest course. Returns triangles (t,3,3), corner normals (t,3,3), J/W per corner.
 
-    Run 50362412242: a collar with a flat bottom (a fixed 5 cm under the course) hung in the air where the course stands
-    clear of his back and read as a plate with a ruler-straight lower edge and a saw-tooth top; the rubble read as spikes
-    in front views. So: no rubble, and a rounded mound from a rim just above the cut down to his back, its foot on the
-    nearest point of his back for every column round the course, with smooth normals.
+    Run 50362412242: a collar with a flat bottom hung in the air where the course stands clear of his back (a plate) and
+    the rubble read as spikes. Run 50373517045: a mound whose rim followed his shoulder 34 cm up the chimney stood free as
+    flaps when the shoulder moved. So: no rubble, one low ring of one rounded profile, smooth normals, rigid with the chimney.
     """
     cen = {l: V[np.unique(F[lab == l])].mean(0) for l in chim}
     low = min(chim, key=lambda l: cen[l][1]); high = max(chim, key=lambda l: cen[l][1] if (lab == l).sum() == 28 else -9)
@@ -210,33 +210,28 @@ def collar(V, N, F, J, W, lab, chim, torso, fdom):
     d0, d1, d3 = 0.004, 0.014, 0.030
     c0 = contact(d0)
     # the chimney leans back off his shoulders: on its front side his body comes far up the bricks, on its rear and outer
-    # sides the bottom course hangs 10-16 cm clear of his back (a ray down those columns meets his hips). The rim sits a
-    # band above the cut (or above the course bottom where there is no cut), and the mound runs from it down to his back.
+    # sides the bottom course hangs 10-16 cm clear of his back (a ray down those columns meets his hips).
     hang = ~(c0 > -0.05); c0 = np.where(hang, 0.0, c0)
     print(f"[stone] course bottom hangs clear of his back on {hang.mean() * 100:.0f}% of the ring; cut up to {c0.max() * 100:.0f} cm")
-    up = np.maximum.reduce([np.roll(c0, k) for k in range(-3, 4)])
-    top = smooth(up, 3.0) + BAND
-    rim = at(d1, top + 0.004)
+    # One low ring of the same rounded profile all the way round, rigid with the chimney. Its base follows the cut line but
+    # never more than 5 cm up the bricks: run 50373517045, a rim that followed his shoulder 36 cm up the chimney stood free
+    # as thin flaps when his shoulders dropped (Ult_Whirlwind), and a long web or a pointed bead read as a dark cord with a
+    # white tick. Where his back is within a few cm of the ring's foot, the foot snaps onto it.
+    bl = np.clip(smooth(np.maximum.reduce([np.roll(c0, k) for k in range(-3, 4)]), 3.0), -0.02, 0.05)
+    top = bl + BAND
+    rim = at(d1, top + 0.003)
     def onback(Pq, sink):
         k = stree.query(Pq)[1]; return SP[k] - SN[k] * sink
-    f0 = onback(at(d3, top - 0.03), 0.0)
-    f0 = np.stack([smooth(f0[:, c], 2.5) for c in range(3)], -1)                 # no crossing feet
-    foot = onback(f0, 0.012)                                                      # just under his surface
-    L = np.linalg.norm(rim - foot, axis=1)
-    # where his back is far (the course hangs clear), a long web down to it showed edge-on as a stray strip below the
-    # bricks: there the mound stops on the bricks as a small rounded bead round the course bottom instead
-    wb = np.clip((L - 0.065) / 0.025, 0, 1); wb = np.clip(smooth(np.maximum.reduce([np.roll(wb, k) for k in range(-2, 3)]), 2.0), 0, 1)
-    bead = at(d0 + 0.002, np.full(n, -0.004))
-    foot = foot * (1 - wb[:, None]) + bead * wb[:, None]
+    flo = at(d3, bl - 0.012)
+    fb = onback(flo, 0.012); dist = np.linalg.norm(fb - flo, axis=1)
+    ws = np.clip(smooth(np.clip((0.045 - dist) / 0.025, 0, 1), 2.0), 0, 1)
+    foot = flo * (1 - ws[:, None]) + fb * ws[:, None]
     L = np.linalg.norm(rim - foot, axis=1)
     out3 = D[:, :1] * e1 + D[:, 1:] * e2
     def mid(t, bulge):
         return rim + (foot - rim) * t + (out3 * 0.8 + ax[None] * 0.3) * (L * bulge)[:, None]
-    # the closing row sinks 5 cm only where his back cuts the course; elsewhere it sits on the course bottom edge (5 cm
-    # under it, it hung in the air below the bricks as a strip)
-    rows = [at(d0, np.where(c0 > 0.02, c0 - SINK, np.minimum(c0, 0.0))), at(d0, top), rim, mid(0.33, 0.16), mid(0.67, 0.12), foot]
-    print(f"[stone] mound from rim to foot {L.min() * 100:.1f}-{L.max() * 100:.1f} cm; a bead on the bricks on {(wb > 0.5).mean() * 100:.0f}% of the ring")
-    if os.environ.get("STONE_DBG"): print("[stone] L", np.round(L * 100).astype(int).tolist()); print("[stone] top", np.round(top * 100).astype(int).tolist())
+    rows = [at(d0, bl - 0.04), at(d0, top), rim, mid(0.33, 0.16), mid(0.67, 0.12), foot]
+    print(f"[stone] ring {L.min() * 100:.1f}-{L.max() * 100:.1f} cm from rim to foot; foot on his back on {(ws > 0.5).mean() * 100:.0f}% of the ring")
     R = len(rows); PV = np.concatenate(rows); vid = []
     for r in range(R):
         r1 = (r + 1) % R                                                              # the last pair closes the bottom inside him
@@ -321,8 +316,6 @@ def main(src, out_dir):
     col = col * (1 - wf[:, None]) + (PLATE[None] * np.clip(hl * 0.9, 0.35, 1.25)[:, None] + lum[:, None] * 0.4) * wf[:, None]
     crack = np.maximum(c_main, c_fine) * (1 - wf)
     col = col * (1 - crack[:, None]) + CRACK[None] * crack[:, None]
-    if iscol.any():                                                     # the collar: the same stone, a shade darker and cooler
-        cm = iscol[f_]; col[cm] = col[cm] * np.array([0.94, 0.94, 0.96])
     # glowing seams: main cracks in the zones the old glow map lit (chest, arms), kept away from the face
     g_face = oglo.mean(1)
     gf = np.zeros(len(F)); np.add.at(gf, f_, g_face); gcount = np.bincount(f_, minlength=len(F)); gf = gf / np.maximum(gcount, 1)
@@ -333,10 +326,10 @@ def main(src, out_dir):
         zone = np.zeros(len(P))
     glowk = np.clip(1 - e / (wmain * 2.0), 0, 1) ** 0.6 * zone
     col = col * (1 - glowk[:, None]) + GLOWC[None] * glowk[:, None]
-    gcol = GLOWC[None] * glowk[:, None]
+    gcol = GLOWE[None] * glowk[:, None]
     eyes = head[f_] & ~keep[f_]
     eg = oglo[eyes].max(1, keepdims=True) * (EYEC[None] / 255.0)         # his card's orange-red, at the old eye brightness
-    gcol[eyes] = np.maximum(gcol[eyes], eg); col[eyes] = np.where(oglo[eyes].mean(1, keepdims=True) > 30, oalb[eyes] * 0.3 + np.array([150.0, 55.0, 20.0])[None] * 0.7, col[eyes])
+    gcol[eyes] = np.maximum(gcol[eyes], eg); col[eyes] = np.where(oglo[eyes].mean(1, keepdims=True) > 30, oalb[eyes] * 0.1 + np.array([150.0, 55.0, 20.0])[None] * 0.9, col[eyes])
     # chimney and poker: their own pictures
     k_ = ~stone_f; col[k_] = oalb[k_]; gcol[k_] = oglo[k_]
     mcol = omat.copy(); mcol[stone_f] = (0, 90, 0)
