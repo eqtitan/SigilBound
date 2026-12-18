@@ -184,7 +184,7 @@ merrit area=312 loose=0 still=50 sunk=14 float=0 holes=4392
 mira area=30 loose=19 still=289 sunk=19 float=88 holes=13948
 morag area=96 loose=0 still=0 sunk=15 float=143 holes=3153
 morvoren area=2845 loose=229 still=0 sunk=68 float=332 holes=1800
-morwenna area=13 loose=0 still=0 sunk=22 float=0 holes=0
+morwenna area=0 loose=0 still=0 sunk=21 float=0 holes=0
 mungo area=900 loose=0 still=56 sunk=23 float=102 holes=2793
 nell area=170 loose=0 still=0 sunk=93 float=279 holes=2104
 nerys area=96 loose=0 still=0 sunk=15 float=0 holes=3159
