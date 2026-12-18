@@ -3793,3 +3793,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: before darkening art in code, measure the art: the tint may not be needed. Don't lay a rectangle over an ornate frame. UxRulesTests wants DrawFrame free of tints and washes.
 - Related: L172, L178
 - Evidence: PR #193; unity/Tests~/UxRulesTests.cs
+
+## L372 - A code-only diagnosis picked the wrong piece: the "black obelisks" were glass spires, not the far landmark
+- Status: solved
+- Systems: scenes, art-pipeline
+- Symptom: Glass Wastes stops 1-5 showed black obelisks top right; stop 6's spires were pale. I blamed the far-landmark silhouette rule (a real rule that darkens far landmarks), built a per-biome haze (#194 16ea857f) and its scenes proof showed the obelisks unchanged.
+- Cause: the obelisks were the glass_spire set pieces. SceneryKit.Place gives a mesh's first part the colour ramp and only its second the glow material, so the spire bodies took the ramp's shadow end; GlowFor's "pale cyan glass body" never reached them. I matched a plausible code path to the symptom without confirming which object the pixels belonged to.
+- Fix: GlassBody gives glow "glass" pieces the glass material on every part (PlaceItem and Stop). The far-landmark change is reverted, leaving the owner's silhouette rule as it was.
+- Prevention: before changing a look, identify the object in the shot, by its position against the stop's piece list or a debug name or tint pass, then change it. A cheap check: the change must move pixels where the symptom is. Any piece passed both ramp and glow materials gets the glow on its second part only.
+- Related: L172
+- Evidence: #194 proof 47568790813 (scene-06-1, scene-06-2 unchanged); glass-194-first-attempt-unchanged.jpg in the notes; Client/SceneryKit.cs Place
