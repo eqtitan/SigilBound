@@ -946,7 +946,7 @@ finish()
 # ==================================================================== ILSABET (Legendary, comet flail, Flame)
 # Heavy and fierce: big wind-ups, the flail's ball leads every swing (flail() aims the chain), slams that shake the ground.
 # The carry (Flail rule in WEAPONS_INVENTORY.md: grip at the pommel end, handle out from her body, chain slack, no spin).
-# WHERE it is held is set by the game's cameras, not by one view (L378): the battle camera (az 35, el 33), the battle
+# WHERE it is held is set by the game's cameras, not by one view (L395): the battle camera (az 35, el 33), the battle
 # gallery (90/33), the clip tour (55/33 and -125/33) and the hero page (20/8) all look at her, and a ball within half a
 # metre of her lines up with her body from one of them wherever it hangs - except behind and to her right (120-165
 # degrees round from her front, 0.5 m or more out). Forward it was drawn over her legs (gallery, tour front); out at her

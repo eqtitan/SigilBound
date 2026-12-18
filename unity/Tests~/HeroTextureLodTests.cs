@@ -239,7 +239,7 @@ static class HeroTextureLodTests
         // 48860429318). A per-hero row (HeroModels.DarkLiftOf -> _DarkLift) keeps their dark paint as it was before the upgrade.
         check(sh.Contains("_DarkLift (") && sh.Contains("float _DarkLift;") && sh.Contains("float noHue = kNoHue * _DarkLift *") && sh.Contains("float black = _DarkLift *") && sh.Contains("darkness * _DarkLift * saturate(dot(n, frontDir)")
               && hm.Contains("[\"morwenna\"] = 0f") && hm.Contains("MidLiftOf = new Dictionary<string, float> { [\"ilsabet\"] = 0f }") && hm.Contains("mat.SetFloat(\"_MidLift\", midLift);") && sh.Contains("float _MidLift;") && sh.Contains("* 0.25 * _MidLift;") && sh.Contains("_MidLift (\"") && hm.Contains("[\"ilsabet\"] = 0f") && hm.Contains("mat.SetFloat(\"_DarkLift\", darkLift);"),
-            "hero shading: heroes listed in DarkLiftOf (Morwenna, Ilsabet) keep their dark paint as before the upgrade (no lift, steel look or plate light); MidLiftOf (Ilsabet) also skips the battle midtone lift (L324, L377)");
+            "hero shading: heroes listed in DarkLiftOf (Morwenna, Ilsabet) keep their dark paint as before the upgrade (no lift, steel look or plate light); MidLiftOf (Ilsabet) also skips the battle midtone lift (L324, L394)");
         // L324: the baked AO of kit heroes is unreliable on small parts (Aurelia's pauldrons black in the open), so the highlights and
         // edge terms ignore it as before the upgrade; and dark cloth that ETC1S turns into coloured blocks ships as UASTC (Vex).
         var prep = File.ReadAllText(Path.Combine(root, "Tools~", "models", "prepare-models.mjs"));

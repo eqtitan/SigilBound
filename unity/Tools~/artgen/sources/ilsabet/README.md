@@ -6,10 +6,10 @@ Card: `portrait_ilsabet.jpg`. The card wins over the older text in NEW_HEROES.md
 - Limit: $0.38 in all, then stop and ask. Order: card check by a fresh reviewer, raw-mesh armpit check, body-only pose gate.
 
 ## Flail (from action-sets, 2026-12-11)
-- All seven Sig_Ilsabet_ clips: right hand, chain on the little-finger side (along -blade), aimed by the clip; the chain and ball now hang on 4 spring bones (L371).
+- All seven Sig_Ilsabet_ clips: right hand, chain on the little-finger side (along -blade), aimed by the clip; the chain and ball now hang on 4 spring bones (L389).
 - Wrist joint to the far side of the ball: 0.68 m, never over 0.75 m. Lowest clearance is CometLash, 8 cm at the slam (Starfall 12, MeteorRing 14, others 29-30).
 - Short free end on the handle: her left hand comes close in the CometLash and Starfall slams.
-- WIP, parked until after 2026-12-18 (lead): the re-seat below is in her model, but her 7 Sig_ clips still swing the ball into her body; the plan and the measured frames are in L377. The What's New line for the grip waits for that pass.
+- WIP, parked until after 2026-12-18 (lead): the re-seat below is in her model, but her 7 Sig_ clips still swing the ball into her body; the plan and the measured frames are in L394. The What's New line for the grip waits for that pass.
 - Grip as on her card (2026-12-14, owner on art 3: "held upside down", then on the first fix: "The bat is used to swing the
   chained ball"): `py blenderforge/flail_grip.py IN OUT --turn --angle 145 --lift 30` turns the flail and its chain bones about the
   vertical through the fist, so the fist holds the pommel end, the handle stands out of the thumb side angled forward, and
@@ -19,7 +19,7 @@ Card: `portrait_ilsabet.jpg`. The card wins over the older text in NEW_HEROES.md
   (SpringRigs ilsabet:chain Mask 719; the chain default was hips, thighs and floor only, so the ball went through her face).
   Chain 0.29 m, handle 0.30 m: not longer than the handle (owner's flail guide).
   The first try (`--shift 0.14`, fist on the chain end) was rejected.
-  Her plate keeps its approved black under the hero lighting upgrade: HeroModels.DarkLiftOf["ilsabet"] = 0 and MidLiftOf["ilsabet"] = 0 (no battle midtone lift; that lift was most of the grey) (L377).
+  Her plate keeps its approved black under the hero lighting upgrade: HeroModels.DarkLiftOf["ilsabet"] = 0 and MidLiftOf["ilsabet"] = 0 (no battle midtone lift; that lift was most of the grey) (L394).
 - Re-measure on the new rig, and check the shared clips too (walk, run, hits, Death01, Defeat_Slump): the flail was never measured there.
 
 ## Paid calls (limit $0.38)
@@ -43,6 +43,6 @@ Card check by a fresh reviewer: PASS WITH NOTES. Still to add in code: raised ri
 ## Review (fresh reviewer, 2026-12-11)
 PASS WITH NOTES, no blockers. Fixed after it, in code (detail_ilsabet.py, parts_ilsabet.py, --skirt-ragged): hood-like hair, fingerless gauntlets, flat grey steel, small dark eyes, brown plank rims, straight hem, belt blotch, plain feet. Left: the chain arches over the upright handle in the defeat slump, and in death the ball rests against her upper arm (Chain kind has no arm colliders); chain shorter than the card (the clips allow 0.75 m from the wrist). Picture: ilsabet_ready.jpg.
 
-Real build 48817855661 (fresh reviewer, all 192 frames): FAIL, two blockers with one cause: the Flame rim light turned the lower back, forearm and lifted cloth flesh pink. Fixed with her own rim row (HeroModels.RimOf, L373) and stronger hair strands; needs a new build to confirm.
+Real build 48817855661 (fresh reviewer, all 192 frames): FAIL, two blockers with one cause: the Flame rim light turned the lower back, forearm and lifted cloth flesh pink. Fixed with her own rim row (HeroModels.RimOf, L391) and stronger hair strands; needs a new build to confirm.
 
-Real build 48842616834 (fresh reviewer, all 192 frames): FAIL. Armour fixed (L373). Lifted hip cloth still flat salmon: two crossing spring chains fold the strip between them inside out and the two-sided shader lit it as facing away; the shader now keeps such a face's normal (L374), offline proof only. Defeat_Slump's floating ball is the tour's pose jump: played at normal speed it rests 5 cm above the floor at 85% and 100% of the clip. Notes for her card, not fixed: helmet-like bob (card hair is looser and side-swept), hose-like rear leg in the deep lunges, thin rim outline in Death01.
+Real build 48842616834 (fresh reviewer, all 192 frames): FAIL. Armour fixed (L391). Lifted hip cloth still flat salmon: two crossing spring chains fold the strip between them inside out and the two-sided shader lit it as facing away; the shader now keeps such a face's normal (L392), offline proof only. Defeat_Slump's floating ball is the tour's pose jump: played at normal speed it rests 5 cm above the floor at 85% and 100% of the clip. Notes for her card, not fixed: helmet-like bob (card hair is looser and side-swept), hose-like rear leg in the deep lunges, thin rim outline in Death01.

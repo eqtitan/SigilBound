@@ -44,10 +44,9 @@ hitting the turn cap, median turns moving > 15% from the last report, any role >
 
 ## 3. Headless screenshot tours (BLOCKING for crashes and missing models)
 Use `tools/unity-shots.sh OUT W H` (needs curl, unzip, xvfb-run; it runs the Linux preview with `-sbShots`).
-Run three sizes, each into its own folder:
+Run two sizes, each into its own folder (the game is landscape only on phones and tablets):
 - `1280 720` - desktop baseline, comparable with previous reports
 - `2400 1080` - a 20:9 phone in landscape (safe-area and tap-size layouts)
-- `1080 2400` - the same phone in portrait
 For each run:
 - `shots.log` must contain the `DONE` line. A missing line or a timeout means the tour crashed: NO-GO.
 - `player.log`: list every `Exception` from Sigilbound code with its first stack line. Any

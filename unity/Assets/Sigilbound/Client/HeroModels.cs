@@ -933,7 +933,7 @@ namespace Sigilbound.Client
 
         // Heroes whose element rim is narrower and softer than the shader's own (from 0.5, strength 0.7). The rim is added on top
         // of the paint, so on near-black armour the Flame colour turned every sloping surface flesh pink: Ilsabet's lower back
-        // read as bare skin from the battle camera and her lifted hip cloth as pink card (build 48817855661, L373).
+        // read as bare skin from the battle camera and her lifted hip cloth as pink card (build 48817855661, L391).
         static readonly Dictionary<string, (float from, float strength)> RimOf = new Dictionary<string, (float, float)> { ["ilsabet"] = (0.72f, 0.3f) };
 
         // Heroes whose metal map marks their real gold (Resources/GoldMapped.txt, one hero id per line, '#' comments): the shader's
@@ -968,7 +968,7 @@ namespace Sigilbound.Client
 
         // Heroes that take less of the battle midtone lift (shader _MidLift x _SigilLift, BattleLight.Lifted: near-black paint raised
         // toward grey so dark heroes read in battle). Ilsabet's blackened plate went slate grey with a violet cast under it (art 3
-        // build 49209217255); her DarkLiftOf row alone did not help (build 49301580071), the lift is applied before the shading. L377.
+        // build 49209217255); her DarkLiftOf row alone did not help (build 49301580071), the lift is applied before the shading. L394.
         internal static readonly Dictionary<string, float> MidLiftOf = new Dictionary<string, float> { ["ilsabet"] = 0f };
 
         static Material HdMaterial(string id, Texture2D alb, Texture2D nrm, Texture2D maskTex, Element el, bool hollow, bool titan = false, Texture2D aoTex = null)
@@ -1491,6 +1491,8 @@ namespace Sigilbound.Client
                 // over the shared clips of the same name on the legs only.
                 if (DigitigradeLegs.Needed(holder)) root.AddComponent<DigitigradeLegs>().Init(holder, anim, bk.Gltf.GetAnimationClips());
             }
+            // Forearm twist helpers (Tools~/models/forearm_twist.mjs, L376): the clip's forearm roll spread from elbow to wrist.
+            if (ForearmTwist.Needed(holder)) root.AddComponent<ForearmTwist>().Init(holder);
             // Physics standard (Core/Rig/RigPhysics.cs, docs/sigilbound/art/PHYSICS.md): every hero gets the body collider
             // set - a library rig got its BodyPhysics above; a legacy hero gets one from the default biped profile here (no
             // chains of its own). Spring chains in the GLB (sb_* nodes: capes, skirts, tails, hair) collide with it.
