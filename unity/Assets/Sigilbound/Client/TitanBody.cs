@@ -116,11 +116,19 @@ namespace Sigilbound.Client
             float mul = (1 + ((float)spec.FlareGain - 1) * _charge + 0.6f * _pulse + 0.14f * breath * (1 - _charge)) * _dim;
             var glow = _seam * gain * mul; glow.a = 1;
             var ridge = _seam * (float)spec.RidgeGlow * Mathf.Clamp01(_charge + 0.7f * _pulse) * _dim; ridge.a = 1;
+            // The chest core for the seam ramp's radial falloff (round 5): its position and reach (a share of the body's height).
+            var corePos = Vector4.zero;
+            if (Chest != null)
+            {
+                float hgt = 0; foreach (var r in _renderers) if (r != null && r.enabled) hgt = Mathf.Max(hgt, r.bounds.size.y);
+                if (hgt > 0) { var cp = Chest.position; corePos = new Vector4(cp.x, cp.y, cp.z, hgt * (float)Sigilbound.Core.BattleFx.CoreReach); }
+            }
             foreach (var r in _renderers)
             {
                 if (r == null) continue;
                 r.GetPropertyBlock(_mpb);
                 _mpb.SetColor("_GlowColor", glow); _mpb.SetColor("_RidgeColor", ridge);
+                _mpb.SetVector("_CorePos", corePos);
                 r.SetPropertyBlock(_mpb);
             }
             // The open chest core: one soft glow sprite on it (Medium and up), brighter in a wind-up.

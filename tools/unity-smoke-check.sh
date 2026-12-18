@@ -54,6 +54,10 @@ if [ "${2:-}" = layout ]; then
     bad "battle layout rules broken in a real build (BattleLineTests checks the same rules offline):"
     grep '^SBLAYOUT .* inProgress=True .*BROKEN' "$SHOTS" | sed 's/^/    /'
   fi
+  # Effects round 5: a staged ground circle the floor can't be seen through (SBFX floor ... SOLID: ShotsMode FloorStats).
+  if grep -q '^SBFX floor .* SOLID' "$SHOTS" 2>/dev/null; then
+    bad "a staged ground effect hides the floor (a solid disc; Core BattleFx.FloorSolid):"; grep '^SBFX floor ' "$SHOTS" | sed 's/^/    /'
+  fi
   if grep -E -q '(NullReferenceException|MissingReferenceException|IndexOutOfRangeException).*' "$PLAYER" 2>/dev/null && grep -E -A3 '(NullReferenceException|MissingReferenceException|IndexOutOfRangeException)' "$PLAYER" | grep -q 'Sigilbound'; then
     bad "an exception in Sigilbound code during the battle layout tour:"; grep -E -A3 '(NullReferenceException|MissingReferenceException|IndexOutOfRangeException)' "$PLAYER" | head -n 12 | sed 's/^/    /'
   fi

@@ -112,6 +112,22 @@ static class BattleScenesFxTests
             if (!(rim.Max() < 0.6 * centre.Max() && rim.Max() < 1 && Sat(Shown(centre)) <= Sat(Shown(rim)) && crack.Zip(crackOld, (a, b) => Math.Abs(a - b)).Max() < 1e-9)) falls = false;
         }
         check(falls && BattleFx.SeamCoreBias > BattleFx.SeamBlurBias, "E4 Titan chest: a wide glow area falls off from a paler middle to a dimmer, unclipped edge; thin cracks unchanged");
+        // Round 5: the chest's centre value comes from the distance to the core, so whatever the blob's size there is no plateau:
+        // brightness falls at every step out from the core, the middle paler, back to the blurred mask past twice the reach.
+        bool radial = true;
+        foreach (var (el, hex) in SeamHexes)
+        {
+            var c = Hex(hex).Select(x => Math.Pow(x, 2.2) * 1.35 * 2.2 * 1.6).ToArray();
+            double prev = double.MaxValue; double[] mid = null, edge = null;
+            foreach (var dist in new[] { 0.0, 0.25, 0.5, 0.75, 0.95 })
+            {
+                var o = BattleFx.TitanSeam(c[0], c[1], c[2], 1, 1, BattleFx.CoreCentre(1, dist));
+                if (!(o.Max() < prev * 0.97)) radial = false;
+                prev = o.Max(); if (dist == 0) mid = o; edge = o;
+            }
+            if (!(Sat(Shown(mid)) < Sat(Shown(edge))) || Math.Abs(BattleFx.CoreCentre(0.7, 2.5) - 0.7) > 1e-9 || BattleFx.CoreCentre(0.7, -1) != 0.7) radial = false;
+        }
+        check(radial && BattleFx.CoreReach > 0.05, "E4 Titan chest: a radial falloff from a paler hot middle to dim orange at its reach, no flat plateau (any blob size)");
         check(oldWhite, "E4 Titan seams: the control - the old colour x gain add washes the flaring Shadow crack out to lavender-white (the bug this ramp fixes)");
         check(BattleFx.CoreHalo <= 0.6 && BattleFx.CoreHot < 0.3, "E4 chest core: the halo stays well under 1 (it adds onto the glowing chest), a small hot centre");
         check(BattleFx.BoltForks >= 2 && BattleFx.BoltWidthTop > 0.5, $"E4 storm bolt: {BattleFx.BoltForks} forks, a {BattleFx.BoltWidthTop} m glowing width at the top (was 0.5 m of grey)");
@@ -155,6 +171,21 @@ static class BattleScenesFxTests
         var wall = new NumBox(800, 400, 1600, 2000);
         var fall = NumberLayout.PlaceBattle(800, 400, 100, 30, null, 1600, 720, 86, 30, 0, bars, new List<NumBox> { wall }, out _, out _, out bool s2);
         check(s2 && fall.X == old.X && fall.Y == old.Y, "E6 numbers: with no clear spot off the bodies a number is still shown (bars-only placement)");
+        // Round 5: a busy moment, four crits with WEAK on four heroes side by side at once: every line finds a slot off every
+        // body (above the bars, stacked), none falls back onto a body.
+        var heroes = new[] { 560.0, 720, 880, 1040 };
+        var hb = heroes.Select(x => new NumBox(x, 400, 90, 160)).ToList(); var hbar = heroes.Select(x => new NumBox(x, 500, 120, 16)).ToList();
+        var placed = new List<NumBox>(); var bad = new List<string>();
+        NumberLayout.PlacingUnitPx = 180;
+        foreach (var x in heroes)
+        {
+            var nb = NumberLayout.PlaceBattle(x, 420, 300, 40, placed, 1600, 900, 86, 30, 0, hbar, hb, out double nr, out double ns, out bool nshow);
+            var sw = NumberLayout.Swept(nb, nr);
+            if (!nshow || hb.Any(o => sw.Overlaps(o)) || NumberLayout.LastSlot == "on-body") bad.Add($"{x}: {NumberLayout.LastSlot} ({nb.X:0},{nb.Y:0})");
+            placed.Add(nb);
+        }
+        NumberLayout.PlacingUnitPx = 0;
+        check(bad.Count == 0, "E6 numbers: four CRIT ... WEAK lines at once on four heroes in a row all keep off every body (above the bars, stacked)" + (bad.Count > 0 ? " - not: " + string.Join("; ", bad) : ""));
         // Round 4: a hero's bar over its body, the number's anchor on the chest, room above: the line (number and tag) goes just
         // above the bar in the same column, not beside the body.
         var bar = new NumBox(800, 520, 120, 16); var torso = new NumBox(800, 440, 90, 150);
@@ -178,6 +209,10 @@ static class BattleScenesFxTests
         check(!fx.Contains("GroundFx(_dot") && fx.Contains("_grounded.TryGetValue(tex, out var flat)") && fx.Contains("FxTextures.GroundSet")
               && Regex.Matches(fx, @"GroundFx\(_(\w+),").Cast<Match>().Select(m => m.Groups[1].Value).All(t => GroundNames.Contains(t)),
             "E2 ground decals: every texture GroundFx lays down has a grounded copy, used whenever it lies on the ground; no dot plates");
+        var smoke = File.Exists(Path.Combine(root, "..", "tools", "unity-smoke-check.sh")) ? File.ReadAllText(Path.Combine(root, "..", "tools", "unity-smoke-check.sh")) : "";
+        check(BattleFx.GroundPeak <= 0.5 && fx.Contains("BattleFx.GroundPeak") && fx.Contains("_buffGround") && BattleFx.FloorSolid(0.2, 0) && BattleFx.FloorSolid(0.8, 0.5) && !BattleFx.FloorSolid(0.8, 0.05)
+              && C("ShotsMode.cs").Contains("SBFX floor fx-area-") && smoke.Contains("'^SBFX floor .* SOLID'"),
+            "E2 ground decals in the real build: each adds at most GroundPeak to the floor; one buff ring per unit per instant; the layout tour fails a staged circle the floor can't be seen through (SBFX floor ... SOLID)");
         check(BattleFx.DomeOpacity <= 0.5 && BattleFx.DomeCore <= 0.05 && fx.Contains("BattleFx.DomeOpacity") && !fx.Contains("Debris(pos, N(5), 2.4f"),
             "Shield dome and crit flash: a low fresnel rim, no dot over the hero, no dark rock chunks in the flash");
         check(BattleFx.BoltForks >= 3 && fx.Contains("BattleFx.FlashNear") && arena.Contains("RockMat()") && BattleFx.RockLift > 1 && BattleFx.RockGlow > 0,
@@ -189,10 +224,10 @@ static class BattleScenesFxTests
         check(!fx.Contains("Hdr(seam, Mathf.Clamp(strength, 0, 2.5f))") && fx.Contains("BattleFx.CoreHalo"), "E4 chest core: no seam x 2.5 white blob");
         check(arena.Contains("\"_TintColor\"") && arena.Contains("BattleFx.BoltForks") && arena.Contains("SkyFlash("), "E4 storm bolt: its tint is set, it forks, it flashes where it lands");
         check(shader.Contains("float3 TitanSeam(") && shader.Contains($"kSeamCap = {BattleFx.SeamCap}") && shader.Contains($"kSeamKnee = {BattleFx.SeamKnee}")
-              && shader.Contains($"kSeamEmber = {BattleFx.SeamEmber}") && shader.Contains($"kSeamWhite = {BattleFx.SeamWhite}") && shader.Contains("GlowOf(mask.b, i.uv)") && shader.Contains("SAMPLE_TEXTURE2D_BIAS(_MaskMap")
+              && shader.Contains($"kSeamEmber = {BattleFx.SeamEmber}") && shader.Contains($"kSeamWhite = {BattleFx.SeamWhite}") && shader.Contains("GlowOf(mask.b, i.uv, i.positionWS)") && shader.Contains("SAMPLE_TEXTURE2D_BIAS(_MaskMap")
               && models.Contains("SetFloat(\"_GlowRamp\", 1f)"),
             "E4 Titan seams: the shader's ramp has BattleFx's numbers and the Titan's material turns it on");
-        check(shader.Contains($"kSeamCoreBias = {BattleFx.SeamCoreBias}, kSeamFall = {BattleFx.SeamFall}") && shader.Contains("TitanSeam(_GlowColor.rgb, m, mb, min(mb, mc))"),
+        check(shader.Contains($"kSeamCoreBias = {BattleFx.SeamCoreBias}, kSeamFall = {BattleFx.SeamFall}") && shader.Contains("TitanSeam(_GlowColor.rgb, m, mb, min(mb, CoreCentre(mc, posWS)))"),
             "E4 Titan chest: the shader's falloff has BattleFx's numbers");
         check(shader.Contains($"kHollowLitKnee = {BattleFx.HollowLitKnee}, kHollowLitBend = {BattleFx.HollowLitBend}") && Regex.Matches(shader, @"if \(_Hollow > 0\.5\) col = HollowLit\(col\);").Count == 2,
             "E1 Hollow lit: both lighting paths bend the lit Hollow body with BattleFx's numbers");

@@ -153,13 +153,20 @@ namespace Sigilbound.Client
             return "no titan";
         }
         // A foe caster's ultimate on the team (E2): the area flood and its shockwave, centred as the real one (x 0.3).
+        public Vector3 LastAreaAt { get; private set; }
+        public void StageAreaCentre(out Vector3 at)
+        {
+            Vector3 sum = Vector3.zero; int n = 0;
+            foreach (var kv in _views) if (kv.Key.Ally && kv.Key.Alive && kv.Value != null) { sum += kv.Value.transform.position; n++; }
+            at = n > 0 ? sum / n : Vector3.zero; at.x *= 0.3f;
+        }   // the staged area's centre (the shots tour samples the floor there)
         public bool StageArea(Element el)
         {
             var fx = SkillFx.I; if (fx == null) return false;
             Vector3 sum = Vector3.zero; int n = 0;
             foreach (var kv in _views) if (kv.Key.Ally && kv.Key.Alive && kv.Value != null) { sum += kv.Value.transform.position; n++; }
             if (n == 0) return false;
-            var c = sum / n; c.x *= 0.3f;
+            var c = sum / n; c.x *= 0.3f; LastAreaAt = c;
             fx.Aoe(c, 1.9f, el); fx.Shockwave(c, el, 2.6f, el != Element.Shadow);
             return true;
         }

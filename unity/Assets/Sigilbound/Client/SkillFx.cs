@@ -42,6 +42,7 @@ namespace Sigilbound.Client
         static readonly Color DUST = new Color(0.46f, 0.4f, 0.33f, 1), STONE = new Color(0.62f, 0.56f, 0.5f, 1), INK = new Color(0.07f, 0.02f, 0.12f, 1);
         public static Pal Of(Element e) => Palettes[e.ToString().ToLowerInvariant()];
 
+        readonly List<(Vector3 p, float t)> _buffGround = new List<(Vector3 p, float t)>();
         readonly Dictionary<Texture2D, Texture2D> _grounded = new Dictionary<Texture2D, Texture2D>();
         Camera _cam; Material _add, _alpha, _pillar; bool _pillarShader; Mesh _tube;
         ParticleSystem _over, _under, _fall, _flame, _smoke, _streaks, _debris, _leaves;
@@ -330,7 +331,8 @@ namespace Sigilbound.Client
             if (delay > 0) yield return new WaitForSeconds(delay);
             var d = alpha ? Take(_adecals, PrimitiveType.Quad, "DecalA", _alpha) : Take(_decals, PrimitiveType.Quad, "Decal", _add);
             float rot = upright ? 0 : Random.Range(0, 360f);
-            if (!billboard && !alpha && _grounded.TryGetValue(tex, out var flat)) tex = flat;   // on the ground: rim and rings, no plate
+            bool onGround = !billboard && !alpha;
+            if (onGround && _grounded.TryGetValue(tex, out var flat)) tex = flat;   // on the ground: rim and rings, no plate
             d.B.SetTexture("_MainTex", tex);
             for (float t = 0; t < life; t += Time.deltaTime)
             {
@@ -340,6 +342,9 @@ namespace Sigilbound.Client
                 d.T.rotation = billboard ? _cam.transform.rotation * Quaternion.Euler(0, 0, rot + rv * t * Mathf.Rad2Deg) : Quaternion.Euler(90, rot + rv * t * Mathf.Rad2Deg, 0);
                 d.T.localScale = new Vector3(s, s, 1);
                 Color col; if (alpha) { col = c; col.a = c.a * a; } else col = Hdr(c, k * a);
+                // Round 5: the palettes are HDR (gold's main is 3.4 / 2.2 / 0.5), so even a see-through texture added a channel past
+                // 1 and burned a cream or magenta disc where the floor should show. A ground decal adds at most GroundPeak.
+                if (onGround) { float pk = 2f * Mathf.Max(col.r, Mathf.Max(col.g, col.b)), cap = (float)BattleFx.GroundPeak * a; if (pk > cap && pk > 0) { col *= cap / pk; col.a = 1; } }
                 d.B.SetVector("_TintColor", col); d.B.SetVector("_Color", col);
                 d.R.SetPropertyBlock(d.B);
                 yield return null;
@@ -769,7 +774,16 @@ namespace Sigilbound.Client
         public void Buff(Vector3 pos, bool good)
         {
             var P = good ? GOLD : CURSE;
-            GroundFx(_pool, pos, 0.7f, 1.8f, P.Main, (float)BattleFx.PoolGain * 0.8f, 0.9f);   // review E2: was a solid plate
+            // Round 5 (Ascend: three buffs in one instant stacked three gold pools into a cream disc under every unit): one thin
+            // ring and a faint pool per unit per instant.
+            bool fresh = true;
+            foreach (var (bp, bt) in _buffGround) if (Time.time - bt < 0.3f && (bp - pos).sqrMagnitude < 0.04f) { fresh = false; break; }
+            if (fresh)
+            {
+                _buffGround.RemoveAll(x => Time.time - x.t >= 0.3f); _buffGround.Add((pos, Time.time));
+                GroundFx(_ring, pos, 0.6f, 1.6f, P.Main, 0.5f, 0.8f);
+                GroundFx(_pool, pos, 0.7f, 1.8f, P.Main, (float)BattleFx.PoolGain * 0.4f, 0.9f);
+            }
             if (good) Wisp(pos, P, 0.45f);
             for (int i = 0; i < N(good ? 18 : 22); i++)
             {

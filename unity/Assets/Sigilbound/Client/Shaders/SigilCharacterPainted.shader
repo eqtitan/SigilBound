@@ -43,6 +43,7 @@ Shader "Sigilbound/CharacterPainted"
         _Hollow ("Hollow tint", Range(0, 1)) = 0
         // 1 on the Titan: the glow mask runs through the seam ramp (ember edge, element colour, white only in a flare core)
         _GlowRamp ("Seam glow ramp (Titan)", Range(0, 1)) = 0
+        _CorePos ("Chest core (world xyz, w reach; 0 none)", Vector) = (0, 0, 0, 0)
         // 1 = guess gold from saturated yellow albedo (heroes whose metal map does not mark their gold); 0 for heroes listed
         // in Resources/GoldMapped.txt, whose metal map is the truth (Client/HeroModels.GoldMapped).
         _GoldGuess ("Gold guess from albedo", Range(0, 1)) = 1
@@ -81,6 +82,7 @@ Shader "Sigilbound/CharacterPainted"
             float _Cull;
             float _Hollow;
             float _GlowRamp;
+            float4 _CorePos;
             float _GoldGuess;
             float _DarkLift;
         CBUFFER_END
@@ -211,13 +213,24 @@ Shader "Sigilbound/CharacterPainted"
             }
             // mb: the glow mask a few mips down (blurred), high only in the middle of a wide glow area: the hot centre reads it,
             // so a nearly binary mask (the Titan's) still gets a colour body and only a small paler middle.
-            float3 GlowOf(float m, float2 uv)
+            // Round 5 (phone portrait: the chest a flat pale blob with a hard edge; the mask blur cannot know the blob's size): the
+            // wide glow area's centre value comes from the distance to the chest core (TitanBody sets _CorePos: its world position
+            // and reach), measured across the view, so the chest fades radially from a hot middle; elsewhere (eyes) the blurred
+            // mask as before (Core BattleFx.CoreCentre, the same blend).
+            float CoreCentre(float mc, float3 posWS)
+            {
+                if (_CorePos.w <= 0.0) return mc;
+                float3 d = posWS - _CorePos.xyz, v = normalize(_WorldSpaceCameraPos - posWS);
+                float dist = length(d - dot(d, v) * v) / _CorePos.w;
+                return lerp(saturate(1.0 - dist), mc, saturate(dist - 1.0));
+            }
+            float3 GlowOf(float m, float2 uv, float3 posWS)
             {
                 if (_GlowRamp < 0.5) return _GlowColor.rgb * m;
                 float mb = SAMPLE_TEXTURE2D_BIAS(_MaskMap, sampler_MaskMap, uv, kSeamBlurBias).b;
                 float mc = SAMPLE_TEXTURE2D_BIAS(_MaskMap, sampler_MaskMap, uv, kSeamCoreBias).b;
                 mb = min(m, mb);
-                return TitanSeam(_GlowColor.rgb, m, mb, min(mb, mc));
+                return TitanSeam(_GlowColor.rgb, m, mb, min(mb, CoreCentre(mc, posWS)));
             }
             // Hollow enemies (review E1; Core BattleFx.HollowKnee/HollowBend): pale albedo knees down before the violet pull.
             static const float kHollowKnee = 0.3, kHollowBend = 11.2;
@@ -470,7 +483,7 @@ Shader "Sigilbound/CharacterPainted"
                 float nvKey = saturate(dot(n, v));
                 col += light.color * (_SigilEdge * 0.6 * smoothstep(0.45, 0.95, 1.0 - nvKey) * saturate(dot(n, light.direction) + 0.35));
 
-                col += GlowOf(mask.b, i.uv);   // the Titan: its seam ramp (TitanSeam)
+                col += GlowOf(mask.b, i.uv, i.positionWS);   // the Titan: its seam ramp (TitanSeam)
                 col += _RidgeColor.rgb * mask.r;
                 return col;
             }
@@ -593,7 +606,7 @@ Shader "Sigilbound/CharacterPainted"
                 // key-side edge light: the sun's colour on the lit edge of the silhouette, added so it shows on black cloth
                 col += light.color * (_SigilEdge * 0.6 * smoothstep(0.45, 0.95, 1.0 - nv) * saturate(dot(n, light.direction) + 0.35));
 
-                col += GlowOf(mask.b, i.uv);
+                col += GlowOf(mask.b, i.uv, i.positionWS);
                 col += _RidgeColor.rgb * mask.r;   // the Titan's crystal ridges (black on every other hero: their mask R is 0)
                 col = MixFog(col, i.fogFactor);
                 return half4(col, 1.0);

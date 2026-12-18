@@ -89,6 +89,12 @@ namespace Sigilbound.Core
         // its radius), rising to the texture's own strength from GroundRimFrom to GroundRimTo. A plate becomes rim + rings.
         public const double GroundCentre = 0.1, GroundRipple = 0.1, GroundRimFrom = 0.45, GroundRimTo = 0.8;
         public const double GroundCentreMax = 0.25, GroundInner = 0.3;
+        // Round 5: the brightest a ground decal adds to the floor (displayed channel), so the floor shows through any circle.
+        public const double GroundPeak = 0.5;
+        // The layout tour's floor check (ShotsMode FloorStats, staged area shots): the floor within FloorProbe m of the circle's
+        // centre must keep FloorKeep of its luminance spread and at most FloorClip of its pixels may clip; else SOLID (a gate).
+        public const double FloorProbe = 1.5, FloorKeep = 0.35, FloorClip = 0.3;
+        public static bool FloorSolid(double kept, double clipped) => kept < FloorKeep || clipped > FloorClip;
         public static double GroundMask(double d)
         {
             double rim = Smooth(GroundRimFrom, GroundRimTo, d), s = Math.Sin(d * Math.PI * 5);
@@ -117,6 +123,10 @@ namespace Sigilbound.Core
         // mc (the mask SeamCoreBias mips down), rises toward the middle of a wide area; there the brightness falls from the middle
         // to SeamFall at its edge and the hot centre follows mc. Thin cracks (mb low) are unchanged.
         public const double SeamCoreBias = 5.5, SeamFall = 0.35;
+        // Round 5: on the chest the centre value is the distance to the chest core across the view (reach CoreReach of the Titan's
+        // height): 1 at the core, 0 at the reach, back to the blurred mask by twice the reach (the shader's CoreCentre).
+        public const double CoreReach = 0.16;
+        public static double CoreCentre(double mc, double dist) => dist < 0 ? mc : (1 - Math.Min(1, Math.Max(0, dist - 1))) * Math.Max(0, 1 - dist) + Math.Min(1, Math.Max(0, dist - 1)) * mc;
         public static double[] TitanSeam(double r, double g, double b, double m) => TitanSeam(r, g, b, m, m, m);
         public static double[] TitanSeam(double r, double g, double b, double m, double mb) => TitanSeam(r, g, b, m, mb, mb);
         public static double[] TitanSeam(double r, double g, double b, double m, double mb, double mc)

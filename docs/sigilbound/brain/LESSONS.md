@@ -3876,3 +3876,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: when a look rule applies to a family of effects, put it in the shared draw path and test the family offline, not the instances in the latest shots. A new ground texture must join FxTextures.GroundSet (the test fails on a GroundFx texture missing from it).
 - Related: L377, L378
 - Evidence: unity/Assets/Sigilbound/Client/FxTextures.cs GroundSet, Grounded; Client/SkillFx.cs GroundRoutine; unity/Tests~/BattleScenesFxTests.cs Ground
+
+## L380 - A see-through texture still drew a solid disc: the HDR tint, not the alpha, burned the floor out
+- Status: solved
+- Systems: arena, scenes, tests
+- Symptom: effects proof round 5 (50267966817): after L379 every ground texture had a middle under 0.25 alpha (tested offline), yet the Ascend buff still left a cream disc under every unit and the staged Sunfall area was a magenta disc with no floor showing. Damage numbers still crossed bodies in busy moments; the Titan's chest stayed a flat blob in the phone-portrait close-up.
+- Cause: the palettes are HDR (gold's main is 3.4 / 2.2 / 0.5) and additive decals add tint x alpha x 2, so alpha 0.2 still adds more than 1 per channel, and three buffs in one instant stacked three pools. The offline check measured the texture, not what reaches the screen. Numbers: in a busy moment the one slot above the bars was taken by the first number, and the rest fell to the bars-only placement on the bodies. Chest: a mask blur of fixed mip size cannot know the blob's size, so a large blob in a close-up stays a plateau.
+- Fix: claude/battle-effects: a ground decal adds at most BattleFx.GroundPeak (0.5) whatever its tint; one buff ring per unit per instant; the layout tour samples the floor inside each staged area before and with the effect (SBFX floor, a gate in tools/unity-smoke-check.sh: SOLID fails). Numbers try rows stacked above the bars (full size, then smaller) before any spot beside a body; SBNUM logs each slot and overlap. The chest's centre comes from the distance to the core bone across the view (_CorePos from TitanBody).
+- Prevention: check a look rule on what is drawn (the colour that reaches the screen, or the real frame), not only on the texture or the layout model. When effects stack, cap the sum or dedupe them per instant.
+- Related: L379, L377
+- Evidence: unity/Assets/Sigilbound/Client/SkillFx.cs GroundRoutine, Buff; Client/ShotsMode.cs FloorStats; Core/NumberLayout.cs PlaceBattle; Client/TitanBody.cs _CorePos

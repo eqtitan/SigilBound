@@ -54,6 +54,7 @@ namespace Sigilbound.Client
             Application.runInBackground = true;
             try { Directory.CreateDirectory(dir); File.WriteAllText(Path.Combine(dir, "shots.log"), $"started {DateTime.Now:O}\n"); } catch (Exception) { }
             StartWatchdog(dir);
+            Vfx.Trace = ShotLog;
             StartCoroutine(RunShots(dir));
         }
 
@@ -2262,6 +2263,32 @@ namespace Sigilbound.Client
         // fails the build on a BROKEN line (tools/unity-smoke-check.sh DIR layout). A fresh save with the owner's line-up
         // (L103: a tour sets up its own team); the global flags it changes are put back as found (L121).
         static bool LayoutArg() => Environment.GetCommandLineArgs().Any(a => a == "-sbShotsLayout");
+        // The floor inside a ground circle (round 5): luminance mean and spread, and the share of clipped pixels, sampled on a
+        // 48 x 48 grid over the circle's ellipse on screen (radius in metres on the ground).
+        IEnumerator FloorStats(Vector3 centre, float radius, Action<(float m, float s, float clip)> done)
+        {
+            yield return new WaitForEndOfFrame();
+            var tex = ScreenCapture.CaptureScreenshotAsTexture();
+            try
+            {
+                var cam = Arena.Cam; var fwd = Vector3.ProjectOnPlane(cam.transform.forward, Vector3.up).normalized;
+                Vector3 c = cam.WorldToScreenPoint(centre), ex = cam.WorldToScreenPoint(centre + cam.transform.right * radius), ey = cam.WorldToScreenPoint(centre + fwd * radius);
+                float rx = Mathf.Abs(ex.x - c.x), ry = Mathf.Max(4f, Mathf.Abs(ey.y - c.y));
+                double sum = 0, sq = 0; int n = 0, clipped = 0;
+                for (int j = 0; j < 48; j++) for (int i = 0; i < 48; i++)
+                {
+                    float u = i / 47f * 2 - 1, v = j / 47f * 2 - 1;
+                    if (u * u + v * v > 1) continue;
+                    int x = Mathf.RoundToInt(c.x + u * rx), y = Mathf.RoundToInt(c.y + v * ry);
+                    if (x < 0 || y < 0 || x >= tex.width || y >= tex.height) continue;
+                    var p = tex.GetPixel(x, y); float l = 0.2126f * p.r + 0.7152f * p.g + 0.0722f * p.b;
+                    sum += l; sq += l * l; n++; if (Mathf.Max(p.r, Mathf.Max(p.g, p.b)) >= 0.97f) clipped++;
+                }
+                if (n == 0) { done((0, 0, 0)); yield break; }
+                double m = sum / n; done(((float)m, (float)Math.Sqrt(Math.Max(0, sq / n - m * m)), clipped / (float)n));
+            }
+            finally { Destroy(tex); }
+        }
         IEnumerator ShotNow(string name)
         {
             yield return new WaitForEndOfFrame();
@@ -2376,16 +2403,29 @@ namespace Sigilbound.Client
                 if (Battle.InProgress)
                 {
                     if (Vfx.I != null) Vfx.I.ClearNumbers();
-                    Battle.StageBusyHits();
+                    Vfx.TraceAll = true; Battle.StageBusyHits(); Vfx.TraceAll = false;
                     yield return new WaitForSecondsRealtime(0.25f);
                     yield return ShotNow("fx-numbers-busy-staged"); LogLayout("fx-numbers-busy-staged");
                     if (Vfx.I != null) Vfx.I.ClearNumbers();
                     foreach (var (el, tag) in new[] { (Element.Tide, "frost"), (Element.Shadow, "purple") })
                     {
+                        // Round 5: the floor inside the circle is measured before and with the effect (FloorStats), so a circle you
+                        // can't see the floor through fails the layout tour (SBFX floor ... SOLID; tools/unity-smoke-check.sh).
+                        (float m, float s, float clip) before = default, after = default;
+                        bool measured = Arena.Cam != null;
+                        Vector3 floorAt = Vector3.zero;
+                        if (measured) { Battle.StageAreaCentre(out floorAt); yield return FloorStats(floorAt, (float)BattleFx.FloorProbe, r => before = r); }
                         if (!Battle.InProgress || !Battle.StageArea(el)) { ShotLog($"SBFX fx-area-{tag}-staged skipped (no battle or no SkillFx)"); continue; }
                         yield return new WaitForSecondsRealtime(0.3f);
                         float keep = Time.timeScale; Time.timeScale = 0;
                         yield return ShotNow($"fx-area-{tag}-staged"); LogBudget($"fx-area-{tag}-staged");
+                        if (measured)
+                        {
+                            yield return FloorStats(Battle.LastAreaAt, (float)BattleFx.FloorProbe, r => after = r);
+                            float kept = before.s > 1e-4f ? after.s / before.s : 1f;
+                            bool solid = BattleFx.FloorSolid(kept, after.clip);
+                            ShotLog($"SBFX floor fx-area-{tag}-staged contrast={kept:0.00} clipped={after.clip * 100:0}% before=({before.m:0.00},{before.s:0.000}) after=({after.m:0.00},{after.s:0.000}) {(solid ? "SOLID" : "ok")}");
+                        }
                         Time.timeScale = keep;
                         ShotLog($"SBFX fx-area-{tag}-staged element={el} (Aoe + Shockwave on the team, 0.3 s in)");
                         yield return new WaitForSecondsRealtime(1.6f);
