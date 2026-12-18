@@ -948,7 +948,7 @@ finish()
 # The guard (owner's flail sheet, "Ready / guard stance", and the Flail rule in WEAPONS_INVENTORY.md): forearm forward at
 # her belt, the handle angled up and out from her body, the chain slack from its tip, so the ball hangs in front of her and
 # out to her right, clear of her legs (reviewer: hung at her side, the handle lay along her thigh and the ball on her shin).
-ILS_GUARD = (V(-0.3, -0.15, -0.95), V(-0.6, -0.78, -0.12), V(-0.7, -0.25, 0.68))
+ILS_GUARD = (V(-0.45, -0.15, -0.88), V(-0.82, -0.55, -0.05), V(-0.75, -0.05, 0.66))
 # Lying down (death on her back, defeat on her front): the arm laid out to her right, the flail beyond her hand.
 ILS_DOWN = (V(-1, 0.05, -0.1), V(-1, -0.15, 0.0), V(-0.85, -0.45, 0.0))
 # Running: the hand lower and the handle flatter, so the ball swings at hip height beside her, not level with her head
