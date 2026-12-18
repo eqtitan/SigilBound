@@ -3965,7 +3965,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L083, L221
 - Evidence: unity/Assets/Sigilbound/Core/DisplayShapes.cs; unity/Assets/Sigilbound/Editor/ProjectSetup.cs; unity/Tests~/LayoutStandardTests.cs rule 1; .github/workflows/sigilbound-unity.yml display-matrix-part and Phone tour
 
-## L389 - A body image with a missing forearm went to a paid high-detail mesh, and the mesh copied the stump
+## L408 - A body image with a missing forearm went to a paid high-detail mesh, and the mesh copied the stump
 - Status: solved
 - Systems: hero-models, art-pipeline, character-td
 - Symptom: Ambrose's TRELLIS-2 body (chain heroes, 2026-12-18) had an open sleeve stump at the right elbow and no right hand, and his left arm was one surface with the coat side from the wrist to the armpit. The hook the owner picked goes in that missing right hand.
@@ -3975,7 +3975,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L245, L298, L098, L009
 - Evidence: artgen/sources/ambrose/v2/ambrose_hi_raw_views.jpg; ambrose_body_cut.png
 
-## L390 - A long fused coat tore under the raised arm, not at the legs: weight rules at the hips only moved the tear
+## L409 - A long fused coat tore under the raised arm, not at the legs: weight rules at the hips only moved the tear
 - Status: solved
 - Systems: hero-models, character-td, art-pipeline
 - Symptom: Ambrose v2 (2026-12-18) tore 1300-1570 cm2 in Sword_Attack's lunge. The textured frames showed the coat bunched over the forward thigh, so four hip-side rules were tried (back-slit pelvis blend, soften radii, an all-round hip blend, stripping calf weights from the coat): 1339-1809, none fixed it.
@@ -3986,27 +3986,27 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L243, L299, L245
 - Evidence: unity/Tools~/blenderforge/i3d_landmarks_hero_ambrose.py; artgen/sources/ambrose/v2/README.md
 
-## L391 - p0_part's remesh atlas folded UV charts onto each other, and the texture showed dark shards and ghost buttons
+## L410 - p0_part's remesh atlas folded UV charts onto each other, and the texture showed dark shards and ghost buttons
 - Status: open
 - Systems: hero-models, art-pipeline, character-td
 - Symptom: Dorian's 12k remesh (regen-a, 2026-12-18) had dark triangle shards over the coat and faint copies of his buttons on the sleeves, in lit, unlit and back-face-culled renders alike, so it was not shading or normals.
 - Cause: 369 triangles of the `p0_part.mjs --remesh` output sat on UV charts that overlapped other charts, so two places on the body read the same texels. Packing alone left 367 overlapping; a fresh smart_project still left 13.
 - Fix: `blenderforge/rebake_dorian.py`: smart_project + pack, then up to 3 passes of `uv.select_overlap` with a re-unwrap of only those faces (overlaps 0), then a Cycles selected-to-active EMIT bake from the high mesh (the DIFFUSE colour pass baked black off the glTF importer's material). Colour statistics matched the source. Status detail: solved per hero (rebake); open in p0_part.
 - Prevention: after every p0_part remesh, count UV overlaps (Blender `uv.select_overlap`, must be 0) before rigging. Shards that show in unlit renders are UV faults, not shading. Re-bake from the high mesh; do not paint over them. A remesh atlas is many small charts: paint fixes go in 3D (a clone stamp that finds each texel's surface point and samples skin beside it through a BVH, pulled inside the source triangle so it never reads the black gutter, `blenderforge/tex_fix_dorian.py`); a texture-space fill left flat facets on Dorian's forehead.
-- Related: L098, L132, L389
+- Related: L098, L132, L408
 - Evidence: unity/Tools~/blenderforge/rebake_dorian.py; unity/Tools~/artgen/sources/dorian/v2/README.md step 4; Ansel v2 (2026-12-18, 1,073 overlapping pairs: the gold stola on the robe): unity/Tools~/blenderforge/rebake_outer_ansel.py keeps p0's UVs, moves only the hidden face of each overlapping pair to its own island and repacks (atlas use ~60%, a fresh smart_project at 30-40 deg used 7-17%), then bakes by a ray walk from outside so a thin outer layer never takes the layer under it
 
-## L392 - Rig landmark traps on a coated hero: the shoulder pair is (x, z), and the coat-skirt blend took the fists
+## L411 - Rig landmark traps on a coated hero: the shoulder pair is (x, z), and the coat-skirt blend took the fists
 - Status: solved
 - Systems: hero-models, character-td, rig-runtime
 - Symptom: Dorian's first rig put the right arm to the floor; the next had both hands drooping 90 degrees in the T-pose.
-- Cause: `_hum(spine, sh, ...)` takes the shoulder as (x, z); a 3-tuple (x, y, z) put the shoulder at z = y = 0. The pelvis blend box for the fused coat skirt (z 0.54-0.88) also held his fists, which hang beside the coat at the same height, so a third of each hand rode the pelvis (the L099 trap again). Separately, the coat flank tore under the raised arm in Sword_Attack (594 cm2): L390's `"armpits"` fix applied as-is (0.12: 594 -> 142; 0.08 also fixed it but its extra triangles put LOD0 over the Rare band).
+- Cause: `_hum(spine, sh, ...)` takes the shoulder as (x, z); a 3-tuple (x, y, z) put the shoulder at z = y = 0. The pelvis blend box for the fused coat skirt (z 0.54-0.88) also held his fists, which hang beside the coat at the same height, so a third of each hand rode the pelvis (the L099 trap again). Separately, the coat flank tore under the raised arm in Sword_Attack (594 cm2): L409's `"armpits"` fix applied as-is (0.12: 594 -> 142; 0.08 also fixed it but its extra triangles put LOD0 over the Rare band).
 - Fix: shoulder `(0.28, 1.40)`; the skirt box limited to the coat's own width (`abs(p.x) < 0.335`); `"armpits": 0.12`; all in `i3d_landmarks_hero_dorian.py`.
 - Prevention: every blend or strip box at hip height gets an x limit inside the hands' reach, and after each rig print the hand vertices' bone shares (hand_r must own the fist). On a coated hero try `armpits` first for an under-arm tear, and count LOD0 triangles with the parts attached after it (the cut adds 5-10%).
-- Related: L099, L390, L245
+- Related: L099, L409, L245
 - Evidence: unity/Tools~/blenderforge/i3d_landmarks_hero_dorian.py
 
-## L393 - Testing proposed shared spring settings without editing shared files: a gear_sim mirror
+## L412 - Testing proposed shared spring settings without editing shared files: a gear_sim mirror
 - Status: solved
 - Systems: rig-runtime, character-td
 - Symptom: with the Chain-kind defaults (Stiffness 1.5, MaxAngle 40, Gravity 0.2) Dorian's anchor stood stiff off his lying hand in Death01, and without LegacyGroundClamp the body sank 28 cm; lane agents may not edit SpringRigs.cs or RigProfiles.cs.
@@ -4016,37 +4016,37 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L039, L318, L251
 - Evidence: unity/Tools~/artgen/sources/dorian/v2/README.md (Checks)
 
-## L394 - An i3d hero's pelvis rest 16 deg off the clip skeleton sank her 20 cm through the floor in Death01, and a wide stance sank her soles in every frame
+## L413 - An i3d hero's pelvis rest 16 deg off the clip skeleton sank her 20 cm through the floor in Death01, and a wide stance sank her soles in every frame
 - Status: open
 - Systems: hero-models, character-td, rig-runtime
 - Symptom: Ysolde v2 (2026-12-18) passed i3d_rig (tore 0) and looked right in hero_sheet strips, but tear_check said sunk 76% (Death01 lying) and 3.3% in every standing frame, area 573 cm2 (Jog, Sword_Attack). gear_sim's chain "low -0.21" in Death01 was the body, not the chain.
 - Cause: (1) the landmarks put the pelvis straight under spine_01, so its rest was 16.4 deg off the clip skeleton's; the rest fix (RigExtras, mirrored in tear_check) re-bases the clip's pelvis translation as T1 + D (t - T0), so D turned the whole 0.85 m fall. (2) the TRELLIS body stood in a wide A-stance; the T-pose re-expression swings legs straight about the hips, which put the boot soles 4-8 cm under the floor. (3) fused skirt panels with a pelvis share next to full-thigh leg vertices: one row of triangles took the whole step. A first bind lift did nothing: the rest fix skips "root", and root carries the Armature's axis turn, so the delta must go on root's child in the parent's frame.
 - Fix: ysolde_pelvis.py (pelvis node = clip rest rotation, children re-expressed, IBM rebuilt, no vertex moves), ysolde_lift.py 0.05 (on pelvis, parent frame), ysolde_hipsmooth.py (Laplacian weight smoothing in the hip band). tear_check 573/76 -> 162/22, ok; standing frames unchanged by eye (before/after sheet). Status detail: solved per hero (post-rig steps); open in i3d_rig.
 - Prevention: after every i3d rig read `tear_check --json` per-frame rows, not only the TEAR line, and check `loadHero(...).fix[pelvis].D` (under 5 deg) and the bind's lowest sole (about 0). A lift of the bind must change the pose: check a posed foot world position before trusting a re-run.
-- Related: L099, L390, L008
-- Evidence: unity/Tools~/blenderforge/ysolde_pelvis.py, ysolde_lift.py, ysolde_hipsmooth.py; unity/Tools~/artgen/sources/ysolde/v2/README.md. v2.1: the last Sword_Attack fold was a hard |x| < 0.14 cut-off on the spine_03 blend rule (graded out with a ramp: 162 -> 91 cm2); the blotchy face was L391's overlapping UV charts (rebake_outer_ysolde.py, SB_FACE=2)
+- Related: L099, L409, L008
+- Evidence: unity/Tools~/blenderforge/ysolde_pelvis.py, ysolde_lift.py, ysolde_hipsmooth.py; unity/Tools~/artgen/sources/ysolde/v2/README.md. v2.1: the last Sword_Attack fold was a hard |x| < 0.14 cut-off on the spine_03 blend rule (graded out with a ramp: 162 -> 91 cm2); the blotchy face was L410's overlapping UV charts (rebake_outer_ysolde.py, SB_FACE=2)
 
-## L395 - A painted face baked with project_paint kept the old beard and pursed mouth: the bake takes only detail, and its own JPEG lost the rest
+## L414 - A painted face baked with project_paint kept the old beard and pursed mouth: the bake takes only detail, and its own JPEG lost the rest
 - Status: open
 - Systems: hero-models, art-pipeline, character-td
 - Symptom: Ansel v2 (2026-12-18): a front close-up repainted for free (creases out, beard to stubble, neutral mouth, paint_irises.py eyes) baked back with `project_paint.mjs bake` at the default radius showed only faint eyes; the beard, the mouth and the eye whites stayed as before. Re-rendering the tool's SB_Hero_<id>_HD_albedo.jpg showed even less than its 2048 master.
 - Cause: the bake takes picture - blur(picture) + blur(render) at --radius, and drops paint whose broad colour is far from the model's: by design it adds detail, it does not change colour areas. Its output JPEG is resampled from the square N x N master to the shipped 1536 x 1024 atlas, and the change did not survive (only 659 texels moved > 40).
 - Fix: per view `@1@@1500@hue=180@feather=0.15` (radius far above the picture size: both blurs become constants, so the picture's own colour comes through and the agreement test passes), `--size 2048`, and the 2048 master resized to the atlas size with PIL LANCZOS. Two passes (paint on a render of the first result). Commands in unity/Tools~/artgen/sources/ansel/v2/README.md step 7. Status detail: solved (per hero, tool options); open in project_paint (non-square atlas output).
 - Prevention: after any project_paint bake, render the file you will ship (`project_paint.mjs render --albedo FILE`) next to the painted picture before shipping; for colour changes (beard, skin, eye whites) use a huge radius; for a non-square atlas resize the master yourself.
-- Related: L391, L008
+- Related: L410, L008
 - Evidence: unity/Tools~/blenderforge/face_prep_ansel.py; unity/Tools~/artgen/sources/ansel/v2/closeup/
 
-## L396 - Ysolde's "patchy face" was two faults: repainted p0 texels and the hair shell's hard cast shadow
+## L415 - Ysolde's "patchy face" was two faults: repainted p0 texels and the hair shell's hard cast shadow
 - Status: open
 - Systems: hero-models, art-pipeline, character-td
 - Symptom: Ysolde v2.3 (2026-12-18): in the smooth game-pose Cycles render her forehead, cheeks and eye area showed hair-coloured blotches after three face repaints on the p0 atlas.
-- Cause: (1) the face texels came from overlapping p0 charts (L391) plus repaints; (2) part of the blotches were sharp shadows the hair shell over her right brow casts with a zero-angle sun: they vanish with cast shadows off, and no texture edit can remove them.
+- Cause: (1) the face texels came from overlapping p0 charts (L410) plus repaints; (2) part of the blotches were sharp shadows the hair shell over her right brow casts with a zero-angle sun: they vanish with cast shadows off, and no texture edit can remove them.
 - Fix: face_uv_ysolde.py: the front head + neck (Head+neck weight > 0.6, normal z > 0.12, a 1-mm z-buffer drops hidden triangles) gets its own front-planar UV island in a new 512 x 1024 strip (atlas 1024 -> 1536 x 1024, old UVs scaled in u, old texels unchanged), baked by an outer ray from the TRELLIS-2 paint via the T-pose bake source -> prep frame (99.3% hits), small dark specks evened, then the eye paint. No vertex moves: tear, chain, weights unchanged. Status detail: solved (texture, per hero); open (shadow shape, geometry).
 - Prevention: judge a face texture with a flat (emission) render and a no-cast-shadow render before repainting; a conformal (LSCM) unwrap of a fused head drags hanging locks and collars into long strips, a planar front projection with hidden-triangle removal does not. Drop vertices the new patch no longer uses, or Blender-based renders hide the mesh (vertex count mismatch).
-- Related: L391, L395, L008
+- Related: L410, L414, L008
 - Evidence: unity/Tools~/blenderforge/face_uv_ysolde.py, face_uv_ysolde_bl.py; unity/Tools~/artgen/sources/ysolde/v2/README.md (v2.4)
 
-## L397 - compress-hd's prune deletes a spring chain's tip node; a one-bone chain fails the spring tests
+## L416 - compress-hd's prune deletes a spring chain's tip node; a one-bone chain fails the spring tests
 - Status: solved
 - Systems: hero-models, character-td, physics
 - Symptom: (1) running compress-hd.mjs on a hero after its chain was added removed node sb_64_12 (Ysolde's chain tip: an unweighted leaf); (2) Ansel's censer on one Chain bone (sb_64_0 + tip) failed "spring: ansel 1 chains" and "physics: ansel 1 chains, 1 spring joints".
@@ -4056,12 +4056,12 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L039, L224
 - Evidence: unity/Tools~/blenderforge/censer_chain_ansel.py; scratch ch/ysolde/tools/quant.mjs
 
-## L398 - Changing a hero's Looks prop changes his clips: Ambrose's hook put his greatcoat in a crouched idle (tear 167 -> 832)
+## L417 - Changing a hero's Looks prop changes his clips: Ambrose's hook put his greatcoat in a crouched idle (tear 167 -> 832)
 - Status: solved
 - Systems: hero-models, character-td, combat-anim
 - Symptom: the lead moved the chain heroes off "sword"/"club" props (a censer swung like a sword). With Prop "hook" Ambrose's offline tear check rose from 167 to 832 cm2, all of it Crouch_Idle_Loop: the hook is in the Daggers family, whose idle and ready stance is a crouch, and his calf-length coat tore over the knees. A second trap in the same batch: a rig agent's notes asked for a RigProfiles.Table entry for Dorian, which puts a hero on the rig-library path (owner-gated, RigLibraryTests), not just a weapon rigid.
 - Cause: Looks.Prop picks the weapon family (Impact.FamilyOf), and the family picks the HD idle, ready and strike clips (AnimStyle.Hd); clipcheck.txt (what tear_check measures) only follows after `dotnet run -- clipcheck`.
 - Fix: ambrose joined HeroSignatures.Gowned (idles upright; tear 204); Dorian got only the LegacyGroundClamp entry. clipcheck.txt lines for the four heroes regenerated.
 - Prevention: after any Looks.Prop change run `dotnet run -c Release -- clipcheck`, update that hero's clipcheck.txt line and re-run tear_check before the gates; a long coat or robe on a Daggers/Blade hero goes in Gowned. Never add a RigProfiles.Table row without the owner's library-path decision; a ground clamp or a rigid alone does not need one.
-- Related: L039, L390, L392
+- Related: L039, L409, L411
 - Evidence: unity/Assets/Sigilbound/Core/Looks.cs, Core/Kit/HeroSignatures.cs, unity/Tools~/models/clipcheck.txt (branch claude/regen-a-chain-heroes)
