@@ -39,7 +39,7 @@ namespace Sigilbound.Client
         static readonly Pal GOLD = new Pal { Core = L(4.0f, 3.4f, 1.8f), Main = L(3.4f, 2.2f, 0.5f), Deep = L(1.2f, 0.6f, 0.1f) };
         static readonly Pal CURSE = new Pal { Core = L(2.6f, 1.2f, 4.0f), Main = L(1.5f, 0.4f, 3.0f), Deep = L(0.4f, 0.08f, 0.9f) };
         static readonly Pal AQUA = new Pal { Core = L(1.8f, 3.4f, 4.2f), Main = L(0.5f, 1.9f, 3.8f), Deep = L(0.1f, 0.5f, 1.4f) };
-        static readonly Color DUST = new Color(0.46f, 0.4f, 0.33f, 1), STONE = new Color(0.62f, 0.56f, 0.5f, 1), INK = new Color(0.07f, 0.02f, 0.12f, 1);
+        static readonly Color DUST = new Color(0.46f, 0.4f, 0.33f, 1), STONE = new Color(0.62f, 0.56f, 0.5f, 1);
         public static Pal Of(Element e) => Palettes[e.ToString().ToLowerInvariant()];
 
         readonly List<(Vector3 p, float t)> _buffGround = new List<(Vector3 p, float t)>();
@@ -52,7 +52,14 @@ namespace Sigilbound.Client
         public int Tier { get; private set; } = 2;   // Low 0 .. Ultra 3 (SetTier)
         Renderer _flash; float _flashT = -1, _flashDur;
 
-        sealed class Decal { public Transform T; public Renderer R; public MaterialPropertyBlock B; public bool Busy; }
+        sealed class Decal { public Transform T; public Renderer R; public MaterialPropertyBlock B; public bool Busy, Flat; }
+        // The shots tour's floor check (round 7): flat ground decals hidden for one capture, then shown again.
+        public void HideFlat(bool hide)
+        {
+            foreach (var d in _decals) if (d.Busy && d.Flat && d.R != null) d.R.enabled = !hide;
+            foreach (var d in _adecals) if (d.Busy && d.Flat && d.R != null) d.R.enabled = !hide;
+            foreach (var d in _walls) if (d.Busy && d.R != null) d.R.enabled = !hide;   // tubes standing on the ground
+        }
         readonly List<Decal> _decals = new List<Decal>(), _adecals = new List<Decal>(), _walls = new List<Decal>(), _domes = new List<Decal>();
         readonly List<TrailRenderer> _trails = new List<TrailRenderer>();
         readonly List<LineRenderer> _lines = new List<LineRenderer>();
@@ -260,9 +267,15 @@ namespace Sigilbound.Client
         // A dark effect puff that reads as magic, not dirt (review E3, Core BattleFx.Murk*): the element's glow in the middle
         // (additive, MurkCore of the puff's drawn size) over a faint dark puff (MurkDarkAlpha at most), so the dark is only a
         // thin rim round a coloured core. Same systems as before (smoke + over): no extra draws.
+        // A colour for a flash drawn over a body at gain k: its brightest displayed channel at most BattleFx.AirPeak (round 7).
+        static Color OnBody(Color c, float k)
+        {
+            float m = Mathf.Max(c.r, Mathf.Max(c.g, c.b)) * Mathf.Max(k, 1e-4f);
+            return m > (float)BattleFx.AirPeak ? c * ((float)BattleFx.AirPeak / m) : c;
+        }
         void Murk(Vector3 p, int n, Pal P, float r, float size, float life, float alpha, Color? dark = null)
         {
-            var edge = dark ?? Color.Lerp(INK, Ldr(P.Deep, 1, 0.35f), 0.5f);
+            var edge = dark ?? Ldr(P.Deep, 1, 0.5f);   // round 7: the element's deep colour, no ink (puffs over heroes read grey-black)
             Smoke(p, n, edge, r, size, life, Mathf.Min(alpha, (float)BattleFx.MurkDarkAlpha));
             float core = size * 1.7f * (float)BattleFx.MurkCore;   // Smoke draws a puff at 1.7 x size
             for (int i = 0; i < n; i++)
@@ -333,6 +346,7 @@ namespace Sigilbound.Client
             float rot = upright ? 0 : Random.Range(0, 360f);
             bool onGround = !billboard && !alpha;
             if (onGround && _grounded.TryGetValue(tex, out var flat)) tex = flat;   // on the ground: rim and rings, no plate
+            d.Flat = !billboard; d.R.enabled = true;
             d.B.SetTexture("_MainTex", tex);
             for (float t = 0; t < life; t += Time.deltaTime)
             {
@@ -383,7 +397,7 @@ namespace Sigilbound.Client
         {
             var d = Take(_walls, PrimitiveType.Cylinder, "Wall", _pillar);
             var mf = d.T.GetComponent<MeshFilter>(); if (mf != null && mf.sharedMesh != _tube) mf.sharedMesh = _tube;
-            return d;
+            d.R.enabled = true; return d;
         }
         // The pillar look for this frame: colour, opacity (capped per tier, BattleFx.PillarOpacity; Flash effects
         // can only lower it), fresnel and vertical fade. fade: (bottom feather, top fade); (0, 0) for a dome.
@@ -500,16 +514,18 @@ namespace Sigilbound.Client
                 case Element.Flame:
                     Flames(p, N(5 * s), P, 0.3f * s, 0.75f * s);
                     Embers(p, N(9 * s), P, 2.2f * s);
-                    Smoke(p + Vector3.up * 0.5f * s, N(2 * s), new Color(0.16f, 0.11f, 0.09f), 0.3f * s, 0.8f * s, 1.3f, 0.4f);
+                    Murk(p + Vector3.up * 0.5f * s, N(2 * s), P, 0.3f * s, 0.8f * s, 1.3f, 0.4f);   // round 7: was a brown-black puff
                     break;
                 case Element.Gale:
                     Ribbon(p - Vector3.up * 0.4f * s, 0.5f * s, 1.3f * s, 0.5f, P, 1);
                     if (s >= 0.9f) Ribbon(p - Vector3.up * 0.4f * s, 0.7f * s, 1.7f * s, 0.6f, P, -1);
                     for (int i = 0; i < N(5 * s); i++) Leaf(p + Random.insideUnitSphere * 0.3f * s, Random.insideUnitSphere * 2.2f * s + Vector3.up * 1.2f, Ldr(Color.Lerp(P.Main, P.Core, Random.value), 1, Random.Range(0.6f, 0.95f)), Random.Range(0.1f, 0.17f) * Mathf.Sqrt(s), Random.Range(0.9f, 1.4f));
-                    Smoke(g, N(2 * s), DUST, 0.4f * s, 0.55f * s, 0.8f, 0.28f);
+                    Murk(g, N(2 * s), P, 0.4f * s, 0.55f * s, 0.8f, 0.28f, Ldr(P.Main, 1, 0.6f));   // round 7 (06-1 Stormrend): was grey dust
                     break;
                 case Element.Tide:
-                    Wall(g, 0.2f * s, 0.65f * s, 0.15f, 0.9f * s, P.Core, 0.8f, 0.45f); // splash crown
+                    // Round 7 (164-scene-12-3, Rake): a squat splash-crown tube read as a solid green disc under the target from the
+                    // battle camera (its inner wall fills the ellipse); now a spreading ring through the ground mask.
+                    GroundFx(_ring, g, 0.2f * s, 1.3f * s, P.Core, 0.5f, 0.45f);
                     Droplets(p, N(14 * s), 1.6f * s);
                     GroundFx(_foam, g, 0.4f * s, 1.7f * s, AQUA.Core, 0.45f, 0.8f, 0.3f);
                     break;
@@ -531,7 +547,7 @@ namespace Sigilbound.Client
                     for (int i = 0; i < N(3 * s); i++) Spark(_over, p + Random.insideUnitSphere * 0.4f * s, new Vector3(0, Random.Range(0.4f, 0.9f), 0), Hdr(CURSE.Main, 0.6f), Random.Range(0.18f, 0.3f), Random.Range(0.8f, 1.2f)); // wisps
                     break;
                 default:
-                    Smoke(g, N(2 * s), DUST, 0.3f * s, 0.6f * s, 0.8f, 0.35f);
+                    Murk(g, N(2 * s), P, 0.3f * s, 0.6f * s, 0.8f, 0.35f, Ldr(P.Main, 1, 0.6f));
                     Sparks(p, N(8 * s), P.Core, 3.5f * s, 0.1f, 0.35f);
                     break;
             }
@@ -557,7 +573,7 @@ namespace Sigilbound.Client
                     Spark(_over, p + Random.insideUnitSphere * 0.1f, drift + Random.insideUnitSphere * 0.3f + Vector3.up * 0.3f, Hdr(Random.value < 0.5f ? P.Core : GOLD.Core, 1f), Random.Range(0.05f, 0.1f) * s, Random.Range(0.4f, 0.7f));
                     break;
                 case Element.Shadow:
-                    if (Random.value < 0.35f) { Puff(p, drift + Vector3.up * 0.2f, new Color(INK.r, INK.g, INK.b, (float)BattleFx.MurkDarkAlpha), 0.5f * s, 0.55f); Spark(_over, p, drift + Vector3.up * 0.2f, Hdr(P.Main, (float)BattleFx.MurkGlow), 0.5f * s * 1.7f * (float)BattleFx.MurkCore, 0.45f); }
+                    if (Random.value < 0.35f) { Puff(p, drift + Vector3.up * 0.2f, Ldr(P.Deep, (float)BattleFx.MurkDarkAlpha, 0.5f), 0.5f * s, 0.55f); Spark(_over, p, drift + Vector3.up * 0.2f, Hdr(P.Main, (float)BattleFx.MurkGlow), 0.5f * s * 1.7f * (float)BattleFx.MurkCore, 0.45f); }
                     else Spark(_over, p + Random.insideUnitSphere * 0.08f, drift + Random.insideUnitSphere * 0.5f, Hdr(Random.value < 0.5f ? P.Main : CURSE.Main, 0.8f), Random.Range(0.1f, 0.18f) * s, 0.4f);
                     break;
                 default:
@@ -675,18 +691,20 @@ namespace Sigilbound.Client
             var P = Of(el); float s = crit ? 1.55f : 1f; var g = Ground(pos);
             // Round 4 (the "bubble" over a crit target, 06-6): the flash in the air is a short glow and thin rings, not a filled
             // shock disc in front of the body.
-            GroundFx(_glow, pos, 0.6f * s, 1.7f * s, P.Core, 0.7f, 0.15f, 0, 0, true);
-            GroundFx(_ring, pos, 0.3f, 1.5f * s, P.Main, 0.5f, 0.26f, 0, 0, true);
+            // Round 7 (06-6: a shield dome plus a crit turned Ysolde almost white): every flash drawn over the body adds at most
+            // BattleFx.AirPeak (OnBody), so the hero's colours survive.
+            GroundFx(_glow, pos, 0.6f * s, 1.7f * s, OnBody(P.Core, 0.7f), 0.7f, 0.15f, 0, 0, true);
+            GroundFx(_ring, pos, 0.3f, 1.5f * s, OnBody(P.Main, 0.5f), 0.5f, 0.26f, 0, 0, true);
             GroundFx(_shock, g, 0.5f * s, 1.6f * s, P.Main, 0.5f, 0.5f);
             GroundFx(_pool, g, 0.8f * s, 1.5f * s, P.Main, 0.4f, 1.0f); // lingering glow: a spreading pool, clear in the middle (review E2)
             Sparks(pos, N(crit ? 24 : 14), P.Core, crit ? 5.5f : 3.6f, 0.11f, 0.45f);
             Detail(pos, el, 0.7f * s);
             if (crit)
             {
-                GroundFx(_ring, pos, 0.4f, 2.6f, P.Core, 0.55f, 0.3f, 0, 0, true);
+                GroundFx(_ring, pos, 0.4f, 2.6f, OnBody(P.Core, 0.55f), 0.55f, 0.3f, 0, 0, true);
                 float fl = Mathf.Max(0.25f, Access.FlashScale); // Flash effects: dimmer crit burst and flare
-                GroundFx(_burst, pos, 1, 2.4f, P.Core, 0.6f * fl, 0.24f, 0, 0, true);
-                GroundFx(_flare, pos, 2f, 4.2f, P.Core, 0.8f * fl, 0.24f, 0, 0, true, true);
+                GroundFx(_burst, pos, 1, 2.4f, OnBody(P.Core, 0.6f * fl), 0.6f * fl, 0.24f, 0, 0, true);
+                GroundFx(_flare, pos, 2f, 4.2f, OnBody(P.Core, 0.8f * fl), 0.8f * fl, 0.24f, 0, 0, true, true);
                 Embers(pos, N(5), P, 3.5f);   // round 4: grey rock chunks read as dark specks inside the flash
             }
         }
@@ -707,7 +725,7 @@ namespace Sigilbound.Client
             }
             Wall(centre, radius * 0.7f, radius * 0.95f, 0.3f, 1.8f, P.Main, 0.6f, (float)BattleFx.LifeOnTarget(1.1));   // review E2: 0.9 read as a solid ring from the battle camera
             for (int i = 0; i < N(24); i++) { var off = Random.insideUnitCircle * radius; Spark(_over, centre + new Vector3(off.x, 0.1f, off.y), new Vector3(0, Random.Range(1f, 3f), 0), Hdr(P.Core, 1), Random.Range(0.1f, 0.22f), Random.Range(0.5f, 1f)); }
-            Murk(centre + Vector3.up * 0.3f, N(6), P, radius * 0.7f, 1.0f, 1.3f, 0.4f, Color.Lerp(P.Dark.gamma, Ldr(P.Deep, 1, 0.35f), 0.5f));
+            Murk(centre + Vector3.up * 0.3f, N(6), P, radius * 0.7f, 1.0f, 1.3f, 0.4f, Ldr(P.Deep, 1, 0.5f));
             // the element erupting at a few spots across the area, staggered
             int spots = _mult >= 1 ? 4 : 2;
             StartCoroutine(Stream(0.5f, spots, k => { var off = Random.insideUnitCircle * radius * 0.75f; Detail(centre + new Vector3(off.x, 0.3f, off.y), el, 0.75f); }));
@@ -753,7 +771,7 @@ namespace Sigilbound.Client
             for (int i = 0; i < n; i++)
             {
                 float th = i / (float)n * Mathf.PI * 2 + Random.Range(-0.15f, 0.15f); var d = new Vector3(Mathf.Cos(th), 0, Mathf.Sin(th));
-                Puff(new Vector3(pos.x, 0.3f, pos.z) + d * 0.4f, d * radius * Random.Range(1.2f, 1.7f) + Vector3.up * 0.3f, new Color(DUST.r, DUST.g, DUST.b, 0.5f), Random.Range(1.1f, 1.7f), Random.Range(0.7f, 1.0f));
+                Puff(new Vector3(pos.x, 0.3f, pos.z) + d * 0.4f, d * radius * Random.Range(1.2f, 1.7f) + Vector3.up * 0.3f, Ldr(P.Main, 0.35f, 0.6f), Random.Range(1.1f, 1.7f), Random.Range(0.7f, 1.0f));
             }
             // Glowing element motes thrown out with the wave (round 3: grey rock chunks here lit as dark hard spheres in the
             // purple flood, beside the heroes; a caster's wave throws no rock).
@@ -798,7 +816,7 @@ namespace Sigilbound.Client
         {
             var P = AQUA;
             Dome(pos + Vector3.up * 0.85f, 0.6f, 1.05f, P.Main, (float)BattleFx.LifeOnTarget(1.2));
-            GroundFx(_ring, pos + Vector3.up * 0.9f, 1, 1.5f, P.Main, 0.35f, 0.2f, 0, 0, true);   // round 4: was a solid dot over the hero
+            GroundFx(_ring, pos + Vector3.up * 0.9f, 1, 1.5f, OnBody(P.Main, 0.35f), 0.35f, 0.2f, 0, 0, true);   // round 4: was a solid dot over the hero
             GroundFx(_rune, pos, 0.9f, 1.3f, P.Main, 0.6f, 0.8f, 1);
         }
 
@@ -809,7 +827,7 @@ namespace Sigilbound.Client
             var cy = pos + Vector3.up * 1.0f;
             GroundFx(_ring, cy, 0.35f, 1.0f, c, 0.6f, 0.4f, 0, 0, true);
             for (int i = 0; i < N(10); i++) Spark(_over, pos + new Vector3(Random.Range(-0.35f, 0.35f), Random.Range(0.3f, 1.2f), Random.Range(-0.3f, 0.3f)), new Vector3(0, Random.Range(0.5f, 1f), 0), Hdr(c, 0.9f), Random.Range(0.1f, 0.2f), 0.6f);
-            if (kind == "poison") Murk(pos + Vector3.up * 0.8f, N(4), new Pal { Main = c, Deep = c * 0.35f }, 0.3f, 0.6f, 0.7f, 0.55f, new Color(0.06f, 0.16f, 0.03f));   // review E3: a glowing green core, a thin dark rim
+            if (kind == "poison") Murk(pos + Vector3.up * 0.8f, N(4), new Pal { Main = c, Deep = c * 0.35f }, 0.3f, 0.6f, 0.7f, 0.55f, Ldr(c, 1, 0.5f));   // review E3: a glowing green core, a thin rim in its own colour (round 7)
         }
 
         public void DeathFade(Vector3 pos, Element el)
@@ -820,7 +838,7 @@ namespace Sigilbound.Client
             Wall(pos, 0.45f, 0.15f, 1.6f, 2.4f, P.Main, 0.35f, (float)BattleFx.LifeOnTarget(1.5));
             StartCoroutine(Stream(1.2f, N(60), k => Spark(_over, pos + new Vector3(Random.Range(-0.35f, 0.35f), Random.Range(0.1f, 1.8f) * (1 - k * 0.6f), Random.Range(-0.35f, 0.35f)), new Vector3(Random.Range(-0.15f, 0.15f), Random.Range(0.6f, 1.4f), Random.Range(-0.15f, 0.15f)), Hdr(P.Core, 1), Random.Range(0.06f, 0.14f), Random.Range(0.6f, 1.1f))));
             // The fallen unit's last breath: was 16 dark-grey puffs at 0.6, a black cloud behind the targets (review E3).
-            Murk(pos + Vector3.up * 0.8f, N(10), P, 0.3f, 0.9f, 1.2f, 0.6f, new Color(0.12f, 0.11f, 0.12f));
+            Murk(pos + Vector3.up * 0.8f, N(10), P, 0.3f, 0.9f, 1.2f, 0.6f, Ldr(P.Deep, 1, 0.5f));
         }
 
         // ---------- signatures (phase E steps 53-55) ----------
@@ -843,7 +861,7 @@ namespace Sigilbound.Client
                 case Motif.Water:
                     for (int i = 0; i < n; i++) Spark(_fall, pos, Out(2.2f * s) + Vector3.up * 2.2f * s, Hdr(i % 2 == 0 ? AQUA.Core : P.Main, 0.9f), Random.Range(0.05f, 0.11f) * s, 0.7f);
                     GroundFx(_foam, new Vector3(pos.x, 0.02f, pos.z), 0.3f * s, 1.5f * s, AQUA.Core, 0.5f, 0.6f, 0.3f);
-                    Wall(Ground(pos), 0.15f * s, 0.5f * s, 0.1f, 0.7f * s, AQUA.Core, 0.7f, 0.4f); break;
+                    GroundFx(_ring, Ground(pos), 0.15f * s, 1.0f * s, AQUA.Core, 0.5f, 0.4f); break;   // round 7: no squat tube (a disc)
                 case Motif.Bubbles:
                     for (int i = 0; i < n; i++) Spark(_over, pos + Random.insideUnitSphere * 0.4f * s, new Vector3(Random.Range(-0.2f, 0.2f), Random.Range(0.4f, 0.9f), Random.Range(-0.2f, 0.2f)), Hdr(Pale(AQUA.Main, 0.3f), 0.6f), Random.Range(0.1f, 0.2f) * s, 1.2f); break;
                 case Motif.Frost:
@@ -862,7 +880,7 @@ namespace Sigilbound.Client
                 case Motif.Lightning:
                     StartCoroutine(BoltRoutine(pos, P, s)); Sparks(pos, N(10 * s), P.Core, 3.5f * s, 0.06f, 0.25f); break;
                 case Motif.Smoke:
-                    Murk(pos, N(5 * s), P, 0.35f * s, 0.7f * s, 1.1f, 0.55f, Color.Lerp(new Color(0.2f, 0.19f, 0.2f), P.Dark, 0.3f)); break;
+                    Murk(pos, N(5 * s), P, 0.35f * s, 0.7f * s, 1.1f, 0.55f, Ldr(P.Deep, 1, 0.55f)); break;
                 case Motif.Wisps:
                     for (int i = 0; i < n; i++) Spark(_over, pos + Random.insideUnitSphere * 0.5f * s, new Vector3(Random.Range(-0.3f, 0.3f), Random.Range(0.5f, 1.1f), Random.Range(-0.3f, 0.3f)), Hdr(i % 2 == 0 ? CURSE.Main : P.Main, 0.8f), Random.Range(0.12f, 0.22f) * s, Random.Range(0.9f, 1.5f));
                     Murk(pos, N(2 * s), P, 0.3f * s, 0.5f * s, 0.9f, 0.55f); break;
@@ -870,7 +888,7 @@ namespace Sigilbound.Client
                     for (int i = 0; i < n; i++) Spark(_fall, pos, Out(2.4f * s) + Vector3.up * 1.4f * s, Hdr(new Color(1.1f, 1.05f, 0.9f), 0.7f), 0.07f * s, 0.6f);
                     GroundFx(_ring, pos, 0.3f * s, 1.2f * s, CURSE.Main, 0.4f, 0.3f, 0, 0, true); break;
                 case Motif.Mud:
-                    Smoke(pos, N(5 * s), new Color(0.32f, 0.24f, 0.15f), 0.3f * s, 0.5f * s, 0.7f, 0.7f);
+                    Murk(pos, N(5 * s), P, 0.3f * s, 0.5f * s, 0.7f, 0.7f, new Color(0.55f, 0.42f, 0.28f));
                     Debris(pos, N(5 * s), 1.4f * s, 2.6f * s, 0.1f * s, new Color(0.4f, 0.3f, 0.2f)); break;
                 case Motif.Runes:
                     GroundFx(_rune, pos, 0.4f * s, 1.0f * s, P.Main, 0.8f, 0.5f, 2.2f, 0, true); Sparks(pos, N(8 * s), P.Core, 1.6f * s, 0.06f, 0.4f); break;
@@ -878,7 +896,7 @@ namespace Sigilbound.Client
                     for (int i = 0; i < n; i++) { float a = Random.Range(0, Mathf.PI * 2); Spark(_over, pos + new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)) * 0.35f * s, new Vector3(Mathf.Cos(a) * 0.4f, Random.Range(0.8f, 1.5f), Mathf.Sin(a) * 0.4f), Hdr(GOLD.Core, 0.9f), Random.Range(0.06f, 0.11f) * s, 0.9f); }
                     GroundFx(_ring, pos, 0.2f * s, 1.0f * s, GOLD.Main, 0.5f, 0.35f, 0, 0, true); break;
                 case Motif.Poison:
-                    Smoke(pos, N(4 * s), new Color(0.35f, 0.55f, 0.2f), 0.3f * s, 0.5f * s, 0.9f, 0.45f);
+                    Murk(pos, N(4 * s), new Pal { Main = L(0.7f, 2.4f, 0.4f), Deep = L(0.25f, 0.8f, 0.15f) }, 0.3f * s, 0.5f * s, 0.9f, 0.45f, new Color(0.45f, 0.7f, 0.3f));
                     for (int i = 0; i < n; i++) Spark(_over, pos + Random.insideUnitSphere * 0.3f, new Vector3(0, Random.Range(0.4f, 1f), 0), Hdr(new Color(0.7f, 2.4f, 0.4f), 0.8f), 0.07f * s, 0.8f); break;
                 case Motif.Shards:
                     for (int i = 0; i < n; i++) Streak(pos, Out(5f * s), Hdr(Pale(P.Core, 0.3f), 1.4f), Random.Range(0.06f, 0.11f) * s, 0.35f);
@@ -1022,7 +1040,7 @@ namespace Sigilbound.Client
             GroundFx(_lava, g, 0.3f, 1.2f, F.Core, 0.6f, 2.2f, -0.1f, 0.1f);
             GroundFxA(_crust, Ground(at, 0.05f), 0.7f, 2.0f, new Color(1, 1, 1, 0.95f), 3.2f, 0, 0.3f);
             if (Tier > 0) StartCoroutine(Bubbles(g, 3f, el));
-            Smoke(g, N(2), new Color(0.18f, 0.12f, 0.1f), 0.5f, 0.8f, 1.6f, 0.35f);
+            Murk(g, N(2), F, 0.5f, 0.8f, 1.6f, 0.35f, Ldr(F.Deep, 1, 0.55f));   // round 7: was a brown-black heat smoke
         }
         IEnumerator Bubbles(Vector3 g, float dur, Element el = Element.Flame)
         {
@@ -1036,7 +1054,7 @@ namespace Sigilbound.Client
                 GroundFx(_ring, p, 0.08f, 0.4f, F.Core, 0.9f, 0.22f);
                 for (int i = 0; i < 3; i++) Spark(_fall, p, new Vector3(Random.Range(-0.6f, 0.6f), Random.Range(1.6f, 2.6f), Random.Range(-0.6f, 0.6f)), Hdr(F.Core, 1.1f), 0.06f, 0.5f);
                 if (Random.value < 0.5f) FlameAt(p, Vector3.up * 0.8f, Hdr(F.Main, 0.9f), Random.Range(0.4f, 0.7f), 0.45f);
-                if (Random.value < 0.3f) Puff(p + Vector3.up * 0.2f, Vector3.up * 0.7f, new Color(0.2f, 0.15f, 0.12f, 0.3f), 0.9f, 1.2f);
+                if (Random.value < 0.3f) Puff(p + Vector3.up * 0.2f, Vector3.up * 0.7f, Ldr(F.Deep, 0.3f, 0.55f), 0.9f, 1.2f);
                 yield return null;
             }
         }
@@ -1046,7 +1064,7 @@ namespace Sigilbound.Client
             var F = Of(el);
             Flames(feet + Vector3.up * 0.1f, N(7), F, 0.4f, 0.9f, 0.6f);
             Embers(feet + Vector3.up * 0.5f, N(6), F, 2f);
-            Smoke(feet + Vector3.up * 1.0f, N(1), new Color(0.18f, 0.12f, 0.1f), 0.2f, 0.6f, 1.0f, 0.35f);
+            Murk(feet + Vector3.up * 1.0f, N(1), F, 0.2f, 0.6f, 1.0f, 0.35f, Ldr(F.Deep, 1, 0.55f));
         }
 
         // Burning cracks spreading across the ground from pos (Titan finishers): a dark fissure under the
@@ -1075,7 +1093,7 @@ namespace Sigilbound.Client
             for (int i = 0; i < n; i++)
             {
                 float a = i / (float)n * Mathf.PI * 2 + Random.Range(-0.2f, 0.2f); var d = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a));
-                var col = DUST * Random.Range(0.8f, 1.1f); col.a = 0.55f;
+                var col = Color.Lerp(DUST, Ldr(Of(el).Main, 1, 0.8f), 0.5f) * Random.Range(0.9f, 1.1f); col.a = 0.45f;   // round 7: element-tinted, never grey-black
                 Puff(new Vector3(pos.x, 0.3f, pos.z) + d * radius * 0.3f, d * Random.Range(1.4f, 2.6f) * radius / 2 + Vector3.up * Random.Range(0.3f, 0.8f), col, Random.Range(0.9f, 1.5f) * Mathf.Clamp(radius / 2, 0.7f, 1.8f), Random.Range(1.0f, 1.5f));
             }
             Debris(pos, N(3 * k), radius * 0.8f, 2.5f, 0.12f);

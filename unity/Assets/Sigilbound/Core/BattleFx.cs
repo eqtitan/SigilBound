@@ -48,7 +48,9 @@ namespace Sigilbound.Core
         public static readonly double[] HollowViolet = { 0.180, 0.122, 0.2 };
         // ...and the lit result (round 3: on the snow biome sun and sky lifted a pale dress well above the robed foe beside it):
         // linear luminance above HollowLitKnee (about a lit dark robe) bends down by HollowLitBend, hue kept (HollowLit in the shader).
-        public const double HollowLitKnee = 0.035, HollowLitBend = 45.5;
+        // Round 7: 0.035 / 45.5 crushed the lit range (pale dresses near-black, folds lost); now 0.045 / 12.5 keeps a slope of
+        // about a quarter at a snow-lit dress, plus HollowFloor x the paint's hue x the wrapped light so folds read in dim scenes.
+        public const double HollowLitKnee = 0.045, HollowLitBend = 12.5, HollowFloor = 0.008;
         public static double HollowLit(double lum) => Math.Min(lum, HollowLitKnee) + Math.Max(lum - HollowLitKnee, 0) / (1 + Math.Max(lum - HollowLitKnee, 0) * HollowLitBend);
         public static double[] HollowTint(double r, double g, double b)   // gamma in, gamma out
         {
@@ -76,7 +78,7 @@ namespace Sigilbound.Core
         // middle (PoolCentre of its band's strength), brightest in a soft band at PoolBand of its radius, and gone at its edge;
         // it grows outward over its life, so the band is the ring that spreads. Drawn in the element's main colour (not the
         // white-hot core colour) at most PoolGain.
-        public const double PoolCentre = 0.14, PoolBand = 0.66, PoolBandWidth = 0.26, PoolGain = 0.55;
+        public const double PoolCentre = 0.14, PoolBand = 0.66, PoolBandWidth = 0.14, PoolGain = 0.55;
         public static double PoolAlpha(double d)
         {
             if (d >= 1) return 0;
@@ -95,6 +97,11 @@ namespace Sigilbound.Core
         // centre must keep FloorKeep of its luminance spread and at most FloorClip of its pixels may clip; else SOLID (a gate).
         public const double FloorProbe = 1.5, FloorKeep = 0.35, FloorClip = 0.3;
         public static bool FloorSolid(double kept, double clipped) => kept < FloorKeep || clipped > FloorClip;
+        // Round 7 (the scene shots' check, ShotsMode SceneFloor): an additive disc keeps the floor's spread but lifts it flat
+        // (a green disc over a dark floor), so there the floor kept is its relative contrast (spread / mean) with the effect
+        // over that without it.
+        public static double FloorKept(double meanWith, double spreadWith, double meanWithout, double spreadWithout)
+            => spreadWithout <= 1e-4 || meanWithout <= 1e-4 || meanWith <= 1e-4 ? 1 : (spreadWith / meanWith) / (spreadWithout / meanWithout);
         public static double GroundMask(double d)
         {
             double rim = Smooth(GroundRimFrom, GroundRimTo, d), s = Math.Sin(d * Math.PI * 5);
@@ -159,7 +166,9 @@ namespace Sigilbound.Core
         public const double BoltWidthTop = 2.4, BoltWidthEnd = 0.9, FlashNear = 6.0;
         // Shield domes (round 4: the bubble nearly hid the hero inside): a fresnel rim at DomeOpacity, DomeCore of it across
         // the middle; no solid dot over the body.
-        public const double DomeOpacity = 0.45, DomeCore = 0.03;
+        public const double DomeOpacity = 0.3, DomeCore = 0.03;
+        // Round 7: the most a flash in front of a body (hit glow, rings, crit burst and flare, shield ring) adds, displayed.
+        public const double AirPeak = 0.6;
         // Falling arena rocks (round 4: black blobs in the Titan sky): base colour x RockLift and an ember glow of RockGlow.
         public const double RockLift = 1.5, RockGlow = 0.35;
 

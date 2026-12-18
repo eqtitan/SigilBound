@@ -150,8 +150,11 @@ static class BattleScenesFxTests
         // side; linear luminance of the albedo x the light, then HollowLit.
         double Lin(double[] g) => Math.Pow(g[0], 2.2) * 0.2126 + Math.Pow(g[1], 2.2) * 0.7152 + Math.Pow(g[2], 2.2) * 0.0722;
         double dressSnow = Lin(white) * 2.2, robeSnow = Lin(robe) * 2.2, robeDusk = Lin(robe) * 1.0;
-        check(BattleFx.HollowLit(dressSnow) <= BattleFx.HollowLit(robeSnow) * 1.3 && dressSnow > robeSnow * 2 && Math.Abs(BattleFx.HollowLit(robeDusk) - robeDusk) < 1e-9,
-            $"E1 Hollow lit: on snow a white dress ends at {BattleFx.HollowLit(dressSnow):0.000} next to a robe at {BattleFx.HollowLit(robeSnow):0.000} (was {dressSnow:0.000}); a robe in normal light unchanged");
+        // Round 7: the bend must not crush the lit range (pale dresses went near-black, folds lost): a fold 10% darker on the
+        // snow-lit dress still shows at least a quarter of that step.
+        double slope = (BattleFx.HollowLit(dressSnow * 1.1) - BattleFx.HollowLit(dressSnow)) / (dressSnow * 0.1);
+        check(BattleFx.HollowLit(dressSnow) <= BattleFx.HollowLit(robeSnow) * 1.8 && dressSnow > robeSnow * 2 && Math.Abs(BattleFx.HollowLit(robeDusk) - robeDusk) < 1e-9 && slope >= 0.25 && BattleFx.HollowFloor > 0,
+            $"E1 Hollow lit: on snow a white dress ends at {BattleFx.HollowLit(dressSnow):0.000} next to a robe at {BattleFx.HollowLit(robeSnow):0.000} (was {dressSnow:0.000}), folds keep {slope:0.00} of their step; a robe in normal light unchanged");
     }
 
     static readonly HashSet<string> GroundNames = new HashSet<string> { "dot", "ring", "crack", "burst", "rune", "glow", "shock", "rays", "flare", "caustic", "foam", "lava", "pool" };
@@ -170,6 +173,13 @@ static class BattleScenesFxTests
         check(BattleFx.GroundPeak <= 0.5 && fx.Contains("BattleFx.GroundPeak") && fx.Contains("_buffGround") && BattleFx.FloorSolid(0.2, 0) && BattleFx.FloorSolid(0.8, 0.5) && !BattleFx.FloorSolid(0.8, 0.05)
               && C("ShotsMode.cs").Contains("SBFX floor fx-area-") && smoke.Contains("'^SBFX floor .* SOLID'"),
             "E2 ground decals in the real build: each adds at most GroundPeak to the floor; one buff ring per unit per instant; the layout tour fails a staged circle the floor can't be seen through (SBFX floor ... SOLID)");
+        // Round 7: no dark smoke left outside Murk (dust, heat and mud puffs went grey-black over heroes), Murk's rim in the
+        // element's colour; flashes over a body capped; every campaign scene shot checks the floor round each unit.
+        check(!Regex.IsMatch(fx, @"\bSmoke\([^;\n]*(DUST|new Color\(0\.[0-3])") && !fx.Contains("INK") && fx.Contains("var edge = dark ?? Ldr(P.Deep")
+              && BattleFx.AirPeak <= 0.6 && fx.Contains("OnBody(P.Core, 0.6f * fl)") && fx.Contains("OnBody(P.Core, 0.8f * fl)") && BattleFx.DomeOpacity <= 0.3
+              && C("ShotsMode.cs").Contains("yield return SceneFloor(tag);") && smoke.Contains("bad \"a ground effect hides the floor in a scene shot")
+              && !fx.Contains("// splash crown") && BattleFx.FloorKept(0.17, 0.02, 0.05, 0.02) < BattleFx.FloorKeep && BattleFx.FloorKept(0.06, 0.03, 0.05, 0.02) >= BattleFx.FloorKeep,
+            "E3/E2 round 7: smoke and dust tinted by their element (never grey-black), flashes over bodies capped, scene shots fail on a solid ground disc");
         check(BattleFx.DomeOpacity <= 0.5 && BattleFx.DomeCore <= 0.05 && fx.Contains("BattleFx.DomeOpacity") && !fx.Contains("Debris(pos, N(5), 2.4f"),
             "Shield dome and crit flash: a low fresnel rim, no dot over the hero, no dark rock chunks in the flash");
         check(BattleFx.BoltForks >= 3 && fx.Contains("BattleFx.FlashNear") && arena.Contains("RockMat()") && BattleFx.RockLift > 1 && BattleFx.RockGlow > 0,
@@ -186,7 +196,7 @@ static class BattleScenesFxTests
             "E4 Titan seams: the shader's ramp has BattleFx's numbers and the Titan's material turns it on");
         check(shader.Contains($"kSeamCoreBias = {BattleFx.SeamCoreBias}, kSeamFall = {BattleFx.SeamFall}") && shader.Contains("TitanSeam(_GlowColor.rgb, m, mb, min(mb, CoreCentre(mc, posWS)))"),
             "E4 Titan chest: the shader's falloff has BattleFx's numbers");
-        check(shader.Contains($"kHollowLitKnee = {BattleFx.HollowLitKnee}, kHollowLitBend = {BattleFx.HollowLitBend}") && Regex.Matches(shader, @"if \(_Hollow > 0\.5\) col = HollowLit\(col\);").Count == 2,
+        check(shader.Contains($"kHollowLitKnee = {BattleFx.HollowLitKnee}, kHollowLitBend = {BattleFx.HollowLitBend}") && Regex.Matches(shader, @"if \(_Hollow > 0\.5\) col = HollowLit\(col\) \+ albedo").Count == 2 && shader.Contains($"kHollowFloor = {BattleFx.HollowFloor}"),
             "E1 Hollow lit: both lighting paths bend the lit Hollow body with BattleFx's numbers");
         check(shader.Contains($"kHollowKnee = {BattleFx.HollowKnee}, kHollowBend = {BattleFx.HollowBend}") && shader.Contains("s = min(s, kHollowKnee) + over / (1.0 + over * kHollowBend);"),
             "E1 Hollow body: the shader's knee has BattleFx's numbers");

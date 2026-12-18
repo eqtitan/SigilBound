@@ -276,6 +276,12 @@ if [ -f "$SHOTS" ]; then
   else echo "ok: $pin"; grep -m 1 -E "^SBBUDGET battle-mid " "$SHOTS" | sed -E "s/^(SBBUDGET battle-mid tier=[A-Za-z?]+ unity=[A-Za-z]+ ui=[a-z]+).*/ok: \1/" || true; fi
 fi
 
+# Effects round 7: a ground effect that hides the floor round a unit in a campaign scene shot (SBFX floor <scene> ... SOLID:
+# ShotsMode SceneFloor, the same frame with and without the flat decals).
+if [ -f "$SHOTS" ] && grep -q '^SBFX floor .* SOLID' "$SHOTS"; then
+  bad "a ground effect hides the floor in a scene shot (a solid disc; Core BattleFx.FloorSolid):"; grep '^SBFX floor .* SOLID' "$SHOTS" | sed 's/^/    /'
+fi
+
 # Name plates (PLAN step 137, L068/L083): printed, not a gate yet.
 if [ -f "$SHOTS" ] && grep -q "^SBPLATES " "$SHOTS"; then grep "^SBPLATES " "$SHOTS" | sed "s/^/info: /"; fi
 

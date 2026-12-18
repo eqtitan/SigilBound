@@ -236,7 +236,10 @@ Shader "Sigilbound/CharacterPainted"
             static const float kHollowKnee = 0.3, kHollowBend = 11.2;
             // ...and on the lit result (round 3: on the snow biome the sun and sky lifted a pale dress well above the robed foe
             // beside it). Luminance above kHollowLitKnee (linear, about where a lit dark robe sits) bends down, hue kept.
-            static const float kHollowLitKnee = 0.035, kHollowLitBend = 45.5;
+            // Round 7 (smoke 122, 146, 174: pale dresses near-black, folds lost under 0.035 / 45.5): a gentler bend keeps the lit
+            // range (slope about a quarter at a snow-lit dress), and a faint floor in the paint's own hue, lit by the wrap, so
+            // the folds read in dim scenes too.
+            static const float kHollowLitKnee = 0.045, kHollowLitBend = 12.5, kHollowFloor = 0.008;
             float3 HollowLit(float3 c)
             {
                 float l = dot(c, float3(0.2126, 0.7152, 0.0722));
@@ -426,7 +429,7 @@ Shader "Sigilbound/CharacterPainted"
                     col += envTint * env * envNight * fres * shine * (0.3 + 0.7 * max(smooth, gold * 0.6)) * _EnvStrength * ao;
                 }
 
-                if (_Hollow > 0.5) col = HollowLit(col);   // before the edge light, so the Hollow silhouette keeps its rim
+                if (_Hollow > 0.5) col = HollowLit(col) + albedo / max(max(albedo.r, max(albedo.g, albedo.b)), 1e-3) * (kHollowFloor * wrapped);   // before the edge light, so the Hollow silhouette keeps its rim
                 // --- edges: cloth sheen, element rim (smooth band, lit side brighter), studio kicker, night edge glow ---
                 float nv = saturate(dot(nRim, v));
                 // An edge only where the surface's own normal grazes the view as well: the capsule share of nRim lies sideways
@@ -596,7 +599,7 @@ Shader "Sigilbound/CharacterPainted"
                     col += lerp(float3(0.04, 0.04, 0.04), albedo, metal) * env * fres * metal * (0.3 + 0.7 * smooth) * _EnvStrength * ao;
                 }
                 // --- end metal reflection ---
-                if (_Hollow > 0.5) col = HollowLit(col);   // as in the full path
+                if (_Hollow > 0.5) col = HollowLit(col) + albedo / max(max(albedo.r, max(albedo.g, albedo.b)), 1e-3) * (kHollowFloor * wrapped);   // as in the full path
 
                 float nv = saturate(dot(n, v));
                 col += albedo * _Sheen * (1.0 - metal) * pow(1.0 - nv, 3.0) * 0.6 * light.color;

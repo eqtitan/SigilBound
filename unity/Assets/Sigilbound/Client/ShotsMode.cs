@@ -2120,6 +2120,7 @@ namespace Sigilbound.Client
                 ShotLog($"scene {GameData.Chapters[c]} stage {st + 1}{(hard ? " hard" : "")}: {StoryScenes.Of(c, st)?.Name} cam pitch {Mathf.Asin(Mathf.Clamp(-fwd.y, -1f, 1f)) * Mathf.Rad2Deg:0.0} tilt {(Arena.BossTilt ? "on" : "off")} landmark {Arena.Layout?.Landmark?.Mesh}");
                 yield return Shot(tag);
                 LogBudget(tag);
+                yield return SceneFloor(tag);
                 Battle.End(ScreenId.Home);
             }
             foreach (var (h, lv) in keepLv) h.level = lv;
@@ -2269,25 +2270,60 @@ namespace Sigilbound.Client
         {
             yield return new WaitForEndOfFrame();
             var tex = ScreenCapture.CaptureScreenshotAsTexture();
+            try { done(FloorOf(tex, centre, radius)); }
+            finally { Destroy(tex); }
+        }
+        (float m, float s, float clip) FloorOf(Texture2D tex, Vector3 centre, float radius)
+        {
+            var cam = Arena.Cam; var fwd = Vector3.ProjectOnPlane(cam.transform.forward, Vector3.up).normalized;
+            Vector3 c = cam.WorldToScreenPoint(centre), ex = cam.WorldToScreenPoint(centre + cam.transform.right * radius), ey = cam.WorldToScreenPoint(centre + fwd * radius);
+            if (c.z <= 0) return (0, 0, 0);
+            float rx = Mathf.Abs(ex.x - c.x), ry = Mathf.Max(4f, Mathf.Abs(ey.y - c.y));
+            double sum = 0, sq = 0; int n = 0, clipped = 0;
+            for (int j = 0; j < 48; j++) for (int i = 0; i < 48; i++)
+            {
+                float u = i / 47f * 2 - 1, v = j / 47f * 2 - 1;
+                if (u * u + v * v > 1) continue;
+                int x = Mathf.RoundToInt(c.x + u * rx), y = Mathf.RoundToInt(c.y + v * ry);
+                if (x < 0 || y < 0 || x >= tex.width || y >= tex.height) continue;
+                var p = tex.GetPixel(x, y); float l = 0.2126f * p.r + 0.7152f * p.g + 0.0722f * p.b;
+                sum += l; sq += l * l; n++; if (Mathf.Max(p.r, Mathf.Max(p.g, p.b)) >= 0.97f) clipped++;
+            }
+            if (n == 0) return (0, 0, 0);
+            double m = sum / n; return ((float)m, (float)Math.Sqrt(Math.Max(0, sq / n - m * m)), clipped / (float)n);
+        }
+        // Round 7: every campaign scene shot checks the floor round each unit's feet with and without the ground effects (the
+        // same frozen frame, ground decals and tubes hidden for one capture): where an effect changed the floor, it must keep
+        // FloorKeep of the floor's relative contrast (BattleFx.FloorKept) and clip at most FloorClip (SBFX floor <tag> ... SOLID fails the smoke tour).
+        IEnumerator SceneFloor(string tag)
+        {
+            if (Arena.Cam == null || SkillFx.I == null || !Battle.InProgress) yield break;
+            float keep = Time.timeScale; Time.timeScale = 0;
+            Texture2D with = null, without = null;
             try
             {
-                var cam = Arena.Cam; var fwd = Vector3.ProjectOnPlane(cam.transform.forward, Vector3.up).normalized;
-                Vector3 c = cam.WorldToScreenPoint(centre), ex = cam.WorldToScreenPoint(centre + cam.transform.right * radius), ey = cam.WorldToScreenPoint(centre + fwd * radius);
-                float rx = Mathf.Abs(ex.x - c.x), ry = Mathf.Max(4f, Mathf.Abs(ey.y - c.y));
-                double sum = 0, sq = 0; int n = 0, clipped = 0;
-                for (int j = 0; j < 48; j++) for (int i = 0; i < 48; i++)
+                yield return new WaitForEndOfFrame(); with = ScreenCapture.CaptureScreenshotAsTexture();
+                SkillFx.I.HideFlat(true);
+                yield return null; yield return new WaitForEndOfFrame(); without = ScreenCapture.CaptureScreenshotAsTexture();
+                SkillFx.I.HideFlat(false);
+                int units = 0, touched = 0; float worst = 1f, worstClip = 0f; bool solid = false;
+                foreach (var feet in Battle.FeetPoints())
                 {
-                    float u = i / 47f * 2 - 1, v = j / 47f * 2 - 1;
-                    if (u * u + v * v > 1) continue;
-                    int x = Mathf.RoundToInt(c.x + u * rx), y = Mathf.RoundToInt(c.y + v * ry);
-                    if (x < 0 || y < 0 || x >= tex.width || y >= tex.height) continue;
-                    var p = tex.GetPixel(x, y); float l = 0.2126f * p.r + 0.7152f * p.g + 0.0722f * p.b;
-                    sum += l; sq += l * l; n++; if (Mathf.Max(p.r, Mathf.Max(p.g, p.b)) >= 0.97f) clipped++;
+                    units++;
+                    var a = FloorOf(with, feet, (float)BattleFx.FloorProbe * 0.6f); var b = FloorOf(without, feet, (float)BattleFx.FloorProbe * 0.6f);
+                    if (Mathf.Abs(a.m - b.m) < 0.02f && Mathf.Abs(a.clip - b.clip) < 0.02f) continue;   // no ground effect here
+                    touched++;
+                    float kept = (float)BattleFx.FloorKept(a.m, a.s, b.m, b.s);
+                    worst = Mathf.Min(worst, kept); worstClip = Mathf.Max(worstClip, a.clip);
+                    if (BattleFx.FloorSolid(kept, a.clip)) solid = true;
                 }
-                if (n == 0) { done((0, 0, 0)); yield break; }
-                double m = sum / n; done(((float)m, (float)Math.Sqrt(Math.Max(0, sq / n - m * m)), clipped / (float)n));
+                ShotLog($"SBFX floor {tag} units={units} touched={touched} contrast={worst:0.00} clipped={worstClip * 100:0}% {(solid ? "SOLID" : "ok")}");
             }
-            finally { Destroy(tex); }
+            finally
+            {
+                SkillFx.I?.HideFlat(false); Time.timeScale = keep;
+                if (with != null) Destroy(with); if (without != null) Destroy(without);
+            }
         }
         IEnumerator ShotNow(string name)
         {

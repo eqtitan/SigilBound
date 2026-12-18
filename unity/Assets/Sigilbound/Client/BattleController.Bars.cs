@@ -154,6 +154,13 @@ namespace Sigilbound.Client
         }
         // A foe caster's ultimate on the team (E2): the area flood and its shockwave, centred as the real one (x 0.3).
         public Vector3 LastAreaAt { get; private set; }
+        // Every living unit's feet on the ground (the shots tour's floor check round each unit).
+        public List<Vector3> FeetPoints()
+        {
+            var l = new List<Vector3>();
+            foreach (var kv in _views) if (kv.Key.Alive && kv.Value != null && !kv.Key.Titan) { var p = kv.Value.transform.position; p.y = 0; l.Add(p); }
+            return l;
+        }
         public void StageAreaCentre(out Vector3 at)
         {
             Vector3 sum = Vector3.zero; int n = 0;
