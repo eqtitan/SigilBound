@@ -38,7 +38,7 @@ the clip set and the checks are already here. Lessons: L354 (chains on spring bo
    - Add an `Impact.cs` row per strike, from `node clip_contacts.mjs ubc_anims.glb CLIP`, with an anticipation of 0.12–0.40 s (L378 log).
    - Add the hero's line to `clipcheck.txt`.
    - Add the clips to `CREDITS.md`.
-6. **Real build and video sheet.** Dispatch with `clip_heroes=<hero>`. ClipLookPass (claude/leofric-spring-cape 2d63a77d) adds real battle-camera frames. Owner sheets are short videos, main next to the branch, with the card in the corner (decisions/sheets-as-video).
+6. **Real build and video sheet.** Dispatch with `full_tour` on and `clip_heroes=<hero>` (a proof without full_tour skips the motion tour, so ClipLookPass shoots nothing; cape-system, run 50362454666). ClipLookPass (claude/leofric-spring-cape 2d63a77d) adds real battle-camera frames. Owner sheets are short videos, main next to the branch, with the card in the corner (decisions/sheets-as-video).
 
 ## Notes
 
