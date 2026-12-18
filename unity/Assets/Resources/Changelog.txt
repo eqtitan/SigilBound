@@ -5,6 +5,9 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-18 | Tidier bars and buff rings
+fix: On tablets, crowded boss fights keep every health bar right over its own fighter, stacked above a neighbour's bar when there is no room beside it.
+fix: Buff rings on the ground are a thin glowing rim, so the ground shows through the middle.
 ## 2026-12-18 | Clearer battle effects
 fix: Area, heal and buff circles on the ground are see-through in the middle with soft rings, so heroes' feet stay visible.
 fix: Shield bubbles are a light rim, so the hero inside stays visible.

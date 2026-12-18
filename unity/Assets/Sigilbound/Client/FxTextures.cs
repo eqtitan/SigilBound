@@ -97,7 +97,7 @@ namespace Sigilbound.Client
         public static readonly (string Name, Func<int, float[]> Paint)[] GroundSet =
         {
             ("dot", Dot), ("ring", Ring), ("crack", Crack), ("burst", Burst), ("rune", Rune), ("glow", Glow), ("shock", Shock),
-            ("rays", Rays), ("flare", Flare), ("caustic", Caustic), ("foam", Foam), ("lava", Lava), ("pool", Pool),
+            ("rays", Rays), ("flare", Flare), ("caustic", Caustic), ("foam", Foam), ("lava", Lava), ("pool", Pool), ("buffring", BuffRing),
         };
         public static float[] Grounded(float[] px, int n)
         {
@@ -114,6 +114,14 @@ namespace Sigilbound.Client
         // Spark: a very bright centre falling off fast; stretched by velocity it becomes a streak.
         public static float[] Spark(int n) => Mono(n, (u, v) => { float d = Len(u, v); return MathF.Exp(-d * d * 14) * 0.85f + MathF.Pow(C01(1 - d), 3) * 0.15f; });
         public static float[] Ring(int n) => Mono(n, (u, v) => C01(1 - MathF.Abs(Len(u, v) - 0.82f) / 0.1f));
+        // The buff ring under a unit (Ascend, battle-gates-margin): thinner than Ring and weighted to the rim, a soft inner
+        // edge and a crisp outer one, nothing inside 0.7 of the radius (the floor shows through the whole middle; 05-6 read
+        // 0.58 of the floor's contrast against the 0.6 gate with Ring plus a pool).
+        public static float[] BuffRing(int n) => Mono(n, (u, v) =>
+        {
+            float d = Len(u, v);
+            return d < 0.88f ? 0.42f * Sm(0.72f, 0.88f, d) * Sm(0.72f, 0.88f, d) : 0.42f * C01(1 - (d - 0.88f) / 0.05f);
+        });
         // Shock ring: a crisp leading edge with a soft trailing falloff inside, slightly broken up.
         public static float[] Shock(int n) => Mono(n, (u, v) =>
         {

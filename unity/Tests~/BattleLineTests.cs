@@ -18,6 +18,7 @@ static class BattleLineTests
         Formation(check);
         Fights(check);
         Framing(check);
+        BossTablet(check);
         Pinned(check);
         Titan(check);
         Numbers(check);
@@ -222,6 +223,58 @@ static class BattleLineTests
         var wv = BattleLine.View(Team(4), waves, 2000 / 923.0);
         check(Math.Abs(wv.Fov - BattleLine.BossFov) < 1e-9, "C3: a fight with a boss in a later wave keeps the boss framing from the first wave (no camera jump)");
 
+    }
+
+    // ---------- the 4:3 boss shot (barFromOwner margin, L406) ----------
+    // Real builds on tablet-4x3-land matrix-battle-boss-staged (2048x1536, stage 10-6's boss wave: Aurelia, Thrain the boss,
+    // Kaito) read barFromOwner 10.9% (Aurelia's bar over the next hero) and 15.6% (Thrain), gate 8%: the boss camera (32 / 22)
+    // packs the rows on 4:3, where a 104-unit bar is 16% of the width, and the placer slid bars sideways into gaps. Offline,
+    // under the variance a real frame has (the 0-0.84 m pull-back, idle head bob +-4%, wider weapon boxes, Thrain's 1.12 lift),
+    // every unit's bar must stay over its head with margin: at most BossTabletMax, well under the 8% gate.
+    const double BossTabletMax = 0.065;
+    static void BossTablet(Action<bool, string> check)
+    {
+        var s = DisplayShapes.Find("tablet-4x3-land").Value;
+        double lift = BattleLayout.BossScale("thrain") / BattleLayout.BossWidth;
+        var waves = new[]
+        {
+            ("10-6 boss wave", new[] { new LineUnit(false, false, 1), new LineUnit(false, true, BattleLayout.BossWidth), new LineUnit(false, false, 1) }, true),
+            ("wide boss", new[] { new LineUnit(true, false, 1), new LineUnit(false, true, BattleLayout.BossWidth * 1.3), new LineUnit(false, false, 1.3) }, false),
+        };
+        double worst = 0; string worstAt = null; int moments = 0, faults = 0; string fault = null;
+        foreach (int n in new[] { 4, 5 })
+            foreach (var (wname, foes, thrain) in waves)
+                foreach (double pull in new[] { 0.0, 0.12, 0.24, 0.36, 0.48, 0.6, 0.72, 0.84 })
+                    foreach (int bob in new[] { 0, 1, 2 })
+                        foreach (double wide in new[] { 1.0, 1.25 })
+                        {
+                            var L = Lay(s, Team(n), foes);
+                            var figs = L.Figs.Select((f, i) => new Fig
+                            {
+                                Ally = f.Ally, Boss = f.Boss, Feet = f.Feet, HalfW = f.HalfW * wide,
+                                // idle head bob: everyone up, everyone down, or alternate units up and down
+                                H = f.H * (f.Boss && thrain ? lift : 1) * (bob == 0 ? 1.04 : bob == 1 ? 0.96 : i % 2 == 0 ? 1.04 : 0.96),
+                            }).ToList();
+                            var P = new Laid { Shape = s, View = BattleLine.Pulled(L.View, pull), Figs = figs };
+                            Measure(P, null);
+                            moments++;
+                            if (P.R.BarOnBody > 0 || P.R.BarOnBar > 0) { faults++; fault ??= $"{n}v {wname} pull {pull} bob {bob} wide {wide}: {P.R.Line}"; }
+                            var (far, fi) = LayoutRules.BarFromOwner(P.Bars, P.Heads.Select(h => (float)h.x).ToList(), s.UnitsW);
+                            if (Environment.GetEnvironmentVariable("SB_LINE_DEBUG") == "1") Console.WriteLine($"  dbg {n}v {wname} pull {pull} bob {bob} wide {wide}: {far * 100:0.0}% unit {fi}");
+                            if (far > worst) { worst = far; worstAt = $"{n}v {wname}, {(P.Figs[fi].Ally ? "ally" : P.Figs[fi].Boss ? "boss" : "foe")} {fi}, pull {pull} m, bob {bob}, width x{wide}"; }
+                        }
+        check(faults == 0 && worst <= BossTabletMax,
+              $"4:3 boss shot (tablet-4x3-land, boss camera): over {moments} moments every unit's bar stays over its own head, at most {BossTabletMax * 100:0.0}% of the width (gate {LayoutReport.BarFromOwnerMax * 100:0}%), no bar on a body or a bar (worst {worst * 100:0.0}%: {worstAt}){(fault != null ? "; first fault: " + fault : "")}");
+        // The placer prefers stacking up to sliding sideways: a bar blocked by its neighbour's bar goes over it.
+        var sb = new List<PlateBox> { new PlateBox(100, 200, 104, 27), new PlateBox(140, 215, 104, 27) };
+        var sbodies = new List<PlateBox> { new PlateBox(120, 232, 40, 100), new PlateBox(160, 247, 40, 100) };
+        var first1 = sb[1];
+        UnitBar.Resolve(sb, sbodies, (i, j) => true, new[] { false, false }, 58, 4, 1036);
+        check(Math.Abs(sb[1].X - first1.X) <= UnitBar.NudgeK * 1032 + 0.01 && sb[1].Y + sb[1].H <= sb[0].Y && LayoutRules.BarsOnBars(sb) == 0,
+              $"bars: a bar blocked by its neighbour's bar stacks above it rather than sliding sideways (moved {sb[1].X - first1.X:0} across, {first1.Y - sb[1].Y:0} up)");
+        // Logged: the 5-foe boss row at 4:3 has no room above the back foes (HUD floor), nominal boxes only.
+        var five = Lay(s, Team(4), Cases[5].foes);
+        Console.WriteLine($"  info: 4:3 4v5 boss (nominal, logged): barFromOwner {LayoutRules.BarFromOwner(five.Bars, five.Heads.Select(h => (float)h.x).ToList(), s.UnitsW).frac * 100:0.0}%");
     }
 
     // ---------- pinned to main (coordinator, proof run 50239375737) ----------

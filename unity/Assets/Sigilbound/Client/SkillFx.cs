@@ -47,7 +47,7 @@ namespace Sigilbound.Client
         Camera _cam; Material _add, _alpha, _pillar; bool _pillarShader; Mesh _tube;
         ParticleSystem _over, _under, _fall, _flame, _smoke, _streaks, _debris, _leaves;
         Texture2D _wisps;
-        Texture2D _dot, _pool, _ring, _rune, _streak, _hex, _burst, _crack, _glow, _shock, _rays, _flare, _caustic, _foam, _lava, _crust;
+        Texture2D _dot, _pool, _buffRing, _ring, _rune, _streak, _hex, _burst, _crack, _glow, _shock, _rays, _flare, _caustic, _foam, _lava, _crust;
         float _mult = 1f; // particle count scale by quality tier (Low 0.35 .. Ultra 1.2)
         public int Tier { get; private set; } = 2;   // Low 0 .. Ultra 3 (SetTier)
         Renderer _flash; float _flashT = -1, _flashDur;
@@ -100,10 +100,11 @@ namespace Sigilbound.Client
             _rays = T(128, () => FxTextures.Rays(128)); _flare = T(128, () => FxTextures.Flare(128)); _caustic = T(128, () => FxTextures.Caustic(128));
             _foam = T(128, () => FxTextures.Foam(128)); _lava = T(128, () => FxTextures.Lava(128)); _crust = T(128, () => FxTextures.Crust(128));
             _pool = T(128, () => FxTextures.Pool(128));   // ground circles: see-through middle, a soft band (review E2)
+            _buffRing = T(128, () => FxTextures.BuffRing(128));   // the buff ring: thin, at the rim, a clear middle (L406)
             _wisps = T(64, () => FxTextures.Wisps(64)); _wisps.wrapMode = TextureWrapMode.Repeat; // tiles: it scrolls
             // Grounded copies (round 4): every additive decal lying on the ground draws its copy with a see-through middle.
             var byName = new Dictionary<string, Texture2D> { ["dot"] = _dot, ["ring"] = _ring, ["crack"] = _crack, ["burst"] = _burst, ["rune"] = _rune, ["glow"] = _glow,
-                ["shock"] = _shock, ["rays"] = _rays, ["flare"] = _flare, ["caustic"] = _caustic, ["foam"] = _foam, ["lava"] = _lava, ["pool"] = _pool };
+                ["shock"] = _shock, ["rays"] = _rays, ["flare"] = _flare, ["caustic"] = _caustic, ["foam"] = _foam, ["lava"] = _lava, ["pool"] = _pool, ["buffring"] = _buffRing };
             foreach (var gs in FxTextures.GroundSet)
             {
                 var src = byName[gs.Name]; int gn = src.width; var paint = gs.Paint;
@@ -805,15 +806,16 @@ namespace Sigilbound.Client
         public void Buff(Vector3 pos, bool good)
         {
             var P = good ? GOLD : CURSE;
-            // Round 5 (Ascend: three buffs in one instant stacked three gold pools into a cream disc under every unit): one thin
-            // ring and a faint pool per unit per instant.
+            // Round 5 (Ascend: three buffs in one instant stacked three gold pools into a cream disc under every unit): one ring
+            // per unit per instant. L406 (scene 05-6 read 0.58 of the floor's contrast under the Ascend rings, gate 0.6): the
+            // "faint" pool was not faint (gold is HDR, so the GroundPeak cap, not its gain, set its strength) and the ring was
+            // the wide one; now only the thin rim-weighted buff ring, clear inside 0.7 of its radius.
             bool fresh = true;
             foreach (var (bp, bt) in _buffGround) if (Time.time - bt < 0.3f && (bp - pos).sqrMagnitude < 0.04f) { fresh = false; break; }
             if (fresh)
             {
                 _buffGround.RemoveAll(x => Time.time - x.t >= 0.3f); _buffGround.Add((pos, Time.time));
-                GroundFx(_ring, pos, 0.6f, 1.6f, P.Main, 0.5f, 0.8f);
-                GroundFx(_pool, pos, 0.7f, 1.8f, P.Main, (float)BattleFx.PoolGain * 0.4f, 0.9f);
+                GroundFx(_buffRing, pos, 0.6f, 1.6f, P.Main, 0.5f, 0.8f);
             }
             if (good) Wisp(pos, P, 0.45f);
             for (int i = 0; i < N(good ? 18 : 22); i++)
