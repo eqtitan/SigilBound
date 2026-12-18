@@ -24,7 +24,7 @@ from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
 from obrecht_arm import stone, CELL, CRACKW, UPX
 
-PADW = 512                   # new column: the joint plus his whole upper back (L371)
+PADW = 512                   # new column: the joint plus his whole upper back (L408)
 OLD_U = 1536 / 1792          # left of this = the old image-to-3D atlas (the arm column sits right of it)
 XMIN = 0.12                  # the joint region starts this far out on his left (m)
 ZBACK = -0.06                # back of the shoulder (rest z, the hero faces +Z)
@@ -88,7 +88,7 @@ def main(src, out_dir):
     from scipy.spatial import cKDTree
     dA = cKDTree(cen[A]).query(cen)[0]
     B = old & (np.isin(fdom, ["spine_03", "spine_02"]).sum(1) >= 2) & (cen[:, 0] > 0.0) & (cen[:, 2] < ZBACK) & (dA < NEAR)
-    # the whole upper back too (L371: real build 50226316072 showed the old atlas's jagged pale chips and a ragged dark line
+    # the whole upper back too (L408: real build 50226316072 showed the old atlas's jagged pale chips and a ragged dark line
     # down the spine groove all over the shoulder blades, and a ragged pale edge under the chimney): every old-atlas face
     # of spine_02/spine_03/the clavicles facing backwards, on the body piece only (the chimney is its own piece)
     vk = np.unique(np.round(V / 1e-4).astype(np.int64), axis=0, return_inverse=True)[1].ravel()[F]
@@ -145,7 +145,7 @@ def main(src, out_dir):
     crack = np.median(ftx[flum < np.percentile(flum, 4)], 0); sd = ftx[(flum > np.percentile(flum, 15))].mean(1).std()
     patch = stone(H, PADW, 10 * H, CELL * UPX, plate, crack, sd, CRACKW * UPX, seed=11)   # period far beyond the column: not periodic
     pm = patch.reshape(-1, 3); patch = (patch - pm.mean(0)) / (pm.std(0) + 1e-6) * ftx.std(0) + ftx.mean(0)
-    # lift the noise's broad dark spots (they read as soot blotches on a lit back, L371); thin cracks barely move the blur
+    # lift the noise's broad dark spots (they read as soot blotches on a lit back, L408); thin cracks barely move the blur
     from scipy.ndimage import gaussian_filter as _gf
     lum = patch.mean(2); low = _gf(lum, 10); floor = np.median(low) - 1.0 * low.std()
     patch = np.clip(patch + np.clip(floor - low, 0, None)[..., None], 0, 255)

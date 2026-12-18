@@ -1,4 +1,4 @@
-"""Obrecht in one stone, from his card: every body face re-textured, plus a stone collar round the chimney base (L371).
+"""Obrecht in one stone, from his card: every body face re-textured, plus a stone collar round the chimney base (L408).
 
     python obrecht_stone.py SRC_HD.glb OUT_DIR
 

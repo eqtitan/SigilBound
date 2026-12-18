@@ -151,6 +151,11 @@ namespace Sigilbound.Client
         // sit on one.
         public readonly List<NumBox> Plates = new List<NumBox>();
         public readonly List<NumBox> StillPlates = new List<NumBox>();   // the bars of units standing at their spots (the rule's count)
+        // The units' bodies in the same pixels: measured only (SBNUM). Keeping numbers off bodies (review E6) was taken out of
+        // the effects branch: its offline placement put 69 of 72 real-build numbers on a body (L404); a follow-up works from SBNUM.
+        public readonly List<NumBox> Bodies = new List<NumBox>();
+        // The shots tour's log (SBNUM): every number that touches a body or bar, and every number while TraceAll (staged shots).
+        public static System.Action<string> Trace; public static bool TraceAll;
         // The battle HUD's bottom in pixels from the top, set by BattleController; numbers stay below it.
         public float TopPx;
         public int LiveNumbers => _nums.Count;
@@ -313,6 +318,15 @@ namespace Sigilbound.Client
             if (!show) { shrink = 1; box = new NumBox(sp.x, sp.y + lift, w, boxH); riseUsed = rise; }
             if (word && CrossesNumbers(box, riseUsed, null)) return;   // a word never lies across a number (build 715)
             if (shrink < 1) { float k = (float)shrink; h *= k; th *= k; mainW *= k; tagW *= k; }   // drawn smaller to fit between the bars (candidate 3)
+            if (Trace != null)
+            {
+                // SBNUM: what each number's line (number and tag, whole rise) overlaps in the real build. A measurement, not a gate.
+                var sw = Core.NumberLayout.Swept(box, riseUsed); int onBody = 0, onBar = 0;
+                foreach (var o in Bodies) if (sw.Overlaps(o)) onBody++;
+                foreach (var o in Plates) if (sw.Overlaps(o)) onBar++;
+                if (TraceAll || onBody > 0 || onBar > 0)
+                    Trace($"SBNUM \"{text}{(string.IsNullOrEmpty(tag) ? "" : " " + tag)}\" show={show} at=({box.X:0},{box.Y:0}) {box.W:0}x{box.H:0} rise={riseUsed:0} scale={shrink:0.00} onBody={onBody} onBar={onBar} bodies={Bodies.Count}");
+            }
 
             var go = new GameObject("num");
             var num = new Num { T = go.transform, Box = box, Depth = sp.z, Rise = (float)riseUsed, Life = 0.95f, C = color, TagC = tagColor ?? color,
