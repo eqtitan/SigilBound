@@ -8,7 +8,7 @@
 //   the unfold's grid 0.00-0.80 (dormant, awakening, first opening, full bloom; 1.86 s) plays in the close-up;
 //   hold 0.40 grid (0.93 s, added): the box stays open at bloom's end, the close-up still on it, then one eased 0.35 s
 //     move (Move) back to the battle view that lands as the chains launch, aimed at the box the whole way (Between);
-//     the open plates breathe in and out twice and the glow pulses with them, over a low hum (Breath, owner decision
+//     while the camera is on the box the open plates breathe in and out once and the glow pulses with them, over a low hum (Breath, owner decision
 //     hells-puzzle-5s-hold);
 //   then the chains launch (the unfold's 0.80) and the chains, the crush and the "-30%" flinch play in the normal view.
 // Whole show 5.0 s at 1x (2.5 s at 2x, 1.67 s at 3x); without the close-up 1.50 grid = 3.49 s. Added by the close-up:
@@ -89,22 +89,26 @@ namespace Sigilbound.Core
         // Show clock (1x seconds) of an unfold grid time (a beat).
         public static double ShowTime(double unfold) => unfold < ChainsAt ? PreRoll + Sec(unfold) : Sec(unfold) + PreRoll + Back;
 
-        // The hold's breath (owner decision hells-puzzle-5s-hold, 2026-12-18: the bloom hold was a dead pause). Through the
-        // hold the open plates draw in and out BreathCycles times by BreathSlide of their open pose (slide and tilt, an eased
-        // cosine), and hp_glow dims by BreathGlow in step; HellsPuzzle layers it on the held clip pose at runtime. It starts
-        // and ends on the held pose at rest (no pop), and ends when the chains launch, before the crush.
-        public const double BreathCycles = 2;
-        public const double BreathSlide = 0.06;    // fraction of the open pose: the 3.75 cm slide and 55 degree tilt
-        public const double BreathGlow = 0.25;     // hp_glow x (1 - 0.25) when drawn in
+        // The hold's breath (owner decision hells-puzzle-5s-hold, 2026-12-18: the bloom hold was a dead pause). While the
+        // close-up is still on the box (the hold's first Back - Move seconds) the open plates draw in and out BreathCycles
+        // times by BreathSlide of their open pose (slide and tilt together, an eased cosine), and hp_glow dims to
+        // 1 - BreathGlow in step; HellsPuzzle layers it on the held clip pose at runtime. It starts and ends on the held pose
+        // at rest (no pop), deepest mid-window, and is over before the camera moves (review of proof 50370669626: 6% and
+        // x0.75 did not read, and the second of two breaths fell in the move).
+        public const double BreathCycles = 1;
+        public const double BreathSlide = 0.25;    // fraction of the open pose: 25% of the 3.75 cm slide and of the 55 degree tilt
+        public const double BreathGlow = 0.5;      // hp_glow x 0.5 when drawn in (enough to show through the bloom)
         public static double BreathStart => PreRoll + Sec(ChainsAt);   // show clock: the hold starts
-        public static double BreathEnd => ChainLaunch;                 // show clock: the hold ends
-        // u: 0..1 of the hold -> 0 (the open pose) .. 1 (drawn in); 0 outside the hold.
-        public static double Breath(double u) => u <= 0 || u >= 1 ? 0 : 0.5 * (1 - Math.Cos(2 * Math.PI * BreathCycles * u));
+        public static double BreathEnd => BreathStart + Back - Move;   // show clock: the camera starts its move
+        public static double BreathWindow => (Back - Move) / Back;      // the breath's share of the hold
+        // u: 0..1 of the hold -> 0 (the open pose) .. 1 (drawn in); 0 outside the breath's window.
+        public static double Breath(double u) => u <= 0 || u >= BreathWindow ? 0 : 0.5 * (1 - Math.Cos(2 * Math.PI * BreathCycles * u / BreathWindow));
         public static double BreathIn(double u) => BreathSlide * Breath(u);           // how far the plates are drawn back toward shut
         public static double BreathGlowGain(double u) => 1 - BreathGlow * Breath(u);  // hp_glow multiplier
-        // The motion tour's frozen hold shots (ShotsMode.PuzzleTour): the breath's open and drawn-in extremes, in order.
-        public static readonly double[] HoldShotsAt = { 0.0, 0.25, 0.5, 0.75 };
-        public static readonly string[] HoldShots = { "4a-hold-out1", "4b-hold-in1", "4c-hold-out2", "4d-hold-in2" };
+        // The motion tour's frozen hold shots (ShotsMode.PuzzleTour), fractions of the hold: open, drawn in (deepest), open
+        // again as the camera starts to move, and mid-move.
+        public static readonly double[] HoldShotsAt = { 0.0, BreathWindow / 2, BreathWindow, 1 - Move / 2 / Back };
+        public static readonly string[] HoldShots = { "4a-hold-out1", "4b-hold-in1", "4c-hold-out2", "4d-hold-move" };
 
         // The sound cue (Tools~/audio/make_puzzle.py) runs on the show clock at 1x with the close-up: cue time = show time.
         // Its push-in section (an ember crackle and swell, 0..CueUnfold) and hold section (a hum breathing with the plates,

@@ -4,8 +4,8 @@
 // dim with the hero's eyes). The material is the hero shader (Sigilbound/CharacterPainted) with the puzzle's albedo and a
 // mask from its glow map; every frame its _GlowColor is ember x GlowGain x the hp_glow bone's scale, which the clip
 // HellsPuzzle_Unfold animates (glTF can't animate material values, so the clip drives a bone).
-// Through the close-up's hold (Hold(true)) the open plates breathe: drawn in and out twice by a few percent of their open
-// pose, the glow dimming with them (PuzzleCloseup.Breath, owner decision hells-puzzle-5s-hold), layered here on the held
+// Through the close-up's hold (Hold(true)), while the camera is still on the box, the open plates breathe: drawn in and
+// out once by 25% of their open pose (slide and tilt), the glow dimming to half with them (PuzzleCloseup.Breath, owner decision hells-puzzle-5s-hold), layered here on the held
 // clip pose (the baked clip is unchanged); a hold cut short eases the breath out in SkipEase.
 // It hangs at the holder's hip_r on a 3-link spring chain made here (nodes sb_66_0..3 under the pelvis, chain kind,
 // SpringRigs.HellsPuzzle: joints 10 cm wide, so the 21 cm box rests outside the thigh) and simulated by the holder's
@@ -35,6 +35,26 @@ namespace Sigilbound.Client
         float _holdT0 = -1, _relT = -1, _relA; bool _heldSet;
         public float BreathInNow { get; private set; }     // how far the plates are drawn toward shut now (0 = the open pose)
         public float GlowGainNow { get; private set; } = 1; // the breath's hp_glow multiplier now
+        Renderer[] _boxRenderers;
+        // The box's screen rectangle (pixels, bottom-left origin) through this camera, or null (the tour measures its lit pixels).
+        public Rect? ScreenRect(Camera cam)
+        {
+            if (cam == null || _boxRenderers == null || _boxRenderers.Length == 0) return null;
+            float x0 = float.MaxValue, y0 = float.MaxValue, x1 = float.MinValue, y1 = float.MinValue; bool any = false;
+            foreach (var r in _boxRenderers)
+            {
+                if (r == null) continue; var b = r.bounds;
+                for (int i = 0; i < 8; i++)
+                {
+                    var c = new Vector3((i & 1) == 0 ? b.min.x : b.max.x, (i & 2) == 0 ? b.min.y : b.max.y, (i & 4) == 0 ? b.min.z : b.max.z);
+                    var p = cam.WorldToScreenPoint(c); if (p.z <= 0) continue;
+                    any = true; x0 = Mathf.Min(x0, p.x); y0 = Mathf.Min(y0, p.y); x1 = Mathf.Max(x1, p.x); y1 = Mathf.Max(y1, p.y);
+                }
+            }
+            if (!any) return null;
+            x0 = Mathf.Clamp(x0, 0, cam.pixelWidth); x1 = Mathf.Clamp(x1, 0, cam.pixelWidth); y0 = Mathf.Clamp(y0, 0, cam.pixelHeight); y1 = Mathf.Clamp(y1, 0, cam.pixelHeight);
+            return x1 - x0 >= 2 && y1 - y0 >= 2 ? new Rect(x0, y0, x1 - x0, y1 - y0) : (Rect?)null;
+        }
         public bool Spent { get; private set; }
         public bool Hung => _box != null;
         public Transform Box => _box;
@@ -197,7 +217,8 @@ namespace Sigilbound.Client
             while (!inst.IsCompleted) yield return null;
             if (inst.IsFaulted || !inst.Result || boxHolder == null || hero != _on) { if (n0 != null) Destroy(n0.gameObject); yield break; }
             _mat = MakeMaterial();
-            foreach (var r in boxHolder.GetComponentsInChildren<Renderer>(true))
+            _boxRenderers = boxHolder.GetComponentsInChildren<Renderer>(true);
+            foreach (var r in _boxRenderers)
             {
                 var mats = r.sharedMaterials; for (int i = 0; i < mats.Length; i++) mats[i] = _mat; r.sharedMaterials = mats;
                 r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;

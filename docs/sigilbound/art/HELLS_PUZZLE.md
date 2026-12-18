@@ -70,7 +70,7 @@ locked to grid 1.00 (2.33 s at 1x, the holder's empowered hit contact frame).
 | 1 Awakening | 0.15-0.35 | 0.35-0.81 | `hp_glow` 0.10 -> 1.0 (ease-in); lid snaps open 0 -> 80 deg in 0.20-0.25 (3 frames); plate 01 (front-top) slides out 20% (0.20-0.30) |
 | 2 First opening | 0.35-0.55 | 0.81-1.28 | upper ring 01-05 slide out 3.75 cm (back-out ease, 0.12 s each) and tilt 35 deg, stagger 0.03 s round the ring |
 | 3 Full bloom | 0.55-0.80 | 1.28-1.86 | lower ring 06-10, bottom 11, top 00 slide out and tilt 55 deg (stagger 0.02 s); upper ring 35 -> 55 deg (0.55-0.70); `hp_glow` 1.0 -> 1.6 peak at 0.75, held to 0.80 |
-| (hold, close-up only) | 0.80 held | +0.93 | the clip held at 0.80 (`PuzzleCloseup.Back`), the close-up on the box for its first 0.58 s, then one eased 0.35 s move to the battle view that lands as the chains launch, aimed at the box the whole way (`PuzzleCloseup.HoldWeight`, `Between`; run 50359918007 showed a 0.93 s ease panning over empty ground from 4b on); the open plates **breathe**: drawn in and out twice toward shut by 6% of their open pose (slide and tilt, eased cosine, `PuzzleCloseup.Breath`), `hp_glow` x 0.75 when drawn in, in step; layered at runtime in `HellsPuzzle.Breathe` on the held pose (the baked clip is unchanged); starts and ends on the held pose, ends when the chains launch (owner decision hells-puzzle-5s-hold, 2026-12-18) |
+| (hold, close-up only) | 0.80 held | +0.93 | the clip held at 0.80 (`PuzzleCloseup.Back`), the close-up on the box for its first 0.58 s, then one eased 0.35 s move to the battle view that lands as the chains launch, aimed at the box the whole way (`PuzzleCloseup.HoldWeight`, `Between`; run 50359918007 showed a 0.93 s ease panning over empty ground from 4b on); the open plates **breathe**: drawn in and out once, while the close-up is on the box (2.44-3.02 s, deepest at 2.73 s), toward shut by 25% of their open pose (slide and tilt together, eased cosine, `PuzzleCloseup.Breath`), `hp_glow` x 0.5 when drawn in, in step (review of proof 50370669626: 6%, x0.75 and two breaths, the second inside the move, did not read); layered at runtime in `HellsPuzzle.Breathe` on the held pose (the baked clip is unchanged); starts and ends on the held pose, done before the camera moves (owner decision hells-puzzle-5s-hold, 2026-12-18) |
 | (release) | 0.80-1.05 | 1.86-2.44 | held open while the chains fly and bind (VFX, 4); `hp_glow` 1.6 -> 1.2 by 1.00 |
 | 4 Snap shut | 1.05-1.12 | 2.44-2.60 | all 12 slam back in one ripple (top first, bottom last, 0.03 s each, ease-in); `hp_glow` -> 0.5; recoil wobble on `hp_body` 1.11-1.22 (3 deg, damped) |
 | (price) | 1.15-1.30 | 2.67-3.02 | `hp_glow` 0.5 -> 1.0 as the red wisp from the holder enters the seams |
@@ -154,11 +154,13 @@ hits keep their own length and pitch, the slow layers and the whisper lengthen) 
 Two sections only fit the pictures with the close-up at 1x:
 - **push-in, 0-0.58 s (into the dormant 0.23 s after it):** a low ember crackle (sparse filtered pops, rising 7 -> 20 a
   second) and a faint swell (pink noise 180-2400 Hz) rising into the first tick, gone by the first opening. It filled the
-  0.81 s of silence from the push-in's start to the tick (bed loudest 400 ms -31.0 LUFS).
+  0.81 s of silence from the push-in's start to the tick; up from 0.04 s on a gentle fade (about -31 dB peak by 0.10 s; bed loudest 400 ms -29.6 LUFS).
 - **hold, 2.44-3.37 s (0.93 s):** a low hum where the cue used to pause: the core hum's last pitch (80 Hz) held with a
   slow-beating second voice, saturated so its weight is in harmonics a phone plays (L276), louder when the plates are open
-  and about 5 dB softer when they draw in (in step with the breath), a soft inhale on each draw and a few ember pops; its
-  own bus and short reverb, silent at both edges (loudest 400 ms -20.8 LUFS, -26.0 through the phone model).
+  and about 4 dB softer as they draw in (one breath in step with the plates over the hold's first 0.58 s, steady open under the
+  camera's move), a soft inhale on the draw and a few ember pops; its own bus and short reverb, silent at both edges (loudest
+  400 ms -20.2 LUFS, -25.8 through the phone model). The cue: loudest 400 ms -12.28 LUFS, true peak -1.23 dBTP. Listening:
+  `puzzle_sound_BEFORE_5s_ingame.mp3` is 10ea6b48's cue as a player heard it (silent push-in, the 0.93 s pause in place).
 
 `BattleController.PuzzleShow` starts the cue with the push-in when the close-up plays at 1x and lets it hum through the
 hold (no pause any more; a tap that cuts the hold short seeks it on to the whoosh). Otherwise (no close-up, 2x/3x, a tap
@@ -175,7 +177,7 @@ battle-scenes).
 | 0.20 | lid snap (small metal latch) |
 | (push-in) | ember crackle and a faint swell into the tick (close-up at 1x) |
 | 0.35-0.80 | bone-on-iron slides, a rising ripple (12 short grinds, pitch up) and a core hum swelling to 0.75 |
-| (hold) | a low 80 Hz hum breathing twice with the plates and the glow (close-up at 1x) |
+| (hold) | a low 80 Hz hum breathing once with the plates and the glow (close-up at 1x) |
 | 0.80 | chain whip whoosh (x4, slightly detuned) |
 | 0.90-1.00 | chain rattle tightening |
 | 1.00 | crush: low impact + bass drop + red-flash sizzle |
@@ -279,7 +281,7 @@ Spend for this step: 2 Gemini images (8 c) + 1 TRELLIS model (2 c) = **10 US cen
 - **Close-up (owner request after CI run 46238013232, where the bloom was a few pixels):** `Core/PuzzleCloseup.cs`. A 0.25-grid
   (0.58 s at 1x) push-in on the holder's hip and the dormant box, the unfold's 0.00-0.80 (awakening, opening, bloom) in the close-up
   (FOV 34, box about 18% of the frame height, the torso in view), then a 0.40-grid (0.93 s) hold with the box open (the clip
-  held, its plates and glow breathing twice, the cue humming its hold section at 1x) with the close-up on the box for 0.58 s, then one eased 0.35 s move back that keeps the box in frame (eye on a straight line, aim on the box until the end), landing as the chains launch, so the chains, the crush and the "-30%" play in the battle view. 1.51 s
+  held, its plates (25%) and glow (x0.5) breathing once while the close-up is on it, the cue humming its hold section at 1x) with the close-up on the box for 0.58 s, then one eased 0.35 s move back that keeps the box in frame (eye on a straight line, aim on the box until the end), landing as the chains launch, so the chains, the crush and the "-30%" play in the battle view. 1.51 s
   added at 1x, scaled by battle speed (0.76 s at 2x, 0.50 s at 3x). The eye stands front-outward of the holder (the box's
   side), a little above it; 9 angles x 2 distances are tried and the first whose 0.22 m camera sphere and sight lines
   clear every unit's BodyPhysics capsules (a rough capsule for a stand-in) wins; none clear = no close-up. Skipped with

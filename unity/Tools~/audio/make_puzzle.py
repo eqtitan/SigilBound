@@ -2,7 +2,7 @@
 close-up at 1x (Core/PuzzleCloseup: cue time = show time), so it has two sections the pictures only have with the close-up:
   0 - CUE_UNFOLD        the push-in (PreRoll): a low ember crackle and a faint swell into the first tick (was 0.81 s of
                         silence from the push-in's start to the tick);
-  CUE_HOLD - +HOLD      the hold at bloom's end (Back): a low hum breathing twice with the plates and the glow
+  CUE_HOLD - +HOLD      the hold at bloom's end (Back): a low hum breathing once with the plates and the glow
                         (PuzzleCloseup.Breath), where the cue used to pause.
 BattleController.PuzzleShow starts it with the push-in when both sections will play (close-up at 1x) and otherwise from
 CUE_UNFOLD at the unfold's start, seeking over the hold section (the cue then plays exactly as the old one did). The hold
@@ -29,7 +29,8 @@ PRE = T(0.25)                        # the close-up's push-in (PuzzleCloseup.Pre
 HOLD = T(0.40)                       # the close-up's hold at bloom's end (PuzzleCloseup.Back)
 CUE_UNFOLD, CUE_HOLD = PRE, PRE + T(0.80)   # PuzzleCloseup.CueUnfold, CueHoldAt (= ChainLaunch - Back)
 def C(grid): return PRE + T(grid) + (HOLD if grid >= 0.80 else 0)   # a grid time on the cue's (show) clock
-BREATHS = 2                          # PuzzleCloseup.BreathCycles: the plates draw in and out twice in the hold
+BREATHS = 1                          # PuzzleCloseup.BreathCycles: the plates draw in and out once, while the camera is on the box
+MOVE = 0.35                          # PuzzleCloseup.Move: the hold's last part, the camera's move (the hum stays open under it)
 
 if shutil.which("ffmpeg") is None:   # libsndfile's Vorbis encoder instead (quality about ffmpeg's -q:a 2)
     import soundfile as _sf
@@ -107,8 +108,8 @@ def suck():                      # 1.15-1.30 wisp suck-in (a reversed breath)
 def hiss():                      # 1.30-1.50 cooling hiss
     n = N(T(0.35)); return hp(noise(n, 0, 95), 2500) * np.exp(-tt(n) / T(0.14)) * 0.5
 
-def breath(u):                   # PuzzleCloseup.Breath: 0 open .. 1 drawn in, BREATHS eased cycles over the hold (u 0..1)
-    u = np.clip(u, 0, 1); return 0.5 * (1 - np.cos(2 * np.pi * BREATHS * u))
+def breath(u):                   # PuzzleCloseup.Breath: 0 open .. 1 drawn in, BREATHS eased cycles over the on-box part of the hold (u 0..1 of the hold)
+    w = (HOLD - MOVE) / HOLD; u = np.clip(np.asarray(u) / w, 0, 1); return 0.5 * (1 - np.cos(2 * np.pi * BREATHS * u))
 
 def crackles(sec, rate0, rate1, seed, lo=1400, hi=6000):   # sparse ember pops, the rate rising rate0 -> rate1 per second
     r = np.random.default_rng(seed); n = N(sec); out = np.zeros(n); t = 0.0
@@ -124,11 +125,11 @@ def crackles(sec, rate0, rate1, seed, lo=1400, hi=6000):   # sparse ember pops, 
 def ember_bed():                 # the push-in: ember crackle and a faint swell up to the tick, gone by the first opening
     end = C(0.35); n = N(end); t = tt(n); tick = C(0.10)
     swell = band(noise(n, 1, 120), 180, 1400) * 0.5 + band(noise(n, 1, 121), 500, 2400) * 0.25
-    env = np.interp(t, [0, 0.12, tick * 0.5, tick, C(0.20), end], [0, 0.12, 0.3, 1.0, 0.45, 0]) ** 1.3
-    pops = crackles(end, 7, 20, 122) * np.interp(t, [0, 0.12, tick, end], [0, 1, 1, 0.3])
+    env = np.interp(t, [0, 0.04, 0.16, tick * 0.5, tick, C(0.20), end], [0, 0.0, 0.42, 0.5, 1.0, 0.45, 0]) ** 1.3   # up from 0.05 s on a gentle fade (review: the first 0.35 s were under -45 dB)
+    pops = crackles(end, 9, 20, 122) * np.interp(t, [0, 0.04, 0.14, tick, end], [0, 0, 1, 1, 0.3])
     return swell * env * 0.55 + pops * 0.7
 
-def hold_hum():                  # the hold: the core hum's last pitch (80 Hz) held, breathing twice with the plates
+def hold_hum():                  # the hold: the core hum's last pitch (80 Hz) held, breathing once with the plates
     n = N(HOLD); t = tt(n); b = breath(t / HOLD)
     f = 80 * (1 - 0.015 * b)                                     # sags a little as the plates draw in
     ph = 2 * np.pi * np.cumsum(f) / SR; ph -= ph[0]              # phase from the section's onset (L278)

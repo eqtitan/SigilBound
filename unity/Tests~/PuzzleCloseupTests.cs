@@ -54,10 +54,10 @@ static class PuzzleCloseupTests
 
         // ---- the hold's breath (owner decision hells-puzzle-5s-hold: the bloom hold was a dead pause) ----
         double holdAt = PuzzleCloseup.PreRoll + PuzzleCloseup.Sec(PuzzleCloseup.ChainsAt), crushAt = PuzzleCloseup.ShowTime(1.00);
-        check(Math.Abs(PuzzleCloseup.BreathStart - holdAt) < 1e-9 && Math.Abs(PuzzleCloseup.BreathEnd - PuzzleCloseup.ChainLaunch) < 1e-9
-              && PuzzleCloseup.BreathStart > PuzzleCloseup.ShowTime(0.55) && PuzzleCloseup.BreathEnd < crushAt
-              && Math.Abs(PuzzleCloseup.BreathEnd - PuzzleCloseup.BreathStart - PuzzleCloseup.Back) < 1e-9,
-            $"puzzle breath: the plates breathe only inside the hold ({PuzzleCloseup.BreathStart:0.00}-{PuzzleCloseup.BreathEnd:0.00} s at 1x), after bloom, ending when the chains launch, before the crush ({crushAt:0.00} s)");
+        check(Math.Abs(PuzzleCloseup.BreathStart - holdAt) < 1e-9 && Math.Abs(PuzzleCloseup.BreathEnd - (PuzzleCloseup.ChainLaunch - PuzzleCloseup.Move)) < 1e-9
+              && PuzzleCloseup.BreathStart > PuzzleCloseup.ShowTime(0.55) && PuzzleCloseup.BreathEnd < PuzzleCloseup.ChainLaunch && PuzzleCloseup.BreathEnd < crushAt
+              && PuzzleCloseup.Weight(PuzzleCloseup.BreathEnd) >= 0.999 && PuzzleCloseup.Weight(PuzzleCloseup.BreathStart + PuzzleCloseup.BreathWindow * PuzzleCloseup.Back / 2) >= 0.999,
+            $"puzzle breath: the plates breathe only while the close-up is on the box ({PuzzleCloseup.BreathStart:0.00}-{PuzzleCloseup.BreathEnd:0.00} s at 1x), deepest mid-window, done before the camera's move and the crush ({crushAt:0.00} s)");
         check(Math.Abs(PuzzleCloseup.Total(1) - 5.0) < 0.005 && Math.Abs(PuzzleCloseup.ShowTime(1.00) - (PuzzleCloseup.Sec(1.00) + PuzzleCloseup.PreRoll + PuzzleCloseup.Back)) < 1e-9,
             "puzzle breath: the show's timing and the crush beat are unchanged by it");
         int peaks = 0; double maxIn = 0, minGlow = 1; bool rest = true;
@@ -68,18 +68,18 @@ static class PuzzleCloseupTests
             maxIn = Math.Max(maxIn, PuzzleCloseup.BreathIn(u)); minGlow = Math.Min(minGlow, PuzzleCloseup.BreathGlowGain(u));
         }
         foreach (var u in new[] { -0.5, 0.0, 1.0, 1.5 }) rest &= PuzzleCloseup.Breath(u) == 0 && PuzzleCloseup.BreathGlowGain(u) == 1;
-        check(peaks == 2 && PuzzleCloseup.BreathCycles == 2 && Math.Abs(PuzzleCloseup.Breath(0.25) - 1) < 1e-9 && Math.Abs(PuzzleCloseup.Breath(0.75) - 1) < 1e-9
-              && PuzzleCloseup.Breath(0.5) < 1e-9,
-            $"puzzle breath: two in-and-out cycles over the hold ({peaks} draws found)");
+        double win = PuzzleCloseup.BreathWindow;
+        check(peaks == 1 && PuzzleCloseup.BreathCycles == 1 && Math.Abs(PuzzleCloseup.Breath(win / 2) - 1) < 1e-9 && PuzzleCloseup.Breath(win) == 0 && PuzzleCloseup.Breath(win + 0.1) == 0,
+            $"puzzle breath: one slow in-and-out over the on-box part of the hold ({peaks} draw found, {win * PuzzleCloseup.Back:0.00} s)");
         check(rest && PuzzleCloseup.Breath(0.01) < 0.005 && PuzzleCloseup.Breath(0.99) < 0.005,
             "puzzle breath: starts and ends on the held open pose with an eased start and stop (no pop at the hold's edges)");
-        check(maxIn >= 0.02 && maxIn <= 0.08 && Math.Abs(maxIn - PuzzleCloseup.BreathSlide) < 1e-6 && minGlow >= 0.7 && minGlow < 0.95,
-            $"puzzle breath: small, a few percent of the open pose (plates in by {maxIn:P0}), the glow pulsing with it (down to x{minGlow:0.00})");
+        check(maxIn >= 0.2 && maxIn <= 0.3 && Math.Abs(maxIn - PuzzleCloseup.BreathSlide) < 1e-6 && minGlow >= 0.45 && minGlow <= 0.55,
+            $"puzzle breath: big enough to read (plates in by {maxIn:P0} of the open pose, slide and tilt), the glow dipping to x{minGlow:0.00} to show through the bloom (review of proof 50370669626)");
 
         // ---- the cue's sections: the push-in's ember bed and the hold's hum (Tools~/audio/make_puzzle.py) ----
         check(Math.Abs(PuzzleCloseup.CueUnfold - PuzzleCloseup.PreRoll) < 1e-9 && Math.Abs(PuzzleCloseup.CueHoldAt - PuzzleCloseup.BreathStart) < 1e-9
-              && Math.Abs(PuzzleCloseup.CueHoldEnd - PuzzleCloseup.BreathEnd) < 1e-9,
-            "puzzle cue: runs on the show clock, its hold section exactly the breath's window");
+              && Math.Abs(PuzzleCloseup.CueHoldEnd - PuzzleCloseup.ChainLaunch) < 1e-9,
+            "puzzle cue: runs on the show clock, its hold section exactly the hold");
         check(PuzzleCloseup.CueSkipHold(PuzzleCloseup.CueHoldAt) == PuzzleCloseup.CueHoldEnd && Math.Abs(PuzzleCloseup.CueSkipHold(PuzzleCloseup.CueHoldAt + 0.02) - PuzzleCloseup.CueHoldEnd - 0.02) < 1e-9
               && PuzzleCloseup.CueSkipHold(1.0) == 1.0 && PuzzleCloseup.CueSkipHold(PuzzleCloseup.CueHoldEnd + 0.5) == PuzzleCloseup.CueHoldEnd + 0.5
               && PuzzleCloseup.CueSkipHold(PuzzleCloseup.CueHoldAt + 0.5) <= PuzzleCloseup.CueHoldEnd + 0.1,
@@ -164,12 +164,16 @@ static class PuzzleCloseupTests
             "puzzle breath wiring: HellsPuzzle layers the breath on the held plates and the glow at runtime");
         check(PuzzleCloseup.HoldShots.Length == 4 && PuzzleCloseup.HoldShotsAt.Length == 4 && PuzzleCloseup.HoldShotsAt.All(u => u >= 0 && u < 1)
               && PuzzleCloseup.Breath(PuzzleCloseup.HoldShotsAt[0]) == 0 && PuzzleCloseup.Breath(PuzzleCloseup.HoldShotsAt[2]) < 1e-9
-              && Math.Abs(PuzzleCloseup.Breath(PuzzleCloseup.HoldShotsAt[1]) - 1) < 1e-9 && Math.Abs(PuzzleCloseup.Breath(PuzzleCloseup.HoldShotsAt[3]) - 1) < 1e-9
-              && string.Join(",", PuzzleCloseup.HoldShots) == "4a-hold-out1,4b-hold-in1,4c-hold-out2,4d-hold-in2"
+              && Math.Abs(PuzzleCloseup.Breath(PuzzleCloseup.HoldShotsAt[1]) - 1) < 1e-9 && PuzzleCloseup.Breath(PuzzleCloseup.HoldShotsAt[3]) == 0
+              && PuzzleCloseup.HoldShotsAt.Take(3).All(u => PuzzleCloseup.Weight(PuzzleCloseup.BreathStart + u * PuzzleCloseup.Back) >= 0.999)
+              && PuzzleCloseup.HoldShotsAt[3] * PuzzleCloseup.Back > PuzzleCloseup.Back - PuzzleCloseup.Move
+              && string.Join(",", PuzzleCloseup.HoldShots) == "4a-hold-out1,4b-hold-in1,4c-hold-out2,4d-hold-move"
               && bc.Contains("PuzzleHoldHook(PuzzleCloseup.HoldShots[hs++])") && shots.Contains("PuzzleHoldHook = h =>") && shots.Contains("SBPUZ hold {h} t=") && shots.Contains("open=") && shots.Contains("glow="),
-            "puzzle tour: four frozen shots inside the hold at the breath's out, in, out, in extremes (puzzle-4a..4d), each logging SBPUZ hold t= open= glow=");
+            "puzzle tour: four frozen shots inside the hold: open, drawn in and open again from the close-up, then mid-move (puzzle-4a..4d), each logging SBPUZ hold t= open= glow= lit=");
+        check(shots.Contains("lit = BoxLit(pv)") && shots.Contains("litShare=") && hpSrc.Contains("public Rect? ScreenRect(Camera cam)"),
+            "puzzle tour: each hold shot logs the box's pixels as drawn (lit-pixel mean, mean, lit share) so the glow pulse shows in numbers");
         var mk = Src("Tools~/audio/make_puzzle.py");
-        check(mk.Contains("STRETCH = 5.0 / 2.15") && mk.Contains("PRE = T(0.25)") && mk.Contains("HOLD = T(0.40)") && mk.Contains("BREATHS = 2")
+        check(mk.Contains("STRETCH = 5.0 / 2.15") && mk.Contains("PRE = T(0.25)") && mk.Contains("HOLD = T(0.40)") && mk.Contains("BREATHS = 1") && mk.Contains("MOVE = 0.35") && PuzzleCloseup.Move == 0.35
               && Math.Abs(PuzzleCloseup.PreRoll - 0.25 * PuzzleCloseup.Stretch) < 1e-9 && Math.Abs(PuzzleCloseup.Back - 0.40 * PuzzleCloseup.Stretch) < 1e-9 && Math.Abs(PuzzleCloseup.Stretch - 5.0 / 2.15) < 1e-12,
             "puzzle cue: make_puzzle.py renders its sections on the same clock (push-in, hold, two breaths) as PuzzleCloseup");
         var row = Src("Tools~/audio/sfx-loudness.csv").Split('\n').Select(l => l.Trim().Split(',')).FirstOrDefault(c => c[0] == "sfx_hells_puzzle.ogg");
