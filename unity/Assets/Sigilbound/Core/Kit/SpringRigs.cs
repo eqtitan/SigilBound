@@ -39,10 +39,10 @@ namespace Sigilbound.Core
         public float GravityFrom = 0f, GravityFull = 0f;
         // > 0 (with GravityFrom/GravityFull): a fifth of Gravity comes back once the chain root is at or below this height (the hero lies), and
         // fades to none over the next GravityLieFade metres, so a lying hero's cape settles onto his back instead of standing off
-        // it as a board. Pick it between the highest lying root (add the ground clamp's lift, up to ~20 cm) and the lowest kneel.
+        // it as a board. Pick it between the highest lying root (add the ground clamp's lift, up to ~20 cm) and the lowest kneel (L353).
         public float GravityLie = 0f;
         // 0-1: the share of the clip's own turning (the yaw of the chain's bone) that the cloth follows at once. For heroes who spin in
-        // a strike: at 0 a cape cannot keep up with 30-50 degrees a step and the body cuts through it. Lower = more trail.
+        // a strike: at 0 a cape cannot keep up with 30-50 degrees a step and the body cuts through it. Lower = more trail (L353).
         public float SpinCarry = 0f;
         // Full gravity slid the outer strands off both sides of the legs and the sheet between them cut through the thighs; a fifth
         // lays it over the back and legs (Stormbearer and Ulfgar, Defeat_Slump, 2026-12-10).
@@ -91,19 +91,19 @@ namespace Sigilbound.Core
         // > 0 (with Under): lying face up, the sheet runs from the collar towards the pelvis (1 = all the way; SpringBones feeds the
         // pelvis). The floor rule aimed each strand by its animated heading; Leofric lands in Death01 with his chest rolled ~15 deg, so
         // the cape's backward hang pointed out past his far side and the sheet lay on the floor beside him as a strip, which from the
-        // battle camera reads as a panel standing up (real build 49351232358 death-2, L373). 0 = off.
+        // battle camera reads as a panel standing up (real build 49351232358 death-2, L406). 0 = off.
         public float UnderAlong = 0f;
         // > 0: the outer strands of a sheet curve forward round the sides, by this share of a bone's length per bone at the edge and
         // the hem (falling off with the square of the place across the shoulders and towards the collar), only while he stands (the
         // GravityFrom/GravityFull height). A flat sheet seen from the side is an edge: Leofric's cape read as a thin twisted strip in the
-        // thrusts (build 49351232358 attack-0, hit; L373); main's old cape wrapped his sides. Near the collar or in a kneel the wrap
+        // thrusts (build 49351232358 attack-0, hit; L406); main's old cape wrapped his sides. Near the collar or in a kneel the wrap
         // pushed the cloth into his arms and legs (cape_legs tent 1.9, Hit_Kneel 71 vertex-frames). 0 = off.
         public float Wrap = 0f;
         // > 0: with Wrap, the middle strands of a sheet stand back off him by this share of a bone's length per bone at the hem (the
         // same fall-off, reversed), so the sheet curves round him without its edges going further into his legs. Wrap 0.3 alone still
         // showed Leofric's cape edge-on in the thrust wind-up (real build 50227159742 attack-0) and Wrap 0.45 put it in his legs in
         // Defeat_Slump; Bow 0.24 with Wrap 0.3 balances (the mean offset across his seven strands is about zero, so the cape leans out
-        // no further) and took cape_legs to 0 vertex-frames (L373). 0 = off.
+        // no further) and took cape_legs to 0 vertex-frames (L406). 0 = off.
         public float Bow = 0f;
         // Cloth gradient (owner's cape spec, 2026-12-13; CAPE_STANDARD.md 5): > 0 = the stiffness / drag at the LAST joint of each
         // chain, Stiffness / Drag at its first, in a straight line by the joint's place down the chain. A cape is firm under the collar
@@ -163,6 +163,9 @@ namespace Sigilbound.Core
             // horizontal instead of 30.
             ["clemence:cape"] = new SpringRig { Stiffness = 1.6f, Drag = 0.55f, Gravity = 0.8f, JointRadius = 0.025f, MaxAngle = 35f, Inflate = 0.045f, FloorBand = 0.05f, Inertia = 0.8f },
             ["gloam:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 0f, JointRadius = 0.025f, MaxAngle = 35f, Inflate = 0.045f, FloorBand = 0.05f, ThighR = 0.19f, CalfR = 0.16f, Inertia = 0.5f },
+            // Ilsabet (route (b) rebuild, regen worker A, 2026-12-11): hip cloth panels and comet flail
+            ["ilsabet:skirt"] = new SpringRig { Stiffness = 5.0f, Drag = 0.65f, Gravity = 0.3f, JointRadius = 0.025f, MaxAngle = 14f, Inflate = 0.015f, FloorBand = 0.05f, ThighR = 0.087f, CalfR = 0.11f },   // red hip cloth, a front and a back panel on 3 x 4 chains each (regen-a 2026-12-11): stiff and damped with a 14-degree limit, or it flew up and crumpled in MeteorRing's spin; legs at 0.087 / 0.11 (her thigh measures 0.076; at 0.095 sb_2_1 started 0.7 cm inside it) keep the back panel out of the rear leg when she walks
+            ["ilsabet:chain"] = new SpringRig { Stiffness = 0.3f, Drag = 0.3f, Gravity = 0.5f, JointRadius = 0.07f, MaxAngle = 60f, Mask = 719 },   // comet flail: chain and 16 cm ball on 4 bones from the handle tip; Mask 719 = head, neck, torso, hips, thighs, calves, ground (the chain default left out head and torso: the ball went through her face and chest, L394)
             // Ysabeau's 2 m fan wings (one piece, a soft-wing chain per side from spine_03, physics_rig.py "wing" box + split_x):
             // a 20-degree swing limit keeps a torso twist from carrying a wing over her head, FloorBand lays them on the floor when she lies
             // FloorBand 0.25 (was 0.05; owner must-fix 2026-12-02 "her wing props up when she lies down"): lying on her back the
@@ -191,7 +194,7 @@ namespace Sigilbound.Core
             // his back face down), stiffness 2.4 -> 0.8 and 9 cm Inflate (out of his legs in Hit_Kneel and Defeat_Slump, L319). Flutter off:
             // a phase per strand fanned the hem into ribbons in strikes (owner review 2026-12-14). Other heroes follow the CAPE_STANDARD 7 rollout.
             // Inertia 0.5 (was 0.8): a knock-back carried 80% of the cloth's world place, so his body ran into it and the hem stood up to his
-            // waist as a stiff flap in the hit (real build 50227159742; L373).
+            // waist as a stiff flap in the hit (real build 50227159742; L406).
             ["leofric:cape"] = new SpringRig { Stiffness = 2.4f, StiffnessTip = 0.8f, Inflate = 0.09f, MaxPull = 3f, Drag = 0.4f, DragTip = 0.55f, Gravity = 1f, JointRadius = 0.025f, MaxAngle = 24f, FloorBand = 0.05f, GravityFrom = 0.98f, GravityFull = 1.08f, GravityLie = 0.55f, Inertia = 0.5f, Hang = 1f, Sheet = 1f, Segments = 1f, Under = 1f, UnderAlong = 1f, Wrap = 0.3f, Bow = 0.24f },
             ["nocturne:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 1f, JointRadius = 0.025f, MaxAngle = 12f, Inflate = 0.045f, FloorBand = 0.05f, GravityFrom = 0.98f, GravityFull = 1.08f, Inertia = 0.8f },
             ["pyrrhus:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 1f, JointRadius = 0.025f, MaxAngle = 16f, Inflate = 0.045f, FloorBand = 0.05f, GravityFrom = 0.98f, GravityFull = 1.08f, Inertia = 0.8f },

@@ -19,6 +19,10 @@ namespace Sigilbound.Core
         public static double LifeOnTarget(double asked) => Math.Min(asked, MaxLifeOnTarget);
         // Its top fades over this fraction of its height (uv), its foot feathers over FadeBottom.
         public const double FadeTop = 0.6, FadeBottom = 0.12;
+        // Effects round 9 (walls read as glass boxes round the heroes, 15-6H, 03-3, 08-3): the silhouette fades out where the
+        // surface turns edge-on (facing under PillarRimSoft), the vertical fade is eased, and a wall is drawn at WallVeil of
+        // its asked strength.
+        public const double PillarRimSoft = 0.3, WallVeil = 0.6;
 
         // ---------- cast circles ----------
         // A caster's circle matches its element floor disc (CharacterView.Aura: 1.1 m x its scale x its line-up
@@ -39,6 +43,26 @@ namespace Sigilbound.Core
         // Glowing eyes: two soft dots on the face, sized by the head (the head bone to the head top).
         public const double EyeUp = 0.38, EyeForward = 0.5, EyeApart = 0.2, EyeSize = 0.22; // x the head's span
         public static double EyeGain(int tier) => tier >= 2 ? 2.2 : 1.2;
+        // The body (SigilCharacterPainted HollowTint, the same numbers): half desaturated and pulled halfway to a dark violet,
+        // after pale albedo is bent down (battle scenes review E1: white and pale dresses, 10-1, 06-6, 13-3, came out at about
+        // 0.6 in gamma, a light pink wash under the red rim). Gamma values below HollowKnee are unchanged (the robed foes, the
+        // approved look); white ends at about 0.38 (0.45 in the first proof: still a touch light), so the brightest Hollow body
+        // sits with the robed foes.
+        public const double HollowKnee = 0.3, HollowBend = 11.2;
+        public static readonly double[] HollowViolet = { 0.180, 0.122, 0.2 };
+        // ...and the lit result (round 3: on the snow biome sun and sky lifted a pale dress well above the robed foe beside it):
+        // linear luminance above HollowLitKnee (about a lit dark robe) bends down by HollowLitBend, hue kept (HollowLit in the shader).
+        // Round 7: 0.035 / 45.5 crushed the lit range (pale dresses near-black, folds lost); now 0.045 / 12.5 keeps a slope of
+        // about a quarter at a snow-lit dress, plus HollowFloor x the paint's hue x the wrapped light so folds read in dim scenes.
+        public const double HollowLitKnee = 0.045, HollowLitBend = 12.5, HollowFloor = 0.008;
+        public static double HollowLit(double lum) => Math.Min(lum, HollowLitKnee) + Math.Max(lum - HollowLitKnee, 0) / (1 + Math.Max(lum - HollowLitKnee, 0) * HollowLitBend);
+        public static double[] HollowTint(double r, double g, double b)   // gamma in, gamma out
+        {
+            double K(double s) => Math.Min(s, HollowKnee) + Math.Max(s - HollowKnee, 0) / (1 + Math.Max(s - HollowKnee, 0) * HollowBend);
+            double[] s = { K(r), K(g), K(b) };
+            double l = s[0] * 0.3 + s[1] * 0.6 + s[2] * 0.1;
+            return new[] { ((s[0] + l) * 0.5 + HollowViolet[0]) * 0.5, ((s[1] + l) * 0.5 + HollowViolet[1]) * 0.5, ((s[2] + l) * 0.5 + HollowViolet[2]) * 0.5 };
+        }
 
         // Relative luminance of a linear colour (Rec. 709): the outline must contrast with every biome's ground.
         public static double Luma(double r, double g, double b) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
@@ -52,6 +76,112 @@ namespace Sigilbound.Core
             return redLead > 0.35 || contrast > 0.3;
         }
 
+        // ---------- ground circles under units (battle scenes review E2; FxTextures.Pool) ----------
+        // Area, heal, buff and death circles were solid plates (the soft dot and glow textures) whose additive centres burned
+        // white over the heroes' feet and, on small heroes, their legs: they read as stickers. A pool is see-through in the
+        // middle (PoolCentre of its band's strength), brightest in a soft band at PoolBand of its radius, and gone at its edge;
+        // it grows outward over its life, so the band is the ring that spreads. Drawn in the element's main colour (not the
+        // white-hot core colour) at most PoolGain.
+        public const double PoolCentre = 0.14, PoolBand = 0.66, PoolBandWidth = 0.14, PoolGain = 0.55;
+        public static double PoolAlpha(double d)
+        {
+            if (d >= 1) return 0;
+            return PoolCentre * Smooth(0.95, 0.4, d) + (1 - PoolCentre) * Math.Max(0, 1 - Math.Abs(d - PoolBand) / PoolBandWidth);
+        }
+
+        // Every additive decal lying on the ground (round 4, proof 50260781660: the Sunfall disc, Starless Rain's plate, the
+        // Ascend buff's cream discs under each foe) goes through this mask (SkillFx grounded copies, FxTextures.Grounded): a
+        // see-through middle (GroundCentre, plus GroundRipple soft rings, never more than GroundCentreMax inside GroundInner of
+        // its radius), rising to the texture's own strength from GroundRimFrom to GroundRimTo. A plate becomes rim + rings.
+        public const double GroundCentre = 0.1, GroundRipple = 0.1, GroundRimFrom = 0.45, GroundRimTo = 0.8;
+        public const double GroundCentreMax = 0.25, GroundInner = 0.3;
+        // Round 5: the brightest a ground decal adds to the floor (displayed channel), so the floor shows through any circle.
+        public const double GroundPeak = 0.5;
+        // The layout tour's floor check (ShotsMode FloorStats, staged area shots): the floor within FloorProbe m of the circle's
+        // centre must keep FloorKeep of its luminance spread and at most FloorClip of its pixels may clip; else SOLID (a gate).
+        public const double FloorProbe = 1.5, FloorKeep = 0.6, FloorClip = 0.3;   // round 10: 0.35 passed a filled water plate (0.45)
+        public static bool FloorSolid(double kept, double clipped) => kept < FloorKeep || clipped > FloorClip;
+        // Round 7 (the scene shots' check, ShotsMode SceneFloor): an additive disc keeps the floor's spread but lifts it flat
+        // (a green disc over a dark floor), so there the floor kept is its relative contrast (spread / mean) with the effect
+        // over that without it.
+        public static double FloorKept(double meanWith, double spreadWith, double meanWithout, double spreadWithout)
+            => spreadWithout <= 1e-4 || meanWithout <= 1e-4 || meanWith <= 1e-4 ? 1 : (spreadWith / meanWith) / (spreadWithout / meanWithout);
+        public static double GroundMask(double d)
+        {
+            double rim = Smooth(GroundRimFrom, GroundRimTo, d), s = Math.Sin(d * Math.PI * 5);
+            return Math.Min(1, GroundCentre + (1 - GroundCentre) * rim + GroundRipple * s * s * (1 - rim));
+        }
+
+        // ---------- dark effect smoke (review E3; SkillFx.Murk) ----------
+        // Dark puffs (shadow ink, the area blow's element smoke, smoke and wisp motifs) read as dirt or a black hole behind the
+        // target ("Abyssal Spear's black smudge"). A dark effect now glows in its element's colour in the middle and keeps the
+        // dark only as a thin, faint rim: the dark puff's opacity at most MurkDarkAlpha, and a glowing core MurkCore of the
+        // dark puff's drawn size over it (so only the outer ring of the puff shows dark).
+        public const double MurkDarkAlpha = 0.3, MurkCore = 0.62, MurkGlow = 0.55;
+        // Round 8 (12-6: a Flame death's puffs in the deep colour stood as a maroon column behind the hero): the puff itself is the
+        // element's main colour at MurkRim brightness (displayed), never its deep or dark colour.
+        public const double MurkRim = 0.85;
+
+        // ---------- the Titan's seams (review E4; SigilCharacterPainted _GlowRamp, mirrored here for the tests) ----------
+        // The seams added the element colour x the glow gain on top of the lit body; in a flare every channel passed 1 and the
+        // cracks clipped to flat white (worst in the phone-portrait intro). Now the glow mask m (0 at the crack's edge, 1 in its
+        // middle) runs through a ramp: a dark ember at the edge, the element colour across the crack, white only in the hottest
+        // middle and only while it flares. Brightness is soft-capped (SeamCap x peak / (peak + SeamKnee)) so the element hue
+        // keeps its channels under 1 while the main channel can still feed bloom.
+        // The proof (run 50239128089) showed the Titan's mask is nearly binary: every crack texel is m = 1, so "white in the
+        // middle" turned whole cracks and the chest white. The hot centre now reads a blurred mask (mb: the mask sampled
+        // SeamBlurBias mips down, high only in the middle of a wide glow area), tops out at SeamWhite (a pale element colour,
+        // never flat white), and the brightness cap is lower.
+        public const double SeamCap = 1.4, SeamKnee = 0.45, SeamEmber = 0.22, SeamWhite = 0.25, SeamBlurBias = 2.5;
+        // Round 3 (proof 50248430642): the chest, one wide glow area, was still a flat orange blob clipped to red. A third read,
+        // mc (the mask SeamCoreBias mips down), rises toward the middle of a wide area; there the brightness falls from the middle
+        // to SeamFall at its edge and the hot centre follows mc. Thin cracks (mb low) are unchanged.
+        public const double SeamCoreBias = 5.5, SeamFall = 0.35;
+        // Round 5: on the chest the centre value is the distance to the chest core across the view (reach CoreReach of the Titan's
+        // height): 1 at the core, 0 at the reach, back to the blurred mask by twice the reach (the shader's CoreCentre).
+        public const double CoreReach = 0.16;
+        public static double CoreCentre(double mc, double dist) => dist < 0 ? mc : (1 - Math.Min(1, Math.Max(0, dist - 1))) * Math.Max(0, 1 - dist) + Math.Min(1, Math.Max(0, dist - 1)) * mc;
+        public static double[] TitanSeam(double r, double g, double b, double m) => TitanSeam(r, g, b, m, m, m);
+        public static double[] TitanSeam(double r, double g, double b, double m, double mb) => TitanSeam(r, g, b, m, mb, mb);
+        public static double[] TitanSeam(double r, double g, double b, double m, double mb, double mc)
+        {
+            double peak = Math.Max(Math.Max(r, g), Math.Max(b, 1e-4));
+            double[] hue = { r / peak, g / peak, b / peak }, o = new double[3];
+            double wide = Smooth(0.85, 1.0, mb), fall = 1 + (SeamFall + (1 - SeamFall) * mc - 1) * wide;
+            double toHue = Smooth(0.08, 0.6, m), hot = Smooth(0.9, 1.0, mb) * Smooth(0.6, 1.0, mc) * Math.Max(0, Math.Min(1, (peak - 1.0) / 2.0)) * SeamWhite;
+            double bright = SeamCap * peak / (peak + SeamKnee) * Math.Max(0, Math.Min(1, m * 2.5)) * fall;
+            for (int i = 0; i < 3; i++)
+            {
+                double c = hue[i] * hue[i] * SeamEmber + (hue[i] - hue[i] * hue[i] * SeamEmber) * toHue;
+                c += (1 - c) * hot;
+                o[i] = c * bright;
+            }
+            return o;
+        }
+        // The chest core sprite (SkillFx.CoreGlow): an element-coloured halo whose brightest channel stays at CoreHalo, and a
+        // small white centre CoreHot of its size, so the core does not burn the whole chest white.
+        public const double CoreHalo = 0.55, CoreHot = 0.22;
+
+        // ---------- the storm bolt (review E4; ArenaReactor.Lightning) ----------
+        // One thin grey line before: its additive material's tint was never set (the legacy particle shader reads _TintColor,
+        // not _Color), so it drew at the default half-grey. Now a glowing core with a soft halo across its width, BoltForks
+        // forks off the main channel, and a flash where it lands (one pooled decal: at most +1 draw while it shows).
+        // Round 4 (proof 50260781660): still a thin line far off, the flash hidden behind a knight. Three forks, a wider glow
+        // (the halo is most of the width), and the flash drawn FlashNear m from the camera on its line to the strike, so it
+        // reads over the heroes (scaled to keep its size on screen).
+        public const int BoltForks = 3;
+        public const double BoltWidthTop = 2.4, BoltWidthEnd = 0.9, FlashNear = 6.0;
+        // Shield domes (round 4: the bubble nearly hid the hero inside): a fresnel rim at DomeOpacity, DomeCore of it across
+        // the middle; no solid dot over the body.
+        public const double DomeOpacity = 0.3, DomeCore = 0.03;
+        // Round 7: the most a flash in front of a body (hit glow, rings, crit burst and flare, shield ring) adds, displayed.
+        public const double AirPeak = 0.6;
+        // Round 9: a crit's starburst sits CritOffset m beside the body (toward the field's middle), at CritScale of its old size.
+        public const double CritOffset = 0.7, CritScale = 0.7;
+        // Falling arena rocks (round 4: black blobs in the Titan sky): base colour x RockLift and an ember glow of RockGlow.
+        public const double RockLift = 1.5, RockGlow = 0.35;
+
+        static double Smooth(double a, double b, double x) { double t = Math.Max(0, Math.Min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
         static int Clamp(int tier) => Math.Max(0, Math.Min(3, tier));
     }
 }

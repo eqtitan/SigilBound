@@ -51,9 +51,12 @@ namespace Sigilbound.Client
         readonly List<(Transform t, Material m, float age)> _cracks = new List<(Transform, Material, float)>();
         LineRenderer _bolt; float _boltT;
 
-        void OnEnable() { ArenaEvents.Hit += OnHit; ArenaEvents.Kill += OnKill; ArenaEvents.Shock += OnShock; }
-        void OnDisable() { ArenaEvents.Hit -= OnHit; ArenaEvents.Kill -= OnKill; ArenaEvents.Shock -= OnShock; RestoreLight(); }
-        void OnDestroy() => RestoreLight();
+        public static ArenaReactor Live;   // the arena's reactor now (the layout tour's staged bolt)
+        void OnEnable() { Live = this; ArenaEvents.Hit += OnHit; ArenaEvents.Kill += OnKill; ArenaEvents.Shock += OnShock; }
+        void OnDisable() { if (Live == this) Live = null; ArenaEvents.Hit -= OnHit; ArenaEvents.Kill -= OnKill; ArenaEvents.Shock -= OnShock; RestoreLight(); }
+        // A bolt now, landing at `at` (the layout tour's fx-bolt-staged shot; storm or not).
+        public void StageStrike(Vector3 at) => Lightning(true, at);
+        void OnDestroy() { RestoreLight(); if (_rockMat != null) Destroy(_rockMat); }
 
         void Start()
         {
@@ -252,6 +255,17 @@ namespace Sigilbound.Client
             if (Storm && t > _nextStrike) { Lightning(); _nextStrike = t + Random.Range(7f, 14f); }
         }
 
+        // The arena changes its light under a running reactor (Arena.RevealLight, the night lair reveal): end any flash on the
+        // old light, then take the new light as the base. Without this the reactor's Start, which runs during the reveal,
+        // kept the reveal's raised key and ambient as its base and every storm flash after the reveal put them back
+        // (15-6 kept the reveal's light for the whole battle; Hard 15-6, with no reveal, did not: L387).
+        public void LightChanging() => RestoreLight();
+        public void Rebase()
+        {
+            if (_lit) return;
+            if (Sun != null) _sunBase = Sun.intensity;
+            _ambBase = RenderSettings.ambientLight;
+        }
         // Only undo a flash in progress: a newly built arena has already set its own sun and ambient.
         void RestoreLight()
         {
@@ -312,7 +326,7 @@ namespace Sigilbound.Client
             return ps;
         }
 
-        ParticleSystem MakeBurst(string name, Color c, bool additive, float size, float life, float speed, float gravity)
+        ParticleSystem MakeBurst(string name, Color c, bool glow, float size, float life, float speed, float gravity)
         {
             var go = new GameObject(name); go.transform.SetParent(transform, false);
             var ps = go.AddComponent<ParticleSystem>();
@@ -320,15 +334,19 @@ namespace Sigilbound.Client
             var main = ps.main; main.loop = true; main.playOnAwake = false; main.maxParticles = 160; main.simulationSpace = ParticleSystemSimulationSpace.World;
             main.startLifetime = new ParticleSystem.MinMaxCurve(life * 0.6f, life); main.startSpeed = new ParticleSystem.MinMaxCurve(speed * 0.6f, speed);
             main.startSize = new ParticleSystem.MinMaxCurve(size * 0.5f, size); main.gravityModifier = gravity;
-            main.startColor = new ParticleSystem.MinMaxGradient(c, Color.Lerp(c, Color.white, 0.35f));
+            // Glowing bursts (flames, lava, crystal, spores) lean further toward white, since they blend rather than add (below).
+            main.startColor = new ParticleSystem.MinMaxGradient(c, Color.Lerp(c, Color.white, glow ? 0.55f : 0.35f));
             var em = ps.emission; em.rateOverTime = 0;
             var col = ps.colorOverLifetime; col.enabled = true;
             var g = new Gradient(); g.SetKeys(new[] { new GradientColorKey(Color.white, 0), new GradientColorKey(Color.white, 1) }, new[] { new GradientAlphaKey(0, 0), new GradientAlphaKey(1, 0.1f), new GradientAlphaKey(0.8f, 0.6f), new GradientAlphaKey(0, 1) });
             col.color = g;
             var sz = ps.sizeOverLifetime; sz.enabled = true; sz.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0, 0.6f, 1, 1.3f));
             var r = go.GetComponent<ParticleSystemRenderer>();
-            var add = Shader.Find("Legacy Shaders/Particles/Additive"); var blend = Shader.Find("Sprites/Default");
-            var mat = additive && add != null ? new Material(add) : blend != null ? new Material(blend) : Materials.Unlit(Color.white);
+            // Sprites/Default for every burst, as the Home campfire and the crater steam use: the legacy additive particle shader draws
+            // nothing on particle renderers under URP, so the brazier flames, lair flares and lava/crystal/spore vents never showed in a
+            // build (stage 18 smoke 90-lair-reveal-1-battle: embers, no flame). Mesh quads and lines with it do draw (cracks, sky bolt).
+            var blend = Shader.Find("Sprites/Default");
+            var mat = blend != null ? new Material(blend) : Materials.Unlit(Color.white);
             mat.mainTexture = Scenery.MoteTex(false);
             if (mat.HasProperty("_BaseMap")) mat.SetTexture("_BaseMap", mat.mainTexture);
             r.sharedMaterial = mat;
@@ -350,7 +368,7 @@ namespace Sigilbound.Client
                 if (r == null)
                 {
                     if (_rocks.Count >= max) return;
-                    var go = SceneryKit.Place(transform, "debris" + (_rocks.Count % 2), Vector3.zero, 1, 0, Ramp, Ramp);
+                    var go = SceneryKit.Place(transform, "debris" + (_rocks.Count % 2), Vector3.zero, 1, 0, RockMat(), RockMat());
                     if (go == null) return;
                     go.name = "Debris";
                     r = new Rock { T = go.transform }; _rocks.Add(r);
@@ -366,6 +384,22 @@ namespace Sigilbound.Client
                 r.V = new Vector3(Random.Range(-0.6f, 0.6f), Random.Range(-3f, -1f), Random.Range(-0.6f, 0.6f));
                 r.Spin = Random.insideUnitSphere * 360f; r.Age = 0; r.Landed = false; r.Rest = 0.12f * s;
             }
+        }
+        // Falling rocks against a dark sky read as black blobs (round 4, the Titan lair): their own copy of the ramp, lifted
+        // (BattleFx.RockLift) and with a faint ember glow in the arena's mote colour, so they show as lit stone. One material.
+        Material _rockMat;
+        Material RockMat()
+        {
+            if (_rockMat != null) return _rockMat;
+            _rockMat = new Material(Ramp) { name = "DebrisLit" };
+            float lift = (float)BattleFx.RockLift;
+            if (_rockMat.HasProperty("_BaseColor")) _rockMat.SetColor("_BaseColor", _rockMat.GetColor("_BaseColor") * lift);
+            if (_rockMat.HasProperty("_EmissionColor"))
+            {
+                _rockMat.EnableKeyword("_EMISSION");
+                _rockMat.SetColor("_EmissionColor", Color.Lerp(Tint, new Color(0.9f, 0.25f, 0.08f), 0.5f) * (float)BattleFx.RockGlow);
+            }
+            return _rockMat;
         }
         void UpdateRocks(float dt)
         {
@@ -394,29 +428,79 @@ namespace Sigilbound.Client
         }
 
         // ---------- lightning ----------
+        // Review E4: the bolt was one thin grey line (its additive material's _TintColor was never set, so it drew at the
+        // shader's default half grey). Now a white core with a soft blue-violet halo across its width (BoltTex), BattleFx.BoltForks
+        // forks off the main channel (drawn as out-and-back spurs of the same line: still one renderer, one draw), and a flash
+        // where it lands (SkillFx.SkyFlash: one pooled decal while it shows).
+        static readonly Color BoltHalo = new Color(0.62f, 0.72f, 1f);
+        static Texture2D _boltTex;
+        static Texture2D BoltTex()
+        {
+            if (_boltTex != null) return _boltTex;
+            const int W = 4, H = 32;
+            var t = new Texture2D(W, H, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear, name = "SkyBoltGlow" };
+            var px = new Color32[W * H];
+            for (int y = 0; y < H; y++)
+            {
+                float d = Mathf.Abs((y + 0.5f) / H - 0.5f) * 2f;                  // 0 on the core, 1 at the halo's edge
+                float core = Mathf.Exp(-d * d * 160f), halo = Mathf.Exp(-d * d * 5f) * (1 - d);   // round 4: a narrow core in a wide glow
+                var c = Color.Lerp(BoltHalo, Color.white, core); c.a = Mathf.Clamp01(core + 0.75f * halo);
+                for (int x = 0; x < W; x++) px[y * W + x] = c;
+            }
+            t.SetPixels32(px); t.Apply(false, true);
+            return _boltTex = t;
+        }
         void Lightning(bool force = false, Vector3? target = null)
         {
             if (!force && _cdBolt > 0) return;
             _cdBolt = 1.6f;
+            const int Main = 16, Spur = 4;   // the main channel's points, and each fork's (out, then back to its root)
+            int n = Main + BattleFx.BoltForks * (Spur * 2);
             if (_bolt == null)
             {
                 var go = new GameObject("SkyBolt"); go.transform.SetParent(transform, false);
                 _bolt = go.AddComponent<LineRenderer>();
-                _bolt.positionCount = 16; _bolt.useWorldSpace = true; _bolt.widthCurve = AnimationCurve.Linear(0, 0.5f, 1, 0.12f);
+                _bolt.useWorldSpace = true; _bolt.textureMode = LineTextureMode.Stretch; _bolt.numCapVertices = 2;
+                _bolt.widthCurve = AnimationCurve.Linear(0, (float)BattleFx.BoltWidthTop, 1, (float)BattleFx.BoltWidthEnd);
                 var add = Shader.Find("Legacy Shaders/Particles/Additive");
-                _bolt.sharedMaterial = add != null ? new Material(add) { color = new Color(0.75f, 0.85f, 1f) } : Materials.Unlit(new Color(0.85f, 0.9f, 1f));
-                _bolt.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                if (add != null)
+                {
+                    var m = new Material(add) { name = "SkyBolt", mainTexture = BoltTex() };
+                    m.SetColor("_TintColor", new Color(0.5f, 0.5f, 0.5f, 1f) * 1.6f);   // the shader doubles: ~1.6 x the texture, bloom catches the core
+                    _bolt.sharedMaterial = m;
+                }
+                else _bolt.sharedMaterial = Materials.Unlit(new Color(0.85f, 0.9f, 1f));
+                _bolt.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; _bolt.receiveShadows = false;
             }
+            _bolt.positionCount = n;
             var end = target ?? new Vector3(Random.Range(-26f, 26f), 0, Random.Range(26f, 36f)); // a lair crag or throne, else the far ridges
             var start = end + new Vector3(Random.Range(-6f, 6f), 36f, Random.Range(2f, 6f));
-            for (int i = 0; i < 16; i++)
+            var main = new Vector3[Main];
+            for (int i = 0; i < Main; i++)
             {
-                float k = i / 15f;
-                var p = Vector3.Lerp(start, end, k);
-                if (i > 0 && i < 15) p += new Vector3(Random.Range(-1.6f, 1.6f), 0, Random.Range(-0.8f, 0.8f));
-                _bolt.SetPosition(i, p);
+                float k = i / (float)(Main - 1);
+                main[i] = Vector3.Lerp(start, end, k);
+                if (i > 0 && i < Main - 1) main[i] += new Vector3(Random.Range(-1.6f, 1.6f), 0, Random.Range(-0.8f, 0.8f));
             }
+            // The forks leave the main channel at about a third and two thirds of the way down, angled down and out.
+            int[] roots = { Random.Range(3, 5), Random.Range(6, 9), Random.Range(10, 12) };
+            int w = 0;
+            for (int i = 0; i < Main; i++)
+            {
+                _bolt.SetPosition(w++, main[i]);
+                int f = System.Array.IndexOf(roots, i);
+                if (f < 0 || f >= BattleFx.BoltForks) continue;
+                var dir = new Vector3((f % 2 == 0 ? -1 : 1) * Random.Range(0.6f, 1f), -Random.Range(0.8f, 1.2f), Random.Range(-0.3f, 0.3f)).normalized;
+                float len = Random.Range(5f, 9f);
+                var spur = new Vector3[Spur];
+                for (int j = 0; j < Spur; j++) spur[j] = main[i] + dir * len * (j + 1) / Spur + (j < Spur - 1 ? new Vector3(Random.Range(-0.7f, 0.7f), 0, Random.Range(-0.4f, 0.4f)) : Vector3.zero);
+                for (int j = 0; j < Spur; j++) _bolt.SetPosition(w++, spur[j]);
+                for (int j = Spur - 2; j >= 0; j--) _bolt.SetPosition(w++, spur[j]);
+                _bolt.SetPosition(w++, main[i]);
+            }
+            _bolt.positionCount = w;
             _boltT = 0.22f; _bolt.enabled = true; _flash = 1f;
+            SkillFx.I?.SkyFlash(end, BoltHalo * 3f);
         }
 
         // ---------- ground cracks under a boss slam ----------
