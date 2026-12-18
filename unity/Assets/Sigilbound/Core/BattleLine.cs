@@ -46,7 +46,12 @@ namespace Sigilbound.Core
         public static (V3 pos, double yaw)[] Slots(IList<LineUnit> units, bool ally, V3 centre) => Slots(units, ally, centre, false);
         // Portrait (B9, build 669: outer heroes cut at the sides, the smallest 6% tall): each row is two staggered ranks, units
         // PortraitSpacing apart across the screen and PortraitStagger deep, so a row is about 2/3 as wide as the landscape row.
-        public const double PortraitSpacing = 1.3, PortraitStagger = 1.8;   // deep enough that a front-rank bar sits under the back rank's feet, not among its bodies (candidate 3)
+        // Battle-scenes review C1/C2 (2026-12-18): a portrait row is bound by the screen's WIDTH, so on tall phones the heroes
+        // were 9% of the height with a fifth of the screen empty under the front row. The ranks are now narrower (1.15, was
+        // 1.3) and deeper (3.4, was 1.8: the depth costs no width and tall screens have the height for it), so the camera
+        // comes about 30% closer; every unit still stands PortraitMinHalf from the lane's middle (a boss stepping forward
+        // from the front rank would otherwise stand on top of the front-rank ally: teams at least 2.2 m apart).
+        public const double PortraitSpacing = 1.15, PortraitStagger = 3.4, PortraitMinHalf = 1.1;
         public static (V3 pos, double yaw)[] Slots(IList<LineUnit> units, bool ally, V3 centre, bool portrait)
         {
             if (portrait) return PortraitSlots(units, ally, centre);
@@ -75,7 +80,7 @@ namespace Sigilbound.Core
             {
                 var u = units[k];
                 double fwd = (u.Ranged ? 0 : MeleeForward) + (u.Boss ? BossForward : 0) + (k % 2 == 0 ? PortraitStagger / 2 : -PortraitStagger / 2);
-                res[k] = (centre + Axis * (sign * (Lane / 2 - fwd)) + Perp * (xs[k] - mid), u.Boss && !ally ? face - BossTurn : face);
+                res[k] = (centre + Axis * (sign * Math.Max(PortraitMinHalf, Lane / 2 - fwd)) + Perp * (xs[k] - mid), u.Boss && !ally ? face - BossTurn : face);
             }
             return res;
         }
@@ -177,14 +182,44 @@ namespace Sigilbound.Core
         // Portrait (a phone held upright): the same line-up seen from behind the allies, looking straight across the lane
         // (yaw PortraitYaw puts the view along Axis), higher and with a wider lens, so each row runs across the narrow screen,
         // allies at the bottom and foes at the top. The diagonal view at a portrait aspect drew heroes 6-9% of the height.
-        public const double PortraitYaw = -(90 - LineOff), PortraitPitch = 46, PortraitFov = 46, PortraitYLo = -0.9, PortraitYHi = 0.72, PortraitFitX = 0.9;
-        public static (double yaw, double pitch, double fov, double y0, double y1) CameraFor(double aspect) =>
-            aspect < 1 ? (PortraitYaw, PortraitPitch, PortraitFov, PortraitYLo, PortraitYHi) : (CamYaw, CamPitch, CamFov, FitYLo, FitYHi);
-
-        // The battle camera for these allies and every wave of foes (each wave stands where the first did).
-        public static CamView View(IList<LineUnit> allies, IList<IList<LineUnit>> waves, double aspect)
+        // C1/C2 (battle-scenes review 2026-12-18): pitch 40 and a 36-degree lens (were 46 and 46) stand the heroes up taller for
+        // the same row width. The fit box is the room between the slim HUD and the bottom UI in layout units, not fixed NDC:
+        // the portrait UI is a 390-unit column, so a taller phone has more units, and a fixed NDC box left 4:3 tablets' front
+        // row on the bottom edge (its bars on the row behind) while tall phones kept empty floor under it.
+        public const double PortraitYaw = -(90 - LineOff), PortraitPitch = 40, PortraitFov = 36, PortraitFitX = 0.9;
+        // Layout units kept clear at the top (the HUD row 6 + 48 + 4, the banner row 30, and 12 so the back rank's bars sit
+        // under it) and at the bottom: at least the manual turn's round skill buttons (56 + 8, PortraitBottomUnits: the
+        // front row's feet always stand above them), and where the screen has height to spare (tall phones: the rows are
+        // bound by the width) the whole bottom UI, the skill's description box over the buttons too (PortraitRestUnits).
+        // The rows sit LOW in that room: the spare height goes above the foes, not under the front row as empty floor.
+        public const double PortraitTopUnits = 100, PortraitBottomUnits = 64, PortraitRestUnits = 120;
+        // The fit box's bottom and top (NDC, y up) for a portrait screen of this aspect, and where the front row's feet
+        // rest when the screen has height to spare (rest); safeTop / safeBottom: the device's safe-area insets in layout
+        // units (a notch, the gesture bar).
+        public static (double y0, double y1, double rest) PortraitBand(double aspect, double safeTop = 0, double safeBottom = 0)
         {
-            var c = CameraFor(aspect);
+            double h = DisplayShapes.ColumnW / Math.Max(0.2, aspect);   // the screen's height in layout units (DisplayShapes.ScaleOf)
+            return (-1 + 2 * (PortraitBottomUnits + safeBottom) / h, 1 - 2 * (PortraitTopUnits + safeTop) / h, -1 + 2 * (PortraitRestUnits + safeBottom) / h);
+        }
+        // C3 (battle-scenes review 2026-12-18): a boss fight's frame is set by the boss's crown plate at the top and the front
+        // allies' feet at the bottom, so the far regular foes measured 17.9-18.3% in real builds against the 18% landscape
+        // rule (passing or failing by the idle pose). Boss fights look from a little lower (28) through a longer lens (24):
+        // the far row loses less to perspective, about +8% for the smallest foe; ordinary fights keep the approved 31 / 30.
+        public const double BossPitch = 28, BossFov = 24;
+        public static (double yaw, double pitch, double fov, double y0, double y1) CameraFor(double aspect, bool boss = false, double safeTop = 0, double safeBottom = 0)
+        {
+            if (aspect < 1) { var (y0, y1, _) = PortraitBand(aspect, safeTop, safeBottom); return (PortraitYaw, PortraitPitch, PortraitFov, y0, y1); }
+            return boss ? (CamYaw, BossPitch, BossFov, FitYLo, FitYHi) : (CamYaw, CamPitch, CamFov, FitYLo, FitYHi);
+        }
+
+        // The battle camera for these allies and every wave of foes (each wave stands where the first did). A fight with a
+        // boss in any wave keeps the boss framing for all its waves (no camera jump between waves). safeTop / safeBottom: the
+        // portrait safe-area insets in layout units.
+        public static CamView View(IList<LineUnit> allies, IList<IList<LineUnit>> waves, double aspect, double safeTop = 0, double safeBottom = 0)
+        {
+            bool boss = false;
+            foreach (var w in waves) foreach (var u in w) boss |= u.Boss;
+            var c = CameraFor(aspect, boss, safeTop, safeBottom);
             var pts = new List<V3>();
             bool portrait = aspect < 1;
             var a = Slots(allies, true, Centre, portrait);
@@ -192,10 +227,20 @@ namespace Sigilbound.Core
             foreach (var w in waves)
             {
                 var s = Slots(w, false, Centre, portrait);
-                for (int i = 0; i < s.Length; i++) FramePoints(pts, s[i].pos, HeroH * (w[i].Boss ? BattleLayout.BossWidth : 1), FrameHalfW * w[i].Width, w[i].Boss, c.yaw, portrait ? 0 : FootDepth);
+                // A boss keeps room for its crown plate in landscape only: portrait bars carry the BOSS badge, no plate (C1).
+                for (int i = 0; i < s.Length; i++) FramePoints(pts, s[i].pos, HeroH * (w[i].Boss ? BattleLayout.BossWidth : 1), FrameHalfW * w[i].Width, w[i].Boss && !portrait, c.yaw, portrait ? 0 : FootDepth);
             }
             double fx = portrait ? PortraitFitX : FitX;
-            return Fit(pts, c.yaw, c.pitch, c.fov, Math.Max(0.2, aspect), -fx, fx, c.y0, c.y1);
+            var v = Fit(pts, c.yaw, c.pitch, c.fov, Math.Max(0.2, aspect), -fx, fx, c.y0, c.y1);
+            if (!portrait) return v;
+            // Portrait: when the rows are bound by the width the frame has height to spare; refit in a box exactly as tall as
+            // the rows that ends at the rest line (or as low as it can), so the rows sit low and the camera stays as close.
+            double lo = double.MaxValue, hi = double.MinValue;
+            foreach (var p in pts) { var q = Ndc(v, Math.Max(0.2, aspect), p); if (q == null) continue; lo = Math.Min(lo, q.Value.y); hi = Math.Max(hi, q.Value.y); }
+            double rows = hi - lo, rest = PortraitBand(aspect, safeTop, safeBottom).rest;
+            if (rows >= c.y1 - c.y0 - 0.01) return v;   // bound by the height: the box is already full
+            double y0 = Math.Max(c.y0, Math.Min(rest, c.y1 - rows - 0.01));
+            return Fit(pts, c.yaw, c.pitch, c.fov, Math.Max(0.2, aspect), -fx, fx, y0, y0 + rows + 0.01);
         }
 
         // The camera backing off along its line of sight (the in-game pull-back when a real model is wider than its

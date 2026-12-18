@@ -54,7 +54,9 @@ namespace Sigilbound.Client
                 {
                     var waves = new List<IList<LineUnit>>();
                     foreach (var w in _b.Waves) waves.Add(LineOf(w));
-                    _lineView = BattleLine.View(LineOf(_b.Allies), waves, aspect);
+                    // Portrait frames the rows between the slim HUD and the bottom UI, below a notch and above the gesture bar.
+                    bool port = aspect < 1 && !Ui.Landscape;
+                    _lineView = BattleLine.View(LineOf(_b.Allies), waves, aspect, port ? Ui.Safe.y : 0, port ? Mathf.Max(0, Ui.H - Ui.Safe.yMax) : 0);
                 }
             }
             var v = BattleLine.Pulled(_lineView, _pullAtTarget ? _pull : _pullShown);

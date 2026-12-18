@@ -17,6 +17,7 @@ static class BattleLineTests
     {
         Formation(check);
         Fights(check);
+        Framing(check);
         Titan(check);
         Numbers(check);
         NumbersDense(check);
@@ -46,6 +47,7 @@ static class BattleLineTests
         public List<(double x, double y)> Heads = new List<(double, double)>(); public CamView View; public DisplayShape Shape; public LayoutReport R;
     }
     const float HudBottom = 6 + 48 + 4;
+    static float HudOf(DisplayShape s) => s.Landscape ? HudBottom : HudBottom + 30;   // portrait: the banner's own row (DrawSlimHud)
     // A unit's height to its head top in the real build (HeadTop + 0.1 m: candidate 2 measured the portrait break with
     // ~2.0 m figures; the old 1.85 m boxes passed offline while the real build put a bar on a body).
     const double FigH = 2.0;   // the slim HUD's top row (BattleController.DrawSlimHud): safe top + 6, 48-unit buttons, 4 below
@@ -56,7 +58,9 @@ static class BattleLineTests
         return ((q.x + 1) / 2 * s.PxW / s.Scale, (1 - q.y) / 2 * s.PxH / s.Scale);
     }
 
-    static Laid Lay(DisplayShape s, IList<LineUnit> allies, IList<LineUnit> foes)
+    // tall: the figures measured this much taller than the nominal 2 m the camera fits (real models with hair and raised
+    // weapons read taller: the bars must stay clear of them too, C1).
+    static Laid Lay(DisplayShape s, IList<LineUnit> allies, IList<LineUnit> foes, double tall = 1)
     {
         var L = new Laid { Shape = s };
         double aspect = s.PxW / (double)s.PxH;
@@ -65,7 +69,7 @@ static class BattleLineTests
         {
             var slots = BattleLine.Slots(list, side, BattleLine.Centre, aspect < 1);
             for (int i = 0; i < list.Count; i++)
-                L.Figs.Add(new Fig { Ally = side, Boss = list[i].Boss, Feet = slots[i].pos, H = FigH * (list[i].Boss ? BattleLayout.BossWidth : 1),
+                L.Figs.Add(new Fig { Ally = side, Boss = list[i].Boss, Feet = slots[i].pos, H = FigH * tall * (list[i].Boss ? BattleLayout.BossWidth : 1),
                                      HalfW = 0.42 * list[i].Width });
         }
         Measure(L, null);
@@ -93,7 +97,7 @@ static class BattleLineTests
             L.Bars.Add(UnitBar.Above((float)head.x, (float)head.y, f.Boss, false, f.Boss && !f.Ally && s.Landscape, s.Scale, !s.Landscape));   // portrait: compact bars and no crown plate, as the client   // portrait: compact bars, as the client
         }
         blocks ??= (i, j) => true;
-        UnitBar.Resolve(L.Bars, L.Bodies, blocks, L.Figs.Select(f => f.Boss).ToList(), HudBottom, 4, s.UnitsW - 4);
+        UnitBar.Resolve(L.Bars, L.Bodies, blocks, L.Figs.Select(f => f.Boss).ToList(), HudOf(s), 4, s.UnitsW - 4);
         var r = new LayoutReport { Units = L.Figs.Count, MinHero = 1, MinAlly = 1, MinFoe = 1, MinHeroLimit = LayoutReport.MinHeroNominal };
         r.BarOnBody = LayoutRules.BarsOnBodies(L.Bars, L.Bodies, blocks);
         r.BarOnBar = LayoutRules.BarsOnBars(L.Bars);
@@ -161,6 +165,107 @@ static class BattleLineTests
         for (int i = 0; i < L0.Bars.Count; i++) { double lift = L0.Heads[i].y - (L0.Bars[i].Y + L0.Bars[i].H); above &= lift > 0; maxLift = Math.Max(maxLift, lift); }
         check(above && maxLift < 120, $"slim bars sit above their own heads, never on them (largest lift {maxLift:0} units)");
     }
+    // ---------- framing per screen shape (battle-scenes review 2026-12-18, C1-C3) ----------
+    static void Framing(Action<bool, string> check)
+    {
+        var land = DisplayShapes.Matrix.Where(x => x.Landscape).ToList();
+        var port = DisplayShapes.Matrix.Where(x => !x.Landscape).ToList();
+        string Pct(double v) => $"{v * 100:0.0}%";
+
+        // C3: the boss fight's smallest hero sat on the 18% rule in real builds (17.9% in run 50226342264, 18.3% in build
+        // 1894), the camera backed off 0.60 m there for a real model at an edge. Nominal boxes read ~5% under the real
+        // models in that shot, so the boss framing must keep the nominal smallest hero >= BossNominal even backed off that
+        // far, at every landscape phone shape: about 19% real. Ordinary fights keep the approved camera.
+        const double BossNominal = 0.18, ProofPull = 0.6;
+        double bossMin = 1; string bossWorst = null;
+        foreach (var s in land.Where(x => x.Mobile && x.PxW / (double)x.PxH >= 1.7))
+            foreach (var c in Cases.Where(c => c.foes.Any(f => f.Boss)))
+            {
+                var L = Lay(s, c.allies, c.foes);
+                var P = new Laid { Shape = s, View = BattleLine.Pulled(L.View, ProofPull), Figs = L.Figs };
+                Measure(P, null);
+                if (P.R.MinHero < bossMin) { bossMin = P.R.MinHero; bossWorst = $"{s.Name} {c.name}"; }
+            }
+        check(bossMin >= BossNominal, $"C3 boss fights: the smallest hero clears the 18% landscape rule with margin, >= {Pct(BossNominal)} nominal with the camera backed off {ProofPull} m as in run 50226342264 (smallest {Pct(bossMin)}, {bossWorst}; it was 17.0%)");
+        var plain = BattleLine.CameraFor(2000 / 923.0); var bossCam = BattleLine.CameraFor(2000 / 923.0, true);
+        check(plain.pitch == 31 && plain.fov == 30 && bossCam.pitch == BattleLine.BossPitch && bossCam.fov == BattleLine.BossFov && LayoutReport.MinHeroRule == 0.18,
+              "C3: ordinary fights keep the approved 31-degree / 30-degree camera, boss fights use the boss framing, and the 18% rule is unchanged");
+        var waves = new List<IList<LineUnit>> { Team(3), Cases[4].foes };
+        var wv = BattleLine.View(Team(4), waves, 2000 / 923.0);
+        check(Math.Abs(wv.Fov - BattleLine.BossFov) < 1e-9, "C3: a fight with a boss in a later wave keeps the boss framing from the first wave (no camera jump)");
+
+        // C2: tall phones in portrait (19.5:9, 20:9, 21:9). The rows are bound by the width; the old frame drew the smallest
+        // hero 6.8-7.5% (nominal; about 9% real) with a fifth of the screen empty under the front row.
+        var tall = port.Where(x => x.PxH / (double)x.PxW > 2.1).ToList();
+        double tallMin = 1, tall4v3 = 1, floorGap = 0; string tallWorst = null;
+        foreach (var s in tall)
+            foreach (var c in Cases)
+            {
+                var L = Lay(s, c.allies, c.foes);
+                if (L.R.MinHero < tallMin) { tallMin = L.R.MinHero; tallWorst = $"{s.Name} {c.name}"; }
+                if (c.name == "4v3") tall4v3 = Math.Min(tall4v3, L.R.MinHero);
+                floorGap = Math.Max(floorGap, (s.UnitsH - L.Bodies.Max(b => b.Y + b.H)) / s.UnitsH); if (Environment.GetEnvironmentVariable("SB_LINE_DEBUG") == "2") Console.WriteLine($"  {s.Name} {c.name}: min {L.R.MinHero*100:0.0} under {(s.UnitsH - L.Bodies.Max(b => b.Y + b.H)) / s.UnitsH*100:0.0}% topbar {L.Bars.Min(b=>b.Y)/s.UnitsH*100:0.0}%");
+            }
+        check(tall.Count == 3 && tallMin >= 0.082 && tall4v3 >= 0.096, $"C2 tall phones in portrait: heroes about a quarter bigger, the smallest >= 8.2% nominal in any line-up (was 6.8%) and >= 9.6% in the tour's 4v3 (was 7.7%) (smallest {Pct(tallMin)}, {tallWorst}; 4v3 {Pct(tall4v3)})");
+        check(floorGap <= 0.16, $"C2: the front row stands in the bottom of the room between the HUD and the bottom UI, not over a fifth of empty floor (largest gap under the front row {Pct(floorGap)})");
+
+        // C1: 4:3 tablets. Portrait: the front row's feet stay above the bottom UI band (they stood on the bottom edge), the
+        // heroes are at least as big as on a 16:9 phone in portrait, and the bars stay clear of bodies even for models 12%
+        // taller than the nominal boxes (the real build put front-row bars on the row behind). Landscape: the same rules.
+        var t43 = DisplayShapes.Find("tablet-4x3-port").Value; var p169 = DisplayShapes.Find("phone-16x9-port").Value; var l43 = DisplayShapes.Find("tablet-4x3-land").Value;
+        double minBand = 1, smaller = 1, worst43 = 1, worst169 = 1; string bandWorst = null, smallWorst = null;
+        foreach (var c in Cases)
+        {
+            var L = Lay(t43, c.allies, c.foes); var R = Lay(p169, c.allies, c.foes);
+            double band = t43.UnitsH - L.Bodies.Max(b => b.Y + b.H);
+            if (band < minBand * t43.UnitsH) { minBand = band / t43.UnitsH; bandWorst = c.name; }
+            double ratio = L.R.MinHero / R.R.MinHero;
+            if (c.allies.Length == 1) continue;   // a 1v1 fills both screens by height (27-30%), far over every rule
+            worst43 = Math.Min(worst43, L.R.MinHero); worst169 = Math.Min(worst169, R.R.MinHero);
+            if (ratio < smaller) { smaller = ratio; smallWorst = $"{c.name}: {Pct(L.R.MinHero)} vs {Pct(R.R.MinHero)}"; }
+        }
+        check(minBand * t43.UnitsH >= BattleLine.PortraitBottomUnits - 4, $"C1 4:3 portrait: the front row's feet stay above the bottom UI band ({BattleLine.PortraitBottomUnits} units; least {minBand * t43.UnitsH:0} units, {bandWorst})");
+        // The 4:3 frame is bound by the height (the bottom band and the ranks' depth that keeps its bars clear cost it), the
+        // 16:9 one by the width: the smallest hero of any fight is at least the 16:9 phone's, and no line-up is more than 6%
+        // under its 16:9 size (a lower 4:3 camera closed that gap but put bars on bodies with the taller figures below).
+        check(worst43 >= worst169 && smaller >= 0.94, $"C1 4:3 portrait: heroes at least as big as on a 16:9 phone in portrait (smallest of any fight {Pct(worst43)} vs {Pct(worst169)}; least per line-up ratio {smaller:0.00}, {smallWorst})");
+        foreach (var s in new[] { t43, l43 })
+        {
+            int bad = 0; string first = null;
+            foreach (var c in Cases)
+                foreach (double k in s.Landscape ? new[] { 1.0 } : new[] { 1.0, 1.12 })
+                {
+                    var L = Lay(s, c.allies, c.foes, k);
+                    if (L.R.BarOnBody + L.R.BarOnBar + L.R.AtEdge > 0) { bad++; first ??= $"{c.name} x{k}: {L.R.Line}"; }
+                }
+            check(bad == 0, $"C1 {s.Name}: no bar on a body or a bar and nobody at an edge{(s.Landscape ? " (unchanged framing)" : ", with nominal figures and figures 12% taller")}{(first != null ? "; first: " + first : "")}");
+        }
+        // Every portrait shape: bars clear with the taller figures too (the depth between the ranks is what keeps them clear).
+        {
+            int bad = 0; string first = null;
+            foreach (var s in port) foreach (var c in Cases)
+            {
+                var L = Lay(s, c.allies, c.foes, 1.12);
+                if (L.R.BarOnBody + L.R.BarOnBar + L.R.AtEdge > 0) { bad++; first ??= $"{s.Name} {c.name}: {L.R.Line}"; }
+            }
+            check(bad == 0, $"portrait at all {port.Count} portrait shapes: bars clear of bodies and bars with figures 12% taller than nominal{(first != null ? "; first: " + first : "")}");
+        }
+        // Portrait teams stand at least 2 x PortraitMinHalf apart, a boss stepping forward from the front rank included.
+        {
+            var foes = Cases[5].foes; var a = BattleLine.Slots(Team(4), true, BattleLine.Centre, true); var e = BattleLine.Slots(foes, false, BattleLine.Centre, true);
+            double gap = double.MaxValue;
+            foreach (var x in a) foreach (var y in e) gap = Math.Min(gap, (y.pos - x.pos).Dot(BattleLine.Axis));
+            check(gap >= 2 * BattleLine.PortraitMinHalf - 1e-9, $"portrait ranks: the deeper stagger never brings the teams closer than {2 * BattleLine.PortraitMinHalf:0.0} m across the lane, a boss included ({gap:0.00} m)");
+        }
+        // The portrait fit box is the room between the HUD and the bottom UI, in layout units, and moves under a notch.
+        {
+            var (y0, y1, _) = BattleLine.PortraitBand(1080 / 2400.0); var (n0, n1, _) = BattleLine.PortraitBand(1080 / 2400.0, 30, 20);
+            double h = 2400 / (1080 / DisplayShapes.ColumnW);
+            check(Math.Abs((1 - y1) / 2 * h - BattleLine.PortraitTopUnits) < 1e-3 && Math.Abs((y0 + 1) / 2 * h - BattleLine.PortraitBottomUnits) < 1e-3 && n1 < y1 && n0 > y0,
+                  $"portrait fit box: {BattleLine.PortraitTopUnits} units under the top (HUD and banner rows) and {BattleLine.PortraitBottomUnits} over the bottom (skill buttons), plus the safe-area insets");
+        }
+    }
+
     static void Dump(Laid L)
     {
         for (int i = 0; i < L.Figs.Count; i++)
