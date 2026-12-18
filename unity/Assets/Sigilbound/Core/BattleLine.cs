@@ -178,13 +178,26 @@ namespace Sigilbound.Core
         // (yaw PortraitYaw puts the view along Axis), higher and with a wider lens, so each row runs across the narrow screen,
         // allies at the bottom and foes at the top. The diagonal view at a portrait aspect drew heroes 6-9% of the height.
         public const double PortraitYaw = -(90 - LineOff), PortraitPitch = 46, PortraitFov = 46, PortraitYLo = -0.9, PortraitYHi = 0.72, PortraitFitX = 0.9;
-        public static (double yaw, double pitch, double fov, double y0, double y1) CameraFor(double aspect) =>
-            aspect < 1 ? (PortraitYaw, PortraitPitch, PortraitFov, PortraitYLo, PortraitYHi) : (CamYaw, CamPitch, CamFov, FitYLo, FitYHi);
+        // C3 (battle-scenes review 2026-12-18): a boss fight's frame is set by the boss's crown plate at the top and the front
+        // allies' feet at the bottom, so the far regular foes measured 17.9-18.3% in real builds against the 18% landscape
+        // rule (passing or failing by the idle pose). Landscape boss fights look through a longer lens (22): the far row loses
+        // less to perspective; ordinary fights keep the approved 31 / 30. The pitch stays a little steeper (32): the first try,
+        // 28 / 24, packed the rows so the front ally's head reached the boss's feet and her bar slid 24% of the width sideways
+        // beside a foe (proof run 50338760254); 32 keeps at least main's head room under the boss. Portrait is unchanged.
+        public const double BossPitch = 32, BossFov = 22;
+        public static (double yaw, double pitch, double fov, double y0, double y1) CameraFor(double aspect, bool boss = false) =>
+            aspect < 1 ? (PortraitYaw, PortraitPitch, PortraitFov, PortraitYLo, PortraitYHi)
+            : boss ? (CamYaw, BossPitch, BossFov, FitYLo, FitYHi) : (CamYaw, CamPitch, CamFov, FitYLo, FitYHi);
 
-        // The battle camera for these allies and every wave of foes (each wave stands where the first did).
-        public static CamView View(IList<LineUnit> allies, IList<IList<LineUnit>> waves, double aspect)
+        // The battle camera for these allies and every wave of foes (each wave stands where the first did). A fight with a
+        // boss in any wave keeps the boss framing for all its waves (no camera jump between waves).
+        // bossCamera: force the boss framing on or off (tests: main's camera for a boss fight); null = from the waves.
+        public static CamView View(IList<LineUnit> allies, IList<IList<LineUnit>> waves, double aspect, bool? bossCamera = null)
         {
-            var c = CameraFor(aspect);
+            bool boss = false;
+            foreach (var w in waves) foreach (var u in w) boss |= u.Boss;
+            if (bossCamera.HasValue) boss = bossCamera.Value;
+            var c = CameraFor(aspect, boss);
             var pts = new List<V3>();
             bool portrait = aspect < 1;
             var a = Slots(allies, true, Centre, portrait);
@@ -297,6 +310,7 @@ namespace Sigilbound.Core
 
         public static PlateBox Grow(PlateBox b, float g) => new PlateBox(b.X - g, b.Y - g, b.W + 2 * g, b.H + 2 * g);
         public const float BodyGap = 2f;   // units clear round every other body (about 4 px on a phone)
+        public const float OwnerInset = 8f;   // a bar "over its unit" keeps the unit's head at least this far inside its ends
 
         // Moves each bar (highest first) to the cheapest nearby spot (sideways 10 units, up 8; up costs 1.6x) that sits on
         // no body it may not cover and on no other bar (with Gap, BossGap round a big bar), inside [minX, maxX] and under
@@ -322,6 +336,7 @@ namespace Sigilbound.Core
             foreach (int i in order)
             {
                 var b0 = bars[i]; bool isBig = big != null && i < big.Count && big[i];
+                float headX = b0.X + b0.W / 2 - BadgeS / 2;   // Above() puts the first choice BadgeS/2 right of the head
                 // A bar already above the HUD floor (a boss's crown plate under a low HUD) may still move sideways at its own
                 // height: every candidate used to be skipped, so it stayed on the head below it (candidate 3, Hask on Corvan).
                 float floor = Math.Min(hudBottom, b0.Y);
@@ -329,11 +344,16 @@ namespace Sigilbound.Core
                 PlateBox best = b0; float bestCost = float.MaxValue;
                 // Up to 20 rows up (never down: that sits on its own head), 30 steps either way
                 // (candidate 2: the boss wave's 7 bars and the portrait ranks ran out of room in 12 x 16).
+                // First only spots that still span the unit's own head (C3 review, proof run 50338760254: with no room under
+                // the boss's feet the cheapest spot was 24 steps sideways, a front hero's bar beside the right-hand foe);
+                // the wide search only when no such spot is clear (LayoutReport.BarFromOwner then reports it).
+                for (int pass = 0; pass < 2 && bestCost == float.MaxValue; pass++)
                 for (int up = 0; up <= 20; up++)
                     for (int k = -30; k <= 30; k++)
                     {
                         var c = new PlateBox(b0.X + k * 10f, b0.Y - up * 8f, b0.W, b0.H);
                         if (c.X < minX || c.X + c.W > maxX || c.Y < floor) continue;
+                        if (pass == 0 && (headX < c.X + OwnerInset || headX > c.X + c.W - OwnerInset)) continue;
                         float cost = Math.Abs(k) * 10f + (up >= 0 ? up * 8f * 1.6f : -up * 8f * 3f);
                         if (cost < bestCost && !OnBody(c, i) && !OnBar(c, isBig)) { bestCost = cost; best = c; }
                     }
@@ -381,9 +401,17 @@ namespace Sigilbound.Core
         public double MinHeroLimit;   // 0 = MinHeroRule
         public bool Ok => (HudShown || !CountHud) ? Rules : true;
         public bool CountHud;   // the real build sets it: a cinematic frame (no HUD) is logged but never fails
-        public bool Rules => BarOnBody == 0 && BarOnBar == 0 && AtEdge == 0 && Orphans == 0 && NumbersOnBars == 0 && MinHero >= (MinHeroLimit > 0 ? MinHeroLimit : MinHeroRule);
+        // C3 review (proof run 50338760254): the boss camera left no room between the front ally's head and the boss's feet,
+        // so UnitBar.Resolve slid her bar ~24% of the width sideways, beside a foe, and every rule still read ok. BarFromOwner:
+        // the largest horizontal distance from a bar's centre to its own unit's head, as a share of the screen width (units
+        // at their spots). Main's frames (build 1894) read up to ~6% (the boss bar, wider and pushed off Corvan's head), the
+        // rest 1-3%; a 104-unit bar still spans its owner's head within about 5-7% on a landscape phone. BROKEN over
+        // BarFromOwnerMax where counted (landscape, not the Titan's worm view).
+        public const double BarFromOwnerMax = 0.08;
+        public double BarFromOwner; public bool CountBarFromOwner; public string FarBar;
+        public bool Rules => BarOnBody == 0 && BarOnBar == 0 && AtEdge == 0 && Orphans == 0 && NumbersOnBars == 0 && (!CountBarFromOwner || BarFromOwner <= BarFromOwnerMax) && MinHero >= (MinHeroLimit > 0 ? MinHeroLimit : MinHeroRule);
         public string Line => $"bars={Units} barOnBody={BarOnBody} barOnBar={BarOnBar} atEdge={AtEdge} orphans={Orphans} numbersOnBars={NumbersOnBars} " +
-                              $"minHero={MinHero * 100:0}% minAlly={MinAlly * 100:0}% minFoe={MinFoe * 100:0}% {(CountHud ? (HudShown ? "hud=on " : "hud=off ") : "")}{(CountHud && !HudShown ? (Rules ? "cinematic" : "cinematic-unchecked") : Ok ? "ok" : "BROKEN")}{(string.IsNullOrEmpty(Detail) ? "" : " [" + Detail + "]")}{(string.IsNullOrEmpty(Smallest) ? "" : " smallest=" + Smallest)}";
+                              $"minHero={MinHero * 100:0}% minAlly={MinAlly * 100:0}% minFoe={MinFoe * 100:0}% barFromOwner={BarFromOwner * 100:0.0}%{(string.IsNullOrEmpty(FarBar) ? "" : "(" + FarBar + ")")} {(CountHud ? (HudShown ? "hud=on " : "hud=off ") : "")}{(CountHud && !HudShown ? (Rules ? "cinematic" : "cinematic-unchecked") : Ok ? "ok" : "BROKEN")}{(string.IsNullOrEmpty(Detail) ? "" : " [" + Detail + "]")}{(string.IsNullOrEmpty(Smallest) ? "" : " smallest=" + Smallest)}";
     }
 
     public static class LayoutRules
@@ -397,6 +425,19 @@ namespace Sigilbound.Core
             for (int i = 0; i < bars.Count; i++)
                 for (int j = 0; j < bodies.Count; j++) if (i != j && blocks(i, j) && bars[i].Overlaps(UnitBar.Grow(bodies[j], gap))) { n++; break; }
             return n;
+        }
+        // The largest horizontal distance from a bar's centre to its owner's head (headX, units), as a share of width; the bar
+        // is drawn from UnitBar.Above, whose first choice sits BadgeS/2 right of the head. count(i): whether bar i counts.
+        public static (double frac, int index) BarFromOwner(IList<PlateBox> bars, IList<float> headX, float width, Func<int, bool> count = null)
+        {
+            double worst = 0; int at = -1;
+            for (int i = 0; i < bars.Count && i < headX.Count; i++)
+            {
+                if (count != null && !count(i)) continue;
+                double d = Math.Abs(bars[i].X + bars[i].W / 2 - UnitBar.BadgeS / 2 - headX[i]) / Math.Max(1f, width);
+                if (d > worst) { worst = d; at = i; }
+            }
+            return (worst, at);
         }
         public static int BarsOnBars(IList<PlateBox> bars)
         {

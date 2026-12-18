@@ -5,6 +5,8 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-18 | Boss fights framed closer
+change: Boss fights frame the fighters a little closer through a longer lens, on every wave of a boss stage, not only the boss wave, and every health bar stays over its own fighter.
 ## 2026-12-18 | Ilsabet Cometheart, remade
 change: Ilsabet Cometheart has a new model that matches her portrait: blackened plate, a glowing amber heart-gem and red hip cloth that moves with her.
 new: Ilsabet's comet flail hangs and swings on its own chain, held out in a guard and swung clear of her.
