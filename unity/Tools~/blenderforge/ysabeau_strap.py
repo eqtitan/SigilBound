@@ -1,5 +1,5 @@
 """Ysabeau's chest strap, as on her card: a brown leather band from her right shoulder across the chest to her left hip, with a
-brass buckle on the breastbone, painted texel by texel onto the torso where the texel's 3D point lies within the band (so the
+brass buckle at the shoulder line, painted texel by texel onto the torso where the texel's 3D point lies within the band (so the
 band has straight edges whatever the faces are). The first card pass only repainted the small shard piece; at battle and hero-page
 distance it did not read (fresh review of build 50234064296).
     python ysabeau_strap.py SRC_HD.glb SRC_albedo.jpg DST_albedo.jpg"""
@@ -20,9 +20,12 @@ TORSO = ['pelvis', 'spine_01', 'spine_02', 'spine_03', 'clavicle_r', 'clavicle_l
 cand = np.where(np.isin(dom[F], TORSO).all(1) & ~wing[lab])[0]
 
 P0, P1 = np.array([-0.125, 1.43]), np.array([0.135, 1.00])   # her right shoulder -> her left hip (x, y), front and back alike
-HALF, EDGE = 0.024, 0.006                                    # half width, darker edge
-BUCKLE_Y, BW, BH, FR = 1.33, 0.030, 0.026, 0.011           # buckle centre height, half width/height (along/across), frame
-LEATHER, LEATHER_EDGE, BRASS, BRASS_DARK = np.array([70, 45, 30]), np.array([42, 27, 18]), np.array([168, 132, 70]), np.array([96, 74, 40])
+HALF, EDGE, STITCH = 0.027, 0.0045, 0.0025                  # half width, light stitched edge, its inner dark line
+# round 3 (build 50241177858): at battle size the old mid-brown band (70,45,30) vanished into the olive vest; now a near-black
+# band with light tan stitched edges, so it reads as a strap at 1x; the buckle sits at the shoulder line as on the card
+BUCKLE_Y, BW, BH, FR = 1.395, 0.030, 0.026, 0.011          # buckle centre height, half width/height (along/across), frame
+LEATHER, LEATHER_EDGE, STITCH_C = np.array([34, 21, 13]), np.array([150, 112, 66]), np.array([20, 13, 8])
+BRASS, BRASS_DARK = np.array([205, 162, 78]), np.array([110, 82, 38])
 d = (P1 - P0) / np.linalg.norm(P1 - P0); nrm2 = np.array([-d[1], d[0]])
 tb = (BUCKLE_Y - P0[1]) / d[1]; BC = P0 + d * tb
 
@@ -41,7 +44,8 @@ old = [c for c in np.unique(vlab[sel0]) if (lab == c).sum() < 600]
 oldm = texels(F[np.isin(lab, old)])
 C3 = V[F].mean(1); tun = texels(F[np.isin(dom[F], TORSO).all(1) & ~wing[lab] & ~np.isin(lab, old) & (C3[:, 1] > 1.36) & (C3[:, 1] < 1.5) & (C3[:, 2] > 0.05)])
 olive = np.median(img[tun & ~oldm & (img.sum(2) > 120)], axis=0)
-lum = img[oldm].mean(1); img[oldm] = olive[None] * np.clip(0.85 + 0.25 * lum / max(lum.mean(), 1), 0.7, 1.15)[:, None]
+if oldm.any():   # gone once ysabeau_trim.py has deleted the old sash
+    lum = img[oldm].mean(1); img[oldm] = olive[None] * np.clip(0.85 + 0.25 * lum / max(lum.mean(), 1), 0.7, 1.15)[:, None]
 print(f"[strap] old piece {len(old)} components, {oldm.sum()} texels -> olive {olive.round()}")
 painted = 0
 for f in cand:
@@ -60,6 +64,7 @@ for f in cand:
     buckle = front & (ba <= BH) & (bc <= BW)
     band = (across <= HALF) & (along >= -0.02) & (along <= np.linalg.norm(P1 - P0) + 0.02)
     col = np.where((across > HALF - EDGE)[:, None], LEATHER_EDGE, LEATHER).astype(np.float32)
+    col[(across > HALF - EDGE - STITCH) & (across <= HALF - EDGE)] = STITCH_C
     frame = buckle & ((ba > BH - FR) | (bc > BW - FR))
     col[buckle] = LEATHER_EDGE; col[frame] = BRASS
     col[buckle & ((np.abs(ba - (BH - FR)) < 0.0025) | (np.abs(bc - (BW - FR)) < 0.0025))] = BRASS_DARK
