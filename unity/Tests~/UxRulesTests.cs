@@ -24,6 +24,7 @@ static class UxRulesTests
         double la = 0.2126 * L(r) + 0.7152 * L(g) + 0.0722 * L(b), lb = 0.2126 * L(0x0b) + 0.7152 * L(0x0d) + 0.0722 * L(0x10);
         return (la + 0.05) / (lb + 0.05);
     }
+    static float ExtrasFootH(string src) { var m = Regex.Match(src, @"SkillTomesFootH = (\d+)"); return m.Success ? float.Parse(m.Groups[1].Value) : 0; }
     static string Method(string src, string sig)
     {
         int a = src.IndexOf(sig, StringComparison.Ordinal); if (a < 0) return "";
@@ -121,6 +122,42 @@ static class UxRulesTests
               && Method(ui, "public static Rect CardFrame(").Contains("if (selected) SelectedMark(r, painted)") && screens.Contains("Ui.CardFrame(r, inTeam,") && !climb.Contains("Ui.Round(m, Palette.Gold, null, 9)"),
             "ux rule 4: tabs are segmented switches, in-team cards take the one selected mark (Ui.CardFrame) and switches the ChipOn look; the extra check badges and HudChip are gone");
 
+        // ---------- painted frames: no seam inside (FTUE review, proof 47554703617) ----------
+        {
+            string skin = Src("Skin.cs"), frame = Method(skin, "public static bool DrawFrame(Rect r, string name, float maxK, bool around)");
+            check(!frame.Contains("GUI.color") && !frame.Contains("GUI.DrawTexture(") && !frame.Contains("Ui.Solid(new"),   // Ui.Solid(r) (main: taps skip the frame) is not a wash
+                "frames: drawn as painted, with no tint on the centre piece (that left a seam at every join) and no wash over the inside (that dimmed the gold)");
+        }
+        // ---------- numerals and Common names (UI art director; owner GO pending) ----------
+        {
+            string pal = Src("Palette.cs");
+            double L(int c) { double v = c / 255.0; return v <= 0.03928 ? v / 12.92 : Math.Pow((v + 0.055) / 1.055, 2.4); }
+            double lum = 0.2126 * L(0xe3) + 0.7152 * L(0xe6) + 0.0722 * L(0xea), well = 0.2126 * L(0x0b) + 0.7152 * L(0x0d) + 0.0722 * L(0x10);
+            string Runs(string t) => string.Join("|", TextRuns.Split(t).Select(r => (r.number ? "#" : "") + r.text));
+            check(Runs("Continue · Stage 1-1") == "Continue · Stage |#1-1" && Runs("Train +1 · 31") == "Train |#+1| · |#31" && Runs("Summon ×10") == "Summon |#×10"
+                  && Runs("Claim day 19") == "Claim day |#19" && Runs("Train to 20 · 15,295") == "Train to |#20| · |#15,295" && Runs("Quests 0/5") == "Quests |#0/5"
+                  && Runs("6k gold") == "#6k| gold" && Runs("Rank-Up") == "Rank-Up" && Runs("Days 1–30") == "Days |#1–30" && !TextRuns.HasDigit("Retry"),
+                "type: a label splits into word runs and number runs (\"Continue · Stage \" + \"1-1\")");
+            check(TextRuns.InNumber("Days 1–30", 6) && !TextRuns.InNumber("Days 1–30", 2) && !TextRuns.InNumber("Rank – Up", 5) && Method(ui, "public static bool SerifCanDraw(").Contains("!TextRuns.InNumber(s, i)"),
+                "type: a dash inside a number (\"Days 1–30\") is drawn in the sans run, so the title keeps its Cinzel words");
+            check(Method(ui, "public static bool Button(").Contains("LabelRuns(lr, r.height, text, k, px, false, held)") && Method(ui, "public static void Text(Rect r, string text").Contains("TextRunsLabel(r, shown, px, c, fs, align)") && !Method(ui, "public static bool SerifCanDraw(").Contains("ch >= '0'"),
+                "type: button labels keep their words in Cinzel and draw only the numbers in the sans face (Cinzel's 1 reads as I; FTUE review)");
+            check(pal.Contains("public static Color RarityName(Rarity r)") && screens.Contains("Ui.ColorTag(t.Name, Palette.RarityName(t.Rarity))") && (lum + 0.05) / (well + 0.05) >= 7,
+                "rarity: Common hero names are near-white (7:1 or better), not disabled-grey; the letter tab, stars and rim still say Common");
+        }
+        // ---------- style guide (docs/sigilbound/standards/UI_STYLE_GUIDE.md): one card family, one title face ----------
+        {
+            string row = Method(ui, "public static void Row("), panel = Method(ui, "public static void Panel("), locked = Method(ui, "public static bool LockedCard("), header = Method(ui, "public static bool ScreenHeader(");
+            string orchard = files["OrchardScreen.cs"];
+            check(row.Contains("Skin.DrawFrame(r, \"card_small\", UiLayout.CardFrameK, false)") && row.Contains("Round(CardInner(r)") && row.Contains("AccentRim(border.Value)") && row.Contains("PaintedPanelMin")
+                  && !panel.Contains("card_small")
+                  && locked.Contains("Skin.DrawFrame(r, \"card_small\", UiLayout.CardFrameK, false)") && locked.Contains("LockedFrameTint"),
+                "style guide 3: list rows (Ui.Row) and locked cards draw the shared painted small-card frame with the tint inside it; plain Ui.Panel stays plain for toasts, wells and button bars");
+            check(screens.Contains("Ui.Row(r, ChapterCard(") && extras.Contains("Ui.Row(r, ChapterCard(") && extras.Contains("Ui.Row(r, known ?") && orchard.Contains("Ui.Row(r, ChapterCard(") && orchard.Contains("Ui.Row(card,"),
+                "style guide 3: campaign and Hard chapters, Orchard groves and card, and codex tiles are painted rows");
+            check(header.Contains("TextOnArt(tr, title, sz, Palette.Gold, FontStyle.Bold, TextAnchor.MiddleLeft, true)") && Method(ui, "public static void TextOnArt(").Contains("FitLine(r, text, size, fs, align, sf)"),
+                "style guide 2: sub-screen titles use the Cinzel display face, as banners, modal titles and buttons do");
+        }
         // ---------- FTUE review UI faults (UI art director) ----------
         {
             string rank = Src("RankUpPanel.cs"), pal = Src("Palette.cs");
@@ -131,8 +168,23 @@ static class UxRulesTests
                 check(body >= need && ph < 420 + 4 * 54 - 100 && bc.Contains("UiLayout.ResultsPortraitH(allyCount, foot.Height, spec.Note != null)"),
                     $"FTUE review: the portrait results card is sized to its content ({ph:0} units for 4 heroes, was {420 + 4 * 54:0}), no empty band");
             }
-            check(trials.Contains("listTop + (open + 1) * (rowH + rowGap) + 8 - view.height"), "FTUE review: the dungeon list scrolls only as far as the playable floor, keeping its card in view (L141)");
+            check(trials.Contains("float cardGap = Mathf.Max(10, 2 * Skin.FrameReach(") && trials.Contains("var r = Row(ref ly, cardH, cardGap);") && trials.Contains("listTop + (open + 1) * (rowH + rowGap) + 8 - view.height"), "FTUE review: the dungeon list scrolls only as far as the playable floor, keeping its card in view (L141)");
         }
+
+        // ---------- campaign switches: never under the menu button (tablet landscape) ----------
+        {
+            string wmap = files["WorldMap.cs"];
+            check(UiLayout.CampaignSwitchesMinW == 272 && !UiLayout.CampaignSwitchesInBar(271) && UiLayout.CampaignSwitchesInBar(272)
+                  && app.Contains("SwitchesInBar = UiLayout.CampaignSwitchesInBar(switchRoom);") && app.Contains("Ui.Landscape && SwitchesInBar) DrawCampaignSwitches(")
+                  && wmap.Contains("bool switchRow = Ui.Landscape && !SwitchesInBar;") && Src("../Core/MapLayout.cs").Contains("r.Map = new Box(area.X + 10, area.Y + pad + switchH,"),
+                "campaign: the Normal/Hard and Act switches sit in the top bar only when they fit before the menu button; otherwise on their own row above the map");
+        }
+
+        // ---------- style guide batch 2: list rows keep their words (A6, O7) ----------
+        check(screens.Contains("Ui.TeamChip(new Rect(right.xMax - chipW") && Method(ui, "public static void TeamChip(").Contains("Round(r, Palette.Well, Palette.Gold, 9)") && !screens.Contains("$\"In team #{ti + 1}\"") && screens.Contains("Ui.MeasureText(full, 12) <= name.width")
+              && extras.Contains("QuestRow(ref y, rh, a.Name, a.Desc, G.AchProgress(a), a.Goal, a.Reward, G.AchClaimed(a), G.AchReady(a), null, true)") && extras.Contains("Mathf.Max(64, tap + 12) + DetailLineExtra")
+              && extras.Contains("FirstFit(r.width - 80, 11, got + \" · rewards for milestones\", got)"),
+            "style guide 9: hero rows mark the team with a compact chip and drop the rarity word before cutting; achievement descriptions have their own line; the Home card shortens its line");
 
         // ---------- rule 5: disabled and locked ----------
         // LoadingPlaceholder's light sweep is a decorative band over a picture (no text), so it may be faint.
@@ -192,6 +244,28 @@ static class UxRulesTests
         var heroPage = Method(screens, "void DrawHero(Rect area)");
         check(heroPage.Contains("bool maxed = atCap && h.stars >= MaxStars;") && heroPage.Contains("if (!maxed && Ui.Button(") && heroPage.Contains("_heroBox = Ui.Landscape ?"),
             "ux rule 9: a 6-star hero shows no Rank Up button; portrait fits the hero into the stage above the Level panel (B8)");
+        // Owner's build 715 review (beta UI fixes).
+        string vfx715 = Src("Vfx.cs"), bars715 = Src("BattleController.Bars.cs"), si715 = Src("StatusIcons.cs"), ach715 = Src("ExtrasScreens.cs");
+        check(app.Contains("public void RewardToast(string text, Reward rw, Rect from)") && app.Contains("_topBarBottom + 6") && app.Contains("(Icons.Cur.Gold, GoldShown(), \"gold\")")
+              && screens.Contains("RewardToast(\"Quest complete: \" + rw, rw, qb)") && Src("CalendarScreens.cs").Contains("else { RewardToast($\"Day {c.Day}: {c.Reward}") && ach715.Contains("RewardToast($\"{a.Name}: {rw}\", rw, _questRowBtn)"),
+            "ux rule 11: a reward is a banner under the currency bar (not over the buttons), coins fly to the gold chip and the amount counts up");
+        check(ach715.Contains("Ui.StatePlate(_questRowBtn, label, claimed);") && ach715.Contains("if (ready && !locked) return Ui.Button(_questRowBtn, label, Ui.Kind.Primary, 13);"), "ux rule 11: achievements (and every Quests row) use the one painted Done / in-progress plate");
+        check(bars715.Contains("StatusIcons.Group(u.Effects)") && !bars715.Contains("NumText.Plus(more)") && bars715.Contains("Ui.Hint(r, StatusIcons.HoldLine(") && si715.Contains("public const int BarMax = 3;"),
+            "ux rule 11: bar status icons: one per kind with a count badge, up to 3, no \"+N\" text; holding the bar lists them all");
+        check(vfx715.Contains("Core.NumberLayout.WordLift(boxH)") && vfx715.Contains("if (word && CrossesNumbers(box, riseUsed, null)) return;") && vfx715.Contains("if (!Follow(n)) a = 0;"),
+            "ux rule 11: status words take their own slot above the numbers and never cross one; numbers follow their unit through a cinematic camera, hidden off screen");
+        check(!bars715.Contains("Icons.Draw(new Rect(sr.x + 2, sr.y + 1, iS, iS), Icon.Shield") && !bars715.Contains("var shv = u.Shield;") && bars715.Contains("Ui.Solid(ShieldFill)")
+              && bars715.Contains("hp.width * Mathf.Clamp01(sh.Val / (float)u.MaxHp)") && si715.Contains("$\"Shield {NumText.Full(shield)}"),
+            "ux rule 11: a shield is a translucent overlay on the HP bar sized by its amount (no value chip); holding the bar says its value");
+        check(bars715.Contains("// A boss (the Titan too) shows a bone skull") && bars715.Contains("Icon.Skull, Palette.Hex(\"#f4ecdc\"));") && bars715.Contains("Ui.Hint(badge, $\"Boss · level {u.Level}\");")
+              && bars715.Contains("else Ui.Text(new Rect(badge.x - 3, badge.y, badge.width + 6, badge.height), NumText.Of(u.Level)") && Sigilbound.Core.UnitBar.BossSkull > 0.6f && Sigilbound.Core.UnitBar.BossSkull <= 0.95f,
+            "ux rule 11: a boss (the Titan too) shows a bone skull on its element badge in place of the level; holding it says the level; other units keep the number (owner note 9, option A)");
+        // Stage 15 QA notes (S4-1, S4-2).
+        string cam15 = Src("App.TeamCamera.cs");
+        check(heroPage.Contains("y - 16 - UiLayout.HeroHintGap") && heroPage.Contains("stage - 22 - UiLayout.HeroHintGap") && Sigilbound.Core.UiLayout.HeroHintGap >= 18,
+            "ux rule 12: the hero page's \"Drag to spin\" hint ends well above the Level panel's painted frame (S4-1)");
+        check(Method(screens, "void HomeTabs(Rect r)").Contains("<= Ui.MinText) tabs[0].label = \"Login\";") && cam15.Contains("float hw = Ui.Landscape ? 0.55f : PortraitTeamHalfW;"),
+            "ux rule 12: a narrow Home tab says \"Login\" instead of overflowing its frame; the portrait Home fit keeps the outer heroes' shields and robes inside the sides (S4-2)");
         check(hudSlim.Contains("CooldownText(cd)") && !bc.Contains("ready in") && hudSlim.Contains("SkillIcon(") && hudSlim.Contains("ShortNames("),
             "ux rule 8: skill buttons show the same icon, short name and \"N turns\" in both orientations");
         var tallPrep = Method(screens, "void DrawPrep(Rect area)");
@@ -248,6 +322,9 @@ static class UxRulesTests
         var icons = Src("Icons.cs");
         var curUsers = new[] { "App.cs", "BattleController.cs", "AutoClimbUi.cs", "PrepScreens.cs", "WorldMap.cs" }.Where(f => !files[f].Contains("Icons.Currency(")).ToList();
         check(icons.Contains("public static void Currency(Rect r, Cur c)") && curUsers.Count == 0, $"ux rule 10: items draw through Icons.Currency everywhere (top bar, results, summaries, stage list, reward track){(curUsers.Count > 0 ? "; not: " + string.Join(", ", curUsers) : "")}");
+        // Shards by shape, not only colour (owner's screenshot plan, 2026-12-02): own vector shapes, and a mark on the painted ones.
+        check(icons.Contains("Icon.ShardWorn") && icons.Contains("Icon.ShardMystic") && icons.Contains("Icon.ShardRadiant") && icons.Contains("ShardPip(r, c)")
+              && !icons.Contains(": Icon.Shard, CurColor(c)"), "ux rule 10: Worn, Mystic and Radiant shards differ by shape as well as colour");
         var glyphs = new List<string>();
         foreach (var kv in code)
             foreach (Match m in Regex.Matches(kv.Value, @"Ui\.Button\([^;]*?""((?:[^""\\\n]|\\.)*)"""))
@@ -333,10 +410,13 @@ static class UxRulesTests
                 foreach (var b in bxs) { InArea("result button", b, f.Buttons); Min("result button width", b.W, 120); }
                 NoOverlap("result buttons", bxs);
             }
-            // the modes hub
-            var cards = UiLayout.Modes(area, 5, fw);
-            NoOverlap("modes", cards);
-            foreach (var c in cards) { InArea("mode card", c, area); Min("mode card width", c.W, 150); Min("mode card height", c.H, 150); }
+            // the modes hub: 5 modes, plus the Hunt card while a Hunt runs (retention stage R4)
+            foreach (int n in new[] { 5, 6 })
+            {
+                var cards = UiLayout.Modes(area, n, fw);
+                NoOverlap($"modes ({n})", cards);
+                foreach (var c in cards) { InArea("mode card", c, area); Min($"mode card width ({n} cards)", c.W, 150); Min("mode card height", c.H, 150); }
+            }
             check(errs.Count == 0, $"ux rule 12: team setup, Home, stage list rows, results footer and modes lay out at {fw:0} units with no overlaps or cut controls{(errs.Count > 0 ? "; " + errs[0] + (errs.Count > 1 ? $" (+{errs.Count - 1})" : "") : "")}");
         }
         // ---------- L028: card content inside the painted frame; one-line button labels; tablet Home and gear rows ----------
@@ -350,6 +430,26 @@ static class UxRulesTests
                 if (p.Length == 5 && p[0] == "card_small") cardB = new UiLayout.Border9(float.Parse(p[1]), float.Parse(p[2]), float.Parse(p[3]), float.Parse(p[4]));
             }
         check(File.Exists(skinTxt) && cardB.L > 0 && cardB.T > 0, $"L028: skin.txt lists the card_small frame's borders ({cardB.L} {cardB.T} {cardB.R} {cardB.B})");
+        // Stage 16 art B1: the Home Daily Quests card holds all its rows inside the big card frame's content (QuestsCard's
+        // list runs from 40 below the top to Ui.CardContent's bottom; it scrolls, and cut the fifth row, when they don't fit).
+        {
+            var bigB = new UiLayout.Border9(76, 76, 76, 76);
+            if (File.Exists(skinTxt))
+                foreach (var line in File.ReadAllLines(skinTxt))
+                {
+                    var p = line.Trim().Split(' ');
+                    if (p.Length == 5 && p[0] == "card") bigB = new UiLayout.Border9(float.Parse(p[1]), float.Parse(p[2]), float.Parse(p[3]), float.Parse(p[4]));
+                }
+            int rows = Sigilbound.Core.GameData.DailyQuests.Length; var short1 = new List<string>();
+            foreach (float cw in new[] { 260f, 300f, 340f, 400f, 480f, 560f })
+            {
+                var card = new Box(0, 0, cw, UiLayout.QuestsH(rows));
+                float listH = UiLayout.FrameContent(card, bigB).YMax - 40;
+                if (listH < rows * UiLayout.QuestRowH - 0.5f) short1.Add($"{cw:0} wide: list {listH:0.0} < {rows} x {UiLayout.QuestRowH}");
+            }
+            check(short1.Count == 0 && UiLayout.FrameBottomInset(bigB) <= UiLayout.QuestCardBottom,
+                $"ux rule 2 (B1): the Home Daily Quests card fits all {rows} rows inside its painted frame, so none is cut by the scroll clip (frame leaves {UiLayout.FrameBottomInset(bigB):0.0} below the content; card allows {UiLayout.QuestCardBottom}){(short1.Count > 0 ? "; " + short1[0] : "")}");
+        }
         foreach (float fw in UiLayout.ReferenceWidths)
         {
             bool tablet = fw < 900;
@@ -420,7 +520,7 @@ static class UxRulesTests
             var (bt, bb) = HomeLayout.TeamBand();
             if (H.Cta.Y < (bb + HomeLayout.Margin) * h) errs.Add($"Continue at {H.Cta.Y:0} over the team's feet at {(bb + HomeLayout.Margin) * h:0}");
             if (H.Cta.Overlaps(H.Right) || H.Title.Overlaps(H.Right) || !H.Cta.Inside(area)) errs.Add("Continue or the title overlaps the column");
-            float colH = UiLayout.HomeColumnH(5, chipsH);
+            float colH = Math.Max(UiLayout.HomeColumnH(5, chipsH), UiLayout.HomeColumnH(5, chipsH, UiLayout.LoginHTall));   // the tall login card too (L368)
             if (UiLayout.LoginH + UiLayout.HomeGap + UiLayout.AchievementsH > H.Left.H) errs.Add("achievements cut off");
             if (fw >= 800 && colH > H.Left.H + 0.25f) errs.Add($"column content {colH:0} > {H.Left.H:0}");
             if (H.Right.W < 260) errs.Add($"column {H.Right.W:0} wide");
@@ -449,8 +549,61 @@ static class UxRulesTests
         check(prep.Contains("UiLayout.Prep(Ui.ToBox(area), tap, Ui.FullW)") && screens.Contains("UiLayout.Home(Ui.ToBox(area), Ui.Tap, Ui.FullW)") && prep.Contains("UiLayout.StageRow(Ui.ToBox(row)") && modes.Contains("UiLayout.Modes(Ui.ToBox(area)")
               && Method(bc, "void DrawResults(Rect r, ResultsSpec spec)").Contains("UiLayout.ResultsFooter("),
             "ux rule 12: the client draws those screens from the same UiLayout arithmetic the checks above run");
-        check(map.Contains("MapImageRect(map, paint.width / (float)paint.height, pts)") && map.Contains("GUI.DrawTextureWithTexCoords(vis, paint, uv)") && !map.Contains("Skin.Tex(\"bg_campaign\"), ScaleMode.StretchToFill") && map.Contains("MapPos(img, pts[k])"),
-            "ux rule 12: the painted campaign maps keep their aspect (cropped or letterboxed) and the medallions follow the drawn image");
+        check(map.Contains("img = Ui.ToRect(lay.Img);") && Src("../Core/MapLayout.cs").Contains("r.Img = ImageRect(r.Map, Aspect(act2), pts);") && !map.Contains("paint.width / (float)paint.height") && map.Contains("GUI.DrawTextureWithTexCoords(vis, paint, uv)") && !map.Contains("Skin.Tex(\"bg_campaign\"), ScaleMode.StretchToFill") && map.Contains("MapPos(img, pts[k])"),
+            "ux rule 12: the painted campaign maps keep their painted aspect (2048x868, not the imported texture's 2:1; cropped or letterboxed) and the medallions follow the drawn image");
+
+        // ---------- L368: the display matrix's cut text (SBFIT, build 1854) fixed by layout ----------
+        // Widths from Accessibility.ApproxWidth with 15% added for the real font (it ran narrower than the matrix's cuts).
+        {
+            double W(string t, int px, bool serif = false) => Accessibility.ApproxWidth(t, px, serif) * 1.15;
+            var errs = new List<string>();
+            var cardBig = new UiLayout.Border9(76, 76, 76, 76);   // skin.txt "card"
+            const string wait = "Tomorrow in 23h 59m: 2 Mystic Shards";
+            // Tomorrow can be a milestone day: the line then names the hero in full.
+            var waits = new[] { wait }.Concat(Calendar.Milestones.Select(m => "Tomorrow in 23h 59m: " + GameData.Heroes.First(h => h.Id == m.Hero).Name)).ToList();
+            // Home's landscape columns: 320 at 16:9 and wider (UiLayout.Home), 260 in the 4:3 tablet's compact column.
+            foreach (float cw in new[] { 260f, 320f })
+            {
+                var c64 = new Box(0, 0, cw, UiLayout.LoginH); var c84 = new Box(0, 0, cw, UiLayout.LoginHTall);
+                var i84 = UiLayout.FrameContent(c84, cardBig);
+                float tw64 = UiLayout.LoginTextW(c64, UiLayout.FrameContent(c64, cardBig)), tw84 = UiLayout.LoginTextW(c84, i84);
+                if (W(wait, TextFit.Floor(13)) <= tw64) errs.Add($"column {cw:0}: the wait line fits one line, so this check no longer covers the tall card");
+                float boxH = i84.YMax - 26;   // Screens.LoginCard: from 30 under the card top to 4 under its content
+                // Ui.TextPx shrinks a wrapped box from 13 to TextFit.Floor(13) until it fits (a line is about 1.25 em)
+                foreach (var wl in waits)
+                    if (!Enumerable.Range(TextFit.Floor(13), 13 - TextFit.Floor(13) + 1).Any(px => TextFit.WrapLines(wl, tw84, px, (t, p2) => W(t, p2)) * px * 1.25 <= boxH + 2))
+                        errs.Add($"column {cw:0}: \"{wl}\" overflows {tw84:0}x{boxH:0}");
+            }
+            var extrasSrc = Src("ExtrasScreens.cs");
+            var foot = Regex.Match(extrasSrc, @"SkillTomesFoot = ""([^""]+)""").Groups[1].Value;
+            foreach (float w in new[] { 300f, 330f })
+                if (foot.Length == 0 || TextFit.WrapLines(foot, w, 11, (t, px) => W(t, px)) > 2) errs.Add($"Skill Tomes line over two lines at {w:0}");
+            if (18 + ExtrasFootH(extrasSrc) < 2 * 14) errs.Add("Skill Tomes box under two 11-point lines");
+            foreach (float room in new[] { 260f, 328f, 420f })
+            {
+                var (first, each) = UiLayout.RankTargetChips(room);
+                if (Math.Abs(first + 5 * each - room) > 0.01 || each < Math.Min(UiLayout.RankChipMinW, room / 6) - 0.01) errs.Add($"rank chips at {room:0}: {first:0} + 5x{each:0}");
+                // "Next ★": the star is a tail icon (16 + 4), the label keeps TextFit.PlateEdge from each side of its plate
+                if (room >= 328 && W("Next ", 11, true) > first - 20 - 2 * TextFit.PlateEdge) errs.Add($"\"Next\" does not fit a {first:0}-unit chip");
+            }
+            var narrow = UiLayout.Modes(new Box(0, 44, 1040, 380), 6, 1040).Min(b => b.W);
+            if (TextFit.WrapLines(GameData.Titan.Name, narrow - 24, 15, (t, px) => W(t, px, true)) > 2) errs.Add($"the Titan's name over two lines in a {narrow:0}-unit mode card");
+            check(errs.Count == 0, $"L368: the login wait line, Skill Tomes line, Next star chip and Titan mode title get the room they need (no SBFIT cut){(errs.Count > 0 ? "; " + errs[0] : "")}");
+            var bars = Src("BattleController.Bars.cs"); var consent = Src("ConsentScreen.cs");
+            // Battle names stay after the icon row's start (iconsX): starting them at the bar's edge put the element icon over
+            // their first letters (run 49471120335); their cut waits on an owner choice (wider pill or a second line).
+            check(screens.Contains("Ui.FitsAtFloor(rl, tw, 12) ? rl :") && Method(screens, "void DrawHomeWide(Rect area)").Contains("LoginCardH(") && Method(screens, "void LoginCard(Rect r)").Contains("TextAnchor.UpperLeft, true)")
+                  && modes.Contains("Ui.FitsLine(c.Title, band.width - 12, 12, true)") && bars.Contains("Ui.Text(new Rect(iconsX, iy - 2, Mathf.Max(20, rightEnd - iconsX)") && !bars.Contains("float nx =")
+                  && consent.Contains("st.CalcHeight(") && consent.Contains("Mathf.Max(30, hs[i] + 6)") && !consent.Contains("b.width, 30), \"• \"") && Src("App.TeamCamera.cs").Contains("public const float FriendsTeamX = -3.0f;"),
+                "L368: the quest reward line (count dropped only when the whole line doesn't fit), mode titles, consent details (30-unit rows when they fit) and the Friends board keep their layout fixes; battle names keep main's start");
+            // WrapSplit breaks only at spaces: a word wider than the box keeps its own line whole.
+            {
+                double M(string t, int px) => t.Length * 8.0;
+                var ws = TextFit.WrapSplit("Lucan Brightshield", 80, 14, M);
+                check(ws.Count == 2 && ws[0] == "Lucan" && ws[1] == "Brightshield" && TextFit.WrapLines("Then Seraphine on day 60", 1000, 12, M) == 1,
+                    "L368: TextFit.WrapSplit breaks only at spaces (never \"Brightshiel / d\")");
+            }
+        }
 
         // ---------- rule 13: safe area ----------
         var banner = Method(upd, "void DrawBanner()");

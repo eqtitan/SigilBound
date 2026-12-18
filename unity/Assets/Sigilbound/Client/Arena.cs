@@ -12,6 +12,7 @@ namespace Sigilbound.Client
         public Light Sun, Fill;
         public SkyDisc Sky { get; private set; }   // the visible sun or moon of the arena last built (none for the Titan)
         GameObject _scenery;
+        public Transform SceneryRoot => _scenery != null ? _scenery.transform : null;   // TapProps sets its fire bowls here
         string _camKey = BattleLayout.DefaultCamera; bool _framedBattle, _framedTitan; float _framedAspect;
 
         public static Vector3 ToUnity(V3 v) => new Vector3((float)v.X, (float)v.Y, (float)v.Z);
@@ -33,6 +34,7 @@ namespace Sigilbound.Client
             fill.transform.rotation = Quaternion.Euler(20, 150, 0);
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
             a.SetPose(new Vector3(0, 7.2f, -9.6f), new Vector3(0, 0.9f, 1.1f), 42); // the rig's starting pose
+            TapProps.Attach(a);   // tappable cosmetic props (stages D/F)
             return a;
         }
 
@@ -179,31 +181,79 @@ namespace Sigilbound.Client
             SetPose(lv.eye, lv.target, lv.fov);
         }
 
-        // Battles read by light, not glow (owner's reference, battle-reference-analysis.md): a stronger key light from the
-        // upper left of the battle camera and a brighter ambient that lifts the floor. The Titan's arena keeps its own
-        // light. RestoreLight puts the arena's light back when the battle ends.
-        Color _battleAmb; float _battleSun = -1; Quaternion _battleSunRot;
-        public const float BattleAmbientK = 1.7f, BattleAmbientAdd = 0.06f, BattleSunK = 1.5f, BattleSunMin = 1.15f;
+        // Battles read by light, not glow (owner's reference, battle-reference-analysis.md; stages D/F, Core/BattleLight): a
+        // bright warm key from the upper left of the battle camera, an ambient that lifts less (so the key's shadows read),
+        // a lighter floor and shadows that reach the far enemies. The Titan's arena keeps its own light. RestoreLight puts
+        // the arena's light back when the battle ends. BattleLight.Before (smoke-tour A/B) draws the pre-change light.
+        Color _battleAmb, _battleSunCol; float _battleSun = -1, _battleShadow = 1, _battleShadowDist = -1; Quaternion _battleSunRot;
+        // The lighter battle floor is set on the ground's own material (Scenery's GroundPaint / ArenaFloorPaint, one per painted
+        // arena, used by that one renderer) and put back after the battle. A MaterialPropertyBlock gave the same colour but took
+        // the biggest surface on screen out of the SRP Batcher on every battle frame (L374). The colour each material had before
+        // the lift is kept here, so a lift is never applied twice (a cached paint reused by the next arena).
+        static readonly List<(Material m, int id, Color c)> _floorLifted = new List<(Material, int, Color)>();
+        static readonly int BaseColorId = Shader.PropertyToID("_BaseColor"), ColorId = Shader.PropertyToID("_Color");
+        static void RestoreFloor()
+        {
+            foreach (var (m, id, c) in _floorLifted) if (m) m.SetColor(id, c);
+            _floorLifted.Clear();
+        }
         public void BrightenBattle(bool titan)
         {
             _battleSun = -1;   // the arena was just built with its own light: nothing to put back from the last battle
+            RestoreFloor();    // ...except a floor lift whose battle never ended here (its material may be the cached paint again)
             if (titan) return;
+            bool before = !BattleLight.LightOn;
             _battleAmb = RenderSettings.ambientLight;
-            RenderSettings.ambientLight = new Color(Mathf.Min(1, _battleAmb.r * BattleAmbientK + BattleAmbientAdd), Mathf.Min(1, _battleAmb.g * BattleAmbientK + BattleAmbientAdd), Mathf.Min(1, _battleAmb.b * BattleAmbientK + BattleAmbientAdd));
+            RenderSettings.ambientLight = new Color((float)BattleLight.Ambient(_battleAmb.r, before), (float)BattleLight.Ambient(_battleAmb.g, before), (float)BattleLight.Ambient(_battleAmb.b, before));
             _battleSun = Sun != null ? Sun.intensity : 0;
             if (Sun != null)
             {
-                _battleSunRot = Sun.transform.rotation;
-                Sun.intensity = Mathf.Max(_battleSun * BattleSunK, BattleSunMin);
-                Sun.transform.rotation = Quaternion.Euler(48f, 35f, 0);   // from the upper left of the battle camera
+                _battleSunRot = Sun.transform.rotation; _battleSunCol = Sun.color; _battleShadow = Sun.shadowStrength;
+                Sun.intensity = (float)(before ? BattleLight.KeyBefore(_battleSun) : BattleLight.Key(_battleSun));
+                Sun.transform.rotation = before ? Quaternion.Euler(48f, 35f, 0) : Quaternion.Euler(BattleLight.KeyPitch, BattleLight.KeyYaw, 0);
+                if (!before)
+                {
+                    var w = BattleLight.KeyWarm;
+                    Sun.color = Color.Lerp(_battleSunCol, new Color((float)w[0], (float)w[1], (float)w[2]), (float)BattleLight.KeyWarmMix);
+                    Sun.shadowStrength = (float)BattleLight.ShadowStrength;
+                }
             }
+            if (before) return;
+            // shadows out to the far enemies at this camera (Medium's 16 m stopped short of them)
+            int tier = Quality.I != null ? Quality.I.Tier : 2;
+            float camDist = Vector3.Distance(Cam.transform.position, ToUnity(BattleLayout.Centre));
+            _battleShadowDist = SetShadowDistance(BattleLight.ShadowDistance(tier, camDist));
+            // a lighter floor: the ground's albedo raised on its own material (see _floorLifted), the same colour on every tier
+            if (_scenery)
+                foreach (var r in _scenery.GetComponentsInChildren<Renderer>(false))
+                {
+                    if (r.gameObject.name != "Ground" && r.gameObject.name != "GroundArena") continue;   // the field and the forge floor patch
+                    var m = r.sharedMaterial; if (m == null) continue;
+                    int id = m.HasProperty(BaseColorId) ? BaseColorId : m.HasProperty(ColorId) ? ColorId : -1;
+                    if (id == -1 || _floorLifted.Exists(f => f.m == m)) continue;
+                    var c = m.GetColor(id);
+                    _floorLifted.Add((m, id, c));
+                    m.SetColor(id, new Color((float)BattleLight.Floor(c.r), (float)BattleLight.Floor(c.g), (float)BattleLight.Floor(c.b), c.a));
+                }
         }
         public void RestoreLight()
         {
             if (_battleSun < 0) return;
             RenderSettings.ambientLight = _battleAmb;
+            if (Sun != null && BattleLight.LightOn) { Sun.color = _battleSunCol; Sun.shadowStrength = _battleShadow; }
             if (Sun != null) { Sun.intensity = _battleSun; Sun.transform.rotation = _battleSunRot; }
+            if (_battleShadowDist >= 0) { SetShadowDistance(_battleShadowDist); _battleShadowDist = -1; }
+            RestoreFloor();
             _battleSun = -1;
+        }
+        // Sets the pipeline's shadow distance and returns the previous one.
+        static float SetShadowDistance(float d)
+        {
+#if SB_URP
+            if (UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline is UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset urp)
+            { float old = urp.shadowDistance; urp.shadowDistance = d; return old; }
+#endif
+            float prev = QualitySettings.shadowDistance; QualitySettings.shadowDistance = d; return prev;
         }
 
         // Scenery that would block the battle from this camera (low presets such as Cinematic can sit
@@ -264,6 +314,44 @@ namespace Sigilbound.Client
             }
         }
 
+        // Hero page (App.HeroCamera): hide every prop within `radius` m of the hero (nothing stands on, beside or right
+        // behind them, where the studio card goes) and every prop cutting the sight line from `eye` to the hero's feet,
+        // chest or head. Its own list, so the battle's occluder hiding never re-enables these; null restores them.
+        // Runs only when the hero, camera or arena changes (the key), not every frame.
+        readonly List<Renderer> _stageHidden = new List<Renderer>(); string _stageKey = "";
+        public void ClearStage(Vector3? hero, Vector3 eye, float height, float radius)
+        {
+            string key = hero.HasValue && _scenery
+                ? $"{_scenery.GetInstanceID()}|{hero.Value.x:0.0}|{hero.Value.z:0.0}|{eye.x:0.0}|{eye.y:0.0}|{eye.z:0.0}|{radius:0.0}" : "";
+            if (key == _stageKey) return;
+            _stageKey = key;
+            foreach (var r in _stageHidden) if (r) r.enabled = true;
+            _stageHidden.Clear();
+            if (key == "") return;
+            var h = hero.Value;
+            var targets = new[] { h + Vector3.up * 0.2f, h + Vector3.up * (height * 0.55f), h + Vector3.up * height };
+            foreach (var r in _scenery.GetComponentsInChildren<Renderer>(false))
+            {
+                if (!r.enabled) continue;
+                string n = r.gameObject.name;
+                if (n == "Ground" || n.StartsWith("Sky") || n.StartsWith("Water") || n.StartsWith("Circle") || n.StartsWith("Rune") || n.StartsWith("Shaft")) continue;
+                var b = r.bounds;
+                if (b.extents.magnitude > 18f || b.max.y < 0.15f) continue;   // sky, far hills, flat decals
+                float dx = Mathf.Max(0, Mathf.Abs(b.center.x - h.x) - b.extents.x), dz = Mathf.Max(0, Mathf.Abs(b.center.z - h.z) - b.extents.z);
+                bool hide = dx * dx + dz * dz < radius * radius;
+                if (!hide)
+                {
+                    var bb = b; bb.Expand(0.25f);
+                    foreach (var t in targets)
+                    {
+                        var d = t - eye; float len = d.magnitude;
+                        if (len > 0.01f && bb.IntersectRay(new Ray(eye, d / len), out float hit) && hit < len) { hide = true; break; }
+                    }
+                }
+                if (hide) { r.enabled = false; _stageHidden.Add(r); }
+            }
+        }
+
         // The lair reveal's low camera path: hide scatter between its eyes and the landmark (base, middle, top).
         // FrameBattle (called when the reveal ends) puts them back and hides the battle view's own occluders.
         public void ClearSightForReveal(Vector3[] eyes, Vector3 landmark, float top)
@@ -310,6 +398,7 @@ namespace Sigilbound.Client
         public bool BossTilt { get; private set; }
 
         static readonly int FillDirId = Shader.PropertyToID("_SigilFillDir"), FillColorId = Shader.PropertyToID("_SigilFillColor");
+        static readonly int EdgeId = Shader.PropertyToID("_SigilEdge"), LiftId = Shader.PropertyToID("_SigilLift");
 
         // Step 149: the menus' arena is kept (hidden) while a battle is fought and shown again when it ends, instead of being
         // generated and static-batched again: going back to Home cost a 100 ms frame on the owner's S26+ (build 299). Kept
@@ -401,6 +490,11 @@ namespace Sigilbound.Client
             bool heroFill = li.HasLook && !titan && Fill != null;
             Shader.SetGlobalVector(FillDirId, heroFill ? -Fill.transform.forward : Vector3.up);
             Shader.SetGlobalColor(FillColorId, heroFill ? new Color(lk.FillR, lk.FillG, lk.FillB) * lk.Fill : Color.black);
+            // Dark heroes read in every light (Core/BattleLight, L104): a key-side edge light by mood (off at night, where the
+            // element edge glow takes over) and a lift of the darkest albedo. Not on the Titan, nor in the tour's "before".
+            bool lightOff = titan || !BattleLight.ShaderOn;
+            Shader.SetGlobalFloat(EdgeId, lightOff ? 0f : (float)BattleLight.Edge(li.Mood, li.Night, li.WorldTint));
+            Shader.SetGlobalFloat(LiftId, lightOff ? 0f : (float)BattleLight.Lift);
             // The sky (painted clouds) and the distant ridges are painted arcs built with the scenery.
             if (reuse)
             {

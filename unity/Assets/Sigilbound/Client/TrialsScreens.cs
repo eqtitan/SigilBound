@@ -86,8 +86,11 @@ namespace Sigilbound.Client
             var sets = (GearSet[])Enum.GetValues(typeof(GearSet));
             int setRows = (sets.Length + 2) / 3;
             const float cardH = 96, rowH = 54, rowGap = 8;
-            float setsH = forge ? 40 + setRows * (tap + 6) + 4 + 10 : 0;
-            float listTop = 8 + cardH + 10 + setsH;
+            // The painted card frames reach past their rects (Skin.DrawFrame around): the gap under the dungeon's card (and the
+            // Forge card) is two reaches plus a little, so its corner jewels never touch the Floor 1 row (FTUE review, 47574909553).
+            float cardGap = Mathf.Max(10, 2 * Skin.FrameReach(new Rect(0, 0, Ui.W - 2 * Pad, cardH), "card").Out + 4);
+            float setsH = forge ? 40 + setRows * (tap + 6) + 4 + cardGap : 0;
+            float listTop = 8 + cardH + cardGap + setsH;
             float content = listTop + Trials.DungeonFloors * (rowH + rowGap) + 8;
             int open = Mathf.Min(best, Trials.DungeonFloors - 1);
             string openKey = key + "/" + open;
@@ -100,14 +103,14 @@ namespace Sigilbound.Client
             }
             _scroll = Scroller.Begin(view, _scroll, content);
             float ly = 8;
-            var r = Row(ref ly, cardH);
+            var r = Row(ref ly, cardH, cardGap);
             Ui.Card(r);
             Ui.Text(new Rect(r.x + 16, r.y + 8, r.width - 32, 36), D.Blurb, 12, Palette.Text, FontStyle.Normal, TextAnchor.UpperLeft, true);
             Ui.Text(new Rect(r.x + 16, r.y + 46, r.width - 32, 20), $"Reward: {D.Reward}", 12, Palette.Dim, FontStyle.Normal, TextAnchor.MiddleLeft);
             Ui.Text(new Rect(r.x + 16, r.y + 66, r.width - 32, 22), $"Today's foes lean {ElName(el)}: bring {string.Join(", ", counters)}.", 12, Palette.Dim, FontStyle.Normal, TextAnchor.MiddleLeft);
             if (forge)
             {
-                r = Row(ref ly, setsH - 10);
+                r = Row(ref ly, setsH - cardGap, cardGap);
                 Ui.Card(r);
                 Ui.Text(new Rect(r.x + 16, r.y + 8, r.width - 32, 20), $"Gear set to forge · {G.ForgeSet}: {SetBonus(G.ForgeSet).desc}", 12, Palette.Hex("#c9bda6"));
                 float sw = (r.width - 32 - 8 * 2) / 3;
@@ -174,7 +177,7 @@ namespace Sigilbound.Client
                 Ui.Card(pr, true);
                 Ui.Text(new Rect(pr.x + 16, pr.y + 8, pr.width - 130, 22), "Weekly reward", 15, Palette.TrimHi, FontStyle.Bold, TextAnchor.MiddleLeft, false, true);
                 Ui.Text(new Rect(pr.x + 16, pr.y + 30, pr.width - 130, 36), $"You finished last week in {A.pendingTier}: {Trials.TierNamed(A.pendingTier).Week}", 11, Palette.Dim, FontStyle.Normal, TextAnchor.UpperLeft, true);
-                if (Ui.Button(new Rect(pr.xMax - 100, pr.center.y - tap / 2, 86, tap), "Claim", Ui.Kind.Primary, 14)) { var rw = G.ClaimArenaWeekly(); Save(); if (rw != null) Toast("Weekly reward: " + rw); }
+                if (Ui.Button(new Rect(pr.xMax - 100, pr.center.y - tap / 2, 86, tap), "Claim", Ui.Kind.Primary, 14)) { var rw = G.ClaimArenaWeekly(); Save(); if (rw != null) { Sound.I?.Play(UiAudio.RewardL); Toast("Weekly reward: " + rw); } }
             }
             var r = Row(ref y, 140);
             Ui.Card(r);
@@ -192,7 +195,7 @@ namespace Sigilbound.Client
                 Ui.Text(new Rect(cr.x + 16, cr.y + 8, cr.width - 130, 22), rv.Name, 16, Palette.Text, FontStyle.Bold, TextAnchor.MiddleLeft, false, true);
                 Ui.Text(new Rect(cr.x + 16, cr.y + 30, cr.width - 130, 20), $"{rv.Label} · Lv {rv.Level} · Power ~{Ui.Fmt(rv.Power)}", 12, Palette.Dim);
                 Ui.Text(new Rect(cr.xMax - 110, cr.y + 8, 96, 40), $"Win {Ui.ColorTag("+" + rv.Gain, Palette.Good)}\nLoss {Ui.ColorTag(Trials.ArenaLoss.ToString(), Palette.Bad)}", 12, Palette.Text, FontStyle.Normal, TextAnchor.UpperRight);
-                Ui.Text(new Rect(cr.x + 16, cr.y + 54, cr.width - 32, 26), string.Join("  ·  ", rv.Ids.Select(id => $"{Ui.ColorTag(Hero(id).ShortName, Palette.Rarity(Hero(id).Rarity))}")), 13, Palette.Text);
+                Ui.Text(new Rect(cr.x + 16, cr.y + 54, cr.width - 32, 26), string.Join("  ·  ", rv.Ids.Select(id => $"{Ui.ColorTag(Hero(id).ShortName, Palette.RarityName(Hero(id).Rarity))}")), 13, Palette.Text);
                 // Team setup first, like every other fight (UI/UX review #10: Fight started at once).
                 if (Ui.Button(new Rect(cr.x + 16, cr.y + 86, cr.width - 32, tap), G.S.daily.arenaTries > 0 ? "Team \u25B6" : "No fights left today", Ui.Kind.Primary, 15, G.S.daily.arenaTries > 0)) OpenArenaPrep(rv);
             }

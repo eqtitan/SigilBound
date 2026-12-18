@@ -84,6 +84,37 @@ static class FtueTests
             check(h1.HardUnlocked && h1.HardOpen(0) && !h1.HardOpen(1), "ftue F: with 1-6 won, Hard 1-1 opens (and only in order)");
         }
 
+        // ---- D: prepare fodder ----
+        {
+            var d = new Game(new SaveData(), 5); d.StartWith(Starters[0]);
+            var target = d.AddHero("kaito"); target.level = MaxLevelFor(target.stars); d.S.team[1] = target.uid;   // a 3-star Epic at its cap, in the team
+            foreach (var id in new[] { "pell", "odo" }) for (int i = 0; i < 9; i++) d.AddHero(id);                 // spare 1-star duplicates
+            foreach (var r in Game.SummonPool(Rarity.Rare).Where(x => !Starters.Contains(x.Id)).Take(6)) d.AddHero(r.Id);                                 // single Rares: last copies, protected
+            d.S.gold = 400000;
+            int ready0 = d.FodderReady(target);
+            var plan = d.PlanFodder(target);
+            check(ready0 == 0 && plan.Short == 0 && plan.Steps.Count > 0, $"ftue D: with 1-star duplicates and gold, Prepare plans all {target.stars} fodder ({plan.Steps.Count} steps, {plan.Gold:N0} gold, short {plan.Short})");
+            check(plan.Steps.All(st => Hero(st.Hero.id).Rarity < Rarity.Epic && !d.S.team.Contains(st.Hero.uid)) && plan.Steps.SelectMany(st => st.Fodder).All(f => Hero(f.id).Rarity < Rarity.Epic && !d.S.team.Contains(f.uid)),
+                "ftue D: never an Epic+, never a team hero, as maker or as fodder");
+            check(plan.Steps.Select(st => st.Hero.id).Concat(plan.Steps.SelectMany(st => st.Fodder).Select(f => f.id)).All(id => Game.SummonPool(Rarity.Common).Any(c => c.Id == id)),
+                "ftue D: single Rares (last copies) are left alone; the fodder is built from duplicate Commons");
+            int done = d.ApplyRankAll(plan);
+            check(done == plan.Steps.Count && d.FodderReady(target) >= target.stars && d.CanRankUp(target), $"ftue D: carrying out the plan ({done}/{plan.Steps.Count} steps) leaves the target ready to rank up");
+            check(d.S.heroes.Count(h => h.id == "pell") >= 1 && d.S.heroes.Count(h => h.id == "odo") >= 1, "ftue D: a copy of every hero used is kept");
+            var poor = new Game(new SaveData(), 5); poor.StartWith(Starters[0]);
+            var t2 = poor.AddHero("kaito"); t2.level = MaxLevelFor(t2.stars); poor.S.team[1] = t2.uid;
+            foreach (var id in new[] { "pell", "odo" }) for (int i = 0; i < 9; i++) poor.AddHero(id);
+            poor.S.gold = 7000;
+            var pp = poor.PlanFodder(t2);
+            check(pp.Short > 0 && pp.GoldShort && pp.Gold <= 7000 - RankUpGold(t2.stars), $"ftue D: short of gold the plan stops in budget and says so (short {pp.Short})");
+            var rg = new Game(new SaveData(), 6); rg.StartWith(Starters[0]);
+            var bench = rg.AddHero("kaito"); bench.level = 30; var teamHero = rg.Team.First(h => h.id == Starters[0]); teamHero.level = MaxLevelFor(teamHero.stars);
+            foreach (var id in new[] { "pell", "odo" }) for (int i = 0; i < 4; i++) rg.AddHero(id);
+            rg.S.gold = 3000;
+            var all = rg.PlanRankAll(0, false, true);
+            check(all.Steps.Count == 0 || rg.S.team.Contains(all.Steps[0].Hero.uid), "ftue D: Rank up all spends on the team first, not the strongest bench hero");
+        }
+
         // ---- E (display): dungeon floors show the real level and the stars they need ----
         check(Enumerable.Range(0, Trials.DungeonFloors).All(f => Trials.FloorLevel(f) <= 50 && Trials.FloorLevel(f) == Game.Grade(Trials.DungeonIdx(f)).Level), "ftue E: a floor's level is its enemies' real level (never above 50)");
         check(Trials.FloorLevel(9) == 50 && Trials.FloorStars(9) == 5 && Trials.FloorStars(0) == 1 && Trials.FloorLabel(9) == "Lv 50 · 5-star suggested", $"ftue E: floor 10 reads {Trials.FloorLabel(9)} (was Lv 56, boss 58)");
@@ -99,6 +130,8 @@ static class FtueTests
             check(sc.Contains("Tutorial.NoteTrain(") && tu.Contains("\"Level up\""), "ftue A: the tutorial rings Train on the hero page");
             check(sc.Contains("joined your team"), "ftue A: the summon card says who joined the team");
             check(sc.Contains("HomeNext.Goal(G)") && sc.Contains("HomeSubtitleLine(new Rect(0, title.y + 34") && sc.Contains("HomeSubtitleLine(new Rect(mid.x, mid.yMax"), "ftue F: Home shows the next goal in both orientations");
+            string rp = File.ReadAllText(Path.Combine(root, "RankUpPanel.cs"));
+            check(rp.Contains("G.PlanFodder(h)") && rp.Contains("\"Prepare fodder\"") && rp.Contains("G.ApplyRankAll(plan)") && sc.Contains("G.FodderReady(h)"), "ftue D: the Rank Up panel offers Prepare fodder and the hero page counts safe fodder");
             string ts = File.ReadAllText(Path.Combine(root, "TrialsScreens.cs"));
             check(ts.Contains("Trials.FloorLabel(f)") && !ts.Contains("Game.StageLevel(Trials.DungeonIdx(f))"), "ftue E: the floor list uses the real level and the recommended stars");
         }

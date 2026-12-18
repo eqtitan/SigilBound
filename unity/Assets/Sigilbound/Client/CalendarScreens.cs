@@ -168,14 +168,20 @@ namespace Sigilbound.Client
             string head = $"Day {m.Day} hero · {when}";
             if (Ui.MeasureText(head, 12) <= tx.width) { Ui.Text(tx, head, 12, Palette.TrimHi, FontStyle.Bold, a); tx.y += 19; }
             else { Ui.Text(tx, $"Day {m.Day} hero", 12, Palette.TrimHi, FontStyle.Bold, a); tx.y += 17; Ui.Text(tx, when, 12, Palette.TrimHi, FontStyle.Bold, a); tx.y += 19; }
-            if (Room(18)) { Ui.Text(tx, hero.Name, 14, Palette.Rarity(hero.Rarity), FontStyle.Bold, a); tx.y += 19; }
+            // The full name when it fits, else the short one (the 4:3 tablet in landscape cut "Lucan Bri...": stage 17+18 QA).
+            if (Room(18)) { Ui.Text(tx, FirstFit(tx.width, 14, hero.Name, hero.ShortName), 14, Palette.Rarity(hero.Rarity), FontStyle.Bold, a); tx.y += 19; }
             if (Room(18)) { Ui.Text(tx, $"{hero.Rarity} · {hero.Element} · {RoleName(hero.Role)}", 12, Palette.Dim, FontStyle.Normal, a); tx.y += 19; }
             var ult = hero.Skills?.LastOrDefault(k => k.Cooldown > 0);
             if (tall && ult != null && Room(18) && Ui.MeasureText(ult.Name, 12) <= tx.width) { Ui.Text(tx, FirstFit(tx.width, 12, $"Ultimate: {ult.Name}", ult.Name), 12, Palette.Text, FontStyle.Normal, a); tx.y += 19; } // cut on the 4:3 tablet (gate r2)
-            if (Room(18)) { var rule = new Rect(tx.x, tx.y, tx.width, tall ? 34 : 18); Ui.Text(rule, "Days logged in count, not a streak.", 12, Palette.Dim, FontStyle.Normal, tall ? TextAnchor.UpperCenter : a, tall); tx.y += tall ? 36 : 19; }
+            // The rule on one line when it fits; wrapped to two only where there is room for both (it ran into the "Then ..." line
+            // below on the 4:3 tablet: "not a streak." cut by "Then Serap...", stage 17+18 QA). Shorter wording before wrapping.
+            string ruleText = FirstFit(tx.width, 12, "Days logged in count, not a streak.", "Days logged in, not a streak.", "Logins, not a streak.", "Not a streak.");
+            bool ruleWraps = Ui.MeasureText(ruleText, 12) > tx.width;
+            float ruleH = ruleWraps ? 34 : 18;
+            if (Room(ruleH)) { Ui.Text(new Rect(tx.x, tx.y, tx.width, ruleH), ruleText, 12, Palette.Dim, FontStyle.Normal, ruleWraps ? TextAnchor.UpperCenter : a, ruleWraps); tx.y += ruleH + 2; }
             var after = Calendar.Milestones.FirstOrDefault(x => x.Day > m.Day);
             var afterHero = after != null ? Hero(after.Hero) : null;
-            if (tall && afterHero != null && Room(18)) Ui.Text(tx, $"Then {afterHero.ShortName} on day {after.Day}", 12, Palette.Dim, FontStyle.Normal, a);
+            if (tall && afterHero != null && Room(18)) Ui.Text(tx, FirstFit(tx.width, 12, $"Then {afterHero.ShortName} on day {after.Day}", $"Then {afterHero.ShortName}, day {after.Day}", $"Day {after.Day}: {afterHero.ShortName}"), 12, Palette.Dim, FontStyle.Normal, a);
         }
 
         // The milestone pop-up's hero line at its last draw: the height of its box above Welcome, and the ink that did
@@ -186,7 +192,7 @@ namespace Sigilbound.Client
         {
             var c = G.ClaimCalendar();
             if (c == null) return;
-            Save(); Sound.I?.Play("coin");
+            Save(); Sound.I?.Play(UiAudio.CalendarClaim(c.Hero != null));   // a milestone hero gets the bigger claim (Core/UiAudio)
             if (c.Hero != null)
             {
                 var t = Hero(c.Hero.id);
@@ -201,10 +207,10 @@ namespace Sigilbound.Client
                     string blurb = $"{t.Name}, {t.Rarity} {t.Element} {RoleName(t.Role)}, a login calendar milestone hero.";
                     Ui.Text(line, blurb, 13, Palette.Text, FontStyle.Normal, TextAnchor.UpperCenter, true);
                     if (Event.current.type == EventType.Repaint) { MilestoneRoom = line.height; MilestoneOverflow = Ui.WrapOverflow(line, blurb, 13, FontStyle.Normal, TextAnchor.UpperCenter); }
-                    if (ModalFooter(b, "Welcome")) CloseModal();
+                    if (ModalFooter(b, "Welcome")) { CloseModal(); EventClaimNotes(c); HuntClaimNotes(c); } // a Hunt hero on the same day comes next
                 });
             }
-            else Toast($"Day {c.Day}: {c.Reward} · +{Renown.Login} Renown");
+            else { RewardToast($"Day {c.Day}: {c.Reward} · +{Renown.Login} Renown", c.Reward, new Rect(Ui.W / 2 - 40, Ui.H / 2 - 20, 80, 40)); EventClaimNotes(c); HuntClaimNotes(c); }   // the reward banner and coins (build 715 review)
         }
 
         // ---------- Renown ----------
@@ -315,7 +321,7 @@ namespace Sigilbound.Client
                 if (Ui.Button(foot, "Claim", Ui.Kind.Primary, 13))
                 {
                     var got = G.ClaimRenown(level);
-                    if (got != null) { Save(); Sound.I?.Play("coin"); Toast($"Renown level {level}: {got}"); }
+                    if (got != null) { Save(); Sound.I?.Play(UiAudio.RewardM); Toast($"Renown level {level}: {got}"); }
                 }
             }
             else if (claimed)

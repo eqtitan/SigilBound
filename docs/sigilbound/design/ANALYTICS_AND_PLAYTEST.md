@@ -186,7 +186,7 @@ Settings > Help > **Send feedback**:
 2. The dialog: a note (the picture beside it), **What kind?** (Bug, Looks wrong, Balance, Idea, Slow / hot, Other),
    and ticks for the screenshot, the last errors, the last phone check and the play log (when it's on).
 3. **Save & copy** (all platforms), or **Save** and **Share** (Android). Share opens the system share sheet with the text and the
-   picture (put in `Pictures/Sigilbound` on Android 10+; older phones share the text only). The tester picks the app.
+   picture, handed over from the game's own cache by a small read-only provider (`SigilboundShareProvider`, not exported, no permission), so it never lands in the phone's Pictures folder or gallery; every Android version from 7 shares the picture. The tester picks the app.
 4. Kept in `<app data>/feedback/<yyyyMMdd-HHmmss>/report.txt` (+ `shot.jpg`, `playlog.jsonl`). The newest 20 are kept.
    Settings shows how many are saved.
 `report.txt` starts with fixed header lines (Category, Screen, Build, Screenshot, then device lines), and the free note

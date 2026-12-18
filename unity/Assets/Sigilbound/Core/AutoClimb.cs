@@ -5,6 +5,8 @@
 //   Hard    -> the next Hard stage, while it is unlocked (the Normal stage must be cleared)
 //   Dungeon -> the next floor of the same dungeon, while today's winning runs remain
 //   Arena   -> the next opponent (same slot: Easy, Even or Hard), while today's fights remain
+//   Orchard -> the next Ember Orchard stage (owner request 2026-12-04), while it is open, up to stage 100; it also stops
+//              when the 100th Mythical Seed is in hand (Ashmira can be awakened: the Orchard screen has the button)
 // Climb and Replay (same stage again) are mutually exclusive; Climb keeps Auto battle on while it runs.
 // Between fights nothing else happens: no upgrades, no team changes.
 using System;
@@ -13,10 +15,10 @@ using static Sigilbound.Core.GameData;
 
 namespace Sigilbound.Core
 {
-    public enum ClimbArea { Normal, Hard, Dungeon, Arena }
+    public enum ClimbArea { Normal, Hard, Dungeon, Arena, Orchard }
 
     // Why a climb stopped (None while it goes on).
-    public enum ClimbStop { None, Lost, ReachedEnd, Locked, OutOfRuns, OutOfTries, ByPlayer, NeedsYou }
+    public enum ClimbStop { None, Lost, ReachedEnd, Locked, OutOfRuns, OutOfTries, ByPlayer, NeedsYou, AwakenReady }
 
     public readonly struct ClimbTarget
     {
@@ -54,6 +56,17 @@ namespace Sigilbound.Core
                     if (next >= Trials.DungeonFloors) return ClimbTarget.Stop(ClimbStop.ReachedEnd);
                     if (g.DungeonRunsLeft(dungeon) <= 0) return ClimbTarget.Stop(ClimbStop.OutOfRuns);
                     if (!g.CanEnterFloor(dungeon, next)) return ClimbTarget.Stop(ClimbStop.Locked);
+                    return ClimbTarget.Go(next);
+                }
+                case ClimbArea.Orchard:
+                {
+                    int next = current + 1;
+                    // Ashmira's awakening needs the player (it is a choice on the Orchard screen, not a fight). Checked before the
+                    // end: the 100th Seed comes from stage 100's first clear, which is also the last stage (stage 16 QA: the summary
+                    // said "Reached the end" and never mentioned her).
+                    if (g.CanBuildMythical) return ClimbTarget.Stop(ClimbStop.AwakenReady);
+                    if (next >= Game.OrchardStages) return ClimbTarget.Stop(ClimbStop.ReachedEnd);
+                    if (!g.OrchardStageOpen(next)) return ClimbTarget.Stop(ClimbStop.Locked);
                     return ClimbTarget.Go(next);
                 }
                 default:
@@ -99,6 +112,7 @@ namespace Sigilbound.Core
             ClimbArea.Normal => $"Stage {Game.StageLabel(index)}",
             ClimbArea.Hard => $"Hard {Game.StageLabel(index)}",
             ClimbArea.Dungeon => $"{Trials.Dungeon(dungeon).Name} floor {index + 1}",
+            ClimbArea.Orchard => Game.OrchardLabel(index),
             _ => string.IsNullOrEmpty(rival) ? "the arena" : $"vs {rival}",
         };
 
@@ -107,6 +121,7 @@ namespace Sigilbound.Core
             ClimbArea.Normal => "Campaign",
             ClimbArea.Hard => "Hard campaign",
             ClimbArea.Dungeon => Trials.Dungeon(dungeon).Name,
+            ClimbArea.Orchard => "Ember Orchard",
             _ => "Arena",
         };
 
@@ -120,6 +135,7 @@ namespace Sigilbound.Core
             ClimbStop.OutOfTries => "Out of arena fights for today",
             ClimbStop.ByPlayer => "Stopped by you",
             ClimbStop.NeedsYou => "Stopped: a message needs you",
+            ClimbStop.AwakenReady => "100 Mythical Seeds! Awaken Ashmira in the Orchard",
             _ => "Climbing",
         };
     }
@@ -129,7 +145,7 @@ namespace Sigilbound.Core
     {
         public ClimbArea Area; public DungeonKey Dungeon;
         public int Fights, Cleared, Lost;
-        public int Gold, Xp, Common, Mystic, Radiant, Essence, Tome, Gear;
+        public int Gold, Xp, Common, Mystic, Radiant, Essence, Tome, Gear, Seed;
         public readonly List<string> LevelUps = new List<string>();
         public string First = "", Last = "";            // where the climb started, and the last fight
         public ClimbStop Stop = ClimbStop.None; public string StopWhere = "";
@@ -141,7 +157,7 @@ namespace Sigilbound.Core
         public void Win(Reward r, int gear, IEnumerable<string> levelUps, string where)
         {
             Fights++; Cleared++; Note(where);
-            if (r != null) { Gold += r.Gold; Xp += r.Xp; Common += r.Common; Mystic += r.Mystic; Radiant += r.Radiant; Essence += r.Essence; Tome += r.Tome; }
+            if (r != null) { Gold += r.Gold; Xp += r.Xp; Common += r.Common; Mystic += r.Mystic; Radiant += r.Radiant; Essence += r.Essence; Tome += r.Tome; Seed += r.Seed; }
             Gear += Math.Max(0, gear);
             if (levelUps != null) foreach (var l in levelUps) if (!LevelUps.Contains(l)) LevelUps.Add(l);
         }
@@ -173,6 +189,7 @@ namespace Sigilbound.Core
             if (Radiant > 0) l.Add($"{Radiant} {ShardName(Shard.Radiant, Radiant)}");
             if (Essence > 0) l.Add($"{Essence} essence");
             if (Tome > 0) l.Add($"{Tome} Skill Tome{(Tome == 1 ? "" : "s")}");
+            if (Seed > 0) l.Add($"{Seed} Mythical Seed{(Seed == 1 ? "" : "s")}");   // Orchard first clears (stage 16 QA: left out)
             if (Gear > 0) l.Add($"{Gear} gear piece{(Gear == 1 ? "" : "s")}");
             return l;
         }
