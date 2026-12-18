@@ -948,13 +948,15 @@ finish()
 # The guard (owner's flail sheet, "Ready / guard stance", and the Flail rule in WEAPONS_INVENTORY.md): forearm forward at
 # her belt, the handle angled up and out from her body, the chain slack from its tip, so the ball hangs in front of her and
 # out to her right, clear of her legs (reviewer: hung at her side, the handle lay along her thigh and the ball on her shin).
-ILS_GUARD = (V(-0.45, -0.15, -0.88), V(-0.82, -0.55, -0.05), V(-0.75, -0.05, 0.66))
+# Held diagonally, forward AND out (real build 50235406526): straight out at her side the battle gallery's side camera
+# lined the ball up with her knee; straight forward the front camera foreshortened it into a hanging arm.
+ILS_GUARD = (V(-0.42, -0.22, -0.88), V(-0.7, -0.68, 0.0), V(-0.62, -0.42, 0.66))
 # Lying down (death on her back, defeat on her front): the arm laid out to her right, the flail beyond her hand.
 ILS_DOWN = (V(-1, 0.05, -0.1), V(-1, -0.15, 0.0), V(-0.85, -0.45, 0.0))
 # Running: the hand lower and the handle flatter, so the ball swings at hip height beside her, not level with her head
 # (reviewer: in the jog the raised guard lined the ball up with her head from the battle camera). Held in the run's own
 # direction, not the chest's: the jog's torso twist swung the arm forward and her rising knee met the ball (real build 50227469454).
-ILS_RUN = (V(-0.5, -0.05, -0.86), V(-0.92, -0.3, -0.25), V(-0.92, 0.1, 0.38))
+ILS_RUN = (V(-0.5, -0.05, -0.86), V(-0.94, -0.3, -0.12), V(-0.92, 0.1, 0.4))   # hand a little higher: the trailing chain brushed her boot
 def ils_guard(q=None, down=0.0, pose=None):
     g = pose or ILS_GUARD
     u, l, h = ((a.lerp(b, down)).normalized() for a, b in zip(g, ILS_DOWN)) if down > 0 else g
@@ -1075,13 +1077,14 @@ arm_to("r", V(-0.97, -0.05, -0.1), V(-0.85, -0.45, 0.32)); flail(V(-0.55, -0.1, 
 finish_pose(open_l=False); key(40)
 finish()
 
-# ---- Flourish: the flail whirled twice in a circle before her at chest height, then let down to her side.
+# ---- Flourish: the flail whirled twice in an upright wheel out at her right side, then let down to her side (a circle
+# before her crossed the ball over her left thigh, real build 50235406526).
 new_action("Sig_Ilsabet_Flourish")
 ils_idle(); key(0)
 for k in range(9):                          # two circles: up, out, down, in ... (frames 6..38), the ball clear in front of her
     ang = math.radians(k * 90)
     reset(); legs(0.3, 0.28, 0.09, 0.0, wide=0.12); twist(-10); lean(3)
-    arm_to("r", V(-0.4, -0.88, 0.05), V(-0.2, -0.9, 0.4)); flail(V(-math.sin(ang) * 0.8, -0.6, math.cos(ang) * 0.8))
+    arm_to("r", V(-0.75, -0.35, -0.55), V(-0.75, -0.6, 0.25)); flail(V(-0.55, -math.sin(ang) * 0.8, math.cos(ang) * 0.8))
     arm_to("l", V(0.25, -0.1, -1), V(0.1, -0.5, -0.8)); nod(-6, yaw=-8); finish_pose(open_l=False); grip("l", 0.6); key(6 + k * 4)
 reset(); legs(0.3, 0.28, 0.09, 0.0, wide=0.12); twist(-4); lean(4)
 arm_to("r", V(-0.4, -0.8, -0.45), V(-0.2, -0.95, 0.2)); flail(V(0.0, -0.45, -0.9)); arm_to("l", V(0.25, -0.1, -1), V(0.1, -0.5, -0.8)); nod(-4)
@@ -1393,6 +1396,8 @@ ils_layer("Hit_Chest", "Sig_Ilsabet_Hit")
 ils_layer("Hit_Kneel", "Sig_Ilsabet_BigHit")
 ils_layer("Hit_Head", "Sig_Ilsabet_HitHead")
 ils_layer("Death01", "Sig_Ilsabet_Death", chest=True)
+ils_layer("Spell_Simple_Enter", "Sig_Ilsabet_Support")   # the free hand casts; the shared clip hung the flail arm straight down
+ils_layer("Spell_Simple_Shoot", "Sig_Ilsabet_Shoot")
 ils_layer("Defeat_Slump", "Sig_Ilsabet_Defeat", chest=True)
 
 # Not used now: regen-a moved Wynn's falcon to his shoulder (e5ab68f4), so the shared move and hit clips read as they are.
