@@ -43,6 +43,7 @@ namespace Sigilbound.Client
         bool Auto => AutoClimb.AutoBattle(G.S.settings, Climbing); // Auto Climb keeps Auto battle on (AutoClimbUi.cs)
         bool IsTitan => _spec.Mode == BattleMode.Titan;
         public BattleMode Mode => _spec?.Mode ?? BattleMode.Stage;
+        public string SpecLabel => _spec == null ? "none" : $"{_spec.Mode} stage {_spec.Stage} floor {_spec.Floor}{(_spec.Practice ? " practice" : "")}";   // the feedback report's State line (App.QuickFeedback.cs)
         public bool InProgress => _b != null && !_finished;
         bool _telQuit;   // this battle's quit was logged (TelemetryHooks play log)
         // The Titan's figure in this battle, if any (the screenshot tour's pose check).
@@ -117,7 +118,11 @@ namespace Sigilbound.Client
             _bossMusic = campaign && Game.IsBossStage(spec.Stage);
             Sound.I?.StartMusic(IsTitan ? "titan" : _bossMusic ? null : campaign && chapter >= ClassicChapters ? "act2" : "battle");
             Sound.I?.Ambience(GameData.ThemeOf(Mathf.Min(chapter, Chapters.Length - 1)), IsTitan);   // a quiet bed of the arena's weather
-            Time.timeScale = Mathf.Clamp(G.S.settings.speed, 1, 3);
+            Time.timeScale = Mathf.Clamp(G.S.settings.speed, 1, 3)
+#if !SB_STORE
+                * App.DebugSpeed   // tester builds: Settings > Developer tools > speed boost
+#endif
+                ;
             if (_loop != null) StopCoroutine(_loop);   // a battle begun over a running one: one loop only (two acted at once)
             _loop = StartCoroutine(Loop());
         }

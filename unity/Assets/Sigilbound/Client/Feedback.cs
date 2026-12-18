@@ -40,6 +40,8 @@ namespace Sigilbound.Client
 
         public static int ErrorCount { get { lock (_errors) return _errors.Count; } }
 
+        // Tester builds set this (App.QuickFeedback.cs) so a report says where the game was: screen, battle, stage. Never personal data.
+        public static Func<string> StateProvider;
         public static string BuildLabel => Updater.MyBuild > 0 ? Updater.MyBuild.ToString() : "dev";
 
         public static string Report(string note, bool withErrors, string phoneCheck = null, string category = "other", string screen = "none", bool shot = false, string tester = null)
@@ -52,6 +54,7 @@ namespace Sigilbound.Client
             sb.AppendLine($"Device: {SystemInfo.deviceModel} · {SystemInfo.operatingSystem}");
             sb.AppendLine($"GPU: {SystemInfo.graphicsDeviceName} · RAM {SystemInfo.systemMemorySize} MB · screen {UnityEngine.Screen.width}x{UnityEngine.Screen.height}");
             if (Quality.I != null) sb.AppendLine($"Graphics: {Quality.I.TierName} · fps {Quality.I.FpsMode} · display {Quality.DisplayHz} Hz");
+            if (StateProvider != null) { try { var st = StateProvider(); if (!string.IsNullOrEmpty(st)) sb.AppendLine("State: " + st); } catch (Exception) { } }
             if (withErrors)
             {
                 sb.AppendLine();

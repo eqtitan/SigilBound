@@ -129,7 +129,7 @@ static class StoreBuildTests
             "store: Settings has a Privacy policy button in the store build that opens GameData.PrivacyPolicyUrl (an https page)");
 
         // No Friends or chat in the store build.
-        foreach (var f in new[] { "Client/Online.cs", "Client/FriendsScreens.cs" })
+        foreach (var f in new[] { "Client/Online.cs", "Client/FriendsScreens.cs", "Client/App.QuickFeedback.cs", "Client/App.DebugMenu.cs", "Client/App.Launch.cs" })   // + the tester tools: feedback shortcut, Developer tools, launch flags
         {
             var s = Src(f);
             var code = s.Split('\n').Where(l => l.Trim().Length > 0 && !l.TrimStart().StartsWith("//")).ToList();
