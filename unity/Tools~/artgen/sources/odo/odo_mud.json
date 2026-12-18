@@ -1,0 +1,7 @@
+{ "colour": [74, 58, 36], "hue": [0, 42], "minSat": 0.2,
+  "areas": [
+    { "box": [-0.42, 0.42, 0.66, 1.10, -0.6, 0.6], "bones": "spine,pelvis", "cover": 0.2, "size": 0.055, "strength": 0.6 },
+    { "box": [-1.3, -0.95, 1.0, 1.45, -0.4, 0.3], "bones": "hand_r", "cover": 0.3, "size": 0.035, "strength": 0.6, "fade": 0.03 },
+    { "box": [0.95, 1.3, 1.0, 1.45, -0.4, 0.3], "bones": "hand_l", "cover": 0.3, "size": 0.035, "strength": 0.6, "fade": 0.03 },
+    { "box": [-0.80, -0.36, 1.0, 1.5, -0.4, 0.3], "bones": "upperarm_r", "cover": 0.12, "size": 0.05, "strength": 0.5 },
+    { "box": [0.36, 0.80, 1.0, 1.5, -0.4, 0.3], "bones": "upperarm_l", "cover": 0.12, "size": 0.05, "strength": 0.5 } ] }

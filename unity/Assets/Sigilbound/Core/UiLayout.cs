@@ -38,6 +38,12 @@ namespace Sigilbound.Core
         // Modals and toasts take their width from the safe screen, never from the screen behind (rule 6).
         public const float ModalW = 560, WideModalW = 900, ToastMaxW = 620;
         public static float ModalWidth(float safeW, float max) => Math.Max(0, Math.Min(safeW - 32, max));
+        // The campaign's Normal/Hard and Act switches (WorldMap.DrawCampaignSwitches): four segments of at least 62 units, the
+        // 12-unit gap between the two switches and 12 of side room. In landscape they sit in the top bar after the currency
+        // chips only when that room is there; on a 4:3 tablet it isn't (Act II and the menu button were cut), so they move
+        // to a row at the top of the map instead.
+        public const float CampaignSwitchesMinW = 4 * 62 + 12 + 12;
+        public static bool CampaignSwitchesInBar(float room) => room >= CampaignSwitchesMinW;
         // The results modal in landscape keeps its painted frame clear of the battle HUD's corner buttons (Pause, Auto,
         // speed: one tap wide each, at the screen's top corners). FTUE review: on the S26+ the 900-wide frame touched them.
         public static float ResultsMaxW(float screenW, float tap, bool landscape) => landscape ? Math.Min(WideModalW, screenW - 2 * (tap + ResultsHudClear)) : WideModalW;
@@ -299,7 +305,23 @@ namespace Sigilbound.Core
         // The compact column (16:9 phone and 4:3 tablet landscape) keeps its shorter quest card: its rows scroll inside the
         // card with the fade (accepted in build 848, stage 16 art r2), so the whole column still fits a 480-unit height.
         public static float QuestsHCompact(int quests) => 40 + quests * QuestRowH + 6;
-        public static float HomeColumnH(int quests, float chipsH) => LoginH + HomeGap + AchievementsH + HomeGap + QuestsHCompact(quests) + HomeGap + chipsH;
+        // A tall login card (LoginHTall) takes its extra height from the quest card, whose rows scroll inside it, so the column's
+        // content stays the same height (L368: +20 made the 4:3 column scroll).
+        public static float QuestsHCompact(int quests, float loginH) => QuestsHCompact(quests) - Math.Max(0, loginH - LoginH);
+        public static float HomeColumnH(int quests, float chipsH, float loginH = LoginH) => loginH + HomeGap + AchievementsH + HomeGap + QuestsHCompact(quests, loginH) + HomeGap + chipsH;
+        // The login card's Claim button (Claimed plate) on its right, and the text's width left of it inside the card frame's
+        // content rect (Screens.LoginCard). Claimed, "Tomorrow in 6h 6m: 2 Mystic Shards" did not fit one line at the 11-point
+        // floor in any landscape column (SBFIT, build 1854; L368): the card grows to LoginHTall and the line wraps to two.
+        public const float LoginButtonW = 92, LoginHTall = 84;
+        // Rank Up All's six target chips in `room` (the row less its five gaps): "Next ★" gets up to RankNextChipW, the five star
+        // counts share the rest and keep at least RankChipMinW each (L368).
+        public const float RankNextChipW = 80, RankChipMinW = 40;
+        public static (float first, float each) RankTargetChips(float room)
+        {
+            float even = room / 6, first = Math.Max(even, Math.Min(RankNextChipW, room - 5 * RankChipMinW));
+            return (first, (room - first) / 5);
+        }
+        public static float LoginTextW(Box card, Box inner) => Math.Min(card.XMax - LoginButtonW - 10, inner.XMax - LoginButtonW) - 8 - (inner.X + 2);
 
         // ---------- a title with a tag on the same line (UI_LAYOUT.md rule 5) ----------
         // The tag ("2 left", "In team #2", a count) is right-aligned and keeps the width it measures, up to 45% of the
@@ -458,6 +480,13 @@ namespace Sigilbound.Core
         public const string Replay = "Replay", Climb = "Climb", View = "View", EditTeam = "Edit Team", Next = "Next", Again = "Again", Retry = "Retry", Back = "Back";
         public const string Victory = "VICTORY", Defeat = "DEFEAT", Cleared = "CLEARED";
         public static string BackTo(string place) => "Back to " + place;
+        // The defeat card's advice button (Core/StrengthAdvice, FTUE change C).
+        public const string AddHero = "Add a Hero", Train = "Train", RankUp = "Rank Up", OpenHero = "Open Hero", AutoEquip = "Auto-equip";
+        public static string AdviceButton(AdviceKind k) => k switch
+        {
+            AdviceKind.EmptySlot => AddHero, AdviceKind.Train => Train, AdviceKind.RankUp => RankUp, AdviceKind.Fodder => OpenHero,
+            AdviceKind.Gear => AutoEquip, _ => EditTeam,
+        };
         public static string Unlock(string stage) => $"Clear stage {stage} to unlock";
         // The short form beside a lock icon on a narrow row: "Clear stage 2-6 to unlock" -> "After stage 2-6" (QA r3 N4).
         public static string LockShort(string lockText)

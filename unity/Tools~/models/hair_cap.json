@@ -1,0 +1,3 @@
+{
+  "_doc": "hair_cap.mjs and albedo_recolor.py (rule \"hairline\"): a hairline per hero, model space (glTF: +y up, -z the back). line = [z, y] points, linear between them: the cap covers the scalp ABOVE y(z). ear = [|x|, y, z, rx, ry, rz]: an ellipsoid round the ear; with earX the ear is the vertices in it standing out past the skull (|x| > earX) and stays bare within earMargin of them (a thin rim), else the whole ellipsoid stays bare. maxZ: no cap in front of this z, except at the sides (|x| > sideX) up to sideZ (temples in front of the ear, not the forehead). top: no cap above this (under the hair shell). offset: cap thickness at full (m), reached `fade` m above the line (smoothstep), 0 at the line, so the edge lies flat on the scalp."
+}

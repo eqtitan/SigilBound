@@ -35,7 +35,7 @@ static class SoundTests
         // names built by Swing / Hit / Cast / Status
         foreach (var fam in new[] { "blade", "heavy", "polearm", "daggers", "bow", "shield", "unarmed" }) played.Add("swing_" + fam);
         foreach (var fam in new[] { "blade", "heavy", "polearm", "daggers", "arrow", "shield", "unarmed", "magic" }) played.Add("hit_" + fam);
-        foreach (var el in System.Enum.GetNames(typeof(Sigilbound.Core.Element))) played.Add("cast_" + el.ToLowerInvariant());
+        foreach (var el in System.Enum.GetNames(typeof(Sigilbound.Core.Element))) { played.Add("cast_" + el.ToLowerInvariant()); played.Add("ult_" + el.ToLowerInvariant()); }
         foreach (var n in new[] { "stun", "poison", "shield", "buff", "debuff", "crit" }) played.Add(n);
         foreach (var a in System.Enum.GetNames(typeof(Sigilbound.Core.ArmourClass))) played.Add("armour_" + a.ToLowerInvariant());
         // boss-lair set-piece cues the scenery plays through PlayAt (story scenes)
@@ -43,10 +43,11 @@ static class SoundTests
         var unknown = played.Where(p => !keys.Contains(p)).ToList();
         check(unknown.Count == 0, $"sounds: every sound the game plays has an entry ({played.Count} names)" + (unknown.Count > 0 ? " — unknown: " + string.Join(", ", unknown) : ""));
         // ambience: the theme table covers every scenery theme and names only beds that exist
-        var themes = Regex.Matches(File.ReadAllText(Path.Combine(root, "Assets", "Sigilbound", "Client", "Scenery.cs")), "new Theme \\{ Name = \"").Count - 1; // minus the Titan's
-        var bedTable = Regex.Match(src, "ThemeBeds =\\s*\\{([^}]*)\\}");
-        var beds = Regex.Matches(bedTable.Groups[1].Value, "\"([a-z]+)\"").Cast<Match>().Select(m => m.Groups[1].Value).ToList();
-        check(beds.Count >= themes && beds.All(keys.Contains), $"ambience: each of the {themes} arena themes has a bed that exists ({beds.Distinct().Count()} beds)");
+        // (the theme table moved to Core/SceneAudioRules on 2026-12-04; the old count read Scenery.cs's removed Theme list and was 0)
+        int themes = Sigilbound.Core.Biomes.Count;
+        var beds = Sigilbound.Core.SceneAudioRules.ThemeBeds.Concat(Sigilbound.Core.SceneAudioRules.NightOf.Values)
+            .Concat(new[] { "caldera", "home_day", "home_dusk", "home_night" }).ToList();
+        check(Sigilbound.Core.SceneAudioRules.ThemeBeds.Length == themes && beds.All(keys.Contains), $"ambience: each of the {themes} arena themes, night, Home and the Titan has a bed that exists ({beds.Distinct().Count()} beds)");
         // music: every track the battle and menu code asks for is in Sound.Tracks with a stereo file
         var trackTable = Regex.Match(src, "Tracks = new Dictionary<string, string>\\s*\\{([^}]*)\\}").Groups[1].Value;
         var tracks = Regex.Matches(trackTable, "\\[\"([a-z0-9]+)\"\\] = \"([A-Za-z0-9_]+)\"").Cast<Match>().ToDictionary(m => m.Groups[1].Value, m => m.Groups[2].Value);
