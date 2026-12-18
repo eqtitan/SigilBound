@@ -53,8 +53,8 @@ smoke tour, and puts its files in the same `sigilbound-unity-smoke` artifact:
 
 | File (in `sigilbound-unity-smoke`) | What |
 |---|---|
-| `video/<hero>_battle.mp4` / `.gif` | 5 s from the battle camera with its UI: the hero alone as the team (level 30, 5 stars) in the seeded stage 3-2 fight at New York noon (ClipLookPass's setup), from 4 s in. `SBVIDEO-COVER` says how many strikes, ultimates and hits it held (`PARTIAL` = one is missing). |
-| `video/<hero>_turntable.mp4` / `.gif` | 5 s: the hero alone on the arena in its idle, the camera once round from the clip check's front. |
+| `video/<hero>_battle.mp4` / `.gif` | 5 s from the battle camera with its UI: the hero alone as the team (level 30, 5 stars) in the seeded stage 3-2 fight at New York noon (ClipLookPass's setup), from 0.3 s in, with a staged opening (`StageOpening`): the first foe acts first (a hit taken), then the hero's basic strike, then its ult when the 5 s allow (the foes are slowed to a third of the hero's speed). `SBVIDEO-COVER` says how many strikes, ultimates and hits it held (`PARTIAL` = one is missing; expect strike>=1 hit>=1). |
+| `video/<hero>_turntable.mp4` / `.gif` | 5 s: the hero alone in its idle, the camera once round from the clip check's front, on the day look battle's arena (stage 3-2, New York noon, the battle light: `TurntableBackdrop`, logged as `backdrop=day-look`), so colours read as in a day battle. |
 | `video/scene_<name>.mp4` / `.gif` | each `capture_scene` item |
 | `video/heroes-shots.log`, `captures-shots.log`, `*-player.log`, `encode.log` | the runs' logs (SBVIDEO lines) and the encoder's sizes |
 
@@ -79,6 +79,8 @@ smoke tour, and puts its files in the same `sigilbound-unity-smoke` artifact:
   time code. `--help` lists the options. Compare only videos from this step on both runs (L351).
 - **Time:** measured on proof run 50370600082 (leofric): capture 66 s and encode 11 s for one hero, so about 50 s a hero
   after a 21 s player start. The cap is 8 heroes (`VideoHeroMax`), about 7 minutes, under the 10-minute budget (L405).
+  Phase 2 starts the battle clip 0.3 s in instead of 4 s (about 110 fewer frames, roughly 10 s a hero), so about 40 s a
+  hero: 8 heroes about 6 to 7 minutes with the encode (an estimate until a run prints it; L406).
 
 ## The agent's steps
 1. **Offline first, on the commit you will push.** For hero work:

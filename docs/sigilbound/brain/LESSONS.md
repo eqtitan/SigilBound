@@ -4150,7 +4150,17 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L042, L157, L220, L223, L235, L351
 - Evidence: proof run 50370600082 (video/leofric_battle, video/leofric_turntable); unity/Assets/Sigilbound/Client/ShotsMode.Video.cs; ShotsMode.cs ClipLookPass; tools/release/sheet-video.mjs, sheet-video-core.mjs, sheet-video.test.mjs; .github/workflows/sigilbound-unity.yml "Review videos"; unity/Tests~/CiWorkflowTests.cs; docs/sigilbound/studio/PROOFS.md "Review videos"
 
-## L406 - Six sessions polling CI every 2-3 minutes hit GitHub's secondary rate limit and blocked dispatches
+## L406 - A 5 s battle clip held only the ult, and the turntable stood in the last chapter's moonlight
+- Status: solved
+- Systems: ci, qa, tooling
+- Symptom: proof run 50370600082 (leofric): the battle clip showed skills, an area effect and a crit, but SBVIDEO-COVER read strike=0 ult=1 hit=0 PARTIAL; the turntable stood on a dark, moonlit Home backdrop, so its colours could not be judged.
+- Cause: a one-hero fight from 4 s in holds two or three actions, and turn order (by turn meter and speed) decided whose; nothing put a foe's blow or the hero's basic strike in the window. The turntable used the Home arena, which is built for the chapter of G.S.cleared, and LookTeam clears every stage (to open the Sigil Forge), so Home was the last chapter's night look.
+- Fix: StageOpening (ShotsMode.Video.cs, capture-only, on the recorded fight's engine units before the battle loop's first actor): the first foe starts over a full meter, the hero just under it, the hero's skills 2 and 3 wait one and two turns, the opening wave is slowed to a third of the hero's speed; the clip starts 0.3 s in. TurntableBackdrop builds the day look battle's own arena (Arena.Build + BrightenBattle for stage 3-2 at New York noon) and logs backdrop=day-look.
+- Prevention: a review clip states what it must hold and stages it deterministically (turn meters, cooldowns, seed) instead of hoping a window catches it (L157); any capture that leans on the Home arena checks which chapter G.S.cleared makes it. SBVIDEO-COVER should read strike>=1 hit>=1; a PARTIAL on a typical hero means the staging broke. Open until a run confirms the window and the AI's ult choice on the hero's second turn.
+- Related: L157, L405, L242
+- Evidence: unity/Assets/Sigilbound/Client/ShotsMode.Video.cs (StageOpening, TurntableBackdrop, HeroLead); unity/Tests~/CiWorkflowTests.cs; docs/sigilbound/studio/PROOFS.md "Review videos"; proof run 50370600082
+
+## L407 - Six sessions polling CI every 2-3 minutes hit GitHub's secondary rate limit and blocked dispatches
 - Status: solved
 - Systems: ci, tooling
 - Symptom: 2026-12-18 about 20:30 UTC: `gh run view` and `gh workflow run` returned "HTTP 403: API rate limit exceeded" while the core limit still showed 4,871 of 5,000 left. Workflow dispatches were refused, and the Release Captain's build watchers died mid-wait, so a main build result went unreported.
