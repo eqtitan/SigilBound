@@ -1,0 +1,208 @@
+{
+  "_doc": [
+    "Chain-weapon kit (README.md here). One entry per weapon KIND, then one per HERO naming its kind and its own numbers.",
+    "Spring bones: a hand-held chain is spring group 'chain' (sb_64_* by convention), a belt chain is 'belt' (sb_65_*).",
+    "measure: which vertices the sweep and clearance tools treat as the swinging part.",
+    "  'end'   = the vertices whose dominant bone is the chain's LAST joint (a ball, censer, anchor or hook), measured as one sphere;",
+    "  'chain' = every vertex on the chain's joints, sampled, measured point by point (whips, ropes).",
+    "exempt: body parts the measured part may touch on screen without counting (the holding arm always; a belt chain its hip).",
+    "rest: the held pose rule in words (L378 camera rule: no game camera may draw the measured part over the body in a held pose).",
+    "overlapMax: longest run (s) a swing may draw the part over the body (lead 2026-12-18: 0.2 s); held poses must be 0.",
+    "lengthMax: chain length cap in metres, measured grip to end centre (flail rule: chain no longer than the haft; 0 = no cap)."
+  ],
+  "cameras": {
+    "_doc": "Unity az/el from ShotsMode: position = look + (sin az cos el, sin el, cos az cos el), the hero faces +Z, his right is +X.",
+    "battle": [
+      35,
+      33
+    ],
+    "battle_mirror": [
+      -35,
+      33
+    ],
+    "gallery": [
+      90,
+      33
+    ],
+    "gallery_back": [
+      180,
+      33
+    ],
+    "tour_front": [
+      55,
+      33
+    ],
+    "tour_back": [
+      -125,
+      33
+    ],
+    "page": [
+      20,
+      8
+    ],
+    "page_back": [
+      200,
+      8
+    ],
+    "_idleOnly": [
+      "page",
+      "page_back"
+    ],
+    "_doc2": "_idleOnly: the hero page poses only the idle (ShotsMode tour: m.Pose(idle, 0.4f)), so those cameras judge the idle alone."
+  },
+  "kinds": {
+    "flail": {
+      "hands": "one",
+      "grip": "haft",
+      "measure": "end",
+      "exempt": [
+        "armHold"
+      ],
+      "overlapMax": 0.2,
+      "lengthMax": 0,
+      "rest": "fist on the pommel, handle out and back, the ball trailing behind the holding hip (Ilsabet: 120-165 deg round from the front, >= 0.5 m out)",
+      "swing": "the handle leads, the ball trails on an ellipse that opens away from the torso; no helicopter spin; slams rest the ball on the ground past the front foot"
+    },
+    "shackle": {
+      "hands": "one",
+      "grip": "fist",
+      "measure": "end",
+      "exempt": [
+        "armHold"
+      ],
+      "overlapMax": 0.2,
+      "lengthMax": 0.44,
+      "rest": "the chain leaves the fist through the cuff, the ball hangs slack out from the hip, not over the leg from any game camera",
+      "swing": "a heave from the shoulder, the ball on a wide flat arc away from the torso, landing on the ground; no spin"
+    },
+    "censer": {
+      "hands": "one",
+      "grip": "fist",
+      "measure": "end",
+      "exempt": [
+        "armHold"
+      ],
+      "overlapMax": 0.2,
+      "lengthMax": 0.6,
+      "rest": "held out from the body at the end of a slack chain, a slow pendulum beside the hip, smoke rising clear of the face",
+      "swing": "a pendulum swing forward and back, at most one full overhead circle for a cast; the censer never strikes the body"
+    },
+    "anchor": {
+      "hands": "two",
+      "grip": "fist",
+      "measure": "end",
+      "exempt": [
+        "armHold",
+        "armFree"
+      ],
+      "overlapMax": 0.2,
+      "lengthMax": 1.2,
+      "rest": "the rope in both fists over one shoulder, or the anchor resting on the ground beside the front foot (a held pose: the anchor clear of the legs)",
+      "swing": "hauled round from behind with both hands, crown first, a heavy arc that lands on the ground; the rope stays taut in the swing"
+    },
+    "chainwhip": {
+      "hands": "two",
+      "grip": "fist",
+      "measure": "chain",
+      "exempt": [
+        "armHold",
+        "armFree"
+      ],
+      "overlapMax": 0.2,
+      "lengthMax": 1.6,
+      "rest": "the chain looped between both fists in front of the hips or coiled over one shoulder, its free end hanging clear of the legs",
+      "swing": "whirled overhead or out to the side, the free end leading the crack; loops stay outside the body"
+    },
+    "beltkeys": {
+      "hands": "none",
+      "grip": "belt",
+      "measure": "chain",
+      "exempt": [
+        "hips"
+      ],
+      "overlapMax": 9,
+      "lengthMax": 0.3,
+      "rest": "the key ring hangs from the belt and may lie on the thigh; it must never pass through the legs",
+      "swing": "follows the hips; checked in 3D only (no screen rule)"
+    },
+    "hook": {
+      "hands": "one",
+      "grip": "haft",
+      "measure": "end",
+      "exempt": [
+        "armHold"
+      ],
+      "overlapMax": 0.2,
+      "lengthMax": 0,
+      "rest": "held point down beside the hip, the point away from the leg",
+      "swing": "a short hooking cut, point leading, pulled back past the hip; never across the face"
+    }
+  },
+  "heroes": {
+    "ilsabet": {
+      "weapons": [
+        {
+          "kind": "flail",
+          "hand": "r",
+          "group": 64
+        }
+      ],
+      "status": "shipped clips (claude/ilsabet-flail 4f43d081)"
+    },
+    "bastian": {
+      "weapons": [
+        {
+          "kind": "shackle",
+          "hand": "l",
+          "group": 64
+        }
+      ],
+      "status": "waits for hero-solids' card-match body (chain to the LEFT fist, cuff); current model holds it in the right"
+    },
+    "ansel": {
+      "weapons": [
+        {
+          "kind": "censer",
+          "hand": "l",
+          "group": 64
+        }
+      ],
+      "status": "waits for regen-a's rebuild from the card; hand read from the card, confirm on the body"
+    },
+    "dorian": {
+      "weapons": [
+        {
+          "kind": "anchor",
+          "hand": "r",
+          "group": 64
+        }
+      ],
+      "status": "waits for regen-a's rebuild from the card; hand read from the card, confirm on the body"
+    },
+    "ysolde": {
+      "weapons": [
+        {
+          "kind": "chainwhip",
+          "hand": "r",
+          "group": 64
+        }
+      ],
+      "status": "waits for regen-a's rebuild from the card; hand read from the card, confirm on the body"
+    },
+    "ambrose": {
+      "weapons": [
+        {
+          "kind": "hook",
+          "hand": "r",
+          "group": 64
+        },
+        {
+          "kind": "beltkeys",
+          "hand": "-",
+          "group": 65
+        }
+      ],
+      "status": "waits for regen-a's rebuild from the card; hand read from the card, confirm on the body"
+    }
+  }
+}
