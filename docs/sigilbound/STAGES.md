@@ -4,13 +4,11 @@ Kept by the release train (`.claude/skills/release-train/SKILL.md`). Newest firs
 release page ("v0.22.0, build N"); APK: https://github.com/eqtitan/SigilBound/releases/download/unity-latest/Sigilbound-Unity.apk
 Stage board for the phone (owner's private page, republish on every change): https://claude.ai/artifact/92QHT7iT7iBEdZ6887P6BM
 
-## Now (2026-12-14)
-- **On the release page:** build 1846 (main 6398d1e2): art stage 3 (the battle lighting upgrade, Stormbearer rebuilt,
-  Ashmira repacked, the build team's faster CI). Build 1835 (art stage 2, Odo and Juno) is on `unity-previous`.
-- **Next:** non-art stage A (branch `stage/nonart-a`): #223 gown solver (no hero uses it yet), #140 store launch (Play
-  base-module limit 500 MB, warning at 190 MB, plus two docs), the zero-normals clean-up (zero-area triangles and
-  cancelling normals removed from every hero; nothing visible should change), and lesson L352 (GitHub API rate limit).
-- **Missing blocks:** the shipped blocks for builds 1439, 1583 and stage 19 below are still to be written.
+## Now (2026-12-17)
+- **On the release page:** build 1894 (main fbd1d7f2): stage 20 from the noon train (clip-tour timing, dungeon card
+  gap). Build 1891 (tester Skill Tome code) is on `unity-previous`.
+- **Shelved until after Dec 18 (owner):** battle names above the health bar, pills (b) (branch `stage/ui-pills` at
+  9363e75b, no PR); what to fix first is on the UI fix list. The calendar's cut name is on the same list.
 - **Daily train:** the Release Captain cuts a stage at noon Eastern from what is merge-ready. Art, balance and store
   changes ship only with the owner's GO (studio floor `decisions`, relayed by the lead).
 
@@ -49,6 +47,38 @@ Stage board for the phone (owner's private page, republish on every change): htt
   #112 Vex if the size allows). The triangle trims (#93 #98 #102 #103) wait for the owner's new sheets.
 
 ## Shipped stages
+### Stage 20: build 1894 (main fbd1d7f2, run 50143329615, 2026-12-17)
+- #246 (stage/20, the noon train): #230 clip-tour timing and #208 the dungeon card gap.
+
+### Tester Skill Tome code: build 1891 (main 0220d55f, run 49718766340, 2026-12-16)
+- #245: a promo code that grants 100 Skill Tomes on every redeem, tester builds only (owner request,
+  decisions/promo-tomes100). Only its fingerprint is in the code, inside `#if !SB_STORE`; it is deliberately not in
+  the web build. Owner checked on the phone: "+100 each time". Also first on the release page here: #244 power-level
+  fodder (merged at main ff05109b, run 49702010465).
+
+### Campaign map speed: build 1880 (main 6374fb42, run 49622209221, 2026-12-15)
+- #243: owner bug "Campaign slow to open, map laggy". Since #231 (build 1800) the map laid its labels out on every UI
+  pass; now once per set of inputs, and the first layout is cheaper. Same labels. New CI check SBMAPCOST (open 400 ms,
+  pass 8 ms). Candidates 49589642518 (failed on the new open check, as it should) and 49605502515. Owner checked on the
+  phone: "Fast now". Lesson L370.
+
+### UI stage, cut text: build 1873 (main 0ec438bb, run 49546869728, 2026-12-15)
+- #242: cut-off UI text fixed by layout (owner GO decisions/ui-cut-text-now and ui-cut-sheet-3). The calendar went back
+  to main's layout (its cut stays on the UI fix list). Lessons L368, L369.
+
+### Art stage 5: build 1868 (main 8cdf762c, run 49404057936, 2026-12-14)
+- #241: Ysabeau's wings fold as she falls (owner GO decisions/ysabeau-wings-fold). Lessons L363-L367.
+
+### Non-art stage B: build 1865 (main d2fe92b8, run 49392109886, 2026-12-14)
+- #240: #197 private feedback picture (owner GO decisions/pr197-feedback-privacy), #198 audio quality (big_kill and the
+  summon fanfares kept at 0.5), #187 gate-eval tool, the Linux download guard. Lessons L361, L362.
+
+### Art stage 4: build 1860 (main da54080a, run 49369699852, 2026-12-14)
+- #239: portrait props for seven heroes; Hendrick's zero-normals re-fix. Lessons L358-L360.
+
+### Non-art stage A: build 1854 (main 5f80bf2b, run 49348907879, 2026-12-14)
+- #238: #223 gown solver, #140 store launch (base-module limit, size warning), the zero-normals clean-up, lesson L352.
+
 ### Art stage 3: build 1846 (main 6398d1e2, run 49321802771, 2026-12-14)
 - #237 (stage/art-3b): the battle lighting upgrade #107 (at 5e475a91) merged with main's BattleLight; Stormbearer
   rebuilt; Ashmira repacked; the build team's CI speed-up #235 (display matrix in 4 parts, motion tour in 2 parts, upload
