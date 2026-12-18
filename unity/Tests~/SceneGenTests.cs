@@ -76,6 +76,19 @@ static class SceneGenTests
         check(straight.Count == 0, "arena floor: the outline is ragged (radius varies) and stays inside its flat ground" + Few(straight));
         // the forge's stones and rubble end inside the floor (SceneryPaint.ForgeFloor: stones by 1.35, rubble by 1.5 ring units)
         check(ArenaFloor.MinEdge(true) > 1.52 && ArenaFloor.MinEdge(false) > 1.3, "arena floor: the forge floor's outline lies beyond its rubble, so the field never shows a stone edge");
+        // the floor's colour is the field's (review A2: a dark ash-grey disc): its base is the ringless field blurred, detail only
+        // shifts value around it, stones and cracks take the chapter's palette at the base's brightness, and the floor's
+        // material is the field's (same smoothness)
+        string dir = AppContext.BaseDirectory, paint = null, scen = null;
+        for (int i = 0; i < 8 && dir != null && paint == null; i++, dir = Path.GetDirectoryName(dir))
+        {
+            var f = Path.Combine(dir, "Assets", "Sigilbound", "Client", "SceneryPaint.cs");
+            if (File.Exists(f)) { paint = File.ReadAllText(f); scen = File.ReadAllText(Path.Combine(dir, "Assets", "Sigilbound", "Client", "Scenery.cs")); }
+        }
+        check(paint != null && paint.Contains("var fb = FloorBase(in s, extent);") && paint.Contains("s.NoRing = true") && paint.Contains("Color c = fb.At(x, z);")
+              && paint.Contains("AtLum(s.Rock, lum") && paint.Contains("AtLum(hue, lum") && !paint.Contains("c * 0.5f, crack")
+              && scen != null && scen.Contains("Materials.Lit(Color.white, 0, 0.08f)) { name = \"ArenaFloorPaint\"") && scen.Contains("Materials.Lit(Color.white, 0, 0.08f)) { name = \"GroundPaint\""),
+              "arena floor: its colour is the field's broad colour (ringless field, blurred), detail shifts value only, stones and cracks take the chapter's palette, and its material matches the field's");
     }
 
     public static void Run(Action<bool, string> check)

@@ -108,7 +108,7 @@ namespace Sigilbound.Client
                     long tf = PerfLog.Now;
                     var floorTex = Keep(SceneryPaint.Floor(D(th.Grass, AG), D(th.Grass2, AG), D(th.Worn, AG * 0.9f), D(th.Rock, 0.5f), layout != null ? layout.Seed % 97u : (uint)(chapter % 7), D(th.Worn, 0.25f), waterZ, horizon,
                                                            ArenaFloor.Px[tier], half, fseed, path: path, world: tint, lane: layout?.Light.LaneTint ?? 1f, lift: layout?.Light.LaneLift ?? 1f, spots: spots, forge: th.Forge, dry: dry));
-                    _arenaFloorMat = Keep(new Material(Materials.Lit(Color.white, 0, 0.12f)) { name = "ArenaFloorPaint", mainTexture = floorTex });
+                    _arenaFloorMat = Keep(new Material(Materials.Lit(Color.white, 0, 0.08f)) { name = "ArenaFloorPaint", mainTexture = floorTex });
                     if (_arenaFloorMat.HasProperty("_BaseMap")) _arenaFloorMat.SetTexture("_BaseMap", floorTex);
                     _floorMesh = Keep(FloorMesh(th.Forge, fseed, tier, half));
                     if (kit) _clutterMesh = Keep(ClutterMesh(ArenaFloor.Clutter(th, tier, fseed, waterZ)));
