@@ -23,7 +23,7 @@ namespace Sigilbound.Client
             var M = G.EnsureModes(); var A = M.arena; var tier = Trials.TierFor(A.points);
             int total = GameData.TotalStages, cleared = G.S.cleared;
             int runs = Enum.GetValues(typeof(DungeonKey)).Cast<DungeonKey>().Sum(k => G.DungeonRunsLeft(k));
-            return new[]
+            var cards = new System.Collections.Generic.List<ModeCard>
             {
                 new ModeCard { Title = "Campaign", Icon = Icon.Map, Tint = Palette.Hex("#c08a3a"), Open = true,
                     Status = cleared >= total ? $"All {total} stages cleared" : $"Next: stage {Game.StageLabel(cleared)}\n{cleared}/{total} cleared",
@@ -41,6 +41,17 @@ namespace Sigilbound.Client
                     Status = $"Daily boss · {ElName(TitanElement(DateTime.Now))} today\n{G.S.daily.titanTries}/3 tries",
                     Go = () => Go(ScreenId.Titan) },
             };
+            // Events (live ops LO1): the hub of running events (the Hunt, login campaigns), a card while any is on.
+            var running = G.HubEvents();
+            if (running.Count > 0)
+            {
+                var hunt = G.CurrentHunt();
+                string lead = hunt != null ? "The Hunt for " + Hero(hunt.Hero).ShortName : running[0].Name;
+                string count = running.Count == 1 ? "1 event running" : running.Count + " events running";
+                cards.Add(new ModeCard { Title = "Events", Icon = Icon.Star, Tint = Palette.Rarity(Rarity.Legendary), Open = true,
+                    Status = lead + "\n" + count, Go = OpenEvents });
+            }
+            return cards.ToArray();
         }
 
         void DrawModes(Rect area)
@@ -72,7 +83,11 @@ namespace Sigilbound.Client
             // Title band.
             var band = new Rect(r.x + 6, r.y + 6, r.width - 12, 38);
             Ui.Round(band, new Color(0, 0, 0, 0.35f), null, 10);
-            Ui.Text(band, c.Title, Ui.FitSize(c.Title, band.width - 12, 17, 12, true), c.Open ? Palette.Gold : Palette.Hex("#cfc5b2"), FontStyle.Bold, TextAnchor.MiddleCenter, false, true); // shrinks to fit (the Titan's name was cut off)
+            // Shrinks to fit (the Titan's name was cut off); still too wide at 12, it wraps to two lines in the band ("Kharvok the
+            // Ashen Titan" was cut at 19.5:9 and S26+ landscape: SBFIT, build 1854; L368).
+            int tpx = Ui.FitSize(c.Title, band.width - 12, 17, 12, true);
+            bool twoLines = !Ui.FitsLine(c.Title, band.width - 12, 12, true);
+            Ui.Text(twoLines ? new Rect(band.x + 6, band.y, band.width - 12, band.height) : band, c.Title, twoLines ? 15 : tpx, c.Open ? Palette.Gold : Palette.Hex("#cfc5b2"), FontStyle.Bold, TextAnchor.MiddleCenter, twoLines, true);
             // Emblem: glow, rune ring and the mode's icon.
             float s = Mathf.Max(0, Mathf.Min(r.width * 0.62f, (r.height - 150) * 0.9f));
             var em = new Rect(r.center.x - s / 2, band.yMax + Mathf.Max(8, (r.height - 150 - s) / 2), s, s);
@@ -80,7 +95,7 @@ namespace Sigilbound.Client
             Icons.Draw(em, Icon.Portal, new Color(c.Tint.r, c.Tint.g, c.Tint.b, 0.35f * dim));
             var ic = new Rect(em.center.x - s * 0.3f, em.center.y - s * 0.3f, s * 0.6f, s * 0.6f);
             // The owner's painted emblem (map, skull, portal, sword, crown) when the skin is on.
-            string pn = c.Icon == Icon.Map ? "map" : c.Icon == Icon.Skull ? "skull" : c.Icon == Icon.Portal ? "portal" : c.Icon == Icon.Sword ? "sword" : c.Icon == Icon.Crown ? "crown" : null;
+            string pn = c.Icon == Icon.Map ? "map" : c.Icon == Icon.Skull ? "skull" : c.Icon == Icon.Portal ? "portal" : c.Icon == Icon.Sword ? "sword" : c.Icon == Icon.Crown ? "crown" : c.Icon == Icon.Star ? "star" : null; // star: the Events card (reviewer: flat glyph)
             var big = new Rect(em.center.x - s * 0.42f, em.center.y - s * 0.42f, s * 0.84f, s * 0.84f);
             if (pn == null || !Icons.Painted(big, pn, c.Open ? 1f : 0.45f)) Icons.Draw(ic, c.Icon, c.Open ? Color.Lerp(c.Tint, Color.white, 0.35f) : Palette.Dim);
             if (!c.Open) Icons.Draw(new Rect(em.xMax - s * 0.28f, em.yMax - s * 0.3f, s * 0.26f, s * 0.26f), Icon.Lock, Palette.Dim);

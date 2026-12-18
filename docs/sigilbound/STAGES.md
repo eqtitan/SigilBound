@@ -4,10 +4,11 @@ Kept by the release train (`.claude/skills/release-train/SKILL.md`). Newest firs
 release page ("v0.22.0, build N"); APK: https://github.com/eqtitan/SigilBound/releases/download/unity-latest/Sigilbound-Unity.apk
 Stage board for the phone (owner's private page, republish on every change): https://claude.ai/artifact/92QHT7iT7iBEdZ6887P6BM
 
-## Now (2026-12-05)
-- **On the release page:** build 1169 (main 3ad40cc, stage 13). The build before it, build 1054, is on `unity-previous`.
-- **Next APK:** stages 17 and 18 together, without Holt and Nettle (owner: "Ship today without Holt and Nettle").
-  Their new arms follow in a later build after the owner has seen them. Stage 16 follows when its proof is green.
+## Now (2026-12-17)
+- **On the release page:** build 1894 (main fbd1d7f2): stage 20 from the noon train (clip-tour timing, dungeon card
+  gap). Build 1891 (tester Skill Tome code) is on `unity-previous`.
+- **Shelved until after Dec 18 (owner):** battle names above the health bar, pills (b) (branch `stage/ui-pills` at
+  9363e75b, no PR); what to fix first is on the UI fix list. The calendar's cut name is on the same list.
 - **Daily train:** the Release Captain cuts a stage at noon Eastern from what is merge-ready. Art, balance and store
   changes ship only with the owner's GO (studio floor `decisions`, relayed by the lead).
 
@@ -15,12 +16,18 @@ Stage board for the phone (owner's private page, republish on every change): htt
 <!-- The work in progress now, in player words (no PR numbers needed). tools/works-board.mjs turns this section into the
      Friends "What's in the works" board (unity/Assets/Resources/WorksBoard.txt); prepare-models regenerates it and the CI
      checks job fails when it is out of date. Keep it current with every release. -->
-- **Art stage:** new sounds and music, Ulfgar's helm and cape, remade heroes, hair fixes, brighter battles.
-- **Stages 17 and 18:** Brega, Barley, Odo and Clemence fixed; Holt stays on the ground; Send feedback with a picture; story fixes; quests keep their progress; a Skill Tome from each Act I boss the first time you beat it.
-- **Holt and Nettle:** rebuilt arms for their attacks.
-- **Stage 16:** painted quest plates, real countdowns, boss skull badge, shield on the health bar, Orchard Auto Climb.
+- **Next update:** cleaner hero surfaces with no black or white flashes, gowns that will soon hold the legs, and the game made ready for the Play Store.
+- **After that:** a steadier boss intro, clearer badges on hero icons, Thrain's minions kept clear of his shoulder, and the Hollow's new look and ultimate effects.
+- **Ilsabet:** her flail and armour are being fixed under the new lighting; she joins after December 18.
 
 ## Next stage
+- **Non-art stage A** (branch `stage/nonart-a`, from main 6398d1e2): #223 gown solver, #140 store launch, zero-normals
+  (`claude/zero-normals` 128665d1, re-run on heroes changed since its base: only Stormbearer needed it), lesson L352
+  (one shared GitHub API limit). Lesson ids: #223 L240-L242 -> L353-L355, #140 L166 -> L356, zero-normals L296 -> L357.
+- **Queued after it:** the boss-layout "pulled" flake (build team, after Dec 18); the works-board text; the count badge
+  fix (db427e0e, `a11y/stack-badge-room`); Thrain's notes (desktop boss margin 18.9% against 18%, a minion over his
+  shoulder, the count badge, the upright minion bar); #91 Hollow look and ultimate VFX (art, owner GO); Ilsabet (owner
+  held, after Dec 18). #217 (campaign switches on the tablet) already shipped inside #231 in build 1800.
 - **Stages 17 and 18, one release** (branch `stage/18`): the stage 14 hero fixes without Holt and Nettle (#96
   Brega/Barley/Odo, #97 seven must-fixes, #100 Clemence, #101 kit gowns; #95 Nettle and #99 Holt are taken out until
   their attack arms are rebuilt), #167 Holt on the ground, #139 tear lines, #153 lessons-merge, #132 live-ops plan,
@@ -40,6 +47,80 @@ Stage board for the phone (owner's private page, republish on every change): htt
   #112 Vex if the size allows). The triangle trims (#93 #98 #102 #103) wait for the owner's new sheets.
 
 ## Shipped stages
+### Stage 20: build 1894 (main fbd1d7f2, run 50143329615, 2026-12-17)
+- #246 (stage/20, the noon train): #230 clip-tour timing and #208 the dungeon card gap.
+
+### Tester Skill Tome code: build 1891 (main 0220d55f, run 49718766340, 2026-12-16)
+- #245: a promo code that grants 100 Skill Tomes on every redeem, tester builds only (owner request,
+  decisions/promo-tomes100). Only its fingerprint is in the code, inside `#if !SB_STORE`; it is deliberately not in
+  the web build. Owner checked on the phone: "+100 each time". Also first on the release page here: #244 power-level
+  fodder (merged at main ff05109b, run 49702010465).
+
+### Campaign map speed: build 1880 (main 6374fb42, run 49622209221, 2026-12-15)
+- #243: owner bug "Campaign slow to open, map laggy". Since #231 (build 1800) the map laid its labels out on every UI
+  pass; now once per set of inputs, and the first layout is cheaper. Same labels. New CI check SBMAPCOST (open 400 ms,
+  pass 8 ms). Candidates 49589642518 (failed on the new open check, as it should) and 49605502515. Owner checked on the
+  phone: "Fast now". Lesson L370.
+
+### UI stage, cut text: build 1873 (main 0ec438bb, run 49546869728, 2026-12-15)
+- #242: cut-off UI text fixed by layout (owner GO decisions/ui-cut-text-now and ui-cut-sheet-3). The calendar went back
+  to main's layout (its cut stays on the UI fix list). Lessons L368, L369.
+
+### Art stage 5: build 1868 (main 8cdf762c, run 49404057936, 2026-12-14)
+- #241: Ysabeau's wings fold as she falls (owner GO decisions/ysabeau-wings-fold). Lessons L363-L367.
+
+### Non-art stage B: build 1865 (main d2fe92b8, run 49392109886, 2026-12-14)
+- #240: #197 private feedback picture (owner GO decisions/pr197-feedback-privacy), #198 audio quality (big_kill and the
+  summon fanfares kept at 0.5), #187 gate-eval tool, the Linux download guard. Lessons L361, L362.
+
+### Art stage 4: build 1860 (main da54080a, run 49369699852, 2026-12-14)
+- #239: portrait props for seven heroes; Hendrick's zero-normals re-fix. Lessons L358-L360.
+
+### Non-art stage A: build 1854 (main 5f80bf2b, run 49348907879, 2026-12-14)
+- #238: #223 gown solver, #140 store launch (base-module limit, size warning), the zero-normals clean-up, lesson L352.
+
+### Art stage 3: build 1846 (main 6398d1e2, run 49321802771, 2026-12-14)
+- #237 (stage/art-3b): the battle lighting upgrade #107 (at 5e475a91) merged with main's BattleLight; Stormbearer
+  rebuilt; Ashmira repacked; the build team's CI speed-up #235 (display matrix in 4 parts, motion tour in 2 parts, upload
+  stall timeouts and retries, SBLAYOUT `smallest=`).
+- Ilsabet dropped by the owner (flail held upside down; her plate looked lifted under the new lighting); parked until
+  after Dec 18.
+- Gates: candidates 49209217255 and 49301073002; QA GO WITH NOTES. Notes: battle lighting costs x1.13-1.21 on the phone
+  against the x1.10 budget (on the performance list); APK 185.4 MB. Lessons L316-L351.
+
+### Art stage 2: build 1835 (main 16c6e2b7, run 49299075382, 2026-12-14)
+- #236 (stage/art-2b): Odo and Juno (owner GO). Corran and Tansy kept main's files (owner: "Put back main's"); Tansy's
+  tear line is 2234 (1700 offline only before).
+- Gates: candidates 49199041035 and 49211868012. Notes on the fix list: Juno's coat balloons (Defeat_Slump frames 1-3)
+  and her calf in the back walk; Odo holds his club lower than on his card; the clip camera crops some shots.
+  Lessons L296-L315.
+
+### Campaign map: build 1800 (main d7ad449d, run 49190981292, 2026-12-13)
+- #231 the campaign map in its true painted shape (owner GO), carrying #217 (campaign switches never under the menu
+  button on the tablet).
+- Gates: QA GO WITH NOTES: the 16:9 Orchard card title is shortened to "✦ Orchard"; no Hard-mode map shot (the tablet's
+  Hard mode draws an empty reward row); switch placement comes from the previous frame (check a fast rotation on a
+  device); an empty dark column at 20:9 and 21:9 (owner-approved look). Lessons L294-L295.
+
+### Outside a stage: build 1761 (main f9830e5, 2026-12-13)
+- #214 brain check: fails on a quick-runner name defined twice in the test runner (lesson L293). Nothing visible.
+
+### Art stage 1 + Thrain fix: build 1754 (main ca69984, 2026-12-12)
+- Live ops: Events hub, The Hunt, Lantern Market (#156, carrying #143 and #149).
+- Brighter battles and Sigil Forge (#111), motion feel (#117), accessibility battle cues (#137).
+- Heroes remodelled from their portraits (#113, #123), Brega and Dunstan shields (#210), hair batches A to D with Ulfgar
+  and Morwenna repainted (#127, #105), gear physics and upright capes (#206), 12 Legendary trims (#103 stack).
+- UI: number font and Common names (#189, #200), style guide (#146), long text (#175), shard shapes (#109); first hour
+  (#147, #160); gentler early bosses (#151); audio chain (#163, #138, #145, #150); gzipped base bodies (#199), 220 MB
+  APK ceiling (#202).
+- Owner GO: decisions/art-1 "Yes, all of it". Merged as #228 (main 1603c89); that main run failed publish on a known
+  display-matrix failure (Thrain too small as the 10-6 boss on wide phones, lesson L292). #232 (Thrain 1.12x as a boss)
+  fixed it as a non-art change and main ca69984 published build 1754 (APK about 175 MB).
+- Gates: candidate QA GO WITH NOTES; post-merge QA on build 1754 GO (nothing new; desktop boss 18.9% against 18%). Carried over: a shield minion
+  overlaps Thrain's shoulder a little more at 1.12x; the count badge over an icon; the boss-shot "pulled" race.
+- The automatic revert of the failed run pushed a branch but could not open its PR (Actions may not create PRs); the
+  owner is changing that setting. The branch was deleted after build 1754 published.
+
 ### Stage 13: build 1169 (main 3ad40cc, 2026-12-05)
 - #75 Weekly and monthly quests, with a Quests screen in tabs.
 - #79 Login calendar with milestone heroes; Renown is a chip in the top bar.

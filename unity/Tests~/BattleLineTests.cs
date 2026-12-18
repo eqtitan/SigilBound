@@ -39,7 +39,7 @@ static class BattleLineTests
     }
 
     // ---------- a fight, projected ----------
-    sealed class Fig { public bool Ally, Boss; public V3 Feet; public double H, HalfW; }
+    sealed class Fig { public bool Ally, Boss; public V3 Feet; public double H, HalfW; public PlateBox Ground; }
     sealed class Laid
     {
         public List<Fig> Figs = new List<Fig>(); public List<PlateBox> Bodies = new List<PlateBox>(), Bars = new List<PlateBox>();
@@ -83,6 +83,11 @@ static class BattleLineTests
             var pts = new[] { f.Feet - right * f.HalfW, f.Feet + right * f.HalfW, f.Feet - right * f.HalfW + new V3(0, f.H, 0), f.Feet + right * f.HalfW + new V3(0, f.H, 0) }.Select(p => Units(v, s, p)).ToList();
             float x0 = (float)pts.Min(p => p.x), x1 = (float)pts.Max(p => p.x), y0 = (float)pts.Min(p => p.y), y1 = (float)pts.Max(p => p.y);
             L.Bodies.Add(new PlateBox(x0, y0, x1 - x0, y1 - y0));
+            // The footprint the client's edge check counts too (S3-1): the turn ring / hem FootDepth toward and away from the camera.
+            var fwd = (v.Target - v.Eye); fwd = new V3(fwd.X, 0, fwd.Z).Normalized;
+            var gp = new[] { f.Feet - fwd * BattleLine.FootDepth, f.Feet + fwd * BattleLine.FootDepth }.Select(p => Units(v, s, p)).ToList();
+            float gy0 = (float)gp.Min(p => p.y), gy1 = (float)gp.Max(p => p.y);
+            f.Ground = new PlateBox(x0, gy0, x1 - x0, gy1 - gy0);
             var head = Units(v, s, f.Feet + new V3(0, f.H + 0.04, 0));
             L.Heads.Add(head);
             L.Bars.Add(UnitBar.Above((float)head.x, (float)head.y, f.Boss, false, f.Boss && !f.Ally && s.Landscape, s.Scale, !s.Landscape));   // portrait: compact bars and no crown plate, as the client   // portrait: compact bars, as the client
@@ -95,7 +100,7 @@ static class BattleLineTests
         for (int i = 0; i < L.Figs.Count; i++)
         {
             var f = L.Figs[i];
-            if (LayoutRules.AtEdge(L.Bodies[i], 0, s.UnitsW, s.UnitsH)) r.AtEdge++;   // all four sides, the bottom included (B9)
+            if (LayoutRules.AtEdge(L.Bodies[i], 0, s.UnitsW, s.UnitsH) || (s.Landscape && LayoutRules.AtEdge(f.Ground, 0, s.UnitsW, s.UnitsH))) r.AtEdge++;   // all four sides, the bottom included (B9), the turn ring and hem too (S3-1)
             double frac = L.Bodies[i].H / s.UnitsH / (f.Boss ? BattleLayout.BossWidth : 1);
             r.MinHero = Math.Min(r.MinHero, frac);
             if (f.Ally) r.MinAlly = Math.Min(r.MinAlly, frac); else r.MinFoe = Math.Min(r.MinFoe, frac);
@@ -181,14 +186,16 @@ static class BattleLineTests
             for (int i = 0; i < 4; i++)
             {
                 var p = BattleLine.TitanAlly(i, widths, 1);
-                foreach (double k in new[] { -0.45, 0.45 })
-                {
-                    var q = BattleLine.Ndc(v, aspect, p + right * k + new V3(0, 1.0, 0));
-                    sides &= q != null && Math.Abs(q.Value.x) <= BattleLine.TitanEdge + 1e-6;
-                }
+                // A held-out axe or a cape (TitanReach, build 715: Ulfgar's ran off the left), at mid height and head height.
+                foreach (double k in new[] { -BattleLine.TitanReach, BattleLine.TitanReach })
+                    foreach (double y in new[] { 1.0, 2.3 })
+                    {
+                        var q = BattleLine.Ndc(v, aspect, p + right * k + new V3(0, y, 0));
+                        sides &= q != null && Math.Abs(q.Value.x) <= BattleLine.TitanEdge + 1e-6;
+                    }
             }
-            check(sides && pulled <= BattleLine.TitanPullStep * BattleLine.TitanPullSteps && Math.Abs(v.Fov - shipped.Fov) < 1e-9 && (v.Target - shipped.Target).Length < 1e-9,
-                  $"Titan at {name}: the shipped worm camera, backed off {pulled:0.00} m along its line of sight, no hero touching the sides");
+            check(sides && pulled >= BattleLine.TitanBaseBack && pulled <= BattleLine.TitanBaseBack + BattleLine.TitanPullStep * BattleLine.TitanPullSteps && Math.Abs(v.Fov - shipped.Fov) < 1e-9 && (v.Target - shipped.Target).Length < 1e-9,
+                  $"Titan at {name}: the shipped worm camera, backed off {pulled:0.00} m along its line of sight, no hero's weapon or cape within {1 - BattleLine.TitanEdge:0%} of the sides");
         }
     }
 
@@ -254,7 +261,7 @@ static class BattleLineTests
         var shapes = DisplayShapes.Matrix.Where(x => new[] { (2520, 1080), (2048, 1536), (2400, 1080), (2000, 923) }.Contains((x.PxW, x.PxH))).ToList();
         var cases = Cases.Concat(new[] { ("4v3 dense", Enumerable.Range(0, 4).Select(i => new LineUnit(i % 2 == 1, false, 1.5)).ToArray(),
                                                      Enumerable.Range(0, 3).Select(i => new LineUnit(i % 2 == 0, false, 1.5)).ToArray()) }).ToList();
-        int total = 0, shown = 0, onBars = 0, orphans = 0, movedOn = 0, reflowed = 0, gone = 0; string firstBad = null;
+        int total = 0, shown = 0, onBars = 0, orphans = 0, movedOn = 0, reflowed = 0, gone = 0, delayed = 0; string firstBad = null;
         foreach (var s in shapes)
         foreach (var c in cases)
         {
@@ -294,6 +301,7 @@ static class BattleLineTests
                 // The camera backs off a step a third of the way through every number's rise: bars shrink toward the centre
                 // and drop a little. Each number its bar now covers is reflowed (Vfx.KeepOffBars); none may stay on a bar.
                 var moved = Px(L.Bars, 0.93, -0.02 * s.PxH); const double k = 0.33;
+                var held = new List<(double ax, double ay, double w, double h, double rise)>();
                 for (int i = 0; i < live.Count; i++)
                 {
                     var n = live[i];
@@ -303,7 +311,7 @@ static class BattleLineTests
                     var box = n.box; double rise = n.rise;
                     double ax = s.PxW / 2.0 + (n.ax - s.PxW / 2.0) * 0.93, ay = n.ay - 0.02 * s.PxH;   // the anchor moves with the camera
                     var others = live.Where((_, j) => j != i).Select(x => new NumBox(x.box.X, x.box.Y + x.rise * k, x.box.W, x.box.H)).ToList();
-                    if (!NumberLayout.Reflow(ref box, ref rise, k, ax, ay, others, s.PxW, s.PxH, top, moved)) { gone++; live.RemoveAt(i--); continue; }
+                    if (!NumberLayout.Reflow(ref box, ref rise, k, ax, ay, others, s.PxW, s.PxH, top, moved)) { held.Add((ax, ay, n.box.W, n.box.H, n.rise)); live.RemoveAt(i--); continue; }
                     reflowed++;
                     live[i] = (box, ax, ay, n.h, rise);
                     foreach (double kk in new[] { k, (1 + k) / 2, 1.0 })
@@ -312,9 +320,27 @@ static class BattleLineTests
                         if (NumberLayout.OnPlates(new[] { at }, moved) > 0) { onBars++; firstBad ??= $"{s.Name} {c.Item1} seed {seed}: reflowed number still on a moved bar"; break; }
                     }
                 }
+                // A number the reflow found no spot for is held back, not dropped (Vfx.KeepOffBars, S4-3): the crowd placed with
+                // it has under HoldMax left, so it is placed afresh against the moved bars once that crowd is gone, among the
+                // other held numbers. Placed, it is on no bar and still its unit's.
+                var later = new List<NumBox>();
+                foreach (var hn in held)
+                {
+                    var hb = NumberLayout.PlaceBattle(hn.ax, hn.ay, hn.w, hn.h, later, s.PxW, s.PxH, top, hn.rise, 0, moved, out var hr, out var hs, out bool hShow);
+                    if (!hShow) { gone++; continue; }
+                    delayed++;
+                    later.Add(hb);
+                    foreach (double kk in new[] { 0.0, 0.5, 1.0 })
+                    {
+                        var at = new NumBox(hb.X, hb.Y + hr * kk, hb.W, hb.H);
+                        if (NumberLayout.OnPlates(new[] { at }, moved) > 0) { onBars++; firstBad ??= $"{s.Name} {c.Item1} seed {seed}: held number placed on a bar"; break; }
+                        if (NumberLayout.Orphan(at, hn.ax, hn.ay, hn.h * hs)) { orphans++; firstBad ??= $"{s.Name} {c.Item1} seed {seed}: held number far from its unit"; break; }
+                    }
+                }
             }
         }
-        check(onBars == 0, $"numbers never on a bar at 21:9, 20:9, the S26+ and 4:3, dense line-ups, 40 spreads, after the camera backs off too ({total} numbers, {shown} drawn, {movedOn} covered by a moved bar: {reflowed} reflowed, {gone} gone){(firstBad != null ? "; first: " + firstBad : "")}");
+        check(gone == 0, $"numbers: one a moved bar leaves no spot is held back and placed when the crowd clears, never dropped ({delayed} delayed, {gone} gone)");
+        check(onBars == 0, $"numbers never on a bar at 21:9, 20:9, the S26+ and 4:3, dense line-ups, 40 spreads, after the camera backs off too ({total} numbers, {shown} drawn, {movedOn} covered by a moved bar: {reflowed} reflowed, {delayed} delayed, {gone} gone){(firstBad != null ? "; first: " + firstBad : "")}");
         check(orphans == 0, $"numbers drawn at 21:9, 20:9, the S26+ and 4:3 stay with their unit ({shown} drawn)");
         check(shown >= total * 0.9, $"numbers: the off-the-bars rule drops at most 1 in 10 even three-deep on every unit ({shown} of {total} drawn)");
         // A number boxed in by bars on every side is not drawn on one: it goes above the bar row or is skipped.
@@ -322,6 +348,35 @@ static class BattleLineTests
         var caged = NumberLayout.PlaceBattle(500, 480, 120, 40, new List<NumBox>(), 1000, 1000, 80, 40, 0, cage, out var cr, out _, out bool cShow);
         check(!cShow || (NumberLayout.OnPlates(new[] { caged, new NumBox(caged.X, caged.Y + cr, caged.W, caged.H) }, cage) == 0),
               "numbers: one with bars on every side is skipped or put above the bar row, never on a bar");
+        // Status words in their own slot (build 715): WordRows above a number's start, clear of a number rising from the same
+        // anchor for its whole rise, and still the unit's own (not an Orphan) at the top of its own rise.
+        {
+            double h = 44, rise = NumberLayout.Rise * h, ax = 1000, ay = 500;
+            var num = NumberLayout.PlaceBattle(ax, ay, 120, h, new List<NumBox>(), 2000, 1000, 80, rise, 0, new List<NumBox>(), out var nr);
+            var band = new List<NumBox> { NumberLayout.Swept(num, nr) };
+            var word = NumberLayout.PlaceBattle(ax, ay + NumberLayout.WordLift(h), 300, h, band, 2000, 1000, 80, rise, 0, new List<NumBox>(), out var wr, out _, out bool ws);
+            check(ws && !NumberLayout.OnBars(word, wr, band) && !NumberLayout.Orphan(new NumBox(word.X, word.Y + wr, word.W, word.H), ax, ay, h),
+                  "numbers: a status word starts in its own slot above the numbers, never across one, and stays with its unit");
+            // Several words on one unit stack up in the slot: each is its unit's measured from the slot it was placed from
+            // (what Vfx.Orphans counts), though the higher ones are past NearUp from the bare anchor (#121 build, 2000x923).
+            var words = new List<NumBox> { NumberLayout.Swept(num, nr) };
+            int wordOrphans = 0, pastBare = 0, placed = 0;
+            for (int i = 0; i < 5; i++)
+            {
+                var wb = NumberLayout.PlaceBattle(ax, ay + NumberLayout.WordLift(h), 300, h, words, 2000, 1000, 80, rise, 0, new List<NumBox>(), out var wbr, out _, out bool wShow);
+                if (!wShow) continue;
+                placed++;
+                foreach (double t in new[] { 0.0, 0.5, 1.0 })
+                {
+                    var now = new NumBox(wb.X, wb.Y + wbr * t, wb.W, wb.H);
+                    if (NumberLayout.Orphan(now, ax, ay + NumberLayout.WordLift(h), h)) wordOrphans++;
+                    if (NumberLayout.Orphan(now, ax, ay, h)) pastBare++;
+                }
+                words.Add(NumberLayout.Swept(wb, wbr));
+            }
+            check(placed >= 3 && wordOrphans == 0, $"numbers: status words stacked in their slot stay with their unit, measured from the slot ({placed} placed)");
+            check(pastBare > 0, $"numbers: the test stacks words past NearUp of the bare anchor, so measuring from it would flag them ({pastBare})");
+        }
     }
 
     // ---------- the client uses the rules, and the build fails on them ----------
@@ -335,8 +390,14 @@ static class BattleLineTests
         if (bc.Length == 0) { check(true, "battle layout sources: not in this checkout (skipped)"); return; }
         check(bars.Contains("BattleLine.Slots(") && bars.Contains("BattleLine.View(") && bars.Contains("BattleLine.TitanView(") && bars.Contains("UnitBar.Resolve(") && bars.Contains("LayoutRules."),
               "client: the battle places units, the camera and the bars from Core BattleLine / UnitBar and measures LayoutRules");
+        check(bars.Contains("if (!IsTitan) Grow(ScreenBox(cam, feet + depth * near") && bars.Contains("BattleLine.FootDepth") && !bars.Contains("if (IsTitan && u.Ally && v.Model != null"),
+              "client: the edge check (atEdge) uses every unit's real renderer bounds across and in depth, and the turn ring's footprint in landscape (stage 15 QA S3-1)");
+        check(vfx.Contains("n.Held = true; n.Waited = 0;") && vfx.Contains("if (n.Waited > HoldMax) break;") && vfx.Contains("n.T != null && !n.Held && Core.NumberLayout.Orphan(")
+              && vfx.Contains("if (n.T != null && !n.Held) live.Add(") && vfx.Contains("Place(n, n.H, n.Th);   // its own size"),
+              "client: a number with no spot is held back (hidden, not counted) and placed when one frees, for at most HoldMax, not dropped (stage 15 QA S4-3)");
+        check(vfx.Contains("n.AX, n.AY + n.Lift, n.Box.H, n.UnitPx)) k++;"), "client: Vfx.Orphans measures a status word from its own slot (AY + Lift), as it was placed");
         check(vfx.Contains("NumberLayout.Orphan(") && vfx.Contains("NumberLayout.PlaceBattle(") && vfx.Contains("NumberLayout.IsWord(") && bc.Contains("NumberLayout.HealSize")
-              && vfx.Contains("if (!show) return;") && vfx.Contains("NumberLayout.Reflow(") && bars.Contains("vfx.KeepOffBars();"),
+              && vfx.Contains("if (!show && word) return;") && vfx.Contains("num.Held = !show;") && vfx.Contains("NumberLayout.Reflow(") && bars.Contains("vfx.KeepOffBars();"),
               "client: numbers are placed near their unit, orphans are counted, identical words merge, heals are 65%");
         check(!bc.Contains("DrawTurnBar(") && !bc.Contains("fx.CastCircle(") && cv.Contains("TurnRing") && !cv.Contains("view.Aura = Part("),
               "client: no turn strip, no rune disc under casters, no element discs; the soft turn ring is the only turn cue");
@@ -345,6 +406,28 @@ static class BattleLineTests
         check(bars.Contains("Ui.Safe.yMax, !IsTitan)") && bars.Contains("_pull += (float)BattleLine.PullStep;") && !bars.Contains("IsTitan ? 0 : BattleLine.PullStep")
               && bars.Contains("!Ui.Landscape));") && bars.Contains("r.Detail = sb.ToString();"),
               "candidate 2: the Titan's worm view counts its sides and top (not the waist crop) and backs off for them; portrait bars are compact; a bar on a body names the pair");
+        check(bars.Contains("step < BattleLine.PullStepsPerMeasure; step++)") && bars.Contains("if (edges) pullFor = EdgeCount(cam, side);") && bars.Contains("App.Arena.Reframe();") && bars.Contains("if (edges) r.AtEdge = pullFor;")
+              && BattleLine.PullStepsPerMeasure * BattleLine.PullStep >= BattleLine.MaxPull - 1e-9,
+            "stage 16 candidate: the camera steps back on the measuring frame until every unit at its spot is clear (re-measured each step, up to MaxPull), and atEdge counts what is left after it");
+        // Stage 16 QA (d): portrait numbers far above small units counted as near. Orphan also holds the climb to UnitUp of the
+        // unit's screen height, and the client caps a number's text at UnitShare of it.
+        {
+            double unit = 220, ax = 500, ay = 1000;
+            double bigH = 0.36 * unit * 1.3, step = bigH * (1 + NumberLayout.Pad);   // as drawn before: text 0.36 of the unit, box 1.3x
+            var row3 = new NumBox(ax, ay + NumberLayout.AboveTag * bigH + 3 * step, 120, bigH);
+            double capH = NumberLayout.UnitShare * unit * 1.3, capStep = capH * (1 + NumberLayout.Pad);
+            var capRow3 = new NumBox(ax, ay + NumberLayout.AboveTag * capH + 3 * capStep + NumberLayout.Rise * capH, 90, capH);   // its highest legal spot
+            check(!NumberLayout.Orphan(row3, ax, ay, bigH) && NumberLayout.Orphan(row3, ax, ay, bigH, unit) && !NumberLayout.Orphan(capRow3, ax, ay, capH, unit),
+                "stage 16 (d): a number three rows up counts as an orphan when it is big for its unit (portrait), and not once its text is capped at UnitShare of the unit");
+            check(vfx.Contains("h = Mathf.Min(h, upx * (float)Core.NumberLayout.UnitShare * size);") && vfx.Contains("n.AX, n.AY + n.Lift, n.Box.H, n.UnitPx)) k++;") && bars.Contains("vfx.UnitPx = UnitPxAt;"),
+                "stage 16 (d): the client caps number size by its unit's screen height and the orphan count uses the unit's height");
+        }
+        // Stage 16 QA (c): the camera eases to a new pull instead of hopping (the gate still measures at the target).
+        check(bars.Contains("public const float PullEaseSeconds = 0.3f;") && bars.Contains("_pullAtTarget ? _pull : _pullShown") && bars.Contains("_pullShown = Mathf.MoveTowards(_pullShown, _pull,"),
+            "stage 16 (c): the battle camera eases to a larger pull over about 0.3 s; the edge check measures with the camera at the target");
+        check(shots.Contains("foreach (var a in storyCore.Allies) if (a.Alive && a.Hp < a.MaxHp) a.Hp = a.MaxHp;") && shots.Contains("G.S.settings.speed = 1;") && shots.Contains("SBSTORY {label} inProgress=")
+              && vfx.Contains("Core.NumberLayout.PlacingUnitPx = upx;") && Src("unity/Assets/Sigilbound/Core/NumberLayout.cs").Contains("!Orphan(above.Value, ax, ay, h * s, PlacingUnitPx)"),
+            "stage 16 candidate 2: story shots stay mid-battle at 1x (never the results screen over the scene); the number placer's own orphan checks use the unit's height");
         var titanBody = new PlateBox(100, 300, 80, 700);
         check(LayoutRules.AtEdge(titanBody, 0, 1040, 923) && !LayoutRules.AtEdge(titanBody, 0, 1040, 923, false) && LayoutRules.AtEdge(new PlateBox(-5, 300, 80, 200), 0, 1040, 923, false),
               "edge rule: the bottom counts except in the Titan's worm view; the sides always count");

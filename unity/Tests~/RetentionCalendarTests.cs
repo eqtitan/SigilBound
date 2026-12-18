@@ -61,8 +61,8 @@ static partial class RetentionTests
         check(g.MigrateRetention().Count == 0 && g.RenownXp == 0 && g.CalendarNextMilestone.Hero == "selene" && g.DaysUntil(g.CalendarNextMilestone) == 6,
             "calendar: a new player starts at day 1 with Selene \"in 6 days\" and no Renown");
         var c1 = g.ClaimCalendar();
-        check(c1 != null && c1.Day == 1 && c1.Reward.Gold == 3000 && g.S.gold == gold0 + 3000 && g.ClaimCalendar() == null && g.ClaimLogin() == null && g.RenownXp == Renown.Login && g.DaysUntil(g.CalendarNextMilestone) == 6,
-            "calendar: day 1 pays 3,000 gold and 10 Renown once a day; Selene is still 6 days away");
+        check(c1 != null && c1.Day == 1 && c1.Reward.Gold == 3000 && g.S.gold == gold0 + 3000 + c1.Hunts.Sum(x => x.reward.Gold) + c1.Events.Sum(x => x.reward.Gold) && c1.Hunts.Count == 1 && g.ClaimCalendar() == null && g.ClaimLogin() == null && g.RenownXp == Renown.Login && g.DaysUntil(g.CalendarNextMilestone) == 6,
+            "calendar: day 1 pays 3,000 gold and 10 Renown once a day (plus Hunt 1's Muster day and The Lamplighting, stages R4 and LO1); Selene is still 6 days away");
         clock = clock.AddDays(4); up += 4 * DayMs; // missed three days: nothing resets
         var c2 = g.ClaimCalendar();
         check(c2.Day == 2 && c2.Reward.Common == 3, "calendar: after missing days the next claim is day 2 (days logged in, never a streak)");
@@ -230,7 +230,7 @@ static partial class RetentionTests
                 string app = Src("App.cs"), home = Src("Screens.cs"), cal = Src("CalendarScreens.cs");
                 check(app.Contains("PopupQueue.CalendarDue(G.LoginAvailable, CalendarAutoDay, G.Today)") && cal.Contains("PlayerPrefs.SetString(KCalendarAuto, value)") && home.Contains("OpenCalendar();"),
                     "calendar: the pop-up uses CalendarDue with the day kept on the device; the login card opens it any time");
-                int bar = app.IndexOf("void DrawTopBar(Rect r)"), chip = app.IndexOf("RenownChip(x, r.y + 8, w, fit)"), gold = app.IndexOf("(Icons.Cur.Gold, (long)G.S.gold");
+                int bar = app.IndexOf("void DrawTopBar(Rect r)"), chip = app.IndexOf("RenownChip(x, r.y + 8, w, fit)"), gold = app.IndexOf("(Icons.Cur.Gold, GoldShown()");
                 check(bar > 0 && chip > bar && gold > bar && app.Contains("if (lvChip) full[0] = shortT[0] = $\"Lv {G.RenownLevel}\"") && !home.Contains("RenownBadge(") && !home.Contains("RenownRow(") && cal.Contains("OpenRenown();"),
                     "renown: a profile chip in the top bar beside the currencies (tap for details), not on Home's title row or a landscape row");
                 // Stage 17+18 QA (tablet-4x3-land/08-matrix-calendar): the hero name was cut to "Lucan Bri..." and the wrapped rule ran
