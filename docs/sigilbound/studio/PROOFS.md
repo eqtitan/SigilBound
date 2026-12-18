@@ -77,9 +77,8 @@ smoke tour, and puts its files in the same `sigilbound-unity-smoke` artifact:
   One 5 s MP4 and one GIF: the two clips side by side labelled main and branch, the hero's card
   (`unity/Assets/Resources/Portraits/portrait_<hero>.jpg`, or `--card`) in the corner, a strip with both commits and the
   time code. `--help` lists the options. Compare only videos from this step on both runs (L351).
-- **Time:** about 1 to 1.5 minutes per hero plus a player start (about 1 minute) and ffmpeg (seconds per clip): about 8 to
-  11 minutes for 6 heroes, beside the display matrix (the proof's longest job), so a proof should end about the same
-  time. The step prints its capture and encode seconds; check them on the first runs (L398). No sound yet (L398).
+- **Time:** measured on proof run 50370600082 (leofric): capture 66 s and encode 11 s for one hero, so about 50 s a hero
+  after a 21 s player start. The cap is 8 heroes (`VideoHeroMax`), about 7 minutes, under the 10-minute budget.
 
 ## The agent's steps
 1. **Offline first, on the commit you will push.** For hero work:

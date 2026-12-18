@@ -851,14 +851,14 @@ jobs:
       - name: Review videos (clip_heroes or capture_scene; a 5 s MP4 and GIF per clip in the smoke artifact's video/)
         id: video
         # Owner decision 2026-12-18: review sheets are short videos from the real build, not still grids. -sbShotsVideo
-        # (ShotsMode.Video.cs): per clip hero (first 6) a 5 s battle clip (the hero alone as the team, stage 3-2 at New York
+        # (ShotsMode.Video.cs): per clip hero (first 8, VideoHeroMax; the rest are logged as skipped) a 5 s battle clip (the hero alone as the team, stage 3-2 at New York
         # noon, seeded, from 4 s in) and a 5 s turntable at 1280x720; then each capture_scene item (-sbCapture, the Captures
         # registry) in a second player run at the items' size= (default 1280x720). Every clip is recorded at a fixed 30 fps of
         # game time (Time.captureFramerate; software GL is slow and uneven, L042). tools/release/sheet-video.mjs encodes each
         # clip to unity-smoke/video/<name>.mp4 (H.264, yuv420p, faststart) and <name>.gif (480 px or the item's gif=, 15 fps,
         # two-pass palette, made smaller when over 5 MB) and the raw frames are deleted. Not a gate: a run that does not
-        # finish is a warning. About 1 to 1.5 minutes per hero on GitHub's runners plus a player start and ffmpeg (an estimate
-        # until a run measures it: the step prints its capture and encode seconds; L398).
+        # finish is a warning. Measured (proof run 50370600082, leofric): about 50 s a hero with its encode, after a 21 s player
+        # start; at the 8-hero cap about 7 minutes, under the 10-minute budget. The step prints its capture and encode seconds (L398).
         if: ${{ !cancelled() && steps.zip.outcome == 'success' && github.event_name == 'workflow_dispatch' && (inputs.clip_heroes != '' || inputs.capture_scene != '') }}
         timeout-minutes: 30
         env:
