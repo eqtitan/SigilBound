@@ -3811,8 +3811,8 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Cause: the panel text is only about 120 px wide there. The name had no short-name fallback, and the rule always wrapped into a fixed two-line box. The layout test checked the cells' text but not the panel's.
 - Fix: FirstFit for the name (full, then short), the rule (three wordings before wrapping, and a wrap only where both lines fit) and the next-hero line. RetentionCalendarTests now measures the panel lines against L.Panel.W at all 13 shapes and names the panel text width when it fails.
 - Prevention: a layout test covers every text line in a region, not only the grid. Give fixed wording FirstFit options and test the shortest one against the narrowest shape.
-- Update (L375): the test's text width was a guess (L.Panel.W - 40 = 120); the real column there was 74, so the rarity line and "Then ..." were still cut and lines could still drop. Fixed by L375.
-- Related: L225, L004, L375
+- Update (L386): the test's text width was a guess (L.Panel.W - 40 = 120); the real column there was 74, so the rarity line and "Then ..." were still cut and lines could still drop. Fixed by L386.
+- Related: L225, L004, L386
 - Evidence: unity/Assets/Sigilbound/Client/CalendarScreens.cs CalendarPanel; unity/Tests~/RetentionCalendarTests.cs
 
 ## L374 - The battle light "cost" x1.15-1.25 on Low with no extra renderer, light, pass or shader path to cut
@@ -3825,7 +3825,117 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L096, L207, L316, L317, L370
 - Evidence: runs 50133145167 (night tour) and 50143329615 (main, build 1894); Client/Arena.cs BrightenBattle/RestoreFloor; Client/Shaders/SigilCharacterPainted.shader ShadeHero; Client/ShotsMode.cs NightTour; Tests~/BattleLightTests.cs
 
-## L375 - The calendar panel check passed on a guessed text width: 120 in the test, 74 on the tablet
+## L375 - Arena flames never showed: the legacy additive particle shader draws nothing on particle renderers under URP
+- Status: solved
+- Systems: arena
+- Symptom: in every build the arena braziers and lair fires showed embers but no flame (stage 18 smoke 90-lair-reveal-1-battle.png). VFX found the same on the Home campfire.
+- Cause: ArenaReact.MakeBurst gave additive bursts a "Legacy Shaders/Particles/Additive" material. Under URP that shader draws nothing on a ParticleSystemRenderer, though mesh quads and line renderers with it do draw. Shader.Find still returned it (UrpSetup keeps it in the build), so no fallback ran and no test noticed.
+- Fix: MakeBurst uses Sprites/Default for every burst (glowing ones lean further toward white); AccessibilityTests source-checks it.
+- Prevention: particle systems use Sprites/Default (or a URP particle shader), never the legacy additive one. A shader that is found is not proof it draws: look at the effect in a build frame. Other legacy-additive particle users to check: Scenery glowy motes, SkillFx.
+- Related: L004
+- Evidence: unity/Assets/Sigilbound/Client/ArenaReact.cs MakeBurst; HomeCamp.cs (VFX aaa/biome-floors-3 f42b99b9)
+
+## L376 - The shared attack rolls the forearm up to 168 degrees and our skeleton had no twist bones, so elbows pinched to a strap
+- Status: solved
+- Systems: hero-models, rig-runtime, character-td
+- Symptom: Holt and Brega (i3d heroes with thick forearms) pinched at the elbow in Sword_Attack 1-3: the forearm narrowed to a third, a twisted strap at the wrist (candy wrapper).
+- Cause: the clip rolls lowerarm 150-168 degrees about its own axis against the upper arm; with no twist bones, linear blend skinning puts the whole roll at the elbow blend. Steepening the elbow weight blend left a stepped joint and failed review.
+- Fix: Tools~/models/forearm_twist.mjs adds lowerarm_twist_01/02_<s> (1/3, 2/3 along the forearm) and lowerarm_roll_<s> (children of lowerarm, identity rest), shares each forearm vertex's lowerarm weight with the helpers by its place along the forearm, and moves rigid forearm items (a shield, a cauldron) 100% to lowerarm_roll. Client/ForearmTwist.cs (order 50) takes the roll off lowerarm each frame (swing-twist split), gives it to the hand and roll bone exactly and 1/3, 2/3 to the helpers; the helpers' angle stays continuous through crossfades past 180 degrees (kept on last frame's side up to 200, then eased back 24 degrees a frame). tear_check.mjs emulates one frame of it. Run forearm_twist.mjs as a hero build's last step (after face-rig).
+- Prevention: after any rig, measure the forearm section through the attack clips (scratchpad thick.mjs in the PR notes); a hero whose elbow narrows gets twist bones. A hero with twist bones needs its rigid forearm items found on lowerarm_roll by any code that looks for them on lowerarm (PropDrop's shield finder). Check wrists in motion (crossfades into hit clips) in a real build. `elbow_sweep.mjs` lists the roster (92 of 159 on 2026-12-11, rollout/model-finish/elbow-pinch); ten looked at by eye all folded, but on four of them nobody would see it at normal size, and on two with strapped bracers (Hask, Stormbearer) the twist smeared the straps: keep such a bracer rigid, and look at every hero after the tool.
+- Related: L008, L039
+- Evidence: fix/holt-nettle-attack-arms (Holt real build 47570257708, Brega review 2026-12-05); branch fix/forearm-twist
+
+## L377 - Heroes stood up to 5 cm higher or lower from one load to the next: the stand-in's bob stayed under the real model
+- Status: open
+- Systems: hero-models, tests, ci
+- Symptom: the same hero in the same pose sat up to 5 cm higher or lower in two builds (SBCAPE bounds of runs 47602441814 and 48789706973: Clemence -5 cm, Kaija +3 cm, Ottavia 0), by about the same amount in every clip. A lying Talvo lost his upper arm in the floor and a gear review failed on it.
+- Cause: while a model loads, CharacterView.Update bobs the hidden block stand-in by moving Model by sin(time + random phase) * 2.5 cm. It stops when the real model arrives, and nothing put Model back, so the hero kept that frame's height for good.
+- Fix: LoadModel sets Model.localPosition to zero before the real model takes over.
+- Prevention: the tour loads two heroes six times each and logs SBHEIGHT; tools/unity-smoke-check.sh fails when a hero's loads differ by more than 2 mm. An offset that is the same in every clip is set at load: compare SBCAPE bounds across clips before blaming cloth. A before/after from builds without this fix can differ by 5 cm on its own.
+- Related: L218, L043
+- Evidence: unity/Assets/Sigilbound/Client/CharacterView.cs LoadModel and Update; ShotsMode.cs LoadHeights. Status stays open until a real build logs equal heights.
+
+## L378 - Carrying main up a stack of PRs left old lesson ids pointing at main's different lessons
+- Status: open
+- Systems: tooling, process
+- Symptom: merging main 21ab21e4 into gear batch A (#181) renumbered its lessons L179-L182 to L226-L229. Carrying A up into the cape check (#195) and the gear-C stage (#206), `lessons-merge.mjs --update-branch` renumbered only each branch's own new lessons (L183, L184). That branch's own references to A's old ids (21 references in #195 alone, in GEAR_PHYSICS.md, SpringRigs.cs, SpringSolver.cs, SpringTests.cs, LESSONS.md Related, MAP.md) still said L179-L182, which on main are four unrelated lessons (the merge tool, a neck rest, hidden sides, night metal).
+- Cause: the tool remaps ids only for lessons the merged-in side added, and only on the lines that side added. A stacked branch also carries lines that refer to its parent's lessons, and those ids moved in the parent's earlier merge, which the tool never sees.
+- Fix: by hand, for each stacked branch: take the parent's id map, then rewrite the old ids only on the lines the stacked branch added since its old merge base (a scratch script: diff base..branch, match the added lines with ids masked, replace). Conflict sides taken from the stacked branch need the same rewrite.
+- Prevention: when carrying main up a stack, keep each level's id map and apply the parent's map to the child before or after its own `--update-branch` merge; then grep the child's added lines for the parent's old ids. Better: teach lessons-merge a `--carry MAP` option.
+- Related: L210, L013
+- Evidence: merges eca031d8 (#181), 65f1bdd6 (#195), 8470de0f (#206), 2026-12-05
+
+## L379 - A merge broke a Python tool and every gate stayed green, because nothing parses the Python
+- Status: solved
+- Systems: tooling, tests, ci
+- Symptom: hero-solids merged main into its branch (94ffa0d9). `blenderforge/i3d_landmarks_portrait.py` lost a closing line where main's Odo entry met the branch's, and no longer parsed. Tests~ ("All checks passed."), CompileCheck (0 errors) and CI checks were all green, and the head went to the lead for a build before the session noticed by hand (fixed in 4f41b712).
+- Cause: the gates cover C#, the Node tools that run in CI, and the brain. The Python tools (blenderforge, artgen, the release scripts run by Blender's or the system Python) are only run by hand, so a syntax error from a merge is invisible until someone runs that tool.
+- Fix: a checks-job step, "Every Python tool parses", that `ast.parse`s every .py under unity/Tools~ and tools/ (113 files, about a second) and fails with file:line on any syntax error.
+- Prevention: after resolving a merge conflict in a .py, parse it (`python -c "import ast;ast.parse(open(F).read())"`) before committing; CI now catches the rest. A gate only proves what it loads: when a new language or tool family enters the repo, add the cheapest check that at least loads every file.
+- Related: L001, L378
+- Evidence: hero-solids 94ffa0d9 -> 4f41b712 (2026-12-05); claude/gear-stormbearer-cape 6889aef6
+
+## L380 - A cape on three long segments moves as one rigid plane, and no spring setting fixes it
+- Status: open
+- Systems: character-td, rig-runtime, hero-models
+- Symptom: Stormbearer's rebuilt cape (6 strands x 3 segments of about 30 cm) failed its real build (47599543261): a stiff diagonal wing in Punch_Cross four frames running, flat panels in Run, Sword_Attack and Ult_Overhead, an undraped board in Defeat_Slump. Ulfgar's cape (6 x 3, 29 cm segments, proof 47595173700) showed the same "rigid unfolded slab" with a hard bend at a joint, and the lunge shelf on the gear-C capes is the same fault.
+- Cause: cloth only bends at the joints, so a 30 cm segment is a straight board. The swing limit (12-20 degrees) keeps every joint near its animated rest, which follows the torso, so a twist or lean turns the whole sheet with him. Widening the limit (30-45 degrees) lets it hang, but drapes cloth into the legs (Stormbearer: Ult_Overhead 48 -> 628-1180 vertex-frames, Hit_Chest up to 8 cm); gear batch B hit the same wall.
+- Fix: none in settings. Ask the model side for denser chains (6 strands x 5-6 joints, segments 15-18 cm) and a shoulder band weighted to spine_03 and the clavicles, then re-tune (swing limit about 25 with upright gravity) against the cape-in-legs gate.
+- Prevention: before tuning a cape's springs, count its segments: more than about 20 cm per segment is a model fix, not a settings sweep. accessory_attach and physics_rig cape defaults should build 5-6 joints per strand.
+- Related: L230, L231, L039
+- Evidence: real builds 47599543261 (Stormbearer), 47595173700 (Ulfgar); side-session notes gear-physics/stormbearer-real-47599543261
+
+## L381 - Mushroom caps bloomed to flat cream discs: a bright mote colour at 0.9 glow loses all shading
+- Status: open
+- Systems: scenes
+- Symptom: VFX found five flat, unshaded cream ovals between the gravestones on the Sunken Cathedral (run 47582641000, 96-life-cathedral.png) and thought they were its own props. Main shows the same thing: a big flat cream cap in scene-09-3.
+- Cause: the kit mushrooms' caps are the glow submesh, and Scenery gave them the theme _glow: Glow(mote * 0.4, mote, 0.9). With the fens' bright green motes the bloom burns that to a flat pale disc, the same thing that once happened to the crystals at 1.2.
+- Fix: (pushed; waiting for a real-build proof) a separate _cap material, Glow(mote * 0.55, mote, 0.3), on both placement paths (Place and GlowFor for generated pieces) and in the primitive fallback. PerfPolicyTests source-checks it.
+- Prevention: an emissive surface that should keep its shape stays under the bloom threshold: a lit body plus a glow of about 0.3, as the crystals and glass do. Before blaming a lane's props for a scenery fault, look for the same piece in main's scene tour.
+- Related: L004
+- Evidence: unity/Assets/Sigilbound/Client/Scenery.cs (_cap, Place, GlowFor); unity/Tools~/scenery/make_props.py mushrooms (cap = GLOW)
+
+## L382 - A stale stage:auto-ok label hid that the lead had taken a PR out of main as art
+- Status: solved
+- Systems: process, ci
+- Symptom: the 2026-12-18 merge brief listed #152 (Hollow enemies solid dark) as a small non-art auto-ok fix. Merging main into it conflicted in seven files, and main's side held the OLD Hollow constants.
+- Cause: stage 17 merged #152 (fbc4d742), then took it back out (e1c78e54, "Hollow solid enemies is art: it ships in the art stage after the owner's GO on its sheet"). The PR kept its stage:auto-ok label. Merging main into the branch would have carried main's take-out into the PR, and merging the result would have shipped an art change with no owner GO.
+- Fix: #152 held for the owner (art: needs its sheet and GO); the merge was aborted.
+- Prevention: before bringing an old PR up to date, run `git log origin/main --format=%s | grep -E "#<n>\b"`. A "take #<n> out" means the PR is not auto-ok whatever its label says. When a stage takes a PR out, change the PR's label in the same step.
+- Related: L014, L179, L209
+- Evidence: origin/main e1c78e54, fbc4d742; PR #152
+
+## L383 - A PR's source-text test banned a helper name that main later used for something else
+- Status: solved
+- Systems: tests, ui
+- Symptom: #193 (no seam in painted frames) passed its own CI, then failed its own check "frames: drawn as painted" once main was merged in.
+- Cause: the test banned any `Ui.Solid(` in Skin.DrawFrame, to keep a colour wash out. Main later added `Ui.Solid(r)` at the top of DrawFrame, a tap guard (the 3D view skips taps there), not a wash. A text merge with no conflict, and a test that read the wrong thing.
+- Fix: the check bans what it means: `GUI.DrawTexture(` and `Ui.Solid(new` (a wash), plus `GUI.color` (merge d6fc05d3).
+- Prevention: a source-text test bans the exact pattern of the mistake, never a whole helper name that has other uses. Run Tests~ on the merge with main before pushing (L209); a clean text merge proves nothing.
+- Related: L209, L028
+- Evidence: PR #193 commit d6fc05d3; unity/Tests~/UxRulesTests.cs
+
+## L384 - A changelog union merge kept an emptied header, and old PRs carried their write date
+- Status: solved
+- Systems: docs, tests
+- Symptom: after merging main into five old PRs, ChangelogTests failed "newest entry first" (entries dated 2026-12-05 above 2026-12-17) and, on #164, "every entry has a date, a title and items": a "## 2026-12-05 | A smoother first hour" header with no lines under it. On #212 two entries ran together with no blank line.
+- Cause: Changelog.txt merges with merge=union. The PR's old copy of a header survived after main had moved and re-dated that entry, and the PR's own entry kept the date it was written. `lessons-merge --update-branch` does not move the PR's entries to the top.
+- Fix: each PR's entry re-dated to its merge day on top, the empty header removed, a blank line restored before every header. #166's line, which had been appended to #164's entry, became its own entry, because main builds after every merge and a tester could see #164's entry before #166 lands.
+- Prevention: after merging main into an old PR that touches Changelog.txt, read the top 15 lines before running Tests~. One PR = one entry, dated on the merge day.
+- Related: L179, L013
+- Evidence: PRs #164, #166, #209, #212, #218 (merge commits 2026-12-18); unity/Tests~/ChangelogTests.cs
+
+## L385 - A PR's red check was a dispatch smoke on a stale base, not its diff (#218 perf budget)
+- Status: solved
+- Systems: ci, qa, scenes
+- Symptom: #218 (marsh mushroom caps) showed red: linux-preview failed "over the performance budget", SBOVER story-storm-6 setpass=228 over 200 (High), run 47601047078.
+- Cause: not the PR. The red run was a workflow_dispatch build of the PR's 2026-12-05 base. Its pull_request run (47600587549) was green, and PR runs do not run the smoke tour. story-storm-6 is Stormcrown, a biome with no mushrooms, so the PR's cap material is never drawn there. The same scene measured 135 on main's run that day, with a different scene state (renderers 144 vs 93, particles 648 vs 159).
+- Fix: main merged into the PR; one dispatch build (run 50240229015) on the same mushroom code: story-storm-6 setpass 159, SBBUDGETS over=0. Merged.
+- Prevention: on a red PR, first see which event the failing run was (pull_request or workflow_dispatch) and at which base. For a budget miss, compare that scene's SBBUDGET line (shots.log in the smoke artifact) with main's run, and check the scene can draw what the diff changes, before blaming the diff.
+- Related: L005, L209
+- Evidence: runs 47601047078 (red), 47602441814 (main), 50240229015 (green); PR #218
+
+## L386 - The calendar panel check passed on a guessed text width: 120 in the test, 74 on the tablet
 - Status: solved
 - Systems: ui, economy, tests, ci
 - Symptom: after #209 (L373) the 4:3 tablet in landscape still cut "Epic · Light · Defense" and "Then Seraphine on day 60" in the Login Calendar's hero panel, and the panel could still drop lines without any log: Room() skipped a line that had no height left (by the floor measure the 16:9 phone in landscape loses "Then ..." under a wrapped head and rarity line). #209's layout test was green.

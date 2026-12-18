@@ -132,7 +132,7 @@ namespace Sigilbound.Client
             {
                 // Check and word side by side in the foot; on a narrow cell (4:3 tablet landscape, where the hero panel takes
                 // 180 units) the word would cut there, so the check moves up beside the day number, as on milestone tiles,
-                // and the word gets the whole foot (L375).
+                // and the word gets the whole foot (L386).
                 if (Ui.FitsAtFloor("Claimed", foot.width - 12, 11))
                 {
                     Icons.Draw(new Rect(foot.x + 1, foot.center.y - 5, 10, 10), Icon.Check, Palette.Good);
@@ -164,7 +164,7 @@ namespace Sigilbound.Client
                 Ui.Text(new Rect(inner.x + 4, inner.y, inner.width - 8, inner.height), "Every milestone hero is yours. Each page of 30 days still pays its rewards, with a Radiant Shard and a Skill Tome on day 30.", 12, Palette.Text, FontStyle.Normal, TextAnchor.MiddleLeft, true);
                 return;
             }
-            // Every line is planned before drawing (Core CalendarLayout.Panel; L375): required lines wrap onto their own rows
+            // Every line is planned before drawing (Core CalendarLayout.Panel; L386): required lines wrap onto their own rows
             // instead of being cut, the portrait takes the height left, and a line with no room is counted, not silently lost.
             int days = G.DaysUntil(m);
             var after = Calendar.Milestones.FirstOrDefault(x => x.Day > m.Day);
@@ -196,7 +196,7 @@ namespace Sigilbound.Client
         }
 
         // The milestone panel at its last draw: rows drawn, required rows with no room, portrait height (the matrix tour logs
-        // them as SBCALPANEL; a dropped row, or no panel measured at all, is BROKEN: L375).
+        // them as SBCALPANEL; a dropped row, or no panel measured at all, is BROKEN: L386).
         public static int CalPanelLines = -1, CalPanelDropped = -1; public static float CalPanelPortrait = -1;
 
         // The milestone pop-up's hero line at its last draw: the height of its box above Welcome, and the ink that did

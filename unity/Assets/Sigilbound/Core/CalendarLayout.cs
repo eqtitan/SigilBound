@@ -26,7 +26,7 @@ namespace Sigilbound.Core
     {
         // PanelGap: the painted card frame of the hero panel reaches past its box (run 46810313185 shots: it covered the last row).
         // PanelMinW 180: the 4:3 tablet in landscape (640 units) gave the panel 160, a 74-unit text column that cut the
-        // hero's name, the rarity line and "Then Seraphine on day 60" (L375); at 180 the column is 94 and day cells 65.
+        // hero's name, the rarity line and "Then Seraphine on day 60" (L386); at 180 the column is 94 and day cells 65.
         public const float MinCellW = 56, MinCellH = 52, Gap = 6, PanelGap = 16, PanelMinW = 180, PanelH = 120, PanelHPortrait = 92;
 
         // area: the screen's content rect (below the top bar, above the nav), in layout units; tap: Ui.Tap (48 dp).
@@ -73,7 +73,7 @@ namespace Sigilbound.Core
             return b;
         }
 
-        // ---------- the milestone hero panel's lines (CalendarScreens.CalendarPanel draws exactly this; L368, L373, L375) ----------
+        // ---------- the milestone hero panel's lines (CalendarScreens.CalendarPanel draws exactly this; L368, L373, L386) ----------
         // Every line is decided before anything is drawn: the required lines (the "Day N hero" head, the name, the rarity line
         // and, on a tall panel, "Then <next hero> on day N") each fit their width at the floor size or wrap onto rows of their
         // own; the portrait takes the height left (never more than it had before, never under PortraitMin); the rule ("not a
