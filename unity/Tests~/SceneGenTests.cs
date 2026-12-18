@@ -15,7 +15,7 @@ static class SceneGenTests
 {
     static IEnumerable<(int c, int s)> Stages() { for (int c = 0; c < GameData.Chapters.Length; c++) for (int s = 0; s < GameData.StagesPerChapter; s++) yield return (c, s); }
 
-    // The arena floor (Core/ArenaFloor, review A1/A2) and Low's scenery renderers (L388, L389).
+    // The arena floor (Core/ArenaFloor, review A1/A2) and Low's scenery renderers (L405, L406).
     static void ArenaFloors(Action<bool, string> check)
     {
         string Few(List<string> l) => l.Count == 0 ? "" : $" - {l.Count}: " + string.Join("; ", l.Distinct().Take(5));
@@ -76,7 +76,7 @@ static class SceneGenTests
         check(straight.Count == 0, "arena floor: the outline is ragged (radius varies) and stays inside its flat ground" + Few(straight));
         // the forge's stones and rubble end inside the floor (SceneryPaint.ForgeFloor: stones by 1.35, rubble by 1.5 ring units)
         check(ArenaFloor.MinEdge(true) > 1.52 && ArenaFloor.MinEdge(false) > 1.3, "arena floor: the forge floor's outline lies beyond its rubble, so the field never shows a stone edge");
-        // the floor's colour is the field's (review A2, L390, L391): its base is the field's own texels read through the field
+        // the floor's colour is the field's (review A2, L407, L408): its base is the field's own texels read through the field
         // mesh's own uv mapping (the relief mesh and the floor share TerrainUvMap), detail is a brightness-neutral overlay,
         // stones and cracks take the chapter's palette, its material matches the field's, and the scene tour measures the edge
         // in the real frame (SBFLOOR, failed by the smoke check)
@@ -95,11 +95,11 @@ static class SceneGenTests
               && paint.Contains("AtLum(s.Rock, lum") && paint.Contains("AtLum(hue, lum") && !paint.Contains("c * 0.5f, crack")
               && scen.Contains("var field = FieldSampler(fieldPx, 256, layout != null && layout.Relief > 0);") && scen.Contains("uv[z * n + x] = uo + udx * lx + udz * lz;")
               && scen.Contains("relief ? TerrainUvMap(_planeV, _planeU) : PlaneUvMap(_planeV, _planeU)")
-              && scen.Contains("gr.sharedMaterials = clutterIn ? new[] { _groundMat, _arenaFloorMat, _groundMat } : new[] { _groundMat, _arenaFloorMat };") && scen.Contains("sr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly;") && scen.Contains("gr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;") && scen.Split("new GameObject(\"FloorClutter\")").Length == 2 && !scen.Contains("\"GroundArena\"") && scen.Contains("uv[i] = fieldUv(cv[i].x, cv[i].z);") && scen.Contains("public const float ClutterTilt = 0.25f;") && scen.Contains("bool clutterIn = !th.Forge && _clutterMesh != null;")
+              && scen.Contains("gr.sharedMaterials = clutterIn ? new[] { _groundMat, _arenaFloorMat, _groundMat } : new[] { _groundMat, _arenaFloorMat };") && scen.Contains("sr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly;") && scen.Contains("gr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;") && scen.Split("new GameObject(\"FloorClutter\")").Length == 2 && !scen.Contains("\"GroundArena\"") && scen.Contains("uv[i] = fieldUv(cv[i].x, cv[i].z);") && scen.Contains("public const float ClutterTilt = 0.25f;") && scen.Contains("bool clutterIn = !th.Forge && _clutterMesh != null && _clutterMesh.vertexCount > 0;")
               && scen.Contains("Materials.Lit(Color.white, 0, 0.08f)) { name = \"ArenaFloorPaint\"") && scen.Contains("Materials.Lit(Color.white, 0, 0.08f)) { name = \"GroundPaint\""),
-              "arena floor: a submesh of the field's own renderer (the same lights, L392) with its clutter drawn in the field's material and colour off the forge, all in the field's one renderer (one light list) with a shadow-only field twin (L394, L398, L399), its colour the field's own texels through the field's own uv mapping, detail is brightness-neutral, stones and cracks take the chapter's palette, and its material matches the field's");
+              "arena floor: a submesh of the field's own renderer (the same lights, L409) with its clutter drawn in the field's material and colour off the forge, all in the field's one renderer (one light list) with a shadow-only field twin (L411, L415, L416), its colour the field's own texels through the field's own uv mapping, detail is brightness-neutral, stones and cracks take the chapter's palette, and its material matches the field's");
         check(shots != null && shots.Contains("FloorSeamMaxDL = 0.06f, FloorSeamMaxHue = 3f") && shots.Contains("yield return FloorSeam(name);") && shots.Contains("cam.targetTexture = rt; cam.Render();") && shots.Contains("a2 = MeasurePicture(cam, out _);") && shots.Contains("nH >= FloorSeamMaxHue / 2") && smoke.Contains(" UNRELIABLE$") && shots.Contains("field.sharedMaterials = new[] { mats[0] };") && shots.Contains("double gL = (s.DL + 1) / (bv.DL + 1) - 1, gH = HueGap(s, bv);") && shots.Contains("bool broken = !forge && !unreliable && (System.Math.Abs(gL) > FloorSeamMaxDL || gH > FloorSeamMaxHue);") && smoke.Contains("^SBFLOOR .* dL=") && smoke.Contains("BROKEN$"),
-              "arena floor: the scene tour measures the floor against the field at its edge in the real frame against the same frame with the floor hidden (SBFLOOR: exact A/A/B pictures of one frame; a gap over 6% luma or 3 chroma points beyond the baseline is BROKEN, A/A noise at half that is UNRELIABLE; the A1 forge is exempt by design, L393, L395) and the smoke check fails on it");
+              "arena floor: the scene tour measures the floor against the field at its edge in the real frame against the same frame with the floor hidden (SBFLOOR: exact A/A/B pictures of one frame; a gap over 6% luma or 3 chroma points beyond the baseline is BROKEN, A/A noise at half that is UNRELIABLE; the A1 forge is exempt by design, L410, L412) and the smoke check fails on it");
     }
 
     public static void Run(Action<bool, string> check)

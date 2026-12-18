@@ -363,7 +363,7 @@ namespace Sigilbound.Client
         // ---------- the arena floor (Core/ArenaFloor; Scenery: the field's submesh 1): sharp (512 px over about 17 m, 256 on Low) detail
         // over the field's own colour. field(x, z) is the field texture exactly as the field mesh shows it at that spot (its
         // texels through its own uv mapping, Scenery.FieldSampler), so at the outline the floor IS the field, in every chapter,
-        // whatever that mapping and paint are (review A2 round 3: a disc of another hue or brightness; L391). The detail is a
+        // whatever that mapping and paint are (review A2 round 3: a disc of another hue or brightness; L408). The detail is a
         // brightness-neutral overlay (grain, mottling, scuffs, boot prints, hairline cracks on dry ground, small stones in the
         // chapter's palette at the field's brightness; its mean multiplier is 1.0, Tests~ SceneGenTests) that fades out along a
         // noisy band toward the ragged outline. The forge's stones (A1) are painted on top as before.

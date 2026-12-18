@@ -10,6 +10,19 @@ new: Every arena has a detailed floor under the fight in the colour of its own g
 change: The Sigil Forge and Last Pyre stones now end in a broken, rubbly border, with no square notch or steps at the edge.
 change: Low graphics: the battle scenery is drawn in fewer pieces, so it runs lighter on older phones.
 change: Low graphics: big skills draw fewer extra sparks and rings at once, so busy fights run lighter on older phones.
+## 2026-12-18 | Clearer battle effects
+fix: Area, heal and buff circles on the ground are see-through in the middle with soft rings, so heroes' feet stay visible.
+fix: Shield bubbles are a light rim, so the hero inside stays visible.
+fix: Dark spell smoke glows in its element's colour instead of leaving black smudges behind targets.
+fix: The Titan's glowing cracks keep their colour instead of burning flat white, and storm lightning forks and flashes.
+fix: Pale Hollow enemies are back to their dark violet look.
+change: The Titan staggers on big hits and ultimates (once per turn) and shakes when struck.
+## 2026-12-18 | Boss fights framed closer
+change: Boss fights frame the fighters a little closer through a longer lens, on every wave of a boss stage, not only the boss wave, and every health bar stays over its own fighter.
+## 2026-12-18 | Ilsabet Cometheart, remade
+change: Ilsabet Cometheart has a new model that matches her portrait: blackened plate, a glowing amber heart-gem and red hip cloth that moves with her.
+new: Ilsabet's comet flail hangs and swings on its own chain, held out in a guard and swung clear of her.
+new: Ilsabet has her own attack, skill, ultimate and victory pose, and a little flourish of her own on the hero page.
 ## 2026-12-18 | Brighter night battles
 fix: Night battles light the floor under the fight with soft moonlight, so your heroes stand out.
 fix: Lair reveals at night are brighter, so you can see the lair.

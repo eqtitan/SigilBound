@@ -55,7 +55,7 @@ namespace Sigilbound.Core
             ["saskia"] = "Ult_Blessing",
             ["kasimir"] = "Ult_Whirlwind",
             ["imogen"] = "Ult_Blessing",
-            ["ilsabet"] = "Ult_Overhead",
+            ["ilsabet"] = "Sig_Ilsabet_Starfall",
             ["obrecht"] = "Ult_Whirlwind",
             ["ysabeau"] = "Ult_DashStrike",
             ["wendel"] = "Ult_Blessing",
@@ -102,10 +102,11 @@ namespace Sigilbound.Core
             // heroes' own ultimates (HeroActions, blenderforge/make_hero_clips.py; melee ones measured like the shared set)
             // (support ones at their release key: Ripen 20/42)
             ["Sig_Ashmira_Ripen"] = 0.476, ["Sig_Ashmira_Pyre"] = 0.5,
+            ["Sig_Ilsabet_Starfall"] = 0.478,
         };
         // Clips that run in to the target first on a single-target melee ultimate (the rest play in place).
         public static readonly HashSet<string> Travels = new HashSet<string> { "Ult_DashStrike", "Ult_LeapSlam", "Ult_Overhead", "Ult_TwinFlurry", "Ult_Uppercut", "Ult_Whirlwind",
-            "Sig_Ashmira_Pyre" };
+            "Sig_Ashmira_Pyre", "Sig_Ilsabet_Starfall" };
         // Ultimates a support (ally-targeted) ultimate may play: the shared blessing and the heroes' own support ultimates.
         public static readonly HashSet<string> SupportUlts = new HashSet<string> { "Ult_Blessing", "Sig_Ashmira_Ripen" };
         public static string ClipFor(string heroId) => heroId != null && Table.TryGetValue(heroId, out var c) ? c : null;

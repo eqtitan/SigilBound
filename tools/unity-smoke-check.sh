@@ -54,6 +54,10 @@ if [ "${2:-}" = layout ]; then
     bad "battle layout rules broken in a real build (BattleLineTests checks the same rules offline):"
     grep '^SBLAYOUT .* inProgress=True .*BROKEN' "$SHOTS" | sed 's/^/    /'
   fi
+  # Effects round 5: a staged ground circle the floor can't be seen through (SBFX floor ... SOLID: ShotsMode FloorStats).
+  if grep -q '^SBFX floor .* SOLID' "$SHOTS" 2>/dev/null; then
+    bad "a staged ground effect hides the floor (a solid disc; Core BattleFx.FloorSolid):"; grep '^SBFX floor ' "$SHOTS" | sed 's/^/    /'
+  fi
   if grep -E -q '(NullReferenceException|MissingReferenceException|IndexOutOfRangeException).*' "$PLAYER" 2>/dev/null && grep -E -A3 '(NullReferenceException|MissingReferenceException|IndexOutOfRangeException)' "$PLAYER" | grep -q 'Sigilbound'; then
     bad "an exception in Sigilbound code during the battle layout tour:"; grep -E -A3 '(NullReferenceException|MissingReferenceException|IndexOutOfRangeException)' "$PLAYER" | head -n 12 | sed 's/^/    /'
   fi
@@ -281,6 +285,12 @@ if [ -f "$SHOTS" ]; then
   else echo "ok: $pin"; grep -m 1 -E "^SBBUDGET battle-mid " "$SHOTS" | sed -E "s/^(SBBUDGET battle-mid tier=[A-Za-z?]+ unity=[A-Za-z]+ ui=[a-z]+).*/ok: \1/" || true; fi
 fi
 
+# Effects round 7: a ground effect that hides the floor round a unit in a campaign scene shot (SBFX floor <scene> ... SOLID:
+# ShotsMode SceneFloor, the same frame with and without the flat decals).
+if [ -f "$SHOTS" ] && grep -q '^SBFX floor .* SOLID' "$SHOTS"; then
+  bad "a ground effect hides the floor in a scene shot (a solid disc; Core BattleFx.FloorSolid):"; grep '^SBFX floor .* SOLID' "$SHOTS" | sed 's/^/    /'
+fi
+
 # Name plates (PLAN step 137, L068/L083): printed, not a gate yet.
 if [ -f "$SHOTS" ] && grep -q "^SBPLATES " "$SHOTS"; then grep "^SBPLATES " "$SHOTS" | sed "s/^/info: /"; fi
 
@@ -293,9 +303,9 @@ if command -v node > /dev/null; then
   else echo "$mag" | tail -n 1; fi
 fi
 
-# The arena floor against the field in the real frame (review A2, L391): ShotsMode.FloorSeam reads the screen just inside and
+# The arena floor against the field in the real frame (review A2, L408): ShotsMode.FloorSeam reads the screen just inside and
 # just outside the floor's ragged outline in three pictures of one frame: floor on, floor on again (the A/A noise) and floor
-# hidden (the baseline: main's ground under the same camera and lights, L393, L395), and logs "SBFLOOR <shot> ... base dL= dHue= gap dL= dHue= n=", BROKEN when the floor moves
+# hidden (the baseline: main's ground under the same camera and lights, L410, L412), and logs "SBFLOOR <shot> ... base dL= dHue= gap dL= dHue= n=", BROKEN when the floor moves
 # the edge's luma ratio by more than 6% or its chromaticity by more than 3 points beyond the baseline ("exempt forge": the A1
 # forge floor differs by design; UNRELIABLE when the A/A noise reaches half a threshold, listed below, never passed silently).
 # Any BROKEN line fails the proof and the smoke gate.
@@ -303,7 +313,7 @@ floorseam=$(find "$DIR" -name shots.log -exec grep -h '^SBFLOOR .* dL=' {} + 2>/
 if [ -n "$floorseam" ]; then
   if echo "$floorseam" | grep -q ' BROKEN$'; then bad "the arena floor reads as a disc against the field (SBFLOOR BROKEN):"; echo "$floorseam" | grep ' BROKEN$' | sed 's/^/    /'
   else echo "ok: arena floor matches the field at its edge in $(echo "$floorseam" | wc -l | tr -d ' ') shots (SBFLOOR)"; fi
-  if echo "$floorseam" | grep -q ' UNRELIABLE$'; then echo "note: arena floor seam not measurable (A/A noise at or over half the threshold; neither passed nor failed, L395):"; echo "$floorseam" | grep ' UNRELIABLE$' | sed 's/^/    /'; fi
+  if echo "$floorseam" | grep -q ' UNRELIABLE$'; then echo "note: arena floor seam not measurable (A/A noise at or over half the threshold; neither passed nor failed, L412):"; echo "$floorseam" | grep ' UNRELIABLE$' | sed 's/^/    /'; fi
 fi
 
 if [ "$proof" = 1 ]; then echo "(proof tour: the short tour, not the full smoke gate)"; fi

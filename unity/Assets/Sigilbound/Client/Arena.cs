@@ -231,7 +231,7 @@ namespace Sigilbound.Client
             if (_scenery)
                 foreach (var r in _scenery.GetComponentsInChildren<Renderer>(false))
                 {
-                    if (r.gameObject.name != "Ground") continue;   // the field and the arena floor (its second material, L392)
+                    if (r.gameObject.name != "Ground") continue;   // the field and the arena floor (its second material, L409)
                     foreach (var m in r.sharedMaterials)
                     {
                         if (m == null) continue;
@@ -578,7 +578,7 @@ namespace Sigilbound.Client
             // Night battle lighting (step 151): C (real fire lights by tier, painted pools) + the night edge glow on characters.
             NightLights.Build(_scenery.transform, titan ? null : li, Sun, Cam, tier, !titan && (Layout?.Biome?.DarkSky ?? false));
             // Low (renderer budget 90): small, near-ground and far scenery folded into one renderer per group, after the night
-            // lights have read their sources' own bounds (Scenery.MergeLow, SceneGen.MergeGroup, L389).
+            // lights have read their sources' own bounds (Scenery.MergeLow, SceneGen.MergeGroup, L406).
             int lowMerged = tier == 0 && !titan ? Scenery.MergeLow(_scenery.transform) : 0;
             StaticBatch(_scenery);
             double msBatch = PerfLog.Ms(tBatch);

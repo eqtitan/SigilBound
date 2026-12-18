@@ -22,7 +22,8 @@ static class AnimStandardTests
     static readonly string[] Measured = { "Sword_Attack", "Punch_Jab", "Punch_Cross", "Spear_Thrust",
         "Ult_LeapSlam", "Ult_Overhead", "Ult_DashStrike", "Ult_Uppercut", "Ult_GroundPound", "Ult_Whirlwind",
         // heroes' own strikes and melee ultimates (HeroActions, blenderforge/make_hero_clips.py)
-        "Sig_Ashmira_SeedBlade", "Sig_Ashmira_RisingCut", "Sig_Ashmira_Pyre" };
+        "Sig_Ashmira_SeedBlade", "Sig_Ashmira_RisingCut", "Sig_Ashmira_Pyre",
+        "Sig_Ilsabet_CometLash", "Sig_Ilsabet_Starfall", "Sig_Ilsabet_Backswing" };
 
     public static void Run(Action<bool, string> check)
     {
@@ -186,7 +187,7 @@ static class AnimStandardTests
         int dmg = bc.IndexOf("case EvType.Damage:", show, StringComparison.Ordinal);
         int hold = bc.IndexOf("StartCoroutine(v.HitStop(holdNow))", dmg, StringComparison.Ordinal);
         int sound = bc.IndexOf("Sound.I?.Hit(", dmg, StringComparison.Ordinal);
-        int react = bc.IndexOf("v.Hit(e.Crit", dmg, StringComparison.Ordinal);
+        int react = bc.IndexOf("v.Hit(big)", dmg, StringComparison.Ordinal);   // big: Impact.HeavyHit / TitanStagger (review E5)
         int num = bc.IndexOf("Vfx.I.Number(NumberAnchor(e.Unit, v), (e.Crit", dmg, StringComparison.Ordinal);
         int firstYield = bc.IndexOf("yield return", dmg, StringComparison.Ordinal);
         check(show > 0 && hold > dmg && hold < sound && sound < react && react < num && num < firstYield,

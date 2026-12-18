@@ -54,6 +54,7 @@ namespace Sigilbound.Client
             Application.runInBackground = true;
             try { Directory.CreateDirectory(dir); File.WriteAllText(Path.Combine(dir, "shots.log"), $"started {DateTime.Now:O}\n"); } catch (Exception) { }
             StartWatchdog(dir);
+            Vfx.Trace = ShotLog;
             StartCoroutine(RunShots(dir));
         }
 
@@ -2168,10 +2169,26 @@ namespace Sigilbound.Client
                     yield return new WaitForSecondsRealtime(2.2f);    // the reveal ends at 2.5 s and blends into the battle view
                 }
                 else yield return new WaitForSecondsRealtime(2.5f);
+                // Round 8 (15-1, 12-1: a foe still loading at the shot, its spot empty under its bar): wait for every model.
+                for (float until = Time.realtimeSinceStartup + 6f; Battle.ModelsPending() && Time.realtimeSinceStartup < until; ) yield return null;
+                if (Battle.ModelsPending()) ShotLog($"scene {tag}: a model still loading at the shot");
                 var fwd = Arena.Cam.transform.forward;
                 ShotLog($"scene {GameData.Chapters[c]} stage {st + 1}{(hard ? " hard" : "")}: {StoryScenes.Of(c, st)?.Name} cam pitch {Mathf.Asin(Mathf.Clamp(-fwd.y, -1f, 1f)) * Mathf.Rad2Deg:0.0} tilt {(Arena.BossTilt ? "on" : "off")} landmark {Arena.Layout?.Landmark?.Mesh}");
                 yield return Shot(tag);
                 LogBudget(tag);
+                yield return SceneFloor(tag);
+                // Round 8: the skills that showed a fault in these scenes, staged on the team (a random battle casts others).
+                foreach (var (hero, skillNo, name, skillEl) in StagedSkills(tag))
+                {
+                    if (!Battle.InProgress || !Battle.StageSkill(hero, skillNo, skillEl)) { ShotLog($"SBFX fx-skill-{name}-staged skipped (no battle, SkillFx or hero)"); continue; }
+                    yield return new WaitForSecondsRealtime(0.3f);
+                    float keepScale = Time.timeScale; Time.timeScale = 0;
+                    yield return ShotNow($"fx-skill-{name}-staged"); LogBudget($"fx-skill-{name}-staged");
+                    yield return SceneFloor($"fx-skill-{name}-staged");
+                    Time.timeScale = keepScale;
+                    ShotLog($"SBFX fx-skill-{name}-staged hero={hero} skill={skillNo} at=({Battle.LastAreaAt.x:0.0},{Battle.LastAreaAt.z:0.0})");
+                    yield return new WaitForSecondsRealtime(1.6f);
+                }
                 Battle.End(ScreenId.Home);
             }
             foreach (var (h, lv) in keepLv) h.level = lv;
@@ -2315,9 +2332,9 @@ namespace Sigilbound.Client
         // units in) and just outside (0.08-0.2 out), on the ground's height, skipping points off screen or under the HUD
         // strips. dL: the median of the per-angle luma ratio inside/outside - 1 (Rec. 709 on the sRGB values); chroma: each
         // side's median chromaticity (r, g, b over their sum).
-        // Round 5 (L393): night stops light the field's ring brighter than its centre (braziers and lamps stand round the
+        // Round 5 (L410): night stops light the field's ring brighter than its centre (braziers and lamps stand round the
         // edge), and main shows that gradient with no floor at all, so the floor is judged against a baseline with the floor
-        // hidden. Round 7 (L395): a baseline one frame later measured the battle's motion (bodies, particles, flicker), so the
+        // hidden. Round 7 (L412): a baseline one frame later measured the battle's motion (bodies, particles, flicker), so the
         // A/B is now exact: the battle camera renders three pictures into a texture in the same frame, nothing advancing
         // between them: A (floor on), A again (the A/A control: its gap is the measure's own noise) and B (the field's floor
         // and clutter submeshes and the forge rubble off: main's ground). Only the floor differs between A and B. Logged as
@@ -2491,6 +2508,76 @@ namespace Sigilbound.Client
         // fails the build on a BROKEN line (tools/unity-smoke-check.sh DIR layout). A fresh save with the owner's line-up
         // (L103: a tour sets up its own team); the global flags it changes are put back as found (L121).
         static bool LayoutArg() => Environment.GetCommandLineArgs().Any(a => a == "-sbShotsLayout");
+        // The floor inside a ground circle (round 5): luminance mean and spread, and the share of clipped pixels, sampled on a
+        // 48 x 48 grid over the circle's ellipse on screen (radius in metres on the ground).
+        IEnumerator FloorStats(Vector3 centre, float radius, Action<(float m, float s, float clip)> done)
+        {
+            yield return new WaitForEndOfFrame();
+            var tex = ScreenCapture.CaptureScreenshotAsTexture();
+            try { done(FloorOf(tex, centre, radius)); }
+            finally { Destroy(tex); }
+        }
+        (float m, float s, float clip) FloorOf(Texture2D tex, Vector3 centre, float radius)
+        {
+            var cam = Arena.Cam; var fwd = Vector3.ProjectOnPlane(cam.transform.forward, Vector3.up).normalized;
+            Vector3 c = cam.WorldToScreenPoint(centre), ex = cam.WorldToScreenPoint(centre + cam.transform.right * radius), ey = cam.WorldToScreenPoint(centre + fwd * radius);
+            if (c.z <= 0) return (0, 0, 0);
+            float rx = Mathf.Abs(ex.x - c.x), ry = Mathf.Max(4f, Mathf.Abs(ey.y - c.y));
+            double sum = 0, sq = 0; int n = 0, clipped = 0;
+            for (int j = 0; j < 48; j++) for (int i = 0; i < 48; i++)
+            {
+                float u = i / 47f * 2 - 1, v = j / 47f * 2 - 1;
+                if (u * u + v * v > 1) continue;
+                int x = Mathf.RoundToInt(c.x + u * rx), y = Mathf.RoundToInt(c.y + v * ry);
+                if (x < 0 || y < 0 || x >= tex.width || y >= tex.height) continue;
+                var p = tex.GetPixel(x, y); float l = 0.2126f * p.r + 0.7152f * p.g + 0.0722f * p.b;
+                sum += l; sq += l * l; n++; if (Mathf.Max(p.r, Mathf.Max(p.g, p.b)) >= 0.97f) clipped++;
+            }
+            if (n == 0) return (0, 0, 0);
+            double m = sum / n; return ((float)m, (float)Math.Sqrt(Math.Max(0, sq / n - m * m)), clipped / (float)n);
+        }
+        // Round 7: every campaign scene shot checks the floor round each unit's feet with and without the ground effects (the
+        // same frozen frame, ground decals and tubes hidden for one capture): where an effect changed the floor, it must keep
+        // FloorKeep of the floor's relative contrast (BattleFx.FloorKept) and clip at most FloorClip (SBFX floor <tag> ... SOLID fails the smoke tour).
+        // Scene tag -> the skills staged there (round 8): 12-3's Rake (the Tide splash) and Crack the Sigil, 06-1's Dawnbreak
+        // (its dust puffs over the team). Round 9: main's green plate on 12-3 was Crack the Sigil cast in the Black Fens' chapter
+        // element (Gale: a foe takes it half the time), so it is staged in Gale too.
+        static (string hero, int idx, string name, Element? el)[] StagedSkills(string tag) => tag switch
+        {
+            "scene-12-3" => new (string, int, string, Element?)[] { ("morag", 0, "rake", null), ("grimsby", 1, "crack-the-sigil", null), ("grimsby", 1, "crack-the-sigil-gale", Element.Gale) },
+            "scene-06-1" => new (string, int, string, Element?)[] { ("lumen", 2, "dawnbreak", null) },
+            _ => System.Array.Empty<(string, int, string, Element?)>(),
+        };
+        IEnumerator SceneFloor(string tag)
+        {
+            if (Arena.Cam == null || SkillFx.I == null || !Battle.InProgress) yield break;
+            float keep = Time.timeScale; Time.timeScale = 0;
+            Texture2D with = null, without = null;
+            try
+            {
+                yield return new WaitForEndOfFrame(); with = ScreenCapture.CaptureScreenshotAsTexture();
+                SkillFx.I.HideFlat(true);
+                yield return null; yield return new WaitForEndOfFrame(); without = ScreenCapture.CaptureScreenshotAsTexture();
+                SkillFx.I.HideFlat(false);
+                int units = 0, touched = 0; float worst = 1f, worstClip = 0f; bool solid = false;
+                foreach (var feet in Battle.FeetPoints())
+                {
+                    units++;
+                    var a = FloorOf(with, feet, (float)BattleFx.FloorProbe * 0.6f); var b = FloorOf(without, feet, (float)BattleFx.FloorProbe * 0.6f);
+                    if (Mathf.Abs(a.m - b.m) < 0.02f && Mathf.Abs(a.clip - b.clip) < 0.02f) continue;   // no ground effect here
+                    touched++;
+                    float kept = (float)BattleFx.FloorKept(a.m, a.s, b.m, b.s);
+                    worst = Mathf.Min(worst, kept); worstClip = Mathf.Max(worstClip, a.clip);
+                    if (BattleFx.FloorSolid(kept, a.clip)) solid = true;
+                }
+                ShotLog($"SBFX floor {tag} units={units} touched={touched} contrast={worst:0.00} clipped={worstClip * 100:0}% {(solid ? "SOLID" : "ok")}");
+            }
+            finally
+            {
+                SkillFx.I?.HideFlat(false); Time.timeScale = keep;
+                if (with != null) Destroy(with); if (without != null) Destroy(without);
+            }
+        }
         IEnumerator ShotNow(string name)
         {
             yield return new WaitForEndOfFrame();
@@ -2600,6 +2687,39 @@ namespace Sigilbound.Client
                     yield return new WaitForSecondsRealtime(0.25f);
                     yield return ShotNow("battle-numbers-staged"); LogLayout("battle-numbers-staged");
                 }
+                // Battle scenes review effects, staged so the proof shows each (E6 numbers over bodies, E2 frost and purple
+                // area circles at full size). Held still (timeScale 0) for the frame, then the fight goes on.
+                if (Battle.InProgress)
+                {
+                    if (Vfx.I != null) Vfx.I.ClearNumbers();
+                    Vfx.TraceAll = true; Battle.StageBusyHits(); Vfx.TraceAll = false;
+                    yield return new WaitForSecondsRealtime(0.25f);
+                    yield return ShotNow("fx-numbers-busy-staged"); LogLayout("fx-numbers-busy-staged");
+                    if (Vfx.I != null) Vfx.I.ClearNumbers();
+                    foreach (var (el, tag) in new[] { (Element.Tide, "frost"), (Element.Shadow, "purple") })
+                    {
+                        // Round 5: the floor inside the circle is measured before and with the effect (FloorStats), so a circle you
+                        // can't see the floor through fails the layout tour (SBFX floor ... SOLID; tools/unity-smoke-check.sh).
+                        (float m, float s, float clip) before = default, after = default;
+                        bool measured = Arena.Cam != null;
+                        Vector3 floorAt = Vector3.zero;
+                        if (measured) { Battle.StageAreaCentre(out floorAt); yield return FloorStats(floorAt, (float)BattleFx.FloorProbe, r => before = r); }
+                        if (!Battle.InProgress || !Battle.StageArea(el)) { ShotLog($"SBFX fx-area-{tag}-staged skipped (no battle or no SkillFx)"); continue; }
+                        yield return new WaitForSecondsRealtime(0.3f);
+                        float keep = Time.timeScale; Time.timeScale = 0;
+                        yield return ShotNow($"fx-area-{tag}-staged"); LogBudget($"fx-area-{tag}-staged");
+                        if (measured)
+                        {
+                            yield return FloorStats(Battle.LastAreaAt, (float)BattleFx.FloorProbe, r => after = r);
+                            float kept = before.s > 1e-4f ? after.s / before.s : 1f;
+                            bool solid = BattleFx.FloorSolid(kept, after.clip);
+                            ShotLog($"SBFX floor fx-area-{tag}-staged contrast={kept:0.00} clipped={after.clip * 100:0}% before=({before.m:0.00},{before.s:0.000}) after=({after.m:0.00},{after.s:0.000}) {(solid ? "SOLID" : "ok")}");
+                        }
+                        Time.timeScale = keep;
+                        ShotLog($"SBFX fx-area-{tag}-staged element={el} (Aoe + Shockwave on the team, 0.3 s in)");
+                        yield return new WaitForSecondsRealtime(1.6f);
+                    }
+                }
                 Battle.End(ScreenId.Home);
 
                 // The Sigil Forge boss floor: Warlord Hask when a boss floor rolls him (the last wave's middle foe).
@@ -2657,6 +2777,76 @@ namespace Sigilbound.Client
                 yield return new WaitForSecondsRealtime(4f);
                 yield return LayoutQuiet(10f);
                 yield return Shot("titan-2"); LogLayout("titan-2");
+                // Staged effects on the Titan arena run on game time (Time.captureFramerate: 1/30 s per frame however slow the
+                // headless renderer is). A wall-clock wait let one slow frame jump past the bolt's 0.28 s impact flash (round 3).
+                {
+                    float keep = Time.timeScale; int keepCapture = Time.captureFramerate;
+                    Time.captureFramerate = 30;
+                    // The Titan's heavy stagger and hit shake (review E5): a strip at about 0.03, 0.17 and 0.3 s after the hit.
+                    string staggered; int tries = 0;
+                    while ((staggered = Battle.StageTitanStagger()) == "busy" && tries++ < 150) yield return null;   // between its moves
+                    int[] at3 = { 1, 4, 4 };
+                    for (int i = 0; i < 3; i++)
+                    {
+                        for (int f = 0; f < at3[i]; f++) yield return null;
+                        Time.timeScale = 0;
+                        yield return ShotNow($"fx-titan-stagger-{i}"); LogBudget($"fx-titan-stagger-{i}");
+                        Time.timeScale = keep;
+                    }
+                    ShotLog($"SBFX fx-titan-stagger {staggered}");
+                    // Round 10: -0 and -1 looked alike, so a frame at the stagger's peak too: a second staged hit, the chest's
+                    // offset from its rest measured each frame over 0.1-0.35 s, the shot taken when it stops growing (the
+                    // biggest recoil), else at 0.35 s.
+                    for (int f = 0; f < 20; f++) yield return null;   // the first stagger settles
+                    if (Battle.TitanChestOffset(out var rest))
+                    {
+                        string again; tries = 0;
+                        while ((again = Battle.StageTitanStagger()) == "busy" && tries++ < 150) yield return null;
+                        float best = 0; int peakAt = -1;
+                        for (int f = 1; f <= 11; f++)
+                        {
+                            yield return null;
+                            if (!Battle.TitanChestOffset(out var now)) break;
+                            float d = (now - rest).magnitude;
+                            if (f >= 3 && d < best * 0.97f) { peakAt = f - 1; break; }   // past the peak: shoot this frame (one after it)
+                            if (d > best) best = d;
+                        }
+                        Time.timeScale = 0;
+                        yield return ShotNow("fx-titan-stagger-peak"); LogBudget("fx-titan-stagger-peak");
+                        Time.timeScale = keep;
+                        ShotLog($"SBFX fx-titan-stagger-peak {again} recoil={best:0.00}m frame={(peakAt < 0 ? "0.35s" : $"{peakAt / 30f:0.00}s")}");
+                    }
+                    else ShotLog("SBFX fx-titan-stagger-peak skipped (no Titan chest)");
+                    for (int f = 0; f < 15; f++) yield return null;   // the shake settles before the bolt
+                    // The storm bolt (review E4) mid-strike: its forks and the impact flash, landing on open ground left of the
+                    // team (the last strike point lay behind the right-hand hero, who hid the flash).
+                    if (ArenaReactor.Live != null && Arena.Cam != null)
+                    {
+                        var ray = Arena.Cam.ViewportPointToRay(new Vector3(0.16f, 0.5f, 0));
+                        float d = ray.direction.y < -0.01f ? Mathf.Min(60f, -ray.origin.y / ray.direction.y) : 40f;
+                        var at = ray.origin + ray.direction * d; at.y = 0;
+                        ArenaReactor.Live.StageStrike(at);
+                        for (int f = 0; f < 2; f++) yield return null;   // 0.07 s: the flash is at full strength (ramps in over 0.03 s)
+                        Time.timeScale = 0;
+                        yield return ShotNow("fx-bolt-staged"); LogBudget("fx-bolt-staged");
+                        Time.timeScale = keep;
+                        ShotLog($"SBFX fx-bolt-staged at=({at.x:0.0},{at.z:0.0})");
+                        // Round 10: the same bolt from main's skill (Abyssal Spear, Azura's ultimate, on the Titan), so before and
+                        // after compare one skill.
+                        for (int f = 0; f < 50; f++) yield return null;   // the first bolt's cooldown (1.6 s) runs out
+                        if (Battle.StageSkillOnTitan("azura", 2))
+                        {
+                            for (int f = 0; f < 2; f++) yield return null;
+                            Time.timeScale = 0;
+                            yield return ShotNow("fx-bolt-abyssal-spear-staged"); LogBudget("fx-bolt-abyssal-spear-staged");
+                            Time.timeScale = keep;
+                            ShotLog("SBFX fx-bolt-abyssal-spear-staged azura skill=2 on the Titan");
+                        }
+                        else ShotLog("SBFX fx-bolt-abyssal-spear-staged skipped (no Titan or SkillFx)");
+                    }
+                    else ShotLog("SBFX fx-bolt-staged skipped (no arena reactor on the Titan arena)");
+                    Time.captureFramerate = keepCapture;
+                }
                 Battle.End(ScreenId.Home);
                 // Results and timers (owner, build 638): an Orchard win with a best time to beat (a staged slower best, so the
                 // "New best!" tag shows; one hero at its level cap for "Max level"), the Climb Summary as a campaign climb that
@@ -3031,7 +3221,7 @@ namespace Sigilbound.Client
                 ShotLog("saved " + path);
             }
             finally { Destroy(tex); }
-            if (seamShot) yield return FloorSeam(name);   // after the save: exact A / A / B pictures of one frame (L395)
+            if (seamShot) yield return FloorSeam(name);   // after the save: exact A / A / B pictures of one frame (L412)
         }
     }
 }

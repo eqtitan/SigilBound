@@ -1,4 +1,4 @@
-// Low tier only: a cap on battle-effect renderers alive at once (review A2 round 8, lead's option a, L396). The Low budget
+// Low tier only: a cap on battle-effect renderers alive at once (review A2 round 8, lead's option a, L413). The Low budget
 // counts every visible renderer (PerfBudgets.ByTier[0].Renderers = 90); the Hollow deep's mid-cast peak went over it on skill
 // effects. Each effect piece that would make a renderer (SkillFx's pooled decals, pillars, domes, trails and lines; Vfx's hit
 // and cast particle bursts and slashes) asks Admit as it starts: over the cap its renderer stays off for that piece's life, the
