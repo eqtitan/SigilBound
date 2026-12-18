@@ -812,7 +812,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Fix: step 127: constant recalibrated from build 278 (50 MB), a WARN line over 180 MB in the test and a ::warning:: in the android job, the estimate split into glbz/KTX2/LOD1, the source line relabelled "texture sources (JPEG/PNG, not shipped)", APK_SIZE.md gives the measured numbers.
 - Prevention: after any engine, plugin or format change, recalibrate ApkBaseline from the next real APK (APK size minus StreamingAssets/Models minus landmarks); read the test line that names what it measures before trusting a size claim.
 - Related: L075, L074, L010
-- Evidence: docs/sigilbound/reviews/2026-11-30-whole-game-review.md R02; release asset Sigilbound-Unity-0.21.1-build278.apk 183,248,085 bytes
+- Evidence: docs/sigilbound/reviews/2026-11-30-whole-game-review.md R02; release asset Sigilbound-Unity-0.21.1-build278.apk 183,248,085 bytes; recalibrated 2026-12-17 from build 1894 (run 50143329615: APK 185,352,649 bytes, estimate 1.8 MB low) to 51,802,690 (ModelPackTests.ApkBaseline)
 
 ## L081 - Image-to-3D heroes are flat-shaded triangle soups: blocky Odo
 - Status: solved
@@ -3784,7 +3784,77 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L096, L192, L295, L294
 - Evidence: unity/Assets/Sigilbound/Core/MapLayout.cs (LabelCache, Memo, Place, Repair), Client/WorldMap.cs, Client/ShotsMode.cs (MapCost), Core/PerfBudgets.cs (SBMAPCOST); unity/Tests~/MapCostTests.cs; offline timing of Labels at c6bb5910 vs 0ec438bb; check run 49589642518 (SBOVER open lines); owner phone check on build 1880 (2026-12-15): Campaign "Fast now"
 
-## L371 - Carrying main up a stack of PRs left old lesson ids pointing at main's different lessons
+## L371 - A wash that hid the line inside painted frames dimmed their gold instead
+- Status: solved
+- Systems: ui
+- Symptom: every modal and panel had a faint line inside its frame. The first fix replaced it with one dark wash from the gold's inner edge, and on the real build (run 48820786975) the inner gold strand was about 38% darker, with a hard cut through the corner gems.
+- Cause: the line came from tinting only the centre piece of the 9-slice. The wash was one rectangle with one inset for every side, but the painted gold differs per side and the corner ornaments reach much further in, so no rectangle fits.
+- Fix: no tint and no wash. The frames' own fill is nearly black already (median 13 to 29 of 255) and matches across the pieces, so the text reads without help (Client/Skin.cs DrawFrame).
+- Prevention: before darkening art in code, measure the art: the tint may not be needed. Don't lay a rectangle over an ornate frame. UxRulesTests wants DrawFrame free of tints and washes.
+- Related: L172, L178
+- Evidence: PR #193; unity/Tests~/UxRulesTests.cs
+
+## L372 - A code-only diagnosis picked the wrong piece: the "black obelisks" were glass spires, not the far landmark
+- Status: solved
+- Systems: scenes, art-pipeline
+- Symptom: Glass Wastes stops 1-5 showed black obelisks top right; stop 6's spires were pale. I blamed the far-landmark silhouette rule (a real rule that darkens far landmarks), built a per-biome haze (#194 16ea857f) and its scenes proof showed the obelisks unchanged.
+- Cause: the obelisks were the glass_spire set pieces. SceneryKit.Place gives a mesh's first part the colour ramp and only its second the glow material, so the spire bodies took the ramp's shadow end; GlowFor's "pale cyan glass body" never reached them. I matched a plausible code path to the symptom without confirming which object the pixels belonged to.
+- Fix: GlassBody gives glow "glass" pieces the glass material on every part (PlaceItem and Stop). The far-landmark change is reverted, leaving the owner's silhouette rule as it was.
+- Prevention: before changing a look, identify the object in the shot, by its position against the stop's piece list or a debug name or tint pass, then change it. A cheap check: the change must move pixels where the symptom is. Any piece passed both ramp and glow materials gets the glow on its second part only.
+- Related: L172
+- Evidence: #194 proof 47568790813 (scene-06-1, scene-06-2 unchanged); glass-194-first-attempt-unchanged.jpg in the notes; Client/SceneryKit.cs Place
+
+## L373 - A side panel's fixed wording was cut on the 4:3 tablet: the layout check measured the cells, never the panel text
+- Status: solved
+- Systems: ui, economy
+- Symptom: the stage 17+18 QA (matrix tablet-4x3-land/08-matrix-calendar.png) found the Login Calendar hero panel cutting the name to "Lucan Bri..." and the wrapped "not a streak." rule running into "Then Serap...". The calendar layout test passed at every shape.
+- Cause: the panel text is only about 120 px wide there. The name had no short-name fallback, and the rule always wrapped into a fixed two-line box. The layout test checked the cells' text but not the panel's.
+- Fix: FirstFit for the name (full, then short), the rule (three wordings before wrapping, and a wrap only where both lines fit) and the next-hero line. RetentionCalendarTests now measures the panel lines against L.Panel.W at all 13 shapes and names the panel text width when it fails.
+- Prevention: a layout test covers every text line in a region, not only the grid. Give fixed wording FirstFit options and test the shortest one against the narrowest shape.
+- Related: L225, L004
+- Evidence: unity/Assets/Sigilbound/Client/CalendarScreens.cs CalendarPanel; unity/Tests~/RetentionCalendarTests.cs
+
+## L374 - The battle light "cost" x1.15-1.25 on Low with no extra renderer, light, pass or shader path to cut
+- Status: open
+- Systems: arena, hero-models, ci, tests
+- Symptom: the night tour of build 1893 (run 50133145167, `night/shots.log`) logged SBFRAMECOST battle-lighting x1.14-1.18 on High (budget x1.10) and x1.15-1.25 on Low (budget x1.05); stage 3's notes read x1.13-1.21 as "on the phone". On light-deep-low the light's "after" shot had 138 renderers against Low's 90, which read as the light adding renderers.
+- Cause: the ratios are CI software GL at the phone's 2000x923, not a phone (L096). On Low the before/after pair differs in no work the budgets count: same renderers (40/40 day), triangles, draws (121/121), lights (2/2: sun and fill), no sun shadows (Quality: none on Low; BattleLight.ShadowDistance 0), and the hero shader runs the same ShadeHero path on both sides (BattleLight.Before only zeroes the _SigilEdge/_SigilLift values). The one structural difference was the floor lift's MaterialPropertyBlock, which took the ground out of the SRP Batcher. The deep's renderers are over before the light too (108, draws 198 over 190): the crystal seam places 53 scenery items on Low (I-2: 30) and the 30 extra in "after" are skill effects in flight (FxTube, particle systems), not light. #107's own shader cost is in neither side of the pair, so no tour measures it.
+- Fix: the floor lift is set on the ground's own material and put back (Arena.RestoreFloor; never applied twice on a reused paint); ShadeHero skips terms that are exactly zero where they are zero (studio light, fill, kicker and close-up light in battle, night rim by day, key edge at night) behind uniform branches; no look change on any tier. The night tour now runs each half of the light alone (BattleLight.TourPart) and "before" again after the pair, logged as SBLIGHTPART (not a budget line). A scenery rebuild with the same paint key mid-battle would now show the lift on the new ground too until the battle ends (nothing in play does that). Open until a dispatch reads the split and the drift.
+- Prevention: before cutting a look to pass a frame-cost line, compare the pair's counts (renderers, draws, SetPass, lights, shadow distance); equal counts with a ratio over budget mean per-pixel cost or measurement, so split the feature in the tour and re-measure "before" at the end first. Over-budget renderers in an "after" shot: check the "before" shot and the SBBUDGET-TOP names before blaming the change. Never set a MaterialPropertyBlock on a large surface for a per-battle colour; set the material and restore it.
+- Related: L096, L207, L316, L317, L370
+- Evidence: runs 50133145167 (night tour) and 50143329615 (main, build 1894); Client/Arena.cs BrightenBattle/RestoreFloor; Client/Shaders/SigilCharacterPainted.shader ShadeHero; Client/ShotsMode.cs NightTour; Tests~/BattleLightTests.cs
+
+## L375 - Arena flames never showed: the legacy additive particle shader draws nothing on particle renderers under URP
+- Status: solved
+- Systems: arena
+- Symptom: in every build the arena braziers and lair fires showed embers but no flame (stage 18 smoke 90-lair-reveal-1-battle.png). VFX found the same on the Home campfire.
+- Cause: ArenaReact.MakeBurst gave additive bursts a "Legacy Shaders/Particles/Additive" material. Under URP that shader draws nothing on a ParticleSystemRenderer, though mesh quads and line renderers with it do draw. Shader.Find still returned it (UrpSetup keeps it in the build), so no fallback ran and no test noticed.
+- Fix: MakeBurst uses Sprites/Default for every burst (glowing ones lean further toward white); AccessibilityTests source-checks it.
+- Prevention: particle systems use Sprites/Default (or a URP particle shader), never the legacy additive one. A shader that is found is not proof it draws: look at the effect in a build frame. Other legacy-additive particle users to check: Scenery glowy motes, SkillFx.
+- Related: L004
+- Evidence: unity/Assets/Sigilbound/Client/ArenaReact.cs MakeBurst; HomeCamp.cs (VFX aaa/biome-floors-3 f42b99b9)
+
+## L376 - The shared attack rolls the forearm up to 168 degrees and our skeleton had no twist bones, so elbows pinched to a strap
+- Status: solved
+- Systems: hero-models, rig-runtime, character-td
+- Symptom: Holt and Brega (i3d heroes with thick forearms) pinched at the elbow in Sword_Attack 1-3: the forearm narrowed to a third, a twisted strap at the wrist (candy wrapper).
+- Cause: the clip rolls lowerarm 150-168 degrees about its own axis against the upper arm; with no twist bones, linear blend skinning puts the whole roll at the elbow blend. Steepening the elbow weight blend left a stepped joint and failed review.
+- Fix: Tools~/models/forearm_twist.mjs adds lowerarm_twist_01/02_<s> (1/3, 2/3 along the forearm) and lowerarm_roll_<s> (children of lowerarm, identity rest), shares each forearm vertex's lowerarm weight with the helpers by its place along the forearm, and moves rigid forearm items (a shield, a cauldron) 100% to lowerarm_roll. Client/ForearmTwist.cs (order 50) takes the roll off lowerarm each frame (swing-twist split), gives it to the hand and roll bone exactly and 1/3, 2/3 to the helpers; the helpers' angle stays continuous through crossfades past 180 degrees (kept on last frame's side up to 200, then eased back 24 degrees a frame). tear_check.mjs emulates one frame of it. Run forearm_twist.mjs as a hero build's last step (after face-rig).
+- Prevention: after any rig, measure the forearm section through the attack clips (scratchpad thick.mjs in the PR notes); a hero whose elbow narrows gets twist bones. A hero with twist bones needs its rigid forearm items found on lowerarm_roll by any code that looks for them on lowerarm (PropDrop's shield finder). Check wrists in motion (crossfades into hit clips) in a real build. `elbow_sweep.mjs` lists the roster (92 of 159 on 2026-12-11, rollout/model-finish/elbow-pinch); ten looked at by eye all folded, but on four of them nobody would see it at normal size, and on two with strapped bracers (Hask, Stormbearer) the twist smeared the straps: keep such a bracer rigid, and look at every hero after the tool.
+- Related: L008, L039
+- Evidence: fix/holt-nettle-attack-arms (Holt real build 47570257708, Brega review 2026-12-05); branch fix/forearm-twist
+
+## L377 - Heroes stood up to 5 cm higher or lower from one load to the next: the stand-in's bob stayed under the real model
+- Status: open
+- Systems: hero-models, tests, ci
+- Symptom: the same hero in the same pose sat up to 5 cm higher or lower in two builds (SBCAPE bounds of runs 47602441814 and 48789706973: Clemence -5 cm, Kaija +3 cm, Ottavia 0), by about the same amount in every clip. A lying Talvo lost his upper arm in the floor and a gear review failed on it.
+- Cause: while a model loads, CharacterView.Update bobs the hidden block stand-in by moving Model by sin(time + random phase) * 2.5 cm. It stops when the real model arrives, and nothing put Model back, so the hero kept that frame's height for good.
+- Fix: LoadModel sets Model.localPosition to zero before the real model takes over.
+- Prevention: the tour loads two heroes six times each and logs SBHEIGHT; tools/unity-smoke-check.sh fails when a hero's loads differ by more than 2 mm. An offset that is the same in every clip is set at load: compare SBCAPE bounds across clips before blaming cloth. A before/after from builds without this fix can differ by 5 cm on its own.
+- Related: L218, L043
+- Evidence: unity/Assets/Sigilbound/Client/CharacterView.cs LoadModel and Update; ShotsMode.cs LoadHeights. Status stays open until a real build logs equal heights.
+
+## L378 - Carrying main up a stack of PRs left old lesson ids pointing at main's different lessons
 - Status: open
 - Systems: tooling, process
 - Symptom: merging main 21ab21e4 into gear batch A (#181) renumbered its lessons L179-L182 to L226-L229. Carrying A up into the cape check (#195) and the gear-C stage (#206), `lessons-merge.mjs --update-branch` renumbered only each branch's own new lessons (L183, L184). That branch's own references to A's old ids (21 references in #195 alone, in GEAR_PHYSICS.md, SpringRigs.cs, SpringSolver.cs, SpringTests.cs, LESSONS.md Related, MAP.md) still said L179-L182, which on main are four unrelated lessons (the merge tool, a neck rest, hidden sides, night metal).
@@ -3794,17 +3864,17 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L210, L013
 - Evidence: merges eca031d8 (#181), 65f1bdd6 (#195), 8470de0f (#206), 2026-12-05
 
-## L372 - A merge broke a Python tool and every gate stayed green, because nothing parses the Python
+## L379 - A merge broke a Python tool and every gate stayed green, because nothing parses the Python
 - Status: solved
 - Systems: tooling, tests, ci
 - Symptom: hero-solids merged main into its branch (94ffa0d9). `blenderforge/i3d_landmarks_portrait.py` lost a closing line where main's Odo entry met the branch's, and no longer parsed. Tests~ ("All checks passed."), CompileCheck (0 errors) and CI checks were all green, and the head went to the lead for a build before the session noticed by hand (fixed in 4f41b712).
 - Cause: the gates cover C#, the Node tools that run in CI, and the brain. The Python tools (blenderforge, artgen, the release scripts run by Blender's or the system Python) are only run by hand, so a syntax error from a merge is invisible until someone runs that tool.
 - Fix: a checks-job step, "Every Python tool parses", that `ast.parse`s every .py under unity/Tools~ and tools/ (113 files, about a second) and fails with file:line on any syntax error.
 - Prevention: after resolving a merge conflict in a .py, parse it (`python -c "import ast;ast.parse(open(F).read())"`) before committing; CI now catches the rest. A gate only proves what it loads: when a new language or tool family enters the repo, add the cheapest check that at least loads every file.
-- Related: L001, L371
+- Related: L001, L378
 - Evidence: hero-solids 94ffa0d9 -> 4f41b712 (2026-12-05); claude/gear-stormbearer-cape 6889aef6
 
-## L373 - A cape on three long segments moves as one rigid plane, and no spring setting fixes it
+## L380 - A cape on three long segments moves as one rigid plane, and no spring setting fixes it
 - Status: open
 - Systems: character-td, rig-runtime, hero-models
 - Symptom: Stormbearer's rebuilt cape (6 strands x 3 segments of about 30 cm) failed its real build (47599543261): a stiff diagonal wing in Punch_Cross four frames running, flat panels in Run, Sword_Attack and Ult_Overhead, an undraped board in Defeat_Slump. Ulfgar's cape (6 x 3, 29 cm segments, proof 47595173700) showed the same "rigid unfolded slab" with a hard bend at a joint, and the lunge shelf on the gear-C capes is the same fault.
