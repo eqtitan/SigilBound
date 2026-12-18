@@ -109,7 +109,7 @@ static class PerfBudgetTests
               && ArenaFloor.ClutterCount[0] == 0 && ArenaFloor.Px[0] < ArenaFloor.Px[1],
               $"perf budgets: arena floor +{ArenaFloor.Draws(0)}/{ArenaFloor.Draws(2)} draws (Low/High), at most {ArenaFloor.MaxAddedTris(2)} triangles, {ArenaFloor.TextureBytes(2) / 1e6:0.00} MB texture; Low: a softer floor and no clutter");
         check(PerfBudgets.Check("SBFRAMECOST dof case tier=High").Count == 1, "perf budgets: a frame-cost line without its times fails");
-        // Low's battle-effect cap (review A2 round 8, L413): 8 effect renderers alive at once on Low, none above; every spawn path
+        // Low's battle-effect cap (review A2 round 8, L417): 8 effect renderers alive at once on Low, none above; every spawn path
         // that makes an effect renderer asks FxBudget, and the budget log shows what it dropped.
         {
             string d = System.AppContext.BaseDirectory, fb = null, sk = null, vf = null, sh = null;

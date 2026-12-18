@@ -221,15 +221,15 @@ namespace Sigilbound.Client
             far.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             if (_arenaFloorMat != null && _floorMesh != null)
             {
-                // The floor is a second submesh of the field's own renderer (review A2 round 4, L409): one renderer, so it gets
+                // The floor is a second submesh of the field's own renderer (review A2 round 4, L413): one renderer, so it gets
                 // exactly the field's lights (URP picks each renderer's point and spot lights itself: the separate patch lost the
                 // ring moonlight and the brazier glow the field around it caught at night), probes, shadows, batching and the
                 // battle's floor lift. The field is flat under the whole floor and one terrain cell round it (SceneGen.TerrainHeight,
                 // ArenaFloor.FlatMask); the floor sits ArenaFloor.Lift above it.
                 // One renderer for field, floor and (off the forge) clutter: submeshes 0, 1, 2, so all three get the field's light
-                // list, probe, layer and lift by construction (L409; a separate clutter renderer got its own point lights, L416).
-                // The clutter takes the field's material and the field texture's colour at each bit (L411), normals mostly up (L414).
-                // Shadows: the combined renderer casts none (the clutter's tufts shaded the floor's rim, L415); a shadow-only
+                // list, probe, layer and lift by construction (L413; a separate clutter renderer got its own point lights, L420).
+                // The clutter takes the field's material and the field texture's colour at each bit (L415), normals mostly up (L418).
+                // Shadows: the combined renderer casts none (the clutter's tufts shaded the floor's rim, L419); a shadow-only
                 // twin of the plain field mesh, also named "Ground", casts exactly the field's own shadows as before.
                 var gmf = ground.GetComponent<MeshFilter>(); var fieldMesh = gmf.sharedMesh;
                 bool clutterIn = !th.Forge && _clutterMesh != null && _clutterMesh.vertexCount > 0;   // none on Low (ArenaFloor.ClutterCount): no shadow twin there, the field casts as before
@@ -607,8 +607,8 @@ namespace Sigilbound.Client
             m.RecalculateBounds();
             return m;
         }
-        // The clutter re-coloured as the field (L411): each vertex reads the field texture at its own spot (fieldUv), its normal
-        // kept a quarter of the way from straight up (ClutterTilt, L414) so side fires light it as they light the ground.
+        // The clutter re-coloured as the field (L415): each vertex reads the field texture at its own spot (fieldUv), its normal
+        // kept a quarter of the way from straight up (ClutterTilt, L418) so side fires light it as they light the ground.
         public const float ClutterTilt = 0.25f;
         static Mesh ClutterOnField(Mesh clutter, System.Func<float, float, Vector2> fieldUv)
         {
@@ -659,7 +659,7 @@ namespace Sigilbound.Client
         }
 
         // The floor's clutter (Core/ArenaFloor.Clutter) as one mesh (Scenery: the field's submesh 2, drawn with the field's material and
-        // the field texture's colour at each bit, L411; the ramp uv written here is replaced there).
+        // the field texture's colour at each bit, L415; the ramp uv written here is replaced there).
         // Tufts: four thin blades, both faces, normals up so they light like the ground; pebbles: a low five-sided cap; leaves: a
         // flat quad; rubble chips: a low four-sided cap. All sit in the floor, the caps sunk a few millimetres.
         static Mesh ClutterMesh(List<ArenaFloor.Bit> bits)

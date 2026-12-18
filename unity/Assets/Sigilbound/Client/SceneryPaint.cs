@@ -363,7 +363,7 @@ namespace Sigilbound.Client
         // ---------- the arena floor (Core/ArenaFloor; Scenery: the field's submesh 1): sharp (512 px over about 17 m, 256 on Low) detail
         // over the field's own colour. field(x, z) is the field texture exactly as the field mesh shows it at that spot (its
         // texels through its own uv mapping, Scenery.FieldSampler), so at the outline the floor IS the field, in every chapter,
-        // whatever that mapping and paint are (review A2 round 3: a disc of another hue or brightness; L408). The detail is a
+        // whatever that mapping and paint are (review A2 round 3: a disc of another hue or brightness; L412). The detail is a
         // brightness-neutral overlay (grain, mottling, scuffs, boot prints, hairline cracks on dry ground, small stones in the
         // chapter's palette at the field's brightness; its mean multiplier is 1.0, Tests~ SceneGenTests) that fades out along a
         // noisy band toward the ragged outline. The forge's stones (A1) are painted on top as before.
@@ -396,7 +396,7 @@ namespace Sigilbound.Client
 
         static float Lum(Color c) => 0.2126f * c.r + 0.7152f * c.g + 0.0722f * c.b;
         // Rounded, not truncated: the floor re-stores the field's 8-bit texels, and truncating again lost half a level per channel,
-        // a hue lean on dark grounds at night (L417).
+        // a hue lean on dark grounds at night (L421).
         static Color32 C32R(Color c) => new Color32((byte)Mathf.RoundToInt(Mathf.Clamp01(c.r) * 255), (byte)Mathf.RoundToInt(Mathf.Clamp01(c.g) * 255), (byte)Mathf.RoundToInt(Mathf.Clamp01(c.b) * 255), 255);
         // `col`'s hue at brightness `lum` (palette tints that never darken or lighten the floor by themselves).
         static Color AtLum(Color col, float lum) { float l = Lum(col); return l < 1e-4f ? new Color(lum, lum, lum, 1) : col * (lum / l); }
@@ -415,7 +415,7 @@ namespace Sigilbound.Client
             var field = c;
             c = FloorDetail(in s, c, x, z, k, wk);
             // the last 0.3-0.6 ring units before the outline take the field's own hue at the detail's brightness, so the palette's
-            // stones and crack tints never lean the colour where the floor meets the field (15-6, L417); the forge keeps its stones
+            // stones and crack tints never lean the colour where the floor meets the field (15-6, L421); the forge keeps its stones
             if (!s.Forge) c = L(c, AtLum(field, Lum(c)), Smooth(edge - 0.6f, edge - 0.3f, ring));
             return c;
         }

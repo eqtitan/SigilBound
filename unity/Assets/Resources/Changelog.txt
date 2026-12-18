@@ -10,6 +10,8 @@ new: Every arena has a detailed floor under the fight in the colour of its own g
 change: The Sigil Forge and Last Pyre stones now end in a broken, rubbly border, with no square notch or steps at the edge.
 change: Low graphics: the battle scenery is drawn in fewer pieces, so it runs lighter on older phones.
 change: Low graphics: big skills draw fewer extra sparks and rings at once, so busy fights run lighter on older phones.
+## 2026-12-18 | Health bars stay over their fighters
+fix: Health bars stay right over their own fighter from the first frame of a battle, stacking above a neighbour's bar on crowded screens (tablets, boss fights) instead of sliding to the side.
 ## 2026-12-18 | Clearer battle effects
 fix: Area, heal and buff circles on the ground are see-through in the middle with soft rings, so heroes' feet stay visible.
 fix: Shield bubbles are a light rim, so the hero inside stays visible.

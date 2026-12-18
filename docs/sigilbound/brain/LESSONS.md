@@ -4140,153 +4140,202 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L403, L401
 - Evidence: unity/Assets/Sigilbound/Client/SkillFx.cs GroundRoutine, Buff; Client/ShotsMode.cs FloorStats; Client/Vfx.cs SBNUM (numbers, measured only); Client/TitanBody.cs _CorePos
 
-## L405 - A flat patch 3 mm over a coarse relief grid: the field cut through it in stair steps and a square notch
+## L405 - Review sheets were still grids of frozen poses, and a pass added to the motion tour never runs on a plain proof
+- Status: decision
+- Systems: ci, tests, tooling, qa
+- Symptom: the owner judged heroes from grids of paused frames (clip check, look-day/forge stills), which cannot show timing, cloth settling or how a strike reads. The first battle-look pass (ClipLookPass, 2d63a77d) was put in MotionTour, which a proof skips unless full_tour or scenes is set (run 50362454666), so a plain proof with clip_heroes never shot it.
+- Cause: the review format grew out of the screenshot tour (one Shot per pose), and "where does this pass run" was answered by the tour's structure, not by which dispatch the reviewer actually asks for (task=proof, clip_heroes, no full_tour).
+- Fix: owner decision 2026-12-18: a review sheet is a ~5 s video and GIF. linux-preview's "Review videos" step (any dispatch with clip_heroes or capture_scene, never gated on full_tour) runs -sbShotsVideo (ShotsMode.Video.cs): per hero a seeded battle clip on ClipLookPass's shared setup (LookTeam/LookSpec/FixLookSky) and a turntable; named captures from the Captures registry. Recorded at a fixed 30 fps of game time through the trailer's Clip recorder, encoded by tools/release/sheet-video.mjs (MP4 H.264 yuv420p faststart; two-pass GIF under 5 MB), frames deleted; `sheet-video.mjs side` makes the main-vs-branch sheet with card, shas and time code.
+- Prevention: a review pass goes where the dispatch the reviewer uses runs (proof = ProofTour or a linux-preview step; MotionTour only with full_tour). Time-based captures set Time.captureFramerate (L042) and log what they held (SBVIDEO-COVER, L157). CiWorkflowTests pins the step, its inputs, the 1280x720 size and the frame clean-up. Measured on proof run 50370600082 (leofric): about 50 s a hero with its encode after a 21 s player start, so the video cap is 8 heroes (about 7 minutes; more are logged as SBVIDEO skipped). Its battle clip held the ult and skills but no basic strike or hit taken (SBVIDEO-COVER PARTIAL): a hero alone rarely gets hit in 5 s.
+- Related: L042, L157, L220, L223, L235, L351
+- Evidence: proof run 50370600082 (video/leofric_battle, video/leofric_turntable); unity/Assets/Sigilbound/Client/ShotsMode.Video.cs; ShotsMode.cs ClipLookPass; tools/release/sheet-video.mjs, sheet-video-core.mjs, sheet-video.test.mjs; .github/workflows/sigilbound-unity.yml "Review videos"; unity/Tests~/CiWorkflowTests.cs; docs/sigilbound/studio/PROOFS.md "Review videos"
+
+## L406 - A 5 s battle clip held only the ult, and the turntable stood in the last chapter's moonlight
+- Status: solved
+- Systems: ci, qa, tooling
+- Symptom: proof run 50370600082 (leofric): the battle clip showed skills, an area effect and a crit, but SBVIDEO-COVER read strike=0 ult=1 hit=0 PARTIAL; the turntable stood on a dark, moonlit Home backdrop, so its colours could not be judged.
+- Cause: a one-hero fight from 4 s in holds two or three actions, and turn order (by turn meter and speed) decided whose; nothing put a foe's blow or the hero's basic strike in the window. The turntable used the Home arena, which is built for the chapter of G.S.cleared, and LookTeam clears every stage (to open the Sigil Forge), so Home was the last chapter's night look.
+- Fix: StageOpening (ShotsMode.Video.cs, capture-only, on the recorded fight's engine units before the battle loop's first actor): the first foe starts over a full meter, the hero just under it, the hero's skills 2 and 3 wait one and two turns, the opening wave is slowed to a third of the hero's speed; the clip starts 0.3 s in. TurntableBackdrop builds the day look battle's own arena (Arena.Build + BrightenBattle for stage 3-2 at New York noon) and logs backdrop=day-look.
+- Prevention: a review clip states what it must hold and stages it deterministically (turn meters, cooldowns, seed) instead of hoping a window catches it (L157); any capture that leans on the Home arena checks which chapter G.S.cleared makes it. SBVIDEO-COVER should read strike>=1 hit>=1; a PARTIAL on a typical hero means the staging broke. Open until a run confirms the window and the AI's ult choice on the hero's second turn.
+- Related: L157, L405, L242
+- Evidence: unity/Assets/Sigilbound/Client/ShotsMode.Video.cs (StageOpening, TurntableBackdrop, HeroLead); unity/Tests~/CiWorkflowTests.cs; docs/sigilbound/studio/PROOFS.md "Review videos"; proof run 50370600082
+
+## L407 - Six sessions polling CI every 2-3 minutes hit GitHub's secondary rate limit and blocked dispatches
+- Status: solved
+- Systems: ci, tooling
+- Symptom: 2026-12-18 about 20:30 UTC: `gh run view` and `gh workflow run` returned "HTTP 403: API rate limit exceeded" while the core limit still showed 4,871 of 5,000 left. Workflow dispatches were refused, and the Release Captain's build watchers died mid-wait, so a main build result went unreported.
+- Cause: the secondary (rate-of-calls) limit, not the hourly budget. About six sessions each ran several background watchers at once (`gh run watch` at its default 3 s interval, plus `until gh pr checks ...; sleep 120` loops). Some of these were duplicates on the same run.
+- Fix: the watches were stopped and restarted as one watcher per run, polling every 10 minutes. PR checks come from the app's PR status (no API calls), not from `gh pr checks` loops.
+- Prevention: one watch per run, never two on the same run; poll every 10 minutes or more (`gh run watch <id> -i 600`, or `until ...; do sleep 600; done`); prefer the app's PR status or ci-monitor events to gh polling; read `gh api rate_limit` only on a 403, and a 403 with core quota left is the secondary limit, so back off for several minutes instead of retrying at once; batch the reads you need into one call.
+- Related: L005
+- Evidence: Release Captain session 2026-12-18 (watchers on main runs 50372410420 and 50380505809; PR #259 checks); lead's note on refused dispatches
+
+## L408 - A bar gate landed a hair over its own measurements, and frame 1 slid a bar sideways
+- Status: solved
+- Systems: ui, tests
+- Symptom: after L396 added SBLAYOUT barFromOwner (BROKEN over 8%), proofs failed it on frames the code under test never touched: 10.9% (Aurelia) and 15.6% (Thrain) on tablet-4x3-land matrix-battle-boss-staged, and main build 2029 went red at 11.5% (Vex) on matrix-battle-10-6-start's opening frame at 2000x923 while its later frames and other runs read 2.9-3.8%.
+- Cause: the limit was set from one branch's frames ("main reads up to ~6%") with no offline test under the variance a real frame has. UnitBar.Resolve's cost made 10 units sideways cheaper than 8 up, and the bar placed first took the spot its neighbour needed, so any crowding (a 4:3 screen where a bar is 16% of the width, a neighbour still settling into its spot, an unposed model's head marker on frame 1) slid a bar 70+ units aside.
+- Fix: claude/bar-anchor-fix. UnitBar.Resolve: straight above the head with a nudge of at most 2.5% of the width, stacking UP over a neighbour's bar when blocked; only if nothing there is clear does a sideways budget grow from 3.5%, and bars placed earlier near a stuck bar leave its first choice clear, so a shared gap is split; a result cache for the repeated OnGUI events. Client: until a model has been posed for 2 frames its bar is seeded from the rest-pose head (2.0 m x scale), and an unread safe area falls back to the whole width. Offline worst: 10-6 opening at 2000x923 over 600 settling/jittered frames 4.8%; the 4:3 boss shot over 192 moments 6.4% (its two crowded bars cannot both sit within 5% under the HUD floor); the old placer read up to 7.8% on the plain nominal 4:3 boss line-ups.
+- Prevention: a new gate lands with a margin test under the worst variance a real frame has (every display shape, the pull-back range, idle motion, units mid-settle, placement order), asserting a value well inside the line (6.5% for the 8% gate); the first frame counts, so the test samples it. A threshold set from one branch's frames is a hypothesis until other branches' proofs pass it.
+- Related: L396, L152, L143
+- Evidence: unity/Assets/Sigilbound/Core/BattleLine.cs UnitBar.Resolve; unity/Assets/Sigilbound/Client/BattleController.Bars.cs UnitHeight, Posed; unity/Tests~/BattleLineTests.cs BossTablet, OpeningPhone; main build 2029 matrix-battle-10-6-start
+## L409 - A flat patch 3 mm over a coarse relief grid: the field cut through it in stair steps and a square notch
 - Status: solved
 - Systems: scenes, arena
 - Symptom: battle-scenes review A1: the Sigil Forge / Last Pyre floor showed a hard square notch at lower right on every landscape screen, stair-step edges on the left, and the floor floated over a flat rust field.
 - Cause: the sharp floor was a 14 x 14 m plane 3 mm above the field, but SceneGen.TerrainHeight lets the relief start at ring 1.15 (inside the patch's corners) and the field mesh is a 24-48 cell grid over 90 m (1.9-3.75 m cells). A grid triangle interpolates between its corners, so a raised corner one cell away lifts the field through the patch in straight lines. The patch's own straight edges (x = +-7) cut through painted stones.
 - Fix: Core/ArenaFloor: a ragged outline (noise read round a circle, ring 1.42 +- 0.06, forge 1.64), TerrainHeight multiplied by ArenaFloor.FlatMask: flat out to the widest outline plus one cell diagonal (90 / grid x 1.415 + 0.25 m) at the layout's tier. The forge's stones end per stone (jittered), then broken half-stones, then chips and soot, all inside the outline. The same patch (paint + detail fading to the field's look at the outline) now lies under every arena but the Titan.
 - Prevention: anything laid flat on the field is checked against the field's grid corners, not the height function: SceneGenTests "arena floor: the field is flat under the whole floor and one terrain cell round it" samples the outline at every stop and tier. A painted region that must end inside a mesh ends by a margin, and the outline is never a straight line.
-- Related: L320, L372, L101, L406, L407
+- Related: L320, L372, L101, L410, L411
 - Evidence: battle_scenes_findings.jpg A1 (builds 1894, proof 50226342264); unity/Assets/Sigilbound/Core/ArenaFloor.cs; Core/SceneGen.cs TerrainHeight; Client/SceneryPaint.cs ForgeFloor, Floor
 
-## L406 - Low's renderer count was over budget although the scenery was static-batched: a batched prop is still one renderer
+## L410 - Low's renderer count was over budget although the scenery was static-batched: a batched prop is still one renderer
 - Status: solved
 - Systems: scenes, arena, runtime
 - Symptom: light-deep-low (8-3, Low) logged 111 renderers against Low's 90, and 124 after PR #249. About 63 of them were scenery (53 placed pieces plus the sky, ridges, fields and motes).
 - Cause: StaticBatchingUtility.Combine merges vertex buffers and saves draw calls, but every prop keeps its own MeshRenderer, and SBBUDGET counts visible renderers. Nothing capped how many pieces a Low layout places (only its triangles).
 - Fix: Low folds small, near-ground and far pieces (scatter, tufts, approach, mid-ground, skyline, boss banners) into one renderer per group with one submesh per material (Core/SceneGen.MergeGroup, Client/Scenery.MergeLow), after NightLights.Build has read each light source's own bounds; the GameObjects stay for sounds, lights and tap registrations. SceneGen.SceneryRenderers counts each stop's scenery renderers; Low worst 29 (8-3: 18, was about 62). Low gives up the boss stages' scatter sway and the tap flare of scatter crystals and lanterns.
 - Prevention: SceneGenTests holds every Low stop (Hard included) to PerfBudgets.LowSceneryRenderers (30). Anything that reads a renderer's bounds or materials (NightLights sources, TapProps, the occluder pass) runs before a merge, or the merged piece is one it never needs; merged groups are larger than the occluder pass's 18 m skip, so only pieces SceneRules already keeps off every guarded and reveal sight line are merged.
-- Related: L192, L288, L095, L374, L405
+- Related: L192, L288, L095, L374, L409
 - Evidence: docs/sigilbound/standards/PERF_BUDGETS.md 3b-3c; unity/Assets/Sigilbound/Client/Scenery.cs MergeLow; unity/Tests~/SceneGenTests.cs ArenaFloors
 
-## L407 - The sharp arena floor read as a dark ash-grey disc: it painted the field's worn ring, which the field never shows
+## L411 - The sharp arena floor read as a dark ash-grey disc: it painted the field's worn ring, which the field never shows
 - Status: open
 - Systems: scenes, arena
 - Symptom: proof run 50239372817 (commit 34621ab8): in every chapter the new floor was a dark grey disc with a soft dark rim, far darker and greyer than the chapter's ground (06-3 pale sand became charcoal; 01-1, 02-3, 05-1, 11-3, 12-3 near black). Grey cracks and pebbles looked the same in every chapter.
 - Cause: the floor copied the field paint (GroundTexel) at 3.5 cm: its worn soil ring (worn colour x0.9, a trodden rim x0.82, grey rock pebbles) plus dark cracks (x0.5), prints (x0.74) and stone shadows (x0.62). Offline the floor and the field paint had the same mean, so the paint looked right; but in the battle shots the field never shows that ring, road or blotches: it reads as one broad colour (06-3 before: the same value at the ring's middle and outside it). The sharp floor revealed a darker ring nobody had seen, and the grey rock colour and dark detail pulled every chapter to the same ash grey.
 - Fix: SceneryPaint.FloorBase: the floor's base is the field without its ring (GroundSpec.NoRing), on a 0.75 m grid, box-blurred three times (about a 5.6 m gaussian), read bilinearly. Detail is value shifts around it (cracks x0.84, prints x0.86, contact shadows x0.82); worn earth takes the worn hue at the base's brightness (AtLum); stones and crack tints come from the chapter's rock, worn, grass and litter colours at the base's brightness; only damp earth by water goes darker; the detail fades along a noisy band of 0.25-0.6 ring units. The floor material matches the field's (smoothness 0.08). Offline (paint probe, 11 chapters) the floor's mean is 0.98-1.09 of the field round it and 0.92-1.02 at the outline (water stops darker by the damp).
 - Prevention: (open until a real build confirms the look.) Compare a new ground layer with what the battle shot shows of the old one (sample the before frame), not with the paint: the field's paint is not what the player sees. A detail layer shifts value around the local colour; never multiply a whole patch by dark factors or tint it with one grey.
-- Related: L405, L320, L104, L408
+- Related: L409, L320, L104, L412
 - Evidence: proof 50239372817 vs 50226342264 (scene-06-3, 01-1, 02-3, 538-lowtier-battle-mid); unity/Assets/Sigilbound/Client/SceneryPaint.cs Floor, FloorBase, FloorTexel, FloorDetail; unity/Tests~/SceneGenTests.cs ArenaFloors
 
-## L408 - The field on relief stages never showed its paint: the terrain's uv fit read one diagonal of the texture
+## L412 - The field on relief stages never showed its paint: the terrain's uv fit read one diagonal of the texture
 - Status: open
 - Systems: scenes, arena
 - Symptom: proof 50250763437 (45efcd54): the floor, matched to the field paint offline (0.98-1.09), still showed in every chapter as a round disc of another hue or brightness (01-1 olive on brown, 02-3 beige on teal, 11-3 grey on brown, 13-1 slate on blue-grey, 14-1 dark on red). The before shots show a field of one broad colour with soft diagonal streaks: no worn ring, road or blotches, though the paint has them.
 - Cause: Scenery.Terrain fits the relief mesh's uv from three Plane vertices, but its searches for the second and third start from vertex 0 instead of the first one. If vertex 0 is the plane's far corner (as the shots suggest), both pick that corner, du and dv come out equal and diagonal, and the field reads the texture only along one diagonal, clamped to a corner colour over half the field. So the field the player sees is not the field paint, and any layer matched to the paint offline is off in the build.
 - Fix: the floor no longer models the field. Scenery.FieldSampler hands it the field's own texels (SceneryPaint.Ground's pixels) read through the field mesh's own mapping (TerrainUvMap, the exact code the relief mesh uses, or the Plane's mapping on flat stages), bilinear and clamped as the GPU reads them. The floor's detail is a brightness-neutral overlay (mean multiplier 1.000-1.004 over 11 chapters offline; the forge stones on top as before). The scene tour now measures the edge in the real frame: SBFLOOR <shot> floorL= fieldL= dL= dHue= n=, BROKEN when |dL| > 6% or dHue > 3 points, and tools/unity-smoke-check.sh fails on it. The terrain mapping itself is left as shipped: fixing it changes every relief stage's field (ring, road, blotches appear) and needs the owner's look decision.
 - Prevention: before matching a new layer to an existing surface, check in a real frame that the surface shows what its source says (sample the before shot); share the surface's inputs (texture and mapping) instead of a model of them, and make the proof measure the seam, not a person's eye.
-- Related: L407, L405, L101
+- Related: L411, L409, L101
 - Evidence: proofs 50239372817, 50250763437 vs 50226342264 (scene-01-1, 02-3, 11-3, 13-1, 14-1); unity/Assets/Sigilbound/Client/Scenery.cs Terrain, TerrainUvMap, FieldSampler; Client/ShotsMode.cs FloorSeam; tools/unity-smoke-check.sh
 
-## L409 - A floor patch as its own renderer lost the night lights the field caught around it
+## L413 - A floor patch as its own renderer lost the night lights the field caught around it
 - Status: open
 - Systems: scenes, arena
 - Symptom: proof 50268511226 (deeb9548): day stages passed SBFLOOR, but six night, lair and lamp-lit stops failed (08-6, 12-6, 14-6, 15-6, 10-3, 12-1; dL -5% to -12%, dHue up to 15). In 12-6 the floor read near black while the field round it caught the brazier and moonlight glow. The paint was the same; the light was not.
 - Cause: URP picks the point and spot lights per renderer (and limits how many). The field is a 90 m renderer whose bounds hold every brazier, lamp, the NightRingMoon and the NightLights fire lights; the floor was a separate 17 m renderer ("GroundArena") with its own light list, so lights the field took (above all near the floor edge, where the seam is measured) never reached the floor. It was also missing from Arena's occluder-skip lists, which name "Ground" only.
 - Fix: the floor is no longer its own renderer. Scenery.FieldWithFloor appends the floor mesh to the field mesh as submesh 1 and the field renderer draws it with a second material (ArenaFloorPaint). One renderer means the same light list, probes, shadows, layers and keywords as the field, and every name check for "Ground" (the night floor lift in Arena.BrightenBattle, now over all sharedMaterials, and the occluder passes) covers it. The draw count is unchanged and the floor is one renderer less (ArenaFloor.Renderers).
 - Prevention: a layer that must match a surface's lighting is a submesh of that surface's renderer, not a sibling renderer; a sibling has its own per-object light list, probe and culling.
-- Related: L408, L407, L405
+- Related: L412, L411, L409
 - Evidence: proof 50268511226 (SBFLOOR lines for scene-08-6, 10-3, 12-1, 12-6, 14-6, 15-6); unity/Assets/Sigilbound/Client/Scenery.cs FieldWithFloor; Client/Arena.cs BrightenBattle
 
-## L410 - A seam check that compares two sides of an edge also measures the scene's own lighting across it
+## L414 - A seam check that compares two sides of an edge also measures the scene's own lighting across it
 - Status: open
 - Systems: scenes, arena, ci
 - Symptom: proof 50275413585 (76cd7293) failed SBFLOOR on 11 stops (07-6, 08-6, 10-3, 12-1, 12-6, 13-6, 14-3, 14-6, 15-6, 02-6H, 15-6H) while the frames showed no disc. Main's frames have the same gradient with no floor at all.
 - Cause: the measure compared the ground 0.08-0.2 ring units inside the floor outline with the ground just outside it (about 0.7-1.7 m each side). At night the braziers, lamps and their pools stand round the edge, so the outside reads brighter than the inside on every build, floor or not. 10-3 is the A1 forge, whose flagstones are meant to differ.
 - Fix: ShotsMode.FloorSeam measures the same annulus twice: in the shot, then one frame later with the floor hidden (the field renderer drawn with its field material only, so the floor submesh is skipped, and the clutter off). That is main's ground under the same camera, lights and annulus, so no stored numbers can drift from the camera. BROKEN is the floor's own change: luma ratio over 6% or chromaticity over 3 points beyond the baseline (thresholds unchanged). Forge-floor stops (the burning ruins and the Sigil Forge, Biome.Forge) log "exempt forge". A main baseline fixture was not written: the battle camera (BattleLine fit, edge pulls) is not logged, so main's PNGs can't be sampled at the same points offline.
 - Prevention: a proof check comparing two regions must subtract what the scene does there without the change. Measure the baseline in the same frame by switching the change off, not across builds.
-- Related: L409, L408, L004
+- Related: L413, L412, L004
 - Evidence: proofs 50275413585 vs 50226342264 (main c1e4b507); unity/Assets/Sigilbound/Client/ShotsMode.cs FloorSeam, FloorMeasure; tools/unity-smoke-check.sh
 
-## L411 - Clutter on the props' ramp carried the chapter's silhouette and fog hue onto the floor at night
+## L415 - Clutter on the props' ramp carried the chapter's silhouette and fog hue onto the floor at night
 - Status: open
 - Systems: scenes, arena
 - Symptom: proof 50281614290 (1bbccf50): with the hidden-floor baseline, every luma gap was inside 2%, but four night stops failed on hue alone (08-6 6.3, 09-6 4.5, 12-6 4.4, 15-6H 4.6). An offline check showed the floor paint itself matches the field's texels in the measured band (chroma gap 0.00).
 - Cause: the A2 clutter (520 tufts, pebbles, leaves, chips, densest toward the floor's rim, where the seam is measured) used the props' colour ramp. Its shade runs toward the chapter's silhouette colour (th.Sil) and its light toward a fog-tinted sun. At night both are strongly coloured, so the clutter, unlike the ground it sits on, took the purple, green or blue of the mood. The baseline hid it with the floor, so its hue showed up as the floor's.
 - Fix: the clutter is submesh 2 of the field's renderer (Scenery.FieldWithFloor), drawn with the field's own material, with each vertex reading the field texture at its own spot through the field's mapping (FieldUv). It takes the ground's colour and light, and the occluder skips and night floor lift cover it. Normals are carried through the field's 9x scale. The forge's rubble (A1, meant to differ) keeps the ramp as its own renderer.
 - Prevention: anything lying on a surface that must read as that surface takes that surface's material and texture, not a palette from another system. When a seam check fails on hue alone, look for a layer with its own colour path (ramp, tint, vertex colour) inside the measured band.
-- Related: L410, L409, L408
+- Related: L414, L413, L412
 - Evidence: proofs 50281614290 (SBFLOOR 08-6, 09-6, 12-6, 15-6H); unity/Assets/Sigilbound/Client/Scenery.cs FieldWithFloor, FieldUv, ClutterMesh; SceneryPaint.Ramp
 
-## L412 - An A/B taken one frame apart measures the battle's motion, not the change
+## L416 - An A/B taken one frame apart measures the battle's motion, not the change
 - Status: open
 - Systems: scenes, arena, ci
-- Symptom: proof 50304485839 (fda417cd) failed SBFLOOR on six night stops (07-6, 08-6, 09-6, 12-6, 14-6, 15-6), and the failing set moved between runs (09-6 new, 15-6H gone). Hue gaps of 6.5-9 points sat at luma about 20, where hue is mostly noise, and 14-6 failed on luma (-7.5%). The fix in L411 could not be judged by a check that noisy.
+- Symptom: proof 50304485839 (fda417cd) failed SBFLOOR on six night stops (07-6, 08-6, 09-6, 12-6, 14-6, 15-6), and the failing set moved between runs (09-6 new, 15-6H gone). Hue gaps of 6.5-9 points sat at luma about 20, where hue is mostly noise, and 14-6 failed on luma (-7.5%). The fix in L415 could not be judged by a check that noisy.
 - Cause: the baseline (floor hidden) was a screen capture one frame after the shot. The battle ran in between: bodies, particles, fire flicker and moving lights changed the edge's pixels as much as the floor did, most at night where the values are low.
 - Fix: ShotsMode.FloorSeam renders the battle camera three times into a texture in the same frame (no Update between, timeScale 0 during): A floor on, A again, B with the field's floor and clutter submeshes and the forge rubble off. Only the floor differs between A and B. The A/A gap is logged as noise; a stop whose noise reaches half a threshold is UNRELIABLE, listed by tools/unity-smoke-check.sh, never passed or failed. The 6% and 3 points are unchanged.
 - Prevention: an A/B proof check switches only the change and captures both sides of the same frame (render to texture), with an A/A control logged next to it. Never compare captures taken frames apart in a running scene.
-- Related: L410, L411, L005
+- Related: L414, L415, L005
 - Evidence: proofs 50281614290, 50304485839 (moving failing sets); unity/Assets/Sigilbound/Client/ShotsMode.cs FloorSeam, CameraPicture; tools/unity-smoke-check.sh
 
-## L413 - Low's renderer budget counts skill effects, and scenery merges alone could not hold the Hollow deep's peak
+## L417 - Low's renderer budget counts skill effects, and scenery merges alone could not hold the Hollow deep's peak
 - Status: open
 - Systems: arena, scenes
 - Symptom: build-apk run 50303005352: light-deep-low logged 113 renderers before the cast and 140 mid-cast (budget 90 on Low), with the same scenery in both. Merging every mergeable Low scenery group still left about 95 at the peak (Low scenery 62 to 17 at most).
 - Cause: PerfBudgets counts every visible renderer, effects included. Each skill piece (SkillFx's pooled decals, pillars, domes, trails, lines; Vfx's two particle systems per hit, cast and heal bursts, slashes) is its own renderer, and a multi-target cast stacks about 27 of them.
 - Fix: Client/FxBudget.Admit, called where each piece starts (SkillFx.Take, TakeTrail, TakeLine; Vfx.MakeSystem, Slash): on Low, at most PerfBudgets.LowFxRenderers (8) effect renderers alive at once. Over the cap a piece's renderer stays off for its life and the rest of the effect plays. The first pieces of a cast start first and are kept, so the skill's shape and colour stay. Medium and up are untouched. ShotsMode logs SBFXCAP <shot> dropped= kept= on Low. The cap is in its own file so claude/battle-effects (SkillFx/Vfx rewrite) merges with one-line call sites.
 - Prevention: before cutting scenery for a renderer budget, split the peak shot's renderers by owner (scenery, heroes, effects). If effects make the peak, cap them per tier at the spawn path rather than merging scenery that was never the peak.
-- Related: L406, L412
+- Related: L410, L416
 - Evidence: run 50303005352 (unity-smoke/night/shots.log light-deep-low-before/after); unity/Assets/Sigilbound/Client/FxBudget.cs; Core/PerfBudgets.cs LowFxRenderers; Tests~/PerfBudgetTests.cs
 
-## L414 - Clutter caps with their own normals caught side light the flat ground did not
+## L418 - Clutter caps with their own normals caught side light the flat ground did not
 - Status: open
 - Systems: scenes, arena
 - Symptom: proof 50341308284 (2b0b41e8), exact A/A/B with noise 0.0: 44 stops ok and one failure, scene-14-6 (ember groves, night boss: braziers and lair fire at the sides), gap dL -2.1%, dHue 3.7. Offline, the floor paint matched the field in the measured band to 0.27 chroma points even with 8-bit rounding, so the paint was not the cause.
-- Cause: after L411 the clutter took the field's material and colour, but its pebble and chip caps kept their own sloped normals. Under coloured point lights low at the sides (braziers, lair fire), the caps facing them took more orange and those facing away went darker, while the flat ground took neither. On a stop with mostly pebbles and leaves next to the rim, that moved the band's colour.
+- Cause: after L415 the clutter took the field's material and colour, but its pebble and chip caps kept their own sloped normals. Under coloured point lights low at the sides (braziers, lair fire), the caps facing them took more orange and those facing away went darker, while the flat ground took neither. On a stop with mostly pebbles and leaves next to the rim, that moved the band's colour.
 - Fix: clutter normals are carried into the field mesh only a quarter of the way from straight up (Scenery.ClutterTilt 0.25), so the clutter lights almost exactly like the ground and keeps a hint of form.
 - Prevention: anything meant to read as part of a surface takes its normals as well as its material and texture. Lighting differs by normal under side lights, even with the same material.
-- Related: L411, L412
+- Related: L415, L416
 - Evidence: proof 50341308284 SBFLOOR scene-14-6; unity/Assets/Sigilbound/Client/Scenery.cs FieldWithFloor
 
-## L415 - Clutter folded into the field's renderer cast the field's shadows across the floor
+## L419 - Clutter folded into the field's renderer cast the field's shadows across the floor
 - Status: open
 - Systems: scenes, arena
 - Symptom: proof 50354895138 (cc64f1ae, merged with main's night arenas): only scene-14-6 failed, now on luma. The floor was 7.8% darker than the hidden-floor baseline, with A/A noise -0.6% and hue fixed (0.6).
-- Cause: since L411 the clutter (tufts 6-13 cm, pebbles, leaves) had been submesh 2 of the field renderer, which casts shadows (a Unity Plane's default). As a separate renderer it never cast. Under the night key, low and stronger after main's night lift, the tufts' shadows fell across the floor's rim, where the seam is measured. The ember groves boss stop has the densest rim clutter and the lowest key.
-- Fix: the clutter is its own renderer again (FloorClutter), shadows off. It uses the field's material and texture colour (ClutterOnField) with normals mostly up. Its localBounds are set to the field's bounds, so URP picks it the same lights and probe as the field (L409), and the night lift reaches it through the shared material. The ShotsMode baseline hides it by name.
+- Cause: since L415 the clutter (tufts 6-13 cm, pebbles, leaves) had been submesh 2 of the field renderer, which casts shadows (a Unity Plane's default). As a separate renderer it never cast. Under the night key, low and stronger after main's night lift, the tufts' shadows fell across the floor's rim, where the seam is measured. The ember groves boss stop has the densest rim clutter and the lowest key.
+- Fix: the clutter is its own renderer again (FloorClutter), shadows off. It uses the field's material and texture colour (ClutterOnField) with normals mostly up. Its localBounds are set to the field's bounds, so URP picks it the same lights and probe as the field (L413), and the night lift reaches it through the shared material. The ShotsMode baseline hides it by name.
 - Prevention: before folding a mesh into another renderer, compare every renderer setting it will inherit (shadow casting, receiving, probes, layer), not only the material and lights.
-- Related: L409, L411, L414
+- Related: L413, L415, L418
 - Evidence: proof 50354895138 SBFLOOR scene-14-6; unity/Assets/Sigilbound/Client/Scenery.cs ClutterOnField, FloorClutter
 
-## L416 - Fixing one stop by splitting a renderer moved the failure to other stops
+## L420 - Fixing one stop by splitting a renderer moved the failure to other stops
 - Status: open
 - Systems: scenes, arena
 - Symptom: proof 50365267060 (2e032515): 14-6 passed, but 12-1 (gap dL -6.2%) and 15-6 (hue 8.0) broke, both with noise near 0. Each round had moved the failure to different stops.
-- Cause: L415 made the clutter its own renderer again, so it got its own per-object light list from URP, the L409 mistake. Setting its localBounds to the field's did not give it the field's lights. One coloured light (15-6) and a missing one (12-1) showed through the dense rim clutter.
-- Fix: field, floor and clutter are one renderer by construction (Ground: submeshes 0, 1, 2), so they share one light list, probe, layer and lift. The shadow problem behind L415 is handled apart from the lighting: the combined renderer casts no shadows, and a shadow-only twin of the plain field mesh (also named "Ground", so lift and occluder rules treat it as the field) casts exactly the field's shadows. SceneGenTests pins one FloorClutter renderer (forge only), the three materials on the field renderer and the shadow twin. The twin counts as a renderer in SBBUDGET (Renderer.isVisible is true for shadow casters), so it is built only where there is clutter (Medium and up); Low has none and its field casts as before (an empty clutter mesh had first turned the twin on there too).
+- Cause: L419 made the clutter its own renderer again, so it got its own per-object light list from URP, the L413 mistake. Setting its localBounds to the field's did not give it the field's lights. One coloured light (15-6) and a missing one (12-1) showed through the dense rim clutter.
+- Fix: field, floor and clutter are one renderer by construction (Ground: submeshes 0, 1, 2), so they share one light list, probe, layer and lift. The shadow problem behind L419 is handled apart from the lighting: the combined renderer casts no shadows, and a shadow-only twin of the plain field mesh (also named "Ground", so lift and occluder rules treat it as the field) casts exactly the field's shadows. SceneGenTests pins one FloorClutter renderer (forge only), the three materials on the field renderer and the shadow twin. The twin counts as a renderer in SBBUDGET (Renderer.isVisible is true for shadow casters), so it is built only where there is clutter (Medium and up); Low has none and its field casts as before (an empty clutter mesh had first turned the twin on there too).
 - Prevention: when a fix needs one renderer setting to differ (shadows) while another must match (lights), split the setting off (a shadow-only twin), not the geometry. A check that flips between stops each round means a mechanism is still split; stop patching stops.
-- Related: L409, L415, L411
+- Related: L413, L419, L415
 - Evidence: proofs 50354895138, 50365267060 (scratchpad floor_all_r10.txt); unity/Assets/Sigilbound/Client/Scenery.cs FieldWithFloor and the shadow twin
 
-## L417 - At night a one-level paint difference shows as a hue gap: the floor's rim must carry the field's exact hue
+## L421 - At night a one-level paint difference shows as a hue gap: the floor's rim must carry the field's exact hue
 - Status: open
 - Systems: scenes, arena
 - Symptom: proof 50373965479 (78e1cedd): one stop failed, scene-15-6 (storm coast, night), gap dHue 4.7 with dL -1.1%. Field and floor were already one renderer, so the light was the same. 15-6's frame and gaps had moved from run to run (base dHue 8.8, 0.8, 8.6).
 - Cause: two small paint differences at the rim, made large by night values around 15 of 255. The floor stored the field's texels truncated a second time, one level low in green and blue on 15-6 (28,30,30 vs 28,29,29). The palette-coloured stones and crack tints still reached into the measured band. At those levels one code value is several chroma points.
 - Fix: SceneryPaint.Floor rounds its texels (C32R), and FloorTexel blends the last 0.3-0.6 ring units before the outline to the field's own hue at the detail's brightness (forge excepted). Offline, the band's median colour now equals the field's exactly on 15-6, 12-6 and 08-6 (14-6 one level of luma).
 - Prevention: a layer that must match at a seam carries the base's exact hue in the seam band and stores it without a second lossy step. Judge "small" paint differences at the darkest stop's code values, not in floats.
-- Related: L408, L416, L414
+- Related: L412, L420, L418
 - Evidence: proof 50373965479 SBFLOOR scene-15-6; offline band probe (scratchpad paint/Probe3.cs); unity/Assets/Sigilbound/Client/SceneryPaint.cs Floor, FloorTexel
 
-## L418 - A median over two colour clusters flips between runs: a unit's ring in the seam window made the hue gap 1.7 or 7.0
+## L422 - A median over two colour clusters flips between runs: a unit's ring in the seam window made the hue gap 1.7 or 7.0
 - Status: open
 - Systems: scenes, arena, ci
 - Symptom: SBFLOOR scene-15-6 on the same commit (106d68ca) gave gap dHue 1.7 in proof 50380521518 and 7.0 in night build-apk 50385005232. The second frame had a bright blue turn ring under a foe at the floor's rim; L was about 16 of 255.
 - Cause: the measure took per-channel medians over all samples on each side. When a ring, glow or body covers a sizeable share of one side's samples, the median sits on the boundary between the ring's colour cluster and the ground's. Battle positions differ run to run, so a few pixels decide which cluster the median comes from, and the hue jumps. The floor and field were the same both times.
-- Superseded by L419: the box mask starved stops of edge angles.
+- Superseded by L423: the box mask starved stops of edge angles.
 - Fix: ShotsMode.SeamMask takes the screen boxes of every visible renderer outside the arena scenery (units with their rings and shadows, skill and hit effects, numbers) once per shot. FloorMeasure skips sample points inside them, for both sides and for all three pictures (A, A, B). Boxes over a quarter of the screen (world-space particle bounds) are left out and counted. The SBFLOOR line logs mask boxes=, masked= and big=. Thresholds unchanged.
 - Prevention: a seam or colour check samples only the surfaces it judges, and masks everything else the same way on both sides. A check that flips on the same commit is sampling something that moves.
-- Related: L412, L410, L417
+- Related: L416, L414, L421
 - Evidence: proof 50380521518 vs build-apk 50385005232 (scene-15-6); unity/Assets/Sigilbound/Client/ShotsMode.cs SeamMask, FloorMeasure
 
-## L419 - Masking moving things out of a sample window starved the check: switch them off instead
-- Status: open
+## L423 - Masking moving things out of a sample window starved the check: switch them off instead
+- Status: solved
 - Systems: scenes, arena, ci
-- Symptom: proof 50396543310 (e0ce62dd, L418's box mask) was green, but six stops were no longer measured ("too few edge angles on screen": 01-6 n=18, 03-6 13, 08-1 6, 15-1 8, 15-6 21, 06-2 12; 15-6 had n=71 before). A green that comes from skipped stops is a loosened check.
+- Symptom: proof 50396543310 (e0ce62dd, L422's box mask) was green, but six stops were no longer measured ("too few edge angles on screen": 01-6 n=18, 03-6 13, 08-1 6, 15-1 8, 15-6 21, 06-2 12; 15-6 had n=71 before). A green that comes from skipped stops is a loosened check.
 - Cause: a unit's screen box covers the ground around and behind it. Six heroes and foes stand near the floor's rim, so their boxes covered most of the edge angles on stops where the camera looks along the line.
 - Fix: the box mask is gone. For the three seam pictures (A, A, B of one frozen frame), ShotsMode.HideForSeam switches off every enabled renderer outside the arena scenery: units with their rings, contact shadows and bars, skill and hit effects, numbers. RestoreAfterSeam switches them back in a finally, after the scene shot has been saved, so the shot still shows them. Every edge angle is sampled, and the line logs hidden=units:N fx:M.
 - Prevention: to keep moving things out of a measure, take them out of the picture for the measure; masking their screen area also removes the surface behind them. Compare each stop's n with the previous run whenever a check changes.
-- Related: L418, L412
+- Related: L422, L416
 - Evidence: proof 50396543310 (n per stop vs parena13/shots.log); unity/Assets/Sigilbound/Client/ShotsMode.cs HideForSeam, RestoreAfterSeam, FloorSeam
+
+## L424 - A per-shot metric read in the same frame as a hidden-unit check render measured the check, not the scene
+- Status: solved
+- Systems: scenes, ci, tests
+- Symptom: proof 50403150567 (2b920986) had a clean SBFLOOR, but all 48 scene stops logged SBBUDGET skinned=0 and failed, and scene-08-3 logged draws 426 / setpass 248, over High's 310/200.
+- Cause: Shot() ended with FloorSeam (L423), which hides units and renders the camera three more times, and the tour called LogBudget right after Shot() in the same frame. Renderer.isVisible and the render counters still described the hidden-unit, triple-render frame.
+- Fix: after FloorSeam restores the units, Shot() waits two normal frames and an end of frame before returning, so SBBUDGET, SBPLATES, SBLAYOUT and SBFX read a fully visible frame. SBFLOOR logs order=shot,seam,2frames,metrics. tools/unity-smoke-check.sh fails any SBBUDGET scene-* line with skinned=0; SceneGenTests pins the wait, the order tag and the smoke rule.
+- Prevention: a check that changes what is drawn (hides, extra renders, swapped materials) must finish and let at least one normal frame render before any other measure runs. Add a sanity floor (units on screen > 0) to every per-shot budget line so a stale frame fails loudly.
+- Related: L423, L416
+- Evidence: proof 50403150567 job log (SBBUDGET skinned=0, scene-08-3 draws 426); unity/Assets/Sigilbound/Client/ShotsMode.cs Shot, FloorSeam, LogBudget; tools/unity-smoke-check.sh
