@@ -87,7 +87,19 @@ namespace Sigilbound.Client
         {
             if (u.Titan) return TitanHeight(v) * 1.12f;
             float s = u.Boss ? (float)BattleLayout.BossScale(u.Template.Id) : 1f;
-            return v != null && v.HeadTop ? Mathf.Max(1f, v.HeadTop.position.y - v.transform.position.y + 0.1f * s) : 2.0f * s;
+            // Frame 1 (main build 2029: barFromOwner 11.5% on matrix-battle-10-6-start's opening frame, 2.9% later): until a
+            // model has been posed for PoseFrames frames its head marker and bounds are not trusted; the bar is seeded from the
+            // rest-pose head (2.0 m x scale), so the opening layout is the same every run.
+            if (v == null || !Posed(v)) return 2.0f * s;
+            return v.HeadTop ? Mathf.Max(1f, v.HeadTop.position.y - v.transform.position.y + 0.1f * s) : 2.0f * s;
+        }
+        const int PoseFrames = 2;
+        readonly Dictionary<CharacterView, int> _posedFrom = new Dictionary<CharacterView, int>();
+        bool Posed(CharacterView v)
+        {
+            if (v.AwaitingModel || v.Model == null) { _posedFrom.Remove(v); return false; }
+            if (!_posedFrom.TryGetValue(v, out int f)) _posedFrom[v] = f = Time.frameCount;
+            return Time.frameCount - f >= PoseFrames;
         }
 
         // Numbers start on the hit unit's upper body and rise from there, under its bar (never from the bar). The Titan's
@@ -354,6 +366,7 @@ namespace Sigilbound.Client
                 _bars.Add(UnitBar.Above(hx, hy, boss, u.Titan, boss && Ui.Landscape, s, !Ui.Landscape));
             }
             float minX = Mathf.Max(0, Ui.Safe.x) + 4, maxX = Mathf.Min(Ui.W, Ui.Safe.xMax) - 4;
+            if (maxX - minX < Ui.W * 0.5f) { minX = 4; maxX = Ui.W - 4; }   // a safe area not read yet (frame 1): the whole width
             UnitBar.Resolve(_bars, _bodies, _barBlocks, _bigBar, hudBottom, minX, maxX);
             if (Event.current.type == EventType.Repaint) Measure(cam, side, hudBottom);
             for (int i = 0; i < _barUnits.Count; i++)

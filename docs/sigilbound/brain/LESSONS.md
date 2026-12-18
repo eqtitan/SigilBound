@@ -4170,7 +4170,17 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L005
 - Evidence: Release Captain session 2026-12-18 (watchers on main runs 50372410420 and 50380505809; PR #259 checks); lead's note on refused dispatches
 
-## L408 - Review videos had no sound: a live capture cannot work on the runner, so the game's own cues are mixed offline
+## L408 - A bar gate landed a hair over its own measurements, and frame 1 slid a bar sideways
+- Status: solved
+- Systems: ui, tests
+- Symptom: after L396 added SBLAYOUT barFromOwner (BROKEN over 8%), proofs failed it on frames the code under test never touched: 10.9% (Aurelia) and 15.6% (Thrain) on tablet-4x3-land matrix-battle-boss-staged, and main build 2029 went red at 11.5% (Vex) on matrix-battle-10-6-start's opening frame at 2000x923 while its later frames and other runs read 2.9-3.8%.
+- Cause: the limit was set from one branch's frames ("main reads up to ~6%") with no offline test under the variance a real frame has. UnitBar.Resolve's cost made 10 units sideways cheaper than 8 up, and the bar placed first took the spot its neighbour needed, so any crowding (a 4:3 screen where a bar is 16% of the width, a neighbour still settling into its spot, an unposed model's head marker on frame 1) slid a bar 70+ units aside.
+- Fix: claude/bar-anchor-fix. UnitBar.Resolve: straight above the head with a nudge of at most 2.5% of the width, stacking UP over a neighbour's bar when blocked; only if nothing there is clear does a sideways budget grow from 3.5%, and bars placed earlier near a stuck bar leave its first choice clear, so a shared gap is split; a result cache for the repeated OnGUI events. Client: until a model has been posed for 2 frames its bar is seeded from the rest-pose head (2.0 m x scale), and an unread safe area falls back to the whole width. Offline worst: 10-6 opening at 2000x923 over 600 settling/jittered frames 4.8%; the 4:3 boss shot over 192 moments 6.4% (its two crowded bars cannot both sit within 5% under the HUD floor); the old placer read up to 7.8% on the plain nominal 4:3 boss line-ups.
+- Prevention: a new gate lands with a margin test under the worst variance a real frame has (every display shape, the pull-back range, idle motion, units mid-settle, placement order), asserting a value well inside the line (6.5% for the 8% gate); the first frame counts, so the test samples it. A threshold set from one branch's frames is a hypothesis until other branches' proofs pass it.
+- Related: L396, L152, L143
+- Evidence: unity/Assets/Sigilbound/Core/BattleLine.cs UnitBar.Resolve; unity/Assets/Sigilbound/Client/BattleController.Bars.cs UnitHeight, Posed; unity/Tests~/BattleLineTests.cs BossTablet, OpeningPhone; main build 2029 matrix-battle-10-6-start
+
+## L409 - Review videos had no sound: a live capture cannot work on the runner, so the game's own cues are mixed offline
 - Status: decision
 - Systems: ci, audio, tooling
 - Symptom: the owner wanted sound in the review MP4s; the CI player has no sound card (xvfb, software GL), and even with a dummy device the capture would be wrong.

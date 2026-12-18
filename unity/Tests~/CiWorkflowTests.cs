@@ -132,7 +132,7 @@ static class CiWorkflowTests
             && Regex.IsMatch(vSrc, @"Battle\.Begin\(spec\);\n[^\n]*\n\s*if \(Arg\(args, ""staged"", ""0""\) == ""1""\) ShotLog\([^\n]*StageOpening\(Battle\.Engine\)")
             && tbBody.Contains("Arena.Build(") && tbBody.Contains("Arena.BrightenBattle(false);") && vSrc.Contains("var centre = TurntableBackdrop();") && vSrc.Contains("backdrop=day-look"),
             "review videos: the hero battle clip stages a foe first, then the hero's strike and ult, from 0.3 s in; the turntable stands on the day look arena under the battle light");
-        // Phase 3 (L408): sound by an offline mix. Every effect goes through Sound.Play or PlayCue, which report it to Sound.CueLog
+        // Phase 3 (L409): sound by an offline mix. Every effect goes through Sound.Play or PlayCue, which report it to Sound.CueLog
         // (null in play); the battle clip logs from before its Begin and writes cues.txt; Clip marks frame 0.
         string snd = File.ReadAllText(Path.Combine(repo, "unity", "Assets", "Sigilbound", "Client", "Sound.cs")).Replace("\r\n", "\n");
         string trl = File.ReadAllText(Path.Combine(repo, "unity", "Assets", "Sigilbound", "Client", "ShotsMode.Trailer.cs")).Replace("\r\n", "\n");
