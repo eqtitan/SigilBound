@@ -64,7 +64,7 @@ smoke tour, and puts its files in the same `sigilbound-unity-smoke` artifact:
 - **How it is encoded:** `node tools/release/sheet-video.mjs encode` with the runner's ffmpeg (installed by the step if
   missing): MP4 H.264, yuv420p, faststart; GIF two-pass palette at 480 px (or the item's `gif=`) and 15 fps, made again at a
   lower fps or width when over 5 MB (the log says so). Raw frames are deleted, never uploaded.
-- **Sound (battle clips and battle captures; L407):** nothing is recorded live (the runner has no sound card, and the
+- **Sound (battle clips and battle captures; L408):** nothing is recorded live (the runner has no sound card, and the
   mixer runs in wall time while the video steps fixed game time). Every effect the clip plays goes through `Sound.Play` or
   `Sound.PlayCue`, which report it to `Sound.CueLog` (set only while a video records; null in play) with the variant file,
   final volume, pitch and pan. It is written to `video-frames/<clip>/cues.txt`, timed from the clip's frame 0 (frame N =

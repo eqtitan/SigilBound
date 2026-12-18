@@ -17,7 +17,7 @@
 //                       (Low|Medium|High|Ultra), gif (the GIF width the encoder uses, default 480), name. The screen size is
 //                       the player's: CI runs the captures in a second player at the first item's size= (default
 //                       1280x720), with -sbVideoNoHeroes so the clip heroes are only their team.
-// Sound (phase 3, L407): CI has no audio device and the mixer runs in wall time while the video steps fixed game time, so
+// Sound (phase 3, L408): CI has no audio device and the mixer runs in wall time while the video steps fixed game time, so
 // nothing is recorded live. Instead every effect a battle clip plays is logged (Sound.CueLog: file, volume, pitch, pan) at
 // its frame, into video-frames/<name>/cues.txt, and the encoder mixes those files from Resources/Audio offline.
 using System;
