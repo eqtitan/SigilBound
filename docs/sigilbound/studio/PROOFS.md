@@ -64,6 +64,16 @@ smoke tour, and puts its files in the same `sigilbound-unity-smoke` artifact:
 - **How it is encoded:** `node tools/release/sheet-video.mjs encode` with the runner's ffmpeg (installed by the step if
   missing): MP4 H.264, yuv420p, faststart; GIF two-pass palette at 480 px (or the item's `gif=`) and 15 fps, made again at a
   lower fps or width when over 5 MB (the log says so). Raw frames are deleted, never uploaded.
+- **Sound (battle clips and battle captures; L409):** nothing is recorded live (the runner has no sound card, and the
+  mixer runs in wall time while the video steps fixed game time). Every effect the clip plays goes through `Sound.Play` or
+  `Sound.PlayCue`, which report it to `Sound.CueLog` (set only while a video records; null in play) with the variant file,
+  final volume, pitch and pan. It is written to `video-frames/<clip>/cues.txt`, timed from the clip's frame 0 (frame N =
+  N/30 s; a cue that began during the lead has a negative time and starts part-way). The encoder mixes each cue's file
+  from `unity/Assets/Resources/Audio/<file>.ogg` offline: one input per cue (at most 64, the rest logged as dropped) with
+  `asetrate` for pitch, `volume`, a pan balance and `adelay`, then `amix normalize=0`, a limiter at -1 dBFS, padded and
+  trimmed to the clip, muxed as AAC 128k. `encode.log` says how many cues each clip mixed. Not in the mix: music, ambience
+  beds and scene loops, the ultimate duck, and a `PlayCue` held with Pause (Hell's Puzzle's close-up). The turntable is
+  silent; GIFs are always silent.
 - **Captures** (`capture_scene`, the `Captures` registry in `ShotsMode.Video.cs`): items split by `;`, each `id` or
   `id:key=value,...`. Now: `day` (stage 3-2), `forge` (Sigil Forge floor 1), `arena:stage=CC-S` (a campaign stop from 1 s
   in, `reveal=1` for the lair reveal). Keys for all: `seconds`, `lead`, `seed`, `tier` (Low|Medium|High|Ultra), `gif`,
@@ -76,11 +86,10 @@ smoke tour, and puts its files in the same `sigilbound-unity-smoke` artifact:
   ```
   One 5 s MP4 and one GIF: the two clips side by side labelled main and branch, the hero's card
   (`unity/Assets/Resources/Portraits/portrait_<hero>.jpg`, or `--card`) in the corner, a strip with both commits and the
-  time code. `--help` lists the options. Compare only videos from this step on both runs (L351).
-- **Time:** measured on proof run 50370600082 (leofric): capture 66 s and encode 11 s for one hero, so about 50 s a hero
-  after a 21 s player start. The cap is 8 heroes (`VideoHeroMax`), about 7 minutes, under the 10-minute budget (L405).
-  Phase 2 starts the battle clip 0.3 s in instead of 4 s (about 110 fewer frames, roughly 10 s a hero), so about 40 s a
-  hero: 8 heroes about 6 to 7 minutes with the encode (an estimate until a run prints it; L406).
+  time code, and the branch's sound (`--audio main|both|none`; both = main left, branch right). `--help` lists the options. Compare only videos from this step on both runs (L351).
+- **Time:** measured on proof run 50386323860 (leofric and ilsabet, with the staged fight, the day turntable and sound):
+  capture 131 s and encode 24 s for two heroes, about 68 s a hero after an 18 s player start. The cap is 7 heroes
+  (`VideoHeroMax`), about 8 minutes, under the 10-minute budget (L405, L406).
 
 ## The agent's steps
 1. **Offline first, on the commit you will push.** For hero work:

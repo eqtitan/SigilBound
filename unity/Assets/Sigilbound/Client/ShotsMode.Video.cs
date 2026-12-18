@@ -17,6 +17,9 @@
 //                       (Low|Medium|High|Ultra), gif (the GIF width the encoder uses, default 480), name. The screen size is
 //                       the player's: CI runs the captures in a second player at the first item's size= (default
 //                       1280x720), with -sbVideoNoHeroes so the clip heroes are only their team.
+// Sound (phase 3, L409): CI has no audio device and the mixer runs in wall time while the video steps fixed game time, so
+// nothing is recorded live. Instead every effect a battle clip plays is logged (Sound.CueLog: file, volume, pitch, pan) at
+// its frame, into video-frames/<name>/cues.txt, and the encoder mixes those files from Resources/Audio offline.
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -29,7 +32,7 @@ namespace Sigilbound.Client
     public sealed partial class App
     {
         static bool VideoArg() => Environment.GetCommandLineArgs().Any(a => a == "-sbShotsVideo");
-        public const int VideoSeconds = 5, VideoHeroMax = 8, VideoSeed = 20261218;
+        public const int VideoSeconds = 5, VideoHeroMax = 7, VideoSeed = 20261218;
         public const float VideoLead = 4f;
         // The hero clips' lead: the battle loop waits 0.5 s before its first actor, so 0.3 s shows the idle, then the
         // staged foe's wind-up, its hit on the hero, the hero's strike and (time allowing) its ult inside the 5 s.
@@ -55,6 +58,31 @@ namespace Sigilbound.Client
             },
         };
         static IEnumerator Nothing() { yield break; }
+
+        // The cue sheet of the clip being recorded: (frame, file, volume, pitch, pan) per effect, from StartCues to WriteCues.
+        List<(int frame, string file, float vol, float pitch, float pan)> _cues;
+        int _cueFrame0 = -1;   // Time.frameCount of the clip's frame 0 (set by Clip)
+        // Starts logging every effect (Sound.CueLog). Call it before the action starts, so a cue that begins before the
+        // clip's first frame is kept with a negative time (the encoder starts it part-way through).
+        void StartCues()
+        {
+            _cues = new List<(int, string, float, float, float)>(); _cueFrame0 = -1;
+            Sound.CueLog = (file, vol, pitch, pan) => _cues?.Add((Time.frameCount, file, vol, pitch, pan));
+        }
+        // Stops logging and writes video-frames/<name>/cues.txt: "time file volume pitch pan" per line, time in seconds of
+        // fixed game time from the clip's frame 0 (frame N = N / TrailerFps). Music and ambience beds are not in it.
+        void WriteCues(string name, float seconds)
+        {
+            Sound.CueLog = null;
+            var cues = _cues; _cues = null;
+            if (cues == null) return;
+            var inv = System.Globalization.CultureInfo.InvariantCulture;
+            var lines = new List<string> { $"# review-video cue sheet (ShotsMode.Video.cs): time_s file volume pitch pan; fps={TrailerFps} seconds={seconds.ToString("0.###", inv)} frame0={_cueFrame0} audio=Resources/Audio/<file>.ogg" };
+            foreach (var c in cues)
+                lines.Add(string.Join("\t", ((c.frame - _cueFrame0) / (float)TrailerFps).ToString("0.000", inv), c.file, c.vol.ToString("0.0000", inv), c.pitch.ToString("0.0000", inv), c.pan.ToString("0.000", inv)));
+            try { System.IO.File.WriteAllLines(System.IO.Path.Combine(_shotDir, VideoRoot, name, "cues.txt"), lines); } catch (Exception) { }
+            ShotLog($"SBVIDEO-CUES {name} {cues.Count} effects ({cues.Count(c => c.frame < _cueFrame0)} before frame 0)");
+        }
         static string Arg(Dictionary<string, string> a, string key, string fallback) => a.TryGetValue(key, out var v) && v.Length > 0 ? v : fallback;
         static float ArgF(Dictionary<string, string> a, string key, float fallback) => float.TryParse(Arg(a, key, ""), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var f) ? f : fallback;
         // "04-6" -> chapter 4, stop 6 -> stage index 23; -1 when it is not a campaign stop.
@@ -88,8 +116,9 @@ namespace Sigilbound.Client
         {
             float t0 = Time.realtimeSinceStartup;
             var known = VideoArgList("-sbClipHeroes=").Where(id => id != "titan" && GameData.Hero(id) != null).ToList();
-            // Capped so the videos stay under about 10 minutes of the proof: proof run 50370600082 measured about 50 s a hero
-            // (both clips and their encode) after a 21 s player start, so 8 heroes are about 7 minutes; the rest are logged.
+            // Capped so the videos stay under about 10 minutes of the proof: proof run 50386323860 (leofric, ilsabet; staged fight,
+            // day turntable, sound) measured about 68 s a hero with its encode after an 18 s player start, so 7 heroes are about
+            // 8 minutes; the rest are logged.
             var heroes = known.Take(VideoHeroMax).ToList();
             if (known.Count > heroes.Count) ShotLog($"SBVIDEO skipped (over the {VideoHeroMax}-hero video cap): {string.Join(",", known.Skip(VideoHeroMax))}");
             var captures = ParseCaptures(Environment.GetCommandLineArgs().FirstOrDefault(a => a.StartsWith("-sbCapture=", StringComparison.Ordinal))?.Substring(11));
@@ -160,6 +189,7 @@ namespace Sigilbound.Client
             Time.captureFramerate = TrailerFps;
             // reveal=1: the warm-up fight played the lair reveal; the recorded one plays it again
             if (Arg(args, "reveal", "0") == "1") BattleController.ForgetLairReveals();
+            StartCues();
             try
             {
                 Battle.Begin(spec);
@@ -168,10 +198,12 @@ namespace Sigilbound.Client
                 for (int f = 0; f < lead * TrailerFps && Battle.InProgress; f++) yield return null;
                 beats.Clear();
                 yield return Clip(name, seconds, null, VideoRoot);
+                WriteCues(name, seconds);
                 EncodeHints(name, args);
             }
             finally
             {
+                Sound.CueLog = null; _cues = null;
                 BattleController.Beat = null; Time.captureFramerate = 0;
                 if (Battle.InProgress) Battle.End(ScreenId.Home);
             }
