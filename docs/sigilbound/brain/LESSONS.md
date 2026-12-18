@@ -3884,7 +3884,17 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L230, L231, L039
 - Evidence: real builds 47599543261 (Stormbearer), 47595173700 (Ulfgar); side-session notes gear-physics/stormbearer-real-47599543261
 
-## L381 - An owner package's numbers can disagree with themselves and with our standards: check each against the game before using it
+## L381 - Mushroom caps bloomed to flat cream discs: a bright mote colour at 0.9 glow loses all shading
+- Status: open
+- Systems: scenes
+- Symptom: VFX found five flat, unshaded cream ovals between the gravestones on the Sunken Cathedral (run 47582641000, 96-life-cathedral.png) and thought they were its own props. Main shows the same thing: a big flat cream cap in scene-09-3.
+- Cause: the kit mushrooms' caps are the glow submesh, and Scenery gave them the theme _glow: Glow(mote * 0.4, mote, 0.9). With the fens' bright green motes the bloom burns that to a flat pale disc, the same thing that once happened to the crystals at 1.2.
+- Fix: (pushed; waiting for a real-build proof) a separate _cap material, Glow(mote * 0.55, mote, 0.3), on both placement paths (Place and GlowFor for generated pieces) and in the primitive fallback. PerfPolicyTests source-checks it.
+- Prevention: an emissive surface that should keep its shape stays under the bloom threshold: a lit body plus a glow of about 0.3, as the crystals and glass do. Before blaming a lane's props for a scenery fault, look for the same piece in main's scene tour.
+- Related: L004
+- Evidence: unity/Assets/Sigilbound/Client/Scenery.cs (_cap, Place, GlowFor); unity/Tools~/scenery/make_props.py mushrooms (cap = GLOW)
+
+## L382 - An owner package's numbers can disagree with themselves and with our standards: check each against the game before using it
 - Status: open
 - Systems: art-pipeline, animation, hero-models
 - Symptom: the Envy package (2026-12-13) gives the 45-frame Covetous Reaping as 0.15 + 0.35 + 0.55 s (1.05 s), but 45 frames at its own 30 fps are 1.50 s, and 12 frames are 0.40 s, not 0.15. Its Tripo checklist asks for a 15-30k body plus 2-5k per prop (up to 45k), where our Legendary band is 19-24k in total. Its cape uses Unity Cloth settings (stretching, bending, max-distance painting) where our capes are spring chains. Its halo goes on Mount_Back_Gear at the standard offset (z -0.14), which puts the cape (hung from z -0.09) through the halo's bracket.
@@ -3894,7 +3904,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L039, L255, L132
 - Evidence: docs/sigilbound/art/DEADLY_SINS.md; unity/Assets/Sigilbound/Core/Sins.cs (CovetousReaping); unity/Tests~/SinsTests.cs
 
-## L382 - A hero with no model is kept out of GameData.Heroes, not added and hidden
+## L383 - A hero with no model is kept out of GameData.Heroes, not added and hidden
 - Status: solved
 - Systems: balance, tests, process
 - Symptom: the Sins session had to land Envy's data (Legendary, kit, action set) before her model, with her kept out of the summon pool. Adding her to GameData.Heroes would fail RosterTests (every hero needs a Looks row, a model and a ROSTER.md line), reach the summon pool (Game.SummonPool reads Heroes), LiveOps and the Codex.
@@ -3904,12 +3914,12 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L006, L020, L168
 - Evidence: unity/Assets/Sigilbound/Core/Sins.cs; unity/Tests~/SinsTests.cs; unity/Tests~/fixtures/balance-paths.txt
 
-## L383 - A new enum value reaches every array indexed by it and every test that loops over the enum
+## L384 - A new enum value reaches every array indexed by it and every test that loops over the enum
 - Status: solved
 - Systems: tests, balance, ui, audio
 - Symptom: adding Element.Sin (owner 2026-12-13) would have shifted the chapter, Titan-day and Trials rotations (all `Elements[i % Elements.Length]` over Enum.GetValues), overrun Accessibility.ElementHex (indexed by (int)element, 5 entries), and failed SoundTests, SfxLoudnessTests and TitanCameraTests, which loop over Enum.GetNames(Element) and wanted cast_sin, sfx_ult_sin.ogg and a Titan seam colour for an element no battle can hold yet.
 - Cause: "all values of the enum" was used to mean "the elements in play", and arrays were indexed by the enum's number.
 - Fix: Element.Sin appended (saved numbers unchanged); GameData.Elements is now the explicit five that rotate, AllElements has all six; the Sin colours live in Accessibility.SinHex beside ElementHex; the sound tests loop over the five plus any element a shipped hero has, so the Sin sounds become required the day a Sin ships.
 - Prevention: before adding an enum value, grep for Enum.GetValues/GetNames of it, `[(int)x]` indexes and `% X.Length` rotations; keep a named list of the values in play apart from the enum, and write tests over that list, not the enum.
-- Related: L382
+- Related: L383
 - Evidence: unity/Assets/Sigilbound/Core/GameData.cs (Element, Elements, AllElements, ElementMultiplier, WeakTo); unity/Assets/Sigilbound/Core/Accessibility.cs (SinHex); unity/Tests~/SinsTests.cs; unity/Tests~/SoundTests.cs; unity/Tests~/SfxLoudnessTests.cs; unity/Tests~/TitanCameraTests.cs
