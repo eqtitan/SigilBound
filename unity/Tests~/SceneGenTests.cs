@@ -92,7 +92,7 @@ static class SceneGenTests
             }
         }
         check(paint != null && paint.Contains("FloorTexel(in s, field(wx, wz), wx, wz") && paint.Contains("pixels?.Invoke(px);")
-              && paint.Contains("AtLum(s.Rock, lum") && paint.Contains("AtLum(hue, lum") && !paint.Contains("c * 0.5f, crack")
+              && paint.Contains("AtLum(s.Rock, lum") && paint.Contains("c = L(c, AtLum(field, Lum(c)), Smooth(edge - 0.6f, edge - 0.3f, ring));") && paint.Contains("px[y * n + x] = C32R(FloorTexel(") && paint.Contains("AtLum(hue, lum") && !paint.Contains("c * 0.5f, crack")
               && scen.Contains("var field = FieldSampler(fieldPx, 256, layout != null && layout.Relief > 0);") && scen.Contains("uv[z * n + x] = uo + udx * lx + udz * lz;")
               && scen.Contains("relief ? TerrainUvMap(_planeV, _planeU) : PlaneUvMap(_planeV, _planeU)")
               && scen.Contains("gr.sharedMaterials = clutterIn ? new[] { _groundMat, _arenaFloorMat, _groundMat } : new[] { _groundMat, _arenaFloorMat };") && scen.Contains("sr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly;") && scen.Contains("gr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;") && scen.Split("new GameObject(\"FloorClutter\")").Length == 2 && !scen.Contains("\"GroundArena\"") && scen.Contains("uv[i] = fieldUv(cv[i].x, cv[i].z);") && scen.Contains("public const float ClutterTilt = 0.25f;") && scen.Contains("bool clutterIn = !th.Forge && _clutterMesh != null && _clutterMesh.vertexCount > 0;")

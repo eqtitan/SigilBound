@@ -383,10 +383,10 @@ namespace Sigilbound.Client
                     float wx = -(x / (n - 1f) * 2 - 1) * extent, wz = -(y / (n - 1f) * 2 - 1) * extent;
                     double ring = ArenaFloor.Ring(wx, wz), edge = ArenaFloor.Edge(ArenaFloor.Angle(wx, wz), floorSeed, forge);
                     if (ring > edge + 0.06) continue;
-                    px[y * n + x] = C32(FloorTexel(in s, field(wx, wz), wx, wz, (float)ring, (float)edge));
+                    px[y * n + x] = C32R(FloorTexel(in s, field(wx, wz), wx, wz, (float)ring, (float)edge));
                     if (first < 0) first = x; last = x;
                 }
-                if (first < 0) { var c0 = C32(field(0, -(y / (n - 1f) * 2 - 1) * extent)); for (int x = 0; x < n; x++) px[y * n + x] = c0; return; }
+                if (first < 0) { var c0 = C32R(field(0, -(y / (n - 1f) * 2 - 1) * extent)); for (int x = 0; x < n; x++) px[y * n + x] = c0; return; }
                 for (int x = 0; x < first; x++) px[y * n + x] = px[y * n + first];
                 for (int x = last + 1; x < n; x++) px[y * n + x] = px[y * n + last];
             });
@@ -395,6 +395,9 @@ namespace Sigilbound.Client
         }
 
         static float Lum(Color c) => 0.2126f * c.r + 0.7152f * c.g + 0.0722f * c.b;
+        // Rounded, not truncated: the floor re-stores the field's 8-bit texels, and truncating again lost half a level per channel,
+        // a hue lean on dark grounds at night (L417).
+        static Color32 C32R(Color c) => new Color32((byte)Mathf.RoundToInt(Mathf.Clamp01(c.r) * 255), (byte)Mathf.RoundToInt(Mathf.Clamp01(c.g) * 255), (byte)Mathf.RoundToInt(Mathf.Clamp01(c.b) * 255), 255);
         // `col`'s hue at brightness `lum` (palette tints that never darken or lighten the floor by themselves).
         static Color AtLum(Color col, float lum) { float l = Lum(col); return l < 1e-4f ? new Color(lum, lum, lum, 1) : col * (lum / l); }
 
@@ -409,7 +412,12 @@ namespace Sigilbound.Client
             c *= 1 + (Fbm(x * 0.7f, z * 0.7f + 3f, 53, 3) - 0.5f) * 0.14f * k;
             c *= 1 + (Fbm(x * 2.2f + z * 0.6f, z * 0.5f - x * 0.2f, 37, 2) - 0.5f) * 0.1f * k;
             if (s.Forge) c = ForgeFloor(x, z, s.Worn * s.Lift, s.Rock, c, ring);
-            return FloorDetail(in s, c, x, z, k, wk);
+            var field = c;
+            c = FloorDetail(in s, c, x, z, k, wk);
+            // the last 0.3-0.6 ring units before the outline take the field's own hue at the detail's brightness, so the palette's
+            // stones and crack tints never lean the colour where the floor meets the field (15-6, L417); the forge keeps its stones
+            if (!s.Forge) c = L(c, AtLum(field, Lum(c)), Smooth(edge - 0.6f, edge - 0.3f, ring));
+            return c;
         }
 
         // The floor's own detail at world (x, z); k fades it out toward the outline, wk: how worn the earth is here (1 in the ring).

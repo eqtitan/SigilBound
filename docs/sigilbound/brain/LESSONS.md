@@ -4259,3 +4259,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: when a fix needs one renderer setting to differ (shadows) while another must match (lights), split the setting off (a shadow-only twin), not the geometry. A check that flips between stops each round means a mechanism is still split; stop patching stops.
 - Related: L409, L415, L411
 - Evidence: proofs 50354895138, 50365267060 (scratchpad floor_all_r10.txt); unity/Assets/Sigilbound/Client/Scenery.cs FieldWithFloor and the shadow twin
+
+## L417 - At night a one-level paint difference shows as a hue gap: the floor's rim must carry the field's exact hue
+- Status: open
+- Systems: scenes, arena
+- Symptom: proof 50373965479 (78e1cedd): one stop failed, scene-15-6 (storm coast, night), gap dHue 4.7 with dL -1.1%. Field and floor were already one renderer, so the light was the same. 15-6's frame and gaps had moved from run to run (base dHue 8.8, 0.8, 8.6).
+- Cause: two small paint differences at the rim, made large by night values around 15 of 255. The floor stored the field's texels truncated a second time, one level low in green and blue on 15-6 (28,30,30 vs 28,29,29). The palette-coloured stones and crack tints still reached into the measured band. At those levels one code value is several chroma points.
+- Fix: SceneryPaint.Floor rounds its texels (C32R), and FloorTexel blends the last 0.3-0.6 ring units before the outline to the field's own hue at the detail's brightness (forge excepted). Offline, the band's median colour now equals the field's exactly on 15-6, 12-6 and 08-6 (14-6 one level of luma).
+- Prevention: a layer that must match at a seam carries the base's exact hue in the seam band and stores it without a second lossy step. Judge "small" paint differences at the darkest stop's code values, not in floats.
+- Related: L408, L416, L414
+- Evidence: proof 50373965479 SBFLOOR scene-15-6; offline band probe (scratchpad paint/Probe3.cs); unity/Assets/Sigilbound/Client/SceneryPaint.cs Floor, FloorTexel
