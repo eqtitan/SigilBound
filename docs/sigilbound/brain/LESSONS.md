@@ -3954,3 +3954,33 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: a "night" switch must cover what the player sees as night, not only the night mood flag: check the review's stop list against `li.Night` before shipping (chapter 8 was dark by biome, not by mood). Fog and a single point light barely move a dark wide shot. In a linear-colour project a multiplier on a material or ambient Color acts as k^2.2 on the light (a Light's intensity is linear): model it so, and scale colours with their hue kept, never cap channels one by one. A temporary light change must tell every component that caches "the base light" (ArenaReactor) or it leaks past its end; compare a scene with and without the cinematic (normal vs Hard) to catch it. Before adding light to a dark scene, write down the light it already gets (key after the battle's own rules, ambient, fog distance against the camera) and the albedo; a key already at noon's strength means albedo, ambient or fog is the lever. Measure the floor, not only the heroes (SBLIGHT floor=).
 - Related: L060, L104, L241, L374
 - Evidence: unity/Assets/Sigilbound/Core/BattleLight.cs (night section); Client/Arena.cs BrightenBattle, RevealLight; Client/NightLights.cs BuildPools/UpdatePainted; Tests~/BattleLightTests.cs; side-session battle-scenes findings A3
+
+## L388 - An owner package's numbers can disagree with themselves and with our standards: check each against the game before using it
+- Status: open
+- Systems: art-pipeline, animation, hero-models
+- Symptom: the Envy package (2026-12-13) gives the 45-frame Covetous Reaping as 0.15 + 0.35 + 0.55 s (1.05 s), but 45 frames at its own 30 fps are 1.50 s, and 12 frames are 0.40 s, not 0.15. Its Tripo checklist asks for a 15-30k body plus 2-5k per prop (up to 45k), where our Legendary band is 19-24k in total. Its cape uses Unity Cloth settings (stretching, bending, max-distance painting) where our capes are spring chains. Its halo goes on Mount_Back_Gear at the standard offset (z -0.14), which puts the cape (hung from z -0.09) through the halo's bracket.
+- Cause: (owner questions Q4, Q5 in DEADLY_SINS.md) the package was written for a generic Unity project, not ours, and its text was not checked against its own pictures.
+- Fix: frames kept as truth (the sheet's art and frame ranges agree), seconds sent to the owner as a question; the triangle budget split inside 19-24k; Cloth numbers mapped to CAPE_STANDARD spring settings; the halo's socket pushed back with a collider at the bracket (DEADLY_SINS.md section 4).
+- Prevention: before planning from an outside package, recompute every number in it (frames x fps, triangle sums, joint counts) and map each tool setting onto ours; list each disagreement as an owner question with a default. A fresh reviewer then recomputes the plan's own sums (it caught a 25.1k split and a 49-joint cape here).
+- Related: L039, L255, L132
+- Evidence: docs/sigilbound/art/DEADLY_SINS.md; unity/Assets/Sigilbound/Core/Sins.cs (CovetousReaping); unity/Tests~/SinsTests.cs
+
+## L389 - A hero with no model is kept out of GameData.Heroes, not added and hidden
+- Status: solved
+- Systems: balance, tests, process
+- Symptom: the Sins session had to land Envy's data (Legendary, kit, action set) before her model, with her kept out of the summon pool. Adding her to GameData.Heroes would fail RosterTests (every hero needs a Looks row, a model and a ROSTER.md line), reach the summon pool (Game.SummonPool reads Heroes), LiveOps and the Codex.
+- Cause: GameData.Heroes is the shipped roster: every list in the game reads it.
+- Fix: Core/Sins.cs holds Envy outside Heroes (like GameData.Titan), so GameData.Hero("envy") is null and saves drop the id. SinsTests runs the RosterTests yardstick (WinRate against the classic Legendaries of her role) on her directly, plus hidden-ness and timing checks. The new Core file also had to be classified in balance-paths.txt (L168) before CiWorkflowTests passed.
+- Prevention: data for an unshipped hero lives outside Heroes with its own balance check; it moves in (append, never reorder) with its model, Looks, ROSTER.md, ult and action rows, and then campaign/roles are run again.
+- Related: L006, L020, L168
+- Evidence: unity/Assets/Sigilbound/Core/Sins.cs; unity/Tests~/SinsTests.cs; unity/Tests~/fixtures/balance-paths.txt
+
+## L390 - A new enum value reaches every array indexed by it and every test that loops over the enum
+- Status: solved
+- Systems: tests, balance, ui, audio
+- Symptom: adding Element.Sin (owner 2026-12-13) would have shifted the chapter, Titan-day and Trials rotations (all `Elements[i % Elements.Length]` over Enum.GetValues), overrun Accessibility.ElementHex (indexed by (int)element, 5 entries), and failed SoundTests, SfxLoudnessTests and TitanCameraTests, which loop over Enum.GetNames(Element) and wanted cast_sin, sfx_ult_sin.ogg and a Titan seam colour for an element no battle can hold yet.
+- Cause: "all values of the enum" was used to mean "the elements in play", and arrays were indexed by the enum's number.
+- Fix: Element.Sin appended (saved numbers unchanged); GameData.Elements is now the explicit five that rotate, AllElements has all six; the Sin colours live in Accessibility.SinHex beside ElementHex; the sound tests loop over the five plus any element a shipped hero has, so the Sin sounds become required the day a Sin ships.
+- Prevention: before adding an enum value, grep for Enum.GetValues/GetNames of it, `[(int)x]` indexes and `% X.Length` rotations; keep a named list of the values in play apart from the enum, and write tests over that list, not the enum.
+- Related: L389
+- Evidence: unity/Assets/Sigilbound/Core/GameData.cs (Element, Elements, AllElements, ElementMultiplier, WeakTo); unity/Assets/Sigilbound/Core/Accessibility.cs (SinHex); unity/Tests~/SinsTests.cs; unity/Tests~/SoundTests.cs; unity/Tests~/SfxLoudnessTests.cs; unity/Tests~/TitanCameraTests.cs

@@ -76,7 +76,7 @@ static class TitanCameraTests
                 var spec = TitanSpec.Parse(System.IO.File.ReadAllText(json));
                 bool glb = System.IO.File.Exists(System.IO.Path.Combine(hd, $"SB_Hero_{spec.Model}_HD.glb")) && System.IO.File.Exists(System.IO.Path.Combine(hd, $"SB_Hero_{spec.Model}_HD_albedo.jpg"));
                 check(glb, $"titan model: titan.json names a shipped model (SB_Hero_{spec.Model}_HD.glb and its albedo)");
-                var els = (Element[])Enum.GetValues(typeof(Element));
+                var els = GameData.Elements;   // the Titan takes only the five shared elements (TitanElement); not Sin
                 check(els.All(e => spec.SeamHex(e) != null), "titan model: a seam glow colour for every element");
                 check(spec.GlowGain > 0 && spec.GlowGain <= 1.6, $"titan model: seam glow gain {spec.GlowGain:0.00} stays under the white clip (<= 1.6; it was 2.2)");
                 check(spec.Face > 0.3 && spec.Face <= 1.1 && spec.HornTop >= 1 && spec.Head > 2, "titan model: face, horn and head heights are sane");

@@ -52,10 +52,10 @@ static class AccessibilityTests
         double SL = 1 + 0.015 * (Lb - 50) * (Lb - 50) / Math.Sqrt(20 + (Lb - 50) * (Lb - 50)), SC = 1 + 0.045 * Cbp, SH = 1 + 0.015 * Cbp * T, RT = -Math.Sin(Rad(2 * dth)) * Rc;
         return Math.Sqrt(Math.Pow(dL / SL, 2) + Math.Pow(dC / SC, 2) + Math.Pow(dH / SH, 2) + RT * (dC / SC) * (dH / SH));
     }
-    static double Worst(string[] cols, params string[] types) =>
+    internal static double Worst(string[] cols, params string[] types) =>
         types.Min(t => Enumerable.Range(0, cols.Length).SelectMany(i => Enumerable.Range(i + 1, cols.Length - i - 1).Select(j => De2000(Lab(Sim(cols[i], t)), Lab(Sim(cols[j], t))))).Min());
     static double Lum(string hex) { var c = Rgb(hex).Select(Lin).ToArray(); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; }
-    static double Contrast(string a, string b) { double x = Lum(a), y = Lum(b); return (Math.Max(x, y) + 0.05) / (Math.Min(x, y) + 0.05); }
+    internal static double Contrast(string a, string b) { double x = Lum(a), y = Lum(b); return (Math.Max(x, y) + 0.05) / (Math.Min(x, y) + 0.05); }
 
     public static void Run(Action<bool, string> check)
     {

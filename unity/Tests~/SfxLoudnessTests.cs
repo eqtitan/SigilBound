@@ -79,7 +79,8 @@ static class SfxLoudnessTests
         var mono = new[] { "hit", "armour", "crit", "swing" };
         var stereo = gated.Where(r => mono.Contains(r[Col("category")]) && r[Col("ch")] != "1").Select(r => r[0]).ToList();
         check(stereo.Count == 0, "sfx loudness: hits, armour, crits and swings ship mono (the game pans them; half the size)" + (stereo.Count > 0 ? " — " + string.Join(", ", stereo.Take(6)) : ""));
-        var els = Enum.GetNames(typeof(Sigilbound.Core.Element)).Select(e => "sfx_ult_" + e.ToLowerInvariant() + ".ogg").ToList();
+        var els = Sigilbound.Core.GameData.Elements.Concat(Sigilbound.Core.GameData.Heroes.Select(h => h.Element)).Distinct().Select(e => e.ToString()).Select(   // in-battle elements (Sin once a Sin ships)
+            e => "sfx_ult_" + e.ToLowerInvariant() + ".ogg").ToList();
         var noUlt = els.Where(e => !rows.TryGetValue(e, out var r) || r[Col("category")] != "ult").ToList();
         check(noUlt.Count == 0, $"sfx loudness: an ultimate signature for each of the {els.Count} elements" + (noUlt.Count > 0 ? " — missing: " + string.Join(", ", noUlt) : ""));
 

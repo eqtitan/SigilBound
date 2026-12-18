@@ -919,8 +919,8 @@ namespace Sigilbound.Core
         // ---------- the Titan: dark stone horns, brow, tusks and crest, back shards, shoulder rocks ----------
         public static string ElementColor(Element e) => e switch
         {
-            Element.Flame => "#e8553a", Element.Gale => "#3fb57a", Element.Tide => "#3a8ee8", Element.Light => "#e8c23a", _ => "#9a5ae8",
-        }; // data.js ELEMENTS colours
+            Element.Flame => "#e8553a", Element.Gale => "#3fb57a", Element.Tide => "#3a8ee8", Element.Light => "#e8c23a", Element.Sin => "#c8357a", _ => "#9a5ae8",
+        }; // data.js ELEMENTS colours (Sin is Unity only: DEADLY_SINS.md 1a)
         static readonly V3 TitanEye = new V3(0.24, 0.27, 0.46); // eye position in the Titan's Head-bone space
 
         static KitMat Lit(string c) => new KitMat { Finish = KitFinish.Plain, Color = c };

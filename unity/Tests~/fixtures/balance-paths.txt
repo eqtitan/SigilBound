@@ -17,6 +17,7 @@
 + unity/Assets/Sigilbound/Core/Promo.cs
 + unity/Assets/Sigilbound/Core/Js.cs
 + unity/Assets/Sigilbound/Core/Orchard.cs
++ unity/Assets/Sigilbound/Core/Sins.cs
 + unity/Assets/Sigilbound/Core/Retention.cs
 + unity/Assets/Sigilbound/Core/CalendarRenown.cs
 + unity/Assets/Sigilbound/Core/Hunts.cs
