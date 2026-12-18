@@ -76,7 +76,7 @@ namespace Sigilbound.Client
             var title = R(lay.title); var strip = R(lay.strip); var sheet = R(lay.sheet); var cta = R(lay.cta);
             LoadingPlaceholder.DrawLineup(Arena != null ? Arena.Cam : null, _lineup); // soft cards where heroes are still loading
             Ui.Heading(new Rect(0, title.y, Ui.W, 36), "SIGILBOUND", 28, TextAnchor.MiddleCenter);
-            HomeSubtitleLine(new Rect(0, title.y + 36, Ui.W, 20), 12);
+            HomeSubtitleLine(new Rect(0, title.y + 34, Ui.W, 18), 12);   // a slimmer strip, clear of the tab badges below it (proof 47594956817)
             HomeTabs(strip);
             if (_homeTab >= 0 && sheet.height >= 60)
             {
