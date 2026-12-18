@@ -3823,3 +3823,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: before cutting a look to pass a frame-cost line, compare the pair's counts (renderers, draws, SetPass, lights, shadow distance); equal counts with a ratio over budget mean per-pixel cost or measurement, so split the feature in the tour and re-measure "before" at the end first. Over-budget renderers in an "after" shot: check the "before" shot and the SBBUDGET-TOP names before blaming the change. Never set a MaterialPropertyBlock on a large surface for a per-battle colour; set the material and restore it.
 - Related: L096, L207, L316, L317, L370
 - Evidence: runs 50133145167 (night tour) and 50143329615 (main, build 1894); Client/Arena.cs BrightenBattle/RestoreFloor; Client/Shaders/SigilCharacterPainted.shader ShadeHero; Client/ShotsMode.cs NightTour; Tests~/BattleLightTests.cs
+
+## L375 - Arena flames never showed: the legacy additive particle shader draws nothing on particle renderers under URP
+- Status: solved
+- Systems: arena
+- Symptom: in every build the arena braziers and lair fires showed embers but no flame (stage 18 smoke 90-lair-reveal-1-battle.png). VFX found the same on the Home campfire.
+- Cause: ArenaReact.MakeBurst gave additive bursts a "Legacy Shaders/Particles/Additive" material. Under URP that shader draws nothing on a ParticleSystemRenderer, though mesh quads and line renderers with it do draw. Shader.Find still returned it (UrpSetup keeps it in the build), so no fallback ran and no test noticed.
+- Fix: MakeBurst uses Sprites/Default for every burst (glowing ones lean further toward white); AccessibilityTests source-checks it.
+- Prevention: particle systems use Sprites/Default (or a URP particle shader), never the legacy additive one. A shader that is found is not proof it draws: look at the effect in a build frame. Other legacy-additive particle users to check: Scenery glowy motes, SkillFx.
+- Related: L004
+- Evidence: unity/Assets/Sigilbound/Client/ArenaReact.cs MakeBurst; HomeCamp.cs (VFX aaa/biome-floors-3 f42b99b9)
