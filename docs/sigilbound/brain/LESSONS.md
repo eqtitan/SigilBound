@@ -4051,3 +4051,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: a gate that a measurement must clear gets a test under the worst conditions the real build saw (the 0.84 m pull), never only "passes today". A camera change that moves rows closer needs a rule for what it can push aside (bars off their owners), not only the size it was made for.
 - Related: L143, L142
 - Evidence: proof run 50226342264 layout-tours SBLAYOUT boss line; proof run 50239375737; unity/Tests~/BattleLineTests.cs Framing, Pinned; unity/Assets/Sigilbound/Core/BattleLine.cs CameraFor, View
+
+## L397 - A fixture pinned per display shape broke when another merge removed five shapes
+- Status: solved
+- Systems: tests, ci
+- Symptom: merging main 524d4840 into stage/battle-framing (2026-12-18) failed one check, "landscape line-ups ... match main exactly"; first change: PIN titanView tablet-4x3-land. The framing code itself had not changed that camera.
+- Cause: fixtures/battle-line-pinned.txt was written from main 6918ff19, when DisplayShapes.Matrix had 13 shapes. Landscape-only (L388, PR #254) dropped the five portrait shapes, so the test's per-shape titanView lines came out five short, and the line-by-line Zip compared each shape with the wrong fixture line.
+- Fix: the five "-port" titanView lines were removed from the fixture; the other 75 pinned values still match main exactly.
+- Prevention: a fixture with one line per DisplayShapes.Matrix entry is out of date the moment the matrix changes. When a merge brings in a matrix change, regenerate or prune such fixtures in the same merge, and check that the remaining values are unchanged; don't re-pin them blindly.
+- Related: L388, L396
+- Evidence: unity/Tests~/BattleLineTests.cs Pinned; unity/Tests~/fixtures/battle-line-pinned.txt; stage/battle-framing merge
