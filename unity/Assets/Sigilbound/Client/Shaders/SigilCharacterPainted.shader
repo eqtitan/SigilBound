@@ -42,6 +42,9 @@ Shader "Sigilbound/CharacterPainted"
         [HDR] _RidgeColor ("Ridge glow (mask R, the Titan's crystals)", Color) = (0, 0, 0, 1)
         _Cutoff ("Alpha clip", Range(0, 1)) = 0
         _Hollow ("Hollow tint", Range(0, 1)) = 0
+        // 1 on the Titan: the glow mask runs through the seam ramp (ember edge, element colour, white only in a flare core)
+        _GlowRamp ("Seam glow ramp (Titan)", Range(0, 1)) = 0
+        _CorePos ("Chest core (world xyz, w reach; 0 none)", Vector) = (0, 0, 0, 0)
         // 1 = guess gold from saturated yellow albedo (heroes whose metal map does not mark their gold); 0 for heroes listed
         // in Resources/GoldMapped.txt, whose metal map is the truth (Client/HeroModels.GoldMapped).
         _GoldGuess ("Gold guess from albedo", Range(0, 1)) = 1
@@ -83,6 +86,8 @@ Shader "Sigilbound/CharacterPainted"
             float _Cutoff;
             float _Cull;
             float _Hollow;
+            float _GlowRamp;
+            float4 _CorePos;
             float _GoldGuess;
             float _DarkLift;
             float _MidLift;
@@ -194,6 +199,60 @@ Shader "Sigilbound/CharacterPainted"
             static const float kRimCapsule = 0.45;     // share of the smooth body-capsule direction in the rim normal
             static const float kRimAAFade = 3.0;       // how fast the rim fades where it changes a lot within one pixel
             static const float kRimGain = 1.15;        // the narrower band, kept out of crevices, needs a little more to read as before
+            // The Titan's seams (battle scenes review E4; the same numbers as Core BattleFx.TitanSeam, BattleVisualsTests): the glow
+            // mask m runs ember (edge) -> element colour -> white (only the hottest middle, only in a flare), soft-capped so the
+            // hue's other channels stay under 1 instead of every channel clipping to flat white.
+            static const float kSeamCap = 1.4, kSeamKnee = 0.45, kSeamEmber = 0.22, kSeamWhite = 0.25, kSeamBlurBias = 2.5;
+            static const float kSeamCoreBias = 5.5, kSeamFall = 0.35;
+            // mc: the mask blurred much further (kSeamCoreBias), so inside a wide glow area (the chest) it rises toward the middle.
+            // There the brightness falls from the middle to kSeamFall at the area's edge, and the paler hot centre follows it
+            // (round 3: the chest was one flat orange blob clipped to red). Thin cracks (mb low) are untouched.
+            float3 TitanSeam(float3 g, float m, float mb, float mc)
+            {
+                float peak = max(max(g.r, g.g), max(g.b, 1e-4));
+                float3 hue = g / peak;
+                float wide = smoothstep(0.85, 1.0, mb), fall = lerp(1.0, kSeamFall + (1.0 - kSeamFall) * mc, wide);
+                float toHue = smoothstep(0.08, 0.6, m), hot = smoothstep(0.9, 1.0, mb) * smoothstep(0.6, 1.0, mc) * saturate((peak - 1.0) / 2.0) * kSeamWhite;
+                float3 c = hue * hue * kSeamEmber + (hue - hue * hue * kSeamEmber) * toHue;
+                c += (1.0 - c) * hot;
+                return c * (kSeamCap * peak / (peak + kSeamKnee) * saturate(m * 2.5) * fall);
+            }
+            // mb: the glow mask a few mips down (blurred), high only in the middle of a wide glow area: the hot centre reads it,
+            // so a nearly binary mask (the Titan's) still gets a colour body and only a small paler middle.
+            // Round 5 (phone portrait: the chest a flat pale blob with a hard edge; the mask blur cannot know the blob's size): the
+            // wide glow area's centre value comes from the distance to the chest core (TitanBody sets _CorePos: its world position
+            // and reach), measured across the view, so the chest fades radially from a hot middle; elsewhere (eyes) the blurred
+            // mask as before (Core BattleFx.CoreCentre, the same blend).
+            float CoreCentre(float mc, float3 posWS)
+            {
+                if (_CorePos.w <= 0.0) return mc;
+                float3 d = posWS - _CorePos.xyz, v = normalize(_WorldSpaceCameraPos - posWS);
+                float dist = length(d - dot(d, v) * v) / _CorePos.w;
+                return lerp(saturate(1.0 - dist), mc, saturate(dist - 1.0));
+            }
+            float3 GlowOf(float m, float2 uv, float3 posWS)
+            {
+                if (_GlowRamp < 0.5) return _GlowColor.rgb * m;
+                float mb = SAMPLE_TEXTURE2D_BIAS(_MaskMap, sampler_MaskMap, uv, kSeamBlurBias).b;
+                float mc = SAMPLE_TEXTURE2D_BIAS(_MaskMap, sampler_MaskMap, uv, kSeamCoreBias).b;
+                mb = min(m, mb);
+                return TitanSeam(_GlowColor.rgb, m, mb, min(mb, CoreCentre(mc, posWS)));
+            }
+            // Hollow enemies (review E1; Core BattleFx.HollowKnee/HollowBend): pale albedo knees down before the violet pull.
+            static const float kHollowKnee = 0.3, kHollowBend = 11.2;
+            // ...and on the lit result (round 3: on the snow biome the sun and sky lifted a pale dress well above the robed foe
+            // beside it). Luminance above kHollowLitKnee (linear, about where a lit dark robe sits) bends down, hue kept.
+            // Round 7 (smoke 122, 146, 174: pale dresses near-black, folds lost under 0.035 / 45.5): a gentler bend keeps the lit
+            // range (slope about a quarter at a snow-lit dress), and a faint floor in the paint's own hue, lit by the wrap, so
+            // the folds read in dim scenes too.
+            static const float kHollowLitKnee = 0.045, kHollowLitBend = 12.5, kHollowFloor = 0.008;
+            float3 HollowLit(float3 c)
+            {
+                float l = dot(c, float3(0.2126, 0.7152, 0.0722));
+                float over = max(l - kHollowLitKnee, 0.0);
+                float l2 = min(l, kHollowLitKnee) + over / (1.0 + over * kHollowLitBend);
+                return c * (l2 / max(l, 1e-5));
+            }
             static const float kMetalSpec = 2.0;       // strength of the painted metal highlight
             static const float kMetalLift = 0.6;       // how far the metal highlight colour is lifted toward sqrt(albedo)
             // Dark paint (owner, #107 sheet: "can't really see Vex"): near-black albedo is raised toward a floor by a pure gain,
@@ -385,6 +444,7 @@ Shader "Sigilbound/CharacterPainted"
                     col += envTint * env * envNight * fres * shine * (0.3 + 0.7 * max(smooth, gold * 0.6)) * _EnvStrength * ao;
                 }
 
+                if (_Hollow > 0.5) col = HollowLit(col) + albedo / max(max(albedo.r, max(albedo.g, albedo.b)), 1e-3) * (kHollowFloor * wrapped);   // before the edge light, so the Hollow silhouette keeps its rim
                 // --- edges: cloth sheen, element rim (smooth band, lit side brighter), studio kicker, night edge glow ---
                 float nv = saturate(dot(nRim, v));
                 // An edge only where the surface's own normal grazes the view as well: the capsule share of nRim lies sideways
@@ -454,7 +514,7 @@ Shader "Sigilbound/CharacterPainted"
                     col += light.color * (_SigilEdge * 0.6 * smoothstep(0.45 + rf, 0.95, 1.0 - nvKey) * saturate(dot(n, light.direction) + 0.35));
                 }
 
-                col += _GlowColor.rgb * mask.b;
+                col += GlowOf(mask.b, i.uv, i.positionWS);   // the Titan: its seam ramp (TitanSeam)
                 col += _RidgeColor.rgb * mask.r;
                 return col;
             }
@@ -463,6 +523,10 @@ Shader "Sigilbound/CharacterPainted"
             float3 HollowTint(float3 c)
             {
                 float3 s = pow(max(c, 0.0), 1.0 / 2.2); // to gamma (close to sRGB) and back
+                // White and pale dresses read as a light pink wash (review E1): above the knee the albedo bends down toward the
+                // robed foes' dark range (white ends near 0.38), below it nothing changes, so every Hollow reads dark violet.
+                float3 over = max(s - kHollowKnee, 0.0);
+                s = min(s, kHollowKnee) + over / (1.0 + over * kHollowBend);
                 float g = dot(s, float3(0.3, 0.6, 0.1));
                 return pow(((s + g) * 0.5 + float3(0.180, 0.122, 0.2)) * 0.5, 2.2);
             }
@@ -572,6 +636,7 @@ Shader "Sigilbound/CharacterPainted"
                     col += lerp(float3(0.04, 0.04, 0.04), albedo, metal) * env * fres * metal * (0.3 + 0.7 * smooth) * _EnvStrength * ao;
                 }
                 // --- end metal reflection ---
+                if (_Hollow > 0.5) col = HollowLit(col) + albedo / max(max(albedo.r, max(albedo.g, albedo.b)), 1e-3) * (kHollowFloor * wrapped);   // as in the full path
 
                 float nv = saturate(dot(n, v));
                 col += albedo * _Sheen * (1.0 - metal) * pow(1.0 - nv, 3.0) * 0.6 * light.color;
@@ -583,7 +648,7 @@ Shader "Sigilbound/CharacterPainted"
                 // _RimFrom 0.5 the start is exactly 0.45, as before, for every other hero (Tests~/RimFromEdgeTests).
                 col += light.color * (_SigilEdge * 0.6 * smoothstep(0.45 + max(0.0, _RimFrom - 0.5), 0.95, 1.0 - nv) * saturate(dot(n, light.direction) + 0.35));
 
-                col += _GlowColor.rgb * mask.b;
+                col += GlowOf(mask.b, i.uv, i.positionWS);
                 col += _RidgeColor.rgb * mask.r;   // the Titan's crystal ridges (black on every other hero: their mask R is 0)
                 col = MixFog(col, i.fogFactor);
                 return half4(col, 1.0);
