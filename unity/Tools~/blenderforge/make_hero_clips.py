@@ -976,13 +976,13 @@ new_action("Sig_Ilsabet_CometLash")
 ils_idle(); key(0)
 reset(); legs(0.3, 0.34, 0.12, -0.06, wide=0.12); twist(-36); lean(-10); nod(-8)
 arm_to("r", V(-0.45, 0.55, 0.7), V(-0.2, 0.75, 0.6)); flail(V(0.0, 0.9, 0.0)); arm_to("l", V(0.85, 0.0, 0.2), V(0.7, -0.4, 0.4))       # free arm flung out: the two-handed pull crossed her face
-finish_pose(open_l=False); grip("l", 0.6); key(5)
+finish_pose(open_l=False); grip("l", 0.6); key(4)
 reset(); legs(0.55, 0.48, 0.16, 0.16, wide=0.12); twist(-8); lean(6); nod(-2)
 arm_to("r", V(-0.85, -0.35, 0.45), V(-0.6, -0.5, 0.65)); flail(V(-0.3, 0.1, 0.95)); arm_to("l", V(0.65, -0.65, -0.3), V(0.45, -0.85, -0.2))
-finish_pose(open_l=False); grip("l", 0.6); key(8)
+finish_pose(open_l=False); grip("l", 0.6); key(7)
 reset(); legs(0.75, 0.6, 0.22, 0.34, wide=0.12); twist(22); lean(22)
 arm_to("r", V(-0.1, -1, 0.1), V(0.0, -1, -0.05)); flail(V(0.0, -0.9, 0.3)); arm_to("l", V(0.1, -1, 0.1), V(-0.05, -1, -0.05))
-finish_pose(weapon_l=True); key(10)                                                                      # contact
+finish_pose(weapon_l=True); key(9)                                                                       # contact
 reset(); legs(0.85, 0.65, 0.4, 0.45, wide=0.12); twist(12); lean(40)
 arm_to("r", V(-0.6, -0.62, -0.5), V(-0.55, -0.58, -0.6)); flail(V(-0.62, -0.35, -0.7)); arm_to("l", V(-0.25, -0.8, -0.55), V(-0.3, -0.75, -0.6))
 finish_pose(weapon_l=True); key(15)
