@@ -86,6 +86,9 @@ namespace Sigilbound.Core
         public static double Breath(double u) => u <= 0 || u >= 1 ? 0 : 0.5 * (1 - Math.Cos(2 * Math.PI * BreathCycles * u));
         public static double BreathIn(double u) => BreathSlide * Breath(u);           // how far the plates are drawn back toward shut
         public static double BreathGlowGain(double u) => 1 - BreathGlow * Breath(u);  // hp_glow multiplier
+        // The motion tour's frozen hold shots (ShotsMode.PuzzleTour): the breath's open and drawn-in extremes, in order.
+        public static readonly double[] HoldShotsAt = { 0.0, 0.25, 0.5, 0.75 };
+        public static readonly string[] HoldShots = { "4a-hold-out1", "4b-hold-in1", "4c-hold-out2", "4d-hold-in2" };
 
         // The sound cue (Tools~/audio/make_puzzle.py) runs on the show clock at 1x with the close-up: cue time = show time.
         // Its push-in section (an ember crackle and swell, 0..CueUnfold) and hold section (a hum breathing with the plates,

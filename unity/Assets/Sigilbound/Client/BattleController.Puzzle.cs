@@ -34,6 +34,8 @@ namespace Sigilbound.Client
         // The screenshot tour freezes the battle on each beat (ShotsMode.PuzzleTour): dormant, awakening, opening, bloom,
         // chains, impact, snap, flinch, spent.
         public static System.Action<string> PuzzleBeatHook;
+        // ...and inside the hold at the breath's extremes (PuzzleCloseup.HoldShots: out1, in1, out2, in2).
+        public static System.Action<string> PuzzleHoldHook;
         public static readonly string[] PuzzleBeats = { "dormant", "awakening", "opening", "bloom", "chains", "impact", "snap", "flinch", "spent" };
 
         void HangPuzzles()
@@ -121,7 +123,13 @@ namespace Sigilbound.Client
                 // under it at 1x (its hold section), and the camera eases back before the chains launch
                 phase = 2; phaseT = Time.time;
                 pz?.Hold(true);
-                while (Time.time - phaseT < PuzzleCloseup.Back && !SkipDone()) { Cam(); yield return null; }
+                int hs = 0;
+                while (Time.time - phaseT < PuzzleCloseup.Back && !SkipDone())
+                {
+                    if (PuzzleHoldHook != null && hs < PuzzleCloseup.HoldShots.Length && (Time.time - phaseT) / PuzzleCloseup.Back >= PuzzleCloseup.HoldShotsAt[hs])
+                        PuzzleHoldHook(PuzzleCloseup.HoldShots[hs++]);
+                    Cam(); yield return null;
+                }
                 pz?.Hold(false);
                 if (_puzzleCueHold && cue != null && cue.time < PuzzleCloseup.CueHoldEnd - 0.03f && cue.time >= PuzzleCloseup.CueHoldAt - 0.2f)
                     cue.time = (float)PuzzleCloseup.CueHoldEnd;   // a tap cut the hold short: on to the chains' whoosh

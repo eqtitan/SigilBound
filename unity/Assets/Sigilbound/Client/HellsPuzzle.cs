@@ -33,6 +33,8 @@ namespace Sigilbound.Client
         Transform _box, _glowBone, _chainRoot; Material _mat; Animation _anim;
         Transform[] _plates; Vector3[] _shutPos, _heldPos; Quaternion[] _shutRot, _heldRot;   // the breath: plates shut (clip at 0) and as held
         float _holdT0 = -1, _relT = -1, _relA; bool _heldSet;
+        public float BreathInNow { get; private set; }     // how far the plates are drawn toward shut now (0 = the open pose)
+        public float GlowGainNow { get; private set; } = 1; // the breath's hp_glow multiplier now
         public bool Spent { get; private set; }
         public bool Hung => _box != null;
         public Transform Box => _box;
@@ -97,7 +99,7 @@ namespace Sigilbound.Client
             if (_view == null) return;
             var hero = _view.Hero;
             if (hero != _on) { Unhang(); _on = hero; if (hero != null) StartCoroutine(Hang(hero)); }
-            float glowGain = Breathe();
+            float glowGain = Breathe(); GlowGainNow = glowGain;
             if (_mat != null && _glowBone != null)
             {
                 var c = Ember * GlowGain * Mathf.Max(0f, _glowBone.localScale.x) * glowGain;
@@ -121,6 +123,7 @@ namespace Sigilbound.Client
                 if (k <= 0) _relT = -1;
                 else { a = _relA * k; glow = 1 - (float)(PuzzleCloseup.BreathGlow / PuzzleCloseup.BreathSlide) * a; }
             }
+            BreathInNow = a;
             if (_plates == null) return glow;
             if (_holdT0 >= 0 && !_heldSet)
             {
@@ -268,5 +271,6 @@ namespace Sigilbound.Client
         // Spent without the show (a battle skipped or the cinematic cut short): dull glow, shut.
         public void MarkSpent() { Spent = true; _holdT0 = _relT = -1; Pose(ClipLength); }
         public float GlowNow => _glowBone != null ? _glowBone.localScale.x : -1f;
+        public float GlowShown => _glowBone != null ? _glowBone.localScale.x * GlowGainNow : -1f;   // with the breath, as the material gets it
     }
 }

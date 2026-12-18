@@ -1122,8 +1122,9 @@ namespace Sigilbound.Client
             yield return Shot("puzzle-home");
             var q = Quality.I; string keepChoice = q != null ? q.Choice : null, keepFps = q != null ? q.FpsMode : null;
             if (q != null) q.Set("High", q.FpsMode);
-            string pending = null; int n = 0; bool opened = false;
+            string pending = null, pendingHold = null; int n = 0; bool opened = false;
             BattleController.PuzzleBeatHook = b => { pending = b; Time.timeScale = 0f; };
+            BattleController.PuzzleHoldHook = h => { pendingHold = h; Time.timeScale = 0f; };   // the breathing hold's extremes
             BattleController.ForgetPuzzleCloseup();   // the close-up plays (awakening, opening and bloom are shot from it)
             ShotLog($"SBPUZZLE tour reduceMotion={(Access.ReduceMotion ? "true" : "false")}");
             G.S.settings.auto = true; G.S.settings.speed = 1;
@@ -1133,7 +1134,7 @@ namespace Sigilbound.Client
             while (Battle.InProgress && Time.realtimeSinceStartup < until)
             {
                 var core = Battle.Engine;
-                if (pending == null && core != null) Time.timeScale = core.Wave < core.Waves.Count - 1 && !opened ? 3f : 1f;
+                if (pending == null && pendingHold == null && core != null) Time.timeScale = core.Wave < core.Waves.Count - 1 && !opened ? 3f : 1f;
                 if (pending != null)
                 {
                     var b = pending; pending = null; opened = true; n++;
@@ -1146,11 +1147,20 @@ namespace Sigilbound.Client
                     Time.timeScale = 1f;
                     if (b == "spent") spentAt = Time.realtimeSinceStartup;
                 }
+                if (pendingHold != null)
+                {
+                    var h = pendingHold; pendingHold = null;
+                    yield return ShotCrop($"puzzle-{h}");
+                    var pv = FindObjectsByType<HellsPuzzle>(FindObjectsSortMode.None).FirstOrDefault();
+                    float cw = Battle.PuzzleCamWeight;
+                    ShotLog($"SBPUZ hold {h} t={Battle.PuzzleClock:0.00} open={(pv != null ? 1f - pv.BreathInNow : -1):0.000} in={(pv != null ? pv.BreathInNow : -1):0.000} glow={(pv != null ? pv.GlowShown : -1):0.00} boneGlow={(pv != null ? pv.GlowNow : -1):0.00} cam={(cw >= 0.999f ? "closeup" : cw > 0.001f ? "easing" : "battle")} w={cw:0.00}");
+                    Time.timeScale = 1f;
+                }
                 if (spentAt > 0 && Time.realtimeSinceStartup - spentAt > 2f) { yield return ShotCrop("puzzle-after"); break; }
                 yield return null;
             }
             if (!opened) ShotLog("SBPUZZLE did not open (the boss wave was not reached in time)");
-            BattleController.PuzzleBeatHook = null;
+            BattleController.PuzzleBeatHook = null; BattleController.PuzzleHoldHook = null;
             Time.timeScale = 1f;
             if (Battle.InProgress) Battle.End(ScreenId.Home);
             if (q != null) q.Set(keepChoice, keepFps);

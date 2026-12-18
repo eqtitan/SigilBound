@@ -134,6 +134,12 @@ static class PuzzleCloseupTests
             "puzzle cue wiring: at 1x with the close-up the cue starts with the push-in and hums through the hold (no pause); otherwise it starts at its unfold and seeks over the hold section");
         check(hpSrc.Contains("PuzzleCloseup.BreathIn(") && hpSrc.Contains("PuzzleCloseup.BreathGlowGain(") && hpSrc.Contains("* glowGain") && hpSrc.Contains("hp_plate_"),
             "puzzle breath wiring: HellsPuzzle layers the breath on the held plates and the glow at runtime");
+        check(PuzzleCloseup.HoldShots.Length == 4 && PuzzleCloseup.HoldShotsAt.Length == 4 && PuzzleCloseup.HoldShotsAt.All(u => u >= 0 && u < 1)
+              && PuzzleCloseup.Breath(PuzzleCloseup.HoldShotsAt[0]) == 0 && PuzzleCloseup.Breath(PuzzleCloseup.HoldShotsAt[2]) < 1e-9
+              && Math.Abs(PuzzleCloseup.Breath(PuzzleCloseup.HoldShotsAt[1]) - 1) < 1e-9 && Math.Abs(PuzzleCloseup.Breath(PuzzleCloseup.HoldShotsAt[3]) - 1) < 1e-9
+              && string.Join(",", PuzzleCloseup.HoldShots) == "4a-hold-out1,4b-hold-in1,4c-hold-out2,4d-hold-in2"
+              && bc.Contains("PuzzleHoldHook(PuzzleCloseup.HoldShots[hs++])") && shots.Contains("PuzzleHoldHook = h =>") && shots.Contains("SBPUZ hold {h} t=") && shots.Contains("open=") && shots.Contains("glow="),
+            "puzzle tour: four frozen shots inside the hold at the breath's out, in, out, in extremes (puzzle-4a..4d), each logging SBPUZ hold t= open= glow=");
         var mk = Src("Tools~/audio/make_puzzle.py");
         check(mk.Contains("STRETCH = 5.0 / 2.15") && mk.Contains("PRE = T(0.25)") && mk.Contains("HOLD = T(0.40)") && mk.Contains("BREATHS = 2")
               && Math.Abs(PuzzleCloseup.PreRoll - 0.25 * PuzzleCloseup.Stretch) < 1e-9 && Math.Abs(PuzzleCloseup.Back - 0.40 * PuzzleCloseup.Stretch) < 1e-9 && Math.Abs(PuzzleCloseup.Stretch - 5.0 / 2.15) < 1e-12,
