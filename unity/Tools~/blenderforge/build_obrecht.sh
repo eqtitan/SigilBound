@@ -60,3 +60,13 @@ echo "built $W/final/$H.glb"
 # 50226316072 and 50235254504: jagged pale chips, a ragged dark line down the spine groove, a ragged edge under the chimney):
 #   rm heroes_hd/SB_Hero_obrecht_HD_{albedo,normal}.jpg after copying OUT/* (compress-textures keeps a marked JPEG over a new PNG)
 #   python ../blenderforge/obrecht_joint.py heroes_hd/SB_Hero_obrecht_HD.glb OUT && cp OUT/* heroes_hd/ && python compress-textures.py heroes_hd
+# Pass 6 (L371; real build 50241312390: every pass moved the boundary with the old paint and the boundary showed again;
+# the chimney's bottom course was cut by his back in a wavy line visible at battle size): one whole-body re-texture from
+# his card - a new unwrap of the whole model, the stone painted from 3D rest position (Voronoi plates, so no seam can
+# show), glowing seams where the old glow map had them, the face keeping its old light and shade, chimney and poker
+# resampled - plus a stone socket round the chimney base with rubble. Supersedes passes 4 and 5 (their columns are gone).
+#   python ../blenderforge/obrecht_stone.py heroes_hd/SB_Hero_obrecht_HD.glb OUT
+#   rm heroes_hd/SB_Hero_obrecht_HD_{albedo,normal}.jpg heroes_hd/SB_Hero_obrecht_HD_{glow,mat}.png heroes_hd/SB_Hero_obrecht_HD_ao.jpg && cp OUT/* heroes_hd/
+#   node bake-maps.mjs obrecht --normal derive --force
+#   python ../blenderforge/ao_floor.py heroes_hd/SB_Hero_obrecht_HD_ao.jpg 150 --hero obrecht --regions "shoulder,upper arm" --region-floor 205
+#   python compress-textures.py heroes_hd; node tear_check.mjs heroes_hd/SB_Hero_obrecht_HD.glb   (holes 0, float 0)

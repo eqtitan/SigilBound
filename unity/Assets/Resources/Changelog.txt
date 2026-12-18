@@ -7,7 +7,7 @@
 
 ## 2026-12-17 | Obrecht and Morwenna rebuilt
 change: Obrecht and Morwenna are rebuilt from their portrait cards.
-fix: Obrecht's raised left arm, shoulders and upper back are one continuous cracked stone, with no flat grey patches or pale chips.
+fix: Obrecht is one continuous cracked stone from head to foot, with glowing seams like his card and no pale chips or patches, and his chimney now sits in a stone socket instead of being cut by his back.
 
 ## 2026-12-17 | Tidier dungeon card
 fix: the dungeon info card no longer touches the Floor 1 row on tablets and tall phones.
