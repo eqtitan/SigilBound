@@ -3893,3 +3893,43 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: an emissive surface that should keep its shape stays under the bloom threshold: a lit body plus a glow of about 0.3, as the crystals and glass do. Before blaming a lane's props for a scenery fault, look for the same piece in main's scene tour.
 - Related: L004
 - Evidence: unity/Assets/Sigilbound/Client/Scenery.cs (_cap, Place, GlowFor); unity/Tools~/scenery/make_props.py mushrooms (cap = GLOW)
+
+## L382 - A stale stage:auto-ok label hid that the lead had taken a PR out of main as art
+- Status: solved
+- Systems: process, ci
+- Symptom: the 2026-12-18 merge brief listed #152 (Hollow enemies solid dark) as a small non-art auto-ok fix. Merging main into it conflicted in seven files, and main's side held the OLD Hollow constants.
+- Cause: stage 17 merged #152 (fbc4d742), then took it back out (e1c78e54, "Hollow solid enemies is art: it ships in the art stage after the owner's GO on its sheet"). The PR kept its stage:auto-ok label. Merging main into the branch would have carried main's take-out into the PR, and merging the result would have shipped an art change with no owner GO.
+- Fix: #152 held for the owner (art: needs its sheet and GO); the merge was aborted.
+- Prevention: before bringing an old PR up to date, run `git log origin/main --format=%s | grep -E "#<n>\b"`. A "take #<n> out" means the PR is not auto-ok whatever its label says. When a stage takes a PR out, change the PR's label in the same step.
+- Related: L014, L179, L209
+- Evidence: origin/main e1c78e54, fbc4d742; PR #152
+
+## L383 - A PR's source-text test banned a helper name that main later used for something else
+- Status: solved
+- Systems: tests, ui
+- Symptom: #193 (no seam in painted frames) passed its own CI, then failed its own check "frames: drawn as painted" once main was merged in.
+- Cause: the test banned any `Ui.Solid(` in Skin.DrawFrame, to keep a colour wash out. Main later added `Ui.Solid(r)` at the top of DrawFrame, a tap guard (the 3D view skips taps there), not a wash. A text merge with no conflict, and a test that read the wrong thing.
+- Fix: the check bans what it means: `GUI.DrawTexture(` and `Ui.Solid(new` (a wash), plus `GUI.color` (merge d6fc05d3).
+- Prevention: a source-text test bans the exact pattern of the mistake, never a whole helper name that has other uses. Run Tests~ on the merge with main before pushing (L209); a clean text merge proves nothing.
+- Related: L209, L028
+- Evidence: PR #193 commit d6fc05d3; unity/Tests~/UxRulesTests.cs
+
+## L384 - A changelog union merge kept an emptied header, and old PRs carried their write date
+- Status: solved
+- Systems: docs, tests
+- Symptom: after merging main into five old PRs, ChangelogTests failed "newest entry first" (entries dated 2026-12-05 above 2026-12-17) and, on #164, "every entry has a date, a title and items": a "## 2026-12-05 | A smoother first hour" header with no lines under it. On #212 two entries ran together with no blank line.
+- Cause: Changelog.txt merges with merge=union. The PR's old copy of a header survived after main had moved and re-dated that entry, and the PR's own entry kept the date it was written. `lessons-merge --update-branch` does not move the PR's entries to the top.
+- Fix: each PR's entry re-dated to its merge day on top, the empty header removed, a blank line restored before every header. #166's line, which had been appended to #164's entry, became its own entry, because main builds after every merge and a tester could see #164's entry before #166 lands.
+- Prevention: after merging main into an old PR that touches Changelog.txt, read the top 15 lines before running Tests~. One PR = one entry, dated on the merge day.
+- Related: L179, L013
+- Evidence: PRs #164, #166, #209, #212, #218 (merge commits 2026-12-18); unity/Tests~/ChangelogTests.cs
+
+## L385 - A PR's red check was a dispatch smoke on a stale base, not its diff (#218 perf budget)
+- Status: solved
+- Systems: ci, qa, scenes
+- Symptom: #218 (marsh mushroom caps) showed red: linux-preview failed "over the performance budget", SBOVER story-storm-6 setpass=228 over 200 (High), run 47601047078.
+- Cause: not the PR. The red run was a workflow_dispatch build of the PR's 2026-12-05 base. Its pull_request run (47600587549) was green, and PR runs do not run the smoke tour. story-storm-6 is Stormcrown, a biome with no mushrooms, so the PR's cap material is never drawn there. The same scene measured 135 on main's run that day, with a different scene state (renderers 144 vs 93, particles 648 vs 159).
+- Fix: main merged into the PR; one dispatch build (run 50240229015) on the same mushroom code: story-storm-6 setpass 159, SBBUDGETS over=0. Merged.
+- Prevention: on a red PR, first see which event the failing run was (pull_request or workflow_dispatch) and at which base. For a budget miss, compare that scene's SBBUDGET line (shots.log in the smoke artifact) with main's run, and check the scene can draw what the diff changes, before blaming the diff.
+- Related: L005, L209
+- Evidence: runs 47601047078 (red), 47602441814 (main), 50240229015 (green); PR #218
