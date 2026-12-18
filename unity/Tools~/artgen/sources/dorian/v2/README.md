@@ -56,5 +56,10 @@ lead's scratch folder `ch/dorian/` (bake source: `ch/dorian/work/dorian_bake_sou
 - hero-shading: normal and AO from `dorian_bake_source_tpose.glb`; the anchor reads near-black from behind.
 - Fixed 2026-12-18 (lead review): the red scar between the brows (not on the card) is painted out; the albedo ships unsqueezed at
   1536x1024 (`dorian_atlas_check.jpg`: every island lines up, as the first build). Menu view against the card: `dorian_menu_vs_card.jpg`.
-- Kept: the head glances about 20 degrees to his left, as on the card. A 1 cm dark stroke on the front of the crown is a fold in the
-  hair surface (a texture stamp did not move it); it reads as a parting and is a few pixels at most from the battle camera.
+- Kept: the head glances about 20 degrees to his left, as on the card.
+- Fixed 2026-12-18 (second lead review): the 1 cm dark stroke on the front of the crown. It was not a visible fold but a sliver
+  face (0.35 cm2) whose UVs are a 0.4 px wedge on a chart edge, so it sampled the black atlas gutter; relaxing the geometry made
+  it bigger. `node uv_sliver_fill_dorian.mjs heroes_hd/SB_Hero_dorian_HD.glb ALBEDO_IN.jpg ALBEDO_OUT.jpg` paints the unused gutter
+  texels round every such face (584 faces, 7,888 texels; no texel a proper face uses changes) with its neighbours' colour; then
+  `bake-maps.mjs dorian --normal derive --force`. The GLB is unchanged (tear 142 offline). Sheet: `dorian_crown_before_after.png`
+  (game Idle_Loop pose, smooth-shaded: crown close-up, crown, face, menu size).
