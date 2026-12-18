@@ -7,6 +7,29 @@
 
 ## 2026-12-18 | Boss fights framed closer
 change: Boss fights frame the fighters a little closer through a longer lens, on every wave of a boss stage, not only the boss wave, and every health bar stays over its own fighter.
+## 2026-12-18 | Ilsabet Cometheart, remade
+change: Ilsabet Cometheart has a new model that matches her portrait: blackened plate, a glowing amber heart-gem and red hip cloth that moves with her.
+new: Ilsabet's comet flail hangs and swings on its own chain, held out in a guard and swung clear of her.
+new: Ilsabet has her own attack, skill, ultimate and victory pose, and a little flourish of her own on the hero page.
+## 2026-12-18 | Brighter night battles
+fix: Night battles light the floor under the fight with soft moonlight, so your heroes stand out.
+fix: Lair reveals at night are brighter, so you can see the lair.
+## 2026-12-18 | Login Calendar hero panel
+fix: The Login Calendar's hero panel no longer cuts off the hero's rarity or the next milestone hero on tablets and phones held sideways, and shows every line.
+## 2026-12-18 | Hard mode after chapter 1
+change: Hard mode now opens when chapter 1 is cleared (with the Dungeons), not after the very first stage.
+
+## 2026-12-18 | What's next
+new: Under the Home title, a line says what to do next: fill an empty team slot, when the next mode opens, which hero to rank up and how much fodder it has, or essence to trade. Tap it to go there.
+
+## 2026-12-18 | Marsh mushrooms
+fix: The glowing mushrooms in the marshes and fens keep their shape instead of showing as flat pale discs.
+
+## 2026-12-18 | Arena flames
+fix: The braziers and lair fires in battle now show their flames.
+
+## 2026-12-18 | Lighter battle lighting
+fix: Battles do less lighting work on phones, with the same look.
 
 ## 2026-12-18 | Login Calendar on tablets
 fix: On a tablet held sideways, the Login Calendar's hero panel no longer cuts off the hero's name or the "not a streak" note.
@@ -35,6 +58,7 @@ fix: Ysabeau's wing fan folds away as she falls instead of standing up beside he
 fix: Sharing a feedback report no longer saves the screen picture to your phone's photos or gallery.
 fix: Send feedback fits landscape screens: the note and the attach options sit side by side.
 change: The game is a little smaller to download: music, ambience and big effects are packed tighter, while hits and menu sounds stay as they were.
+
 ## 2026-12-14 | Heroes hold their portrait props
 fix: Seven heroes now carry what their portraits show (Kaija's ice saw, Hendrick's figurehead shield, Mabon's hourglass and more)
 
@@ -152,6 +176,7 @@ new: Once the hero joins, the Trail opens: earn points by battling with them, fi
 new: Hunt Sigils stand in for heroes when you rank up the featured hero, and a Hunt Tome gives one skill level whatever the level. Any left at the end turn into essence.
 new: Short of 7 login days? A hero of the same element joins you instead, and you keep every Muster reward. Featured heroes always stay in the summon pools.
 new: Find the Hunt under Events in Modes. Your daily login counts a Muster day by itself.
+
 ## 2026-12-05 | Home and battle polish
 fix: Daily quest buttons keep their painted frame: gold to claim, darker while in progress, dimmed with a check once done. The list scrolls instead of cutting off the last quest.
 fix: "Resets in" and "Tomorrow in" now count down to the real daily reset, like "5h 12m".
@@ -176,6 +201,7 @@ fix: On a phone held upright, damage numbers stay close to the unit they hit and
 
 ## 2026-12-05 | Auto Climb in the Ember Orchard
 new: Auto Climb works in the Ember Orchard. Turn on Climb after a win and the next Orchard stage starts by itself, until a loss, stage 100, or your 100th Mythical Seed.
+
 ## 2026-12-05 | Quests and the clock
 fix: A phone clock that is briefly wrong no longer wipes this week's and this month's quest progress.
 fix: Setting the clock back and forward again can't pay a weekly or monthly quest twice.
