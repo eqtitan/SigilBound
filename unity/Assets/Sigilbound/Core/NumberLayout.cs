@@ -154,55 +154,6 @@ namespace Sigilbound.Core
                                          double top, double rise, double rnd, IList<NumBox> bars, out double riseUsed, out double scale, out bool show)
             => Settle(ax, ay, w, h, live, screenW, screenH, top, rise, rnd, bars, ShrinkSteps, out riseUsed, out scale, out show);
 
-        // bodies: the units' bodies on screen (battle scenes review E6: in busy moments "CRIT 1,410" landed on the hero who was
-        // hit, 07-6, 11-6, 12-6). Soft obstacles: the number first looks for its usual spot near its unit, at full size, clear of
-        // the bars AND the bodies for its whole rise (the nearest clear spot, usually above the heads); only when there is none
-        // does it fall back to the bars-only placement above (a number on a body still beats none, or one on a bar).
-        public static NumBox PlaceBattle(double ax, double ay, double w, double h, IList<NumBox> live, double screenW, double screenH,
-                                         double top, double rise, double rnd, IList<NumBox> bars, IList<NumBox> bodies,
-                                         out double riseUsed, out double scale, out bool show)
-        {
-            if (bodies != null && bodies.Count > 0)
-            {
-                var both = new List<NumBox>((bars?.Count ?? 0) + bodies.Count);
-                if (bars != null) both.AddRange(bars);
-                both.AddRange(bodies);
-                // Round 4/5 (09-fx-numbers-busy-staged: "CRIT 1,636 WEAK" across two bodies; 12-6: "944" on the bear): the
-                // slot just above the bars and heads in its column first, then stacked rows above it (a busy moment fills the
-                // first), each at full size and then smaller; then the nearest clear spot near the unit; then the bars-only
-                // placement, the only one that may touch a body (the last resort). The box is the whole line, number and tag.
-                var up0 = AboveRow(ax, ay, w, h, screenW, screenH, top, both);
-                if (up0.HasValue)
-                    foreach (var k in ShrinkSteps)
-                    {
-                        var up = k == 1 ? up0 : AboveRow(ax, ay, w * k, h * k, screenW, screenH, top, both);
-                        if (!up.HasValue) continue;
-                        for (int row = 0; row < AboveRows; row++)
-                        {
-                            var c = new NumBox(up.Value.X, up.Value.Y + row * h * k * (1 + Pad), w * k, h * k);
-                            if (!ClearAbove(c, rise * k, ax, ay, live, both, screenW, screenH, top)) continue;
-                            riseUsed = rise * k; scale = k; show = true; LastSlot = (row == 0 ? "above" : "stack" + row) + (k < 1 ? "-small" : "");
-                            return c;
-                        }
-                    }
-                var b = PlaceOne(ax, ay, w, h, live, screenW, screenH, top, rise, rnd, both, out riseUsed, out bool clear);
-                if (clear && FreeOf(b, live, h)) { scale = 1; show = true; LastSlot = "near"; return b; }
-                LastSlot = "on-body";
-            }
-            else LastSlot = "plain";
-            return Settle(ax, ay, w, h, live, screenW, screenH, top, rise, rnd, bars, ShrinkSteps, out riseUsed, out scale, out show);
-        }
-
-        // The above-the-bars slot (bodies placement): up to AboveRows rows stacked over it are tried before any spot beside a body.
-        public const int AboveRows = 4;
-        // Which slot the last bodies placement took (above, stackN, -small, near, on-body, plain): the real build logs it (SBNUM).
-        [ThreadStatic] public static string LastSlot;
-        static bool ClearAbove(NumBox c, double rise, double ax, double ay, IList<NumBox> live, IList<NumBox> both, double screenW, double screenH, double top)
-        {
-            if (c.Y + rise + c.H / 2 > screenH - top || c.X - c.W / 2 < Margin || c.X + c.W / 2 > screenW - Margin) return false;
-            var sw = Swept(c, rise);
-            return FreeOf(sw, both, 0) && FreeOf(sw, live, c.H) && !Orphan(c, ax, ay, c.H, PlacingUnitPx) && !Orphan(new NumBox(c.X, c.Y + rise, c.W, c.H), ax, ay, c.H, PlacingUnitPx);
-        }
         static readonly double[] FullSize = { 1.0 };
         static NumBox Settle(double ax, double ay, double w, double h, IList<NumBox> live, double screenW, double screenH,
                              double top, double rise, double rnd, IList<NumBox> bars, double[] steps, out double riseUsed, out double scale, out bool show)

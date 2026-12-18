@@ -151,8 +151,8 @@ namespace Sigilbound.Client
         // sit on one.
         public readonly List<NumBox> Plates = new List<NumBox>();
         public readonly List<NumBox> StillPlates = new List<NumBox>();   // the bars of units standing at their spots (the rule's count)
-        // The units' bodies in the same pixels (review E6): a new number looks for a spot near its unit clear of these too,
-        // so it no longer lands on the hero who was hit (NumberLayout.PlaceBattle with bodies; bars stay the hard rule).
+        // The units' bodies in the same pixels: measured only (SBNUM). Keeping numbers off bodies (review E6) was taken out of
+        // the effects branch: its offline placement put 69 of 72 real-build numbers on a body (L380); a follow-up works from SBNUM.
         public readonly List<NumBox> Bodies = new List<NumBox>();
         // The shots tour's log (SBNUM): every number that touches a body or bar, and every number while TraceAll (staged shots).
         public static System.Action<string> Trace; public static bool TraceAll;
@@ -311,7 +311,7 @@ namespace Sigilbound.Client
             LiveFor(word, null);
             float lift = word ? (float)Core.NumberLayout.WordLift(boxH) : 0;   // a status word starts in its own slot above the numbers
             Core.NumberLayout.PlacingUnitPx = upx;
-            var box = Core.NumberLayout.PlaceBattle(sp.x, sp.y + lift, w, boxH, _live, Screen.width, Screen.height, top, rise, word ? 0 : Random.Range(-1f, 1f), Plates, Bodies, out double riseUsed, out double shrink, out bool show);
+            var box = Core.NumberLayout.PlaceBattle(sp.x, sp.y + lift, w, boxH, _live, Screen.width, Screen.height, top, rise, word ? 0 : Random.Range(-1f, 1f), Plates, out double riseUsed, out double shrink, out bool show);
             if (!show && word) return;   // no spot off the bars near its unit: not drawn rather than drawn on a bar (stage 15 gate)
             // A number with no spot yet is held back (hidden, life not started) at full size and placed by KeepOffBars when one
             // frees (S4-3).
@@ -320,12 +320,12 @@ namespace Sigilbound.Client
             if (shrink < 1) { float k = (float)shrink; h *= k; th *= k; mainW *= k; tagW *= k; }   // drawn smaller to fit between the bars (candidate 3)
             if (Trace != null)
             {
-                // SBNUM (round 5): the slot each number took and what its line (number and tag, whole rise) overlaps in the real build.
+                // SBNUM: what each number's line (number and tag, whole rise) overlaps in the real build. A measurement, not a gate.
                 var sw = Core.NumberLayout.Swept(box, riseUsed); int onBody = 0, onBar = 0;
                 foreach (var o in Bodies) if (sw.Overlaps(o)) onBody++;
                 foreach (var o in Plates) if (sw.Overlaps(o)) onBar++;
                 if (TraceAll || onBody > 0 || onBar > 0)
-                    Trace($"SBNUM \"{text}{(string.IsNullOrEmpty(tag) ? "" : " " + tag)}\" slot={Core.NumberLayout.LastSlot ?? "-"} show={show} at=({box.X:0},{box.Y:0}) {box.W:0}x{box.H:0} rise={riseUsed:0} scale={shrink:0.00} onBody={onBody} onBar={onBar} bodies={Bodies.Count}");
+                    Trace($"SBNUM \"{text}{(string.IsNullOrEmpty(tag) ? "" : " " + tag)}\" show={show} at=({box.X:0},{box.Y:0}) {box.W:0}x{box.H:0} rise={riseUsed:0} scale={shrink:0.00} onBody={onBody} onBar={onBar} bodies={Bodies.Count}");
             }
 
             var go = new GameObject("num");

@@ -1,11 +1,10 @@
-// Battle scenes review, effects E1-E4 and E6 (branch claude/battle-effects). The look numbers live in Core BattleFx and
+// Battle scenes review, effects E1-E5 (branch claude/battle-effects). The look numbers live in Core BattleFx and
 // NumberLayout so they are checked here; the client files that use them are read as source.
 //   E1 Hollow bodies: pale albedo bends down before the violet pull (white dresses read as a light pink wash).
 //   E2 ground circles: see-through middle, a soft band, soft edge (were solid plates with white-hot centres).
 //   E3 dark effect smoke: a glowing element core, the dark only a faint rim (was a black smudge behind targets).
 //   E4 the Titan: seams ramp ember -> element colour -> a paler middle (clipped to flat white), a chest core that keeps its hue,
 //      a forked glowing storm bolt with a flash where it lands (was one thin grey line).
-//   E6 damage numbers keep off the units' bodies where a clear spot is near (they landed on the hero who was hit).
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -21,7 +20,6 @@ static class BattleScenesFxTests
         Murk(check);
         Seams(check);
         Hollow(check);
-        Numbers(check);
         Ground(check);
         Sources(check);
     }
@@ -156,47 +154,6 @@ static class BattleScenesFxTests
             $"E1 Hollow lit: on snow a white dress ends at {BattleFx.HollowLit(dressSnow):0.000} next to a robe at {BattleFx.HollowLit(robeSnow):0.000} (was {dressSnow:0.000}); a robe in normal light unchanged");
     }
 
-    static void Numbers(Action<bool, string> check)
-    {
-        var bars = new List<NumBox>();
-        var plain = NumberLayout.PlaceBattle(800, 400, 100, 30, null, 1600, 720, 86, 30, 0, bars, null, out _, out _, out bool s0);
-        var old = NumberLayout.PlaceBattle(800, 400, 100, 30, null, 1600, 720, 86, 30, 0, bars, out _, out _, out _);
-        // a hero standing behind, its body where the number would start
-        var body = new NumBox(plain.X, plain.Y + 20, 70, 160);
-        var moved = NumberLayout.PlaceBattle(800, 400, 100, 30, null, 1600, 720, 86, 30, 0, bars, new List<NumBox> { body }, out double rise, out double sc, out bool s1);
-        var swept = new NumBox(moved.X, moved.Y + rise / 2, moved.W, moved.H + rise);
-        check(s0 && plain.X == old.X && plain.Y == old.Y && s1 && sc == 1 && plain.Overlaps(body) && !swept.Overlaps(body) && !NumberLayout.Orphan(moved, 800, 400, 30),
-            $"E6 numbers: one that would start on a body moves to the nearest clear spot near its unit ({moved.X:0},{moved.Y:0}), full size; without bodies nothing changes");
-        // nowhere clear of a huge body near the unit: the old placement (off the bars) still shows it
-        var wall = new NumBox(800, 400, 1600, 2000);
-        var fall = NumberLayout.PlaceBattle(800, 400, 100, 30, null, 1600, 720, 86, 30, 0, bars, new List<NumBox> { wall }, out _, out _, out bool s2);
-        check(s2 && fall.X == old.X && fall.Y == old.Y, "E6 numbers: with no clear spot off the bodies a number is still shown (bars-only placement)");
-        // Round 5: a busy moment, four crits with WEAK on four heroes side by side at once: every line finds a slot off every
-        // body (above the bars, stacked), none falls back onto a body.
-        var heroes = new[] { 560.0, 720, 880, 1040 };
-        var hb = heroes.Select(x => new NumBox(x, 400, 90, 160)).ToList(); var hbar = heroes.Select(x => new NumBox(x, 500, 120, 16)).ToList();
-        var placed = new List<NumBox>(); var bad = new List<string>();
-        NumberLayout.PlacingUnitPx = 180;
-        foreach (var x in heroes)
-        {
-            var nb = NumberLayout.PlaceBattle(x, 420, 300, 40, placed, 1600, 900, 86, 30, 0, hbar, hb, out double nr, out double ns, out bool nshow);
-            var sw = NumberLayout.Swept(nb, nr);
-            if (!nshow || hb.Any(o => sw.Overlaps(o)) || NumberLayout.LastSlot == "on-body") bad.Add($"{x}: {NumberLayout.LastSlot} ({nb.X:0},{nb.Y:0})");
-            placed.Add(nb);
-        }
-        NumberLayout.PlacingUnitPx = 0;
-        check(bad.Count == 0, "E6 numbers: four CRIT ... WEAK lines at once on four heroes in a row all keep off every body (above the bars, stacked)" + (bad.Count > 0 ? " - not: " + string.Join("; ", bad) : ""));
-        // Round 4: a hero's bar over its body, the number's anchor on the chest, room above: the line (number and tag) goes just
-        // above the bar in the same column, not beside the body.
-        var bar = new NumBox(800, 520, 120, 16); var torso = new NumBox(800, 440, 90, 150);
-        double lw = 260, lh = 40;   // "CRIT 1,636  WEAK": the box is the whole line
-        NumberLayout.PlacingUnitPx = 180;
-        var top = NumberLayout.PlaceBattle(800, 450, lw, lh, null, 1600, 900, 86, 30, 0, new List<NumBox> { bar }, new List<NumBox> { torso }, out double tr, out double tsc, out bool ts);
-        NumberLayout.PlacingUnitPx = 0;
-        check(ts && tsc == 1 && Math.Abs(top.X - 800) < 1 && top.Y - lh / 2 >= bar.Y + bar.H / 2 && !top.Overlaps(torso) && !top.Overlaps(bar),
-            $"E6 numbers: with room above, a number on a body goes to the slot just above its bar ({top.X:0},{top.Y:0}), the whole line clear");
-    }
-
     static readonly HashSet<string> GroundNames = new HashSet<string> { "dot", "ring", "crack", "burst", "rune", "glow", "shock", "rays", "flare", "caustic", "foam", "lava", "pool" };
     static void Sources(Action<bool, string> check)
     {
@@ -237,6 +194,6 @@ static class BattleScenesFxTests
         check(new[] { "fx-numbers-busy-staged", "fx-area-{tag}-staged", "fx-bolt-staged", "fx-titan-stagger-{i}" }.All(shots.Contains) && shots.Contains("StageTitanStagger()")
               && !fx.Contains("Debris(pos, N(6), radius * 0.9f") && fx.Contains("GroundFx(_ring, g, 0.3f, radius * 1.7f"),
             "effects proof: the layout tour stages busy numbers, the frost and purple area circles and the storm bolt; the shockwave is a ring, not a plate");
-        check(vfx.Contains("Plates, Bodies, out double riseUsed") && bars.Contains("vfx.Bodies.Add("), "E6 numbers: the battle hands the bodies to the number placer");
+        check(vfx.Contains("SBNUM") && !vfx.Contains("Plates, Bodies, out double riseUsed") && bars.Contains("vfx.Bodies.Add("), "numbers: placement is main's (E6 taken out, L380); bodies are measured only (SBNUM, no gate)");
     }
 }

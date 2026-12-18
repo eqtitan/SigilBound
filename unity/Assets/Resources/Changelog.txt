@@ -6,7 +6,6 @@
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
 ## 2026-12-18 | Clearer battle effects
-fix: Damage numbers are kept off the hero who was hit where there is room; they move to the nearest clear spot above the heads.
 fix: Area, heal and buff circles on the ground are see-through in the middle with soft rings, so heroes' feet stay visible.
 fix: Shield bubbles are a light rim, so the hero inside stays visible.
 fix: Dark spell smoke glows in its element's colour instead of leaving black smudges behind targets.
