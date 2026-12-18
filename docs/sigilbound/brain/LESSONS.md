@@ -3784,7 +3784,27 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L096, L192, L295, L294
 - Evidence: unity/Assets/Sigilbound/Core/MapLayout.cs (LabelCache, Memo, Place, Repair), Client/WorldMap.cs, Client/ShotsMode.cs (MapCost), Core/PerfBudgets.cs (SBMAPCOST); unity/Tests~/MapCostTests.cs; offline timing of Labels at c6bb5910 vs 0ec438bb; check run 49589642518 (SBOVER open lines); owner phone check on build 1880 (2026-12-15): Campaign "Fast now"
 
-## L371 - A side panel's fixed wording was cut on the 4:3 tablet: the layout check measured the cells, never the panel text
+## L371 - A wash that hid the line inside painted frames dimmed their gold instead
+- Status: solved
+- Systems: ui
+- Symptom: every modal and panel had a faint line inside its frame. The first fix replaced it with one dark wash from the gold's inner edge, and on the real build (run 48820786975) the inner gold strand was about 38% darker, with a hard cut through the corner gems.
+- Cause: the line came from tinting only the centre piece of the 9-slice. The wash was one rectangle with one inset for every side, but the painted gold differs per side and the corner ornaments reach much further in, so no rectangle fits.
+- Fix: no tint and no wash. The frames' own fill is nearly black already (median 13 to 29 of 255) and matches across the pieces, so the text reads without help (Client/Skin.cs DrawFrame).
+- Prevention: before darkening art in code, measure the art: the tint may not be needed. Don't lay a rectangle over an ornate frame. UxRulesTests wants DrawFrame free of tints and washes.
+- Related: L172, L178
+- Evidence: PR #193; unity/Tests~/UxRulesTests.cs
+
+## L372 - A code-only diagnosis picked the wrong piece: the "black obelisks" were glass spires, not the far landmark
+- Status: solved
+- Systems: scenes, art-pipeline
+- Symptom: Glass Wastes stops 1-5 showed black obelisks top right; stop 6's spires were pale. I blamed the far-landmark silhouette rule (a real rule that darkens far landmarks), built a per-biome haze (#194 16ea857f) and its scenes proof showed the obelisks unchanged.
+- Cause: the obelisks were the glass_spire set pieces. SceneryKit.Place gives a mesh's first part the colour ramp and only its second the glow material, so the spire bodies took the ramp's shadow end; GlowFor's "pale cyan glass body" never reached them. I matched a plausible code path to the symptom without confirming which object the pixels belonged to.
+- Fix: GlassBody gives glow "glass" pieces the glass material on every part (PlaceItem and Stop). The far-landmark change is reverted, leaving the owner's silhouette rule as it was.
+- Prevention: before changing a look, identify the object in the shot, by its position against the stop's piece list or a debug name or tint pass, then change it. A cheap check: the change must move pixels where the symptom is. Any piece passed both ramp and glow materials gets the glow on its second part only.
+- Related: L172
+- Evidence: #194 proof 47568790813 (scene-06-1, scene-06-2 unchanged); glass-194-first-attempt-unchanged.jpg in the notes; Client/SceneryKit.cs Place
+
+## L373 - A side panel's fixed wording was cut on the 4:3 tablet: the layout check measured the cells, never the panel text
 - Status: solved
 - Systems: ui, economy
 - Symptom: the stage 17+18 QA (matrix tablet-4x3-land/08-matrix-calendar.png) found the Login Calendar hero panel cutting the name to "Lucan Bri..." and the wrapped "not a streak." rule running into "Then Serap...". The calendar layout test passed at every shape.
