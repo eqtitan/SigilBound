@@ -6,7 +6,7 @@
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
 ## 2026-12-18 | Battle floors with detail
-new: Every arena has a detailed floor under the fight in the colour of its own ground: worn earth, footprints, small stones and cracks in the chapter's colours, damp ground by the water, and tufts, pebbles and leaves. It fades into the field with no edge.
+new: Every arena has a detailed floor under the fight in the colour of its own ground: worn earth, footprints, small stones and cracks in the chapter's colours, damp ground by the water, and tufts, pebbles and leaves in the ground's own colour, by day and by night. It fades into the field with no edge.
 change: The Sigil Forge and Last Pyre stones now end in a broken, rubbly border, with no square notch or steps at the edge.
 change: Low graphics: the battle scenery is drawn in fewer pieces, so it runs lighter on older phones.
 ## 2026-12-18 | Arena flames

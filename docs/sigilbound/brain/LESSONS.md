@@ -3903,3 +3903,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: a proof check comparing two regions must subtract what the scene does there without the change. Measure the baseline in the same frame by switching the change off, not across builds.
 - Related: L381, L380, L004
 - Evidence: proofs 50275413585 vs 50226342264 (main c1e4b507); unity/Assets/Sigilbound/Client/ShotsMode.cs FloorSeam, FloorMeasure; tools/unity-smoke-check.sh
+
+## L383 - Clutter on the props' ramp carried the chapter's silhouette and fog hue onto the floor at night
+- Status: open
+- Systems: scenes, arena
+- Symptom: proof 50281614290 (1bbccf50): with the hidden-floor baseline, every luma gap was inside 2%, but four night stops failed on hue alone (08-6 6.3, 09-6 4.5, 12-6 4.4, 15-6H 4.6). An offline check showed the floor paint itself matches the field's texels in the measured band (chroma gap 0.00).
+- Cause: the A2 clutter (520 tufts, pebbles, leaves, chips, densest toward the floor's rim, where the seam is measured) used the props' colour ramp. Its shade runs toward the chapter's silhouette colour (th.Sil) and its light toward a fog-tinted sun. At night both are strongly coloured, so the clutter, unlike the ground it sits on, took the purple, green or blue of the mood. The baseline hid it with the floor, so its hue showed up as the floor's.
+- Fix: the clutter is submesh 2 of the field's renderer (Scenery.FieldWithFloor), drawn with the field's own material, with each vertex reading the field texture at its own spot through the field's mapping (FieldUv). It takes the ground's colour and light, and the occluder skips and night floor lift cover it. Normals are carried through the field's 9x scale. The forge's rubble (A1, meant to differ) keeps the ramp as its own renderer.
+- Prevention: anything lying on a surface that must read as that surface takes that surface's material and texture, not a palette from another system. When a seam check fails on hue alone, look for a layer with its own colour path (ramp, tint, vertex colour) inside the measured band.
+- Related: L382, L381, L380
+- Evidence: proofs 50281614290 (SBFLOOR 08-6, 09-6, 12-6, 15-6H); unity/Assets/Sigilbound/Client/Scenery.cs FieldWithFloor, FieldUv, ClutterMesh; SceneryPaint.Ramp

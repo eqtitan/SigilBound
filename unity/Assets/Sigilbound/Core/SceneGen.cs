@@ -428,7 +428,7 @@ namespace Sigilbound.Core
         public const int FixedSceneryRenderers = 9;
         public static int SceneryRenderers(SceneLayout L, bool stars = false)
         {
-            int n = FixedSceneryRenderers + (L.WaterZ > 0 ? 1 : 0) + (stars && SkyColors.StarCount(L.Tier) > 0 ? 1 : 0) + (L.Titan ? 0 : ArenaFloor.Renderers(L.Tier));
+            int n = FixedSceneryRenderers + (L.WaterZ > 0 ? 1 : 0) + (stars && SkyColors.StarCount(L.Tier) > 0 ? 1 : 0) + (L.Titan ? 0 : ArenaFloor.Renderers(L.Tier, L.Biome != null && L.Biome.Forge));
             var groups = new HashSet<string>();
             foreach (var p in L.Items)
             {

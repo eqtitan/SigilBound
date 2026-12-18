@@ -222,13 +222,14 @@ namespace Sigilbound.Client
                 // ring moonlight and the brazier glow the field around it caught at night), probes, shadows, batching and the
                 // battle's floor lift. The field is flat under the whole floor and one terrain cell round it (SceneGen.TerrainHeight,
                 // ArenaFloor.FlatMask); the floor sits ArenaFloor.Lift above it.
+                // The clutter is submesh 2 with the field's own material (L383); the forge's rubble (A1, meant to differ from the
+                // field) keeps the props' ramp as its own renderer.
                 var gmf = ground.GetComponent<MeshFilter>();
-                var both = FieldWithFloor(gmf.sharedMesh, _floorMesh, ground.transform.localScale);
+                bool clutterIn = !th.Forge && _clutterMesh != null;
+                var both = FieldWithFloor(gmf.sharedMesh, _floorMesh, clutterIn ? _clutterMesh : null, ground.transform.localScale, FieldUv(layout != null && layout.Relief > 0));
                 gmf.sharedMesh = both; ground.AddComponent<SceneryMeshOwner>().Mesh = both;
-                ground.GetComponent<Renderer>().sharedMaterials = new[] { _groundMat, _arenaFloorMat };
-                // the clutter: one mesh painted from the props' ramp (it batches with them), never taller than the occluder pass's
-                // flat-decal line, so it is never hidden as a blocker
-                if (_clutterMesh != null && _ramp != null)
+                ground.GetComponent<Renderer>().sharedMaterials = both.subMeshCount > 2 ? new[] { _groundMat, _arenaFloorMat, _groundMat } : new[] { _groundMat, _arenaFloorMat };
+                if (th.Forge && _clutterMesh != null && _ramp != null)
                 {
                     var cl = new GameObject("FloorClutter"); cl.transform.SetParent(root, false);
                     cl.AddComponent<MeshFilter>().sharedMesh = _clutterMesh;
@@ -555,24 +556,38 @@ namespace Sigilbound.Client
 
         // The arena floor's patch (Core/ArenaFloor): a fan of rings out to the ragged outline, flat, with the paint's world-space
         // mapping (Unity's Plane convention: u runs to -x, v to -z, over +-half metres).
-        // The field mesh (Plane or relief) plus the floor as submesh 1, in the field's local space (scale: the field's 9x on x and z).
-        static Mesh FieldWithFloor(Mesh field, Mesh floor, Vector3 scale)
+        // The field mesh (Plane or relief) plus the floor as submesh 1 and the clutter as submesh 2, in the field's local space
+        // (scale: the field's 9x on x and z). The clutter is drawn with the field's own material and reads the field texture at
+        // its spot (fieldUv), so it takes the ground's colour and the ground's light at every hour (review A2 round 6, L383: on the
+        // props' ramp its shade leaned to the chapter's silhouette colour and the fog, a hue shift at night).
+        static Mesh FieldWithFloor(Mesh field, Mesh floor, Mesh clutter, Vector3 scale, System.Func<float, float, Vector2> fieldUv)
         {
             var fv = field.vertices; var fn = field.normals; var fu = field.uv; var ft = field.triangles;
             var pv = floor.vertices; var pn = floor.normals; var pu = floor.uv; var pt = floor.triangles;
-            int nf = fv.Length;
-            var v = new Vector3[nf + pv.Length]; var n = new Vector3[v.Length]; var uv = new Vector2[v.Length];
+            var cv = clutter != null ? clutter.vertices : new Vector3[0]; var cn = clutter != null ? clutter.normals : new Vector3[0];
+            var ct = clutter != null ? clutter.triangles : new int[0];
+            int nf = fv.Length, np = pv.Length;
+            var v = new Vector3[nf + np + cv.Length]; var n = new Vector3[v.Length]; var uv = new Vector2[v.Length];
             System.Array.Copy(fv, v, nf); System.Array.Copy(fu, uv, nf);
             if (fn.Length == nf) System.Array.Copy(fn, n, nf); else for (int i = 0; i < nf; i++) n[i] = Vector3.up;
-            for (int i = 0; i < pv.Length; i++)
+            for (int i = 0; i < np; i++)
             {
                 v[nf + i] = new Vector3(pv[i].x / scale.x, pv[i].y + ArenaFloor.Lift, pv[i].z / scale.z);
-                n[nf + i] = pn.Length == pv.Length ? pn[i] : Vector3.up; uv[nf + i] = pu[i];
+                n[nf + i] = pn.Length == np ? pn[i] : Vector3.up; uv[nf + i] = pu[i];
+            }
+            for (int i = 0; i < cv.Length; i++)
+            {
+                int j = nf + np + i;
+                v[j] = new Vector3(cv[i].x / scale.x, cv[i].y, cv[i].z / scale.z);
+                var w = cn.Length == cv.Length ? cn[i] : Vector3.up;   // a world normal, carried through the 9x scale (normals use the inverse)
+                n[j] = new Vector3(w.x * scale.x, w.y * scale.y, w.z * scale.z).normalized;
+                uv[j] = fieldUv(cv[i].x, cv[i].z);
             }
             var t1 = new int[pt.Length]; for (int i = 0; i < pt.Length; i++) t1[i] = pt[i] + nf;
+            var t2 = new int[ct.Length]; for (int i = 0; i < ct.Length; i++) t2[i] = ct[i] + nf + np;
             var m = new Mesh { name = "FieldWithFloor", indexFormat = v.Length > 65000 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16 };
-            m.vertices = v; m.normals = n; m.uv = uv; m.subMeshCount = 2;
-            m.SetTriangles(ft, 0); m.SetTriangles(t1, 1);
+            m.vertices = v; m.normals = n; m.uv = uv; m.subMeshCount = ct.Length > 0 ? 3 : 2;
+            m.SetTriangles(ft, 0); m.SetTriangles(t1, 1); if (ct.Length > 0) m.SetTriangles(t2, 2);
             m.RecalculateBounds();
             return m;
         }
@@ -610,7 +625,8 @@ namespace Sigilbound.Client
             m.triangles = t;
         }
 
-        // The floor's clutter (Core/ArenaFloor.Clutter) as one mesh on the props' ramp: u = baked shade, v = the ramp's material row.
+        // The floor's clutter (Core/ArenaFloor.Clutter) as one mesh (Scenery: the field's submesh 2, drawn with the field's material and
+        // the field texture's colour at each bit, L383; the ramp uv written here is replaced there).
         // Tufts: four thin blades, both faces, normals up so they light like the ground; pebbles: a low five-sided cap; leaves: a
         // flat quad; rubble chips: a low four-sided cap. All sit in the floor, the caps sunk a few millimetres.
         static Mesh ClutterMesh(List<ArenaFloor.Bit> bits)
@@ -710,7 +726,8 @@ namespace Sigilbound.Client
         static Vector3[] _planeV; static Vector2[] _planeU;
         // The field's colour at world (x, z) exactly as the field mesh shows it (mip 0, bilinear, clamped): its texels px (n x n,
         // SceneryPaint.Ground) through the relief mesh's or the plane's uv mapping (the ground is scaled 9x at the origin).
-        static System.Func<float, float, Color> FieldSampler(Color32[] px, int n, bool relief)
+        // The field texture's uv at a root-space (x, z) in metres: the relief mesh's own mapping, or the Plane's.
+        static System.Func<float, float, Vector2> FieldUv(bool relief)
         {
             if (_planeV == null)
             {
@@ -719,9 +736,14 @@ namespace Sigilbound.Client
                 Object.Destroy(go);
             }
             var (o, dx, dz) = relief ? TerrainUvMap(_planeV, _planeU) : PlaneUvMap(_planeV, _planeU);
+            return (x, z) => o + dx * (x / 9f) + dz * (z / 9f);
+        }
+        static System.Func<float, float, Color> FieldSampler(Color32[] px, int n, bool relief)
+        {
+            var map = FieldUv(relief);
             return (x, z) =>
             {
-                Vector2 uv = o + dx * (x / 9f) + dz * (z / 9f);
+                Vector2 uv = map(x, z);
                 float fx = Mathf.Clamp(Mathf.Clamp01(uv.x) * n - 0.5f, 0, n - 1.001f), fy = Mathf.Clamp(Mathf.Clamp01(uv.y) * n - 0.5f, 0, n - 1.001f);
                 int ix = (int)fx, iy = (int)fy; float tx = fx - ix, ty = fy - iy;
                 Color32 a = px[iy * n + ix], b = px[iy * n + ix + 1], c = px[(iy + 1) * n + ix], d = px[(iy + 1) * n + ix + 1];
