@@ -51,7 +51,11 @@ Rule-of-thumb weight tweaks that fix some poses and break others are the failure
    name it), or REVERT (keep the previous model). Never ship a hero you haven't looked at frame by frame.
 
 ## Owner approval
-For each hero produce `before/after` sheets of its worst frames and a one-line verdict. Put them where the lead can
+For each hero produce `before/after` sheets of its worst frames and a one-line verdict. **The owner's review sheet is a
+video** (owner decision 2026-12-18): a 5 s main-vs-branch MP4 + GIF per hero from real builds, made with
+`node tools/release/sheet-video.mjs side --main <main video/<hero>_battle.mp4> --branch <branch video/<hero>_battle.mp4>
+--sha-main <sha> --sha-branch <sha> --timecode` (and the same for `_turntable`) from the proof's `sigilbound-unity-smoke`
+artifact, `video/` folder (docs/sigilbound/studio/PROOFS.md, "Review videos"). Still frames stay your working tool. Put them where the lead can
 publish an approval page (scratchpad `ctd/<hero>/`), plus a `ctd/summary.json` list
 `[{hero, verdict, worst_frames_before, worst_frames_after, notes}]`. The owner approves or rejects each hero; only
 approved heroes merge.

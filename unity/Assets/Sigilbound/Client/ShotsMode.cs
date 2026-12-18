@@ -150,6 +150,7 @@ namespace Sigilbound.Client
             yield return new WaitForSecondsRealtime(12f); // models (slow on software GL), arena and fonts settle
             yield return Shot("intro");
             if (ProofArg()) { yield return ProofTour(); yield break; }
+            if (VideoArg()) { yield return VideoTour(); yield break; }   // review videos (ShotsMode.Video.cs)
 
             // The whole tour, or one half of it (-sbShotsHalf=screens|motion; CI runs the halves side by side, L235). Each
             // half is a full run of its own: it pins the tier, starts the same fresh game and ends with DONE.
@@ -510,19 +511,13 @@ namespace Sigilbound.Client
             if (ids.Count == 0) yield break;
             if (Battle.InProgress) Battle.End(ScreenId.Home);
             var keep = G.S.team.ToList(); int cleared = G.S.cleared;
-            var added = ids.Select(x => { var hh = G.AddHero(x); hh.level = 30; hh.stars = 5; return hh; }).ToList();
-            G.S.team.Clear(); G.S.team.AddRange(added.Select(x => x.uid));
-            // the Sigil Forge must be open with runs left (a fresh save refuses it: build 47433832882 shot Home instead)
-            G.S.cleared = Math.Max(cleared, GameData.TotalStages - 1);
-            var modes = G.EnsureModes(); modes.floorsForge = Math.Max(modes.floorsForge, 1); G.S.daily.runsForge = 99;
-            SkySun.FixedUtc = new System.DateTime(2026, 11, 29, 17, 0, 0, System.DateTimeKind.Utc); SkySun.FixedLat = 40.7; SkySun.FixedLon = -74.0; SkySun.FixedName = "ny-1200";
-            _shotLineup = null; _shotNoUi = false; _lineupKey = "";
-            G.S.settings.auto = true; G.S.settings.speed = 1;
+            var added = LookTeam(G, ids);
+            FixLookSky();
             ShotLog($"SBLOOK heroes={string.Join(",", ids)}");
             foreach (var where in new[] { "day", "forge" })
             {
                 CloseModal(); Go(ScreenId.Home); yield return new WaitForSecondsRealtime(1f);
-                Battle.Begin(where == "forge" ? BattleSpec.ForDungeon(DungeonKey.Forge, 1) : BattleSpec.ForStage(2 * GameData.StagesPerChapter + 1));
+                Battle.Begin(LookSpec(where));
                 if (!Battle.InProgress) { ShotLog($"SBLOOK {where} did not start a battle"); continue; }
                 for (int n = 0; n < 2; n++)
                 {
@@ -536,10 +531,29 @@ namespace Sigilbound.Client
                 Battle.End(ScreenId.Home);
                 yield return new WaitForSecondsRealtime(0.5f);
             }
-            SkySun.FixedUtc = null; SkySun.FixedLat = SkySun.FixedLon = null; SkySun.FixedName = null;
+            UnfixLookSky();
             G.S.team.Clear(); G.S.team.AddRange(keep); G.S.cleared = cleared; _lineupKey = "";
             foreach (var x in added) G.S.heroes.Remove(x);
         }
+
+        // The look battles' setup, shared by ClipLookPass and the review videos (ShotsMode.Video.cs): the heroes as the whole
+        // team at level 30, 5 stars; the Sigil Forge open with runs left (a fresh save refuses it: build 47433832882 shot
+        // Home instead); auto at speed 1; the battle camera with its UI. The caller restores the team and cleared if it must.
+        System.Collections.Generic.List<HeroSave> LookTeam(Game g, System.Collections.Generic.IEnumerable<string> ids)
+        {
+            var added = ids.Select(x => { var hh = g.AddHero(x); hh.level = 30; hh.stars = 5; return hh; }).ToList();
+            g.S.team.Clear(); g.S.team.AddRange(added.Select(x => x.uid));
+            g.S.cleared = Math.Max(g.S.cleared, GameData.TotalStages - 1);
+            var modes = g.EnsureModes(); modes.floorsForge = Math.Max(modes.floorsForge, 1); g.S.daily.runsForge = 99;
+            _shotLineup = null; _shotNoUi = false; _lineupKey = "";
+            g.S.settings.auto = true; g.S.settings.speed = 1;
+            return added;
+        }
+        // New York noon on 2026-11-29 (the shade tour's day), so two builds light the same fight the same way.
+        static void FixLookSky() { SkySun.FixedUtc = new System.DateTime(2026, 11, 29, 17, 0, 0, System.DateTimeKind.Utc); SkySun.FixedLat = 40.7; SkySun.FixedLon = -74.0; SkySun.FixedName = "ny-1200"; }
+        static void UnfixLookSky() { SkySun.FixedUtc = null; SkySun.FixedLat = SkySun.FixedLon = null; SkySun.FixedName = null; }
+        // "day" = stage 3-2; "forge" = the Sigil Forge, floor 1.
+        static BattleSpec LookSpec(string where) => where == "forge" ? BattleSpec.ForDungeon(DungeonKey.Forge, 1) : BattleSpec.ForStage(2 * GameData.StagesPerChapter + 1);
 
         // One battle at the Low tier at the end of the main tour (the tour itself is pinned to High): the look and the
         // budget of the lightest tier, shot after everything else so no other check runs on a mid-tour tier change.

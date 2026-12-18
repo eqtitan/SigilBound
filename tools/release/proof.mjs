@@ -175,7 +175,7 @@ function status() {
       const state = res.passed ? "done" : "failed";
       for (const r of mine.filter((x) => x.state === "batched")) log({ id: r.id, state, conclusion: res.jobs.join(", ") || run.conclusion });
     }
-    console.log(batchReport(b, { ...run, id }, mine) + (run.status === "completed" ? "\n  shots: that run's artifacts sigilbound-unity-smoke (smoke tour, clip heroes), sigilbound-unity-matrix and sigilbound-unity-layout (battle layout, phone)" : ""));
+    console.log(batchReport(b, { ...run, id }, mine) + (run.status === "completed" ? "\n  shots: that run's artifacts sigilbound-unity-smoke (smoke tour, clip heroes; video/<hero>_battle.mp4|.gif and <hero>_turntable for the review sheet), sigilbound-unity-matrix and sigilbound-unity-layout (battle layout, phone)" : ""));
   }
 }
 

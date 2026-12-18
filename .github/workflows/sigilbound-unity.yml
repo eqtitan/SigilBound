@@ -98,6 +98,10 @@ on:
         description: "Clip tour heroes instead of the newest What's New entry (comma-separated hero ids, e.g. a model batch with no visible change; the first 14 of a named list are shot, all are tear-checked)"
         type: string
         default: ""
+      capture_scene:
+        description: "Review videos of named captures, split by ; with optional key=value args (ShotsMode.Video.cs Captures: day, forge, arena:stage=04-6,tier=Low,seed=7,size=2000x923,gif=960): 5 s MP4 + GIF each in sigilbound-unity-smoke video/scene_<name>. clip_heroes get battle and turntable videos without it"
+        type: string
+        default: ""
       locale:
         description: "Language for the phone and matrix tours (-sbLocale): empty = English; qps = the pseudo-language (text ~35% longer, German-length check; SBFIT lists what gets cut). Core/Loc.cs"
         type: string
@@ -135,7 +139,8 @@ jobs:
             echo "checks, linux-preview (build, smoke tour), display-matrix, layout-tours (battle layout and phone tours); with full_tour also motion-tour."
             echo "Smoke tour: $TOUR"
             echo "Skipped: android, windows, publish-android, release-check, night and perf tours, unity-preview."
-            echo "Clip heroes: ${CLIP:-the newest changelog entry}. Runner: ${RUNNER_CHOICE:-auto}. See docs/sigilbound/studio/PROOFS.md."; } >> "$GITHUB_STEP_SUMMARY"
+            echo "Clip heroes: ${CLIP:-the newest changelog entry}. Runner: ${RUNNER_CHOICE:-auto}. See docs/sigilbound/studio/PROOFS.md."
+            if [ -n "$CLIP" ]; then echo "Review videos: each clip hero gets video/<hero>_battle and video/<hero>_turntable (5 s MP4 + GIF) in sigilbound-unity-smoke."; fi; } >> "$GITHUB_STEP_SUMMARY"
 
   # Where linux-preview runs. Only a proof dispatch can use the owner's laptop (labels self-hosted + sigilbound-proof,
   # tools/runner/README.md); push, PR, build-apk and every other task always get ubuntu-latest. "auto" asks GitHub whether
@@ -843,6 +848,62 @@ jobs:
             echo "::error::Smoke tour failed (details above; shots and logs in the sigilbound-unity-smoke artifact). Nothing is published to unity-latest."
             exit 1
           fi
+      - name: Review videos (clip_heroes or capture_scene; a 5 s MP4 and GIF per clip in the smoke artifact's video/)
+        id: video
+        # Owner decision 2026-12-18: review sheets are short videos from the real build, not still grids. -sbShotsVideo
+        # (ShotsMode.Video.cs): per clip hero (first 6) a 5 s battle clip (the hero alone as the team, stage 3-2 at New York
+        # noon, seeded, from 4 s in) and a 5 s turntable at 1280x720; then each capture_scene item (-sbCapture, the Captures
+        # registry) in a second player run at the items' size= (default 1280x720). Every clip is recorded at a fixed 30 fps of
+        # game time (Time.captureFramerate; software GL is slow and uneven, L042). tools/release/sheet-video.mjs encodes each
+        # clip to unity-smoke/video/<name>.mp4 (H.264, yuv420p, faststart) and <name>.gif (480 px or the item's gif=, 15 fps,
+        # two-pass palette, made smaller when over 5 MB) and the raw frames are deleted. Not a gate: a run that does not
+        # finish is a warning. About 1 to 1.5 minutes per hero on GitHub's runners plus a player start and ffmpeg (an estimate
+        # until a run measures it: the step prints its capture and encode seconds; L389).
+        if: ${{ !cancelled() && steps.zip.outcome == 'success' && github.event_name == 'workflow_dispatch' && (inputs.clip_heroes != '' || inputs.capture_scene != '') }}
+        timeout-minutes: 30
+        env:
+          CLIP_HEROES: ${{ inputs.clip_heroes }}
+          CAPTURE_SCENE: ${{ inputs.capture_scene }}
+        run: |
+          BIN="$PWD/Sigilbound-Linux/Sigilbound.x86_64"; chmod +x "$BIN"
+          OUT="$PWD/unity-video"; rm -rf "$OUT" && mkdir -p "$OUT"; START=$(date +%s)
+          # Ids and key=value items only (letters, digits, dashes, dots; items split by ';', keys by ','): each value is passed
+          # to the player as one argument, never run.
+          if [ -n "$CLIP_HEROES" ] && ! [[ "$CLIP_HEROES" =~ ^[a-z]+(,[a-z]+)*$ ]]; then echo "::error::clip_heroes must be comma-separated lower-case hero ids"; exit 1; fi
+          ITEM='[a-z0-9-]+(:[a-z]+=[A-Za-z0-9.-]+(,[a-z]+=[A-Za-z0-9.-]+)*)?'
+          if [ -n "$CAPTURE_SCENE" ] && ! [[ "$CAPTURE_SCENE" =~ ^$ITEM(\;$ITEM)*$ ]]; then echo "::error::capture_scene must be items like day or arena:stage=04-6,tier=Low,size=2000x923 split by ;"; exit 1; fi
+          # video RUN W H ARGS...: one player run of the video pass into $OUT/RUN, its frames moved to $OUT/video-frames.
+          video() {
+            local run="$1" w="$2" h="$3"; shift 3
+            LIBGL_ALWAYS_SOFTWARE=1 bash tools/unity-run-watched.sh 1500 "$OUT/$run" -- xvfb-run -a -s "-screen 0 ${w}x${h}x24" \
+              "$BIN" -screen-fullscreen 0 -screen-width "$w" -screen-height "$h" -force-glcore \
+              -logFile "$OUT/$run/player.log" -sbShots="$OUT/$run" -sbShotsVideo "$@" || echo "player exited with $?"
+            grep -E '^SBVIDEO' "$OUT/$run/shots.log" 2>/dev/null || true
+            grep -q '^DONE ' "$OUT/$run/shots.log" 2>/dev/null || { echo "::warning title=Review videos incomplete::The $run video run did not reach DONE; last lines:"; tail -n 5 "$OUT/$run/shots.log" 2>/dev/null || true; }
+            mkdir -p "$OUT/video-frames" unity-smoke/video
+            if [ -d "$OUT/$run/video-frames" ]; then mv "$OUT/$run/video-frames/"* "$OUT/video-frames/" 2>/dev/null || true; fi
+            cp "$OUT/$run/shots.log" "unity-smoke/video/$run-shots.log" 2>/dev/null || true
+            cp "$OUT/$run/player.log" "unity-smoke/video/$run-player.log" 2>/dev/null || true
+          }
+          if [ -n "$CLIP_HEROES" ]; then video heroes 1280 720 "-sbClipHeroes=$CLIP_HEROES"; fi
+          if [ -n "$CAPTURE_SCENE" ]; then
+            SIZE=$(grep -oE 'size=[0-9]+x[0-9]+' <<< "$CAPTURE_SCENE" | head -n 1 | cut -d= -f2); SIZE="${SIZE:-1280x720}"
+            EXTRA=("-sbCapture=$CAPTURE_SCENE"); if [ -n "$CLIP_HEROES" ]; then EXTRA+=("-sbClipHeroes=$CLIP_HEROES" -sbVideoNoHeroes); fi
+            video captures "${SIZE%x*}" "${SIZE#*x}" "${EXTRA[@]}"
+          fi
+          CAPTURED=$(( $(date +%s) - START ))
+          if ! command -v ffmpeg >/dev/null; then
+            for i in 1 2 3; do sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends ffmpeg && break; sudo apt-get update -q; sleep 10; done
+          fi
+          mkdir -p unity-smoke/video
+          node tools/release/sheet-video.mjs encode "$OUT/video-frames" unity-smoke/video | tee unity-smoke/video/encode.log \
+            || echo "::warning title=Review videos not encoded::tools/release/sheet-video.mjs encode failed (log above)"
+          rm -rf "$OUT"
+          TOOK=$(( $(date +%s) - START ))
+          echo "Review videos: capture $CAPTURED s, encode $(( TOOK - CAPTURED )) s, $(ls unity-smoke/video/*.mp4 2>/dev/null | wc -l) MP4s."
+          { echo "### Review videos (sigilbound-unity-smoke, video/)"
+            echo "Capture $CAPTURED s, encode $(( TOOK - CAPTURED )) s. Side by side with main: node tools/release/sheet-video.mjs side --main <main video/x.mp4> --branch <this video/x.mp4>"
+            echo '```'; cat unity-smoke/video/encode.log 2>/dev/null; grep -hE '^SBVIDEO-COVER' unity-smoke/video/*-shots.log 2>/dev/null; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - name: Night lighting comparison (step 151; build-apk dispatches only, the owner's S26+ landscape 2000x923)
         # -sbShotsNight: the same night scenes under each NightLights prototype option at High and Low, at the phone UI
         # scale. Not a gate: shots go to unity-smoke/night, and a tour that does not reach DONE is a warning. Not in a proof.
