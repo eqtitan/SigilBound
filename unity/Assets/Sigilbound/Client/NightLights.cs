@@ -44,6 +44,10 @@ namespace Sigilbound.Client
         static readonly int EnvNightId = Shader.PropertyToID("_SigilEnvNight");
         public static readonly string[] Names = { "off", "A", "B", "C" };
         public static string Summary = "";   // what the last build did (the smoke tour logs it)
+        // The moonlit pool under the fight (Core/BattleLight, battle-scenes review A3): 1 while a night battle is lit
+        // (Arena.BrightenBattle), 0 otherwise (Home, menus, the tour's "before"). Its quads ride in the pool mesh below.
+        public static float MoonPool;
+        int _moonQuads;
         static readonly int ExtraId = Shader.PropertyToID("_SigilExtraLights");
         static readonly int FillDirId = Shader.PropertyToID("_SigilFillDir"), FillColorId = Shader.PropertyToID("_SigilFillColor");
         static readonly int[] PointBudget = { 0, 2, 3, 5 };
@@ -76,7 +80,7 @@ namespace Sigilbound.Client
             n.Gather(scenery);
             n.Shared(sun);
             n.BuildPools(scenery);
-            Summary = $"option {Names[Option]} tier {Quality.Tiers[tier]}: {n._src.Count} sources ({n.FireCount} fire), lamp {(n._lamp != null ? "yes" : "no")}{(HeroFill ? ", hero fill" : "")}{(EdgeGlow > 0 ? $", edge glow {EdgeGlow:0.0}" : "")}";
+            Summary = $"option {Names[Option]} tier {Quality.Tiers[tier]}: {n._src.Count} sources ({n.FireCount} fire), lamp {(n._lamp != null ? "yes" : "no")}{(HeroFill ? ", hero fill" : "")}{(EdgeGlow > 0 ? $", edge glow {EdgeGlow:0.0}" : "")}, moon pool {n._moonQuads}";
         }
 
         int FireCount { get { int k = 0; foreach (var s in _src) if (s.Fire) k++; return k; } }
@@ -177,12 +181,15 @@ namespace Sigilbound.Client
         // draw calls in all. Colours and the sweep are updated every frame (a gentle flicker).
         void BuildPools(Transform scenery)
         {
-            int np = _src.Count + (_lamp != null ? 1 : 0), nh = _src.Count + (_lamp != null ? 1 : 0);
-            if (np == 0) return;
+            _moonQuads = BattleLight.MoonPoolQuads(_tier);
+            int nh = _src.Count + (_lamp != null ? 1 : 0), np = nh + _moonQuads;
             _poolMat = Materials.Unlit(Color.white); _poolMat.mainTexture = Radial(); _poolMat.renderQueue = 2990;
-            _haloMat = Materials.Unlit(Color.white); _haloMat.mainTexture = Radial();
             _pools = Quads(scenery, "NightPools", np, _poolMat, out _pv, out _pc);
-            _halos = Quads(scenery, "NightHalos", nh, _haloMat, out _hv, out _hc);
+            if (nh > 0)
+            {
+                _haloMat = Materials.Unlit(Color.white); _haloMat.mainTexture = Radial();
+                _halos = Quads(scenery, "NightHalos", nh, _haloMat, out _hv, out _hc);
+            }
             UpdatePainted(0f);
         }
 
@@ -244,7 +251,21 @@ namespace Sigilbound.Client
                 _hv[i * 4] = lp + (-right - up) * h; _hv[i * 4 + 1] = lp + (right - up) * h; _hv[i * 4 + 2] = lp + (right + up) * h; _hv[i * 4 + 3] = lp + (-right + up) * h;
                 Fill4(_hc, i, new Color(1f, 0.93f, 0.75f, 0.7f));
             }
-            _pools.vertices = _pv; _pools.colors = _pc; _halos.vertices = _hv; _halos.colors = _hc;
+            // the moonlit pool under the fight: a wide soft quad (every tier) and a core (Medium and up), over the battle rim
+            {
+                var mc = BattleLight.MoonPoolColor; var ctr = new Vector3((float)BattleLayout.Centre.X, 0.05f, (float)BattleLayout.Centre.Z);
+                float rx = (float)BattleLayout.Rx, rz = (float)BattleLayout.Rz;
+                for (int q = 0; q < _moonQuads; q++)
+                {
+                    int i = _src.Count + (_lamp != null ? 1 : 0) + q;
+                    float k = (float)(q == 0 ? BattleLight.MoonPoolWide : BattleLight.MoonPoolCore);
+                    double peak = q == 0 ? (_tier <= 0 ? BattleLight.MoonPoolWideAlphaLow : BattleLight.MoonPoolWideAlpha) : BattleLight.MoonPoolCoreAlpha;
+                    Flat(_pv, i, ctr, Vector3.forward, rz * k, rx * k);
+                    Fill4(_pc, i, new Color((float)mc[0], (float)mc[1], (float)mc[2], (float)peak * MoonPool));
+                }
+            }
+            _pools.vertices = _pv; _pools.colors = _pc;
+            if (_halos != null) { _halos.vertices = _hv; _halos.colors = _hc; }
         }
 
         // Real lights (B, C) on the first frame, after ArenaReactor.Start has added its brazier lights.

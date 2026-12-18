@@ -2258,6 +2258,16 @@ namespace Sigilbound.Client
                     for (int y = iy0; y <= iy1; y += 2) for (int x = ix0; x <= ix1; x += 2) { var q = px[y * W + x]; sum += (0.2126 * q.r + 0.7152 * q.g + 0.0722 * q.b) / 255.0; n++; }
                     parts.Add($"{(v.Unit.Ally ? "" : "foe-")}{v.Unit.Template?.Id ?? v.Unit.Key}={(n > 0 ? sum / n : 0):0.000}");
                 }
+                // the floor between the two rows (the middle of the battle rim, where no hero stands): night's floor lift and moon
+                // pool show here (review A3), a 3% x 3% screen box around BattleLayout.Centre
+                {
+                    var fp = cam.WorldToViewportPoint(new Vector3((float)BattleLayout.Centre.X, 0, (float)BattleLayout.Centre.Z));
+                    int fx0 = Mathf.Clamp((int)((fp.x - 0.015f) * W), 0, W - 1), fx1 = Mathf.Clamp((int)((fp.x + 0.015f) * W), 0, W - 1);
+                    int fy0 = Mathf.Clamp((int)((fp.y - 0.015f) * H), 0, H - 1), fy1 = Mathf.Clamp((int)((fp.y + 0.015f) * H), 0, H - 1);
+                    double fs = 0; int fn = 0;
+                    for (int y = fy0; y <= fy1; y++) for (int x = fx0; x <= fx1; x++) { var q = px[y * W + x]; fs += (0.2126 * q.r + 0.7152 * q.g + 0.0722 * q.b) / 255.0; fn++; }
+                    parts.Add($"floor={(fn > 0 ? fs / fn : 0):0.000}");
+                }
                 ShotLog($"SBLIGHT {name} luma {string.Join(" ", parts)}");
             }
             finally { Destroy(tex); }

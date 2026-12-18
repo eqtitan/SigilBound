@@ -25,6 +25,23 @@ static class BattleLightTests
         check(BattleLight.ShadowStrength > 0.6 && BattleLight.ShadowStrength <= 1, "battle light: shadow strength is real (0.6-1)");
         // floor: lighter, capped
         check(BattleLight.Floor(0.5) > 0.6 && BattleLight.Floor(1.5) <= BattleLight.FloorCap, $"battle light: the floor is lighter in battle (x{BattleLight.FloorLift}, cap {BattleLight.FloorCap})");
+        // night (review A3): the floor lifts more than by day, capped; the moon pool brings the floor under the heroes from a
+        // near-black sRGB ~0.19 to ~0.3 on every tier, the pool's middle stays under 0.42 and the field past it is untouched,
+        // so heroes read while it still reads as night
+        {
+            double Srgb(double l) => l <= 0.0031308 ? l * 12.92 : 1.055 * Math.Pow(l, 1 / 2.4) - 0.055;
+            double f = 0.03 * BattleLight.NightFloorLift / BattleLight.FloorLift;   // a night floor at sRGB ~0.19 after the day lift
+            double heroesHigh = Srgb(BattleLight.UnderPool(f, 0.26, 2)), heroesLow = Srgb(BattleLight.UnderPool(f, 0.26, 0)), mid = Srgb(BattleLight.UnderPool(f, 0, 2));
+            check(BattleLight.Floor(0.5, true) > BattleLight.Floor(0.5) && BattleLight.Floor(1.5, true) <= BattleLight.NightFloorCap && BattleLight.Floor(0.5, false) == BattleLight.Floor(0.5),
+                  $"night: the floor lifts more by night (x{BattleLight.NightFloorLift} vs x{BattleLight.FloorLift}), capped at {BattleLight.NightFloorCap}; day unchanged");
+            check(heroesHigh >= 0.27 && heroesHigh <= 0.36 && heroesLow >= 0.27 && heroesLow <= 0.36 && mid <= 0.42 && BattleLight.UnderPool(f, 1.0, 2) == f && BattleLight.UnderPool(f, 1.0, 0) == f,
+                  $"night: the moon pool lifts the floor under the heroes to sRGB {heroesHigh:0.00} (Low {heroesLow:0.00}), its middle {mid:0.00} (<= 0.42), nothing past its edge");
+            var mc = BattleLight.MoonPoolColor;
+            check(mc[2] > mc[1] && mc[1] > mc[0] && BattleLight.MoonPoolQuads(0) == 1 && BattleLight.MoonPoolQuads(1) == 2 && BattleLight.MoonPoolWide > BattleLight.MoonPoolCore && BattleLight.MoonPoolCore >= 1,
+                  "night: the moon pool is cool, covers the battle rim, one quad on Low and two from Medium up");
+            check(BattleLight.RevealFogK > 1 && BattleLight.RevealFogK <= 2 && BattleLight.RevealRimK > 1 && BattleLight.RevealRimK <= 3 && BattleLight.RevealRimRangeK >= 1 && BattleLight.RevealRimRangeK <= 1.6,
+                  "night: the lair reveal pushes the fog back and raises the lair's own rim light, within limits");
+        }
         // dark albedo lifted (near-black to a charcoal), bright kept, never darker, monotonic
         double black = BattleLight.Lifted(0.02);
         bool mono = true; double prev = -1; for (double l = 0; l <= 1.0; l += 0.01) { double v = BattleLight.Lifted(l); if (v < prev - 1e-9 || v < l - 1e-9) mono = false; prev = v; }
@@ -95,10 +112,18 @@ static class BattleLightTests
         // biggest surface on screen out of the SRP Batcher every battle frame); the lift never stacks on a reused paint; Low drops
         // the sun's shadows (no shadow pass for the battle light to lengthen).
         var quality = Read("Client/Quality.cs");
-        check(!arena.Contains("SetPropertyBlock(") && arena.Contains("_floorLifted.Exists(f => f.m == m)") && arena.Contains("RestoreFloor();    //") && arena.Contains("m.SetColor(id, new Color((float)BattleLight.Floor(c.r)")
+        check(!arena.Contains("SetPropertyBlock(") && arena.Contains("_floorLifted.Exists(f => f.m == m)") && arena.Contains("RestoreFloor();    //") && arena.Contains("m.SetColor(id, new Color((float)BattleLight.Floor(c.r, night)")
               && arena.Contains("bool before = !BattleLight.LightOn;") && arena.Contains("bool lightOff = titan || !BattleLight.ShaderOn;")
               && quality.Contains("Sun.shadows = Tier == 0 ? LightShadows.None"),
               "battle light: the floor lift is on the ground material (no property block), put back after the battle and never applied twice; no sun shadows on Low (L374)");
+        // review A3: the night floor lift rides the same set-and-restore, the moon pool sits in NightLights' pool mesh (no new
+        // material or light) and is off outside a lit night battle, the lair reveal's night light is put back, the tour logs floor luma
+        var nl = Read("Client/NightLights.cs"); var bc = Read("Client/BattleController.cs");
+        check(arena.Contains("BattleLight.Floor(c.r, night)") && arena.Contains("NightLights.MoonPool = night ? 1f : 0f;") && arena.Split("NightLights.MoonPool = 0f;").Length - 1 == 2
+              && arena.Contains("public void RevealLight(bool on)") && arena.Contains("_lairRim = l;")
+              && nl.Contains("BattleLight.MoonPoolQuads(_tier)") && nl.Contains("* MoonPool));") && nl.Split("AddComponent<Light>()").Length - 1 == 3
+              && bc.Contains("arena.RevealLight(true);") && bc.Contains("arena.RevealLight(false);") && tour.Contains("parts.Add($\"floor="),
+              "night (A3): the floor lift is the material set-and-restore, the moon pool rides the pool mesh and is off outside a night battle, the reveal light is put back, SBLIGHT logs floor luma");
         // L374: terms that are zero in battle sit behind uniform branches in the hero shader, and ShadeHero (called inside the
         // _SigilPreShade branch) takes no derivative of its own (L317)
         int sh0 = pa.IndexOf("float3 ShadeHero("), sh1 = pa.IndexOf("float3 HollowTint(");

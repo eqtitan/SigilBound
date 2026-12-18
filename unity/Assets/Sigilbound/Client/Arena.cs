@@ -201,6 +201,7 @@ namespace Sigilbound.Client
         {
             _battleSun = -1;   // the arena was just built with its own light: nothing to put back from the last battle
             RestoreFloor();    // ...except a floor lift whose battle never ended here (its material may be the cached paint again)
+            NightLights.MoonPool = 0f; _revealLit = false;   // no moon pool unless this battle's light turns it on below (a new arena: its own fog)
             if (titan) return;
             bool before = !BattleLight.LightOn;
             _battleAmb = RenderSettings.ambientLight;
@@ -223,6 +224,9 @@ namespace Sigilbound.Client
             int tier = Quality.I != null ? Quality.I.Tier : 2;
             float camDist = Vector3.Distance(Cam.transform.position, ToUnity(BattleLayout.Centre));
             _battleShadowDist = SetShadowDistance(BattleLight.ShadowDistance(tier, camDist));
+            // by night a stronger floor lift and the soft moonlit pool under the fight (Core/BattleLight, review A3)
+            bool night = Light != null && Light.Night;
+            NightLights.MoonPool = night ? 1f : 0f;
             // a lighter floor: the ground's albedo raised on its own material (see _floorLifted), the same colour on every tier
             if (_scenery)
                 foreach (var r in _scenery.GetComponentsInChildren<Renderer>(false))
@@ -233,7 +237,7 @@ namespace Sigilbound.Client
                     if (id == -1 || _floorLifted.Exists(f => f.m == m)) continue;
                     var c = m.GetColor(id);
                     _floorLifted.Add((m, id, c));
-                    m.SetColor(id, new Color((float)BattleLight.Floor(c.r), (float)BattleLight.Floor(c.g), (float)BattleLight.Floor(c.b), c.a));
+                    m.SetColor(id, new Color((float)BattleLight.Floor(c.r, night), (float)BattleLight.Floor(c.g, night), (float)BattleLight.Floor(c.b, night), c.a));
                 }
         }
         public void RestoreLight()
@@ -244,7 +248,24 @@ namespace Sigilbound.Client
             if (Sun != null) { Sun.intensity = _battleSun; Sun.transform.rotation = _battleSunRot; }
             if (_battleShadowDist >= 0) { SetShadowDistance(_battleShadowDist); _battleShadowDist = -1; }
             RestoreFloor();
+            NightLights.MoonPool = 0f;
+            RevealLight(false);
             _battleSun = -1;
+        }
+        // The lair reveal by night (Core/BattleLight, review A3): the fog pushed back and the lair's rim light raised while the
+        // reveal plays, both put back when it ends. Nothing by day, nothing new on any tier (the rim light is the lair's own).
+        Light _lairRim; float _rimI, _rimRange, _fogS, _fogE; bool _revealLit;
+        public void RevealLight(bool on)
+        {
+            if (on == _revealLit) return;
+            if (on && (Light == null || !Light.Night || !BattleLight.LightOn)) return;
+            _revealLit = on;
+            float k = on ? (float)BattleLight.RevealFogK : 1f;
+            if (on) { _fogS = RenderSettings.fogStartDistance; _fogE = RenderSettings.fogEndDistance; }
+            RenderSettings.fogStartDistance = _fogS * k; RenderSettings.fogEndDistance = _fogE * k;
+            if (_lairRim == null) return;
+            if (on) { _rimI = _lairRim.intensity; _rimRange = _lairRim.range; _lairRim.intensity = _rimI * (float)BattleLight.RevealRimK; _lairRim.range = _rimRange * (float)BattleLight.RevealRimRangeK; }
+            else { _lairRim.intensity = _rimI; _lairRim.range = _rimRange; }
         }
         // Sets the pipeline's shadow distance and returns the previous one.
         static float SetShadowDistance(float d)
@@ -559,6 +580,7 @@ namespace Sigilbound.Client
             l.transform.position = new Vector3(main.X * 0.8f, 5.5f * main.Scale + 1.5f, main.Z - main.R - 2.5f);
             l.type = LightType.Point; l.range = 18f; l.intensity = 1.8f; l.shadows = LightShadows.None;
             l.color = Color.Lerp(Color.Lerp(sil, Color.white, 0.5f), new Color(0.72f, 0.82f, 1f), 0.6f);
+            _lairRim = l;
         }
 
         // Ultra: a few soft light shafts slanting down from the sun's side onto the arena
