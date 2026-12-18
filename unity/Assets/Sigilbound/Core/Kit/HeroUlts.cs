@@ -15,7 +15,7 @@ namespace Sigilbound.Core
             ["thrain"] = "Ult_Blessing",
             ["oriel"] = "Ult_Blessing",
             ["vaelith"] = "Ult_DashStrike",
-            ["morwenna"] = "Ult_Channel",
+            ["morwenna"] = "Ult_Channel_Gown",   // the channel with her legs held under the gown (its lunge stepped out through the front)
             ["seraphine"] = "Ult_Blessing",
             ["ulfgar"] = "Ult_LeapSlam",
             ["astrid"] = "Ult_Whirlwind",

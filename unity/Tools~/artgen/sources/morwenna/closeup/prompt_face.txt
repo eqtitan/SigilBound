@@ -1,0 +1,9 @@
+Image 1 is an unlit texture render of a 3D game character's head, seen straight from the front: Morwenna, a cold and regal shadow queen with pale cool skin and long straight black hair with a centre parting. Image 2 is her official portrait, for her face, eyes and painting style only.
+
+Task: paint over image 1 like a texture artist doing a clean-up and detail pass. The output must line up pixel for pixel with image 1 when laid on top of it: the same square framing and zoom, the face exactly as large and in exactly the same place, the eyes, brows, nose tip, mouth, chin, jaw outline, hairline and hair at the same positions and sizes. Do not recompose, re-centre, zoom out, crop or tidy the outline. Keep the flat light-grey background.
+
+Clean-up: replace the smeared eyes with crisp, clean, WIDE OPEN eyes looking straight ahead, placed exactly where the smeared eyes are, between the brow and the dark smudge below it; clean, even, pale cool skin with a faint lilac tint on the whole face and neck; remove the orange and brown shading at the edges of the cheeks, jaw and neck; remove the light flecks and the faceted triangle look.
+
+Detail to add, matching her portrait: violet-grey irises with a dark pupil and a small highlight, clearly visible whites, black lashes and a dark line round the eye, soft smoky plum eye shadow; slim, stern, arched black brows (thinner than the dark blocks in image 1); a straight nose with soft small nostrils; closed full lips in deep dark plum, calm and cold; a thin black thorn circlet lying flat on the forehead just under the hairline with a small pointed black jewel in the middle; smooth black hair strands with a faint violet sheen.
+
+Lighting: flat, even, texture-like: no cast shadows, no rim light, no glow, no darker half of the face.

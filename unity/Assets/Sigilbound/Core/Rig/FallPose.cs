@@ -29,12 +29,16 @@ namespace Sigilbound.Core
             new FallTurn("odo", "upperarm_r", -0.85f, 0.4623f, 0.2526f, 8.5f, 0f, 0f, 0.36f, 0.50f),
             new FallTurn("odo", "lowerarm_r", -0.7594f, 0.2998f, -0.5774f, 12.9f, 0f, 0f, 0.36f, 0.50f),
             new FallTurn("odo", "hand_r", -0.8796f, 0.4567f, -0.1334f, 16.2f, 0f, 0f, 0.36f, 0.50f),
+            // the crown tips off her head and lies flat on the floor (its own bone and these numbers: blenderforge/own_bone.py)
+            new FallTurn("morwenna", "crown", -0.9742f, -0.1f, 0.2022f, 80.2f, 0.40f, 0.52f, 2f, 2f),
             // Defeat_Slump (arena losses): the clip kneels with the right hand low, then lays the body on its stomach with that arm
             // straight down at the side, so a long prop stood 0.3 m into the floor in the kneel and 1 to 1.3 m once he lay down
             // (club and poker gone in real build 48842626843). The wrist lifts the prop in the kneel, then turns it forward
             // along the floor with the tip resting on it (the hips are lifted by the ground clamp, RigProfiles.GroundPad).
             new FallTurn("odo", "hand_r", 0.99f, 0.05f, -0.1f, 22f, 0.12f, 0.22f, 2f, 2f, "Defeat_Slump"),
             new FallTurn("odo", "hand_r", 0.99f, 0.05f, -0.1f, 56f, 0.52f, 0.66f, 2f, 2f, "Defeat_Slump"),
+            new FallTurn("obrecht", "hand_r", 0.995f, 0.05f, 0f, 34f, 0.12f, 0.22f, 2f, 2f, "Defeat_Slump"),
+            new FallTurn("obrecht", "hand_r", 0.995f, 0.05f, 0f, 63f, 0.52f, 0.66f, 2f, 2f, "Defeat_Slump"),
         };
 
         public static bool InScope(string clip) => clip != null && clip.StartsWith("Death", StringComparison.Ordinal);
