@@ -73,7 +73,7 @@ static class PuzzleCloseupTests
             $"puzzle breath: one slow in-and-out over the on-box part of the hold ({peaks} draw found, {win * PuzzleCloseup.Back:0.00} s)");
         check(rest && PuzzleCloseup.Breath(0.01) < 0.005 && PuzzleCloseup.Breath(0.99) < 0.005,
             "puzzle breath: starts and ends on the held open pose with an eased start and stop (no pop at the hold's edges)");
-        check(maxIn >= 0.2 && maxIn <= 0.3 && Math.Abs(maxIn - PuzzleCloseup.BreathSlide) < 1e-6 && minGlow >= 0.45 && minGlow <= 0.55,
+        check(maxIn >= 0.2 && maxIn <= 0.3 && Math.Abs(maxIn - PuzzleCloseup.BreathSlide) < 1e-6 && minGlow >= 0.1 && minGlow <= 0.2,
             $"puzzle breath: big enough to read (plates in by {maxIn:P0} of the open pose, slide and tilt), the glow dipping to x{minGlow:0.00} to show through the bloom (review of proof 50370669626)");
 
         // ---- the cue's sections: the push-in's ember bed and the hold's hum (Tools~/audio/make_puzzle.py) ----
@@ -141,6 +141,39 @@ static class PuzzleCloseupTests
         var dir1 = m1.look - m1.eye; dir1 = dir1 * (1 / dir1.Length); var bdir = bFwd * (1 / bFwd.Length);
         ends = (m0.eye - alone.Eye).Length < 1e-9 && (m0.look - alone.Look).Length < 1e-9 && (m1.eye - bEye).Length < 1e-9 && (dir1 - bdir).Length < 1e-6 && Math.Abs(m1.fov - bFov) < 1e-9;
         check(framed && ends, "puzzle hold camera: the move starts on the close-up and lands exactly on the battle view, the box and the holder in frame all the way (no empty pan)" + worst);
+        // a teammate standing on the straight path (proof 50379591421: the move swept past her face): the plan arcs over
+        // her head, sampled every 0.02 s no body comes within 1.6 m in view, and the arc still lands on the battle view
+        // teammates of 1.8-3 m placed along the straight move, in view and a step ahead of the eye: every placement the
+        // straight move fails is either cleared by an arc (re-sampled here every 0.02 s: no body within 1.6 m in view, the
+        // camera's sphere never touched) or becomes a cut, and arcs clear some of them
+        int flatFails = 0, arced = 0, cuts = 0; bool allSafe = true; string bad = "";
+        foreach (var s0 in new[] { 0.1, 0.2, 0.3, 0.45, 0.6 })
+            foreach (var f in new[] { 0.15, 0.3, 0.5 })
+                foreach (var tall in new[] { 1.8, 2.4, 3.0 })
+                {
+                    var st = PuzzleCloseup.Between(alone, bEye, bFwd, bFov, box, s0);
+                    var at = st.eye + (st.look - st.eye) * f;
+                    var mate = Body(new V3(at.X, 0, at.Z), tall);
+                    if (PuzzleCloseup.PathNearest(alone, bEye, bFwd, bFov, box, 0, mate) >= PuzzleCloseup.NearClear) continue;
+                    flatFails++;
+                    var plan = PuzzleCloseup.PlanMove(alone, bEye, bFwd, bFov, box, 1.8, mate);
+                    if (plan.Cut) { cuts++; continue; }
+                    arced++;
+                    for (double t = 0; t <= PuzzleCloseup.Move + 1e-9; t += PuzzleCloseup.PathStep)
+                    {
+                        var m = PuzzleCloseup.Between(alone, bEye, bFwd, bFov, box, 1 - PuzzleCloseup.HoldWeight(PuzzleCloseup.Back - PuzzleCloseup.Move + t), plan.Arc);
+                        if (!mate.All(c => PuzzleCloseup.InViewDistance(m.eye, m.look, m.fov, 16.0 / 9, c) >= PuzzleCloseup.NearClear)) { allSafe = false; bad += $" s0={s0} f={f} h={tall}"; break; }
+                    }
+                    var ma = PuzzleCloseup.Between(alone, bEye, bFwd, bFov, box, 1, plan.Arc);
+                    allSafe &= (ma.eye - bEye).Length < 1e-9;
+                }
+        check(flatFails > 0 && arced > 0 && allSafe,
+            $"puzzle hold camera: a teammate in the move's way is cleared by an arc over the heads (sampled every 0.02 s, nothing within 1.6 m in view) or the move becomes a cut ({flatFails} blocking placements: {arced} arced, {cuts} cut)" + bad);
+        var wallBodies = new List<CamCapsule>();
+        for (int i = 0; i <= 20; i++) { var p = alone.Eye + (bEye - alone.Eye) * (i / 20.0); wallBodies.Add(new CamCapsule(new V3(p.X, 0, p.Z), new V3(p.X, 12, p.Z), 0.6)); }
+        var walled = PuzzleCloseup.PlanMove(alone, bEye, bFwd, bFov, box, 1.8, wallBodies);
+        check(walled.Cut && PuzzleCloseup.PlanMove(alone, bEye, bFwd, bFov, box, 1.8, new List<CamCapsule>()).Arc == 0,
+            "puzzle hold camera: no clear arc means a cut (never through a hero); nobody in the way means the straight move");
 
         // ---- wiring (sources) ----
         string root = AppContext.BaseDirectory;
@@ -155,7 +188,7 @@ static class PuzzleCloseupTests
         check(bc.Contains("PuzzleClock") && shots.Contains("at={Battle.PuzzleClock:0.00}"), "puzzle timing wiring: the tour logs each beat's show time (SBPUZZLE beat ... at=)");
         check(bc.Contains("PuzzleCloseup.SkipReason(reduce, Replaying, _closeupSeen)") && bc.Contains("Input.GetMouseButtonDown(0)") && bc.Contains("PuzzleCloseup.TapGuard"),
             "puzzle close-up wiring: the battle applies Reduce motion, the replay rule and tap to skip");
-        check(bc.Contains("PuzzleCloseup.Between(shot,") && bc.Contains("PuzzleCloseup.HoldWeight(") && bc.Contains("arena.PoseFov"), "puzzle hold camera wiring: the battle moves the camera along PuzzleCloseup.Between with the hold's weight");
+        check(bc.Contains("PuzzleCloseup.Between(shot,") && bc.Contains("PuzzleCloseup.HoldWeight(") && bc.Contains("arena.PoseFov") && bc.Contains("PuzzleCloseup.PlanMove(") && bc.Contains("PuzzleBodies(view)") && bc.Contains("1 - w, plan.Arc)") && bc.Contains("plan.Cut && w > 0.001f"), "puzzle hold camera wiring: the battle moves the camera along PuzzleCloseup.Between with the hold's weight");
         check(bc.Contains("BodyPhysics") && bc.Contains("PuzzleCloseup.Frame("), "puzzle close-up wiring: the camera checks every unit's body capsules");
         check(bc.Contains("PlayCue(\"hellsPuzzle\"") && !bc.Contains("cue.Pause()") && bc.Contains("pz?.Hold(true)") && bc.Contains("PuzzleCueSync(cue, cue.clip")
               && bc.Contains("PuzzleCloseup.CueSkipHold(ct)") && bc.Contains("cue.time = (float)PuzzleCloseup.CueUnfold") && bc.Contains("bool full = close && Time.timeScale <= 1.01f"),

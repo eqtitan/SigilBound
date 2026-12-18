@@ -64,6 +64,7 @@ namespace Sigilbound.Client
             var arena = App.Arena;
             var shot = PuzzleCloseupShot(u, view, tv, pz, reduce);
             bool close = shot.Found;
+            var plan = close ? PuzzleMovePlan(shot, view, pz, "in") : default;
             float c0 = Time.time; _puzzleC0 = c0; float real0 = Time.unscaledTime, skipT = -1, skipW = 0, w = 0;
             int phase = 0;   // 0 pre-roll, 1 unfold to the chains, 2 hold (easing back), 3 battle view
             float phaseT = Time.time;
@@ -84,11 +85,11 @@ namespace Sigilbound.Client
                     Debug.Log($"SBPUZZLE cam=battle reason=tap at={Time.time - c0:0.00}");
                 }
                 w = Weight();
-                if (w >= 0.999f) arena.Override(Arena.ToUnity(shot.Eye), Arena.ToUnity(shot.Look), (float)shot.Fov, 1f);
+                if (w >= 0.999f || (plan.Cut && w > 0.001f)) arena.Override(Arena.ToUnity(shot.Eye), Arena.ToUnity(shot.Look), (float)shot.Fov, 1f);   // a cut: the close-up until the end
                 else if (w > 0.001f)
                 {
                     // in or out of the close-up along PuzzleCloseup.Between: aimed at the box the whole way, never a pan over scenery
-                    var mv = PuzzleCloseup.Between(shot, V(arena.PosePosition), V(arena.PoseRotation * Vector3.forward), arena.PoseFov, pz != null && pz.Hung ? V(pz.Core) : shot.Look, 1 - w);
+                    var mv = PuzzleCloseup.Between(shot, V(arena.PosePosition), V(arena.PoseRotation * Vector3.forward), arena.PoseFov, pz != null && pz.Hung ? V(pz.Core) : shot.Look, 1 - w, plan.Arc);
                     arena.Override(Arena.ToUnity(mv.eye), Arena.ToUnity(mv.look), (float)mv.fov, 1f);
                 }
                 else arena.ClearOverride();
@@ -130,6 +131,7 @@ namespace Sigilbound.Client
                 // the hold: the box stays open at bloom's end, its plates breathing (HellsPuzzle.Hold), the cue humming
                 // under it at 1x (its hold section), the close-up stays on it, then one 0.35 s move to the battle view lands as the chains launch
                 phase = 2; phaseT = Time.time;
+                plan = PuzzleMovePlan(shot, view, pz, "out");   // the units may have moved since the push-in
                 pz?.Hold(true);
                 int hs = 0;
                 while (Time.time - phaseT < PuzzleCloseup.Back && !SkipDone())
@@ -211,11 +213,20 @@ namespace Sigilbound.Client
             var why = PuzzleCloseup.SkipReason(reduce, Replaying, _closeupSeen);
             if (why == null && (pz == null || !pz.Hung)) why = "noBox";
             if (why != null) { Debug.Log($"SBPUZZLE cam=battle reason={why}"); return default; }
-            // every unit's body: its BodyPhysics capsules (the physics standard), or a rough capsule for a stand-in
+            var bodies = PuzzleBodies(null);
+            var feet = view.transform.position;
+            var shot = PuzzleCloseup.Frame(V(feet), HolderHeight(view), V(tv.transform.position - feet), V(pz.Core), bodies);
+            if (!shot.Found) Debug.Log($"SBPUZZLE cam=battle reason=blocked bodies={bodies.Count}");
+            return shot;
+        }
+
+        // Every unit's body but skip's: its BodyPhysics capsules (the physics standard), or a rough capsule for a stand-in.
+        List<CamCapsule> PuzzleBodies(CharacterView skip)
+        {
             var bodies = new List<CamCapsule>();
             foreach (var kv in _views)
             {
-                var v = kv.Value; if (v == null) continue;
+                var v = kv.Value; if (v == null || v == skip) continue;
                 var bp = v.Hero != null && v.Hero.Root != null ? v.Hero.Root.GetComponentInChildren<BodyPhysics>() : null;
                 if (bp != null && bp.Bodies.Count > 0)
                 {
@@ -228,10 +239,18 @@ namespace Sigilbound.Client
                     bodies.Add(new CamCapsule(V(f + Vector3.up * r), V(f + Vector3.up * Mathf.Max(r, h - r)), r));
                 }
             }
-            var feet = view.transform.position;
-            var shot = PuzzleCloseup.Frame(V(feet), HolderHeight(view), V(tv.transform.position - feet), V(pz.Core), bodies);
-            if (!shot.Found) Debug.Log($"SBPUZZLE cam=battle reason=blocked bodies={bodies.Count}");
-            return shot;
+            return bodies;
+        }
+
+        // The camera's move in or out of the close-up, past every other unit (PuzzleCloseup.PlanMove): an arc over their
+        // heads, or a cut when no arc clears them.
+        PuzzleCloseup.MovePlan PuzzleMovePlan(CloseupShot shot, CharacterView view, HellsPuzzle pz, string when)
+        {
+            var arena = App.Arena; var cam = arena != null ? arena.Cam : null;
+            var plan = PuzzleCloseup.PlanMove(shot, V(arena.PosePosition), V(arena.PoseRotation * Vector3.forward), arena.PoseFov, pz != null && pz.Hung ? V(pz.Core) : shot.Look,
+                HolderHeight(view), PuzzleBodies(view), cam != null && cam.pixelHeight > 0 ? (double)cam.pixelWidth / cam.pixelHeight : 16.0 / 9);
+            Debug.Log($"SBPUZZLE cam move {when} arc={plan.Arc:0.00} cut={(plan.Cut ? "true" : "false")} nearest={(plan.Nearest > 99 ? 99 : plan.Nearest):0.00}");
+            return plan;
         }
 
         // Four rune-chains from the open box to the target: whip (0.80-0.90), coil and cinch (0.90-1.00), shatter (1.05-1.15),

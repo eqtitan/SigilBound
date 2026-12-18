@@ -793,7 +793,7 @@ every grid time lasts `PuzzleCloseup.Stretch` = 5.0 / 2.15 (about 2.33x) as long
 after the unfold starts on the clip's clock (3.26 s with the close-up's hold, 3.84 s into the show), still on the holder's empowered contact (the box starts that much earlier). Without the close-up
 (Reduce motion, replays) it is 3.49 s at 1x. Tap to skip is not slowed. Battle results and damage are unchanged.
 Through the close-up's hold (0.93 s at 1x, before the chains) the open box breathes while the camera is on it (the first
-0.58 s): its plates draw in and out once by 25% of their open pose and the glow halves with them, then a 0.35 s camera move, over a low hum in the cue (owner decision hells-puzzle-5s-hold,
+0.58 s): its plates draw in and out once by 25% of their open pose and the glow drops to 15% with them, then a 0.35 s camera move, over a low hum in the cue (owner decision hells-puzzle-5s-hold,
 2026-12-18; presentation only, no timing changed).
 
 Probes (2026-11-29, `dotnet run -c Release -- titandmg [puzzle]`, `-- campaign 60 [puzzle]`; the first hero of every

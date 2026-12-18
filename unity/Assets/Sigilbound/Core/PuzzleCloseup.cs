@@ -78,12 +78,65 @@ namespace Sigilbound.Core
         // straight line, the aim stays near the box (s squared) and turns to the battle view's own line of sight only at
         // the end, where it is the point of that line at the box's depth, so the box (and the holder) stay in frame and
         // s = 1 is exactly the battle view (owner review of run 50359918007: no pan over empty scenery).
-        public static (V3 eye, V3 look, double fov) Between(CloseupShot shot, V3 battleEye, V3 battleFwd, double battleFov, V3 box, double s)
+        // arc: metres the eye rises over the straight line mid-move (sin(pi s)), so it passes over the other units' heads.
+        public static (V3 eye, V3 look, double fov) Between(CloseupShot shot, V3 battleEye, V3 battleFwd, double battleFov, V3 box, double s, double arc = 0)
         {
             s = Math.Max(0, Math.Min(1, s));
             double fl = battleFwd.Length; var fwd = fl > 1e-6 ? battleFwd * (1 / fl) : new V3(0, 0, 1);
             var bLook = battleEye + fwd * Math.Max(1, (box - battleEye).Dot(fwd));
-            return (shot.Eye + (battleEye - shot.Eye) * s, shot.Look + (bLook - shot.Look) * (s * s), shot.Fov + (battleFov - shot.Fov) * s);
+            var eye = shot.Eye + (battleEye - shot.Eye) * s + new V3(0, 1, 0) * (arc * Math.Sin(Math.PI * s));
+            return (eye, shot.Look + (bLook - shot.Look) * (s * s), shot.Fov + (battleFov - shot.Fov) * s);
+        }
+
+        // The move's path past the other units (review of proof 50379591421: the move swept past a teammate's face). Sampled
+        // every PathStep seconds of the move, no other unit's body may come within NearClear metres of the eye inside the
+        // view (nor touch the camera's sphere anywhere); the lowest clear arc wins, and with none the move is a cut.
+        public const double NearClear = 1.6;       // near clip (about 0.1 m) plus 1.5 m
+        public const double PathStep = 0.02;       // seconds
+        public static readonly double[] Arcs = { 0, 0.4, 0.8, 1.2, 1.6, 2.2, 3.0 };   // metres (a 1.8 m hero)
+        public struct MovePlan { public double Arc; public bool Cut; public double Nearest; }
+        public static MovePlan PlanMove(CloseupShot shot, V3 battleEye, V3 battleFwd, double battleFov, V3 box, double height, IList<CamCapsule> others, double aspect = 16.0 / 9)
+        {
+            double sc = Math.Max(0.5, height / 1.8);
+            foreach (var a in Arcs)
+            {
+                double near = PathNearest(shot, battleEye, battleFwd, battleFov, box, a * sc, others, aspect, sc);
+                if (near >= NearClear * sc) return new MovePlan { Arc = a * sc, Nearest = near };
+            }
+            return new MovePlan { Cut = true, Nearest = PathNearest(shot, battleEye, battleFwd, battleFov, box, 0, others, aspect, sc) };
+        }
+        // The nearest any other body comes to the eye in view along the move (metres; a body touching the camera's sphere
+        // anywhere counts as 0), sampled every PathStep seconds of the eased move.
+        public static double PathNearest(CloseupShot shot, V3 battleEye, V3 battleFwd, double battleFov, V3 box, double arc, IList<CamCapsule> others, double aspect = 16.0 / 9, double sc = 1)
+        {
+            double nearest = double.MaxValue;
+            if (others == null) return nearest;
+            int steps = (int)Math.Ceiling(Move / PathStep);
+            for (int i = 0; i <= steps; i++)
+            {
+                double s = 1 - HoldWeight(Back - Move + Math.Min(Move, i * PathStep));
+                var m = Between(shot, battleEye, battleFwd, battleFov, box, s, arc);
+                foreach (var c in others) nearest = Math.Min(nearest, InViewDistance(m.eye, m.look, m.fov, aspect, c, sc));
+            }
+            return nearest;
+        }
+        // How near a body is to the eye within the view (its surface distance), MaxValue when it is out of view; 0 when it
+        // touches the camera's sphere (in view or not).
+        public static double InViewDistance(V3 eye, V3 look, double fov, double aspect, CamCapsule c, double sc = 1)
+        {
+            if (PointSeg(eye, c.A, c.B) < c.R + EyeRadius * sc) return 0;
+            var f = look - eye; double fl = f.Length; if (fl < 1e-6) return double.MaxValue; f = f * (1 / fl);
+            var r = new V3(0, 1, 0).Cross(f); double rl = r.Length; r = rl > 1e-6 ? r * (1 / rl) : new V3(1, 0, 0); var up = f.Cross(r);
+            double ty = Math.Tan(fov * 0.5 * Math.PI / 180), tx = ty * aspect, best = double.MaxValue;
+            for (int k = 0; k <= 8; k++)
+            {
+                var p = c.A + (c.B - c.A) * (k / 8.0); var d = p - eye; double z = d.Dot(f);
+                if (z + c.R <= 0) continue;
+                double zz = Math.Max(z, 1e-3);
+                if (Math.Abs(d.Dot(r)) - c.R > tx * zz || Math.Abs(d.Dot(up)) - c.R > ty * zz) continue;   // outside the view
+                best = Math.Min(best, Math.Max(0, d.Length - c.R));
+            }
+            return best;
         }
         public static double UnfoldTime(double c) => c < PreRoll ? 0 : c < PreRoll + Sec(ChainsAt) ? (c - PreRoll) / Stretch : c < ChainLaunch ? ChainsAt : (c - PreRoll - Back) / Stretch;
         // Show clock (1x seconds) of an unfold grid time (a beat).
@@ -97,7 +150,7 @@ namespace Sigilbound.Core
         // x0.75 did not read, and the second of two breaths fell in the move).
         public const double BreathCycles = 1;
         public const double BreathSlide = 0.25;    // fraction of the open pose: 25% of the 3.75 cm slide and of the 55 degree tilt
-        public const double BreathGlow = 0.5;      // hp_glow x 0.5 when drawn in (enough to show through the bloom)
+        public const double BreathGlow = 0.85;     // the glow x 0.15 when drawn in: under the bloom's knee (proof 50379591421: x0.5 moved the box's lit pixels only 0.696 -> 0.691)
         public static double BreathStart => PreRoll + Sec(ChainsAt);   // show clock: the hold starts
         public static double BreathEnd => BreathStart + Back - Move;   // show clock: the camera starts its move
         public static double BreathWindow => (Back - Move) / Back;      // the breath's share of the hold
