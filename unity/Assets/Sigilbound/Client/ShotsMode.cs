@@ -2257,6 +2257,56 @@ namespace Sigilbound.Client
         // Each hero's (and enemy's) mean screen luma (Rec. 709, sRGB values 0-1) inside its renderers' screen box, logged as
         // SBLIGHT <shot> luma <key>=<value> ... (allies first). The box holds some ground too, so compare before/after of the
         // same hero in the same shot, not one hero against another.
+        // The arena floor against the field in the real frame (review A2 round 3: the offline paint matched, the build did not).
+        // Around the ragged outline (Core/ArenaFloor.Edge, every 2 degrees) it reads the screen just inside (0.08-0.2 ring
+        // units in) and just outside (0.08-0.2 out), on the ground's height, skipping points off screen or under the HUD
+        // strips. dL: the median of the per-angle luma ratio inside/outside - 1 (Rec. 709 on the sRGB values); dHue: the largest
+        // gap between the two sides' median chromaticity (r, g, b over their sum), in points of 100. Logged as
+        // SBFLOOR <shot> floorL= fieldL= dL= dHue= n=, and BROKEN when |dL| > 6% or dHue > 3 points (two sides of the same
+        // ground differ by about 1 point; the round-2 discs were 5-15) with at least 24 angles seen. tools/unity-smoke-check.sh
+        // fails the proof on a BROKEN line.
+        public const float FloorSeamMaxDL = 0.06f, FloorSeamMaxHue = 3f;
+        void FloorSeam(string name, Texture2D tex)
+        {
+            var L = Arena != null ? Arena.Layout : null; var cam = Arena != null ? Arena.Cam : null;
+            if (L == null || cam == null || L.Titan || Scenery.FloorOff) { ShotLog($"SBFLOOR {name} no floor"); return; }
+            bool forge = L.Biome != null && L.Biome.Forge;
+            var px = tex.GetPixels32(); int W = tex.width, H = tex.height;
+            var ratios = new System.Collections.Generic.List<double>();
+            var inR = new System.Collections.Generic.List<double>[3]; var outR = new System.Collections.Generic.List<double>[3];
+            for (int i = 0; i < 3; i++) { inR[i] = new System.Collections.Generic.List<double>(); outR[i] = new System.Collections.Generic.List<double>(); }
+            var inL = new System.Collections.Generic.List<double>(); var outL = new System.Collections.Generic.List<double>();
+            bool Read(double ang, double ring, out Color32 c)
+            {
+                c = default;
+                var (x, z) = ArenaFloor.At(ang, ring);
+                var sp = cam.WorldToViewportPoint(new Vector3((float)x, L.Height((float)x, (float)z) + ArenaFloor.Lift, (float)z));
+                if (sp.z <= 0 || sp.x < 0.02f || sp.x > 0.98f || sp.y < 0.22f || sp.y > 0.9f) return false;   // HUD: skill bar below, turn bar above
+                c = px[Mathf.Clamp((int)(sp.y * H), 0, H - 1) * W + Mathf.Clamp((int)(sp.x * W), 0, W - 1)];
+                return true;
+            }
+            static double Lu(Color32 c) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
+            for (int a = 0; a < 180; a++)
+            {
+                double ang = a / 180.0 * System.Math.PI * 2, e = ArenaFloor.Edge(ang, L.Seed, forge);
+                double si = 0, so = 0; int ni = 0, no = 0;
+                foreach (double d in new[] { 0.08, 0.14, 0.2 })
+                {
+                    if (Read(ang, e - d, out var ci)) { si += Lu(ci); ni++; inL.Add(Lu(ci)); inR[0].Add(ci.r); inR[1].Add(ci.g); inR[2].Add(ci.b); }
+                    if (Read(ang, e + d, out var co)) { so += Lu(co); no++; outL.Add(Lu(co)); outR[0].Add(co.r); outR[1].Add(co.g); outR[2].Add(co.b); }
+                }
+                if (ni > 0 && no > 0 && so > 1) ratios.Add((si / ni) / (so / no));
+            }
+            double Med(System.Collections.Generic.List<double> l) { if (l.Count == 0) return 0; l.Sort(); return l[l.Count / 2]; }
+            if (ratios.Count < 24) { ShotLog($"SBFLOOR {name} n={ratios.Count} too few edge angles on screen"); return; }
+            double dL = Med(ratios) - 1, fl = Med(inL), ol = Med(outL);
+            double ri = Med(inR[0]), gi = Med(inR[1]), bi = Med(inR[2]), ro = Med(outR[0]), go = Med(outR[1]), bo = Med(outR[2]);
+            double ti = System.Math.Max(1, ri + gi + bi), to = System.Math.Max(1, ro + go + bo);
+            double dHue = 100 * System.Math.Max(System.Math.Abs(ri / ti - ro / to), System.Math.Max(System.Math.Abs(gi / ti - go / to), System.Math.Abs(bi / ti - bo / to)));
+            bool broken = System.Math.Abs(dL) > FloorSeamMaxDL || dHue > FloorSeamMaxHue;
+            ShotLog($"SBFLOOR {name} floorL={fl:0.0} fieldL={ol:0.0} dL={dL * 100:+0.0;-0.0}% dHue={dHue:0.0} n={ratios.Count}{(broken ? " BROKEN" : " ok")}");
+        }
+
         IEnumerator HeroLuma(string name)
         {
             yield return new WaitForEndOfFrame();
@@ -2828,6 +2878,7 @@ namespace Sigilbound.Client
                     if (_prevThumb != null) { float d = ThumbDiff(th, _prevThumb); ShotLog($"SBSHOTDIFF {name} vs {_prevThumbName} {d * 100:0.00}%{(d < ShotSameMax ? " SAME" : "")}"); }
                     _prevThumb = th; _prevThumbName = name;
                 }
+                if ((name.StartsWith("scene-") && !name.EndsWith("-reveal")) || name.StartsWith("lowtier-battle") || name.StartsWith("floor-day-")) FloorSeam(name, tex);
                 _shotCount++;
                 var path = Path.Combine(_shotDir, $"{_shotCount:00}-{name}.png");
                 File.WriteAllBytes(path, tex.EncodeToPNG());

@@ -6,6 +6,7 @@
 // nothing no camera can see. Client/Scenery.cs builds the layout; Tests~/SceneGenTests.cs runs it for every stage.
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace Sigilbound.Core
 {
@@ -58,6 +59,7 @@ namespace Sigilbound.Core
         public readonly Dictionary<Reject, int> Rejects = new Dictionary<Reject, int>();
         public readonly List<string> Dropped = new List<string>();   // story pieces with no legal spot
         public int Tris;
+        public HashSet<string> LowMerged;     // Low: the merge groups this layout folds (SceneGen.ChooseLowMerges), fewest first
         public float Relief;
         public float Height(float x, float z) => SceneGen.TerrainHeight(this, x, z);
     }
@@ -380,6 +382,25 @@ namespace Sigilbound.Core
         {
             L.Tris = TerrainTris(L.Tier);
             foreach (var p in L.Items) L.Tris += Tris(p);
+            ChooseLowMerges(L);
+        }
+        // Low merges a group only where the renderers are needed: a merged group draws all its triangles whenever any piece is
+        // on screen (pieces that were culled now count), so the biggest groups are folded first, and only until the layout's
+        // scenery fits LowMergeTarget renderers (8-3 the Hollow Deep: 63 -> 21; 1-1: 38 -> 22, its skyline stays pieces).
+        public const int LowMergeTarget = 24;
+        static void ChooseLowMerges(SceneLayout L)
+        {
+            L.LowMerged = new HashSet<string>();
+            if (L.Tier > 0 || L.Titan) return;
+            var size = new Dictionary<string, int>();
+            foreach (var p in L.Items) { var g = BaseGroup(L, p); if (g != null) size[g] = (size.TryGetValue(g, out var k) ? k : 0) + (p.Mesh == "banner_pole" ? 2 : 1); }
+            int n = SceneryRenderers(L);
+            foreach (var kv in size.OrderByDescending(kv => kv.Value).ThenBy(kv => kv.Key, StringComparer.Ordinal))
+            {
+                if (n <= LowMergeTarget) break;
+                if (kv.Value < 2) continue;
+                L.LowMerged.Add(kv.Key); n -= kv.Value - 1;
+            }
         }
         // ---- Low phones (renderer budget 90, PerfBudgets): small, near-ground and far scenery is merged into one renderer per
         // group (Client/Scenery.MergeLow): scatter, tufts and the approach ("near"), the mid-ground 10-17 m out ("mid") and the
@@ -387,6 +408,11 @@ namespace Sigilbound.Core
         // pass never needs to hide one; the boss stages' banner poles and their cloths ("banners"). Never merged: story pieces,
         // the landmark, framing shapes on the near flanks, braziers and lair effects. ----
         public static string MergeGroup(SceneLayout L, Placement p)
+        {
+            var g = BaseGroup(L, p);
+            return g != null && L.LowMerged != null && L.LowMerged.Contains(g) ? g : null;
+        }
+        static string BaseGroup(SceneLayout L, Placement p)
         {
             if (L == null || L.Tier > 0 || L.Titan || p == null) return null;
             if (p.Mesh == "brazier" || p.Fx != LairFx.None) return null;

@@ -94,11 +94,14 @@ namespace Sigilbound.Client
                 if (layout != null) { path = new float[layout.Path.Count * 2]; for (int i = 0; i < layout.Path.Count; i++) { path[i * 2] = layout.Path[i].x; path[i * 2 + 1] = layout.Path[i].z; } }
                 // leaf litter, ash or shingle blotches in the biome's colour, seeded per stage
                 Color spots = th.Leaves != null ? D(th.Leaves[th.Leaves.Length - 1], AG) : D(th.Rock, AG); spots.a = layout != null ? 0.35f : 0f;
+                Color32[] fieldPx = null;
                 var groundTex = Keep(SceneryPaint.Ground(D(th.Grass, AG), D(th.Grass2, AG), D(th.Worn, AG * 0.9f), D(th.Rock, 0.5f), layout != null ? layout.Seed % 97u : (uint)(chapter % 7), th.Ruins, D(th.Worn, 0.25f), waterZ, horizon,
-                                                         path: path, world: tint, lane: layout?.Light.LaneTint ?? 1f, lift: layout?.Light.LaneLift ?? 1f, spots: spots, forge: th.Forge));
-                // The arena floor's sharp patch under the battle (every arena but the Titan's caldera): the same world-space paint at
-                // 512 px over about 17 m (3.5 cm a texel; the field is 35 cm; 256 px on Low) plus the floor's own detail, inside a
-                // ragged outline (Core/ArenaFloor). The forge's stones end in broken stones and rubble inside it (review A1).
+                                                         path: path, world: tint, lane: layout?.Light.LaneTint ?? 1f, lift: layout?.Light.LaneLift ?? 1f, spots: spots, forge: th.Forge,
+                                                         pixels: p => fieldPx = p));
+                // The arena floor's sharp patch under the battle (every arena but the Titan's caldera): 512 px over about 17 m (3.5 cm
+                // a texel; the field is 35 cm; 256 px on Low) of brightness-neutral detail over the field's own texels, read through
+                // the field mesh's own uv mapping (FieldSampler), inside a ragged outline (Core/ArenaFloor). The forge's stones end in
+                // broken stones and rubble inside it (review A1).
                 _arenaFloorMat = null; _floorMesh = null; _clutterMesh = null;
                 FloorTiming = "no floor";
                 if (!titan && !FloorOff)
@@ -106,8 +109,9 @@ namespace Sigilbound.Client
                     uint fseed = layout != null ? layout.Seed : (uint)(101 + chapter * 7);
                     float half = (float)ArenaFloor.Half(th.Forge), dry = th.Forge ? 0f : th.Water != null ? 0.15f : th.Leaves != null ? 0.4f : 1f;
                     long tf = PerfLog.Now;
-                    var floorTex = Keep(SceneryPaint.Floor(D(th.Grass, AG), D(th.Grass2, AG), D(th.Worn, AG * 0.9f), D(th.Rock, 0.5f), layout != null ? layout.Seed % 97u : (uint)(chapter % 7), D(th.Worn, 0.25f), waterZ, horizon,
-                                                           ArenaFloor.Px[tier], half, fseed, path: path, world: tint, lane: layout?.Light.LaneTint ?? 1f, lift: layout?.Light.LaneLift ?? 1f, spots: spots, forge: th.Forge, dry: dry));
+                    var field = FieldSampler(fieldPx, 256, layout != null && layout.Relief > 0);
+                    var floorTex = Keep(SceneryPaint.Floor(field, D(th.Grass2, AG), D(th.Worn, AG * 0.9f), D(th.Rock, 0.5f), spots, ArenaFloor.Px[tier], half, fseed,
+                                                           forge: th.Forge, dry: dry, lift: layout?.Light.LaneLift ?? 1f));
                     _arenaFloorMat = Keep(new Material(Materials.Lit(Color.white, 0, 0.08f)) { name = "ArenaFloorPaint", mainTexture = floorTex });
                     if (_arenaFloorMat.HasProperty("_BaseMap")) _arenaFloorMat.SetTexture("_BaseMap", floorTex);
                     _floorMesh = Keep(FloorMesh(th.Forge, fseed, tier, half));
@@ -649,6 +653,59 @@ namespace Sigilbound.Client
         // The ground's relief (Core/SceneGen.TerrainHeight): the 90 m field as a grid, flat in the lane, on the road and
         // at the shore. The texture mapping is copied from Unity's Plane (fitted to its own vertices), so the painted
         // ground lines up exactly as before.
+        // The relief mesh's uv = o + dx*lx + dz*lz (plane-local x, z), fitted from three of Unity Plane's vertices. Kept exactly
+        // as shipped: the arena floor reads the field through this same mapping (FieldSampler), so the two always agree.
+        static (Vector2 o, Vector2 dx, Vector2 dz) TerrainUvMap(Vector3[] pv, Vector2[] pu)
+        {
+            int i0 = 0, i1 = 0, i2 = 0;
+            for (int i = 0; i < pv.Length; i++)
+            {
+                if (pv[i].x < pv[i0].x - 1e-3f || (Mathf.Abs(pv[i].x - pv[i0].x) < 1e-3f && pv[i].z < pv[i0].z)) i0 = i;
+            }
+            for (int i = 0; i < pv.Length; i++) { if (Mathf.Abs(pv[i].z - pv[i0].z) < 1e-3f && pv[i].x > pv[i1].x) i1 = i; }
+            i1 = i1 == i0 ? 1 : i1;
+            for (int i = 0; i < pv.Length; i++) { if (Mathf.Abs(pv[i].x - pv[i0].x) < 1e-3f && pv[i].z > pv[i2].z) i2 = i; }
+            float dxp = pv[i1].x - pv[i0].x, dzp = pv[i2].z - pv[i0].z;
+            Vector2 du = (pu[i1] - pu[i0]) / dxp, dv = (pu[i2] - pu[i0]) / dzp;
+            return (pu[i0] - du * pv[i0].x - dv * pv[i0].z, du, dv);
+        }
+        // The flat Plane's own mapping (a field with no relief), fitted from its corner and the far ends of its first row and column.
+        static (Vector2 o, Vector2 dx, Vector2 dz) PlaneUvMap(Vector3[] pv, Vector2[] pu)
+        {
+            int i0 = 0;
+            for (int i = 0; i < pv.Length; i++)
+                if (pv[i].x < pv[i0].x - 1e-3f || (Mathf.Abs(pv[i].x - pv[i0].x) < 1e-3f && pv[i].z < pv[i0].z)) i0 = i;
+            int i1 = i0, i2 = i0;
+            for (int i = 0; i < pv.Length; i++)
+            {
+                if (Mathf.Abs(pv[i].z - pv[i0].z) < 1e-3f && pv[i].x > pv[i1].x) i1 = i;
+                if (Mathf.Abs(pv[i].x - pv[i0].x) < 1e-3f && pv[i].z > pv[i2].z) i2 = i;
+            }
+            Vector2 du = (pu[i1] - pu[i0]) / (pv[i1].x - pv[i0].x), dv = (pu[i2] - pu[i0]) / (pv[i2].z - pv[i0].z);
+            return (pu[i0] - du * pv[i0].x - dv * pv[i0].z, du, dv);
+        }
+        static Vector3[] _planeV; static Vector2[] _planeU;
+        // The field's colour at world (x, z) exactly as the field mesh shows it (mip 0, bilinear, clamped): its texels px (n x n,
+        // SceneryPaint.Ground) through the relief mesh's or the plane's uv mapping (the ground is scaled 9x at the origin).
+        static System.Func<float, float, Color> FieldSampler(Color32[] px, int n, bool relief)
+        {
+            if (_planeV == null)
+            {
+                var go = GameObject.CreatePrimitive(PrimitiveType.Plane); go.SetActive(false);
+                var m = go.GetComponent<MeshFilter>().sharedMesh; _planeV = m.vertices; _planeU = m.uv;
+                Object.Destroy(go);
+            }
+            var (o, dx, dz) = relief ? TerrainUvMap(_planeV, _planeU) : PlaneUvMap(_planeV, _planeU);
+            return (x, z) =>
+            {
+                Vector2 uv = o + dx * (x / 9f) + dz * (z / 9f);
+                float fx = Mathf.Clamp(Mathf.Clamp01(uv.x) * n - 0.5f, 0, n - 1.001f), fy = Mathf.Clamp(Mathf.Clamp01(uv.y) * n - 0.5f, 0, n - 1.001f);
+                int ix = (int)fx, iy = (int)fy; float tx = fx - ix, ty = fy - iy;
+                Color32 a = px[iy * n + ix], b = px[iy * n + ix + 1], c = px[(iy + 1) * n + ix], d = px[(iy + 1) * n + ix + 1];
+                Color ab = Color.Lerp(a, b, tx), cd = Color.Lerp(c, d, tx);
+                return Color.Lerp(ab, cd, ty);
+            };
+        }
         static readonly Dictionary<string, Mesh> _terrain = new Dictionary<string, Mesh>();
         static void Terrain(GameObject ground, SceneLayout layout)
         {
@@ -657,18 +714,7 @@ namespace Sigilbound.Client
             if (!_terrain.TryGetValue(key, out var mesh) || mesh == null)
             {
                 if (_terrain.Count > 6) { PaintVersion++; foreach (var m in _terrain.Values) if (m != null) Object.Destroy(m); _terrain.Clear(); }
-                // uv = a + b*x + c*z on the plane (it is affine), solved from three of its vertices
-                var pv = mf.sharedMesh.vertices; var pu = mf.sharedMesh.uv;
-                int i0 = 0, i1 = 0, i2 = 0;
-                for (int i = 0; i < pv.Length; i++)
-                {
-                    if (pv[i].x < pv[i0].x - 1e-3f || (Mathf.Abs(pv[i].x - pv[i0].x) < 1e-3f && pv[i].z < pv[i0].z)) i0 = i;
-                }
-                for (int i = 0; i < pv.Length; i++) { if (Mathf.Abs(pv[i].z - pv[i0].z) < 1e-3f && pv[i].x > pv[i1].x) i1 = i; }
-                i1 = i1 == i0 ? 1 : i1;
-                for (int i = 0; i < pv.Length; i++) { if (Mathf.Abs(pv[i].x - pv[i0].x) < 1e-3f && pv[i].z > pv[i2].z) i2 = i; }
-                float dxp = pv[i1].x - pv[i0].x, dzp = pv[i2].z - pv[i0].z;
-                Vector2 du = (pu[i1] - pu[i0]) / dxp, dv = (pu[i2] - pu[i0]) / dzp;
+                var (uo, udx, udz) = TerrainUvMap(mf.sharedMesh.vertices, mf.sharedMesh.uv);
                 int n = SceneGen.TerrainGrid[layout.Tier] + 1;
                 var verts = new Vector3[n * n]; var uv = new Vector2[n * n]; var tris = new int[(n - 1) * (n - 1) * 6];
                 for (int z = 0; z < n; z++)
@@ -677,7 +723,7 @@ namespace Sigilbound.Client
                         float wx = -45f + 90f * x / (n - 1), wz = -45f + 90f * z / (n - 1);
                         float lx = wx / 9f, lz = wz / 9f;   // the plane is scaled 9x
                         verts[z * n + x] = new Vector3(lx, layout.Height(wx, wz), lz);
-                        uv[z * n + x] = pu[i0] + du * (lx - pv[i0].x) + dv * (lz - pv[i0].z);
+                        uv[z * n + x] = uo + udx * lx + udz * lz;
                     }
                 int t = 0;
                 for (int z = 0; z < n - 1; z++)

@@ -284,6 +284,15 @@ if command -v node > /dev/null; then
   else echo "$mag" | tail -n 1; fi
 fi
 
+# The arena floor against the field in the real frame (review A2, L380): ShotsMode.FloorSeam reads the screen just inside and
+# just outside the floor's ragged outline and logs "SBFLOOR <shot> floorL= fieldL= dL= dHue= n=", BROKEN when |dL| > 6% or
+# the chromaticity gap dHue > 3 points. Any BROKEN line fails the proof and the smoke gate.
+floorseam=$(find "$DIR" -name shots.log -exec grep -h '^SBFLOOR .* dL=' {} + 2>/dev/null || true)
+if [ -n "$floorseam" ]; then
+  if echo "$floorseam" | grep -q ' BROKEN$'; then bad "the arena floor reads as a disc against the field (SBFLOOR BROKEN):"; echo "$floorseam" | grep ' BROKEN$' | sed 's/^/    /'
+  else echo "ok: arena floor matches the field at its edge in $(echo "$floorseam" | wc -l | tr -d ' ') shots (SBFLOOR)"; fi
+fi
+
 if [ "$proof" = 1 ]; then echo "(proof tour: the short tour, not the full smoke gate)"; fi
 if [ "$fail" -eq 0 ]; then echo "SMOKE PASSED"; else echo "SMOKE FAILED"; fi
 exit "$fail"

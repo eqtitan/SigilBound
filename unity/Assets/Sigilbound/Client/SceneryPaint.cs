@@ -285,7 +285,8 @@ namespace Sigilbound.Client
         // (ForgeStone): fitted flagstones with mortar, worn tops, soot and a few ember cracks across the whole fighting area.
         // World space, so the 512 px arena patch (Scenery: GroundArena) and the 256 px field agree where they meet.
         public static Texture2D Ground(Color g1, Color g2, Color worn, Color rock, uint seed, bool flag, Color wet, float waterZ, Color horizon, int n = 256, float extent = 45f,
-                                       float[] path = null, float world = 1f, float lane = 1f, float lift = 1f, Color spots = default, bool forge = false)
+                                       float[] path = null, float world = 1f, float lane = 1f, float lift = 1f, Color spots = default, bool forge = false,
+                                       System.Action<Color32[]> pixels = null)
         {
             var t = Tex(n, n, "GroundPaint", true, TextureWrapMode.Clamp);
             var px = new Color32[n * n];
@@ -297,6 +298,7 @@ namespace Sigilbound.Client
                     float wx = -(x / (n - 1f) * 2 - 1) * extent, wz = -(y / (n - 1f) * 2 - 1) * extent;
                     px[y * n + x] = C32(GroundTexel(in s, wx, wz));
                 }
+            pixels?.Invoke(px);   // the arena floor copies these texels exactly (Scenery.FieldSampler)
             t.SetPixels32(px); t.Apply(true, true);
             return t;
         }
@@ -304,10 +306,10 @@ namespace Sigilbound.Client
         // Everything one ground texel needs (Ground's arguments).
         public struct GroundSpec
         {
-            public Color G1, G2, Worn, Rock, Wet, Horizon, Spots; public float Sd, WaterZ, World, Lane, Lift, Dry; public bool Flag, Forge, NoRing; public float[] Path;
+            public Color G1, G2, Worn, Rock, Wet, Horizon, Spots; public float Sd, WaterZ, World, Lane, Lift, Dry; public bool Flag, Forge; public float[] Path;
         }
 
-        // One texel of the painted ground at world (wx, wz) (Ground; the floor's base reads it without the ring: NoRing).
+        // One texel of the painted ground at world (wx, wz).
         static Color GroundTexel(in GroundSpec s, float wx, float wz)
         {
             float sd = s.Sd;
@@ -331,7 +333,7 @@ namespace Sigilbound.Client
             }
             float e = Mathf.Sqrt(Mathf.Pow(wx / 5.4f, 2) + Mathf.Pow((wz - 0.6f) / 5.0f, 2));
             float tint = s.World;
-            if (e < 2.2f && !s.NoRing)
+            if (e < 2.2f)
             {
                 float en = Fbm(wx * 0.8f, wz * 0.8f, 41, 3);
                 float wk = Smooth(1.42f, 1.0f, e + (en - 0.5f) * 0.35f);
@@ -358,23 +360,21 @@ namespace Sigilbound.Client
             return c;
         }
 
-        // ---------- the arena floor (Core/ArenaFloor; Scenery GroundArena): sharp (512 px over about 17 m, 256 on Low) worn
-        // ground whose colour IS the field's: the base is the field paint without its worn ring, blurred over metres (from the
-        // battle camera the field reads as its broad colour: no ring, road or blotch shows in the battle shots), so the floor has
-        // the field's hue and brightness in every chapter (review A2: an ash-grey disc read as a burnt circle). Detail is small value shifts around
-        // that base - grain, mottling, scuffs, boot prints, hairline cracks on dry ground - plus small stones and crack tints
-        // taken from the chapter's own palette (rock, worn earth, grass, litter) at the base's brightness. Only damp earth toward
-        // water goes darker. Everything fades out toward the ragged outline along a noisy band, so no circle edge reads.
+        // ---------- the arena floor (Core/ArenaFloor; Scenery GroundArena): sharp (512 px over about 17 m, 256 on Low) detail
+        // over the field's own colour. field(x, z) is the field texture exactly as the field mesh shows it at that spot (its
+        // texels through its own uv mapping, Scenery.FieldSampler), so at the outline the floor IS the field, in every chapter,
+        // whatever that mapping and paint are (review A2 round 3: a disc of another hue or brightness; L380). The detail is a
+        // brightness-neutral overlay (grain, mottling, scuffs, boot prints, hairline cracks on dry ground, small stones in the
+        // chapter's palette at the field's brightness; its mean multiplier is 1.0, Tests~ SceneGenTests) that fades out along a
+        // noisy band toward the ragged outline. The forge's stones (A1) are painted on top as before.
         // Texels well outside the outline are not painted (the mesh never shows them): each copies its row's nearest painted texel.
         // Rows are painted in parallel (pure functions of the world position), the texture is made on the main thread.
-        public const float BaseCell = 0.75f, BaseBlur = 5.25f;   // the base: the ringless field on a 0.75 m grid, three box passes of +-5.25 m
-        public static Texture2D Floor(Color g1, Color g2, Color worn, Color rock, uint seed, Color wet, float waterZ, Color horizon, int n, float extent, uint floorSeed,
-                                      float[] path = null, float world = 1f, float lane = 1f, float lift = 1f, Color spots = default, bool forge = false, float dry = 0.5f)
+        public static Texture2D Floor(System.Func<float, float, Color> field, Color g2, Color worn, Color rock, Color spots, int n, float extent, uint floorSeed,
+                                      bool forge = false, float dry = 0.5f, float lift = 1f)
         {
             var t = Tex(n, n, "ArenaFloorPaint", true, TextureWrapMode.Clamp);
             var px = new Color32[n * n];
-            var s = new GroundSpec { G1 = g1, G2 = g2, Worn = worn, Rock = rock, Sd = seed, Flag = false, Wet = wet, WaterZ = waterZ, Horizon = horizon, Path = path, World = world, Lane = lane, Lift = lift, Spots = spots, Forge = forge, Dry = dry };
-            var fb = FloorBase(in s, extent);
+            var s = new GroundSpec { G2 = g2, Worn = worn, Rock = rock, Spots = spots, Forge = forge, Dry = dry, Lift = lift };
             System.Threading.Tasks.Parallel.For(0, n, y =>
             {
                 int first = -1, last = -1;
@@ -383,10 +383,10 @@ namespace Sigilbound.Client
                     float wx = -(x / (n - 1f) * 2 - 1) * extent, wz = -(y / (n - 1f) * 2 - 1) * extent;
                     double ring = ArenaFloor.Ring(wx, wz), edge = ArenaFloor.Edge(ArenaFloor.Angle(wx, wz), floorSeed, forge);
                     if (ring > edge + 0.06) continue;
-                    px[y * n + x] = C32(FloorTexel(in s, fb, wx, wz, (float)ring, (float)edge));
+                    px[y * n + x] = C32(FloorTexel(in s, field(wx, wz), wx, wz, (float)ring, (float)edge));
                     if (first < 0) first = x; last = x;
                 }
-                if (first < 0) { var c0 = C32(fb.At(0, -(y / (n - 1f) * 2 - 1) * extent)); for (int x = 0; x < n; x++) px[y * n + x] = c0; return; }
+                if (first < 0) { var c0 = C32(field(0, -(y / (n - 1f) * 2 - 1) * extent)); for (int x = 0; x < n; x++) px[y * n + x] = c0; return; }
                 for (int x = 0; x < first; x++) px[y * n + x] = px[y * n + first];
                 for (int x = last + 1; x < n; x++) px[y * n + x] = px[y * n + last];
             });
@@ -394,73 +394,27 @@ namespace Sigilbound.Client
             return t;
         }
 
-        // The floor's base colour: the field (GroundTexel) without its worn ring, its pebbles or the forge stones, on a coarse
-        // grid round the floor, box-blurred three times (about a 5.6 m gaussian: the broad colour the field shows from the battle
-        // camera, where its ring, road and blotches do not read), read back bilinearly.
-        public sealed class BaseGrid
-        {
-            public float X0, Z0, Cell; public int N; public Color[] C;
-            public Color At(float x, float z)
-            {
-                float fx = Mathf.Clamp((x - X0) / Cell, 0, N - 1.001f), fz = Mathf.Clamp((z - Z0) / Cell, 0, N - 1.001f);
-                int ix = (int)fx, iz = (int)fz; float tx = fx - ix, tz = fz - iz;
-                Color a = L(C[iz * N + ix], C[iz * N + ix + 1], tx), b = L(C[(iz + 1) * N + ix], C[(iz + 1) * N + ix + 1], tx);
-                return L(a, b, tz);
-            }
-        }
-        public static BaseGrid FloorBase(in GroundSpec spec, float extent)
-        {
-            var s = spec; s.NoRing = true; s.Forge = false; s.Flag = false;
-            float span = extent + 3 * BaseBlur;
-            int n = Mathf.CeilToInt(2 * span / BaseCell) + 1, r = Mathf.Max(1, Mathf.RoundToInt(BaseBlur / BaseCell));
-            var g = new BaseGrid { X0 = -span, Z0 = -span, Cell = BaseCell, N = n, C = new Color[n * n] };
-            for (int z = 0; z < n; z++)
-                for (int x = 0; x < n; x++)
-                    g.C[z * n + x] = GroundTexel(in s, -span + x * BaseCell, -span + z * BaseCell);
-            var tmp = new Color[n * n];
-            for (int pass = 0; pass < 3; pass++) { Box(g.C, tmp, n, r, 1, n); Box(tmp, g.C, n, r, n, 1); }
-            return g;
-        }
-        // One box pass along rows (step 1) or columns (step n), clamped at the borders.
-        static void Box(Color[] src, Color[] dst, int n, int r, int step, int lineStep)
-        {
-            for (int line = 0; line < n; line++)
-                for (int i = 0; i < n; i++)
-                {
-                    Color sum = new Color(0, 0, 0, 0);
-                    for (int k = -r; k <= r; k++) sum += src[line * lineStep + Mathf.Clamp(i + k, 0, n - 1) * step];
-                    dst[line * lineStep + i * step] = sum / (2 * r + 1);
-                }
-        }
-
         static float Lum(Color c) => 0.2126f * c.r + 0.7152f * c.g + 0.0722f * c.b;
         // `col`'s hue at brightness `lum` (palette tints that never darken or lighten the floor by themselves).
         static Color AtLum(Color col, float lum) { float l = Lum(col); return l < 1e-4f ? new Color(lum, lum, lum, 1) : col * (lum / l); }
 
-        // One floor texel. ring/edge: ring units here and the ragged outline's at this angle.
-        static Color FloorTexel(in GroundSpec s, BaseGrid fb, float x, float z, float ring, float edge)
+        // One floor texel over the field's colour c. ring/edge: ring units here and the ragged outline's at this angle.
+        public static Color FloorTexel(in GroundSpec s, Color c, float x, float z, float ring, float edge)
         {
             // the fade toward the outline: a band of noisy width (0.25-0.6 ring units), jittered in place, so no circle reads
             float fw = 0.25f + 0.35f * Fbm(x * 0.45f + 13f, z * 0.45f, 467, 3);
             float k = Smooth(edge + 0.02f, edge - fw, ring + (Fbm(x * 1.7f, z * 1.7f, 469, 2) - 0.5f) * 0.12f);
-            Color c = fb.At(x, z);
-            float lum = Lum(c);
-            // how trodden: the fight's middle; worn earth takes the worn colour's hue at the field's brightness, a touch lighter
-            float en = Fbm(x * 0.8f, z * 0.8f, 41, 3);
-            float wk = Smooth(1.42f, 1.0f, ring + (en - 0.5f) * 0.5f);
-            c = L(c, AtLum(s.Worn, lum * 1.04f), 0.18f * wk * k);
-            // the dusk and night ring keeps a little more of its value, as the field's ring did
-            if (s.World > 0) c *= 1 + (s.Lane / s.World - 1) * 0.5f * wk;
-            // broad mottling and painted strokes: value only
+            float wk = Smooth(1.42f, 1.0f, ring + (Fbm(x * 0.8f, z * 0.8f, 41, 3) - 0.5f) * 0.5f);   // how trodden: the fight's middle
+            // broad mottling and painted strokes: value only, centred on 1
             c *= 1 + (Fbm(x * 0.7f, z * 0.7f + 3f, 53, 3) - 0.5f) * 0.14f * k;
             c *= 1 + (Fbm(x * 2.2f + z * 0.6f, z * 0.5f - x * 0.2f, 37, 2) - 0.5f) * 0.1f * k;
             if (s.Forge) c = ForgeFloor(x, z, s.Worn * s.Lift, s.Rock, c, ring);
-            c = FloorDetail(in s, c, x, z, k, wk);
-            return c;
+            return FloorDetail(in s, c, x, z, k, wk);
         }
 
         // The floor's own detail at world (x, z); k fades it out toward the outline, wk: how worn the earth is here (1 in the ring).
-        // Small value shifts around the base; stones and crack tints from the chapter's palette at the base's brightness.
+        // Small value shifts around the field's colour (mean multiplier 1.0); stones and crack tints from the chapter's palette at
+        // the field's brightness.
         static Color FloorDetail(in GroundSpec s, Color c, float x, float z, float k, float wk)
         {
             float lum = Lum(c);
@@ -515,13 +469,6 @@ namespace Sigilbound.Client
                     Color st = L(AtLum(hue, lum * (0.95f + 0.3f * Hash(ix, iz, 463))), c, 0.3f) * (1.03f + 0.12f * Mathf.Clamp(-(dx - dz) / r, -1f, 1f));
                     c = L(c, st, (1 - Smooth(0.8f, 1.0f, d)) * k);
                 }
-            }
-            // damp earth toward the water: darker and cooler, in ragged tongues (the one place the floor goes darker)
-            if (s.WaterZ > 0)
-            {
-                float damp = Smooth(s.WaterZ - 5.5f, s.WaterZ - 2.5f, z + (Fbm(x * 0.6f, z * 0.6f, 419, 3) - 0.5f) * 2.2f);
-                c = L(c, s.Wet * 0.9f, damp * 0.45f * k);
-                c *= 1 - 0.1f * damp * k * Fbm(x * 6f, z * 6f, 423, 2);
             }
             return c;
         }
