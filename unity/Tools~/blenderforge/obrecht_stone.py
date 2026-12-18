@@ -161,8 +161,17 @@ def collar(V, N, F, J, W, lab, chim, torso, fdom):
     low = min(chim, key=lambda l: cen[l][1]); high = max(chim, key=lambda l: cen[l][1] if (lab == l).sum() == 28 else -9)
     ax = cen[high] - cen[low]; ax /= np.linalg.norm(ax)
     vs = np.unique(F[lab == low]); Q = V[vs] - cen[low]; Q = Q - np.outer(Q @ ax, ax)
-    u, s_, vt = np.linalg.svd(Q, full_matrices=False); e1, e2 = vt[0], vt[1]; e2 = np.cross(ax, e1)
-    hx, hy = np.abs(Q @ e1).max(), np.abs(Q @ e2).max()
+    # the course is square, so SVD axes are arbitrary (a square has two equal singular values) and can sit at 45 deg to
+    # its sides - the collar then turned into a bigger diamond whose corners stuck out as slabs (run 50338004735).
+    # Take the axes of the smallest-area enclosing rectangle instead, so the collar follows the bricks' own sides.
+    a0 = np.cross(ax, [1.0, 0, 0] if abs(ax[0]) < 0.9 else [0, 0, 1.0]); a0 /= np.linalg.norm(a0); b0 = np.cross(ax, a0)
+    best = None
+    for th in np.radians(np.arange(0, 90, 0.25)):
+        c1 = np.cos(th) * a0 + np.sin(th) * b0; c2 = np.cross(ax, c1)
+        ex, ey = np.abs(Q @ c1).max(), np.abs(Q @ c2).max()
+        if best is None or ex * ey < best[0]: best = (ex * ey, c1, c2, ex, ey)
+    _, e1, e2, hx, hy = best
+    print(f"[stone] course footprint {hx * 200:.1f} x {hy * 200:.1f} cm")
     bot = (V[vs] - cen[low]) @ ax; base = cen[low] + ax * bot.min()
     TT = V[F[(lab == torso) & ~np.isin(fdom, ['Head', 'neck_01'])]]
     def rect(mx, my, n=6):
@@ -276,12 +285,13 @@ def main(src, out_dir):
     Pw = P + WOBBLE * np.stack([vnoise(P, 0.09, s) for s in (1, 2, 3)], -1)
     seeds = surface_seeds(V, F, np.where(~keep)[0], CELL, 3); e, cid = edge_dist(Pw, seeds)
     fseeds = surface_seeds(V, F, np.where(~keep)[0], FINE, 4); fe, fcid = edge_dist(Pw + 0.5 * (Pw - P), fseeds)
-    rng = np.random.default_rng(9); tone = rng.normal(size=len(seeds)); fracture = rng.uniform(size=len(seeds)) < 0.35
+    rng = np.random.default_rng(9); tone = np.clip(rng.normal(size=len(seeds)), -1.4, 1.4)   # capped: a 2-sigma plate read as a pale patch (run 50338004735)
+    fracture = rng.uniform(size=len(seeds)) < 0.35
     wmain = CRACKW * (1 + 0.4 * vnoise(P, 0.05, 6))
     c_main = np.clip(1 - e / wmain, 0, 1) ** 0.7
     c_fine = np.clip(1 - fe / (CRACKW * 0.45), 0, 1) ** 0.8 * fracture[cid] * np.clip((e - 0.02) / 0.02, 0, 1) * 0.65
     bevel = np.clip(e / (CELL * 0.22), 0, 1); grain = 0.6 * vnoise(P, 0.012, 7) + 0.4 * vnoise(P, 0.04, 8)
-    lum = SPREAD * (0.7 * tone[cid] + 0.6 * grain) - SPREAD * 1.3 * (1 - bevel) ** 2
+    lum = SPREAD * (0.55 * tone[cid] + 0.6 * grain) - SPREAD * 1.3 * (1 - bevel) ** 2
     col = PLATE[None] + lum[:, None]
     # his face: the light and shade of the old paint, in the new stone colour, no cracks across it
     head = np.array([("head" in str(x).lower()) for x in fdom]); fz = (N[F[:, 0]][:, 2] + N[F[:, 1]][:, 2] + N[F[:, 2]][:, 2]) / 3
@@ -290,7 +300,7 @@ def main(src, out_dir):
     tree = cKDTree(V); wf_s = np.array([wf_v[nb].mean() for nb in tree.query_ball_point(V, 0.05)])
     wf = np.einsum("nk,nk->n", w_, wf_s[F[f_]]) ** 1.5
     ol = oalb.mean(1); hl = ol / (np.median(ol[face_f[f_]]) + 1e-6) if face_f.any() else 1.0
-    col = col * (1 - wf[:, None]) + (PLATE[None] * np.clip(hl, 0.35, 1.6)[:, None] + lum[:, None] * 0.4) * wf[:, None]
+    col = col * (1 - wf[:, None]) + (PLATE[None] * np.clip(hl * 0.9, 0.35, 1.25)[:, None] + lum[:, None] * 0.4) * wf[:, None]
     crack = np.maximum(c_main, c_fine) * (1 - wf)
     col = col * (1 - crack[:, None]) + CRACK[None] * crack[:, None]
     if iscol.any():                                                     # the collar: the same stone, a shade darker and cooler
@@ -300,14 +310,15 @@ def main(src, out_dir):
     gf = np.zeros(len(F)); np.add.at(gf, f_, g_face); gcount = np.bincount(f_, minlength=len(F)); gf = gf / np.maximum(gcount, 1)
     hot = np.where((gf > 25) & ~keep & ~face_f)[0]
     if len(hot):
-        dz = cKDTree(V[F[hot]].mean(1)).query(P)[0]; zone = np.clip(1 - dz / 0.12, 0, 1) * (1 - wf)
+        dz = cKDTree(V[F[hot]].mean(1)).query(P)[0]; zone = np.clip(1 - dz / 0.07, 0, 1) * (1 - wf)
     else:
         zone = np.zeros(len(P))
     glowk = np.clip(1 - e / (wmain * 2.0), 0, 1) ** 0.6 * zone
     col = col * (1 - glowk[:, None]) + GLOWC[None] * glowk[:, None]
     gcol = GLOWC[None] * glowk[:, None]
     eyes = head[f_] & ~keep[f_]
-    gcol[eyes] = np.maximum(gcol[eyes], oglo[eyes]); col[eyes] = np.where(oglo[eyes].mean(1, keepdims=True) > 30, oalb[eyes], col[eyes])
+    eg = oglo[eyes].max(1, keepdims=True) * (GLOWC[None] / 255.0)        # his card's orange, at the old eye brightness
+    gcol[eyes] = np.maximum(gcol[eyes], eg); col[eyes] = np.where(oglo[eyes].mean(1, keepdims=True) > 30, oalb[eyes] * 0.4 + GLOWC[None] * 0.6, col[eyes])
     # chimney and poker: their own pictures
     k_ = ~stone_f; col[k_] = oalb[k_]; gcol[k_] = oglo[k_]
     mcol = omat.copy(); mcol[stone_f] = (0, 90, 0)

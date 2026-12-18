@@ -69,4 +69,5 @@ echo "built $W/final/$H.glb"
 #   rm heroes_hd/SB_Hero_obrecht_HD_{albedo,normal}.jpg heroes_hd/SB_Hero_obrecht_HD_{glow,mat}.png heroes_hd/SB_Hero_obrecht_HD_ao.jpg && cp OUT/* heroes_hd/
 #   node bake-maps.mjs obrecht --normal derive --force
 #   python ../blenderforge/ao_floor.py heroes_hd/SB_Hero_obrecht_HD_ao.jpg 150 --hero obrecht --regions "shoulder,upper arm" --region-floor 205
+#   python ../blenderforge/ao_floor.py heroes_hd/SB_Hero_obrecht_HD_ao.jpg 150 --hero obrecht --regions "torso,hips" --region-floor 180   # dark waist smudges, run 50338004735
 #   python compress-textures.py heroes_hd; node tear_check.mjs heroes_hd/SB_Hero_obrecht_HD.glb   (holes 0, float 0)
