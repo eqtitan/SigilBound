@@ -53,3 +53,8 @@ echo "built $W/final/$H.glb"
 # fresh stone plates (periodic Voronoi; colours and spread measured from his forearm); pale old faces touching the set
 # join it. All maps widen 1536 -> 1792; geometry and weights unchanged.
 #   python ../blenderforge/obrecht_arm.py heroes_hd/SB_Hero_obrecht_HD.glb OUT && cp OUT/* heroes_hd/ && python compress-textures.py heroes_hd
+# Pass 5 (L371; real build 49199841973 back Interact 2-3: a flat grey block was left where the arm meets the shoulder blade,
+# old-atlas chips of the cap, joint and shoulder-blade faces): those faces get their own stone too, in a second column
+# (maps 1792 -> 2048), with a conformal (LSCM, Blender) unwrap - a planar one stretched the faces wrapping over the shoulder:
+#   rm heroes_hd/SB_Hero_obrecht_HD_{albedo,normal}.jpg after copying OUT/* (compress-textures keeps a marked JPEG over a new PNG)
+#   python ../blenderforge/obrecht_joint.py heroes_hd/SB_Hero_obrecht_HD.glb OUT && cp OUT/* heroes_hd/ && python compress-textures.py heroes_hd
