@@ -68,7 +68,7 @@ static class BattleLineTests
         L.View = BattleLine.View(allies, new List<IList<LineUnit>> { foes }, aspect);
         foreach (var (side, list) in new[] { (true, allies), (false, foes) })
         {
-            var slots = BattleLine.Slots(list, side, BattleLine.Centre, aspect < 1);
+            var slots = BattleLine.SlotsAt(list, side, BattleLine.Centre, aspect);
             for (int i = 0; i < list.Count; i++)
                 L.Figs.Add(new Fig { Ally = side, Boss = list[i].Boss, Feet = slots[i].pos, H = FigH * tall * (list[i].Boss ? BattleLayout.BossWidth : 1),
                                      HalfW = 0.42 * list[i].Width });
@@ -102,6 +102,8 @@ static class BattleLineTests
         var r = new LayoutReport { Units = L.Figs.Count, MinHero = 1, MinAlly = 1, MinFoe = 1, MinHeroLimit = LayoutReport.MinHeroNominal };
         r.BarOnBody = LayoutRules.BarsOnBodies(L.Bars, L.Bodies, blocks);
         r.BarOnBar = LayoutRules.BarsOnBars(L.Bars);
+        r.CountTeams = !s.Landscape;
+        if (r.CountTeams) r.TeamOverlap = LayoutRules.TeamsOverlap(L.Bodies, L.Figs.Select(f => f.Ally).ToList());
         for (int i = 0; i < L.Figs.Count; i++)
         {
             var f = L.Figs[i];
@@ -205,7 +207,7 @@ static class BattleLineTests
                 var L = Lay(s, c.allies, c.foes);
                 if (L.R.MinHero < tallMin) { tallMin = L.R.MinHero; tallWorst = $"{s.Name} {c.name}"; }
                 if (c.name == "4v3") tall4v3 = Math.Min(tall4v3, L.R.MinHero);
-                floorGap = Math.Max(floorGap, (s.UnitsH - L.Bodies.Max(b => b.Y + b.H)) / s.UnitsH); if (Environment.GetEnvironmentVariable("SB_LINE_DEBUG") == "2") Console.WriteLine($"  {s.Name} {c.name}: min {L.R.MinHero*100:0.0} under {(s.UnitsH - L.Bodies.Max(b => b.Y + b.H)) / s.UnitsH*100:0.0}% topbar {L.Bars.Min(b=>b.Y)/s.UnitsH*100:0.0}%");
+                floorGap = Math.Max(floorGap, (s.UnitsH - L.Figs.Max(f => f.Ground.Y + f.Ground.H)) / s.UnitsH);   // under the front row's hems and rings if (Environment.GetEnvironmentVariable("SB_LINE_DEBUG") == "2") Console.WriteLine($"  {s.Name} {c.name}: min {L.R.MinHero*100:0.0} under {(s.UnitsH - L.Bodies.Max(b => b.Y + b.H)) / s.UnitsH*100:0.0}% topbar {L.Bars.Min(b=>b.Y)/s.UnitsH*100:0.0}%");
             }
         check(tall.Count == 3 && tallMin >= 0.082 && tall4v3 >= 0.096, $"C2 tall phones in portrait: heroes about a quarter bigger, the smallest >= 8.2% nominal in any line-up (was 6.8%) and >= 9.6% in the tour's 4v3 (was 7.7%) (smallest {Pct(tallMin)}, {tallWorst}; 4v3 {Pct(tall4v3)})");
         check(floorGap <= 0.16, $"C2: the front row stands in the bottom of the room between the HUD and the bottom UI, not over a fifth of empty floor (largest gap under the front row {Pct(floorGap)})");
@@ -218,14 +220,14 @@ static class BattleLineTests
         foreach (var c in Cases)
         {
             var L = Lay(t43, c.allies, c.foes); var R = Lay(p169, c.allies, c.foes);
-            double band = t43.UnitsH - L.Bodies.Max(b => b.Y + b.H);
+            double band = t43.UnitsH - L.Figs.Max(f => f.Ground.Y + f.Ground.H);   // the hem and turn ring (FootDepth toward the camera), not the foot point
             if (band < minBand * t43.UnitsH) { minBand = band / t43.UnitsH; bandWorst = c.name; }
             double ratio = L.R.MinHero / R.R.MinHero;
             if (c.allies.Length == 1) continue;   // a 1v1 fills both screens by height (27-30%), far over every rule
             worst43 = Math.Min(worst43, L.R.MinHero); worst169 = Math.Min(worst169, R.R.MinHero);
             if (ratio < smaller) { smaller = ratio; smallWorst = $"{c.name}: {Pct(L.R.MinHero)} vs {Pct(R.R.MinHero)}"; }
         }
-        check(minBand * t43.UnitsH >= BattleLine.PortraitBottomUnits - 4, $"C1 4:3 portrait: the front row's feet stay above the bottom UI band ({BattleLine.PortraitBottomUnits} units; least {minBand * t43.UnitsH:0} units, {bandWorst})");
+        check(minBand * t43.UnitsH >= BattleLine.PortraitBottomUnits - 4, $"C1 4:3 portrait: the front row's hems and rings stay above the skill-button band ({BattleLine.PortraitBottomUnits} units; least {minBand * t43.UnitsH:0} units, {bandWorst})");
         // The 4:3 frame is bound by the height (the bottom band and the ranks' depth that keeps its bars clear cost it), the
         // 16:9 one by the width: the smallest hero of any fight is at least the 16:9 phone's, and no line-up is more than 6%
         // under its 16:9 size (a lower 4:3 camera closed that gap but put bars on bodies with the taller figures below).
@@ -243,13 +245,36 @@ static class BattleLineTests
         }
         // Every portrait shape: bars clear with the taller figures too (the depth between the ranks is what keeps them clear).
         {
-            int bad = 0; string first = null;
+            int bad = 0, teams = 0, smallBoss = 0; string first = null, firstTeam = null, firstBoss = null;
             foreach (var s in port) foreach (var c in Cases)
             {
                 var L = Lay(s, c.allies, c.foes, 1.12);
                 if (L.R.BarOnBody + L.R.BarOnBar + L.R.AtEdge > 0) { bad++; first ??= $"{s.Name} {c.name}: {L.R.Line}"; }
+                // C2 (proof run 50239375737, 21:9): the two teams mixed on screen while no bar sat on a body.
+                if (L.R.TeamOverlap > 0) { teams++; firstTeam ??= $"{s.Name} {c.name}: {L.R.TeamOverlap} ally/foe pairs overlap"; }
+                // The boss reads as the boss: drawn at least as tall as the tallest regular foe (the logged size is divided
+                // by its 1.35 scale, which is why a portrait boss can be the "smallest" unit in an SBLAYOUT line).
+                int bi = L.Figs.FindIndex(f => f.Boss);
+                if (bi >= 0)
+                {
+                    double regular = Enumerable.Range(0, L.Figs.Count).Where(i => !L.Figs[i].Ally && !L.Figs[i].Boss).Select(i => (double)L.Bodies[i].H).DefaultIfEmpty(0).Max();
+                    if (L.Bodies[bi].H < regular) { smallBoss++; firstBoss ??= $"{s.Name} {c.name}: boss {L.Bodies[bi].H:0} vs {regular:0} units"; }
+                }
             }
             check(bad == 0, $"portrait at all {port.Count} portrait shapes: bars clear of bodies and bars with figures 12% taller than nominal{(first != null ? "; first: " + first : "")}");
+            check(teams == 0, $"C2 portrait at all {port.Count} portrait shapes: no ally body over a foe body on screen, figures 12% taller{(firstTeam != null ? "; first: " + firstTeam : "")}");
+            check(smallBoss == 0, $"portrait: the boss is drawn at least as tall as every regular foe at all {port.Count} portrait shapes{(firstBoss != null ? "; first: " + firstBoss : "")}");
+            check(LayoutRules.TeamsOverlap(new[] { new PlateBox(0, 0, 10, 10), new PlateBox(5, 5, 10, 10) }, new[] { true, false }) == 1 && LayoutRules.TeamsOverlap(new[] { new PlateBox(0, 0, 10, 10), new PlateBox(5, 5, 10, 10) }, new[] { true, true }) == 0
+                  && !new LayoutReport { CountTeams = true, TeamOverlap = 1, MinHero = 1 }.Rules && new LayoutReport { CountTeams = false, TeamOverlap = 1, MinHero = 1 }.Rules,
+                  "team overlap rule: an ally body over a foe body counts (team-mates never), and it fails the layout line where counted (portrait)");
+        }
+        // The proof shows the band: a portrait manual-turn shot (skill buttons up) after the boss shot, logging footRoom.
+        {
+            string shots = Src("unity/Assets/Sigilbound/Client/ShotsMode.cs"), bars = Src("unity/Assets/Sigilbound/Client/BattleController.Bars.cs");
+            int boss = shots.IndexOf("yield return BossBarShot(n => Snap(n));"), manual = shots.IndexOf("yield return ManualTurnShot(n => Snap(n));");
+            check(shots.Length == 0 || (boss > 0 && manual > boss && shots.Contains("G.S.settings.auto = false; G.S.settings.speed = 1;") && shots.Contains("BattleController.HudSkills.width <= 0")
+                  && shots.Contains("snap(\"battle-manual\")") && bars.Contains("r.CountTeams = !Ui.Landscape && !IsTitan;") && bars.Contains("_footRoom = low > float.MinValue && !IsTitan ? Ui.H - low : -1;")),
+                  "C1 proof: the matrix tour ends portrait shapes on a manual turn (skill buttons shown) and SBLAYOUT logs footRoom and counts team overlap in portrait");
         }
         // Portrait teams stand at least 2 x PortraitMinHalf apart, a boss stepping forward from the front rank included.
         {
@@ -304,7 +329,7 @@ static class BattleLineTests
               $"landscape line-ups, the Titan fight (line-up and camera at all {DisplayShapes.Matrix.Length} shapes) and the ordinary landscape cameras match main exactly ({got.Count} values){(diff.Count > 0 ? "; first change: " + diff[0].b : "")}");
         // The client builds the Titan fight from TitanAlly / TitanView only: never the line-up camera or the ranks.
         string bars = Src("unity/Assets/Sigilbound/Client/BattleController.Bars.cs");
-        check(bars.Contains("var slots = IsTitan ? null : BattleLine.Slots(") && bars.Contains("BattleLine.TitanView(CamKey, aspect, widths, _maxWidth)") && bars.Contains("Arena.ToUnity(BattleLine.TitanAlly(i, widths, _maxWidth))"),
+        check(bars.Contains("var slots = IsTitan ? null : BattleLine.SlotsAt(") && bars.Contains("BattleLine.TitanView(CamKey, aspect, widths, _maxWidth)") && bars.Contains("Arena.ToUnity(BattleLine.TitanAlly(i, widths, _maxWidth))"),
               "client: the Titan fight places its heroes with TitanAlly and its camera with TitanView, untouched by the line-up framing");
     }
 
@@ -535,7 +560,7 @@ static class BattleLineTests
                vfx = Src("unity/Assets/Sigilbound/Client/Vfx.cs"), shots = Src("unity/Assets/Sigilbound/Client/ShotsMode.cs"),
                smoke = Src("tools/unity-smoke-check.sh"), wf = Src(".github/workflows/sigilbound-unity.yml"), cv = Src("unity/Assets/Sigilbound/Client/CharacterView.cs");
         if (bc.Length == 0) { check(true, "battle layout sources: not in this checkout (skipped)"); return; }
-        check(bars.Contains("BattleLine.Slots(") && bars.Contains("BattleLine.View(") && bars.Contains("BattleLine.TitanView(") && bars.Contains("UnitBar.Resolve(") && bars.Contains("LayoutRules."),
+        check(bars.Contains("BattleLine.SlotsAt(") && bars.Contains("BattleLine.View(") && bars.Contains("BattleLine.TitanView(") && bars.Contains("UnitBar.Resolve(") && bars.Contains("LayoutRules."),
               "client: the battle places units, the camera and the bars from Core BattleLine / UnitBar and measures LayoutRules");
         check(bars.Contains("if (!IsTitan) Grow(ScreenBox(cam, feet + depth * near") && bars.Contains("BattleLine.FootDepth") && !bars.Contains("if (IsTitan && u.Ally && v.Model != null"),
               "client: the edge check (atEdge) uses every unit's real renderer bounds across and in depth, and the turn ring's footprint in landscape (stage 15 QA S3-1)");

@@ -47,14 +47,24 @@ namespace Sigilbound.Core
         // Portrait (B9, build 669: outer heroes cut at the sides, the smallest 6% tall): each row is two staggered ranks, units
         // PortraitSpacing apart across the screen and PortraitStagger deep, so a row is about 2/3 as wide as the landscape row.
         // Battle-scenes review C1/C2 (2026-12-18): a portrait row is bound by the screen's WIDTH, so on tall phones the heroes
-        // were 9% of the height with a fifth of the screen empty under the front row. The ranks are now narrower (1.15, was
-        // 1.3) and deeper (3.4, was 1.8: the depth costs no width and tall screens have the height for it), so the camera
-        // comes about 30% closer; every unit still stands PortraitMinHalf from the lane's middle (a boss stepping forward
-        // from the front rank would otherwise stand on top of the front-rank ally: teams at least 2.2 m apart).
-        public const double PortraitSpacing = 1.15, PortraitStagger = 3.4, PortraitMinHalf = 1.1;
-        public static (V3 pos, double yaw)[] Slots(IList<LineUnit> units, bool ally, V3 centre, bool portrait)
+        // were 9% of the height with a fifth of the screen empty under the front row. The ranks are now narrower (1.1, was
+        // 1.3), so the camera comes closer. Depth costs no width, so the ranks are deeper and the teams further apart across
+        // the lane (PortraitRanks): the first try (3.4 m deep, the old lane) put the allies' front rank among the foes' front
+        // rank on screen at 21:9 (proof run 50239375737). A 4:3 tablet is bound by its HEIGHT, so it gets less depth.
+        // Every unit still stands PortraitMinHalf from the lane's middle (a boss steps forward from the front rank).
+        public const double PortraitSpacing = 1.1, PortraitMinHalf = 1.1;
+        // The ranks' depth and the extra lane width in portrait: 4:3 (aspect 0.75 and wider) 2.4 m and +1 m, 16:9 and taller
+        // (0.5625 and narrower) 3.0 m and +2 m, linear between.
+        public static (double stagger, double laneExtra) PortraitRanks(double aspect)
         {
-            if (portrait) return PortraitSlots(units, ally, centre);
+            double t = Math.Max(0, Math.Min(1, (0.75 - aspect) / (0.75 - 0.5625)));
+            return (2.4 + 0.6 * t, 1.0 + 1.0 * t);
+        }
+        // bool portrait: the 16:9 portrait ranks (tests); the battle passes the real aspect to SlotsAt.
+        public static (V3 pos, double yaw)[] Slots(IList<LineUnit> units, bool ally, V3 centre, bool portrait) => SlotsAt(units, ally, centre, portrait ? 9 / 16.0 : 16 / 9.0);
+        public static (V3 pos, double yaw)[] SlotsAt(IList<LineUnit> units, bool ally, V3 centre, double aspect)
+        {
+            if (aspect < 1) return PortraitSlots(units, ally, centre, aspect);
             int n = units.Count; var res = new (V3, double)[n];
             double sign = ally ? -1 : 1, face = FaceYaw(ally);
             var xs = new double[n]; double x = 0;
@@ -69,8 +79,9 @@ namespace Sigilbound.Core
             return res;
         }
 
-        static (V3 pos, double yaw)[] PortraitSlots(IList<LineUnit> units, bool ally, V3 centre)
+        static (V3 pos, double yaw)[] PortraitSlots(IList<LineUnit> units, bool ally, V3 centre, double aspect)
         {
+            var (stagger, laneExtra) = PortraitRanks(aspect);
             int n = units.Count; var res = new (V3, double)[n];
             double sign = ally ? -1 : 1, face = FaceYaw(ally);
             var xs = new double[n]; double x = 0;
@@ -79,8 +90,8 @@ namespace Sigilbound.Core
             for (int k = 0; k < n; k++)
             {
                 var u = units[k];
-                double fwd = (u.Ranged ? 0 : MeleeForward) + (u.Boss ? BossForward : 0) + (k % 2 == 0 ? PortraitStagger / 2 : -PortraitStagger / 2);
-                res[k] = (centre + Axis * (sign * Math.Max(PortraitMinHalf, Lane / 2 - fwd)) + Perp * (xs[k] - mid), u.Boss && !ally ? face - BossTurn : face);
+                double fwd = (u.Ranged ? 0 : MeleeForward) + (u.Boss ? BossForward : 0) + (k % 2 == 0 ? stagger / 2 : -stagger / 2);
+                res[k] = (centre + Axis * (sign * Math.Max(PortraitMinHalf, (Lane + laneExtra) / 2 - fwd)) + Perp * (xs[k] - mid), u.Boss && !ally ? face - BossTurn : face);
             }
             return res;
         }
@@ -166,6 +177,8 @@ namespace Sigilbound.Core
         // the ground a unit covers toward and away from the camera, not only across: the turn ring under it (CharacterView's
         // 1.7 m ring quad) and a long robe or cape hem. The landscape fit keeps that footprint on screen too (portrait looks
         // down on the rows from higher up, where the footprint sits inside the body's box; adding it there squeezed the 4:3 bars).
+        // C1 (proof run 50239375737): portrait counts it too: a 4:3 tablet's front-row hems ran 23 units into the skill buttons
+        // with only the feet fitted.
         public const double FootDepth = 0.75;   // the ring's visible rim (it fades past ~0.75 m); 0.85 squeezed the 4:3 5v5 bars
         public static V3 Depth(double yawDeg) => new V3(-Math.Sin(yawDeg * Math.PI / 180), 0, Math.Cos(yawDeg * Math.PI / 180));
         public static void FramePoints(List<V3> pts, V3 pos, double height, double halfW, bool boss = false, double yawDeg = CamYaw, double depth = 0)
@@ -222,13 +235,13 @@ namespace Sigilbound.Core
             var c = CameraFor(aspect, boss, safeTop, safeBottom);
             var pts = new List<V3>();
             bool portrait = aspect < 1;
-            var a = Slots(allies, true, Centre, portrait);
-            for (int i = 0; i < a.Length; i++) FramePoints(pts, a[i].pos, HeroH, FrameHalfW * allies[i].Width, false, c.yaw, portrait ? 0 : FootDepth);
+            var a = SlotsAt(allies, true, Centre, aspect);
+            for (int i = 0; i < a.Length; i++) FramePoints(pts, a[i].pos, HeroH, FrameHalfW * allies[i].Width, false, c.yaw, FootDepth);
             foreach (var w in waves)
             {
-                var s = Slots(w, false, Centre, portrait);
+                var s = SlotsAt(w, false, Centre, aspect);
                 // A boss keeps room for its crown plate in landscape only: portrait bars carry the BOSS badge, no plate (C1).
-                for (int i = 0; i < s.Length; i++) FramePoints(pts, s[i].pos, HeroH * (w[i].Boss ? BattleLayout.BossWidth : 1), FrameHalfW * w[i].Width, w[i].Boss && !portrait, c.yaw, portrait ? 0 : FootDepth);
+                for (int i = 0; i < s.Length; i++) FramePoints(pts, s[i].pos, HeroH * (w[i].Boss ? BattleLayout.BossWidth : 1), FrameHalfW * w[i].Width, w[i].Boss && !portrait, c.yaw, FootDepth);
             }
             double fx = portrait ? PortraitFitX : FitX;
             var v = Fit(pts, c.yaw, c.pitch, c.fov, Math.Max(0.2, aspect), -fx, fx, c.y0, c.y1);
@@ -426,9 +439,13 @@ namespace Sigilbound.Core
         public double MinHeroLimit;   // 0 = MinHeroRule
         public bool Ok => (HudShown || !CountHud) ? Rules : true;
         public bool CountHud;   // the real build sets it: a cinematic frame (no HUD) is logged but never fails
-        public bool Rules => BarOnBody == 0 && BarOnBar == 0 && AtEdge == 0 && Orphans == 0 && NumbersOnBars == 0 && MinHero >= (MinHeroLimit > 0 ? MinHeroLimit : MinHeroRule);
+        // Portrait (C2, proof run 50239375737): an ally's body box over a foe's (the two teams mixed on screen at 21:9 while
+        // no bar sat on a body). CountTeams: counted as a rule (portrait, not the Titan's worm view).
+        public int TeamOverlap; public bool CountTeams;
+        public double? FootRoom;   // layout units between the lowest unit's drawn extent (hem, ring) and the screen bottom (logged)
+        public bool Rules => BarOnBody == 0 && BarOnBar == 0 && AtEdge == 0 && Orphans == 0 && NumbersOnBars == 0 && (!CountTeams || TeamOverlap == 0) && MinHero >= (MinHeroLimit > 0 ? MinHeroLimit : MinHeroRule);
         public string Line => $"bars={Units} barOnBody={BarOnBody} barOnBar={BarOnBar} atEdge={AtEdge} orphans={Orphans} numbersOnBars={NumbersOnBars} " +
-                              $"minHero={MinHero * 100:0}% minAlly={MinAlly * 100:0}% minFoe={MinFoe * 100:0}% {(CountHud ? (HudShown ? "hud=on " : "hud=off ") : "")}{(CountHud && !HudShown ? (Rules ? "cinematic" : "cinematic-unchecked") : Ok ? "ok" : "BROKEN")}{(string.IsNullOrEmpty(Detail) ? "" : " [" + Detail + "]")}{(string.IsNullOrEmpty(Smallest) ? "" : " smallest=" + Smallest)}";
+                              $"minHero={MinHero * 100:0}% minAlly={MinAlly * 100:0}% minFoe={MinFoe * 100:0}% {(CountTeams ? $"teamOverlap={TeamOverlap} " : "")}{(FootRoom.HasValue ? $"footRoom={FootRoom.Value:0} " : "")}{(CountHud ? (HudShown ? "hud=on " : "hud=off ") : "")}{(CountHud && !HudShown ? (Rules ? "cinematic" : "cinematic-unchecked") : Ok ? "ok" : "BROKEN")}{(string.IsNullOrEmpty(Detail) ? "" : " [" + Detail + "]")}{(string.IsNullOrEmpty(Smallest) ? "" : " smallest=" + Smallest)}";
     }
 
     public static class LayoutRules
@@ -441,6 +458,14 @@ namespace Sigilbound.Core
             int n = 0;
             for (int i = 0; i < bars.Count; i++)
                 for (int j = 0; j < bodies.Count; j++) if (i != j && blocks(i, j) && bars[i].Overlaps(UnitBar.Grow(bodies[j], gap))) { n++; break; }
+            return n;
+        }
+        // Ally bodies over foe bodies (gap units kept clear round each), counted per pair.
+        public static int TeamsOverlap(IList<PlateBox> bodies, IList<bool> ally, float gap = UnitBar.BodyGap)
+        {
+            int n = 0;
+            for (int i = 0; i < bodies.Count; i++) if (ally[i])
+                for (int j = 0; j < bodies.Count; j++) if (!ally[j] && bodies[i].Overlaps(UnitBar.Grow(bodies[j], gap))) n++;
             return n;
         }
         public static int BarsOnBars(IList<PlateBox> bars)

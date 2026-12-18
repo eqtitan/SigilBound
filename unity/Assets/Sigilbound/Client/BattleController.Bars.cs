@@ -68,7 +68,7 @@ namespace Sigilbound.Client
         {
             var widths = new List<double>(units.Count); foreach (var u in units) widths.Add(UnitWidth(u));
             var line = new List<LineUnit>(units.Count); foreach (var u in units) line.Add(LineOf(u));
-            var slots = IsTitan ? null : BattleLine.Slots(line, ally, BattleLine.Centre, App.Arena.Cam.aspect < 1);   // portrait: two staggered ranks
+            var slots = IsTitan ? null : BattleLine.SlotsAt(line, ally, BattleLine.Centre, App.Arena.Cam.aspect);   // portrait: two staggered ranks, deeper on taller screens
             for (int i = 0; i < units.Count; i++)
             {
                 var u = units[i];
@@ -154,7 +154,9 @@ namespace Sigilbound.Client
         bool BarBlocks(int bar, int body) => !(_barUnits[body].u.Titan && !_barUnits[bar].u.Titan);   // the Titan behind the team is no obstacle for hero bars
         System.Func<int, int, bool> _barBlocks, _ruleBlocks;
         readonly List<bool> _home = new List<bool>();
-        readonly List<PlateBox> _stillBars = new List<PlateBox>();
+        readonly List<PlateBox> _stillBars = new List<PlateBox>(), _teamBodies = new List<PlateBox>();
+        readonly List<bool> _teamAlly = new List<bool>();
+        float _footRoom = -1;   // units under the lowest unit's drawn extent at the last edge measure
         float _edgeAt;
 
         static PlateBox ScreenBox(Camera cam, Vector3 a, Vector3 b, Vector3 c, Vector3 d, out bool behind)
@@ -276,6 +278,14 @@ namespace Sigilbound.Client
             _ruleBlocks ??= (i, j) => BarBlocks(i, j) && _home[i] && _home[j];
             r.BarOnBody = LayoutRules.BarsOnBodies(_bars, _bodies, _ruleBlocks);
             r.BarOnBar = LayoutRules.BarsOnBars(_stillBars);
+            // Portrait: the two teams stay apart on screen (units at their spots; the Titan's worm view is not counted).
+            r.CountTeams = !Ui.Landscape && !IsTitan;
+            if (r.CountTeams)
+            {
+                _teamBodies.Clear(); _teamAlly.Clear();
+                for (int i = 0; i < _barUnits.Count; i++) if (_home[i] && !_barUnits[i].u.Titan) { _teamBodies.Add(_bodies[i]); _teamAlly.Add(_barUnits[i].u.Ally); }
+                r.TeamOverlap = LayoutRules.TeamsOverlap(_teamBodies, _teamAlly);
+            }
             if (r.BarOnBody > 0)
             {
                 var sb = new System.Text.StringBuilder();
@@ -338,6 +348,7 @@ namespace Sigilbound.Client
                 }
             if (_pullAtTarget) { _pullAtTarget = false; App.Arena.Reframe(); }
             if (edges) r.AtEdge = pullFor;
+            if (_footRoom >= 0) r.FootRoom = _footRoom;
             EasePull();
             Layout = r;
             for (int i = _pops.Count - 1; i >= 0; i--) if (Time.time - _pops[i].t > PopTime) _pops.RemoveAt(i);
@@ -368,14 +379,18 @@ namespace Sigilbound.Client
         // Units standing at their spots whose drawn extent (renderer bounds, ring) touches the screen's sides or bottom.
         int EdgeCount(Camera cam, Vector3 side)
         {
-            int n = 0;
+            int n = 0; float low = float.MinValue;
             for (int i = 0; i < _barUnits.Count; i++)
             {
                 var (u, v) = _barUnits[i];
                 if (u.Titan || v == null || v.Hero == null) continue;
                 bool home = (v.transform.position - v.Home).sqrMagnitude < 0.01f;
-                if (home && LayoutRules.AtEdge(Extent(u, v, cam, side), Ui.Safe.x, Ui.Safe.xMax, Ui.Safe.yMax, !IsTitan)) n++;
+                if (!home) continue;
+                var ext = Extent(u, v, cam, side);
+                low = Mathf.Max(low, ext.Y + ext.H);
+                if (LayoutRules.AtEdge(ext, Ui.Safe.x, Ui.Safe.xMax, Ui.Safe.yMax, !IsTitan)) n++;
             }
+            _footRoom = low > float.MinValue && !IsTitan ? Ui.H - low : -1;
             return n;
         }
 
