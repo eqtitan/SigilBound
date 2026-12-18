@@ -9,6 +9,10 @@
 # biharmonic membrane moved vertices sideways and flipped 1-12 faces). Normals are re-derived where moved; the baked AO under
 # moved faces is levelled to the ring's median.
 #   python morw_pocket.py SRC.glb OUT.glb AO_IN.jpg AO_OUT.jpg [--dry]
+# The shipped model is TWO passes (the second starts from the first's output): the back-off holds some vertices low in pass
+# 1 and they rise in pass 2 (oval 0.50 -> 0.14 cm, left shoulder 1.74 -> 1.06 cm, folds 1 -> 0, none turned over). A third
+# pass does not help: the fitted reference moves with the patch and the numbers wander. The ~1 cm crease along the top of
+# each upper arm at x = +-0.29 is the arm's own shape, not a pocket; flattening it turned 4-7 faces over, so it stays.
 import sys, os, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import glb_io as G
 from PIL import Image, ImageDraw
