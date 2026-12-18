@@ -306,7 +306,13 @@ Shader "Sigilbound/CharacterPainted"
                 float3 L = light.direction, Lc = light.color;
                 float atten = light.shadowAttenuation * light.distanceAttenuation;
                 float studio = saturate(_SigilStudio);
-                L = normalize(lerp(L, _SigilKeyDir.xyz, studio)); Lc = lerp(Lc, _SigilKeyColor.rgb, studio); atten = lerp(atten, 1.0, studio);
+                // Terms that are exactly zero in battle (studio 0: the hero page's studio light, fill, kicker and close-up light;
+                // no night rim by day; no key edge at night) sit behind branches on those uniforms, so a battle pixel skips
+                // their maths (L374: the same picture for less work on every tier). Every derivative is taken in Frag (L317).
+                if (studio > 0.0)
+                {
+                    L = normalize(lerp(L, _SigilKeyDir.xyz, studio)); Lc = lerp(Lc, _SigilKeyColor.rgb, studio); atten = lerp(atten, 1.0, studio);
+                }
 
                 float aoDirect = lerp(1.0, ao, kAoDirect);
                 float ndl = dot(n, L);
@@ -323,8 +329,11 @@ Shader "Sigilbound/CharacterPainted"
                 col += shadeCol * SampleSH(n) * ao;
                 col += shadeCol * _SigilFillColor.rgb * saturate((dot(n, _SigilFillDir.xyz) + _Wrap) / (1.0 + _Wrap)) * ao * (1.0 - studio);
                 // Studio fill (hero page): soft, cool, from the camera's other side.
-                float3 fillDir = normalize(float3(-_SigilKeyDir.x, 0.25, _SigilKeyDir.z));
-                col += shadeCol * float3(0.38, 0.42, 0.52) * saturate((dot(n, fillDir) + 0.5) / 1.5) * ao * studio;
+                if (studio > 0.0)
+                {
+                    float3 fillDir = normalize(float3(-_SigilKeyDir.x, 0.25, _SigilKeyDir.z));
+                    col += shadeCol * float3(0.38, 0.42, 0.52) * saturate((dot(n, fillDir) + 0.5) / 1.5) * ao * studio;
+                }
             #if defined(_ADDITIONAL_LIGHTS)
                 uint extraCount = _SigilExtraLights > 0 ? GetAdditionalLightsCount() : 0u;
                 for (uint li = 0u; li < extraCount; ++li)
@@ -397,19 +406,23 @@ Shader "Sigilbound/CharacterPainted"
                 float rimOld = smoothstep(0.5, 0.95, 1.0 - saturate(dot(n, v))) * (0.45 + 0.55 * saturate(n.y + 0.4)) * rimSoft * thin;
                 float rimNow = rim * kRimGain * (1.0 + (kDarkRim + kBattleDarkRim * (1.0 - studio)) * darkEdge) * brightEase;
                 col += _RimColor.rgb * _Rim * max(rimOld * kOldRim - rimNow, 0.0) * black;
-                float kick = pow(saturate(dot(nRim, _SigilKickDir.xyz)), 1.5) * smoothstep(0.3, 0.85, 1.0 - nv) * thin;
-                float3 hue = albedo / max(max(albedo.r, max(albedo.g, albedo.b)), 1e-3);   // the surface's colour at full value
-                // The kicker multiplies the surface's colour (reviewer, run 47545360463: as an added near-white it replaced the
-                // colour of a dark prop: Odo's club head from behind read as a white stone, not mossy wood).
-                float lumNow = dot(albedo, float3(0.2126, 0.7152, 0.0722));
-                float3 kickBody = lerp(float3(1.0, 1.0, 1.0), hue, kKickTint) * clamp(lumNow * kKickBody, kKickFloor, kKickCap);
-                col += _SigilKickColor.rgb * kickBody * kick * (1.0 + kDarkKick * darkEdge) * (1.0 - kKickBright * saturate(lum0 * 1.5));
+                // The studio kicker: App.HeroCamera scales its colour by the studio share and sets it black at 0, so it is off in battle.
+                if (studio > 0.0)
+                {
+                    float kick = pow(saturate(dot(nRim, _SigilKickDir.xyz)), 1.5) * smoothstep(0.3, 0.85, 1.0 - nv) * thin;
+                    float3 hue = albedo / max(max(albedo.r, max(albedo.g, albedo.b)), 1e-3);   // the surface's colour at full value
+                    // The kicker multiplies the surface's colour (reviewer, run 47545360463: as an added near-white it replaced the
+                    // colour of a dark prop: Odo's club head from behind read as a white stone, not mossy wood).
+                    float lumNow = dot(albedo, float3(0.2126, 0.7152, 0.0722));
+                    float3 kickBody = lerp(float3(1.0, 1.0, 1.0), hue, kKickTint) * clamp(lumNow * kKickBody, kKickFloor, kKickCap);
+                    col += _SigilKickColor.rgb * kickBody * kick * (1.0 + kDarkKick * darkEdge) * (1.0 - kKickBright * saturate(lum0 * 1.5));
+                }
                 // Close-up form light: near-black paint (a black helmet) gets a faint light from the camera's side, in its own
                 // hue, so its planes show; mid and bright paint is untouched (Aldric and Ulfgar were black blobs in close-up).
                 // Half the paint's hue; paint at exactly zero has none, so it counts as white (else those texels got half the light: black patches).
                 float3 formHue = lerp(float3(1.0, 1.0, 1.0), (albedo + 0.002) / (max(albedo.r, max(albedo.g, albedo.b)) + 0.002), 0.5);
                 float3 frontDir = normalize(float3(_SigilKeyDir.x * 0.3, 0.35, _SigilKeyDir.z));
-                col += formHue * (kCloseForm * _SigilClose * studio * darkness * _DarkLift * saturate(dot(n, frontDir) * 0.7 + 0.3));
+                if (studio > 0.0) col += formHue * (kCloseForm * _SigilClose * studio * darkness * _DarkLift * saturate(dot(n, frontDir) * 0.7 + 0.3));
                 // The plate light on black paint: falls off fast, so each plate turns from light to dark instead of going flat grey.
                 // In battle it comes from above the camera's side (the sun's side on the ground plane).
                 float3 plateDir = normalize(lerp(float3(v.x, v.y + 0.6, v.z) + light.direction * 0.5, frontDir, studio));
@@ -419,12 +432,18 @@ Shader "Sigilbound/CharacterPainted"
                 col += formHue * (plateGain * black * plate * plate * thin);
                 // No night rim deep inside a crevice (a collar under a helm, a neck inside a shell): no light reaches it, and it read
                 // as a flat pale patch (a collar inside a helm, run 47982472676). Only deep cavities: the outer silhouette keeps all of it.
-                float cavity = smoothstep(kCavityLo, kCavityHi, ao);
-                col += _RimColor.rgb * (_SigilNightRim * (1.0 - studio) * smoothstep(0.3 - edgeAA, 0.9 + edgeAA, 1.0 - nv) * rimSoft * cavity * thin);
+                if (_SigilNightRim > 0.0)
+                {
+                    float cavity = smoothstep(kCavityLo, kCavityHi, ao);
+                    col += _RimColor.rgb * (_SigilNightRim * (1.0 - studio) * smoothstep(0.3 - edgeAA, 0.9 + edgeAA, 1.0 - nv) * rimSoft * cavity * thin);
+                }
                 // key-side edge light (Core/BattleLight _SigilEdge, main): the sun's colour on the lit edge of the silhouette, on the
                 // detailed normal as in the look before this upgrade.
-                float nvKey = saturate(dot(n, v));
-                col += light.color * (_SigilEdge * 0.6 * smoothstep(0.45, 0.95, 1.0 - nvKey) * saturate(dot(n, light.direction) + 0.35));
+                if (_SigilEdge > 0.0)
+                {
+                    float nvKey = saturate(dot(n, v));
+                    col += light.color * (_SigilEdge * 0.6 * smoothstep(0.45, 0.95, 1.0 - nvKey) * saturate(dot(n, light.direction) + 0.35));
+                }
 
                 col += _GlowColor.rgb * mask.b;
                 col += _RidgeColor.rgb * mask.r;
