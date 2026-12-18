@@ -213,6 +213,8 @@ static class Program
         UiAudioTests.Run(Check);
         TitanCameraTests.Run(Check);
         TitanMechanicsTests.Run(Check);
+        TitanStaggerTests.Run(Check);
+        BattleScenesFxTests.Run(Check);
         StoryScenesTests.Run(Check);
         HookTests.Run(Check);
         SpringTests.Run(Check);

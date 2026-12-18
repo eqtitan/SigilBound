@@ -85,6 +85,27 @@ namespace Sigilbound.Core
             _ => 0.06,
         };
 
+        // Hit reactions (MECHANICS.md 4.4, 13): a hit is "big" (the heavier stagger) on a crit or above HeavyShare of the
+        // target's max HP. The Titan's MaxHp is a placeholder (99,999,999, L053), so its hits are measured against its real top
+        // reward tier (Relics.TitanMaxHp, 180k): there a crit, an ultimate or a hit above TitanHeavyShare (2,700) is big, and
+        // TitanStagger allows one heavy stagger per Titan turn (most hits qualify, so the cap does the real limiting).
+        // Presentation only: no damage number reads these.
+        public const double HeavyShare = 0.14, TitanHeavyShare = 0.015;
+        public static double ReactShare(long amount, long maxHp, bool titan) => amount / (double)Math.Max(1, titan ? Relics.TitanMaxHp : maxHp);
+        public static bool HeavyHit(bool crit, double share) => crit || share > HeavyShare;
+        public sealed class TitanStagger
+        {
+            bool _used;
+            public bool Used => _used;
+            public void NewTurn() => _used = false;   // the Titan acted: its next heavy stagger is free again
+            // true = play the heavy stagger now (and spend this turn's one)
+            public bool Take(bool crit, bool ult, double share)
+            {
+                if (_used || !(crit || ult || share > TitanHeavyShare)) return false;
+                _used = true; return true;
+            }
+        }
+
         public const double MaxHitStop = 0.25;   // total per action (MECHANICS.md 4.1), enforced by StopBudget
         // The per-action cap in scaled seconds at battle speed `speed` (scaled like every stop: real time 0.25 x speed^-0.55).
         public static double ActionStopCap(double speed) => MaxHitStop * Math.Pow(Math.Max(1, speed), 0.45);

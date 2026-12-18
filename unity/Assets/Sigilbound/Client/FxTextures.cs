@@ -179,6 +179,9 @@ namespace Sigilbound.Client
         });
         // Anamorphic flare: a thin horizontal streak with a small glow (light / crit halo flare).
         public static float[] Flare(int n) => Mono(n, (u, v) => MathF.Exp(-v * v * 260) * MathF.Pow(C01(1 - MathF.Abs(u)), 2) + 0.35f * MathF.Exp(-(u * u + v * v) * 22));
+        // Ground pool (battle scenes review E2, Core BattleFx.PoolAlpha): see-through middle, a soft bright band, soft edge,
+        // lightly broken up so it reads as light on the ground rather than a printed disc.
+        public static float[] Pool(int n) => Mono(n, (u, v) => (float)Sigilbound.Core.BattleFx.PoolAlpha(Len(u, v)) * (0.8f + 0.2f * Fbm(u * 4 + 7, v * 4 + 7, 71)));
         // Caustics: ridged noise web inside a soft disc (tide ground glow).
         public static float[] Caustic(int n) => Mono(n, (u, v) => MathF.Pow(Ridge(u * 3.2f + 9, v * 3.2f + 9, 41), 7) * Sm(1, 0.55f, Len(u, v)));
         // Foam ring: a ragged frothy band (tide splash).

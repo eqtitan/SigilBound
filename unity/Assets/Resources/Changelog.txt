@@ -5,6 +5,14 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-18 | Clearer battle effects
+fix: Damage numbers no longer land on the hero who was hit; they move to the nearest clear spot above the heads.
+fix: Area and heal circles are see-through in the middle with a soft ring, so heroes' feet stay visible.
+fix: Dark spell smoke glows in its element's colour instead of leaving black smudges behind targets.
+fix: The Titan's glowing cracks keep their colour instead of burning flat white, and storm lightning forks and flashes.
+fix: Pale Hollow enemies are back to their dark violet look.
+change: The Titan staggers on big hits and ultimates (once per turn) and shakes when struck.
+
 ## 2026-12-18 | Login Calendar on tablets
 fix: On a tablet held sideways, the Login Calendar's hero panel no longer cuts off the hero's name or the "not a streak" note.
 

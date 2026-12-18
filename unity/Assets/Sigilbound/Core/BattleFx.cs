@@ -39,6 +39,19 @@ namespace Sigilbound.Core
         // Glowing eyes: two soft dots on the face, sized by the head (the head bone to the head top).
         public const double EyeUp = 0.38, EyeForward = 0.5, EyeApart = 0.2, EyeSize = 0.22; // x the head's span
         public static double EyeGain(int tier) => tier >= 2 ? 2.2 : 1.2;
+        // The body (SigilCharacterPainted HollowTint, the same numbers): half desaturated and pulled halfway to a dark violet,
+        // after pale albedo is bent down (battle scenes review E1: white and pale dresses, 10-1, 06-6, 13-3, came out at about
+        // 0.6 in gamma, a light pink wash under the red rim). Gamma values below HollowKnee are unchanged (the robed foes, the
+        // approved look); white ends at about 0.45, so the brightest Hollow body is no lighter than a mid robe.
+        public const double HollowKnee = 0.3, HollowBend = 5.24;
+        public static readonly double[] HollowViolet = { 0.180, 0.122, 0.2 };
+        public static double[] HollowTint(double r, double g, double b)   // gamma in, gamma out
+        {
+            double K(double s) => Math.Min(s, HollowKnee) + Math.Max(s - HollowKnee, 0) / (1 + Math.Max(s - HollowKnee, 0) * HollowBend);
+            double[] s = { K(r), K(g), K(b) };
+            double l = s[0] * 0.3 + s[1] * 0.6 + s[2] * 0.1;
+            return new[] { ((s[0] + l) * 0.5 + HollowViolet[0]) * 0.5, ((s[1] + l) * 0.5 + HollowViolet[1]) * 0.5, ((s[2] + l) * 0.5 + HollowViolet[2]) * 0.5 };
+        }
 
         // Relative luminance of a linear colour (Rec. 709): the outline must contrast with every biome's ground.
         public static double Luma(double r, double g, double b) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
@@ -52,6 +65,59 @@ namespace Sigilbound.Core
             return redLead > 0.35 || contrast > 0.3;
         }
 
+        // ---------- ground circles under units (battle scenes review E2; FxTextures.Pool) ----------
+        // Area, heal, buff and death circles were solid plates (the soft dot and glow textures) whose additive centres burned
+        // white over the heroes' feet and, on small heroes, their legs: they read as stickers. A pool is see-through in the
+        // middle (PoolCentre of its band's strength), brightest in a soft band at PoolBand of its radius, and gone at its edge;
+        // it grows outward over its life, so the band is the ring that spreads. Drawn in the element's main colour (not the
+        // white-hot core colour) at most PoolGain.
+        public const double PoolCentre = 0.14, PoolBand = 0.66, PoolBandWidth = 0.26, PoolGain = 0.55;
+        public static double PoolAlpha(double d)
+        {
+            if (d >= 1) return 0;
+            return PoolCentre * Smooth(0.95, 0.4, d) + (1 - PoolCentre) * Math.Max(0, 1 - Math.Abs(d - PoolBand) / PoolBandWidth);
+        }
+
+        // ---------- dark effect smoke (review E3; SkillFx.Murk) ----------
+        // Dark puffs (shadow ink, the area blow's element smoke, smoke and wisp motifs) read as dirt or a black hole behind the
+        // target ("Abyssal Spear's black smudge"). A dark effect now glows in its element's colour in the middle and keeps the
+        // dark only as a thin, faint rim: the dark puff's opacity at most MurkDarkAlpha, and a glowing core MurkCore of the
+        // dark puff's drawn size over it (so only the outer ring of the puff shows dark).
+        public const double MurkDarkAlpha = 0.3, MurkCore = 0.62, MurkGlow = 0.55;
+
+        // ---------- the Titan's seams (review E4; SigilCharacterPainted _GlowRamp, mirrored here for the tests) ----------
+        // The seams added the element colour x the glow gain on top of the lit body; in a flare every channel passed 1 and the
+        // cracks clipped to flat white (worst in the phone-portrait intro). Now the glow mask m (0 at the crack's edge, 1 in its
+        // middle) runs through a ramp: a dark ember at the edge, the element colour across the crack, white only in the hottest
+        // middle and only while it flares. Brightness is soft-capped (SeamCap x peak / (peak + SeamKnee)) so the element hue
+        // keeps its channels under 1 while the main channel can still feed bloom.
+        public const double SeamCap = 1.6, SeamKnee = 0.6, SeamEmber = 0.22, SeamWhite = 0.8;
+        public static double[] TitanSeam(double r, double g, double b, double m)
+        {
+            double peak = Math.Max(Math.Max(r, g), Math.Max(b, 1e-4));
+            double[] hue = { r / peak, g / peak, b / peak }, o = new double[3];
+            double toHue = Smooth(0.08, 0.6, m), hot = Smooth(0.82, 1.0, m) * Math.Max(0, Math.Min(1, (peak - 1.0) / 2.0)) * SeamWhite;
+            double bright = SeamCap * peak / (peak + SeamKnee) * Math.Max(0, Math.Min(1, m * 2.5));
+            for (int i = 0; i < 3; i++)
+            {
+                double c = hue[i] * hue[i] * SeamEmber + (hue[i] - hue[i] * hue[i] * SeamEmber) * toHue;
+                c += (1 - c) * hot;
+                o[i] = c * bright;
+            }
+            return o;
+        }
+        // The chest core sprite (SkillFx.CoreGlow): an element-coloured halo whose brightest channel stays at CoreHalo, and a
+        // small white centre CoreHot of its size, so the core does not burn the whole chest white.
+        public const double CoreHalo = 0.95, CoreHot = 0.28;
+
+        // ---------- the storm bolt (review E4; ArenaReactor.Lightning) ----------
+        // One thin grey line before: its additive material's tint was never set (the legacy particle shader reads _TintColor,
+        // not _Color), so it drew at the default half-grey. Now a glowing core with a soft halo across its width, BoltForks
+        // forks off the main channel, and a flash where it lands (one pooled decal: at most +1 draw while it shows).
+        public const int BoltForks = 2;
+        public const double BoltWidthTop = 1.3, BoltWidthEnd = 0.35;
+
+        static double Smooth(double a, double b, double x) { double t = Math.Max(0, Math.Min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
         static int Clamp(int tier) => Math.Max(0, Math.Min(3, tier));
     }
 }

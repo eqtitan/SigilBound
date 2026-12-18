@@ -151,6 +151,9 @@ namespace Sigilbound.Client
         // sit on one.
         public readonly List<NumBox> Plates = new List<NumBox>();
         public readonly List<NumBox> StillPlates = new List<NumBox>();   // the bars of units standing at their spots (the rule's count)
+        // The units' bodies in the same pixels (review E6): a new number looks for a spot near its unit clear of these too,
+        // so it no longer lands on the hero who was hit (NumberLayout.PlaceBattle with bodies; bars stay the hard rule).
+        public readonly List<NumBox> Bodies = new List<NumBox>();
         // The battle HUD's bottom in pixels from the top, set by BattleController; numbers stay below it.
         public float TopPx;
         public int LiveNumbers => _nums.Count;
@@ -306,7 +309,7 @@ namespace Sigilbound.Client
             LiveFor(word, null);
             float lift = word ? (float)Core.NumberLayout.WordLift(boxH) : 0;   // a status word starts in its own slot above the numbers
             Core.NumberLayout.PlacingUnitPx = upx;
-            var box = Core.NumberLayout.PlaceBattle(sp.x, sp.y + lift, w, boxH, _live, Screen.width, Screen.height, top, rise, word ? 0 : Random.Range(-1f, 1f), Plates, out double riseUsed, out double shrink, out bool show);
+            var box = Core.NumberLayout.PlaceBattle(sp.x, sp.y + lift, w, boxH, _live, Screen.width, Screen.height, top, rise, word ? 0 : Random.Range(-1f, 1f), Plates, Bodies, out double riseUsed, out double shrink, out bool show);
             if (!show && word) return;   // no spot off the bars near its unit: not drawn rather than drawn on a bar (stage 15 gate)
             // A number with no spot yet is held back (hidden, life not started) at full size and placed by KeepOffBars when one
             // frees (S4-3).

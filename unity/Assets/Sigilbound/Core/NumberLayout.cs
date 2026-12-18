@@ -154,6 +154,25 @@ namespace Sigilbound.Core
                                          double top, double rise, double rnd, IList<NumBox> bars, out double riseUsed, out double scale, out bool show)
             => Settle(ax, ay, w, h, live, screenW, screenH, top, rise, rnd, bars, ShrinkSteps, out riseUsed, out scale, out show);
 
+        // bodies: the units' bodies on screen (battle scenes review E6: in busy moments "CRIT 1,410" landed on the hero who was
+        // hit, 07-6, 11-6, 12-6). Soft obstacles: the number first looks for its usual spot near its unit, at full size, clear of
+        // the bars AND the bodies for its whole rise (the nearest clear spot, usually above the heads); only when there is none
+        // does it fall back to the bars-only placement above (a number on a body still beats none, or one on a bar).
+        public static NumBox PlaceBattle(double ax, double ay, double w, double h, IList<NumBox> live, double screenW, double screenH,
+                                         double top, double rise, double rnd, IList<NumBox> bars, IList<NumBox> bodies,
+                                         out double riseUsed, out double scale, out bool show)
+        {
+            if (bodies != null && bodies.Count > 0)
+            {
+                var both = new List<NumBox>((bars?.Count ?? 0) + bodies.Count);
+                if (bars != null) both.AddRange(bars);
+                both.AddRange(bodies);
+                var b = PlaceOne(ax, ay, w, h, live, screenW, screenH, top, rise, rnd, both, out riseUsed, out bool clear);
+                if (clear && FreeOf(b, live, h)) { scale = 1; show = true; return b; }
+            }
+            return Settle(ax, ay, w, h, live, screenW, screenH, top, rise, rnd, bars, ShrinkSteps, out riseUsed, out scale, out show);
+        }
+
         static readonly double[] FullSize = { 1.0 };
         static NumBox Settle(double ax, double ay, double w, double h, IList<NumBox> live, double screenW, double screenH,
                              double top, double rise, double rnd, IList<NumBox> bars, double[] steps, out double riseUsed, out double scale, out bool show)

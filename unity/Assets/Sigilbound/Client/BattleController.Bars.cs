@@ -307,12 +307,20 @@ namespace Sigilbound.Client
             if (vfx != null)
             {
                 float s = Ui.Scale;
-                vfx.Plates.Clear(); vfx.StillPlates.Clear();
+                vfx.Plates.Clear(); vfx.StillPlates.Clear(); vfx.Bodies.Clear();
                 for (int i = 0; i < _bars.Count; i++)
                 {
                     var b = _bars[i];
                     var nb = new NumBox((b.X + b.W / 2 + Ui.Offset) * s, Screen.height - (b.Y + b.H / 2) * s, (b.W + 8) * s, (b.H + 6) * s);
                     vfx.Plates.Add(nb); if (_home[i]) vfx.StillPlates.Add(nb);
+                }
+                // The bodies as soft obstacles for new numbers (review E6). Not the Titan's: it fills the far side of the screen,
+                // and its own numbers already start above its head.
+                for (int i = 0; i < _bodies.Count && i < _barUnits.Count; i++)
+                {
+                    if (_barUnits[i].u.Titan) continue;
+                    var bd = _bodies[i];
+                    vfx.Bodies.Add(new NumBox((bd.X + bd.W / 2 + Ui.Offset) * s, Screen.height - (bd.Y + bd.H / 2) * s, bd.W * s, bd.H * s));
                 }
                 vfx.KeepOffBars();   // numbers its bar moved onto are placed again before the count (L163)
                 r.Orphans = vfx.Orphans(); r.NumbersOnBars = vfx.NumbersOnStillBars();

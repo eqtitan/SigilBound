@@ -67,6 +67,7 @@ namespace Sigilbound.Client
             _spec = spec;
             if (spec.Mode == BattleMode.Arena) _arenaSlot = SlotOf(spec.Rival);
             _climbPending = false; _climbRetreat = false; _telQuit = false;
+            _titanStagger.NewTurn(); // and its heavy stagger is free at the start of every fight
             _titanShown = 0; // one controller lasts the session: a real Titan fight after practice must start full (in-house report, build 190)
             App.ClearLineup();
             HeroModels.TrimSoon(); // auto-replay starts battles back to back: free the last one's leftovers
@@ -716,6 +717,10 @@ namespace Sigilbound.Client
             Coroutine shownCo = null; bool shown = false; var early = new List<Coroutine>(); var reachedUnits = new HashSet<Unit>();
             // One action's hit-stop budget (MECHANICS.md 4.1: 0.25 s at 1x in all, counters included).
             _stopBudget = new Impact.StopBudget(G.S.settings.speed); _holdFrame = -1;
+            // The Titan's heavy stagger: one per Titan turn (Impact.TitanStagger); an ultimate's blows count as big from the
+            // contact on (_ultBy is set only after the contact's events have started showing).
+            if (u.Titan) _titanStagger.NewTurn();
+            _ultActor = ultCue ? u : null;
             yield return new WaitForSeconds(0.2f);
             int formBefore = u.Form;
             var events = _b.Act(u, skillIdx, target);
@@ -824,7 +829,7 @@ namespace Sigilbound.Client
             if (shown) yield return shownCo;
             else if (reachedUnits.Count > 0) { foreach (var c in early) yield return c; yield return ShowEvents(events.Where(e => e.Unit == null || !reachedUnits.Contains(e.Unit)).ToList(), color, sk.Hits > 1); }
             else yield return ShowEvents(events, color, sk.Hits > 1);
-            _ultBy = null;
+            _ultBy = null; _ultActor = null;
             if (leap && view != null) yield return TitanHopHome(u, view);
             if (fists && view != null) yield return TitanWalkHome(u, view);
             if (u.Titan) App.Arena.BreathTarget = 0;
@@ -892,9 +897,15 @@ namespace Sigilbound.Client
                         // The attacker's signature motif on each hit (phase E 53-55).
                         if (SkillFx.I != null && e.Source != null && !e.Source.Titan) SkillFx.I.Signature(c, e.Source.El, HeroSignatures.Of(e.Source.Template.Id, e.Source.El), e.Crit ? 0.9f : 0.6f);
                         // Heavier reaction on crits and hits over 14% of max HP. HP was lost, so no dodge (PLAN step 99).
-                        v.Hit(e.Crit || e.Amount / (float)Mathf.Max(1, e.Unit.MaxHp) > 0.14f);
+                        // The Titan: measured against its top tier, not its placeholder MaxHp (L053); a crit, an ultimate or a
+                        // big hit, at most one heavy stagger per Titan turn, and only when it is free to play it (Impact.TitanStagger).
+                        double share = Impact.ReactShare(e.Amount, e.Unit.MaxHp, e.Unit.Titan);
+                        bool ultHit = e.Source != null && (e.Source == _ultActor || e.Source == _ultBy);
+                        bool big = e.Unit.Titan ? !v.Busy && _titanStagger.Take(e.Crit, ultHit, share) : Impact.HeavyHit(e.Crit, share);
+                        if (e.Unit.Titan) Beat?.Invoke($"titanhit big={(big ? 1 : 0)} crit={(e.Crit ? 1 : 0)} ult={(ultHit ? 1 : 0)} share={share:0.000} busy={(v.Busy ? 1 : 0)}");
+                        v.Hit(big);
                         if (e.Crit) SkillFx.I?.CritFlash(e.Source != null ? e.Source.El : _lastEl);
-                        ArenaEvents.RaiseHit(v.transform.position, e.Amount / (float)Mathf.Max(1, e.Unit.MaxHp), e.Crit, _ultBy != null || (e.Source != null && e.Source.Boss));
+                        ArenaEvents.RaiseHit(v.transform.position, e.Amount / (float)Mathf.Max(1, e.Unit.MaxHp),e.Crit, _ultBy != null || (e.Source != null && e.Source.Boss));
                         // Above the head tag, stacked when several land at once; WEAK!/RESIST on its own line in its own
                         // colour (words as well as colour, UX review #4; art review M3).
                         Vfx.I.Number(NumberAnchor(e.Unit, v), (e.Crit ? "CRIT " : "") + Ui.Fmt(e.Amount),
@@ -1002,6 +1013,8 @@ namespace Sigilbound.Client
         Element _lastEl;
         // A stun from a heavy-family weapon, the Titan or an ultimate knocks the target down (MECHANICS.md 3.1).
         Unit _ultBy; // the unit whose ultimate's events are being shown
+        Unit _ultActor; // the unit acting with an ultimate, from the start of its action (the Titan's heavy stagger reads it)
+        readonly Impact.TitanStagger _titanStagger = new Impact.TitanStagger();
         bool KnocksDown(BattleEvent e)
         {
             if (e.Source == null || e.Source.Ally == e.Unit.Ally) return false;

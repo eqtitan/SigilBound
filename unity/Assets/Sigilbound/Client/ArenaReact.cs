@@ -394,29 +394,79 @@ namespace Sigilbound.Client
         }
 
         // ---------- lightning ----------
+        // Review E4: the bolt was one thin grey line (its additive material's _TintColor was never set, so it drew at the
+        // shader's default half grey). Now a white core with a soft blue-violet halo across its width (BoltTex), BattleFx.BoltForks
+        // forks off the main channel (drawn as out-and-back spurs of the same line: still one renderer, one draw), and a flash
+        // where it lands (SkillFx.SkyFlash: one pooled decal while it shows).
+        static readonly Color BoltHalo = new Color(0.62f, 0.72f, 1f);
+        static Texture2D _boltTex;
+        static Texture2D BoltTex()
+        {
+            if (_boltTex != null) return _boltTex;
+            const int W = 4, H = 32;
+            var t = new Texture2D(W, H, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear, name = "SkyBoltGlow" };
+            var px = new Color32[W * H];
+            for (int y = 0; y < H; y++)
+            {
+                float d = Mathf.Abs((y + 0.5f) / H - 0.5f) * 2f;                  // 0 on the core, 1 at the halo's edge
+                float core = Mathf.Exp(-d * d * 90f), halo = Mathf.Exp(-d * d * 7f) * (1 - d);
+                var c = Color.Lerp(BoltHalo, Color.white, core); c.a = Mathf.Clamp01(core + 0.55f * halo);
+                for (int x = 0; x < W; x++) px[y * W + x] = c;
+            }
+            t.SetPixels32(px); t.Apply(false, true);
+            return _boltTex = t;
+        }
         void Lightning(bool force = false, Vector3? target = null)
         {
             if (!force && _cdBolt > 0) return;
             _cdBolt = 1.6f;
+            const int Main = 16, Spur = 4;   // the main channel's points, and each fork's (out, then back to its root)
+            int n = Main + BattleFx.BoltForks * (Spur * 2);
             if (_bolt == null)
             {
                 var go = new GameObject("SkyBolt"); go.transform.SetParent(transform, false);
                 _bolt = go.AddComponent<LineRenderer>();
-                _bolt.positionCount = 16; _bolt.useWorldSpace = true; _bolt.widthCurve = AnimationCurve.Linear(0, 0.5f, 1, 0.12f);
+                _bolt.useWorldSpace = true; _bolt.textureMode = LineTextureMode.Stretch; _bolt.numCapVertices = 2;
+                _bolt.widthCurve = AnimationCurve.Linear(0, (float)BattleFx.BoltWidthTop, 1, (float)BattleFx.BoltWidthEnd);
                 var add = Shader.Find("Legacy Shaders/Particles/Additive");
-                _bolt.sharedMaterial = add != null ? new Material(add) { color = new Color(0.75f, 0.85f, 1f) } : Materials.Unlit(new Color(0.85f, 0.9f, 1f));
-                _bolt.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                if (add != null)
+                {
+                    var m = new Material(add) { name = "SkyBolt", mainTexture = BoltTex() };
+                    m.SetColor("_TintColor", new Color(0.5f, 0.5f, 0.5f, 1f) * 1.6f);   // the shader doubles: ~1.6 x the texture, bloom catches the core
+                    _bolt.sharedMaterial = m;
+                }
+                else _bolt.sharedMaterial = Materials.Unlit(new Color(0.85f, 0.9f, 1f));
+                _bolt.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; _bolt.receiveShadows = false;
             }
+            _bolt.positionCount = n;
             var end = target ?? new Vector3(Random.Range(-26f, 26f), 0, Random.Range(26f, 36f)); // a lair crag or throne, else the far ridges
             var start = end + new Vector3(Random.Range(-6f, 6f), 36f, Random.Range(2f, 6f));
-            for (int i = 0; i < 16; i++)
+            var main = new Vector3[Main];
+            for (int i = 0; i < Main; i++)
             {
-                float k = i / 15f;
-                var p = Vector3.Lerp(start, end, k);
-                if (i > 0 && i < 15) p += new Vector3(Random.Range(-1.6f, 1.6f), 0, Random.Range(-0.8f, 0.8f));
-                _bolt.SetPosition(i, p);
+                float k = i / (float)(Main - 1);
+                main[i] = Vector3.Lerp(start, end, k);
+                if (i > 0 && i < Main - 1) main[i] += new Vector3(Random.Range(-1.6f, 1.6f), 0, Random.Range(-0.8f, 0.8f));
             }
+            // The forks leave the main channel at about a third and two thirds of the way down, angled down and out.
+            int[] roots = { Random.Range(4, 7), Random.Range(9, 12) };
+            int w = 0;
+            for (int i = 0; i < Main; i++)
+            {
+                _bolt.SetPosition(w++, main[i]);
+                int f = System.Array.IndexOf(roots, i);
+                if (f < 0 || f >= BattleFx.BoltForks) continue;
+                var dir = new Vector3((f == 0 ? -1 : 1) * Random.Range(0.6f, 1f), -Random.Range(0.8f, 1.2f), Random.Range(-0.3f, 0.3f)).normalized;
+                float len = Random.Range(5f, 9f);
+                var spur = new Vector3[Spur];
+                for (int j = 0; j < Spur; j++) spur[j] = main[i] + dir * len * (j + 1) / Spur + (j < Spur - 1 ? new Vector3(Random.Range(-0.7f, 0.7f), 0, Random.Range(-0.4f, 0.4f)) : Vector3.zero);
+                for (int j = 0; j < Spur; j++) _bolt.SetPosition(w++, spur[j]);
+                for (int j = Spur - 2; j >= 0; j--) _bolt.SetPosition(w++, spur[j]);
+                _bolt.SetPosition(w++, main[i]);
+            }
+            _bolt.positionCount = w;
             _boltT = 0.22f; _bolt.enabled = true; _flash = 1f;
+            SkillFx.I?.SkyFlash(end, BoltHalo * 3f);
         }
 
         // ---------- ground cracks under a boss slam ----------

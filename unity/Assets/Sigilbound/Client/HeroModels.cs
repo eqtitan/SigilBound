@@ -981,6 +981,9 @@ namespace Sigilbound.Client
             // The Titan's seams and visor glow only on front faces (art review H3): single-sided, whatever the
             // template says, so no glow island can show through the far side of a plate.
             if (titan && mat.HasProperty("_Cull")) mat.SetFloat("_Cull", (float)UnityEngine.Rendering.CullMode.Back);
+            // Its seams run through the ramp (ember edge, element colour, white only in a flare core) instead of clipping to flat
+            // white (battle scenes review E4; SigilCharacterPainted TitanSeam, Core BattleFx.TitanSeam).
+            if (titan && mat.HasProperty("_GlowRamp")) mat.SetFloat("_GlowRamp", 1f);
             // The crystal ridges (mask red): dark until it attacks (TitanBody ramps _RidgeColor), with a little sheen.
             if (titan && mat.HasProperty("_RidgeColor")) { mat.SetColor("_RidgeColor", Color.black); mat.SetFloat("_Metallic", 0.35f); }
             // Metal reflection for the accessory metal maps (hd_materials.py); never on the Titan (its mask R is the
