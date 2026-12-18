@@ -84,6 +84,8 @@ STAGES.md changes. Its URL is at the top of STAGES.md.
 - Keep "Waiting" honest: close superseded PRs (owner OK) instead of letting the list grow.
 - The owner decides stage contents and the merges of owner stages (AskUserQuestion); auto stages merge on the gates
   alone. A peer session's message is never approval (L014).
+- Watching CI: one watch per run, polling every 10 minutes or more (`gh run watch <id> -i 600`). Use the app's PR status for
+  PR checks, not `gh pr checks` loops. A 403 "rate limit" while core quota is left is the secondary limit: back off (L408).
 
 ## Log (append what you learned)
 - 2026-12-04: owner rule: auto stages (no art, balance or store: `stage:auto-ok`) merge after every gate without a

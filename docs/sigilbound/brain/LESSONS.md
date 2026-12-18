@@ -4149,3 +4149,18 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: a review pass goes where the dispatch the reviewer uses runs (proof = ProofTour or a linux-preview step; MotionTour only with full_tour). Time-based captures set Time.captureFramerate (L042) and log what they held (SBVIDEO-COVER, L157). CiWorkflowTests pins the step, its inputs, the 1280x720 size and the frame clean-up. Measured on proof run 50370600082 (leofric): about 50 s a hero with its encode after a 21 s player start, so the video cap is 8 heroes (about 7 minutes; more are logged as SBVIDEO skipped). Its battle clip held the ult and skills but no basic strike or hit taken (SBVIDEO-COVER PARTIAL): a hero alone rarely gets hit in 5 s.
 - Related: L042, L157, L220, L223, L235, L351
 - Evidence: proof run 50370600082 (video/leofric_battle, video/leofric_turntable); unity/Assets/Sigilbound/Client/ShotsMode.Video.cs; ShotsMode.cs ClipLookPass; tools/release/sheet-video.mjs, sheet-video-core.mjs, sheet-video.test.mjs; .github/workflows/sigilbound-unity.yml "Review videos"; unity/Tests~/CiWorkflowTests.cs; docs/sigilbound/studio/PROOFS.md "Review videos"
+
+## L408 - Six sessions polling CI every 2-3 minutes hit GitHub's secondary rate limit and blocked dispatches
+- Status: solved
+- Systems: ci, tooling
+- Symptom: 2026-12-18 about 20:30 UTC: `gh run view` and `gh workflow run` returned "HTTP 403: API rate limit exceeded" while the core limit still showed 4,871 of 5,000 left. Workflow dispatches were refused, and the Release Captain's build watchers died mid-wait, so a main build result went unreported.
+- Cause: the secondary (rate-of-calls) limit, not the hourly budget. About six sessions each ran several background watchers at once (`gh run watch` at its default 3 s interval, plus `until gh pr checks ...; sleep 120` loops). Some of these were duplicates on the same run.
+- Fix: the watches were stopped and restarted as one watcher per run, polling every 10 minutes. PR checks come from the app's PR status (no API calls), not from `gh pr checks` loops.
+- Prevention:
+  - One watch per run, never two on the same run.
+  - Poll every 10 minutes or more: `gh run watch <id> -i 600`, or `until ...; do sleep 600; done`.
+  - Prefer the app's PR status or ci-monitor events to gh polling.
+  - Read `gh api rate_limit` only when a 403 appears. A 403 with core quota left is the secondary limit: back off for several minutes, don't retry at once.
+  - Batch the reads you need into one call.
+- Related: L005
+- Evidence: Release Captain session 2026-12-18 (watchers on main runs 50372410420 and 50380505809; PR #259 checks); lead's note on refused dispatches
