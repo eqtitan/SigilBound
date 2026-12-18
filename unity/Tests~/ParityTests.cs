@@ -90,7 +90,9 @@ static class ParityTests
         {
             var key = (DungeonKey)Array.IndexOf(new[] { "vault", "trial", "forge" }, Json.Str(d, "key"));
             int f = Json.Int(d, "floor");
-            dBad += CompareWaves(Trials.DungeonWaves(key, f, today), Json.Arr(d, "waves"), $"{key} floor {f + 1}");
+            // Unity shows a floor's real enemy level (Trials.FloorLevel, FTUE_AND_PACING.md change E), not the web's copied stage level;
+            // the enemies themselves still match. FtueTests checks the Unity labels.
+            dBad += CompareWaves(Trials.DungeonWaves(key, f, today), Json.Arr(d, "waves"), $"{key} floor {f + 1}", unityShownLevel: true);
             foreach (var first in new[] { true, false })
             {
                 var r = Trials.DungeonRewards(key, f, first); var wr = Json.Obj(d, first ? "rewardsFirst" : "rewards");
@@ -242,7 +244,7 @@ static class ParityTests
     }
 
     // ease: Unity-only campaign easing (Game.CampaignEase, PLAN step 99), divided out to compare with the web stats.
-    public static int CompareWaves(List<List<EnemySpec>> mine, List<object> theirs, string label, double ease = 1)
+    public static int CompareWaves(List<List<EnemySpec>> mine, List<object> theirs, string label, double ease = 1, bool unityShownLevel = false)
     {
         int bad = 0;
         if (mine.Count != theirs.Count) { Console.WriteLine($"   {label}: {mine.Count} waves vs {theirs.Count}"); return 1; }
@@ -254,7 +256,7 @@ static class ParityTests
             {
                 var e = mine[w][i]; var o = tw[i];
                 var u = Battle.FromEnemy(ease == 1 ? e : new EnemySpec { Template = e.Template, Level = e.Level, Stars = e.Stars, Mul = e.Mul / ease, Spd = e.Spd, ShownLevel = e.ShownLevel, El = e.El, Boss = e.Boss });
-                if (e.Template.Id != Json.Str(o, "id") || e.El != El(Json.Str(o, "el")) || e.Boss != Json.Bool(o, "boss") || e.ShownLevel != N(o, "shownLevel")
+                if (e.Template.Id != Json.Str(o, "id") || e.El != El(Json.Str(o, "el")) || e.Boss != Json.Bool(o, "boss") || (!unityShownLevel && e.ShownLevel != N(o, "shownLevel"))
                     || u.MaxHp != N(o, "hp") || u.Atk != N(o, "atk") || u.Def != N(o, "def") || Math.Abs(u.Spd - (N(o, "spd") + RoleSpdShift(e.Template.Role))) > 1e-9)
                 { bad++; Console.WriteLine($"   {label} w{w} #{i}: {e.Template.Id}/{e.El}/{u.MaxHp}/{u.Atk}/{u.Def}/{u.Spd} vs {Json.Str(o, "id")}/{Json.Str(o, "el")}/{N(o, "hp")}/{N(o, "atk")}/{N(o, "def")}/{N(o, "spd")}"); }
             }
@@ -334,6 +336,28 @@ static class ParityTests
         Check(Promo.Redeem(g, " Unity Test ", out var e) == PromoResult.Redeemed && g.S.shardRadiant == rad0 + 2 && e.Label == "Test", "a valid code grants its reward (case, spaces and dashes ignored)");
         Check(Promo.Redeem(g, "UNITYTEST", out _) == PromoResult.AlreadyUsed, "a code works once per save");
         Promo.Codes.Remove(Promo.Hash("unity-test"));
+        // Tester Skill Tomes (fingerprint only; the plain code is never written down): reusable, +100 Tomes every time,
+        // never recorded in modes.codes. The welcome code stays once per save. Both are reached by fingerprint (RedeemKey).
+        var pg = new Game(seed: 4) { Now = () => now };
+        pg.StartWith("hask");
+        int tomes0 = pg.S.tomes;
+        var r1 = Promo.RedeemKey(pg, "rg7l66-gglzao", out var tomeEntry); int tomes1 = pg.S.tomes;
+        var r2 = Promo.RedeemKey(pg, "rg7l66-gglzao", out _);
+        Check(r1 == PromoResult.Redeemed && r2 == PromoResult.Redeemed && tomeEntry != null && tomeEntry.Reusable && tomeEntry.Reward.Tome == 100
+            && tomes1 == tomes0 + 100 && pg.S.tomes == tomes0 + 200 && !pg.EnsureModes().codes.Contains("rg7l66-gglzao"),
+            "the tester Skill Tome code grants +100 Tomes on every redeem and is never marked used");
+        int rad1 = pg.S.shardRadiant;
+        Check(Promo.RedeemKey(pg, "1qestrz-ml0zya", out var welcomeEntry) == PromoResult.Redeemed && !welcomeEntry.Reusable && pg.S.shardRadiant == rad1 + 5
+            && Promo.RedeemKey(pg, "1qestrz-ml0zya", out _) == PromoResult.AlreadyUsed && pg.S.shardRadiant == rad1 + 5,
+            "the welcome code still works once per save (second try AlreadyUsed)");
+        // Store build: the tester entry sits inside #if !SB_STORE (Tests~ never defines SB_STORE; CI's CompileCheck builds that variant).
+        string promoRoot = AppContext.BaseDirectory;
+        for (int i = 0; i < 8 && promoRoot != null && !File.Exists(Path.Combine(promoRoot, "Assets", "Sigilbound", "Core", "Promo.cs")); i++) promoRoot = Path.GetDirectoryName(promoRoot);
+        var promoFile = promoRoot == null ? "" : Path.Combine(promoRoot, "Assets", "Sigilbound", "Core", "Promo.cs");
+        var promoSrc = !File.Exists(promoFile) ? "" : File.ReadAllText(promoFile);
+        Check(promoSrc.Length > 0 && !StoreBuildTests.Visible(promoSrc, true).Contains("rg7l66-gglzao") && StoreBuildTests.Visible(promoSrc, false).Contains("rg7l66-gglzao")
+            && StoreBuildTests.Visible(promoSrc, true).Contains("1qestrz-ml0zya"),
+            "store: the tester Skill Tome code is inside #if !SB_STORE (the store build has only the welcome code)");
         // First-time tips and the auto-replay summary.
         var tg = new Game(seed: 2) { Now = () => now };
         tg.StartWith("hask");

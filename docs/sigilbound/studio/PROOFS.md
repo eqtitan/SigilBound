@@ -28,7 +28,12 @@ Release Captain runs the batches.
 - The shots and logs are three artifacts of the run: `sigilbound-unity-smoke` (smoke tour, your clip heroes),
   `sigilbound-unity-matrix` (display shapes) and `sigilbound-unity-layout` (battle layout, phone). A whole tour
   (`full_tour`, `build-apk`, main) has a fourth, `sigilbound-unity-motion`: its clip check, tear lines, beat, cape and
-  move checks are there, not in `sigilbound-unity-smoke` (L235). Nothing is published, nothing is
+  move checks are there, not in `sigilbound-unity-smoke` (L235). Since build-team (2026-12-13) the matrix runs as four
+  `display-matrix-part` jobs and the motion half as two `motion-tour-part` jobs side by side; `display-matrix` and
+  `motion-tour` merge their shots back into the same two artifacts. In `sigilbound-unity-motion` the clip check, capes,
+  maps, LOD and faces are at the top as before, and the beat tour, pilot tour and move checks are in `beat-pilot-moves/`.
+  An artifact whose name ends in `-retry` (or `-part-N`) means an upload stalled and was tried again (or a merge failed):
+  the shots are the same. Nothing is published, nothing is
   tagged, and a proof on main never counts as a build for the auto-revert (`proof-run` job; `isBuildDispatch`).
 - **Time:** about **33 minutes** instead of 87 (run 47510670206: 32.5; your hero shots are ready after about 12, the display
   matrix is the rest). Before the short tour and the parallel jobs a proof took 57.8 (run 47499433458); the jobs it skips

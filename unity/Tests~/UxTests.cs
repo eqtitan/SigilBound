@@ -85,6 +85,6 @@ static class UxTests
         check(ui.Contains("public static void RarityTab") && client.Sum(s => Regex.Matches(s, "Ui\\.RarityTab\\(").Count) >= 4, "ux: rarity frames carry a letter tab");
 
         // Press feedback: drawn (ghost) buttons light up while held and tap like the plates.
-        check(ui.Contains("else PressOverlay(r, held);") && ui.Contains("k == Kind.Ghost ? 0.3f : 0.45f"), "ux: ghost buttons show a pressed state and play the tap sound");
+        check(ui.Contains("else PressOverlay(r, held);") && ui.Contains("k == Kind.Ghost ? 0.7f : 1f"), "ux: ghost buttons show a pressed state and play the tap sound");
     }
 }

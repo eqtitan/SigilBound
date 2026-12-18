@@ -1,0 +1,82 @@
+// Battle light and dark-hero readability (owner-approved screenshot review, stages D and F; Core/BattleLight): the key
+// is warm and brighter with more contrast over the ambient, shadows reach the far enemies at #87's camera, the floor is
+// lighter in battle, dark albedo is lifted while bright albedo stays, the edge light follows the mood (off at night), the
+// shaders and the arena are wired to it, and the Sigil Forge floor and ruins props are the repainted ones.
+using System;
+using System.IO;
+using System.Linq;
+using Sigilbound.Core;
+
+static class BattleLightTests
+{
+    public static void Run(Action<bool, string> check)
+    {
+        // key: warm (red over blue), brighter than before at a typical day sun, capped
+        var w = BattleLight.KeyWarm;
+        check(w[0] >= w[1] && w[1] > w[2] && w[2] >= 0.55, $"battle light: the key is a warm white ({w[0]}, {w[1]}, {w[2]})");
+        check(BattleLight.Key(1.15) > BattleLight.KeyBefore(1.15) && BattleLight.Key(3) <= BattleLight.KeyMax, $"battle light: the key is brighter than before at a day sun ({BattleLight.Key(1.15):0.00} vs {BattleLight.KeyBefore(1.15):0.00}) and capped at {BattleLight.KeyMax}");
+        // contrast: key over ambient grows, so shadows read (a typical day ambient 0.55 x 0.6 grey)
+        double amb = 0.33;
+        check(BattleLight.Contrast(1.15, amb) >= BattleLight.Contrast(1.15, amb, true) * 1.3, $"battle light: key/ambient contrast up >= 30% ({BattleLight.Contrast(1.15, amb, true):0.00} -> {BattleLight.Contrast(1.15, amb):0.00})");
+        check(BattleLight.Ambient(0.9) <= 1 && BattleLight.Ambient(0.2) > 0.2, "battle light: the ambient still lifts and never passes 1");
+        // shadows: reach the far enemies at #87's camera (about 20 m), none on Low
+        check(BattleLight.ShadowDistance(1, 20) >= 28 && BattleLight.ShadowDistance(2, 20) >= 28 && BattleLight.ShadowDistance(0, 20) == 0 && BattleLight.ShadowDistance(3, 5) == 28,
+              $"battle light: shadows reach the far enemies (Medium {BattleLight.ShadowDistance(1, 20)} m at a 20 m camera), Low keeps none");
+        check(BattleLight.ShadowStrength > 0.6 && BattleLight.ShadowStrength <= 1, "battle light: shadow strength is real (0.6-1)");
+        // floor: lighter, capped
+        check(BattleLight.Floor(0.5) > 0.6 && BattleLight.Floor(1.5) <= BattleLight.FloorCap, $"battle light: the floor is lighter in battle (x{BattleLight.FloorLift}, cap {BattleLight.FloorCap})");
+        // dark albedo lifted (near-black to a charcoal), bright kept, never darker, monotonic
+        double black = BattleLight.Lifted(0.02);
+        bool mono = true; double prev = -1; for (double l = 0; l <= 1.0; l += 0.01) { double v = BattleLight.Lifted(l); if (v < prev - 1e-9 || v < l - 1e-9) mono = false; prev = v; }
+        check(black >= 0.05 && black <= 0.09 && BattleLight.Lifted(0.3) == 0.3 && BattleLight.Lifted(0.6) == 0.6 && mono,
+              $"dark heroes: near-black albedo 0.02 lifts to {black:0.000} (a charcoal), 0.3 and up unchanged, never darker, monotonic");
+        // edge light: by mood, strongest at dusk, at least as strong in dark lairs, none at night
+        check(BattleLight.Edge(Mood.Night, true, 1) == 0 && BattleLight.Edge(Mood.Dusk, false, 1) > BattleLight.Edge(Mood.Day, false, 1) && BattleLight.Edge(Mood.Day, false, 0.6) >= 0.7 && BattleLight.Edge(Mood.Day, false, 1) > 0,
+              "dark heroes: the edge light is on in every light but night, strongest at dusk and in dark lairs");
+        // the Sigil Forge biome: the forge floor, lighter worn stone than its ground
+        var b = Biomes.Of(Trials.Dungeon(DungeonKey.Forge).Chapter);
+        double Lum(string hex) { int c = Convert.ToInt32(hex.TrimStart('#'), 16); return 0.2126 * (c >> 16 & 255) + 0.7152 * (c >> 8 & 255) + 0.0722 * (c & 255); }
+        check(b.Forge && b.Name == "burning ruins" && Lum(b.Worn) > Lum(b.Grass) * 1.5, $"Sigil Forge arena: the forge floor on, worn stone {Lum(b.Worn):0} brighter than the ash ground {Lum(b.Grass):0}");
+        check(Biomes.Count > 0 && Enumerable.Range(0, Biomes.Count).Count(i => Biomes.ByIndex(i).Forge) == 1, "Sigil Forge arena: only the burning ruins carry the forge floor");
+        // the repainted ruins props are the detailed ones (SceneMeshes.Generated from props.bytes)
+        check(SceneMeshes.Box("column0").Tris >= 600 && SceneMeshes.Box("wall0").Tris >= 800 && SceneMeshes.Box("arch").Tris >= 600 && SceneMeshes.Box("column0").Tris <= 1200 && SceneMeshes.Box("wall1").Tris <= 1600,
+              $"ruins props: detailed columns, walls and arch within budget (column0 {SceneMeshes.Box("column0").Tris}, wall0 {SceneMeshes.Box("wall0").Tris}, arch {SceneMeshes.Box("arch").Tris} tris)");
+        // tappable props: what flares, where the bowls stand, the pulse
+        bool cr;
+        check(TapPropRules.Tappable("brazier", out cr) && !cr && TapPropRules.Tappable("crystal1", out cr) && cr && !TapPropRules.Tappable("oak0", out cr) && !TapPropRules.Tappable("column0", out cr),
+              "tap props: braziers, torches, lanterns and crystals flare; trees and ruins do not");
+        var scenes = new[] { TapPropRules.Scene.Home, TapPropRules.Scene.Forge, TapPropRules.Scene.Titan };
+        check(scenes.All(s => TapPropRules.Anchors(s).Count == 2 && TapPropRules.Anchors(s).All(p => p.x > 0.03f && p.x < 0.97f && p.y > 0.1f && p.y < 0.75f)) && TapPropRules.Anchors(TapPropRules.Scene.None).Count == 0,
+              "tap props: two fire bowls each in Home, the Sigil Forge and the Titan arena, inside the screen");
+        // the Titan's bowls stand on the column0 pillar (no floor on its camera): the mesh height matches, a sane height range
+        check(Math.Abs(TapPropRules.PillarMeshHeight - SceneMeshes.Box("column0").Y1) < 0.05f && TapPropRules.PillarMin < TapPropRules.PillarMax && TapPropRules.PillarBeyond > 1,
+              $"tap props: the Titan's bowls stand on column0 pillars ({SceneMeshes.Box("column0").Y1:0.00} m mesh) behind the heroes");
+        bool pulse =TapPropRules.Pulse(0) == 0 && Math.Abs(TapPropRules.Pulse(0.18f) - 1) < 1e-4 && TapPropRules.Pulse(1) < 1e-4 && TapPropRules.Pulse(0.6f) < TapPropRules.Pulse(0.3f);
+        check(pulse && TapPropRules.FlareSeconds <= 1.2f && TapPropRules.ReachDp >= 48, "tap props: the flare rises fast, fades within 1.2 s, and the tap reach is at least 48 dp");
+        Sources(check);
+    }
+
+    static void Sources(Action<bool, string> check)
+    {
+        string root = AppContext.BaseDirectory;
+        for (int i = 0; i < 8 && root != null && !Directory.Exists(Path.Combine(root, "Assets", "Sigilbound", "Client")); i++) root = Path.GetDirectoryName(root);
+        if (root == null) { check(true, "battle light: client sources not found here (skipped)"); return; }
+        root = Path.Combine(root, "Assets", "Sigilbound");
+        string Read(string rel) { var p = Path.Combine(root, rel); return File.Exists(p) ? File.ReadAllText(p) : ""; }
+        var ch = Read("Client/Shaders/SigilCharacter.shader"); var pa = Read("Client/Shaders/SigilCharacterPainted.shader");
+        bool Wired(string s) => s.Contains("float _SigilEdge; float _SigilLift;") && s.Contains("_SigilLift * saturate(1.0 - lum / 0.25) * 0.25") && s.Contains("_SigilEdge * 0.6 * smoothstep(0.45, 0.95, 1.0 - nv)");
+        check(Wired(ch) && Wired(pa) && pa.Contains("if (_Hollow < 0.5)"), "dark heroes: both character shaders draw the edge light and the midtone lift (Hollows keep their own look)");
+        var arena = Read("Client/Arena.cs");
+        check(arena.Contains("BattleLight.Edge(li.Mood, li.Night, li.WorldTint)") && arena.Contains("BattleLight.Key(_battleSun)") && arena.Contains("BattleLight.ShadowDistance(tier, camDist)") && arena.Contains("\"GroundArena\"") && arena.Contains("SetShadowDistance(_battleShadowDist)"),
+              "battle light: the arena sets the edge, key, shadow distance and floor, and puts the shadow distance back after the battle");
+        var sc = Read("Client/Scenery.cs");
+        check(sc.Contains("patch.name = \"GroundArena\"") && sc.Contains("forge: th.Forge") && sc.Contains("CrystalMat(mote)"), "Sigil Forge arena: the sharp forge floor patch and shaded crystals are built");
+        var tp = Read("Client/TapProps.cs"); var ui = Read("Client/Ui.cs");
+        check(tp.Contains("if (Ui.OverUi(") && tp.Contains("> 14 * Ui.Scale") && ui.Contains("public static bool OverUi(") && ui.Contains("Solid(hitR);") && Read("Client/Skin.cs").Contains("Ui.Solid(r);"),
+              "tap props: a tap on a button, panel or card, or a drag, never flares a prop");
+        check(Read("Client/SceneryKit.cs").Contains("TapProps.Register(go.transform, name);") && Read("Client/BattleController.cs").Contains("TapProps.Battle = TapPropRules.Scene.None;") && arena.Contains("TapProps.Attach(a);"),
+              "tap props: kit props register, the battle sets and clears its scene, the arena owns the component");
+        var tour = Read("Client/ShotsMode.cs");
+        check(tour.Contains("BattleLight.Before = before;") && tour.Contains("BattleLight.Before = false;") && tour.Contains("SBLIGHT {name} luma"), "battle light: the lighting tour shoots before/after, measures hero luma and puts the shipped light back");
+    }
+}
