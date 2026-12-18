@@ -143,6 +143,30 @@ namespace Sigilbound.Core
 
         // The legs for a gown that holds them (SpringRig.HoldThighR): joint positions in holder space, before Update.
         public bool HoldsLegs => Rig.HoldThighR > 0 && Rig.HoldCalfR > 0;
+        // SpringRig.UnderAlong: SpringBones feeds the pelvis every update; lying face up, the sheet runs from the collar towards it
+        public void SetPelvis(SVec p) { _pelvis = p; _havePelvis = true; }
+        SVec _pelvis; bool _havePelvis;
+        // SpringRig.Wrap: the sheet's inward normal (anchor space) and each joint's share (its strand's place across the shoulders, squared)
+        SVec _wrapN; float[] _wrapU; bool _haveWrap;
+        // From the bind layout alone (the roots' offsets and first bones), so no bone-axis convention: the shoulder line is the two roots
+        // furthest apart, the hang is the mean first bone square to it, and inward is from the roots' middle to the anchor, square to both
+        void ReadWrap()
+        {
+            int n = _parent.Length; _wrapU = new float[n];
+            int count = 0; for (int i = 0; i < n; i++) if (_parent[i] < 0) count++;
+            if (count < 3) return;
+            int a = -1, b = -1; float best = -1f;
+            for (int i = 0; i < n; i++) if (_parent[i] < 0) for (int j = 0; j < n; j++) if (_parent[j] < 0) { float d = (_lpos[i] - _lpos[j]).Length; if (d > best) { best = d; a = i; b = j; } }
+            var e = (_lpos[b] - _lpos[a]).Normalized; var c = new SVec(0, 0, 0); var dsum = new SVec(0, 0, 0);
+            for (int i = 0; i < n; i++) if (_parent[i] < 0) { c += _lpos[i]; dsum += _lrot[i].Rotate(_axis[i]); }
+            c = c * (1f / count);
+            var dd = dsum - e * SVec.Dot(dsum, e); if (dd.Length < 1e-6f) return; dd = dd.Normalized;
+            var v = c * -1f; v = v - e * SVec.Dot(v, e); v = v - dd * SVec.Dot(v, dd); if (v.Length < 1e-6f) return;
+            _wrapN = v.Normalized; _haveWrap = true;
+            float half = best / 2f;
+            for (int i = 0; i < n; i++) { float t = SVec.Dot(_lpos[_root[i]] - c, e) / half; _wrapU[i] = t * t; }
+        }
+
         public void SetLegs(SVec pelvis, SVec hipL, SVec kneeL, SVec ankleL, SVec hipR, SVec kneeR, SVec ankleR)
         {
             _hips = pelvis; _down = ((kneeL + kneeR + ankleL + ankleR) * 0.25f - pelvis).Normalized;
@@ -343,13 +367,13 @@ namespace Sigilbound.Core
                 }
                 _spinR = r0;
             }
-            float gf = 1f;
+            float gf = 1f, upright = 1f;   // upright: the same measure, not eased (SpringRig.Wrap holds only while he stands)
             if (Rig.GravityFull > Rig.GravityFrom && _parent.Length > 0)
             {   // how upright: the first chain root's height in holder space (GEAR_PHYSICS.md 2; the kit skeleton's cape root stands
                 // at 1.09-1.29 m and is under 1.0 m in every kneel, lunge and slump)
                 var h0 = anchorPos[_anchor[0]] + anchorRot[_anchor[0]].Rotate(_lpos[0]);
                 float u = Math.Max(0f, Math.Min(1f, (h0.Y - Rig.GravityFrom) / (Rig.GravityFull - Rig.GravityFrom)));
-                float target = u * u * (3f - 2f * u);
+                float target = u * u * (3f - 2f * u); upright = target;
                 if (Rig.GravityLie > 0)
                 {   // he goes down: the cloth comes down with its root instead of hanging in the air above him (Ulfgar's cape reared
                     // 0.7 m over his back for half a second in Defeat_Slump). A jump of 20 cm in a step is a cut, not a fall.
@@ -377,6 +401,7 @@ namespace Sigilbound.Core
                 fl = Rig.Flutter * Rig.Gravity * dt * (0.2f + 0.05f * _flSpeed);
             }
             float band = Rig.FloorBand;
+            if (Rig.Wrap > 0f && _wrapU == null) ReadWrap();
             if (_layN != null && !_haveBack) ReadBack(anchorRot);   // every path, Low quality (kinematic) too: its fold needs the back (L367)
             if (Rig.Under > 0f && band > 0f && !kinematic) _under = UnderBody(anchorRot, anchorPos);
             else _under = false;
@@ -442,6 +467,11 @@ namespace Sigilbound.Core
                 if (flat)
                 {
                     var ad = _arot[i].Rotate(_axis[i]); var hz = new SVec(ad.X, 0, ad.Z); float hl = hz.Length;
+                    if (_under && Rig.UnderAlong > 0f && _havePelvis && hl > 1e-4f * L)
+                    {   // SpringRig.UnderAlong (L371): towards the pelvis, not the animated heading
+                        var a0 = anchorPos[_anchor[_root[i]]]; var bv = new SVec(_pelvis.X - a0.X, 0, _pelvis.Z - a0.Z); float bl = bv.Length;
+                        if (bl > 1e-4f) { float k = Math.Min(1f, Rig.UnderAlong); hz = hz * ((1f - k) / hl) + bv * (k / bl); hl = hz.Length; }
+                    }
                     if (hl > 1e-4f * L)
                     {
                         float sy = Math.Min(0.95f, Math.Max(-0.95f, (jr - head.Y) / L));
@@ -449,6 +479,8 @@ namespace Sigilbound.Core
                     }
                 }
                 if (Rig.Hang > 0f && !flat) restDir = HangDir(restDir, L, Rig.Hang);   // cape system (SpringRig.Hang); the swing limit below follows it
+                if (Rig.Wrap > 0f && !flat && _haveWrap && _wrapU[i] > 0f)   // SpringRig.Wrap: the outer strands come round the sides
+                    restDir = (restDir + anchorRot[_anchor[_root[i]]].Rotate(_wrapN) * (Rig.Wrap * upright * _wrapU[i] * _downT[i] * L)).Normalized * L;
                 if (_rtip != null) _rtip[i] = head + restDir;
                 // LieHeight without a FloorBand (wings, L253): while the hero lies the chain goes straight to its animated rest and
                 // holds it, with no swing limit and no colliders - the part lies exactly as it did before it had chains. Laying a

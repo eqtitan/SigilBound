@@ -26,6 +26,7 @@ namespace Sigilbound.Client
             public int[] Shape; public float[] R;          // body shapes this kind collides with (radius override or <= 0)
             public Transform[,] Extra; public float[] ExtraR; // optional foot capsules / hip sphere (SpringRig.FootR, HipR)
             public SCapsule[] Caps; public bool Ground;
+            public Transform Pelvis;   // fed to the solver for SpringRig.UnderAlong
             public Transform[] Legs;   // pelvis, then hip, knee, ankle left and right (a gown that holds the legs, SpringRig.HoldThighR)
         }
 
@@ -200,6 +201,7 @@ namespace Sigilbound.Client
             }
             g.Extra = new Transform[ex.Count, 2]; g.ExtraR = new float[ex.Count];
             for (int i = 0; i < ex.Count; i++) { g.Extra[i, 0] = ex[i].Item1; g.Extra[i, 1] = ex[i].Item2; g.ExtraR[i] = ex[i].Item3; }
+            if (rig.UnderAlong > 0f) g.Pelvis = pel;
             if (g.Solver.HoldsLegs)
             {
                 g.Legs = new[] { pel, BodyShaper.Find(model, "thigh_l"), BodyShaper.Find(model, "calf_l"), BodyShaper.Find(model, "foot_l"), BodyShaper.Find(model, "thigh_r"), BodyShaper.Find(model, "calf_r"), BodyShaper.Find(model, "foot_r") };
@@ -248,6 +250,7 @@ namespace Sigilbound.Client
                 for (int i = 0; i < g.ExtraR.Length; i++)
                     g.Caps[n++] = new SCapsule { A = V(_space.InverseTransformPoint(g.Extra[i, 0].position)), B = V(_space.InverseTransformPoint(g.Extra[i, 1].position)), R = g.ExtraR[i] };
                 if (g.Ground) g.Caps[n++] = ChainKinds.Ground();
+                if (g.Pelvis != null) g.Solver.SetPelvis(At(g.Pelvis));
                 if (g.Legs != null) g.Solver.SetLegs(At(g.Legs[0]), At(g.Legs[1]), At(g.Legs[2]), At(g.Legs[3]), At(g.Legs[4]), At(g.Legs[5]), At(g.Legs[6]));
                 if (carry && !Kinematic) g.Solver.Carry(cr, ct, Time.deltaTime);
                 StepsRun += g.Solver.Update(Time.deltaTime, g.ARot, g.APos, g.Caps, n, Kinematic);

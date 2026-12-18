@@ -43,7 +43,7 @@ const MASK = {
   ears: G.Head, banner: G.Torso | G.Hips,
   sash: G.Hips | G.Thighs | G.Ground, pouch: G.Hips | G.Thighs | G.Ground, chain: G.Hips | G.Thighs | G.Ground,
 };
-const BASE = { Stiffness: 1.5, Drag: 0.45, Gravity: 0, JointRadius: 0.03, MaxAngle: 0, ThighR: 0, CalfR: 0, FootR: 0, HipR: 0, Inflate: 0, Mask: 0, FloorBand: 0, Inertia: 0, LieHeight: 0, LayFlat: 0, GravityFrom: 0, GravityFull: 0, SpinCarry: 0, GravityLie: 0, FloorGrip: 0, LieGravity: 0, Hang: 0, Sheet: 0, Segments: 0, Under: 0, StiffnessTip: 0, DragTip: 0, TailR: 0, MaxPull: 0, Flutter: 0, HoldThighR: 0, HoldCalfR: 0 };
+const BASE = { Stiffness: 1.5, Drag: 0.45, Gravity: 0, JointRadius: 0.03, MaxAngle: 0, ThighR: 0, CalfR: 0, FootR: 0, HipR: 0, Inflate: 0, Mask: 0, FloorBand: 0, Inertia: 0, LieHeight: 0, LayFlat: 0, GravityFrom: 0, GravityFull: 0, SpinCarry: 0, GravityLie: 0, FloorGrip: 0, LieGravity: 0, Hang: 0, Sheet: 0, Segments: 0, Under: 0, StiffnessTip: 0, DragTip: 0, TailR: 0, MaxPull: 0, Flutter: 0, HoldThighR: 0, HoldCalfR: 0, UnderAlong: 0, Wrap: 0 };
 function parseRig(body) { const r = { ...BASE }; for (const m of body.matchAll(/(\w+)\s*=\s*(-?[\d.]+)f?/g)) r[m[1]] = +m[2]; return r; }
 function readDefaults() {
   const src = fs.readFileSync(path.join(ASSETS, "Core", "Rig", "RigChains.cs"), "utf8"), out = {};
@@ -252,10 +252,11 @@ export class Solver {
       }
       this.spinR = r0;
     }
+    let upright = 1;   // Core/SpringSolver.cs upright (SpringRig.Wrap)
     if (this.rig.GravityFull > this.rig.GravityFrom && this.parent.length) {   // upright-only gravity (Core/SpringSolver.cs)
       const h0 = add(aPos[this.anchor[0]], qrot(aRot[this.anchor[0]], this.lpos[0]));
       const u = Math.max(0, Math.min(1, (h0[1] - this.rig.GravityFrom) / (this.rig.GravityFull - this.rig.GravityFrom)));
-      let target = u * u * (3 - 2 * u);
+      let target = u * u * (3 - 2 * u); upright = target;
       if (this.rig.GravityLie > 0) {   // he goes down: the cloth comes down with its root instead of hanging in the air (SpringRig.GravityLie)
         const dy = this.rootY === undefined ? 0 : h0[1] - this.rootY; this.rootY = h0[1];
         if (dy < 0 && dy > -0.2 && this.started && !kinematic) { const f = dy * (1 - target); for (let i = 0; i < this.cur.length; i++) { this.cur[i] = add(this.cur[i], [0, f, 0]); this.prev[i] = add(this.prev[i], [0, f, 0]); } }
@@ -276,6 +277,7 @@ export class Solver {
       if (up > 0) { grav += R.LieGravity * up * dt; sag = R.LieGravity * up / Math.max(1e-3, R.Stiffness); }
     }
     const cosMax = R.MaxAngle > 0 ? Math.cos(R.MaxAngle * Math.PI / 180) : -2, band = R.FloorBand;
+    if (R.Wrap > 0 && !this.wrapU) this.readWrap();
     if (this.layN && !this.backA) {   // Core/SpringSolver.ReadBack: every path, kinematic too (L367)
       let r0 = 0; while (r0 < this.parent.length && this.parent[r0] >= 0) r0++;
       const ar = aRot[this.anchor[r0]]; let b0 = [0, 0, 0]; for (let i = 0; i < this.parent.length; i++) if (this.parent[i] < 0) b0 = add(b0, this.lpos[i]);
@@ -315,10 +317,15 @@ export class Solver {
       const flat = band > 0 && (this.under || (R.LieHeight > 0 ? lie : head[1] < jr + band && (restDir[1] < 0 || this.parent[i] >= 0 && this.flat[this.parent[i]])));
       this.flat[i] = flat;
       if (flat) {
-        const ad = qrot(this.arot[i], this.axis[i]), hz = [ad[0], 0, ad[2]], hl = len(hz);
+        const ad = qrot(this.arot[i], this.axis[i]); let hz = [ad[0], 0, ad[2]], hl = len(hz);
+        if (this.under && R.UnderAlong > 0 && this.pelvis && hl > 1e-4 * L) {   // SpringRig.UnderAlong (Core/SpringSolver.cs, L371)
+          let r = i; while (this.parent[r] >= 0) r = this.parent[r]; const a = aPos[this.anchor[r]], b = [this.pelvis[0] - a[0], 0, this.pelvis[2] - a[2]], bl = len(b);
+          if (bl > 1e-4) { const k = Math.min(1, R.UnderAlong); hz = add(mul(hz, (1 - k) / hl), mul(b, k / bl)); hl = len(hz); }
+        }
         if (hl > 1e-4 * L) { const sy = Math.min(0.95, Math.max(-0.95, (jr - head[1]) / L)); restDir = mul(add(mul(hz, Math.sqrt(1 - sy * sy) / hl), [0, sy, 0]), L); }
       }
       if (R.Hang > 0 && !flat) restDir = hangDir(restDir, L, R.Hang);   // SpringRig.Hang (Core/SpringSolver.cs)
+      if (R.Wrap > 0 && !flat && this.wrapN) { const u = this.wrapU[i]; if (u > 0) restDir = mul(nrm(add(restDir, mul(qrot(aRot[this.anchor[this.rootOf[this.chainOf[i]]]], this.wrapN), R.Wrap * upright * u * this.down[i] * L))), L); }   // SpringRig.Wrap (edge and hem, upright only)
       if (R.Sheet > 0) (this.rtip ||= [])[i] = add(head, restDir);
       if (lie && band <= 0 && !kinematic && this.started) {   // hold the animated rest while lying (Core/SpringSolver.cs)
         let e = add(head, restDir);   // snap, as Core/SpringSolver.cs
@@ -350,6 +357,15 @@ export class Solver {
       this.restTip = this.restTip || []; this.restTip[i] = add(head, boneDir); this.tip = this.tip || []; this.tip[i] = next;
     }
     if (R.Sheet > 0 && !kinematic) this.sheetPass(aRot, aPos, caps, jr);
+  }
+  readWrap() {   // Core/SpringSolver.ReadWrap (SpringRig.Wrap, L371): in anchor space, from the bind layout alone (no bone-axis convention)
+    const R = this.rootOf, n = this.parent.length; this.wrapU = Array(n).fill(0); if (R.length < 3) return;
+    let a = R[0], b = R[1], best = -1; for (const i of R) for (const j of R) { const d = len(sub(this.lpos[i], this.lpos[j])); if (d > best) { best = d; a = i; b = j; } }
+    const e = nrm(sub(this.lpos[b], this.lpos[a])), c = mul(R.reduce((s, i) => add(s, this.lpos[i]), [0, 0, 0]), 1 / R.length);
+    let d = R.reduce((s, i) => add(s, qrot(this.lrot[i], this.axis[i])), [0, 0, 0]); d = sub(d, mul(e, dot(d, e))); if (len(d) < 1e-6) return; d = nrm(d);
+    let v = mul(c, -1); v = sub(v, mul(e, dot(v, e))); v = sub(v, mul(d, dot(v, d))); if (len(v) < 1e-6) return;
+    this.wrapN = nrm(v);   // the sheet's inward normal: towards the anchor, square to the shoulder line and the hang
+    const half = best / 2; for (let i = 0; i < n; i++) { const t = dot(sub(this.lpos[this.rootOf[this.chainOf[i]]], c), e) / half; this.wrapU[i] = t * t; }
   }
   collide(next, head, L, jr, flat, caps) {   // Core/SpringSolver.Collide
     let grounded = false; const seg = this.rig.Segments > 0, c01 = (x) => x < 0 ? 0 : x > 1 ? 1 : x;
@@ -500,6 +516,7 @@ function applySprings(h, world, rig, carry, kinematic, stats, dt = STEP) {
     if (g.rig.HoldThighR > 0 && g.rig.HoldCalfR > 0) {   // the legs for a gown that holds them (SpringBones feeds the same bones)
        const ix = (n) => h.names.indexOf(n), W = (n) => mpos(world[ix(n)]); const o = W('pelvis'), an = mul(add(W('foot_l'), W('foot_r')), 0.5); const kn = mul(add(W('calf_l'), W('calf_r')), 0.5);
       const R = g.rig; g.solver.legs = { o, u: nrm(sub(mul(add(an, kn), 0.5), o)), caps: ['l', 'r'].flatMap((d) => [{ A: W('thigh_' + d), B: W('calf_' + d), R: R.HoldThighR }, { A: W('calf_' + d), B: W('foot_' + d), R: R.HoldCalfR }]) }; }
+    if (g.rig.UnderAlong > 0) g.solver.pelvis = mpos(world[h.names.indexOf("pelvis")]);   // SpringBones feeds the pelvis (SpringRig.UnderAlong)
     g.solver.update(dt, aRot, aPos, caps, kinematic);
     // write back: chain joints in order, then everything below them
     const set = new Set(g.joints);
@@ -722,13 +739,40 @@ export function playTour(id, opts = {}) {
     const P = skinAll(h, world);
     if (opts.onShot) opts.onShot({ clip, k, P, h, world, t: norm(), cur: cur.name });
     for (const v of views) {
-      const img = render(h, P, alb, cams[v], 0); text(img, S, S, 6, 6, `${id} ${clip} ${k}`, [30, 30, 30], 2);
+      // opts.follow: the camera looks at the pelvis as the game's gear camera does (ShotsMode Cam), so a lying hero stays framed
+      const pv = opts.follow ? world[h.names.indexOf("pelvis")] : null, cam = pv ? camera(v, S, [pv[12], height * 0.25, pv[14]], Math.max(height * 0.62, 0.55)) : cams[v];
+      const img = render(h, P, alb, cam, 0); text(img, S, S, 6, 6, `${id} ${clip} ${k}`, [30, 30, 30], 2);
       (frames[v][clip] ||= []).push(img);
     }
   };
   const wait = (u, max = 8) => { for (let w = 0; w < max && norm() < u; w += dt) frame(); };
   const hold = (sec) => { for (let w = 0; w < sec; w += dt) frame(); };
   play({ name: idle, fade: 0, speed: 1, loop: true }); hold(1);
+  if (opts.gearShots) {
+    // the real build's gear pass (Client/ShotsMode CapeTour, gear: true) on the game's clock, shot for shot (L371): idle; the run
+    // (HeroModel.Run) travelling 2.6 m/s, shot 0.5/0.65/0.8 s in and from behind at 0.95 s, then home in one jump (not carried);
+    // the strike played through (fade 0.12), shot at 30/50/75%; the hit at 40%; Death01 straight out of it (clamped), shot at
+    // 30/55/85% and once more a frame later (death-2-top). onShot gets { clip: state, nodes } with every chain joint's height
+    // above the floor, as the build's SBGEAR nodes= list, so a sim frame and a build frame compare number for number.
+    let state = null, t0 = 0, now = 0, travel = 0;
+    const tick = () => { frame(); now += dt; };
+    const gtv = opts.travel; opts.travel = () => travel;
+    const nodes = () => { const o = {}; for (const g of rig.groups) for (const ji of g.joints) o[h.names[ji]] = +world[ji][13].toFixed(3); return o; };
+    opts.nodes = nodes;
+    const at = (t, name) => { while (now < t0 + t - 1e-6) tick(); state = name; shoot(name, 0); };
+    const begin = (e) => { play(e); t0 = now; };
+    state = "idle"; shoot("idle", 0);
+    begin(entryOf("Run")); travel = 2.6;
+    at(0.5, "run-0"); at(0.65, "run-1"); at(0.8, "run-2"); at(0.95, "run-back");
+    travel = 0;
+    const atk = opts.gearShots === true ? "Sword_Attack" : opts.gearShots, al = len[atk] || 1;
+    begin({ name: atk, fade: 0.12, speed: 1 }); [0.3, 0.5, 0.75].forEach((f, k) => at(al * f, `attack-${k}`)); at(al, "attack-end");
+    const hit = opts.hit || "Hit_Chest"; begin({ name: hit, fade: 0.12, speed: 1 }); at((len[hit] || 1) * 0.4, "hit");
+    const dl = len.Death01 || 1; begin({ name: "Death01", fade: 0.12, speed: 1, clamp: true });
+    [0.3, 0.55, 0.85].forEach((f, k) => at(dl * f, `death-${k}`)); tick(); shoot("death-2-top", 0);
+    opts.travel = gtv; opts.nodes = nodes;
+    return { frames, S, views, nodes };
+  }
   if (opts.gearRoll) {
     // the real build's gear shots in their own order (ShotsMode capes, gear: true): run, then the strike played through
     // (fade 0.12, speed 1), then the Roll straight out of it (HeroModel.Roll: fade 0.1, speed 1.5), shot at 20/26/32/40/55%

@@ -88,6 +88,17 @@ namespace Sigilbound.Core
         // UnderCos 0.5, not 0.7: Ysabeau's wing roots sit up the back (cos -0.6 lying), and at 0.5 it still fires only on the back
         // (Death01) and 2-4 updates mid-roll for every opted-in hero.
         public float Under = 0f;
+        // > 0 (with Under): lying face up, the sheet runs from the collar towards the pelvis (1 = all the way; SpringBones feeds the
+        // pelvis). The floor rule aimed each strand by its animated heading; Leofric lands in Death01 with his chest rolled ~15 deg, so
+        // the cape's backward hang pointed out past his far side and the sheet lay on the floor beside him as a strip, which from the
+        // battle camera reads as a panel standing up (real build 49351232358 death-2, L371). 0 = off.
+        public float UnderAlong = 0f;
+        // > 0: the outer strands of a sheet curve forward round the sides, by this share of a bone's length per bone at the edge and
+        // the hem (falling off with the square of the place across the shoulders and towards the collar), only while he stands (the
+        // GravityFrom/GravityFull height). A flat sheet seen from the side is an edge: Leofric's cape read as a thin twisted strip in the
+        // thrusts (build 49351232358 attack-0, hit; L371); main's old cape wrapped his sides. Near the collar or in a kneel the wrap
+        // pushed the cloth into his arms and legs (cape_legs tent 1.9, Hit_Kneel 71 vertex-frames). 0 = off.
+        public float Wrap = 0f;
         // Cloth gradient (owner's cape spec, 2026-12-13; CAPE_STANDARD.md 5): > 0 = the stiffness / drag at the LAST joint of each
         // chain, Stiffness / Drag at its first, in a straight line by the joint's place down the chain. A cape is firm under the collar
         // and loose at the hem, so the hem trails a run and swings while the shoulders hold. 0 = one value for every joint (as before).
@@ -169,7 +180,11 @@ namespace Sigilbound.Core
             ["bastian:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 1f, JointRadius = 0.025f, MaxAngle = 12f, Inflate = 0.045f, FloorBand = 0.05f, GravityFrom = 0.98f, GravityFull = 1.08f, Inertia = 0.8f },
             ["dorian:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 1f, JointRadius = 0.025f, MaxAngle = 12f, Inflate = 0.045f, FloorBand = 0.05f, GravityFrom = 0.98f, GravityFull = 1.08f, Inertia = 0.8f },
             ["tallow:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 1f, JointRadius = 0.025f, MaxAngle = 12f, Inflate = 0.045f, FloorBand = 0.05f, GravityFrom = 0.98f, GravityFull = 1.08f, Inertia = 0.8f },
-            ["leofric:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 1f, JointRadius = 0.025f, MaxAngle = 16f, Inflate = 0.045f, FloorBand = 0.05f, GravityFrom = 0.98f, GravityFull = 1.08f, Inertia = 0.8f },
+            // The spring sheet cape (CAPE_STANDARD.md; owner chose it over Unity Cloth 2026-12-14): Leofric first. Hang (drapes off a pitched
+            // back), Sheet (strands stay together), Segments (whole bones collide), Under (lies on it face up), GravityLie 0.55 (settles onto
+            // his back face down), stiffness 2.4 -> 0.8 and 9 cm Inflate (out of his legs in Hit_Kneel and Defeat_Slump, L319). Flutter off:
+            // a phase per strand fanned the hem into ribbons in strikes (owner review 2026-12-14). Other heroes follow the CAPE_STANDARD 7 rollout.
+            ["leofric:cape"] = new SpringRig { Stiffness = 2.4f, StiffnessTip = 0.8f, Inflate = 0.09f, MaxPull = 3f, Drag = 0.4f, DragTip = 0.55f, Gravity = 1f, JointRadius = 0.025f, MaxAngle = 24f, FloorBand = 0.05f, GravityFrom = 0.98f, GravityFull = 1.08f, GravityLie = 0.55f, Inertia = 0.8f, Hang = 1f, Sheet = 1f, Segments = 1f, Under = 1f, UnderAlong = 1f, Wrap = 0.3f },
             ["nocturne:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 1f, JointRadius = 0.025f, MaxAngle = 12f, Inflate = 0.045f, FloorBand = 0.05f, GravityFrom = 0.98f, GravityFull = 1.08f, Inertia = 0.8f },
             ["pyrrhus:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 1f, JointRadius = 0.025f, MaxAngle = 16f, Inflate = 0.045f, FloorBand = 0.05f, GravityFrom = 0.98f, GravityFull = 1.08f, Inertia = 0.8f },
             ["stormbearer:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 1f, JointRadius = 0.025f, MaxAngle = 16f, Inflate = 0.045f, FloorBand = 0.05f, GravityFrom = 0.98f, GravityFull = 1.08f, Inertia = 0.8f },
