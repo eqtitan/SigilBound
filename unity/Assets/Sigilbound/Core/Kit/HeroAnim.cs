@@ -81,9 +81,6 @@ namespace Sigilbound.Core
             // Merrit also: Idle_Talking_Loop raises his sword hand to the chest and the blade stands in front of his face for the
             // whole clip (real build 49213728663); he fidgets with Idle_Loop only.
             ["merrit"] = new ClipOverride { Death = new[] { "Defeat_Slump", "Death01" }, Fidget = new[] { "Idle_Loop" } },
-            // Ilsabet: Death01 with her flail laid out to her right as she falls (make_hero_clips ils_layer); the shared fall
-            // swung the ball over her face (reviewer, offline tour 2026-12-17). HeroActions has no death slot.
-            ["ilsabet"] = new ClipOverride { Death = new[] { "Sig_Ilsabet_Death" } },
         };
         public static IDictionary<string, string> HdAliasesFor(string heroId)
         {

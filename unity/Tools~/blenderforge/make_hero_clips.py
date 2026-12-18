@@ -951,8 +951,12 @@ finish()
 ILS_GUARD = (V(-0.3, -0.15, -0.95), V(-0.6, -0.78, -0.12), V(-0.7, -0.25, 0.68))
 # Lying down (death on her back, defeat on her front): the arm laid out to her right, the flail beyond her hand.
 ILS_DOWN = (V(-1, 0.05, -0.1), V(-1, -0.15, 0.0), V(-0.85, -0.45, 0.0))
-def ils_guard(q=None, down=0.0):
-    u, l, h = ((a.lerp(b, down)).normalized() for a, b in zip(ILS_GUARD, ILS_DOWN)) if down > 0 else ILS_GUARD
+# Running: the hand lower and the handle flatter, so the ball swings at hip height beside her, not level with her head
+# (reviewer: in the jog the raised guard lined the ball up with her head from the battle camera).
+ILS_RUN = (V(-0.3, -0.1, -0.95), V(-0.6, -0.72, -0.3), V(-0.88, -0.1, 0.45))
+def ils_guard(q=None, down=0.0, pose=None):
+    g = pose or ILS_GUARD
+    u, l, h = ((a.lerp(b, down)).normalized() for a, b in zip(g, ILS_DOWN)) if down > 0 else g
     if q is not None: u, l, h = q @ u, q @ l, q @ h
     arm_to("r", u, l); flail(h)
 
@@ -1063,10 +1067,10 @@ reset(); legs(0.3, 0.28, 0.12, 0.0, wide=0.12); twist(-20); lean(8)
 arm_to("r", V(-0.95, -0.3, 0.1), V(-0.8, -0.5, 0.45)); flail(V(-0.8, -0.3, 0.5)); arm_to("l", V(0.3, -0.2, -0.9), V(0.1, -0.5, -0.8))
 finish_pose(open_l=False); grip("l", 0.6); key(9)
 reset(); narrow(0.0, sway=0.03); tilt(-5); lean(-3); nod(-10, yaw=-6)
-arm_to("r", V(-0.97, -0.05, -0.12), V(-0.85, -0.45, 0.3)); flail(V(0.0, -0.05, -1)); hip_hand("l")     # held well out at her side, ball hanging clear of her leg
+arm_to("r", V(-0.97, -0.05, -0.12), V(-0.85, -0.45, 0.3)); flail(V(-0.6, -0.1, 0.8)); hip_hand("l")     # held well out at her side, handle up and out, the ball hanging from its tip clear of her leg
 finish_pose(open_l=False); key(20)
 reset(); narrow(0.0, sway=0.036); tilt(-6); lean(-3); nod(-11, yaw=-7)
-arm_to("r", V(-0.97, -0.05, -0.1), V(-0.85, -0.45, 0.32)); flail(V(0.05, -0.05, -1)); hip_hand("l")
+arm_to("r", V(-0.97, -0.05, -0.1), V(-0.85, -0.45, 0.32)); flail(V(-0.55, -0.1, 0.83)); hip_hand("l")
 finish_pose(open_l=False); key(40)
 finish()
 
@@ -1351,7 +1355,7 @@ def falconer_layer(src, name):
 # (ILS_GUARD) - in the body's facing for the walk, run and hits (the shared walk swung the hand by her thigh and the ball
 # between her knees), in the chest's own frame for the fall (so the flail goes down with her, out to her side, never
 # over her face).
-def ils_layer(src, name, chest=False):
+def ils_layer(src, name, chest=False, pose=None):
     sa = next((a for a in existing if a.name == src), None)
     if sa is None: print("[hero-clips] no source clip", src, flush=True); return
     f0, f1 = int(sa.frame_range[0]), int(sa.frame_range[1])
@@ -1376,14 +1380,14 @@ def ils_layer(src, name, chest=False):
             t = min(1.0, max(0.0, (z0 - z) / (z0 * 0.6))); down = t * t * (3 - 2 * t)   # laid out as her chest comes down
         else:
             q = chest_yaw_q()
-        ils_guard(q, down); grip("r", 1.0)
+        ils_guard(q, down, pose); grip("r", 1.0)
         for pb in arm.pose.bones:
             pb.keyframe_insert("rotation_quaternion", frame=f, group=pb.name)
             if pb.name == "pelvis": pb.keyframe_insert("location", frame=f, group=pb.name)
     finish(plant=False)   # the shared clip's own feet, untouched
 
 ils_layer("Walk_Loop", "Sig_Ilsabet_Walk")
-ils_layer("Jog_Fwd_Loop", "Sig_Ilsabet_Run")
+ils_layer("Jog_Fwd_Loop", "Sig_Ilsabet_Run", pose=ILS_RUN)
 ils_layer("Hit_Chest", "Sig_Ilsabet_Hit")
 ils_layer("Hit_Kneel", "Sig_Ilsabet_BigHit")
 ils_layer("Hit_Head", "Sig_Ilsabet_HitHead")
