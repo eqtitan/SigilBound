@@ -188,7 +188,7 @@ namespace Sigilbound.Client
         Color _battleAmb, _battleSunCol; float _battleSun = -1, _battleShadow = 1, _battleShadowDist = -1; Quaternion _battleSunRot;
         // The lighter battle floor is set on the ground's own material (Scenery's GroundPaint / ArenaFloorPaint, one per painted
         // arena, used by that one renderer) and put back after the battle. A MaterialPropertyBlock gave the same colour but took
-        // the biggest surface on screen out of the SRP Batcher on every battle frame (L372). The colour each material had before
+        // the biggest surface on screen out of the SRP Batcher on every battle frame (L373). The colour each material had before
         // the lift is kept here, so a lift is never applied twice (a cached paint reused by the next arena).
         static readonly List<(Material m, int id, Color c)> _floorLifted = new List<(Material, int, Color)>();
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor"), ColorId = Shader.PropertyToID("_Color");

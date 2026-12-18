@@ -33,14 +33,14 @@ static class BattleLightTests
         // edge light: by mood, strongest at dusk, at least as strong in dark lairs, none at night
         check(BattleLight.Edge(Mood.Night, true, 1) == 0 && BattleLight.Edge(Mood.Dusk, false, 1) > BattleLight.Edge(Mood.Day, false, 1) && BattleLight.Edge(Mood.Day, false, 0.6) >= 0.7 && BattleLight.Edge(Mood.Day, false, 1) > 0,
               "dark heroes: the edge light is on in every light but night, strongest at dusk and in dark lairs");
-        // the tour's cost split (L372): play has the whole light; "before" neither half; part 1 only the light, part 2 only the shader terms
+        // the tour's cost split (L373): play has the whole light; "before" neither half; part 1 only the light, part 2 only the shader terms
         {
             bool ok = BattleLight.LightOn && BattleLight.ShaderOn;
             BattleLight.Before = true; ok &= !BattleLight.LightOn && !BattleLight.ShaderOn;
             BattleLight.Before = false; BattleLight.TourPart = 1; ok &= BattleLight.LightOn && !BattleLight.ShaderOn;
             BattleLight.TourPart = 2; ok &= !BattleLight.LightOn && BattleLight.ShaderOn;
             BattleLight.TourPart = 0;
-            check(ok && BattleLight.LightOn && BattleLight.ShaderOn, "battle light: play draws the whole light; the tour's cost split turns on one half at a time (L372)");
+            check(ok && BattleLight.LightOn && BattleLight.ShaderOn, "battle light: play draws the whole light; the tour's cost split turns on one half at a time (L373)");
         }
         // Low (tier 0) has no shadows, so the battle light adds no shadow pass there
         check(BattleLight.ShadowDistance(0, 5) == 0 && BattleLight.ShadowDistance(0, 40) == 0, "battle light: no shadow distance on Low at any camera distance");
@@ -90,22 +90,22 @@ static class BattleLightTests
         var tour = Read("Client/ShotsMode.cs");
         check(tour.Contains("BattleLight.Before = before;") && tour.Contains("BattleLight.Before = false;") && tour.Contains("SBLIGHT {name} luma"), "battle light: the lighting tour shoots before/after, measures hero luma and puts the shipped light back");
         check(tour.Contains("BattleLight.TourPart = part;") && tour.Contains("BattleLight.TourPart = 0;") && tour.Contains("SBLIGHTPART {k.name} tier={tier} part={step}") && tour.Contains("(\"before2\", true, 0)"),
-              "battle light: the lighting tour times each half of the light and \"before\" again after the budget pair, and puts play's light back (L372)");
-        // L372: the floor lift is set on the ground's own material and put back, not by a MaterialPropertyBlock (which took the
+              "battle light: the lighting tour times each half of the light and \"before\" again after the budget pair, and puts play's light back (L373)");
+        // L373: the floor lift is set on the ground's own material and put back, not by a MaterialPropertyBlock (which took the
         // biggest surface on screen out of the SRP Batcher every battle frame); the lift never stacks on a reused paint; Low drops
         // the sun's shadows (no shadow pass for the battle light to lengthen).
         var quality = Read("Client/Quality.cs");
         check(!arena.Contains("SetPropertyBlock(") && arena.Contains("_floorLifted.Exists(f => f.m == m)") && arena.Contains("RestoreFloor();    //") && arena.Contains("m.SetColor(id, new Color((float)BattleLight.Floor(c.r)")
               && arena.Contains("bool before = !BattleLight.LightOn;") && arena.Contains("bool lightOff = titan || !BattleLight.ShaderOn;")
               && quality.Contains("Sun.shadows = Tier == 0 ? LightShadows.None"),
-              "battle light: the floor lift is on the ground material (no property block), put back after the battle and never applied twice; no sun shadows on Low (L372)");
-        // L372: terms that are zero in battle sit behind uniform branches in the hero shader, and ShadeHero (called inside the
+              "battle light: the floor lift is on the ground material (no property block), put back after the battle and never applied twice; no sun shadows on Low (L373)");
+        // L373: terms that are zero in battle sit behind uniform branches in the hero shader, and ShadeHero (called inside the
         // _SigilPreShade branch) takes no derivative of its own (L317)
         int sh0 = pa.IndexOf("float3 ShadeHero("), sh1 = pa.IndexOf("float3 HollowTint(");
         string shade = sh0 > 0 && sh1 > sh0 ? pa.Substring(sh0, sh1 - sh0) : "";
         check(shade.Length > 0 && !shade.Contains("ddx(") && !shade.Contains("ddy(") && !shade.Contains("fwidth(")
               && shade.Contains("if (_SigilNightRim > 0.0)") && shade.Contains("if (_SigilEdge > 0.0)") && shade.Split("if (studio > 0.0)").Length - 1 == 4
               && shade.Contains("col += _SigilKickColor.rgb * kickBody") && shade.IndexOf("if (studio > 0.0)", shade.IndexOf("// The studio kicker")) < shade.IndexOf("col += _SigilKickColor.rgb"),
-              "hero shading: the studio light, fill, kicker and close-up light, the night rim and the key edge are skipped where they are zero (battle, day, night), with no derivative inside (L317, L372)");
+              "hero shading: the studio light, fill, kicker and close-up light, the night rim and the key edge are skipped where they are zero (battle, day, night), with no derivative inside (L317, L373)");
     }
 }
