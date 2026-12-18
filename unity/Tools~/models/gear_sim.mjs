@@ -318,7 +318,7 @@ export class Solver {
       this.flat[i] = flat;
       if (flat) {
         const ad = qrot(this.arot[i], this.axis[i]); let hz = [ad[0], 0, ad[2]], hl = len(hz);
-        if (this.under && R.UnderAlong > 0 && this.pelvis && hl > 1e-4 * L) {   // SpringRig.UnderAlong (Core/SpringSolver.cs, L371)
+        if (this.under && R.UnderAlong > 0 && this.pelvis && hl > 1e-4 * L) {   // SpringRig.UnderAlong (Core/SpringSolver.cs, L372)
           let r = i; while (this.parent[r] >= 0) r = this.parent[r]; const a = aPos[this.anchor[r]], b = [this.pelvis[0] - a[0], 0, this.pelvis[2] - a[2]], bl = len(b);
           if (bl > 1e-4) { const k = Math.min(1, R.UnderAlong); hz = add(mul(hz, (1 - k) / hl), mul(b, k / bl)); hl = len(hz); }
         }
@@ -358,7 +358,7 @@ export class Solver {
     }
     if (R.Sheet > 0 && !kinematic) this.sheetPass(aRot, aPos, caps, jr);
   }
-  readWrap() {   // Core/SpringSolver.ReadWrap (SpringRig.Wrap, L371): in anchor space, from the bind layout alone (no bone-axis convention)
+  readWrap() {   // Core/SpringSolver.ReadWrap (SpringRig.Wrap, L372): in anchor space, from the bind layout alone (no bone-axis convention)
     const R = this.rootOf, n = this.parent.length; this.wrapU = Array(n).fill(0); if (R.length < 3) return;
     let a = R[0], b = R[1], best = -1; for (const i of R) for (const j of R) { const d = len(sub(this.lpos[i], this.lpos[j])); if (d > best) { best = d; a = i; b = j; } }
     const e = nrm(sub(this.lpos[b], this.lpos[a])), c = mul(R.reduce((s, i) => add(s, this.lpos[i]), [0, 0, 0]), 1 / R.length);
@@ -749,7 +749,7 @@ export function playTour(id, opts = {}) {
   const hold = (sec) => { for (let w = 0; w < sec; w += dt) frame(); };
   play({ name: idle, fade: 0, speed: 1, loop: true }); hold(1);
   if (opts.gearShots) {
-    // the real build's gear pass (Client/ShotsMode CapeTour, gear: true) on the game's clock, shot for shot (L371): idle; the run
+    // the real build's gear pass (Client/ShotsMode CapeTour, gear: true) on the game's clock, shot for shot (L372): idle; the run
     // (HeroModel.Run) travelling 2.6 m/s, shot 0.5/0.65/0.8 s in and from behind at 0.95 s, then home in one jump (not carried);
     // the strike played through (fade 0.12), shot at 30/50/75%; the hit at 40%; Death01 straight out of it (clamped), shot at
     // 30/55/85% and once more a frame later (death-2-top). onShot gets { clip: state, nodes } with every chain joint's height

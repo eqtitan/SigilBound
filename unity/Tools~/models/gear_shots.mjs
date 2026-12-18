@@ -1,4 +1,4 @@
-// The real build's gear pass offline (L371): plays a hero through Client/ShotsMode's gear shots on the game's clock (gear_sim.mjs
+// The real build's gear pass offline (L372): plays a hero through Client/ShotsMode's gear shots on the game's clock (gear_sim.mjs
 // playTour gearShots: idle, the run travelling 2.6 m/s, the strike played through, the hit, Death01 straight out of it) and writes
 // each shot from the gear camera's side (az 90 in the game = -90 here, 33 deg up; the top shot 70 deg), following the pelvis, plus
 // nodes.txt: every chain joint's height above the floor, as the build's "SBGEAR <hero> <state> ... nodes=" log line.

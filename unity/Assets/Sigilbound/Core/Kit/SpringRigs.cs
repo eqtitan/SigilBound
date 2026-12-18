@@ -91,12 +91,12 @@ namespace Sigilbound.Core
         // > 0 (with Under): lying face up, the sheet runs from the collar towards the pelvis (1 = all the way; SpringBones feeds the
         // pelvis). The floor rule aimed each strand by its animated heading; Leofric lands in Death01 with his chest rolled ~15 deg, so
         // the cape's backward hang pointed out past his far side and the sheet lay on the floor beside him as a strip, which from the
-        // battle camera reads as a panel standing up (real build 49351232358 death-2, L371). 0 = off.
+        // battle camera reads as a panel standing up (real build 49351232358 death-2, L372). 0 = off.
         public float UnderAlong = 0f;
         // > 0: the outer strands of a sheet curve forward round the sides, by this share of a bone's length per bone at the edge and
         // the hem (falling off with the square of the place across the shoulders and towards the collar), only while he stands (the
         // GravityFrom/GravityFull height). A flat sheet seen from the side is an edge: Leofric's cape read as a thin twisted strip in the
-        // thrusts (build 49351232358 attack-0, hit; L371); main's old cape wrapped his sides. Near the collar or in a kneel the wrap
+        // thrusts (build 49351232358 attack-0, hit; L372); main's old cape wrapped his sides. Near the collar or in a kneel the wrap
         // pushed the cloth into his arms and legs (cape_legs tent 1.9, Hit_Kneel 71 vertex-frames). 0 = off.
         public float Wrap = 0f;
         // Cloth gradient (owner's cape spec, 2026-12-13; CAPE_STANDARD.md 5): > 0 = the stiffness / drag at the LAST joint of each

@@ -3784,7 +3784,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L096, L192, L295, L294
 - Evidence: unity/Assets/Sigilbound/Core/MapLayout.cs (LabelCache, Memo, Place, Repair), Client/WorldMap.cs, Client/ShotsMode.cs (MapCost), Core/PerfBudgets.cs (SBMAPCOST); unity/Tests~/MapCostTests.cs; offline timing of Labels at c6bb5910 vs 0ec438bb; check run 49589642518 (SBOVER open lines); owner phone check on build 1880 (2026-12-15): Campaign "Fast now"
 
-## L371 - Leofric's lying cape "panel" was a strip on the floor beside him, and the offline sim showed it once it played the game's own shot sequence
+## L372 - Leofric's lying cape "panel" was a strip on the floor beside him, and the offline sim showed it once it played the game's own shot sequence
 - Status: open
 - Systems: rig-runtime, character-td, qa, tooling
 - Symptom: real build 49351232358 (Leofric's spring sheet cape, claude/leofric-cape 391c3919): the fresh reviewer saw a stiff panel standing up beside him in death-1/-2 and the cape as a thin twisted strip in the thrusts (gear-leofric-attack-0, hit). The offline clip tour and cape_measure showed the cape flat under him, so the death could not be tuned offline (cape-system's L321).
