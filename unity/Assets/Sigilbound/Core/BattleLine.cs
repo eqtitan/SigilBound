@@ -157,13 +157,20 @@ namespace Sigilbound.Core
         // The points the camera keeps on screen for a unit at pos: both shoulders at the feet and above the head plus its bar.
         // A boss also keeps its crown plate on screen, under the HUD (BossRoom more above its bar).
         public const double BossRoom = 0.6;   // candidate 3: 0.45 left Hask's plate above the HUD floor
-        public static void FramePoints(List<V3> pts, V3 pos, double height, double halfW, bool boss = false, double yawDeg = CamYaw)
+        // FootDepth (stage 15 QA S3-1: the front-right ally's hem and turn ring ran off the bottom in every landscape shape):
+        // the ground a unit covers toward and away from the camera, not only across: the turn ring under it (CharacterView's
+        // 1.7 m ring quad) and a long robe or cape hem. The landscape fit keeps that footprint on screen too (portrait looks
+        // down on the rows from higher up, where the footprint sits inside the body's box; adding it there squeezed the 4:3 bars).
+        public const double FootDepth = 0.75;   // the ring's visible rim (it fades past ~0.75 m); 0.85 squeezed the 4:3 5v5 bars
+        public static V3 Depth(double yawDeg) => new V3(-Math.Sin(yawDeg * Math.PI / 180), 0, Math.Cos(yawDeg * Math.PI / 180));
+        public static void FramePoints(List<V3> pts, V3 pos, double height, double halfW, bool boss = false, double yawDeg = CamYaw, double depth = 0)
         {
             var side = new V3(Math.Cos(yawDeg * Math.PI / 180), 0, Math.Sin(yawDeg * Math.PI / 180));
             foreach (double s in new[] { -1.0, 1.0 })
             {
                 pts.Add(pos + side * (halfW * s));
                 pts.Add(pos + side * (halfW * s) + new V3(0, height + HeadRoom + (boss ? BossRoom : 0), 0));
+                if (depth > 0) pts.Add(pos + Depth(yawDeg) * (depth * s));
             }
         }
 
@@ -181,11 +188,11 @@ namespace Sigilbound.Core
             var pts = new List<V3>();
             bool portrait = aspect < 1;
             var a = Slots(allies, true, Centre, portrait);
-            for (int i = 0; i < a.Length; i++) FramePoints(pts, a[i].pos, HeroH, FrameHalfW * allies[i].Width, false, c.yaw);
+            for (int i = 0; i < a.Length; i++) FramePoints(pts, a[i].pos, HeroH, FrameHalfW * allies[i].Width, false, c.yaw, portrait ? 0 : FootDepth);
             foreach (var w in waves)
             {
                 var s = Slots(w, false, Centre, portrait);
-                for (int i = 0; i < s.Length; i++) FramePoints(pts, s[i].pos, HeroH * (w[i].Boss ? BattleLayout.BossWidth : 1), FrameHalfW * w[i].Width, w[i].Boss, c.yaw);
+                for (int i = 0; i < s.Length; i++) FramePoints(pts, s[i].pos, HeroH * (w[i].Boss ? BattleLayout.BossWidth : 1), FrameHalfW * w[i].Width, w[i].Boss, c.yaw, portrait ? 0 : FootDepth);
             }
             double fx = portrait ? PortraitFitX : FitX;
             return Fit(pts, c.yaw, c.pitch, c.fov, Math.Max(0.2, aspect), -fx, fx, c.y0, c.y1);
@@ -199,9 +206,12 @@ namespace Sigilbound.Core
             return new CamView { Eye = v.Eye + back * metres, Target = v.Target, Fov = v.Fov };
         }
         public const double PullStep = 0.12, MaxPull = 6;
+        public const int PullStepsPerMeasure = 50;   // the whole of MaxPull on one measuring frame if needed (stage 16 candidate: no edge shown while stepping)
 
         // ---------- Titan fights ----------
-        public const double TitanSqueeze = 0.8, TitanEdge = 0.94, TitanPullStep = 0.35;
+        // TitanEdge 0.9 and TitanReach (owner, build 715 review: Ulfgar's axe and cape ran off the left edge): the side check
+        // counts a hero's weapon and cape, not only the shoulders, and keeps a little more margin.
+        public const double TitanSqueeze = 0.8, TitanEdge = 0.9, TitanPullStep = 0.35, TitanReach = 1.1, TitanBaseBack = 0.5;   // always backed off this much
         public const int TitanPullSteps = 16;
         // An ally's spot in a Titan fight: the shipped slot, TitanSqueeze closer to the team's middle.
         public static V3 TitanAlly(int i, IList<double> widths, double maxWidth)
@@ -209,8 +219,9 @@ namespace Sigilbound.Core
             var p = BattleLayout.Slot(true, i, widths, maxWidth); var mid = BattleLayout.TeamCentre;
             return new V3(mid.X + (p.X - mid.X) * TitanSqueeze, p.Y, p.Z);
         }
-        // The shipped Titan view (key), backed off until every hero (shoulders 0.65 m either side, head 2.3 m) is inside
-        // TitanEdge of the width; the worm view crops the legs by design, so only the sides count.
+        // The shipped Titan view (key), backed off until every hero (weapon and cape TitanReach m either side, times its
+        // line-up width; head 2.3 m) is inside TitanEdge of the width; the worm view crops the legs by design, so only the
+        // sides count. The client also measures the real renderers (weapons, capes) and backs off further if one is out.
         public static (CamView view, double pulled) TitanView(string key, double aspect, IList<double> allyWidths, double maxWidth)
         {
             var v = BattleLayout.View(key, aspect, true);
@@ -219,14 +230,42 @@ namespace Sigilbound.Core
             for (int i = 0; i < allyWidths.Count; i++)
             {
                 var p = TitanAlly(i, allyWidths, maxWidth);
-                foreach (double k in new[] { -0.65, 0.65 }) { pts.Add(p + side * k); pts.Add(p + side * k + new V3(0, 2.3, 0)); }
+                double reach = TitanReach * Math.Max(1, allyWidths[i]);
+                foreach (double k in new[] { -reach, reach }) { pts.Add(p + side * k); pts.Add(p + side * k + new V3(0, 2.3, 0)); }
             }
             for (int s = 0; s <= TitanPullSteps; s++)
             {
-                var c = Pulled(v, TitanPullStep * s);
-                if (InFrame(pts, c, aspect, TitanEdge, 99)) return (c, TitanPullStep * s);
+                double m = TitanBaseBack + TitanPullStep * s;
+                var c = Pulled(v, m);
+                if (InFrame(pts, c, aspect, TitanEdge, 99)) return (c, m);
             }
-            return (Pulled(v, TitanPullStep * TitanPullSteps), TitanPullStep * TitanPullSteps);
+            double most = TitanBaseBack + TitanPullStep * TitanPullSteps;
+            return (Pulled(v, most), most);
+        }
+    }
+
+    // What the battle screen really drew on the boss's bar in its last repaint (filled by BattleController.DrawBar while a tour
+    // measures every frame), so the staged boss shot of the display matrix can't pass on a state that was set but never shown.
+    public struct BossBarSeen
+    {
+        public int Frame;            // the frame it was drawn in
+        public bool Skull, Glyph;    // the boss skull on the badge, the element chip above it
+        public float Shield;         // the shield overlay's width in units (0: none drawn)
+        public int Icons, Count, Debuffs;   // status icons drawn, the highest number in a count badge on a buff, debuff icons
+        // "ok", or BROKEN with what is missing: the matrix step fails on an SBLAYOUT line with inProgress=True and BROKEN.
+        public string Verdict(bool fresh)
+        {
+            var miss = new List<string>();
+            if (!fresh) miss.Add("boss bar");
+            else
+            {
+                if (!Skull) miss.Add("skull");
+                if (!Glyph) miss.Add("element glyph");
+                if (Shield < 1f) miss.Add("shield overlay");
+                if (Count < 2) miss.Add("buff count badge");
+                if (Debuffs < 1) miss.Add("debuff chip");
+            }
+            return miss.Count == 0 ? "ok" : "BROKEN (not on screen: " + string.Join(", ", miss) + ")";
         }
     }
 
@@ -239,6 +278,7 @@ namespace Sigilbound.Core
         public const float BarW = 104f, HpH = 7f, TmH = 3f, BadgeS = 14f, IconS = 11f, IconGap = 2f;
         public const float FrameH = IconS + IconGap + BadgeS;
         public const float BossPlateH = 20f, BossBadgeW = 36f;
+        public const float BossSkull = 0.85f;   // the boss skull's size on the level badge, as a share of the badge (owner note 9)
         public const float HeadGapPx = 10f;   // screen pixels between the head and the bar's bottom
         public const float Gap = 3f;          // units kept clear round every bar
         public const float BossGap = 6f;      // and round a boss's (or the Titan's) bar: "a few px" more from its neighbours
@@ -336,13 +376,14 @@ namespace Sigilbound.Core
         // landscape shapes (tablets, desktops) 15%, portrait 7% (a row across the narrow side; it was 6% at 5v5 21:9).
         public static double MinHeroFor(double aspect) => aspect < 1 ? 0.07 : aspect >= 1.7 ? MinHeroRule : 0.15;   // portrait 7%: a steeper portrait camera (46) keeps the two ranks' bars clear (candidate 3)
         public bool HudShown;   // measured on a frame with the battle HUD drawn (not a cinematic): only those count
+        public string Smallest;   // the unit behind minHero ("corvan 18.3%"), so a size failure names who is small (L347)
         public string Detail;   // which bar sits on which body ("vex bar on ulfgar"), so a BROKEN line says where
         public double MinHeroLimit;   // 0 = MinHeroRule
         public bool Ok => (HudShown || !CountHud) ? Rules : true;
         public bool CountHud;   // the real build sets it: a cinematic frame (no HUD) is logged but never fails
         public bool Rules => BarOnBody == 0 && BarOnBar == 0 && AtEdge == 0 && Orphans == 0 && NumbersOnBars == 0 && MinHero >= (MinHeroLimit > 0 ? MinHeroLimit : MinHeroRule);
         public string Line => $"bars={Units} barOnBody={BarOnBody} barOnBar={BarOnBar} atEdge={AtEdge} orphans={Orphans} numbersOnBars={NumbersOnBars} " +
-                              $"minHero={MinHero * 100:0}% minAlly={MinAlly * 100:0}% minFoe={MinFoe * 100:0}% {(CountHud ? (HudShown ? "hud=on " : "hud=off ") : "")}{(CountHud && !HudShown ? (Rules ? "cinematic" : "cinematic-unchecked") : Ok ? "ok" : "BROKEN")}{(string.IsNullOrEmpty(Detail) ? "" : " [" + Detail + "]")}";
+                              $"minHero={MinHero * 100:0}% minAlly={MinAlly * 100:0}% minFoe={MinFoe * 100:0}% {(CountHud ? (HudShown ? "hud=on " : "hud=off ") : "")}{(CountHud && !HudShown ? (Rules ? "cinematic" : "cinematic-unchecked") : Ok ? "ok" : "BROKEN")}{(string.IsNullOrEmpty(Detail) ? "" : " [" + Detail + "]")}{(string.IsNullOrEmpty(Smallest) ? "" : " smallest=" + Smallest)}";
     }
 
     public static class LayoutRules

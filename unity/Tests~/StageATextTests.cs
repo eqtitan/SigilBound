@@ -43,17 +43,18 @@ static class StageATextTests
         g6.BuildMythical();
         var o3 = HomeNext.Best(g6);
         check(o3.kind == NextKind.Titan, $"home button: once Ashmira is awakened, back to the Titan, Hard mode, dungeons, arena, replay ({o3.label})");
-        check(HomeNext.Countdown(now) == "5h" && HomeNext.Countdown(new DateTime(2026, 12, 3, 23, 35, 0, DateTimeKind.Utc)) == "25m" && HomeNext.Countdown(new DateTime(2026, 12, 3, 23, 0, 30, DateTimeKind.Utc)) == "1h",
-              $"daily reset countdown: hours, then minutes, to UTC midnight ({HomeNext.Countdown(now)})");
+        check(HomeNext.Countdown(now) == "4h 40m" && HomeNext.Countdown(new DateTime(2026, 12, 3, 23, 35, 0, DateTimeKind.Utc)) == "25m" && HomeNext.Countdown(new DateTime(2026, 12, 3, 23, 0, 30, DateTimeKind.Utc)) == "1h"
+              && HomeNext.Countdown(new DateTime(2026, 12, 3, 18, 48, 0, DateTimeKind.Utc)) == "5h 12m" && HomeNext.Countdown(new DateTime(2026, 12, 4, 0, 57, 0, DateTimeKind.Utc)) == "23h 3m",
+              $"daily reset countdown: hours and minutes to the real UTC-midnight reset, \"5h 12m\"; just after the reset \"23h 3m\", never \"24h\" (build 715) ({HomeNext.Countdown(now)})");
         var g3 = New();
         foreach (var q in GameData.DailyQuests) { g3.S.daily.win = g3.S.daily.summon = g3.S.daily.upgrade = g3.S.daily.titan = 99; }
         g3.S.daily.cWin = g3.S.daily.cSummon = g3.S.daily.cUpgrade = g3.S.daily.cTitan = true;
         bool beforeAll = HomeNext.QuestsAllDone(g3); g3.S.daily.cAll = true;
-        check(!beforeAll && HomeNext.QuestsAllDone(g3) && HomeNext.QuestsDoneLine(now) == "All done · resets in 5h", "daily quests: collapse to \"All done · resets in 5h\" only once every quest is claimed");
+        check(!beforeAll && HomeNext.QuestsAllDone(g3) && HomeNext.QuestsDoneLine(now) == "All done · resets in 4h 40m", "daily quests: collapse to \"All done · resets in 4h 40m\" only once every quest is claimed");
 
         var g4 = New(); var tomorrow = HomeNext.TomorrowReward(g4); g4.ClaimLogin();
         check(tomorrow.ToString() == Calendar.CellReward(2).ToString() && HomeNext.TomorrowReward(g4).ToString() == Calendar.CellReward(2).ToString()
-              && HomeNext.LoginWaitLine(g4, now) == $"Tomorrow in 5h: {Calendar.CellReward(2)}",
+              && HomeNext.LoginWaitLine(g4, now) == $"Tomorrow in 4h 40m: {Calendar.CellReward(2)}",
               $"login: once claimed, a countdown and tomorrow's calendar reward ({HomeNext.LoginWaitLine(g4, now)})");
         var g4b = New(); g4b.S.loginDay = 6; g4b.S.loginLast = g4b.Today;   // day 6 claimed today: tomorrow is Selene's milestone day
         check(HomeNext.TomorrowDay(g4b) == 7 && HomeNext.LoginWaitLine(g4b, now).EndsWith(GameData.Hero(Calendar.MilestoneOn(7).Hero).Name),
@@ -73,12 +74,14 @@ static class StageATextTests
         string Src(string f) => File.ReadAllText(Path.Combine(root, "Assets", "Sigilbound", "Client", f));
         string app = Src("App.cs"), home = Src("Screens.cs"), ui = Src("Ui.cs"), bars = Src("BattleController.Bars.cs");
         check(home.Contains("HomeNext.Best(G)") && home.Contains("Ui.FitSize(label") && home.Contains("case NextKind.Orchard: Go(ScreenId.Orchard)"), "home button: the best next thing, its label fitted to one line");
-        check(home.Contains("HomeNext.QuestsAllDone(G)") && home.Contains("DonePlate(qb,") && home.Contains("DonePlate(cb, \"Claimed\")") && home.Contains("HomeNext.LoginWaitLine("),
-              "home: quests collapse when done, Done/Claimed on grey plates, the login countdown");
+        check(home.Contains("HomeNext.QuestsAllDone(G)") && home.Contains("DonePlate(qb,") && home.Contains("DonePlate(cb, \"Claimed\", true)") && home.Contains("HomeNext.LoginWaitLine(")
+              && ui.Contains("public static void StatePlate(") && ui.Contains("Skin.DrawButton(r, SkinName(Kind.Secondary), false)") && !home.Contains("Ui.Round(r, Ui.DisabledPlate")
+              && home.Contains("bool scroll = contentH > list.height + 0.5f;") && home.Contains("bh = UiLayout.QuestRowH - UiLayout.QuestPlateGap"),
+              "home: quests collapse when done; in-progress, Done and Claimed keep the painted frame (dimmed with a check when done), one plate per row with a gap, and the list scrolls before a row is cut (build 715)");
         check(app.Contains("(Icons.Cur.Tome, (long)G.S.tomes, \"tomes\")") && app.Contains("Toast(HomeNext.CurrencyInfo(key))"), "top bar: a Skill Tomes chip; a tap on a chip says what it is and where to get more");
         check(!home.Contains("\"Settings\", Ui.Kind.Chip") && app.Contains("OpenSettings();"), "settings: one entry (the top bar's menu button)");
         check(app.Contains("HomeNext.TrialsClaimable(G)") && app.Contains("Ui.NeutralDot("), "trials tab: a neutral dot for tries waiting, the red badge only to claim");
-        check(ui.Contains("public static void Hint(Rect r, string text)") && ui.Contains("Hint(r, ElementHint(e))") && bars.Contains("Ui.Hint(ir, StatusIcons.Describe(e.Type))") && app.Contains("Ui.OnHint ??= Toast"),
+        check(ui.Contains("public static void Hint(Rect r, string text)") && ui.Contains("Hint(r, ElementHint(e))") && bars.Contains("Ui.Hint(ir, StatusIcons.Describe(type))") && app.Contains("Ui.OnHint ??= Toast"),
               "hints: press and hold an element badge, a status icon, an intent icon or the BOSS badge to see what it is");
     }
 }
