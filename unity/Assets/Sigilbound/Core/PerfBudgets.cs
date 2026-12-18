@@ -49,7 +49,13 @@ namespace Sigilbound.Core
             ["arena-life"]       = new[] { 1.03f, 1.08f, 1.10f, 1.12f }, // plants and creatures in the arena
             ["dof"]              = new[] { 1.02f, 1.02f, 1.15f, 1.25f }, // hero-page close-up depth of field (off below High)
             ["hair-fade"]        = new[] { 1.03f, 1.05f, 1.05f, 1.05f }, // fine hair fade (PR #129), hero close-up
+            ["arena-floor"]      = new[] { 1.03f, 1.05f, 1.06f, 1.06f }, // sharp arena floor + one clutter mesh (review A2): +1 draw Low, +2 above
         };
+
+        // The arena scenery's share of Low's 90 renderers (Core/SceneGen.SceneryRenderers, checked per stop in SceneGenTests).
+        // light-deep-low (8-3) logged 111 renderers before PR #249 and 124 after it, with about 63 of them scenery; heroes,
+        // their outlines and skill effects took the rest (about 60). Low merges small and far scenery (SceneGen.MergeGroup).
+        public const int LowSceneryRenderers = 30;
 
         // The campaign map's CPU time in its IMGUI Layout pass (no drawing in that pass, so not the software-GL noise of L096),
         // from the matrix tour's "SBMAPCOST <shot> tier=.. open=.. pass=.. passes=.." line (L370). open: the pass that lays the

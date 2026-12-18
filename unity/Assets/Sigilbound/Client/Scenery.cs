@@ -38,7 +38,10 @@ namespace Sigilbound.Client
         // Bumped whenever cached paint (materials, textures) or terrain meshes are destroyed: a scenery kept from an earlier
         // build (Arena's menu arena) still points at them and would draw magenta / without ground, so it must be rebuilt.
         public static int PaintVersion;
-        public const int ArenaFloorPx = 512; public const float ArenaFloorHalf = 7f;   // the forge floor patch: 512 px over 14 m
+        // The arena floor under the fight (Core/ArenaFloor, review A1/A2): a sharp patch with a ragged outline and one clutter mesh.
+        // FloorOff: the tour's "before" (ShotsMode, SBFRAMECOST arena-floor) - no floor and no clutter.
+        public static bool FloorOff;
+        static Mesh _floorMesh, _clutterMesh;
         // A crystal land's crystals: lit facets (smooth, so the key's highlight shows), mote-coloured, with a glow under the
         // bloom threshold (0.88).
         static Material CrystalMat(Color mote) { var m = Materials.Glow(mote * 0.42f, mote, 0.12f); m = new Material(m) { name = "SceneryCrystal" }; if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", 0.78f); return Keep(m); }
@@ -77,7 +80,8 @@ namespace Sigilbound.Client
 
             // Under the real sun (SceneLight.Real) the painted sky has no fixed sun-side glow: the disc's halo is the glow.
             bool realSun = layout != null && layout.Light.Real;
-            string key = $"{th.Name}/{chapter}/{layout?.Stage ?? -1}/{titan}/{kit}/{realSun}/{ColorUtility.ToHtmlStringRGB(fog)}{ColorUtility.ToHtmlStringRGB(top)}/{ColorUtility.ToHtmlStringRGB(skyHorizon)}{ColorUtility.ToHtmlStringRGB(skyTop)}/{stars:0.00}"; // per stage: the road and the mood // the mood changes sky and ridges
+            int tier = Quality.I != null ? Quality.I.Tier : 2;
+            string key = $"{th.Name}/{chapter}/{layout?.Stage ?? -1}/{titan}/{kit}/{realSun}/{tier}/{FloorOff}/{ColorUtility.ToHtmlStringRGB(fog)}{ColorUtility.ToHtmlStringRGB(top)}/{ColorUtility.ToHtmlStringRGB(skyHorizon)}{ColorUtility.ToHtmlStringRGB(skyTop)}/{stars:0.00}"; // per stage: the road and the mood // the mood changes sky and ridges
             bool painted = key != _paintKey;
             if (key != _paintKey)
             {
@@ -92,15 +96,23 @@ namespace Sigilbound.Client
                 Color spots = th.Leaves != null ? D(th.Leaves[th.Leaves.Length - 1], AG) : D(th.Rock, AG); spots.a = layout != null ? 0.35f : 0f;
                 var groundTex = Keep(SceneryPaint.Ground(D(th.Grass, AG), D(th.Grass2, AG), D(th.Worn, AG * 0.9f), D(th.Rock, 0.5f), layout != null ? layout.Seed % 97u : (uint)(chapter % 7), th.Ruins, D(th.Worn, 0.25f), waterZ, horizon,
                                                          path: path, world: tint, lane: layout?.Light.LaneTint ?? 1f, lift: layout?.Light.LaneLift ?? 1f, spots: spots, forge: th.Forge));
-                // The forge floor's sharp patch under the battle: the same world-space paint at 512 px over 14 m (3 cm a texel,
-                // the field is 35 cm), so the stones, joints and cracks read at the battle camera and its edge matches the field.
-                _arenaFloorMat = null;
-                if (th.Forge)
+                // The arena floor's sharp patch under the battle (every arena but the Titan's caldera): the same world-space paint at
+                // 512 px over about 17 m (3.5 cm a texel; the field is 35 cm; 256 px on Low) plus the floor's own detail, inside a
+                // ragged outline (Core/ArenaFloor). The forge's stones end in broken stones and rubble inside it (review A1).
+                _arenaFloorMat = null; _floorMesh = null; _clutterMesh = null;
+                FloorTiming = "no floor";
+                if (!titan && !FloorOff)
                 {
-                    var floorTex = Keep(SceneryPaint.Ground(D(th.Grass, AG), D(th.Grass2, AG), D(th.Worn, AG * 0.9f), D(th.Rock, 0.5f), layout != null ? layout.Seed % 97u : (uint)(chapter % 7), th.Ruins, D(th.Worn, 0.25f), waterZ, horizon,
-                                                             n: ArenaFloorPx, extent: ArenaFloorHalf, path: path, world: tint, lane: layout?.Light.LaneTint ?? 1f, lift: layout?.Light.LaneLift ?? 1f, spots: spots, forge: true));
+                    uint fseed = layout != null ? layout.Seed : (uint)(101 + chapter * 7);
+                    float half = (float)ArenaFloor.Half(th.Forge), dry = th.Forge ? 0f : th.Water != null ? 0.15f : th.Leaves != null ? 0.4f : 1f;
+                    long tf = PerfLog.Now;
+                    var floorTex = Keep(SceneryPaint.Floor(D(th.Grass, AG), D(th.Grass2, AG), D(th.Worn, AG * 0.9f), D(th.Rock, 0.5f), layout != null ? layout.Seed % 97u : (uint)(chapter % 7), D(th.Worn, 0.25f), waterZ, horizon,
+                                                           ArenaFloor.Px[tier], half, fseed, path: path, world: tint, lane: layout?.Light.LaneTint ?? 1f, lift: layout?.Light.LaneLift ?? 1f, spots: spots, forge: th.Forge, dry: dry));
                     _arenaFloorMat = Keep(new Material(Materials.Lit(Color.white, 0, 0.12f)) { name = "ArenaFloorPaint", mainTexture = floorTex });
                     if (_arenaFloorMat.HasProperty("_BaseMap")) _arenaFloorMat.SetTexture("_BaseMap", floorTex);
+                    _floorMesh = Keep(FloorMesh(th.Forge, fseed, tier, half));
+                    if (kit) _clutterMesh = Keep(ClutterMesh(ArenaFloor.Clutter(th, tier, fseed, waterZ)));
+                    FloorTiming = $"floor {ArenaFloor.Px[tier]}px {PerfLog.Ms(tf):0} ms";
                 }
                 _groundMat = Keep(new Material(Materials.Lit(Color.white, 0, 0.08f)) { name = "GroundPaint", mainTexture = groundTex });
                 if (_groundMat.HasProperty("_BaseMap")) _groundMat.SetTexture("_BaseMap", groundTex);
@@ -143,7 +155,6 @@ namespace Sigilbound.Client
                 // The night's stars (none by day, on Low or with no real sky): after the painted sky, before the moon. Fewer
                 // where the stage is cloudy.
                 _stars = null; _starMat = null;
-                int tier = Quality.I != null ? Quality.I.Tier : 2;
                 float starK = stars * (1f - 0.5f * th.Clouds);
                 if (starK > 0.01f && SkyColors.StarCount(tier) > 0)
                 {
@@ -200,15 +211,24 @@ namespace Sigilbound.Client
             far.transform.localPosition = new Vector3(0, -0.03f, 0); far.transform.localScale = new Vector3(30, 1, 30);
             far.GetComponent<Renderer>().sharedMaterial = Materials.Lit(Color.Lerp(D(th.Grass, AG), fog, 0.3f), 0, 0.05f);
             far.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            if (_arenaFloorMat != null)
+            if (_arenaFloorMat != null && _floorMesh != null)
             {
-                // flat inside the lane (SceneGen.TerrainHeight is 0 there); where the relief rises at its corners the ground covers it
-                var patch = GameObject.CreatePrimitive(PrimitiveType.Plane);
-                Object.Destroy(patch.GetComponent<Collider>());
+                // the field is flat under the whole floor and one terrain cell round it (SceneGen.TerrainHeight, ArenaFloor.FlatMask)
+                var patch = new GameObject();
                 patch.name = "GroundArena"; patch.transform.SetParent(root, false);
-                patch.transform.localPosition = new Vector3(0, 0.003f, 0); patch.transform.localScale = new Vector3(ArenaFloorHalf / 5f, 1, ArenaFloorHalf / 5f);
-                var pr = patch.GetComponent<Renderer>(); pr.sharedMaterial = _arenaFloorMat; pr.receiveShadows = true;
+                patch.transform.localPosition = new Vector3(0, ArenaFloor.Lift, 0);
+                patch.AddComponent<MeshFilter>().sharedMesh = _floorMesh;
+                var pr = patch.AddComponent<MeshRenderer>(); pr.sharedMaterial = _arenaFloorMat; pr.receiveShadows = true;
                 pr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                // the clutter: one mesh painted from the props' ramp (it batches with them), never taller than the occluder pass's
+                // flat-decal line, so it is never hidden as a blocker
+                if (_clutterMesh != null && _ramp != null)
+                {
+                    var cl = new GameObject("FloorClutter"); cl.transform.SetParent(root, false);
+                    cl.AddComponent<MeshFilter>().sharedMesh = _clutterMesh;
+                    var cr = cl.AddComponent<MeshRenderer>(); cr.sharedMaterial = _ramp; cr.receiveShadows = true;
+                    cr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                }
             }
 
             // ---- water / lava beyond the far side ----
@@ -242,7 +262,9 @@ namespace Sigilbound.Client
             {
                 // ---- the generated scene (Core/SceneGen): every placement already checked against every camera ----
                 SceneryKit.EnsurePack(GameData.ActOf(chapter) == 1 ? "story_act1" : "story_act2");
+                _layout = layout;
                 foreach (var it in layout.Items) PlaceItem(root, it, react);
+                _layout = null;
                 if (react != null)
                 {
                     react.Vents.Add(new Vector3(-6.8f, 0, 8f)); react.Vents.Add(new Vector3(6.8f, 0, 8f));
@@ -306,9 +328,9 @@ namespace Sigilbound.Client
             Motes(root, th, density);
             // Step 149: where an arena build spends its time (Arena logs it in its SBPERF arena line). The first real build
             // (run 46560525079) put 440-560 ms of the CI runner's arena build in Scenery.Build itself, static batch ~1 ms.
-            LastTiming = $"paint {msPaint:0}{(painted ? "" : " (kept)")}, ground+backdrop {msBefore:0}, pieces {msItems:0}, motes {PerfLog.Ms(t0) - msPaint - msBefore - msItems:0}";
+            LastTiming = $"paint {msPaint:0}{(painted ? " (" + FloorTiming + ")" : " (kept)")}, ground+backdrop {msBefore:0}, pieces {msItems:0}, motes {PerfLog.Ms(t0) - msPaint - msBefore - msItems:0}";
         }
-        public static string LastTiming = "";
+        public static string LastTiming = "", FloorTiming = "no floor";
 
         // ---------- the Titan's caldera (SCENERY.md section 4, art review H3) ----------
         // A crater ridge: a ring of basalt wall behind and beside the arena, open toward the camera side, with a
@@ -447,8 +469,12 @@ namespace Sigilbound.Client
             bool story = it.Layer == Layer.SetPiece || it.Layer == Layer.Landmark || it.Layer == Layer.LandmarkPart;
             if (story) go.name = "Story_" + it.Mesh;
             if (lm == null) GlassBody(go, it.Glow, glow);
-            if (it.Mesh == "banner_pole") Banner(root, go, react);
-            if (react == null) return;
+            // Low: small, near-ground and far pieces are merged after the night lights have found their sources (MergeLow);
+            // a merged piece stands still (no sway, its banner cloth too) and loses its tap flare.
+            var merge = SceneGen.MergeGroup(_layout, it);
+            if (merge != null) go.AddComponent<SceneryMerge>().Group = merge;
+            if (it.Mesh == "banner_pole") Banner(root, go, merge != null ? null : react);
+            if (react == null || merge != null) return;
             if (it.Mesh == "brazier") { go.AddComponent<SceneryMoves>(); react.Braziers.Add(go.transform); return; }
             if (it.Fx == LairFx.Sway || (!story && it.Sway)) { go.AddComponent<SceneryMoves>(); react.Sway.Add(go.transform); }
             else if (it.Fx == LairFx.Vent) react.Vents.Add(go.transform.position);
@@ -457,6 +483,167 @@ namespace Sigilbound.Client
                 go.AddComponent<SceneryMoves>();
                 react.Lair.Add(new ArenaReactor.LairPart { T = go.transform, Fx = it.Fx, Anchor = go.transform.position + Vector3.up * it.FxY * it.Scale, Glow = pulses ? glow : null });
             }
+        }
+
+        static SceneLayout _layout;   // the layout being placed (PlaceItem's merge group)
+
+        // Low phones (Core/SceneGen.MergeGroup, renderer budget 90): every piece marked SceneryMerge is folded into one renderer per
+        // group, one submesh per material, so the static batch draws it as before but the frame counts one renderer. The pieces'
+        // GameObjects stay (sounds, night-light sources, tap registrations hold their transforms); their renderers go. Called by
+        // Arena after NightLights.Build (it reads each source's own bounds) and before the static batch.
+        public static int MergeLow(Transform root)
+        {
+            var groups = new Dictionary<string, List<MeshRenderer>>();
+            foreach (var m in root.GetComponentsInChildren<SceneryMerge>())
+                foreach (var mr in m.GetComponentsInChildren<MeshRenderer>())
+                {
+                    var mf = mr.GetComponent<MeshFilter>();
+                    if (mf == null || mf.sharedMesh == null || !mf.sharedMesh.isReadable || mr.GetComponentInParent<SceneryMoves>() != null) continue;
+                    if (!groups.TryGetValue(m.Group, out var l)) groups[m.Group] = l = new List<MeshRenderer>();
+                    l.Add(mr);
+                }
+            int removed = 0;
+            foreach (var kv in groups)
+            {
+                if (kv.Value.Count < 2) continue;
+                var byMat = new Dictionary<Material, List<CombineInstance>>(); var order = new List<Material>();
+                var toLocal = root.worldToLocalMatrix; long verts = 0;
+                foreach (var mr in kv.Value)
+                {
+                    var mesh = mr.GetComponent<MeshFilter>().sharedMesh; var mats = mr.sharedMaterials;
+                    var mtx = toLocal * mr.transform.localToWorldMatrix;
+                    for (int i = 0; i < mesh.subMeshCount && i < mats.Length; i++)
+                    {
+                        if (mats[i] == null) continue;
+                        if (!byMat.TryGetValue(mats[i], out var l)) { byMat[mats[i]] = l = new List<CombineInstance>(); order.Add(mats[i]); }
+                        l.Add(new CombineInstance { mesh = mesh, subMeshIndex = i, transform = mtx });
+                    }
+                    verts += mesh.vertexCount;
+                }
+                var fmt = verts > 65000 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16;
+                var parts = new CombineInstance[order.Count];
+                for (int i = 0; i < order.Count; i++)
+                {
+                    var part = new Mesh { indexFormat = fmt };
+                    part.CombineMeshes(byMat[order[i]].ToArray(), true, true);
+                    parts[i] = new CombineInstance { mesh = part, transform = Matrix4x4.identity };
+                }
+                var merged = new Mesh { name = "LowMerge_" + kv.Key, indexFormat = fmt };
+                merged.CombineMeshes(parts, false, false);
+                foreach (var p in parts) Object.Destroy(p.mesh);
+                merged.RecalculateBounds();
+                var go = new GameObject("LowMerge_" + kv.Key); go.transform.SetParent(root, false);
+                go.AddComponent<MeshFilter>().sharedMesh = merged;
+                var r = go.AddComponent<MeshRenderer>(); r.sharedMaterials = order.ToArray(); r.receiveShadows = true;
+                go.AddComponent<SceneryMeshOwner>().Mesh = merged;
+                foreach (var mr in kv.Value)
+                {
+                    var mf = mr.GetComponent<MeshFilter>();
+                    Object.DestroyImmediate(mr); if (mf != null) Object.DestroyImmediate(mf);
+                    removed++;
+                }
+                removed--;
+            }
+            return removed;
+        }
+
+        // The arena floor's patch (Core/ArenaFloor): a fan of rings out to the ragged outline, flat, with the paint's world-space
+        // mapping (Unity's Plane convention: u runs to -x, v to -z, over +-half metres).
+        static Mesh FloorMesh(bool forge, uint seed, int tier, float half)
+        {
+            int segs = ArenaFloor.Segments[Mathf.Clamp(tier, 0, 3)], rings = ArenaFloor.Rings;
+            var v = new List<Vector3> { new Vector3(0, 0, (float)ArenaFloor.Cz) }; var tris = new List<int>();
+            for (int r = 1; r <= rings; r++)
+                for (int i = 0; i < segs; i++)
+                {
+                    double a = i / (double)segs * System.Math.PI * 2, e = ArenaFloor.Edge(a, seed, forge) * r / rings;
+                    var (x, z) = ArenaFloor.At(a, e);
+                    v.Add(new Vector3((float)x, 0, (float)z));
+                }
+            for (int i = 0; i < segs; i++) { int j = (i + 1) % segs; tris.AddRange(new[] { 0, 1 + j, 1 + i }); }
+            for (int r = 1; r < rings; r++)
+            {
+                int b0 = 1 + (r - 1) * segs, b1 = 1 + r * segs;
+                for (int i = 0; i < segs; i++) { int j = (i + 1) % segs; tris.AddRange(new[] { b0 + i, b0 + j, b1 + i, b1 + i, b0 + j, b1 + j }); }
+            }
+            var uv = new Vector2[v.Count]; var nrm = new Vector3[v.Count];
+            for (int i = 0; i < v.Count; i++) { uv[i] = new Vector2((1 - v[i].x / half) * 0.5f, (1 - v[i].z / half) * 0.5f); nrm[i] = Vector3.up; }
+            var m = new Mesh { name = "ArenaFloor" };
+            m.SetVertices(v); m.uv = uv; m.normals = nrm; m.SetTriangles(tris, 0);
+            WindUp(m);
+            m.RecalculateBounds();
+            return m;
+        }
+        // Every triangle faces up (Unity's front face is clockwise seen from its normal's side).
+        static void WindUp(Mesh m)
+        {
+            var t = m.triangles; var v = m.vertices;
+            for (int i = 0; i < t.Length; i += 3)
+                if (Vector3.Cross(v[t[i + 1]] - v[t[i]], v[t[i + 2]] - v[t[i]]).y < 0) { int k = t[i + 1]; t[i + 1] = t[i + 2]; t[i + 2] = k; }
+            m.triangles = t;
+        }
+
+        // The floor's clutter (Core/ArenaFloor.Clutter) as one mesh on the props' ramp: u = baked shade, v = the ramp's material row.
+        // Tufts: four thin blades, both faces, normals up so they light like the ground; pebbles: a low five-sided cap; leaves: a
+        // flat quad; rubble chips: a low four-sided cap. All sit in the floor, the caps sunk a few millimetres.
+        static Mesh ClutterMesh(List<ArenaFloor.Bit> bits)
+        {
+            var v = new List<Vector3>(); var uv = new List<Vector2>(); var nrm = new List<Vector3>(); var tris = new List<int>();
+            float Row(int r) => (r * 4 + 2) / (SceneryPaint.Rows * 4f);
+            void Vert(Vector3 p, float u, int row, Vector3 n) { v.Add(p); uv.Add(new Vector2(u, Row(row))); nrm.Add(n); }
+            void Up(int a, int b, int c) { if (Vector3.Cross(v[b] - v[a], v[c] - v[a]).y < 0) tris.AddRange(new[] { a, c, b }); else tris.AddRange(new[] { a, b, c }); }   // faces up (as BuildStrip)
+            foreach (var b in bits)
+            {
+                var c = new Vector3(b.X, ArenaFloor.Lift, b.Z); var q = Quaternion.Euler(0, b.Yaw, 0);
+                int i0 = v.Count;
+                switch (b.K)
+                {
+                    case ArenaFloor.Kind.Tuft:
+                    {
+                        int row = b.Variant == 0 ? SceneryKit.Moss : b.Variant == 1 ? SceneryKit.LeafA : SceneryKit.Reed;
+                        for (int k = 0; k < 4; k++)
+                        {
+                            var dir = q * Quaternion.Euler(0, k * 90f + 20f * k, 0) * Vector3.forward;
+                            var side = Vector3.Cross(Vector3.up, dir) * 0.012f;
+                            float h = b.Size * (0.75f + 0.25f * ((k * 7 + b.Variant) % 4) / 3f);
+                            var tip = c + dir * b.Size * 0.45f + Vector3.up * h;
+                            int s = v.Count;
+                            Vert(c - side, 0.3f, row, Vector3.up); Vert(c + side, 0.3f, row, Vector3.up); Vert(tip, 0.85f, row, Vector3.up);
+                            tris.AddRange(new[] { s, s + 2, s + 1, s, s + 1, s + 2 });   // both faces
+                        }
+                        break;
+                    }
+                    case ArenaFloor.Kind.Leaf:
+                    {
+                        int row = SceneryKit.LeafA + b.Variant;
+                        var f = q * Vector3.forward * b.Size * 0.5f; var sd = q * Vector3.right * b.Size * 0.22f; var up = Vector3.up * 0.006f;
+                        Vert(c + up - f, 0.55f, row, Vector3.up); Vert(c + up + sd, 0.7f, row, Vector3.up); Vert(c + up + f, 0.6f, row, Vector3.up); Vert(c + up - sd, 0.5f, row, Vector3.up);
+                        Up(i0, i0 + 1, i0 + 2); Up(i0, i0 + 2, i0 + 3);
+                        break;
+                    }
+                    default:
+                    {
+                        bool chip = b.K == ArenaFloor.Kind.Chip; int sides = chip ? 4 : 5;
+                        int row = chip ? SceneryKit.Stone : b.Variant == 0 ? SceneryKit.Stone : SceneryKit.Rock;
+                        float r = b.Size * 0.5f, h = ArenaFloor.Height(b);
+                        Vert(c + Vector3.up * h, 0.8f, row, Vector3.up);
+                        for (int k = 0; k < sides; k++)
+                        {
+                            float a = (k / (float)sides) * Mathf.PI * 2 + b.Variant;
+                            float rr = r * (0.75f + 0.25f * ((k * 5 + b.Variant * 3) % 4) / 3f);
+                            var p = c + q * new Vector3(Mathf.Cos(a) * rr, -0.006f, Mathf.Sin(a) * rr);
+                            Vert(p, 0.35f + 0.25f * Mathf.Clamp01(-(Mathf.Cos(a) - Mathf.Sin(a)) * 0.5f + 0.5f), row, (p - c).normalized + Vector3.up);
+                        }
+                        for (int k = 0; k < sides; k++) Up(i0, i0 + 1 + (k + 1) % sides, i0 + 1 + k);
+                        break;
+                    }
+                }
+            }
+            for (int i = 0; i < nrm.Count; i++) nrm[i] = nrm[i].normalized;
+            var m = new Mesh { name = "FloorClutter" };
+            m.SetVertices(v); m.SetUVs(0, uv); m.SetNormals(nrm); m.SetTriangles(tris, 0);
+            m.RecalculateBounds();
+            return m;
         }
 
         // The ground's relief (Core/SceneGen.TerrainHeight): the 90 m field as a grid, flat in the lane, on the road and
@@ -865,6 +1052,10 @@ namespace Sigilbound.Client
 
     // Marks scenery that moves on boss stages (sway, flames): left out of the arena's static batch.
     public sealed class SceneryMoves : MonoBehaviour { }
+    // Marks a piece Low merges into one renderer per group (Scenery.MergeLow, Core/SceneGen.MergeGroup).
+    public sealed class SceneryMerge : MonoBehaviour { public string Group; }
+    // Destroys a mesh built for one arena (Low's merged scenery) with the arena.
+    public sealed class SceneryMeshOwner : MonoBehaviour { public Mesh Mesh; void OnDestroy() { if (Mesh != null) Destroy(Mesh); } }
 
     // Gentle swell on water, slow pulse on lava.
     public sealed class SceneryWave : MonoBehaviour

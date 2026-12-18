@@ -3813,3 +3813,23 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: a layout test covers every text line in a region, not only the grid. Give fixed wording FirstFit options and test the shortest one against the narrowest shape.
 - Related: L225, L004
 - Evidence: unity/Assets/Sigilbound/Client/CalendarScreens.cs CalendarPanel; unity/Tests~/RetentionCalendarTests.cs
+
+## L374 - A flat patch 3 mm over a coarse relief grid: the field cut through it in stair steps and a square notch
+- Status: solved
+- Systems: scenes, arena
+- Symptom: battle-scenes review A1: the Sigil Forge / Last Pyre floor showed a hard square notch at lower right on every landscape screen, stair-step edges on the left, and the floor floated over a flat rust field.
+- Cause: the sharp floor was a 14 x 14 m plane 3 mm above the field, but SceneGen.TerrainHeight lets the relief start at ring 1.15 (inside the patch's corners) and the field mesh is a 24-48 cell grid over 90 m (1.9-3.75 m cells). A grid triangle interpolates between its corners, so a raised corner one cell away lifts the field through the patch in straight lines. The patch's own straight edges (x = +-7) cut through painted stones.
+- Fix: Core/ArenaFloor: a ragged outline (noise read round a circle, ring 1.42 +- 0.06, forge 1.64), TerrainHeight multiplied by ArenaFloor.FlatMask: flat out to the widest outline plus one cell diagonal (90 / grid x 1.415 + 0.25 m) at the layout's tier. The forge's stones end per stone (jittered), then broken half-stones, then chips and soot, all inside the outline. The same patch (paint + detail fading to the field's look at the outline) now lies under every arena but the Titan.
+- Prevention: anything laid flat on the field is checked against the field's grid corners, not the height function: SceneGenTests "arena floor: the field is flat under the whole floor and one terrain cell round it" samples the outline at every stop and tier. A painted region that must end inside a mesh ends by a margin, and the outline is never a straight line.
+- Related: L320, L372, L101
+- Evidence: battle_scenes_findings.jpg A1 (builds 1894, proof 50226342264); unity/Assets/Sigilbound/Core/ArenaFloor.cs; Core/SceneGen.cs TerrainHeight; Client/SceneryPaint.cs ForgeFloor, Floor
+
+## L375 - Low's renderer count was over budget although the scenery was static-batched: a batched prop is still one renderer
+- Status: solved
+- Systems: scenes, arena, runtime
+- Symptom: light-deep-low (8-3, Low) logged 111 renderers against Low's 90, and 124 after PR #249. About 63 of them were scenery (53 placed pieces plus the sky, ridges, fields and motes).
+- Cause: StaticBatchingUtility.Combine merges vertex buffers and saves draw calls, but every prop keeps its own MeshRenderer, and SBBUDGET counts visible renderers. Nothing capped how many pieces a Low layout places (only its triangles).
+- Fix: Low folds small, near-ground and far pieces (scatter, tufts, approach, mid-ground, skyline, boss banners) into one renderer per group with one submesh per material (Core/SceneGen.MergeGroup, Client/Scenery.MergeLow), after NightLights.Build has read each light source's own bounds; the GameObjects stay for sounds, lights and tap registrations. SceneGen.SceneryRenderers counts each stop's scenery renderers; Low worst 29 (8-3: 18, was about 62). Low gives up the boss stages' scatter sway and the tap flare of scatter crystals and lanterns.
+- Prevention: SceneGenTests holds every Low stop (Hard included) to PerfBudgets.LowSceneryRenderers (30). Anything that reads a renderer's bounds or materials (NightLights sources, TapProps, the occluder pass) runs before a merge, or the merged piece is one it never needs; merged groups are larger than the occluder pass's 18 m skip, so only pieces SceneRules already keeps off every guarded and reveal sight line are merged.
+- Related: L192, L288, L095
+- Evidence: docs/sigilbound/standards/PERF_BUDGETS.md 3b-3c; unity/Assets/Sigilbound/Client/Scenery.cs MergeLow; unity/Tests~/SceneGenTests.cs ArenaFloors

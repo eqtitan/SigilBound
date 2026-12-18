@@ -511,6 +511,9 @@ namespace Sigilbound.Client
             double msScenery = PerfLog.Ms(tScenery); long tBatch = PerfLog.Now;
             // Night battle lighting (step 151): C (real fire lights by tier, painted pools) + the night edge glow on characters.
             NightLights.Build(_scenery.transform, titan ? null : li, Sun, Cam, tier);
+            // Low (renderer budget 90): small, near-ground and far scenery folded into one renderer per group, after the night
+            // lights have read their sources' own bounds (Scenery.MergeLow, SceneGen.MergeGroup, L375).
+            int lowMerged = tier == 0 && !titan ? Scenery.MergeLow(_scenery.transform) : 0;
             StaticBatch(_scenery);
             double msBatch = PerfLog.Ms(tBatch);
             // The visible sun or moon, along the light (after the static batch: it follows the camera every frame).
@@ -537,7 +540,7 @@ namespace Sigilbound.Client
                 _menuScenery = _scenery; _menuKey = menuKey; _menuBuilt = Time.unscaledTime; _menuPaint = Scenery.PaintVersion; _menuLayout = Layout;
                 _menuSky = Sky; _menuRing = _ring; _menuShafts = _shafts; _menuShaftMats.Clear(); _menuShaftMats.AddRange(_shaftMats);
             }
-            Debug.Log($"SBPERF arena {(titan ? "titan" : menuKey != null ? "menu" : stage >= 0 ? "stage" : "mode")} ch{chapter}: {PerfLog.Ms(t0):0.0} ms (scenery {msScenery:0.0}: {Scenery.LastTiming}; static batch {msBatch:0.0})");
+            Debug.Log($"SBPERF arena {(titan ? "titan" : menuKey != null ? "menu" : stage >= 0 ? "stage" : "mode")} ch{chapter}: {PerfLog.Ms(t0):0.0} ms (scenery {msScenery:0.0}: {Scenery.LastTiming}; static batch {msBatch:0.0}{(lowMerged > 0 ? $", low merge -{lowMerged} renderers" : "")})");
         }
 
         // A night lair's rim light: a cool moonlit point light in front of and above the landmark, so its

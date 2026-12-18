@@ -99,7 +99,15 @@ static class PerfBudgetTests
         check(PerfBudgets.Check(Cost("hair-fade", "High", 100, 106)).Count == 1 && PerfBudgets.Check(Cost("arena-life", "Low", 100, 104)).Count == 1 && PerfBudgets.Check(Cost("battle-lighting", "High", 100, 110)).Count == 0,
               "perf budgets: hair fade over 5 %, arena life over 3 % at Low fail; battle lighting at 10 % passes");
         check(PerfBudgets.Check(Cost("new-thing", "High", 100, 101)).Count == 1, "perf budgets: a feature without a declared frame budget fails until it has one");
-        check(new[] { "night-lights", "battle-lighting", "arena-life", "dof", "hair-fade" }.All(x => PerfBudgets.Features.Contains(x)), "perf budgets: every feature landing soon has a frame budget");
+        check(new[] { "night-lights", "battle-lighting", "arena-life", "dof", "hair-fade", "arena-floor" }.All(x => PerfBudgets.Features.Contains(x)), "perf budgets: every feature landing soon has a frame budget");
+        // The arena floor (review A2): its own row, almost free on Low; its draws, triangles and texture memory inside the review's budget.
+        check(PerfBudgets.MaxCostRatio("arena-floor", 0) > 0 && PerfBudgets.MaxCostRatio("arena-floor", 0) <= 1.03f && Enumerable.Range(0, 4).All(t => PerfBudgets.MaxCostRatio("arena-floor", t) > 0 && PerfBudgets.MaxCostRatio("arena-floor", t) <= 1.06f)
+              && PerfBudgets.Check(Cost("arena-floor", "Low", 100, 104)).Count == 1 && PerfBudgets.Check(Cost("arena-floor", "High", 100, 105)).Count == 0,
+              "perf budgets: arena-floor has a frame-cost row (x1.03 Low, at most x1.06 above)");
+        check(ArenaFloor.Draws(0) <= ArenaFloor.MaxDrawsLow && Enumerable.Range(1, 3).All(t => ArenaFloor.Draws(t) <= ArenaFloor.MaxDraws)
+              && Enumerable.Range(0, 4).All(t => ArenaFloor.MaxAddedTris(t) <= ArenaFloor.MaxTris && ArenaFloor.TextureBytes(t) <= ArenaFloor.MaxTextureBytes)
+              && ArenaFloor.ClutterCount[0] == 0 && ArenaFloor.Px[0] < ArenaFloor.Px[1],
+              $"perf budgets: arena floor +{ArenaFloor.Draws(0)}/{ArenaFloor.Draws(2)} draws (Low/High), at most {ArenaFloor.MaxAddedTris(2)} triangles, {ArenaFloor.TextureBytes(2) / 1e6:0.00} MB texture; Low: a softer floor and no clutter");
         check(PerfBudgets.Check("SBFRAMECOST dof case tier=High").Count == 1, "perf budgets: a frame-cost line without its times fails");
 
         // Depth of field policy: hero page close-up only, High and up, never in a battle; Bokeh only on Ultra.
@@ -146,6 +154,7 @@ static class PerfBudgetTests
         if (root == null) { check(true, "perf budgets: client sources not found here (skipped)"); return; }
         string client = Path.Combine(root, "Assets", "Sigilbound", "Client");
         string shots = File.ReadAllText(Path.Combine(client, "ShotsMode.cs"));
+        check(shots.Contains("PerfBudgets.FrameCostLine(\"arena-floor\""), "perf budgets: the lighting tour logs the arena floor's before/after frame cost (SBFRAMECOST arena-floor)");
         int lb = shots.IndexOf("void LogBudget(", StringComparison.Ordinal), bl = shots.IndexOf("void BudgetLog(", StringComparison.Ordinal);
         check(lb > 0 && bl > 0 && shots.IndexOf("BudgetLog($\"SBBUDGET {name}", lb, StringComparison.Ordinal) > lb
               && shots.IndexOf("PerfBudgets.Check(line)", bl, StringComparison.Ordinal) > bl && shots.Contains("ShotLog(\"SBOVER \" + o)"),

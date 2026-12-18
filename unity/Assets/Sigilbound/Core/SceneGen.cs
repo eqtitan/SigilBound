@@ -381,6 +381,37 @@ namespace Sigilbound.Core
             L.Tris = TerrainTris(L.Tier);
             foreach (var p in L.Items) L.Tris += Tris(p);
         }
+        // ---- Low phones (renderer budget 90, PerfBudgets): small, near-ground and far scenery is merged into one renderer per
+        // group (Client/Scenery.MergeLow): scatter, tufts and the approach ("near"), the mid-ground 10-17 m out ("mid") and the
+        // skyline ("far"). SceneRules already keeps all of them off every guarded and reveal camera's sight lines, so the occluder
+        // pass never needs to hide one; the boss stages' banner poles and their cloths ("banners"). Never merged: story pieces,
+        // the landmark, framing shapes on the near flanks, braziers and lair effects. ----
+        public static string MergeGroup(SceneLayout L, Placement p)
+        {
+            if (L == null || L.Tier > 0 || L.Titan || p == null) return null;
+            if (p.Mesh == "brazier" || p.Fx != LairFx.None) return null;
+            if (p.Mesh == "banner_pole") return "banners";                  // the boss stage's poles with their cloths (still on Low)
+            // Low gives up two extras on merged pieces: the boss stages' sway (ArenaReactor) and the tap flare (TapProps) of scatter
+            // crystals and lanterns. Their night light stays: the merge runs after NightLights has gathered its sources.
+            // Story pieces, the landmark, framing shapes and the Hard-mode lanterns keep both.
+            return p.Layer switch { Layer.Tuft => "near", Layer.Scatter => "near", Layer.Approach => "near", Layer.Mid => "mid", Layer.Skyline => "far", _ => null };
+        }
+        // The scenery renderers a layout puts in the arena (Client/Scenery.Build): sky dome, painted sky, three ridges, field,
+        // far field, motes, the sun or moon disc, water, stars (not on Low), the arena floor and its clutter, one per placed
+        // piece (a banner pole's cloth is a second) or per merged group. NightLights' pools and the battle's effects come on top.
+        public const int FixedSceneryRenderers = 9;
+        public static int SceneryRenderers(SceneLayout L, bool stars = false)
+        {
+            int n = FixedSceneryRenderers + (L.WaterZ > 0 ? 1 : 0) + (stars && SkyColors.StarCount(L.Tier) > 0 ? 1 : 0) + (L.Titan ? 0 : ArenaFloor.Renderers(L.Tier));
+            var groups = new HashSet<string>();
+            foreach (var p in L.Items)
+            {
+                var g = MergeGroup(L, p);
+                if (g != null) groups.Add(g); else n += p.Mesh == "banner_pole" ? 2 : 1;
+            }
+            return n + groups.Count;
+        }
+
         public static int TerrainTris(int tier) => TerrainGrid[Math.Max(0, Math.Min(3, tier))] * TerrainGrid[Math.Max(0, Math.Min(3, tier))] * 2;
         static int Tris(Placement p) => SceneMeshes.Box(p.Mesh).Tris;
 
@@ -538,6 +569,7 @@ namespace Sigilbound.Core
             double e = Math.Sqrt(Math.Pow(x / 6.2, 2) + Math.Pow((z - 0.6) / 5.6, 2));
             double mask = Smooth(1.15, 2.3, e);
             if (z < -4) mask *= 0.35;                                       // the camera side stays low
+            if (!L.Titan) mask *= ArenaFloor.FlatMask(x, z, L.Tier, L.Biome != null && L.Biome.Forge);   // flat under the arena floor and one cell round it (A1)
             if (L.WaterZ > 0) mask *= Smooth(L.WaterZ - 0.5, L.WaterZ - 4.5, z);
             if (L.Path.Count > 1) mask *= Smooth(0.9, 3.2, PathDistance(L, x, z));
             if (L.Landmark != null)                                           // levelled under the landmark and its parts

@@ -25,8 +25,8 @@ namespace Sigilbound.Core
         public string Style = "hills", Vent = "dust"; public bool Ruins, Storm;
         public float FogNear = 26, FogFar = 64, Clouds = 0.5f;
         public bool Pines; // conifers only (the Stormcrown crag)
-        // The forge floor (SceneryPaint.ForgeStone): fitted flagstones over the whole fighting area, painted sharp in a 14 m
-        // patch under the battle (Scenery GroundArena). The burning ruins: The Last Pyre and the Sigil Forge dungeon.
+        // The forge floor (SceneryPaint.ForgeStone): fitted flagstones over the whole fighting area, ending in a ragged border of broken stones and
+        // rubble, painted sharp in the arena floor under the battle (Core/ArenaFloor, Scenery GroundArena). The burning ruins: The Last Pyre and the Sigil Forge dungeon.
         public bool Forge;
         // Sky top, horizon/fog, ground and prop tint (was Palette.Scene).
         public string SkyTop, SkyBottom, SceneGround, SceneProp;

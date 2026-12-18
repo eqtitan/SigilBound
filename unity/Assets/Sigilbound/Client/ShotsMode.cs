@@ -2198,6 +2198,33 @@ namespace Sigilbound.Client
                     }
             }
             BattleLight.Before = false;
+            // The arena floor's frame budget (PerfBudgets "arena-floor", review A2): I-2 at noon without the floor and its clutter
+            // (Scenery.FloorOff, the "before") and with them, same build, High and Low; each shot logs its SBBUDGET line too.
+            SkySun.FixedUtc = Ny(12, 0);
+            foreach (var tier in new[] { "High", "Low" })
+            {
+                PinTier(tier, "arena floor comparison");
+                float floorBefore = 0;
+                foreach (bool off in new[] { true, false })
+                {
+                    Scenery.FloorOff = off;
+                    CloseModal(); Go(ScreenId.Home); yield return new WaitForSecondsRealtime(0.4f);
+                    Battle.Begin(BattleSpec.ForStage(1));
+                    yield return new WaitForSecondsRealtime(3.2f);
+                    string name = $"floor-day-{tier.ToLowerInvariant()}-{(off ? "before" : "after")}";
+                    if (!Battle.InProgress) ShotLog($"SBFLOOR {name} did not start a battle");
+                    ShotLog($"SBFLOOR {name} {Scenery.FloorTiming}");
+                    yield return Shot(name);
+                    LogBudget(name);
+                    var ft = new System.Collections.Generic.List<float>();
+                    for (int fi = 0; fi < 40; fi++) { yield return null; ft.Add(Time.unscaledDeltaTime * 1000f); }
+                    ft.Sort();
+                    if (off) floorBefore = ft[ft.Count / 2];
+                    else BudgetLog(PerfBudgets.FrameCostLine("arena-floor", "day", tier, floorBefore, ft[ft.Count / 2]));
+                    Battle.End(ScreenId.Home);
+                }
+            }
+            Scenery.FloorOff = false;
             // Tappable props (stages D/F): each scene's fire bowls at rest and mid-flare (as a tap), High, noon.
             PinTier("High", "tap props"); SkySun.FixedUtc = Ny(12, 0);
             foreach (var where in new[] { "home", "forge", "titan" })

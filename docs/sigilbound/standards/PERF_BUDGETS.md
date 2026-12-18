@@ -157,6 +157,13 @@ is given one.
 | `arena-life` (plants, creatures) | x1.03 | x1.08 | x1.10 | x1.12 | not built yet |
 | `dof` (hero-page close-up) | x1.02 (off) | x1.02 (off) | x1.15 | x1.25 | not built yet |
 | `hair-fade` (#129, hero close-up) | x1.03 | x1.05 | x1.05 | x1.05 | to be logged by #129's proof build |
+| `arena-floor` (review A2: sharp arena floor + one clutter mesh, Core/ArenaFloor) | x1.03 | x1.05 | x1.06 | x1.06 | the night tour logs it (I-2 noon, High and Low, `Scenery.FloorOff` as before). Cost: +1 draw Low (floor, 256 px, no clutter), +2 above (floor 512 px + clutter on the props' ramp, which may batch with the props); at most 4.6k triangles; 1.40 MB texture (0.35 MB Low), CPU copy freed, no APK growth |
+
+**Low renderers (90).** Static batching merges meshes but every batched prop still counts as a renderer in SBBUDGET, and
+light-deep-low (8-3) logged 111, then 124 after PR #249: about 63 of them scenery. Low now folds scatter, tufts, the approach,
+the mid-ground, the skyline and the boss banners into one renderer per group (`SceneGen.MergeGroup`, `Scenery.MergeLow`,
+after NightLights has read its sources). `SceneGen.SceneryRenderers` counts each stop's scenery renderers and SceneGenTests
+holds every Low stop (Hard included) to `PerfBudgets.LowSceneryRenderers` = 30 (worst 29; 8-3 now 18). L375.
 
 ### 3c. Risk by risk
 
