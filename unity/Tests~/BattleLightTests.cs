@@ -38,7 +38,7 @@ static class BattleLightTests
                   $"night: the moon pool lifts the floor under the heroes to sRGB {heroesHigh:0.00}, its middle {mid:0.00} (<= 0.42), nothing past its edge; Low has no pool, the floor lift alone gives {heroesLow:0.00}");
             var mc = BattleLight.MoonPoolColor;
             check(mc[2] > mc[1] && mc[1] > mc[0] && BattleLight.MoonPoolQuads(0) == 0 && BattleLight.MoonPoolQuads(1) == 2 && BattleLight.MoonPoolWide > BattleLight.MoonPoolCore && BattleLight.MoonPoolCore >= 1,
-                  "night: the moon pool is cool, covers the battle rim, one quad on Low and two from Medium up");
+                  "night: the moon pool is cool, covers the battle rim, none on Low and two from Medium up");
             check(BattleLight.RevealFogK > 1 && BattleLight.RevealFogK <= 2 && BattleLight.RevealRimK > 1 && BattleLight.RevealRimK <= 3 && BattleLight.RevealRimRangeK >= 1 && BattleLight.RevealRimRangeK <= 1.6,
                   "night: the lair reveal pushes the fog back and raises the lair's own rim light, within limits");
             // the reveal by night: round 3 (x4.2 sky) looked like day; the sky and ridges now get at most x1.5, the key x2 and the
