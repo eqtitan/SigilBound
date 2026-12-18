@@ -2260,16 +2260,23 @@ namespace Sigilbound.Client
         // The arena floor against the field in the real frame (review A2 round 3: the offline paint matched, the build did not).
         // Around the ragged outline (Core/ArenaFloor.Edge, every 2 degrees) it reads the screen just inside (0.08-0.2 ring
         // units in) and just outside (0.08-0.2 out), on the ground's height, skipping points off screen or under the HUD
-        // strips. dL: the median of the per-angle luma ratio inside/outside - 1 (Rec. 709 on the sRGB values); dHue: the largest
-        // gap between the two sides' median chromaticity (r, g, b over their sum), in points of 100. Logged as
-        // SBFLOOR <shot> floorL= fieldL= dL= dHue= n=, and BROKEN when |dL| > 6% or dHue > 3 points (two sides of the same
-        // ground differ by about 1 point; the round-2 discs were 5-15) with at least 24 angles seen. tools/unity-smoke-check.sh
-        // fails the proof on a BROKEN line.
+        // strips. dL: the median of the per-angle luma ratio inside/outside - 1 (Rec. 709 on the sRGB values); chroma: each
+        // side's median chromaticity (r, g, b over their sum).
+        // Round 5 (L382): night stops light the field's ring brighter than its centre (braziers and lamps stand round the
+        // edge), and main shows that gradient with no floor at all. So the same edge is measured twice: in the shot, then one
+        // frame later with the floor hidden (the field's floor submesh and the clutter off: main's ground at the same
+        // camera, lights and annulus), and the floor is judged on the difference. Logged as
+        // SBFLOOR <shot> floorL= fieldL= dL= dHue= base dL= dHue= gap dL= dHue= n=, BROKEN when the floor moves the edge's
+        // luma ratio by more than 6% or its chromaticity by more than 3 points beyond the baseline's, with at least 24 angles
+        // seen. The forge floor (A1: the burning ruins and the Sigil Forge, flagstones meant to differ from the field) is
+        // exempt by design and logged "exempt forge". tools/unity-smoke-check.sh fails the proof on a BROKEN line.
         public const float FloorSeamMaxDL = 0.06f, FloorSeamMaxHue = 3f;
-        void FloorSeam(string name, Texture2D tex)
+        struct Seam { public double DL, Fl, Ol; public double[] Chi, Cho; public int N; }
+        Seam? FloorMeasure(Texture2D tex, out string why)
         {
+            why = null;
             var L = Arena != null ? Arena.Layout : null; var cam = Arena != null ? Arena.Cam : null;
-            if (L == null || cam == null || L.Titan || Scenery.FloorOff) { ShotLog($"SBFLOOR {name} no floor"); return; }
+            if (L == null || cam == null || L.Titan || Scenery.FloorOff) { why = "no floor"; return null; }
             bool forge = L.Biome != null && L.Biome.Forge;
             var px = tex.GetPixels32(); int W = tex.width, H = tex.height;
             var ratios = new System.Collections.Generic.List<double>();
@@ -2298,13 +2305,57 @@ namespace Sigilbound.Client
                 if (ni > 0 && no > 0 && so > 1) ratios.Add((si / ni) / (so / no));
             }
             double Med(System.Collections.Generic.List<double> l) { if (l.Count == 0) return 0; l.Sort(); return l[l.Count / 2]; }
-            if (ratios.Count < 24) { ShotLog($"SBFLOOR {name} n={ratios.Count} too few edge angles on screen"); return; }
-            double dL = Med(ratios) - 1, fl = Med(inL), ol = Med(outL);
-            double ri = Med(inR[0]), gi = Med(inR[1]), bi = Med(inR[2]), ro = Med(outR[0]), go = Med(outR[1]), bo = Med(outR[2]);
-            double ti = System.Math.Max(1, ri + gi + bi), to = System.Math.Max(1, ro + go + bo);
-            double dHue = 100 * System.Math.Max(System.Math.Abs(ri / ti - ro / to), System.Math.Max(System.Math.Abs(gi / ti - go / to), System.Math.Abs(bi / ti - bo / to)));
-            bool broken = System.Math.Abs(dL) > FloorSeamMaxDL || dHue > FloorSeamMaxHue;
-            ShotLog($"SBFLOOR {name} floorL={fl:0.0} fieldL={ol:0.0} dL={dL * 100:+0.0;-0.0}% dHue={dHue:0.0} n={ratios.Count}{(broken ? " BROKEN" : " ok")}");
+            if (ratios.Count < 24) { why = $"n={ratios.Count} too few edge angles on screen"; return null; }
+            double[] Chroma(System.Collections.Generic.List<double>[] r)
+            {
+                double cr = Med(r[0]), cg = Med(r[1]), cb = Med(r[2]), t = System.Math.Max(1, cr + cg + cb);
+                return new[] { cr / t, cg / t, cb / t };
+            }
+            return new Seam { DL = Med(ratios) - 1, Fl = Med(inL), Ol = Med(outL), Chi = Chroma(inR), Cho = Chroma(outR), N = ratios.Count };
+        }
+        // the largest per-channel chromaticity gap inside vs outside, in points of 100 (minus the baseline's own gap when given)
+        static double HueGap(Seam s, Seam? b = null)
+        {
+            double m = 0;
+            for (int i = 0; i < 3; i++) m = System.Math.Max(m, System.Math.Abs((s.Chi[i] - s.Cho[i]) - (b.HasValue ? b.Value.Chi[i] - b.Value.Cho[i] : 0)));
+            return 100 * m;
+        }
+        IEnumerator FloorSeam(string name, Seam? shot, string why)
+        {
+            if (!shot.HasValue) { ShotLog($"SBFLOOR {name} {why}"); yield break; }
+            var s = shot.Value;
+            bool forge = Arena.Layout.Biome != null && Arena.Layout.Biome.Forge;
+            // the baseline: the same frame's ground with the floor hidden (main's ground under the same camera and lights)
+            Renderer field = null; GameObject clutter = null; Material[] mats = null;
+            var root = Arena.SceneryRoot;
+            if (root != null)
+                foreach (Transform t in root)
+                {
+                    if (t.name == "Ground" && t.TryGetComponent<MeshRenderer>(out var r) && r.sharedMaterials.Length > 1) field = r;
+                    else if (t.name == "FloorClutter" && t.gameObject.activeSelf) clutter = t.gameObject;
+                }
+            Seam? b = null; string bwhy = "no floor renderer";
+            if (field != null)
+            {
+                mats = field.sharedMaterials;
+                field.sharedMaterials = new[] { mats[0] };   // a submesh with no material is not drawn
+                if (clutter != null) clutter.SetActive(false);
+                yield return new WaitForEndOfFrame();
+                var tex = ScreenCapture.CaptureScreenshotAsTexture();
+                try { b = FloorMeasure(tex, out bwhy); }
+                finally
+                {
+                    Destroy(tex);
+                    if (field != null) field.sharedMaterials = mats;
+                    if (clutter != null) clutter.SetActive(true);
+                }
+            }
+            string head = $"SBFLOOR {name} floorL={s.Fl:0.0} fieldL={s.Ol:0.0} dL={s.DL * 100:+0.0;-0.0}% dHue={HueGap(s):0.0}";
+            if (!b.HasValue) { ShotLog($"{head} n={s.N} no baseline ({bwhy}) BROKEN"); yield break; }
+            var bv = b.Value;
+            double gL = (s.DL + 1) / (bv.DL + 1) - 1, gH = HueGap(s, bv);
+            bool broken = !forge && (System.Math.Abs(gL) > FloorSeamMaxDL || gH > FloorSeamMaxHue);
+            ShotLog($"{head} base dL={bv.DL * 100:+0.0;-0.0}% dHue={HueGap(bv):0.0} gap dL={gL * 100:+0.0;-0.0}% dHue={gH:0.0} n={s.N}{(forge ? " exempt forge" : broken ? " BROKEN" : " ok")}");
         }
 
         IEnumerator HeroLuma(string name)
@@ -2868,6 +2919,7 @@ namespace Sigilbound.Client
             if (_shotDrifted > 0) ShotLog(FrameLine(name));
             Skin.ResetFrameCheck();
             var tex = superSize > 1 ? ScreenCapture.CaptureScreenshotAsTexture(superSize) : ScreenCapture.CaptureScreenshotAsTexture();
+            bool seamShot = false; Seam? seam = null; string seamWhy = null;
             try
             {
                 // Two matrix shots in a row that look the same mean a tour step didn't change the screen (SBSHOTDIFF ... SAME
@@ -2878,13 +2930,15 @@ namespace Sigilbound.Client
                     if (_prevThumb != null) { float d = ThumbDiff(th, _prevThumb); ShotLog($"SBSHOTDIFF {name} vs {_prevThumbName} {d * 100:0.00}%{(d < ShotSameMax ? " SAME" : "")}"); }
                     _prevThumb = th; _prevThumbName = name;
                 }
-                if ((name.StartsWith("scene-") && !name.EndsWith("-reveal")) || name.StartsWith("lowtier-battle") || name.StartsWith("floor-day-")) FloorSeam(name, tex);
+                if ((name.StartsWith("scene-") && !name.EndsWith("-reveal")) || name.StartsWith("lowtier-battle") || name.StartsWith("floor-day-"))
+                { seamShot = true; seam = FloorMeasure(tex, out seamWhy); }
                 _shotCount++;
                 var path = Path.Combine(_shotDir, $"{_shotCount:00}-{name}.png");
                 File.WriteAllBytes(path, tex.EncodeToPNG());
                 ShotLog("saved " + path);
             }
             finally { Destroy(tex); }
+            if (seamShot) yield return FloorSeam(name, seam, seamWhy);   // after the save: the baseline frame hides the floor
         }
     }
 }

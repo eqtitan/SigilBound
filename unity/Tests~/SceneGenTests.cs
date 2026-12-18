@@ -98,8 +98,8 @@ static class SceneGenTests
               && scen.Contains("ground.GetComponent<Renderer>().sharedMaterials = new[] { _groundMat, _arenaFloorMat };") && !scen.Contains("\"GroundArena\"")
               && scen.Contains("Materials.Lit(Color.white, 0, 0.08f)) { name = \"ArenaFloorPaint\"") && scen.Contains("Materials.Lit(Color.white, 0, 0.08f)) { name = \"GroundPaint\""),
               "arena floor: a submesh of the field's own renderer (the same lights, L381), its colour the field's own texels through the field's own uv mapping, detail is brightness-neutral, stones and cracks take the chapter's palette, and its material matches the field's");
-        check(shots != null && shots.Contains("FloorSeamMaxDL = 0.06f, FloorSeamMaxHue = 3f") && shots.Contains("FloorSeam(name, tex)") && smoke.Contains("^SBFLOOR .* dL=") && smoke.Contains("BROKEN$"),
-              "arena floor: the scene tour measures the floor against the field at its edge in the real frame (SBFLOOR: |dL| over 6% or dHue over 3 points is BROKEN) and the smoke check fails on it");
+        check(shots != null && shots.Contains("FloorSeamMaxDL = 0.06f, FloorSeamMaxHue = 3f") && shots.Contains("yield return FloorSeam(name, seam, seamWhy);") && shots.Contains("field.sharedMaterials = new[] { mats[0] };") && shots.Contains("double gL = (s.DL + 1) / (bv.DL + 1) - 1, gH = HueGap(s, bv);") && shots.Contains("bool broken = !forge && (System.Math.Abs(gL) > FloorSeamMaxDL || gH > FloorSeamMaxHue);") && smoke.Contains("^SBFLOOR .* dL=") && smoke.Contains("BROKEN$"),
+              "arena floor: the scene tour measures the floor against the field at its edge in the real frame against the same frame with the floor hidden (SBFLOOR: a gap over 6% luma or 3 chroma points beyond the baseline is BROKEN; the A1 forge is exempt by design, L382) and the smoke check fails on it");
     }
 
     public static void Run(Action<bool, string> check)

@@ -3893,3 +3893,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: a layer that must match a surface's lighting is a submesh of that surface's renderer, not a sibling renderer; a sibling has its own per-object light list, probe and culling.
 - Related: L380, L379, L377
 - Evidence: proof 50268511226 (SBFLOOR lines for scene-08-6, 10-3, 12-1, 12-6, 14-6, 15-6); unity/Assets/Sigilbound/Client/Scenery.cs FieldWithFloor; Client/Arena.cs BrightenBattle
+
+## L382 - A seam check that compares two sides of an edge also measures the scene's own lighting across it
+- Status: open
+- Systems: scenes, arena, ci
+- Symptom: proof 50275413585 (76cd7293) failed SBFLOOR on 11 stops (07-6, 08-6, 10-3, 12-1, 12-6, 13-6, 14-3, 14-6, 15-6, 02-6H, 15-6H) while the frames showed no disc. Main's frames have the same gradient with no floor at all.
+- Cause: the measure compared the ground 0.08-0.2 ring units inside the floor outline with the ground just outside it (about 0.7-1.7 m each side). At night the braziers, lamps and their pools stand round the edge, so the outside reads brighter than the inside on every build, floor or not. 10-3 is the A1 forge, whose flagstones are meant to differ.
+- Fix: ShotsMode.FloorSeam measures the same annulus twice: in the shot, then one frame later with the floor hidden (the field renderer drawn with its field material only, so the floor submesh is skipped, and the clutter off). That is main's ground under the same camera, lights and annulus, so no stored numbers can drift from the camera. BROKEN is the floor's own change: luma ratio over 6% or chromaticity over 3 points beyond the baseline (thresholds unchanged). Forge-floor stops (the burning ruins and the Sigil Forge, Biome.Forge) log "exempt forge". A main baseline fixture was not written: the battle camera (BattleLine fit, edge pulls) is not logged, so main's PNGs can't be sampled at the same points offline.
+- Prevention: a proof check comparing two regions must subtract what the scene does there without the change. Measure the baseline in the same frame by switching the change off, not across builds.
+- Related: L381, L380, L004
+- Evidence: proofs 50275413585 vs 50226342264 (main c1e4b507); unity/Assets/Sigilbound/Client/ShotsMode.cs FloorSeam, FloorMeasure; tools/unity-smoke-check.sh
