@@ -20,6 +20,8 @@ import numpy as np
 from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import glb_io as G
+from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import connected_components
 from obrecht_arm import stone, CELL, CRACKW, UPX
 
 PADW = 512                   # new column: the joint plus his whole upper back (L371)
@@ -29,8 +31,10 @@ ZBACK = -0.06                # back of the shoulder (rest z, the hero faces +Z)
 REACH = 0.32                 # within this of the upper-arm joint (m)
 NEAR = 0.12                  # spine faces this close to the arm/clavicle set join it (m)
 LEVEL = 0.025                # seam levelling fall-off (m)
-BACKNZ = -0.15               # upper-back faces: normal pointing backwards at least this much (rest, hero faces +Z)
-BACKY = 1.05                 # and above this height (m)
+OFFCAP = float(os.environ.get("JOINT_OFFCAP", 12))   # seam levelling may move the colour this far at most (0-255)
+BACKNZ = float(os.environ.get("JOINT_BACKNZ", 0.25))    # upper-body faces whose normal z is below this (back and sides; the crisp front stays) (rest, hero faces +Z)
+BACKY = float(os.environ.get("JOINT_BACKY", 1.05))      # and above this height (m): above the belt
+BACKBONES = os.environ.get("JOINT_BACKBONES", "spine_01,spine_02,spine_03,clavicle_l,clavicle_r,upperarm_l,upperarm_r").split(",")
 
 
 BLENDER = os.environ.get("BLENDER", r"C:/Program Files/Blender Foundation/Blender 4.2/blender.exe")
@@ -56,13 +60,18 @@ def lscm(P0):
     pts = P0.reshape(-1, 3); key, inv = np.unique(np.round(pts / 1e-5).astype(np.int64), axis=0, return_inverse=True)
     inv = inv.ravel(); uniq = np.zeros((len(key), 3)); uniq[inv] = pts
     d = tempfile.mkdtemp(); obj, out, scr = (os.path.join(d, n) for n in ("r.obj", "uv.txt", "lscm.py"))
+    tri = inv.reshape(-1, 3); srt = np.sort(tri, 1)
+    ok = (srt[:, 0] != srt[:, 1]) & (srt[:, 1] != srt[:, 2])             # Blender drops faces with a repeated corner
+    first = np.unique(srt[ok], axis=0, return_index=True)[1]; keep = np.zeros(len(tri), bool); keep[np.where(ok)[0][first]] = True   # and duplicates
     with open(obj, "w") as f:
         for p in uniq: f.write("v %.6f %.6f %.6f\n" % tuple(p))
-        for t in inv.reshape(-1, 3) + 1: f.write("f %d %d %d\n" % tuple(t))
+        for t in tri[keep] + 1: f.write("f %d %d %d\n" % tuple(t))
     open(scr, "w").write(_LSCM)
     subprocess.run([BLENDER, "-b", "--python", scr, "--", obj, out], check=True, capture_output=True)
-    uv = np.loadtxt(out).reshape(-1, 3, 2)
-    assert len(uv) == len(P0), (len(uv), len(P0))
+    uvk = np.loadtxt(out).reshape(-1, 3, 2)
+    assert len(uvk) == keep.sum(), (len(uvk), keep.sum())
+    vuv = np.zeros((len(uniq), 2)); vuv[tri[keep].ravel()] = uvk.reshape(-1, 2)   # per welded corner (one island: one uv each)
+    uv = vuv[tri]; uv[keep] = uvk
     return uv[:, :, 0].ravel(), -uv[:, :, 1].ravel()
 
 
@@ -82,30 +91,49 @@ def main(src, out_dir):
     # the whole upper back too (L371: real build 50226316072 showed the old atlas's jagged pale chips and a ragged dark line
     # down the spine groove all over the shoulder blades, and a ragged pale edge under the chimney): every old-atlas face
     # of spine_02/spine_03/the clavicles facing backwards, on the body piece only (the chimney is its own piece)
-    from scipy.sparse import coo_matrix
-    from scipy.sparse.csgraph import connected_components
     vk = np.unique(np.round(V / 1e-4).astype(np.int64), axis=0, return_inverse=True)[1].ravel()[F]
     nf = len(F); rr = np.repeat(np.arange(nf), 3); g = coo_matrix((np.ones(3 * nf), (rr, vk.ravel() + nf)), shape=(nf + vk.max() + 1,) * 2)
     lab = connected_components(g, directed=False)[1][:nf]; body = lab == np.bincount(lab).argmax()
     fnz = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); fnz = fnz[:, 2] / np.maximum(np.linalg.norm(fnz, axis=1), 1e-12)
-    C = old & body & (np.isin(fdom, ["spine_02", "spine_03", "clavicle_l", "clavicle_r"]).sum(1) >= 2) & (fnz < BACKNZ) & (cen[:, 1] > BACKY)
+    C = old & body & (np.isin(fdom, BACKBONES).sum(1) >= 2) & (fnz < BACKNZ) & (cen[:, 1] > BACKY)
     sel = A | B | C
     print(f"[joint] {A.sum()} arm/clavicle + {B.sum()} joint back + {(C & ~A & ~B).sum()} upper-back faces re-skinned")
 
     # conformal (LSCM) unwrap of the region in Blender: a planar projection stretched the faces that wrap over the shoulder
     # (median 1.6x, p95 10x), which smears the stone back into blocks. Scaled so the region keeps UPX px per metre overall.
-    P0 = V[F[sel]]; fn = np.cross(P0[:, 1] - P0[:, 0], P0[:, 2] - P0[:, 0])
-    pu, pv = lscm(P0)
-    a3 = 0.5 * np.linalg.norm(fn, axis=1)
-    T = np.c_[pu, pv].reshape(-1, 3, 2); e1, e2 = T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]; a2 = 0.5 * np.abs(e1[:, 0] * e2[:, 1] - e1[:, 1] * e2[:, 0])
-    k = np.sqrt(a3.sum() / max(a2.sum(), 1e-12)) * UPX; pu, pv = pu * k, pv * k; a2 = a2 * k * k
-    # turn the island so its long axis runs down the column (the column is PADW px wide, 1024 tall)
-    q = np.c_[pu, pv] - np.c_[pu, pv].mean(0); ev = np.linalg.eigh(q.T @ q)[1][:, ::-1]; q = q @ ev; pv, pu = q[:, 0], q[:, 1]
-    pu -= pu.min(); pv -= pv.min()
+    P0 = V[F[sel]]; fn = np.cross(P0[:, 1] - P0[:, 0], P0[:, 2] - P0[:, 0]); a3 = 0.5 * np.linalg.norm(fn, axis=1)
+    # one LSCM per connected island (a wider region falls apart into several), each at UPX px/m, turned so its long axis
+    # runs down the column, then shelf-packed into the PADW x H column
+    sk = np.unique(np.round(P0.reshape(-1, 3) / 1e-3).astype(np.int64), axis=0, return_inverse=True)[1].ravel().reshape(-1, 3)
+    ns = len(sk); gg = coo_matrix((np.ones(3 * ns), (np.repeat(np.arange(ns), 3), sk.ravel() + ns)), shape=(ns + sk.max() + 1,) * 2)
+    il = connected_components(gg, directed=False)[1][:ns]
+    pu = np.zeros(3 * ns); pv = np.zeros(3 * ns); a2 = np.zeros(ns); boxes = []
+    for i in np.unique(il):
+        m = np.where(il == i)[0]
+        if len(m) < 3:                                   # slivers: a flat projection is enough
+            q = P0[m].reshape(-1, 3); q = q - q.mean(0); ax = np.linalg.svd(q, full_matrices=False)[2][:2]; uu = q @ ax.T
+            u_, v_ = uu[:, 0], uu[:, 1]
+        else:
+            u_, v_ = lscm(P0[m])
+        T = np.c_[u_, v_].reshape(-1, 3, 2); e1, e2 = T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]; ar2 = 0.5 * np.abs(e1[:, 0] * e2[:, 1] - e1[:, 1] * e2[:, 0])
+        if ar2.sum() < 1e-9 or (ar2 < 1e-12).mean() > 0.3:   # degenerate unwrap: project each face flat instead
+            q = P0[m].reshape(-1, 3); q = q - q.mean(0); ax = np.linalg.svd(q, full_matrices=False)[2][:2]; uu = q @ ax.T
+            u_, v_ = uu[:, 0], uu[:, 1]; T = np.c_[u_, v_].reshape(-1, 3, 2); e1, e2 = T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]
+            ar2 = 0.5 * np.abs(e1[:, 0] * e2[:, 1] - e1[:, 1] * e2[:, 0]) + 1e-12
+        k = np.sqrt(a3[m].sum() / max(ar2.sum(), 1e-12)) * UPX; q = np.c_[u_, v_] * k; ar2 = ar2 * k * k
+        q = q - q.mean(0); ev = np.linalg.eigh(q.T @ q)[1][:, ::-1]; q = q @ ev; q = q[:, ::-1]; q -= q.min(0)
+        if q[:, 0].max() > q[:, 1].max(): q = q[:, ::-1]
+        ci = (3 * m[:, None] + np.arange(3)).ravel(); pu[ci], pv[ci] = q[:, 0], q[:, 1]; a2[m] = ar2
+        boxes.append((q[:, 1].max(), q[:, 0].max(), ci)); print(f"[joint]   island {len(m)} faces {q[:, 0].max():.0f}x{q[:, 1].max():.0f} px, area {a3[m].sum():.3f} m2") if len(m) > 20 or max(q.max(0)) > 200 or len(boxes) < 3 else None
+    print(f"[joint] {len(boxes)} islands, faces per island max {np.bincount(il).max()}")
+    boxes.sort(key=lambda t: -t[0]); x = y = sh = 0.0; GAP = 6
+    for hgt, wid, ci in boxes:                           # shelves across the column, tallest first
+        if x + wid > PADW - 8: x, y, sh = 0.0, y + sh + GAP, 0.0
+        pu[ci] += x; pv[ci] += y; x += wid + GAP; sh = max(sh, hgt)
     cw, ch = int(np.ceil(pu.max())) + 8, int(np.ceil(pv.max())) + 8
     assert cw <= PADW and ch <= H, (cw, ch)
     st = a3 * UPX * UPX / np.maximum(a2, 1e-9)
-    print(f"[joint] LSCM unwrap {cw}x{ch} px, area stretch median {np.median(st):.2f} p95 {np.percentile(st, 95):.2f} max {st.max():.1f}")
+    print(f"[joint] LSCM unwrap {len(boxes)} islands in {cw}x{ch} px, area stretch median {np.median(st):.2f} p95 {np.percentile(st, 95):.2f} max {st.max():.1f}")
     oy = (H - ch) // 2                          # centred vertically in the column
     row, col = 4 + oy + pv, 4 + pu
 
@@ -117,6 +145,11 @@ def main(src, out_dir):
     crack = np.median(ftx[flum < np.percentile(flum, 4)], 0); sd = ftx[(flum > np.percentile(flum, 15))].mean(1).std()
     patch = stone(H, PADW, 10 * H, CELL * UPX, plate, crack, sd, CRACKW * UPX, seed=11)   # period far beyond the column: not periodic
     pm = patch.reshape(-1, 3); patch = (patch - pm.mean(0)) / (pm.std(0) + 1e-6) * ftx.std(0) + ftx.mean(0)
+    # lift the noise's broad dark spots (they read as soot blotches on a lit back, L371); thin cracks barely move the blur
+    from scipy.ndimage import gaussian_filter as _gf
+    lum = patch.mean(2); low = _gf(lum, 10); floor = np.median(low) - 1.0 * low.std()
+    patch = np.clip(patch + np.clip(floor - low, 0, None)[..., None], 0, 255)
+    print(f"[joint] dark spots lifted: {(low < floor).mean() * 100:.1f}% of the column")
     print(f"[joint] stone from his forearm: plate {np.round(plate)}, crack {np.round(crack)}, spread {sd:.1f}")
 
     # seam levelling (as obrecht_arm.py): each border corner takes the neighbouring old faces' paint, spread smoothly inward
@@ -131,6 +164,7 @@ def main(src, out_dir):
     blur = np.stack([gaussian_filter(patch[..., c], 6) for c in range(3)], -1)
     newc = blur[np.clip(px_[:, 0].astype(int), 0, H - 1), np.clip(px_[:, 1].astype(int), 0, PADW - 1)]
     off = np.array([np.mean(acc[kk], 0) for kk in selk[bnd]]) - newc
+    off = np.clip(off, -OFFCAP, OFFCAP)          # a dark neighbour (belt, crease paint) must not bleed a dark halo into the stone
     sg = LEVEL * UPX; tree = cKDTree(px_); yy, xx = np.mgrid[0:H, 0:PADW]; q = np.c_[yy.ravel(), xx.ravel()]
     num = np.zeros((len(q), 3)); den = np.zeros(len(q))
     for i, nb in enumerate(tree.query_ball_point(q, 3 * sg)):
