@@ -13,8 +13,9 @@ replay(o.hero, o.glb, clips, idle, ({ h, P, clip, t }) => {
   sets ||= ws.map((w) => ({ w, ...setsFor(h, w) }));
   if (!sR) { const a = centre(P, sets[0].part[ws[0].hand === "l" ? "armFree" : "armHold"]), b = centre(P, sets[0].part.torso); sR = Math.sign(a[0] - b[0]) || 1; }  // sim x of his right
   for (const s of sets) {
-    const pts = s.w.measure === "end" ? [[centre(P, s.measure), 0]] : s.measure.map((v) => [[P[v * 3], P[v * 3 + 1], P[v * 3 + 2]], 0]);
-    if (s.w.measure === "end") { const c = pts[0][0]; let r = 0; for (const v of s.measure) r = Math.max(r, Math.hypot(P[v * 3] - c[0], P[v * 3 + 1] - c[1], P[v * 3 + 2] - c[2])); pts[0][1] = r; }
+    // the measured part's own vertices (sampled), not a sphere round its centre (an anchor's sphere covers half a thigh)
+    const step = Math.max(1, Math.floor(s.measure.length / 64));
+    const pts = s.measure.filter((_, i) => i % step === 0).map((v) => [[P[v * 3], P[v * 3 + 1], P[v * 3 + 2]], 0]);
     for (const [cam, [az, el]] of Object.entries(CAMS)) {
       const A = az * Math.PI / 180, E = el * Math.PI / 180, d = [sR * Math.sin(A) * Math.cos(E), Math.sin(E), Math.cos(A) * Math.cos(E)];
       let over = "", hid = "";
@@ -36,9 +37,10 @@ for (const [kind, byClip] of Object.entries(res)) for (const [clip, cams] of Obj
     const run = (k) => { let best = 0, cur = 0, at = 0, p = ""; for (const f of fr) { if (f[k] && f.t > 0.25) { if (++cur > best) { best = cur; at = f.t; p = f[k]; } } else cur = 0; } return { s: +(best * STEP).toFixed(2), at: +at.toFixed(2), part: p }; };
     const ov = run("over"), hd = run("hid"), T = fr[fr.length - 1].t, endOver = fr.filter((f) => f.t > T - 0.3).every((f) => f.over) ? fr[fr.length - 1].over : "";
     const judged = clip === idle || !(SPEC.cameras._idleOnly || []).includes(cam);
-    const held = clip === idle ? ov.s > 0 : !!endOver, fail = judged && (held || ov.s > w.overlapMax + 1e-6); if (fail) bad++;
+    const screen = SPEC.kinds[w.kind].screenHeld !== false;   // hanging weapons: report only (weapons.json _screenHeld)
+    const held = clip === idle ? ov.s > 0 : !!endOver, fail = screen && judged && (held || ov.s > w.overlapMax + 1e-6); if (fail) bad++;
     ((out[kind] ||= {})[clip] ||= {})[cam] = { over: ov, hidden: hd, endOver, fail };
-    lines.push(`${fail ? "FAIL" : judged ? "ok  " : "n/a "} ${cam}: over ${ov.s.toFixed(2)}s${ov.s ? ` (${ov.part} to ${ov.at})` : ""} hidden ${hd.s.toFixed(2)}s${hd.s ? ` (${hd.part})` : ""}${endOver ? " HELD-OVER " + endOver : ""}`);
+    lines.push(`${fail ? "FAIL" : !screen && judged && (held || ov.s > w.overlapMax + 1e-6) ? "info" : judged ? "ok  " : "n/a "} ${cam}: over ${ov.s.toFixed(2)}s${ov.s ? ` (${ov.part} to ${ov.at})` : ""} hidden ${hd.s.toFixed(2)}s${hd.s ? ` (${hd.part})` : ""}${endOver ? " HELD-OVER " + endOver : ""}`);
   }
   console.log(`${kind} ${clip}\n  ${lines.join("\n  ")}`);
 }

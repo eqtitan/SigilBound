@@ -85,7 +85,8 @@
       "overlapMax": 0.2,
       "lengthMax": 0.6,
       "rest": "held out from the body at the end of a slack chain, a slow pendulum beside the hip, smoke rising clear of the face",
-      "swing": "a pendulum swing forward and back, at most one full overhead circle for a cast; the censer never strikes the body"
+      "swing": "a pendulum swing forward and back, at most one full overhead circle for a cast; the censer never strikes the body",
+      "screenHeld": false
     },
     "anchor": {
       "hands": "two",
@@ -98,7 +99,8 @@
       "overlapMax": 0.2,
       "lengthMax": 1.2,
       "rest": "the rope in both fists over one shoulder, or the anchor resting on the ground beside the front foot (a held pose: the anchor clear of the legs)",
-      "swing": "hauled round from behind with both hands, crown first, a heavy arc that lands on the ground; the rope stays taut in the swing"
+      "swing": "hauled round from behind with both hands, crown first, a heavy arc that lands on the ground; the rope stays taut in the swing",
+      "screenHeld": false
     },
     "chainwhip": {
       "hands": "two",
@@ -111,7 +113,8 @@
       "overlapMax": 0.2,
       "lengthMax": 1.6,
       "rest": "the chain looped between both fists in front of the hips or coiled over one shoulder, its free end hanging clear of the legs",
-      "swing": "whirled overhead or out to the side, the free end leading the crack; loops stay outside the body"
+      "swing": "whirled overhead or out to the side, the free end leading the crack; loops stay outside the body",
+      "screenHeld": false
     },
     "beltkeys": {
       "hands": "none",
@@ -135,8 +138,10 @@
       "overlapMax": 0.2,
       "lengthMax": 0,
       "rest": "held point down beside the hip, the point away from the leg",
-      "swing": "a short hooking cut, point leading, pulled back past the hip; never across the face"
-    }
+      "swing": "a short hooking cut, point leading, pulled back past the hip; never across the face",
+      "screenHeld": false
+    },
+    "_screenHeld": "false = a hanging weapon: held poses may be drawn over the body (from the camera on its side a censer, anchor, hook or whip beside the hip always overlaps the thigh, and the front views read well); they are judged by 3D clearance and the frame review, and the screen sweep reports their times without failing. true (default) = Ilsabet's rule (L378): held poses clear from every camera."
   },
   "heroes": {
     "ilsabet": {
@@ -167,7 +172,7 @@
           "group": 64
         }
       ],
-      "status": "waits for regen-a's rebuild from the card; hand read from the card, confirm on the body"
+      "status": "body: regen-a 7a387f66 (claude/regen-a-chain-heroes); hand checked on the body 2026-12-18"
     },
     "dorian": {
       "weapons": [
@@ -177,7 +182,7 @@
           "group": 64
         }
       ],
-      "status": "waits for regen-a's rebuild from the card; hand read from the card, confirm on the body"
+      "status": "body: regen-a 7a387f66 (claude/regen-a-chain-heroes); hand checked on the body 2026-12-18"
     },
     "ysolde": {
       "weapons": [
@@ -187,22 +192,22 @@
           "group": 64
         }
       ],
-      "status": "waits for regen-a's rebuild from the card; hand read from the card, confirm on the body"
+      "status": "body: regen-a 7a387f66 (claude/regen-a-chain-heroes); hand checked on the body 2026-12-18; the chain hangs from the right handle only (no two-anchor chain in the solver)"
     },
     "ambrose": {
       "weapons": [
         {
           "kind": "hook",
           "hand": "r",
-          "group": 64
+          "group": 65
         },
         {
           "kind": "beltkeys",
           "hand": "-",
-          "group": 65
+          "group": 64
         }
       ],
-      "status": "waits for regen-a's rebuild from the card; hand read from the card, confirm on the body"
+      "status": "body: regen-a 7a387f66 (claude/regen-a-chain-heroes); hand checked on the body 2026-12-18"
     }
   }
 }
