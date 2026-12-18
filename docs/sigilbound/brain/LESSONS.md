@@ -3814,7 +3814,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L225, L004
 - Evidence: unity/Assets/Sigilbound/Client/CalendarScreens.cs CalendarPanel; unity/Tests~/RetentionCalendarTests.cs
 
-## L385 - A legacy additive material set with .color drew at the shader's default half grey: the storm bolt was "one thin grey line"
+## L374 - A legacy additive material set with .color drew at the shader's default half grey: the storm bolt was "one thin grey line"
 - Status: solved
 - Systems: arena, scenes
 - Symptom: battle scenes review E4: the Titan arena's storm bolt read as one thin grey line on the red sky, never as lightning.
@@ -3824,7 +3824,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L110
 - Evidence: unity/Assets/Sigilbound/Client/ArenaReact.cs Lightning; unity/Tests~/BattleScenesFxTests.cs
 
-## L386 - The Titan's hit reaction was a percent of its placeholder MaxHp, and an ultimate's first blow never saw `_ultBy`
+## L375 - The Titan's hit reaction was a percent of its placeholder MaxHp, and an ultimate's first blow never saw `_ultBy`
 - Status: solved
 - Systems: titan, arena, tests
 - Symptom: battle scenes review E5: the Titan's heavy stagger only ever played on crits; big hits and ultimates got the light flinch (or none while it was busy), and it never shook when struck.
@@ -3834,7 +3834,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L053, L114, L032
 - Evidence: unity/Assets/Sigilbound/Core/Kit/Impact.cs TitanStagger; Client/BattleController.cs ShowEvents; unity/Tests~/TitanMechanicsTests.cs TitanStaggerTests
 
-## L387 - A tint that pulls colour "halfway" keeps half the albedo's range: white dresses stayed a light pink wash on the Hollow
+## L376 - A tint that pulls colour "halfway" keeps half the albedo's range: white dresses stayed a light pink wash on the Hollow
 - Status: solved
 - Systems: hero-models, arena
 - Symptom: battle scenes review E1: robed Hollow foes read dark violet as approved, but white and pale dresses (10-1, 06-6, 13-3) came out as a light pink wash under the red rim.
@@ -3844,12 +3844,12 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L104, L241
 - Evidence: unity/Assets/Sigilbound/Client/Shaders/SigilCharacterPainted.shader HollowTint; Core/BattleFx.cs HollowTint
 
-## L388 - An HDR glow scaled by a gain clips every channel to white: colour must be ramped and soft-capped, not multiplied
+## L377 - An HDR glow scaled by a gain clips every channel to white: colour must be ramped and soft-capped, not multiplied
 - Status: solved
 - Systems: titan, arena
 - Symptom: battle scenes review E4: the Titan's seams and its chest core burned flat white in wind-ups (worst in the phone-portrait intro), the element colour gone.
 - Cause: the seams added `seam colour x glowGain x flare` (up to about 4.75) and the core sprite `seam x 2.5`; once the weakest channel passes 1 every channel clips and the hue is lost. Dark puffs had the mirror problem: alpha-blended near-black smoke over the glow read as dirt (E3).
 - Fix: claude/battle-effects: a ramp on the glow mask (ember edge -> element colour -> white only in a flaring core) with a soft cap (1.6 x peak / (peak + 0.6)) in the shader and Core BattleFx.TitanSeam; the core sprite is a hue halo capped at 0.95 plus a small white centre; dark smoke goes through SkillFx.Murk (faint dark rim, glowing element core, smoke sorted behind).
 - Prevention: never brighten an HDR colour by multiplying all channels past 1 to make it "hotter"; normalise the hue, cap it, and add white only to a small core. BattleScenesFxTests runs every titan.json seam at idle and in a flare, with the old add as the control.
-- Related: L110, L385
+- Related: L110, L374
 - Evidence: unity/Assets/Sigilbound/Core/BattleFx.cs TitanSeam; Client/SkillFx.cs CoreGlow, Murk; unity/Tests~/BattleScenesFxTests.cs
