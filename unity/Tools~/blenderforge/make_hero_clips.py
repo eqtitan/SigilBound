@@ -100,8 +100,9 @@ def new_action(name):
     _last.clear(); _levels.clear()
     act = bpy.data.actions.new(name); arm.animation_data.action = act; NEW.append(name); return act
 
-def finish():
-    _plant(); arm.animation_data.action = None; reset()
+def finish(plant=True):
+    if plant: _plant()
+    arm.animation_data.action = None; reset()
 
 # The keys stand on the floor, but between two keys the hips and the legs blend apart and a foot dips through it (Ashmira's
 # Ripen 16 cm, Zephyrine's ThousandWinds 20 cm; L340). Every frame whose ankle or toes are below their standing height gets
@@ -279,8 +280,17 @@ def face_shield(d, side="l"):
 def spin_held(side, deg):  # turn the hand about the held prop's own axis (a staff turned in the fingers)
     turn("hand_" + side, Quaternion(blade(side), math.radians(deg)))
 
-def flail(d):  # Ilsabet's flail: the ball hangs off the little-finger side of the fist, so the chain leads along -blade
-    point_weapon("r", -d)
+# Ilsabet's flail since the pommel re-seat (blenderforge/flail_grip.py --turn --angle 145 --lift 30, L357): the fist holds the
+# pommel and the handle leaves the thumb side; the chain hangs from the handle's tip. Measured on her model in the hand's
+# own landmarks (x = fingers x blade, f = knuckles out from the wrist, b = index-to-pinky blade): handle = 0.48 x + 0.62 f
+# + 0.62 b. flail(d) aims the HANDLE along d; the spring chain and ball trail its tip, so the ball keeps the clearance the
+# old chain-from-the-fist aim had (the clips' d were written for the ball, and the handle is the lever that throws it).
+def haft_r():
+    f = (head("middle_01_r") - head("hand_r")).normalized(); b = blade("r"); b = (b - f * b.dot(f)).normalized()
+    return (0.478 * f.cross(b) + 0.619 * f + 0.623 * b).normalized()
+
+def flail(d):
+    turn("hand_r", haft_r().rotation_difference(d.normalized()))
 
 def turn_body(deg):  # the whole body about the vertical (spins), after the pose is built
     rot("pelvis", Z, deg)
@@ -935,11 +945,28 @@ finish()
 
 # ==================================================================== ILSABET (Legendary, comet flail, Flame)
 # Heavy and fierce: big wind-ups, the flail's ball leads every swing (flail() aims the chain), slams that shake the ground.
+# The carry (Flail rule in WEAPONS_INVENTORY.md: grip at the pommel end, handle out from her body, chain slack, no spin).
+# WHERE it is held is set by the game's cameras, not by one view (L395): the battle camera (az 35, el 33), the battle
+# gallery (90/33), the clip tour (55/33 and -125/33) and the hero page (20/8) all look at her, and a ball within half a
+# metre of her lines up with her body from one of them wherever it hangs - except behind and to her right (120-165
+# degrees round from her front, 0.5 m or more out). Forward it was drawn over her legs (gallery, tour front); out at her
+# side over her knee (gallery); so: handle out and back, the ball trailing behind her right hip (real builds
+# 50227469454, 50235406526; offline sweep il/screengap2). The mirrored battle angle (-35) hides it behind her.
+ILS_GUARD = (V(-0.38, 0.12, -0.92), V(-0.6, 0.35, -0.72), V(-0.6, 0.62, 0.5))
+# Lying down (death on her back, defeat on her front): the arm laid out to her right, the flail beyond her hand.
+ILS_DOWN = (V(-1, 0.05, -0.1), V(-1, -0.15, 0.0), V(-0.85, -0.45, 0.0))
+# Walking, running, kneeling (big hit, defeat): cocked higher and further back, so the ball hangs at chest height behind
+# her right shoulder, above anything her legs reach (the striding rear leg kicked up through the low carry, gallery camera).
+ILS_RUN = (V(-0.5, 0.62, -0.6), V(-0.5, 0.75, 0.42), V(-0.45, 0.8, 0.4))
+def ils_guard(q=None, down=0.0, pose=None):
+    g = pose or ILS_GUARD
+    u, l, h = ((a.lerp(b, down)).normalized() for a, b in zip(g, ILS_DOWN)) if down > 0 else g
+    if q is not None: u, l, h = q @ u, q @ l, q @ h
+    arm_to("r", u, l); flail(h)
+
 def ils_idle(breath=0.0):
     reset(); legs(0.3, 0.28, 0.08 + breath, 0.0, wide=0.12); twist(-8); lean(5)
-    # the flail hangs from her hand at her side, ball down: its chain does not drape in the game (real build 47515188998:
-    # aimed up over the shoulder, the ball floated on a rising chain), so a rest pose lets gravity agree with the model
-    arm_to("r", V(-0.4, -0.05, -1), V(-0.3, -0.7, -0.6)); flail(V(-0.05, -0.05, -1))
+    ils_guard()
     arm_to("l", V(0.25, -0.1, -1), V(0.1, -0.5, -0.8)); nod(-3)
     finish_pose(open_l=False); grip("l", 0.6)
 
@@ -949,19 +976,22 @@ new_action("Sig_Ilsabet_CometLash")
 ils_idle(); key(0)
 reset(); legs(0.3, 0.34, 0.12, -0.06, wide=0.12); twist(-36); lean(-10); nod(-8)
 arm_to("r", V(-0.45, 0.55, 0.7), V(-0.2, 0.75, 0.6)); flail(V(0.0, 0.9, 0.0)); arm_to("l", V(0.85, 0.0, 0.2), V(0.7, -0.4, 0.4))       # free arm flung out: the two-handed pull crossed her face
-finish_pose(open_l=False); grip("l", 0.6); key(5)
+finish_pose(open_l=False); grip("l", 0.6); key(4)
 reset(); legs(0.55, 0.48, 0.16, 0.16, wide=0.12); twist(-8); lean(6); nod(-2)
 arm_to("r", V(-0.85, -0.35, 0.45), V(-0.6, -0.5, 0.65)); flail(V(-0.3, 0.1, 0.95)); arm_to("l", V(0.65, -0.65, -0.3), V(0.45, -0.85, -0.2))
-finish_pose(open_l=False); grip("l", 0.6); key(8)
+finish_pose(open_l=False); grip("l", 0.6); key(7)
 reset(); legs(0.75, 0.6, 0.22, 0.34, wide=0.12); twist(22); lean(22)
 arm_to("r", V(-0.1, -1, 0.1), V(0.0, -1, -0.05)); flail(V(0.0, -0.9, 0.3)); arm_to("l", V(0.1, -1, 0.1), V(-0.05, -1, -0.05))
-finish_pose(weapon_l=True); key(10)                                                                      # contact
-reset(); legs(0.75, 0.6, 0.27, 0.36, wide=0.12); twist(20); lean(34)
-arm_to("r", V(-0.1, -0.6, -0.8), V(0.0, -0.4, -0.9)); flail(V(0.0, -0.4, -1)); arm_to("l", V(0.1, -0.6, -0.8), V(0.0, -0.4, -0.9))
+finish_pose(weapon_l=True); key(9)                                                                       # contact
+reset(); legs(0.85, 0.65, 0.4, 0.45, wide=0.12); twist(12); lean(40)
+arm_to("r", V(-0.5, -0.5, -0.71), V(-0.45, -0.45, -0.77)); flail(V(-0.25, -0.15, -0.96)); arm_to("l", V(-0.25, -0.8, -0.55), V(-0.3, -0.75, -0.6))
 finish_pose(weapon_l=True); key(15)
 key(19)
+reset(); legs(0.6, 0.5, 0.22, 0.25, wide=0.12); twist(-4); lean(18)
+arm_to("r", V(-0.92, -0.15, 0.1), V(-0.75, 0.0, 0.62)); flail(V(-0.7, 0.2, 0.65)); arm_to("l", V(0.3, -0.2, -0.95), V(0.1, -0.5, -0.8))   # heaved up and out to her right off the ground, not dragged past her legs
+finish_pose(open_l=False); grip("l", 0.6); key(22)
 reset(); legs(0.45, 0.4, 0.14, 0.12, wide=0.12); twist(-6); lean(10)
-arm_to("r", V(-0.5, -0.2, -0.8), V(-0.35, -0.8, -0.2)); flail(V(0.0, -0.4, -0.9)); arm_to("l", V(0.3, -0.2, -0.95), V(0.1, -0.5, -0.8))
+ils_guard(); arm_to("l", V(0.3, -0.2, -0.95), V(0.1, -0.5, -0.8))
 finish_pose(open_l=False); grip("l", 0.6); key(25)
 ils_idle(); key(32)
 finish()
@@ -980,7 +1010,7 @@ reset(); legs(0.72, 0.58, 0.22, 0.36, wide=0.13); twist(38); lean(12)
 arm_to("r", V(0.45, -0.8, -0.3), V(0.75, -0.55, -0.3)); flail(V(0.9, 0.3, -0.1)); arm_to("l", V(0.5, 0.35, -0.8), V(0.3, 0.25, -0.95))
 finish_pose(open_l=False); grip("l", 0.6); key(14)
 reset(); legs(0.45, 0.4, 0.14, 0.12, wide=0.12); twist(-4); lean(8)
-arm_to("r", V(-0.5, -0.2, -0.8), V(-0.35, -0.8, -0.2)); flail(V(0.0, -0.4, -0.9)); arm_to("l", V(0.3, -0.2, -0.95), V(0.1, -0.5, -0.8))
+ils_guard(); arm_to("l", V(0.3, -0.2, -0.95), V(0.1, -0.5, -0.8))
 finish_pose(open_l=False); grip("l", 0.6); key(22)
 ils_idle(); key(32)
 finish()
@@ -999,11 +1029,14 @@ for k, a in enumerate((60, 150, 240, 330)):
 reset(); legs(0.36, 0.36, 0.06, 0.0, wide=0.15); lean(-14); nod(-12)
 arm_to("r", V(-0.8, 0.15, 0.6), V(-0.6, 0.2, 0.78)); flail(V(-0.3, 0.6, 0.6)); arm_to("l", V(0.8, 0.15, 0.6), V(0.6, 0.2, 0.78))
 finish_pose(weapon_l=True); key(18)
-reset(); legs(0.6, 0.55, 0.3, 0.12, wide=0.15); lean(34); nod(4)
-arm_to("r", V(-0.1, -0.85, -0.55), V(0.0, -0.5, -0.85)); flail(V(0, -0.4, -1)); arm_to("l", V(0.1, -0.85, -0.55), V(0.0, -0.5, -0.85))
+reset(); legs(0.75, 0.6, 0.42, 0.3, wide=0.15); lean(40); nod(4)
+arm_to("r", V(-0.12, -0.68, -0.72), V(-0.05, -0.62, -0.78)); flail(V(-0.06, -0.25, -0.97)); arm_to("l", V(0.08, -0.85, -0.5), V(0.0, -0.8, -0.6))
 finish_pose(weapon_l=True); key(22)                                                                      # wave 2
-key(27)
-reset(); legs(0.4, 0.38, 0.14, 0.05, wide=0.13); lean(10); arm_to("r", V(-0.5, -0.2, -0.8), V(-0.35, -0.8, -0.2)); flail(V(0.0, -0.4, -0.9))
+key(24)
+reset(); legs(0.55, 0.5, 0.24, 0.1, wide=0.14); lean(18)
+arm_to("r", V(-0.85, 0.3, 0.05), V(-0.65, 0.35, 0.62)); flail(V(-0.6, 0.45, 0.65)); arm_to("l", V(0.3, -0.2, -0.95), V(0.1, -0.5, -0.8))   # heaved up and out to her right off the ground, not dragged past her legs
+finish_pose(open_l=False); grip("l", 0.6); key(26)
+reset(); legs(0.4, 0.38, 0.14, 0.05, wide=0.13); lean(10); ils_guard()
 arm_to("l", V(0.3, -0.2, -0.95), V(0.1, -0.5, -0.8)); finish_pose(open_l=False); grip("l", 0.6); key(34)
 ils_idle(); key(42)
 finish()
@@ -1023,12 +1056,15 @@ arm_to("r", V(-0.12, 0.55, 0.8), V(0.0, 0.8, 0.55)); flail(V(0, 0.9, -0.3)); arm
 finish_pose(weapon_l=True); key(18)
 reset(); airborne(0.35, 0.33, 0.5); lean(10); arm_to("r", V(-0.85, -0.45, 0.2), V(-0.55, -0.8, 0.15)); flail(V(-0.85, 0.2, 0.35)); arm_to("l", V(0.85, -0.45, 0.2), V(0.55, -0.8, 0.15))
 finish_pose(weapon_l=True); key(21)
-reset(); legs(0.7, 0.6, 0.34, 0.4, wide=0.14); lean(38); nod(6)
-arm_to("r", V(-0.08, -1, -0.35), V(0.0, -0.8, -0.65)); flail(V(0, -0.3, -1)); arm_to("l", V(0.08, -1, -0.35), V(0.0, -0.8, -0.65))
+reset(); legs(0.85, 0.65, 0.44, 0.48, wide=0.14); lean(42); nod(6)
+arm_to("r", V(-0.1, -0.75, -0.65), V(-0.05, -0.65, -0.76)); flail(V(-0.06, -0.25, -0.97)); arm_to("l", V(0.1, -0.95, -0.3), V(0.0, -0.85, -0.5))
 finish_pose(weapon_l=True); key(23)                                                                      # impact
-key(29)
+key(25)
+reset(); legs(0.6, 0.5, 0.24, 0.25, wide=0.13); lean(20)
+arm_to("r", V(-0.92, -0.15, 0.1), V(-0.75, 0.0, 0.62)); flail(V(-0.7, 0.2, 0.65)); arm_to("l", V(0.3, -0.2, -0.95), V(0.1, -0.5, -0.8))   # heaved up and out to her right off the ground, not dragged past her legs
+finish_pose(open_l=False); grip("l", 0.6); key(28)
 reset(); legs(0.45, 0.4, 0.16, 0.15, wide=0.13); lean(12); twist(-6)
-arm_to("r", V(-0.5, -0.2, -0.8), V(-0.35, -0.8, -0.2)); flail(V(0.0, -0.4, -0.9)); arm_to("l", V(0.3, -0.2, -0.95), V(0.1, -0.5, -0.8))
+ils_guard(); arm_to("l", V(0.3, -0.2, -0.95), V(0.1, -0.5, -0.8))
 finish_pose(open_l=False); grip("l", 0.6); key(37)
 ils_idle(); key(46)
 finish()
@@ -1041,26 +1077,27 @@ reset(); legs(0.3, 0.28, 0.1, 0.0, wide=0.12); twist(-12); lean(6)
 arm_to("r", V(-0.75, -0.3, -0.35), V(-0.6, -0.5, 0.2)); flail(V(-0.5, -0.2, -0.7)); arm_to("l", V(0.3, -0.2, -0.9), V(0.1, -0.5, -0.8))
 finish_pose(open_l=False); grip("l", 0.6); key(3)                                                         # already rising
 reset(); legs(0.3, 0.28, 0.12, 0.0, wide=0.12); twist(-20); lean(8)
-arm_to("r", V(-0.95, -0.3, 0.1), V(-0.8, -0.5, 0.45)); flail(V(-0.8, -0.3, 0.5)); arm_to("l", V(0.3, -0.2, -0.9), V(0.1, -0.5, -0.8))
+arm_to("r", V(-0.9, 0.2, 0.0), V(-0.7, 0.3, 0.6)); flail(V(-0.7, 0.3, 0.6)); arm_to("l", V(0.3, -0.2, -0.9), V(0.1, -0.5, -0.8))
 finish_pose(open_l=False); grip("l", 0.6); key(9)
 reset(); narrow(0.0, sway=0.03); tilt(-5); lean(-3); nod(-10, yaw=-6)
-arm_to("r", V(-0.97, -0.05, -0.12), V(-0.85, -0.45, 0.3)); flail(V(0.0, -0.05, -1)); hip_hand("l")     # held well out at her side, ball hanging clear of her leg
+arm_to("r", V(-0.8, 0.45, -0.1), V(-0.6, 0.55, 0.55)); flail(V(-0.5, 0.55, 0.65)); hip_hand("l")     # held well out at her side, handle up and out, the ball hanging from its tip clear of her leg
 finish_pose(open_l=False); key(20)
 reset(); narrow(0.0, sway=0.036); tilt(-6); lean(-3); nod(-11, yaw=-7)
-arm_to("r", V(-0.97, -0.05, -0.1), V(-0.85, -0.45, 0.32)); flail(V(0.05, -0.05, -1)); hip_hand("l")
+arm_to("r", V(-0.8, 0.45, -0.08), V(-0.6, 0.55, 0.57)); flail(V(-0.48, 0.55, 0.68)); hip_hand("l")
 finish_pose(open_l=False); key(40)
 finish()
 
-# ---- Flourish: the flail whirled twice in a circle before her at chest height, then let down to her side.
+# ---- Flourish: the flail whirled twice in an upright wheel out at her right side, then let down to her side (a circle
+# before her crossed the ball over her left thigh, real build 50235406526).
 new_action("Sig_Ilsabet_Flourish")
 ils_idle(); key(0)
 for k in range(9):                          # two circles: up, out, down, in ... (frames 6..38), the ball clear in front of her
     ang = math.radians(k * 90)
     reset(); legs(0.3, 0.28, 0.09, 0.0, wide=0.12); twist(-10); lean(3)
-    arm_to("r", V(-0.4, -0.88, 0.05), V(-0.2, -0.9, 0.4)); flail(V(-math.sin(ang) * 0.8, -0.6, math.cos(ang) * 0.8))
+    arm_to("r", V(-0.65, 0.5, -0.55), V(-0.6, 0.55, 0.55)); flail(V(-0.64, 0.77, 0) * 0.45 + (V(-0.77, -0.64, 0) * math.sin(ang) + V(0, 0, 1) * math.cos(ang)) * 0.9)
     arm_to("l", V(0.25, -0.1, -1), V(0.1, -0.5, -0.8)); nod(-6, yaw=-8); finish_pose(open_l=False); grip("l", 0.6); key(6 + k * 4)
 reset(); legs(0.3, 0.28, 0.09, 0.0, wide=0.12); twist(-4); lean(4)
-arm_to("r", V(-0.4, -0.8, -0.45), V(-0.2, -0.95, 0.2)); flail(V(0.0, -0.45, -0.9)); arm_to("l", V(0.25, -0.1, -1), V(0.1, -0.5, -0.8)); nod(-4)
+ils_guard(); arm_to("l", V(0.25, -0.1, -1), V(0.1, -0.5, -0.8)); nod(-4)
 finish_pose(open_l=False); grip("l", 0.6); key(48)
 ils_idle(); key(56)
 finish()
@@ -1327,6 +1364,52 @@ def falconer_layer(src, name):
             pb.keyframe_insert("rotation_quaternion", frame=f, group=pb.name)
             if pb.name == "pelvis": pb.keyframe_insert("location", frame=f, group=pb.name)
     finish()
+
+# Ilsabet's flail through the shared move, hit and death clips: the same copy, with her right arm re-posed into the guard
+# (ILS_GUARD) - in the body's facing for the walk, run and hits (the shared walk swung the hand by her thigh and the ball
+# between her knees), in the chest's own frame for the fall (so the flail goes down with her, out to her side, never
+# over her face).
+def ils_layer(src, name, chest=False, pose=None, still=False):
+    sa = next((a for a in existing if a.name == src), None)
+    if sa is None: print("[hero-clips] no source clip", src, flush=True); return
+    f0, f1 = int(sa.frame_range[0]), int(sa.frame_range[1])
+    new_action(name)
+    curves = {}
+    for fc in sa.fcurves:
+        mt = re.match(r'pose\.bones\["(.+)"\]\.(rotation_quaternion|location|scale)$', fc.data_path)
+        if mt: curves[(mt.group(1), mt.group(2), fc.array_index)] = fc
+    for f in range(f0, f1 + 1):
+        reset()
+        for pb in arm.pose.bones:
+            pb.rotation_quaternion = Quaternion([curves[(pb.name, "rotation_quaternion", i)].evaluate(f) if (pb.name, "rotation_quaternion", i) in curves else pb.rotation_quaternion[i] for i in range(4)])
+            if any((pb.name, "location", i) in curves for i in range(3)):
+                pb.location = Vector([curves[(pb.name, "location", i)].evaluate(f) if (pb.name, "location", i) in curves else 0.0 for i in range(3)])
+        upd()
+        down = 0.0
+        if chest:
+            sp = arm.pose.bones["spine_03"]
+            q = (mw @ sp.matrix).to_quaternion() @ (mw @ sp.bone.matrix_local).to_quaternion().inverted()
+            z = head("spine_03").z
+            if f == f0: z0 = z
+            t = min(1.0, max(0.0, ((z0 - z) / z0 - 0.4) / 0.3)); down = t * t * (3 - 2 * t)   # laid out as her chest comes down past kneeling height (kneeling drops it about 40%: blended earlier, the ball lay at her knees)
+            q = chest_yaw_q().slerp(q, down)   # upright (kneeling) she keeps the carry of her stance; only lying down does it turn with her chest
+        else:
+            q = None if still else chest_yaw_q()
+        ils_guard(q, down, pose); grip("r", 1.0)
+        for pb in arm.pose.bones:
+            pb.keyframe_insert("rotation_quaternion", frame=f, group=pb.name)
+            if pb.name == "pelvis": pb.keyframe_insert("location", frame=f, group=pb.name)
+    finish(plant=False)   # the shared clip's own feet, untouched
+
+ils_layer("Walk_Loop", "Sig_Ilsabet_Walk", pose=ILS_RUN, still=True)
+ils_layer("Jog_Fwd_Loop", "Sig_Ilsabet_Run", pose=ILS_RUN, still=True)
+ils_layer("Hit_Chest", "Sig_Ilsabet_Hit")
+ils_layer("Hit_Kneel", "Sig_Ilsabet_BigHit", pose=ILS_RUN, still=True)
+ils_layer("Hit_Head", "Sig_Ilsabet_HitHead")
+ils_layer("Death01", "Sig_Ilsabet_Death", chest=True)
+ils_layer("Spell_Simple_Enter", "Sig_Ilsabet_Support", still=True)   # the free hand casts; the shared clip hung the flail arm straight down
+ils_layer("Spell_Simple_Shoot", "Sig_Ilsabet_Shoot", still=True)
+ils_layer("Defeat_Slump", "Sig_Ilsabet_Defeat", chest=True, pose=ILS_RUN)
 
 # Not used now: regen-a moved Wynn's falcon to his shoulder (e5ab68f4), so the shared move and hit clips read as they are.
 # Kept as the tool for any hero whose prop needs a held arm through the shared clips.

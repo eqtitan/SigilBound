@@ -254,7 +254,7 @@ namespace Sigilbound.Client
         readonly List<(Unit u, CharacterView v)> _barUnits = new List<(Unit, CharacterView)>();
         readonly List<PlateBox> _bodies = new List<PlateBox>(), _bars = new List<PlateBox>();
         readonly List<bool> _bigBar = new List<bool>();
-        readonly List<float> _headY = new List<float>();
+        readonly List<float> _headY = new List<float>(), _headX = new List<float>();
         readonly Dictionary<CharacterView, Renderer[]> _rends = new Dictionary<CharacterView, Renderer[]>();
         bool BarBlocks(int bar, int body) => !(_barUnits[body].u.Titan && !_barUnits[bar].u.Titan);   // the Titan behind the team is no obstacle for hero bars
         System.Func<int, int, bool> _barBlocks, _ruleBlocks;
@@ -329,7 +329,7 @@ namespace Sigilbound.Client
         // Lays out, measures and draws one bar per living unit. hudBottom: the slim HUD's bottom (bars stay under it).
         void UnitBars(Camera cam, bool manual, List<Unit> targets, float hudBottom)
         {
-            _barUnits.Clear(); _bodies.Clear(); _bars.Clear(); _bigBar.Clear(); _headY.Clear();
+            _barUnits.Clear(); _bodies.Clear(); _bars.Clear(); _bigBar.Clear(); _headY.Clear(); _headX.Clear();
             _barBlocks ??= BarBlocks;
             float s = Ui.Scale;
             var side = cam.transform.right; side.y = 0; side.Normalize();
@@ -348,7 +348,7 @@ namespace Sigilbound.Client
                 var head = cam.WorldToScreenPoint(topW);
                 float hx = head.x / s - Ui.Offset, hy = (Screen.height - head.y) / s;
                 bool boss = u.Boss && !u.Ally;
-                _barUnits.Add((u, v)); _bodies.Add(body); _headY.Add(hy); _bigBar.Add(boss || u.Titan);
+                _barUnits.Add((u, v)); _bodies.Add(body); _headY.Add(hy); _headX.Add(hx); _bigBar.Add(boss || u.Titan);
                 // Portrait: compact bars, and the boss keeps its BOSS badge but not the crown plate above (no room between the
                 // packed foe row's bars on a portrait tablet, candidate 3 offline).
                 _bars.Add(UnitBar.Above(hx, hy, boss, u.Titan, boss && Ui.Landscape, s, !Ui.Landscape));
@@ -381,6 +381,11 @@ namespace Sigilbound.Client
             _ruleBlocks ??= (i, j) => BarBlocks(i, j) && _home[i] && _home[j];
             r.BarOnBody = LayoutRules.BarsOnBodies(_bars, _bodies, _ruleBlocks);
             r.BarOnBar = LayoutRules.BarsOnBars(_stillBars);
+            // Every bar over its own unit (C3 review, proof run 50338760254): the largest bar-to-head offset of the units at
+            // their spots, a rule in landscape (not the Titan's worm view), logged everywhere.
+            var (far, fi) = LayoutRules.BarFromOwner(_bars, _headX, Ui.W, i => _home[i] && !_barUnits[i].u.Titan);
+            r.BarFromOwner = far; r.CountBarFromOwner = Ui.Landscape && !IsTitan;
+            if (fi >= 0 && far > LayoutReport.BarFromOwnerMax) r.FarBar = _barUnits[fi].u.Template.Id;
             if (r.BarOnBody > 0)
             {
                 var sb = new System.Text.StringBuilder();

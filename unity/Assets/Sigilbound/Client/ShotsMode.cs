@@ -436,6 +436,7 @@ namespace Sigilbound.Client
                 if (!NoPilotArg()) { yield return PilotTour(); ShotLog(Took("pilot")); yield return MoveChecks(); ShotLog(Took("moves")); }
             }
             if (part == 1) yield break;
+            yield return LoadHeights(); ShotLog(Took("heights"));
             if (!NoCapesArg()) { yield return CapeTour(); ShotLog(Took("capes")); }
             if (!NoPuzzleArg()) { yield return PuzzleTour(); ShotLog(Took("puzzle")); }
             yield return FormTour(); ShotLog(Took("forms"));
@@ -491,6 +492,7 @@ namespace Sigilbound.Client
             LogBudget("battle-mid");
             Battle.End(ScreenId.Home);
 
+            yield return LoadHeights();
             yield return ClipCheckTour();
             ShotLog($"DONE {_shotCount}");
             _watchStop = true;
@@ -650,12 +652,14 @@ namespace Sigilbound.Client
             yield return new WaitForSecondsRealtime(8f);   // models, arena and fonts settle
             System.Collections.IEnumerator Snap(string name)
             {
-                Ui.Cut.Clear(); Ui.CutNumbers.Clear(); Skin.ResetFrameCheck();
+                Ui.Cut.Clear(); Ui.CutNumbers.Clear(); Skin.ResetFrameCheck(); CalPanelLines = CalPanelDropped = -1; CalPanelPortrait = -1;
                 yield return Shot("matrix-" + name);
                 ShotLog(FrameLine("matrix-" + name, !name.StartsWith("battle-")));   // menus must measure frames; the battle HUD may draw none
                 ShotLog($"SBFIT matrix-{name} cut={Ui.Cut.Count}{(Ui.Cut.Count > 0 ? " " + string.Join(" | ", Ui.Cut.Take(Loc.IsPseudo ? 64 : 12)) : "")}");
                 // A button that lost a price or a stage number (L289). English only: the pseudo-language is 35% longer on purpose.
                 if (!Loc.IsPseudo) ShotLog($"SBLABEL matrix-{name} {(Ui.CutNumbers.Count == 0 ? "ok" : "BROKEN " + string.Join(" | ", Ui.CutNumbers.Take(12)))}");
+                // The Login Calendar's milestone panel: a required line with no room (dropped) or no panel drawn at all is BROKEN (L386).
+                if (name == "calendar") ShotLog($"SBCALPANEL matrix-calendar lines={CalPanelLines} dropped={CalPanelDropped} portrait={CalPanelPortrait:0}{(CalPanelDropped != 0 || CalPanelLines <= 0 ? " BROKEN" : "")}");
             }
             // Calendar day 19 of page 1 (Lucan on day 30 next) and Renown from the save, level 5 claimed (stage R2).
             G.S.loginDay = 18; G.S.loginLast = ""; G.MigrateRetention(); G.ClaimRenown(5);
@@ -833,6 +837,23 @@ namespace Sigilbound.Client
             ShotLog($"SBFTUE summon joined={string.Join(",", G.LastJoined.Select(j => j.id))} team={G.S.team.Count}");
             yield return snap("ftue-summon-joined");
             CloseModal(); Go(ScreenId.Home); yield return new WaitForSecondsRealtime(0.5f);
+            // Change F (#164, #166): the Home line under the title on a fresh save (the next modes to open, Hard included), the
+            // locked Hard card on Battle modes and the map's Normal/Hard switch before 1-6, then the rank-up goal for a capped hero.
+            yield return new WaitForSecondsRealtime(2f);
+            ShotLog($"SBFTUE home goal=\"{HomeNext.Goal(G).text}\" hardOpen={G.HardUnlocked}");
+            yield return snap("ftue-home-next");
+            Go(ScreenId.Modes); yield return new WaitForSecondsRealtime(0.5f);
+            yield return snap("ftue-modes-hard-locked");
+            _act = 1; _chapterOpen = -1; Go(ScreenId.Campaign); yield return new WaitForSecondsRealtime(0.5f);
+            yield return snap("ftue-map-hard-locked");
+            _act = 0;
+            int keepCl = G.S.cleared; var lead = G.Team[0]; int keepLv = lead.level;
+            G.S.cleared = Trials.ArenaUnlock; lead.level = GameData.MaxLevelFor(lead.stars);
+            Go(ScreenId.Home); yield return new WaitForSecondsRealtime(1f);
+            ShotLog($"SBFTUE home goal=\"{HomeNext.Goal(G).text}\"");
+            yield return snap("ftue-home-rankup");
+            G.S.cleared = keepCl; lead.level = keepLv;
+            Go(ScreenId.Home); yield return new WaitForSecondsRealtime(0.5f);
             G.S.settings.auto = true; G.S.settings.speed = 3;
             int stage = GameData.StagesPerChapter - 1;
             Battle.Begin(BattleSpec.ForStage(stage));
@@ -1188,6 +1209,38 @@ namespace Sigilbound.Client
         static readonly System.Collections.Generic.HashSet<string> CapeLyingAround = new System.Collections.Generic.HashSet<string> { "ysabeau" };
         static readonly float[] CapeAttackFrac = { 0.3f, 0.5f, 0.75f };
         static readonly float[] CapeDeathFrac = { 0.3f, 0.55f, 0.85f };   // Death01: the fall, then lying on the cape (L043), plus a top view
+
+        // The same hero loaded several times stands at the same height every time (L377: it varied by up to 5 cm, which put lying
+        // heroes' arms and tails under the floor in one build and not in the next). Each load logs "SBHEIGHT <hero> load=<k>
+        // root=<y> pelvis=<y>" (metres above the view's floor, the idle frozen at its first frame); tools/unity-smoke-check.sh
+        // fails a hero whose loads differ by more than 2 mm.
+        static readonly string[] HeightHeroes = { "clemence", "kaija" };
+        const int HeightLoads = 6;
+        IEnumerator LoadHeights()
+        {
+            ShotLog("load heights on");
+            if (Battle.InProgress) Battle.End(ScreenId.Home);
+            foreach (var id in HeightHeroes)
+                for (int k = 0; k < HeightLoads; k++)
+                {
+                    var def = GameData.Hero(id);
+                    var v = CharacterView.Create(new Unit { Template = def, Name = def.Name, El = def.Element, Ally = true, Key = "C0" }, Vector3.zero, 0f, 1f);
+                    float wait = Time.realtimeSinceStartup + 40f;
+                    while (Time.realtimeSinceStartup < wait && v.Hero == null) yield return null;
+                    if (v.Hero == null) ShotLog($"load heights {id}: model did not load");
+                    else
+                    {
+                        yield return new WaitForSecondsRealtime(0.4f);   // past PopIn's settle
+                        var pelvis = BodyShaper.Find(v.Hero.Root.transform, "pelvis");
+                        v.Hero.Pose(v.Hero.Style.Idle != null && v.Hero.Has(v.Hero.Style.Idle) ? v.Hero.Style.Idle : "Idle", 0f);
+                        float floorY = v.transform.position.y;
+                        ShotLog(string.Format(System.Globalization.CultureInfo.InvariantCulture, "SBHEIGHT {0} load={1} root={2:0.0000} pelvis={3:0.0000}",
+                            id, k, v.Hero.Root.transform.position.y - floorY, pelvis != null ? pelvis.position.y - floorY : 0f));
+                    }
+                    Destroy(v.gameObject);
+                    yield return null;
+                }
+        }
 
         IEnumerator CapeTour()
         {
@@ -2156,7 +2209,9 @@ namespace Sigilbound.Client
         // night, at High and Low, with the owner's darkest heroes (Ulfgar, Morwenna, Vex) beside Azura. "before" =
         // BattleLight.Before (the old key, ambient, floor and shadows, no edge light or lift); the night lights stay the
         // shipped version in both. Each shot logs SBLIGHT: every hero's mean screen luma inside its box (L104: measure the
-        // darkest heroes, not the average), so the sheet's verdict has numbers behind it.
+        // darkest heroes, not the average), so the sheet's verdict has numbers behind it. After each pair the shipped light's
+        // two halves run alone (BattleLight.TourPart) and "before" runs again, each timed against the first "before" as an
+        // SBLIGHTPART line (not a budget line): which half costs, and how far the same scene drifts between battles (L374).
         IEnumerator NightTour()
         {
             System.DateTime Ny(int h, int m) => new System.DateTime(2026, 11, 29, 0, 0, 0, System.DateTimeKind.Utc).AddHours(h + 5).AddMinutes(m);   // EST -> UTC
@@ -2190,31 +2245,39 @@ namespace Sigilbound.Client
                 PinTier(tier, "lighting comparison");
                 yield return new WaitForSecondsRealtime(1f);
                 foreach (var k in cases)
-                    foreach (bool before in new[] { true, false })
+                    // before, after (the budget pair), then the cost split (L374): the shipped light's two halves alone, and
+                    // "before" again last, so a drift between the first and the last battle shows as before2 != before.
+                    foreach (var (step, before, part) in new[] { ("before", true, 0), ("after", false, 0), ("light", false, 1), ("shader", false, 2), ("before2", true, 0) })
                     {
-                        BattleLight.Before = before;
+                        BattleLight.Before = before; BattleLight.TourPart = part;
+                        bool pair = step == "before" || step == "after";
                         SkySun.FixedUtc = k.utc;
                         CloseModal(); Go(ScreenId.Home); yield return new WaitForSecondsRealtime(0.4f);
                         bool boss = k.stage >= 0 && k.stage % GameData.StagesPerChapter == GameData.StagesPerChapter - 1;
                         Battle.Begin(k.forge > 0 ? BattleSpec.ForDungeon(DungeonKey.Forge, k.forge) : BattleSpec.ForStage(k.stage));
                         yield return new WaitForSecondsRealtime(boss ? 4.2f : 3.2f);
                         if (!Battle.InProgress || Arena.LineViewFor == null) ShotLog($"SBLIGHT {k.name} did not start a battle");
-                        string name = $"light-{k.name}-{tier.ToLowerInvariant()}-{(before ? "before" : "after")}";
+                        string name = $"light-{k.name}-{tier.ToLowerInvariant()}-{step}";
                         var li = Arena.Light;
                         ShotLog($"SBLIGHT {name} mood={li?.Mood} night={li?.Night} worldTint={li?.WorldTint:0.00} sun={(Arena.Sun != null ? Arena.Sun.intensity : 0):0.00} amb={RenderSettings.ambientLight.grayscale:0.000} {(NightLights.Summary.Length > 0 ? NightLights.Summary : "no night lights")}");
                         yield return Shot(name);
                         yield return HeroLuma(name);
-                        LogBudget(name);
+                        if (pair) LogBudget(name);
                         var ft = new System.Collections.Generic.List<float>();
                         for (int fi = 0; fi < 40; fi++) { yield return null; ft.Add(Time.unscaledDeltaTime * 1000f); }
                         ft.Sort(); ShotLog($"SBLIGHTFRAME {name} median {ft[ft.Count / 2]:0.0} ms p90 {ft[ft.Count * 9 / 10]:0.0} ms");
                         // Battle lighting's frame budget (PerfBudgets "battle-lighting"): the shipped light against "before", same shot.
-                        if (before) lightBefore[k.name + tier] = ft[ft.Count / 2];
-                        else if (lightBefore.TryGetValue(k.name + tier, out var beforeMs)) BudgetLog(PerfBudgets.FrameCostLine("battle-lighting", k.name, tier, beforeMs, ft[ft.Count / 2]));
+                        if (step == "before") lightBefore[k.name + tier] = ft[ft.Count / 2];
+                        else if (lightBefore.TryGetValue(k.name + tier, out var beforeMs))
+                        {
+                            if (step == "after") BudgetLog(PerfBudgets.FrameCostLine("battle-lighting", k.name, tier, beforeMs, ft[ft.Count / 2]));
+                            // the split is not a budget line: "SBLIGHTPART <case> tier=Low part=light before=88.1 ms=90.2 x1.02"
+                            else ShotLog($"SBLIGHTPART {k.name} tier={tier} part={step} before={beforeMs:0.0} ms={ft[ft.Count / 2]:0.0} x{ft[ft.Count / 2] / Mathf.Max(0.1f, beforeMs):0.00}");
+                        }
                         Battle.End(ScreenId.Home);
                     }
             }
-            BattleLight.Before = false;
+            BattleLight.Before = false; BattleLight.TourPart = 0;
             // Tappable props (stages D/F): each scene's fire bowls at rest and mid-flare (as a tap), High, noon.
             PinTier("High", "tap props"); SkySun.FixedUtc = Ny(12, 0);
             foreach (var where in new[] { "home", "forge", "titan" })
@@ -2264,6 +2327,16 @@ namespace Sigilbound.Client
                     double sum = 0; int n = 0;
                     for (int y = iy0; y <= iy1; y += 2) for (int x = ix0; x <= ix1; x += 2) { var q = px[y * W + x]; sum += (0.2126 * q.r + 0.7152 * q.g + 0.0722 * q.b) / 255.0; n++; }
                     parts.Add($"{(v.Unit.Ally ? "" : "foe-")}{v.Unit.Template?.Id ?? v.Unit.Key}={(n > 0 ? sum / n : 0):0.000}");
+                }
+                // the floor between the two rows (the middle of the battle rim, where no hero stands): night's floor lift and moon
+                // pool show here (review A3), a 3% x 3% screen box around BattleLayout.Centre
+                {
+                    var fp = cam.WorldToViewportPoint(new Vector3((float)BattleLayout.Centre.X, 0, (float)BattleLayout.Centre.Z));
+                    int fx0 = Mathf.Clamp((int)((fp.x - 0.015f) * W), 0, W - 1), fx1 = Mathf.Clamp((int)((fp.x + 0.015f) * W), 0, W - 1);
+                    int fy0 = Mathf.Clamp((int)((fp.y - 0.015f) * H), 0, H - 1), fy1 = Mathf.Clamp((int)((fp.y + 0.015f) * H), 0, H - 1);
+                    double fs = 0; int fn = 0;
+                    for (int y = fy0; y <= fy1; y++) for (int x = fx0; x <= fx1; x++) { var q = px[y * W + x]; fs += (0.2126 * q.r + 0.7152 * q.g + 0.0722 * q.b) / 255.0; fn++; }
+                    parts.Add($"floor={(fn > 0 ? fs / fn : 0):0.000}");
                 }
                 ShotLog($"SBLIGHT {name} luma {string.Join(" ", parts)}");
             }

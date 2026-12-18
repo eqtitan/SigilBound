@@ -152,7 +152,7 @@ namespace Sigilbound.Client
         public readonly List<NumBox> Plates = new List<NumBox>();
         public readonly List<NumBox> StillPlates = new List<NumBox>();   // the bars of units standing at their spots (the rule's count)
         // The units' bodies in the same pixels: measured only (SBNUM). Keeping numbers off bodies (review E6) was taken out of
-        // the effects branch: its offline placement put 69 of 72 real-build numbers on a body (L380); a follow-up works from SBNUM.
+        // the effects branch: its offline placement put 69 of 72 real-build numbers on a body (L404); a follow-up works from SBNUM.
         public readonly List<NumBox> Bodies = new List<NumBox>();
         // The shots tour's log (SBNUM): every number that touches a body or bar, and every number while TraceAll (staged shots).
         public static System.Action<string> Trace; public static bool TraceAll;

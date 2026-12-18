@@ -222,6 +222,6 @@ static class BattleScenesFxTests
         check(new[] { "fx-numbers-busy-staged", "fx-area-{tag}-staged", "fx-bolt-staged", "fx-titan-stagger-{i}" }.All(shots.Contains) && shots.Contains("StageTitanStagger()")
               && !fx.Contains("Debris(pos, N(6), radius * 0.9f") && fx.Contains("GroundFx(_ring, g, 0.3f, radius * 1.7f"),
             "effects proof: the layout tour stages busy numbers, the frost and purple area circles and the storm bolt; the shockwave is a ring, not a plate");
-        check(vfx.Contains("SBNUM") && !vfx.Contains("Plates, Bodies, out double riseUsed") && bars.Contains("vfx.Bodies.Add("), "numbers: placement is main's (E6 taken out, L380); bodies are measured only (SBNUM, no gate)");
+        check(vfx.Contains("SBNUM") && !vfx.Contains("Plates, Bodies, out double riseUsed") && bars.Contains("vfx.Bodies.Add("), "numbers: placement is main's (E6 taken out, L404); bodies are measured only (SBNUM, no gate)");
     }
 }

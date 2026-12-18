@@ -17,12 +17,15 @@ static class ModelPackTests
     // base module 500 MB, each asset pack 1.5 GB; over 200 MB Play only shows a non-blocking mobile-data note at install.
     public const long ApkBudget = 220_000_000;
     // Everything in the APK besides StreamingAssets/Models and the landmarks (IL2CPP, engine, Resources, dex, the
-    // KTX for Unity native plugin), measured from the real APK of build 278 (main 3e4a408): 183,248,085 bytes minus
-    // StreamingAssets/Models 130,624,833 minus landmarks 3,107,977 = 49.5 MB, plus 0.5 MB headroom. Build 169 measured
-    // 46.3 MB; the KTX plugin (step 124) added most of the difference. Recalibrate it from the next real APK after any
-    // engine, plugin or format change (L080). The android job checks the real APK and warns above ApkWarn.
-    const long ApkBaseline = 50_000_000;
-    // Audio moves with the clips (Core/AudioSize, L194): the rest without audio is build 848's 50.0 MB minus its 7,385,600 bytes
+    // KTX for Unity native plugin). Recalibrated from build 1894 (main fbd1d7f2, run 50143329615), where the old 50.0 MB
+    // (build 278 plus 0.5 MB headroom) estimated 183,549,959 bytes against the real 185,352,649 (1.8 MB low; the build
+    // digest flags over 1 MB): real APK 185,352,649 minus that run's StreamingAssets/Models 129,193,443 (the
+    // sigilbound-prepared-models artifact) minus landmarks 3,107,977 minus the audio estimate 8,634,139, plus build 848's
+    // measured audio 7,385,600 (ApkBaselineNoAudio takes it off again) = 51,802,690, so the estimate meets that APK exactly.
+    // Recalibrate it from the next real APK after any engine, plugin or format change, or when the digest flags it (L080).
+    // The android job checks the real APK and warns above ApkWarn.
+    const long ApkBaseline = 51_802_690;
+    // Audio moves with the clips (Core/AudioSize, L194): the rest without audio is ApkBaseline minus build 848's 7,385,600 bytes
     // of audio streams, and the audio is estimated from Resources/Audio's lengths at the import qualities.
     const long ApkBaselineNoAudio = ApkBaseline - AudioSize.MeasuredBuild848;
     // Warning line, 10 MB under the ceiling (stages plan to a 215 MB ship line). Not a failure: the tests print WARN.
