@@ -1,0 +1,43 @@
+# Ambrose v2: remodel with high-detail bakes (regen worker A, 2026-12-18)
+
+Lead brief: rebuild the warden (Epic: LOD0 15,000-19,000 triangles, 2048 textures) from a high-detail TRELLIS-2 mesh, with his
+key ring at the left hip on a short spring chain and an iron cargo hook in his right hand (owner decision: option B, hanging
+clear of the leg and coat). His heavy grey greatcoat falls to mid-calf and must not tear with the legs. His portrait is the truth.
+
+## Paid calls
+See the lead's log.
+
+## Sources here
+- `ambrose_concept_a/b_*`: the two concepts (B chosen). `ambrose_keys_*`, `ambrose_hook_*`: part images and prompts.
+- `ambrose_body_*` (first body): its mesh lacked the right forearm and fused the left arm to the coat (`ambrose_hi_raw_views.jpg`), L408.
+- `ambrose_body_v3_*`: the A-pose body the mesh was made from (TRELLIS-2 1024, seed 21). Arms clear of the coat; no shoulder strap.
+- `ambrose_coat.npy`: the coat's vertices on the remeshed body (coat_ambrose.py), used by the landmarks file.
+- `ambrose_keys_built.glb`, `ambrose_hook_built.glb`: the parts as attached (parts_ambrose.py output).
+
+## Recipe (Aveline v3 order)
+1. `hi_clean.py` on the high-detail mesh (open painted eyes: no eye patch).
+2. `node p0_part.mjs ambrose_body.glb p0b/ambrose_body.glb --hero ambrose --remesh --tris 10800 --tex 2048` (10,800 leaves room for
+   the armpit cut and the parts inside the band).
+3. `blender i3d_prep.py -- p0b/ambrose_body.glb ambrose PREP`, then `blender coat_ambrose.py -- PREP/ambrose_clean.blend ambrose_coat.npy`:
+   the coat and legs are one voxel-remeshed surface, so the coat is found by surface distance (two-seed Dijkstra from the ankles
+   and from cloth far from the leg line), not by connectivity.
+4. `SB_BAKE_SRC="BAKE_IN.glb;ambrose_bake_source_tpose.glb" blender i3d_rig.py -- --hero ambrose --clean PREP/ambrose_clean.blend --out RIG`
+   (`i3d_landmarks_hero_ambrose.py`): P0 recipe, the coat on a graded pelvis share 0.75 at the belt to 0 at the hem (L243), shell and
+   lining as one layer, the hips above the coat set (0.80-1.06 m) on a pelvis share 0.6 fading to the belt and the crotch (bone heat gave them 50-60% thigh: Roll and Crouch tore there), soften 0.06, jaw graded onto the head, rigid gloves, and `"armpits": 0.08` (the sleeve parted from the ribs 20 cm under
+   the shoulder; the flank under the raised arm stretched in Sword_Attack, tear area 1569 -> 526). BAKE_IN is
+   `hi_bake_source.py` at 160k. **`ambrose_bake_source_tpose.glb` (kept in the worker's scratch) is the bake source.**
+5. Albedo: the 2048 p0 texture replaces i3d_rig's 1024 copy, with `repaint_ambrose.py` softening light streaks on the sleeves.
+   After the attach, `retouch_ambrose.py` darkens the hair to the card's near-black and evens a pale patch on the left shoulder cape.
+6. Parts: `parts_ambrose.py` (key ring 0.52 m (the card's size) on its own bone; hook 0.30 m with three procedural links above its eye), then
+   `attach_ambrose.py -- 30 ... ambrose_keys.glb:hip_l:hang ambrose_hook.glb:hand_r:swing --size ambrose_hook=0.425 --grip ambrose_hook=0.972 --along ambrose_hook --swing ambrose_hook=0.397,0.135,3`
+   (accessory_attach with the hang swing fixed at 30 degrees: its touch test counts the coat flare as the hip and ran to 60).
+7. `compress-hd.mjs`, `repack-glb.mjs`, `maps_ambrose.py` (Cycles normal and AO from the bake source; island rims refilled from inside and padded, so no seam lines; parts third flat), `compress-textures.py`,
+   `face-rig.mjs ambrose`.
+
+## Result
+18,650 triangles, 75 joints, atlas 3072x2048 (body 2048 + parts slot), normal 768x512, AO 384x256, black glow.
+tear_check (battle clips, 12 frames) area 167, all clips 1009, tore 0. Blink 21 vertices (eye radii 0.022 x 0.013). No coat chains: a fused coat over the legs tears on chains (L018); the key
+ring (sb_64) and hook (sb_65) are the only spring chains.
+
+## Known faults
+- Crouch_Idle_Loop (stun/defeat): the coat back drapes over the heels like a shell (no hole). Keys hang at the hip side, not the card's front.

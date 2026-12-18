@@ -20,11 +20,15 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import ubc_parts as P  # noqa: E402
 import importlib  # noqa: E402
+import armpits  # noqa: E402  (opt-in: "armpits" and "soften" in a hero's landmarks; regen-b, claude/regen-b-silas-trunk)
 import i3d_legs  # noqa: E402  (opt-in digitigrade legs: "legs": "digitigrade" in a hero's landmarks)
 # landmark tables: i3d_landmarks (the new heroes), i3d_landmarks_portrait (roster heroes remodelled from their
 # portraits) and i3d_landmarks_titan (the Titan), whichever this branch carries
 LANDMARKS = {}
-for _m in ("i3d_landmarks", "i3d_landmarks_portrait", "i3d_landmarks_titan"):
+# plus one file per rebuilt hero (i3d_landmarks_hero_<id>.py: the chain heroes, 2026-12-18), so parallel rebuilds never edit one table
+import glob as _glob  # noqa: E402
+for _m in ("i3d_landmarks", "i3d_landmarks_portrait", "i3d_landmarks_titan") + tuple(sorted(
+        os.path.basename(f)[:-3] for f in _glob.glob(os.path.join(HERE, "i3d_landmarks_hero_*.py")))):
     try: LANDMARKS.update(importlib.import_module(_m).LANDMARKS)
     except ModuleNotFoundError: pass
 
@@ -60,6 +64,11 @@ def main():
     ap.add_argument("--out", required=True); ap.add_argument("--blend", default="")
     a = ap.parse_args(sys.argv[sys.argv.index("--") + 1:])
     L = LANDMARKS[a.hero]
+    if os.environ.get("SB_SHOULDER"):   # testing only: try a shoulder "x,z" (collarbone level with it) without editing the landmarks
+        sx, sz = (float(v) for v in os.environ["SB_SHOULDER"].split(","))
+        L = {**L, "joints": {**L["joints"], "shoulder_l": (sx, sz), "shoulder_r": (-sx, sz)}, "clav_z": sz + 0.02}
+    if os.environ.get("SB_SOFTEN"): L = {**L, "soften": tuple(float(v) for v in os.environ["SB_SOFTEN"].split(","))}   # testing only
+    if os.environ.get("SB_ARMPITS"): L = {**L, "armpits": float(os.environ["SB_ARMPITS"])}   # testing only
     bpy.ops.wm.open_mainfile(filepath=a.clean)
     body = bpy.data.objects["Body"]
     # optional mesh trims (generator guesses to drop)
@@ -70,6 +79,39 @@ def main():
         bmesh.ops.delete(bm, geom=kill, context="FACES")
         loose = [v for v in bm.verts if not v.link_faces]
         bmesh.ops.delete(bm, geom=loose, context="VERTS")
+        # L["trim_cap"] = region: close the open edge the trim left inside the region (Kaelith: her open hand is cut away
+        # for a modelled fist; the sleeve end stays closed, so the solid and tear checks see no hole)
+        if L.get("trim_cap"):
+            edges = [e for e in bm.edges if e.is_boundary and any(L["trim_cap"](v.co) for v in e.verts)]
+            if edges:
+                new = bmesh.ops.holes_fill(bm, edges=edges, sides=0)["faces"]
+                bmesh.ops.triangulate(bm, faces=new); print("[i3d] trim cap: %d edges closed" % len(edges))
+            # a second loop holes_fill leaves (one sharing a vertex with the first, or not flat): triangle fill
+            for _ in range(3):
+                rest = [e for e in bm.edges if e.is_boundary and any(L["trim_cap"](v.co) for v in e.verts)]
+                if not rest: break
+                r = bmesh.ops.triangle_fill(bm, use_beauty=True, use_dissolve=False, edges=rest)
+                if len(rest) <= 3:   # a last sliver: close it with one face if triangle_fill could not
+                    vs = list({v for e in rest for v in e.verts})
+                    if len(vs) == 3:
+                        try: bm.faces.new(vs)
+                        except ValueError: pass
+                print("[i3d] trim cap: %d more edges, %d faces" % (len(rest), len([g for g in r["geom"] if isinstance(g, bmesh.types.BMFace)])))
+            rest = [e for e in bm.edges if e.is_boundary and any(L["trim_cap"](v.co) for v in e.verts)]
+            if rest:   # a sliver no fill closes: merge its vertices into one point
+                vs = list({v for e in rest for v in e.verts}); c = sum((v.co for v in vs), vs[0].co * 0) / len(vs)
+                bmesh.ops.pointmerge(bm, verts=vs, merge_co=c)
+                bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.calc_area() < 1e-12], context="FACES")
+                print("[i3d] trim cap: %d sliver vertices merged" % len(vs))
+        bm.to_mesh(body.data); bm.free()
+    # weld thin clefts (L["weld"] = [(dist, region)]): Wenna v3's fists were fused to the forearms with a slit that opened
+    # into strips when the wrist bent (Sword_Attack, seen from behind); vertices in the region closer than dist merge
+    for dist, reg in L.get("weld", []):
+        bm = bmesh.new(); bm.from_mesh(body.data)
+        vs = [v for v in bm.verts if reg(v.co)]; n0 = len(bm.verts)
+        bmesh.ops.remove_doubles(bm, verts=vs, dist=dist)
+        bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.calc_area() < 1e-10], context="FACES")
+        print(f"[i3d] {a.hero}: welded {n0 - len(bm.verts)} vertices within {dist * 100:.1f} cm")
         bm.to_mesh(body.data); bm.free()
     # triangle cap (HD budget; the generator's meshes are dense where the texture has detail)
     cap = L.get("max_tris", 18000)
@@ -79,6 +121,15 @@ def main():
         body.select_set(True); bpy.context.view_layer.objects.active = body
         d = body.modifiers.new("Dec", "DECIMATE"); d.ratio = cap / n
         bpy.ops.object.modifier_apply(modifier="Dec")
+    # "dense": region whose triangles are split in four, so a coarse generated hand can bend round a shaft (fist_wrap.mjs)
+    if L.get("dense"):
+        bm = bmesh.new(); bm.from_mesh(body.data); n0 = len(bm.faces)
+        ed = {e for f in bm.faces if L["dense"](f.calc_center_median()) for e in f.edges}
+        bmesh.ops.subdivide_edges(bm, edges=list(ed), cuts=1, use_grid_fill=True, smooth=0.6)
+        bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 3])
+        print("[i3d] dense: %d -> %d triangles" % (n0, len(bm.faces))); bm.to_mesh(body.data); bm.free()
+    # "armpits": metres under the shoulder joint - the sleeve fused to the ribs is cut free up to there and both sides closed
+    if L.get("armpits"): armpits.cut(body, L["joints"]["shoulder_l"], L["joints"]["elbow_l"], under=L["armpits"])
     # texture fixes for generator guesses (recolour masks are UV triangles of faces picked in the mesh's pose)
     recol = []
     if L.get("recolor"):
@@ -151,7 +202,12 @@ def main():
     for i, n in enumerate(chain):
         place(n, pts[i], pts[i + 1])
     for s, sg in (("l", 1), ("r", -1)):
-        place("clavicle_" + s, J["spine_03"].lerp(J["neck"], 0.8) + Vector((sg * 0.03, 0, 0)), rest["upperarm_" + s])
+        ch = J["spine_03"].lerp(J["neck"], 0.8) + Vector((sg * 0.03, 0, 0))
+        # L["clav_z"]: the collarbone's inner end at this height. The library's collarbone slopes 14 degrees down seen from the front;
+        # from the default height a low shoulder makes it point steeply down, and the game, which re-expresses every clip
+        # from the rest angles, then turns the whole arm and the prop in its hand (Wynn's bow, 2026-12-11)
+        if L.get("clav_z") is not None: ch.z = L["clav_z"]
+        place("clavicle_" + s, ch, rest["upperarm_" + s])
         place("upperarm_" + s, rest["upperarm_" + s], rest["lowerarm_" + s])
         place("lowerarm_" + s, rest["lowerarm_" + s], rest["hand_" + s])
         place("hand_" + s, rest["hand_" + s], rest["handend_" + s])
@@ -322,8 +378,43 @@ def main():
             if bn not in [n_ for n_, _ in ws]: vg[bn].add([v.index], share, "REPLACE")
             else: body.vertex_groups[bn].add([v.index], dict(ws)[bn] / tot * (1 - share) + share, "REPLACE")
             soft += 1
+    # strips (opt-in, Azura 2026-12-05): (bone names, test) - vertices passing the test lose their weight on those bones and
+    # the rest is renormalised. Her A-pose forearms hang beside the hips, and ~10 sleeve vertices per arm took 6-14% pelvis
+    # from the automatic weights: turned into the T-pose they lagged behind as a 24 cm thorn under each elbow.
+    stripped = 0
+    for bones_, test in L.get("strip", []):
+        for v in body.data.vertices:
+            if not test(mw @ v.co): continue
+            ws = [(body.vertex_groups[g.group].name, g.weight) for g in v.groups]
+            keep = [(n_, w) for n_, w in ws if n_ not in bones_]; tot = sum(w for _, w in keep)
+            if len(keep) == len(ws) or tot <= 1e-6: continue
+            for n_, w in ws:
+                if n_ in bones_: body.vertex_groups[n_].remove([v.index])
+                else: body.vertex_groups[n_].add([v.index], w / tot, "REPLACE")
+            stripped += 1
+    if stripped: print(f"[i3d] {a.hero}: stripped stray weights from {stripped} vertices")
     print(f"[i3d] {a.hero}: heat-filled {filled}, rigid {forced}, blended {soft}")
 
+    # "soften": (everywhere, shoulders, hips) radii in metres - the weights spread by surface distance (armpits.py)
+    if L.get("soften"): armpits.soften(body, L["soften"], J)
+    # "layers": (region, radius) - a shell and its lining move as one (Seraphine's hood)
+    if L.get("layers"): armpits.layers(body, *L["layers"])
+    # SB_BAKE_SRC="IN.glb;OUT.glb": a high-detail bake source in the same generated pose and frame as --clean (fal_trellis2.py
+    # output through the i3d_prep placement) rides the same skin into the T-pose, so normal and AO maps can be baked from it
+    # onto the shipped mesh (MODEL_STANDARD 9 "Maps"; Aveline v3, 2026-12-13). Its weights come from the body's nearest face.
+    hiobj = None
+    if os.environ.get("SB_BAKE_SRC"):
+        hin, hout = os.environ["SB_BAKE_SRC"].split(";")
+        before = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=hin)
+        hiobj = next(o for o in bpy.data.objects if o not in before and o.type == "MESH"); hiobj.parent = None
+        for g in body.vertex_groups: hiobj.vertex_groups.new(name=g.name)
+        dt = hiobj.modifiers.new("dt", "DATA_TRANSFER"); dt.object = body; dt.use_vert_data = True
+        dt.data_types_verts = {"VGROUP_WEIGHTS"}; dt.vert_mapping = "POLYINTERP_NEAREST"
+        dt.layers_vgroup_select_src = "ALL"; dt.layers_vgroup_select_dst = "NAME"
+        for o in bpy.context.selected_objects: o.select_set(False)
+        bpy.context.view_layer.objects.active = hiobj; hiobj.select_set(True)
+        bpy.ops.object.modifier_apply(modifier="dt")
+        am = hiobj.modifiers.new("arm", "ARMATURE"); am.object = A2
     # --- pose A2 back to A1's rest and apply: the mesh moves into the T-pose ---
     for o in bpy.context.selected_objects: o.select_set(False)
     bpy.context.view_layer.objects.active = A2; A2.select_set(True)
@@ -337,12 +428,28 @@ def main():
     bpy.context.view_layer.objects.active = body; body.select_set(True)
     md = next(m for m in body.modifiers if m.type == "ARMATURE")
     len0 = [(body.data.vertices[e.vertices[0]].co - body.data.vertices[e.vertices[1]].co).length for e in body.data.edges]
+    co0 = [v.co.copy() for v in body.data.vertices] if os.environ.get("SB_TEARDUMP") else None
     bpy.ops.object.modifier_apply(modifier=md.name)
+    if hiobj is not None:
+        for o in bpy.context.selected_objects: o.select_set(False)
+        bpy.context.view_layer.objects.active = hiobj; hiobj.select_set(True)
+        bpy.ops.object.modifier_apply(modifier="arm")
+        for g in list(hiobj.vertex_groups): hiobj.vertex_groups.remove(g)
+        bpy.ops.export_scene.gltf(filepath=hout, export_format="GLB", use_selection=True, export_materials="NONE", export_texcoords=False, export_skins=False)
+        print(f"[i3d] bake source in the T-pose: {len(hiobj.data.polygons)} faces -> {hout}")
+        bpy.data.objects.remove(hiobj, do_unlink=True)
+        for o in bpy.context.selected_objects: o.select_set(False)
+        bpy.context.view_layer.objects.active = body; body.select_set(True)
     # tear generator fusions: faces bridging two separately moving parts (a hammer head welded to a boot, a
     # sleeve to the robe) stretch into sheets once the mesh leaves its own pose; drop faces whose edges grew a lot
     bm = bmesh.new(); bm.from_mesh(body.data); bm.edges.ensure_lookup_table()
     torn_e = {e.index for e in bm.edges if e.calc_length() > max(0.08, len0[e.index] * L.get("tear", 2.5))}
     kill = [f for f in bm.faces if any(e.index in torn_e for e in f.edges)]
+    if co0 is not None:   # debug: where the torn faces sat before the pose change (SB_TEARDUMP=FILE)
+        with open(os.environ["SB_TEARDUMP"], "w") as fh:
+            for f in kill:
+                c = sum((co0[v.index] for v in f.verts), Vector()) / len(f.verts)
+                fh.write(f"{c.x:.3f} {c.y:.3f} {c.z:.3f}" + chr(10))
     if L.get("split_limbs"):
         # faces joining two different limbs (left leg to right leg, a hand's weapon to a calf), or a limb to a rigid
         # trunk part (a banner tip fused to a knee), become sheets in any stance: drop them (limb to trunk is kept)
@@ -381,7 +488,8 @@ def main():
                         if g2 not in seen_: seen_.add(g2); st.append(g2)
             if len(grp) >= L["min_island"]: continue
             vs = {v for f in grp for v in f.verts}
-            if any(domb(v).startswith(("hand_", "lowerarm_")) for v in vs): continue
+            # (min_island_hands: Wenna's fists left 13-16 vertex chips that the T-pose threw 1 m past the hands)
+            if not L.get("min_island_hands") and any(domb(v).startswith(("hand_", "lowerarm_")) for v in vs): continue
             if any(t_(mw @ v.co) for v in vs for _, t_ in over): continue
             drop_ += grp
         bmesh.ops.delete(bm, geom=drop_, context="FACES")
@@ -393,6 +501,10 @@ def main():
         # boundary edges gets a cap whose corners take the UVs of the faces beside them
         uv = bm.loops.layers.uv.active
         newb = [e for e in bm.edges if e.is_boundary and frozenset((e.verts[0][oid], e.verts[1][oid])) not in open0]
+        if L.get("fill_open"):
+            # the generator's own open holes too (Wenna v3: the back of the forearms was open and read as torn strips
+            # from behind in Sword_Attack); the same small-loop limit (fill_max) keeps big openings open
+            newb = [e for e in bm.edges if e.is_boundary]
         # one loop at a time, small ones only (a long loop is an arm torn off a robe: a cap would be a sheet)
         left, keep = set(newb), []
         while left:
@@ -432,7 +544,10 @@ def main():
                 def fore(v):
                     w = v[dl]
                     return bool(w) and gname_[max(w.items(), key=lambda kv: kv[1])[0]].startswith(("lowerarm_", "hand_"))
-                comp = [e for e in comp if not (fore(e.verts[0]) or fore(e.verts[1]))]
+                # (fan_fore: a hole wholly on the forearm and hand is fanned too - its centre stays on the arm; Wenna's open
+                # wrist backs read as torn strips from behind in Sword_Attack)
+                if not (L.get("fan_fore") and all(fore(e.verts[0]) and fore(e.verts[1]) for e in comp)):
+                    comp = [e for e in comp if not (fore(e.verts[0]) or fore(e.verts[1]))]
                 if not comp: continue
                 vs = {v for e in comp for v in e.verts}
                 c = sum((v.co for v in vs), Vector()) / len(vs)
@@ -453,6 +568,10 @@ def main():
             # one flat texel per cap (the mean UV of a face beside it): UVs copied per corner smeared the whole texture
             # strip between the corners across a large cap
             timg = next((i for i in bpy.data.images if i.size[0] > 0 and i.name != "Render Result"), None)
+            for m_ in body.data.materials:   # the body's own texture (see the export below)
+                if m_ and m_.use_nodes:
+                    for n_ in m_.node_tree.nodes:
+                        if n_.type == "TEX_IMAGE" and n_.image and n_.image.size[0] > 0: timg = n_.image
             tpx = list(timg.pixels) if timg else None; tw, th = (timg.size[0], timg.size[1]) if timg else (1, 1)
             def texel_lum(q):
                 if tpx is None: return 0
@@ -475,6 +594,19 @@ def main():
                 uv0 = sorted(cands, key=texel_lum)[len(cands) * 3 // 10]
                 for f in grp:
                     for l in f.loops: l[uv].uv = uv0
+        if L.get("cap_split_arms"):
+            # a cap joining arm vertices to trunk vertices is a sheet that stretches pale when the arm swings (Wenna's
+            # flank and elbow flaps in Sword_Attack and Hit_Kneel, real build 47477243567): drop it, the gap stays under the arm
+            dl3 = bm.verts.layers.deform.active; gn3 = {g.index: g.name for g in body.vertex_groups}
+            def armv(v):
+                w = v[dl3] if dl3 else {}
+                if not w: return None
+                return gn3[max(w.items(), key=lambda kv: kv[1])[0]].startswith(("upperarm_", "lowerarm_", "hand_"))
+            allcaps = [f for f in set(res["faces"]) | set(tri["faces"]) | set(fan_faces if L.get("fan_fill") else []) if f.is_valid]
+            split = [f for f in allcaps if len({armv(v) for v in f.verts} - {None}) > 1]
+            bmesh.ops.delete(bm, geom=split, context="FACES")
+            bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
+            print(f"[i3d] {a.hero}: dropped {len(split)} caps joining an arm to the trunk")
     bm.verts.layers.int.remove(oid)
     bm.to_mesh(body.data); bm.free()
     print(f"[i3d] {a.hero}: tore {len(kill)} stretched faces, capped {filled_n} holes")
@@ -490,9 +622,20 @@ def main():
     # --- export (HD layout) ---
     os.makedirs(a.out, exist_ok=True)
     img = next((i for i in bpy.data.images if i.size[0] > 0 and i.name != "Render Result"), None)
+    # the body's own texture first: images sort by name, and a P0-solidified body's "<id>_body_albedo" sorts after the
+    # eye texture this script loads, which then became the whole albedo (Wenna, 2026-12-05)
+    for m_ in body.data.materials:
+        if m_ and m_.use_nodes:
+            for n_ in m_.node_tree.nodes:
+                if n_.type == "TEX_IMAGE" and n_.image and n_.image.size[0] > 0: img = n_.image
     from PIL import Image
     alb_png = os.path.join(a.out, f"_tmp_{a.hero}.png")
-    img.filepath_raw = alb_png; img.file_format = "PNG"; img.save()
+    if img.packed_file is not None and len(img.packed_file.data) > 0:
+        # the packed bytes as they are (PIL reads PNG or JPEG): img.save() wrote Blender's missing-texture pink for the
+        # JPEG that the P0 solidify step embeds (2026-12-05)
+        with open(alb_png, "wb") as fh: fh.write(img.packed_file.data)
+    else:
+        img.filepath_raw = alb_png; img.file_format = "PNG"; img.save()
     im = Image.open(alb_png).convert("RGB")
     if im.width > 1024: im = im.resize((1024, 1024 * im.height // im.width), Image.LANCZOS)  # HD textures are 1024
     from PIL import ImageDraw, ImageChops, ImageFilter

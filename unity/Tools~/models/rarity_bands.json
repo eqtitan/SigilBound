@@ -48,10 +48,6 @@
       "tris": 24992,
       "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L286)"
     },
-    "dorian": {
-      "tris": 24999,
-      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L286)"
-    },
     "dunstan": {
       "tris": 25000,
       "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L286)"
@@ -135,10 +131,6 @@
     "wynn": {
       "tris": 25000,
       "why": "owner 2026-12-05 (trim sheets): left whole until regen-a's rebuilt Wynn (claude/regen-a-5be3d7, 14.9k, inside the Rare band) replaces this mesh; drop this entry when it lands. Trimmed, his hair at the back of the head let the shell underneath through (L284, L285)"
-    },
-    "ansel": {
-      "tris": 24999,
-      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L286)"
     },
     "corwin": {
       "tris": 24999,
@@ -257,10 +249,6 @@
       "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L286)"
     },
     "tilly": {
-      "tris": 24999,
-      "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L286)"
-    },
-    "ambrose": {
       "tris": 24999,
       "why": "owner 2026-12-05 (card trim-decision): no trims below Legendary until remodels; offline checks could not predict the in-game trim damage (L286)"
     },

@@ -42,7 +42,7 @@ converted from glTF to GLB without other changes. The female heroes' baked model
 
 ## Unity-only clips for the high-detail rig: `ubc_anims.glb` (phase F/G)
 
-The file holds 96 clips. 46 of them are all the clips of **Quaternius, Universal Animation Library (Standard / free tier)**, CC0 1.0, from the same GitHub mirror as above (github.com/J-Ponzo/gltf-universal-animation-library, `glTF/AnimationLibrary_Godot_Standard.gltf`, with the pack's CC0 LICENSE). Retargeted onto the Universal Base Characters 65-joint skeleton by `unity/Tools~/blenderforge/ual_retarget.py` (world-space rotation deltas per bone; hips translation scaled by leg length). **Before a store release, re-download from quaternius.com or itch and confirm the clips match.**
+The file holds 158 clips. 46 of them are all the clips of **Quaternius, Universal Animation Library (Standard / free tier)**, CC0 1.0, from the same GitHub mirror as above (github.com/J-Ponzo/gltf-universal-animation-library, `glTF/AnimationLibrary_Godot_Standard.gltf`, with the pack's CC0 LICENSE). Retargeted onto the Universal Base Characters 65-joint skeleton by `unity/Tools~/blenderforge/ual_retarget.py` (world-space rotation deltas per bone; hips translation scaled by leg length). **Before a store release, re-download from quaternius.com or itch and confirm the clips match.**
 
 The other 22 clips are the project's own, keyed in Blender on the same skeleton by
 `unity/Tools~/blenderforge/make_clips.py`: Defeat_Slump, Spear_Thrust, Hit_Kneel, Ult_LeapSlam, Ult_Whirlwind,
@@ -53,6 +53,8 @@ stay under a floor-length gown). `Tests~/CreditsTests.cs` checks that every clip
 `AnimStyle.HdClips` past the first 46 is named here.
 
 The heroes' own clips (hero action sets by rarity, `Core/Kit/HeroActions.cs`) are the project's own too, keyed in Blender on the same skeleton by `unity/Tools~/blenderforge/make_hero_clips.py` and merged into the file by `unity/Tools~/models/merge_clips.mjs` (no motion capture or outside animation): Sig_Ashmira_WardenIdle, Sig_Ashmira_SeedToss, Sig_Ashmira_Grace, Sig_Ashmira_Win, Sig_Ashmira_Flourish, Sig_Ashmira_Ignite, Sig_Ashmira_QueenIdle, Sig_Ashmira_SeedBlade, Sig_Ashmira_RisingCut, Sig_Ashmira_Blaze, Sig_Ashmira_Ripen, Sig_Ashmira_Pyre, Sig_Ilsabet_CometLash, Sig_Ilsabet_Backswing, Sig_Ilsabet_MeteorRing, Sig_Ilsabet_Starfall, Sig_Ilsabet_Win, Sig_Ilsabet_Flourish, Sig_Ilsabet_Idle, and her flail held in its guard through the shared walk, jog, hits, death and defeat (copies of those clips with her right arm re-posed: Sig_Ilsabet_Walk, Sig_Ilsabet_Run, Sig_Ilsabet_Hit, Sig_Ilsabet_BigHit, Sig_Ilsabet_HitHead, Sig_Ilsabet_Death, Sig_Ilsabet_Defeat, Sig_Ilsabet_Support, Sig_Ilsabet_Shoot).
+
+The chain heroes' own clip sets (2026-12-18) are the project's own as well, keyed by the template `unity/Tools~/blenderforge/chain_set.py` (run inside make_hero_clips.py) on the same skeleton and merged by merge_clips.mjs; Idle, Strike, Strike2, Cast, Ult, Win and Flourish are authored, the rest are copies of the shared clips with the weapon arm re-posed into its carry. No motion capture or outside animation: Sig_Ansel_Idle, Sig_Ansel_Strike, Sig_Ansel_Strike2, Sig_Ansel_Cast, Sig_Ansel_Ult, Sig_Ansel_Win, Sig_Ansel_Flourish, Sig_Ansel_Walk, Sig_Ansel_Run, Sig_Ansel_Hit, Sig_Ansel_BigHit, Sig_Ansel_HitHead, Sig_Ansel_Death, Sig_Ansel_Defeat, Sig_Ansel_Support, Sig_Ansel_Shoot, Sig_Dorian_Idle, Sig_Dorian_Strike, Sig_Dorian_Strike2, Sig_Dorian_Cast, Sig_Dorian_Ult, Sig_Dorian_Win, Sig_Dorian_Flourish, Sig_Dorian_Walk, Sig_Dorian_Run, Sig_Dorian_Hit, Sig_Dorian_BigHit, Sig_Dorian_HitHead, Sig_Dorian_Death, Sig_Dorian_Defeat, Sig_Dorian_Support, Sig_Dorian_Shoot, Sig_Ysolde_Idle, Sig_Ysolde_Strike, Sig_Ysolde_Strike2, Sig_Ysolde_Cast, Sig_Ysolde_Ult, Sig_Ysolde_Win, Sig_Ysolde_Flourish, Sig_Ysolde_Walk, Sig_Ysolde_Run, Sig_Ysolde_Hit, Sig_Ysolde_BigHit, Sig_Ysolde_HitHead, Sig_Ysolde_Death, Sig_Ysolde_Defeat, Sig_Ysolde_Support, Sig_Ysolde_Shoot, Sig_Ambrose_Idle, Sig_Ambrose_Strike, Sig_Ambrose_Strike2, Sig_Ambrose_Cast, Sig_Ambrose_Ult, Sig_Ambrose_Win, Sig_Ambrose_Flourish, Sig_Ambrose_Walk, Sig_Ambrose_Run, Sig_Ambrose_Hit, Sig_Ambrose_BigHit, Sig_Ambrose_HitHead, Sig_Ambrose_Death, Sig_Ambrose_Defeat, Sig_Ambrose_Support, Sig_Ambrose_Shoot, Sig_Ambrose_Stun (his own dazed stand, played for the shared crouch).
 
 ## High-detail heroes: kit parts (Universal Base Characters and Modular Character Outfits)
 
@@ -146,6 +148,16 @@ body, the shield and the spear as separate images) and turned into meshes with f
 terms as above; his face was given a detail pass from one Gemini edit of a close-up render of his own model. His cape is
 built in code (`unity/Tools~/models/make_cape_sheet.mjs`) from a swatch made in code. Build:
 `unity/Tools~/blenderforge/build_stormbearer.sh`; prompts, cut-outs and raw meshes are in `unity/Tools~/artgen/sources/stormbearer/`.
+
+## Chain heroes: Ansel, Dorian, Ysolde and Ambrose (rebuilt from their portrait cards, 2026-12-18)
+
+Each was rebuilt from owner-picked concepts made with Google's Gemini image model through fal.ai's hosted
+`fal-ai/nano-banana` endpoint (project-written prompts, the portrait card as the reference): a base body without props and
+each part as its own image (Ansel's censer, Dorian's anchor, Ysolde's whip handle, Ambrose's key ring and hook). The bodies
+were turned into high-detail meshes with fal.ai `fal-ai/trellis-2` (TRELLIS-2 by Microsoft, MIT licence) and the parts
+with fal.ai `fal-ai/trellis` (MIT model), same terms as above. Remeshing, rigging, the chain links (procedural), repaints
+and the normal and AO maps baked from the high-detail meshes were made in-project with the blenderforge tools. Prompts,
+images and notes are in `unity/Tools~/artgen/sources/<id>/v2/`. The models are the project's own art.
 
 ## Ashmira Emberseed (original hero, 2026-12-02)
 
