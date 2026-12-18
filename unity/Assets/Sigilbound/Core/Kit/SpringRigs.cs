@@ -77,6 +77,10 @@ namespace Sigilbound.Core
         // > 0: collide the whole bone with the body capsules, not only its tip. Chains have 3-4 bones of 25-30 cm on a cape; a thigh fits
         // between two joints, so the cloth between them went through the leg while every joint tested clear.
         public float Segments = 0f;
+        // > 0 (with LayFlat): while a strike or ult clip plays (SpringSolver.Striking), the fan closes down her back as in the death
+        // fall in StrikeFold seconds, and opens again after in the same time (0.3 s let the arm reach the half-closed fan in Ult_DashStrike): her sword arm swung through the open right fan in Sword_Attack and
+        // Ult_DashStrike, and near the wing root no collider can move the membrane out of the way (real build 50225003266, L367)
+        public float StrikeFold = 0f;
         // > 0: while the hero lies (the chain root below LieHeight, or Under), a chain that spans a plane with another chain on the
         // same anchor (a wing fan) turns as one piece about its root so that plane lies level, keeping its shape (SpringSolver.LayFlat)
         public float LayFlat = 0f;
@@ -151,7 +155,7 @@ namespace Sigilbound.Core
             // FloorBand 0.25 (was 0.05; owner must-fix 2026-12-02 "her wing props up when she lies down"): lying on her back the
             // wing roots sit ~15 cm up on her shoulder blades, above a 5 cm band, so the floor pushed the wings up into a prop
             // instead of laying them flat. Her wing joints stay 0.7 m or more above the floor in every standing and kneeling clip (lowest: Sword_Attack 0.72 m).
-            ["ysabeau:softwings"] = new SpringRig { Stiffness = 9.0f, Drag = 0.5f, Gravity = 0f, JointRadius = 0.03f, MaxAngle = 20f, FloorBand = 0.25f, Inertia = 0.4f, Under = 1f, LayFlat = 1f, Segments = 1f },   // Under: one wing stood 22 cm up off the floor on her back (cape system Under, CAPE_SYSTEM.md); LayFlat (on her back only, via Under): the floor rule folded each fan edge-on into a plank (L363); Segments + Stiffness 9: a half-fan swung through her raised sword arm and crossed its neighbour in Sword_Attack 4; the bone as a segment meets the arm (L365)
+            ["ysabeau:softwings"] = new SpringRig { Stiffness = 9.0f, Drag = 0.5f, Gravity = 0f, JointRadius = 0.03f, MaxAngle = 20f, FloorBand = 0.25f, Inertia = 0.4f, Under = 1f, LayFlat = 1f, Segments = 1f, StrikeFold = 0.1f },   // Under: one wing stood 22 cm up off the floor on her back (cape system Under, CAPE_SYSTEM.md); LayFlat (on her back only, via Under): the floor rule folded each fan edge-on into a plank (L363); Segments + Stiffness 9: a half-fan swung through her raised sword arm and crossed its neighbour in Sword_Attack 4; the bone as a segment meets the arm (L365)
             // Astrid's glider wings (remodel wave R1, 2026-12-04): one generated piece seated on her back, a soft-wing chain per
             // side like Ysabeau's (physics_rig.py "wing" split_x); fused to her back and arms they smeared through her body in
             // stage 14's Sword_Attack. Same 20-degree limit and floor band

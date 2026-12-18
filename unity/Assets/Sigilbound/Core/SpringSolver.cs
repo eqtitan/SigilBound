@@ -235,7 +235,7 @@ namespace Sigilbound.Core
 
         // Only for rigs on the cape system (Hang, Sheet, Segments or Under): every other chain steps exactly as before it shipped.
         bool Blends => Interpolate && (Rig.Hang > 0 || Rig.Sheet > 0 || Rig.Segments > 0 || Rig.Under > 0);
-        public void Reset() { _under = false; _lowT = 0f; _foldT = 0f; _tiltT = 0f; _layNow = false; _layOn = false; _started = false; _acc = 0; _havePrev = false; }
+        public void Reset() { _under = false; _lowT = 0f; _foldT = 0f; _tiltT = 0f; _strikeT = 0f; _layNow = false; _layOn = false; _started = false; _acc = 0; _havePrev = false; }
 
         // Frame-rate independence (cape system, CAPE_SYSTEM.md 3): a frame that runs several fixed steps used to run all of them on the
         // frame's one pose, so at 12-20 fps the body jumped a whole frame at the first step and stood still for the rest: the cloth
@@ -401,6 +401,7 @@ namespace Sigilbound.Core
                 float back = _haveBackT && fr < _parent.Length ? -anchorRot[_anchor[fr]].Rotate(_backT).Y : 0f; _bk = back;
                 _tiltT = Lying && _haveBackT ? Math.Max(_tiltT, Math.Min(1f, Math.Max(0f, (back - TiltFrom) / (TiltTo - TiltFrom)))) : 0f;
                 _foldT = Lying && _haveBack && (layNow || _foldT > 0f) ? (kinematic ? FoldTime : Math.Min(FoldTime, _foldT + dt)) : 0f;
+                _strikeT = Striking && Rig.StrikeFold > 0f && !Lying ? (kinematic ? FoldTime : Math.Min(FoldTime, _strikeT + dt * FoldTime / Rig.StrikeFold)) : kinematic ? 0f : Math.Max(0f, _strikeT - dt * FoldTime / Math.Max(Rig.StrikeFold, 1e-3f));
             }
             for (int i = 0; i < _parent.Length; i++)
             {
@@ -661,6 +662,9 @@ namespace Sigilbound.Core
         // instead of after LayDelay. The gallery's death-2 shot came 0.2 s after she lay down, inside the wait (build 49204717333);
         // a Roll is on its back for 0.12 s and keeps the wait, or the fan would flash level mid-roll (L364)
         public bool Lying;
+        // Set by the hero model while a strike or ult clip plays (Client/HeroModels): with SpringRig.StrikeFold the fan folds closed
+        public bool Striking;
+        float _strikeT;
         float _uc, _uay; SVec _backA; bool _haveBack;
         // the lay state for the gallery's SBGEAR line (L366: the game laid her fan 0.15 s late and the log could not say why)
         public string LayState => _layN == null ? "" : $"ly{(Lying ? 1 : 0)}u{(_under ? 1 : 0)}l{(_layOn ? 1 : 0)}t{_lowT:0.00}c{_uc:0.00}y{_uay:0.00}k{_tiltT:0.00}b{_bk:0.00}f{FoldAmount():0.00}";
@@ -727,7 +731,7 @@ namespace Sigilbound.Core
             var b0 = new SVec(0, 0, 0); for (int i = 0; i < _parent.Length; i++) if (_parent[i] < 0) b0 = b0 + _lpos[i];
             var up = ar.Inverse.Rotate(new SVec(0, 1, 0)); return b0 - up * SVec.Dot(b0, up);
         }
-        float FoldAmount() { float a = _foldT / FoldTime, b = _tiltT; a = a * a * (3f - 2f * a); b = b * b * (3f - 2f * b); return Math.Max(a, b); }
+        float FoldAmount() { float a = _foldT / FoldTime, b = _tiltT, c = _strikeT / FoldTime; a = a * a * (3f - 2f * a); b = b * b * (3f - 2f * b); c = c * c * (3f - 2f * c); return Math.Max(Math.Max(a, b), c); }
         SVec _upA;
 
         // Model-space tail of joint i after the last update (tests, debugging).

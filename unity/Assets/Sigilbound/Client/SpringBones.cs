@@ -33,6 +33,7 @@ namespace Sigilbound.Client
         BodyPhysics _body;
         // a death or defeat clip is playing (HeroModel.SetCurrent): solvers lay a LayFlat fan at once when he is on his back (L364)
         public void SetLying(bool on) { foreach (var g in _groups) g.Solver.Lying = on; }
+        public void SetStriking(bool on) { foreach (var g in _groups) g.Solver.Striking = on; }
         public string LayStates() { var s = ""; foreach (var g in _groups) { var l = g.Solver.LayState; if (l.Length > 0) s += (s.Length > 0 ? "," : "") + l; } return s; }
         readonly List<Group> _groups = new List<Group>();
         int _joints;

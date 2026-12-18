@@ -43,7 +43,7 @@ const MASK = {
   ears: G.Head, banner: G.Torso | G.Hips,
   sash: G.Hips | G.Thighs | G.Ground, pouch: G.Hips | G.Thighs | G.Ground, chain: G.Hips | G.Thighs | G.Ground,
 };
-const BASE = { Stiffness: 1.5, Drag: 0.45, Gravity: 0, JointRadius: 0.03, MaxAngle: 0, ThighR: 0, CalfR: 0, FootR: 0, HipR: 0, Inflate: 0, Mask: 0, FloorBand: 0, Inertia: 0, LieHeight: 0, LayFlat: 0, GravityFrom: 0, GravityFull: 0, SpinCarry: 0, GravityLie: 0, FloorGrip: 0, LieGravity: 0, Hang: 0, Sheet: 0, Segments: 0, Under: 0, StiffnessTip: 0, DragTip: 0, TailR: 0, MaxPull: 0, Flutter: 0, HoldThighR: 0, HoldCalfR: 0 };
+const BASE = { Stiffness: 1.5, Drag: 0.45, Gravity: 0, JointRadius: 0.03, MaxAngle: 0, ThighR: 0, CalfR: 0, FootR: 0, HipR: 0, Inflate: 0, StrikeFold: 0, Mask: 0, FloorBand: 0, Inertia: 0, LieHeight: 0, LayFlat: 0, GravityFrom: 0, GravityFull: 0, SpinCarry: 0, GravityLie: 0, FloorGrip: 0, LieGravity: 0, Hang: 0, Sheet: 0, Segments: 0, Under: 0, StiffnessTip: 0, DragTip: 0, TailR: 0, MaxPull: 0, Flutter: 0, HoldThighR: 0, HoldCalfR: 0 };
 function parseRig(body) { const r = { ...BASE }; for (const m of body.matchAll(/(\w+)\s*=\s*(-?[\d.]+)f?/g)) r[m[1]] = +m[2]; return r; }
 function readDefaults() {
   const src = fs.readFileSync(path.join(ASSETS, "Core", "Rig", "RigChains.cs"), "utf8"), out = {};
@@ -132,7 +132,7 @@ export class Solver {
       }
     }
   }
-  foldAmount() { let a = (this.foldT || 0) / 0.3, b = this.tiltT || 0; a = a * a * (3 - 2 * a); b = b * b * (3 - 2 * b); return Math.max(a, b); }   // Core/SpringSolver.FoldAmount
+  foldAmount() { let a = (this.foldT || 0) / 0.3, b = this.tiltT || 0, c = (this.strikeT || 0) / 0.3; a = a * a * (3 - 2 * a); b = b * b * (3 - 2 * b); c = c * c * (3 - 2 * c); return Math.max(a, b, c); }   // Core/SpringSolver.FoldAmount
   layChild(restR, i, head) {   // Core/SpringSolver.LayChild: later joints of a folding spar zig-zag back ZigDeg 170 toward the root (L367)
     if (!(this.foldAmount() > 0)) return restR;
     let r = i; while (this.parent[r] >= 0) r = this.parent[r];
@@ -297,6 +297,7 @@ export class Solver {
       const back = this.backT && fr >= 0 ? -qrot(aRot[this.anchor[fr]], this.backT)[1] : 0;   // TiltFrom/TiltTo (L367)
       this.tiltT = this.lying && this.backT ? Math.max(this.tiltT || 0, Math.min(1, Math.max(0, (back - 0.3) / 0.25))) : 0;
       this.foldT = this.lying && this.backA && (layNow || this.foldT > 0) ? (kinematic ? 0.3 : Math.min(0.3, (this.foldT || 0) + dt)) : 0;
+      this.strikeT = this.striking && this.rig.StrikeFold > 0 && !this.lying ? (kinematic ? 0.3 : Math.min(0.3, (this.strikeT || 0) + dt * 0.3 / this.rig.StrikeFold)) : kinematic ? 0 : Math.max(0, (this.strikeT || 0) - dt * 0.3 / Math.max(this.rig.StrikeFold, 1e-3));   // SpringRig.StrikeFold
     }
     for (let i = 0; i < this.parent.length; i++) {
       let pr, pp;
@@ -713,7 +714,7 @@ export function playTour(id, opts = {}) {
     // opts.travel(clip) m/s: the holder runs forward (+z) while that clip plays, as the battle's run-in moves it (Client/SpringBones
     // passes the holder's move to Carry); a world-still point moves back in holder space
     const tv = opts.travel ? opts.travel(cur.name) : 0, carry = tv ? { r: [0, 0, 0, 1], t: [0, 0, -tv * dt] } : null;
-    for (const g of rig.groups) g.solver.lying = /^(Death|Defeat)/.test(cur.name);   // HeroModel.SetCurrent -> SpringSolver.Lying (L364)
+    for (const g of rig.groups) { g.solver.lying = /^(Death|Defeat)/.test(cur.name); g.solver.striking = /^(Sword_Attack|Ult_)/.test(cur.name); }   // + Striking (SpringRig.StrikeFold)   // HeroModel.SetCurrent -> SpringSolver.Lying (L364)
     if (opts.legacySteps) for (let k = 0; k < sub; k++) applySprings(h, world, rig, k ? null : carry, !!opts.noSpring, null);
     else applySprings(h, world, rig, carry, !!opts.noSpring, null, dt);
     if (opts.onFrame) opts.onFrame({ h, world, rig, cur: cur.name, t: norm() });   // per-frame measures (cape_measure.mjs)

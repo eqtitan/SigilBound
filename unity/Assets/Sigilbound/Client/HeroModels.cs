@@ -113,7 +113,10 @@ namespace Sigilbound.Client
             _current = name;
             if (!_springsLooked) { _springs = Root != null ? Root.GetComponentInChildren<SpringBones>(true) : null; _springsLooked = _springs != null; }
             if (_springs != null) _springs.SetLying(LyingClip(name) || _names.TryGetValue(name, out var c) && LyingClip(c));
+            if (_springs != null) _springs.SetStriking(StrikeClip(name) || _names.TryGetValue(name, out var s) && StrikeClip(s));
         }
+        // a strike or an ult: SpringRig.StrikeFold folds a fan out of the sword arm's way (L367)
+        static bool StrikeClip(string n) => n != null && (n.StartsWith("Sword_Attack", StringComparison.Ordinal) || n.StartsWith("Ult_", StringComparison.Ordinal));
         static bool LyingClip(string n) => n != null && (n.StartsWith("Death", StringComparison.Ordinal) || n.StartsWith("Defeat", StringComparison.Ordinal));
         string _current; bool _frozen; readonly Dictionary<AnimationState, float> _frozenSpeeds = new Dictionary<AnimationState, float>();
 

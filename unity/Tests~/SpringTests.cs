@@ -210,6 +210,32 @@ static class SpringTests
             check(Level(on) > 0.95f, $"spring: LayFlat lays a lying hero's wing fan level, whole (plane normal {Level(on):0.00} of vertical)");
         }
 
+        // 6d1. StrikeFold (Ysabeau's fan, L367): while a strike or ult plays (Striking) a standing hero's fan closes down her back in
+        //     StrikeFold seconds, out of the sword arm's way, and opens again after; without Striking it is untouched
+        {
+            SpringSolver Fan2(float strikeFold)
+            {
+                var par = new int[6]; var anc = new int[6]; var lp = new SVec[6]; var lr = new SQuat[6]; var ax = new SVec[6];
+                for (int c = 0; c < 2; c++)
+                    for (int k = 0; k < 3; k++)
+                    {
+                        int i = c * 3 + k; par[i] = k == 0 ? -1 : i - 1; anc[i] = k == 0 ? 0 : -1; lr[i] = SQuat.Identity;
+                        ax[i] = new SVec(c == 0 ? -0.12f : 0.12f, 0.16f, 0f); lp[i] = k == 0 ? new SVec(0, 0, 0) : ax[i - 1];
+                    }
+                return new SpringSolver(par, anc, lp, lr, ax, new SpringRig { Stiffness = 9f, Drag = 0.5f, JointRadius = 0.03f, MaxAngle = 20f, FloorBand = 0.25f, LayFlat = 1f, Under = 1f, Segments = 1f, StrikeFold = strikeFold });
+            }
+            var ar = new[] { SQuat.Identity }; var ap = new[] { new SVec(0, 1.3f, 0) }; var caps = new[] { ChainKinds.Ground() };
+            var on = Fan2(0.1f); var off = Fan2(0f); var plain = Fan2(0.1f);
+            void Step(int n) { for (int f5 = 0; f5 < n; f5++) { on.Update(1 / 60f, ar, ap, caps, 1, false); off.Update(1 / 60f, ar, ap, caps, 1, false); plain.Update(1 / 60f, ar, ap, caps, 1, false); } }
+            float Tip(SpringSolver x) => Math.Max(x.Tail(2).Y, x.Tail(5).Y);
+            Step(30); float open = Tip(on);
+            on.Striking = true; off.Striking = true; Step(9);
+            float closed = Tip(on), offTip = Tip(off);
+            on.Striking = false; off.Striking = false; Step(30);
+            check(closed < open - 0.2f && Math.Abs(offTip - open) < 1e-3f, $"spring: StrikeFold closes a standing fan down her back while she strikes (tip {open:0.00} -> {closed:0.00} m; StrikeFold 0 stays {offTip:0.00})");
+            check(Math.Abs(Tip(on) - Tip(plain)) < 1e-3f, $"spring: StrikeFold opens the fan again after the strike (tip {Tip(on):0.00} vs never struck {Tip(plain):0.00})");
+        }
+
         // 6d. lying hold (LieHeight without FloorBand, wings, L253): while the chain root is low the chain eases back to its
         //     animated rest and holds it exactly (as a rigid part), whatever it was doing; above LieHeight it swings as usual
         {
