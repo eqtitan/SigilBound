@@ -130,8 +130,19 @@ namespace Sigilbound.Client
             DrawRewardParts(mid, Calendar.CellReward(day), 12, claimed ? Palette.Dim : Palette.Text);
             if (claimed)
             {
-                Icons.Draw(new Rect(foot.x + 1, foot.center.y - 5, 10, 10), Icon.Check, Palette.Good);
-                Ui.Text(new Rect(foot.x + 12, foot.y, foot.width - 12, foot.height), "Claimed", 11, Palette.Good);
+                // Check and word side by side in the foot; on a narrow cell (4:3 tablet landscape, where the hero panel takes
+                // 180 units) the word would cut there, so the check moves up beside the day number, as on milestone tiles,
+                // and the word gets the whole foot (L375).
+                if (Ui.FitsAtFloor("Claimed", foot.width - 12, 11))
+                {
+                    Icons.Draw(new Rect(foot.x + 1, foot.center.y - 5, 10, 10), Icon.Check, Palette.Good);
+                    Ui.Text(new Rect(foot.x + 12, foot.y, foot.width - 12, foot.height), "Claimed", 11, Palette.Good);
+                }
+                else
+                {
+                    Icons.Draw(new Rect(top.xMax - 11, top.center.y - 5, 10, 10), Icon.Check, Palette.Good);
+                    Ui.Text(foot, "Claimed", 11, Palette.Good, FontStyle.Normal, TextAnchor.MiddleCenter);
+                }
             }
             else if (today) Ui.Text(foot, "Today", 11, Palette.TrimHi, FontStyle.Bold, TextAnchor.MiddleCenter);
         }
