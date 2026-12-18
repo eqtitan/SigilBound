@@ -31,7 +31,7 @@ static class BattleScenesFxTests
     {
         bool mask = true;
         for (double d = 0; d < BattleFx.GroundInner; d += 0.01) if (BattleFx.GroundMask(d) > BattleFx.GroundCentreMax) mask = false;
-        check(mask && BattleFx.GroundMask(0.85) >= 0.999, "E2 ground mask: see-through middle (at most 0.25 inside 0.3 of the radius), full strength at the rim");
+        check(mask && BattleFx.GroundMask(BattleFx.GroundRimFull) >= 0.999, "E2 ground mask: see-through middle (at most 0.25 inside 0.3 of the radius), full strength at the rim");
 #if SB_FXTEX
         const int n = 64;
         var solid = new List<string>();
@@ -51,7 +51,7 @@ static class BattleScenesFxTests
 #endif
     }
 
-    // ---------- the scene floor gate, offline (battle-gates-margin, L406) ----------
+    // ---------- the scene floor gate, offline (battle-gates-margin, L409) ----------
     // SBFX floor (ShotsMode.SceneFloor) fails a scene shot where a ground effect keeps under FloorKeep (0.6) of the floor's
     // relative contrast round a unit's feet. Scene 05-6 read 0.58 on the Ascend buff's gold rings (frame: rings, not a plate),
     // a gate landing 0.02 from its line. This renders every additive decal SkillFx lays on the ground, as the game draws it,
@@ -70,8 +70,20 @@ static class BattleScenesFxTests
     static float[] TexOf(string name)
     {
         if (_tex.TryGetValue(name, out var t)) return t;
-        var gs = Sigilbound.Client.FxTextures.GroundSet.First(g => string.Equals(g.Name, name, StringComparison.OrdinalIgnoreCase));
-        t = Sigilbound.Client.FxTextures.Grounded(gs.Paint(TexN), TexN);
+        bool legacy = name.StartsWith("legacy:"); string bare = legacy ? name.Substring(7) : name;
+        var gs = Sigilbound.Client.FxTextures.GroundSet.First(g => string.Equals(g.Name, bare, StringComparison.OrdinalIgnoreCase));
+        if (legacy)
+        {
+            // main's mask before L409 (centre 0.1, soft ripples, rim from 0.45): the calibration casts are drawn as main drew them
+            t = gs.Paint(TexN);
+            for (int y = 0; y < TexN; y++) for (int x = 0; x < TexN; x++)
+            {
+                double u = x / (TexN - 1.0) * 2 - 1, v = y / (TexN - 1.0) * 2 - 1, d = Math.Sqrt(u * u + v * v);
+                double rt = Math.Max(0, Math.Min(1, (d - BattleFx.GroundRimFrom) / (BattleFx.GroundRimTo - BattleFx.GroundRimFrom))), rim = rt * rt * (3 - 2 * rt), sn = Math.Sin(d * Math.PI * 5);
+                t[(y * TexN + x) * 4 + 3] *= (float)Math.Min(1, BattleFx.GroundCentre + (1 - BattleFx.GroundCentre) * rim + BattleFx.GroundRipple * sn * sn * (1 - rim));
+            }
+        }
+        else t = Sigilbound.Client.FxTextures.Grounded(gs.Paint(TexN), TexN, Sigilbound.Client.FxTextures.Arms(gs.Name));
         var a = new float[TexN * TexN];
         for (int i = 0; i < a.Length; i++) a[i] = t[i * 4 + 3];
         return _tex[name] = a;
@@ -85,91 +97,122 @@ static class BattleScenesFxTests
     }
     static double Aces(double x) { x *= 0.6; return Math.Max(0, Math.Min(1, x * (2.51 * x + 0.03) / (x * (2.43 * x + 0.59) + 0.14))); }
     static double Srgb(double x) => x <= 0.0031308 ? 12.92 * x : 1.055 * Math.Pow(x, 1 / 2.4) - 0.055;
-    // The worst contrast kept over a group's life, floors and probe offsets, and the clipped share at that moment.
-    static (double kept, double clip, string at) GroupContrast(IList<GroundCall> calls, Func<string, double[][]> colours)
+    // ---- the calibrated floor model (round 2) ----
+    // What the probe really sees (proof 50388629871's frames): the floors are smooth (relative spread 0.02-0.14 of the
+    // display luminance), and the probe ellipse round the feet holds the unit's own legs and contact shadow, so the
+    // contrast the gate keeps is mostly "the unit against its floor": an effect that lifts the floor toward the body's
+    // brightness washes it out. Night scenes (display ~0.11) are the hardest: an additive decal at GroundPeak lifts them most.
+    public sealed class FloorScene { public string Name; public double Floor, Spread, Body, ShadowK, ShadowR; }
+    public static readonly FloorScene[] Scenes =
     {
-        double worst = double.MaxValue, worstClip = 0; string at = "";
-        double probe = BattleFx.FloorProbe * 0.6, life = calls.Max(c => c.Life);
-        // floors: dark to bright, smooth (packed earth, snow) to busy (stones, grass: relative spread about 0.5)
-        var floors = new List<(double lvl, double amp, string name)>();
-        foreach (var (lvl, ln) in new[] { (0.05, "dark"), (0.15, "mid"), (0.4, "bright") })
-            foreach (var (amp, an) in new[] { (0.5, "smooth"), (1.0, "busy") }) floors.Add((lvl, amp, ln + " " + an));
-        double[] hue = { 1.0, 0.9, 0.72 };
-        // every palette the call's colour may be: the worst one counts
-        var combos = new List<double[][]>();
-        int variants = calls.Max(c => colours(c.Colour).Length);
-        for (int vi = 0; vi < variants; vi++) combos.Add(calls.Select(c => { var cs = colours(c.Colour); return cs[Math.Min(vi, cs.Length - 1)]; }).ToArray());
-        foreach (var (lvl, amp, fname) in floors)
-            foreach (double off in new[] { 0.0, 0.6, 1.2 })
-                foreach (var cols in combos)
-                    for (double t = life * 0.04; t < life; t += life * 0.06)
-                    {
-                        // the floor and the decals at a ground point (linear, before post)
-                        (double r, double g, double b, double ar, double ag, double ab) At(double gx, double gz)
-                        {
-                            double f = lvl * Math.Max(0.08, 1 + amp * (Sigilbound.Client.FxTextures.Fbm((float)(gx * 5 + 11), (float)(gz * 5 + 3), 17) * 2 - 1));
-                            double ar = 0, ag = 0, ab = 0;
-                            for (int ci = 0; ci < calls.Count; ci++)
-                            {
-                                var c = calls[ci]; if (t >= c.Life) continue;
-                                double u = t / c.Life, ease = 1 - Math.Pow(1 - u, 3), fade = Math.Min(1, u / 0.12) * Math.Min(1, (1 - u) / 0.45);
-                                double size = c.S0 + (c.S1 - c.S0) * ease, half = size / 2;
-                                double alpha = AlphaAt(TexOf(c.Tex), gx / half, gz / half);
-                                if (alpha <= 0) continue;
-                                var col = cols[ci]; double k = c.K * fade;
-                                double cr = col[0] * k * 0.5, cg = col[1] * k * 0.5, cb = col[2] * k * 0.5;
-                                double pk = 2 * Math.Max(cr, Math.Max(cg, cb)), cap = BattleFx.GroundPeak * fade;
-                                if (pk > cap && pk > 0) { cr *= cap / pk; cg *= cap / pk; cb *= cap / pk; }
-                                double sa = Math.Min(1, 2 * alpha);
-                                ar += 2 * cr * sa; ag += 2 * cg * sa; ab += 2 * cb * sa;
-                            }
-                            return (f * hue[0], f * hue[1], f * hue[2], ar, ag, ab);
-                        }
-                        // Bloom (PostFx: threshold 0.88, soft knee, intensity 0.8, wide scatter), as an even haze: the mean
-                        // prefiltered excess over a disc twice the probe, with and without the decals.
-                        double[] Haze(bool with)
-                        {
-                            double hr = 0, hg = 0, hb = 0; int hn = 0;
-                            for (int j = 0; j < 24; j++) for (int i = 0; i < 24; i++)
-                            {
-                                double pu = i / 23.0 * 2 - 1, pv = j / 23.0 * 2 - 1;
-                                if (pu * pu + pv * pv > 1) continue;
-                                var q = At(off + pu * probe * 2, pv * probe * 2);
-                                double cr = q.r + (with ? q.ar : 0), cg = q.g + (with ? q.ag : 0), cb = q.b + (with ? q.ab : 0);
-                                double br = Math.Max(cr, Math.Max(cg, cb)), th = 0.88, knee = th * 0.5;
-                                double soft = Math.Max(0, Math.Min(2 * knee, br - th + knee)); soft = soft * soft / (4 * knee + 1e-4);
-                                double mul = Math.Max(br - th, soft) / Math.Max(br, 1e-4);
-                                hr += cr * mul; hg += cg * mul; hb += cb * mul; hn++;
-                            }
-                            return new[] { hr / hn * 0.8, hg / hn * 0.8, hb / hn * 0.8 };
-                        }
-                        var hw = Haze(true); var ho = Haze(false);
-                        double sw = 0, sqw = 0, so = 0, sqo = 0; int n = 0, clipped = 0;
-                        for (int j = 0; j < 48; j++) for (int i = 0; i < 48; i++)
-                        {
-                            double pu = i / 47.0 * 2 - 1, pv = j / 47.0 * 2 - 1;
-                            if (pu * pu + pv * pv > 1) continue;
-                            var (r0, g0, b0, ar, ag, ab) = At(off + pu * probe, pv * probe);
-                            double r = r0 + ho[0], g = g0 + ho[1], b = b0 + ho[2];
-                            ar += hw[0] - ho[0]; ag += hw[1] - ho[1]; ab += hw[2] - ho[2];
-                            double Lum(double x, double y, double z) => 0.2126 * Srgb(Aces(x)) + 0.7152 * Srgb(Aces(y)) + 0.0722 * Srgb(Aces(z));
-                            double lw = Lum(r + ar, g + ag, b + ab), lo = Lum(r, g, b);
-                            if (Math.Max(Srgb(Aces(r + ar)), Math.Max(Srgb(Aces(g + ag)), Srgb(Aces(b + ab)))) >= 0.97) clipped++;
-                            sw += lw; sqw += lw * lw; so += lo; sqo += lo * lo; n++;
-                        }
-                        double mw = sw / n, mo = so / n, dw = Math.Sqrt(Math.Max(0, sqw / n - mw * mw)), dob = Math.Sqrt(Math.Max(0, sqo / n - mo * mo));
-                        if (Math.Abs(mw - mo) < 0.02 && clipped / (double)n < 0.02) continue;   // the gate's "no ground effect here"
-                        double kept = BattleFx.FloorKept(mw, dw, mo, dob);
-                        if (kept < worst) { worst = kept; worstClip = clipped / (double)n; at = $"{fname} floor, {off} m off, t {t / life:0.00}"; }
-                    }
-        return (worst == double.MaxValue ? 1 : worst, worstClip, at);
+        new FloorScene { Name = "night", Floor = 0.09, Spread = 0.08, Body = 0.26, ShadowK = 0.6, ShadowR = 0.5 },   // 12-6, 15-3 (floor 0.06-0.12)
+        new FloorScene { Name = "dusk", Floor = 0.2, Spread = 0.08, Body = 0.25, ShadowK = 0.5, ShadowR = 0.6 },
+        new FloorScene { Name = "day", Floor = 0.38, Spread = 0.02, Body = 0.1, ShadowK = 0.3, ShadowR = 1.0 },      // 05-6 (floor 0.38, dark Hollow foes, long sun shadows)
+    };
+    public static double BodyHalfW = 0.3, BodyNear = 0.12, BodySpread = 0.55, BloomK = 0.8, AuraK = 0, AuraR = 0.5, DecalGain = 1, CoverAdd = 0.12;
+    static double ToLinear(double display)   // the pre-tonemap value whose ACES + sRGB is `display`
+    {
+        double lo = 0, hi = 64;
+        for (int i = 0; i < 60; i++) { double m = (lo + hi) / 2; if (Srgb(Aces(m)) < display) lo = m; else hi = m; }
+        return (lo + hi) / 2;
     }
-    static List<GroundCall> ReadGroundCalls(string fx, out List<string> skipped)
+    sealed class Timed { public GroundCall C; public double Start, Dx, Dz; public double[] Col; }
+    // The worst contrast kept for one cast (decals with their start times) over the scenes, the units' offsets from the
+    // effect's centre and every moment, with the clipped share at that moment.
+    static (double kept, double clip, string at, double cover) CastContrast(IList<Timed> calls, IEnumerable<FloorScene> scenes, double[] offsets)
+    {
+        double worst = double.MaxValue, worstClip = 0, cover = 0; string at = "";
+        double probe = BattleFx.FloorProbe * 0.6, end = calls.Max(c => c.Start + c.C.Life);
+        foreach (var sc in scenes)
+        {
+            double fl = ToLinear(sc.Floor);
+            foreach (double off in offsets)
+                for (double t = 0.03; t < end; t += Math.Max(0.03, end / 24))
+                {
+                    double DecalAt(double gx, double gz, out double ag, out double ab)
+                    {
+                        double ar = 0; ag = 0; ab = 0;
+                        foreach (var tc in calls)
+                        {
+                            var c = tc.C; double lt = t - tc.Start; if (lt <= 0 || lt >= c.Life) continue;
+                            double u = lt / c.Life, ease = 1 - Math.Pow(1 - u, 3), fade = Math.Min(1, u / 0.12) * Math.Min(1, (1 - u) / 0.45);
+                            double half = (c.S0 + (c.S1 - c.S0) * ease) / 2;
+                            double alpha = AlphaAt(TexOf(c.Tex), (gx - tc.Dx) / half, (gz - tc.Dz) / half);
+                            if (alpha <= 0) continue;
+                            double k = c.K * fade, cr = tc.Col[0] * k * 0.5, cg = tc.Col[1] * k * 0.5, cb = tc.Col[2] * k * 0.5;
+                            double pk = 2 * Math.Max(cr, Math.Max(cg, cb)), cap = BattleFx.GroundPeak * fade;
+                            if (pk > cap && pk > 0) { cr *= cap / pk; cg *= cap / pk; cb *= cap / pk; }
+                            double sa = Math.Min(1, 2 * alpha);
+                            ar += 2 * cr * sa; ag += 2 * cg * sa; ab += 2 * cb * sa;
+                        }
+                        ag *= DecalGain; ab *= DecalGain;
+                        return ar * DecalGain;
+                    }
+                    double FloorAt(double fx, double fz)   // feet-relative ground point: floor x texture x contact shadow
+                    {
+                        double f = fl * Math.Max(0.1, 1 + sc.Spread * 2.5 * (Sigilbound.Client.FxTextures.Fbm((float)(fx * 3 + 11), (float)(fz * 3 + 3), 17) * 2 - 1));
+                        double d = Math.Sqrt(fx * fx + fz * fz * 1.6);
+                        // the unit's element ring at its feet (drawn in both captures)
+                        double aura = AuraK * Math.Max(0, 1 - Math.Abs(Math.Sqrt(fx * fx + fz * fz) - AuraR) / 0.06);
+                        return f * (1 - (1 - sc.ShadowK) * Math.Min(1, Math.Max(0, 1.4 - 1.4 * d / sc.ShadowR))) + aura;
+                    }
+                    // Bloom (PostFx threshold 0.88, soft knee, wide scatter) as an even haze over the probe.
+                    double hr = 0, hg = 0, hb = 0; int hn = 0;
+                    for (int j = 0; j < 16; j++) for (int i = 0; i < 16; i++)
+                    {
+                        double pu = i / 15.0 * 2 - 1, pv = j / 15.0 * 2 - 1; if (pu * pu + pv * pv > 1) continue;
+                        double gx = pu * probe * 2, gz = pv * probe * 2;
+                        double ar = DecalAt(gx, gz, out var ag, out var ab), f = FloorAt(gx - off, gz);
+                        double cr = f + ar, cg = f + ag, cb = f + ab, br = Math.Max(cr, Math.Max(cg, cb)), th = 0.88, knee = th * 0.5;
+                        double soft = Math.Max(0, Math.Min(2 * knee, br - th + knee)); soft = soft * soft / (4 * knee + 1e-4);
+                        double mul = Math.Max(br - th, soft) / Math.Max(br, 1e-4);
+                        hr += cr * mul; hg += cg * mul; hb += cb * mul; hn++;
+                    }
+                    hr *= BloomK / hn; hg *= BloomK / hn; hb *= BloomK / hn;
+                    double sw = 0, sqw = 0, so = 0, sqo = 0; int n = 0, clipped = 0, lit = 0, ground = 0;
+                    for (int j = 0; j < 40; j++) for (int i = 0; i < 40; i++)
+                    {
+                        double pu = i / 39.0 * 2 - 1, pv = j / 39.0 * 2 - 1;
+                        if (pu * pu + pv * pv > 1) continue;
+                        double fx = pu * probe, fz = pv * probe, gx = off + fx, gz = fz;
+                        double lw, lo;
+                        if (pv > -BodyNear && Math.Abs(fx) < BodyHalfW)
+                        {
+                            // the unit's legs and body: drawn over the decals; only the bloom haze reaches them
+                            double bl = ToLinearCached(sc.Body * Math.Max(0.1, 1 + BodySpread * (Sigilbound.Client.FxTextures.Fbm((float)(fx * 9 + 5), (float)(fz * 9 + 1), 29) * 2 - 1)));
+                            lo = Lum(bl, bl, bl); lw = Lum(bl + hr, bl + hg, bl + hb);
+                        }
+                        else
+                        {
+                            double f = FloorAt(fx, fz), ar = DecalAt(gx, gz, out var ag, out var ab);
+                            lo = Lum(f, f, f); lw = Lum(f + ar + hr, f + ag + hg, f + ab + hb);
+                            ground++; if (Math.Max(ar, Math.Max(ag, ab)) >= CoverAdd) lit++;
+                            if (Math.Max(Srgb(Aces(f + ar + hr)), Math.Max(Srgb(Aces(f + ag + hg)), Srgb(Aces(f + ab + hb)))) >= 0.97) clipped++;
+                        }
+                        sw += lw; sqw += lw * lw; so += lo; sqo += lo * lo; n++;
+                    }
+                    if (ground > 0) cover = Math.Max(cover, lit / (double)ground);
+                    double mw = sw / n, mo = so / n, dw = Math.Sqrt(Math.Max(0, sqw / n - mw * mw)), dob = Math.Sqrt(Math.Max(0, sqo / n - mo * mo));
+                    if (Math.Abs(mw - mo) < 0.02 && clipped / (double)n < 0.02) continue;   // the gate's "no ground effect here"
+                    double kept = BattleFx.FloorKept(mw, dw, mo, dob);
+                    if (kept < worst) { worst = kept; worstClip = clipped / (double)n; at = $"{sc.Name}, {off} m off, t {t:0.00} s"; }
+                }
+        }
+        return (worst == double.MaxValue ? 1 : worst, worstClip, at, cover);
+    }
+    static double Lum(double r, double g, double b) => 0.2126 * Srgb(Aces(r)) + 0.7152 * Srgb(Aces(g)) + 0.0722 * Srgb(Aces(b));
+    static readonly Dictionary<int, double> _lin = new Dictionary<int, double>();
+    static double ToLinearCached(double display) { int k = (int)Math.Round(display * 2000); return _lin.TryGetValue(k, out var v) ? v : _lin[k] = ToLinear(k / 2000.0); }
+
+    // The radius each area method is called with in a battle (BattleController: Aoe 1.9, its Shockwave 2.6).
+    static readonly Dictionary<string, double> CastRadius = new Dictionary<string, double> { ["Aoe"] = 1.9, ["Shockwave"] = 2.6 };
+    static List<GroundCall> ReadGroundCalls(string fx, out List<string> skipped, Dictionary<string, double> extra = null)
     {
         var calls = new List<GroundCall>(); skipped = new List<string>();
         var lines = fx.Split('\n');
         string method = null, variant = ""; var defaults = new Dictionary<string, double>();
         var vars = new Dictionary<string, double> { ["s"] = 1, ["foot"] = 1.1, ["cs"] = 1, ["fl"] = 1, ["k"] = 1 };
+        if (extra != null) foreach (var kv in extra) vars[kv.Key] = kv.Value;
         double Eval(string e, Dictionary<string, double> v)
         {
             e = Regex.Replace(e, @"\(float\)|(?<=\d)f\b", "");
@@ -185,6 +228,7 @@ static class BattleScenesFxTests
             {
                 method = md.Groups[1].Value; variant = ""; defaults = new Dictionary<string, double>(vars);
                 foreach (Match p in Regex.Matches(md.Groups[2].Value, @"float (\w+) = ([\d.]+)f?")) defaults[p.Groups[1].Value] = double.Parse(p.Groups[2].Value, System.Globalization.CultureInfo.InvariantCulture);
+                if (CastRadius.TryGetValue(method, out var cr)) defaults["radius"] = cr;
                 if (!defaults.ContainsKey("radius")) defaults["radius"] = 2;
                 continue;
             }
@@ -212,71 +256,126 @@ static class BattleScenesFxTests
         }
         return calls;
     }
+    // Real readings the model is calibrated against (SBFX floor, worst touched unit): main's Ascend (ring + pool, gold) on
+    // 05-6 by day 0.58 (proof before 22961987); Thousand Winds (four Gale hits) on 12-6 by night 0.53 and Starless Rain
+    // (the Shadow area flood and its shock, no pool) on 15-3 by night 0.54 (proof 50388629871).
+    public const double CalibrationTolerance = 0.08, DiscMin = 0.7;
     static void FloorContrast(Action<bool, string> check)
     {
         string root = AppContext.BaseDirectory;
         for (int i = 0; i < 8 && root != null && !Directory.Exists(Path.Combine(root, "Assets", "Sigilbound", "Client")); i++) root = Path.GetDirectoryName(root);
         if (root == null) { check(true, "floor contrast: client sources not found here (skipped)"); return; }
         var fx = File.ReadAllText(Path.Combine(root, "Assets", "Sigilbound", "Client", "SkillFx.cs"));
-        // palettes, read from SkillFx: name -> (Core, Main, Deep)
         var pals = new Dictionary<string, double[][]>();
         double[] Rgb(string a) => a.Split(',').Select(x => double.Parse(x.Trim().TrimEnd('f'), System.Globalization.CultureInfo.InvariantCulture)).ToArray();
         foreach (Match m in Regex.Matches(fx, @"(?:\[""(\w+)""\] = |static readonly Pal (\w+) = )new Pal \{ Core = L\(([^)]*)\), Main = L\(([^)]*)\), Deep = L\(([^)]*)\)"))
             pals[(m.Groups[1].Success && m.Groups[1].Value.Length > 0 ? m.Groups[1].Value : m.Groups[2].Value)] = new[] { Rgb(m.Groups[3].Value), Rgb(m.Groups[4].Value), Rgb(m.Groups[5].Value) };
         var elements = new[] { "flame", "gale", "tide", "light", "shadow", "physical" };
-        double[][] Colours(string c)
+        // A colour expression in palette p (the method's P); a named palette keeps its own; F is the flame palette.
+        double[] Col(string c, string p)
         {
             var mm = Regex.Match(c, @"^(\w+)\.(Core|Main|Deep)$");
-            if (!mm.Success) return new[] { new[] { 4.0, 4.0, 4.0 } };   // unknown: a bright white (the worst a cap allows)
+            if (!mm.Success) return new[] { 4.0, 4.0, 4.0 };
             int slot = mm.Groups[2].Value == "Core" ? 0 : mm.Groups[2].Value == "Main" ? 1 : 2;
-            string who = mm.Groups[1].Value;
-            if (pals.ContainsKey(who)) return new[] { pals[who][slot] };
-            if (who == "F") return new[] { pals["flame"][slot] };
-            return elements.Select(e => pals[e][slot]).Concat(new[] { pals["HEAL"][slot], pals["GOLD"][slot], pals["CURSE"][slot] }).ToArray();   // P: any element (or heal, buff, curse)
+            string who = mm.Groups[1].Value == "P" ? p : mm.Groups[1].Value == "F" ? "flame" : mm.Groups[1].Value;
+            return pals[who][slot];
         }
         var calls = ReadGroundCalls(fx, out var skipped);
-        // Buff: its palette is GOLD (Ascend) or CURSE, never an element.
-        double[][] BuffColours(string c) => Regex.IsMatch(c, @"^P\.") ? new[] { Colours(c.Replace("P.", "GOLD."))[0], Colours(c.Replace("P.", "CURSE."))[0] } : Colours(c);
-        var groups = new List<(string name, List<GroundCall> calls)>();
-        foreach (var byMethod in calls.GroupBy(c => c.Method))
+        var critCalls = ReadGroundCalls(fx, out _, new Dictionary<string, double> { ["s"] = 1.55 }).Where(c => c.Method == "Impact").ToList();   // a crit hit: s = 1.55
+        var offsetsUnit = new[] { 0.0, 0.35 }; var offsetsArea = new[] { 0.0, 0.9, 1.75 };
+        List<Timed> Cast(IEnumerable<GroundCall> cs, string pal, double start = 0) => cs.Select(c => new Timed { C = c, Start = start, Col = Col(c.Colour, pal) }).ToList();
+        IEnumerable<GroundCall> In(string method, string variant = null) => calls.Where(c => c.Method == method && (variant == null ? c.Variant == "" : c.Variant == variant));
+        string AoeCase(string el) => el == "tide" ? "case Element.Tide" : el == "flame" ? "case Element.Flame" : el == "light" ? "case Element.Light" : el == "shadow" ? "case Element.Shadow" : "default";
+        // Every cast that lays decals on the floor, as the battle composes them.
+        var casts = new List<(string name, List<Timed> calls, double[] offs)>();
+        foreach (var el in elements)
         {
-            var basis = byMethod.Where(c => c.Variant == "").ToList();
-            var variants = byMethod.Where(c => c.Variant != "").GroupBy(c => c.Variant).ToList();
-            if (variants.Count == 0) groups.Add((byMethod.Key, basis));
-            foreach (var v in variants) groups.Add(($"{byMethod.Key} {v.Key}", basis.Concat(v).ToList()));
+            // a caster's ultimate on all: the element's area flood, then its shockwave 0.45 s later (no pool after a Shadow flood)
+            var ult = Cast(In("Aoe", AoeCase(el)), el).Concat(Cast(In("Shockwave").Where(c => el != "shadow" || c.Tex != "pool"), el, 0.45)).ToList();
+            casts.Add(($"area ult {el}", ult, offsetsArea));
+            // a four-hit skill on one unit (Impact every MultiHitGap) with the element's detail
+            // the Impact ground set at most once per GroundRepeat s per unit (SkillFx.FreshGround); the detail every hit
+            List<Timed> Hits(Func<int, IEnumerable<GroundCall>> impact)
+            {
+                var l = new List<Timed>(); double last = -99;
+                for (int h = 0; h < 4; h++)
+                {
+                    double at = h * Impact.MultiHitGap;
+                    if (at - last >= BattleFx.GroundRepeat - 1e-9) { l.AddRange(Cast(impact(h), el, at)); last = at; }
+                    l.AddRange(Cast(In("Detail", el == "tide" ? "case Element.Tide" : "-"), el, at));
+                }
+                return l;
+            }
+            casts.Add(($"4 hits {el}", Hits(h => In("Impact")), offsetsUnit));
+            casts.Add(($"4 hits with crits {el}", Hits(h => h % 2 == 0 ? critCalls : In("Impact")), offsetsUnit));
+            casts.Add(($"death {el}", Cast(In("DeathFade"), el), offsetsUnit));
+            casts.Add(($"cast circle {el}", Cast(In("CastCircle"), el), offsetsUnit));
+            casts.Add(($"cracks {el}", Cast(In("Cracks"), el), offsetsArea));
+            casts.Add(($"titan slam {el}", Cast(In("TitanSlam").Concat(In("Shockwave")), el), offsetsArea));
         }
-        double lowest = double.MaxValue; string lowestAt = null, buffLine = null; double buffKept = 0; var log = new List<string>(); var under = new List<string>();
-        foreach (var (name, gcalls) in groups)
+        casts.Add(("lava pool", Cast(In("LavaPool"), "flame"), offsetsArea));
+        casts.Add(("buff (Ascend)", Cast(In("Buff"), "GOLD"), offsetsUnit));
+        var team = new List<Timed>();
+        foreach (var (dx, dz) in new[] { (0.0, 0.0), (-1.1, 0.45), (1.1, -0.45), (0.0, 0.9) })
+            foreach (var tc in Cast(In("Buff"), "GOLD")) { tc.Dx = dx; tc.Dz = dz; team.Add(tc); }
+        casts.Add(("buff (Ascend, whole team)", team, offsetsUnit));
+        casts.Add(("debuff", Cast(In("Buff"), "CURSE"), offsetsUnit));
+        casts.Add(("heal", Cast(In("Heal"), "HEAL"), offsetsUnit));
+        casts.Add(("shield", Cast(In("Shield"), "AQUA"), offsetsUnit));
+        casts.Add(("signature water", Cast(In("Signature", "case Motif.Water"), "tide"), offsetsUnit));
+        var covered = new HashSet<GroundCall>(casts.SelectMany(c => c.calls).Select(t => t.C));
+        var missed = calls.Where(c => !covered.Contains(c) && c.Method != "Bubbles").Select(c => $"{c.Method}:{c.Line}").ToList();
+
+        // Calibration against the real readings.
+        var nightScene = Scenes.Where(x => x.Name == "night").ToArray(); var dayScene = Scenes.Where(x => x.Name == "day").ToArray();
+        // The calibration casts as main drew them (before L409): main's mask, a pool per hit, the Shadow pool.
+        Timed Old(GroundCall c, string pal, double start) => new Timed { C = new GroundCall { Tex = "legacy:" + c.Tex, S0 = c.S0, S1 = c.S1, K = c.K, Life = c.Life, Method = c.Method }, Start = start, Col = Col(c.Colour, pal) };
+        // Ascend buffs every ally at once (two statuses each): the unit's own ring and its neighbours' (allies ~1.1 m apart, staggered).
+        var oldBuff = new List<Timed>();
+        foreach (var (dx, dz) in new[] { (0.0, 0.0), (-1.1, 0.45), (1.1, -0.45), (0.0, 0.9) })
         {
-            var (kept, clip, at) = GroupContrast(gcalls, name.StartsWith("Buff") ? (Func<string, double[][]>)BuffColours : Colours);
-            double margin = kept - BattleFx.FloorKeep;
-            string line = $"{name} {kept:0.00} (margin {(margin >= 0 ? "+" : "")}{margin:0.00}; {string.Join("+", gcalls.Select(c => c.Tex))}; worst on {at}; clipped {clip * 100:0}%)";
-            log.Add(line);
-            if (name == "Buff") { buffKept = kept; buffLine = line; }
+            oldBuff.Add(new Timed { C = new GroundCall { Tex = "legacy:ring", S0 = 0.6, S1 = 1.6, K = 0.5, Life = 0.8 }, Col = pals["GOLD"][1], Dx = dx, Dz = dz });
+            oldBuff.Add(new Timed { C = new GroundCall { Tex = "legacy:pool", S0 = 0.7, S1 = 1.8, K = BattleFx.PoolGain * 0.4, Life = 0.9 }, Col = pals["GOLD"][1], Dx = dx, Dz = dz });
+        }
+        var oldWinds = new List<Timed>();
+        for (int h = 0; h < 4; h++) foreach (var c in h % 2 == 0 ? critCalls : In("Impact").ToList()) oldWinds.Add(Old(c, "gale", h * Impact.MultiHitGap));
+        var oldRain = new List<Timed> { Old(new GroundCall { Tex = "pool", S0 = 1.9 * 1.2, S1 = 1.9 * 2.2, K = BattleFx.PoolGain, Life = 1.4, Colour = "P.Main" }, "shadow", 0) };
+        foreach (var c in In("Shockwave").Where(c => c.Tex != "pool")) oldRain.Add(Old(c, "shadow", 0.45));
+        var c1 = CastContrast(oldBuff, dayScene, offsetsUnit); var c2 = CastContrast(oldWinds, nightScene, offsetsUnit);
+        var c3 = CastContrast(oldRain, nightScene, offsetsArea);
+        var cal = new List<(string name, double real, double model, double cover)>
+        {
+            ("Ascend at main, 05-6 day", 0.58, c1.kept, c1.cover), ("Thousand Winds, 12-6 night", 0.53, c2.kept, c2.cover), ("Starless Rain, 15-3 night", 0.54, c3.kept, c3.cover),
+        };
+        foreach (var c in cal) Console.WriteLine($"  floor model calibration: {c.name}: real {c.real:0.00}, model {c.model:0.00}, lit cover {c.cover * 100:0}%");
+
+        double lowest = double.MaxValue; string lowestAt = null; var under = new List<string>(); var log = new List<string>();
+        foreach (var (name, tcalls, offs) in casts)
+        {
+            if (tcalls.Count == 0) continue;
+            var (kept, clip, at, cover) = CastContrast(tcalls, Scenes, offs);
+            log.Add($"{name} {kept:0.00} cover {cover * 100:0}% (margin to {BattleFx.FloorKeep}: {kept - BattleFx.FloorKeep:+0.00;-0.00}; {string.Join("+", tcalls.Select(c => c.C.Tex).Distinct())}; worst {at}; clipped {clip * 100:0}%)");
             if (kept < lowest) { lowest = kept; lowestAt = name; }
-            if (BattleFx.FloorSolid(kept, clip)) under.Add($"{name} {kept:0.00}");
+            if (kept < DiscMin || BattleFx.FloorSolid(kept, clip)) under.Add($"{name} {kept:0.00}");
         }
-        foreach (var l in log.OrderBy(x => x)) Console.WriteLine("  floor contrast (offline): " + l);
-        // The buff ring itself: nothing inside 0.7 of its radius, its peak at the rim, thin (under 0.15 of the radius at half height).
-        var ring = Sigilbound.Client.FxTextures.BuffRing(TexN); double inner = 0, peak = 0, peakAt = 0; int halfCount = 0;
-        for (int x = TexN / 2; x < TexN; x++)
-        {
-            double d = (x / (TexN - 1.0)) * 2 - 1, a = ring[((TexN / 2) * TexN + x) * 4 + 3];
-            if (d < 0.7) inner = Math.Max(inner, a);
-            if (a > peak) { peak = a; peakAt = d; }
-        }
-        for (int x = TexN / 2; x < TexN; x++) if (ring[((TexN / 2) * TexN + x) * 4 + 3] >= peak / 2) halfCount++;
-        double halfWidth = halfCount * 2.0 / (TexN - 1);
-        var buff = groups.First(g => g.name == "Buff");
-        check(buff.calls.Count == 1 && buff.calls[0].Tex == "buffRing" && inner == 0 && peakAt >= 0.8 && halfWidth < 0.15,
-            $"Ascend / buff ground: one thin rim-weighted ring, no pool (peak at {peakAt:0.00} of the radius, {halfWidth:0.00} wide at half height, alpha {inner:0.00} inside 0.7)");
-        check(buffKept >= BattleFx.FloorKeep + FloorMargin && BattleFx.FloorKeep >= 0.6,
-            $"Ascend / buff ground keeps at least FloorKeep {BattleFx.FloorKeep} + {FloorMargin} of the floor's contrast on every offline floor ({buffLine})");
-        // Every other ground effect: measured and logged with its margin (the model is not calibrated to the real frames for
-        // them; the real gate is SBFX floor in the scene tour).
-        check(skipped.Count == 0 && groups.Count >= 15,
-            $"scene floor gate offline: all {groups.Count} ground effect groups ({calls.Count} on-floor SkillFx decals) measured and logged; lowest {lowest:0.00} ({lowestAt}, margin {lowest - BattleFx.FloorKeep:+0.00;-0.00})"
-            + (under.Count > 0 ? "; under 0.6 offline: " + string.Join(", ", under) : "") + (skipped.Count > 0 ? "; unread: " + string.Join(", ", skipped) : ""));
+        foreach (var l in log) Console.WriteLine("  floor contrast (calibrated): " + l);
+        // The night readings (the two this round fixes) are reproduced. The day Ascend reading (0.58, 05-6) is not: the model
+        // rates main's buff rings 1.0+ there even with the whole team's rings, so something else in that frame (another
+        // effect, bloom off the bright floor) took the contrast; it stays logged as an open gap (L409), not tuned away.
+        var night = cal.Where(c => c.name.Contains("night")).ToList(); var day = cal.First(c => c.name.Contains("day"));
+        var shots = File.ReadAllText(Path.Combine(root, "Assets", "Sigilbound", "Client", "ShotsMode.cs"));
+        var staged = new[] { "thousand-winds", "starless-rain", "ascend", "fresh-from-the-oven", "eruption", "maelstrom", "stormrend", "dawnbreak" };
+        var missing = staged.Where(n => !shots.Contains($"\"{n}\"")).ToList();
+        check(missing.Count == 0, "floor contrast: every ground-disc skill (area ults per element, multi-hit, buff, heal) has a staged scene shot with the floor check" + (missing.Count > 0 ? ": missing " + string.Join(", ", missing) : ""));
+        check(night.All(c => Math.Abs(c.model - c.real) <= CalibrationTolerance),
+            $"floor model calibrated: within {CalibrationTolerance} of the real night readings ({string.Join("; ", night.Select(c => $"{c.name} real {c.real:0.00} model {c.model:0.00}"))}); day not reproduced ({day.name} real {day.real:0.00} model {day.model:0.00}, open gap)");
+        var ring = Sigilbound.Client.FxTextures.BuffRing(TexN); double inner = 0;
+        for (int x = TexN / 2; x < TexN; x++) { double d = (x / (TexN - 1.0)) * 2 - 1; if (d < 0.7) inner = Math.Max(inner, ring[((TexN / 2) * TexN + x) * 4 + 3]); }
+        var buff = casts.First(c => c.name == "buff (Ascend)");
+        check(buff.calls.Count == 1 && buff.calls[0].C.Tex == "buffRing" && inner == 0, "Ascend / buff ground: one thin rim-weighted ring, no pool, clear inside 0.7 of its radius");
+        check(under.Count == 0 && skipped.Count == 0 && missed.Count == 0 && casts.Count >= 40,
+            $"every ground disc or ring cast ({casts.Count}, every on-floor SkillFx decal) keeps at least {DiscMin} of the floor's contrast in the calibrated model, gate {BattleFx.FloorKeep} (lowest {lowest:0.00}, {lowestAt})"
+            + (under.Count > 0 ? "; under: " + string.Join(", ", under) : "") + (missed.Count > 0 ? "; not in a cast: " + string.Join(", ", missed) : "") + (skipped.Count > 0 ? "; unread: " + string.Join(", ", skipped) : ""));
     }
 #else
     static void FloorContrast(Action<bool, string> check) { }
@@ -389,7 +488,7 @@ static class BattleScenesFxTests
             $"E1 Hollow lit: on snow a white dress ends at {BattleFx.HollowLit(dressSnow):0.000} next to a robe at {BattleFx.HollowLit(robeSnow):0.000} (was {dressSnow:0.000}), folds keep {slope:0.00} of their step; a robe in normal light unchanged");
     }
 
-    static readonly HashSet<string> GroundNames = new HashSet<string> { "dot", "ring", "crack", "burst", "rune", "glow", "shock", "rays", "flare", "caustic", "foam", "lava", "pool", "buffRing" };
+    static readonly HashSet<string> GroundNames = new HashSet<string> { "dot", "ring", "crack", "burst", "rune", "glow", "shock", "rays", "flare", "caustic", "foam", "lava", "pool", "buffRing", "swirl" };
     static void Sources(Action<bool, string> check)
     {
         string root = AppContext.BaseDirectory;

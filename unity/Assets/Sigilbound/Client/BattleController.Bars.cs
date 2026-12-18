@@ -87,7 +87,19 @@ namespace Sigilbound.Client
         {
             if (u.Titan) return TitanHeight(v) * 1.12f;
             float s = u.Boss ? (float)BattleLayout.BossScale(u.Template.Id) : 1f;
-            return v != null && v.HeadTop ? Mathf.Max(1f, v.HeadTop.position.y - v.transform.position.y + 0.1f * s) : 2.0f * s;
+            // Frame 1 (main build 2029: barFromOwner 11.5% on matrix-battle-10-6-start's opening frame, 2.9% later): until a
+            // model has been posed for PoseFrames frames its head marker and bounds are not trusted; the bar is seeded from the
+            // rest-pose head (2.0 m x scale), so the opening layout is the same every run.
+            if (v == null || !Posed(v)) return 2.0f * s;
+            return v.HeadTop ? Mathf.Max(1f, v.HeadTop.position.y - v.transform.position.y + 0.1f * s) : 2.0f * s;
+        }
+        const int PoseFrames = 2;
+        readonly Dictionary<CharacterView, int> _posedFrom = new Dictionary<CharacterView, int>();
+        bool Posed(CharacterView v)
+        {
+            if (v.AwaitingModel || v.Model == null) { _posedFrom.Remove(v); return false; }
+            if (!_posedFrom.TryGetValue(v, out int f)) _posedFrom[v] = f = Time.frameCount;
+            return Time.frameCount - f >= PoseFrames;
         }
 
         // Numbers start on the hit unit's upper body and rise from there, under its bar (never from the bar). The Titan's
@@ -195,12 +207,34 @@ namespace Sigilbound.Client
             var targets = new List<CharacterView>();
             foreach (var kv in _views) if (kv.Key.Ally && kv.Key.Alive && kv.Value != null) targets.Add(kv.Value);
             if (targets.Count == 0) return false;
-            bool all = sk.Target == Target.AllEnemies;
+            bool all = sk.Target == Target.AllEnemies || sk.Target == Target.AllAllies, support = sk.Mult <= 0;
             if (!all) targets.RemoveRange(1, targets.Count - 1);
             Vector3 sum = Vector3.zero; foreach (var v in targets) sum += v.transform.position;
             var c = sum / targets.Count; if (all) c.x *= 0.3f; c.y = 0; LastAreaAt = c;
-            if (idx == 2 && all) { fx.Aoe(c, 1.9f, E); fx.Shockwave(c, E, 2.6f, E != Element.Shadow); }
-            foreach (var v in targets) { fx.Impact(v.Center, E, false); fx.Signature(v.Center, E, motif, idx == 2 ? 1.0f : 0.9f); }
+            if (idx == 2 && all && !support) { fx.Aoe(c, 1.9f, E); fx.Shockwave(c, E, 2.6f, E != Element.Shadow); }
+            // L409: support skills lay their heal pool and one buff ring per status, as the battle does (deduped per unit);
+            // multi-hit skills land every hit MultiHitGap apart with crits on alternate hits (Thousand Winds), as the battle does.
+            if (support)
+            {
+                bool heals = false; foreach (var f in sk.Fx ?? System.Array.Empty<FxDef>()) if (f.Type == FxType.Heal) heals = true;
+                foreach (var v in targets)
+                {
+                    var feet = v.transform.position;
+                    if (heals) fx.Heal(feet);
+                    foreach (var f in sk.Fx ?? System.Array.Empty<FxDef>()) if (f.Type != FxType.Heal) fx.Buff(feet, FxDef.IsBuff(f.Type));
+                }
+                return true;
+            }
+            foreach (var v in targets)
+            {
+                var tv = v;
+                for (int hit = 0; hit < Mathf.Max(1, sk.Hits); hit++)
+                {
+                    bool crit = sk.Hits > 1 && hit % 2 == 0;
+                    if (hit == 0) { fx.Impact(tv.Center, E, crit); fx.Signature(tv.Center, E, motif, idx == 2 ? 1.0f : 0.9f); }
+                    else StartCoroutine(Later(hit * (float)Impact.MultiHitGap, () => { if (tv != null) fx.Impact(tv.Center, E, crit); }));
+                }
+            }
             return true;
         }
         // Any unit's model still loading (the shots tour waits for none, round 8).
@@ -354,6 +388,7 @@ namespace Sigilbound.Client
                 _bars.Add(UnitBar.Above(hx, hy, boss, u.Titan, boss && Ui.Landscape, s, !Ui.Landscape));
             }
             float minX = Mathf.Max(0, Ui.Safe.x) + 4, maxX = Mathf.Min(Ui.W, Ui.Safe.xMax) - 4;
+            if (maxX - minX < Ui.W * 0.5f) { minX = 4; maxX = Ui.W - 4; }   // a safe area not read yet (frame 1): the whole width
             UnitBar.Resolve(_bars, _bodies, _barBlocks, _bigBar, hudBottom, minX, maxX);
             if (Event.current.type == EventType.Repaint) Measure(cam, side, hudBottom);
             for (int i = 0; i < _barUnits.Count; i++)

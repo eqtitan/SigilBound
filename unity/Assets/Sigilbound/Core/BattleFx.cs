@@ -106,11 +106,16 @@ namespace Sigilbound.Core
         // over that without it.
         public static double FloorKept(double meanWith, double spreadWith, double meanWithout, double spreadWithout)
             => spreadWithout <= 1e-4 || meanWithout <= 1e-4 || meanWith <= 1e-4 ? 1 : (spreadWith / meanWith) / (spreadWithout / meanWithout);
-        public static double GroundMask(double d)
-        {
-            double rim = Smooth(GroundRimFrom, GroundRimTo, d), s = Math.Sin(d * Math.PI * 5);
-            return Math.Min(1, GroundCentre + (1 - GroundCentre) * rim + GroundRipple * s * s * (1 - rim));
-        }
+        // L409 (proof 50388629871: Thousand Winds' rings 0.53 and Starless Rain's swirl 0.54 by night): the centre and its soft
+        // rings still lifted a night floor (display ~0.1) toward the unit's own brightness and washed the unit out. A ground
+        // decal is now a rim only: nothing inside GroundRimInner of its radius, full from GroundRimFull (the texture's own
+        // edge fades it out); swirls keep thin arms from GroundArmsInner (GroundArms).
+        public const double GroundRimInner = 0.74, GroundRimFull = 0.88, GroundArmsInner = 0.12, GroundArmsFull = 0.3;
+        // One ground set per unit per GroundRepeat s (a four-hit skill laid four pools in a second: concentric rings that
+        // covered the floor round the target).
+        public const double GroundRepeat = 0.6;
+        public static double GroundMask(double d) => Smooth(GroundRimInner, GroundRimFull, d);
+        public static double GroundArms(double d) => Smooth(GroundArmsInner, GroundArmsFull, d);
 
         // ---------- dark effect smoke (review E3; SkillFx.Murk) ----------
         // Dark puffs (shadow ink, the area blow's element smoke, smoke and wisp motifs) read as dirt or a black hole behind the

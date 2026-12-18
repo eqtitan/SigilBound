@@ -5,9 +5,10 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
-## 2026-12-18 | Tidier bars and buff rings
-fix: On tablets, crowded boss fights keep every health bar right over its own fighter, stacked above a neighbour's bar when there is no room beside it.
-fix: Buff rings on the ground are a thin glowing rim, so the ground shows through the middle.
+## 2026-12-18 | Ground effects you can see through
+fix: Buff rings, area spells and hit circles on the ground are thin glowing rims and swirling arms, so the ground and the fighters' feet show through, even at night.
+## 2026-12-18 | Health bars stay over their fighters
+fix: Health bars stay right over their own fighter from the first frame of a battle, stacking above a neighbour's bar on crowded screens (tablets, boss fights) instead of sliding to the side.
 ## 2026-12-18 | Clearer battle effects
 fix: Area, heal and buff circles on the ground are see-through in the middle with soft rings, so heroes' feet stay visible.
 fix: Shield bubbles are a light rim, so the hero inside stays visible.
