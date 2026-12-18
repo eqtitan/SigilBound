@@ -11,8 +11,9 @@ with the old image-to-3D paint showing as jagged pale chips (real build 50241312
 - the glowing seams of the card (chest, arms, wherever the old glow map had them) are the cracks inside those zones;
   his eyes keep their old glow; his face keeps the light and shade of its old paint under the new stone colour;
 - the chimney and the poker keep their own pictures, resampled into the new atlas;
-- a stone collar is added round the chimney's bottom course, its lower edge following his back 5 cm below the surface,
-  with a few rubble stones at its foot: the course was cut by his curved back in a wavy line visible at battle size.
+- a rounded stone mound is added round the chimney's bottom course, its foot on his back all the way round and its rim
+  just over the line where his back cuts the course (that cut showed as a wavy line at battle size; on the rear side the
+  course hangs clear of his back, and the mound fills that gap).
 Writes the GLB, _albedo.png, _glow.png and _mat.png; then run bake-maps.mjs obrecht --normal derive --force (normal + AO
 for the new atlas) and ao_floor.py, as build_obrecht.sh says.
 """
@@ -32,7 +33,8 @@ FINE = float(os.environ.get("STONE_FINE", 0.07))      # small fractures inside s
 CRACKW = float(os.environ.get("STONE_CRACKW", 0.008)) # half width of a main crack (m)
 WOBBLE = float(os.environ.get("STONE_WOBBLE", 0.025)) # crack wobble (m)
 PLATE = np.array([86.0, 79.0, 74.0]); CRACK = np.array([36.0, 32.0, 30.0]); SPREAD = 10.0
-GLOWC = np.array([255.0, 150.0, 60.0])
+GLOWC = np.array([225.0, 105.0, 35.0])   # glowing seams; the game adds the glow map x1.5 on top of the albedo, so a
+EYEC = np.array([190.0, 70.0, 15.0])     # bright orange in both maps came out white-yellow (run 50362412242): deeper here
 BLENDER = os.environ.get("BLENDER", r"C:/Program Files/Blender Foundation/Blender 4.2/blender.exe")
 _UNWRAP = """
 import bpy, sys, math
@@ -156,7 +158,13 @@ def box_tris(c):
 
 
 def collar(V, N, F, J, W, lab, chim, torso, fdom):
-    """Stone collar round the chimney's lowest course + rubble. Returns triangles (t,3,3), J/W per triangle corner."""
+    """Stone mound round the chimney's lowest course. Returns triangles (t,3,3), corner normals (t,3,3), J/W per corner.
+
+    Run 50362412242: a collar with a flat bottom (a fixed 5 cm under the course) hung in the air where the course stands
+    clear of his back and read as a plate with a ruler-straight lower edge and a saw-tooth top; the rubble read as spikes
+    in front views. So: no rubble, and a rounded mound from a rim just above the cut down to his back, its foot on the
+    nearest point of his back for every column round the course, with smooth normals.
+    """
     cen = {l: V[np.unique(F[lab == l])].mean(0) for l in chim}
     low = min(chim, key=lambda l: cen[l][1]); high = max(chim, key=lambda l: cen[l][1] if (lab == l).sum() == 28 else -9)
     ax = cen[high] - cen[low]; ax /= np.linalg.norm(ax)
@@ -173,70 +181,80 @@ def collar(V, N, F, J, W, lab, chim, torso, fdom):
     _, e1, e2, hx, hy = best
     print(f"[stone] course footprint {hx * 200:.1f} x {hy * 200:.1f} cm")
     bot = (V[vs] - cen[low]) @ ax; base = cen[low] + ax * bot.min()
-    TT = V[F[(lab == torso) & ~np.isin(fdom, ['Head', 'neck_01'])]]
-    def rect(mx, my, n=6):
-        pts = []
-        for s in range(4):
-            for i in range(n):
-                t = i / n
-                a = [(-1, -1), (1, -1), (1, 1), (-1, 1)][s]; b = [(-1, -1), (1, -1), (1, 1), (-1, 1)][(s + 1) % 4]
-                x = (a[0] + (b[0] - a[0]) * t) * mx; y = (a[1] + (b[1] - a[1]) * t) * my; pts.append((x, y))
-        return np.array(pts)
-    BAND = float(os.environ.get('STONE_BAND', 0.045)); SINK = 0.05
-    out_r = rect(hx + 0.028, hy + 0.028, 12); in_r = rect(hx + 0.006, hy + 0.006, 12)
-    def inside(P):                                                       # ray parity against his closed torso
-        d = np.array([0.577, 0.577, 0.577]); e1_ = TT[:, 1] - TT[:, 0]; e2_ = TT[:, 2] - TT[:, 0]; out = np.zeros(len(P), bool)
-        p = np.cross(d, e2_); det = (e1_ * p).sum(1); ok = np.abs(det) > 1e-12; inv = np.where(ok, 1 / np.where(ok, det, 1), 0)
-        for i, o in enumerate(P):
-            s_ = o - TT[:, 0]; u = (s_ * p).sum(1) * inv; q = np.cross(s_, e1_); v = (q @ d) * inv; t = (e2_ * q).sum(1) * inv
-            out[i] = (ok & (u >= 0) & (v >= 0) & (u + v <= 1) & (t > 0)).sum() % 2 == 1
-        return out
-    # the cut line: on each column just outside the course faces, the highest point (along the chimney) still inside his body
-    scan = rect(hx + 0.005, hy + 0.005, 12); hs = np.linspace(-0.05, 0.45, 51)
-    Pq = (base[None, None] + scan[:, None, :1] * e1 + scan[:, None, 1:] * e2 + hs[None, :, None] * ax).reshape(-1, 3)
-    ins = inside(Pq).reshape(len(scan), len(hs))
-    cm = np.array([hs[np.where(r)[0].max()] if r.any() else 0.0 for r in ins])
-    cs = np.r_[cm[-2:], cm, cm[:2]]; cm = np.maximum(cm, np.convolve(cs, np.ones(5) / 5, "valid"))    # smooth, never below the cut
-    ob_ = base + out_r[:, :1] * e1 + out_r[:, 1:] * e2; ib_ = base + in_r[:, :1] * e1 + in_r[:, 1:] * e2
-    print("[stone] contact (cm):", np.round(cm * 100).astype(int).tolist())
-    print(f"[stone] chimney contact line spans {np.ptp(cm) * 100:.1f} cm along the chimney")
-    otop = ob_ + ax[None] * (cm[:, None] + BAND); itop = ib_ + ax[None] * (cm[:, None] + BAND)
-    obot = ob_ - ax[None] * SINK; ibot = ib_ - ax[None] * SINK                # a socket: from below the course up past the cut
-    n = len(out_r); T = []
-    for i in range(n):
-        j = (i + 1) % n
-        T += [(obot[i], obot[j], otop[j]), (obot[i], otop[j], otop[i])]       # outer wall
-        T += [(ibot[j], ibot[i], itop[i]), (ibot[j], itop[i], itop[j])]       # inner wall
-        T += [(otop[i], otop[j], itop[j]), (otop[i], itop[j], itop[i])]       # top rim
-        T += [(obot[j], obot[i], ibot[i]), (obot[j], ibot[i], ibot[j])]       # bottom (inside his back)
-    T = np.array(T); kind = np.arange(len(T)) % 8 // 2                  # 0 outer, 1 inner, 2 top, 3 bottom
-    c0 = (otop.mean(0) + obot.mean(0)) / 2
-    fn = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]); cc = T.mean(1); rad = cc - c0 - np.outer((cc - c0) @ ax, ax)
-    want = np.where(kind[:, None] == 0, rad, np.where(kind[:, None] == 1, -rad, np.where(kind[:, None] == 2, ax[None], -ax[None])))
-    flip = np.einsum("ij,ij->i", fn, want) < 0; T[flip] = T[flip][:, [0, 2, 1]]
-    cv = vs[0]; CJ = np.repeat(np.repeat(J[cv][None], 3, 0)[None], len(T), 0); CW = np.repeat(np.repeat(W[cv][None], 3, 0)[None], len(T), 0)
-    # rubble: a few squashed, jittered stones on his back round the collar's foot
-    rng = np.random.default_rng(5); ico = _ico(); RT = []; RJ = []; RW = []
-    tv = np.unique(F[lab == torso]); tree = cKDTree(V[tv])
-    for k in rng.choice(n, 7, replace=False):
-        p = obot[k] + ax * (SINK + cm[k]); nrm = (p - c0) - ((p - c0) @ ax) * ax; nrm /= np.linalg.norm(nrm)
-        r = rng.uniform(0.022, 0.04); P = ico * rng.uniform(0.8, 1.2, (len(ico), 1))
-        P = P * r; P = P - np.outer(P @ ax, ax) * 0.35                       # flattened along the chimney axis
-        nv = tv[tree.query(p)[1]]; sn = N[nv] / (np.linalg.norm(N[nv]) + 1e-9)
-        ctr = V[nv] + sn * r * 0.15                                          # seated on his surface, mostly sunk in
-        for f in _ICOF: RT.append(P[list(f)] + ctr)
-        RJ += [np.repeat(J[nv][None], 3, 0)] * len(_ICOF); RW += [np.repeat(W[nv][None], 3, 0)] * len(_ICOF)
-    T = np.r_[T, np.array(RT)]; CJ = np.r_[CJ, np.array(RJ)]; CW = np.r_[CW, np.array(RW)]
-    print(f"[stone] collar {len(T) - len(RT)} faces, rubble {len(RT)} faces")
-    return T, CJ, CW, len(T) - len(RT)
-
-
-_t = (1 + 5 ** 0.5) / 2
-_ICOV = np.array([(-1, _t, 0), (1, _t, 0), (-1, -_t, 0), (1, -_t, 0), (0, -1, _t), (0, 1, _t), (0, -1, -_t), (0, 1, -_t),
-                  (_t, 0, -1), (_t, 0, 1), (-_t, 0, -1), (-_t, 0, 1)], float)
-_ICOF = [(0, 11, 5), (0, 5, 1), (0, 1, 7), (0, 7, 10), (0, 10, 11), (1, 5, 9), (5, 11, 4), (11, 10, 2), (10, 7, 6), (7, 1, 8),
-         (3, 9, 4), (3, 4, 2), (3, 2, 6), (3, 6, 8), (3, 8, 9), (4, 9, 5), (2, 4, 11), (6, 2, 10), (8, 6, 7), (9, 8, 1)]
-def _ico(): return _ICOV / np.linalg.norm(_ICOV, axis=1, keepdims=True)
+    limbs = ['Head', 'neck_01', 'upperarm_l', 'upperarm_r', 'lowerarm_l', 'lowerarm_r', 'hand_l', 'hand_r']
+    tm = (lab == torso) & ~np.isin(fdom, limbs); TT = V[F[tm]]; TN = N[F[tm]].mean(1)
+    # his back as dense surface samples (about one per 5 mm), with the mesh normals
+    rng = np.random.default_rng(11); ar = 0.5 * np.linalg.norm(np.cross(TT[:, 1] - TT[:, 0], TT[:, 2] - TT[:, 0]), axis=1)
+    ns = int(ar.sum() / 0.005 ** 2); fi = rng.choice(len(TT), ns, p=ar / ar.sum()); r_ = rng.uniform(size=(ns, 2))
+    r_[r_.sum(1) > 1] = 1 - r_[r_.sum(1) > 1]
+    SP = TT[fi, 0] + r_[:, :1] * (TT[fi, 1] - TT[fi, 0]) + r_[:, 1:] * (TT[fi, 2] - TT[fi, 0])
+    SN = TN[fi] / (np.linalg.norm(TN[fi], axis=1, keepdims=True) + 1e-12); stree = cKDTree(SP)
+    # ring round the course: points on its sides plus quarter arcs at the corners, each with an outward direction,
+    # so ring(d) is the course outline grown by d with round corners (the same index on every ring)
+    NS, NC = 20, 5; cs = [(-1, -1), (1, -1), (1, 1), (-1, 1)]; sn = [(0, -1), (1, 0), (0, 1), (-1, 0)]; B = []; D = []
+    for s in range(4):
+        a, b = np.array(cs[s], float), np.array(cs[(s + 1) % 4], float)
+        for i in range(NS): B.append(a + (b - a) * i / NS); D.append(np.array(sn[s], float))
+        a1 = np.arctan2(sn[s][1], sn[s][0]); a2 = a1 + np.pi / 2
+        for i in range(1, NC): t = a1 + (a2 - a1) * i / NC; B.append(b); D.append(np.array([np.cos(t), np.sin(t)]))
+    B = np.array(B) * [hx, hy]; D = np.array(D); n = len(B)
+    def at(d, h):                                                        # 3D points of ring d at heights h (along the chimney)
+        q = B + D * d; return base[None] + q[:, :1] * e1 + q[:, 1:] * e2 + np.asarray(h)[:, None] * ax
+    TOP0 = 0.45
+    def contact(d):                                                      # where a column at d first meets his body from above
+        t = ray_hit(at(d, np.full(n, TOP0)), np.repeat(-ax[None], n, 0), TT); return TOP0 - t
+    def smooth(c, sig):
+        k = np.exp(-0.5 * (np.arange(-int(3 * sig), int(3 * sig) + 1) / sig) ** 2); k /= k.sum(); m = len(k) // 2
+        return np.convolve(np.r_[c[-m:], c, c[:m]], k, "valid")
+    BAND = float(os.environ.get('STONE_BAND', 0.035)); SINK = 0.05
+    d0, d1, d3 = 0.004, 0.014, 0.030
+    c0 = contact(d0)
+    # the chimney leans back off his shoulders: on its front side his body comes far up the bricks, on its rear and outer
+    # sides the bottom course hangs 10-16 cm clear of his back (a ray down those columns meets his hips). The rim sits a
+    # band above the cut (or above the course bottom where there is no cut), and the mound runs from it down to his back.
+    hang = ~(c0 > -0.05); c0 = np.where(hang, 0.0, c0)
+    print(f"[stone] course bottom hangs clear of his back on {hang.mean() * 100:.0f}% of the ring; cut up to {c0.max() * 100:.0f} cm")
+    up = np.maximum.reduce([np.roll(c0, k) for k in range(-3, 4)])
+    top = smooth(up, 3.0) + BAND
+    rim = at(d1, top + 0.004)
+    def onback(Pq, sink):
+        k = stree.query(Pq)[1]; return SP[k] - SN[k] * sink
+    f0 = onback(at(d3, top - 0.03), 0.0)
+    f0 = np.stack([smooth(f0[:, c], 2.5) for c in range(3)], -1)                 # no crossing feet
+    foot = onback(f0, 0.012)                                                      # just under his surface
+    L = np.linalg.norm(rim - foot, axis=1)
+    # where his back is far (the course hangs clear), a long web down to it showed edge-on as a stray strip below the
+    # bricks: there the mound stops on the bricks as a small rounded bead round the course bottom instead
+    wb = np.clip((L - 0.065) / 0.025, 0, 1); wb = np.clip(smooth(np.maximum.reduce([np.roll(wb, k) for k in range(-2, 3)]), 2.0), 0, 1)
+    bead = at(d0 + 0.002, np.full(n, -0.004))
+    foot = foot * (1 - wb[:, None]) + bead * wb[:, None]
+    L = np.linalg.norm(rim - foot, axis=1)
+    out3 = D[:, :1] * e1 + D[:, 1:] * e2
+    def mid(t, bulge):
+        return rim + (foot - rim) * t + (out3 * 0.8 + ax[None] * 0.3) * (L * bulge)[:, None]
+    # the closing row sinks 5 cm only where his back cuts the course; elsewhere it sits on the course bottom edge (5 cm
+    # under it, it hung in the air below the bricks as a strip)
+    rows = [at(d0, np.where(c0 > 0.02, c0 - SINK, np.minimum(c0, 0.0))), at(d0, top), rim, mid(0.33, 0.16), mid(0.67, 0.12), foot]
+    print(f"[stone] mound from rim to foot {L.min() * 100:.1f}-{L.max() * 100:.1f} cm; a bead on the bricks on {(wb > 0.5).mean() * 100:.0f}% of the ring")
+    if os.environ.get("STONE_DBG"): print("[stone] L", np.round(L * 100).astype(int).tolist()); print("[stone] top", np.round(top * 100).astype(int).tolist())
+    R = len(rows); PV = np.concatenate(rows); vid = []
+    for r in range(R):
+        r1 = (r + 1) % R                                                              # the last pair closes the bottom inside him
+        for i in range(n):
+            j = (i + 1) % n; vid += [(r * n + i, r * n + j, r1 * n + j), (r * n + i, r1 * n + j, r1 * n + i)]
+    vid = np.array(vid)
+    fn = np.cross(PV[vid[:, 1]] - PV[vid[:, 0]], PV[vid[:, 2]] - PV[vid[:, 0]])
+    if (fn[2 * n:4 * n] @ ax).sum() < 0: vid = vid[:, [0, 2, 1]]; fn = -fn       # the rim (row 1 -> 2) faces up
+    vn = np.zeros((R * n, 3))
+    for c in range(3): np.add.at(vn, vid[:, c], fn)                               # smooth normals
+    vn /= np.linalg.norm(vn, axis=1, keepdims=True) + 1e-12
+    T = PV[vid]; CN = vn[vid]
+    # skin: the whole mound rides with the chimney (spine_03). Skinning its foot to his back stretched it between the two
+    # in Sword_Attack and Spell_Simple_Shoot (tear check 21 -> 707 cm2)
+    src_v = np.full(R * n, vs[0])
+    CJ = J[src_v][vid]; CW = W[src_v][vid]
+    print(f"[stone] collar {len(T)} faces, no rubble")
+    return T, CN, CJ, CW, len(T)
 
 
 def main(src, out_dir):
@@ -257,10 +275,10 @@ def main(src, out_dir):
     keep = np.isin(lab, chim + poker)                                     # faces that keep their own picture
     print(f"[stone] {len(cnt)} pieces: torso {cnt[torso]} faces, chimney {len(chim)} pieces, poker {len(poker)} pieces")
 
-    # chimney collar + rubble, appended as new faces (own vertices, flat normals)
-    CT, CJ, CW, ncol = collar(V, N, F, J, W, lab, chim, torso, fdom)
-    nv0 = len(V); fn = np.cross(CT[:, 1] - CT[:, 0], CT[:, 2] - CT[:, 0]); fn /= np.linalg.norm(fn, axis=1, keepdims=True) + 1e-12
-    V = np.r_[V, CT.reshape(-1, 3)]; N = np.r_[N, np.repeat(fn, 3, 0)]; UV = np.r_[UV, np.zeros((len(CT) * 3, 2))]
+    # chimney collar, appended as new faces (own vertices, smooth normals)
+    CT, CN, CJ, CW, ncol = collar(V, N, F, J, W, lab, chim, torso, fdom)
+    nv0 = len(V)
+    V = np.r_[V, CT.reshape(-1, 3)]; N = np.r_[N, CN.reshape(-1, 3)]; UV = np.r_[UV, np.zeros((len(CT) * 3, 2))]
     J = np.r_[J, CJ.reshape(-1, J.shape[1])]; W = np.r_[W, CW.reshape(-1, W.shape[1])]
     F = np.r_[F, nv0 + np.arange(len(CT) * 3).reshape(-1, 3)]; nf0 = len(lab)
     fdom = np.r_[fdom, np.full(len(CT), 'collar')]; lab = np.r_[lab, np.full(len(CT), lab.max() + 1)]; keep = np.r_[keep, np.zeros(len(CT), bool)]
@@ -317,8 +335,8 @@ def main(src, out_dir):
     col = col * (1 - glowk[:, None]) + GLOWC[None] * glowk[:, None]
     gcol = GLOWC[None] * glowk[:, None]
     eyes = head[f_] & ~keep[f_]
-    eg = oglo[eyes].max(1, keepdims=True) * (GLOWC[None] / 255.0)        # his card's orange, at the old eye brightness
-    gcol[eyes] = np.maximum(gcol[eyes], eg); col[eyes] = np.where(oglo[eyes].mean(1, keepdims=True) > 30, oalb[eyes] * 0.4 + GLOWC[None] * 0.6, col[eyes])
+    eg = oglo[eyes].max(1, keepdims=True) * (EYEC[None] / 255.0)         # his card's orange-red, at the old eye brightness
+    gcol[eyes] = np.maximum(gcol[eyes], eg); col[eyes] = np.where(oglo[eyes].mean(1, keepdims=True) > 30, oalb[eyes] * 0.3 + np.array([150.0, 55.0, 20.0])[None] * 0.7, col[eyes])
     # chimney and poker: their own pictures
     k_ = ~stone_f; col[k_] = oalb[k_]; gcol[k_] = oglo[k_]
     mcol = omat.copy(); mcol[stone_f] = (0, 90, 0)
