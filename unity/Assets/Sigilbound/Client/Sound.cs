@@ -288,7 +288,7 @@ namespace Sigilbound.Client
             Play(name, volume, rate, jitter, PanOf(world));
         }
 
-        // A long cue on a source of its own (Hell's Puzzle's timeline, 4.07 s), so its cinematic can hold it with
+        // A long cue on a source of its own (Hell's Puzzle's timeline, 4.04 s), so its cinematic can hold it with
         // Pause/UnPause while the close-up eases back, without touching the shared effect sources.
         AudioSource _cue;
         public AudioSource PlayCue(string name, Vector3 world, float volume = 1)

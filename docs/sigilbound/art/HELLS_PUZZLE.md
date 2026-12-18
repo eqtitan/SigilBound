@@ -147,7 +147,7 @@ caption under it, rising 0.6 s. One number (the four chains are one hit).
   (the HP actually lost) at 1.15. Owner decision 8.2: 30% of current or of max HP.
 
 ### 5.5 Sound
-Grid times; the cue is rendered stretched (`make_puzzle.py` STRETCH = 5.0 / 2.15: 4.07 s long, each event at grid x 2.326;
+Grid times; the cue is rendered stretched (`make_puzzle.py` STRETCH = 5.0 / 2.15: 4.04 s long after the silent tail is trimmed, each event at grid x 2.326;
 the short hits keep their own length and pitch, the slow layers and the whisper lengthen; levelled so its loudest 400 ms
 stays at about -12.1 LUFS, true peak -1.3 dBTP, as before).
 
@@ -175,7 +175,7 @@ Item mechanic, with the approved numbers:
 - once per battle; unique; one per account;
 - the empowered hit deals about **15% of a boss's max HP** (about **5% of the Titan's**);
 - the holder loses **30% HP** (8.2: of CURRENT HP, never fatal);
-- the box starts 1.00 grid (2.33 s at 1x) before the holder's contact frame so the crush lands on it.
+- the box starts 1.00 grid (2.33 s at 1x on the clip's clock; with the close-up's 0.93 s hold, 3.26 s) before the holder's contact frame so the crush lands on it.
 
 Integration work:
 1. The puzzle as its own renderer and material on the holder (8.4), glow colour ember, `_GlowColor` x `hp_glow`.
@@ -255,7 +255,7 @@ Spend for this step: 2 Gemini images (8 c) + 1 TRELLIS model (2 c) = **10 US cen
 - **Timing (owner decisions hells-puzzle-3s then hells-puzzle-5s, 2026-12-18):** the whole show (push-in, unfold, hold) is
   5.0 s at 1x, 2.5 s at 2x, 1.67 s at 3x (was 0.25 + 1.50 + 0.40 = 2.15 s at 1x). Every grid time below lasts
   `PuzzleCloseup.Stretch` (5.0 / 2.15) as long: push-in 0.58 s, unfold to the chains 1.86 s, hold 0.93 s, crush 2.33 s
-  after the unfold starts, spent at 3.02 s, the clip's end at 3.49 s. Tap to skip (0.15 s guard, 0.12 s ease back) is not stretched. The tour logs each beat's show time
+  after the unfold starts on the clip's clock (3.26 s with the hold; 3.84 s into the show), spent at 3.02 s on the clip's clock, the clip's end at 3.49 s. Tap to skip (0.15 s guard, 0.12 s ease back) is not stretched. The tour logs each beat's show time
   (`SBPUZZLE beat <b> ... at=<s>`). Tests: PuzzleCloseupTests (5.0 / 2.5 / 1.67 s, even spread, wiring).
 - **Close-up (owner request after CI run 46238013232, where the bloom was a few pixels):** `Core/PuzzleCloseup.cs`. A 0.25-grid
   (0.58 s at 1x) push-in on the holder's hip and the dormant box, the unfold's 0.00-0.80 (awakening, opening, bloom) in the close-up

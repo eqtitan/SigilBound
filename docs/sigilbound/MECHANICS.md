@@ -790,7 +790,7 @@ holder, no Source). The client (`Client/BattleController.Puzzle.cs`) stages them
 clip's 1.5 s beat grid (scaled by battle speed). Owner decisions hells-puzzle-3s then hells-puzzle-5s (2026-12-18): the whole cinematic (close-up
 push-in, unfold, hold) takes **5.0 s at 1x** (was about 2.15 s), 2.5 s at 2x and about 1.67 s at 3x. The time is spread evenly:
 every grid time lasts `PuzzleCloseup.Stretch` = 5.0 / 2.15 (about 2.33x) as long, so the crush (grid 1.00) lands at 2.33 s
-after the unfold starts, still on the holder's empowered contact (the box starts that much earlier). Without the close-up
+after the unfold starts on the clip's clock (3.26 s with the close-up's hold, 3.84 s into the show), still on the holder's empowered contact (the box starts that much earlier). Without the close-up
 (Reduce motion, replays) it is 3.49 s at 1x. Tap to skip is not slowed. Battle results and damage are unchanged.
 
 Probes (2026-11-29, `dotnet run -c Release -- titandmg [puzzle]`, `-- campaign 60 [puzzle]`; the first hero of every
