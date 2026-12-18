@@ -114,6 +114,9 @@ namespace Sigilbound.Core
         // dark only as a thin, faint rim: the dark puff's opacity at most MurkDarkAlpha, and a glowing core MurkCore of the
         // dark puff's drawn size over it (so only the outer ring of the puff shows dark).
         public const double MurkDarkAlpha = 0.3, MurkCore = 0.62, MurkGlow = 0.55;
+        // Round 8 (12-6: a Flame death's puffs in the deep colour stood as a maroon column behind the hero): the puff itself is the
+        // element's main colour at MurkRim brightness (displayed), never its deep or dark colour.
+        public const double MurkRim = 0.85;
 
         // ---------- the Titan's seams (review E4; SigilCharacterPainted _GlowRamp, mirrored here for the tests) ----------
         // The seams added the element colour x the glow gain on top of the lit body; in a flare every channel passed 1 and the

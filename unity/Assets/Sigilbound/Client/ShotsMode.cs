@@ -2116,11 +2116,26 @@ namespace Sigilbound.Client
                     yield return new WaitForSecondsRealtime(2.2f);    // the reveal ends at 2.5 s and blends into the battle view
                 }
                 else yield return new WaitForSecondsRealtime(2.5f);
+                // Round 8 (15-1, 12-1: a foe still loading at the shot, its spot empty under its bar): wait for every model.
+                for (float until = Time.realtimeSinceStartup + 6f; Battle.ModelsPending() && Time.realtimeSinceStartup < until; ) yield return null;
+                if (Battle.ModelsPending()) ShotLog($"scene {tag}: a model still loading at the shot");
                 var fwd = Arena.Cam.transform.forward;
                 ShotLog($"scene {GameData.Chapters[c]} stage {st + 1}{(hard ? " hard" : "")}: {StoryScenes.Of(c, st)?.Name} cam pitch {Mathf.Asin(Mathf.Clamp(-fwd.y, -1f, 1f)) * Mathf.Rad2Deg:0.0} tilt {(Arena.BossTilt ? "on" : "off")} landmark {Arena.Layout?.Landmark?.Mesh}");
                 yield return Shot(tag);
                 LogBudget(tag);
                 yield return SceneFloor(tag);
+                // Round 8: the skills that showed a fault in these scenes, staged on the team (a random battle casts others).
+                foreach (var (hero, skillNo, name) in StagedSkills(tag))
+                {
+                    if (!Battle.InProgress || !Battle.StageSkill(hero, skillNo)) { ShotLog($"SBFX fx-skill-{name}-staged skipped (no battle, SkillFx or hero)"); continue; }
+                    yield return new WaitForSecondsRealtime(0.3f);
+                    float keepScale = Time.timeScale; Time.timeScale = 0;
+                    yield return ShotNow($"fx-skill-{name}-staged"); LogBudget($"fx-skill-{name}-staged");
+                    yield return SceneFloor($"fx-skill-{name}-staged");
+                    Time.timeScale = keepScale;
+                    ShotLog($"SBFX fx-skill-{name}-staged hero={hero} skill={skillNo} at=({Battle.LastAreaAt.x:0.0},{Battle.LastAreaAt.z:0.0})");
+                    yield return new WaitForSecondsRealtime(1.6f);
+                }
                 Battle.End(ScreenId.Home);
             }
             foreach (var (h, lv) in keepLv) h.level = lv;
@@ -2295,6 +2310,14 @@ namespace Sigilbound.Client
         // Round 7: every campaign scene shot checks the floor round each unit's feet with and without the ground effects (the
         // same frozen frame, ground decals and tubes hidden for one capture): where an effect changed the floor, it must keep
         // FloorKeep of the floor's relative contrast (BattleFx.FloorKept) and clip at most FloorClip (SBFX floor <tag> ... SOLID fails the smoke tour).
+        // Scene tag -> the skills staged there (round 8): 12-3's green ground hit (Rake, the Tide splash) and Crack the Sigil,
+        // 06-1's Dawnbreak (its dust puffs over the team).
+        static (string hero, int idx, string name)[] StagedSkills(string tag) => tag switch
+        {
+            "scene-12-3" => new[] { ("morag", 0, "rake"), ("grimsby", 1, "crack-the-sigil") },
+            "scene-06-1" => new[] { ("lumen", 2, "dawnbreak") },
+            _ => System.Array.Empty<(string, int, string)>(),
+        };
         IEnumerator SceneFloor(string tag)
         {
             if (Arena.Cam == null || SkillFx.I == null || !Battle.InProgress) yield break;

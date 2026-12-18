@@ -155,6 +155,31 @@ namespace Sigilbound.Client
         // A foe caster's ultimate on the team (E2): the area flood and its shockwave, centred as the real one (x 0.3).
         public Vector3 LastAreaAt { get; private set; }
         // Every living unit's feet on the ground (the shots tour's floor check round each unit).
+        // Effects round 8: one named foe skill landing on the team as a real cast shows it (the smoke tour's staged skill shots,
+        // so a fix is proven on the skill that showed the fault, not on whatever the random battle cast): the area flood and shock
+        // for an ultimate on all, then the hit and the caster's signature on each target (the first ally for a single target).
+        public bool StageSkill(string heroId, int idx)
+        {
+            var fx = SkillFx.I; var h = GameData.Hero(heroId);
+            if (fx == null || h == null || idx < 0 || idx >= h.Skills.Length) return false;
+            var sk = h.Skills[idx]; var motif = HeroSignatures.Of(heroId, h.Element);
+            var targets = new List<CharacterView>();
+            foreach (var kv in _views) if (kv.Key.Ally && kv.Key.Alive && kv.Value != null) targets.Add(kv.Value);
+            if (targets.Count == 0) return false;
+            bool all = sk.Target == Target.AllEnemies;
+            if (!all) targets.RemoveRange(1, targets.Count - 1);
+            Vector3 sum = Vector3.zero; foreach (var v in targets) sum += v.transform.position;
+            var c = sum / targets.Count; if (all) c.x *= 0.3f; c.y = 0; LastAreaAt = c;
+            if (idx == 2 && all) { fx.Aoe(c, 1.9f, h.Element); fx.Shockwave(c, h.Element, 2.6f, h.Element != Element.Shadow); }
+            foreach (var v in targets) { fx.Impact(v.Center, h.Element, false); fx.Signature(v.Center, h.Element, motif, idx == 2 ? 1.0f : 0.9f); }
+            return true;
+        }
+        // Any unit's model still loading (the shots tour waits for none, round 8).
+        public bool ModelsPending()
+        {
+            foreach (var kv in _views) if (kv.Key.Alive && kv.Value != null && kv.Value.AwaitingModel) return true;
+            return false;
+        }
         public List<Vector3> FeetPoints()
         {
             var l = new List<Vector3>();

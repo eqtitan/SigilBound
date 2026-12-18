@@ -175,11 +175,19 @@ static class BattleScenesFxTests
             "E2 ground decals in the real build: each adds at most GroundPeak to the floor; one buff ring per unit per instant; the layout tour fails a staged circle the floor can't be seen through (SBFX floor ... SOLID)");
         // Round 7: no dark smoke left outside Murk (dust, heat and mud puffs went grey-black over heroes), Murk's rim in the
         // element's colour; flashes over a body capped; every campaign scene shot checks the floor round each unit.
-        check(!Regex.IsMatch(fx, @"\bSmoke\([^;\n]*(DUST|new Color\(0\.[0-3])") && !fx.Contains("INK") && fx.Contains("var edge = dark ?? Ldr(P.Deep")
+        check(!Regex.IsMatch(fx, @"\bSmoke\([^;\n]*(DUST|new Color\(0\.[0-3])") && !fx.Contains("INK") && fx.Contains("var edge = dark ?? Ldr(P.Main, 1, (float)BattleFx.MurkRim)") && !Regex.IsMatch(fx, @"Ldr\([A-Za-z]+\.Deep, [^)]*\)") && BattleFx.MurkRim >= 0.8
               && BattleFx.AirPeak <= 0.6 && fx.Contains("OnBody(P.Core, 0.6f * fl)") && fx.Contains("OnBody(P.Core, 0.8f * fl)") && BattleFx.DomeOpacity <= 0.3
               && C("ShotsMode.cs").Contains("yield return SceneFloor(tag);") && smoke.Contains("bad \"a ground effect hides the floor in a scene shot")
               && !fx.Contains("// splash crown") && BattleFx.FloorKept(0.17, 0.02, 0.05, 0.02) < BattleFx.FloorKeep && BattleFx.FloorKept(0.06, 0.03, 0.05, 0.02) >= BattleFx.FloorKeep,
             "E3/E2 round 7: smoke and dust tinted by their element (never grey-black), flashes over bodies capped, scene shots fail on a solid ground disc");
+        // Round 8: the faulty skills staged in their own scenes and floor-checked; scene shots wait for every model; no contact
+        // shadow without a body; the storm flash and the bolt's glow capped over bodies.
+        var shotsSrc = C("ShotsMode.cs"); var cv = C("CharacterView.cs");
+        check(shotsSrc.Contains("(\"morag\", 0, \"rake\")") && shotsSrc.Contains("(\"grimsby\", 1, \"crack-the-sigil\")") && shotsSrc.Contains("(\"lumen\", 2, \"dawnbreak\")")
+              && shotsSrc.Contains("yield return SceneFloor($\"fx-skill-{name}-staged\");") && bars.Contains("public bool StageSkill(string heroId, int idx)")
+              && shotsSrc.Contains("Battle.ModelsPending()") && cv.Contains("_shadow.gameObject.SetActive(!AwaitingModel)") && cv.Contains("AwaitingModel = false; ShadowFollowsBody();")
+              && fx.Contains("OnBody(c, 1.3f * fl)") && fx.Contains("OnBody(P.Core, 1.0f), 1.0f, 0.2f"),
+            "E2/E4 round 8: staged Rake, Crack the Sigil and Dawnbreak in their scenes with the floor check; models loaded before scene shots; no shadow without a body; storm flash capped");
         check(BattleFx.DomeOpacity <= 0.5 && BattleFx.DomeCore <= 0.05 && fx.Contains("BattleFx.DomeOpacity") && !fx.Contains("Debris(pos, N(5), 2.4f"),
             "Shield dome and crit flash: a low fresnel rim, no dot over the hero, no dark rock chunks in the flash");
         check(BattleFx.BoltForks >= 3 && fx.Contains("BattleFx.FlashNear") && arena.Contains("RockMat()") && BattleFx.RockLift > 1 && BattleFx.RockGlow > 0,
