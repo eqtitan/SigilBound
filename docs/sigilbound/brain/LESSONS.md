@@ -3824,3 +3824,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: after any change to a cue's timing, measure it with sfx_measure.py before committing and compare loud, lufs and tp with its old row; level to the gate's window, not the script's.
 - Related: L267
 - Evidence: unity/Tools~/audio/make_puzzle.py (STRETCH, finish), sfx-loudness.csv row sfx_hells_puzzle; branch claude/hells-puzzle-3s
+
+## L375 - A camera eased back by blending eye and rotation separately panned over empty ground, hiding what the hold was for
+- Status: solved
+- Systems: scenes, tests
+- Symptom: Hell's Puzzle's breathing hold (proof run 50359918007, frames 155-160) had the box in frame only at its first shot; at camera weight 0.79 and 0.42 the frame showed empty ground and trees with the holder at the edge, so the breathing was never seen and the pan itself was the dead gap the owner had complained about. Every number (weights, timings, breath values) passed.
+- Cause: Arena.Override blends the close-up into the battle view with a linear eye lerp and a separate rotation slerp over the whole 0.93 s hold. Midway the eye is between the two cameras but the aim is a mix of two directions, which points at neither the box nor the battle; nothing tested what was in frame during the blend.
+- Fix: the close-up stays on the box for 0.58 s, then one eased 0.35 s move (PuzzleCloseup.Move, HoldWeight) along PuzzleCloseup.Between: the eye on a straight line, the aim kept near the box (s squared) and turned to the battle view's own line of sight at the box's depth only at the end, applied at full override weight. PuzzleCloseupTests projects the box and the holder's chest through the move (in frame at every step) and checks both ends land exactly.
+- Prevention: a camera transition between two framings gets a path that keeps its subject in frame (aim at the subject, move the eye), not a weight blend of two poses; test what is in frame during the move, not only its timing, and look at the frames in between in the real build (L004).
+- Related: L004, L055
+- Evidence: unity/Assets/Sigilbound/Core/PuzzleCloseup.cs (Move, HoldWeight, Between), Client/BattleController.Puzzle.cs (Cam), unity/Tests~/PuzzleCloseupTests.cs (hold camera); sequential on this branch (L375); main's next free id is L398, the lead renumbers it at merge

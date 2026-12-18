@@ -6,7 +6,8 @@
 // grid x Stretch.
 //   pre-roll 0.25 grid (0.58 s, added): the camera pushes in on the holder's hip and the still-dormant box;
 //   the unfold's grid 0.00-0.80 (dormant, awakening, first opening, full bloom; 1.86 s) plays in the close-up;
-//   hold 0.40 grid (0.93 s, added): the box stays open at bloom's end while the camera eases back to the battle view;
+//   hold 0.40 grid (0.93 s, added): the box stays open at bloom's end, the close-up still on it, then one eased 0.35 s
+//     move (Move) back to the battle view that lands as the chains launch, aimed at the box the whole way (Between);
 //     the open plates breathe in and out twice and the glow pulses with them, over a low hum (Breath, owner decision
 //     hells-puzzle-5s-hold);
 //   then the chains launch (the unfold's 0.80) and the chains, the crush and the "-30%" flinch play in the normal view.
@@ -40,7 +41,8 @@ namespace Sigilbound.Core
         public const double Stretch = 5.0 / 2.15; // seconds per design-grid second (owner decision hells-puzzle-5s)
         public const double PreRoll = 0.25 * Stretch;   // seconds: push in before the unfold starts (added)
         public const double ChainsAt = 0.80;     // the unfold's grid clock: the chains whip out (HELLS_PUZZLE.md 3)
-        public const double Back = 0.40 * Stretch;      // seconds: held open at bloom's end while the camera eases back (added)
+        public const double Back = 0.40 * Stretch;      // seconds: held open at bloom's end, the close-up on it, then the move back (added)
+        public const double Move = 0.35;         // seconds at 1x: the hold's last part, one eased move to the battle view (run 50359918007: a 0.93 s ease left the box out of frame for most of the hold)
         public const double UnfoldEnd = 1.50;    // the unfold's grid clock: spent (the cinematic's last beat)
         public const double SkipEase = 0.12;     // a tap: the quick ease back
         public const double TapGuard = 0.15;     // real seconds before a tap counts (the tap that chose the skill)
@@ -68,7 +70,21 @@ namespace Sigilbound.Core
 
         // The show's clock c (1x seconds, 0 = the close-up starts): the camera's weight, and the unfold's own (grid) time.
         public static double ChainLaunch => PreRoll + Sec(ChainsAt) + Back;
-        public static double Weight(double c) => c < PreRoll ? PushIn(c / PreRoll) : c < PreRoll + Sec(ChainsAt) ? 1 : EaseBack((c - PreRoll - Sec(ChainsAt)) / Back);
+        public static double Weight(double c) => c < PreRoll ? PushIn(c / PreRoll) : c < PreRoll + Sec(ChainsAt) ? 1 : HoldWeight(c - PreRoll - Sec(ChainsAt));
+        // The camera's weight h seconds into the hold: on the box until the last Move seconds, then eased back to 0 at its end.
+        public static double HoldWeight(double h) => h < Back - Move ? 1 : EaseBack((h - (Back - Move)) / Move);
+
+        // The camera between the close-up (s = 0) and the battle view (s = 1, its eye, forward and fov): the eye travels the
+        // straight line, the aim stays near the box (s squared) and turns to the battle view's own line of sight only at
+        // the end, where it is the point of that line at the box's depth, so the box (and the holder) stay in frame and
+        // s = 1 is exactly the battle view (owner review of run 50359918007: no pan over empty scenery).
+        public static (V3 eye, V3 look, double fov) Between(CloseupShot shot, V3 battleEye, V3 battleFwd, double battleFov, V3 box, double s)
+        {
+            s = Math.Max(0, Math.Min(1, s));
+            double fl = battleFwd.Length; var fwd = fl > 1e-6 ? battleFwd * (1 / fl) : new V3(0, 0, 1);
+            var bLook = battleEye + fwd * Math.Max(1, (box - battleEye).Dot(fwd));
+            return (shot.Eye + (battleEye - shot.Eye) * s, shot.Look + (bLook - shot.Look) * (s * s), shot.Fov + (battleFov - shot.Fov) * s);
+        }
         public static double UnfoldTime(double c) => c < PreRoll ? 0 : c < PreRoll + Sec(ChainsAt) ? (c - PreRoll) / Stretch : c < ChainLaunch ? ChainsAt : (c - PreRoll - Back) / Stretch;
         // Show clock (1x seconds) of an unfold grid time (a beat).
         public static double ShowTime(double unfold) => unfold < ChainsAt ? PreRoll + Sec(unfold) : Sec(unfold) + PreRoll + Back;

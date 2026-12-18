@@ -115,6 +115,33 @@ static class PuzzleCloseupTests
               && Math.Abs(PuzzleCloseup.PointSeg(new V3(0, 2, 0), new V3(0, 0, 0), new V3(0, 1, 0)) - 1) < 1e-9,
             "puzzle close-up: segment distances (crossing, end to end, point past the end)");
 
+        // ---- the hold's camera (run 50359918007: a 0.93 s ease left the box out of frame from 4b on) ----
+        double hold0 = PuzzleCloseup.PreRoll + PuzzleCloseup.Sec(PuzzleCloseup.ChainsAt);
+        bool onBox = PuzzleCloseup.HoldShotsAt.All(u => PuzzleCloseup.Weight(hold0 + u * PuzzleCloseup.Back) >= 0.999 || u * PuzzleCloseup.Back >= PuzzleCloseup.Back - PuzzleCloseup.Move);
+        check(PuzzleCloseup.Move >= 0.3 && PuzzleCloseup.Move <= 0.4 && Math.Abs(PuzzleCloseup.Weight(hold0 + PuzzleCloseup.Back - PuzzleCloseup.Move) - 1) < 1e-9
+              && PuzzleCloseup.Weight(hold0 + 0.5 * PuzzleCloseup.Back) == 1 && onBox && PuzzleCloseup.Weight(PuzzleCloseup.ChainLaunch) < 1e-9,
+            $"puzzle hold camera: on the box for the first {PuzzleCloseup.Back - PuzzleCloseup.Move:0.00} s of the hold, then one {PuzzleCloseup.Move:0.00} s eased move landing as the chains launch ({PuzzleCloseup.ChainLaunch:0.00} s)");
+        // a battle camera high behind the line, the holder left of its centre: the box and the holder's chest stay in frame
+        var bEye = new V3(-1.5, 7.5, -9); var bLookAt = new V3(2.5, 0.5, 3); var bFwd = bLookAt - bEye; double bFov = 42;
+        bool InFrame(V3 eye, V3 look, double fov, V3 p)
+        {
+            var f = look - eye; f = f * (1 / f.Length); var r = new V3(0, 1, 0).Cross(f); r = r * (1 / r.Length); var up = f.Cross(r);
+            var d = p - eye; double z = d.Dot(f); if (z <= 0.1) return false;
+            double t = Math.Tan(fov * 0.5 * Math.PI / 180);
+            return Math.Abs(d.Dot(up) / z / t) < 0.95 && Math.Abs(d.Dot(r) / z / (t * 16.0 / 9)) < 0.95;
+        }
+        bool framed = true, ends = true; string worst = "";
+        for (int i = 0; i <= 20; i++)
+        {
+            var m = PuzzleCloseup.Between(alone, bEye, bFwd, bFov, box, i / 20.0);
+            bool okBox = InFrame(m.eye, m.look, m.fov, box), okChest = InFrame(m.eye, m.look, m.fov, new V3(0, 1.25, 0));
+            if (!(okBox && okChest)) { framed = false; worst += $" s={i / 20.0:0.00}"; }
+        }
+        var m0 = PuzzleCloseup.Between(alone, bEye, bFwd, bFov, box, 0); var m1 = PuzzleCloseup.Between(alone, bEye, bFwd, bFov, box, 1);
+        var dir1 = m1.look - m1.eye; dir1 = dir1 * (1 / dir1.Length); var bdir = bFwd * (1 / bFwd.Length);
+        ends = (m0.eye - alone.Eye).Length < 1e-9 && (m0.look - alone.Look).Length < 1e-9 && (m1.eye - bEye).Length < 1e-9 && (dir1 - bdir).Length < 1e-6 && Math.Abs(m1.fov - bFov) < 1e-9;
+        check(framed && ends, "puzzle hold camera: the move starts on the close-up and lands exactly on the battle view, the box and the holder in frame all the way (no empty pan)" + worst);
+
         // ---- wiring (sources) ----
         string root = AppContext.BaseDirectory;
         for (int i = 0; i < 8 && root != null && !Directory.Exists(Path.Combine(root, "Assets", "Sigilbound")); i++) root = Path.GetDirectoryName(root);
@@ -128,6 +155,7 @@ static class PuzzleCloseupTests
         check(bc.Contains("PuzzleClock") && shots.Contains("at={Battle.PuzzleClock:0.00}"), "puzzle timing wiring: the tour logs each beat's show time (SBPUZZLE beat ... at=)");
         check(bc.Contains("PuzzleCloseup.SkipReason(reduce, Replaying, _closeupSeen)") && bc.Contains("Input.GetMouseButtonDown(0)") && bc.Contains("PuzzleCloseup.TapGuard"),
             "puzzle close-up wiring: the battle applies Reduce motion, the replay rule and tap to skip");
+        check(bc.Contains("PuzzleCloseup.Between(shot,") && bc.Contains("PuzzleCloseup.HoldWeight(") && bc.Contains("arena.PoseFov"), "puzzle hold camera wiring: the battle moves the camera along PuzzleCloseup.Between with the hold's weight");
         check(bc.Contains("BodyPhysics") && bc.Contains("PuzzleCloseup.Frame("), "puzzle close-up wiring: the camera checks every unit's body capsules");
         check(bc.Contains("PlayCue(\"hellsPuzzle\"") && !bc.Contains("cue.Pause()") && bc.Contains("pz?.Hold(true)") && bc.Contains("PuzzleCueSync(cue, cue.clip")
               && bc.Contains("PuzzleCloseup.CueSkipHold(ct)") && bc.Contains("cue.time = (float)PuzzleCloseup.CueUnfold") && bc.Contains("bool full = close && Time.timeScale <= 1.01f"),

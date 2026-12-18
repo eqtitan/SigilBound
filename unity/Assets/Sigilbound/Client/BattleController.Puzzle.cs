@@ -10,7 +10,7 @@
 //   seams stay dim for the rest of the battle.
 // The close-up (Core/PuzzleCloseup.cs, owner request after CI run 46238013232): a 0.25-grid push-in on the holder's hip
 // and the box before the unfold, the unfold's 0.00-0.80 in the close-up, then a 0.40-grid hold with the box open while the
-// camera eases back, so the chains, the crush and the flinch play in the battle view (1.51 s added at 1x, scaled by
+// close-up stays on the box, then one 0.35 s eased move (aimed at the box) lands on the battle view as the chains launch, so the chains, the crush and the flinch play in the battle view (1.51 s added at 1x, scaled by
 // battle speed; the whole show 5.0 s at 1x). Through the hold the plates breathe and the glow pulses (HellsPuzzle.Hold).
 // The sound cue runs on the show clock: at 1x with the close-up it starts with the push-in (an ember bed) and hums through
 // the hold; otherwise it starts at the unfold and skips its hold section (PuzzleCueSync). Skipped with Reduce motion, in auto-replay/Auto Climb once
@@ -71,7 +71,7 @@ namespace Sigilbound.Client
                 if (!close) return 0;
                 if (skipT >= 0) return skipW * (float)PuzzleCloseup.EaseBack((Time.time - skipT) / PuzzleCloseup.SkipEase);
                 return phase == 0 ? (float)PuzzleCloseup.PushIn((Time.time - phaseT) / PuzzleCloseup.PreRoll)
-                     : phase == 1 ? 1f : phase == 2 ? (float)PuzzleCloseup.EaseBack((Time.time - phaseT) / PuzzleCloseup.Back) : 0f;
+                     : phase == 1 ? 1f : phase == 2 ? (float)PuzzleCloseup.HoldWeight(Time.time - phaseT) : 0f;
             }
             void Cam()
             {
@@ -83,7 +83,14 @@ namespace Sigilbound.Client
                     Debug.Log($"SBPUZZLE cam=battle reason=tap at={Time.time - c0:0.00}");
                 }
                 w = Weight();
-                if (w > 0.001f) arena.Override(Arena.ToUnity(shot.Eye), Arena.ToUnity(shot.Look), (float)shot.Fov, w); else arena.ClearOverride();
+                if (w >= 0.999f) arena.Override(Arena.ToUnity(shot.Eye), Arena.ToUnity(shot.Look), (float)shot.Fov, 1f);
+                else if (w > 0.001f)
+                {
+                    // in or out of the close-up along PuzzleCloseup.Between: aimed at the box the whole way, never a pan over scenery
+                    var mv = PuzzleCloseup.Between(shot, V(arena.PosePosition), V(arena.PoseRotation * Vector3.forward), arena.PoseFov, pz != null && pz.Hung ? V(pz.Core) : shot.Look, 1 - w);
+                    arena.Override(Arena.ToUnity(mv.eye), Arena.ToUnity(mv.look), (float)mv.fov, 1f);
+                }
+                else arena.ClearOverride();
                 _cinema = _skippable = _puzzleCam = w > 0.001f; PuzzleCamWeight = w;
             }
             bool SkipDone() => skipT >= 0 && Time.time - skipT >= PuzzleCloseup.SkipEase;
@@ -120,7 +127,7 @@ namespace Sigilbound.Client
             if (close && !SkipDone())
             {
                 // the hold: the box stays open at bloom's end, its plates breathing (HellsPuzzle.Hold), the cue humming
-                // under it at 1x (its hold section), and the camera eases back before the chains launch
+                // under it at 1x (its hold section), the close-up stays on it, then one 0.35 s move to the battle view lands as the chains launch
                 phase = 2; phaseT = Time.time;
                 pz?.Hold(true);
                 int hs = 0;
