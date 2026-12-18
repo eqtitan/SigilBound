@@ -1653,23 +1653,78 @@ namespace Sigilbound.Client
         {
             m.Pose(idle, 0.4f); yield return null;
             var head = m.Root.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == "Head");
-            // lookY < 0: aim at the Head bone in the idle pose (a fixed height missed the face on shorter heroes), a little above its pivot
-            var look = lookY < 0 && head != null ? head.position + Vector3.up * 0.08f : new Vector3(0, Mathf.Abs(lookY), 0); float el = elDeg * Mathf.Deg2Rad, az = azDeg * Mathf.Deg2Rad;
-            var dir = new Vector3(Mathf.Sin(az) * Mathf.Cos(el), Mathf.Sin(el), Mathf.Cos(az) * Mathf.Cos(el));
-            float clear = FaceClearance(m.Root, look, dir);
+            // lookY < 0: aim at the head in the idle pose (a fixed height missed the face on shorter heroes): the centre of the
+            // vertices the Head bone carries most of, else a little above the bone's pivot. The pivot alone missed Obrecht,
+            // whose head hangs forward and down from it between his shoulder rocks: run 50388988988 filmed the top of his
+            // skull and a shoulder from all three sides (L408).
+            var look = lookY < 0 && head != null ? head.position + Vector3.up * 0.08f : new Vector3(0, Mathf.Abs(lookY), 0);
+            var all = WorldVerts(m.Root);
+            var headPts = lookY < 0 ? HeadVerts(m.Root) : null;
+            if (headPts != null && headPts.Count > 0)
+            {
+                var b = new Bounds(headPts[0], Vector3.zero); foreach (var p in headPts) b.Encapsulate(p);
+                look = b.center;
+                // a side view whose line to the face runs through the hero's own shoulder or arm swings toward the front
+                float az0 = azDeg;
+                foreach (var f in new[] { 1f, 2f / 3f, 1f / 3f, 0f })
+                    if (FaceBlockers(all, headPts, look, FaceDir(az0 * f, elDeg), dist) == 0 || f == 0f) { azDeg = az0 * f; break; }
+                if (azDeg != az0) ShotLog($"{name}: camera swung from {az0:0} to {azDeg:0} deg (the hero's own body covered the face)");
+            }
+            var dir = FaceDir(azDeg, elDeg);
+            float clear = FaceClearance(all, look, dir);
             if (clear > dist - 0.1f) { ShotLog($"{name}: camera moved out from {dist:0.00} to {clear + 0.12f:0.00} m (the hero's own mesh stood in front of the face)"); dist = clear + 0.12f; }
             Arena.Override(look + dir * dist, look, 34f, 1f);
             m.Pose(idle, 0.4f); yield return null; yield return null; m.Pose(idle, 0.4f);
             yield return ShotCrop(name);
         }
 
-        // How far out along dir from the face the hero's own mesh reaches, within 15 cm of that line. A fixed 0.74 m put the
-        // head camera inside Obrecht, whose head sits low between his shoulders with chest and fists further forward
-        // (run 50373517045, 167-head-obrecht-front was all stone); the camera now stands clear of anything on its line.
-        static float FaceClearance(GameObject root, Vector3 look, Vector3 dir)
+        static Vector3 FaceDir(float azDeg, float elDeg)
+        {
+            float el = elDeg * Mathf.Deg2Rad, az = azDeg * Mathf.Deg2Rad;
+            return new Vector3(Mathf.Sin(az) * Mathf.Cos(el), Mathf.Sin(el), Mathf.Cos(az) * Mathf.Cos(el));
+        }
+
+        // The vertices, as posed now, that the Head bone carries most of (readable skinned meshes only; empty when none are).
+        static System.Collections.Generic.List<Vector3> HeadVerts(GameObject root)
+        {
+            var pts = new System.Collections.Generic.List<Vector3>(); var verts = new System.Collections.Generic.List<Vector3>(); var baked = new Mesh();
+            foreach (var smr in root.GetComponentsInChildren<SkinnedMeshRenderer>(false))
+            {
+                var sm = smr.sharedMesh;
+                if (sm == null || !smr.enabled || !sm.isReadable) continue;
+                int hi = System.Array.FindIndex(smr.bones, t => t != null && t.name == "Head");
+                var bw = sm.boneWeights;
+                if (hi < 0 || bw.Length != sm.vertexCount) continue;
+                smr.BakeMesh(baked, true); baked.GetVertices(verts);
+                var mx = smr.transform.localToWorldMatrix;
+                for (int v = 0; v < verts.Count && v < bw.Length; v++)
+                {
+                    var w = bw[v]; int top = w.boneIndex0; float wt = w.weight0;
+                    if (w.weight1 > wt) { wt = w.weight1; top = w.boneIndex1; }
+                    if (w.weight2 > wt) { wt = w.weight2; top = w.boneIndex2; }
+                    if (w.weight3 > wt) top = w.boneIndex3;
+                    if (top == hi) pts.Add(mx.MultiplyPoint3x4(verts[v]));
+                }
+            }
+            Destroy(baked);
+            return pts;
+        }
+
+        // Vertices of anything but the head that stand between the face and a camera dist out along dir, within 9 cm of the line.
+        static int FaceBlockers(System.Collections.Generic.List<Vector3> all, System.Collections.Generic.List<Vector3> headPts, Vector3 look, Vector3 dir, float dist)
+        {
+            float front = 0f;
+            foreach (var p in headPts) { var v = p - look; float a = Vector3.Dot(v, dir); if (a > front && (v - dir * a).sqrMagnitude < 0.09f * 0.09f) front = a; }
+            int n = 0;
+            foreach (var p in all) { var v = p - look; float a = Vector3.Dot(v, dir); if (a > front + 0.02f && a < dist && (v - dir * a).sqrMagnitude < 0.09f * 0.09f) n++; }
+            return n;
+        }
+
+        // How far out along dir from the face the hero's own mesh reaches, within 15 cm of that line: the camera stands clear of it.
+        static float FaceClearance(System.Collections.Generic.List<Vector3> all, Vector3 look, Vector3 dir)
         {
             float best = 0f;
-            foreach (var w in WorldVerts(root))
+            foreach (var w in all)
             {
                 var v = w - look; float along = Vector3.Dot(v, dir);
                 if (along > best && (v - dir * along).sqrMagnitude < 0.15f * 0.15f) best = along;
