@@ -7,6 +7,8 @@
 
 ## 2026-12-18 | Arena flames
 fix: The braziers and lair fires in battle now show their flames.
+## 2026-12-18 | Login Calendar on tablets
+fix: On a tablet held sideways, the Login Calendar's hero panel no longer cuts off the hero's name or the "not a streak" note.
 
 ## 2026-12-17 | Tidier dungeon card
 fix: the dungeon info card no longer touches the Floor 1 row on tablets and tall phones.
