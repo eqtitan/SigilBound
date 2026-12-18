@@ -45,7 +45,7 @@ namespace Sigilbound.Client
         // A crystal land's crystals: lit facets (smooth, so the key's highlight shows), mote-coloured, with a glow under the
         // bloom threshold (0.88).
         static Material CrystalMat(Color mote) { var m = Materials.Glow(mote * 0.42f, mote, 0.12f); m = new Material(m) { name = "SceneryCrystal" }; if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", 0.78f); return Keep(m); }
-        static Material _groundMat, _arenaFloorMat, _waterMat, _ramp, _farRamp, _glow, _fire, _ember; static Material[] _backMats; static Mesh[] _arcs;
+        static Material _groundMat, _arenaFloorMat, _waterMat, _ramp, _farRamp, _glow, _cap, _fire, _ember; static Material[] _backMats; static Mesh[] _arcs;
         static Material _domeMat, _starMat; static Mesh _dome, _stars;   // the sky dome behind the painted arcs (SceneryPaint.Dome) and the night's stars
         static readonly Dictionary<string, Material> _glows = new Dictionary<string, Material>();
         static Color32[] _rampPx, _farRampPx;                                       // the ramps on the CPU, to paint generated landmarks
@@ -189,6 +189,10 @@ namespace Sigilbound.Client
                       // blob through the bloom. A darker, glossier body with a faint inner glow keeps each facet's own shade.
                       : th.Crystals && !th.Mushrooms ? CrystalMat(mote)
                       : Materials.Glow(mote * 0.4f, mote, th.Mushrooms ? 0.9f : 1.2f);
+                // Mushroom caps (glow marsh, black fens): a lit cap in the mote colour with a soft glow, so it keeps its shading. On _glow
+                // (0.9) the bloom washed them to flat cream discs with no shape (VFX report on the Sunken Cathedral, run 47582641000
+                // 96-life-cathedral; main's scene-09-3 too), as it once did the crystals.
+                _cap = Materials.Glow(mote * 0.55f, mote, 0.3f);
                 _fire = Materials.Glow(Palette.Hex("#3a1a08"), Palette.Hex("#ffb050"), 1.8f);
                 // Brazier embers (art review M3: the old coals were a flat overexposed disc, a lamp shade): a dim warm
                 // glow kept under the bloom threshold (0.88); the light and the small flame come from ArenaReactor.
@@ -217,12 +221,12 @@ namespace Sigilbound.Client
             far.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             if (_arenaFloorMat != null && _floorMesh != null)
             {
-                // The floor is a second submesh of the field's own renderer (review A2 round 4, L381): one renderer, so it gets
+                // The floor is a second submesh of the field's own renderer (review A2 round 4, L392): one renderer, so it gets
                 // exactly the field's lights (URP picks each renderer's point and spot lights itself: the separate patch lost the
                 // ring moonlight and the brazier glow the field around it caught at night), probes, shadows, batching and the
                 // battle's floor lift. The field is flat under the whole floor and one terrain cell round it (SceneGen.TerrainHeight,
                 // ArenaFloor.FlatMask); the floor sits ArenaFloor.Lift above it.
-                // The clutter is submesh 2 with the field's own material (L383); the forge's rubble (A1, meant to differ from the
+                // The clutter is submesh 2 with the field's own material (L394); the forge's rubble (A1, meant to differ from the
                 // field) keeps the props' ramp as its own renderer.
                 var gmf = ground.GetComponent<MeshFilter>();
                 bool clutterIn = !th.Forge && _clutterMesh != null;
@@ -558,7 +562,7 @@ namespace Sigilbound.Client
         // mapping (Unity's Plane convention: u runs to -x, v to -z, over +-half metres).
         // The field mesh (Plane or relief) plus the floor as submesh 1 and the clutter as submesh 2, in the field's local space
         // (scale: the field's 9x on x and z). The clutter is drawn with the field's own material and reads the field texture at
-        // its spot (fieldUv), so it takes the ground's colour and the ground's light at every hour (review A2 round 6, L383: on the
+        // its spot (fieldUv), so it takes the ground's colour and the ground's light at every hour (review A2 round 6, L394: on the
         // props' ramp its shade leaned to the chapter's silhouette colour and the fog, a hue shift at night).
         public const float ClutterTilt = 0.25f;
         static Mesh FieldWithFloor(Mesh field, Mesh floor, Mesh clutter, Vector3 scale, System.Func<float, float, Vector2> fieldUv)
@@ -582,7 +586,7 @@ namespace Sigilbound.Client
                 v[j] = new Vector3(cv[i].x / scale.x, cv[i].y, cv[i].z / scale.z);
                 // a world normal, carried through the 9x scale (normals use the inverse). Kept a quarter of the way from straight up:
                 // full cap normals caught the side braziers' and lair fires' coloured light the flat ground does not, a hue shift at
-                // night (14-6, L386); a quarter keeps a hint of form
+                // night (14-6, L397); a quarter keeps a hint of form
                 var w = Vector3.Lerp(Vector3.up, cn.Length == cv.Length ? cn[i] : Vector3.up, ClutterTilt);
                 n[j] = new Vector3(w.x * scale.x, w.y * scale.y, w.z * scale.z).normalized;
                 uv[j] = fieldUv(cv[i].x, cv[i].z);
@@ -630,7 +634,7 @@ namespace Sigilbound.Client
         }
 
         // The floor's clutter (Core/ArenaFloor.Clutter) as one mesh (Scenery: the field's submesh 2, drawn with the field's material and
-        // the field texture's colour at each bit, L383; the ramp uv written here is replaced there).
+        // the field texture's colour at each bit, L394; the ramp uv written here is replaced there).
         // Tufts: four thin blades, both faces, normals up so they light like the ground; pebbles: a low five-sided cap; leaves: a
         // flat quad; rubble chips: a low four-sided cap. All sit in the floor, the caps sunk a few millimetres.
         static Mesh ClutterMesh(List<ArenaFloor.Bit> bits)
@@ -844,6 +848,7 @@ namespace Sigilbound.Client
             string hex = StoryScenes.GlowHex(pc.Glow);
             if (pc.Mesh == "brazier" && (hex == null || pc.Glow == "fire")) return _ember;
             if (pc.Glow == "fire" || (hex == null && (pc.Mesh == "lantern" || pc.Mesh == "torch_post"))) return _fire;
+            if (hex == null && pc.Mesh != null && pc.Mesh.StartsWith("mushrooms")) return _cap;   // soft-glow caps, not bloom-white discs
             if (hex == null) return _glow;
             if (!_glows.TryGetValue(hex, out var m) || m == null)
             {
@@ -858,7 +863,7 @@ namespace Sigilbound.Client
         static GameObject Place(Transform root, string name, Vector3 p, float s, float yaw)
         {
             bool fire = name == "brazier" || name == "lantern" || name == "torch_post";
-            return SceneryKit.Place(root, name, p, s, yaw, _ramp, name == "brazier" ? _ember : fire ? _fire : _glow);
+            return SceneryKit.Place(root, name, p, s, yaw, _ramp, name == "brazier" ? _ember : fire ? _fire : name.StartsWith("mushrooms") ? _cap : _glow);
         }
 
         // A banner cloth hanging from the pole's crossbar; sways on boss stages.
@@ -922,7 +927,7 @@ namespace Sigilbound.Client
                 else if (pick < 0.6f) Rock(root, new Vector3(x, 0, z), s, rock, R);
                 else if (th.Strata != null && pick < 0.8f) Mesa(root, new Vector3(x, 0, z), s, th.Strata, R);
                 else if (th.Crystals && pick < 0.75f) Prop(root, PrimitiveType.Cube, new Vector3(x, 0.6f * s, z), new Vector3(0.3f, 1.2f, 0.3f) * s, Materials.Glow(Palette.Hex(th.MoteColor) * 0.4f, Palette.Hex(th.MoteColor), 1.2f), new Vector3(R(-15, 15), 45, R(-15, 15)));
-                else if (th.Mushrooms && pick < 0.8f) { Prop(root, PrimitiveType.Cylinder, new Vector3(x, 0.2f * s, z), new Vector3(0.12f, 0.2f, 0.12f) * s, bark); Prop(root, PrimitiveType.Sphere, new Vector3(x, 0.42f * s, z), new Vector3(0.6f, 0.25f, 0.6f) * s, Materials.Glow(Palette.Hex("#103038"), Palette.Hex(th.MoteColor), 0.9f)); }
+                else if (th.Mushrooms && pick < 0.8f) { Prop(root, PrimitiveType.Cylinder, new Vector3(x, 0.2f * s, z), new Vector3(0.12f, 0.2f, 0.12f) * s, bark); Prop(root, PrimitiveType.Sphere, new Vector3(x, 0.42f * s, z), new Vector3(0.6f, 0.25f, 0.6f) * s, _cap); }
                 else for (int k = 0; k < 3; k++) MeshProp(root, LowPoly.Tuft((int)R(0, LowPoly.Variants - 0.01f)), new Vector3(x + R(-0.4f, 0.4f), 0, z + R(-0.4f, 0.4f)), Vector3.one * 0.45f * s, tuft, new Vector3(0, R(0, 360), 0));
             }
             for (int i = 0; i < Mathf.RoundToInt(60 * density); i++)

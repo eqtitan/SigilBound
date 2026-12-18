@@ -138,6 +138,15 @@ elif [ -f "$SHOTS" ]; then
   else echo "ok: $nt Titan shots pose-checked (SBBOUNDS titan-*; any BAD fails above)"; fi
 fi
 
+# The same hero loaded six times stands at the same height (L377): SBHEIGHT root and pelvis within 2 mm over a hero's loads.
+if [ -f "$SHOTS" ] && grep -q '^load heights on' "$SHOTS"; then
+  hts=$(grep '^SBHEIGHT ' "$SHOTS" | awk '{n[$2]++; for(i=3;i<=NF;i++){split($i,a,"="); if(a[1]!="root"&&a[1]!="pelvis")continue; k=$2" "a[1]; v=a[2]+0
+      if(!(k in lo)||v<lo[k])lo[k]=v; if(!(k in hi)||v>hi[k])hi[k]=v}}
+    END{for(k in lo) if(hi[k]-lo[k]>0.002) printf "BAD %s from %.4f to %.4f m\n",k,lo[k],hi[k]; h=0; for(x in n){h++; if(n[x]<6) printf "BAD %s only %d loads\n",x,n[x]}; if(h<2) printf "BAD only %d heroes measured\n",h}' || true)
+  if [ -n "$hts" ]; then bad "a hero loads at a different height from one load to the next (SBHEIGHT):"; sed 's/^/    /' <<<"$hts"
+  else echo "ok: heroes load at the same height every time (SBHEIGHT)"; fi
+fi
+
 if [ -f "$SHOTS" ] && grep -q '^capes tour on' "$SHOTS"; then
   nc=$(grep -c '^SBCAPE ' "$SHOTS" || true)
   dead=$(grep -E '^SBCAPE ' "$SHOTS" | grep -v ' active=true' || true)
@@ -284,9 +293,9 @@ if command -v node > /dev/null; then
   else echo "$mag" | tail -n 1; fi
 fi
 
-# The arena floor against the field in the real frame (review A2, L380): ShotsMode.FloorSeam reads the screen just inside and
+# The arena floor against the field in the real frame (review A2, L391): ShotsMode.FloorSeam reads the screen just inside and
 # just outside the floor's ragged outline in three pictures of one frame: floor on, floor on again (the A/A noise) and floor
-# hidden (the baseline: main's ground under the same camera and lights, L382, L384), and logs "SBFLOOR <shot> ... base dL= dHue= gap dL= dHue= n=", BROKEN when the floor moves
+# hidden (the baseline: main's ground under the same camera and lights, L393, L395), and logs "SBFLOOR <shot> ... base dL= dHue= gap dL= dHue= n=", BROKEN when the floor moves
 # the edge's luma ratio by more than 6% or its chromaticity by more than 3 points beyond the baseline ("exempt forge": the A1
 # forge floor differs by design; UNRELIABLE when the A/A noise reaches half a threshold, listed below, never passed silently).
 # Any BROKEN line fails the proof and the smoke gate.
@@ -294,7 +303,7 @@ floorseam=$(find "$DIR" -name shots.log -exec grep -h '^SBFLOOR .* dL=' {} + 2>/
 if [ -n "$floorseam" ]; then
   if echo "$floorseam" | grep -q ' BROKEN$'; then bad "the arena floor reads as a disc against the field (SBFLOOR BROKEN):"; echo "$floorseam" | grep ' BROKEN$' | sed 's/^/    /'
   else echo "ok: arena floor matches the field at its edge in $(echo "$floorseam" | wc -l | tr -d ' ') shots (SBFLOOR)"; fi
-  if echo "$floorseam" | grep -q ' UNRELIABLE$'; then echo "note: arena floor seam not measurable (A/A noise at or over half the threshold; neither passed nor failed, L384):"; echo "$floorseam" | grep ' UNRELIABLE$' | sed 's/^/    /'; fi
+  if echo "$floorseam" | grep -q ' UNRELIABLE$'; then echo "note: arena floor seam not measurable (A/A noise at or over half the threshold; neither passed nor failed, L395):"; echo "$floorseam" | grep ' UNRELIABLE$' | sed 's/^/    /'; fi
 fi
 
 if [ "$proof" = 1 ]; then echo "(proof tour: the short tour, not the full smoke gate)"; fi

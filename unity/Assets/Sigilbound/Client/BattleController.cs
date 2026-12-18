@@ -326,6 +326,7 @@ namespace Sigilbound.Client
             var eye0 = new Vector3(ex, 1.05f, -5.6f); var look0 = new Vector3(pc.X, top * 0.72f, pc.Z);
             var eye1 = new Vector3(3.2f, 2.7f, -8f); var look1 = new Vector3(pc.X * 0.6f, top * 0.45f, pc.Z * 0.7f);
             arena.ClearSightForReveal(new[] { eye0, Vector3.Lerp(eye0, eye1, 0.5f), eye1 }, L, top);
+            arena.RevealLight(true);   // by night: fog pushed back and the lair's rim light raised (Core/BattleLight, review A3)
             for (_revealT = 0; _revealT < RevealLen; _revealT += Time.unscaledDeltaTime)
             {
                 if (_revealT > 0.2f && Input.GetMouseButtonDown(0)) break;
@@ -334,6 +335,7 @@ namespace Sigilbound.Client
                                _revealT < 1.8f ? 1f : 1f - Ease((_revealT - 1.8f) / (RevealLen - 1.8f)));
                 yield return null;
             }
+            arena.RevealLight(false);
             arena.ClearOverride(); _cinema = _skippable = false; _revealTitle = null; Time.timeScale = _paused ? 0 : keepSpeed;
             arena.FrameBattle(CamKey, false); // restores what the reveal hid and hides the battle view's own occluders
         }

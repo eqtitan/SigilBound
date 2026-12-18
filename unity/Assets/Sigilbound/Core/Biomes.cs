@@ -28,6 +28,9 @@ namespace Sigilbound.Core
         // The forge floor (SceneryPaint.ForgeStone): fitted flagstones over the whole fighting area, ending in a ragged border of broken stones and
         // rubble, painted sharp in the arena floor under the battle (Core/ArenaFloor, the field's submesh 1). The burning ruins: The Last Pyre and the Sigil Forge dungeon.
         public bool Forge;
+        // Night by look (battle-scenes review A3): the amethyst badlands' sky is violet-black at every stop, so its battles get
+        // the night floor lift and moonlit pool (Core/BattleLight) whatever the hour.
+        public bool DarkSky;
         // Sky top, horizon/fog, ground and prop tint (was Palette.Scene).
         public string SkyTop, SkyBottom, SceneGround, SceneProp;
         // Generator: the height of the rolling ground outside the hero lane (metres, 0 = flat).
@@ -55,7 +58,7 @@ namespace Sigilbound.Core
                         SkyTop = "#2a2438", SkyBottom = "#e0b0d0", SceneGround = "#3a2e4a", SceneProp = "#ffd0f0", Relief = 1.4f },
             new Biome { Name = "moonlit shore", Grass = "#a39c8c", Grass2 = "#958e80", Worn = "#77705f", Hill = "#8a8474", Rock = "#5c6272", Bark = "#8a8478", Leaves = new[] { "#3a5a4a" }, Tuft = "#6a7a5a", Water = "#1a3658", Cloth = "#c8d0e0", Sil = "#1a2642", Motes = "spray", MoteColor = "#cfe2ff", Style = "sea", Vent = "water",
                         SkyTop = "#101a2e", SkyBottom = "#5a7ab0", SceneGround = "#1a2440", SceneProp = "#0c1220", Relief = 0.9f },
-            new Biome { Name = "amethyst badlands", Grass = "#5e4e6c", Grass2 = "#6f5c80", Worn = "#9584a6", Hill = "#54466a", Rock = "#5e4c70", Bark = "#4a3c4e", Strata = new[] { "#56466c", "#6f5c86", "#463a5a", "#88729e" }, Tuft = "#6a5a7a", Cloth = "#3a2a5a", Sil = "#221a36", Motes = "sparks", MoteColor = "#c890ff", Crystals = true, Style = "mesas", Vent = "crystal", FogNear = 28, FogFar = 70,
+            new Biome { Name = "amethyst badlands", DarkSky = true, Grass = "#5e4e6c", Grass2 = "#6f5c80", Worn = "#9584a6", Hill = "#54466a", Rock = "#5e4c70", Bark = "#4a3c4e", Strata = new[] { "#56466c", "#6f5c86", "#463a5a", "#88729e" }, Tuft = "#6a5a7a", Cloth = "#3a2a5a", Sil = "#221a36", Motes = "sparks", MoteColor = "#c890ff", Crystals = true, Style = "mesas", Vent = "crystal", FogNear = 28, FogFar = 70,
                         SkyTop = "#0e0a16", SkyBottom = "#3a2a5a", SceneGround = "#180f26", SceneProp = "#b080ff", Relief = 2.0f },
             new Biome { Name = "glow marsh", Grass = "#2c4846", Grass2 = "#385850", Worn = "#5e586c", Hill = "#284242", Rock = "#4a5460", Bark = "#38384a", Leaves = new[] { "#2a4a4a" }, Tuft = "#4a7a6a", Water = "#123040", Cloth = "#2a3a5a", Sil = "#122838", Motes = "fireflies", MoteColor = "#80e8ff", Mushrooms = true, Style = "hills", Vent = "spores", FogNear = 20, FogFar = 56,
                         SkyTop = "#0e1a2a", SkyBottom = "#2a5a7a", SceneGround = "#10283c", SceneProp = "#80e0ff", Relief = 0.7f },
