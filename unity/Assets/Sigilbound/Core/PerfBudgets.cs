@@ -57,6 +57,10 @@ namespace Sigilbound.Core
         // their outlines and skill effects took the rest (about 60). Low merges small and far scenery (SceneGen.MergeGroup).
         public const int LowSceneryRenderers = 30;
 
+        // Low only: battle-effect pieces with a renderer alive at once (Client/FxBudget, L385). Deep's mid-cast peak was 140 with
+        // about 27 effect renderers; with Low scenery merged (about 24) and this cap the peak stays inside the 90 above.
+        public const int LowFxRenderers = 8;
+
         // The campaign map's CPU time in its IMGUI Layout pass (no drawing in that pass, so not the software-GL noise of L096),
         // from the matrix tour's "SBMAPCOST <shot> tier=.. open=.. pass=.. passes=.." line (L370). open: the pass that lays the
         // labels out (once per screen size, act and progress); pass: the median of the passes that reuse them. Laying the labels

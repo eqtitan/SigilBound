@@ -280,13 +280,13 @@ namespace Sigilbound.Client
 
         Decal Take(List<Decal> pool, PrimitiveType type, string name, Material mat)
         {
-            foreach (var d in pool) if (!d.Busy) { d.Busy = true; d.T.gameObject.SetActive(true); return d; }
+            foreach (var d in pool) if (!d.Busy) { d.Busy = true; d.T.gameObject.SetActive(true); FxBudget.Admit(d.R); return d; }
             var go = GameObject.CreatePrimitive(type); go.name = name; Destroy(go.GetComponent<Collider>());
             go.transform.SetParent(transform, false);
             var r = go.GetComponent<Renderer>(); r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; r.receiveShadows = false;
             r.sharedMaterial = mat;
             var nd = new Decal { T = go.transform, R = r, B = new MaterialPropertyBlock(), Busy = true };
-            pool.Add(nd);
+            pool.Add(nd); FxBudget.Admit(r);
             return nd;
         }
         void Release(Decal d) { d.Busy = false; d.T.gameObject.SetActive(false); }
@@ -422,7 +422,7 @@ namespace Sigilbound.Client
                 _trails.Add(tr);
             }
             tr.transform.position = at; tr.Clear(); tr.time = time; tr.widthMultiplier = width; tr.colorGradient = g;
-            tr.gameObject.SetActive(true); tr.emitting = true;
+            tr.gameObject.SetActive(true); tr.emitting = true; FxBudget.Admit(tr);
             return tr;
         }
         IEnumerator ReleaseTrail(TrailRenderer tr) { tr.emitting = false; yield return new WaitForSeconds(tr.time + 0.05f); tr.Clear(); tr.gameObject.SetActive(false); }
@@ -438,7 +438,7 @@ namespace Sigilbound.Client
                 lr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; lr.receiveShadows = false;
                 _lines.Add(lr);
             }
-            lr.gameObject.SetActive(true); lr.positionCount = points; lr.widthMultiplier = width; lr.widthCurve = AnimationCurve.Constant(0, 1, 1); lr.colorGradient = g;
+            lr.gameObject.SetActive(true); lr.positionCount = points; lr.widthMultiplier = width; lr.widthCurve = AnimationCurve.Constant(0, 1, 1); lr.colorGradient = g; FxBudget.Admit(lr);
             return lr;
         }
         void ReleaseLine(LineRenderer lr) { if (lr != null) lr.gameObject.SetActive(false); }

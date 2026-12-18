@@ -3923,3 +3923,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: an A/B proof check switches only the change and captures both sides of the same frame (render to texture), with an A/A control logged next to it. Never compare captures taken frames apart in a running scene.
 - Related: L382, L383, L005
 - Evidence: proofs 50281614290, 50304485839 (moving failing sets); unity/Assets/Sigilbound/Client/ShotsMode.cs FloorSeam, CameraPicture; tools/unity-smoke-check.sh
+
+## L385 - Low's renderer budget counts skill effects, and scenery merges alone could not hold the Hollow deep's peak
+- Status: open
+- Systems: arena, scenes
+- Symptom: build-apk run 50303005352: light-deep-low logged 113 renderers before the cast and 140 mid-cast (budget 90 on Low), with the same scenery in both. Merging every mergeable Low scenery group still left about 95 at the peak (Low scenery 62 to 17 at most).
+- Cause: PerfBudgets counts every visible renderer, effects included. Each skill piece (SkillFx's pooled decals, pillars, domes, trails, lines; Vfx's two particle systems per hit, cast and heal bursts, slashes) is its own renderer, and a multi-target cast stacks about 27 of them.
+- Fix: Client/FxBudget.Admit, called where each piece starts (SkillFx.Take, TakeTrail, TakeLine; Vfx.MakeSystem, Slash): on Low, at most PerfBudgets.LowFxRenderers (8) effect renderers alive at once. Over the cap a piece's renderer stays off for its life and the rest of the effect plays. The first pieces of a cast start first and are kept, so the skill's shape and colour stay. Medium and up are untouched. ShotsMode logs SBFXCAP <shot> dropped= kept= on Low. The cap is in its own file so claude/battle-effects (SkillFx/Vfx rewrite) merges with one-line call sites.
+- Prevention: before cutting scenery for a renderer budget, split the peak shot's renderers by owner (scenery, heroes, effects). If effects make the peak, cap them per tier at the spawn path rather than merging scenery that was never the peak.
+- Related: L378, L384
+- Evidence: run 50303005352 (unity-smoke/night/shots.log light-deep-low-before/after); unity/Assets/Sigilbound/Client/FxBudget.cs; Core/PerfBudgets.cs LowFxRenderers; Tests~/PerfBudgetTests.cs

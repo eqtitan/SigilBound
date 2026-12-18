@@ -109,6 +109,24 @@ static class PerfBudgetTests
               && ArenaFloor.ClutterCount[0] == 0 && ArenaFloor.Px[0] < ArenaFloor.Px[1],
               $"perf budgets: arena floor +{ArenaFloor.Draws(0)}/{ArenaFloor.Draws(2)} draws (Low/High), at most {ArenaFloor.MaxAddedTris(2)} triangles, {ArenaFloor.TextureBytes(2) / 1e6:0.00} MB texture; Low: a softer floor and no clutter");
         check(PerfBudgets.Check("SBFRAMECOST dof case tier=High").Count == 1, "perf budgets: a frame-cost line without its times fails");
+        // Low's battle-effect cap (review A2 round 8, L385): 8 effect renderers alive at once on Low, none above; every spawn path
+        // that makes an effect renderer asks FxBudget, and the budget log shows what it dropped.
+        {
+            string d = System.AppContext.BaseDirectory, fb = null, sk = null, vf = null, sh = null;
+            for (int i = 0; i < 8 && d != null && fb == null; i++, d = System.IO.Path.GetDirectoryName(d))
+            {
+                var c = System.IO.Path.Combine(d, "Assets", "Sigilbound", "Client");
+                if (System.IO.File.Exists(System.IO.Path.Combine(c, "FxBudget.cs")))
+                {
+                    fb = System.IO.File.ReadAllText(System.IO.Path.Combine(c, "FxBudget.cs")); sk = System.IO.File.ReadAllText(System.IO.Path.Combine(c, "SkillFx.cs"));
+                    vf = System.IO.File.ReadAllText(System.IO.Path.Combine(c, "Vfx.cs")); sh = System.IO.File.ReadAllText(System.IO.Path.Combine(c, "ShotsMode.cs"));
+                }
+            }
+            int Count(string t, string w) { int n = 0; for (int i = t.IndexOf(w); i >= 0; i = t.IndexOf(w, i + 1)) n++; return n; }
+            check(PerfBudgets.LowFxRenderers == 8 && fb != null && fb.Contains("if (tier > 0) { r.enabled = true; return true; }") && fb.Contains("_live.Count < PerfBudgets.LowFxRenderers")
+                  && Count(sk, "FxBudget.Admit(") == 4 && Count(vf, "FxBudget.Admit(") == 2 && sh.Contains("SBFXCAP {name} dropped={FxBudget.Dropped} kept={FxBudget.Kept}"),
+                  "perf budgets: Low caps battle-effect renderers at 8 alive (FxBudget: SkillFx decals, pillars, domes, trails, lines; Vfx bursts and slashes), Medium and up uncapped, SBFXCAP logged");
+        }
 
         // Depth of field policy: hero page close-up only, High and up, never in a battle; Bokeh only on Ultra.
         check(!PerfBudgets.DofAllowed(1, true, false) && PerfBudgets.DofAllowed(2, true, false) && !PerfBudgets.DofAllowed(3, true, true) && !PerfBudgets.DofAllowed(3, false, false),
