@@ -42,7 +42,7 @@ converted from glTF to GLB without other changes. The female heroes' baked model
 
 ## Unity-only clips for the high-detail rig: `ubc_anims.glb` (phase F/G)
 
-The file holds 80 clips. 46 of them are all the clips of **Quaternius, Universal Animation Library (Standard / free tier)**, CC0 1.0, from the same GitHub mirror as above (github.com/J-Ponzo/gltf-universal-animation-library, `glTF/AnimationLibrary_Godot_Standard.gltf`, with the pack's CC0 LICENSE). Retargeted onto the Universal Base Characters 65-joint skeleton by `unity/Tools~/blenderforge/ual_retarget.py` (world-space rotation deltas per bone; hips translation scaled by leg length). **Before a store release, re-download from quaternius.com or itch and confirm the clips match.**
+The file holds 96 clips. 46 of them are all the clips of **Quaternius, Universal Animation Library (Standard / free tier)**, CC0 1.0, from the same GitHub mirror as above (github.com/J-Ponzo/gltf-universal-animation-library, `glTF/AnimationLibrary_Godot_Standard.gltf`, with the pack's CC0 LICENSE). Retargeted onto the Universal Base Characters 65-joint skeleton by `unity/Tools~/blenderforge/ual_retarget.py` (world-space rotation deltas per bone; hips translation scaled by leg length). **Before a store release, re-download from quaternius.com or itch and confirm the clips match.**
 
 The other 22 clips are the project's own, keyed in Blender on the same skeleton by
 `unity/Tools~/blenderforge/make_clips.py`: Defeat_Slump, Spear_Thrust, Hit_Kneel, Ult_LeapSlam, Ult_Whirlwind,
@@ -52,7 +52,7 @@ Hit_Chest_Gown, Hit_Head_Gown, Interact_Gown and Defeat_Slump_Gown (the same cli
 stay under a floor-length gown). `Tests~/CreditsTests.cs` checks that every clip in
 `AnimStyle.HdClips` past the first 46 is named here.
 
-The heroes' own clips (hero action sets by rarity, `Core/Kit/HeroActions.cs`) are the project's own too, keyed in Blender on the same skeleton by `unity/Tools~/blenderforge/make_hero_clips.py` and merged into the file by `unity/Tools~/models/merge_clips.mjs` (no motion capture or outside animation): Sig_Ashmira_WardenIdle, Sig_Ashmira_SeedToss, Sig_Ashmira_Grace, Sig_Ashmira_Win, Sig_Ashmira_Flourish, Sig_Ashmira_Ignite, Sig_Ashmira_QueenIdle, Sig_Ashmira_SeedBlade, Sig_Ashmira_RisingCut, Sig_Ashmira_Blaze, Sig_Ashmira_Ripen, Sig_Ashmira_Pyre.
+The heroes' own clips (hero action sets by rarity, `Core/Kit/HeroActions.cs`) are the project's own too, keyed in Blender on the same skeleton by `unity/Tools~/blenderforge/make_hero_clips.py` and merged into the file by `unity/Tools~/models/merge_clips.mjs` (no motion capture or outside animation): Sig_Ashmira_WardenIdle, Sig_Ashmira_SeedToss, Sig_Ashmira_Grace, Sig_Ashmira_Win, Sig_Ashmira_Flourish, Sig_Ashmira_Ignite, Sig_Ashmira_QueenIdle, Sig_Ashmira_SeedBlade, Sig_Ashmira_RisingCut, Sig_Ashmira_Blaze, Sig_Ashmira_Ripen, Sig_Ashmira_Pyre, Sig_Ilsabet_CometLash, Sig_Ilsabet_Backswing, Sig_Ilsabet_MeteorRing, Sig_Ilsabet_Starfall, Sig_Ilsabet_Win, Sig_Ilsabet_Flourish, Sig_Ilsabet_Idle, and her flail held in its guard through the shared walk, jog, hits, death and defeat (copies of those clips with her right arm re-posed: Sig_Ilsabet_Walk, Sig_Ilsabet_Run, Sig_Ilsabet_Hit, Sig_Ilsabet_BigHit, Sig_Ilsabet_HitHead, Sig_Ilsabet_Death, Sig_Ilsabet_Defeat, Sig_Ilsabet_Support, Sig_Ilsabet_Shoot).
 
 ## High-detail heroes: kit parts (Universal Base Characters and Modular Character Outfits)
 
@@ -122,6 +122,8 @@ model through fal.ai's hosted **`fal-ai/nano-banana`** endpoint (owner-approved 
 reference), turned into a mesh with fal.ai `fal-ai/trellis` (MIT model), same terms. Wing, braid and gown-back texels
 are repainted from that image (`unity/Tools~/blenderforge/i3d_aveline_fix.py`, SciPy and Pillow as tools); the image,
 cut-out, prompt and raw mesh are in `unity/Tools~/artgen/sources/aveline/`. The model is the project's own art.
+
+Rebuild 2026-12-11 (hero pipeline route (b), regen worker A): Ilsabet Cometheart, regenerated from her portrait: body generated (fal.ai nano-banana concept from the portrait, fal.ai TRELLIS mesh), the comet flail, shoulder rims and chest gem modelled in code (parts_ilsabet.py), the hip cloth and its texture made in code (cloth_ilsabet.py), face painted with fal.ai nano-banana over a render of her own head. Prompts, concepts and cut-outs are in `unity/Tools~/artgen/sources/ilsabet/`. The model is the project's own art, same terms.
 
 ## Juno Ashveil (regenerated from her portrait card, 2026-12-05)
 
@@ -256,6 +258,7 @@ text of a licence a credit names. Add a row when you ship a new kind of file.
 | `StreamingAssets/Models/heroes_hd/SB_Hero_*.ktx2` | Hero texture compression (code, 2026-11-28) | KTX for Unity, libktx and Basis Universal (Apache License 2.0) |
 | `StreamingAssets/Models/heroes_hd/*_LOD1.sbl` | Generated hero data (project-made) | Sigilbound (project art) |
 | `StreamingAssets/Models/heroes_hd/*_LOD2.sbl` | Generated hero data (project-made) | Sigilbound (project art) |
+| `Resources/TwoSided.txt` | Generated hero data (project-made) | Sigilbound (project art) |
 | `StreamingAssets/Models/heroes_hd/index*.txt` | Generated hero data (project-made) | Sigilbound (project art) |
 | `StreamingAssets/Models/heroes_hd/body.json` | Generated hero data (project-made) | Sigilbound (project art) |
 | `Resources/GoldMapped.txt` | Generated hero data (project-made) | Sigilbound (project art) |

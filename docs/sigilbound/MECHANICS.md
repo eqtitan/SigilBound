@@ -700,7 +700,7 @@ team median 127,332, p90 234,594; tier reach 100 / 100 / 81 / 39 / 13 %, identic
 | **Heartfire Torrent** (was Cinder Breath) | all enemies, 100%, Poison (2t, 50%) and DEF down (2t, 40%), cooldown 4 | rears, the chest core swells, it thrusts its chest forward and the fire pours from the core, sweeping the team and back | `Titan_Breath` |
 | Earthsplitter (any fight-ending blow) | presentation only | one arm cocked far back, then a long sweep raking the ground in front of the team | `Titan_Sweep` |
 | Arrival | | knuckle-walks the last 3 m into its place, then rears and roars | `Titan_Walk`, `Titan_Roar` |
-| Hit reactions | | a flinch on normal hits, a stagger and a braced fist on heavy ones (crit or over 14% of max HP) | `Titan_Hit`, `Titan_HitBig` |
+| Hit reactions | | a flinch and a hit shake (a damped 5 cm tremor; 9 cm on heavy hits, only while it stands at home) on normal hits; a stagger and a braced fist on heavy ones: a crit, an ultimate or a hit over 1.5% of its top reward tier (`Relics.TitanMaxHp`, 180k: 2,700; not its placeholder MaxHp, L053), **at most one heavy stagger per Titan turn** (`Impact.TitanStagger`; the battle scenes review E5, 2026-12-18) | `Titan_Hit`, `Titan_HitBig` |
 | End of the fight | | team still standing: it staggers, drops to its knees on its fists, sags, glow dying. Team wiped: it roars | `Titan_Collapse`, `Titan_Roar` |
 
 Names were checked against every hero skill name (no clash). The Titan screen shows each move's description
