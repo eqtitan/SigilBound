@@ -30,6 +30,9 @@ namespace Sigilbound.Core
         public string Ult;
         // Block replaces the shared guard (Punch_Enter: fists at the chin, so a held spear or blade runs through the neck).
         public string Block;
+        // Stun replaces the shared dazed crouch (Crouch_Idle_Loop: HeroModel.Stunned and the leap's crouch), for a long coat the crouch
+        // pushes out over the heels (Ambrose); played under that name through HdAliasesFor.
+        public string Stun;
         public float WinSpeed = 1f; public bool WinHold = true;
         // A two-form hero's second set (form 2). Its null fields fall back to form 1's set, then to the shared clips.
         public ActionSet Form2;
@@ -40,7 +43,7 @@ namespace Sigilbound.Core
         public bool ModelFix;
         public IEnumerable<string> Clips()
         {
-            foreach (var c in new[] { Idle, Ready, Cast, Support, Win, Flourish, Transform, Run, Walk, Defeat, Death, Ult, Block }) if (c != null) yield return c;
+            foreach (var c in new[] { Idle, Ready, Cast, Support, Win, Flourish, Transform, Run, Walk, Defeat, Death, Ult, Block, Stun }) if (c != null) yield return c;
             foreach (var arr in new[] { Strike, Hit, BigHit }) if (arr != null) foreach (var c in arr) yield return c;
             if (Form2 != null) foreach (var c in Form2.Clips()) yield return c;
         }
@@ -63,6 +66,22 @@ namespace Sigilbound.Core
                 // her flail held in its guard through the shared walk, run, hits, defeat and death (make_hero_clips ils_layer; the shared arm swing put the ball between her knees)
                 Walk = "Sig_Ilsabet_Walk", Run = "Sig_Ilsabet_Run", Hit = new[] { "Sig_Ilsabet_Hit" }, BigHit = new[] { "Sig_Ilsabet_BigHit", "Sig_Ilsabet_HitHead" }, Defeat = "Sig_Ilsabet_Defeat", Death = "Sig_Ilsabet_Death",
                 Support = "Sig_Ilsabet_Support", Ult = "Sig_Ilsabet_Shoot" },
+            // Rare. Brother Ansel (rebuilt from his card, regen-a 2026-12-18): his censer on its chain carried out from the hip and swung as a pendulum through his own set (blenderforge/chain_set.py; the shared clips lifted the arm and pulled his sleeve into a tube)
+            ["ansel"] = new ActionSet { Idle = "Sig_Ansel_Idle", Ready = "Sig_Ansel_Idle", Strike = new[] { "Sig_Ansel_Strike", "Sig_Ansel_Strike2" }, Cast = "Sig_Ansel_Cast", Win = "Sig_Ansel_Win", Flourish = "Sig_Ansel_Flourish",
+                Walk = "Sig_Ansel_Walk", Run = "Sig_Ansel_Run", Hit = new[] { "Sig_Ansel_Hit" }, BigHit = new[] { "Sig_Ansel_BigHit", "Sig_Ansel_HitHead" }, Defeat = "Sig_Ansel_Defeat", Death = "Sig_Ansel_Death",
+                Support = "Sig_Ansel_Support", Ult = "Sig_Ansel_Ult" },
+            // Rare. Dorian Lowe (rebuilt from his card): the anchor on its rope hangs beside his right foot, is dragged on the walk, hauled round for strikes and planted for Tidebreak (chain_set.py)
+            ["dorian"] = new ActionSet { Idle = "Sig_Dorian_Idle", Ready = "Sig_Dorian_Idle", Strike = new[] { "Sig_Dorian_Strike", "Sig_Dorian_Strike2" }, Cast = "Sig_Dorian_Cast", Win = "Sig_Dorian_Win", Flourish = "Sig_Dorian_Flourish",
+                Walk = "Sig_Dorian_Walk", Run = "Sig_Dorian_Run", Hit = new[] { "Sig_Dorian_Hit" }, BigHit = new[] { "Sig_Dorian_BigHit", "Sig_Dorian_HitHead" }, Defeat = "Sig_Dorian_Defeat", Death = "Sig_Dorian_Death",
+                Support = "Sig_Dorian_Support", Ult = "Sig_Dorian_Ult" },
+            // Rare. Ysolde Emberlash (rebuilt from her card): the chain whip's loop hangs from her right handle and trails on the walk; overhead and flat cracks, a whirl for Wildfire (chain_set.py)
+            ["ysolde"] = new ActionSet { Idle = "Sig_Ysolde_Idle", Ready = "Sig_Ysolde_Idle", Strike = new[] { "Sig_Ysolde_Strike", "Sig_Ysolde_Strike2" }, Cast = "Sig_Ysolde_Cast", Win = "Sig_Ysolde_Win", Flourish = "Sig_Ysolde_Flourish",
+                Walk = "Sig_Ysolde_Walk", Run = "Sig_Ysolde_Run", Hit = new[] { "Sig_Ysolde_Hit" }, BigHit = new[] { "Sig_Ysolde_BigHit", "Sig_Ysolde_HitHead" }, Defeat = "Sig_Ysolde_Defeat", Death = "Sig_Ysolde_Death",
+                Support = "Sig_Ysolde_Support", Ult = "Sig_Ysolde_Ult" },
+            // Epic. Ambrose Keywarden (rebuilt from his card): the hook hangs out from his greatcoat, hooking cuts, the hook held up for Night Watch; the belt keys stay on their own springs (chain_set.py)
+            ["ambrose"] = new ActionSet { Idle = "Sig_Ambrose_Idle", Ready = "Sig_Ambrose_Idle", Strike = new[] { "Sig_Ambrose_Strike", "Sig_Ambrose_Strike2" }, Cast = "Sig_Ambrose_Cast", Win = "Sig_Ambrose_Win", Flourish = "Sig_Ambrose_Flourish",
+                Walk = "Sig_Ambrose_Walk", Run = "Sig_Ambrose_Run", Hit = new[] { "Sig_Ambrose_Hit" }, BigHit = new[] { "Sig_Ambrose_BigHit", "Sig_Ambrose_HitHead" }, Defeat = "Sig_Ambrose_Defeat", Death = "Sig_Ambrose_Death",
+                Support = "Sig_Ambrose_Support", Ult = "Sig_Ambrose_Shoot", Stun = "Sig_Ambrose_Stun" },
         };
 
         // Clips in the clip file whose hero row is not on yet (built for a model still in review): listed so the clip file,

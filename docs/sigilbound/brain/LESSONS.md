@@ -4270,3 +4270,23 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: after any Looks.Prop change run `dotnet run -c Release -- clipcheck`, update that hero's clipcheck.txt line and re-run tear_check before the gates; a long coat or robe on a Daggers/Blade hero goes in Gowned. Never add a RigProfiles.Table row without the owner's library-path decision; a ground clamp or a rigid alone does not need one.
 - Related: L039, L409, L411
 - Evidence: unity/Assets/Sigilbound/Core/Looks.cs, Core/Kit/HeroSignatures.cs, unity/Tools~/models/clipcheck.txt (branch claude/regen-a-chain-heroes)
+
+## L418 - A chain-weapon carry is judged per body: build the checks once (chainkit), re-key per body
+- Status: decision
+- Systems: animation, character-td, tests
+- Symptom: each flail hero (Ilsabet, then Bastian's first try) grew its own one-off sweep scripts with the hero hard-coded, and the old scratch sweep counted each 1/60 s step as 1/30 s, doubling every overlap time it reported.
+- Cause: no shared spec for chain weapons: cameras, what is measured, rest and swing rules lived in throwaway scripts.
+- Fix: unity/Tools~/models/chainkit (weapons.json spec per kind and hero, lib.mjs replay from the idle, sweep.mjs screen check, clearance.mjs 3D check, grip_frame.mjs) and blenderforge/chain_set.py (the 16-clip template run inside make_hero_clips.py). Re-keying a new body = its POSES row, a build, both checks, a frame review.
+- Prevention: a new chain hero goes through chainkit/README.md; timings come from sweep.mjs, never ad-hoc scripts.
+- Related: L354, L377, L378, L419
+- Evidence: unity/Tools~/models/chainkit/README.md, unity/Tools~/blenderforge/chain_set.py (branch claude/chain-heroes-clips)
+
+## L419 - A hand-held chain must be aimed by its own bind direction; measure weapon vertices, not a sphere; a hanging weapon cannot pass a "never over the body" screen rule
+- Status: solved
+- Systems: animation, character-td, rig-runtime
+- Symptom: the chain template on the four card bodies (Ansel, Dorian, Ysolde, Ambrose): Dorian's idle held his fist over his head with the anchor dangling, Ysolde's whip stood out sideways like a rod; the checks reported a 20 cm anchor "inside" the thigh that was a hand's width away; 50-70 camera/clip screen faults per hero that a front view showed reading fine; a raised arm pulled Ansel's sleeve into a long tube.
+- Cause: (1) the template aimed every hand with Ilsabet's measured grip, but each spring chain is held within MaxAngle of ITS bind direction from the hand (Dorian 60 deg, Ysolde 40) - these bodies' chains leave past the fingertips, Ysolde's as a loop out from the right handle; (2) sweep and clearance measured a sphere round the end piece's centre, as big as the anchor; (3) from the camera on its side a weapon hanging at the hip always overlaps the thigh, so Ilsabet's held-pose screen rule cannot hold; (4) the free arm was left at reset()'s T-pose in authored moves.
+- Fix: grip_frame.mjs measures the chain's bind direction in the hand frame and chain_set aims that vector (CHAIN dir); per-hero POSES keep sleeved upper arms at or below the shoulder; both checks measure the weapon's own sampled vertices; clearance measures height against the body's own ground line when the preview sinks a lying body; hanging kinds (censer, anchor, hook, whip) have screenHeld false: held poses judged in 3D and by eye, screen times reported only; the free arm keeps FREE_REST. Ally-targeted ultimates got held blessing clips, not slams.
+- Prevention: run grip_frame.mjs on every new chain body before keying; look at a front view before believing a screen-overlap count; check the skill targets (GameData) before choosing an ultimate's motion.
+- Related: L378, L418, L408, L417
+- Evidence: unity/Tools~/models/chainkit/grip_frame.mjs, chainkit/weapons.json (_screenHeld), blenderforge/chain_set.py POSES (branch claude/chain-heroes-clips)

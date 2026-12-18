@@ -83,12 +83,20 @@ def _free_rest(H, pose=None):   # the free arm in a carry: the hero's own (per p
     if pose is not None and pose is P.get("run") and "free_run" in P: return P["free_run"]
     return P.get("free", None)
 
-def chain_carry(H, q=None, down=0.0, pose=None, free_arm=True):
+def chain_carry(H, q=None, down=0.0, pose=None, free_arm=True, fall=False):
     left = _side(H) == "l"; g = pose or _guard(H)
     a0 = g[2]
     u, l = ((p.lerp(dn, down)).normalized() for p, dn in zip(g[:2], DOWN[:2])) if down > 0 else g[:2]
     a = a0 if isinstance(a0, str) else ((a0.lerp(DOWN[2], down)).normalized() if down > 0 else a0)
     if q is not None: u, l = q @ u, q @ l; a = a if isinstance(a, str) else q @ a
+    # lying (chest down past kneeling height): the chain leaves the fist straight into the floor, whatever way the body lies,
+    # so the weapon falls flat beside the hand instead of standing up off it on the hand's bind angle (review 2026-12-18)
+    # In a fall (Death, Defeat) it does so from the first frame: turning the fist while the body drops flicked the anchor up.
+    # It leaves along the forearm kept near level (the rope trails on along the floor past the fist; tipped further down, the anchor below the last joint hung through the floor off a face-down hero): straight down off an arm laid on the floor
+    # bent a short anchor chain (MaxAngle 60) into a rod standing off the hand.
+    if (down > 0 or fall) and not isinstance(a, str):
+        fl = Vector((l.x, l.y, min(l.z, 0.0) - 0.12)).normalized()
+        a = fl if fall else a.lerp(fl, down).normalized()
     arm_to(_side(H), _m(u, left), _m(l, left))
     fr = _free_rest(H, pose) if free_arm else None
     if not free_arm: pass
@@ -166,6 +174,7 @@ REC = (0.45, 0.4, 0.14, 0.12)          # recovering
 HIP_FREE = (V(0.3, 0.15, -0.94), V(-0.35, -0.55, -0.75))   # free fist resting at the belt
 POSES = {
     "ansel": dict(
+        free_in_run=True,   # the free arm held relaxed in the run: the shared jog swung his hand up behind his head
         guard=(V(-0.4, -0.1, -0.9), V(-0.75, -0.35, -0.55), V(-0.1, 0.0, -1)),
         run=(V(-0.4, -0.05, -0.92), V(-0.7, -0.4, -0.6), V(-0.15, 0.1, -0.98)),
         moves={
@@ -179,20 +188,19 @@ POSES = {
                         K(10, (0.55, 0.5, 0.16, 0.2), (-18, 8), (V(-0.75, -0.3, -0.55), V(-0.9, -0.35, -0.2)), V(-0.95, -0.1, 0.1)),
                         K(16, (0.55, 0.5, 0.16, 0.2), (-12, 6), (V(-0.7, -0.1, -0.7), V(-0.85, -0.2, -0.45)), V(-0.6, 0.1, -0.75)),
                         K(24, REC, (-4, 5), G, G), K(32, G, G, G, G)],
-            "Cast": [K(0, G, G, G, G),                                                                     # censer lifted, the free hand blesses (release 10)
-                     K(6, (0.3, 0.3, 0.1, 0.0), (-6, 2), (V(-0.3, -0.55, -0.78), V(-0.15, -0.9, 0.4)), V(-0.1, -0.2, -0.97), (V(0.3, -0.55, -0.78), V(0.15, -0.95, 0.25))),
-                     K(10, (0.3, 0.3, 0.1, 0.0), (-4, -2), (V(-0.3, -0.55, -0.78), V(-0.15, -0.9, 0.4)), V(-0.1, -0.2, -0.97), (V(0.3, -0.6, -0.74), V(0.1, -0.98, 0.15))),
+            "Cast": [K(0, G, G, G, G),                                                                     # censer lifted, the free hand blesses, low (raised, its sleeve pulled into strands; release 10)
+                     K(6, (0.3, 0.3, 0.1, 0.0), (-6, 2), (V(-0.3, -0.55, -0.78), V(-0.15, -0.9, 0.4)), V(-0.1, -0.2, -0.97), (V(0.25, -0.45, -0.86), V(0.15, -0.9, -0.4))),
+                     K(10, (0.3, 0.3, 0.1, 0.0), (-4, -2), (V(-0.3, -0.55, -0.78), V(-0.15, -0.9, 0.4)), V(-0.1, -0.2, -0.97), (V(0.25, -0.5, -0.83), V(0.1, -0.92, -0.35))),
                      K(20, G, G, G, G), K(30, G, G, G, G)],
-            "Ult": [K(0, G, G, G, G),                                                                      # two swings building, then down on the ground (impact 30)
+            "Ult": [K(0, G, G, G, G),                                                                      # Kindled Prayer (all allies): a swing, then the censer raised over them (release 24)
                     K(8, S0, (-16, 2), (V(-0.35, 0.45, -0.82), V(-0.4, 0.6, -0.7)), V(-0.2, 0.7, -0.65)),
-                    K(16, (0.4, 0.38, 0.12, 0.08), (10, 4), (V(-0.3, -0.75, -0.55), V(-0.2, -0.9, 0.35)), V(-0.1, -0.5, 0.85)),
-                    K(22, S0, (-22, 0), (V(-0.35, 0.5, -0.78), V(-0.4, 0.7, -0.55)), V(-0.2, 0.8, 0.3)),
-                    K(30, DEEP, (10, 30), (V(-0.2, -0.85, -0.45), V(-0.15, -0.9, -0.35)), V(-0.05, -0.4, -0.9)),
-                    K(36, DEEP, (10, 30), (V(-0.2, -0.85, -0.45), V(-0.15, -0.9, -0.35)), V(-0.05, -0.3, -0.95)),
-                    K(44, (0.6, 0.5, 0.22, 0.25), (-4, 14), G, G), K(54, G, G, G, G)],
-            "Win": [K(0, G, G, G, G),                                                                      # censer held up before him, a bow, hand on heart
-                    K(10, (0.2, 0.2, 0.02, 0.0), (-6, 12), (V(-0.3, -0.65, -0.7), V(-0.1, -0.85, 0.5)), V(-0.05, -0.1, -0.99), (V(0.2, -0.35, -0.9), V(-0.6, -0.75, 0.2))),
-                    K(40, (0.2, 0.2, 0.02, 0.0), (-6, 12), (V(-0.3, -0.65, -0.7), V(-0.1, -0.85, 0.5)), V(-0.05, -0.1, -0.99), (V(0.2, -0.35, -0.9), V(-0.6, -0.75, 0.2)))],
+                    K(16, (0.3, 0.3, 0.1, 0.0), (-4, -2), (V(-0.3, -0.6, -0.74), V(-0.15, -0.85, 0.5)), V(-0.05, -0.2, -0.98)),
+                    K(24, (0.3, 0.3, 0.1, 0.0), (-2, -6), (V(-0.3, -0.62, -0.72), V(-0.12, -0.8, 0.58)), V(-0.05, -0.1, -0.99), (V(0.4, -0.4, -0.82), V(0.45, -0.75, -0.48))),
+                    K(34, (0.3, 0.3, 0.1, 0.0), (-2, -6), (V(-0.3, -0.62, -0.72), V(-0.12, -0.8, 0.58)), V(-0.05, -0.1, -0.99), (V(0.4, -0.4, -0.82), V(0.45, -0.75, -0.48))),
+                    K(44, REC, (-4, 4), G, G), K(54, G, G, G, G)],
+            "Win": [K(0, G, G, G, G),                                                                      # censer held up before him, a bow, the free hand open at his side (on his heart it pulled the sleeve into a strip across his chest)
+                    K(10, (0.2, 0.2, 0.02, 0.0), (-6, 12), (V(-0.3, -0.65, -0.7), V(-0.1, -0.85, 0.5)), V(-0.05, -0.1, -0.99), (V(0.25, -0.3, -0.92), V(0.1, -0.75, -0.65))),
+                    K(40, (0.2, 0.2, 0.02, 0.0), (-6, 12), (V(-0.3, -0.65, -0.7), V(-0.1, -0.85, 0.5)), V(-0.05, -0.1, -0.99), (V(0.25, -0.3, -0.92), V(0.1, -0.75, -0.65)))],
             "Flourish": [K(0, G, G, G, G),                                                                 # a pendulum at the side
                          K(6, G, (-6, 4), (V(-0.35, -0.45, -0.82), V(-0.4, -0.8, -0.4)), V(-0.2, -0.8, -0.55)),
                          K(13, G, (-10, 4), (V(-0.4, 0.3, -0.87), V(-0.5, 0.45, -0.7)), V(-0.3, 0.6, -0.7)),
@@ -200,15 +208,16 @@ POSES = {
                          K(30, G, G, G, G)],
         }),
     "dorian": dict(
+        defeat_upto=0.5,   # he loses kneeling over the anchor: lying face down the anchor flicked up off the floored fist, then hung under the floor (the anchor hangs below the chain's last joint)
         guard=(V(-0.3, -0.12, -0.95), V(-0.4, -0.5, -0.77), V(-0.35, -0.3, -0.89)),    # anchor hanging out beside the right foot, a little ahead
         run=(V(-0.35, -0.1, -0.93), V(-0.45, -0.4, -0.8), V(-0.45, -0.2, -0.87)),
         free=FREE_REST,
         moves={
-            "Strike": [K(0, G, G, G, G),                                                                   # hauled round from behind, down in front (contact 14)
-                       K(7, S0, (-35, -4), (V(-0.6, 0.55, -0.6), V(-0.5, 0.75, -0.4)), V(-0.3, 0.85, 0.4), (V(-0.1, 0.4, -0.9), V(-0.5, 0.6, -0.6))),
-                       K(14, (0.72, 0.58, 0.2, 0.3), (20, 22), (V(-0.25, -0.85, -0.45), V(-0.1, -0.95, -0.3)), V(-0.05, -0.55, -0.83), (V(0.15, -0.8, -0.58), V(-0.2, -0.95, -0.25))),
-                       K(20, (0.75, 0.6, 0.24, 0.34), (18, 24), (V(-0.25, -0.85, -0.45), V(-0.1, -0.95, -0.3)), V(0.0, -0.4, -0.92), (V(0.15, -0.8, -0.58), V(-0.2, -0.95, -0.25))),
-                       K(28, REC, (-4, 8), G, G), K(38, G, G, G, G)],
+            "Strike": [K(0, G, G, G, G),                                                                   # hauled round from behind, down in front (contact 12)
+                       K(6, S0, (-35, -4), (V(-0.6, 0.55, -0.6), V(-0.5, 0.75, -0.4)), V(-0.3, 0.85, 0.4), (V(-0.1, 0.4, -0.9), V(-0.5, 0.6, -0.6))),
+                       K(12, (0.72, 0.58, 0.2, 0.3), (20, 22), (V(-0.25, -0.85, -0.45), V(-0.1, -0.95, -0.3)), V(-0.05, -0.55, -0.83), (V(0.15, -0.8, -0.58), V(-0.2, -0.95, -0.25))),
+                       K(18, (0.75, 0.6, 0.24, 0.34), (18, 24), (V(-0.25, -0.85, -0.45), V(-0.1, -0.95, -0.3)), V(0.0, -0.4, -0.92), (V(0.15, -0.8, -0.58), V(-0.2, -0.95, -0.25))),
+                       K(26, REC, (-4, 8), G, G), K(36, G, G, G, G)],
             "Strike2": [K(0, G, G, G, G),                                                                  # a flat haul round the front (contact 12)
                         K(6, S0, (-40, 0), (V(-0.75, 0.45, -0.48), V(-0.6, 0.7, -0.38)), V(-0.6, 0.75, -0.1), (V(-0.2, 0.35, -0.9), V(-0.65, 0.6, -0.45))),
                         K(12, (0.6, 0.5, 0.16, 0.22), (25, 8), (V(-0.35, -0.85, -0.4), V(-0.05, -0.97, -0.25)), V(0.35, -0.9, -0.2), (V(0.25, -0.8, -0.55), V(-0.1, -0.97, -0.2))),
@@ -218,13 +227,11 @@ POSES = {
                      K(6, (0.3, 0.3, 0.1, 0.0), (-6, 0), G, G, (V(0.3, -0.6, -0.74), V(0.2, -0.97, 0.1))),
                      K(10, (0.3, 0.3, 0.1, 0.0), (-4, -2), G, G, (V(0.3, -0.75, -0.6), V(0.15, -0.98, 0.15))),
                      K(20, G, G, G, G), K(30, G, G, G, G)],
-            "Ult": [K(0, G, G, G, G),                                                                      # wound up, swung round overhead, slammed (impact 30)
-                    K(8, S0, (-45, -4), (V(-0.6, 0.55, -0.6), V(-0.5, 0.75, -0.4)), V(-0.4, 0.8, 0.2), (V(-0.1, 0.4, -0.9), V(-0.5, 0.6, -0.6))),
-                    K(16, (0.4, 0.38, 0.1, 0.06), (-20, -8), (V(-0.3, 0.1, 0.95), V(-0.2, -0.2, 0.96)), V(-0.7, 0.3, 0.65), (V(-0.1, 0.1, 0.99), V(-0.3, -0.2, 0.93))),
-                    K(22, (0.4, 0.38, 0.1, 0.06), (-10, -10), (V(-0.3, 0.1, 0.95), V(-0.2, -0.2, 0.96)), V(0.0, 0.8, 0.6), (V(-0.1, 0.1, 0.99), V(-0.3, -0.2, 0.93))),
-                    K(30, DEEP, (15, 38), (V(-0.25, -0.85, -0.45), V(-0.1, -0.95, -0.3)), V(0.0, -0.5, -0.87), (V(0.15, -0.8, -0.58), V(-0.2, -0.95, -0.25))),
-                    K(38, DEEP, (15, 38), (V(-0.25, -0.85, -0.45), V(-0.1, -0.95, -0.3)), V(0.0, -0.4, -0.92), (V(0.15, -0.8, -0.58), V(-0.2, -0.95, -0.25))),
-                    K(46, (0.6, 0.5, 0.22, 0.25), (-4, 14), G, G), K(56, G, G, G, G)],
+            "Ult": [K(0, G, G, G, G),                                                                      # Tidebreak (all allies): the anchor hauled up and planted as a ward (release 20)
+                    K(8, S0, (-35, -4), (V(-0.6, 0.55, -0.6), V(-0.5, 0.75, -0.4)), V(-0.3, 0.85, 0.4), (V(-0.1, 0.4, -0.9), V(-0.5, 0.6, -0.6))),
+                    K(20, (0.6, 0.5, 0.18, 0.24), (10, 18), (V(-0.25, -0.85, -0.45), V(-0.1, -0.95, -0.3)), V(-0.05, -0.5, -0.86), (V(0.15, -0.8, -0.58), V(-0.2, -0.95, -0.25))),
+                    K(32, (0.6, 0.5, 0.18, 0.24), (8, 14), (V(-0.25, -0.85, -0.45), V(-0.1, -0.95, -0.3)), V(-0.05, -0.4, -0.92), (V(0.15, -0.8, -0.58), V(-0.2, -0.95, -0.25))),
+                    K(42, REC, (-4, 8), G, G), K(52, G, G, G, G)],
             "Win": [K(0, G, G, G, G),                                                                      # rope over the shoulder, anchor down his back
                     K(10, (0.2, 0.2, 0.02, 0.0), (-10, -4), (V(-0.3, -0.25, -0.92), V(0.1, -0.35, 0.93)), V(0.05, 0.6, -0.8), HIP_FREE),
                     K(40, (0.2, 0.2, 0.02, 0.0), (-10, -4), (V(-0.3, -0.25, -0.92), V(0.1, -0.35, 0.93)), V(0.05, 0.6, -0.8), HIP_FREE)],
@@ -253,17 +260,18 @@ POSES = {
                      K(6, (0.3, 0.3, 0.1, 0.0), (-4, 0), (V(-0.4, -0.6, -0.7), V(-0.25, -0.85, 0.45)), V(-0.2, -0.6, -0.77), (V(0.4, -0.6, -0.7), V(0.25, -0.85, 0.45))),
                      K(10, (0.3, 0.3, 0.1, 0.0), (-2, -4), (V(-0.5, -0.65, -0.57), V(-0.3, -0.9, 0.3)), V(-0.2, -0.75, -0.63), (V(0.5, -0.65, -0.57), V(0.3, -0.9, 0.3))),
                      K(20, G, G, G, G), K(30, G, G, G, G)],
-            "Ult": [K(0, G, G, G, G),                                                                      # whirled overhead, cracked down in front (impact 30)
-                    K(8, (0.3, 0.3, 0.1, 0.0), (-6, -4), (V(-0.3, 0.0, 0.95), V(-0.2, -0.2, 0.96)), V(-0.95, 0.0, 0.3), HIP_FREE),
-                    K(14, (0.3, 0.3, 0.1, 0.0), (-6, -4), (V(-0.3, 0.0, 0.95), V(-0.2, -0.2, 0.96)), V(0.0, 0.95, 0.3), HIP_FREE),
-                    K(20, (0.3, 0.3, 0.1, 0.0), (-6, -4), (V(-0.3, 0.0, 0.95), V(-0.2, -0.2, 0.96)), V(0.95, 0.0, 0.3), HIP_FREE),
-                    K(25, S0, (-10, -6), (V(-0.3, 0.0, 0.95), V(-0.2, -0.2, 0.96)), V(0.0, -0.95, 0.3), HIP_FREE),
-                    K(30, DEEP, (14, 30), (V(-0.25, -0.9, -0.35), V(-0.15, -0.9, -0.4)), V(-0.05, -0.6, -0.8), HIP_FREE),
-                    K(38, DEEP, (14, 30), (V(-0.25, -0.9, -0.35), V(-0.15, -0.9, -0.4)), V(-0.05, -0.5, -0.86), HIP_FREE),
-                    K(46, (0.6, 0.5, 0.22, 0.25), (-4, 14), G, G), K(56, G, G, G, G)],
-            "Win": [K(0, G, G, G, G),                                                                      # fist raised, the whip hanging from it
-                    K(10, (0.2, 0.2, 0.02, 0.0), (-10, -6), (V(-0.4, -0.1, 0.9), V(-0.2, -0.1, 0.97)), V(-0.5, 0.0, -0.85), HIP_FREE),
-                    K(40, (0.2, 0.2, 0.02, 0.0), (-10, -6), (V(-0.4, -0.1, 0.9), V(-0.2, -0.1, 0.97)), V(-0.5, 0.0, -0.85), HIP_FREE)],
+            "Ult": [K(0, G, G, G, G),                                                                      # whirled overhead, cracked down in front (impact 22)
+                    K(5, (0.3, 0.3, 0.1, 0.0), (-6, -4), (V(-0.3, 0.0, 0.95), V(-0.2, -0.2, 0.96)), V(-0.95, 0.0, 0.3), HIP_FREE),
+                    K(9, (0.3, 0.3, 0.1, 0.0), (-6, -4), (V(-0.3, 0.0, 0.95), V(-0.2, -0.2, 0.96)), V(0.0, 0.95, 0.3), HIP_FREE),
+                    K(13, (0.3, 0.3, 0.1, 0.0), (-6, -4), (V(-0.3, 0.0, 0.95), V(-0.2, -0.2, 0.96)), V(0.95, 0.0, 0.3), HIP_FREE),
+                    K(17, S0, (-10, -6), (V(-0.3, 0.0, 0.95), V(-0.2, -0.2, 0.96)), V(0.0, -0.95, 0.3), HIP_FREE),
+                    K(22, DEEP, (14, 30), (V(-0.25, -0.9, -0.35), V(-0.15, -0.9, -0.4)), V(-0.05, -0.6, -0.8), HIP_FREE),
+                    K(30, DEEP, (14, 30), (V(-0.25, -0.9, -0.35), V(-0.15, -0.9, -0.4)), V(-0.05, -0.5, -0.86), HIP_FREE),
+                    K(38, (0.6, 0.5, 0.22, 0.25), (-4, 14), G, G), K(48, G, G, G, G)],
+            "Win": [K(0, G, G, G, G),                                                                      # a crack out to the side, then the whip held out from her there, hanging clear of her (raised overhead it hung down her face)
+                    K(8, (0.2, 0.2, 0.02, 0.0), (-14, -4), (V(-0.75, -0.15, 0.64), V(-0.6, -0.2, 0.77)), V(-0.6, 0.1, 0.8), HIP_FREE),
+                    K(16, (0.25, 0.25, 0.06, 0.0), (-6, -6), (V(-0.92, -0.25, -0.3), V(-0.85, -0.45, -0.25)), V(-0.5, -0.3, -0.8), HIP_FREE),
+                    K(40, (0.2, 0.2, 0.02, 0.0), (-6, -6), (V(-0.9, -0.25, -0.35), V(-0.82, -0.45, -0.35)), V(-0.35, -0.2, -0.9), HIP_FREE)],
             "Flourish": [K(0, G, G, G, G),                                                                 # one circle at her side
                          K(6, G, (-8, 2), (V(-0.7, -0.2, -0.68), V(-0.8, -0.3, -0.5)), V(-0.9, -0.3, 0.2), HIP_FREE),
                          K(12, G, (-10, 2), (V(-0.7, -0.1, -0.7), V(-0.8, 0.1, -0.55)), V(-0.4, 0.8, 0.4), HIP_FREE),
@@ -272,13 +280,14 @@ POSES = {
         }),
     "ambrose": dict(
         guard=(V(-0.38, -0.12, -0.92), V(-0.45, -0.45, -0.77), V(-0.25, -0.2, -0.95)),  # hook hanging point down, out from the coat
+        stun=True,   # his own dazed stand: the shared Crouch_Idle_Loop pushes his calf-length coat out over the heels
         run=(V(-0.4, -0.15, -0.9), V(-0.5, -0.6, -0.6), V(-0.3, -0.4, -0.87)),
         moves={
-            "Strike": [K(0, G, G, G, G),                                                                   # a hooking cut, pulled back past the hip (contact 10)
-                       K(5, S0, (-10, 2), (V(-0.6, -0.35, -0.72), V(-0.5, -0.75, 0.4)), V(-0.3, -0.3, 0.9)),
-                       K(10, LUNGE, (14, 12), (V(-0.3, -0.8, -0.5), V(-0.05, -0.95, -0.3)), V(0.2, -0.6, -0.77)),
-                       K(16, LUNGE, (6, 10), (V(-0.35, 0.4, -0.85), V(-0.35, 0.6, -0.7)), V(-0.2, 0.5, -0.85)),
-                       K(24, REC, (-4, 6), G, G), K(32, G, G, G, G)],
+            "Strike": [K(0, G, G, G, G),                                                                   # a hooking cut, pulled back past the hip (contact 8)
+                       K(4, S0, (-10, 2), (V(-0.6, -0.35, -0.72), V(-0.5, -0.75, 0.4)), V(-0.3, -0.3, 0.9)),
+                       K(8, LUNGE, (14, 12), (V(-0.3, -0.8, -0.5), V(-0.05, -0.95, -0.3)), V(0.2, -0.6, -0.77)),
+                       K(14, LUNGE, (6, 10), (V(-0.35, 0.4, -0.85), V(-0.35, 0.6, -0.7)), V(-0.2, 0.5, -0.85)),
+                       K(22, REC, (-4, 6), G, G), K(30, G, G, G, G)],
             "Strike2": [K(0, G, G, G, G),                                                                  # a rising hook, yanked back (contact 11)
                         K(5, S0, (-14, 4), (V(-0.4, 0.35, -0.85), V(-0.5, 0.4, -0.75)), V(-0.3, 0.3, -0.9)),
                         K(11, LUNGE, (12, 6), (V(-0.35, -0.85, -0.38), V(-0.25, -0.75, 0.6)), V(-0.1, -0.4, 0.9)),
@@ -288,14 +297,11 @@ POSES = {
                      K(6, (0.3, 0.3, 0.1, 0.0), (-6, 0), G, G, (V(0.3, -0.6, -0.74), V(0.2, -0.97, 0.1))),
                      K(10, (0.3, 0.3, 0.1, 0.0), (-4, -2), G, G, (V(0.3, -0.75, -0.6), V(0.15, -0.98, 0.15))),
                      K(20, G, G, G, G), K(30, G, G, G, G)],
-            "Ult": [K(0, G, G, G, G),                                                                      # cut, backhand, and a last hook dragged home (impact 28)
-                    K(6, S0, (-10, 2), (V(-0.6, -0.35, -0.72), V(-0.5, -0.75, 0.4)), V(-0.3, -0.3, 0.9)),
-                    K(11, LUNGE, (14, 12), (V(-0.3, -0.8, -0.5), V(-0.05, -0.95, -0.3)), V(0.2, -0.6, -0.77)),
-                    K(18, LUNGE, (-10, 8), (V(-0.7, -0.4, -0.6), V(-0.8, -0.55, -0.2)), V(-0.85, -0.3, -0.4)),
-                    K(23, S0, (-16, 2), (V(-0.5, -0.6, -0.62), V(-0.35, -0.8, 0.5)), V(-0.2, -0.4, 0.9)),
-                    K(28, DEEP, (12, 24), (V(-0.25, -0.88, -0.4), V(-0.1, -0.95, -0.3)), V(0.0, -0.6, -0.8)),
-                    K(36, DEEP, (4, 18), (V(-0.35, 0.3, -0.89), V(-0.35, 0.55, -0.75)), V(-0.2, 0.5, -0.85)),
-                    K(44, (0.6, 0.5, 0.22, 0.25), (-4, 10), G, G), K(54, G, G, G, G)],
+            "Ult": [K(0, G, G, G, G),                                                                      # Night Watch (all allies): the hook held up, the free hand warding (release 20)
+                    K(8, (0.2, 0.2, 0.02, 0.0), (-8, -2), (V(-0.35, -0.5, -0.8), V(-0.2, -0.75, 0.63)), V(-0.1, -0.1, -0.99)),
+                    K(20, (0.3, 0.3, 0.1, 0.0), (-4, -6), (V(-0.35, -0.55, -0.76), V(-0.2, -0.7, 0.68)), V(-0.1, -0.1, -0.99), (V(0.3, -0.75, -0.6), V(0.15, -0.98, 0.15))),
+                    K(32, (0.3, 0.3, 0.1, 0.0), (-4, -6), (V(-0.35, -0.55, -0.76), V(-0.2, -0.7, 0.68)), V(-0.1, -0.1, -0.99), (V(0.3, -0.75, -0.6), V(0.15, -0.98, 0.15))),
+                    K(42, REC, (-4, 4), G, G), K(52, G, G, G, G)],
             "Win": [K(0, G, G, G, G),                                                                      # the hook lifted to look at
                     K(10, (0.2, 0.2, 0.02, 0.0), (-8, -2), (V(-0.35, -0.5, -0.8), V(-0.2, -0.75, 0.63)), V(-0.1, -0.1, -0.99)),
                     K(40, (0.2, 0.2, 0.02, 0.0), (-8, -2), (V(-0.35, -0.5, -0.8), V(-0.2, -0.75, 0.63)), V(-0.1, -0.1, -0.99))],
@@ -334,11 +340,12 @@ def chain_move(H, move):
     for f, stance, body, armp, aim, free in _P(H).get("moves", {}).get(move) or MOVES[H["kind"]][move]: chain_pose(H, stance, body, armp, aim, free); key(f)
     finish()
 
-def chain_layer(H, src, move, chest=False, pose=None, still=False):
+def chain_layer(H, src, move, chest=False, pose=None, still=False, upto=1.0, free_arm=None):
     """A shared clip with the weapon arm re-posed into the carry every frame (Ilsabet's ils_layer, any hand and kind)."""
     sa = next((a for a in existing if a.name == src), None)
     if sa is None: print("[chain-set] no source clip", src, flush=True); return
     f0, f1 = int(sa.frame_range[0]), int(sa.frame_range[1])
+    f1 = f0 + round((f1 - f0) * upto)   # upto < 1: the clip cut where it should hold (the game holds a Defeat's last frame)
     new_action(f"Sig_{H['name']}_{move}")
     curves = {}
     for fc in sa.fcurves:
@@ -360,7 +367,7 @@ def chain_layer(H, src, move, chest=False, pose=None, still=False):
             q = chest_yaw_q().slerp(q, down)
         else:
             q = None if still else chest_yaw_q()
-        chain_carry(H, q, down, pose, free_arm=_P(H).get("free_in_clips", not _P(H))); _grips(H)
+        chain_carry(H, q, down, pose, free_arm=_P(H).get("free_in_clips", not _P(H)) if free_arm is None else free_arm, fall=chest); _grips(H)
         for pb in arm.pose.bones:
             pb.keyframe_insert("rotation_quaternion", frame=f, group=pb.name)
             if pb.name == "pelvis": pb.keyframe_insert("location", frame=f, group=pb.name)
@@ -371,15 +378,20 @@ def chain_set(hero):
     idle_loop(f"Sig_{H['name']}_Idle", lambda: chain_idle(H), (
         breath(2.0, 0.015, 0.03), breath(3.0, 0.02, 0.0), breath(2.0, 0.015, -0.03)))
     for move in ("Strike", "Strike2", "Cast", "Ult", "Win", "Flourish"): chain_move(H, move)
-    chain_layer(H, "Walk_Loop", "Walk", pose=_run(H), still=True)
-    chain_layer(H, "Jog_Fwd_Loop", "Run", pose=_run(H), still=True)
+    fr = True if _P(H).get("free_in_run") else None
+    chain_layer(H, "Walk_Loop", "Walk", pose=_run(H), still=True, free_arm=fr)
+    chain_layer(H, "Jog_Fwd_Loop", "Run", pose=_run(H), still=True, free_arm=fr)
     chain_layer(H, "Hit_Chest", "Hit")
     chain_layer(H, "Hit_Kneel", "BigHit", pose=_run(H), still=True)
     chain_layer(H, "Hit_Head", "HitHead")
     chain_layer(H, "Death01", "Death", chest=True)
-    chain_layer(H, "Defeat_Slump", "Defeat", chest=True, pose=_run(H))
+    chain_layer(H, "Defeat_Slump", "Defeat", chest=True, pose=_run(H), upto=_P(H).get("defeat_upto", 1.0))
     chain_layer(H, "Spell_Simple_Enter", "Support", still=True)
     chain_layer(H, "Spell_Simple_Shoot", "Shoot", still=True)
+    if _P(H).get("stun"):   # a dazed loop standing up (head hung, a slow sway), played for the stun and the leap crouch (ActionSet.Stun)
+        def dazed(): chain_idle(H); lean(6); nod(14); hips(0, 0, -0.015)
+        idle_loop(f"Sig_{H['name']}_Stun", dazed, (
+            lambda: (tilt(4), nod(4, yaw=6), hips(0.02, 0, -0.005)), lambda: (lean(2), nod(6)), lambda: (tilt(-4), nod(4, yaw=-6), hips(-0.02, 0, -0.005))))
     print(f"[chain-set] {hero}: {H['kind']} in the {'left' if H['hand'] == 'l' else 'right'} hand, 16 clips", flush=True)
 
 for _h in CHAIN_SETS: chain_set(_h)

@@ -121,7 +121,7 @@ namespace Sigilbound.Core
             ["dorian:chain"] = new SpringRig { Stiffness = 0.8f, Drag = 0.5f, Gravity = 1.0f, JointRadius = 0.025f, MaxAngle = 60f, Inertia = 0.8f },
             // Ysolde v2 (2026-12-18): the whip chain, 33 links on 12 bones from the right handle's ring (one anchor: the solver has
             // no two-ended chain); Mask 716 = Torso|Hips|Thighs|Calves|Ground so it slides off her legs and torso. Moves keyed by gear-physics
-            ["ysolde:chain"] = new SpringRig { Stiffness = 1.5f, Drag = 0.5f, Gravity = 0.35f, JointRadius = 0.02f, MaxAngle = 40f, FloorBand = 0.05f, LieHeight = 0.2f, GravityFrom = 0.5f, GravityFull = 0.7f, GravityLie = 0.3f, FloorGrip = 0.5f, Mask = 716, Inertia = 0.8f },
+            ["ysolde:chain"] = new SpringRig { Stiffness = 0.5f, Drag = 0.5f, Gravity = 0.6f, JointRadius = 0.02f, MaxAngle = 75f, FloorBand = 0.05f, LieHeight = 0.2f, GravityFrom = 0.5f, GravityFull = 0.7f, GravityLie = 0.3f, FloorGrip = 0.5f, Mask = 716, Inertia = 0.8f },
             // pilot (2026-11-28): thigh and calf capsules only, at the pilot's radii
             ["jasper"] = new SpringRig { Stiffness = 1.5f, Drag = 0.45f, Gravity = 0f, JointRadius = 0.03f, ThighR = 0.09f, CalfR = 0.07f, Mask = 192, Inertia = 0.5f },
             // Augustin's separate-parts cape (blenderforge/accessory_attach.py, 5 chains x 4 from spine_03, cape kind sb_20..24):
