@@ -51,3 +51,8 @@ See the lead's log. The rebuild steps below made no paid calls.
 - Quantize with compress-hd's settings but without prune (prune deletes the chain tip sb_64_12), then face-rig, bake-maps --force --normal derive.
 - face_rig entry unchanged: Blink 106 (both eyes close), JawOpen 301. tear 91; gear_sim inside 0.
 - The patchy look in the hard-sun Cycles render was partly the hair shell's cast shadow on the face, not texture (a no-shadow render is clean).
+
+## v2.4 shadow check (2026-12-18): how the game shades the face (no model change)
+- Hero page / menu: SigilCharacterPainted.shader sets `atten = lerp(atten, 1, _SigilStudio)`, and App.HeroCamera sets _SigilStudio = 1 on the page, so heroes get NO cast shadows (no self-shadow) there. Lights: studio key (-0.5,0.7,-0.55) x1.35 and kicker (0.6,0.45,0.75).
+- Battle: heroes cast shadows (HeroModels ShadowCastingMode.On) and receive them (receiveShadows default, the shader uses shadowAttenuation): Low off, Medium hard 1024 px over 16 m (about 3 cm texels), High/Ultra soft 2048/4096. Sun BattleLight 44/35, strength 0.82.
+- The hard hair-shaped blotches came from our zero-angle Cycles sun only. Game-light renders (scratch rend_game.py: menu = studio lights, no shadows; battle = sun 44/35, soft shadows, 33 deg camera): clean face in the menu, no visible hair shadow on the face in battle. Sheet: scratch ch/ysolde/work/V25/ysolde_game_light.png. Geometry not touched: tear stays 91 offline (prepared not run here).
