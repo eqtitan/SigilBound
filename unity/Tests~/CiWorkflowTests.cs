@@ -102,7 +102,7 @@ static class CiWorkflowTests
             && Regex.IsMatch(lp, @"Perf tour[\s\S]{0,800}if: [^\n]*inputs\.task != 'proof'")
             && Regex.IsMatch(lp, @"name: Smoke tour[\s\S]*CLIP_HEROES: [^\n]*inputs\.clip_heroes") && Regex.IsMatch(y, @"\n      clip_heroes:\n"),
             "ci workflow: a proof publishes nothing, skips the night and perf tours, and keeps clip_heroes");
-        // Review videos (owner decision 2026-12-18, L396): clip_heroes or capture_scene run the video pass after the smoke tour,
+        // Review videos (owner decision 2026-12-18, L398): clip_heroes or capture_scene run the video pass after the smoke tour,
         // at 1280x720, encoded by sheet-video.mjs into the smoke artifact's video/ folder, raw frames deleted, never a gate.
         var vid = Regex.Match(lp, @"\n      - name: Review videos[\s\S]*?(?=\n      - name: )").Value;
         check(Regex.IsMatch(y, @"\n      capture_scene:\n        description: [^\n]+\n        type: string\n")

@@ -79,7 +79,7 @@ smoke tour, and puts its files in the same `sigilbound-unity-smoke` artifact:
   time code. `--help` lists the options. Compare only videos from this step on both runs (L351).
 - **Time:** about 1 to 1.5 minutes per hero plus a player start (about 1 minute) and ffmpeg (seconds per clip): about 8 to
   11 minutes for 6 heroes, beside the display matrix (the proof's longest job), so a proof should end about the same
-  time. The step prints its capture and encode seconds; check them on the first runs (L396). No sound yet (L396).
+  time. The step prints its capture and encode seconds; check them on the first runs (L398). No sound yet (L398).
 
 ## The agent's steps
 1. **Offline first, on the commit you will push.** For hero work:

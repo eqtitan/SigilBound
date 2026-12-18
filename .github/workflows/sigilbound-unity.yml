@@ -858,7 +858,7 @@ jobs:
         # clip to unity-smoke/video/<name>.mp4 (H.264, yuv420p, faststart) and <name>.gif (480 px or the item's gif=, 15 fps,
         # two-pass palette, made smaller when over 5 MB) and the raw frames are deleted. Not a gate: a run that does not
         # finish is a warning. About 1 to 1.5 minutes per hero on GitHub's runners plus a player start and ffmpeg (an estimate
-        # until a run measures it: the step prints its capture and encode seconds; L396).
+        # until a run measures it: the step prints its capture and encode seconds; L398).
         if: ${{ !cancelled() && steps.zip.outcome == 'success' && github.event_name == 'workflow_dispatch' && (inputs.clip_heroes != '' || inputs.capture_scene != '') }}
         timeout-minutes: 30
         env:
