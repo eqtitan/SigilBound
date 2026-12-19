@@ -1,4 +1,4 @@
-// Test-build debug view of a hero's surface (L371: Morwenna's dark upper-arm oval showed in every build and in no offline
+// Test-build debug view of a hero's surface (L412: Morwenna's dark upper-arm oval showed in every build and in no offline
 // render, and two builds were spent on guessed causes). Never in a player build: the file is compiled out with SB_STORE, and
 // the shader's _SigilDebugView global is 0 unless this pass sets it.
 //
@@ -22,7 +22,7 @@ namespace Sigilbound.Client
 {
     public sealed partial class App
     {
-        static readonly string[] DebugViewHeroes = { };   // off: a merge branch never ships it on (L371); add a hero id here only on a test-only branch
+        static readonly string[] DebugViewHeroes = { };   // off: a merge branch never ships it on (L412); add a hero id here only on a test-only branch
         static readonly (string name, float mode)[] DebugModes =
         {
             ("lit", 0f), ("albedo", 1f), ("normal", 2f), ("vnormal", 3f), ("nmap", 4f), ("ao", 5f), ("rim", 6f), ("shadow", 7f), ("grey", 9f),

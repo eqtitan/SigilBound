@@ -91,6 +91,23 @@ namespace Sigilbound.Client
         }
 
         // ---------- the textures ----------
+        // The textures SkillFx lays flat on the ground (GroundFx, not billboarded) and their painters: each gets a grounded copy
+        // (Grounded: alpha x Core BattleFx.GroundMask) so no ground decal is a solid plate (round 4). BattleScenesFxTests renders
+        // every one and checks its middle.
+        public static readonly (string Name, Func<int, float[]> Paint)[] GroundSet =
+        {
+            ("dot", Dot), ("ring", Ring), ("crack", Crack), ("burst", Burst), ("rune", Rune), ("glow", Glow), ("shock", Shock),
+            ("rays", Rays), ("flare", Flare), ("caustic", Caustic), ("foam", Foam), ("lava", Lava), ("pool", Pool),
+        };
+        public static float[] Grounded(float[] px, int n)
+        {
+            for (int y = 0; y < n; y++) for (int x = 0; x < n; x++)
+            {
+                float u = x / (n - 1f) * 2 - 1, v = y / (n - 1f) * 2 - 1;
+                px[(y * n + x) * 4 + 3] *= (float)Sigilbound.Core.BattleFx.GroundMask(Len(u, v));
+            }
+            return px;
+        }
         public static float[] Dot(int n) => Mono(n, (u, v) => { float d = C01(1 - Len(u, v)); return d * d; });
         // Flash / glow: a hot pin-point core inside a wide soft halo.
         public static float[] Glow(int n) => Mono(n, (u, v) => { float d = Len(u, v); return 0.55f * MathF.Exp(-d * d * 30) + 0.45f * MathF.Pow(C01(1 - d), 2.2f); });
@@ -101,7 +118,7 @@ namespace Sigilbound.Client
         public static float[] Shock(int n) => Mono(n, (u, v) =>
         {
             float d = Len(u, v), ang = MathF.Atan2(v, u);
-            float front = d < 0.86f ? MathF.Pow(Sm(0.35f, 0.86f, d), 2.4f) : C01(1 - (d - 0.86f) / 0.06f);
+            float front = d < 0.86f ? MathF.Pow(Sm(0.55f, 0.86f, d), 2.4f) : C01(1 - (d - 0.86f) / 0.06f);   // a band clear inside (review E2: was filled from 0.35)
             return front * (0.7f + 0.3f * Around(ang, 3, 11));
         });
         public static float[] Burst(int n) => Mono(n, (u, v) => { float d = Len(u, v), a = MathF.Atan2(v, u); return C01(1 - d) * (0.4f + 0.6f * MathF.Pow(MathF.Abs(MathF.Cos(a * 6)), 8)); });
@@ -179,13 +196,16 @@ namespace Sigilbound.Client
         });
         // Anamorphic flare: a thin horizontal streak with a small glow (light / crit halo flare).
         public static float[] Flare(int n) => Mono(n, (u, v) => MathF.Exp(-v * v * 260) * MathF.Pow(C01(1 - MathF.Abs(u)), 2) + 0.35f * MathF.Exp(-(u * u + v * v) * 22));
+        // Ground pool (battle scenes review E2, Core BattleFx.PoolAlpha): see-through middle, a soft bright band, soft edge,
+        // lightly broken up so it reads as light on the ground rather than a printed disc.
+        public static float[] Pool(int n) => Mono(n, (u, v) => (float)Sigilbound.Core.BattleFx.PoolAlpha(Len(u, v)) * (0.8f + 0.2f * Fbm(u * 4 + 7, v * 4 + 7, 71)));
         // Caustics: ridged noise web inside a soft disc (tide ground glow).
-        public static float[] Caustic(int n) => Mono(n, (u, v) => MathF.Pow(Ridge(u * 3.2f + 9, v * 3.2f + 9, 41), 7) * Sm(1, 0.55f, Len(u, v)));
+        public static float[] Caustic(int n) => Mono(n, (u, v) => MathF.Pow(Ridge(u * 3.2f + 9, v * 3.2f + 9, 41), 7) * Sm(1, 0.55f, Len(u, v)) * (0.3f + 0.7f * Sm(0.05f, 0.5f, Len(u, v))));   // clearer middle (review E2)
         // Foam ring: a ragged frothy band (tide splash).
         public static float[] Foam(int n) => Mono(n, (u, v) =>
         {
             float d = Len(u, v), froth = Sm(0.42f, 0.7f, Fbm(u * 6 + 3, v * 6 + 3, 51));
-            return Band(d, 0.74f, 0.2f) * (0.25f + 0.75f * froth) + Band(d, 0.9f, 0.05f) * 0.6f * froth;
+            return Band(d, 0.78f, 0.1f) * (0.25f + 0.75f * froth) + Band(d, 0.9f, 0.05f) * 0.6f * froth;   // round 10: a thin band, not a plate
         });
         // Lava (additive): bright molten veins over a dimmer melt, with a ragged edge.
         public static float[] Lava(int n) => Mono(n, (u, v) =>

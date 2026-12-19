@@ -102,6 +102,45 @@ static class CiWorkflowTests
             && Regex.IsMatch(lp, @"Perf tour[\s\S]{0,800}if: [^\n]*inputs\.task != 'proof'")
             && Regex.IsMatch(lp, @"name: Smoke tour[\s\S]*CLIP_HEROES: [^\n]*inputs\.clip_heroes") && Regex.IsMatch(y, @"\n      clip_heroes:\n"),
             "ci workflow: a proof publishes nothing, skips the night and perf tours, and keeps clip_heroes");
+        // Review videos (owner decision 2026-12-18, L405): clip_heroes or capture_scene run the video pass after the smoke tour,
+        // at 1280x720, encoded by sheet-video.mjs into the smoke artifact's video/ folder, raw frames deleted, never a gate.
+        var vid = Regex.Match(lp, @"\n      - name: Review videos[\s\S]*?(?=\n      - name: )").Value;
+        check(Regex.IsMatch(y, @"\n      capture_scene:\n        description: [^\n]+\n        type: string\n")
+            && Regex.IsMatch(vid, @"\n        if: [^\n]*github\.event_name == 'workflow_dispatch'[^\n]*\(inputs\.clip_heroes != '' \|\| inputs\.capture_scene != ''\)")
+            && Regex.IsMatch(vid, @"CAPTURE_SCENE: \$\{\{ inputs\.capture_scene \}\}") && vid.Contains("[[ \"$CAPTURE_SCENE\" =~ ^$ITEM(\\;$ITEM)*$ ]]")
+            && vid.Contains("-sbShotsVideo") && vid.Contains("\"-sbCapture=$CAPTURE_SCENE\"") && vid.Contains("video heroes 1280 720 \"-sbClipHeroes=$CLIP_HEROES\"")
+            && vid.Contains("SIZE=\"${SIZE:-1280x720}\"") && vid.Contains("-screen 0 ${w}x${h}x24") && vid.Contains("-screen-width \"$w\" -screen-height \"$h\"")
+            && Regex.IsMatch(vid, @"node tools/release/sheet-video\.mjs encode ""\$OUT/video-frames"" unity-smoke/video") && Regex.IsMatch(vid, @"\n          rm -rf ""\$OUT""\n")
+            && !vid.Contains("GITHUB_OUTPUT") && !vid.Contains("continue-on-error: false")
+            && lp.IndexOf("name: Review videos", StringComparison.Ordinal) > lp.IndexOf("name: Smoke tour", StringComparison.Ordinal)
+            && lp.IndexOf("name: Review videos", StringComparison.Ordinal) < lp.IndexOf("name: Upload the smoke shots and logs", StringComparison.Ordinal),
+            "ci workflow: clip_heroes or capture_scene record the review videos after the smoke tour (1280x720, -sbShotsVideo), encoded to the smoke artifact's video/ and no raw frames kept");
+        string vShots = File.ReadAllText(Path.Combine(repo, "unity", "Assets", "Sigilbound", "Client", "ShotsMode.cs")).Replace("\r\n", "\n");
+        string vSrc = File.ReadAllText(Path.Combine(repo, "unity", "Assets", "Sigilbound", "Client", "ShotsMode.Video.cs")).Replace("\r\n", "\n");
+        check(vShots.Contains("if (VideoArg()) { yield return VideoTour(); yield break; }") && vSrc.Contains("Time.captureFramerate = TrailerFps;")
+            && vSrc.Contains("yield return Clip(name, seconds, null, VideoRoot);") && vSrc.Contains("const string VideoRoot = \"video-frames\";")
+            && Regex.IsMatch(vSrc, @"\[""day""\] = [^\n]*LookSpec\(""day""\)") && Regex.IsMatch(vSrc, @"\[""forge""\] = [^\n]*LookSpec\(""forge""\)") && vSrc.Contains("[\"arena\"] = ")
+            && vSrc.Contains("SBVIDEO-COVER") && vSrc.Contains("VideoSeconds = 5") && vShots.Contains("var added = LookTeam(G, ids);"),
+            "review videos: -sbShotsVideo records each clip at a fixed 30 fps of game time into video-frames/, ClipLookPass's battle setup is shared, the day and forge scenes exist, and SBVIDEO-COVER logs what each battle clip held (L157)");
+        // Phase 2 (decisions/video-sheets-followups, L406): the hero battle clip stages its opening (a foe first, then the hero's
+        // strike, then its ult) and starts 0.3 s in; the turntable stands on the day look arena under the battle light, not Home.
+        int so = vSrc.IndexOf("static string StageOpening(", StringComparison.Ordinal), tb = vSrc.IndexOf("Vector3 TurntableBackdrop()", StringComparison.Ordinal);
+        string soBody = so < 0 ? "" : vSrc.Substring(so, Math.Min(900, vSrc.Length - so)), tbBody = tb < 0 ? "" : vSrc.Substring(tb, Math.Min(500, vSrc.Length - tb));
+        check(soBody.Contains("foes[0].Tm = Sigilbound.Core.Battle.TmFull + 200;") && soBody.Contains("hero.Tm = Sigilbound.Core.Battle.TmFull + 100;")
+            && soBody.Contains("hero.Cds[i] = i == 2 ? 2 : 3;") && soBody.Contains("f.Spd = Math.Min(f.Spd, hero.Spd / 3);")
+            && vSrc.Contains("[\"staged\"] = \"1\"") && vSrc.Contains("public const float HeroLead = 0.3f;")
+            && Regex.IsMatch(vSrc, @"Battle\.Begin\(spec\);\n[^\n]*\n\s*if \(Arg\(args, ""staged"", ""0""\) == ""1""\) ShotLog\([^\n]*StageOpening\(Battle\.Engine\)")
+            && tbBody.Contains("Arena.Build(") && tbBody.Contains("Arena.BrightenBattle(false);") && vSrc.Contains("var centre = TurntableBackdrop();") && vSrc.Contains("backdrop=day-look"),
+            "review videos: the hero battle clip stages a foe first, then the hero's strike and ult, from 0.3 s in; the turntable stands on the day look arena under the battle light");
+        // Phase 3 (L409): sound by an offline mix. Every effect goes through Sound.Play or PlayCue, which report it to Sound.CueLog
+        // (null in play); the battle clip logs from before its Begin and writes cues.txt; Clip marks frame 0.
+        string snd = File.ReadAllText(Path.Combine(repo, "unity", "Assets", "Sigilbound", "Client", "Sound.cs")).Replace("\r\n", "\n");
+        string trl = File.ReadAllText(Path.Combine(repo, "unity", "Assets", "Sigilbound", "Client", "ShotsMode.Trailer.cs")).Replace("\r\n", "\n");
+        check(Regex.Matches(snd, @"CueLog\?\.Invoke\(").Count == 2 && snd.Contains("public static System.Action<string, float, float, float> CueLog;")
+            && Regex.IsMatch(snd, @"src\.PlayOneShot\(set\[i\], gain\);\n\s*CueLog\?\.Invoke\(set\[i\]\.name, gain \* src\.volume, src\.pitch, src\.panStereo\);")
+            && Regex.IsMatch(vSrc, @"StartCues\(\);\n\s*try\n\s*\{\n\s*Battle\.Begin\(spec\);") && vSrc.Contains("WriteCues(name, seconds);") && vSrc.Contains("\"cues.txt\"")
+            && vSrc.Contains("Sound.CueLog = null; _cues = null;") && trl.Contains("if (i == 0) _cueFrame0 = Time.frameCount;"),
+            "review videos: every effect a battle clip plays is logged through Sound.CueLog (null in play) into cues.txt, timed from the clip's frame 0, for the offline mix");
         // A ' inside ${VAR:-default} opens a quote in bash: proof-run's first version failed on "What's" (run 47499433458).
         check(!Regex.IsMatch(y, @"\$\{[A-Za-z_]+:-[^}\n]*'[^}\n]*\}"), "ci workflow: no apostrophe inside a ${VAR:-default} in a run block (bash reads it as a quote)");
         check(Job("proof-run").Contains("inputs.task == 'proof'") && !Job("proof-run").Contains("needs:"),
