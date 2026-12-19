@@ -19,7 +19,7 @@
 // Writes: <clip>_<view>.gif (30 fps, real time), sheet_<view>.png (every 4th frame of every clip), metrics.json:
 //   per clip: swing (largest tip move away from its animated rest, cm: ~0 = the item is rigid), inside (deepest chain joint
 //   inside a body collider it should slide off, cm), low (lowest simulated node, m), slide (how far a chain end on the
-//   floor travels while its chain root is still, cm: the FloorGrip proof, L423), and per-kind joint counts.
+//   floor travels while its chain root is still, cm: the FloorGrip proof, L425), and per-kind joint counts.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
