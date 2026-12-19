@@ -2235,7 +2235,7 @@ namespace Sigilbound.Client
                 LogBudget(tag);
                 yield return SceneFloor(tag);
                 // Round 8: the skills that showed a fault in these scenes, staged on the team (a random battle casts others).
-                // L411 round 3: the battle holds its turns first (the current one finishes) and the last cast's effects fade, so
+                // L410 round 3: the battle holds its turns first (the current one finishes) and the last cast's effects fade, so
                 // each staged frame measures the staged skill alone.
                 var staged = StagedSkills(tag);
                 bool held = false;
@@ -2251,7 +2251,7 @@ namespace Sigilbound.Client
                     float runScale = Time.timeScale; Time.timeScale = 1;
                     float stagedAt = Time.time;
                     if (!Battle.InProgress || !Battle.StageSkill(hero, skillNo, skillEl)) { Time.timeScale = runScale; ShotLog($"SBFX fx-skill-{name}-staged skipped (no battle, SkillFx or hero)"); continue; }
-                    // L411 round 4: taken when its ground effects are brightest together (SkillFx.FlatPeak), not at a fixed 0.3 s
+                    // L410 round 4: taken when its ground effects are brightest together (SkillFx.FlatPeak), not at a fixed 0.3 s
                     // (Thousand Winds' hit rings had faded by then).
                     yield return null;
                     var (peakIn, peakLevel) = SkillFx.I.FlatPeak();
@@ -2505,7 +2505,7 @@ namespace Sigilbound.Client
         {
             "scene-12-3" => new (string, int, string, Element?)[] { ("morag", 0, "rake", null), ("grimsby", 1, "crack-the-sigil", null), ("grimsby", 1, "crack-the-sigil-gale", Element.Gale) },
             "scene-06-1" => new (string, int, string, Element?)[] { ("lumen", 2, "dawnbreak", null) },
-            // L411: every ground-disc skill staged where it was caught (or a night scene, the hardest floor), so the floor check
+            // L410: every ground-disc skill staged where it was caught (or a night scene, the hardest floor), so the floor check
             // measures them on every proof instead of by chance.
             "scene-12-6" => new (string, int, string, Element?)[] { ("zephyrine", 2, "thousand-winds", null), ("gorrum", 2, "eruption", null), ("maelis", 2, "maelstrom", null), ("kaito", 2, "stormrend", null) },
             "scene-15-3" => new (string, int, string, Element?)[] { ("perpetua", 2, "starless-rain", null) },
@@ -2534,7 +2534,7 @@ namespace Sigilbound.Client
                     worst = Mathf.Min(worst, kept); worstClip = Mathf.Max(worstClip, a.clip);
                     if (BattleFx.FloorSolid(kept, a.clip)) solid = true;
                 }
-                // L411, readability: the rim against the floor next to it, measured on every ring the effect draws
+                // L410, readability: the rim against the floor next to it, measured on every ring the effect draws
                 // (SkillFx.FlatRings, world centre and radius projected), the best-visible one (BattleFx.RimMin). A staged shot
                 // under RimMin logs FAINT? (FAINT, failing the smoke check, once BattleFx.RimGate is on); scene shots only log it.
                 float rim = 0; int rings = 0;

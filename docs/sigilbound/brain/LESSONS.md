@@ -4190,7 +4190,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L042, L273, L405, L406
 - Evidence: unity/Assets/Sigilbound/Client/Sound.cs (CueLog); ShotsMode.Video.cs (StartCues, WriteCues); ShotsMode.Trailer.cs (frame 0); tools/release/sheet-video-core.mjs (parseCues, cueAudio, sideAudio), sheet-video.test.mjs; docs/sigilbound/studio/PROOFS.md "Sound"
 
-## L411 - An offline floor model graded effects it had never been checked against, and night floors failed what it passed
+## L410 - An offline floor model graded effects it had never been checked against, and night floors failed what it passed
 - Status: solved
 - Systems: arena, tests
 - Symptom: the first offline floor-contrast model rated main's Ascend rings 0.94 where the real build measured 0.58, then proof 50388629871 failed SBFX FloorSolid on two skills nobody had touched, caught mid-cast by chance: Thousand Winds' green rings under the Bramblekin (scene-12-6, 0.53) and Starless Rain's purple swirl disc (scene-15-3, 0.54).
