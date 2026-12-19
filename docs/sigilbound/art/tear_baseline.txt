@@ -70,7 +70,7 @@
 # aelira, kaelith, clemence, ilsabet: area from real build run 47271299069 (untrimmed; their earlier lines were offline-only, L145),
 # accepted by owner 2026-12-04 after frame review, run 47271299069; Kaelith skirt and Clemence cape queued as must-fix.
 # Their other fields are unchanged (the larger of game and offline).
-# morwenna, obrecht (hero-solids rebuilds, ported 2026-12-17): their rebuilt models' lines (a rebuilt model gets a new line the day it is installed).
+# obrecht (hero-solids rebuild, ported 2026-12-17): his rebuilt model's line (a rebuilt model gets a new line the day it is installed).
 # stormbearer (rebuilt from his portrait card, hero-solids 2026-12-11; owner GO 2026-12-13, stormbearer-ship): a rebuilt model gets a
 # new line the day it is installed, never the old model's.
 abel area=844 loose=0 still=56 sunk=26 float=62 holes=2405
@@ -186,7 +186,7 @@ merrit area=312 loose=0 still=50 sunk=14 float=0 holes=4392
 mira area=30 loose=19 still=289 sunk=19 float=88 holes=13948
 morag area=96 loose=0 still=0 sunk=15 float=143 holes=3153
 morvoren area=2845 loose=229 still=0 sunk=68 float=332 holes=1800
-morwenna area=13 loose=0 still=0 sunk=22 float=0 holes=0
+morwenna area=1955 loose=0 still=0 sunk=22 float=0 holes=6547
 mungo area=900 loose=0 still=56 sunk=23 float=102 holes=2793
 nell area=170 loose=0 still=0 sunk=93 float=279 holes=2104
 nerys area=96 loose=0 still=0 sunk=15 float=0 holes=3159

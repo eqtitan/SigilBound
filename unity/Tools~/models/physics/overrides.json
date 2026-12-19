@@ -1,11 +1,5 @@
 {
  "_doc": "Per-hero physics overrides (docs/sigilbound/art/PHYSICS.md). chains: the classified kinds that get spring chains (blenderforge/physics_rig.py); per kind optional K (chains across), J (bones per chain), anchor, top. verdict: the frame-sweep verdict that shipped it. Heroes not listed keep no chains (only the body collider set).",
- "morwenna": {
-  "chains": [],
-  "tool": "i3d_rig.py + accessory_attach.py (--skirt sb_0..7)",
-  "verdict": "pending (claude/hero-solids-1c4b62: regenerated from her portrait card; one real build and a real-frame review next)",
-  "note": "the feather skirt is its own built part on accessory_attach Skirt chains (SpringRigs morwenna:skirt); never run physics_rig.py on this GLB, rebuild it with blenderforge/build_morwenna.sh"
- },
  "jasper": {
   "chains": [
    "skirt"

@@ -264,10 +264,3 @@ Obrecht was rebuilt from a new full-body image made with Google Gemini (project-
 image-to-3D mesh made with fal.ai TRELLIS. His brick chimney with its fire and his iron poker are built in code by the project
 (`unity/Tools~/blenderforge/obr_parts.py`). Recipe: `unity/Tools~/blenderforge/build_obrecht.sh`; prompt, cut-out and raw mesh are in
 `unity/Tools~/artgen/sources/obrecht/`.
-
-## Morwenna Abyss-Crowned (rebuilt from her portrait card, 2026-12-11)
-
-Morwenna was rebuilt from new front and face images made with Google Gemini (project-written prompts from her portrait card) and
-an image-to-3D mesh made with fal.ai TRELLIS. Her thorn crown, star orb and feather skirt are built in code by the project
-(`unity/Tools~/blenderforge/morw_parts.py`). Recipe: `unity/Tools~/blenderforge/build_morwenna.sh`; prompts, cut-out and raw mesh are in
-`unity/Tools~/artgen/sources/morwenna/`.

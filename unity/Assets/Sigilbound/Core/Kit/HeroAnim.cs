@@ -49,10 +49,7 @@ namespace Sigilbound.Core
             ["aelira"] = new ClipOverride { Run = "Walk_Formal_Loop", BigHit = new[] { "Hit_Head" } },
             ["ember"] = new ClipOverride { Run = "Walk_Formal_Loop", BigHit = new[] { "Hit_Head" } },
             ["azura"] = new ClipOverride { Run = "Walk_Formal_Loop", BigHit = new[] { "Hit_Head" } },
-            // build 48857772484: her leg and boot stood outside her closed gown in the cast, both hits, the win, the death and the
-            // slump; each is a gown copy with the legs capped (blenderforge/gown_clips.py)
-            ["morwenna"] = new ClipOverride { Run = "Walk_Gown_Loop", Hit = new[] { "Hit_Chest_Gown" }, BigHit = new[] { "Hit_Head_Gown" }, Win = "Interact_Gown",
-                Strike = new[] { "Spell_Simple_Shoot_Gown" }, Cast = "Spell_Simple_Shoot_Gown", Death = new[] { "Death01_Gown" }, Defeat = "Defeat_Slump_Gown" },
+            ["morwenna"] = new ClipOverride { Run = "Walk_Formal_Loop", BigHit = new[] { "Hit_Head" } },
             // and the talking idle (his win and a fidget) stood the poker upright across his face (real build 48842626843): he wins
             // with the shared Interact (free hand out, poker held low) and fidgets with the plain idle
             ["obrecht"] = new ClipOverride { Run = "Walk_Loop", Win = "Interact", Fidget = new[] { "Idle_Loop" } },
