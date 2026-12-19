@@ -10,8 +10,8 @@ import sys, os, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import glb_io as G
 from PIL import Image, ImageDraw
 
-CARD = np.array([19.0, 10.0, 24.0]); TINT = CARD / CARD.mean()    # the card's hair hue, at unit brightness
-DARK = 0.8                                                         # the hair's brightness, as a share of what it was
+CARD = np.array([19.0, 10.0, 24.0]); TINT = 0.6 * CARD / CARD.mean() + 0.4   # the card's hair hue at unit brightness, 40% toward grey: the shader's rim and kicker add their own violet (review 2, run 50434593712: full hue read lilac from behind)
+DARK = 0.55                                                        # the hair's brightness, as a share of what it was (0.8 still read mid purple in the build)
 SKIN_LO, SKIN_HI = 90.0, 130.0                                     # texel brightness: full tone below, none above
 FACE_X, FACE_Y = 0.08, (1.60, 1.785)
 

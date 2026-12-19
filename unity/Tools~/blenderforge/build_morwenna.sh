@@ -38,4 +38,5 @@ node tear_check.mjs "$W/final/$H.glb" | grep TEAR || true
 echo "built $W/final/$H.glb"
 # The shipped model then has in-place patches on top of this build, in this order (each "script SRC_HD.glb DST_HD.glb ...",
 # see each file's header): morw_unfold.py, morw_dropvfill.py, morw_pocket.py twice, then morw_flatnormal.py on the normal map and morw_hairtone.py on the albedo
-# (flat normal on the upper-arm skin and face; hair toned to the card; real build 50342553263) and compress-textures.py.
+# (flat normal on the upper-arm skin and face; hair toned to the card; real build 50342553263), then morw_skinpatch.py on the
+# model and all its maps (upper-arm skin drawn from one plain skin patch; real build 50434593712) and compress-textures.py.
