@@ -72,8 +72,9 @@
       ],
       "overlapMax": 0.2,
       "lengthMax": 0.44,
-      "rest": "the chain leaves the fist through the cuff, the ball hangs slack out from the hip, not over the leg from any game camera",
-      "swing": "a heave from the shoulder, the ball on a wide flat arc away from the torso, landing on the ground; no spin"
+      "rest": "the chain leaves the fist through the cuff, the ball hangs slack out from the hip, clear of the leg in 3D (a hanging weapon: from the camera on its side it overlaps the thigh, L419)",
+      "swing": "a heave from the shoulder, the ball on a wide flat arc away from the torso, landing on the ground; no spin",
+      "screenHeld": false
     },
     "censer": {
       "hands": "one",
@@ -162,7 +163,7 @@
           "group": 64
         }
       ],
-      "status": "waits for hero-solids' card-match body (chain to the LEFT fist, cuff); current model holds it in the right"
+      "status": "body: hero-solids aeccfabb (card match, ball on the LEFT fist, cuff); clips keyed 2026-12-18 on claude/bastian-clips"
     },
     "ansel": {
       "weapons": [

@@ -4322,7 +4322,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Evidence: unity/Tools~/blenderforge/obrecht_joint.py; shared notes obrecht-morwenna-ta/ (zoom1.jpg before|after, real_back23.jpg, morw_zoom.jpg); unity/Tools~/blenderforge/obrecht_stone.py; shared notes obrecht-review-50241312390.md, obrecht_faults_50241312390.jpg
 
 ## L422 - A kit shirt turned into bare skin keeps its collar, placket and toggles: paint by the shirt's own faces, not by height bands
-- Status: open (offline only; real build pending)
+- Status: open
 - Systems: hero-models, tooling
 - Symptom: Bastian card match (blenderforge/bastian_card.py, kit hero patched in place, L359). Repainting his shirt shell as a bare torso left a raised placket box and toggles down his chest, a stand collar that read as skin flaps, a grey cord across the chest (a clavicle groove painted onto the collar rim faces) and grey texels in the collar notch; height/radius bands for the collar caught single shoulder faces (dark blotches beside the strap); a sliver fix that gave every face its corner texels painted neighbour charts' colours into the skin; the hood's cowl let the cape's old tie band show across the throat.
 - Cause: the kit shell is a garment: its relief (placket, toggles, collar rim) is geometry, not paint, and its UV corners touch other charts. Bands in 3D (y > k, r < k) cut across faces, so neighbouring faces of one surface got different materials.
@@ -4331,3 +4331,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L359, L411, L354, L039
 - Evidence: unity/Tools~/blenderforge/bastian_card.py (flatten_placket, collar, raster); scratchpad bast9/p1_neck.png, before_after.jpg
 - Pass 2 (2026-12-18): a draped hood that rides on the cape took its height from the cape's vertices, but the kit cape's faces are up to 80 cm long, so columns past its top found only hem vertices and the hood's torn edge hung to y 1.03 as two triangles torn across the back (tear_check area 588 -> 1337, Sword_Attack 2). Fixed by sampling points over the faces (8 mm) and limiting the drop per row to 3.5 cm past the body's edge. An open collar notch showed the background in the ult's face views (back faces culled through the hole); the hood's sides now meet low across the throat. Prevention: fit added cloth to points spread over the faces, never to vertices of a low-poly part, and run tear_check after every added piece (it found what the sheets hid).
+
+## L423 - Floor grip is proved by how far a resting end slides while its hand is still, not by how far it moves
+- Status: open (offline proof; real build pending)
+- Systems: rig-runtime, tooling, character-td
+- Symptom: Bastian's flail (claude/bastian-clips, body hero-solids aeccfabb) had FloorGrip taken out until a proof existed (SpringTests 6i opt-in). The first measure, the ball's travel relative to the pelvis, read 310 cm in Death with or without grip: it counted the whole body falling past the ball.
+- Cause: a ball dragged by a moving hand is meant to move; only travel while the holding hand is still is sliding. With that measure the preview showed it plainly: without grip the ball slid 54 cm (Death) and 52 cm (Defeat) away from his lying hand, out of view; with 0.8 it moved 13 and 6 cm.
+- Fix: gear_sim metrics.json slide_cm = the chain end's floor travel (end below 15 cm) on steps where the chain root moved under 0.5 mm; bastian:chain FloorGrip 0.8 with the numbers in SpringRigs and SpringTests 6i. Also the shackle kind is a hanging weapon (weapons.json screenHeld false, as censer/anchor/hook/whip): from the camera on its side a ball beside the hip always crosses the thigh, so held poses are judged by 3D clearance (Bastian: legs 16.7 cm in Idle) and the frames.
+- Prevention: to opt a chain into FloorGrip, run gear_sim --carry on the clips where it lies (Death, Defeat, any ground hit) with grip 0 and with the value, compare slide_cm and the frames, and write both numbers in the 6i comment.
+- Related: L354, L378, L418, L419
+- Evidence: unity/Tools~/models/gear_sim.mjs (slide_cm), unity/Assets/Sigilbound/Core/Kit/SpringRigs.cs bastian:chain, unity/Tests~/SpringTests.cs 6i, unity/Tools~/models/chainkit/weapons.json shackle

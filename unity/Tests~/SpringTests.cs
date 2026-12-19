@@ -394,7 +394,9 @@ static class SpringTests
         {
             // ysolde:chain (regen-a 2026-12-18, chain heroes): FloorGrip/GravityLie let her whip chain lie on the floor in Death01
             // instead of standing off the lying hand (gear_sim Death01, scratch notes ch/ysolde/work/NOTES.md)
-            var optIn = new HashSet<string> { "ysolde:chain" };
+            // bastian:chain (gear-physics 2026-12-18, his own clips): FloorGrip 0.8 keeps his flail ball by his lying hand in Death/Defeat; without
+            // it the ball slid away along the floor (gear_sim --carry slide_cm Death 54 -> 13, Defeat 52 -> 6; frames checked, ball out of view without)
+            var optIn = new HashSet<string> { "ysolde:chain", "bastian:chain" };
             bool Uses(SpringRig r) => r.GravityLie != 0f || r.SpinCarry != 0f || r.FloorGrip != 0f || r.HoldThighR != 0f || r.HoldCalfR != 0f;
             var kinds = Enum.GetValues(typeof(ChainKind)).Cast<ChainKind>().Where(k => Uses(ChainKinds.Defaults(k))).Select(k => k.ToString()).ToList();
             var wrong = SpringRigs.ById.Where(kv => Uses(kv.Value) != optIn.Contains(kv.Key)).Select(kv => kv.Key).ToList();

@@ -26,7 +26,7 @@ CHAIN_SETS = [h for h in os.environ.get("CHAIN_SETS", "").split(",") if h]
 # The spring keeps a chain within MaxAngle of it (Ysolde 40 deg, Dorian 60), so the clip aims this vector. "aim": "free" =
 # the chain runs from the holding hand toward the free hand (Ysolde's whip hangs between her two handles).
 CHAIN = {
-    "bastian": dict(name="Bastian", hand="l", kind="shackle"),
+    "bastian": dict(name="Bastian", hand="l", kind="shackle", dir=(0.000, -0.237, -0.972)),
     "ansel":   dict(name="Ansel",   hand="l", kind="censer",    dir=(-0.063, 0.996, -0.061)),
     "dorian":  dict(name="Dorian",  hand="r", kind="anchor",    dir=(0.063, 0.996, -0.061)),
     "ysolde":  dict(name="Ysolde",  hand="r", kind="chainwhip", dir=(-0.900, 0.305, 0.311)),
@@ -173,6 +173,10 @@ DEEP = (0.82, 0.64, 0.4, 0.44)         # slam
 REC = (0.45, 0.4, 0.14, 0.12)          # recovering
 HIP_FREE = (V(0.3, 0.15, -0.94), V(-0.35, -0.55, -0.75))   # free fist resting at the belt
 POSES = {
+    "bastian": dict(   # card-match body (hero-solids aeccfabb): the ball on his LEFT fist; the kind's carry held it behind the hip, over his legs from behind
+        guard=(V(-0.45, -0.05, -0.89), V(-0.78, -0.3, -0.55), V(-0.2, 0.0, -0.98)),   # fist out at the side, the ball hanging clear of the leg
+        run=(V(-0.45, 0.0, -0.89), V(-0.72, -0.35, -0.6), V(-0.2, 0.1, -0.97)),
+    ),
     "ansel": dict(
         defeat_upto=0.5, death_upto=0.5,  # dies and loses kneeling, slumped: the robe/coat is skinned to the legs (no springs), so lying face down it held its standing cone as a barrel or an open hem (real build 50426004080 Death-4/5)
         death_src="Defeat_Slump",   # on his back the robe skirt spread into a torn fan (real build 2026-12-18, Death-3 back)
