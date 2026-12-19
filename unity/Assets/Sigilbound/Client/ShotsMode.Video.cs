@@ -409,6 +409,7 @@ namespace Sigilbound.Client
             yield return LayoutQuiet(20f);
             bool held = false;
             yield return VideoHold(1.6f, h => held = h);
+            Battle.ClearStageBanner();   // proof 50446924957: both beats showed the held fight's last cast ("Heartfire Torrent")
             string hero = G.S.team.Select(uid => G.HeroByUid(uid)?.id).FirstOrDefault(x => x != null) ?? GameData.Starters[0];
             Vector3 boltAt = Vector3.zero;
             if (beat == "bolt")
