@@ -26,7 +26,34 @@ namespace Sigilbound.Client
         // Budget gate (PerfBudgets): lines checked, limits broken; render counters for draws/batches/SetPass (release players have them).
         int _budgetChecked, _budgetOver; bool _budgetSummaryDone;
         Unity.Profiling.ProfilerRecorder _recDraws, _recBatches, _recSetPass;
-        const int BudgetFrames = 8; int _budgetDirtyTo = -1;   // SBBUDGET's render counters: the median of the last clean frames (L411 round 6)
+        // SBBUDGET's render counters (L411 round 7): every frame's value, and the frames that also rendered off screen (a capture,
+        // a readback, SceneFloor's with/without pair). LogBudget keeps the worst clean frame (PerfBudgets.CleanWorst).
+        readonly System.Collections.Generic.List<(int frame, long value)> _bDraws = new System.Collections.Generic.List<(int frame, long value)>(), _bBatches = new System.Collections.Generic.List<(int frame, long value)>(), _bSetPass = new System.Collections.Generic.List<(int frame, long value)>();
+        readonly System.Collections.Generic.List<(int from, int to)> _offscreen = new System.Collections.Generic.List<(int from, int to)>();
+        // A frame that renders off screen: from `from` (default this frame) to two frames on, so a counter landing a frame
+        // late is still excluded.
+        void MarkOffscreen(int from = -1)
+        {
+            int f = Time.frameCount; _offscreen.RemoveAll(r => r.to < f - 64); _offscreen.Add((from < 0 ? f : from, f + 2));
+        }
+        void EnsureBudgetSampler()
+        {
+            if (_recDraws.Valid) return;
+            _recDraws = Unity.Profiling.ProfilerRecorder.StartNew(Unity.Profiling.ProfilerCategory.Render, "Draw Calls Count");
+            _recBatches = Unity.Profiling.ProfilerRecorder.StartNew(Unity.Profiling.ProfilerCategory.Render, "Batches Count");
+            _recSetPass = Unity.Profiling.ProfilerRecorder.StartNew(Unity.Profiling.ProfilerCategory.Render, "SetPass Calls Count");
+            StartCoroutine(BudgetSampler());
+        }
+        IEnumerator BudgetSampler()
+        {
+            while (_recDraws.Valid)
+            {
+                yield return null;
+                int f = Time.frameCount - 1;   // the frame the counters last finished
+                void Add(System.Collections.Generic.List<(int frame, long value)> l, Unity.Profiling.ProfilerRecorder r) { l.Add((f, r.Valid ? r.LastValue : 0)); if (l.Count > 32) l.RemoveAt(0); }
+                Add(_bDraws, _recDraws); Add(_bBatches, _recBatches); Add(_bSetPass, _recSetPass);
+            }
+        }
         string _shotDir;
 
         static string ShotsArg()
@@ -1072,10 +1099,10 @@ namespace Sigilbound.Client
                 {
                     yield return new WaitForEndOfFrame();
                     var rt = RenderTexture.GetTemporary(640, 360, 0);
-                    var tex = ScreenCapture.CaptureScreenshotAsTexture();
+                    MarkOffscreen(); var tex = ScreenCapture.CaptureScreenshotAsTexture();
                     Graphics.Blit(tex, rt); Destroy(tex);
                     var prev = RenderTexture.active; RenderTexture.active = rt;
-                    small.ReadPixels(new Rect(0, 0, 640, 360), 0, 0); small.Apply(false);
+                    MarkOffscreen(); small.ReadPixels(new Rect(0, 0, 640, 360), 0, 0); small.Apply(false);
                     RenderTexture.active = prev; RenderTexture.ReleaseTemporary(rt);
                     File.WriteAllBytes(Path.Combine(dir, $"beat-{f:0000}.jpg"), small.EncodeToJPG(85));
                 }
@@ -1138,10 +1165,10 @@ namespace Sigilbound.Client
             {
                 yield return new WaitForEndOfFrame();
                 var rt = RenderTexture.GetTemporary(640, 360, 0);
-                var tex = ScreenCapture.CaptureScreenshotAsTexture();
+                MarkOffscreen(); var tex = ScreenCapture.CaptureScreenshotAsTexture();
                 Graphics.Blit(tex, rt); Destroy(tex);
                 var prevRt = RenderTexture.active; RenderTexture.active = rt;
-                small.ReadPixels(new Rect(0, 0, 640, 360), 0, 0); small.Apply(false);
+                MarkOffscreen(); small.ReadPixels(new Rect(0, 0, 640, 360), 0, 0); small.Apply(false);
                 RenderTexture.active = prevRt; RenderTexture.ReleaseTemporary(rt);
                 File.WriteAllBytes(Path.Combine(dir, $"beat-{frames:0000}.jpg"), small.EncodeToJPG(85)); frames++;
                 var u = Battle.Engine?.Allies.FirstOrDefault(x => x.Hero?.Id == Game.MythicalId);
@@ -2184,7 +2211,7 @@ namespace Sigilbound.Client
             var tex = new Texture2D(side, side, TextureFormat.RGB24, false);
             try
             {
-                tex.ReadPixels(new Rect((w - side) / 2, (h - side) / 2, side, side), 0, 0);
+                MarkOffscreen(); tex.ReadPixels(new Rect((w - side) / 2, (h - side) / 2, side, side), 0, 0);
                 tex.Apply(false);
                 _shotCount++;
                 var path = Path.Combine(_shotDir, $"{_shotCount:000}-{name}.jpg");
@@ -2381,7 +2408,7 @@ namespace Sigilbound.Client
         IEnumerator HeroLuma(string name)
         {
             yield return new WaitForEndOfFrame();
-            var tex = ScreenCapture.CaptureScreenshotAsTexture();
+            MarkOffscreen(); var tex = ScreenCapture.CaptureScreenshotAsTexture();
             try
             {
                 var cam = Arena.Cam; var px = tex.GetPixels32(); int W = tex.width, H = tex.height;
@@ -2435,7 +2462,7 @@ namespace Sigilbound.Client
         IEnumerator FloorStats(Vector3 centre, float radius, Action<(float m, float s, float clip)> done)
         {
             yield return new WaitForEndOfFrame();
-            var tex = ScreenCapture.CaptureScreenshotAsTexture();
+            MarkOffscreen(); var tex = ScreenCapture.CaptureScreenshotAsTexture();
             try { done(FloorOf(tex, centre, radius)); }
             finally { Destroy(tex); }
         }
@@ -2516,13 +2543,13 @@ namespace Sigilbound.Client
         IEnumerator SceneFloor(string tag, Vector3? stagedAt = null)
         {
             if (Arena.Cam == null || SkillFx.I == null || !Battle.InProgress) yield break;
-            float keep = Time.timeScale; Time.timeScale = 0;
+            float keep = Time.timeScale; Time.timeScale = 0; int floorFrom = Time.frameCount;
             Texture2D with = null, without = null;
             try
             {
-                yield return new WaitForEndOfFrame(); with = ScreenCapture.CaptureScreenshotAsTexture();
+                yield return new WaitForEndOfFrame(); MarkOffscreen(); with = ScreenCapture.CaptureScreenshotAsTexture();
                 SkillFx.I.HideFlat(true);
-                yield return null; yield return new WaitForEndOfFrame(); without = ScreenCapture.CaptureScreenshotAsTexture();
+                yield return null; yield return new WaitForEndOfFrame(); MarkOffscreen(); without = ScreenCapture.CaptureScreenshotAsTexture();
                 SkillFx.I.HideFlat(false);
                 int units = 0, touched = 0; float worst = 1f, worstClip = 0f; bool solid = false;
                 foreach (var feet in Battle.FeetPoints())
@@ -2548,14 +2575,15 @@ namespace Sigilbound.Client
             {
                 SkillFx.I?.HideFlat(false); Time.timeScale = keep;
                 if (with != null) Destroy(with); if (without != null) Destroy(without);
-                _budgetDirtyTo = Time.frameCount;   // L411 round 6: SBBUDGET never reads a frame this measure drew (LogBudget)
+                MarkOffscreen(floorFrom);   // L411 round 7: SBBUDGET never reads a frame this measure drew (LogBudget)
             }
             yield return null; yield return null;   // two clean frames for the next SBBUDGET (L411 round 6)
         }
         IEnumerator ShotNow(string name)
         {
+            EnsureBudgetSampler();
             yield return new WaitForEndOfFrame();
-            var tex = ScreenCapture.CaptureScreenshotAsTexture();
+            MarkOffscreen(); var tex = ScreenCapture.CaptureScreenshotAsTexture();
             try { _shotCount++; var path = Path.Combine(_shotDir, $"{_shotCount:00}-{name}.png"); File.WriteAllBytes(path, tex.EncodeToPNG()); ShotLog("saved " + path); }
             finally { Destroy(tex); }
         }
@@ -2999,21 +3027,14 @@ namespace Sigilbound.Client
             // name, which this line used to print as "tier" (L076).
             // scenery= (arena triangles) and the render counters draws/batches/setpass (n/a when the player has none) close the line;
             // every field is checked against PerfBudgets for the game tier, and each broken limit is an SBOVER line (smoke gate).
-            // L411 round 6 (proof 50418346571: matrix-battle-boss-staged on one screen size read draws 372 / setpass 310, exactly twice
-            // its 182 / 148 on main and on every other size): the counters were the last frame alone, and one frame that
-            // counted two renders went over budget. Now the median of the clean frames kept (BudgetFrames): never a frame
-            // SceneFloor drew (with/without its flat decals, _budgetDirtyTo) and never a single odd frame.
-            if (!_recDraws.Valid) { _recDraws = Unity.Profiling.ProfilerRecorder.StartNew(Unity.Profiling.ProfilerCategory.Render, "Draw Calls Count", BudgetFrames); _recBatches = Unity.Profiling.ProfilerRecorder.StartNew(Unity.Profiling.ProfilerCategory.Render, "Batches Count", BudgetFrames); _recSetPass = Unity.Profiling.ProfilerRecorder.StartNew(Unity.Profiling.ProfilerCategory.Render, "SetPass Calls Count", BudgetFrames); }
-            int clean = Mathf.Min(BudgetFrames, Time.frameCount - 1 - _budgetDirtyTo);
-            string Rc(Unity.Profiling.ProfilerRecorder r)
-            {
-                if (!r.Valid || r.Count == 0 || clean < 1) return "n/a";
-                int k = Mathf.Min(clean, r.Count); var v = new long[k];
-                for (int i = 0; i < k; i++) v[i] = r.GetSample(r.Count - k + i).Value;
-                System.Array.Sort(v); long m = v[k / 2];
-                return m > 0 ? m.ToString() : "n/a";
-            }
-            BudgetLog($"SBBUDGET {name} tier={(Quality.I != null ? Quality.I.TierName : "?")} unity={QualitySettings.names[QualitySettings.GetQualityLevel()]} ui={(Ui.MobileScale ? "phone" : "desktop")} renderers={renderers} tris={tris} skinned={skinned} particles={particles} systems={systems} lights={lights} audio={audio} scenery={scenery} draws={Rc(_recDraws)} batches={Rc(_recBatches)} setpass={Rc(_recSetPass)}");
+            // L411 rounds 6-7 (proof 50418346571: matrix-battle-boss-staged on one screen size read draws 372 / setpass 310,
+            // exactly twice its ~186 on main and every other size): the counters were read once, in the frame the shot was
+            // captured, and that read counted the capture too. Now each frame is sampled (BudgetSampler), frames that also
+            // rendered off screen are excluded (MarkOffscreen) and the worst clean frame is kept; frames= lists the draws used.
+            EnsureBudgetSampler();
+            var used = PerfBudgets.CleanWorst(_bDraws, _offscreen).used;
+            string Rc(System.Collections.Generic.List<(int frame, long value)> l) { long w = PerfBudgets.CleanWorst(l, _offscreen).worst; return w > 0 ? w.ToString() : "n/a"; }
+            BudgetLog($"SBBUDGET {name} tier={(Quality.I != null ? Quality.I.TierName : "?")} unity={QualitySettings.names[QualitySettings.GetQualityLevel()]} ui={(Ui.MobileScale ? "phone" : "desktop")} renderers={renderers} tris={tris} skinned={skinned} particles={particles} systems={systems} lights={lights} audio={audio} scenery={scenery} draws={Rc(_bDraws)} batches={Rc(_bBatches)} setpass={Rc(_bSetPass)} frames={(used.Count > 0 ? string.Join(",", used) : "n/a")}");
         }
 
         // Logs a budget line (SBBUDGET, SBLIFE, SBFRAMECOST) and an "SBOVER <why>" line for every PerfBudgets limit it breaks.
@@ -3180,12 +3201,13 @@ namespace Sigilbound.Client
 
         IEnumerator Shot(string name, int superSize = 1)
         {
+            EnsureBudgetSampler();
             yield return new WaitForSecondsRealtime(0.8f);
             yield return new WaitForEndOfFrame();
             _shotFrames = Skin.FramesDrawn; _shotDrifted = Skin.FramesDrifted; _shotDriftMax = Skin.FrameDriftMax;
             if (_shotDrifted > 0) ShotLog(FrameLine(name));
             Skin.ResetFrameCheck();
-            var tex = superSize > 1 ? ScreenCapture.CaptureScreenshotAsTexture(superSize) : ScreenCapture.CaptureScreenshotAsTexture();
+            MarkOffscreen(); var tex = superSize > 1 ? ScreenCapture.CaptureScreenshotAsTexture(superSize) : ScreenCapture.CaptureScreenshotAsTexture();
             try
             {
                 // Two matrix shots in a row that look the same mean a tour step didn't change the screen (SBSHOTDIFF ... SAME

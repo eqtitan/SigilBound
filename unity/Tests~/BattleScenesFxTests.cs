@@ -514,7 +514,7 @@ static class BattleScenesFxTests
               && shots.Contains("SkillFx.I.FlatRings(") && shots.Contains("RingRim(") && smoke.Contains("FAINT$") && smoke.Contains("FAINT?$"),
             "staged skill shots: taken at their ground effects' peak (age logged), rimDelta measured per ring drawn and logged, FAINT? printed (FAINT fails once BattleFx.RimGate is on)");
         // L411 round 6 (proof 50418346571: one matrix shot read twice its draws): SBBUDGET's render counters never overlap an
-        // SBFX measurement. SceneFloor marks the frames it drew and leaves two clean ones; LogBudget reads the median of
+        // SBFX measurement. SceneFloor marks the frames it drew and leaves two clean ones; LogBudget keeps the worst of
         // only the clean frames since; and every SceneFloor call comes after its shot's LogBudget, never between a shot and it.
         {
             var floorAt = shots.IndexOf("IEnumerator SceneFloor("); var floorEnd = shots.IndexOf("IEnumerator ShotNow(", floorAt);
@@ -527,10 +527,12 @@ static class BattleScenesFxTests
                 for (int j = i - 1; j >= Math.Max(0, i - 4) && !budgeted; j--) if (lines[j].Contains("LogBudget(")) budgeted = true;
                 if (!budgeted) bad.Add($"line {i + 1}");
             }
-            check(floor.Contains("_budgetDirtyTo = Time.frameCount;") && floor.Contains("yield return null; yield return null;")
-                  && shots.Contains("Time.frameCount - 1 - _budgetDirtyTo") && shots.Contains("r.GetSample(") && shots.Contains("StartNew(Unity.Profiling.ProfilerCategory.Render, \"Draw Calls Count\", BudgetFrames)")
-                  && bad.Count == 0,
-                "SBBUDGET never reads a frame an SBFX floor measure drew: SceneFloor marks its frames and leaves two clean ones, LogBudget takes the median of the clean frames, and each SceneFloor follows its shot's LogBudget" + (bad.Count > 0 ? "; SceneFloor without LogBudget before it at " + string.Join(", ", bad) : ""));
+            var capLines = lines.Where(l => (l.Contains("ScreenCapture.CaptureScreenshotAsTexture") || l.Contains(".ReadPixels(")) && !l.TrimStart().StartsWith("//")).ToList();
+            var unmarked = capLines.Where(l => !l.Contains("MarkOffscreen(); ")).ToList();
+            check(floor.Contains("MarkOffscreen(floorFrom);") && floor.Contains("yield return null; yield return null;")
+                  && shots.Contains("PerfBudgets.CleanWorst(_bDraws, _offscreen)") && shots.Contains("frames={") && shots.Contains("IEnumerator BudgetSampler()")
+                  && capLines.Count >= 10 && unmarked.Count == 0 && bad.Count == 0,
+                $"SBBUDGET never reads a frame that rendered off screen: SceneFloor and all {capLines.Count} captures/readbacks are marked (MarkOffscreen), LogBudget keeps the worst clean frame and logs frames=, and each SceneFloor follows its shot's LogBudget" + (bad.Count > 0 ? "; SceneFloor without LogBudget before it at " + string.Join(", ", bad) : "") + (unmarked.Count > 0 ? "; unmarked: " + string.Join(" | ", unmarked.Select(l => l.Trim())) : ""));
         }
         // L411: the offline rim reading does not predict the build's (Crack the Sigil 0.39-0.43 offline, 0.13 in the build), so
         // it is logged, not checked. The line is the build's, on its frames: readable rings 0.24-0.46 pass, the faint one 0.13 fails.
