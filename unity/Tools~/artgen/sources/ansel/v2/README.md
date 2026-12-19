@@ -64,3 +64,8 @@ stay outside it (lead's scratch `ch/ansel/`). `raw/` has their front/side/back r
 ## v2.1 censer chain (2026-12-18, free)
 - `py blenderforge/censer_chain_ansel.py SHIPPED.glb OUT.glb --links 4 --pitch 0.028 --scale 0.75 --tris 1040`: 4 brass links (fist link on hand_l, three on sb_64_0), censer on sb_64_1 (old tip made a joint) with tip sb_64_2; censer 0.75 size, 1,040 tris. Hero 14,976 tris, 69 joints. Then repack-glb, quantize without prune, repack-glb, face-rig.
 - tear 6 (--all 77), gear_sim inside 0 (cast: hangs under the fist; Death01 low 0.08 m). SpringRigs ansel:chain unchanged.
+
+## v2.1 hip slit (2026-12-18, free)
+- Real build run 50414128313 showed a black slit under the belt at his right hip in every back frame. Cause: bake-maps bakes AO on the bind T-pose, where the bell-sleeve drapes hang a few cm beside the flared robe; the drapes' inner faces and the robe's side seams baked at AO 3-25/255, and the hero shader multiplies the ambient by AO, so once the arms move these faces show black (albedo there is ordinary robe red; a flat albedo render has no slit, albedo x AO does). Not an open mesh or a UV gutter.
+- `py blenderforge/ao_floor_ansel.py SB_Hero_ansel_HD.glb ao_in.jpg SB_Hero_ansel_HD_ao.jpg --floor 0.55`: AO of arm faces and the robe hip band (y 0.6-1.1) floored at 0.55, feathered. Geometry, albedo, UVs, tunic length unchanged: tear 6, gear_sim inside 0.
+- Sheet: scratch ch/ansel/work/H/ansel_hip_ao.png. Needs a real-build recheck of the back frames.
