@@ -99,7 +99,7 @@ on:
         type: string
         default: ""
       capture_scene:
-        description: "Review videos of named captures, split by ; with optional key=value args (ShotsMode.Video.cs Captures: day, forge, arena:stage=04-6,tier=Low,seed=7,size=2000x923,gif=960): 5 s MP4 + GIF each in sigilbound-unity-smoke video/scene_<name>. clip_heroes get battle and turntable videos without it"
+        description: "Review videos of named captures, split by ; with optional key=value args (ShotsMode.Video.cs Captures: day, forge, arena:stage=04-6,tier=Low,seed=7,size=2000x923,gif=960, fx:skill=eruption, titan:beat=crit|bolt, puzzle): an MP4 + GIF each in sigilbound-unity-smoke video/scene_<name>. clip_heroes get battle and turntable videos without it"
         type: string
         default: ""
       locale:
@@ -853,7 +853,8 @@ jobs:
         # Owner decision 2026-12-18: review sheets are short videos from the real build, not still grids. -sbShotsVideo
         # (ShotsMode.Video.cs): per clip hero (first 7, VideoHeroMax; the rest are logged as skipped) a 5 s battle clip (the hero alone as the team, stage 3-2 at New York
         # noon, seeded, from 4 s in) and a 5 s turntable at 1280x720; then each capture_scene item (-sbCapture, the Captures
-        # registry) in a second player run at the items' size= (default 1280x720). Every clip is recorded at a fixed 30 fps of
+        # registry: day, forge, arena, and fx:skill=<name> (a staged skill, 3 s), titan:beat=crit|bolt (3 s) and puzzle (Hell's
+        # Puzzle, 5.5 s), each with its sound; PROOFS.md) in a second player run at the items' size= (default 1280x720). Every clip is recorded at a fixed 30 fps of
         # game time (Time.captureFramerate; software GL is slow and uneven, L042). tools/release/sheet-video.mjs encodes each
         # clip to unity-smoke/video/<name>.mp4 (H.264, yuv420p, faststart) and <name>.gif (480 px or the item's gif=, 15 fps,
         # two-pass palette, made smaller when over 5 MB) and the raw frames are deleted. Not a gate: a run that does not
@@ -903,7 +904,7 @@ jobs:
           echo "Review videos: capture $CAPTURED s, encode $(( TOOK - CAPTURED )) s, $(ls unity-smoke/video/*.mp4 2>/dev/null | wc -l) MP4s."
           { echo "### Review videos (sigilbound-unity-smoke, video/)"
             echo "Capture $CAPTURED s, encode $(( TOOK - CAPTURED )) s. Side by side with main: node tools/release/sheet-video.mjs side --main <main video/x.mp4> --branch <this video/x.mp4>"
-            echo '```'; cat unity-smoke/video/encode.log 2>/dev/null; grep -hE '^SBVIDEO-COVER' unity-smoke/video/*-shots.log 2>/dev/null; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+            echo '```'; cat unity-smoke/video/encode.log 2>/dev/null; grep -hE '^SBVIDEO-(COVER|FX|TITAN|PUZZLE|CUES|CUESRC) ' unity-smoke/video/*-shots.log 2>/dev/null; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - name: Night lighting comparison (step 151; build-apk dispatches only, the owner's S26+ landscape 2000x923)
         # -sbShotsNight: the same night scenes under each NightLights prototype option at High and Low, at the phone UI
         # scale. Not a gate: shots go to unity-smoke/night, and a tour that does not reach DONE is a warning. Not in a proof.
