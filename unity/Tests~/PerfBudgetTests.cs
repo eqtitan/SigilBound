@@ -57,6 +57,20 @@ static class PerfBudgetTests
             var cSpike = PerfBudgets.CleanWorst(contaminated.Select(x => x.frame == 109 ? (x.frame, 372L) : x).ToList(), new (int, int)[0], PerfBudgets.BudgetWindow, setupAt + 2);
             check(old.worst == 366 && c.worst == 186 && !c.used.Contains(366) && c.used.Count == 6 && cSpike.worst == 372,
                 $"perf budgets: the shot's setup frame is left out of its window (without: {old.worst}; with: {c.worst} of {string.Join(",", c.used)}), and a spike inside the window still counts ({cSpike.worst})");
+            // (d) round 9: an extra render nobody marked. A frame whose camera renders are not "each screen camera once, nothing
+            // off screen" names its cause (PerfBudgets.ExtraRender) and is left out (ShotsMode marks it); one clean render is null.
+            {
+                var clean1 = PerfBudgets.ExtraRender(new[] { ("ArenaCam", true) });
+                var twice = PerfBudgets.ExtraRender(new[] { ("ArenaCam", true), ("ArenaCam", true) });
+                var glow = PerfBudgets.ExtraRender(new[] { ("ArenaCam", true), ("BoxGlow", false) });
+                var injected = frames.Select(x => x.frame == 107 ? (x.frame, 372L) : x).ToList();
+                var dirtyFromSignal = new System.Collections.Generic.List<(int, int)>();
+                foreach (var (f, v) in injected) if (PerfBudgets.ExtraRender(f == 107 ? new[] { ("ArenaCam", true), ("BoxGlow", false) } : new[] { ("ArenaCam", true) }) != null) dirtyFromSignal.Add((f, f + 2));
+                var d = PerfBudgets.CleanWorst(injected, dirtyFromSignal);
+                check(clean1 == null && twice == "ArenaCamx2" && glow == "BoxGlow(offscreen)" && d.worst == 186 && !d.used.Contains(372),
+                    $"perf budgets: an unmarked extra render is named by its cause ({twice}; {glow}) and its frame left out (worst {d.worst} of {string.Join(",", d.used)})");
+            }
+
             var none = PerfBudgets.CleanWorst(frames, new[] { (0, 1000) });
             check(none.worst == -1 && none.used.Count == 0, "perf budgets: with no clean frame the counters read n/a, never a marked frame");
         }

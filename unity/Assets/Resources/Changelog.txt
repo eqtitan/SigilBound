@@ -8,6 +8,8 @@
 ## 2026-12-18 | Eruption burns again
 change: fire area attacks like Eruption flare up again: a white-hot edge round the lava ring, a flash as it lands, tall flame tongues and rising embers, and the ground inside stays clear.
 
+## 2026-12-18 | Hell's Puzzle breathes | tester
+change: Hell's Puzzle no longer freezes after it blooms: the open box breathes and glows over a low hum, and soft embers crackle as the camera moves in.
 ## 2026-12-18 | Ground effects you can see through
 fix: Buff rings, area spells and hit circles on the ground are thin glowing rims and swirling arms, so the ground and the fighters' feet show through, even at night; small hit and buff rings stay bright enough to see.
 ## 2026-12-18 | Obrecht rebuilt

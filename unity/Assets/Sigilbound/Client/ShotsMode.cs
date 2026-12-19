@@ -52,7 +52,19 @@ namespace Sigilbound.Client
             _recDraws = Unity.Profiling.ProfilerRecorder.StartNew(Unity.Profiling.ProfilerCategory.Render, "Draw Calls Count");
             _recBatches = Unity.Profiling.ProfilerRecorder.StartNew(Unity.Profiling.ProfilerCategory.Render, "Batches Count");
             _recSetPass = Unity.Profiling.ProfilerRecorder.StartNew(Unity.Profiling.ProfilerCategory.Render, "SetPass Calls Count");
+            UnityEngine.Rendering.RenderPipelineManager.beginCameraRendering += (ctx, c) => NoteRender(c);
+            Camera.onPreRender += c => { if (UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline == null) NoteRender(c); };
             StartCoroutine(BudgetSampler());
+        }
+        // L412 round 9: every camera render, per frame (PerfBudgets.ExtraRender reads them): the positive signal that catches
+        // an off-screen render nobody marked (a glow readback camera, a supersized capture, a camera rendered twice).
+        readonly System.Collections.Generic.Dictionary<int, System.Collections.Generic.List<(string cam, bool toScreen)>> _renders = new System.Collections.Generic.Dictionary<int, System.Collections.Generic.List<(string cam, bool toScreen)>>();
+        void NoteRender(Camera c)
+        {
+            if (c == null || c.cameraType != CameraType.Game) return;
+            int f = Time.frameCount;
+            if (!_renders.TryGetValue(f, out var l)) { l = new System.Collections.Generic.List<(string cam, bool toScreen)>(); _renders[f] = l; _renders.Remove(f - 64); }
+            l.Add((c.name, c.targetTexture == null));
         }
         IEnumerator BudgetSampler()
         {
@@ -73,6 +85,7 @@ namespace Sigilbound.Client
                 if (_lastTs >= 0 && !Mathf.Approximately(_lastTs, Time.timeScale)) why.Append("ts ");
                 _lastTs = Time.timeScale;
                 if (Time.unscaledDeltaTime > 0.1f) why.Append($"slow{Time.unscaledDeltaTime * 1000:0} ");
+                if (_renders.TryGetValue(f, out var rl)) { var extra = PerfBudgets.ExtraRender(rl); if (extra != null) { why.Append("render:" + extra + " "); MarkOffscreen(f); } }
                 _frameWhy[f] = why.ToString().Trim(); _frameWhy.Remove(f - 64);
                 void Add(System.Collections.Generic.List<(int frame, long value)> l, Unity.Profiling.ProfilerRecorder r) { l.Add((f, r.Valid ? r.LastValue : 0)); if (l.Count > 32) l.RemoveAt(0); }
                 Add(_bDraws, _recDraws); Add(_bBatches, _recBatches); Add(_bSetPass, _recSetPass);
@@ -1253,8 +1266,9 @@ namespace Sigilbound.Client
             yield return Shot("puzzle-home");
             var q = Quality.I; string keepChoice = q != null ? q.Choice : null, keepFps = q != null ? q.FpsMode : null;
             if (q != null) q.Set("High", q.FpsMode);
-            string pending = null; int n = 0; bool opened = false;
+            string pending = null, pendingHold = null; int n = 0; bool opened = false;
             BattleController.PuzzleBeatHook = b => { pending = b; Time.timeScale = 0f; };
+            BattleController.PuzzleHoldHook = h => { pendingHold = h; Time.timeScale = 0f; };   // the breathing hold's extremes
             BattleController.ForgetPuzzleCloseup();   // the close-up plays (awakening, opening and bloom are shot from it)
             ShotLog($"SBPUZZLE tour reduceMotion={(Access.ReduceMotion ? "true" : "false")}");
             G.S.settings.auto = true; G.S.settings.speed = 1;
@@ -1264,7 +1278,7 @@ namespace Sigilbound.Client
             while (Battle.InProgress && Time.realtimeSinceStartup < until)
             {
                 var core = Battle.Engine;
-                if (pending == null && core != null) Time.timeScale = core.Wave < core.Waves.Count - 1 && !opened ? 3f : 1f;
+                if (pending == null && pendingHold == null && core != null) Time.timeScale = core.Wave < core.Waves.Count - 1 && !opened ? 3f : 1f;
                 if (pending != null)
                 {
                     var b = pending; pending = null; opened = true; n++;
@@ -1272,16 +1286,26 @@ namespace Sigilbound.Client
                     yield return ShotCrop($"puzzle-{n}-{b}");
                     var pv = FindObjectsByType<HellsPuzzle>(FindObjectsSortMode.None).FirstOrDefault();
                     float cw = Battle.PuzzleCamWeight;
-                    ShotLog($"SBPUZZLE beat {b} cam={(cw >= 0.999f ? "closeup" : cw > 0.001f ? "easing" : "battle")} w={cw:0.00} glow={(pv != null ? pv.GlowNow : -1):0.00} holderHp={view?.Hp}/{view?.MaxHp}");
+                    ShotLog($"SBPUZZLE beat {b} cam={(cw >= 0.999f ? "closeup" : cw > 0.001f ? "easing" : "battle")} w={cw:0.00} glow={(pv != null ? pv.GlowNow : -1):0.00} at={Battle.PuzzleClock:0.00} holderHp={view?.Hp}/{view?.MaxHp}");
                     if (cw >= 0.999f) ShotLog($"SBPUZZLE cam=closeup beat={b}");
                     Time.timeScale = 1f;
                     if (b == "spent") spentAt = Time.realtimeSinceStartup;
+                }
+                if (pendingHold != null)
+                {
+                    var h = pendingHold; pendingHold = null;
+                    var pv = FindObjectsByType<HellsPuzzle>(FindObjectsSortMode.None).FirstOrDefault();
+                    string lit = "lit=-1";
+                    yield return ShotCrop($"puzzle-{h}", () => lit = BoxLit(pv));
+                    float cw = Battle.PuzzleCamWeight;
+                    ShotLog($"SBPUZ hold {h} t={Battle.PuzzleClock:0.00} open={(pv != null ? 1f - pv.BreathInNow : -1):0.000} in={(pv != null ? pv.BreathInNow : -1):0.000} glow={(pv != null ? pv.GlowShown : -1):0.00} boneGlow={(pv != null ? pv.GlowNow : -1):0.00} cam={(cw >= 0.999f ? "closeup" : cw > 0.001f ? "easing" : "battle")} w={cw:0.00} {lit}");
+                    Time.timeScale = 1f;
                 }
                 if (spentAt > 0 && Time.realtimeSinceStartup - spentAt > 2f) { yield return ShotCrop("puzzle-after"); break; }
                 yield return null;
             }
             if (!opened) ShotLog("SBPUZZLE did not open (the boss wave was not reached in time)");
-            BattleController.PuzzleBeatHook = null;
+            BattleController.PuzzleBeatHook = null; BattleController.PuzzleHoldHook = null;
             Time.timeScale = 1f;
             if (Battle.InProgress) Battle.End(ScreenId.Home);
             if (q != null) q.Set(keepChoice, keepFps);
@@ -2299,6 +2323,24 @@ namespace Sigilbound.Client
         }
 
         // A centred square crop of the frame as JPEG (the pilot tour shoots about 600 frames).
+        // The box's pixels on the frame as drawn (after bloom and tonemapping): the mean luma of its screen rectangle, the
+        // mean of its lit pixels (luma over 0.5) and their share, so the sheet can show the breath's glow pulse in numbers.
+        string BoxLit(HellsPuzzle pv)
+        {
+            var cam = Arena != null && Arena.Cam != null ? Arena.Cam : Camera.main; var rr = pv != null ? pv.ScreenRect(cam) : null;
+            if (rr == null) return "lit=-1";
+            var r = rr.Value; int w = Mathf.Max(2, (int)r.width), h = Mathf.Max(2, (int)r.height);
+            var tex = new Texture2D(w, h, TextureFormat.RGB24, false);
+            try
+            {
+                MarkOffscreen(); tex.ReadPixels(new Rect(r.x, r.y, w, h), 0, 0); tex.Apply(false);   // a readback frame never feeds SBBUDGET (L412)
+                var px = tex.GetPixels32(); double sum = 0, litSum = 0; int litN = 0;
+                foreach (var c in px) { double y = (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b) / 255.0; sum += y; if (y > 0.5) { litSum += y; litN++; } }
+                return $"lit={(litN > 0 ? litSum / litN : 0):0.000} mean={sum / px.Length:0.000} litShare={(double)litN / px.Length:0.000} rect={w}x{h}";
+            }
+            finally { Destroy(tex); }
+        }
+
         IEnumerator ShotCrop(string name, System.Action atEnd = null)
         {
             yield return new WaitForEndOfFrame();
@@ -3142,7 +3184,7 @@ namespace Sigilbound.Client
                     if (f < from) tags.Add("setup");
                     if (_frameWhy.TryGetValue(f, out var w) && w.Length > 0) tags.Add(w.Replace(' ', '+'));
                     bool cap = false; foreach (var (a, b) in _offscreen) if (f >= a && f <= b) cap = true;
-                    if (cap && !(_frameWhy.TryGetValue(f, out var w2) && (w2.Contains("viewport") || w2.Contains("cams")))) tags.Add("cap");
+                    if (cap && !(_frameWhy.TryGetValue(f, out var w2) && (w2.Contains("viewport") || w2.Contains("cams") || w2.Contains("render:")))) tags.Add("cap");
                     parts.Add($"{f - Time.frameCount}:{v}{(off ? "x" : "")}{(tags.Count > 0 ? "[" + string.Join("|", tags) + "]" : "")}");
                 }
                 ShotLog($"SBBUDGET-FRAMES {name} " + string.Join(" ", parts));
