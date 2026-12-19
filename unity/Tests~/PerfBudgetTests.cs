@@ -33,6 +33,24 @@ static class PerfBudgetTests
     public static void Run(Action<bool, string> check)
     {
         var tiers = PerfBudgets.ByTier;
+        // L412 round 7 (the Captain's rule): SBBUDGET keeps the worst CLEAN frame. A counter read on a frame that also rendered
+        // off screen counts both (proof 50418346571: boss-staged at 2x186 draws on one size), so marked frames are left out;
+        // a real spike in a clean frame is a hitch the player sees and fails the gate.
+        {
+            string Line(long d) => $"SBBUDGET matrix-battle-boss-staged tier=Medium unity=Ultra ui=phone renderers=73 tris=82831 skinned=7 particles=135 systems=4 lights=9 audio=15 scenery=10378 draws={d} batches={d} setpass=150";
+            var frames = Enumerable.Range(100, 12).Select(f => (frame: f, value: 186L)).ToList();
+            // (a) a real spike in a clean frame: kept, and the gate fails.
+            var spiked = frames.Select(x => x.frame == 105 ? (x.frame, 372L) : x).ToList();
+            var a = PerfBudgets.CleanWorst(spiked, new (int, int)[0]);
+            check(a.worst == 372 && PerfBudgets.Check(Line(a.worst)).Any(o => o.Contains("draws")),
+                $"perf budgets: a one-frame spike on a clean frame is kept (worst {a.worst} of {string.Join(",", a.used)}) and fails the draws gate");
+            // (b) the same doubled frame marked off screen (a capture or SceneFloor pair, MarkOffscreen: from..from+2): left out.
+            var b = PerfBudgets.CleanWorst(spiked, new[] { (105, 107) });
+            check(b.worst == 186 && b.used.Count == PerfBudgets.BudgetWindow && !b.used.Contains(372) && !PerfBudgets.Check(Line(b.worst)).Any(o => o.Contains("draws")),
+                $"perf budgets: a frame that also rendered off screen is left out (worst {b.worst} of {string.Join(",", b.used)}, window {PerfBudgets.BudgetWindow}) and the shot passes");
+            var none = PerfBudgets.CleanWorst(frames, new[] { (0, 1000) });
+            check(none.worst == -1 && none.used.Count == 0, "perf budgets: with no clean frame the counters read n/a, never a marked frame");
+        }
         check(tiers.Length == 4 && PerfBudgets.TierNames.SequenceEqual(new[] { "Low", "Medium", "High", "Ultra" }), "perf budgets: one row per game tier, in Quality.Tiers order");
         bool mono = true;
         for (int t = 1; t < tiers.Length; t++)
@@ -109,17 +127,17 @@ static class PerfBudgetTests
               && ArenaFloor.ClutterCount[0] == 0 && ArenaFloor.Px[0] < ArenaFloor.Px[1],
               $"perf budgets: arena floor +{ArenaFloor.Draws(0)}/{ArenaFloor.Draws(2)} draws (Low/High), at most {ArenaFloor.MaxAddedTris(2)} triangles, {ArenaFloor.TextureBytes(2) / 1e6:0.00} MB texture; Low: a softer floor and no clutter");
         check(PerfBudgets.Check("SBFRAMECOST dof case tier=High").Count == 1, "perf budgets: a frame-cost line without its times fails");
-        // Low's battle-effect cap (review A2 round 8, L417): 8 effect renderers alive at once on Low, none above; every spawn path
+        // Low's battle-effect cap (review A2 round 8, L423): 8 effect renderers alive at once on Low, none above; every spawn path
         // that makes an effect renderer asks FxBudget, and the budget log shows what it dropped.
         {
-            string d = System.AppContext.BaseDirectory, fb = null, sk = null, vf = null, sh = null, ar = null, sc = null;
+            string d = System.AppContext.BaseDirectory, fb = null, sk = null, vf = null, sh = null, ar = null, sc = null, cv = null;
             for (int i = 0; i < 8 && d != null && fb == null; i++, d = System.IO.Path.GetDirectoryName(d))
             {
                 var c = System.IO.Path.Combine(d, "Assets", "Sigilbound", "Client");
                 if (System.IO.File.Exists(System.IO.Path.Combine(c, "FxBudget.cs")))
                 {
                     fb = System.IO.File.ReadAllText(System.IO.Path.Combine(c, "FxBudget.cs")); sk = System.IO.File.ReadAllText(System.IO.Path.Combine(c, "SkillFx.cs"));
-                    vf = System.IO.File.ReadAllText(System.IO.Path.Combine(c, "Vfx.cs")); sh = System.IO.File.ReadAllText(System.IO.Path.Combine(c, "ShotsMode.cs")); ar = System.IO.File.ReadAllText(System.IO.Path.Combine(c, "Arena.cs")); sc = System.IO.File.ReadAllText(System.IO.Path.Combine(c, "Scenery.cs"));
+                    vf = System.IO.File.ReadAllText(System.IO.Path.Combine(c, "Vfx.cs")); sh = System.IO.File.ReadAllText(System.IO.Path.Combine(c, "ShotsMode.cs")); ar = System.IO.File.ReadAllText(System.IO.Path.Combine(c, "Arena.cs")); sc = System.IO.File.ReadAllText(System.IO.Path.Combine(c, "Scenery.cs")); cv = System.IO.File.ReadAllText(System.IO.Path.Combine(c, "CharacterView.cs"));
                 }
             }
             int Count(string t, string w) { int n = 0; for (int i = t.IndexOf(w); i >= 0; i = t.IndexOf(w, i + 1)) n++; return n; }
@@ -127,15 +145,18 @@ static class PerfBudgetTests
                   && Count(sk, "FxBudget.Admit(") == 4 && Count(vf, "FxBudget.Admit(") == 2 && sh.Contains("SBFXCAP {name} dropped={FxBudget.Dropped} kept={FxBudget.Kept} cap={PerfBudgets.LowFxRenderers}/{PerfBudgets.LowFxKeyRenderers} kept/dropped {FxBudget.Counts()}")
                   && fb.Contains("int i = _live.FindIndex(x => x.K == Kind.Extra);") && sk.Contains("tr.emitting = true; FxBudget.Admit(tr, FxBudget.Kind.Path);") && sk.Contains("lr.colorGradient = g; FxBudget.Admit(lr, FxBudget.Kind.Path);")
                   && sk.Contains("var kind = (tex == _rune || tex == _ring) && !alpha ? FxBudget.Kind.Ring : FxBudget.Kind.Extra;") && fb.Contains("extras < (keys ? PerfBudgets.LowFxExtrasWithKeys : PerfBudgets.LowFxRenderers)") && fb.Contains("while (extras > 0 && (extras > PerfBudgets.LowFxExtrasWithKeys || _live.Count >= PerfBudgets.LowFxKeyRenderers))") && PerfBudgets.LowFxKeyRenderers == 10 && PerfBudgets.LowFxExtrasWithKeys == 4 && !sk.Contains("d.R.enabled = true") && Count(sk, "FxBudget.Allowed(d.R)") == 3,
-                  "perf budgets: Low caps battle-effect renderers at 8 alive (FxBudget: SkillFx decals, pillars, domes, trails, lines; Vfx bursts and slashes), Medium and up uncapped; trails, beams and lines and every cast, hit and ground ring are kept first (up to 10 alive, extras trimmed to 4 while they are, L429) and take the place of the oldest extra piece, L425, L428; SBFXCAP logged by kind");
-            // Low's camera-hidden props are High's (review A2 round 17, L427): the hide passes skip the merged renderers and test every
+                  "perf budgets: Low caps battle-effect renderers at 8 alive (FxBudget: SkillFx decals, pillars, domes, trails, lines; Vfx bursts and slashes), Medium and up uncapped; trails, beams and lines and every cast, hit and ground ring are kept first (up to 10 alive, extras trimmed to 4 while they are, L435) and take the place of the oldest extra piece, L431, L434; SBFXCAP logged by kind");
+            // Low's camera-hidden props are High's (review A2 round 17, L433): the hide passes skip the merged renderers and test every
             // piece by its own bounds, exactly as on High; a hidden piece is left out when the groups are rebuilt after each pass,
             // and the pieces stay readable (not static-batched) for that.
             check(sc.Contains("mr.forceRenderingOff = merge;") && sc.Contains("if (merge && mr.enabled)") && sc.Contains("old.gameObject.SetActive(false); Object.Destroy(old.gameObject);")
                   && Count(ar, "if (r.GetComponent<LowMergeParts>() != null) continue;") == 2 && Count(ar, "Remerge();") == 4 && ar.Contains("if (!_scenery || !_framedBattle) { Remerge(); return; }")
                   && ar.Contains("if (mr.GetComponentInParent<SceneryMerge>() != null || mr.GetComponent<LowMergeParts>() != null) continue;") && !ar.Contains("SplitMerged")
                   && sh.Contains("!r.isVisible || r.forceRenderingOff) continue;"),
-                  "perf budgets: on Low the battle camera hides the same props as on High: each merged piece is tested alone, a hidden piece leaves its group when the group is rebuilt after every hide pass (L427)");
+                  "perf budgets: on Low the battle camera hides the same props as on High: each merged piece is tested alone, a hidden piece leaves its group when the group is rebuilt after every hide pass (L433)");
+            // an unlit turn ring is switched off, not drawn at alpha 0 (L436): Low counts every drawn renderer
+            check(cv.Contains("r.enabled = c.HasValue && c.Value.a > 0;") && cv.Contains("view.Ring.GetComponent<Renderer>().enabled = false;"),
+                  "perf budgets: units' unlit turn rings are switched off, not drawn invisible (L436)");
         }
 
         // Depth of field policy: hero page close-up only, High and up, never in a battle; Bokeh only on Ultra.
@@ -187,7 +208,7 @@ static class PerfBudgetTests
         check(lb > 0 && bl > 0 && shots.IndexOf("BudgetLog($\"SBBUDGET {name}", lb, StringComparison.Ordinal) > lb
               && shots.IndexOf("PerfBudgets.Check(line)", bl, StringComparison.Ordinal) > bl && shots.Contains("ShotLog(\"SBOVER \" + o)"),
               "perf budgets: ShotsMode checks every SBBUDGET line and logs SBOVER for each broken limit");
-        check(shots.Contains("draws={Rc(_recDraws)}") && shots.Contains("\"Draw Calls Count\"") && shots.Contains("scenery={scenery}"), "perf budgets: SBBUDGET carries scenery triangles and the render counters");
+        check(shots.Contains("draws={Rc(_bDraws)}") && shots.Contains("\"Draw Calls Count\"") && shots.Contains("scenery={scenery}"), "perf budgets: SBBUDGET carries scenery triangles and the render counters");
         check((shots.Contains("PerfBudgets.FrameCostLine(\"night-lights\"") || shots.Contains("PerfBudgets.FrameCostLine(\"battle-lighting\"")) && shots.Contains("SBBUDGETS checked="), "perf budgets: the night/lighting tour logs its frame cost (night-lights, or battle-lighting after #111), and every tour ends with an SBBUDGETS summary");
         {
             // Stage 16 candidate SBOVER (boss-heal-staged 214 renderers over High's 200): the staged heal was measured on top of

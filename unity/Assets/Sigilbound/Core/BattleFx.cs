@@ -96,21 +96,43 @@ namespace Sigilbound.Core
         public const double GroundCentre = 0.1, GroundRipple = 0.1, GroundRimFrom = 0.45, GroundRimTo = 0.8;
         public const double GroundCentreMax = 0.25, GroundInner = 0.3;
         // Round 5: the brightest a ground decal adds to the floor (displayed channel), so the floor shows through any circle.
-        public const double GroundPeak = 0.5;
+        // L412 round 3: 0.5 stacked over a night floor passed the bloom threshold and hazed the whole area (staged Maelstrom 0.55).
+        public const double GroundPeak = 0.24;
+        // L412 round 4 (Thousand Winds and Ascend staged read faint on a night floor): a small ground ring (a hit, a buff, a
+        // signature) may be brighter than a wide area layer; it covers little of the floor, so it keeps the floor readable
+        // while its rim stands out. The cap rises from GroundPeak at PeakSize m across to PeakBoost x that for small rings.
+        public const double PeakSize = 3.0, PeakBoost = 2.0;
+        public static double GroundPeakAt(double size) => GroundPeak * Math.Max(1, Math.Min(PeakBoost, PeakSize / Math.Max(0.01, size)));
         // The layout tour's floor check (ShotsMode FloorStats, staged area shots): the floor within FloorProbe m of the circle's
         // centre must keep FloorKeep of its luminance spread and at most FloorClip of its pixels may clip; else SOLID (a gate).
         public const double FloorProbe = 1.5, FloorKeep = 0.6, FloorClip = 0.3;   // round 10: 0.35 passed a filled water plate (0.45)
         public static bool FloorSolid(double kept, double clipped) => kept < FloorKeep || clipped > FloorClip;
+        // L412 (readability, the other side of FloorKeep): a staged ground effect's rim must stand out from the floor next
+        // to it. Per ring drawn (its world centre and radius projected): at each of 48 angles the brightest displayed channel
+        // in its rim band (RimBand of the radius, effect pixels only) minus the median of the floor just outside (RimOut); the
+        // ring's rimDelta is the median over the angles, the effect's the best ring. Calibrated on proof 50412618322's frames
+        // (the same measure on the saved shots): readable Ascend 0.27-0.28, Thousand Winds 0.38, Crack the Sigil 0.46,
+        // Rake 0.46, Dawnbreak's area ring 0.24; b0ae7770's nearly invisible Thousand Winds ring 0.13. RimMin sits between.
+        public const double RimBandFrom = 0.6, RimBandTo = 1.0, RimOutFrom = 1.08, RimOutTo = 1.3, RimMin = 0.18;
+        // Logged (SBFX floor ... rimDelta=, FAINT? under RimMin), not yet a gate: the build's projected rings have not been
+        // checked against the hand-placed ones the line comes from; the smoke check prints FAINT? lines.
+        public const bool RimGate = false;
+        public static bool RimFaint(double rimDelta) => rimDelta < RimMin;
         // Round 7 (the scene shots' check, ShotsMode SceneFloor): an additive disc keeps the floor's spread but lifts it flat
         // (a green disc over a dark floor), so there the floor kept is its relative contrast (spread / mean) with the effect
         // over that without it.
         public static double FloorKept(double meanWith, double spreadWith, double meanWithout, double spreadWithout)
             => spreadWithout <= 1e-4 || meanWithout <= 1e-4 || meanWith <= 1e-4 ? 1 : (spreadWith / meanWith) / (spreadWithout / meanWithout);
-        public static double GroundMask(double d)
-        {
-            double rim = Smooth(GroundRimFrom, GroundRimTo, d), s = Math.Sin(d * Math.PI * 5);
-            return Math.Min(1, GroundCentre + (1 - GroundCentre) * rim + GroundRipple * s * s * (1 - rim));
-        }
+        // L412 (proof 50388629871: Thousand Winds' rings 0.53 and Starless Rain's swirl 0.54 by night): the centre and its soft
+        // rings still lifted a night floor (display ~0.1) toward the unit's own brightness and washed the unit out. A ground
+        // decal is now a rim only: nothing inside GroundRimInner of its radius, full from GroundRimFull (the texture's own
+        // edge fades it out); swirls keep thin arms from GroundArmsInner (GroundArms).
+        public const double GroundRimInner = 0.74, GroundRimFull = 0.88, GroundArmsInner = 0.12, GroundArmsFull = 0.3;
+        // One ground set per unit per GroundRepeat s (a four-hit skill laid four pools in a second: concentric rings that
+        // covered the floor round the target).
+        public const double GroundRepeat = 0.6;
+        public static double GroundMask(double d) => Smooth(GroundRimInner, GroundRimFull, d);
+        public static double GroundArms(double d) => Smooth(GroundArmsInner, GroundArmsFull, d);
 
         // ---------- dark effect smoke (review E3; SkillFx.Murk) ----------
         // Dark puffs (shadow ink, the area blow's element smoke, smoke and wisp motifs) read as dirt or a black hole behind the

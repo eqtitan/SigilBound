@@ -332,30 +332,39 @@ namespace Sigilbound.Core
         static readonly float[] Centre = { 1f }, Sides = { -1f, 1f };
         // The last call's inputs and result: OnGUI lays the bars out for each event of a frame with the same inputs.
         static List<PlateBox> _lastIn = new List<PlateBox>(), _lastBodies = new List<PlateBox>(), _lastOut = new List<PlateBox>();
-        static List<bool> _lastBig = new List<bool>(); static object _lastBlocks; static float _lastHud, _lastMin, _lastMax;
+        static List<bool> _lastBig = new List<bool>(), _lastMoving = new List<bool>(); static object _lastBlocks; static float _lastHud, _lastMin, _lastMax;
         static (int, int) _lastRes;
 
+        // moving (optional): units away from their spots (a lunge, a knockback). Proof 50407980811 (10-6-late at 2340x1080):
+        // Vex's bar slid 8.9% aside because a foe lunging past filled the spot over her head. A moving unit's body is no
+        // obstacle for a standing unit's bar, and the standing units' bars are placed first, so a passing unit never pushes
+        // a bar off its owner; the moving unit's own bar keeps clear of everything (the layout rules skip moving units too).
         public static (int onBody, int onBar) Resolve(List<PlateBox> bars, IList<PlateBox> bodies, Func<int, int, bool> blocks, IList<bool> big,
-                                                      float hudBottom, float minX, float maxX)
+                                                      float hudBottom, float minX, float maxX, IList<bool> moving = null)
         {
-            if (Same(bars, bodies, blocks, big, hudBottom, minX, maxX))
+            if (Same(bars, bodies, blocks, big, hudBottom, minX, maxX, moving))
             {
                 for (int i = 0; i < bars.Count; i++) bars[i] = _lastOut[i];
                 return _lastRes;
             }
-            var res = Solve(bars, bodies, blocks, big, hudBottom, minX, maxX);
+            var eff = blocks;
+            if (moving != null && moving.Any(m => m)) eff = (i, j) => blocks(i, j) && !(j < moving.Count && moving[j] && !(i < moving.Count && moving[i]));
+            var res = Solve(bars, bodies, eff, big, hudBottom, minX, maxX, moving);
             _lastOut.Clear(); _lastOut.AddRange(bars); _lastRes = res;
             return res;
         }
 
-        static bool Same(List<PlateBox> bars, IList<PlateBox> bodies, Func<int, int, bool> blocks, IList<bool> big, float hudBottom, float minX, float maxX)
+        static bool Same(List<PlateBox> bars, IList<PlateBox> bodies, Func<int, int, bool> blocks, IList<bool> big, float hudBottom, float minX, float maxX, IList<bool> moving)
         {
             bool same = ReferenceEquals(blocks, _lastBlocks) && hudBottom == _lastHud && minX == _lastMin && maxX == _lastMax
                         && bars.Count == _lastIn.Count && bodies.Count == _lastBodies.Count && (big?.Count ?? 0) == _lastBig.Count && _lastOut.Count == bars.Count;
             for (int i = 0; same && i < bars.Count; i++) same = Eq(bars[i], _lastIn[i]);
             for (int i = 0; same && i < bodies.Count; i++) same = Eq(bodies[i], _lastBodies[i]);
             for (int i = 0; same && big != null && i < big.Count; i++) same = big[i] == _lastBig[i];
+            same = same && (moving?.Count ?? 0) == _lastMoving.Count;
+            for (int i = 0; same && moving != null && i < moving.Count; i++) same = moving[i] == _lastMoving[i];
             if (same) return true;
+            _lastMoving.Clear(); if (moving != null) _lastMoving.AddRange(moving);
             _lastBlocks = blocks; _lastHud = hudBottom; _lastMin = minX; _lastMax = maxX; _lastOut.Clear();
             _lastIn.Clear(); _lastIn.AddRange(bars); _lastBodies.Clear(); _lastBodies.AddRange(bodies); _lastBig.Clear(); if (big != null) _lastBig.AddRange(big);
             return false;
@@ -363,10 +372,11 @@ namespace Sigilbound.Core
         static bool Eq(PlateBox a, PlateBox b) => a.X == b.X && a.Y == b.Y && a.W == b.W && a.H == b.H;
 
         static (int onBody, int onBar) Solve(List<PlateBox> bars, IList<PlateBox> bodies, Func<int, int, bool> blocks, IList<bool> big,
-                                             float hudBottom, float minX, float maxX)
+                                             float hudBottom, float minX, float maxX, IList<bool> moving = null)
         {
             var first = new List<PlateBox>(bars);
-            var order = Enumerable.Range(0, bars.Count).OrderBy(i => bars[i].Y).ToList();
+            bool Mv(int i) => moving != null && i < moving.Count && moving[i];
+            var order = Enumerable.Range(0, bars.Count).OrderBy(i => Mv(i) ? 1 : 0).ThenBy(i => bars[i].Y).ToList();
             float width = Math.Max(1f, maxX - minX);
             var trial = new List<PlateBox>(first);
             var yielding = new HashSet<int>();
@@ -385,6 +395,7 @@ namespace Sigilbound.Core
                     }
                     // The bars placed before the stuck one near its reach make room for it next time (they leave its first
                     // choice clear, within the same budget), so a shared gap is split instead of taken by whoever went first.
+                    if (Mv(stuck)) break;   // standing bars never make room for a passing unit's bar (it is placed last)
                     var f = first[stuck]; int before = yielding.Count;
                     var band = new PlateBox(f.X - budget - BossGap, f.Y - MaxLift - BossGap, f.W + 2 * budget + 2 * BossGap, f.H + MaxLift + 2 * BossGap);
                     foreach (int j in order) { if (j == stuck) break; if (trial[j].Overlaps(band)) yielding.Add(j); }

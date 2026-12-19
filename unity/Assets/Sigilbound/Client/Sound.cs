@@ -52,7 +52,7 @@ namespace Sigilbound.Client
             ["lairBell"] = "sfx_lair_bell", ["lairWheel"] = "sfx_lair_wheel", ["lairPyre"] = "sfx_lair_pyre", ["lairBeam"] = "sfx_lair_beam",
             ["lairSnuff"] = "sfx_lair_snuff", ["lairThunder"] = "sfx_lair_thunder", ["lairChime"] = "sfx_lair_chime", ["lairDrip"] = "sfx_lair_drip", ["lairShard"] = "sfx_lair_shard",
             ["lairReveal"] = "sfx_lair_reveal",   // the boss-lair camera reveal: sub swell, choir/wind pad, a low boom at ~2.2 s
-            ["hellsPuzzle"] = "sfx_hells_puzzle",   // Hell's Puzzle: the whole 1.5 s unfold on one cue, with a code-made whisper placeholder (Tools~/audio/make_puzzle.py)
+            ["hellsPuzzle"] = "sfx_hells_puzzle",   // Hell's Puzzle: the whole show on one cue (5.55 s on the close-up's show clock: push-in bed, unfold, hold hum, chains to spent), with a code-made whisper placeholder (Tools~/audio/make_puzzle.py)
         };
         // Ambience beds (amb_*.ogg, streamed, loaded when a scene needs one). Which bed each arena theme, night and Home
         // use: Core/SceneAudioRules (Tools~/audio/scene_audio.py makes them; every biome has its own since 2026-12-04).
@@ -196,6 +196,10 @@ namespace Sigilbound.Client
         Bus[] _voiceBus; float[] _voiceAt, _voiceEnd;
         float _duck, _duckUntil;   // 0..1 how far the mix is ducked; held until _duckUntil (unscaled seconds)
         public int Dropped { get; private set; }   // cues the per-beat or priority rules skipped (for the battle log)
+        // Review videos only (ShotsMode.Video.cs StartCues; null in play, so play is untouched): every effect as it starts -
+        // its file in Resources/Audio (the variant played), final volume, pitch and pan - for the encoder's offline mix
+        // (tools/release/sheet-video.mjs). Every effect goes through Play or PlayCue, so the two calls below see them all.
+        public static System.Action<string, float, float, float> CueLog;
 
         // play(name, { volume, rate, jitter }) from audio.js; pan -1 (left) .. 1 (right). A random variant,
         // never the same one twice running; the bus rules above decide the voice and the level.
@@ -238,7 +242,9 @@ namespace Sigilbound.Client
             src.panStereo = Mathf.Clamp(pan, -1f, 1f);
             src.volume = Mathf.Lerp(1f, rule.Duck, _duck);
             float vj = rule.VolJitter > 0 ? Random.Range(1f - rule.VolJitter, 1f) : 1f;
-            src.PlayOneShot(set[i], volume * SfxVol * rule.Gain * vj / Mathf.Sqrt(1 + beat));
+            float gain = volume * SfxVol * rule.Gain * vj / Mathf.Sqrt(1 + beat);
+            src.PlayOneShot(set[i], gain);
+            CueLog?.Invoke(set[i].name, gain * src.volume, src.pitch, src.panStereo);
             _voiceBus[slot] = bus; _voiceAt[slot] = now; _voiceEnd[slot] = now + set[i].length / Mathf.Max(0.1f, Mathf.Abs(src.pitch));
         }
         // An ultimate: the element's signature, and the rest of the mix steps back under it (music and ambience -8 dB, swings,
@@ -288,7 +294,7 @@ namespace Sigilbound.Client
             Play(name, volume, rate, jitter, PanOf(world));
         }
 
-        // A long cue on a source of its own (Hell's Puzzle's 1.5 s timeline), so its cinematic can hold it with
+        // A long cue on a source of its own (Hell's Puzzle's timeline, 4.04 s), so its cinematic can hold it with
         // Pause/UnPause while the close-up eases back, without touching the shared effect sources.
         AudioSource _cue;
         public AudioSource PlayCue(string name, Vector3 world, float volume = 1)
@@ -298,6 +304,7 @@ namespace Sigilbound.Client
             if (_cue == null) { _cue = gameObject.AddComponent<AudioSource>(); _cue.playOnAwake = false; _cue.loop = false; }
             _cue.Stop(); _cue.clip = set[0]; _cue.pitch = 1; _cue.panStereo = PanOf(world); _cue.volume = volume * SfxVol;
             _cue.Play();
+            CueLog?.Invoke(set[0].name, _cue.volume, _cue.pitch, _cue.panStereo);
             return _cue;
         }
 

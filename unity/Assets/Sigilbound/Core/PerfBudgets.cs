@@ -57,16 +57,16 @@ namespace Sigilbound.Core
         // their outlines and skill effects took the rest (about 60). Low merges small and far scenery (SceneGen.MergeGroup).
         public const int LowSceneryRenderers = 30;
 
-        // Low only: battle-effect pieces with a renderer alive at once (Client/FxBudget, L417). Deep's mid-cast peak was 140 with
+        // Low only: battle-effect pieces with a renderer alive at once (Client/FxBudget, L423). Deep's mid-cast peak was 140 with
         // about 27 effect renderers; with Low scenery merged (about 24) and this cap the peak stays inside the 90 above.
         public const int LowFxRenderers = 8;
         // Low: the readable pieces (trails, beams and lines from caster to target, the cast's and each target's hit or ground
         // rings) may fill up to this many effect pieces alive at once; extras (sparks, puffs, domes, pillars, bursts) only up to
-        // LowFxRenderers, and only LowFxExtrasWithKeys while a path or ring is alive, going first (Client/FxBudget, L428, L429).
+        // LowFxRenderers, and only LowFxExtrasWithKeys while a path or ring is alive, going first (Client/FxBudget, L434, L435).
         // Measured: at 16 the night tour's deep mid-cast logged 91 renderers (light-deep-low-before, build 50425333343, over
         // the 90); at 10, 84 before and 88 after (build 50433107027). Of the 88, 20 were unit quads: 7 contact shadows, 6 Hollow
         // eyes and 7 turn rings drawn at alpha 0 while unlit. Unlit turn rings are now switched off (CharacterView.SetHighlight,
-        // L430), about 5-6 fewer: about 82-83 at the deep's peak, under the lead's 85.
+        // L436), about 5-6 fewer: about 82-83 at the deep's peak, under the lead's 85.
         public const int LowFxKeyRenderers = 10, LowFxExtrasWithKeys = 4;
 
         // The campaign map's CPU time in its IMGUI Layout pass (no drawing in that pass, so not the software-GL noise of L096),
@@ -97,6 +97,26 @@ namespace Sigilbound.Core
         public const double ApkWallMB = 190.0, ApkWarnMB = 180.0, ApkSafetyMB = 1.5;
 
         public static int TierIndex(string name) => Array.IndexOf(TierNames, name);
+
+        // L412 round 7 (the Captain's rule): a render counter read on a frame that also did off-screen rendering (a screenshot
+        // capture, a readback, a with/without floor measure) counts both, so SBBUDGET measures only clean frames and keeps the
+        // worst one: a real one-frame spike is a hitch the player sees. samples are (frame, value) oldest first; dirty are
+        // inclusive frame ranges; the last `window` clean samples with a value are used. worst -1: none clean.
+        public const int BudgetWindow = 8;
+        public static (long worst, List<long> used) CleanWorst(IReadOnlyList<(int frame, long value)> samples, IReadOnlyList<(int from, int to)> dirty, int window = BudgetWindow)
+        {
+            var used = new List<long>();
+            for (int i = samples.Count - 1; i >= 0 && used.Count < window; i--)
+            {
+                var (f, v) = samples[i];
+                if (v <= 0) continue;
+                bool off = false;
+                foreach (var (a, b) in dirty) if (f >= a && f <= b) { off = true; break; }
+                if (!off) used.Insert(0, v);
+            }
+            long worst = -1; foreach (var v in used) worst = Math.Max(worst, v);
+            return (worst, used);
+        }
 
         // "key=value" fields of a log line (the first two words are the tag and the shot name).
         public static Dictionary<string, string> Fields(string line)

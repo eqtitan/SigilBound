@@ -163,7 +163,7 @@ is given one.
 light-deep-low (8-3) logged 111, then 124 after PR #249: about 63 of them scenery. Low now folds scatter, tufts, the approach,
 the mid-ground, the skyline and the boss banners into one renderer per group (`SceneGen.MergeGroup`, `Scenery.MergeLow`,
 after NightLights has read its sources). `SceneGen.SceneryRenderers` counts each stop's scenery renderers and SceneGenTests
-holds every Low stop (Hard included) to `PerfBudgets.LowSceneryRenderers` = 30 (worst 29; 8-3 now 18). L410.
+holds every Low stop (Hard included) to `PerfBudgets.LowSceneryRenderers` = 30 (worst 29; 8-3 now 18). L416.
 
 ### 3c. Risk by risk
 

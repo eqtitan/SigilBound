@@ -1,11 +1,11 @@
 // Low tier only: a cap on battle-effect renderers alive at once across the whole screen (review A2 round 8, lead's option a,
-// L417). The Low budget counts every visible renderer (PerfBudgets.ByTier[0].Renderers = 90); the Hollow deep's mid-cast peak
+// L423). The Low budget counts every visible renderer (PerfBudgets.ByTier[0].Renderers = 90); the Hollow deep's mid-cast peak
 // went over it on skill effects. Each effect piece that would make a renderer (SkillFx's pooled decals, pillars, domes, trails
-// and lines; Vfx's hit and cast particle bursts and slashes) asks Admit as it starts, with its kind. Round 16 (L425): the cap
+// and lines; Vfx's hit and cast particle bursts and slashes) asks Admit as it starts, with its kind. Round 16 (L431): the cap
 // has a priority. Path pieces (projectile trails, beams, bolts, blade arcs, wind ribbons: what shows who hits whom) and the
 // cast's ground rune ring are kept first: at the cap, such a piece switches off the oldest live Extra piece (sparks, puffs,
 // extra rings, halos, pillars, domes, bursts) and takes its place. An Extra piece at the cap stays off for its life. The count
-// alive never goes over LowFxKeyRenderers (10; extras alone stop at 8, and at 4 while a path or ring is alive, L429). L428: each target's hit, shield and ground ring
+// alive never goes over LowFxKeyRenderers (10; extras alone stop at 8, and at 4 while a path or ring is alive, L435). L434: each target's hit, shield and ground ring
 // is a Ring too. Medium and up are untouched. SBFXCAP in the budget log counts kept and dropped pieces by kind.
 using System.Collections.Generic;
 using Sigilbound.Core;
@@ -31,7 +31,7 @@ namespace Sigilbound.Client
             _live.RemoveAll(x => x.R == null || x.R == r || !x.R.enabled || !x.R.gameObject.activeInHierarchy);
             _off.RemoveWhere(x => x == null || !x.gameObject.activeInHierarchy);
             // all pieces stop at LowFxKeyRenderers; extras at LowFxRenderers, or LowFxExtrasWithKeys while a path or ring is alive.
-            // A path or ring takes the oldest extra's place when full, and trims the extras to LowFxExtrasWithKeys (L428, L429).
+            // A path or ring takes the oldest extra's place when full, and trims the extras to LowFxExtrasWithKeys (L434, L435).
             int extras = 0; foreach (var x in _live) if (x.K == Kind.Extra) extras++;
             bool keys = extras < _live.Count;
             bool ok;
