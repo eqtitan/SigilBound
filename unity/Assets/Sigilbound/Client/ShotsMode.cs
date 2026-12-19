@@ -2296,7 +2296,7 @@ namespace Sigilbound.Client
             var tex = new Texture2D(w, h, TextureFormat.RGB24, false);
             try
             {
-                tex.ReadPixels(new Rect(r.x, r.y, w, h), 0, 0); tex.Apply(false);
+                MarkOffscreen(); tex.ReadPixels(new Rect(r.x, r.y, w, h), 0, 0); tex.Apply(false);   // a readback frame never feeds SBBUDGET (L412)
                 var px = tex.GetPixels32(); double sum = 0, litSum = 0; int litN = 0;
                 foreach (var c in px) { double y = (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b) / 255.0; sum += y; if (y > 0.5) { litSum += y; litN++; } }
                 return $"lit={(litN > 0 ? litSum / litN : 0):0.000} mean={sum / px.Length:0.000} litShare={(double)litN / px.Length:0.000} rect={w}x{h}";
