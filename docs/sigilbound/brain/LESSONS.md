@@ -4190,6 +4190,16 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L042, L273, L405, L406
 - Evidence: unity/Assets/Sigilbound/Client/Sound.cs (CueLog); ShotsMode.Video.cs (StartCues, WriteCues); ShotsMode.Trailer.cs (frame 0); tools/release/sheet-video-core.mjs (parseCues, cueAudio, sideAudio), sheet-video.test.mjs; docs/sigilbound/studio/PROOFS.md "Sound"
 
+## L410 - A lunging unit pushed a standing unit's bar off its owner
+- Status: solved
+- Systems: ui, tests
+- Symptom: after L408, proof 50407980811 (claude/arena-floors with a3b70c1b) read SBLAYOUT matrix-battle-10-6-late at phone-19.5x9-land (2340x1080) barFromOwner=8.9% (Vex) BROKEN: round 2, a foe lunging past mid Grave Hook, Vex's bar 8.9% to the side of her head.
+- Cause: UnitBar.Resolve treated a unit away from its spot (a lunge, a knockback) as an obstacle like any other: the lunging foe's stretched body filled the spot over Vex's head, so her bar went sideways; and when the moving unit's own bar found no room, the standing bars placed before it yielded their spots to it. The rules already skip moving units ("a hero mid-lunge crosses its neighbours' bars for a moment by design"), the placer did not. The L408 tests had settling and idle jitter but no lunge.
+- Fix: claude/bar-anchor-fix-2. Resolve takes `moving` (the client: units more than 10 cm from their spots, the rules' own test): a moving body is no obstacle for a standing unit's bar, the standing bars are placed first and never yield to a moving one. BattleLineTests.MidAction: 10-6 with the boss camera at 2340x1080 and 2000x923, lunges of 1.5-3.5 m (wider, crouched), knockbacks, idle jitter, pull-back, 1200 frames: worst 4.0% (the old placer on the same frames 13.2%).
+- Prevention: a placer and the rule that grades it must agree on who counts (here: units at their spots); the margin test samples every pose the rule sees, including mid-action frames, not only standing ones.
+- Related: L408, L396
+- Evidence: unity/Assets/Sigilbound/Core/BattleLine.cs UnitBar.Resolve (moving); unity/Assets/Sigilbound/Client/BattleController.Bars.cs _moving; unity/Tests~/BattleLineTests.cs MidAction; proof 50407980811 43-matrix-battle-10-6-late
+
 ## L411 - An offline floor model graded effects it had never been checked against, and night floors failed what it passed
 - Status: solved
 - Systems: arena, tests
