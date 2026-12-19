@@ -59,7 +59,7 @@ namespace Sigilbound.Client
         Camera _cam; Material _add, _alpha, _pillar; bool _pillarShader; Mesh _tube;
         ParticleSystem _over, _under, _fall, _flame, _smoke, _streaks, _debris, _leaves;
         Texture2D _wisps;
-        Texture2D _dot, _pool, _buffRing, _swirl, _ring, _rune, _streak, _hex, _burst, _crack, _glow, _shock, _rays, _flare, _caustic, _foam, _lava, _crust;
+        Texture2D _dot, _pool, _buffRing, _hotRim, _swirl, _ring, _rune, _streak, _hex, _burst, _crack, _glow, _shock, _rays, _flare, _caustic, _foam, _lava, _crust;
         float _mult = 1f; // particle count scale by quality tier (Low 0.35 .. Ultra 1.2)
         public int Tier { get; private set; } = 2;   // Low 0 .. Ultra 3 (SetTier)
         Renderer _flash; float _flashT = -1, _flashDur;
@@ -112,12 +112,13 @@ namespace Sigilbound.Client
             _rays = T(128, () => FxTextures.Rays(128)); _flare = T(128, () => FxTextures.Flare(128)); _caustic = T(128, () => FxTextures.Caustic(128));
             _foam = T(128, () => FxTextures.Foam(128)); _lava = T(128, () => FxTextures.Lava(128)); _crust = T(128, () => FxTextures.Crust(128));
             _pool = T(128, () => FxTextures.Pool(128));   // ground circles: see-through middle, a soft band (review E2)
+            _hotRim = T(128, () => FxTextures.HotRim(128));   // Eruption's hot rim: a thin band at the edge (L412 round 10)
             _buffRing = T(128, () => FxTextures.BuffRing(128));   // the buff ring: thin, at the rim, a clear middle (L412)
             _swirl = T(128, () => FxTextures.Swirl(128));   // the Shadow area: thin spiral arms (L412)
             _wisps = T(64, () => FxTextures.Wisps(64)); _wisps.wrapMode = TextureWrapMode.Repeat; // tiles: it scrolls
             // Grounded copies (round 4): every additive decal lying on the ground draws its copy with a see-through middle.
             var byName = new Dictionary<string, Texture2D> { ["dot"] = _dot, ["ring"] = _ring, ["crack"] = _crack, ["burst"] = _burst, ["rune"] = _rune, ["glow"] = _glow,
-                ["shock"] = _shock, ["rays"] = _rays, ["flare"] = _flare, ["caustic"] = _caustic, ["foam"] = _foam, ["lava"] = _lava, ["pool"] = _pool, ["buffring"] = _buffRing, ["swirl"] = _swirl };
+                ["shock"] = _shock, ["rays"] = _rays, ["flare"] = _flare, ["caustic"] = _caustic, ["foam"] = _foam, ["lava"] = _lava, ["pool"] = _pool, ["buffring"] = _buffRing, ["hotrim"] = _hotRim, ["swirl"] = _swirl };
             foreach (var gs in FxTextures.GroundSet)
             {
                 var src = byName[gs.Name]; int gn = src.width; var paint = gs.Paint;
@@ -410,7 +411,7 @@ namespace Sigilbound.Client
                 Color col; if (alpha) { col = c; col.a = c.a * a; } else col = Hdr(c, k * a);
                 // Round 5: the palettes are HDR (gold's main is 3.4 / 2.2 / 0.5), so even a see-through texture added a channel past
                 // 1 and burned a cream or magenta disc where the floor should show. A ground decal adds at most GroundPeak.
-                if (onGround) { float pk = 2f * Mathf.Max(col.r, Mathf.Max(col.g, col.b)), cap = (float)BattleFx.GroundPeakAt(s) * a; if (pk > cap && pk > 0) { col *= cap / pk; col.a = 1; } }
+                if (onGround) { float pk = 2f * Mathf.Max(col.r, Mathf.Max(col.g, col.b)), cap = (float)BattleFx.GroundPeakAt(s) * (tex == _hotRim ? (float)BattleFx.HotRimPeak : 1f) * a; if (pk > cap && pk > 0) { col *= cap / pk; col.a = 1; } }
                 d.B.SetVector("_TintColor", col); d.B.SetVector("_Color", col);
                 d.R.SetPropertyBlock(d.B);
                 yield return null;
@@ -780,7 +781,14 @@ namespace Sigilbound.Client
                 // Round 10 (Breach, Mournful Wave: a filled blue plate, the caustic web across the whole disc): a rim-weighted pool and
                 // the thin foam ring.
                 case Element.Tide: GroundFx(_pool, g, radius * 1.2f, radius * 2.2f, P.Main, (float)BattleFx.PoolGain, 1.4f, 0.3f); GroundFx(_foam, g, radius * 0.8f, radius * 2.2f, AQUA.Main, 0.4f, 1.0f, 0.2f); break;
-                case Element.Flame: GroundFx(_lava, g, radius * 1.2f, radius * 2.0f, P.Main, 0.7f, 1.3f, 0.1f); StartCoroutine(FireRim(g, radius, P)); break;   // L412 round 9: fire on the rim
+                case Element.Flame:
+                    GroundFx(_lava, g, radius * 1.2f, radius * 2.0f, P.Main, 0.7f, 1.3f, 0.1f);
+                    // L412 round 10 (owner: a brighter rim, obvious at phone size): a hot band at the edge only, orange on the
+                    // lava's rim and a yellow-white edge just inside it (two thin rims at BattleFx.HotRimPeak of the ground cap; the centre
+                    // stays the lava's clear middle).
+                    GroundFx(_hotRim, g, radius * 1.2f, radius * 2.0f, P.Main, 0.6f, 1.3f, 0.1f);
+                    GroundFx(_hotRim, g, radius * 1.12f, radius * 1.87f, P.Core, 0.6f, 1.3f, 0.1f);
+                    StartCoroutine(FireRim(g, radius, P)); break;   // L412 round 9: fire on the rim
                 case Element.Light: GroundFx(_rays, g, radius * 1.2f, radius * 2.4f, P.Core, 0.55f, 1.0f, 0.6f); break;
                 case Element.Shadow: GroundFx(_swirl, g, radius * 1.2f, radius * 2.2f, P.Main, (float)BattleFx.PoolGain * 0.7f, 1.4f, 0.6f); break;   // L412: thin arms, not a swirling disc   // was a black ink disc (review E3)
                 default: GroundFx(_ring, g, radius * 0.6f, radius * 2.3f, P.Main, 0.5f, 0.9f, 2.5f); break;   // L412: a thin spinning ring (the core-coloured shock band bloomed: Stormrend 0.67)
@@ -798,17 +806,23 @@ namespace Sigilbound.Client
         // not a ground decal), so the floor inside the ring stays as clear as before: nothing is added to the centre.
         IEnumerator FireRim(Vector3 g, float radius, Pal P)
         {
-            int n = Mathf.Max(6, N(16));
-            for (int wave = 0; wave < 5; wave++)
+            // Round 10: a bright flare round the rim as it lands, then tongues twice as tall and denser (rim only).
+            int n = Mathf.Max(10, N(30));
+            for (int k = 0; k < n; k++)
             {
-                float fade = 1f - wave * 0.14f, spin = Random.value * Mathf.PI * 2;
+                float a = k / (float)n * Mathf.PI * 2; var dir = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a));
+                Spark(_over, g + dir * radius * 0.92f + Vector3.up * 0.15f, dir * 0.6f + Vector3.up * 0.8f, Hdr(P.Core, 2.2f), Random.Range(0.45f, 0.7f), Random.Range(0.18f, 0.28f));
+            }
+            for (int wave = 0; wave < 6; wave++)
+            {
+                float fade = 1f - wave * 0.12f, spin = Random.value * Mathf.PI * 2;
                 for (int k = 0; k < n; k++)
                 {
                     float a = spin + (k + Random.Range(-0.3f, 0.3f)) / n * Mathf.PI * 2;
                     var dir = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a));
                     var at = g + dir * radius * Random.Range(0.86f, 1.0f) + Vector3.up * 0.05f;
                     // a tongue: hot core at the base, licking up and a little outward (away from the units inside)
-                    FlameAt(at, dir * Random.Range(0.1f, 0.35f) + Vector3.up * Random.Range(1.1f, 2.1f), Hdr(k % 3 == 0 ? P.Core : P.Main, 1.1f * fade), Random.Range(0.3f, 0.55f) * fade, Random.Range(0.3f, 0.5f));
+                    FlameAt(at, dir * Random.Range(0.1f, 0.35f) + Vector3.up * Random.Range(2.2f, 4.2f), Hdr(k % 3 == 0 ? P.Core : P.Main, 1.3f * fade), Random.Range(0.42f, 0.75f) * fade, Random.Range(0.35f, 0.55f));
                     if (k % 2 == 0) Streak(at + Vector3.up * 0.1f, dir * Random.Range(0.2f, 0.6f) + Vector3.up * Random.Range(1.8f, 3.2f), Hdr(P.Core, 1.4f), Random.Range(0.035f, 0.06f), Random.Range(0.6f, 1.0f));
                 }
                 yield return new WaitForSeconds(Random.Range(0.14f, 0.2f));

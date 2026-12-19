@@ -97,7 +97,7 @@ namespace Sigilbound.Client
         public static readonly (string Name, Func<int, float[]> Paint)[] GroundSet =
         {
             ("dot", Dot), ("ring", Ring), ("crack", Crack), ("burst", Burst), ("rune", Rune), ("glow", Glow), ("shock", Shock),
-            ("rays", Rays), ("flare", Flare), ("caustic", Caustic), ("foam", Foam), ("lava", Lava), ("pool", Pool), ("buffring", BuffRing),
+            ("rays", Rays), ("flare", Flare), ("caustic", Caustic), ("foam", Foam), ("lava", Lava), ("pool", Pool), ("buffring", BuffRing), ("hotrim", HotRim),
             ("swirl", Swirl),
         };
         // Swirls keep their thin arms toward the middle (GroundArms); every other ground texture keeps only its rim (GroundMask).
@@ -129,6 +129,13 @@ namespace Sigilbound.Client
         // The buff ring under a unit (Ascend, battle-gates-margin): thinner than Ring and weighted to the rim, a soft inner
         // edge and a crisp outer one, nothing inside 0.7 of the radius (the floor shows through the whole middle; 05-6 read
         // 0.58 of the floor's contrast against the 0.6 gate with Ring plus a pool).
+        // L412 round 10: Eruption's hot rim, a thin band right at the edge (the lava's rim), clear inside 0.82 of the radius.
+        const float HotRimA = 0.42f, HotRimIn = 0.82f;   // thin: 0.78 inner edge and 0.5 strength failed the floor gate (area ult 0.66)
+        public static float[] HotRim(int n) => Mono(n, (u, v) =>
+        {
+            float d = Len(u, v);
+            return d < 0.88f ? HotRimA * Sm(HotRimIn, 0.88f, d) * Sm(HotRimIn, 0.88f, d) : HotRimA * C01(1 - (d - 0.88f) / 0.05f);
+        });
         public static float[] BuffRing(int n) => Mono(n, (u, v) =>
         {
             float d = Len(u, v);
