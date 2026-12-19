@@ -243,7 +243,7 @@ static class SpringTests
         //     picked opposite sides splayed the folded fan into a V and a crumpled star)
         {
             float[] angs = { 15f, 51f, 86f, 112f };
-            SpringSolver Ribs(bool level = false, float sweep = 0f)
+            SpringSolver Ribs(bool level = false, float sweep = 0f, float lift = 0f, float zig = 0f)
             {
                 int n = 2 * angs.Length * 3; var par = new int[n]; var anc = new int[n]; var lp = new SVec[n]; var lr = new SQuat[n]; var ax = new SVec[n];
                 for (int c = 0; c < 2 * angs.Length; c++)
@@ -256,7 +256,7 @@ static class SpringTests
                         ax[i] = d; lp[i] = k == 0 ? new SVec(0, 0, -0.1f) : d;
                     }
                 }
-                return new SpringSolver(par, anc, lp, lr, ax, new SpringRig { Stiffness = 9f, Drag = 0.5f, JointRadius = 0.03f, MaxAngle = 20f, FloorBand = 0.25f, LieHeight = 0.35f, LayFlat = 1f, Under = 1f, Segments = 1f, StrikeFold = 0.1f, StrikeFoldDeg = 15f, Sweep = sweep });
+                return new SpringSolver(par, anc, lp, lr, ax, new SpringRig { Stiffness = 9f, Drag = 0.5f, JointRadius = 0.03f, MaxAngle = 20f, FloorBand = 0.25f, LieHeight = 0.35f, LayFlat = 1f, Under = 1f, Segments = 1f, StrikeFold = 0.1f, StrikeFoldDeg = 15f, Sweep = sweep, Lift = lift, StrikeZig = zig });
             }
             var ar = new[] { SQuat.Identity }; var ap = new[] { new SVec(0, 1.3f, 0) }; var caps = new[] { ChainKinds.Ground() };
             var on = Ribs(); var plain = Ribs();
@@ -296,6 +296,23 @@ static class SpringTests
                 sw.Striking = true; un.Striking = true; Both(30);
                 float gap = 0; for (int i = 0; i < 2 * angs.Length * 3; i++) gap = Math.Max(gap, (sw.Tail(i) - un.Tail(i)).Length);
                 check(backR > 0.03f && backL > 0.03f && Math.Abs(backR - backL) < 0.01f && gap < 0.01f, $"spring: a swept fan stands back on both sides and folds where the unswept one does (tips back {backR * 100:0.0} / {backL * 100:0.0} cm, folded gap {gap * 100:0.00} cm)");
+            }
+            // a level fan lifted upright (SpringRig.Lift 40) stands taller and less deep standing; with StrikeZig a strike folds each
+            // closed rib into a bundle near its root instead of a 0.48 m rod (fresh review of real build 50434001018, L367 pass 10)
+            {
+                var flat = Ribs(true); var up = Ribs(true, 0f, 40f); var zz = Ribs(true, 0f, 0f, 1f); var ar4 = new[] { SQuat.Identity }; var ap4 = new[] { new SVec(0, 1.3f, 0) };
+                void All(int n4) { for (int f8 = 0; f8 < n4; f8++) { flat.Update(1 / 60f, ar4, ap4, caps, 1, false); up.Update(1 / 60f, ar4, ap4, caps, 1, false); zz.Update(1 / 60f, ar4, ap4, caps, 1, false); } }
+                All(60);
+                float Depth(SpringSolver x) { float d = 0; for (int c = 0; c < 2 * angs.Length; c++) d = Math.Max(d, -x.Tail(c * 3 + 2).Z); return d; }
+                float dFlat = Depth(flat), dUp = Depth(up);
+                check(dUp < dFlat - 0.1f, $"spring: Lift stands a level fan upright (deepest tip behind her {dFlat * 100:0} -> {dUp * 100:0} cm)");
+                zz.Striking = true; flat.Striking = true; All(30);
+                float Reach(SpringSolver x) { float m = 0; for (int c = 0; c < 2 * angs.Length; c++) m = Math.Max(m, (x.Tail(c * 3 + 2) - x.Head(c * 3)).Length); return m; }
+                float rz = Reach(zz), rs = Reach(flat);
+                check(rz < 0.25f && rs > 0.4f, $"spring: StrikeZig folds each closed rib into a bundle near its root (tip reach {rs * 100:0} -> {rz * 100:0} cm)");
+                zz.Striking = false; All(60); var calm = Ribs(true); for (int f8 = 0; f8 < 120; f8++) calm.Update(1 / 60f, ar4, ap4, caps, 1, false);
+                float back2 = 0; for (int i = 0; i < 2 * angs.Length * 3; i++) back2 = Math.Max(back2, (zz.Tail(i) - calm.Tail(i)).Length);
+                check(back2 < 1e-3f, $"spring: a zig-zag strike fold opens again after ({back2 * 100:0.00} cm from never struck)");
             }
             // she falls face down: her up axis lies along the floor, her back faces the sky, the anchor near the floor
             on.Lying = true; ar[0] = SQuat.FromTo(new SVec(0, 1, 0), new SVec(0, 0, 1)); ap[0] = new SVec(0, 0.05f, 0); Step(90);

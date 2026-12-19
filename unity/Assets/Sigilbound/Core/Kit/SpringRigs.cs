@@ -89,6 +89,12 @@ namespace Sigilbound.Core
         // (SpringSolver.RestOf), eased out while it folds (strike or lying, so both folds keep their own rest). Ysabeau's fans spread
         // square to her sides, and the battle cameras saw the far one edge-on as a rod spiking out of her head (L367 pass 9).
         public float Sweep = 0f;
+        // > 0 (degrees): ...and tilted upright by this much about the back's side axis (the fan's back edge turning down): Ysabeau's
+        // level fans were edge-on from the front and the gallery (L367 pass 10). Eased out while it folds, as Sweep.
+        public float Lift = 0f;
+        // > 0: a strike fold zig-zags the closed ribs as the lying fold does (ZigDeg), in the plane of the back, so a closed wing
+        // is a bundle at the shoulder blades instead of a long rod (L367 pass 10)
+        public float StrikeZig = 0f;
         // > 0: while the hero lies (the chain root below LieHeight, or Under), a chain that spans a plane with another chain on the
         // same anchor (a wing fan) turns as one piece about its root so that plane lies level, keeping its shape (SpringSolver.LayFlat)
         public float LayFlat = 0f;
@@ -166,7 +172,7 @@ namespace Sigilbound.Core
             // FloorBand 0.25 (was 0.05; owner must-fix 2026-12-02 "her wing props up when she lies down"): lying on her back the
             // wing roots sit ~15 cm up on her shoulder blades, above a 5 cm band, so the floor pushed the wings up into a prop
             // instead of laying them flat. Her wing joints stay 0.7 m or more above the floor in every standing and kneeling clip (lowest: Sword_Attack 0.72 m).
-            ["ysabeau:softwings"] = new SpringRig { Stiffness = 9.0f, Drag = 0.5f, Gravity = 0f, JointRadius = 0.03f, MaxAngle = 20f, FloorBand = 0.25f, Inertia = 0.4f, Under = 1f, LayFlat = 1f, Segments = 1f, StrikeFold = 0.1f, StrikeFoldDeg = 15f, Sweep = 30f },   // Under: one wing stood 22 cm up off the floor on her back (cape system Under, CAPE_SYSTEM.md); LayFlat (on her back only, via Under): the floor rule folded each fan edge-on into a plank (L363); Segments + Stiffness 9: a half-fan swung through her raised sword arm and crossed its neighbour in Sword_Attack 4; the bone as a segment meets the arm (L365); since L367 pass 8 each wing is 4 rib chains (sb_35..38, sb_70..73, blenderforge/ysabeau_fan.py), so StrikeFold closes it like a hand fan The strike fold aims down her back 15 degrees a side (L367 pass 9: 35 in her fan plane stood out as an X of rods); standing, the fans sweep back 30 degrees so the battle cameras see the far one as a fan, not a rod.
+            ["ysabeau:softwings"] = new SpringRig { Stiffness = 9.0f, Drag = 0.5f, Gravity = 0f, JointRadius = 0.03f, MaxAngle = 20f, FloorBand = 0.25f, Inertia = 0.4f, Under = 1f, LayFlat = 1f, Segments = 1f, StrikeFold = 0.1f, StrikeFoldDeg = 15f, Sweep = 40f, Lift = 40f, StrikeZig = 1f },   // Under: one wing stood 22 cm up off the floor on her back (cape system Under, CAPE_SYSTEM.md); LayFlat (on her back only, via Under): the floor rule folded each fan edge-on into a plank (L363); Segments + Stiffness 9: a half-fan swung through her raised sword arm and crossed its neighbour in Sword_Attack 4; the bone as a segment meets the arm (L365); since L367 pass 8 each wing is 4 rib chains (sb_35..38, sb_70..73, blenderforge/ysabeau_fan.py), so StrikeFold closes it like a hand fan The strike fold aims down her back 15 degrees a side (L367 pass 9: 35 in her fan plane stood out as an X of rods); standing, the fans sweep back 40 and stand 40 upright (Lift) so every camera sees them as fans, not rods; a strike zig-zags the closed ribs into a bundle at her shoulder blades (pass 10).
             ["ysabeau:hair"] = new SpringRig { Stiffness = 2.5f, Drag = 0.5f, Gravity = 0.1f, JointRadius = 0.02f, MaxAngle = 35f, Inertia = 0.8f },   // her card's long hair, no cap (owner decision ysabeau-hair 2026-12-18): 4 locks sb_40..43 on Head, blenderforge/ysabeau_hair.py, the Hair defaults
             // Astrid's glider wings (remodel wave R1, 2026-12-04): one generated piece seated on her back, a soft-wing chain per
             // side like Ysabeau's (physics_rig.py "wing" split_x); fused to her back and arms they smeared through her body in

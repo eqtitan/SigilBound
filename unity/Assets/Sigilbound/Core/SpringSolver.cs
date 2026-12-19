@@ -722,6 +722,7 @@ namespace Sigilbound.Core
             float sl = side.Length; side = sl > 1e-4f ? side * (1f / sl) : new SVec(0, 0, 0);
             if (_foldSide == null || _foldSide.Length != _parent.Length) _foldSide = new SVec[_parent.Length];
             _foldSide[i] = anchorRot.Rotate(side);   // model space, for LayChild's tie-break
+            if (_haveBack) _foldBack = anchorRot.Rotate(_backA);   // model space, the strike zig-zag's plane
             float a = (ZigAmount() > 0f ? FoldDeg : Rig.StrikeFoldDeg) * (float)Math.PI / 180f;
             var fA = (down.Normalized * (float)Math.Cos(a) + side * (float)Math.Sin(a)).Normalized;
             if (ZigAmount() <= 0f && _haveBack)
@@ -749,12 +750,15 @@ namespace Sigilbound.Core
         // (about 33 cm) of her shoulders, under her torso.
         SQuat LayChild(SQuat restR, int i, SVec head)
         {
-            if (ZigAmount() <= 0f) return restR;   // a strike fold keeps the wing one flat panel (StrikeFoldDeg)
+            // SpringRig.StrikeZig: a strike zig-zags the closed ribs too, in the plane of her back. Closed straight, each wing was a
+            // rod of about 0.6 m that reached her boot tops or poked past her head (fresh review of real build 50434001018, L367 pass 10)
+            float zs = Rig.StrikeZig > 0f && ZigAmount() <= 0f ? StrikeAmount() : 0f;
+            if (ZigAmount() <= 0f && zs <= 0f) return restR;   // otherwise a strike fold keeps the wing one flat panel (StrikeFoldDeg)
             int r = i; while (_parent[r] >= 0) r = _parent[r];
             var rh = _head[r];
             float h = ZigDeg * (float)Math.PI / 360f, sn = (float)Math.Sin(h), cs = (float)Math.Cos(h);
             // laid: about the vertical (the folded fan is level); not yet laid: about the fan's own normal, so it closes in its plane
-            var ax = _layNow ? new SVec(0, 1, 0) : _foldN[r].Normalized;
+            var ax = zs > 0f ? SVec.Cross(restR.Rotate(_axis[i]), _foldBack).Normalized : _layNow ? new SVec(0, 1, 0) : _foldN[r].Normalized;
             var qa = (new SQuat(ax.X * sn, ax.Y * sn, ax.Z * sn, cs) * restR).Normalized; var qb = (new SQuat(-ax.X * sn, -ax.Y * sn, -ax.Z * sn, cs) * restR).Normalized;
             var ta = head + qa.Rotate(_axis[i]) - rh; var tb = head + qb.Rotate(_axis[i]) - rh;
             float da = _layNow ? ta.X * ta.X + ta.Z * ta.Z : ta.Length, db = _layNow ? tb.X * tb.X + tb.Z * tb.Z : tb.Length;
@@ -763,10 +767,11 @@ namespace Sigilbound.Core
             // and a star face down (Defeat_Slump, L367). A tie turns toward the wing's outer side (LayRot's side), the same for every rib
             var sd = _foldSide != null ? _foldSide[r] : new SVec(0, 0, 0);
             var fold = (Math.Abs(da - db) > 1e-3f * Math.Max(1e-3f, Math.Max(da, db)) ? da <= db : SVec.Dot(ta - tb, sd) >= 0f) ? qa : qb;
-            float t = ZigAmount();
+            float t = zs > 0f ? zs : ZigAmount();
             return Nlerp(restR, fold, t);
         }
-        float _foldT, _tiltT, _bk; bool _layNow, _haveBackT; SVec[] _foldN, _foldSide; SVec _backT;
+        float _foldT, _tiltT, _bk; bool _layNow, _haveBackT; SVec[] _foldN, _foldSide; SVec _backT, _foldBack;
+        float StrikeAmount() { float c = _strikeT / FoldTime; return c * c * (3f - 2f * c); }
         // the roots' offset (anchor space) made level in this pose: the hero's back
         SVec Level(SQuat ar)
         {
@@ -794,7 +799,7 @@ namespace Sigilbound.Core
             var up = ar.Inverse.Rotate(new SVec(0, 1, 0)); var h = b0 - up * SVec.Dot(b0, up);
             _upA = up.Normalized;   // always: a strike fold points the spars down even when the roots sit on the anchor (no back offset)
             if (h.Length > 1e-4f) { _backA = h.Normalized; _haveBack = true; }
-            if (_haveBack && Rig.Sweep > 0f)
+            if (_haveBack && (Rig.Sweep > 0f || Rig.Lift > 0f))
             {   // SpringRig.Sweep: each root's turn sign, from its side in the fan's plane (as LayRot's strike fold): a turn +a about up
                 // moves the back's +x (up x back) toward the front, so a wing on +x turns by -a
                 _sweepSg = new float[_parent.Length]; var x = SVec.Cross(_upA, _backA).Normalized;
@@ -814,8 +819,10 @@ namespace Sigilbound.Core
         SQuat RestOf(SQuat pr, int i)
         {
             if (_parent[i] >= 0 || _sweepSg == null || _sweepSg[i] == 0f) return (pr * _lrot[i]).Normalized;
-            float h = Rig.Sweep * (1f - FoldAmount()) * _sweepSg[i] * (float)Math.PI / 360f, sn = (float)Math.Sin(h);
-            return (pr * new SQuat(_upA.X * sn, _upA.Y * sn, _upA.Z * sn, (float)Math.Cos(h)) * _lrot[i]).Normalized;
+            float open = 1f - FoldAmount(), h = Rig.Sweep * open * _sweepSg[i] * (float)Math.PI / 360f, sn = (float)Math.Sin(h);
+            // SpringRig.Lift: about the back's side axis, the back turning down, so a level fan stands upright as the card's wings
+            float l = Rig.Lift * open * (float)Math.PI / 360f, sl = (float)Math.Sin(l); var x = SVec.Cross(_upA, _backA).Normalized;
+            return (pr * new SQuat(_upA.X * sn, _upA.Y * sn, _upA.Z * sn, (float)Math.Cos(h)) * new SQuat(x.X * sl, x.Y * sl, x.Z * sl, (float)Math.Cos(l)) * _lrot[i]).Normalized;
         }
 
         bool UnderBody(SQuat[] anchorRot, SVec[] anchorPos)
