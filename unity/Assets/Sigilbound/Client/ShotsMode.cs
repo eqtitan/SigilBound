@@ -26,6 +26,7 @@ namespace Sigilbound.Client
         // Budget gate (PerfBudgets): lines checked, limits broken; render counters for draws/batches/SetPass (release players have them).
         int _budgetChecked, _budgetOver; bool _budgetSummaryDone;
         Unity.Profiling.ProfilerRecorder _recDraws, _recBatches, _recSetPass;
+        const int BudgetFrames = 8; int _budgetDirtyTo = -1;   // SBBUDGET's render counters: the median of the last clean frames (L412)
         string _shotDir;
 
         static string ShotsArg()
@@ -2547,7 +2548,9 @@ namespace Sigilbound.Client
             {
                 SkillFx.I?.HideFlat(false); Time.timeScale = keep;
                 if (with != null) Destroy(with); if (without != null) Destroy(without);
+                _budgetDirtyTo = Time.frameCount;   // L412: SBBUDGET never reads a frame this measure drew (LogBudget)
             }
+            yield return null; yield return null;   // two clean frames for the next SBBUDGET (L412)
         }
         IEnumerator ShotNow(string name)
         {
@@ -2996,8 +2999,20 @@ namespace Sigilbound.Client
             // name, which this line used to print as "tier" (L076).
             // scenery= (arena triangles) and the render counters draws/batches/setpass (n/a when the player has none) close the line;
             // every field is checked against PerfBudgets for the game tier, and each broken limit is an SBOVER line (smoke gate).
-            if (!_recDraws.Valid) { _recDraws = Unity.Profiling.ProfilerRecorder.StartNew(Unity.Profiling.ProfilerCategory.Render, "Draw Calls Count"); _recBatches = Unity.Profiling.ProfilerRecorder.StartNew(Unity.Profiling.ProfilerCategory.Render, "Batches Count"); _recSetPass = Unity.Profiling.ProfilerRecorder.StartNew(Unity.Profiling.ProfilerCategory.Render, "SetPass Calls Count"); }
-            string Rc(Unity.Profiling.ProfilerRecorder r) => r.Valid && r.LastValue > 0 ? r.LastValue.ToString() : "n/a";
+            // L412 (proof 50418346571: matrix-battle-boss-staged on one screen size read draws 372 / setpass 310, exactly twice
+            // its 182 / 148 on main and on every other size): the counters were the last frame alone, and one frame that
+            // counted two renders went over budget. Now the median of the clean frames kept (BudgetFrames): never a frame
+            // SceneFloor drew (with/without its flat decals, _budgetDirtyTo) and never a single odd frame.
+            if (!_recDraws.Valid) { _recDraws = Unity.Profiling.ProfilerRecorder.StartNew(Unity.Profiling.ProfilerCategory.Render, "Draw Calls Count", BudgetFrames); _recBatches = Unity.Profiling.ProfilerRecorder.StartNew(Unity.Profiling.ProfilerCategory.Render, "Batches Count", BudgetFrames); _recSetPass = Unity.Profiling.ProfilerRecorder.StartNew(Unity.Profiling.ProfilerCategory.Render, "SetPass Calls Count", BudgetFrames); }
+            int clean = Mathf.Min(BudgetFrames, Time.frameCount - 1 - _budgetDirtyTo);
+            string Rc(Unity.Profiling.ProfilerRecorder r)
+            {
+                if (!r.Valid || r.Count == 0 || clean < 1) return "n/a";
+                int k = Mathf.Min(clean, r.Count); var v = new long[k];
+                for (int i = 0; i < k; i++) v[i] = r.GetSample(r.Count - k + i).Value;
+                System.Array.Sort(v); long m = v[k / 2];
+                return m > 0 ? m.ToString() : "n/a";
+            }
             BudgetLog($"SBBUDGET {name} tier={(Quality.I != null ? Quality.I.TierName : "?")} unity={QualitySettings.names[QualitySettings.GetQualityLevel()]} ui={(Ui.MobileScale ? "phone" : "desktop")} renderers={renderers} tris={tris} skinned={skinned} particles={particles} systems={systems} lights={lights} audio={audio} scenery={scenery} draws={Rc(_recDraws)} batches={Rc(_recBatches)} setpass={Rc(_recSetPass)}");
         }
 
