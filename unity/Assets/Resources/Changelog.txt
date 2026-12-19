@@ -7,6 +7,9 @@
 
 ## 2026-12-18 | Hell's Puzzle breathes | tester
 change: Hell's Puzzle no longer freezes after it blooms: the open box breathes and glows over a low hum, and soft embers crackle as the camera moves in.
+## 2026-12-18 | Obrecht rebuilt
+change: Obrecht is rebuilt from his portrait card.
+fix: Obrecht is one continuous cracked stone from head to foot, with orange glowing seams and eyes like his card and no pale chips or patches, and his chimney sits in a low stone ring on his back instead of being cut by it.
 ## 2026-12-18 | Bars stay put while others attack
 fix: A fighter lunging or knocked back no longer pushes the health bars of the heroes it passes to the side.
 ## 2026-12-18 | Health bars stay over their fighters

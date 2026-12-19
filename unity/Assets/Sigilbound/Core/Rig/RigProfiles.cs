@@ -260,7 +260,7 @@ namespace Sigilbound.Core
         // How far above the floor the clamp holds the lowest trunk, head or arm collider when a body is much wider than its colliders.
         // Odo's belly lay 16 cm under the floor in Defeat_Slump even with the clamp (offline,
         // the clamp emulated; real build 48842626843). Only a lying body gets near: standing, the lowest of them is a hand ~0.6 m up.
-        public static readonly Dictionary<string, float> LegacyGroundPad = new Dictionary<string, float> { ["odo"] = 0.14f };
+        public static readonly Dictionary<string, float> LegacyGroundPad = new Dictionary<string, float> { ["odo"] = 0.14f, ["obrecht"] = 0.08f };
         // Back-gear floor capsules, measured on the shipped GLBs (the back-most 2 cm of each item, per 10 cm of height): offsets
         // from spine_03 in glTF model axes at the bind pose (metres, +Y up, -Z back, +X the hero's left; the game mirrors x as
         // glTFast does, like GearMounts), radius to the item's back face.
