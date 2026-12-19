@@ -2992,6 +2992,7 @@ namespace Sigilbound.Client
                         var ray = Arena.Cam.ViewportPointToRay(new Vector3(0.16f, 0.5f, 0));
                         float d = ray.direction.y < -0.01f ? Mathf.Min(60f, -ray.origin.y / ray.direction.y) : 40f;
                         var at = ray.origin + ray.direction * d; at.y = 0;
+                        if (Battle.TitanBoltSpot() is Vector3 spot) at = spot;   // titan-bolt-read: where a Titan fight's bolt lands (in frame)
                         ArenaReactor.Live.StageStrike(at);
                         for (int f = 0; f < 2; f++) yield return null;   // 0.07 s: the flash is at full strength (ramps in over 0.03 s)
                         Time.timeScale = 0;

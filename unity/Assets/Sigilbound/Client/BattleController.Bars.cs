@@ -207,6 +207,19 @@ namespace Sigilbound.Client
         }
         // Review videos only (ShotsMode.Video.cs fx:skill=): no leftover banner from the last real cast before a staged one.
         public void ClearStageBanner() => _banner = "";
+        // Where a bolt answering the Titan fight lands (titan-bolt-read; ArenaReactor.StrikeSpot): the floor at the Titan's toes,
+        // on the camera's line through the living team's middle gap (Core BattleFx.TitanBoltSpot). null outside a Titan fight.
+        public Vector3? TitanBoltSpot()
+        {
+            if (!InProgress || !IsTitan || App.Arena == null || App.Arena.Cam == null) return null;
+            var xs = new List<double>(); double z = 0;
+            foreach (var kv in _views)
+                if (!kv.Key.Titan && kv.Key.Ally && kv.Key.Alive && kv.Value != null) { var p = kv.Value.transform.position; xs.Add(p.x); z += p.z; }
+            if (xs.Count == 0) return null;
+            var e = App.Arena.Cam.transform.position;
+            var s = BattleFx.TitanBoltSpot(new V3(e.x, e.y, e.z), xs, z / xs.Count);
+            return new Vector3((float)s.X, 0, (float)s.Z);
+        }
         public string StageTitanStagger()
         {
             foreach (var kv in _views)

@@ -389,8 +389,9 @@ namespace Sigilbound.Client
         // titan:beat=crit|bolt: the Titan practice fight as titan-1..6 stage it (its arrival intro, the fight settled), turns
         // held so the Titan stands free, then 3.0 s at game time centred on the beat: crit = a team hero's critical blow
         // through the hit path's pieces (Battle.StageTitanCrit: weapon x plate, the stagger, the "CRIT" number pop); bolt = the
-        // storm bolt of fx-bolt-staged (ArenaReactor.StageStrike on open ground left of the team) with the storm lair's
-        // thunder cue (the bolt itself has none). Both logged as SBVIDEO-TITAN with the beat's clip time.
+        // storm bolt as the Titan fight lands it (titan-bolt-read: Battle.TitanBoltSpot, the floor at the Titan's toes through the
+        // team's middle gap; else the search below) with its own crack-and-impact cue (titanBolt, played by the bolt itself).
+        // Both logged as SBVIDEO-TITAN with the beat's clip time.
         IEnumerator VideoTitan(string name, Dictionary<string, string> a, List<string> team)
         {
             string beat = Arg(a, "beat", "crit");
@@ -419,6 +420,8 @@ namespace Sigilbound.Client
                 // rays through the screen's lower half missed the ground and the bolt fell below the frame; fx-bolt-staged's 0.16 x
                 // spot was at the left edge in 50440314471): a floor point ahead of the camera, beside the Titan's body, whose
                 // impact lands in the frame left of centre (x 0.25-0.45, y 0.05-0.55), the nearest that fits.
+                if (Battle.TitanBoltSpot() is Vector3 spot) boltAt = spot;
+                else
                 {
                     var cam = Arena.Cam.transform; var fwd = cam.forward; fwd.y = 0; fwd = fwd.sqrMagnitude > 1e-4f ? fwd.normalized : Vector3.forward;
                     var right = Vector3.Cross(Vector3.up, fwd); bool found = false;
@@ -454,8 +457,7 @@ namespace Sigilbound.Client
                     }
                     else
                     {
-                        ArenaReactor.Live.StageStrike(boltAt);
-                        Sound.I?.PlayAt("lairThunder", boltAt, 0.8f);
+                        ArenaReactor.Live.StageStrike(boltAt);   // plays its own cue (titanBolt)
                         result = "ok"; beatFrame = i;
                     }
                 });

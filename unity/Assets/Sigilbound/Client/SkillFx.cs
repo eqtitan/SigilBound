@@ -1222,6 +1222,12 @@ namespace Sigilbound.Client
             // BattleFx.AirPeak like every flash over a body.
             GroundFx(_glow, Vector3.Lerp(eye, hit, f), 3.5f * f, 9f * f, OnBody(c, 1.3f * fl), 1.3f * fl, 0.28f, 0, 0, true);
             for (int i = 0; i < N(10); i++) Streak(at + Vector3.up * 0.3f, Random.onUnitSphere * Random.Range(4f, 9f) + Vector3.up * 4f, Hdr(c, 1.4f), Random.Range(0.08f, 0.16f), Random.Range(0.3f, 0.55f));
+            // titan-bolt-read: a scorch on the ground where it struck, for the bolt's whole life (hold and afterglow): a hot
+            // blue-white glow that flashes and goes, and a cooling ember crack under it (both through the shared ground path).
+            float r = (float)BattleFx.ScorchRadius, life = (float)BattleFx.BoltLife;
+            var P = Of(Element.Tide); var F = Of(Element.Flame);   // the bolt's blue-white, then embers (floor-graded: BattleScenesFxTests)
+            GroundFx(_glow, at, r * 0.5f, r, P.Core, (float)BattleFx.ScorchPeak * fl, life * 0.6f);
+            GroundFx(_crack, at, r * 0.55f, r * 0.75f, F.Deep, 0.8f * fl, life + 0.15f);
         }
         // A short rising wisp over a ground circle (review E2): a few soft motes lifting from the ring.
         void Wisp(Vector3 pos, Pal P, float r)

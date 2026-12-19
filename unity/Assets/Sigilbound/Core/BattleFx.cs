@@ -193,6 +193,39 @@ namespace Sigilbound.Core
         // reads over the heroes (scaled to keep its size on screen).
         public const int BoltForks = 3;
         public const double BoltWidthTop = 2.4, BoltWidthEnd = 0.9, FlashNear = 6.0;
+        // titan-bolt-read (2026-12-19, real-build capture of the Titan's bolt beat): the line drew for 0.22 s, about 4 frames at
+        // 30 fps, so players barely saw it. Now it holds bright for BoltHold (steady for BoltSteady, then a short flicker of
+        // BoltFlicker-long dips to BoltDip), then fades over BoltAfterglow from BoltGlow, while a scorch glows on the ground
+        // where it landed for the whole BoltLife. The strike itself is unchanged: the line, the flash, the sky light and the
+        // impact all start on the frame the bolt is called (age 0), as before. Settings > Flash effects: Reduced shows it
+        // steady (no flicker dips), Off hides it (Accessibility.BoltFlicks).
+        public const double BoltHold = 0.40, BoltSteady = 0.24, BoltFlicker = 0.04, BoltDip = 0.15, BoltAfterglow = 0.30, BoltGlow = 0.45;
+        public const double BoltLife = BoltHold + BoltAfterglow;
+        // The bolt's brightness (0-1, multiplies its tint and part of its width) at `age` seconds; flash: Settings > Flash
+        // effects (0 Full, 1 Reduced, 2 Off).
+        public static double BoltLevel(double age, int flash)
+        {
+            if (flash >= 2 || age < 0 || age >= BoltLife) return 0;
+            if (age < BoltHold)
+            {
+                if (flash == 1 || age < BoltSteady) return 1;
+                return ((int)Math.Floor((age - BoltSteady) / BoltFlicker)) % 2 == 0 ? BoltDip : 1;   // dip, bright, dip, bright
+            }
+            double u = (age - BoltHold) / BoltAfterglow;
+            return BoltGlow * (1 - u) * (1 - u);
+        }
+        // The ground scorch under the strike: its brightness over BoltLife (a hot flash that cools), and its radius in metres.
+        public const double ScorchRadius = 1.8, ScorchPeak = 1.1;
+        // Where a forced bolt lands in a Titan fight: on the floor at the Titan's toes (BattleLayout.WormFloorPoint's depth),
+        // on the camera's line through the gap between heroes nearest the middle (BattleLayout.IntroGapX), so no hero
+        // stands in front of the impact (L402) and the worm's-eye view frames it (BattleLayout.WormFloor). heroZ: the team's row.
+        public static V3 TitanBoltSpot(V3 eye, System.Collections.Generic.IList<double> heroXs, double heroZ)
+        {
+            double g = BattleLayout.IntroGapX(heroXs), fz = BattleLayout.WormFloorPoint.Z;
+            if (heroZ - eye.Z < 0.5 || fz <= heroZ) return new V3(g, 0, fz);
+            double k = (fz - eye.Z) / (heroZ - eye.Z);
+            return new V3(eye.X + (g - eye.X) * k, 0, fz);
+        }
         // Shield domes (round 4: the bubble nearly hid the hero inside): a fresnel rim at DomeOpacity, DomeCore of it across
         // the middle; no solid dot over the body.
         public const double DomeOpacity = 0.3, DomeCore = 0.03;

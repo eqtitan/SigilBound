@@ -49,7 +49,11 @@ namespace Sigilbound.Client
         sealed class Rock { public Transform T; public Vector3 V, Spin; public float Age, Rest; public bool Landed; }
         readonly List<Rock> _rocks = new List<Rock>();
         readonly List<(Transform t, Material m, float age)> _cracks = new List<(Transform, Material, float)>();
-        LineRenderer _bolt; float _boltT;
+        LineRenderer _bolt; float _boltAge = 99f; Material _boltMat;   // _boltAge: seconds since the strike (BattleFx.BoltLevel)
+        static readonly Color BoltTint = new Color(0.5f, 0.5f, 0.5f, 1f) * 1.6f;   // the shader doubles: ~1.6 x the texture, bloom catches the core
+        // In a Titan fight the battle says where a bolt with no landmark lands (BattleController: BattleFx.TitanBoltSpot, the
+        // floor at the Titan's toes seen through the team's middle gap); null elsewhere: the far ridges as before.
+        public static System.Func<Vector3?> StrikeSpot;
 
         public static ArenaReactor Live;   // the arena's reactor now (the layout tour's staged bolt)
         void OnEnable() { Live = this; ArenaEvents.Hit += OnHit; ArenaEvents.Kill += OnKill; ArenaEvents.Shock += OnShock; }
@@ -58,6 +62,8 @@ namespace Sigilbound.Client
         public void StageStrike(Vector3 at) => Lightning(true, at);
         // Review videos only (ShotsMode.Video.cs titan:beat=bolt, read-only): whether the bolt's line is drawn this frame.
         public bool BoltShown => _bolt != null && _bolt.enabled;
+        // Seconds since the last bolt struck (99 when none yet): the review video's SBVIDEO-TITAN line reports the hold.
+        public float BoltAge => _boltAge;
         void OnDestroy() { RestoreLight(); if (_rockMat != null) Destroy(_rockMat); }
 
         void Start()
@@ -240,7 +246,7 @@ namespace Sigilbound.Client
             UpdateLair(dt, t);
             UpdateCracks(dt);
             // lightning flash and the bolt
-            if (_flash > 0 || _boltT > 0)
+            if (_flash > 0 || _boltAge < (float)BattleFx.BoltLife)
             {
                 _flash = Mathf.Max(0, _flash - dt * 5f);
                 float f = _flash * Access.FlashScale; // Settings > Accessibility > Flash effects
@@ -249,12 +255,15 @@ namespace Sigilbound.Client
                 _lit = f > 0;
                 if (_bolt != null)
                 {
-                    _boltT -= dt;
-                    // the bolt flickers as it fades; with flashes limited it shows steady (Reduced) or not at all (Off)
-                    _bolt.enabled = _boltT > 0 && Access.Flash < 2 && (_boltT > 0.12f || Access.Flash == 1 || _boltT % 0.06f > 0.03f);
+                    _boltAge += dt;
+                    // titan-bolt-read: bright for BattleFx.BoltHold with a short flicker at its end, then an afterglow (BoltLevel);
+                    // with flashes limited it shows steady (Reduced) or not at all (Off)
+                    float lv = (float)BattleFx.BoltLevel(_boltAge, Access.Flash);
+                    _bolt.enabled = lv > 0.01f;
+                    if (_bolt.enabled) BoltLook(lv);
                 }
             }
-            if (Storm && t > _nextStrike) { Lightning(); _nextStrike = t + Random.Range(7f, 14f); }
+            if (Storm && t > _nextStrike) { Lightning(false, null, true); _nextStrike = t + Random.Range(7f, 14f); }
         }
 
         // The arena changes its light under a running reactor (Arena.RevealLight, the night lair reveal): end any flash on the
@@ -452,7 +461,14 @@ namespace Sigilbound.Client
             t.SetPixels32(px); t.Apply(false, true);
             return _boltTex = t;
         }
-        void Lightning(bool force = false, Vector3? target = null)
+        // The bolt's brightness now: its tint, and a slimmer line as it cools (afterglow).
+        void BoltLook(float lv)
+        {
+            if (_boltMat != null) _boltMat.SetColor("_TintColor", BoltTint * lv);
+            _bolt.widthMultiplier = Mathf.Lerp(0.55f, 1f, lv);
+        }
+        // ambient: the storm's own timer (far ridges, scenery); a bolt answering the fight lands where StrikeSpot says, if set.
+        void Lightning(bool force = false, Vector3? target = null, bool ambient = false)
         {
             if (!force && _cdBolt > 0) return;
             _cdBolt = 1.6f;
@@ -468,14 +484,15 @@ namespace Sigilbound.Client
                 if (add != null)
                 {
                     var m = new Material(add) { name = "SkyBolt", mainTexture = BoltTex() };
-                    m.SetColor("_TintColor", new Color(0.5f, 0.5f, 0.5f, 1f) * 1.6f);   // the shader doubles: ~1.6 x the texture, bloom catches the core
-                    _bolt.sharedMaterial = m;
+                    m.SetColor("_TintColor", BoltTint);
+                    _bolt.sharedMaterial = m; _boltMat = m;
                 }
                 else _bolt.sharedMaterial = Materials.Unlit(new Color(0.85f, 0.9f, 1f));
                 _bolt.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; _bolt.receiveShadows = false;
             }
             _bolt.positionCount = n;
-            var end = target ?? new Vector3(Random.Range(-26f, 26f), 0, Random.Range(26f, 36f)); // a lair crag or throne, else the far ridges
+            if (target == null && !ambient && StrikeSpot != null) target = StrikeSpot();
+            var end = target ?? new Vector3(Random.Range(-26f, 26f), 0, Random.Range(26f, 36f)); // a lair crag or throne, the Titan's floor, else the far ridges
             var start = end + new Vector3(Random.Range(-6f, 6f), 36f, Random.Range(2f, 6f));
             var main = new Vector3[Main];
             for (int i = 0; i < Main; i++)
@@ -501,8 +518,12 @@ namespace Sigilbound.Client
                 _bolt.SetPosition(w++, main[i]);
             }
             _bolt.positionCount = w;
-            _boltT = 0.22f; _bolt.enabled = true; _flash = 1f;
+            _boltAge = 0; _flash = 1f;
+            _bolt.enabled = Access.Flash < 2; BoltLook(1f);
             SkillFx.I?.SkyFlash(end, BoltHalo * 3f);
+            // Its own sound (titan-bolt-read: the bolt borrowed the storm lair's thunder): a sharp crack and the impact, on the
+            // strike's frame, panned to where it lands (Tools~/audio/make_bolt.py). A landmark strike adds lairThunder's roll.
+            Sound.I?.PlayAt("titanBolt", end, 0.9f);
         }
 
         // ---------- ground cracks under a boss slam ----------

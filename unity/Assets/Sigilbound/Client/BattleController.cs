@@ -65,6 +65,7 @@ namespace Sigilbound.Client
             if (spec.Mode == BattleMode.Titan && !spec.Practice) { G.StartTitan(); App.Save(); }
             if (spec.Mode == BattleMode.Arena) { G.StartArena(spec.Rival); App.Save(); }
             _spec = spec;
+            ArenaReactor.StrikeSpot = IsTitan ? TitanBoltSpot : (System.Func<Vector3?>)null;   // titan-bolt-read: the bolt lands in frame
             if (spec.Mode == BattleMode.Arena) _arenaSlot = SlotOf(spec.Rival);
             _climbPending = false; _climbRetreat = false; _telQuit = false;
             _titanStagger.NewTurn(); // and its heavy stagger is free at the start of every fight
@@ -158,6 +159,7 @@ namespace Sigilbound.Client
             App.Arena.RestoreLight();       // the menus get their own light back
             TapProps.Battle = TapPropRules.Scene.None;
             App.Arena.LineViewFor = null;   // the menus' camera
+            ArenaReactor.StrikeSpot = null;
             if (_loop != null) StopCoroutine(_loop);
             Time.timeScale = 1; _paused = false; _retreatHold = false;
             _auto = null;

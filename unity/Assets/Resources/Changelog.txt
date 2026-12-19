@@ -5,6 +5,10 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-19 | Titan storm bolt you can see and hear
+fix: The storm bolt in the Titan fight now stays on screen long enough to see: a bright strike with a quick flicker, then an afterglow and a scorch on the ground where it lands.
+fix: The storm bolt has its own sharp crack and impact instead of borrowing the lair's thunder.
+change: The Titan fight camera now shows the floor and the whole Titan, feet to horns, so the bolt lands well inside the picture.
 ## 2026-12-18 | Hell's Puzzle breathes | tester
 change: Hell's Puzzle no longer freezes after it blooms: the open box breathes and glows over a low hum, and soft embers crackle as the camera moves in.
 ## 2026-12-18 | Ground effects you can see through
