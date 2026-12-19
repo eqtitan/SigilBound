@@ -8,7 +8,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, rmSync } from "node:fs";
 import { dirname, join, resolve, basename } from "node:path";
 import { fileURLToPath } from "node:url";
-import { GIF_MAX_BYTES, SECONDS, defaultCard, findFont, frameInput, gifArgs, gifLadder, heroOf, mp4Args, parseArgs, sideArgs, stripText, parseCues, cueAudio, sideAudio, audioFile, MAX_CUES, clipSeconds } from "./sheet-video-core.mjs";
+import { GIF_MAX_BYTES, SECONDS, defaultCard, findFont, frameInput, gifArgs, gifLadder, heroOf, mp4Args, parseArgs, sideArgs, stripText, parseCues, cueAudio, sideAudio, audioFile, MAX_CUES, clipSeconds, streamInfo } from "./sheet-video-core.mjs";
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const HELP = `Usage:
@@ -95,20 +95,28 @@ function encode(ff, root, outDir, gifWidth = 480) {
   return done;
 }
 
-// Whether a clip has a sound track (ffprobe beside ffmpeg; without ffprobe, assume it has one).
-function hasAudio(ff, file) {
-  const probe = ff.replace(/ffmpeg(\.exe)?$/i, (m, exe) => `ffprobe${exe || ""}`);
-  const r = spawnSync(probe, ["-v", "error", "-select_streams", "a", "-show_entries", "stream=index", "-of", "csv=p=0", file], { encoding: "utf8" });
-  if (r.error || r.status !== 0) return true;
-  return r.stdout.trim().length > 0;
+// The ffmpeg tools beside ffmpeg: ffprobe if it is there, else ffmpeg's own stream listing (ffmpeg -i). Without ffprobe the old
+// fallback assumed a sound track, so a silent turntable mapped [1:a] and ffmpeg failed with a 0-byte MP4 (cape-system, 2026-12-18).
+function probeTool(ff) { return ff.replace(/ffmpeg(\.exe)?$/i, (m, exe) => `ffprobe${exe || ""}`); }
+function ffInfo(ff, file) {
+  const r = spawnSync(ff, ["-hide_banner", "-i", file], { encoding: "utf8" });
+  return r.error ? null : streamInfo(r.stderr || "");
 }
 
-// A clip's length in seconds (ffprobe beside ffmpeg), or null without ffprobe.
+// Whether a clip has a sound track: ffprobe, else ffmpeg -i; only when neither runs, assume it has one.
+function hasAudio(ff, file) {
+  const r = spawnSync(probeTool(ff), ["-v", "error", "-select_streams", "a", "-show_entries", "stream=index", "-of", "csv=p=0", file], { encoding: "utf8" });
+  if (!r.error && r.status === 0) return r.stdout.trim().length > 0;
+  const info = ffInfo(ff, file);
+  return info ? info.audio : true;
+}
+
+// A clip's length in seconds: ffprobe, else ffmpeg -i; null when neither tells.
 function probeSeconds(ff, file) {
-  const probe = ff.replace(/ffmpeg(\.exe)?$/i, (m, exe) => `ffprobe${exe || ""}`);
-  const r = spawnSync(probe, ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", file], { encoding: "utf8" });
+  const r = spawnSync(probeTool(ff), ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", file], { encoding: "utf8" });
   const s = r.error || r.status !== 0 ? NaN : Number(r.stdout.trim());
-  return Number.isFinite(s) && s > 0 ? s : null;
+  if (Number.isFinite(s) && s > 0) return s;
+  return ffInfo(ff, file)?.seconds ?? null;
 }
 
 function side(ff, o) {
@@ -131,7 +139,7 @@ function side(ff, o) {
   const seconds = Number(o.seconds) > 0 ? Number(o.seconds) : Math.min(probeSeconds(ff, o.main) ?? SECONDS, probeSeconds(ff, o.branch) ?? SECONDS);
   const audio = mode === "none" ? null : sideAudio(mode, { hasMain: hasAudio(ff, o.main), hasBranch: hasAudio(ff, o.branch), seconds });
   run(ff, sideArgs({ main: o.main, branch: o.branch, card, out, labels, panelW, panelH, font: o.font || findFont(), strip, timecode: !!o.timecode, audio, seconds }));
-  if (mode !== "none" && !audio) console.log("No sound in the chosen clip(s): the sheet is silent.");
+  if (mode !== "none" && !audio) console.log(`No sound in the chosen clip(s) (--audio ${mode}): the sheet is silent.`);
   const gif = out.replace(/\.mp4$/i, "") + ".gif";
   const g = makeGif(ff, out, gif, { width: Number(o["gif-width"] || 480), seconds });
   console.log(`${out}\n${gif} (${(g.bytes / 1048576).toFixed(1)} MB, ${g.width} px ${g.fps} fps${g.reduced ? ", reduced to fit 5 MB" : ""})`);

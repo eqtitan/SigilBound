@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { join } from "node:path";
-import { GIF_MAX_BYTES, defaultCard, ffText, findFont, frameInput, gifArgs, gifLadder, heroOf, mp4Args, parseArgs, sideArgs, sideFilter, stripText, parseCues, cueAudio, sideAudio, audioFile, MAX_CUES, clipSeconds } from "./sheet-video-core.mjs";
+import { GIF_MAX_BYTES, defaultCard, ffText, findFont, frameInput, gifArgs, gifLadder, heroOf, mp4Args, parseArgs, sideArgs, sideFilter, stripText, parseCues, cueAudio, sideAudio, audioFile, MAX_CUES, clipSeconds, streamInfo } from "./sheet-video-core.mjs";
 import { main } from "./sheet-video.mjs";
 
 test("the MP4 is H.264, yuv420p, faststart, 5 s at the frames' own (even) size from 30 fps frames", () => {
@@ -155,4 +155,15 @@ test("a clip is as long as its frames: 90 frames = 3 s, 165 frames = 5.5 s, and 
   assert.equal(a[a.indexOf("-t") + 1], "3");
   const r = cueAudio([{ t: 3.2, file: "x", vol: 1, pitch: 1, pan: 0 }, { t: 0.5, file: "y", vol: 1, pitch: 1, pan: 0 }], { seconds: 3, resolve: (f) => f });
   assert.deepEqual(r.dropped.map((d) => d.file), ["x"]);
+});
+
+test("without ffprobe, ffmpeg -i tells a silent turntable from a clip with sound, so --audio branch falls back to a silent sheet", () => {
+  const silent = `Input #0, mov,mp4,m4a,3gp,3g2,mj2, from 'leofric_turntable.mp4':\n  Duration: 00:00:05.00, start: 0.000000, bitrate: 812 kb/s\n  Stream #0:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p, 720x1280, 30 fps\nAt least one output file must be specified\n`;
+  const sound = `  Duration: 00:01:08.53, start: 0.000000, bitrate: 900 kb/s\n  Stream #0:0[0x1](und): Video: h264, yuv420p, 720x1280\n  Stream #0:1[0x2](und): Audio: aac (LC) (mp4a / 0x6134706D), 48000 Hz, stereo, fltp, 128 kb/s\n`;
+  assert.deepEqual(streamInfo(silent), { audio: false, seconds: 5 });
+  assert.deepEqual(streamInfo(sound), { audio: true, seconds: 68.53 });
+  assert.deepEqual(streamInfo(""), { audio: false, seconds: null });
+  const s = streamInfo(silent);
+  assert.equal(sideAudio("branch", { hasMain: s.audio, hasBranch: s.audio, seconds: 5 }), null);
+  assert.match(sideAudio("both", { hasMain: true, hasBranch: false, seconds: 5 }).graph, /^\[0:a\]/);
 });
