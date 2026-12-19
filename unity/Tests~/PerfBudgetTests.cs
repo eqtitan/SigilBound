@@ -71,6 +71,20 @@ static class PerfBudgetTests
                     $"perf budgets: an unmarked extra render is named by its cause ({twice}; {glow}) and its frame left out (worst {d.worst} of {string.Join(",", d.used)})");
             }
 
+            // (e) round 10 (proof on b4ab8ea2: titan-2 read 185, 0, 367 with one battle render per frame): two renders inside one
+            // read interval. A read of 0 carries its render forward and the next value is divided by the renders it covers;
+            // two renders counted in one interval are divided too; a one-render spike stays whole and still fails.
+            {
+                int carry = 0;
+                var reads = new[] { (185L, 1), (0L, 1), (367L, 1), (182L, 1), (370L, 2), (372L, 1) };
+                var got = reads.Select(r => PerfBudgets.PerRender(r.Item1, r.Item2, ref carry)).ToList();
+                var series = got.Select((g, i) => (frame: 200 + i, value: g.value)).ToList();
+                var w = PerfBudgets.CleanWorst(series.Take(5).ToList(), new (int, int)[0]);
+                var spike = PerfBudgets.CleanWorst(series, new (int, int)[0]);
+                check(got[1].value == 0 && got[2].value == 184 && got[2].renders == 2 && got[4].value == 185 && got[4].renders == 2 && w.worst == 185 && spike.worst == 372,
+                    $"perf budgets: two renders in one read interval are divided, not counted as one frame (185,0,367 -> {string.Join(",", got.Select(g => g.value))}; worst {w.worst}); a one-render spike stays ({spike.worst})");
+                check(PerfBudgets.BudgetMinClean >= 4, "perf budgets: a shot needs at least 4 clean render samples (it waits for them, and fewer fails loudly)");
+            }
             var none = PerfBudgets.CleanWorst(frames, new[] { (0, 1000) });
             check(none.worst == -1 && none.used.Count == 0, "perf budgets: with no clean frame the counters read n/a, never a marked frame");
         }
