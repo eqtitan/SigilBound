@@ -66,13 +66,14 @@ LOCKS = [
     dict(ch={}, body=(0.30, 0.50, 0.72), hang=(0.42, 0.8), w=0.028, to=0.021, ti=0.016, amp=0.014, ph=4.0, fq=10.0, ao=0.1, aw=1.5, te=0.35, ride=3, bury=(0.04, 0.16),
          pts=[(-0.015, 1.792, 0.060), (0.045, 1.776, 0.076), (0.088, 1.735, 0.062), (0.099, 1.665, 0.036), (0.100, 1.610, 0.020), (0.104, 1.555, 0.000),
               (0.116, 1.500, 0.000), (0.130, 1.440, 0.035), (0.136, 1.390, 0.065), (0.134, 1.345, 0.076)]),
+    # pass 4f: 6-10 mm further in, onto the shell (its ridge still stood behind her left ear at Idle 0:20)
     # pass 4c: the swept lock lies inside the curtain's outline (it stood out past her left ear: a rim-lit shard on the
     # hero page) and its start runs under the shell (a flat paddle on the crown)
-    dict(ch={43: 1.0}, sw=0.4, w=0.024, to=0.019, ti=0.014, amp=0.013, ph=1.2, ao=0.35, te=0.25, ride=3, bury=(0.10, 0.40), pts=[(-0.010, 1.792, -0.010), (0.080, 1.740, -0.030), (0.105, 1.650, -0.055), (0.108, 1.580, -0.090), (0.112, 1.525, -0.125), (0.118, 1.480, -0.150), (0.122, 1.450, -0.165)]),
+    dict(ch={43: 1.0}, sw=0.4, w=0.024, to=0.019, ti=0.014, amp=0.006, ph=1.2, ao=0.1, te=0.25, ride=3, bury=(0.10, 0.45), pts=[(-0.010, 1.792, -0.010), (0.066, 1.740, -0.036), (0.084, 1.650, -0.068), (0.089, 1.580, -0.104), (0.095, 1.525, -0.134), (0.102, 1.480, -0.154), (0.107, 1.450, -0.166)]),
     # wavy strand groups in the curtain's edges and hem
     dict(ch={}, w=0.016, to=0.011, ti=0.008, amp=0.012, ph=0.4, pts=[(-0.098, 1.665, -0.045), (-0.110, 1.610, -0.050), (-0.119, 1.565, -0.060), (-0.125, 1.530, -0.070), (-0.127, 1.510, -0.076)]),
     dict(ch={41: 0.7, 42: 0.3}, w=0.017, to=0.011, ti=0.008, amp=0.013, ph=3.1, pts=[(-0.028, 1.610, -0.160), (-0.033, 1.535, -0.176), (-0.030, 1.465, -0.188), (-0.035, 1.415, -0.196), (-0.031, 1.385, -0.199)]),
-    dict(ch={42: 0.7, 43: 0.3}, sw=0.6, w=0.017, to=0.011, ti=0.008, amp=0.013, ph=4.7, pts=[(0.068, 1.610, -0.148), (0.084, 1.535, -0.166), (0.099, 1.472, -0.182), (0.116, 1.425, -0.195), (0.126, 1.392, -0.200)]),
+    dict(ch={42: 0.7, 43: 0.3}, sw=0.6, w=0.017, to=0.011, ti=0.008, amp=0.013, ph=4.7, pts=[(0.070, 1.585, -0.128), (0.076, 1.560, -0.152), (0.084, 1.535, -0.166), (0.099, 1.472, -0.182), (0.116, 1.425, -0.195), (0.126, 1.392, -0.200)]),
 ]
 # The curtain down her back: a closed sheet (lit outside, dark inside) on chains 40..43 by its position across.
 CUR_COLS, CUR_ROWS = 16, 11
@@ -271,7 +272,7 @@ def build_lock(L, shellT=None, body=None):
                 V.append(c + wd * (w * xx) + o * (th * (1 - x * x) ** 0.5)); UV.append((a / (SIDE - 1), s[i])); half.append(side)
     cen = np.array([c for c, *_ in cs])
     for side in (0, 1):                                                 # end points, one per half (a face never spans both rectangles)
-        V += [cen[0] - unit(cen[1] - cen[0]) * 0.004, cen[-1] + unit(cen[-1] - cen[-2]) * 0.006]
+        V += [cen[0] - unit(cen[1] - cen[0]) * 0.004, cen[-1] + unit(cen[-1] - cen[-2]) * 0.002]
         UV += [(0.5, 0.0), (0.5, 1.0)]; half += [side, side]
     R = 2 * SIDE; F = []
     for i in range(n - 1):
@@ -304,14 +305,20 @@ def build_curtain():
     out = np.zeros((NR + 1, NC + 1, 3)); inn = np.zeros((NR + 1, NC + 1, 3)); uv = np.zeros((NR + 1, NC + 1, 2)); S = np.zeros(NC + 1)
     for c in range(NC + 1):
         s = -1 + 2 * c / NC; S[c] = s; lobe = c % 2
-        hem = 1.405 + 0.125 * abs(s) ** 2.2 - 0.030 * lobe + 0.020 * np.sin(c * 1.9)
+        hem = 1.405 + 0.125 * abs(s) ** 2.2 - 0.012 * lobe + 0.008 * np.sin(c * 1.9)   # pass 4e: shallow lobes (deep points read as teal shards / pale tufts under the rim light)
         if s > 0.25: hem -= 0.02 * smooth(0.25, 0.8, s)                              # the swept side hangs a little longer
         for r in range(NR + 1):
             t = r / NR; y = 1.745 + (hem - 1.745) * t; a = s * psi(y)
-            grow = 1.0 + (0.035 * lobe - 0.012) * smooth(0.3, 0.6, t) + 0.16 * smooth(0.3, 1.0, s) * t * t     # lobes; flare on her left
+            grow = 1.0 + (0.015 * lobe - 0.006) * smooth(0.3, 0.6, t) + 0.16 * smooth(0.3, 1.0, s) * t * t     # lobes; flare on her left
             low = float(smooth(0.35, 0.9, t))                                        # the lower half waves: an S the columns share
             wave = 0.030 * low * np.sin(t * 9.0 + c * 0.9)
             grow += 0.105 * low * np.sin(t * 9.4 + c * 0.9 + 1.0)
+            # pass 4e: the side edges lie in against the head and neck below the shell (seen from the front they stood out
+            # past her left ear as a thin fin, rim-lit teal in the game, 009/011)
+            grow -= 0.10 * float(smooth(0.7, 1.0, abs(s))) * (1 - float(smooth(0.1, 0.5, t)))
+            # pass 4f: and on her left down to the jaw: the flare and the wave are taken off the last columns there, so
+            # nothing stands out behind her left ear at the front and three-quarter views
+            if s > 0: grow -= float(smooth(0.6, 1.0, s)) * (1 - float(smooth(0.6, 0.95, t))) * (0.07 + 0.16 * t * t + 0.105 * max(0.0, low * np.sin(t * 9.4 + c * 0.9 + 1.0)))
             x = ax(y) * grow * np.sin(a) + wave * np.cos(a); z = -0.02 - az(y) * grow * np.cos(a) + wave * np.sin(a)
             out[r, c] = (x, y, z)
             th = 0.022 * (1 - 0.75 * smooth(0.7, 1.0, t))                             # thinner toward the tips

@@ -107,7 +107,14 @@ def main():
     rows = []
     for k in range(ROWS + 1):
         t = k / ROWS; y = Y_TOP + (Y_BOT - Y_TOP) * t; s = float(smooth(0.0, 0.75, t))
-        r = r_top * (1 - s) + r_bot * s
+        r_lo = r_bot
+        if y < Y_COLLAR - 0.002:
+            # pass 4e: below the collar's inner lip the front of the tube widens up to 8 mm, staying 4 mm inside the jerkin, so looking down past the lip
+            # (head bowed, camera above) shows this skin instead of the empty inside of the jerkin (a dark notch, real 011)
+            front_ = np.cos(ang) > np.cos(np.radians(70))
+            r_lo = np.minimum(fill_nan(slice_hits(V, F[lab == tor_c], y, ang)) - 0.004, r_bot + 0.008)
+            r_lo = np.where(front_, np.maximum(r_lo, r_bot), r_bot)
+        r = r_top * (1 - s) + r_lo * s
         rows.append(np.c_[AXIS[0] + np.sin(ang) * r, np.full(COLS, y), AXIS[1] + np.cos(ang) * r])
     ring = np.array(rows)                                                     # (ROWS+1, COLS, 3)
     # pass 4c: every column of the tube is its own strip of vertices with the texel of the neck skin right above it
