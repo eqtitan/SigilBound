@@ -504,7 +504,7 @@ namespace Sigilbound.Client
         // The clip heroes in real battles (-sbClipHeroes only; nothing without it): the battle camera, landscape, paused
         // twice mid-fight, by day (stage 3-2 at New York noon, the shade tour's day stage) and in the Sigil Forge (floor 1),
         // named look-<case>-<n>. A colour or cloth fix is judged against the card in the light the player sees, not only
-        // in the close-up tours (L406: a cape matched to the card by numbers read teal against the warm scene).
+        // in the close-up tours (L411: a cape matched to the card by numbers read teal against the warm scene).
         IEnumerator ClipLookPass()
         {
             var ids = Environment.GetCommandLineArgs().Where(a => a.StartsWith("-sbClipHeroes=", StringComparison.Ordinal))
@@ -528,7 +528,7 @@ namespace Sigilbound.Client
                     ShotLog($"SBLOOK {where}-{n} mood={Arena.Light?.Mood} sun={(Arena.Sun != null ? Arena.Sun.intensity : 0):0.00} amb={RenderSettings.ambientLight.grayscale:0.000}");
                     yield return Shot($"look-{where}-{n}");
                     if (n == 0)
-                    {   // the same paused frame under the close-up tour's light (L406: the close-ups match the card, battle size reads
+                    {   // the same paused frame under the close-up tour's light (L411: the close-ups match the card, battle size reads
                         // pale): the hero fill off, the sun at the close-ups' 1.15, the cloth sheen off, then all three and the edge
                         // light off together. Restored after; nothing else in the battle changes.
                         var fill = Shader.GetGlobalColor("_SigilFillColor"); float edge = Shader.GetGlobalFloat("_SigilEdge");
@@ -1338,7 +1338,7 @@ namespace Sigilbound.Client
             Time.timeScale = 1f;
             Time.maximumDeltaTime = SpringSolver.Step * SpringSolver.MaxSteps;
             float tourStart = Time.realtimeSinceStartup;
-            // the battle light's terms as the close-ups see them (L406: the close-ups matched the card, battle size did not)
+            // the battle light's terms as the close-ups see them (L411: the close-ups matched the card, battle size did not)
             ShotLog($"SBCAPELIGHT edge={Shader.GetGlobalFloat("_SigilEdge"):0.00} lift={Shader.GetGlobalFloat("_SigilLift"):0.00} sun={(Arena.Sun != null ? Arena.Sun.intensity : 0):0.00} amb={RenderSettings.ambientLight.grayscale:0.000}");
             yield return new WaitForSecondsRealtime(1f);
             // Gear pass (docs/sigilbound/art/GEAR_PHYSICS.md 7): the heroes a build was asked to clip-check (-sbClipHeroes) that
