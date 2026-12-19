@@ -816,23 +816,26 @@ namespace Sigilbound.Client
                 float a = k / (float)n * Mathf.PI * 2; var dir = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a));
                 Spark(_over, g + dir * radius * 0.92f + Vector3.up * 0.15f, dir * 0.6f + Vector3.up * 0.8f, Hdr(FireWhite, 2.2f), Random.Range(0.45f, 0.7f), Random.Range(0.18f, 0.28f));
             }
-            for (int wave = 0; wave < 6; wave++)
+            // Round 14 (review at phone size: a fence of separate cones, the back ones climbing into the enemy row, the front
+            // ones over the fallen and the caster's legs): one low blaze hugging the rim. Slower rise, shorter lives, wider
+            // overlapping flames in quicker waves, set on and just outside the rim, leaning out. Low: 20 flames a wave, ~70 alive (cap 120).
+            for (int wave = 0; wave < 8; wave++)
             {
-                float fade = 1f - wave * 0.12f, spin = Random.value * Mathf.PI * 2;
+                float fade = 1f - wave * 0.09f, spin = Random.value * Mathf.PI * 2;
                 for (int k = 0; k < n; k++)
                 {
                     float a = spin + (k + Random.Range(-0.3f, 0.3f)) / n * Mathf.PI * 2;
                     var dir = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a));
-                    var at = g + dir * radius * Random.Range(0.86f, 1.0f) + Vector3.up * 0.05f;
+                    var at = g + dir * radius * Random.Range(0.92f, 1.04f) + Vector3.up * 0.05f;
                     // a tongue (round 13: fire colours, no green lift; the night floor is green-blue and an additive yellow
                     // over it read lime): a yellow-white core at the base, an orange body licking up and a little outward
                     // (away from the units inside), deep red at the tips above it.
-                    if (k % 2 == 0) FlameAt(at, Vector3.up * Random.Range(0.8f, 1.4f), Hdr(FireWhite, 1.3f * fade), Random.Range(0.25f, 0.38f), Random.Range(0.22f, 0.3f));
-                    FlameAt(at, dir * Random.Range(0.1f, 0.35f) + Vector3.up * Random.Range(2.2f, 4.2f), Hdr(FireOrange, 1.5f * fade), Random.Range(0.42f, 0.75f) * fade, Random.Range(0.35f, 0.5f));
-                    if (k % 2 == 1) FlameAt(at + Vector3.up * 0.45f, dir * Random.Range(0.1f, 0.3f) + Vector3.up * Random.Range(3.2f, 5f), Hdr(FireRed, 1.6f * fade), Random.Range(0.45f, 0.7f) * fade, Random.Range(0.45f, 0.65f));
-                    if (k % 2 == 0) Streak(at + Vector3.up * 0.1f, dir * Random.Range(0.2f, 0.6f) + Vector3.up * Random.Range(1.8f, 3.2f), Hdr(FireOrange, 1.6f), Random.Range(0.035f, 0.06f), Random.Range(0.6f, 1.0f));
+                    if (k % 2 == 0) FlameAt(at, dir * 0.1f + Vector3.up * Random.Range(0.4f, 0.7f), Hdr(FireWhite, 1.3f * fade), Random.Range(0.3f, 0.42f), Random.Range(0.2f, 0.28f));
+                    FlameAt(at, dir * Random.Range(0.15f, 0.35f) + Vector3.up * Random.Range(0.9f, 1.5f), Hdr(FireOrange, 1.5f * fade), Random.Range(0.55f, 0.85f) * fade, Random.Range(0.26f, 0.38f));
+                    if (k % 2 == 1) FlameAt(at + Vector3.up * 0.2f, dir * Random.Range(0.15f, 0.3f) + Vector3.up * Random.Range(1.3f, 1.9f), Hdr(FireRed, 1.6f * fade), Random.Range(0.5f, 0.75f) * fade, Random.Range(0.3f, 0.42f));
+                    if (k % 4 == 0) Streak(at + Vector3.up * 0.1f, dir * Random.Range(0.2f, 0.5f) + Vector3.up * Random.Range(1.2f, 2.0f), Hdr(FireOrange, 1.6f), Random.Range(0.035f, 0.06f), Random.Range(0.4f, 0.7f));
                 }
-                yield return new WaitForSeconds(Random.Range(0.14f, 0.2f));
+                yield return new WaitForSeconds(Random.Range(0.1f, 0.13f));
             }
         }
 

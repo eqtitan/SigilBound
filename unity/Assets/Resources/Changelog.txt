@@ -6,7 +6,7 @@
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
 ## 2026-12-18 | Eruption burns again
-change: fire area attacks like Eruption flare up again: a white-hot edge round the lava ring, a flash as it lands, tall flame tongues and rising embers, and the ground inside stays clear.
+change: fire area attacks like Eruption flare up again: a low blaze of yellow, orange and red flames runs round the lava ring with a flash as it lands, and the ground inside stays clear.
 
 ## 2026-12-18 | Hell's Puzzle breathes | tester
 change: Hell's Puzzle no longer freezes after it blooms: the open box breathes and glows over a low hum, and soft embers crackle as the camera moves in.
