@@ -52,7 +52,19 @@ namespace Sigilbound.Client
             _recDraws = Unity.Profiling.ProfilerRecorder.StartNew(Unity.Profiling.ProfilerCategory.Render, "Draw Calls Count");
             _recBatches = Unity.Profiling.ProfilerRecorder.StartNew(Unity.Profiling.ProfilerCategory.Render, "Batches Count");
             _recSetPass = Unity.Profiling.ProfilerRecorder.StartNew(Unity.Profiling.ProfilerCategory.Render, "SetPass Calls Count");
+            UnityEngine.Rendering.RenderPipelineManager.beginCameraRendering += (ctx, c) => NoteRender(c);
+            Camera.onPreRender += c => { if (UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline == null) NoteRender(c); };
             StartCoroutine(BudgetSampler());
+        }
+        // L412 round 9: every camera render, per frame (PerfBudgets.ExtraRender reads them): the positive signal that catches
+        // an off-screen render nobody marked (a glow readback camera, a supersized capture, a camera rendered twice).
+        readonly System.Collections.Generic.Dictionary<int, System.Collections.Generic.List<(string cam, bool toScreen)>> _renders = new System.Collections.Generic.Dictionary<int, System.Collections.Generic.List<(string cam, bool toScreen)>>();
+        void NoteRender(Camera c)
+        {
+            if (c == null || c.cameraType != CameraType.Game) return;
+            int f = Time.frameCount;
+            if (!_renders.TryGetValue(f, out var l)) { l = new System.Collections.Generic.List<(string cam, bool toScreen)>(); _renders[f] = l; _renders.Remove(f - 64); }
+            l.Add((c.name, c.targetTexture == null));
         }
         IEnumerator BudgetSampler()
         {
@@ -73,6 +85,7 @@ namespace Sigilbound.Client
                 if (_lastTs >= 0 && !Mathf.Approximately(_lastTs, Time.timeScale)) why.Append("ts ");
                 _lastTs = Time.timeScale;
                 if (Time.unscaledDeltaTime > 0.1f) why.Append($"slow{Time.unscaledDeltaTime * 1000:0} ");
+                if (_renders.TryGetValue(f, out var rl)) { var extra = PerfBudgets.ExtraRender(rl); if (extra != null) { why.Append("render:" + extra + " "); MarkOffscreen(f); } }
                 _frameWhy[f] = why.ToString().Trim(); _frameWhy.Remove(f - 64);
                 void Add(System.Collections.Generic.List<(int frame, long value)> l, Unity.Profiling.ProfilerRecorder r) { l.Add((f, r.Valid ? r.LastValue : 0)); if (l.Count > 32) l.RemoveAt(0); }
                 Add(_bDraws, _recDraws); Add(_bBatches, _recBatches); Add(_bSetPass, _recSetPass);
@@ -3171,7 +3184,7 @@ namespace Sigilbound.Client
                     if (f < from) tags.Add("setup");
                     if (_frameWhy.TryGetValue(f, out var w) && w.Length > 0) tags.Add(w.Replace(' ', '+'));
                     bool cap = false; foreach (var (a, b) in _offscreen) if (f >= a && f <= b) cap = true;
-                    if (cap && !(_frameWhy.TryGetValue(f, out var w2) && (w2.Contains("viewport") || w2.Contains("cams")))) tags.Add("cap");
+                    if (cap && !(_frameWhy.TryGetValue(f, out var w2) && (w2.Contains("viewport") || w2.Contains("cams") || w2.Contains("render:")))) tags.Add("cap");
                     parts.Add($"{f - Time.frameCount}:{v}{(off ? "x" : "")}{(tags.Count > 0 ? "[" + string.Join("|", tags) + "]" : "")}");
                 }
                 ShotLog($"SBBUDGET-FRAMES {name} " + string.Join(" ", parts));

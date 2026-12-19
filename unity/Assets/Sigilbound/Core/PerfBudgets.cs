@@ -85,6 +85,21 @@ namespace Sigilbound.Core
         // worst one: a real one-frame spike is a hitch the player sees. samples are (frame, value) oldest first; dirty are
         // inclusive frame ranges; the last `window` clean samples with a value are used. worst -1: none clean.
         public const int BudgetWindow = 8;
+        // L412 round 9 (the Captain: an exclusion list built from the renders you know about misses the ones you don't): the
+        // positive signal. Every camera render of a frame is recorded (name, to the screen or not); a clean frame renders
+        // each screen camera at most once and nothing off screen. Returns the cause of an extra render, or null when clean.
+        public static string ExtraRender(IReadOnlyList<(string cam, bool toScreen)> renders)
+        {
+            if (renders == null || renders.Count == 0) return null;
+            var seen = new Dictionary<string, int>(); var why = new List<string>();
+            foreach (var (cam, toScreen) in renders)
+            {
+                if (!toScreen) { why.Add(cam + "(offscreen)"); continue; }
+                seen[cam] = seen.TryGetValue(cam, out var n) ? n + 1 : 1;
+            }
+            foreach (var kv in seen) if (kv.Value > 1) why.Add($"{kv.Key}x{kv.Value}");
+            return why.Count > 0 ? string.Join("+", why) : null;
+        }
         public static (long worst, List<long> used) CleanWorst(IReadOnlyList<(int frame, long value)> samples, IReadOnlyList<(int from, int to)> dirty, int window = BudgetWindow, int from = int.MinValue)
         {
             var used = new List<long>();
