@@ -27,6 +27,9 @@ from ysabeau_body import raster_pts, save_like
 SKIN_TARGET = np.array([196.0, 140.0, 104.0])   # median face albedo: the card's cheek (227,171,128) and shade (182,117,86) side,
                                                 # minus the game's warm key (real build: albedo (121,81,55) showed as (125,62,43))
 STEEL = np.array([168.0, 174.0, 180.0])         # the card's blade
+# pass 4g: muted bronze (the shader's gold guess turned the brass plate into a bright yellow smear in every clip frame)
+BUCKLE = np.array([108.0, 90.0, 64.0]); BUCKLE_IN = np.array([38.0, 30.0, 23.0])
+LID_Y = 1.6655   # pass 4g: the lid colour starts here (1.660 covered the top 40 % of the eye: half-shut in game)
 SCLERA = np.array([214.0, 206.0, 196.0]); IRIS = np.array([70.0, 104.0, 74.0])
 
 
@@ -142,10 +145,10 @@ def main():
         r = np.hypot(ep[:, 0] - cen[0], (ep[:, 1] - cen[1]) * 1.0)
         k = np.clip((r - 0.0045) / 0.002, 0, 1)[:, None]
         # above the lash line the eyeball is the upper lid (white there read as a pale strip under the brow)
-        up = np.clip((ep[:, 1] - 1.660) / 0.003, 0, 1)[:, None]
+        up = np.clip((ep[:, 1] - LID_Y) / 0.002, 0, 1)[:, None]
         AL2[ey, ex] = (IRIS * (1 - k) + SCLERA * k) * (1 - up) + lid * up
         fcn = V[F[fs]].mean(1); kf = np.clip((np.hypot(fcn[:, 0] - cen[0], fcn[:, 1] - cen[1]) - 0.0045) / 0.002, 0, 1)[:, None]
-        uf = np.clip((fcn[:, 1] - 1.660) / 0.003, 0, 1)[:, None]
+        uf = np.clip((fcn[:, 1] - LID_Y) / 0.002, 0, 1)[:, None]
         corners(fs, (IRIS * (1 - kf) + SCLERA * kf) * (1 - uf) + lid * uf)
     # blade: the card's steel, lighter toward its edge side
     for c in blade:
@@ -164,7 +167,7 @@ def main():
     BW, BH = 0.030, 0.026; px = np.maximum(tpx, 1e-4)
     cov = np.clip((BH - ba) / px + 0.5, 0, 1) * np.clip((BW - bc) / px + 0.5, 0, 1) * (tp[:, 2] > 0)
     inner = np.clip((BH - 0.017 - ba) / px + 0.5, 0, 1) * np.clip((BW - 0.017 - bc) / px + 0.5, 0, 1)
-    col = np.array([186.0, 146.0, 74.0])[None] * (1 - inner[:, None]) + np.array([60.0, 38.0, 22.0])[None] * inner[:, None]
+    col = BUCKLE[None] * (1 - inner[:, None]) + BUCKLE_IN[None] * inner[:, None]
     m = cov > 0
     AL2[ty[m], tx[m]] = AL2[ty[m], tx[m]] * (1 - cov[m, None]) + col[m] * cov[m, None]
     used = used_mask(V, UV, F, allf, lw, lh)

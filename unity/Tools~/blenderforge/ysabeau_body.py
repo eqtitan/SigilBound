@@ -237,7 +237,7 @@ def main():
     # 4. pass 4c: strand relief on the hair (pass 4d: shallower; full-depth AO grooves read as a comb of dark teeth
     # under the hair's front edge, real build 010). Its normal map was flat and its AO one grey, so under the game light the shell
     # shaded as one smooth dome (a cap or hood). The strands painted in the albedo become ridges (normal) and grooves (AO).
-    for rect, seed, shade, lo, hi in ((RECT_LIT, 11, 1.0, 0.84, 1.0), (RECT_DARK, 23, 0.62, 0.72, 0.85)):
+    for rect, seed, shade, lo, hi in ((RECT_LIT, 11, 1.0, 0.84, 1.0), (RECT_DARK, 23, 0.8, 0.72, 0.85)):
         x0, y0, w, hh = rect
         lum = paint(rect, HAIR_RGB, seed, shade).astype(float).mean(2); Hh = lum / lum.mean()
         for M_, mw, mh, kind in ((out, tw, th, "n"), (AO2, ow, oh, "o")):
@@ -272,7 +272,9 @@ def main():
     BC = SP0 + d_ * ((BUCKLE_Y - SP0[1]) / d_[1]); rel = bp[:, :2] - BC
     buckle = (bp[:, 2] > 0) & (np.abs(rel @ d_) <= BH) & (np.abs(rel @ n2) <= BW)
     HALF, EDGE = 0.032, 0.010
-    FILL, EDGEC = np.array([52.0, 31.0, 18.0]), np.array([128.0, 80.0, 45.0])
+    # pass 4g: the card's dark brown, low saturation, edges a little darker, both just above the dark-lift band (the shader lifts dark paint with the blurred jerkin hue: the old fill read
+    # red-orange in game and the lighter edges as thin pale lines)
+    FILL, EDGEC = np.array([84.0, 66.0, 50.0]), np.array([74.0, 58.0, 44.0])
     px = np.maximum(bpx, 1e-4)
     cov = np.clip((HALF - across) / px + 0.5, 0, 1) * ((along >= -0.02) & (along <= Ls + 0.02)) * ~buckle
     ed = np.clip((across - (HALF - EDGE)) / px + 0.5, 0, 1)

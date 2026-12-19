@@ -78,7 +78,8 @@ LOCKS = [
 # The curtain down her back: a closed sheet (lit outside, dark inside) on chains 40..43 by its position across.
 CUR_COLS, CUR_ROWS = 16, 11
 CUR_CHAINS = [(-0.72, 40), (-0.25, 41), (0.22, 42), (0.72, 43)]     # position across (-1 her right edge .. +1 her left edge) -> chain
-HAIR_RGB = (40, 28, 17)   # albedo that reads as the card's brown under the game light (gear_sim render: lit median vs the card's)
+HAIR_RGB = (74, 54, 36)   # pass 4g: above the shader's dark band (linear lum 0.07): at (40, 28, 17) the game lifted it, lost the strands and drew a 3x element rim round every lock (the hood outline)
+#HAIR_RGB was (40, 28, 17)   # albedo that reads as the card's brown under the game light (gear_sim render: lit median vs the card's)
 RINGS = 14      # rings per lock
 SIDE = 5        # vertices across each half (outer, inner) of a ring
 
@@ -517,7 +518,7 @@ def main():
     G.save(dst, j, b2)
 
     # 4. texels
-    lit = paint(RECT_LIT, HAIR_RGB, 11, 1.0); dark = paint(RECT_DARK, HAIR_RGB, 23, 0.62)
+    lit = paint(RECT_LIT, HAIR_RGB, 11, 1.0); dark = paint(RECT_DARK, HAIR_RGB, 23, 0.8)   # pass 4g: 0.62 -> 0.8 (keeps the underside out of the dark-lift band)
     da = patch_jpg(src_alb, dst_alb, [(RECT_LIT, lit), (RECT_DARK, dark)], 1024)
     ao_l = np.full((RECT_LIT[3], RECT_LIT[2], 3), 235, np.uint8); ao_d = np.full((RECT_DARK[3], RECT_DARK[2], 3), 200, np.uint8)
     do = patch_jpg(src_ao, dst_ao, [(RECT_LIT, ao_l), (RECT_DARK, ao_d)], Image.open(src_ao).size[0])
