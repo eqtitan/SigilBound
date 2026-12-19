@@ -212,7 +212,7 @@ namespace Sigilbound.Client
             Vector3 sum = Vector3.zero; foreach (var v in targets) sum += v.transform.position;
             var c = sum / targets.Count; if (all) c.x *= 0.3f; c.y = 0; LastAreaAt = c;
             if (idx == 2 && all && !support) { fx.Aoe(c, 1.9f, E); fx.Shockwave(c, E, 2.6f, E != Element.Shadow); }
-            // L409: support skills lay their heal pool and one buff ring per status, as the battle does (deduped per unit);
+            // L411: support skills lay their heal pool and one buff ring per status, as the battle does (deduped per unit);
             // multi-hit skills land every hit MultiHitGap apart with crits on alternate hits (Thousand Winds), as the battle does.
             if (support)
             {

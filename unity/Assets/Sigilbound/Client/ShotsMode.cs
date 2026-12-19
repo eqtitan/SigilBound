@@ -2235,7 +2235,7 @@ namespace Sigilbound.Client
                 LogBudget(tag);
                 yield return SceneFloor(tag);
                 // Round 8: the skills that showed a fault in these scenes, staged on the team (a random battle casts others).
-                // L409 round 3: the battle holds its turns first (the current one finishes) and the last cast's effects fade, so
+                // L411 round 3: the battle holds its turns first (the current one finishes) and the last cast's effects fade, so
                 // each staged frame measures the staged skill alone.
                 var staged = StagedSkills(tag);
                 bool held = false;
@@ -2251,7 +2251,7 @@ namespace Sigilbound.Client
                     float runScale = Time.timeScale; Time.timeScale = 1;
                     float stagedAt = Time.time;
                     if (!Battle.InProgress || !Battle.StageSkill(hero, skillNo, skillEl)) { Time.timeScale = runScale; ShotLog($"SBFX fx-skill-{name}-staged skipped (no battle, SkillFx or hero)"); continue; }
-                    // L409 round 4: taken when its ground effects are brightest together (SkillFx.FlatPeak), not at a fixed 0.3 s
+                    // L411 round 4: taken when its ground effects are brightest together (SkillFx.FlatPeak), not at a fixed 0.3 s
                     // (Thousand Winds' hit rings had faded by then).
                     yield return null;
                     var (peakIn, peakLevel) = SkillFx.I.FlatPeak();
@@ -2438,24 +2438,43 @@ namespace Sigilbound.Client
             try { done(FloorOf(tex, centre, radius)); }
             finally { Destroy(tex); }
         }
-        float RimDelta(Texture2D with, Texture2D without, Vector3 centre, float radius)
+        readonly System.Collections.Generic.List<(Vector3 c, float r)> _rings = new System.Collections.Generic.List<(Vector3 c, float r)>();
+        // One ring's rimDelta (BattleFx.RimMin): per angle, the brightest channel in its rim band where the effect draws
+        // (with minus without > 0.01: a body in front is skipped) minus the median of the floor just outside; the median over
+        // the angles that see the ring. -1: off screen or hidden.
+        float RingRim(Texture2D with, Texture2D without, Vector3 centre, float radius)
         {
             var cam = Arena.Cam; var fwd = Vector3.ProjectOnPlane(cam.transform.forward, Vector3.up).normalized;
             Vector3 c = cam.WorldToScreenPoint(centre), ex = cam.WorldToScreenPoint(centre + cam.transform.right * radius), ey = cam.WorldToScreenPoint(centre + fwd * radius);
-            if (c.z <= 0) return 0;
-            float rx = Mathf.Abs(ex.x - c.x), ry = Mathf.Max(4f, Mathf.Abs(ey.y - c.y));
-            var ds = new System.Collections.Generic.List<float>(2304);
-            for (int j = 0; j < 48; j++) for (int i = 0; i < 48; i++)
+            if (c.z <= 0) return -1;
+            float rx = Mathf.Abs(ex.x - c.x), ry = Mathf.Max(2f, Mathf.Abs(ey.y - c.y));
+            if (rx < 3f) return -1;
+            var per = new System.Collections.Generic.List<float>(48); var outs = new System.Collections.Generic.List<float>(8);
+            for (int a = 0; a < 48; a++)
             {
-                float u = i / 47f * 2 - 1, v = j / 47f * 2 - 1;
-                if (u * u + v * v > 1) continue;
-                int x = Mathf.RoundToInt(c.x + u * rx), y = Mathf.RoundToInt(c.y + v * ry);
-                if (x < 0 || y < 0 || x >= with.width || y >= with.height) continue;
-                Color a = with.GetPixel(x, y), b = without.GetPixel(x, y);
-                ds.Add(Mathf.Max(a.r - b.r, Mathf.Max(a.g - b.g, a.b - b.b)));
+                float th = a / 48f * Mathf.PI * 2, cs = Mathf.Cos(th), sn = Mathf.Sin(th);
+                float band = -1; outs.Clear();
+                for (int i = 0; i <= 8; i++)
+                {
+                    float k = Mathf.Lerp((float)BattleFx.RimBandFrom, (float)BattleFx.RimBandTo, i / 8f);
+                    int x = Mathf.RoundToInt(c.x + cs * rx * k), y = Mathf.RoundToInt(c.y + sn * ry * k);
+                    if (x < 0 || y < 0 || x >= with.width || y >= with.height) continue;
+                    Color p = with.GetPixel(x, y), q = without.GetPixel(x, y);
+                    if (Mathf.Max(p.r - q.r, Mathf.Max(p.g - q.g, p.b - q.b)) <= 0.01f) continue;
+                    band = Mathf.Max(band, Mathf.Max(p.r, Mathf.Max(p.g, p.b)));
+                }
+                for (int i = 0; i <= 5; i++)
+                {
+                    float k = Mathf.Lerp((float)BattleFx.RimOutFrom, (float)BattleFx.RimOutTo, i / 5f);
+                    int x = Mathf.RoundToInt(c.x + cs * rx * k), y = Mathf.RoundToInt(c.y + sn * ry * k);
+                    if (x < 0 || y < 0 || x >= without.width || y >= without.height) continue;
+                    Color q = without.GetPixel(x, y); outs.Add(Mathf.Max(q.r, Mathf.Max(q.g, q.b)));
+                }
+                if (band < 0 || outs.Count == 0) continue;
+                outs.Sort(); per.Add(band - outs[outs.Count / 2]);
             }
-            if (ds.Count == 0) return 0;
-            ds.Sort(); return ds[Mathf.Min(ds.Count - 1, (int)(ds.Count * (float)BattleFx.RimPercentile))];
+            if (per.Count < 12) return -1;
+            per.Sort(); return per[per.Count / 2];
         }
         (float m, float s, float clip) FloorOf(Texture2D tex, Vector3 centre, float radius)
         {
@@ -2486,7 +2505,7 @@ namespace Sigilbound.Client
         {
             "scene-12-3" => new (string, int, string, Element?)[] { ("morag", 0, "rake", null), ("grimsby", 1, "crack-the-sigil", null), ("grimsby", 1, "crack-the-sigil-gale", Element.Gale) },
             "scene-06-1" => new (string, int, string, Element?)[] { ("lumen", 2, "dawnbreak", null) },
-            // L409: every ground-disc skill staged where it was caught (or a night scene, the hardest floor), so the floor check
+            // L411: every ground-disc skill staged where it was caught (or a night scene, the hardest floor), so the floor check
             // measures them on every proof instead of by chance.
             "scene-12-6" => new (string, int, string, Element?)[] { ("zephyrine", 2, "thousand-winds", null), ("gorrum", 2, "eruption", null), ("maelis", 2, "maelstrom", null), ("kaito", 2, "stormrend", null) },
             "scene-15-3" => new (string, int, string, Element?)[] { ("perpetua", 2, "starless-rain", null) },
@@ -2515,14 +2534,14 @@ namespace Sigilbound.Client
                     worst = Mathf.Min(worst, kept); worstClip = Mathf.Max(worstClip, a.clip);
                     if (BattleFx.FloorSolid(kept, a.clip)) solid = true;
                 }
-                // L409 round 4, readability: the rim against the floor next to it, rimDelta = the RimPercentile of the displayed
-                // colour change (largest channel) within RimProbe m of each unit and of the staged area's centre, the best of them.
-                // A staged shot whose rim is under RimMin fails (FAINT); scene shots only log it.
-                float rim = 0;
-                var centres = Battle.FeetPoints(); if (stagedAt.HasValue) centres.Add(new Vector3(stagedAt.Value.x, 0, stagedAt.Value.z));
-                foreach (var cpt in centres) rim = Mathf.Max(rim, RimDelta(with, without, cpt, (float)BattleFx.RimProbe));
+                // L411, readability: the rim against the floor next to it, measured on every ring the effect draws
+                // (SkillFx.FlatRings, world centre and radius projected), the best-visible one (BattleFx.RimMin). A staged shot
+                // under RimMin logs FAINT? (FAINT, failing the smoke check, once BattleFx.RimGate is on); scene shots only log it.
+                float rim = 0; int rings = 0;
+                SkillFx.I.FlatRings(_rings);
+                foreach (var (rc, rr) in _rings) { float v = RingRim(with, without, rc, rr); if (v > -1) { rings++; rim = Mathf.Max(rim, v); } }
                 bool faint = stagedAt.HasValue && BattleFx.RimFaint(rim);
-                ShotLog($"SBFX floor {tag} units={units} touched={touched} contrast={worst:0.00} clipped={worstClip * 100:0}% rimDelta={rim:0.000} {(solid ? "SOLID" : faint ? "FAINT" : "ok")}");
+                ShotLog($"SBFX floor {tag} units={units} touched={touched} contrast={worst:0.00} clipped={worstClip * 100:0}% rimDelta={rim:0.000} rings={rings} {(solid ? "SOLID" : faint ? (BattleFx.RimGate ? "FAINT" : "ok FAINT?") : "ok")}");
             }
             finally
             {

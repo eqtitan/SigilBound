@@ -14,6 +14,9 @@ using Sigilbound.Core;
 
 static class BattleScenesFxTests
 {
+    // The offline model's own rim reading (L411 round 4; the build now measures per ring, L411): the 97th percentile of the
+    // colour change within 2.2 m. Logged only: it read 0.39-0.43 offline where the build read 0.13 (L411).
+    const double RimProbe = 2.2, RimPercentile = 0.97;
     public static void Run(Action<bool, string> check)
     {
         Pools(check);
@@ -51,7 +54,7 @@ static class BattleScenesFxTests
 #endif
     }
 
-    // ---------- the scene floor gate, offline (battle-gates-margin, L409) ----------
+    // ---------- the scene floor gate, offline (battle-gates-margin, L411) ----------
     // SBFX floor (ShotsMode.SceneFloor) fails a scene shot where a ground effect keeps under FloorKeep (0.6) of the floor's
     // relative contrast round a unit's feet. Scene 05-6 read 0.58 on the Ascend buff's gold rings (frame: rings, not a plate),
     // a gate landing 0.02 from its line. This renders every additive decal SkillFx lays on the ground, as the game draws it,
@@ -74,7 +77,7 @@ static class BattleScenesFxTests
         var gs = Sigilbound.Client.FxTextures.GroundSet.First(g => string.Equals(g.Name, bare, StringComparison.OrdinalIgnoreCase));
         if (legacy)
         {
-            // main's mask before L409 (centre 0.1, soft ripples, rim from 0.45): the calibration casts are drawn as main drew them
+            // main's mask before L411 (centre 0.1, soft ripples, rim from 0.45): the calibration casts are drawn as main drew them
             t = gs.Paint(TexN);
             for (int y = 0; y < TexN; y++) for (int x = 0; x < TexN; x++)
             {
@@ -198,19 +201,19 @@ static class BattleScenesFxTests
                         hr += cr * mul; hg += cg * mul; hb += cb * mul; hn++;
                     }
                     hr *= BloomK / hn; hg *= BloomK / hn; hb *= BloomK / hn;
-                    // Readability (L409 round 4): the rim against the floor right next to it, as ShotsMode's rimDelta reads it:
+                    // Readability (L411 round 4): the rim against the floor right next to it, as ShotsMode's rimDelta reads it:
                     // the RimPercentile of the displayed colour change (largest channel) over the floor within RimProbe m.
                     {
                         var ds = new List<double>(1024);
                         for (int j = 0; j < 32; j++) for (int i = 0; i < 32; i++)
                         {
                             double pu = i / 31.0 * 2 - 1, pv = j / 31.0 * 2 - 1; if (pu * pu + pv * pv > 1) continue;
-                            double fx = pu * BattleFx.RimProbe, fz = pv * BattleFx.RimProbe, gx = off + fx, gz = fz;
+                            double fx = pu * RimProbe, fz = pv * RimProbe, gx = off + fx, gz = fz;
                             double f = FloorAt(fx, fz), ar = DecalAt(gx, gz, out var ag, out var ab), wr = WallAt(gx, gz, out var wg, out var wb);
                             double o = Srgb(Aces(f));
                             ds.Add(Math.Max(Srgb(Aces(f + ar + wr + hr)) - o, Math.Max(Srgb(Aces(f + ag + wg + hg)) - o, Srgb(Aces(f + ab + wb + hb)) - o)));
                         }
-                        ds.Sort(); double rd = ds[Math.Min(ds.Count - 1, (int)(ds.Count * BattleFx.RimPercentile))];
+                        ds.Sort(); double rd = ds[Math.Min(ds.Count - 1, (int)(ds.Count * RimPercentile))];
                         LastRim[sc.Name] = Math.Max(LastRim.TryGetValue(sc.Name, out var rp) ? rp : 0, rd);
                     }
                     double sw = 0, sqw = 0, so = 0, sqo = 0; int n = 0, clipped = 0, lit = 0, ground = 0;
@@ -391,7 +394,7 @@ static class BattleScenesFxTests
 
         // Calibration against the real readings.
         var nightScene = Scenes.Where(x => x.Name == "night").ToArray(); var dayScene = Scenes.Where(x => x.Name == "day").ToArray();
-        // The staged skill shots (BattleController.StageSkill, L409 round 3): the area flood and its shockwave at once on the
+        // The staged skill shots (BattleController.StageSkill, L411 round 3): the area flood and its shockwave at once on the
         // team's centre, then on each ally the hit (its ground set once per unit, FreshGround) and the hero's signature,
         // captured 0.3 s in; every ally is probed. Heroes: (name, element palette, Aoe case, motif case, shock pool).
         // The proof's 12-6 team: three allies close round the area's centre (frames 174-176), the probe on each.
@@ -446,7 +449,7 @@ static class BattleScenesFxTests
         check(shots.Contains("Battle.HoldTurns = true;") && bc.Contains("while (HoldTurns && !_b.Over)"), "staged skill shots: the battle holds its turns while they are shown (no battle cast stacks on a staged one)");
         var cleanStaged = stagedReal.Where(c => c.name.StartsWith("Stormrend") || c.name.StartsWith("Eruption")).ToList();
         foreach (var c in stagedReal) Console.WriteLine($"  floor model calibration (staged, b9904a87): {c.name}: real {c.real:0.00}, model {c.model:0.00}");
-        // The calibration casts as main drew them (before L409): main's mask, a pool per hit, the Shadow pool.
+        // The calibration casts as main drew them (before L411): main's mask, a pool per hit, the Shadow pool.
         Timed Old(GroundCall c, string pal, double start) => new Timed { C = new GroundCall { Tex = "legacy:" + c.Tex, S0 = c.S0, S1 = c.S1, K = c.K, Life = c.Life, Method = c.Method }, Start = start, Col = Col(c.Colour, pal) };
         // Ascend buffs every ally at once (two statuses each): the unit's own ring and its neighbours' (allies ~1.1 m apart, staggered).
         var oldBuff = new List<Timed>();
@@ -507,14 +510,18 @@ static class BattleScenesFxTests
         Peak = 0;
         Console.WriteLine($"  rimDelta reference (b9904a87, readable in the real build): Crack the Sigil {refCrack:0.000}, Eruption {refErupt:0.000}; RimMin {BattleFx.RimMin}");
         var smoke = File.ReadAllText(Path.Combine(root, "..", "tools", "unity-smoke-check.sh"));
-        check(shots.Contains("SkillFx.I.FlatPeak()") && shots.Contains("SBFX peak fx-skill-") && shots.Contains("rimDelta=") && smoke.Contains("FAINT"),
-            "staged skill shots: taken at their ground effects' peak (age logged), rimDelta logged for every floor check, a FAINT staged shot fails the smoke check");
+        check(shots.Contains("SkillFx.I.FlatPeak()") && shots.Contains("SBFX peak fx-skill-") && shots.Contains("rimDelta=")
+              && shots.Contains("SkillFx.I.FlatRings(") && shots.Contains("RingRim(") && smoke.Contains("FAINT$") && smoke.Contains("FAINT?$"),
+            "staged skill shots: taken at their ground effects' peak (age logged), rimDelta measured per ring drawn and logged, FAINT? printed (FAINT fails once BattleFx.RimGate is on)");
+        // L411: the offline rim reading does not predict the build's (Crack the Sigil 0.39-0.43 offline, 0.13 in the build), so
+        // it is logged, not checked. The line is the build's, on its frames: readable rings 0.24-0.46 pass, the faint one 0.13 fails.
         var faint = rims.Where(r => r.name.StartsWith("staged") && BattleFx.RimFaint(r.rim)).Select(r => $"{r.name} {r.rim:0.000}").ToList();
-        check(faint.Count == 0 && BattleFx.RimMin <= Math.Min(refCrack, refErupt),
-            $"readability: every staged ground effect's rim stands out from the floor next to it (rimDelta at its peak at least {BattleFx.RimMin}, at most the readable references: Crack the Sigil {refCrack:0.000}, Eruption {refErupt:0.000})" + (faint.Count > 0 ? "; faint: " + string.Join(", ", faint) : ""));
+        if (faint.Count > 0) Console.WriteLine("  rimDelta under RimMin offline (logged, L411): " + string.Join(", ", faint));
+        check(BattleFx.RimMin > 0.133 + 0.03 && BattleFx.RimMin < 0.241 - 0.03 && BattleFx.RimBandTo <= 1.0 && BattleFx.RimOutFrom > 1.0,
+            $"readability line (L411): RimMin {BattleFx.RimMin} sits between the faint ring (0.133, b0ae7770 Thousand Winds) and the faintest readable one (0.241, Dawnbreak) with 0.03 to spare each side, sampled on the rim band and the floor outside it");
         // The night readings (the two this round fixes) are reproduced. The day Ascend reading (0.58, 05-6) is not: the model
         // rates main's buff rings 1.0+ there even with the whole team's rings, so something else in that frame (another
-        // effect, bloom off the bright floor) took the contrast; it stays logged as an open gap (L409), not tuned away.
+        // effect, bloom off the bright floor) took the contrast; it stays logged as an open gap (L411), not tuned away.
         var night = cal.Where(c => c.name.Contains("night")).ToList(); var day = cal.First(c => c.name.Contains("day"));
         var staged = new[] { "thousand-winds", "starless-rain", "ascend", "fresh-from-the-oven", "eruption", "maelstrom", "stormrend", "dawnbreak" };
         var missing = staged.Where(n => !shots.Contains($"\"{n}\"")).ToList();
@@ -687,7 +694,7 @@ static class BattleScenesFxTests
             "Shield dome and crit flash: a low fresnel rim, no dot over the hero, no dark rock chunks in the flash");
         check(BattleFx.BoltForks >= 3 && fx.Contains("BattleFx.FlashNear") && arena.Contains("RockMat()") && BattleFx.RockLift > 1 && BattleFx.RockGlow > 0,
             "E4 storm bolt: 3 forks, the flash drawn on the camera's side of the team; falling rocks lit (no black blobs)");
-        check(!fx.Contains("GroundFx(_dot, pos,") && Regex.Matches(fx, @"GroundFx\(_pool,").Count >= 4 && fx.Contains("FxTextures.Pool("),   // L409: the shockwave's pool went
+        check(!fx.Contains("GroundFx(_dot, pos,") && Regex.Matches(fx, @"GroundFx\(_pool,").Count >= 4 && fx.Contains("FxTextures.Pool("),   // L411: the shockwave's pool went
             "E2 ground circles: heal, death, area and impact circles use the pool (a buff its thin ring), no solid dot plate under a unit");
         check(!Regex.IsMatch(fx, @"Smoke\([^;\n]*\bINK\b") && !fx.Contains("GroundFxA(_glow, g, radius") && Regex.Matches(fx, @"\bMurk\(").Count >= 7 && fx.Contains("sortingFudge"),
             "E3 dark smoke: no ink puff or ink disc drawn plain; shadow, area, death, debuff, smoke and wisp puffs go through Murk");
