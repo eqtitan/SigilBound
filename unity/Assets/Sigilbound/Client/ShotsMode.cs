@@ -26,7 +26,7 @@ namespace Sigilbound.Client
         // Budget gate (PerfBudgets): lines checked, limits broken; render counters for draws/batches/SetPass (release players have them).
         int _budgetChecked, _budgetOver; bool _budgetSummaryDone;
         Unity.Profiling.ProfilerRecorder _recDraws, _recBatches, _recSetPass;
-        const int BudgetFrames = 8; int _budgetDirtyTo = -1;   // SBBUDGET's render counters: the median of the last clean frames (L412)
+        const int BudgetFrames = 8; int _budgetDirtyTo = -1;   // SBBUDGET's render counters: the median of the last clean frames (L411 round 6)
         string _shotDir;
 
         static string ShotsArg()
@@ -2236,7 +2236,7 @@ namespace Sigilbound.Client
                 LogBudget(tag);
                 yield return SceneFloor(tag);
                 // Round 8: the skills that showed a fault in these scenes, staged on the team (a random battle casts others).
-                // L410 round 3: the battle holds its turns first (the current one finishes) and the last cast's effects fade, so
+                // L411 round 3: the battle holds its turns first (the current one finishes) and the last cast's effects fade, so
                 // each staged frame measures the staged skill alone.
                 var staged = StagedSkills(tag);
                 bool held = false;
@@ -2252,7 +2252,7 @@ namespace Sigilbound.Client
                     float runScale = Time.timeScale; Time.timeScale = 1;
                     float stagedAt = Time.time;
                     if (!Battle.InProgress || !Battle.StageSkill(hero, skillNo, skillEl)) { Time.timeScale = runScale; ShotLog($"SBFX fx-skill-{name}-staged skipped (no battle, SkillFx or hero)"); continue; }
-                    // L410 round 4: taken when its ground effects are brightest together (SkillFx.FlatPeak), not at a fixed 0.3 s
+                    // L411 round 4: taken when its ground effects are brightest together (SkillFx.FlatPeak), not at a fixed 0.3 s
                     // (Thousand Winds' hit rings had faded by then).
                     yield return null;
                     var (peakIn, peakLevel) = SkillFx.I.FlatPeak();
@@ -2506,7 +2506,7 @@ namespace Sigilbound.Client
         {
             "scene-12-3" => new (string, int, string, Element?)[] { ("morag", 0, "rake", null), ("grimsby", 1, "crack-the-sigil", null), ("grimsby", 1, "crack-the-sigil-gale", Element.Gale) },
             "scene-06-1" => new (string, int, string, Element?)[] { ("lumen", 2, "dawnbreak", null) },
-            // L410: every ground-disc skill staged where it was caught (or a night scene, the hardest floor), so the floor check
+            // L411: every ground-disc skill staged where it was caught (or a night scene, the hardest floor), so the floor check
             // measures them on every proof instead of by chance.
             "scene-12-6" => new (string, int, string, Element?)[] { ("zephyrine", 2, "thousand-winds", null), ("gorrum", 2, "eruption", null), ("maelis", 2, "maelstrom", null), ("kaito", 2, "stormrend", null) },
             "scene-15-3" => new (string, int, string, Element?)[] { ("perpetua", 2, "starless-rain", null) },
@@ -2535,7 +2535,7 @@ namespace Sigilbound.Client
                     worst = Mathf.Min(worst, kept); worstClip = Mathf.Max(worstClip, a.clip);
                     if (BattleFx.FloorSolid(kept, a.clip)) solid = true;
                 }
-                // L410, readability: the rim against the floor next to it, measured on every ring the effect draws
+                // L411, readability: the rim against the floor next to it, measured on every ring the effect draws
                 // (SkillFx.FlatRings, world centre and radius projected), the best-visible one (BattleFx.RimMin). A staged shot
                 // under RimMin logs FAINT? (FAINT, failing the smoke check, once BattleFx.RimGate is on); scene shots only log it.
                 float rim = 0; int rings = 0;
@@ -2548,9 +2548,9 @@ namespace Sigilbound.Client
             {
                 SkillFx.I?.HideFlat(false); Time.timeScale = keep;
                 if (with != null) Destroy(with); if (without != null) Destroy(without);
-                _budgetDirtyTo = Time.frameCount;   // L412: SBBUDGET never reads a frame this measure drew (LogBudget)
+                _budgetDirtyTo = Time.frameCount;   // L411 round 6: SBBUDGET never reads a frame this measure drew (LogBudget)
             }
-            yield return null; yield return null;   // two clean frames for the next SBBUDGET (L412)
+            yield return null; yield return null;   // two clean frames for the next SBBUDGET (L411 round 6)
         }
         IEnumerator ShotNow(string name)
         {
@@ -2999,7 +2999,7 @@ namespace Sigilbound.Client
             // name, which this line used to print as "tier" (L076).
             // scenery= (arena triangles) and the render counters draws/batches/setpass (n/a when the player has none) close the line;
             // every field is checked against PerfBudgets for the game tier, and each broken limit is an SBOVER line (smoke gate).
-            // L412 (proof 50418346571: matrix-battle-boss-staged on one screen size read draws 372 / setpass 310, exactly twice
+            // L411 round 6 (proof 50418346571: matrix-battle-boss-staged on one screen size read draws 372 / setpass 310, exactly twice
             // its 182 / 148 on main and on every other size): the counters were the last frame alone, and one frame that
             // counted two renders went over budget. Now the median of the clean frames kept (BudgetFrames): never a frame
             // SceneFloor drew (with/without its flat decals, _budgetDirtyTo) and never a single odd frame.

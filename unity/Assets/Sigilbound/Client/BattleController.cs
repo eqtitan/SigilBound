@@ -666,7 +666,7 @@ namespace Sigilbound.Client
             yield return new WaitForSeconds(0.5f);
             while (!_b.Over)
             {
-                // The shots tour's staged skills (L410 round 3): no turn starts while they are shown, so a battle cast never
+                // The shots tour's staged skills (L411 round 3): no turn starts while they are shown, so a battle cast never
                 // stacks its own area on the staged one (proof 50399513841's Maelstrom frame held "Drown the Light" too).
                 while (HoldTurns && !_b.Over) { AtHold = true; yield return null; }
                 AtHold = false;

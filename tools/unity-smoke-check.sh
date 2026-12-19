@@ -291,7 +291,7 @@ if [ -f "$SHOTS" ] && grep -q '^SBFX floor .* SOLID' "$SHOTS"; then
   bad "a ground effect hides the floor in a scene shot (a solid disc; Core BattleFx.FloorSolid):"; grep '^SBFX floor .* SOLID' "$SHOTS" | sed 's/^/    /'
 fi
 
-# L410: a staged ground effect whose rim does not stand out from the floor next to it (SBFX floor fx-skill-*-staged
+# L411: a staged ground effect whose rim does not stand out from the floor next to it (SBFX floor fx-skill-*-staged
 # ... rimDelta=<v> rings=<n>: ShotsMode RingRim, per ring drawn, under Core BattleFx.RimMin). Printed (FAINT?) while
 # BattleFx.RimGate is off; a FAINT line (gate on) fails.
 if [ -f "$SHOTS" ] && grep -q '^SBFX floor .* FAINT$' "$SHOTS"; then
