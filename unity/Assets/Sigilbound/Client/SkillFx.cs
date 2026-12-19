@@ -804,6 +804,9 @@ namespace Sigilbound.Client
         // L412 round 11 (owner, after the see-through rounds: Eruption brighter, with its fiery feel back): flame tongues licking
         // up round the lava's rim and embers rising off it, flickering in waves. All of it stands up off the floor (particles,
         // not a ground decal), so the floor inside the ring stays as clear as before: nothing is added to the centre.
+        // Round 13: fire colours with little green (the flame palette's Core, 4.2/2.3/0.8, read pale lime additive on a green
+        // night floor): yellow-white, orange, deep red.
+        static readonly Color FireWhite = new Color(2.6f, 1.6f, 0.55f), FireOrange = new Color(2.8f, 0.75f, 0.1f), FireRed = new Color(1.6f, 0.18f, 0.03f);
         IEnumerator FireRim(Vector3 g, float radius, Pal P)
         {
             // Round 10: a bright flare round the rim as it lands, then tongues twice as tall and denser (rim only).
@@ -811,7 +814,7 @@ namespace Sigilbound.Client
             for (int k = 0; k < n; k++)
             {
                 float a = k / (float)n * Mathf.PI * 2; var dir = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a));
-                Spark(_over, g + dir * radius * 0.92f + Vector3.up * 0.15f, dir * 0.6f + Vector3.up * 0.8f, Hdr(P.Core, 2.2f), Random.Range(0.45f, 0.7f), Random.Range(0.18f, 0.28f));
+                Spark(_over, g + dir * radius * 0.92f + Vector3.up * 0.15f, dir * 0.6f + Vector3.up * 0.8f, Hdr(FireWhite, 2.2f), Random.Range(0.45f, 0.7f), Random.Range(0.18f, 0.28f));
             }
             for (int wave = 0; wave < 6; wave++)
             {
@@ -821,9 +824,13 @@ namespace Sigilbound.Client
                     float a = spin + (k + Random.Range(-0.3f, 0.3f)) / n * Mathf.PI * 2;
                     var dir = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a));
                     var at = g + dir * radius * Random.Range(0.86f, 1.0f) + Vector3.up * 0.05f;
-                    // a tongue: hot core at the base, licking up and a little outward (away from the units inside)
-                    FlameAt(at, dir * Random.Range(0.1f, 0.35f) + Vector3.up * Random.Range(2.2f, 4.2f), Hdr(k % 3 == 0 ? P.Core : P.Main, 1.3f * fade), Random.Range(0.42f, 0.75f) * fade, Random.Range(0.35f, 0.55f));
-                    if (k % 2 == 0) Streak(at + Vector3.up * 0.1f, dir * Random.Range(0.2f, 0.6f) + Vector3.up * Random.Range(1.8f, 3.2f), Hdr(P.Core, 1.4f), Random.Range(0.035f, 0.06f), Random.Range(0.6f, 1.0f));
+                    // a tongue (round 13: fire colours, no green lift; the night floor is green-blue and an additive yellow
+                    // over it read lime): a yellow-white core at the base, an orange body licking up and a little outward
+                    // (away from the units inside), deep red at the tips above it.
+                    if (k % 2 == 0) FlameAt(at, Vector3.up * Random.Range(0.8f, 1.4f), Hdr(FireWhite, 1.3f * fade), Random.Range(0.25f, 0.38f), Random.Range(0.22f, 0.3f));
+                    FlameAt(at, dir * Random.Range(0.1f, 0.35f) + Vector3.up * Random.Range(2.2f, 4.2f), Hdr(FireOrange, 1.5f * fade), Random.Range(0.42f, 0.75f) * fade, Random.Range(0.35f, 0.5f));
+                    if (k % 2 == 1) FlameAt(at + Vector3.up * 0.45f, dir * Random.Range(0.1f, 0.3f) + Vector3.up * Random.Range(3.2f, 5f), Hdr(FireRed, 1.6f * fade), Random.Range(0.45f, 0.7f) * fade, Random.Range(0.45f, 0.65f));
+                    if (k % 2 == 0) Streak(at + Vector3.up * 0.1f, dir * Random.Range(0.2f, 0.6f) + Vector3.up * Random.Range(1.8f, 3.2f), Hdr(FireOrange, 1.6f), Random.Range(0.035f, 0.06f), Random.Range(0.6f, 1.0f));
                 }
                 yield return new WaitForSeconds(Random.Range(0.14f, 0.2f));
             }

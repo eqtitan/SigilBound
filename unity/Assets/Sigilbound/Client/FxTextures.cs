@@ -129,8 +129,8 @@ namespace Sigilbound.Client
         // The buff ring under a unit (Ascend, battle-gates-margin): thinner than Ring and weighted to the rim, a soft inner
         // edge and a crisp outer one, nothing inside 0.7 of the radius (the floor shows through the whole middle; 05-6 read
         // 0.58 of the floor's contrast against the 0.6 gate with Ring plus a pool).
-        // L412 round 12: Eruption's hot rim, a thin band right at the edge (the lava's rim), clear inside 0.82 of the radius.
-        const float HotRimA = 0.42f, HotRimIn = 0.82f;   // thin: 0.78 inner edge and 0.5 strength failed the floor gate (area ult 0.66)
+        // L412 round 12: Eruption's hot rim, a thin band right at the edge (the lava's rim), clear inside 0.87 of the radius.
+        const float HotRimA = 0.5f, HotRimIn = 0.87f;   // thin: 0.78 inner edge and 0.5 strength failed the floor gate (area ult 0.66)
         public static float[] HotRim(int n) => Mono(n, (u, v) =>
         {
             float d = Len(u, v);

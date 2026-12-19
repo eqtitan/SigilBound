@@ -103,9 +103,9 @@ namespace Sigilbound.Core
         // while its rim stands out. The cap rises from GroundPeak at PeakSize m across to PeakBoost x that for small rings.
         public const double PeakSize = 3.0, PeakBoost = 2.0;
         // L412 round 12 (owner: Eruption's rim brighter, obvious at phone size): its hot rim texture is a thin band at the edge
-        // only (FxTextures.HotRim, clear inside 0.82 of the radius), so it may run brighter than the ground cap without
+        // only (FxTextures.HotRim, clear inside 0.87 of the radius), so it may run brighter than the ground cap without
         // filling the floor round anyone's feet.
-        public const double HotRimPeak = 1.5;
+        public const double HotRimPeak = 1.8;
         public static double GroundPeakAt(double size) => GroundPeak * Math.Max(1, Math.Min(PeakBoost, PeakSize / Math.Max(0.01, size)));
         // The layout tour's floor check (ShotsMode FloorStats, staged area shots): the floor within FloorProbe m of the circle's
         // centre must keep FloorKeep of its luminance spread and at most FloorClip of its pixels may clip; else SOLID (a gate).
