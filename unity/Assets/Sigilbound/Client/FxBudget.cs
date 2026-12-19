@@ -5,8 +5,8 @@
 // has a priority. Path pieces (projectile trails, beams, bolts, blade arcs, wind ribbons: what shows who hits whom) and the
 // cast's ground rune ring are kept first: at the cap, such a piece switches off the oldest live Extra piece (sparks, puffs,
 // extra rings, halos, pillars, domes, bursts) and takes its place. An Extra piece at the cap stays off for its life. The count
-// alive never goes over the cap, so the renderer peak is the same as before. Medium and up are untouched. SBFXCAP in the
-// budget log counts kept and dropped pieces by kind.
+// alive never goes over LowFxKeyRenderers (16; extras alone stop at 8). L428: each target's hit, shield and ground ring
+// is a Ring too. Medium and up are untouched. SBFXCAP in the budget log counts kept and dropped pieces by kind.
 using System.Collections.Generic;
 using Sigilbound.Core;
 using UnityEngine;
@@ -30,7 +30,8 @@ namespace Sigilbound.Client
             _off.Remove(r);
             _live.RemoveAll(x => x.R == null || x.R == r || !x.R.enabled || !x.R.gameObject.activeInHierarchy);
             _off.RemoveWhere(x => x == null || !x.gameObject.activeInHierarchy);
-            bool ok = _live.Count < PerfBudgets.LowFxRenderers;
+            // extras fill up to LowFxRenderers; paths and rings up to LowFxKeyRenderers, taking an extra's place when full (L428)
+            bool ok = _live.Count < (kind == Kind.Extra ? PerfBudgets.LowFxRenderers : PerfBudgets.LowFxKeyRenderers);
             if (!ok && kind != Kind.Extra)
             {
                 int i = _live.FindIndex(x => x.K == Kind.Extra);   // the oldest extra piece gives its place

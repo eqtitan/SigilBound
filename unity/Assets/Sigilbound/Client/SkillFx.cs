@@ -350,8 +350,9 @@ namespace Sigilbound.Client
         IEnumerator GroundRoutine(Texture2D tex, Vector3 p, float s0, float s1, Color c, float k, float life, float rv, float delay, bool billboard, bool upright, bool alpha)
         {
             if (delay > 0) yield return new WaitForSeconds(delay);
-            // the cast's rune circle on the ground is the one ring Low's effect cap keeps first (L425); halos and extra rings are extras
-            var kind = tex == _rune && !billboard && !alpha ? FxBudget.Kind.Ring : FxBudget.Kind.Extra;
+            // rings (the cast's rune circle, each target's hit, shield or ground ring) are kept first by Low's effect cap (L425, L428);
+            // glows, pools, bursts, cracks and flares are extras
+            var kind = (tex == _rune || tex == _ring) && !alpha ? FxBudget.Kind.Ring : FxBudget.Kind.Extra;
             var d = alpha ? Take(_adecals, PrimitiveType.Quad, "DecalA", _alpha, kind) : Take(_decals, PrimitiveType.Quad, "Decal", _add, kind);
             float rot = upright ? 0 : Random.Range(0, 360f);
             bool onGround = !billboard && !alpha;

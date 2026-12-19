@@ -4357,5 +4357,25 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Cause: Arena.HideBetween hides each scenery renderer that sits near the camera or cuts a sight line to the battle. Scenery.MergeLow (L410) folded the near pieces into one LowMerge renderer whose bounds span the arena (extents over 18 m), which the hide pass skips, so the blocking pieces it would hide on every other tier stayed.
 - Fix: a merged group keeps its pieces (LowMergeParts: mesh, materials, place, world bounds). The hide passes (battle, reveal, hero page) test each piece; when some block, the merged renderer is switched off and the group is redrawn without them from one one-off renderer, destroyed when the camera changes. One renderer for one, so the Low count holds.
 - Prevention: when several objects are merged into one, check every system that acts on them one at a time (hiding, fading, picking, lights) and keep enough per-piece data for it.
-- Related: L410, L424
+- Related: L410, L424, L427 (replaced this fix: the split did not match main in a real frame)
 - Evidence: unity/Assets/Sigilbound/Client/Scenery.cs MergeLow, LowMergeParts; Client/Arena.cs HideBetween, ClearStage, SplitMerged, Unhide; unity/Tests~/PerfBudgetTests.cs
+
+## L427 - A fix that hides part of a merged mesh did not bring back main's hidden props: test the pieces themselves, then merge
+- Status: solved
+- Systems: scenes, arena, runtime, tests
+- Symptom: proof 50418063633 (e709c5da, L426's split): deeplow (8-3 Low) still showed a grey rock top-left and a big rock top-right that main hides. The split was never seen working in a real frame.
+- Cause: L426 tested stored per-piece bounds against the merged group and redrew a cut copy; it could not be checked offline, and the real frame showed it did not match main's per-renderer pass. Any second copy of the hide logic can drift from the one High runs.
+- Fix: Low's merged pieces are kept as real renderers with forceRenderingOff (not destroyed, not static-batched). The hide passes skip the LowMerge renderers and test every piece by its own bounds with the same code as High. After each pass (and after undoing one) Arena.Remerge rebuilds the groups from the pieces still enabled, so a hidden piece leaves its group. SBBUDGET skips forceRenderingOff renderers (they are not drawn).
+- Prevention: when an optimisation changes what an existing system acts on, keep that system's inputs unchanged (the same objects, the same test) and rebuild the optimised output after it runs, instead of re-implementing the system for the optimised form.
+- Related: L426, L410
+- Evidence: unity/Assets/Sigilbound/Client/Scenery.cs MergeLow, LowMergeParts; Client/Arena.cs HideOccluders, HideBetween, ClearStage, Remerge, StaticBatch; Client/ShotsMode.cs LogBudget; unity/Tests~/PerfBudgetTests.cs
+
+## L428 - Per-target rings count as story pieces under an effect cap, and 8 alive was too few for a five-target cast
+- Status: solved
+- Systems: arena, runtime, tests
+- Symptom: review A2 round 17: on deeplow, Gale Wall's per-target blue rings and the hit rings mostly vanished at 2.2, 3.2 and 4.5-4.8 s.
+- Cause: L425 kept only the cast's ground rune as a Ring; each target's hit, shield and ground ring was an Extra, and a five-target cast makes 10-15 such pieces against a cap of 8 shared with trails and lines.
+- Fix: every _rune or _ring decal (ground or upright) is a Ring. Extras still stop at PerfBudgets.LowFxRenderers (8); paths and rings may fill up to LowFxKeyRenderers (16), taking an extra's place when full. Deep mid-cast was 59 renderers at a cap of 8, so the worst case is 59 + 8 = 67 of Low's 90.
+- Prevention: size a cap from the largest real case it must keep readable (five targets times rings, plus paths), and pick the kind of each piece by what it tells the player, not by which function draws it.
+- Related: L425, L417
+- Evidence: unity/Assets/Sigilbound/Client/FxBudget.cs; Client/SkillFx.cs GroundRoutine; Core/PerfBudgets.cs LowFxKeyRenderers; unity/Tests~/PerfBudgetTests.cs

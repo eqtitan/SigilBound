@@ -517,8 +517,12 @@ namespace Sigilbound.Client
         // group, one submesh per material, so the static batch draws it as before but the frame counts one renderer. The pieces'
         // GameObjects stay (sounds, night-light sources, tap registrations hold their transforms); their renderers go. Called by
         // Arena after NightLights.Build (it reads each source's own bounds) and before the static batch.
+        // Builds (or rebuilds) Low's merged groups from their pieces. The pieces stay, drawn by nothing (forceRenderingOff), so
+        // the camera's hide passes (Arena.HideBetween) test and hide each piece exactly as on High; a hidden piece (renderer
+        // off) is left out of its group, and Arena calls this again after every hide pass (review A2 round 17, L427).
         public static int MergeLow(Transform root)
         {
+            foreach (var old in root.GetComponentsInChildren<LowMergeParts>(true)) { old.gameObject.SetActive(false); Object.Destroy(old.gameObject); }
             var groups = new Dictionary<string, List<MeshRenderer>>();
             foreach (var m in root.GetComponentsInChildren<SceneryMerge>())
                 foreach (var mr in m.GetComponentsInChildren<MeshRenderer>())
@@ -531,20 +535,20 @@ namespace Sigilbound.Client
             int removed = 0;
             foreach (var kv in groups)
             {
-                if (kv.Value.Count < 2) continue;
+                bool merge = kv.Value.Count >= 2;
                 var toLocal = root.worldToLocalMatrix;
                 var parts = new List<LowMergeParts.Part>();
                 foreach (var mr in kv.Value)
-                    parts.Add(new LowMergeParts.Part { Mesh = mr.GetComponent<MeshFilter>().sharedMesh, Mats = mr.sharedMaterials, Mtx = toLocal * mr.transform.localToWorldMatrix, Bounds = mr.bounds });
-                var go = LowMergeParts.Build(root, "LowMerge_" + kv.Key, parts, null);
-                go.AddComponent<LowMergeParts>().Parts = parts;
-                foreach (var mr in kv.Value)
                 {
-                    var mf = mr.GetComponent<MeshFilter>();
-                    Object.DestroyImmediate(mr); if (mf != null) Object.DestroyImmediate(mf);
-                    removed++;
+                    mr.forceRenderingOff = merge;
+                    if (merge && mr.enabled)   // a piece a camera pass hid (renderer off) stays out of the group (L427)
+                        parts.Add(new LowMergeParts.Part { Mesh = mr.GetComponent<MeshFilter>().sharedMesh, Mats = mr.sharedMaterials, Mtx = toLocal * mr.transform.localToWorldMatrix });
                 }
-                removed--;
+                if (!merge) continue;
+                removed += kv.Value.Count - 1;
+                if (parts.Count == 0) continue;
+                var go = LowMergeParts.Build(root, "LowMerge_" + kv.Key, parts);
+                go.AddComponent<LowMergeParts>();
             }
             return removed;
         }
@@ -1151,22 +1155,17 @@ namespace Sigilbound.Client
     public sealed class SceneryMoves : MonoBehaviour { }
     // Marks a piece Low merges into one renderer per group (Scenery.MergeLow, Core/SceneGen.MergeGroup).
     public sealed class SceneryMerge : MonoBehaviour { public string Group; }
-    // Low's merged group remembers its pieces (mesh, materials, place, world bounds) so the battle camera can still hide the
-    // single pieces that block its view (Arena.HideBetween): the group is drawn again without them from a one-off renderer,
-    // and the merged renderer comes back when the camera changes. Without this a merged rock near the camera, which every
-    // other tier hides, stayed in the frame (review A2 round 16, L426).
+    // Marks Low's merged renderer for a group (Scenery.MergeLow): the hide passes skip it (they test the pieces themselves).
     public sealed class LowMergeParts : MonoBehaviour
     {
-        public sealed class Part { public Mesh Mesh; public Material[] Mats; public Matrix4x4 Mtx; public Bounds Bounds; }
-        public List<Part> Parts;
+        public sealed class Part { public Mesh Mesh; public Material[] Mats; public Matrix4x4 Mtx; }
 
-        // One renderer for `parts` (less the `skip` ones) under root, a submesh per material.
-        public static GameObject Build(Transform root, string name, List<Part> parts, HashSet<Part> skip)
+        // One renderer for `parts` under root, a submesh per material.
+        public static GameObject Build(Transform root, string name, List<Part> parts)
         {
             var byMat = new Dictionary<Material, List<CombineInstance>>(); var order = new List<Material>(); long verts = 0;
             foreach (var pt in parts)
             {
-                if (skip != null && skip.Contains(pt)) continue;
                 for (int i = 0; i < pt.Mesh.subMeshCount && i < pt.Mats.Length; i++)
                 {
                     if (pt.Mats[i] == null) continue;

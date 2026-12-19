@@ -322,12 +322,11 @@ namespace Sigilbound.Client
         // sight line from the camera to the battle circle (its centre, its left/right/front edges and
         // head height). Restored when the camera changes. Ground, sky, water and the rune circle stay.
         readonly List<Renderer> _hidden = new List<Renderer>(); Vector3 _viewTarget;
-        readonly List<GameObject> _split = new List<GameObject>(), _stageSplit = new List<GameObject>();   // Low: merged groups redrawn without their blocking pieces
         static readonly float[] OccluderRings = { 0.55f, 1.12f, 1.5f };   // the battle line reaches past the old ring (6 m lane)
         void HideOccluders()
         {
-            Unhide(_hidden, _split);
-            if (!_scenery || !_framedBattle) return;
+            Unhide(_hidden);
+            if (!_scenery || !_framedBattle) { Remerge(); return; }
             Vector3 eye = Cam.transform.position;
             var c = _viewTarget;
             Vector3 right = Vector3.Cross(Vector3.up, (c - eye).normalized).normalized;
@@ -345,27 +344,17 @@ namespace Sigilbound.Client
             HideBetween(new[] { eye }, targets, null);
         }
 
-        static void Unhide(List<Renderer> hidden, List<GameObject> split)
+        static void Unhide(List<Renderer> hidden)
         {
             foreach (var r in hidden) if (r) r.enabled = true;
             hidden.Clear();
-            foreach (var g in split) if (g) { g.SetActive(false); Destroy(g); }
-            split.Clear();
         }
 
-        // Low's merged scenery (Scenery.MergeLow): the camera hides single pieces, as on every other tier. When some of a
-        // group's pieces block, the merged renderer is hidden and the rest of the group is drawn from a one-off renderer
-        // (one renderer for one, so the Low count holds); Unhide brings the merged one back (review A2 round 16, L426).
-        static bool SplitMerged(Renderer r, System.Func<Bounds, bool> blocks, List<Renderer> hidden, List<GameObject> split)
+        // Low: after a hide pass (or its undoing) the merged groups are rebuilt from the pieces still shown, so a camera-hidden
+        // piece hides on Low exactly as on High (Scenery.MergeLow, review A2 round 17, L427).
+        void Remerge()
         {
-            var lm = r.GetComponent<LowMergeParts>();
-            if (lm == null || lm.Parts == null) return false;
-            var skip = new HashSet<LowMergeParts.Part>();
-            foreach (var pt in lm.Parts) if (blocks(pt.Bounds)) skip.Add(pt);
-            if (skip.Count == 0) return true;
-            r.enabled = false; hidden.Add(r);
-            if (skip.Count < lm.Parts.Count) split.Add(LowMergeParts.Build(r.transform.parent, r.gameObject.name + "_cut", lm.Parts, skip));
-            return true;
+            if (_scenery && _scenery.GetComponentInChildren<SceneryMerge>() != null) Scenery.MergeLow(_scenery.transform);
         }
 
         // Hides scenery that sits within 1.2 m of an eye or cuts a sight line from any eye to any target
@@ -378,6 +367,7 @@ namespace Sigilbound.Client
                 if (!r.enabled) continue;
                 string n = r.gameObject.name;
                 if (n == "Ground" || n.StartsWith("Sky") || n.StartsWith("Water") || n.StartsWith("Circle") || n.StartsWith("Rune") || n.StartsWith("Shaft")) continue;
+                if (r.GetComponent<LowMergeParts>() != null) continue;   // Low's merged group: its pieces are tested one by one (L427)
                 bool Blocks(Bounds b)
                 {
                     if (b.extents.magnitude > 18f) return false; // sky domes, backdrop hills far away
@@ -395,9 +385,9 @@ namespace Sigilbound.Client
                     }
                     return false;
                 }
-                if (SplitMerged(r, Blocks, _hidden, _split)) continue;   // Low's merged group: hide its blocking pieces only (L426)
                 if (Blocks(r.bounds)) { r.enabled = false; _hidden.Add(r); }
             }
+            Remerge();   // Low: the merged groups without the pieces just hidden (L427)
         }
 
         // Hero page (App.HeroCamera): hide every prop within `radius` m of the hero (nothing stands on, beside or right
@@ -411,8 +401,8 @@ namespace Sigilbound.Client
                 ? $"{_scenery.GetInstanceID()}|{hero.Value.x:0.0}|{hero.Value.z:0.0}|{eye.x:0.0}|{eye.y:0.0}|{eye.z:0.0}|{radius:0.0}" : "";
             if (key == _stageKey) return;
             _stageKey = key;
-            Unhide(_stageHidden, _stageSplit);
-            if (key == "") return;
+            Unhide(_stageHidden);
+            if (key == "") { Remerge(); return; }
             var h = hero.Value;
             var targets = new[] { h + Vector3.up * 0.2f, h + Vector3.up * (height * 0.55f), h + Vector3.up * height };
             foreach (var r in _scenery.GetComponentsInChildren<Renderer>(false))
@@ -420,6 +410,7 @@ namespace Sigilbound.Client
                 if (!r.enabled) continue;
                 string n = r.gameObject.name;
                 if (n == "Ground" || n.StartsWith("Sky") || n.StartsWith("Water") || n.StartsWith("Circle") || n.StartsWith("Rune") || n.StartsWith("Shaft")) continue;
+                if (r.GetComponent<LowMergeParts>() != null) continue;   // Low's merged group: its pieces are tested one by one (L427)
                 bool Hides(Bounds b)
                 {
                     if (b.extents.magnitude > 18f || b.max.y < 0.15f) return false;   // sky, far hills, flat decals
@@ -433,16 +424,16 @@ namespace Sigilbound.Client
                     }
                     return false;
                 }
-                if (SplitMerged(r, Hides, _stageHidden, _stageSplit)) continue;
                 if (Hides(r.bounds)) { r.enabled = false; _stageHidden.Add(r); }
             }
+            Remerge();
         }
 
         // The lair reveal's low camera path: hide scatter between its eyes and the landmark (base, middle, top).
         // FrameBattle (called when the reveal ends) puts them back and hides the battle view's own occluders.
         public void ClearSightForReveal(Vector3[] eyes, Vector3 landmark, float top)
         {
-            Unhide(_hidden, _split);
+            Unhide(_hidden);
             if (!_scenery) return;
             var targets = new List<Vector3>();
             foreach (float k in new[] { 0.1f, 0.5f, 0.9f })
@@ -701,6 +692,7 @@ namespace Sigilbound.Client
                 var mf = mr.GetComponent<MeshFilter>();
                 if (mf == null || mf.sharedMesh == null || !mf.sharedMesh.isReadable || mr.GetComponent<SceneryWave>() != null) continue;
                 if (mr.GetComponentInParent<SceneryMoves>() != null || mr.gameObject.name.StartsWith("Sky")) continue; // swaying props; the sorted backdrop
+                if (mr.GetComponentInParent<SceneryMerge>() != null || mr.GetComponent<LowMergeParts>() != null) continue; // Low's merged pieces stay readable for each re-merge (L427)
                 still.Add(mr.gameObject);
             }
             if (still.Count > 1) StaticBatchingUtility.Combine(still.ToArray(), root);
