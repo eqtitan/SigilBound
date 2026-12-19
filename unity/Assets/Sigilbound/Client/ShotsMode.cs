@@ -36,13 +36,46 @@ namespace Sigilbound.Client
         {
             int f = Time.frameCount; _offscreen.RemoveAll(r => r.to < f - 64); _offscreen.Add((from < 0 ? f : from, f + 2));
         }
+        // L412 round 8 (proof 50433533258: boss-staged frames=366,183,177,...; 03cab192's 200,183,...): the oldest frame of the
+        // window was not the shot's. A slow CI player draws fewer than 8 frames in Shot's 0.8 s settle, so the window reached
+        // back to the frame the caller set the shot up in (new state drawn for the first time) and before it. Now a shot's
+        // window starts after its setup frame plus one (_windowFrom), and every sample carries why it was left out or is
+        // suspect (SBBUDGET-FRAMES): cap = a capture or readback, setup = before the shot's window, cam = the camera's
+        // projection or viewport changed (re-setup), cams = more than one camera rendered; slow/ts are logged only.
+        int _windowFrom = int.MinValue;
+        readonly System.Collections.Generic.Dictionary<int, string> _frameWhy = new System.Collections.Generic.Dictionary<int, string>();
+        Matrix4x4 _lastProj; Rect _lastRect; float _lastTs = -1;
+        void MarkShotSetup() { _windowFrom = Time.frameCount + 2; }
         void EnsureBudgetSampler()
         {
             if (_recDraws.Valid) return;
             _recDraws = Unity.Profiling.ProfilerRecorder.StartNew(Unity.Profiling.ProfilerCategory.Render, "Draw Calls Count");
             _recBatches = Unity.Profiling.ProfilerRecorder.StartNew(Unity.Profiling.ProfilerCategory.Render, "Batches Count");
             _recSetPass = Unity.Profiling.ProfilerRecorder.StartNew(Unity.Profiling.ProfilerCategory.Render, "SetPass Calls Count");
+            UnityEngine.Rendering.RenderPipelineManager.beginCameraRendering += (ctx, c) => NoteRender(c);
+            Camera.onPreRender += c => { if (UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline == null) NoteRender(c); };
             StartCoroutine(BudgetSampler());
+        }
+        // L412 round 9: every camera render, per frame (PerfBudgets.ExtraRender reads them): the positive signal that catches
+        // an off-screen render nobody marked (a glow readback camera, a supersized capture, a camera rendered twice).
+        readonly System.Collections.Generic.Dictionary<int, System.Collections.Generic.List<(string cam, bool toScreen)>> _renders = new System.Collections.Generic.Dictionary<int, System.Collections.Generic.List<(string cam, bool toScreen)>>();
+        void NoteRender(Camera c)
+        {
+            if (c == null || c.cameraType != CameraType.Game) return;
+            if (c == Arena.Cam) _battleRenders++;   // round 10: renders since the last recorder read
+            int f = Time.frameCount;
+            if (!_renders.TryGetValue(f, out var l)) { l = new System.Collections.Generic.List<(string cam, bool toScreen)>(); _renders[f] = l; _renders.Remove(f - 64); }
+            l.Add((c.name, c.targetTexture == null));
+        }
+        int _battleRenders, _carryDraws, _carryBatches, _carrySetPass;
+        readonly System.Collections.Generic.Dictionary<int, int> _sampleRenders = new System.Collections.Generic.Dictionary<int, int>();
+        int CleanCount() => PerfBudgets.CleanWorst(_bDraws, _offscreen, PerfBudgets.BudgetWindow, _windowFrom).used.Count;
+        // Round 10: a shot waits until its window holds BudgetMinClean clean samples (a slow player needs longer than 0.8 s);
+        // only on a still picture (Shot's settle, or a frozen ShotNow), so what is captured does not change.
+        IEnumerator BudgetSettle()
+        {
+            EnsureBudgetSampler();
+            for (float until = Time.realtimeSinceStartup + 6f; CleanCount() < PerfBudgets.BudgetMinClean && Time.realtimeSinceStartup < until; ) yield return null;
         }
         IEnumerator BudgetSampler()
         {
@@ -50,8 +83,29 @@ namespace Sigilbound.Client
             {
                 yield return null;
                 int f = Time.frameCount - 1;   // the frame the counters last finished
-                void Add(System.Collections.Generic.List<(int frame, long value)> l, Unity.Profiling.ProfilerRecorder r) { l.Add((f, r.Valid ? r.LastValue : 0)); if (l.Count > 32) l.RemoveAt(0); }
-                Add(_bDraws, _recDraws); Add(_bBatches, _recBatches); Add(_bSetPass, _recSetPass);
+                var why = new System.Text.StringBuilder();
+                var cam = Arena.Cam;
+                if (Camera.allCamerasCount > 1) { why.Append("cams" + Camera.allCamerasCount + " "); MarkOffscreen(f); }
+                if (cam != null)
+                {
+                    var proj = cam.projectionMatrix; var rect = cam.pixelRect;
+                    if (_lastTs >= 0 && rect != _lastRect) { why.Append("viewport "); MarkOffscreen(f); }   // a re-set-up camera
+                    else if (_lastTs >= 0 && proj != _lastProj) why.Append("lens ");   // a zoom or pull: logged only
+                    _lastProj = proj; _lastRect = rect;
+                }
+                if (_lastTs >= 0 && !Mathf.Approximately(_lastTs, Time.timeScale)) why.Append("ts ");
+                _lastTs = Time.timeScale;
+                if (Time.unscaledDeltaTime > 0.1f) why.Append($"slow{Time.unscaledDeltaTime * 1000:0} ");
+                if (_renders.TryGetValue(f, out var rl)) { var extra = PerfBudgets.ExtraRender(rl); if (extra != null) { why.Append("render:" + extra + " "); MarkOffscreen(f); } }
+                _frameWhy[f] = why.ToString().Trim(); _frameWhy.Remove(f - 64);
+                int renders = _battleRenders; _battleRenders = 0;
+                int Add(System.Collections.Generic.List<(int frame, long value)> l, Unity.Profiling.ProfilerRecorder r, ref int carry)
+                {
+                    var (v, n) = PerfBudgets.PerRender(r.Valid ? r.LastValue : 0, renders, ref carry);
+                    l.Add((f, v)); if (l.Count > 32) l.RemoveAt(0); return n;
+                }
+                _sampleRenders[f] = Add(_bDraws, _recDraws, ref _carryDraws); _sampleRenders.Remove(f - 64);
+                Add(_bBatches, _recBatches, ref _carryBatches); Add(_bSetPass, _recSetPass, ref _carrySetPass);
             }
         }
         string _shotDir;
@@ -2683,6 +2737,7 @@ namespace Sigilbound.Client
         IEnumerator ShotNow(string name)
         {
             EnsureBudgetSampler();
+            if (Time.timeScale == 0) yield return BudgetSettle();   // round 10: frozen, so waiting changes nothing captured
             yield return new WaitForEndOfFrame();
             MarkOffscreen(); var tex = ScreenCapture.CaptureScreenshotAsTexture();
             try { _shotCount++; var path = Path.Combine(_shotDir, $"{_shotCount:00}-{name}.png"); File.WriteAllBytes(path, tex.EncodeToPNG()); ShotLog("saved " + path); }
@@ -3133,8 +3188,28 @@ namespace Sigilbound.Client
             // captured, and that read counted the capture too. Now each frame is sampled (BudgetSampler), frames that also
             // rendered off screen are excluded (MarkOffscreen) and the worst clean frame is kept; frames= lists the draws used.
             EnsureBudgetSampler();
-            var used = PerfBudgets.CleanWorst(_bDraws, _offscreen).used;
-            string Rc(System.Collections.Generic.List<(int frame, long value)> l) { long w = PerfBudgets.CleanWorst(l, _offscreen).worst; return w > 0 ? w.ToString() : "n/a"; }
+            int from = _windowFrom;
+            var used = PerfBudgets.CleanWorst(_bDraws, _offscreen, PerfBudgets.BudgetWindow, from).used;
+            string Rc(System.Collections.Generic.List<(int frame, long value)> l) { long w = PerfBudgets.CleanWorst(l, _offscreen, PerfBudgets.BudgetWindow, from).worst; return w > 0 ? w.ToString() : "n/a"; }
+            // Every recent sample with its frame (relative to now) and why it was left out or is suspect (round 8).
+            {
+                var parts = new System.Collections.Generic.List<string>();
+                for (int i = System.Math.Max(0, _bDraws.Count - 14); i < _bDraws.Count; i++)
+                {
+                    var (f, v) = _bDraws[i]; bool off = f < from;
+                    var tags = new System.Collections.Generic.List<string>();
+                    foreach (var (a, b) in _offscreen) if (f >= a && f <= b) { off = true; break; }
+                    if (f < from) tags.Add("setup");
+                    if (_sampleRenders.TryGetValue(f, out var rn) && rn != 1) tags.Add(rn == 0 ? "r0" : $"r{rn}/");
+                    if (_frameWhy.TryGetValue(f, out var w) && w.Length > 0) tags.Add(w.Replace(' ', '+'));
+                    bool cap = false; foreach (var (a, b) in _offscreen) if (f >= a && f <= b) cap = true;
+                    if (cap && !(_frameWhy.TryGetValue(f, out var w2) && (w2.Contains("viewport") || w2.Contains("cams") || w2.Contains("render:")))) tags.Add("cap");
+                    parts.Add($"{f - Time.frameCount}:{v}{(off ? "x" : "")}{(tags.Count > 0 ? "[" + string.Join("|", tags) + "]" : "")}");
+                }
+                ShotLog($"SBBUDGET-FRAMES {name} " + string.Join(" ", parts));
+                // Round 10: fewer than BudgetMinClean clean samples is not a measure: it fails loudly (SBOVER).
+                if (_recDraws.Valid && used.Count < PerfBudgets.BudgetMinClean) { _budgetOver++; ShotLog($"SBOVER {name} clean render samples {used.Count} under {PerfBudgets.BudgetMinClean} (SBBUDGET-FRAMES)"); }
+            }
             BudgetLog($"SBBUDGET {name} tier={(Quality.I != null ? Quality.I.TierName : "?")} unity={QualitySettings.names[QualitySettings.GetQualityLevel()]} ui={(Ui.MobileScale ? "phone" : "desktop")} renderers={renderers} tris={tris} skinned={skinned} particles={particles} systems={systems} lights={lights} audio={audio} scenery={scenery} draws={Rc(_bDraws)} batches={Rc(_bBatches)} setpass={Rc(_bSetPass)} frames={(used.Count > 0 ? string.Join(",", used) : "n/a")}");
         }
 
@@ -3302,8 +3377,9 @@ namespace Sigilbound.Client
 
         IEnumerator Shot(string name, int superSize = 1)
         {
-            EnsureBudgetSampler();
+            EnsureBudgetSampler(); MarkShotSetup();   // L412 round 8: the budget window starts after this setup frame plus one
             yield return new WaitForSecondsRealtime(0.8f);
+            yield return BudgetSettle();   // round 10: at least BudgetMinClean clean samples
             yield return new WaitForEndOfFrame();
             _shotFrames = Skin.FramesDrawn; _shotDrifted = Skin.FramesDrifted; _shotDriftMax = Skin.FrameDriftMax;
             if (_shotDrifted > 0) ShotLog(FrameLine(name));

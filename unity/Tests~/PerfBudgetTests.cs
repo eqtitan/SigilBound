@@ -48,6 +48,43 @@ static class PerfBudgetTests
             var b = PerfBudgets.CleanWorst(spiked, new[] { (105, 107) });
             check(b.worst == 186 && b.used.Count == PerfBudgets.BudgetWindow && !b.used.Contains(372) && !PerfBudgets.Check(Line(b.worst)).Any(o => o.Contains("draws")),
                 $"perf budgets: a frame that also rendered off screen is left out (worst {b.worst} of {string.Join(",", b.used)}, window {PerfBudgets.BudgetWindow}) and the shot passes");
+            // (c) round 8 (proof 50433533258: frames=366,183,177,...): a slow player draws fewer than 8 frames in the shot's
+            // settle, so the window reached the frame the shot was set up in. The shot's window starts after its setup frame
+            // plus one (from): the contaminated first frame is left out, and a spike inside the window still fails.
+            var setupAt = 104; var contaminated = frames.Select(x => x.frame == setupAt ? (x.frame, 366L) : x).ToList();
+            var old = PerfBudgets.CleanWorst(contaminated, new (int, int)[0]);
+            var c = PerfBudgets.CleanWorst(contaminated, new (int, int)[0], PerfBudgets.BudgetWindow, setupAt + 2);
+            var cSpike = PerfBudgets.CleanWorst(contaminated.Select(x => x.frame == 109 ? (x.frame, 372L) : x).ToList(), new (int, int)[0], PerfBudgets.BudgetWindow, setupAt + 2);
+            check(old.worst == 366 && c.worst == 186 && !c.used.Contains(366) && c.used.Count == 6 && cSpike.worst == 372,
+                $"perf budgets: the shot's setup frame is left out of its window (without: {old.worst}; with: {c.worst} of {string.Join(",", c.used)}), and a spike inside the window still counts ({cSpike.worst})");
+            // (d) round 9: an extra render nobody marked. A frame whose camera renders are not "each screen camera once, nothing
+            // off screen" names its cause (PerfBudgets.ExtraRender) and is left out (ShotsMode marks it); one clean render is null.
+            {
+                var clean1 = PerfBudgets.ExtraRender(new[] { ("ArenaCam", true) });
+                var twice = PerfBudgets.ExtraRender(new[] { ("ArenaCam", true), ("ArenaCam", true) });
+                var glow = PerfBudgets.ExtraRender(new[] { ("ArenaCam", true), ("BoxGlow", false) });
+                var injected = frames.Select(x => x.frame == 107 ? (x.frame, 372L) : x).ToList();
+                var dirtyFromSignal = new System.Collections.Generic.List<(int, int)>();
+                foreach (var (f, v) in injected) if (PerfBudgets.ExtraRender(f == 107 ? new[] { ("ArenaCam", true), ("BoxGlow", false) } : new[] { ("ArenaCam", true) }) != null) dirtyFromSignal.Add((f, f + 2));
+                var d = PerfBudgets.CleanWorst(injected, dirtyFromSignal);
+                check(clean1 == null && twice == "ArenaCamx2" && glow == "BoxGlow(offscreen)" && d.worst == 186 && !d.used.Contains(372),
+                    $"perf budgets: an unmarked extra render is named by its cause ({twice}; {glow}) and its frame left out (worst {d.worst} of {string.Join(",", d.used)})");
+            }
+
+            // (e) round 10 (proof on b4ab8ea2: titan-2 read 185, 0, 367 with one battle render per frame): two renders inside one
+            // read interval. A read of 0 carries its render forward and the next value is divided by the renders it covers;
+            // two renders counted in one interval are divided too; a one-render spike stays whole and still fails.
+            {
+                int carry = 0;
+                var reads = new[] { (185L, 1), (0L, 1), (367L, 1), (182L, 1), (370L, 2), (372L, 1) };
+                var got = reads.Select(r => PerfBudgets.PerRender(r.Item1, r.Item2, ref carry)).ToList();
+                var series = got.Select((g, i) => (frame: 200 + i, value: g.value)).ToList();
+                var w = PerfBudgets.CleanWorst(series.Take(5).ToList(), new (int, int)[0]);
+                var spike = PerfBudgets.CleanWorst(series, new (int, int)[0]);
+                check(got[1].value == 0 && got[2].value == 184 && got[2].renders == 2 && got[4].value == 185 && got[4].renders == 2 && w.worst == 185 && spike.worst == 372,
+                    $"perf budgets: two renders in one read interval are divided, not counted as one frame (185,0,367 -> {string.Join(",", got.Select(g => g.value))}; worst {w.worst}); a one-render spike stays ({spike.worst})");
+                check(PerfBudgets.BudgetMinClean >= 4, "perf budgets: a shot needs at least 4 clean render samples (it waits for them, and fewer fails loudly)");
+            }
             var none = PerfBudgets.CleanWorst(frames, new[] { (0, 1000) });
             check(none.worst == -1 && none.used.Count == 0, "perf budgets: with no clean frame the counters read n/a, never a marked frame");
         }
