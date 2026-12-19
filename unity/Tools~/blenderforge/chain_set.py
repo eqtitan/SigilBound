@@ -174,6 +174,7 @@ REC = (0.45, 0.4, 0.14, 0.12)          # recovering
 HIP_FREE = (V(0.3, 0.15, -0.94), V(-0.35, -0.55, -0.75))   # free fist resting at the belt
 POSES = {
     "ansel": dict(
+        defeat_upto=0.5, death_upto=0.5,  # dies and loses kneeling, slumped: the robe/coat is skinned to the legs (no springs), so lying face down it held its standing cone as a barrel or an open hem (real build 50426004080 Death-4/5)
         death_src="Defeat_Slump",   # on his back the robe skirt spread into a torn fan (real build 2026-12-18, Death-3 back)
         run_src="Walk_Formal_Loop",  # the jog pushed his knees through the robe hem (real build Run-2): the gowned heroes' brisk walk
         free_in_run=True,   # the free arm held relaxed in the run: the shared jog swung his hand up behind his head
@@ -283,7 +284,9 @@ POSES = {
     "ambrose": dict(
         guard=(V(-0.38, -0.12, -0.92), V(-0.45, -0.45, -0.77), V(-0.25, -0.2, -0.95)),  # hook hanging point down, out from the coat
         stun=True,
+        bighit_src="Hit_Head",       # the kneel pushed the knee into the coat: it lay over the knee as a board (real build BigHit-1)
         run_src="Walk_Formal_Loop",  # the jog lifted the coat front into a plate over the knee (real build Run-2)
+        defeat_upto=0.5, death_upto=0.5,  # dies and loses kneeling, slumped: the robe/coat is skinned to the legs (no springs), so lying face down it held its standing cone as a barrel or an open hem (real build 50426004080 Death-4/5)
         death_src="Defeat_Slump",   # falls forward, as the gowned heroes do: on his back (Death01) the coat flap stretched into a sheet over his leg (real build, tear 630)   # his own dazed stand: the shared Crouch_Idle_Loop pushes his calf-length coat out over the heels
         run=(V(-0.4, -0.15, -0.9), V(-0.5, -0.6, -0.6), V(-0.3, -0.4, -0.87)),
         moves={
@@ -386,10 +389,10 @@ def chain_set(hero):
     chain_layer(H, "Walk_Loop", "Walk", pose=_run(H), still=True, free_arm=fr)
     chain_layer(H, _P(H).get("run_src", "Jog_Fwd_Loop"), "Run", pose=_run(H), still=True, free_arm=fr)
     chain_layer(H, "Hit_Chest", "Hit")
-    chain_layer(H, "Hit_Kneel", "BigHit", pose=_run(H), still=True)
+    chain_layer(H, _P(H).get("bighit_src", "Hit_Kneel"), "BigHit", pose=_run(H), still=True)
     chain_layer(H, "Hit_Head", "HitHead")
-    chain_layer(H, _P(H).get("death_src", "Death01"), "Death", chest=True)
-    chain_layer(H, "Defeat_Slump", "Defeat", chest=True, pose=_run(H), upto=_P(H).get("defeat_upto", 1.0))
+    chain_layer(H, _P(H).get("death_src", "Death01"), "Death", chest=True, upto=_P(H).get("death_upto", 1.0))
+    chain_layer(H, _P(H).get("defeat_src", "Defeat_Slump"), "Defeat", chest=True, pose=_run(H), upto=_P(H).get("defeat_upto", 1.0))
     chain_layer(H, "Spell_Simple_Enter", "Support", still=True)
     chain_layer(H, "Spell_Simple_Shoot", "Shoot", still=True)
     if _P(H).get("stun"):   # a dazed loop standing up (head hung, a slow sway), played for the stun and the leap crouch (ActionSet.Stun)
