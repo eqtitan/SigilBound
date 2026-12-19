@@ -557,6 +557,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: time added to a cinematic goes before its cue starts or where the cue can wait (PlayCue + Pause), never between a cue's events; PuzzleCloseupTests checks the hold, the paused cue and that the camera is back before the chains.
 - Related: L004
 - Evidence: unity/Assets/Sigilbound/Core/PuzzleCloseup.cs, Client/BattleController.Puzzle.cs, Client/Sound.cs (PlayCue), unity/Tests~/PuzzleCloseupTests.cs
+- Later (2026-12-18, owner decision hells-puzzle-5s-hold): the paused cue left a dead 0.93 s at 1x, so the cue now runs on the close-up's show clock with its own push-in and hold sections (an ember bed, a breathing hum) and is seeked over the hold section when the hold does not play (PuzzleCueSync; the section is silent at both edges so the seek cuts nothing). Prevention stands with one addition: time a cue can wait through is better filled than paused, and a seekable section must start and end in silence.
 
 ## L056 - The battle cameras never see the sky
 - Status: solved
@@ -4229,3 +4230,23 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention (round 5): a readability measure samples where the effect draws (each instance's own centre and radius), and its line comes from real-build frames judged by eye, readable and faint on both sides, never from the offline model. A new gate ships log-only until its first proof agrees with the eye.
 - Round 6-7 (proof 50418346571, 9e2cb1b6): SBOVER on matrix-battle-boss-staged at phone-16x9-land only: draws 372 / setpass 310, exactly twice main's 182 / 148 and every other size's ~190. Not the ring materials (shared, no new pass) and not an SBFX measure (the matrix tour runs none). The tour has one camera and no render textures; the only off-screen work is the shots' own capture and readbacks. SBBUDGET read the counters once, in the frame the shot was just captured (ScreenCapture at end of frame, then LogBudget), so that read could count the capture as well. Round 6 took a median; the Captain ruled for the max (a real one-frame spike is a hitch the player sees). Now ShotsMode samples the counters every frame (BudgetSampler), marks every capture, readback and SceneFloor pair (MarkOffscreen, that frame to two on), and SBBUDGET keeps the worst clean frame of the last 8 (PerfBudgets.CleanWorst), with the draws it used logged as frames=. Tests: a spike on a clean frame fails the gate; a marked frame is left out; every capture in ShotsMode is marked.
 - Prevention (rounds 6-7): a counter read on a frame that also did off-screen rendering counts both, so measure only clean frames and keep the worst one.
+
+## L413 - Stretching a sound cue in time made it 2 dB quieter by the loudness standard, with the same peak
+- Status: solved
+- Systems: audio, tests
+- Symptom: Hell's Puzzle's cue regenerated about 1.4x longer (owner decision hells-puzzle-3s, 3.0 s cinematic) with the same levelling call measured -14.25 LUFS loudest-400 ms (sting band -11 +-2, was -12.13), so SfxLoudnessTests would fail; sample peak and the crush itself were unchanged.
+- Cause: make_puzzle.py levels the loudest 0.2 s window (stereo.finish), but the gate measures the loudest 400 ms window (BS.1770, sfx_measure.py). The crush, tinkle, clack and rattle used to sit inside one 400 ms window; stretched, they spread over about 560 ms, so less energy falls in any 400 ms.
+- Fix: re-level for the gate's window (finish -11.8, ceiling -1.8): loudest 400 ms -12.06 (old -12.13), integrated -14.86 (old -14.79), true peak -1.31 dBTP; the cue's sfx-loudness.csv row re-measured (only that row: a full sfx_audit.py run on another decoder rewrites every row). Without ffmpeg on the laptop the script writes Vorbis through soundfile.
+- Prevention: after any change to a cue's timing, measure it with sfx_measure.py before committing and compare loud, lufs and tp with its old row; level to the gate's window, not the script's.
+- Related: L267
+- Evidence: unity/Tools~/audio/make_puzzle.py (STRETCH, finish), sfx-loudness.csv row sfx_hells_puzzle; branch claude/hells-puzzle-3s
+
+## L414 - A camera eased back by blending eye and rotation separately panned over empty ground, hiding what the hold was for
+- Status: solved
+- Systems: scenes, tests
+- Symptom: Hell's Puzzle's breathing hold (proof run 50359918007, frames 155-160) had the box in frame only at its first shot; at camera weight 0.79 and 0.42 the frame showed empty ground and trees with the holder at the edge, so the breathing was never seen and the pan itself was the dead gap the owner had complained about. Every number (weights, timings, breath values) passed.
+- Cause: Arena.Override blends the close-up into the battle view with a linear eye lerp and a separate rotation slerp over the whole 0.93 s hold. Midway the eye is between the two cameras but the aim is a mix of two directions, which points at neither the box nor the battle; nothing tested what was in frame during the blend.
+- Fix: the close-up stays on the box for 0.58 s, then one eased 0.35 s move (PuzzleCloseup.Move, HoldWeight) along PuzzleCloseup.Between: the eye on a straight line, the aim kept near the box (s squared) and turned to the battle view's own line of sight at the box's depth only at the end, applied at full override weight. PuzzleCloseupTests projects the box and the holder's chest through the move (in frame at every step) and checks both ends land exactly.
+- Prevention: a camera transition between two framings gets a path that keeps its subject in frame (aim at the subject, move the eye), not a weight blend of two poses; test what is in frame during the move, not only its timing, and look at the frames in between in the real build (L004).
+- Related: L004, L055
+- Evidence: unity/Assets/Sigilbound/Core/PuzzleCloseup.cs (Move, HoldWeight, Between), Client/BattleController.Puzzle.cs (Cam), unity/Tests~/PuzzleCloseupTests.cs (hold camera); sequential on this branch (L414); main's next free id is L398, the lead renumbers it at merge

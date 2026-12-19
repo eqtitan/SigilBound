@@ -5,6 +5,8 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-18 | Hell's Puzzle breathes | tester
+change: Hell's Puzzle no longer freezes after it blooms: the open box breathes and glows over a low hum, and soft embers crackle as the camera moves in.
 ## 2026-12-18 | Ground effects you can see through
 fix: Buff rings, area spells and hit circles on the ground are thin glowing rims and swirling arms, so the ground and the fighters' feet show through, even at night; small hit and buff rings stay bright enough to see.
 ## 2026-12-18 | Obrecht rebuilt
