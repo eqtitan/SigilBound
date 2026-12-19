@@ -160,8 +160,9 @@ static class CiWorkflowTests
                 && vSrc.Contains("(float)PuzzleCloseup.Total(1) + after") && vSrc.Contains("Arg(a, \"holder\", \"ysolde\")") && vSrc.Contains("Arg(a, \"stage\", \"02-6\")")
                 && vSrc.Contains("Battle.StageTitanCrit(hero)") && vSrc.Contains("ArenaReactor.Live.StageStrike(boltAt);") && vSrc.Contains("Battle.HoldTurns = true;")
                 && bars.Contains("public bool StageSkill(string heroId, int idx, Element? el = null, bool sound = false)") && bars.Contains("public string StageTitanCrit(string heroId)")
+                && Regex.IsMatch(bars, @"if \(sound\)\n\s*\{\n\s*_banner = sk\.Name;") && vSrc.Contains("boltFrames={boltFrames}") && !vSrc.Contains("new Vector3(0.16f, 0.5f, 0)")
                 && switchTags.Count >= 5 && switchTags.All(t => sceneList.Contains($"\"{t}\"")),
-                "review videos: fx:skill= replays the fx-skill-*-staged cast with its cues (every StagedSkills scene is in StagedSkillScenes), titan:beat= stages a crit or a bolt mid-clip, puzzle records Ysolde's full show at 1x" + (switchTags.All(t => sceneList.Contains($"\"{t}\"")) ? "" : "; StagedSkillScenes misses " + string.Join(",", switchTags.Where(t => !sceneList.Contains($"\"{t}\"")))));
+                "review videos: fx:skill= replays the fx-skill-*-staged cast with its cues (every StagedSkills scene is in StagedSkillScenes), titan:beat= stages a crit or a bolt mid-clip (the bolt near the middle, its drawn frames counted), a staged cast shows its own banner, puzzle records Ysolde's full show at 1x" + (switchTags.All(t => sceneList.Contains($"\"{t}\"")) ? "" : "; StagedSkillScenes misses " + string.Join(",", switchTags.Where(t => !sceneList.Contains($"\"{t}\"")))));
             // CueFollow on a made-up run: the mixer at 3x game speed (0.1 s of audio per 1/30 s frame), PlayCue on frame 100.
             // The puzzle's 1x show: no event at all (the hum plays out in the file); a Pause at frame 130 stops at 1.00 s of
             // game clock (not the 3.0 s the wall-clock source reached) and UnPause at frame 160 resumes from there; a seek ahead

@@ -413,11 +413,19 @@ namespace Sigilbound.Client
             if (beat == "bolt")
             {
                 if (ArenaReactor.Live == null || Arena.Cam == null) { ShotLog($"SBVIDEO {name}: no arena reactor on the Titan arena (no bolt)"); VideoCleanup(); yield break; }
-                var ray = Arena.Cam.ViewportPointToRay(new Vector3(0.16f, 0.5f, 0));   // fx-bolt-staged's spot
-                float d = ray.direction.y < -0.01f ? Mathf.Min(60f, -ray.origin.y / ray.direction.y) : 40f;
-                boltAt = ray.origin + ray.direction * d; boltAt.y = 0;
+                // Near the middle of the shot: the ground under the screen's centre line, a little left of the Titan and low
+                // enough that the ray meets the floor (proof 50440314471: fx-bolt-staged's 0.16 x spot put it on the left edge)
+                foreach (var vy in new[] { 0.35f, 0.25f, 0.15f })
+                {
+                    var ray = Arena.Cam.ViewportPointToRay(new Vector3(0.42f, vy, 0));
+                    if (ray.direction.y >= -0.01f) continue;
+                    boltAt = ray.origin + ray.direction * Mathf.Min(60f, -ray.origin.y / ray.direction.y); boltAt.y = 0;
+                    break;
+                }
+                var vp = Arena.Cam.WorldToViewportPoint(boltAt);
+                ShotLog($"SBVIDEO {name} bolt lands at ({boltAt.x:0.0},{boltAt.z:0.0}), screen ({vp.x:0.00},{vp.y:0.00})");
             }
-            int at = Mathf.RoundToInt(seconds * 0.5f * TrailerFps), beatFrame = -1;
+            int at = Mathf.RoundToInt(seconds * 0.5f * TrailerFps), beatFrame = -1, boltFrames = 0;
             string result = "not staged";
             Time.timeScale = 1f; Time.captureFramerate = TrailerFps;
             StartCues();
@@ -425,6 +433,7 @@ namespace Sigilbound.Client
             {
                 yield return Clip(name, seconds, null, VideoRoot, i =>
                 {
+                    if (beat == "bolt" && ArenaReactor.Live != null && ArenaReactor.Live.BoltShown) boltFrames++;   // frames the bolt's line drew (counted after the previous frame's capture)
                     if (i < at || beatFrame >= 0 || !Battle.InProgress) return;
                     if (beat == "crit")
                     {
@@ -440,7 +449,7 @@ namespace Sigilbound.Client
                 });
                 WriteCues(name, seconds);
                 EncodeHints(name, a);
-                ShotLog($"SBVIDEO-TITAN {name} beat={beat} {result} at={(beatFrame < 0 ? "-" : $"{beatFrame / (float)TrailerFps:0.00}s")} hero={hero} turnsHeld={held}{(beat == "bolt" ? $" boltAt=({boltAt.x:0.0},{boltAt.z:0.0})" : "")}{(result == "ok" ? "" : " MISSING")}");
+                ShotLog($"SBVIDEO-TITAN {name} beat={beat} {result} at={(beatFrame < 0 ? "-" : $"{beatFrame / (float)TrailerFps:0.00}s")} hero={hero} turnsHeld={held}{(beat == "bolt" ? $" boltAt=({boltAt.x:0.0},{boltAt.z:0.0}) boltFrames={boltFrames}" : "")}{(result == "ok" ? "" : " MISSING")}");
             }
             finally { VideoCleanup(); }
         }

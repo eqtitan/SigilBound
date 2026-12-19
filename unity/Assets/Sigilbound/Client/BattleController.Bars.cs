@@ -224,8 +224,8 @@ namespace Sigilbound.Client
         // so a fix is proven on the skill that showed the fault, not on whatever the random battle cast): the area flood and shock
         // for an ultimate on all, then the hit and the caster's signature on each target (the first ally for a single target).
         // el: the element the foe casts in (half of a stage's foes take the chapter's element, Game.ChapterElement), else its own.
-        // sound (review videos only, ShotsMode.Video.cs fx:skill=): the cues the battle plays for that cast too (the caster's
-        // swing or cast, an ultimate's signature, each hit's weapon x armour, a heal), so the video's cue log has them; the
+        // sound (review videos only, ShotsMode.Video.cs fx:skill=): the skill's banner and the cues the battle plays for that cast
+        // too (the caster's swing or cast, an ultimate's signature, each hit's weapon x armour, a heal), so the video's cue log has them; the
         // smoke tour's frozen shots pass false and stay silent as before.
         public bool StageSkill(string heroId, int idx, Element? el = null, bool sound = false)
         {
@@ -242,6 +242,7 @@ namespace Sigilbound.Client
             var fam = Impact.FamilyOf(heroId);
             if (sound)
             {
+                _banner = sk.Name;   // the cast's own banner, as a real cast sets it (never the last real cast's)
                 float cpan = Sound.PanOf(c);
                 if (support || fam == WeaponFamily.Caster || fam == WeaponFamily.Support) Sound.I?.Cast(E, 0.6f, cpan); else Sound.I?.Swing(fam, 0.6f, cpan);
                 if (idx == 2) Sound.I?.Ult(E, cpan, heroId, false, 0f);
