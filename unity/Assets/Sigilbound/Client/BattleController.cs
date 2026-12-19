@@ -108,7 +108,7 @@ namespace Sigilbound.Client
             HangPuzzles(); // Hell's Puzzle on its holder's hip (BattleController.Puzzle.cs)
             _finished = false; _awaiting = false; _banner = ""; _actor = null;
             ResetCinema(); // a cinematic cut short by leaving the last battle
-            _t0 = Time.unscaledTime; _paused = false; _retreatHold = false; _taken.Clear(); _healed.Clear();
+            _t0 = Time.unscaledTime; _paused = false; _retreatHold = false; HoldTurns = false; _taken.Clear(); _healed.Clear();
             _tGame0 = Time.time; _waitGame = _waitReal = 0; _battleSecs = -1; _timeKey = null; _timeNew = false; _timeBefore = null;   // the battle clock (game time)
             SnapshotXp();   // each hero's XP room before the fight (the results' "+N XP")
             App.Go(ScreenId.Battle);
@@ -666,6 +666,10 @@ namespace Sigilbound.Client
             yield return new WaitForSeconds(0.5f);
             while (!_b.Over)
             {
+                // The shots tour's staged skills (baseline harness): no turn starts while they are shown, so a battle cast never
+                // stacks its own area on the staged one (proof 50399513841's Maelstrom frame held "Drown the Light" too).
+                while (HoldTurns && !_b.Over) { AtHold = true; yield return null; }
+                AtHold = false;
                 var u = _b.NextActor();
                 if (u == null) break;
                 _actor = u; _banner = "";
@@ -1342,6 +1346,7 @@ namespace Sigilbound.Client
         // whose turn it is, round its turn ring (the turn strip is gone).
         public static Rect HudTurns, HudSkills, HudAutoSpeed;
         float _t0; bool _paused;
+        public bool HoldTurns; public bool AtHold { get; private set; }
         readonly EnemyIntentUi _intents = new EnemyIntentUi();
 
         void DrawSlimHud()

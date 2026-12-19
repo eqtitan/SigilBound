@@ -42,6 +42,9 @@ DIR="${1:?usage: unity-smoke-check.sh DIR [layout]}"
 SHOTS="$DIR/shots.log"; PLAYER="$DIR/player.log"
 fail=0
 bad() { echo "FAIL: $*"; fail=1; }
+# claude/fx-staged-baseline only (a throwaway "before" branch, never merged): main's solid discs are expected to read
+# SOLID in the new staged shots, so SB_FLOOR_LOG_ONLY (default 1 on this branch) prints FloorSolid instead of failing.
+floor_bad() { if [ "${SB_FLOOR_LOG_ONLY:-1}" = 1 ]; then echo "info: (baseline, log only) $*"; else bad "$@"; fi; }
 
 if [ "${2:-}" = layout ]; then
   if [ ! -f "$SHOTS" ] || ! grep -q '^DONE ' "$SHOTS"; then
@@ -56,7 +59,7 @@ if [ "${2:-}" = layout ]; then
   fi
   # Effects round 5: a staged ground circle the floor can't be seen through (SBFX floor ... SOLID: ShotsMode FloorStats).
   if grep -q '^SBFX floor .* SOLID' "$SHOTS" 2>/dev/null; then
-    bad "a staged ground effect hides the floor (a solid disc; Core BattleFx.FloorSolid):"; grep '^SBFX floor ' "$SHOTS" | sed 's/^/    /'
+    floor_bad "a staged ground effect hides the floor (a solid disc; Core BattleFx.FloorSolid):"; grep '^SBFX floor ' "$SHOTS" | sed 's/^/    /'
   fi
   if grep -E -q '(NullReferenceException|MissingReferenceException|IndexOutOfRangeException).*' "$PLAYER" 2>/dev/null && grep -E -A3 '(NullReferenceException|MissingReferenceException|IndexOutOfRangeException)' "$PLAYER" | grep -q 'Sigilbound'; then
     bad "an exception in Sigilbound code during the battle layout tour:"; grep -E -A3 '(NullReferenceException|MissingReferenceException|IndexOutOfRangeException)' "$PLAYER" | head -n 12 | sed 's/^/    /'
@@ -288,7 +291,7 @@ fi
 # Effects round 7: a ground effect that hides the floor round a unit in a campaign scene shot (SBFX floor <scene> ... SOLID:
 # ShotsMode SceneFloor, the same frame with and without the flat decals).
 if [ -f "$SHOTS" ] && grep -q '^SBFX floor .* SOLID' "$SHOTS"; then
-  bad "a ground effect hides the floor in a scene shot (a solid disc; Core BattleFx.FloorSolid):"; grep '^SBFX floor .* SOLID' "$SHOTS" | sed 's/^/    /'
+  floor_bad "a ground effect hides the floor in a scene shot (a solid disc; Core BattleFx.FloorSolid):"; grep '^SBFX floor .* SOLID' "$SHOTS" | sed 's/^/    /'
 fi
 
 # Name plates (PLAN step 137, L068/L083): printed, not a gate yet.

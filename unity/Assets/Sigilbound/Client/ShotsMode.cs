@@ -2235,17 +2235,36 @@ namespace Sigilbound.Client
                 LogBudget(tag);
                 yield return SceneFloor(tag);
                 // Round 8: the skills that showed a fault in these scenes, staged on the team (a random battle casts others).
-                foreach (var (hero, skillNo, name, skillEl) in StagedSkills(tag))
+                // Baseline harness (claude/fx-staged-baseline, from claude/battle-gates-margin): the battle holds its turns
+                // first and the last cast's effects fade, so each staged frame shows the staged skill alone.
+                var staged = StagedSkills(tag);
+                bool held = false;
+                if (staged.Length > 0 && Battle.InProgress)
                 {
-                    if (!Battle.InProgress || !Battle.StageSkill(hero, skillNo, skillEl)) { ShotLog($"SBFX fx-skill-{name}-staged skipped (no battle, SkillFx or hero)"); continue; }
-                    yield return new WaitForSecondsRealtime(0.3f);
-                    float keepScale = Time.timeScale; Time.timeScale = 0;
-                    yield return ShotNow($"fx-skill-{name}-staged"); LogBudget($"fx-skill-{name}-staged");
-                    yield return SceneFloor($"fx-skill-{name}-staged");
-                    Time.timeScale = keepScale;
-                    ShotLog($"SBFX fx-skill-{name}-staged hero={hero} skill={skillNo} at=({Battle.LastAreaAt.x:0.0},{Battle.LastAreaAt.z:0.0})");
+                    Battle.HoldTurns = true;
+                    for (float until = Time.realtimeSinceStartup + 10f; Battle.InProgress && !Battle.AtHold && Time.realtimeSinceStartup < until; ) yield return null;
+                    held = Battle.AtHold;
                     yield return new WaitForSecondsRealtime(1.6f);
                 }
+                foreach (var (hero, skillNo, name, skillEl) in staged)
+                {
+                    float runScale = Time.timeScale; Time.timeScale = 1;
+                    float stagedAt = Time.time;
+                    if (!Battle.InProgress || !Battle.StageSkill(hero, skillNo, skillEl)) { Time.timeScale = runScale; ShotLog($"SBFX fx-skill-{name}-staged skipped (no battle, SkillFx or hero)"); continue; }
+                    // Taken when its ground effects are brightest together (SkillFx.FlatPeak), not at a fixed 0.3 s.
+                    yield return null;
+                    var (peakIn, peakLevel) = SkillFx.I.FlatPeak();
+                    if (peakIn > 0.02f) yield return new WaitForSeconds(peakIn);
+                    float age = Time.time - stagedAt;
+                    float keepScale = runScale; Time.timeScale = 0;
+                    yield return ShotNow($"fx-skill-{name}-staged"); LogBudget($"fx-skill-{name}-staged");
+                    ShotLog($"SBFX peak fx-skill-{name}-staged age={age:0.00}s level={peakLevel:0.00}");
+                    yield return SceneFloor($"fx-skill-{name}-staged");
+                    Time.timeScale = keepScale;
+                    ShotLog($"SBFX fx-skill-{name}-staged hero={hero} skill={skillNo} at=({Battle.LastAreaAt.x:0.0},{Battle.LastAreaAt.z:0.0}) turnsHeld={held}");
+                    yield return new WaitForSecondsRealtime(1.6f);
+                }
+                if (Battle != null) Battle.HoldTurns = false;
                 Battle.End(ScreenId.Home);
             }
             foreach (var (h, lv) in keepLv) h.level = lv;
@@ -2447,6 +2466,9 @@ namespace Sigilbound.Client
         {
             "scene-12-3" => new (string, int, string, Element?)[] { ("morag", 0, "rake", null), ("grimsby", 1, "crack-the-sigil", null), ("grimsby", 1, "crack-the-sigil-gale", Element.Gale) },
             "scene-06-1" => new (string, int, string, Element?)[] { ("lumen", 2, "dawnbreak", null) },
+            "scene-12-6" => new (string, int, string, Element?)[] { ("zephyrine", 2, "thousand-winds", null), ("gorrum", 2, "eruption", null), ("maelis", 2, "maelstrom", null), ("kaito", 2, "stormrend", null) },
+            "scene-15-3" => new (string, int, string, Element?)[] { ("perpetua", 2, "starless-rain", null) },
+            "scene-05-6" => new (string, int, string, Element?)[] { ("oriel", 2, "ascend", null), ("dulcie", 1, "fresh-from-the-oven", null) },
             _ => System.Array.Empty<(string, int, string, Element?)>(),
         };
         IEnumerator SceneFloor(string tag)

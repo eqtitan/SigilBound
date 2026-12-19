@@ -207,12 +207,34 @@ namespace Sigilbound.Client
             var targets = new List<CharacterView>();
             foreach (var kv in _views) if (kv.Key.Ally && kv.Key.Alive && kv.Value != null) targets.Add(kv.Value);
             if (targets.Count == 0) return false;
-            bool all = sk.Target == Target.AllEnemies;
+            bool all = sk.Target == Target.AllEnemies || sk.Target == Target.AllAllies, support = sk.Mult <= 0;
             if (!all) targets.RemoveRange(1, targets.Count - 1);
             Vector3 sum = Vector3.zero; foreach (var v in targets) sum += v.transform.position;
             var c = sum / targets.Count; if (all) c.x *= 0.3f; c.y = 0; LastAreaAt = c;
-            if (idx == 2 && all) { fx.Aoe(c, 1.9f, E); fx.Shockwave(c, E, 2.6f, E != Element.Shadow); }
-            foreach (var v in targets) { fx.Impact(v.Center, E, false); fx.Signature(v.Center, E, motif, idx == 2 ? 1.0f : 0.9f); }
+            if (idx == 2 && all && !support) { fx.Aoe(c, 1.9f, E); fx.Shockwave(c, E, 2.6f, E != Element.Shadow); }
+            // Support skills lay their heal pool and one buff ring per status, as the battle does (deduped per unit);
+            // multi-hit skills land every hit MultiHitGap apart with crits on alternate hits (Thousand Winds), as the battle does.
+            if (support)
+            {
+                bool heals = false; foreach (var f in sk.Fx ?? System.Array.Empty<FxDef>()) if (f.Type == FxType.Heal) heals = true;
+                foreach (var v in targets)
+                {
+                    var feet = v.transform.position;
+                    if (heals) fx.Heal(feet);
+                    foreach (var f in sk.Fx ?? System.Array.Empty<FxDef>()) if (f.Type != FxType.Heal) fx.Buff(feet, FxDef.IsBuff(f.Type));
+                }
+                return true;
+            }
+            foreach (var v in targets)
+            {
+                var tv = v;
+                for (int hit = 0; hit < Mathf.Max(1, sk.Hits); hit++)
+                {
+                    bool crit = sk.Hits > 1 && hit % 2 == 0;
+                    if (hit == 0) { fx.Impact(tv.Center, E, crit); fx.Signature(tv.Center, E, motif, idx == 2 ? 1.0f : 0.9f); }
+                    else StartCoroutine(Later(hit * (float)Impact.MultiHitGap, () => { if (tv != null) fx.Impact(tv.Center, E, crit); }));
+                }
+            }
             return true;
         }
         // Any unit's model still loading (the shots tour waits for none, round 8).
