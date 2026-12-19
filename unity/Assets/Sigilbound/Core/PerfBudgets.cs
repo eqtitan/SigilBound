@@ -64,7 +64,9 @@ namespace Sigilbound.Core
         // rings) may fill up to this many effect pieces alive at once; extras (sparks, puffs, domes, pillars, bursts) only up to
         // LowFxRenderers, and only LowFxExtrasWithKeys while a path or ring is alive, going first (Client/FxBudget, L428, L429).
         // Measured: at 16 the night tour's deep mid-cast logged 91 renderers (light-deep-low-before, build 50425333343, over
-        // the 90). At 10 the effect peak is 6 lower: about 85 at worst, and the five-target Gale Wall keeps its ten rings.
+        // the 90); at 10, 84 before and 88 after (build 50433107027). Of the 88, 20 were unit quads: 7 contact shadows, 6 Hollow
+        // eyes and 7 turn rings drawn at alpha 0 while unlit. Unlit turn rings are now switched off (CharacterView.SetHighlight,
+        // L430), about 5-6 fewer: about 82-83 at the deep's peak, under the lead's 85.
         public const int LowFxKeyRenderers = 10, LowFxExtrasWithKeys = 4;
 
         // The campaign map's CPU time in its IMGUI Layout pass (no drawing in that pass, so not the software-GL noise of L096),
