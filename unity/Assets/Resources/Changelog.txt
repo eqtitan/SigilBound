@@ -8,6 +8,8 @@
 ## 2026-12-18 | Eruption burns again
 change: fire area attacks like Eruption flare up again: a low blaze of yellow, orange and red flames runs round the lava ring with a flash as it lands, and the ground inside stays clear.
 
+## 2026-12-19 | Bars stay with their fighters
+fix: When a fighter lunges in, the bars of everyone standing still stay over their own heads, the boss's name plate too, and the lunging fighter's bar goes with it.
 ## 2026-12-18 | Hell's Puzzle breathes | tester
 change: Hell's Puzzle no longer freezes after it blooms: the open box breathes and glows over a low hum, and soft embers crackle as the camera moves in.
 ## 2026-12-18 | Ground effects you can see through

@@ -111,7 +111,7 @@ namespace Sigilbound.Client
                 yield return null;
                 yield return new WaitForEndOfFrame();
                 if (i == 0) _cueFrame0 = Time.frameCount;   // time 0 of a review video's cue sheet (ShotsMode.Video.cs)
-                var tex = ScreenCapture.CaptureScreenshotAsTexture();
+                MarkOffscreen(); var tex = ScreenCapture.CaptureScreenshotAsTexture();   // never counted by SBBUDGET (L412)
                 try { File.WriteAllBytes(Path.Combine(dir, $"{i:00000}.jpg"), tex.EncodeToJPG(92)); }
                 finally { Destroy(tex); }
             }

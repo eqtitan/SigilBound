@@ -8,12 +8,13 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, rmSync } from "node:fs";
 import { dirname, join, resolve, basename } from "node:path";
 import { fileURLToPath } from "node:url";
-import { GIF_MAX_BYTES, SECONDS, defaultCard, findFont, frameInput, gifArgs, gifLadder, heroOf, mp4Args, parseArgs, sideArgs, stripText, parseCues, cueAudio, sideAudio, audioFile, MAX_CUES } from "./sheet-video-core.mjs";
+import { GIF_MAX_BYTES, SECONDS, defaultCard, findFont, frameInput, gifArgs, gifLadder, heroOf, mp4Args, parseArgs, sideArgs, stripText, parseCues, cueAudio, sideAudio, audioFile, MAX_CUES, clipSeconds } from "./sheet-video-core.mjs";
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const HELP = `Usage:
   node tools/release/sheet-video.mjs encode <frames-root> <out-dir> [--gif-width 480]
-      Every folder of <frames-root> holding 00000.jpg, 00001.jpg, ... (30 fps) becomes <out-dir>/<folder>.mp4
+      Every folder of <frames-root> holding 00000.jpg, 00001.jpg, ... (30 fps; the clip is as long as its frames: 3 s
+      for a staged skill, 5.5 s for Hell's Puzzle) becomes <out-dir>/<folder>.mp4
       (H.264, yuv420p, faststart, the frames' size) and <out-dir>/<folder>.gif (--gif-width px, default 480, or the
       folder's encode.json {"gifWidth": N}; 15 fps, two-pass palette, under 5 MB: a bigger GIF is made again at a lower
       fps or width, and the log says so). A folder with cues.txt (the effects the clip played, ShotsMode.Video.cs) gets
@@ -30,6 +31,7 @@ const HELP = `Usage:
                            "main <sha> | branch <sha>"
       --timecode           the clip time (00:00:01.234) at the right of that strip
       --gif-width <px>     the GIF's width (default 480)
+      --seconds <s>        the sheet's length (default: the shorter clip's, by ffprobe; else 5)
       --audio <which>      the sound track: branch (default), main, both (main left, branch right) or none
       --font <ttf>         the label font (default: Arial or DejaVu Sans if found)
 Common: --ffmpeg <path> (default: ffmpeg on PATH), --help.
@@ -69,11 +71,12 @@ function encode(ff, root, outDir, gifWidth = 480) {
     if (!statSync(dir).isDirectory()) continue;
     const frames = readdirSync(dir).filter((f) => /^\d{5}\.jpg$/.test(f)).length;
     if (frames === 0) { console.log(`${name}: no frames, skipped`); continue; }
+    const seconds = clipSeconds(frames);   // the clip's own length (a 3 s skill, the 5.5 s puzzle), not always 5 s
     const mp4 = join(outDir, `${name}.mp4`), gif = join(outDir, `${name}.gif`);
     let audio = null, sound = "silent";
     const cuesPath = join(dir, "cues.txt");
     if (existsSync(cuesPath)) {
-      const r = cueAudio(parseCues(readFileSync(cuesPath, "utf8")), { firstInput: 1, resolve: (f) => audioFile(REPO, f) });
+      const r = cueAudio(parseCues(readFileSync(cuesPath, "utf8")), { seconds, firstInput: 1, resolve: (f) => audioFile(REPO, f) });
       audio = r.audio;
       sound = `${r.kept.length} cues mixed`;
       if (r.dropped.length) {
@@ -81,11 +84,11 @@ function encode(ff, root, outDir, gifWidth = 480) {
         for (const d of r.dropped) console.log(`${name}: cue dropped (${d.why}): ${d.file} at ${d.t.toFixed(3)} s`);
       }
     }
-    run(ff, mp4Args(frameInput(dir), mp4, { audio }));
+    run(ff, mp4Args(frameInput(dir), mp4, { audio, seconds }));
     let width = gifWidth;
     try { width = Number(JSON.parse(readFileSync(join(dir, "encode.json"), "utf8")).gifWidth) || gifWidth; } catch { /* no hints: the default */ }
-    const g = makeGif(ff, mp4, gif, { width });
-    const line = `${name}: ${frames} frames, ${sound} -> ${name}.mp4 ${(statSync(mp4).size / 1048576).toFixed(1)} MB, ${name}.gif ${(g.bytes / 1048576).toFixed(1)} MB at ${g.width} px ${g.fps} fps${g.reduced ? " (reduced to fit 5 MB)" : ""}`;
+    const g = makeGif(ff, mp4, gif, { width, seconds });
+    const line = `${name}: ${frames} frames (${seconds.toFixed(2)} s), ${sound} -> ${name}.mp4 ${(statSync(mp4).size / 1048576).toFixed(1)} MB, ${name}.gif ${(g.bytes / 1048576).toFixed(1)} MB at ${g.width} px ${g.fps} fps${g.reduced ? " (reduced to fit 5 MB)" : ""}`;
     console.log(line);
     done.push({ name, frames, ...g });
   }
@@ -98,6 +101,14 @@ function hasAudio(ff, file) {
   const r = spawnSync(probe, ["-v", "error", "-select_streams", "a", "-show_entries", "stream=index", "-of", "csv=p=0", file], { encoding: "utf8" });
   if (r.error || r.status !== 0) return true;
   return r.stdout.trim().length > 0;
+}
+
+// A clip's length in seconds (ffprobe beside ffmpeg), or null without ffprobe.
+function probeSeconds(ff, file) {
+  const probe = ff.replace(/ffmpeg(\.exe)?$/i, (m, exe) => `ffprobe${exe || ""}`);
+  const r = spawnSync(probe, ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", file], { encoding: "utf8" });
+  const s = r.error || r.status !== 0 ? NaN : Number(r.stdout.trim());
+  return Number.isFinite(s) && s > 0 ? s : null;
 }
 
 function side(ff, o) {
@@ -116,11 +127,13 @@ function side(ff, o) {
   const strip = stripText(labels, o["sha-main"] === true ? "" : o["sha-main"], o["sha-branch"] === true ? "" : o["sha-branch"]);
   const mode = String(o.audio || "branch");
   if (!["branch", "main", "both", "none"].includes(mode)) throw new Error("--audio takes branch, main, both or none");
-  const audio = mode === "none" ? null : sideAudio(mode, { hasMain: hasAudio(ff, o.main), hasBranch: hasAudio(ff, o.branch) });
-  run(ff, sideArgs({ main: o.main, branch: o.branch, card, out, labels, panelW, panelH, font: o.font || findFont(), strip, timecode: !!o.timecode, audio }));
+  // the sheet's length: --seconds, else the shorter clip's (a 3 s skill clip makes a 3 s sheet), else 5 s
+  const seconds = Number(o.seconds) > 0 ? Number(o.seconds) : Math.min(probeSeconds(ff, o.main) ?? SECONDS, probeSeconds(ff, o.branch) ?? SECONDS);
+  const audio = mode === "none" ? null : sideAudio(mode, { hasMain: hasAudio(ff, o.main), hasBranch: hasAudio(ff, o.branch), seconds });
+  run(ff, sideArgs({ main: o.main, branch: o.branch, card, out, labels, panelW, panelH, font: o.font || findFont(), strip, timecode: !!o.timecode, audio, seconds }));
   if (mode !== "none" && !audio) console.log("No sound in the chosen clip(s): the sheet is silent.");
   const gif = out.replace(/\.mp4$/i, "") + ".gif";
-  const g = makeGif(ff, out, gif, { width: Number(o["gif-width"] || 480) });
+  const g = makeGif(ff, out, gif, { width: Number(o["gif-width"] || 480), seconds });
   console.log(`${out}\n${gif} (${(g.bytes / 1048576).toFixed(1)} MB, ${g.width} px ${g.fps} fps${g.reduced ? ", reduced to fit 5 MB" : ""})`);
 }
 
