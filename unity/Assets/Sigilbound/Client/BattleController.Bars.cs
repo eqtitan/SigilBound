@@ -87,7 +87,19 @@ namespace Sigilbound.Client
         {
             if (u.Titan) return TitanHeight(v) * 1.12f;
             float s = u.Boss ? (float)BattleLayout.BossScale(u.Template.Id) : 1f;
-            return v != null && v.HeadTop ? Mathf.Max(1f, v.HeadTop.position.y - v.transform.position.y + 0.1f * s) : 2.0f * s;
+            // Frame 1 (main build 2029: barFromOwner 11.5% on matrix-battle-10-6-start's opening frame, 2.9% later): until a
+            // model has been posed for PoseFrames frames its head marker and bounds are not trusted; the bar is seeded from the
+            // rest-pose head (2.0 m x scale), so the opening layout is the same every run.
+            if (v == null || !Posed(v)) return 2.0f * s;
+            return v.HeadTop ? Mathf.Max(1f, v.HeadTop.position.y - v.transform.position.y + 0.1f * s) : 2.0f * s;
+        }
+        const int PoseFrames = 2;
+        readonly Dictionary<CharacterView, int> _posedFrom = new Dictionary<CharacterView, int>();
+        bool Posed(CharacterView v)
+        {
+            if (v.AwaitingModel || v.Model == null) { _posedFrom.Remove(v); return false; }
+            if (!_posedFrom.TryGetValue(v, out int f)) _posedFrom[v] = f = Time.frameCount;
+            return Time.frameCount - f >= PoseFrames;
         }
 
         // Numbers start on the hit unit's upper body and rise from there, under its bar (never from the bar). The Titan's
@@ -124,6 +136,113 @@ namespace Sigilbound.Client
                 else if (ai++ == 1) Vfx.I.Number(NumberAnchor(kv.Key, kv.Value), "642", new Color(0.7f, 0.7f, 0.8f), 1f, "RESIST", new Color(0.78f, 0.82f, 0.95f));
             }
         }
+        // Battle scenes review effects (layout tour fx-*-staged shots): each effect at a fixed moment, through the real code.
+        // A busy moment (E6): crits with WEAK and plain hits on four allies at once, front row and back, so numbers meet bodies.
+        public void StageBusyHits()
+        {
+            if (Vfx.I == null) return;
+            int i = 0;
+            foreach (var kv in _views)
+            {
+                if (!kv.Key.Ally || !kv.Key.Alive || kv.Value == null) continue;
+                if (i % 2 == 0) Vfx.I.Number(NumberAnchor(kv.Key, kv.Value), "CRIT " + Ui.Fmt(1410 + 113 * i), new Color(1f, 0.85f, 0.2f), 1.3f, "WEAK!", new Color(1f, 0.62f, 0.25f));
+                else Vfx.I.Number(NumberAnchor(kv.Key, kv.Value), Ui.Fmt(973 + 41 * i), Color.white);
+                if (++i >= 4) break;
+            }
+        }
+        // A heavy hit on the Titan (E5): the stagger it gets at most once a turn and its hit shake, through the real view code.
+        // Returns "ok", or why nothing could move (busy, away from home, no Titan), for the SBFX line.
+        // The Titan's chest relative to its feet (the stagger's recoil, measured for the peak frame; round 10), or false.
+        public bool TitanChestOffset(out Vector3 off)
+        {
+            off = Vector3.zero;
+            foreach (var kv in _views)
+            {
+                if (!kv.Key.Titan || kv.Value == null) continue;
+                var body = TitanBody.Of(kv.Value); if (body == null || body.Chest == null) return false;
+                off = body.Chest.position - kv.Value.transform.position; return true;
+            }
+            return false;
+        }
+        // Round 10: a hero's skill landing on the Titan as a real one does (its hit, its signature, and for an ultimate the
+        // scenery's answer, ArenaEvents.RaiseShock: the storm bolt on a storm arena). Main's bolt frame came from Abyssal Spear.
+        public bool StageSkillOnTitan(string heroId, int idx)
+        {
+            var fx = SkillFx.I; var h = GameData.Hero(heroId);
+            if (fx == null || h == null || idx < 0 || idx >= h.Skills.Length) return false;
+            foreach (var kv in _views)
+            {
+                if (!kv.Key.Titan || !kv.Key.Alive || kv.Value == null) continue;
+                var body = TitanBody.Of(kv.Value); var at = body != null ? body.ChestPoint(kv.Value) : kv.Value.Center;
+                fx.Impact(at, h.Element, false); fx.Signature(at, h.Element, HeroSignatures.Of(heroId, h.Element), idx == 2 ? 1.0f : 0.9f);
+                if (idx == 2) ArenaEvents.RaiseShock(kv.Value.transform.position, 1f, false);
+                return true;
+            }
+            return false;
+        }
+        public string StageTitanStagger()
+        {
+            foreach (var kv in _views)
+            {
+                if (!kv.Key.Titan || kv.Value == null) continue;
+                if (!kv.Key.Alive) return "dead";
+                if (kv.Value.Busy) return "busy";
+                kv.Value.Hit(true);
+                return "ok";
+            }
+            return "no titan";
+        }
+        // A foe caster's ultimate on the team (E2): the area flood and its shockwave, centred as the real one (x 0.3).
+        public Vector3 LastAreaAt { get; private set; }
+        // Every living unit's feet on the ground (the shots tour's floor check round each unit).
+        // Effects round 8: one named foe skill landing on the team as a real cast shows it (the smoke tour's staged skill shots,
+        // so a fix is proven on the skill that showed the fault, not on whatever the random battle cast): the area flood and shock
+        // for an ultimate on all, then the hit and the caster's signature on each target (the first ally for a single target).
+        // el: the element the foe casts in (half of a stage's foes take the chapter's element, Game.ChapterElement), else its own.
+        public bool StageSkill(string heroId, int idx, Element? el = null)
+        {
+            var fx = SkillFx.I; var h = GameData.Hero(heroId);
+            if (fx == null || h == null || idx < 0 || idx >= h.Skills.Length) return false;
+            var sk = h.Skills[idx]; var E = el ?? h.Element; var motif = HeroSignatures.Of(heroId, E);
+            var targets = new List<CharacterView>();
+            foreach (var kv in _views) if (kv.Key.Ally && kv.Key.Alive && kv.Value != null) targets.Add(kv.Value);
+            if (targets.Count == 0) return false;
+            bool all = sk.Target == Target.AllEnemies;
+            if (!all) targets.RemoveRange(1, targets.Count - 1);
+            Vector3 sum = Vector3.zero; foreach (var v in targets) sum += v.transform.position;
+            var c = sum / targets.Count; if (all) c.x *= 0.3f; c.y = 0; LastAreaAt = c;
+            if (idx == 2 && all) { fx.Aoe(c, 1.9f, E); fx.Shockwave(c, E, 2.6f, E != Element.Shadow); }
+            foreach (var v in targets) { fx.Impact(v.Center, E, false); fx.Signature(v.Center, E, motif, idx == 2 ? 1.0f : 0.9f); }
+            return true;
+        }
+        // Any unit's model still loading (the shots tour waits for none, round 8).
+        public bool ModelsPending()
+        {
+            foreach (var kv in _views) if (kv.Key.Alive && kv.Value != null && kv.Value.AwaitingModel) return true;
+            return false;
+        }
+        public List<Vector3> FeetPoints()
+        {
+            var l = new List<Vector3>();
+            foreach (var kv in _views) if (kv.Key.Alive && kv.Value != null && !kv.Key.Titan) { var p = kv.Value.transform.position; p.y = 0; l.Add(p); }
+            return l;
+        }
+        public void StageAreaCentre(out Vector3 at)
+        {
+            Vector3 sum = Vector3.zero; int n = 0;
+            foreach (var kv in _views) if (kv.Key.Ally && kv.Key.Alive && kv.Value != null) { sum += kv.Value.transform.position; n++; }
+            at = n > 0 ? sum / n : Vector3.zero; at.x *= 0.3f;
+        }   // the staged area's centre (the shots tour samples the floor there)
+        public bool StageArea(Element el)
+        {
+            var fx = SkillFx.I; if (fx == null) return false;
+            Vector3 sum = Vector3.zero; int n = 0;
+            foreach (var kv in _views) if (kv.Key.Ally && kv.Key.Alive && kv.Value != null) { sum += kv.Value.transform.position; n++; }
+            if (n == 0) return false;
+            var c = sum / n; c.x *= 0.3f; LastAreaAt = c;
+            fx.Aoe(c, 1.9f, el); fx.Shockwave(c, el, 2.6f, el != Element.Shadow);
+            return true;
+        }
         // A team heal: a heal number at 65% and "Turn Meter +25%" on every living ally (the word merges into one line).
         public void StageHeals()
         {
@@ -146,8 +265,9 @@ namespace Sigilbound.Client
         public static bool MeasureEveryFrame;               // the battle layout tour: renderer bounds on every repaint
         readonly List<(Unit u, CharacterView v)> _barUnits = new List<(Unit, CharacterView)>();
         readonly List<PlateBox> _bodies = new List<PlateBox>(), _bars = new List<PlateBox>();
+        readonly List<bool> _moving = new List<bool>();
         readonly List<bool> _bigBar = new List<bool>();
-        readonly List<float> _headY = new List<float>();
+        readonly List<float> _headY = new List<float>(), _headX = new List<float>();
         readonly Dictionary<CharacterView, Renderer[]> _rends = new Dictionary<CharacterView, Renderer[]>();
         bool BarBlocks(int bar, int body) => !(_barUnits[body].u.Titan && !_barUnits[bar].u.Titan);   // the Titan behind the team is no obstacle for hero bars
         System.Func<int, int, bool> _barBlocks, _ruleBlocks;
@@ -222,7 +342,7 @@ namespace Sigilbound.Client
         // Lays out, measures and draws one bar per living unit. hudBottom: the slim HUD's bottom (bars stay under it).
         void UnitBars(Camera cam, bool manual, List<Unit> targets, float hudBottom)
         {
-            _barUnits.Clear(); _bodies.Clear(); _bars.Clear(); _bigBar.Clear(); _headY.Clear();
+            _barUnits.Clear(); _bodies.Clear(); _bars.Clear(); _bigBar.Clear(); _headY.Clear(); _headX.Clear();
             _barBlocks ??= BarBlocks;
             float s = Ui.Scale;
             var side = cam.transform.right; side.y = 0; side.Normalize();
@@ -241,13 +361,17 @@ namespace Sigilbound.Client
                 var head = cam.WorldToScreenPoint(topW);
                 float hx = head.x / s - Ui.Offset, hy = (Screen.height - head.y) / s;
                 bool boss = u.Boss && !u.Ally;
-                _barUnits.Add((u, v)); _bodies.Add(body); _headY.Add(hy); _bigBar.Add(boss || u.Titan);
+                _barUnits.Add((u, v)); _bodies.Add(body); _headY.Add(hy); _headX.Add(hx); _bigBar.Add(boss || u.Titan);
                 // Portrait: compact bars, and the boss keeps its BOSS badge but not the crown plate above (no room between the
                 // packed foe row's bars on a portrait tablet, candidate 3 offline).
                 _bars.Add(UnitBar.Above(hx, hy, boss, u.Titan, boss && Ui.Landscape, s, !Ui.Landscape));
             }
             float minX = Mathf.Max(0, Ui.Safe.x) + 4, maxX = Mathf.Min(Ui.W, Ui.Safe.xMax) - 4;
-            UnitBar.Resolve(_bars, _bodies, _barBlocks, _bigBar, hudBottom, minX, maxX);
+            if (maxX - minX < Ui.W * 0.5f) { minX = 4; maxX = Ui.W - 4; }   // a safe area not read yet (frame 1): the whole width
+            // A unit away from its spot (a lunge, a knockback) does not push the standing units' bars aside (proof 50407980811).
+            _moving.Clear();
+            for (int i = 0; i < _barUnits.Count; i++) { var mv = _barUnits[i].v; _moving.Add((mv.transform.position - mv.Home).sqrMagnitude >= 0.01f); }
+            UnitBar.Resolve(_bars, _bodies, _barBlocks, _bigBar, hudBottom, minX, maxX, _moving);
             if (Event.current.type == EventType.Repaint) Measure(cam, side, hudBottom);
             for (int i = 0; i < _barUnits.Count; i++)
                 DrawBar(_barUnits[i].u, _barUnits[i].v, Ui.ToRect(_bars[i]), manual, manual && targets.Contains(_barUnits[i].u), cam);
@@ -274,6 +398,11 @@ namespace Sigilbound.Client
             _ruleBlocks ??= (i, j) => BarBlocks(i, j) && _home[i] && _home[j];
             r.BarOnBody = LayoutRules.BarsOnBodies(_bars, _bodies, _ruleBlocks);
             r.BarOnBar = LayoutRules.BarsOnBars(_stillBars);
+            // Every bar over its own unit (C3 review, proof run 50338760254): the largest bar-to-head offset of the units at
+            // their spots, a rule in landscape (not the Titan's worm view), logged everywhere.
+            var (far, fi) = LayoutRules.BarFromOwner(_bars, _headX, Ui.W, i => _home[i] && !_barUnits[i].u.Titan);
+            r.BarFromOwner = far; r.CountBarFromOwner = Ui.Landscape && !IsTitan;
+            if (fi >= 0 && far > LayoutReport.BarFromOwnerMax) r.FarBar = _barUnits[fi].u.Template.Id;
             if (r.BarOnBody > 0)
             {
                 var sb = new System.Text.StringBuilder();
@@ -307,12 +436,20 @@ namespace Sigilbound.Client
             if (vfx != null)
             {
                 float s = Ui.Scale;
-                vfx.Plates.Clear(); vfx.StillPlates.Clear();
+                vfx.Plates.Clear(); vfx.StillPlates.Clear(); vfx.Bodies.Clear();
                 for (int i = 0; i < _bars.Count; i++)
                 {
                     var b = _bars[i];
                     var nb = new NumBox((b.X + b.W / 2 + Ui.Offset) * s, Screen.height - (b.Y + b.H / 2) * s, (b.W + 8) * s, (b.H + 6) * s);
                     vfx.Plates.Add(nb); if (_home[i]) vfx.StillPlates.Add(nb);
+                }
+                // The bodies as soft obstacles for new numbers (review E6). Not the Titan's: it fills the far side of the screen,
+                // and its own numbers already start above its head.
+                for (int i = 0; i < _bodies.Count && i < _barUnits.Count; i++)
+                {
+                    if (_barUnits[i].u.Titan) continue;
+                    var bd = _bodies[i];
+                    vfx.Bodies.Add(new NumBox((bd.X + bd.W / 2 + Ui.Offset) * s, Screen.height - (bd.Y + bd.H / 2) * s, bd.W * s, bd.H * s));
                 }
                 vfx.KeepOffBars();   // numbers its bar moved onto are placed again before the count (L163)
                 r.Orphans = vfx.Orphans(); r.NumbersOnBars = vfx.NumbersOnStillBars();

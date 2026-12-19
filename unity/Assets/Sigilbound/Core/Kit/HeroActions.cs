@@ -24,6 +24,10 @@ namespace Sigilbound.Core
         public string Run, Walk; public string[] Hit, BigHit;
         // Defeat replaces the held PvP-loss pose (AnimStyle.Defeat), for a held prop the shared slump buries in the floor.
         public string Defeat;
+        // Death replaces the shared death clips (AnimStyle.Death), for a held prop the shared fall swings over the face (Ilsabet's flail).
+        public string Death;
+        // Ult replaces the shared fallback ultimate cast (AnimStyle.Ult, Spell_Simple_Shoot), which hangs a held flail arm straight down.
+        public string Ult;
         // Block replaces the shared guard (Punch_Enter: fists at the chin, so a held spear or blade runs through the neck).
         public string Block;
         public float WinSpeed = 1f; public bool WinHold = true;
@@ -36,7 +40,7 @@ namespace Sigilbound.Core
         public bool ModelFix;
         public IEnumerable<string> Clips()
         {
-            foreach (var c in new[] { Idle, Ready, Cast, Support, Win, Flourish, Transform, Run, Walk, Defeat, Block }) if (c != null) yield return c;
+            foreach (var c in new[] { Idle, Ready, Cast, Support, Win, Flourish, Transform, Run, Walk, Defeat, Death, Ult, Block }) if (c != null) yield return c;
             foreach (var arr in new[] { Strike, Hit, BigHit }) if (arr != null) foreach (var c in arr) yield return c;
             if (Form2 != null) foreach (var c in Form2.Clips()) yield return c;
         }
@@ -53,6 +57,12 @@ namespace Sigilbound.Core
                 Transform = "Sig_Ashmira_Ignite",
                 Form2 = new ActionSet { Idle = "Sig_Ashmira_QueenIdle", Ready = "Sig_Ashmira_QueenIdle", Strike = new[] { "Sig_Ashmira_SeedBlade", "Sig_Ashmira_RisingCut" }, Cast = "Sig_Ashmira_Blaze" },
             },
+            // Legendary. Ilsabet Cometheart (rebuilt from her portrait, regen-a 2026-12-11; owner-approved in build 48860433320):
+            // her comet flail's own strikes, cast, ultimate (HeroUlts.Table), victory and idle flourish.
+            ["ilsabet"] = new ActionSet { Idle = "Sig_Ilsabet_Idle", Ready = "Sig_Ilsabet_Idle", Strike = new[] { "Sig_Ilsabet_CometLash", "Sig_Ilsabet_Backswing" }, Cast = "Sig_Ilsabet_MeteorRing", Win = "Sig_Ilsabet_Win", Flourish = "Sig_Ilsabet_Flourish",
+                // her flail held in its guard through the shared walk, run, hits, defeat and death (make_hero_clips ils_layer; the shared arm swing put the ball between her knees)
+                Walk = "Sig_Ilsabet_Walk", Run = "Sig_Ilsabet_Run", Hit = new[] { "Sig_Ilsabet_Hit" }, BigHit = new[] { "Sig_Ilsabet_BigHit", "Sig_Ilsabet_HitHead" }, Defeat = "Sig_Ilsabet_Defeat", Death = "Sig_Ilsabet_Death",
+                Support = "Sig_Ilsabet_Support", Ult = "Sig_Ilsabet_Shoot" },
         };
 
         // Clips in the clip file whose hero row is not on yet (built for a model still in review): listed so the clip file,
@@ -97,6 +107,8 @@ namespace Sigilbound.Core
                 if (a.BigHit != null) st.BigHit = a.BigHit;
                 if (a.Block != null) st.Block = a.Block;
                 if (a.Defeat != null) { st.Defeat = a.Defeat; st.DefeatSpeed = 1f; }
+                if (a.Death != null) st.Death = new[] { a.Death };
+                if (a.Ult != null) st.Ult = a.Ult;
             }
             Lay(s);
             if (form == 2) Lay(s.Form2);

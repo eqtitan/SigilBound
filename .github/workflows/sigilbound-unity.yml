@@ -98,6 +98,10 @@ on:
         description: "Clip tour heroes instead of the newest What's New entry (comma-separated hero ids, e.g. a model batch with no visible change; the first 14 of a named list are shot, all are tear-checked)"
         type: string
         default: ""
+      capture_scene:
+        description: "Review videos of named captures, split by ; with optional key=value args (ShotsMode.Video.cs Captures: day, forge, arena:stage=04-6,tier=Low,seed=7,size=2000x923,gif=960): 5 s MP4 + GIF each in sigilbound-unity-smoke video/scene_<name>. clip_heroes get battle and turntable videos without it"
+        type: string
+        default: ""
       locale:
         description: "Language for the phone and matrix tours (-sbLocale): empty = English; qps = the pseudo-language (text ~35% longer, German-length check; SBFIT lists what gets cut). Core/Loc.cs"
         type: string
@@ -135,7 +139,8 @@ jobs:
             echo "checks, linux-preview (build, smoke tour), display-matrix, layout-tours (battle layout and phone tours); with full_tour also motion-tour."
             echo "Smoke tour: $TOUR"
             echo "Skipped: android, windows, publish-android, release-check, night and perf tours, unity-preview."
-            echo "Clip heroes: ${CLIP:-the newest changelog entry}. Runner: ${RUNNER_CHOICE:-auto}. See docs/sigilbound/studio/PROOFS.md."; } >> "$GITHUB_STEP_SUMMARY"
+            echo "Clip heroes: ${CLIP:-the newest changelog entry}. Runner: ${RUNNER_CHOICE:-auto}. See docs/sigilbound/studio/PROOFS.md."
+            if [ -n "$CLIP" ]; then echo "Review videos: each clip hero gets video/<hero>_battle and video/<hero>_turntable (5 s MP4 + GIF) in sigilbound-unity-smoke."; fi; } >> "$GITHUB_STEP_SUMMARY"
 
   # Where linux-preview runs. Only a proof dispatch can use the owner's laptop (labels self-hosted + sigilbound-proof,
   # tools/runner/README.md); push, PR, build-apk and every other task always get ubuntu-latest. "auto" asks GitHub whether
@@ -187,6 +192,18 @@ jobs:
         run: (cd unity/Tools~/models && npm ci --no-audit --no-fund && node prepare-models.mjs)
       - name: No cape further into the legs than its accepted line (every clip each listed hero plays, the game's spring solver; cape_legs_baseline.txt)
         run: node unity/Tools~/models/cape_legs.mjs --check
+      - name: Every Python tool parses (blenderforge, artgen, release tools; Tests~ does not load Python)
+        run: |
+          python3 - <<'PY'
+          import ast, glob, sys
+          files = glob.glob('unity/Tools~/**/*.py', recursive=True) + glob.glob('tools/**/*.py', recursive=True)
+          bad = []
+          for f in files:
+              try: ast.parse(open(f, encoding='utf8').read(), f)
+              except SyntaxError as e: bad.append(f'{f}:{e.lineno}: {e.msg}')
+          print(f'{len(files)} Python files, {len(bad)} do not parse'); [print('  ' + b) for b in bad]
+          sys.exit(1 if bad else 0)
+          PY
       - name: Game-core tests (rules, web parity, save codes, Trials, looks, layout, APK budget)
         id: tests
         # bash runs with -o pipefail, so tee keeps the tests' exit status; the estimate line feeds the build digest.
@@ -831,6 +848,62 @@ jobs:
             echo "::error::Smoke tour failed (details above; shots and logs in the sigilbound-unity-smoke artifact). Nothing is published to unity-latest."
             exit 1
           fi
+      - name: Review videos (clip_heroes or capture_scene; a 5 s MP4 and GIF per clip in the smoke artifact's video/)
+        id: video
+        # Owner decision 2026-12-18: review sheets are short videos from the real build, not still grids. -sbShotsVideo
+        # (ShotsMode.Video.cs): per clip hero (first 7, VideoHeroMax; the rest are logged as skipped) a 5 s battle clip (the hero alone as the team, stage 3-2 at New York
+        # noon, seeded, from 4 s in) and a 5 s turntable at 1280x720; then each capture_scene item (-sbCapture, the Captures
+        # registry) in a second player run at the items' size= (default 1280x720). Every clip is recorded at a fixed 30 fps of
+        # game time (Time.captureFramerate; software GL is slow and uneven, L042). tools/release/sheet-video.mjs encodes each
+        # clip to unity-smoke/video/<name>.mp4 (H.264, yuv420p, faststart) and <name>.gif (480 px or the item's gif=, 15 fps,
+        # two-pass palette, made smaller when over 5 MB) and the raw frames are deleted. Not a gate: a run that does not
+        # finish is a warning. Measured (proof run 50386323860, leofric and ilsabet): about 68 s a hero with its encode, after an
+        # 18 s player start; at the 7-hero cap about 8 minutes, under the 10-minute budget. The step prints its capture and encode seconds (L405).
+        if: ${{ !cancelled() && steps.zip.outcome == 'success' && github.event_name == 'workflow_dispatch' && (inputs.clip_heroes != '' || inputs.capture_scene != '') }}
+        timeout-minutes: 30
+        env:
+          CLIP_HEROES: ${{ inputs.clip_heroes }}
+          CAPTURE_SCENE: ${{ inputs.capture_scene }}
+        run: |
+          BIN="$PWD/Sigilbound-Linux/Sigilbound.x86_64"; chmod +x "$BIN"
+          OUT="$PWD/unity-video"; rm -rf "$OUT" && mkdir -p "$OUT"; START=$(date +%s)
+          # Ids and key=value items only (letters, digits, dashes, dots; items split by ';', keys by ','): each value is passed
+          # to the player as one argument, never run.
+          if [ -n "$CLIP_HEROES" ] && ! [[ "$CLIP_HEROES" =~ ^[a-z]+(,[a-z]+)*$ ]]; then echo "::error::clip_heroes must be comma-separated lower-case hero ids"; exit 1; fi
+          ITEM='[a-z0-9-]+(:[a-z]+=[A-Za-z0-9.-]+(,[a-z]+=[A-Za-z0-9.-]+)*)?'
+          if [ -n "$CAPTURE_SCENE" ] && ! [[ "$CAPTURE_SCENE" =~ ^$ITEM(\;$ITEM)*$ ]]; then echo "::error::capture_scene must be items like day or arena:stage=04-6,tier=Low,size=2000x923 split by ;"; exit 1; fi
+          # video RUN W H ARGS...: one player run of the video pass into $OUT/RUN, its frames moved to $OUT/video-frames.
+          video() {
+            local run="$1" w="$2" h="$3"; shift 3
+            LIBGL_ALWAYS_SOFTWARE=1 bash tools/unity-run-watched.sh 1500 "$OUT/$run" -- xvfb-run -a -s "-screen 0 ${w}x${h}x24" \
+              "$BIN" -screen-fullscreen 0 -screen-width "$w" -screen-height "$h" -force-glcore \
+              -logFile "$OUT/$run/player.log" -sbShots="$OUT/$run" -sbShotsVideo "$@" || echo "player exited with $?"
+            grep -E '^SBVIDEO' "$OUT/$run/shots.log" 2>/dev/null || true
+            grep -q '^DONE ' "$OUT/$run/shots.log" 2>/dev/null || { echo "::warning title=Review videos incomplete::The $run video run did not reach DONE; last lines:"; tail -n 5 "$OUT/$run/shots.log" 2>/dev/null || true; }
+            mkdir -p "$OUT/video-frames" unity-smoke/video
+            if [ -d "$OUT/$run/video-frames" ]; then mv "$OUT/$run/video-frames/"* "$OUT/video-frames/" 2>/dev/null || true; fi
+            cp "$OUT/$run/shots.log" "unity-smoke/video/$run-shots.log" 2>/dev/null || true
+            cp "$OUT/$run/player.log" "unity-smoke/video/$run-player.log" 2>/dev/null || true
+          }
+          if [ -n "$CLIP_HEROES" ]; then video heroes 1280 720 "-sbClipHeroes=$CLIP_HEROES"; fi
+          if [ -n "$CAPTURE_SCENE" ]; then
+            SIZE=$(grep -oE 'size=[0-9]+x[0-9]+' <<< "$CAPTURE_SCENE" | head -n 1 | cut -d= -f2); SIZE="${SIZE:-1280x720}"
+            EXTRA=("-sbCapture=$CAPTURE_SCENE"); if [ -n "$CLIP_HEROES" ]; then EXTRA+=("-sbClipHeroes=$CLIP_HEROES" -sbVideoNoHeroes); fi
+            video captures "${SIZE%x*}" "${SIZE#*x}" "${EXTRA[@]}"
+          fi
+          CAPTURED=$(( $(date +%s) - START ))
+          if ! command -v ffmpeg >/dev/null; then
+            for i in 1 2 3; do sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends ffmpeg && break; sudo apt-get update -q; sleep 10; done
+          fi
+          mkdir -p unity-smoke/video
+          node tools/release/sheet-video.mjs encode "$OUT/video-frames" unity-smoke/video | tee unity-smoke/video/encode.log \
+            || echo "::warning title=Review videos not encoded::tools/release/sheet-video.mjs encode failed (log above)"
+          rm -rf "$OUT"
+          TOOK=$(( $(date +%s) - START ))
+          echo "Review videos: capture $CAPTURED s, encode $(( TOOK - CAPTURED )) s, $(ls unity-smoke/video/*.mp4 2>/dev/null | wc -l) MP4s."
+          { echo "### Review videos (sigilbound-unity-smoke, video/)"
+            echo "Capture $CAPTURED s, encode $(( TOOK - CAPTURED )) s. Side by side with main: node tools/release/sheet-video.mjs side --main <main video/x.mp4> --branch <this video/x.mp4>"
+            echo '```'; cat unity-smoke/video/encode.log 2>/dev/null; grep -hE '^SBVIDEO-COVER' unity-smoke/video/*-shots.log 2>/dev/null; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - name: Night lighting comparison (step 151; build-apk dispatches only, the owner's S26+ landscape 2000x923)
         # -sbShotsNight: the same night scenes under each NightLights prototype option at High and Low, at the phone UI
         # scale. Not a gate: shots go to unity-smoke/night, and a tour that does not reach DONE is a warning. Not in a proof.
@@ -937,9 +1010,10 @@ jobs:
 
   # The display matrix as its own job, beside the smoke tour (lesson L221): it used to be an 18-minute step at the end of
   # linux-preview. It starts with linux-preview, waits for that job's Linux build (the sigilbound-linux-preview artifact,
-  # uploaded right after the build), then runs the 13 shapes while linux-preview runs the smoke tour. No Unity, no licence
+  # uploaded right after the build), then runs the 8 shapes while linux-preview runs the smoke tour. No Unity, no licence
   # seat. Always on GitHub runners, so a proof on the laptop runner gets the second machine for free.
-  # Since build-team (2026-12-13) the 13 shapes run as four parts on four runners (the one job took 28 to 57 minutes, the
+  # Since build-team (2026-12-13) the shapes run as parts on separate runners (three since the landscape lock, 2026-12-18:
+  # the five portrait shapes were retired, decisions/landscape-only) (the one job took 28 to 57 minutes, the
   # longest job of every proof); display-matrix below merges their shots into sigilbound-unity-matrix and holds the publish.
   display-matrix-part:
     name: display-matrix-part ${{ matrix.part }}
@@ -957,13 +1031,11 @@ jobs:
         # Core/DisplayShapes.Matrix in exactly one part (LayoutStandardTests, CiWorkflowTests).
         include:
           - part: 1
-            shapes: phone-16x9-land:1920x1080:m phone-19.5x9-land:2340x1080:m phone-s26-land:2000x923:m desktop-16x9:1920x1080:d
+            shapes: phone-16x9-land:1920x1080:m phone-19.5x9-land:2340x1080:m phone-s26-land:2000x923:m
           - part: 2
-            shapes: phone-20x9-land:2400x1080:m phone-21x9-land:2520x1080:m desktop-21x9:2560x1080:d
+            shapes: phone-20x9-land:2400x1080:m phone-21x9-land:2520x1080:m tablet-4x3-land:2048x1536:m
           - part: 3
-            shapes: phone-16x9-port:1080x1920:m phone-19.5x9-port:1080x2340:m phone-20x9-port:1080x2400:m
-          - part: 4
-            shapes: phone-21x9-port:1080x2520:m tablet-4x3-land:2048x1536:m tablet-4x3-port:1536x2048:m
+            shapes: desktop-16x9:1920x1080:d desktop-21x9:2560x1080:d
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Install xvfb and Mesa software OpenGL
@@ -1015,7 +1087,7 @@ jobs:
         run: unzip -q Sigilbound-Linux.zip && ls Sigilbound-Linux | head
       - name: Display matrix (each fixed screen at every display shape; UI_LAYOUT.md, PLAN step 138)
         # This part's shapes (matrix.shapes above); one short run per shape in Core/DisplayShapes.Matrix (-sbShotsMatrix=<name>, about 1-2 minutes each): phones at
-        # 16:9, 19.5:9 (2340x1080 and the owner's 2000x923), 20:9 and 21:9 both ways round, a 4:3 tablet both ways round
+        # 16:9, 19.5:9 (2340x1080 and the owner's 2000x923), 20:9 and 21:9 and a 4:3 tablet, all landscape
         # (phone UI scale), and 16:9 and 21:9 desktops (desktop scale). Shots go to unity-smoke/matrix/<shape>. Not a gate yet: a
         # shape that does not reach DONE is a warning. Keep this list in step with DisplayShapes.Matrix (CiWorkflowTests).
         # Battle layout gate at every shape (B9, build 669): a BROKEN SBLAYOUT battle line fails this step and holds the
@@ -1033,10 +1105,11 @@ jobs:
             OUT="$PWD/unity-smoke/matrix/$name"; rm -rf "$OUT" && mkdir -p "$OUT"; START=$(date +%s)
             LIBGL_ALWAYS_SOFTWARE=1 bash tools/unity-run-watched.sh 360 "$OUT" -- xvfb-run -a -s "-screen 0 ${w}x${h}x24"               "$BIN" -screen-fullscreen 0 -screen-width "$w" -screen-height "$h" -force-glcore               -logFile "$OUT/player.log" -sbShots="$OUT" -sbShotsMatrix="$name" "${SCALE[@]}" "${LOC[@]}" || echo "player exited with $?"
             echo "Matrix $name took $(( $(date +%s) - START )) s; $(ls "$OUT"/*.png 2>/dev/null | wc -l) screenshots."
-            if grep -q '^DONE ' "$OUT/shots.log" 2>/dev/null; then grep -E '^SBMATRIX|^SBFIT|^SBLABEL .*BROKEN|^SBPLATES|^SBFLASH|^SBLAYOUT|^SBFRAME|^SBTOPBAR|^SBSHOTDIFF' "$OUT/shots.log" || true
+            if grep -q '^DONE ' "$OUT/shots.log" 2>/dev/null; then grep -E '^SBMATRIX|^SBFIT|^SBLABEL .*BROKEN|^SBCALPANEL|^SBPLATES|^SBFLASH|^SBLAYOUT|^SBFRAME|^SBTOPBAR|^SBSHOTDIFF' "$OUT/shots.log" || true
               if grep -q '^SBLAYOUT .* inProgress=True .*BROKEN' "$OUT/shots.log"; then echo "::error::Battle layout rules broken at $name (SBLAYOUT; B9)"; LAYOUT_BAD=1; fi
               if grep -q '^SBFRAME .*BROKEN' "$OUT/shots.log"; then echo "::error::Painted frames drawn away from their rects at $name (SBFRAME; L178)"; LAYOUT_BAD=1; fi
               if grep -q '^SBLABEL .*BROKEN' "$OUT/shots.log"; then echo "::error::A button lost a price or a number at $name (SBLABEL; L289)"; LAYOUT_BAD=1; fi
+              if grep -q '^SBCALPANEL .*BROKEN' "$OUT/shots.log"; then echo "::error::The Login Calendar's hero panel dropped a line (or drew no panel) at $name (SBCALPANEL; L386)"; LAYOUT_BAD=1; fi
               if grep -q '^SBSHOTDIFF .* SAME$' "$OUT/shots.log"; then echo "::error::Two matrix shots in a row show the same screen at $name (SBSHOTDIFF; a tour step changed nothing)"; LAYOUT_BAD=1; fi
             else echo "::warning::Matrix tour ($name) did not reach DONE; last lines:"; tail -n 5 "$OUT/shots.log" 2>/dev/null || true; fi
           done
@@ -1069,7 +1142,7 @@ jobs:
         if: ${{ !cancelled() && steps.matrixup2.outcome == 'failure' }}
         run: echo "::warning title=Shots not uploaded::sigilbound-unity-matrix-part-${{ matrix.part }} failed to upload twice (GitHub's artifact storage). The gates above still decided the run; re-run this job for the shots."
 
-  # Holds the publish on the display matrix (outputs.layout) and merges its four parts' shots into sigilbound-unity-matrix.
+  # Holds the publish on the display matrix (outputs.layout) and merges its parts' shots into sigilbound-unity-matrix.
   display-matrix:
     needs: [display-matrix-part]
     if: ${{ !cancelled() && needs.display-matrix-part.result != 'skipped' }}
@@ -1191,10 +1264,10 @@ jobs:
           echo "Battle layout tour took $(( $(date +%s) - START )) s; $(ls "$LOUT"/*.png 2>/dev/null | wc -l) screenshots."
           if bash tools/unity-smoke-check.sh "$LOUT" layout; then echo "battle=passed" >> "$GITHUB_OUTPUT"
           else echo "battle=broken" >> "$GITHUB_OUTPUT"; echo "::error::Battle layout tour failed (details above; shots in the sigilbound-unity-layout artifact). Nothing is published to unity-latest."; exit 1; fi
-      - name: Phone tour (phone-shaped screens at the phone UI scale, portrait and landscape; L083)
+      - name: Phone tour (a phone-shaped screen at the phone UI scale, landscape; L083)
         # A short second tour (-sbShotsPhone, about 3 minutes each) at the phone's UI scale (-sbMobileScale: 480 units tall,
         # 25% bigger than the desktop scale of the main tour) and the Medium tier. Not a gate yet: a tour that does not
-        # reach DONE is a warning. Shots go to unity-smoke/phone-portrait and unity-smoke/phone-landscape.
+        # reach DONE is a warning. Shots go to unity-smoke/phone-landscape (the portrait pass was retired with the landscape lock).
         # One gate (stage 13's login calendar): a pop-up whose text does not fit above its button (SBPOPUP ... BROKEN) fails
         # this step and holds the publish (outputs.battle).
         id: phone
@@ -1204,7 +1277,7 @@ jobs:
         run: |
           BIN="$PWD/Sigilbound-Linux/Sigilbound.x86_64"; chmod +x "$BIN"; POPUP_BAD=0
           LOC=(); [ -n "$SB_LOCALE" ] && LOC=("-sbLocale=$SB_LOCALE")
-          for shape in portrait:720x1600 landscape:1600x720; do
+          for shape in landscape:1600x720; do
             name=${shape%%:*}; size=${shape#*:}; w=${size%x*}; h=${size#*x}
             OUT="$PWD/unity-smoke/phone-$name"; rm -rf "$OUT" && mkdir -p "$OUT"; START=$(date +%s)
             LIBGL_ALWAYS_SOFTWARE=1 bash tools/unity-run-watched.sh 600 "$OUT" -- xvfb-run -a -s "-screen 0 ${w}x${h}x24" \

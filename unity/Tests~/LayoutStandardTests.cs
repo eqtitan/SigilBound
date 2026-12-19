@@ -1,6 +1,6 @@
 // The layout standard (docs/sigilbound/art/UI_LAYOUT.md, PLAN step 138) as checks at every display shape in
-// Core/DisplayShapes.Matrix: phones at 16:9, 19.5:9, 20:9 (the owner's Galaxy S26+ at 2000x923, and 2400x1080) and 21:9
-// both ways round, a 4:3 tablet both ways round, a 16:9 desktop. The owner's S26+ screenshots of build 299 are the cases:
+// Core/DisplayShapes.Matrix: phones at 16:9, 19.5:9, 20:9 (the owner's Galaxy S26+ at 2000x923, and 2400x1080) and 21:9,
+// a 4:3 tablet and 16:9 and 21:9 desktops, all in landscape (phones and tablets are locked to landscape: decisions/landscape-only). The owner's S26+ screenshots of build 299 are the cases:
 // status icons on the next plate's level and name, Azura's plate carried up among the enemy plates, "Turn Meter -" with no
 // number, "649 RESIST" far from any unit, "Kharvok the Ashen Titan" under "2 left", "Morwenna Abyss-(" into "In team #2",
 // "Bran…" / "Mor…" in the chapter list, the Daily Quests buttons on the frame, the map labels on each other, the
@@ -24,9 +24,18 @@ static class LayoutStandardTests
         bool Has(int w, int h, bool mobile) => M.Any(s => s.PxW == w && s.PxH == h && s.Mobile == mobile);
         bool desk21 = M.Any(s => !s.Mobile && s.Landscape && Math.Abs(s.Aspect - 21 / 9.0) < 0.05);
         var aspects = new[] { 16 / 9.0, 19.5 / 9, 20 / 9.0, 21 / 9.0 };
-        bool phones = aspects.All(a => M.Any(s => s.Mobile && s.Landscape && Math.Abs(s.Aspect - a) < 0.03) && M.Any(s => s.Mobile && !s.Landscape && Math.Abs(s.Aspect - a) < 0.03));
-        check(phones && Has(2000, 923, true) && Has(2340, 1080, true) && Has(2048, 1536, true) && Has(1536, 2048, true) && Has(1920, 1080, false) && desk21,
-            $"layout rule 1: the display matrix has phones at 16:9, 19.5:9, 20:9 and 21:9 both ways round (incl. 2000x923 and 2340x1080), a 4:3 tablet both ways, a 16:9 desktop ({M.Length} shapes)");
+        bool phones = aspects.All(a => M.Any(s => s.Mobile && s.Landscape && Math.Abs(s.Aspect - a) < 0.03));
+        // Landscape only (owner 2026-12-18, decisions/landscape-only): no portrait shape is checked, and ProjectSetup and
+        // App.Awake must keep phones and tablets from turning to portrait.
+        string uroot = AppContext.BaseDirectory;
+        for (int i = 0; i < 8 && uroot != null && !Directory.Exists(Path.Combine(uroot, "Assets", "Sigilbound", "Client")); i++) uroot = Path.GetDirectoryName(uroot);
+        string setup = uroot == null ? "" : File.ReadAllText(Path.Combine(uroot, "Assets", "Sigilbound", "Editor", "ProjectSetup.cs"));
+        string app = uroot == null ? "" : File.ReadAllText(Path.Combine(uroot, "Assets", "Sigilbound", "Client", "App.cs"));
+        bool locked = uroot == null || setup.Contains("allowedAutorotateToPortrait = false;") && setup.Contains("allowedAutorotateToPortraitUpsideDown = false;")
+            && setup.Contains("allowedAutorotateToLandscapeLeft = true;") && setup.Contains("allowedAutorotateToLandscapeRight = true;")
+            && app.Contains("autorotateToPortrait = false;") && app.Contains("autorotateToPortraitUpsideDown = false;");
+        check(phones && M.All(s => s.Landscape) && locked && Has(2000, 923, true) && Has(2340, 1080, true) && Has(2048, 1536, true) && Has(1920, 1080, false) && desk21,
+            $"layout rule 1: the display matrix has phones at 16:9, 19.5:9, 20:9 and 21:9 (incl. 2000x923 and 2340x1080), a 4:3 tablet and a 16:9 and 21:9 desktop, all landscape, and phones and tablets cannot turn to portrait ({M.Length} shapes)");
 
         // ---- rule 2: scale from the short side ----
         bool scale = M.All(s => s.Landscape ? Math.Abs(s.UnitsH - DisplayShapes.RefH(s.Mobile)) < 0.01 : Math.Abs(s.UnitsW - DisplayShapes.ColumnW) < 0.01);

@@ -7,10 +7,11 @@ and shot by the smoke tour's phone pass.
 
 ## 1. Every display
 
-- **Display matrix:** phone portrait and landscape at 16:9, 19.5:9, 20:9 and 21:9 (including 2000x923 and 2340x1080), tablet 4:3,
+- **Landscape only:** phones and tablets are locked to landscape, either way round (owner, 2026-12-18, decisions/landscape-only).
+- **Display matrix:** phone landscape at 16:9, 19.5:9, 20:9 and 21:9 (including 2000x923 and 2340x1080), tablet 4:3 landscape,
   and desktop 16:9 and 21:9. No screen is "done" until it passes on every shape. **[test]**
 - **Safe areas:** nothing interactive or readable under a notch, punch-hole, rounded corner or gesture bar.
-- **Scale from the short side**; layouts reflow (they don't just shrink) between portrait and landscape.
+- **Scale from the short side**; layouts reflow (they don't just shrink) between narrow (4:3) and wide (21:9) landscape.
 
 ## 2. Readable text
 
@@ -21,7 +22,7 @@ and shot by the smoke tour's phone pass.
 
 ## 3. Touch and input
 
-- **Touch targets** at least 48 dp (about 9 mm) with 8 dp between them; the primary action sits in thumb reach in portrait. **[test]**
+- **Touch targets** at least 48 dp (about 9 mm) with 8 dp between them; the primary action sits in thumb reach (the lower right in landscape). **[test]**
 - Every button gives feedback on press (state change within 100 ms); no hover-only information on touch devices.
 - Back always works and never loses progress; destructive actions (release, sell, reset) confirm.
 
@@ -32,7 +33,7 @@ and shot by the smoke tour's phone pass.
   in the middle of the screen.
 - One slim bar per unit just above its head (level badge, health over the turn meter, up to three status icons, shield
   chip, intent icon; a boss's crown plate and BOSS badge). **No bar on a body, no bar on a bar, nobody at the screen's
-  edges (feet included), heroes at least 18% of the height on landscape phones (15% other landscape, 8% portrait), checked at every display shape in the real build.** **[test: BattleLineTests at every shape; the
+  edges (feet included), heroes at least 18% of the height on landscape phones (15% other landscape), checked at every display shape in the real build.** **[test: BattleLineTests at every shape; the
   battle layout tour's SBLAYOUT lines in every real build, where a BROKEN line fails the smoke gate]**
 - Damage numbers and words rise from the hit unit with an outline, stay with it and never sit on a bar for their whole
   rise; heals at 65%; identical words in one instant merge; WEAK / RESIST as tags; every effect word has its value.

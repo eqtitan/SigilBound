@@ -54,6 +54,10 @@ if [ "${2:-}" = layout ]; then
     bad "battle layout rules broken in a real build (BattleLineTests checks the same rules offline):"
     grep '^SBLAYOUT .* inProgress=True .*BROKEN' "$SHOTS" | sed 's/^/    /'
   fi
+  # Effects round 5: a staged ground circle the floor can't be seen through (SBFX floor ... SOLID: ShotsMode FloorStats).
+  if grep -q '^SBFX floor .* SOLID' "$SHOTS" 2>/dev/null; then
+    bad "a staged ground effect hides the floor (a solid disc; Core BattleFx.FloorSolid):"; grep '^SBFX floor ' "$SHOTS" | sed 's/^/    /'
+  fi
   if grep -E -q '(NullReferenceException|MissingReferenceException|IndexOutOfRangeException).*' "$PLAYER" 2>/dev/null && grep -E -A3 '(NullReferenceException|MissingReferenceException|IndexOutOfRangeException)' "$PLAYER" | grep -q 'Sigilbound'; then
     bad "an exception in Sigilbound code during the battle layout tour:"; grep -E -A3 '(NullReferenceException|MissingReferenceException|IndexOutOfRangeException)' "$PLAYER" | head -n 12 | sed 's/^/    /'
   fi
@@ -136,6 +140,15 @@ elif [ -f "$SHOTS" ]; then
   if [ "$proof" = 1 ]; then echo "ok: no Titan fight in a proof tour"
   elif [ "${nt:-0}" -eq 0 ]; then bad "no SBBOUNDS titan-* lines in shots.log (Titan pose check did not run)"
   else echo "ok: $nt Titan shots pose-checked (SBBOUNDS titan-*; any BAD fails above)"; fi
+fi
+
+# The same hero loaded six times stands at the same height (L377): SBHEIGHT root and pelvis within 2 mm over a hero's loads.
+if [ -f "$SHOTS" ] && grep -q '^load heights on' "$SHOTS"; then
+  hts=$(grep '^SBHEIGHT ' "$SHOTS" | awk '{n[$2]++; for(i=3;i<=NF;i++){split($i,a,"="); if(a[1]!="root"&&a[1]!="pelvis")continue; k=$2" "a[1]; v=a[2]+0
+      if(!(k in lo)||v<lo[k])lo[k]=v; if(!(k in hi)||v>hi[k])hi[k]=v}}
+    END{for(k in lo) if(hi[k]-lo[k]>0.002) printf "BAD %s from %.4f to %.4f m\n",k,lo[k],hi[k]; h=0; for(x in n){h++; if(n[x]<6) printf "BAD %s only %d loads\n",x,n[x]}; if(h<2) printf "BAD only %d heroes measured\n",h}' || true)
+  if [ -n "$hts" ]; then bad "a hero loads at a different height from one load to the next (SBHEIGHT):"; sed 's/^/    /' <<<"$hts"
+  else echo "ok: heroes load at the same height every time (SBHEIGHT)"; fi
 fi
 
 if [ -f "$SHOTS" ] && grep -q '^capes tour on' "$SHOTS"; then
@@ -270,6 +283,12 @@ if [ -f "$SHOTS" ]; then
   pin=$(grep -m 1 -E "^SBTIER [A-Za-z]+ pinned \(main tour" "$SHOTS" || true)
   if [ -z "$pin" ]; then bad "the main tour did not pin the game tier (no \"SBTIER <tier> pinned (main tour\" line)"
   else echo "ok: $pin"; grep -m 1 -E "^SBBUDGET battle-mid " "$SHOTS" | sed -E "s/^(SBBUDGET battle-mid tier=[A-Za-z?]+ unity=[A-Za-z]+ ui=[a-z]+).*/ok: \1/" || true; fi
+fi
+
+# Effects round 7: a ground effect that hides the floor round a unit in a campaign scene shot (SBFX floor <scene> ... SOLID:
+# ShotsMode SceneFloor, the same frame with and without the flat decals).
+if [ -f "$SHOTS" ] && grep -q '^SBFX floor .* SOLID' "$SHOTS"; then
+  bad "a ground effect hides the floor in a scene shot (a solid disc; Core BattleFx.FloorSolid):"; grep '^SBFX floor .* SOLID' "$SHOTS" | sed 's/^/    /'
 fi
 
 # Name plates (PLAN step 137, L068/L083): printed, not a gate yet.
