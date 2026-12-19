@@ -352,7 +352,7 @@ static class BattleLineTests
               "bars: the placer is deterministic (the same frame lays out the same, whatever came before), and before a model is posed its bar is seeded from the rest-pose head");
     }
 
-    // ---------- the 4:3 boss shot (barFromOwner margin, L408) ----------
+    // ---------- the 4:3 boss shot (barFromOwner margin, L406) ----------
     // Real builds on tablet-4x3-land matrix-battle-boss-staged (2048x1536, stage 10-6's boss wave: Aurelia, Thrain the boss,
     // Kaito) read barFromOwner 10.9% (Aurelia's bar over the next hero) and 15.6% (Thrain), gate 8%: the boss camera (32 / 22)
     // packs the rows on 4:3, where a 104-unit bar is 16% of the width, and the placer slid bars sideways into gaps. Offline,
