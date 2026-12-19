@@ -57,16 +57,18 @@ LOCKS = [
     # at the temples and fall in front of the shoulders onto the chest (the card's length). No spring chain (a chain
     # beside the jaw spiked out in Death01, pass 3): Head down to the jaw, then graded through neck_01 to spine_03
     # (body: s where Head starts to give way, where neck_01 peaks, where spine_03 has it all), so the ends lie on the chest.
-    dict(ch={}, body=(0.30, 0.50, 0.72), hang=(0.42, 0.8), w=0.028, to=0.021, ti=0.016, amp=0.014, ph=0.6, fq=10.0, ao=0.1, aw=1.5, te=0.35, ride=3,
+    dict(ch={}, body=(0.30, 0.50, 0.72), hang=(0.42, 0.8), w=0.028, to=0.021, ti=0.016, amp=0.014, ph=0.6, fq=10.0, ao=0.1, aw=1.5, te=0.35, ride=3, bury=(0.04, 0.16),
          pts=[(-0.028, 1.788, 0.058), (-0.065, 1.762, 0.076), (-0.088, 1.712, 0.066), (-0.097, 1.650, 0.045), (-0.100, 1.590, 0.025),
               (-0.108, 1.530, 0.005), (-0.122, 1.475, 0.005), (-0.134, 1.420, 0.035), (-0.137, 1.370, 0.068), (-0.134, 1.325, 0.080)]),
-    dict(ch={}, body=(0.28, 0.48, 0.70), hang=(0.42, 0.8), w=0.022, to=0.018, ti=0.014, amp=0.014, ph=2.4, fq=10.0, ao=0.1, aw=1.5, te=0.35, ride=3,
+    dict(ch={}, body=(0.28, 0.48, 0.70), hang=(0.42, 0.8), w=0.022, to=0.018, ti=0.014, amp=0.014, ph=2.4, fq=10.0, ao=0.1, aw=1.5, te=0.35, ride=3, bury=(0.04, 0.16),
          pts=[(-0.035, 1.795, 0.020), (-0.085, 1.750, 0.030), (-0.106, 1.685, 0.012), (-0.114, 1.620, 0.000), (-0.120, 1.560, -0.010),
               (-0.132, 1.500, -0.010), (-0.142, 1.440, 0.020), (-0.140, 1.380, 0.060), (-0.134, 1.330, 0.075)]),
-    dict(ch={}, body=(0.30, 0.50, 0.72), hang=(0.42, 0.8), w=0.028, to=0.021, ti=0.016, amp=0.014, ph=4.0, fq=10.0, ao=0.1, aw=1.5, te=0.35, ride=3,
+    dict(ch={}, body=(0.30, 0.50, 0.72), hang=(0.42, 0.8), w=0.028, to=0.021, ti=0.016, amp=0.014, ph=4.0, fq=10.0, ao=0.1, aw=1.5, te=0.35, ride=3, bury=(0.04, 0.16),
          pts=[(-0.015, 1.792, 0.060), (0.045, 1.776, 0.076), (0.088, 1.735, 0.062), (0.099, 1.665, 0.036), (0.100, 1.610, 0.020), (0.104, 1.555, 0.000),
               (0.116, 1.500, 0.000), (0.130, 1.440, 0.035), (0.136, 1.390, 0.065), (0.134, 1.345, 0.076)]),
-    dict(ch={43: 1.0}, sw=0.4, w=0.024, to=0.019, ti=0.014, amp=0.013, ph=1.2, ao=0.35, te=0.25, ride=3, pts=[(-0.010, 1.792, -0.010), (0.080, 1.740, -0.030), (0.110, 1.650, -0.050), (0.113, 1.580, -0.082), (0.129, 1.525, -0.116), (0.147, 1.480, -0.142), (0.160, 1.450, -0.158)]),
+    # pass 4c: the swept lock lies inside the curtain's outline (it stood out past her left ear: a rim-lit shard on the
+    # hero page) and its start runs under the shell (a flat paddle on the crown)
+    dict(ch={43: 1.0}, sw=0.4, w=0.024, to=0.019, ti=0.014, amp=0.013, ph=1.2, ao=0.35, te=0.25, ride=3, bury=(0.10, 0.40), pts=[(-0.010, 1.792, -0.010), (0.080, 1.740, -0.030), (0.105, 1.650, -0.055), (0.108, 1.580, -0.090), (0.112, 1.525, -0.125), (0.118, 1.480, -0.150), (0.122, 1.450, -0.165)]),
     # wavy strand groups in the curtain's edges and hem
     dict(ch={}, w=0.016, to=0.011, ti=0.008, amp=0.012, ph=0.4, pts=[(-0.098, 1.665, -0.045), (-0.110, 1.610, -0.050), (-0.119, 1.565, -0.060), (-0.125, 1.530, -0.070), (-0.127, 1.510, -0.076)]),
     dict(ch={41: 0.7, 42: 0.3}, w=0.017, to=0.011, ti=0.008, amp=0.013, ph=3.1, pts=[(-0.028, 1.610, -0.160), (-0.033, 1.535, -0.176), (-0.030, 1.465, -0.188), (-0.035, 1.415, -0.196), (-0.031, 1.385, -0.199)]),
@@ -246,7 +248,11 @@ def build_lock(L, shellT=None, body=None):
             # on the skull the lock lies on the shell (a third of its thickness out), so it never loops off the head
             d = unit(c - C); rs = raycast([d], shellT)[0]
             if not np.isnan(rs):
-                k_ = float(smooth(1.68, 1.73, c[1])); c = c * (1 - k_) + (C + d * (rs + 0.35 * L["to"] * st)) * k_
+                # pass 4c: the first part of a lock runs under the shell (it leaves the hair mass at the temple): lying on
+                # the shell from the part, its narrow start read as a flat pointed paddle on top of the head in the game
+                e_ = float(smooth(L.get("bury", (0.0, 0.0))[0], L.get("bury", (0.0, 0.0))[1], s[i])) if L.get("bury") else 1.0
+                off_ = 0.35 * L["to"] * st * e_ - 0.012 * (1 - e_)
+                k_ = float(smooth(1.68, 1.73, c[1])); c = c * (1 - k_) + (C + d * (rs + off_)) * k_
         if body is not None and hang > 0.02:
             r = L["to"] * st + 0.004; Bp, Bn = body
             for _ in range(4):
