@@ -4312,7 +4312,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L396, L391
 - Evidence: unity/Tools~/blenderforge/ao_floor_ansel.py; unity/Tools~/artgen/sources/ansel/v2/README.md
 
-## L424 - Ysolde's "mouth smear" in Hit was baked AO, not the face rig: a held chain stretched the AO reach to 30 cm
+## L422 - Ysolde's "mouth smear" in Hit was baked AO, not the face rig: a held chain stretched the AO reach to 30 cm
 - Status: open
 - Systems: hero-models, art-pipeline, character-td
 - Symptom: real build run 50434836797: a dark smear from Ysolde's right mouth corner down to her chin in Hit-0..2 (and in Ult/Win frames whenever her face turned to the camera); the menu face close-up was clean.
@@ -4322,7 +4322,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L421, L075, L094, L415
 - Evidence: unity/Tools~/models/ao_face_ysolde.mjs; unity/Tools~/artgen/sources/ysolde/v2/README.md; unity/Tools~/artgen/sources/ysolde/v2/ysolde_mouth_before_after.jpg
 
-## L425 - Ansel's torn sleeve-to-hip strip and robe "fins": a fused T-pose robe pulled in by the arms, plus drape webs
+## L423 - Ansel's torn sleeve-to-hip strip and robe "fins": a fused T-pose robe pulled in by the arms, plus drape webs
 - Status: open
 - Systems: hero-models, character-td, combat-anim
 - Symptom: real build run 50434836797 on his own clips (Sig_Ansel_*): a red strip from the left sleeve to the hip whenever the censer arm lifts (Win, Ult, Cast) and both robe sides lifting out like fins in Support. Offline tear_check with his clips read area 0 and the offline Win pose kept the arm down, so neither the number nor the clip frames showed it.
