@@ -4290,3 +4290,14 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: run grip_frame.mjs on every new chain body before keying; look at a front view before believing a screen-overlap count; check the skill targets (GameData) before choosing an ultimate's motion.
 - Related: L378, L418, L408, L417
 - Evidence: unity/Tools~/models/chainkit/grip_frame.mjs, chainkit/weapons.json (_screenHeld), blenderforge/chain_set.py POSES (branch claude/chain-heroes-clips)
+
+## L420 - Long coats and robes on a hand-weapon body: fall forward and walk briskly, and judge them on real-build frames, not the tear number
+- Status: solved
+- Systems: animation, character-td, rig-runtime
+- Symptom: the chain heroes' first real builds (claude/chain-heroes-clips, runs 50405387318 and 50414128313): Ambrose's coat flap stretched into a sheet over his leg lying on his back (tear 630), Ansel's robe spread into a torn fan of spikes on his back (tear 6, so the number missed it), Ansel's hem shredded and Ambrose's coat front stood up as a plate over the knee in the jog; Ysolde's whip swung through her legs in the run and across her face in the overhead whirl.
+- Cause: the shared Death01 (on the back) and Jog_Fwd_Loop drive the legs through long skirt springs; tear_check measures stretched triangles, not cloth fanned out flat or pushed up whole; a whip whirled at head height droops through the head under gravity.
+- Fix: chain_set.py POSES death_src="Defeat_Slump" (Ansel, Ambrose) and run_src="Walk_Formal_Loop" (Ansel, Ambrose), as the gowned heroes do (L242); Ysolde's run fist held out wide and her Ult whirled in a vertical circle at her right side. Real-build tear: Ambrose 630 -> 137.
+- Prevention: a hero whose cloth reaches the knee gets the gowned clip choices before the first real build; review the real-build clip tour with a fresh reviewer every time, a low tear number does not clear a frame; keep hanging weapons' whirls beside the body, never round the head.
+- Related: L242, L418, L419
+- Evidence: unity/Tools~/blenderforge/chain_set.py POSES (death_src, run_src), real-build frames 288/378 Ansel Death-3, 233 Ansel Run-2, 749 Ambrose Death-2, 627 Ysolde Ult-2, 598 Ysolde Run-3 (sigilbound-unity-motion)
+

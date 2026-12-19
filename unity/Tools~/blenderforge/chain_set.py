@@ -174,6 +174,8 @@ REC = (0.45, 0.4, 0.14, 0.12)          # recovering
 HIP_FREE = (V(0.3, 0.15, -0.94), V(-0.35, -0.55, -0.75))   # free fist resting at the belt
 POSES = {
     "ansel": dict(
+        death_src="Defeat_Slump",   # on his back the robe skirt spread into a torn fan (real build 2026-12-18, Death-3 back)
+        run_src="Walk_Formal_Loop",  # the jog pushed his knees through the robe hem (real build Run-2): the gowned heroes' brisk walk
         free_in_run=True,   # the free arm held relaxed in the run: the shared jog swung his hand up behind his head
         guard=(V(-0.4, -0.1, -0.9), V(-0.75, -0.35, -0.55), V(-0.1, 0.0, -1)),
         run=(V(-0.4, -0.05, -0.92), V(-0.7, -0.4, -0.6), V(-0.15, 0.1, -0.98)),
@@ -243,7 +245,7 @@ POSES = {
         }),
     "ysolde": dict(
         guard=(V(-0.4, -0.2, -0.9), V(-0.45, -0.6, -0.65), V(-0.3, -0.1, -0.95)),     # right fist out at the hip, the whip's loop hanging beside her
-        run=(V(-0.4, -0.15, -0.9), V(-0.45, -0.5, -0.74), V(-0.35, -0.1, -0.93)),
+        run=(V(-0.62, -0.05, -0.78), V(-0.7, -0.35, -0.62), V(-0.55, 0.05, -0.83)),   # fist out wide: the whip swung through her legs (real build Run-3)
         free=FREE_REST,
         moves={
             "Strike": [K(0, G, G, G, G),                                                                   # overhead crack (contact 11)
@@ -260,14 +262,14 @@ POSES = {
                      K(6, (0.3, 0.3, 0.1, 0.0), (-4, 0), (V(-0.4, -0.6, -0.7), V(-0.25, -0.85, 0.45)), V(-0.2, -0.6, -0.77), (V(0.4, -0.6, -0.7), V(0.25, -0.85, 0.45))),
                      K(10, (0.3, 0.3, 0.1, 0.0), (-2, -4), (V(-0.5, -0.65, -0.57), V(-0.3, -0.9, 0.3)), V(-0.2, -0.75, -0.63), (V(0.5, -0.65, -0.57), V(0.3, -0.9, 0.3))),
                      K(20, G, G, G, G), K(30, G, G, G, G)],
-            "Ult": [K(0, G, G, G, G),                                                                      # whirled overhead, cracked down in front (impact 22)
-                    K(5, (0.3, 0.3, 0.1, 0.0), (-6, -4), (V(-0.3, 0.0, 0.95), V(-0.2, -0.2, 0.96)), V(-0.95, 0.0, 0.3), HIP_FREE),
-                    K(9, (0.3, 0.3, 0.1, 0.0), (-6, -4), (V(-0.3, 0.0, 0.95), V(-0.2, -0.2, 0.96)), V(0.0, 0.95, 0.3), HIP_FREE),
-                    K(13, (0.3, 0.3, 0.1, 0.0), (-6, -4), (V(-0.3, 0.0, 0.95), V(-0.2, -0.2, 0.96)), V(0.95, 0.0, 0.3), HIP_FREE),
-                    K(17, S0, (-10, -6), (V(-0.3, 0.0, 0.95), V(-0.2, -0.2, 0.96)), V(0.0, -0.95, 0.3), HIP_FREE),
-                    K(22, DEEP, (14, 30), (V(-0.25, -0.9, -0.35), V(-0.15, -0.9, -0.4)), V(-0.05, -0.6, -0.8), HIP_FREE),
-                    K(30, DEEP, (14, 30), (V(-0.25, -0.9, -0.35), V(-0.15, -0.9, -0.4)), V(-0.05, -0.5, -0.86), HIP_FREE),
-                    K(38, (0.6, 0.5, 0.22, 0.25), (-4, 14), G, G), K(48, G, G, G, G)],
+             "Ult": [K(0, G, G, G, G),                                                                      # whirled at her right side, cracked down in front (impact 22); round her head it crossed her face
+                     K(5, (0.3, 0.3, 0.1, 0.0), (-6, -4), (V(-0.92, -0.1, 0.35), V(-0.75, -0.3, 0.6)), V(-0.5, 0.0, 0.87), HIP_FREE),
+                     K(9, (0.3, 0.3, 0.1, 0.0), (-6, -4), (V(-0.92, -0.1, 0.35), V(-0.75, -0.3, 0.6)), V(-0.5, 0.85, 0.15), HIP_FREE),
+                     K(13, (0.3, 0.3, 0.1, 0.0), (-6, -4), (V(-0.92, -0.1, 0.35), V(-0.75, -0.3, 0.6)), V(-0.55, 0.0, -0.83), HIP_FREE),
+                     K(17, S0, (-10, -6), (V(-0.92, -0.1, 0.35), V(-0.75, -0.3, 0.6)), V(-0.5, -0.85, 0.15), HIP_FREE),
+                     K(22, DEEP, (14, 30), (V(-0.25, -0.9, -0.35), V(-0.15, -0.9, -0.4)), V(-0.05, -0.6, -0.8), HIP_FREE),
+                     K(30, DEEP, (14, 30), (V(-0.25, -0.9, -0.35), V(-0.15, -0.9, -0.4)), V(-0.05, -0.5, -0.86), HIP_FREE),
+                     K(38, (0.6, 0.5, 0.22, 0.25), (-4, 14), G, G), K(48, G, G, G, G)],
             "Win": [K(0, G, G, G, G),                                                                      # a crack out to the side, then the whip held out from her there, hanging clear of her (raised overhead it hung down her face)
                     K(8, (0.2, 0.2, 0.02, 0.0), (-14, -4), (V(-0.75, -0.15, 0.64), V(-0.6, -0.2, 0.77)), V(-0.6, 0.1, 0.8), HIP_FREE),
                     K(16, (0.25, 0.25, 0.06, 0.0), (-6, -6), (V(-0.92, -0.25, -0.3), V(-0.85, -0.45, -0.25)), V(-0.5, -0.3, -0.8), HIP_FREE),
@@ -281,6 +283,7 @@ POSES = {
     "ambrose": dict(
         guard=(V(-0.38, -0.12, -0.92), V(-0.45, -0.45, -0.77), V(-0.25, -0.2, -0.95)),  # hook hanging point down, out from the coat
         stun=True,
+        run_src="Walk_Formal_Loop",  # the jog lifted the coat front into a plate over the knee (real build Run-2)
         death_src="Defeat_Slump",   # falls forward, as the gowned heroes do: on his back (Death01) the coat flap stretched into a sheet over his leg (real build, tear 630)   # his own dazed stand: the shared Crouch_Idle_Loop pushes his calf-length coat out over the heels
         run=(V(-0.4, -0.15, -0.9), V(-0.5, -0.6, -0.6), V(-0.3, -0.4, -0.87)),
         moves={
@@ -381,7 +384,7 @@ def chain_set(hero):
     for move in ("Strike", "Strike2", "Cast", "Ult", "Win", "Flourish"): chain_move(H, move)
     fr = True if _P(H).get("free_in_run") else None
     chain_layer(H, "Walk_Loop", "Walk", pose=_run(H), still=True, free_arm=fr)
-    chain_layer(H, "Jog_Fwd_Loop", "Run", pose=_run(H), still=True, free_arm=fr)
+    chain_layer(H, _P(H).get("run_src", "Jog_Fwd_Loop"), "Run", pose=_run(H), still=True, free_arm=fr)
     chain_layer(H, "Hit_Chest", "Hit")
     chain_layer(H, "Hit_Kneel", "BigHit", pose=_run(H), still=True)
     chain_layer(H, "Hit_Head", "HitHead")
