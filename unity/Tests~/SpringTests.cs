@@ -243,20 +243,20 @@ static class SpringTests
         //     picked opposite sides splayed the folded fan into a V and a crumpled star)
         {
             float[] angs = { 15f, 51f, 86f, 112f };
-            SpringSolver Ribs()
+            SpringSolver Ribs(bool level = false, float sweep = 0f)
             {
                 int n = 2 * angs.Length * 3; var par = new int[n]; var anc = new int[n]; var lp = new SVec[n]; var lr = new SQuat[n]; var ax = new SVec[n];
                 for (int c = 0; c < 2 * angs.Length; c++)
                 {
                     float sd = c < angs.Length ? 1f : -1f, a = angs[c % angs.Length] * (float)Math.PI / 180f;
-                    var d = new SVec(sd * (float)Math.Sin(a), -(float)Math.Cos(a), -0.02f) * 0.16f;
+                    var d = (level ? new SVec(sd * (float)Math.Sin(a), -0.15f, -(float)Math.Cos(a)) : new SVec(sd * (float)Math.Sin(a), -(float)Math.Cos(a), -0.02f)).Normalized * 0.16f;
                     for (int k = 0; k < 3; k++)
                     {
                         int i = c * 3 + k; par[i] = k == 0 ? -1 : i - 1; anc[i] = k == 0 ? 0 : -1; lr[i] = SQuat.Identity;
                         ax[i] = d; lp[i] = k == 0 ? new SVec(0, 0, -0.1f) : d;
                     }
                 }
-                return new SpringSolver(par, anc, lp, lr, ax, new SpringRig { Stiffness = 9f, Drag = 0.5f, JointRadius = 0.03f, MaxAngle = 20f, FloorBand = 0.25f, LieHeight = 0.35f, LayFlat = 1f, Under = 1f, Segments = 1f, StrikeFold = 0.1f, StrikeFoldDeg = 35f });
+                return new SpringSolver(par, anc, lp, lr, ax, new SpringRig { Stiffness = 9f, Drag = 0.5f, JointRadius = 0.03f, MaxAngle = 20f, FloorBand = 0.25f, LieHeight = 0.35f, LayFlat = 1f, Under = 1f, Segments = 1f, StrikeFold = 0.1f, StrikeFoldDeg = 15f, Sweep = sweep });
             }
             var ar = new[] { SQuat.Identity }; var ap = new[] { new SVec(0, 1.3f, 0) }; var caps = new[] { ChainKinds.Ground() };
             var on = Ribs(); var plain = Ribs();
@@ -275,6 +275,28 @@ static class SpringTests
             float back = 0; for (int i = 0; i < 2 * angs.Length * 3; i++) back = Math.Max(back, (on.Tail(i) - plain.Tail(i)).Length);
             check(open > 60f && closed < 2f, $"spring: a strike closes every rib of a wing onto one line, like a hand fan (spread {open:0} -> {closed:0.0} deg)");
             check(back < 1e-3f, $"spring: the rib fan opens again after the strike ({back * 100:0.00} cm from never struck)");
+            // a fan spread nearly LEVEL behind her (Ysabeau's own rest): the strike fold aims each closed wing down her back,
+            // 15 degrees to its side; folded in the fan's own plane the two wings stood out as an X of rods, one past her head
+            // (fresh review of real build 50348861955, L367 pass 9)
+            {
+                var lv = Ribs(true); var ar2 = new[] { SQuat.Identity }; var ap2 = new[] { new SVec(0, 1.3f, 0) };
+                for (int f6 = 0; f6 < 30; f6++) lv.Update(1 / 60f, ar2, ap2, caps, 1, false);
+                lv.Striking = true; for (int f6 = 0; f6 < 12; f6++) lv.Update(1 / 60f, ar2, ap2, caps, 1, false);
+                var wr = Dir(lv, 1, 0); var wl = Dir(lv, angs.Length + 1, 0);
+                float vee = (float)(Math.Acos(Math.Min(1f, SVec.Dot(wr, wl))) * 180 / Math.PI);
+                check(wr.Y < -0.8f && wl.Y < -0.8f && vee < 45f && wr.X * wl.X < 0f, $"spring: a level rib fan folds down her back in a strike (wing dirs y {wr.Y:0.00} / {wl.Y:0.00}, {vee:0} deg apart)");
+            }
+            // swept (SpringRig.Sweep 30): standing, each wing's tips sit further back (-z) than unswept, the same on both sides; a
+            // strike fold eases the sweep out, so the closed wings land where the unswept ones do (L367 pass 9)
+            {
+                var sw = Ribs(false, 30f); var un = Ribs(); var ar3 = new[] { SQuat.Identity }; var ap3 = new[] { new SVec(0, 1.3f, 0) };
+                void Both(int n3) { for (int f7 = 0; f7 < n3; f7++) { sw.Update(1 / 60f, ar3, ap3, caps, 1, false); un.Update(1 / 60f, ar3, ap3, caps, 1, false); } }
+                Both(60); int tR = 3 * 3 - 1, tL = (angs.Length + 3) * 3 - 1;
+                float backR = un.Tail(tR).Z - sw.Tail(tR).Z, backL = un.Tail(tL).Z - sw.Tail(tL).Z;
+                sw.Striking = true; un.Striking = true; Both(30);
+                float gap = 0; for (int i = 0; i < 2 * angs.Length * 3; i++) gap = Math.Max(gap, (sw.Tail(i) - un.Tail(i)).Length);
+                check(backR > 0.03f && backL > 0.03f && Math.Abs(backR - backL) < 0.01f && gap < 0.01f, $"spring: a swept fan stands back on both sides and folds where the unswept one does (tips back {backR * 100:0.0} / {backL * 100:0.0} cm, folded gap {gap * 100:0.00} cm)");
+            }
             // she falls face down: her up axis lies along the floor, her back faces the sky, the anchor near the floor
             on.Lying = true; ar[0] = SQuat.FromTo(new SVec(0, 1, 0), new SVec(0, 0, 1)); ap[0] = new SVec(0, 0.05f, 0); Step(90);
             float zig = Math.Max(Spread(on, 1), Spread(on, 2));

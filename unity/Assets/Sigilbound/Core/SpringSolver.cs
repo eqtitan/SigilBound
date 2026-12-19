@@ -434,7 +434,7 @@ namespace Sigilbound.Core
                 if (_parent[i] < 0) { pr = anchorRot[_anchor[i]]; pp = anchorPos[_anchor[i]]; }
                 else { pr = _rot[_parent[i]]; pp = _head[_parent[i]]; }
                 var head = pp + pr.Rotate(_lpos[i]);
-                var restR = (pr * _lrot[i]).Normalized;
+                var restR = RestOf(pr, i);
                 float L = _len[i]; Hit[i] = 0;
                 if (band > 0) _arot[i] = ((_parent[i] < 0 ? anchorRot[_anchor[i]] : _arot[_parent[i]]) * _lrot[i]).Normalized;
                 var boneDir = restR.Rotate(_axis[i]); var restDir = boneDir;
@@ -647,7 +647,7 @@ namespace Sigilbound.Core
                 SQuat pr; SVec pp;
                 if (_parent[i] < 0) { pr = anchorRot[_anchor[i]]; pp = anchorPos[_anchor[i]]; }
                 else { pr = _rot[_parent[i]]; pp = _head[_parent[i]]; }
-                var head = pp + pr.Rotate(_lpos[i]); var restR = (pr * _lrot[i]).Normalized; float L = _len[i];
+                var head = pp + pr.Rotate(_lpos[i]); var restR = RestOf(pr, i); float L = _len[i];
                 var next = head + (_cur[i] - head).Normalized * L;
                 Collide(ref next, head, L, jr, _flat[i], caps, nCaps, i);
                 _cur[i] = next;
@@ -665,7 +665,7 @@ namespace Sigilbound.Core
                 if (_parent[i] < 0) { pr = anchorRot[_anchor[i]]; pp = anchorPos[_anchor[i]]; }
                 else { pr = _rot[_parent[i]]; pp = _head[_parent[i]]; }
                 var head = pp + pr.Rotate(_lpos[i]);
-                var restR = (pr * _lrot[i]).Normalized;
+                var restR = RestOf(pr, i);
                 var q = _lay[i] ? (_parent[i] < 0 ? LayRot(anchorRot[_anchor[i]], restR, i) : LayChild(restR, i, head))
                                 : (SQuat.FromTo(restR.Rotate(_axis[i]), _cur[i] - head) * restR).Normalized;
                 if (_lay[i]) _cur[i] = head + q.Rotate(_axis[i]);
@@ -724,11 +724,21 @@ namespace Sigilbound.Core
             _foldSide[i] = anchorRot.Rotate(side);   // model space, for LayChild's tie-break
             float a = (ZigAmount() > 0f ? FoldDeg : Rig.StrikeFoldDeg) * (float)Math.PI / 180f;
             var fA = (down.Normalized * (float)Math.Cos(a) + side * (float)Math.Sin(a)).Normalized;
+            if (ZigAmount() <= 0f && _haveBack)
+            {   // a strike fold aims down her BACK, not down the fan's own plane: Ysabeau's rib fan spreads nearly level behind her, so
+                // its in-plane "down" pointed sideways and the two closed wings stood out as long rods in an X, one past her head, one
+                // to her boot (fresh review of real build 50348861955, L367 pass 9). Down blends her back's down with world down
+                // (StrikeWorld; a lunge tips her back toward level), each wing StrikeFoldDeg to its own side, a little off her back
+                var x = SVec.Cross(_upA, _backA).Normalized; float sg = SVec.Dot(side, x) >= 0f ? 1f : -1f;
+                var dn = (_upA * -(1f - StrikeWorld) + anchorRot.Inverse.Rotate(new SVec(0, -1, 0)) * StrikeWorld).Normalized;
+                fA = (dn * (float)Math.Cos(a) + x * (sg * (float)Math.Sin(a)) + _backA * StrikeBack).Normalized;
+            }
             var fold = (lv * anchorRot * SQuat.FromTo(d, fA) * _lrot[i]).Normalized;
             float t = FoldAmount();
             return Nlerp(flat, fold, t);
         }
         public const float FoldTime = 0.3f, FoldDeg = 5f, ZigDeg = 170f;
+        public const float StrikeWorld = 0.5f, StrikeBack = 0.3f;   // the strike fold's share of world down, and its lean off the back
         // the fold follows her tip onto her back in a death/defeat clip (or starts once she lies): from the clip's first frame, a half-closed fan
         // standing behind her upright crumpled; open while falling, it stood up as a tall panel (fresh review, build 49349603452, L367)
         public const float TiltFrom = 0.3f, TiltTo = 0.55f;   // the back direction's drop under level (sine): a stumble dips it 0.29
@@ -784,6 +794,28 @@ namespace Sigilbound.Core
             var up = ar.Inverse.Rotate(new SVec(0, 1, 0)); var h = b0 - up * SVec.Dot(b0, up);
             _upA = up.Normalized;   // always: a strike fold points the spars down even when the roots sit on the anchor (no back offset)
             if (h.Length > 1e-4f) { _backA = h.Normalized; _haveBack = true; }
+            if (_haveBack && Rig.Sweep > 0f)
+            {   // SpringRig.Sweep: each root's turn sign, from its side in the fan's plane (as LayRot's strike fold): a turn +a about up
+                // moves the back's +x (up x back) toward the front, so a wing on +x turns by -a
+                _sweepSg = new float[_parent.Length]; var x = SVec.Cross(_upA, _backA).Normalized;
+                for (int i = 0; i < _parent.Length; i++)
+                {
+                    if (_parent[i] >= 0 || _layN[i].Length < 0.5f) continue;
+                    var d = _lrot[i].Rotate(_axis[i]); var nA = _layN[i];
+                    var down = _upA * -1f; down = (down - nA * SVec.Dot(down, nA)).Normalized;
+                    var side = d - nA * SVec.Dot(d, nA); side = side - down * SVec.Dot(side, down);
+                    _sweepSg[i] = SVec.Dot(side, x) >= 0f ? -1f : 1f;
+                }
+            }
+        }
+        float[] _sweepSg;
+        // a joint's animated rest: its parent's pose times its own rest; a swept fan's root (SpringRig.Sweep) turned about the back's
+        // vertical, eased out while it folds
+        SQuat RestOf(SQuat pr, int i)
+        {
+            if (_parent[i] >= 0 || _sweepSg == null || _sweepSg[i] == 0f) return (pr * _lrot[i]).Normalized;
+            float h = Rig.Sweep * (1f - FoldAmount()) * _sweepSg[i] * (float)Math.PI / 360f, sn = (float)Math.Sin(h);
+            return (pr * new SQuat(_upA.X * sn, _upA.Y * sn, _upA.Z * sn, (float)Math.Cos(h)) * _lrot[i]).Normalized;
         }
 
         bool UnderBody(SQuat[] anchorRot, SVec[] anchorPos)

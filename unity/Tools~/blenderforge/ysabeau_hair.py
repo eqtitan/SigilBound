@@ -1,18 +1,21 @@
 """Ysabeau's hair as on her card (owner decision: no cap, long hair on spring chains). A patch of the shipped kit GLB
 (a kit rebuild would wipe her other patches, L359):
 1. deletes the cap and goggles (8 separate Head islands above the hairline: brim, three crown shells, two goggle frames,
-   two lenses; the counts are asserted);
+   two lenses) and the kit's short hair under them (its edge poked through at her right temple); the counts are asserted;
 2. adds a hair shell over the skull (the kit flattened her skull and hair under the cap, L034, so the shell is a dome of
-   its own that meets the head only at the hairline, where its last row tucks under the skin; parted 2 cm to her left),
-   a closed curtain of hair down her back to just below the shoulders (lobed, pointed hem, dark inner face) and four
-   wide locks that leave the part and drape down the sides: two framing her face (the right pair ends above the collar and rides the head), two
+   its own that thins to 2.5 mm over the skin along the lower 3/4 of each strand and meets the forehead flush, its last
+   row tucked under the skin; side part 2.5 cm to her right, as on the card), a closed curtain of hair down her back to
+   just below the shoulders (lobed, pointed hem, dark inner face; its sides stay behind the neck, not inside the collar)
+   and locks that leave the part: three long, near-round, wavy face-framing locks that fall in front of the shoulders
+   (Head down to the jaw, then graded through neck_01 to spine_03, no chain: they lie on the chest when she falls), one
    swept back on her left. Every piece is closed and starts inside the shell; the game culls back faces (L035) and the
    new faces point outward (checked);
-3. rigs it: shell and lock tops 100% Head; the hanging part on four Hair spring chains sb_40..43 of 3 bones + a tip
-   (12 joints), built as physics_rig.py add_chain() builds them, tent weights down each chain with the root band kept on
-   Head, joints at rest outside the Hair kind's colliders by its joint radius (pushed out as physics_rig.push_out());
-4. paints the hair in two free atlas rectangles (lit strands, darker underside), nothing else: every other vertex,
-   weight, UV and texel block stays as it was (the script prints the diff).
+3. rigs it: shell and lock tops 100% Head; the curtain and the swept lock on four Hair spring chains sb_40..43 of 3
+   bones + a tip (12 joints), built as physics_rig.py add_chain() builds them, tent weights down each chain with the root
+   band kept on Head, joints at rest outside the Hair kind's colliders by its joint radius (pushed out as
+   physics_rig.push_out());
+4. paints the hair in two free atlas rectangles (lit strands, darker underside; a cool dark brown near the card's),
+   nothing else: every other vertex, weight, UV and texel block stays as it was (the script prints the diff).
 
     python ysabeau_hair.py SRC.glb SRC_albedo.jpg SRC_ao.jpg DST.glb DST_albedo.jpg DST_ao.jpg
 
@@ -50,10 +53,20 @@ CHAINS = {
 # laid just under the hair shell's surface, so a lock leaves the part as a low ridge and only stands out where it hangs.
 # The hanging points sit about 1 cm inside the curtain's edge, so a lock grows out of the mass instead of lying on it.
 LOCKS = [
-    dict(ch={}, w=0.031, to=0.020, ti=0.013, amp=0.012, ph=2.2, ride=3, pts=[(0.015, 1.775, 0.055), (-0.060, 1.750, 0.070), (-0.095, 1.690, 0.055), (-0.098, 1.630, 0.034), (-0.101, 1.590, 0.030), (-0.104, 1.560, 0.028), (-0.105, 1.538, 0.028)]),
-    dict(ch={}, w=0.031, to=0.020, ti=0.013, amp=0.012, ph=0.9, ride=3, pts=[(-0.010, 1.790, 0.010), (-0.085, 1.730, 0.015), (-0.105, 1.670, 0.008), (-0.104, 1.610, -0.004), (-0.107, 1.580, -0.004), (-0.110, 1.555, -0.002), (-0.112, 1.538, 0.000)]),
-    dict(ch={}, w=0.030, to=0.019, ti=0.012, amp=0.011, ph=5.6, ride=3, pts=[(0.025, 1.780, 0.050), (0.075, 1.740, 0.060), (0.100, 1.680, 0.040), (0.099, 1.625, 0.016), (0.102, 1.580, -0.004), (0.106, 1.540, -0.018)]),
-    dict(ch={43: 1.0}, sw=0.4, w=0.031, to=0.020, ti=0.012, amp=0.013, ph=1.2, ride=3, pts=[(0.040, 1.785, -0.010), (0.095, 1.720, -0.030), (0.110, 1.650, -0.050), (0.113, 1.580, -0.082), (0.129, 1.525, -0.116), (0.147, 1.480, -0.142), (0.160, 1.450, -0.158)]),
+    # pass 4: the face-framing locks are long, near-round, wavy tubes that leave the side part, frame the face with volume
+    # at the temples and fall in front of the shoulders onto the chest (the card's length). No spring chain (a chain
+    # beside the jaw spiked out in Death01, pass 3): Head down to the jaw, then graded through neck_01 to spine_03
+    # (body: s where Head starts to give way, where neck_01 peaks, where spine_03 has it all), so the ends lie on the chest.
+    dict(ch={}, body=(0.30, 0.50, 0.72), hang=(0.42, 0.8), w=0.028, to=0.021, ti=0.016, amp=0.014, ph=0.6, fq=10.0, ao=0.1, aw=1.5, te=0.35, ride=3,
+         pts=[(-0.028, 1.788, 0.058), (-0.065, 1.762, 0.076), (-0.088, 1.712, 0.066), (-0.097, 1.650, 0.045), (-0.100, 1.590, 0.025),
+              (-0.108, 1.530, 0.005), (-0.122, 1.475, 0.005), (-0.134, 1.420, 0.035), (-0.137, 1.370, 0.068), (-0.134, 1.325, 0.080)]),
+    dict(ch={}, body=(0.28, 0.48, 0.70), hang=(0.42, 0.8), w=0.022, to=0.018, ti=0.014, amp=0.014, ph=2.4, fq=10.0, ao=0.1, aw=1.5, te=0.35, ride=3,
+         pts=[(-0.035, 1.795, 0.020), (-0.085, 1.750, 0.030), (-0.106, 1.685, 0.012), (-0.114, 1.620, 0.000), (-0.120, 1.560, -0.010),
+              (-0.132, 1.500, -0.010), (-0.142, 1.440, 0.020), (-0.140, 1.380, 0.060), (-0.134, 1.330, 0.075)]),
+    dict(ch={}, body=(0.30, 0.50, 0.72), hang=(0.42, 0.8), w=0.028, to=0.021, ti=0.016, amp=0.014, ph=4.0, fq=10.0, ao=0.1, aw=1.5, te=0.35, ride=3,
+         pts=[(-0.015, 1.792, 0.060), (0.045, 1.776, 0.076), (0.088, 1.735, 0.062), (0.099, 1.665, 0.036), (0.100, 1.610, 0.020), (0.104, 1.555, 0.000),
+              (0.116, 1.500, 0.000), (0.130, 1.440, 0.035), (0.136, 1.390, 0.065), (0.134, 1.345, 0.076)]),
+    dict(ch={43: 1.0}, sw=0.4, w=0.024, to=0.019, ti=0.014, amp=0.013, ph=1.2, ao=0.35, te=0.25, ride=3, pts=[(-0.010, 1.792, -0.010), (0.080, 1.740, -0.030), (0.110, 1.650, -0.050), (0.113, 1.580, -0.082), (0.129, 1.525, -0.116), (0.147, 1.480, -0.142), (0.160, 1.450, -0.158)]),
     # wavy strand groups in the curtain's edges and hem
     dict(ch={}, w=0.016, to=0.011, ti=0.008, amp=0.012, ph=0.4, pts=[(-0.098, 1.665, -0.045), (-0.110, 1.610, -0.050), (-0.119, 1.565, -0.060), (-0.125, 1.530, -0.070), (-0.127, 1.510, -0.076)]),
     dict(ch={41: 0.7, 42: 0.3}, w=0.017, to=0.011, ti=0.008, amp=0.013, ph=3.1, pts=[(-0.028, 1.610, -0.160), (-0.033, 1.535, -0.176), (-0.030, 1.465, -0.188), (-0.035, 1.415, -0.196), (-0.031, 1.385, -0.199)]),
@@ -62,7 +75,7 @@ LOCKS = [
 # The curtain down her back: a closed sheet (lit outside, dark inside) on chains 40..43 by its position across.
 CUR_COLS, CUR_ROWS = 16, 11
 CUR_CHAINS = [(-0.72, 40), (-0.25, 41), (0.22, 42), (0.72, 43)]     # position across (-1 her right edge .. +1 her left edge) -> chain
-HAIR_RGB = (44, 25, 13)   # albedo that reads as the card's brown under the game light (gear_sim render: lit median vs the card's)
+HAIR_RGB = (40, 28, 17)   # albedo that reads as the card's brown under the game light (gear_sim render: lit median vs the card's)
 RINGS = 14      # rings per lock
 SIDE = 5        # vertices across each half (outer, inner) of a ring
 
@@ -149,7 +162,7 @@ def build_shell(T):
     """A grid of strands that run from the part (a line along the top of the head, 2 cm to her left, front to crown) down
     to the hairline: forward off its front end, down her right side, round the crown, down her left side. Rows 0..M from
     part to hairline; the last row sits under the skin so no open edge shows."""
-    M = 7; px = 0.2; a0, a1 = np.radians(58), np.radians(122)
+    M = 9; px = -0.25; a0, a1 = np.radians(58), np.radians(122)
     q_of = lambda a: unit([px, np.sin(a), np.cos(a)])
     # where each strand starts on the part: 3 columns off its front end, 5 along it (her right), 8 round the crown,
     # 5 back along it (her left), 4 off the front end again (the last column is the first)
@@ -172,10 +185,12 @@ def build_shell(T):
             d = dirs[k, m]; t = m / M; rd = dome_r(d); rr = ray[k, m]
             if np.isnan(rr): rr = rd * 0.85
             back = float(smooth(70, 100, abs(np.degrees(np.arctan2(d[0], d[2])))))   # behind the ears the curtain covers the hairline
-            if m == M: r = (rr - 0.006) * (1 - back) + rd * 0.88 * back    # tucked under the skin / inside the curtain
+            if m == M: r = (rr - 0.004) * (1 - back) + rd * 0.88 * back    # tucked under the skin / inside the curtain
             else:
-                s = float(smooth(0.6, 1.0, t)) * (1 - back); r = max(rd * (1 - s) + (rr + 0.007) * s, rr + 0.005)
-                if m == 0: r -= 0.005                                   # the part is a shallow groove
+                # pass 4: the volume thins to 2.5 mm over the skin along the lower 3/4 of each strand, so the hairline meets
+                # the forehead flush (pass 3 kept the full volume to 1 row above the skin: a rolled rim read as a cap)
+                s = float(smooth(0.2, 0.95, t)) * (1 - back); r = max(rd * (1 - s) + (rr + 0.0025) * s, rr + 0.0025)
+                if m == 0: r -= 0.008 * {3: 0.0, 4: 0.5, 19: 0.5, 20: 0.0}.get(k, float(3 <= k <= 20))   # the part is a groove (not where the strands fan off its front end)
             V[k, m] = C + d * r
             UV[k, m] = (abs(((k / 4.0) + 1) % 2 - 1), t * 0.9)          # mirrored repeat round the head: no seam
     idx = np.arange((K + 1) * (M + 1)).reshape(K + 1, M + 1); F = []
@@ -205,26 +220,47 @@ def catmull(pts, n):
     return np.array(out)
 
 
-def build_lock(L):
-    """A closed tube along the lock's curve: a flat oval ring (outer half on the lit strands, inner half on the dark
-    underside, both side edges are UV seams), a soft wave that grows toward the tip, tapered to a point at both ends."""
-    n = RINGS; pts = [np.array(p, float) for p in L["pts"]]
+def build_lock(L, shellT=None, body=None):
+    """A closed tube along the lock's curve: a near-round ring (outer half on the lit strands, inner half on the dark
+    underside, both side edges are UV seams), a soft wave that grows toward the tip, tapered at both ends.
+    shellT: the shell's triangles (the riding points are laid just under its surface); body: (points, normals) of the old
+    mesh, the hanging centre line is pushed out of it by the lock's thickness + 4 mm."""
+    pts = [np.array(p, float) for p in L["pts"]]; n = max(RINGS, 3 * len(pts))
     for i in range(L.get("ride", 0)):
-        d = unit(pts[i] - C); pts[i] = C + d * (dome_r(d) - (0.007 if i else 0.02))
+        d = unit(pts[i] - C)
+        rs = raycast([d], shellT)[0] if shellT is not None else np.nan
+        if np.isnan(rs): rs = dome_r(d)
+        pts[i] = C + d * (rs - (0.004 if i else 0.015))
     cen = catmull(pts, n); s = np.linspace(0, 1, n); V = []; UV = []; half = []
+    fq = L.get("fq", 7.2); ao = L.get("ao", 0.35); aw = L.get("aw", 1.6); te = L.get("te", 0.12)
+    cs = []
     for i in range(n):
         t = unit(cen[min(i + 1, n - 1)] - cen[max(i - 1, 0)])
         o = unit(cen[i] - np.array([0.0, min(cen[i][1], C[1]), -0.015])); o = unit(o - (o @ t) * t); wd = np.cross(t, o)
         hang = float(smooth(0.3, 0.7, s[i])) if L.get("ride") else float(smooth(0.1, 0.5, s[i]))
-        wave = 1.6 * L["amp"] * hang * np.sin(s[i] * 7.2 + L["ph"])               # a gentle S, a little over one turn
-        c = cen[i] + wd * wave + o * (0.35 * L["amp"] * hang * np.cos(s[i] * 7.2 + L["ph"]))
-        sw = max(float(smooth(0, 0.22, s[i]) * (1 - 0.88 * smooth(0.5, 1.0, s[i]))), 0.1)      # width: widest at the cheek, a long taper
-        st = max(float(smooth(0.05, 0.45, s[i]) * (1 - 0.85 * smooth(0.6, 1.0, s[i]))), 0.1)   # thickness: thin on the head, round where it hangs
+        if L.get("hang"): hang = float(smooth(L["hang"][0], L["hang"][1], s[i]))
+        c = cen[i] + L["amp"] * hang * (aw * np.sin(s[i] * fq + L["ph"]) * wd + ao * np.cos(s[i] * fq + L["ph"]) * o)
+        sw = max(float(smooth(0, 0.22, s[i]) * (1 - (1 - te) * smooth(0.5, 1.0, s[i]))), 0.1)      # width: widest at the cheek, a long taper
+        st = max(float(smooth(0.05, 0.45, s[i]) * (1 - (1 - te - 0.03) * smooth(0.6, 1.0, s[i]))), 0.1)   # thickness: thin on the head, round where it hangs
+        if shellT is not None and c[1] > 1.68:
+            # on the skull the lock lies on the shell (a third of its thickness out), so it never loops off the head
+            d = unit(c - C); rs = raycast([d], shellT)[0]
+            if not np.isnan(rs):
+                k_ = float(smooth(1.68, 1.73, c[1])); c = c * (1 - k_) + (C + d * (rs + 0.35 * L["to"] * st)) * k_
+        if body is not None and hang > 0.02:
+            r = L["to"] * st + 0.004; Bp, Bn = body
+            for _ in range(4):
+                k = int(np.argmin(((Bp - c) ** 2).sum(1))); dd = float((c - Bp[k]) @ Bn[k])
+                if dd >= r: break
+                c = c + Bn[k] * (r - dd)
+        cs.append((c, t, o, wd, sw, st))
+    for i, (c, t, o, wd, sw, st) in enumerate(cs):
         w = L["w"] * sw
         for side, th in ((0, L["to"] * st), (1, -L["ti"] * st)):
             for a in range(SIDE):
                 x = -1 + 2 * a / (SIDE - 1); xx = x if side == 0 else -x
                 V.append(c + wd * (w * xx) + o * (th * (1 - x * x) ** 0.5)); UV.append((a / (SIDE - 1), s[i])); half.append(side)
+    cen = np.array([c for c, *_ in cs])
     for side in (0, 1):                                                 # end points, one per half (a face never spans both rectangles)
         V += [cen[0] - unit(cen[1] - cen[0]) * 0.004, cen[-1] + unit(cen[-1] - cen[-2]) * 0.006]
         UV += [(0.5, 0.0), (0.5, 1.0)]; half += [side, side]
@@ -255,7 +291,7 @@ def build_curtain():
     f = lambda y, v: float(np.interp(y, ys[::-1], v[::-1]))
     ax = lambda y: f(y, [0.070, 0.092, 0.105, 0.115, 0.127, 0.148, 0.160, 0.166])      # half width of the arc
     az = lambda y: f(y, [0.085, 0.118, 0.133, 0.143, 0.152, 0.163, 0.174, 0.180])      # depth behind the neck axis
-    psi = lambda y: np.radians(f(y, [88, 90, 90, 88, 82, 64, 56, 52]))             # how far round the sides it reaches
+    psi = lambda y: np.radians(f(y, [88, 88, 86, 78, 66, 58, 53, 50]))             # how far round the sides it reaches (pass 4: behind the neck below the ears, not inside the collar)
     out = np.zeros((NR + 1, NC + 1, 3)); inn = np.zeros((NR + 1, NC + 1, 3)); uv = np.zeros((NR + 1, NC + 1, 2)); S = np.zeros(NC + 1)
     for c in range(NC + 1):
         s = -1 + 2 * c / NC; S[c] = s; lobe = c % 2
@@ -312,7 +348,7 @@ def paint(rect, base, seed, shade):
     f *= np.interp(v, [0, 0.06, 0.3, 0.42, 0.7, 1.0], [0.62, 0.9, 1.22, 1.06, 0.98, 0.84])
     f *= 0.86 + 0.14 * np.sin(np.pi * np.clip(u, 0, 1)) ** 0.7
     rgb = np.clip(np.array(base, float)[None, None, :] * (f * shade)[:, :, None], 0, 255)
-    rgb[:, :, 0] += 6 * (f - 1); return np.clip(rgb, 0, 255).astype(np.uint8)
+    rgb[:, :, 0] += 2 * (f - 1); return np.clip(rgb, 0, 255).astype(np.uint8)
 
 
 def rect_uv(rect, uv, tw=1024.0):
@@ -349,22 +385,28 @@ def main():
     nf = int(np.isin(lab, cap).sum())
     assert len(cap) == 8 and nf == 983, ("cap + goggles: expected 8 islands / 983 faces", len(cap), nf)
     assert head_isl is not None and hair_isl is not None, (head_isl, hair_isl)
-    keep = F[~np.isin(lab, cap)]; used = np.zeros(len(V), bool); used[keep.ravel()] = True
+    # pass 4: the kit's short hair under the cap goes too (394 faces): its edge poked through the new hair at her right
+    # temple; the skull under it is closed (the head island reaches y 1.766)
+    nh = int((lab == hair_isl).sum()); assert nh == 394, ("kit hair: expected 394 faces", nh)
+    keep = F[~np.isin(lab, cap + [hair_isl])]; used = np.zeros(len(V), bool); used[keep.ravel()] = True
     rm = -np.ones(len(V), int); rm[used] = np.arange(used.sum()); n_old = int(used.sum())
     raw0 = vertex_rows(j, b)[used]
     F0 = rm[keep]; V0, N0, UV0, J0, W0 = V[used], h.N[used], h.UV[used], h.J[used], h.W[used]
 
     # 2. geometry
-    T = V[F[np.isin(lab, [head_isl, hair_isl])]]
+    T = V[F[lab == head_isl]]                      # the skin only: the hair meets the skin, not the deleted kit hair
     sV, sUV, sF = build_shell(T)
     nV = [sV]; nUV = [rect_uv(RECT_LIT, sUV)]; nF = [sF]; lock_of = [np.full(len(sV), -1)]; off = len(sV); cens = []
+    lock_s = [np.zeros(len(sV))]
+    bm = ~np.char.startswith(dom[used].astype(str), "sb_")             # the old body and head (not the fan) for the push-out
+    Bn = N0[bm] / np.maximum(np.linalg.norm(N0[bm], axis=1, keepdims=True), 1e-9); body = (V0[bm], Bn)
     for li, L in enumerate(LOCKS):
-        lv, luv, lf, half, cen = build_lock(L); cens.append(cen)
+        lv, luv, lf, half, cen = build_lock(L, sV[sF], body); cens.append(cen); lock_s.append(luv[:, 1])
         uv = np.where(half[:, None] == 0, rect_uv(RECT_LIT, luv), rect_uv(RECT_DARK, luv))
         nV.append(lv); nUV.append(uv); nF.append(lf + off); lock_of.append(np.full(len(lv), li)); off += len(lv)
     cV, cUV, cF, chalf, cs_ = build_curtain()
     nV.append(cV); nUV.append(np.where(chalf[:, None] == 0, rect_uv(RECT_LIT, cUV), rect_uv(RECT_DARK, cUV))); nF.append(cF + off)
-    lock_of.append(np.full(len(cV), len(LOCKS))); cur0 = off; off += len(cV)
+    lock_of.append(np.full(len(cV), len(LOCKS))); cur0 = off; off += len(cV); lock_s.append(np.zeros(len(cV))); lock_s = np.concatenate(lock_s)
     nV = np.concatenate(nV); nUV = np.concatenate(nUV); nF = np.concatenate(nF); lock_of = np.concatenate(lock_of)
     wid = G.weld(nV, 1e-5); fn = np.cross(nV[nF[:, 1]] - nV[nF[:, 0]], nV[nF[:, 2]] - nV[nF[:, 0]])
     acc = np.zeros((wid.max() + 1, 3))
@@ -422,7 +464,14 @@ def main():
 
     hj = names.index("Head"); nJ = np.zeros((len(nV), 4), int); nW = np.zeros((len(nV), 4)); nJ[:, 0] = hj; nW[:, 0] = 1.0
     Jn = 3
+    nj, sj = names.index("neck_01"), names.index("spine_03")
     for i in np.nonzero(lock_of >= 0)[0]:
+        if lock_of[i] < len(LOCKS) and "body" in LOCKS[lock_of[i]]:
+            b0, b1, b2 = LOCKS[lock_of[i]]["body"]; u = lock_s[i]
+            wh = 1 - float(smooth(b0, b1, u)); wsp = float(smooth(b1, b2, u)); wn = max(0.0, 1 - wh - wsp)
+            top = sorted([(hj, wh), (nj, wn), (sj, wsp)], key=lambda kv: -kv[1]); s_ = sum(w for _, w in top)
+            nJ[i] = [kk for kk, _ in top] + [0]; nW[i] = [w / s_ for _, w in top] + [0.0]
+            continue
         ws = {}; f = 0.0; side = 1.0
         # sw: how much of a lock follows its chain (the rest stays on Head). The two left locks at full swing stood off
         # her silhouette beside her chin when she fell back (Death01)
@@ -473,7 +522,7 @@ def main():
     uvpx = h2.UV[:n_old] * 1024
     for (x0, y0, w, hh) in (RECT_LIT, RECT_DARK):
         assert not ((uvpx[:, 0] > x0 - 2) & (uvpx[:, 0] < x0 + w + 2) & (uvpx[:, 1] > y0 - 2) & (uvpx[:, 1] < y0 + hh + 2)).any(), "an old UV sits in a hair rectangle"
-    print(f"[hair] cap + goggles: {len(cap)} islands, {nf} faces, {len(V) - n_old} verts deleted; hair: {len(nF)} faces, {len(nV)} verts added "
+    print(f"[hair] cap + goggles: {len(cap)} islands, {nf} faces; kit hair: {nh} faces; {len(V) - n_old} verts deleted; hair: {len(nF)} faces, {len(nV)} verts added "
           f"(shell {len(sF)} faces, curtain {len(cF)}, {len(LOCKS)} locks); faces {len(F)} -> {len(h2.F)}, verts {len(V)} -> {len(h2.V)}")
     print(f"[hair] chains {sorted(CHAINS)}: 3 bones + tip each, {len(ibm_new)} joints, skin joints {len(sk['joints'])}; worst rest gap {worst * 100:.1f} cm")
     print(f"[hair] old geometry identical: {same}; albedo outside the rectangles: mean diff {da[0]:.3f}, max {da[1]}, share > 8: {da[2]:.5f}; "
