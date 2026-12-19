@@ -8,6 +8,7 @@
 ## 2026-12-18 | Morwenna rebuilt
 change: Morwenna is rebuilt from her portrait card.
 fix: Morwenna's arms are smooth skin, with no dark oval or patch on the back of her upper arm, and she walks inside her gown instead of her leg showing through it.
+fix: Morwenna's hair is near-black with a violet sheen and her violet eyes read clearly, as on her card.
 ## 2026-12-17 | Tidier dungeon card
 fix: the dungeon info card no longer touches the Floor 1 row on tablets and tall phones.
 
