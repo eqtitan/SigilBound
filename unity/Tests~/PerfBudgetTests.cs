@@ -112,20 +112,28 @@ static class PerfBudgetTests
         // Low's battle-effect cap (review A2 round 8, L417): 8 effect renderers alive at once on Low, none above; every spawn path
         // that makes an effect renderer asks FxBudget, and the budget log shows what it dropped.
         {
-            string d = System.AppContext.BaseDirectory, fb = null, sk = null, vf = null, sh = null;
+            string d = System.AppContext.BaseDirectory, fb = null, sk = null, vf = null, sh = null, ar = null, sc = null;
             for (int i = 0; i < 8 && d != null && fb == null; i++, d = System.IO.Path.GetDirectoryName(d))
             {
                 var c = System.IO.Path.Combine(d, "Assets", "Sigilbound", "Client");
                 if (System.IO.File.Exists(System.IO.Path.Combine(c, "FxBudget.cs")))
                 {
                     fb = System.IO.File.ReadAllText(System.IO.Path.Combine(c, "FxBudget.cs")); sk = System.IO.File.ReadAllText(System.IO.Path.Combine(c, "SkillFx.cs"));
-                    vf = System.IO.File.ReadAllText(System.IO.Path.Combine(c, "Vfx.cs")); sh = System.IO.File.ReadAllText(System.IO.Path.Combine(c, "ShotsMode.cs"));
+                    vf = System.IO.File.ReadAllText(System.IO.Path.Combine(c, "Vfx.cs")); sh = System.IO.File.ReadAllText(System.IO.Path.Combine(c, "ShotsMode.cs")); ar = System.IO.File.ReadAllText(System.IO.Path.Combine(c, "Arena.cs")); sc = System.IO.File.ReadAllText(System.IO.Path.Combine(c, "Scenery.cs"));
                 }
             }
             int Count(string t, string w) { int n = 0; for (int i = t.IndexOf(w); i >= 0; i = t.IndexOf(w, i + 1)) n++; return n; }
             check(PerfBudgets.LowFxRenderers == 8 && fb != null && fb.Contains("if (tier > 0) { r.enabled = true; return true; }") && fb.Contains("_live.Count < PerfBudgets.LowFxRenderers")
-                  && Count(sk, "FxBudget.Admit(") == 4 && Count(vf, "FxBudget.Admit(") == 2 && sh.Contains("SBFXCAP {name} dropped={FxBudget.Dropped} kept={FxBudget.Kept}"),
-                  "perf budgets: Low caps battle-effect renderers at 8 alive (FxBudget: SkillFx decals, pillars, domes, trails, lines; Vfx bursts and slashes), Medium and up uncapped, SBFXCAP logged");
+                  && Count(sk, "FxBudget.Admit(") == 4 && Count(vf, "FxBudget.Admit(") == 2 && sh.Contains("SBFXCAP {name} dropped={FxBudget.Dropped} kept={FxBudget.Kept} cap={PerfBudgets.LowFxRenderers} kept/dropped {FxBudget.Counts()}")
+                  && fb.Contains("int i = _live.FindIndex(x => x.K == Kind.Extra);") && sk.Contains("tr.emitting = true; FxBudget.Admit(tr, FxBudget.Kind.Path);") && sk.Contains("lr.colorGradient = g; FxBudget.Admit(lr, FxBudget.Kind.Path);")
+                  && sk.Contains("var kind = tex == _rune && !billboard && !alpha ? FxBudget.Kind.Ring : FxBudget.Kind.Extra;") && !sk.Contains("d.R.enabled = true") && Count(sk, "FxBudget.Allowed(d.R)") == 3,
+                  "perf budgets: Low caps battle-effect renderers at 8 alive (FxBudget: SkillFx decals, pillars, domes, trails, lines; Vfx bursts and slashes), Medium and up uncapped; trails, beams and lines and the cast rune ring are kept first and take the place of the oldest extra piece, L425; SBFXCAP logged by kind");
+            // Low's merged scenery still lets the camera hide single blocking pieces (review A2 round 16, L426): the group keeps its
+            // parts, and a block redraws the group without them from one renderer.
+            check(sc.Contains("go.AddComponent<LowMergeParts>().Parts = parts;") && sc.Contains("if (skip != null && skip.Contains(pt)) continue;")
+                  && ar.Contains("if (SplitMerged(r, Blocks, _hidden, _split)) continue;") && ar.Contains("if (SplitMerged(r, Hides, _stageHidden, _stageSplit)) continue;")
+                  && ar.Contains("if (skip.Count < lm.Parts.Count) split.Add(LowMergeParts.Build(") && ar.Contains("foreach (var g in split) if (g) { g.SetActive(false); Destroy(g); }"),
+                  "perf budgets: Low's merged scenery groups keep their pieces, so the battle camera hides a blocking rock as on every other tier and the rest of the group is redrawn as one renderer (L426)");
         }
 
         // Depth of field policy: hero page close-up only, High and up, never in a battle; Bokeh only on Ultra.

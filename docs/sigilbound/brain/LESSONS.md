@@ -4339,3 +4339,23 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: a check that changes what is drawn (hides, extra renders, swapped materials) must finish and let at least one normal frame render before any other measure runs. Add a sanity floor (units on screen > 0) to every per-shot budget line so a stale frame fails loudly.
 - Related: L423, L416
 - Evidence: proof 50403150567 job log (SBBUDGET skinned=0, scene-08-3 draws 426); unity/Assets/Sigilbound/Client/ShotsMode.cs Shot, FloorSeam, LogBudget; tools/unity-smoke-check.sh
+
+## L425 - A flat effect cap dropped the pieces that tell the story, and two spawn paths switched capped pieces back on
+- Status: solved
+- Systems: arena, runtime, tests
+- Symptom: review A2 round 16: on deeplow (08-3, Low) the wind-streak arcs that show who hits whom were gone (main 3, branch 0-1), while sparks and rings stayed.
+- Cause: FxBudget (L417) admitted pieces first come, first served, so early sparks, halos and pillars filled the 8 slots and later trails and lines were dropped. GroundRoutine and TakeTube also set d.R.enabled = true right after Take, so capped decals and tubes showed anyway and still held their place over the trails.
+- Fix: Admit takes a kind. Path (TakeTrail, TakeLine: projectiles, beams, bolts, blade arcs, ribbons) and Ring (the cast rune circle on the ground) switch off the oldest live Extra piece at the cap and take its slot; Extra pieces at the cap stay off. The two re-enables are gone, and HideFlat asks FxBudget.Allowed. SBFXCAP logs kept/dropped per kind. The live count never passes 8, so the Low renderer peak (59 on light-deep-low-after) can only fall.
+- Prevention: a cap on what is drawn needs a priority that keeps the readable signal (who hits whom) first. After adding a gate on a renderer, grep for every later line that sets enabled on it.
+- Related: L417, L424
+- Evidence: unity/Assets/Sigilbound/Client/FxBudget.cs; Client/SkillFx.cs Take, GroundRoutine, TakeTube, TakeTrail, TakeLine, HideFlat; unity/Tests~/PerfBudgetTests.cs
+
+## L426 - Merging Low scenery into one renderer per group stopped the camera hiding the one rock in front of it
+- Status: solved
+- Systems: scenes, arena, runtime
+- Symptom: review A2 round 16: every deeplow frame showed a large boulder at the left edge and a rock shape on the right that main does not show. Nothing was moved or added.
+- Cause: Arena.HideBetween hides each scenery renderer that sits near the camera or cuts a sight line to the battle. Scenery.MergeLow (L410) folded the near pieces into one LowMerge renderer whose bounds span the arena (extents over 18 m), which the hide pass skips, so the blocking pieces it would hide on every other tier stayed.
+- Fix: a merged group keeps its pieces (LowMergeParts: mesh, materials, place, world bounds). The hide passes (battle, reveal, hero page) test each piece; when some block, the merged renderer is switched off and the group is redrawn without them from one one-off renderer, destroyed when the camera changes. One renderer for one, so the Low count holds.
+- Prevention: when several objects are merged into one, check every system that acts on them one at a time (hiding, fading, picking, lights) and keep enough per-piece data for it.
+- Related: L410, L424
+- Evidence: unity/Assets/Sigilbound/Client/Scenery.cs MergeLow, LowMergeParts; Client/Arena.cs HideBetween, ClearStage, SplitMerged, Unhide; unity/Tests~/PerfBudgetTests.cs

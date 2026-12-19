@@ -532,36 +532,12 @@ namespace Sigilbound.Client
             foreach (var kv in groups)
             {
                 if (kv.Value.Count < 2) continue;
-                var byMat = new Dictionary<Material, List<CombineInstance>>(); var order = new List<Material>();
-                var toLocal = root.worldToLocalMatrix; long verts = 0;
+                var toLocal = root.worldToLocalMatrix;
+                var parts = new List<LowMergeParts.Part>();
                 foreach (var mr in kv.Value)
-                {
-                    var mesh = mr.GetComponent<MeshFilter>().sharedMesh; var mats = mr.sharedMaterials;
-                    var mtx = toLocal * mr.transform.localToWorldMatrix;
-                    for (int i = 0; i < mesh.subMeshCount && i < mats.Length; i++)
-                    {
-                        if (mats[i] == null) continue;
-                        if (!byMat.TryGetValue(mats[i], out var l)) { byMat[mats[i]] = l = new List<CombineInstance>(); order.Add(mats[i]); }
-                        l.Add(new CombineInstance { mesh = mesh, subMeshIndex = i, transform = mtx });
-                    }
-                    verts += mesh.vertexCount;
-                }
-                var fmt = verts > 65000 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16;
-                var parts = new CombineInstance[order.Count];
-                for (int i = 0; i < order.Count; i++)
-                {
-                    var part = new Mesh { indexFormat = fmt };
-                    part.CombineMeshes(byMat[order[i]].ToArray(), true, true);
-                    parts[i] = new CombineInstance { mesh = part, transform = Matrix4x4.identity };
-                }
-                var merged = new Mesh { name = "LowMerge_" + kv.Key, indexFormat = fmt };
-                merged.CombineMeshes(parts, false, false);
-                foreach (var p in parts) Object.Destroy(p.mesh);
-                merged.RecalculateBounds();
-                var go = new GameObject("LowMerge_" + kv.Key); go.transform.SetParent(root, false);
-                go.AddComponent<MeshFilter>().sharedMesh = merged;
-                var r = go.AddComponent<MeshRenderer>(); r.sharedMaterials = order.ToArray(); r.receiveShadows = true;
-                go.AddComponent<SceneryMeshOwner>().Mesh = merged;
+                    parts.Add(new LowMergeParts.Part { Mesh = mr.GetComponent<MeshFilter>().sharedMesh, Mats = mr.sharedMaterials, Mtx = toLocal * mr.transform.localToWorldMatrix, Bounds = mr.bounds });
+                var go = LowMergeParts.Build(root, "LowMerge_" + kv.Key, parts, null);
+                go.AddComponent<LowMergeParts>().Parts = parts;
                 foreach (var mr in kv.Value)
                 {
                     var mf = mr.GetComponent<MeshFilter>();
@@ -573,10 +549,6 @@ namespace Sigilbound.Client
             return removed;
         }
 
-        // The arena floor's patch (Core/ArenaFloor): a fan of rings out to the ragged outline, flat, with the paint's world-space
-        // mapping (Unity's Plane convention: u runs to -x, v to -z, over +-half metres).
-        // The field mesh (Plane or relief) plus the floor as submesh 1 and the clutter (root space, ClutterOnField) as submesh 2,
-        // in the field's local space (scale: the field's 9x on x and z; normals carried through it).
         static Mesh FieldWithFloor(Mesh field, Mesh floor, Mesh clutter, Vector3 scale)
         {
             var fv = field.vertices; var fn = field.normals; var fu = field.uv; var ft = field.triangles;
@@ -1179,6 +1151,49 @@ namespace Sigilbound.Client
     public sealed class SceneryMoves : MonoBehaviour { }
     // Marks a piece Low merges into one renderer per group (Scenery.MergeLow, Core/SceneGen.MergeGroup).
     public sealed class SceneryMerge : MonoBehaviour { public string Group; }
+    // Low's merged group remembers its pieces (mesh, materials, place, world bounds) so the battle camera can still hide the
+    // single pieces that block its view (Arena.HideBetween): the group is drawn again without them from a one-off renderer,
+    // and the merged renderer comes back when the camera changes. Without this a merged rock near the camera, which every
+    // other tier hides, stayed in the frame (review A2 round 16, L426).
+    public sealed class LowMergeParts : MonoBehaviour
+    {
+        public sealed class Part { public Mesh Mesh; public Material[] Mats; public Matrix4x4 Mtx; public Bounds Bounds; }
+        public List<Part> Parts;
+
+        // One renderer for `parts` (less the `skip` ones) under root, a submesh per material.
+        public static GameObject Build(Transform root, string name, List<Part> parts, HashSet<Part> skip)
+        {
+            var byMat = new Dictionary<Material, List<CombineInstance>>(); var order = new List<Material>(); long verts = 0;
+            foreach (var pt in parts)
+            {
+                if (skip != null && skip.Contains(pt)) continue;
+                for (int i = 0; i < pt.Mesh.subMeshCount && i < pt.Mats.Length; i++)
+                {
+                    if (pt.Mats[i] == null) continue;
+                    if (!byMat.TryGetValue(pt.Mats[i], out var l)) { byMat[pt.Mats[i]] = l = new List<CombineInstance>(); order.Add(pt.Mats[i]); }
+                    l.Add(new CombineInstance { mesh = pt.Mesh, subMeshIndex = i, transform = pt.Mtx });
+                }
+                verts += pt.Mesh.vertexCount;
+            }
+            var fmt = verts > 65000 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16;
+            var sub = new CombineInstance[order.Count];
+            for (int i = 0; i < order.Count; i++)
+            {
+                var part = new Mesh { indexFormat = fmt };
+                part.CombineMeshes(byMat[order[i]].ToArray(), true, true);
+                sub[i] = new CombineInstance { mesh = part, transform = Matrix4x4.identity };
+            }
+            var merged = new Mesh { name = name, indexFormat = fmt };
+            merged.CombineMeshes(sub, false, false);
+            foreach (var c in sub) Object.Destroy(c.mesh);
+            merged.RecalculateBounds();
+            var go = new GameObject(name); go.transform.SetParent(root, false);
+            go.AddComponent<MeshFilter>().sharedMesh = merged;
+            var r = go.AddComponent<MeshRenderer>(); r.sharedMaterials = order.ToArray(); r.receiveShadows = true;
+            go.AddComponent<SceneryMeshOwner>().Mesh = merged;
+            return go;
+        }
+    }
     // Destroys a mesh built for one arena (Low's merged scenery) with the arena.
     public sealed class SceneryMeshOwner : MonoBehaviour { public Mesh Mesh; void OnDestroy() { if (Mesh != null) Destroy(Mesh); } }
 

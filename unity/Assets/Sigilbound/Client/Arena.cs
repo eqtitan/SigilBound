@@ -322,11 +322,11 @@ namespace Sigilbound.Client
         // sight line from the camera to the battle circle (its centre, its left/right/front edges and
         // head height). Restored when the camera changes. Ground, sky, water and the rune circle stay.
         readonly List<Renderer> _hidden = new List<Renderer>(); Vector3 _viewTarget;
+        readonly List<GameObject> _split = new List<GameObject>(), _stageSplit = new List<GameObject>();   // Low: merged groups redrawn without their blocking pieces
         static readonly float[] OccluderRings = { 0.55f, 1.12f, 1.5f };   // the battle line reaches past the old ring (6 m lane)
         void HideOccluders()
         {
-            foreach (var r in _hidden) if (r) r.enabled = true;
-            _hidden.Clear();
+            Unhide(_hidden, _split);
             if (!_scenery || !_framedBattle) return;
             Vector3 eye = Cam.transform.position;
             var c = _viewTarget;
@@ -345,6 +345,29 @@ namespace Sigilbound.Client
             HideBetween(new[] { eye }, targets, null);
         }
 
+        static void Unhide(List<Renderer> hidden, List<GameObject> split)
+        {
+            foreach (var r in hidden) if (r) r.enabled = true;
+            hidden.Clear();
+            foreach (var g in split) if (g) { g.SetActive(false); Destroy(g); }
+            split.Clear();
+        }
+
+        // Low's merged scenery (Scenery.MergeLow): the camera hides single pieces, as on every other tier. When some of a
+        // group's pieces block, the merged renderer is hidden and the rest of the group is drawn from a one-off renderer
+        // (one renderer for one, so the Low count holds); Unhide brings the merged one back (review A2 round 16, L426).
+        static bool SplitMerged(Renderer r, System.Func<Bounds, bool> blocks, List<Renderer> hidden, List<GameObject> split)
+        {
+            var lm = r.GetComponent<LowMergeParts>();
+            if (lm == null || lm.Parts == null) return false;
+            var skip = new HashSet<LowMergeParts.Part>();
+            foreach (var pt in lm.Parts) if (blocks(pt.Bounds)) skip.Add(pt);
+            if (skip.Count == 0) return true;
+            r.enabled = false; hidden.Add(r);
+            if (skip.Count < lm.Parts.Count) split.Add(LowMergeParts.Build(r.transform.parent, r.gameObject.name + "_cut", lm.Parts, skip));
+            return true;
+        }
+
         // Hides scenery that sits within 1.2 m of an eye or cuts a sight line from any eye to any target
         // (ground, sky, water, the ring and far backdrop stay). keep: the subject's base (the lair landmark):
         // renderers centred within 3.5 m of it (the landmark, its bell, lamp or wheel) are never hidden.
@@ -355,23 +378,25 @@ namespace Sigilbound.Client
                 if (!r.enabled) continue;
                 string n = r.gameObject.name;
                 if (n == "Ground" || n.StartsWith("Sky") || n.StartsWith("Water") || n.StartsWith("Circle") || n.StartsWith("Rune") || n.StartsWith("Shaft")) continue;
-                var b = r.bounds;
-                if (b.extents.magnitude > 18f) continue; // sky domes, backdrop hills far away
-                if (b.max.y < 0.15f) continue;            // flat ground decals never block
-                if (keep.HasValue && new Vector2(b.center.x - keep.Value.x, b.center.z - keep.Value.z).sqrMagnitude < 3.5f * 3.5f) continue; // the landmark and its parts
-                bool block = false;
-                foreach (var eye in eyes)
+                bool Blocks(Bounds b)
                 {
-                    if (b.SqrDistance(eye) < 1.2f * 1.2f) { block = true; break; }
-                    var bb = b; bb.Expand(0.25f);
-                    foreach (var t in targets)
+                    if (b.extents.magnitude > 18f) return false; // sky domes, backdrop hills far away
+                    if (b.max.y < 0.15f) return false;            // flat ground decals never block
+                    if (keep.HasValue && new Vector2(b.center.x - keep.Value.x, b.center.z - keep.Value.z).sqrMagnitude < 3.5f * 3.5f) return false; // the landmark and its parts
+                    foreach (var eye in eyes)
                     {
-                        var d = t - eye; float len = d.magnitude;
-                        if (bb.IntersectRay(new Ray(eye, d / len), out float hit) && hit < len - 0.45f) { block = true; break; }
+                        if (b.SqrDistance(eye) < 1.2f * 1.2f) return true;
+                        var bb = b; bb.Expand(0.25f);
+                        foreach (var t in targets)
+                        {
+                            var d = t - eye; float len = d.magnitude;
+                            if (bb.IntersectRay(new Ray(eye, d / len), out float hit) && hit < len - 0.45f) return true;
+                        }
                     }
-                    if (block) break;
+                    return false;
                 }
-                if (block) { r.enabled = false; _hidden.Add(r); }
+                if (SplitMerged(r, Blocks, _hidden, _split)) continue;   // Low's merged group: hide its blocking pieces only (L426)
+                if (Blocks(r.bounds)) { r.enabled = false; _hidden.Add(r); }
             }
         }
 
@@ -386,8 +411,7 @@ namespace Sigilbound.Client
                 ? $"{_scenery.GetInstanceID()}|{hero.Value.x:0.0}|{hero.Value.z:0.0}|{eye.x:0.0}|{eye.y:0.0}|{eye.z:0.0}|{radius:0.0}" : "";
             if (key == _stageKey) return;
             _stageKey = key;
-            foreach (var r in _stageHidden) if (r) r.enabled = true;
-            _stageHidden.Clear();
+            Unhide(_stageHidden, _stageSplit);
             if (key == "") return;
             var h = hero.Value;
             var targets = new[] { h + Vector3.up * 0.2f, h + Vector3.up * (height * 0.55f), h + Vector3.up * height };
@@ -396,20 +420,21 @@ namespace Sigilbound.Client
                 if (!r.enabled) continue;
                 string n = r.gameObject.name;
                 if (n == "Ground" || n.StartsWith("Sky") || n.StartsWith("Water") || n.StartsWith("Circle") || n.StartsWith("Rune") || n.StartsWith("Shaft")) continue;
-                var b = r.bounds;
-                if (b.extents.magnitude > 18f || b.max.y < 0.15f) continue;   // sky, far hills, flat decals
-                float dx = Mathf.Max(0, Mathf.Abs(b.center.x - h.x) - b.extents.x), dz = Mathf.Max(0, Mathf.Abs(b.center.z - h.z) - b.extents.z);
-                bool hide = dx * dx + dz * dz < radius * radius;
-                if (!hide)
+                bool Hides(Bounds b)
                 {
+                    if (b.extents.magnitude > 18f || b.max.y < 0.15f) return false;   // sky, far hills, flat decals
+                    float dx = Mathf.Max(0, Mathf.Abs(b.center.x - h.x) - b.extents.x), dz = Mathf.Max(0, Mathf.Abs(b.center.z - h.z) - b.extents.z);
+                    if (dx * dx + dz * dz < radius * radius) return true;
                     var bb = b; bb.Expand(0.25f);
                     foreach (var t in targets)
                     {
                         var d = t - eye; float len = d.magnitude;
-                        if (len > 0.01f && bb.IntersectRay(new Ray(eye, d / len), out float hit) && hit < len) { hide = true; break; }
+                        if (len > 0.01f && bb.IntersectRay(new Ray(eye, d / len), out float hit) && hit < len) return true;
                     }
+                    return false;
                 }
-                if (hide) { r.enabled = false; _stageHidden.Add(r); }
+                if (SplitMerged(r, Hides, _stageHidden, _stageSplit)) continue;
+                if (Hides(r.bounds)) { r.enabled = false; _stageHidden.Add(r); }
             }
         }
 
@@ -417,8 +442,7 @@ namespace Sigilbound.Client
         // FrameBattle (called when the reveal ends) puts them back and hides the battle view's own occluders.
         public void ClearSightForReveal(Vector3[] eyes, Vector3 landmark, float top)
         {
-            foreach (var r in _hidden) if (r) r.enabled = true;
-            _hidden.Clear();
+            Unhide(_hidden, _split);
             if (!_scenery) return;
             var targets = new List<Vector3>();
             foreach (float k in new[] { 0.1f, 0.5f, 0.9f })
