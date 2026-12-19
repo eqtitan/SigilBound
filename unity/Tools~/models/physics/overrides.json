@@ -113,7 +113,8 @@
    "cape"
   ],
   "verdict": "SHIP",
-  "note": "Death01 cape lag accepted by the owner 2026-11-28 (natural, no pinning)"
+  "note": "Death01 cape lag accepted by the owner 2026-11-28 (natural, no pinning)",
+  "flail": "card match 2026-12-18: flail hangs from the left fist on Chain sb_64 (flail_chain.py --anchor hand_l), SpringRigs bastian:chain"
  },
  "clemence": {
   "chains": [
