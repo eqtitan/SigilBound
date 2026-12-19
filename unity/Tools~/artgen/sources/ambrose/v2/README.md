@@ -29,15 +29,15 @@ See the lead's log.
 5. Albedo: the 2048 p0 texture replaces i3d_rig's 1024 copy, with `repaint_ambrose.py` softening light streaks on the sleeves.
    After the attach, `retouch_ambrose.py` darkens the hair to the card's near-black and evens a pale patch on the left shoulder cape.
 6. Parts: `parts_ambrose.py` (key ring 0.52 m (the card's size) on its own bone; hook 0.30 m with three procedural links above its eye), then
-   `attach_ambrose.py -- 30 ... ambrose_keys.glb:hip_l:hang ambrose_hook.glb:hand_r:swing --size ambrose_hook=0.425 --grip ambrose_hook=0.972 --along ambrose_hook --swing ambrose_hook=0.397,0.135,3`
-   (accessory_attach with the hang swing fixed at 30 degrees: its touch test counts the coat flare as the hip and ran to 60).
+   `attach_ambrose.py -- 6 -0.09 0.99 ... ambrose_keys.glb:hip_l:hang ... --yaw ambrose_keys=0 ...`
+   (accessory_attach with the key ring's anchor moved to the belt front below the buckle, on the side the card and concept B show it (image left, his right), hanging 6 degrees forward, ring face-on; the tool's side-hip anchor read as a back-hip ring in the build and stuck up off his back face down).
 7. `compress-hd.mjs`, `repack-glb.mjs`, `maps_ambrose.py` (Cycles normal and AO from the bake source; island rims refilled from inside and padded, so no seam lines; parts third flat), `compress-textures.py`,
    `face-rig.mjs ambrose`.
 
 ## Result
 18,650 triangles, 75 joints, atlas 3072x2048 (body 2048 + parts slot), normal 768x512, AO 384x256, black glow.
-tear_check (battle clips, 12 frames) area 167, all clips 1009, tore 0. Blink 21 vertices (eye radii 0.022 x 0.013). No coat chains: a fused coat over the legs tears on chains (L018); the key
+tear_check (battle clips, 12 frames) area 167 (still 216: the front ring barely moves offline in Jog_Fwd_Loop; springs move it in game), all clips 1009, tore 0. Blink 21 vertices (eye radii 0.022 x 0.013). No coat chains: a fused coat over the legs tears on chains (L018); the key
 ring (sb_64) and hook (sb_65) are the only spring chains.
 
 ## Known faults
-- Crouch_Idle_Loop (stun/defeat): the coat back drapes over the heels like a shell (no hole). Keys hang at the hip side, not the card's front.
+- Crouch_Idle_Loop (stun/defeat): the coat back drapes over the heels like a shell (no hole). Face down (Defeat_Slump) the ring goes into the floor (accepted by the lead).

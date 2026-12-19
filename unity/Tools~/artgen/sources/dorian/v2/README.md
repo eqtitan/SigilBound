@@ -41,7 +41,7 @@ lead's scratch folder `ch/dorian/` (bake source: `ch/dorian/work/dorian_bake_sou
     (no emissive parts).
 
 ## Checks
-- P0 PASS (see 0, open 0); rig tore 0, 66 + 6 bones; LOD0 14,829 triangles (Rare band 12-15k).
+- P0 PASS (see 0, open 0); rig tore 0, 66 + 6 bones; LOD0 14,967 triangles (after the anchor resize) (Rare band 12-15k).
 - Sweep, all 13 clips he plays (clipcheck list), 8 frames a clip, battle_l, battle_r, front and back with the springs on
   (`dorian_sweep_battle_r.jpg`, `dorian_sweep_back.jpg`) plus 6 frames a clip front and back without springs: arms, legs and coat deform cleanly.
 - Tear (offline): area 142 (old model 402), loose 0, still 0, float 0 (was 248), holes 1780 (was 8967). Before the armpit cut the
@@ -63,3 +63,22 @@ lead's scratch folder `ch/dorian/` (bake source: `ch/dorian/work/dorian_bake_sou
   texels round every such face (584 faces, 7,888 texels; no texel a proper face uses changes) with its neighbours' colour; then
   `bake-maps.mjs dorian --normal derive --force`. The GLB is unchanged (tear 142 offline). Sheet: `dorian_crown_before_after.png`
   (game Idle_Loop pose, smooth-shaded: crown close-up, crown, face, menu size).
+
+## Anchor resize (2026-12-18, real-build review)
+The real build showed the anchor much smaller than on the card and the rope hard to see. Concept B has it from his hip to below
+the knee with rope on the shank. Same rig (`RIG`, armpits 0.12) and the same Chain spring; part rebuilt and re-attached:
+- `blender parts_dorian.py -- dorian_anchor.glb PARTS/dorian_anchor.glb --tris 1550 --links 2 --pitch 0.06 --rmaj 0.019 --rmin 0.0065
+  --anchor 0.58 --coil 4 --coil-band 0.26,0.46 --coil-shank 0.016 --coil-sides 5`: anchor 0.58 m tall (was 0.45), two 6 cm links
+  (was four of 5 cm, so the anchor still clears the floor in Idle), a rope coil wound on the shank under the stock (4 turns,
+  brightest rope texels), 1,882 faces.
+- `blender accessory_attach.py -- RIG/SB_Hero_dorian_HD.glb OUT dorian PARTS/dorian_anchor.glb:hand_r:swing --size dorian_anchor=0.7350
+  --grip dorian_anchor=0.9320 --swing dorian_anchor=0,-0.18,3 --along dorian_anchor --yaw dorian_anchor=120`: 3 chain bones
+  (sb_64_0..2, tip sb_64_3); 14,967 triangles, 70 bones. Yaw 120 (was 90): edge-on at 90 it read thin from the front and in the menu;
+  face-on (0) put the inner fluke into the calf; 120 shows it face-on from the front and the battle side and clears the leg.
+- Then as before: compress-hd, repack-glb, tex_fix_dorian.py (forehead), uv_sliver_fill_dorian.mjs, albedo q82, bake-maps
+  (--normal derive --force), face-rig.
+- Checks: gear_sim (proposed dorian:chain + clamp, all 13 clips) inside 0 cm everywhere; the anchor hangs beside the leg with a gap
+  and is off the floor standing (lowest anchor point about 15 cm in Idle); it lies on the floor in Death01 (low 0.019 m) and
+  Defeat_Slump. The required gear_sim command on the real settings runs clean (inside 0). Tear offline: area 142 (unchanged),
+  holes 2270 (was 1780: all open edges are the generated anchor's own shell, scaled up; the body has none).
+- Sheet: `dorian_anchor_before_after.png` (menu 3/4 before/after with springs, Idle front and battle_r, concept B).

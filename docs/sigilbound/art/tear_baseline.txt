@@ -77,7 +77,7 @@ aelira area=646 loose=0 still=0 sunk=25 float=0 holes=7097
 agathe area=153 loose=0 still=0 sunk=12 float=32 holes=3477
 aldric area=451 loose=0 still=0 sunk=12 float=14 holes=8620
 amber area=137 loose=0 still=0 sunk=22 float=186 holes=9575
-ambrose area=205 loose=0 still=0 sunk=41 float=0 holes=2
+ambrose area=205 loose=0 still=216 sunk=41 float=0 holes=2
 ansel area=7 loose=0 still=0 sunk=10 float=0 holes=0
 # ashmira: offline measure 2026-12-02 (aaa/new-hero-ashmira, PR #85), frames looked at (sweep every 4th frame, battle camera both
 # sides): sunk is her lying Death01 frames with the cape unsimulated (augustin 74, aveline 58); nothing torn or loose. Re-measure
@@ -121,7 +121,7 @@ corvan area=2968 loose=0 still=165 sunk=28 float=0 holes=7011
 corwin area=236 loose=0 still=522 sunk=25 float=0 holes=2695
 crusk area=6962 loose=0 still=0 sunk=100 float=0 holes=655
 dace area=626 loose=72 still=116 sunk=12 float=0 holes=6630
-dorian area=156 loose=0 still=0 sunk=81 float=0 holes=1780
+dorian area=156 loose=0 still=0 sunk=81 float=0 holes=2269
 drift area=364 loose=0 still=56 sunk=17 float=0 holes=2123
 dulcie area=1794 loose=0 still=0 sunk=17 float=0 holes=3166
 dunstan area=551 loose=0 still=51 sunk=13 float=16 holes=5606

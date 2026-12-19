@@ -4065,3 +4065,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: after any Looks.Prop change run `dotnet run -c Release -- clipcheck`, update that hero's clipcheck.txt line and re-run tear_check before the gates; a long coat or robe on a Daggers/Blade hero goes in Gowned. Never add a RigProfiles.Table row without the owner's library-path decision; a ground clamp or a rigid alone does not need one.
 - Related: L039, L390, L392
 - Evidence: unity/Assets/Sigilbound/Core/Looks.cs, Core/Kit/HeroSignatures.cs, unity/Tools~/models/clipcheck.txt (branch claude/regen-a-chain-heroes)
+
+## L399 - A black slit in a robe was T-pose AO, not a hole: bake-maps bakes AO in the bind pose
+- Status: open
+- Systems: hero-models, art-pipeline, character-td
+- Symptom: real build run 50414128313: Ansel showed a black slit under the belt at his right hip in every back frame.
+- Cause: bake-maps.mjs bakes AO on the T-pose. His bell-sleeve drapes hang a few cm beside the flared robe there, so the drapes' inner faces and the robe's side seams baked at AO 3-25 of 255. The painted shader multiplies the ambient by AO; once the arms move those faces face the camera and read black. Albedo was ordinary robe red (a flat albedo render shows no slit; albedo x AO does).
+- Fix: ao_floor_ansel.py floors the AO of arm faces and the robe hip band at 0.55 (feathered); no geometry change (tear 6, gear_sim 0). Status detail: solved (Ansel, per hero); open in bake-maps (bind-pose AO for loose sleeves/drapes)
+- Prevention: when a dark patch shows in a build, render flat albedo and flat albedo x AO with back-face culling (the game culls) before touching geometry; for heroes with loose sleeves or capes floor the AO of parts that move away from the body in play, or bake AO in an A-pose.
+- Related: L396, L391
+- Evidence: unity/Tools~/blenderforge/ao_floor_ansel.py; unity/Tools~/artgen/sources/ansel/v2/README.md
