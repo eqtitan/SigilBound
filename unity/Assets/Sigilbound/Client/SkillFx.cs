@@ -780,7 +780,7 @@ namespace Sigilbound.Client
                 // Round 10 (Breach, Mournful Wave: a filled blue plate, the caustic web across the whole disc): a rim-weighted pool and
                 // the thin foam ring.
                 case Element.Tide: GroundFx(_pool, g, radius * 1.2f, radius * 2.2f, P.Main, (float)BattleFx.PoolGain, 1.4f, 0.3f); GroundFx(_foam, g, radius * 0.8f, radius * 2.2f, AQUA.Main, 0.4f, 1.0f, 0.2f); break;
-                case Element.Flame: GroundFx(_lava, g, radius * 1.2f, radius * 2.0f, P.Main, 0.7f, 1.3f, 0.1f); break;
+                case Element.Flame: GroundFx(_lava, g, radius * 1.2f, radius * 2.0f, P.Main, 0.7f, 1.3f, 0.1f); StartCoroutine(FireRim(g, radius, P)); break;   // L411 round 8: fire on the rim
                 case Element.Light: GroundFx(_rays, g, radius * 1.2f, radius * 2.4f, P.Core, 0.55f, 1.0f, 0.6f); break;
                 case Element.Shadow: GroundFx(_swirl, g, radius * 1.2f, radius * 2.2f, P.Main, (float)BattleFx.PoolGain * 0.7f, 1.4f, 0.6f); break;   // L411: thin arms, not a swirling disc   // was a black ink disc (review E3)
                 default: GroundFx(_ring, g, radius * 0.6f, radius * 2.3f, P.Main, 0.5f, 0.9f, 2.5f); break;   // L411: a thin spinning ring (the core-coloured shock band bloomed: Stormrend 0.67)
@@ -791,6 +791,28 @@ namespace Sigilbound.Client
             // the element erupting at a few spots across the area, staggered
             int spots = _mult >= 1 ? 4 : 2;
             StartCoroutine(Stream(0.5f, spots, k => { var off = Random.insideUnitCircle * radius * 0.75f; Detail(centre + new Vector3(off.x, 0.3f, off.y), el, 0.75f); }));
+        }
+
+        // L411 round 8 (owner, after the see-through rounds: Eruption brighter, with its fiery feel back): flame tongues licking
+        // up round the lava's rim and embers rising off it, flickering in waves. All of it stands up off the floor (particles,
+        // not a ground decal), so the floor inside the ring stays as clear as before: nothing is added to the centre.
+        IEnumerator FireRim(Vector3 g, float radius, Pal P)
+        {
+            int n = Mathf.Max(6, N(16));
+            for (int wave = 0; wave < 5; wave++)
+            {
+                float fade = 1f - wave * 0.14f, spin = Random.value * Mathf.PI * 2;
+                for (int k = 0; k < n; k++)
+                {
+                    float a = spin + (k + Random.Range(-0.3f, 0.3f)) / n * Mathf.PI * 2;
+                    var dir = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a));
+                    var at = g + dir * radius * Random.Range(0.86f, 1.0f) + Vector3.up * 0.05f;
+                    // a tongue: hot core at the base, licking up and a little outward (away from the units inside)
+                    FlameAt(at, dir * Random.Range(0.1f, 0.35f) + Vector3.up * Random.Range(1.1f, 2.1f), Hdr(k % 3 == 0 ? P.Core : P.Main, 1.1f * fade), Random.Range(0.3f, 0.55f) * fade, Random.Range(0.3f, 0.5f));
+                    if (k % 2 == 0) Streak(at + Vector3.up * 0.1f, dir * Random.Range(0.2f, 0.6f) + Vector3.up * Random.Range(1.8f, 3.2f), Hdr(P.Core, 1.4f), Random.Range(0.035f, 0.06f), Random.Range(0.6f, 1.0f));
+                }
+                yield return new WaitForSeconds(Random.Range(0.14f, 0.2f));
+            }
         }
 
         public IEnumerator Beam(Vector3 from, Vector3 to, Element el)
