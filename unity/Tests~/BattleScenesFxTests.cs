@@ -527,7 +527,9 @@ static class BattleScenesFxTests
                 for (int j = i - 1; j >= Math.Max(0, i - 4) && !budgeted; j--) if (lines[j].Contains("LogBudget(")) budgeted = true;
                 if (!budgeted) bad.Add($"line {i + 1}");
             }
-            var capLines = lines.Where(l => (l.Contains("ScreenCapture.CaptureScreenshotAsTexture") || l.Contains(".ReadPixels(")) && !l.TrimStart().StartsWith("//")).ToList();
+            // the review videos' recorder too (ShotsMode.Trailer.cs Clip, used by ShotsMode.Video.cs): every frame it saves is marked
+            var recLines = new[] { "ShotsMode.Trailer.cs", "ShotsMode.Video.cs" }.SelectMany(f => File.ReadAllText(Path.Combine(root, "Assets", "Sigilbound", "Client", f)).Split('\n'));
+            var capLines = lines.Concat(recLines).Where(l => (l.Contains("ScreenCapture.CaptureScreenshotAsTexture") || l.Contains(".ReadPixels(")) && !l.TrimStart().StartsWith("//")).ToList();
             var unmarked = capLines.Where(l => !l.Contains("MarkOffscreen(); ")).ToList();
             check(floor.Contains("MarkOffscreen(floorFrom);") && floor.Contains("yield return null; yield return null;")
                   && shots.Contains("PerfBudgets.CleanWorst(_bDraws, _offscreen)") && shots.Contains("frames={") && shots.Contains("IEnumerator BudgetSampler()")
@@ -697,7 +699,7 @@ static class BattleScenesFxTests
         // shadow without a body; the storm flash and the bolt's glow capped over bodies.
         var shotsSrc = C("ShotsMode.cs"); var cv = C("CharacterView.cs");
         check(shotsSrc.Contains("(\"morag\", 0, \"rake\", null)") && shotsSrc.Contains("(\"grimsby\", 1, \"crack-the-sigil\", null)") && shotsSrc.Contains("(\"grimsby\", 1, \"crack-the-sigil-gale\", Element.Gale)") && shotsSrc.Contains("(\"lumen\", 2, \"dawnbreak\", null)")
-              && shotsSrc.Contains("yield return SceneFloor($\"fx-skill-{name}-staged\", Battle.LastAreaAt);") && bars.Contains("public bool StageSkill(string heroId, int idx, Element? el = null)")
+              && shotsSrc.Contains("yield return SceneFloor($\"fx-skill-{name}-staged\", Battle.LastAreaAt);") && bars.Contains("public bool StageSkill(string heroId, int idx, Element? el = null, bool sound = false)")
               && shotsSrc.Contains("Battle.ModelsPending()") && cv.Contains("_shadow.gameObject.SetActive(!AwaitingModel)") && cv.Contains("AwaitingModel = false; ShadowFollowsBody();")
               && fx.Contains("OnBody(c, 1.3f * fl)") && fx.Contains("OnBody(P.Core, 1.0f), 1.0f, 0.2f"),
             "E2/E4 round 8: staged Rake, Crack the Sigil and Dawnbreak in their scenes with the floor check; models loaded before scene shots; no shadow without a body; storm flash capped");

@@ -6,6 +6,8 @@ import { join } from "node:path";
 
 export const FPS = 30;                          // ShotsMode.Video.cs records at TrailerFps = 30 steps per game second
 export const SECONDS = 5;
+// A frame folder's length: frames / FPS (the encoder trims the video, the GIF and the mix to it).
+export const clipSeconds = (frames, fps = FPS) => Math.max(1, frames) / fps;
 export const GIF_MAX_BYTES = 5 * 1024 * 1024;   // "under about 5 MB": a GIF over this is made again smaller (gifLadder)
 export const FRAME_PATTERN = "%05d.jpg";        // the trailer recorder's names: 00000.jpg, 00001.jpg, ...
 
@@ -39,15 +41,19 @@ export function mp4Args(inputArgs, out, { seconds = SECONDS, crf = 20, filter = 
 export const MAX_CUES = 64;   // ffmpeg inputs per clip; later cues are dropped and logged
 const num = (x, d = 4) => String(Math.round(x * 10 ** d) / 10 ** d);
 
-// cues.txt (ShotsMode.Video.cs WriteCues): "# ..." comments, then "time file volume pitch pan" per line, tab separated.
+// cues.txt (ShotsMode.Video.cs WriteCues): "# ..." comments, then "time file volume pitch pan [offset [until]]" per line,
+// tab separated. offset: seconds into the file the cue starts at (a seek or an UnPause on Hell's Puzzle's own cue source,
+// CueWatch); until: the clip time it stops at (a Pause or a seek cut it; "-" = plays to its end). Both only when set.
 export function parseCues(text) {
   const out = [];
   for (const line of String(text).split(/\r?\n/)) {
     if (!line.trim() || line.startsWith("#")) continue;
-    const [t, file, vol, pitch, pan] = line.split("\t");
+    const [t, file, vol, pitch, pan, offset, until] = line.split("\t");
     const c = { t: Number(t), file, vol: Number(vol), pitch: Number(pitch), pan: Number(pan) };
     if (!file || !Number.isFinite(c.t)) continue;
     if (!Number.isFinite(c.vol)) c.vol = 1; if (!Number.isFinite(c.pitch) || c.pitch <= 0) c.pitch = 1; if (!Number.isFinite(c.pan)) c.pan = 0;
+    if (offset !== undefined && Number(offset) > 0) c.offset = Number(offset);
+    if (until !== undefined && until !== "-" && until.trim() !== "" && Number.isFinite(Number(until))) c.until = Number(until);
     out.push(c);
   }
   return out.sort((a, b) => a.t - b.t);
@@ -67,6 +73,7 @@ export function cueAudio(cues, { seconds = SECONDS, firstInput = 1, max = MAX_CU
   const dropped = [], kept = [];
   for (const c of cues) {
     if (c.t >= seconds) { dropped.push({ ...c, why: "after the clip" }); continue; }
+    if (c.until !== undefined && c.until <= Math.max(0, c.t)) { dropped.push({ ...c, why: "stopped before the clip" }); continue; }
     const path = resolve(c.file);
     if (!path) { dropped.push({ ...c, why: "no file" }); continue; }
     if (kept.length >= max) { dropped.push({ ...c, why: `over ${max} inputs` }); continue; }
@@ -78,8 +85,10 @@ export function cueAudio(cues, { seconds = SECONDS, firstInput = 1, max = MAX_CU
     inputs.push("-i", c.path);
     const l = c.pan > 0 ? 1 - c.pan : 1, r = c.pan < 0 ? 1 + c.pan : 1;
     let g = `[${firstInput + k}:a]aformat=sample_fmts=fltp:sample_rates=48000:channel_layouts=stereo`;
-    if (c.t < 0) g += `,atrim=start=${num(-c.t * c.pitch)},asetpts=PTS-STARTPTS`;
+    const start = (c.offset || 0) + (c.t < 0 ? -c.t * c.pitch : 0);   // seconds into the file
+    if (start > 0) g += `,atrim=start=${num(start)},asetpts=PTS-STARTPTS`;
     if (Math.abs(c.pitch - 1) > 1e-3) g += `,asetrate=${Math.round(48000 * c.pitch)},aresample=48000`;
+    if (c.until !== undefined) g += `,atrim=duration=${num(c.until - Math.max(0, c.t))},asetpts=PTS-STARTPTS`;   // cut by a Pause or a seek
     g += `,volume=${num(c.vol)},pan=stereo|c0=${num(l, 3)}*c0|c1=${num(r, 3)}*c1`;
     if (c.t > 0) { const ms = Math.round(c.t * 1000); g += `,adelay=${ms}|${ms}`; }
     parts.push(`${g}[c${k}]`);

@@ -71,14 +71,32 @@ smoke tour, and puts its files in the same `sigilbound-unity-smoke` artifact:
   N/30 s; a cue that began during the lead has a negative time and starts part-way). The encoder mixes each cue's file
   from `unity/Assets/Resources/Audio/<file>.ogg` offline: one input per cue (at most 64, the rest logged as dropped) with
   `asetrate` for pitch, `volume`, a pan balance and `adelay`, then `amix normalize=0`, a limiter at -1 dBFS, padded and
-  trimmed to the clip, muxed as AAC 128k. `encode.log` says how many cues each clip mixed. Not in the mix: music, ambience
-  beds and scene loops, the ultimate duck, and a `PlayCue` held with Pause (Hell's Puzzle's close-up). The turntable is
-  silent; GIFs are always silent.
+  trimmed to the clip, muxed as AAC 128k. `encode.log` says how many cues each clip mixed. Hell's Puzzle's cue plays on a
+  source of its own that its show seeks (and could Pause/UnPause) without passing `PlayCue`: `CueWatch` follows that source
+  every frame on the game clock (`Core/VideoCaptures.cs` `CueFollow`) and writes a Pause as the row's stop time and an
+  UnPause or a forward seek as a new row from its place in the file (cues.txt's optional 6th and 7th columns, `offset`
+  and `until`; `SBVIDEO-CUESRC` lines in the shots log). At 1x with the close-up the show seeks nothing, so the cue is one
+  row and its hum plays under the hold. Not in the mix: music, ambience beds and scene loops, the ultimate duck. The
+  turntable is silent; GIFs are always silent. Each clip is encoded at its own length (frames / 30: 3 s for a staged
+  skill, 5.5 s for the puzzle); `side` makes the sheet as long as the shorter clip (`--seconds` to choose).
 - **Captures** (`capture_scene`, the `Captures` registry in `ShotsMode.Video.cs`): items split by `;`, each `id` or
   `id:key=value,...`. Now: `day` (stage 3-2), `forge` (Sigil Forge floor 1), `arena:stage=CC-S` (a campaign stop from 1 s
-  in, `reveal=1` for the lair reveal). Keys for all: `seconds`, `lead`, `seed`, `tier` (Low|Medium|High|Ultra), `gif`,
-  `name`, and `size=WxH` (the first item's size sets the screen for all items). The team is the clip heroes, else the
-  starters. A new sheet item (staged effects, the Titan, Hell's Puzzle) is one more registry entry.
+  in, `reveal=1` for the lair reveal), and (battle-scenes spec, all at the High tier, 1280x720, with sound):
+  - `fx:skill=<name>`: the staged skill of `fx-skill-<name>-staged` (`ShotsMode.StagedSkills`: same hero, element, stage
+    and spot on the team; turns held so only the cast plays), 3.0 s from 0.5 s before the cast through its ground peak
+    (logged) and about 1.5 s more, with the cues the battle plays for that cast. Names in priority order: `eruption`,
+    `thousand-winds`, `maelstrom` (12-6), `starless-rain` (15-3), `crack-the-sigil`, `rake` (12-3), `ascend` (05-6);
+    also `stormrend`, `dawnbreak`, `crack-the-sigil-gale`, `fresh-from-the-oven`. Log: `SBVIDEO-FX ... cast= at= peak=`.
+  - `titan:beat=crit` / `titan:beat=bolt`: the Titan practice fight staged as titan-1..6 (arrival intro, settled, turns
+    held), 3.0 s centred on a team hero's staged crit (the "CRIT" number pop, the stagger, weapon x plate) or on the
+    storm bolt of `fx-bolt-staged` (with the storm lair's thunder cue; the bolt has none of its own). Log: `SBVIDEO-TITAN`.
+  - `puzzle` (`holder=ysolde`, `stage=02-6` by default): Hell's Puzzle at 1x from the frame after the show starts
+    through the whole 5.0 s cinematic plus 0.5 s; the waves before the boss run at 3x unrecorded. Log: `SBVIDEO-PUZZLE
+    ... showAtFrame0= closeup=yes cueRows=`.
+  Keys for all: `seconds`, `lead`, `seed`, `tier` (Low|Medium|High|Ultra), `gif`, `name` (the file is `scene_<name>`, so
+  a main and a branch run pair up; else `scene_<id>_<skill|beat|stage>`), and `size=WxH` (the first item's size sets the
+  screen for all items). The team is the clip heroes, else the starters. A new sheet item is one more registry entry.
+  Example: `capture_scene=puzzle;fx:skill=eruption;titan:beat=crit;titan:beat=bolt`.
 - **The owner's sheet:** download `sigilbound-unity-smoke` from a main run (or a proof of main) and from the branch's proof, then
   ```
   node tools/release/sheet-video.mjs side --main main/video/vex_battle.mp4 --branch branch/video/vex_battle.mp4 \

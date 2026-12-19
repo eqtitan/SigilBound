@@ -294,9 +294,12 @@ namespace Sigilbound.Client
             Play(name, volume, rate, jitter, PanOf(world));
         }
 
-        // A long cue on a source of its own (Hell's Puzzle's timeline, 4.04 s), so its cinematic can hold it with
-        // Pause/UnPause while the close-up eases back, without touching the shared effect sources.
+        // A long cue on a source of its own (Hell's Puzzle's timeline, 4.04 s), so its cinematic can move it (seek past its
+        // hold section, Pause/UnPause) without touching the shared effect sources.
         AudioSource _cue;
+        // Review videos only (ShotsMode.Video.cs CueWatch, read-only): the cue's own source, so the cue sheet follows its seeks
+        // and Pause/UnPause, which never pass PlayCue (L409's open point). Nothing in play reads it.
+        public AudioSource CueSource => _cue;
         public AudioSource PlayCue(string name, Vector3 world, float volume = 1)
         {
             if (SfxVol <= 0 || string.IsNullOrEmpty(name)) return null;
