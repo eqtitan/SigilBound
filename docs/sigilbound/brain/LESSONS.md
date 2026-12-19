@@ -4276,3 +4276,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: when one item must never disturb the others, solve the others without it first and then fit it in; a shared search (a budget, a pass count, a retry) is a hidden channel by which the excluded item still moves them. Test the property itself (bars with the lunge versus the same frame without it), not only a fixed limit that a crowded rest frame already sits close to.
 - Related: L410, L408, L396
 - Evidence: unity/Assets/Sigilbound/Core/BattleLine.cs UnitBar.Solve, SolveFrom, MovingReachK; unity/Tests~/BattleLineTests.cs BossLunge; proof 50448214375 13-boss-heal-staged
+
+## L417 - CreatePrimitive's collider was stripped from the Android build, and 305 errors only a phone could see
+- Status: solved
+- Systems: build-pipeline, platform, tests
+- Symptom: owner phone check on build 2128 (SM-X700, Adreno 730, 2026-12-19): 305 errors, "Can't add component because class 'SphereCollider' doesn't exist" x208 and 'MeshCollider' x97, alongside stutters on the team screen and arena loads. No CI run ever showed them.
+- Cause: GameObject.CreatePrimitive adds a collider by class name (Sphere: SphereCollider, Quad/Plane: MeshCollider), and the code destroys it at once, so no script names those classes. The Android IL2CPP build strips engine classes nothing references; the Linux preview builds that CI captures from do not strip, so the error never reached a CI log. Each one costs a stack trace on the phone.
+- Fix: claude/keep-primitive-colliders: unity/Assets/Sigilbound/link.xml keeps SphereCollider, MeshCollider, BoxCollider and CapsuleCollider (UnityEngine.PhysicsModule); StoreBuildTests checks it.
+- Prevention: an engine class reached only by name (CreatePrimitive, AddComponent(Type) from a string, Resources by type) goes in link.xml; CI's Linux builds don't strip, so a phone check's error counts are the only proof. Read the phone check's error list on every build, not only its fps.
+- Related: L001
+- Evidence: owner phone check build 2128 (0.22.0); unity/Assets/Sigilbound/link.xml; unity/Tests~/StoreBuildTests.cs
