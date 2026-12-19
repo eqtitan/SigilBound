@@ -36,3 +36,6 @@ node compress-hd.mjs "$W/final" | tail -1
 node solid_check.mjs "$W/final/$H.glb" | cut -c1-80
 node tear_check.mjs "$W/final/$H.glb" | grep TEAR || true
 echo "built $W/final/$H.glb"
+# The shipped model then has in-place patches on top of this build, in this order (each "script SRC_HD.glb DST_HD.glb ...",
+# see each file's header): morw_unfold.py, morw_dropvfill.py, morw_pocket.py twice, then morw_armflat.py on the normal map
+# (flat normal on the upper-arm skin; real build 50342553263) and compress-textures.py.

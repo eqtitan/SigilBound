@@ -5,10 +5,9 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
-## 2026-12-17 | Obrecht and Morwenna rebuilt
-change: Obrecht and Morwenna are rebuilt from their portrait cards.
-fix: Obrecht's raised left arm, shoulders and upper back are one continuous cracked stone, with no flat grey patches or pale chips.
-
+## 2026-12-18 | Morwenna rebuilt
+change: Morwenna is rebuilt from her portrait card.
+fix: Morwenna's arms are smooth skin, with no dark oval or patch on the back of her upper arm, and she walks inside her gown instead of her leg showing through it.
 ## 2026-12-17 | Tidier dungeon card
 fix: the dungeon info card no longer touches the Floor 1 row on tablets and tall phones.
 
