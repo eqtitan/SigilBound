@@ -390,7 +390,8 @@ namespace Sigilbound.Client
             }
             float minX = Mathf.Max(0, Ui.Safe.x) + 4, maxX = Mathf.Min(Ui.W, Ui.Safe.xMax) - 4;
             if (maxX - minX < Ui.W * 0.5f) { minX = 4; maxX = Ui.W - 4; }   // a safe area not read yet (frame 1): the whole width
-            // A unit away from its spot (a lunge, a knockback) does not push the standing units' bars aside (proof 50407980811).
+            // A unit away from its spot (a lunge, a knockback) does not push the standing units' bars aside (proof 50407980811),
+            // not even by finding no room for its own bar (proof 50448214375); its own bar follows its live head.
             _moving.Clear();
             for (int i = 0; i < _barUnits.Count; i++) { var mv = _barUnits[i].v; _moving.Add((mv.transform.position - mv.Home).sqrMagnitude >= 0.01f); }
             UnitBar.Resolve(_bars, _bodies, _barBlocks, _bigBar, hudBottom, minX, maxX, _moving);
