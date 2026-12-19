@@ -532,7 +532,7 @@ static class BattleScenesFxTests
             var capLines = lines.Concat(recLines).Where(l => (l.Contains("ScreenCapture.CaptureScreenshotAsTexture") || l.Contains(".ReadPixels(")) && !l.TrimStart().StartsWith("//")).ToList();
             var unmarked = capLines.Where(l => !l.Contains("MarkOffscreen(); ")).ToList();
             check(floor.Contains("MarkOffscreen(floorFrom);") && floor.Contains("yield return null; yield return null;")
-                  && shots.Contains("PerfBudgets.CleanWorst(_bDraws, _offscreen)") && shots.Contains("frames={") && shots.Contains("IEnumerator BudgetSampler()")
+                  && shots.Contains("PerfBudgets.CleanWorst(_bDraws, _offscreen, PerfBudgets.BudgetWindow, from)") && shots.Contains("EnsureBudgetSampler(); MarkShotSetup();") && shots.Contains("SBBUDGET-FRAMES") && shots.Contains("RenderPipelineManager.beginCameraRendering += (ctx, c) => NoteRender(c);") && shots.Contains("PerfBudgets.ExtraRender(rl)") && shots.Contains("PerfBudgets.PerRender(") && shots.Contains("yield return BudgetSettle();") && shots.Contains("clean render samples {used.Count} under") && shots.Contains("frames={") && shots.Contains("IEnumerator BudgetSampler()")
                   && capLines.Count >= 10 && unmarked.Count == 0 && bad.Count == 0,
                 $"SBBUDGET never reads a frame that rendered off screen: SceneFloor and all {capLines.Count} captures/readbacks are marked (MarkOffscreen), LogBudget keeps the worst clean frame and logs frames=, and each SceneFloor follows its shot's LogBudget" + (bad.Count > 0 ? "; SceneFloor without LogBudget before it at " + string.Join(", ", bad) : "") + (unmarked.Count > 0 ? "; unmarked: " + string.Join(" | ", unmarked.Select(l => l.Trim())) : ""));
         }

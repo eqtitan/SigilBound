@@ -89,7 +89,9 @@ smoke tour, and puts its files in the same `sigilbound-unity-smoke` artifact:
     also `stormrend`, `dawnbreak`, `crack-the-sigil-gale`, `fresh-from-the-oven`. Log: `SBVIDEO-FX ... cast= at= peak=`.
   - `titan:beat=crit` / `titan:beat=bolt`: the Titan practice fight staged as titan-1..6 (arrival intro, settled, turns
     held), 3.0 s centred on a team hero's staged crit (the "CRIT" number pop, the stagger, weapon x plate) or on the
-    storm bolt of `fx-bolt-staged` (with the storm lair's thunder cue; the bolt has none of its own). Log: `SBVIDEO-TITAN`.
+    storm bolt (with the storm lair's thunder cue; the bolt has none of its own). The bolt forks left of centre but lands at
+    the bottom edge (the Titan camera shows little floor), and it is drawn for 0.22 s, about 4 frames at 30 fps, so the 15 fps
+    GIF may show it once: judge the bolt from the MP4. Log: `SBVIDEO-TITAN`.
   - `puzzle` (`holder=ysolde`, `stage=02-6` by default): Hell's Puzzle at 1x from the frame after the show starts
     through the whole 5.0 s cinematic plus 0.5 s; the waves before the boss run at 3x unrecorded. Log: `SBVIDEO-PUZZLE
     ... showAtFrame0= closeup=yes cueRows=`.
