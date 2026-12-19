@@ -8,6 +8,10 @@
 ## 2026-12-18 | Obrecht and Morwenna rebuilt
 change: Obrecht and Morwenna are rebuilt from their portrait cards.
 fix: Obrecht is one continuous cracked stone from head to foot, with orange glowing seams and eyes like his card and no pale chips or patches, and his chimney sits in a low stone ring on his back instead of being cut by it.
+## 2026-12-18 | Bars stay put while others attack
+fix: A fighter lunging or knocked back no longer pushes the health bars of the heroes it passes to the side.
+## 2026-12-18 | Health bars stay over their fighters
+fix: Health bars stay right over their own fighter from the first frame of a battle, stacking above a neighbour's bar on crowded screens (tablets, boss fights) instead of sliding to the side.
 ## 2026-12-18 | Clearer battle effects
 fix: Area, heal and buff circles on the ground are see-through in the middle with soft rings, so heroes' feet stay visible.
 fix: Shield bubbles are a light rim, so the hero inside stays visible.

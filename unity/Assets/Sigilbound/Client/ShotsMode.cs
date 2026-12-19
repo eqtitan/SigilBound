@@ -1656,7 +1656,7 @@ namespace Sigilbound.Client
             // lookY < 0: aim at the head in the idle pose (a fixed height missed the face on shorter heroes): the centre of the
             // vertices the Head bone carries most of, else a little above the bone's pivot. The pivot alone missed Obrecht,
             // whose head hangs forward and down from it between his shoulder rocks: run 50388988988 filmed the top of his
-            // skull and a shoulder from all three sides (L408).
+            // skull and a shoulder from all three sides (L411).
             var look = lookY < 0 && head != null ? head.position + Vector3.up * 0.08f : new Vector3(0, Mathf.Abs(lookY), 0);
             var all = WorldVerts(m.Root);
             var headPts = lookY < 0 ? HeadVerts(m.Root) : null;

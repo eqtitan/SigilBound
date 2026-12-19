@@ -196,6 +196,10 @@ namespace Sigilbound.Client
         Bus[] _voiceBus; float[] _voiceAt, _voiceEnd;
         float _duck, _duckUntil;   // 0..1 how far the mix is ducked; held until _duckUntil (unscaled seconds)
         public int Dropped { get; private set; }   // cues the per-beat or priority rules skipped (for the battle log)
+        // Review videos only (ShotsMode.Video.cs StartCues; null in play, so play is untouched): every effect as it starts -
+        // its file in Resources/Audio (the variant played), final volume, pitch and pan - for the encoder's offline mix
+        // (tools/release/sheet-video.mjs). Every effect goes through Play or PlayCue, so the two calls below see them all.
+        public static System.Action<string, float, float, float> CueLog;
 
         // play(name, { volume, rate, jitter }) from audio.js; pan -1 (left) .. 1 (right). A random variant,
         // never the same one twice running; the bus rules above decide the voice and the level.
@@ -238,7 +242,9 @@ namespace Sigilbound.Client
             src.panStereo = Mathf.Clamp(pan, -1f, 1f);
             src.volume = Mathf.Lerp(1f, rule.Duck, _duck);
             float vj = rule.VolJitter > 0 ? Random.Range(1f - rule.VolJitter, 1f) : 1f;
-            src.PlayOneShot(set[i], volume * SfxVol * rule.Gain * vj / Mathf.Sqrt(1 + beat));
+            float gain = volume * SfxVol * rule.Gain * vj / Mathf.Sqrt(1 + beat);
+            src.PlayOneShot(set[i], gain);
+            CueLog?.Invoke(set[i].name, gain * src.volume, src.pitch, src.panStereo);
             _voiceBus[slot] = bus; _voiceAt[slot] = now; _voiceEnd[slot] = now + set[i].length / Mathf.Max(0.1f, Mathf.Abs(src.pitch));
         }
         // An ultimate: the element's signature, and the rest of the mix steps back under it (music and ambience -8 dB, swings,
@@ -298,6 +304,7 @@ namespace Sigilbound.Client
             if (_cue == null) { _cue = gameObject.AddComponent<AudioSource>(); _cue.playOnAwake = false; _cue.loop = false; }
             _cue.Stop(); _cue.clip = set[0]; _cue.pitch = 1; _cue.panStereo = PanOf(world); _cue.volume = volume * SfxVol;
             _cue.Play();
+            CueLog?.Invoke(set[0].name, _cue.volume, _cue.pitch, _cue.panStereo);
             return _cue;
         }
 

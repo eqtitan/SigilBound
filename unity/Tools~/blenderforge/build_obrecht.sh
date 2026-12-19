@@ -53,14 +53,14 @@ echo "built $W/final/$H.glb"
 # fresh stone plates (periodic Voronoi; colours and spread measured from his forearm); pale old faces touching the set
 # join it. All maps widen 1536 -> 1792; geometry and weights unchanged.
 #   python ../blenderforge/obrecht_arm.py heroes_hd/SB_Hero_obrecht_HD.glb OUT && cp OUT/* heroes_hd/ && python compress-textures.py heroes_hd
-# Pass 5 (L408; real build 49199841973 back Interact 2-3: a flat grey block was left where the arm meets the shoulder blade,
+# Pass 5 (L411; real build 49199841973 back Interact 2-3: a flat grey block was left where the arm meets the shoulder blade,
 # old-atlas chips of the cap, joint and shoulder-blade faces): those faces get their own stone too, in a second column
 # (maps 1792 -> 2304), with a conformal (LSCM, Blender) unwrap - a planar one stretched the faces wrapping over the shoulder.
 # The column also takes every non-front old-atlas face of his spine, clavicles and upper arms above the belt (real builds
 # 50226316072 and 50235254504: jagged pale chips, a ragged dark line down the spine groove, a ragged edge under the chimney):
 #   rm heroes_hd/SB_Hero_obrecht_HD_{albedo,normal}.jpg after copying OUT/* (compress-textures keeps a marked JPEG over a new PNG)
 #   python ../blenderforge/obrecht_joint.py heroes_hd/SB_Hero_obrecht_HD.glb OUT && cp OUT/* heroes_hd/ && python compress-textures.py heroes_hd
-# Pass 6 (L408; real build 50241312390: every pass moved the boundary with the old paint and the boundary showed again;
+# Pass 6 (L411; real build 50241312390: every pass moved the boundary with the old paint and the boundary showed again;
 # the chimney's bottom course was cut by his back in a wavy line visible at battle size): one whole-body re-texture from
 # his card - a new unwrap of the whole model, the stone painted from 3D rest position (Voronoi plates, so no seam can
 # show), glowing seams where the old glow map had them, the face keeping its old light and shade, chimney and poker
