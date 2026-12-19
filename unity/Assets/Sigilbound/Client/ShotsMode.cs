@@ -2627,8 +2627,8 @@ namespace Sigilbound.Client
             var tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
             try
             {
-                MarkOffscreen(); cam.targetTexture = rt; cam.Render();   // an SBFLOOR picture never feeds SBBUDGET's counters
-                RenderTexture.active = rt; tex.ReadPixels(new Rect(0, 0, w, h), 0, 0, false); tex.Apply(false);
+                MarkOffscreen(); cam.targetTexture = rt; cam.Render();   // an SBFLOOR picture never feeds SBBUDGET's counters (L412)
+                MarkOffscreen(); RenderTexture.active = rt; tex.ReadPixels(new Rect(0, 0, w, h), 0, 0, false); tex.Apply(false);
             }
             finally { cam.targetTexture = prevT; RenderTexture.active = prevA; RenderTexture.ReleaseTemporary(rt); }
             return tex;
