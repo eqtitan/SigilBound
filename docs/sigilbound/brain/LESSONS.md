@@ -4333,7 +4333,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Pass 2 (2026-12-18): a draped hood that rides on the cape took its height from the cape's vertices, but the kit cape's faces are up to 80 cm long, so columns past its top found only hem vertices and the hood's torn edge hung to y 1.03 as two triangles torn across the back (tear_check area 588 -> 1337, Sword_Attack 2). Fixed by sampling points over the faces (8 mm) and limiting the drop per row to 3.5 cm past the body's edge. An open collar notch showed the background in the ult's face views (back faces culled through the hole); the hood's sides now meet low across the throat. Prevention: fit added cloth to points spread over the faces, never to vertices of a low-poly part, and run tear_check after every added piece (it found what the sheets hid).
 
 ## L423 - Floor grip is proved by how far a resting end slides while its hand is still, not by how far it moves
-- Status: open (offline proof; real build pending)
+- Status: open
 - Systems: rig-runtime, tooling, character-td
 - Symptom: Bastian's flail (claude/bastian-clips, body hero-solids aeccfabb) had FloorGrip taken out until a proof existed (SpringTests 6i opt-in). The first measure, the ball's travel relative to the pelvis, read 310 cm in Death with or without grip: it counted the whole body falling past the ball.
 - Cause: a ball dragged by a moving hand is meant to move; only travel while the holding hand is still is sliding. With that measure the preview showed it plainly: without grip the ball slid 54 cm (Death) and 52 cm (Defeat) away from his lying hand, out of view; with 0.8 it moved 13 and 6 cm.
