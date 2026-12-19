@@ -61,6 +61,9 @@ namespace Sigilbound.Client
             Game.DefaultUptime = DeviceUptime.Read; // the login calendar's elapsed-time guard (Core/LoginGuard.cs)
             G = new Game(Load());
             G.EnsureDaily();
+#if !SB_STORE
+            ApplyLaunchEarly();   // -sbDev... flags: a known state at start (App.Launch.cs)
+#endif
             MigrateRetentionNow();
             Arena = Arena.Create();
             // Frame-rate cap (60, or 30 to run cooler) and graphics tier mapped to URP settings.
@@ -92,6 +95,9 @@ namespace Sigilbound.Client
             Arena.Build(Math.Min(GameData.Chapters.Length - 1, G.S.cleared / GameData.StagesPerChapter), false);
             Arena.FrameMenu();
             StartShotsIfAsked(); // -sbShots=DIR: screenshot tour (ShotsMode.cs)
+#if !SB_STORE
+            ApplyLaunchLate();
+#endif
             PreloadModels();
             ShowLoadProblem();
             // Play telemetry (TelemetryHooks.cs): records only with the tester's Play log switch on; nothing is sent.
@@ -281,6 +287,10 @@ namespace Sigilbound.Client
             UpdateTeamCamera(); if (Arena != null && Arena.TeamView.HasValue) Arena.MenuShift = 0f;   // Home / Friends: the team camera (App.TeamCamera.cs)
             if (Screen == ScreenId.Hero && !ModalOpen) UpdateHeroViewer();
             CheckPopups();
+#if !SB_STORE
+            UpdateDebugMenu();       // F2 or four fingers: Developer tools (App.DebugMenu.cs)
+            UpdateQuickFeedback();   // tester builds: F1 or three fingers held = feedback with the screen as it is (App.QuickFeedback.cs)
+#endif
             UpdatePower();
         }
 
