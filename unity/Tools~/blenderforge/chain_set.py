@@ -245,6 +245,7 @@ POSES = {
                          K(32, G, G, G, G)],
         }),
     "ysolde": dict(
+        death_src="Defeat_Slump",   # on her back (Death01) the whip's chain vanished under her (real build 50434836797 Death-3..5)
         guard=(V(-0.4, -0.2, -0.9), V(-0.45, -0.6, -0.65), V(-0.3, -0.1, -0.95)),     # right fist out at the hip, the whip's loop hanging beside her
         run=(V(-0.62, -0.05, -0.78), V(-0.7, -0.35, -0.62), V(-0.55, 0.05, -0.83)),   # fist out wide: the whip swung through her legs (real build Run-3)
         free=FREE_REST,
@@ -263,10 +264,10 @@ POSES = {
                      K(6, (0.3, 0.3, 0.1, 0.0), (-4, 0), (V(-0.4, -0.6, -0.7), V(-0.25, -0.85, 0.45)), V(-0.2, -0.6, -0.77), (V(0.4, -0.6, -0.7), V(0.25, -0.85, 0.45))),
                      K(10, (0.3, 0.3, 0.1, 0.0), (-2, -4), (V(-0.5, -0.65, -0.57), V(-0.3, -0.9, 0.3)), V(-0.2, -0.75, -0.63), (V(0.5, -0.65, -0.57), V(0.3, -0.9, 0.3))),
                      K(20, G, G, G, G), K(30, G, G, G, G)],
-             "Ult": [K(0, G, G, G, G),                                                                      # whirled at her right side, cracked down in front (impact 22); round her head it crossed her face
-                     K(5, (0.3, 0.3, 0.1, 0.0), (-6, -4), (V(-0.92, -0.1, 0.35), V(-0.75, -0.3, 0.6)), V(-0.5, 0.0, 0.87), HIP_FREE),
-                     K(9, (0.3, 0.3, 0.1, 0.0), (-6, -4), (V(-0.92, -0.1, 0.35), V(-0.75, -0.3, 0.6)), V(-0.5, 0.85, 0.15), HIP_FREE),
-                     K(13, (0.3, 0.3, 0.1, 0.0), (-6, -4), (V(-0.92, -0.1, 0.35), V(-0.75, -0.3, 0.6)), V(-0.55, 0.0, -0.83), HIP_FREE),
+             "Ult": [K(0, G, G, G, G),                                                                      # swung back and forth at her right side, cracked down in front (impact 22); round her head it crossed her face, aimed up it folded into a standing hairpin
+                     K(5, (0.3, 0.3, 0.1, 0.0), (-6, -4), (V(-0.92, -0.1, 0.35), V(-0.75, -0.3, 0.6)), V(-0.5, 0.75, -0.43), HIP_FREE),
+                     K(9, (0.3, 0.3, 0.1, 0.0), (-6, -4), (V(-0.92, -0.1, 0.35), V(-0.75, -0.3, 0.6)), V(-0.5, -0.8, -0.33), HIP_FREE),
+                     K(13, (0.3, 0.3, 0.1, 0.0), (-6, -4), (V(-0.92, -0.1, 0.35), V(-0.75, -0.3, 0.6)), V(-0.5, 0.8, -0.33), HIP_FREE),
                      K(17, S0, (-10, -6), (V(-0.92, -0.1, 0.35), V(-0.75, -0.3, 0.6)), V(-0.5, -0.85, 0.15), HIP_FREE),
                      K(22, DEEP, (14, 30), (V(-0.25, -0.9, -0.35), V(-0.15, -0.9, -0.4)), V(-0.05, -0.6, -0.8), HIP_FREE),
                      K(30, DEEP, (14, 30), (V(-0.25, -0.9, -0.35), V(-0.15, -0.9, -0.4)), V(-0.05, -0.5, -0.86), HIP_FREE),

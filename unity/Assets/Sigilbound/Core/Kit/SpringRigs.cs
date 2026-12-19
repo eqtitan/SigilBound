@@ -119,10 +119,10 @@ namespace Sigilbound.Core
             // Dorian v2 (2026-12-18): the anchor on a 5-bone chain below the rope grip in his right fist (the defaults held it stiff
             // off the lying hand in Death01)
             ["dorian:chain"] = new SpringRig { Stiffness = 0.8f, Drag = 0.5f, Gravity = 1.0f, JointRadius = 0.025f, MaxAngle = 60f, Inertia = 0.8f },
-            // Ambrose v2 (2026-12-18): the hook (sb_65) and the key ring hung at the front of his belt (sb_64) share the chain kind; the
-            // defaults held the ring stiff and flung it out level at the hip in the real build (Strike2, BigHit, Shoot): Ansel's censer
-            // pendulum, which hangs right in the real build (radius 2.5 cm: the ring rests 3.2 cm off the hip collider)
-            ["ambrose:chain"] = new SpringRig { Stiffness = 0.3f, Drag = 0.3f, Gravity = 0.6f, JointRadius = 0.025f, MaxAngle = 110f },
+            // Ambrose v2 (2026-12-18): the hook (sb_65) and the key ring at the front of his belt (sb_64) share the chain kind. The defaults
+            // flung the ring out level at the hip and a loose pendulum swung it over his chest (real builds 50426004080, 50434836797):
+            // stiff, damped, no world inertia and a 20-degree swing limit, so the ring stays on the belt; the hook follows its keyed aims
+            ["ambrose:chain"] = new SpringRig { Stiffness = 3.0f, Drag = 0.6f, Gravity = 0.3f, JointRadius = 0.025f, MaxAngle = 20f },
             // Ysolde v2 (2026-12-18): the whip chain, 33 links on 12 bones from the right handle's ring (one anchor: the solver has
             // no two-ended chain); Mask 716 = Torso|Hips|Thighs|Calves|Ground so it slides off her legs and torso. Moves keyed by gear-physics
             ["ysolde:chain"] = new SpringRig { Stiffness = 0.5f, Drag = 0.5f, Gravity = 0.6f, JointRadius = 0.02f, MaxAngle = 75f, FloorBand = 0.05f, LieHeight = 0.2f, GravityFrom = 0.5f, GravityFull = 0.7f, GravityLie = 0.3f, FloorGrip = 0.5f, Mask = 716, Inertia = 0.8f },
