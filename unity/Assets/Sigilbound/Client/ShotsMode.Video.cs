@@ -368,6 +368,7 @@ namespace Sigilbound.Client
             yield return VideoHold(1.6f, h => held = h);
             bool cast = false; float peakIn = -1, peakLevel = 0;
             int castFrame = Mathf.RoundToInt(pre * TrailerFps);
+            Battle.ClearStageBanner();   // proof 50443838847: the held fight's last cast ("Thousand Winds") showed until the staged one
             Time.timeScale = 1f; Time.captureFramerate = TrailerFps;
             StartCues();
             try
@@ -413,14 +414,24 @@ namespace Sigilbound.Client
             if (beat == "bolt")
             {
                 if (ArenaReactor.Live == null || Arena.Cam == null) { ShotLog($"SBVIDEO {name}: no arena reactor on the Titan arena (no bolt)"); VideoCleanup(); yield break; }
-                // Near the middle of the shot: the ground under the screen's centre line, a little left of the Titan and low
-                // enough that the ray meets the floor (proof 50440314471: fx-bolt-staged's 0.16 x spot put it on the left edge)
-                foreach (var vy in new[] { 0.35f, 0.25f, 0.15f })
+                // Near the middle of the shot. The Titan camera looks up from low down, so almost no floor shows (proof 50443838847:
+                // rays through the screen's lower half missed the ground and the bolt fell below the frame; fx-bolt-staged's 0.16 x
+                // spot was at the left edge in 50440314471): a floor point ahead of the camera, beside the Titan's body, whose
+                // impact lands in the frame left of centre (x 0.25-0.45, y 0.05-0.55), the nearest that fits.
                 {
-                    var ray = Arena.Cam.ViewportPointToRay(new Vector3(0.42f, vy, 0));
-                    if (ray.direction.y >= -0.01f) continue;
-                    boltAt = ray.origin + ray.direction * Mathf.Min(60f, -ray.origin.y / ray.direction.y); boltAt.y = 0;
-                    break;
+                    var cam = Arena.Cam.transform; var fwd = cam.forward; fwd.y = 0; fwd = fwd.sqrMagnitude > 1e-4f ? fwd.normalized : Vector3.forward;
+                    var right = Vector3.Cross(Vector3.up, fwd); bool found = false;
+                    foreach (var dist in new[] { 10f, 14f, 18f, 24f, 32f, 42f })
+                    {
+                        foreach (var side in new[] { -4f, -6f, -8f, -11f, -14f })
+                        {
+                            var p = cam.position + fwd * dist + right * side; p.y = 0;
+                            var v = Arena.Cam.WorldToViewportPoint(p);
+                            if (v.z > 0 && v.x >= 0.25f && v.x <= 0.45f && v.y >= 0.05f && v.y <= 0.55f) { boltAt = p; found = true; break; }
+                        }
+                        if (found) break;
+                    }
+                    if (!found) { var p = cam.position + fwd * 24f - right * 8f; p.y = 0; boltAt = p; }
                 }
                 var vp = Arena.Cam.WorldToViewportPoint(boltAt);
                 ShotLog($"SBVIDEO {name} bolt lands at ({boltAt.x:0.0},{boltAt.z:0.0}), screen ({vp.x:0.00},{vp.y:0.00})");

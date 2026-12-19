@@ -205,6 +205,8 @@ namespace Sigilbound.Client
             }
             return "no titan";
         }
+        // Review videos only (ShotsMode.Video.cs fx:skill=): no leftover banner from the last real cast before a staged one.
+        public void ClearStageBanner() => _banner = "";
         public string StageTitanStagger()
         {
             foreach (var kv in _views)
