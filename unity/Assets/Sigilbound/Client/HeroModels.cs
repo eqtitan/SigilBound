@@ -1513,7 +1513,12 @@ namespace Sigilbound.Client
                 // Seams and core flaring in wind-ups, the breathing core, ridge glow and the crystals breaking off.
                 root.AddComponent<TitanBody>().Init(holder, unit.El, anim, hr);
             }
-            else if (AnimStyle.HdGrips(id)) root.AddComponent<HandGrip>().Side = Impact.FamilyOf(id) == WeaponFamily.Bow ? "l" : "r"; // bows: the left hand
+            else if (AnimStyle.HdGrips(id))
+            {
+                var grip = root.AddComponent<HandGrip>(); grip.Side = Impact.FamilyOf(id) == WeaponFamily.Bow ? "l" : "r"; // bows: the left hand
+                // the weapon in the left fist and a bare right fist (Bastian's card): both hands close, the empty one tighter
+                if (AnimStyle.HdLeftWeapon(id)) { grip.CurlDeg = AnimStyle.FistCurl; root.AddComponent<HandGrip>().Side = "l"; }
+            }
             // The rig is in metres with the head bone near 1.6 m: scale to the battle's hero height.
             float headY = 1.6f;
             var head = BodyShaper.Find(holder, spec != null ? spec.HeadBone : "Head");

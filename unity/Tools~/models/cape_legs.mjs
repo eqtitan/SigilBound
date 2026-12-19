@@ -21,7 +21,7 @@ import { spawnSync, spawn } from "node:child_process";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const BASE = path.join(HERE, "..", "..", "..", "docs", "sigilbound", "art", "cape_legs_baseline.txt");
-const NOT_JUDGED = /^Death01$/;
+const NOT_JUDGED = /^(Death01|Sig_[A-Z][a-z]+_Death)$/;   // a chain hero's own Death is Death01 re-keyed or a slump to the floor: lying, like Death01
 const SKIN_IN = 0.01;
 const SKIP_START = 10;   // steps (1/60 s) at the start of each clip not judged: the preview cuts between clips where the game crossfades (0.12 s), so a cape catching up from the last pose read as deep in the legs   // inside = more than 1 cm under the hero's own leg skin (bind-pose radius profile); less is cloth resting on it
 const SKIP = /Idle|Walk_Loop|Enter$|^Interact$/;   // idles are the warm-up; Walk_Loop and the short enters repeat the run / cast poses

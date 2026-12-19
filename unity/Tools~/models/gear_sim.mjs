@@ -18,7 +18,8 @@
 //     --label TEXT      caption on every frame
 // Writes: <clip>_<view>.gif (30 fps, real time), sheet_<view>.png (every 4th frame of every clip), metrics.json:
 //   per clip: swing (largest tip move away from its animated rest, cm: ~0 = the item is rigid), inside (deepest chain joint
-//   inside a body collider it should slide off, cm), low (lowest simulated node, m), and per-kind joint counts.
+//   inside a body collider it should slide off, cm), low (lowest simulated node, m), slide (how far a chain end on the
+//   floor travels while its chain root is still, cm: the FloorGrip proof, L425), and per-kind joint counts.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -509,6 +510,9 @@ function applySprings(h, world, rig, carry, kinematic, stats, dt = STEP) {
       for (let k = 0; k < g.joints.length; k++) {
         const sw = len(sub(g.solver.tip[k], g.solver.restTip[k])); if (sw > stats.swing) stats.swing = sw;
         const hp = g.solver.head[k]; if (hp[1] < stats.low) stats.low = hp[1];
+        // slide: how far a grounded chain end travels along the floor while the hand holding it is still (a ball resting by a lying hand = 0)
+        if (k === g.joints.length - 1) { const tp = g.solver.tip[k], hd = g.solver.head[0]; const r = [tp[0], tp[2], hd[0], hd[2]]; const key = g.joints[k];
+          const was = stats.prev[key]; if (was && tp[1] < 0.15 && was.y < 0.15 && Math.hypot(r[2] - was.r[2], r[3] - was.r[3]) < 5e-4) stats.slide += Math.hypot(r[0] - was.r[0], r[1] - was.r[1]); stats.prev[key] = { r, y: tp[1] }; }
         for (const c of caps) { if (c.R > 100) continue; const ab = sub(c.B, c.A), abl = dot(ab, ab); const t = abl > 1e-12 ? Math.max(0, Math.min(1, dot(sub(g.solver.tip[k], c.A), ab) / abl)) : 0; const dd = c.R - len(sub(g.solver.tip[k], add(c.A, mul(ab, t)))); if (dd > stats.inside) stats.inside = dd; }
       }
     }
@@ -633,7 +637,7 @@ export function simulate(id, opts = {}) {
   for (const clip of clips) {
     if (!(clip in clipLen)) { console.error(`  no clip ${clip}`); continue; }
     const L = clipLen[clip] || 1, loop = /Loop|Idle/.test(clip), dur = loop ? Math.max(2 * L, 1.6) : L + 0.5;
-    const st = { swing: 0, inside: 0, low: 9 }; let x = 0, lastX = 0;
+    const st = { swing: 0, inside: 0, low: 9, slide: 0, prev: {} }; let x = 0, lastX = 0;
     for (const v of views) frames[v][clip] = [];
     const nSteps = opts.tour ? opts.tour * 6 : Math.round(dur / STEP);
     for (let s = 0; s < nSteps; s++) {
@@ -660,7 +664,7 @@ export function simulate(id, opts = {}) {
         }
       }
     }
-    out.clips[clip] = { swing_cm: +(st.swing * 100).toFixed(1), inside_cm: +(st.inside * 100).toFixed(1), low_m: st.low === 9 ? null : +st.low.toFixed(3) };
+    out.clips[clip] = { swing_cm: +(st.swing * 100).toFixed(1), inside_cm: +(st.inside * 100).toFixed(1), low_m: st.low === 9 ? null : +st.low.toFixed(3), slide_cm: +(st.slide * 100).toFixed(1) };
   }
   return { out, frames, S, views };
 }
