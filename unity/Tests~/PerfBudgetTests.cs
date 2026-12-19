@@ -38,7 +38,7 @@ static class PerfBudgetTests
         // a real spike in a clean frame is a hitch the player sees and fails the gate.
         {
             string Line(long d) => $"SBBUDGET matrix-battle-boss-staged tier=Medium unity=Ultra ui=phone renderers=73 tris=82831 skinned=7 particles=135 systems=4 lights=9 audio=15 scenery=10378 draws={d} batches={d} setpass=150";
-            var frames = Enumerable.Range(100, 10).Select(f => (frame: f, value: 186L)).ToList();
+            var frames = Enumerable.Range(100, 12).Select(f => (frame: f, value: 186L)).ToList();
             // (a) a real spike in a clean frame: kept, and the gate fails.
             var spiked = frames.Select(x => x.frame == 105 ? (x.frame, 372L) : x).ToList();
             var a = PerfBudgets.CleanWorst(spiked, new (int, int)[0]);
@@ -168,7 +168,7 @@ static class PerfBudgetTests
         check(lb > 0 && bl > 0 && shots.IndexOf("BudgetLog($\"SBBUDGET {name}", lb, StringComparison.Ordinal) > lb
               && shots.IndexOf("PerfBudgets.Check(line)", bl, StringComparison.Ordinal) > bl && shots.Contains("ShotLog(\"SBOVER \" + o)"),
               "perf budgets: ShotsMode checks every SBBUDGET line and logs SBOVER for each broken limit");
-        check(shots.Contains("draws={Rc(_recDraws)}") && shots.Contains("\"Draw Calls Count\"") && shots.Contains("scenery={scenery}"), "perf budgets: SBBUDGET carries scenery triangles and the render counters");
+        check(shots.Contains("draws={Rc(_bDraws)}") && shots.Contains("\"Draw Calls Count\"") && shots.Contains("scenery={scenery}"), "perf budgets: SBBUDGET carries scenery triangles and the render counters");
         check((shots.Contains("PerfBudgets.FrameCostLine(\"night-lights\"") || shots.Contains("PerfBudgets.FrameCostLine(\"battle-lighting\"")) && shots.Contains("SBBUDGETS checked="), "perf budgets: the night/lighting tour logs its frame cost (night-lights, or battle-lighting after #111), and every tour ends with an SBBUDGETS summary");
         {
             // Stage 16 candidate SBOVER (boss-heal-staged 214 renderers over High's 200): the staged heal was measured on top of
