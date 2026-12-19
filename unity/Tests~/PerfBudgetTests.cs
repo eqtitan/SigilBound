@@ -33,6 +33,24 @@ static class PerfBudgetTests
     public static void Run(Action<bool, string> check)
     {
         var tiers = PerfBudgets.ByTier;
+        // L412 round 7 (the Captain's rule): SBBUDGET keeps the worst CLEAN frame. A counter read on a frame that also rendered
+        // off screen counts both (proof 50418346571: boss-staged at 2x186 draws on one size), so marked frames are left out;
+        // a real spike in a clean frame is a hitch the player sees and fails the gate.
+        {
+            string Line(long d) => $"SBBUDGET matrix-battle-boss-staged tier=Medium unity=Ultra ui=phone renderers=73 tris=82831 skinned=7 particles=135 systems=4 lights=9 audio=15 scenery=10378 draws={d} batches={d} setpass=150";
+            var frames = Enumerable.Range(100, 12).Select(f => (frame: f, value: 186L)).ToList();
+            // (a) a real spike in a clean frame: kept, and the gate fails.
+            var spiked = frames.Select(x => x.frame == 105 ? (x.frame, 372L) : x).ToList();
+            var a = PerfBudgets.CleanWorst(spiked, new (int, int)[0]);
+            check(a.worst == 372 && PerfBudgets.Check(Line(a.worst)).Any(o => o.Contains("draws")),
+                $"perf budgets: a one-frame spike on a clean frame is kept (worst {a.worst} of {string.Join(",", a.used)}) and fails the draws gate");
+            // (b) the same doubled frame marked off screen (a capture or SceneFloor pair, MarkOffscreen: from..from+2): left out.
+            var b = PerfBudgets.CleanWorst(spiked, new[] { (105, 107) });
+            check(b.worst == 186 && b.used.Count == PerfBudgets.BudgetWindow && !b.used.Contains(372) && !PerfBudgets.Check(Line(b.worst)).Any(o => o.Contains("draws")),
+                $"perf budgets: a frame that also rendered off screen is left out (worst {b.worst} of {string.Join(",", b.used)}, window {PerfBudgets.BudgetWindow}) and the shot passes");
+            var none = PerfBudgets.CleanWorst(frames, new[] { (0, 1000) });
+            check(none.worst == -1 && none.used.Count == 0, "perf budgets: with no clean frame the counters read n/a, never a marked frame");
+        }
         check(tiers.Length == 4 && PerfBudgets.TierNames.SequenceEqual(new[] { "Low", "Medium", "High", "Ultra" }), "perf budgets: one row per game tier, in Quality.Tiers order");
         bool mono = true;
         for (int t = 1; t < tiers.Length; t++)
@@ -150,7 +168,7 @@ static class PerfBudgetTests
         check(lb > 0 && bl > 0 && shots.IndexOf("BudgetLog($\"SBBUDGET {name}", lb, StringComparison.Ordinal) > lb
               && shots.IndexOf("PerfBudgets.Check(line)", bl, StringComparison.Ordinal) > bl && shots.Contains("ShotLog(\"SBOVER \" + o)"),
               "perf budgets: ShotsMode checks every SBBUDGET line and logs SBOVER for each broken limit");
-        check(shots.Contains("draws={Rc(_recDraws)}") && shots.Contains("\"Draw Calls Count\"") && shots.Contains("scenery={scenery}"), "perf budgets: SBBUDGET carries scenery triangles and the render counters");
+        check(shots.Contains("draws={Rc(_bDraws)}") && shots.Contains("\"Draw Calls Count\"") && shots.Contains("scenery={scenery}"), "perf budgets: SBBUDGET carries scenery triangles and the render counters");
         check((shots.Contains("PerfBudgets.FrameCostLine(\"night-lights\"") || shots.Contains("PerfBudgets.FrameCostLine(\"battle-lighting\"")) && shots.Contains("SBBUDGETS checked="), "perf budgets: the night/lighting tour logs its frame cost (night-lights, or battle-lighting after #111), and every tour ends with an SBBUDGETS summary");
         {
             // Stage 16 candidate SBOVER (boss-heal-staged 214 renderers over High's 200): the staged heal was measured on top of
