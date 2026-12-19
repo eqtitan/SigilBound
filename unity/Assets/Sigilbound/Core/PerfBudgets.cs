@@ -85,6 +85,19 @@ namespace Sigilbound.Core
         // worst one: a real one-frame spike is a hitch the player sees. samples are (frame, value) oldest first; dirty are
         // inclusive frame ranges; the last `window` clean samples with a value are used. worst -1: none clean.
         public const int BudgetWindow = 8;
+        // L412 round 10 (proof on b4ab8ea2: titan-2 samples 185, 0, 367 while every frame rendered the battle camera once):
+        // a recorder read is not one frame. A read can land before its frame's counters are in (it reads 0) and the next
+        // read then holds two renders (367). So each read is paired with the battle-camera renders counted since the last
+        // read: a read of 0 carries its renders forward, and a value is divided by the renders it covers. renders is that
+        // count (1 = a clean single-render sample). A genuine one-render spike is kept whole.
+        public const int BudgetMinClean = 4;
+        public static (long value, int renders) PerRender(long raw, int renders, ref int carry)
+        {
+            if (raw <= 0) { carry += renders; return (0, 0); }
+            int n = renders + carry; carry = 0;
+            if (n <= 1) return (raw, n);   // n 0: a value with no counted render (logged r0)
+            return ((raw + n / 2) / n, n);
+        }
         // L412 round 9 (the Captain: an exclusion list built from the renders you know about misses the ones you don't): the
         // positive signal. Every camera render of a frame is recorded (name, to the screen or not); a clean frame renders
         // each screen camera at most once and nothing off screen. Returns the cause of an extra render, or null when clean.

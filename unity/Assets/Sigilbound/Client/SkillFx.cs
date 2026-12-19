@@ -112,7 +112,7 @@ namespace Sigilbound.Client
             _rays = T(128, () => FxTextures.Rays(128)); _flare = T(128, () => FxTextures.Flare(128)); _caustic = T(128, () => FxTextures.Caustic(128));
             _foam = T(128, () => FxTextures.Foam(128)); _lava = T(128, () => FxTextures.Lava(128)); _crust = T(128, () => FxTextures.Crust(128));
             _pool = T(128, () => FxTextures.Pool(128));   // ground circles: see-through middle, a soft band (review E2)
-            _hotRim = T(128, () => FxTextures.HotRim(128));   // Eruption's hot rim: a thin band at the edge (L412 round 11)
+            _hotRim = T(128, () => FxTextures.HotRim(128));   // Eruption's hot rim: a thin band at the edge (L412 round 12)
             _buffRing = T(128, () => FxTextures.BuffRing(128));   // the buff ring: thin, at the rim, a clear middle (L412)
             _swirl = T(128, () => FxTextures.Swirl(128));   // the Shadow area: thin spiral arms (L412)
             _wisps = T(64, () => FxTextures.Wisps(64)); _wisps.wrapMode = TextureWrapMode.Repeat; // tiles: it scrolls
@@ -783,12 +783,12 @@ namespace Sigilbound.Client
                 case Element.Tide: GroundFx(_pool, g, radius * 1.2f, radius * 2.2f, P.Main, (float)BattleFx.PoolGain, 1.4f, 0.3f); GroundFx(_foam, g, radius * 0.8f, radius * 2.2f, AQUA.Main, 0.4f, 1.0f, 0.2f); break;
                 case Element.Flame:
                     GroundFx(_lava, g, radius * 1.2f, radius * 2.0f, P.Main, 0.7f, 1.3f, 0.1f);
-                    // L412 round 11 (owner: a brighter rim, obvious at phone size): a hot band at the edge only, orange on the
+                    // L412 round 12 (owner: a brighter rim, obvious at phone size): a hot band at the edge only, orange on the
                     // lava's rim and a yellow-white edge just inside it (two thin rims at BattleFx.HotRimPeak of the ground cap; the centre
                     // stays the lava's clear middle).
                     GroundFx(_hotRim, g, radius * 1.2f, radius * 2.0f, P.Main, 0.6f, 1.3f, 0.1f);
                     GroundFx(_hotRim, g, radius * 1.12f, radius * 1.87f, P.Core, 0.6f, 1.3f, 0.1f);
-                    StartCoroutine(FireRim(g, radius, P)); break;   // L412 round 10: fire on the rim
+                    StartCoroutine(FireRim(g, radius, P)); break;   // L412 round 11: fire on the rim
                 case Element.Light: GroundFx(_rays, g, radius * 1.2f, radius * 2.4f, P.Core, 0.55f, 1.0f, 0.6f); break;
                 case Element.Shadow: GroundFx(_swirl, g, radius * 1.2f, radius * 2.2f, P.Main, (float)BattleFx.PoolGain * 0.7f, 1.4f, 0.6f); break;   // L412: thin arms, not a swirling disc   // was a black ink disc (review E3)
                 default: GroundFx(_ring, g, radius * 0.6f, radius * 2.3f, P.Main, 0.5f, 0.9f, 2.5f); break;   // L412: a thin spinning ring (the core-coloured shock band bloomed: Stormrend 0.67)
@@ -801,7 +801,7 @@ namespace Sigilbound.Client
             StartCoroutine(Stream(0.5f, spots, k => { var off = Random.insideUnitCircle * radius * 0.75f; Detail(centre + new Vector3(off.x, 0.3f, off.y), el, 0.75f); }));
         }
 
-        // L412 round 10 (owner, after the see-through rounds: Eruption brighter, with its fiery feel back): flame tongues licking
+        // L412 round 11 (owner, after the see-through rounds: Eruption brighter, with its fiery feel back): flame tongues licking
         // up round the lava's rim and embers rising off it, flickering in waves. All of it stands up off the floor (particles,
         // not a ground decal), so the floor inside the ring stays as clear as before: nothing is added to the centre.
         IEnumerator FireRim(Vector3 g, float radius, Pal P)
