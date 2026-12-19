@@ -227,16 +227,17 @@ def main():
     Wn, _, _, _ = forehead_w(tw, th)
     out = out.astype(float); out = out * (1 - Wn[:, :, None]) + np.array([128.0, 128.0, 255.0]) * Wn[:, :, None]
     fix = fix | (Wn > 0)
-    # 4. pass 4c: strand relief on the hair. Its normal map was flat and its AO one grey, so under the game light the shell
+    # 4. pass 4c: strand relief on the hair (pass 4d: shallower; full-depth AO grooves read as a comb of dark teeth
+    # under the hair's front edge, real build 010). Its normal map was flat and its AO one grey, so under the game light the shell
     # shaded as one smooth dome (a cap or hood). The strands painted in the albedo become ridges (normal) and grooves (AO).
-    for rect, seed, shade, lo, hi in ((RECT_LIT, 11, 1.0, 0.60, 1.0), (RECT_DARK, 23, 0.62, 0.50, 0.80)):
+    for rect, seed, shade, lo, hi in ((RECT_LIT, 11, 1.0, 0.84, 1.0), (RECT_DARK, 23, 0.62, 0.72, 0.85)):
         x0, y0, w, hh = rect
         lum = paint(rect, HAIR_RGB, seed, shade).astype(float).mean(2); Hh = lum / lum.mean()
         for M_, mw, mh, kind in ((out, tw, th, "n"), (AO2, ow, oh, "o")):
             k = mw / 1024.0; X0, Y0, X1, Y1 = int(x0 * k), int(y0 * k), int((x0 + w) * k), int((y0 + hh) * k)
             Hs = np.asarray(Image.fromarray(Hh.astype(np.float32), mode="F").resize((X1 - X0, Y1 - Y0), Image.BILINEAR))
             if kind == "n":
-                gx = np.gradient(Hs, axis=1) / max(k, 1e-6) * 2.2; gy = np.gradient(Hs, axis=0) / max(k, 1e-6) * 0.6
+                gx = np.gradient(Hs, axis=1) / max(k, 1e-6) * 1.2; gy = np.gradient(Hs, axis=0) / max(k, 1e-6) * 0.6
                 nn = np.dstack([-gx, -gy, np.ones_like(gx)]); nn /= np.linalg.norm(nn, axis=2, keepdims=True)
                 M_[Y0:Y1, X0:X1] = (nn * 0.5 + 0.5) * 255; fix[Y0:Y1, X0:X1] = True
             else:

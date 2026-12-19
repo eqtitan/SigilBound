@@ -191,7 +191,10 @@ def build_shell(T):
             else:
                 # pass 4: the volume thins to 2.5 mm over the skin along the lower 3/4 of each strand, so the hairline meets
                 # the forehead flush (pass 3 kept the full volume to 1 row above the skin: a rolled rim read as a cap)
-                s = float(smooth(0.2, 0.95, t)) * (1 - back); r = max(rd * (1 - s) + (rr + 0.0025) * s, rr + 0.0025)
+                # pass 4d: over the forehead the strands lie on the skin from just below the part (the dome's volume
+                # ended in a thick rolled band framing the forehead in the game, real build 009)
+                fr = 1 - float(smooth(35, 75, abs(np.degrees(np.arctan2(d[0], d[2])))))
+                s = float(smooth(0.2 - 0.17 * fr, 0.95 - 0.5 * fr, t)) * (1 - back); r = max(rd * (1 - s) + (rr + 0.0025) * s, rr + 0.0025)
                 if m == 0: r -= 0.008 * {3: 0.0, 4: 0.5, 19: 0.5, 20: 0.0}.get(k, float(3 <= k <= 20))   # the part is a groove (not where the strands fan off its front end)
             V[k, m] = C + d * r
             UV[k, m] = (abs(((k / 4.0) + 1) % 2 - 1), t * 0.9)          # mirrored repeat round the head: no seam
