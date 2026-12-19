@@ -4256,3 +4256,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: a camera transition between two framings gets a path that keeps its subject in frame (aim at the subject, move the eye), not a weight blend of two poses; test what is in frame during the move, not only its timing, and look at the frames in between in the real build (L004).
 - Related: L004, L055
 - Evidence: unity/Assets/Sigilbound/Core/PuzzleCloseup.cs (Move, HoldWeight, Between), Client/BattleController.Puzzle.cs (Cam), unity/Tests~/PuzzleCloseupTests.cs (hold camera); sequential on this branch (L414); main's next free id is L398, the lead renumbers it at merge
+
+## L415 - The puzzle video's sound gap was a Pause that no longer existed, and every clip was cut to 5 s
+- Status: solved
+- Systems: ci, audio, tooling
+- Symptom: the video-sheets-4 brief (from L409's open point) said Hell's Puzzle's cue is held with Pause/UnPause in the close-up, so the review clip would be silent at the hum. The code had moved on (88b47766 onward): the show seeks the cue past its hold section instead, and at 1x with the close-up it never moves it, so the hum is in the one logged PlayCue. The real gaps were elsewhere: sheet-video.mjs passed -t 5 and a 5 s mix to every clip, so the 5.5 s puzzle would lose its last 0.5 s and a 3 s skill clip would get a 5 s track under 3 s of picture.
+- Cause: an open point in a lesson was carried into a brief without re-reading the code it named; the encoder was written when every clip was 5 s (SECONDS) and nothing tied its length to the frames.
+- Fix: claude/video-sheets-4. CueFollow (Core/VideoCaptures.cs) follows the cue's own source on the game clock: a Pause stops the row, UnPause and forward seeks start a new row from their place in the file (cues.txt offset/until columns; seeks back to the game clock come from wall-clock drift and are ignored). The encoder uses frames / 30 for the MP4, the mix and the GIF; side uses the shorter clip. Proof run 50440314471: scene_puzzle 165 frames (5.50 s), closeup=yes, one hellsPuzzle row, 0 cue-source moves.
+- Prevention: before building on a lesson's open point, re-read the code it names and say if it has changed; any length a tool assumes (5 s) is derived from the input or checked against it. CiWorkflowTests runs CueFollow on a made-up 3x-wall-clock run; sheet-video.test.mjs checks the 3 s and 5.5 s clips and the offset/until columns.
+- Related: L409, L405, L042
+- Evidence: unity/Assets/Sigilbound/Core/VideoCaptures.cs, unity/Assets/Sigilbound/Client/ShotsMode.Video.cs (CueWatch, VideoPuzzle), tools/release/sheet-video.mjs (clipSeconds), proof run 50440314471
