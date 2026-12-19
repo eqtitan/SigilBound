@@ -48,6 +48,15 @@ static class PerfBudgetTests
             var b = PerfBudgets.CleanWorst(spiked, new[] { (105, 107) });
             check(b.worst == 186 && b.used.Count == PerfBudgets.BudgetWindow && !b.used.Contains(372) && !PerfBudgets.Check(Line(b.worst)).Any(o => o.Contains("draws")),
                 $"perf budgets: a frame that also rendered off screen is left out (worst {b.worst} of {string.Join(",", b.used)}, window {PerfBudgets.BudgetWindow}) and the shot passes");
+            // (c) round 8 (proof 50433533258: frames=366,183,177,...): a slow player draws fewer than 8 frames in the shot's
+            // settle, so the window reached the frame the shot was set up in. The shot's window starts after its setup frame
+            // plus one (from): the contaminated first frame is left out, and a spike inside the window still fails.
+            var setupAt = 104; var contaminated = frames.Select(x => x.frame == setupAt ? (x.frame, 366L) : x).ToList();
+            var old = PerfBudgets.CleanWorst(contaminated, new (int, int)[0]);
+            var c = PerfBudgets.CleanWorst(contaminated, new (int, int)[0], PerfBudgets.BudgetWindow, setupAt + 2);
+            var cSpike = PerfBudgets.CleanWorst(contaminated.Select(x => x.frame == 109 ? (x.frame, 372L) : x).ToList(), new (int, int)[0], PerfBudgets.BudgetWindow, setupAt + 2);
+            check(old.worst == 366 && c.worst == 186 && !c.used.Contains(366) && c.used.Count == 6 && cSpike.worst == 372,
+                $"perf budgets: the shot's setup frame is left out of its window (without: {old.worst}; with: {c.worst} of {string.Join(",", c.used)}), and a spike inside the window still counts ({cSpike.worst})");
             var none = PerfBudgets.CleanWorst(frames, new[] { (0, 1000) });
             check(none.worst == -1 && none.used.Count == 0, "perf budgets: with no clean frame the counters read n/a, never a marked frame");
         }
