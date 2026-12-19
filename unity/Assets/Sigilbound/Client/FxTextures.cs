@@ -97,23 +97,43 @@ namespace Sigilbound.Client
         public static readonly (string Name, Func<int, float[]> Paint)[] GroundSet =
         {
             ("dot", Dot), ("ring", Ring), ("crack", Crack), ("burst", Burst), ("rune", Rune), ("glow", Glow), ("shock", Shock),
-            ("rays", Rays), ("flare", Flare), ("caustic", Caustic), ("foam", Foam), ("lava", Lava), ("pool", Pool),
+            ("rays", Rays), ("flare", Flare), ("caustic", Caustic), ("foam", Foam), ("lava", Lava), ("pool", Pool), ("buffring", BuffRing),
+            ("swirl", Swirl),
         };
-        public static float[] Grounded(float[] px, int n)
+        // Swirls keep their thin arms toward the middle (GroundArms); every other ground texture keeps only its rim (GroundMask).
+        public static bool Arms(string name) => name == "swirl";
+        public static float[] Grounded(float[] px, int n, bool arms = false)
         {
             for (int y = 0; y < n; y++) for (int x = 0; x < n; x++)
             {
-                float u = x / (n - 1f) * 2 - 1, v = y / (n - 1f) * 2 - 1;
-                px[(y * n + x) * 4 + 3] *= (float)Sigilbound.Core.BattleFx.GroundMask(Len(u, v));
+                float u = x / (n - 1f) * 2 - 1, v = y / (n - 1f) * 2 - 1, d = Len(u, v);
+                px[(y * n + x) * 4 + 3] *= (float)(arms ? Sigilbound.Core.BattleFx.GroundArms(d) : Sigilbound.Core.BattleFx.GroundMask(d));
             }
             return px;
         }
+        // The Shadow area (Starless Rain, L412): three thin spiral arms and a thin rim, not a filled swirling disc.
+        public static float[] Swirl(int n) => Mono(n, (u, v) =>
+        {
+            float d = Len(u, v), a = MathF.Atan2(v, u);
+            float phase = a * 3 - d * 7.5f;   // three arms winding outward
+            float arm = MathF.Pow(MathF.Max(0, MathF.Cos(phase)), 26);   // L412 round 3: thinner arms (staged 0.60)
+            float rim = C01(1 - MathF.Abs(d - 0.86f) / 0.05f);
+            return MathF.Max(arm * 0.55f * Sm(1f, 0.8f, d), rim * 0.45f);
+        });
         public static float[] Dot(int n) => Mono(n, (u, v) => { float d = C01(1 - Len(u, v)); return d * d; });
         // Flash / glow: a hot pin-point core inside a wide soft halo.
         public static float[] Glow(int n) => Mono(n, (u, v) => { float d = Len(u, v); return 0.55f * MathF.Exp(-d * d * 30) + 0.45f * MathF.Pow(C01(1 - d), 2.2f); });
         // Spark: a very bright centre falling off fast; stretched by velocity it becomes a streak.
         public static float[] Spark(int n) => Mono(n, (u, v) => { float d = Len(u, v); return MathF.Exp(-d * d * 14) * 0.85f + MathF.Pow(C01(1 - d), 3) * 0.15f; });
         public static float[] Ring(int n) => Mono(n, (u, v) => C01(1 - MathF.Abs(Len(u, v) - 0.82f) / 0.1f));
+        // The buff ring under a unit (Ascend, battle-gates-margin): thinner than Ring and weighted to the rim, a soft inner
+        // edge and a crisp outer one, nothing inside 0.7 of the radius (the floor shows through the whole middle; 05-6 read
+        // 0.58 of the floor's contrast against the 0.6 gate with Ring plus a pool).
+        public static float[] BuffRing(int n) => Mono(n, (u, v) =>
+        {
+            float d = Len(u, v);
+            return d < 0.88f ? 0.42f * Sm(0.72f, 0.88f, d) * Sm(0.72f, 0.88f, d) : 0.42f * C01(1 - (d - 0.88f) / 0.05f);
+        });
         // Shock ring: a crisp leading edge with a soft trailing falloff inside, slightly broken up.
         public static float[] Shock(int n) => Mono(n, (u, v) =>
         {
