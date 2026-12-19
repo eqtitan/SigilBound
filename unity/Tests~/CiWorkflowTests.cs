@@ -132,6 +132,15 @@ static class CiWorkflowTests
             && Regex.IsMatch(vSrc, @"Battle\.Begin\(spec\);\n[^\n]*\n\s*if \(Arg\(args, ""staged"", ""0""\) == ""1""\) ShotLog\([^\n]*StageOpening\(Battle\.Engine\)")
             && tbBody.Contains("Arena.Build(") && tbBody.Contains("Arena.BrightenBattle(false);") && vSrc.Contains("var centre = TurntableBackdrop();") && vSrc.Contains("backdrop=day-look"),
             "review videos: the hero battle clip stages a foe first, then the hero's strike and ult, from 0.3 s in; the turntable stands on the day look arena under the battle light");
+        // Phase 3 (L409): sound by an offline mix. Every effect goes through Sound.Play or PlayCue, which report it to Sound.CueLog
+        // (null in play); the battle clip logs from before its Begin and writes cues.txt; Clip marks frame 0.
+        string snd = File.ReadAllText(Path.Combine(repo, "unity", "Assets", "Sigilbound", "Client", "Sound.cs")).Replace("\r\n", "\n");
+        string trl = File.ReadAllText(Path.Combine(repo, "unity", "Assets", "Sigilbound", "Client", "ShotsMode.Trailer.cs")).Replace("\r\n", "\n");
+        check(Regex.Matches(snd, @"CueLog\?\.Invoke\(").Count == 2 && snd.Contains("public static System.Action<string, float, float, float> CueLog;")
+            && Regex.IsMatch(snd, @"src\.PlayOneShot\(set\[i\], gain\);\n\s*CueLog\?\.Invoke\(set\[i\]\.name, gain \* src\.volume, src\.pitch, src\.panStereo\);")
+            && Regex.IsMatch(vSrc, @"StartCues\(\);\n\s*try\n\s*\{\n\s*Battle\.Begin\(spec\);") && vSrc.Contains("WriteCues(name, seconds);") && vSrc.Contains("\"cues.txt\"")
+            && vSrc.Contains("Sound.CueLog = null; _cues = null;") && trl.Contains("if (i == 0) _cueFrame0 = Time.frameCount;"),
+            "review videos: every effect a battle clip plays is logged through Sound.CueLog (null in play) into cues.txt, timed from the clip's frame 0, for the offline mix");
         // A ' inside ${VAR:-default} opens a quote in bash: proof-run's first version failed on "What's" (run 47499433458).
         check(!Regex.IsMatch(y, @"\$\{[A-Za-z_]+:-[^}\n]*'[^}\n]*\}"), "ci workflow: no apostrophe inside a ${VAR:-default} in a run block (bash reads it as a quote)");
         check(Job("proof-run").Contains("inputs.task == 'proof'") && !Job("proof-run").Contains("needs:"),
