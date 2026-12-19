@@ -7,6 +7,9 @@
 
 ## 2026-12-18 | Ground effects you can see through
 fix: Buff rings, area spells and hit circles on the ground are thin glowing rims and swirling arms, so the ground and the fighters' feet show through, even at night; small hit and buff rings stay bright enough to see.
+## 2026-12-18 | Obrecht rebuilt
+change: Obrecht is rebuilt from his portrait card.
+fix: Obrecht is one continuous cracked stone from head to foot, with orange glowing seams and eyes like his card and no pale chips or patches, and his chimney sits in a low stone ring on his back instead of being cut by it.
 ## 2026-12-18 | Bars stay put while others attack
 fix: A fighter lunging or knocked back no longer pushes the health bars of the heroes it passes to the side.
 ## 2026-12-18 | Health bars stay over their fighters

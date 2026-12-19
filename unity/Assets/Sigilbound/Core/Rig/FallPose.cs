@@ -35,6 +35,8 @@ namespace Sigilbound.Core
             // along the floor with the tip resting on it (the hips are lifted by the ground clamp, RigProfiles.GroundPad).
             new FallTurn("odo", "hand_r", 0.99f, 0.05f, -0.1f, 22f, 0.12f, 0.22f, 2f, 2f, "Defeat_Slump"),
             new FallTurn("odo", "hand_r", 0.99f, 0.05f, -0.1f, 56f, 0.52f, 0.66f, 2f, 2f, "Defeat_Slump"),
+            new FallTurn("obrecht", "hand_r", 0.995f, 0.05f, 0f, 34f, 0.12f, 0.22f, 2f, 2f, "Defeat_Slump"),
+            new FallTurn("obrecht", "hand_r", 0.995f, 0.05f, 0f, 63f, 0.52f, 0.66f, 2f, 2f, "Defeat_Slump"),
         };
 
         public static bool InScope(string clip) => clip != null && clip.StartsWith("Death", StringComparison.Ordinal);

@@ -26,7 +26,7 @@ namespace Sigilbound.Client
         // Budget gate (PerfBudgets): lines checked, limits broken; render counters for draws/batches/SetPass (release players have them).
         int _budgetChecked, _budgetOver; bool _budgetSummaryDone;
         Unity.Profiling.ProfilerRecorder _recDraws, _recBatches, _recSetPass;
-        // SBBUDGET's render counters (L411 round 7): every frame's value, and the frames that also rendered off screen (a capture,
+        // SBBUDGET's render counters (L412 round 7): every frame's value, and the frames that also rendered off screen (a capture,
         // a readback, SceneFloor's with/without pair). LogBudget keeps the worst clean frame (PerfBudgets.CleanWorst).
         readonly System.Collections.Generic.List<(int frame, long value)> _bDraws = new System.Collections.Generic.List<(int frame, long value)>(), _bBatches = new System.Collections.Generic.List<(int frame, long value)>(), _bSetPass = new System.Collections.Generic.List<(int frame, long value)>();
         readonly System.Collections.Generic.List<(int from, int to)> _offscreen = new System.Collections.Generic.List<(int from, int to)>();
@@ -1681,11 +1681,83 @@ namespace Sigilbound.Client
         {
             m.Pose(idle, 0.4f); yield return null;
             var head = m.Root.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == "Head");
-            // lookY < 0: aim at the Head bone in the idle pose (a fixed height missed the face on shorter heroes), a little above its pivot
-            var look = lookY < 0 && head != null ? head.position + Vector3.up * 0.08f : new Vector3(0, Mathf.Abs(lookY), 0); float el = elDeg * Mathf.Deg2Rad, az = azDeg * Mathf.Deg2Rad;
-            Arena.Override(look + new Vector3(Mathf.Sin(az) * Mathf.Cos(el), Mathf.Sin(el), Mathf.Cos(az) * Mathf.Cos(el)) * dist, look, 34f, 1f);
+            // lookY < 0: aim at the head in the idle pose (a fixed height missed the face on shorter heroes): the centre of the
+            // vertices the Head bone carries most of, else a little above the bone's pivot. The pivot alone missed Obrecht,
+            // whose head hangs forward and down from it between his shoulder rocks: run 50388988988 filmed the top of his
+            // skull and a shoulder from all three sides (L411).
+            var look = lookY < 0 && head != null ? head.position + Vector3.up * 0.08f : new Vector3(0, Mathf.Abs(lookY), 0);
+            var all = WorldVerts(m.Root);
+            var headPts = lookY < 0 ? HeadVerts(m.Root) : null;
+            if (headPts != null && headPts.Count > 0)
+            {
+                var b = new Bounds(headPts[0], Vector3.zero); foreach (var p in headPts) b.Encapsulate(p);
+                look = b.center;
+                // a side view whose line to the face runs through the hero's own shoulder or arm swings toward the front
+                float az0 = azDeg;
+                foreach (var f in new[] { 1f, 2f / 3f, 1f / 3f, 0f })
+                    if (FaceBlockers(all, headPts, look, FaceDir(az0 * f, elDeg), dist) == 0 || f == 0f) { azDeg = az0 * f; break; }
+                if (azDeg != az0) ShotLog($"{name}: camera swung from {az0:0} to {azDeg:0} deg (the hero's own body covered the face)");
+            }
+            var dir = FaceDir(azDeg, elDeg);
+            float clear = FaceClearance(all, look, dir);
+            if (clear > dist - 0.1f) { ShotLog($"{name}: camera moved out from {dist:0.00} to {clear + 0.12f:0.00} m (the hero's own mesh stood in front of the face)"); dist = clear + 0.12f; }
+            Arena.Override(look + dir * dist, look, 34f, 1f);
             m.Pose(idle, 0.4f); yield return null; yield return null; m.Pose(idle, 0.4f);
             yield return ShotCrop(name);
+        }
+
+        static Vector3 FaceDir(float azDeg, float elDeg)
+        {
+            float el = elDeg * Mathf.Deg2Rad, az = azDeg * Mathf.Deg2Rad;
+            return new Vector3(Mathf.Sin(az) * Mathf.Cos(el), Mathf.Sin(el), Mathf.Cos(az) * Mathf.Cos(el));
+        }
+
+        // The vertices, as posed now, that the Head bone carries most of (readable skinned meshes only; empty when none are).
+        static System.Collections.Generic.List<Vector3> HeadVerts(GameObject root)
+        {
+            var pts = new System.Collections.Generic.List<Vector3>(); var verts = new System.Collections.Generic.List<Vector3>(); var baked = new Mesh();
+            foreach (var smr in root.GetComponentsInChildren<SkinnedMeshRenderer>(false))
+            {
+                var sm = smr.sharedMesh;
+                if (sm == null || !smr.enabled || !sm.isReadable) continue;
+                int hi = System.Array.FindIndex(smr.bones, t => t != null && t.name == "Head");
+                var bw = sm.boneWeights;
+                if (hi < 0 || bw.Length != sm.vertexCount) continue;
+                smr.BakeMesh(baked, true); baked.GetVertices(verts);
+                var mx = smr.transform.localToWorldMatrix;
+                for (int v = 0; v < verts.Count && v < bw.Length; v++)
+                {
+                    var w = bw[v]; int top = w.boneIndex0; float wt = w.weight0;
+                    if (w.weight1 > wt) { wt = w.weight1; top = w.boneIndex1; }
+                    if (w.weight2 > wt) { wt = w.weight2; top = w.boneIndex2; }
+                    if (w.weight3 > wt) top = w.boneIndex3;
+                    if (top == hi) pts.Add(mx.MultiplyPoint3x4(verts[v]));
+                }
+            }
+            Destroy(baked);
+            return pts;
+        }
+
+        // Vertices of anything but the head that stand between the face and a camera dist out along dir, within 9 cm of the line.
+        static int FaceBlockers(System.Collections.Generic.List<Vector3> all, System.Collections.Generic.List<Vector3> headPts, Vector3 look, Vector3 dir, float dist)
+        {
+            float front = 0f;
+            foreach (var p in headPts) { var v = p - look; float a = Vector3.Dot(v, dir); if (a > front && (v - dir * a).sqrMagnitude < 0.09f * 0.09f) front = a; }
+            int n = 0;
+            foreach (var p in all) { var v = p - look; float a = Vector3.Dot(v, dir); if (a > front + 0.02f && a < dist && (v - dir * a).sqrMagnitude < 0.09f * 0.09f) n++; }
+            return n;
+        }
+
+        // How far out along dir from the face the hero's own mesh reaches, within 15 cm of that line: the camera stands clear of it.
+        static float FaceClearance(System.Collections.Generic.List<Vector3> all, Vector3 look, Vector3 dir)
+        {
+            float best = 0f;
+            foreach (var w in all)
+            {
+                var v = w - look; float along = Vector3.Dot(v, dir);
+                if (along > best && (v - dir * along).sqrMagnitude < 0.15f * 0.15f) best = along;
+            }
+            return best;
         }
 
         // PLAN step 154 tool 3 (LOD2, Core.HdLodRule): each proof hero alone in its idle, from the battle camera close up and
@@ -2263,7 +2335,7 @@ namespace Sigilbound.Client
                 LogBudget(tag);
                 yield return SceneFloor(tag);
                 // Round 8: the skills that showed a fault in these scenes, staged on the team (a random battle casts others).
-                // L411 round 3: the battle holds its turns first (the current one finishes) and the last cast's effects fade, so
+                // L412 round 3: the battle holds its turns first (the current one finishes) and the last cast's effects fade, so
                 // each staged frame measures the staged skill alone.
                 var staged = StagedSkills(tag);
                 bool held = false;
@@ -2279,7 +2351,7 @@ namespace Sigilbound.Client
                     float runScale = Time.timeScale; Time.timeScale = 1;
                     float stagedAt = Time.time;
                     if (!Battle.InProgress || !Battle.StageSkill(hero, skillNo, skillEl)) { Time.timeScale = runScale; ShotLog($"SBFX fx-skill-{name}-staged skipped (no battle, SkillFx or hero)"); continue; }
-                    // L411 round 4: taken when its ground effects are brightest together (SkillFx.FlatPeak), not at a fixed 0.3 s
+                    // L412 round 4: taken when its ground effects are brightest together (SkillFx.FlatPeak), not at a fixed 0.3 s
                     // (Thousand Winds' hit rings had faded by then).
                     yield return null;
                     var (peakIn, peakLevel) = SkillFx.I.FlatPeak();
@@ -2533,7 +2605,7 @@ namespace Sigilbound.Client
         {
             "scene-12-3" => new (string, int, string, Element?)[] { ("morag", 0, "rake", null), ("grimsby", 1, "crack-the-sigil", null), ("grimsby", 1, "crack-the-sigil-gale", Element.Gale) },
             "scene-06-1" => new (string, int, string, Element?)[] { ("lumen", 2, "dawnbreak", null) },
-            // L411: every ground-disc skill staged where it was caught (or a night scene, the hardest floor), so the floor check
+            // L412: every ground-disc skill staged where it was caught (or a night scene, the hardest floor), so the floor check
             // measures them on every proof instead of by chance.
             "scene-12-6" => new (string, int, string, Element?)[] { ("zephyrine", 2, "thousand-winds", null), ("gorrum", 2, "eruption", null), ("maelis", 2, "maelstrom", null), ("kaito", 2, "stormrend", null) },
             "scene-15-3" => new (string, int, string, Element?)[] { ("perpetua", 2, "starless-rain", null) },
@@ -2562,7 +2634,7 @@ namespace Sigilbound.Client
                     worst = Mathf.Min(worst, kept); worstClip = Mathf.Max(worstClip, a.clip);
                     if (BattleFx.FloorSolid(kept, a.clip)) solid = true;
                 }
-                // L411, readability: the rim against the floor next to it, measured on every ring the effect draws
+                // L412, readability: the rim against the floor next to it, measured on every ring the effect draws
                 // (SkillFx.FlatRings, world centre and radius projected), the best-visible one (BattleFx.RimMin). A staged shot
                 // under RimMin logs FAINT? (FAINT, failing the smoke check, once BattleFx.RimGate is on); scene shots only log it.
                 float rim = 0; int rings = 0;
@@ -2575,9 +2647,9 @@ namespace Sigilbound.Client
             {
                 SkillFx.I?.HideFlat(false); Time.timeScale = keep;
                 if (with != null) Destroy(with); if (without != null) Destroy(without);
-                MarkOffscreen(floorFrom);   // L411 round 7: SBBUDGET never reads a frame this measure drew (LogBudget)
+                MarkOffscreen(floorFrom);   // L412 round 7: SBBUDGET never reads a frame this measure drew (LogBudget)
             }
-            yield return null; yield return null;   // two clean frames for the next SBBUDGET (L411 round 6)
+            yield return null; yield return null;   // two clean frames for the next SBBUDGET (L412 round 6)
         }
         IEnumerator ShotNow(string name)
         {
@@ -3027,7 +3099,7 @@ namespace Sigilbound.Client
             // name, which this line used to print as "tier" (L076).
             // scenery= (arena triangles) and the render counters draws/batches/setpass (n/a when the player has none) close the line;
             // every field is checked against PerfBudgets for the game tier, and each broken limit is an SBOVER line (smoke gate).
-            // L411 rounds 6-7 (proof 50418346571: matrix-battle-boss-staged on one screen size read draws 372 / setpass 310,
+            // L412 rounds 6-7 (proof 50418346571: matrix-battle-boss-staged on one screen size read draws 372 / setpass 310,
             // exactly twice its ~186 on main and every other size): the counters were read once, in the frame the shot was
             // captured, and that read counted the capture too. Now each frame is sampled (BudgetSampler), frames that also
             // rendered off screen are excluded (MarkOffscreen) and the worst clean frame is kept; frames= lists the draws used.

@@ -80,7 +80,7 @@ namespace Sigilbound.Core
 
         public static int TierIndex(string name) => Array.IndexOf(TierNames, name);
 
-        // L411 round 7 (the Captain's rule): a render counter read on a frame that also did off-screen rendering (a screenshot
+        // L412 round 7 (the Captain's rule): a render counter read on a frame that also did off-screen rendering (a screenshot
         // capture, a readback, a with/without floor measure) counts both, so SBBUDGET measures only clean frames and keeps the
         // worst one: a real one-frame spike is a hitch the player sees. samples are (frame, value) oldest first; dirty are
         // inclusive frame ranges; the last `window` clean samples with a value are used. worst -1: none clean.

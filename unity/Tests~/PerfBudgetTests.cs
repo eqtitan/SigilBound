@@ -33,7 +33,7 @@ static class PerfBudgetTests
     public static void Run(Action<bool, string> check)
     {
         var tiers = PerfBudgets.ByTier;
-        // L411 round 7 (the Captain's rule): SBBUDGET keeps the worst CLEAN frame. A counter read on a frame that also rendered
+        // L412 round 7 (the Captain's rule): SBBUDGET keeps the worst CLEAN frame. A counter read on a frame that also rendered
         // off screen counts both (proof 50418346571: boss-staged at 2x186 draws on one size), so marked frames are left out;
         // a real spike in a clean frame is a hitch the player sees and fails the gate.
         {
