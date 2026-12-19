@@ -113,6 +113,9 @@ namespace Sigilbound.Client
                     var floorTex = Keep(SceneryPaint.Floor(field, D(th.Grass2, AG), D(th.Worn, AG * 0.9f), D(th.Rock, 0.5f), spots, ArenaFloor.Px[tier], half, fseed,
                                                            forge: th.Forge, dry: dry, lift: layout?.Light.LaneLift ?? 1f));
                     _arenaFloorMat = Keep(new Material(Materials.Lit(Color.white, 0, 0.08f)) { name = "ArenaFloorPaint", mainTexture = floorTex });
+                    // drawn before the field (Geometry-1): the field's pixels under the floor fail the depth test instead of being
+                    // shaded twice. SBFRAMECOST arena-floor was x1.17-1.21 in every proof (fill cost, not noise; L438).
+                    _arenaFloorMat.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Geometry - 1;
                     if (_arenaFloorMat.HasProperty("_BaseMap")) _arenaFloorMat.SetTexture("_BaseMap", floorTex);
                     _floorMesh = Keep(FloorMesh(th.Forge, fseed, tier, half));
                     if (kit) _clutterMesh = Keep(ClutterMesh(ArenaFloor.Clutter(th, tier, fseed, waterZ)));

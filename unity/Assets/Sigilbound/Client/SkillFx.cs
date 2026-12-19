@@ -499,7 +499,7 @@ namespace Sigilbound.Client
         void Dome(Vector3 p, float r0, float r1, Color c, float life) => StartCoroutine(DomeRoutine(p, r0, r1, c, life));
         IEnumerator DomeRoutine(Vector3 p, float r0, float r1, Color c, float life)
         {
-            var d = Take(_domes, PrimitiveType.Sphere, "Dome", _pillar);
+            var d = Take(_domes, PrimitiveType.Sphere, "Dome", _pillar, FxBudget.Kind.Ring);   // a target's shield bubble: kept like its ring (L437)
             for (float t = 0; t < life; t += Time.deltaTime)
             {
                 float u = t / life, ease = 1 - Mathf.Pow(1 - u, 3), a = Mathf.Clamp01(u / 0.08f) * Mathf.Clamp01((1 - u) / 0.6f);

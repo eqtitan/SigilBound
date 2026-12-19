@@ -343,6 +343,10 @@ namespace Sigilbound.Client
                     foreach (float h in new[] { 0.3f, 1.2f, 2.4f }) targets.Add(p + Vector3.up * h);
                 }
             HideBetween(new[] { eye }, targets, null);
+            // which props the battle camera hid, by name and place (L437: compare Low with High in player.log)
+            var hid = new System.Text.StringBuilder();
+            foreach (var r in _hidden) if (r) hid.Append($" {r.gameObject.name}@{r.bounds.center.x:0.0},{r.bounds.center.z:0.0}{(r.GetComponentInParent<SceneryMerge>() != null ? "m" : "")}");
+            Debug.Log($"SBHIDE battle tier={(Quality.I != null ? Quality.I.Tier : -1)} eye={eye.x:0.0},{eye.y:0.0},{eye.z:0.0} hidden={_hidden.Count}:{hid}");
         }
 
         static void Unhide(List<Renderer> hidden)

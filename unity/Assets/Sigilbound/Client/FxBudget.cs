@@ -5,7 +5,8 @@
 // has a priority. Path pieces (projectile trails, beams, bolts, blade arcs, wind ribbons: what shows who hits whom) and the
 // cast's ground rune ring are kept first: at the cap, such a piece switches off the oldest live Extra piece (sparks, puffs,
 // extra rings, halos, pillars, domes, bursts) and takes its place. An Extra piece at the cap stays off for its life. The count
-// alive never goes over LowFxKeyRenderers (10; extras alone stop at 8, and at 4 while a path or ring is alive, L435). L434: each target's hit, shield and ground ring
+// alive stays at LowFxKeyRenderers (10; extras alone stop at 8, and at 4 while a path or ring is alive, L435), except
+// that rings and shield domes are never dropped (L437). L434: each target's hit, shield and ground ring
 // is a Ring too. Medium and up are untouched. SBFXCAP in the budget log counts kept and dropped pieces by kind.
 using System.Collections.Generic;
 using Sigilbound.Core;
@@ -43,7 +44,9 @@ namespace Sigilbound.Client
                     int i = _live.FindIndex(x => x.K == Kind.Extra);   // the oldest extra piece gives its place
                     var ev = _live[i]; ev.R.enabled = false; _off.Add(ev.R); _live.RemoveAt(i); DroppedBy[(int)Kind.Extra]++; Dropped++; extras--;
                 }
-                ok = _live.Count < PerfBudgets.LowFxKeyRenderers;
+                // a ring (the cast circle, each target's hit, shield or ground ring, a shield dome) is never dropped: it shows who
+                // was hit (review A2 round 20, L437); paths stop at LowFxKeyRenderers
+                ok = kind == Kind.Ring || _live.Count < PerfBudgets.LowFxKeyRenderers;
             }
             r.enabled = ok;
             if (ok) { _live.Add(new Live { R = r, K = kind }); Kept++; KeptBy[(int)kind]++; }
