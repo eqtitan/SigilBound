@@ -157,6 +157,13 @@ SWING_ONE = {   # one-handed chain (shackle, censer, hook)
                  K(28, G, G, G, G)],
 }
 SWING_TWO = {k: v for k, v in SWING_ONE.items()}   # two-handed kinds start from the same paths; the free hand follows the
+def _short_steps(moves, back=0.5, drop=0.6, names=("Strike", "Strike2", "Ult")):
+    """The kind's moves with a shorter rear step and a shallower drop: a hero in a long cloak (Bastian) whose rear leg
+    reaching back in the lunge went 7-8 cm into the cloak (cape_legs.mjs, PR #271 checks)."""
+    out = dict(moves)
+    for n in names:
+        out[n] = [K(f, s if s == G else (s[0], s[1] * back, s[2] * drop, s[3]), b, a, aim, fr) for f, s, b, a, aim, fr in moves[n]]
+    return out
 MOVES = {"shackle": SWING_ONE, "censer": SWING_ONE, "hook": SWING_ONE, "anchor": SWING_TWO, "chainwhip": SWING_TWO}   # rope
 
 # ---- per-hero choreography (2026-12-18, the regen-a card bodies). Written for a RIGHT hand like the kind tables (Ansel's
@@ -176,6 +183,7 @@ POSES = {
     "bastian": dict(   # card-match body (hero-solids aeccfabb): the ball on his LEFT fist; the kind's carry held it behind the hip, over his legs from behind
         guard=(V(-0.45, -0.05, -0.89), V(-0.78, -0.3, -0.55), V(-0.2, 0.0, -0.98)),   # fist out at the side, the ball hanging clear of the leg
         run=(V(-0.45, 0.0, -0.89), V(-0.72, -0.35, -0.6), V(-0.2, 0.1, -0.97)),
+        moves=None,   # set below: the shackle moves with short rear steps (his cloak, cape_legs)
     ),
     "ansel": dict(
         defeat_upto=0.5, death_upto=0.5,  # dies and loses kneeling, slumped: the robe/coat is skinned to the legs (no springs), so lying face down it held its standing cone as a barrel or an open hem (real build 50426004080 Death-4/5)
@@ -324,6 +332,8 @@ POSES = {
                          K(28, G, G, G, G)],
         }),
 }
+
+POSES["bastian"]["moves"] = _short_steps(SWING_ONE, back=0.2, drop=0.4)
 
 def chain_pose(H, stance, body, armp, aim, free):
     left = _side(H) == "l"
