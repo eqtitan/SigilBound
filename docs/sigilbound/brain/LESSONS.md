@@ -4379,3 +4379,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: size a cap from the largest real case it must keep readable (five targets times rings, plus paths), and pick the kind of each piece by what it tells the player, not by which function draws it.
 - Related: L425, L417
 - Evidence: unity/Assets/Sigilbound/Client/FxBudget.cs; Client/SkillFx.cs GroundRoutine; Core/PerfBudgets.cs LowFxKeyRenderers; unity/Tests~/PerfBudgetTests.cs
+
+## L429 - An effect-cap estimate added to an old renderer count missed the real peak: the night tour's Low deep hit 91
+- Status: solved
+- Systems: arena, runtime, tests
+- Symptom: build-apk 50425333343 (79ff6fb0): light-deep-low-before logged renderers=91 (limit 90), SBFXCAP kept=46 (ring 22, path 9, extra 15), after L428 raised the key cap to 16; L428 had estimated 67.
+- Cause: the estimate took 59 from an older run and added the cap's growth, but the scene's other renderers at that moment were not the same as in the run the 59 came from. Only a fresh real-build count is a measurement.
+- Fix: LowFxKeyRenderers 10 (all effect pieces), extras at most 8 alone and LowFxExtrasWithKeys 4 while a path or ring is alive; a new path or ring trims extras down to 4 before it is admitted. Six fewer effect renderers at the peak: about 85. Ten keeps the five-target Gale Wall's ten rings.
+- Prevention: quote budget estimates against the latest real count of the same stop, and leave a margin under the limit; re-read the next proof's number before calling it done.
+- Related: L428, L417
+- Evidence: scratchpad pfloor_final/night shots.log (SBBUDGET light-deep-low-before renderers=91); unity/Assets/Sigilbound/Core/PerfBudgets.cs LowFxKeyRenderers; Client/FxBudget.cs Admit

@@ -61,10 +61,11 @@ namespace Sigilbound.Core
         // about 27 effect renderers; with Low scenery merged (about 24) and this cap the peak stays inside the 90 above.
         public const int LowFxRenderers = 8;
         // Low: the readable pieces (trails, beams and lines from caster to target, the cast's and each target's hit or ground
-        // rings) may fill up to this many alive at once; extras (sparks, puffs, halos, domes, pillars, bursts) only up to
-        // LowFxRenderers and go first (Client/FxBudget, review A2 round 17, L428). Deep mid-cast: 59 renderers at a cap of 8,
-        // so at most 59 + 8 = 67 of Low's 90.
-        public const int LowFxKeyRenderers = 16;
+        // rings) may fill up to this many effect pieces alive at once; extras (sparks, puffs, domes, pillars, bursts) only up to
+        // LowFxRenderers, and only LowFxExtrasWithKeys while a path or ring is alive, going first (Client/FxBudget, L428, L429).
+        // Measured: at 16 the night tour's deep mid-cast logged 91 renderers (light-deep-low-before, build 50425333343, over
+        // the 90). At 10 the effect peak is 6 lower: about 85 at worst, and the five-target Gale Wall keeps its ten rings.
+        public const int LowFxKeyRenderers = 10, LowFxExtrasWithKeys = 4;
 
         // The campaign map's CPU time in its IMGUI Layout pass (no drawing in that pass, so not the software-GL noise of L096),
         // from the matrix tour's "SBMAPCOST <shot> tier=.. open=.. pass=.. passes=.." line (L370). open: the pass that lays the

@@ -5,7 +5,7 @@
 // has a priority. Path pieces (projectile trails, beams, bolts, blade arcs, wind ribbons: what shows who hits whom) and the
 // cast's ground rune ring are kept first: at the cap, such a piece switches off the oldest live Extra piece (sparks, puffs,
 // extra rings, halos, pillars, domes, bursts) and takes its place. An Extra piece at the cap stays off for its life. The count
-// alive never goes over LowFxKeyRenderers (16; extras alone stop at 8). L428: each target's hit, shield and ground ring
+// alive never goes over LowFxKeyRenderers (10; extras alone stop at 8, and at 4 while a path or ring is alive, L429). L428: each target's hit, shield and ground ring
 // is a Ring too. Medium and up are untouched. SBFXCAP in the budget log counts kept and dropped pieces by kind.
 using System.Collections.Generic;
 using Sigilbound.Core;
@@ -30,12 +30,20 @@ namespace Sigilbound.Client
             _off.Remove(r);
             _live.RemoveAll(x => x.R == null || x.R == r || !x.R.enabled || !x.R.gameObject.activeInHierarchy);
             _off.RemoveWhere(x => x == null || !x.gameObject.activeInHierarchy);
-            // extras fill up to LowFxRenderers; paths and rings up to LowFxKeyRenderers, taking an extra's place when full (L428)
-            bool ok = _live.Count < (kind == Kind.Extra ? PerfBudgets.LowFxRenderers : PerfBudgets.LowFxKeyRenderers);
-            if (!ok && kind != Kind.Extra)
+            // all pieces stop at LowFxKeyRenderers; extras at LowFxRenderers, or LowFxExtrasWithKeys while a path or ring is alive.
+            // A path or ring takes the oldest extra's place when full, and trims the extras to LowFxExtrasWithKeys (L428, L429).
+            int extras = 0; foreach (var x in _live) if (x.K == Kind.Extra) extras++;
+            bool keys = extras < _live.Count;
+            bool ok;
+            if (kind == Kind.Extra) ok = _live.Count < PerfBudgets.LowFxKeyRenderers && extras < (keys ? PerfBudgets.LowFxExtrasWithKeys : PerfBudgets.LowFxRenderers);
+            else
             {
-                int i = _live.FindIndex(x => x.K == Kind.Extra);   // the oldest extra piece gives its place
-                if (i >= 0) { var ev = _live[i]; ev.R.enabled = false; _off.Add(ev.R); _live.RemoveAt(i); DroppedBy[(int)Kind.Extra]++; Dropped++; ok = true; }
+                while (extras > 0 && (extras > PerfBudgets.LowFxExtrasWithKeys || _live.Count >= PerfBudgets.LowFxKeyRenderers))
+                {
+                    int i = _live.FindIndex(x => x.K == Kind.Extra);   // the oldest extra piece gives its place
+                    var ev = _live[i]; ev.R.enabled = false; _off.Add(ev.R); _live.RemoveAt(i); DroppedBy[(int)Kind.Extra]++; Dropped++; extras--;
+                }
+                ok = _live.Count < PerfBudgets.LowFxKeyRenderers;
             }
             r.enabled = ok;
             if (ok) { _live.Add(new Live { R = r, K = kind }); Kept++; KeptBy[(int)kind]++; }
