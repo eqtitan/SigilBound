@@ -233,6 +233,12 @@ static partial class RetentionTests
                 int bar = app.IndexOf("void DrawTopBar(Rect r)"), chip = app.IndexOf("RenownChip(x, r.y + 8, w, fit)"), gold = app.IndexOf("(Icons.Cur.Gold, GoldShown()");
                 check(bar > 0 && chip > bar && gold > bar && app.Contains("if (lvChip) full[0] = shortT[0] = $\"Lv {G.RenownLevel}\"") && !home.Contains("RenownBadge(") && !home.Contains("RenownRow(") && cal.Contains("OpenRenown();"),
                     "renown: a profile chip in the top bar beside the currencies (tap for details), not on Home's title row or a landscape row");
+                // Stage 17+18 QA (tablet-4x3-land/08-matrix-calendar): the hero name was cut to "Lucan Bri..." and the wrapped rule ran
+                // into "Then Serap...". The panel now draws exactly CalendarLayout.Panel's rows (short name, shorter rule wordings,
+                // wrapped rows; UxRulesTests "L368/L373 calendar" measures them at every shape).
+                check(cal.Contains("CalendarLayout.Panel(inner.width, inner.height, content,") && cal.Contains("foreach (var row in plan.Rows)") && !cal.Contains("bool Room(")
+                      && File.ReadAllText(Path.Combine(root, "Assets", "Sigilbound", "Core", "CalendarLayout.cs")).Contains("\"Days logged in, not a streak.\", \"Logins, not a streak.\", \"Not a streak.\""),
+                    "calendar panel: the hero name, the rule and the next-hero line each fit their width (short name and shorter wording first; no wrapped rule over the next line)");
             }
         }
 

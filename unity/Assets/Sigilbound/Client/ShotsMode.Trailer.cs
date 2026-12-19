@@ -93,10 +93,11 @@ namespace Sigilbound.Client
             Application.Quit(0);
         }
 
-        // Records `seconds` of game time as a JPEG sequence at TrailerFps; `start` runs on the clip's first frame.
-        IEnumerator Clip(string name, float seconds, Action start = null)
+        // Records `seconds` of game time as a JPEG sequence at TrailerFps; `start` runs on the clip's first frame. The review
+        // videos (ShotsMode.Video.cs) record into their own folder (`root`) and move the camera before each frame (`each`).
+        IEnumerator Clip(string name, float seconds, Action start = null, string root = "clips", Action<int> each = null)
         {
-            var dir = Path.Combine(_shotDir, "clips", name);
+            var dir = Path.Combine(_shotDir, root, name);
             Directory.CreateDirectory(dir);
             int frames = Mathf.Max(1, Mathf.RoundToInt(seconds * TrailerFps));
             int keepCapture = Time.captureFramerate;
@@ -106,8 +107,10 @@ namespace Sigilbound.Client
             catch (Exception e) { ShotLog($"SBTRAILER {name} start failed: {e.Message}"); }
             for (int i = 0; i < frames; i++)
             {
+                each?.Invoke(i);
                 yield return null;
                 yield return new WaitForEndOfFrame();
+                if (i == 0) _cueFrame0 = Time.frameCount;   // time 0 of a review video's cue sheet (ShotsMode.Video.cs)
                 var tex = ScreenCapture.CaptureScreenshotAsTexture();
                 try { File.WriteAllBytes(Path.Combine(dir, $"{i:00000}.jpg"), tex.EncodeToJPG(92)); }
                 finally { Destroy(tex); }

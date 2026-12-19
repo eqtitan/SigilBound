@@ -934,6 +934,11 @@ namespace Sigilbound.Client
             if (!_lowDetail && m.GetTexture("_BumpMap") != null) m.EnableKeyword("_NORMALMAP"); else m.DisableKeyword("_NORMALMAP");
         }
 
+        // Heroes whose element rim is narrower and softer than the shader's own (from 0.5, strength 0.7). The rim is added on top
+        // of the paint, so on near-black armour the Flame colour turned every sloping surface flesh pink: Ilsabet's lower back
+        // read as bare skin from the battle camera and her lifted hip cloth as pink card (build 48817855661, L391).
+        static readonly Dictionary<string, (float from, float strength)> RimOf = new Dictionary<string, (float, float)> { ["ilsabet"] = (0.72f, 0.3f) };
+
         // Heroes whose metal map marks their real gold (Resources/GoldMapped.txt, one hero id per line, '#' comments): the shader's
         // "saturated yellow is gold" guess is switched off for them, so yellow cloth stays cloth (Aurelia's cape read as glossy
         // metal because the guess cannot tell her cape from her trim). Everyone else keeps the guess.
@@ -959,8 +964,15 @@ namespace Sigilbound.Client
         // Heroes whose dark paint keeps the look it had before the hero shading upgrade (shader _DarkLift: 0 = no lift, no steel
         // look, no plate light). Their dark cloth is painted in uneven patches that black hid; lifted, it read as blotches up close
         // (reviewer, runs 48842637376 and 48860429318: Morwenna's dress; L324). Repainting is the real fix. Aurelia had a row too; the
-        // owner chose her lifted look, violet leggings included (2026-12-11).
-        internal static readonly Dictionary<string, float> DarkLiftOf = new Dictionary<string, float> { ["morwenna"] = 0f };
+        // owner chose her lifted look, violet leggings included (2026-12-11). Ilsabet (owner, art 3 build 49209217255, 2026-12-14): the lift,
+        // plate light and form hue turned her blackened plate slate grey with a violet cast, most of all from behind; she was approved
+        // (build 48860433320) before the upgrade, so her row keeps that blackened look.
+        internal static readonly Dictionary<string, float> DarkLiftOf = new Dictionary<string, float> { ["morwenna"] = 0f, ["ilsabet"] = 0f };
+
+        // Heroes that take less of the battle midtone lift (shader _MidLift x _SigilLift, BattleLight.Lifted: near-black paint raised
+        // toward grey so dark heroes read in battle). Ilsabet's blackened plate went slate grey with a violet cast under it (art 3
+        // build 49209217255); her DarkLiftOf row alone did not help (build 49301580071), the lift is applied before the shading. L394.
+        internal static readonly Dictionary<string, float> MidLiftOf = new Dictionary<string, float> { ["ilsabet"] = 0f };
 
         static Material HdMaterial(string id, Texture2D alb, Texture2D nrm, Texture2D maskTex, Element el, bool hollow, bool titan = false, Texture2D aoTex = null)
         {
@@ -970,6 +982,7 @@ namespace Sigilbound.Client
             mat.name = "HD_" + id;
             if (mat.HasProperty("_GoldGuess")) mat.SetFloat("_GoldGuess", GoldMapped(id) ? 0f : 1f);
             if (!titan && DarkLiftOf.TryGetValue(id, out var darkLift) && mat.HasProperty("_DarkLift")) mat.SetFloat("_DarkLift", darkLift);
+            if (!titan && MidLiftOf.TryGetValue(id, out var midLift) && mat.HasProperty("_MidLift")) mat.SetFloat("_MidLift", midLift);
             if (mat.HasProperty("_BaseMap")) mat.SetTexture("_BaseMap", alb);
             mat.mainTexture = alb;
             if (nrm != null && mat.HasProperty("_BumpMap")) { mat.SetTexture("_BumpMap", nrm); mat.EnableKeyword("_NORMALMAP"); }
@@ -981,9 +994,13 @@ namespace Sigilbound.Client
                 if (mat.HasProperty("_GlowColor")) mat.SetColor("_GlowColor", titan ? TitanSeam(el) * (float)TitanSpec.Current.GlowGain : (hollow ? Palette.Hex("#ff3355") : Palette.Element(el)) * 2.2f);
             }
             if (mat.HasProperty("_RimColor")) mat.SetColor("_RimColor", titan ? TitanSeam(el) : hollow ? Palette.Hex("#ff3355") : Palette.Element(el));
+            if (!hollow && !titan && RimOf.TryGetValue(id, out var rimOf) && mat.HasProperty("_RimFrom")) { mat.SetFloat("_RimFrom", rimOf.from); mat.SetFloat("_Rim", rimOf.strength); }
             // The Titan's seams and visor glow only on front faces (art review H3): single-sided, whatever the
             // template says, so no glow island can show through the far side of a plate.
             if (titan && mat.HasProperty("_Cull")) mat.SetFloat("_Cull", (float)UnityEngine.Rendering.CullMode.Back);
+            // Its seams run through the ramp (ember edge, element colour, white only in a flare core) instead of clipping to flat
+            // white (battle scenes review E4; SigilCharacterPainted TitanSeam, Core BattleFx.TitanSeam).
+            if (titan && mat.HasProperty("_GlowRamp")) mat.SetFloat("_GlowRamp", 1f);
             // The crystal ridges (mask red): dark until it attacks (TitanBody ramps _RidgeColor), with a little sheen.
             if (titan && mat.HasProperty("_RidgeColor")) { mat.SetColor("_RidgeColor", Color.black); mat.SetFloat("_Metallic", 0.35f); }
             // Metal reflection for the accessory metal maps (hd_materials.py); never on the Titan (its mask R is the
@@ -1158,6 +1175,7 @@ namespace Sigilbound.Client
                 }
                 var e = new HdEntry { Gltf = gltf, Used = Time.unscaledTime, Claimed = Time.unscaledTime, Full = lodMesh != null ? full : null, Lod = lodMesh };
                 e.Mat = HdMaterial(id, albTex, nrmTex, maskTex, el, hollow, cacheKey.StartsWith("titan|"), aoTex);
+                if (!cacheKey.StartsWith("titan|")) TwoSided.Apply(e.Mat, id);   // single-layer shells: both faces (Client/TwoSided.cs)
                 e.Tex.Add(albTex); e.Tex.Add(nrmTex); e.Tex.Add(maskTex); e.Tex.Add(aoTex);
                 _hdLibs[cacheKey] = e;
                 EvictIdle();
@@ -1479,6 +1497,8 @@ namespace Sigilbound.Client
                 // over the shared clips of the same name on the legs only.
                 if (DigitigradeLegs.Needed(holder)) root.AddComponent<DigitigradeLegs>().Init(holder, anim, bk.Gltf.GetAnimationClips());
             }
+            // Forearm twist helpers (Tools~/models/forearm_twist.mjs, L376): the clip's forearm roll spread from elbow to wrist.
+            if (ForearmTwist.Needed(holder)) root.AddComponent<ForearmTwist>().Init(holder);
             // Physics standard (Core/Rig/RigPhysics.cs, docs/sigilbound/art/PHYSICS.md): every hero gets the body collider
             // set - a library rig got its BodyPhysics above; a legacy hero gets one from the default biped profile here (no
             // chains of its own). Spring chains in the GLB (sb_* nodes: capes, skirts, tails, hair) collide with it.

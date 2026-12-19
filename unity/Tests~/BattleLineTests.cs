@@ -17,6 +17,11 @@ static class BattleLineTests
     {
         Formation(check);
         Fights(check);
+        Framing(check);
+        BossTablet(check);
+        OpeningPhone(check);
+        MidAction(check);
+        Pinned(check);
         Titan(check);
         Numbers(check);
         NumbersDense(check);
@@ -39,11 +44,11 @@ static class BattleLineTests
     }
 
     // ---------- a fight, projected ----------
-    sealed class Fig { public bool Ally, Boss; public V3 Feet; public double H, HalfW; public PlateBox Ground; }
+    sealed class Fig { public bool Ally, Boss, Moving; public V3 Feet; public double H, HalfW; public PlateBox Ground; }
     sealed class Laid
     {
         public List<Fig> Figs = new List<Fig>(); public List<PlateBox> Bodies = new List<PlateBox>(), Bars = new List<PlateBox>();
-        public List<(double x, double y)> Heads = new List<(double, double)>(); public CamView View; public DisplayShape Shape; public LayoutReport R;
+        public List<(double x, double y)> Heads = new List<(double, double)>(); public CamView View; public DisplayShape Shape; public LayoutReport R; public bool NoMoving;
     }
     const float HudBottom = 6 + 48 + 4;
     // A unit's height to its head top in the real build (HeadTop + 0.1 m: candidate 2 measured the portrait break with
@@ -93,10 +98,14 @@ static class BattleLineTests
             L.Bars.Add(UnitBar.Above((float)head.x, (float)head.y, f.Boss, false, f.Boss && !f.Ally && s.Landscape, s.Scale, !s.Landscape));   // portrait: compact bars and no crown plate, as the client   // portrait: compact bars, as the client
         }
         blocks ??= (i, j) => true;
-        UnitBar.Resolve(L.Bars, L.Bodies, blocks, L.Figs.Select(f => f.Boss).ToList(), HudBottom, 4, s.UnitsW - 4);
+        UnitBar.Resolve(L.Bars, L.Bodies, blocks, L.Figs.Select(f => f.Boss).ToList(), HudBottom, 4, s.UnitsW - 4, L.NoMoving ? null : L.Figs.Select(f => f.Moving).ToList());
         var r = new LayoutReport { Units = L.Figs.Count, MinHero = 1, MinAlly = 1, MinFoe = 1, MinHeroLimit = LayoutReport.MinHeroNominal };
         r.BarOnBody = LayoutRules.BarsOnBodies(L.Bars, L.Bodies, blocks);
         r.BarOnBar = LayoutRules.BarsOnBars(L.Bars);
+        r.BarFromOwner = LayoutRules.BarFromOwner(L.Bars, L.Heads.Select(h => (float)h.x).ToList(), s.UnitsW).frac;
+        // Logged, not a rule offline: nominal boxes pack the 5-foe rows so foe bars slide 10-14% on main's own camera too
+        // (real frames read <= ~6%); the real build counts it (SBLAYOUT), offline checks the boss fights' ally bars (C3).
+        r.CountBarFromOwner = false;
         for (int i = 0; i < L.Figs.Count; i++)
         {
             var f = L.Figs[i];
@@ -161,6 +170,281 @@ static class BattleLineTests
         for (int i = 0; i < L0.Bars.Count; i++) { double lift = L0.Heads[i].y - (L0.Bars[i].Y + L0.Bars[i].H); above &= lift > 0; maxLift = Math.Max(maxLift, lift); }
         check(above && maxLift < 120, $"slim bars sit above their own heads, never on them (largest lift {maxLift:0} units)");
     }
+    // ---------- boss framing (battle-scenes review 2026-12-18, C3) ----------
+    static void Framing(Action<bool, string> check)
+    {
+        var land = DisplayShapes.Matrix.Where(x => x.Landscape).ToList();
+        string Pct(double v) => $"{v * 100:0.0}%";
+
+        // C3: the boss fight's smallest hero sat on the 18% rule in real builds (17.9% in run 50226342264, 18.3% in build
+        // 1894). The owner's rule is the REAL build's SBLAYOUT smallest >= 18% on the boss shots (the smoke / layout check,
+        // unchanged). Nominal boxes cannot prove it: they read about 2 points under the real models (proof run 50338760254:
+        // 17.9% nominal for the 28 / 24 camera at its worst pull, 19.8% real). So this is a no-regression check: backed off
+        // the worst pull the real build logged (0.84 m, runs 50338760254 and before: 0.60-0.84), every boss shot's nominal
+        // smallest hero is at least main's nominal for the same shot (main: the ordinary 31 / 30 camera), and the predicted
+        // real value (nominal + RealOffset) is logged. The boss pitch (32) also keeps at least main's head room between the
+        // front allies' heads and the foes' feet, so their bars stay over them (barFromOwner).
+        const double WorstPull = 0.84, RealOffset = 0.019;
+        double bossMin = 1, mainMin = 1, worstGain = double.MaxValue, roomLoss = double.MaxValue, allyFar = 0; string bossWorst = null, gainWorst = null, roomWorst = null;
+        double Room(Laid P)   // the least head room: an ally's head top to the feet of a foe over its bar's span (units)
+        {
+            double g = double.MaxValue;
+            for (int i = 0; i < P.Figs.Count; i++) if (P.Figs[i].Ally)
+                for (int j = 0; j < P.Figs.Count; j++) if (!P.Figs[j].Ally)
+                {
+                    var fb = P.Bodies[j]; double hx = P.Heads[i].x;
+                    if (fb.X < hx + UnitBar.BarW / 2 && fb.X + fb.W > hx - UnitBar.BarW / 2) g = Math.Min(g, P.Bodies[i].Y - (fb.Y + fb.H));
+                }
+            return g;
+        }
+        foreach (var s in land.Where(x => x.Mobile && x.PxW / (double)x.PxH >= 1.7))
+            foreach (var c in Cases.Where(c => c.foes.Any(f => f.Boss)))
+            {
+                var L = Lay(s, c.allies, c.foes);
+                var P = new Laid { Shape = s, View = BattleLine.Pulled(L.View, WorstPull), Figs = L.Figs };
+                Measure(P, null);
+                var M = new Laid { Shape = s, View = BattleLine.Pulled(BattleLine.View(c.allies, new List<IList<LineUnit>> { c.foes }, s.PxW / (double)s.PxH, false), WorstPull), Figs = L.Figs };
+                Measure(M, null);
+                if (P.R.MinHero < bossMin) { bossMin = P.R.MinHero; bossWorst = $"{s.Name} {c.name}"; }
+                mainMin = Math.Min(mainMin, M.R.MinHero);
+                if (P.R.MinHero - M.R.MinHero < worstGain) { worstGain = P.R.MinHero - M.R.MinHero; gainWorst = $"{s.Name} {c.name}: {Pct(P.R.MinHero)} vs main {Pct(M.R.MinHero)}"; }
+                if (Room(P) - Room(M) < roomLoss) { roomLoss = Room(P) - Room(M); roomWorst = $"{s.Name} {c.name}: {Room(P):0} vs main {Room(M):0} units"; }
+                var ally = Enumerable.Range(0, P.Figs.Count).Where(i => P.Figs[i].Ally).ToList();
+                allyFar = Math.Max(allyFar, LayoutRules.BarFromOwner(P.Bars, P.Heads.Select(h => (float)h.x).ToList(), s.UnitsW, i => P.Figs[i].Ally).frac);
+            }
+        check(worstGain >= 0, $"C3 boss fights (nominal, no-regression): backed off {WorstPull} m, every boss shot's smallest hero >= main's nominal for the same shot (smallest {Pct(bossMin)} vs main {Pct(mainMin)}, {bossWorst}; least gain {gainWorst}); predicted real smallest {Pct(bossMin + RealOffset)}, the real gate is SBLAYOUT >= 18%");
+        check(roomLoss >= 0 && allyFar <= LayoutReport.BarFromOwnerMax, $"C3 boss fights: at least main's head room under the foes' feet (least change {roomWorst}) and every ally bar over its own head (largest offset {Pct(allyFar)}, limit {Pct(LayoutReport.BarFromOwnerMax)})");
+        check(LayoutRules.BarFromOwner(new[] { new PlateBox(400, 0, 104, 27) }, new[] { 100f }, 1000).frac > LayoutReport.BarFromOwnerMax
+              && !new LayoutReport { CountBarFromOwner = true, BarFromOwner = 0.2, MinHero = 1 }.Rules && new LayoutReport { CountBarFromOwner = false, BarFromOwner = 0.2, MinHero = 1 }.Rules
+              && Src("unity/Assets/Sigilbound/Client/BattleController.Bars.cs") is var bsrc && (bsrc.Length == 0 || bsrc.Contains("r.CountBarFromOwner = Ui.Landscape && !IsTitan;")),
+              "barFromOwner: a bar far from its owner's head counts, fails the layout line where counted (landscape, not the Titan) and the real build logs it");
+        var plain = BattleLine.CameraFor(2000 / 923.0); var bossCam = BattleLine.CameraFor(2000 / 923.0, true);
+        check(plain.pitch == 31 && plain.fov == 30 && bossCam.pitch == BattleLine.BossPitch && bossCam.fov == BattleLine.BossFov && LayoutReport.MinHeroRule == 0.18,
+              "C3: ordinary fights keep the approved 31-degree / 30-degree camera, boss fights use the boss framing, and the 18% rule is unchanged");
+        var waves = new List<IList<LineUnit>> { Team(3), Cases[4].foes };
+        var wv = BattleLine.View(Team(4), waves, 2000 / 923.0);
+        check(Math.Abs(wv.Fov - BattleLine.BossFov) < 1e-9, "C3: a fight with a boss in a later wave keeps the boss framing from the first wave (no camera jump)");
+
+    }
+
+    // ---------- the opening frame of 10-6 on the owner's phone (main build 2029) ----------
+    // matrix-battle-10-6-start at 2000x923 read barFromOwner 11.5% (Vex) on its opening frame, 2.9-3.8% on later frames and
+    // other runs: on frame 1 the placer met units that had not settled. Here the opening wave (three foes; 10-6 has a boss,
+    // so the boss camera from the first wave) is laid out over many frames: units up to 0.5 m from their spots, heads
+    // +-8%, bodies 0.8-1.5x wide (poses mid-blend), the camera at 0-0.84 m of pull-back; every bar, Vex's (the second ally,
+    // ranged) included, must stay within OpeningMax of its head.
+    // ---------- 10-6 mid-action (proof 50407980811: barFromOwner 8.9% for Vex at 2340x1080, round 2) ----------
+    // A foe lunging past (Grave Hook) filled the spot over Vex's head, so her bar slid aside. Over many frames of 10-6's
+    // boss-camera fight at 2340x1080 and 2000x923: one unit lunges 1.5-3.5 m toward the other side (wider, crouched), its
+    // target is knocked back 0.3-0.8 m, everyone else idles (+-0.15 m, heads +-8%, bodies 0.8-1.5x), the camera at 0-0.84 m of
+    // pull-back. The rules as the client counts them (standing units only): every standing bar within MidActionMax of its
+    // head, none on a standing body or bar. The same frames without `moving` (the old placer) are logged for comparison.
+    const double MidActionMax = 0.06;
+    static void MidAction(Action<bool, string> check)
+    {
+        var bossWave = new[] { new LineUnit(false, false, 1), new LineUnit(false, true, BattleLayout.BossWidth), new LineUnit(false, false, 1) };
+        var rnd = new Random(50407980);
+        double worst = 0, worstOld = 0; string worstAt = null; int frames = 0, faults = 0; string fault = null;
+        foreach (var shape in new[] { "phone-19.5x9-land", "phone-s26-land" })
+        {
+            var s = DisplayShapes.Find(shape).Value; double aspect = s.PxW / (double)s.PxH;
+            foreach (int n in new[] { 4, 5 })
+            {
+                var allies = Team(n); var foes = Team(3);
+                var view = BattleLine.View(allies, new List<IList<LineUnit>> { foes, bossWave }, aspect);
+                var baseFigs = new List<Fig>();
+                foreach (var (side, list) in new[] { (true, (IList<LineUnit>)allies), (false, foes) })
+                {
+                    var slots = BattleLine.Slots(list, side, BattleLine.Centre, false);
+                    for (int i = 0; i < list.Count; i++) baseFigs.Add(new Fig { Ally = side, Feet = slots[i].pos, H = FigH, HalfW = 0.42 * list[i].Width });
+                }
+                double allyX = baseFigs.Where(f => f.Ally).Average(f => f.Feet.X), foeX = baseFigs.Where(f => !f.Ally).Average(f => f.Feet.X);
+                for (int fr = 0; fr < 300; fr++)
+                {
+                    int lunger = rnd.Next(baseFigs.Count);
+                    var others = Enumerable.Range(0, baseFigs.Count).Where(i => baseFigs[i].Ally != baseFigs[lunger].Ally).ToList();
+                    int target = others[rnd.Next(others.Count)];
+                    double pull = rnd.NextDouble() * 0.84;
+                    var figs = new List<Fig>();
+                    for (int i = 0; i < baseFigs.Count; i++)
+                    {
+                        var g = baseFigs[i];
+                        var f = new Fig { Ally = g.Ally, Boss = g.Boss, Feet = g.Feet + new V3((rnd.NextDouble() * 2 - 1) * 0.15, 0, (rnd.NextDouble() * 2 - 1) * 0.15),
+                                          H = g.H * (0.92 + 0.16 * rnd.NextDouble()), HalfW = g.HalfW * (0.8 + 0.7 * rnd.NextDouble()) };
+                        if (i == lunger)
+                        {
+                            double dir = Math.Sign((g.Ally ? foeX : allyX) - g.Feet.X), dz = baseFigs[target].Feet.Z - g.Feet.Z;
+                            double reach = 1.5 + 2.0 * rnd.NextDouble();
+                            f.Feet = g.Feet + new V3(dir * reach, 0, dz * (0.3 + 0.5 * rnd.NextDouble()));
+                            f.HalfW = g.HalfW * (1.2 + 0.4 * rnd.NextDouble()); f.H = g.H * (0.85 + 0.1 * rnd.NextDouble()); f.Moving = true;
+                        }
+                        else if (i == target && rnd.NextDouble() < 0.6)
+                        {
+                            double dir = Math.Sign(g.Feet.X - (g.Ally ? foeX : allyX));
+                            f.Feet = g.Feet + new V3(dir * (0.3 + 0.5 * rnd.NextDouble()), 0, 0); f.Moving = true;
+                        }
+                        figs.Add(f);
+                    }
+                    var cv = BattleLine.Pulled(view, pull);
+                    var P = new Laid { Shape = s, View = cv, Figs = figs };
+                    Func<int, int, bool> rule = (i, j) => !figs[i].Moving && !figs[j].Moving;
+                    Measure(P, null);
+                    frames++;
+                    var still = Enumerable.Range(0, figs.Count).Where(i => !figs[i].Moving).Select(i => P.Bars[i]).ToList();
+                    int onBody = LayoutRules.BarsOnBodies(P.Bars, P.Bodies, rule), onBar = LayoutRules.BarsOnBars(still);
+                    if (onBody > 0 || onBar > 0) { faults++; fault ??= $"{shape} {n} allies frame {fr}: onBody {onBody} onBar {onBar}"; }
+                    var heads = P.Heads.Select(h => (float)h.x).ToList();
+                    var (far, fi) = LayoutRules.BarFromOwner(P.Bars, heads, s.UnitsW, i => !figs[i].Moving);
+                    if (far > worst) { worst = far; worstAt = $"{shape}, {n} allies, {(figs[fi].Ally ? (fi == 1 ? "ally 1 (Vex)" : $"ally {fi}") : "foe")}, {(figs[lunger].Ally ? "an ally" : "a foe")} lunging, frame {fr}"; }
+                    var O = new Laid { Shape = s, View = cv, Figs = figs, NoMoving = true };
+                    Measure(O, null);
+                    worstOld = Math.Max(worstOld, LayoutRules.BarFromOwner(O.Bars, O.Heads.Select(h => (float)h.x).ToList(), s.UnitsW, i => !figs[i].Moving).frac);
+                }
+            }
+        }
+        check(faults == 0 && worst <= MidActionMax,
+              $"10-6 mid-action at 2340x1080 and 2000x923 (lunges 1.5-3.5 m, knockbacks, idle jitter, pull-back): over {frames} frames every standing unit's bar, Vex's included, stays within {MidActionMax * 100:0}% of its head (gate {LayoutReport.BarFromOwnerMax * 100:0}%), none on a standing body or bar (worst {worst * 100:0.0}%: {worstAt}; the old placer, moving units still obstacles: {worstOld * 100:0.0}%){(fault != null ? "; first fault: " + fault : "")}");
+    }
+
+    const double OpeningMax = 0.065;
+    static void OpeningPhone(Action<bool, string> check)
+    {
+        var s = DisplayShapes.Find("phone-s26-land").Value; double aspect = s.PxW / (double)s.PxH;
+        var bossWave = new[] { new LineUnit(false, false, 1), new LineUnit(false, true, BattleLayout.BossWidth), new LineUnit(false, false, 1) };
+        var rnd = new Random(2029);
+        double worst = 0; string worstAt = null; int frames = 0, faults = 0; string fault = null;
+        foreach (int n in new[] { 4, 5 })
+        {
+            var allies = Team(n); var opening = Team(3);
+            var view = BattleLine.View(allies, new List<IList<LineUnit>> { opening, bossWave }, aspect);
+            var baseL = new Laid { Shape = s, View = view };
+            foreach (var (side, list) in new[] { (true, (IList<LineUnit>)allies), (false, opening) })
+            {
+                var slots = BattleLine.Slots(list, side, BattleLine.Centre, false);
+                for (int i = 0; i < list.Count; i++) baseL.Figs.Add(new Fig { Ally = side, Feet = slots[i].pos, H = FigH, HalfW = 0.42 * list[i].Width });
+            }
+            for (int f = 0; f < 300; f++)
+            {
+                double settle = f < 100 ? 1 : 0;   // the first third: everyone still moving in
+                var figs = baseL.Figs.Select(g => new Fig
+                {
+                    Ally = g.Ally, Boss = g.Boss,
+                    Feet = g.Feet + new V3((rnd.NextDouble() * 2 - 1) * 0.5 * settle, 0, (rnd.NextDouble() * 2 - 1) * 0.5 * settle),
+                    H = g.H * (0.92 + 0.16 * rnd.NextDouble()), HalfW = g.HalfW * (0.8 + 0.7 * rnd.NextDouble()),
+                }).ToList();
+                var P = new Laid { Shape = s, View = BattleLine.Pulled(view, rnd.NextDouble() * 0.84), Figs = figs };
+                Measure(P, null);
+                frames++;
+                if (P.R.BarOnBody > 0 || P.R.BarOnBar > 0) { faults++; fault ??= $"{n} allies frame {f}: {P.R.Line}"; }
+                var (far, fi) = LayoutRules.BarFromOwner(P.Bars, P.Heads.Select(h => (float)h.x).ToList(), s.UnitsW);
+                if (far > worst) { worst = far; worstAt = $"{n} allies, {(P.Figs[fi].Ally ? (fi == 1 ? "ally 1 (Vex)" : $"ally {fi}") : "foe")}, frame {f}{(settle > 0 ? " (settling)" : "")}"; }
+            }
+        }
+        check(faults == 0 && worst <= OpeningMax,
+              $"10-6 opening at 2000x923 (boss camera, units settling, poses jittered): over {frames} frames every bar, Vex's included, stays within {OpeningMax * 100:0.0}% of its head (gate {LayoutReport.BarFromOwnerMax * 100:0}%), none on a body or a bar (worst {worst * 100:0.0}%: {worstAt}){(fault != null ? "; first fault: " + fault : "")}");
+        // Frame 1 is deterministic: the same inputs give the same spots, whatever the placer laid out before.
+        var A = new Laid { Shape = s, View = BattleLine.View(Team(4), new List<IList<LineUnit>> { Team(3), bossWave }, aspect), Figs = Lay(s, Team(4), Team(3)).Figs };
+        Measure(A, null); var first = A.Bars.ToList();
+        Measure(Lay(s, Team(5), Cases[5].foes), null);
+        var B = new Laid { Shape = s, View = A.View, Figs = A.Figs }; Measure(B, null);
+        var bsrc = Src("unity/Assets/Sigilbound/Client/BattleController.Bars.cs");
+        check(first.Zip(B.Bars, (x, y) => x.X == y.X && x.Y == y.Y).All(b => b) && (bsrc.Length == 0 || bsrc.Contains("if (v == null || !Posed(v)) return 2.0f * s;")),
+              "bars: the placer is deterministic (the same frame lays out the same, whatever came before), and before a model is posed its bar is seeded from the rest-pose head");
+    }
+
+    // ---------- the 4:3 boss shot (barFromOwner margin, L406) ----------
+    // Real builds on tablet-4x3-land matrix-battle-boss-staged (2048x1536, stage 10-6's boss wave: Aurelia, Thrain the boss,
+    // Kaito) read barFromOwner 10.9% (Aurelia's bar over the next hero) and 15.6% (Thrain), gate 8%: the boss camera (32 / 22)
+    // packs the rows on 4:3, where a 104-unit bar is 16% of the width, and the placer slid bars sideways into gaps. Offline,
+    // under the variance a real frame has (the 0-0.84 m pull-back, idle head bob +-4%, wider weapon boxes, Thrain's 1.12 lift),
+    // every unit's bar must stay over its head with margin: at most BossTabletMax, well under the 8% gate.
+    const double BossTabletMax = 0.065;
+    static void BossTablet(Action<bool, string> check)
+    {
+        var s = DisplayShapes.Find("tablet-4x3-land").Value;
+        double lift = BattleLayout.BossScale("thrain") / BattleLayout.BossWidth;
+        var waves = new[]
+        {
+            ("10-6 boss wave", new[] { new LineUnit(false, false, 1), new LineUnit(false, true, BattleLayout.BossWidth), new LineUnit(false, false, 1) }, true),
+            ("wide boss", new[] { new LineUnit(true, false, 1), new LineUnit(false, true, BattleLayout.BossWidth * 1.3), new LineUnit(false, false, 1.3) }, false),
+        };
+        double worst = 0; string worstAt = null; int moments = 0, faults = 0; string fault = null;
+        foreach (int n in new[] { 4, 5 })
+            foreach (var (wname, foes, thrain) in waves)
+                foreach (double pull in new[] { 0.0, 0.12, 0.24, 0.36, 0.48, 0.6, 0.72, 0.84 })
+                    foreach (int bob in new[] { 0, 1, 2 })
+                        foreach (double wide in new[] { 1.0, 1.25 })
+                        {
+                            var L = Lay(s, Team(n), foes);
+                            var figs = L.Figs.Select((f, i) => new Fig
+                            {
+                                Ally = f.Ally, Boss = f.Boss, Feet = f.Feet, HalfW = f.HalfW * wide,
+                                // idle head bob: everyone up, everyone down, or alternate units up and down
+                                H = f.H * (f.Boss && thrain ? lift : 1) * (bob == 0 ? 1.04 : bob == 1 ? 0.96 : i % 2 == 0 ? 1.04 : 0.96),
+                            }).ToList();
+                            var P = new Laid { Shape = s, View = BattleLine.Pulled(L.View, pull), Figs = figs };
+                            Measure(P, null);
+                            moments++;
+                            if (P.R.BarOnBody > 0 || P.R.BarOnBar > 0) { faults++; fault ??= $"{n}v {wname} pull {pull} bob {bob} wide {wide}: {P.R.Line}"; }
+                            var (far, fi) = LayoutRules.BarFromOwner(P.Bars, P.Heads.Select(h => (float)h.x).ToList(), s.UnitsW);
+                            if (Environment.GetEnvironmentVariable("SB_LINE_DEBUG") == "1") Console.WriteLine($"  dbg {n}v {wname} pull {pull} bob {bob} wide {wide}: {far * 100:0.0}% unit {fi}");
+                            if (far > worst) { worst = far; worstAt = $"{n}v {wname}, {(P.Figs[fi].Ally ? "ally" : P.Figs[fi].Boss ? "boss" : "foe")} {fi}, pull {pull} m, bob {bob}, width x{wide}"; }
+                        }
+        check(faults == 0 && worst <= BossTabletMax,
+              $"4:3 boss shot (tablet-4x3-land, boss camera): over {moments} moments every unit's bar stays over its own head, at most {BossTabletMax * 100:0.0}% of the width (gate {LayoutReport.BarFromOwnerMax * 100:0}%), no bar on a body or a bar (worst {worst * 100:0.0}%: {worstAt}){(fault != null ? "; first fault: " + fault : "")}");
+        // The placer prefers stacking up to sliding sideways: a bar blocked by its neighbour's bar goes over it.
+        var sb = new List<PlateBox> { new PlateBox(100, 200, 104, 27), new PlateBox(140, 215, 104, 27) };
+        var sbodies = new List<PlateBox> { new PlateBox(120, 232, 40, 100), new PlateBox(160, 247, 40, 100) };
+        var first1 = sb[1];
+        UnitBar.Resolve(sb, sbodies, (i, j) => true, new[] { false, false }, 58, 4, 1036);
+        check(Math.Abs(sb[1].X - first1.X) <= UnitBar.NudgeK * 1032 + 0.01 && sb[1].Y + sb[1].H <= sb[0].Y && LayoutRules.BarsOnBars(sb) == 0,
+              $"bars: a bar blocked by its neighbour's bar stacks above it rather than sliding sideways (moved {sb[1].X - first1.X:0} across, {first1.Y - sb[1].Y:0} up)");
+        // Logged: the 5-foe boss row at 4:3 has no room above the back foes (HUD floor), nominal boxes only.
+        var five = Lay(s, Team(4), Cases[5].foes);
+        Console.WriteLine($"  info: 4:3 4v5 boss (nominal, logged): barFromOwner {LayoutRules.BarFromOwner(five.Bars, five.Heads.Select(h => (float)h.x).ToList(), s.UnitsW).frac * 100:0.0}%");
+    }
+
+    // ---------- pinned to main (coordinator, proof run 50239375737) ----------
+    // The battle-scenes framing items change the landscape boss camera only (portrait was dropped: the game locks to landscape). Every landscape line-up,
+    // the Titan fight's line-up and camera (at every shape) and the ordinary landscape cameras are pinned to main's values
+    // (fixtures/battle-line-pinned.txt, written by main 6918ff19's code), so a later change can't leak into them unseen.
+    static string F(V3 v) => $"{v.X:0.0000},{v.Y:0.0000},{v.Z:0.0000}";
+    static List<string> PinLines()
+    {
+        var l = new List<string>();
+        foreach (var ally in new[] { true, false })
+            foreach (var c in Cases)
+                l.Add($"PIN slots {(ally ? "A" : "F")} {c.name}: " + string.Join(" ", BattleLine.Slots(ally ? c.allies : c.foes, ally).Select(x => F(x.pos) + "@" + x.yaw.ToString("0.0000"))));
+        var w = new List<double> { 1, 1.3, 1, 1 };
+        l.Add("PIN titanAlly " + string.Join(" ", Enumerable.Range(0, 4).Select(i => F(BattleLine.TitanAlly(i, w, 1.3)))));
+        foreach (var s in DisplayShapes.Matrix)
+        {
+            var (v, pulled) = BattleLine.TitanView(BattleLayout.DefaultTitanCamera, s.PxW / (double)s.PxH, w, 1.3);
+            l.Add($"PIN titanView {s.Name}: {F(v.Eye)} {F(v.Target)} {v.Fov:0.0000} {pulled:0.00}");
+        }
+        foreach (var s in DisplayShapes.Matrix.Where(x => x.Landscape))
+            foreach (var c in Cases.Where(c => !c.foes.Any(f => f.Boss)))
+            {
+                var v = BattleLine.View(c.allies, new List<IList<LineUnit>> { c.foes }, s.PxW / (double)s.PxH);
+                l.Add($"PIN view {s.Name} {c.name}: {F(v.Eye)} {F(v.Target)} {v.Fov:0.0000}");
+            }
+        return l;
+    }
+    static void Pinned(Action<bool, string> check)
+    {
+        var path = Path.Combine(Repo(), "unity", "Tests~", "fixtures", "battle-line-pinned.txt");
+        if (!File.Exists(path)) { check(false, "battle line pinned values: fixtures/battle-line-pinned.txt missing"); return; }
+        var want = File.ReadAllLines(path).Select(x => x.Trim()).Where(x => x.Length > 0).ToList();
+        var got = PinLines();
+        var diff = want.Zip(got, (a, b) => (a, b)).Where(p => p.a != p.b).ToList();
+        check(want.Count == got.Count && diff.Count == 0,
+              $"landscape line-ups, the Titan fight (line-up and camera at all {DisplayShapes.Matrix.Length} shapes) and the ordinary landscape cameras match main exactly ({got.Count} values){(diff.Count > 0 ? "; first change: " + diff[0].b : "")}");
+        // The client builds the Titan fight from TitanAlly / TitanView only: never the line-up camera or the ranks.
+        string bars = Src("unity/Assets/Sigilbound/Client/BattleController.Bars.cs");
+        check(bars.Contains("var slots = IsTitan ? null : BattleLine.Slots(") && bars.Contains("BattleLine.TitanView(CamKey, aspect, widths, _maxWidth)") && bars.Contains("Arena.ToUnity(BattleLine.TitanAlly(i, widths, _maxWidth))"),
+              "client: the Titan fight places its heroes with TitanAlly and its camera with TitanView, untouched by the line-up framing");
+    }
+
     static void Dump(Laid L)
     {
         for (int i = 0; i < L.Figs.Count; i++)

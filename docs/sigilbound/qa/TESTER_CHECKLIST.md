@@ -5,6 +5,8 @@ https://github.com/eqtitan/SigilBound/releases/download/unity-latest/Sigilbound-
 (Android may ask to allow installs from this source. After the first install the game offers updates itself.)
 This checklist is for **the stage 13 build** (after build 858, v0.22.0): the login calendar with milestone heroes, Renown and weekly and monthly quests. Quote the build number from Settings. The version number hasn't changed for a while, so please quote the build number.
 
+The game now plays in landscape only: turning the phone upright keeps it sideways. Does that feel right on your phone?
+
 Please send back: your phone model, what you tried, and anything that looked wrong, felt slow or sounded off.
 A screenshot helps a lot. Settings → Send feedback also copies a report with your device and recent errors.
 
@@ -25,32 +27,32 @@ A screenshot helps a lot. Settings → Send feedback also copies a report with y
       your hero list exactly once?
 - [ ] **Renown:** your level sits left of your gold at the top. A red number means a reward is ready. Tap it: the Renown
       screen shows your bar, rewards every 5 levels (Claim works once) and how to earn more.
-- [ ] **Quests:** tap the Quests title on Home (portrait: the Quests button). Daily, Weekly and Monthly tabs: does each
+- [ ] **Quests:** tap the Quests title on Home. Daily, Weekly and Monthly tabs: does each
       say when it resets, and do the numbers go up as you play (wins, summons, gear upgrades, Titan, dungeons, arena,
       rank-ups)? Claim one: it should not be claimable again.
 - [ ] Is anything cut off on these screens? Especially on tablets and in landscape: the Login card's second line and
-      the calendar's "Day 30 hero · In N days". On a phone held upright, can you see your level and every currency in
+      the calendar's "Day 30 hero · In N days". Can you see your level and every currency in
       the top bar?
 - [ ] Please **don't** change your phone's date to test the calendar. Moving it forward doesn't give extra days, and if
       your clock was ever wrong and is now right again, the calendar should carry on from today (tell us if it says
       "come back tomorrow" for more than a day).
 - [ ] On every screen, do the gold buttons and frames line up with their words? Tap a button on its gold plate: does it
       respond?
-- [ ] **Battles** now show both teams in a line from your team's side. Is every hero fully on screen, in portrait and
-      landscape, feet and sides included? (Build 669 cut the front hero at the bottom in landscape and the outer heroes at the
+- [ ] **Battles** now show both teams in a line from your team's side. Is every hero fully on screen, feet and sides
+      included? (Build 669 cut the front hero at the bottom in landscape and the outer heroes at the
       sides in portrait. Stage 15 still cut the front-right hero's robe and turn ring at the bottom in landscape; this build
       frames the ground under the front hero too. Tell us if any hero's feet, hem or ring is still cut off.)
 - [ ] One slim bar over each head: can you read level, health, turn meter and effects? Is it ever on top of a hero?
 - [ ] The glowing ring under a hero shows whose turn it is. Easy to follow without the old turn bar?
 - [ ] **Pause** (top left) now holds Status effects, Replay, Auto Climb and Leave battle. Does each one work with one tap?
-      In portrait, tap the middle of "Leave battle": the "Retreat?" dialog should open, never a hero's name.
+      Tap the middle of "Leave battle": the "Retreat?" dialog should open, never a hero's name.
 - [ ] The **clock** in the top-left pill: does it stop when you pause, and stop at the last blow? Is it still visible during
-      Enrage in portrait? On a manual turn at 2x or 3x, your thinking time should count once, as real seconds.
+      Enrage? On a manual turn at 2x or 3x, your thinking time should count once, as real seconds.
 - [ ] **Victory screen:** "Time 0:57 · Best 0:52", "New best!" when you beat it, and each hero card shows the XP it gained
       (or Level Up! / Max level). Do the numbers make sense?
 - [ ] Best times show beside cleared stages in the stage list and under each stage in the Ember Orchard. Readable?
 - [ ] **Home:** the big button says what to do next (the campaign; after it the Ember Orchard until Ashmira wakes; then
-      the Titan, Hard mode, dungeons, arena). Does it point somewhere sensible for you? In portrait, can you see your whole team?
+      the Titan, Hard mode, dungeons, arena). Does it point somewhere sensible for you? Can you see your whole team?
 - [ ] Claim all daily quests: does the card fold to "All done · resets in …"? Claim your login: does it count down to
       tomorrow's reward?
 - [ ] **Daily quest plates:** on Home every quest shows a painted plate: gold "Claim" when ready, a darker plate with
@@ -72,7 +74,7 @@ A screenshot helps a lot. Settings → Send feedback also copies a report with y
 
 ## 1b. Ashmira and the Ember Orchard (from build 631)
 - [ ] If you have won **14-6**: does a "A secret path opens" pop-up appear once, and is there an **Ember Orchard** card on the
-      campaign (a card above the chapter list in portrait, lower-left corner of the map in landscape)? If you haven't reached
+      campaign (lower-left corner of the map)? If you haven't reached
       14-6, the card should NOT be there.
 - [ ] Open the Orchard. Can you see the title and your Seeds count straight away, with the grove you are on just below them?
       Can you read everything? Do the groves open and close with a tap,
@@ -113,7 +115,7 @@ A screenshot helps a lot. Settings → Send feedback also copies a report with y
 
 ## 4. Screens and buttons
 - [ ] **Home:** quests on the left, your team in the middle, and the main button (it says what to do next) on the right
-      (or tabs and a full team view in portrait). Is anything cut off, overlapping or covered by your phone's camera hole?
+      Is anything cut off, overlapping or covered by your phone's camera hole?
 - [ ] Can you hit every button easily with a thumb? Any button still too small?
 - [ ] **Stage list** (open a chapter on the map): each stage is one big row with a **TEAM** button. Does a tap always
       open the stage you touched? Tapping a locked stage should tell you what to clear first.
