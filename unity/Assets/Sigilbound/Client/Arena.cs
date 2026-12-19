@@ -77,6 +77,7 @@ namespace Sigilbound.Client
         public void ClearOverride() => _ovW = 0;
         public Vector3 PosePosition => _posePos;
         public Quaternion PoseRotation => _poseRot;
+        public float PoseFov => _poseFov;
 
         public float MenuShift; float _menuShift; // metres, x right
         public (Vector3 eye, Vector3 target, float fov)? TeamView;   // Home / Friends team camera (null = the usual menu view)

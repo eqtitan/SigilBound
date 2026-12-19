@@ -1316,7 +1316,7 @@ namespace Sigilbound.Client
         // runs (code review M4): restore the camera, the HUD, the Titan's place and pose, and drop "Tap to skip".
         void ResetCinema()
         {
-            _cinema = _skippable = _puzzleCam = false; PuzzleCamWeight = 0; _revealTitle = null;
+            _cinema = _skippable = _puzzleCam = false; PuzzleCamWeight = 0; _puzzleC0 = -1; _revealTitle = null;
             if (App?.Arena != null) { App.Arena.ClearOverride(); App.Arena.BreathTarget = 0; }
             foreach (var kv in _views) if (kv.Key.Titan && kv.Value != null) kv.Value.ResetToHome();
         }
