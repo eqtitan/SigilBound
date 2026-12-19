@@ -80,18 +80,18 @@ namespace Sigilbound.Core
 
         public static int TierIndex(string name) => Array.IndexOf(TierNames, name);
 
-        // L411 round 7 (the Captain's rule): a render counter read on a frame that also did off-screen rendering (a screenshot
+        // L412 round 7 (the Captain's rule): a render counter read on a frame that also did off-screen rendering (a screenshot
         // capture, a readback, a with/without floor measure) counts both, so SBBUDGET measures only clean frames and keeps the
         // worst one: a real one-frame spike is a hitch the player sees. samples are (frame, value) oldest first; dirty are
         // inclusive frame ranges; the last `window` clean samples with a value are used. worst -1: none clean.
         public const int BudgetWindow = 8;
-        public static (long worst, List<long> used) CleanWorst(IReadOnlyList<(int frame, long value)> samples, IReadOnlyList<(int from, int to)> dirty, int window = BudgetWindow)
+        public static (long worst, List<long> used) CleanWorst(IReadOnlyList<(int frame, long value)> samples, IReadOnlyList<(int from, int to)> dirty, int window = BudgetWindow, int from = int.MinValue)
         {
             var used = new List<long>();
             for (int i = samples.Count - 1; i >= 0 && used.Count < window; i--)
             {
                 var (f, v) = samples[i];
-                if (v <= 0) continue;
+                if (v <= 0 || f < from) continue;   // round 8: only the shot's own settled frames (from), never its setup frame
                 bool off = false;
                 foreach (var (a, b) in dirty) if (f >= a && f <= b) { off = true; break; }
                 if (!off) used.Insert(0, v);

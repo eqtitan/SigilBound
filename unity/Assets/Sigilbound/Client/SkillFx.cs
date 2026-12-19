@@ -43,7 +43,7 @@ namespace Sigilbound.Client
         public static Pal Of(Element e) => Palettes[e.ToString().ToLowerInvariant()];
 
         readonly List<(Vector3 p, float t)> _buffGround = new List<(Vector3 p, float t)>(), _hitGround = new List<(Vector3 p, float t)>();
-        // L411 round 3: while an area flood lies on the ground (AreaGround: its centre, reach and end), a unit inside it gets
+        // L412 round 3: while an area flood lies on the ground (AreaGround: its centre, reach and end), a unit inside it gets
         // no ground set of its own (the hit's pool and shock and the signature's rings stacked on the flood under every target).
         readonly List<(Vector3 c, float r, float until)> _areaGround = new List<(Vector3 c, float r, float until)>();
         void AreaGround(Vector3 c, float r, float life) { _areaGround.RemoveAll(x => Time.time >= x.until); _areaGround.Add((c, r, Time.time + life)); }
@@ -112,8 +112,8 @@ namespace Sigilbound.Client
             _rays = T(128, () => FxTextures.Rays(128)); _flare = T(128, () => FxTextures.Flare(128)); _caustic = T(128, () => FxTextures.Caustic(128));
             _foam = T(128, () => FxTextures.Foam(128)); _lava = T(128, () => FxTextures.Lava(128)); _crust = T(128, () => FxTextures.Crust(128));
             _pool = T(128, () => FxTextures.Pool(128));   // ground circles: see-through middle, a soft band (review E2)
-            _buffRing = T(128, () => FxTextures.BuffRing(128));   // the buff ring: thin, at the rim, a clear middle (L411)
-            _swirl = T(128, () => FxTextures.Swirl(128));   // the Shadow area: thin spiral arms (L411)
+            _buffRing = T(128, () => FxTextures.BuffRing(128));   // the buff ring: thin, at the rim, a clear middle (L412)
+            _swirl = T(128, () => FxTextures.Swirl(128));   // the Shadow area: thin spiral arms (L412)
             _wisps = T(64, () => FxTextures.Wisps(64)); _wisps.wrapMode = TextureWrapMode.Repeat; // tiles: it scrolls
             // Grounded copies (round 4): every additive decal lying on the ground draws its copy with a see-through middle.
             var byName = new Dictionary<string, Texture2D> { ["dot"] = _dot, ["ring"] = _ring, ["crack"] = _crack, ["burst"] = _burst, ["rune"] = _rune, ["glow"] = _glow,
@@ -362,11 +362,11 @@ namespace Sigilbound.Client
             if (!billboard) NoteFlat(delay, life);
             StartCoroutine(GroundRoutine(tex, p, s0, s1, c, k, life, rv, delay, billboard, upright, false));
         }
-        // L411 round 4: when each flat ground effect starts and how long it lives, so a staged shot can be taken at the
+        // L412 round 4: when each flat ground effect starts and how long it lives, so a staged shot can be taken at the
         // moment the ground effects are brightest together (FlatPeak; the fade is GroundRoutine's).
         readonly List<(float start, float life)> _flatTimes = new List<(float start, float life)>();
         void NoteFlat(float delay, float life) { _flatTimes.RemoveAll(x => Time.time > x.start + x.life); _flatTimes.Add((Time.time + delay, life)); }
-        // Every flat ground ring drawn now: its world centre and radius (the shots tour's readability check, L411).
+        // Every flat ground ring drawn now: its world centre and radius (the shots tour's readability check, L412).
         public void FlatRings(List<(Vector3 c, float r)> into)
         {
             into.Clear();
@@ -747,7 +747,7 @@ namespace Sigilbound.Client
             // BattleFx.AirPeak (OnBody), so the hero's colours survive.
             GroundFx(_glow, pos, 0.6f * s, 1.7f * s, OnBody(P.Core, 0.7f), 0.7f, 0.15f, 0, 0, true);
             GroundFx(_ring, pos, 0.3f, 1.5f * s, OnBody(P.Main, 0.5f), 0.5f, 0.26f, 0, 0, true);
-            // L411: one ground set per unit per GroundRepeat s (a multi-hit skill stacked a pool per hit into a filled disc).
+            // L412: one ground set per unit per GroundRepeat s (a multi-hit skill stacked a pool per hit into a filled disc).
             if (FreshGround(_hitGround, g))
             {
                 GroundFx(_shock, g, 0.5f * s, 1.6f * s, P.Main, 0.5f, 0.5f);
@@ -780,10 +780,10 @@ namespace Sigilbound.Client
                 // Round 10 (Breach, Mournful Wave: a filled blue plate, the caustic web across the whole disc): a rim-weighted pool and
                 // the thin foam ring.
                 case Element.Tide: GroundFx(_pool, g, radius * 1.2f, radius * 2.2f, P.Main, (float)BattleFx.PoolGain, 1.4f, 0.3f); GroundFx(_foam, g, radius * 0.8f, radius * 2.2f, AQUA.Main, 0.4f, 1.0f, 0.2f); break;
-                case Element.Flame: GroundFx(_lava, g, radius * 1.2f, radius * 2.0f, P.Main, 0.7f, 1.3f, 0.1f); StartCoroutine(FireRim(g, radius, P)); break;   // L411 round 8: fire on the rim
+                case Element.Flame: GroundFx(_lava, g, radius * 1.2f, radius * 2.0f, P.Main, 0.7f, 1.3f, 0.1f); StartCoroutine(FireRim(g, radius, P)); break;   // L412 round 9: fire on the rim
                 case Element.Light: GroundFx(_rays, g, radius * 1.2f, radius * 2.4f, P.Core, 0.55f, 1.0f, 0.6f); break;
-                case Element.Shadow: GroundFx(_swirl, g, radius * 1.2f, radius * 2.2f, P.Main, (float)BattleFx.PoolGain * 0.7f, 1.4f, 0.6f); break;   // L411: thin arms, not a swirling disc   // was a black ink disc (review E3)
-                default: GroundFx(_ring, g, radius * 0.6f, radius * 2.3f, P.Main, 0.5f, 0.9f, 2.5f); break;   // L411: a thin spinning ring (the core-coloured shock band bloomed: Stormrend 0.67)
+                case Element.Shadow: GroundFx(_swirl, g, radius * 1.2f, radius * 2.2f, P.Main, (float)BattleFx.PoolGain * 0.7f, 1.4f, 0.6f); break;   // L412: thin arms, not a swirling disc   // was a black ink disc (review E3)
+                default: GroundFx(_ring, g, radius * 0.6f, radius * 2.3f, P.Main, 0.5f, 0.9f, 2.5f); break;   // L412: a thin spinning ring (the core-coloured shock band bloomed: Stormrend 0.67)
             }
             Wall(centre, radius * 0.7f, radius * 0.95f, 0.3f, 1.8f, P.Main, 0.6f, (float)BattleFx.LifeOnTarget(1.1));   // review E2: 0.9 read as a solid ring from the battle camera
             for (int i = 0; i < N(24); i++) { var off = Random.insideUnitCircle * radius; Spark(_over, centre + new Vector3(off.x, 0.1f, off.y), new Vector3(0, Random.Range(1f, 3f), 0), Hdr(P.Core, 1), Random.Range(0.1f, 0.22f), Random.Range(0.5f, 1f)); }
@@ -793,7 +793,7 @@ namespace Sigilbound.Client
             StartCoroutine(Stream(0.5f, spots, k => { var off = Random.insideUnitCircle * radius * 0.75f; Detail(centre + new Vector3(off.x, 0.3f, off.y), el, 0.75f); }));
         }
 
-        // L411 round 8 (owner, after the see-through rounds: Eruption brighter, with its fiery feel back): flame tongues licking
+        // L412 round 9 (owner, after the see-through rounds: Eruption brighter, with its fiery feel back): flame tongues licking
         // up round the lava's rim and embers rising off it, flickering in waves. All of it stands up off the floor (particles,
         // not a ground decal), so the floor inside the ring stays as clear as before: nothing is added to the centre.
         IEnumerator FireRim(Vector3 g, float radius, Pal P)
@@ -843,11 +843,11 @@ namespace Sigilbound.Client
             // and a flat wall over the whole area read as one solid sticker. Now the front ring runs out (Shock: a band, clear
             // inside), a thin second ring follows it, the pool is clear in the middle, the wall is a low rim, and a short wisp
             // rises. Same four decals and walls as before.
-            GroundFx(_shock, g, 0.4f, radius * 2.1f, P.Main, 0.55f, 0.5f);   // L411 round 3: 0.8 bloomed over the team
+            GroundFx(_shock, g, 0.4f, radius * 2.1f, P.Main, 0.55f, 0.5f);   // L412 round 3: 0.8 bloomed over the team
             GroundFx(_ring, g, 0.3f, radius * 1.7f, P.Main, 0.5f, 0.65f);
             // pool: false after an Aoe that lays its own (Shadow): stacked additive layers burned a white line on pale hems,
             // whose lowest few centimetres sit under the ground decals (round 3, 11-fx-area-purple-staged).
-            // L411 round 3 (12-6 Maelstrom 0.55 staged): the pool under the wave stacked on the area's own ground layer and the
+            // L412 round 3 (12-6 Maelstrom 0.55 staged): the pool under the wave stacked on the area's own ground layer and the
             // hits' pools into a filled glow that bloomed over the team; the wave is its two moving rings only (`pool` is kept
             // for callers and ignored).
             Wall(pos, 0.4f, radius, 0.45f, 0.08f, P.Main, 0.45f, 0.55f);
@@ -868,7 +868,7 @@ namespace Sigilbound.Client
             var P = HEAL;
             // A spreading pool (clear in the middle, so the feet show), the ring running out ahead of it, a short wisp rising
             // (review E2: was a solid plate with a white-hot centre).
-            GroundFx(_pool, pos, 1.4f, 2.6f, P.Main, (float)BattleFx.PoolGain, 1.0f);   // L411 round 3: its rim spreads out past the feet
+            GroundFx(_pool, pos, 1.4f, 2.6f, P.Main, (float)BattleFx.PoolGain, 1.0f);   // L412 round 3: its rim spreads out past the feet
             GroundFx(_ring, pos, 0.6f, 1.8f, P.Main, 0.6f, 0.8f);
             Wisp(pos, P, 0.5f);
             Wall(pos, 0.6f, 0.5f, 1.2f, 2.1f, P.Main, 0.8f, (float)BattleFx.LifeOnTarget(1.1));
@@ -879,7 +879,7 @@ namespace Sigilbound.Client
         {
             var P = good ? GOLD : CURSE;
             // Round 5 (Ascend: three buffs in one instant stacked three gold pools into a cream disc under every unit): one ring
-            // per unit per instant. L411 (scene 05-6 read 0.58 of the floor's contrast under the Ascend rings, gate 0.6): the
+            // per unit per instant. L412 (scene 05-6 read 0.58 of the floor's contrast under the Ascend rings, gate 0.6): the
             // "faint" pool was not faint (gold is HDR, so the GroundPeak cap, not its gain, set its strength) and the ring was
             // the wide one; now only the thin rim-weighted buff ring, clear inside 0.7 of its radius.
             bool fresh = true;
@@ -947,7 +947,7 @@ namespace Sigilbound.Client
                     Embers(pos, n, P, 1.8f * s); break;
                 case Motif.Water:
                     for (int i = 0; i < n; i++) Spark(_fall, pos, Out(2.2f * s) + Vector3.up * 2.2f * s, Hdr(i % 2 == 0 ? AQUA.Core : P.Main, 0.9f), Random.Range(0.05f, 0.11f) * s, 0.7f);
-                    // L411 round 3: one ground set per unit per GroundRepeat s, shared with the hit (FreshGround(_hitGround, Ground(pos)))
+                    // L412 round 3: one ground set per unit per GroundRepeat s, shared with the hit (FreshGround(_hitGround, Ground(pos)))
                     if (FreshGround(_hitGround, Ground(pos)))
                     {
                         GroundFx(_foam, new Vector3(pos.x, 0.02f, pos.z), 0.3f * s, 1.5f * s, AQUA.Core, 0.5f, 0.6f, 0.3f);

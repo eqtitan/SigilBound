@@ -50,6 +50,9 @@ namespace Sigilbound.Core
             ["ember"] = new ClipOverride { Run = "Walk_Formal_Loop", BigHit = new[] { "Hit_Head" } },
             ["azura"] = new ClipOverride { Run = "Walk_Formal_Loop", BigHit = new[] { "Hit_Head" } },
             ["morwenna"] = new ClipOverride { Run = "Walk_Formal_Loop", BigHit = new[] { "Hit_Head" } },
+            // and the talking idle (his win and a fidget) stood the poker upright across his face (real build 48842626843): he wins
+            // with the shared Interact (free hand out, poker held low) and fidgets with the plain idle
+            ["obrecht"] = new ClipOverride { Run = "Walk_Loop", Win = "Interact", Fidget = new[] { "Idle_Loop" } },
             ["kasimir"] = new ClipOverride { Run = "Walk_Formal_Loop", BigHit = new[] { "Hit_Head" } },
             ["sable"] = new ClipOverride { Run = "Walk_Formal_Loop", BigHit = new[] { "Hit_Head" } },
             ["vaelith"] = new ClipOverride { Run = "Walk_Formal_Loop", BigHit = new[] { "Hit_Head" } },
