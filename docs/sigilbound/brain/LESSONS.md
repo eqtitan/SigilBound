@@ -4252,7 +4252,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Evidence: unity/Assets/Sigilbound/Core/PuzzleCloseup.cs (Move, HoldWeight, Between), Client/BattleController.Puzzle.cs (Cam), unity/Tests~/PuzzleCloseupTests.cs (hold camera); sequential on this branch (L414); main's next free id is L398, the lead renumbers it at merge
 
 ## L415 - A kit shirt turned into bare skin keeps its collar, placket and toggles: paint by the shirt's own faces, not by height bands
-- Status: open (offline only; real build pending)
+- Status: open
 - Systems: hero-models, tooling
 - Symptom: Bastian card match (blenderforge/bastian_card.py, kit hero patched in place, L359). Repainting his shirt shell as a bare torso left a raised placket box and toggles down his chest, a stand collar that read as skin flaps, a grey cord across the chest (a clavicle groove painted onto the collar rim faces) and grey texels in the collar notch; height/radius bands for the collar caught single shoulder faces (dark blotches beside the strap); a sliver fix that gave every face its corner texels painted neighbour charts' colours into the skin; the hood's cowl let the cape's old tie band show across the throat.
 - Cause: the kit shell is a garment: its relief (placket, toggles, collar rim) is geometry, not paint, and its UV corners touch other charts. Bands in 3D (y > k, r < k) cut across faces, so neighbouring faces of one surface got different materials.
