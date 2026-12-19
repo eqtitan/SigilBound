@@ -4476,3 +4476,23 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: hide a piece by switching its renderer off, never by a zero alpha; when a renderer count is over, list what is alive by name (SBBUDGET-TOP) before cutting effects players need.
 - Related: L435, L434
 - Evidence: scratchpad pfloor_f2/night shots.log (SBBUDGET light-deep-low-after renderers=88, hero:Quad x20); unity/Assets/Sigilbound/Client/CharacterView.cs SetHighlight; Core/PerfBudgets.cs
+
+## L437 - Readable effects can not share a hard cap with their own count: a target's ring must never be dropped
+- Status: open
+- Systems: arena, runtime, scenes, tests
+- Symptom: review A2 round 20: deeplow 4.8-4.95 s, Gale Wall showed one ring where main shows ground rings and domes on all three targets (SBFXCAP ring:15/8). The same review still saw rocks at the right edge and top-left that main hides in the 16:9 video capture, although the night tour's stills of the same stop match main.
+- Cause: rings were capped with paths at 10 alive and shield domes were extras. The rock difference is not explained yet: L433's per-piece hide pass and rebuild should match main, and no exception is logged.
+- Fix: rings (every _rune/_ring decal) and shield domes are never dropped; they still push extras out first. Low peaked at 75 with 8 rings dropped, so about 83 at worst. Arena logs SBHIDE (tier, eye, each hidden prop's name, place and whether it is a merged piece) after every battle hide pass, so the next proof can compare Low with High.
+- Prevention: classify by what the player must read, and give those pieces no cap smaller than the largest real case; when a visual difference survives a fix, add the log that would show it before the next attempt.
+- Related: L435, L433
+- Evidence: scratchpad pfloor_f3 (SBFXCAP light-deep-low ring:15/8; night stills 37-light-deep-low-after vs pnightapk); unity/Assets/Sigilbound/Client/FxBudget.cs; Client/SkillFx.cs DomeRoutine; Client/Arena.cs HideOccluders (SBHIDE)
+
+## L438 - The arena floor cost x1.2 frame time on software GL because the field under it was shaded too
+- Status: open
+- Systems: arena, scenes, ci
+- Symptom: every proof logged SBOVER arena-floor day costs x1.17-1.21 over x1.06 (High) / x1.03 (Low) (pfloor_final, pfloor_f2, pfloor_f3): the same ratio every run, so a real cost, not timing noise.
+- Cause: the floor is a second submesh lifted over the field in the same queue, drawn after it, so every floor pixel was shaded twice (field, then floor). Low has no clutter, and the ratio is the same there.
+- Fix: the floor material draws at Geometry-1, before the field; the field's pixels under it then fail the depth test. The budget is unchanged; the next proof's SBFRAMECOST arena-floor line confirms or refutes it.
+- Prevention: a layer drawn over another opaque surface goes first in the queue so depth rejects what it covers.
+- Related: L419, L416
+- Evidence: SBFRAMECOST arena-floor day lines in scratchpad pfloor_*/night/shots.log; unity/Assets/Sigilbound/Client/Scenery.cs (ArenaFloorPaint renderQueue)

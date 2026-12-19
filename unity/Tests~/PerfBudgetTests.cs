@@ -178,7 +178,7 @@ static class PerfBudgetTests
                 }
             }
             int Count(string t, string w) { int n = 0; for (int i = t.IndexOf(w); i >= 0; i = t.IndexOf(w, i + 1)) n++; return n; }
-            check(PerfBudgets.LowFxRenderers == 8 && fb != null && fb.Contains("if (tier > 0) { r.enabled = true; return true; }") && fb.Contains("ok = _live.Count < PerfBudgets.LowFxKeyRenderers;")
+            check(PerfBudgets.LowFxRenderers == 8 && fb != null && fb.Contains("if (tier > 0) { r.enabled = true; return true; }") && fb.Contains("|| _live.Count < PerfBudgets.LowFxKeyRenderers;")
                   && Count(sk, "FxBudget.Admit(") == 4 && Count(vf, "FxBudget.Admit(") == 2 && sh.Contains("SBFXCAP {name} dropped={FxBudget.Dropped} kept={FxBudget.Kept} cap={PerfBudgets.LowFxRenderers}/{PerfBudgets.LowFxKeyRenderers} kept/dropped {FxBudget.Counts()}")
                   && fb.Contains("int i = _live.FindIndex(x => x.K == Kind.Extra);") && sk.Contains("tr.emitting = true; FxBudget.Admit(tr, FxBudget.Kind.Path);") && sk.Contains("lr.colorGradient = g; FxBudget.Admit(lr, FxBudget.Kind.Path);")
                   && sk.Contains("var kind = (tex == _rune || tex == _ring) && !alpha ? FxBudget.Kind.Ring : FxBudget.Kind.Extra;") && fb.Contains("extras < (keys ? PerfBudgets.LowFxExtrasWithKeys : PerfBudgets.LowFxRenderers)") && fb.Contains("while (extras > 0 && (extras > PerfBudgets.LowFxExtrasWithKeys || _live.Count >= PerfBudgets.LowFxKeyRenderers))") && PerfBudgets.LowFxKeyRenderers == 10 && PerfBudgets.LowFxExtrasWithKeys == 4 && !sk.Contains("d.R.enabled = true") && Count(sk, "FxBudget.Allowed(d.R)") == 3,
@@ -194,6 +194,10 @@ static class PerfBudgetTests
             // an unlit turn ring is switched off, not drawn at alpha 0 (L436): Low counts every drawn renderer
             check(cv.Contains("r.enabled = c.HasValue && c.Value.a > 0;") && cv.Contains("view.Ring.GetComponent<Renderer>().enabled = false;"),
                   "perf budgets: units' unlit turn rings are switched off, not drawn invisible (L436)");
+            // a target's rings and shield dome are never dropped on Low (L437); the floor draws before the field (L438)
+            check(fb.Contains("ok = kind == Kind.Ring || _live.Count < PerfBudgets.LowFxKeyRenderers;") && sk.Contains("Take(_domes, PrimitiveType.Sphere, \"Dome\", _pillar, FxBudget.Kind.Ring)")
+                  && sc.Contains("_arenaFloorMat.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Geometry - 1;") && ar.Contains("SBHIDE battle tier="),
+                  "perf budgets: Low keeps every target's rings and shield domes, the arena floor draws before the field, and the battle camera's hidden props are logged (L437, L438)");
         }
 
         // Depth of field policy: hero page close-up only, High and up, never in a battle; Bokeh only on Ultra.

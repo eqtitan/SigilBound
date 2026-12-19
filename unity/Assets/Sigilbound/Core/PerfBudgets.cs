@@ -66,7 +66,9 @@ namespace Sigilbound.Core
         // Measured: at 16 the night tour's deep mid-cast logged 91 renderers (light-deep-low-before, build 50425333343, over
         // the 90); at 10, 84 before and 88 after (build 50433107027). Of the 88, 20 were unit quads: 7 contact shadows, 6 Hollow
         // eyes and 7 turn rings drawn at alpha 0 while unlit. Unlit turn rings are now switched off (CharacterView.SetHighlight,
-        // L436), about 5-6 fewer: about 82-83 at the deep's peak, under the lead's 85.
+        // L436), about 5-6 fewer: build 50440858082 then peaked at 75 on Low (render counters now per battle-camera render,
+        // #272; renderer counts are unaffected). Rings and shield domes are no longer dropped (L437): 8 more at most there,
+        // about 83 at the deep's peak, under the lead's 85.
         public const int LowFxKeyRenderers = 10, LowFxExtrasWithKeys = 4;
 
         // The campaign map's CPU time in its IMGUI Layout pass (no drawing in that pass, so not the software-GL noise of L096),
