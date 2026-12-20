@@ -104,6 +104,9 @@ namespace Sigilbound.Core
                 Kind k = pick < wt ? Kind.Tuft : pick < wt + wp ? Kind.Pebble : pick < wt + wp + wl ? Kind.Leaf : Kind.Chip;
                 if (k == Kind.Tuft && r < 0.8) k = Kind.Pebble;                 // the trodden middle has no grass
                 if (k == Kind.Chip && r < 1.0 && rng.Next() < 0.7) r = 1.0 + rng.Range(0, 0.45);   // rubble gathers at the broken border
+                // arena review round 4 (proof 50575882779): on the forge, chips 1-3 m out in the red field read as pepper. There
+                // they lie only along the broken border (ring 1.08-1.34, where the stones end), and pebbles stay on the stones.
+                if (b.Forge) r = k == Kind.Chip ? 1.08 + rng.Range(0, 0.26) : Math.Min(r, 1.12);
                 var (cx, cz) = At(a, r);
                 int cluster = 1 + (int)rng.Range(0, k == Kind.Leaf ? 1.99 : 2.99);
                 for (int i = 0; i < cluster && bits.Count < n; i++)
@@ -116,7 +119,7 @@ namespace Sigilbound.Core
                         Kind.Tuft => (float)rng.Range(0.06, 0.13),
                         Kind.Pebble => (float)rng.Range(0.025, 0.075),
                         Kind.Leaf => (float)rng.Range(0.05, 0.09),
-                        _ => (float)rng.Range(0.05, 0.15),
+                        _ => (float)rng.Range(b.Forge ? 0.08 : 0.05, b.Forge ? 0.17 : 0.15),
                     };
                     bits.Add(new Bit { K = k, X = (float)x, Z = (float)z, Size = size, Yaw = (float)rng.Range(0, 360), Variant = (int)rng.Range(0, 2.99) });
                 }

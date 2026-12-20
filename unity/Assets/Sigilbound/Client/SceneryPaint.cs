@@ -286,11 +286,11 @@ namespace Sigilbound.Client
         // World space, so the 512 px arena patch (Scenery: the field's submesh 1) and the 256 px field agree where they meet.
         public static Texture2D Ground(Color g1, Color g2, Color worn, Color rock, uint seed, bool flag, Color wet, float waterZ, Color horizon, int n = 256, float extent = 45f,
                                        float[] path = null, float world = 1f, float lane = 1f, float lift = 1f, Color spots = default, bool forge = false,
-                                       System.Action<Color32[]> pixels = null)
+                                       System.Action<Color32[]> pixels = null, bool bare = false)
         {
             var t = Tex(n, n, "GroundPaint", true, TextureWrapMode.Clamp);
             var px = new Color32[n * n];
-            var s = new GroundSpec { G1 = g1, G2 = g2, Worn = worn, Rock = rock, Sd = seed, Flag = flag, Wet = wet, WaterZ = waterZ, Horizon = horizon, Path = path, World = world, Lane = lane, Lift = lift, Spots = spots, Forge = forge };
+            var s = new GroundSpec { G1 = g1, G2 = g2, Worn = worn, Rock = rock, Sd = seed, Flag = flag, Wet = wet, WaterZ = waterZ, Horizon = horizon, Path = path, World = world, Lane = lane, Lift = lift, Spots = spots, Forge = forge, Bare = bare };
             for (int y = 0; y < n; y++)
                 for (int x = 0; x < n; x++)
                 {
@@ -306,7 +306,7 @@ namespace Sigilbound.Client
         // Everything one ground texel needs (Ground's arguments).
         public struct GroundSpec
         {
-            public Color G1, G2, Worn, Rock, Wet, Horizon, Spots; public float Sd, WaterZ, World, Lane, Lift, Dry; public bool Flag, Forge; public float[] Path;
+            public Color G1, G2, Worn, Rock, Wet, Horizon, Spots; public float Sd, WaterZ, World, Lane, Lift, Dry; public bool Flag, Forge, Bare; public float[] Path;
         }
 
         // One texel of the painted ground at world (wx, wz).
@@ -337,13 +337,17 @@ namespace Sigilbound.Client
             {
                 float en = Fbm(wx * 0.8f, wz * 0.8f, 41, 3);
                 float wk = Smooth(1.42f, 1.0f, e + (en - 0.5f) * 0.35f);
+                // Arena review round 4 (proof 50575882779): under a forge arena floor the field's own 35 cm stones, rubble and pale
+                // worn-soil wash showed through the floor's outer band (which copies the field's texels) as a dark smudge and pale
+                // pink stains. With the floor on (bare) the forge field stays plain soil: the floor paints the stones sharp itself.
+                if (s.Forge && s.Bare) wk = 0;
                 Color soil = L(worn, worn * 0.78f, Fbm(wx * 1.6f, wz * 1.6f, 53, 3)) * s.Lift;
                 c = L(c, soil, wk * 0.92f);
                 tint = s.World + (s.Lane - s.World) * Smooth(1.6f, 1.0f, e);   // the ring keeps more of its value at dusk and night
                 float rim = Mathf.Exp(-Mathf.Pow((e - 1.05f - (en - 0.5f) * 0.3f) / 0.07f, 2)); // the trodden rim
-                c *= 1 - 0.18f * rim;
+                if (!(s.Forge && s.Bare)) c *= 1 - 0.18f * rim;
                 if (Fbm(wx * 4.5f, wz * 4.5f, 61, 2) > 0.7f) c = L(c, rock, wk * 0.5f); // pebbles
-                if (s.Flag && e < 1.25f)
+                if (s.Flag && e < 1.25f && !(s.Forge && s.Bare))
                 {
                     float gx = wx * 0.9f + 0.5f * Mathf.Repeat(Mathf.Floor(wz * 0.9f), 2), gz = wz * 0.9f;
                     float gap = Mathf.Min(Mathf.Abs(gx - Mathf.Round(gx)), Mathf.Abs(gz - Mathf.Round(gz)));
@@ -351,7 +355,7 @@ namespace Sigilbound.Client
                     float tone = 0.85f + 0.3f * VNoise(Mathf.Floor(gx), Mathf.Floor(gz), 73);
                     c = L(c, L(rock * 0.6f, rock * tone, tile), Smooth(1.25f, 0.6f, e) * 0.85f);
                 }
-                if (s.Forge) c = ForgeFloor(wx, wz, worn * s.Lift, rock, c, e, out _);
+                if (s.Forge && !s.Bare) c = ForgeFloor(wx, wz, worn * s.Lift, rock, c, e, out _);
             }
             if (s.WaterZ > 0) c = L(c, s.Wet, Smooth(s.WaterZ - 3f, s.WaterZ - 0.5f, wz));
             c *= (0.94f + 0.12f * Fbm(wx * 3, wz * 3, 83, 2)) * tint;
@@ -417,6 +421,9 @@ namespace Sigilbound.Client
             // the soil detail (pebbles, prints, cracks) stays off the stones: over them it read as dark pock marks on every tile
             // face (Last Pyre review, proof 50572557093)
             if (!stone) c = FloorDetail(in s, c, x, z, k, wk);
+            // round 4 (reviewer: on a dark arena, 15-6, main's lighter trodden disc marked the fight and the floor lost it): the
+            // trodden middle a little lighter, off the forge
+            if (!s.Forge) c *= 1 + 0.07f * wk * k;
             // the last 0.3-0.6 ring units before the outline take the field's own hue at the detail's brightness, so the palette's
             // stones and crack tints never lean the colour where the floor meets the field (15-6, L452); the forge keeps its stones
             if (!s.Forge) c = L(c, AtLum(field, Lum(c)), Smooth(edge - 0.6f, edge - 0.3f, ring));
@@ -510,7 +517,7 @@ namespace Sigilbound.Client
             // cells, 6-12 cm) with a softer shadow, and the scorch is the soil's own colour a little darker.
             // round 3 (second review: rim blotches still read as stains, flakes as torn paper): a fainter scorch, chips closer in
             float rk = Smooth(1.26f, 1.16f, e + (Fbm(x * 1.4f, z * 1.4f, 287, 2) - 0.5f) * 0.05f);
-            c = L(c, c * 0.88f, rk * 0.25f * Fbm(x * 2.2f, z * 2.2f, 289, 2));
+            c = L(c, c * 0.9f, rk * 0.15f * Fbm(x * 2.2f, z * 2.2f, 289, 2));   // round 4: fainter still (a dark fringe)
             const float cell = 0.35f;
             int ix = Mathf.FloorToInt(x / cell), iz = Mathf.FloorToInt(z / cell);
             if (Hash(ix, iz, 293) < rk * 0.3f)
@@ -520,7 +527,7 @@ namespace Sigilbound.Client
                 float dx = x - px, dz = z - pz;
                 float ang = Mathf.Atan2(dz, dx), d = Mathf.Sqrt(dx * dx + dz * dz) / (r * (0.75f + 0.25f * Mathf.Abs(Mathf.Sin(ang * 2.5f + Hash(ix, iz, 301) * 6f))));
                 Color chip = stone * (0.75f + 0.35f * Hash(ix, iz, 303)) * (1.05f + 0.2f * Mathf.Clamp(-(dx - dz) / r, -1f, 1f));
-                c = L(c, c * 0.8f, (1 - Smooth(1.0f, 1.3f, d)) * 0.25f);
+                c = L(c, c * 0.85f, (1 - Smooth(1.0f, 1.3f, d)) * 0.18f);
                 c = L(c, chip, 1 - Smooth(0.85f, 1.0f, d));
             }
             return c;
