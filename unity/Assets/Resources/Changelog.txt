@@ -5,9 +5,6 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
-## 2026-12-18 | Four heroes rebuilt
-new: Ansel, Dorian, Ysolde and Ambrose are rebuilt to match their portrait cards, each with their own chain gear: Ansel's censer, Dorian's anchor, Ysolde's chain whip and Ambrose's hook and keys.
-change: Ansel now fights as a support with his censer instead of swinging it like a sword.
 ## 2026-12-20 | Sparks keep their colour
 fix: Fire and ember sparks are orange again instead of pale yellow, and coloured sparks keep their colour.
 
@@ -38,6 +35,9 @@ fix: Auto graphics no longer gets stuck on Low after a slow moment: it tries the
 fix: The Android build no longer logs hundreds of errors while building arenas and effects, which cost small stutters on phones.
 ## 2026-12-19 | Bars stay with their fighters
 fix: When a fighter lunges in, the bars of everyone standing still stay over their own heads, the boss's name plate too, and the lunging fighter's bar goes with it.
+## 2026-12-18 | Four heroes rebuilt
+new: Ansel, Dorian, Ysolde and Ambrose are rebuilt to match their portrait cards, each with their own chain gear: Ansel's censer, Dorian's anchor, Ysolde's chain whip and Ambrose's hook and keys.
+change: Ansel now fights as a support with his censer instead of swinging it like a sword.
 ## 2026-12-18 | Hell's Puzzle breathes | tester
 change: Hell's Puzzle no longer freezes after it blooms: the open box breathes and glows over a low hum, and soft embers crackle as the camera moves in.
 ## 2026-12-18 | Ground effects you can see through
