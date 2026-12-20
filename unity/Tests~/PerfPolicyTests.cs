@@ -55,7 +55,7 @@ static class PerfPolicyTests
         check(scen.Contains("_cap = Materials.Glow(mote * 0.55f, mote, 0.3f);") && scen.Contains("name.StartsWith(\"mushrooms\") ? _cap : _glow")
               && scen.Contains("pc.Mesh.StartsWith(\"mushrooms\")) return _cap;") && !scen.Contains("Palette.Hex(th.MoteColor), 0.9f)"),
               "scenery: mushroom caps get a lit, softly glowing cap material on every placement path (not the bloom-white theme glow)");
-        // L421: scenery paint (53-95 ms on the SM-X700, build 2128) runs each painter's rows on all cores; Spread off is serial,
+        // L418: scenery paint (53-95 ms on the SM-X700, build 2128) runs each painter's rows on all cores; Spread off is serial,
         // and the SBPERF arena line carries a checksum so the perf tour's before/after passes prove the bytes match.
         string sp = Src("SceneryPaint.cs");
         check(sp.Contains("if (PerfLog.Spread && n >= 16 && System.Environment.ProcessorCount > 1) System.Threading.Tasks.Parallel.For(0, n, row);")
