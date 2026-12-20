@@ -42,11 +42,11 @@ export function scan(pos, idx) {
   return { degenerate, cancelling, zeroTris, fn, zero, s, live };
 }
 
-function fixPrim(prim) {
+function fixPrim(prim, drop = true) {
   const pa = prim.getAttribute("POSITION"), ia = prim.getIndices(); if (!pa || !ia) return 0;
   const pos = pa.getArray(), idx0 = ia.getArray();
-  const r = scan(pos, idx0); if (!r.degenerate && !r.cancelling && !r.zeroTris) return 0;
-  const keep = []; for (let f = 0; f < idx0.length / 3; f++) if (!r.zero[f]) keep.push(f);
+  const r = scan(pos, idx0); if (drop ? !r.degenerate && !r.cancelling && !r.zeroTris : !r.cancelling) return 0;
+  const keep = []; for (let f = 0; f < idx0.length / 3; f++) if (!drop || !r.zero[f]) keep.push(f);
   const idx = []; for (const f of keep) idx.push(idx0[3 * f], idx0[3 * f + 1], idx0[3 * f + 2]);
   // cancelling vertices: faces whose normal points against the vertex's first live face go to a copy
   const nv = pos.length / 3, copyOf = new Map(), extra = [];
@@ -76,7 +76,16 @@ function fixPrim(prim) {
   }
   const big = nv + extra.length > 65535;
   ia.setArray(big || idx0 instanceof Uint32Array ? Uint32Array.from(idx) : Uint16Array.from(idx));
-  return { dropped: r.zeroTris, split: extra.length };
+  return { dropped: drop ? r.zeroTris : 0, split: extra.length };
+}
+
+// The shipped copy (prepare-models, after a band trim): only the cancelling vertices get their copies; nothing is dropped and a
+// mesh without any is left untouched (byte for byte). A trim can fold a small tip into two opposite faces on shared vertices:
+// Leofric's right middle fingertip once his locked sheet cape pushed the trim harder (31941 -> 23607 triangles, L454).
+export function splitCancelling(doc) {
+  let split = 0;
+  for (const m of doc.getRoot().listMeshes()) for (const p of m.listPrimitives()) { const r = fixPrim(p, false); if (r) split += r.split; }
+  return split;
 }
 
 export function fixDoc(doc) {

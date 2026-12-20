@@ -596,7 +596,7 @@ namespace Sigilbound.Client
         // The clip heroes in real battles (-sbClipHeroes only; nothing without it): the battle camera, landscape, paused
         // twice mid-fight, by day (stage 3-2 at New York noon, the shade tour's day stage) and in the Sigil Forge (floor 1),
         // named look-<case>-<n>. A colour or cloth fix is judged against the card in the light the player sees, not only
-        // in the close-up tours (L373: a cape matched to the card by numbers read teal against the warm scene).
+        // in the close-up tours (L454: a cape matched to the card by numbers read teal against the warm scene).
         IEnumerator ClipLookPass()
         {
             var ids = Environment.GetCommandLineArgs().Where(a => a.StartsWith("-sbClipHeroes=", StringComparison.Ordinal))
@@ -619,6 +619,28 @@ namespace Sigilbound.Client
                     yield return null; yield return null;
                     ShotLog($"SBLOOK {where}-{n} mood={Arena.Light?.Mood} sun={(Arena.Sun != null ? Arena.Sun.intensity : 0):0.00} amb={RenderSettings.ambientLight.grayscale:0.000}");
                     yield return Shot($"look-{where}-{n}");
+                    if (n == 0)
+                    {   // the same paused frame under the close-up tour's light (L454: the close-ups match the card, battle size reads
+                        // pale): the hero fill off, the sun at the close-ups' 1.15, the cloth sheen off, then all three and the edge
+                        // light off together. Restored after; nothing else in the battle changes.
+                        var fill = Shader.GetGlobalColor("_SigilFillColor"); float edge = Shader.GetGlobalFloat("_SigilEdge");
+                        float sun = Arena.Sun != null ? Arena.Sun.intensity : 0f;
+                        var mats = FindObjectsByType<CharacterView>(FindObjectsSortMode.None).SelectMany(x => HeroMats(x)).Where(m => m != null && m.HasProperty("_Sheen")).Distinct().ToList();
+                        var sheen = mats.Select(m => m.GetFloat("_Sheen")).ToList();
+                        foreach (var (tag, noFill, lowSun, noSheen, noEdge) in new[] { ("nofill", true, false, false, false), ("sun115", false, true, false, false), ("nosheen", false, false, true, false), ("closeup", true, true, true, true) })
+                        {
+                            Shader.SetGlobalColor("_SigilFillColor", noFill ? Color.black : fill);
+                            if (Arena.Sun != null) Arena.Sun.intensity = lowSun ? 1.15f : sun;
+                            for (int k = 0; k < mats.Count; k++) mats[k].SetFloat("_Sheen", noSheen ? 0f : sheen[k]);
+                            Shader.SetGlobalFloat("_SigilEdge", noEdge ? 0f : edge);
+                            yield return null; yield return null;
+                            ShotLog($"SBLOOK {where}-{n}-{tag} fill={(noFill ? 0 : fill.grayscale):0.00} sun={(Arena.Sun != null ? Arena.Sun.intensity : 0):0.00} sheenMats={(noSheen ? 0 : mats.Count)} edge={(noEdge ? 0 : edge):0.00}");
+                            yield return Shot($"look-{where}-{n}-{tag}");
+                        }
+                        Shader.SetGlobalColor("_SigilFillColor", fill); Shader.SetGlobalFloat("_SigilEdge", edge);
+                        if (Arena.Sun != null) Arena.Sun.intensity = sun;
+                        for (int k = 0; k < mats.Count; k++) mats[k].SetFloat("_Sheen", sheen[k]);
+                    }
                     Time.timeScale = ts;
                 }
                 Battle.End(ScreenId.Home);
@@ -1419,6 +1441,8 @@ namespace Sigilbound.Client
             Time.timeScale = 1f;
             Time.maximumDeltaTime = SpringSolver.Step * SpringSolver.MaxSteps;
             float tourStart = Time.realtimeSinceStartup;
+            // the battle light's terms as the close-ups see them (L454: the close-ups matched the card, battle size did not)
+            ShotLog($"SBCAPELIGHT edge={Shader.GetGlobalFloat("_SigilEdge"):0.00} lift={Shader.GetGlobalFloat("_SigilLift"):0.00} sun={(Arena.Sun != null ? Arena.Sun.intensity : 0):0.00} amb={RenderSettings.ambientLight.grayscale:0.000}");
             yield return new WaitForSecondsRealtime(1f);
             // Gear pass (docs/sigilbound/art/GEAR_PHYSICS.md 7): the heroes a build was asked to clip-check (-sbClipHeroes) that
             // carry spring chains get the same live frames, named gear-<hero>-<state> with SBGEAR lines (information: the
