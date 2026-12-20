@@ -65,6 +65,7 @@ namespace Sigilbound.Client
             if (spec.Mode == BattleMode.Titan && !spec.Practice) { G.StartTitan(); App.Save(); }
             if (spec.Mode == BattleMode.Arena) { G.StartArena(spec.Rival); App.Save(); }
             _spec = spec;
+            SkillFx.Bodies = () => { var l = new List<Vector3>(); foreach (var kv in _views) if (kv.Key.Alive && kv.Value != null) l.Add(kv.Value.transform.position); return l; };   // L425 round 5: Eruption's fire leaves gaps for units
             if (spec.Mode == BattleMode.Arena) _arenaSlot = SlotOf(spec.Rival);
             _climbPending = false; _climbRetreat = false; _telQuit = false;
             _titanStagger.NewTurn(); // and its heavy stagger is free at the start of every fight
@@ -160,6 +161,7 @@ namespace Sigilbound.Client
             App.Arena.RestoreLight();       // the menus get their own light back
             TapProps.Battle = TapPropRules.Scene.None;
             App.Arena.LineViewFor = null;   // the menus' camera
+            SkillFx.Bodies = null;
             if (_loop != null) StopCoroutine(_loop);
             LogStandIns();
             Time.timeScale = 1; _paused = false; _retreatHold = false;
@@ -661,7 +663,7 @@ namespace Sigilbound.Client
         }
 
         // The opening beat before the first turn (it was a flat 0.5 s): it also waits for models still loading, up to
-        // PerfPolicy.IntroHoldSeconds from the battle's start, so no unit shows its block stand-in in normal play (L425). The
+        // PerfPolicy.IntroHoldSeconds from the battle's start, so no unit shows its block stand-in in normal play (L426). The
         // arena, its idling units and the camera keep moving meanwhile; a lair reveal or Titan intro has already used the time.
         float _battleT0; bool _standInsLogged; string _standInsTag;
         IEnumerator HoldForModels()
@@ -675,7 +677,7 @@ namespace Sigilbound.Client
             int pending = 0; foreach (var kv in _views) if (kv.Key.Alive && kv.Value != null && kv.Value.AwaitingModel) pending++;
             Debug.Log($"SBPERF battle hold: first turn at {Time.realtimeSinceStartup - _battleT0:0.00} s{(held ? " (waited for models)" : "")}, {pending} model(s) still loading");
         }
-        // One line per battle: how many units showed their block stand-in (0 is the goal; L425).
+        // One line per battle: how many units showed their block stand-in (0 is the goal; L426).
         void LogStandIns()
         {
             if (_standInsLogged || _standInsTag == null) return;

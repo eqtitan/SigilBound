@@ -2746,7 +2746,7 @@ namespace Sigilbound.Client
             // L412: every ground-disc skill staged where it was caught (or a night scene, the hardest floor), so the floor check
             // measures them on every proof instead of by chance.
             "scene-12-6" => new (string, int, string, Element?)[] { ("zephyrine", 2, "thousand-winds", null), ("gorrum", 2, "eruption", null), ("maelis", 2, "maelstrom", null), ("kaito", 2, "stormrend", null) },
-            "scene-15-3" => new (string, int, string, Element?)[] { ("perpetua", 2, "starless-rain", null) },
+            "scene-15-3" => new (string, int, string, Element?)[] { ("perpetua", 2, "starless-rain", null), ("ignis", 2, "firestorm-rite", null) },   // L425 round 4: the shared Flame ground, cast round a hero at the centre
             "scene-05-6" => new (string, int, string, Element?)[] { ("oriel", 2, "ascend", null), ("dulcie", 1, "fresh-from-the-oven", null) },
             _ => System.Array.Empty<(string, int, string, Element?)>(),
         };

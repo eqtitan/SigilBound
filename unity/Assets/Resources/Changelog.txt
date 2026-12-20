@@ -7,6 +7,8 @@
 
 ## 2026-12-20 | Every fighter arrives as themselves
 fix: at the start of a battle, enemies no longer appear as grey blocks for a moment while their models load; the first turn waits a moment for them instead.
+## 2026-12-19 | Eruption burns again
+change: fire area attacks like Eruption flare up again: a low blaze of yellow, orange and red flames runs round the lava ring with a flash as it lands, and the ground inside stays clear.
 
 ## 2026-12-19 | Morwenna rebuilt
 change: Morwenna is rebuilt from her portrait card.
