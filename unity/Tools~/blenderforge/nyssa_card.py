@@ -188,6 +188,12 @@ if parts:
             shaft = np.clip(1 - a / 0.08, 0, 1)
             col = col * (1 - shaft[..., None]) + shaft[..., None] * np.array([52, 40, 62]) / 255
             out[y0:y1, x0:x1] = col
+        elif nm == "patch_leather":
+            # flat leather for faces moved off another kind's texels (nyssa_parts.py: her shoulder spikes)
+            out[y0:y1, x0:x1] = leather * 0.95
+        elif nm == "patch_wingroot":
+            # the wing-arm web faces (nyssa_parts.py), at the wing root's dark plum
+            out[y0:y1, x0:x1] = np.array([50, 28, 68]) / 255
         elif nm == "capelet":
             # cloak: u round her (columns), v collar (0) to hem (1). Charcoal violet a shade greyer than the leather so it
             # reads as its own layer; soft vertical folds, a worn darker hem, a faint cloth grain

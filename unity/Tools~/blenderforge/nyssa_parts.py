@@ -34,7 +34,39 @@ print("old ear faces removed:", int(old.sum()))
 AW, AH0, AH = 1024, 1024, 1280
 UV[:, 1] *= AH0 / AH
 def px(x0, y0, x1, y1): return [x0 / AW, y0 / AH, x1 / AW, y1 / AH]
-BLOCKS = {"antenna_l": px(8, 1032, 248, 1080), "antenna_r": px(8, 1088, 248, 1136), "capelet": px(256, 1032, 1016, 1272)}
+BLOCKS = {"antenna_l": px(8, 1032, 248, 1080), "antenna_r": px(8, 1088, 248, 1136), "capelet": px(256, 1032, 1016, 1272),
+          "patch_leather": px(16, 1152, 120, 1264), "patch_wingroot": px(136, 1152, 240, 1264)}
+
+# ---- faces that share their texels with a face of another kind (the generator overlapped UVs: her shoulder spikes
+# sat on the face's skin texels, so the card paint gave them pale skin) move onto a flat dark-leather patch in the strip.
+# Kinds as nyssa_card.py paints them: wing (all corners >= 0.5 on a wing bone), face (head-weighted, high, front),
+# the rest. The card's rasteriser lets wing faces win, then later faces; a face whose texels mostly belong to a face of
+# another kind is moved.
+def kinds_of(F_):
+    wl = ((Jt == ji["wing_l"]) * W).sum(1); wr = ((Jt == ji["wing_r"]) * W).sum(1)
+    wing = (wl[F_] >= 0.5).all(1) | (wr[F_] >= 0.5).all(1)
+    fc = V[F_].mean(1); face = (head_w[F_].mean(1) > 0.3) & (fc[:, 1] > 1.42) & (fc[:, 2] > 0)
+    return np.where(wing, 2, np.where(face, 1, 0))
+def overlap_moves(F_, live_):
+    k = kinds_of(F_); fid_ = np.full((AH, AW), -1)
+    order = np.r_[np.nonzero(live_ & (k != 2))[0], np.nonzero(live_ & (k == 2))[0]]
+    cover = {}
+    for t in order:
+        uv = UV[F_[t]] * [AW, AH]; xs, ys = uv[:, 0], uv[:, 1]
+        x0, x1 = max(int(xs.min()), 0), min(int(xs.max()) + 1, AW); y0, y1 = max(int(ys.min()), 0), min(int(ys.max()) + 1, AH)
+        if x0 >= x1 or y0 >= y1: continue
+        X, Y = np.meshgrid(np.arange(x0, x1) + .5, np.arange(y0, y1) + .5)
+        den = (ys[1] - ys[2]) * (xs[0] - xs[2]) + (xs[2] - xs[1]) * (ys[0] - ys[2])
+        if abs(den) < 1e-12: continue
+        l0 = ((ys[1] - ys[2]) * (X - xs[2]) + (xs[2] - xs[1]) * (Y - ys[2])) / den
+        l1 = ((ys[2] - ys[0]) * (X - xs[2]) + (xs[0] - xs[2]) * (Y - ys[2])) / den; m = (l0 >= -0.02) & (l1 >= -0.02) & (1 - l0 - l1 >= -0.02)
+        if not m.any(): continue
+        cover[t] = (y0 + np.nonzero(m)[0], x0 + np.nonzero(m)[1]); fid_[cover[t]] = t
+    move = []
+    for t, (yy, xx) in cover.items():
+        win = fid_[yy, xx]
+        if k[t] == 0 and (k[win] != 0).mean() > 0.5: move.append(t)
+    return np.array(move, int)
 
 # the ears' roots stand as stubs on the hood: cut each ear at the hood's own height round its base (1.62 m), not
 # only above the crown, and close the opening it leaves with a domed cap (below); the new antenna rises from the cap
@@ -43,6 +75,29 @@ bases = [np.median(V[cutv[np.sign(V[cutv, 0] - 0.004) == sgn]][:, [0, 2]], 0) fo
 dxz = np.min([np.linalg.norm(V[:, [0, 2]] - b_, axis=1) for b_ in bases], 0)
 old |= (head_w[F] > 0.9).all(1) & (dxz[F] < 0.045).all(1) & (V[F][:, :, 1] > 1.62).all(1)
 F[old] = F[old][:, :1]
+mv = overlap_moves(F, F[:, 0] != F[:, 1])
+pu0, pv0, pu1, pv1 = BLOCKS["patch_leather"]; pc = [(pu0 + pu1) / 2, (pv0 + pv1) / 2]; dd = 0.25 * (pu1 - pu0)
+for t in mv: UV[F[t]] = [[pc[0] - dd, pc[1] - dd / 2], [pc[0] + dd, pc[1] - dd / 2], [pc[0], pc[1] + dd / 2]]
+print("faces moved off another kind's texels onto the leather patch:", len(mv))
+# the generator webbed the inner wing to the upper arm: faces with a wing corner and an arm corner stretched into big
+# pale sheets when she moved (571 cm2 at rest, 1900 cm2 in Sword_Attack). Their arm corners take their wing corner's
+# weights (soup corners, so only these faces change): the sheet rides the wing. Their texels overlap her face skin,
+# so they move to a flat wing-root patch too.
+def wsum(names):
+    w = np.zeros(len(W))
+    for n in names: w += ((Jt == ji[n]) * W).sum(1)
+    return w
+wingv = wsum(["wing_l", "wing_r"]); armv = wsum(["upperarm_l", "upperarm_r", "lowerarm_l", "lowerarm_r", "hand_l", "hand_r"])
+live0 = F[:, 0] != F[:, 1]
+bridge = np.nonzero(live0 & (wingv[F] >= 0.5).any(1) & (armv[F] >= 0.5).any(1))[0]
+shared = np.bincount(F[live0].ravel(), minlength=len(V))
+for t in bridge:
+    src = F[t][np.argmax(wingv[F[t]])]
+    for v in F[t]:
+        if wingv[v] < 0.5 and shared[v] == 1: Jt[v] = Jt[src]; W[v] = W[src]
+pu0, pv0, pu1, pv1 = BLOCKS["patch_wingroot"]; pc = [(pu0 + pu1) / 2, (pv0 + pv1) / 2]; dd = 0.25 * (pu1 - pu0)
+for t in bridge: UV[F[t]] = [[pc[0] - dd, pc[1] - dd / 2], [pc[0] + dd, pc[1] - dd / 2], [pc[0], pc[1] + dd / 2]]
+print("wing-arm web faces bound to their wing:", len(bridge))
 print("ear faces removed in all:", int(old.sum()), "bases", np.round(bases, 3).tolist())
 
 newV, newUV, newF = [], [], []
@@ -77,7 +132,7 @@ for st in list(nxt):
     nrm /= np.linalg.norm(nrm) + 1e-12
     out_dir = np.array([0, 1.0, 0]) + (c - np.array([0.004, 1.49, -0.01])) * 2; out_dir /= np.linalg.norm(out_dir)
     capn = -nrm if nrm @ out_dir < 0 else nrm   # the hole's outward side
-    top = c + capn * rad * 0.35
+    top = c + capn * rad * 0.12   # a low dome: a tall cone read as a horn at the antenna base in the real build
     uvt = UV[rep[loop[0]]]
     for i in range(len(loop)):
         a_, b_ = P_[i], P_[(i + 1) % len(loop)]
@@ -90,7 +145,7 @@ for st in list(nxt):
 def bez(p0, p1, p2, p3, t):
     t = np.asarray(t)[:, None]; return (1 - t) ** 3 * p0 + 3 * (1 - t) ** 2 * t * p1 + 3 * (1 - t) * t * t * p2 + t ** 3 * p3
 
-blocks = {}; antenna = {}
+blocks = {"patch_leather": BLOCKS["patch_leather"], "patch_wingroot": BLOCKS["patch_wingroot"]}; antenna = {}
 HX = 0.004  # her head sits a little right of x = 0
 for side, nm in ((1, "antenna_l"), (-1, "antenna_r")):
     blk = BLOCKS[nm]; blocks[nm] = blk
