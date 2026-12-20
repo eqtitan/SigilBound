@@ -158,6 +158,8 @@ namespace Sigilbound.Client
             var sr = _streaks.GetComponent<ParticleSystemRenderer>(); sr.renderMode = ParticleSystemRenderMode.Stretch; sr.velocityScale = 0.045f; sr.lengthScale = 1.4f;
             Size(_streaks, new Keyframe(0, 1), new Keyframe(1, 0.2f));
             Fade(_streaks, 0.02f, 1f, 0.6f, 0.9f, Color.white);
+            // L452 round 3: tint 1 (the legacy additive shader doubles it), so HueSafe's colours can reach 2 in HDR with their hue kept
+            if (sr.sharedMaterial.HasProperty("_TintColor")) sr.sharedMaterial.SetColor("_TintColor", Color.white);
 
             _debris = MakeSystem("Debris", _alpha, T(64, () => FxTextures.Chunk(64)), 160, 1.0f, 0.02f);
             Size(_debris, new Keyframe(0, 1), new Keyframe(0.8f, 1), new Keyframe(1, 0));
@@ -281,7 +283,13 @@ namespace Sigilbound.Client
             // round 2 (proof 50587312825: embers still pale peach, measured (246, 184, 121)): the project renders in Linear and the
             // legacy particle shader takes the vertex colour as linear, undecoded (the sky dome's L062 again), so 0.46 green showed
             // as 0.72. Decoded here, the palette's orange shows as orange.
-            if (QualitySettings.activeColorSpace == ColorSpace.Linear) { o = o.linear; o.a = c.a; }
+            if (QualitySettings.activeColorSpace == ColorSpace.Linear) o = o.linear;
+            // round 3 (proof 50590135549, reviewer: true orange but darker than the lava and night ground, the embers vanished):
+            // the streak material's tint is 1, so the shader doubles the vertex colour; a spark asked for brighter than 1 keeps
+            // that brightness (up to 2) in HDR instead of losing it, and blooms
+            float m = Mathf.Max(c.r, Mathf.Max(c.g, c.b));
+            o *= Mathf.Clamp(m, 1f, (float)BattleFx.SparkMaxGain) * 0.5f;
+            o.a = c.a;
             return o;
         }
         void Leaf(Vector3 p, Vector3 v, Color c, float size, float life) => Emit(_leaves, p, v, c, size, life, Random.Range(0, 360f), Random.Range(-260f, 260f));
