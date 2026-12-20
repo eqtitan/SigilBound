@@ -78,7 +78,7 @@ out = A.copy(); glow = np.zeros((H, W)); metal = np.zeros((H, W)); smooth = np.f
 lm = cls == 1
 med = np.median(L[lm]); soft = 0.25
 k = np.clip((L + soft) / (med + soft), 0.75, 1.35)
-leather = np.array([51, 38, 59]) / 255
+leather = np.array([36, 29, 42]) / 255   # proof 50676008777: 51,38,59 read as flat saturated purple in game light; the card's leather is near black
 out[lm] = leather * k[lm][:, None]
 # brooch at the hood's point (card: a violet gem on a dark rim), measured on a front render of the rest pose
 bc = np.array([0.0161, 1.295, 0.103])
@@ -116,7 +116,7 @@ for c, bone in ((2, "wing_l"), (3, "wing_r")):
     for _ in range(3): edge = np.maximum(edge, 0.5 * (np.roll(edge, 1) + np.roll(edge, -1)) * 0.98)
     r = np.clip(rho / np.maximum(edge[bi], 1e-3), 0, 1.2)
     # base gradient: dark plum root -> deep purple -> violet -> lilac, then the dark edge band
-    stops = np.array([[0.00, 40, 22, 52], [0.25, 62, 34, 86], [0.55, 104, 62, 140], [0.82, 146, 104, 182], [0.92, 120, 82, 156], [0.96, 40, 26, 46], [1.20, 30, 20, 34]])
+    stops = np.array([[0.00, 34, 18, 46], [0.25, 50, 26, 74], [0.55, 80, 42, 118], [0.82, 108, 68, 146], [0.92, 90, 56, 124], [0.96, 34, 22, 40], [1.20, 26, 18, 30]])   # darker than first cut: sunlit backs read pink-lilac (proof 50676008777)
     col = np.stack([np.interp(r, stops[:, 0], stops[:, i]) for i in (1, 2, 3)], -1) / 255
     # veins: thin dark lines radiating from the root, fading in the edge band
     thw = th + 0.10 * np.sin(rho * 9.0 + th * 3.0) * r  # veins bend outward
@@ -147,9 +147,9 @@ for c, bone in ((2, "wing_l"), (3, "wing_r")):
         d = np.linalg.norm(pts - cpt, axis=1) / R
         core = np.clip((0.42 - d) / 0.08, 0, 1); ring = np.clip(1 - np.abs(d - 0.62) / 0.2, 0, 1) * (d > 0.4)
         halo = np.clip(1 - np.abs(d - 0.92) / 0.1, 0, 1)
-        col = col * (1 - ring[:, None] * 0.85) + halo[:, None] * (np.array([170, 130, 205]) / 255 - col) * 0.5
-        col = col * (1 - core[:, None]) + core[:, None] * np.array([150, 86, 232]) / 255
-        g = np.maximum(g, core * 95)
+        col = col * (1 - ring[:, None] * 0.85) + halo[:, None] * (np.array([130, 96, 170]) / 255 - col) * 0.5
+        col = col * (1 - core[:, None]) + core[:, None] * np.array([118, 60, 196]) / 255
+        g = np.maximum(g, core * 40)   # 95 blew the cores out to white lamps at game size (proof 50676008777)
     out[m] = col; glow[m] = g
     print(bone, "texels", m.sum(), "eye-spots", len(cents), [round(float(c[1]), 3) for c in cents])
 
@@ -195,14 +195,14 @@ if parts:
             # the wing-arm web faces (nyssa_parts.py), at the wing root's dark plum
             out[y0:y1, x0:x1] = np.array([50, 28, 68]) / 255
         elif nm == "capelet":
-            # cloak: u round her (columns), v collar (0) to hem (1). Charcoal violet a shade greyer than the leather so it
+            # cloak: u round her (columns), v collar (0) to hem (1). Charcoal grey, lighter than the leather so it
             # reads as its own layer; soft vertical folds, a worn darker hem, a faint cloth grain
             rng = np.random.default_rng(11)
             fold = 0.5 + 0.5 * np.cos(u * 2 * np.pi * 38 + 1.3 * np.sin(u * 2 * np.pi * 7))
             fold = fold * np.clip(v * 1.6, 0.25, 1)          # folds open toward the hem
             grain = 1 + 0.05 * (rng.random(u.shape) - 0.5)
             shade = (0.82 + 0.26 * fold) * (1.06 - 0.22 * np.clip((v - 0.7) / 0.3, 0, 1)) * grain
-            col = np.array([60, 50, 70]) / 255 * shade[..., None]
+            col = np.array([70, 64, 78]) / 255 * shade[..., None]   # the card's cloak is charcoal grey, lighter than the near-black leather
             out[y0:y1, x0:x1] = col
         cls[y0:y1, x0:x1] = 9
 

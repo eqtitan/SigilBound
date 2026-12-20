@@ -241,14 +241,15 @@ def capelet():
         if ok.sum() >= 2: tout[i] = np.interp(np.arange(NT), np.nonzero(ok)[0], tout[i][ok])
     Ph = C0 + D.reshape(NPH, NT, 3) * tout[..., None]
     a = np.abs(phis)
-    y_top = np.interp(a, [0, 0.22, 0.6, 1.0, np.pi], [1.300, 1.325, 1.395, 1.43, 1.43])
+    y_top = np.interp(a, [0, 0.22, 0.6, 1.0, np.pi], [1.268, 1.30, 1.395, 1.43, 1.43])   # front corners under the brooch (1.28-1.31), which shows between them
     rng = np.random.default_rng(7)
-    NTOOTH = 23; ph01 = (phis + np.pi) / (2 * np.pi) * NTOOTH
+    NTOOTH = 14; ph01 = (phis + np.pi) / (2 * np.pi) * NTOOTH
     tid = np.floor(ph01).astype(int) % NTOOTH; fr = ph01 - np.floor(ph01)
-    depth = (0.025 + 0.025 * rng.random(NTOOTH))[tid]; skew = (0.35 + 0.3 * rng.random(NTOOTH))[tid]
+    # 23 deep teeth read as a spiky ruff (proof 50676008777): 14 shallower ones
+    depth = (0.016 + 0.018 * rng.random(NTOOTH))[tid]; skew = (0.35 + 0.3 * rng.random(NTOOTH))[tid]
     tooth = depth * np.where(fr < skew, fr / skew, (1 - fr) / (1 - skew)) ** 1.4
-    y_hem = np.interp(a, [0, 0.45, 0.9, 1.4, 1.9, 2.4, np.pi], [1.215, 1.215, 1.245, 1.265, 1.30, 1.335, 1.345]) - tooth
-    y_open = np.interp(a, [0, 0.06, 0.25, 0.5], [1.30, 1.285, 1.235, 1.10])   # the opening below the brooch
+    y_hem = np.interp(a, [0, 0.45, 0.9, 1.4, 1.9, 2.4, np.pi], [1.195, 1.20, 1.23, 1.255, 1.30, 1.335, 1.345]) - tooth
+    y_open = np.interp(a, [0, 0.06, 0.25, 0.5], [1.268, 1.255, 1.215, 1.10])   # the opening below the brooch
     cols = []
     for i in range(NPH):
         P_ = Ph[i]
@@ -263,7 +264,7 @@ def capelet():
             f = (y[k - 1] - yy) / max(y[k - 1] - y[k], 1e-9); return seg[k - 1] + f * (seg[k] - seg[k - 1])
         s0 = s_at_y(y_top[i]); s1 = s_at_y(max(y_hem[i], y_open[i]))
         if a[i] > 1.0 and a[i] < 2.4:
-            k = np.nonzero(rxz > 0.255)[0]
+            k = np.nonzero(rxz > 0.225)[0]   # over the shoulder cap, not down the arm: raised arms dragged it (proof 50676008777)
             if len(k): s1 = min(s1 if s1 is not None else 1e9, seg[k[0]])
         if s0 is None or s1 is None or s1 - s0 < 0.012: cols.append(None); continue
         ss = np.linspace(s0, s1, NR)
@@ -298,8 +299,11 @@ def capelet():
             O[c0:c0 + 256] += Nq[c0:c0 + 256] * np.clip(0.012 - dm, 0, None)[:, None]
         O = O + 0.25 * lap(O); Nq = vnorm(O)
     In = O - Nq * 0.004
-    # weights: 12 nearest body vertices (not the head, not the wings), top 4
-    src = np.nonzero(bodyv & (hw_ < 0.5))[0]
+    # weights: 12 nearest body vertices (not the head, the wings or the arms), top 4
+    # only the shoulder girdle and the trunk: the cloak rides the shoulders and the arms move under it
+    armj = [ji[n] for n in ("upperarm_l", "upperarm_r", "lowerarm_l", "lowerarm_r", "hand_l", "hand_r") if n in ji]
+    armw_ = sum(((Jt == j_) * W).sum(1) for j_ in armj)
+    src = np.nonzero(bodyv & (hw_ < 0.5) & (armw_ < 0.2))[0]
     Jc = np.zeros((len(O), 4), int); Wc = np.zeros((len(O), 4))
     for c0 in range(0, len(O), 256):
         d2 = ((O[c0:c0 + 256, None, :] - V[src][None]) ** 2).sum(2); nn = np.argsort(d2, 1)[:, :12]
