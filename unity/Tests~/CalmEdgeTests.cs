@@ -98,7 +98,7 @@ static class CalmEdgeTests
         var row = Regex.Match(models, @"CalmEdgeOf = new Dictionary<string, \(Vector4, float, float\)> \{(.*?)\};");
         var ids = row.Success ? Regex.Matches(row.Groups[1].Value, "\\[\"(\\w+)\"\\]").Cast<Match>().Select(m => m.Groups[1].Value).ToList() : null;
         check(ids != null && ids.Count == 2 && ids[0] == "leofric" && ids[1] == "pyrrhus" && row.Groups[1].Value.Contains("[\"leofric\"] = (new Vector4(0.1875f, 0.42969f, 0.21094f, 0.45312f), 0.15f, 0f)")
-              && row.Groups[1].Value.Contains("[\"pyrrhus\"] = (new Vector4(0.07812f, 0.34375f, 0.10156f, 0.36719f), 0.15f, 0f)")
+              && row.Groups[1].Value.Contains("[\"pyrrhus\"] = (new Vector4(0.07812f, 0.34375f, 0.10156f, 0.36719f), 0.15f, 0.6f)")
               && models.Contains("CalmEdgeOf.TryGetValue(id, out var calm) && mat.HasProperty(\"_CalmRect\")) { mat.SetVector(\"_CalmRect\", calm.rect); mat.SetFloat(\"_CalmEdge\", calm.keep); mat.SetFloat(\"_CalmRamp\", calm.ramp); }"),
             $"calm edge: HeroModels.CalmEdgeOf holds only leofric and pyrrhus (the same sheet cape, L454) with their rects, edge share and ramp share (rows: {(ids == null ? "not found" : string.Join(", ", ids))})");
 

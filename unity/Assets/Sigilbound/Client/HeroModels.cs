@@ -941,8 +941,10 @@ namespace Sigilbound.Client
         // rim as broad white bands along its folds from the side (build 50561319344); his cape has its own patch for this
         // (blenderforge cape_patch.py: x 192-216, y 440-464 px of 1024, and its mirror, hold nothing else). Facing cloth is untouched.
         // ramp: the share of the painterly diffuse ramp kept inside the rect (round 10: the ramp's step drew the sun-lit side of each
-        // fold as a hard pale stripe; 0 = smooth diffuse there, as the Low tier draws every hero).
-        internal static readonly Dictionary<string, (Vector4 rect, float keep, float ramp)> CalmEdgeOf = new Dictionary<string, (Vector4, float, float)> { ["leofric"] = (new Vector4(0.1875f, 0.42969f, 0.21094f, 0.45312f), 0.15f, 0f), ["pyrrhus"] = (new Vector4(0.07812f, 0.34375f, 0.10156f, 0.36719f), 0.15f, 0f) };
+        // fold as a hard pale stripe; 0 = smooth diffuse there, as the Low tier draws every hero). Pyrrhus keeps 0.6: his cape is the
+        // card's dark charcoal-brown, and with the ramp off his cloth fell to near black in the dark scenes (about 13,2,5 against armour
+        // 41,34,46, real build 50686886618) because the ramp is what lifts low light (Ramp(0.15) = 0.45 against 0.15 smooth).
+        internal static readonly Dictionary<string, (Vector4 rect, float keep, float ramp)> CalmEdgeOf = new Dictionary<string, (Vector4, float, float)> { ["leofric"] = (new Vector4(0.1875f, 0.42969f, 0.21094f, 0.45312f), 0.15f, 0f), ["pyrrhus"] = (new Vector4(0.07812f, 0.34375f, 0.10156f, 0.36719f), 0.15f, 0.6f) };
 
         // Heroes whose metal map marks their real gold (Resources/GoldMapped.txt, one hero id per line, '#' comments): the shader's
         // "saturated yellow is gold" guess is switched off for them, so yellow cloth stays cloth (Aurelia's cape read as glossy
