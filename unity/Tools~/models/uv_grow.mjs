@@ -12,7 +12,12 @@
 //     (gutter texels within --margin px of the new footprint too), so the hero looks exactly as before at this point.
 // Then repaint the new, roomy chart (e.g. face_mirror.mjs). Writes OUT_DIR/SB_Hero_<id>_HD.glb and the three maps (PNG,
 // for the caller to encode).
-//   node uv_grow.mjs ID OUT_DIR --seed x,y,z --box x0,x1,y0,y1,z0,z1 --match x,y,z [--margin 4] [--gain 1]
+//   node uv_grow.mjs ID OUT_DIR --seed x,y,z --box x0,x1,y0,y1,z0,z1 --match x,y,z [--margin 4] [--gain 1] [--in DIR]
+//       [--extend H]
+// --in DIR reads SB_Hero_<id>_HD.glb and the maps (.png before .jpg) from DIR instead of heroes_hd (to chain two grows).
+// --extend H first makes the atlas H px tall (albedo; normal and AO in proportion) with empty rows at the bottom: every
+// chart's v is scaled by old/new height, so each surface point keeps its colour and its tangent directions, and the new
+// strip is free room for the grown chart (a full kit atlas has no free rectangle; Bastian 2026-12-20, 1024 -> 1536).
 // Ambrose (2026-12-19, L429): --seed 0.03,1.76,0.09 --box -0.1,0.1,1.6,1.9,-0.03,0.25 --match -0.04,1.76,0.09 -> 218 faces,
 // 2.12 -> 15.38 px2/cm2 (x2.70), 168x176 px at 0,0, 23 vertices split; an unlit render matched the old one (max diff 35/765).
 // Encode the PNGs as the shipped JPEGs (PIL quality 88, comment sb-tex-v1, same sizes) before prepare-models.
@@ -31,13 +36,22 @@ const args = process.argv.slice(2), opt = (k, d) => (args.includes(k) ? args[arg
 const [id, out] = args, num = (s) => s.split(",").map(Number);
 const seed = num(opt("--seed", "0,0,0")), box = num(opt("--box", "-9,9,-9,9,-9,9")), match = num(opt("--match", "0,0,0"));
 const MARGIN = +opt("--margin", 4), GAIN = +opt("--gain", 1);
-const src = (s) => path.join(HERE, "heroes_hd", `SB_Hero_${id}_HD${s}`);
+const IN = opt("--in", path.join(HERE, "heroes_hd")), EXT = +opt("--extend", 0);
+const src = (s) => { const f = path.join(IN, `SB_Hero_${id}_HD${s}`), png = f.replace(/\.jpg$/, ".png"); return s.endsWith(".jpg") && fs.existsSync(png) ? png : f; };
 
 const h = loadAll(src(".glb")), P = skin(h, null, 0).pos, I = h.I, UV = h.UV, NT = h.mainTris;
 const read = (f) => { const b = fs.readFileSync(f); if (f.endsWith(".png")) { const p = PNG.sync.read(b); return { w: p.width, h: p.height, d: p.data }; }
   const j = jpeg.decode(b, { useTArray: true, formatAsRGBA: true, maxMemoryUsageInMB: 1024 }); return { w: j.width, h: j.height, d: j.data }; };
 const maps = { albedo: read(src("_albedo.jpg")), normal: read(src("_normal.jpg")), ao: read(src("_ao.jpg")) };
-const AW = maps.albedo.w, AH = maps.albedo.h;
+const AW = maps.albedo.w, AH0 = maps.albedo.h, AH = EXT > AH0 ? EXT : AH0;
+if (AH !== AH0) {
+  for (const [name, m] of Object.entries(maps)) {
+    const nh = Math.round(m.h * AH / AH0), d = new Uint8Array(m.w * nh * 4), fill = name === "normal" ? [128, 128, 255] : name === "ao" ? [255, 255, 255] : [0, 0, 0];
+    for (let o = 0; o < m.w * nh; o++) { d[4 * o] = fill[0]; d[4 * o + 1] = fill[1]; d[4 * o + 2] = fill[2]; d[4 * o + 3] = 255; }
+    d.set(m.d.subarray(0, m.w * m.h * 4)); maps[name] = { w: m.w, h: nh, d };
+  }
+  for (let v = 0; v < h.nv; v++) UV[2 * v + 1] *= AH0 / AH;
+}
 
 // charts over the whole textured primitive (faces sharing a vertex index share its UV)
 const par = Int32Array.from({ length: h.nv }, (_, i) => i), find = (a) => { while (par[a] !== a) { par[a] = par[par[a]]; a = par[a]; } return a; };
@@ -130,6 +144,8 @@ const grow = (acc) => { const a = acc.getArray(), n = acc.getElementSize(), b = 
 for (const s of prim.listSemantics()) grow(prim.getAttribute(s));
 for (const tg of prim.listTargets()) for (const s of tg.listSemantics()) grow(tg.getAttribute(s));
 const tc = prim.getAttribute("TEXCOORD_0");
+if (AH !== AH0) for (let v = 0; v < h.nv; v++) { const q = tc.getElement(v, []); tc.setElement(v, [q[0], q[1] * AH0 / AH]); }
+for (const [v, c] of dupOf) tc.setElement(c, tc.getElement(v, []));
 for (const v of sv) { const q = newUV(v); tc.setElement(dupOf.get(v) ?? v, q); }
 const ind = prim.getIndices(), ia = ind.getArray(), ib = nv > 65535 ? Uint32Array.from(ia) : ia.slice();
 for (const t of sel) for (let k = 0; k < 3; k++) { const c = dupOf.get(ib[3 * t + k]); if (c !== undefined) ib[3 * t + k] = c; }
