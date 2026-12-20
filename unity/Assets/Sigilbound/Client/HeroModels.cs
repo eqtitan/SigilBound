@@ -1100,10 +1100,28 @@ namespace Sigilbound.Client
                     if (job.IsFaulted) Debug.LogWarning($"Sigilbound: LOD1 of {id} unreadable, using the full mesh: {job.Exception?.GetBaseException().Message}");
                     else lod = job.Result;
                 }
-                var gltf = new GLTFast.GltfImport(null, null, new SigilMaterialGenerator());
-                var load = gltf.LoadGltfBinary(glb, null, new GLTFast.ImportSettings { AnimationMethod = GLTFast.AnimationMethod.Legacy, GenerateMipMaps = false });
-                while (!load.IsCompleted) yield return null;
-                if (load.IsFaulted || !load.Result) { Debug.LogWarning($"Sigilbound: couldn't load the high-detail {id}"); gltf.Dispose(); yield break; }
+                // Step 149 (spread): one import at a time, started in a heavy-slot frame, paced by LoadPacer; its main-thread
+                // time goes to an SBPERF gltf line (it was the one untimed step of a load). Spread off: the old way, all at once.
+                bool paced = PerfLog.Spread;
+                if (paced)
+                {
+                    while (!PerfPolicy.GltfMayStart(PerfLog.Spread, _gltfBusy, Time.unscaledTime, _gltfSince)) yield return null;
+                    yield return HeavySlot();
+                    if (_hdLibs.ContainsKey(cacheKey)) yield break;
+                    _gltfBusy = true; _gltfSince = Time.unscaledTime;
+                }
+                long gltfT0 = PerfLog.Now; int gltfF0 = Time.frameCount;
+                var pacer = paced ? new LoadPacer(DefaultAgent()) : null;
+                var gltf = new GLTFast.GltfImport(null, pacer, new SigilMaterialGenerator());
+                var gltfCtx = new TimedContext(System.Threading.SynchronizationContext.Current) { Paced = paced, Label = cacheKey };
+                System.Threading.Tasks.Task<bool> load = null;
+                try { gltfCtx.Run(() => load = gltf.LoadGltfBinary(glb, null, new GLTFast.ImportSettings { AnimationMethod = GLTFast.AnimationMethod.Legacy, GenerateMipMaps = false })); }
+                catch (Exception ex) { Debug.LogWarning($"Sigilbound: glTF import of {id} threw: {ex.Message}"); }
+                while (load != null && !load.IsCompleted) yield return null;
+                if (pacer != null) pacer.Loading = false;
+                if (paced) _gltfBusy = false;
+                Debug.Log($"SBPERF gltf {cacheKey}: main thread {gltfCtx.Ms:0.0} ms in {gltfCtx.Slices} slices over {Time.frameCount - gltfF0} frames, longest slice {gltfCtx.Longest:0.0} ms; {PerfLog.Ms(gltfT0):0} ms to done ({(paced ? "paced, one at a time" : "at once")})");
+                if (load == null || load.IsFaulted || !load.Result) { Debug.LogWarning($"Sigilbound: couldn't load the high-detail {id}"); gltf.Dispose(); yield break; }
                 // GPU copies only (no CPU copy of any map). Spread over frames (performance review #4): each upload
                 // or decode takes its own HeavySlot frame. SBPERF lines log each step's main-thread time.
                 var sw = System.Diagnostics.Stopwatch.StartNew(); double tAlb = 0, tNrm = 0, tGlow = 0, tMask = 0, tLod = 0;
@@ -1253,14 +1271,35 @@ namespace Sigilbound.Client
         sealed class TimedContext : System.Threading.SynchronizationContext
         {
             readonly System.Threading.SynchronizationContext _inner;
-            public double Ms;
+            public double Ms, Longest;
+            public int Slices;
+            // Paced: a glTF load whose slices count toward the frame's shared glTF budget (LoadPacer, PerfPolicy.GltfDefer).
+            // Label: logs "SBPERF gltf <label> slice" for any single slice of PerfPolicy.GltfSliceLogMs or more, in the frame
+            // it ran, so a phone check spike carries it.
+            public bool Paced;
+            public string Label;
             public TimedContext(System.Threading.SynchronizationContext inner) { _inner = inner; }
             public void Run(Action a)
             {
                 var prev = Current; SetSynchronizationContext(this);
+                bool pace = Paced && _pacedDepth++ == 0;
+                if (pace) { int f = Time.frameCount; if (f != _pacedFrame) { _pacedFrame = f; _pacedFrameMs = 0; } _pacedStart = PerfLog.Now; }
                 var sw = System.Diagnostics.Stopwatch.StartNew();
-                try { a(); } finally { Ms += sw.Elapsed.TotalMilliseconds; SetSynchronizationContext(prev); }
+                try { a(); }
+                finally
+                {
+                    double ms = sw.Elapsed.TotalMilliseconds;
+                    Ms += ms; Slices++; if (ms > Longest) Longest = ms;
+                    if (Paced && --_pacedDepth == 0) { _pacedFrameMs += ms; _pacedStart = 0; }
+                    if (Label != null && ms >= PerfPolicy.GltfSliceLogMs) Debug.Log($"SBPERF gltf {Label} slice {ms:0.0} ms");
+                    SetSynchronizationContext(prev);
+                }
             }
+            // Main-thread time paced glTF loads have used in this frame, the running slice included.
+            static int _pacedFrame = -1, _pacedDepth;
+            static double _pacedFrameMs;
+            static long _pacedStart;
+            public static double PacedMs() => (_pacedFrame == Time.frameCount ? _pacedFrameMs : 0) + (_pacedStart != 0 ? PerfLog.Ms(_pacedStart) : 0);
             public override void Post(System.Threading.SendOrPostCallback d, object state)
             {
                 if (_inner != null) _inner.Post(_ => Run(() => d(state)), null); else Run(() => d(state));
@@ -1268,6 +1307,39 @@ namespace Sigilbound.Client
             public override void Send(System.Threading.SendOrPostCallback d, object state) => Run(() => d(state));
             public override System.Threading.SynchronizationContext CreateCopy() => this;
         }
+
+        // Team-screen stalls (phone check, build 2128, SM-X700 on Low: 27 hitches up to 134 ms in the team step): opening the
+        // team screen preloads a stage's Hollow enemies, eight glTF imports at once. glTFast's default agent breaks its work
+        // at a 0.5-frame budget, but every import checks it on its own and the steps after its job waits don't check it at
+        // all, so several imports' main-thread chunks (mesh creation, skins, clips, materials) landed in the same frame, on top
+        // of the frame's heavy slot (a texture upload, a LOD1 build or a figure set-up). While loading, this agent also waits
+        // when the heavy slot is taken this frame or paced glTF work already used its budget (PerfPolicy.GltfDefer); after
+        // the load (instantiate) it is glTFast's default agent, unchanged.
+        sealed class LoadPacer : GLTFast.IDeferAgent
+        {
+            readonly GLTFast.IDeferAgent _inner;
+            public bool Loading = true;
+            public LoadPacer(GLTFast.IDeferAgent inner) { _inner = inner; }
+            bool Hold() => Loading && PerfPolicy.GltfDefer(PerfLog.Spread, _heavyFrame == Time.frameCount, TimedContext.PacedMs());
+            public bool ShouldDefer() => Hold() || (_inner != null && _inner.ShouldDefer());
+            public bool ShouldDefer(float duration) => Hold() || (_inner != null && _inner.ShouldDefer(duration));
+            public async System.Threading.Tasks.Task BreakPoint() { if (ShouldDefer()) await System.Threading.Tasks.Task.Yield(); }
+            public async System.Threading.Tasks.Task BreakPoint(float duration) { if (ShouldDefer(duration)) await System.Threading.Tasks.Task.Yield(); }
+        }
+        // glTFast's own default agent (a MonoBehaviour it creates once), taken from a throwaway import.
+        static GLTFast.IDeferAgent _defaultAgent;
+        static GLTFast.IDeferAgent DefaultAgent()
+        {
+            if (_defaultAgent == null || (_defaultAgent is UnityEngine.Object o && o == null))   // == null: Unity's fake null (L032)
+            {
+                var probe = new GLTFast.GltfImport(null, null, new SigilMaterialGenerator());
+                _defaultAgent = probe.DeferAgent; probe.Dispose();
+            }
+            return _defaultAgent;
+        }
+        // One high-detail glTF import at a time (PerfPolicy.GltfMayStart).
+        static bool _gltfBusy;
+        static float _gltfSince = -100f;
 
         // The LOD1 mesh: the full mesh's kept vertices (positions, normals, UVs, skin weights unchanged) and the
         // LOD's triangles, with the full mesh's bind poses and bounds. Checked against the full mesh first (vertex
