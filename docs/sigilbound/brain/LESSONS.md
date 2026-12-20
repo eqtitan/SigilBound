@@ -4496,3 +4496,43 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: any review camera is sized from what it shows (bones or bounds), never a fixed distance (see L435).
 - Related: L435, L342
 - Evidence: unity/Assets/Sigilbound/Client/ShotsMode.cs FaceFrame
+
+## L439 - Tiny face charts plus black gutter make dark streaks through the shader's hue blur
+- Status: fixed
+- Systems: hero-models, character-td
+- Symptom: real-build head close-ups (50595134761): Bastian had dark streaks under both eyes and down his cheeks; Ambrose's eyes sank into shadow. Offline renders with plain texture sampling looked clean, and AO emulation did not reproduce it.
+- Cause: SigilCharacterPainted takes hue from a mip-2 (4x4) blur. Bastian's face halves were about 30x45 texels with black gutter round the eye holes, so the blur pulled black into the skin hue along every chart edge. Ambrose's eye region had the same problem on a smaller scale.
+- Fix: uv_grow.mjs gained `--extend H` (pad the maps with rows, rescale v) and `--in DIR` (chain grows), and gave each face half its own large strip. face_clean_bastian.py re-points the L430 shading pieces into the grown halves, softens dark cheek texels and fills the gutter with the nearest texel. Ambrose: grown eye charts plus painted eyes (eyes_ambrose.py).
+- Prevention: when a face fault shows in the real build but not offline, emulate the colour path (hue from the mip-2 blur, brightness from the sharp texel) before blaming AO or the rig. Any face chart under about 64 texels across needs a grow or a gutter fill.
+- Related: L429, L430, L433
+- Evidence: unity/Tools~/models/uv_grow.mjs; unity/Tools~/blenderforge/face_clean_bastian.py, eyes_ambrose.py; commits a3fe516cf, 03312e1ec
+
+## L440 - A one-face UV island at the mouth corner reads as a black triangle
+- Status: fixed
+- Systems: hero-models, character-td
+- Symptom: Ambrose: a black triangular hole at the left corner of his mouth in head close-ups.
+- Cause: triangle 8224 was its own one-face island at atlas x 18, sampling gutter.
+- Fix: uv_snap.py `--tris T --into x,y,z` gives the triangle's vertices the UV of the nearest point on the chart round it (split vertices, so neighbours keep their UVs).
+- Prevention: list one- and two-face islands on the head (TID dump + island count) before painting; snap them into a neighbour chart rather than painting tiny islands.
+- Related: L439, L429
+- Evidence: unity/Tools~/blenderforge/uv_snap.py; commit 03312e1ec
+
+## L441 - Shortening fused image-to-3D hair: collapse it onto the body, blend the weights, never rebind to the head alone
+- Status: fixed
+- Systems: hero-models, character-td, art-pipeline
+- Symptom: Ysolde's card shows a chin-length bob; the TRELLIS model had wavy hair to the shoulders, welded into the neck, collar and shoulders (no open edge), plus a skin wedge at the parting. First pass: binding the remaining bob to Head/neck_01 gave tear_check 4,585 cm2 in almost every clip (original 54).
+- Cause: cutting fused hair would open holes, so the long part has to be pushed onto the body. A head-only bob next to body-weighted neck vertices shears whenever the head moves. The hair-colour test (r > 1.45 g) also matches brown vest lacing and shadows, so a "repaint all hair below the line" rule repainted the chest.
+- Fix: ysolde_bob.py pulls hair vertices below a bob line onto the body radius (per height and azimuth round the neck axis), relaxes the displacement over the welded mesh, rebuilds normals, and blends each moved vertex's weights toward the body's by how far it moved (bob keeps its own). Faces now on the body are repainted from the body under them: skin or cloth by a 12-neighbour majority, vest only on the back, and only above y 1.52. Normal flat and AO of the body there. tear_check 115 cm2 (only under the face-down head at Death/Defeat end).
+- Prevention: after any vertex move, run tear_check on a raw `<id>@tag.glb` against the original before rendering anything. Never repaint by a colour test alone; bound it in 3D. A chin-length bob needs no spring chain; longer fused hair needs part splitting first (L040).
+- Related: L040, L039, L018
+- Evidence: unity/Tools~/blenderforge/ysolde_bob.py; commits f1a329621, 86b6dbabe
+
+## L442 - Close-cropped hair is paint, and the gutter round it must be hair too
+- Status: fixed
+- Systems: hero-models, character-td
+- Symptom: Ansel's card shows thin cropped dark hair; the model was bald. First paint passes looked like a cap, then had orange flecks in lines along UV seams.
+- Cause: hair that short has no volume, so a mesh part would be wrong. The flecks were old skin in the gutter, pulled in by the mip-2 hue blur (L439).
+- Fix: hair_crop_ansel.py paints by height above an azimuth hairline round the skull, with jittered feather, per-texel gaussian grain and 10% skin showing; skin-only mask keeps ears, cowl and robe. Texels no face covers within 4 px of hair take the nearest hair texel.
+- Prevention: any repaint next to a UV seam fills the gutter with the new colour (EDT nearest), or the blur brings the old one back.
+- Related: L439, L433
+- Evidence: unity/Tools~/blenderforge/hair_crop_ansel.py; commit 61941b6ec
