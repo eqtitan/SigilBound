@@ -4476,3 +4476,23 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: a hanging chain weapon's wind-up keeps the fist at or below the shoulder, or the chain falls over the head; check the wind-up frame from the tour view.
 - Related: L434, L425
 - Evidence: unity/Tools~/blenderforge/chain_set.py POSES bastian Strike
+
+## L437 - Skeleton-library heroes ran the shared jog and walk: their own Walk/Run clips never played
+- Status: open
+- Systems: rig-runtime, animation, character-td
+- Symptom: real build 50595230408: Ysolde's whip still crossed her legs in Walk and Run after her run carry was re-keyed; her arm swung exactly as the shared jog's, and the fist out at her side never showed. The same holds for every chain hero's Walk/Run (and Dorian's Run source change, L428).
+- Cause: HeroModels builds a skeleton-library (Humanoid) hero with AnimStyle.HdAliases, the shared table ("Run" -> Jog_Fwd_Loop, "Walk_Loop" -> Walk_Loop); only the legacy Animation path used HdAliasesFor(id), which lets a hero's own Walk, Run and Stun (HeroActions, HdOverrides.Run) answer for the shared names. Battles and the clip tour both ask for "Run"/"Walk_Loop".
+- Fix: the Humanoid path passes AnimStyle.HdAliasesFor(id) too (titans keep TitanAliases).
+- Prevention: when a re-keyed clip changes nothing in the real build, check which clip the game actually played (the arm and leg motion against the preview) before keying again; SBGEAR's clip= names the alias, not the clip behind it.
+- Related: L434, L428, L426
+- Evidence: unity/Assets/Sigilbound/Client/HeroModels.cs (Humanoid HeroModel construction), Core/Kit/HeroAnim.cs HdAliasesFor
+
+## L438 - Head close-ups at a fixed distance cut off a bigger head
+- Status: open
+- Systems: tooling, character-td
+- Symptom: real build 50595230408: Dorian's head close-ups showed no forehead in front, only his ear and collar from the left, half his face from the right; the reviewer could not judge his face.
+- Cause: ShotsMode FaceFrame put the camera a fixed 0.32 x 2.3 m from the Head bone; a bigger or broader head than the default filled the crop past its edges.
+- Fix: FaceFrame aims at the centre of the head's bones (jaw, eyes, hair) and backs off until they fit with 0.16 m to spare.
+- Prevention: any review camera is sized from what it shows (bones or bounds), never a fixed distance (see L435).
+- Related: L435, L342
+- Evidence: unity/Assets/Sigilbound/Client/ShotsMode.cs FaceFrame

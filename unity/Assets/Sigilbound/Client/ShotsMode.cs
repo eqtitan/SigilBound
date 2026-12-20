@@ -1655,6 +1655,16 @@ namespace Sigilbound.Client
             var head = m.Root.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == "Head");
             // lookY < 0: aim at the Head bone in the idle pose (a fixed height missed the face on shorter heroes), a little above its pivot
             var look = lookY < 0 && head != null ? head.position + Vector3.up * 0.08f : new Vector3(0, Mathf.Abs(lookY), 0); float el = elDeg * Mathf.Deg2Rad, az = azDeg * Mathf.Deg2Rad;
+            if (lookY < 0 && head != null)
+            {
+                // the whole head in view: a bigger or broader head than the default's (Dorian, run 50595230408) filled the crop past
+                // its forehead and the side views showed an ear or the coat collar. Frame the head's bones (jaw, eyes, hair) instead.
+                var hb = new Bounds(head.position, Vector3.zero);
+                foreach (var t in head.GetComponentsInChildren<Transform>(true)) hb.Encapsulate(t.position);
+                float r = 0f; foreach (var t in head.GetComponentsInChildren<Transform>(true)) r = Mathf.Max(r, (t.position - hb.center).magnitude);
+                look = new Vector3(hb.center.x, Mathf.Max(look.y, hb.center.y), hb.center.z);
+                dist = Mathf.Max(dist, (r + 0.16f) / Mathf.Tan(17f * Mathf.Deg2Rad));
+            }
             Arena.Override(look + new Vector3(Mathf.Sin(az) * Mathf.Cos(el), Mathf.Sin(el), Mathf.Cos(az) * Mathf.Cos(el)) * dist, look, 34f, 1f);
             m.Pose(idle, 0.4f); yield return null; yield return null; m.Pose(idle, 0.4f);
             yield return ShotCrop(name);
