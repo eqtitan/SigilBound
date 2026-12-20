@@ -4456,3 +4456,23 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: preview locomotion twice, with --carry (the game's travel) and without (the tour's in-place shot) from the `tour` view; a hanging weapon on the carry hand needs the fist clear of the striding legs in both.
 - Related: L432, L428, L425
 - Evidence: unity/Tools~/blenderforge/chain_set.py POSES ysolde run; unity/Tools~/models/gear_sim.mjs VIEWS tour
+
+## L435 - The clip tour's fixed camera cut off lying, raised and wide poses, so a review had frames it could not judge
+- Status: open
+- Systems: tooling, character-td
+- Symptom: real build 50584134930: Dorian lying in Death-2..5 ran out of the square crop, Bastian's raised ball left the top edge in Win-1..5 and his body lying in Defeat-4/5 left the side, Ambrose's hook swung out in Strike-1/2. The reviewer had to list them as not checkable; the owner must never get a sheet with unseen frames.
+- Cause: ShotsMode shot every clip frame from one camera (1.7 x hero height, aimed at 0.45 x height), sized for a standing hero. The Sig_*_Death clips also missed the lying-pose settle (it matched Death01, Defeat_Slump and *_Defeat only).
+- Fix: ShotsMode FitFrame for every named-hero shot: the bounds of every bone (chain links included) and prop, plus 0.2 m, must fit the crop's 34 degree view; a pose the standard camera holds keeps it, otherwise the camera aims at the bounds' centre and backs off (SBFIT log line). *_Death clips get the 30-frame lying settle too.
+- Prevention: a review lists every frame it could not see; any such frame is a tour fault to fix before sheets, not a note.
+- Related: L427, L342, L008
+- Evidence: unity/Assets/Sigilbound/Client/ShotsMode.cs FitFrame, SBFIT
+
+## L436 - A one-hand chain strike's overhead wind-up drags the chain across the hero's face
+- Status: solved
+- Systems: animation, character-td
+- Symptom: real build 50584134930, Bastian Strike-0: at the wind-up the chain dropped across his face and chest, the ball hidden behind him.
+- Cause: the shared SWING_ONE Strike heaves the fist up and back above the shoulder (K4); the hanging ball is pulled up behind the head and its chain falls over the face toward the camera.
+- Fix: chain_set.py POSES bastian Strike K4 swings the fist back low behind the hip (V(-0.6, 0.5, -0.62), V(-0.5, 0.8, -0.3), aim V(-0.3, 0.9, -0.3)); preview from the tour and front views: no chain over the face, sweep clean.
+- Prevention: a hanging chain weapon's wind-up keeps the fist at or below the shoulder, or the chain falls over the head; check the wind-up frame from the tour view.
+- Related: L434, L425
+- Evidence: unity/Tools~/blenderforge/chain_set.py POSES bastian Strike

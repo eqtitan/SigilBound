@@ -2013,9 +2013,17 @@ namespace Sigilbound.Client
                             // hand-picked heroes (a proof): a lying pose is shot once the cloth has come to rest. The tour jumps from a
                             // kneel straight to lying, which the game never does, and two frames later a cape still hung in the air
                             // above him (Stormbearer, run 48716194263). The What's New tour and its tear lines keep their timing.
-                            if (_clipExplicit && k >= 3 && (clip == "Death01" || clip == "Defeat_Slump" || clip.EndsWith("_Defeat", StringComparison.Ordinal)))
+                            if (_clipExplicit && k >= 3 && (clip == "Death01" || clip == "Defeat_Slump" || clip.EndsWith("_Defeat", StringComparison.Ordinal) || clip.EndsWith("_Death", StringComparison.Ordinal)))
                                 for (int w = 0; w < 30; w++) yield return null;
                             m.Pose(clip, PilotFrames[k]);
+                            // a named hero's shot shows the whole hero, gear included: the fixed camera cut off Dorian lying (Death-2..5),
+                            // Bastian's ball raised in Win and his body lying in Defeat-4/5, Ambrose's hook in Strike-1/2 (run 50584134930).
+                            // A pose the standard camera already holds keeps it; otherwise the camera aims at the skeleton and backs off.
+                            if (gameTime && shoot && FitFrame(v, camPos, look, out var fitPos, out var fitLook))
+                            {
+                                Arena.Override(fitPos, fitLook, 34f, 1f);
+                                ShotLog($"SBFIT {id} {side} {clip} {k} look={fitLook.x:0.00},{fitLook.y:0.00},{fitLook.z:0.00} dist={(fitPos - fitLook).magnitude:0.00}");
+                            }
                             if (shoot)
                             {
                                 LogPose("check", id, clip, k, clip, v);
@@ -2168,6 +2176,41 @@ namespace Sigilbound.Client
 
         // Every renderer alive under the hero's view in its lying frames (2026-12-05: two dark wedges showed beside Ashmira in
         // Death01 frames 4-5 that her mesh does not have): name, path under the view, mesh, enabled, bounds. SBRENDER lines.
+        // The camera for a clip-tour shot that shows every bone (chain links included) and every prop inside the square crop's
+        // 34 degree view with a 0.2 m margin. False when the standard camera (camPos looking at look) already does.
+        static bool FitFrame(CharacterView v, Vector3 camPos, Vector3 look, out Vector3 pos, out Vector3 fitLook)
+        {
+            pos = camPos; fitLook = look;
+            bool any = false; var b = new Bounds();
+            void Add(Vector3 p) { if (!any) { b = new Bounds(p, Vector3.zero); any = true; } else b.Encapsulate(p); }
+            foreach (var r in v.GetComponentsInChildren<SkinnedMeshRenderer>())
+            {
+                if (!r.enabled || r.bones == null) continue;
+                foreach (var bone in r.bones) if (bone != null) Add(bone.position);
+            }
+            foreach (var r in v.GetComponentsInChildren<MeshRenderer>()) if (r.enabled) { Add(r.bounds.min); Add(r.bounds.max); }
+            if (!any) return false;
+            b.Expand(0.4f);
+            float t = Mathf.Tan(17f * Mathf.Deg2Rad);
+            var off = camPos - look; var fwd = off.normalized;
+            var right = Vector3.Cross(Vector3.up, fwd).normalized; var up = Vector3.Cross(fwd, right);
+            float Need(Vector3 c)   // the camera distance from c that holds every corner of b
+            {
+                float d = 0f;
+                for (int i = 0; i < 8; i++)
+                {
+                    var q = new Vector3((i & 1) == 0 ? b.min.x : b.max.x, (i & 2) == 0 ? b.min.y : b.max.y, (i & 4) == 0 ? b.min.z : b.max.z) - c;
+                    float z = Vector3.Dot(q, fwd);
+                    d = Mathf.Max(d, z + Mathf.Abs(Vector3.Dot(q, right)) / t, z + Mathf.Abs(Vector3.Dot(q, up)) / t);
+                }
+                return d;
+            }
+            if (Need(look) <= off.magnitude) return false;
+            fitLook = b.center;
+            pos = fitLook + fwd * Mathf.Max(off.magnitude, Need(fitLook));
+            return true;
+        }
+
         void LogRenderers(string id, string clip, int k, CharacterView v)
         {
             foreach (var r in v.GetComponentsInChildren<Renderer>(true))

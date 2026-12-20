@@ -335,6 +335,10 @@ POSES = {
 }
 
 POSES["bastian"]["moves"] = _short_steps(SWING_ONE, back=0.2, drop=0.4)
+# his heave swings the ball back low behind his hip: raised to the shoulder or above, the ball came up behind him and its chain
+# fell across his face and chest at the wind-up (real build 50584134930 Strike-0)
+POSES["bastian"]["moves"]["Strike"] = [POSES["bastian"]["moves"]["Strike"][0],
+    K(4, (0.3, 0.34 * 0.2, 0.12 * 0.4, -0.06), (-34, -6), (V(-0.6, 0.5, -0.62), V(-0.5, 0.8, -0.3)), V(-0.3, 0.9, -0.3))] + POSES["bastian"]["moves"]["Strike"][2:]
 
 def chain_pose(H, stance, body, armp, aim, free):
     left = _side(H) == "l"
