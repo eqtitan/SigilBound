@@ -145,7 +145,7 @@ static class BattleScenesFxTests
                             double alpha = AlphaAt(TexOf(c.Tex), (gx - tc.Dx) / half, (gz - tc.Dz) / half);
                             if (alpha <= 0) continue;
                             double k = c.K * fade, cr = tc.Col[0] * k * 0.5, cg = tc.Col[1] * k * 0.5, cb = tc.Col[2] * k * 0.5;
-                            double pk = 2 * Math.Max(cr, Math.Max(cg, cb)), cap = (Peak > 0 ? Peak : BattleFx.GroundPeakAt(half * 2)) * fade;
+                            double pk = 2 * Math.Max(cr, Math.Max(cg, cb)), cap = (Peak > 0 ? Peak : BattleFx.GroundPeakAt(half * 2) * (c.Tex.Equals("hotrim", StringComparison.OrdinalIgnoreCase) ? BattleFx.HotRimPeak : 1)) * fade;
                             if (pk > cap && pk > 0) { cr *= cap / pk; cg *= cap / pk; cb *= cap / pk; }
                             double sa = Math.Min(1, 2 * alpha);
                             ar += 2 * cr * sa; ag += 2 * cg * sa; ab += 2 * cb * sa;
@@ -673,7 +673,7 @@ static class BattleScenesFxTests
             $"E1 Hollow lit: on snow a white dress ends at {BattleFx.HollowLit(dressSnow):0.000} next to a robe at {BattleFx.HollowLit(robeSnow):0.000} (was {dressSnow:0.000}), folds keep {slope:0.00} of their step; a robe in normal light unchanged");
     }
 
-    static readonly HashSet<string> GroundNames = new HashSet<string> { "dot", "ring", "crack", "burst", "rune", "glow", "shock", "rays", "flare", "caustic", "foam", "lava", "pool", "buffRing", "swirl" };
+    static readonly HashSet<string> GroundNames = new HashSet<string> { "dot", "ring", "crack", "burst", "rune", "glow", "shock", "rays", "flare", "caustic", "foam", "lava", "pool", "buffRing", "hotRim", "swirl" };
     static void Sources(Action<bool, string> check)
     {
         string root = AppContext.BaseDirectory;

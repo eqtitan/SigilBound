@@ -9,6 +9,9 @@
 fix: The storm bolt in the Titan fight now stays on screen long enough to see: a jagged bright strike that flashes once more, then an afterglow.
 fix: The storm bolt has its own sharp crack and impact instead of borrowing the lair's thunder.
 change: In the Titan fight the storm bolt strikes the Titan's shoulder, right in the picture, and the struck spot glows.
+## 2026-12-19 | Eruption burns again
+change: fire area attacks like Eruption flare up again: a low blaze of yellow, orange and red flames runs round the lava ring with a flash as it lands, and the ground inside stays clear.
+
 ## 2026-12-19 | Morwenna rebuilt
 change: Morwenna is rebuilt from her portrait card.
 fix: Morwenna's arms are smooth skin, with no dark oval or patch on the back of her upper arm, and she walks inside her gown instead of her leg showing through it.
