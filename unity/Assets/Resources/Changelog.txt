@@ -5,6 +5,9 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-20 | Sparks keep their colour
+fix: Fire and ember sparks are orange again instead of pale yellow, and coloured sparks keep their colour.
+
 ## 2026-12-20 | Battle floors with detail
 new: By day, the ground under the fight shows worn earth, cracks and small stones in the arena's own colours. By night, the floor blends into the field with no edge and stays a little lighter under the fight.
 change: The Sigil Forge and Last Pyre stones now end in a broken, rubbly border, with no square notch or steps at the edge.

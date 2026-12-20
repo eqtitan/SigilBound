@@ -198,6 +198,19 @@ namespace Sigilbound.Core
         // Round 4 (proof 50260781660): still a thin line far off, the flash hidden behind a knight. Three forks, a wider glow
         // (the halo is most of the width), and the flash drawn FlashNear m from the camera on its line to the strike, so it
         // reads over the heroes (scaled to keep its size on screen).
+        // L453: how much of a spark colour's overflow above 1 turns toward white once it is scaled to fit Color32 (SkillFx.HueSafe):
+        // 0 keeps the pure hue, 1 would be back to clipped white at an overflow of 2.
+        public const double SparkHotWhite = 0.06;
+        // L453 round 3: how bright (in HDR, x the hue) a spark asked for above 1 may still show on the streak material
+        public const double SparkMaxGain = 2.0;
+        // A spark colour that fits a particle's Color32 start colour with its hue kept (Client SkillFx.HueSafe).
+        public static (double r, double g, double b) SparkColor(double r, double g, double b)
+        {
+            double m = Math.Max(r, Math.Max(g, b));
+            if (m <= 1) return (r, g, b);
+            double hot = Math.Min(1, Math.Max(0, (m - 1) * SparkHotWhite));
+            return (r / m + (1 - r / m) * hot, g / m + (1 - g / m) * hot, b / m + (1 - b / m) * hot);
+        }
         public const int BoltForks = 3;
         public const double BoltWidthTop = 2.4, BoltWidthEnd = 0.9, FlashNear = 6.0;
         // titan-bolt-read (2026-12-19, real-build capture of the Titan's bolt beat): the line drew for 0.22 s, about 4 frames at
