@@ -36,6 +36,10 @@ build on its branch and say so in your PR.
 - CI must be green on your last commit: `Sigilbound Unity / checks` (tests, compile check, balance sims when combat or
   economy files change) and `Sigilbound art intake` for intake drops.
 
+Every `codex/` PR is labelled `owner-hold` automatically and waits for the owner. Codex tasks come as briefs in
+`docs/sigilbound/studio/codex-briefs/`; owner decisions that bind Codex are in `CODEX_WORKFLOW.md` section 8 (no Mixamo,
+author maps at 2K, separate-parts heroes, fal TRELLIS + Blender only).
+
 ## Before you push code
 ```
 cd unity/Tools~/models && npm ci && node prepare-models.mjs

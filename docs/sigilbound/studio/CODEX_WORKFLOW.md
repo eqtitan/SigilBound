@@ -109,9 +109,30 @@ would mean rewriting 870 MB of history and every open branch. Revisit only if th
   break GUID references.
 
 ## 7. What the owner enables (once)
-See the checklist in the project thread that set this up; kept here too:
 1. ChatGPT → Codex → connect GitHub and give the ChatGPT Codex Connector access to `eqtitan/sigilbound`.
-2. A Codex environment for the repo with .NET 8 and Node 22 (setup: `cd unity/Tools~/models && npm ci`).
+2. A Codex environment for the repo with .NET 8 and Node 22 (setup: `cd unity/Tools~/models && npm ci`), and the fal and
+   Gemini keys as that environment's **secrets** (`FAL_KEY`, `GEMINI_API_KEY`), never in the repo (owner 2026-12-20).
 3. Codex CLI or IDE extension on the PC for art drops; `git lfs install` once on that PC.
-4. Branch protection on `main` (require PRs and the `checks` status) so no agent can push to it.
+4. Branch protection on `main` (GitHub → Settings → Branches → Add branch ruleset or classic rule for `main`): require a
+   pull request before merging (0 approvals, the owner is the author of every PR), block force pushes and deletion, and
+   include administrators. **Don't** make `checks` a required status yet: the Unity workflow only runs on some paths, so a
+   docs-only PR would wait forever; the release train already reads `checks` before every merge. A Claude session can't
+   set this: the GitHub proxy refuses repo-settings writes.
 5. Watch Git LFS usage under GitHub Settings → Billing; the free allowance is small and CI does not fetch LFS.
+
+## 8. Owner decisions (2026-12-20)
+The owner answered the ten setup questions; each took the suggested default.
+1. **Order of work:** Codex starts with code and tools; then one hero as a remodel pilot, judged before any more art.
+2. **3D source:** fal TRELLIS (image-to-3D, as the art pipeline does now) plus Blender `bpy` scripts. No other paid generator.
+3. **Keys:** the fal and Gemini keys live in Codex's environment secrets, never in the repo or the brain.
+4. **Textures:** author every map at 2048; the shipped size per rarity and Play Asset Delivery are decided later.
+5. **Hero bodies:** the separate-parts pipeline (REMODEL_PROGRAMME.md, SKELETON_LIBRARY 7.3). The paused base-body plan
+   (BASE_BODY_PLAN.md) stays paused.
+6. **Animation:** heroes use the shared clip libraries; Epic, Legendary and Mythical heroes also get one signature
+   ultimate clip each. **No Mixamo** (its licence forbids sharing the raw files; our repo and credits need that).
+7. **Art approval:** the owner picks every concept and approves every before/after sheet for Codex art too.
+8. **Hold:** every PR from a `codex/` branch gets the `owner-hold` label from the PR workflow
+   (`tools/release/stage-labels.mjs` `holdFor`), so it never merges in an auto stage. Only the owner removes it.
+9. **Briefs:** Claude drafts each Codex task as a ready-to-paste brief in `docs/sigilbound/studio/codex-briefs/`; the owner
+   pastes it into Codex.
+10. **Branch protection** on `main`: approved; the owner sets it (section 7 item 4) because the Claude session can't.
