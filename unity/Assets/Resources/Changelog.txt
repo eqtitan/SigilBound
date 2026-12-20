@@ -5,6 +5,10 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-19 | Titan storm bolt you can see and hear
+fix: The storm bolt in the Titan fight now stays on screen long enough to see: a jagged bright strike that flashes once more, then an afterglow.
+fix: The storm bolt has its own sharp crack and impact instead of borrowing the lair's thunder.
+change: In the Titan fight the storm bolt strikes the Titan's shoulder, right in the picture, and the struck spot glows.
 ## 2026-12-19 | Eruption burns again
 change: fire area attacks like Eruption flare up again: a low blaze of yellow, orange and red flames runs round the lava ring with a flash as it lands, and the ground inside stays clear.
 

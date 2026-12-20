@@ -16,7 +16,7 @@ Blender's audio module; ffmpeg is not installed on the laptop). Raw numbers: `au
 | No-source damage | `hit.ogg` / `crit` | `hit.ogg` is a single 0.16 s file, no variants |
 | Status applied | stun, poison/burn, shield, buff, debuff (3 variants each) | covered; DoT ticks are silent |
 | Death / ally down | `kill` / `downed` (3 each) | covered |
-| Titan | roar, step, slam, swing, breath, earthsplit, meteor | covered |
+| Titan | roar, step, slam, swing, breath, earthsplit, meteor, the storm bolt's crack and impact (`titanBolt`, 2026-12-19) | covered |
 | Boss lairs | 10 `lair*` set-pieces + `lairReveal`, Hell's Puzzle cue | covered |
 | Victory | `music_victory` sting (+ `bigKill`, `coin` for the Titan) | covered |
 | Defeat | `downed` at rate 0.8 | reused, no defeat sting |

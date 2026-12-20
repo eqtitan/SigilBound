@@ -380,6 +380,7 @@ static class BattleScenesFxTests
             casts.Add(($"titan slam {el}", Cast(In("TitanSlam").Concat(In("Shockwave")), el), offsetsArea));
         }
         casts.Add(("lava pool", Cast(In("LavaPool"), "flame"), offsetsArea));
+        casts.Add(("storm bolt scorch", Cast(In("SkyFlash"), "tide"), offsetsUnit));   // titan-bolt-read: the glow and ember crack where a bolt lands
         casts.Add(("buff (Ascend)", Cast(In("Buff"), "GOLD"), offsetsUnit));
         var team = new List<Timed>();
         foreach (var (dx, dz) in new[] { (0.0, 0.0), (-1.1, 0.45), (1.1, -0.45), (0.0, 0.9) })
