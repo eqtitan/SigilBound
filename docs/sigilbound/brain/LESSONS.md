@@ -4287,7 +4287,17 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L001
 - Evidence: owner phone check build 2128 (0.22.0); unity/Assets/Sigilbound/link.xml; unity/Tests~/StoreBuildTests.cs
 
-## L418 - Team-screen stalls on the phone: eight enemy glTF imports ran at once, and their main-thread time was never logged
+## L418 - A second agent (Codex) needed an intake lane: the repo had no LFS, no scenes to smart-merge, and Codex cloud can't push binaries
+- Status: decision
+- Systems: process, ci, art-pipeline, licensing
+- Symptom: owner 2026-12-20 asked for a shared workflow where ChatGPT Codex delivers models, textures (2K PBR), animations and code and Claude integrates in Unity. The usual Unity checklist (LFS for FBX/PNG/PSD, UnityYAMLMerge, .meta discipline) did not fit this repo.
+- Cause: the Unity project is code-built (no scenes, prefabs, materials or .meta committed; models are .glb read at runtime), its ~870 MB history already holds about 2,000 plain-git .glb/.png/.jpg/.ogg files that the CI build reads without fetching LFS, and Codex cloud tasks have had trouble opening PRs with binary files.
+- Fix: claude/project-thread-bngulp: AGENTS.md (read by Codex), docs/sigilbound/studio/CODEX_WORKFLOW.md, the intake folder unity/Tools~/artgen/intake with TEMPLATE.manifest.json, tools/intake/check-intake.mjs + tests and the Sigilbound art intake workflow; .gitattributes sends only authoring formats the repo had none of to LFS (no history rewrite); stage-labels counts intake drops as art.
+- Prevention: game formats stay plain git unless the repo nears GitHub size limits (then migrate in one planned step, every branch rebased); any LFS-type file committed as a plain blob fails CI; Codex art goes to intake, never straight into the pipeline folders; Codex binary drops come from the Codex CLI on the owner's PC; YAML smart merge is added only together with committed .meta files.
+- Related: L014, L092, L007, L162, L004
+- Evidence: AGENTS.md; docs/sigilbound/studio/CODEX_WORKFLOW.md; tools/intake/check-intake.mjs; .github/workflows/sigilbound-intake.yml
+
+## L419 - Team-screen stalls on the phone: eight enemy glTF imports ran at once, and their main-thread time was never logged
 - Status: open
 - Systems: runtime, hero-models, qa
 - Symptom: owner phone check build 2128 (SM-X700, Low, 30 fps cap): team step 21.3 fps avg, 1% low 7, 27 hitches up to 134 ms, spikes of 100-167 ms; home and battle held 30. Every SBPERF step logged in the team step was small (CI run 50523387839: fig set-ups 4-7 ms, hd texture/LOD steps <= 6.4 ms), and the CI team spike (8.2 s, 167 ms) carried no tag.
@@ -4297,17 +4307,17 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L095, L096, L159
 - Evidence: owner phone check build 2128; run 50523387839 sigilbound-unity-smoke perf/player.log (team step lines) and perf/shots.log; Client/HeroModels.cs LoadHd, LoadPacer; Core/PerfPolicy.cs GltfMayStart/GltfDefer; Tests~/PerfPolicyTests.cs
 
-## L419 - Auto quality stepped down to Low and could never climb back: Low's own 30 fps cap hid the headroom
+## L420 - Auto quality stepped down to Low and could never climb back: Low's own 30 fps cap hid the headroom
 - Status: open
 - Systems: runtime, platform, tests
 - Symptom: the owner's phone check on build 2128 (SM-X700, Adreno 730, 8 GB, 8 cores: guessed High) ended on Low at a 30 fps cap with the fps choice at 60; nothing in the run explained why it had left High.
 - Cause: (1) Low forces 30 fps, and the step-up rule from Low wanted more than 58 fps (97% of 60) unless the player chose 30, so once on Low the measured rate could never qualify: a one-way ratchet. (2) Every 4 s window counted, including ones holding a load stall (the team screen's 100-167 ms figure builds, 53-95 ms arena scenery paints), so two loading windows in a row were enough to step High to Medium to Low.
 - Fix: claude/perf-quality-team. Core.AutoTier (FrameRate.cs) holds the step rules: a window with a frame over 0.25 s is skipped; Low tries Medium after 60 s, doubling on each failed try (a drop within Medium's first 30 s) up to 8 minutes, and a Medium that holds 30 s resets the wait; windows measured while a step waits for a battle to end are dropped. Client/Quality.cs feeds it frames. Open until a phone check shows Auto recovering from Low.
 - Prevention: a step-up rule must be measurable from the state it leaves: if a state caps the very number the rule reads, probe the state above on a timer instead. Rate windows that include a load are not evidence about steady-state speed; skip them. FrameRateTests.AutoTierChecks covers both.
-- Related: L088, L096, L418
+- Related: L088, L096, L419
 - Evidence: unity/Assets/Sigilbound/Core/FrameRate.cs (AutoTier), unity/Assets/Sigilbound/Client/Quality.cs, unity/Tests~/FrameRateTests.cs; owner phone check build 2128
 
-## L420 - A one-hero proof showed the starter on its hero page and lost the hero's body in its back death frames
+## L421 - A one-hero proof showed the starter on its hero page and lost the hero's body in its back death frames
 - Status: open
 - Systems: ci, qa, tests
 - Symptom: hero-solids' Ysabeau proof (run 50441473897): 03-hero.png showed Ysolde Emberlash; back Death01 frames 153-155 showed only her legs at the bottom edge (front frames were fine, by luck of the fall direction). The proof was also read as having no battle clip: it had one (video/ysabeau_battle.mp4), but SBVIDEO-COVER said ult=0 PARTIAL, fixed separately by the ult-first opening (L406, PR #277).
