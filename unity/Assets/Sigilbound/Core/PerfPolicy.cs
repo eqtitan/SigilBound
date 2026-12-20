@@ -47,7 +47,7 @@ namespace Sigilbound.Core
         public static bool GltfDefer(bool spread, bool heavySlotTaken, double gltfMsThisFrame)
             => spread && (heavySlotTaken || gltfMsThisFrame >= GltfFrameBudgetMs);
 
-        // Block stand-ins in battle (L426). A unit's block stand-in shows when its model is late. The clock used to start
+        // Block stand-ins in battle (L427). A unit's block stand-in shows when its model is late. The clock used to start
         // when the view was made, so with one import at a time (L419) the last units of a cold stage waited out the
         // imports queued ahead of them and showed blocks. The clock now runs only while that unit's own import is not
         // waiting its turn; a hard cap still shows the stand-in if the queue never moves.

@@ -216,6 +216,7 @@ static class Program
         TitanMechanicsTests.Run(Check);
         TitanStaggerTests.Run(Check);
         BattleScenesFxTests.Run(Check);
+        TitanBoltTests.Run(Check);
         StoryScenesTests.Run(Check);
         HookTests.Run(Check);
         SpringTests.Run(Check);

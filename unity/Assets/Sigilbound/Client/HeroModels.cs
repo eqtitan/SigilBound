@@ -1105,7 +1105,7 @@ namespace Sigilbound.Client
                 bool paced = PerfLog.Spread;
                 if (paced)
                 {
-                    // Waiting its turn: the views of this model hold their stand-in clock meanwhile (ImportQueued, L426).
+                    // Waiting its turn: the views of this model hold their stand-in clock meanwhile (ImportQueued, L427).
                     Queue(id, +1);
                     try
                     {
@@ -1352,7 +1352,7 @@ namespace Sigilbound.Client
             _gltfQueued.TryGetValue(id, out int n); n += d;
             if (n > 0) _gltfQueued[id] = n; else _gltfQueued.Remove(id);
         }
-        // Whether this unit's high-detail import is still waiting behind others (CharacterView's stand-in clock holds, L426).
+        // Whether this unit's high-detail import is still waiting behind others (CharacterView's stand-in clock holds, L427).
         public static bool ImportQueued(Unit unit)
         {
             if (unit == null || _gltfQueued.Count == 0) return false;

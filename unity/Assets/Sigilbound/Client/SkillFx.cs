@@ -1308,12 +1308,39 @@ namespace Sigilbound.Client
             float fl = Mathf.Max(0.25f, Access.FlashScale);
             // Round 4: a hero in front still hid it, so the billboard is drawn on the camera's line to the strike, nearer than the
             // team (BattleFx.FlashNear m from the camera) and scaled to keep its size on screen: it reads over the heroes.
-            var hit = at + Vector3.up * 1.2f; var eye = _cam != null ? _cam.transform.position : hit;
+            bool onBody = at.y > 0.5f;   // titan-bolt-read round 2: a Titan fight's bolt strikes the Titan's shoulder, not the floor
+            var hit = onBody ? at : at + Vector3.up * 1.2f; var eye = _cam != null ? _cam.transform.position : hit;
             float dist = Vector3.Distance(eye, hit), f = dist > (float)BattleFx.FlashNear ? (float)BattleFx.FlashNear / dist : 1f;
             // Round 8 (layout fx-bolt-staged: the white flash covered the knight in front): drawn over the team, so it adds at most
             // BattleFx.AirPeak like every flash over a body.
-            GroundFx(_glow, Vector3.Lerp(eye, hit, f), 3.5f * f, 9f * f, OnBody(c, 1.3f * fl), 1.3f * fl, 0.28f, 0, 0, true);
+            float fs = onBody ? 0.72f : 1f;   // round 6: on a body the flash reached the centre hero's HP badge
+            GroundFx(_glow, Vector3.Lerp(eye, hit, f), 3.5f * f * fs, 9f * f * fs, OnBody(c, 1.3f * fl), 1.3f * fl, 0.28f, 0, 0, true);
             for (int i = 0; i < N(10); i++) Streak(at + Vector3.up * 0.3f, Random.onUnitSphere * Random.Range(4f, 9f) + Vector3.up * 4f, Hdr(c, 1.4f), Random.Range(0.08f, 0.16f), Random.Range(0.3f, 0.55f));
+            // titan-bolt-read: where it struck stays lit for the bolt's whole life (hold and afterglow). On the floor: a hot
+            // blue-white glow that flashes and goes, and a cooling ember crack under it (both through the shared ground path).
+            // On a body (the Titan's shoulder): a glow clinging to the struck point (drawn on the camera's line like the flash)
+            // and embers dropping off it, no floor decal in mid-air.
+            float r = (float)BattleFx.ScorchRadius, life = (float)BattleFx.BoltLife;
+            var P = Of(Element.Tide); var F = Of(Element.Flame);   // the bolt's blue-white, then embers (floor-graded: BattleScenesFxTests)
+            if (onBody)
+            {
+                GroundFx(_glow, Vector3.Lerp(eye, hit, f), 1.1f * f, 2.4f * f, OnBody(P.Core, fl), fl, life * 0.8f, 0, 0, true);
+                // round 5 (reviewer: a dim blue blob, gone by frame 15): a warm scorch glow stays on the struck shoulder past the bolt
+                GroundFx(_glow, Vector3.Lerp(eye, hit, f * 1.02f), 0.6f * f, 1.5f * f, OnBody(F.Core, fl), 0.9f * fl, life * 1.25f, 0, 0, true);
+                // round 4 (reviewer: large ember dots read as flat orange discs away from the hit, the small ones vanished): bright
+                // short streaks from the hit point itself, falling and spreading out, with a few small hot sparks among them
+                for (int i = 0; i < N(18); i++)
+                {
+                    // round 6 (reviewer: still grey-white dots): faster (the streak stretches with speed), a deep warm orange
+                    var v = new Vector3(Random.Range(-3.4f, 3.4f), Random.Range(-6f, 1f), Random.Range(-2.6f, 0.4f));
+                    var warm = new Color(2.8f, 1.05f, 0.22f);
+                    Streak(at + Random.insideUnitSphere * 0.15f, v, Hdr(i % 4 == 0 ? Color.Lerp(warm, new Color(2.6f, 2.0f, 1.3f), 0.5f) : warm, 2.4f), Random.Range(0.16f, 0.24f), Random.Range(0.6f, 1.0f));
+                    if (i % 3 == 0) Spark(_over, at + Random.insideUnitSphere * 0.15f, v * 0.5f, Hdr(warm, 2.4f), Random.Range(0.16f, 0.24f), Random.Range(0.5f, 0.8f));
+                }
+                return;
+            }
+            GroundFx(_glow, at, r * 0.5f, r, P.Core, (float)BattleFx.ScorchPeak * fl, life * 0.6f);
+            GroundFx(_crack, at, r * 0.55f, r * 0.75f, F.Deep, 0.8f * fl, life + 0.15f);
         }
         // A short rising wisp over a ground circle (review E2): a few soft motes lifting from the ring.
         void Wisp(Vector3 pos, Pal P, float r)
