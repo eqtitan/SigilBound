@@ -30,6 +30,7 @@ import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
 import { MeshoptDecoder, MeshoptSimplifier } from "meshoptimizer";
 import { SETTINGS as KTX_SETTINGS } from "./ktx-worker.mjs";
 import { weldDoc, CREASE_DEG } from "./weld-hd.mjs";
+import { decimateDoc, bandTarget } from "./band-decimate.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const src = path.resolve(here, "../../../public/game/models");
@@ -43,11 +44,15 @@ const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies(
 // High-detail hero: positions snapped to a power-of-two step of about 1/16384 of the model's extent,
 // skin weights to multiples of 1/256 with the largest taking the remainder (sum exactly 1; vertices
 // with no weights are left alone). Types stay float32; gltf-transform rewrites the accessor min/max.
-async function snapDoc(doc, weld = false) {
+async function snapDoc(doc, weld = false, bandTris = null, bandOpts = {}) {
   snapInPlace(doc);
   // After the snap, so positions that differ by less than the grid weld too. Only soups are changed (weld-hd.mjs).
   const welded = weld ? weldDoc(doc) : [];
-  return { bytes: Buffer.from(await io.writeBinary(doc)), welded };
+  // Rarity-band decimation (band-decimate.mjs) after the weld, so soups simplify too; LOD1/LOD2 are built from the result.
+  // A kit hero's LOD2 floor is set by its tiny UV islands (L116), so a trimmed kit hero can lose its LOD2 (L281).
+  // rarity_bands.json "layers": stacked shells locked where they nest (band-decimate.mjs LAYER_D, L284).
+  const decimated = bandTris ? await decimateDoc(doc, bandTris, bandOpts) : null;
+  return { bytes: Buffer.from(await io.writeBinary(doc)), welded, decimated };
 }
 function snapInPlace(doc) {
   for (const mesh of doc.getRoot().listMeshes()) for (const prim of mesh.listPrimitives()) {
@@ -89,18 +94,29 @@ const LOD_RATIO = 0.42, LOD_ERROR = 0.01, LOD_MAX = 0.8;
 // 25% (meshopt stops at the error bound before the target on detailed meshes). A hero it can't bring under 25% gets none
 // and falls back to its LOD1 (Core.HdLodRule).
 const LOD2_RATIO = 0.2, LOD2_MAX = 0.25, LOD2_ERRORS = [0.02, 0.04, 0.08];
+// LOD1 for a hero already trimmed to its rarity band (decimate-hd.mjs, 2026-12-03): at LOD_ERROR the simplifier stops at
+// the same absolute floor as on the untrimmed mesh (Bastian: ~11.6k triangles = 62% of his 18.8k band LOD0), over the
+// 60% LOD1 ceiling, because ~100 tiny separate pieces (studs, rivets) can't shrink. Only then does the error step up with
+// meshopt's Prune (tiny disconnected pieces may vanish at LOD1 distance); a hero whose first pass is at or under 60% keeps
+// exactly its old LOD1.
+const LOD1_CEIL = 0.6, LOD1_ERRORS = [0.01, 0.02, 0.04];
+function makeLod1(doc) {
+  const l = makeLod(doc, LOD_RATIO, LOD_ERROR, LOD1_CEIL); if (l) return l;
+  for (const err of LOD1_ERRORS) { const m = makeLod(doc, LOD_RATIO, err, LOD1_CEIL, ["Prune"]); if (m) return m; }
+  return makeLod(doc);
+}
 function makeLod2(doc) {
   for (const err of LOD2_ERRORS) { const l = makeLod(doc, LOD2_RATIO, err, LOD2_MAX); if (l) return l; }
   return null;
 }
-function makeLod(doc, ratio = LOD_RATIO, error = LOD_ERROR, max = LOD_MAX) {
+function makeLod(doc, ratio = LOD_RATIO, error = LOD_ERROR, max = LOD_MAX, flags = []) {
   const meshes = doc.getRoot().listMeshes();
   if (meshes.length !== 1 || meshes[0].listPrimitives().length !== 1) return null;
   const prim = meshes[0].listPrimitives()[0], pos = prim.getAttribute("POSITION"), ind = prim.getIndices();
   if (prim.getMode() !== 4 || !pos || !ind || !prim.getAttribute("JOINTS_0") || pos.getComponentType() !== 5126) return null;
   const p = pos.getArray(), idx = new Uint32Array(ind.getArray()), nv = pos.getCount();
   const target = Math.floor(idx.length / 3 * ratio) * 3;
-  const [out] = MeshoptSimplifier.simplify(idx, p, 3, target, error, []);
+  const [out] = MeshoptSimplifier.simplify(idx, p, 3, target, error, flags);
   if (out.length > idx.length * max || out.length < 3) return null;
   const used = new Uint8Array(nv); for (const i of out) used[i] = 1;
   const keep = []; for (let i = 0; i < nv; i++) if (used[i]) keep.push(i);
@@ -116,10 +132,38 @@ function makeLod(doc, ratio = LOD_RATIO, error = LOD_ERROR, max = LOD_MAX) {
   return { bytes: zlib.gzipSync(b, { level: 9 }), tris: out.length / 3, hdTris: idx.length / 3, verts: keep.length, hdVerts: nv };
 }
 
+// Rarity triangle bands (MODEL_STANDARD section 5a, rarity_bands.json; full table: node poly_budget.mjs). One report line:
+// how many heroes' LOD0 sit in their rarity's band, and the ones outside it (approved exceptions apart).
+function loadBands() {
+  const bands = JSON.parse(fs.readFileSync(path.join(here, "rarity_bands.json"), "utf8"));
+  const gd = fs.readFileSync(path.join(here, "..", "..", "Assets", "Sigilbound", "Core", "GameData.cs"), "utf8");
+  const rar = {};
+  for (const m of gd.matchAll(/Id = "([a-z]+)", Name = "[^"]*", Rarity = Rarity\.(\w+)/g)) rar[m[1]] = m[2];
+  for (const m of gd.matchAll(/\bH\("([a-z]+)", "[^"]*", Rarity\.(\w+)/g)) rar[m[1]] = m[2];
+  return { bands, rar };
+}
+function bandLine(triOf) {
+  try {
+    const { bands, rar } = loadBands();
+    let inBand = 0, over = 0, under = 0, remodel = 0; const exc = [];
+    for (const [id, t] of triOf) {
+      const b = bands.bands[rar[id]]; if (!b) continue;
+      if (t >= b.min && t <= b.max) inBand++;
+      else if (bands.exceptions && bands.exceptions[id]) exc.push(`${id} ${(t / 1000).toFixed(1)}k`);
+      else if (bands.overUntilRemodel && bands.overUntilRemodel[id]) remodel++;
+      else if (t > b.max) over++; else under++;
+    }
+    return `Rarity bands (${bands.mode} mode): ${inBand} heroes in band, ${over} over (decimate), ${remodel} over until remodel, ${under} under (regenerate), exceptions: ${exc.join(", ") || "none"}; table: node poly_budget.mjs`;
+  } catch (e) { return `Rarity bands: not measured (${e.message})`; }
+}
+
 // KTX2 textures (ktx-worker.mjs). Encoding all of them takes minutes, so results are cached by a hash of the
 // inputs and settings in .ktx-cache (CI keeps it with actions/cache); only new or changed textures are encoded.
 const ktxCache = path.resolve(here, ".ktx-cache");
-const LETTER = { albedo: "a", normal: "n", mask: "m", ao: "o" }; // index_ktx.txt letters (HeroModels, HeroTextureLodTests)
+const LETTER = { albedo: "a", normal: "n", mask: "m", ao: "o" };
+// Heroes whose albedo ships as UASTC instead of ETC1S (ktx-worker.mjs albedoHQ): dark cloth that ETC1S turns into coloured
+// blocks (L324: Vex's coat; Kasimir's red cape, reviewer run 48939339101). About +0.64 MB each against the APK budget (ModelPackTests "apk budget"): only where a reviewer saw the blocks.
+const ALBEDO_HQ = new Set(["vex", "kasimir"]); // index_ktx.txt letters (HeroModels, HeroTextureLodTests)
 function ktxKey(kind, parts) {
   const h = crypto.createHash("sha1").update(`sb-ktx-1|${kind}|${JSON.stringify(KTX_SETTINGS[kind])}`);
   for (const x of parts) h.update(x == null ? "-" : x);
@@ -224,6 +268,9 @@ if (fs.existsSync(hdSrc)) {
   fs.mkdirSync(hdOut, { recursive: true });
   let titanId = "titan";
   try { titanId = JSON.parse(fs.readFileSync(path.join(hdSrc, "titan.json"), "utf8")).model || titanId; } catch { /* default */ }
+  const triOf = new Map(); // shipped LOD0 triangles per hero, for the rarity-band line
+  let bandCfg = { bands: null, rar: {} }; try { bandCfg = loadBands(); } catch { /* no bands file: no decimation */ }
+  const decStat = [];
   const lod2 = [], lod2Stat = { tris: 0, hdTris: 0, bytes: 0, none: [] };
   const ids = [], lod1 = [], texOf = new Map(), lodStat = { tris: 0, hdTris: 0, bytes: 0, none: [] }, weldStat = { heroes: [], before: 0, after: 0 };
   // TitanSpec.GlowCut recolours whole triangles by their own vertices at load; welded vertices are shared with the
@@ -240,21 +287,23 @@ if (fs.existsSync(hdSrc)) {
     const m = /^SB_Hero_(.+)_HD\.glb$/.exec(f);
     if (m) {
       const doc = await io.read(path.join(hdSrc, f));
-      const snapped = await snapDoc(doc, !(m[1] === titanId && titanGlowCut));
+      const snapped = await snapDoc(doc, !(m[1] === titanId && titanGlowCut), m[1] === titanId ? null : bandTarget(bandCfg.bands, bandCfg.rar[m[1]], m[1]), { layers: !!(bandCfg.bands && Array.isArray(bandCfg.bands.layers) && bandCfg.bands.layers.includes(m[1])) });
+      if (snapped.decimated) decStat.push(`${m[1]} ${snapped.decimated.why || `${snapped.decimated.before} -> ${snapped.decimated.after}`}`);
       fs.writeFileSync(path.join(hdOut, f), snapped.bytes);
       for (const r of snapped.welded) { weldStat.heroes.push(m[1]); weldStat.before += r.before; weldStat.after += r.after; }
       ids.push(m[1]);
       if (m[1] !== titanId) { // the Titan is one big boss on screen: always the full mesh
-        const lod = makeLod(doc);
+        const lod = makeLod1(doc);
+        if (lod) triOf.set(m[1], lod.hdTris);
         if (lod) {
           fs.writeFileSync(path.join(hdOut, `SB_Hero_${m[1]}_HD_LOD1.sbl`), lod.bytes); lod1.push(m[1]);
           lodStat.tris += lod.tris; lodStat.hdTris += lod.hdTris; lodStat.bytes += lod.bytes.length;
-        } else lodStat.none.push(m[1]);
+        } else { lodStat.none.push(m[1]); fs.rmSync(path.join(hdOut, `SB_Hero_${m[1]}_HD_LOD1.sbl`), { force: true }); } // no stale file from an earlier mesh
         const l2 = makeLod2(doc);
         if (l2) {
           fs.writeFileSync(path.join(hdOut, `SB_Hero_${m[1]}_HD_LOD2.sbl`), l2.bytes); lod2.push(m[1]);
           lod2Stat.tris += l2.tris; lod2Stat.hdTris += l2.hdTris; lod2Stat.bytes += l2.bytes.length;
-        } else lod2Stat.none.push(m[1]);
+        } else { lod2Stat.none.push(m[1]); fs.rmSync(path.join(hdOut, `SB_Hero_${m[1]}_HD_LOD2.sbl`), { force: true }); }
       }
     } else fs.copyFileSync(path.join(hdSrc, f), path.join(hdOut, f));
   }
@@ -266,6 +315,8 @@ if (fs.existsSync(hdSrc)) {
   console.log(`Welded (smooth normals, crease ${CREASE_DEG} deg): ${weldStat.heroes.length} image-to-3D heroes, ${weldStat.before} -> ${weldStat.after} vertices: ${weldStat.heroes.join(", ") || "none"}`);
   console.log(`LOD1: ${lod1.length} heroes, ${(100 * lodStat.tris / Math.max(1, lodStat.hdTris)).toFixed(0)}% of their triangles, ${(lodStat.bytes / 1048576).toFixed(1)} MB; full mesh only: ${lodStat.none.join(", ") || "none"}`);
   console.log(`LOD2: ${lod2.length} heroes, ${(100 * lod2Stat.tris / Math.max(1, lod2Stat.hdTris)).toFixed(0)}% of their triangles, ${(lod2Stat.bytes / 1048576).toFixed(2)} MB (${(lod2Stat.bytes / 1024 / Math.max(1, lod2.length)).toFixed(0)} KB each); none: ${lod2Stat.none.join(", ") || "none"}`);
+  console.log(`Band decimation: ${decStat.length} heroes${decStat.length ? ": " + decStat.join(", ") : ""}`);
+  console.log(bandLine(triOf));
   // Textures: one KTX2 per map. index_ktx.txt lists "<id> <maps>" (a albedo, n normal, m mask, o ambient occlusion) so the game asks for no missing file.
   const jobs = [], lines = [];
   const read = (p) => (p ? fs.readFileSync(p) : null);
@@ -273,7 +324,7 @@ if (fs.existsSync(hdSrc)) {
     const e = texOf.get(id); if (!e || !e.albedo) continue;
     const mine = [];
     const add = (kind, map, parts, job) => { const key = ktxKey(kind, parts); jobs.push({ key, kind, name: `${id} ${map}`, ...job }); mine.push({ key, map }); };
-    const alb = read(e.albedo); add("albedo", "albedo", [alb], { src: alb });
+    const alb = read(e.albedo); add(ALBEDO_HQ.has(id) ? "albedoHQ" : "albedo", "albedo", [alb], { src: alb });
     if (e.normal) { const n = read(e.normal); add("normal", "normal", [n], { src: n }); }
     if (e.glow || e.mat) { const g = read(e.glow), mt = read(e.mat), ridges = id === titanId; add("mask", "mask", [g, mt, ridges ? "ridges" : ""], { glow: g, mat: mt, ridges }); }
     if (e.ao) { const o = read(e.ao); add("ao", "ao", [o], { src: o }); }
@@ -307,7 +358,8 @@ for (const [dir, name] of accShip) {
   console.log(`accessory ${name}: ${(bytes.length / 1024).toFixed(0)} KB without images, ${doc.getRoot().listAnimations().length} clips`);
 }
 // Gzip the generated GLBs (see the header): the hero folders and the clip file, almost all of the size.
-// The four small base models committed in StreamingAssets/Models stay plain (no tracked files change).
+// The four base bodies (adventurer, hooded_adventurer, monarch, yeti) ship gzipped like the rest: about 3.0 MB plain, 1.0 MB
+// gzipped, and Unity stores StreamingAssets uncompressed in the APK (apk-space D1, owner 2026-12-05).
 // Plain copies are removed so only one form ships.
 let before = 0, after = 0;
 function gz(p) {
@@ -321,7 +373,7 @@ function gz(p) {
   fs.writeFileSync(p + "z", packed); fs.rmSync(p);
   before += raw.length; after += packed.length;
 }
-for (const n of ["heroes_hd", "heroes", "accessories", "ubc_anims.glb", ...fs.readdirSync(out).filter((f) => /^women_.*\.glb$/.test(f))]) gz(path.join(out, n));
+for (const n of ["heroes_hd", "heroes", "accessories", "ubc_anims.glb", "adventurer.glb", "hooded_adventurer.glb", "monarch.glb", "yeti.glb", ...fs.readdirSync(out).filter((f) => /^women_.*\.glb$/.test(f))]) gz(path.join(out, n));
 console.log(`GLBs gzipped: ${(before / 1048576).toFixed(1)} MB -> ${(after / 1048576).toFixed(1)} MB`);
 console.log(`Models ready in ${path.relative(process.cwd(), out)}`);
 // The Friends "What's in the works" board (Resources/WorksBoard.txt) from docs/sigilbound/STAGES.md (tools/works-board.mjs;

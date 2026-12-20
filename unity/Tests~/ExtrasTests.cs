@@ -70,10 +70,13 @@ static class ExtrasTests
         for (int i = 0; achOk && i < wa.Count; i++)
         {
             var a = Game.Achievements[i]; var o = wa[i];
-            achOk = a.Id == Json.Str(o, "id") && a.Name == Json.Str(o, "name") && a.Desc == Json.Str(o, "desc") && a.Goal == N(o, "goal") && SameReward(a.Reward, Json.Obj(o, "reward")) && a.Get(g) == N(o, "value");
+            var (webName, webDesc) = Game.AchievementWebText.TryGetValue(a.Id, out var wt) ? wt : (a.Name, a.Desc);   // Unity-only story fixes keep the web text here
+            achOk = a.Id == Json.Str(o, "id") && webName == Json.Str(o, "name") && webDesc == Json.Str(o, "desc") && a.Goal == N(o, "goal") && SameReward(a.Reward, Json.Obj(o, "reward")) && a.Get(g) == N(o, "value");
             if (!achOk) Console.WriteLine($"   achievement {a.Id}: value {a.Get(g)} vs {N(o, "value")}");
         }
-        Check(achOk, $"{Game.Achievements.Length} achievements: same names, goals, rewards and progress on the fixture save");
+        Check(achOk, $"{Game.Achievements.Length} achievements: same names, goals, rewards and progress on the fixture save (web text for the {Game.AchievementWebText.Count} story-fixed names)");
+        Check(Game.AchievementWebText.All(kv => Game.Achievements.Any(a => a.Id == kv.Key && (a.Name != kv.Value.Name || a.Desc != kv.Value.Desc))),
+            "achievements: every Unity-only story fix really changes its text (End of Act I, Titan Breaker ...)");
         int tomes0 = g.S.tomes, ready0 = g.AchReadyCount;
         Check(g.ClaimAch("win10") == null && g.ClaimAch("ch1") != null && g.S.ach.Contains("ch1") && g.ClaimAch("ch1") == null && g.AchReadyCount == ready0 - 1, "achievements claim once, only when reached");
         g.S.cleared = 30; var r5 = g.ClaimAch("ch5");

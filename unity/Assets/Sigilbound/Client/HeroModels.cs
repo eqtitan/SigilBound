@@ -74,10 +74,11 @@ namespace Sigilbound.Client
         // the last frame with clamp, e.g. deaths). With an Animator the controller decides looping.
         public bool Play(string name, bool loop = false, float fade = 0.18f, float speed = 1f, bool clamp = false)
         {
+            Posed = false;
             if (!Has(name)) return false;
             if (_hr != null)
             {
-                _current = name;
+                SetCurrent(name);
                 if (loop) _loopSpeed[_names[name]] = speed;
                 (string, float)? q = !loop && !clamp && IdleName != null && IdleName != name ? (_names[IdleName], IdleLoopSpeed) : ((string, float)?)null;
                 return _hr.Play(_names[name], loop, fade, speed, clamp, loop && Ambient(_names[name]), q);
@@ -90,7 +91,7 @@ namespace Sigilbound.Client
                 return true;
             }
             if (Anim == null) return false;
-            _current = name;
+            SetCurrent(name);
             var st = Anim[_names[name]];
             st.wrapMode = loop ? WrapMode.Loop : clamp ? WrapMode.ClampForever : WrapMode.Once;
             st.speed = speed;
@@ -105,6 +106,15 @@ namespace Sigilbound.Client
             return true;
         }
         public string Current => _current;   // the clip last started with Play (the beat tour logs it)
+        SpringBones _springs; bool _springsLooked;
+        // the clip last started also tells the hero's spring bones whether he is dying or defeated (SpringSolver.Lying, L364)
+        void SetCurrent(string name)
+        {
+            _current = name;
+            if (!_springsLooked) { _springs = Root != null ? Root.GetComponentInChildren<SpringBones>(true) : null; _springsLooked = _springs != null; }
+            if (_springs != null) _springs.SetLying(LyingClip(name) || _names.TryGetValue(name, out var c) && LyingClip(c));
+        }
+        static bool LyingClip(string n) => n != null && (n.StartsWith("Death", StringComparison.Ordinal) || n.StartsWith("Defeat", StringComparison.Ordinal));
         string _current; bool _frozen; readonly Dictionary<AnimationState, float> _frozenSpeeds = new Dictionary<AnimationState, float>();
 
         // Normalized time of the clip last started with Play (time-based: identical at any frame rate).
@@ -190,9 +200,10 @@ namespace Sigilbound.Client
         // Plays `name` from `fromT` (normalized) at `speed` (negative = backwards), holding when done.
         public bool PlayFrom(string name, float fromT, float speed)
         {
-            if (_hr != null && Has(name)) { _current = name; return _hr.PlayFrom(_names[name], fromT, speed); }
+            Posed = false;
+            if (_hr != null && Has(name)) { SetCurrent(name); return _hr.PlayFrom(_names[name], fromT, speed); }
             if (Anim == null || !Has(name)) return false;
-            _current = name;
+            SetCurrent(name);
             var st = Anim[_names[name]];
             st.wrapMode = WrapMode.ClampForever; st.speed = speed; st.time = Mathf.Clamp01(fromT) * st.length;
             Anim.CrossFade(st.name, 0.08f);
@@ -246,6 +257,16 @@ namespace Sigilbound.Client
         public bool Die() { var n = Style.Death.FirstOrDefault(Has); return n != null && Play(n, false, 0.12f, 1f, true); }
         public void Win() { if (Style.WinHold) Play(Style.Win, false, 0.25f, Style.WinSpeed, true); else Play(Style.Win, true, 0.25f, Style.WinSpeed); }
         public void Run(bool back = false) => Play(back && Has("Run_Back") ? "Run_Back" : "Run", true, 0.15f, (back ? 1.5f : 1.4f) * Tempo);
+        // Travel at a matched play speed (Core.Travel, motion audit 2026-12-04): forward for the run-in; back = the run home as
+        // a backpedal (the run clip played backwards), never a forward jog sliding backwards. Tempo is the hero's gait.
+        public void RunAt(float speed, bool back)
+        {
+            var n = back && Has("Run_Back") ? "Run_Back" : "Run";
+            Play(n, true, 0.15f, (back ? -1f : 1f) * Mathf.Abs(speed) * Tempo);
+        }
+        // The file's own clip behind a battle-state name ("Run" -> "Jog_Fwd_Loop"), without Blender's path or suffix.
+        public string ClipName(string state) => !_names.TryGetValue(state, out var st) ? null
+            : System.Text.RegularExpressions.Regex.Replace(st.Split('|').Last().Replace(" - Queued Clone", ""), @"\.\d{3}$", "");
 
         // Seconds into `name`'s current cycle while it plays, else -1 (event crossings such as the Titan's footfalls).
         public float StateTime(string name)
@@ -258,10 +279,14 @@ namespace Sigilbound.Client
         }
 
         // A frozen frame of `name` at normalized time t (screenshot tour): exact, whatever the frame rate.
+        // True after Pose (a frozen frame for a screenshot) until the next Play: layers that ease in (StanceLayer) show their
+        // settled state then, as the game would after the ease (the clip tour shot frames 2 frames after posing).
+        public bool Posed { get; private set; }
         public bool Pose(string name, float t)
         {
+            Posed = true;
             if (!Has(name)) return false;
-            _current = name;
+            SetCurrent(name);
             if (_hr != null) { _hr.Pose(_names[name], t); return true; }
             if (Anim == null) return false;
             Anim.Stop();
@@ -906,12 +931,55 @@ namespace Sigilbound.Client
             if (!_lowDetail && m.GetTexture("_BumpMap") != null) m.EnableKeyword("_NORMALMAP"); else m.DisableKeyword("_NORMALMAP");
         }
 
+        // Heroes whose element rim is narrower and softer than the shader's own (from 0.5, strength 0.7). The rim is added on top
+        // of the paint, so on near-black armour the Flame colour turned every sloping surface flesh pink: Ilsabet's lower back
+        // read as bare skin from the battle camera and her lifted hip cloth as pink card (build 48817855661, L391).
+        static readonly Dictionary<string, (float from, float strength)> RimOf = new Dictionary<string, (float, float)> { ["ilsabet"] = (0.72f, 0.3f) };
+
+        // Heroes whose metal map marks their real gold (Resources/GoldMapped.txt, one hero id per line, '#' comments): the shader's
+        // "saturated yellow is gold" guess is switched off for them, so yellow cloth stays cloth (Aurelia's cape read as glossy
+        // metal because the guess cannot tell her cape from her trim). Everyone else keeps the guess.
+        static HashSet<string> _goldMapped;
+        public static HashSet<string> ParseIdList(string text)
+        {
+            var ids = new HashSet<string>(StringComparer.Ordinal);
+            if (string.IsNullOrEmpty(text)) return ids;
+            foreach (var raw in text.Split((char)10))
+            {
+                int hash = raw.IndexOf('#');
+                var line = (hash >= 0 ? raw.Substring(0, hash) : raw).Trim();
+                if (line.Length > 0) ids.Add(line);
+            }
+            return ids;
+        }
+        static bool GoldMapped(string id)
+        {
+            if (_goldMapped == null) { var t = Resources.Load<TextAsset>("GoldMapped"); _goldMapped = ParseIdList(t != null ? t.text : null); }
+            return _goldMapped.Contains(id);
+        }
+
+        // Heroes whose dark paint keeps the look it had before the hero shading upgrade (shader _DarkLift: 0 = no lift, no steel
+        // look, no plate light). Their dark cloth is painted in uneven patches that black hid; lifted, it read as blotches up close
+        // (reviewer, runs 48842637376 and 48860429318: Morwenna's dress; L324). Repainting is the real fix. Aurelia had a row too; the
+        // owner chose her lifted look, violet leggings included (2026-12-11). Ilsabet (owner, art 3 build 49209217255, 2026-12-14): the lift,
+        // plate light and form hue turned her blackened plate slate grey with a violet cast, most of all from behind; she was approved
+        // (build 48860433320) before the upgrade, so her row keeps that blackened look.
+        internal static readonly Dictionary<string, float> DarkLiftOf = new Dictionary<string, float> { ["morwenna"] = 0f, ["ilsabet"] = 0f };
+
+        // Heroes that take less of the battle midtone lift (shader _MidLift x _SigilLift, BattleLight.Lifted: near-black paint raised
+        // toward grey so dark heroes read in battle). Ilsabet's blackened plate went slate grey with a violet cast under it (art 3
+        // build 49209217255); her DarkLiftOf row alone did not help (build 49301580071), the lift is applied before the shading. L394.
+        internal static readonly Dictionary<string, float> MidLiftOf = new Dictionary<string, float> { ["ilsabet"] = 0f };
+
         static Material HdMaterial(string id, Texture2D alb, Texture2D nrm, Texture2D maskTex, Element el, bool hollow, bool titan = false, Texture2D aoTex = null)
         {
             var sh = Shader.Find("Sigilbound/CharacterPainted");
             var tmpl = Resources.Load<Material>("SigilMaterials/HeroPainted");
             Material mat = tmpl != null ? new Material(tmpl) : sh != null ? new Material(sh) : new Material(Materials.Lit(Color.white, 0, 0.3f));
             mat.name = "HD_" + id;
+            if (mat.HasProperty("_GoldGuess")) mat.SetFloat("_GoldGuess", GoldMapped(id) ? 0f : 1f);
+            if (!titan && DarkLiftOf.TryGetValue(id, out var darkLift) && mat.HasProperty("_DarkLift")) mat.SetFloat("_DarkLift", darkLift);
+            if (!titan && MidLiftOf.TryGetValue(id, out var midLift) && mat.HasProperty("_MidLift")) mat.SetFloat("_MidLift", midLift);
             if (mat.HasProperty("_BaseMap")) mat.SetTexture("_BaseMap", alb);
             mat.mainTexture = alb;
             if (nrm != null && mat.HasProperty("_BumpMap")) { mat.SetTexture("_BumpMap", nrm); mat.EnableKeyword("_NORMALMAP"); }
@@ -923,9 +991,13 @@ namespace Sigilbound.Client
                 if (mat.HasProperty("_GlowColor")) mat.SetColor("_GlowColor", titan ? TitanSeam(el) * (float)TitanSpec.Current.GlowGain : (hollow ? Palette.Hex("#ff3355") : Palette.Element(el)) * 2.2f);
             }
             if (mat.HasProperty("_RimColor")) mat.SetColor("_RimColor", titan ? TitanSeam(el) : hollow ? Palette.Hex("#ff3355") : Palette.Element(el));
+            if (!hollow && !titan && RimOf.TryGetValue(id, out var rimOf) && mat.HasProperty("_RimFrom")) { mat.SetFloat("_RimFrom", rimOf.from); mat.SetFloat("_Rim", rimOf.strength); }
             // The Titan's seams and visor glow only on front faces (art review H3): single-sided, whatever the
             // template says, so no glow island can show through the far side of a plate.
             if (titan && mat.HasProperty("_Cull")) mat.SetFloat("_Cull", (float)UnityEngine.Rendering.CullMode.Back);
+            // Its seams run through the ramp (ember edge, element colour, white only in a flare core) instead of clipping to flat
+            // white (battle scenes review E4; SigilCharacterPainted TitanSeam, Core BattleFx.TitanSeam).
+            if (titan && mat.HasProperty("_GlowRamp")) mat.SetFloat("_GlowRamp", 1f);
             // The crystal ridges (mask red): dark until it attacks (TitanBody ramps _RidgeColor), with a little sheen.
             if (titan && mat.HasProperty("_RidgeColor")) { mat.SetColor("_RidgeColor", Color.black); mat.SetFloat("_Metallic", 0.35f); }
             // Metal reflection for the accessory metal maps (hd_materials.py); never on the Titan (its mask R is the
@@ -1028,10 +1100,28 @@ namespace Sigilbound.Client
                     if (job.IsFaulted) Debug.LogWarning($"Sigilbound: LOD1 of {id} unreadable, using the full mesh: {job.Exception?.GetBaseException().Message}");
                     else lod = job.Result;
                 }
-                var gltf = new GLTFast.GltfImport(null, null, new SigilMaterialGenerator());
-                var load = gltf.LoadGltfBinary(glb, null, new GLTFast.ImportSettings { AnimationMethod = GLTFast.AnimationMethod.Legacy, GenerateMipMaps = false });
-                while (!load.IsCompleted) yield return null;
-                if (load.IsFaulted || !load.Result) { Debug.LogWarning($"Sigilbound: couldn't load the high-detail {id}"); gltf.Dispose(); yield break; }
+                // Step 149 (spread): one import at a time, started in a heavy-slot frame, paced by LoadPacer; its main-thread
+                // time goes to an SBPERF gltf line (it was the one untimed step of a load). Spread off: the old way, all at once.
+                bool paced = PerfLog.Spread;
+                if (paced)
+                {
+                    while (!PerfPolicy.GltfMayStart(PerfLog.Spread, _gltfBusy, Time.unscaledTime, _gltfSince)) yield return null;
+                    yield return HeavySlot();
+                    if (_hdLibs.ContainsKey(cacheKey)) yield break;
+                    _gltfBusy = true; _gltfSince = Time.unscaledTime;
+                }
+                long gltfT0 = PerfLog.Now; int gltfF0 = Time.frameCount;
+                var pacer = paced ? new LoadPacer(DefaultAgent()) : null;
+                var gltf = new GLTFast.GltfImport(null, pacer, new SigilMaterialGenerator());
+                var gltfCtx = new TimedContext(System.Threading.SynchronizationContext.Current) { Paced = paced, Label = cacheKey };
+                System.Threading.Tasks.Task<bool> load = null;
+                try { gltfCtx.Run(() => load = gltf.LoadGltfBinary(glb, null, new GLTFast.ImportSettings { AnimationMethod = GLTFast.AnimationMethod.Legacy, GenerateMipMaps = false })); }
+                catch (Exception ex) { Debug.LogWarning($"Sigilbound: glTF import of {id} threw: {ex.Message}"); }
+                while (load != null && !load.IsCompleted) yield return null;
+                if (pacer != null) pacer.Loading = false;
+                if (paced) _gltfBusy = false;
+                Debug.Log($"SBPERF gltf {cacheKey}: main thread {gltfCtx.Ms:0.0} ms in {gltfCtx.Slices} slices over {Time.frameCount - gltfF0} frames, longest slice {gltfCtx.Longest:0.0} ms; {PerfLog.Ms(gltfT0):0} ms to done ({(paced ? "paced, one at a time" : "at once")})");
+                if (load == null || load.IsFaulted || !load.Result) { Debug.LogWarning($"Sigilbound: couldn't load the high-detail {id}"); gltf.Dispose(); yield break; }
                 // GPU copies only (no CPU copy of any map). Spread over frames (performance review #4): each upload
                 // or decode takes its own HeavySlot frame. SBPERF lines log each step's main-thread time.
                 var sw = System.Diagnostics.Stopwatch.StartNew(); double tAlb = 0, tNrm = 0, tGlow = 0, tMask = 0, tLod = 0;
@@ -1100,6 +1190,7 @@ namespace Sigilbound.Client
                 }
                 var e = new HdEntry { Gltf = gltf, Used = Time.unscaledTime, Claimed = Time.unscaledTime, Full = lodMesh != null ? full : null, Lod = lodMesh };
                 e.Mat = HdMaterial(id, albTex, nrmTex, maskTex, el, hollow, cacheKey.StartsWith("titan|"), aoTex);
+                if (!cacheKey.StartsWith("titan|")) TwoSided.Apply(e.Mat, id);   // single-layer shells: both faces (Client/TwoSided.cs)
                 e.Tex.Add(albTex); e.Tex.Add(nrmTex); e.Tex.Add(maskTex); e.Tex.Add(aoTex);
                 _hdLibs[cacheKey] = e;
                 EvictIdle();
@@ -1164,6 +1255,10 @@ namespace Sigilbound.Client
             else if (task != null && task.Result != null) t = task.Result.texture;
             if (t == null && ++_ktxFails <= 3) Debug.LogWarning("Sigilbound: KTX2 transcoding failed on this device");
             if (t != null) t.wrapMode = TextureWrapMode.Repeat;
+            // Shading upgrade (2026-12-04): new textures come up bilinear, which snaps between mip levels (a visible band
+            // across a hero walking toward the camera). Trilinear blends them; the albedo also gets 2x anisotropic for
+            // the battle camera's slanted view of shoulders and heads. Costs a few GPU cycles per hero pixel, no memory.
+            if (t != null) { t.filterMode = FilterMode.Trilinear; t.anisoLevel = linear ? 1 : 2; }
             mainMs(ctx.Ms);
             done(t);
 #else
@@ -1176,14 +1271,35 @@ namespace Sigilbound.Client
         sealed class TimedContext : System.Threading.SynchronizationContext
         {
             readonly System.Threading.SynchronizationContext _inner;
-            public double Ms;
+            public double Ms, Longest;
+            public int Slices;
+            // Paced: a glTF load whose slices count toward the frame's shared glTF budget (LoadPacer, PerfPolicy.GltfDefer).
+            // Label: logs "SBPERF gltf <label> slice" for any single slice of PerfPolicy.GltfSliceLogMs or more, in the frame
+            // it ran, so a phone check spike carries it.
+            public bool Paced;
+            public string Label;
             public TimedContext(System.Threading.SynchronizationContext inner) { _inner = inner; }
             public void Run(Action a)
             {
                 var prev = Current; SetSynchronizationContext(this);
+                bool pace = Paced && _pacedDepth++ == 0;
+                if (pace) { int f = Time.frameCount; if (f != _pacedFrame) { _pacedFrame = f; _pacedFrameMs = 0; } _pacedStart = PerfLog.Now; }
                 var sw = System.Diagnostics.Stopwatch.StartNew();
-                try { a(); } finally { Ms += sw.Elapsed.TotalMilliseconds; SetSynchronizationContext(prev); }
+                try { a(); }
+                finally
+                {
+                    double ms = sw.Elapsed.TotalMilliseconds;
+                    Ms += ms; Slices++; if (ms > Longest) Longest = ms;
+                    if (Paced && --_pacedDepth == 0) { _pacedFrameMs += ms; _pacedStart = 0; }
+                    if (Label != null && ms >= PerfPolicy.GltfSliceLogMs) Debug.Log($"SBPERF gltf {Label} slice {ms:0.0} ms");
+                    SetSynchronizationContext(prev);
+                }
             }
+            // Main-thread time paced glTF loads have used in this frame, the running slice included.
+            static int _pacedFrame = -1, _pacedDepth;
+            static double _pacedFrameMs;
+            static long _pacedStart;
+            public static double PacedMs() => (_pacedFrame == Time.frameCount ? _pacedFrameMs : 0) + (_pacedStart != 0 ? PerfLog.Ms(_pacedStart) : 0);
             public override void Post(System.Threading.SendOrPostCallback d, object state)
             {
                 if (_inner != null) _inner.Post(_ => Run(() => d(state)), null); else Run(() => d(state));
@@ -1191,6 +1307,39 @@ namespace Sigilbound.Client
             public override void Send(System.Threading.SendOrPostCallback d, object state) => Run(() => d(state));
             public override System.Threading.SynchronizationContext CreateCopy() => this;
         }
+
+        // Team-screen stalls (phone check, build 2128, SM-X700 on Low: 27 hitches up to 134 ms in the team step): opening the
+        // team screen preloads a stage's Hollow enemies, eight glTF imports at once. glTFast's default agent breaks its work
+        // at a 0.5-frame budget, but every import checks it on its own and the steps after its job waits don't check it at
+        // all, so several imports' main-thread chunks (mesh creation, skins, clips, materials) landed in the same frame, on top
+        // of the frame's heavy slot (a texture upload, a LOD1 build or a figure set-up). While loading, this agent also waits
+        // when the heavy slot is taken this frame or paced glTF work already used its budget (PerfPolicy.GltfDefer); after
+        // the load (instantiate) it is glTFast's default agent, unchanged.
+        sealed class LoadPacer : GLTFast.IDeferAgent
+        {
+            readonly GLTFast.IDeferAgent _inner;
+            public bool Loading = true;
+            public LoadPacer(GLTFast.IDeferAgent inner) { _inner = inner; }
+            bool Hold() => Loading && PerfPolicy.GltfDefer(PerfLog.Spread, _heavyFrame == Time.frameCount, TimedContext.PacedMs());
+            public bool ShouldDefer() => Hold() || (_inner != null && _inner.ShouldDefer());
+            public bool ShouldDefer(float duration) => Hold() || (_inner != null && _inner.ShouldDefer(duration));
+            public async System.Threading.Tasks.Task BreakPoint() { if (ShouldDefer()) await System.Threading.Tasks.Task.Yield(); }
+            public async System.Threading.Tasks.Task BreakPoint(float duration) { if (ShouldDefer(duration)) await System.Threading.Tasks.Task.Yield(); }
+        }
+        // glTFast's own default agent (a MonoBehaviour it creates once), taken from a throwaway import.
+        static GLTFast.IDeferAgent _defaultAgent;
+        static GLTFast.IDeferAgent DefaultAgent()
+        {
+            if (_defaultAgent == null || (_defaultAgent is UnityEngine.Object o && o == null))   // == null: Unity's fake null (L032)
+            {
+                var probe = new GLTFast.GltfImport(null, null, new SigilMaterialGenerator());
+                _defaultAgent = probe.DeferAgent; probe.Dispose();
+            }
+            return _defaultAgent;
+        }
+        // One high-detail glTF import at a time (PerfPolicy.GltfMayStart).
+        static bool _gltfBusy;
+        static float _gltfSince = -100f;
 
         // The LOD1 mesh: the full mesh's kept vertices (positions, normals, UVs, skin weights unchanged) and the
         // LOD's triangles, with the full mesh's bind poses and bounds. Checked against the full mesh first (vertex
@@ -1417,11 +1566,14 @@ namespace Sigilbound.Client
                 // over the shared clips of the same name on the legs only.
                 if (DigitigradeLegs.Needed(holder)) root.AddComponent<DigitigradeLegs>().Init(holder, anim, bk.Gltf.GetAnimationClips());
             }
+            // Forearm twist helpers (Tools~/models/forearm_twist.mjs, L376): the clip's forearm roll spread from elbow to wrist.
+            if (ForearmTwist.Needed(holder)) root.AddComponent<ForearmTwist>().Init(holder);
             // Physics standard (Core/Rig/RigPhysics.cs, docs/sigilbound/art/PHYSICS.md): every hero gets the body collider
             // set - a library rig got its BodyPhysics above; a legacy hero gets one from the default biped profile here (no
             // chains of its own). Spring chains in the GLB (sb_* nodes: capes, skirts, tails, hair) collide with it.
             var bodyPhys = root.GetComponent<BodyPhysics>();
             if (bodyPhys == null) { bodyPhys = root.AddComponent<BodyPhysics>(); bodyPhys.Init(holder, RigProfiles.Legacy(profileId)); }
+            if (hr == null && !titan && FallPoseRig.Needed(id)) root.AddComponent<FallPoseRig>().Init(holder, id, anim);
             if (SpringBones.Needed(holder)) root.AddComponent<SpringBones>().Init(holder, id, bodyPhys);
             if (Companion.Needed(holder)) root.AddComponent<Companion>().Init(holder);   // a companion in the GLB (Gloam's Wisp)
             if (titan)
@@ -1472,6 +1624,7 @@ namespace Sigilbound.Client
             }
             else model = titan ? new HeroModel(holder.gameObject, anim, (float)(spec.HornWorld / spec.ViewScale), AnimStyle.TitanHd, TitanAliases())
                                : new HeroModel(holder.gameObject, anim, 2.3f * hgt, AnimStyle.Hd(id), AnimStyle.HdAliasesFor(id));
+            bodyPhys.Model = model;
             var shown = Reveal(holder, model);
             setupMs += PerfLog.Ms(setupT0);
             Debug.Log($"SBPERF fig {cacheKey}: instantiate {instCtx.Ms:0.0} ms, set-up {setupMs:0.0} ms ({(hr != null ? "humanoid" : "legacy")} rig)");

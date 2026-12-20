@@ -194,7 +194,7 @@ meet through each joint (Lune's and Saskia's rays failed: not tried). Measured o
 | Hero | Torn area (tear_check) | > 3x stretch share | Frames | Verdict |
 |---|---|---|---|---|
 | benedict (pilot 1's depths) | 4595 -> 2689 (-41%) | 0.176 -> 0.106 | clearly less torn in Sword_Attack, Jog, Death01 | **SHIP** |
-| brega | 5942 -> 3787 (-36%) | 0.209 -> 0.106 | less torn back in Sword_Attack, hip in Punch_Cross | **SHIP** |
+| brega | 5942 -> 3787 (-36%) | 0.209 -> 0.106 | less torn back in Sword_Attack, hip in Punch_Cross | SHIP, then dropped 2026-12-20 (see below) |
 | odo | 12412 -> 9904 | 0.760 -> 0.598 | no visible difference | not shipped |
 | neve | 16160 -> 13184 | 1.793 -> 1.587 | the big tears are the gown split by her legs (weights) | not shipped |
 | wystan | 23988 -> 21096 | 1.584 -> 1.466 | small; Defeat_Slump end worse; his coat is on his arm bones | not shipped alone; shipped with trunk weights (section 11) |
@@ -205,6 +205,10 @@ Why the split: the hard-surface pair had blocky weights (whole blocks on one bon
 they tear. On the soft heroes the weights blend across the trunk, so moving the pivot changes little; their tears come from
 weights (Neve's gown, Wystan's coat): step 2's soft pilot. Both shipped heroes' body colliders were re-measured
 (`physics_classify.py`), and their tear_baseline lines were lowered.
+
+Update 2026-12-20: main remodelled Brega (and Odo, Barley, Holt) from their portraits as separate parts (aaa/remodels-4) while
+this branch waited, so Brega's recentre of the old fused mesh was dropped: main's model, colliders and tear line stand.
+Benedict's model is unchanged on main, so his recentre still ships.
 
 ## 11. Step 2 result: soft pilot on Wystan (2026-12-05, branch `rig/wystan-soft`)
 
@@ -232,7 +236,7 @@ battle cameras +-70, front, back and back diagonals; numbers for the whole set):
 Why the pair works: his spine joints sat on his chest, 30 cm in front of his arm pivots. Any blend between spine and arm
 then tore when the arms swung. With the spine moved back to the body's middle, both rotate about nearly the same place.
 tear_check torn area 23595 -> 19254 (-18 %), sunk 99 -> 64; group audit stretch 3.73 -> 3.54 % (it counts every triangle,
-hidden inner layers included, so it understates the visible change, L180). Body colliders re-measured (chest, spine,
+hidden inner layers included, so it understates the visible change, L423). Body colliders re-measured (chest, spine,
 hips now 0.25-0.30 m: measured from the body's middle); tear_baseline line lowered.
 
 Left as they were: the coat front and sides (the coat is fused to his legs, a weight fix cannot free it: L018); in the

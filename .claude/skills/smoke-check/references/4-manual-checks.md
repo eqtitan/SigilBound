@@ -122,7 +122,7 @@ question: "Mobile Platform — select any items that FAILED (leave all unselecte
 multiSelect: true
 options:
   - "Touch controls — FAILED (describe issue after)"
-  - "Orientation change (portrait ↔ landscape) — FAILED (describe what breaks after)"
+  - "Orientation change: turning the phone upright keeps the game in landscape (Sigilbound is landscape only) — FAILED (describe what happens)"
   - "Background / foreground transition (home button) — FAILED (describe issue after)"
   - "Performance / thermal throttling on target device — FAILED (describe after)"
 ```

@@ -180,3 +180,43 @@ static class TitanMechanicsTests
     // Heroes added after that measurement stay out of the random teams, so the sample (and the goldens) hold (L006).
     static readonly string[] AddedAfterTitanGolden = { "gloam", "ashmira" };
 }
+
+// E5 (battle scenes review): the Titan's hit reactions. Its MaxHp is a placeholder (99,999,999, L053), so "over 14% of
+// max HP" never fired and only crits staggered it. Its hits are measured against its top reward tier (Relics.TitanMaxHp):
+// a crit, an ultimate or a hit over 1.5% of it (2,700) gives the heavy stagger, at most one per Titan turn.
+static class TitanStaggerTests
+{
+    public static void Run(Action<bool, string> check)
+    {
+        long top = Relics.TitanMaxHp;
+        check(top == GameData.TitanTiers[GameData.TitanTiers.Length - 1].Dmg && top < 10_000_000,
+            $"titan stagger: hits measured against the top tier ({top}), not the placeholder MaxHp");
+        double s = Impact.ReactShare(5000, 99_999_999, true), sOld = 5000 / 99_999_999.0;
+        check(s > Impact.TitanHeavyShare && sOld <= Impact.TitanHeavyShare && !Impact.HeavyHit(false, sOld),
+            $"titan stagger: a 5,000 hit is big on the Titan ({s:0.000} of {top}); against the placeholder it was {sOld:0.00000}");
+        check(Impact.ReactShare(5000, 20000, false) == 0.25 && Impact.HeavyHit(false, 0.25) && !Impact.HeavyHit(false, 0.14) && Impact.HeavyHit(true, 0),
+            "titan stagger: other units keep crit or over 14% of their own max HP");
+
+        // One heavy stagger per Titan turn; the control: the same inputs stagger again once the Titan has acted (L114).
+        var st = new Impact.TitanStagger();
+        bool small = st.Take(false, false, 1000.0 / top);
+        bool first = st.Take(true, false, 0), second = st.Take(true, true, 0.5), third = st.Take(false, false, 0.2);
+        st.NewTurn();
+        bool afterTurn = st.Take(false, true, 0);
+        st.NewTurn();
+        bool big = st.Take(false, false, 0.02);
+        check(!small && first && !second && !third && afterTurn && big,
+            $"titan stagger: small hit light ({small}), first crit heavy ({first}), then capped ({second},{third}); the next turn an ultimate ({afterTurn}) and a big hit ({big}) stagger");
+
+        // The client wiring: BattleController reads the shared rule, and the Titan gets a hit shake (not the hero knockback).
+        string root = AppContext.BaseDirectory;
+        for (int i = 0; i < 8 && root != null && !Directory.Exists(Path.Combine(root, "Assets", "Sigilbound", "Client")); i++) root = Path.GetDirectoryName(root);
+        if (root == null) { check(true, "titan stagger: client sources not found here (skipped)"); return; }
+        var bc = File.ReadAllText(Path.Combine(root, "Assets", "Sigilbound", "Client", "BattleController.cs"));
+        var cv = File.ReadAllText(Path.Combine(root, "Assets", "Sigilbound", "Client", "CharacterView.cs"));
+        check(bc.Contains("Impact.ReactShare(e.Amount, e.Unit.MaxHp, e.Unit.Titan)") && bc.Contains("_titanStagger.Take(") && bc.Contains("_titanStagger.NewTurn()")
+              && !bc.Contains("v.Hit(e.Crit || e.Amount / (float)Mathf.Max(1, e.Unit.MaxHp) > 0.14f)"),
+            "titan stagger: BattleController uses Impact.ReactShare and one TitanStagger per Titan turn");
+        check(cv.Contains("StartCoroutine(TitanShake(big))"), "titan stagger: the Titan gets its hit shake (CharacterView.TitanShake)");
+    }
+}

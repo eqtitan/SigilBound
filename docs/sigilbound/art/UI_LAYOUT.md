@@ -18,22 +18,24 @@ screen (L017).
 
 | Shape | Pixels | UI scale |
 |---|---|---|
-| phone 16:9, both ways | 1920x1080, 1080x1920 | phone |
-| phone 19.5:9, both ways | 2340x1080, 1080x2340 | phone |
+| phone 16:9 | 1920x1080 | phone |
+| phone 19.5:9 | 2340x1080 | phone |
 | the owner's Galaxy S26+ (19.5:9) | 2000x923 | phone |
-| phone 20:9, both ways | 2400x1080, 1080x2400 | phone |
-| phone 21:9, both ways | 2520x1080, 1080x2520 | phone |
-| tablet 4:3, both ways | 2048x1536, 1536x2048 | phone |
+| phone 20:9 | 2400x1080 | phone |
+| phone 21:9 | 2520x1080 | phone |
+| tablet 4:3 | 2048x1536 | phone |
 | desktop 16:9 | 1920x1080 | desktop |
 | desktop 21:9 | 2560x1080 | desktop |
 
-The CI matrix step lists the same shapes (a test keeps the two in step). Add a shape to both when a new class of device
+All shapes are landscape: phones and tablets are locked to landscape (owner, 2026-12-18, decisions/landscape-only), so the five portrait shapes were
+retired from the matrix, the phone tour and the checks. The portrait layouts below are kept only as the fallback for a PC
+window dragged taller than it is wide; nothing checks them any more. The CI matrix step lists the same shapes (a test keeps the two in step). Add a shape to both when a new class of device
 matters.
 
 ## 2. Scale from the short side
 
-- Landscape lays out `RefH` units tall: 480 on phones and tablets, 600 on desktops (`DisplayShapes.RefH`). Portrait lays
-  out a 390-unit column scaled to the width. `Ui.Scale` is `DisplayShapes.ScaleOf`, the only place this is worked out.
+- Landscape lays out `RefH` units tall: 480 on phones and tablets, 600 on desktops (`DisplayShapes.RefH`). A window taller than
+  wide (PC only) lays out a 390-unit column scaled to the width. `Ui.Scale` is `DisplayShapes.ScaleOf`, the only place this is worked out.
 - So text and buttons are the same size in units on every shape; a wider screen only gets more room along its long side.
 - Never lay out in pixels or in fractions of the long side. Physical sizes (tap targets) use `Ui.Dp` (48 dp, 56 with
   Larger tap targets).
@@ -47,7 +49,7 @@ matters.
 - Anchor to edges and centres, not to fixed offsets from a corner: the battle HUD's Pause and round pill to the safe top
   left, Auto and speed to the top right, the skill banner to the centre, the skill buttons to the bottom right.
 - Wide aspects (19.5:9 and up): the extra width goes to the sides of centred content and to the battle view; menus keep
-  their 390-unit column centred (Home and the battle use the full width). Tall aspects (portrait): the extra height goes to
+  their 390-unit column centred (Home and the battle use the full width). Tall PC windows: the extra height goes to
   scrolling lists, never to stretched art.
 - Paintings keep their aspect (cover, or letterbox when cropping would cut a landmark: `MapLayout.ImageRect`); anything
   placed on a painting is placed on the drawn image, not the frame.
@@ -95,7 +97,7 @@ matters.
   for the heroes' bars. The rules (`Core/LayoutRules`) are measured between units standing at their spots.
 - **Nobody at any screen edge, feet included** (stage 12 gate, B9). The battle camera fits the line-up, whole bodies and
   0.68 of each unit's width either side, to 94% of the width (`BattleLine.View`) and backs off while a real model still
-  touches any edge. Heroes stand at least 18% of the height on landscape phones, 15% on other landscape shapes, 8% in portrait (`LayoutReport.MinHeroFor`); the real build checks it at every matrix shape. In Titan fights the shipped worm view crops the team at the waist by design, so there only the sides and top count. Portrait bars are 0.68 as wide (`UnitBar.CompactK`) and a portrait boss shows its BOSS badge without the crown plate. Bars keep 2 units clear of every other body (`UnitBar.BodyGap`).
+  touches any edge. Heroes stand at least 18% of the height on landscape phones, 15% on other landscape shapes (`LayoutReport.MinHeroFor`; its 8% portrait rule only covers a tall PC window); the real build checks it at every matrix shape. In Titan fights the shipped worm view crops the team at the waist by design, so there only the sides and top count. Portrait bars are 0.68 as wide (`UnitBar.CompactK`) and a portrait boss shows its BOSS badge without the crown plate. Bars keep 2 units clear of every other body (`UnitBar.BodyGap`).
 - No turn strip: the soft ring under the unit whose turn it is is the only turn cue (no rune disc, no element discs).
 - Floating numbers rise from the hit unit itself (its upper body, under its bar) with a dark outline; they stay with
   their unit (`NumberLayout.Orphan`: within 2 of their heights sideways, a few rows up or down) and never sit on a bar
@@ -103,7 +105,7 @@ matters.
   damage number; WEAK / RESIST is a tag beside the number; identical status words in one instant are one line over the
   group; shields show on the bars, not as floating text. Combat text says what changed and by how much: every effect
   word carries its value ("Turn Meter -30%", "Pulled: Turn Meter -20%", "2 debuffs cleansed").
-- Portrait looks straight across the lane from behind the allies, each row in two staggered ranks (`BattleLine.PortraitSlots`; allies at the bottom, foes at the top) with a wider
+- A tall PC window (portrait, no longer a checked shape) looks straight across the lane from behind the allies, each row in two staggered ranks (`BattleLine.PortraitSlots`; allies at the bottom, foes at the top) with a wider
   lens; the same bar and number rules hold, figures are smaller (the row runs across the narrow side).
 - Map labels take the first free spot round their medallion, clear of every medallion, label, the title ribbon and the
   counter, inside the map (`MapLayout.Labels`); medallions are sized from the painting's height (`MapLayout.MedalSize`).
@@ -128,7 +130,7 @@ matters.
 
 1. `cd unity/Tools~/models && node prepare-models.mjs`, then `cd unity/Tests~ && dotnet run -c Release`: the
    "Layout standard" section runs every rule at every shape.
-2. One real build (workflow_dispatch on the branch, once: L005), then open `sigilbound-unity-smoke/matrix/<shape>/` and
+2. One real build (workflow_dispatch on the branch, once: L005), then open the `sigilbound-unity-matrix` artifact's `matrix/<shape>/` (its own job since L221) and
    look at every frame, with its `shots.log` (`SBMATRIX`, `SBFIT`, `SBPLATES`, `SBFLASH`); battles also in
-   `sigilbound-unity-smoke/layout/` (`SBLAYOUT`).
+   the `sigilbound-unity-layout` artifact's `layout/` (`SBLAYOUT`; its own job, with the phone tour, since L223).
 3. Compare the owner's shape (`phone-s26-land`, 2000x923) with the owner's screenshot when one exists.

@@ -91,12 +91,13 @@ namespace Sigilbound.Client
             CalendarPanel(Ui.ToRect(L.Panel));
             bool can = G.LoginAvailable;
             // One line on the button at every width (QA r2 S4-2: "tomorrow" wrapped below the plate).
-            float lw = L.Claim.W - 40;
+            float lw = UiLayout.LabelRoom(L.Claim, false) - 8;   // the button's own label room (QA r3 N3: W - 40 wrapped on the 4:3 tablet)
             const string claimedFull = "Claimed · come back tomorrow";
             string label = can ? $"Claim day {G.CalendarNextDay}" : Ui.FitSize(claimedFull, lw, 15, 12, true) > 12 ? claimedFull : "Claimed · back tomorrow";
             int lpx = Ui.FitSize(label, lw, 15, 11, true);
             if (!pin && Ui.Button(Ui.ToRect(L.Claim), label, Ui.Kind.Primary, lpx, can)) ClaimCalendarNow();
             Scroller.End();
+            if (pin) ScrollFade(view, _calendarScroll.y, L.Claim.Y - 6);   // more days below the fold (QA r3 N7)
             if (pin && Ui.Button(new Rect(area.x + L.Claim.X, area.yMax - claimH - 6, L.Claim.W, claimH), label, Ui.Kind.Primary, lpx, can)) ClaimCalendarNow();
         }
 
@@ -129,8 +130,19 @@ namespace Sigilbound.Client
             DrawRewardParts(mid, Calendar.CellReward(day), 12, claimed ? Palette.Dim : Palette.Text);
             if (claimed)
             {
-                Icons.Draw(new Rect(foot.x + 1, foot.center.y - 5, 10, 10), Icon.Check, Palette.Good);
-                Ui.Text(new Rect(foot.x + 12, foot.y, foot.width - 12, foot.height), "Claimed", 11, Palette.Good);
+                // Check and word side by side in the foot; on a narrow cell (4:3 tablet landscape, where the hero panel takes
+                // 180 units) the word would cut there, so the check moves up beside the day number, as on milestone tiles,
+                // and the word gets the whole foot (L386).
+                if (Ui.FitsAtFloor("Claimed", foot.width - 12, 11))
+                {
+                    Icons.Draw(new Rect(foot.x + 1, foot.center.y - 5, 10, 10), Icon.Check, Palette.Good);
+                    Ui.Text(new Rect(foot.x + 12, foot.y, foot.width - 12, foot.height), "Claimed", 11, Palette.Good);
+                }
+                else
+                {
+                    Icons.Draw(new Rect(top.xMax - 11, top.center.y - 5, 10, 10), Icon.Check, Palette.Good);
+                    Ui.Text(foot, "Claimed", 11, Palette.Good, FontStyle.Normal, TextAnchor.MiddleCenter);
+                }
             }
             else if (today) Ui.Text(foot, "Today", 11, Palette.TrimHi, FontStyle.Bold, TextAnchor.MiddleCenter);
         }
@@ -139,6 +151,10 @@ namespace Sigilbound.Client
         // tablets) also its ultimate, the rule ("days logged in, not a streak") and the milestone after it.
         void CalendarPanel(Rect r)
         {
+            // The painted card frame reaches past its rect: move the rect in by that much so the corner ornaments stay on
+            // screen and off the last column of day cells (QA r3 N5).
+            float reach = Skin.FrameReach(r, "card").Out;
+            r = new Rect(r.x + reach, r.y, Mathf.Max(0, r.width - 2 * reach), r.height);
             Ui.Card(r);
             var inner = Ui.CardContent(r);
             var m = G.CalendarNextMilestone;
@@ -148,30 +164,40 @@ namespace Sigilbound.Client
                 Ui.Text(new Rect(inner.x + 4, inner.y, inner.width - 8, inner.height), "Every milestone hero is yours. Each page of 30 days still pays its rewards, with a Radiant Shard and a Skill Tome on day 30.", 12, Palette.Text, FontStyle.Normal, TextAnchor.MiddleLeft, true);
                 return;
             }
-            bool tall = inner.height >= 140;
-            float ph = tall ? Mathf.Clamp(inner.height - 190, 72, 150) : Mathf.Min(64, inner.height - 8), pw = ph * 0.75f;
-            if (tall && pw > inner.width - 16) { pw = inner.width - 16; ph = pw / 0.75f; }
-            var pic = tall ? new Rect(inner.center.x - pw / 2, inner.y + 4, pw, ph) : new Rect(inner.x + 4, inner.center.y - ph / 2, pw, ph);
-            if (!Portraits.Card(pic, hero.Id, Palette.Rarity(hero.Rarity))) Ui.ElementBadge(new Rect(pic.center.x - 16, pic.center.y - 16, 32, 32), hero.Element, Palette.Rarity(hero.Rarity));
+            // Every line is planned before drawing (Core CalendarLayout.Panel; L386): required lines wrap onto their own rows
+            // instead of being cut, the portrait takes the height left, and a line with no room is counted, not silently lost.
             int days = G.DaysUntil(m);
-            string when = days == 0 ? "Today" : days == 1 ? "Tomorrow" : $"In {days} days";
-            var tx = tall ? new Rect(inner.x + 4, pic.yMax + 6, inner.width - 8, 18) : new Rect(pic.xMax + 10, inner.y + 2, inner.xMax - pic.xMax - 14, 18);
-            TextAnchor a = tall ? TextAnchor.MiddleCenter : TextAnchor.MiddleLeft;
-            float bottom = inner.yMax;
-            bool Room(float h) => tx.y + h <= bottom + 0.5f;
-            // "Day 30 hero · In 11 days" on one line when it fits, else on two (the tablet cut "In 11 days": stage 13 gate).
-            string head = $"Day {m.Day} hero · {when}";
-            if (Ui.MeasureText(head, 12) <= tx.width) { Ui.Text(tx, head, 12, Palette.TrimHi, FontStyle.Bold, a); tx.y += 19; }
-            else { Ui.Text(tx, $"Day {m.Day} hero", 12, Palette.TrimHi, FontStyle.Bold, a); tx.y += 17; Ui.Text(tx, when, 12, Palette.TrimHi, FontStyle.Bold, a); tx.y += 19; }
-            if (Room(18)) { Ui.Text(tx, hero.Name, 14, Palette.Rarity(hero.Rarity), FontStyle.Bold, a); tx.y += 19; }
-            if (Room(18)) { Ui.Text(tx, $"{hero.Rarity} · {hero.Element} · {RoleName(hero.Role)}", 12, Palette.Dim, FontStyle.Normal, a); tx.y += 19; }
-            var ult = hero.Skills?.LastOrDefault(k => k.Cooldown > 0);
-            if (tall && ult != null && Room(18) && Ui.MeasureText(ult.Name, 12) <= tx.width) { Ui.Text(tx, FirstFit(tx.width, 12, $"Ultimate: {ult.Name}", ult.Name), 12, Palette.Text, FontStyle.Normal, a); tx.y += 19; } // cut on the 4:3 tablet (gate r2)
-            if (Room(18)) { var rule = new Rect(tx.x, tx.y, tx.width, tall ? 34 : 18); Ui.Text(rule, "Days logged in count, not a streak.", 12, Palette.Dim, FontStyle.Normal, tall ? TextAnchor.UpperCenter : a, tall); tx.y += tall ? 36 : 19; }
             var after = Calendar.Milestones.FirstOrDefault(x => x.Day > m.Day);
             var afterHero = after != null ? Hero(after.Hero) : null;
-            if (tall && afterHero != null && Room(18)) Ui.Text(tx, $"Then {afterHero.ShortName} on day {after.Day}", 12, Palette.Dim, FontStyle.Normal, a);
+            var content = new CalendarLayout.PanelContent
+            {
+                Day = m.Day, When = days == 0 ? "Today" : days == 1 ? "Tomorrow" : $"In {days} days", Name = hero.Name, ShortName = hero.ShortName,
+                Rarity = new[] { hero.Rarity.ToString(), hero.Element.ToString(), RoleName(hero.Role) },
+                Ultimate = hero.Skills?.LastOrDefault(k => k.Cooldown > 0)?.Name, AfterName = afterHero?.ShortName, AfterDay = after?.Day ?? 0,
+            };
+            var plan = CalendarLayout.Panel(inner.width, inner.height, content, (t, px, bold) => Ui.FloorWidth(t, px, bold ? FontStyle.Bold : FontStyle.Normal));
+            bool tall = plan.Tall;
+            float ph = plan.Portrait, pw = ph * 0.75f;
+            var pic = tall ? new Rect(inner.center.x - pw / 2, inner.y + 4, pw, ph) : new Rect(inner.x + 4, inner.center.y - ph / 2, pw, ph);
+            if (!Portraits.Card(pic, hero.Id, Palette.Rarity(hero.Rarity))) Ui.ElementBadge(new Rect(pic.center.x - 16, pic.center.y - 16, 32, 32), hero.Element, Palette.Rarity(hero.Rarity));
+            var tx = tall ? new Rect(inner.x + 4, pic.yMax + 6, plan.TextW, 18) : new Rect(pic.xMax + 10, inner.y + 2, plan.TextW, 18);
+            TextAnchor a = tall ? TextAnchor.MiddleCenter : TextAnchor.MiddleLeft;
+            foreach (var row in plan.Rows)
+            {
+                Color col = row.Kind switch
+                {
+                    CalendarLayout.PanelLine.Head => Palette.TrimHi, CalendarLayout.PanelLine.Name => Palette.Rarity(hero.Rarity),
+                    CalendarLayout.PanelLine.Ultimate => Palette.Text, _ => Palette.Dim,
+                };
+                Ui.Text(tx, row.Text, row.Size, col, row.Bold ? FontStyle.Bold : FontStyle.Normal, a);
+                tx.y += row.Advance;
+            }
+            if (Event.current.type == EventType.Repaint) { CalPanelLines = plan.Rows.Count; CalPanelDropped = plan.Dropped; CalPanelPortrait = ph; }
         }
+
+        // The milestone panel at its last draw: rows drawn, required rows with no room, portrait height (the matrix tour logs
+        // them as SBCALPANEL; a dropped row, or no panel measured at all, is BROKEN: L386).
+        public static int CalPanelLines = -1, CalPanelDropped = -1; public static float CalPanelPortrait = -1;
 
         // The milestone pop-up's hero line at its last draw: the height of its box above Welcome, and the ink that did
         // not fit it (the tours log both as SBPOPUP; under 18 units of room or any overflow is BROKEN).
@@ -181,7 +207,7 @@ namespace Sigilbound.Client
         {
             var c = G.ClaimCalendar();
             if (c == null) return;
-            Save(); Sound.I?.Play("coin");
+            Save(); Sound.I?.Play(UiAudio.CalendarClaim(c.Hero != null));   // a milestone hero gets the bigger claim (Core/UiAudio)
             if (c.Hero != null)
             {
                 var t = Hero(c.Hero.id);
@@ -196,10 +222,10 @@ namespace Sigilbound.Client
                     string blurb = $"{t.Name}, {t.Rarity} {t.Element} {RoleName(t.Role)}, a login calendar milestone hero.";
                     Ui.Text(line, blurb, 13, Palette.Text, FontStyle.Normal, TextAnchor.UpperCenter, true);
                     if (Event.current.type == EventType.Repaint) { MilestoneRoom = line.height; MilestoneOverflow = Ui.WrapOverflow(line, blurb, 13, FontStyle.Normal, TextAnchor.UpperCenter); }
-                    if (ModalFooter(b, "Welcome")) CloseModal();
+                    if (ModalFooter(b, "Welcome")) { CloseModal(); EventClaimNotes(c); HuntClaimNotes(c); } // a Hunt hero on the same day comes next
                 });
             }
-            else Toast($"Day {c.Day}: {c.Reward} · +{Renown.Login} Renown");
+            else { RewardToast($"Day {c.Day}: {c.Reward} · +{Renown.Login} Renown", c.Reward, new Rect(Ui.W / 2 - 40, Ui.H / 2 - 20, 80, 40)); EventClaimNotes(c); HuntClaimNotes(c); }   // the reward banner and coins (build 715 review)
         }
 
         // ---------- Renown ----------
@@ -310,7 +336,7 @@ namespace Sigilbound.Client
                 if (Ui.Button(foot, "Claim", Ui.Kind.Primary, 13))
                 {
                     var got = G.ClaimRenown(level);
-                    if (got != null) { Save(); Sound.I?.Play("coin"); Toast($"Renown level {level}: {got}"); }
+                    if (got != null) { Save(); Sound.I?.Play(UiAudio.RewardM); Toast($"Renown level {level}: {got}"); }
                 }
             }
             else if (claimed)

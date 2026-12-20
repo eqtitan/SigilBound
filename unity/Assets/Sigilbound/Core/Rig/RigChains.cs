@@ -50,16 +50,17 @@ namespace Sigilbound.Core
             _ => BodyGroup.Hips | BodyGroup.Thighs | BodyGroup.Ground,   // sash, pouch, chain
         };
 
-        // Default motion per kind (UniVRM terms; a hero's SpringRigs entry overrides).
+        // Default motion per kind (UniVRM terms; a hero's SpringRigs entry overrides). Inertia: the share of the hero's world
+        // motion the cloth keeps (GEAR_PHYSICS.md 5): long free cloth and hair trail most, wings and ears least.
         public static SpringRig Defaults(ChainKind c) => c switch
         {
-            ChainKind.Cape => new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 0f, JointRadius = 0.025f, MaxAngle = 12f, Inflate = 0.045f, FloorBand = 0.05f },
-            ChainKind.Tail => new SpringRig { Stiffness = 2.0f, Drag = 0.35f, Gravity = 0f, JointRadius = 0.04f },
-            ChainKind.SoftWings => new SpringRig { Stiffness = 3.0f, Drag = 0.5f, Gravity = 0f, JointRadius = 0.03f },
-            ChainKind.Hair => new SpringRig { Stiffness = 2.5f, Drag = 0.5f, Gravity = 0.1f, JointRadius = 0.02f, MaxAngle = 35f },
-            ChainKind.Ears => new SpringRig { Stiffness = 4.0f, Drag = 0.6f, Gravity = 0f, JointRadius = 0.015f, MaxAngle = 25f },
-            ChainKind.Skirt => new SpringRig(),
-            _ => new SpringRig { Stiffness = 1.5f, Drag = 0.5f, Gravity = 0.2f, JointRadius = 0.02f, MaxAngle = 40f },
+            ChainKind.Cape => new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 0f, JointRadius = 0.025f, MaxAngle = 12f, Inflate = 0.045f, FloorBand = 0.05f, Inertia = 0.8f },
+            ChainKind.Tail => new SpringRig { Stiffness = 2.0f, Drag = 0.35f, Gravity = 0f, JointRadius = 0.04f, Inertia = 0.6f },
+            ChainKind.SoftWings => new SpringRig { Stiffness = 3.0f, Drag = 0.5f, Gravity = 0f, JointRadius = 0.03f, Inertia = 0.4f },
+            ChainKind.Hair => new SpringRig { Stiffness = 2.5f, Drag = 0.5f, Gravity = 0.1f, JointRadius = 0.02f, MaxAngle = 35f, Inertia = 0.8f },
+            ChainKind.Ears => new SpringRig { Stiffness = 4.0f, Drag = 0.6f, Gravity = 0f, JointRadius = 0.015f, MaxAngle = 25f, Inertia = 0.3f },
+            ChainKind.Skirt => new SpringRig { Inertia = 0.5f },
+            _ => new SpringRig { Stiffness = 1.5f, Drag = 0.5f, Gravity = 0.2f, JointRadius = 0.02f, MaxAngle = 40f, Inertia = 0.8f },
         };
 
         public static string Name(ChainKind c) => c.ToString().ToLowerInvariant();

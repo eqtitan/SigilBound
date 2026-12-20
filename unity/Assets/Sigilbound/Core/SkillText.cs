@@ -28,6 +28,13 @@ namespace Sigilbound.Core
             return string.Join(" · ", parts);
         }
 
+        // A boss's skill from the player's side (the Titan screen, story audit M-07): its enemies are your heroes, so
+        // "Hits all enemies" reads "Hits your team". Numbers are Describe's, unchanged.
+        public static string DescribeFoe(SkillDef sk, double pace = Battle.Pace) => Describe(sk, pace)
+            .Replace("on all enemies", "on your team").Replace("all enemies", "your team").Replace("one enemy", "one hero")
+            .Replace("the enemy behind", "the hero behind").Replace("the next enemy", "the next hero")
+            .Replace("on all allies", "on itself").Replace("on self", "on itself");
+
         // Who gets an effect when it isn't the skill's own target: the caster, its whole team, or the whole other team.
         public static string Who(FxTo to) => to switch { FxTo.Self => " on self", FxTo.Allies => " on all allies", FxTo.Enemies => " on all enemies", _ => "" };
 

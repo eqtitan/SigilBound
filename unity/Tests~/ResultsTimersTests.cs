@@ -15,6 +15,28 @@ static class ResultsTimersTests
         var g = new Game(new SaveData()) { Now = () => now };
         g.StartWith(GameData.Starters[0]);
 
+        // Owner decision tomes-week1 (option A): 1 Skill Tome on each Act I boss first clear, never on a replay, never in Act II.
+        {
+            int tomes = Enumerable.Range(0, GameData.ClassicStages).Sum(i => Game.StageRewards(i, true).Tome);
+            bool replays = Enumerable.Range(0, GameData.TotalStages).All(i => Game.StageRewards(i, false).Tome == 0);
+            bool act2 = Enumerable.Range(GameData.ClassicStages, GameData.TotalStages - GameData.ClassicStages).All(i => Game.StageRewards(i, true).Tome == 0);
+            bool bossesOnly = Enumerable.Range(0, GameData.ClassicStages).All(i => Game.StageRewards(i, true).Tome == (Game.IsBossStage(i) ? 1 : 0));
+            // Owner decision tomes-backpay: once, to saves that cleared bosses before the reward; never to a new save; survives save/load.
+            var old = new SaveData { started = true, cleared = 25 };              // an existing save past 4-6: 4 Act I bosses beaten
+            var og = new Game(old);
+            int paid = og.BackpayBossTomes(), again = og.BackpayBossTomes();
+            var re = new Game(SaveCodec.FromJson(SaveCodec.ToJson(og.S)));
+            int afterLoad = re.BackpayBossTomes();
+            var far = new Game(new SaveData { started = true, cleared = GameData.TotalStages });   // past Act II: Act I bosses only
+            int farPaid = far.BackpayBossTomes();
+            var fresh = new Game(new SaveData()); fresh.StartWith(GameData.Starters[0]);
+            int freshPaid = fresh.BackpayBossTomes();
+            check(paid == 4 && old.tomes == 4 && again == 0 && afterLoad == 0 && re.S.bossTomesBackpaid && farPaid == 10 && freshPaid == 0,
+                $"back-pay: an existing save gets its Act I boss Tomes once (4 at 4-6, 10 past Act I), never twice, not again after a save/load, never to a new save (got {paid}/{again}/{afterLoad}/{farPaid}/{freshPaid})");
+            check(Game.BackpayToast(4) == "+4 Skill Tomes: one for each Act I boss you have already beaten" && Game.BackpayToast(1).StartsWith("+1 Skill Tome:"), "back-pay: the toast names the reward");
+            check(tomes == 10 && replays && act2 && bossesOnly, $"rewards: 1 Skill Tome on each Act I boss first clear, 10 in all, none on replays or in Act II (got {tomes})");
+        }
+
         // ---------- best times ----------
         string key = BestTimes.Orchard(9);
         var a = g.RecordTime(key, 92.04, 16187, "ulfgar,morwenna");
@@ -97,8 +119,8 @@ static class ResultsTimersTests
               "battle pill: the longest wording that fits, so the clock always shows (B12)");
         check(screens.Contains("$\"All-time best: {NumText.Full(G.S.titanBestAllTime)}\"") && !screens.Contains("Ui.Text(Row(ref y, 24), $\"All-time best"),
               "titan info: the all-time best sits inside the rewards card");
-        check(Src("App.cs").Contains("case ScreenId.Dungeon: case ScreenId.Orchard:") && Src("BattleController.Bars.cs").Contains("rightEnd - (shown + 1 < total ? 20 : 0)"),
-              "lists without the team behind them; the status row keeps room for \"+N\" before the shield chip");        check(prep.Contains("G.BestOf(hard ? BestTimes.Hard(idx) : BestTimes.Stage(idx))") && orch.Contains("G.BestOf(BestTimes.Orchard(k))") && orch.Contains("new Rect(b.x, b.yMax + 1, b.width, OrchardLayout.TileGap - 2)"),
+        check(Src("App.cs").Contains("case ScreenId.Dungeon: case ScreenId.Orchard:") && Src("BattleController.Bars.cs").Contains("iconsX + (shown + 1) * (iS + 2) > rightEnd) break;"),
+              "lists without the team behind them; the status row stops before the intent chip (no \"+N\" text since build 715)");        check(prep.Contains("G.BestOf(hard ? BestTimes.Hard(idx) : BestTimes.Stage(idx))") && orch.Contains("G.BestOf(BestTimes.Orchard(k))") && orch.Contains("new Rect(b.x, b.yMax + 1, b.width, OrchardLayout.TileGap - 2)"),
               "best times: shown beside each cleared stage in the stage list and the Orchard grid");
     }
 }

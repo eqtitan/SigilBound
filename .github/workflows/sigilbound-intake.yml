@@ -1,0 +1,33 @@
+name: Sigilbound art intake
+
+# Checks art dropped by ChatGPT Codex or a person into unity/Tools~/artgen/intake before Claude integrates it
+# (docs/sigilbound/studio/CODEX_WORKFLOW.md): manifest and licence, file names, glTF 2.0 binaries, textures powers of
+# two and at most 2048, authoring files only under source/ and only through Git LFS (repo-wide). Fast: no Unity, no LFS fetch.
+
+on:
+  pull_request:
+    paths: ["unity/Tools~/artgen/intake/**", ".gitattributes", "tools/intake/**", ".github/workflows/sigilbound-intake.yml"]
+  push:
+    branches: [main]
+    paths: ["unity/Tools~/artgen/intake/**", ".gitattributes", "tools/intake/**"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sigilbound-intake-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  intake:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - name: Intake rule tests
+        run: node --test tools/intake/check-intake.test.mjs  # a file, not the folder (L162)
+      - name: Check the intake folder and LFS rules
+        run: node tools/intake/check-intake.mjs

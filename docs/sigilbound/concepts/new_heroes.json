@@ -518,7 +518,7 @@
   "signature": "a woven ember-wood shield whose leaves never stop smouldering",
   "pose": "shield braced, leaf cape blown back",
   "fx": "drifting glowing leaves, ember-lit cape edge, flame rim",
-  "story": "The tree-spirit of the oldest ember tree. When a Light shard fell among the groves and set them alight, she stepped out of her trunk to keep the fire from reaching the villages.",
+  "story": "The tree-spirit of the oldest ember tree. When a Light shard fell among the groves and set the smouldering trees ablaze, she stepped out of her trunk to keep the fire from reaching the villages.",
   "act": 2,
   "skills": [
    {
@@ -2006,7 +2006,7 @@
     "effects": []
    },
    {
-    "name": "Reel In",
+    "name": "Haul Aboard",
     "target": "Enemy",
     "mult": 1.3,
     "scale": "Atk",
@@ -2020,7 +2020,7 @@
     ]
    }
   ],
-  "notes_for_3d": "Peasant set as a navy jersey and cream oilskin trousers. Polearm clips. The rope coil is rigid on Socket_Hip; on Reel In a VFX line connects the target to the hand."
+  "notes_for_3d": "Peasant set as a navy jersey and cream oilskin trousers. Polearm clips. The rope coil is rigid on Socket_Hip; on Haul Aboard a VFX line connects the target to the hand."
  },
  {
   "id": "morag",
@@ -2539,7 +2539,7 @@
    "glow": "#5ab0ff"
   },
   "kit": [
-   "custom:shield carved from a ship's figurehead (a carved sea-maiden), brass-banded",
+   "custom:shield carved from a ship's figurehead (a carved horse's head and arched neck), brass-banded",
    "custom:boarding axe"
   ],
   "weapon": "boarding axe",
@@ -4244,10 +4244,9 @@
    "glow": "#b080ff"
   },
   "kit": [
-   "custom:large hourglass strapped to his back, full of lilac sand",
-   "custom:short brass-tipped cane"
+   "custom:large hourglass strapped to his back, full of lilac sand"
   ],
-  "weapon": "cane",
+  "weapon": "bare hands",
   "silhouette": "a robed old man with a tall hourglass shape rising behind his head",
   "signature": "a giant hourglass on his back whose violet sand flows upward when he gives his allies time",
   "pose": "cane forward, turning toward an ally",
@@ -4350,7 +4349,7 @@
   "signature": "a blowpipe longer than she is tall, whose darts glow violet",
   "pose": "down on one knee, pipe raised to her lips",
   "fx": "violet dart streaks and poison clouds",
-  "story": "Something walks in the Black Fens, and she has hunted it for ten years. The Hollow make good practice.",
+  "story": "Since the night the Sigil broke, something drowned has walked the Black Fens, and she has hunted it ever since. Ten years of fen-cats were good practice; the Hollow are better.",
   "act": 2,
   "skills": [
    {
@@ -4772,7 +4771,7 @@
   "signature": "a crown of giant night-lilies that bloom wider every time she is struck",
   "pose": "staff held out, wisps circling her",
   "fx": "animated wisps, a dripping-water shader on the gown, a violet aura; the lilies open under Taunt",
-  "story": "The fen-folk whisper of a drowned thing that learned to walk. It was the Black Fens themselves, grown into a woman of reeds and lilies, and she chose to fight the Hollow rather than feed them.",
+  "story": "When the drowned thing learned to walk, the Black Fens woke too. They grew themselves into a woman of reeds and lilies, and she chose to fight the Hollow rather than feed them.",
   "act": 2,
   "skills": [
    {
@@ -5255,7 +5254,7 @@
     ]
    },
    {
-    "name": "Undertow",
+    "name": "Tidal Drag",
     "target": "AllEnemies",
     "mult": 0.8,
     "scale": "Def",
@@ -5325,7 +5324,7 @@
   "act": 1,
   "skills": [
    {
-    "name": "Sunhammer",
+    "name": "Hoofstrike",
     "target": "Enemy",
     "mult": 0.1,
     "scale": "Hp",

@@ -92,6 +92,42 @@ static partial class RetentionTests
         back.Now = () => nextMonth;
         check(back.PeriodProgress(mWin) == 0 && back.PeriodClaimedCount(Period.Monthly) == 0, "retention: a new month starts empty");
 
+        // Wrong clocks (stage 13 QA N2, L171): only a LATER week or month starts a new one.
+        {
+            var wc = new Game(seed: 7) { Now = () => now }; wc.StartWith("ysolde");
+            for (int i = 0; i < 49; i++) wc.BumpQuest("win");
+            var early = now.AddDays(-21);   // the clock reads three weeks (and a month) earlier for one moment
+            wc.Now = () => early;
+            int duringW = wc.PeriodProgress(wWin), duringM = wc.PeriodProgress(mWin);
+            wc.Now = () => now;
+            check(duringW == 49 && duringM == 49 && wc.PeriodProgress(wWin) == 49 && wc.PeriodProgress(mWin) == 49 && wc.S.retention.weekly.key == "2026-11-30" && wc.S.retention.monthly.key == "2026-12",
+                "retention: a clock that reads an earlier week and month keeps this week's and month's progress (49 wins stay 49)");
+            wc.Now = () => nextWeek;
+            check(wc.PeriodProgress(wWin) == 0 && wc.PeriodProgress(mWin) == 49, "retention: a later week still starts a new week after a wrong reading");
+        }
+        {
+            var rt = new Game(seed: 8) { Now = () => now }; rt.StartWith("ysolde");
+            for (int i = 0; i < 50; i++) rt.BumpQuest("win");
+            bool first = rt.ClaimPeriod("w_win50") != null; int goldRt = rt.S.gold;
+            rt.Now = () => now.AddDays(-7);   // a one-week clock round trip with 50 more wins in between
+            for (int i = 0; i < 50; i++) rt.BumpQuest("win");
+            bool whileBack = rt.ClaimPeriod("w_win50") != null;
+            rt.Now = () => now;
+            bool afterBack = rt.ClaimPeriod("w_win50") != null;
+            check(first && !whileBack && !afterBack && rt.S.gold == goldRt && rt.PeriodClaimed(wWin) && rt.PeriodProgress(wWin) == 100,
+                "retention: a clock set back a week and forward again never pays \"Win 50 battles\" twice (the week, its claims and its wins are kept)");
+            var saved = Reload(rt, now.AddDays(-7));
+            check(saved.PeriodClaimed(wWin) && saved.ClaimPeriod("w_win50") == null && saved.S.retention.weekly.key == "2026-11-30",
+                "retention: a save loaded with the clock set back keeps the claimed week");
+        }
+        {
+            var dmg = new Game(seed: 9) { Now = () => now }; dmg.StartWith("ysolde");
+            var rr = dmg.EnsurePeriods(); rr.weekly = new PeriodSave { key = "zzzz" }; rr.weekly.Add("win", 40); rr.monthly = new PeriodSave { key = "" };
+            check(dmg.PeriodProgress(wWin) == 0 && dmg.S.retention.weekly.key == "2026-11-30" && dmg.S.retention.monthly.key == "2026-12"
+                  && Retention.Starts("2026-12-07", "2026-11-30", "yyyy-MM-dd") && !Retention.Starts("2026-11-23", "2026-11-30", "yyyy-MM-dd") && !Retention.Starts("2026-11", "2026-12", "yyyy-MM"),
+                "retention: a stored period key that isn't a date (damaged save) starts the current period; keys compare by date order");
+        }
+
         // Migration: a save without the key (every save before R1) loads with empty quests, gains nothing, and is written
         // back without the key until a quest counts; then the key appears.
         var oldSave = new Game(seed: 2) { Now = () => now }; oldSave.StartWith("ysolde"); oldSave.S.cleared = 7; oldSave.S.gold = 12345;

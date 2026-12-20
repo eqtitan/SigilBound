@@ -1,0 +1,4 @@
+[
+ {"name": "dark bands on the shoulder stones, r (the joint's crevice paint on the outside)", "bones": ["clavicle_r", "upperarm_r", "spine_03"], "box": {"x": [-0.56, -0.2], "y": [1.2, 1.72], "z": [-1, 1]}, "bad": {"lumMax": 48}, "fill": "inpaint", "grow": 1},
+ {"name": "dark bands on the shoulder stones, l (the joint's crevice paint on the outside)", "bones": ["clavicle_l", "upperarm_l", "spine_03"], "box": {"x": [0.2, 0.56], "y": [1.2, 1.72], "z": [-1, 1]}, "bad": {"lumMax": 48}, "fill": "inpaint", "grow": 1}
+]

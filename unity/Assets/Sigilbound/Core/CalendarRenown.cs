@@ -25,11 +25,20 @@ namespace Sigilbound.Core
 
     // One calendar claim: the day claimed (1-based, days logged in, not a streak), its reward, and the milestone hero
     // when that day has one (the hero replaces the cell's reward).
-    public sealed class CalendarClaim { public int Day; public Reward Reward; public HeroSave Hero; public MilestoneDef Milestone; }
+    public sealed class CalendarClaim
+    {
+        public int Day; public Reward Reward; public HeroSave Hero; public MilestoneDef Milestone;
+        // Stage R4: what the same login paid in each running Hunt's Muster (Core/Hunts.cs), shown with the claim.
+        public List<(LiveEvent hunt, Reward reward, HeroSave hero)> Hunts = new List<(LiveEvent, Reward, HeroSave)>();
+        // Live ops LO1: what the same login paid in each running login campaign (Core/Events.cs).
+        public List<(LiveEvent ev, Reward reward, int claim)> Events = new List<(LiveEvent, Reward, int)>();
+    }
 
     public static class Calendar
     {
         public const int PageDays = 30;
+        // The largest login day a save may carry (about 270 years of daily claims); a damaged save is clamped to it (QA r3 N9).
+        public const int MaxLoginDay = 100_000;
         static Reward Rw(int gold = 0, int worn = 0, int mystic = 0, int radiant = 0, int tome = 0) =>
             new Reward { Gold = gold, Common = worn, Mystic = mystic, Radiant = radiant, Tome = tome };
 
@@ -142,6 +151,8 @@ namespace Sigilbound.Core
             }
             else { c.Milestone = null; c.Reward = Calendar.CellReward(day); Grant(c.Reward); }
             AddRenown(Renown.Login);
+            c.Hunts = HuntLogin();
+            c.Events = EventLogin();
             return c;
         }
 

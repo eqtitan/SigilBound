@@ -146,5 +146,104 @@
     }
    }
   }
+ ],
+ "solenne": [
+  {
+   "op": "move",
+   "note": "the war hammer slides 20 cm forward along its haft so her fist holds it near the butt: the 22 cm of haft below the fist stood inside her gown in the idles and walk (owner must-fix 2026-12-02)",
+   "sel": {
+    "bone": "hand_r",
+    "box": {
+     "x": [
+      -1.1,
+      -0.55
+     ],
+     "y": [
+      1.25,
+      1.5
+     ],
+     "z": [
+      -0.35,
+      0.8
+     ]
+    }
+   },
+   "by": [
+    -0.054,
+    -0.001,
+    0.193
+   ]
+  }
+ ],
+ "rook": [
+  {
+   "op": "rigid",
+   "note": "the spare spearhead hangs at his right hip in the model but was bound 100% to the left hand, so it floated a metre from him in every clip (owner must-fix: spear head looks detached): it rides the right thigh it hangs on (L129)",
+   "sel": {
+    "bone": "hand_l",
+    "box": {
+     "x": [
+      -0.5,
+      -0.05
+     ],
+     "y": [
+      0.5,
+      0.85
+     ],
+     "z": [
+      -0.1,
+      0.3
+     ]
+    }
+   },
+   "bone": "thigh_r"
+  }
+ ],
+ "bastian": [
+  {
+   "op": "adopt",
+   "note": "the studs round his collar and shoulder bands were 70% chest even where they sit on the upper arms, so they stayed behind when the arms moved (owner must-fix: studs float from behind; first real-build line 2026-12-02): each takes the weights of the surface under it",
+   "sel": {
+    "maxVerts": 50,
+    "minVerts": 30,
+    "box": {
+     "x": [
+      -0.4,
+      0.4
+     ],
+     "y": [
+      1.38,
+      1.56
+     ],
+     "z": [
+      -0.2,
+      0.1
+     ]
+    }
+   }
+  }
+ ],
+ "augustin": [
+  {
+   "op": "drop",
+   "note": "two stray fragments hanging 3-10 cm off his hips on the thigh bones (not part of the armour in the concept): they lifted off and floated above him in Death01 (owner must-fix: loose armour piece in Death01)",
+   "sel": {
+    "maxVerts": 250,
+    "box": {
+     "x": [
+      -0.45,
+      0.45
+     ],
+     "y": [
+      0.65,
+      0.9
+     ],
+     "z": [
+      0.1,
+      0.35
+     ]
+    }
+   }
+  }
  ]
 }

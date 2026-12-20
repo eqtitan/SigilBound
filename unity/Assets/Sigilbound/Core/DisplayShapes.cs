@@ -25,8 +25,10 @@ namespace Sigilbound.Core
         // Pixels per layout unit (Ui.Scale): the short side in landscape, the 390 column in portrait.
         public static float ScaleOf(int pxW, int pxH, bool mobile) => pxW > pxH ? pxH / RefH(mobile) : pxW / ColumnW;
 
-        // Phones at 16:9, 19.5:9 (2340x1080, and the owner's Galaxy S26+ at 2000x923), 20:9 and 21:9, both ways round;
-        // a 4:3 tablet both ways round; 16:9 and 21:9 desktop windows.
+        // Phones at 16:9, 19.5:9 (2340x1080, and the owner's Galaxy S26+ at 2000x923), 20:9 and 21:9, a 4:3 tablet,
+        // and 16:9 and 21:9 desktop windows, all in landscape: phones and tablets are locked to landscape (owner,
+        // decisions/landscape-only, 2026-12-18; ProjectSetup and App.Awake). The portrait column below stays only as the
+        // fallback for a PC window dragged taller than wide; it is no longer a checked shape.
         public static readonly DisplayShape[] Matrix =
         {
             new DisplayShape("phone-16x9-land", 1920, 1080, true),
@@ -34,12 +36,7 @@ namespace Sigilbound.Core
             new DisplayShape("phone-s26-land", 2000, 923, true),       // the owner's Galaxy S26+ as set (19.5:9; build 299 screenshots)
             new DisplayShape("phone-20x9-land", 2400, 1080, true),
             new DisplayShape("phone-21x9-land", 2520, 1080, true),
-            new DisplayShape("phone-16x9-port", 1080, 1920, true),
-            new DisplayShape("phone-19.5x9-port", 1080, 2340, true),
-            new DisplayShape("phone-20x9-port", 1080, 2400, true),
-            new DisplayShape("phone-21x9-port", 1080, 2520, true),
             new DisplayShape("tablet-4x3-land", 2048, 1536, true),
-            new DisplayShape("tablet-4x3-port", 1536, 2048, true),
             new DisplayShape("desktop-16x9", 1920, 1080, false),
             new DisplayShape("desktop-21x9", 2560, 1080, false),       // UI_STANDARD.md 1: desktop 16:9 and 21:9
         };
