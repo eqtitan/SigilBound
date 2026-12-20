@@ -107,7 +107,7 @@ namespace Sigilbound.Core
         // filling the floor round anyone's feet.
         // Eruption's fire ring (L412 round 15): no flame tongue within RimClear m of a unit's feet, and the arc nearest the camera
         // at RimFront of the height, so the fire frames the units on and inside the rim instead of covering their legs.
-        public const double RimClear = 0.45, RimFront = 0.6;
+        public const double RimClear = 0.7, RimFront = 0.6;   // round 17: 0.45 left tongues in front of a rim ally's shins
         public const double HotRimPeak = 1.8;
         public static double GroundPeakAt(double size) => GroundPeak * Math.Max(1, Math.Min(PeakBoost, PeakSize / Math.Max(0.01, size)));
         // The layout tour's floor check (ShotsMode FloorStats, staged area shots): the floor within FloorProbe m of the circle's

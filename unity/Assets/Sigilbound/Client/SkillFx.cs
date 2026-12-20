@@ -267,7 +267,7 @@ namespace Sigilbound.Client
         }
         void Spark(ParticleSystem ps, Vector3 p, Vector3 v, Color c, float size, float life) => Emit(ps, p, v, c, size, life);
         void FlameAt(Vector3 p, Vector3 v, Color c, float size, float life) => Emit(_flame, p, v, c, size, life, Random.Range(-12f, 12f));
-        void RimFlameAt(Vector3 p, Vector3 v, Color c, float size, float life) => Emit(_rimFlame, p, v, c, size, life, Random.Range(-12f, 12f));
+        void RimFlameAt(Vector3 p, Vector3 v, Color c, float size, float life) => Emit(_rimFlame, p, v, c, size, life, Random.Range(-24f, 24f));
         void Puff(Vector3 p, Vector3 v, Color c, float size, float life) => Emit(_smoke, p, v, c, size, life, Random.Range(0, 360f), Random.Range(-25f, 25f));
         void Streak(Vector3 p, Vector3 v, Color c, float size, float life) => Emit(_streaks, p, v, c, size, life);
         void Leaf(Vector3 p, Vector3 v, Color c, float size, float life) => Emit(_leaves, p, v, c, size, life, Random.Range(0, 360f), Random.Range(-260f, 260f));
@@ -833,29 +833,33 @@ namespace Sigilbound.Client
             // it), and the arc nearest the camera burns at BattleFx.RimFront of the height. Low: ~25 particles a wave.
             var feet = Bodies != null ? Bodies() : null;
             var camF = _cam != null ? Vector3.ProjectOnPlane(_cam.transform.forward, Vector3.up).normalized : Vector3.forward;
-            for (int wave = 0; wave < 8; wave++)
+            // Round 17 (proof 50572195036: the last waves, small from sinking, stood round the rim as a fence of short even
+            // stakes until ~1.4 s): six full waves, then the blaze simply ends as its last tongues burn out; each tongue
+            // varies more (size, lean, angle, count a third higher), so the ring reads as a blaze, not a row.
+            for (int wave = 0; wave < 6; wave++)
             {
-                float fade = 1f - wave * 0.04f, sink = 1f - wave * 0.1f, spin = Random.value * Mathf.PI * 2;
+                float fade = 1f - wave * 0.03f, sink = 1f - wave * 0.06f, spin = Random.value * Mathf.PI * 2;
                 for (int k = 0; k < (n + 1) / 2; k++)   // the glow band: soft orange light along the rim, under the tongues
                 {
                     float a = spin + (k * 2 + 1) / (float)n * Mathf.PI * 2; var dir = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a));
                     Spark(_over, g + dir * radius * Random.Range(0.95f, 1.0f) + Vector3.up * 0.12f, dir * 0.08f + Vector3.up * 0.12f, Hdr(FireOrange, 0.6f * fade), Random.Range(0.9f, 1.2f) * sink, Random.Range(0.2f, 0.28f));
                 }
-                for (int k = 0; k < n; k++)
+                int m = n + n / 3;
+                for (int k = 0; k < m; k++)
                 {
-                    float a = spin + (k + Random.Range(-0.3f, 0.3f)) / n * Mathf.PI * 2;
+                    float a = spin + (k + Random.Range(-0.5f, 0.5f)) / m * Mathf.PI * 2;
                     var dir = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a));
-                    var at = g + dir * radius * Random.Range(0.94f, 1.04f) + Vector3.up * 0.05f;
+                    var at = g + dir * radius * Random.Range(0.92f, 1.06f) + Vector3.up * 0.05f;
                     float clear = 99f;
                     if (feet != null) foreach (var f in feet) { var d = f - at; d.y = 0; clear = Mathf.Min(clear, d.magnitude); }
                     if (clear < (float)BattleFx.RimClear) continue;
-                    float h = sink * Mathf.Lerp(0.45f, 1f, Mathf.Clamp01((clear - (float)BattleFx.RimClear) / 0.6f)) * (Vector3.Dot(dir, camF) < -0.3f ? (float)BattleFx.RimFront : 1f);
+                    float h = sink * Random.Range(0.7f, 1.2f) * Mathf.Lerp(0.4f, 1f, Mathf.Clamp01((clear - (float)BattleFx.RimClear) / 0.8f)) * (Vector3.Dot(dir, camF) < -0.3f ? (float)BattleFx.RimFront : 1f);
                     float life = Mathf.Lerp(0.6f, 1f, sink);
                     // a tongue (round 13: fire colours, no green lift; the night floor is green-blue and an additive yellow
                     // over it read lime): a yellow-white core at the base, an orange body licking up and a little outward
                     // (away from the units inside), deep red at the tips above it while the blaze is young.
                     if (k % 2 == 0) RimFlameAt(at, dir * 0.1f + Vector3.up * Random.Range(0.4f, 0.7f) * h, Hdr(FireWhite, 1.3f * fade), Random.Range(0.36f, 0.48f) * Mathf.Lerp(0.7f, 1f, h), Random.Range(0.2f, 0.28f) * life);
-                    RimFlameAt(at, dir * Random.Range(0.15f, 0.3f) + Vector3.up * Random.Range(0.8f, 1.3f) * h, Hdr(FireOrange, 1.5f * fade), Random.Range(0.7f, 1.0f) * Mathf.Lerp(0.6f, 1f, h), Random.Range(0.24f, 0.34f) * life);
+                    RimFlameAt(at, dir * Random.Range(0.15f, 0.3f) + Vector3.up * Random.Range(0.8f, 1.3f) * h, Hdr(FireOrange, 1.5f * fade), Random.Range(0.6f, 1.15f) * Mathf.Lerp(0.6f, 1f, h), Random.Range(0.24f, 0.34f) * life);
                     if (k % 2 == 1 && wave < 4) RimFlameAt(at + Vector3.up * 0.2f * h, dir * Random.Range(0.15f, 0.3f) + Vector3.up * Random.Range(1.2f, 1.7f) * h, Hdr(FireRed, 1.6f * fade), Random.Range(0.45f, 0.65f) * h, Random.Range(0.24f, 0.34f) * life);
                     if (k % 4 == 0) Streak(at + Vector3.up * 0.1f, dir * Random.Range(0.2f, 0.5f) + Vector3.up * Random.Range(1.2f, 2.0f) * h, Hdr(FireOrange, 1.6f), Random.Range(0.035f, 0.06f), Random.Range(0.4f, 0.7f));
                 }
