@@ -9,9 +9,8 @@ cut off without opening holes. Instead, every hair vertex below the bob line is 
     where hair covers every bin, the bins are filled from the sides;
   - below BOB(az) - RAMP a hair vertex moves to that radius (+ GAP); over RAMP it moves part-way and up a little, which
     makes the tucked-under bottom of the bob; it never moves outward;
-  - vertices that moved more than half-way take the skin weights of the nearest non-hair vertex (they are neck / collar
-    surface now); the hair that stays is bound to the head (Head + neck_01 as it was above the chin), so the bob turns with
-    her head instead of sliding on the spine;
+  - each moved vertex blends from its own skin weights to those of the body under it by how far it moved; the bob keeps its
+    own weights (binding it to the head alone tore the seam to the body-weighted neck in every clip);
   - texels of faces now lying on the body take the colour of the nearest non-hair texel in 3D (skin on the neck, the vest
     on the collar), and their gutter follows.
 The morph targets (face rig) do not touch the hair. Positions, weights and albedo change; UVs and topology do not.
@@ -118,20 +117,20 @@ moved = np.maximum(moved, np.clip(np.linalg.norm(Q - P, axis=1) / 0.02, 0, 1) * 
 print(f"hair vertices {len(hv)} ({pure.sum()} pure); moved {int((moved > 0).sum())}, fully {int((moved > 0.99).sum())}; "
       f"max move {np.linalg.norm(Q - P, axis=1).max() * 100:.1f} cm")
 
-# weights
-J2, W2 = JN.copy(), WT.copy()
+# weights: each vertex blends from its own weights to the body's under it by how far it moved (rebinding the bob to the
+# head alone tore the seam to the body-weighted neck in every clip: tear area 54 -> 4,585 cm2)
+nj = len(names)
+def dense(J, Wt):
+    D = np.zeros((len(J), nj)); np.add.at(D, (np.repeat(np.arange(len(J)), 4), J.ravel()), Wt.ravel()); return D
 bodyv = np.where(isB & ~isH)[0]; kd = cKDTree(P[bodyv])
-mv = np.where(moved > 0.5)[0]
-if len(mv):
-    _, k = kd.query(Q[mv]); J2[mv] = JN[bodyv[k]]; W2[mv] = WT[bodyv[k]]
-keep = hv[(moved[hv] <= 0.5)]
-hw = np.zeros((len(keep), 4)); hj = np.zeros((len(keep), 4), np.int64)
-hj[:, 0], hj[:, 1] = HEAD, NECK
-fy = np.clip((Q[keep, 1] - 1.64) / 0.05, 0, 1)                 # just above the bob line a little neck, higher all head
-hw[:, 0], hw[:, 1] = 0.75 + 0.25 * fy, 0.25 * (1 - fy)
-pureK = pure[keep]                                               # junction vertices keep their own weights
-J2[keep[pureK]] = hj[pureK]; W2[keep[pureK]] = hw[pureK]
-print(f"weights: {len(mv)} moved vertices took body weights, {int(pureK.sum())} bob vertices bound to Head/neck_01")
+mvv = np.where(moved > 0)[0]
+_, k = kd.query(Q[mvv], k=4)
+Db = dense(JN[bodyv[k].ravel()], WT[bodyv[k].ravel()]).reshape(len(mvv), 4, nj).mean(1)
+Do = dense(JN[mvv], WT[mvv]); m_ = moved[mvv][:, None]
+Dm = Do * (1 - m_) + Db * m_
+top = np.argsort(-Dm, 1)[:, :4]; tw = np.take_along_axis(Dm, top, 1)
+J2, W2 = JN.copy(), WT.copy(); J2[mvv] = top; W2[mvv] = tw / np.maximum(tw.sum(1, keepdims=True), 1e-9)
+print(f"weights: {len(mvv)} moved vertices blended toward the body's weights; the bob keeps its own")
 
 # albedo: faces now on the body take the nearest non-hair texel's colour (3D), gutter follows
 ybF = np.interp(np.abs(polar(Q[F].mean(1))[1]), [a for a, _ in BOB], [h for _, h in BOB])
