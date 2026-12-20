@@ -2860,6 +2860,15 @@ namespace Sigilbound.Client
         // Scene tag -> the skills staged there (round 8): 12-3's Rake (the Tide splash) and Crack the Sigil, 06-1's Dawnbreak
         // (its dust puffs over the team). Round 9: main's green plate on 12-3 was Crack the Sigil cast in the Black Fens' chapter
         // element (Gale: a foe takes it half the time), so it is staged in Gale too.
+        // Every scene StagedSkills stages in (the review videos' fx:skill=<name> finds its hero, stage and element here, so a
+        // video and its fx-skill-<name>-staged shot are the same cast; CiWorkflowTests keeps this list and the switch in step).
+        static readonly string[] StagedSkillScenes = { "scene-12-3", "scene-06-1", "scene-12-6", "scene-15-3", "scene-05-6" };
+        static (string tag, string hero, int idx, Element? el)? FindStagedSkill(string name)
+        {
+            foreach (var tag in StagedSkillScenes)
+                foreach (var s in StagedSkills(tag)) if (s.name == name) return (tag, s.hero, s.idx, s.el);
+            return null;
+        }
         static (string hero, int idx, string name, Element? el)[] StagedSkills(string tag) => tag switch
         {
             "scene-12-3" => new (string, int, string, Element?)[] { ("morag", 0, "rake", null), ("grimsby", 1, "crack-the-sigil", null), ("grimsby", 1, "crack-the-sigil-gale", Element.Gale) },

@@ -10,6 +10,10 @@ new: By day, the ground under the fight shows worn earth, cracks and small stone
 change: The Sigil Forge and Last Pyre stones now end in a broken, rubbly border, with no square notch or steps at the edge.
 change: Low graphics: the battle scenery is drawn in fewer pieces, so it runs lighter on older phones.
 change: Low graphics: busy fights show fewer effects at once on the whole screen. Extra sparks and puffs are left out first; every target's rings and shield bubbles always show, and the trails and beams that show who hits whom are kept first, so older phones run lighter.
+## 2026-12-19 | Fewer hiccups on Android
+fix: The Android build no longer logs hundreds of errors while building arenas and effects, which cost small stutters on phones.
+## 2026-12-19 | Bars stay with their fighters
+fix: When a fighter lunges in, the bars of everyone standing still stay over their own heads, the boss's name plate too, and the lunging fighter's bar goes with it.
 ## 2026-12-18 | Hell's Puzzle breathes | tester
 change: Hell's Puzzle no longer freezes after it blooms: the open box breathes and glows over a low hum, and soft embers crackle as the camera moves in.
 ## 2026-12-18 | Ground effects you can see through
