@@ -163,7 +163,16 @@ export class Solver {
     if (!sg) return qn(qmul(pr, this.lrot[i]));
     const open = 1 - this.foldAmount(), u = this.upA, x = nrm(cross(u, this.backA));
     const h = (this.rig.Sweep || 0) * open * sg * Math.PI / 360, sn = Math.sin(h), l = (this.rig.Lift || 0) * open * Math.PI / 360, sl = Math.sin(l);   // Lift: about the back's side axis, its back turning down (fan upright)
-    return qn(qmul(qmul(qmul(pr, [u[0] * sn, u[1] * sn, u[2] * sn, Math.cos(h)]), [x[0] * sl, x[1] * sl, x[2] * sl, Math.cos(l)]), this.lrot[i]));
+    const q = qn(qmul(qmul(qmul(pr, [u[0] * sn, u[1] * sn, u[2] * sn, Math.cos(h)]), [x[0] * sl, x[1] * sl, x[2] * sl, Math.cos(l)]), this.lrot[i]));
+    const sq = this.squareRot(pr, open); return sq ? qn(qmul(sq, q)) : q;
+  }
+  squareRot(pr, open) {   // Core/SpringSolver.SquareRot: SpringRig.Square and Plumb, the open fans held square behind the way she faces and upright
+    const S = this.rig.Square || 0, P = this.rig.Plumb || 0; if (!(S > 0 || P > 0) || !this.backA || !(open > 0)) return null;
+    const b = qrot(pr, this.backA), hl = Math.hypot(b[0], b[2]); if (hl < 1e-4) return null;
+    const lev = Math.min(1, Math.max(0, (hl - 0.5) / 0.3)), fr = Math.min(1, Math.max(0, -b[2] / hl / 0.5));   // not when she lies, not when she has turned round
+    const w = open * lev * lev * (3 - 2 * lev) * fr * fr * (3 - 2 * fr); if (!(w > 0)) return null;
+    const az = Math.atan2(b[0], -b[2]) * (1 - S * w), el = Math.asin(Math.max(-1, Math.min(1, b[1]))) * (1 - P * w), ce = Math.cos(el);
+    return fromTo(b, [Math.sin(az) * ce, Math.sin(el), -Math.cos(az) * ce]);
   }
   layRot(aR, restR, i) {   // Core/SpringSolver.LayRot: flat, then folded down the back once Lying (FoldTime 0.3 s, FoldDeg 5, L367)
     const nW = qrot(aR, this.layN[i]), lv = this.layNow ? fromTo(nW, [0, nW[1] >= 0 ? 1 : -1, 0]) : [0, 0, 0, 1], flat = qn(qmul(lv, restR));   // not yet laid: no levelling (L367)

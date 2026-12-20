@@ -822,7 +822,23 @@ namespace Sigilbound.Core
             float open = 1f - FoldAmount(), h = Rig.Sweep * open * _sweepSg[i] * (float)Math.PI / 360f, sn = (float)Math.Sin(h);
             // SpringRig.Lift: about the back's side axis, the back turning down, so a level fan stands upright as the card's wings
             float l = Rig.Lift * open * (float)Math.PI / 360f, sl = (float)Math.Sin(l); var x = SVec.Cross(_upA, _backA).Normalized;
-            return (pr * new SQuat(_upA.X * sn, _upA.Y * sn, _upA.Z * sn, (float)Math.Cos(h)) * new SQuat(x.X * sl, x.Y * sl, x.Z * sl, (float)Math.Cos(l)) * _lrot[i]).Normalized;
+            var q = (pr * new SQuat(_upA.X * sn, _upA.Y * sn, _upA.Z * sn, (float)Math.Cos(h)) * new SQuat(x.X * sl, x.Y * sl, x.Z * sl, (float)Math.Cos(l)) * _lrot[i]).Normalized;
+            return SquareRot(pr, open, out var sq) ? (sq * q).Normalized : q;
+        }
+        // SpringRig.Square and Plumb: the open fans as one piece turned about the model's vertical toward square behind the way she
+        // faces (model -z), and tipped upright, instead of following every twist and lean of her chest. The turn is the one that
+        // takes her back's direction to its squared, levelled one; it eases out as the fan folds (open), as she tips over (her back
+        // under 0.8 level, none under 0.5) and as she turns round (her back within 60 degrees of the model's front, none at 90)
+        bool SquareRot(SQuat pr, float open, out SQuat rot)
+        {
+            rot = SQuat.Identity;
+            if (!(Rig.Square > 0f || Rig.Plumb > 0f) || !_haveBack || !(open > 0f)) return false;
+            var b = pr.Rotate(_backA); float hl = (float)Math.Sqrt(b.X * b.X + b.Z * b.Z); if (hl < 1e-4f) return false;
+            float lev = Math.Min(1f, Math.Max(0f, (hl - 0.5f) / 0.3f)), fr = Math.Min(1f, Math.Max(0f, -b.Z / hl / 0.5f));
+            float w = open * lev * lev * (3f - 2f * lev) * fr * fr * (3f - 2f * fr); if (!(w > 0f)) return false;
+            float az = (float)Math.Atan2(b.X, -b.Z) * (1f - Rig.Square * w), el = (float)Math.Asin(Math.Max(-1f, Math.Min(1f, b.Y))) * (1f - Rig.Plumb * w), ce = (float)Math.Cos(el);
+            rot = SQuat.FromTo(b, new SVec((float)Math.Sin(az) * ce, (float)Math.Sin(el), -(float)Math.Cos(az) * ce));
+            return true;
         }
 
         bool UnderBody(SQuat[] anchorRot, SVec[] anchorPos)

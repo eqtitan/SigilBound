@@ -297,6 +297,36 @@ static class SpringTests
                 float gap = 0; for (int i = 0; i < 2 * angs.Length * 3; i++) gap = Math.Max(gap, (sw.Tail(i) - un.Tail(i)).Length);
                 check(backR > 0.03f && backL > 0.03f && Math.Abs(backR - backL) < 0.01f && gap < 0.01f, $"spring: a swept fan stands back on both sides and folds where the unswept one does (tips back {backR * 100:0.0} / {backL * 100:0.0} cm, folded gap {gap * 100:0.00} cm)");
             }
+            // squared and plumb (SpringRig.Square 0.7, Plumb 1): her chest turned 40 degrees and leant 25, the open fan's face keeps
+            // 0.3 of the turn and none of the lean; a strike fold lands where the plain fan's does, and lying it changes nothing
+            // (Ysabeau's fans showed 0.3 of their face on the hero screen, L367 pass 16)
+            {
+                var sq = Ribs(false, 0f, 10f); sq.Rig.Square = 0.7f; sq.Rig.Plumb = 1f; var un = Ribs(false, 0f, 10f); var id = Ribs(false, 0f, 10f);
+                float yw = 40f * (float)Math.PI / 360f, pt = 25f * (float)Math.PI / 360f;
+                var tw = new[] { (new SQuat(0, (float)Math.Sin(yw), 0, (float)Math.Cos(yw)) * new SQuat((float)Math.Sin(pt), 0, 0, (float)Math.Cos(pt))).Normalized };
+                var a0 = new[] { SQuat.Identity }; var ap5 = new[] { new SVec(0, 1.3f, 0) };
+                // the first update is on the bind pose, as the game's (the fan's back is read from it)
+                sq.Update(1 / 60f, a0, ap5, caps, 1, false); un.Update(1 / 60f, a0, ap5, caps, 1, false);
+                void Run5(SQuat[] r, int n5) { for (int f9 = 0; f9 < n5; f9++) { sq.Update(1 / 60f, r, ap5, caps, 1, false); un.Update(1 / 60f, r, ap5, caps, 1, false); } }
+                for (int f9 = 0; f9 < 90; f9++) id.Update(1 / 60f, a0, ap5, caps, 1, false);
+                Run5(tw, 90);
+                (float az, float el) Face(SpringSolver x)
+                {
+                    var n5 = SVec.Cross((x.Tail(2) - x.Head(0)).Normalized, (x.Tail(3 * 3 + 2) - x.Head(3 * 3)).Normalized).Normalized; if (n5.Z < 0) n5 = n5 * -1f;
+                    return ((float)(Math.Atan2(n5.X, n5.Z) * 180 / Math.PI), (float)(Math.Asin(n5.Y) * 180 / Math.PI));
+                }
+                var fs = Face(sq); var fu = Face(un); var fi = Face(id);
+                check(Math.Abs(fu.az - fi.az) > 35f && Math.Abs(fs.az - fi.az) > 8f && Math.Abs(fs.az - fi.az) < 16f && Math.Abs(fu.el - fi.el) > 20f && Math.Abs(fs.el - fi.el) < 3f,
+                    $"spring: Square and Plumb keep an open fan square behind her and upright (face turned {Math.Abs(fu.az - fi.az):0} -> {Math.Abs(fs.az - fi.az):0} deg, tipped {Math.Abs(fu.el - fi.el):0} -> {Math.Abs(fs.el - fi.el):0} deg)");
+                sq.Striking = true; un.Striking = true; Run5(tw, 30);
+                float gap5 = 0; for (int i = 0; i < 2 * angs.Length * 3; i++) gap5 = Math.Max(gap5, (sq.Tail(i) - un.Tail(i)).Length);
+                sq.Striking = false; un.Striking = false;
+                float lie = 90f * (float)Math.PI / 360f; var dn = new[] { (new SQuat(0, (float)Math.Sin(yw), 0, (float)Math.Cos(yw)) * new SQuat(-(float)Math.Sin(lie), 0, 0, (float)Math.Cos(lie))).Normalized };
+                var ap6 = new[] { new SVec(0, 0.6f, 0) }; float gap6 = 0;
+                for (int f9 = 0; f9 < 90; f9++) { sq.Update(1 / 60f, dn, ap6, caps, 1, false); un.Update(1 / 60f, dn, ap6, caps, 1, false); }
+                for (int i = 0; i < 2 * angs.Length * 3; i++) gap6 = Math.Max(gap6, (sq.Tail(i) - un.Tail(i)).Length);
+                check(gap5 < 0.01f && gap6 < 0.01f, $"spring: a squared fan folds in a strike and lies where the plain one does (gap {gap5 * 100:0.00} / {gap6 * 100:0.00} cm)");
+            }
             // a level fan lifted upright (SpringRig.Lift 40) stands taller and less deep standing; with StrikeZig a strike folds each
             // closed rib into a bundle near its root instead of a 0.48 m rod (fresh review of real build 50434001018, L367 pass 10)
             {
