@@ -144,5 +144,5 @@ The owner answered the ten setup questions; each took the suggested default.
 |---|---|---|
 | 01 | `codex-briefs/01-intake-glb-budgets.md`: triangle, joint, weight and extension checks for art drops | ready to paste |
 | 02 | `codex-briefs/02-combat-edge-rules.md`: PLAN step 144 (R19, R33) with tests and sims | after 01 merges |
-| next | the one-hero remodel pilot: needs the owner to pick the hero and concept first | not drafted |
+| 03 | `codex-briefs/03-pilot-lumen-remodel.md`: one-hero pilot, Lumen Varro (Rare knight, wave 2), chosen by Claude (owner: "you tell us"); phase A concepts stop for the owner's pick | after 01 and 02 |
 
