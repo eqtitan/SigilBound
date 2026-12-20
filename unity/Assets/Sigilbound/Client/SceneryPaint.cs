@@ -434,7 +434,7 @@ namespace Sigilbound.Client
             float k = Smooth(edge + 0.02f, edge - fw, ring + (Fbm(x * 1.7f, z * 1.7f, 469, 2) - 0.5f) * 0.12f);
             float wk = Smooth(1.42f, 1.0f, ring + (Fbm(x * 0.8f, z * 0.8f, 41, 3) - 0.5f) * 0.5f);   // how trodden: the fight's middle
             // broad mottling and painted strokes: value only, centred on 1
-            // night (L428): the same detail at night sat a level or two above black and the floor vanished (review on proof
+            // night (L452): the same detail at night sat a level or two above black and the floor vanished (review on proof
             // 50583715962, a04 and a15): the broad mottling and strokes get more contrast there
             float nk = s.Night && !s.Forge ? (float)ArenaFloor.NightContrast : 1f;
             c *= 1 + (Fbm(x * 0.7f, z * 0.7f + 3f, 53, 3) - 0.5f) * 0.14f * k * nk;
@@ -447,7 +447,7 @@ namespace Sigilbound.Client
             if (!stone) c = FloorDetail(in s, c, x, z, k, wk);
             // round 4 (reviewer: on a dark arena, 15-6, main's lighter trodden disc marked the fight and the floor lost it): the
             // trodden middle a little lighter, off the forge
-            // at night more (L428): the trodden middle is what frames the fight once the field around it goes dark
+            // at night more (L452): the trodden middle is what frames the fight once the field around it goes dark
             if (!s.Forge) c *= 1 + (float)(s.Night ? ArenaFloor.NightTrodden : 0.07) * wk * k;
             // the last 0.3-0.6 ring units before the outline take the field's own hue at the detail's brightness, so the palette's
             // stones and crack tints never lean the colour where the floor meets the field (15-6, L440); the forge keeps its stones

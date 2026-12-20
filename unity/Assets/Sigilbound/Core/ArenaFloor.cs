@@ -30,7 +30,7 @@ namespace Sigilbound.Core
         // The budget the review set (footnote 1): +2 draws (+1 on Low), +3-6k triangles, about 1.4 MB of runtime texture.
         public const int MaxDraws = 2, MaxDrawsLow = 1, MaxTris = 6000;
         public const long MaxTextureBytes = 1_400_000;
-        // night arenas (L428): the trodden middle lifted this much (0.07 by day) and the broad mottling this many times stronger,
+        // night arenas (L452): the trodden middle lifted this much (0.07 by day) and the broad mottling this many times stronger,
         // so the floor frames the fight on a dark field without turning into a lit disc
         public const double NightTrodden = 0.16, NightContrast = 1.7;
 
