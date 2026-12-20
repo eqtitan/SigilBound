@@ -7,10 +7,12 @@ This removes that strip of skin (the faces of the upper-arm skin between bone po
 with one edge loop at the shoulder and one in the clean tube) and builds a new tube between the two loops:
   - rings round an axis fitted to the arm skin, radius and height per angle blended smoothly (smoothstep) from the top
     loop's to the bottom loop's (each loop's profile smoothed to a few harmonics, so the spikes' edge doesn't ripple
-    through the tube); the outermost rings are zipped to the loops' own vertices, which stay where they are;
-  - new vertices are appended (her sparse face morph targets index the old vertices, so none is moved or removed; the
-    removed faces' vertices stay unused); UVs in the plain skin patch; skin weights from the nearest old skin vertex in
-    (height, angle); normals from the new surface.
+    through the tube); the outermost rings are zipped to the loops' own vertices (the bottom loop stays put, the jagged
+    top loop may move up to LOOPCAP), and the new vertices are relaxed;
+  - new vertices are appended (her sparse face morph targets index the old vertices, so none is removed; the removed
+    faces' vertices stay unused); UVs in the plain skin patch; skin weights blended along the tube from the top loop's to
+    the bottom loop's (so the zips move with both edges); winding taken from the kept neighbours; normals from the new
+    surface.
     python morw_armtube.py DIR [T0 T1]   (DIR holds SB_Hero_morwenna_HD.glb and its albedo; in place)"""
 import sys, os, numpy as np
 from PIL import Image
@@ -22,6 +24,7 @@ RING = 0.008      # ring spacing along the arm (m)
 HARM = 3          # harmonics kept in each loop's profile
 SMOOTH = 40       # Taubin passes over the new vertices
 LOOPCAP = 0.008   # largest move of a top-loop vertex (m)
+WSMOOTH = 6       # passes smoothing the new skin weights round each ring
 
 
 def loop_order(bd):
@@ -119,8 +122,21 @@ def main(d, T0=0.18, T1=0.55):
         M = max(3, int(round(span / RING)))
         ang = np.linspace(-np.pi, np.pi, SEG, endpoint=False)
         tt0, tt1, rr0, rr1 = ftt(ang), fbt(ang), frt(ang), frb(ang)
-        # nearest old skin vertex (height, angle) for weights
-        sv = np.unique(F[skin]); st_, sth, _ = cyl(V[sv])
+        # weights: each ring blends the top loop's and the bottom loop's (the loop vertex nearest in angle), so the new skin
+        # moves continuously with both edges it is zipped to (copying one nearby old vertex's weights tore the zips, L423)
+        nj = int(J.max()) + 1
+        def loopw(lp, th):
+            # dense per-angle weights from the loop vertex nearest in angle, then smoothed round the ring (WSMOOTH passes)
+            # so no column of the tube jumps to a different bone mix than its neighbours
+            q = np.angle(np.exp(1j * (th[None, :] - ang[:, None]))); v = np.array([rep[p] for p in lp])[np.abs(q).argmin(1)]
+            D = np.zeros((SEG, nj)); np.add.at(D, (np.repeat(np.arange(SEG), J.shape[1]), J[v].ravel()), W[v].ravel())
+            for _ in range(WSMOOTH): D = 0.5 * D + 0.25 * (np.roll(D, 1, 0) + np.roll(D, -1, 0))
+            return D
+        Dt, Db = loopw(ltop, thtop), loopw(lbot, thbot)
+        def blend(x):
+            D = Dt * (1 - x) + Db * x; jj = np.argsort(-D, 1)[:, :4]; ww = np.take_along_axis(D, jj, 1)
+            ww = ww / np.maximum(ww.sum(1, keepdims=True), 1e-9)
+            return jj.astype(J.dtype), ww
         base = len(V) + sum(len(x) for x in newV); rings = []
         for i in range(1, M):
             x = i / M; sm = x * x * (3 - 2 * x)
@@ -128,8 +144,7 @@ def main(d, T0=0.18, T1=0.55):
             X = a + np.outer(tt * L, u) + (np.outer(np.cos(ang), ref) + np.outer(np.sin(ang), ref2)) * rr[:, None]
             ids = base + len(rings) * SEG + np.arange(SEG); rings.append(ids)
             newV.append(X)
-            dd = (st_[None, :] - tt[:, None]) ** 2 * (L / 0.03) ** 2 + np.angle(np.exp(1j * (sth[None, :] - ang[:, None]))) ** 2 / 0.3 ** 2
-            nn = sv[dd.argmin(1)]; newJ.append(J[nn]); newW.append(W[nn])
+            bj, bw = blend(sm); newJ.append(bj); newW.append(bw)
             newUV.append(np.stack([pc[0] + 0.012 * np.cos(ang), pc[1] + 0.012 * np.sin(ang) * (0.3 + 0.7 * x)], 1))
         tris = []
         for i in range(len(rings) - 1):
