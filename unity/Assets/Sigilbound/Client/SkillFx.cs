@@ -1232,12 +1232,13 @@ namespace Sigilbound.Client
             if (onBody)
             {
                 GroundFx(_glow, Vector3.Lerp(eye, hit, f), 1.1f * f, 2.4f * f, OnBody(P.Core, fl), fl, life * 0.8f, 0, 0, true);
-                // round 3 (reviewer: the embers did not show at phone size): more, larger and brighter, with a short streak each
+                // round 4 (reviewer: large ember dots read as flat orange discs away from the hit, the small ones vanished): bright
+                // short streaks from the hit point itself, falling and spreading out, with a few small hot sparks among them
                 for (int i = 0; i < N(18); i++)
                 {
-                    var v = new Vector3(Random.Range(-1.8f, 1.8f), Random.Range(-3.5f, 0.8f), Random.Range(-1.8f, 0.4f));
-                    Spark(_over, at + Random.insideUnitSphere * 0.5f, v, Hdr(i % 3 == 0 ? P.Core : F.Main, 2f), Random.Range(0.18f, 0.32f), Random.Range(0.5f, 0.85f));
-                    if (i % 2 == 0) Streak(at, v * 1.4f, Hdr(F.Core, 1.8f), Random.Range(0.05f, 0.08f), Random.Range(0.35f, 0.6f));
+                    var v = new Vector3(Random.Range(-2.2f, 2.2f), Random.Range(-3.8f, 0.6f), Random.Range(-1.8f, 0.3f));
+                    Streak(at + Random.insideUnitSphere * 0.15f, v, Hdr(i % 3 == 0 ? P.Core : F.Core, 2.2f), Random.Range(0.06f, 0.1f), Random.Range(0.6f, 1.0f));
+                    if (i % 3 == 0) Spark(_over, at + Random.insideUnitSphere * 0.15f, v * 0.7f, Hdr(F.Core, 2.2f), Random.Range(0.08f, 0.13f), Random.Range(0.5f, 0.8f));
                 }
                 return;
             }

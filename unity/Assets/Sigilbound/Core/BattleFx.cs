@@ -222,7 +222,7 @@ namespace Sigilbound.Core
         // that floor: the Titan shrank to ~0.7x, a hero hid behind another, and the layout tour's titan-2 shot broke the
         // smallest-hero rule (15.8% vs 18%, run 50452189420). The worm's-eye view keeps its lens; the bolt lands where it looks.
         // titan: the Titan's feet (its live position, else BattleLayout.TitanSlot()).
-        public const double TitanShoulderUp = 0.85, TitanShoulderOut = 1.5, TitanShoulderFront = 0.4;
+        public const double TitanShoulderUp = 0.72, TitanShoulderOut = 2.0, TitanShoulderFront = 0.4;   // round 4: lower and further out, clear of its bar
         public static V3 TitanBoltSpot(V3 titan, System.Collections.Generic.IList<double> heroXs)
         {
             double side = heroXs != null && heroXs.Count > 0 && BattleLayout.IntroGapX(heroXs) < titan.X ? -1 : 1;

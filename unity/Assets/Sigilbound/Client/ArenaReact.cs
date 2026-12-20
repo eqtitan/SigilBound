@@ -119,7 +119,10 @@ namespace Sigilbound.Client
                         if (_lairFlames.TryGetValue(l, out var f) && f) { f.transform.position = l.Anchor; f.Emit(Tier == 0 ? 14 : 34); }
                         ArenaEvents.RaiseLairCue("lairPyre", l.Anchor); break;
                     case LairFx.Strike when crit || what == "shock":           // lightning finds the crag or the throne
-                        Lightning(true, l.Anchor); ArenaEvents.RaiseLairCue("lairThunder", l.Anchor); break;
+                        // titan-bolt-read round 4: in a Titan fight a lair strike is the fight's bolt (StrikeSpot, under the bolt
+                        // cooldown), not a second, old-style bolt onto a landmark behind the team that read as hitting a hero
+                        if (StrikeSpot != null) Lightning(); else Lightning(true, l.Anchor);
+                        ArenaEvents.RaiseLairCue("lairThunder", l.Anchor); break;
                     case LairFx.Chime when crit:                               // the glass spires flash and sing
                         l.Pulse = 1; ArenaEvents.RaiseLairCue("lairChime", l.Anchor); break;
                     case LairFx.Drip when what == "shock":                     // the rose window / cavern glow swells
@@ -498,7 +501,7 @@ namespace Sigilbound.Client
             // its last stretch was a straight even rod. Now it comes in slanting from the outer side, with one short fork high
             // up, points packed toward the end (a jagged, tapering last stretch). Floor strikes (storm arenas) are as before.
             bool body = end.y > 0.5f;
-            var start = body ? end + new Vector3((end.x < 0 ? -1f : 1f) * Random.Range(8f, 11f), 36f, Random.Range(2f, 4f))
+            var start = body ? end + new Vector3((end.x < 0 ? -1f : 1f) * Random.Range(13f, 17f), 36f, Random.Range(2f, 4f))   // round 4: 8-11 m still grazed the bar
                              : end + new Vector3(Random.Range(-6f, 6f), 36f, Random.Range(2f, 6f));
             _bolt.widthCurve = AnimationCurve.Linear(0, (float)BattleFx.BoltWidthTop, 1, (float)BattleFx.BoltWidthEnd * (body ? 0.45f : 1f));
             var main = new Vector3[Main];

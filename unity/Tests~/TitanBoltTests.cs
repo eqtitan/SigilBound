@@ -69,6 +69,19 @@ static class TitanBoltTests
                     // inside the frame, over the heroes' lower half and under the Titan's tag (its bar and plate sit above)
                     if (q == null || Math.Abs(q.Value.x) > 0.8 || q.Value.y < -0.5 || q.Value.y > BattleLayout.WormTagTop)
                         bad.Add($"{s.Name} {n} heroes: impact at {(q == null ? "behind" : $"({q.Value.x:0.00},{q.Value.y:0.00})")}");
+                    // clear of the Titan's bar (about +-0.16 NDC wide, its bottom near 0.12 NDC): on its narrowest slant (ArenaReact:
+                    // 13 m out per 36 m up, round 4) the bolt's line is outside the bar's width where it reaches the bar's height
+                    else
+                    {
+                        var up = new V3((spot.X < 0 ? -1 : 1) * 13.0, 36, 2);
+                        for (double t = 0; t <= 1; t += 0.005)
+                        {
+                            var b = BattleLine.Ndc(v, aspect, spot + up * t);
+                            if (b == null || b.Value.y < 0.12) continue;
+                            if (Math.Abs(b.Value.x) < 0.18) bad.Add($"{s.Name} {n} heroes: the bolt reaches the bar's height at x {b.Value.x:0.00}, through the Titan's bar");
+                            break;
+                        }
+                    }
                     // no hero in front of it: the camera's line to the impact passes each hero 0.55 m to the side or 0.4 m over its head
                     foreach (var a in allies)
                     {
