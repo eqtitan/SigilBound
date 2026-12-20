@@ -4327,7 +4327,17 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L406, L405, L338
 - Evidence: unity/Assets/Sigilbound/Client/ShotsMode.cs (ProofTour, LyingFrame); proof 50441473897 03-hero.png, 153-155-clip-ysabeau-back-Death01
 
-## L422 - A joint between two re-skinned areas needs its own conformal unwrap; Morwenna's arm "oval" is a pocket in the mesh on the BACK of her right upper arm
+## L422 - Arena builds stalled 53-95 ms on the phone painting every scenery texel on one core
+- Status: open
+- Systems: scenes, runtime, tests
+- Symptom: the owner's phone check on build 2128 (SM-X700, Low): ch14 battle frame 75 ms (paint 53), ch14 arena menu 108-118 ms (paint 91-95), Titan ch9 60 ms; these made the 200 ms Titan-step and 100 ms back-step spikes.
+- Cause: Scenery.Build's paint block (Client/Scenery.cs) fills each scenery texture (ground 256 px, sky, three ridges, water or lava, landmarks) with per-texel fbm noise on the main thread whenever the scenery key changes. A read-only analysis timed the painters at about 42 ms a stage and 47 ms for the Titan on desktop .NET; the forge floor (512 px, burning-ruins chapters) alone is 166 ms and is not in the phone check. Nothing reads back from the GPU; uploads are about 1.5 MB.
+- Fix: claude/arena-paint-fast. SceneryPaint.Each runs a painter's rows (columns for ridges) with Parallel.For; each texel depends only on its coordinates and read-only inputs and is written to its own slot, so the bytes match the serial loop. PerfLog.Spread off keeps the serial loop (the perf tour's before pass). SceneryPaint.Sum folds every painted texel and the SBPERF arena line prints "paint N sum xxxxxxxx", so the perf tour's before and after passes show equal sums. Not done (larger, next if the phone still shows spikes): caching 2-3 painted sets instead of one key, and pre-painting on a worker when the team screen opens. Open until a phone check shows the paint drop.
+- Prevention: per-texel procedural paint is embarrassingly parallel: write painters as pure functions of (x, y, read-only inputs) so they can run on all cores or off the main thread, and log a checksum next to the timing so any speed-up proves it changed nothing. Put the slowest painter (forge floor) in the phone check's path or a perf tour step.
+- Related: L419, L420, L095, L096, L101
+- Evidence: unity/Assets/Sigilbound/Client/SceneryPaint.cs (Each, Fold, Sum), unity/Assets/Sigilbound/Client/Scenery.cs (paint sum in LastTiming), unity/Tests~/PerfPolicyTests.cs; owner phone check build 2128; CI run 50523387839 perf logs (paint 268-397 ms of 290-440 ms arena builds)
+
+## L423 - A joint between two re-skinned areas needs its own conformal unwrap; Morwenna's arm "oval" is a pocket in the mesh on the BACK of her right upper arm
 - Status: open
 - Systems: hero-models, tooling
 - Symptom: after Obrecht's arm re-skin (fc2c19a9) a flat grey block still showed where his raised left arm meets the shoulder blade (real build 49199841973, back Interact 2-3). Morwenna's dark oval on her right upper arm showed in every build and in no offline render (L337 on claude/morwenna-arm: AO was not the cause).

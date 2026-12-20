@@ -87,7 +87,7 @@ namespace Sigilbound.Client
         }
 
         // Each vertex's strongest bone (an index into the renderer's bones; -1 without skin streams): the test-build debug
-        // view's bone colours (App.DebugViews, L422).
+        // view's bone colours (App.DebugViews, L423).
         internal static int[] DominantBones(Mesh m)
         {
             var res = new int[m.vertexCount];
