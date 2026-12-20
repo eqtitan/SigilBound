@@ -82,6 +82,12 @@ static class StoreBuildTests
         for (int i = 0; i < 8 && root != null && !Directory.Exists(Path.Combine(root, "Assets", "Sigilbound")); i++) root = Path.GetDirectoryName(root);
         if (root == null) { check(true, "store: sources not found here (skipped)"); return; }
         string Src(string rel) { var p = Path.Combine(root, "Assets", "Sigilbound", rel); return File.Exists(p) ? File.ReadAllText(p) : ""; }
+        // The Android build strips engine classes no script names; CreatePrimitive adds colliders by name, so link.xml keeps them
+        // (phone check, build 2128: 305 "class 'SphereCollider'/'MeshCollider' doesn't exist" errors).
+        string link = Src("link.xml");
+        check(new[] { "SphereCollider", "MeshCollider", "BoxCollider", "CapsuleCollider" }.All(c => link.Contains($"<type fullname=\"UnityEngine.{c}\" preserve=\"all\" />"))
+            && link.Contains("<assembly fullname=\"UnityEngine.PhysicsModule\">"),
+            "android: link.xml keeps the four colliders CreatePrimitive adds, so engine stripping never drops them");
 
         // Package names.
         var build = Src("Editor/BuildScript.cs"); var setup = Src("Editor/ProjectSetup.cs");

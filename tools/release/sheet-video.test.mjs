@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { join } from "node:path";
-import { GIF_MAX_BYTES, defaultCard, ffText, findFont, frameInput, gifArgs, gifLadder, heroOf, mp4Args, parseArgs, sideArgs, sideFilter, stripText, parseCues, cueAudio, sideAudio, audioFile, MAX_CUES } from "./sheet-video-core.mjs";
+import { GIF_MAX_BYTES, defaultCard, ffText, findFont, frameInput, gifArgs, gifLadder, heroOf, mp4Args, parseArgs, sideArgs, sideFilter, stripText, parseCues, cueAudio, sideAudio, audioFile, MAX_CUES, clipSeconds, streamInfo } from "./sheet-video-core.mjs";
 import { main } from "./sheet-video.mjs";
 
 test("the MP4 is H.264, yuv420p, faststart, 5 s at the frames' own (even) size from 30 fps frames", () => {
@@ -134,4 +134,36 @@ test("side by side keeps sound: the branch's by default, main's, both left and r
   assert.match(sideAudio("both", { hasMain: false }).graph, /^\[1:a\]/);
   const a = sideArgs({ main: "m.mp4", branch: "b.mp4", card: null, out: "s.mp4", labels: ["main", "branch"], audio: sideAudio() }).join(" ");
   assert.match(a, /-map \[v\] -map \[aout\] -c:a aac/);
+});
+
+test("cue sheet: a cue source's seek, Pause and UnPause (offset into the file, the clip time it stops at) start part-way and stop", () => {
+  // Hell's Puzzle's own cue source (ShotsMode.Video.cs CueWatch): played at -0.05 s, paused at 1.5 s, resumed at 2.5 s from 1.55 s into the file
+  const c = parseCues("-0.050\tsfx_hells_puzzle\t0.9\t1\t0.1\t0.000\t1.500\n2.500\tsfx_hells_puzzle\t0.9\t1\t0.1\t1.550\t-\n0.3\tsfx_crit\t1\t1\t0\n-1\tgone\t1\t1\t0\t0\t-0.2\n");
+  assert.equal(c[1].until, 1.5); assert.equal(c[1].offset, undefined);
+  assert.equal(c[3].offset, 1.55); assert.equal(c[3].until, undefined);
+  const r = cueAudio(c, { seconds: 5.5, resolve: (f) => `/a/${f}.ogg` });
+  assert.deepEqual(r.dropped.map((d) => [d.file, d.why]), [["gone", "stopped before the clip"]]);
+  const parts = r.audio.graph.split(";");
+  assert.match(parts[0], /atrim=start=0\.05,asetpts=PTS-STARTPTS,atrim=duration=1\.5,asetpts=PTS-STARTPTS,volume=0\.9/);
+  assert.match(parts[2], /atrim=start=1\.55,asetpts=PTS-STARTPTS,volume=0\.9[^;]*adelay=2500\|2500\[c2\]/);
+  assert.match(r.audio.graph, /apad=whole_dur=5\.5,atrim=duration=5\.5\[aout\]$/);
+});
+
+test("a clip is as long as its frames: 90 frames = 3 s, 165 frames = 5.5 s, and the MP4 and mix follow", () => {
+  assert.equal(clipSeconds(90), 3); assert.equal(clipSeconds(165), 5.5); assert.equal(clipSeconds(150), 5);
+  const a = mp4Args(frameInput("d"), "o.mp4", { seconds: 3 });
+  assert.equal(a[a.indexOf("-t") + 1], "3");
+  const r = cueAudio([{ t: 3.2, file: "x", vol: 1, pitch: 1, pan: 0 }, { t: 0.5, file: "y", vol: 1, pitch: 1, pan: 0 }], { seconds: 3, resolve: (f) => f });
+  assert.deepEqual(r.dropped.map((d) => d.file), ["x"]);
+});
+
+test("without ffprobe, ffmpeg -i tells a silent turntable from a clip with sound, so --audio branch falls back to a silent sheet", () => {
+  const silent = `Input #0, mov,mp4,m4a,3gp,3g2,mj2, from 'leofric_turntable.mp4':\n  Duration: 00:00:05.00, start: 0.000000, bitrate: 812 kb/s\n  Stream #0:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p, 720x1280, 30 fps\nAt least one output file must be specified\n`;
+  const sound = `  Duration: 00:01:08.53, start: 0.000000, bitrate: 900 kb/s\n  Stream #0:0[0x1](und): Video: h264, yuv420p, 720x1280\n  Stream #0:1[0x2](und): Audio: aac (LC) (mp4a / 0x6134706D), 48000 Hz, stereo, fltp, 128 kb/s\n`;
+  assert.deepEqual(streamInfo(silent), { audio: false, seconds: 5 });
+  assert.deepEqual(streamInfo(sound), { audio: true, seconds: 68.53 });
+  assert.deepEqual(streamInfo(""), { audio: false, seconds: null });
+  const s = streamInfo(silent);
+  assert.equal(sideAudio("branch", { hasMain: s.audio, hasBranch: s.audio, seconds: 5 }), null);
+  assert.match(sideAudio("both", { hasMain: true, hasBranch: false, seconds: 5 }).graph, /^\[0:a\]/);
 });

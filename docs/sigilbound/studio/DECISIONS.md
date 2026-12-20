@@ -2,6 +2,10 @@
 
 Newest first. In-direction calls the Studio Director made, plus owner decisions. One line each, with the date.
 
+- 2026-12-20 Owner: ChatGPT Codex joins (CODEX_WORKFLOW.md section 8, all ten defaults): code and tools first, then one
+  hero pilot; fal TRELLIS + Blender; keys as Codex secrets; author maps at 2K, ship size later; separate parts; shared clips
+  + a signature ult for Epic and up, no Mixamo; owner approves Codex art; owner-hold on every codex/ PR; Claude drafts
+  Codex briefs; branch protection on main.
 - 2026-12-05 Owner: GO on analytics service (Cloudflare Worker + D1 in the existing account, after v1) and consent
   wording A exactly, two equal buttons. Play Store build collects nothing in v1. Feedback + Play log PR goes to the train.
 - 2026-12-05 Playtest-analytics + store-launch lanes (owner rule: lanes agree, owner gives the final GO): v1 store build

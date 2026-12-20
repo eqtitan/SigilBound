@@ -5,10 +5,23 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
-## 2026-12-18 | Morwenna rebuilt
+## 2026-12-19 | Morwenna rebuilt
 change: Morwenna is rebuilt from her portrait card.
 fix: Morwenna's arms are smooth skin, with no dark oval or patch on the back of her upper arm, and she walks inside her gown instead of her leg showing through it.
 fix: Morwenna's hair is near-black with a violet sheen and her violet eyes read clearly, as on her card.
+## 2026-12-19 | Arenas appear without a hitch
+fix: Arenas and their skies are painted on all of your phone's cores, so stepping into a battle or the Titan's caldera no longer freezes for a moment.
+## 2026-12-19 | Smoother team screen and sharper graphics
+fix: The team screen no longer stutters while it gets the next stage's enemies ready: their models now load one at a time.
+fix: Auto graphics no longer gets stuck on Low after a slow moment: it tries the next level up again a little later.
+## 2026-12-19 | Fewer hiccups on Android
+fix: The Android build no longer logs hundreds of errors while building arenas and effects, which cost small stutters on phones.
+## 2026-12-19 | Bars stay with their fighters
+fix: When a fighter lunges in, the bars of everyone standing still stay over their own heads, the boss's name plate too, and the lunging fighter's bar goes with it.
+## 2026-12-18 | Hell's Puzzle breathes | tester
+change: Hell's Puzzle no longer freezes after it blooms: the open box breathes and glows over a low hum, and soft embers crackle as the camera moves in.
+## 2026-12-18 | Ground effects you can see through
+fix: Buff rings, area spells and hit circles on the ground are thin glowing rims and swirling arms, so the ground and the fighters' feet show through, even at night; small hit and buff rings stay bright enough to see.
 ## 2026-12-18 | Obrecht rebuilt
 change: Obrecht is rebuilt from his portrait card.
 fix: Obrecht is one continuous cracked stone from head to foot, with orange glowing seams and eyes like his card and no pale chips or patches, and his chimney sits in a low stone ring on his back instead of being cut by it.

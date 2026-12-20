@@ -52,7 +52,7 @@ namespace Sigilbound.Client
             ["lairBell"] = "sfx_lair_bell", ["lairWheel"] = "sfx_lair_wheel", ["lairPyre"] = "sfx_lair_pyre", ["lairBeam"] = "sfx_lair_beam",
             ["lairSnuff"] = "sfx_lair_snuff", ["lairThunder"] = "sfx_lair_thunder", ["lairChime"] = "sfx_lair_chime", ["lairDrip"] = "sfx_lair_drip", ["lairShard"] = "sfx_lair_shard",
             ["lairReveal"] = "sfx_lair_reveal",   // the boss-lair camera reveal: sub swell, choir/wind pad, a low boom at ~2.2 s
-            ["hellsPuzzle"] = "sfx_hells_puzzle",   // Hell's Puzzle: the whole 1.5 s unfold on one cue, with a code-made whisper placeholder (Tools~/audio/make_puzzle.py)
+            ["hellsPuzzle"] = "sfx_hells_puzzle",   // Hell's Puzzle: the whole show on one cue (5.55 s on the close-up's show clock: push-in bed, unfold, hold hum, chains to spent), with a code-made whisper placeholder (Tools~/audio/make_puzzle.py)
         };
         // Ambience beds (amb_*.ogg, streamed, loaded when a scene needs one). Which bed each arena theme, night and Home
         // use: Core/SceneAudioRules (Tools~/audio/scene_audio.py makes them; every biome has its own since 2026-12-04).
@@ -294,9 +294,12 @@ namespace Sigilbound.Client
             Play(name, volume, rate, jitter, PanOf(world));
         }
 
-        // A long cue on a source of its own (Hell's Puzzle's 1.5 s timeline), so its cinematic can hold it with
-        // Pause/UnPause while the close-up eases back, without touching the shared effect sources.
+        // A long cue on a source of its own (Hell's Puzzle's timeline, 4.04 s), so its cinematic can move it (seek past its
+        // hold section, Pause/UnPause) without touching the shared effect sources.
         AudioSource _cue;
+        // Review videos only (ShotsMode.Video.cs CueWatch, read-only): the cue's own source, so the cue sheet follows its seeks
+        // and Pause/UnPause, which never pass PlayCue (L409's open point). Nothing in play reads it.
+        public AudioSource CueSource => _cue;
         public AudioSource PlayCue(string name, Vector3 world, float volume = 1)
         {
             if (SfxVol <= 0 || string.IsNullOrEmpty(name)) return null;

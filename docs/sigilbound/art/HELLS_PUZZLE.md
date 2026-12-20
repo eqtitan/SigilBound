@@ -59,19 +59,22 @@ these before TRELLIS (`repaint.py`; L050).
 
 ## 3. Unfold clip (`hp_anim.py`, keys on the accessory's own bones)
 
-Times at 1x battle speed; scale with battle speed. The chain crush is locked to 1.00 s (the holder's empowered hit
-contact frame).
+Times are the design grid (s). In game each grid second lasts `PuzzleCloseup.Stretch` = 5.0 / 2.15 (about 2.33) seconds at
+1x (owner decisions hells-puzzle-3s then hells-puzzle-5s, 2026-12-18: the whole cinematic about 2.15 s -> 5.0 s, spread evenly; the clip plays at
+speed 1 / Stretch, the cue is rendered on the stretched grid); everything scales with battle speed. The chain crush is
+locked to grid 1.00 (2.33 s at 1x, the holder's empowered hit contact frame).
 
-| Phase | Time (s) | Bones |
-|---|---|---|
-| Dormant | 0.00-0.15 | all shut; `hp_glow` 0.10; lid shut (half-lidded look: a sliver of iris shows); `hp_body` shiver 2 deg at 0.08-0.16 |
-| 1 Awakening | 0.15-0.35 | `hp_glow` 0.10 -> 1.0 (ease-in); lid snaps open 0 -> 80 deg in 0.20-0.25 (3 frames); plate 01 (front-top) slides out 20% (0.20-0.30) |
-| 2 First opening | 0.35-0.55 | upper ring 01-05 slide out 3.75 cm (back-out ease, 0.12 s each) and tilt 35 deg, stagger 0.03 s round the ring |
-| 3 Full bloom | 0.55-0.80 | lower ring 06-10, bottom 11, top 00 slide out and tilt 55 deg (stagger 0.02 s); upper ring 35 -> 55 deg (0.55-0.70); `hp_glow` 1.0 -> 1.6 peak at 0.75, held to 0.80 |
-| (release) | 0.80-1.05 | held open while the chains fly and bind (VFX, 4); `hp_glow` 1.6 -> 1.2 by 1.00 |
-| 4 Snap shut | 1.05-1.12 | all 12 slam back in one ripple (top first, bottom last, 0.03 s each, ease-in); `hp_glow` -> 0.5; recoil wobble on `hp_body` 1.11-1.22 (3 deg, damped) |
-| (price) | 1.15-1.30 | `hp_glow` 0.5 -> 1.0 as the red wisp from the holder enters the seams |
-| 5 Spent | 1.30-1.50 | lid shuts 1.30-1.40; `hp_glow` 1.0 -> 0.15; stays dull for the rest of the battle |
+| Phase | Grid (s) | At 1x since 2026-12-18 (s) | Bones |
+|---|---|---|---|
+| Dormant | 0.00-0.15 | 0.00-0.35 | all shut; `hp_glow` 0.10; lid shut (half-lidded look: a sliver of iris shows); `hp_body` shiver 2 deg at 0.08-0.16 |
+| 1 Awakening | 0.15-0.35 | 0.35-0.81 | `hp_glow` 0.10 -> 1.0 (ease-in); lid snaps open 0 -> 80 deg in 0.20-0.25 (3 frames); plate 01 (front-top) slides out 20% (0.20-0.30) |
+| 2 First opening | 0.35-0.55 | 0.81-1.28 | upper ring 01-05 slide out 3.75 cm (back-out ease, 0.12 s each) and tilt 35 deg, stagger 0.03 s round the ring |
+| 3 Full bloom | 0.55-0.80 | 1.28-1.86 | lower ring 06-10, bottom 11, top 00 slide out and tilt 55 deg (stagger 0.02 s); upper ring 35 -> 55 deg (0.55-0.70); `hp_glow` 1.0 -> 1.6 peak at 0.75, held to 0.80 |
+| (hold, close-up only) | 0.80 held | +0.93 | the clip held at 0.80 (`PuzzleCloseup.Back`), the close-up on the box for its first 0.58 s, then one eased 0.35 s move to the battle view that lands as the chains launch, aimed at the box the whole way (`PuzzleCloseup.HoldWeight`, `Between`; run 50359918007 showed a 0.93 s ease panning over empty ground from 4b on); the open plates **breathe**: drawn in and out once, while the close-up is on the box (2.44-3.02 s, deepest at 2.73 s), toward shut by 25% of their open pose (slide and tilt together, eased cosine, `PuzzleCloseup.Breath`), the glow x 0.15 when drawn in, in step (x0.5 moved the box's lit pixels only 0.696 -> 0.691 through bloom in proof 50379591421; the `hp_glow` bone keeps the clip's value, the material takes bone x gain, logged as `glow=`) (review of proof 50370669626: 6%, x0.75 and two breaths, the second inside the move, did not read); layered at runtime in `HellsPuzzle.Breathe` on the held pose (the baked clip is unchanged); starts and ends on the held pose, done before the camera moves (owner decision hells-puzzle-5s-hold, 2026-12-18) |
+| (release) | 0.80-1.05 | 1.86-2.44 | held open while the chains fly and bind (VFX, 4); `hp_glow` 1.6 -> 1.2 by 1.00 |
+| 4 Snap shut | 1.05-1.12 | 2.44-2.60 | all 12 slam back in one ripple (top first, bottom last, 0.03 s each, ease-in); `hp_glow` -> 0.5; recoil wobble on `hp_body` 1.11-1.22 (3 deg, damped) |
+| (price) | 1.15-1.30 | 2.67-3.02 | `hp_glow` 0.5 -> 1.0 as the red wisp from the holder enters the seams |
+| 5 Spent | 1.30-1.50 | 3.02-3.49 | lid shuts 1.30-1.40; `hp_glow` 1.0 -> 0.15; stays dull for the rest of the battle |
 
 **Emissive parameter:** `hp_glow`'s local scale (uniform) = the multiplier of the glow mask (seams, core, iris), colour
 ember red `#FF4A1C`. glTF cannot animate material values without KHR_animation_pointer, which glTFast does not map
@@ -145,12 +148,36 @@ caption under it, rising 0.6 s. One number (the four chains are one hit).
   (the HP actually lost) at 1.15. Owner decision 8.2: 30% of current or of max HP.
 
 ### 5.5 Sound
+Grid times; the cue is rendered stretched (`make_puzzle.py` STRETCH = 5.0 / 2.15, each event at grid x 2.326; the short
+hits keep their own length and pitch, the slow layers and the whisper lengthen) and **on the show clock of the close-up at
+1x** (owner decision hells-puzzle-5s-hold, 2026-12-18): cue time = show time, 5.55 s long after the silent tail is trimmed.
+Two sections only fit the pictures with the close-up at 1x:
+- **push-in, 0-0.58 s (into the dormant 0.23 s after it):** a low ember crackle (sparse filtered pops, rising 7 -> 20 a
+  second) and a faint swell (pink noise 180-2400 Hz) rising into the first tick, gone by the first opening. It filled the
+  0.81 s of silence from the push-in's start to the tick; up from 0.04 s on a gentle fade (about -31 dB peak by 0.10 s; bed loudest 400 ms -29.6 LUFS).
+- **hold, 2.44-3.37 s (0.93 s):** a low hum where the cue used to pause: the core hum's last pitch (80 Hz) held with a
+  slow-beating second voice, saturated so its weight is in harmonics a phone plays (L276), louder when the plates are open
+  and about 4 dB softer as they draw in (one breath in step with the plates over the hold's first 0.58 s, steady open under the
+  camera's move), a soft inhale on the draw and a few ember pops; its own bus and short reverb, silent at both edges (loudest
+  400 ms -20.2 LUFS, -25.8 through the phone model). The cue: loudest 400 ms -12.28 LUFS, true peak -1.23 dBTP. Listening:
+  `puzzle_sound_BEFORE_5s_ingame.mp3` is 10ea6b48's cue as a player heard it (silent push-in, the 0.93 s pause in place).
+
+`BattleController.PuzzleShow` starts the cue with the push-in when the close-up plays at 1x and lets it hum through the
+hold (no pause any more; a tap that cuts the hold short seeks it on to the whoosh). Otherwise (no close-up, 2x/3x, a tap
+in the push-in) it starts the cue at its unfold (0.58 s, a 0.05 s fade-in) and `PuzzleCueSync` seeks over the hold section
+when the cue gets there, so it plays as the cue without the two sections did. Levelled so its loudest 400 ms stays at
+about -12.3 LUFS (sting -11 +-2), true peak -1.23 dBTP (ceiling -2.0, was -1.8: the longer encode reached -1.13), pinned
+in PuzzleCloseupTests. Listening renders: `puzzle_sound_AFTER_5s_hold.mp3`, `puzzle_hold_only.mp3` (side-session notes,
+battle-scenes).
+
 | Time (s) | Sound |
 |---|---|
 | 0.10 | dry iron tick (the shiver) |
 | 0.15-0.70 | whisper, first half: "Open me..." |
 | 0.20 | lid snap (small metal latch) |
+| (push-in) | ember crackle and a faint swell into the tick (close-up at 1x) |
 | 0.35-0.80 | bone-on-iron slides, a rising ripple (12 short grinds, pitch up) and a core hum swelling to 0.75 |
+| (hold) | a low 80 Hz hum breathing once with the plates and the glow (close-up at 1x) |
 | 0.80 | chain whip whoosh (x4, slightly detuned) |
 | 0.90-1.00 | chain rattle tightening |
 | 1.00 | crush: low impact + bass drop + red-flash sizzle |
@@ -169,7 +196,7 @@ Item mechanic, with the approved numbers:
 - once per battle; unique; one per account;
 - the empowered hit deals about **15% of a boss's max HP** (about **5% of the Titan's**);
 - the holder loses **30% HP** (8.2: of CURRENT HP, never fatal);
-- the box starts 1.00 s before the holder's contact frame so the crush lands on it.
+- the box starts 1.00 grid (2.33 s at 1x on the clip's clock; with the close-up's 0.93 s hold, 3.26 s) before the holder's contact frame so the crush lands on it.
 
 Integration work:
 1. The puzzle as its own renderer and material on the holder (8.4), glow colour ember, `_GlowColor` x `hp_glow`.
@@ -246,11 +273,16 @@ Spend for this step: 2 Gemini images (8 c) + 1 TRELLIS model (2 c) = **10 US cen
   bursts for now. Red flash sphere and the crit screen flash (Flash effects setting), shake 0.18 / 0.22 (Screen shake
   setting), the big red number (1.6x a crit) captioned "Hell's Puzzle", the holder's red "-30%" with the HP lost under it.
   Reduce motion: no whip, coil or shake; the chains appear in place.
-- **Close-up (owner request after CI run 46238013232, where the bloom was a few pixels):** `Core/PuzzleCloseup.cs`. A 0.25 s
-  push-in on the holder's hip and the dormant box, the unfold's 0.00-0.80 (awakening, opening, bloom) in the close-up
-  (FOV 34, box about 18% of the frame height, the torso in view), then a 0.40 s hold with the box open (clip and sound
-  paused at 1x) while the camera eases back, so the chains, the crush and the "-30%" play in the battle view. 0.65 s
-  added at 1x, scaled by battle speed (0.33 s at 2x, 0.22 s at 3x). The eye stands front-outward of the holder (the box's
+- **Timing (owner decisions hells-puzzle-3s then hells-puzzle-5s, 2026-12-18):** the whole show (push-in, unfold, hold) is
+  5.0 s at 1x, 2.5 s at 2x, 1.67 s at 3x (was 0.25 + 1.50 + 0.40 = 2.15 s at 1x). Every grid time below lasts
+  `PuzzleCloseup.Stretch` (5.0 / 2.15) as long: push-in 0.58 s, unfold to the chains 1.86 s, hold 0.93 s, crush 2.33 s
+  after the unfold starts on the clip's clock (3.26 s with the hold; 3.84 s into the show), spent at 3.02 s on the clip's clock, the clip's end at 3.49 s. Tap to skip (0.15 s guard, 0.12 s ease back) is not stretched. The tour logs each beat's show time
+  (`SBPUZZLE beat <b> ... at=<s>`). Tests: PuzzleCloseupTests (5.0 / 2.5 / 1.67 s, even spread, wiring).
+- **Close-up (owner request after CI run 46238013232, where the bloom was a few pixels):** `Core/PuzzleCloseup.cs`. A 0.25-grid
+  (0.58 s at 1x) push-in on the holder's hip and the dormant box, the unfold's 0.00-0.80 (awakening, opening, bloom) in the close-up
+  (FOV 34, box about 18% of the frame height, the torso in view), then a 0.40-grid (0.93 s) hold with the box open (the clip
+  held, its plates (25%) and glow (x0.15) breathing once while the close-up is on it, the cue humming its hold section at 1x) with the close-up on the box for 0.58 s, then one eased 0.35 s move back that keeps the box in frame (eye on a straight line, aim on the box until the end), landing as the chains launch; the move (and the push-in) arcs over the other units' heads (`PuzzleCloseup.PlanMove`: the lowest of 0-3 m arcs keeping every other body over 1.6 m from the eye in view, sampled every 0.02 s), or cuts when none clears (log `SBPUZZLE cam move in|out arc= cut= nearest=`; proof 50379591421 swept past a teammate's face), so the chains, the crush and the "-30%" play in the battle view. 1.51 s
+  added at 1x, scaled by battle speed (0.76 s at 2x, 0.50 s at 3x). The eye stands front-outward of the holder (the box's
   side), a little above it; 9 angles x 2 distances are tried and the first whose 0.22 m camera sphere and sight lines
   clear every unit's BodyPhysics capsules (a rough capsule for a stand-in) wins; none clear = no close-up. Skipped with
   Reduce motion, in auto-replay/Auto Climb once seen this session (the lair reveal's replay rule; there is no 3x rule for
@@ -260,7 +292,8 @@ Spend for this step: 2 Gemini images (8 c) + 1 TRELLIS model (2 c) = **10 US cen
 - **Sound:** `sfx_hells_puzzle.ogg`, one code-made cue on the section 5.5 timeline (`Tools~/audio/make_puzzle.py`). The
   whisper is a **placeholder**: breath noise through moving vowel formants, no words; the line shows as a subtitle in the
   battle banner ("Open me..." then "...and owe me."). No voice asset or TTS was used. The cue plays at 1x pitch at any
-  battle speed (at 2x/3x it runs past the visuals).
+  battle speed (at 2x/3x it runs past the visuals). It runs on the close-up's show clock with a push-in bed and a hold hum,
+  skipped by seeking when those parts of the show are not there (5.5).
 - **Tour:** `ShotsMode.PuzzleTour` (skip with `-sbShotsNoPuzzle`): a pilot hero holds it, Home frame, then a 2-6 boss
   fight on auto; every beat freezes the battle for one frame (puzzle-<n>-<beat>.jpg) and logs `SBPUZZLE` lines; dormant,
   awakening, opening and bloom are shot from the close-up (`SBPUZZLE beat <b> cam=closeup w=1.00` and

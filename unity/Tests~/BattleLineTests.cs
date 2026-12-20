@@ -21,6 +21,7 @@ static class BattleLineTests
         BossTablet(check);
         OpeningPhone(check);
         MidAction(check);
+        BossLunge(check);
         Pinned(check);
         Titan(check);
         Numbers(check);
@@ -306,6 +307,89 @@ static class BattleLineTests
               $"10-6 mid-action at 2340x1080 and 2000x923 (lunges 1.5-3.5 m, knockbacks, idle jitter, pull-back): over {frames} frames every standing unit's bar, Vex's included, stays within {MidActionMax * 100:0}% of its head (gate {LayoutReport.BarFromOwnerMax * 100:0}%), none on a standing body or bar (worst {worst * 100:0.0}%: {worstAt}; the old placer, moving units still obstacles: {worstOld * 100:0.0}%){(fault != null ? "; first fault: " + fault : "")}");
     }
 
+    // ---------- a lunge at the boss (proof 50448214375: barFromOwner 8.4% for Hask in boss-heal-staged, main read 0.4-4.4%) ----------
+    // The boss wave of the layout tour (a Hollow, Warlord Hask with his tower shield, a Hollow) against 4 or 5 allies at
+    // 2000x923 and 2340x1080: an ally lunges onto the boss (or a foe next to him), or the boss lunges onto an ally, the rest
+    // idle (nominal boxes 0.8-1.5x wide, so a crowded foe bar sits up to ~7.5% aside at rest), the camera at 0-0.84 m of
+    // pull-back. A lunge moves no standing bar, the boss's crown plate stack included, further from its head than in the same
+    // frame with no one lunging (LungeExcessMax), and none lands on a standing body or bar; a lunging boss's own bar stays
+    // over its live head (within BossOwnMax), not up at its rest spot. The old placer read 9.6% (standing boss) and 22.8%.
+    const double BossOwnMax = 0.08, LungeExcessMax = 0.005;
+    static void BossLunge(Action<bool, string> check)
+    {
+        var rnd = new Random(50448214);
+        double worst = 0, worstOwn = 0, worstRest = 0, worstExcess = 0; string worstAt = null, ownAt = null, excessAt = null; int frames = 0, faults = 0, bossFrames = 0; string fault = null;
+        foreach (var shape in new[] { "phone-s26-land", "phone-19.5x9-land" })
+        {
+            var s = DisplayShapes.Find(shape).Value; double aspect = s.PxW / (double)s.PxH;
+            foreach (var wide in new[] { false, true })
+                foreach (int n in new[] { 4, 5 })
+                {
+                    var allies = Team(n);
+                    var foes = wide ? new[] { new LineUnit(true, false, 1), new LineUnit(false, true, BattleLayout.BossWidth * 1.3), new LineUnit(false, false, 1.3) }
+                                    : new[] { new LineUnit(false, false, 1), new LineUnit(false, true, BattleLayout.BossWidth), new LineUnit(true, false, 1) };
+                    var view = BattleLine.View(allies, new List<IList<LineUnit>> { foes }, aspect);
+                    var baseFigs = new List<Fig>();
+                    foreach (var (side, list) in new[] { (true, (IList<LineUnit>)allies), (false, foes) })
+                    {
+                        var slots = BattleLine.Slots(list, side, BattleLine.Centre, false);
+                        for (int i = 0; i < list.Count; i++)
+                            baseFigs.Add(new Fig { Ally = side, Boss = list[i].Boss, Feet = slots[i].pos, H = FigH * (list[i].Boss ? BattleLayout.BossWidth : 1), HalfW = 0.42 * list[i].Width });
+                    }
+                    int boss = baseFigs.FindIndex(f => f.Boss);
+                    var allyIdx = Enumerable.Range(0, baseFigs.Count).Where(i => baseFigs[i].Ally).ToList();
+                    var foeIdx = Enumerable.Range(0, baseFigs.Count).Where(i => !baseFigs[i].Ally).ToList();
+                    for (int fr = 0; fr < 200; fr++)
+                    {
+                        bool bossLunges = fr % 3 == 2;
+                        int lunger = bossLunges ? boss : allyIdx[rnd.Next(allyIdx.Count)];
+                        int target = bossLunges ? allyIdx[rnd.Next(allyIdx.Count)] : rnd.NextDouble() < 0.6 ? boss : foeIdx[rnd.Next(foeIdx.Count)];
+                        double pull = rnd.NextDouble() * 0.84;
+                        var figs = new List<Fig>(); var rest = new List<Fig>();
+                        for (int i = 0; i < baseFigs.Count; i++)
+                        {
+                            var g = baseFigs[i];
+                            var f = new Fig { Ally = g.Ally, Boss = g.Boss, Feet = g.Feet + new V3((rnd.NextDouble() * 2 - 1) * 0.15, 0, (rnd.NextDouble() * 2 - 1) * 0.15),
+                                              H = g.H * (0.92 + 0.16 * rnd.NextDouble()), HalfW = g.HalfW * (0.8 + 0.7 * rnd.NextDouble()) };
+                            rest.Add(new Fig { Ally = f.Ally, Boss = f.Boss, Feet = f.Feet, H = f.H, HalfW = f.HalfW });
+                            if (i == lunger)
+                            {
+                                // Most of the way to the target, stopping at melee reach (the client's MeleeStop, 1.15 m and up).
+                                var to = baseFigs[target].Feet - g.Feet; to = new V3(to.X, 0, to.Z);
+                                double len = to.Length, go = Math.Max(0.3, len - 1.15 - 0.6 * rnd.NextDouble());
+                                f.Feet = g.Feet + to * (go / Math.Max(0.01, len));
+                                f.HalfW = g.HalfW * (1.2 + 0.4 * rnd.NextDouble()); f.H = g.H * (0.85 + 0.1 * rnd.NextDouble()); f.Moving = true;
+                            }
+                            figs.Add(f);
+                        }
+                        var P = new Laid { Shape = s, View = BattleLine.Pulled(view, pull), Figs = figs };
+                        Measure(P, null);
+                        frames++;
+                        Func<int, int, bool> rule = (i, j) => !figs[i].Moving && !figs[j].Moving;
+                        var still = Enumerable.Range(0, figs.Count).Where(i => !figs[i].Moving).Select(i => P.Bars[i]).ToList();
+                        int onBody = LayoutRules.BarsOnBodies(P.Bars, P.Bodies, rule), onBar = LayoutRules.BarsOnBars(still);
+                        string where = $"{shape}, {(wide ? "wide boss" : "boss")}, {n} allies, {(bossLunges ? "the boss lunging" : figs[target].Boss ? "an ally lunging at the boss" : "an ally lunging at a foe")}, frame {fr}";
+                        if (onBody > 0 || onBar > 0) { faults++; fault ??= $"{where}: onBody {onBody} onBar {onBar}"; }
+                        var heads = P.Heads.Select(h => (float)h.x).ToList();
+                        var (far, fi) = LayoutRules.BarFromOwner(P.Bars, heads, s.UnitsW, i => !figs[i].Moving);
+                        var R = new Laid { Shape = s, View = P.View, Figs = rest }; Measure(R, null);
+                        double restFar = LayoutRules.BarFromOwner(R.Bars, R.Heads.Select(h => (float)h.x).ToList(), s.UnitsW, i => !figs[i].Moving).frac;
+                        worstRest = Math.Max(worstRest, restFar);
+                        if (far - restFar > worstExcess) { worstExcess = far - restFar; excessAt = where; }
+                        if (far > worst) { worst = far; worstAt = $"{(figs[fi].Boss ? "the boss" : figs[fi].Ally ? "an ally" : "a foe")}, {where}"; }
+                        if (bossLunges)
+                        {
+                            bossFrames++;
+                            double own = LayoutRules.BarFromOwner(P.Bars, heads, s.UnitsW, i => i == boss).frac;
+                            if (own > worstOwn) { worstOwn = own; ownAt = where; }
+                        }
+                    }
+                }
+        }
+        check(faults == 0 && worstExcess <= LungeExcessMax && worst <= LayoutReport.BarFromOwnerMax && worstOwn <= BossOwnMax,
+              $"boss wave mid-lunge at 2000x923 and 2340x1080 ({frames} frames, {bossFrames} with the boss lunging): a lunge moves no standing bar, the boss's crown plate stack included, more than {LungeExcessMax * 100:0.0}% further from its head than in the same frame with no one lunging (worst {worstExcess * 100:0.0}%{(excessAt != null ? ": " + excessAt : "")}), all within the {LayoutReport.BarFromOwnerMax * 100:0}% gate (worst {worst * 100:0.0}%: {worstAt}; at rest {worstRest * 100:0.0}%), none on a standing body or bar; a lunging boss's own bar follows its live head within {BossOwnMax * 100:0}% (worst {worstOwn * 100:0.0}%: {ownAt}){(fault != null ? "; first fault: " + fault : "")}");
+    }
+
     const double OpeningMax = 0.065;
     static void OpeningPhone(Action<bool, string> check)
     {
@@ -352,7 +436,7 @@ static class BattleLineTests
               "bars: the placer is deterministic (the same frame lays out the same, whatever came before), and before a model is posed its bar is seeded from the rest-pose head");
     }
 
-    // ---------- the 4:3 boss shot (barFromOwner margin, L406) ----------
+    // ---------- the 4:3 boss shot (barFromOwner margin, L408) ----------
     // Real builds on tablet-4x3-land matrix-battle-boss-staged (2048x1536, stage 10-6's boss wave: Aurelia, Thrain the boss,
     // Kaito) read barFromOwner 10.9% (Aurelia's bar over the next hero) and 15.6% (Thrain), gate 8%: the boss camera (32 / 22)
     // packs the rows on 4:3, where a 104-unit bar is 16% of the width, and the placer slid bars sideways into gaps. Offline,

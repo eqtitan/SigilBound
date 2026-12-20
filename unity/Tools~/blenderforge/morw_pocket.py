@@ -1,4 +1,4 @@
-# morw_pocket.py - Morwenna's arm pockets (L412): the in-game debug view (run 50237595058, face ids + channels) showed the
+# morw_pocket.py - Morwenna's arm pockets (L423): the in-game debug view (run 50237595058, face ids + channels) showed the
 # "dark oval" is a pocket in the image-to-3D arm surface, 1.5-3.5 cm deep, on the back of her right upper arm (faces 9521,
 # 9526, 9537, ...), with a second one nearer the elbow on the same arm and a third on the back-top of the left shoulder
 # (faces 801, 840, 887, ...). Albedo and normal map are clean there; the vertex normals and the baked AO make it dark.

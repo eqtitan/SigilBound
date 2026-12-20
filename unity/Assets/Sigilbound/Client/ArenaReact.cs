@@ -56,6 +56,8 @@ namespace Sigilbound.Client
         void OnDisable() { if (Live == this) Live = null; ArenaEvents.Hit -= OnHit; ArenaEvents.Kill -= OnKill; ArenaEvents.Shock -= OnShock; RestoreLight(); }
         // A bolt now, landing at `at` (the layout tour's fx-bolt-staged shot; storm or not).
         public void StageStrike(Vector3 at) => Lightning(true, at);
+        // Review videos only (ShotsMode.Video.cs titan:beat=bolt, read-only): whether the bolt's line is drawn this frame.
+        public bool BoltShown => _bolt != null && _bolt.enabled;
         void OnDestroy() { RestoreLight(); if (_rockMat != null) Destroy(_rockMat); }
 
         void Start()
