@@ -58,7 +58,7 @@ namespace Sigilbound.Client
         public static void Build(Transform root, int chapter, bool titan, float density, Color fog, Color top = default, bool interactive = false, Light sun = null,
                                  StageSet set = null, bool night = false, SceneLayout layout = null, Color skyHorizon = default, Color skyTop = default, float stars = 0f)
         {
-            long t0 = PerfLog.Now; double msPaint = 0, msItems = 0;
+            long t0 = PerfLog.Now; double msPaint = 0, msItems = 0; uint paintSum = 0;
             var th = ThemeOf(chapter, titan);
             if (titan) layout = null;   // the Titan keeps its caldera build (Caldera, the scatter loop below)
             float tint = layout?.Light.WorldTint ?? 1f;
@@ -84,6 +84,7 @@ namespace Sigilbound.Client
                 if (_paint.Count > 0) PaintVersion++;
                 foreach (var o in _paint) if (o != null) Object.Destroy(o);
                 _paint.Clear(); _paintKey = key; _landmarkMats.Clear();
+                SceneryPaint.Sum = 0;   // the threaded paint's checksum (SceneryPaint.Each, Fold)
                 uint seed = (uint)(titan ? 1337 : 101 + chapter * 7);
                 var horizon = Color.Lerp(D(th.Hill, AG), fog * 0.6f, 0.5f);
                 float[] path = null;
@@ -184,7 +185,7 @@ namespace Sigilbound.Client
                 _ember = Materials.Glow(Palette.Hex("#2a1206"), Palette.Hex("#ff7a2e"), 0.8f);
             }
 
-            msPaint = PerfLog.Ms(t0);
+            msPaint = PerfLog.Ms(t0); if (painted) paintSum = SceneryPaint.Sum;
             // ---- sky and distant ridges ----
             Backdrop(root, "SkyDome", _dome, _domeMat);
             if (_stars != null) Backdrop(root, "SkyStars", _stars, _starMat);
@@ -310,7 +311,7 @@ namespace Sigilbound.Client
             Motes(root, th, density);
             // Step 149: where an arena build spends its time (Arena logs it in its SBPERF arena line). The first real build
             // (run 46560525079) put 440-560 ms of the CI runner's arena build in Scenery.Build itself, static batch ~1 ms.
-            LastTiming = $"paint {msPaint:0}{(painted ? "" : " (kept)")}, ground+backdrop {msBefore:0}, pieces {msItems:0}, motes {PerfLog.Ms(t0) - msPaint - msBefore - msItems:0}";
+            LastTiming = $"paint {msPaint:0}{(painted ? $" sum {paintSum:x8}" : " (kept)")}, ground+backdrop {msBefore:0}, pieces {msItems:0}, motes {PerfLog.Ms(t0) - msPaint - msBefore - msItems:0}";
         }
         public static string LastTiming = "";
 
