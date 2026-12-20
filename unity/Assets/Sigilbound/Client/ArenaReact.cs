@@ -466,6 +466,13 @@ namespace Sigilbound.Client
             t.SetPixels32(px); t.Apply(false, true);
             return _boltTex = t;
         }
+        static void AnimationUtility_Linear(AnimationCurve c, int i)   // runtime stand-in for the editor's linear tangents
+        {
+            var k = c[i];
+            if (i > 0) k.inTangent = (k.value - c[i - 1].value) / Mathf.Max(1e-5f, k.time - c[i - 1].time);
+            if (i < c.length - 1) k.outTangent = (c[i + 1].value - k.value) / Mathf.Max(1e-5f, c[i + 1].time - k.time);
+            c.MoveKey(i, k);
+        }
         // The bolt's brightness now: its tint, and a slimmer line as it cools (afterglow).
         void BoltLook(float lv)
         {
@@ -513,8 +520,14 @@ namespace Sigilbound.Client
                 if (body) k = 1 - Mathf.Pow(1 - k, 1.7f);   // denser points near the strike
                 main[i] = Vector3.Lerp(start, end, k);
                 // round 5: a body strike's last points run straight into the shoulder (its end hooked back into a "<")
-                float jit = body ? Mathf.Lerp(1.6f, 0.7f, k) * Mathf.Clamp01((1 - k) / 0.25f) : 1.6f;
-                if (i > 0 && i < Main - 1) main[i] += new Vector3(Random.Range(-jit, jit), 0, Random.Range(-jit * 0.5f, jit * 0.5f));
+                // round 6 (reviewer: the lower half an even straight tube, main zigzags harder): sharper zigzags, alternating
+                // sides, and only the last eighth runs straight in
+                float jit = body ? Mathf.Lerp(2.6f, 1.3f, k) * Mathf.Clamp01((1 - k) / 0.12f) : 1.6f;
+                if (i > 0 && i < Main - 1)
+                {
+                    float jx = body ? (i % 2 == 0 ? 1f : -1f) * Random.Range(0.45f, 1f) * jit : Random.Range(-jit, jit);
+                    main[i] += new Vector3(jx, 0, Random.Range(-jit * 0.5f, jit * 0.5f));
+                }
             }
             // The forks leave the main channel at about a third and two thirds of the way down, angled down and out (a body
             // strike: one short fork near the top).
@@ -526,7 +539,9 @@ namespace Sigilbound.Client
                 _bolt.SetPosition(w++, main[i]);
                 int f = System.Array.IndexOf(roots, i);
                 if (f < 0 || f >= BattleFx.BoltForks) continue;
-                var dir = new Vector3((f % 2 == 0 ? -1 : 1) * Random.Range(0.6f, 1f), -Random.Range(0.8f, 1.2f), Random.Range(-0.3f, 0.3f)).normalized;
+                // round 6 (reviewer: the upper fork bent out flat like a pipe): a body strike's forks angle well down
+                var dir = body ? new Vector3((f % 2 == 0 ? -1 : 1) * Random.Range(0.35f, 0.6f), -Random.Range(1.2f, 1.6f), Random.Range(-0.2f, 0.2f)).normalized
+                               : new Vector3((f % 2 == 0 ? -1 : 1) * Random.Range(0.6f, 1f), -Random.Range(0.8f, 1.2f), Random.Range(-0.3f, 0.3f)).normalized;
                 float len = body ? (f == 0 ? Random.Range(4f, 6f) : Random.Range(2.5f, 3.5f)) : Random.Range(5f, 9f);
                 var spur = new Vector3[Spur];
                 for (int j = 0; j < Spur; j++) spur[j] = main[i] + dir * len * (j + 1) / Spur + (j < Spur - 1 ? new Vector3(Random.Range(-0.7f, 0.7f), 0, Random.Range(-0.4f, 0.4f)) : Vector3.zero);
@@ -535,6 +550,29 @@ namespace Sigilbound.Client
                 _bolt.SetPosition(w++, main[i]);
             }
             _bolt.positionCount = w;
+            // round 6 (reviewer: the forks drew at the main channel's full top width, blunt bent pipes): the width curve, which
+            // runs along the line's length, narrows to a point at each fork's tip and widens back where it rejoins the channel
+            {
+                var pts = new Vector3[w]; _bolt.GetPositions(pts);
+                var cum = new float[w]; for (int i = 1; i < w; i++) cum[i] = cum[i - 1] + Vector3.Distance(pts[i - 1], pts[i]);
+                float total = Mathf.Max(cum[w - 1], 1e-3f), top = (float)BattleFx.BoltWidthTop, bot = (float)BattleFx.BoltWidthEnd * (body ? 0.45f : 1f);
+                var keys = new System.Collections.Generic.List<Keyframe> { new Keyframe(0, top) };
+                int idx = 0;
+                for (int i = 0; i < Main; i++)
+                {
+                    int f = System.Array.IndexOf(roots, i);
+                    idx++;
+                    if (f < 0 || f >= BattleFx.BoltForks) continue;
+                    float r0 = cum[idx - 1] / total, tip = cum[idx - 1 + Spur] / total, back = cum[idx - 1 + Spur * 2] / total;
+                    float wr = Mathf.Lerp(top, bot, r0);
+                    keys.Add(new Keyframe(r0 + 1e-4f, wr)); keys.Add(new Keyframe(tip, wr * 0.18f)); keys.Add(new Keyframe(Mathf.Min(back, 0.9999f), wr));
+                    idx += Spur * 2;
+                }
+                keys.Add(new Keyframe(1, bot));
+                var curve = new AnimationCurve(keys.ToArray());
+                for (int i = 0; i < curve.length; i++) { AnimationUtility_Linear(curve, i); }
+                _bolt.widthCurve = curve;
+            }
             _boltAge = 0; _flash = 1f;
             _bolt.enabled = Access.Flash < 2; BoltLook(1f);
             SkillFx.I?.SkyFlash(end, BoltHalo * 3f);

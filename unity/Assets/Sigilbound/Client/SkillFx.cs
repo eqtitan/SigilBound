@@ -1221,7 +1221,8 @@ namespace Sigilbound.Client
             float dist = Vector3.Distance(eye, hit), f = dist > (float)BattleFx.FlashNear ? (float)BattleFx.FlashNear / dist : 1f;
             // Round 8 (layout fx-bolt-staged: the white flash covered the knight in front): drawn over the team, so it adds at most
             // BattleFx.AirPeak like every flash over a body.
-            GroundFx(_glow, Vector3.Lerp(eye, hit, f), 3.5f * f, 9f * f, OnBody(c, 1.3f * fl), 1.3f * fl, 0.28f, 0, 0, true);
+            float fs = onBody ? 0.72f : 1f;   // round 6: on a body the flash reached the centre hero's HP badge
+            GroundFx(_glow, Vector3.Lerp(eye, hit, f), 3.5f * f * fs, 9f * f * fs, OnBody(c, 1.3f * fl), 1.3f * fl, 0.28f, 0, 0, true);
             for (int i = 0; i < N(10); i++) Streak(at + Vector3.up * 0.3f, Random.onUnitSphere * Random.Range(4f, 9f) + Vector3.up * 4f, Hdr(c, 1.4f), Random.Range(0.08f, 0.16f), Random.Range(0.3f, 0.55f));
             // titan-bolt-read: where it struck stays lit for the bolt's whole life (hold and afterglow). On the floor: a hot
             // blue-white glow that flashes and goes, and a cooling ember crack under it (both through the shared ground path).
@@ -1238,10 +1239,11 @@ namespace Sigilbound.Client
                 // short streaks from the hit point itself, falling and spreading out, with a few small hot sparks among them
                 for (int i = 0; i < N(18); i++)
                 {
-                    var v = new Vector3(Random.Range(-2.2f, 2.2f), Random.Range(-3.8f, 0.6f), Random.Range(-1.8f, 0.3f));
-                    // round 5 (reviewer: 1-2 px specks at phone size): wider, warm orange-white streaks
-                    Streak(at + Random.insideUnitSphere * 0.15f, v, Hdr(i % 4 == 0 ? Color.Lerp(F.Core, Color.white, 0.6f) : F.Core, 2.4f), Random.Range(0.13f, 0.2f), Random.Range(0.6f, 1.0f));
-                    if (i % 3 == 0) Spark(_over, at + Random.insideUnitSphere * 0.15f, v * 0.7f, Hdr(F.Core, 2.4f), Random.Range(0.16f, 0.24f), Random.Range(0.5f, 0.8f));
+                    // round 6 (reviewer: still grey-white dots): faster (the streak stretches with speed), a deep warm orange
+                    var v = new Vector3(Random.Range(-3.4f, 3.4f), Random.Range(-6f, 1f), Random.Range(-2.6f, 0.4f));
+                    var warm = new Color(2.8f, 1.05f, 0.22f);
+                    Streak(at + Random.insideUnitSphere * 0.15f, v, Hdr(i % 4 == 0 ? Color.Lerp(warm, new Color(2.6f, 2.0f, 1.3f), 0.5f) : warm, 2.4f), Random.Range(0.16f, 0.24f), Random.Range(0.6f, 1.0f));
+                    if (i % 3 == 0) Spark(_over, at + Random.insideUnitSphere * 0.15f, v * 0.5f, Hdr(warm, 2.4f), Random.Range(0.16f, 0.24f), Random.Range(0.5f, 0.8f));
                 }
                 return;
             }

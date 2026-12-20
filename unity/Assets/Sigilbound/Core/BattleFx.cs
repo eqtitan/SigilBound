@@ -202,7 +202,8 @@ namespace Sigilbound.Core
         // Round 5 (fresh reviewer on proof 50575884348): solid for only 7 frames, then a 30 Hz on/off strobe read as flicker and
         // the afterglow was gone by frame 15. Now solid for BoltSteady, one restrike (a single BoltFlicker-long dip), solid
         // again to BoltHold, then a longer, brighter afterglow: about a second in all.
-        public const double BoltHold = 0.60, BoltSteady = 0.44, BoltFlicker = 0.05, BoltDip = 0.2, BoltAfterglow = 0.40, BoltGlow = 0.55;
+        public const double BoltHold = 0.60, BoltSteady = 0.44, BoltFlicker = 0.05, BoltDip = 0.45, BoltAfterglow = 0.40, BoltGlow = 0.55;
+        // Round 6: the restrike dip at 0.2 drew the line almost black for that frame (a dropped-frame blink): 0.45 now.
         public const double BoltLife = BoltHold + BoltAfterglow;
         // The bolt's brightness (0-1, multiplies its tint and part of its width) at `age` seconds; flash: Settings > Flash
         // effects (0 Full, 1 Reduced, 2 Off).
