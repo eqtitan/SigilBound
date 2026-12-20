@@ -940,7 +940,7 @@ namespace Sigilbound.Client
         // rect of the hero's texture, in glTF UV (the shader also tests 1 - v). Leofric's dark cape caught the boosted dark-paint
         // rim as broad white bands along its folds from the side (build 50561319344); his cape has its own patch for this
         // (blenderforge cape_patch.py: x 192-216, y 440-464 px of 1024, and its mirror, hold nothing else). Facing cloth is untouched.
-        internal static readonly Dictionary<string, (Vector4 rect, float keep)> CalmEdgeOf = new Dictionary<string, (Vector4, float)> { ["leofric"] = (new Vector4(0.1875f, 0.42969f, 0.21094f, 0.45312f), 0.3f) };
+        internal static readonly Dictionary<string, (Vector4 rect, float keep)> CalmEdgeOf = new Dictionary<string, (Vector4, float)> { ["leofric"] = (new Vector4(0.1875f, 0.42969f, 0.21094f, 0.45312f), 0.15f) };
 
         // Heroes whose metal map marks their real gold (Resources/GoldMapped.txt, one hero id per line, '#' comments): the shader's
         // "saturated yellow is gold" guess is switched off for them, so yellow cloth stays cloth (Aurelia's cape read as glossy

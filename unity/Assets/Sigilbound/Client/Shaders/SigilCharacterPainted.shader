@@ -462,12 +462,13 @@ Shader "Sigilbound/CharacterPainted"
                 // Calm cloth (HeroModels.CalmEdgeOf, L411): inside one UV rect of the hero's texture (tested at v and 1 - v, so the
                 // loader's V flip cannot miss it) every edge term keeps only _CalmEdge where the surface itself turns edge-on.
                 // Leofric's dark cape caught the boosted dark-paint rim as broad white bands along its folds from the side (build
-                // 50561319344). Facing cloth keeps all of it, so the colour does not darken. The default rect lies off the texture
+                // 50561319344). Facing cloth keeps all of it, so the colour does not darken. Round 9 (build 50575381514: still a pale
+                // stripe on fold sides half turned away) starts the calm with the rim's own facing ramp (0.2-0.6, not 0.45-0.85). The default rect lies off the texture
                 // and _CalmEdge is 1, so calm is exactly 1.0 for every other hero (CalmEdgeTests).
                 float2 cuv = i.uv;
                 float inCalm = step(_CalmRect.x, cuv.x) * step(cuv.x, _CalmRect.z)
                     * max(step(_CalmRect.y, cuv.y) * step(cuv.y, _CalmRect.w), step(_CalmRect.y, 1.0 - cuv.y) * step(1.0 - cuv.y, _CalmRect.w));
-                float calm = lerp(1.0, _CalmEdge, inCalm * smoothstep(0.45, 0.85, 1.0 - saturate(dot(n0, v))));
+                float calm = lerp(1.0, _CalmEdge, inCalm * smoothstep(0.2, 0.6, 1.0 - saturate(dot(n0, v))));
                 col += albedo * _Sheen * (1.0 - shine) * pow(1.0 - nv, 3.0) * 0.6 * Lc * calm * brightEase * thin;
                 float rimLit = 0.55 + 0.45 * saturate(dot(nRim, L) * 0.5 + 0.5);
                 // Ilsabet's narrower rim (HeroModels.RimOf, L391): rf = max(0, _RimFrom - 0.5) moves the band's start and end out;

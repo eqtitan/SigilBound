@@ -23,7 +23,7 @@ static class CalmEdgeTests
     static float Calm(float u, float v, float nv0, float[] r, float keep)
     {
         float inCalm = Step(r[0], u) * Step(u, r[2]) * Math.Max(Step(r[1], v) * Step(v, r[3]), Step(r[1], 1f - v) * Step(1f - v, r[3]));
-        return Lerp(1f, keep, inCalm * Smoothstep(0.45f, 0.85f, 1f - Saturate(nv0)));
+        return Lerp(1f, keep, inCalm * Smoothstep(0.2f, 0.6f, 1f - Saturate(nv0)));
     }
 
     public static void Run(Action<bool, string> check)
@@ -43,14 +43,14 @@ static class CalmEdgeTests
         for (int k = 0; k <= 20; k++) if (Calm(0.2f, 0.44f, k / 20f, leo, 1f) != 1f) bad++;
         check(bad == 0, $"calm edge: at the shader defaults calm is exactly 1.0 ({n} samples, {bad} differ), so heroes without a CalmEdgeOf row keep every edge term bit for bit");
 
-        // 2. Leofric: edge-on texels in the rect keep 0.3, at v and 1 - v; facing texels and texels outside keep all
-        bool ok = Math.Abs(Calm(0.2f, 0.44f, 0.05f, leo, 0.3f) - 0.3f) < 1e-6f
-               && Math.Abs(Calm(0.2f, 1f - 0.44f, 0.05f, leo, 0.3f) - 0.3f) < 1e-6f
-               && Calm(0.2f, 0.44f, 0.6f, leo, 0.3f) == 1f          // facing (1 - n.v = 0.4 < 0.45): untouched, the colour stays
-               && Calm(0.15f, 0.44f, 0.05f, leo, 0.3f) == 1f        // left of the rect
-               && Calm(0.2f, 0.30f, 0.05f, leo, 0.3f) == 1f         // below it (and its mirror)
-               && Calm(0.06f, 0.824f, 0.05f, leo, 0.3f) == 1f;      // the cape's old shared patch: other parts, untouched
-        check(ok, "calm edge: Leofric's row keeps 0.3 of the edge light on edge-on texels of his cape's rect (at v and 1 - v) and nothing changes for facing cloth or outside it");
+        // 2. Leofric: edge-on texels in the rect keep 0.15, at v and 1 - v; facing texels and texels outside keep all
+        bool ok = Math.Abs(Calm(0.2f, 0.44f, 0.05f, leo, 0.15f) - 0.15f) < 1e-6f
+               && Math.Abs(Calm(0.2f, 1f - 0.44f, 0.05f, leo, 0.15f) - 0.15f) < 1e-6f
+               && Calm(0.2f, 0.44f, 0.85f, leo, 0.15f) == 1f         // facing (1 - n.v = 0.15 < 0.2): untouched, the colour stays
+               && Calm(0.15f, 0.44f, 0.05f, leo, 0.15f) == 1f        // left of the rect
+               && Calm(0.2f, 0.30f, 0.05f, leo, 0.15f) == 1f         // below it (and its mirror)
+               && Calm(0.06f, 0.824f, 0.05f, leo, 0.15f) == 1f;      // the cape's old shared patch: other parts, untouched
+        check(ok, "calm edge: Leofric's row keeps 0.15 of the edge light on edge-on texels of his cape's rect (at v and 1 - v) and nothing changes for facing cloth or outside it");
 
         // 3. text pins
         string root = Root();
@@ -62,13 +62,13 @@ static class CalmEdgeTests
               && sh.Contains("float4 _CalmRect; float _CalmEdge;")
               && sh.Contains("float inCalm = step(_CalmRect.x, cuv.x) * step(cuv.x, _CalmRect.z)")
               && sh.Contains("* max(step(_CalmRect.y, cuv.y) * step(cuv.y, _CalmRect.w), step(_CalmRect.y, 1.0 - cuv.y) * step(1.0 - cuv.y, _CalmRect.w));")
-              && sh.Contains("float calm = lerp(1.0, _CalmEdge, inCalm * smoothstep(0.45, 0.85, 1.0 - saturate(dot(n0, v))));")
+              && sh.Contains("float calm = lerp(1.0, _CalmEdge, inCalm * smoothstep(0.2, 0.6, 1.0 - saturate(dot(n0, v))));")
               && calmTerms == 6,
             $"calm edge: the painted shader declares _CalmRect (2,2,2,2) and _CalmEdge 1 and multiplies its 6 edge terms by calm ({calmTerms} found)");
         string models = File.ReadAllText(Path.Combine(client, "HeroModels.cs"));
         var row = Regex.Match(models, @"CalmEdgeOf = new Dictionary<string, \(Vector4, float\)> \{(.*?)\};");
         var ids = row.Success ? Regex.Matches(row.Groups[1].Value, "\\[\"(\\w+)\"\\]").Cast<Match>().Select(m => m.Groups[1].Value).ToList() : null;
-        check(ids != null && ids.Count == 1 && ids[0] == "leofric" && row.Groups[1].Value.Contains("new Vector4(0.1875f, 0.42969f, 0.21094f, 0.45312f), 0.3f")
+        check(ids != null && ids.Count == 1 && ids[0] == "leofric" && row.Groups[1].Value.Contains("new Vector4(0.1875f, 0.42969f, 0.21094f, 0.45312f), 0.15f")
               && models.Contains("CalmEdgeOf.TryGetValue(id, out var calm) && mat.HasProperty(\"_CalmRect\")) { mat.SetVector(\"_CalmRect\", calm.rect); mat.SetFloat(\"_CalmEdge\", calm.keep); }"),
             $"calm edge: HeroModels.CalmEdgeOf holds only leofric with the replayed rect and share (rows: {(ids == null ? "not found" : string.Join(", ", ids))})");
 

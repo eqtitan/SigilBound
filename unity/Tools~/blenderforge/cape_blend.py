@@ -1,6 +1,6 @@
 """Blend a spring sheet cape's skin weights across its strands (Leofric, owner fix-first list 2026-12-19, L411).
 
-    py -3 cape_blend.py SRC.glb DST.glb [--report]
+    py -3 cape_blend.py SRC.glb DST.glb [--report] [--top 0.11] [--topshare 0.45]
 
 A sheet cape hangs on side-by-side chains sb_2x_0..n (accessory_attach / physics_rig). The built weights tie nearly every
 cape vertex to ONE strand (0.96 typical), so where two neighbouring strands swing apart the cloth folds sharply along the
@@ -21,6 +21,7 @@ import glb_io as G  # noqa: E402
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("src"); ap.add_argument("dst")
     ap.add_argument("--report", action="store_true")
+    ap.add_argument("--top", type=float, default=0.11); ap.add_argument("--topshare", type=float, default=0.45)
     a = ap.parse_args()
     h = G.Hero(a.src); j, binb = G.load(a.src); binb = bytearray(binb)
     jn = h.jnames
@@ -49,13 +50,13 @@ def main():
         i0 = min(int(np.floor(t)), nj - 2); g = t - i0
         Q = P[:, i0] * (1 - g) + P[:, i0 + 1] * g           # each strand's point at this vertex's height
         x = h.V[v]
-        # the pair of neighbouring strands it lies between (by its place along the line through their points)
-        best = None
-        for k in range(C - 1):
-            d = Q[k + 1] - Q[k]; f = float(np.dot(x - Q[k], d) / np.dot(d, d))
-            dist = np.linalg.norm(x - (Q[k] + np.clip(f, 0, 1) * d))
-            if best is None or dist < best[0]: best = (dist, k, f)
-        _, k, f = best; f = min(max(f, 0.0), 1.0)
+        # the pair of neighbouring strands it lies between, by x alone (the strands are ordered in x at every joint).
+        # Round 9: the nearest segment in 3D was a near tie for the hem, 20 cm below the last joint, so neighbouring hem
+        # vertices fell to different pairs ((23,22) then (22,21)) and one swung with the wrong pair: a point jutting
+        # 5-9 cm from the hem centre in every clip (the build's "centre point on the back hem", L411).
+        xs = Q[:, 0]
+        k = int(np.clip(np.searchsorted(xs, x[0]) - 1, 0, C - 2))
+        f = float(np.clip((x[0] - xs[k]) / (xs[k + 1] - xs[k]), 0.0, 1.0))
         # keep the two biggest along-chain joints
         top = np.argsort(prof)[::-1][:2]; top = [i for i in top if prof[i] > 0]
         ap_ = {i: prof[i] for i in top}; sa = sum(ap_.values())
@@ -68,6 +69,36 @@ def main():
         tot = sum(w for _, w in items)
         J[v] = [b for b, _ in items] + [0] * (4 - len(items))
         W[v] = [w / tot for _, w in items] + [0.0] * (4 - len(items))
+    # Top rows (round 9, L411): the collar row above the cape is all body (spine_03) and the first cape row 2.7 cm below it
+    # all strand root, so when the roots swing the cloth creases along that line (seam edges stretched x1.31 in the jog and
+    # thrust): the build's "ragged, stringy top edge" in run-2. The top --top m of the cape keep a body share that eases
+    # from --topshare at the top row to 0 (smoothstep), on the seam's own body joint. It stays under 0.5 so every cape
+    # vertex is still counted as cape (sb_2x weight > 0.5) by cape_legs, cape_patch and the tests.
+    isc_v = np.zeros(len(h.V), bool); isc_v[cv] = True
+    seam = set()
+    for t in h.F:
+        for p, q in ((t[0], t[1]), (t[1], t[2]), (t[2], t[0])):
+            if isc_v[p] != isc_v[q]: seam.add(int(q if isc_v[p] else p))
+    seam = sorted(seam); eased = 0
+    if seam and a.top > 0:
+        bw = {}
+        for v in seam:
+            for k in range(4):
+                if W[v, k] > 0: bw[J[v, k]] = bw.get(J[v, k], 0) + W[v, k]
+        bj = max(bw, key=bw.get)
+        ytop = h.V[cv, 1].max()
+        for v in cv:
+            s = (h.V[v, 1] - (ytop - a.top)) / a.top
+            if s <= 0: continue
+            s = min(s, 1.0); b = a.topshare * s * s * (3 - 2 * s)
+            new = {}
+            for k in range(4):
+                if W[v, k] > 0: new[J[v, k]] = new.get(J[v, k], 0) + W[v, k] * (1 - b)
+            new[bj] = new.get(bj, 0) + b
+            items = sorted(new.items(), key=lambda kv: -kv[1])[:4]; tot = sum(w for _, w in items)
+            J[v] = [q for q, _ in items] + [0] * (4 - len(items)); W[v] = [w / tot for _, w in items] + [0.0] * (4 - len(items))
+            eased += 1
+        if a.report: print(f"top rows: {eased} cape vertices ease to {h.jnames[bj]} over {a.top:.2f} m (share {a.topshare:.2f} at the top)")
     # Double-sided capes are two layers a few mm apart (Leofric: 2 x 2109 vertices, 2.7-5.9 mm). Each layer was bracketed
     # on its own, so a pair could differ by up to 0.37 in weight and part in motion: the inner layer showed through the
     # outer as a dark crack and ragged edges (round 7 build 50561319344, L411). Each vertex and its nearest vertex on the
