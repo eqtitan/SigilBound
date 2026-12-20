@@ -28,3 +28,9 @@ test("balance by file or by a Changelog balance: line; store by store docs, app 
   assert.deepEqual(mixed.labels, ["stage:art", "stage:balance"]);
   assert.equal(mixed.autoMerge, false);
 });
+
+test("an intake drop (Codex or outside art) is art, its manifest included; the intake README is not", () => {
+  assert.ok(classify(["unity/Tools~/artgen/intake/hero_kael/manifest.json"]).labels.includes("stage:art"));
+  assert.ok(classify(["unity/Tools~/artgen/intake/hero_kael/hero_kael.glb"]).labels.includes("stage:art"));
+  assert.deepEqual(classify(["unity/Tools~/artgen/intake/README.md", "unity/Tools~/artgen/intake/TEMPLATE.manifest.json", "AGENTS.md"]).labels, ["stage:auto-ok"]);
+});

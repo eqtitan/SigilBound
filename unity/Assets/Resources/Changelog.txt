@@ -7,6 +7,9 @@
 
 ## 2026-12-19 | Arenas appear without a hitch
 fix: Arenas and their skies are painted on all of your phone's cores, so stepping into a battle or the Titan's caldera no longer freezes for a moment.
+## 2026-12-19 | Smoother team screen and sharper graphics
+fix: The team screen no longer stutters while it gets the next stage's enemies ready: their models now load one at a time.
+fix: Auto graphics no longer gets stuck on Low after a slow moment: it tries the next level up again a little later.
 ## 2026-12-19 | Fewer hiccups on Android
 fix: The Android build no longer logs hundreds of errors while building arenas and effects, which cost small stutters on phones.
 ## 2026-12-19 | Bars stay with their fighters

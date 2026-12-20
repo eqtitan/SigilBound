@@ -4287,12 +4287,52 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L001
 - Evidence: owner phone check build 2128 (0.22.0); unity/Assets/Sigilbound/link.xml; unity/Tests~/StoreBuildTests.cs
 
-## L418 - Arena builds stalled 53-95 ms on the phone painting every scenery texel on one core
+## L418 - A second agent (Codex) needed an intake lane: the repo had no LFS, no scenes to smart-merge, and Codex cloud can't push binaries
+- Status: decision
+- Systems: process, ci, art-pipeline, licensing
+- Symptom: owner 2026-12-20 asked for a shared workflow where ChatGPT Codex delivers models, textures (2K PBR), animations and code and Claude integrates in Unity. The usual Unity checklist (LFS for FBX/PNG/PSD, UnityYAMLMerge, .meta discipline) did not fit this repo.
+- Cause: the Unity project is code-built (no scenes, prefabs, materials or .meta committed; models are .glb read at runtime), its ~870 MB history already holds about 2,000 plain-git .glb/.png/.jpg/.ogg files that the CI build reads without fetching LFS, and Codex cloud tasks have had trouble opening PRs with binary files.
+- Fix: claude/project-thread-bngulp: AGENTS.md (read by Codex), docs/sigilbound/studio/CODEX_WORKFLOW.md, the intake folder unity/Tools~/artgen/intake with TEMPLATE.manifest.json, tools/intake/check-intake.mjs + tests and the Sigilbound art intake workflow; .gitattributes sends only authoring formats the repo had none of to LFS (no history rewrite); stage-labels counts intake drops as art.
+- Prevention: game formats stay plain git unless the repo nears GitHub size limits (then migrate in one planned step, every branch rebased); any LFS-type file committed as a plain blob fails CI; Codex art goes to intake, never straight into the pipeline folders; Codex binary drops come from the Codex CLI on the owner's PC; YAML smart merge is added only together with committed .meta files.
+- Related: L014, L092, L007, L162, L004
+- Evidence: AGENTS.md; docs/sigilbound/studio/CODEX_WORKFLOW.md; tools/intake/check-intake.mjs; .github/workflows/sigilbound-intake.yml
+
+## L419 - Team-screen stalls on the phone: eight enemy glTF imports ran at once, and their main-thread time was never logged
+- Status: open
+- Systems: runtime, hero-models, qa
+- Symptom: owner phone check build 2128 (SM-X700, Low, 30 fps cap): team step 21.3 fps avg, 1% low 7, 27 hitches up to 134 ms, spikes of 100-167 ms; home and battle held 30. Every SBPERF step logged in the team step was small (CI run 50523387839: fig set-ups 4-7 ms, hd texture/LOD steps <= 6.4 ms), and the CI team spike (8.2 s, 167 ms) carried no tag.
+- Cause: opening the team screen preloads the stage's Hollow enemies (8 in the CI tour), and each `LoadGltfBinary` started at once. glTFast's default agent breaks at a half-frame budget, but each import checks it separately and the steps right after its job waits (mesh results, skins, clips, materials) never check it, so several imports' chunks stacked in one frame on top of that frame's HeavySlot step. The glTF import was the one load step with no SBPERF timing (L095's rule missed it), so nothing named it. On CI every frame is ~110 ms of software GL, so the stack hid under the 2x-median line (L096).
+- Fix: LoadHd (spread on) runs one import at a time (PerfPolicy.GltfMayStart, 10 s stuck-gate timeout), starts it in a HeavySlot frame, and gives it a LoadPacer defer agent that also waits while the heavy slot is taken or paced glTF work used 5 ms this frame (PerfPolicy.GltfDefer); after loading the import uses glTFast's default agent (instantiate unchanged). New SBPERF gltf lines: per load (main ms, slices, frames, longest slice) and any single slice >= 8 ms in its own frame. Spread off keeps the old behaviour for the perf tour's before pass. Open until a phone check confirms the team step is smooth.
+- Prevention: time every async library call's main-thread part (TimedContext), not just our own steps; when N loads start together, ask whether their library's per-load budget is shared; a phone stall with only small tagged steps means an untimed step, so add the timing before guessing.
+- Related: L095, L096, L159
+- Evidence: owner phone check build 2128; run 50523387839 sigilbound-unity-smoke perf/player.log (team step lines) and perf/shots.log; Client/HeroModels.cs LoadHd, LoadPacer; Core/PerfPolicy.cs GltfMayStart/GltfDefer; Tests~/PerfPolicyTests.cs
+
+## L420 - Auto quality stepped down to Low and could never climb back: Low's own 30 fps cap hid the headroom
+- Status: open
+- Systems: runtime, platform, tests
+- Symptom: the owner's phone check on build 2128 (SM-X700, Adreno 730, 8 GB, 8 cores: guessed High) ended on Low at a 30 fps cap with the fps choice at 60; nothing in the run explained why it had left High.
+- Cause: (1) Low forces 30 fps, and the step-up rule from Low wanted more than 58 fps (97% of 60) unless the player chose 30, so once on Low the measured rate could never qualify: a one-way ratchet. (2) Every 4 s window counted, including ones holding a load stall (the team screen's 100-167 ms figure builds, 53-95 ms arena scenery paints), so two loading windows in a row were enough to step High to Medium to Low.
+- Fix: claude/perf-quality-team. Core.AutoTier (FrameRate.cs) holds the step rules: a window with a frame over 0.25 s is skipped; Low tries Medium after 60 s, doubling on each failed try (a drop within Medium's first 30 s) up to 8 minutes, and a Medium that holds 30 s resets the wait; windows measured while a step waits for a battle to end are dropped. Client/Quality.cs feeds it frames. Open until a phone check shows Auto recovering from Low.
+- Prevention: a step-up rule must be measurable from the state it leaves: if a state caps the very number the rule reads, probe the state above on a timer instead. Rate windows that include a load are not evidence about steady-state speed; skip them. FrameRateTests.AutoTierChecks covers both.
+- Related: L088, L096, L419
+- Evidence: unity/Assets/Sigilbound/Core/FrameRate.cs (AutoTier), unity/Assets/Sigilbound/Client/Quality.cs, unity/Tests~/FrameRateTests.cs; owner phone check build 2128
+
+## L421 - A one-hero proof showed the starter on its hero page and lost the hero's body in its back death frames
+- Status: open
+- Systems: ci, qa, tests
+- Symptom: hero-solids' Ysabeau proof (run 50441473897): 03-hero.png showed Ysolde Emberlash; back Death01 frames 153-155 showed only her legs at the bottom edge (front frames were fine, by luck of the fall direction). The proof was also read as having no battle clip: it had one (video/ysabeau_battle.mp4), but SBVIDEO-COVER said ult=0 PARTIAL, fixed separately by the ult-first opening (L406, PR #277).
+- Cause: ProofTour opened G.S.heroes[0] (the tutorial starter) for its hero page; the clip check aimed every frame at standing chest height (H * 0.45) from a fixed camera, so a body lying away from the camera left the crop.
+- Fix: claude/perf-quality-team. ProofTour adds the first -sbClipHeroes hero and opens its page (SBPROOF page <id>); the clip check aims lying frames (Death01, Defeat_Slump, *_Defeat, k >= 3) at the middle of the posed skeleton's bones, same direction, backing off only when the body is wider than the standing framing (SBLYING lines). Open until the next one-hero proof shows both.
+- Prevention: a proof's shots name the hero they prove; check every frame of a fixed-camera sweep for poses that leave the standing silhouette (lying, leaping), and frame those from the pose, not from the stand. Look in video/ before calling a clip missing.
+- Related: L406, L405, L338
+- Evidence: unity/Assets/Sigilbound/Client/ShotsMode.cs (ProofTour, LyingFrame); proof 50441473897 03-hero.png, 153-155-clip-ysabeau-back-Death01
+
+## L422 - Arena builds stalled 53-95 ms on the phone painting every scenery texel on one core
 - Status: open
 - Systems: scenes, runtime, tests
 - Symptom: the owner's phone check on build 2128 (SM-X700, Low): ch14 battle frame 75 ms (paint 53), ch14 arena menu 108-118 ms (paint 91-95), Titan ch9 60 ms; these made the 200 ms Titan-step and 100 ms back-step spikes.
 - Cause: Scenery.Build's paint block (Client/Scenery.cs) fills each scenery texture (ground 256 px, sky, three ridges, water or lava, landmarks) with per-texel fbm noise on the main thread whenever the scenery key changes. A read-only analysis timed the painters at about 42 ms a stage and 47 ms for the Titan on desktop .NET; the forge floor (512 px, burning-ruins chapters) alone is 166 ms and is not in the phone check. Nothing reads back from the GPU; uploads are about 1.5 MB.
 - Fix: claude/arena-paint-fast. SceneryPaint.Each runs a painter's rows (columns for ridges) with Parallel.For; each texel depends only on its coordinates and read-only inputs and is written to its own slot, so the bytes match the serial loop. PerfLog.Spread off keeps the serial loop (the perf tour's before pass). SceneryPaint.Sum folds every painted texel and the SBPERF arena line prints "paint N sum xxxxxxxx", so the perf tour's before and after passes show equal sums. Not done (larger, next if the phone still shows spikes): caching 2-3 painted sets instead of one key, and pre-painting on a worker when the team screen opens. Open until a phone check shows the paint drop.
 - Prevention: per-texel procedural paint is embarrassingly parallel: write painters as pure functions of (x, y, read-only inputs) so they can run on all cores or off the main thread, and log a checksum next to the timing so any speed-up proves it changed nothing. Put the slowest painter (forge floor) in the phone check's path or a perf tour step.
-- Related: L095, L096, L101
+- Related: L419, L420, L095, L096, L101
 - Evidence: unity/Assets/Sigilbound/Client/SceneryPaint.cs (Each, Fold, Sum), unity/Assets/Sigilbound/Client/Scenery.cs (paint sum in LastTiming), unity/Tests~/PerfPolicyTests.cs; owner phone check build 2128; CI run 50523387839 perf logs (paint 268-397 ms of 290-440 ms arena builds)
