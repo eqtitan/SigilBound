@@ -121,6 +121,8 @@ namespace Sigilbound.Client
             Sound.I?.Ambience(GameData.ThemeOf(Mathf.Min(chapter, Chapters.Length - 1)), IsTitan);   // a quiet bed of the arena's weather
             Time.timeScale = Mathf.Clamp(G.S.settings.speed, 1, 3);
             if (_loop != null) StopCoroutine(_loop);   // a battle begun over a running one: one loop only (two acted at once)
+            if (_standInsTag != null) LogStandIns();   // a battle begun over a finished one (replay, climb): its count first
+            _battleT0 = Time.realtimeSinceStartup; CharacterView.BattleStandIns = 0; _standInsLogged = false; _standInsTag = $"{spec.Mode} {spec.Stage}";
             _loop = StartCoroutine(Loop());
         }
 
@@ -163,6 +165,7 @@ namespace Sigilbound.Client
             ArenaReactor.StrikeSpot = null;
             SkillFx.Bodies = null;
             if (_loop != null) StopCoroutine(_loop);
+            LogStandIns();
             Time.timeScale = 1; _paused = false; _retreatHold = false;
             _auto = null;
             _climb = null; _climbPending = false; // leaving the battle ends any climb (its summary has shown)
@@ -661,13 +664,36 @@ namespace Sigilbound.Client
             body?.Dim(0.15f, 1.2f);
         }
 
+        // The opening beat before the first turn (it was a flat 0.5 s): it also waits for models still loading, up to
+        // PerfPolicy.IntroHoldSeconds from the battle's start, so no unit shows its block stand-in in normal play (L427). The
+        // arena, its idling units and the camera keep moving meanwhile; a lair reveal or Titan intro has already used the time.
+        float _battleT0; bool _standInsLogged; string _standInsTag;
+        IEnumerator HoldForModels()
+        {
+            double game = 0; bool held = false;
+            while (!PerfPolicy.IntroHoldDone(game, Time.realtimeSinceStartup - _battleT0, ModelsPending()))
+            {
+                if (game >= PerfPolicy.IntroMinSeconds) held = true;
+                yield return null; game += Time.deltaTime;
+            }
+            int pending = 0; foreach (var kv in _views) if (kv.Key.Alive && kv.Value != null && kv.Value.AwaitingModel) pending++;
+            Debug.Log($"SBPERF battle hold: first turn at {Time.realtimeSinceStartup - _battleT0:0.00} s{(held ? " (waited for models)" : "")}, {pending} model(s) still loading");
+        }
+        // One line per battle: how many units showed their block stand-in (0 is the goal; L427).
+        void LogStandIns()
+        {
+            if (_standInsLogged || _standInsTag == null) return;
+            _standInsLogged = true;
+            Debug.Log($"SBPERF standins: {CharacterView.BattleStandIns} shown in battle ({_standInsTag})");
+        }
+
         // ---------- turn loop ----------
         IEnumerator Loop()
         {
             if (IsTitan) yield return TitanIntro();
             else yield return LairReveal();
             if (_bossMusic) Sound.I?.Music("boss", SceneAudioRules.FadeBossIn, SceneAudioRules.FadeBossOut);   // MUSIC: the boss theme takes over from the lair reveal (or at once if it was skipped)
-            yield return new WaitForSeconds(0.5f);
+            yield return HoldForModels();
             while (!_b.Over)
             {
                 // The shots tour's staged skills (L412 round 3): no turn starts while they are shown, so a battle cast never

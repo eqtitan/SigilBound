@@ -5,6 +5,8 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-20 | Every fighter arrives as themselves
+fix: at the start of a battle, enemies no longer appear as grey blocks for a moment while their models load; the first turn waits a moment for them instead.
 ## 2026-12-19 | Titan storm bolt you can see and hear
 fix: The storm bolt in the Titan fight now stays on screen long enough to see: a jagged bright strike that flashes once more, then an afterglow.
 fix: The storm bolt has its own sharp crack and impact instead of borrowing the lair's thunder.
