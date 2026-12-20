@@ -232,7 +232,7 @@ namespace Sigilbound.EditorTools
                     Debug.Log($"SBHUMAN {set} {c.Name}: {frames} frames, human={clip.humanMotion}, round trip mean {100 * err / Mathf.Max(1, nerr):0.0} cm, worst {100 * worst:0.0} cm");
 
                     // the hero's own moves aim a held weapon by turning the hand, which the muscles don't keep (Core.WeaponHands,
-                    // L426): store that turn, and log how far the muscle-only hand and the stored hand land from the source
+                    // L439): store that turn, and log how far the muscle-only hand and the stored hand land from the source
                     if (WeaponHands.Wants(c.Name))
                         foreach (var bone in WeaponHands.Bones)
                         {

@@ -60,7 +60,7 @@ namespace Sigilbound.Client
             }
             public static bool Available => Set("biped").Count > 0;
 
-            // the hero moves' weapon-hand turn, stored by the bake beside the clips (Core.WeaponHands, L426)
+            // the hero moves' weapon-hand turn, stored by the bake beside the clips (Core.WeaponHands, L439)
             static readonly Dictionary<string, Dictionary<(string clip, string bone), WeaponHands.Track>> _hands = new Dictionary<string, Dictionary<(string, string), WeaponHands.Track>>();
             public static Dictionary<(string clip, string bone), WeaponHands.Track> Hands(string set)
             {
@@ -328,7 +328,7 @@ namespace Sigilbound.Client
             Extras(dt);
         }
 
-        // ---------- after the clip: the weapon hand takes its move's own turn (L426) ----------
+        // ---------- after the clip: the weapon hand takes its move's own turn (L439) ----------
         // The muscles clamp and spread a hand turn, so a weapon aimed by the wrist (Ysolde's whip) hung straight down.
         // Each playing clip with a stored turn pulls the hand, in the avatar root's space, to that turn by its share of
         // the mix; the rest of the mix keeps the muscle pose's hand (shared clips, crossfades into and out of a move).

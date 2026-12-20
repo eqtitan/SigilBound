@@ -41,3 +41,11 @@ ring (sb_64) and hook (sb_65) are the only spring chains.
 
 ## Known faults
 - Crouch_Idle_Loop (stun/defeat): the coat back drapes over the heels like a shell (no hole). Face down (Defeat_Slump) the ring goes into the floor (accepted by the lead).
+
+## Face fix (2026-12-19, real-build review of run 50517909329)
+His left half-face (+x: eye, forehead, hair) sat on a long coat chart at 2.1 px2/cm2 against 15.4 on the right half: in
+every clip it read as a smeared slit eye, brown hair and a hard diagonal seam over the forehead (the shader takes hue
+from the mip-2 blur, so a 16 px patch is all neighbour colour). `uv_grow.mjs` moved those 218 faces into their own
+168x176 px chart at the right half's density (23 vertices split at the new seam; shape, skin and face rig unchanged;
+albedo, normal and AO re-baked into the new place), then `face_mirror.mjs` painted it from the right half, mirrored,
+above the nose (blended out by the mouth). Vertices 26,863 -> 26,886; tear_check unchanged (area 205, still 216).

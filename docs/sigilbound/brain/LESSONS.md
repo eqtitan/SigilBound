@@ -4366,7 +4366,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L354, L378, L418, L419
 - Evidence: unity/Tools~/models/gear_sim.mjs (slide_cm), unity/Assets/Sigilbound/Core/Kit/SpringRigs.cs bastian:chain, unity/Tests~/SpringTests.cs 6i, unity/Tools~/models/chainkit/weapons.json shackle
 
-## L426 - The skeleton library drops a weapon aimed by the wrist: the preview plays the raw clip, the game plays muscles
+## L439 - The skeleton library drops a weapon aimed by the wrist: the preview plays the raw clip, the game plays muscles
 - Status: solved
 - Systems: rig-runtime, character-td, tooling
 - Symptom: real build 50517909329 (claude/bastian-clips 678f05d0): Ysolde's whip hung straight down and pooled round her shins in nearly every move (Idle, Walk, Hit, Support; Cast hooked up her shin, Ult across her chest). gear_sim previews of the same clips showed it aimed and clear. SBGEAR idle lines showed the chain nodes falling ~0.115 m each from 1.006 to 0.021 m.
@@ -4376,7 +4376,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L039, L008, L004
 - Evidence: unity/Assets/Sigilbound/Core/Rig/WeaponHands.cs, Client/HumanoidRig.cs (AimHands), Editor/HumanoidClipBaker.cs, unity/Tests~/WeaponHandTests.cs
 
-## L427 - The proof tour's lying-to-standing jump flings loose chain weapons in the next clip's first frames
+## L440 - The proof tour's lying-to-standing jump flings loose chain weapons in the next clip's first frames
 - Status: solved
 - Systems: tooling, character-td, rig-runtime
 - Symptom: real build 50517909329: in Win-0 and Defeat-0 Ansel's censer sat in his robe hem, Dorian's anchor rode up his arm and Bastian's ball was flung. These were capture artifacts, not faults in the game.
@@ -4386,7 +4386,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L005, L425
 - Evidence: unity/Assets/Sigilbound/Client/ShotsMode.cs (proof-tour clip loop, k == 0)
 
-## L428 - A jog's torso twist flings a hanging anchor up over the fist
+## L441 - A jog's torso twist flings a hanging anchor up over the fist
 - Status: solved
 - Systems: animation, character-td
 - Symptom: real build 50517909329, Dorian Run-1: his anchor flipped up above the carrying hand.
@@ -4395,3 +4395,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: a hero carrying a heavy hanging weapon runs on a gait without a strong torso twist; check Run in the preview from both battle sides before the build.
 - Related: L425, L039
 - Evidence: unity/Tools~/blenderforge/chain_set.py (POSES dorian)
+
+## L442 - Ambrose's slit eye and forehead seam: half his face on a starved UV chart (texture fault, not rig)
+- Status: solved
+- Systems: hero-models, art-pipeline, character-td
+- Symptom: real build run 50517909329 (gear-physics review, every clip, hero page close-up): his left eye a smeared dark slit, brown hair on that side and a hard diagonal seam over the forehead; his card has two open eyes and black hair. The unlit offline renders showed the same split, so it was never a pose or shading problem.
+- Cause: TRELLIS packed the left half-face (+x) into a long coat chart at 2.1 px2/cm2 against 15.4 on the right half: the upper half-face had about 250 texels. The shader takes hue from the mip-2 blur (SigilCharacterPainted kEvenLod), so a 16 px patch also borrows its neighbours' colour; a repaint of those texels alone (tried, mirrored) still read as a blotch with a seam.
+- Fix: uv_grow.mjs moves the bad faces (chart of a seed face, inside a box) into a free atlas rectangle at the good half's density: uniform scale + move only (tangents and normal map stay valid), split vertices copy every attribute and morph target, and albedo, normal and AO are re-baked into the new place from the old UVs (unlit render unchanged, max diff 35/765). face_mirror.mjs then paints the roomy chart from the good half mirrored across x = 0, taking colour from same-facing faces at the same height (WY 3) and blending out above the mouth (--fade). Vertices 26,863 -> 26,886, tear_check unchanged.
+- Prevention: when one half of a face looks blurred or off-colour, list the head's UV islands and their texel density (face_mirror.mjs islands; uv_grow.mjs prints densities) before repainting: a chart under about 1/3 of the other side's density needs more room first. Check a face fix through the shader's colour path (hue from a 4x4-blurred albedo at the sharp brightness), not only unlit.
+- Related: L400, L008, L004
+- Evidence: unity/Tools~/models/uv_grow.mjs; unity/Tools~/models/face_mirror.mjs; unity/Tools~/artgen/sources/ambrose/v2/README.md
