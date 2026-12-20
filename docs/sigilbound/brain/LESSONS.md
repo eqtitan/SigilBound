@@ -4369,7 +4369,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L418, L001, L007, L092
 - Evidence: unity/Tools~/meshclean/ (clean_mesh.py, selftest.py, README.md); unity/Assets/Sigilbound/Editor/Art/CleanedMeshPostprocessor.cs; Ilsabet trial in the project files meshclean/ (14,628 tris, 7,022 open verts on import were all glTF UV-seam splits: 0 after welding, 0 inward faces, LODs 14,628 / 7,314 / 2,924)
 
-## L426 - One import at a time made the stand-in clock run out: a unit waiting in the queue showed its block stand-in in battle
+## L425 - One import at a time made the stand-in clock run out: a unit waiting in the queue showed its block stand-in in battle
 - Status: solved
 - Systems: runtime, hero-models, tests
 - Symptom: main build 2165's capture (run 50567762540) showed the troll and one enemy as block stand-ins at the start of a battle; battle-scenes-2 reported it as a capture timing glitch.

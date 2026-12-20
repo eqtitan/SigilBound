@@ -190,7 +190,7 @@ namespace Sigilbound.Client
             // The block stand-in stays hidden while the real model loads (owner report 2026-11-26: the menu
             // heroes and the Titan showed the old figures first, then swapped). It only appears if the load
             // is slow or fails, so a unit is never invisible for long.
-            // The clock runs only while this unit's import is not waiting its turn (PerfPolicy.StandInDue, L426).
+            // The clock runs only while this unit's import is not waiting its turn (PerfPolicy.StandInDue, L425).
             bool finished = false;
             StartCoroutine(StandInIfSlow(() => finished));
             yield return HeroModels.Build(Unit, Gear, holder, m => built = m);
@@ -249,7 +249,7 @@ namespace Sigilbound.Client
             }
             if (this != null && !finished()) { ShowStandIn(true); CountStandIn("slow", own, total); }
         }
-        // Set by BattleController on the views it makes: a stand-in shown in battle is counted (L426). The proofs and the phone
+        // Set by BattleController on the views it makes: a stand-in shown in battle is counted (L425). The proofs and the phone
         // check read the SBMODEL stand-in lines and the battle's SBPERF standins line, which should stay at zero.
         public bool InBattle;
         public static int BattleStandIns;

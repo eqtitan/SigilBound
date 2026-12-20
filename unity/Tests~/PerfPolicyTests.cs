@@ -89,7 +89,7 @@ static class PerfPolicyTests
         check(wf.Contains("-sbShotsPerf") && wf.Contains("^SBCHECK"), "perf: CI runs the perf tour and prints its reports");
     }
 
-    // L426: block stand-ins in battle. All views of a cold stage are made at once (t = 0) and their imports run one at a time
+    // L425: block stand-ins in battle. All views of a cold stage are made at once (t = 0) and their imports run one at a time
     // (L419). Each unit is stepped frame by frame through the client's own rules (PerfPolicy.StandInDue with the clock held
     // while its import is queued, PerfPolicy.IntroHoldDone) and must show its model before its stand-in.
     static void StandInChecks(Action<bool, string> check, Func<string, string> Src)

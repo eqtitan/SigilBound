@@ -661,7 +661,7 @@ namespace Sigilbound.Client
         }
 
         // The opening beat before the first turn (it was a flat 0.5 s): it also waits for models still loading, up to
-        // PerfPolicy.IntroHoldSeconds from the battle's start, so no unit shows its block stand-in in normal play (L426). The
+        // PerfPolicy.IntroHoldSeconds from the battle's start, so no unit shows its block stand-in in normal play (L425). The
         // arena, its idling units and the camera keep moving meanwhile; a lair reveal or Titan intro has already used the time.
         float _battleT0; bool _standInsLogged; string _standInsTag;
         IEnumerator HoldForModels()
@@ -675,7 +675,7 @@ namespace Sigilbound.Client
             int pending = 0; foreach (var kv in _views) if (kv.Key.Alive && kv.Value != null && kv.Value.AwaitingModel) pending++;
             Debug.Log($"SBPERF battle hold: first turn at {Time.realtimeSinceStartup - _battleT0:0.00} s{(held ? " (waited for models)" : "")}, {pending} model(s) still loading");
         }
-        // One line per battle: how many units showed their block stand-in (0 is the goal; L426).
+        // One line per battle: how many units showed their block stand-in (0 is the goal; L425).
         void LogStandIns()
         {
             if (_standInsLogged || _standInsTag == null) return;
