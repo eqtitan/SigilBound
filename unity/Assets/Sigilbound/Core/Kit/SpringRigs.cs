@@ -202,7 +202,12 @@ namespace Sigilbound.Core
             // points; at 2 the hem hangs at its idle height in both (gear_shots attack-1 tips 0.61 -> 0.53 m). The band ends the pull
             // sooner as he crouches, so Hit_Kneel and Defeat_Slump keep the cloth out of his legs (cape_legs n 0, tent 1.68, was 1.73;
             // at 0.98-1.08 Gravity 2 spread the slump to 1.79). The mesh carries the rest (blenderforge cape_shape.py, cape_blend.py).
-            ["leofric:cape"] = new SpringRig { Stiffness = 2.4f, StiffnessTip = 0.8f, Inflate = 0.09f, MaxPull = 3f, Drag = 0.4f, DragTip = 0.55f, Gravity = 2f, JointRadius = 0.025f, MaxAngle = 24f, FloorBand = 0.05f, GravityFrom = 1.1f, GravityFull = 1.2f, GravityLie = 0.55f, Inertia = 0.5f, Hang = 1f, Sheet = 1f, Segments = 1f, Under = 1f, UnderAlong = 1f, Wrap = 0.3f, Bow = 0.24f },
+            // Bow 0 (was 0.24; owner "GO + fix side hang later" 2026-12-20, L454): Bow stood the middle strands back off him while Wrap
+            // brought the edges in, so from the side the cape hung as a narrow wedge well off his back (real build 50595130776, hit). The
+            // built slope is now 30% of what it was (blenderforge cape_hang.py --keep 0.3: the hem 28 cm nearer his back at rest), which
+            // keeps attack-1 out of his legs without Bow (cape_legs n 0, tent 1.57, idleBack 38.8 -> 34.1 cm). Less Inflate would hang it
+            // closer still but put the cloth in his legs (0.06: n 66).
+            ["leofric:cape"] = new SpringRig { Stiffness = 2.4f, StiffnessTip = 0.8f, Inflate = 0.09f, MaxPull = 3f, Drag = 0.4f, DragTip = 0.55f, Gravity = 2f, JointRadius = 0.025f, MaxAngle = 24f, FloorBand = 0.05f, GravityFrom = 1.1f, GravityFull = 1.2f, GravityLie = 0.55f, Inertia = 0.5f, Hang = 1f, Sheet = 1f, Segments = 1f, Under = 1f, UnderAlong = 1f, Wrap = 0.3f, Bow = 0f },
             ["nocturne:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 1f, JointRadius = 0.025f, MaxAngle = 12f, Inflate = 0.045f, FloorBand = 0.05f, GravityFrom = 0.98f, GravityFull = 1.08f, Inertia = 0.8f },
             ["pyrrhus:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 1f, JointRadius = 0.025f, MaxAngle = 16f, Inflate = 0.045f, FloorBand = 0.05f, GravityFrom = 0.98f, GravityFull = 1.08f, Inertia = 0.8f },
             ["stormbearer:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 1f, JointRadius = 0.025f, MaxAngle = 16f, Inflate = 0.045f, FloorBand = 0.05f, GravityFrom = 0.98f, GravityFull = 1.08f, Inertia = 0.8f },
