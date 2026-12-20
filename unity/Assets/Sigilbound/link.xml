@@ -2,4 +2,14 @@
 <linker>
   <assembly fullname="UnityEngine.AnimationModule" preserve="all" />
   <assembly fullname="UnityEngine.DirectorModule" preserve="all" />
+  <!-- GameObject.CreatePrimitive adds a collider by class name (Sphere: SphereCollider, Quad/Plane: MeshCollider, Cube: BoxCollider,
+       Capsule/Cylinder: CapsuleCollider) and the code destroys it at once. No script names Sphere or Mesh colliders, so the Android
+       (IL2CPP) build's engine stripping removed them and each primitive logged "Can't add component because class 'SphereCollider'
+       doesn't exist" (phone check, build 2128: 208 + 97 errors, a stack trace each on the phone). Keep all four. -->
+  <assembly fullname="UnityEngine.PhysicsModule">
+    <type fullname="UnityEngine.SphereCollider" preserve="all" />
+    <type fullname="UnityEngine.MeshCollider" preserve="all" />
+    <type fullname="UnityEngine.BoxCollider" preserve="all" />
+    <type fullname="UnityEngine.CapsuleCollider" preserve="all" />
+  </assembly>
 </linker>

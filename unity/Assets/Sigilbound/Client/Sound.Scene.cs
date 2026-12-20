@@ -148,7 +148,19 @@ namespace Sigilbound.Client
         public void StartMusic(bool titan = false) => StartMusic(titan ? "titan" : "battle");
         public void StartMusic(string key) { _inBattle = true; Music(key, R.FadeBattleIn, R.FadeBattleOut); }
         public void StopMusic() { _inBattle = false; Music(MenuTrack, R.FadeAfterIn, R.FadeAfterOut); StopAmbience(); }
-        string MenuTrack => _app != null && (_app.Screen == ScreenId.Campaign || _app.Screen == ScreenId.Prep) ? "map" : "menu";
+        string MenuTrack => _app != null && LoadCue(_app.EventCue) ? _app.EventCue : _app != null && (_app.Screen == ScreenId.Campaign || _app.Screen == ScreenId.Prep) ? "map" : "menu";
+        // Event music (live ops LO1; audio director: a short layer over a theme, keys music_event_*): loaded the first time a
+        // screen asks for it, and skipped for good when its file is not in the build (the normal track plays). Not in Tracks,
+        // whose every key must have a file (SoundTests).
+        readonly HashSet<string> _missingCues = new HashSet<string>();
+        bool LoadCue(string cue)
+        {
+            if (string.IsNullOrEmpty(cue) || _missingCues.Contains(cue)) return false;
+            if (_tracks.ContainsKey(cue)) return true;
+            var c = Resources.Load<AudioClip>("Audio/" + cue);
+            if (c == null) { _missingCues.Add(cue); return false; }
+            _tracks[cue] = c; return true;
+        }
         float _nextHome;
         void Update()
         {

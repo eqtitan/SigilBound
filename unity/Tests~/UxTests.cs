@@ -59,7 +59,7 @@ static class UxTests
         check(hudTop.Contains("DrawSlimHud();") && !hudTop.Contains("Ui.Landscape") && slim.Contains("float bs = Mathf.Max(48, Ui.Tap)") && slim.Contains("Icon.Pause") && slim.Contains("TogglePause()")
               && !Regex.IsMatch(slim, "Ui\\.Button\\(new Rect\\([^;]*, (3[0-9]|4[0-7])\\), \"") && slim.Contains("!Auto && !_paused"),
             "ux: one slim battle HUD in both orientations with a 48 dp Pause button (no 34-unit buttons left)");
-        check(turnBar.Length == 0 && !slim.Contains("Icon.Skull") && !Src("BattleController.Bars.cs").Contains("Icon.Skull") && Src("CharacterView.cs").Contains("TurnRing"), "ux: no turn strip and no skull; the soft turn ring under the acting unit is the turn cue");
+        check(turnBar.Length == 0 && !slim.Contains("Icon.Skull") && Regex.Matches(Src("BattleController.Bars.cs"), @"Icon\.Skull").Count == 1 && Src("BattleController.Bars.cs").Contains("Icon.Skull, Palette.Hex(\"#f4ecdc\"));") && Src("CharacterView.cs").Contains("TurnRing"), "ux: no turn strip and no skull except the boss badge's; the soft turn ring under the acting unit is the turn cue");
         var tabs = Between(extras, "float CampaignTabs(float y)", "void DrawHardCampaign");
         var tallMap = Between(home, "void DrawCampaign(Rect area)", "public void EditTeam");
         check(tabs.Contains("DrawCampaignSwitches(") && tabs.Contains("Mathf.Max(48, Ui.Tap)") && !tabs.Contains("Ui.Kind.ChipOn") && tallMap.Contains("ChapterCard(") && !tallMap.Contains("locked ? 0.5f")
@@ -81,7 +81,7 @@ static class UxTests
         var client = Directory.GetFiles(Path.Combine(root, "Assets", "Sigilbound", "Client"), "*.cs").Select(File.ReadAllText).ToList();
         check(!client.Any(s => s.Contains("ColorTag(\"●\"")) && !prep.Contains("ShortName.Substring(0, 1)") && prep.Contains("Ui.ElementBadge(disc"),
             "ux: elements show their icon wherever a coloured dot or initial stood");
-        check(bc.Contains("\"WEAK!\"") && bc.Contains("\"RESIST\"") && !Src("BattleController.Bars.cs").Contains("Icon.Skull"), "ux: damage numbers say WEAK!/RESIST; no skull marks a living foe (the results screen still marks a fallen hero)");
+        check(bc.Contains("\"WEAK!\"") && bc.Contains("\"RESIST\"") && Regex.Matches(Src("BattleController.Bars.cs"), @"Icon\.Skull").Count == 1 && Src("BattleController.Bars.cs").Contains("Icon.Skull, Palette.Hex(\"#f4ecdc\"));"), "ux: damage numbers say WEAK!/RESIST; no skull marks a living foe except a boss badge in place of its level (owner note 9; the results screen still marks a fallen hero)");
         check(ui.Contains("public static void RarityTab") && client.Sum(s => Regex.Matches(s, "Ui\\.RarityTab\\(").Count) >= 4, "ux: rarity frames carry a letter tab");
 
         // Press feedback: drawn (ghost) buttons light up while held and tap like the plates.

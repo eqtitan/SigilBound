@@ -47,6 +47,58 @@ namespace Sigilbound.Core
             return Prefix(text, best);
         }
 
+        // A button's label once its size is settled (Ui.ButtonCut; L289): what may stay whole, and how the rest is cut.
+        // room: the width inside the painted frame's ornaments, where a wrapping label wraps. The plate itself is wider: a one-line
+        // label may run over the ornaments up to PlateEdge from the plate's sides (a stage chip is 45 wide with 7 units of room
+        // inside its ornaments: measured against those, "10-1" became "1…"). A label written on two lines keeps its lines:
+        // it stays whole while it fits the plate's height, else each line is drawn unwrapped on the plate like a one-line label and
+        // cut by itself only past the plate, so a price is never lost (a gear slot "Weapon +0" wrapped inside the ornaments: "We…").
+        public const double PlateEdge = 4;
+        public static string ButtonLabel(string text, double plateW, double plateH, double room, bool oneLine, double wrappedH, int px, Func<string, int, double> measure, ref bool cutToOneLine)
+        {
+            bool lines = text.IndexOf('\n') >= 0;
+            double plate = Math.Max(room, plateW - 2 * PlateEdge);
+            if (!lines && measure(text, px) <= (oneLine ? plate : room) + 1) return text;
+            if (!oneLine && wrappedH <= (lines ? plateH + 4 : plateH - 4)) return text;
+            if (lines)
+            {
+                var parts = text.Split('\n');
+                cutToOneLine = true;   // no wrap: each written line stays one line
+                for (int i = 0; i < parts.Length; i++) if (measure(parts[i], px) > plate + 0.5) parts[i] = Cut(parts[i], plate, px, measure);
+                return string.Join("\n", parts);
+            }
+            cutToOneLine = true;
+            return measure(text, px) <= plate ? text : Cut(text, plate, px, measure);
+        }
+
+        // The lines a word-wrapped text takes at width (greedy, at spaces; a word wider than width takes its own line). Layout
+        // math for boxes that wrap instead of cutting (L368): a box sized for WrapLines lines never needs the ellipsis.
+        public static int WrapLines(string text, double width, int px, Func<string, int, double> measure) => WrapSplit(text, width, px, measure).Count;
+
+        // The lines themselves, broken only at spaces (never inside a word: the calendar's "Brightshiel / d", run 49471120335;
+        // L368). A box draws them one line each, so a word too wide for the box shrinks or cuts on its own line instead.
+        public static System.Collections.Generic.List<string> WrapSplit(string text, double width, int px, Func<string, int, double> measure)
+        {
+            var lines = new System.Collections.Generic.List<string>();
+            if (string.IsNullOrEmpty(text)) return lines;
+            string cur = "";
+            foreach (var w in text.Split(' '))
+            {
+                string next = cur.Length == 0 ? w : cur + " " + w;
+                if (cur.Length > 0 && measure(next, px) > width + 0.5) { lines.Add(cur); cur = w; }
+                else cur = next;
+            }
+            lines.Add(cur);
+            return lines;
+        }
+
+        // True when the cut took a digit: a price, a stage number or a count the player needs (the SBLABEL gate, L289).
+        public static bool LosesNumber(string text, string shown)
+        {
+            int Digits(string s) { int n = 0; if (s != null) foreach (char c in s) if (c >= '0' && c <= '9') n++; return n; }
+            return shown != text && Digits(shown) < Digits(text);
+        }
+
         // How many characters show (tags excluded).
         public static int Visible(string text)
         {

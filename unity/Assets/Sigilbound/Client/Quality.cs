@@ -2,7 +2,8 @@
 // web game's Graphics quality). Each tier maps to URP settings on the active pipeline asset:
 // render scale, MSAA, shadow distance and resolution, plus the sun's shadows. Auto starts from a
 // device guess and steps down when the frame rate can't hold the cap (and back up when it's easy),
-// up to High; Ultra is manual only, as on the web.
+// up to High; Ultra is manual only, as on the web. The step rules live in Core.AutoTier (FrameRate.cs): Low
+// retries Medium after a doubling wait, and windows with a load stall are skipped (phone check, build 2128).
 // Frame rate (owner decision 2026-11-27, PMO D2): 60 fps by default; "high" (the screen's 90 or 120 Hz) is a
 // Settings choice; auto-replay runs at 30 (ReplayCapped); Low and a warm phone force 30.
 // Thermals (Android 10+): PowerManager.getCurrentThermalStatus is polled every 10 s; at MODERATE or
@@ -72,7 +73,8 @@ namespace Sigilbound.Client
         public static System.Func<bool> ReplayCapped;
         bool _replay;
 
-        float _acc; int _frames; float _settle; float _noUpUntil;
+        float _settle;
+        public readonly Sigilbound.Core.AutoTier Auto = new Sigilbound.Core.AutoTier();
         public static System.Action<string> Notice; // toasts (App.Toast)
         // True while a battle runs. Auto never changes tier mid-battle: Low turns post-processing off,
         // so a switch flips the whole arena's look (grade, shadows, sharpness) in front of the player.
@@ -155,7 +157,8 @@ namespace Sigilbound.Client
             QualitySettings.skinWeights = Tier == 0 ? SkinWeights.TwoBones : SkinWeights.FourBones;
 #endif
             HeroModels.SetLowDetail(Tier == 0);
-            _acc = 0; _frames = 0; _settle = 3f; _pending = -1;
+            _settle = 3f; _pending = -1;
+            Auto.Applied(Time.unscaledTime, Tier);
         }
 
         // Auto: average the frame rate over 4-second windows (after a settle period) and step.
@@ -171,9 +174,10 @@ namespace Sigilbound.Client
             if (Choice != "auto" && FpsMode != "high") { _pending = -1; return; }
             if (_pending >= 0 && !busy) { Tier = _pending; _pending = -1; Apply(); return; }
             if (_settle > 0) { _settle -= Time.unscaledDeltaTime; return; }
-            _acc += Time.unscaledDeltaTime; _frames++;
-            if (_acc < 4f) return;
-            float fps = _frames / _acc;
+            // A step decided mid-battle waits for the battle to end; windows measured meanwhile are on the old tier.
+            if (_pending >= 0) { Auto.Reset(); return; }
+            float fps = Auto.Frame(Time.unscaledDeltaTime);
+            if (fps < 0) return; // window not full yet, or it held a load stall
             int target = TargetFps;
             // At a high refresh rate, lower the frame target before the graphics (not gated by Busy:
             // the look doesn't change, only smoothness).
@@ -182,16 +186,9 @@ namespace Sigilbound.Client
                 _autoHz = 60; _retryHzAt = Time.unscaledTime + _retryWait; Apply();
                 return;
             }
-            if (Choice != "auto") { _acc = 0; _frames = 0; return; }
-            int from = _pending >= 0 ? _pending : Tier;
-            // Low runs capped at 30 fps, so holding 30 there says nothing about holding the player's
-            // target on Medium: from Low, only step up when the player chose 30 anyway (else it would bounce).
-            int upTarget = from == 0 ? (FpsMode == "30" ? 30 : 60) : target;
-            int next = from;
-            if (fps < target * 0.85f && from > 0) { next = from - 1; _noUpUntil = Time.unscaledTime + 60f; }
-            else if (fps > upTarget * 0.97f && from < 2 && !ThermalLimited && Time.unscaledTime > _noUpUntil) next = from + 1;
-            _acc = 0; _frames = 0;
-            if (next == from) return;
+            if (Choice != "auto") return;
+            int next = Auto.Window(Time.unscaledTime, fps, Tier, target, FpsMode, ThermalLimited);
+            if (next == Tier) return;
             if (busy) { _pending = next; return; }
             Tier = next; Apply();
         }
@@ -210,7 +207,7 @@ namespace Sigilbound.Client
                 if (ThermalLimited) return;
                 ThermalLimited = true;
                 if (Tier > 0) Tier--;
-                _noUpUntil = Time.unscaledTime + 120f;
+                Auto.HoldUp(Time.unscaledTime + 120f);
                 Apply();
                 Notice?.Invoke("Phone is warm: 30 fps and lighter graphics for now");
             }

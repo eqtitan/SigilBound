@@ -40,21 +40,36 @@ namespace Sigilbound.Client
             bool hasCheck = !string.IsNullOrEmpty(LastPhoneCheck);
             Modal("Send feedback", Mathf.Min(Ui.Safe.height - 40, 560), b =>
             {
-                Ui.Text(new Rect(b.x, b.y, b.width, 36), "What happened, or what would you like? It's saved on this phone and copied; Share sends it where you choose.", 12, Palette.Dim, FontStyle.Normal, TextAnchor.UpperLeft, true);
-                // The note stays outside the scrolling part (typing and dragging don't fight); the picture sits beside it.
-                float thumbW = _feedbackShot != null ? Mathf.Min(120, b.width * 0.3f) : 0;
-                _feedback = Ui.Field(new Rect(b.x, b.y + 40, b.width - (thumbW > 0 ? thumbW + 8 : 0), 96), _feedback, 2000, true);
-                if (_feedbackShot != null)
+                float t = Tap, foot = t + 8;
+                // Landscape (short and wide, QA 17+18: the attach rows fell below the fold): two columns, the note and
+                // the picture on the left, the kind and the attach rows on the right. Portrait: one column, as before.
+                bool wide = Ui.Landscape && b.width >= 460;
+                float lw = wide ? (b.width - 12) / 2 : b.width;
+                Ui.Text(new Rect(b.x, b.y, lw, wide ? 50 : 36), "What happened, or what would you like? It's saved on this phone and copied; Share sends it where you choose.", 12, Palette.Dim, FontStyle.Normal, TextAnchor.UpperLeft, true);
+                // The note stays outside the scrolling part (typing and dragging don't fight).
+                Rect noteR, thumbR = default;
+                if (wide)
                 {
-                    var tr = new Rect(b.xMax - thumbW, b.y + 40, thumbW, 96);
-                    Ui.Round(tr, Palette.Well, Palette.Trim, 4);
-                    GUI.DrawTexture(new Rect(tr.x + 2, tr.y + 2, tr.width - 4, tr.height - 4), _feedbackShot, ScaleMode.ScaleToFit);
-                    if (!_feedbackShotOn) Ui.Text(tr, "not attached", 11, Palette.Dim, FontStyle.Bold, TextAnchor.MiddleCenter);
+                    float nTop = b.y + 54, avail = b.yMax - foot - nTop, thumbH = _feedbackShot != null ? Mathf.Min(110, avail * 0.4f) : 0;
+                    noteR = new Rect(b.x, nTop, lw, Mathf.Max(60, avail - (thumbH > 0 ? thumbH + 8 : 0)));
+                    if (thumbH > 0) thumbR = new Rect(b.x, noteR.yMax + 8, lw, thumbH);
                 }
-                float t = Tap, foot = t + 8, top = b.y + 144;
-                var view = new Rect(b.x, top, b.width, b.yMax - foot - top);
+                else
+                {
+                    float thumbW = _feedbackShot != null ? Mathf.Min(120, b.width * 0.3f) : 0;
+                    noteR = new Rect(b.x, b.y + 40, b.width - (thumbW > 0 ? thumbW + 8 : 0), 96);
+                    if (thumbW > 0) thumbR = new Rect(b.xMax - thumbW, b.y + 40, thumbW, 96);
+                }
+                _feedback = Ui.Field(noteR, _feedback, 2000, true);
+                if (_feedbackShot != null && thumbR.width > 0)
+                {
+                    Ui.Round(thumbR, Palette.Well, Palette.Trim, 4);
+                    GUI.DrawTexture(new Rect(thumbR.x + 2, thumbR.y + 2, thumbR.width - 4, thumbR.height - 4), _feedbackShot, ScaleMode.ScaleToFit);
+                    if (!_feedbackShotOn) Ui.Text(thumbR, "not attached", 11, Palette.Dim, FontStyle.Bold, TextAnchor.MiddleCenter);
+                }
+                var view = wide ? new Rect(b.x + lw + 12, b.y, lw, b.yMax - foot - b.y) : new Rect(b.x, b.y + 144, b.width, b.yMax - foot - (b.y + 144));
                 _feedbackScroll = Scroller.Begin(view, _feedbackScroll, _feedbackH);
-                var r = new Rect(0, 0, b.width - 1, view.height); float y = 0;
+                var r = new Rect(0, 0, view.width - 1, view.height); float y = 0;
                 // Real check boxes (drawn), not glyphs, in 48 dp rows.
                 bool CheckRow(bool on, string label)
                 {

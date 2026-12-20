@@ -12,6 +12,11 @@
          physics cost checks ~9x slower than the documented `-c Release` gate and any player build (L041). -->
     <Optimize>true</Optimize>
   </PropertyGroup>
+  <!-- The effect texture painters are pure math (no Unity types): the ground decals' middles are checked offline
+       (BattleScenesFxTests, round 4). Not in the sims job's sparse checkout, so compiled in only when present (SB_FXTEX). -->
+  <PropertyGroup Condition="Exists('../Assets/Sigilbound/Client/FxTextures.cs')">
+    <DefineConstants>$(DefineConstants);SB_FXTEX</DefineConstants>
+  </PropertyGroup>
   <PropertyGroup Condition="Exists('../Assets/Sigilbound/Editor/GradleMirror.cs')">
     <DefineConstants>$(DefineConstants);SB_GRADLE_MIRROR</DefineConstants>
   </PropertyGroup>
@@ -20,6 +25,7 @@
     <!-- One editor file with no Unity types: the Gradle repositories patch (GradleMirrorTests, L213). Only when it is checked
          out: the sims job's sparse checkout has Tests~ and Core alone, so there the test is compiled out (SB_GRADLE_MIRROR). -->
     <Compile Include="../Assets/Sigilbound/Editor/GradleMirror.cs" Condition="Exists('../Assets/Sigilbound/Editor/GradleMirror.cs')" />
+    <Compile Include="../Assets/Sigilbound/Client/FxTextures.cs" Condition="Exists('../Assets/Sigilbound/Client/FxTextures.cs')" />
     <!-- The Unity compile check is its own project. -->
     <Compile Remove="CompileCheck/**" />
     <None Remove="CompileCheck/**" />
@@ -27,6 +33,7 @@
     <None Include="../Assets/StreamingAssets/Models/anims_ual.json" CopyToOutputDirectory="PreserveNewest" Link="fixtures/anims_ual.json" />
     <!-- Hero art pipeline checks (ArtTests.cs): the shipped CC0 models and the hero prompt data. -->
     <None Include="../Assets/StreamingAssets/Models/*.glb" CopyToOutputDirectory="PreserveNewest" LinkBase="fixtures/models" />
+    <None Include="../Assets/StreamingAssets/Models/*.glbz" CopyToOutputDirectory="PreserveNewest" LinkBase="fixtures/models" />
     <None Include="../../docs/sigilbound/art/heroes/hero-prompts.json" CopyToOutputDirectory="PreserveNewest" Link="fixtures/hero-prompts.json" Condition="Exists('../../docs/sigilbound/art/heroes/hero-prompts.json')" />
   </ItemGroup>
 </Project>

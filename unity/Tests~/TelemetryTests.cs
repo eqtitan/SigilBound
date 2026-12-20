@@ -233,6 +233,10 @@ static class TelemetryTests
         // Consent: equal buttons, honest text, asked through the queue, never first launch or battle.
         check(Regex.Matches(consent, @"ConsentText\.(Yes|No), Ui\.Kind\.Secondary").Count == 2 && consent.Contains("TelemetryHooks.SetConsent(false)") && consent.Contains("TelemetryHooks.SetConsent(true)"),
               "consent: Share and No thanks are the same kind of button, and each stores its answer");
+        check(!consent.Contains("Ui.Kind.Ghost") && consent.Contains("\"What is shared\", Ui.Kind.Secondary"),
+              "consent: every button is framed (QA 17+18: the Ghost \"What is shared\" / \"Back\" drew no painted frame)");
+        check(set.Contains("bool wide = Ui.Landscape && b.width >= 460;") && set.Contains("new Rect(b.x + lw + 12, b.y, lw, b.yMax - foot - b.y)") && set.Contains("var r = new Rect(0, 0, view.width - 1, view.height);"),
+              "feedback: in landscape the dialog has two columns, so the attach rows sit beside the note instead of below the fold (QA 17+18)");
         check(ConsentText.Never.Contains("advertising") && ConsentText.Later.Contains("Settings") && ConsentText.Details.Length >= 5 && ConsentText.Yes.Length <= 12 && ConsentText.No.Length <= 12,
               "consent: says what is never collected, where to change it, and lists what is shared; short answers that fit a button");
         var pc = new PopupContext { ConsentPending = true, OnHome = true, SinceClose = 5 };
@@ -248,13 +252,21 @@ static class TelemetryTests
               "feedback: Settings closes first, the screen is captured at the end of the frame, scaled and saved as JPEG");
         check(fb.Contains("FeedbackStore.Prune(ListFolders())") && fb.Contains("systemCopyBuffer = text") && fb.Contains("android.intent.action.SEND") && fb.Contains("createChooser"),
               "feedback: newest reports kept, the text copied, and Share opens the system chooser (the tester picks the app)");
-        // No new permission (minSdk 24): the picture goes through MediaStore only on Android 10+ (API 29), which needs none;
-        // below that the share is text only. Nothing in the client or editor asks for storage access or adds a FileProvider.
+        // Privacy review (stages 17+18): the shared picture never goes into the phone's Pictures folder or gallery. It is copied
+        // into the game's own cache and served by Plugins/Android/SigilboundShareProvider.java (not exported, grant on share),
+        // declared by Editor/AndroidShareProvider.cs in tester AND store builds. No storage permission anywhere.
         var permHits = Directory.GetFiles(Path.Combine(root, "Assets", "Sigilbound"), "*.cs", SearchOption.AllDirectories)
-            .Where(f => { var t = File.ReadAllText(f); return t.Contains("WRITE_EXTERNAL_STORAGE") || t.Contains("READ_EXTERNAL_STORAGE") || t.Contains("READ_MEDIA_IMAGES") || t.Contains("FileProvider"); })
+            .Where(f => { var t = File.ReadAllText(f); return t.Contains("WRITE_EXTERNAL_STORAGE") || t.Contains("READ_EXTERNAL_STORAGE") || t.Contains("READ_MEDIA_IMAGES"); })
             .Select(Path.GetFileName).ToList();
-        check(fb.Contains("GetStatic<int>(\"SDK_INT\") < 29) return null;") && fb.Contains("\"relative_path\", \"Pictures/Sigilbound\"") && permHits.Count == 0,
-              "feedback: sharing the picture adds no Android permission (MediaStore on Android 10+, text only below) " + string.Join(", ", permHits));
+        check(!fb.Contains("MediaStore") && !fb.Contains("relative_path") && !fb.Contains("Pictures/") && fb.Contains("File.Copy(path, ShareCopyPath, true)")
+              && fb.Contains("\".sbshare/\" + ShareFile") && fb.Contains("\"addFlags\", 1") && permHits.Count == 0,
+              "feedback: Share hands the picture over from the game's own cache (content:// provider), never the phone's Pictures folder, with no storage permission " + string.Join(", ", permHits));
+        string provJava = Path.Combine(root, "Assets", "Plugins", "Android", "SigilboundShareProvider.java"), provEd = Path.Combine(root, "Assets", "Sigilbound", "Editor", "AndroidShareProvider.cs");
+        string pj = File.Exists(provJava) ? File.ReadAllText(provJava) : "", pe = File.Exists(provEd) ? File.ReadAllText(provEd) : "";
+        check(pj.Contains("static final String FILE = \"feedback-share.jpg\"") && fb.Contains("ShareFile = \"feedback-share.jpg\"") && pj.Contains("MODE_READ_ONLY") && pj.Contains("FILE.equals(uri.getLastPathSegment())")
+              && pe.Contains("\"exported\", Android, \"false\"") && pe.Contains("\"grantUriPermissions\", Android, \"true\"") && pe.Contains("\"${applicationId}.sbshare\"")
+              && !pe.Contains("IsStoreBuild") && !pe.Contains("uses-permission"),
+              "feedback: the share provider serves one read-only file, is not exported, is declared in tester and store builds, and adds no permission");
         check(set.Contains("FeedbackStore.CategoryLabels") && set.Contains("\"Attach this screenshot\"") && set.Contains("\"Attach my play log\"") && set.Contains("DropFeedbackShot()"),
               "feedback: the dialog has a kind, picture, error, phone check and play log choices, and frees the picture");
     }

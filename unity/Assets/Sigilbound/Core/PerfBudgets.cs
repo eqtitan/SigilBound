@@ -51,6 +51,14 @@ namespace Sigilbound.Core
             ["hair-fade"]        = new[] { 1.03f, 1.05f, 1.05f, 1.05f }, // fine hair fade (PR #129), hero close-up
         };
 
+        // The campaign map's CPU time in its IMGUI Layout pass (no drawing in that pass, so not the software-GL noise of L096),
+        // from the matrix tour's "SBMAPCOST <shot> tier=.. open=.. pass=.. passes=.." line (L370). open: the pass that lays the
+        // labels out (once per screen size, act and progress); pass: the median of the passes that reuse them. Laying the labels
+        // out on every pass cost 14-28 ms a pass on a desktop CPU (builds 1800-1873): MapPassMs fails that on any runner.
+        // open is a re-layout after the cache is cleared, with the code already JIT-warm (not a first-launch open).
+        // MapOpenMs is a generous holding line from the phone estimate (about 60-150 ms); tighten it from the first CI numbers.
+        public const double MapPassMs = 8, MapOpenMs = 400;
+
         public static float MaxCostRatio(string feature, int tier) =>
             feature != null && CostRatio.TryGetValue(feature, out var r) && tier >= 0 && tier < r.Length ? r[tier] : 0f;
         public static IEnumerable<string> Features => CostRatio.Keys;
@@ -71,6 +79,54 @@ namespace Sigilbound.Core
         public const double ApkWallMB = 190.0, ApkWarnMB = 180.0, ApkSafetyMB = 1.5;
 
         public static int TierIndex(string name) => Array.IndexOf(TierNames, name);
+
+        // L412 round 7 (the Captain's rule): a render counter read on a frame that also did off-screen rendering (a screenshot
+        // capture, a readback, a with/without floor measure) counts both, so SBBUDGET measures only clean frames and keeps the
+        // worst one: a real one-frame spike is a hitch the player sees. samples are (frame, value) oldest first; dirty are
+        // inclusive frame ranges; the last `window` clean samples with a value are used. worst -1: none clean.
+        public const int BudgetWindow = 8;
+        // L412 round 10 (proof on b4ab8ea2: titan-2 samples 185, 0, 367 while every frame rendered the battle camera once):
+        // a recorder read is not one frame. A read can land before its frame's counters are in (it reads 0) and the next
+        // read then holds two renders (367). So each read is paired with the battle-camera renders counted since the last
+        // read: a read of 0 carries its renders forward, and a value is divided by the renders it covers. renders is that
+        // count (1 = a clean single-render sample). A genuine one-render spike is kept whole.
+        public const int BudgetMinClean = 4;
+        public static (long value, int renders) PerRender(long raw, int renders, ref int carry)
+        {
+            if (raw <= 0) { carry += renders; return (0, 0); }
+            int n = renders + carry; carry = 0;
+            if (n <= 1) return (raw, n);   // n 0: a value with no counted render (logged r0)
+            return ((raw + n / 2) / n, n);
+        }
+        // L412 round 9 (the Captain: an exclusion list built from the renders you know about misses the ones you don't): the
+        // positive signal. Every camera render of a frame is recorded (name, to the screen or not); a clean frame renders
+        // each screen camera at most once and nothing off screen. Returns the cause of an extra render, or null when clean.
+        public static string ExtraRender(IReadOnlyList<(string cam, bool toScreen)> renders)
+        {
+            if (renders == null || renders.Count == 0) return null;
+            var seen = new Dictionary<string, int>(); var why = new List<string>();
+            foreach (var (cam, toScreen) in renders)
+            {
+                if (!toScreen) { why.Add(cam + "(offscreen)"); continue; }
+                seen[cam] = seen.TryGetValue(cam, out var n) ? n + 1 : 1;
+            }
+            foreach (var kv in seen) if (kv.Value > 1) why.Add($"{kv.Key}x{kv.Value}");
+            return why.Count > 0 ? string.Join("+", why) : null;
+        }
+        public static (long worst, List<long> used) CleanWorst(IReadOnlyList<(int frame, long value)> samples, IReadOnlyList<(int from, int to)> dirty, int window = BudgetWindow, int from = int.MinValue)
+        {
+            var used = new List<long>();
+            for (int i = samples.Count - 1; i >= 0 && used.Count < window; i--)
+            {
+                var (f, v) = samples[i];
+                if (v <= 0 || f < from) continue;   // round 8: only the shot's own settled frames (from), never its setup frame
+                bool off = false;
+                foreach (var (a, b) in dirty) if (f >= a && f <= b) { off = true; break; }
+                if (!off) used.Insert(0, v);
+            }
+            long worst = -1; foreach (var v in used) worst = Math.Max(worst, v);
+            return (worst, used);
+        }
 
         // "key=value" fields of a log line (the first two words are the tag and the shot name).
         public static Dictionary<string, string> Fields(string line)
@@ -103,7 +159,7 @@ namespace Sigilbound.Core
             var f = Fields(line);
             f.TryGetValue("tier", out var tierName);
             int tier = TierIndex(tierName ?? "");
-            if (tag == "SBBUDGET" || tag == "SBLIFE" || tag == "SBFRAMECOST")
+            if (tag == "SBBUDGET" || tag == "SBLIFE" || tag == "SBFRAMECOST" || tag == "SBMAPCOST")
                 if (tier < 0) { over.Add($"{shot} has no known tier (tier={tierName ?? "missing"})"); return over; }
 
             void Max(string key, double limit)
@@ -124,6 +180,17 @@ namespace Sigilbound.Core
                 if (Num(f, "kinds", out var kinds) && Num(f, "plantDraws", out var draws) && draws > kinds)
                     over.Add($"{shot} plantDraws={draws} over kinds={kinds}: plants must be instanced or batched, one draw per kind ({TierNames[tier]})");
             }
+            else if (tag == "SBMAPCOST")
+            {
+                // "SBMAPCOST campaign-act1 tier=Medium open=35.2 pass=0.6 passes=30" (ms of CPU in the map's Layout pass)
+                if (!Num(f, "passes", out var n) || n < 1 || !Num(f, "open", out var o) || o < 0 || !Num(f, "pass", out var p) || p < 0)
+                    over.Add($"{shot} map cost not measured: no layout or no reusing pass (map not drawn, or its labels laid out on every pass)");
+                else
+                {
+                    if (o > MapOpenMs) over.Add($"{shot} map open={o.ToString("0.0", CultureInfo.InvariantCulture)} ms over {MapOpenMs.ToString(CultureInfo.InvariantCulture)} (labels laid out)");
+                    if (p > MapPassMs) over.Add($"{shot} map pass={p.ToString("0.0", CultureInfo.InvariantCulture)} ms over {MapPassMs.ToString(CultureInfo.InvariantCulture)} (per IMGUI pass: is something laid out every frame?)");
+                }
+            }
             else if (tag == "SBFRAMECOST")
             {
                 // "SBFRAMECOST <feature> <shot> tier=High before=180.0 after=205.0" (median frame ms, same build, same shot)
@@ -139,6 +206,10 @@ namespace Sigilbound.Core
             }
             return over;
         }
+
+        // The map cost line ShotsMode writes (one format for the tour and the tests).
+        public static string MapCostLine(string shot, string tier, float openMs, float passMs, int passes) =>
+            $"SBMAPCOST {shot} tier={tier} open={openMs.ToString("0.0", CultureInfo.InvariantCulture)} pass={passMs.ToString("0.0", CultureInfo.InvariantCulture)} passes={passes}";
 
         // The ratio line ShotsMode writes for a before/after pair (one format for every feature).
         public static string FrameCostLine(string feature, string shot, string tier, float beforeMs, float afterMs) =>

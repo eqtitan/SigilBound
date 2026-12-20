@@ -91,17 +91,54 @@ namespace Sigilbound.Client
         }
 
         // ---------- the textures ----------
+        // The textures SkillFx lays flat on the ground (GroundFx, not billboarded) and their painters: each gets a grounded copy
+        // (Grounded: alpha x Core BattleFx.GroundMask) so no ground decal is a solid plate (round 4). BattleScenesFxTests renders
+        // every one and checks its middle.
+        public static readonly (string Name, Func<int, float[]> Paint)[] GroundSet =
+        {
+            ("dot", Dot), ("ring", Ring), ("crack", Crack), ("burst", Burst), ("rune", Rune), ("glow", Glow), ("shock", Shock),
+            ("rays", Rays), ("flare", Flare), ("caustic", Caustic), ("foam", Foam), ("lava", Lava), ("pool", Pool), ("buffring", BuffRing),
+            ("swirl", Swirl),
+        };
+        // Swirls keep their thin arms toward the middle (GroundArms); every other ground texture keeps only its rim (GroundMask).
+        public static bool Arms(string name) => name == "swirl";
+        public static float[] Grounded(float[] px, int n, bool arms = false)
+        {
+            for (int y = 0; y < n; y++) for (int x = 0; x < n; x++)
+            {
+                float u = x / (n - 1f) * 2 - 1, v = y / (n - 1f) * 2 - 1, d = Len(u, v);
+                px[(y * n + x) * 4 + 3] *= (float)(arms ? Sigilbound.Core.BattleFx.GroundArms(d) : Sigilbound.Core.BattleFx.GroundMask(d));
+            }
+            return px;
+        }
+        // The Shadow area (Starless Rain, L412): three thin spiral arms and a thin rim, not a filled swirling disc.
+        public static float[] Swirl(int n) => Mono(n, (u, v) =>
+        {
+            float d = Len(u, v), a = MathF.Atan2(v, u);
+            float phase = a * 3 - d * 7.5f;   // three arms winding outward
+            float arm = MathF.Pow(MathF.Max(0, MathF.Cos(phase)), 26);   // L412 round 3: thinner arms (staged 0.60)
+            float rim = C01(1 - MathF.Abs(d - 0.86f) / 0.05f);
+            return MathF.Max(arm * 0.55f * Sm(1f, 0.8f, d), rim * 0.45f);
+        });
         public static float[] Dot(int n) => Mono(n, (u, v) => { float d = C01(1 - Len(u, v)); return d * d; });
         // Flash / glow: a hot pin-point core inside a wide soft halo.
         public static float[] Glow(int n) => Mono(n, (u, v) => { float d = Len(u, v); return 0.55f * MathF.Exp(-d * d * 30) + 0.45f * MathF.Pow(C01(1 - d), 2.2f); });
         // Spark: a very bright centre falling off fast; stretched by velocity it becomes a streak.
         public static float[] Spark(int n) => Mono(n, (u, v) => { float d = Len(u, v); return MathF.Exp(-d * d * 14) * 0.85f + MathF.Pow(C01(1 - d), 3) * 0.15f; });
         public static float[] Ring(int n) => Mono(n, (u, v) => C01(1 - MathF.Abs(Len(u, v) - 0.82f) / 0.1f));
+        // The buff ring under a unit (Ascend, battle-gates-margin): thinner than Ring and weighted to the rim, a soft inner
+        // edge and a crisp outer one, nothing inside 0.7 of the radius (the floor shows through the whole middle; 05-6 read
+        // 0.58 of the floor's contrast against the 0.6 gate with Ring plus a pool).
+        public static float[] BuffRing(int n) => Mono(n, (u, v) =>
+        {
+            float d = Len(u, v);
+            return d < 0.88f ? 0.42f * Sm(0.72f, 0.88f, d) * Sm(0.72f, 0.88f, d) : 0.42f * C01(1 - (d - 0.88f) / 0.05f);
+        });
         // Shock ring: a crisp leading edge with a soft trailing falloff inside, slightly broken up.
         public static float[] Shock(int n) => Mono(n, (u, v) =>
         {
             float d = Len(u, v), ang = MathF.Atan2(v, u);
-            float front = d < 0.86f ? MathF.Pow(Sm(0.35f, 0.86f, d), 2.4f) : C01(1 - (d - 0.86f) / 0.06f);
+            float front = d < 0.86f ? MathF.Pow(Sm(0.55f, 0.86f, d), 2.4f) : C01(1 - (d - 0.86f) / 0.06f);   // a band clear inside (review E2: was filled from 0.35)
             return front * (0.7f + 0.3f * Around(ang, 3, 11));
         });
         public static float[] Burst(int n) => Mono(n, (u, v) => { float d = Len(u, v), a = MathF.Atan2(v, u); return C01(1 - d) * (0.4f + 0.6f * MathF.Pow(MathF.Abs(MathF.Cos(a * 6)), 8)); });
@@ -179,13 +216,16 @@ namespace Sigilbound.Client
         });
         // Anamorphic flare: a thin horizontal streak with a small glow (light / crit halo flare).
         public static float[] Flare(int n) => Mono(n, (u, v) => MathF.Exp(-v * v * 260) * MathF.Pow(C01(1 - MathF.Abs(u)), 2) + 0.35f * MathF.Exp(-(u * u + v * v) * 22));
+        // Ground pool (battle scenes review E2, Core BattleFx.PoolAlpha): see-through middle, a soft bright band, soft edge,
+        // lightly broken up so it reads as light on the ground rather than a printed disc.
+        public static float[] Pool(int n) => Mono(n, (u, v) => (float)Sigilbound.Core.BattleFx.PoolAlpha(Len(u, v)) * (0.8f + 0.2f * Fbm(u * 4 + 7, v * 4 + 7, 71)));
         // Caustics: ridged noise web inside a soft disc (tide ground glow).
-        public static float[] Caustic(int n) => Mono(n, (u, v) => MathF.Pow(Ridge(u * 3.2f + 9, v * 3.2f + 9, 41), 7) * Sm(1, 0.55f, Len(u, v)));
+        public static float[] Caustic(int n) => Mono(n, (u, v) => MathF.Pow(Ridge(u * 3.2f + 9, v * 3.2f + 9, 41), 7) * Sm(1, 0.55f, Len(u, v)) * (0.3f + 0.7f * Sm(0.05f, 0.5f, Len(u, v))));   // clearer middle (review E2)
         // Foam ring: a ragged frothy band (tide splash).
         public static float[] Foam(int n) => Mono(n, (u, v) =>
         {
             float d = Len(u, v), froth = Sm(0.42f, 0.7f, Fbm(u * 6 + 3, v * 6 + 3, 51));
-            return Band(d, 0.74f, 0.2f) * (0.25f + 0.75f * froth) + Band(d, 0.9f, 0.05f) * 0.6f * froth;
+            return Band(d, 0.78f, 0.1f) * (0.25f + 0.75f * froth) + Band(d, 0.9f, 0.05f) * 0.6f * froth;   // round 10: a thin band, not a plate
         });
         // Lava (additive): bright molten veins over a dimmer melt, with a ragged edge.
         public static float[] Lava(int n) => Mono(n, (u, v) =>
