@@ -113,7 +113,7 @@ would mean rewriting 870 MB of history and every open branch. Revisit only if th
 2. A Codex environment for the repo with .NET 8 and Node 22 (setup: `cd unity/Tools~/models && npm ci`), and the fal and
    Gemini keys as that environment's **secrets** (`FAL_KEY`, `GEMINI_API_KEY`), never in the repo (owner 2026-12-20).
 3. Codex CLI or IDE extension on the PC for art drops; `git lfs install` once on that PC.
-4. Branch protection on `main` (GitHub → Settings → Branches → Add branch ruleset or classic rule for `main`): require a
+4. Branch protection on `main` (done 2026-12-20, section 8 item 10; GitHub → Settings → Rules → Rulesets): require a
    pull request before merging (0 approvals, the owner is the author of every PR), block force pushes and deletion, and
    include administrators. **Don't** make `checks` a required status yet: the Unity workflow only runs on some paths, so a
    docs-only PR would wait forever; the release train already reads `checks` before every merge. A Claude session can't
@@ -135,4 +135,14 @@ The owner answered the ten setup questions; each took the suggested default.
    (`tools/release/stage-labels.mjs` `holdFor`), so it never merges in an auto stage. Only the owner removes it.
 9. **Briefs:** Claude drafts each Codex task as a ready-to-paste brief in `docs/sigilbound/studio/codex-briefs/`; the owner
    pastes it into Codex.
-10. **Branch protection** on `main`: approved; the owner sets it (section 7 item 4) because the Claude session can't.
+10. **Branch protection** on `main`: done 2026-12-20 by the owner as the ruleset `protect-main` (active, default branch, no
+    bypass list): pull request required (0 approvals), deletion and force pushes blocked, no required status checks.
+    PRs still merge through the API (release train, auto-revert), so neither needed changing.
+
+## 9. Codex briefs
+| Brief | Task | State |
+|---|---|---|
+| 01 | `codex-briefs/01-intake-glb-budgets.md`: triangle, joint, weight and extension checks for art drops | ready to paste |
+| 02 | `codex-briefs/02-combat-edge-rules.md`: PLAN step 144 (R19, R33) with tests and sims | after 01 merges |
+| next | the one-hero remodel pilot: needs the owner to pick the hero and concept first | not drafted |
+
