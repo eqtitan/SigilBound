@@ -223,6 +223,7 @@ POSES = {
                          K(30, G, G, G, G)],
         }),
     "dorian": dict(
+        run_src="Walk_Formal_Loop",  # the jog's torso twist swung the carry fist from chest to hip and flung the anchor up over it (real build 50517909329 Run-1)
         defeat_upto=0.5,   # he loses kneeling over the anchor: lying face down the anchor flicked up off the floored fist, then hung under the floor (the anchor hangs below the chain's last joint)
         guard=(V(-0.3, -0.12, -0.95), V(-0.4, -0.5, -0.77), V(-0.35, -0.3, -0.89)),    # anchor hanging out beside the right foot, a little ahead
         run=(V(-0.35, -0.1, -0.93), V(-0.45, -0.4, -0.8), V(-0.45, -0.2, -0.87)),

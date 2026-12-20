@@ -36,7 +36,10 @@ namespace Sigilbound.Core
     public sealed class RigidSpec
     {
         public RigidKind Kind; public string Bone;
-        public RigidSpec(RigidKind kind, string bone) { Kind = kind; Bone = bone; }
+        // Aim: the hero's own moves aim this weapon by turning the hand; on the library path the hand takes the raw clip's
+        // turn after the muscle pose (Core.WeaponHands, lesson L426). Off for heroes approved on the muscle-only aim.
+        public bool Aim;
+        public RigidSpec(RigidKind kind, string bone, bool aim = false) { Kind = kind; Bone = bone; Aim = aim; }
     }
 
     // A named attachment point on a bone (weapons, shields, back gear, headgear): offset in model metres along the model axes

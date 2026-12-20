@@ -4365,3 +4365,33 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: to opt a chain into FloorGrip, run gear_sim --carry on the clips where it lies (Death, Defeat, any ground hit) with grip 0 and with the value, compare slide_cm and the frames, and write both numbers in the 6i comment.
 - Related: L354, L378, L418, L419
 - Evidence: unity/Tools~/models/gear_sim.mjs (slide_cm), unity/Assets/Sigilbound/Core/Kit/SpringRigs.cs bastian:chain, unity/Tests~/SpringTests.cs 6i, unity/Tools~/models/chainkit/weapons.json shackle
+
+## L426 - The skeleton library drops a weapon aimed by the wrist: the preview plays the raw clip, the game plays muscles
+- Status: solved
+- Systems: rig-runtime, character-td, tooling
+- Symptom: real build 50517909329 (claude/bastian-clips 678f05d0): Ysolde's whip hung straight down and pooled round her shins in nearly every move (Idle, Walk, Hit, Support; Cast hooked up her shin, Ult across her chest). gear_sim previews of the same clips showed it aimed and clear. SBGEAR idle lines showed the chain nodes falling ~0.115 m each from 1.006 to 0.021 m.
+- Cause: chain_set.py aims a weapon by turning the holding hand bone. Ysolde is the one chain hero on the library (RigProfiles.Table pilot), so her Sig_ clips reach the game as Humanoid muscle curves (HumanoidClipBaker), and Unity's hand muscles clamp and spread that turn. The four legacy heroes play the turn exactly, and gear_sim plays the raw clip for everyone, so no preview could show the gap.
+- Fix: Core.WeaponHands. The bake stores each Sig_ clip's weapon-hand rotation in the avatar root's space (WeaponHands.bytes beside the clips, int16, logged per clip against the muscle-only hand). HumanoidRig.AimHands sets the hand to it right after the muscle pose, weighted by each clip's share of the mix, for weapon RigidSpecs marked Aim (Ysolde only; Ashmira was approved on the muscle-only aim and keeps it). Model space, not forearm-relative: Unity spreads arm twist over the arm bones (lowerArmTwist), so a forearm-relative turn lands off by part of it. WeaponHandTests: every Ysolde move has a stored hand_r turn that lands within 3 deg of the raw clip on her own skeleton.
+- Prevention: before trusting a preview for a library hero, ask whether the preview and the game play the same data: gear_sim plays raw clips, the library plays muscles. A move that depends on a non-muscle detail (a wrist aim, a prop bone) needs a stored track and a check that it matches the raw clip. A new library hero with a wrist-aimed weapon sets RigidSpec Aim, and WeaponHandTests picks it up.
+- Related: L039, L008, L004
+- Evidence: unity/Assets/Sigilbound/Core/Rig/WeaponHands.cs, Client/HumanoidRig.cs (AimHands), Editor/HumanoidClipBaker.cs, unity/Tests~/WeaponHandTests.cs
+
+## L427 - The proof tour's lying-to-standing jump flings loose chain weapons in the next clip's first frames
+- Status: solved
+- Systems: tooling, character-td, rig-runtime
+- Symptom: real build 50517909329: in Win-0 and Defeat-0 Ansel's censer sat in his robe hem, Dorian's anchor rode up his arm and Bastian's ball was flung. These were capture artifacts, not faults in the game.
+- Cause: the proof tour runs Death, Defeat and Win back to back, and at k==0 it only held the new clip's first frame for ProofFps/2 frames. The jump from lying to standing whipped the spring chain, which hadn't settled by the first captured frame. The game always goes through idle.
+- Fix: ShotsMode now holds each clip on the hero's idle (Style.Idle, else Ready) for ProofFps frames, then on the clip's first frame, before capturing.
+- Prevention: when a frame-0 fault follows a clip that ends lying, check what the tour played just before; capture conditions must match a transition the game can make.
+- Related: L005, L425
+- Evidence: unity/Assets/Sigilbound/Client/ShotsMode.cs (proof-tour clip loop, k == 0)
+
+## L428 - A jog's torso twist flings a hanging anchor up over the fist
+- Status: solved
+- Systems: animation, character-td
+- Symptom: real build 50517909329, Dorian Run-1: his anchor flipped up above the carrying hand.
+- Cause: Run took the jog, whose torso twist swung the carry fist from chest to hip each step; a heavy hanging weight on a chain whips over the fist on that swing.
+- Fix: chain_set.py POSES dorian run_src = Walk_Formal_Loop (the brisk formal walk Ansel and Ambrose already use). Preview: the anchor hangs and trails at his side; sweep and clearance clean.
+- Prevention: a hero carrying a heavy hanging weapon runs on a gait without a strong torso twist; check Run in the preview from both battle sides before the build.
+- Related: L425, L039
+- Evidence: unity/Tools~/blenderforge/chain_set.py (POSES dorian)

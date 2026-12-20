@@ -1988,7 +1988,15 @@ namespace Sigilbound.Client
                             if (proof)
                             {
                                 Time.captureFramerate = ProofFps;   // game time: 1/30 s per frame however slow the renderer is
-                                if (k == 0) for (int w = 0; w < ProofFps / 2; w++) { m.Pose(clip, 0f); yield return null; }   // the last clip's cloth comes to rest first
+                                if (k == 0)
+                                {
+                                    // each clip starts from the hero's idle, as in the game: the tour runs Death, Defeat and Win back to back,
+                                    // and the jump from lying to standing flung a loose chain weapon up over the fist in the next clip's
+                                    // first frames (Ansel's censer, Dorian's anchor, Bastian's ball; run 50517909329), a jump the game never makes
+                                    var rest = m.Style.Idle ?? m.Style.Ready;
+                                    if (rest != null && rest != clip) for (int w = 0; w < ProofFps; w++) { m.Pose(rest, 0f); yield return null; }
+                                    for (int w = 0; w < ProofFps / 2; w++) { m.Pose(clip, 0f); yield return null; }   // the last clip's cloth comes to rest first
+                                }
                                 foreach (var t in ClipTour.Approach(k == 0 ? 0f : PilotFrames[k - 1], PilotFrames[k], m.Length(clip), ProofFps)) { m.Pose(clip, t); yield return null; }
                                 Time.captureFramerate = 0;
                             }

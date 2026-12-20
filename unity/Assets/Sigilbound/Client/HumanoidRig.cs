@@ -4,7 +4,8 @@
 //   - an Animator driven by a PlayableGraph: the shared Humanoid clips (baked in the editor during the build,
 //     Editor/HumanoidClipBaker.cs) in a crossfade mixer, then a posture job (gait style as muscle offsets, the
 //     profile's joint limits as muscle clamps), evaluated by hand each frame so poses can be frozen exactly,
-//   - after the clip: the digitigrade hock fold and add-on chains (wing flutter). Spring chains (SpringBones), the
+//   - after the clip: the weapon hand's own turn in the hero's moves (Core.WeaponHands), the digitigrade hock fold
+//     and add-on chains (wing flutter). Spring chains (SpringBones), the
 //     hand grip and the Titan's body effects run after this, as before.
 // Why Playables and not an AnimatorController: controllers can't be built at runtime (UnityEditor.Animations), and a
 // prebuilt controller would need one state per clip per set; the battle code already asks for clips by name with
@@ -58,6 +59,18 @@ namespace Sigilbound.Client
                 return d;
             }
             public static bool Available => Set("biped").Count > 0;
+
+            // the hero moves' weapon-hand turn, stored by the bake beside the clips (Core.WeaponHands, L426)
+            static readonly Dictionary<string, Dictionary<(string clip, string bone), WeaponHands.Track>> _hands = new Dictionary<string, Dictionary<(string, string), WeaponHands.Track>>();
+            public static Dictionary<(string clip, string bone), WeaponHands.Track> Hands(string set)
+            {
+                if (_hands.TryGetValue(set, out var d)) return d;
+                var a = Resources.Load<TextAsset>($"{RigProfiles.ResourcesDir}/{set}/{WeaponHands.Asset}");
+                d = a != null ? WeaponHands.Read(a.bytes) : new Dictionary<(string, string), WeaponHands.Track>();
+                _hands[set] = d;
+                Debug.Log($"SBHUMAN clip set {set}: {d.Count} weapon-hand tracks");
+                return d;
+            }
         }
 
         sealed class Slot
@@ -72,6 +85,8 @@ namespace Sigilbound.Client
         public GaitSpec Gait { get; private set; }
         public IReadOnlyDictionary<string, AnimationClip> Library => _clips;
         readonly Dictionary<string, AnimationClip> _clips = new Dictionary<string, AnimationClip>();
+        readonly Dictionary<(string clip, string bone), WeaponHands.Track> _handTracks = new Dictionary<(string, string), WeaponHands.Track>();
+        readonly List<(Transform t, string bone)> _aim = new List<(Transform, string)>();
         readonly List<Slot> _slots = new List<Slot>();
         readonly Slot[] _byInput = new Slot[Inputs];
         PlayableGraph _graph; AnimationMixerPlayable _mixer; AnimationScriptPlayable _posture; PostureJob _job;
@@ -129,6 +144,14 @@ namespace Sigilbound.Client
         {
             _holder = holder; Profile = profile; Gait = RigProfiles.Gait(profile.Gait);
             foreach (var set in profile.ClipSets.Reverse()) foreach (var kv in Clips.Set(set)) _clips[kv.Key] = kv.Value; // earlier sets win
+            foreach (var r in profile.Rigid)
+            {
+                if (r.Kind != RigidKind.Weapon || !r.Aim) continue;
+                var t = BodyShaper.Find(transform, r.Bone);
+                if (t == null) { Debug.LogWarning($"SBHUMAN {profile.Id}: weapon hand {r.Bone} not found, its aim stays on the muscles"); continue; }
+                _aim.Add((t, r.Bone));
+            }
+            if (_aim.Count > 0) foreach (var set in profile.ClipSets.Reverse()) foreach (var kv in Clips.Hands(set)) _handTracks[kv.Key] = kv.Value;
             Animator = gameObject.AddComponent<Animator>();
             Animator.avatar = avatar; Animator.applyRootMotion = false; Animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
             _graph = PlayableGraph.Create("SB_" + profile.Id);
@@ -301,7 +324,36 @@ namespace Sigilbound.Client
             foreach (var h in _hocks) h.Meta.localRotation = h.MetaRest;
             foreach (var f in _flutter) f.t.localRotation = f.rest;
             _graph.Evaluate(0f);
+            AimHands(sum);
             Extras(dt);
+        }
+
+        // ---------- after the clip: the weapon hand takes its move's own turn (L426) ----------
+        // The muscles clamp and spread a hand turn, so a weapon aimed by the wrist (Ysolde's whip) hung straight down.
+        // Each playing clip with a stored turn pulls the hand, in the avatar root's space, to that turn by its share of
+        // the mix; the rest of the mix keeps the muscle pose's hand (shared clips, crossfades into and out of a move).
+        void AimHands(float sum)
+        {
+            if (_aim.Count == 0 || _handTracks.Count == 0) return;
+            var root = transform.rotation; var inv = Quaternion.Inverse(root);
+            foreach (var (t, bone) in _aim)
+            {
+                var cur = inv * t.rotation;
+                Vector4 acc = Vector4.zero; float wt = 0f;
+                foreach (var s in _slots)
+                {
+                    float w = sum > 1e-4f ? s.Weight / sum : (s == _current ? 1f : 0f);
+                    if (w <= 0f || !_handTracks.TryGetValue((s.Name, bone), out var tr)) continue;
+                    var q = WeaponHands.Sample(tr, SampleTime(s));
+                    float sg = q[0] * cur.x + q[1] * cur.y + q[2] * cur.z + q[3] * cur.w < 0f ? -1f : 1f;
+                    acc += new Vector4(q[0], q[1], q[2], q[3]) * (sg * w); wt += w;
+                }
+                if (wt <= 0f) continue;
+                acc += new Vector4(cur.x, cur.y, cur.z, cur.w) * Mathf.Max(0f, 1f - wt);
+                if (acc.sqrMagnitude < 1e-8f) continue;
+                acc.Normalize();
+                t.rotation = root * new Quaternion(acc.x, acc.y, acc.z, acc.w);
+            }
         }
 
         // ---------- after the clip: digitigrade hock, add-on chains ----------
