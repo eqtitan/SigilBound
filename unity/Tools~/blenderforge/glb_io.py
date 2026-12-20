@@ -220,3 +220,34 @@ def mat_rot(M):
     if i == 1:
         s = math.sqrt(1 + R[1, 1] - R[0, 0] - R[2, 2]) * 2; return np.array([(R[0, 1] + R[1, 0]) / s, 0.25 * s, (R[1, 2] + R[2, 1]) / s, (R[0, 2] - R[2, 0]) / s])
     s = math.sqrt(1 + R[2, 2] - R[0, 0] - R[1, 1]) * 2; return np.array([(R[0, 2] + R[2, 0]) / s, (R[1, 2] + R[2, 1]) / s, 0.25 * s, (R[1, 0] - R[0, 1]) / s])
+
+
+def set_geometry(j, binb, V, N, UV, J, W, F):
+    """Replace the skinned primitive's vertices and triangles (Talvo's coat rebuild, L334): the same interleaved layout as
+    the shipped soups (one vertex bufferView with the original accessors' offsets and stride, then the indices, u16 while
+    the count fits, else u32), followed by every other bufferView unchanged. Returns the new binary chunk."""
+    mi = next(i for i, n in enumerate(j["nodes"]) if "mesh" in n and "skin" in n)
+    prim = j["meshes"][j["nodes"][mi]["mesh"]]["primitives"][0]; at = prim["attributes"]
+    vbv = j["accessors"][at["POSITION"]]["bufferView"]; ibv = j["accessors"][prim["indices"]]["bufferView"]
+    stride = j["bufferViews"][vbv]["byteStride"]; nv = len(V)
+    vb = np.zeros((nv, stride), np.uint8)
+    data = {"POSITION": V, "NORMAL": N, "TEXCOORD_0": UV, "JOINTS_0": J, "WEIGHTS_0": W}
+    for k, ai in at.items():
+        a = j["accessors"][ai]; assert a["bufferView"] == vbv, k
+        dt = np.dtype(CT[a["componentType"]]); nc = NC[a["type"]]; arr = np.asarray(data[k], float)
+        if a.get("normalized"):
+            mx = {5120: 127, 5121: 255, 5122: 32767, 5123: 65535}[a["componentType"]]
+            arr = np.clip(np.round(arr * mx), -mx if a["componentType"] in (5120, 5122) else 0, mx)
+        o = a.get("byteOffset", 0); vb[:, o:o + dt.itemsize * nc] = np.ascontiguousarray(arr.astype(dt)).view(np.uint8).reshape(nv, -1)
+        a["count"] = nv
+        if k == "POSITION": a["min"] = [float(x) for x in V.min(0)]; a["max"] = [float(x) for x in V.max(0)]
+    ia = j["accessors"][prim["indices"]]; big = nv > 65535
+    ia["componentType"] = 5125 if big else 5123; ia["count"] = int(F.size); ia.pop("byteOffset", None)
+    ib = np.asarray(F, np.uint32 if big else np.uint16).ravel().tobytes()
+    parts = {vbv: vb.tobytes(), ibv: ib}
+    out = bytearray()
+    for i, bv in enumerate(j["bufferViews"]):
+        blob = parts.get(i, bytes(binb[bv.get("byteOffset", 0):bv.get("byteOffset", 0) + bv["byteLength"]]))
+        out += b"\0" * ((4 - len(out) % 4) % 4); bv["byteOffset"] = len(out); bv["byteLength"] = len(blob); out += blob
+    j["buffers"][0]["byteLength"] = len(out)
+    return out

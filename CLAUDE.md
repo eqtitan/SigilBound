@@ -24,6 +24,9 @@ departments, gate the stage candidate, ship in stages, end each finished task wi
 - Merges go in stages (`.claude/skills/release-train/SKILL.md`): a few PRs per stage, one APK per stage, and `docs/sigilbound/STAGES.md` says which build has what. Name work by what it fixes, never by an old build number.
 - Visual changes are proven in a real build (workflow_dispatch + smoke artifact), not only offline previews (L004).
   Dispatch once and wait - the CI queue keeps one pending run (L005).
+- ChatGPT Codex also contributes (`AGENTS.md`, `docs/sigilbound/studio/CODEX_WORKFLOW.md`): its art arrives in
+  `unity/Tools~/artgen/intake/<id>/` (checked by `tools/intake/check-intake.mjs`); Claude integrates it on its own branch and
+  proves it in a build. Authoring formats (.fbx .blend .psd .tga ...) go through Git LFS; game formats stay plain git (L418).
 - Credit generated assets in `public/game/models/CREDITS.md` (prepare-models copies it) (L007).
 - Hero motion work follows `.claude/agents/character-td.md`: load `.claude/skills/character-td/SKILL.md` first and append to it last; every frame, visual verdict (L008).
 - Every hero gets the physics standard (body colliders + classified spring chains) as part of rigging (L039).

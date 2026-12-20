@@ -33,7 +33,7 @@ namespace Sigilbound.Core
         };
         // Per-hero clip overrides (character TD pilot 2026-11-28): where a hero's gown, robe or prop can't follow a shared
         // clip on every frame, that hero plays a gentler one. Run replaces the move clip (alias "Run"/"Run_Back").
-        public sealed class ClipOverride { public string Idle, Run, Support, Win, Cast, Defeat; public string[] Hit, BigHit, Strike, Fidget, Death; }
+        public sealed class ClipOverride { public string Idle, Run, Walk, Support, Win, Cast, Defeat; public string[] Hit, BigHit, Strike, Fidget, Death; }
         public static readonly Dictionary<string, ClipOverride> HdOverrides = new Dictionary<string, ClipOverride>
         {
             // full gown: the jog's knees and the kneel's trailing leg cut through the skirt; a formal walk and a head hit stay inside it
@@ -49,7 +49,16 @@ namespace Sigilbound.Core
             ["aelira"] = new ClipOverride { Run = "Walk_Formal_Loop", BigHit = new[] { "Hit_Head" } },
             ["ember"] = new ClipOverride { Run = "Walk_Formal_Loop", BigHit = new[] { "Hit_Head" } },
             ["azura"] = new ClipOverride { Run = "Walk_Formal_Loop", BigHit = new[] { "Hit_Head" } },
-            ["morwenna"] = new ClipOverride { Run = "Walk_Formal_Loop", BigHit = new[] { "Hit_Head" } },
+            // build 48857772484: her leg and boot stood outside her closed gown in the cast, both hits, the win, the death and the
+            // slump; each is a gown copy with the legs capped (blenderforge/gown_clips.py)
+            // Morwenna walks in her gown walk too: the shared Walk_Loop swung her left thigh out through the gown, a dark hole at
+            // her hip in the battle view (real build 50342553263, 190/194-clip-morwenna-front-Walk_Loop); Walk_Gown_Loop keeps
+            // both legs inside on every frame.
+            ["morwenna"] = new ClipOverride { Run = "Walk_Gown_Loop", Walk = "Walk_Gown_Loop", Hit = new[] { "Hit_Chest_Gown" }, BigHit = new[] { "Hit_Head_Gown" }, Win = "Interact_Gown",
+                Strike = new[] { "Spell_Simple_Shoot_Gown" }, Cast = "Spell_Simple_Shoot_Gown", Death = new[] { "Death01_Gown" }, Defeat = "Defeat_Slump_Gown" },
+            // and the talking idle (his win and a fidget) stood the poker upright across his face (real build 48842626843): he wins
+            // with the shared Interact (free hand out, poker held low) and fidgets with the plain idle
+            ["obrecht"] = new ClipOverride { Run = "Walk_Loop", Win = "Interact", Fidget = new[] { "Idle_Loop" } },
             ["kasimir"] = new ClipOverride { Run = "Walk_Formal_Loop", BigHit = new[] { "Hit_Head" } },
             ["sable"] = new ClipOverride { Run = "Walk_Formal_Loop", BigHit = new[] { "Hit_Head" } },
             ["vaelith"] = new ClipOverride { Run = "Walk_Formal_Loop", BigHit = new[] { "Hit_Head" } },
@@ -87,7 +96,8 @@ namespace Sigilbound.Core
         public static IDictionary<string, string> HdAliasesFor(string heroId)
         {
             var set = HeroActions.For(heroId);
-            string run = set?.Run ?? (heroId != null && HdOverrides.TryGetValue(heroId, out var o) ? o.Run : null), walk = set?.Walk;
+            HdOverrides.TryGetValue(heroId ?? "", out var o);
+            string run = set?.Run ?? o?.Run, walk = set?.Walk ?? o?.Walk;
             if (run == null && walk == null) return HdAliases;
             var d = new Dictionary<string, string>(HdAliases);
             if (run != null) { d["Run"] = run; d["Run_Back"] = run; }
