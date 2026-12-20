@@ -97,7 +97,7 @@ static class TitanBoltTests
         var arena = C("ArenaReact.cs"); var sound = C("Sound.cs"); var fx = C("SkillFx.cs"); var bars = C("BattleController.Bars.cs"); var bc = C("BattleController.cs");
         var video = C("ShotsMode.Video.cs");
         int at = arena.IndexOf("void Lightning(", StringComparison.Ordinal);
-        string body = at < 0 ? "" : arena.Substring(at, Math.Min(4000, arena.Length - at));
+        string body = at < 0 ? "" : arena.Substring(at, Math.Min(6000, arena.Length - at));
         check(arena.Contains("BattleFx.BoltLevel(_boltAge, Access.Flash)") && body.Contains("_boltAge = 0;") && body.Contains("Sound.I?.PlayAt(\"titanBolt\", end")
               && sound.Contains("[\"titanBolt\"] = \"sfx_titan_bolt\"") && !video.Contains("PlayAt(\"lairThunder\", boltAt"),
             "titan bolt: its line follows BoltLevel from the strike, and the strike plays its own crack-and-impact cue (titanBolt -> sfx_titan_bolt), not the lair's thunder");

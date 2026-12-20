@@ -493,16 +493,26 @@ namespace Sigilbound.Client
             _bolt.positionCount = n;
             if (target == null && !ambient && StrikeSpot != null) target = StrikeSpot();
             var end = target ?? new Vector3(Random.Range(-26f, 26f), 0, Random.Range(26f, 36f)); // a lair crag or throne, the Titan's shoulder, else the far ridges
-            var start = end + new Vector3(Random.Range(-6f, 6f), 36f, Random.Range(2f, 6f));
+            // titan-bolt-read round 3 (reviewer on proof 50567758928): a strike on a body (the Titan's shoulder) came almost
+            // straight down through the Titan's bar, its top folded into a "Z" where a full-width fork went out and back, and
+            // its last stretch was a straight even rod. Now it comes in slanting from the outer side, with one short fork high
+            // up, points packed toward the end (a jagged, tapering last stretch). Floor strikes (storm arenas) are as before.
+            bool body = end.y > 0.5f;
+            var start = body ? end + new Vector3((end.x < 0 ? -1f : 1f) * Random.Range(8f, 11f), 36f, Random.Range(2f, 4f))
+                             : end + new Vector3(Random.Range(-6f, 6f), 36f, Random.Range(2f, 6f));
+            _bolt.widthCurve = AnimationCurve.Linear(0, (float)BattleFx.BoltWidthTop, 1, (float)BattleFx.BoltWidthEnd * (body ? 0.45f : 1f));
             var main = new Vector3[Main];
             for (int i = 0; i < Main; i++)
             {
                 float k = i / (float)(Main - 1);
+                if (body) k = 1 - Mathf.Pow(1 - k, 1.7f);   // denser points near the strike
                 main[i] = Vector3.Lerp(start, end, k);
-                if (i > 0 && i < Main - 1) main[i] += new Vector3(Random.Range(-1.6f, 1.6f), 0, Random.Range(-0.8f, 0.8f));
+                float jit = body ? Mathf.Lerp(1.6f, 0.7f, k) : 1.6f;
+                if (i > 0 && i < Main - 1) main[i] += new Vector3(Random.Range(-jit, jit), 0, Random.Range(-jit * 0.5f, jit * 0.5f));
             }
-            // The forks leave the main channel at about a third and two thirds of the way down, angled down and out.
-            int[] roots = { Random.Range(3, 5), Random.Range(6, 9), Random.Range(10, 12) };
+            // The forks leave the main channel at about a third and two thirds of the way down, angled down and out (a body
+            // strike: one short fork near the top).
+            int[] roots = body ? new[] { Random.Range(3, 5), -1, -1 } : new[] { Random.Range(3, 5), Random.Range(6, 9), Random.Range(10, 12) };
             int w = 0;
             for (int i = 0; i < Main; i++)
             {
@@ -510,7 +520,7 @@ namespace Sigilbound.Client
                 int f = System.Array.IndexOf(roots, i);
                 if (f < 0 || f >= BattleFx.BoltForks) continue;
                 var dir = new Vector3((f % 2 == 0 ? -1 : 1) * Random.Range(0.6f, 1f), -Random.Range(0.8f, 1.2f), Random.Range(-0.3f, 0.3f)).normalized;
-                float len = Random.Range(5f, 9f);
+                float len = body ? Random.Range(2.5f, 4f) : Random.Range(5f, 9f);
                 var spur = new Vector3[Spur];
                 for (int j = 0; j < Spur; j++) spur[j] = main[i] + dir * len * (j + 1) / Spur + (j < Spur - 1 ? new Vector3(Random.Range(-0.7f, 0.7f), 0, Random.Range(-0.4f, 0.4f)) : Vector3.zero);
                 for (int j = 0; j < Spur; j++) _bolt.SetPosition(w++, spur[j]);

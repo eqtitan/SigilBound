@@ -1232,8 +1232,13 @@ namespace Sigilbound.Client
             if (onBody)
             {
                 GroundFx(_glow, Vector3.Lerp(eye, hit, f), 1.1f * f, 2.4f * f, OnBody(P.Core, fl), fl, life * 0.8f, 0, 0, true);
-                for (int i = 0; i < N(12); i++)
-                    Spark(_over, at + Random.insideUnitSphere * 0.5f, new Vector3(Random.Range(-1.6f, 1.6f), Random.Range(-3.5f, 0.5f), Random.Range(-1.6f, 0.4f)), Hdr(i % 3 == 0 ? P.Core : F.Main, 1.3f), Random.Range(0.1f, 0.2f), Random.Range(0.45f, 0.8f));
+                // round 3 (reviewer: the embers did not show at phone size): more, larger and brighter, with a short streak each
+                for (int i = 0; i < N(18); i++)
+                {
+                    var v = new Vector3(Random.Range(-1.8f, 1.8f), Random.Range(-3.5f, 0.8f), Random.Range(-1.8f, 0.4f));
+                    Spark(_over, at + Random.insideUnitSphere * 0.5f, v, Hdr(i % 3 == 0 ? P.Core : F.Main, 2f), Random.Range(0.18f, 0.32f), Random.Range(0.5f, 0.85f));
+                    if (i % 2 == 0) Streak(at, v * 1.4f, Hdr(F.Core, 1.8f), Random.Range(0.05f, 0.08f), Random.Range(0.35f, 0.6f));
+                }
                 return;
             }
             GroundFx(_glow, at, r * 0.5f, r, P.Core, (float)BattleFx.ScorchPeak * fl, life * 0.6f);
