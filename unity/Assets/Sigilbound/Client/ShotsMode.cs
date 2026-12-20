@@ -2199,6 +2199,9 @@ namespace Sigilbound.Client
                     probe.Dispose();
                 }
                 else ShotLog($"SBTEAR-HERO {id} - BAD no readable skinned mesh");
+#if !SB_STORE
+                if (proof && DebugViewHeroes.Contains(id)) yield return DebugViews(m, id, clips);   // test builds only (L371)
+#endif
                 Arena.ClearOverride();
                 Destroy(v.gameObject);
                 yield return null;

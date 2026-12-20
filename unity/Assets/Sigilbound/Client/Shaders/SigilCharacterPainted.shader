@@ -134,6 +134,12 @@ Shader "Sigilbound/CharacterPainted"
             // Smoke-tour A/B only (ShotsMode MapsTour): 1 draws the pre-step-154 look (the mesh's constant tangent, no AO map)
             // so one build shoots matched before/after frames. 0 in play: Shader.SetGlobalFloat is never called outside the tour.
             float _SigilPre154;
+            // Test-build debug view (ShotsMode.DebugViews, L423; never set in play or in SB_STORE builds, so always 0 there):
+            // 1 albedo, 2 normal-mapped normal, 3 vertex normal, 4 raw normal-map texel, 5 AO, 6 rim (R new rim, G black-paint
+            // rim, B kicker), 7 shadow attenuation, 8 vertex colour (bone or face id, filled by the pass), 9 the full light on grey
+            // paint. Every channel but albedo leaves the frame as its exact value (0.5 -> byte 128) in the linear colour space.
+            float _SigilDebugView;
+            float3 DbgOut(float3 c) { c = saturate(c); return lerp(c / 12.92, pow((c + 0.055) / 1.055, 2.4), step(0.04045, c)); }
 
             struct Attributes
             {
@@ -141,6 +147,7 @@ Shader "Sigilbound/CharacterPainted"
                 float3 normalOS : NORMAL;
                 float4 tangentOS : TANGENT;
                 float2 uv : TEXCOORD0;
+                float4 color : COLOR;   // read only by the debug view (8)
             };
 
             struct Varyings
@@ -151,6 +158,7 @@ Shader "Sigilbound/CharacterPainted"
                 float4 tangentWS : TEXCOORD2;
                 float2 uv : TEXCOORD3;
                 float fogFactor : TEXCOORD4;
+                float4 color : TEXCOORD5;
             };
 
             Varyings Vert(Attributes input)
@@ -162,6 +170,7 @@ Shader "Sigilbound/CharacterPainted"
                 o.tangentWS = float4(TransformObjectToWorldDir(input.tangentOS.xyz), input.tangentOS.w * GetOddNegativeScale());
                 o.uv = TRANSFORM_TEX(input.uv, _BaseMap);
                 o.fogFactor = ComputeFogFactor(o.positionCS.z);
+                o.color = input.color;
                 return o;
             }
 
@@ -479,6 +488,7 @@ Shader "Sigilbound/CharacterPainted"
                 if (studio > 0.0)
                 {
                     float kick = pow(saturate(dot(nRim, _SigilKickDir.xyz)), 1.5) * smoothstep(0.3, 0.85, 1.0 - nv) * thin;
+                    if (abs(_SigilDebugView - 6.0) < 0.5) return DbgOut(float3(rimNow, rimOld * kOldRim * black, kick));
                     float3 hue = albedo / max(max(albedo.r, max(albedo.g, albedo.b)), 1e-3);   // the surface's colour at full value
                     // The kicker multiplies the surface's colour (reviewer, run 47545360463: as an added near-white it replaced the
                     // colour of a dark prop: Odo's club head from behind read as a white stone, not mossy wood).
@@ -583,6 +593,18 @@ Shader "Sigilbound/CharacterPainted"
                 float edgeAA = min(fwidth(dot(n0, v)), 0.5);   // how much the facing changes across one pixel (rim AA)
                 float thinPx = length(fwidth(n0));               // how much the surface turns across one pixel (thin parts, ShadeHero)
                 Light light = GetMainLight(TransformWorldToShadowCoord(i.positionWS));
+                if (_SigilDebugView > 0.5)
+                {
+                    float dv = round(_SigilDebugView);
+                    if (dv == 1.0) return half4(albedo, 1.0);
+                    if (dv == 2.0) return half4(DbgOut(n * 0.5 + 0.5), 1.0);
+                    if (dv == 3.0) return half4(DbgOut(n0 * 0.5 + 0.5), 1.0);
+                    if (dv == 4.0) return half4(DbgOut(nRaw.rgb), 1.0);
+                    if (dv == 5.0) return half4(DbgOut(ao.xxx), 1.0);
+                    if (dv == 7.0) return half4(DbgOut(light.shadowAttenuation.xxx), 1.0);
+                    if (dv == 8.0) return half4(DbgOut(i.color.rgb), 1.0);
+                    if (dv == 9.0) { albedo = float3(0.18, 0.18, 0.18); base.rgb = albedo; }
+                }
                 if (_SigilPreShade < 0.5)
                 {
                     float3 blur = SAMPLE_TEXTURE2D_LOD(_BaseMap, sampler_BaseMap, i.uv, max(kEvenLod, log2(max(texelsPerPixel, 1.0)))).rgb * _BaseColor.rgb;
@@ -595,7 +617,9 @@ Shader "Sigilbound/CharacterPainted"
                         float lsB = min(ltB / lumB, 3.0);
                         blur = blur * lsB + (ltB - lumB * lsB);
                     }
-                    return half4(MixFog(ShadeHero(i, base, mask, nRaw, n0, t, b, v, albedo, blur, metal, smooth, ao, texelsPerPixel, edgeAA, thinPx, light), i.fogFactor), 1.0);
+                    if (abs(_SigilDebugView - 9.0) < 0.5) blur = albedo;
+                    float3 shaded = ShadeHero(i, base, mask, nRaw, n0, t, b, v, albedo, blur, metal, smooth, ao, texelsPerPixel, edgeAA, thinPx, light);
+                    return half4(abs(_SigilDebugView - 6.0) < 0.5 ? shaded : MixFog(shaded, i.fogFactor), 1.0);
                 }
                 // ---- before the 2026-12-04 shading upgrade (kept for the tour's A/B frames) ----
                 float ndl = dot(n, light.direction);
