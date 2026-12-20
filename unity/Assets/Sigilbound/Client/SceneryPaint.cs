@@ -499,19 +499,22 @@ namespace Sigilbound.Client
                 float brk = (float)ArenaFloor.Ring(x, z) - (float)ArenaFloor.Ring(cx, cz);   // negative toward the fight
                 if (brk * 4.5f + (Fbm(x * 6f, z * 6f, 283, 2) - 0.5f) * 0.6f < 0.05f) return ForgeStone(x, z, stone, dark) * 0.92f;
             }
-            // rubble: loose chips in 22 cm cells, thinning toward ring 1.5, on sooty soil
-            float rk = Smooth(1.5f, 1.15f, e + (Fbm(x * 1.4f, z * 1.4f, 287, 2) - 0.5f) * 0.12f);
-            c = L(c, dark * 0.8f, rk * 0.35f * Fbm(x * 2.2f, z * 2.2f, 289, 2));
-            const float cell = 0.22f;
+            // rubble: loose chips, thinning out within ~0.6 m of the stones, on scorched soil. Arena review (proof 50567760892):
+            // 22 cm cells of 3-8 cm chips with dark shadows read as a fringe of pixel noise at phone size, and soot mixed toward
+            // the mortar colour read as a dark blood-red smear on the Last Pyre's red ground. Now fewer, larger chips (35 cm
+            // cells, 6-12 cm) with a softer shadow, and the scorch is the soil's own colour a little darker.
+            float rk = Smooth(1.3f, 1.16f, e + (Fbm(x * 1.4f, z * 1.4f, 287, 2) - 0.5f) * 0.06f);
+            c = L(c, c * 0.8f, rk * 0.3f * Fbm(x * 2.2f, z * 2.2f, 289, 2));
+            const float cell = 0.35f;
             int ix = Mathf.FloorToInt(x / cell), iz = Mathf.FloorToInt(z / cell);
-            if (Hash(ix, iz, 293) < rk * 0.5f)
+            if (Hash(ix, iz, 293) < rk * 0.3f)
             {
                 float px = (ix + 0.3f + 0.4f * Hash(ix, iz, 295)) * cell, pz = (iz + 0.3f + 0.4f * Hash(ix, iz, 297)) * cell;
-                float r = 0.03f + 0.05f * Hash(ix, iz, 299);
+                float r = 0.06f + 0.06f * Hash(ix, iz, 299);
                 float dx = x - px, dz = z - pz;
                 float ang = Mathf.Atan2(dz, dx), d = Mathf.Sqrt(dx * dx + dz * dz) / (r * (0.75f + 0.25f * Mathf.Abs(Mathf.Sin(ang * 2.5f + Hash(ix, iz, 301) * 6f))));
                 Color chip = stone * (0.75f + 0.35f * Hash(ix, iz, 303)) * (1.05f + 0.2f * Mathf.Clamp(-(dx - dz) / r, -1f, 1f));
-                c = L(c, c * 0.6f, (1 - Smooth(1.0f, 1.3f, d)) * 0.5f);
+                c = L(c, c * 0.75f, (1 - Smooth(1.0f, 1.3f, d)) * 0.35f);
                 c = L(c, chip, 1 - Smooth(0.85f, 1.0f, d));
             }
             return c;
@@ -542,7 +545,7 @@ namespace Sigilbound.Client
             c = L(c, stone * 1.25f, lip * 0.35f);                                // the lit lip on the upper-left edges
             float soot = Smooth(0.55f, 0.8f, Fbm(x * 0.32f + 7.3f, z * 0.32f, 241, 3));
             c = L(c, dark * 0.7f, soot * 0.55f);
-            if (Fbm(x * 9f, z * 9f, 251, 2) > 0.78f) c *= 0.82f;                 // chips
+            if (edge < 0.14f && Fbm(x * 9f, z * 9f, 251, 2) > 0.8f) c *= 0.88f;  // chips, along the joints only (arena review: an even speckle read as noise)
             c = L(c, dark * 0.45f, mortar);
             // ember cracks: some joints carry a thin orange line
             float crack = mortar * Smooth(0.62f, 0.7f, VNoise(col * 0.6f + 11f, row * 0.9f, 257)) * (1 - Smooth(0.006f, 0.016f, edge));
