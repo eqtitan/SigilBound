@@ -214,17 +214,19 @@ namespace Sigilbound.Core
             double u = (age - BoltHold) / BoltAfterglow;
             return BoltGlow * (1 - u) * (1 - u);
         }
-        // The ground scorch under the strike: its brightness over BoltLife (a hot flash that cools), and its radius in metres.
+        // The ground scorch under a strike on the floor (storm arenas): its brightness over BoltLife (a hot flash that cools), and its radius in metres.
         public const double ScorchRadius = 1.8, ScorchPeak = 1.1;
-        // Where a forced bolt lands in a Titan fight: on the floor at the Titan's toes (BattleLayout.WormFloorPoint's depth),
-        // on the camera's line through the gap between heroes nearest the middle (BattleLayout.IntroGapX), so no hero
-        // stands in front of the impact (L402) and the worm's-eye view frames it (BattleLayout.WormFloor). heroZ: the team's row.
-        public static V3 TitanBoltSpot(V3 eye, System.Collections.Generic.IList<double> heroXs, double heroZ)
+        // Where a bolt answering the Titan fight lands (titan-bolt-read round 2): on the Titan itself, the shoulder on the side of
+        // the team's middle gap (BattleLayout.IntroGapX), TitanShoulderUp of its head height, a little in front of its body
+        // centre. Round 1 put it on the floor at the Titan's toes and widened the worm's-eye lens ~54 -> ~73 degrees to show
+        // that floor: the Titan shrank to ~0.7x, a hero hid behind another, and the layout tour's titan-2 shot broke the
+        // smallest-hero rule (15.8% vs 18%, run 50452189420). The worm's-eye view keeps its lens; the bolt lands where it looks.
+        // titan: the Titan's feet (its live position, else BattleLayout.TitanSlot()).
+        public const double TitanShoulderUp = 0.85, TitanShoulderOut = 1.5, TitanShoulderFront = 0.4;
+        public static V3 TitanBoltSpot(V3 titan, System.Collections.Generic.IList<double> heroXs)
         {
-            double g = BattleLayout.IntroGapX(heroXs), fz = BattleLayout.WormFloorPoint.Z;
-            if (heroZ - eye.Z < 0.5 || fz <= heroZ) return new V3(g, 0, fz);
-            double k = (fz - eye.Z) / (heroZ - eye.Z);
-            return new V3(eye.X + (g - eye.X) * k, 0, fz);
+            double side = heroXs != null && heroXs.Count > 0 && BattleLayout.IntroGapX(heroXs) < titan.X ? -1 : 1;
+            return new V3(titan.X + side * TitanShoulderOut, BattleLayout.TitanHead * TitanShoulderUp, titan.Z - BattleLayout.TitanHalf * TitanShoulderFront);
         }
         // Shield domes (round 4: the bubble nearly hid the hero inside): a fresnel rim at DomeOpacity, DomeCore of it across
         // the middle; no solid dot over the body.

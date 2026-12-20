@@ -311,7 +311,7 @@ namespace Sigilbound.Core
             var eye = new V3(0, WormHeight, Slot(true, 1, 4).Z - WormBack);
             var horns = new V3(ts.X, WormHornTop, ts.Z);
             CamView best = new CamView { Eye = eye, Target = new V3(0, TitanHead * 0.6, ts.Z), Fov = 40 };
-            for (double hfov = WormHfov; hfov <= 130; hfov += 1)
+            for (double hfov = WormHfov; hfov <= 100; hfov += 1)
             {
                 double vfov = 2 * Math.Atan(Math.Tan(hfov * Math.PI / 360) / Math.Max(0.3, aspect)) * 180 / Math.PI;
                 CamView V(double ty) => new CamView { Eye = eye, Target = new V3(0, ty, ts.Z), Fov = vfov };
@@ -322,21 +322,9 @@ namespace Sigilbound.Core
                     if (q != null && q.Value.y <= WormTagTop) hi = m; else lo = m;
                 }
                 best = V(hi);
-                if (WormHeadsIn(best, aspect) && WormFloorIn(best, aspect)) return best;
+                if (WormHeadsIn(best, aspect)) return best;
             }
             return best;
-        }
-        // The floor in the worm's-eye view (titan-bolt-read, 2026-12-19): the real-build capture of the Titan's storm bolt showed
-        // no floor at all (the horizon sat at -0.93 NDC, the Titan's feet and every ground point under the frame), so the bolt
-        // landed on the bottom edge. The lens now also widens until the ground at the Titan's toes (WormFloorPoint, where its
-        // bolt lands: Core/BattleFx.TitanBoltSpot) sits at or above WormFloor, so the impact is inside the frame and the Titan
-        // is seen whole, feet to horns, with its tag still under WormTagTop.
-        public const double WormFloor = -0.72;
-        public static V3 WormFloorPoint => new V3(0, 0, TitanSlot().Z - TitanHalf);
-        public static bool WormFloorIn(CamView v, double aspect)
-        {
-            var q = ProjectTo(v.Eye, v.Target, v.Fov, aspect, WormFloorPoint);
-            return q != null && q.Value.y >= WormFloor;
         }
         // Every ally's head (and the space for its tag above) is on screen in the worm's-eye view.
         public static bool WormHeadsIn(CamView v, double aspect)

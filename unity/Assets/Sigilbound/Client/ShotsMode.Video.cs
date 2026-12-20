@@ -394,7 +394,7 @@ namespace Sigilbound.Client
         // titan:beat=crit|bolt: the Titan practice fight as titan-1..6 stage it (its arrival intro, the fight settled), turns
         // held so the Titan stands free, then 3.0 s at game time centred on the beat: crit = a team hero's critical blow
         // through the hit path's pieces (Battle.StageTitanCrit: weapon x plate, the stagger, the "CRIT" number pop); bolt = the
-        // storm bolt as the Titan fight lands it (titan-bolt-read: Battle.TitanBoltSpot, the floor at the Titan's toes through the
+        // storm bolt as the Titan fight lands it (titan-bolt-read: Battle.TitanBoltSpot, the Titan's shoulder on the side of the
         // team's middle gap; else the search below) with its own crack-and-impact cue (titanBolt, played by the bolt itself).
         // Both logged as SBVIDEO-TITAN with the beat's clip time.
         IEnumerator VideoTitan(string name, Dictionary<string, string> a, List<string> team)
@@ -443,7 +443,7 @@ namespace Sigilbound.Client
                     if (!found) { var p = cam.position + fwd * 24f - right * 8f; p.y = 0; boltAt = p; }
                 }
                 var vp = Arena.Cam.WorldToViewportPoint(boltAt);
-                ShotLog($"SBVIDEO {name} bolt lands at ({boltAt.x:0.0},{boltAt.z:0.0}), screen ({vp.x:0.00},{vp.y:0.00})");
+                ShotLog($"SBVIDEO {name} bolt lands at ({boltAt.x:0.0},{boltAt.y:0.0},{boltAt.z:0.0}), screen ({vp.x:0.00},{vp.y:0.00})");
             }
             int at = Mathf.RoundToInt(seconds * 0.5f * TrailerFps), beatFrame = -1, boltFrames = 0;
             string result = "not staged";

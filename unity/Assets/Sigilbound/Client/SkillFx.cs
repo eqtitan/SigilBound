@@ -1216,16 +1216,26 @@ namespace Sigilbound.Client
             float fl = Mathf.Max(0.25f, Access.FlashScale);
             // Round 4: a hero in front still hid it, so the billboard is drawn on the camera's line to the strike, nearer than the
             // team (BattleFx.FlashNear m from the camera) and scaled to keep its size on screen: it reads over the heroes.
-            var hit = at + Vector3.up * 1.2f; var eye = _cam != null ? _cam.transform.position : hit;
+            bool onBody = at.y > 0.5f;   // titan-bolt-read round 2: a Titan fight's bolt strikes the Titan's shoulder, not the floor
+            var hit = onBody ? at : at + Vector3.up * 1.2f; var eye = _cam != null ? _cam.transform.position : hit;
             float dist = Vector3.Distance(eye, hit), f = dist > (float)BattleFx.FlashNear ? (float)BattleFx.FlashNear / dist : 1f;
             // Round 8 (layout fx-bolt-staged: the white flash covered the knight in front): drawn over the team, so it adds at most
             // BattleFx.AirPeak like every flash over a body.
             GroundFx(_glow, Vector3.Lerp(eye, hit, f), 3.5f * f, 9f * f, OnBody(c, 1.3f * fl), 1.3f * fl, 0.28f, 0, 0, true);
             for (int i = 0; i < N(10); i++) Streak(at + Vector3.up * 0.3f, Random.onUnitSphere * Random.Range(4f, 9f) + Vector3.up * 4f, Hdr(c, 1.4f), Random.Range(0.08f, 0.16f), Random.Range(0.3f, 0.55f));
-            // titan-bolt-read: a scorch on the ground where it struck, for the bolt's whole life (hold and afterglow): a hot
+            // titan-bolt-read: where it struck stays lit for the bolt's whole life (hold and afterglow). On the floor: a hot
             // blue-white glow that flashes and goes, and a cooling ember crack under it (both through the shared ground path).
+            // On a body (the Titan's shoulder): a glow clinging to the struck point (drawn on the camera's line like the flash)
+            // and embers dropping off it, no floor decal in mid-air.
             float r = (float)BattleFx.ScorchRadius, life = (float)BattleFx.BoltLife;
             var P = Of(Element.Tide); var F = Of(Element.Flame);   // the bolt's blue-white, then embers (floor-graded: BattleScenesFxTests)
+            if (onBody)
+            {
+                GroundFx(_glow, Vector3.Lerp(eye, hit, f), 1.1f * f, 2.4f * f, OnBody(P.Core, fl), fl, life * 0.8f, 0, 0, true);
+                for (int i = 0; i < N(12); i++)
+                    Spark(_over, at + Random.insideUnitSphere * 0.5f, new Vector3(Random.Range(-1.6f, 1.6f), Random.Range(-3.5f, 0.5f), Random.Range(-1.6f, 0.4f)), Hdr(i % 3 == 0 ? P.Core : F.Main, 1.3f), Random.Range(0.1f, 0.2f), Random.Range(0.45f, 0.8f));
+                return;
+            }
             GroundFx(_glow, at, r * 0.5f, r, P.Core, (float)BattleFx.ScorchPeak * fl, life * 0.6f);
             GroundFx(_crack, at, r * 0.55f, r * 0.75f, F.Deep, 0.8f * fl, life + 0.15f);
         }

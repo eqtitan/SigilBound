@@ -52,7 +52,7 @@ namespace Sigilbound.Client
         LineRenderer _bolt; float _boltAge = 99f; Material _boltMat;   // _boltAge: seconds since the strike (BattleFx.BoltLevel)
         static readonly Color BoltTint = new Color(0.5f, 0.5f, 0.5f, 1f) * 1.6f;   // the shader doubles: ~1.6 x the texture, bloom catches the core
         // In a Titan fight the battle says where a bolt with no landmark lands (BattleController: BattleFx.TitanBoltSpot, the
-        // floor at the Titan's toes seen through the team's middle gap); null elsewhere: the far ridges as before.
+        // Titan's shoulder on the side of the team's middle gap); null elsewhere: the far ridges as before.
         public static System.Func<Vector3?> StrikeSpot;
 
         public static ArenaReactor Live;   // the arena's reactor now (the layout tour's staged bolt)
@@ -492,7 +492,7 @@ namespace Sigilbound.Client
             }
             _bolt.positionCount = n;
             if (target == null && !ambient && StrikeSpot != null) target = StrikeSpot();
-            var end = target ?? new Vector3(Random.Range(-26f, 26f), 0, Random.Range(26f, 36f)); // a lair crag or throne, the Titan's floor, else the far ridges
+            var end = target ?? new Vector3(Random.Range(-26f, 26f), 0, Random.Range(26f, 36f)); // a lair crag or throne, the Titan's shoulder, else the far ridges
             var start = end + new Vector3(Random.Range(-6f, 6f), 36f, Random.Range(2f, 6f));
             var main = new Vector3[Main];
             for (int i = 0; i < Main; i++)

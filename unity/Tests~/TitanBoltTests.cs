@@ -6,8 +6,10 @@ using Sigilbound.Core;
 
 // titan-bolt-read (2026-12-19): a real-build capture of the Titan fight's storm bolt found three faults. 1. the line drew
 // for 0.22 s (about 4 frames at 30 fps); 2. it had no sound of its own (the clip borrowed the storm lair's thunder); 3. the
-// worm's-eye Titan camera showed no floor, so the bolt landed on the bottom edge. Checks: the bolt's timing curve
-// (BattleFx.BoltLevel), its own cue, and the framing (BattleLayout.WormFloor, BattleFx.TitanBoltSpot) at every screen shape.
+// worm's-eye Titan camera showed no floor, so the bolt landed on the bottom edge. Round 2: widening that camera to show the
+// floor shrank the Titan and broke the smallest-hero rule, so a bolt answering the fight now strikes the Titan's shoulder,
+// where the camera already looks. Checks: the bolt's timing curve (BattleFx.BoltLevel), its own cue, and where it lands in
+// the shipped worm's-eye view (BattleFx.TitanBoltSpot) at every screen shape.
 static class TitanBoltTests
 {
     const double Fps = 30;
@@ -62,28 +64,25 @@ static class TitanBoltTests
                     var widths = Enumerable.Repeat(1.0, n).ToList(); if (n >= 2) widths[1] = 1.3;
                     var (v, _) = BattleLine.TitanView(BattleLayout.DefaultTitanCamera, aspect, widths, 1.3);
                     var allies = Enumerable.Range(0, n).Select(i => BattleLine.TitanAlly(i, widths, 1.3)).ToList();
-                    var spot = BattleFx.TitanBoltSpot(v.Eye, allies.Select(a => a.X).ToList(), allies.Average(a => a.Z));
+                    var spot = BattleFx.TitanBoltSpot(BattleLayout.TitanSlot(), allies.Select(a => a.X).ToList());
                     var q = BattleLine.Ndc(v, aspect, spot);
-                    // inside the frame, well above the bottom edge (WormFloor) and below the Titan's tag
-                    if (q == null || Math.Abs(q.Value.x) > 0.8 || q.Value.y < BattleLayout.WormFloor || q.Value.y > BattleLayout.WormTagTop)
+                    // inside the frame, over the heroes' lower half and under the Titan's tag (its bar and plate sit above)
+                    if (q == null || Math.Abs(q.Value.x) > 0.8 || q.Value.y < -0.5 || q.Value.y > BattleLayout.WormTagTop)
                         bad.Add($"{s.Name} {n} heroes: impact at {(q == null ? "behind" : $"({q.Value.x:0.00},{q.Value.y:0.00})")}");
-                    // no hero in front of it: the camera's line to the impact passes each hero at least 0.55 m to the side
+                    // no hero in front of it: the camera's line to the impact passes each hero 0.55 m to the side or 0.4 m over its head
                     foreach (var a in allies)
                     {
                         double t = (a.Z - v.Eye.Z) / (spot.Z - v.Eye.Z);
                         if (t <= 0 || t >= 1) continue;
-                        double x = v.Eye.X + (spot.X - v.Eye.X) * t;
-                        if (Math.Abs(x - a.X) < 0.55) bad.Add($"{s.Name} {n} heroes: a hero {Math.Abs(x - a.X):0.00} m from the line to the impact");
+                        double x = v.Eye.X + (spot.X - v.Eye.X) * t, y = v.Eye.Y + (spot.Y - v.Eye.Y) * t;
+                        if (Math.Abs(x - a.X) < 0.55 && y < 1.85 + 0.4) bad.Add($"{s.Name} {n} heroes: a hero in front of the impact (line {y:0.00} m up, {Math.Abs(x - a.X):0.00} m to the side)");
                     }
-                    // the Titan whole: feet in frame, tag under WormTagTop
-                    var feet = BattleLine.Ndc(v, aspect, BattleLayout.TitanSlot());
-                    var tag = BattleLine.Ndc(v, aspect, BattleLayout.TitanSlot() + new V3(0, BattleLayout.WormHornTop, 0));
-                    if (feet == null || feet.Value.y < -0.84 || tag == null || tag.Value.y > BattleLayout.WormTagTop + 1e-6)
-                        bad.Add($"{s.Name}: Titan feet {(feet == null ? "-" : $"{feet.Value.y:0.00}")} tag {(tag == null ? "-" : $"{tag.Value.y:0.00}")}");
-                    if (n == 4 && s.Name == "phone-s26-land") notes.Add($"S26 impact ({q?.x:0.00},{q?.y:0.00}), feet {feet?.y:0.00}, lens {v.Fov:0} deg");
+                    // the lens is the shipped worm's-eye one (round 1 widened it to ~73 degrees and broke the smallest-hero rule)
+                    if (v.Fov > 60) bad.Add($"{s.Name}: worm's-eye lens {v.Fov:0} deg (main ~54)");
+                    if (n == 4 && s.Name == "phone-s26-land") notes.Add($"S26 impact ({q?.x:0.00},{q?.y:0.00}), lens {v.Fov:0} deg");
                 }
             }
-            check(bad.Count == 0, $"titan bolt framing: on all {DisplayShapes.Matrix.Length} shapes with 1-4 heroes the impact sits inside the frame at or above {BattleLayout.WormFloor} (was under -0.93, off the bottom edge), no hero in front of it, the Titan seen feet to tag under {BattleLayout.WormTagTop} ({string.Join("; ", notes)})"
+            check(bad.Count == 0, $"titan bolt framing: on all {DisplayShapes.Matrix.Length} shapes with 1-4 heroes the bolt strikes the Titan's shoulder inside the frame (was under -0.93, off the bottom edge), under its tag ({BattleLayout.WormTagTop}), no hero in front of it, the worm's-eye lens unchanged ({string.Join("; ", notes)})"
                 + (bad.Count > 0 ? " — " + string.Join("; ", bad.Take(5)) : ""));
         }
         finally { TitanSpec.Current = keep; }
@@ -107,8 +106,8 @@ static class TitanBoltTests
         var credits = File.Exists(Path.Combine(audio, "CREDITS.md")) ? File.ReadAllText(Path.Combine(audio, "CREDITS.md")) : "";
         check(files >= 3 && File.Exists(Path.Combine(root, "Tools~", "audio", "make_bolt.py")) && credits.Contains("make_bolt.py") && credits.Contains("`Resources/Audio/sfx_titan_bolt*.ogg`"),
             $"titan bolt: {files} variants of its cue, made by Tools~/audio/make_bolt.py (procedural, no samples) and credited");
-        check(fx.Contains("BattleFx.ScorchRadius") && fx.Contains("BattleFx.BoltLife") && bars.Contains("BattleFx.TitanBoltSpot(") && bc.Contains("ArenaReactor.StrikeSpot = IsTitan ? TitanBoltSpot")
+        check(fx.Contains("BattleFx.ScorchRadius") && fx.Contains("BattleFx.BoltLife") && fx.Contains("bool onBody = at.y > 0.5f;") && bars.Contains("BattleFx.TitanBoltSpot(") && bc.Contains("ArenaReactor.StrikeSpot = IsTitan ? TitanBoltSpot")
               && bc.Contains("ArenaReactor.StrikeSpot = null;") && arena.Contains("if (target == null && !ambient && StrikeSpot != null) target = StrikeSpot();"),
-            "titan bolt: a scorch glows where it lands for its whole life; in a Titan fight a bolt answering the fight lands on the framed floor (the storm's own timer keeps the far ridges)");
+            "titan bolt: where it lands stays lit for its whole life (a scorch on the floor, a glow and falling embers on a body); in a Titan fight a bolt answering the fight strikes the Titan's shoulder (the storm's own timer keeps the far ridges)");
     }
 }
