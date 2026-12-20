@@ -76,6 +76,23 @@ static class RigLibraryTests
                   "rig library: RigExtras and DigitigradeLegs are added only on the legacy path (never with a humanoid rig)");
             check(src.Contains("HumanoidRig.Setup(root, holder, RigProfiles.Of(profileId))") && src.Contains("RigProfiles.Migrated(profileId)"), "rig library: BuildHd takes the humanoid path for migrated heroes");
         }
+        // L455: a migrated (humanoid-path) hero's own walk/run answers for the shared ones (HdAliasesFor, not HdAliases).
+        // List exactly which heroes that changes: migrated, not the titan, and a Run/Run_Back/Walk_Loop that differs.
+        {
+            var changed = new List<string>();
+            foreach (var id in RigProfiles.Table.Keys.Where(k => k != "titan" && RigProfiles.Migrated(k)).OrderBy(k => k))
+            {
+                var own = AnimStyle.HdAliasesFor(id);
+                var diffs = new[] { "Run", "Run_Back", "Walk_Loop" }
+                    .Where(k => (own.TryGetValue(k, out var a) ? a : null) != (AnimStyle.HdAliases.TryGetValue(k, out var b) ? b : null))
+                    .Select(k => $"{k}={own[k]}").ToList();
+                if (diffs.Count > 0) changed.Add($"{id}({string.Join(",", diffs)})");
+            }
+            Console.WriteLine($"SBALIAS humanoid-path heroes whose walk/run differ from the shared aliases: {(changed.Count == 0 ? "none" : string.Join(" ", changed))}");
+            if (hm != null)
+                check(File.ReadAllText(hm).Contains("TitanAliases() : AnimStyle.HdAliasesFor(id));") && !File.ReadAllText(hm).Contains("TitanAliases() : AnimStyle.HdAliases);"),
+                      $"rig library: humanoid-path heroes play their own walk/run (HdAliasesFor; changes {changed.Count} hero(es)) (L455)");
+        }
         var rigSrc = Find("unity", "Assets", "Sigilbound", "Client", "HumanoidRig.cs");
         if (rigSrc != null)
         {
