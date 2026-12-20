@@ -124,15 +124,15 @@ static class CiWorkflowTests
             && vSrc.Contains("SBVIDEO-COVER") && vSrc.Contains("VideoSeconds = 5") && vShots.Contains("var added = LookTeam(G, ids);"),
             "review videos: -sbShotsVideo records each clip at a fixed 30 fps of game time into video-frames/, ClipLookPass's battle setup is shared, the day and forge scenes exist, and SBVIDEO-COVER logs what each battle clip held (L157)");
         // Phase 2 (decisions/video-sheets-followups, L406): the hero battle clip stages its opening (a foe first, then the hero's
-        // strike, then its ult) and starts 0.3 s in; the turntable stands on the day look arena under the battle light, not Home.
+        // ult, then its strike: the ult came third and fell after the 5 s window) and starts 0.3 s in; the turntable stands on the day look arena under the battle light, not Home.
         int so = vSrc.IndexOf("static string StageOpening(", StringComparison.Ordinal), tb = vSrc.IndexOf("Vector3 TurntableBackdrop()", StringComparison.Ordinal);
         string soBody = so < 0 ? "" : vSrc.Substring(so, Math.Min(900, vSrc.Length - so)), tbBody = tb < 0 ? "" : vSrc.Substring(tb, Math.Min(500, vSrc.Length - tb));
         check(soBody.Contains("foes[0].Tm = Sigilbound.Core.Battle.TmFull + 200;") && soBody.Contains("hero.Tm = Sigilbound.Core.Battle.TmFull + 100;")
-            && soBody.Contains("hero.Cds[i] = i == 2 ? 2 : 3;") && soBody.Contains("f.Spd = Math.Min(f.Spd, hero.Spd / 3);")
+            && soBody.Contains("hero.Cds[i] = i == 2 ? 0 : 3;") && soBody.Contains("f.Spd = Math.Min(f.Spd, hero.Spd / 3);")
             && vSrc.Contains("[\"staged\"] = \"1\"") && vSrc.Contains("public const float HeroLead = 0.3f;")
             && Regex.IsMatch(vSrc, @"Battle\.Begin\(spec\);\n[^\n]*\n\s*if \(Arg\(args, ""staged"", ""0""\) == ""1""\) ShotLog\([^\n]*StageOpening\(Battle\.Engine\)")
             && tbBody.Contains("Arena.Build(") && tbBody.Contains("Arena.BrightenBattle(false);") && vSrc.Contains("var centre = TurntableBackdrop();") && vSrc.Contains("backdrop=day-look"),
-            "review videos: the hero battle clip stages a foe first, then the hero's strike and ult, from 0.3 s in; the turntable stands on the day look arena under the battle light");
+            "review videos: the hero battle clip stages a foe first, then the hero's ult and its strike, from 0.3 s in; the turntable stands on the day look arena under the battle light");
         // Phase 3 (L409): sound by an offline mix. Every effect goes through Sound.Play or PlayCue, which report it to Sound.CueLog
         // (null in play); the battle clip logs from before its Begin and writes cues.txt; Clip marks frame 0.
         string snd = File.ReadAllText(Path.Combine(repo, "unity", "Assets", "Sigilbound", "Client", "Sound.cs")).Replace("\r\n", "\n");
