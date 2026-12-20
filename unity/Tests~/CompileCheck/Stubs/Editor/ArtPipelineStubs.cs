@@ -4,7 +4,7 @@
 // AssetPipeline/AssetImporter.bindings.cs, ImportSettings/ModelImporter.bindings.cs,
 // ImportSettings/TextureImporter.bindings.cs, TextureImporterEnums.cs, AssetDatabase/AssetDatabase.bindings.cs,
 // Prefabs/PrefabUtility.cs, EditorUtility.bindings.cs, Animation/AnimatorController.cs,
-// Animation/StateMachine.bindings.cs, ImportSettings/AudioImporter.bindings.cs). Only what our editor scripts call is declared. CI also compiles
+// Animation/StateMachine.bindings.cs, ImportSettings/AudioImporter.bindings.cs, EditorPrefs.bindings.cs). Only what our editor scripts call is declared. CI also compiles
 // against the real Unity 6000.0.58f1 assemblies, which is what proves these match.
 // Bodies throw: this code is compiled, never run.
 #pragma warning disable CS0067
@@ -57,6 +57,7 @@ namespace UnityEditor
     public enum ModelImporterMaterialImportMode { None = 0, ImportStandard = 1, ImportViaMaterialDescription = 2 }
     public enum ModelImporterMeshCompression { Off = 0, Low = 1, Medium = 2, High = 3 }
     public enum ModelImporterSkinWeights { Standard = 0, Custom = 1 }
+    public enum ModelImporterMaterialLocation { External = 0, InPrefab = 1 }
 
     public class ModelImporterClipAnimation
     {
@@ -91,6 +92,8 @@ namespace UnityEditor
         public HumanDescription humanDescription { get; set; }
         public ModelImporterClipAnimation[] defaultClipAnimations => throw new NotImplementedException();
         public ModelImporterClipAnimation[] clipAnimations { get; set; }
+        public ModelImporterMaterialLocation materialLocation { get; set; }
+        public bool ExtractTextures(string folderPath) => throw new NotImplementedException();
     }
 
     public enum TextureImporterType { Default = 0, NormalMap = 1, GUI = 2, Sprite = 8, Cursor = 7, Cookie = 4, Lightmap = 6, SingleChannel = 10, DirectionalLightmap = 12, Shadowmask = 11 }
@@ -124,6 +127,17 @@ namespace UnityEditor
         public static UnityEngine.Object[] LoadAllAssetsAtPath(string assetPath) => throw new NotImplementedException();
         public static bool DeleteAsset(string path) => throw new NotImplementedException();
         public static string GetAssetPath(UnityEngine.Object assetObject) => throw new NotImplementedException();
+        public static string ExtractAsset(UnityEngine.Object asset, string newPath) => throw new NotImplementedException();
+        public static string GenerateUniqueAssetPath(string path) => throw new NotImplementedException();
+    }
+
+    // EditorPrefs.bindings.cs (Editor/Art/CleanedMeshPostprocessor.cs settings)
+    public sealed class EditorPrefs
+    {
+        public static int GetInt(string key, int defaultValue) => throw new NotImplementedException();
+        public static void SetInt(string key, int value) => throw new NotImplementedException();
+        public static bool GetBool(string key, bool defaultValue) => throw new NotImplementedException();
+        public static void SetBool(string key, bool value) => throw new NotImplementedException();
     }
 
     public sealed partial class EditorUtility
