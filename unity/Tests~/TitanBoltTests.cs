@@ -33,13 +33,16 @@ static class TitanBoltTests
             if (lv >= 0.99) bright++;
             if (f / Fps >= BattleFx.BoltSteady && f / Fps < BattleFx.BoltHold && lv < 0.5) dips++;
         }
-        bool hold = BattleFx.BoltHold >= 0.35 && BattleFx.BoltHold <= 0.45 && BattleFx.BoltAfterglow >= 0.25 && BattleFx.BoltAfterglow <= 0.35;
+        bool hold = BattleFx.BoltHold >= 0.55 && BattleFx.BoltHold <= 0.65 && BattleFx.BoltAfterglow >= 0.35 && BattleFx.BoltAfterglow <= 0.45;
+        // round 5: one restrike, not a strobe: the dimmed frames inside the hold form a single run
+        int runs = 0; bool prevDim = false;
+        for (int f = 0; f < 60 && f / Fps < BattleFx.BoltHold; f++) { bool dim = BattleFx.BoltLevel(f / Fps, 0) < 0.5; if (dim && !prevDim) runs++; prevDim = dim; }
         bool startsNow = BattleFx.BoltLevel(0, 0) == 1 && BattleFx.BoltLevel(0, 1) == 1 && BattleFx.BoltLevel(-0.01, 0) == 0;
         bool ends = BattleFx.BoltLevel(BattleFx.BoltLife, 0) == 0 && BattleFx.BoltLevel(BattleFx.BoltHold - 0.005, 0) == 1;
         bool glow = BattleFx.BoltLevel(BattleFx.BoltHold + 0.01, 0) is var g0 && g0 > 0.3 && g0 <= BattleFx.BoltGlow
                     && BattleFx.BoltLevel(BattleFx.BoltHold + BattleFx.BoltAfterglow * 0.5, 0) < g0 && BattleFx.BoltLevel(BattleFx.BoltLife - 0.01, 0) < 0.02;
-        check(hold && startsNow && ends && glow && dips >= 1 && bright >= 10 && drawn >= 18,
-            $"titan bolt: the line holds bright {BattleFx.BoltHold:0.00} s with a short flicker ({dips} dimmed frames), then {BattleFx.BoltAfterglow:0.00} s of afterglow: drawn {drawn} frames at 30 fps, {bright} at full (was 0.22 s, about 4-7 frames); it starts on the strike's frame as before");
+        check(hold && startsNow && ends && glow && dips >= 1 && runs == 1 && bright >= 15 && drawn >= 27,
+            $"titan bolt: the line holds bright {BattleFx.BoltHold:0.00} s with one restrike ({dips} dimmed frames in {runs} run), then {BattleFx.BoltAfterglow:0.00} s of afterglow: drawn {drawn} frames at 30 fps, {bright} at full (was 0.22 s, about 4-7 frames); it starts on the strike's frame as before");
         // Settings > Flash effects: Reduced shows the same hold without the flicker dips, Off never draws it.
         bool reduced = Enumerable.Range(0, 60).Select(f => BattleFx.BoltLevel(f / Fps, 1)).Where((lv, f) => f / Fps < BattleFx.BoltHold).All(lv => lv == 1);
         bool off = Enumerable.Range(0, 60).All(f => BattleFx.BoltLevel(f / Fps, 2) == 0);

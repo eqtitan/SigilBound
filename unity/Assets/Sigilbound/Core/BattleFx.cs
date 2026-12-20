@@ -199,7 +199,10 @@ namespace Sigilbound.Core
         // where it landed for the whole BoltLife. The strike itself is unchanged: the line, the flash, the sky light and the
         // impact all start on the frame the bolt is called (age 0), as before. Settings > Flash effects: Reduced shows it
         // steady (no flicker dips), Off hides it (Accessibility.BoltFlicks).
-        public const double BoltHold = 0.40, BoltSteady = 0.24, BoltFlicker = 0.04, BoltDip = 0.15, BoltAfterglow = 0.30, BoltGlow = 0.45;
+        // Round 5 (fresh reviewer on proof 50575884348): solid for only 7 frames, then a 30 Hz on/off strobe read as flicker and
+        // the afterglow was gone by frame 15. Now solid for BoltSteady, one restrike (a single BoltFlicker-long dip), solid
+        // again to BoltHold, then a longer, brighter afterglow: about a second in all.
+        public const double BoltHold = 0.60, BoltSteady = 0.44, BoltFlicker = 0.05, BoltDip = 0.2, BoltAfterglow = 0.40, BoltGlow = 0.55;
         public const double BoltLife = BoltHold + BoltAfterglow;
         // The bolt's brightness (0-1, multiplies its tint and part of its width) at `age` seconds; flash: Settings > Flash
         // effects (0 Full, 1 Reduced, 2 Off).
@@ -209,7 +212,7 @@ namespace Sigilbound.Core
             if (age < BoltHold)
             {
                 if (flash == 1 || age < BoltSteady) return 1;
-                return ((int)Math.Floor((age - BoltSteady) / BoltFlicker)) % 2 == 0 ? BoltDip : 1;   // dip, bright, dip, bright
+                return age < BoltSteady + BoltFlicker ? BoltDip : 1;   // one restrike: a single dip, then bright again
             }
             double u = (age - BoltHold) / BoltAfterglow;
             return BoltGlow * (1 - u) * (1 - u);

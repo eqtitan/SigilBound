@@ -266,7 +266,9 @@ namespace Sigilbound.Client
                     if (_bolt.enabled) BoltLook(lv);
                 }
             }
-            if (Storm && t > _nextStrike) { Lightning(false, null, true); _nextStrike = t + Random.Range(7f, 14f); }
+            // titan-bolt-read round 5 (reviewer: a second, forked bolt fell past the left hero's bar before the Titan's bolt): in a
+            // Titan fight (StrikeSpot set) the storm's timer bolt is skipped; the fight's own bolt is the storm's one strike there.
+            if (Storm && t > _nextStrike) { if (StrikeSpot == null) Lightning(false, null, true); _nextStrike = t + Random.Range(7f, 14f); }
         }
 
         // The arena changes its light under a running reactor (Arena.RevealLight, the night lair reveal): end any flash on the
@@ -510,12 +512,14 @@ namespace Sigilbound.Client
                 float k = i / (float)(Main - 1);
                 if (body) k = 1 - Mathf.Pow(1 - k, 1.7f);   // denser points near the strike
                 main[i] = Vector3.Lerp(start, end, k);
-                float jit = body ? Mathf.Lerp(1.6f, 0.7f, k) : 1.6f;
+                // round 5: a body strike's last points run straight into the shoulder (its end hooked back into a "<")
+                float jit = body ? Mathf.Lerp(1.6f, 0.7f, k) * Mathf.Clamp01((1 - k) / 0.25f) : 1.6f;
                 if (i > 0 && i < Main - 1) main[i] += new Vector3(Random.Range(-jit, jit), 0, Random.Range(-jit * 0.5f, jit * 0.5f));
             }
             // The forks leave the main channel at about a third and two thirds of the way down, angled down and out (a body
             // strike: one short fork near the top).
-            int[] roots = body ? new[] { Random.Range(3, 5), -1, -1 } : new[] { Random.Range(3, 5), Random.Range(6, 9), Random.Range(10, 12) };
+            // round 5 (reviewer: one even ribbon, a neon tube): a body strike gets two forks, high and mid, longer than before
+            int[] roots = body ? new[] { Random.Range(3, 5), Random.Range(7, 9), -1 } : new[] { Random.Range(3, 5), Random.Range(6, 9), Random.Range(10, 12) };
             int w = 0;
             for (int i = 0; i < Main; i++)
             {
@@ -523,7 +527,7 @@ namespace Sigilbound.Client
                 int f = System.Array.IndexOf(roots, i);
                 if (f < 0 || f >= BattleFx.BoltForks) continue;
                 var dir = new Vector3((f % 2 == 0 ? -1 : 1) * Random.Range(0.6f, 1f), -Random.Range(0.8f, 1.2f), Random.Range(-0.3f, 0.3f)).normalized;
-                float len = body ? Random.Range(2.5f, 4f) : Random.Range(5f, 9f);
+                float len = body ? (f == 0 ? Random.Range(4f, 6f) : Random.Range(2.5f, 3.5f)) : Random.Range(5f, 9f);
                 var spur = new Vector3[Spur];
                 for (int j = 0; j < Spur; j++) spur[j] = main[i] + dir * len * (j + 1) / Spur + (j < Spur - 1 ? new Vector3(Random.Range(-0.7f, 0.7f), 0, Random.Range(-0.4f, 0.4f)) : Vector3.zero);
                 for (int j = 0; j < Spur; j++) _bolt.SetPosition(w++, spur[j]);

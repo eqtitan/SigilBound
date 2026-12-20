@@ -1232,13 +1232,16 @@ namespace Sigilbound.Client
             if (onBody)
             {
                 GroundFx(_glow, Vector3.Lerp(eye, hit, f), 1.1f * f, 2.4f * f, OnBody(P.Core, fl), fl, life * 0.8f, 0, 0, true);
+                // round 5 (reviewer: a dim blue blob, gone by frame 15): a warm scorch glow stays on the struck shoulder past the bolt
+                GroundFx(_glow, Vector3.Lerp(eye, hit, f * 1.02f), 0.6f * f, 1.5f * f, OnBody(F.Core, fl), 0.9f * fl, life * 1.25f, 0, 0, true);
                 // round 4 (reviewer: large ember dots read as flat orange discs away from the hit, the small ones vanished): bright
                 // short streaks from the hit point itself, falling and spreading out, with a few small hot sparks among them
                 for (int i = 0; i < N(18); i++)
                 {
                     var v = new Vector3(Random.Range(-2.2f, 2.2f), Random.Range(-3.8f, 0.6f), Random.Range(-1.8f, 0.3f));
-                    Streak(at + Random.insideUnitSphere * 0.15f, v, Hdr(i % 3 == 0 ? P.Core : F.Core, 2.2f), Random.Range(0.06f, 0.1f), Random.Range(0.6f, 1.0f));
-                    if (i % 3 == 0) Spark(_over, at + Random.insideUnitSphere * 0.15f, v * 0.7f, Hdr(F.Core, 2.2f), Random.Range(0.08f, 0.13f), Random.Range(0.5f, 0.8f));
+                    // round 5 (reviewer: 1-2 px specks at phone size): wider, warm orange-white streaks
+                    Streak(at + Random.insideUnitSphere * 0.15f, v, Hdr(i % 4 == 0 ? Color.Lerp(F.Core, Color.white, 0.6f) : F.Core, 2.4f), Random.Range(0.13f, 0.2f), Random.Range(0.6f, 1.0f));
+                    if (i % 3 == 0) Spark(_over, at + Random.insideUnitSphere * 0.15f, v * 0.7f, Hdr(F.Core, 2.4f), Random.Range(0.16f, 0.24f), Random.Range(0.5f, 0.8f));
                 }
                 return;
             }
