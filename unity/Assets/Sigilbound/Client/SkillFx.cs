@@ -57,7 +57,7 @@ namespace Sigilbound.Client
         }
         readonly Dictionary<Texture2D, Texture2D> _grounded = new Dictionary<Texture2D, Texture2D>();
         Camera _cam; Material _add, _alpha, _pillar; bool _pillarShader; Mesh _tube;
-        ParticleSystem _over, _under, _fall, _flame, _smoke, _streaks, _debris, _leaves;
+        ParticleSystem _over, _under, _fall, _flame, _rimFlame, _smoke, _streaks, _debris, _leaves;
         Texture2D _wisps;
         Texture2D _dot, _pool, _buffRing, _hotRim, _swirl, _ring, _rune, _streak, _hex, _burst, _crack, _glow, _shock, _rays, _flare, _caustic, _foam, _lava, _crust;
         float _mult = 1f; // particle count scale by quality tier (Low 0.35 .. Ultra 1.2)
@@ -96,6 +96,7 @@ namespace Sigilbound.Client
             Max(_under, new[] { 150, 300, 500, 700 });
             Max(_fall, new[] { 200, 350, 600, 800 });
             Max(_flame, new[] { 120, 250, 400, 550 });
+            Max(_rimFlame, new[] { 90, 180, 280, 380 });
             Max(_smoke, new[] { 80, 160, 260, 360 });
             Max(_streaks, new[] { 150, 300, 500, 650 });
             Max(_debris, new[] { 40, 90, 160, 220 });
@@ -139,6 +140,11 @@ namespace Sigilbound.Client
             _flame = MakeSystem("Flame", _add, T(256, () => FxTextures.FlameSheet(64)), 400, -0.05f, 0.12f);
             Sheet(_flame); Size(_flame, new Keyframe(0, 0.55f), new Keyframe(0.35f, 1f), new Keyframe(1, 0.75f));
             Fade(_flame, 0.08f, 1f, 0.5f, 0.85f, new Color(0.75f, 0.68f, 0.62f));
+            // Eruption's rim fire (L412 round 16): the same flipbook, but each tongue shrinks to nothing and is faded out by the
+            // time the flipbook burns away into thin spikes (its last frames), so a dying tongue never stands as a dim spike.
+            _rimFlame = MakeSystem("RimFlame", _add, _flame.GetComponent<ParticleSystemRenderer>().sharedMaterial.mainTexture as Texture2D, 280, -0.05f, 0.12f);
+            Sheet(_rimFlame); Size(_rimFlame, new Keyframe(0, 0.6f), new Keyframe(0.3f, 1f), new Keyframe(1, 0.1f));
+            Fade(_rimFlame, 0.06f, 1f, 0.35f, 0.55f, Color.white);
 
             _smoke = MakeSystem("Smoke", _alpha, T(256, () => FxTextures.SmokeSheet(64)), 260, -0.02f, 0.1f);
             Sheet(_smoke); Size(_smoke, new Keyframe(0, 0.5f), new Keyframe(1, 1.6f));
@@ -261,6 +267,7 @@ namespace Sigilbound.Client
         }
         void Spark(ParticleSystem ps, Vector3 p, Vector3 v, Color c, float size, float life) => Emit(ps, p, v, c, size, life);
         void FlameAt(Vector3 p, Vector3 v, Color c, float size, float life) => Emit(_flame, p, v, c, size, life, Random.Range(-12f, 12f));
+        void RimFlameAt(Vector3 p, Vector3 v, Color c, float size, float life) => Emit(_rimFlame, p, v, c, size, life, Random.Range(-12f, 12f));
         void Puff(Vector3 p, Vector3 v, Color c, float size, float life) => Emit(_smoke, p, v, c, size, life, Random.Range(0, 360f), Random.Range(-25f, 25f));
         void Streak(Vector3 p, Vector3 v, Color c, float size, float life) => Emit(_streaks, p, v, c, size, life);
         void Leaf(Vector3 p, Vector3 v, Color c, float size, float life) => Emit(_leaves, p, v, c, size, life, Random.Range(0, 360f), Random.Range(-260f, 260f));
@@ -847,9 +854,9 @@ namespace Sigilbound.Client
                     // a tongue (round 13: fire colours, no green lift; the night floor is green-blue and an additive yellow
                     // over it read lime): a yellow-white core at the base, an orange body licking up and a little outward
                     // (away from the units inside), deep red at the tips above it while the blaze is young.
-                    if (k % 2 == 0) FlameAt(at, dir * 0.1f + Vector3.up * Random.Range(0.4f, 0.7f) * h, Hdr(FireWhite, 1.3f * fade), Random.Range(0.36f, 0.48f) * Mathf.Lerp(0.7f, 1f, h), Random.Range(0.2f, 0.28f) * life);
-                    FlameAt(at, dir * Random.Range(0.15f, 0.3f) + Vector3.up * Random.Range(0.8f, 1.3f) * h, Hdr(FireOrange, 1.5f * fade), Random.Range(0.7f, 1.0f) * Mathf.Lerp(0.6f, 1f, h), Random.Range(0.24f, 0.34f) * life);
-                    if (k % 2 == 1 && wave < 4) FlameAt(at + Vector3.up * 0.2f * h, dir * Random.Range(0.15f, 0.3f) + Vector3.up * Random.Range(1.2f, 1.7f) * h, Hdr(FireRed, 1.6f * fade), Random.Range(0.45f, 0.65f) * h, Random.Range(0.24f, 0.34f) * life);
+                    if (k % 2 == 0) RimFlameAt(at, dir * 0.1f + Vector3.up * Random.Range(0.4f, 0.7f) * h, Hdr(FireWhite, 1.3f * fade), Random.Range(0.36f, 0.48f) * Mathf.Lerp(0.7f, 1f, h), Random.Range(0.2f, 0.28f) * life);
+                    RimFlameAt(at, dir * Random.Range(0.15f, 0.3f) + Vector3.up * Random.Range(0.8f, 1.3f) * h, Hdr(FireOrange, 1.5f * fade), Random.Range(0.7f, 1.0f) * Mathf.Lerp(0.6f, 1f, h), Random.Range(0.24f, 0.34f) * life);
+                    if (k % 2 == 1 && wave < 4) RimFlameAt(at + Vector3.up * 0.2f * h, dir * Random.Range(0.15f, 0.3f) + Vector3.up * Random.Range(1.2f, 1.7f) * h, Hdr(FireRed, 1.6f * fade), Random.Range(0.45f, 0.65f) * h, Random.Range(0.24f, 0.34f) * life);
                     if (k % 4 == 0) Streak(at + Vector3.up * 0.1f, dir * Random.Range(0.2f, 0.5f) + Vector3.up * Random.Range(1.2f, 2.0f) * h, Hdr(FireOrange, 1.6f), Random.Range(0.035f, 0.06f), Random.Range(0.4f, 0.7f));
                 }
                 yield return new WaitForSeconds(Random.Range(0.1f, 0.13f));
