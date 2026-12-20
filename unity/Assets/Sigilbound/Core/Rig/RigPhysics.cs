@@ -37,7 +37,7 @@ namespace Sigilbound.Core
     {
         public RigidKind Kind; public string Bone;
         // Aim: the hero's own moves aim this weapon by turning the hand; on the library path the hand takes the raw clip's
-        // turn after the muscle pose (Core.WeaponHands, lesson L439). Off for heroes approved on the muscle-only aim.
+        // turn after the muscle pose (Core.WeaponHands, lesson L426). Off for heroes approved on the muscle-only aim.
         public bool Aim;
         public RigidSpec(RigidKind kind, string bone, bool aim = false) { Kind = kind; Bone = bone; Aim = aim; }
     }

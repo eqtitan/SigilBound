@@ -13,7 +13,7 @@
 // Then repaint the new, roomy chart (e.g. face_mirror.mjs). Writes OUT_DIR/SB_Hero_<id>_HD.glb and the three maps (PNG,
 // for the caller to encode).
 //   node uv_grow.mjs ID OUT_DIR --seed x,y,z --box x0,x1,y0,y1,z0,z1 --match x,y,z [--margin 4] [--gain 1]
-// Ambrose (2026-12-19, L442): --seed 0.03,1.76,0.09 --box -0.1,0.1,1.6,1.9,-0.03,0.25 --match -0.04,1.76,0.09 -> 218 faces,
+// Ambrose (2026-12-19, L429): --seed 0.03,1.76,0.09 --box -0.1,0.1,1.6,1.9,-0.03,0.25 --match -0.04,1.76,0.09 -> 218 faces,
 // 2.12 -> 15.38 px2/cm2 (x2.70), 168x176 px at 0,0, 23 vertices split; an unlit render matched the old one (max diff 35/765).
 // Encode the PNGs as the shipped JPEGs (PIL quality 88, comment sb-tex-v1, same sizes) before prepare-models.
 import fs from "node:fs";

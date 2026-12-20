@@ -1,4 +1,4 @@
-// Weapon-hand aim on the skeleton library (Core.WeaponHands, Client/HumanoidRig.AimHands, Editor/HumanoidClipBaker; L439).
+// Weapon-hand aim on the skeleton library (Core.WeaponHands, Client/HumanoidRig.AimHands, Editor/HumanoidClipBaker; L426).
 // Ysolde's whip hung straight down in every move in the real build while the preview showed it aimed: the hero's own
 // moves aim a weapon by turning the hand, and the Humanoid muscles don't keep that turn. The bake now stores the turn
 // and the rig applies it after the muscle pose. These checks keep the preview-versus-game gap closed:

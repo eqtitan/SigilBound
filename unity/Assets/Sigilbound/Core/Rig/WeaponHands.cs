@@ -1,4 +1,4 @@
-// Weapon-hand aim for heroes on the skeleton library (lesson L439).
+// Weapon-hand aim for heroes on the skeleton library (lesson L426).
 // A hero's own moves (Sig_<hero>_*) aim a held weapon by turning the holding hand (blenderforge/chain_set.py chain_aim).
 // The Humanoid bake (Editor/HumanoidClipBaker.cs) keeps only muscles, and Unity's hand muscles clamp and redistribute
 // that turn, so on the library path Ysolde's whip hung straight down in every move while the preview (which plays the

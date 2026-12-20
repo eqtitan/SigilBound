@@ -4366,7 +4366,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L354, L378, L418, L419
 - Evidence: unity/Tools~/models/gear_sim.mjs (slide_cm), unity/Assets/Sigilbound/Core/Kit/SpringRigs.cs bastian:chain, unity/Tests~/SpringTests.cs 6i, unity/Tools~/models/chainkit/weapons.json shackle
 
-## L439 - The skeleton library drops a weapon aimed by the wrist: the preview plays the raw clip, the game plays muscles
+## L426 - The skeleton library drops a weapon aimed by the wrist: the preview plays the raw clip, the game plays muscles
 - Status: solved
 - Systems: rig-runtime, character-td, tooling
 - Symptom: real build 50517909329 (claude/bastian-clips 678f05d0): Ysolde's whip hung straight down and pooled round her shins in nearly every move (Idle, Walk, Hit, Support; Cast hooked up her shin, Ult across her chest). gear_sim previews of the same clips showed it aimed and clear. SBGEAR idle lines showed the chain nodes falling ~0.115 m each from 1.006 to 0.021 m.
@@ -4376,7 +4376,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L039, L008, L004
 - Evidence: unity/Assets/Sigilbound/Core/Rig/WeaponHands.cs, Client/HumanoidRig.cs (AimHands), Editor/HumanoidClipBaker.cs, unity/Tests~/WeaponHandTests.cs
 
-## L440 - The proof tour's lying-to-standing jump flings loose chain weapons in the next clip's first frames
+## L427 - The proof tour's lying-to-standing jump flings loose chain weapons in the next clip's first frames
 - Status: solved
 - Systems: tooling, character-td, rig-runtime
 - Symptom: real build 50517909329: in Win-0 and Defeat-0 Ansel's censer sat in his robe hem, Dorian's anchor rode up his arm and Bastian's ball was flung. These were capture artifacts, not faults in the game.
@@ -4386,7 +4386,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L005, L425
 - Evidence: unity/Assets/Sigilbound/Client/ShotsMode.cs (proof-tour clip loop, k == 0)
 
-## L441 - A jog's torso twist flings a hanging anchor up over the fist
+## L428 - A jog's torso twist flings a hanging anchor up over the fist
 - Status: solved
 - Systems: animation, character-td
 - Symptom: real build 50517909329, Dorian Run-1: his anchor flipped up above the carrying hand.
@@ -4396,7 +4396,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L425, L039
 - Evidence: unity/Tools~/blenderforge/chain_set.py (POSES dorian)
 
-## L442 - Ambrose's slit eye and forehead seam: half his face on a starved UV chart (texture fault, not rig)
+## L429 - Ambrose's slit eye and forehead seam: half his face on a starved UV chart (texture fault, not rig)
 - Status: solved
 - Systems: hero-models, art-pipeline, character-td
 - Symptom: real build run 50517909329 (gear-physics review, every clip, hero page close-up): his left eye a smeared dark slit, brown hair on that side and a hard diagonal seam over the forehead; his card has two open eyes and black hair. The unlit offline renders showed the same split, so it was never a pose or shading problem.
@@ -4406,7 +4406,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L400, L008, L004
 - Evidence: unity/Tools~/models/uv_grow.mjs; unity/Tools~/models/face_mirror.mjs; unity/Tools~/artgen/sources/ambrose/v2/README.md
 
-## L443 - A kit face's grey centre line and dark under-eye wedges were unpainted gutter and sub-texel shading pieces, not a UV seam to weld
+## L430 - A kit face's grey centre line and dark under-eye wedges were unpainted gutter and sub-texel shading pieces, not a UV seam to weld
 - Status: open
 - Systems: hero-models, tooling, character-td
 - Symptom: Bastian, real build 50517909329 (hero page close-up): a grey line from the forehead down the nose to the chin, and a dark triangle under each eye (black under one, grey under the other).
