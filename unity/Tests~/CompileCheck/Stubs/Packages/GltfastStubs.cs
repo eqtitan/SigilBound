@@ -19,13 +19,20 @@ namespace GLTFast
         public bool GenerateMipMaps { get; set; }
     }
 
-    public interface IDeferAgent { }
+    public interface IDeferAgent
+    {
+        bool ShouldDefer();
+        bool ShouldDefer(float duration);
+        Task BreakPoint();
+        Task BreakPoint(float duration);
+    }
     public interface IGltfReadable { }
     public interface IDownloadProvider { }
 
     public class GltfImport : IDisposable
     {
         public GltfImport(IDownloadProvider downloadProvider = null, IDeferAgent deferAgent = null, Materials.IMaterialGenerator materialGenerator = null, Logging.ICodeLogger logger = null) { }
+        public IDeferAgent DeferAgent { get; }
         public bool LoadingDone { get; private set; }
         public bool LoadingError { get; private set; }
         public Task<bool> Load(string url, ImportSettings importSettings = null, CancellationToken cancellationToken = default) => throw new NotImplementedException();

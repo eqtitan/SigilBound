@@ -547,9 +547,19 @@ namespace Sigilbound.Client
             Go(ScreenId.Home);
             yield return new WaitForSecondsRealtime(3f);
             yield return Shot("home");
-            if (G.S.heroes.Count > 0) { _heroUid = G.S.heroes[0].uid; Go(ScreenId.Hero); yield return Shot("hero"); }
-
             var heroes = ClipCheckHeroes().Where(id => id != "titan" && GameData.Hero(id) != null).Distinct().ToList();
+            // The hero page shows the proof's first named hero, not the starter (Ysabeau's proof run 50441473897 showed Ysolde).
+            var pageHero = _clipExplicit && heroes.Count > 0 ? G.AddHero(heroes[0]) : G.S.heroes.Count > 0 ? G.S.heroes[0] : null;
+            if (pageHero != null)
+            {
+                _heroUid = pageHero.uid; Go(ScreenId.Hero);
+                float until = Time.realtimeSinceStartup + 25f;
+                while (Time.realtimeSinceStartup < until && !_lineup.Any(cv => cv != null && cv.Hero != null)) yield return null;
+                yield return new WaitForSecondsRealtime(1f);
+                ShotLog($"SBPROOF page {pageHero.id}");
+                yield return Shot("hero");
+            }
+
             ShotLog($"SBPROOF heroes={heroes.Count}: {string.Join(" ", heroes)}");
             _shotNoUi = true;
             for (int b = 0; b < heroes.Count; b += 4)
@@ -2165,6 +2175,13 @@ namespace Sigilbound.Client
                             if (_clipExplicit && k >= 3 && (clip == "Death01" || clip == "Defeat_Slump" || clip.EndsWith("_Defeat", StringComparison.Ordinal)))
                                 for (int w = 0; w < 30; w++) yield return null;
                             m.Pose(clip, PilotFrames[k]);
+                            // A lying pose leaves the standing framing: from behind, Ysabeau's death frames showed only her legs
+                            // (proof run 50441473897). Aim at the skeleton's middle instead, backing off only if it is wider.
+                            if (shoot && k >= 3 && LyingClip(clip) && LyingFrame(v, camPos - look, out var lyPos, out var lyLook))
+                            {
+                                Arena.Override(lyPos, lyLook, 34f, 1f);
+                                ShotLog($"SBLYING {id} {side} {clip} {k} look={lyLook.x:0.00},{lyLook.y:0.00},{lyLook.z:0.00} dist={(lyPos - lyLook).magnitude:0.00}");
+                            }
                             if (shoot)
                             {
                                 LogPose("check", id, clip, k, clip, v);
@@ -2316,6 +2333,32 @@ namespace Sigilbound.Client
 
         // Every renderer alive under the hero's view in its lying frames (2026-12-05: two dark wedges showed beside Ashmira in
         // Death01 frames 4-5 that her mesh does not have): name, path under the view, mesh, enabled, bounds. SBRENDER lines.
+        static bool LyingClip(string clip) => clip == "Death01" || clip == "Defeat_Slump" || clip.EndsWith("_Defeat", StringComparison.Ordinal);
+
+        // The camera for a lying pose: the same direction as the standing shot (offset = camera - look), aimed at the middle
+        // of the posed skeleton (bones, not renderer bounds: those lag a frame and miss parts off screen), at the standing
+        // distance or further when the body is longer than the standing framing holds.
+        static bool LyingFrame(CharacterView v, Vector3 offset, out Vector3 pos, out Vector3 look)
+        {
+            pos = look = Vector3.zero;
+            bool any = false; var b = new Bounds();
+            foreach (var r in v.GetComponentsInChildren<SkinnedMeshRenderer>())
+            {
+                if (!r.enabled || r.bones == null) continue;
+                foreach (var bone in r.bones)
+                {
+                    if (bone == null) continue;
+                    if (!any) { b = new Bounds(bone.position, Vector3.zero); any = true; } else b.Encapsulate(bone.position);
+                }
+            }
+            if (!any) return false;
+            look = b.center;
+            float reach = Mathf.Max(b.extents.x, b.extents.z) + 0.3f;
+            float dist = Mathf.Max(offset.magnitude, reach / Mathf.Tan(17f * Mathf.Deg2Rad));
+            pos = look + offset.normalized * dist;
+            return true;
+        }
+
         void LogRenderers(string id, string clip, int k, CharacterView v)
         {
             foreach (var r in v.GetComponentsInChildren<Renderer>(true))
