@@ -112,7 +112,7 @@ namespace Sigilbound.Client
                     long tf = PerfLog.Now;
                     var field = FieldSampler(fieldPx, 256, layout != null && layout.Relief > 0);
                     var floorTex = Keep(SceneryPaint.Floor(field, D(th.Grass2, AG), D(th.Worn, AG * 0.9f), D(th.Rock, 0.5f), spots, ArenaFloor.Px[tier], half, fseed,
-                                                           forge: th.Forge, dry: dry, lift: layout?.Light.LaneLift ?? 1f));
+                                                           forge: th.Forge, dry: dry, lift: layout?.Light.LaneLift ?? 1f, night: layout?.Light.Night ?? false));
                     _arenaFloorMat = Keep(new Material(Materials.Lit(Color.white, 0, 0.08f)) { name = "ArenaFloorPaint", mainTexture = floorTex });
                     // drawn before the field (Geometry-1): the field's pixels under the floor fail the depth test instead of being
                     // shaded twice. SBFRAMECOST arena-floor was x1.17-1.21 in every proof (fill cost, not noise; L451).

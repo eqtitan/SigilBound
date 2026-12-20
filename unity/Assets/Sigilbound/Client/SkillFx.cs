@@ -158,7 +158,7 @@ namespace Sigilbound.Client
             var sr = _streaks.GetComponent<ParticleSystemRenderer>(); sr.renderMode = ParticleSystemRenderMode.Stretch; sr.velocityScale = 0.045f; sr.lengthScale = 1.4f;
             Size(_streaks, new Keyframe(0, 1), new Keyframe(1, 0.2f));
             Fade(_streaks, 0.02f, 1f, 0.6f, 0.9f, Color.white);
-            // L452 round 3: tint 1 (the legacy additive shader doubles it), so HueSafe's colours can reach 2 in HDR with their hue kept
+            // L453 round 3: tint 1 (the legacy additive shader doubles it), so HueSafe's colours can reach 2 in HDR with their hue kept
             if (sr.sharedMaterial.HasProperty("_TintColor")) sr.sharedMaterial.SetColor("_TintColor", Color.white);
 
             _debris = MakeSystem("Debris", _alpha, T(64, () => FxTextures.Chunk(64)), 160, 1.0f, 0.02f);
@@ -272,7 +272,7 @@ namespace Sigilbound.Client
         void RimFlameAt(Vector3 p, Vector3 v, Color c, float size, float life) => Emit(_rimFlame, p, v, c, size, life, Random.Range(-24f, 24f));
         void Puff(Vector3 p, Vector3 v, Color c, float size, float life) => Emit(_smoke, p, v, c, size, life, Random.Range(0, 360f), Random.Range(-25f, 25f));
         void Streak(Vector3 p, Vector3 v, Color c, float size, float life) => Emit(_streaks, p, v, HueSafe(c), size, life);
-        // L452: a particle's start colour is stored as Color32, so an HDR spark colour is clipped channel by channel: a warm
+        // L453: a particle's start colour is stored as Color32, so an HDR spark colour is clipped channel by channel: a warm
         // orange (2.8, 1.05, 0.22) x brightness came out (1, 1, 0.26), a pale yellow-white, and every reviewer saw grey or pale
         // specks where embers were meant. Scaled down to fit instead, the hue survives; the part that was over 1 turns a
         // little of it toward white (a hot core), and size or count, not clipping, carries the rest.
