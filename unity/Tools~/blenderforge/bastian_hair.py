@@ -18,8 +18,14 @@ Fix:
      hair island takes the nearest hair texel (only texels no face covers, split by nearest island).
      The forehead's top strip, the skin that showed between the tufts, is painted hair (above y 1.766 in the middle, falling
      to 1.745 at the temples): one even hairline with the tufts' tips over it, as on the card.
-  2. small hair pieces (island under 4 texels wide or under 30 texels) and the forehead tufts get one UV deep inside the
-     largest hair island: plain hair colour at every mip level.
+  2. small hair pieces (island under 4 texels wide or under 30 texels), the forehead tufts and the loose locks on the crown
+     (pieces of up to 16 triangles) get one UV deep inside the largest hair island: plain hair colour at every mip level.
+     The locks had their own islands, painted half as bright as the cap (16,14,15 against 33,28,25) with AO down to 2 of
+     255: the game lifts such paint, tints it from the blurred atlas and rims it, so they read as dark purple flecks on the
+     crown from the battle camera. On the plain texel they take the cap's colour, AO and flat normal.
+     All hair texels become a grey of their own brightness (black hair, as on the card): the old warm near-black fell
+     between ETC1S's 5-bit base colours, so blocks came out olive or red-brown and the game's dark lift made two browns
+     of the islands either side of the back centre.
   3. a backstop inside the head behind the hairline, temple to temple: ten quads (22 vertices, 20 triangles: 18997 of the Epic
      band's 19000), 6 mm under the surface, facing out, hair coloured, 100% Head. Gaps now show hair roots, not the scene.
      (The face's small shading pieces cannot be re-used for it: they stand over real gaps in the face halves; taking ten of
@@ -40,6 +46,7 @@ ZC = -0.005                      # the skull's vertical axis (x 0, z ZC)
 ROWS = (1.700, 1.797)            # the backstop's bottom and top edge
 ANG = np.radians(np.linspace(-100, 100, 11))
 INSET = 0.006
+LOCK_TRIS = 16                # hair pieces up to this many triangles are loose locks on the cap, not the cap
 HAIRLINE = (1.766, 1.745)       # the hairline's height on the forehead: in the middle (|x| < 44 mm), at the temples (|x| 62 mm)
 smooth = lambda e0, e1, x: np.clip((x - e0) / (e1 - e0), 0, 1) ** 2 * (3 - 2 * np.clip((x - e0) / (e1 - e0), 0, 1))
 
@@ -75,7 +82,7 @@ def main():
         if cen[c][1] > 1.75 and cen[c][2] > 0.03 and len(tris[c]) <= 8: tuft.append(c)   # the forehead tufts, whatever their colour
         elif lum(col) < 70 and sat < 0.3: hair.append(c)
     size = {c: (UVp[F[tris[c]]].reshape(-1, 2).max(0) - UVp[F[tris[c]]].reshape(-1, 2).min(0)).min() for c in hair}
-    big = [c for c in hair if len(texels[c]) >= 30 and size[c] >= 4]
+    big = [c for c in hair if len(texels[c]) >= 30 and size[c] >= 4 and len(tris[c]) > LOCK_TRIS]
     small = [c for c in hair if c not in big] + tuft
     assert len(big) >= 3 and len(tuft) >= 4, (len(big), len(tuft))
 
@@ -88,6 +95,12 @@ def main():
             for i in np.where(pale)[0]:
                 k = ok[np.argmin((ty[ok] - ty[i]) ** 2 + (tx[ok] - tx[i]) ** 2)]; A[T[i]] = A[T[k]]
             changed[T[pale]] = True; pale_n += int(pale.sum())
+    # no hue in the hair: every hair texel becomes a grey of its own brightness (the card's hair is black). A warm near-black
+    # like (33,28,25) does not survive ETC1S: its base colours have 5 bits a channel (steps of 8), so one block lands on
+    # (33,33,25), olive, and the next on (33,25,25), red-brown; the game then lifts paint this dark about 2.8x and boosts its
+    # saturation, and the islands read as two browns with olive patches. A grey is on that grid at every brightness.
+    allT = np.concatenate([texels[c] for c in big])
+    A[allT] = np.repeat(lum(A[allT])[:, None], 3, 1); changed[allT] = True
     # the forehead's top strip (the skin between the tufts, above the row of vertices at y 1.766) is hair: one even hairline
     halves = [c for c in ids if len(tris[c]) >= 90 and wh[F[tris[c]]].mean() > 0.9 and V[F[tris[c]]][..., 2].max() > 0.105
               and V[F[tris[c]]][..., 1].min() < 1.6]
