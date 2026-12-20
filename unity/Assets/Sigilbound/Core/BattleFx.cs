@@ -102,10 +102,10 @@ namespace Sigilbound.Core
         // signature) may be brighter than a wide area layer; it covers little of the floor, so it keeps the floor readable
         // while its rim stands out. The cap rises from GroundPeak at PeakSize m across to PeakBoost x that for small rings.
         public const double PeakSize = 3.0, PeakBoost = 2.0;
-        // L412 round 12 (owner: Eruption's rim brighter, obvious at phone size): its hot rim texture is a thin band at the edge
+        // L425 round 2 (owner: Eruption's rim brighter, obvious at phone size): its hot rim texture is a thin band at the edge
         // only (FxTextures.HotRim, clear inside 0.87 of the radius), so it may run brighter than the ground cap without
         // filling the floor round anyone's feet.
-        // Eruption's fire ring (L412 round 15): no flame tongue within RimClear m of a unit's feet, and the arc nearest the camera
+        // Eruption's fire ring (L425 round 5): no flame tongue within RimClear m of a unit's feet, and the arc nearest the camera
         // at RimFront of the height, so the fire frames the units on and inside the rim instead of covering their legs.
         public const double RimClear = 0.7, RimFront = 0.6;   // round 17: 0.45 left tongues in front of a rim ally's shins
         public const double HotRimPeak = 1.8;
