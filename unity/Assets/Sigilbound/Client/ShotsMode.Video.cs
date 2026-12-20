@@ -6,7 +6,7 @@
 // folder to video/<name>.mp4 and video/<name>.gif (tools/release/sheet-video.mjs encode) and drops the frames.
 //   -sbClipHeroes=a,b   per hero (the first VideoHeroMax): <hero>_battle, the hero alone as the team in the look battle
 //                       "day" (ClipLookPass's setup: stage 3-2 at New York noon, level 30, 5 stars), a seeded fight with a
-//                       staged opening (StageOpening: a foe acts first, then the hero strikes, then its ult) recorded from
+//                       staged opening (StageOpening: a foe acts first, then the hero's ult, then its basic strike) recorded from
 //                       HeroLead s for VideoSeconds s (SBVIDEO-COVER says how many strikes, ultimates and hits it held,
 //                       L157); and <hero>_turntable, the hero alone in its idle on the same day-lit stage 3-2 arena under
 //                       the battle light (TurntableBackdrop), the camera once round.
@@ -43,7 +43,7 @@ namespace Sigilbound.Client
         public const int VideoSeconds = 5, VideoHeroMax = 7, VideoSeed = 20261218;
         public const float VideoLead = 4f;
         // The hero clips' lead: the battle loop waits 0.5 s before its first actor, so 0.3 s shows the idle, then the
-        // staged foe's wind-up, its hit on the hero, the hero's strike and (time allowing) its ult inside the 5 s.
+        // staged foe's wind-up, its hit on the hero, the hero's ult and (time allowing) its basic strike inside the 5 s.
         public const float HeroLead = 0.3f;   // game seconds into the fight before recording: the battle intro has settled
         const string VideoRoot = "video-frames";
 
@@ -250,7 +250,8 @@ namespace Sigilbound.Client
             yield return null;
             var beats = new List<string>();
             UnityEngine.Random.InitState(seed);
-            BattleController.Beat = s => beats.Add(s);
+            int clipFrame0 = int.MaxValue;   // the frame recording starts; a beat's time in the clip is from here
+            BattleController.Beat = s => beats.Add(Time.frameCount >= clipFrame0 ? $"{s} @{(Time.frameCount - clipFrame0) / (float)TrailerFps:0.00}s" : s);
             Time.captureFramerate = TrailerFps;
             // reveal=1: the warm-up fight played the lair reveal; the recorded one plays it again
             if (Arg(args, "reveal", "0") == "1") BattleController.ForgetLairReveals();
@@ -261,7 +262,7 @@ namespace Sigilbound.Client
                 // before the battle loop's first actor (it waits 0.5 s after Begin), so the staged order is the one played
                 if (Arg(args, "staged", "0") == "1") ShotLog($"SBVIDEO {name} {StageOpening(Battle.Engine)}");
                 for (int f = 0; f < lead * TrailerFps && Battle.InProgress; f++) yield return null;
-                beats.Clear();
+                beats.Clear(); clipFrame0 = Time.frameCount;
                 yield return Clip(name, seconds, null, VideoRoot);
                 WriteCues(name, seconds);
                 EncodeHints(name, args);
@@ -279,16 +280,20 @@ namespace Sigilbound.Client
                 int strike = beats.Count(b => b.StartsWith($"contact {id} ", StringComparison.Ordinal) && b.Contains(" ult=0"));
                 int ult = beats.Count(b => b.StartsWith($"contact {id} ", StringComparison.Ordinal) && b.Contains(" ult=1"));
                 int hit = beats.Count(b => b.StartsWith($"cue {id} ", StringComparison.Ordinal));
-                ShotLog($"SBVIDEO-COVER {name} {id} strike={strike} ult={ult} hit={hit}{(strike == 0 || ult == 0 || hit == 0 ? " PARTIAL" : "")}");
+                string at = string.Join(",", beats.Where(b => b.StartsWith($"contact {id} ", StringComparison.Ordinal) || b.StartsWith($"cue {id} ", StringComparison.Ordinal))
+                    .Select(b => (b.StartsWith("cue", StringComparison.Ordinal) ? "hit" : b.Contains(" ult=1") ? "ult" : "strike") + (b.LastIndexOf(" @", StringComparison.Ordinal) is int k && k >= 0 ? b.Substring(k + 1) : "")).Take(8));
+                ShotLog($"SBVIDEO-COVER {name} {id} strike={strike} ult={ult} hit={hit}{(strike == 0 || ult == 0 || hit == 0 ? " PARTIAL" : "")} at=[{at}]");
             }
         }
 
         // A staged opening for a one-hero review clip (capture-only: the engine's units for this fight, no game rule changed).
         // Turn order is by turn meter (Core Battle.NextActor: the fullest meter over TmFull acts; acting sets it to 0), so:
         // the first foe of the opening wave starts over full and acts first (a hit taken), the hero starts just under it
-        // and acts second; its skills 2 and 3 wait (cooldowns tick at the start of its turn), so that turn is its basic
-        // strike and its next one can be the ult. The foes are slowed to a third of the hero's speed (a weak, slow group),
-        // so the hero's second turn comes before theirs. Same seed, same order in every build.
+        // and acts second with its ult ready (AiChoose casts the longest-cooldown usable skill), and skill 2 waits, so its
+        // next turn is its basic strike. The foes are slowed to a third of the hero's speed (a weak, slow group), so the
+        // hero's second turn comes before theirs. Same seed, same order in every build. The ult used to come third (basic
+        // first): it landed after the 5 s window on most heroes (SBVIDEO-COVER ult=0 for Obrecht, Morwenna, Ysabeau), and
+        // the ult is the beat a reviewer needs most, so it goes second and the basic takes the window's tail.
         static string StageOpening(Sigilbound.Core.Battle b)
         {
             var hero = b?.Allies.FirstOrDefault(u => u.Alive);
@@ -297,9 +302,9 @@ namespace Sigilbound.Client
             foreach (var u in b.Units) u.Tm = 0;
             foes[0].Tm = Sigilbound.Core.Battle.TmFull + 200;
             hero.Tm = Sigilbound.Core.Battle.TmFull + 100;
-            for (int i = 1; i < hero.Cds.Length; i++) hero.Cds[i] = i == 2 ? 2 : 3;
+            for (int i = 1; i < hero.Cds.Length; i++) hero.Cds[i] = i == 2 ? 0 : 3;
             foreach (var f in foes) f.Spd = Math.Min(f.Spd, hero.Spd / 3);
-            return $"staged: first {foes[0].Template.Id}, then {hero.Template.Id} (basic, then ult); {foes.Count} foes at spd<={hero.Spd / 3:0.#}";
+            return $"staged: first {foes[0].Template.Id}, then {hero.Template.Id} (ult, then basic); {foes.Count} foes at spd<={hero.Spd / 3:0.#}";
         }
 
         // The fresh save every capture starts from (VideoBattle's): the heroes as the team (LookTeam: level 30, 5 stars, every

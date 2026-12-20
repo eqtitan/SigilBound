@@ -185,3 +185,11 @@ export function parseArgs(argv) {
   }
   return o;
 }
+
+// ffmpeg -i's stream listing (stderr) read for what the side sheet needs: whether there is an audio stream, and the length.
+export function streamInfo(text) {
+  const audio = /^\s*Stream #\d+:\d+.*?: Audio:/m.test(text);
+  const m = /Duration: (\d+):(\d+):(\d+(?:\.\d+)?)/.exec(text);
+  const seconds = m ? Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]) : null;
+  return { audio, seconds: seconds > 0 ? seconds : null };
+}
