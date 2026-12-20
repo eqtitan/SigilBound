@@ -4436,3 +4436,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: a hanging weapon longer than the hand's height rests out to the side, never forward or back; measure the simulated chain against the body per clip (not the rigid bind shape clearance.mjs reads) and look from the real camera angles.
 - Related: L426, L428, L425
 - Evidence: unity/Tools~/blenderforge/chain_set.py POSES ysolde
+
+## L433 - Ansel's "hole" in the scalp and torn slivers at the robe slits: a hard black tuft, folded fins and a painted sawtooth
+- Status: solved
+- Systems: hero-models, art-pipeline, character-td
+- Symptom: real build run 50564851276 (gear-physics review): a dark oval on his crown in every front frame read as a hole; pale torn slivers stuck out of the robe's side slits in Support and HitHead. Both were in the build before too.
+- Cause: (1) the card's tonsure tuft had been painted as a hard-edged near-black oval (49,28,20): no hair colour, no soft edge, so under the game light it reads as a hole. (2) The slivers were in the bind mesh, not the pose: the remesh left thin folded-back fins (neighbour normals dot < -0.7) at the slit tops and along the side trim, and they showed gold/pale as soon as the robe swung. A solid render showed the ragged red/black hem under the slits was paint, not geometry: the bake left a sawtooth of robe red and trouser dark on the fused skirt/leg surface, plus robe red on thigh faces the robe hides in the bind pose (red drips once a leg steps out).
+- Fix: robe_curls_ansel.py on the fold triangles (artgen/sources/ansel/v2/robe_spikes_tris.txt, 30 rounds, reopen 0.34): spikes gone, tear unchanged on his clips. robe_hem_ansel.py (albedo only): hem height per 1.5-2 cm column from the red/dark split, smoothed, wrong-side texels repainted from nearest same-class texels (3 passes); outward leg faces covered 1.2-12 cm by the robe repainted trouser dark; the tuft repainted brown (80,53,36) with strands, sheen and a ragged feather.
+- Prevention: when a fault "shows in every frame", render the bind pose first: if it is there at rest it is mesh or paint, not motion. Render solid (grey albedo) next to textured to tell a torn edge from a painted one. A dark painted detail (tuft, tattoo, ash mark) needs a colour, inner detail and a soft edge, or the lifted-dark shader turns it into a hole; check it through the shader's colour path.
+- Related: L423, L429, L008, L004
+- Evidence: unity/Tools~/blenderforge/robe_hem_ansel.py; unity/Tools~/artgen/sources/ansel/v2/robe_spikes_tris.txt; unity/Tools~/artgen/sources/ansel/v2/README.md
