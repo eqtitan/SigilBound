@@ -291,6 +291,14 @@ if [ -f "$SHOTS" ] && grep -q '^SBFX floor .* SOLID' "$SHOTS"; then
   bad "a ground effect hides the floor in a scene shot (a solid disc; Core BattleFx.FloorSolid):"; grep '^SBFX floor .* SOLID' "$SHOTS" | sed 's/^/    /'
 fi
 
+# L412: a staged ground effect whose rim does not stand out from the floor next to it (SBFX floor fx-skill-*-staged
+# ... rimDelta=<v> rings=<n>: ShotsMode RingRim, per ring drawn, under Core BattleFx.RimMin). Printed (FAINT?) while
+# BattleFx.RimGate is off; a FAINT line (gate on) fails.
+if [ -f "$SHOTS" ] && grep -q '^SBFX floor .* FAINT$' "$SHOTS"; then
+  bad "a staged ground effect is too faint to read (rimDelta under BattleFx.RimMin):"; grep '^SBFX floor .* FAINT$' "$SHOTS" | sed 's/^/    /'
+fi
+if [ -f "$SHOTS" ] && grep -q '^SBFX floor .* FAINT?$' "$SHOTS"; then grep '^SBFX floor .* FAINT?$' "$SHOTS" | sed "s/^/info: /"; fi
+
 # Name plates (PLAN step 137, L068/L083): printed, not a gate yet.
 if [ -f "$SHOTS" ] && grep -q "^SBPLATES " "$SHOTS"; then grep "^SBPLATES " "$SHOTS" | sed "s/^/info: /"; fi
 
@@ -302,6 +310,24 @@ if command -v node > /dev/null; then
   if [ "$rc" -eq 1 ]; then bad "$(echo "$mag" | tail -n 1 | sed "s/^bad: //") - a missing or destroyed material (L101)"
   else echo "$mag" | tail -n 1; fi
 fi
+
+# The arena floor against the field in the real frame (review A2, L431): ShotsMode.FloorSeam reads the screen just inside and
+# just outside the floor's ragged outline in three pictures of one frame: floor on, floor on again (the A/A noise) and floor
+# hidden (the baseline: main's ground under the same camera and lights, L433, L435), and logs "SBFLOOR <shot> ... base dL= dHue= gap dL= dHue= n=", BROKEN when the floor moves
+# the edge's luma ratio by more than 6% or its chromaticity by more than 3 points beyond the baseline ("exempt forge": the A1
+# forge floor differs by design; UNRELIABLE when the A/A noise reaches half a threshold, listed below, never passed silently).
+# Any BROKEN line fails the proof and the smoke gate.
+floorseam=$(find "$DIR" -name shots.log -exec grep -h '^SBFLOOR .* dL=' {} + 2>/dev/null || true)
+if [ -n "$floorseam" ]; then
+  if echo "$floorseam" | grep -q ' BROKEN$'; then bad "the arena floor reads as a disc against the field (SBFLOOR BROKEN):"; echo "$floorseam" | grep ' BROKEN$' | sed 's/^/    /'
+  else echo "ok: arena floor matches the field at its edge in $(echo "$floorseam" | wc -l | tr -d ' ') shots (SBFLOOR)"; fi
+  if echo "$floorseam" | grep -q ' UNRELIABLE$'; then echo "note: arena floor seam not measurable (A/A noise at or over half the threshold; neither passed nor failed, L435):"; echo "$floorseam" | grep ' UNRELIABLE$' | sed 's/^/    /'; fi
+fi
+
+# Scene-stop budgets must come from a fully visible frame: SBFLOOR hides the units for its three renders, and a budget line
+# taken in that window logs skinned=0 and the extra renders' draws (L443).
+nounits=$(find "$DIR" -name shots.log -exec grep -h '^SBBUDGET scene-[0-9]' {} + 2>/dev/null | grep ' skinned=0 ' || true)
+if [ -n "$nounits" ]; then bad "scene budget lines with no units on screen (measured inside the SBFLOOR renders?):"; echo "$nounits" | sed 's/^/    /'; fi
 
 if [ "$proof" = 1 ]; then echo "(proof tour: the short tour, not the full smoke gate)"; fi
 if [ "$fail" -eq 0 ]; then echo "SMOKE PASSED"; else echo "SMOKE FAILED"; fi

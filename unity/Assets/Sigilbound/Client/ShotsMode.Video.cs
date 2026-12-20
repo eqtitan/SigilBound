@@ -6,20 +6,28 @@
 // folder to video/<name>.mp4 and video/<name>.gif (tools/release/sheet-video.mjs encode) and drops the frames.
 //   -sbClipHeroes=a,b   per hero (the first VideoHeroMax): <hero>_battle, the hero alone as the team in the look battle
 //                       "day" (ClipLookPass's setup: stage 3-2 at New York noon, level 30, 5 stars), a seeded fight with a
-//                       staged opening (StageOpening: a foe acts first, then the hero strikes, then its ult) recorded from
+//                       staged opening (StageOpening: a foe acts first, then the hero's ult, then its basic strike) recorded from
 //                       HeroLead s for VideoSeconds s (SBVIDEO-COVER says how many strikes, ultimates and hits it held,
 //                       L157); and <hero>_turntable, the hero alone in its idle on the same day-lit stage 3-2 arena under
 //                       the battle light (TurntableBackdrop), the camera once round.
 //   -sbCapture=<items>  named captures (the workflow's capture_scene): items split by ';', each "<id>" or
-//                       "<id>:key=value,key=value", looked up in Captures (day, forge, arena for now; the team is the clip
-//                       heroes, else the starters), recorded as video-frames/scene_<id>[_<stage>]. A new sheet item (effects,
-//                       the Titan, Hell's Puzzle) is one more Captures entry. Common keys: seconds, lead, seed, tier
+//                       "<id>:key=value,key=value", looked up in Captures (day, forge, arena, fx, titan, puzzle; the team is
+//                       the clip heroes, else the starters), recorded as video-frames/scene_<id>[_<stage>|_<skill>|_<beat>]:
+//                         fx:skill=<name>   a staged skill (VideoSkill): the fx-skill-<name>-staged shot's hero, stage and
+//                                           spot (ShotsMode.StagedSkills), turns held, 3.0 s from 0.5 s before the cast
+//                         titan:beat=crit|bolt  the Titan practice fight (titan-1..6's staging), turns held, 3.0 s centred on
+//                                           a staged crit's number pop or a storm bolt's impact (VideoTitan)
+//                         puzzle            Hell's Puzzle, holder Ysolde, boss stage 2-6 at 1x: from the trigger through the
+//                                           5.0 s cinematic plus 0.5 s (VideoPuzzle)
+//                       A new sheet item is one more Captures entry. Common keys: seconds, lead, seed, tier
 //                       (Low|Medium|High|Ultra), gif (the GIF width the encoder uses, default 480), name. The screen size is
 //                       the player's: CI runs the captures in a second player at the first item's size= (default
 //                       1280x720), with -sbVideoNoHeroes so the clip heroes are only their team.
 // Sound (phase 3, L409): CI has no audio device and the mixer runs in wall time while the video steps fixed game time, so
 // nothing is recorded live. Instead every effect a battle clip plays is logged (Sound.CueLog: file, volume, pitch, pan) at
-// its frame, into video-frames/<name>/cues.txt, and the encoder mixes those files from Resources/Audio offline.
+// its frame, into video-frames/<name>/cues.txt, and the encoder mixes those files from Resources/Audio offline. Hell's
+// Puzzle's cue has a source of its own that its show seeks (and could Pause/UnPause) without passing PlayCue; CueWatch
+// follows that source every frame and writes those moves as an offset into the file and a stop time (L409's open point).
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -35,7 +43,7 @@ namespace Sigilbound.Client
         public const int VideoSeconds = 5, VideoHeroMax = 7, VideoSeed = 20261218;
         public const float VideoLead = 4f;
         // The hero clips' lead: the battle loop waits 0.5 s before its first actor, so 0.3 s shows the idle, then the
-        // staged foe's wind-up, its hit on the hero, the hero's strike and (time allowing) its ult inside the 5 s.
+        // staged foe's wind-up, its hit on the hero, the hero's ult and (time allowing) its basic strike inside the 5 s.
         public const float HeroLead = 0.3f;   // game seconds into the fight before recording: the battle intro has settled
         const string VideoRoot = "video-frames";
 
@@ -56,32 +64,102 @@ namespace Sigilbound.Client
                 if (!a.ContainsKey("lead")) a["lead"] = "1";
                 return app.VideoBattle(name, team, BattleSpec.ForStage(stage), a);
             },
+            // fx:skill=eruption[,seconds=3][,pre=0.5]: the staged skill (battle-scenes priority: eruption, thousand-winds,
+            // starless-rain, maelstrom, crack-the-sigil, rake, ascend; any StagedSkills name works)
+            ["fx"] = (app, name, a, team) => app.VideoSkill(name, a, team),
+            // titan:beat=crit|bolt[,seconds=3]
+            ["titan"] = (app, name, a, team) => app.VideoTitan(name, a, team),
+            // puzzle[,holder=ysolde][,stage=02-6][,after=0.5]
+            ["puzzle"] = (app, name, a, team) => app.VideoPuzzle(name, a, team),
         };
+        // The capture's file name (Core/VideoCaptures.Name): scene_<name>, else scene_<id> plus its skill, beat or stage.
+        public static string CaptureName(string id, Dictionary<string, string> args) => VideoCaptures.Name(id, args);
+        public const float SkillSeconds = 3f, SkillPre = 0.5f, TitanSeconds = 3f, PuzzleAfter = 0.5f;
         static IEnumerator Nothing() { yield break; }
 
-        // The cue sheet of the clip being recorded: (frame, file, volume, pitch, pan) per effect, from StartCues to WriteCues.
-        List<(int frame, string file, float vol, float pitch, float pan)> _cues;
+        // The cue sheet of the clip being recorded: one row per effect, from StartCues to WriteCues. offset (seconds into the
+        // file) and end (the frame it stops on, -1 = plays out) are only set for the cue source's seeks and Pause/UnPause.
+        sealed class CueRow { public int frame, end = -1; public string file; public float vol, pitch, pan, offset; }
+        List<CueRow> _cues;
         int _cueFrame0 = -1;   // Time.frameCount of the clip's frame 0 (set by Clip)
+        public const float CueKeepBefore = 6f;   // cues that started over 6 s before frame 0 are not written (they are over)
         // Starts logging every effect (Sound.CueLog). Call it before the action starts, so a cue that begins before the
         // clip's first frame is kept with a negative time (the encoder starts it part-way through).
         void StartCues()
         {
-            _cues = new List<(int, string, float, float, float)>(); _cueFrame0 = -1;
-            Sound.CueLog = (file, vol, pitch, pan) => _cues?.Add((Time.frameCount, file, vol, pitch, pan));
+            _cues = new List<CueRow>(); _cueFrame0 = -1; _cueOpen = null; _cueRun++; _cueFollow = new CueFollow(TrailerFps);
+            Sound.CueLog = (file, vol, pitch, pan) =>
+            {
+                if (_cues == null) return;
+                var row = new CueRow { frame = Time.frameCount, file = file, vol = vol, pitch = pitch, pan = pan };
+                _cues.Add(row);
+                // PlayCue's own source (Hell's Puzzle): CueWatch follows it from here
+                var src = Sound.I != null ? Sound.I.CueSource : null;
+                if (src != null && src.clip != null && src.clip.name == file && src.time < 0.05f)
+                {
+                    _cueOpen = row; _cueFollow.Start(Time.frameCount, src.time, AudioSettings.dspTime, src.pitch);
+                }
+            };
+            StartCoroutine(CueWatch(_cueRun));
         }
+
+        // Hell's Puzzle's cue plays on a source of its own (Sound.PlayCue) that its show moves without passing PlayCue: a seek
+        // past its hold section (no close-up, 2x/3x, a tap), a late start at the unfold, and Pause/UnPause. Each frame
+        // Core/CueFollow compares the source with the frame before, on the game clock (the mixer runs in wall time, L409):
+        // a Pause ends the cue's row, UnPause and a forward seek start a new row from their place in the file (offset).
+        // Logged as SBVIDEO-CUESRC lines.
+        CueRow _cueOpen; CueFollow _cueFollow; int _cueRun;
+        IEnumerator CueWatch(int run)
+        {
+            while (_cues != null && run == _cueRun)
+            {
+                var src = Sound.I != null ? Sound.I.CueSource : null;
+                var last = _cueOpen ?? _cues.LastOrDefault(c => c.end >= 0);
+                if (src != null && src.clip != null && last != null && (_cueFollow.Open || _cueFollow.Paused))
+                {
+                    if (src.clip.name != last.file) { _cueFollow.Stop(); _cueOpen = null; }   // another cue took the source
+                    else
+                    {
+                        var ev = _cueFollow.Step(Time.frameCount, src.isPlaying, src.time, AudioSettings.dspTime, src.pitch, src.clip.length);
+                        if (ev.HasValue)
+                        {
+                            var (kind, at, applied) = ev.Value;
+                            ShotLog($"SBVIDEO-CUESRC {kind} {last.file} at={at:0.00}s{(kind == "seek" ? (applied ? " applied" : " ignored (not ahead of the game clock)") : "")} frame={Time.frameCount - _cueFrame0}");
+                            if (applied && _cueOpen != null) _cueOpen.end = Time.frameCount;
+                            if (applied && kind != "pause")
+                            {
+                                var next = new CueRow { frame = Time.frameCount, file = last.file, vol = src.volume, pitch = src.pitch, pan = src.panStereo, offset = (float)at };
+                                _cues.Add(next); _cueOpen = next;
+                            }
+                            else if (kind == "pause") _cueOpen = null;
+                        }
+                        if (!_cueFollow.Open && !_cueFollow.Paused) _cueOpen = null;
+                    }
+                }
+                yield return null;
+            }
+        }
+
         // Stops logging and writes video-frames/<name>/cues.txt: "time file volume pitch pan" per line, time in seconds of
         // fixed game time from the clip's frame 0 (frame N = N / TrailerFps). Music and ambience beds are not in it.
         void WriteCues(string name, float seconds)
         {
             Sound.CueLog = null;
-            var cues = _cues; _cues = null;
-            if (cues == null) return;
+            var all = _cues; _cues = null; _cueOpen = null;
+            if (all == null) return;
             var inv = System.Globalization.CultureInfo.InvariantCulture;
-            var lines = new List<string> { $"# review-video cue sheet (ShotsMode.Video.cs): time_s file volume pitch pan; fps={TrailerFps} seconds={seconds.ToString("0.###", inv)} frame0={_cueFrame0} audio=Resources/Audio/<file>.ogg" };
+            float T(int frame) => (frame - _cueFrame0) / (float)TrailerFps;
+            // long over before the clip (the puzzle logs from its boss wave's start): not written, so they take no mixer input
+            var cues = all.Where(c => T(c.frame) >= -CueKeepBefore && (c.end < 0 || c.end > _cueFrame0)).ToList();
+            var lines = new List<string> { $"# review-video cue sheet (ShotsMode.Video.cs): time_s file volume pitch pan [offset_s until_s]; fps={TrailerFps} seconds={seconds.ToString("0.###", inv)} frame0={_cueFrame0} audio=Resources/Audio/<file>.ogg" };
             foreach (var c in cues)
-                lines.Add(string.Join("\t", ((c.frame - _cueFrame0) / (float)TrailerFps).ToString("0.000", inv), c.file, c.vol.ToString("0.0000", inv), c.pitch.ToString("0.0000", inv), c.pan.ToString("0.000", inv)));
+            {
+                var cols = new List<string> { T(c.frame).ToString("0.000", inv), c.file, c.vol.ToString("0.0000", inv), c.pitch.ToString("0.0000", inv), c.pan.ToString("0.000", inv) };
+                if (c.offset > 0 || c.end >= 0) { cols.Add(c.offset.ToString("0.000", inv)); cols.Add(c.end >= 0 ? T(c.end).ToString("0.000", inv) : "-"); }
+                lines.Add(string.Join("\t", cols));
+            }
             try { System.IO.File.WriteAllLines(System.IO.Path.Combine(_shotDir, VideoRoot, name, "cues.txt"), lines); } catch (Exception) { }
-            ShotLog($"SBVIDEO-CUES {name} {cues.Count} effects ({cues.Count(c => c.frame < _cueFrame0)} before frame 0)");
+            ShotLog($"SBVIDEO-CUES {name} {cues.Count} effects ({cues.Count(c => c.frame < _cueFrame0)} before frame 0, {all.Count - cues.Count} over before it left out, {cues.Count(c => c.offset > 0 || c.end >= 0)} cue-source moves)");
         }
         static string Arg(Dictionary<string, string> a, string key, string fallback) => a.TryGetValue(key, out var v) && v.Length > 0 ? v : fallback;
         static float ArgF(Dictionary<string, string> a, string key, float fallback) => float.TryParse(Arg(a, key, ""), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var f) ? f : fallback;
@@ -93,21 +171,8 @@ namespace Sigilbound.Client
             int s = (ch - 1) * GameData.StagesPerChapter + stop - 1;
             return ch >= 1 && stop >= 1 && stop <= GameData.StagesPerChapter && s < GameData.TotalStages ? s : -1;
         }
-        // "arena:stage=04-6,tier=Low;day" -> [("arena", {stage, tier}), ("day", {})].
-        public static List<(string id, Dictionary<string, string> args)> ParseCaptures(string spec)
-        {
-            var list = new List<(string, Dictionary<string, string>)>();
-            foreach (var item in (spec ?? "").Split(';').Select(x => x.Trim()).Where(x => x.Length > 0))
-            {
-                int c = item.IndexOf(':');
-                var args = new Dictionary<string, string>();
-                if (c > 0)
-                    foreach (var kv in item.Substring(c + 1).Split(',').Where(x => x.Contains('=')))
-                        args[kv.Substring(0, kv.IndexOf('=')).Trim()] = kv.Substring(kv.IndexOf('=') + 1).Trim();
-                list.Add((c > 0 ? item.Substring(0, c) : item, args));
-            }
-            return list;
-        }
+        // "arena:stage=04-6,tier=Low;day" -> [("arena", {stage, tier}), ("day", {})] (Core/VideoCaptures.Parse).
+        public static List<(string id, Dictionary<string, string> args)> ParseCaptures(string spec) => VideoCaptures.Parse(spec);
 
         static List<string> VideoArgList(string prefix) => Environment.GetCommandLineArgs().Where(a => a.StartsWith(prefix, StringComparison.Ordinal))
             .SelectMany(a => a.Substring(prefix.Length).Split(',')).Select(x => x.Trim()).Where(x => x.Length > 0).Distinct().ToList();
@@ -138,7 +203,7 @@ namespace Sigilbound.Client
             foreach (var (cid, args) in captures)
             {
                 if (!Captures.TryGetValue(cid, out var capture)) { ShotLog($"SBVIDEO capture {cid}: unknown (known: {string.Join(", ", Captures.Keys)})"); continue; }
-                string name = "scene_" + Arg(args, "name", cid + (args.TryGetValue("stage", out var st) ? "_" + st : ""));
+                string name = CaptureName(cid, args);
                 for (int n = 2; !names.Add(name); n++) name = $"{name}_{n}";
                 string tier = Arg(args, "tier", "");
                 if (tier.Length > 0 && Array.IndexOf(Quality.Tiers, tier) < 0) { ShotLog($"SBVIDEO {name}: tier {tier} is not one of {string.Join("|", Quality.Tiers)}; kept the tour's"); tier = ""; }
@@ -185,7 +250,8 @@ namespace Sigilbound.Client
             yield return null;
             var beats = new List<string>();
             UnityEngine.Random.InitState(seed);
-            BattleController.Beat = s => beats.Add(s);
+            int clipFrame0 = int.MaxValue;   // the frame recording starts; a beat's time in the clip is from here
+            BattleController.Beat = s => beats.Add(Time.frameCount >= clipFrame0 ? $"{s} @{(Time.frameCount - clipFrame0) / (float)TrailerFps:0.00}s" : s);
             Time.captureFramerate = TrailerFps;
             // reveal=1: the warm-up fight played the lair reveal; the recorded one plays it again
             if (Arg(args, "reveal", "0") == "1") BattleController.ForgetLairReveals();
@@ -196,7 +262,7 @@ namespace Sigilbound.Client
                 // before the battle loop's first actor (it waits 0.5 s after Begin), so the staged order is the one played
                 if (Arg(args, "staged", "0") == "1") ShotLog($"SBVIDEO {name} {StageOpening(Battle.Engine)}");
                 for (int f = 0; f < lead * TrailerFps && Battle.InProgress; f++) yield return null;
-                beats.Clear();
+                beats.Clear(); clipFrame0 = Time.frameCount;
                 yield return Clip(name, seconds, null, VideoRoot);
                 WriteCues(name, seconds);
                 EncodeHints(name, args);
@@ -214,16 +280,20 @@ namespace Sigilbound.Client
                 int strike = beats.Count(b => b.StartsWith($"contact {id} ", StringComparison.Ordinal) && b.Contains(" ult=0"));
                 int ult = beats.Count(b => b.StartsWith($"contact {id} ", StringComparison.Ordinal) && b.Contains(" ult=1"));
                 int hit = beats.Count(b => b.StartsWith($"cue {id} ", StringComparison.Ordinal));
-                ShotLog($"SBVIDEO-COVER {name} {id} strike={strike} ult={ult} hit={hit}{(strike == 0 || ult == 0 || hit == 0 ? " PARTIAL" : "")}");
+                string at = string.Join(",", beats.Where(b => b.StartsWith($"contact {id} ", StringComparison.Ordinal) || b.StartsWith($"cue {id} ", StringComparison.Ordinal))
+                    .Select(b => (b.StartsWith("cue", StringComparison.Ordinal) ? "hit" : b.Contains(" ult=1") ? "ult" : "strike") + (b.LastIndexOf(" @", StringComparison.Ordinal) is int k && k >= 0 ? b.Substring(k + 1) : "")).Take(8));
+                ShotLog($"SBVIDEO-COVER {name} {id} strike={strike} ult={ult} hit={hit}{(strike == 0 || ult == 0 || hit == 0 ? " PARTIAL" : "")} at=[{at}]");
             }
         }
 
         // A staged opening for a one-hero review clip (capture-only: the engine's units for this fight, no game rule changed).
         // Turn order is by turn meter (Core Battle.NextActor: the fullest meter over TmFull acts; acting sets it to 0), so:
         // the first foe of the opening wave starts over full and acts first (a hit taken), the hero starts just under it
-        // and acts second; its skills 2 and 3 wait (cooldowns tick at the start of its turn), so that turn is its basic
-        // strike and its next one can be the ult. The foes are slowed to a third of the hero's speed (a weak, slow group),
-        // so the hero's second turn comes before theirs. Same seed, same order in every build.
+        // and acts second with its ult ready (AiChoose casts the longest-cooldown usable skill), and skill 2 waits, so its
+        // next turn is its basic strike. The foes are slowed to a third of the hero's speed (a weak, slow group), so the
+        // hero's second turn comes before theirs. Same seed, same order in every build. The ult used to come third (basic
+        // first): it landed after the 5 s window on most heroes (SBVIDEO-COVER ult=0 for Obrecht, Morwenna, Ysabeau), and
+        // the ult is the beat a reviewer needs most, so it goes second and the basic takes the window's tail.
         static string StageOpening(Sigilbound.Core.Battle b)
         {
             var hero = b?.Allies.FirstOrDefault(u => u.Alive);
@@ -232,9 +302,233 @@ namespace Sigilbound.Client
             foreach (var u in b.Units) u.Tm = 0;
             foes[0].Tm = Sigilbound.Core.Battle.TmFull + 200;
             hero.Tm = Sigilbound.Core.Battle.TmFull + 100;
-            for (int i = 1; i < hero.Cds.Length; i++) hero.Cds[i] = i == 2 ? 2 : 3;
+            for (int i = 1; i < hero.Cds.Length; i++) hero.Cds[i] = i == 2 ? 0 : 3;
             foreach (var f in foes) f.Spd = Math.Min(f.Spd, hero.Spd / 3);
-            return $"staged: first {foes[0].Template.Id}, then {hero.Template.Id} (basic, then ult); {foes.Count} foes at spd<={hero.Spd / 3:0.#}";
+            return $"staged: first {foes[0].Template.Id}, then {hero.Template.Id} (ult, then basic); {foes.Count} foes at spd<={hero.Spd / 3:0.#}";
+        }
+
+        // The fresh save every capture starts from (VideoBattle's): the heroes as the team (LookTeam: level 30, 5 stars, every
+        // stage open, auto at speed 1), else the starters; lv > 0 raises the team (the scene tour's level 60, so a late
+        // chapter's foes don't end the fight before the turns are held).
+        Game VideoGame(int seed, IEnumerable<string> ids, int lv = 0)
+        {
+            var g = new Game(new SaveData(), seed: seed);
+            g.StartWith(GameData.Starters[0]);
+            var list = ids?.ToList() ?? new List<string>();
+            var added = LookTeam(g, list.Count > 0 ? list : g.S.team.Select(uid => g.S.heroes.First(h => h.uid == uid).id).ToList());
+            if (lv > 0) foreach (var h in added) h.level = Math.Max(h.level, lv);
+            return g;
+        }
+        // Starts the battle from Home and waits for every model (and a boss stop's lair reveal, 2.5 s); false if it never began.
+        IEnumerator VideoBegin(string name, BattleSpec spec, Action<bool> began)
+        {
+            CloseModal(); Go(ScreenId.Home);
+            yield return new WaitForSecondsRealtime(1f);
+            if (spec.Mode == BattleMode.Stage) HeroModels.Preload(Game.StageWaves(spec.Stage).SelectMany(w => w).Select(e => (e.Template.Id, e.El, false, true)).ToList());
+            Battle.Begin(spec);
+            if (!Battle.InProgress) { ShotLog($"SBVIDEO {name}: the battle did not start"); began(false); yield break; }
+            yield return new WaitForSecondsRealtime(2.5f);
+            for (float until = Time.realtimeSinceStartup + 60f; Battle.InProgress && Battle.ModelsPending() && Time.realtimeSinceStartup < until; ) yield return null;
+            if (Battle.ModelsPending()) ShotLog($"SBVIDEO {name}: a model still loading");
+            began(Battle.InProgress);
+        }
+        // Holds the battle's turns (L412 round 3: the current turn finishes, nothing new starts) and lets the last cast fade.
+        IEnumerator VideoHold(float settle, Action<bool> held)
+        {
+            Battle.HoldTurns = true;
+            for (float until = Time.realtimeSinceStartup + 15f; Battle.InProgress && !Battle.AtHold && Time.realtimeSinceStartup < until; ) yield return null;
+            bool ok = Battle.AtHold;
+            yield return new WaitForSecondsRealtime(settle);
+            held(ok);
+        }
+        void VideoCleanup()
+        {
+            Sound.CueLog = null; _cues = null;
+            Time.captureFramerate = 0; Time.timeScale = 1f;
+            if (Battle != null) Battle.HoldTurns = false;
+            if (Battle != null && Battle.InProgress) Battle.End(ScreenId.Home);
+        }
+
+        // fx:skill=<name>: the staged skill shot as a clip (battle-scenes spec). The same cast as fx-skill-<name>-staged (the
+        // scene tour's StagedSkills: hero, skill, element, stage, and Battle.StageSkill's spot on the team), turns held so
+        // only the cast plays, at game time (fixed 30 steps a second): recorded from `pre` s (0.5) before the cast for 3.0 s,
+        // through its ground effects' peak (SkillFx.FlatPeak, logged) and about 1.5 s after. Battle.StageSkill(sound: true)
+        // plays the cues the battle plays for that cast (cast or swing, ult signature, each hit), so the cue sheet has them.
+        IEnumerator VideoSkill(string name, Dictionary<string, string> a, List<string> team)
+        {
+            string skill = Arg(a, "skill", "eruption");
+            var found = FindStagedSkill(skill);
+            if (found == null) { ShotLog($"SBVIDEO {name}: {skill} is not a staged skill (known: {string.Join(", ", StagedSkillScenes.SelectMany(t => StagedSkills(t)).Select(x => x.name))})"); yield break; }
+            var (tag, hero, idx, el) = found.Value;
+            int stage = StageOf(tag.Substring("scene-".Length));
+            float seconds = ArgF(a, "seconds", SkillSeconds), pre = ArgF(a, "pre", SkillPre);
+            int seed = int.TryParse(Arg(a, "seed", ""), out var sd) ? sd : VideoSeed;
+            ShotLog($"SBVIDEO {name} skill={skill} hero={hero} idx={idx} el={(el.HasValue ? el.Value.ToString() : "own")} stage={tag} seconds={seconds:0.0} pre={pre:0.00} seed={seed}");
+            if (Battle.InProgress) Battle.End(ScreenId.Home);   // L037
+            G = VideoGame(seed, team, 60);
+            UnityEngine.Random.InitState(seed);
+            bool began = false, held = false;
+            yield return VideoBegin(name, BattleSpec.ForStage(stage), b => began = b);
+            if (!began) { VideoCleanup(); yield break; }
+            yield return VideoHold(1.6f, h => held = h);
+            bool cast = false; float peakIn = -1, peakLevel = 0;
+            int castFrame = Mathf.RoundToInt(pre * TrailerFps);
+            Battle.ClearStageBanner();   // proof 50443838847: the held fight's last cast ("Thousand Winds") showed until the staged one
+            Time.timeScale = 1f; Time.captureFramerate = TrailerFps;
+            StartCues();
+            try
+            {
+                yield return Clip(name, seconds, null, VideoRoot, i =>
+                {
+                    if (i == castFrame) cast = Battle.InProgress && Battle.StageSkill(hero, idx, el, true);
+                    else if (i == castFrame + 1 && cast && SkillFx.I != null) (peakIn, peakLevel) = SkillFx.I.FlatPeak();
+                });
+                WriteCues(name, seconds);
+                EncodeHints(name, a);
+                string peak = peakIn < 0 ? "?" : $"{(castFrame + 1f) / TrailerFps + peakIn:0.00}s";
+                ShotLog($"SBVIDEO-FX {name} skill={skill} cast={(cast ? "yes" : "NO")} at={castFrame / (float)TrailerFps:0.00}s peak={peak} level={peakLevel:0.00} turnsHeld={held} area=({Battle.LastAreaAt.x:0.0},{Battle.LastAreaAt.z:0.0}){(cast ? "" : " MISSING")}");
+            }
+            finally { VideoCleanup(); }
+        }
+
+        // titan:beat=crit|bolt: the Titan practice fight as titan-1..6 stage it (its arrival intro, the fight settled), turns
+        // held so the Titan stands free, then 3.0 s at game time centred on the beat: crit = a team hero's critical blow
+        // through the hit path's pieces (Battle.StageTitanCrit: weapon x plate, the stagger, the "CRIT" number pop); bolt = the
+        // storm bolt as the Titan fight lands it (titan-bolt-read: Battle.TitanBoltSpot, the Titan's shoulder on the side of the
+        // team's middle gap; else the search below) with its own crack-and-impact cue (titanBolt, played by the bolt itself).
+        // Both logged as SBVIDEO-TITAN with the beat's clip time.
+        IEnumerator VideoTitan(string name, Dictionary<string, string> a, List<string> team)
+        {
+            string beat = Arg(a, "beat", "crit");
+            if (beat != "crit" && beat != "bolt") { ShotLog($"SBVIDEO {name}: beat must be crit or bolt"); yield break; }
+            float seconds = ArgF(a, "seconds", TitanSeconds);
+            int seed = int.TryParse(Arg(a, "seed", ""), out var sd) ? sd : VideoSeed;
+            ShotLog($"SBVIDEO {name} titan beat={beat} seconds={seconds:0.0} seed={seed}");
+            if (Battle.InProgress) Battle.End(ScreenId.Home);   // L037
+            G = VideoGame(seed, team, 60);
+            UnityEngine.Random.InitState(seed);
+            CloseModal(); Go(ScreenId.Home);
+            yield return new WaitForSecondsRealtime(1f);
+            Battle.Begin(BattleSpec.TitanPractice());
+            if (!Battle.InProgress) { ShotLog($"SBVIDEO {name}: the Titan fight did not start"); VideoCleanup(); yield break; }
+            yield return new WaitForSecondsRealtime(6f);   // titan-1..6: the arrival intro first
+            yield return LayoutQuiet(20f);
+            bool held = false;
+            yield return VideoHold(1.6f, h => held = h);
+            Battle.ClearStageBanner();   // proof 50446924957: both beats showed the held fight's last cast ("Heartfire Torrent")
+            string hero = G.S.team.Select(uid => G.HeroByUid(uid)?.id).FirstOrDefault(x => x != null) ?? GameData.Starters[0];
+            Vector3 boltAt = Vector3.zero;
+            if (beat == "bolt")
+            {
+                if (ArenaReactor.Live == null || Arena.Cam == null) { ShotLog($"SBVIDEO {name}: no arena reactor on the Titan arena (no bolt)"); VideoCleanup(); yield break; }
+                // Near the middle of the shot. The Titan camera looks up from low down, so almost no floor shows (proof 50443838847:
+                // rays through the screen's lower half missed the ground and the bolt fell below the frame; fx-bolt-staged's 0.16 x
+                // spot was at the left edge in 50440314471): a floor point ahead of the camera, beside the Titan's body, whose
+                // impact lands in the frame left of centre (x 0.25-0.45, y 0.05-0.55), the nearest that fits.
+                if (Battle.TitanBoltSpot() is Vector3 spot) boltAt = spot;
+                else
+                {
+                    var cam = Arena.Cam.transform; var fwd = cam.forward; fwd.y = 0; fwd = fwd.sqrMagnitude > 1e-4f ? fwd.normalized : Vector3.forward;
+                    var right = Vector3.Cross(Vector3.up, fwd); bool found = false;
+                    foreach (var dist in new[] { 10f, 14f, 18f, 24f, 32f, 42f })
+                    {
+                        foreach (var side in new[] { -4f, -6f, -8f, -11f, -14f })
+                        {
+                            var p = cam.position + fwd * dist + right * side; p.y = 0;
+                            var v = Arena.Cam.WorldToViewportPoint(p);
+                            if (v.z > 0 && v.x >= 0.25f && v.x <= 0.45f && v.y >= 0.05f && v.y <= 0.55f) { boltAt = p; found = true; break; }
+                        }
+                        if (found) break;
+                    }
+                    if (!found) { var p = cam.position + fwd * 24f - right * 8f; p.y = 0; boltAt = p; }
+                }
+                var vp = Arena.Cam.WorldToViewportPoint(boltAt);
+                ShotLog($"SBVIDEO {name} bolt lands at ({boltAt.x:0.0},{boltAt.y:0.0},{boltAt.z:0.0}), screen ({vp.x:0.00},{vp.y:0.00})");
+            }
+            int at = Mathf.RoundToInt(seconds * 0.5f * TrailerFps), beatFrame = -1, boltFrames = 0;
+            string result = "not staged";
+            Time.timeScale = 1f; Time.captureFramerate = TrailerFps;
+            StartCues();
+            try
+            {
+                yield return Clip(name, seconds, null, VideoRoot, i =>
+                {
+                    if (beat == "bolt" && ArenaReactor.Live != null && ArenaReactor.Live.BoltShown) boltFrames++;   // frames the bolt's line drew (counted after the previous frame's capture)
+                    if (i < at || beatFrame >= 0 || !Battle.InProgress) return;
+                    if (beat == "crit")
+                    {
+                        result = Battle.StageTitanCrit(hero);   // busy: the next frame (a move still finishing)
+                        if (result == "ok" || i > at + 15) beatFrame = i;
+                    }
+                    else
+                    {
+                        ArenaReactor.Live.StageStrike(boltAt);   // plays its own cue (titanBolt)
+                        result = "ok"; beatFrame = i;
+                    }
+                });
+                WriteCues(name, seconds);
+                EncodeHints(name, a);
+                ShotLog($"SBVIDEO-TITAN {name} beat={beat} {result} at={(beatFrame < 0 ? "-" : $"{beatFrame / (float)TrailerFps:0.00}s")} hero={hero} turnsHeld={held}{(beat == "bolt" ? $" boltAt=({boltAt.x:0.0},{boltAt.z:0.0}) boltFrames={boltFrames}" : "")}{(result == "ok" ? "" : " MISSING")}");
+            }
+            finally { VideoCleanup(); }
+        }
+
+        // puzzle: Hell's Puzzle as the player sees it at 1x (the full show: the push-in, the unfold, the breathing hold, the
+        // chains, the crush and the price; Core/PuzzleCloseup.Total(1) = 5.0 s). Holder Ysolde (max stars and level, holding
+        // the puzzle) with the team, boss stage 2-6; the waves before the boss at 3x in wall time, the boss wave at 1x on game
+        // time (Time.captureFramerate) with the cue log on; recording starts on the frame after the show starts (the battle's
+        // PuzzleClock) and runs 5.0 s + `after` (0.5). The cue's own source is followed by CueWatch (seeks, Pause/UnPause), so
+        // its hum stays under the close-up's hold. SBVIDEO-PUZZLE logs the show clock at frame 0 and the close-up's weight.
+        IEnumerator VideoPuzzle(string name, Dictionary<string, string> a, List<string> team)
+        {
+            string holder = Arg(a, "holder", "ysolde");
+            int stage = StageOf(Arg(a, "stage", "02-6"));
+            if (GameData.Hero(holder) == null || stage < 0) { ShotLog($"SBVIDEO {name}: holder must be a hero id and stage chapter-stop like 02-6"); yield break; }
+            float after = ArgF(a, "after", PuzzleAfter), seconds = ArgF(a, "seconds", (float)PuzzleCloseup.Total(1) + after);
+            int seed = int.TryParse(Arg(a, "seed", ""), out var sd) ? sd : VideoSeed;
+            if (Battle.InProgress) Battle.End(ScreenId.Home);   // L037
+            var mates = (team.Count > 0 ? team : new List<string>(GameData.Starters)).Where(x => x != holder).Take(3);
+            var g = VideoGame(seed, new[] { holder }.Concat(mates));
+            var ph = g.S.team.Select(uid => g.HeroByUid(uid)).FirstOrDefault(h => h != null && h.id == holder);
+            if (ph == null) { ShotLog($"SBVIDEO {name}: {holder} is not in the team"); yield break; }
+            ph.stars = GameData.MaxStars; ph.level = GameData.MaxLevelFor(ph.stars);
+            g.S.puzzleOwned = true; g.EquipPuzzle(ph);
+            G = g;
+            ShotLog($"SBVIDEO {name} puzzle holder={holder} stage={Arg(a, "stage", "02-6")} team={string.Join(",", g.S.team.Select(uid => g.HeroByUid(uid)?.id))} seconds={seconds:0.00} seed={seed}");
+            BattleController.ForgetPuzzleCloseup();   // the close-up plays (auto-replay and Auto Climb show it once a session)
+            UnityEngine.Random.InitState(seed);
+            bool began = false;
+            yield return VideoBegin(name, BattleSpec.ForStage(stage), b => began = b);
+            if (!began) { VideoCleanup(); yield break; }
+            bool bossWave = false;
+            try
+            {
+                for (float until = Time.realtimeSinceStartup + 240f; Battle.InProgress && Battle.PuzzleClock < 0 && Time.realtimeSinceStartup < until; )
+                {
+                    var core = Battle.Engine;
+                    bool boss = core != null && core.Wave >= core.Waves.Count - 1;
+                    if (boss && !bossWave)
+                    {
+                        bossWave = true; Time.captureFramerate = TrailerFps; StartCues();
+                        ShotLog($"SBVIDEO {name} boss wave at {Time.realtimeSinceStartup:0} s: 1x on game time, cue log on");
+                    }
+                    Time.timeScale = boss ? 1f : 3f;
+                    yield return null;
+                }
+                if (Battle.PuzzleClock < 0) { ShotLog($"SBVIDEO-PUZZLE {name} did not open (bossWave={bossWave}, inProgress={Battle.InProgress}) MISSING"); yield break; }
+                if (!bossWave) { Time.captureFramerate = TrailerFps; StartCues(); }
+                float clock0 = -1, maxW = 0, speed = Time.timeScale;
+                yield return Clip(name, seconds, null, VideoRoot, i =>
+                {
+                    if (i == 1) clock0 = Battle.PuzzleClock;   // runs on frame 0's frame, after its capture
+                    maxW = Mathf.Max(maxW, Battle.PuzzleCamWeight);
+                });
+                int cueRows = _cues != null ? _cues.Count(c => c.file == "sfx_hells_puzzle") : 0;
+                WriteCues(name, seconds);
+                EncodeHints(name, a);
+                ShotLog($"SBVIDEO-PUZZLE {name} holder={holder} showAtFrame0={clock0:0.00}s seconds={seconds:0.00} closeup={(maxW >= 0.999f ? "yes" : maxW > 0.001f ? "partial" : "NO")} maxWeight={maxW:0.00} speed={speed:0.#} cueRows={cueRows}{(cueRows == 0 ? " NO-CUE" : "")}");
+            }
+            finally { VideoCleanup(); }
         }
 
         // The turntable's backdrop: the arena the day look battle builds (BattleController.Begin's Build + BrightenBattle for

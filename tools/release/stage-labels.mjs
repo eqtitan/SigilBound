@@ -3,7 +3,8 @@
 // no art, balance or store change merges by itself once CI, the candidate build and the art + QA gates pass; anything
 // else waits for the owner. This makes "is it art?" mechanical: it reads the changed files, not anyone's judgement.
 //
-//   node tools/release/stage-labels.mjs --pr 92 [--apply]     one PR (gh); --apply sets its labels
+//   node tools/release/stage-labels.mjs --pr 92 [--apply] [--branch codex/x]   one PR (gh); --apply sets its labels
+//                                                     (and owner-hold when --branch is a codex/ branch)
 //   node tools/release/stage-labels.mjs --prs 87,88,92        a stage: the union of its PRs
 //   node tools/release/stage-labels.mjs --range main..stage/13
 //
@@ -27,6 +28,8 @@ export const RULES = {
     // art by itself: a look change made by code shows in the candidate build, which the art director gates on every stage.
     (f) => /^unity\/Tools~\/(models|blenderforge)\/.*\.json$/.test(f) && !/package(-lock)?\.json$/.test(f),
     (f) => f.startsWith("unity/Assets/StreamingAssets/Models/") && !f.endsWith(".md"),
+    // Art dropped by Codex or a person for Claude to integrate (docs/sigilbound/studio/CODEX_WORKFLOW.md): manifests count too.
+    (f) => f.startsWith("unity/Tools~/artgen/intake/") && !f.endsWith(".md") && !f.endsWith("TEMPLATE.manifest.json"),
     (f) => f.startsWith("unity/Assets/Sigilbound/Art/") || f.startsWith("unity/Assets/Sigilbound/Shaders/") || f.startsWith("unity/Assets/Sigilbound/Client/Shaders/"),
     (f) => /^unity\/Assets\/Sigilbound\/Core\/(Kit|Art|Rig)\//.test(f),
     (f) => /^unity\/Assets\/Sigilbound\/Core\/(Looks|HeroArt[^/]*|FaceExpressions|SpringSolver|SceneGen|SceneMeshes[^/]*|Biomes)\.cs$/.test(f),
@@ -42,6 +45,11 @@ export const RULES = {
     (f) => f === "unity/Assets/Resources/Licences.txt" || f === "unity/Assets/Sigilbound/Core/LicenceText.cs",
   ],
 };
+
+// Owner rule 2026-12-20 (docs/sigilbound/studio/CODEX_WORKFLOW.md section 8): every PR from a Codex branch waits for the
+// owner, whatever it changes, so the PR workflow adds "owner-hold" to it. Only ever added here, never removed (the owner
+// takes it off by hand).
+export const holdFor = (branch = "") => /^codex\//i.test(branch);
 
 // files: changed paths; changelog: the ADDED lines of unity/Assets/Resources/Changelog.txt (a "balance:" line is balance).
 export function classify(files, changelog = []) {
@@ -75,7 +83,13 @@ if (import.meta.url === pathToFileURL(process.argv[1] || "").href) {
     const colors = { "stage:art": "D93F0B", "stage:balance": "FBCA04", "stage:store": "5319E7", "stage:auto-ok": "0E8A16" };
     for (const l of all) try { sh("gh", ["label", "create", l, "--color", colors[l], "--description", "Set by tools/release/stage-labels.mjs (owner rule 2026-12-04)"]); } catch { /* exists */ }
     const remove = all.filter((l) => !r.labels.includes(l));
-    sh("gh", ["pr", "edit", opt("--pr"), "--add-label", r.labels.join(","), "--remove-label", remove.join(",")]);
+    const add = [...r.labels];
+    if (holdFor(opt("--branch"))) {
+      try { sh("gh", ["label", "create", "owner-hold", "--color", "B60205", "--description", "Waits for the owner (set by hand, or on every codex/ PR)"]); } catch { /* exists */ }
+      add.push("owner-hold");
+      console.log(`owner-hold: ${opt("--branch")} is a Codex branch (owner rule 2026-12-20)`);
+    }
+    sh("gh", ["pr", "edit", opt("--pr"), "--add-label", add.join(","), "--remove-label", remove.join(",")]);
     console.log(`applied to PR #${opt("--pr")}`);
   }
 }

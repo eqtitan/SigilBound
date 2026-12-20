@@ -114,10 +114,10 @@ static class BattleLightTests
         bool Wired(string s) => s.Contains("float _SigilEdge; float _SigilLift;") && s.Contains("_SigilLift * saturate(1.0 - lum / 0.25) * 0.25") && (s.Contains("_SigilEdge * 0.6 * smoothstep(0.45, 0.95, 1.0 - nv)") || s.Contains("_SigilEdge * 0.6 * smoothstep(0.45 + max(0.0, _RimFrom - 0.5), 0.95, 1.0 - nv)"));   // the painted shader starts it at _RimFrom (RimFromEdgeTests)
         check(Wired(ch) && Wired(pa) && pa.Contains("if (_Hollow < 0.5)"), "dark heroes: both character shaders draw the edge light and the midtone lift (Hollows keep their own look)");
         var arena = Read("Client/Arena.cs");
-        check(arena.Contains("BattleLight.Edge(li.Mood, li.Night, li.WorldTint)") && arena.Contains("BattleLight.Key(_battleSun)") && arena.Contains("BattleLight.ShadowDistance(tier, camDist)") && arena.Contains("\"GroundArena\"") && arena.Contains("SetShadowDistance(_battleShadowDist)"),
+        check(arena.Contains("BattleLight.Edge(li.Mood, li.Night, li.WorldTint)") && arena.Contains("BattleLight.Key(_battleSun)") && arena.Contains("BattleLight.ShadowDistance(tier, camDist)") && arena.Contains("if (r.gameObject.name != \"Ground\") continue;") && arena.Contains("foreach (var m in r.sharedMaterials)") && arena.Contains("SetShadowDistance(_battleShadowDist)"),
               "battle light: the arena sets the edge, key, shadow distance and floor, and puts the shadow distance back after the battle");
         var sc = Read("Client/Scenery.cs");
-        check(sc.Contains("patch.name = \"GroundArena\"") && sc.Contains("forge: th.Forge") && sc.Contains("CrystalMat(mote)"), "Sigil Forge arena: the sharp forge floor patch and shaded crystals are built");
+        check(sc.Contains("new[] { _groundMat, _arenaFloorMat }") && sc.Contains("forge: th.Forge") && sc.Contains("CrystalMat(mote)"), "Sigil Forge arena: the sharp forge floor patch and shaded crystals are built");
         var tp = Read("Client/TapProps.cs"); var ui = Read("Client/Ui.cs");
         check(tp.Contains("if (Ui.OverUi(") && tp.Contains("> 14 * Ui.Scale") && ui.Contains("public static bool OverUi(") && ui.Contains("Solid(hitR);") && Read("Client/Skin.cs").Contains("Ui.Solid(r);"),
               "tap props: a tap on a button, panel or card, or a drag, never flares a prop");

@@ -96,21 +96,50 @@ namespace Sigilbound.Core
         public const double GroundCentre = 0.1, GroundRipple = 0.1, GroundRimFrom = 0.45, GroundRimTo = 0.8;
         public const double GroundCentreMax = 0.25, GroundInner = 0.3;
         // Round 5: the brightest a ground decal adds to the floor (displayed channel), so the floor shows through any circle.
-        public const double GroundPeak = 0.5;
+        // L412 round 3: 0.5 stacked over a night floor passed the bloom threshold and hazed the whole area (staged Maelstrom 0.55).
+        public const double GroundPeak = 0.24;
+        // L412 round 4 (Thousand Winds and Ascend staged read faint on a night floor): a small ground ring (a hit, a buff, a
+        // signature) may be brighter than a wide area layer; it covers little of the floor, so it keeps the floor readable
+        // while its rim stands out. The cap rises from GroundPeak at PeakSize m across to PeakBoost x that for small rings.
+        public const double PeakSize = 3.0, PeakBoost = 2.0;
+        // L425 round 2 (owner: Eruption's rim brighter, obvious at phone size): its hot rim texture is a thin band at the edge
+        // only (FxTextures.HotRim, clear inside 0.87 of the radius), so it may run brighter than the ground cap without
+        // filling the floor round anyone's feet.
+        // Eruption's fire ring (L425 round 5): no flame tongue within RimClear m of a unit's feet, and the arc nearest the camera
+        // at RimFront of the height, so the fire frames the units on and inside the rim instead of covering their legs.
+        public const double RimClear = 0.7, RimFront = 0.6;   // round 17: 0.45 left tongues in front of a rim ally's shins
+        public const double HotRimPeak = 1.8;
+        public static double GroundPeakAt(double size) => GroundPeak * Math.Max(1, Math.Min(PeakBoost, PeakSize / Math.Max(0.01, size)));
         // The layout tour's floor check (ShotsMode FloorStats, staged area shots): the floor within FloorProbe m of the circle's
         // centre must keep FloorKeep of its luminance spread and at most FloorClip of its pixels may clip; else SOLID (a gate).
         public const double FloorProbe = 1.5, FloorKeep = 0.6, FloorClip = 0.3;   // round 10: 0.35 passed a filled water plate (0.45)
         public static bool FloorSolid(double kept, double clipped) => kept < FloorKeep || clipped > FloorClip;
+        // L412 (readability, the other side of FloorKeep): a staged ground effect's rim must stand out from the floor next
+        // to it. Per ring drawn (its world centre and radius projected): at each of 48 angles the brightest displayed channel
+        // in its rim band (RimBand of the radius, effect pixels only) minus the median of the floor just outside (RimOut); the
+        // ring's rimDelta is the median over the angles, the effect's the best ring. Calibrated on proof 50412618322's frames
+        // (the same measure on the saved shots): readable Ascend 0.27-0.28, Thousand Winds 0.38, Crack the Sigil 0.46,
+        // Rake 0.46, Dawnbreak's area ring 0.24; b0ae7770's nearly invisible Thousand Winds ring 0.13. RimMin sits between.
+        public const double RimBandFrom = 0.6, RimBandTo = 1.0, RimOutFrom = 1.08, RimOutTo = 1.3, RimMin = 0.18;
+        // Logged (SBFX floor ... rimDelta=, FAINT? under RimMin), not yet a gate: the build's projected rings have not been
+        // checked against the hand-placed ones the line comes from; the smoke check prints FAINT? lines.
+        public const bool RimGate = false;
+        public static bool RimFaint(double rimDelta) => rimDelta < RimMin;
         // Round 7 (the scene shots' check, ShotsMode SceneFloor): an additive disc keeps the floor's spread but lifts it flat
         // (a green disc over a dark floor), so there the floor kept is its relative contrast (spread / mean) with the effect
         // over that without it.
         public static double FloorKept(double meanWith, double spreadWith, double meanWithout, double spreadWithout)
             => spreadWithout <= 1e-4 || meanWithout <= 1e-4 || meanWith <= 1e-4 ? 1 : (spreadWith / meanWith) / (spreadWithout / meanWithout);
-        public static double GroundMask(double d)
-        {
-            double rim = Smooth(GroundRimFrom, GroundRimTo, d), s = Math.Sin(d * Math.PI * 5);
-            return Math.Min(1, GroundCentre + (1 - GroundCentre) * rim + GroundRipple * s * s * (1 - rim));
-        }
+        // L412 (proof 50388629871: Thousand Winds' rings 0.53 and Starless Rain's swirl 0.54 by night): the centre and its soft
+        // rings still lifted a night floor (display ~0.1) toward the unit's own brightness and washed the unit out. A ground
+        // decal is now a rim only: nothing inside GroundRimInner of its radius, full from GroundRimFull (the texture's own
+        // edge fades it out); swirls keep thin arms from GroundArmsInner (GroundArms).
+        public const double GroundRimInner = 0.74, GroundRimFull = 0.88, GroundArmsInner = 0.12, GroundArmsFull = 0.3;
+        // One ground set per unit per GroundRepeat s (a four-hit skill laid four pools in a second: concentric rings that
+        // covered the floor round the target).
+        public const double GroundRepeat = 0.6;
+        public static double GroundMask(double d) => Smooth(GroundRimInner, GroundRimFull, d);
+        public static double GroundArms(double d) => Smooth(GroundArmsInner, GroundArmsFull, d);
 
         // ---------- dark effect smoke (review E3; SkillFx.Murk) ----------
         // Dark puffs (shadow ink, the area blow's element smoke, smoke and wisp motifs) read as dirt or a black hole behind the
@@ -169,8 +198,60 @@ namespace Sigilbound.Core
         // Round 4 (proof 50260781660): still a thin line far off, the flash hidden behind a knight. Three forks, a wider glow
         // (the halo is most of the width), and the flash drawn FlashNear m from the camera on its line to the strike, so it
         // reads over the heroes (scaled to keep its size on screen).
+        // L453: how much of a spark colour's overflow above 1 turns toward white once it is scaled to fit Color32 (SkillFx.HueSafe):
+        // 0 keeps the pure hue, 1 would be back to clipped white at an overflow of 2.
+        public const double SparkHotWhite = 0.06;
+        // L453 round 3: how bright (in HDR, x the hue) a spark asked for above 1 may still show on the streak material
+        public const double SparkMaxGain = 2.0;
+        // A spark colour that fits a particle's Color32 start colour with its hue kept (Client SkillFx.HueSafe).
+        public static (double r, double g, double b) SparkColor(double r, double g, double b)
+        {
+            double m = Math.Max(r, Math.Max(g, b));
+            if (m <= 1) return (r, g, b);
+            double hot = Math.Min(1, Math.Max(0, (m - 1) * SparkHotWhite));
+            return (r / m + (1 - r / m) * hot, g / m + (1 - g / m) * hot, b / m + (1 - b / m) * hot);
+        }
         public const int BoltForks = 3;
         public const double BoltWidthTop = 2.4, BoltWidthEnd = 0.9, FlashNear = 6.0;
+        // titan-bolt-read (2026-12-19, real-build capture of the Titan's bolt beat): the line drew for 0.22 s, about 4 frames at
+        // 30 fps, so players barely saw it. Now it holds bright for BoltHold (steady for BoltSteady, then a short flicker of
+        // BoltFlicker-long dips to BoltDip), then fades over BoltAfterglow from BoltGlow, while a scorch glows on the ground
+        // where it landed for the whole BoltLife. The strike itself is unchanged: the line, the flash, the sky light and the
+        // impact all start on the frame the bolt is called (age 0), as before. Settings > Flash effects: Reduced shows it
+        // steady (no flicker dips), Off hides it (Accessibility.BoltFlicks).
+        // Round 5 (fresh reviewer on proof 50575884348): solid for only 7 frames, then a 30 Hz on/off strobe read as flicker and
+        // the afterglow was gone by frame 15. Now solid for BoltSteady, one restrike (a single BoltFlicker-long dip), solid
+        // again to BoltHold, then a longer, brighter afterglow: about a second in all.
+        public const double BoltHold = 0.60, BoltSteady = 0.44, BoltFlicker = 0.05, BoltDip = 0.45, BoltAfterglow = 0.40, BoltGlow = 0.55;
+        // Round 6: the restrike dip at 0.2 drew the line almost black for that frame (a dropped-frame blink): 0.45 now.
+        public const double BoltLife = BoltHold + BoltAfterglow;
+        // The bolt's brightness (0-1, multiplies its tint and part of its width) at `age` seconds; flash: Settings > Flash
+        // effects (0 Full, 1 Reduced, 2 Off).
+        public static double BoltLevel(double age, int flash)
+        {
+            if (flash >= 2 || age < 0 || age >= BoltLife) return 0;
+            if (age < BoltHold)
+            {
+                if (flash == 1 || age < BoltSteady) return 1;
+                return age < BoltSteady + BoltFlicker ? BoltDip : 1;   // one restrike: a single dip, then bright again
+            }
+            double u = (age - BoltHold) / BoltAfterglow;
+            return BoltGlow * (1 - u) * (1 - u);
+        }
+        // The ground scorch under a strike on the floor (storm arenas): its brightness over BoltLife (a hot flash that cools), and its radius in metres.
+        public const double ScorchRadius = 1.8, ScorchPeak = 1.1;
+        // Where a bolt answering the Titan fight lands (titan-bolt-read round 2): on the Titan itself, the shoulder on the side of
+        // the team's middle gap (BattleLayout.IntroGapX), TitanShoulderUp of its head height, a little in front of its body
+        // centre. Round 1 put it on the floor at the Titan's toes and widened the worm's-eye lens ~54 -> ~73 degrees to show
+        // that floor: the Titan shrank to ~0.7x, a hero hid behind another, and the layout tour's titan-2 shot broke the
+        // smallest-hero rule (15.8% vs 18%, run 50452189420). The worm's-eye view keeps its lens; the bolt lands where it looks.
+        // titan: the Titan's feet (its live position, else BattleLayout.TitanSlot()).
+        public const double TitanShoulderUp = 0.72, TitanShoulderOut = 2.0, TitanShoulderFront = 0.4;   // round 4: lower and further out, clear of its bar
+        public static V3 TitanBoltSpot(V3 titan, System.Collections.Generic.IList<double> heroXs)
+        {
+            double side = heroXs != null && heroXs.Count > 0 && BattleLayout.IntroGapX(heroXs) < titan.X ? -1 : 1;
+            return new V3(titan.X + side * TitanShoulderOut, BattleLayout.TitanHead * TitanShoulderUp, titan.Z - BattleLayout.TitanHalf * TitanShoulderFront);
+        }
         // Shield domes (round 4: the bubble nearly hid the hero inside): a fresnel rim at DomeOpacity, DomeCore of it across
         // the middle; no solid dot over the body.
         public const double DomeOpacity = 0.3, DomeCore = 0.03;

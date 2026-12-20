@@ -1,4 +1,4 @@
-"""Give a spring sheet cape its own texture patch (Leofric round 8, L411).
+"""Give a spring sheet cape its own texture patch (Leofric round 8, L454).
 
     py -3.13 cape_patch.py SRC.glb DST.glb TEXDIR HERO [--size 24] [--uvpx 8] [--inner-lift 1.0] [--inner-grey 0.0] [--report]
 

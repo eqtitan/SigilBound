@@ -1,5 +1,5 @@
 """Reshape a spring sheet cape's rest mesh: softer folds, a curve round the back, a curved hem (Leofric, owner fix-first
-list 2026-12-19, L411).
+list 2026-12-19, L454).
 
     py -3 cape_shape.py SRC.glb DST.glb [--pleat 0.4] [--wrap 0.06] [--hem 0.06] [--corner 0.0] [--smooth 0.025]
 

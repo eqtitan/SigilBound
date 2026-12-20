@@ -1,4 +1,4 @@
-// Calm cloth (SigilCharacterPainted _CalmRect/_CalmEdge, HeroModels.CalmEdgeOf, L411): inside one UV rect of a hero's texture
+// Calm cloth (SigilCharacterPainted _CalmRect/_CalmEdge, HeroModels.CalmEdgeOf, L454): inside one UV rect of a hero's texture
 // every edge term (sheen, element rim and its dark-paint boost, the black-paint rim, the studio kicker, the night rim, the key
 // edge) is multiplied by calm = lerp(1, _CalmEdge, inRect * edgeOn). Leofric's dark cape caught the boosted rim as broad white
 // bands from the side (build 50561319344). This replays calm in C# (HLSL step/lerp/smoothstep) and checks:

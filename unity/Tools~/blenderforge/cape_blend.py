@@ -1,4 +1,4 @@
-"""Blend a spring sheet cape's skin weights across its strands (Leofric, owner fix-first list 2026-12-19, L411).
+"""Blend a spring sheet cape's skin weights across its strands (Leofric, owner fix-first list 2026-12-19, L454).
 
     py -3 cape_blend.py SRC.glb DST.glb [--report] [--top 0.11] [--topshare 0.45]
 
@@ -53,7 +53,7 @@ def main():
         # the pair of neighbouring strands it lies between, by x alone (the strands are ordered in x at every joint).
         # Round 9: the nearest segment in 3D was a near tie for the hem, 20 cm below the last joint, so neighbouring hem
         # vertices fell to different pairs ((23,22) then (22,21)) and one swung with the wrong pair: a point jutting
-        # 5-9 cm from the hem centre in every clip (the build's "centre point on the back hem", L411).
+        # 5-9 cm from the hem centre in every clip (the build's "centre point on the back hem", L454).
         xs = Q[:, 0]
         k = int(np.clip(np.searchsorted(xs, x[0]) - 1, 0, C - 2))
         f = float(np.clip((x[0] - xs[k]) / (xs[k + 1] - xs[k]), 0.0, 1.0))
@@ -69,7 +69,7 @@ def main():
         tot = sum(w for _, w in items)
         J[v] = [b for b, _ in items] + [0] * (4 - len(items))
         W[v] = [w / tot for _, w in items] + [0.0] * (4 - len(items))
-    # Top rows (round 9, L411): the collar row above the cape is all body (spine_03) and the first cape row 2.7 cm below it
+    # Top rows (round 9, L454): the collar row above the cape is all body (spine_03) and the first cape row 2.7 cm below it
     # all strand root, so when the roots swing the cloth creases along that line (seam edges stretched x1.31 in the jog and
     # thrust): the build's "ragged, stringy top edge" in run-2. The top --top m of the cape keep a body share that eases
     # from --topshare at the top row to 0 (smoothstep), on the seam's own body joint. It stays under 0.5 so every cape
@@ -101,7 +101,7 @@ def main():
         if a.report: print(f"top rows: {eased} cape vertices ease to {h.jnames[bj]} over {a.top:.2f} m (share {a.topshare:.2f} at the top)")
     # Double-sided capes are two layers a few mm apart (Leofric: 2 x 2109 vertices, 2.7-5.9 mm). Each layer was bracketed
     # on its own, so a pair could differ by up to 0.37 in weight and part in motion: the inner layer showed through the
-    # outer as a dark crack and ragged edges (round 7 build 50561319344, L411). Each vertex and its nearest vertex on the
+    # outer as a dark crack and ragged edges (round 7 build 50561319344, L454). Each vertex and its nearest vertex on the
     # other layer (by the sign of the normal's z) get the same weights: the OUTER layer's (the one farther from the body),
     # so the visible surface moves as it did and the inner one follows it 3-6 mm behind. The mean pulled the outer layer
     # towards the body and the shield's rim showed through it at the shoulder in the thrust (gear_shots attack-1).

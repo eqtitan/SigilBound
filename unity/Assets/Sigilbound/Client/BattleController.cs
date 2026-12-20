@@ -65,6 +65,8 @@ namespace Sigilbound.Client
             if (spec.Mode == BattleMode.Titan && !spec.Practice) { G.StartTitan(); App.Save(); }
             if (spec.Mode == BattleMode.Arena) { G.StartArena(spec.Rival); App.Save(); }
             _spec = spec;
+            ArenaReactor.StrikeSpot = IsTitan ? TitanBoltSpot : (System.Func<Vector3?>)null;   // titan-bolt-read: the bolt lands in frame
+            SkillFx.Bodies = () => { var l = new List<Vector3>(); foreach (var kv in _views) if (kv.Key.Alive && kv.Value != null) l.Add(kv.Value.transform.position); return l; };   // L425 round 5: Eruption's fire leaves gaps for units
             if (spec.Mode == BattleMode.Arena) _arenaSlot = SlotOf(spec.Rival);
             _climbPending = false; _climbRetreat = false; _telQuit = false;
             _titanStagger.NewTurn(); // and its heavy stagger is free at the start of every fight
@@ -108,7 +110,7 @@ namespace Sigilbound.Client
             HangPuzzles(); // Hell's Puzzle on its holder's hip (BattleController.Puzzle.cs)
             _finished = false; _awaiting = false; _banner = ""; _actor = null;
             ResetCinema(); // a cinematic cut short by leaving the last battle
-            _t0 = Time.unscaledTime; _paused = false; _retreatHold = false; _taken.Clear(); _healed.Clear();
+            _t0 = Time.unscaledTime; _paused = false; _retreatHold = false; HoldTurns = false; _taken.Clear(); _healed.Clear();
             _tGame0 = Time.time; _waitGame = _waitReal = 0; _battleSecs = -1; _timeKey = null; _timeNew = false; _timeBefore = null;   // the battle clock (game time)
             SnapshotXp();   // each hero's XP room before the fight (the results' "+N XP")
             App.Go(ScreenId.Battle);
@@ -119,6 +121,8 @@ namespace Sigilbound.Client
             Sound.I?.Ambience(GameData.ThemeOf(Mathf.Min(chapter, Chapters.Length - 1)), IsTitan);   // a quiet bed of the arena's weather
             Time.timeScale = Mathf.Clamp(G.S.settings.speed, 1, 3);
             if (_loop != null) StopCoroutine(_loop);   // a battle begun over a running one: one loop only (two acted at once)
+            if (_standInsTag != null) LogStandIns();   // a battle begun over a finished one (replay, climb): its count first
+            _battleT0 = Time.realtimeSinceStartup; CharacterView.BattleStandIns = 0; _standInsLogged = false; _standInsTag = $"{spec.Mode} {spec.Stage}";
             _loop = StartCoroutine(Loop());
         }
 
@@ -158,7 +162,10 @@ namespace Sigilbound.Client
             App.Arena.RestoreLight();       // the menus get their own light back
             TapProps.Battle = TapPropRules.Scene.None;
             App.Arena.LineViewFor = null;   // the menus' camera
+            ArenaReactor.StrikeSpot = null;
+            SkillFx.Bodies = null;
             if (_loop != null) StopCoroutine(_loop);
+            LogStandIns();
             Time.timeScale = 1; _paused = false; _retreatHold = false;
             _auto = null;
             _climb = null; _climbPending = false; // leaving the battle ends any climb (its summary has shown)
@@ -657,15 +664,42 @@ namespace Sigilbound.Client
             body?.Dim(0.15f, 1.2f);
         }
 
+        // The opening beat before the first turn (it was a flat 0.5 s): it also waits for models still loading, up to
+        // PerfPolicy.IntroHoldSeconds from the battle's start, so no unit shows its block stand-in in normal play (L427). The
+        // arena, its idling units and the camera keep moving meanwhile; a lair reveal or Titan intro has already used the time.
+        float _battleT0; bool _standInsLogged; string _standInsTag;
+        IEnumerator HoldForModels()
+        {
+            double game = 0; bool held = false;
+            while (!PerfPolicy.IntroHoldDone(game, Time.realtimeSinceStartup - _battleT0, ModelsPending()))
+            {
+                if (game >= PerfPolicy.IntroMinSeconds) held = true;
+                yield return null; game += Time.deltaTime;
+            }
+            int pending = 0; foreach (var kv in _views) if (kv.Key.Alive && kv.Value != null && kv.Value.AwaitingModel) pending++;
+            Debug.Log($"SBPERF battle hold: first turn at {Time.realtimeSinceStartup - _battleT0:0.00} s{(held ? " (waited for models)" : "")}, {pending} model(s) still loading");
+        }
+        // One line per battle: how many units showed their block stand-in (0 is the goal; L427).
+        void LogStandIns()
+        {
+            if (_standInsLogged || _standInsTag == null) return;
+            _standInsLogged = true;
+            Debug.Log($"SBPERF standins: {CharacterView.BattleStandIns} shown in battle ({_standInsTag})");
+        }
+
         // ---------- turn loop ----------
         IEnumerator Loop()
         {
             if (IsTitan) yield return TitanIntro();
             else yield return LairReveal();
             if (_bossMusic) Sound.I?.Music("boss", SceneAudioRules.FadeBossIn, SceneAudioRules.FadeBossOut);   // MUSIC: the boss theme takes over from the lair reveal (or at once if it was skipped)
-            yield return new WaitForSeconds(0.5f);
+            yield return HoldForModels();
             while (!_b.Over)
             {
+                // The shots tour's staged skills (L412 round 3): no turn starts while they are shown, so a battle cast never
+                // stacks its own area on the staged one (proof 50399513841's Maelstrom frame held "Drown the Light" too).
+                while (HoldTurns && !_b.Over) { AtHold = true; yield return null; }
+                AtHold = false;
                 var u = _b.NextActor();
                 if (u == null) break;
                 _actor = u; _banner = "";
@@ -1312,7 +1346,7 @@ namespace Sigilbound.Client
         // runs (code review M4): restore the camera, the HUD, the Titan's place and pose, and drop "Tap to skip".
         void ResetCinema()
         {
-            _cinema = _skippable = _puzzleCam = false; PuzzleCamWeight = 0; _revealTitle = null;
+            _cinema = _skippable = _puzzleCam = false; PuzzleCamWeight = 0; _puzzleC0 = -1; _revealTitle = null;
             if (App?.Arena != null) { App.Arena.ClearOverride(); App.Arena.BreathTarget = 0; }
             foreach (var kv in _views) if (kv.Key.Titan && kv.Value != null) kv.Value.ResetToHome();
         }
@@ -1342,6 +1376,7 @@ namespace Sigilbound.Client
         // whose turn it is, round its turn ring (the turn strip is gone).
         public static Rect HudTurns, HudSkills, HudAutoSpeed;
         float _t0; bool _paused;
+        public bool HoldTurns; public bool AtHold { get; private set; }
         readonly EnemyIntentUi _intents = new EnemyIntentUi();
 
         void DrawSlimHud()

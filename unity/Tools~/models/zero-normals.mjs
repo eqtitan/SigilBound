@@ -81,7 +81,7 @@ function fixPrim(prim, drop = true) {
 
 // The shipped copy (prepare-models, after a band trim): only the cancelling vertices get their copies; nothing is dropped and a
 // mesh without any is left untouched (byte for byte). A trim can fold a small tip into two opposite faces on shared vertices:
-// Leofric's right middle fingertip once his locked sheet cape pushed the trim harder (31941 -> 23607 triangles, L411).
+// Leofric's right middle fingertip once his locked sheet cape pushed the trim harder (31941 -> 23607 triangles, L454).
 export function splitCancelling(doc) {
   let split = 0;
   for (const m of doc.getRoot().listMeshes()) for (const p of m.listPrimitives()) { const r = fixPrim(p, false); if (r) split += r.split; }

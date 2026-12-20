@@ -49,7 +49,27 @@ namespace Sigilbound.Core
             ["arena-life"]       = new[] { 1.03f, 1.08f, 1.10f, 1.12f }, // plants and creatures in the arena
             ["dof"]              = new[] { 1.02f, 1.02f, 1.15f, 1.25f }, // hero-page close-up depth of field (off below High)
             ["hair-fade"]        = new[] { 1.03f, 1.05f, 1.05f, 1.05f }, // fine hair fade (PR #129), hero close-up
+            ["arena-floor"]      = new[] { 1.03f, 1.05f, 1.06f, 1.06f }, // sharp arena floor + one clutter mesh (review A2): +1 draw Low, +2 above
         };
+
+        // The arena scenery's share of Low's 90 renderers (Core/SceneGen.SceneryRenderers, checked per stop in SceneGenTests).
+        // light-deep-low (8-3) logged 111 renderers before PR #249 and 124 after it, with about 63 of them scenery; heroes,
+        // their outlines and skill effects took the rest (about 60). Low merges small and far scenery (SceneGen.MergeGroup).
+        public const int LowSceneryRenderers = 30;
+
+        // Low only: battle-effect pieces with a renderer alive at once (Client/FxBudget, L436). Deep's mid-cast peak was 140 with
+        // about 27 effect renderers; with Low scenery merged (about 24) and this cap the peak stays inside the 90 above.
+        public const int LowFxRenderers = 8;
+        // Low: the readable pieces (trails, beams and lines from caster to target, the cast's and each target's hit or ground
+        // rings) may fill up to this many effect pieces alive at once; extras (sparks, puffs, domes, pillars, bursts) only up to
+        // LowFxRenderers, and only LowFxExtrasWithKeys while a path or ring is alive, going first (Client/FxBudget, L447, L448).
+        // Measured: at 16 the night tour's deep mid-cast logged 91 renderers (light-deep-low-before, build 50425333343, over
+        // the 90); at 10, 84 before and 88 after (build 50433107027). Of the 88, 20 were unit quads: 7 contact shadows, 6 Hollow
+        // eyes and 7 turn rings drawn at alpha 0 while unlit. Unlit turn rings are now switched off (CharacterView.SetHighlight,
+        // L449), about 5-6 fewer: build 50440858082 then peaked at 75 on Low (render counters now per battle-camera render,
+        // #272; renderer counts are unaffected). Rings and shield domes are no longer dropped (L450): 8 more at most there,
+        // about 83 at the deep's peak, under the lead's 85.
+        public const int LowFxKeyRenderers = 10, LowFxExtrasWithKeys = 4;
 
         // The campaign map's CPU time in its IMGUI Layout pass (no drawing in that pass, so not the software-GL noise of L096),
         // from the matrix tour's "SBMAPCOST <shot> tier=.. open=.. pass=.. passes=.." line (L370). open: the pass that lays the
@@ -79,6 +99,54 @@ namespace Sigilbound.Core
         public const double ApkWallMB = 190.0, ApkWarnMB = 180.0, ApkSafetyMB = 1.5;
 
         public static int TierIndex(string name) => Array.IndexOf(TierNames, name);
+
+        // L412 round 7 (the Captain's rule): a render counter read on a frame that also did off-screen rendering (a screenshot
+        // capture, a readback, a with/without floor measure) counts both, so SBBUDGET measures only clean frames and keeps the
+        // worst one: a real one-frame spike is a hitch the player sees. samples are (frame, value) oldest first; dirty are
+        // inclusive frame ranges; the last `window` clean samples with a value are used. worst -1: none clean.
+        public const int BudgetWindow = 8;
+        // L412 round 10 (proof on b4ab8ea2: titan-2 samples 185, 0, 367 while every frame rendered the battle camera once):
+        // a recorder read is not one frame. A read can land before its frame's counters are in (it reads 0) and the next
+        // read then holds two renders (367). So each read is paired with the battle-camera renders counted since the last
+        // read: a read of 0 carries its renders forward, and a value is divided by the renders it covers. renders is that
+        // count (1 = a clean single-render sample). A genuine one-render spike is kept whole.
+        public const int BudgetMinClean = 4;
+        public static (long value, int renders) PerRender(long raw, int renders, ref int carry)
+        {
+            if (raw <= 0) { carry += renders; return (0, 0); }
+            int n = renders + carry; carry = 0;
+            if (n <= 1) return (raw, n);   // n 0: a value with no counted render (logged r0)
+            return ((raw + n / 2) / n, n);
+        }
+        // L412 round 9 (the Captain: an exclusion list built from the renders you know about misses the ones you don't): the
+        // positive signal. Every camera render of a frame is recorded (name, to the screen or not); a clean frame renders
+        // each screen camera at most once and nothing off screen. Returns the cause of an extra render, or null when clean.
+        public static string ExtraRender(IReadOnlyList<(string cam, bool toScreen)> renders)
+        {
+            if (renders == null || renders.Count == 0) return null;
+            var seen = new Dictionary<string, int>(); var why = new List<string>();
+            foreach (var (cam, toScreen) in renders)
+            {
+                if (!toScreen) { why.Add(cam + "(offscreen)"); continue; }
+                seen[cam] = seen.TryGetValue(cam, out var n) ? n + 1 : 1;
+            }
+            foreach (var kv in seen) if (kv.Value > 1) why.Add($"{kv.Key}x{kv.Value}");
+            return why.Count > 0 ? string.Join("+", why) : null;
+        }
+        public static (long worst, List<long> used) CleanWorst(IReadOnlyList<(int frame, long value)> samples, IReadOnlyList<(int from, int to)> dirty, int window = BudgetWindow, int from = int.MinValue)
+        {
+            var used = new List<long>();
+            for (int i = samples.Count - 1; i >= 0 && used.Count < window; i--)
+            {
+                var (f, v) = samples[i];
+                if (v <= 0 || f < from) continue;   // round 8: only the shot's own settled frames (from), never its setup frame
+                bool off = false;
+                foreach (var (a, b) in dirty) if (f >= a && f <= b) { off = true; break; }
+                if (!off) used.Insert(0, v);
+            }
+            long worst = -1; foreach (var v in used) worst = Math.Max(worst, v);
+            return (worst, used);
+        }
 
         // "key=value" fields of a log line (the first two words are the tag and the shot name).
         public static Dictionary<string, string> Fields(string line)
