@@ -59,7 +59,7 @@ namespace Sigilbound.Client
             grad.SetKeys(new[] { new GradientColorKey(Color.white, 0), new GradientColorKey(Color.white, 1) }, new[] { new GradientAlphaKey(1, 0), new GradientAlphaKey(0, 1) });
             col.color = grad;
             var sz = ps.sizeOverLifetime; sz.enabled = true; sz.size = new ParticleSystem.MinMaxCurve(1, AnimationCurve.Linear(0, 1, 1, 0.2f));
-            var r = go.GetComponent<ParticleSystemRenderer>(); r.sharedMaterial = _particleMat;
+            var r = go.GetComponent<ParticleSystemRenderer>(); r.sharedMaterial = _particleMat; FxBudget.Admit(r);
             ps.Play();
             return ps;
         }
@@ -112,7 +112,7 @@ namespace Sigilbound.Client
                 float a = Mathf.Lerp(-1.1f, 1.1f, i / 11f);
                 lr.SetPosition(i, Quaternion.Euler(0, 0, rot) * new Vector3(Mathf.Sin(a) * 0.7f, Mathf.Cos(a) * 0.7f - 0.4f, 0));
             }
-            go.transform.rotation = _cam.transform.rotation;
+            go.transform.rotation = _cam.transform.rotation; FxBudget.Admit(lr);
             StartCoroutine(FadeLine(lr, 0.22f));
         }
         IEnumerator FadeLine(LineRenderer lr, float dur)
