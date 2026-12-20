@@ -198,7 +198,7 @@ namespace Sigilbound.Core
         // Round 4 (proof 50260781660): still a thin line far off, the flash hidden behind a knight. Three forks, a wider glow
         // (the halo is most of the width), and the flash drawn FlashNear m from the camera on its line to the strike, so it
         // reads over the heroes (scaled to keep its size on screen).
-        // L427: how much of a spark colour's overflow above 1 turns toward white once it is scaled to fit Color32 (SkillFx.HueSafe):
+        // L452: how much of a spark colour's overflow above 1 turns toward white once it is scaled to fit Color32 (SkillFx.HueSafe):
         // 0 keeps the pure hue, 1 would be back to clipped white at an overflow of 2.
         public const double SparkHotWhite = 0.06;
         // A spark colour that fits a particle's Color32 start colour with its hue kept (Client SkillFx.HueSafe).

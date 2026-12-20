@@ -29,7 +29,7 @@ static class BattleScenesFxTests
         SparkHue(check);
     }
 
-    // L427: a spark's start colour is Color32, so HDR colours used to clip channel by channel (warm orange came out pale
+    // L452: a spark's start colour is Color32, so HDR colours used to clip channel by channel (warm orange came out pale
     // yellow-white). SparkColor scales them to fit with the hue kept and only a little turned toward white.
     static void SparkHue(Action<bool, string> check)
     {
@@ -54,7 +54,7 @@ static class BattleScenesFxTests
             ok &= fits && under && dh < 4;
             parts.Add($"{name} hue {h0:0} -> {h1:0} (clipped {hc:0})");
         }
-        check(ok, "spark colours keep their hue inside Color32 (L427): " + string.Join(", ", parts));
+        check(ok, "spark colours keep their hue inside Color32 (L452): " + string.Join(", ", parts));
     }
 
     // Round 4: every additive decal laid on the ground is drawn through its grounded copy; each one's middle (inside

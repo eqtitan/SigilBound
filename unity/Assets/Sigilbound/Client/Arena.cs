@@ -232,13 +232,16 @@ namespace Sigilbound.Client
             if (_scenery)
                 foreach (var r in _scenery.GetComponentsInChildren<Renderer>(false))
                 {
-                    if (r.gameObject.name != "Ground" && r.gameObject.name != "GroundArena") continue;   // the field and the forge floor patch
-                    var m = r.sharedMaterial; if (m == null) continue;
-                    int id = m.HasProperty(BaseColorId) ? BaseColorId : m.HasProperty(ColorId) ? ColorId : -1;
-                    if (id == -1 || _floorLifted.Exists(f => f.m == m)) continue;
-                    var c = m.GetColor(id);
-                    _floorLifted.Add((m, id, c));
-                    m.SetColor(id, new Color((float)BattleLight.Floor(c.r, night), (float)BattleLight.Floor(c.g, night), (float)BattleLight.Floor(c.b, night), c.a));
+                    if (r.gameObject.name != "Ground") continue;   // the field and the arena floor (its second material, L432)
+                    foreach (var m in r.sharedMaterials)
+                    {
+                        if (m == null) continue;
+                        int id = m.HasProperty(BaseColorId) ? BaseColorId : m.HasProperty(ColorId) ? ColorId : -1;
+                        if (id == -1 || _floorLifted.Exists(f => f.m == m)) continue;
+                        var c = m.GetColor(id);
+                        _floorLifted.Add((m, id, c));
+                        m.SetColor(id, new Color((float)BattleLight.Floor(c.r, night), (float)BattleLight.Floor(c.g, night), (float)BattleLight.Floor(c.b, night), c.a));
+                    }
                 }
         }
         public void RestoreLight()
@@ -323,9 +326,8 @@ namespace Sigilbound.Client
         static readonly float[] OccluderRings = { 0.55f, 1.12f, 1.5f };   // the battle line reaches past the old ring (6 m lane)
         void HideOccluders()
         {
-            foreach (var r in _hidden) if (r) r.enabled = true;
-            _hidden.Clear();
-            if (!_scenery || !_framedBattle) return;
+            Unhide(_hidden);
+            if (!_scenery || !_framedBattle) { Remerge(); return; }
             Vector3 eye = Cam.transform.position;
             var c = _viewTarget;
             Vector3 right = Vector3.Cross(Vector3.up, (c - eye).normalized).normalized;
@@ -341,6 +343,23 @@ namespace Sigilbound.Client
                     foreach (float h in new[] { 0.3f, 1.2f, 2.4f }) targets.Add(p + Vector3.up * h);
                 }
             HideBetween(new[] { eye }, targets, null);
+            // which props the battle camera hid, by name and place (L450: compare Low with High in player.log)
+            var hid = new System.Text.StringBuilder();
+            foreach (var r in _hidden) if (r) hid.Append($" {r.gameObject.name}@{r.bounds.center.x:0.0},{r.bounds.center.z:0.0}{(r.GetComponentInParent<SceneryMerge>() != null ? "m" : "")}");
+            Debug.Log($"SBHIDE battle tier={(Quality.I != null ? Quality.I.Tier : -1)} eye={eye.x:0.0},{eye.y:0.0},{eye.z:0.0} hidden={_hidden.Count}:{hid}");
+        }
+
+        static void Unhide(List<Renderer> hidden)
+        {
+            foreach (var r in hidden) if (r) r.enabled = true;
+            hidden.Clear();
+        }
+
+        // Low: after a hide pass (or its undoing) the merged groups are rebuilt from the pieces still shown, so a camera-hidden
+        // piece hides on Low exactly as on High (Scenery.MergeLow, review A2 round 17, L446).
+        void Remerge()
+        {
+            if (_scenery && _scenery.GetComponentInChildren<SceneryMerge>() != null) Scenery.MergeLow(_scenery.transform);
         }
 
         // Hides scenery that sits within 1.2 m of an eye or cuts a sight line from any eye to any target
@@ -353,24 +372,27 @@ namespace Sigilbound.Client
                 if (!r.enabled) continue;
                 string n = r.gameObject.name;
                 if (n == "Ground" || n.StartsWith("Sky") || n.StartsWith("Water") || n.StartsWith("Circle") || n.StartsWith("Rune") || n.StartsWith("Shaft")) continue;
-                var b = r.bounds;
-                if (b.extents.magnitude > 18f) continue; // sky domes, backdrop hills far away
-                if (b.max.y < 0.15f) continue;            // flat ground decals never block
-                if (keep.HasValue && new Vector2(b.center.x - keep.Value.x, b.center.z - keep.Value.z).sqrMagnitude < 3.5f * 3.5f) continue; // the landmark and its parts
-                bool block = false;
-                foreach (var eye in eyes)
+                if (r.GetComponent<LowMergeParts>() != null) continue;   // Low's merged group: its pieces are tested one by one (L446)
+                bool Blocks(Bounds b)
                 {
-                    if (b.SqrDistance(eye) < 1.2f * 1.2f) { block = true; break; }
-                    var bb = b; bb.Expand(0.25f);
-                    foreach (var t in targets)
+                    if (b.extents.magnitude > 18f) return false; // sky domes, backdrop hills far away
+                    if (b.max.y < 0.15f) return false;            // flat ground decals never block
+                    if (keep.HasValue && new Vector2(b.center.x - keep.Value.x, b.center.z - keep.Value.z).sqrMagnitude < 3.5f * 3.5f) return false; // the landmark and its parts
+                    foreach (var eye in eyes)
                     {
-                        var d = t - eye; float len = d.magnitude;
-                        if (bb.IntersectRay(new Ray(eye, d / len), out float hit) && hit < len - 0.45f) { block = true; break; }
+                        if (b.SqrDistance(eye) < 1.2f * 1.2f) return true;
+                        var bb = b; bb.Expand(0.25f);
+                        foreach (var t in targets)
+                        {
+                            var d = t - eye; float len = d.magnitude;
+                            if (bb.IntersectRay(new Ray(eye, d / len), out float hit) && hit < len - 0.45f) return true;
+                        }
                     }
-                    if (block) break;
+                    return false;
                 }
-                if (block) { r.enabled = false; _hidden.Add(r); }
+                if (Blocks(r.bounds)) { r.enabled = false; _hidden.Add(r); }
             }
+            Remerge();   // Low: the merged groups without the pieces just hidden (L446)
         }
 
         // Hero page (App.HeroCamera): hide every prop within `radius` m of the hero (nothing stands on, beside or right
@@ -384,9 +406,8 @@ namespace Sigilbound.Client
                 ? $"{_scenery.GetInstanceID()}|{hero.Value.x:0.0}|{hero.Value.z:0.0}|{eye.x:0.0}|{eye.y:0.0}|{eye.z:0.0}|{radius:0.0}" : "";
             if (key == _stageKey) return;
             _stageKey = key;
-            foreach (var r in _stageHidden) if (r) r.enabled = true;
-            _stageHidden.Clear();
-            if (key == "") return;
+            Unhide(_stageHidden);
+            if (key == "") { Remerge(); return; }
             var h = hero.Value;
             var targets = new[] { h + Vector3.up * 0.2f, h + Vector3.up * (height * 0.55f), h + Vector3.up * height };
             foreach (var r in _scenery.GetComponentsInChildren<Renderer>(false))
@@ -394,29 +415,30 @@ namespace Sigilbound.Client
                 if (!r.enabled) continue;
                 string n = r.gameObject.name;
                 if (n == "Ground" || n.StartsWith("Sky") || n.StartsWith("Water") || n.StartsWith("Circle") || n.StartsWith("Rune") || n.StartsWith("Shaft")) continue;
-                var b = r.bounds;
-                if (b.extents.magnitude > 18f || b.max.y < 0.15f) continue;   // sky, far hills, flat decals
-                float dx = Mathf.Max(0, Mathf.Abs(b.center.x - h.x) - b.extents.x), dz = Mathf.Max(0, Mathf.Abs(b.center.z - h.z) - b.extents.z);
-                bool hide = dx * dx + dz * dz < radius * radius;
-                if (!hide)
+                if (r.GetComponent<LowMergeParts>() != null) continue;   // Low's merged group: its pieces are tested one by one (L446)
+                bool Hides(Bounds b)
                 {
+                    if (b.extents.magnitude > 18f || b.max.y < 0.15f) return false;   // sky, far hills, flat decals
+                    float dx = Mathf.Max(0, Mathf.Abs(b.center.x - h.x) - b.extents.x), dz = Mathf.Max(0, Mathf.Abs(b.center.z - h.z) - b.extents.z);
+                    if (dx * dx + dz * dz < radius * radius) return true;
                     var bb = b; bb.Expand(0.25f);
                     foreach (var t in targets)
                     {
                         var d = t - eye; float len = d.magnitude;
-                        if (len > 0.01f && bb.IntersectRay(new Ray(eye, d / len), out float hit) && hit < len) { hide = true; break; }
+                        if (len > 0.01f && bb.IntersectRay(new Ray(eye, d / len), out float hit) && hit < len) return true;
                     }
+                    return false;
                 }
-                if (hide) { r.enabled = false; _stageHidden.Add(r); }
+                if (Hides(r.bounds)) { r.enabled = false; _stageHidden.Add(r); }
             }
+            Remerge();
         }
 
         // The lair reveal's low camera path: hide scatter between its eyes and the landmark (base, middle, top).
         // FrameBattle (called when the reveal ends) puts them back and hides the battle view's own occluders.
         public void ClearSightForReveal(Vector3[] eyes, Vector3 landmark, float top)
         {
-            foreach (var r in _hidden) if (r) r.enabled = true;
-            _hidden.Clear();
+            Unhide(_hidden);
             if (!_scenery) return;
             var targets = new List<Vector3>();
             foreach (float k in new[] { 0.1f, 0.5f, 0.9f })
@@ -575,6 +597,9 @@ namespace Sigilbound.Client
             double msScenery = PerfLog.Ms(tScenery); long tBatch = PerfLog.Now;
             // Night battle lighting (step 151): C (real fire lights by tier, painted pools) + the night edge glow on characters.
             NightLights.Build(_scenery.transform, titan ? null : li, Sun, Cam, tier, !titan && (Layout?.Biome?.DarkSky ?? false));
+            // Low (renderer budget 90): small, near-ground and far scenery folded into one renderer per group, after the night
+            // lights have read their sources' own bounds (Scenery.MergeLow, SceneGen.MergeGroup, L429).
+            int lowMerged = tier == 0 && !titan ? Scenery.MergeLow(_scenery.transform) : 0;
             StaticBatch(_scenery);
             double msBatch = PerfLog.Ms(tBatch);
             // The visible sun or moon, along the light (after the static batch: it follows the camera every frame).
@@ -601,7 +626,7 @@ namespace Sigilbound.Client
                 _menuScenery = _scenery; _menuKey = menuKey; _menuBuilt = Time.unscaledTime; _menuPaint = Scenery.PaintVersion; _menuLayout = Layout;
                 _menuSky = Sky; _menuRing = _ring; _menuShafts = _shafts; _menuShaftMats.Clear(); _menuShaftMats.AddRange(_shaftMats);
             }
-            Debug.Log($"SBPERF arena {(titan ? "titan" : menuKey != null ? "menu" : stage >= 0 ? "stage" : "mode")} ch{chapter}: {PerfLog.Ms(t0):0.0} ms (scenery {msScenery:0.0}: {Scenery.LastTiming}; static batch {msBatch:0.0})");
+            Debug.Log($"SBPERF arena {(titan ? "titan" : menuKey != null ? "menu" : stage >= 0 ? "stage" : "mode")} ch{chapter}: {PerfLog.Ms(t0):0.0} ms (scenery {msScenery:0.0}: {Scenery.LastTiming}; static batch {msBatch:0.0}{(lowMerged > 0 ? $", low merge -{lowMerged} renderers" : "")})");
         }
 
         // A night lair's rim light: a cool moonlit point light in front of and above the landmark, so its
@@ -672,6 +697,7 @@ namespace Sigilbound.Client
                 var mf = mr.GetComponent<MeshFilter>();
                 if (mf == null || mf.sharedMesh == null || !mf.sharedMesh.isReadable || mr.GetComponent<SceneryWave>() != null) continue;
                 if (mr.GetComponentInParent<SceneryMoves>() != null || mr.gameObject.name.StartsWith("Sky")) continue; // swaying props; the sorted backdrop
+                if (mr.GetComponentInParent<SceneryMerge>() != null || mr.GetComponent<LowMergeParts>() != null) continue; // Low's merged pieces stay readable for each re-merge (L446)
                 still.Add(mr.gameObject);
             }
             if (still.Count > 1) StaticBatchingUtility.Combine(still.ToArray(), root);
