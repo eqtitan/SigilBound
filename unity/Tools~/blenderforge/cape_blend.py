@@ -68,6 +68,29 @@ def main():
         tot = sum(w for _, w in items)
         J[v] = [b for b, _ in items] + [0] * (4 - len(items))
         W[v] = [w / tot for _, w in items] + [0.0] * (4 - len(items))
+    # Double-sided capes are two layers a few mm apart (Leofric: 2 x 2109 vertices, 2.7-5.9 mm). Each layer was bracketed
+    # on its own, so a pair could differ by up to 0.37 in weight and part in motion: the inner layer showed through the
+    # outer as a dark crack and ragged edges (round 7 build 50561319344, L411). Each vertex and its nearest vertex on the
+    # other layer (by the sign of the normal's z) get the same weights: the OUTER layer's (the one farther from the body),
+    # so the visible surface moves as it did and the inner one follows it 3-6 mm behind. The mean pulled the outer layer
+    # towards the body and the shield's rim showed through it at the shoulder in the thrust (gear_shots attack-1).
+    side = h.N[cv, 2] > 0
+    A, Bv = cv[side], cv[~side]
+    body_z = float(np.median(h.V[:, 2]))   # the body's middle: the outer layer lies farther from it
+    if abs(h.V[A, 2].mean() - body_z) > abs(h.V[Bv, 2].mean() - body_z): A, Bv = Bv, A   # A = inner, Bv = outer
+    paired = 0; worst = 0.0
+    if len(A) and len(Bv):
+        dd = np.linalg.norm(h.V[A][:, None] - h.V[Bv][None], axis=2)
+        nb = dd.argmin(1)
+        for ia, ib in zip(A, Bv[nb]):
+            dense = {}
+            for k in range(4):
+                if W[ib, k] > 0: dense[J[ib, k]] = dense.get(J[ib, k], 0) + W[ib, k]
+            worst = max(worst, sum(abs(dense.get(J[ia, k], 0) - W[ia, k]) for k in range(4)))
+            J[ia] = J[ib]; W[ia] = W[ib]; paired += 1
+        if a.report:
+            print(f"layers inner {len(A)} + outer {len(Bv)} (outer mean z {h.V[Bv, 2].mean():.3f}, inner {h.V[A, 2].mean():.3f}, body {body_z:.3f}); pairs {paired}, one-to-one {len(set(nb.tolist()))}; "
+                  f"gap {dd.min(1).min() * 1000:.1f}-{dd.min(1).max() * 1000:.1f} mm; largest change {worst:.2f}")
     after = [(W[v] > 1e-4).sum() for v in cv]
     if a.report:
         print(f"strands {chains} x {nj} joints; cape vertices {len(cv)}; cape joints per vertex before "

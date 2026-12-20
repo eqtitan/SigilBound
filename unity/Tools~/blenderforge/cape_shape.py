@@ -1,7 +1,7 @@
 """Reshape a spring sheet cape's rest mesh: softer folds, a curve round the back, a curved hem (Leofric, owner fix-first
 list 2026-12-19, L411).
 
-    py -3 cape_shape.py SRC.glb DST.glb [--pleat 0.4] [--wrap 0.06] [--hem 0.06] [--smooth 0.025]
+    py -3 cape_shape.py SRC.glb DST.glb [--pleat 0.4] [--wrap 0.06] [--hem 0.06] [--corner 0.0] [--smooth 0.025]
 
 Leofric's built cape carries deep pleats (8-10 cm from crest to trough every ~12 cm, and a 3 cm step at the centre seam).
 Their steep sides catch the battle edge light as thin pale lines down the cape (run-back, turntable back view), and at the
@@ -15,7 +15,8 @@ Per cape vertex (cape = more than half weighted to sb_2x_ chains, as cape_legs.m
   - z += --wrap x (x / half width)^2 x (place down the cape)  (sides curve forward round him, more towards the hem;
                                                                +z is towards his body: the cape hangs at -z)
   - the hem rises by --hem x (x / half width)^2 (the sides a little shorter than the middle), squeezed over the lower third
-    like cape_hem.py, so it curves and nothing above moves.
+    like cape_hem.py, so it curves and nothing above moves; --corner lifts the outer 45% of each side by up to that much
+    more (a quadratic from 55% of the half width out), rounding the bottom corners.
 Normals of the cape vertices are rebuilt from the new faces (per layer, welded by position). Vertex count, order, UVs,
 joints and weights stay, so the chains and every index tool still fit.
 """
@@ -28,6 +29,7 @@ def main():
     ap = argparse.ArgumentParser(); ap.add_argument("src"); ap.add_argument("dst")
     ap.add_argument("--pleat", type=float, default=0.4); ap.add_argument("--wrap", type=float, default=0.06)
     ap.add_argument("--hem", type=float, default=0.06); ap.add_argument("--smooth", type=float, default=0.025)
+    ap.add_argument("--corner", type=float, default=0.0)
     a = ap.parse_args()
     h = G.Hero(a.src); j, binb = G.load(a.src); binb = bytearray(binb)
     cb = np.array([bool(re.match(r"^sb_2\d_", n)) for n in h.jnames])
@@ -63,7 +65,8 @@ def main():
     Z += a.wrap * u ** 2 * down
     # curved hem: lift the sides, squeezed over the lower third
     Y = P[:, 1].copy(); zone = hem + H / 3
-    lift = a.hem * u ** 2
+    # --corner rounds the two bottom corners on top of that (round 8: a square corner trailed as a pointed tip in the thrust)
+    lift = a.hem * u ** 2 + a.corner * np.clip((np.abs(u) - 0.55) / 0.45, 0, 1) ** 2
     low = Y < zone
     Y[low] = zone - (zone - Y[low]) * (zone - hem - lift[low]) / (zone - hem)
     V = V0.copy(); V[cv, 1] = Y; V[cv, 2] = Z

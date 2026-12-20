@@ -936,6 +936,12 @@ namespace Sigilbound.Client
         // read as bare skin from the battle camera and her lifted hip cloth as pink card (build 48817855661, L391).
         static readonly Dictionary<string, (float from, float strength)> RimOf = new Dictionary<string, (float, float)> { ["ilsabet"] = (0.72f, 0.3f) };
 
+        // Heroes whose cloth keeps only a share of the edge light where it turns edge-on (shader _CalmRect/_CalmEdge, L411): one UV
+        // rect of the hero's texture, in glTF UV (the shader also tests 1 - v). Leofric's dark cape caught the boosted dark-paint
+        // rim as broad white bands along its folds from the side (build 50561319344); his cape has its own patch for this
+        // (blenderforge cape_patch.py: x 192-216, y 440-464 px of 1024, and its mirror, hold nothing else). Facing cloth is untouched.
+        internal static readonly Dictionary<string, (Vector4 rect, float keep)> CalmEdgeOf = new Dictionary<string, (Vector4, float)> { ["leofric"] = (new Vector4(0.1875f, 0.42969f, 0.21094f, 0.45312f), 0.3f) };
+
         // Heroes whose metal map marks their real gold (Resources/GoldMapped.txt, one hero id per line, '#' comments): the shader's
         // "saturated yellow is gold" guess is switched off for them, so yellow cloth stays cloth (Aurelia's cape read as glossy
         // metal because the guess cannot tell her cape from her trim). Everyone else keeps the guess.
@@ -992,6 +998,7 @@ namespace Sigilbound.Client
             }
             if (mat.HasProperty("_RimColor")) mat.SetColor("_RimColor", titan ? TitanSeam(el) : hollow ? Palette.Hex("#ff3355") : Palette.Element(el));
             if (!hollow && !titan && RimOf.TryGetValue(id, out var rimOf) && mat.HasProperty("_RimFrom")) { mat.SetFloat("_RimFrom", rimOf.from); mat.SetFloat("_Rim", rimOf.strength); }
+            if (!hollow && !titan && CalmEdgeOf.TryGetValue(id, out var calm) && mat.HasProperty("_CalmRect")) { mat.SetVector("_CalmRect", calm.rect); mat.SetFloat("_CalmEdge", calm.keep); }
             // The Titan's seams and visor glow only on front faces (art review H3): single-sided, whatever the
             // template says, so no glow island can show through the far side of a plate.
             if (titan && mat.HasProperty("_Cull")) mat.SetFloat("_Cull", (float)UnityEngine.Rendering.CullMode.Back);

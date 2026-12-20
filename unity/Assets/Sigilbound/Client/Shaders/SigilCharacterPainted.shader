@@ -37,6 +37,8 @@ Shader "Sigilbound/CharacterPainted"
         [HDR] _RimColor ("Rim colour (element)", Color) = (0.62, 0.7, 1, 1)
         _Rim ("Rim strength", Range(0, 2)) = 0.7
         _RimFrom ("Rim starts at (1 - facing)", Range(0, 0.9)) = 0.5
+        _CalmRect ("Calm edge UV rect (u0 v0 u1 v1)", Vector) = (2, 2, 2, 2)
+        _CalmEdge ("Calm edge share kept", Range(0, 1)) = 1
         _Sheen ("Cloth sheen", Range(0, 1)) = 0.15
         [HDR] _GlowColor ("Glow mask colour", Color) = (0, 0, 0, 1)
         [HDR] _RidgeColor ("Ridge glow (mask R, the Titan's crystals)", Color) = (0, 0, 0, 1)
@@ -80,6 +82,7 @@ Shader "Sigilbound/CharacterPainted"
             float4 _RimColor;
             float _Rim;
             float _RimFrom; // per hero (Client/HeroModels RimOf); 0.5 = every hero as before
+            float4 _CalmRect; float _CalmEdge; // per hero (Client/HeroModels CalmEdgeOf); rect off the texture, 1 = every hero as before
             float _Sheen;
             float4 _GlowColor;
             float4 _RidgeColor;
@@ -456,7 +459,16 @@ Shader "Sigilbound/CharacterPainted"
                 // off, or the fold ridges of a bright cloth read as satin (Aurelia's yellow cape, runs 47552467938-47569479368: not
                 // clipped, not the gold guess, not the kicker alone).
                 float brightEase = 1.0 - kEdgeBright * saturate(lum0 * 1.5);
-                col += albedo * _Sheen * (1.0 - shine) * pow(1.0 - nv, 3.0) * 0.6 * Lc * brightEase * thin;
+                // Calm cloth (HeroModels.CalmEdgeOf, L411): inside one UV rect of the hero's texture (tested at v and 1 - v, so the
+                // loader's V flip cannot miss it) every edge term keeps only _CalmEdge where the surface itself turns edge-on.
+                // Leofric's dark cape caught the boosted dark-paint rim as broad white bands along its folds from the side (build
+                // 50561319344). Facing cloth keeps all of it, so the colour does not darken. The default rect lies off the texture
+                // and _CalmEdge is 1, so calm is exactly 1.0 for every other hero (CalmEdgeTests).
+                float2 cuv = i.uv;
+                float inCalm = step(_CalmRect.x, cuv.x) * step(cuv.x, _CalmRect.z)
+                    * max(step(_CalmRect.y, cuv.y) * step(cuv.y, _CalmRect.w), step(_CalmRect.y, 1.0 - cuv.y) * step(1.0 - cuv.y, _CalmRect.w));
+                float calm = lerp(1.0, _CalmEdge, inCalm * smoothstep(0.45, 0.85, 1.0 - saturate(dot(n0, v))));
+                col += albedo * _Sheen * (1.0 - shine) * pow(1.0 - nv, 3.0) * 0.6 * Lc * calm * brightEase * thin;
                 float rimLit = 0.55 + 0.45 * saturate(dot(nRim, L) * 0.5 + 0.5);
                 // Ilsabet's narrower rim (HeroModels.RimOf, L391): rf = max(0, _RimFrom - 0.5) moves the band's start and end out;
                 // at the default _RimFrom 0.5 rf is 0 and every edge band here is exactly the upgrade's own.
@@ -470,11 +482,11 @@ Shader "Sigilbound/CharacterPainted"
                 // 47508595181: Odo's club and Brega's armour went pale all over, the rim covering whole parts).
                 rim *= lerp(kRimFacing, 1.0, smoothstep(0.2, 0.6, 1.0 - saturate(dot(n0, v))));
                 float darkEdge = darkness * edgeOnly;
-                col += _RimColor.rgb * _Rim * rim * kRimGain * (1.0 + (kDarkRim + kBattleDarkRim * (1.0 - studio)) * darkEdge) * brightEase;
+                col += _RimColor.rgb * _Rim * rim * kRimGain * (1.0 + (kDarkRim + kBattleDarkRim * (1.0 - studio)) * darkEdge) * brightEase * calm;
                 // Black paint keeps the edge light it had before (the wider band on the detailed normal), where it was the stronger one.
                 float rimOld = smoothstep(0.5 + rf, 0.95 + rf * 0.14, 1.0 - saturate(dot(n, v))) * (0.45 + 0.55 * saturate(n.y + 0.4)) * rimSoft * thin;
                 float rimNow = rim * kRimGain * (1.0 + (kDarkRim + kBattleDarkRim * (1.0 - studio)) * darkEdge) * brightEase;
-                col += _RimColor.rgb * _Rim * max(rimOld * kOldRim - rimNow, 0.0) * black;
+                col += _RimColor.rgb * _Rim * max(rimOld * kOldRim - rimNow, 0.0) * black * calm;
                 // The studio kicker: App.HeroCamera scales its colour by the studio share and sets it black at 0, so it is off in battle.
                 if (studio > 0.0)
                 {
@@ -484,7 +496,7 @@ Shader "Sigilbound/CharacterPainted"
                     // colour of a dark prop: Odo's club head from behind read as a white stone, not mossy wood).
                     float lumNow = dot(albedo, float3(0.2126, 0.7152, 0.0722));
                     float3 kickBody = lerp(float3(1.0, 1.0, 1.0), hue, kKickTint) * clamp(lumNow * kKickBody, kKickFloor, kKickCap);
-                    col += _SigilKickColor.rgb * kickBody * kick * (1.0 + kDarkKick * darkEdge) * (1.0 - kKickBright * saturate(lum0 * 1.5));
+                    col += _SigilKickColor.rgb * kickBody * kick * (1.0 + kDarkKick * darkEdge) * (1.0 - kKickBright * saturate(lum0 * 1.5)) * calm;
                 }
                 // Close-up form light: near-black paint (a black helmet) gets a faint light from the camera's side, in its own
                 // hue, so its planes show; mid and bright paint is untouched (Aldric and Ulfgar were black blobs in close-up).
@@ -504,14 +516,14 @@ Shader "Sigilbound/CharacterPainted"
                 if (_SigilNightRim > 0.0)
                 {
                     float cavity = smoothstep(kCavityLo, kCavityHi, ao);
-                    col += _RimColor.rgb * (_SigilNightRim * (1.0 - studio) * smoothstep(0.3 + rf - edgeAA, 0.9 + edgeAA, 1.0 - nv) * rimSoft * cavity * thin);
+                    col += _RimColor.rgb * (_SigilNightRim * (1.0 - studio) * smoothstep(0.3 + rf - edgeAA, 0.9 + edgeAA, 1.0 - nv) * calm * rimSoft * cavity * thin);
                 }
                 // key-side edge light (Core/BattleLight _SigilEdge, main): the sun's colour on the lit edge of the silhouette, on the
                 // detailed normal as in the look before this upgrade; it starts at the hero's rim start (RimFromEdgeTests).
                 if (_SigilEdge > 0.0)
                 {
                     float nvKey = saturate(dot(n, v));
-                    col += light.color * (_SigilEdge * 0.6 * smoothstep(0.45 + rf, 0.95, 1.0 - nvKey) * saturate(dot(n, light.direction) + 0.35));
+                    col += light.color * (_SigilEdge * 0.6 * smoothstep(0.45 + rf, 0.95, 1.0 - nvKey) * saturate(dot(n, light.direction) + 0.35) * calm);
                 }
 
                 col += GlowOf(mask.b, i.uv, i.positionWS);   // the Titan: its seam ramp (TitanSeam)
