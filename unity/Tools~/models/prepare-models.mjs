@@ -31,6 +31,7 @@ import { MeshoptDecoder, MeshoptSimplifier } from "meshoptimizer";
 import { SETTINGS as KTX_SETTINGS } from "./ktx-worker.mjs";
 import { weldDoc, CREASE_DEG } from "./weld-hd.mjs";
 import { decimateDoc, bandTarget } from "./band-decimate.mjs";
+import { splitCancelling } from "./zero-normals.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const src = path.resolve(here, "../../../public/game/models");
@@ -52,6 +53,8 @@ async function snapDoc(doc, weld = false, bandTris = null, bandOpts = {}) {
   // A kit hero's LOD2 floor is set by its tiny UV islands (L116), so a trimmed kit hero can lose its LOD2 (L281).
   // rarity_bands.json "layers": stacked shells locked where they nest (band-decimate.mjs LAYER_D, L284).
   const decimated = bandTris ? await decimateDoc(doc, bandTris, bandOpts) : null;
+  // a trim can fold a small tip into two opposite faces sharing vertices: their rebuilt normals cancel (L357); split them (L454)
+  if (decimated && decimated.remap) decimated.split = splitCancelling(doc);
   return { bytes: Buffer.from(await io.writeBinary(doc)), welded, decimated };
 }
 function snapInPlace(doc) {

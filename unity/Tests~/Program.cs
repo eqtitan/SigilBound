@@ -223,6 +223,7 @@ static class Program
         PhysicsTests.Run(Check);
         TwoSidedTests.Run(Check);
         RimFromEdgeTests.Run(Check);
+        CalmEdgeTests.Run(Check);
         LairRevealTests.Run(Check);
         SceneGenTests.Run(Check);
         SkyTests.Run(Check);
