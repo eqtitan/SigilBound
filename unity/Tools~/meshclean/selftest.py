@@ -144,6 +144,20 @@ def fbx_node_transforms(path):
     return out
 
 
+def fbx_texture_files(path):
+    """RelativeFilename of every Video (embedded image) in the FBX: what Unity names the extracted texture."""
+    from io_scene_fbx import parse_fbx
+    root, _ = parse_fbx.parse(path)
+    objects = [e for e in root.elems if e.id == b'Objects']
+    out = []
+    for e in (objects[0].elems if objects else []):
+        if e.id == b'Video':
+            for c in e.elems:
+                if c.id == b'RelativeFilename':
+                    out.append(c.props[0].decode())
+    return out
+
+
 def cleaned_scene_checks(label):
     """Checks on the scene clean_mesh leaves behind, before any re-import (FBX and glTF importers always write
     custom normals, so 'cleared split normals' can only be checked here)."""
@@ -221,7 +235,11 @@ def main():
     print("[textures embedded]")
     with open(os.path.join(work, "out_glb.fbx"), "rb") as f:
         data = f.read()
-    check(b"Crate_tex" in data and data.count(b"\x89PNG") >= 1, "fbx embeds the PNG texture")
+    check(data.count(b"\x89PNG") >= 1, "fbx embeds the PNG texture")
+    for kind in ("glb", "fbx", "obj"):
+        names = fbx_texture_files(os.path.join(work, "out_%s.fbx" % kind))
+        check(names and all(os.path.splitext(n)[1].lower() in (".png", ".jpg", ".jpeg") for n in names),
+              "%s: embedded texture has an image file name, not the .fbm folder (got %s)" % (kind, names))
 
     print("[lods]")
     out = os.path.join(work, "lods.fbx")

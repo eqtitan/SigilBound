@@ -88,7 +88,9 @@ CLEAN, FLAGGED or FAILED with its triangle counts and warnings, then a summary; 
 ## Unity side
 `unity/Assets/Sigilbound/Editor/Art/CleanedMeshPostprocessor.cs` runs on every `.fbx` imported under
 `Assets/Models/Cleaned/`. Menu **Sigilbound > Cleaned Meshes**: collider mode (None, Tagged only (default), LOD2 proxy,
-Non-LOD meshes), Always Read-Write, Reimport All. Tagged means objects named `*_COL` / `*_Collider` (an invisible
+Non-LOD meshes), Always Read-Write, Reimport All, Extract Textures and Materials (also
+`-executeMethod Sigilbound.EditorTools.CleanedMeshPostprocessor.ExtractAll`; in `-batchmode` extraction runs right
+after the import, since `EditorApplication.delayCall` never fires there). Tagged means objects named `*_COL` / `*_Collider` (an invisible
 collision proxy) or carrying the `unity_collider` property. Read/Write is turned on only for models that get colliders.
 
 ## Where this differs from the original brief (Blender 4.2 facts)
@@ -105,6 +107,9 @@ collision proxy) or carrying the `unity_collider` property. Read/Write is turned
   happens with COPY. glTF has neither (images are always inside a .glb).
 - FBX export also writes `mesh_smooth_type='FACE'` (smoothing groups, so Unity keeps the hard edges and does not warn)
   and `use_custom_props=True` (carries the collider tag).
+- Packed images with no file path (everything that comes out of a `.glb`) are given `<name>.png` before the FBX
+  export; otherwise the exporter names the embedded file after the `.fbm` folder and Unity extracts it without an
+  extension, as a plain file the material can't use.
 - `.obj` import is `bpy.ops.wm.obj_import` (the old `import_scene.obj` is gone in 4.x).
 
 ## Tests
@@ -115,5 +120,5 @@ scale or translation (what Unity reads), plus the add-on's register / panel oper
 ```
 blender --background --factory-startup --python unity/Tools~/meshclean/selftest.py
 ```
-Last line: `meshclean selftest: 55 passed, 0 failed`. It also runs with the pip `bpy==4.2.x` module on Python 3.11
+Last line: `meshclean selftest: 58 passed, 0 failed`. It also runs with the pip `bpy==4.2.x` module on Python 3.11
 (`python selftest.py`), which is how it was checked in the cloud session (bpy 4.2.17).

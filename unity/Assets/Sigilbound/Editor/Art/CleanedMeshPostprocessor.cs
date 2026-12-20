@@ -1,7 +1,7 @@
 // Import rules for meshes cleaned by unity/Tools~/meshclean (clean_mesh.py / batch_clean.py, standard in its README),
 // applied automatically whenever an .fbx under Assets/Models/Cleaned/ is imported or re-imported:
 //   - file scale 1 (the Blender export writes FBX_SCALE_UNITS with transforms applied), no cameras or lights;
-//   - embedded textures extracted once to Assets/Models/Cleaned/Textures/ and the materials extracted to
+//   - embedded textures extracted once (right after the import; at once in -batchmode) to Assets/Models/Cleaned/Textures/ and the materials extracted to
 //     Assets/Models/Cleaned/Materials/ and remapped, so they are editable assets instead of read-only sub-assets;
 //   - <Base>_LOD0/_LOD1/_LOD2 children get a LODGroup with LOD0 60%, LOD1 25%, LOD2 5% of screen height, culled below 5%
 //     (one LODGroup per base name when a file holds several objects);
@@ -219,7 +219,25 @@ namespace Sigilbound.EditorTools
                 var ai = AssetImporter.GetAtPath(path);
                 if (ai != null && !HasFlag(ai, FlagExtracted)) { pendingExtract.Add(path); queued = true; }
             }
-            if (queued || pendingReadable.Count > 0) EditorApplication.delayCall += ProcessPending;
+            if (!queued && pendingReadable.Count == 0) return;
+            // delayCall never fires in -batchmode -quit (CI, command-line imports): run there and then instead.
+            if (Application.isBatchMode) ProcessPending();
+            else EditorApplication.delayCall += ProcessPending;
+        }
+
+        /// <summary>Extract textures and materials of every cleaned model that has not had it yet. Menu item, and
+        /// for command-line runs: -executeMethod Sigilbound.EditorTools.CleanedMeshPostprocessor.ExtractAll</summary>
+        [MenuItem(Menu + "Extract Textures and Materials")]
+        public static void ExtractAll()
+        {
+            if (!AssetDatabase.IsValidFolder(Root)) return;
+            foreach (var guid in AssetDatabase.FindAssets("t:Model", new[] { Root }))
+            {
+                var path = AssetDatabase.GUIDToAssetPath(guid);
+                var ai = Ours(path) ? AssetImporter.GetAtPath(path) : null;
+                if (ai != null && !HasFlag(ai, FlagExtracted)) pendingExtract.Add(path);
+            }
+            ProcessPending();
         }
 
         static void ProcessPending()

@@ -460,11 +460,39 @@ def pack_textures(log):
         log.warn("pack_all: %s" % e)
 
 
+IMAGE_EXT = {'PNG': "png", 'JPEG': "jpg", 'TARGA': "tga", 'TARGA_RAW': "tga", 'BMP': "bmp", 'TIFF': "tif",
+             'OPEN_EXR': "exr", 'OPEN_EXR_MULTILAYER': "exr", 'HDR': "hdr", 'WEBP': "webp"}
+
+
+def name_packed_images(log):
+    """Give every packed image a real file name with an extension. Images that came out of a .glb (or a bake) have
+    no file path; the FBX exporter then names the embedded file after the .fbm folder ("model.fbm"), Unity extracts a
+    PNG without an extension, imports it as a plain file and the material loses its texture."""
+    used = set()
+    for img in bpy.data.images:
+        if img.type != 'IMAGE' or not (img.packed_file or img.source == 'GENERATED'):
+            continue
+        current = bpy.path.basename(img.filepath_raw or "")
+        if current and os.path.splitext(current)[1]:
+            used.add(current.lower())
+            continue
+        ext = IMAGE_EXT.get(img.file_format, "png")
+        stem = re.sub(r"[^A-Za-z0-9_.-]+", "_", os.path.splitext(img.name)[0]).strip("_") or "texture"
+        name, n = "%s.%s" % (stem, ext), 1
+        while name.lower() in used:
+            n += 1
+            name = "%s_%d.%s" % (stem, n, ext)
+        used.add(name.lower())
+        img.filepath_raw = "//textures/" + name    # only the name matters: the pixels stay packed and are embedded
+        log.info("named packed image %s -> %s" % (img.name, name))
+
+
 def export(path, log, selected_only=False):
     """Unity-ready export. .fbx: 1,1,1 scale, no rotation offset, textures embedded. .glb/.gltf: modifiers and Y up."""
     ext = os.path.splitext(path)[1].lower()
     os.makedirs(os.path.dirname(os.path.abspath(path)) or ".", exist_ok=True)
     pack_textures(log)
+    name_packed_images(log)
     has_arm = any(o.type == 'ARMATURE' for o in bpy.context.scene.objects)
     if ext == ".fbx":
         # 4.2: path_mode and embed_textures both exist on export_scene.fbx; embedding only happens with path_mode='COPY'.
