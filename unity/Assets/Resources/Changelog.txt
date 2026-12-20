@@ -5,6 +5,8 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-19 | Arenas appear without a hitch
+fix: Arenas and their skies are painted on all of your phone's cores, so stepping into a battle or the Titan's caldera no longer freezes for a moment.
 ## 2026-12-19 | Smoother team screen and sharper graphics
 fix: The team screen no longer stutters while it gets the next stage's enemies ready: their models now load one at a time.
 fix: Auto graphics no longer gets stuck on Low after a slow moment: it tries the next level up again a little later.
