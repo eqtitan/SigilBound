@@ -236,7 +236,7 @@ battle cameras +-70, front, back and back diagonals; numbers for the whole set):
 Why the pair works: his spine joints sat on his chest, 30 cm in front of his arm pivots. Any blend between spine and arm
 then tore when the arms swung. With the spine moved back to the body's middle, both rotate about nearly the same place.
 tear_check torn area 23595 -> 19254 (-18 %), sunk 99 -> 64; group audit stretch 3.73 -> 3.54 % (it counts every triangle,
-hidden inner layers included, so it understates the visible change, L425). Body colliders re-measured (chest, spine,
+hidden inner layers included, so it understates the visible change, L426). Body colliders re-measured (chest, spine,
 hips now 0.25-0.30 m: measured from the body's middle); tear_baseline line lowered.
 
 Left as they were: the coat front and sides (the coat is fused to his legs, a weight fix cannot free it: L018); in the
