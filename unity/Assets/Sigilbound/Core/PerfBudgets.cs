@@ -57,17 +57,17 @@ namespace Sigilbound.Core
         // their outlines and skill effects took the rest (about 60). Low merges small and far scenery (SceneGen.MergeGroup).
         public const int LowSceneryRenderers = 30;
 
-        // Low only: battle-effect pieces with a renderer alive at once (Client/FxBudget, L448). Deep's mid-cast peak was 140 with
+        // Low only: battle-effect pieces with a renderer alive at once (Client/FxBudget, L434). Deep's mid-cast peak was 140 with
         // about 27 effect renderers; with Low scenery merged (about 24) and this cap the peak stays inside the 90 above.
         public const int LowFxRenderers = 8;
         // Low: the readable pieces (trails, beams and lines from caster to target, the cast's and each target's hit or ground
         // rings) may fill up to this many effect pieces alive at once; extras (sparks, puffs, domes, pillars, bursts) only up to
-        // LowFxRenderers, and only LowFxExtrasWithKeys while a path or ring is alive, going first (Client/FxBudget, L459, L460).
+        // LowFxRenderers, and only LowFxExtrasWithKeys while a path or ring is alive, going first (Client/FxBudget, L445, L446).
         // Measured: at 16 the night tour's deep mid-cast logged 91 renderers (light-deep-low-before, build 50425333343, over
         // the 90); at 10, 84 before and 88 after (build 50433107027). Of the 88, 20 were unit quads: 7 contact shadows, 6 Hollow
         // eyes and 7 turn rings drawn at alpha 0 while unlit. Unlit turn rings are now switched off (CharacterView.SetHighlight,
-        // L461), about 5-6 fewer: build 50440858082 then peaked at 75 on Low (render counters now per battle-camera render,
-        // #272; renderer counts are unaffected). Rings and shield domes are no longer dropped (L462): 8 more at most there,
+        // L447), about 5-6 fewer: build 50440858082 then peaked at 75 on Low (render counters now per battle-camera render,
+        // #272; renderer counts are unaffected). Rings and shield domes are no longer dropped (L448): 8 more at most there,
         // about 83 at the deep's peak, under the lead's 85.
         public const int LowFxKeyRenderers = 10, LowFxExtrasWithKeys = 4;
 

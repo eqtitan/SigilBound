@@ -232,7 +232,7 @@ namespace Sigilbound.Client
             if (_scenery)
                 foreach (var r in _scenery.GetComponentsInChildren<Renderer>(false))
                 {
-                    if (r.gameObject.name != "Ground") continue;   // the field and the arena floor (its second material, L444)
+                    if (r.gameObject.name != "Ground") continue;   // the field and the arena floor (its second material, L430)
                     foreach (var m in r.sharedMaterials)
                     {
                         if (m == null) continue;
@@ -343,7 +343,7 @@ namespace Sigilbound.Client
                     foreach (float h in new[] { 0.3f, 1.2f, 2.4f }) targets.Add(p + Vector3.up * h);
                 }
             HideBetween(new[] { eye }, targets, null);
-            // which props the battle camera hid, by name and place (L462: compare Low with High in player.log)
+            // which props the battle camera hid, by name and place (L448: compare Low with High in player.log)
             var hid = new System.Text.StringBuilder();
             foreach (var r in _hidden) if (r) hid.Append($" {r.gameObject.name}@{r.bounds.center.x:0.0},{r.bounds.center.z:0.0}{(r.GetComponentInParent<SceneryMerge>() != null ? "m" : "")}");
             Debug.Log($"SBHIDE battle tier={(Quality.I != null ? Quality.I.Tier : -1)} eye={eye.x:0.0},{eye.y:0.0},{eye.z:0.0} hidden={_hidden.Count}:{hid}");
@@ -356,7 +356,7 @@ namespace Sigilbound.Client
         }
 
         // Low: after a hide pass (or its undoing) the merged groups are rebuilt from the pieces still shown, so a camera-hidden
-        // piece hides on Low exactly as on High (Scenery.MergeLow, review A2 round 17, L458).
+        // piece hides on Low exactly as on High (Scenery.MergeLow, review A2 round 17, L444).
         void Remerge()
         {
             if (_scenery && _scenery.GetComponentInChildren<SceneryMerge>() != null) Scenery.MergeLow(_scenery.transform);
@@ -372,7 +372,7 @@ namespace Sigilbound.Client
                 if (!r.enabled) continue;
                 string n = r.gameObject.name;
                 if (n == "Ground" || n.StartsWith("Sky") || n.StartsWith("Water") || n.StartsWith("Circle") || n.StartsWith("Rune") || n.StartsWith("Shaft")) continue;
-                if (r.GetComponent<LowMergeParts>() != null) continue;   // Low's merged group: its pieces are tested one by one (L458)
+                if (r.GetComponent<LowMergeParts>() != null) continue;   // Low's merged group: its pieces are tested one by one (L444)
                 bool Blocks(Bounds b)
                 {
                     if (b.extents.magnitude > 18f) return false; // sky domes, backdrop hills far away
@@ -392,7 +392,7 @@ namespace Sigilbound.Client
                 }
                 if (Blocks(r.bounds)) { r.enabled = false; _hidden.Add(r); }
             }
-            Remerge();   // Low: the merged groups without the pieces just hidden (L458)
+            Remerge();   // Low: the merged groups without the pieces just hidden (L444)
         }
 
         // Hero page (App.HeroCamera): hide every prop within `radius` m of the hero (nothing stands on, beside or right
@@ -415,7 +415,7 @@ namespace Sigilbound.Client
                 if (!r.enabled) continue;
                 string n = r.gameObject.name;
                 if (n == "Ground" || n.StartsWith("Sky") || n.StartsWith("Water") || n.StartsWith("Circle") || n.StartsWith("Rune") || n.StartsWith("Shaft")) continue;
-                if (r.GetComponent<LowMergeParts>() != null) continue;   // Low's merged group: its pieces are tested one by one (L458)
+                if (r.GetComponent<LowMergeParts>() != null) continue;   // Low's merged group: its pieces are tested one by one (L444)
                 bool Hides(Bounds b)
                 {
                     if (b.extents.magnitude > 18f || b.max.y < 0.15f) return false;   // sky, far hills, flat decals
@@ -598,7 +598,7 @@ namespace Sigilbound.Client
             // Night battle lighting (step 151): C (real fire lights by tier, painted pools) + the night edge glow on characters.
             NightLights.Build(_scenery.transform, titan ? null : li, Sun, Cam, tier, !titan && (Layout?.Biome?.DarkSky ?? false));
             // Low (renderer budget 90): small, near-ground and far scenery folded into one renderer per group, after the night
-            // lights have read their sources' own bounds (Scenery.MergeLow, SceneGen.MergeGroup, L441).
+            // lights have read their sources' own bounds (Scenery.MergeLow, SceneGen.MergeGroup, L427).
             int lowMerged = tier == 0 && !titan ? Scenery.MergeLow(_scenery.transform) : 0;
             StaticBatch(_scenery);
             double msBatch = PerfLog.Ms(tBatch);
@@ -697,7 +697,7 @@ namespace Sigilbound.Client
                 var mf = mr.GetComponent<MeshFilter>();
                 if (mf == null || mf.sharedMesh == null || !mf.sharedMesh.isReadable || mr.GetComponent<SceneryWave>() != null) continue;
                 if (mr.GetComponentInParent<SceneryMoves>() != null || mr.gameObject.name.StartsWith("Sky")) continue; // swaying props; the sorted backdrop
-                if (mr.GetComponentInParent<SceneryMerge>() != null || mr.GetComponent<LowMergeParts>() != null) continue; // Low's merged pieces stay readable for each re-merge (L458)
+                if (mr.GetComponentInParent<SceneryMerge>() != null || mr.GetComponent<LowMergeParts>() != null) continue; // Low's merged pieces stay readable for each re-merge (L444)
                 still.Add(mr.gameObject);
             }
             if (still.Count > 1) StaticBatchingUtility.Combine(still.ToArray(), root);

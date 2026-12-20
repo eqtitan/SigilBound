@@ -311,9 +311,9 @@ if command -v node > /dev/null; then
   else echo "$mag" | tail -n 1; fi
 fi
 
-# The arena floor against the field in the real frame (review A2, L443): ShotsMode.FloorSeam reads the screen just inside and
+# The arena floor against the field in the real frame (review A2, L429): ShotsMode.FloorSeam reads the screen just inside and
 # just outside the floor's ragged outline in three pictures of one frame: floor on, floor on again (the A/A noise) and floor
-# hidden (the baseline: main's ground under the same camera and lights, L445, L447), and logs "SBFLOOR <shot> ... base dL= dHue= gap dL= dHue= n=", BROKEN when the floor moves
+# hidden (the baseline: main's ground under the same camera and lights, L431, L433), and logs "SBFLOOR <shot> ... base dL= dHue= gap dL= dHue= n=", BROKEN when the floor moves
 # the edge's luma ratio by more than 6% or its chromaticity by more than 3 points beyond the baseline ("exempt forge": the A1
 # forge floor differs by design; UNRELIABLE when the A/A noise reaches half a threshold, listed below, never passed silently).
 # Any BROKEN line fails the proof and the smoke gate.
@@ -321,11 +321,11 @@ floorseam=$(find "$DIR" -name shots.log -exec grep -h '^SBFLOOR .* dL=' {} + 2>/
 if [ -n "$floorseam" ]; then
   if echo "$floorseam" | grep -q ' BROKEN$'; then bad "the arena floor reads as a disc against the field (SBFLOOR BROKEN):"; echo "$floorseam" | grep ' BROKEN$' | sed 's/^/    /'
   else echo "ok: arena floor matches the field at its edge in $(echo "$floorseam" | wc -l | tr -d ' ') shots (SBFLOOR)"; fi
-  if echo "$floorseam" | grep -q ' UNRELIABLE$'; then echo "note: arena floor seam not measurable (A/A noise at or over half the threshold; neither passed nor failed, L447):"; echo "$floorseam" | grep ' UNRELIABLE$' | sed 's/^/    /'; fi
+  if echo "$floorseam" | grep -q ' UNRELIABLE$'; then echo "note: arena floor seam not measurable (A/A noise at or over half the threshold; neither passed nor failed, L433):"; echo "$floorseam" | grep ' UNRELIABLE$' | sed 's/^/    /'; fi
 fi
 
 # Scene-stop budgets must come from a fully visible frame: SBFLOOR hides the units for its three renders, and a budget line
-# taken in that window logs skinned=0 and the extra renders' draws (L455).
+# taken in that window logs skinned=0 and the extra renders' draws (L441).
 nounits=$(find "$DIR" -name shots.log -exec grep -h '^SBBUDGET scene-[0-9]' {} + 2>/dev/null | grep ' skinned=0 ' || true)
 if [ -n "$nounits" ]; then bad "scene budget lines with no units on screen (measured inside the SBFLOOR renders?):"; echo "$nounits" | sed 's/^/    /'; fi
 

@@ -164,7 +164,7 @@ static class PerfBudgetTests
               && ArenaFloor.ClutterCount[0] == 0 && ArenaFloor.Px[0] < ArenaFloor.Px[1],
               $"perf budgets: arena floor +{ArenaFloor.Draws(0)}/{ArenaFloor.Draws(2)} draws (Low/High), at most {ArenaFloor.MaxAddedTris(2)} triangles, {ArenaFloor.TextureBytes(2) / 1e6:0.00} MB texture; Low: a softer floor and no clutter");
         check(PerfBudgets.Check("SBFRAMECOST dof case tier=High").Count == 1, "perf budgets: a frame-cost line without its times fails");
-        // Low's battle-effect cap (review A2 round 8, L448): 8 effect renderers alive at once on Low, none above; every spawn path
+        // Low's battle-effect cap (review A2 round 8, L434): 8 effect renderers alive at once on Low, none above; every spawn path
         // that makes an effect renderer asks FxBudget, and the budget log shows what it dropped.
         {
             string d = System.AppContext.BaseDirectory, fb = null, sk = null, vf = null, sh = null, ar = null, sc = null, cv = null;
@@ -182,22 +182,22 @@ static class PerfBudgetTests
                   && Count(sk, "FxBudget.Admit(") == 4 && Count(vf, "FxBudget.Admit(") == 2 && sh.Contains("SBFXCAP {name} dropped={FxBudget.Dropped} kept={FxBudget.Kept} cap={PerfBudgets.LowFxRenderers}/{PerfBudgets.LowFxKeyRenderers} kept/dropped {FxBudget.Counts()}")
                   && fb.Contains("int i = _live.FindIndex(x => x.K == Kind.Extra);") && sk.Contains("tr.emitting = true; FxBudget.Admit(tr, FxBudget.Kind.Path);") && sk.Contains("lr.colorGradient = g; FxBudget.Admit(lr, FxBudget.Kind.Path);")
                   && sk.Contains("var kind = (tex == _rune || tex == _ring) && !alpha ? FxBudget.Kind.Ring : FxBudget.Kind.Extra;") && fb.Contains("extras < (keys ? PerfBudgets.LowFxExtrasWithKeys : PerfBudgets.LowFxRenderers)") && fb.Contains("while (extras > 0 && (extras > PerfBudgets.LowFxExtrasWithKeys || _live.Count >= PerfBudgets.LowFxKeyRenderers))") && PerfBudgets.LowFxKeyRenderers == 10 && PerfBudgets.LowFxExtrasWithKeys == 4 && !sk.Contains("d.R.enabled = true") && Count(sk, "FxBudget.Allowed(d.R)") == 3,
-                  "perf budgets: Low caps battle-effect renderers at 8 alive (FxBudget: SkillFx decals, pillars, domes, trails, lines; Vfx bursts and slashes), Medium and up uncapped; trails, beams and lines and every cast, hit and ground ring are kept first (up to 10 alive, extras trimmed to 4 while they are, L460) and take the place of the oldest extra piece, L456, L459; SBFXCAP logged by kind");
-            // Low's camera-hidden props are High's (review A2 round 17, L458): the hide passes skip the merged renderers and test every
+                  "perf budgets: Low caps battle-effect renderers at 8 alive (FxBudget: SkillFx decals, pillars, domes, trails, lines; Vfx bursts and slashes), Medium and up uncapped; trails, beams and lines and every cast, hit and ground ring are kept first (up to 10 alive, extras trimmed to 4 while they are, L446) and take the place of the oldest extra piece, L442, L445; SBFXCAP logged by kind");
+            // Low's camera-hidden props are High's (review A2 round 17, L444): the hide passes skip the merged renderers and test every
             // piece by its own bounds, exactly as on High; a hidden piece is left out when the groups are rebuilt after each pass,
             // and the pieces stay readable (not static-batched) for that.
             check(sc.Contains("mr.forceRenderingOff = merge;") && sc.Contains("if (merge && mr.enabled)") && sc.Contains("old.gameObject.SetActive(false); Object.Destroy(old.gameObject);")
                   && Count(ar, "if (r.GetComponent<LowMergeParts>() != null) continue;") == 2 && Count(ar, "Remerge();") == 4 && ar.Contains("if (!_scenery || !_framedBattle) { Remerge(); return; }")
                   && ar.Contains("if (mr.GetComponentInParent<SceneryMerge>() != null || mr.GetComponent<LowMergeParts>() != null) continue;") && !ar.Contains("SplitMerged")
                   && sh.Contains("!r.isVisible || r.forceRenderingOff) continue;"),
-                  "perf budgets: on Low the battle camera hides the same props as on High: each merged piece is tested alone, a hidden piece leaves its group when the group is rebuilt after every hide pass (L458)");
-            // an unlit turn ring is switched off, not drawn at alpha 0 (L461): Low counts every drawn renderer
+                  "perf budgets: on Low the battle camera hides the same props as on High: each merged piece is tested alone, a hidden piece leaves its group when the group is rebuilt after every hide pass (L444)");
+            // an unlit turn ring is switched off, not drawn at alpha 0 (L447): Low counts every drawn renderer
             check(cv.Contains("r.enabled = c.HasValue && c.Value.a > 0;") && cv.Contains("view.Ring.GetComponent<Renderer>().enabled = false;"),
-                  "perf budgets: units' unlit turn rings are switched off, not drawn invisible (L461)");
-            // a target's rings and shield dome are never dropped on Low (L462); the floor draws before the field (L463)
+                  "perf budgets: units' unlit turn rings are switched off, not drawn invisible (L447)");
+            // a target's rings and shield dome are never dropped on Low (L448); the floor draws before the field (L449)
             check(fb.Contains("ok = kind == Kind.Ring || _live.Count < PerfBudgets.LowFxKeyRenderers;") && sk.Contains("Take(_domes, PrimitiveType.Sphere, \"Dome\", _pillar, FxBudget.Kind.Ring)")
                   && sc.Contains("_arenaFloorMat.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Geometry - 1;") && ar.Contains("SBHIDE battle tier="),
-                  "perf budgets: Low keeps every target's rings and shield domes, the arena floor draws before the field, and the battle camera's hidden props are logged (L462, L463)");
+                  "perf budgets: Low keeps every target's rings and shield domes, the arena floor draws before the field, and the battle camera's hidden props are logged (L448, L449)");
         }
 
         // Depth of field policy: hero page close-up only, High and up, never in a battle; Bokeh only on Ultra.

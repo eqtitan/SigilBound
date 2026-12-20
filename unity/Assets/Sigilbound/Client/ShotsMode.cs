@@ -547,9 +547,19 @@ namespace Sigilbound.Client
             Go(ScreenId.Home);
             yield return new WaitForSecondsRealtime(3f);
             yield return Shot("home");
-            if (G.S.heroes.Count > 0) { _heroUid = G.S.heroes[0].uid; Go(ScreenId.Hero); yield return Shot("hero"); }
-
             var heroes = ClipCheckHeroes().Where(id => id != "titan" && GameData.Hero(id) != null).Distinct().ToList();
+            // The hero page shows the proof's first named hero, not the starter (Ysabeau's proof run 50441473897 showed Ysolde).
+            var pageHero = _clipExplicit && heroes.Count > 0 ? G.AddHero(heroes[0]) : G.S.heroes.Count > 0 ? G.S.heroes[0] : null;
+            if (pageHero != null)
+            {
+                _heroUid = pageHero.uid; Go(ScreenId.Hero);
+                float until = Time.realtimeSinceStartup + 25f;
+                while (Time.realtimeSinceStartup < until && !_lineup.Any(cv => cv != null && cv.Hero != null)) yield return null;
+                yield return new WaitForSecondsRealtime(1f);
+                ShotLog($"SBPROOF page {pageHero.id}");
+                yield return Shot("hero");
+            }
+
             ShotLog($"SBPROOF heroes={heroes.Count}: {string.Join(" ", heroes)}");
             _shotNoUi = true;
             for (int b = 0; b < heroes.Count; b += 4)
@@ -2165,6 +2175,13 @@ namespace Sigilbound.Client
                             if (_clipExplicit && k >= 3 && (clip == "Death01" || clip == "Defeat_Slump" || clip.EndsWith("_Defeat", StringComparison.Ordinal)))
                                 for (int w = 0; w < 30; w++) yield return null;
                             m.Pose(clip, PilotFrames[k]);
+                            // A lying pose leaves the standing framing: from behind, Ysabeau's death frames showed only her legs
+                            // (proof run 50441473897). Aim at the skeleton's middle instead, backing off only if it is wider.
+                            if (shoot && k >= 3 && LyingClip(clip) && LyingFrame(v, camPos - look, out var lyPos, out var lyLook))
+                            {
+                                Arena.Override(lyPos, lyLook, 34f, 1f);
+                                ShotLog($"SBLYING {id} {side} {clip} {k} look={lyLook.x:0.00},{lyLook.y:0.00},{lyLook.z:0.00} dist={(lyPos - lyLook).magnitude:0.00}");
+                            }
                             if (shoot)
                             {
                                 LogPose("check", id, clip, k, clip, v);
@@ -2182,6 +2199,9 @@ namespace Sigilbound.Client
                     probe.Dispose();
                 }
                 else ShotLog($"SBTEAR-HERO {id} - BAD no readable skinned mesh");
+#if !SB_STORE
+                if (proof && DebugViewHeroes.Contains(id)) yield return DebugViews(m, id, clips);   // test builds only (L371)
+#endif
                 Arena.ClearOverride();
                 Destroy(v.gameObject);
                 yield return null;
@@ -2316,6 +2336,32 @@ namespace Sigilbound.Client
 
         // Every renderer alive under the hero's view in its lying frames (2026-12-05: two dark wedges showed beside Ashmira in
         // Death01 frames 4-5 that her mesh does not have): name, path under the view, mesh, enabled, bounds. SBRENDER lines.
+        static bool LyingClip(string clip) => clip == "Death01" || clip == "Defeat_Slump" || clip.EndsWith("_Defeat", StringComparison.Ordinal);
+
+        // The camera for a lying pose: the same direction as the standing shot (offset = camera - look), aimed at the middle
+        // of the posed skeleton (bones, not renderer bounds: those lag a frame and miss parts off screen), at the standing
+        // distance or further when the body is longer than the standing framing holds.
+        static bool LyingFrame(CharacterView v, Vector3 offset, out Vector3 pos, out Vector3 look)
+        {
+            pos = look = Vector3.zero;
+            bool any = false; var b = new Bounds();
+            foreach (var r in v.GetComponentsInChildren<SkinnedMeshRenderer>())
+            {
+                if (!r.enabled || r.bones == null) continue;
+                foreach (var bone in r.bones)
+                {
+                    if (bone == null) continue;
+                    if (!any) { b = new Bounds(bone.position, Vector3.zero); any = true; } else b.Encapsulate(bone.position);
+                }
+            }
+            if (!any) return false;
+            look = b.center;
+            float reach = Mathf.Max(b.extents.x, b.extents.z) + 0.3f;
+            float dist = Mathf.Max(offset.magnitude, reach / Mathf.Tan(17f * Mathf.Deg2Rad));
+            pos = look + offset.normalized * dist;
+            return true;
+        }
+
         void LogRenderers(string id, string clip, int k, CharacterView v)
         {
             foreach (var r in v.GetComponentsInChildren<Renderer>(true))
@@ -2592,9 +2638,9 @@ namespace Sigilbound.Client
         // units in) and just outside (0.08-0.2 out), on the ground's height, skipping points off screen or under the HUD
         // strips. dL: the median of the per-angle luma ratio inside/outside - 1 (Rec. 709 on the sRGB values); chroma: each
         // side's median chromaticity (r, g, b over their sum).
-        // Round 5 (L445): night stops light the field's ring brighter than its centre (braziers and lamps stand round the
+        // Round 5 (L431): night stops light the field's ring brighter than its centre (braziers and lamps stand round the
         // edge), and main shows that gradient with no floor at all, so the floor is judged against a baseline with the floor
-        // hidden. Round 7 (L447): a baseline one frame later measured the battle's motion (bodies, particles, flicker), so the
+        // hidden. Round 7 (L433): a baseline one frame later measured the battle's motion (bodies, particles, flicker), so the
         // A/B is now exact: the battle camera renders three pictures into a texture in the same frame, nothing advancing
         // between them: A (floor on), A again (the A/A control: its gap is the measure's own noise) and B (the field's floor
         // and clutter submeshes and the forge rubble off: main's ground). Only the floor differs between A and B. Logged as
@@ -2605,7 +2651,7 @@ namespace Sigilbound.Client
         // BROKEN and lists UNRELIABLE stops.
         public const float FloorSeamMaxDL = 0.06f, FloorSeamMaxHue = 3f;
         struct Seam { public double DL, Fl, Ol; public double[] Chi, Cho; public int N; }
-        // Units and effects are switched off for the three seam pictures (L454; they come back before the next frame, so the
+        // Units and effects are switched off for the three seam pictures (L440; they come back before the next frame, so the
         // scene shot itself shows them): every enabled renderer outside the arena scenery (heroes and foes with their rings,
         // contact shadows and bars, skill and hit effects, numbers). A ring or glow in the window had put one side's
         // per-channel median between two colour clusters and flipped the hue gap from run to run (15-6: 1.7, then 7.0); masking
@@ -2707,7 +2753,7 @@ namespace Sigilbound.Client
                 }
             // one frame, three pictures: nothing in the battle advances between them (no Update runs between the renders)
             float keepScale = Time.timeScale; Time.timeScale = 0f;
-            HideForSeam();   // units and effects off for A, A and B, back on after (L454)
+            HideForSeam();   // units and effects off for A, A and B, back on after (L440)
             Seam? a = null, a2 = null, b = null; string why = null, bwhy = "no floor renderer";
             try
             {
@@ -2876,7 +2922,7 @@ namespace Sigilbound.Client
             // L412: every ground-disc skill staged where it was caught (or a night scene, the hardest floor), so the floor check
             // measures them on every proof instead of by chance.
             "scene-12-6" => new (string, int, string, Element?)[] { ("zephyrine", 2, "thousand-winds", null), ("gorrum", 2, "eruption", null), ("maelis", 2, "maelstrom", null), ("kaito", 2, "stormrend", null) },
-            "scene-15-3" => new (string, int, string, Element?)[] { ("perpetua", 2, "starless-rain", null) },
+            "scene-15-3" => new (string, int, string, Element?)[] { ("perpetua", 2, "starless-rain", null), ("ignis", 2, "firestorm-rite", null) },   // L425 round 4: the shared Flame ground, cast round a hero at the centre
             "scene-05-6" => new (string, int, string, Element?)[] { ("oriel", 2, "ascend", null), ("dulcie", 1, "fresh-from-the-oven", null) },
             _ => System.Array.Empty<(string, int, string, Element?)>(),
         };
@@ -3340,7 +3386,7 @@ namespace Sigilbound.Client
             var by = new System.Collections.Generic.Dictionary<string, (int n, long t)>();
             foreach (var r in FindObjectsByType<Renderer>(FindObjectsSortMode.None))
             {
-                if (!r.enabled || !r.gameObject.activeInHierarchy || !r.isVisible || r.forceRenderingOff) continue;   // forceRenderingOff: Low's merged pieces, drawn by their group (L458)
+                if (!r.enabled || !r.gameObject.activeInHierarchy || !r.isVisible || r.forceRenderingOff) continue;   // forceRenderingOff: Low's merged pieces, drawn by their group (L444)
                 renderers++;
                 Mesh m = null;
                 if (r is SkinnedMeshRenderer smr) { skinned++; m = smr.sharedMesh; }
@@ -3593,9 +3639,9 @@ namespace Sigilbound.Client
             finally { Destroy(tex); }
             if (seamShot)
             {
-                yield return FloorSeam(name);   // after the save: exact A / A / B pictures of one frame (L447)
+                yield return FloorSeam(name);   // after the save: exact A / A / B pictures of one frame (L433)
                 // then two normal frames before any caller measures (SBBUDGET, SBPLATES, SBLAYOUT...): the units' isVisible and
-                // the render counters come back from a fully visible frame, not from the hidden-unit floor renders (L455)
+                // the render counters come back from a fully visible frame, not from the hidden-unit floor renders (L441)
                 yield return null; yield return null; yield return new WaitForEndOfFrame();
             }
         }

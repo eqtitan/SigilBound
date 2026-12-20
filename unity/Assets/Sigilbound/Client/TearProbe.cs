@@ -86,6 +86,30 @@ namespace Sigilbound.Client
             return res;
         }
 
+        // Each vertex's strongest bone (an index into the renderer's bones; -1 without skin streams): the test-build debug
+        // view's bone colours (App.DebugViews, L423).
+        internal static int[] DominantBones(Mesh m)
+        {
+            var res = new int[m.vertexCount];
+            for (int v = 0; v < res.Length; v++) res[v] = -1;
+            if (!m.HasVertexAttribute(VertexAttribute.BlendIndices) || !m.HasVertexAttribute(VertexAttribute.BlendWeight)) return res;
+            using (var data = UnityEngine.Mesh.AcquireReadOnlyMeshData(m))
+            {
+                var d = data[0];
+                int si = m.GetVertexAttributeStream(VertexAttribute.BlendIndices), oi = m.GetVertexAttributeOffset(VertexAttribute.BlendIndices), ni = m.GetVertexAttributeDimension(VertexAttribute.BlendIndices);
+                int sw = m.GetVertexAttributeStream(VertexAttribute.BlendWeight), ow = m.GetVertexAttributeOffset(VertexAttribute.BlendWeight), nw = m.GetVertexAttributeDimension(VertexAttribute.BlendWeight);
+                var fi = m.GetVertexAttributeFormat(VertexAttribute.BlendIndices); var fw = m.GetVertexAttributeFormat(VertexAttribute.BlendWeight);
+                var bi = d.GetVertexData<byte>(si); var bw = d.GetVertexData<byte>(sw);
+                int stI = m.GetVertexBufferStride(si), stW = m.GetVertexBufferStride(sw), n = Mathf.Min(ni, nw);
+                for (int v = 0; v < res.Length; v++)
+                {
+                    float best = -1f;
+                    for (int k = 0; k < n; k++) { float w = Read(bw, v * stW + ow, k, fw); if (w > best) { best = w; res[v] = (int)Read(bi, v * stI + oi, k, fi); } }
+                }
+            }
+            return res;
+        }
+
         static float Read(Unity.Collections.NativeArray<byte> a, int at, int k, VertexAttributeFormat f)
         {
             switch (f)
