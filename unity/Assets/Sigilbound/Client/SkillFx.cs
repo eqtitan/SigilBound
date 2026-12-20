@@ -402,7 +402,7 @@ namespace Sigilbound.Client
         IEnumerator GroundRoutine(Texture2D tex, Vector3 p, float s0, float s1, Color c, float k, float life, float rv, float delay, bool billboard, bool upright, bool alpha)
         {
             if (delay > 0) yield return new WaitForSeconds(delay);
-            // rings (the cast's rune circle, each target's hit, shield or ground ring) are kept first by Low's effect cap (L443, L446);
+            // rings (the cast's rune circle, each target's hit, shield or ground ring) are kept first by Low's effect cap (L444, L447);
             // glows, pools, bursts, cracks and flares are extras
             var kind = (tex == _rune || tex == _ring) && !alpha ? FxBudget.Kind.Ring : FxBudget.Kind.Extra;
             var d = alpha ? Take(_adecals, PrimitiveType.Quad, "DecalA", _alpha, kind) : Take(_decals, PrimitiveType.Quad, "Decal", _add, kind);
@@ -507,7 +507,7 @@ namespace Sigilbound.Client
         void Dome(Vector3 p, float r0, float r1, Color c, float life) => StartCoroutine(DomeRoutine(p, r0, r1, c, life));
         IEnumerator DomeRoutine(Vector3 p, float r0, float r1, Color c, float life)
         {
-            var d = Take(_domes, PrimitiveType.Sphere, "Dome", _pillar, FxBudget.Kind.Ring);   // a target's shield bubble: kept like its ring (L449)
+            var d = Take(_domes, PrimitiveType.Sphere, "Dome", _pillar, FxBudget.Kind.Ring);   // a target's shield bubble: kept like its ring (L450)
             for (float t = 0; t < life; t += Time.deltaTime)
             {
                 float u = t / life, ease = 1 - Mathf.Pow(1 - u, 3), a = Mathf.Clamp01(u / 0.08f) * Mathf.Clamp01((1 - u) / 0.6f);

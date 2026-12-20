@@ -79,6 +79,7 @@ namespace Sigilbound.Client
                 }
                 else { pos = Arena.ToUnity(slots[i].pos); yaw = (float)slots[i].yaw; }
                 _views[u] = CharacterView.Create(u, pos, yaw, scale, G.GearLookOf(u));
+                if (_views[u] != null) _views[u].InBattle = true;   // stand-ins shown in battle are counted (L427)
             }
         }
 
