@@ -1105,8 +1105,14 @@ namespace Sigilbound.Client
                 bool paced = PerfLog.Spread;
                 if (paced)
                 {
-                    while (!PerfPolicy.GltfMayStart(PerfLog.Spread, _gltfBusy, Time.unscaledTime, _gltfSince)) yield return null;
-                    yield return HeavySlot();
+                    // Waiting its turn: the views of this model hold their stand-in clock meanwhile (ImportQueued, L426).
+                    Queue(id, +1);
+                    try
+                    {
+                        while (!PerfPolicy.GltfMayStart(PerfLog.Spread, _gltfBusy, Time.unscaledTime, _gltfSince)) yield return null;
+                        yield return HeavySlot();
+                    }
+                    finally { Queue(id, -1); }
                     if (_hdLibs.ContainsKey(cacheKey)) yield break;
                     _gltfBusy = true; _gltfSince = Time.unscaledTime;
                 }
@@ -1339,6 +1345,20 @@ namespace Sigilbound.Client
         }
         // One high-detail glTF import at a time (PerfPolicy.GltfMayStart).
         static bool _gltfBusy;
+        // Models whose import is waiting for its turn (a count per model id: one model can queue as several cache keys).
+        static readonly Dictionary<string, int> _gltfQueued = new Dictionary<string, int>();
+        static void Queue(string id, int d)
+        {
+            _gltfQueued.TryGetValue(id, out int n); n += d;
+            if (n > 0) _gltfQueued[id] = n; else _gltfQueued.Remove(id);
+        }
+        // Whether this unit's high-detail import is still waiting behind others (CharacterView's stand-in clock holds, L426).
+        public static bool ImportQueued(Unit unit)
+        {
+            if (unit == null || _gltfQueued.Count == 0) return false;
+            string id = unit.Titan ? TitanSpec.Current?.Model : unit.Template?.Id;
+            return id != null && _gltfQueued.ContainsKey(id);
+        }
         static float _gltfSince = -100f;
 
         // The LOD1 mesh: the full mesh's kept vertices (positions, normals, UVs, skin weights unchanged) and the
@@ -1828,6 +1848,7 @@ namespace Sigilbound.Client
 #else
         public static IEnumerator Build(Unit unit, GearLook gear, Transform parent, Action<HeroModel> done) { done(null); yield break; }
         public static void Preload(IEnumerable<(string id, Element el, bool titan, bool hollow)> units) { }
+        public static bool ImportQueued(Unit unit) => false;
 #endif
     }
 }

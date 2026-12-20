@@ -80,11 +80,68 @@ static class PerfPolicyTests
               && System.Text.RegularExpressions.Regex.Matches(sp, @"Fold\(p[xag]\)").Count >= 7
               && scen.Contains("SceneryPaint.Sum = 0;") && scen.Contains("$\" sum {paintSum:x8}\""),
               "perf: scenery paint runs its rows on all cores (serial with Spread off) and logs a texel checksum per paint");
+        StandInChecks(check, Src);
         check(sound.Contains("Resources.LoadAsync<AudioClip>") && sound.Contains("longest step"), "perf: effect clips warm up async, one file at a time");
         check(run.Contains("_checkPerf + \"; \" + line"), "perf: a phone check spike keeps every SBPERF step of its frame");
         check(shots.Contains("-sbShotsPerf") && shots.Contains("(\"before\", false), (\"after\", true)") && shots.Contains("EvictAllIdle()"),
               "perf: the perf tour runs the phone check before and after in one build, models evicted between passes");
         string wf = File.ReadAllText(Path.Combine(root, "..", ".github", "workflows", "sigilbound-unity.yml"));
         check(wf.Contains("-sbShotsPerf") && wf.Contains("^SBCHECK"), "perf: CI runs the perf tour and prints its reports");
+    }
+
+    // L426: block stand-ins in battle. All views of a cold stage are made at once (t = 0) and their imports run one at a time
+    // (L419). Each unit is stepped frame by frame through the client's own rules (PerfPolicy.StandInDue with the clock held
+    // while its import is queued, PerfPolicy.IntroHoldDone) and must show its model before its stand-in.
+    static void StandInChecks(Action<bool, string> check, Func<string, string> Src)
+    {
+        const double dt = 1 / 30.0;
+        // Import times from main build 2165 on the CI runner: smoke median 0.65 s, p90 0.93, max 1.5; video capture median 1.4, max 3.0.
+        var cases = new (string name, double[] secs)[]
+        {
+            ("eight imports at 1.0 s", Enumerable.Repeat(1.0, 8).ToArray()),
+            ("eight imports at the capture's 1.4 s", Enumerable.Repeat(1.4, 8).ToArray()),
+            ("ten mixed imports up to 3.0 s", new[] { 0.65, 0.93, 1.5, 3.0, 1.4, 0.65, 2.2, 1.4, 0.93, 3.0 }),
+        };
+        foreach (var (name, secs) in cases)
+        {
+            var q = PerfPolicy.QueueTimes(secs);
+            int standIns = 0, oldStandIns = 0; double firstTurn = -1, game = 0;
+            for (int u = 0; u < q.Length; u++)
+            {
+                double own = 0, total = 0; bool shown = false;
+                while (total < q[u].end)
+                {
+                    if (PerfPolicy.StandInDue(own, total, false)) { shown = true; break; }
+                    total += dt; if (total > q[u].start) own += dt;   // queued until its import starts
+                }
+                if (shown) standIns++;
+                if (q[u].end > PerfPolicy.StandInSeconds) oldStandIns++;   // the old clock: 5 s from the view
+            }
+            for (double t = 0; firstTurn < 0 && t < 60; t += dt, game += dt)
+                if (PerfPolicy.IntroHoldDone(game, t, q.Any(x => x.end > t))) firstTurn = t;
+            double allIn = q.Max(x => x.end);
+            check(standIns == 0, $"stand-ins: {name}: no unit shows its block stand-in (old clock: {oldStandIns} would)");
+            check(firstTurn >= Math.Min(allIn, PerfPolicy.IntroHoldSeconds) - dt && firstTurn <= Math.Max(PerfPolicy.IntroMinSeconds, Math.Min(allIn, PerfPolicy.IntroHoldSeconds)) + 2 * dt,
+                  $"stand-ins: {name}: the first turn waits for the models, at most {PerfPolicy.IntroHoldSeconds} s (at {firstTurn:0.00} s, all in at {allIn:0.00} s)");
+        }
+        // The test means something: the old clock showed blocks on a cold stage at the capture's import time.
+        check(PerfPolicy.QueueTimes(Enumerable.Repeat(1.4, 8).ToArray()).Count(x => x.end > PerfPolicy.StandInSeconds) >= 4,
+              "stand-ins: with the old 5 s-from-view clock, a cold eight-unit stage at 1.4 s per import showed blocks");
+        // A queue that never moves still shows the stand-in (the cap), and a failed or very slow own load still does.
+        check(PerfPolicy.StandInDue(0, PerfPolicy.StandInCapSeconds, false) && PerfPolicy.StandInDue(5.0, 5.0, false) && !PerfPolicy.StandInDue(4.9, 19.9, false)
+              && !PerfPolicy.StandInDue(7.9, 7.9, true) && PerfPolicy.StandInDue(8.0, 8.0, true), "stand-ins: own load over 5 s (8 s Titan) or 20 s in all shows the stand-in");
+        check(!PerfPolicy.IntroHoldDone(0.4, 0.4, false) && PerfPolicy.IntroHoldDone(0.5, 0.5, false) && !PerfPolicy.IntroHoldDone(2, 3.9, true) && PerfPolicy.IntroHoldDone(0.5, 4.0, true)
+              && PerfPolicy.IntroHoldDone(0.5, 6.0, true), "stand-ins: the opening beat is still 0.5 s with models in, and a lair or Titan intro uses up the 4 s hold");
+        string cv = Src("CharacterView.cs"), hm = Src("HeroModels.cs"), bc = Src("BattleController.cs"), bars = Src("BattleController.Bars.cs");
+        int q0 = hm.IndexOf("Queue(id, +1);", StringComparison.Ordinal), gate = hm.IndexOf("PerfPolicy.GltfMayStart(", Math.Max(0, q0), StringComparison.Ordinal),
+            q1 = hm.IndexOf("finally { Queue(id, -1); }", Math.Max(0, gate), StringComparison.Ordinal);
+        check(q0 > 0 && gate > q0 && q1 > gate && hm.Contains("public static bool ImportQueued(Unit unit)"),
+              "stand-ins: an import waiting its turn is marked queued for its model id until it starts (or its job ends)");
+        check(cv.Contains("!PerfPolicy.StandInDue(own, total, titan)") && cv.Contains("if (!HeroModels.ImportQueued(Unit)) own += dt;") && !cv.Contains("Time.realtimeSinceStartup < giveUp"),
+              "stand-ins: a view's stand-in clock holds while its import is queued");
+        check(cv.Contains("SBMODEL stand-in shown in battle:") && bars.Contains("_views[u].InBattle = true;") && bc.Contains("SBPERF standins: {CharacterView.BattleStandIns} shown in battle")
+              && bc.Contains("LogStandIns();"), "stand-ins: every stand-in shown in battle is logged and each battle logs its count (SBPERF standins)");
+        check(bc.Contains("yield return HoldForModels();") && !bc.Contains("FadeBossOut);   // MUSIC: the boss theme takes over from the lair reveal (or at once if it was skipped)\r\n            yield return new WaitForSeconds(0.5f);")
+              && bc.Contains("SBPERF battle hold: first turn at"), "stand-ins: the first turn waits for models still loading (SBPERF battle hold)");
     }
 }
