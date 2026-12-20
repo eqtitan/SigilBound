@@ -259,31 +259,31 @@ POSES = {
         }),
     "ysolde": dict(
         death_src="Defeat_Slump",   # on her back (Death01) the whip's chain vanished under her (real build 50434836797 Death-3..5)
-        guard=(V(-0.4, -0.2, -0.9), V(-0.45, -0.6, -0.65), V(-0.3, -0.1, -0.95)),     # right fist out at the hip, the whip's loop hanging beside her
+        guard=(V(-0.5, -0.05, -0.86), V(-0.6, -0.35, -0.72), V(-0.72, -0.05, -0.69)),   # right fist out at the hip, the whip aimed out to her side: aimed down-forward its floor end lay in front of her feet and read as pooled round her shins from the battle camera (real build 50564851276 Idle)
         run=(V(-0.62, -0.05, -0.78), V(-0.7, -0.35, -0.62), V(-0.55, 0.05, -0.83)),   # fist out wide: the whip swung through her legs (real build Run-3)
         free=FREE_REST,
         moves={
             "Strike": [K(0, G, G, G, G),                                                                   # overhead crack (contact 11)
-                       K(6, S0, (-14, -6), (V(-0.45, 0.25, 0.86), V(-0.3, 0.55, 0.78)), V(-0.2, 0.8, 0.55), HIP_FREE),
-                       K(11, LUNGE, (16, 12), (V(-0.25, -0.95, 0.15), V(-0.15, -0.95, -0.25)), V(-0.05, -0.95, -0.3), HIP_FREE),
-                       K(17, LUNGE, (12, 12), (V(-0.3, -0.75, -0.6), V(-0.2, -0.85, -0.5)), V(-0.1, -0.7, -0.7), HIP_FREE),
+                       K(6, S0, (-24, -4), (V(-0.85, 0.3, 0.43), V(-0.75, 0.55, 0.37)), V(-0.7, 0.65, 0.3), HIP_FREE),     # wound out to her right and back (overhead it lay on her hair, real build Strike-1)
+                       K(11, LUNGE, (16, 12), (V(-0.45, -0.85, 0.27), V(-0.35, -0.9, -0.25)), V(-0.35, -0.85, -0.4), HIP_FREE),
+                       K(17, LUNGE, (12, 12), (V(-0.5, -0.65, -0.57), V(-0.45, -0.7, -0.55)), V(-0.45, -0.55, -0.7), HIP_FREE),
                        K(26, REC, (-4, 6), G, G), K(34, G, G, G, G)],
             "Strike2": [K(0, G, G, G, G),                                                                  # a flat sweep at the waist (contact 12)
                         K(6, S0, (-30, 0), (V(-0.8, 0.45, -0.4), V(-0.75, 0.6, -0.25)), V(-0.6, 0.8, 0.0), HIP_FREE),
                         K(12, (0.6, 0.5, 0.16, 0.22), (22, 8), (V(-0.4, -0.85, -0.35), V(0.05, -0.98, -0.2)), V(0.6, -0.8, -0.05), HIP_FREE),
                         K(18, (0.6, 0.5, 0.18, 0.24), (30, 8), (V(0.05, -0.75, -0.65), V(0.45, -0.75, -0.5)), V(0.85, -0.3, -0.4), HIP_FREE),
                         K(28, REC, (0, 6), G, G), K(36, G, G, G, G)],
-            "Cast": [K(0, G, G, G, G),                                                                     # the chain pulled taut before her (release 10)
-                     K(6, (0.3, 0.3, 0.1, 0.0), (-4, 0), (V(-0.4, -0.6, -0.7), V(-0.25, -0.85, 0.45)), V(-0.2, -0.6, -0.77), (V(0.4, -0.6, -0.7), V(0.25, -0.85, 0.45))),
-                     K(10, (0.3, 0.3, 0.1, 0.0), (-2, -4), (V(-0.5, -0.65, -0.57), V(-0.3, -0.9, 0.3)), V(-0.2, -0.75, -0.63), (V(0.5, -0.65, -0.57), V(0.3, -0.9, 0.3))),
+            "Cast": [K(0, G, G, G, G),                                                                     # the whip held out at her side, the free hand thrown forward (release 10); the chain pulled taut before her hung over her legs and hooked up her shin (real build Cast-4/5)
+                     K(6, (0.3, 0.3, 0.1, 0.0), (-8, 0), (V(-0.6, -0.05, -0.8), V(-0.7, -0.3, -0.65)), V(-0.65, 0.15, -0.74), (V(0.3, -0.6, -0.74), V(0.2, -0.97, 0.1))),
+                     K(10, (0.3, 0.3, 0.1, 0.0), (-6, -2), (V(-0.6, -0.05, -0.8), V(-0.7, -0.3, -0.65)), V(-0.65, 0.15, -0.74), (V(0.3, -0.75, -0.6), V(0.15, -0.98, 0.15))),
                      K(20, G, G, G, G), K(30, G, G, G, G)],
              "Ult": [K(0, G, G, G, G),                                                                      # swung back and forth at her right side, cracked down in front (impact 22); round her head it crossed her face, aimed up it folded into a standing hairpin
                      K(5, (0.3, 0.3, 0.1, 0.0), (-6, -4), (V(-0.92, -0.1, 0.35), V(-0.75, -0.3, 0.6)), V(-0.5, 0.75, -0.43), HIP_FREE),
                      K(9, (0.3, 0.3, 0.1, 0.0), (-6, -4), (V(-0.92, -0.1, 0.35), V(-0.75, -0.3, 0.6)), V(-0.5, -0.8, -0.33), HIP_FREE),
                      K(13, (0.3, 0.3, 0.1, 0.0), (-6, -4), (V(-0.92, -0.1, 0.35), V(-0.75, -0.3, 0.6)), V(-0.5, 0.8, -0.33), HIP_FREE),
-                     K(17, S0, (-10, -6), (V(-0.92, -0.1, 0.35), V(-0.75, -0.3, 0.6)), V(-0.5, -0.85, 0.15), HIP_FREE),
-                     K(22, DEEP, (14, 30), (V(-0.25, -0.9, -0.35), V(-0.15, -0.9, -0.4)), V(-0.05, -0.6, -0.8), HIP_FREE),
-                     K(30, DEEP, (14, 30), (V(-0.25, -0.9, -0.35), V(-0.15, -0.9, -0.4)), V(-0.05, -0.5, -0.86), HIP_FREE),
+                     K(17, S0, (-10, -6), (V(-0.92, -0.1, 0.35), V(-0.75, -0.3, 0.6)), V(-0.75, -0.5, 0.43), HIP_FREE),
+                     K(22, DEEP, (4, 26), (V(-0.6, -0.7, -0.38), V(-0.55, -0.7, -0.45)), V(-0.5, -0.55, -0.67), HIP_FREE),   # cracked down to her right-front: down in front it crossed her waist and chest (real build Ult-2/3)
+                     K(30, DEEP, (4, 26), (V(-0.6, -0.7, -0.38), V(-0.55, -0.7, -0.45)), V(-0.5, -0.45, -0.74), HIP_FREE),
                      K(38, (0.6, 0.5, 0.22, 0.25), (-4, 14), G, G), K(48, G, G, G, G)],
             "Win": [K(0, G, G, G, G),                                                                      # a crack out to the side, then the whip held out from her there, hanging clear of her (raised overhead it hung down her face)
                     K(8, (0.2, 0.2, 0.02, 0.0), (-14, -4), (V(-0.75, -0.15, 0.64), V(-0.6, -0.2, 0.77)), V(-0.6, 0.1, 0.8), HIP_FREE),

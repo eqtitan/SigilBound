@@ -4366,25 +4366,25 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L354, L378, L418, L419
 - Evidence: unity/Tools~/models/gear_sim.mjs (slide_cm), unity/Assets/Sigilbound/Core/Kit/SpringRigs.cs bastian:chain, unity/Tests~/SpringTests.cs 6i, unity/Tools~/models/chainkit/weapons.json shackle
 
-## L426 - The skeleton library drops a weapon aimed by the wrist: the preview plays the raw clip, the game plays muscles
+## L426 - Prove the preview and the game really differ (same frames, bake log) before blaming the runtime
 - Status: solved
 - Systems: rig-runtime, character-td, tooling
-- Symptom: real build 50517909329 (claude/bastian-clips 678f05d0): Ysolde's whip hung straight down and pooled round her shins in nearly every move (Idle, Walk, Hit, Support; Cast hooked up her shin, Ult across her chest). gear_sim previews of the same clips showed it aimed and clear. SBGEAR idle lines showed the chain nodes falling ~0.115 m each from 1.006 to 0.021 m.
-- Cause: chain_set.py aims a weapon by turning the holding hand bone. Ysolde is the one chain hero on the library (RigProfiles.Table pilot), so her Sig_ clips reach the game as Humanoid muscle curves (HumanoidClipBaker), and Unity's hand muscles clamp and spread that turn. The four legacy heroes play the turn exactly, and gear_sim plays the raw clip for everyone, so no preview could show the gap.
-- Fix: Core.WeaponHands. The bake stores each Sig_ clip's weapon-hand rotation in the avatar root's space (WeaponHands.bytes beside the clips, int16, logged per clip against the muscle-only hand). HumanoidRig.AimHands sets the hand to it right after the muscle pose, weighted by each clip's share of the mix, for weapon RigidSpecs marked Aim (Ysolde only; Ashmira was approved on the muscle-only aim and keeps it). Model space, not forearm-relative: Unity spreads arm twist over the arm bones (lowerArmTwist), so a forearm-relative turn lands off by part of it. WeaponHandTests: every Ysolde move has a stored hand_r turn that lands within 3 deg of the raw clip on her own skeleton.
-- Prevention: before trusting a preview for a library hero, ask whether the preview and the game play the same data: gear_sim plays raw clips, the library plays muscles. A move that depends on a non-muscle detail (a wrist aim, a prop bone) needs a stored track and a check that it matches the raw clip. A new library hero with a wrist-aimed weapon sets RigidSpec Aim, and WeaponHandTests picks it up.
-- Related: L039, L008, L004
-- Evidence: unity/Assets/Sigilbound/Core/Rig/WeaponHands.cs, Client/HumanoidRig.cs (AimHands), Editor/HumanoidClipBaker.cs, unity/Tests~/WeaponHandTests.cs
+- Symptom: real build 50517909329: Ysolde's whip hung from her hand and lay round her feet (Idle, Walk, Hit, Support), hooked up her shin in Cast and crossed her waist and chest in the Ult. A low front gear_sim view looked clean, so the gap was blamed on the skeleton library (her clips reach the game as Humanoid muscles; a wrist-aimed weapon seemed lost).
+- Cause: wrong diagnosis. A stored weapon-hand turn applied after the muscle pose shipped in build 50564851276 and changed no pixel: the bake's SBHUMAN lines showed the muscles already kept the hand within 1 deg of the raw clip, and gear_sim's node positions (hand 0.96 m, chain straight down beside the leg, the last links on the floor curving in front of her feet) matched the build's SBGEAR heights. The game showed what her clips make; the elevated battle camera made a whip 18 cm in front of her feet read as wrapped round her shins.
+- Fix: the runtime change was reverted (unused code is upkeep); her moves were re-keyed (L432).
+- Prevention: before a runtime fix for "the game differs from the preview", compare the same frames from both with numbers: the build's SBGEAR node heights and the bake log against gear_sim node positions (simulate(..., onFrame) reading world[]), and render the preview from the real camera angles (battle el 33, az 55 and back), not a low front view. Only a measured difference justifies runtime code.
+- Related: L039, L008, L004, L432
+- Evidence: SBHUMAN and SBGEAR lines in run 50564851276 (claude/bastian-clips 3c221026); revert in the L432 commit
 
-## L427 - The proof tour's lying-to-standing jump flings loose chain weapons in the next clip's first frames
+## L427 - The proof tour shot chains in their bind shape: real-time frames reset the spring solver just before the shot
 - Status: solved
 - Systems: tooling, character-td, rig-runtime
-- Symptom: real build 50517909329: in Win-0 and Defeat-0 Ansel's censer sat in his robe hem, Dorian's anchor rode up his arm and Bastian's ball was flung. These were capture artifacts, not faults in the game.
-- Cause: the proof tour runs Death, Defeat and Win back to back, and at k==0 it only held the new clip's first frame for ProofFps/2 frames. The jump from lying to standing whipped the spring chain, which hadn't settled by the first captured frame. The game always goes through idle.
-- Fix: ShotsMode now holds each clip on the hero's idle (Style.Idle, else Ready) for ProofFps frames, then on the clip's first frame, before capturing.
-- Prevention: when a frame-0 fault follows a clip that ends lying, check what the tour played just before; capture conditions must match a transition the game can make.
-- Related: L005, L425
-- Evidence: unity/Assets/Sigilbound/Client/ShotsMode.cs (proof-tour clip loop, k == 0)
+- Symptom: real builds 50517909329 and 50564851276: Ansel's censer stood up off his hand (Defeat-0/1), tucked into his robe hem (Win-0); Dorian's anchor lay up his forearm (Win-0); Bastian's ball stood straight up as he lay (Death-3/5) and stuck out stiff while kneeling (Defeat-1/2), while its shadow lay on the floor. A different set each build: Bastian looked worse in the second build with no change to his chain.
+- Cause: the proof tour plays each clip on game time (Time.captureFramerate = 30) but switched back to real time before the extra frames and the shot. A slow headless frame (over SpringSolver.ResetDt, 0.25 s) resets a chain to its bind shape (KeepPose), and the shot caught it there: a censer's or anchor's bind direction runs up along the hand. Settling each clip from the idle first (the first try) changed nothing.
+- Fix: ShotsMode keeps captureFramerate = ProofFps until the shot is taken (Time.captureFramerate = 0 after ShotCrop); the idle settle before each clip stays (the game never jumps from lying to standing).
+- Prevention: a chain shown in its bind shape in a shot (the weapon standing along the arm, its shadow elsewhere) is a solver reset, not a pose fault: check the SBGEAR "steps" and the frame times before re-keying anything. Every capture that shows physics runs on game time up to the shot.
+- Related: L005, L425, L426
+- Evidence: unity/Assets/Sigilbound/Client/ShotsMode.cs (proof-tour clip loop), Core/SpringSolver.cs ResetDt
 
 ## L428 - A jog's torso twist flings a hanging anchor up over the fist
 - Status: solved
@@ -4426,3 +4426,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L430, L424, L035, L004
 - Evidence: unity/Tools~/blenderforge/bastian_hair.py; calibrated proxy sheet scratchpad bface/bastian_hair_before_after.jpg (front, 3/4 both, battle camera both, back, back el 33, top). Not yet seen in a real build (L004). The back of the hair still shows two slightly different browns either side of the centre (the blurred-hue rule on two islands), with no line between them.
 - Pass 2 (2026-12-19, crown flecks and two browns): the proxy sheet still showed dark purple flecks on the crown from the battle camera and two browns either side of the back centre. Flecks: six loose hair locks (7-13 triangles) had passed as "big" islands; they are painted half as bright as the cap (16,14,15 against 33,28,25) with AO down to 2 of 255, which the game lifts, tints and rims. Every hair piece of up to 16 triangles now sits on the plain hair texel (cap colour, AO 252, flat normal). Two browns: a warm near-black falls between ETC1S's 5-bit base colours (steps of 8), so one block becomes (33,33,25), olive, and the next (33,25,25), red-brown, and the 2.8x dark lift with its saturation boost shows it; an even painted hue did not help. All hair texels are now a grey of their own brightness (black hair, as on the card). Prevention: paint darker than 74/255 must be hue-free or sit on the 8-step grid, and "small piece" tests need a triangle count as well as an island size. bastian_hair.py is re-run from the mesh bastian_face.py wrote, not on its own output.
+
+## L432 - Ysolde's whip trails out to her side: a hanging weapon aimed down-forward reads as wrapped round the legs from the battle camera
+- Status: solved
+- Systems: animation, character-td
+- Symptom: real builds 50517909329 / 50564851276: the whip's floor end lay in front of her feet (Idle), the taut chain hung over her legs (Cast), the wind-up laid it over her hair (Strike-1) and the crack crossed her waist and chest (Ult-2/3).
+- Cause: chain_set.py aimed her carry down and a little forward, held the Cast chain before her, wound the Strike overhead and cracked the Ult down across her body. In 3D the whip kept 18-30 cm from her, but from the elevated battle camera it crossed her silhouette.
+- Fix: guard aim out to her side (V(-0.72, -0.05, -0.69)), Cast = the whip held out at her side while the free hand throws, Strike wound out to her right and back, Ult cracked to her right-front. gear_sim (ch tools ysmetric.mjs, links 2-12 vs leg/torso capsules): legs Idle 18.6 -> 29.7 cm, Strike 20.9 -> 31.7, Cast 19.1 -> 28.0, Hit 2.2 -> 14.9, Shoot 0.3 -> 16.5; torso and head 30+ cm. Aiming the carry back as well trailed the floor end onto her rear heel (0.3 cm): out, not back.
+- Prevention: a hanging weapon longer than the hand's height rests out to the side, never forward or back; measure the simulated chain against the body per clip (not the rigid bind shape clearance.mjs reads) and look from the real camera angles.
+- Related: L426, L428, L425
+- Evidence: unity/Tools~/blenderforge/chain_set.py POSES ysolde

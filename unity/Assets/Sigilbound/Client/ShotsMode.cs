@@ -1998,7 +1998,10 @@ namespace Sigilbound.Client
                                     for (int w = 0; w < ProofFps / 2; w++) { m.Pose(clip, 0f); yield return null; }   // the last clip's cloth comes to rest first
                                 }
                                 foreach (var t in ClipTour.Approach(k == 0 ? 0f : PilotFrames[k - 1], PilotFrames[k], m.Length(clip), ProofFps)) { m.Pose(clip, t); yield return null; }
-                                Time.captureFramerate = 0;
+                                // game time stays at 1/30 s per frame until the shot is taken: on real time a slow headless frame (over
+                                // SpringSolver.ResetDt, 0.25 s) reset the chains to their bind shape just before the shot, so a censer
+                                // stood up off Ansel's hand, Dorian's anchor lay up his arm and Bastian's ball stood out stiff, a
+                                // different set each build (runs 50517909329, 50564851276; lesson L427)
                             }
                             m.Pose(clip, PilotFrames[k]);
                             yield return null; yield return null;
@@ -2016,6 +2019,7 @@ namespace Sigilbound.Client
                                 yield return ShotCrop($"clip-{id}-{side}-{clip}-{k}", measure ? () => Tear(c, kk) : (System.Action)null);
                             }
                             else { yield return new WaitForEndOfFrame(); Tear(clip, k); }
+                            if (proof) Time.captureFramerate = 0;
                         }
                 }
                 if (probe != null)
@@ -2179,7 +2183,7 @@ namespace Sigilbound.Client
             var head = BodyShaper.Find(root, "Head");
             float hy = head != null ? (head.position.y - feet.y) / H : -1f;
             var sbs = root.GetComponentInChildren<SpringBones>(); string lay = sbs != null ? sbs.LayStates() : "";   // a LayFlat fan's fold state in each clip frame (L367)
-            ShotLog($"SBPOSE {pass} {id} {state} {k} clip={clip} head={hy:0.00} top={(bb.max.y - feet.y) / H:0.00} wide={Mathf.Max(bb.size.x, bb.size.z) / H:0.00}{(lay.Length > 0 ? " lay=" + lay : "")}");
+            ShotLog($"SBPOSE {pass} {id} {state} {k} clip={clip} head={hy:0.00} top={(bb.max.y - feet.y) / H:0.00} wide={Mathf.Max(bb.size.x, bb.size.z) / H:0.00}{(lay.Length > 0 ? " lay=" + lay : "")}{(sbs != null ? " gear=" + sbs.StepState() : "")}");
         }
 
         // A centred square crop of the frame as JPEG (the pilot tour shoots about 600 frames).

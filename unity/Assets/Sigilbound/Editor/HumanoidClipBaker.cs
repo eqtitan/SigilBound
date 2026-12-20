@@ -8,8 +8,7 @@
 // writes it as a Humanoid AnimationClip to Assets/Resources/HumanoidClips/<set>/<clip>.anim. Then it plays each
 // baked clip back on the reference avatar and logs how far the hands, feet and head land from the source
 // ("SBHUMAN ..." lines in the build log). Runs at the start of every BuildScript build (generated assets, not in
-// git); menu Sigilbound > Art > Bake Humanoid Clips. It also stores the hero moves' weapon-hand turn (WeaponHands.bytes,
-// Core.WeaponHands), which muscles don't keep. A failure leaves the set empty and the game keeps the
+// git); menu Sigilbound > Art > Bake Humanoid Clips. A failure leaves the set empty and the game keeps the
 // legacy path for every hero (HumanoidRig.Clips.Available).
 using System;
 using System.Collections.Generic;
@@ -170,7 +169,6 @@ namespace Sigilbound.EditorTools
             int count = 0;
             var probe = new[] { "hand_l", "hand_r", "foot_l", "foot_r", "Head" }.Select(g.Find).Where(i => i >= 0).ToArray();
             int pelvis = g.Find("pelvis");
-            var hands = new List<WeaponHands.Track>();
             try
             {
                 foreach (var c in g.Clips)
@@ -230,35 +228,6 @@ namespace Sigilbound.EditorTools
                         }
                     }
                     Debug.Log($"SBHUMAN {set} {c.Name}: {frames} frames, human={clip.humanMotion}, round trip mean {100 * err / Mathf.Max(1, nerr):0.0} cm, worst {100 * worst:0.0} cm");
-
-                    // the hero's own moves aim a held weapon by turning the hand, which the muscles don't keep (Core.WeaponHands,
-                    // L426): store that turn, and log how far the muscle-only hand and the stored hand land from the source
-                    if (WeaponHands.Wants(c.Name))
-                        foreach (var bone in WeaponHands.Bones)
-                        {
-                            var tr = WeaponHands.Bake(g, c, bone, RigProfiles.BakeFps);
-                            if (tr == null) continue;
-                            hands.Add(tr);
-                            int b = g.Find(bone); float muscleOnly = 0f, stored = 0f;
-                            for (int f = 0; f < frames; f += 3)
-                            {
-                                Pose(s, g, c, times[f]);
-                                var src = Quaternion.Inverse(s.Top.transform.rotation) * s.Nodes[b].rotation;
-                                Rest(s);
-                                clip.SampleAnimation(s.Top, times[f]);
-                                var lib = Quaternion.Inverse(s.Top.transform.rotation) * s.Nodes[b].rotation;
-                                var q = WeaponHands.Sample(tr, times[f]);
-                                muscleOnly = Mathf.Max(muscleOnly, Quaternion.Angle(src, lib));
-                                stored = Mathf.Max(stored, Quaternion.Angle(src, new Quaternion(q[0], q[1], q[2], q[3])));
-                            }
-                            Debug.Log($"SBHUMAN {set} {c.Name} {bone}: weapon-hand aim worst {muscleOnly:0} deg from the source on muscles alone, {stored:0.0} deg with the stored turn");
-                        }
-                }
-                if (hands.Count > 0)
-                {
-                    File.WriteAllBytes(Path.Combine(Application.dataPath, "..", $"{dir}/{WeaponHands.Asset}.bytes"), WeaponHands.Write(hands));
-                    AssetDatabase.ImportAsset($"{dir}/{WeaponHands.Asset}.bytes");
-                    Debug.Log($"SBHUMAN {set}: stored the weapon-hand turn of {hands.Count} clip hands ({dir}/{WeaponHands.Asset}.bytes)");
                 }
             }
             finally { handler.Dispose(); s.Destroy(); }

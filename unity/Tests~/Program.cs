@@ -245,7 +245,6 @@ static class Program
         FaceRigTests.Run(Check);
         DigitigradeTests.Run(Check);
         RigLibraryTests.Run(Check);
-        WeaponHandTests.Run(Check);
         GloamTests.Run(Check);
         UpdaterTests.Run(Check);
         StoreBuildTests.Run(Check);
