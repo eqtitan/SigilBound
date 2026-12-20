@@ -4346,3 +4346,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: on a soft hero check joint depth first (L422); judge weight changes on VISIBLE tear (`blenderforge/visible_tear.py HERO OLD NEW --sheet`: share of the hero's on-screen pixels on >3x stretched faces from the battle cameras, both sides, front and back) and then on matched frames of the most improved and most worsened views, never on the all-triangle share alone; never touch the vertices of a hand-owned strip that reads as a prop.
 - Related: L422, L167, L166, L018, L099, L008
 - Evidence: docs/sigilbound/art/BASE_BODY_PLAN.md section 11, docs/sigilbound/art/soft_pilot/*.jpg; blenderforge/i3d_soft.py SOFT["wystan"]; i3d_refit.mjs RECENTRE wystan
+
+## L424 - A stacked PR kept citing its base PR's old lesson id after lessons-merge renumbered the base, and a waiting PR's hero was remodelled under it
+- Status: solved
+- Systems: process, tooling, hero-models
+- Symptom: refreshing #94 and #131 (stacked: #131 on #94) onto main after 15 days (2026-12-20): `lessons-merge --update-branch` renumbered #94's L179 to L422 on #94, then #131's L180 to L423 when #94 was merged into it, but #131's own lines that cited L179 (L423's Related and Prevention, a MAP graph edge) still said L179, which on main is a different lesson. Separately, #94's Brega GLB conflicted: main had rebuilt Brega from his portrait (aaa/remodels-4), so his recentre of the old fused mesh no longer applied.
+- Cause: the tool rewrites only the merging branch's own new ids on the lines that branch added; an id owned by the incoming branch (the stacked base) and cited on the receiving branch's lines is neither. A hero fix on a long-waiting PR is tied to one GLB blob; another lane can replace the model meanwhile.
+- Fix: after the merge, grep the PR's added lines for the base PR's old ids and map them by hand (`git diff origin/main | grep '^+' | grep -E '\bL179\b'`). Brega dropped from #94 (main's model, colliders and tear line kept); Benedict's and Wystan's GLB blobs were unchanged on main (`git rev-parse <base>:<glb>` vs `origin/main:<glb>`), so they ship, re-measured on main's clips (tear_check 4595 -> 2689, 29556 -> 19254) and in real build 50567218050 (SBTEAR 2672 / 18807, the same as before).
+- Prevention: refreshing a stacked PR, grep its added lines for the base PR's pre-merge lesson ids. Before refreshing any hero PR, compare each hero GLB's blob at the merge base and on main; a changed blob means the fix is void, so drop it or redo it on the new model, never take either side blind.
+- Related: L179, L210, L422, L423, L004
+- Evidence: PRs #94 and #131 merges 5b26030a and fd422158; proof run 50567218050; docs/sigilbound/art/soft_pilot/realbuild_main_*.jpg
