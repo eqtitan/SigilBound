@@ -499,30 +499,9 @@
      0.02,
      0.06
     ]
-   },
-   {
-    "kind": "cape",
-    "box": [
-     -0.17,
-     0.18,
-     1.24,
-     1.45,
-     -0.25,
-     -0.03
-    ],
-    "min_vert": 29914,
-    "anchor": "spine_03",
-    "k0": 26,
-    "K": 3,
-    "J": 2,
-    "top": 1.41,
-    "top_band": [
-     0.02,
-     0.05
-    ]
    }
   ],
   "verdict": "pending (art/nyssa-card-match)",
-  "note": "card parts built by blenderforge/nyssa_parts.py: feathered antennae (Ears kind, one 2-bone chain each, tube mode from the hood socket) and a capelet (its own mesh; front flaps and back panel on Cape chains 3 x 2 each, collar row rigid; min_vert = the capelet's first vertex, parts.json capelet_first_vertex - rerun both if the antennae change); her soft wings stay on the skeleton library chains (RigProfiles)"
+  "note": "card parts built by blenderforge/nyssa_parts.py: feathered antennae (Ears kind, one 2-bone chain each, tube mode from the hood socket) and a capelet (its own mesh; front flaps on Cape chains 3 x 2 each, collar row rigid; the back panel lies on her back between the wing roots, so it stays rigid (L018: chains flipped it up behind the hood in Run, proof 50682002691); min_vert = the capelet's first vertex, parts.json capelet_first_vertex - rerun both if the antennae change); her soft wings stay on the skeleton library chains (RigProfiles)"
  }
 }

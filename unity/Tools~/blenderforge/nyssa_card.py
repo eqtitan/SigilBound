@@ -78,7 +78,7 @@ out = A.copy(); glow = np.zeros((H, W)); metal = np.zeros((H, W)); smooth = np.f
 lm = cls == 1
 med = np.median(L[lm]); soft = 0.25
 k = np.clip((L + soft) / (med + soft), 0.75, 1.35)
-leather = np.array([36, 29, 42]) / 255   # proof 50676008777: 51,38,59 read as flat saturated purple in game light; the card's leather is near black
+leather = np.array([33, 30, 36]) / 255   # proofs 50676008777 / 50682002691: 51,38,59 and 36,29,42 still read as flat indigo when lit; the card's leather is black with a violet sheen
 out[lm] = leather * k[lm][:, None]
 # brooch at the hood's point (card: a violet gem on a dark rim), measured on a front render of the rest pose
 bc = np.array([0.0161, 1.295, 0.103])
@@ -145,11 +145,11 @@ for c, bone in ((2, "wing_l"), (3, "wing_r")):
     for cpt, rad in cents:
         R = 1.7 * rad  # card eye-spots are bigger than the dots
         d = np.linalg.norm(pts - cpt, axis=1) / R
-        core = np.clip((0.42 - d) / 0.08, 0, 1); ring = np.clip(1 - np.abs(d - 0.62) / 0.2, 0, 1) * (d > 0.4)
+        core = np.clip((0.40 - d) / 0.08, 0, 1); ring = np.clip(1 - np.abs(d - 0.64) / 0.26, 0, 1) * (d > 0.38)   # a wider ring: 1 px at battle size in daylight (proof 50682002691)
         halo = np.clip(1 - np.abs(d - 0.92) / 0.1, 0, 1)
         col = col * (1 - ring[:, None] * 0.85) + halo[:, None] * (np.array([130, 96, 170]) / 255 - col) * 0.5
-        col = col * (1 - core[:, None]) + core[:, None] * np.array([118, 60, 196]) / 255
-        g = np.maximum(g, core * 40)   # 95 blew the cores out to white lamps at game size (proof 50676008777)
+        col = col * (1 - core[:, None]) + core[:, None] * np.array([100, 50, 170]) / 255
+        g = np.maximum(g, core * 22)   # 95 blew the cores out to white lamps at game size (proof 50676008777)
     out[m] = col; glow[m] = g
     print(bone, "texels", m.sum(), "eye-spots", len(cents), [round(float(c[1]), 3) for c in cents])
 
