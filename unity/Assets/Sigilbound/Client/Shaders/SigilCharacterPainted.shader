@@ -37,6 +37,9 @@ Shader "Sigilbound/CharacterPainted"
         [HDR] _RimColor ("Rim colour (element)", Color) = (0.62, 0.7, 1, 1)
         _Rim ("Rim strength", Range(0, 2)) = 0.7
         _RimFrom ("Rim starts at (1 - facing)", Range(0, 0.9)) = 0.5
+        _CalmRect ("Calm edge UV rect (u0 v0 u1 v1)", Vector) = (2, 2, 2, 2)
+        _CalmEdge ("Calm edge share kept", Range(0, 1)) = 1
+        _CalmRamp ("Calm rect painterly ramp share kept", Range(0, 1)) = 1
         _Sheen ("Cloth sheen", Range(0, 1)) = 0.15
         [HDR] _GlowColor ("Glow mask colour", Color) = (0, 0, 0, 1)
         [HDR] _RidgeColor ("Ridge glow (mask R, the Titan's crystals)", Color) = (0, 0, 0, 1)
@@ -80,6 +83,7 @@ Shader "Sigilbound/CharacterPainted"
             float4 _RimColor;
             float _Rim;
             float _RimFrom; // per hero (Client/HeroModels RimOf); 0.5 = every hero as before
+            float4 _CalmRect; float _CalmEdge; float _CalmRamp; // per hero (Client/HeroModels CalmEdgeOf); rect off the texture, 1 = every hero as before
             float _Sheen;
             float4 _GlowColor;
             float4 _RidgeColor;
@@ -134,6 +138,12 @@ Shader "Sigilbound/CharacterPainted"
             // Smoke-tour A/B only (ShotsMode MapsTour): 1 draws the pre-step-154 look (the mesh's constant tangent, no AO map)
             // so one build shoots matched before/after frames. 0 in play: Shader.SetGlobalFloat is never called outside the tour.
             float _SigilPre154;
+            // Test-build debug view (ShotsMode.DebugViews, L423; never set in play or in SB_STORE builds, so always 0 there):
+            // 1 albedo, 2 normal-mapped normal, 3 vertex normal, 4 raw normal-map texel, 5 AO, 6 rim (R new rim, G black-paint
+            // rim, B kicker), 7 shadow attenuation, 8 vertex colour (bone or face id, filled by the pass), 9 the full light on grey
+            // paint. Every channel but albedo leaves the frame as its exact value (0.5 -> byte 128) in the linear colour space.
+            float _SigilDebugView;
+            float3 DbgOut(float3 c) { c = saturate(c); return lerp(c / 12.92, pow((c + 0.055) / 1.055, 2.4), step(0.04045, c)); }
 
             struct Attributes
             {
@@ -141,6 +151,7 @@ Shader "Sigilbound/CharacterPainted"
                 float3 normalOS : NORMAL;
                 float4 tangentOS : TANGENT;
                 float2 uv : TEXCOORD0;
+                float4 color : COLOR;   // read only by the debug view (8)
             };
 
             struct Varyings
@@ -151,6 +162,7 @@ Shader "Sigilbound/CharacterPainted"
                 float4 tangentWS : TEXCOORD2;
                 float2 uv : TEXCOORD3;
                 float fogFactor : TEXCOORD4;
+                float4 color : TEXCOORD5;
             };
 
             Varyings Vert(Attributes input)
@@ -162,6 +174,7 @@ Shader "Sigilbound/CharacterPainted"
                 o.tangentWS = float4(TransformObjectToWorldDir(input.tangentOS.xyz), input.tangentOS.w * GetOddNegativeScale());
                 o.uv = TRANSFORM_TEX(input.uv, _BaseMap);
                 o.fogFactor = ComputeFogFactor(o.positionCS.z);
+                o.color = input.color;
                 return o;
             }
 
@@ -382,7 +395,15 @@ Shader "Sigilbound/CharacterPainted"
                 float aoDirect = lerp(1.0, ao, kAoDirect);
                 float ndl = dot(n, L);
                 float wrapped = saturate((ndl + _Wrap) / (1.0 + _Wrap));
-                float diffuse = lerp(wrapped, Ramp(wrapped), _Ramp);
+                // Calm cloth (HeroModels.CalmEdgeOf, L454): one UV rect of the hero's texture, tested at v and 1 - v so the loader's
+                // V flip cannot miss it. Default rect lies off the texture: inCalm is 0 and every hero shades as before (CalmEdgeTests).
+                float2 cuv = i.uv;
+                float inCalm = step(_CalmRect.x, cuv.x) * step(cuv.x, _CalmRect.z)
+                    * max(step(_CalmRect.y, cuv.y) * step(cuv.y, _CalmRect.w), step(_CalmRect.y, 1.0 - cuv.y) * step(1.0 - cuv.y, _CalmRect.w));
+                // Inside it the painterly ramp keeps only _CalmRamp: the ramp's 0.42 step between light 0.42 and 0.6 drew the sun-lit side
+                // of each fold of Leofric's cape as a hard pale stripe (builds 50575381514 and 50584132819; the edge terms were ruled out
+                // when halving them left the stripe, and the stripe's added colour is the sun's warm one). Default 1: the ramp as before.
+                float diffuse = lerp(wrapped, Ramp(wrapped), _Ramp * lerp(1.0, _CalmRamp, inCalm));
                 float metalD = max(metal, gold * 0.45 * (1.0 - step(0.02, metal)));   // gold guess darkens the diffuse less than painted metal
                 float3 diffuseCol = albedo * (1.0 - metalD * 0.85);
                 float lum = dot(albedo, float3(0.2126, 0.7152, 0.0722));
@@ -456,7 +477,14 @@ Shader "Sigilbound/CharacterPainted"
                 // off, or the fold ridges of a bright cloth read as satin (Aurelia's yellow cape, runs 47552467938-47569479368: not
                 // clipped, not the gold guess, not the kicker alone).
                 float brightEase = 1.0 - kEdgeBright * saturate(lum0 * 1.5);
-                col += albedo * _Sheen * (1.0 - shine) * pow(1.0 - nv, 3.0) * 0.6 * Lc * brightEase * thin;
+                // Calm cloth (HeroModels.CalmEdgeOf, L454): inside one UV rect of the hero's texture (tested at v and 1 - v, so the
+                // loader's V flip cannot miss it) every edge term keeps only _CalmEdge where the surface itself turns edge-on.
+                // Leofric's dark cape caught the boosted dark-paint rim as broad white bands along its folds from the side (build
+                // 50561319344). Facing cloth keeps all of it, so the colour does not darken. Round 9 (build 50575381514: still a pale
+                // stripe on fold sides half turned away) starts the calm with the rim's own facing ramp (0.2-0.6, not 0.45-0.85). The default rect lies off the texture
+                // and _CalmEdge is 1, so calm is exactly 1.0 for every other hero (CalmEdgeTests).
+                float calm = lerp(1.0, _CalmEdge, inCalm * smoothstep(0.2, 0.6, 1.0 - saturate(dot(n0, v))));
+                col += albedo * _Sheen * (1.0 - shine) * pow(1.0 - nv, 3.0) * 0.6 * Lc * calm * brightEase * thin;
                 float rimLit = 0.55 + 0.45 * saturate(dot(nRim, L) * 0.5 + 0.5);
                 // Ilsabet's narrower rim (HeroModels.RimOf, L391): rf = max(0, _RimFrom - 0.5) moves the band's start and end out;
                 // at the default _RimFrom 0.5 rf is 0 and every edge band here is exactly the upgrade's own.
@@ -470,21 +498,22 @@ Shader "Sigilbound/CharacterPainted"
                 // 47508595181: Odo's club and Brega's armour went pale all over, the rim covering whole parts).
                 rim *= lerp(kRimFacing, 1.0, smoothstep(0.2, 0.6, 1.0 - saturate(dot(n0, v))));
                 float darkEdge = darkness * edgeOnly;
-                col += _RimColor.rgb * _Rim * rim * kRimGain * (1.0 + (kDarkRim + kBattleDarkRim * (1.0 - studio)) * darkEdge) * brightEase;
+                col += _RimColor.rgb * _Rim * rim * kRimGain * (1.0 + (kDarkRim + kBattleDarkRim * (1.0 - studio)) * darkEdge) * brightEase * calm;
                 // Black paint keeps the edge light it had before (the wider band on the detailed normal), where it was the stronger one.
                 float rimOld = smoothstep(0.5 + rf, 0.95 + rf * 0.14, 1.0 - saturate(dot(n, v))) * (0.45 + 0.55 * saturate(n.y + 0.4)) * rimSoft * thin;
                 float rimNow = rim * kRimGain * (1.0 + (kDarkRim + kBattleDarkRim * (1.0 - studio)) * darkEdge) * brightEase;
-                col += _RimColor.rgb * _Rim * max(rimOld * kOldRim - rimNow, 0.0) * black;
+                col += _RimColor.rgb * _Rim * max(rimOld * kOldRim - rimNow, 0.0) * black * calm;
                 // The studio kicker: App.HeroCamera scales its colour by the studio share and sets it black at 0, so it is off in battle.
                 if (studio > 0.0)
                 {
                     float kick = pow(saturate(dot(nRim, _SigilKickDir.xyz)), 1.5) * smoothstep(0.3, 0.85, 1.0 - nv) * thin;
+                    if (abs(_SigilDebugView - 6.0) < 0.5) return DbgOut(float3(rimNow, rimOld * kOldRim * black, kick));
                     float3 hue = albedo / max(max(albedo.r, max(albedo.g, albedo.b)), 1e-3);   // the surface's colour at full value
                     // The kicker multiplies the surface's colour (reviewer, run 47545360463: as an added near-white it replaced the
                     // colour of a dark prop: Odo's club head from behind read as a white stone, not mossy wood).
                     float lumNow = dot(albedo, float3(0.2126, 0.7152, 0.0722));
                     float3 kickBody = lerp(float3(1.0, 1.0, 1.0), hue, kKickTint) * clamp(lumNow * kKickBody, kKickFloor, kKickCap);
-                    col += _SigilKickColor.rgb * kickBody * kick * (1.0 + kDarkKick * darkEdge) * (1.0 - kKickBright * saturate(lum0 * 1.5));
+                    col += _SigilKickColor.rgb * kickBody * kick * (1.0 + kDarkKick * darkEdge) * (1.0 - kKickBright * saturate(lum0 * 1.5)) * calm;
                 }
                 // Close-up form light: near-black paint (a black helmet) gets a faint light from the camera's side, in its own
                 // hue, so its planes show; mid and bright paint is untouched (Aldric and Ulfgar were black blobs in close-up).
@@ -504,14 +533,14 @@ Shader "Sigilbound/CharacterPainted"
                 if (_SigilNightRim > 0.0)
                 {
                     float cavity = smoothstep(kCavityLo, kCavityHi, ao);
-                    col += _RimColor.rgb * (_SigilNightRim * (1.0 - studio) * smoothstep(0.3 + rf - edgeAA, 0.9 + edgeAA, 1.0 - nv) * rimSoft * cavity * thin);
+                    col += _RimColor.rgb * (_SigilNightRim * (1.0 - studio) * smoothstep(0.3 + rf - edgeAA, 0.9 + edgeAA, 1.0 - nv) * calm * rimSoft * cavity * thin);
                 }
                 // key-side edge light (Core/BattleLight _SigilEdge, main): the sun's colour on the lit edge of the silhouette, on the
                 // detailed normal as in the look before this upgrade; it starts at the hero's rim start (RimFromEdgeTests).
                 if (_SigilEdge > 0.0)
                 {
                     float nvKey = saturate(dot(n, v));
-                    col += light.color * (_SigilEdge * 0.6 * smoothstep(0.45 + rf, 0.95, 1.0 - nvKey) * saturate(dot(n, light.direction) + 0.35));
+                    col += light.color * (_SigilEdge * 0.6 * smoothstep(0.45 + rf, 0.95, 1.0 - nvKey) * saturate(dot(n, light.direction) + 0.35) * calm);
                 }
 
                 col += GlowOf(mask.b, i.uv, i.positionWS);   // the Titan: its seam ramp (TitanSeam)
@@ -583,6 +612,18 @@ Shader "Sigilbound/CharacterPainted"
                 float edgeAA = min(fwidth(dot(n0, v)), 0.5);   // how much the facing changes across one pixel (rim AA)
                 float thinPx = length(fwidth(n0));               // how much the surface turns across one pixel (thin parts, ShadeHero)
                 Light light = GetMainLight(TransformWorldToShadowCoord(i.positionWS));
+                if (_SigilDebugView > 0.5)
+                {
+                    float dv = round(_SigilDebugView);
+                    if (dv == 1.0) return half4(albedo, 1.0);
+                    if (dv == 2.0) return half4(DbgOut(n * 0.5 + 0.5), 1.0);
+                    if (dv == 3.0) return half4(DbgOut(n0 * 0.5 + 0.5), 1.0);
+                    if (dv == 4.0) return half4(DbgOut(nRaw.rgb), 1.0);
+                    if (dv == 5.0) return half4(DbgOut(ao.xxx), 1.0);
+                    if (dv == 7.0) return half4(DbgOut(light.shadowAttenuation.xxx), 1.0);
+                    if (dv == 8.0) return half4(DbgOut(i.color.rgb), 1.0);
+                    if (dv == 9.0) { albedo = float3(0.18, 0.18, 0.18); base.rgb = albedo; }
+                }
                 if (_SigilPreShade < 0.5)
                 {
                     float3 blur = SAMPLE_TEXTURE2D_LOD(_BaseMap, sampler_BaseMap, i.uv, max(kEvenLod, log2(max(texelsPerPixel, 1.0)))).rgb * _BaseColor.rgb;
@@ -595,7 +636,9 @@ Shader "Sigilbound/CharacterPainted"
                         float lsB = min(ltB / lumB, 3.0);
                         blur = blur * lsB + (ltB - lumB * lsB);
                     }
-                    return half4(MixFog(ShadeHero(i, base, mask, nRaw, n0, t, b, v, albedo, blur, metal, smooth, ao, texelsPerPixel, edgeAA, thinPx, light), i.fogFactor), 1.0);
+                    if (abs(_SigilDebugView - 9.0) < 0.5) blur = albedo;
+                    float3 shaded = ShadeHero(i, base, mask, nRaw, n0, t, b, v, albedo, blur, metal, smooth, ao, texelsPerPixel, edgeAA, thinPx, light);
+                    return half4(abs(_SigilDebugView - 6.0) < 0.5 ? shaded : MixFog(shaded, i.fogFactor), 1.0);
                 }
                 // ---- before the 2026-12-04 shading upgrade (kept for the tour's A/B frames) ----
                 float ndl = dot(n, light.direction);

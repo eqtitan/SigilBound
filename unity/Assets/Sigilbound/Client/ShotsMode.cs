@@ -26,6 +26,88 @@ namespace Sigilbound.Client
         // Budget gate (PerfBudgets): lines checked, limits broken; render counters for draws/batches/SetPass (release players have them).
         int _budgetChecked, _budgetOver; bool _budgetSummaryDone;
         Unity.Profiling.ProfilerRecorder _recDraws, _recBatches, _recSetPass;
+        // SBBUDGET's render counters (L412 round 7): every frame's value, and the frames that also rendered off screen (a capture,
+        // a readback, SceneFloor's with/without pair). LogBudget keeps the worst clean frame (PerfBudgets.CleanWorst).
+        readonly System.Collections.Generic.List<(int frame, long value)> _bDraws = new System.Collections.Generic.List<(int frame, long value)>(), _bBatches = new System.Collections.Generic.List<(int frame, long value)>(), _bSetPass = new System.Collections.Generic.List<(int frame, long value)>();
+        readonly System.Collections.Generic.List<(int from, int to)> _offscreen = new System.Collections.Generic.List<(int from, int to)>();
+        // A frame that renders off screen: from `from` (default this frame) to two frames on, so a counter landing a frame
+        // late is still excluded.
+        void MarkOffscreen(int from = -1)
+        {
+            int f = Time.frameCount; _offscreen.RemoveAll(r => r.to < f - 64); _offscreen.Add((from < 0 ? f : from, f + 2));
+        }
+        // L412 round 8 (proof 50433533258: boss-staged frames=366,183,177,...; 03cab192's 200,183,...): the oldest frame of the
+        // window was not the shot's. A slow CI player draws fewer than 8 frames in Shot's 0.8 s settle, so the window reached
+        // back to the frame the caller set the shot up in (new state drawn for the first time) and before it. Now a shot's
+        // window starts after its setup frame plus one (_windowFrom), and every sample carries why it was left out or is
+        // suspect (SBBUDGET-FRAMES): cap = a capture or readback, setup = before the shot's window, cam = the camera's
+        // projection or viewport changed (re-setup), cams = more than one camera rendered; slow/ts are logged only.
+        int _windowFrom = int.MinValue;
+        readonly System.Collections.Generic.Dictionary<int, string> _frameWhy = new System.Collections.Generic.Dictionary<int, string>();
+        Matrix4x4 _lastProj; Rect _lastRect; float _lastTs = -1;
+        void MarkShotSetup() { _windowFrom = Time.frameCount + 2; }
+        void EnsureBudgetSampler()
+        {
+            if (_recDraws.Valid) return;
+            _recDraws = Unity.Profiling.ProfilerRecorder.StartNew(Unity.Profiling.ProfilerCategory.Render, "Draw Calls Count");
+            _recBatches = Unity.Profiling.ProfilerRecorder.StartNew(Unity.Profiling.ProfilerCategory.Render, "Batches Count");
+            _recSetPass = Unity.Profiling.ProfilerRecorder.StartNew(Unity.Profiling.ProfilerCategory.Render, "SetPass Calls Count");
+            UnityEngine.Rendering.RenderPipelineManager.beginCameraRendering += (ctx, c) => NoteRender(c);
+            Camera.onPreRender += c => { if (UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline == null) NoteRender(c); };
+            StartCoroutine(BudgetSampler());
+        }
+        // L412 round 9: every camera render, per frame (PerfBudgets.ExtraRender reads them): the positive signal that catches
+        // an off-screen render nobody marked (a glow readback camera, a supersized capture, a camera rendered twice).
+        readonly System.Collections.Generic.Dictionary<int, System.Collections.Generic.List<(string cam, bool toScreen)>> _renders = new System.Collections.Generic.Dictionary<int, System.Collections.Generic.List<(string cam, bool toScreen)>>();
+        void NoteRender(Camera c)
+        {
+            if (c == null || c.cameraType != CameraType.Game) return;
+            if (c == Arena.Cam) _battleRenders++;   // round 10: renders since the last recorder read
+            int f = Time.frameCount;
+            if (!_renders.TryGetValue(f, out var l)) { l = new System.Collections.Generic.List<(string cam, bool toScreen)>(); _renders[f] = l; _renders.Remove(f - 64); }
+            l.Add((c.name, c.targetTexture == null));
+        }
+        int _battleRenders, _carryDraws, _carryBatches, _carrySetPass;
+        readonly System.Collections.Generic.Dictionary<int, int> _sampleRenders = new System.Collections.Generic.Dictionary<int, int>();
+        int CleanCount() => PerfBudgets.CleanWorst(_bDraws, _offscreen, PerfBudgets.BudgetWindow, _windowFrom).used.Count;
+        // Round 10: a shot waits until its window holds BudgetMinClean clean samples (a slow player needs longer than 0.8 s);
+        // only on a still picture (Shot's settle, or a frozen ShotNow), so what is captured does not change.
+        IEnumerator BudgetSettle()
+        {
+            EnsureBudgetSampler();
+            for (float until = Time.realtimeSinceStartup + 6f; CleanCount() < PerfBudgets.BudgetMinClean && Time.realtimeSinceStartup < until; ) yield return null;
+        }
+        IEnumerator BudgetSampler()
+        {
+            while (_recDraws.Valid)
+            {
+                yield return null;
+                int f = Time.frameCount - 1;   // the frame the counters last finished
+                var why = new System.Text.StringBuilder();
+                var cam = Arena.Cam;
+                if (Camera.allCamerasCount > 1) { why.Append("cams" + Camera.allCamerasCount + " "); MarkOffscreen(f); }
+                if (cam != null)
+                {
+                    var proj = cam.projectionMatrix; var rect = cam.pixelRect;
+                    if (_lastTs >= 0 && rect != _lastRect) { why.Append("viewport "); MarkOffscreen(f); }   // a re-set-up camera
+                    else if (_lastTs >= 0 && proj != _lastProj) why.Append("lens ");   // a zoom or pull: logged only
+                    _lastProj = proj; _lastRect = rect;
+                }
+                if (_lastTs >= 0 && !Mathf.Approximately(_lastTs, Time.timeScale)) why.Append("ts ");
+                _lastTs = Time.timeScale;
+                if (Time.unscaledDeltaTime > 0.1f) why.Append($"slow{Time.unscaledDeltaTime * 1000:0} ");
+                if (_renders.TryGetValue(f, out var rl)) { var extra = PerfBudgets.ExtraRender(rl); if (extra != null) { why.Append("render:" + extra + " "); MarkOffscreen(f); } }
+                _frameWhy[f] = why.ToString().Trim(); _frameWhy.Remove(f - 64);
+                int renders = _battleRenders; _battleRenders = 0;
+                int Add(System.Collections.Generic.List<(int frame, long value)> l, Unity.Profiling.ProfilerRecorder r, ref int carry)
+                {
+                    var (v, n) = PerfBudgets.PerRender(r.Valid ? r.LastValue : 0, renders, ref carry);
+                    l.Add((f, v)); if (l.Count > 32) l.RemoveAt(0); return n;
+                }
+                _sampleRenders[f] = Add(_bDraws, _recDraws, ref _carryDraws); _sampleRenders.Remove(f - 64);
+                Add(_bBatches, _recBatches, ref _carryBatches); Add(_bSetPass, _recSetPass, ref _carrySetPass);
+            }
+        }
         string _shotDir;
 
         static string ShotsArg()
@@ -465,9 +547,19 @@ namespace Sigilbound.Client
             Go(ScreenId.Home);
             yield return new WaitForSecondsRealtime(3f);
             yield return Shot("home");
-            if (G.S.heroes.Count > 0) { _heroUid = G.S.heroes[0].uid; Go(ScreenId.Hero); yield return Shot("hero"); }
-
             var heroes = ClipCheckHeroes().Where(id => id != "titan" && GameData.Hero(id) != null).Distinct().ToList();
+            // The hero page shows the proof's first named hero, not the starter (Ysabeau's proof run 50441473897 showed Ysolde).
+            var pageHero = _clipExplicit && heroes.Count > 0 ? G.AddHero(heroes[0]) : G.S.heroes.Count > 0 ? G.S.heroes[0] : null;
+            if (pageHero != null)
+            {
+                _heroUid = pageHero.uid; Go(ScreenId.Hero);
+                float until = Time.realtimeSinceStartup + 25f;
+                while (Time.realtimeSinceStartup < until && !_lineup.Any(cv => cv != null && cv.Hero != null)) yield return null;
+                yield return new WaitForSecondsRealtime(1f);
+                ShotLog($"SBPROOF page {pageHero.id}");
+                yield return Shot("hero");
+            }
+
             ShotLog($"SBPROOF heroes={heroes.Count}: {string.Join(" ", heroes)}");
             _shotNoUi = true;
             for (int b = 0; b < heroes.Count; b += 4)
@@ -504,7 +596,7 @@ namespace Sigilbound.Client
         // The clip heroes in real battles (-sbClipHeroes only; nothing without it): the battle camera, landscape, paused
         // twice mid-fight, by day (stage 3-2 at New York noon, the shade tour's day stage) and in the Sigil Forge (floor 1),
         // named look-<case>-<n>. A colour or cloth fix is judged against the card in the light the player sees, not only
-        // in the close-up tours (L373: a cape matched to the card by numbers read teal against the warm scene).
+        // in the close-up tours (L454: a cape matched to the card by numbers read teal against the warm scene).
         IEnumerator ClipLookPass()
         {
             var ids = Environment.GetCommandLineArgs().Where(a => a.StartsWith("-sbClipHeroes=", StringComparison.Ordinal))
@@ -527,6 +619,28 @@ namespace Sigilbound.Client
                     yield return null; yield return null;
                     ShotLog($"SBLOOK {where}-{n} mood={Arena.Light?.Mood} sun={(Arena.Sun != null ? Arena.Sun.intensity : 0):0.00} amb={RenderSettings.ambientLight.grayscale:0.000}");
                     yield return Shot($"look-{where}-{n}");
+                    if (n == 0)
+                    {   // the same paused frame under the close-up tour's light (L454: the close-ups match the card, battle size reads
+                        // pale): the hero fill off, the sun at the close-ups' 1.15, the cloth sheen off, then all three and the edge
+                        // light off together. Restored after; nothing else in the battle changes.
+                        var fill = Shader.GetGlobalColor("_SigilFillColor"); float edge = Shader.GetGlobalFloat("_SigilEdge");
+                        float sun = Arena.Sun != null ? Arena.Sun.intensity : 0f;
+                        var mats = FindObjectsByType<CharacterView>(FindObjectsSortMode.None).SelectMany(x => HeroMats(x)).Where(m => m != null && m.HasProperty("_Sheen")).Distinct().ToList();
+                        var sheen = mats.Select(m => m.GetFloat("_Sheen")).ToList();
+                        foreach (var (tag, noFill, lowSun, noSheen, noEdge) in new[] { ("nofill", true, false, false, false), ("sun115", false, true, false, false), ("nosheen", false, false, true, false), ("closeup", true, true, true, true) })
+                        {
+                            Shader.SetGlobalColor("_SigilFillColor", noFill ? Color.black : fill);
+                            if (Arena.Sun != null) Arena.Sun.intensity = lowSun ? 1.15f : sun;
+                            for (int k = 0; k < mats.Count; k++) mats[k].SetFloat("_Sheen", noSheen ? 0f : sheen[k]);
+                            Shader.SetGlobalFloat("_SigilEdge", noEdge ? 0f : edge);
+                            yield return null; yield return null;
+                            ShotLog($"SBLOOK {where}-{n}-{tag} fill={(noFill ? 0 : fill.grayscale):0.00} sun={(Arena.Sun != null ? Arena.Sun.intensity : 0):0.00} sheenMats={(noSheen ? 0 : mats.Count)} edge={(noEdge ? 0 : edge):0.00}");
+                            yield return Shot($"look-{where}-{n}-{tag}");
+                        }
+                        Shader.SetGlobalColor("_SigilFillColor", fill); Shader.SetGlobalFloat("_SigilEdge", edge);
+                        if (Arena.Sun != null) Arena.Sun.intensity = sun;
+                        for (int k = 0; k < mats.Count; k++) mats[k].SetFloat("_Sheen", sheen[k]);
+                    }
                     Time.timeScale = ts;
                 }
                 Battle.End(ScreenId.Home);
@@ -1071,10 +1185,10 @@ namespace Sigilbound.Client
                 {
                     yield return new WaitForEndOfFrame();
                     var rt = RenderTexture.GetTemporary(640, 360, 0);
-                    var tex = ScreenCapture.CaptureScreenshotAsTexture();
+                    MarkOffscreen(); var tex = ScreenCapture.CaptureScreenshotAsTexture();
                     Graphics.Blit(tex, rt); Destroy(tex);
                     var prev = RenderTexture.active; RenderTexture.active = rt;
-                    small.ReadPixels(new Rect(0, 0, 640, 360), 0, 0); small.Apply(false);
+                    MarkOffscreen(); small.ReadPixels(new Rect(0, 0, 640, 360), 0, 0); small.Apply(false);
                     RenderTexture.active = prev; RenderTexture.ReleaseTemporary(rt);
                     File.WriteAllBytes(Path.Combine(dir, $"beat-{f:0000}.jpg"), small.EncodeToJPG(85));
                 }
@@ -1137,10 +1251,10 @@ namespace Sigilbound.Client
             {
                 yield return new WaitForEndOfFrame();
                 var rt = RenderTexture.GetTemporary(640, 360, 0);
-                var tex = ScreenCapture.CaptureScreenshotAsTexture();
+                MarkOffscreen(); var tex = ScreenCapture.CaptureScreenshotAsTexture();
                 Graphics.Blit(tex, rt); Destroy(tex);
                 var prevRt = RenderTexture.active; RenderTexture.active = rt;
-                small.ReadPixels(new Rect(0, 0, 640, 360), 0, 0); small.Apply(false);
+                MarkOffscreen(); small.ReadPixels(new Rect(0, 0, 640, 360), 0, 0); small.Apply(false);
                 RenderTexture.active = prevRt; RenderTexture.ReleaseTemporary(rt);
                 File.WriteAllBytes(Path.Combine(dir, $"beat-{frames:0000}.jpg"), small.EncodeToJPG(85)); frames++;
                 var u = Battle.Engine?.Allies.FirstOrDefault(x => x.Hero?.Id == Game.MythicalId);
@@ -1201,8 +1315,9 @@ namespace Sigilbound.Client
             yield return Shot("puzzle-home");
             var q = Quality.I; string keepChoice = q != null ? q.Choice : null, keepFps = q != null ? q.FpsMode : null;
             if (q != null) q.Set("High", q.FpsMode);
-            string pending = null; int n = 0; bool opened = false;
+            string pending = null, pendingHold = null; int n = 0; bool opened = false;
             BattleController.PuzzleBeatHook = b => { pending = b; Time.timeScale = 0f; };
+            BattleController.PuzzleHoldHook = h => { pendingHold = h; Time.timeScale = 0f; };   // the breathing hold's extremes
             BattleController.ForgetPuzzleCloseup();   // the close-up plays (awakening, opening and bloom are shot from it)
             ShotLog($"SBPUZZLE tour reduceMotion={(Access.ReduceMotion ? "true" : "false")}");
             G.S.settings.auto = true; G.S.settings.speed = 1;
@@ -1212,7 +1327,7 @@ namespace Sigilbound.Client
             while (Battle.InProgress && Time.realtimeSinceStartup < until)
             {
                 var core = Battle.Engine;
-                if (pending == null && core != null) Time.timeScale = core.Wave < core.Waves.Count - 1 && !opened ? 3f : 1f;
+                if (pending == null && pendingHold == null && core != null) Time.timeScale = core.Wave < core.Waves.Count - 1 && !opened ? 3f : 1f;
                 if (pending != null)
                 {
                     var b = pending; pending = null; opened = true; n++;
@@ -1220,16 +1335,26 @@ namespace Sigilbound.Client
                     yield return ShotCrop($"puzzle-{n}-{b}");
                     var pv = FindObjectsByType<HellsPuzzle>(FindObjectsSortMode.None).FirstOrDefault();
                     float cw = Battle.PuzzleCamWeight;
-                    ShotLog($"SBPUZZLE beat {b} cam={(cw >= 0.999f ? "closeup" : cw > 0.001f ? "easing" : "battle")} w={cw:0.00} glow={(pv != null ? pv.GlowNow : -1):0.00} holderHp={view?.Hp}/{view?.MaxHp}");
+                    ShotLog($"SBPUZZLE beat {b} cam={(cw >= 0.999f ? "closeup" : cw > 0.001f ? "easing" : "battle")} w={cw:0.00} glow={(pv != null ? pv.GlowNow : -1):0.00} at={Battle.PuzzleClock:0.00} holderHp={view?.Hp}/{view?.MaxHp}");
                     if (cw >= 0.999f) ShotLog($"SBPUZZLE cam=closeup beat={b}");
                     Time.timeScale = 1f;
                     if (b == "spent") spentAt = Time.realtimeSinceStartup;
+                }
+                if (pendingHold != null)
+                {
+                    var h = pendingHold; pendingHold = null;
+                    var pv = FindObjectsByType<HellsPuzzle>(FindObjectsSortMode.None).FirstOrDefault();
+                    string lit = "lit=-1";
+                    yield return ShotCrop($"puzzle-{h}", () => lit = BoxLit(pv));
+                    float cw = Battle.PuzzleCamWeight;
+                    ShotLog($"SBPUZ hold {h} t={Battle.PuzzleClock:0.00} open={(pv != null ? 1f - pv.BreathInNow : -1):0.000} in={(pv != null ? pv.BreathInNow : -1):0.000} glow={(pv != null ? pv.GlowShown : -1):0.00} boneGlow={(pv != null ? pv.GlowNow : -1):0.00} cam={(cw >= 0.999f ? "closeup" : cw > 0.001f ? "easing" : "battle")} w={cw:0.00} {lit}");
+                    Time.timeScale = 1f;
                 }
                 if (spentAt > 0 && Time.realtimeSinceStartup - spentAt > 2f) { yield return ShotCrop("puzzle-after"); break; }
                 yield return null;
             }
             if (!opened) ShotLog("SBPUZZLE did not open (the boss wave was not reached in time)");
-            BattleController.PuzzleBeatHook = null;
+            BattleController.PuzzleBeatHook = null; BattleController.PuzzleHoldHook = null;
             Time.timeScale = 1f;
             if (Battle.InProgress) Battle.End(ScreenId.Home);
             if (q != null) q.Set(keepChoice, keepFps);
@@ -1316,6 +1441,8 @@ namespace Sigilbound.Client
             Time.timeScale = 1f;
             Time.maximumDeltaTime = SpringSolver.Step * SpringSolver.MaxSteps;
             float tourStart = Time.realtimeSinceStartup;
+            // the battle light's terms as the close-ups see them (L454: the close-ups matched the card, battle size did not)
+            ShotLog($"SBCAPELIGHT edge={Shader.GetGlobalFloat("_SigilEdge"):0.00} lift={Shader.GetGlobalFloat("_SigilLift"):0.00} sun={(Arena.Sun != null ? Arena.Sun.intensity : 0):0.00} amb={RenderSettings.ambientLight.grayscale:0.000}");
             yield return new WaitForSecondsRealtime(1f);
             // Gear pass (docs/sigilbound/art/GEAR_PHYSICS.md 7): the heroes a build was asked to clip-check (-sbClipHeroes) that
             // carry spring chains get the same live frames, named gear-<hero>-<state> with SBGEAR lines (information: the
@@ -1653,21 +1780,86 @@ namespace Sigilbound.Client
         {
             m.Pose(idle, 0.4f); yield return null;
             var head = m.Root.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == "Head");
-            // lookY < 0: aim at the Head bone in the idle pose (a fixed height missed the face on shorter heroes), a little above its pivot
-            var look = lookY < 0 && head != null ? head.position + Vector3.up * 0.08f : new Vector3(0, Mathf.Abs(lookY), 0); float el = elDeg * Mathf.Deg2Rad, az = azDeg * Mathf.Deg2Rad;
-            if (lookY < 0 && head != null)
+            // lookY < 0: aim at the head in the idle pose (a fixed height missed the face on shorter heroes): the centre of the
+            // vertices the Head bone carries most of, else a little above the bone's pivot. The pivot alone missed Obrecht,
+            // whose head hangs forward and down from it between his shoulder rocks: run 50388988988 filmed the top of his
+            // skull and a shoulder from all three sides (L411).
+            var look = lookY < 0 && head != null ? head.position + Vector3.up * 0.08f : new Vector3(0, Mathf.Abs(lookY), 0);
+            var all = WorldVerts(m.Root);
+            var headPts = lookY < 0 ? HeadVerts(m.Root) : null;
+            if (headPts != null && headPts.Count > 0)
             {
-                // the whole head in view: a bigger or broader head than the default's (Dorian, run 50595230408) filled the crop past
-                // its forehead and the side views showed an ear or the coat collar. Frame the head's bones (jaw, eyes, hair) instead.
-                var hb = new Bounds(head.position, Vector3.zero);
-                foreach (var t in head.GetComponentsInChildren<Transform>(true)) hb.Encapsulate(t.position);
-                float r = 0f; foreach (var t in head.GetComponentsInChildren<Transform>(true)) r = Mathf.Max(r, (t.position - hb.center).magnitude);
-                look = new Vector3(hb.center.x, Mathf.Max(look.y, hb.center.y), hb.center.z);
-                dist = Mathf.Max(dist, (r + 0.16f) / Mathf.Tan(17f * Mathf.Deg2Rad));
+                var b = new Bounds(headPts[0], Vector3.zero); foreach (var p in headPts) b.Encapsulate(p);
+                look = b.center;
+                // the whole head in view: a bigger head than the default distance holds (Dorian, run 50595230408) filled the
+                // crop past its forehead; back off until the head's own vertices fit the 34 degree crop with a margin (L486)
+                dist = Mathf.Max(dist, (b.extents.magnitude + 0.16f) / Mathf.Tan(17f * Mathf.Deg2Rad));
+                // a side view whose line to the face runs through the hero's own shoulder or arm swings toward the front
+                float az0 = azDeg;
+                foreach (var f in new[] { 1f, 2f / 3f, 1f / 3f, 0f })
+                    if (FaceBlockers(all, headPts, look, FaceDir(az0 * f, elDeg), dist) == 0 || f == 0f) { azDeg = az0 * f; break; }
+                if (azDeg != az0) ShotLog($"{name}: camera swung from {az0:0} to {azDeg:0} deg (the hero's own body covered the face)");
             }
-            Arena.Override(look + new Vector3(Mathf.Sin(az) * Mathf.Cos(el), Mathf.Sin(el), Mathf.Cos(az) * Mathf.Cos(el)) * dist, look, 34f, 1f);
+            var dir = FaceDir(azDeg, elDeg);
+            float clear = FaceClearance(all, look, dir);
+            if (clear > dist - 0.1f) { ShotLog($"{name}: camera moved out from {dist:0.00} to {clear + 0.12f:0.00} m (the hero's own mesh stood in front of the face)"); dist = clear + 0.12f; }
+            Arena.Override(look + dir * dist, look, 34f, 1f);
             m.Pose(idle, 0.4f); yield return null; yield return null; m.Pose(idle, 0.4f);
             yield return ShotCrop(name);
+        }
+
+        static Vector3 FaceDir(float azDeg, float elDeg)
+        {
+            float el = elDeg * Mathf.Deg2Rad, az = azDeg * Mathf.Deg2Rad;
+            return new Vector3(Mathf.Sin(az) * Mathf.Cos(el), Mathf.Sin(el), Mathf.Cos(az) * Mathf.Cos(el));
+        }
+
+        // The vertices, as posed now, that the Head bone carries most of (readable skinned meshes only; empty when none are).
+        static System.Collections.Generic.List<Vector3> HeadVerts(GameObject root)
+        {
+            var pts = new System.Collections.Generic.List<Vector3>(); var verts = new System.Collections.Generic.List<Vector3>(); var baked = new Mesh();
+            foreach (var smr in root.GetComponentsInChildren<SkinnedMeshRenderer>(false))
+            {
+                var sm = smr.sharedMesh;
+                if (sm == null || !smr.enabled || !sm.isReadable) continue;
+                int hi = System.Array.FindIndex(smr.bones, t => t != null && t.name == "Head");
+                var bw = sm.boneWeights;
+                if (hi < 0 || bw.Length != sm.vertexCount) continue;
+                smr.BakeMesh(baked, true); baked.GetVertices(verts);
+                var mx = smr.transform.localToWorldMatrix;
+                for (int v = 0; v < verts.Count && v < bw.Length; v++)
+                {
+                    var w = bw[v]; int top = w.boneIndex0; float wt = w.weight0;
+                    if (w.weight1 > wt) { wt = w.weight1; top = w.boneIndex1; }
+                    if (w.weight2 > wt) { wt = w.weight2; top = w.boneIndex2; }
+                    if (w.weight3 > wt) top = w.boneIndex3;
+                    if (top == hi) pts.Add(mx.MultiplyPoint3x4(verts[v]));
+                }
+            }
+            Destroy(baked);
+            return pts;
+        }
+
+        // Vertices of anything but the head that stand between the face and a camera dist out along dir, within 9 cm of the line.
+        static int FaceBlockers(System.Collections.Generic.List<Vector3> all, System.Collections.Generic.List<Vector3> headPts, Vector3 look, Vector3 dir, float dist)
+        {
+            float front = 0f;
+            foreach (var p in headPts) { var v = p - look; float a = Vector3.Dot(v, dir); if (a > front && (v - dir * a).sqrMagnitude < 0.09f * 0.09f) front = a; }
+            int n = 0;
+            foreach (var p in all) { var v = p - look; float a = Vector3.Dot(v, dir); if (a > front + 0.02f && a < dist && (v - dir * a).sqrMagnitude < 0.09f * 0.09f) n++; }
+            return n;
+        }
+
+        // How far out along dir from the face the hero's own mesh reaches, within 15 cm of that line: the camera stands clear of it.
+        static float FaceClearance(System.Collections.Generic.List<Vector3> all, Vector3 look, Vector3 dir)
+        {
+            float best = 0f;
+            foreach (var w in all)
+            {
+                var v = w - look; float along = Vector3.Dot(v, dir);
+                if (along > best && (v - dir * along).sqrMagnitude < 0.15f * 0.15f) best = along;
+            }
+            return best;
         }
 
         // PLAN step 154 tool 3 (LOD2, Core.HdLodRule): each proof hero alone in its idle, from the battle camera close up and
@@ -1981,7 +2173,7 @@ namespace Sigilbound.Client
                 // game time for every hero named for this run, not only for a proof of three or fewer: a five-hero tour ran on
                 // real time (0.2 s a frame headless), the chains caught up at most SpringSolver.MaxSteps (4/60 s) a frame and
                 // so moved at a third of the body's speed, and a censer, anchor or ball stood off the hand in the shot (runs
-                // 50564851276, 50570261210: SBPOSE gear=steps=4 dt=0.19-0.21 on every shot; lesson L427)
+                // 50564851276, 50570261210: SBPOSE gear=steps=4 dt=0.19-0.21 on every shot; L042)
                 bool gameTime = shoot && _clipExplicit;
                 if (proof)
                     foreach (var (side, azDeg) in new[] { ("front", 0f), ("left", 50f), ("right", -50f) })
@@ -2007,16 +2199,14 @@ namespace Sigilbound.Client
                                 {
                                     // each clip starts from the hero's idle, as in the game: the tour runs Death, Defeat and Win back to back,
                                     // and the jump from lying to standing flung a loose chain weapon up over the fist in the next clip's
-                                    // first frames (Ansel's censer, Dorian's anchor, Bastian's ball; run 50517909329), a jump the game never makes
+                                    // first frames (run 50517909329), a jump the game never makes
                                     var rest = m.Style.Idle ?? m.Style.Ready;
                                     if (rest != null && rest != clip) for (int w = 0; w < ProofFps; w++) { m.Pose(rest, 0f); yield return null; }
                                     for (int w = 0; w < ProofFps / 2; w++) { m.Pose(clip, 0f); yield return null; }   // the last clip's cloth comes to rest first
                                 }
                                 foreach (var t in ClipTour.Approach(k == 0 ? 0f : PilotFrames[k - 1], PilotFrames[k], m.Length(clip), ProofFps)) { m.Pose(clip, t); yield return null; }
-                                // game time stays at 1/30 s per frame until the shot is taken: on real time a slow headless frame (over
-                                // SpringSolver.ResetDt, 0.25 s) reset the chains to their bind shape just before the shot, so a censer
-                                // stood up off Ansel's hand, Dorian's anchor lay up his arm and Bastian's ball stood out stiff, a
-                                // different set each build (runs 50517909329, 50564851276; lesson L427)
+                                // game time stays at 1/30 s per frame until the shot is taken: a real-time frame before the shot let the
+                                // chains drop time or reset (SpringSolver.MaxSteps, ResetDt) and the shot caught them off the hand (L042)
                             }
                             m.Pose(clip, PilotFrames[k]);
                             yield return null; yield return null;
@@ -2033,6 +2223,13 @@ namespace Sigilbound.Client
                             {
                                 Arena.Override(fitPos, fitLook, 34f, 1f);
                                 ShotLog($"SBFIT {id} {side} {clip} {k} look={fitLook.x:0.00},{fitLook.y:0.00},{fitLook.z:0.00} dist={(fitPos - fitLook).magnitude:0.00}");
+                            }
+                            // A lying pose leaves the standing framing: from behind, Ysabeau's death frames showed only her legs
+                            // (proof run 50441473897). Aim at the skeleton's middle instead, backing off only if it is wider.
+                            else if (shoot && k >= 3 && LyingClip(clip) && LyingFrame(v, camPos - look, out var lyPos, out var lyLook))
+                            {
+                                Arena.Override(lyPos, lyLook, 34f, 1f);
+                                ShotLog($"SBLYING {id} {side} {clip} {k} look={lyLook.x:0.00},{lyLook.y:0.00},{lyLook.z:0.00} dist={(lyPos - lyLook).magnitude:0.00}");
                             }
                             if (shoot)
                             {
@@ -2052,6 +2249,9 @@ namespace Sigilbound.Client
                     probe.Dispose();
                 }
                 else ShotLog($"SBTEAR-HERO {id} - BAD no readable skinned mesh");
+#if !SB_STORE
+                if (proof && DebugViewHeroes.Contains(id)) yield return DebugViews(m, id, clips);   // test builds only (L371)
+#endif
                 Arena.ClearOverride();
                 Destroy(v.gameObject);
                 yield return null;
@@ -2221,6 +2421,32 @@ namespace Sigilbound.Client
             return true;
         }
 
+        static bool LyingClip(string clip) => clip == "Death01" || clip == "Defeat_Slump" || clip.EndsWith("_Defeat", StringComparison.Ordinal);
+
+        // The camera for a lying pose: the same direction as the standing shot (offset = camera - look), aimed at the middle
+        // of the posed skeleton (bones, not renderer bounds: those lag a frame and miss parts off screen), at the standing
+        // distance or further when the body is longer than the standing framing holds.
+        static bool LyingFrame(CharacterView v, Vector3 offset, out Vector3 pos, out Vector3 look)
+        {
+            pos = look = Vector3.zero;
+            bool any = false; var b = new Bounds();
+            foreach (var r in v.GetComponentsInChildren<SkinnedMeshRenderer>())
+            {
+                if (!r.enabled || r.bones == null) continue;
+                foreach (var bone in r.bones)
+                {
+                    if (bone == null) continue;
+                    if (!any) { b = new Bounds(bone.position, Vector3.zero); any = true; } else b.Encapsulate(bone.position);
+                }
+            }
+            if (!any) return false;
+            look = b.center;
+            float reach = Mathf.Max(b.extents.x, b.extents.z) + 0.3f;
+            float dist = Mathf.Max(offset.magnitude, reach / Mathf.Tan(17f * Mathf.Deg2Rad));
+            pos = look + offset.normalized * dist;
+            return true;
+        }
+
         void LogRenderers(string id, string clip, int k, CharacterView v)
         {
             foreach (var r in v.GetComponentsInChildren<Renderer>(true))
@@ -2245,6 +2471,24 @@ namespace Sigilbound.Client
         }
 
         // A centred square crop of the frame as JPEG (the pilot tour shoots about 600 frames).
+        // The box's pixels on the frame as drawn (after bloom and tonemapping): the mean luma of its screen rectangle, the
+        // mean of its lit pixels (luma over 0.5) and their share, so the sheet can show the breath's glow pulse in numbers.
+        string BoxLit(HellsPuzzle pv)
+        {
+            var cam = Arena != null && Arena.Cam != null ? Arena.Cam : Camera.main; var rr = pv != null ? pv.ScreenRect(cam) : null;
+            if (rr == null) return "lit=-1";
+            var r = rr.Value; int w = Mathf.Max(2, (int)r.width), h = Mathf.Max(2, (int)r.height);
+            var tex = new Texture2D(w, h, TextureFormat.RGB24, false);
+            try
+            {
+                MarkOffscreen(); tex.ReadPixels(new Rect(r.x, r.y, w, h), 0, 0); tex.Apply(false);   // a readback frame never feeds SBBUDGET (L412)
+                var px = tex.GetPixels32(); double sum = 0, litSum = 0; int litN = 0;
+                foreach (var c in px) { double y = (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b) / 255.0; sum += y; if (y > 0.5) { litSum += y; litN++; } }
+                return $"lit={(litN > 0 ? litSum / litN : 0):0.000} mean={sum / px.Length:0.000} litShare={(double)litN / px.Length:0.000} rect={w}x{h}";
+            }
+            finally { Destroy(tex); }
+        }
+
         IEnumerator ShotCrop(string name, System.Action atEnd = null)
         {
             yield return new WaitForEndOfFrame();
@@ -2253,7 +2497,7 @@ namespace Sigilbound.Client
             var tex = new Texture2D(side, side, TextureFormat.RGB24, false);
             try
             {
-                tex.ReadPixels(new Rect((w - side) / 2, (h - side) / 2, side, side), 0, 0);
+                MarkOffscreen(); tex.ReadPixels(new Rect((w - side) / 2, (h - side) / 2, side, side), 0, 0);
                 tex.Apply(false);
                 _shotCount++;
                 var path = Path.Combine(_shotDir, $"{_shotCount:000}-{name}.jpg");
@@ -2305,17 +2549,37 @@ namespace Sigilbound.Client
                 LogBudget(tag);
                 yield return SceneFloor(tag);
                 // Round 8: the skills that showed a fault in these scenes, staged on the team (a random battle casts others).
-                foreach (var (hero, skillNo, name, skillEl) in StagedSkills(tag))
+                // L412 round 3: the battle holds its turns first (the current one finishes) and the last cast's effects fade, so
+                // each staged frame measures the staged skill alone.
+                var staged = StagedSkills(tag);
+                bool held = false;
+                if (staged.Length > 0 && Battle.InProgress)
                 {
-                    if (!Battle.InProgress || !Battle.StageSkill(hero, skillNo, skillEl)) { ShotLog($"SBFX fx-skill-{name}-staged skipped (no battle, SkillFx or hero)"); continue; }
-                    yield return new WaitForSecondsRealtime(0.3f);
-                    float keepScale = Time.timeScale; Time.timeScale = 0;
-                    yield return ShotNow($"fx-skill-{name}-staged"); LogBudget($"fx-skill-{name}-staged");
-                    yield return SceneFloor($"fx-skill-{name}-staged");
-                    Time.timeScale = keepScale;
-                    ShotLog($"SBFX fx-skill-{name}-staged hero={hero} skill={skillNo} at=({Battle.LastAreaAt.x:0.0},{Battle.LastAreaAt.z:0.0})");
+                    Battle.HoldTurns = true;
+                    for (float until = Time.realtimeSinceStartup + 10f; Battle.InProgress && !Battle.AtHold && Time.realtimeSinceStartup < until; ) yield return null;
+                    held = Battle.AtHold;
                     yield return new WaitForSecondsRealtime(1.6f);
                 }
+                foreach (var (hero, skillNo, name, skillEl) in staged)
+                {
+                    float runScale = Time.timeScale; Time.timeScale = 1;
+                    float stagedAt = Time.time;
+                    if (!Battle.InProgress || !Battle.StageSkill(hero, skillNo, skillEl)) { Time.timeScale = runScale; ShotLog($"SBFX fx-skill-{name}-staged skipped (no battle, SkillFx or hero)"); continue; }
+                    // L412 round 4: taken when its ground effects are brightest together (SkillFx.FlatPeak), not at a fixed 0.3 s
+                    // (Thousand Winds' hit rings had faded by then).
+                    yield return null;
+                    var (peakIn, peakLevel) = SkillFx.I.FlatPeak();
+                    if (peakIn > 0.02f) yield return new WaitForSeconds(peakIn);
+                    float age = Time.time - stagedAt;
+                    float keepScale = runScale; Time.timeScale = 0;
+                    yield return ShotNow($"fx-skill-{name}-staged"); LogBudget($"fx-skill-{name}-staged");
+                    ShotLog($"SBFX peak fx-skill-{name}-staged age={age:0.00}s level={peakLevel:0.00}");
+                    yield return SceneFloor($"fx-skill-{name}-staged", Battle.LastAreaAt);
+                    Time.timeScale = keepScale;
+                    ShotLog($"SBFX fx-skill-{name}-staged hero={hero} skill={skillNo} at=({Battle.LastAreaAt.x:0.0},{Battle.LastAreaAt.z:0.0}) turnsHeld={held}");
+                    yield return new WaitForSecondsRealtime(1.6f);
+                }
+                if (Battle != null) Battle.HoldTurns = false;
                 Battle.End(ScreenId.Home);
             }
             foreach (var (h, lv) in keepLv) h.level = lv;
@@ -2405,6 +2669,33 @@ namespace Sigilbound.Client
                     }
             }
             BattleLight.Before = false; BattleLight.TourPart = 0;
+            // The arena floor's frame budget (PerfBudgets "arena-floor", review A2): I-2 at noon without the floor and its clutter
+            // (Scenery.FloorOff, the "before") and with them, same build, High and Low; each shot logs its SBBUDGET line too.
+            SkySun.FixedUtc = Ny(12, 0);
+            foreach (var tier in new[] { "High", "Low" })
+            {
+                PinTier(tier, "arena floor comparison");
+                float floorBefore = 0;
+                foreach (bool off in new[] { true, false })
+                {
+                    Scenery.FloorOff = off;
+                    CloseModal(); Go(ScreenId.Home); yield return new WaitForSecondsRealtime(0.4f);
+                    Battle.Begin(BattleSpec.ForStage(1));
+                    yield return new WaitForSecondsRealtime(3.2f);
+                    string name = $"floor-day-{tier.ToLowerInvariant()}-{(off ? "before" : "after")}";
+                    if (!Battle.InProgress) ShotLog($"SBFLOOR {name} did not start a battle");
+                    ShotLog($"SBFLOOR {name} {Scenery.FloorTiming}");
+                    yield return Shot(name);
+                    LogBudget(name);
+                    var ft = new System.Collections.Generic.List<float>();
+                    for (int fi = 0; fi < 40; fi++) { yield return null; ft.Add(Time.unscaledDeltaTime * 1000f); }
+                    ft.Sort();
+                    if (off) floorBefore = ft[ft.Count / 2];
+                    else BudgetLog(PerfBudgets.FrameCostLine("arena-floor", "day", tier, floorBefore, ft[ft.Count / 2]));
+                    Battle.End(ScreenId.Home);
+                }
+            }
+            Scenery.FloorOff = false;
             // Tappable props (stages D/F): each scene's fire bowls at rest and mid-flare (as a tap), High, noon.
             PinTier("High", "tap props"); SkySun.FixedUtc = Ny(12, 0);
             foreach (var where in new[] { "home", "forge", "titan" })
@@ -2427,10 +2718,159 @@ namespace Sigilbound.Client
         // Each hero's (and enemy's) mean screen luma (Rec. 709, sRGB values 0-1) inside its renderers' screen box, logged as
         // SBLIGHT <shot> luma <key>=<value> ... (allies first). The box holds some ground too, so compare before/after of the
         // same hero in the same shot, not one hero against another.
+        // The arena floor against the field in the real frame (review A2 round 3: the offline paint matched, the build did not).
+        // Around the ragged outline (Core/ArenaFloor.Edge, every 2 degrees) it reads the screen just inside (0.08-0.2 ring
+        // units in) and just outside (0.08-0.2 out), on the ground's height, skipping points off screen or under the HUD
+        // strips. dL: the median of the per-angle luma ratio inside/outside - 1 (Rec. 709 on the sRGB values); chroma: each
+        // side's median chromaticity (r, g, b over their sum).
+        // Round 5 (L433): night stops light the field's ring brighter than its centre (braziers and lamps stand round the
+        // edge), and main shows that gradient with no floor at all, so the floor is judged against a baseline with the floor
+        // hidden. Round 7 (L435): a baseline one frame later measured the battle's motion (bodies, particles, flicker), so the
+        // A/B is now exact: the battle camera renders three pictures into a texture in the same frame, nothing advancing
+        // between them: A (floor on), A again (the A/A control: its gap is the measure's own noise) and B (the field's floor
+        // and clutter submeshes and the forge rubble off: main's ground). Only the floor differs between A and B. Logged as
+        // SBFLOOR <shot> floorL= fieldL= dL= dHue= base dL= dHue= gap dL= dHue= noise dL= dHue= n=: BROKEN when the floor
+        // moves the edge's luma ratio by more than 6% or its chromaticity by more than 3 points beyond the baseline;
+        // UNRELIABLE (shown, never passed) when the A/A noise reaches half of either; "exempt forge" on the A1 forge floor
+        // (the burning ruins and the Sigil Forge, flagstones meant to differ). tools/unity-smoke-check.sh fails the proof on
+        // BROKEN and lists UNRELIABLE stops.
+        public const float FloorSeamMaxDL = 0.06f, FloorSeamMaxHue = 3f;
+        struct Seam { public double DL, Fl, Ol; public double[] Chi, Cho; public int N; }
+        // Units and effects are switched off for the three seam pictures (L442; they come back before the next frame, so the
+        // scene shot itself shows them): every enabled renderer outside the arena scenery (heroes and foes with their rings,
+        // contact shadows and bars, skill and hit effects, numbers). A ring or glow in the window had put one side's
+        // per-channel median between two colour clusters and flipped the hue gap from run to run (15-6: 1.7, then 7.0); masking
+        // their screen boxes instead starved six stops of edge angles. Counted as units (under a CharacterView) and fx.
+        readonly System.Collections.Generic.List<Renderer> _seamHidden = new System.Collections.Generic.List<Renderer>();
+        int _seamUnits, _seamFx;
+        void HideForSeam()
+        {
+            _seamHidden.Clear(); _seamUnits = 0; _seamFx = 0;
+            var scen = Arena != null ? Arena.SceneryRoot : null;
+            foreach (var r in FindObjectsByType<Renderer>(FindObjectsSortMode.None))
+            {
+                if (!r.enabled || !r.gameObject.activeInHierarchy || (scen != null && r.transform.IsChildOf(scen))) continue;
+                if (r.GetComponentInParent<CharacterView>() != null) _seamUnits++; else _seamFx++;
+                r.enabled = false; _seamHidden.Add(r);
+            }
+        }
+        void RestoreAfterSeam() { foreach (var r in _seamHidden) if (r != null) r.enabled = true; _seamHidden.Clear(); }
+        Seam? FloorMeasure(Texture2D tex, out string why)
+        {
+            why = null;
+            var L = Arena != null ? Arena.Layout : null; var cam = Arena != null ? Arena.Cam : null;
+            if (L == null || cam == null || L.Titan || Scenery.FloorOff) { why = "no floor"; return null; }
+            bool forge = L.Biome != null && L.Biome.Forge;
+            var px = tex.GetPixels32(); int W = tex.width, H = tex.height;
+            var ratios = new System.Collections.Generic.List<double>();
+            var inR = new System.Collections.Generic.List<double>[3]; var outR = new System.Collections.Generic.List<double>[3];
+            for (int i = 0; i < 3; i++) { inR[i] = new System.Collections.Generic.List<double>(); outR[i] = new System.Collections.Generic.List<double>(); }
+            var inL = new System.Collections.Generic.List<double>(); var outL = new System.Collections.Generic.List<double>();
+            bool Read(double ang, double ring, out Color32 c)
+            {
+                c = default;
+                var (x, z) = ArenaFloor.At(ang, ring);
+                var sp = cam.WorldToViewportPoint(new Vector3((float)x, L.Height((float)x, (float)z) + ArenaFloor.Lift, (float)z));
+                if (sp.z <= 0 || sp.x < 0.02f || sp.x > 0.98f || sp.y < 0.22f || sp.y > 0.9f) return false;   // HUD: skill bar below, turn bar above
+                c = px[Mathf.Clamp((int)(sp.y * H), 0, H - 1) * W + Mathf.Clamp((int)(sp.x * W), 0, W - 1)];
+                return true;
+            }
+            static double Lu(Color32 c) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
+            for (int a = 0; a < 180; a++)
+            {
+                double ang = a / 180.0 * System.Math.PI * 2, e = ArenaFloor.Edge(ang, L.Seed, forge);
+                double si = 0, so = 0; int ni = 0, no = 0;
+                foreach (double d in new[] { 0.08, 0.14, 0.2 })
+                {
+                    if (Read(ang, e - d, out var ci)) { si += Lu(ci); ni++; inL.Add(Lu(ci)); inR[0].Add(ci.r); inR[1].Add(ci.g); inR[2].Add(ci.b); }
+                    if (Read(ang, e + d, out var co)) { so += Lu(co); no++; outL.Add(Lu(co)); outR[0].Add(co.r); outR[1].Add(co.g); outR[2].Add(co.b); }
+                }
+                if (ni > 0 && no > 0 && so > 1) ratios.Add((si / ni) / (so / no));
+            }
+            double Med(System.Collections.Generic.List<double> l) { if (l.Count == 0) return 0; l.Sort(); return l[l.Count / 2]; }
+            if (ratios.Count < 24) { why = $"n={ratios.Count} too few edge angles on screen"; return null; }
+            double[] Chroma(System.Collections.Generic.List<double>[] r)
+            {
+                double cr = Med(r[0]), cg = Med(r[1]), cb = Med(r[2]), t = System.Math.Max(1, cr + cg + cb);
+                return new[] { cr / t, cg / t, cb / t };
+            }
+            return new Seam { DL = Med(ratios) - 1, Fl = Med(inL), Ol = Med(outL), Chi = Chroma(inR), Cho = Chroma(outR), N = ratios.Count };
+        }
+        // the largest per-channel chromaticity gap inside vs outside, in points of 100 (minus the baseline's own gap when given)
+        static double HueGap(Seam s, Seam? b = null)
+        {
+            double m = 0;
+            for (int i = 0; i < 3; i++) m = System.Math.Max(m, System.Math.Abs((s.Chi[i] - s.Cho[i]) - (b.HasValue ? b.Value.Chi[i] - b.Value.Cho[i] : 0)));
+            return 100 * m;
+        }
+        // The battle camera's picture of this frame, rendered into a texture (no HUD: the overlay canvas is not in it).
+        Texture2D CameraPicture(Camera cam)
+        {
+            int w = Mathf.Max(16, UnityEngine.Screen.width), h = Mathf.Max(16, UnityEngine.Screen.height);
+            var rt = RenderTexture.GetTemporary(w, h, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+            var prevT = cam.targetTexture; var prevA = RenderTexture.active;
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+            try
+            {
+                MarkOffscreen(); cam.targetTexture = rt; cam.Render();   // an SBFLOOR picture never feeds SBBUDGET's counters (L412)
+                MarkOffscreen(); RenderTexture.active = rt; tex.ReadPixels(new Rect(0, 0, w, h), 0, 0, false); tex.Apply(false);
+            }
+            finally { cam.targetTexture = prevT; RenderTexture.active = prevA; RenderTexture.ReleaseTemporary(rt); }
+            return tex;
+        }
+        Seam? MeasurePicture(Camera cam, out string why)
+        {
+            var tex = CameraPicture(cam);
+            try { return FloorMeasure(tex, out why); } finally { Destroy(tex); }
+        }
+        IEnumerator FloorSeam(string name)
+        {
+            var cam = Arena != null ? Arena.Cam : null;
+            if (cam == null || Arena.Layout == null) { ShotLog($"SBFLOOR {name} no floor"); yield break; }
+            bool forge = Arena.Layout.Biome != null && Arena.Layout.Biome.Forge;
+            Renderer field = null; GameObject clutter = null;
+            var root = Arena.SceneryRoot;
+            if (root != null)
+                foreach (Transform t in root)
+                {
+                    if (t.name == "Ground" && t.TryGetComponent<MeshRenderer>(out var r) && r.sharedMaterials.Length > 1) field = r;
+                    else if (t.name == "FloorClutter" && t.gameObject.activeSelf) clutter = t.gameObject;
+                }
+            // one frame, three pictures: nothing in the battle advances between them (no Update runs between the renders)
+            float keepScale = Time.timeScale; Time.timeScale = 0f;
+            HideForSeam();   // units and effects off for A, A and B, back on after (L442)
+            Seam? a = null, a2 = null, b = null; string why = null, bwhy = "no floor renderer";
+            try
+            {
+                a = MeasurePicture(cam, out why);
+                a2 = MeasurePicture(cam, out _);
+                if (field != null)
+                {
+                    var mats = field.sharedMaterials;
+                    field.sharedMaterials = new[] { mats[0] };   // a submesh with no material is not drawn: floor and clutter off
+                    if (clutter != null) clutter.SetActive(false);
+                    try { b = MeasurePicture(cam, out bwhy); }
+                    finally { field.sharedMaterials = mats; if (clutter != null) clutter.SetActive(true); }
+                }
+            }
+            finally { Time.timeScale = keepScale; RestoreAfterSeam(); }
+            if (!a.HasValue) { ShotLog($"SBFLOOR {name} {why}"); yield break; }
+            var s = a.Value;
+            string head = $"SBFLOOR {name} floorL={s.Fl:0.0} fieldL={s.Ol:0.0} dL={s.DL * 100:+0.0;-0.0}% dHue={HueGap(s):0.0}";
+            if (!b.HasValue) { ShotLog($"{head} n={s.N} no baseline ({bwhy}) BROKEN"); yield break; }
+            var bv = b.Value;
+            double gL = (s.DL + 1) / (bv.DL + 1) - 1, gH = HueGap(s, bv);
+            double nL = a2.HasValue ? (s.DL + 1) / (a2.Value.DL + 1) - 1 : 1, nH = a2.HasValue ? HueGap(s, a2.Value) : 100;
+            bool unreliable = System.Math.Abs(nL) >= FloorSeamMaxDL / 2 || nH >= FloorSeamMaxHue / 2;
+            bool broken = !forge && !unreliable && (System.Math.Abs(gL) > FloorSeamMaxDL || gH > FloorSeamMaxHue);
+            string verdict = forge ? "exempt forge" : unreliable ? "UNRELIABLE" : broken ? "BROKEN" : "ok";
+            ShotLog($"{head} base dL={bv.DL * 100:+0.0;-0.0}% dHue={HueGap(bv):0.0} gap dL={gL * 100:+0.0;-0.0}% dHue={gH:0.0} noise dL={nL * 100:+0.0;-0.0}% dHue={nH:0.0} n={s.N} hidden=units:{_seamUnits} fx:{_seamFx} order=shot,seam,2frames,metrics {verdict}");
+        }
+
         IEnumerator HeroLuma(string name)
         {
             yield return new WaitForEndOfFrame();
-            var tex = ScreenCapture.CaptureScreenshotAsTexture();
+            MarkOffscreen(); var tex = ScreenCapture.CaptureScreenshotAsTexture();
             try
             {
                 var cam = Arena.Cam; var px = tex.GetPixels32(); int W = tex.width, H = tex.height;
@@ -2484,9 +2924,47 @@ namespace Sigilbound.Client
         IEnumerator FloorStats(Vector3 centre, float radius, Action<(float m, float s, float clip)> done)
         {
             yield return new WaitForEndOfFrame();
-            var tex = ScreenCapture.CaptureScreenshotAsTexture();
+            MarkOffscreen(); var tex = ScreenCapture.CaptureScreenshotAsTexture();
             try { done(FloorOf(tex, centre, radius)); }
             finally { Destroy(tex); }
+        }
+        readonly System.Collections.Generic.List<(Vector3 c, float r)> _rings = new System.Collections.Generic.List<(Vector3 c, float r)>();
+        // One ring's rimDelta (BattleFx.RimMin): per angle, the brightest channel in its rim band where the effect draws
+        // (with minus without > 0.01: a body in front is skipped) minus the median of the floor just outside; the median over
+        // the angles that see the ring. -1: off screen or hidden.
+        float RingRim(Texture2D with, Texture2D without, Vector3 centre, float radius)
+        {
+            var cam = Arena.Cam; var fwd = Vector3.ProjectOnPlane(cam.transform.forward, Vector3.up).normalized;
+            Vector3 c = cam.WorldToScreenPoint(centre), ex = cam.WorldToScreenPoint(centre + cam.transform.right * radius), ey = cam.WorldToScreenPoint(centre + fwd * radius);
+            if (c.z <= 0) return -1;
+            float rx = Mathf.Abs(ex.x - c.x), ry = Mathf.Max(2f, Mathf.Abs(ey.y - c.y));
+            if (rx < 3f) return -1;
+            var per = new System.Collections.Generic.List<float>(48); var outs = new System.Collections.Generic.List<float>(8);
+            for (int a = 0; a < 48; a++)
+            {
+                float th = a / 48f * Mathf.PI * 2, cs = Mathf.Cos(th), sn = Mathf.Sin(th);
+                float band = -1; outs.Clear();
+                for (int i = 0; i <= 8; i++)
+                {
+                    float k = Mathf.Lerp((float)BattleFx.RimBandFrom, (float)BattleFx.RimBandTo, i / 8f);
+                    int x = Mathf.RoundToInt(c.x + cs * rx * k), y = Mathf.RoundToInt(c.y + sn * ry * k);
+                    if (x < 0 || y < 0 || x >= with.width || y >= with.height) continue;
+                    Color p = with.GetPixel(x, y), q = without.GetPixel(x, y);
+                    if (Mathf.Max(p.r - q.r, Mathf.Max(p.g - q.g, p.b - q.b)) <= 0.01f) continue;
+                    band = Mathf.Max(band, Mathf.Max(p.r, Mathf.Max(p.g, p.b)));
+                }
+                for (int i = 0; i <= 5; i++)
+                {
+                    float k = Mathf.Lerp((float)BattleFx.RimOutFrom, (float)BattleFx.RimOutTo, i / 5f);
+                    int x = Mathf.RoundToInt(c.x + cs * rx * k), y = Mathf.RoundToInt(c.y + sn * ry * k);
+                    if (x < 0 || y < 0 || x >= without.width || y >= without.height) continue;
+                    Color q = without.GetPixel(x, y); outs.Add(Mathf.Max(q.r, Mathf.Max(q.g, q.b)));
+                }
+                if (band < 0 || outs.Count == 0) continue;
+                outs.Sort(); per.Add(band - outs[outs.Count / 2]);
+            }
+            if (per.Count < 12) return -1;
+            per.Sort(); return per[per.Count / 2];
         }
         (float m, float s, float clip) FloorOf(Texture2D tex, Vector3 centre, float radius)
         {
@@ -2513,22 +2991,36 @@ namespace Sigilbound.Client
         // Scene tag -> the skills staged there (round 8): 12-3's Rake (the Tide splash) and Crack the Sigil, 06-1's Dawnbreak
         // (its dust puffs over the team). Round 9: main's green plate on 12-3 was Crack the Sigil cast in the Black Fens' chapter
         // element (Gale: a foe takes it half the time), so it is staged in Gale too.
+        // Every scene StagedSkills stages in (the review videos' fx:skill=<name> finds its hero, stage and element here, so a
+        // video and its fx-skill-<name>-staged shot are the same cast; CiWorkflowTests keeps this list and the switch in step).
+        static readonly string[] StagedSkillScenes = { "scene-12-3", "scene-06-1", "scene-12-6", "scene-15-3", "scene-05-6" };
+        static (string tag, string hero, int idx, Element? el)? FindStagedSkill(string name)
+        {
+            foreach (var tag in StagedSkillScenes)
+                foreach (var s in StagedSkills(tag)) if (s.name == name) return (tag, s.hero, s.idx, s.el);
+            return null;
+        }
         static (string hero, int idx, string name, Element? el)[] StagedSkills(string tag) => tag switch
         {
             "scene-12-3" => new (string, int, string, Element?)[] { ("morag", 0, "rake", null), ("grimsby", 1, "crack-the-sigil", null), ("grimsby", 1, "crack-the-sigil-gale", Element.Gale) },
             "scene-06-1" => new (string, int, string, Element?)[] { ("lumen", 2, "dawnbreak", null) },
+            // L412: every ground-disc skill staged where it was caught (or a night scene, the hardest floor), so the floor check
+            // measures them on every proof instead of by chance.
+            "scene-12-6" => new (string, int, string, Element?)[] { ("zephyrine", 2, "thousand-winds", null), ("gorrum", 2, "eruption", null), ("maelis", 2, "maelstrom", null), ("kaito", 2, "stormrend", null) },
+            "scene-15-3" => new (string, int, string, Element?)[] { ("perpetua", 2, "starless-rain", null), ("ignis", 2, "firestorm-rite", null) },   // L425 round 4: the shared Flame ground, cast round a hero at the centre
+            "scene-05-6" => new (string, int, string, Element?)[] { ("oriel", 2, "ascend", null), ("dulcie", 1, "fresh-from-the-oven", null) },
             _ => System.Array.Empty<(string, int, string, Element?)>(),
         };
-        IEnumerator SceneFloor(string tag)
+        IEnumerator SceneFloor(string tag, Vector3? stagedAt = null)
         {
             if (Arena.Cam == null || SkillFx.I == null || !Battle.InProgress) yield break;
-            float keep = Time.timeScale; Time.timeScale = 0;
+            float keep = Time.timeScale; Time.timeScale = 0; int floorFrom = Time.frameCount;
             Texture2D with = null, without = null;
             try
             {
-                yield return new WaitForEndOfFrame(); with = ScreenCapture.CaptureScreenshotAsTexture();
+                yield return new WaitForEndOfFrame(); MarkOffscreen(); with = ScreenCapture.CaptureScreenshotAsTexture();
                 SkillFx.I.HideFlat(true);
-                yield return null; yield return new WaitForEndOfFrame(); without = ScreenCapture.CaptureScreenshotAsTexture();
+                yield return null; yield return new WaitForEndOfFrame(); MarkOffscreen(); without = ScreenCapture.CaptureScreenshotAsTexture();
                 SkillFx.I.HideFlat(false);
                 int units = 0, touched = 0; float worst = 1f, worstClip = 0f; bool solid = false;
                 foreach (var feet in Battle.FeetPoints())
@@ -2541,18 +3033,29 @@ namespace Sigilbound.Client
                     worst = Mathf.Min(worst, kept); worstClip = Mathf.Max(worstClip, a.clip);
                     if (BattleFx.FloorSolid(kept, a.clip)) solid = true;
                 }
-                ShotLog($"SBFX floor {tag} units={units} touched={touched} contrast={worst:0.00} clipped={worstClip * 100:0}% {(solid ? "SOLID" : "ok")}");
+                // L412, readability: the rim against the floor next to it, measured on every ring the effect draws
+                // (SkillFx.FlatRings, world centre and radius projected), the best-visible one (BattleFx.RimMin). A staged shot
+                // under RimMin logs FAINT? (FAINT, failing the smoke check, once BattleFx.RimGate is on); scene shots only log it.
+                float rim = 0; int rings = 0;
+                SkillFx.I.FlatRings(_rings);
+                foreach (var (rc, rr) in _rings) { float v = RingRim(with, without, rc, rr); if (v > -1) { rings++; rim = Mathf.Max(rim, v); } }
+                bool faint = stagedAt.HasValue && BattleFx.RimFaint(rim);
+                ShotLog($"SBFX floor {tag} units={units} touched={touched} contrast={worst:0.00} clipped={worstClip * 100:0}% rimDelta={rim:0.000} rings={rings} {(solid ? "SOLID" : faint ? (BattleFx.RimGate ? "FAINT" : "ok FAINT?") : "ok")}");
             }
             finally
             {
                 SkillFx.I?.HideFlat(false); Time.timeScale = keep;
                 if (with != null) Destroy(with); if (without != null) Destroy(without);
+                MarkOffscreen(floorFrom);   // L412 round 7: SBBUDGET never reads a frame this measure drew (LogBudget)
             }
+            yield return null; yield return null;   // two clean frames for the next SBBUDGET (L412 round 6)
         }
         IEnumerator ShotNow(string name)
         {
+            EnsureBudgetSampler();
+            if (Time.timeScale == 0) yield return BudgetSettle();   // round 10: frozen, so waiting changes nothing captured
             yield return new WaitForEndOfFrame();
-            var tex = ScreenCapture.CaptureScreenshotAsTexture();
+            MarkOffscreen(); var tex = ScreenCapture.CaptureScreenshotAsTexture();
             try { _shotCount++; var path = Path.Combine(_shotDir, $"{_shotCount:00}-{name}.png"); File.WriteAllBytes(path, tex.EncodeToPNG()); ShotLog("saved " + path); }
             finally { Destroy(tex); }
         }
@@ -2796,6 +3299,7 @@ namespace Sigilbound.Client
                         var ray = Arena.Cam.ViewportPointToRay(new Vector3(0.16f, 0.5f, 0));
                         float d = ray.direction.y < -0.01f ? Mathf.Min(60f, -ray.origin.y / ray.direction.y) : 40f;
                         var at = ray.origin + ray.direction * d; at.y = 0;
+                        if (Battle.TitanBoltSpot() is Vector3 spot) at = spot;   // titan-bolt-read: where a Titan fight's bolt lands (in frame)
                         ArenaReactor.Live.StageStrike(at);
                         for (int f = 0; f < 2; f++) yield return null;   // 0.07 s: the flash is at full strength (ramps in over 0.03 s)
                         Time.timeScale = 0;
@@ -2968,7 +3472,7 @@ namespace Sigilbound.Client
             var by = new System.Collections.Generic.Dictionary<string, (int n, long t)>();
             foreach (var r in FindObjectsByType<Renderer>(FindObjectsSortMode.None))
             {
-                if (!r.enabled || !r.gameObject.activeInHierarchy || !r.isVisible) continue;
+                if (!r.enabled || !r.gameObject.activeInHierarchy || !r.isVisible || r.forceRenderingOff) continue;   // forceRenderingOff: Low's merged pieces, drawn by their group (L446)
                 renderers++;
                 Mesh m = null;
                 if (r is SkinnedMeshRenderer smr) { skinned++; m = smr.sharedMesh; }
@@ -2996,9 +3500,36 @@ namespace Sigilbound.Client
             // name, which this line used to print as "tier" (L076).
             // scenery= (arena triangles) and the render counters draws/batches/setpass (n/a when the player has none) close the line;
             // every field is checked against PerfBudgets for the game tier, and each broken limit is an SBOVER line (smoke gate).
-            if (!_recDraws.Valid) { _recDraws = Unity.Profiling.ProfilerRecorder.StartNew(Unity.Profiling.ProfilerCategory.Render, "Draw Calls Count"); _recBatches = Unity.Profiling.ProfilerRecorder.StartNew(Unity.Profiling.ProfilerCategory.Render, "Batches Count"); _recSetPass = Unity.Profiling.ProfilerRecorder.StartNew(Unity.Profiling.ProfilerCategory.Render, "SetPass Calls Count"); }
-            string Rc(Unity.Profiling.ProfilerRecorder r) => r.Valid && r.LastValue > 0 ? r.LastValue.ToString() : "n/a";
-            BudgetLog($"SBBUDGET {name} tier={(Quality.I != null ? Quality.I.TierName : "?")} unity={QualitySettings.names[QualitySettings.GetQualityLevel()]} ui={(Ui.MobileScale ? "phone" : "desktop")} renderers={renderers} tris={tris} skinned={skinned} particles={particles} systems={systems} lights={lights} audio={audio} scenery={scenery} draws={Rc(_recDraws)} batches={Rc(_recBatches)} setpass={Rc(_recSetPass)}");
+            // L412 rounds 6-7 (proof 50418346571: matrix-battle-boss-staged on one screen size read draws 372 / setpass 310,
+            // exactly twice its ~186 on main and every other size): the counters were read once, in the frame the shot was
+            // captured, and that read counted the capture too. Now each frame is sampled (BudgetSampler), frames that also
+            // rendered off screen are excluded (MarkOffscreen) and the worst clean frame is kept; frames= lists the draws used.
+            EnsureBudgetSampler();
+            int from = _windowFrom;
+            var used = PerfBudgets.CleanWorst(_bDraws, _offscreen, PerfBudgets.BudgetWindow, from).used;
+            string Rc(System.Collections.Generic.List<(int frame, long value)> l) { long w = PerfBudgets.CleanWorst(l, _offscreen, PerfBudgets.BudgetWindow, from).worst; return w > 0 ? w.ToString() : "n/a"; }
+            // Every recent sample with its frame (relative to now) and why it was left out or is suspect (round 8).
+            {
+                var parts = new System.Collections.Generic.List<string>();
+                for (int i = System.Math.Max(0, _bDraws.Count - 14); i < _bDraws.Count; i++)
+                {
+                    var (f, v) = _bDraws[i]; bool off = f < from;
+                    var tags = new System.Collections.Generic.List<string>();
+                    foreach (var (a, b) in _offscreen) if (f >= a && f <= b) { off = true; break; }
+                    if (f < from) tags.Add("setup");
+                    if (_sampleRenders.TryGetValue(f, out var rn) && rn != 1) tags.Add(rn == 0 ? "r0" : $"r{rn}/");
+                    if (_frameWhy.TryGetValue(f, out var w) && w.Length > 0) tags.Add(w.Replace(' ', '+'));
+                    bool cap = false; foreach (var (a, b) in _offscreen) if (f >= a && f <= b) cap = true;
+                    if (cap && !(_frameWhy.TryGetValue(f, out var w2) && (w2.Contains("viewport") || w2.Contains("cams") || w2.Contains("render:")))) tags.Add("cap");
+                    parts.Add($"{f - Time.frameCount}:{v}{(off ? "x" : "")}{(tags.Count > 0 ? "[" + string.Join("|", tags) + "]" : "")}");
+                }
+                ShotLog($"SBBUDGET-FRAMES {name} " + string.Join(" ", parts));
+                // Round 10: fewer than BudgetMinClean clean samples is not a measure: it fails loudly (SBOVER).
+                if (_recDraws.Valid && used.Count < PerfBudgets.BudgetMinClean) { _budgetOver++; ShotLog($"SBOVER {name} clean render samples {used.Count} under {PerfBudgets.BudgetMinClean} (SBBUDGET-FRAMES)"); }
+            }
+            BudgetLog($"SBBUDGET {name} tier={(Quality.I != null ? Quality.I.TierName : "?")} unity={QualitySettings.names[QualitySettings.GetQualityLevel()]} ui={(Ui.MobileScale ? "phone" : "desktop")} renderers={renderers} tris={tris} skinned={skinned} particles={particles} systems={systems} lights={lights} audio={audio} scenery={scenery} draws={Rc(_bDraws)} batches={Rc(_bBatches)} setpass={Rc(_bSetPass)} frames={(used.Count > 0 ? string.Join(",", used) : "n/a")}");
+            if (Quality.I != null && Quality.I.Tier == 0) ShotLog($"SBFXCAP {name} dropped={FxBudget.Dropped} kept={FxBudget.Kept} cap={PerfBudgets.LowFxRenderers}/{PerfBudgets.LowFxKeyRenderers} kept/dropped {FxBudget.Counts()}");
+            FxBudget.Reset();
         }
 
         // Logs a budget line (SBBUDGET, SBLIFE, SBFRAMECOST) and an "SBOVER <why>" line for every PerfBudgets limit it breaks.
@@ -3165,12 +3696,15 @@ namespace Sigilbound.Client
 
         IEnumerator Shot(string name, int superSize = 1)
         {
+            EnsureBudgetSampler(); MarkShotSetup();   // L412 round 8: the budget window starts after this setup frame plus one
             yield return new WaitForSecondsRealtime(0.8f);
+            yield return BudgetSettle();   // round 10: at least BudgetMinClean clean samples
             yield return new WaitForEndOfFrame();
             _shotFrames = Skin.FramesDrawn; _shotDrifted = Skin.FramesDrifted; _shotDriftMax = Skin.FrameDriftMax;
             if (_shotDrifted > 0) ShotLog(FrameLine(name));
             Skin.ResetFrameCheck();
-            var tex = superSize > 1 ? ScreenCapture.CaptureScreenshotAsTexture(superSize) : ScreenCapture.CaptureScreenshotAsTexture();
+            MarkOffscreen(); var tex = superSize > 1 ? ScreenCapture.CaptureScreenshotAsTexture(superSize) : ScreenCapture.CaptureScreenshotAsTexture();
+            bool seamShot = false;
             try
             {
                 // Two matrix shots in a row that look the same mean a tour step didn't change the screen (SBSHOTDIFF ... SAME
@@ -3181,12 +3715,21 @@ namespace Sigilbound.Client
                     if (_prevThumb != null) { float d = ThumbDiff(th, _prevThumb); ShotLog($"SBSHOTDIFF {name} vs {_prevThumbName} {d * 100:0.00}%{(d < ShotSameMax ? " SAME" : "")}"); }
                     _prevThumb = th; _prevThumbName = name;
                 }
+                if ((name.StartsWith("scene-") && !name.EndsWith("-reveal")) || name.StartsWith("lowtier-battle") || name.StartsWith("floor-day-"))
+                    seamShot = true;
                 _shotCount++;
                 var path = Path.Combine(_shotDir, $"{_shotCount:00}-{name}.png");
                 File.WriteAllBytes(path, tex.EncodeToPNG());
                 ShotLog("saved " + path);
             }
             finally { Destroy(tex); }
+            if (seamShot)
+            {
+                yield return FloorSeam(name);   // after the save: exact A / A / B pictures of one frame (L435)
+                // then two normal frames before any caller measures (SBBUDGET, SBPLATES, SBLAYOUT...): the units' isVisible and
+                // the render counters come back from a fully visible frame, not from the hidden-unit floor renders (L443)
+                yield return null; yield return null; yield return new WaitForEndOfFrame();
+            }
         }
     }
 }

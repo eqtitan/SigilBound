@@ -4,7 +4,7 @@ SigilCharacterPainted (ShadeHero) decides per pixel whether paint is skin from t
 value (gamma): red-orange hue (within 0.06 of red on a 0..0.5 wheel distance), saturation 0.18-0.62, value from 0.38 up
 (full at 0.28 / 0.5). Skin gets the warm wrap light, broader highlights and a softer normal map. Grey or dim smears in a
 kit face's paint fail that test, so on the phone they lose the warm light and read as dark streaks (Bastian, real build
-50677713940: streaks under both eyes and down the cheeks, though the offline colour-path render was clean; L443).
+50677713940: streaks under both eyes and down the cheeks, though the offline colour-path render was clean; L491).
 
 For every albedo texel covered by a triangle whose centre is inside --box and whose colour is skin-like (red above
 green, value >= --keep-dark, saturation >= 0.08): hue is pulled to within --hue-tol of the face's median hue, saturation

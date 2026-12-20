@@ -31,7 +31,7 @@ checked at the end):
        sparse vertices: the cape's faces are 80 cm long) and never drops more than 3.5 cm per row past the body's edge;
        weights from the shoulders, neck and back under it (never Head), smoothed so it bends as one piece (rigid enough
        that no spring chain is needed: it lies on the body in every clip);
-  f. paints in texture space from each texel's 3D bind position (so UV island borders carry no seam, main L411, Obrecht re-skin): the torso as
+  f. paints in texture space from each texel's 3D bind position (so UV island borders carry no seam, main L459, Obrecht re-skin): the torso as
      warm muscular skin (pecs, sternum, abs, obliques, shoulder blades and spine from a height field: albedo shading and
      the normal map from the same field), a torn rag at the waist (the shirt's remnant, jagged top and bottom), a shadow
      under the straps; the RIGHT arm from the shoulder to the knuckles as cracked grey stone (3D Voronoi plates, dark

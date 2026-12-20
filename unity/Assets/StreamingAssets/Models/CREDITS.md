@@ -269,3 +269,17 @@ text of a licence a credit names. Add a row when you ship a new kind of file.
 | `StreamingAssets/Models/accessories/SB_Acc_hells_puzzle*` | Accessory: Hell's Puzzle (2026-11-29; ships in StreamingAssets/Models/accessories, 21 cm rebuild) | Sigilbound (project art) |
 | `Resources/Scenery/Landmarks/*.bytes` | Image-to-3D scenery landmarks (campaign scenes, 2026-11-28) | Hero and Titan meshes made with TRELLIS by Microsoft (MIT licence) from the project's own art |
 | `(code) Core/SpringSolver.cs` | Spring bones (code) | Spring bones after UniVRM by the VRM Consortium (MIT licence) |
+
+## Obrecht (rebuilt from his portrait card, 2026-12-11)
+
+Obrecht was rebuilt from a new full-body image made with Google Gemini (project-written prompt from his portrait card) and an
+image-to-3D mesh made with fal.ai TRELLIS. His brick chimney with its fire and his iron poker are built in code by the project
+(`unity/Tools~/blenderforge/obr_parts.py`). Recipe: `unity/Tools~/blenderforge/build_obrecht.sh`; prompt, cut-out and raw mesh are in
+`unity/Tools~/artgen/sources/obrecht/`.
+
+## Morwenna Abyss-Crowned (rebuilt from her portrait card, 2026-12-11)
+
+Morwenna was rebuilt from new front and face images made with Google Gemini (project-written prompts from her portrait card) and
+an image-to-3D mesh made with fal.ai TRELLIS. Her thorn crown, star orb and feather skirt are built in code by the project
+(`unity/Tools~/blenderforge/morw_parts.py`). Recipe: `unity/Tools~/blenderforge/build_morwenna.sh`; prompts, cut-out and raw mesh are in
+`unity/Tools~/artgen/sources/morwenna/`.

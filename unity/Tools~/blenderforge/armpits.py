@@ -10,10 +10,15 @@ import bmesh, math
 from mathutils import Vector
 
 
-def cut(ob, shoulder, elbow, under=0.03, gap=0.012, res=0.03):
-    """shoulder, elbow: (x, z) of the LEFT joints, world metres, z up, the body facing -Y; mirrored for the right."""
-    sx, sz = shoulder[0], shoulder[-1]; ex, ez = elbow[0], elbow[-1]; mw = ob.matrix_world; mi = mw.inverted()
+def cut(ob, shoulder, elbow, under=0.03, gap=-0.006, res=0.03, right=None, label=False):
+    """shoulder, elbow: (x, z) of the LEFT joints, world metres, z up, the body facing -Y; mirrored for the right
+    unless right = (shoulder, elbow) gives that side its own (x positive). Returns {side: (point, normal toward the arm, parted z, new z)};
+    label: the mesh gets a point attribute "pit_side", 1 on the arm's side of a cut and -1 on the ribs' side.
+    gap: how far each new side is hollowed (+) or bulged toward the other (-), metres. Hollowed 1.2 cm, Silas showed slits of daylight
+    high in both armpits with his arms hanging; bulged 0.6 cm the sides touch until the arm rises (2026-12-11)."""
+    done = {}; mw = ob.matrix_world; mi = mw.inverted()
     bm = bmesh.new(); bm.from_mesh(ob.data); bm.transform(mw); uvl = bm.loops.layers.uv.active; n0 = len(bm.faces)
+    tag = bm.verts.layers.int.new("pit_side") if label else None
     def section(z, side):
         iv = []
         for f in bm.faces:
@@ -28,9 +33,19 @@ def cut(ob, shoulder, elbow, under=0.03, gap=0.012, res=0.03):
         return None
     axis = lambda z: sx + (sz - z) / (sz - ez) * (ex - sx)
     for side in (1, -1):
-        zf = sz + 0.08
-        while zf > ez and section(zf, side) is None: zf -= 0.005
-        g = section(zf - 0.006, side) or section(zf, side); xf = (g[0] + g[1]) / 2; zt = sz - under
+        sh, el = (shoulder, elbow) if side > 0 or right is None else right
+        sx, sz = sh[0], sh[-1]; ex, ez = el[0], el[-1]
+        # the top of the longest unbroken gap between arm and ribs: the first gap from the top can be a pocket with fused cloth under it
+        run, best, z = [], [], sz + 0.08
+        while z > ez - 0.02:
+            if section(z, side) is not None: run.append(z)
+            else: run = []
+            if len(run) > len(best): best = list(run)
+            z -= 0.005
+        zf = best[0] if best else sz + 0.08
+        g = section(zf - 0.006, side) or section(zf, side)
+        if g is None: print(f"[armpit] side {side}: the arm never parts from the body"); continue
+        xf = (g[0] + g[1]) / 2; zt = sz - under
         if zf >= zt: print(f"[armpit] side {side}: already parts at {zf:.2f}"); continue
         r = axis(zf) - xf; xt = axis(zt) - r
         d = Vector((side * (xt - xf), 0, zt - zf)).normalized(); no = Vector((d.z * side, 0, -d.x * side)).normalized()   # across the cut, toward the arm
@@ -93,6 +108,9 @@ def cut(ob, shoulder, elbow, under=0.03, gap=0.012, res=0.03):
             for f in fs:
                 c = f.calc_center_median(); _, uv, f.material_index = min(swatch, key=lambda w: (w[0] - c).length); f.smooth = True
                 for l in f.loops: l[uvl].uv = uv
+            if label:
+                for v in {v for f in fs for v in f.verts} | {v for e in e0 for v in e.verts}:
+                    if v not in shared: v[tag] = s
             print(f"[armpit] side {side} {'arm' if s > 0 else 'ribs'}: {len(fs)} new faces")
         rimv = [v.co.copy() for e in ch[1] + ch[-1] if e.is_valid for v in e.verts]; keep = {A, B}
         for it in range(14):
@@ -102,19 +120,31 @@ def cut(ob, shoulder, elbow, under=0.03, gap=0.012, res=0.03):
                 dd = min((v.co - c).length for c in rimv)
                 if dd < 0.05: n_ = [e.other_vert(v).co for e in v.link_edges]; mv.append((v, v.co.lerp(sum(n_, Vector()) / len(n_), 0.5 * (1 - dd / 0.05))))
             for v, c in mv: v.co = c
+        done[side] = (tuple(p0), tuple(no), zf, zt)
         print(f"[armpit] side {side}: parted at {zf:.2f}, now at {zt:.2f} m (cut x {xf:.3f} -> {xt:.3f}, lowest cut point {low:.2f})")
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     print(f"[armpit] {n0} -> {len(bm.faces)} faces, open edges {sum(1 for e in bm.edges if len(e.link_faces) == 1)}, edges with 3+ faces {sum(1 for e in bm.edges if len(e.link_faces) > 2)}")
     bm.transform(mi); bm.to_mesh(ob.data); ob.data.update(); bm.free()
+    return done
 
 
-def fade4(w):
-    """four bones per vertex without a hard cut: the fifth weight comes off the kept four first, so a bone fades out where it
-    loses its place instead of vanishing from one vertex to the next (regen-b: facets on the breastbone where six bones meet)"""
-    import numpy as np
-    if len(w) < 5: return
-    f = np.partition(w, -5)[-5]
-    if w.max() - f > 1e-6: np.subtract(w, f, out=w); np.maximum(w, 0, out=w)
+def trunk_by_height(body, heights, clav=(1.12, 1.32), arm=(0.5, 0.9), only=None):
+    """Gives the back and flanks to the spine (Odo 2026-12-11): the automatic weights had his whole lower back and both flanks on the collar
+    and upper arm bones, right above skin on the hips, so his swing pulled the waist apart (1,030 cm2 in the real build). heights: ((bone, z), ...)
+    from the bottom, each bone's full height, shares between two go over linearly. The collarbone keeps its share from clav[1] up and none
+    below clav[0]; skin with under arm[0] of its weight on the arm gives that up too, over arm[1] it is the arm and is left alone."""
+    mw = body.matrix_world; vg = {g.index: g.name for g in body.vertex_groups}; trunk = {n for n, _ in heights} | {"clavicle_l", "clavicle_r"}; n_ = 0
+    ramp = lambda v, a, b: max(0.0, min(1.0, (v - a) / (b - a)))
+    for v in body.data.vertices:
+        z = (mw @ v.co).z; w = {vg[g.group]: g.weight for g in v.groups if g.weight > 0}; tot = sum(w.values()) or 1.0; w = {k: x / tot for k, x in w.items()}
+        if z < heights[0][1] or z > clav[1] or any(w.get(k, 0) > 0.02 for k in ("Head", "neck_01")): continue
+        a = {k: x for k, x in w.items() if k.startswith(("upperarm", "lowerarm", "hand"))}; sa = sum(a.values()); keep = max(ramp(sa, *arm), ramp(z, *clav))
+        if sa > arm[1] or (only and not only(mw @ v.co)): continue
+        new = {k: x * (keep if k in a else ramp(z, *clav) if k.startswith("clavicle") else 0.0 if k in trunk else 1.0) for k, x in w.items()}; free = 1 - sum(new.values())
+        i = max(k for k, (_, h) in enumerate(heights) if h <= z); lo = heights[i]; hi = heights[min(i + 1, len(heights) - 1)]; t = ramp(z, lo[1], hi[1]) if hi is not lo else 0.0
+        new[lo[0]] = new.get(lo[0], 0) + free * (1 - t); new[hi[0]] = new.get(hi[0], 0) + free * t; n_ += 1
+        for k in set(w) | set(new): body.vertex_groups[k].add([v.index], new.get(k, 0.0), "REPLACE")
+    print(f"[i3d] trunk by height: {n_} vertices")
 
 
 def soften(body, radii, joints):
@@ -153,7 +183,9 @@ def soften(body, radii, joints):
         print(f"[soften] numpy solver: {it} rounds, worst residual {math.sqrt(((B - mul(w1)) ** 2).sum(0).max() / b2.max()):.1e}")
     w1 = np.clip(w1, 0, None)
     for i in range(nv):
-        fade4(w1[i]); top = np.argsort(-w1[i])[:4]; st = w1[i][top].sum()
+        # four bones a point: take the fifth weight off the kept ones first, so a bone fades out instead of being cut off. Where six
+        # overlap (the breastbone) a hard cut gave neighbours different bones and the skin folded into shards (L205)
+        o = np.argsort(-w1[i]); w1[i] = np.clip(w1[i] - w1[i][o[4]], 0, None) if len(o) > 4 else w1[i]; top = o[:4]; st = w1[i][top].sum()
         for g in list(me.vertices[i].groups): body.vertex_groups[g.group].remove([i])
         for k in top:
             if w1[i][k] / st > 0.004: body.vertex_groups[int(k)].add([i], float(w1[i][k] / st), "REPLACE")

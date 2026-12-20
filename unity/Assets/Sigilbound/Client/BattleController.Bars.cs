@@ -79,6 +79,7 @@ namespace Sigilbound.Client
                 }
                 else { pos = Arena.ToUnity(slots[i].pos); yaw = (float)slots[i].yaw; }
                 _views[u] = CharacterView.Create(u, pos, yaw, scale, G.GearLookOf(u));
+                if (_views[u] != null) _views[u].InBattle = true;   // stand-ins shown in battle are counted (L427)
             }
         }
 
@@ -87,7 +88,19 @@ namespace Sigilbound.Client
         {
             if (u.Titan) return TitanHeight(v) * 1.12f;
             float s = u.Boss ? (float)BattleLayout.BossScale(u.Template.Id) : 1f;
-            return v != null && v.HeadTop ? Mathf.Max(1f, v.HeadTop.position.y - v.transform.position.y + 0.1f * s) : 2.0f * s;
+            // Frame 1 (main build 2029: barFromOwner 11.5% on matrix-battle-10-6-start's opening frame, 2.9% later): until a
+            // model has been posed for PoseFrames frames its head marker and bounds are not trusted; the bar is seeded from the
+            // rest-pose head (2.0 m x scale), so the opening layout is the same every run.
+            if (v == null || !Posed(v)) return 2.0f * s;
+            return v.HeadTop ? Mathf.Max(1f, v.HeadTop.position.y - v.transform.position.y + 0.1f * s) : 2.0f * s;
+        }
+        const int PoseFrames = 2;
+        readonly Dictionary<CharacterView, int> _posedFrom = new Dictionary<CharacterView, int>();
+        bool Posed(CharacterView v)
+        {
+            if (v.AwaitingModel || v.Model == null) { _posedFrom.Remove(v); return false; }
+            if (!_posedFrom.TryGetValue(v, out int f)) _posedFrom[v] = f = Time.frameCount;
+            return Time.frameCount - f >= PoseFrames;
         }
 
         // Numbers start on the hit unit's upper body and rise from there, under its bar (never from the bar). The Titan's
@@ -168,6 +181,45 @@ namespace Sigilbound.Client
             }
             return false;
         }
+        // Review videos (ShotsMode.Video.cs titan:beat=crit): a hero's critical blow on the Titan through the real hit path's
+        // pieces (BattleController's hit: weapon x plate, impact and signature, the heavy stagger when it is free, the crit
+        // flash, the arena's answer, the "CRIT" number, the shake). Returns "ok" or why not (busy, dead, no titan).
+        public string StageTitanCrit(string heroId)
+        {
+            var h = GameData.Hero(heroId);
+            foreach (var kv in _views)
+            {
+                if (!kv.Key.Titan || kv.Value == null) continue;
+                if (!kv.Key.Alive) return "dead";
+                var v = kv.Value;
+                if (v.Busy) return "busy";
+                var body = TitanBody.Of(v); var at = body != null ? body.ChestPoint(v) : v.Center;
+                var el = h != null ? h.Element : _lastEl; var fam = Impact.FamilyOf(heroId);
+                Sound.I?.Hit(fam, true, Sound.ArmourOf(kv.Key), Sound.PanOf(at), 0.8f);
+                if (SkillFx.I != null) { SkillFx.I.Impact(at, el, true); if (h != null) SkillFx.I.Signature(at, el, HeroSignatures.Of(heroId, el), 0.9f); }
+                v.Hit(true);
+                SkillFx.I?.CritFlash(el);
+                ArenaEvents.RaiseHit(v.transform.position, 0.05f, true, false);
+                Vfx.I.Number(NumberAnchor(kv.Key, v), "CRIT " + Ui.Fmt(48210), new Color(1f, 0.85f, 0.2f), 1.3f, null, new Color(0.78f, 0.82f, 0.95f));
+                Vfx.I.Shake();
+                return "ok";
+            }
+            return "no titan";
+        }
+        // Review videos only (ShotsMode.Video.cs fx:skill=): no leftover banner from the last real cast before a staged one.
+        public void ClearStageBanner() => _banner = "";
+        // Where a bolt answering the Titan fight lands (titan-bolt-read; ArenaReactor.StrikeSpot): the Titan's shoulder on the
+        // side of the living team's middle gap (Core BattleFx.TitanBoltSpot), from its live position. null outside a Titan fight.
+        public Vector3? TitanBoltSpot()
+        {
+            if (!InProgress || !IsTitan) return null;
+            var xs = new List<double>();
+            foreach (var kv in _views)
+                if (!kv.Key.Titan && kv.Key.Ally && kv.Key.Alive && kv.Value != null) xs.Add(kv.Value.transform.position.x);
+            var tv = TitanView; var t = tv != null ? tv.transform.position : Vector3.zero;
+            var s = BattleFx.TitanBoltSpot(tv != null ? new V3(t.x, 0, t.z) : BattleLayout.TitanSlot(), xs);
+            return new Vector3((float)s.X, (float)s.Y, (float)s.Z);
+        }
         public string StageTitanStagger()
         {
             foreach (var kv in _views)
@@ -187,20 +239,53 @@ namespace Sigilbound.Client
         // so a fix is proven on the skill that showed the fault, not on whatever the random battle cast): the area flood and shock
         // for an ultimate on all, then the hit and the caster's signature on each target (the first ally for a single target).
         // el: the element the foe casts in (half of a stage's foes take the chapter's element, Game.ChapterElement), else its own.
-        public bool StageSkill(string heroId, int idx, Element? el = null)
+        // sound (review videos only, ShotsMode.Video.cs fx:skill=): the skill's banner and the cues the battle plays for that cast
+        // too (the caster's swing or cast, an ultimate's signature, each hit's weapon x armour, a heal), so the video's cue log has them; the
+        // smoke tour's frozen shots pass false and stay silent as before.
+        public bool StageSkill(string heroId, int idx, Element? el = null, bool sound = false)
         {
             var fx = SkillFx.I; var h = GameData.Hero(heroId);
             if (fx == null || h == null || idx < 0 || idx >= h.Skills.Length) return false;
             var sk = h.Skills[idx]; var E = el ?? h.Element; var motif = HeroSignatures.Of(heroId, E);
-            var targets = new List<CharacterView>();
-            foreach (var kv in _views) if (kv.Key.Ally && kv.Key.Alive && kv.Value != null) targets.Add(kv.Value);
+            var targets = new List<CharacterView>(); var units = new List<Unit>();
+            foreach (var kv in _views) if (kv.Key.Ally && kv.Key.Alive && kv.Value != null) { targets.Add(kv.Value); units.Add(kv.Key); }
             if (targets.Count == 0) return false;
-            bool all = sk.Target == Target.AllEnemies;
-            if (!all) targets.RemoveRange(1, targets.Count - 1);
+            bool all = sk.Target == Target.AllEnemies || sk.Target == Target.AllAllies, support = sk.Mult <= 0;
+            if (!all) { targets.RemoveRange(1, targets.Count - 1); units.RemoveRange(1, units.Count - 1); }
             Vector3 sum = Vector3.zero; foreach (var v in targets) sum += v.transform.position;
             var c = sum / targets.Count; if (all) c.x *= 0.3f; c.y = 0; LastAreaAt = c;
-            if (idx == 2 && all) { fx.Aoe(c, 1.9f, E); fx.Shockwave(c, E, 2.6f, E != Element.Shadow); }
-            foreach (var v in targets) { fx.Impact(v.Center, E, false); fx.Signature(v.Center, E, motif, idx == 2 ? 1.0f : 0.9f); }
+            var fam = Impact.FamilyOf(heroId);
+            if (sound)
+            {
+                _banner = sk.Name;   // the cast's own banner, as a real cast sets it (never the last real cast's)
+                float cpan = Sound.PanOf(c);
+                if (support || fam == WeaponFamily.Caster || fam == WeaponFamily.Support) Sound.I?.Cast(E, 0.6f, cpan); else Sound.I?.Swing(fam, 0.6f, cpan);
+                if (idx == 2) Sound.I?.Ult(E, cpan, heroId, false, 0f);
+            }
+            if (idx == 2 && all && !support) { fx.Aoe(c, 1.9f, E); fx.Shockwave(c, E, 2.6f, E != Element.Shadow); }
+            // L412: support skills lay their heal pool and one buff ring per status, as the battle does (deduped per unit);
+            // multi-hit skills land every hit MultiHitGap apart with crits on alternate hits (Thousand Winds), as the battle does.
+            if (support)
+            {
+                bool heals = false; foreach (var f in sk.Fx ?? System.Array.Empty<FxDef>()) if (f.Type == FxType.Heal) heals = true;
+                foreach (var v in targets)
+                {
+                    var feet = v.transform.position;
+                    if (heals) { fx.Heal(feet); if (sound) Sound.I?.PlayAt("heal", v.Center, 0.5f); }
+                    foreach (var f in sk.Fx ?? System.Array.Empty<FxDef>()) if (f.Type != FxType.Heal) fx.Buff(feet, FxDef.IsBuff(f.Type));
+                }
+                return true;
+            }
+            for (int ti = 0; ti < targets.Count; ti++)
+            {
+                var tv = targets[ti]; var armour = Sound.ArmourOf(units[ti]);
+                for (int hit = 0; hit < Mathf.Max(1, sk.Hits); hit++)
+                {
+                    bool crit = sk.Hits > 1 && hit % 2 == 0;
+                    if (hit == 0) { fx.Impact(tv.Center, E, crit); fx.Signature(tv.Center, E, motif, idx == 2 ? 1.0f : 0.9f); if (sound) Sound.I?.Hit(fam, crit, armour, Sound.PanOf(tv.Center)); }
+                    else StartCoroutine(Later(hit * (float)Impact.MultiHitGap, () => { if (tv == null) return; fx.Impact(tv.Center, E, crit); if (sound) Sound.I?.Hit(fam, crit, armour, Sound.PanOf(tv.Center)); }));
+                }
+            }
             return true;
         }
         // Any unit's model still loading (the shots tour waits for none, round 8).
@@ -253,6 +338,7 @@ namespace Sigilbound.Client
         public static bool MeasureEveryFrame;               // the battle layout tour: renderer bounds on every repaint
         readonly List<(Unit u, CharacterView v)> _barUnits = new List<(Unit, CharacterView)>();
         readonly List<PlateBox> _bodies = new List<PlateBox>(), _bars = new List<PlateBox>();
+        readonly List<bool> _moving = new List<bool>();
         readonly List<bool> _bigBar = new List<bool>();
         readonly List<float> _headY = new List<float>(), _headX = new List<float>();
         readonly Dictionary<CharacterView, Renderer[]> _rends = new Dictionary<CharacterView, Renderer[]>();
@@ -354,7 +440,12 @@ namespace Sigilbound.Client
                 _bars.Add(UnitBar.Above(hx, hy, boss, u.Titan, boss && Ui.Landscape, s, !Ui.Landscape));
             }
             float minX = Mathf.Max(0, Ui.Safe.x) + 4, maxX = Mathf.Min(Ui.W, Ui.Safe.xMax) - 4;
-            UnitBar.Resolve(_bars, _bodies, _barBlocks, _bigBar, hudBottom, minX, maxX);
+            if (maxX - minX < Ui.W * 0.5f) { minX = 4; maxX = Ui.W - 4; }   // a safe area not read yet (frame 1): the whole width
+            // A unit away from its spot (a lunge, a knockback) does not push the standing units' bars aside (proof 50407980811),
+            // not even by finding no room for its own bar (proof 50448214375); its own bar follows its live head.
+            _moving.Clear();
+            for (int i = 0; i < _barUnits.Count; i++) { var mv = _barUnits[i].v; _moving.Add((mv.transform.position - mv.Home).sqrMagnitude >= 0.01f); }
+            UnitBar.Resolve(_bars, _bodies, _barBlocks, _bigBar, hudBottom, minX, maxX, _moving);
             if (Event.current.type == EventType.Repaint) Measure(cam, side, hudBottom);
             for (int i = 0; i < _barUnits.Count; i++)
                 DrawBar(_barUnits[i].u, _barUnits[i].v, Ui.ToRect(_bars[i]), manual, manual && targets.Contains(_barUnits[i].u), cam);

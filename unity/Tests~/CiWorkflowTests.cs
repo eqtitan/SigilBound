@@ -12,6 +12,7 @@ using System.IO;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
+using Sigilbound.Core;
 
 static class CiWorkflowTests
 {
@@ -123,15 +124,69 @@ static class CiWorkflowTests
             && vSrc.Contains("SBVIDEO-COVER") && vSrc.Contains("VideoSeconds = 5") && vShots.Contains("var added = LookTeam(G, ids);"),
             "review videos: -sbShotsVideo records each clip at a fixed 30 fps of game time into video-frames/, ClipLookPass's battle setup is shared, the day and forge scenes exist, and SBVIDEO-COVER logs what each battle clip held (L157)");
         // Phase 2 (decisions/video-sheets-followups, L406): the hero battle clip stages its opening (a foe first, then the hero's
-        // strike, then its ult) and starts 0.3 s in; the turntable stands on the day look arena under the battle light, not Home.
+        // ult, then its strike: the ult came third and fell after the 5 s window) and starts 0.3 s in; the turntable stands on the day look arena under the battle light, not Home.
         int so = vSrc.IndexOf("static string StageOpening(", StringComparison.Ordinal), tb = vSrc.IndexOf("Vector3 TurntableBackdrop()", StringComparison.Ordinal);
         string soBody = so < 0 ? "" : vSrc.Substring(so, Math.Min(900, vSrc.Length - so)), tbBody = tb < 0 ? "" : vSrc.Substring(tb, Math.Min(500, vSrc.Length - tb));
         check(soBody.Contains("foes[0].Tm = Sigilbound.Core.Battle.TmFull + 200;") && soBody.Contains("hero.Tm = Sigilbound.Core.Battle.TmFull + 100;")
-            && soBody.Contains("hero.Cds[i] = i == 2 ? 2 : 3;") && soBody.Contains("f.Spd = Math.Min(f.Spd, hero.Spd / 3);")
+            && soBody.Contains("hero.Cds[i] = i == 2 ? 0 : 3;") && soBody.Contains("f.Spd = Math.Min(f.Spd, hero.Spd / 3);")
             && vSrc.Contains("[\"staged\"] = \"1\"") && vSrc.Contains("public const float HeroLead = 0.3f;")
             && Regex.IsMatch(vSrc, @"Battle\.Begin\(spec\);\n[^\n]*\n\s*if \(Arg\(args, ""staged"", ""0""\) == ""1""\) ShotLog\([^\n]*StageOpening\(Battle\.Engine\)")
             && tbBody.Contains("Arena.Build(") && tbBody.Contains("Arena.BrightenBattle(false);") && vSrc.Contains("var centre = TurntableBackdrop();") && vSrc.Contains("backdrop=day-look"),
-            "review videos: the hero battle clip stages a foe first, then the hero's strike and ult, from 0.3 s in; the turntable stands on the day look arena under the battle light");
+            "review videos: the hero battle clip stages a foe first, then the hero's ult and its strike, from 0.3 s in; the turntable stands on the day look arena under the battle light");
+        // Phase 3 (L409): sound by an offline mix. Every effect goes through Sound.Play or PlayCue, which report it to Sound.CueLog
+        // (null in play); the battle clip logs from before its Begin and writes cues.txt; Clip marks frame 0.
+        string snd = File.ReadAllText(Path.Combine(repo, "unity", "Assets", "Sigilbound", "Client", "Sound.cs")).Replace("\r\n", "\n");
+        string trl = File.ReadAllText(Path.Combine(repo, "unity", "Assets", "Sigilbound", "Client", "ShotsMode.Trailer.cs")).Replace("\r\n", "\n");
+        check(Regex.Matches(snd, @"CueLog\?\.Invoke\(").Count == 2 && snd.Contains("public static System.Action<string, float, float, float> CueLog;")
+            && Regex.IsMatch(snd, @"src\.PlayOneShot\(set\[i\], gain\);\n\s*CueLog\?\.Invoke\(set\[i\]\.name, gain \* src\.volume, src\.pitch, src\.panStereo\);")
+            && Regex.IsMatch(vSrc, @"StartCues\(\);\n\s*try\n\s*\{\n\s*Battle\.Begin\(spec\);") && vSrc.Contains("WriteCues(name, seconds);") && vSrc.Contains("\"cues.txt\"")
+            && vSrc.Contains("Sound.CueLog = null; _cues = null;") && trl.Contains("if (i == 0) _cueFrame0 = Time.frameCount;"),
+            "review videos: every effect a battle clip plays is logged through Sound.CueLog (null in play) into cues.txt, timed from the clip's frame 0, for the offline mix");
+        // Phase 4 (video-sheets-4, battle-scenes spec): named captures fx:skill=<name> (the staged skill shot's cast, 3.0 s from
+        // 0.5 s before it, turns held, with its cues), titan:beat=crit|bolt (3.0 s centred on the beat) and puzzle (Ysolde, 2-6,
+        // the whole 5.0 s show at 1x plus 0.5 s); Hell's Puzzle's own cue source is followed (seeks, Pause/UnPause) into the
+        // sheet as offset/until columns; the encoder trims each clip to its own length.
+        {
+            var parsed = VideoCaptures.Parse("puzzle;fx:skill=eruption,name=eruption-main;titan:beat=crit;titan:beat=bolt;arena:stage=04-6");
+            var names = parsed.Select(c => VideoCaptures.Name(c.id, c.args)).ToList();
+            check(parsed.Count == 5 && parsed[1].id == "fx" && parsed[1].args["skill"] == "eruption" && parsed[2].args["beat"] == "crit"
+                && string.Join(" ", names) == "scene_puzzle scene_eruption-main scene_titan_crit scene_titan_bolt scene_arena_04-6",
+                "review videos: capture items parse (id:key=value,... split by ;) and name their clips scene_<id>_<skill|beat|stage> or scene_<name>, so main and branch pairs match: " + string.Join(" ", names));
+            string bars = File.ReadAllText(Path.Combine(repo, "unity", "Assets", "Sigilbound", "Client", "BattleController.Bars.cs")).Replace("\r\n", "\n");
+            var sceneList = Regex.Match(vShots, @"StagedSkillScenes = \{ ([^}]*) \}").Groups[1].Value;
+            var switchTags = Regex.Matches(vShots, @"\n\s*""(scene-[0-9H-]+)"" => new \(string, int, string, Element\?\)\[\]").Select(m => m.Groups[1].Value).ToList();
+            check(Regex.IsMatch(vSrc, @"\[""fx""\] = [^\n]*VideoSkill") && Regex.IsMatch(vSrc, @"\[""titan""\] = [^\n]*VideoTitan") && Regex.IsMatch(vSrc, @"\[""puzzle""\] = [^\n]*VideoPuzzle")
+                && vSrc.Contains("SkillSeconds = 3f, SkillPre = 0.5f, TitanSeconds = 3f, PuzzleAfter = 0.5f") && vSrc.Contains("Battle.StageSkill(hero, idx, el, true)")
+                && vSrc.Contains("(float)PuzzleCloseup.Total(1) + after") && vSrc.Contains("Arg(a, \"holder\", \"ysolde\")") && vSrc.Contains("Arg(a, \"stage\", \"02-6\")")
+                && vSrc.Contains("Battle.StageTitanCrit(hero)") && vSrc.Contains("ArenaReactor.Live.StageStrike(boltAt);") && vSrc.Contains("Battle.HoldTurns = true;")
+                && bars.Contains("public bool StageSkill(string heroId, int idx, Element? el = null, bool sound = false)") && bars.Contains("public string StageTitanCrit(string heroId)")
+                && Regex.IsMatch(bars, @"if \(sound\)\n\s*\{\n\s*_banner = sk\.Name;") && vSrc.Contains("boltFrames={boltFrames}") && vSrc.Contains("Battle.ClearStageBanner();") && !vSrc.Contains("new Vector3(0.16f, 0.5f, 0)")
+                && switchTags.Count >= 5 && switchTags.All(t => sceneList.Contains($"\"{t}\"")),
+                "review videos: fx:skill= replays the fx-skill-*-staged cast with its cues (every StagedSkills scene is in StagedSkillScenes), titan:beat= stages a crit or a bolt mid-clip (the bolt near the middle, its drawn frames counted), a staged cast shows its own banner, puzzle records Ysolde's full show at 1x" + (switchTags.All(t => sceneList.Contains($"\"{t}\"")) ? "" : "; StagedSkillScenes misses " + string.Join(",", switchTags.Where(t => !sceneList.Contains($"\"{t}\"")))));
+            // CueFollow on a made-up run: the mixer at 3x game speed (0.1 s of audio per 1/30 s frame), PlayCue on frame 100.
+            // The puzzle's 1x show: no event at all (the hum plays out in the file); a Pause at frame 130 stops at 1.00 s of
+            // game clock (not the 3.0 s the wall-clock source reached) and UnPause at frame 160 resumes from there; a seek ahead
+            // (the hold skipped) is applied from its target, a seek to where the game clock already is is not.
+            var cf = new CueFollow(30); cf.Start(100, 0, 0, 1);
+            var evs = new List<string>();
+            void Look(int f, bool playing, double t, double dsp) { var e = cf.Step(f, playing, t, dsp, 1, 4.04); if (e.HasValue) evs.Add($"{e.Value.kind}@{f}:{e.Value.at:0.00}{(e.Value.applied ? "" : "x")}"); }
+            for (int f = 101; f <= 130; f++) Look(f, f < 130, Math.Min(3.0, (f - 100) * 0.1), (f - 100) * 0.1);
+            bool quietThenPause = evs.Count == 1 && evs[0] == "pause@130:1.00" && cf.Paused;
+            for (int f = 131; f <= 160; f++) Look(f, f >= 160, 3.0, (f - 100) * 0.1);
+            bool unpaused = evs.Count == 2 && evs[1] == "unpause@160:1.00" && cf.Open && Math.Abs(cf.GameClock(190) - 2.0) < 1e-6;
+            Look(161, true, 3.5, 6.1);                     // 0.4 s past its own wall-clock play and ahead of the game clock (1.03): applied
+            bool seekAhead = evs.Count == 3 && evs[2] == "seek@161:3.50" && Math.Abs(cf.GameClock(161) - 3.5) < 1e-6;
+            Look(171, true, 3.9, 6.2);                     // a jump to about where the game clock already is (3.83): ignored
+            bool seekBack = evs.Count == 4 && evs[3].EndsWith("x") && Math.Abs(cf.GameClock(171) - (3.5 + 10 / 30.0)) < 1e-6;
+            var quiet = new CueFollow(30); quiet.Start(0, 0, 0, 1); int n1x = 0;
+            for (int f = 1; f < 200; f++) { double w = Math.Min(4.04, f * 0.1); if (quiet.Step(f, w < 4.04, w >= 4.04 ? 0 : w, f * 0.1, 1, 4.04).HasValue) n1x++; }
+            check(quietThenPause && unpaused && seekAhead && seekBack && n1x == 0 && !quiet.Open,
+                "review videos: CueFollow keeps Hell's Puzzle's cue on the game clock: the 1x show is one row (its hum plays out), a Pause stops at the game clock, UnPause resumes there, only forward seeks start a new row: " + string.Join(" ", evs) + $" 1x events={n1x}");
+            check(snd.Contains("public AudioSource CueSource => _cue;") && vSrc.Contains("IEnumerator CueWatch(int run)") && vSrc.Contains("StartCoroutine(CueWatch(_cueRun));")
+                && vSrc.Contains("_cueFollow.Step(Time.frameCount, src.isPlaying, src.time, AudioSettings.dspTime, src.pitch, src.clip.length)") && vSrc.Contains("SBVIDEO-CUESRC {kind}")
+                && vSrc.Contains("offset_s until_s") && trl.Contains("MarkOffscreen(); var tex = ScreenCapture.CaptureScreenshotAsTexture();"),
+                "review videos: Hell's Puzzle's own cue source is followed every frame (Pause, UnPause, forward seeks on the game clock) into cues.txt's offset/until columns, so its hum is under the close-up (L409); every recorded frame is marked off screen (L412)");
+        }
         // A ' inside ${VAR:-default} opens a quote in bash: proof-run's first version failed on "What's" (run 47499433458).
         check(!Regex.IsMatch(y, @"\$\{[A-Za-z_]+:-[^}\n]*'[^}\n]*\}"), "ci workflow: no apostrophe inside a ${VAR:-default} in a run block (bash reads it as a quote)");
         check(Job("proof-run").Contains("inputs.task == 'proof'") && !Job("proof-run").Contains("needs:"),

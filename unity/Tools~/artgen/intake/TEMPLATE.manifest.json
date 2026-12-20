@@ -1,0 +1,15 @@
+{
+  "id": "hero_kael",
+  "type": "hero",
+  "author": "codex",
+  "tool": "Blender 4.2 (bpy script) + Substance-style bake",
+  "licence": "project-original",
+  "source_urls": [],
+  "triangles": 18000,
+  "texture_size": 2048,
+  "rig": "humanoid",
+  "clips": [],
+  "embedded_textures": false,
+  "concept": "docs/sigilbound/art/... (the portrait or brief this follows)",
+  "notes": "What Claude should know: known issues, which parts are separate meshes, anything not finished."
+}

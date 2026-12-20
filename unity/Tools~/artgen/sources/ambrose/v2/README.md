@@ -9,7 +9,7 @@ See the lead's log.
 
 ## Sources here
 - `ambrose_concept_a/b_*`: the two concepts (B chosen). `ambrose_keys_*`, `ambrose_hook_*`: part images and prompts.
-- `ambrose_body_*` (first body): its mesh lacked the right forearm and fused the left arm to the coat (`ambrose_hi_raw_views.jpg`), L408.
+- `ambrose_body_*` (first body): its mesh lacked the right forearm and fused the left arm to the coat (`ambrose_hi_raw_views.jpg`), L456.
 - `ambrose_body_v3_*`: the A-pose body the mesh was made from (TRELLIS-2 1024, seed 21). Arms clear of the coat; no shoulder strap.
 - `ambrose_coat.npy`: the coat's vertices on the remeshed body (coat_ambrose.py), used by the landmarks file.
 - `ambrose_keys_built.glb`, `ambrose_hook_built.glb`: the parts as attached (parts_ambrose.py output).

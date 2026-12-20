@@ -1,6 +1,6 @@
 """hair_crop_ansel.py HERO.glb ALBEDO_IN ALBEDO_OUT [--debug DBG.png]  - Ansel's thin cropped hair from his card (2026-12-20).
 
-The real-build head close-ups (runs 50595230408 / 50595134761) showed him fully bald (only the L433 crown tuft), while his
+The real-build head close-ups (runs 50595230408 / 50595134761) showed him fully bald (only the L481 crown tuft), while his
 portrait card has thin, close-cropped dark hair: a slightly receding front, a little temple recess, cut above the ears and
 down to the nape. Cropped that short, hair sits flush on the scalp, so it is paint, not a new mesh part, and needs no
 spring chain (L039 chains are for hair that swings).
@@ -79,7 +79,7 @@ skinlike = (col[:, 2] > 0.38 * col[:, 0]) & ~((col[:, 0] > 1.7 * col[:, 1]) & (c
 wgt[~skinlike] = 0
 wgt[pos[:, 2] < BACK_Z] = 0                              # the cowl's rim behind the skull
 cl = col @ np.array([0.2126, 0.7152, 0.0722], np.float32)
-a_ = wgt ** 1.3 * np.where((cl < 115) | (pos[:, 1] > 1.79), 1.0, COVER)   # the old L433 crown tuft (y > 1.79) is covered fully
+a_ = wgt ** 1.3 * np.where((cl < 115) | (pos[:, 1] > 1.79), 1.0, COVER)   # the old L481 crown tuft (y > 1.79) is covered fully
 new = col * (1 - a_[:, None]) + hair * a_[:, None]
 out = alb.copy(); out[ys, xs] = new
 # gutter: texels no face covers within GUT px of a hair texel take the nearest hair texel (else the mip-2 hue blur pulls the

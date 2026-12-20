@@ -6,6 +6,8 @@ import { join } from "node:path";
 
 export const FPS = 30;                          // ShotsMode.Video.cs records at TrailerFps = 30 steps per game second
 export const SECONDS = 5;
+// A frame folder's length: frames / FPS (the encoder trims the video, the GIF and the mix to it).
+export const clipSeconds = (frames, fps = FPS) => Math.max(1, frames) / fps;
 export const GIF_MAX_BYTES = 5 * 1024 * 1024;   // "under about 5 MB": a GIF over this is made again smaller (gifLadder)
 export const FRAME_PATTERN = "%05d.jpg";        // the trailer recorder's names: 00000.jpg, 00001.jpg, ...
 
@@ -25,10 +27,85 @@ export const frameInput = (dir, fps = FPS) => ["-framerate", String(fps), "-i", 
 
 // H.264, yuv420p (plays everywhere, browsers included), faststart (the index first, so it streams).
 // The frames' own size (1280x720 for the hero clips; a capture's size=), rounded down to even pixels for yuv420p.
-export function mp4Args(inputArgs, out, { seconds = SECONDS, crf = 20, filter = null } = {}) {
-  const vf = filter ?? "scale=trunc(iw/2)*2:trunc(ih/2)*2,format=yuv420p";
-  return ["-y", "-hide_banner", "-loglevel", "error", ...inputArgs, "-t", String(seconds), ...(filter ? ["-filter_complex", vf, "-map", "[v]"] : ["-vf", vf]),
-    "-an", "-c:v", "libx264", "-preset", "medium", "-crf", String(crf), "-pix_fmt", "yuv420p", "-movflags", "+faststart", out];
+// audio (optional): { inputs: ["-i", file, ...], graph, label } from cueAudio or sideAudio; the inputs follow the video
+// inputs, the graph ends in [label], and the track is muxed as AAC 128k stereo 48 kHz. Without it the MP4 is silent.
+export function mp4Args(inputArgs, out, { seconds = SECONDS, crf = 20, filter = null, audio = null } = {}) {
+  const vgraph = filter ?? "[0:v]scale=trunc(iw/2)*2:trunc(ih/2)*2,format=yuv420p[v]";
+  const graph = audio ? `${vgraph};${audio.graph}` : vgraph;
+  return ["-y", "-hide_banner", "-loglevel", "error", ...inputArgs, ...(audio ? audio.inputs : []), "-t", String(seconds),
+    "-filter_complex", graph, "-map", "[v]", ...(audio ? ["-map", `[${audio.label}]`, "-c:a", "aac", "-b:a", "128k", "-ar", "48000", "-ac", "2"] : ["-an"]),
+    "-c:v", "libx264", "-preset", "medium", "-crf", String(crf), "-pix_fmt", "yuv420p", "-movflags", "+faststart", out];
+}
+
+// ---- sound (phase 3): the offline mix of a clip's cue sheet ----
+export const MAX_CUES = 64;   // ffmpeg inputs per clip; later cues are dropped and logged
+const num = (x, d = 4) => String(Math.round(x * 10 ** d) / 10 ** d);
+
+// cues.txt (ShotsMode.Video.cs WriteCues): "# ..." comments, then "time file volume pitch pan [offset [until]]" per line,
+// tab separated. offset: seconds into the file the cue starts at (a seek or an UnPause on Hell's Puzzle's own cue source,
+// CueWatch); until: the clip time it stops at (a Pause or a seek cut it; "-" = plays to its end). Both only when set.
+export function parseCues(text) {
+  const out = [];
+  for (const line of String(text).split(/\r?\n/)) {
+    if (!line.trim() || line.startsWith("#")) continue;
+    const [t, file, vol, pitch, pan, offset, until] = line.split("\t");
+    const c = { t: Number(t), file, vol: Number(vol), pitch: Number(pitch), pan: Number(pan) };
+    if (!file || !Number.isFinite(c.t)) continue;
+    if (!Number.isFinite(c.vol)) c.vol = 1; if (!Number.isFinite(c.pitch) || c.pitch <= 0) c.pitch = 1; if (!Number.isFinite(c.pan)) c.pan = 0;
+    if (offset !== undefined && Number(offset) > 0) c.offset = Number(offset);
+    if (until !== undefined && until !== "-" && until.trim() !== "" && Number.isFinite(Number(until))) c.until = Number(until);
+    out.push(c);
+  }
+  return out.sort((a, b) => a.t - b.t);
+}
+
+// The game's sound files: unity/Assets/Resources/Audio/<file>.ogg (all effects are .ogg; Sound.Files maps cue names to them).
+export const audioFile = (repo, file, exists = existsSync) => {
+  for (const ext of [".ogg", ".wav", ".mp3"]) { const p = join(repo, "unity", "Assets", "Resources", "Audio", file + ext); if (exists(p)) return p; }
+  return null;
+};
+
+// One input per cue, each: stereo 48 kHz; a cue that began before frame 0 starts part-way (atrim); Unity's pitch (speed
+// and pitch together) as asetrate; its volume; its pan as a balance; then adelay to its time. All amixed with normalize=0
+// (the game's levels, not divided by the count), a limiter at -1 dBFS, padded and trimmed to the clip.
+// resolve(file) -> path or null. firstInput: the index of the first audio input (after the video inputs).
+export function cueAudio(cues, { seconds = SECONDS, firstInput = 1, max = MAX_CUES, resolve = () => null } = {}) {
+  const dropped = [], kept = [];
+  for (const c of cues) {
+    if (c.t >= seconds) { dropped.push({ ...c, why: "after the clip" }); continue; }
+    if (c.until !== undefined && c.until <= Math.max(0, c.t)) { dropped.push({ ...c, why: "stopped before the clip" }); continue; }
+    const path = resolve(c.file);
+    if (!path) { dropped.push({ ...c, why: "no file" }); continue; }
+    if (kept.length >= max) { dropped.push({ ...c, why: `over ${max} inputs` }); continue; }
+    kept.push({ ...c, path });
+  }
+  if (kept.length === 0) return { audio: null, kept, dropped };
+  const inputs = [], parts = [];
+  kept.forEach((c, k) => {
+    inputs.push("-i", c.path);
+    const l = c.pan > 0 ? 1 - c.pan : 1, r = c.pan < 0 ? 1 + c.pan : 1;
+    let g = `[${firstInput + k}:a]aformat=sample_fmts=fltp:sample_rates=48000:channel_layouts=stereo`;
+    const start = (c.offset || 0) + (c.t < 0 ? -c.t * c.pitch : 0);   // seconds into the file
+    if (start > 0) g += `,atrim=start=${num(start)},asetpts=PTS-STARTPTS`;
+    if (Math.abs(c.pitch - 1) > 1e-3) g += `,asetrate=${Math.round(48000 * c.pitch)},aresample=48000`;
+    if (c.until !== undefined) g += `,atrim=duration=${num(c.until - Math.max(0, c.t))},asetpts=PTS-STARTPTS`;   // cut by a Pause or a seek
+    g += `,volume=${num(c.vol)},pan=stereo|c0=${num(l, 3)}*c0|c1=${num(r, 3)}*c1`;
+    if (c.t > 0) { const ms = Math.round(c.t * 1000); g += `,adelay=${ms}|${ms}`; }
+    parts.push(`${g}[c${k}]`);
+  });
+  const mix = kept.length === 1 ? "[c0]anull" : `${kept.map((_, k) => `[c${k}]`).join("")}amix=inputs=${kept.length}:normalize=0:dropout_transition=0`;
+  parts.push(`${mix},alimiter=limit=0.891:level=0,apad=whole_dur=${seconds},atrim=duration=${seconds}[aout]`);
+  return { audio: { inputs, graph: parts.join(";"), label: "aout" }, kept, dropped };
+}
+
+// The side-by-side's track: the branch's (default), main's, or both (main left, branch right, each folded to mono);
+// "none" or a side without sound = silent. hasMain/hasBranch: whether each clip has an audio stream.
+export function sideAudio(mode = "branch", { hasMain = true, hasBranch = true, seconds = SECONDS } = {}) {
+  const fit = `apad=whole_dur=${seconds},atrim=duration=${seconds}`;
+  if (mode === "both" && hasMain && hasBranch)
+    return { inputs: [], label: "aout", graph: `[0:a]aformat=channel_layouts=stereo,pan=mono|c0=0.5*c0+0.5*c1[am];[1:a]aformat=channel_layouts=stereo,pan=mono|c0=0.5*c0+0.5*c1[ab];[am][ab]join=inputs=2:channel_layout=stereo,${fit}[aout]` };
+  const i = mode === "main" ? (hasMain ? 0 : -1) : mode === "branch" || mode === "both" ? (hasBranch ? 1 : hasMain && mode === "both" ? 0 : -1) : -1;
+  return i < 0 ? null : { inputs: [], label: "aout", graph: `[${i}:a]aformat=sample_rates=48000:channel_layouts=stereo,${fit}[aout]` };
 }
 
 // The two GIF passes: palettegen over the whole clip, then paletteuse with that palette (far cleaner than one pass).
@@ -82,10 +159,10 @@ export function stripText(labels = ["main", "branch"], shaMain = "", shaBranch =
   return `${one(labels[0], shaMain)} | ${one(labels[1], shaBranch)}`;
 }
 
-export function sideArgs({ main, branch, card, out, labels, panelW, panelH, font, seconds = SECONDS, strip = null, timecode = false }) {
+export function sideArgs({ main, branch, card, out, labels, panelW, panelH, font, seconds = SECONDS, strip = null, timecode = false, audio = null }) {
   const inputs = ["-i", main, "-i", branch, ...(card ? ["-loop", "1", "-i", card] : [])];
   const filter = sideFilter({ labels, panelW, panelH, card: !!card, font, seconds, strip, timecode });
-  return mp4Args(inputs, out, { filter, seconds });
+  return mp4Args(inputs, out, { filter, seconds, audio });
 }
 
 // The default card for a hero: the portrait the game shows (unity/Assets/Resources/Portraits/portrait_<hero>.jpg).
@@ -107,4 +184,12 @@ export function parseArgs(argv) {
     } else o._.push(a);
   }
   return o;
+}
+
+// ffmpeg -i's stream listing (stderr) read for what the side sheet needs: whether there is an audio stream, and the length.
+export function streamInfo(text) {
+  const audio = /^\s*Stream #\d+:\d+.*?: Audio:/m.test(text);
+  const m = /Duration: (\d+):(\d+):(\d+(?:\.\d+)?)/.exec(text);
+  const seconds = m ? Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]) : null;
+  return { audio, seconds: seconds > 0 ? seconds : null };
 }

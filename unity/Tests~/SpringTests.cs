@@ -396,11 +396,12 @@ static class SpringTests
             // instead of standing off the lying hand (gear_sim Death01, scratch notes ch/ysolde/work/NOTES.md)
             // bastian:chain (gear-physics 2026-12-18, his own clips): FloorGrip 0.8 keeps his flail ball by his lying hand in Death/Defeat; without
             // it the ball slid away along the floor (gear_sim --carry slide_cm Death 54 -> 13, Defeat 52 -> 6; frames checked, ball out of view without)
-            var optIn = new HashSet<string> { "ysolde:chain", "bastian:chain" };
-            bool Uses(SpringRig r) => r.GravityLie != 0f || r.SpinCarry != 0f || r.FloorGrip != 0f || r.HoldThighR != 0f || r.HoldCalfR != 0f;
+            // leofric:cape: GravityLie, UnderAlong, Wrap, Bow (L454)
+            var optIn = new HashSet<string> { "ysolde:chain", "bastian:chain", "leofric:cape" };
+            bool Uses(SpringRig r) => r.GravityLie != 0f || r.SpinCarry != 0f || r.FloorGrip != 0f || r.HoldThighR != 0f || r.HoldCalfR != 0f || r.UnderAlong != 0f || r.Wrap != 0f || r.Bow != 0f;
             var kinds = Enum.GetValues(typeof(ChainKind)).Cast<ChainKind>().Where(k => Uses(ChainKinds.Defaults(k))).Select(k => k.ToString()).ToList();
             var wrong = SpringRigs.ById.Where(kv => Uses(kv.Value) != optIn.Contains(kv.Key)).Select(kv => kv.Key).ToList();
-            check(kinds.Count == 0 && wrong.Count == 0, "spring: GravityLie, SpinCarry, FloorGrip and HoldThighR/HoldCalfR are off except for the heroes listed in SpringTests 6i" + (kinds.Count + wrong.Count > 0 ? " - " + string.Join(", ", kinds.Concat(wrong)) : ""));
+            check(kinds.Count == 0 && wrong.Count == 0, "spring: GravityLie, SpinCarry, FloorGrip, HoldThighR/HoldCalfR, UnderAlong, Wrap and Bow are off except for the heroes listed in SpringTests 6i" + (kinds.Count + wrong.Count > 0 ? " - " + string.Join(", ", kinds.Concat(wrong)) : ""));
         }
 
         // 7. clip overrides name real clips and change only their own heroes

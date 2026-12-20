@@ -18,7 +18,7 @@
 // --extend H first makes the atlas H px tall (albedo; normal and AO in proportion) with empty rows at the bottom: every
 // chart's v is scaled by old/new height, so each surface point keeps its colour and its tangent directions, and the new
 // strip is free room for the grown chart (a full kit atlas has no free rectangle; Bastian 2026-12-20, 1024 -> 1536).
-// Ambrose (2026-12-19, L429): --seed 0.03,1.76,0.09 --box -0.1,0.1,1.6,1.9,-0.03,0.25 --match -0.04,1.76,0.09 -> 218 faces,
+// Ambrose (2026-12-19, L477): --seed 0.03,1.76,0.09 --box -0.1,0.1,1.6,1.9,-0.03,0.25 --match -0.04,1.76,0.09 -> 218 faces,
 // 2.12 -> 15.38 px2/cm2 (x2.70), 168x176 px at 0,0, 23 vertices split; an unlit render matched the old one (max diff 35/765).
 // Encode the PNGs as the shipped JPEGs (PIL quality 88, comment sb-tex-v1, same sizes) before prepare-models.
 import fs from "node:fs";

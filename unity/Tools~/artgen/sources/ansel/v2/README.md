@@ -17,7 +17,7 @@ stay outside it (lead's scratch `ch/ansel/`). `raw/` has their front/side/back r
 2. No eye patch: the sockets are smooth, not sculpted closed lids. The texture paints squinting slits (step 7 fixes them).
 3. `node models/p0_part.mjs hi_clean.glb p0/ansel_body.glb --hero ansel --remesh --tris 12600` (P0 PASS see 0 open 0).
 4. `blender BF/rebake_outer_ansel.py -- hi_clean.glb p0/ansel_body.glb p0/ansel_body_v2.glb 0.04 0.02`: the remesh atlas had
-   1,073 overlapping triangle pairs (the gold stola shared texels with the robe behind it: gold and red shards, L410). Keeps
+   1,073 overlapping triangle pairs (the gold stola shared texels with the robe behind it: gold and red shards, L458). Keeps
    p0's UVs, lifts the hidden face of each overlapping pair to its own island, repacks, and re-bakes colour by a ray walk from
    outside (first surface facing the ray within 2 cm; 99.4% of texels) so the thin stola does not take the robe under it.
 5. `blender BF/i3d_prep.py -- p0/ansel_body_v2.glb ansel PREP`; `blender BF/hi_bake_source.py -- hi_clean.glb PREP/ansel_bbox.json

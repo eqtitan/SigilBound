@@ -13,7 +13,7 @@ See the lead's log. The rebuild steps below made no paid calls.
 ## Recipe (Aveline v3 order, plus Ysolde's own steps)
 1. hi_clean_ysolde.py (keeps every piece >= 40 verts; the shared rule dropped belt and vest panels).
 2. eye_patch_hi.py (eyes were slits), p0_part --remesh to 11,500 tris, then `SB_FACE=2 rebake_outer_ysolde.py` (p0's UV
-   charts overlapped, L410: overlaps removed, face islands scaled x2, outer-ray re-bake from the hi paint).
+   charts overlapped, L458: overlaps removed, face islands scaled x2, outer-ray re-bake from the hi paint).
 3. i3d_prep -> hi_bake_source -> i3d_rig with SB_BAKE_SRC (landmarks: blenderforge/i3d_landmarks_hero_ysolde.py).
 4. parts_ysolde.py (ring up; left handle mirrored) -> accessory_attach (handle_r on hand_r, handle_l on hand_l, 0.26 m, grip 0.4).
 5. compress-hd -> ysolde_atlas.py (accessory atlas folded into the 1024 albedo).
