@@ -1968,6 +1968,11 @@ namespace Sigilbound.Client
                 // a hero named for this run (-sbClipHeroes): the head from three sides, so a review can judge eyes, face and hair
                 // (at the clip distance a face is 40 px wide), and every clip is played up to its shots, cloth included (lesson L342)
                 bool proof = shoot && _clipExplicit && heroes.Count <= ClipBothSidesList;
+                // game time for every hero named for this run, not only for a proof of three or fewer: a five-hero tour ran on
+                // real time (0.2 s a frame headless), the chains caught up at most SpringSolver.MaxSteps (4/60 s) a frame and
+                // so moved at a third of the body's speed, and a censer, anchor or ball stood off the hand in the shot (runs
+                // 50564851276, 50570261210: SBPOSE gear=steps=4 dt=0.19-0.21 on every shot; lesson L427)
+                bool gameTime = shoot && _clipExplicit;
                 if (proof)
                     foreach (var (side, azDeg) in new[] { ("front", 0f), ("left", 50f), ("right", -50f) })
                         yield return FaceFrame(m, m.Style.Idle ?? m.Style.Ready, azDeg, 4f, -1f, H * 0.32f, $"head-{id}-{side}");
@@ -1985,7 +1990,7 @@ namespace Sigilbound.Client
                             // a two-form hero's form 2 clips are shot with the form 2 props (run 47515188998 showed Ashmira's
                             // pomegranate in her Ember Queen clips, so her blade was never on screen)
                             if (def.HasForms) HeroForms.Show(m.Root.transform, HeroActions.FormOf(id, clip));
-                            if (proof)
+                            if (gameTime)
                             {
                                 Time.captureFramerate = ProofFps;   // game time: 1/30 s per frame however slow the renderer is
                                 if (k == 0)
@@ -2019,7 +2024,7 @@ namespace Sigilbound.Client
                                 yield return ShotCrop($"clip-{id}-{side}-{clip}-{k}", measure ? () => Tear(c, kk) : (System.Action)null);
                             }
                             else { yield return new WaitForEndOfFrame(); Tear(clip, k); }
-                            if (proof) Time.captureFramerate = 0;
+                            if (gameTime) Time.captureFramerate = 0;
                         }
                 }
                 if (probe != null)

@@ -4376,15 +4376,15 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L039, L008, L004, L432
 - Evidence: SBHUMAN and SBGEAR lines in run 50564851276 (claude/bastian-clips 3c221026); revert in the L432 commit
 
-## L427 - The proof tour shot chains in their bind shape: real-time frames reset the spring solver just before the shot
-- Status: solved
+## L427 - A five-hero clip tour ran on real time: the chains got 4 solver steps a frame and lagged the body
+- Status: open
 - Systems: tooling, character-td, rig-runtime
-- Symptom: real builds 50517909329 and 50564851276: Ansel's censer stood up off his hand (Defeat-0/1), tucked into his robe hem (Win-0); Dorian's anchor lay up his forearm (Win-0); Bastian's ball stood straight up as he lay (Death-3/5) and stuck out stiff while kneeling (Defeat-1/2), while its shadow lay on the floor. A different set each build: Bastian looked worse in the second build with no change to his chain.
-- Cause: the proof tour plays each clip on game time (Time.captureFramerate = 30) but switched back to real time before the extra frames and the shot. A slow headless frame (over SpringSolver.ResetDt, 0.25 s) resets a chain to its bind shape (KeepPose), and the shot caught it there: a censer's or anchor's bind direction runs up along the hand. Settling each clip from the idle first (the first try) changed nothing.
-- Fix: ShotsMode keeps captureFramerate = ProofFps until the shot is taken (Time.captureFramerate = 0 after ShotCrop); the idle settle before each clip stays (the game never jumps from lying to standing).
-- Prevention: a chain shown in its bind shape in a shot (the weapon standing along the arm, its shadow elsewhere) is a solver reset, not a pose fault: check the SBGEAR "steps" and the frame times before re-keying anything. Every capture that shows physics runs on game time up to the shot.
+- Symptom: real builds 50517909329, 50564851276 and 50570261210: Ansel's censer stood up off his hand (Defeat-0/1), tucked into his robe hem (Win-0); Dorian's anchor lay up his forearm (Win-0); Bastian's ball stood up as he lay (Death-3/5) and stuck out stiff while kneeling (Defeat-1/2). A different set each build: Bastian looked worse in the second build with no change to his chain.
+- Cause: the game-time capture (Time.captureFramerate = 30) and the idle settle ran only when `proof` was true, and proof needs three heroes or fewer (ClipBothSidesList). The tours named five, so every frame ran on real time, about 0.2 s headless. The solver catches up at most MaxSteps (4 x 1/60 s) a frame and drops the rest, so the chains moved at a third of the body's speed and trailed in odd places in the shot. It was never a reset: SBPOSE gear=steps=4 dt=0.19-0.21 on all 648 shots of 50570261210, no frame over ResetDt (0.25 s). The first fix (keep game time up to the shot) was right but inside the proof-only branch, so it never ran.
+- Fix: ShotsMode `gameTime = shoot && _clipExplicit` drives captureFramerate and the idle settle for every named-hero tour; `proof` only adds the face frames.
+- Prevention: before blaming a solver theory, read the log line that measures it (here SBPOSE gear=steps/dt), and check that the fix's branch runs in the build being judged (hero count, flags). Every capture that shows physics runs on game time up to the shot.
 - Related: L005, L425, L426
-- Evidence: unity/Assets/Sigilbound/Client/ShotsMode.cs (proof-tour clip loop), Core/SpringSolver.cs ResetDt
+- Evidence: unity/Assets/Sigilbound/Client/ShotsMode.cs (clip loop, gameTime), Core/SpringSolver.cs MaxSteps, run 50570261210 br_motion/shots.log
 
 ## L428 - A jog's torso twist flings a hanging anchor up over the fist
 - Status: solved
