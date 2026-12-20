@@ -190,14 +190,14 @@ namespace Sigilbound.Client
             // The block stand-in stays hidden while the real model loads (owner report 2026-11-26: the menu
             // heroes and the Titan showed the old figures first, then swapped). It only appears if the load
             // is slow or fails, so a unit is never invisible for long.
-            float giveUp = Time.realtimeSinceStartup + (Unit != null && Unit.Titan ? 8f : 5f);
+            // The clock runs only while this unit's import is not waiting its turn (PerfPolicy.StandInDue, L427).
             bool finished = false;
-            StartCoroutine(StandInIfSlow(() => finished, giveUp));
+            StartCoroutine(StandInIfSlow(() => finished));
             yield return HeroModels.Build(Unit, Gear, holder, m => built = m);
             finished = true; AwaitingModel = false; ShadowFollowsBody();
             Debug.Log($"SBMODEL view {Unit?.Template?.Id}: {(built != null ? "model shown" : "kept the stand-in")}");
             if (this == null) yield break;
-            if (built == null) { if (holder) Destroy(holder.gameObject); ShowStandIn(true); yield break; }
+            if (built == null) { if (holder) Destroy(holder.gameObject); ShowStandIn(true); CountStandIn("load failed", 0, 0); yield break; }
             foreach (Transform child in Model) if (child != holder && child != HeadTop) child.gameObject.SetActive(false);
             // The block stand-in bobs on Model (Update, plus or minus 2.5 cm from a random phase) until the real model is here. Put
             // Model back on the ground, or the hero keeps whatever height the bob had that frame, up to 5 cm apart per load (L377).
@@ -238,10 +238,26 @@ namespace Sigilbound.Client
             if (on) ShadowFollowsBody();
             foreach (Transform child in Model) if (child != HeadTop && child.name != "GLB") child.gameObject.SetActive(on);
         }
-        IEnumerator StandInIfSlow(System.Func<bool> finished, float giveUp)
+        IEnumerator StandInIfSlow(System.Func<bool> finished)
         {
-            while (!finished() && Time.realtimeSinceStartup < giveUp) yield return null;
-            if (this != null && !finished()) ShowStandIn(true);
+            double own = 0, total = 0; bool titan = Unit != null && Unit.Titan;
+            while (!finished() && !PerfPolicy.StandInDue(own, total, titan))
+            {
+                yield return null;
+                float dt = Time.unscaledDeltaTime; total += dt;
+                if (!HeroModels.ImportQueued(Unit)) own += dt;
+            }
+            if (this != null && !finished()) { ShowStandIn(true); CountStandIn("slow", own, total); }
+        }
+        // Set by BattleController on the views it makes: a stand-in shown in battle is counted (L427). The proofs and the phone
+        // check read the SBMODEL stand-in lines and the battle's SBPERF standins line, which should stay at zero.
+        public bool InBattle;
+        public static int BattleStandIns;
+        void CountStandIn(string why, double own, double total)
+        {
+            if (!InBattle) return;
+            BattleStandIns++;
+            Debug.Log($"SBMODEL stand-in shown in battle: {Unit?.Template?.Id} ({why}; {own:0.0} s of its own load, {total:0.0} s since the view)");
         }
         // The real model arrives with a quick settle (95% -> 100%) instead of a hard swap.
         IEnumerator PopIn(Transform t)
