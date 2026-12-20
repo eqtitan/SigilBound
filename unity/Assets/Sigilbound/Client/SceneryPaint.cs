@@ -351,7 +351,7 @@ namespace Sigilbound.Client
                     float tone = 0.85f + 0.3f * VNoise(Mathf.Floor(gx), Mathf.Floor(gz), 73);
                     c = L(c, L(rock * 0.6f, rock * tone, tile), Smooth(1.25f, 0.6f, e) * 0.85f);
                 }
-                if (s.Forge) c = ForgeFloor(wx, wz, worn * s.Lift, rock, c, e);
+                if (s.Forge) c = ForgeFloor(wx, wz, worn * s.Lift, rock, c, e, out _);
             }
             if (s.WaterZ > 0) c = L(c, s.Wet, Smooth(s.WaterZ - 3f, s.WaterZ - 0.5f, wz));
             c *= (0.94f + 0.12f * Fbm(wx * 3, wz * 3, 83, 2)) * tint;
@@ -411,9 +411,12 @@ namespace Sigilbound.Client
             // broad mottling and painted strokes: value only, centred on 1
             c *= 1 + (Fbm(x * 0.7f, z * 0.7f + 3f, 53, 3) - 0.5f) * 0.14f * k;
             c *= 1 + (Fbm(x * 2.2f + z * 0.6f, z * 0.5f - x * 0.2f, 37, 2) - 0.5f) * 0.1f * k;
-            if (s.Forge) c = ForgeFloor(x, z, s.Worn * s.Lift, s.Rock, c, ring);
+            bool stone = false;
+            if (s.Forge) c = ForgeFloor(x, z, s.Worn * s.Lift, s.Rock, c, ring, out stone);
             var field = c;
-            c = FloorDetail(in s, c, x, z, k, wk);
+            // the soil detail (pebbles, prints, cracks) stays off the stones: over them it read as dark pock marks on every tile
+            // face (Last Pyre review, proof 50572557093)
+            if (!stone) c = FloorDetail(in s, c, x, z, k, wk);
             // the last 0.3-0.6 ring units before the outline take the field's own hue at the detail's brightness, so the palette's
             // stones and crack tints never lean the colour where the floor meets the field (15-6, L452); the forge keeps its stones
             if (!s.Forge) c = L(c, AtLum(field, Lum(c)), Smooth(edge - 0.6f, edge - 0.3f, ring));
@@ -484,8 +487,9 @@ namespace Sigilbound.Client
         // The forge floor (ForgeStone) inside its ragged border: whole stones well inside (a stone stays whole while its centre,
         // jittered per stone, is inside ring 1.18), broken half-stones in the band beyond, then loose chips and soot fading out
         // by ring 1.5 - never a straight edge. e: ring units (5.4 x 5.0 m), c: the soil under it.
-        static Color ForgeFloor(float x, float z, Color stone, Color dark, Color c, float e)
+        static Color ForgeFloor(float x, float z, Color stone, Color dark, Color c, float e, out bool onStone)
         {
+            onStone = true;
             const float SW = 1.1f, SH = 0.8f;
             float row = Mathf.Floor(z / SH);
             float sx = x / SW + 0.5f * Mathf.Repeat(row, 2) + 0.18f * (VNoise(row, 3.1f, 211) - 0.5f);
@@ -497,14 +501,16 @@ namespace Sigilbound.Client
             {
                 // a broken stone: the part toward the fight stays, the rest is gone along a jagged break
                 float brk = (float)ArenaFloor.Ring(x, z) - (float)ArenaFloor.Ring(cx, cz);   // negative toward the fight
-                if (brk * 4.5f + (Fbm(x * 6f, z * 6f, 283, 2) - 0.5f) * 0.6f < 0.05f) return ForgeStone(x, z, stone, dark) * 0.92f;
+                if (brk * 4.5f + (Fbm(x * 6f, z * 6f, 283, 2) - 0.5f) * 0.6f < 0.05f) return ForgeStone(x, z, stone, dark) * 0.95f;
             }
+            onStone = false;
             // rubble: loose chips, thinning out within ~0.6 m of the stones, on scorched soil. Arena review (proof 50567760892):
             // 22 cm cells of 3-8 cm chips with dark shadows read as a fringe of pixel noise at phone size, and soot mixed toward
             // the mortar colour read as a dark blood-red smear on the Last Pyre's red ground. Now fewer, larger chips (35 cm
             // cells, 6-12 cm) with a softer shadow, and the scorch is the soil's own colour a little darker.
-            float rk = Smooth(1.3f, 1.16f, e + (Fbm(x * 1.4f, z * 1.4f, 287, 2) - 0.5f) * 0.06f);
-            c = L(c, c * 0.8f, rk * 0.3f * Fbm(x * 2.2f, z * 2.2f, 289, 2));
+            // round 3 (second review: rim blotches still read as stains, flakes as torn paper): a fainter scorch, chips closer in
+            float rk = Smooth(1.26f, 1.16f, e + (Fbm(x * 1.4f, z * 1.4f, 287, 2) - 0.5f) * 0.05f);
+            c = L(c, c * 0.88f, rk * 0.25f * Fbm(x * 2.2f, z * 2.2f, 289, 2));
             const float cell = 0.35f;
             int ix = Mathf.FloorToInt(x / cell), iz = Mathf.FloorToInt(z / cell);
             if (Hash(ix, iz, 293) < rk * 0.3f)
@@ -514,7 +520,7 @@ namespace Sigilbound.Client
                 float dx = x - px, dz = z - pz;
                 float ang = Mathf.Atan2(dz, dx), d = Mathf.Sqrt(dx * dx + dz * dz) / (r * (0.75f + 0.25f * Mathf.Abs(Mathf.Sin(ang * 2.5f + Hash(ix, iz, 301) * 6f))));
                 Color chip = stone * (0.75f + 0.35f * Hash(ix, iz, 303)) * (1.05f + 0.2f * Mathf.Clamp(-(dx - dz) / r, -1f, 1f));
-                c = L(c, c * 0.75f, (1 - Smooth(1.0f, 1.3f, d)) * 0.35f);
+                c = L(c, c * 0.8f, (1 - Smooth(1.0f, 1.3f, d)) * 0.25f);
                 c = L(c, chip, 1 - Smooth(0.85f, 1.0f, d));
             }
             return c;
