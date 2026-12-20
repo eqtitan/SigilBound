@@ -44,5 +44,5 @@ echo "built $W/final/$H.glb"
 # stored paint closeup/eyes_paint.png (paint_irises.py --iris 158,84,224 --pupil 0.36 --irisr 1.3 --sclera 178,158,176
 # --lash 22,8,26 --eye 198,528,142,46 --eye 810,535,142,46 on "node project_paint.mjs render morwenna DIR eyes=0,0,0,1.742,0.03,0.06")
 # baked with "project_paint.mjs bake morwenna DIR eyes=PAINT@3@Head@60 --radius 16 --size 2048", then morw_armtube.py on the
-# model (the crumpled top half of each upper arm replaced by a new skin tube, T0 0.18 T1 0.55: the ledge behind the armband
+# model (the crumpled top half of each upper arm replaced by a new skin tube, T0 0.06 T1 0.55: the ledge behind the armband
 # line, stepped outline and crease), and compress-textures.py.

@@ -24,6 +24,9 @@ RING = 0.008      # ring spacing along the arm (m)
 HARM = 3          # harmonics kept in each loop's profile
 SMOOTH = 40       # Taubin passes over the new vertices
 LOOPCAP = 0.008   # largest move of a top-loop vertex (m)
+EDGEFADE = 0.4    # share of the tube over which the rings fade from a loop's own shape to the smooth profile
+BAND = 0.12       # old skin above the tube (bone t T0-BAND .. T0) is blended into it; positions touching spikes/glove stay
+BANDCAP = 0.010   # largest move of a blended old skin vertex (m)
 WSMOOTH = 6       # passes smoothing the new skin weights round each ring
 
 
@@ -67,7 +70,7 @@ def zipper(loop_ids, loop_th, ring_ids, ring_th):
     return tris
 
 
-def main(d, T0=0.18, T1=0.55):
+def main(d, T0=0.06, T1=0.55):
     path = os.path.join(d, "SB_Hero_morwenna_HD.glb"); h = G.Hero(path); j, b = G.load(path)
     V, N, UV, F, J, W = h.V.copy(), h.N.copy(), h.UV.copy(), h.F.copy(), h.J.copy(), h.W.copy()
     A = np.asarray(Image.open(os.path.join(d, "SB_Hero_morwenna_HD_albedo.jpg")).convert("RGB")).astype(float); hh, ww = A.shape[:2]
@@ -80,7 +83,7 @@ def main(d, T0=0.18, T1=0.55):
     ua_ = [h.jnames.index("upperarm_l"), h.jnames.index("upperarm_r")]
     armall = np.isin(dom[F], ua_).sum(1) >= 2
     pc = np.median(cen[armall & (lum > SKINLUM)], 0)   # the plain skin patch's centre
-    toploops = []
+    toploops = []; bandP = set(); bandF = []
     keep = np.ones(len(F), bool); newV, newN, newUV, newJ, newW, newF = [], [], [], [], [], []
     for s in "lr":
         ua, la = bind("upperarm_" + s), bind("lowerarm_" + s); L = np.linalg.norm(la - ua)
@@ -92,7 +95,7 @@ def main(d, T0=0.18, T1=0.55):
                          np.linalg.norm((X - a) - np.outer((X - a) @ u, u), axis=1))
         t_f = ((P[PF].mean(1) - a) @ u) / L
         R = skin & (t_f >= T0) & (t_f <= T1)
-        # keep only the strip's main piece (one ring-shaped surface); small cut-off pieces stay as they are
+        # the strip's main piece (one ring-shaped surface) gives the loops; its small cut-off pieces are removed with it
         fidx = np.where(R)[0]; par = {int(f): int(f) for f in fidx}
         def find(x):
             while par[x] != x: par[x] = par[par[x]]; x = par[x]
@@ -109,19 +112,29 @@ def main(d, T0=0.18, T1=0.55):
         ue, c = np.unique(E, axis=0, return_counts=True); loops = loop_order(ue[c == 1])
         if len(loops) != 2: sys.exit(f"[morw_armtube] {s}: the strip has {len(loops)} edge loops, expected 2 (try other T0/T1)")
         loops.sort(key=lambda lp: cyl(P[lp])[0].mean())
-        top, bot = loops; toploops += list(top)
-        keep[main_piece] = False
+        top, bot = loops; toploops += list(top) + list(bot)
+        keep[main_piece] = False; keep[fidx] = False   # the strip's small cut-off pieces poke through the new tube: gone too
+        # the old skin between the spikes' edge and the tube: blended into the tube so no knob or notch is left at the join
+        bf = np.where(skin & keep & (t_f >= T0 - BAND) & (t_f < T0 + 0.02))[0]
+        hard = set(np.unique(PF[lum <= SKINLUM]).tolist())     # any position on a spike, glove or gown face stays
+        bandF += list(bf); bandP |= set(np.unique(PF[bf]).tolist()) - hard
         # per loop: angle order, profile fits
         info = []
         for lp in (top, bot):
             tt, th, rr = cyl(P[lp])
             if np.unwrap(th)[-1] < np.unwrap(th)[0]: lp = lp[::-1]; tt, th, rr = cyl(P[lp])
-            info.append((lp, tt, th, profile(th, tt), profile(th, rr)))
-        (ltop, _, thtop, ftt, frt), (lbot, _, thbot, fbt, frb) = info
+            info.append((lp, tt, th, profile(th, tt), profile(th, rr), rr))
+        (ltop, ttop_, thtop, ftt, frt, rtop_), (lbot, tbot_, thbot, fbt, frb, rbot_) = info
         span = (fbt(np.array([0.0])) - ftt(np.array([0.0])))[0] * L
         M = max(3, int(round(span / RING)))
         ang = np.linspace(-np.pi, np.pi, SEG, endpoint=False)
         tt0, tt1, rr0, rr1 = ftt(ang), fbt(ang), frt(ang), frb(ang)
+        # the loops' own shape, resampled at the ring angles: the rings next to a loop follow it and fade into the smooth
+        # profile over EDGEFADE of the tube, so the zips join points that are close (no folds at the jagged spike edge)
+        def act(th, v):
+            o = np.argsort(np.angle(np.exp(1j * th))); a_ = np.angle(np.exp(1j * th))[o]
+            return np.interp(ang, a_, v[o], period=2 * np.pi)
+        at0, ar0, at1, ar1 = act(thtop, ttop_), act(thtop, rtop_), act(thbot, tbot_), act(thbot, rbot_)
         # weights: each ring blends the top loop's and the bottom loop's (the loop vertex nearest in angle), so the new skin
         # moves continuously with both edges it is zipped to (copying one nearby old vertex's weights tore the zips, L423)
         nj = int(J.max()) + 1
@@ -140,7 +153,9 @@ def main(d, T0=0.18, T1=0.55):
         base = len(V) + sum(len(x) for x in newV); rings = []
         for i in range(1, M):
             x = i / M; sm = x * x * (3 - 2 * x)
-            tt = tt0 + (tt1 - tt0) * x; rr = rr0 + (rr1 - rr0) * sm
+            ft = max(0.0, 1 - x / EDGEFADE) ** 2; fb = max(0.0, 1 - (1 - x) / EDGEFADE) ** 2
+            tt = tt0 + (tt1 - tt0) * x + (at0 - tt0) * ft * (1 - x) + (at1 - tt1) * fb * x
+            rr = rr0 + (rr1 - rr0) * sm + (ar0 - rr0) * ft * (1 - sm) + (ar1 - rr1) * fb * sm
             X = a + np.outer(tt * L, u) + (np.outer(np.cos(ang), ref) + np.outer(np.sin(ang), ref2)) * rr[:, None]
             ids = base + len(rings) * SEG + np.arange(SEG); rings.append(ids)
             newV.append(X)
@@ -162,53 +177,88 @@ def main(d, T0=0.18, T1=0.55):
     # winding: new faces point away from their arm's axis like the kept skin; flip any that don't (per arm, by majority)
     nF = F2[len(F[keep]):]
     fn = np.cross(V2[nF[:, 1]] - V2[nF[:, 0]], V2[nF[:, 2]] - V2[nF[:, 0]])
-    out = np.zeros(len(nF))
+    out = np.zeros(len(nF)); sides = []
     for s in "lr":
         ua, la = bind("upperarm_" + s), bind("lowerarm_" + s); u = (la - ua) / np.linalg.norm(la - ua)
         c = V2[nF].mean(1) - ua; rad = c - np.outer(c @ u, u)
         side = np.linalg.norm(V2[nF].mean(1) - ua, axis=1) < np.linalg.norm(V2[nF].mean(1) - bind("upperarm_" + ("r" if s == "l" else "l")), axis=1)
-        out[side] = (fn[side] * rad[side]).sum(1)
+        out[side] = (fn[side] * rad[side]).sum(1); sides.append((side, rad))
     flip = out < 0; nF[flip] = nF[flip][:, ::-1]
-    # then make the winding consistent with the kept surface: a new face sharing an edge with a kept face (or an already
-    # settled new face) must run that edge the other way; spread from the kept faces through the new strip
-    pid2 = np.concatenate([pid, -1 - np.arange(len(V2) - len(V))])   # new vertices are their own positions
-    def ekey(x, y): return (pid2[x], pid2[y])
-    owner = {}
-    for f in F[keep]:
-        for x, y in ((f[0], f[1]), (f[1], f[2]), (f[2], f[0])): owner[ekey(x, y)] = True
-    settled = np.zeros(len(nF), bool); fixed = 0
-    for _ in range(200):
-        changed = False
-        for i, f in enumerate(nF):
-            if settled[i]: continue
-            fw = [ekey(x, y) for x, y in ((f[0], f[1]), (f[1], f[2]), (f[2], f[0]))]
-            if any(e in owner for e in fw):            # runs a settled edge the same way: flip
-                nF[i] = f[::-1]; fixed += 1; settled[i] = True
-            elif any((e[1], e[0]) in owner for e in fw):
-                settled[i] = True
-            else: continue
-            f = nF[i]
-            for x, y in ((f[0], f[1]), (f[1], f[2]), (f[2], f[0])): owner[ekey(x, y)] = True
-            changed = True
-        if not changed: break
-    print(f"[morw_armtube] winding: {fixed} new faces turned to match their neighbours; {int((~settled).sum())} unsettled")
+    # then make the winding consistent inside the new surface: from the new face that most clearly faces out (per arm),
+    # spread across edges shared by new faces only (old neighbours can be crumpled faces that face in, L423)
+    pid2 = np.concatenate([pid, len(P) + np.arange(len(V2) - len(V))])
+    e2n = {}
+    for i, f in enumerate(nF):
+        for x, y in ((f[0], f[1]), (f[1], f[2]), (f[2], f[0])):
+            e2n.setdefault((min(pid2[x], pid2[y]), max(pid2[x], pid2[y])), []).append(i)
+    done = np.zeros(len(nF), bool); fixed = 0
+    for side, rad in sides:
+        idx = np.where(side & ~done)[0]
+        if not len(idx): continue
+        fnn = np.cross(V2[nF[idx, 1]] - V2[nF[idx, 0]], V2[nF[idx, 2]] - V2[nF[idx, 0]])
+        sc = (fnn * rad[idx]).sum(1) / (np.linalg.norm(fnn, axis=1) * np.linalg.norm(rad[idx], axis=1) + 1e-12)
+        seed = idx[np.argmax(np.abs(sc))]
+        if sc[np.argmax(np.abs(sc))] < 0: nF[seed] = nF[seed][::-1]
+        done[seed] = True; stack = [seed]
+        while stack:
+            i = stack.pop(); f = nF[i]
+            for x, y in ((f[0], f[1]), (f[1], f[2]), (f[2], f[0])):
+                for jn in e2n[(min(pid2[x], pid2[y]), max(pid2[x], pid2[y]))]:
+                    if done[jn]: continue
+                    g = nF[jn]; same = any(pid2[g[q]] == pid2[x] and pid2[g[(q + 1) % 3]] == pid2[y] for q in range(3))
+                    if same: nF[jn] = g[::-1]; fixed += 1
+                    done[jn] = True; stack.append(jn)
+    print(f"[morw_armtube] winding: {fixed} new faces turned to match their neighbours; {int((~done).sum())} unreached")
     F2[len(F[keep]):] = nF
-    # relax the new vertices over the new faces (the bottom loops stay put): the zips to the spikes' jagged edge make slivers
-    nv0 = len(V); E = np.vstack([nF[:, [0, 1]], nF[:, [1, 2]], nF[:, [2, 0]]]); E = np.unique(np.sort(E, 1), axis=0)
+    # small holes the zips leave where a loop pinches (a loop vertex used twice): fill each with a fan to its centre
+    PF2 = pid2[F2]; E2 = np.vstack([PF2[:, [0, 1]], PF2[:, [1, 2]], PF2[:, [2, 0]]]); D2 = np.vstack([F2[:, [0, 1]], F2[:, [1, 2]], F2[:, [2, 0]]])
+    key = np.sort(E2, 1); uk, inv, cnt = np.unique(key, axis=0, return_inverse=True, return_counts=True)
+    open_ = cnt[inv.ravel()] == 1; od = D2[open_]
+    if len(od):
+        par = {}
+        def fnd(x):
+            par.setdefault(x, x)
+            while par[x] != x: par[x] = par[par[x]]; x = par[x]
+            return x
+        for x, y in od: par[fnd(int(pid2[x]))] = fnd(int(pid2[y]))
+        groups = {}
+        for x, y in od: groups.setdefault(fnd(int(pid2[x])), []).append((x, y))
+        addV, addF = [], []
+        for g in groups.values():
+            if len(g) > 12: continue
+            vs = np.unique(np.array(g).ravel()); c = V2[vs].mean(0); ci = len(V2) + len(addV); addV.append((c, vs[0]))
+            addF += [(y, x, ci) for x, y in g]
+        if addV:
+            V2 = np.vstack([V2] + [c[None] for c, _ in addV]); UV2 = np.vstack([UV2] + [UV2[v][None] for _, v in addV])
+            J2 = np.vstack([J2] + [J2[v][None] for _, v in addV]); W2 = np.vstack([W2] + [W2[v][None] for _, v in addV])
+            F2 = np.vstack([F2, np.array(addF)]); pid2 = np.concatenate([pid2, pid2.max() + 1 + np.arange(len(addV))])
+            print(f"[morw_armtube] filled {len(addV)} small holes ({len(addF)} faces)")
+    # relax the new vertices over the new faces (both loops may move up to LOOPCAP): the zips to the spikes' jagged edge make slivers
+    nv0 = len(V); nF = F2[int(keep.sum()):]   # new faces incl. hole fills
+    bandF_ = np.array(bandF, int); bE = rep[PF[bandF_]] if len(bandF_) else np.zeros((0, 3), int)
+    E = np.vstack([nF[:, [0, 1]], nF[:, [1, 2]], nF[:, [2, 0]], bE[:, [0, 1]], bE[:, [1, 2]], bE[:, [2, 0]]])
+    E = np.unique(np.sort(E, 1), axis=0)
     deg = np.zeros(len(V2)); np.add.at(deg, E.ravel(), 1); mov = np.arange(len(V2)) >= nv0
-    # the top loops' vertices (the spikes' jagged edge) may move a little too, all copies of a position alike
-    tl = rep[np.array(toploops)]; mov[tl] = True; V0 = V2.copy()
+    # the top loops' vertices (the spikes' jagged edge) and the band's old skin may move a little too (capped), all copies
+    # of a position alike
+    capP = np.array(sorted(set(toploops) | bandP), int); tl = rep[capP]; mov[tl] = True; V0 = V2.copy()
+    cap = np.where(np.isin(capP, np.array(toploops)), LOOPCAP, BANDCAP)
     for _ in range(SMOOTH):
         s_ = np.zeros_like(V2); np.add.at(s_, E[:, 0], V2[E[:, 1]]); np.add.at(s_, E[:, 1], V2[E[:, 0]])
         lap = s_ / np.maximum(deg, 1)[:, None] - V2; V2[mov] += 0.5 * lap[mov]
         s_ = np.zeros_like(V2); np.add.at(s_, E[:, 0], V2[E[:, 1]]); np.add.at(s_, E[:, 1], V2[E[:, 0]])
         lap = s_ / np.maximum(deg, 1)[:, None] - V2; V2[mov] -= 0.53 * lap[mov]
-        dd = V2[tl] - V0[tl]; ln = np.linalg.norm(dd, axis=1); o = ln > LOOPCAP; V2[tl[o]] = V0[tl[o]] + dd[o] / ln[o, None] * LOOPCAP
-    cp = np.isin(pid, np.array(toploops)); V2[:len(V)][cp] = V2[rep[pid[cp]]]
+        dd = V2[tl] - V0[tl]; ln = np.linalg.norm(dd, axis=1); o = ln > cap
+        V2[tl[o]] = V0[tl[o]] + dd[o] / ln[o, None] * cap[o, None]
+    cp = np.isin(pid, capP); V2[:len(V)][cp] = V2[rep[pid[cp]]]
     # normals: new vertices from the new surface (area-weighted); old vertices keep theirs
     fn = np.cross(V2[F2[:, 1]] - V2[F2[:, 0]], V2[F2[:, 2]] - V2[F2[:, 0]])
     Nn = np.zeros_like(V2); np.add.at(Nn, F2.ravel(), np.repeat(fn, 3, 0)); Nn /= np.linalg.norm(Nn, axis=1, keepdims=True) + 1e-12
     N2 = np.vstack([N, Nn[len(V):]])
+    # moved old positions get the surface's normal too, summed over every copy of the position (no seam in shading)
+    pid2 = np.concatenate([pid, len(P) + np.arange(len(V2) - len(V))]); Pn = np.zeros((pid2.max() + 1, 3))
+    np.add.at(Pn, pid2[F2.ravel()], np.repeat(fn, 3, 0)); Pn /= np.linalg.norm(Pn, axis=1, keepdims=True) + 1e-12
+    N2[:len(V)][cp] = Pn[pid[cp]]
     G.save(path, j, G.set_geometry(j, b, V2, N2, UV2, J2, W2, F2))
     print(f"[morw_armtube] {len(V2) - len(V)} vertices added, {int((~keep).sum())} faces removed, {len(F2) - int(keep.sum())} added; "
           f"{int(flip.sum())} new faces flipped to face out")
