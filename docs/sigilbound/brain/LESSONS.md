@@ -4536,3 +4536,23 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: any repaint next to a UV seam fills the gutter with the new colour (EDT nearest), or the blur brings the old one back.
 - Related: L439, L433
 - Evidence: unity/Tools~/blenderforge/hair_crop_ansel.py; commit 61941b6ec
+
+## L443 - Grey or dim face paint fails the shader's skin test and reads as dark streaks on the phone
+- Status: solved
+- Systems: hero-models, character-td
+- Symptom: after L439, Bastian's real-build head close-ups (50677713940) still had dark streaks under both eyes and down the cheeks. Offline colour-path renders (hue from the mip-2 blur, L439) looked clean.
+- Cause: SigilCharacterPainted gives skin (wrap scatter, broad highlight, half normal detail) only to texels that pass a hue/saturation/value test on the blurred albedo (saturation 0.18-0.75, value above 0.38-0.5, red hue). Greyish or dim smears under the eyes, beside the nose and on the forehead failed it, lost the warm skin light and went dark. UVs, KTX, AO, normal map, vertex normals, LOD1 and poke-through were all ruled out first.
+- Fix: skin_band.py pulls every skin-like texel of the face box (r > g, not very dark) into the face's median hue band and raises saturation and value to at least the skin thresholds, then fills the gutter. Bastian: `--box -0.13 1.50 -0.07 0.13 1.90 0.20`.
+- Prevention: for any face fault seen only in the real build, render the shader's skin-factor map (skin test on the blurred albedo) next to the colour path; any non-skin hole inside the face is a streak on the phone.
+- Related: L439, L430
+- Evidence: unity/Tools~/blenderforge/skin_band.py; real-build frames 402-404 of run 50677713940
+
+## L444 - Repainting hair that lies on the body: one smooth skin-or-vest value, not a vote per texel
+- Status: solved
+- Systems: hero-models, character-td
+- Symptom: after L441, Ysolde's real build (50677808921) showed ragged skin patches on the vest at the collar and both shoulders, a dark-red smear on one shoulder, dark crumpled stubs at the nape, and the temple skin wedge still there.
+- Cause: the per-texel majority of 12 body samples flipped skin/cloth texel by texel; only fully moved faces were repainted, so the crumpled nape kept hair colour and its folds; the hairline mask stopped at |x| 0.10; the long hair had hidden pale specks and checkered skin/vest texels in the original paint at the arm-holes.
+- Fix: ysolde_bob.py round 2: hair lying on the body or 1 cm under the bob line is repainted too; skin-or-vest is the skin share of the 40 nearest body samples per welded vertex, smoothed over the region, with a narrow blend (0.47-0.53; wider gave pink mixed texels); vest forced behind the neck; pale unsaturated samples join neither class; nape hair relaxed onto the body (40 rounds, at most 2 cm); gutter round repainted pieces filled; the shoulder band gets a 7x7 open/close of the skin class per texel; hairline extended to |x| 0.13 plus small skin islands in the hair painted hair. tear_check 115 cm2, unchanged.
+- Prevention: never classify repaint texels one by one; label per vertex, smooth, then paint. When removing a part that covered the body, inspect what it hid in the original paint, not only the new geometry.
+- Related: L441, L442, L439, L443
+- Evidence: unity/Tools~/blenderforge/ysolde_bob.py; real-build frames 576-578, 669, 719 of run 50677808921
