@@ -47,6 +47,25 @@ namespace Sigilbound.Client
         static Texture2D Tex(int w, int h, string name, bool mips, TextureWrapMode wrap) =>
             new Texture2D(w, h, TextureFormat.RGBA32, mips) { name = name, wrapMode = wrap, filterMode = FilterMode.Bilinear };
 
+        // Runs a painter's rows (or columns) on all cores. Every pixel is computed from its own coordinates and read-only
+        // inputs and written to its own slot, so the bytes are the same as the serial loop's. The phone check on build 2128
+        // (SM-X700) measured 53-95 ms of scenery paint on the main thread when an arena was built; PerfLog.Spread off keeps
+        // the serial loop (the perf tour's before pass).
+        static void Each(int n, System.Action<int> row)
+        {
+            if (PerfLog.Spread && n >= 16 && System.Environment.ProcessorCount > 1) System.Threading.Tasks.Parallel.For(0, n, row);
+            else for (int i = 0; i < n; i++) row(i);
+        }
+        // A checksum of every painted texel since Scenery last reset it (SBPERF arena "sum"): the perf tour paints the same
+        // arenas with PerfLog.Spread off and on in one build, so equal sums show the threaded paint is byte for byte the same.
+        public static uint Sum;
+        static void Fold(Color32[] px)
+        {
+            uint h = Sum == 0 ? 2166136261u : Sum;
+            unchecked { foreach (var c in px) { h = (h ^ c.r) * 16777619u; h = (h ^ c.g) * 16777619u; h = (h ^ c.b) * 16777619u; h = (h ^ c.a) * 16777619u; } }
+            Sum = h;
+        }
+
         // ---------- prop ramp: u = baked shade, v = material row (4 px per row) ----------
         public const int RampW = 64, Rows = 16;
         public static Texture2D Ramp(Color[] rows, Color shadowTint, Color lightTint)
@@ -98,7 +117,7 @@ namespace Sigilbound.Client
                 int r = Mathf.Min(row[i], Rows - 1), x = shade[i] * (RampW - 1) / 255;
                 px[i] = ramp != null ? ramp[(r * 4 + 1) * RampW + x] : new Color32(shade[i], shade[i], shade[i], 255);
             }
-            t.SetPixels32(px); t.Apply(true, true);
+            Fold(px); t.SetPixels32(px); t.Apply(true, true);
             glowMask = null;
             if (mask != null) { glowMask = Tex(w, h, "LandmarkGlow", true, TextureWrapMode.Clamp); glowMask.SetPixels32(mask); glowMask.Apply(true, true); }
             return t;
@@ -113,7 +132,7 @@ namespace Sigilbound.Client
             var px = new Color32[w * h];
             Color cdark = L(horizon, top, 0.55f) * (storm ? 0.55f : 0.8f), clit = L(horizon, sun, 0.6f) * (storm ? 0.75f : 1.05f);
             float th = 0.62f - cloudiness * 0.25f;
-            for (int y = 0; y < h; y++)
+            Each(h, y =>
             {
                 float v = (y + 0.5f) / h;
                 Color grad = L(horizon, top, Mathf.Pow(Smooth(0, 0.85f, v), 0.8f));
@@ -136,8 +155,8 @@ namespace Sigilbound.Client
                     }
                     px[y * w + x] = C32(o, EndFade(u));
                 }
-            }
-            t.SetPixels32(px); t.Apply(false, true);
+            });
+            Fold(px); t.SetPixels32(px); t.Apply(false, true);
             return t;
         }
 
@@ -252,7 +271,7 @@ namespace Sigilbound.Client
             float aerial = layer == 0 ? 0.72f : layer == 1 ? 0.45f : 0.2f;
             Color col = L(sil, fog, aerial);
             Color lava = new Color(1f, 0.45f, 0.12f);
-            for (int x = 0; x < w; x++)
+            Each(w, x =>
             {
                 float u = (x + 0.5f) / w, H = hs[x];
                 float slope = (x == 0 ? hs[1] - hs[0] : x == w - 1 ? hs[w - 1] - hs[w - 2] : (hs[x + 1] - hs[x - 1]) * 0.5f) * w;
@@ -270,8 +289,8 @@ namespace Sigilbound.Client
                         c = c + (lava - c) * (Mathf.Exp(-Mathf.Pow((u - 0.5f) / 0.04f, 2)) * Smooth(0, 0.15f, v - H + 0.15f));
                     px[y * w + x] = C32(c, a);
                 }
-            }
-            t.SetPixels32(px); t.Apply(false, true);
+            });
+            Fold(px); t.SetPixels32(px); t.Apply(false, true);
             return t;
         }
 
@@ -290,7 +309,8 @@ namespace Sigilbound.Client
             var t = Tex(n, n, "GroundPaint", true, TextureWrapMode.Clamp);
             var px = new Color32[n * n];
             float sd = seed;
-            for (int y = 0; y < n; y++)
+            Each(n, y =>
+            {
                 for (int x = 0; x < n; x++)
                 {
                     // Unity's Plane maps u to -X and v to -Z; invert so world (wx, wz) lines up.
@@ -340,7 +360,8 @@ namespace Sigilbound.Client
                     c = L(c, horizon, Mathf.Max(Smooth(21f, 27.5f, wz + hn), Smooth(23f, 29.5f, Mathf.Abs(wx) + hn)) * 0.75f);
                     px[y * n + x] = C32(c);
                 }
-            t.SetPixels32(px); t.Apply(true, true);
+            });
+            Fold(px); t.SetPixels32(px); t.Apply(true, true);
             return t;
         }
 
@@ -396,7 +417,8 @@ namespace Sigilbound.Client
         {
             var t = Tex(w, h, "WaterPaint", true, TextureWrapMode.Clamp);
             var px = new Color32[w * h];
-            for (int y = 0; y < h; y++)
+            Each(h, y =>
+            {
                 for (int x = 0; x < w; x++)
                 {
                     float u = (x + 0.5f) / w, v = (y + 0.5f) / h;
@@ -410,7 +432,8 @@ namespace Sigilbound.Client
                     c = L(c, fog * 0.85f, Smooth(7f, 16f, d) * 0.55f);                       // out to the haze
                     px[y * w + x] = C32(c);
                 }
-            t.SetPixels32(px); t.Apply(true, true);
+            });
+            Fold(px); t.SetPixels32(px); t.Apply(true, true);
             return t;
         }
 
@@ -422,7 +445,8 @@ namespace Sigilbound.Client
             var g = Tex(w, h, "LavaGlow", true, TextureWrapMode.Clamp);
             var pa = new Color32[w * h]; var pg = new Color32[w * h];
             Color crust = new Color(0.10f, 0.075f, 0.07f), crust2 = new Color(0.2f, 0.15f, 0.13f), hot = new Color(1f, 0.42f, 0.1f), warm = new Color(0.45f, 0.14f, 0.05f);
-            for (int y = 0; y < h; y++)
+            Each(h, y =>
+            {
                 for (int x = 0; x < w; x++)
                 {
                     float u = (x + 0.5f) / w, v = (y + 0.5f) / h;
@@ -441,7 +465,8 @@ namespace Sigilbound.Client
                     pa[y * w + x] = C32(c);
                     pg[y * w + x] = C32(hot * glow);
                 }
-            a.SetPixels32(pa); a.Apply(true, true);
+            });
+            Fold(pa); Fold(pg); a.SetPixels32(pa); a.Apply(true, true);
             g.SetPixels32(pg); g.Apply(true, true);
             return (a, g);
         }

@@ -39,6 +39,13 @@ namespace Sigilbound.Client
         static readonly Grade Titan = new Grade { Temp = 0.14f, ShHue = 350, ShAmt = 0.12f, HiHue = 28, HiAmt = 0.13f, Contrast = 0.17f, Sat = 1.02f };
         static readonly Grade Neutral = new Grade();
 
+        // the tier last set (the test-build debug view restores it, App.DebugViews)
+#if SB_URP
+        public static int Tier => _tier;
+#else
+        public static int Tier => 0;
+#endif
+
 #if SB_URP
         static Volume _volume; static Bloom _bloom; static ColorAdjustments _color; static WhiteBalance _wb; static SplitToning _split;
         static DepthOfField _dof;
