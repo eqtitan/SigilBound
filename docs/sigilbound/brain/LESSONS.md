@@ -4676,13 +4676,14 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Evidence: SBFRAMECOST arena-floor day lines in scratchpad pfloor_*/night/shots.log; unity/Assets/Sigilbound/Client/Scenery.cs (ArenaFloorPaint renderQueue)
 
 ## L452 - Warm spark colours came out pale: a particle's start colour is Color32 and clips HDR channel by channel
-- Status: open
+- Status: solved
 - Systems: arena, tests
 - Symptom: every fresh review of the Titan bolt and Eruption called the orange ember streaks "pale yellow-green or grey specks" at phone size, even after their colour was set to a strong warm orange (2.8, 1.05, 0.22).
 - Cause: SkillFx emits sparks with ParticleSystem.EmitParams.startColor, which Unity stores as Color32 (0-255 per channel). Hdr(c, k) multiplies the palette colour past 1, so each channel clipped on its own: the warm orange became (1, 1, 0.26), a pale yellow-white, and blue tide sparks lost their blue the same way. The additive material then only made the wrong colour brighter.
 - Fix: SkillFx.Streak passes its colour through HueSafe -> BattleFx.SparkColor: a colour over 1 is scaled down by its largest channel so the hue survives, and only a little of the overflow (BattleFx.SparkHotWhite, 0.06 per unit) turns it toward white for a hot core. BattleScenesFxTests.SparkHue checks ember orange, fire orange and tide blue keep their hue (19, 14, 226 degrees; clipped they were 60, 34, 190).
 - Round 2 (proof 50587312825): the embers turned from pale yellow-white to pale peach, measured (246, 184, 121), still not orange. The project renders in Linear and the legacy additive particle shader reads the vertex colour as linear without decoding it (as the sky dome did, L062): 0.46 green displayed as about 0.72. HueSafe now decodes with Color.linear in Linear colour space.
 - Round 3 (proof 50590135549, fresh reviewer FIX): orange at last, but darker than the red lava and the night ground, so the embers vanished (worse than main's pale ones). A Color32 colour can't be brighter than 1. The streak material's _TintColor is now 1 (the legacy additive shader doubles it), and HueSafe gives a spark asked for above 1 that brightness up to BattleFx.SparkMaxGain (2) in HDR, at its hue, so it blooms.
+- Result (proof 50592440409, fresh reviewer CLEAN): red-orange embers over the lava, Eruption's green spikes gone, no blow-out or white blobs in any clip or tour still; red-on-red has less contrast than main's pale specks (a hue nearer 30-40 degrees would pop more).
 - Prevention (round 3): a colour fix that lowers brightness can make an effect read worse than the wrong colour did; judge visibility against the backdrop alongside hue.
 - Prevention: any colour handed to a particle start colour, vertex colour or Color32 must already be in 0-1 and, in a Linear project, decoded (Color.linear); carry brightness in size, count or the material, never in an HDR start colour. When a reviewer calls a colour "pale" or "grey", measure the frame's pixel hue before adding more brightness.
 - Related: L425, L426, L062
