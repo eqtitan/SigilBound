@@ -22,7 +22,7 @@ the sources above.
 ## Battle sounds and ambience (2026-11-26 pass, `unity/Tools~/audio/make_real.py`)
 
 The battle one-shots (`sfx_swing_*`, `sfx_hit_*`, `sfx_armour_*`, `sfx_cast_*`, `sfx_crit`, `sfx_kill`,
-`sfx_downed`, `sfx_arrow`, the statuses and every `sfx_titan_*`, `sfx_earthsplit`, `sfx_meteor`, with
+`sfx_downed`, `sfx_arrow`, the statuses and every `sfx_titan_*` but `sfx_titan_bolt` (below), `sfx_earthsplit`, `sfx_meteor`, with
 their `_2`.. variants) and the ambience beds (`amb_*.ogg`) are designed by `make_real.py`: CC0 recordings
 layered, pitched, filtered and re-mixed with code-made layers (modal plate/bell synthesis, granular
 rattles, debris and ember crackle, a formant-filtered growl, fire and bubble synthesis, generated
@@ -63,6 +63,10 @@ to regenerate them.
 `unity/Tools~/audio/make_puzzle.py` (numpy, ffmpeg/libvorbis): modal metal, filtered noise, a formant-filtered breath
 standing in for the whispered line (a placeholder, no voice recording, no text-to-speech); no samples, no third-party
 material.
+
+`sfx_titan_bolt.ogg`, `_2`, `_3` (the storm bolt's own crack and impact, 2026-12-19) are synthesized from scratch by
+`unity/Tools~/audio/make_bolt.py` (numpy, scipy, libsndfile/Vorbis): an N-wave snap, filtered noise bursts and crackle, a
+pitch-dropping sine thump and a filtered-noise rumble; no samples, no third-party material, no paid generation.
 
 ## Scene ambience and music (2026-12-04 pass, `unity/Tools~/audio/scene_audio.py`)
 
@@ -152,4 +156,5 @@ under `unity/Assets/`, Section a heading of this file, Credit the line on the in
 | `Resources/Audio/sfx_reveal_*.ogg` | Summon reveal fanfares (2026-12-05, `unity/Tools~/audio/make_summon.py`) | Sigilbound (project music and sound) |
 | `Resources/Audio/sfx_ui_*.ogg` | UI sound family (2026-12-05, `unity/Tools~/audio/make_ui.py`) | Sigilbound (project music and sound) |
 | `Resources/Audio/sfx_hells_puzzle.ogg` | Procedural sounds and music (made for Sigilbound) | Sigilbound (project music and sound) |
+| `Resources/Audio/sfx_titan_bolt*.ogg` | Procedural sounds and music (made for Sigilbound) | Sigilbound (project music and sound) |
 | `Resources/Audio/sfx_ult_*.ogg` | Combat and effects pass (2026-12-04, `unity/Tools~/audio/sfx_fix.py`, `sfx_ult.py`) | Sigilbound (project music and sound) |

@@ -10,6 +10,10 @@ new: By day, the ground under the fight shows worn earth, cracks and small stone
 change: The Sigil Forge and Last Pyre stones now end in a broken, rubbly border, with no square notch or steps at the edge.
 change: Low graphics: the battle scenery is drawn in fewer pieces, so it runs lighter on older phones.
 change: Low graphics: busy fights show fewer effects at once on the whole screen. Extra sparks and puffs are left out first; every target's rings and shield bubbles always show, and the trails and beams that show who hits whom are kept first, so older phones run lighter.
+## 2026-12-19 | Titan storm bolt you can see and hear
+fix: The storm bolt in the Titan fight now stays on screen long enough to see: a jagged bright strike that flashes once more, then an afterglow.
+fix: The storm bolt has its own sharp crack and impact instead of borrowing the lair's thunder.
+change: In the Titan fight the storm bolt strikes the Titan's shoulder, right in the picture, and the struck spot glows.
 ## 2026-12-19 | Eruption burns again
 change: fire area attacks like Eruption flare up again: a low blaze of yellow, orange and red flames runs round the lava ring with a flash as it lands, and the ground inside stays clear.
 

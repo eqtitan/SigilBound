@@ -2638,9 +2638,9 @@ namespace Sigilbound.Client
         // units in) and just outside (0.08-0.2 out), on the ground's height, skipping points off screen or under the HUD
         // strips. dL: the median of the per-angle luma ratio inside/outside - 1 (Rec. 709 on the sRGB values); chroma: each
         // side's median chromaticity (r, g, b over their sum).
-        // Round 5 (L431): night stops light the field's ring brighter than its centre (braziers and lamps stand round the
+        // Round 5 (L432): night stops light the field's ring brighter than its centre (braziers and lamps stand round the
         // edge), and main shows that gradient with no floor at all, so the floor is judged against a baseline with the floor
-        // hidden. Round 7 (L433): a baseline one frame later measured the battle's motion (bodies, particles, flicker), so the
+        // hidden. Round 7 (L434): a baseline one frame later measured the battle's motion (bodies, particles, flicker), so the
         // A/B is now exact: the battle camera renders three pictures into a texture in the same frame, nothing advancing
         // between them: A (floor on), A again (the A/A control: its gap is the measure's own noise) and B (the field's floor
         // and clutter submeshes and the forge rubble off: main's ground). Only the floor differs between A and B. Logged as
@@ -2651,7 +2651,7 @@ namespace Sigilbound.Client
         // BROKEN and lists UNRELIABLE stops.
         public const float FloorSeamMaxDL = 0.06f, FloorSeamMaxHue = 3f;
         struct Seam { public double DL, Fl, Ol; public double[] Chi, Cho; public int N; }
-        // Units and effects are switched off for the three seam pictures (L440; they come back before the next frame, so the
+        // Units and effects are switched off for the three seam pictures (L441; they come back before the next frame, so the
         // scene shot itself shows them): every enabled renderer outside the arena scenery (heroes and foes with their rings,
         // contact shadows and bars, skill and hit effects, numbers). A ring or glow in the window had put one side's
         // per-channel median between two colour clusters and flipped the hue gap from run to run (15-6: 1.7, then 7.0); masking
@@ -2753,7 +2753,7 @@ namespace Sigilbound.Client
                 }
             // one frame, three pictures: nothing in the battle advances between them (no Update runs between the renders)
             float keepScale = Time.timeScale; Time.timeScale = 0f;
-            HideForSeam();   // units and effects off for A, A and B, back on after (L440)
+            HideForSeam();   // units and effects off for A, A and B, back on after (L441)
             Seam? a = null, a2 = null, b = null; string why = null, bwhy = "no floor renderer";
             try
             {
@@ -3214,6 +3214,7 @@ namespace Sigilbound.Client
                         var ray = Arena.Cam.ViewportPointToRay(new Vector3(0.16f, 0.5f, 0));
                         float d = ray.direction.y < -0.01f ? Mathf.Min(60f, -ray.origin.y / ray.direction.y) : 40f;
                         var at = ray.origin + ray.direction * d; at.y = 0;
+                        if (Battle.TitanBoltSpot() is Vector3 spot) at = spot;   // titan-bolt-read: where a Titan fight's bolt lands (in frame)
                         ArenaReactor.Live.StageStrike(at);
                         for (int f = 0; f < 2; f++) yield return null;   // 0.07 s: the flash is at full strength (ramps in over 0.03 s)
                         Time.timeScale = 0;
@@ -3386,7 +3387,7 @@ namespace Sigilbound.Client
             var by = new System.Collections.Generic.Dictionary<string, (int n, long t)>();
             foreach (var r in FindObjectsByType<Renderer>(FindObjectsSortMode.None))
             {
-                if (!r.enabled || !r.gameObject.activeInHierarchy || !r.isVisible || r.forceRenderingOff) continue;   // forceRenderingOff: Low's merged pieces, drawn by their group (L444)
+                if (!r.enabled || !r.gameObject.activeInHierarchy || !r.isVisible || r.forceRenderingOff) continue;   // forceRenderingOff: Low's merged pieces, drawn by their group (L445)
                 renderers++;
                 Mesh m = null;
                 if (r is SkinnedMeshRenderer smr) { skinned++; m = smr.sharedMesh; }
@@ -3639,9 +3640,9 @@ namespace Sigilbound.Client
             finally { Destroy(tex); }
             if (seamShot)
             {
-                yield return FloorSeam(name);   // after the save: exact A / A / B pictures of one frame (L433)
+                yield return FloorSeam(name);   // after the save: exact A / A / B pictures of one frame (L434)
                 // then two normal frames before any caller measures (SBBUDGET, SBPLATES, SBLAYOUT...): the units' isVisible and
-                // the render counters come back from a fully visible frame, not from the hidden-unit floor renders (L441)
+                // the render counters come back from a fully visible frame, not from the hidden-unit floor renders (L442)
                 yield return null; yield return null; yield return new WaitForEndOfFrame();
             }
         }

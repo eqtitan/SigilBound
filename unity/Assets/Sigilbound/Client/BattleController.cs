@@ -65,6 +65,7 @@ namespace Sigilbound.Client
             if (spec.Mode == BattleMode.Titan && !spec.Practice) { G.StartTitan(); App.Save(); }
             if (spec.Mode == BattleMode.Arena) { G.StartArena(spec.Rival); App.Save(); }
             _spec = spec;
+            ArenaReactor.StrikeSpot = IsTitan ? TitanBoltSpot : (System.Func<Vector3?>)null;   // titan-bolt-read: the bolt lands in frame
             SkillFx.Bodies = () => { var l = new List<Vector3>(); foreach (var kv in _views) if (kv.Key.Alive && kv.Value != null) l.Add(kv.Value.transform.position); return l; };   // L425 round 5: Eruption's fire leaves gaps for units
             if (spec.Mode == BattleMode.Arena) _arenaSlot = SlotOf(spec.Rival);
             _climbPending = false; _climbRetreat = false; _telQuit = false;
@@ -159,6 +160,7 @@ namespace Sigilbound.Client
             App.Arena.RestoreLight();       // the menus get their own light back
             TapProps.Battle = TapPropRules.Scene.None;
             App.Arena.LineViewFor = null;   // the menus' camera
+            ArenaReactor.StrikeSpot = null;
             SkillFx.Bodies = null;
             if (_loop != null) StopCoroutine(_loop);
             Time.timeScale = 1; _paused = false; _retreatHold = false;

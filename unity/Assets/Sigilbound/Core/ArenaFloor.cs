@@ -52,7 +52,7 @@ namespace Sigilbound.Core
         public static long TextureBytes(int tier) { long n = Px[T(tier)]; return n * n * 4 * 4 / 3; }   // RGBA32 with mips
         public static int FloorTris(int tier) => Segments[T(tier)] * (1 + 2 * (Rings - 1));
         public static int Draws(int tier) => ClutterCount[T(tier)] > 0 ? 2 : 1;
-        // the floor and clutter are submeshes of the field renderer (L430, L437); where there is clutter (Medium and up) one more:
+        // the floor and clutter are submeshes of the field renderer (L431, L438); where there is clutter (Medium and up) one more:
         // the field's shadow-only twin, which SBBUDGET counts (isVisible holds for shadow casters), or the forge's rubble renderer
         public static int Renderers(int tier, bool forge = false) => Draws(tier) - 1;
         static int T(int tier) => Math.Max(0, Math.Min(3, tier));

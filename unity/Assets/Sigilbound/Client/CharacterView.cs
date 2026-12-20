@@ -166,7 +166,7 @@ namespace Sigilbound.Client
             var rm = Unlit(new Color(1, 1, 1, 0f)); rm.mainTexture = SoftRing;
             view.Ring = Part(PrimitiveType.Quad, root, new Vector3(0, 0.025f, 0), new Vector3(1.7f, 1.7f, 1f) * scale * (unit.Titan ? 2.2f : 1f), rm, new Vector3(90, 0, 0));
             view.Ring.name = "TurnRing";
-            view.Ring.GetComponent<Renderer>().enabled = false;   // lit by SetHighlight (L447)
+            view.Ring.GetComponent<Renderer>().enabled = false;   // lit by SetHighlight (L448)
             view._home = root.position; view._homeRot = root.rotation;
             view._phase = Random.value * 10f;
             return view;
@@ -442,7 +442,7 @@ namespace Sigilbound.Client
         {
             var r = Ring.GetComponent<Renderer>();
             r.sharedMaterial.color = c ?? new Color(1, 1, 1, 0);
-            r.enabled = c.HasValue && c.Value.a > 0;   // an unlit ring is not drawn at all: Low counts every drawn renderer (L447)
+            r.enabled = c.HasValue && c.Value.a > 0;   // an unlit ring is not drawn at all: Low counts every drawn renderer (L448)
         }
 
         // The web's attack choreography (three3d.mjs attack()): melee heroes run in, stop short and
