@@ -306,7 +306,7 @@ namespace Sigilbound.Client
         // Everything one ground texel needs (Ground's arguments).
         public struct GroundSpec
         {
-            public Color G1, G2, Worn, Rock, Wet, Horizon, Spots; public float Sd, WaterZ, World, Lane, Lift, Dry; public bool Flag, Forge, Bare; public float[] Path;
+            public Color G1, G2, Worn, Rock, Wet, Horizon, Spots; public float Sd, WaterZ, World, Lane, Lift, Dry; public bool Flag, Forge, Bare, Night; public float[] Path;
         }
 
         // One texel of the painted ground at world (wx, wz).
@@ -374,11 +374,11 @@ namespace Sigilbound.Client
         // Texels well outside the outline are not painted (the mesh never shows them): each copies its row's nearest painted texel.
         // Rows are painted in parallel (pure functions of the world position), the texture is made on the main thread.
         public static Texture2D Floor(System.Func<float, float, Color> field, Color g2, Color worn, Color rock, Color spots, int n, float extent, uint floorSeed,
-                                      bool forge = false, float dry = 0.5f, float lift = 1f)
+                                      bool forge = false, float dry = 0.5f, float lift = 1f, bool night = false)
         {
             var t = Tex(n, n, "ArenaFloorPaint", true, TextureWrapMode.Clamp);
             var px = new Color32[n * n];
-            var s = new GroundSpec { G2 = g2, Worn = worn, Rock = rock, Spots = spots, Forge = forge, Dry = dry, Lift = lift };
+            var s = new GroundSpec { G2 = g2, Worn = worn, Rock = rock, Spots = spots, Forge = forge, Dry = dry, Lift = lift, Night = night };
             System.Threading.Tasks.Parallel.For(0, n, y =>
             {
                 int first = -1, last = -1;
@@ -413,8 +413,11 @@ namespace Sigilbound.Client
             float k = Smooth(edge + 0.02f, edge - fw, ring + (Fbm(x * 1.7f, z * 1.7f, 469, 2) - 0.5f) * 0.12f);
             float wk = Smooth(1.42f, 1.0f, ring + (Fbm(x * 0.8f, z * 0.8f, 41, 3) - 0.5f) * 0.5f);   // how trodden: the fight's middle
             // broad mottling and painted strokes: value only, centred on 1
-            c *= 1 + (Fbm(x * 0.7f, z * 0.7f + 3f, 53, 3) - 0.5f) * 0.14f * k;
-            c *= 1 + (Fbm(x * 2.2f + z * 0.6f, z * 0.5f - x * 0.2f, 37, 2) - 0.5f) * 0.1f * k;
+            // night (L428): the same detail at night sat a level or two above black and the floor vanished (review on proof
+            // 50583715962, a04 and a15): the broad mottling and strokes get more contrast there
+            float nk = s.Night && !s.Forge ? (float)ArenaFloor.NightContrast : 1f;
+            c *= 1 + (Fbm(x * 0.7f, z * 0.7f + 3f, 53, 3) - 0.5f) * 0.14f * k * nk;
+            c *= 1 + (Fbm(x * 2.2f + z * 0.6f, z * 0.5f - x * 0.2f, 37, 2) - 0.5f) * 0.1f * k * nk;
             bool stone = false;
             if (s.Forge) c = ForgeFloor(x, z, s.Worn * s.Lift, s.Rock, c, ring, out stone);
             var field = c;
@@ -423,7 +426,8 @@ namespace Sigilbound.Client
             if (!stone) c = FloorDetail(in s, c, x, z, k, wk);
             // round 4 (reviewer: on a dark arena, 15-6, main's lighter trodden disc marked the fight and the floor lost it): the
             // trodden middle a little lighter, off the forge
-            if (!s.Forge) c *= 1 + 0.07f * wk * k;
+            // at night more (L428): the trodden middle is what frames the fight once the field around it goes dark
+            if (!s.Forge) c *= 1 + (float)(s.Night ? ArenaFloor.NightTrodden : 0.07) * wk * k;
             // the last 0.3-0.6 ring units before the outline take the field's own hue at the detail's brightness, so the palette's
             // stones and crack tints never lean the colour where the floor meets the field (15-6, L452); the forge keeps its stones
             if (!s.Forge) c = L(c, AtLum(field, Lum(c)), Smooth(edge - 0.6f, edge - 0.3f, ring));
