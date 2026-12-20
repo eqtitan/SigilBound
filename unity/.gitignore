@@ -38,3 +38,6 @@
 /Assets/StreamingAssets/Models/hooded_adventurer.glb
 /Assets/StreamingAssets/Models/monarch.glb
 /Assets/StreamingAssets/Models/yeti.glb
+# Mesh cleanup inbox (Tools~/meshclean/README.md): raw downloads stay local; the batch report is regenerated
+/Tools~/meshclean/raw_assets/*
+!/Tools~/meshclean/raw_assets/README.md

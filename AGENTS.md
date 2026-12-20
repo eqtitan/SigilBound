@@ -67,6 +67,18 @@ Put each asset in its own folder under **`unity/Tools~/artgen/intake/<asset_id>/
   assets. No other licence and no ripped or trademarked material without the owner's OK.
 - Don't edit `unity/Assets/StreamingAssets/Models` or the hero pipeline files directly; Claude integrates the drop.
 
+## Cleaning found or AI-generated meshes (Blender 4.2 LTS)
+Every newly downloaded or AI-generated 3D model that is meant to be an FBX in Unity's `Assets/` goes into
+**`unity/Tools~/meshclean/raw_assets/`** first and is processed by **`unity/Tools~/meshclean/clean_mesh.py`** (one
+file) or `batch_clean.ps1` / `batch_clean.py` (the folder) before it enters `unity/Assets/Models/Cleaned/`. Never copy
+such a model into `Assets/` by hand. Every exported `.fbx` has applied transforms (imports at scale 1, rotation 0),
+outward-facing normals, cleared custom split normals, Smooth by Angle applied, embedded textures, `_LOD0/_LOD1/_LOD2`
+variants when `--generate-lods` is used, and **zero unflagged non-manifold errors**: the run's report lists anything
+still open and marks the file *flagged*; a flagged file is fixed, remeshed, or accepted on purpose with the reason in
+the PR. `CleanedMeshPostprocessor` (Unity editor) extracts textures and materials, sets up the LODGroup and colliders.
+Full standard and setup: `unity/Tools~/meshclean/README.md`. Hero models keep their own `.glb` path (intake above); the
+tool can clean an intake mesh with `--format glb`, and the hero pipeline still integrates it.
+
 ## Always
 - Every change meets the standard for its area: `docs/sigilbound/standards/README.md`.
 - Credit every new asset in `public/game/models/CREDITS.md` (Claude does this on integration if the manifest is complete).

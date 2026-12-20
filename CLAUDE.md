@@ -27,6 +27,8 @@ departments, gate the stage candidate, ship in stages, end each finished task wi
 - ChatGPT Codex also contributes (`AGENTS.md`, `docs/sigilbound/studio/CODEX_WORKFLOW.md`): its art arrives in
   `unity/Tools~/artgen/intake/<id>/` (checked by `tools/intake/check-intake.mjs`); Claude integrates it on its own branch and
   proves it in a build. Authoring formats (.fbx .blend .psd .tga ...) go through Git LFS; game formats stay plain git (L418).
+- Found or AI-generated meshes enter `Assets/` only through `unity/Tools~/meshclean` (raw_assets -> clean_mesh.py ->
+  `unity/Assets/Models/Cleaned/`), with zero unflagged non-manifold geometry; standard in its README and AGENTS.md (L424).
 - Credit generated assets in `public/game/models/CREDITS.md` (prepare-models copies it) (L007).
 - Hero motion work follows `.claude/agents/character-td.md`: load `.claude/skills/character-td/SKILL.md` first and append to it last; every frame, visual verdict (L008).
 - Every hero gets the physics standard (body colliders + classified spring chains) as part of rigging (L039).
