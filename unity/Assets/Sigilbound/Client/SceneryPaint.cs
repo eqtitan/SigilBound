@@ -503,14 +503,21 @@ namespace Sigilbound.Client
             float col = Mathf.Floor(sx);
             float cx = (col + 0.5f - 0.5f * Mathf.Repeat(row, 2) - 0.18f * (VNoise(row, 3.1f, 211) - 0.5f)) * SW, cz = (row + 0.5f) * SH;
             float ec = (float)ArenaFloor.Ring(cx, cz) + (VNoise(col * 0.9f + 31f, row * 1.3f, 271) - 0.5f) * 0.34f;
-            if (ec < 1.18f) return ForgeStone(x, z, stone, dark);
+            // round 5 (reviewer on proof 50579786363): an ember joint ran along an outer stone's edge on into bare soil where its
+            // neighbour was broken away; the outermost stones (ec > 1.0) carry no ember cracks
+            bool outer = ec > 1.0f;
+            if (ec < 1.18f) return ForgeStone(x, z, stone, dark, !outer);
+            float keep = 0;
             if (ec < 1.32f && VNoise(col * 1.7f + 5f, row * 2.1f, 277) > 0.4f)
             {
-                // a broken stone: the part toward the fight stays, the rest is gone along a jagged break
+                // a broken stone: the part toward the fight stays, the rest is gone along a break. Round 5: the break was
+                // a 6/m noise cut with no blend (a dithered, stain-like edge at 3.5 cm texels): now a smoother line (2.4/m), a
+                // soft two-texel edge, and a darker broken lip
                 float brk = (float)ArenaFloor.Ring(x, z) - (float)ArenaFloor.Ring(cx, cz);   // negative toward the fight
-                if (brk * 4.5f + (Fbm(x * 6f, z * 6f, 283, 2) - 0.5f) * 0.6f < 0.05f) return ForgeStone(x, z, stone, dark) * 0.95f;
+                keep = Smooth(0.09f, 0.02f, brk * 4.5f + (Fbm(x * 2.4f, z * 2.4f, 283, 2) - 0.5f) * 0.5f);
+                if (keep >= 0.999f) return ForgeStone(x, z, stone, dark, false) * 0.95f;
             }
-            onStone = false;
+            onStone = keep > 0.5f;
             // rubble: loose chips, thinning out within ~0.6 m of the stones, on scorched soil. Arena review (proof 50567760892):
             // 22 cm cells of 3-8 cm chips with dark shadows read as a fringe of pixel noise at phone size, and soot mixed toward
             // the mortar colour read as a dark blood-red smear on the Last Pyre's red ground. Now fewer, larger chips (35 cm
@@ -530,6 +537,11 @@ namespace Sigilbound.Client
                 c = L(c, c * 0.85f, (1 - Smooth(1.0f, 1.3f, d)) * 0.18f);
                 c = L(c, chip, 1 - Smooth(0.85f, 1.0f, d));
             }
+            if (keep > 0)
+            {
+                var st = ForgeStone(x, z, stone, dark, false) * 0.95f;
+                c = L(c, L(st, st * 0.68f, 4f * keep * (1 - keep)), keep);   // the broken lip a shade darker
+            }
             return c;
         }
 
@@ -537,7 +549,7 @@ namespace Sigilbound.Client
         // stone a little skewed), dark mortar seams with a soft bevel (darker toward the joint, a lit upper-left lip), a tone per
         // stone, worn lighter tops, soot blotches, chips, and ember-orange cracks along some joints (albedo only: the glow
         // comes from the bloom on the warm key). stone: the mid tone (the biome's worn colour); dark: the mortar and soot.
-        public static Color ForgeStone(float x, float z, Color stone, Color dark)
+        public static Color ForgeStone(float x, float z, Color stone, Color dark, bool cracks = true)
         {
             const float SW = 1.1f, SH = 0.8f;
             float row = Mathf.Floor(z / SH);
@@ -561,7 +573,7 @@ namespace Sigilbound.Client
             if (edge < 0.14f && Fbm(x * 9f, z * 9f, 251, 2) > 0.8f) c *= 0.88f;  // chips, along the joints only (arena review: an even speckle read as noise)
             c = L(c, dark * 0.45f, mortar);
             // ember cracks: some joints carry a thin orange line
-            float crack = mortar * Smooth(0.62f, 0.7f, VNoise(col * 0.6f + 11f, row * 0.9f, 257)) * (1 - Smooth(0.006f, 0.016f, edge));
+            float crack = (cracks ? 1f : 0f) * mortar * Smooth(0.62f, 0.7f, VNoise(col * 0.6f + 11f, row * 0.9f, 257)) * (1 - Smooth(0.006f, 0.016f, edge));
             c = L(c, new Color(0.86f, 0.36f, 0.12f), crack * 0.85f);
             return c;
         }

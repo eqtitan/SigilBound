@@ -106,7 +106,7 @@ namespace Sigilbound.Core
                 if (k == Kind.Chip && r < 1.0 && rng.Next() < 0.7) r = 1.0 + rng.Range(0, 0.45);   // rubble gathers at the broken border
                 // arena review round 4 (proof 50575882779): on the forge, chips 1-3 m out in the red field read as pepper. There
                 // they lie only along the broken border (ring 1.08-1.34, where the stones end), and pebbles stay on the stones.
-                if (b.Forge) r = k == Kind.Chip ? 1.08 + rng.Range(0, 0.26) : Math.Min(r, 1.12);
+                if (b.Forge) r = k == Kind.Chip ? 1.2 + rng.Range(0, 0.16) : Math.Min(r, 1.0);   // round 5: chips off the whole stones (they sat on them as dirt)
                 var (cx, cz) = At(a, r);
                 int cluster = 1 + (int)rng.Range(0, k == Kind.Leaf ? 1.99 : 2.99);
                 for (int i = 0; i < cluster && bits.Count < n; i++)
