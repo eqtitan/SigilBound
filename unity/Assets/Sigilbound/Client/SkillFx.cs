@@ -277,7 +277,12 @@ namespace Sigilbound.Client
         public static Color HueSafe(Color c)
         {
             var (r, g, b) = BattleFx.SparkColor(c.r, c.g, c.b);
-            return new Color((float)r, (float)g, (float)b, c.a);
+            var o = new Color((float)r, (float)g, (float)b, c.a);
+            // round 2 (proof 50587312825: embers still pale peach, measured (246, 184, 121)): the project renders in Linear and the
+            // legacy particle shader takes the vertex colour as linear, undecoded (the sky dome's L062 again), so 0.46 green showed
+            // as 0.72. Decoded here, the palette's orange shows as orange.
+            if (QualitySettings.activeColorSpace == ColorSpace.Linear) { o = o.linear; o.a = c.a; }
+            return o;
         }
         void Leaf(Vector3 p, Vector3 v, Color c, float size, float life) => Emit(_leaves, p, v, c, size, life, Random.Range(0, 360f), Random.Range(-260f, 260f));
 
