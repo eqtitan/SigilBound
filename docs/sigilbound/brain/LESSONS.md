@@ -4674,3 +4674,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: a layer drawn over another opaque surface goes first in the queue so depth rejects what it covers.
 - Related: L432, L429
 - Evidence: SBFRAMECOST arena-floor day lines in scratchpad pfloor_*/night/shots.log; unity/Assets/Sigilbound/Client/Scenery.cs (ArenaFloorPaint renderQueue)
+
+## L452 - The arena floor vanished on night arenas: brightness-neutral detail over a near-black field
+- Status: solved
+- Systems: scenes, arena
+- Symptom: the arena floors review (proof 50583715962) found the floor barely readable on the night arenas (a04, a15): on a field two or three levels above black, its detail looked like nothing.
+- Cause: the floor's detail is built as small multipliers centred on 1 (L443), so its contrast scales with the field's own value; at night 7% of a value of 20 is about one level.
+- Fix: SceneryPaint.Floor takes the scene's SceneLight.Night; on night arenas (not the forge) the trodden middle is lifted ArenaFloor.NightTrodden (0.16, against 0.07 by day) and the broad mottling is ArenaFloor.NightContrast (1.7) times stronger. Proof 50587476621: floor-to-field gap 6 -> 10 levels on a04, 5 -> 8 on a15; frame luma up 1-3 levels; no disc; day arenas, the forge and Low identical. Fresh reviewer: clean, a small but visible gain (a04 clearer than a15).
+- Prevention: a multiplicative detail layer needs a night (dark-field) check; judge it with measured floor-to-field gaps, and stop when the lift starts to read as a lit disc (the reviewer: pushing the mottling further reads as stains).
+- Related: L443, L444
+- Evidence: Client/SceneryPaint.cs (FloorTexel, Floor), Core/ArenaFloor.cs (NightTrodden, NightContrast), Client/Scenery.cs (night: Light.Night); proofs 50583715962 (before), 50587476621 (after)
