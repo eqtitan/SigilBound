@@ -831,7 +831,7 @@ namespace Sigilbound.Client
             // them into one blaze; the tongues are wider; each wave is lower and shorter-lived than the last (they sink, not
             // darken), red tips only in the first half; no tongue within BattleFx.RimClear of a unit's feet (lower ones near
             // it), and the arc nearest the camera burns at BattleFx.RimFront of the height. Low: ~25 particles a wave.
-            var feet = Bodies != null ? Bodies() : null;
+            List<Vector3> feet = null;
             var camF = _cam != null ? Vector3.ProjectOnPlane(_cam.transform.forward, Vector3.up).normalized : Vector3.forward;
             // Round 17 (proof 50572195036: the last waves, small from sinking, stood round the rim as a fence of short even
             // stakes until ~1.4 s): six full waves, then the blaze simply ends as its last tongues burn out; each tongue
@@ -839,28 +839,44 @@ namespace Sigilbound.Client
             for (int wave = 0; wave < 6; wave++)
             {
                 float fade = 1f - wave * 0.03f, sink = 1f - wave * 0.06f, spin = Random.value * Mathf.PI * 2;
+                // Round 18 (fresh reviewer on proof 50575886162): tongues rose over the hip and the bow hand of an archer standing
+                // just outside the rim, i.e. in front of it as the camera sees it. The units are read again every wave (they move),
+                // and a tongue is also skipped when it stands between the camera and a unit (in front, within 1.1 m sideways).
+                feet = Bodies != null ? Bodies() : null;
+                float late = wave / 5f;   // 0 first wave, 1 last: later tongues lean yellow, never brown-red (round 18)
                 for (int k = 0; k < (n + 1) / 2; k++)   // the glow band: soft orange light along the rim, under the tongues
                 {
                     float a = spin + (k * 2 + 1) / (float)n * Mathf.PI * 2; var dir = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a));
-                    Spark(_over, g + dir * radius * Random.Range(0.95f, 1.0f) + Vector3.up * 0.12f, dir * 0.08f + Vector3.up * 0.12f, Hdr(FireOrange, 0.6f * fade), Random.Range(0.9f, 1.2f) * sink, Random.Range(0.2f, 0.28f));
+                    Spark(_over, g + dir * radius * Random.Range(0.95f, 1.0f) + Vector3.up * 0.12f, dir * 0.08f + Vector3.up * 0.12f, Hdr(FireOrange, 0.6f + 0.25f * late), Random.Range(0.9f, 1.2f) * sink, Random.Range(0.2f, 0.28f));   // round 18: the band holds as the tongues sink, so the eye reads one band
                 }
                 int m = n + n / 3;
                 for (int k = 0; k < m; k++)
                 {
-                    float a = spin + (k + Random.Range(-0.5f, 0.5f)) / m * Mathf.PI * 2;
+                    // round 18: free angles (natural clusters and gaps), not one tongue per even slot: the even sawtooth read as a fence
+                    float a = spin + Random.value * Mathf.PI * 2;
                     var dir = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a));
                     var at = g + dir * radius * Random.Range(0.92f, 1.06f) + Vector3.up * 0.05f;
                     float clear = 99f;
                     if (feet != null) foreach (var f in feet) { var d = f - at; d.y = 0; clear = Mathf.Min(clear, d.magnitude); }
                     if (clear < (float)BattleFx.RimClear) continue;
+                    bool hides = false;
+                    if (feet != null) foreach (var f in feet)
+                    {
+                        var d = f - at; d.y = 0;
+                        float ahead = Vector3.Dot(d, camF), side = Vector3.Dot(d, Vector3.Cross(Vector3.up, camF));
+                        if (ahead > 0f && ahead < 3f && Mathf.Abs(side) < 1.1f) { hides = true; break; }   // the unit stands behind this tongue
+                    }
+                    if (hides) continue;
+                    float sc = Random.Range(0.6f, 1.4f);   // round 18: uneven sizes
+                    at += Vector3.up * 0.3f * sc;           // round 18: the quad's lower edge sat in the floor and cut a hard flat base
                     float h = sink * Random.Range(0.7f, 1.2f) * Mathf.Lerp(0.4f, 1f, Mathf.Clamp01((clear - (float)BattleFx.RimClear) / 0.8f)) * (Vector3.Dot(dir, camF) < -0.3f ? (float)BattleFx.RimFront : 1f);
                     float life = Mathf.Lerp(0.6f, 1f, sink);
                     // a tongue (round 13: fire colours, no green lift; the night floor is green-blue and an additive yellow
                     // over it read lime): a yellow-white core at the base, an orange body licking up and a little outward
                     // (away from the units inside), deep red at the tips above it while the blaze is young.
-                    if (k % 2 == 0) RimFlameAt(at, dir * 0.1f + Vector3.up * Random.Range(0.4f, 0.7f) * h, Hdr(FireWhite, 1.3f * fade), Random.Range(0.36f, 0.48f) * Mathf.Lerp(0.7f, 1f, h), Random.Range(0.2f, 0.28f) * life);
-                    RimFlameAt(at, dir * Random.Range(0.15f, 0.3f) + Vector3.up * Random.Range(0.8f, 1.3f) * h, Hdr(FireOrange, 1.5f * fade), Random.Range(0.6f, 1.15f) * Mathf.Lerp(0.6f, 1f, h), Random.Range(0.24f, 0.34f) * life);
-                    if (k % 2 == 1 && wave < 4) RimFlameAt(at + Vector3.up * 0.2f * h, dir * Random.Range(0.15f, 0.3f) + Vector3.up * Random.Range(1.2f, 1.7f) * h, Hdr(FireRed, 1.6f * fade), Random.Range(0.45f, 0.65f) * h, Random.Range(0.24f, 0.34f) * life);
+                    if (k % 2 == 0) RimFlameAt(at, dir * 0.1f + Vector3.up * Random.Range(0.4f, 0.7f) * h, Hdr(FireWhite, 1.3f * fade), Random.Range(0.36f, 0.48f) * Mathf.Lerp(0.7f, 1f, h) * sc, Random.Range(0.2f, 0.28f) * life);
+                    RimFlameAt(at, dir * Random.Range(0.15f, 0.3f) + Vector3.up * Random.Range(0.8f, 1.3f) * h, Hdr(Color.Lerp(FireOrange, FireWhite, 0.45f * late), 1.5f * fade), Random.Range(0.6f, 1.15f) * Mathf.Lerp(0.6f, 1f, h) * sc, Random.Range(0.24f, 0.34f) * life);
+                    if (k % 2 == 1 && wave < 2) RimFlameAt(at + Vector3.up * 0.2f * h, dir * Random.Range(0.15f, 0.3f) + Vector3.up * Random.Range(1.2f, 1.7f) * h, Hdr(FireRed, 1.6f * fade), Random.Range(0.45f, 0.65f) * h, Random.Range(0.24f, 0.34f) * life);
                     if (k % 4 == 0) Streak(at + Vector3.up * 0.1f, dir * Random.Range(0.2f, 0.5f) + Vector3.up * Random.Range(1.2f, 2.0f) * h, Hdr(FireOrange, 1.6f), Random.Range(0.035f, 0.06f), Random.Range(0.4f, 0.7f));
                 }
                 yield return new WaitForSeconds(Random.Range(0.1f, 0.13f));
