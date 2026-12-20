@@ -2143,6 +2143,11 @@ namespace Sigilbound.Client
                 // a hero named for this run (-sbClipHeroes): the head from three sides, so a review can judge eyes, face and hair
                 // (at the clip distance a face is 40 px wide), and every clip is played up to its shots, cloth included (lesson L342)
                 bool proof = shoot && _clipExplicit && heroes.Count <= ClipBothSidesList;
+                // game time for every hero named for this run, not only for a proof of three or fewer: a five-hero tour ran on
+                // real time (0.2 s a frame headless), the chains caught up at most SpringSolver.MaxSteps (4/60 s) a frame and
+                // so moved at a third of the body's speed, and a censer, anchor or ball stood off the hand in the shot (runs
+                // 50564851276, 50570261210: SBPOSE gear=steps=4 dt=0.19-0.21 on every shot; lesson L427 on claude/bastian-clips)
+                bool gameTime = shoot && _clipExplicit;
                 if (proof)
                     foreach (var (side, azDeg) in new[] { ("front", 0f), ("left", 50f), ("right", -50f) })
                         yield return FaceFrame(m, m.Style.Idle ?? m.Style.Ready, azDeg, 4f, -1f, H * 0.32f, $"head-{id}-{side}");
@@ -2160,12 +2165,21 @@ namespace Sigilbound.Client
                             // a two-form hero's form 2 clips are shot with the form 2 props (run 47515188998 showed Ashmira's
                             // pomegranate in her Ember Queen clips, so her blade was never on screen)
                             if (def.HasForms) HeroForms.Show(m.Root.transform, HeroActions.FormOf(id, clip));
-                            if (proof)
+                            if (gameTime)
                             {
                                 Time.captureFramerate = ProofFps;   // game time: 1/30 s per frame however slow the renderer is
-                                if (k == 0) for (int w = 0; w < ProofFps / 2; w++) { m.Pose(clip, 0f); yield return null; }   // the last clip's cloth comes to rest first
+                                if (k == 0)
+                                {
+                                    // each clip starts from the hero's idle, as in the game: the tour runs Death, Defeat and Win back to back,
+                                    // and the jump from lying to standing flung a loose chain weapon up over the fist in the next clip's
+                                    // first frames (run 50517909329), a jump the game never makes
+                                    var rest = m.Style.Idle ?? m.Style.Ready;
+                                    if (rest != null && rest != clip) for (int w = 0; w < ProofFps; w++) { m.Pose(rest, 0f); yield return null; }
+                                    for (int w = 0; w < ProofFps / 2; w++) { m.Pose(clip, 0f); yield return null; }   // the last clip's cloth comes to rest first
+                                }
                                 foreach (var t in ClipTour.Approach(k == 0 ? 0f : PilotFrames[k - 1], PilotFrames[k], m.Length(clip), ProofFps)) { m.Pose(clip, t); yield return null; }
-                                Time.captureFramerate = 0;
+                                // game time stays at 1/30 s per frame until the shot is taken: a real-time frame before the shot let the
+                                // chains drop time or reset (SpringSolver.MaxSteps, ResetDt) and the shot caught them off the hand (L427)
                             }
                             m.Pose(clip, PilotFrames[k]);
                             yield return null; yield return null;
@@ -2190,6 +2204,7 @@ namespace Sigilbound.Client
                                 yield return ShotCrop($"clip-{id}-{side}-{clip}-{k}", measure ? () => Tear(c, kk) : (System.Action)null);
                             }
                             else { yield return new WaitForEndOfFrame(); Tear(clip, k); }
+                            if (gameTime) Time.captureFramerate = 0;
                         }
                 }
                 if (probe != null)
@@ -2382,7 +2397,7 @@ namespace Sigilbound.Client
             var head = BodyShaper.Find(root, "Head");
             float hy = head != null ? (head.position.y - feet.y) / H : -1f;
             var sbs = root.GetComponentInChildren<SpringBones>(); string lay = sbs != null ? sbs.LayStates() : "";   // a LayFlat fan's fold state in each clip frame (L367)
-            ShotLog($"SBPOSE {pass} {id} {state} {k} clip={clip} head={hy:0.00} top={(bb.max.y - feet.y) / H:0.00} wide={Mathf.Max(bb.size.x, bb.size.z) / H:0.00}{(lay.Length > 0 ? " lay=" + lay : "")}");
+            ShotLog($"SBPOSE {pass} {id} {state} {k} clip={clip} head={hy:0.00} top={(bb.max.y - feet.y) / H:0.00} wide={Mathf.Max(bb.size.x, bb.size.z) / H:0.00}{(lay.Length > 0 ? " lay=" + lay : "")}{(sbs != null ? " gear=" + sbs.StepState() : "")}");
         }
 
         // A centred square crop of the frame as JPEG (the pilot tour shoots about 600 frames).

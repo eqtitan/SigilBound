@@ -33,6 +33,9 @@ namespace Sigilbound.Client
         BodyPhysics _body;
         // a death or defeat clip is playing (HeroModel.SetCurrent): solvers lay a LayFlat fan at once when he is on his back (L364)
         public void SetLying(bool on) { foreach (var g in _groups) g.Solver.Lying = on; }
+        // the solver steps of the last frame and its game time, for the tour's SBPOSE line: steps=4 at dt over 4/60 s means the
+        // chains dropped time (SpringSolver.MaxSteps), steps=1 after a long frame a reset (ResetDt); a capture must show neither (L427)
+        public string StepState() { foreach (var g in _groups) return string.Format(System.Globalization.CultureInfo.InvariantCulture, "steps={0} dt={1:0.000}", g.Solver.StepsTaken, _lastDt); return ""; }
         public string LayStates() { var s = ""; foreach (var g in _groups) { var l = g.Solver.LayState; if (l.Length > 0) s += (s.Length > 0 ? "," : "") + l; } return s; }
         readonly List<Group> _groups = new List<Group>();
         int _joints;
