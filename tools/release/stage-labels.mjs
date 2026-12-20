@@ -27,6 +27,8 @@ export const RULES = {
     // art by itself: a look change made by code shows in the candidate build, which the art director gates on every stage.
     (f) => /^unity\/Tools~\/(models|blenderforge)\/.*\.json$/.test(f) && !/package(-lock)?\.json$/.test(f),
     (f) => f.startsWith("unity/Assets/StreamingAssets/Models/") && !f.endsWith(".md"),
+    // Art dropped by Codex or a person for Claude to integrate (docs/sigilbound/studio/CODEX_WORKFLOW.md): manifests count too.
+    (f) => f.startsWith("unity/Tools~/artgen/intake/") && !f.endsWith(".md") && !f.endsWith("TEMPLATE.manifest.json"),
     (f) => f.startsWith("unity/Assets/Sigilbound/Art/") || f.startsWith("unity/Assets/Sigilbound/Shaders/") || f.startsWith("unity/Assets/Sigilbound/Client/Shaders/"),
     (f) => /^unity\/Assets\/Sigilbound\/Core\/(Kit|Art|Rig)\//.test(f),
     (f) => /^unity\/Assets\/Sigilbound\/Core\/(Looks|HeroArt[^/]*|FaceExpressions|SpringSolver|SceneGen|SceneMeshes[^/]*|Biomes)\.cs$/.test(f),

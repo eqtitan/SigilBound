@@ -4286,3 +4286,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: an engine class reached only by name (CreatePrimitive, AddComponent(Type) from a string, Resources by type) goes in link.xml; CI's Linux builds don't strip, so a phone check's error counts are the only proof. Read the phone check's error list on every build, not only its fps.
 - Related: L001
 - Evidence: owner phone check build 2128 (0.22.0); unity/Assets/Sigilbound/link.xml; unity/Tests~/StoreBuildTests.cs
+
+## L418 - A second agent (Codex) needed an intake lane: the repo had no LFS, no scenes to smart-merge, and Codex cloud can't push binaries
+- Status: decision
+- Systems: process, ci, art-pipeline, licensing
+- Symptom: owner 2026-12-20 asked for a shared workflow where ChatGPT Codex delivers models, textures (2K PBR), animations and code and Claude integrates in Unity. The usual Unity checklist (LFS for FBX/PNG/PSD, UnityYAMLMerge, .meta discipline) did not fit this repo.
+- Cause: the Unity project is code-built (no scenes, prefabs, materials or .meta committed; models are .glb read at runtime), its ~870 MB history already holds about 2,000 plain-git .glb/.png/.jpg/.ogg files that the CI build reads without fetching LFS, and Codex cloud tasks have had trouble opening PRs with binary files.
+- Fix: claude/project-thread-bngulp: AGENTS.md (read by Codex), docs/sigilbound/studio/CODEX_WORKFLOW.md, the intake folder unity/Tools~/artgen/intake with TEMPLATE.manifest.json, tools/intake/check-intake.mjs + tests and the Sigilbound art intake workflow; .gitattributes sends only authoring formats the repo had none of to LFS (no history rewrite); stage-labels counts intake drops as art.
+- Prevention: game formats stay plain git unless the repo nears GitHub size limits (then migrate in one planned step, every branch rebased); any LFS-type file committed as a plain blob fails CI; Codex art goes to intake, never straight into the pipeline folders; Codex binary drops come from the Codex CLI on the owner's PC; YAML smart merge is added only together with committed .meta files.
+- Related: L014, L092, L007, L162, L004
+- Evidence: AGENTS.md; docs/sigilbound/studio/CODEX_WORKFLOW.md; tools/intake/check-intake.mjs; .github/workflows/sigilbound-intake.yml
