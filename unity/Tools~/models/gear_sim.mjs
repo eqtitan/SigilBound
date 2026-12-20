@@ -768,6 +768,9 @@ export function playTour(id, opts = {}) {
   };
   const wait = (u, max = 8) => { for (let w = 0; w < max && norm() < u; w += dt) frame(); };
   const hold = (sec) => { for (let w = 0; w < sec; w += dt) frame(); };
+  // opts.bindFirst / SB_BIND_FIRST=1: one solver update on the bind pose before the idle, as the game's first update (L367 pass 5 and 13):
+  // a fan's back and up (ReadBack, the axes of SpringRig.Sweep and Lift) are read once from the first pose, and Sword_Idle leans 24 degrees
+  if (opts.bindFirst || process.env.SB_BIND_FIRST) { world = bindWorld(h); applySprings(h, world, rig, null, !!opts.noSpring, null, dt); }
   play({ name: idle, fade: 0, speed: 1, loop: true }); hold(1);
   if (opts.gearRoll) {
     // the real build's gear shots in their own order (ShotsMode capes, gear: true): run, then the strike played through
