@@ -4377,11 +4377,11 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Evidence: SBHUMAN and SBGEAR lines in run 50564851276 (claude/bastian-clips 3c221026); revert in the L432 commit
 
 ## L427 - A five-hero clip tour ran on real time: the chains got 4 solver steps a frame and lagged the body
-- Status: open
+- Status: solved
 - Systems: tooling, character-td, rig-runtime
 - Symptom: real builds 50517909329, 50564851276 and 50570261210: Ansel's censer stood up off his hand (Defeat-0/1), tucked into his robe hem (Win-0); Dorian's anchor lay up his forearm (Win-0); Bastian's ball stood up as he lay (Death-3/5) and stuck out stiff while kneeling (Defeat-1/2). A different set each build: Bastian looked worse in the second build with no change to his chain.
 - Cause: the game-time capture (Time.captureFramerate = 30) and the idle settle ran only when `proof` was true, and proof needs three heroes or fewer (ClipBothSidesList). The tours named five, so every frame ran on real time, about 0.2 s headless. The solver catches up at most MaxSteps (4 x 1/60 s) a frame and drops the rest, so the chains moved at a third of the body's speed and trailed in odd places in the shot. It was never a reset: SBPOSE gear=steps=4 dt=0.19-0.21 on all 648 shots of 50570261210, no frame over ResetDt (0.25 s). The first fix (keep game time up to the shot) was right but inside the proof-only branch, so it never ran.
-- Fix: ShotsMode `gameTime = shoot && _clipExplicit` drives captureFramerate and the idle settle for every named-hero tour; `proof` only adds the face frames.
+- Fix: ShotsMode `gameTime = shoot && _clipExplicit` drives captureFramerate and the idle settle for every named-hero tour; `proof` only adds the face frames. Proven in run 50584134930: SBPOSE gear=steps=2 dt=0.033 on all 648 shots, all 11 faulty frames fixed (main: PR #291).
 - Prevention: before blaming a solver theory, read the log line that measures it (here SBPOSE gear=steps/dt), and check that the fix's branch runs in the build being judged (hero count, flags). Every capture that shows physics runs on game time up to the shot.
 - Related: L005, L425, L426
 - Evidence: unity/Assets/Sigilbound/Client/ShotsMode.cs (clip loop, gameTime), Core/SpringSolver.cs MaxSteps, run 50570261210 br_motion/shots.log
@@ -4446,3 +4446,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: when a fault "shows in every frame", render the bind pose first: if it is there at rest it is mesh or paint, not motion. Render solid (grey albedo) next to textured to tell a torn edge from a painted one. A dark painted detail (tuft, tattoo, ash mark) needs a colour, inner detail and a soft edge, or the lifted-dark shader turns it into a hole; check it through the shader's colour path.
 - Related: L423, L429, L008, L004
 - Evidence: unity/Tools~/blenderforge/robe_hem_ansel.py; unity/Tools~/artgen/sources/ansel/v2/robe_spikes_tris.txt; unity/Tools~/artgen/sources/ansel/v2/README.md
+
+## L434 - A walk or run previewed with travel hid a whip hanging across the legs in the in-place tour shot
+- Status: solved
+- Systems: animation, character-td, tooling
+- Symptom: real build 50584134930, Ysolde Walk_Loop-1..4 and Run-1..4 (front): the whip hung from her right fist straight down across the front of her thighs and shins. The previews and the clearance metric said clear (Walk 41 cm, Run 37 cm).
+- Cause: gear_sim --carry moves the hero forward, so the whip trailed out behind her; the clip tour plays the walk and run in place, where it hangs straight down from the fist. Her run carry held the fist at the hip, right over the striding legs. The preview camera also had no view matching the tour's.
+- Fix: chain_set.py POSES ysolde run = fist held well out from the hip (V(-0.85, 0.1, -0.52), aim V(-0.75, 0.15, -0.64)); gear_sim.mjs view `tour` (az -55, el 33) = the clip tour's camera. In-place preview: the whip hangs beside her legs in Walk and mostly in Run; clearance Run 37 -> 50 cm, BigHit 32 -> 48 cm, Defeat 34 -> 44 cm; sweep clean.
+- Prevention: preview locomotion twice, with --carry (the game's travel) and without (the tour's in-place shot) from the `tour` view; a hanging weapon on the carry hand needs the fist clear of the striding legs in both.
+- Related: L432, L428, L425
+- Evidence: unity/Tools~/blenderforge/chain_set.py POSES ysolde run; unity/Tools~/models/gear_sim.mjs VIEWS tour

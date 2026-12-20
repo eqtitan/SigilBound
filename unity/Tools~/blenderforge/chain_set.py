@@ -260,7 +260,7 @@ POSES = {
     "ysolde": dict(
         death_src="Defeat_Slump",   # on her back (Death01) the whip's chain vanished under her (real build 50434836797 Death-3..5)
         guard=(V(-0.5, -0.05, -0.86), V(-0.6, -0.35, -0.72), V(-0.72, -0.05, -0.69)),   # right fist out at the hip, the whip aimed out to her side: aimed down-forward its floor end lay in front of her feet and read as pooled round her shins from the battle camera (real build 50564851276 Idle)
-        run=(V(-0.62, -0.05, -0.78), V(-0.7, -0.35, -0.62), V(-0.55, 0.05, -0.83)),   # fist out wide: the whip swung through her legs (real build Run-3)
+        run=(V(-0.85, 0.1, -0.52), V(-0.85, 0.05, -0.52), V(-0.75, 0.15, -0.64)),   # fist held well out from her hip: at the hip the whip hung straight down across the front of her legs in Walk and Run (real builds Run-3, 50584134930 Walk-1..4, Run-1..4)
         free=FREE_REST,
         moves={
             "Strike": [K(0, G, G, G, G),                                                                   # overhead crack (contact 11)
