@@ -43,7 +43,4 @@ echo "built $W/final/$H.glb"
 # model (upper-arm hollow and fin smoothed, round-arm normals; real build 50517912215), then violet eyes as on her card: the
 # stored paint closeup/eyes_paint.png (paint_irises.py --iris 158,84,224 --pupil 0.36 --irisr 1.3 --sclera 178,158,176
 # --lash 22,8,26 --eye 198,528,142,46 --eye 810,535,142,46 on "node project_paint.mjs render morwenna DIR eyes=0,0,0,1.742,0.03,0.06")
-# baked with "project_paint.mjs bake morwenna DIR eyes=PAINT@3@Head@60 --radius 16 --size 2048", then morw_eyeglow.py
-# (albedo before the eye bake, albedo after, the glow PNG, gain 0.3: a soft violet tint; at 1.0, run 50572878310 drew
-# pale lamps over the whole eye; the irises glow like her card's; real build 50568930996
-# showed them dark under the brow without it), and compress-textures.py.
+# baked with "project_paint.mjs bake morwenna DIR eyes=PAINT@3@Head@60 --radius 16 --size 2048", and compress-textures.py.
