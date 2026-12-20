@@ -302,74 +302,279 @@ namespace Sigilbound.Client
         // ring (the lane keeps more of its value); lift: raises a very dark biome's worn ring; spots: leaf litter, ash or
         // shingle blotches in the biome's colour (alpha = amount), seeded per stage. forge: the Sigil Forge / Last Pyre floor
         // (ForgeStone): fitted flagstones with mortar, worn tops, soot and a few ember cracks across the whole fighting area.
-        // World space, so the 512 px arena patch (Scenery: GroundArena) and the 256 px field agree where they meet.
+        // World space, so the 512 px arena patch (Scenery: the field's submesh 1) and the 256 px field agree where they meet.
         public static Texture2D Ground(Color g1, Color g2, Color worn, Color rock, uint seed, bool flag, Color wet, float waterZ, Color horizon, int n = 256, float extent = 45f,
-                                       float[] path = null, float world = 1f, float lane = 1f, float lift = 1f, Color spots = default, bool forge = false)
+                                       float[] path = null, float world = 1f, float lane = 1f, float lift = 1f, Color spots = default, bool forge = false,
+                                       System.Action<Color32[]> pixels = null, bool bare = false)
         {
             var t = Tex(n, n, "GroundPaint", true, TextureWrapMode.Clamp);
             var px = new Color32[n * n];
-            float sd = seed;
+            var s = new GroundSpec { G1 = g1, G2 = g2, Worn = worn, Rock = rock, Sd = seed, Flag = flag, Wet = wet, WaterZ = waterZ, Horizon = horizon, Path = path, World = world, Lane = lane, Lift = lift, Spots = spots, Forge = forge, Bare = bare };
             Each(n, y =>
             {
                 for (int x = 0; x < n; x++)
                 {
                     // Unity's Plane maps u to -X and v to -Z; invert so world (wx, wz) lines up.
                     float wx = -(x / (n - 1f) * 2 - 1) * extent, wz = -(y / (n - 1f) * 2 - 1) * extent;
-                    float big = Fbm(wx * 0.06f + sd, wz * 0.06f, 11, 4), mid = Fbm(wx * 0.35f, wz * 0.35f + sd, 23, 3);
-                    Color c = L(g1, g2, Smooth(0.3f, 0.7f, big * 0.7f + mid * 0.3f));
-                    c *= 0.9f + 0.2f * Fbm(wx * 2.2f + wz * 0.6f, wz * 0.5f - wx * 0.2f, 37, 2); // painted strokes
-                    // stage blotches: leaf litter, ash, shingle (seeded per stage)
-                    if (spots.a > 0) c = L(c, spots, Smooth(0.62f, 0.72f, Fbm(wx * 0.45f + sd * 0.37f, wz * 0.45f, 97, 3)) * spots.a);
-                    // the road toward the landmark: worn soil with a ragged edge and two darker ruts
-                    if (path != null && path.Length >= 4)
-                    {
-                        float pd = PathDist(path, wx, wz) + (Fbm(wx * 0.7f, wz * 0.7f, 101, 2) - 0.5f) * 0.7f;
-                        if (pd < 2f)
-                        {
-                            Color soil = L(worn, worn * 0.8f, Fbm(wx * 1.3f, wz * 1.3f, 103, 3));
-                            c = L(c, soil, Smooth(1.5f, 0.9f, pd) * 0.85f);
-                            float rut = Mathf.Exp(-Mathf.Pow((Mathf.Abs(pd) - 0.45f) / 0.09f, 2));
-                            c *= 1 - 0.12f * rut * Smooth(1.5f, 0.9f, pd);
-                        }
-                    }
-                    float e = Mathf.Sqrt(Mathf.Pow(wx / 5.4f, 2) + Mathf.Pow((wz - 0.6f) / 5.0f, 2));
-                    float tint = world;
-                    if (e < 2.2f)
-                    {
-                        float en = Fbm(wx * 0.8f, wz * 0.8f, 41, 3);
-                        float wk = Smooth(1.42f, 1.0f, e + (en - 0.5f) * 0.35f);
-                        Color soil = L(worn, worn * 0.78f, Fbm(wx * 1.6f, wz * 1.6f, 53, 3)) * lift;
-                        c = L(c, soil, wk * 0.92f);
-                        tint = world + (lane - world) * Smooth(1.6f, 1.0f, e);   // the ring keeps more of its value at dusk and night
-                        float rim = Mathf.Exp(-Mathf.Pow((e - 1.05f - (en - 0.5f) * 0.3f) / 0.07f, 2)); // the trodden rim
-                        c *= 1 - 0.18f * rim;
-                        if (Fbm(wx * 4.5f, wz * 4.5f, 61, 2) > 0.7f) c = L(c, rock, wk * 0.5f); // pebbles
-                        if (flag && e < 1.25f)
-                        {
-                            float gx = wx * 0.9f + 0.5f * Mathf.Repeat(Mathf.Floor(wz * 0.9f), 2), gz = wz * 0.9f;
-                            float gap = Mathf.Min(Mathf.Abs(gx - Mathf.Round(gx)), Mathf.Abs(gz - Mathf.Round(gz)));
-                            float tile = Smooth(0.03f, 0.07f, gap) * (Fbm(wx * 0.5f, wz * 0.5f, 71, 2) > 0.42f ? 1 : 0);
-                            float tone = 0.85f + 0.3f * VNoise(Mathf.Floor(gx), Mathf.Floor(gz), 73);
-                            c = L(c, L(rock * 0.6f, rock * tone, tile), Smooth(1.25f, 0.6f, e) * 0.85f);
-                        }
-                        if (forge) c = L(c, ForgeStone(wx, wz, worn * lift, rock), Smooth(1.38f, 1.02f, e + (en - 0.5f) * 0.25f));
-                    }
-                    if (waterZ > 0) c = L(c, wet, Smooth(waterZ - 3f, waterZ - 0.5f, wz));
-                    c *= (0.94f + 0.12f * Fbm(wx * 3, wz * 3, 83, 2)) * tint;
-                    float hn = (Fbm(wx * 0.3f, wz * 0.3f, 91, 2) - 0.5f) * 3f;
-                    c = L(c, horizon, Mathf.Max(Smooth(21f, 27.5f, wz + hn), Smooth(23f, 29.5f, Mathf.Abs(wx) + hn)) * 0.75f);
-                    px[y * n + x] = C32(c);
+                    px[y * n + x] = C32(GroundTexel(in s, wx, wz));
                 }
             });
+            pixels?.Invoke(px);   // the arena floor copies these texels exactly (Scenery.FieldSampler)
             Fold(px); t.SetPixels32(px); t.Apply(true, true);
             return t;
+        }
+
+        // Everything one ground texel needs (Ground's arguments).
+        public struct GroundSpec
+        {
+            public Color G1, G2, Worn, Rock, Wet, Horizon, Spots; public float Sd, WaterZ, World, Lane, Lift, Dry; public bool Flag, Forge, Bare, Night; public float[] Path;
+        }
+
+        // One texel of the painted ground at world (wx, wz).
+        static Color GroundTexel(in GroundSpec s, float wx, float wz)
+        {
+            float sd = s.Sd;
+            Color worn = s.Worn, rock = s.Rock, spots = s.Spots;
+            float big = Fbm(wx * 0.06f + sd, wz * 0.06f, 11, 4), mid = Fbm(wx * 0.35f, wz * 0.35f + sd, 23, 3);
+            Color c = L(s.G1, s.G2, Smooth(0.3f, 0.7f, big * 0.7f + mid * 0.3f));
+            c *= 0.9f + 0.2f * Fbm(wx * 2.2f + wz * 0.6f, wz * 0.5f - wx * 0.2f, 37, 2); // painted strokes
+            // stage blotches: leaf litter, ash, shingle (seeded per stage)
+            if (spots.a > 0) c = L(c, spots, Smooth(0.62f, 0.72f, Fbm(wx * 0.45f + sd * 0.37f, wz * 0.45f, 97, 3)) * spots.a);
+            // the road toward the landmark: worn soil with a ragged edge and two darker ruts
+            if (s.Path != null && s.Path.Length >= 4)
+            {
+                float pd = PathDist(s.Path, wx, wz) + (Fbm(wx * 0.7f, wz * 0.7f, 101, 2) - 0.5f) * 0.7f;
+                if (pd < 2f)
+                {
+                    Color soil = L(worn, worn * 0.8f, Fbm(wx * 1.3f, wz * 1.3f, 103, 3));
+                    c = L(c, soil, Smooth(1.5f, 0.9f, pd) * 0.85f);
+                    float rut = Mathf.Exp(-Mathf.Pow((Mathf.Abs(pd) - 0.45f) / 0.09f, 2));
+                    c *= 1 - 0.12f * rut * Smooth(1.5f, 0.9f, pd);
+                }
+            }
+            float e = Mathf.Sqrt(Mathf.Pow(wx / 5.4f, 2) + Mathf.Pow((wz - 0.6f) / 5.0f, 2));
+            float tint = s.World;
+            if (e < 2.2f)
+            {
+                float en = Fbm(wx * 0.8f, wz * 0.8f, 41, 3);
+                float wk = Smooth(1.42f, 1.0f, e + (en - 0.5f) * 0.35f);
+                // Arena review round 4 (proof 50575882779): under a forge arena floor the field's own 35 cm stones, rubble and pale
+                // worn-soil wash showed through the floor's outer band (which copies the field's texels) as a dark smudge and pale
+                // pink stains. With the floor on (bare) the forge field stays plain soil: the floor paints the stones sharp itself.
+                if (s.Forge && s.Bare) wk = 0;
+                Color soil = L(worn, worn * 0.78f, Fbm(wx * 1.6f, wz * 1.6f, 53, 3)) * s.Lift;
+                c = L(c, soil, wk * 0.92f);
+                tint = s.World + (s.Lane - s.World) * Smooth(1.6f, 1.0f, e);   // the ring keeps more of its value at dusk and night
+                float rim = Mathf.Exp(-Mathf.Pow((e - 1.05f - (en - 0.5f) * 0.3f) / 0.07f, 2)); // the trodden rim
+                if (!(s.Forge && s.Bare)) c *= 1 - 0.18f * rim;
+                if (Fbm(wx * 4.5f, wz * 4.5f, 61, 2) > 0.7f) c = L(c, rock, wk * 0.5f); // pebbles
+                if (s.Flag && e < 1.25f && !(s.Forge && s.Bare))
+                {
+                    float gx = wx * 0.9f + 0.5f * Mathf.Repeat(Mathf.Floor(wz * 0.9f), 2), gz = wz * 0.9f;
+                    float gap = Mathf.Min(Mathf.Abs(gx - Mathf.Round(gx)), Mathf.Abs(gz - Mathf.Round(gz)));
+                    float tile = Smooth(0.03f, 0.07f, gap) * (Fbm(wx * 0.5f, wz * 0.5f, 71, 2) > 0.42f ? 1 : 0);
+                    float tone = 0.85f + 0.3f * VNoise(Mathf.Floor(gx), Mathf.Floor(gz), 73);
+                    c = L(c, L(rock * 0.6f, rock * tone, tile), Smooth(1.25f, 0.6f, e) * 0.85f);
+                }
+                if (s.Forge && !s.Bare) c = ForgeFloor(wx, wz, worn * s.Lift, rock, c, e, out _);
+            }
+            if (s.WaterZ > 0) c = L(c, s.Wet, Smooth(s.WaterZ - 3f, s.WaterZ - 0.5f, wz));
+            c *= (0.94f + 0.12f * Fbm(wx * 3, wz * 3, 83, 2)) * tint;
+            float hn = (Fbm(wx * 0.3f, wz * 0.3f, 91, 2) - 0.5f) * 3f;
+            c = L(c, s.Horizon, Mathf.Max(Smooth(21f, 27.5f, wz + hn), Smooth(23f, 29.5f, Mathf.Abs(wx) + hn)) * 0.75f);
+            return c;
+        }
+
+        // ---------- the arena floor (Core/ArenaFloor; Scenery: the field's submesh 1): sharp (512 px over about 17 m, 256 on Low) detail
+        // over the field's own colour. field(x, z) is the field texture exactly as the field mesh shows it at that spot (its
+        // texels through its own uv mapping, Scenery.FieldSampler), so at the outline the floor IS the field, in every chapter,
+        // whatever that mapping and paint are (review A2 round 3: a disc of another hue or brightness; L431). The detail is a
+        // brightness-neutral overlay (grain, mottling, scuffs, boot prints, hairline cracks on dry ground, small stones in the
+        // chapter's palette at the field's brightness; its mean multiplier is 1.0, Tests~ SceneGenTests) that fades out along a
+        // noisy band toward the ragged outline. The forge's stones (A1) are painted on top as before.
+        // Texels well outside the outline are not painted (the mesh never shows them): each copies its row's nearest painted texel.
+        // Rows are painted in parallel (pure functions of the world position), the texture is made on the main thread.
+        public static Texture2D Floor(System.Func<float, float, Color> field, Color g2, Color worn, Color rock, Color spots, int n, float extent, uint floorSeed,
+                                      bool forge = false, float dry = 0.5f, float lift = 1f, bool night = false)
+        {
+            var t = Tex(n, n, "ArenaFloorPaint", true, TextureWrapMode.Clamp);
+            var px = new Color32[n * n];
+            var s = new GroundSpec { G2 = g2, Worn = worn, Rock = rock, Spots = spots, Forge = forge, Dry = dry, Lift = lift, Night = night };
+            System.Threading.Tasks.Parallel.For(0, n, y =>
+            {
+                int first = -1, last = -1;
+                for (int x = 0; x < n; x++)
+                {
+                    float wx = -(x / (n - 1f) * 2 - 1) * extent, wz = -(y / (n - 1f) * 2 - 1) * extent;
+                    double ring = ArenaFloor.Ring(wx, wz), edge = ArenaFloor.Edge(ArenaFloor.Angle(wx, wz), floorSeed, forge);
+                    if (ring > edge + 0.06) continue;
+                    px[y * n + x] = C32R(FloorTexel(in s, field(wx, wz), wx, wz, (float)ring, (float)edge));
+                    if (first < 0) first = x; last = x;
+                }
+                if (first < 0) { var c0 = C32R(field(0, -(y / (n - 1f) * 2 - 1) * extent)); for (int x = 0; x < n; x++) px[y * n + x] = c0; return; }
+                for (int x = 0; x < first; x++) px[y * n + x] = px[y * n + first];
+                for (int x = last + 1; x < n; x++) px[y * n + x] = px[y * n + last];
+            });
+            t.SetPixels32(px); t.Apply(true, true);
+            return t;
+        }
+
+        static float Lum(Color c) => 0.2126f * c.r + 0.7152f * c.g + 0.0722f * c.b;
+        // Rounded, not truncated: the floor re-stores the field's 8-bit texels, and truncating again lost half a level per channel,
+        // a hue lean on dark grounds at night (L440).
+        static Color32 C32R(Color c) => new Color32((byte)Mathf.RoundToInt(Mathf.Clamp01(c.r) * 255), (byte)Mathf.RoundToInt(Mathf.Clamp01(c.g) * 255), (byte)Mathf.RoundToInt(Mathf.Clamp01(c.b) * 255), 255);
+        // `col`'s hue at brightness `lum` (palette tints that never darken or lighten the floor by themselves).
+        static Color AtLum(Color col, float lum) { float l = Lum(col); return l < 1e-4f ? new Color(lum, lum, lum, 1) : col * (lum / l); }
+
+        // One floor texel over the field's colour c. ring/edge: ring units here and the ragged outline's at this angle.
+        public static Color FloorTexel(in GroundSpec s, Color c, float x, float z, float ring, float edge)
+        {
+            // the fade toward the outline: a band of noisy width (0.25-0.6 ring units), jittered in place, so no circle reads
+            float fw = 0.25f + 0.35f * Fbm(x * 0.45f + 13f, z * 0.45f, 467, 3);
+            float k = Smooth(edge + 0.02f, edge - fw, ring + (Fbm(x * 1.7f, z * 1.7f, 469, 2) - 0.5f) * 0.12f);
+            float wk = Smooth(1.42f, 1.0f, ring + (Fbm(x * 0.8f, z * 0.8f, 41, 3) - 0.5f) * 0.5f);   // how trodden: the fight's middle
+            // broad mottling and painted strokes: value only, centred on 1
+            // night (L452): the same detail at night sat a level or two above black and the floor vanished (review on proof
+            // 50583715962, a04 and a15): the broad mottling and strokes get more contrast there
+            float nk = s.Night && !s.Forge ? (float)ArenaFloor.NightContrast : 1f;
+            c *= 1 + (Fbm(x * 0.7f, z * 0.7f + 3f, 53, 3) - 0.5f) * 0.14f * k * nk;
+            c *= 1 + (Fbm(x * 2.2f + z * 0.6f, z * 0.5f - x * 0.2f, 37, 2) - 0.5f) * 0.1f * k * nk;
+            bool stone = false;
+            if (s.Forge) c = ForgeFloor(x, z, s.Worn * s.Lift, s.Rock, c, ring, out stone);
+            var field = c;
+            // the soil detail (pebbles, prints, cracks) stays off the stones: over them it read as dark pock marks on every tile
+            // face (Last Pyre review, proof 50572557093)
+            if (!stone) c = FloorDetail(in s, c, x, z, k, wk);
+            // round 4 (reviewer: on a dark arena, 15-6, main's lighter trodden disc marked the fight and the floor lost it): the
+            // trodden middle a little lighter, off the forge
+            // at night more (L452): the trodden middle is what frames the fight once the field around it goes dark
+            if (!s.Forge) c *= 1 + (float)(s.Night ? ArenaFloor.NightTrodden : 0.07) * wk * k;
+            // the last 0.3-0.6 ring units before the outline take the field's own hue at the detail's brightness, so the palette's
+            // stones and crack tints never lean the colour where the floor meets the field (15-6, L440); the forge keeps its stones
+            if (!s.Forge) c = L(c, AtLum(field, Lum(c)), Smooth(edge - 0.6f, edge - 0.3f, ring));
+            return c;
+        }
+
+        // The floor's own detail at world (x, z); k fades it out toward the outline, wk: how worn the earth is here (1 in the ring).
+        // Small value shifts around the field's colour (mean multiplier 1.0); stones and crack tints from the chapter's palette at
+        // the field's brightness.
+        static Color FloorDetail(in GroundSpec s, Color c, float x, float z, float k, float wk)
+        {
+            float lum = Lum(c);
+            // grain: fine soil grit on worn earth, short-grass speckle where the field's grass meets the ring
+            c *= 1 + (VNoise(x * 30f, z * 30f, 431) - 0.5f) * 0.14f * k * wk;
+            c *= 1 + (VNoise(x * 22f, z * 22f, 421) - 0.5f) * 0.16f * k * (1 - wk) * (s.Forge ? 0.4f : 1f);
+            // scuffs: feet dragged across the ring, lighter streaks running across the fight
+            if (!s.Forge) c = L(c, c * 1.1f, Smooth(0.62f, 0.76f, Fbm(x * 5.5f, z * 1.4f, 433, 2)) * 0.5f * k * wk);
+            // hairline cracks on dry ground: the fbm's half-way line winds like a crack; fewer under grass. Their shade is the
+            // base a little darker, leaning toward the chapter's rock (red rock, sand, frost and swamp differ)
+            if (!s.Forge && s.Dry > 0)
+            {
+                float line = Mathf.Abs(Fbm(x * 0.9f + 5f, z * 0.9f, 307, 3) - 0.5f);
+                float crack = (1 - Smooth(0.005f, 0.014f, line)) * Smooth(0.35f, 0.6f, Fbm(x * 0.4f, z * 0.4f + 3f, 311, 2)) * (0.3f + 0.7f * wk);
+                Color cc = L(c * 0.84f, AtLum(s.Rock, lum * 0.84f), 0.35f);
+                c = L(c, cc, crack * k * s.Dry * 0.75f);
+            }
+            // boot prints on worn earth: an oval sole and a heel in a random cell, a shade darker, with a faint lighter rim
+            if (!s.Forge && wk > 0.3f)
+            {
+                const float cell = 0.8f;
+                int ix = Mathf.FloorToInt(x / cell), iz = Mathf.FloorToInt(z / cell);
+                if (Hash(ix, iz, 401) < 0.32f)
+                {
+                    float fx = (ix + 0.3f + 0.4f * Hash(ix, iz, 403)) * cell, fz = (iz + 0.3f + 0.4f * Hash(ix, iz, 405)) * cell;
+                    float ang = (Hash(ix, iz, 409) - 0.5f) * 1.4f + (Hash(ix, iz, 411) < 0.5f ? 0f : Mathf.PI) + Mathf.PI * 0.5f;
+                    float dx = x - fx, dz = z - fz, ca = Mathf.Cos(ang), sa = Mathf.Sin(ang);
+                    float along = dx * ca + dz * sa, across = -dx * sa + dz * ca;
+                    float sole = Mathf.Pow((along - 0.03f) / 0.09f, 2) + Mathf.Pow(across / 0.045f, 2);
+                    float heel = Mathf.Pow((along + 0.095f) / 0.045f, 2) + Mathf.Pow(across / 0.04f, 2);
+                    float d = Mathf.Min(sole, heel);
+                    float print = 1 - Smooth(0.7f, 1.0f, d), rim = Smooth(0.85f, 1.05f, d) * (1 - Smooth(1.05f, 1.45f, d));
+                    float a = k * Smooth(0.3f, 0.7f, wk) * (0.6f + 0.4f * Hash(ix, iz, 413));
+                    c = L(c, c * 0.86f, print * 0.6f * a);
+                    c = L(c, c * 1.07f, rim * 0.35f * a);
+                }
+            }
+            // small stones: one in some 32 cm cells, coloured from the chapter's palette (rock, worn earth, grass, litter) at
+            // about the base's brightness, a lit top toward the key and a soft contact shadow on the far side
+            {
+                const float cell = 0.32f;
+                int ix = Mathf.FloorToInt(x / cell), iz = Mathf.FloorToInt(z / cell);
+                if (Hash(ix, iz, 451) < 0.2f + 0.16f * s.Dry)
+                {
+                    float sx = (ix + 0.28f + 0.44f * Hash(ix, iz, 453)) * cell, sz = (iz + 0.28f + 0.44f * Hash(ix, iz, 457)) * cell;
+                    float r = 0.018f + 0.032f * Hash(ix, iz, 461);
+                    float dx = x - sx, dz = z - sz, d = Mathf.Sqrt(dx * dx + dz * dz) / r;
+                    float sh = Mathf.Sqrt((dx - r * 0.35f) * (dx - r * 0.35f) + (dz + r * 0.35f) * (dz + r * 0.35f)) / r;
+                    c = L(c, c * 0.82f, (1 - Smooth(0.9f, 1.35f, sh)) * 0.5f * k);
+                    float pick = Hash(ix, iz, 465);
+                    Color hue = pick < 0.4f ? s.Rock : pick < 0.7f ? s.Worn : pick < 0.88f || s.Spots.a <= 0 ? s.G2 : s.Spots;
+                    Color st = L(AtLum(hue, lum * (0.95f + 0.3f * Hash(ix, iz, 463))), c, 0.3f) * (1.03f + 0.12f * Mathf.Clamp(-(dx - dz) / r, -1f, 1f));
+                    c = L(c, st, (1 - Smooth(0.8f, 1.0f, d)) * k);
+                }
+            }
+            return c;
+        }
+
+        // The forge floor (ForgeStone) inside its ragged border: whole stones well inside (a stone stays whole while its centre,
+        // jittered per stone, is inside ring 1.18), broken half-stones in the band beyond, then loose chips and soot fading out
+        // by ring 1.5 - never a straight edge. e: ring units (5.4 x 5.0 m), c: the soil under it.
+        static Color ForgeFloor(float x, float z, Color stone, Color dark, Color c, float e, out bool onStone)
+        {
+            onStone = true;
+            const float SW = 1.1f, SH = 0.8f;
+            float row = Mathf.Floor(z / SH);
+            float sx = x / SW + 0.5f * Mathf.Repeat(row, 2) + 0.18f * (VNoise(row, 3.1f, 211) - 0.5f);
+            float col = Mathf.Floor(sx);
+            float cx = (col + 0.5f - 0.5f * Mathf.Repeat(row, 2) - 0.18f * (VNoise(row, 3.1f, 211) - 0.5f)) * SW, cz = (row + 0.5f) * SH;
+            float ec = (float)ArenaFloor.Ring(cx, cz) + (VNoise(col * 0.9f + 31f, row * 1.3f, 271) - 0.5f) * 0.34f;
+            // round 5 (reviewer on proof 50579786363): an ember joint ran along an outer stone's edge on into bare soil where its
+            // neighbour was broken away; the outermost stones (ec > 1.0) carry no ember cracks
+            bool outer = ec > 1.0f;
+            if (ec < 1.18f) return ForgeStone(x, z, stone, dark, !outer);
+            float keep = 0;
+            if (ec < 1.32f && VNoise(col * 1.7f + 5f, row * 2.1f, 277) > 0.4f)
+            {
+                // a broken stone: the part toward the fight stays, the rest is gone along a break. Round 5: the break was
+                // a 6/m noise cut with no blend (a dithered, stain-like edge at 3.5 cm texels): now a smoother line (2.4/m), a
+                // soft two-texel edge, and a darker broken lip
+                float brk = (float)ArenaFloor.Ring(x, z) - (float)ArenaFloor.Ring(cx, cz);   // negative toward the fight
+                keep = Smooth(0.09f, 0.02f, brk * 4.5f + (Fbm(x * 2.4f, z * 2.4f, 283, 2) - 0.5f) * 0.5f);
+                if (keep >= 0.999f) return ForgeStone(x, z, stone, dark, false) * 0.95f;
+            }
+            onStone = keep > 0.5f;
+            // rubble: loose chips, thinning out within ~0.6 m of the stones, on scorched soil. Arena review (proof 50567760892):
+            // 22 cm cells of 3-8 cm chips with dark shadows read as a fringe of pixel noise at phone size, and soot mixed toward
+            // the mortar colour read as a dark blood-red smear on the Last Pyre's red ground. Now fewer, larger chips (35 cm
+            // cells, 6-12 cm) with a softer shadow, and the scorch is the soil's own colour a little darker.
+            // round 3 (second review: rim blotches still read as stains, flakes as torn paper): a fainter scorch, chips closer in
+            float rk = Smooth(1.26f, 1.16f, e + (Fbm(x * 1.4f, z * 1.4f, 287, 2) - 0.5f) * 0.05f);
+            c = L(c, c * 0.9f, rk * 0.15f * Fbm(x * 2.2f, z * 2.2f, 289, 2));   // round 4: fainter still (a dark fringe)
+            const float cell = 0.35f;
+            int ix = Mathf.FloorToInt(x / cell), iz = Mathf.FloorToInt(z / cell);
+            if (Hash(ix, iz, 293) < rk * 0.3f)
+            {
+                float px = (ix + 0.3f + 0.4f * Hash(ix, iz, 295)) * cell, pz = (iz + 0.3f + 0.4f * Hash(ix, iz, 297)) * cell;
+                float r = 0.06f + 0.06f * Hash(ix, iz, 299);
+                float dx = x - px, dz = z - pz;
+                float ang = Mathf.Atan2(dz, dx), d = Mathf.Sqrt(dx * dx + dz * dz) / (r * (0.75f + 0.25f * Mathf.Abs(Mathf.Sin(ang * 2.5f + Hash(ix, iz, 301) * 6f))));
+                Color chip = stone * (0.75f + 0.35f * Hash(ix, iz, 303)) * (1.05f + 0.2f * Mathf.Clamp(-(dx - dz) / r, -1f, 1f));
+                c = L(c, c * 0.85f, (1 - Smooth(1.0f, 1.3f, d)) * 0.18f);
+                c = L(c, chip, 1 - Smooth(0.85f, 1.0f, d));
+            }
+            if (keep > 0)
+            {
+                var st = ForgeStone(x, z, stone, dark, false) * 0.95f;
+                c = L(c, L(st, st * 0.68f, 4f * keep * (1 - keep)), keep);   // the broken lip a shade darker
+            }
+            return c;
         }
 
         // One texel of the forge floor at world (x, z): running-bond flagstones (about 1.1 x 0.8 m, each row shifted and every
         // stone a little skewed), dark mortar seams with a soft bevel (darker toward the joint, a lit upper-left lip), a tone per
         // stone, worn lighter tops, soot blotches, chips, and ember-orange cracks along some joints (albedo only: the glow
         // comes from the bloom on the warm key). stone: the mid tone (the biome's worn colour); dark: the mortar and soot.
-        public static Color ForgeStone(float x, float z, Color stone, Color dark)
+        public static Color ForgeStone(float x, float z, Color stone, Color dark, bool cracks = true)
         {
             const float SW = 1.1f, SH = 0.8f;
             float row = Mathf.Floor(z / SH);
@@ -390,10 +595,10 @@ namespace Sigilbound.Client
             c = L(c, stone * 1.25f, lip * 0.35f);                                // the lit lip on the upper-left edges
             float soot = Smooth(0.55f, 0.8f, Fbm(x * 0.32f + 7.3f, z * 0.32f, 241, 3));
             c = L(c, dark * 0.7f, soot * 0.55f);
-            if (Fbm(x * 9f, z * 9f, 251, 2) > 0.78f) c *= 0.82f;                 // chips
+            if (edge < 0.14f && Fbm(x * 9f, z * 9f, 251, 2) > 0.8f) c *= 0.88f;  // chips, along the joints only (arena review: an even speckle read as noise)
             c = L(c, dark * 0.45f, mortar);
             // ember cracks: some joints carry a thin orange line
-            float crack = mortar * Smooth(0.62f, 0.7f, VNoise(col * 0.6f + 11f, row * 0.9f, 257)) * (1 - Smooth(0.006f, 0.016f, edge));
+            float crack = (cracks ? 1f : 0f) * mortar * Smooth(0.62f, 0.7f, VNoise(col * 0.6f + 11f, row * 0.9f, 257)) * (1 - Smooth(0.006f, 0.016f, edge));
             c = L(c, new Color(0.86f, 0.36f, 0.12f), crack * 0.85f);
             return c;
         }

@@ -154,8 +154,51 @@ static class PerfBudgetTests
         check(PerfBudgets.Check(Cost("hair-fade", "High", 100, 106)).Count == 1 && PerfBudgets.Check(Cost("arena-life", "Low", 100, 104)).Count == 1 && PerfBudgets.Check(Cost("battle-lighting", "High", 100, 110)).Count == 0,
               "perf budgets: hair fade over 5 %, arena life over 3 % at Low fail; battle lighting at 10 % passes");
         check(PerfBudgets.Check(Cost("new-thing", "High", 100, 101)).Count == 1, "perf budgets: a feature without a declared frame budget fails until it has one");
-        check(new[] { "night-lights", "battle-lighting", "arena-life", "dof", "hair-fade" }.All(x => PerfBudgets.Features.Contains(x)), "perf budgets: every feature landing soon has a frame budget");
+        check(new[] { "night-lights", "battle-lighting", "arena-life", "dof", "hair-fade", "arena-floor" }.All(x => PerfBudgets.Features.Contains(x)), "perf budgets: every feature landing soon has a frame budget");
+        // The arena floor (review A2): its own row, almost free on Low; its draws, triangles and texture memory inside the review's budget.
+        check(PerfBudgets.MaxCostRatio("arena-floor", 0) > 0 && PerfBudgets.MaxCostRatio("arena-floor", 0) <= 1.03f && Enumerable.Range(0, 4).All(t => PerfBudgets.MaxCostRatio("arena-floor", t) > 0 && PerfBudgets.MaxCostRatio("arena-floor", t) <= 1.06f)
+              && PerfBudgets.Check(Cost("arena-floor", "Low", 100, 104)).Count == 1 && PerfBudgets.Check(Cost("arena-floor", "High", 100, 105)).Count == 0,
+              "perf budgets: arena-floor has a frame-cost row (x1.03 Low, at most x1.06 above)");
+        check(ArenaFloor.Draws(0) <= ArenaFloor.MaxDrawsLow && Enumerable.Range(1, 3).All(t => ArenaFloor.Draws(t) <= ArenaFloor.MaxDraws)
+              && Enumerable.Range(0, 4).All(t => ArenaFloor.MaxAddedTris(t) <= ArenaFloor.MaxTris && ArenaFloor.TextureBytes(t) <= ArenaFloor.MaxTextureBytes)
+              && ArenaFloor.ClutterCount[0] == 0 && ArenaFloor.Px[0] < ArenaFloor.Px[1],
+              $"perf budgets: arena floor +{ArenaFloor.Draws(0)}/{ArenaFloor.Draws(2)} draws (Low/High), at most {ArenaFloor.MaxAddedTris(2)} triangles, {ArenaFloor.TextureBytes(2) / 1e6:0.00} MB texture; Low: a softer floor and no clutter");
         check(PerfBudgets.Check("SBFRAMECOST dof case tier=High").Count == 1, "perf budgets: a frame-cost line without its times fails");
+        // Low's battle-effect cap (review A2 round 8, L436): 8 effect renderers alive at once on Low, none above; every spawn path
+        // that makes an effect renderer asks FxBudget, and the budget log shows what it dropped.
+        {
+            string d = System.AppContext.BaseDirectory, fb = null, sk = null, vf = null, sh = null, ar = null, sc = null, cv = null;
+            for (int i = 0; i < 8 && d != null && fb == null; i++, d = System.IO.Path.GetDirectoryName(d))
+            {
+                var c = System.IO.Path.Combine(d, "Assets", "Sigilbound", "Client");
+                if (System.IO.File.Exists(System.IO.Path.Combine(c, "FxBudget.cs")))
+                {
+                    fb = System.IO.File.ReadAllText(System.IO.Path.Combine(c, "FxBudget.cs")); sk = System.IO.File.ReadAllText(System.IO.Path.Combine(c, "SkillFx.cs"));
+                    vf = System.IO.File.ReadAllText(System.IO.Path.Combine(c, "Vfx.cs")); sh = System.IO.File.ReadAllText(System.IO.Path.Combine(c, "ShotsMode.cs")); ar = System.IO.File.ReadAllText(System.IO.Path.Combine(c, "Arena.cs")); sc = System.IO.File.ReadAllText(System.IO.Path.Combine(c, "Scenery.cs")); cv = System.IO.File.ReadAllText(System.IO.Path.Combine(c, "CharacterView.cs"));
+                }
+            }
+            int Count(string t, string w) { int n = 0; for (int i = t.IndexOf(w); i >= 0; i = t.IndexOf(w, i + 1)) n++; return n; }
+            check(PerfBudgets.LowFxRenderers == 8 && fb != null && fb.Contains("if (tier > 0) { r.enabled = true; return true; }") && fb.Contains("|| _live.Count < PerfBudgets.LowFxKeyRenderers;")
+                  && Count(sk, "FxBudget.Admit(") == 4 && Count(vf, "FxBudget.Admit(") == 2 && sh.Contains("SBFXCAP {name} dropped={FxBudget.Dropped} kept={FxBudget.Kept} cap={PerfBudgets.LowFxRenderers}/{PerfBudgets.LowFxKeyRenderers} kept/dropped {FxBudget.Counts()}")
+                  && fb.Contains("int i = _live.FindIndex(x => x.K == Kind.Extra);") && sk.Contains("tr.emitting = true; FxBudget.Admit(tr, FxBudget.Kind.Path);") && sk.Contains("lr.colorGradient = g; FxBudget.Admit(lr, FxBudget.Kind.Path);")
+                  && sk.Contains("var kind = (tex == _rune || tex == _ring) && !alpha ? FxBudget.Kind.Ring : FxBudget.Kind.Extra;") && fb.Contains("extras < (keys ? PerfBudgets.LowFxExtrasWithKeys : PerfBudgets.LowFxRenderers)") && fb.Contains("while (extras > 0 && (extras > PerfBudgets.LowFxExtrasWithKeys || _live.Count >= PerfBudgets.LowFxKeyRenderers))") && PerfBudgets.LowFxKeyRenderers == 10 && PerfBudgets.LowFxExtrasWithKeys == 4 && !sk.Contains("d.R.enabled = true") && Count(sk, "FxBudget.Allowed(d.R)") == 3,
+                  "perf budgets: Low caps battle-effect renderers at 8 alive (FxBudget: SkillFx decals, pillars, domes, trails, lines; Vfx bursts and slashes), Medium and up uncapped; trails, beams and lines and every cast, hit and ground ring are kept first (up to 10 alive, extras trimmed to 4 while they are, L448) and take the place of the oldest extra piece, L444, L447; SBFXCAP logged by kind");
+            // Low's camera-hidden props are High's (review A2 round 17, L446): the hide passes skip the merged renderers and test every
+            // piece by its own bounds, exactly as on High; a hidden piece is left out when the groups are rebuilt after each pass,
+            // and the pieces stay readable (not static-batched) for that.
+            check(sc.Contains("mr.forceRenderingOff = merge;") && sc.Contains("if (merge && mr.enabled)") && sc.Contains("old.gameObject.SetActive(false); Object.Destroy(old.gameObject);")
+                  && Count(ar, "if (r.GetComponent<LowMergeParts>() != null) continue;") == 2 && Count(ar, "Remerge();") == 4 && ar.Contains("if (!_scenery || !_framedBattle) { Remerge(); return; }")
+                  && ar.Contains("if (mr.GetComponentInParent<SceneryMerge>() != null || mr.GetComponent<LowMergeParts>() != null) continue;") && !ar.Contains("SplitMerged")
+                  && sh.Contains("!r.isVisible || r.forceRenderingOff) continue;"),
+                  "perf budgets: on Low the battle camera hides the same props as on High: each merged piece is tested alone, a hidden piece leaves its group when the group is rebuilt after every hide pass (L446)");
+            // an unlit turn ring is switched off, not drawn at alpha 0 (L449): Low counts every drawn renderer
+            check(cv.Contains("r.enabled = c.HasValue && c.Value.a > 0;") && cv.Contains("view.Ring.GetComponent<Renderer>().enabled = false;"),
+                  "perf budgets: units' unlit turn rings are switched off, not drawn invisible (L449)");
+            // a target's rings and shield dome are never dropped on Low (L450); the floor draws before the field (L451)
+            check(fb.Contains("ok = kind == Kind.Ring || _live.Count < PerfBudgets.LowFxKeyRenderers;") && sk.Contains("Take(_domes, PrimitiveType.Sphere, \"Dome\", _pillar, FxBudget.Kind.Ring)")
+                  && sc.Contains("_arenaFloorMat.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Geometry - 1;") && ar.Contains("SBHIDE battle tier="),
+                  "perf budgets: Low keeps every target's rings and shield domes, the arena floor draws before the field, and the battle camera's hidden props are logged (L450, L451)");
+        }
 
         // Depth of field policy: hero page close-up only, High and up, never in a battle; Bokeh only on Ultra.
         check(!PerfBudgets.DofAllowed(1, true, false) && PerfBudgets.DofAllowed(2, true, false) && !PerfBudgets.DofAllowed(3, true, true) && !PerfBudgets.DofAllowed(3, false, false),
@@ -201,6 +244,7 @@ static class PerfBudgetTests
         if (root == null) { check(true, "perf budgets: client sources not found here (skipped)"); return; }
         string client = Path.Combine(root, "Assets", "Sigilbound", "Client");
         string shots = File.ReadAllText(Path.Combine(client, "ShotsMode.cs"));
+        check(shots.Contains("PerfBudgets.FrameCostLine(\"arena-floor\""), "perf budgets: the lighting tour logs the arena floor's before/after frame cost (SBFRAMECOST arena-floor)");
         int lb = shots.IndexOf("void LogBudget(", StringComparison.Ordinal), bl = shots.IndexOf("void BudgetLog(", StringComparison.Ordinal);
         check(lb > 0 && bl > 0 && shots.IndexOf("BudgetLog($\"SBBUDGET {name}", lb, StringComparison.Ordinal) > lb
               && shots.IndexOf("PerfBudgets.Check(line)", bl, StringComparison.Ordinal) > bl && shots.Contains("ShotLog(\"SBOVER \" + o)"),

@@ -68,9 +68,9 @@ namespace Sigilbound.Client
         // The shots tour's floor check (round 7): flat ground decals hidden for one capture, then shown again.
         public void HideFlat(bool hide)
         {
-            foreach (var d in _decals) if (d.Busy && d.Flat && d.R != null) d.R.enabled = !hide;
-            foreach (var d in _adecals) if (d.Busy && d.Flat && d.R != null) d.R.enabled = !hide;
-            foreach (var d in _walls) if (d.Busy && d.R != null) d.R.enabled = !hide;   // tubes standing on the ground
+            foreach (var d in _decals) if (d.Busy && d.Flat && d.R != null) d.R.enabled = !hide && FxBudget.Allowed(d.R);
+            foreach (var d in _adecals) if (d.Busy && d.Flat && d.R != null) d.R.enabled = !hide && FxBudget.Allowed(d.R);
+            foreach (var d in _walls) if (d.Busy && d.R != null) d.R.enabled = !hide && FxBudget.Allowed(d.R);   // tubes standing on the ground
         }
         readonly List<Decal> _decals = new List<Decal>(), _adecals = new List<Decal>(), _walls = new List<Decal>(), _domes = new List<Decal>();
         readonly List<TrailRenderer> _trails = new List<TrailRenderer>();
@@ -158,6 +158,8 @@ namespace Sigilbound.Client
             var sr = _streaks.GetComponent<ParticleSystemRenderer>(); sr.renderMode = ParticleSystemRenderMode.Stretch; sr.velocityScale = 0.045f; sr.lengthScale = 1.4f;
             Size(_streaks, new Keyframe(0, 1), new Keyframe(1, 0.2f));
             Fade(_streaks, 0.02f, 1f, 0.6f, 0.9f, Color.white);
+            // L453 round 3: tint 1 (the legacy additive shader doubles it), so HueSafe's colours can reach 2 in HDR with their hue kept
+            if (sr.sharedMaterial.HasProperty("_TintColor")) sr.sharedMaterial.SetColor("_TintColor", Color.white);
 
             _debris = MakeSystem("Debris", _alpha, T(64, () => FxTextures.Chunk(64)), 160, 1.0f, 0.02f);
             Size(_debris, new Keyframe(0, 1), new Keyframe(0.8f, 1), new Keyframe(1, 0));
@@ -269,7 +271,27 @@ namespace Sigilbound.Client
         void FlameAt(Vector3 p, Vector3 v, Color c, float size, float life) => Emit(_flame, p, v, c, size, life, Random.Range(-12f, 12f));
         void RimFlameAt(Vector3 p, Vector3 v, Color c, float size, float life) => Emit(_rimFlame, p, v, c, size, life, Random.Range(-24f, 24f));
         void Puff(Vector3 p, Vector3 v, Color c, float size, float life) => Emit(_smoke, p, v, c, size, life, Random.Range(0, 360f), Random.Range(-25f, 25f));
-        void Streak(Vector3 p, Vector3 v, Color c, float size, float life) => Emit(_streaks, p, v, c, size, life);
+        void Streak(Vector3 p, Vector3 v, Color c, float size, float life) => Emit(_streaks, p, v, HueSafe(c), size, life);
+        // L453: a particle's start colour is stored as Color32, so an HDR spark colour is clipped channel by channel: a warm
+        // orange (2.8, 1.05, 0.22) x brightness came out (1, 1, 0.26), a pale yellow-white, and every reviewer saw grey or pale
+        // specks where embers were meant. Scaled down to fit instead, the hue survives; the part that was over 1 turns a
+        // little of it toward white (a hot core), and size or count, not clipping, carries the rest.
+        public static Color HueSafe(Color c)
+        {
+            var (r, g, b) = BattleFx.SparkColor(c.r, c.g, c.b);
+            var o = new Color((float)r, (float)g, (float)b, c.a);
+            // round 2 (proof 50587312825: embers still pale peach, measured (246, 184, 121)): the project renders in Linear and the
+            // legacy particle shader takes the vertex colour as linear, undecoded (the sky dome's L062 again), so 0.46 green showed
+            // as 0.72. Decoded here, the palette's orange shows as orange.
+            if (QualitySettings.activeColorSpace == ColorSpace.Linear) o = o.linear;
+            // round 3 (proof 50590135549, reviewer: true orange but darker than the lava and night ground, the embers vanished):
+            // the streak material's tint is 1, so the shader doubles the vertex colour; a spark asked for brighter than 1 keeps
+            // that brightness (up to 2) in HDR instead of losing it, and blooms
+            float m = Mathf.Max(c.r, Mathf.Max(c.g, c.b));
+            o *= Mathf.Clamp(m, 1f, (float)BattleFx.SparkMaxGain) * 0.5f;
+            o.a = c.a;
+            return o;
+        }
         void Leaf(Vector3 p, Vector3 v, Color c, float size, float life) => Emit(_leaves, p, v, c, size, life, Random.Range(0, 360f), Random.Range(-260f, 260f));
 
         // Burst sparks: stretched streaks flying out and arcing down.
@@ -350,15 +372,15 @@ namespace Sigilbound.Client
             }
         }
 
-        Decal Take(List<Decal> pool, PrimitiveType type, string name, Material mat)
+        Decal Take(List<Decal> pool, PrimitiveType type, string name, Material mat, FxBudget.Kind kind = FxBudget.Kind.Extra)
         {
-            foreach (var d in pool) if (!d.Busy) { d.Busy = true; d.T.gameObject.SetActive(true); return d; }
+            foreach (var d in pool) if (!d.Busy) { d.Busy = true; d.T.gameObject.SetActive(true); FxBudget.Admit(d.R, kind); return d; }
             var go = GameObject.CreatePrimitive(type); go.name = name; Destroy(go.GetComponent<Collider>());
             go.transform.SetParent(transform, false);
             var r = go.GetComponent<Renderer>(); r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; r.receiveShadows = false;
             r.sharedMaterial = mat;
             var nd = new Decal { T = go.transform, R = r, B = new MaterialPropertyBlock(), Busy = true };
-            pool.Add(nd);
+            pool.Add(nd); FxBudget.Admit(r, kind);
             return nd;
         }
         void Release(Decal d) { d.Busy = false; d.T.gameObject.SetActive(false); }
@@ -402,11 +424,14 @@ namespace Sigilbound.Client
         IEnumerator GroundRoutine(Texture2D tex, Vector3 p, float s0, float s1, Color c, float k, float life, float rv, float delay, bool billboard, bool upright, bool alpha)
         {
             if (delay > 0) yield return new WaitForSeconds(delay);
-            var d = alpha ? Take(_adecals, PrimitiveType.Quad, "DecalA", _alpha) : Take(_decals, PrimitiveType.Quad, "Decal", _add);
+            // rings (the cast's rune circle, each target's hit, shield or ground ring) are kept first by Low's effect cap (L444, L447);
+            // glows, pools, bursts, cracks and flares are extras
+            var kind = (tex == _rune || tex == _ring) && !alpha ? FxBudget.Kind.Ring : FxBudget.Kind.Extra;
+            var d = alpha ? Take(_adecals, PrimitiveType.Quad, "DecalA", _alpha, kind) : Take(_decals, PrimitiveType.Quad, "Decal", _add, kind);
             float rot = upright ? 0 : Random.Range(0, 360f);
             bool onGround = !billboard && !alpha;
             if (onGround && _grounded.TryGetValue(tex, out var flat)) tex = flat;   // on the ground: rim and rings, no plate
-            d.Flat = !billboard; d.R.enabled = true;
+            d.Flat = !billboard;   // Take admitted it (on Low the cap may keep it off)
             d.B.SetTexture("_MainTex", tex);
             for (float t = 0; t < life; t += Time.deltaTime)
             {
@@ -457,7 +482,7 @@ namespace Sigilbound.Client
         {
             var d = Take(_walls, PrimitiveType.Cylinder, "Wall", _pillar);
             var mf = d.T.GetComponent<MeshFilter>(); if (mf != null && mf.sharedMesh != _tube) mf.sharedMesh = _tube;
-            d.R.enabled = true; return d;
+            return d;
         }
         // The pillar look for this frame: colour, opacity (capped per tier, BattleFx.PillarOpacity; Flash effects
         // can only lower it), fresnel and vertical fade. fade: (bottom feather, top fade); (0, 0) for a dome.
@@ -504,7 +529,7 @@ namespace Sigilbound.Client
         void Dome(Vector3 p, float r0, float r1, Color c, float life) => StartCoroutine(DomeRoutine(p, r0, r1, c, life));
         IEnumerator DomeRoutine(Vector3 p, float r0, float r1, Color c, float life)
         {
-            var d = Take(_domes, PrimitiveType.Sphere, "Dome", _pillar);
+            var d = Take(_domes, PrimitiveType.Sphere, "Dome", _pillar, FxBudget.Kind.Ring);   // a target's shield bubble: kept like its ring (L450)
             for (float t = 0; t < life; t += Time.deltaTime)
             {
                 float u = t / life, ease = 1 - Mathf.Pow(1 - u, 3), a = Mathf.Clamp01(u / 0.08f) * Mathf.Clamp01((1 - u) / 0.6f);
@@ -529,7 +554,7 @@ namespace Sigilbound.Client
                 _trails.Add(tr);
             }
             tr.transform.position = at; tr.Clear(); tr.time = time; tr.widthMultiplier = width; tr.colorGradient = g;
-            tr.gameObject.SetActive(true); tr.emitting = true;
+            tr.gameObject.SetActive(true); tr.emitting = true; FxBudget.Admit(tr, FxBudget.Kind.Path);
             return tr;
         }
         IEnumerator ReleaseTrail(TrailRenderer tr) { tr.emitting = false; yield return new WaitForSeconds(tr.time + 0.05f); tr.Clear(); tr.gameObject.SetActive(false); }
@@ -545,7 +570,7 @@ namespace Sigilbound.Client
                 lr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; lr.receiveShadows = false;
                 _lines.Add(lr);
             }
-            lr.gameObject.SetActive(true); lr.positionCount = points; lr.widthMultiplier = width; lr.widthCurve = AnimationCurve.Constant(0, 1, 1); lr.colorGradient = g;
+            lr.gameObject.SetActive(true); lr.positionCount = points; lr.widthMultiplier = width; lr.widthCurve = AnimationCurve.Constant(0, 1, 1); lr.colorGradient = g; FxBudget.Admit(lr, FxBudget.Kind.Path);
             return lr;
         }
         void ReleaseLine(LineRenderer lr) { if (lr != null) lr.gameObject.SetActive(false); }
