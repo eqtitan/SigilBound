@@ -13,16 +13,19 @@ and _mat.png (blades as steel). Parts are found from the mesh, not from texel co
   face    Head-bound faces with warm skin paint: kept, eyes found as the darkest skin texels get the glow
   rest    leather: sRGB ~51,38,59 median (dark-armour-brightness-targets: Vex's proven cloth), shading damped
 """
-import sys, os, numpy as np
+import sys, os, json, numpy as np
 from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import glb_io as G
 
 glb, src, outd = sys.argv[1:4]
+parts = json.load(open(sys.argv[4])) if len(sys.argv) > 4 else None   # nyssa_parts.py's PARTS.json (new parts' blocks)
 h = G.Hero(glb); F, UV = h.F, h.UV
 V0, Gm = h.skin()
 names = [h.j['nodes'][k]['name'] for k in h.joints]
 A = np.asarray(Image.open(src).convert("RGB")).astype(float) / 255
+if parts and A.shape[0] < parts["atlas"][1]:   # the atlas grew a strip at the bottom: old paint on top
+    A = np.r_[A, np.zeros((parts["atlas"][1] - A.shape[0], A.shape[1], 3))]
 H, W = A.shape[:2]
 
 def wsum(bone):
@@ -55,6 +58,10 @@ L = A @ [0.3, 0.59, 0.11]; mx, mn = A.max(2), A.min(2); chroma = mx - mn
 # face classes per texel
 cls = np.zeros((H, W), int)  # 0 none, 1 leather, 2 wing_l, 3 wing_r, 4 blade, 5 skin
 cls[has] = 1
+inblk = np.zeros((H, W), bool)
+if parts:
+    for nm, (bu0, bv0, bu1, bv1) in parts["blocks"].items():
+        inblk[int(bv0 * H) - 6:int(bv1 * H) + 6, int(bu0 * W) - 6:int(bu1 * W) + 6] = True
 cls[has & fw_l[T]] = 2; cls[has & fw_r[T]] = 3
 fmean_hand = hand[F].mean(1); fmean_head = head[F].mean(1)
 purple = (A[..., 2] > A[..., 1] + 0.08) & (A[..., 0] > A[..., 1] + 0.03) & (chroma > 0.15)
@@ -63,6 +70,7 @@ cls[blade_t] = 4
 warm = (A[..., 0] > A[..., 2] + 0.03) & (A[..., 0] >= A[..., 1]) & (L > 0.07)
 fcen = V0[F].mean(1); facezone = (fmean_head > 0.3) & (fcen[:, 1] > 1.42) & (fcen[:, 2] > 0.0)
 cls[has & facezone[T] & warm] = 5
+cls[inblk] = 0   # new parts are painted in their own blocks below
 
 out = A.copy(); glow = np.zeros((H, W)); metal = np.zeros((H, W)); smooth = np.full((H, W), 90.0)
 
@@ -162,6 +170,35 @@ if sm.any():
     out[hm] = oc; glow[hm] = gg
 print("classes:", {n: int((cls == i).sum()) for i, n in enumerate(["none", "leather", "wing_l", "wing_r", "blade", "skin"])})
 print("leather median sRGB:", np.round(np.median(out[lm], 0) * 255).astype(int))
+
+# ---- new parts (nyssa_parts.py): painted in their own blocks
+if parts:
+    cls[inblk] = 0
+    for nm, (bu0, bv0, bu1, bv1) in parts["blocks"].items():
+        y0, y1, x0, x1 = int(bv0 * H) - 6, int(bv1 * H) + 6, int(bu0 * W) - 6, int(bu1 * W) + 6
+        yy, xx = np.mgrid[y0:y1, x0:x1]
+        u = np.clip((xx + .5 - bu0 * W) / ((bu1 - bu0) * W), 0, 1); v = np.clip((yy + .5 - bv0 * H) / ((bv1 - bv0) * H), 0, 1)
+        if nm.startswith("antenna"):
+            # feather: u along the antenna, v across (0.5 = shaft). Smoky lilac vane, dark shaft, barb lines swept to the tip,
+            # darker at the vane's root and its edge
+            t, sd_ = u, (v - 0.5) * 2; a = np.abs(sd_)
+            base = np.array([118, 96, 140]) / 255 * (0.75 + 0.3 * np.clip((t - 0.2) / 0.5, 0, 1))[..., None]
+            barb = 0.5 + 0.5 * np.cos((t * 90 - a * 14) * np.pi)
+            col = base * (0.82 + 0.18 * barb[..., None]) * (1 - 0.35 * np.clip((a - 0.75) / 0.25, 0, 1))[..., None]
+            shaft = np.clip(1 - a / 0.08, 0, 1)
+            col = col * (1 - shaft[..., None]) + shaft[..., None] * np.array([52, 40, 62]) / 255
+            out[y0:y1, x0:x1] = col
+        elif nm == "capelet":
+            # cloak: u round her (columns), v collar (0) to hem (1). Charcoal violet a shade greyer than the leather so it
+            # reads as its own layer; soft vertical folds, a worn darker hem, a faint cloth grain
+            rng = np.random.default_rng(11)
+            fold = 0.5 + 0.5 * np.cos(u * 2 * np.pi * 38 + 1.3 * np.sin(u * 2 * np.pi * 7))
+            fold = fold * np.clip(v * 1.6, 0.25, 1)          # folds open toward the hem
+            grain = 1 + 0.05 * (rng.random(u.shape) - 0.5)
+            shade = (0.82 + 0.26 * fold) * (1.06 - 0.22 * np.clip((v - 0.7) / 0.3, 0, 1)) * grain
+            col = np.array([60, 50, 70]) / 255 * shade[..., None]
+            out[y0:y1, x0:x1] = col
+        cls[y0:y1, x0:x1] = 9
 
 # ---- dilate painted classes into the gutter (8 passes) so mips don't pull the old paint in
 changed = cls > 0
