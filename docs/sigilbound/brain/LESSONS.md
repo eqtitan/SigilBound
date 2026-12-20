@@ -4415,3 +4415,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention (round 4): when an effect gets longer on screen, check every path that fires it (here the lair cue), not only the one being tuned; a rule about what an effect must miss (a bar) is a test on its whole shape, not its end point.
 - Related: L402, L412, L413, L152, L143, L409
 - Evidence: run 50452189420 (layout titan-2); Core/BattleFx.cs (BoltLevel, TitanBoltSpot), Client/BattleController.Bars.cs (TitanBoltSpot), Client/ArenaReact.cs (Lightning, StrikeSpot), Client/SkillFx.cs (SkyFlash scorch), Tools~/audio/make_bolt.py, unity/Tests~/TitanBoltTests.cs, Tests~/fixtures/battle-line-pinned.txt; sequential on this branch (L426), the lead renumbers at merge if taken
+
+## L427 - Warm spark colours came out pale: a particle's start colour is Color32 and clips HDR channel by channel
+- Status: open
+- Systems: arena, tests
+- Symptom: every fresh review of the Titan bolt and Eruption called the orange ember streaks "pale yellow-green or grey specks" at phone size, even after their colour was set to a strong warm orange (2.8, 1.05, 0.22).
+- Cause: SkillFx emits sparks with ParticleSystem.EmitParams.startColor, which Unity stores as Color32 (0-255 per channel). Hdr(c, k) multiplies the palette colour past 1, so each channel clipped on its own: the warm orange became (1, 1, 0.26), a pale yellow-white, and blue tide sparks lost their blue the same way. The additive material then only made the wrong colour brighter.
+- Fix: SkillFx.Streak passes its colour through HueSafe -> BattleFx.SparkColor: a colour over 1 is scaled down by its largest channel so the hue survives, and only a little of the overflow (BattleFx.SparkHotWhite, 0.06 per unit) turns it toward white for a hot core. BattleScenesFxTests.SparkHue checks ember orange, fire orange and tide blue keep their hue (19, 14, 226 degrees; clipped they were 60, 34, 190).
+- Prevention: any colour handed to a particle start colour, vertex colour or Color32 must already be in 0-1; carry brightness in size, count or the material, never in an HDR start colour. When a reviewer calls a colour "pale" or "grey", measure the frame's pixel hue before adding more brightness.
+- Related: L425, L426, L062
+- Evidence: Client/SkillFx.cs (Streak, HueSafe), Core/BattleFx.cs (SparkColor, SparkHotWhite), Tests~/BattleScenesFxTests.cs (SparkHue); reviews on proofs 50581954393 (bolt) and 50579788997 (Eruption)

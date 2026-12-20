@@ -22,7 +22,7 @@ Which lessons belong to which system, and how systems connect. Read the rows for
 | save | SaveData, SaveCodec, SaveStore, save fixtures (standard: docs/sigilbound/standards/SAVE_STANDARD.md) | L113 L176 |
 | store | Play policy, READINESS.md, listing, privacy (standard: docs/sigilbound/standards/STORE_STANDARD.md) | L031 L165 L057 L205 L206 L356 |
 | ui | IMGUI, shared components, overlays | L139 L140 L141 L011 L017 L025 L028 L068 L083 L086 L108 L109 L110 L111 L127 L142 L143 L145 L146 L148 L149 L151 L152 L158 L161 L163 L172 L173 L175 L178 L195 L196 L201 L202 L208 L225 L226 L227 L228 L229 L231 L232 L240 L257 L261 L262 L264 L288 L289 L290 L294 L295 L316 L318 L319 L320 L321 L322 L347 L368 L370 L371 L373 L383 L386 L388 L396 L408 L410 L416 |
-| arena | ArenaReactor, effects | L015 L055 L110 L241 L374 L375 L387 L398 L399 L400 L401 L402 L403 L404 L412 L425 L426 |
+| arena | ArenaReactor, effects | L015 L055 L110 L241 L374 L375 L387 L398 L399 L400 L401 L402 L403 L404 L412 L425 L426 L427 |
 | platform | Windows/Android specifics, app ids | L021 L031 L057 L088 L089 L205 L417 L420 |
 | licensing | credits, licences | L007 L075 L112 L237 L418 |
 | docs | changelog, PLAN, roadmap | L013 L029 L030 L078 L084 L165 L173 L202 L205 L179 L230 L260 L277 L350 L384 |
