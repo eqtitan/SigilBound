@@ -61,7 +61,7 @@ namespace Sigilbound.Client
         public static void Build(Transform root, int chapter, bool titan, float density, Color fog, Color top = default, bool interactive = false, Light sun = null,
                                  StageSet set = null, bool night = false, SceneLayout layout = null, Color skyHorizon = default, Color skyTop = default, float stars = 0f)
         {
-            long t0 = PerfLog.Now; double msPaint = 0, msItems = 0;
+            long t0 = PerfLog.Now; double msPaint = 0, msItems = 0; uint paintSum = 0;
             var th = ThemeOf(chapter, titan);
             if (titan) layout = null;   // the Titan keeps its caldera build (Caldera, the scatter loop below)
             float tint = layout?.Light.WorldTint ?? 1f;
@@ -88,6 +88,7 @@ namespace Sigilbound.Client
                 if (_paint.Count > 0) PaintVersion++;
                 foreach (var o in _paint) if (o != null) Object.Destroy(o);
                 _paint.Clear(); _paintKey = key; _landmarkMats.Clear();
+                SceneryPaint.Sum = 0;   // the threaded paint's checksum (SceneryPaint.Each, Fold)
                 uint seed = (uint)(titan ? 1337 : 101 + chapter * 7);
                 var horizon = Color.Lerp(D(th.Hill, AG), fog * 0.6f, 0.5f);
                 float[] path = null;
@@ -114,7 +115,7 @@ namespace Sigilbound.Client
                                                            forge: th.Forge, dry: dry, lift: layout?.Light.LaneLift ?? 1f, night: layout?.Light.Night ?? false));
                     _arenaFloorMat = Keep(new Material(Materials.Lit(Color.white, 0, 0.08f)) { name = "ArenaFloorPaint", mainTexture = floorTex });
                     // drawn before the field (Geometry-1): the field's pixels under the floor fail the depth test instead of being
-                    // shaded twice. SBFRAMECOST arena-floor was x1.17-1.21 in every proof (fill cost, not noise; L463).
+                    // shaded twice. SBFRAMECOST arena-floor was x1.17-1.21 in every proof (fill cost, not noise; L451).
                     _arenaFloorMat.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Geometry - 1;
                     if (_arenaFloorMat.HasProperty("_BaseMap")) _arenaFloorMat.SetTexture("_BaseMap", floorTex);
                     _floorMesh = Keep(FloorMesh(th.Forge, fseed, tier, half));
@@ -202,7 +203,7 @@ namespace Sigilbound.Client
                 _ember = Materials.Glow(Palette.Hex("#2a1206"), Palette.Hex("#ff7a2e"), 0.8f);
             }
 
-            msPaint = PerfLog.Ms(t0);
+            msPaint = PerfLog.Ms(t0); if (painted) paintSum = SceneryPaint.Sum;
             // ---- sky and distant ridges ----
             Backdrop(root, "SkyDome", _dome, _domeMat);
             if (_stars != null) Backdrop(root, "SkyStars", _stars, _starMat);
@@ -224,15 +225,15 @@ namespace Sigilbound.Client
             far.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             if (_arenaFloorMat != null && _floorMesh != null)
             {
-                // The floor is a second submesh of the field's own renderer (review A2 round 4, L444): one renderer, so it gets
+                // The floor is a second submesh of the field's own renderer (review A2 round 4, L432): one renderer, so it gets
                 // exactly the field's lights (URP picks each renderer's point and spot lights itself: the separate patch lost the
                 // ring moonlight and the brazier glow the field around it caught at night), probes, shadows, batching and the
                 // battle's floor lift. The field is flat under the whole floor and one terrain cell round it (SceneGen.TerrainHeight,
                 // ArenaFloor.FlatMask); the floor sits ArenaFloor.Lift above it.
                 // One renderer for field, floor and (off the forge) clutter: submeshes 0, 1, 2, so all three get the field's light
-                // list, probe, layer and lift by construction (L444; a separate clutter renderer got its own point lights, L451).
-                // The clutter takes the field's material and the field texture's colour at each bit (L446), normals mostly up (L449).
-                // Shadows: the combined renderer casts none (the clutter's tufts shaded the floor's rim, L450); a shadow-only
+                // list, probe, layer and lift by construction (L432; a separate clutter renderer got its own point lights, L439).
+                // The clutter takes the field's material and the field texture's colour at each bit (L434), normals mostly up (L437).
+                // Shadows: the combined renderer casts none (the clutter's tufts shaded the floor's rim, L438); a shadow-only
                 // twin of the plain field mesh, also named "Ground", casts exactly the field's own shadows as before.
                 var gmf = ground.GetComponent<MeshFilter>(); var fieldMesh = gmf.sharedMesh;
                 bool clutterIn = !th.Forge && _clutterMesh != null && _clutterMesh.vertexCount > 0;   // none on Low (ArenaFloor.ClutterCount): no shadow twin there, the field casts as before
@@ -357,7 +358,7 @@ namespace Sigilbound.Client
             Motes(root, th, density);
             // Step 149: where an arena build spends its time (Arena logs it in its SBPERF arena line). The first real build
             // (run 46560525079) put 440-560 ms of the CI runner's arena build in Scenery.Build itself, static batch ~1 ms.
-            LastTiming = $"paint {msPaint:0}{(painted ? " (" + FloorTiming + ")" : " (kept)")}, ground+backdrop {msBefore:0}, pieces {msItems:0}, motes {PerfLog.Ms(t0) - msPaint - msBefore - msItems:0}";
+            LastTiming = $"paint {msPaint:0}{(painted ? $" sum {paintSum:x8}" + " (" + FloorTiming + ")" : " (kept)")}, ground+backdrop {msBefore:0}, pieces {msItems:0}, motes {PerfLog.Ms(t0) - msPaint - msBefore - msItems:0}";
         }
         public static string LastTiming = "", FloorTiming = "no floor";
 
@@ -522,7 +523,7 @@ namespace Sigilbound.Client
         // Arena after NightLights.Build (it reads each source's own bounds) and before the static batch.
         // Builds (or rebuilds) Low's merged groups from their pieces. The pieces stay, drawn by nothing (forceRenderingOff), so
         // the camera's hide passes (Arena.HideBetween) test and hide each piece exactly as on High; a hidden piece (renderer
-        // off) is left out of its group, and Arena calls this again after every hide pass (review A2 round 17, L458).
+        // off) is left out of its group, and Arena calls this again after every hide pass (review A2 round 17, L446).
         public static int MergeLow(Transform root)
         {
             foreach (var old in root.GetComponentsInChildren<LowMergeParts>(true)) { old.gameObject.SetActive(false); Object.Destroy(old.gameObject); }
@@ -544,7 +545,7 @@ namespace Sigilbound.Client
                 foreach (var mr in kv.Value)
                 {
                     mr.forceRenderingOff = merge;
-                    if (merge && mr.enabled)   // a piece a camera pass hid (renderer off) stays out of the group (L458)
+                    if (merge && mr.enabled)   // a piece a camera pass hid (renderer off) stays out of the group (L446)
                         parts.Add(new LowMergeParts.Part { Mesh = mr.GetComponent<MeshFilter>().sharedMesh, Mats = mr.sharedMaterials, Mtx = toLocal * mr.transform.localToWorldMatrix });
                 }
                 if (!merge) continue;
@@ -586,8 +587,8 @@ namespace Sigilbound.Client
             m.RecalculateBounds();
             return m;
         }
-        // The clutter re-coloured as the field (L446): each vertex reads the field texture at its own spot (fieldUv), its normal
-        // kept a quarter of the way from straight up (ClutterTilt, L449) so side fires light it as they light the ground.
+        // The clutter re-coloured as the field (L434): each vertex reads the field texture at its own spot (fieldUv), its normal
+        // kept a quarter of the way from straight up (ClutterTilt, L437) so side fires light it as they light the ground.
         public const float ClutterTilt = 0.25f;
         static Mesh ClutterOnField(Mesh clutter, System.Func<float, float, Vector2> fieldUv)
         {
@@ -638,7 +639,7 @@ namespace Sigilbound.Client
         }
 
         // The floor's clutter (Core/ArenaFloor.Clutter) as one mesh (Scenery: the field's submesh 2, drawn with the field's material and
-        // the field texture's colour at each bit, L446; the ramp uv written here is replaced there).
+        // the field texture's colour at each bit, L434; the ramp uv written here is replaced there).
         // Tufts: four thin blades, both faces, normals up so they light like the ground; pebbles: a low five-sided cap; leaves: a
         // flat quad; rubble chips: a low four-sided cap. All sit in the floor, the caps sunk a few millimetres.
         static Mesh ClutterMesh(List<ArenaFloor.Bit> bits)

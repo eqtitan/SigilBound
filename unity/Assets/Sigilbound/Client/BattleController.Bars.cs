@@ -79,6 +79,7 @@ namespace Sigilbound.Client
                 }
                 else { pos = Arena.ToUnity(slots[i].pos); yaw = (float)slots[i].yaw; }
                 _views[u] = CharacterView.Create(u, pos, yaw, scale, G.GearLookOf(u));
+                if (_views[u] != null) _views[u].InBattle = true;   // stand-ins shown in battle are counted (L427)
             }
         }
 
@@ -207,6 +208,18 @@ namespace Sigilbound.Client
         }
         // Review videos only (ShotsMode.Video.cs fx:skill=): no leftover banner from the last real cast before a staged one.
         public void ClearStageBanner() => _banner = "";
+        // Where a bolt answering the Titan fight lands (titan-bolt-read; ArenaReactor.StrikeSpot): the Titan's shoulder on the
+        // side of the living team's middle gap (Core BattleFx.TitanBoltSpot), from its live position. null outside a Titan fight.
+        public Vector3? TitanBoltSpot()
+        {
+            if (!InProgress || !IsTitan) return null;
+            var xs = new List<double>();
+            foreach (var kv in _views)
+                if (!kv.Key.Titan && kv.Key.Ally && kv.Key.Alive && kv.Value != null) xs.Add(kv.Value.transform.position.x);
+            var tv = TitanView; var t = tv != null ? tv.transform.position : Vector3.zero;
+            var s = BattleFx.TitanBoltSpot(tv != null ? new V3(t.x, 0, t.z) : BattleLayout.TitanSlot(), xs);
+            return new Vector3((float)s.X, (float)s.Y, (float)s.Z);
+        }
         public string StageTitanStagger()
         {
             foreach (var kv in _views)

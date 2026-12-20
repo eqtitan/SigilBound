@@ -1,7 +1,7 @@
 // The owner's auto-merge rule made mechanical (node --test tools/release)
 import test from "node:test";
 import assert from "node:assert/strict";
-import { classify } from "./stage-labels.mjs";
+import { classify, holdFor } from "./stage-labels.mjs";
 
 test("code, tests, tools and docs only: auto-ok", () => {
   const r = classify(["unity/Assets/Sigilbound/Client/ResultsScreen.cs", "unity/Tests~/ResultsTimersTests.cs", "tools/unity-smoke-check.sh",
@@ -33,4 +33,10 @@ test("an intake drop (Codex or outside art) is art, its manifest included; the i
   assert.ok(classify(["unity/Tools~/artgen/intake/hero_kael/manifest.json"]).labels.includes("stage:art"));
   assert.ok(classify(["unity/Tools~/artgen/intake/hero_kael/hero_kael.glb"]).labels.includes("stage:art"));
   assert.deepEqual(classify(["unity/Tools~/artgen/intake/README.md", "unity/Tools~/artgen/intake/TEMPLATE.manifest.json", "AGENTS.md"]).labels, ["stage:auto-ok"]);
+});
+
+test("every codex/ branch is held for the owner; other branches are not", () => {
+  assert.ok(holdFor("codex/arena-retry-button"));
+  assert.ok(holdFor("Codex/hero-kael-model"));
+  for (const b of ["claude/fix-x", "stage/14", "auto-revert/123", "my-codex/x", "", undefined]) assert.equal(holdFor(b), false, String(b));
 });

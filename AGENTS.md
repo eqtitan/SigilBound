@@ -36,6 +36,10 @@ build on its branch and say so in your PR.
 - CI must be green on your last commit: `Sigilbound Unity / checks` (tests, compile check, balance sims when combat or
   economy files change) and `Sigilbound art intake` for intake drops.
 
+Every `codex/` PR is labelled `owner-hold` automatically and waits for the owner. Codex tasks come as briefs in
+`docs/sigilbound/studio/codex-briefs/`; owner decisions that bind Codex are in `CODEX_WORKFLOW.md` section 8 (no Mixamo,
+author maps at 2K, separate-parts heroes, fal TRELLIS + Blender only).
+
 ## Before you push code
 ```
 cd unity/Tools~/models && npm ci && node prepare-models.mjs
@@ -62,6 +66,19 @@ Put each asset in its own folder under **`unity/Tools~/artgen/intake/<asset_id>/
 - Licence is required: `project-original` for work you made, `CC0-1.0` or `CC-BY-4.0` (with `source_urls`) for found
   assets. No other licence and no ripped or trademarked material without the owner's OK.
 - Don't edit `unity/Assets/StreamingAssets/Models` or the hero pipeline files directly; Claude integrates the drop.
+
+## Cleaning found or AI-generated meshes (Blender 4.2 LTS)
+Every newly downloaded or AI-generated 3D model that is meant to be an FBX in Unity's `Assets/` goes into
+**`unity/Tools~/meshclean/raw_assets/`** first and is processed by **`unity/Tools~/meshclean/clean_mesh.py`** (one
+file) or `batch_clean.ps1` / `batch_clean.py` (the folder) before it enters `unity/Assets/Models/Cleaned/`. Never copy
+such a model into `Assets/` by hand. Every exported `.fbx` has applied transforms (imports at scale 1, rotation 0),
+outward-facing normals, cleared custom split normals, Smooth by Angle applied, embedded textures, `_LOD0/_LOD1/_LOD2`
+variants when `--generate-lods` is used, and **zero unflagged non-manifold errors**: the run's report lists anything
+still open and marks the file *flagged*; a flagged file is fixed, remeshed, or accepted on purpose with the reason in
+the PR. `CleanedMeshPostprocessor` (Unity editor) extracts textures and materials, sets up the LODGroup and colliders.
+Cleaned files stay local (git-ignored) until the game first uses one; that PR turns on LFS in the CI build
+checkout (README). Full standard and setup: `unity/Tools~/meshclean/README.md`. Hero models keep their own `.glb` path (intake above); the
+tool can clean an intake mesh with `--format glb`, and the hero pipeline still integrates it.
 
 ## Always
 - Every change meets the standard for its area: `docs/sigilbound/standards/README.md`.

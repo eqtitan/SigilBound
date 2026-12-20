@@ -49,7 +49,11 @@ namespace Sigilbound.Client
         sealed class Rock { public Transform T; public Vector3 V, Spin; public float Age, Rest; public bool Landed; }
         readonly List<Rock> _rocks = new List<Rock>();
         readonly List<(Transform t, Material m, float age)> _cracks = new List<(Transform, Material, float)>();
-        LineRenderer _bolt; float _boltT;
+        LineRenderer _bolt; float _boltAge = 99f; Material _boltMat;   // _boltAge: seconds since the strike (BattleFx.BoltLevel)
+        static readonly Color BoltTint = new Color(0.5f, 0.5f, 0.5f, 1f) * 1.6f;   // the shader doubles: ~1.6 x the texture, bloom catches the core
+        // In a Titan fight the battle says where a bolt with no landmark lands (BattleController: BattleFx.TitanBoltSpot, the
+        // Titan's shoulder on the side of the team's middle gap); null elsewhere: the far ridges as before.
+        public static System.Func<Vector3?> StrikeSpot;
 
         public static ArenaReactor Live;   // the arena's reactor now (the layout tour's staged bolt)
         void OnEnable() { Live = this; ArenaEvents.Hit += OnHit; ArenaEvents.Kill += OnKill; ArenaEvents.Shock += OnShock; }
@@ -58,6 +62,8 @@ namespace Sigilbound.Client
         public void StageStrike(Vector3 at) => Lightning(true, at);
         // Review videos only (ShotsMode.Video.cs titan:beat=bolt, read-only): whether the bolt's line is drawn this frame.
         public bool BoltShown => _bolt != null && _bolt.enabled;
+        // Seconds since the last bolt struck (99 when none yet): the review video's SBVIDEO-TITAN line reports the hold.
+        public float BoltAge => _boltAge;
         void OnDestroy() { RestoreLight(); if (_rockMat != null) Destroy(_rockMat); }
 
         void Start()
@@ -113,7 +119,10 @@ namespace Sigilbound.Client
                         if (_lairFlames.TryGetValue(l, out var f) && f) { f.transform.position = l.Anchor; f.Emit(Tier == 0 ? 14 : 34); }
                         ArenaEvents.RaiseLairCue("lairPyre", l.Anchor); break;
                     case LairFx.Strike when crit || what == "shock":           // lightning finds the crag or the throne
-                        Lightning(true, l.Anchor); ArenaEvents.RaiseLairCue("lairThunder", l.Anchor); break;
+                        // titan-bolt-read round 4: in a Titan fight a lair strike is the fight's bolt (StrikeSpot, under the bolt
+                        // cooldown), not a second, old-style bolt onto a landmark behind the team that read as hitting a hero
+                        if (StrikeSpot != null) Lightning(); else Lightning(true, l.Anchor);
+                        ArenaEvents.RaiseLairCue("lairThunder", l.Anchor); break;
                     case LairFx.Chime when crit:                               // the glass spires flash and sing
                         l.Pulse = 1; ArenaEvents.RaiseLairCue("lairChime", l.Anchor); break;
                     case LairFx.Drip when what == "shock":                     // the rose window / cavern glow swells
@@ -240,7 +249,7 @@ namespace Sigilbound.Client
             UpdateLair(dt, t);
             UpdateCracks(dt);
             // lightning flash and the bolt
-            if (_flash > 0 || _boltT > 0)
+            if (_flash > 0 || _boltAge < (float)BattleFx.BoltLife)
             {
                 _flash = Mathf.Max(0, _flash - dt * 5f);
                 float f = _flash * Access.FlashScale; // Settings > Accessibility > Flash effects
@@ -249,12 +258,17 @@ namespace Sigilbound.Client
                 _lit = f > 0;
                 if (_bolt != null)
                 {
-                    _boltT -= dt;
-                    // the bolt flickers as it fades; with flashes limited it shows steady (Reduced) or not at all (Off)
-                    _bolt.enabled = _boltT > 0 && Access.Flash < 2 && (_boltT > 0.12f || Access.Flash == 1 || _boltT % 0.06f > 0.03f);
+                    _boltAge += dt;
+                    // titan-bolt-read: bright for BattleFx.BoltHold with a short flicker at its end, then an afterglow (BoltLevel);
+                    // with flashes limited it shows steady (Reduced) or not at all (Off)
+                    float lv = (float)BattleFx.BoltLevel(_boltAge, Access.Flash);
+                    _bolt.enabled = lv > 0.01f;
+                    if (_bolt.enabled) BoltLook(lv);
                 }
             }
-            if (Storm && t > _nextStrike) { Lightning(); _nextStrike = t + Random.Range(7f, 14f); }
+            // titan-bolt-read round 5 (reviewer: a second, forked bolt fell past the left hero's bar before the Titan's bolt): in a
+            // Titan fight (StrikeSpot set) the storm's timer bolt is skipped; the fight's own bolt is the storm's one strike there.
+            if (Storm && t > _nextStrike) { if (StrikeSpot == null) Lightning(false, null, true); _nextStrike = t + Random.Range(7f, 14f); }
         }
 
         // The arena changes its light under a running reactor (Arena.RevealLight, the night lair reveal): end any flash on the
@@ -452,7 +466,21 @@ namespace Sigilbound.Client
             t.SetPixels32(px); t.Apply(false, true);
             return _boltTex = t;
         }
-        void Lightning(bool force = false, Vector3? target = null)
+        static void AnimationUtility_Linear(AnimationCurve c, int i)   // runtime stand-in for the editor's linear tangents
+        {
+            var k = c[i];
+            if (i > 0) k.inTangent = (k.value - c[i - 1].value) / Mathf.Max(1e-5f, k.time - c[i - 1].time);
+            if (i < c.length - 1) k.outTangent = (c[i + 1].value - k.value) / Mathf.Max(1e-5f, c[i + 1].time - k.time);
+            c.MoveKey(i, k);
+        }
+        // The bolt's brightness now: its tint, and a slimmer line as it cools (afterglow).
+        void BoltLook(float lv)
+        {
+            if (_boltMat != null) _boltMat.SetColor("_TintColor", BoltTint * lv);
+            _bolt.widthMultiplier = Mathf.Lerp(0.55f, 1f, lv);
+        }
+        // ambient: the storm's own timer (far ridges, scenery); a bolt answering the fight lands where StrikeSpot says, if set.
+        void Lightning(bool force = false, Vector3? target = null, bool ambient = false)
         {
             if (!force && _cdBolt > 0) return;
             _cdBolt = 1.6f;
@@ -468,32 +496,53 @@ namespace Sigilbound.Client
                 if (add != null)
                 {
                     var m = new Material(add) { name = "SkyBolt", mainTexture = BoltTex() };
-                    m.SetColor("_TintColor", new Color(0.5f, 0.5f, 0.5f, 1f) * 1.6f);   // the shader doubles: ~1.6 x the texture, bloom catches the core
-                    _bolt.sharedMaterial = m;
+                    m.SetColor("_TintColor", BoltTint);
+                    _bolt.sharedMaterial = m; _boltMat = m;
                 }
                 else _bolt.sharedMaterial = Materials.Unlit(new Color(0.85f, 0.9f, 1f));
                 _bolt.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; _bolt.receiveShadows = false;
             }
             _bolt.positionCount = n;
-            var end = target ?? new Vector3(Random.Range(-26f, 26f), 0, Random.Range(26f, 36f)); // a lair crag or throne, else the far ridges
-            var start = end + new Vector3(Random.Range(-6f, 6f), 36f, Random.Range(2f, 6f));
+            if (target == null && !ambient && StrikeSpot != null) target = StrikeSpot();
+            var end = target ?? new Vector3(Random.Range(-26f, 26f), 0, Random.Range(26f, 36f)); // a lair crag or throne, the Titan's shoulder, else the far ridges
+            // titan-bolt-read round 3 (reviewer on proof 50567758928): a strike on a body (the Titan's shoulder) came almost
+            // straight down through the Titan's bar, its top folded into a "Z" where a full-width fork went out and back, and
+            // its last stretch was a straight even rod. Now it comes in slanting from the outer side, with one short fork high
+            // up, points packed toward the end (a jagged, tapering last stretch). Floor strikes (storm arenas) are as before.
+            bool body = end.y > 0.5f;
+            var start = body ? end + new Vector3((end.x < 0 ? -1f : 1f) * Random.Range(13f, 17f), 36f, Random.Range(2f, 4f))   // round 4: 8-11 m still grazed the bar
+                             : end + new Vector3(Random.Range(-6f, 6f), 36f, Random.Range(2f, 6f));
+            _bolt.widthCurve = AnimationCurve.Linear(0, (float)BattleFx.BoltWidthTop, 1, (float)BattleFx.BoltWidthEnd * (body ? 0.45f : 1f));
             var main = new Vector3[Main];
             for (int i = 0; i < Main; i++)
             {
                 float k = i / (float)(Main - 1);
+                if (body) k = 1 - Mathf.Pow(1 - k, 1.7f);   // denser points near the strike
                 main[i] = Vector3.Lerp(start, end, k);
-                if (i > 0 && i < Main - 1) main[i] += new Vector3(Random.Range(-1.6f, 1.6f), 0, Random.Range(-0.8f, 0.8f));
+                // round 5: a body strike's last points run straight into the shoulder (its end hooked back into a "<")
+                // round 6 (reviewer: the lower half an even straight tube, main zigzags harder): sharper zigzags, alternating
+                // sides, and only the last eighth runs straight in
+                float jit = body ? Mathf.Lerp(2.6f, 1.3f, k) * Mathf.Clamp01((1 - k) / 0.12f) : 1.6f;
+                if (i > 0 && i < Main - 1)
+                {
+                    float jx = body ? (i % 2 == 0 ? 1f : -1f) * Random.Range(0.45f, 1f) * jit : Random.Range(-jit, jit);
+                    main[i] += new Vector3(jx, 0, Random.Range(-jit * 0.5f, jit * 0.5f));
+                }
             }
-            // The forks leave the main channel at about a third and two thirds of the way down, angled down and out.
-            int[] roots = { Random.Range(3, 5), Random.Range(6, 9), Random.Range(10, 12) };
+            // The forks leave the main channel at about a third and two thirds of the way down, angled down and out (a body
+            // strike: one short fork near the top).
+            // round 5 (reviewer: one even ribbon, a neon tube): a body strike gets two forks, high and mid, longer than before
+            int[] roots = body ? new[] { Random.Range(3, 5), Random.Range(7, 9), -1 } : new[] { Random.Range(3, 5), Random.Range(6, 9), Random.Range(10, 12) };
             int w = 0;
             for (int i = 0; i < Main; i++)
             {
                 _bolt.SetPosition(w++, main[i]);
                 int f = System.Array.IndexOf(roots, i);
                 if (f < 0 || f >= BattleFx.BoltForks) continue;
-                var dir = new Vector3((f % 2 == 0 ? -1 : 1) * Random.Range(0.6f, 1f), -Random.Range(0.8f, 1.2f), Random.Range(-0.3f, 0.3f)).normalized;
-                float len = Random.Range(5f, 9f);
+                // round 6 (reviewer: the upper fork bent out flat like a pipe): a body strike's forks angle well down
+                var dir = body ? new Vector3((f % 2 == 0 ? -1 : 1) * Random.Range(0.35f, 0.6f), -Random.Range(1.2f, 1.6f), Random.Range(-0.2f, 0.2f)).normalized
+                               : new Vector3((f % 2 == 0 ? -1 : 1) * Random.Range(0.6f, 1f), -Random.Range(0.8f, 1.2f), Random.Range(-0.3f, 0.3f)).normalized;
+                float len = body ? (f == 0 ? Random.Range(4f, 6f) : Random.Range(2.5f, 3.5f)) : Random.Range(5f, 9f);
                 var spur = new Vector3[Spur];
                 for (int j = 0; j < Spur; j++) spur[j] = main[i] + dir * len * (j + 1) / Spur + (j < Spur - 1 ? new Vector3(Random.Range(-0.7f, 0.7f), 0, Random.Range(-0.4f, 0.4f)) : Vector3.zero);
                 for (int j = 0; j < Spur; j++) _bolt.SetPosition(w++, spur[j]);
@@ -501,8 +550,35 @@ namespace Sigilbound.Client
                 _bolt.SetPosition(w++, main[i]);
             }
             _bolt.positionCount = w;
-            _boltT = 0.22f; _bolt.enabled = true; _flash = 1f;
+            // round 6 (reviewer: the forks drew at the main channel's full top width, blunt bent pipes): the width curve, which
+            // runs along the line's length, narrows to a point at each fork's tip and widens back where it rejoins the channel
+            {
+                var pts = new Vector3[w]; _bolt.GetPositions(pts);
+                var cum = new float[w]; for (int i = 1; i < w; i++) cum[i] = cum[i - 1] + Vector3.Distance(pts[i - 1], pts[i]);
+                float total = Mathf.Max(cum[w - 1], 1e-3f), top = (float)BattleFx.BoltWidthTop, bot = (float)BattleFx.BoltWidthEnd * (body ? 0.45f : 1f);
+                var keys = new System.Collections.Generic.List<Keyframe> { new Keyframe(0, top) };
+                int idx = 0;
+                for (int i = 0; i < Main; i++)
+                {
+                    int f = System.Array.IndexOf(roots, i);
+                    idx++;
+                    if (f < 0 || f >= BattleFx.BoltForks) continue;
+                    float r0 = cum[idx - 1] / total, tip = cum[idx - 1 + Spur] / total, back = cum[idx - 1 + Spur * 2] / total;
+                    float wr = Mathf.Lerp(top, bot, r0);
+                    keys.Add(new Keyframe(r0 + 1e-4f, wr)); keys.Add(new Keyframe(tip, wr * 0.18f)); keys.Add(new Keyframe(Mathf.Min(back, 0.9999f), wr));
+                    idx += Spur * 2;
+                }
+                keys.Add(new Keyframe(1, bot));
+                var curve = new AnimationCurve(keys.ToArray());
+                for (int i = 0; i < curve.length; i++) { AnimationUtility_Linear(curve, i); }
+                _bolt.widthCurve = curve;
+            }
+            _boltAge = 0; _flash = 1f;
+            _bolt.enabled = Access.Flash < 2; BoltLook(1f);
             SkillFx.I?.SkyFlash(end, BoltHalo * 3f);
+            // Its own sound (titan-bolt-read: the bolt borrowed the storm lair's thunder): a sharp crack and the impact, on the
+            // strike's frame, panned to where it lands (Tools~/audio/make_bolt.py). A landmark strike adds lairThunder's roll.
+            Sound.I?.PlayAt("titanBolt", end, 0.9f);
         }
 
         // ---------- ground cracks under a boss slam ----------
