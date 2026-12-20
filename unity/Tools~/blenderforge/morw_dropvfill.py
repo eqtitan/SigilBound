@@ -1,4 +1,4 @@
-"""Morwenna's back-of-arm nub (L412): morw_vfill.py's pale patch over the V-dip of her right arm band was laid two-sided (6 faces
+"""Morwenna's back-of-arm nub (L422): morw_vfill.py's pale patch over the V-dip of her right arm band was laid two-sided (6 faces
 each way on the same spot, back to back, own vertex sets since 68a32929), and the two copies fight in the depth test. Drop
 both copies (every face whose welded corners another face repeats); her tear line keeps holes=0 without them. Keeping only
 the outward copy opened 5 cm of edge (holes=5), so both go.

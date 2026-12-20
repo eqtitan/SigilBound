@@ -1,4 +1,4 @@
-"""Morwenna's right-shoulder oval (L412): un-fold the flap folded under her shoulder skin, keeping the surface closed.
+"""Morwenna's right-shoulder oval (L422): un-fold the flap folded under her shoulder skin, keeping the surface closed.
 
     python morw_unfold.py SRC_HD.glb DST_HD.glb [--bones upperarm_r,clavicle_r] [--rings 1] [--step 0.25]
 

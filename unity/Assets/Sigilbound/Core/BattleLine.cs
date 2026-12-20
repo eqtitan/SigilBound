@@ -337,8 +337,9 @@ namespace Sigilbound.Core
 
         // moving (optional): units away from their spots (a lunge, a knockback). Proof 50407980811 (10-6-late at 2340x1080):
         // Vex's bar slid 8.9% aside because a foe lunging past filled the spot over her head. A moving unit's body is no
-        // obstacle for a standing unit's bar, and the standing units' bars are placed first, so a passing unit never pushes
-        // a bar off its owner; the moving unit's own bar keeps clear of everything (the layout rules skip moving units too).
+        // obstacle for a standing unit's bar, and the standing units' bars are solved first, on their own, so a passing unit
+        // never pushes a bar off its owner; the moving unit's own bar then follows its live head (see Solve; the layout rules
+        // skip moving units too).
         public static (int onBody, int onBar) Resolve(List<PlateBox> bars, IList<PlateBox> bodies, Func<int, int, bool> blocks, IList<bool> big,
                                                       float hudBottom, float minX, float maxX, IList<bool> moving = null)
         {
@@ -371,23 +372,52 @@ namespace Sigilbound.Core
         }
         static bool Eq(PlateBox a, PlateBox b) => a.X == b.X && a.Y == b.Y && a.W == b.W && a.H == b.H;
 
+        // Proof 50448214375 (boss-heal-staged, barFromOwner 8.4% for a standing Hask): an ally lunging in among the foes had
+        // no clear spot for its own bar, so the sideways budget grew for every bar, and each larger budget's first pass (no
+        // yielding yet) let the boss's crown plate stack slide the whole new budget. So the standing bars are solved first, on
+        // their own, as if no one were moving; then each moving unit's bar is placed with the standing ones fixed, straight
+        // over its live head and stacked up over the standing bars (a standing body is no obstacle for it: the rules skip
+        // moving units, and keeping clear of the bodies it passes sent a lunging boss's bar 23% away from him).
         static (int onBody, int onBar) Solve(List<PlateBox> bars, IList<PlateBox> bodies, Func<int, int, bool> blocks, IList<bool> big,
                                              float hudBottom, float minX, float maxX, IList<bool> moving = null)
         {
+            bool Mv(int i) => moving != null && i < moving.Count && moving[i];
+            if (moving == null || !Enumerable.Range(0, bars.Count).Any(Mv) || bodies.Count != bars.Count)
+                return SolveFrom(bars, bodies, blocks, big, hudBottom, minX, maxX, null, null);
+            var st = Enumerable.Range(0, bars.Count).Where(i => !Mv(i)).ToList();
+            var sb = st.Select(i => bars[i]).ToList();
+            var res = SolveFrom(sb, st.Select(i => bodies[i]).ToList(), (a, b) => blocks(st[a], st[b]),
+                                big == null ? null : st.Select(i => i < big.Count && big[i]).ToList(), hudBottom, minX, maxX, null, null);
+            for (int k = 0; k < st.Count; k++) bars[st[k]] = sb[k];
+            var more = SolveFrom(bars, bodies, (i, j) => blocks(i, j) && !(Mv(i) && !Mv(j)), big, hudBottom, minX, maxX, moving, new HashSet<int>(st), MovingReachK);
+            return (res.onBody + more.onBody, res.onBar + more.onBar);
+        }
+
+        // How far aside a moving unit's bar may go (a share of the width): with no clear spot that near, it takes the spot there
+        // covering the least of the standing bars, so it stays with its unit (a lunging boss's plate stack slid 18% without it,
+        // the HUD floor leaving it no room to stack up over the bars it passed).
+        public const float MovingReachK = 0.06f;
+
+        // The budget search over `bars`, sideways at most maxK of the width; the `fixedBars` keep their spots (placed first, as
+        // obstacles for the rest).
+        static (int onBody, int onBar) SolveFrom(List<PlateBox> bars, IList<PlateBox> bodies, Func<int, int, bool> blocks, IList<bool> big,
+                                                 float hudBottom, float minX, float maxX, IList<bool> moving, HashSet<int> fixedBars, float maxK = 1f)
+        {
             var first = new List<PlateBox>(bars);
             bool Mv(int i) => moving != null && i < moving.Count && moving[i];
-            var order = Enumerable.Range(0, bars.Count).OrderBy(i => Mv(i) ? 1 : 0).ThenBy(i => bars[i].Y).ToList();
+            var order = Enumerable.Range(0, bars.Count).OrderBy(i => fixedBars != null && fixedBars.Contains(i) ? 0 : 1).ThenBy(i => Mv(i) ? 1 : 0).ThenBy(i => bars[i].Y).ToList();
             float width = Math.Max(1f, maxX - minX);
             var trial = new List<PlateBox>(first);
             var yielding = new HashSet<int>();
             foreach (float k in Budgets)
             {
+                if (k > maxK) break;
                 float budget = Math.Min(Reach, k * width);
                 yielding.Clear();
                 for (int t = 0; t < (k < 1f ? 3 : 1); t++)
                 {
                     for (int i = 0; i < bars.Count; i++) trial[i] = first[i];
-                    int stuck = Place(trial, first, order, bodies, blocks, big, hudBottom, minX, maxX, budget, yielding, false);
+                    int stuck = Place(trial, first, order, bodies, blocks, big, hudBottom, minX, maxX, budget, yielding, false, null, fixedBars);
                     if (stuck < 0)
                     {
                         for (int i = 0; i < bars.Count; i++) bars[i] = trial[i];
@@ -395,10 +425,9 @@ namespace Sigilbound.Core
                     }
                     // The bars placed before the stuck one near its reach make room for it next time (they leave its first
                     // choice clear, within the same budget), so a shared gap is split instead of taken by whoever went first.
-                    if (Mv(stuck)) break;   // standing bars never make room for a passing unit's bar (it is placed last)
                     var f = first[stuck]; int before = yielding.Count;
                     var band = new PlateBox(f.X - budget - BossGap, f.Y - MaxLift - BossGap, f.W + 2 * budget + 2 * BossGap, f.H + MaxLift + 2 * BossGap);
-                    foreach (int j in order) { if (j == stuck) break; if (trial[j].Overlaps(band)) yielding.Add(j); }
+                    foreach (int j in order) { if (j == stuck) break; if ((fixedBars == null || !fixedBars.Contains(j)) && trial[j].Overlaps(band)) yielding.Add(j); }
                     if (yielding.Count == before) break;
                 }
             }
@@ -406,7 +435,7 @@ namespace Sigilbound.Core
             int onBody = 0, onBar = 0;
             for (int i = 0; i < bars.Count; i++) trial[i] = first[i];
             yielding.Clear();
-            Place(trial, first, order, bodies, blocks, big, hudBottom, minX, maxX, Reach, yielding, true, (ob, oo) => { onBody += ob; onBar += oo; });
+            Place(trial, first, order, bodies, blocks, big, hudBottom, minX, maxX, Math.Min(Reach, maxK * width), yielding, true, (ob, oo) => { onBody += ob; onBar += oo; }, fixedBars);
             for (int i = 0; i < bars.Count; i++) bars[i] = trial[i];
             return (onBody, onBar);
         }
@@ -415,7 +444,7 @@ namespace Sigilbound.Core
         // which places such a bar on the least-covering spot and reports it through `count`. A `yielding` bar skips step 1
         // when its spot there would cover a later bar's first choice.
         static int Place(List<PlateBox> bars, IList<PlateBox> first, List<int> order, IList<PlateBox> bodies, Func<int, int, bool> blocks,
-                         IList<bool> big, float hudBottom, float minX, float maxX, float budget, HashSet<int> yielding, bool settle, Action<int, int> count = null)
+                         IList<bool> big, float hudBottom, float minX, float maxX, float budget, HashSet<int> yielding, bool settle, Action<int, int> count = null, HashSet<int> fixedBars = null)
         {
             var placed = new List<(PlateBox b, bool big)>();
             var done = new bool[bars.Count];
@@ -439,6 +468,7 @@ namespace Sigilbound.Core
             foreach (int i in order)
             {
                 var b0 = bars[i]; bool isBig = big != null && i < big.Count && big[i];
+                if (fixedBars != null && fixedBars.Contains(i)) { placed.Add((b0, isBig)); done[i] = true; continue; }   // a standing bar already solved
                 // A bar already above the HUD floor (a boss's crown plate under a low HUD) may still move sideways at its own
                 // height: every candidate used to be skipped, so it stayed on the head below it (candidate 3, Hask on Corvan).
                 float floor = Math.Min(hudBottom, b0.Y);

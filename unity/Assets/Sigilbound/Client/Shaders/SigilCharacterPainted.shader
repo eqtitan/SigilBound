@@ -134,7 +134,7 @@ Shader "Sigilbound/CharacterPainted"
             // Smoke-tour A/B only (ShotsMode MapsTour): 1 draws the pre-step-154 look (the mesh's constant tangent, no AO map)
             // so one build shoots matched before/after frames. 0 in play: Shader.SetGlobalFloat is never called outside the tour.
             float _SigilPre154;
-            // Test-build debug view (ShotsMode.DebugViews, L412; never set in play or in SB_STORE builds, so always 0 there):
+            // Test-build debug view (ShotsMode.DebugViews, L422; never set in play or in SB_STORE builds, so always 0 there):
             // 1 albedo, 2 normal-mapped normal, 3 vertex normal, 4 raw normal-map texel, 5 AO, 6 rim (R new rim, G black-paint
             // rim, B kicker), 7 shadow attenuation, 8 vertex colour (bone or face id, filled by the pass), 9 the full light on grey
             // paint. Every channel but albedo leaves the frame as its exact value (0.5 -> byte 128) in the linear colour space.
