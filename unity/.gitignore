@@ -41,3 +41,8 @@
 # Mesh cleanup inbox (Tools~/meshclean/README.md): raw downloads stay local; the batch report is regenerated
 /Tools~/meshclean/raw_assets/*
 !/Tools~/meshclean/raw_assets/README.md
+# Cleaned meshes stay local until the game first uses one (owner call 2026-12-20): CI build checkouts fetch no LFS, so a
+# committed .fbx would reach the Unity build as a pointer file. Turn on LFS in the build checkout in the same PR that
+# makes the game use a cleaned model, then narrow this rule (Tools~/meshclean/README.md).
+/Assets/Models/Cleaned/
+/Assets/Models/Cleaned.meta

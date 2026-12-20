@@ -34,6 +34,13 @@ without touching the armature and a warning says so.
 9. Licence and source recorded in `public/game/models/CREDITS.md` when the cleaned model is committed (CC0, CC-BY-4.0
    with its source URL, or project-original; nothing else without the owner's OK).
 
+## Committing cleaned models (decision 2026-12-20)
+Cleaned files stay **local for now**: `unity/Assets/Models/Cleaned/` is git-ignored. The CI build checkout fetches no
+Git LFS objects, so a committed `.fbx` would reach the CI Unity build as an LFS pointer and fail to import. When the
+game first uses a cleaned model, the same PR turns on LFS in the build job's checkout (`lfs: true` on
+`actions/checkout` in `.github/workflows/sigilbound-unity.yml`), narrows the ignore rule in `unity/.gitignore` to what
+is still local, and commits the FBX through LFS with its credit line.
+
 ## Set up (once)
 1. Install **Blender 4.2 LTS** (4.2.16 or any later 4.2.x) from blender.org.
 2. Python 3.8+ for the batch wrapper (`py -3 --version` on Windows).

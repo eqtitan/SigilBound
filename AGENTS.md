@@ -76,7 +76,8 @@ outward-facing normals, cleared custom split normals, Smooth by Angle applied, e
 variants when `--generate-lods` is used, and **zero unflagged non-manifold errors**: the run's report lists anything
 still open and marks the file *flagged*; a flagged file is fixed, remeshed, or accepted on purpose with the reason in
 the PR. `CleanedMeshPostprocessor` (Unity editor) extracts textures and materials, sets up the LODGroup and colliders.
-Full standard and setup: `unity/Tools~/meshclean/README.md`. Hero models keep their own `.glb` path (intake above); the
+Cleaned files stay local (git-ignored) until the game first uses one; that PR turns on LFS in the CI build
+checkout (README). Full standard and setup: `unity/Tools~/meshclean/README.md`. Hero models keep their own `.glb` path (intake above); the
 tool can clean an intake mesh with `--format glb`, and the hero pipeline still integrates it.
 
 ## Always
