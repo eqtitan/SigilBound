@@ -4727,3 +4727,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: a clip-hero proof whose frames come from the motion tour (cape tour, gear pass, ClipLookPass look-day/look-forge) is always dispatched with full_tour=true; without it the motion tour is skipped. Judge cape colour by eye in a build frame against the scene, not only by measured hue: a hue matched to the card can still read green under warm light. Before calling an offline sim wrong about a build frame, read the build's own SBGEAR/SBCAPE node heights and replay the build's exact shot sequence and camera side (gear_shots.mjs); a low camera makes a sheet lying on the floor beyond a body look like a standing panel. A flat sheet reads as a strip whenever it is seen side-on: curve it, don't stiffen it.
 - Related: L364, L365, L366, L357, L004
 - Evidence: CI run 49351232358 motion artifact (player.log SBGEAR leofric death-1/-2 nodes all 0.042; gear-leofric-death-2/-top, attack-0..2, hit); unity/Tools~/models/gear_shots.mjs; Core/SpringSolver.cs (UnderAlong, ReadWrap); cape_legs leofric n=8 cm=1.9 tent=1.69
+
+## L455 - Skeleton-library heroes ran the shared jog and walk: their own Walk/Run clips never played
+- Status: solved
+- Systems: rig-runtime, animation, character-td
+- Symptom: real build 50595230408 (gear stack): Ysolde's whip still crossed her legs in Walk and Run after her run pose was re-keyed; her arm swung exactly as the shared jog's. The same held for every skeleton-library hero with its own Walk/Run.
+- Cause: HeroModels built a skeleton-library (Humanoid) hero with AnimStyle.HdAliases, the shared table ("Run" -> Jog_Fwd_Loop, "Walk_Loop" -> Walk_Loop); only the legacy Animation path used HdAliasesFor(id), which lets a hero's own Walk, Run and Stun (HeroActions, HdOverrides.Run) answer for the shared names. Battles and the clip tour both ask for "Run"/"Walk_Loop".
+- Fix: the Humanoid path passes AnimStyle.HdAliasesFor(id) too (titans keep TitanAliases). Proven on the gear stack in run 50671247023.
+- Prevention: when a re-keyed clip changes nothing in the real build, check which clip the game actually played (arm and leg motion against the preview) before keying again; a log's clip= names the alias, not the clip behind it.
+- Related: L042
+- Evidence: unity/Assets/Sigilbound/Client/HeroModels.cs (Humanoid HeroModel construction), Core/Kit/HeroAnim.cs HdAliasesFor
