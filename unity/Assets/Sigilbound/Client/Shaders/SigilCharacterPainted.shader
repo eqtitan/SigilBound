@@ -39,6 +39,7 @@ Shader "Sigilbound/CharacterPainted"
         _RimFrom ("Rim starts at (1 - facing)", Range(0, 0.9)) = 0.5
         _CalmRect ("Calm edge UV rect (u0 v0 u1 v1)", Vector) = (2, 2, 2, 2)
         _CalmEdge ("Calm edge share kept", Range(0, 1)) = 1
+        _CalmRamp ("Calm rect painterly ramp share kept", Range(0, 1)) = 1
         _Sheen ("Cloth sheen", Range(0, 1)) = 0.15
         [HDR] _GlowColor ("Glow mask colour", Color) = (0, 0, 0, 1)
         [HDR] _RidgeColor ("Ridge glow (mask R, the Titan's crystals)", Color) = (0, 0, 0, 1)
@@ -82,7 +83,7 @@ Shader "Sigilbound/CharacterPainted"
             float4 _RimColor;
             float _Rim;
             float _RimFrom; // per hero (Client/HeroModels RimOf); 0.5 = every hero as before
-            float4 _CalmRect; float _CalmEdge; // per hero (Client/HeroModels CalmEdgeOf); rect off the texture, 1 = every hero as before
+            float4 _CalmRect; float _CalmEdge; float _CalmRamp; // per hero (Client/HeroModels CalmEdgeOf); rect off the texture, 1 = every hero as before
             float _Sheen;
             float4 _GlowColor;
             float4 _RidgeColor;
@@ -385,7 +386,15 @@ Shader "Sigilbound/CharacterPainted"
                 float aoDirect = lerp(1.0, ao, kAoDirect);
                 float ndl = dot(n, L);
                 float wrapped = saturate((ndl + _Wrap) / (1.0 + _Wrap));
-                float diffuse = lerp(wrapped, Ramp(wrapped), _Ramp);
+                // Calm cloth (HeroModels.CalmEdgeOf, L411): one UV rect of the hero's texture, tested at v and 1 - v so the loader's
+                // V flip cannot miss it. Default rect lies off the texture: inCalm is 0 and every hero shades as before (CalmEdgeTests).
+                float2 cuv = i.uv;
+                float inCalm = step(_CalmRect.x, cuv.x) * step(cuv.x, _CalmRect.z)
+                    * max(step(_CalmRect.y, cuv.y) * step(cuv.y, _CalmRect.w), step(_CalmRect.y, 1.0 - cuv.y) * step(1.0 - cuv.y, _CalmRect.w));
+                // Inside it the painterly ramp keeps only _CalmRamp: the ramp's 0.42 step between light 0.42 and 0.6 drew the sun-lit side
+                // of each fold of Leofric's cape as a hard pale stripe (builds 50575381514 and 50584132819; the edge terms were ruled out
+                // when halving them left the stripe, and the stripe's added colour is the sun's warm one). Default 1: the ramp as before.
+                float diffuse = lerp(wrapped, Ramp(wrapped), _Ramp * lerp(1.0, _CalmRamp, inCalm));
                 float metalD = max(metal, gold * 0.45 * (1.0 - step(0.02, metal)));   // gold guess darkens the diffuse less than painted metal
                 float3 diffuseCol = albedo * (1.0 - metalD * 0.85);
                 float lum = dot(albedo, float3(0.2126, 0.7152, 0.0722));
@@ -465,9 +474,6 @@ Shader "Sigilbound/CharacterPainted"
                 // 50561319344). Facing cloth keeps all of it, so the colour does not darken. Round 9 (build 50575381514: still a pale
                 // stripe on fold sides half turned away) starts the calm with the rim's own facing ramp (0.2-0.6, not 0.45-0.85). The default rect lies off the texture
                 // and _CalmEdge is 1, so calm is exactly 1.0 for every other hero (CalmEdgeTests).
-                float2 cuv = i.uv;
-                float inCalm = step(_CalmRect.x, cuv.x) * step(cuv.x, _CalmRect.z)
-                    * max(step(_CalmRect.y, cuv.y) * step(cuv.y, _CalmRect.w), step(_CalmRect.y, 1.0 - cuv.y) * step(1.0 - cuv.y, _CalmRect.w));
                 float calm = lerp(1.0, _CalmEdge, inCalm * smoothstep(0.2, 0.6, 1.0 - saturate(dot(n0, v))));
                 col += albedo * _Sheen * (1.0 - shine) * pow(1.0 - nv, 3.0) * 0.6 * Lc * calm * brightEase * thin;
                 float rimLit = 0.55 + 0.45 * saturate(dot(nRim, L) * 0.5 + 0.5);

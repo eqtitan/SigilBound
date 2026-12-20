@@ -1,6 +1,6 @@
 """Give a spring sheet cape its own texture patch (Leofric round 8, L411).
 
-    py -3.13 cape_patch.py SRC.glb DST.glb TEXDIR HERO [--size 24] [--uvpx 8] [--report]
+    py -3.13 cape_patch.py SRC.glb DST.glb TEXDIR HERO [--size 24] [--uvpx 8] [--inner-lift 1.0] [--inner-grey 0.0] [--report]
 
 The cape's UVs shared a flat-colour patch with other parts (Leofric: 348 non-cape vertices inside the cape's UV box), so a
 per-hero shader setting keyed on a UV rect (HeroModels.CalmEdgeOf, the painted shader's _CalmRect) could not single the
@@ -10,6 +10,11 @@ the square in every map of the hero (albedo, normal, ao, glow, mat when present)
 cape's old patch, and moves the cape's UVs (cape = vertices with sb_2x weight > 0.5) into the middle UVPX texels of it,
 scaled uniformly (layout kept). Positions, normals, weights stay. Prints the box in image pixels (top-down) and in glTF
 UV, for CalmEdgeOf.
+
+--inner-lift F (round 10): a double-sided cape's inner layer (the one nearer the body, by the sign of the normal's z, as
+cape_blend.py splits them) faces away from the light, so its paint read deep saturated navy beside the lit outside (Leofric
+build 50584132819: a dark patch where the hem turns). Its UVs go to the bottom-left 8 px block of the square, painted with the
+albedo moved --inner-grey of the way to its own grey and times F; the other maps keep the square's colour.
 """
 import sys, os, re, argparse, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -20,11 +25,18 @@ from PIL import Image, ImageDraw
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("src"); ap.add_argument("dst"); ap.add_argument("texdir"); ap.add_argument("hero")
     ap.add_argument("--size", type=int, default=24); ap.add_argument("--uvpx", type=float, default=8.0)
+    ap.add_argument("--inner-lift", type=float, default=1.0); ap.add_argument("--inner-grey", type=float, default=0.0)
     ap.add_argument("--report", action="store_true")
     a = ap.parse_args()
     h = G.Hero(a.src); j, binb = G.load(a.src); binb = bytearray(binb)
     m = [re.match(r"^sb_(2\d)_(\d+)$", n) for n in h.jnames]; isc = np.array([bool(x) for x in m])
     sw = sum(h.W[:, k] * isc[h.J[:, k]] for k in range(4)); cape = sw > 0.5
+    inner = np.zeros(len(cape), bool)
+    if a.inner_lift != 1.0 or a.inner_grey != 0.0:
+        cv = np.where(cape)[0]; side = h.N[cv, 2] > 0; A, Bv = cv[side], cv[~side]
+        body_z = float(np.median(h.V[:, 2]))
+        if abs(h.V[A, 2].mean() - body_z) > abs(h.V[Bv, 2].mean() - body_z): A, Bv = Bv, A
+        inner[A] = True
     # The cape's collar rows (less than half on the chains) sit in the same patch and share triangles with it: they move
     # too, or those triangles stretch across the atlas and sample other parts (a dotted teal line at the shoulder). So the
     # moved set grows from the cape over shared triangles, through every vertex whose UV is inside the cape's old box.
@@ -63,6 +75,12 @@ def main():
         im = Image.open(p); k = im.size[0] / S   # maps can be smaller or larger than the albedo
         px = im.getpixel((int(c[0] * k), int(c[1] * k)))
         ImageDraw.Draw(im).rectangle([int(x0 * k), int(y0 * k), int((x0 + B) * k) - 1, int((y0 + B) * k) - 1], fill=px)
+        if kind == "albedo" and inner.any():
+            q = np.array(px[:3], float); g = q @ np.array([0.2126, 0.7152, 0.0722])
+            q = np.clip((q + (g - q) * a.inner_grey) * a.inner_lift, 0, 255).round().astype(int)
+            ib = (int(x0 * k), int((y0 + 2 * B // 3) * k), int((x0 + B // 3) * k) - 1, int((y0 + B) * k) - 1)
+            ImageDraw.Draw(im).rectangle(list(ib), fill=tuple(int(t) for t in q) + tuple(px[3:]))
+            if a.report: print(f"  inner layer block {ib}: painted {tuple(int(t) for t in q)}")
         if p.endswith(".jpg"): im.save(p, quality=95)
         else: im.save(p)
         if a.report: print(f"  {kind}: painted {px}")
@@ -70,6 +88,12 @@ def main():
     sc = a.uvpx / S / span
     mid = np.array([x0 + B / 2, y0 + B / 2]) / S
     UV = h.UV.copy(); UV[cape] = mid + (old - (lo + hi) / 2) * sc
+    if inner.any():   # the inner layer, a little smaller so bilinear filtering stays inside its 8 px block
+        imid = np.array([x0 + B / 6, y0 + 5 * B / 6]) / S
+        il, ih = h.UV[inner].min(0), h.UV[inner].max(0)
+        UV[inner] = imid + (h.UV[inner] - (il + ih) / 2) * min(sc, (B / 3 - 2) / S / float((ih - il).max()))
+        mixed = (inner[h.F].any(1) & ~inner[h.F].all(1)).sum()
+        if a.report: print(f"  inner layer {inner.sum()} vertices; triangles joining the layers {mixed}")
     mi = next(i for i, n in enumerate(j["nodes"]) if "mesh" in n and "skin" in n)
     at = j["meshes"][j["nodes"][mi]["mesh"]]["primitives"][0]["attributes"]
     G.write_acc(binb, j, at["TEXCOORD_0"], UV); G.save(a.dst, j, binb)
