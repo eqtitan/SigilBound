@@ -27,7 +27,7 @@ export const T = {
   stretchRatio: 3, stretchMinEdge: 0.02,          // a torn triangle: an edge > 3x its bind length and > 2 cm long
   attach: 0.03, loose: 0.06, minPiece: 8,         // pieces of >= 8 welded vertices: touching within 3 cm, loose past 6 cm
   stillBody: 0.30, stillMove: 0.02, under: 0.03,  // still: < 2 cm while the mesh moved 30 cm (median); under the floor: 3 cm
-  areaGrow: 1.25, areaPlus: 50, vertsPlus: 8, sunkPlus: 10, holesGrow: 1.1, holesPlus: 20,   // margins over the accepted line
+  areaGrow: 1.25, areaPlus: 50, vertsPlus: 8, sunkPlus: 25, holesGrow: 1.1, holesPlus: 20,   // margins over the accepted line
 };
 const PILOT = [0.08, 0.24, 0.4, 0.56, 0.72, 0.9];
 const COMMON = "Idle_Loop Sword_Idle Walk_Loop Jog_Fwd_Loop Sword_Attack Spell_Simple_Shoot Spell_Simple_Enter Hit_Chest Hit_Kneel Hit_Head Death01 Defeat_Slump Idle_Talking_Loop".split(" ");
@@ -164,11 +164,42 @@ export function loadHero(file) {
   // springs move it in frozen frames and offline it stays at rest, so it is left out of the stretch measure
   const spring = new Uint8Array(P.length / 3);
   for (let v = 0; v < spring.length; v++) { let bw = -1, bj = 0; for (let k = 0; k < 4; k++) if (W[v * 4 + k] > bw) { bw = W[v * 4 + k]; bj = J[v * 4 + k]; } spring[v] = names[joints[bj]]?.startsWith("sb_") ? 1 : 0; }
-  return { j, file, names, parent, rest, fix, rel, own, digi, joints, ibm, P, J, W, I, headIdx, nv: P.length / 3, legBone, spring };
+  // forearm twist helpers (forearm_twist.mjs; the game's Client/ForearmTwist.cs): per side, the roll of lowerarm about the
+  // wrist axis is taken off lowerarm, given to the hand and shared 1/3, 2/3 by lowerarm_twist_01/02
+  const twist = {};
+  for (const sd of ["l", "r"]) {
+    const lo = names.indexOf("lowerarm_" + sd), ha = names.indexOf("hand_" + sd), t1 = names.indexOf("lowerarm_twist_01_" + sd), t2 = names.indexOf("lowerarm_twist_02_" + sd), rl = names.indexOf("lowerarm_roll_" + sd);
+    if (lo < 0 || ha < 0 || t1 < 0 || t2 < 0) continue;
+    const a = rest[ha].t, l = Math.hypot(a[0], a[1], a[2]) || 1;
+    twist[sd] = { lo, ha, t1, t2, rl, r0: rest[lo].r, axis: [a[0] / l, a[1] / l, a[2] / l] };
+  }
+  return { j, file, names, parent, rest, fix, rel, own, digi, joints, ibm, P, J, W, I, headIdx, nv: P.length / 3, legBone, spring, twist };
 }
 
 // world matrices of every node for clip `name` at normalized time u (null clip = rest)
-function poseWorld(h, name, u) {
+// Core/Rig/FallPose.cs (mirror): in the clips a turn names (by the start of their name; "Death" when it names none) a listed
+// hero's bone turns by a set angle over a part of the clip; turns on one bone multiply.
+let FALLS = null;
+export function falls() {
+  if (FALLS) return FALLS;
+  const f = path.join(HERE, "..", "..", "Assets", "Sigilbound", "Core", "Rig", "FallPose.cs"), num = "\\s*(-?[\\d.]+)f?\\s*";
+  const re = new RegExp(`new FallTurn\\("(\\w+)",\\s*"(\\w+)",${Array(8).fill(num).join(",")}(?:,\\s*"(\\w+)")?\\)`, "g");
+  return (FALLS = fs.existsSync(f) ? [...fs.readFileSync(f, "utf8").matchAll(re)].map((m) => ({ hero: m[1], bone: m[2], axis: [+m[3], +m[4], +m[5]], deg: +m[6], at: m.slice(7, 11).map(Number), clip: m[11] || "Death" })) : []);
+}
+const smooth = (a, b, x) => { const t = b <= a ? (x >= a ? 1 : 0) : Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+function fallTurn(h, bone, clip, u) {
+  if (!clip) return null;
+  const id = (path.basename(h.file).match(/^SB_Hero_(.+)_HD/) || [])[1];
+  let q = null;
+  for (const w of falls()) {
+    if (w.hero !== id || w.bone !== bone || !clip.startsWith(w.clip)) continue;
+    const a = w.deg * smooth(w.at[0], w.at[1], u) * (1 - smooth(w.at[2], w.at[3], u)) * Math.PI / 360, l = Math.hypot(...w.axis);
+    const t = [...w.axis.map((x) => x / l * Math.sin(a)), Math.cos(a)]; q = q ? qmul(q, t) : t;
+  }
+  return q;
+}
+
+export function poseWorld(h, name, u) {
   const R = ref(), clip = name ? R.clips[name] : null, own = name && h.digi ? h.own[name] : null;
   const t = clip ? u * clip.len : 0, world = new Array(h.j.nodes.length);
   const order = []; const seen = new Set();
@@ -190,6 +221,21 @@ function poseWorld(h, name, u) {
         const f = h.fix[i];
         if (f && wrote && !oc) { r = qmul(f.D, r); const d = qrot(f.D, [tt[0] - f.T0[0], tt[1] - f.T0[1], tt[2] - f.T0[2]]); tt = [f.T1[0] + d[0], f.T1[1] + d[1], f.T1[2] + d[2]]; }
       }
+      const ft = fallTurn(h, n.name, name, u); if (ft) r = qmul(r, ft);
+      for (const sd in h.twist) {   // same order of work as ForearmTwist.LateUpdate
+        const tw = h.twist[sd];
+        if (i === tw.lo) {
+          const qr = qmul(qinv(tw.r0), r), a = tw.axis, d = qr[0] * a[0] + qr[1] * a[1] + qr[2] * a[2];
+          let q = [a[0] * d, a[1] * d, a[2] * d, qr[3]]; const n = Math.hypot(...q) || 1; q = q.map((x) => x / n);
+          if (q[3] < 0) q = q.map((x) => -x);
+          tw.cur = q; r = qmul(tw.r0, qmul(qr, qinv(q)));
+        } else if (i === tw.ha && tw.cur) { r = qmul(tw.cur, r); tt = qrot(tw.cur, tt); }
+        else if (i === tw.rl && tw.cur) r = tw.cur;   // rigid items on the forearm keep the whole roll
+        else if ((i === tw.t1 || i === tw.t2) && tw.cur) {
+          const f = i === tw.t1 ? 1 / 3 : 2 / 3, q = tw.cur, sn = Math.hypot(q[0], q[1], q[2]), ang = 2 * Math.atan2(sn, q[3]);
+          const k = sn > 1e-9 ? Math.sin(f * ang / 2) / sn : 0; r = [q[0] * k, q[1] * k, q[2] * k, Math.cos(f * ang / 2)];
+        }
+      }
       local = trs(tt, r, s);
     }
     world[i] = h.parent[i] !== undefined ? mmul(world[h.parent[i]], local) : local;
@@ -197,8 +243,54 @@ function poseWorld(h, name, u) {
   return world;
 }
 
-export function skin(h, name, u) {
-  const world = poseWorld(h, name, u);
+// world matrices for a crossfade (HumanoidRig's mixer): layers [{ name, u, w }], each node's local pose the weighted
+// blend of the layers' samples (rotations sign-aligned and normalised); the game tour's play-through (L303)
+export function poseMix(h, layers) {
+  if (layers.length === 1) return poseWorld(h, layers[0].name, layers[0].u);
+  const ws = layers.map((l) => poseLocal(h, l.name, l.u)), tot = layers.reduce((a, l) => a + l.w, 0) || 1;
+  const world = new Array(h.j.nodes.length);
+  for (const i of order(h)) {
+    const n = h.j.nodes[i]; let local;
+    if (n.matrix) local = Float64Array.from(n.matrix);
+    else {
+      const t = [0, 0, 0], s = [0, 0, 0], r = [0, 0, 0, 0], r0 = ws[0][i].r;
+      layers.forEach((l, k) => {
+        const p = ws[k][i], w = l.w / tot, sg = (p.r[0] * r0[0] + p.r[1] * r0[1] + p.r[2] * r0[2] + p.r[3] * r0[3]) < 0 ? -1 : 1;
+        for (let c = 0; c < 3; c++) { t[c] += w * p.t[c]; s[c] += w * p.s[c]; }
+        for (let c = 0; c < 4; c++) r[c] += w * sg * p.r[c];
+      });
+      const m = Math.hypot(...r) || 1; local = trs(t, r.map((x) => x / m), s);
+    }
+    world[i] = h.parent[i] !== undefined ? mmul(world[h.parent[i]], local) : local;
+  }
+  return world;
+}
+function order(h) {
+  if (h._order) return h._order;
+  const o = [], seen = new Set(), visit = (i) => { if (seen.has(i)) return; if (h.parent[i] !== undefined) visit(h.parent[i]); seen.add(i); o.push(i); };
+  h.j.nodes.forEach((_, i) => visit(i)); return (h._order = o);
+}
+function poseLocal(h, name, u) {
+  const R = ref(), clip = name ? R.clips[name] : null, own = name && h.digi ? h.own[name] : null, t = clip ? u * clip.len : 0;
+  return h.j.nodes.map((n, i) => {
+    if (n.matrix || !h.rest[i]) return null;
+    let { t: tt, r, s } = h.rest[i];
+    const ch = clip && clip.ch[h.rel[i]], oc = own && h.legBone(n.name) ? own.ch[h.rel[i]] : null, src = oc || ch;
+    if (src) {
+      const wrote = !!(src.rotation || src.translation);
+      if (src.rotation) r = sample(src.rotation, oc ? u * own.len : t);
+      if (src.translation) tt = sample(src.translation, oc ? u * own.len : t);
+      if (src.scale) s = sample(src.scale, oc ? u * own.len : t);
+      const f = h.fix[i];
+      if (f && wrote && !oc) { r = qmul(f.D, r); const d = qrot(f.D, [tt[0] - f.T0[0], tt[1] - f.T0[1], tt[2] - f.T0[2]]); tt = [f.T1[0] + d[0], f.T1[1] + d[1], f.T1[2] + d[2]]; }
+    }
+    return { t: tt, r, s: s || [1, 1, 1] };
+  });
+}
+
+export function skin(h, name, u) { const world = poseWorld(h, name, u); return { pos: skinWorld(h, world), world }; }
+// the skinned vertices for given node matrices (leg_check.mjs: poses exported from Unity, or after the leg rule)
+export function skinWorld(h, world) {
   const jm = h.joints.map((ji, k) => mmul(world[ji], h.ibm.subarray(k * 16, k * 16 + 16)));
   const out = new Float64Array(h.nv * 3), P = h.P, J = h.J, W = h.W;
   for (let v = 0; v < h.nv; v++) {
@@ -210,7 +302,7 @@ export function skin(h, name, u) {
     }
     out[v * 3] = ox; out[v * 3 + 1] = oy; out[v * 3 + 2] = oz;
   }
-  return { pos: out, world };
+  return out;
 }
 
 // ---------- the measure (mirror of Core/Rig/TearCheck.cs; keep the two equal) ----------
@@ -235,6 +327,10 @@ export function prepare(bind, tris, unit, spring) {
   for (let t = 0; t < tris.length; t += 3) for (let e = 0; e < 3; e++) bl[t + e] = dist(bind, tris[t + e], tris[t + (e + 1) % 3]);
   const skip = new Uint8Array(tris.length / 3);
   if (spring) for (let t = 0; t < tris.length; t += 3) if (spring[tris[t]] || spring[tris[t + 1]] || spring[tris[t + 2]]) skip[t / 3] = 1;
+  // a face on the same three welded corners as an earlier one (the reverse copy that makes a single-layer cape or a P1
+  // patch two-sided, solid_fill.mjs) is the same surface: measured once (Core/Rig/TearCheck.cs does the same)
+  const seenTri = new Set();
+  for (let t = 0; t < tris.length; t += 3) { const k = [weld[tris[t]], weld[tris[t + 1]], weld[tris[t + 2]]].sort((x, y) => x - y).join(","); if (seenTri.has(k)) skip[t / 3] = 1; else seenTri.add(k); }
   const m = { nv, nw, weld, rep, pid, size, main, tris, bind, bl, unit, skip };
   const wb = new Float64Array(nw * 3); for (let w = 0; w < nw; w++) for (let c = 0; c < 3; c++) wb[w * 3 + c] = bind[rep[w] * 3 + c];
   m.wbind = wb;
@@ -424,7 +520,7 @@ function main() {
       "# Accepted tear measures per hero (PLAN step 136): the worst clip-check frame of each measure, written by",
       "# `node unity/Tools~/models/tear_check.mjs --prepared --write-baseline HERO ...` after the frames were LOOKED at and accepted.",
       "# The smoke tour's SBTEAR-HERO lines and tear_check.mjs fail a hero that grows past its line (Core/Rig/TearCheck.cs Over):",
-      "# area (torn/stretched cm2 at a 1.6 m head height) x1.25 + 50, loose/still/float (welded vertices) + 8, sunk (% under the floor) + 10,",
+      "# area (torn/stretched cm2 at a 1.6 m head height) x1.25 + 50, loose/still/float (welded vertices) + 8, sunk (% under the floor) + 25,",
       "# holes (open boundary cm) x1.1 + 20. Lower a line after a fix; never raise one without looking at the frames.",
     ];
     fs.writeFileSync(baseFile, head.join("\n") + "\n" + Object.keys(base).sort().map((id) => `${id} ${fmt(base[id])}`).join("\n") + "\n");

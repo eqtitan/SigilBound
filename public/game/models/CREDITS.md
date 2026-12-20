@@ -42,13 +42,17 @@ converted from glTF to GLB without other changes. The female heroes' baked model
 
 ## Unity-only clips for the high-detail rig: `ubc_anims.glb` (phase F/G)
 
-The file holds 59 clips. 46 of them are all the clips of **Quaternius, Universal Animation Library (Standard / free tier)**, CC0 1.0, from the same GitHub mirror as above (github.com/J-Ponzo/gltf-universal-animation-library, `glTF/AnimationLibrary_Godot_Standard.gltf`, with the pack's CC0 LICENSE). Retargeted onto the Universal Base Characters 65-joint skeleton by `unity/Tools~/blenderforge/ual_retarget.py` (world-space rotation deltas per bone; hips translation scaled by leg length). **Before a store release, re-download from quaternius.com or itch and confirm the clips match.**
+The file holds 96 clips. 46 of them are all the clips of **Quaternius, Universal Animation Library (Standard / free tier)**, CC0 1.0, from the same GitHub mirror as above (github.com/J-Ponzo/gltf-universal-animation-library, `glTF/AnimationLibrary_Godot_Standard.gltf`, with the pack's CC0 LICENSE). Retargeted onto the Universal Base Characters 65-joint skeleton by `unity/Tools~/blenderforge/ual_retarget.py` (world-space rotation deltas per bone; hips translation scaled by leg length). **Before a store release, re-download from quaternius.com or itch and confirm the clips match.**
 
-The other 13 clips are the project's own, keyed in Blender on the same skeleton by
+The other 22 clips are the project's own, keyed in Blender on the same skeleton by
 `unity/Tools~/blenderforge/make_clips.py`: Defeat_Slump, Spear_Thrust, Hit_Kneel, Ult_LeapSlam, Ult_Whirlwind,
 Ult_Overhead, Ult_DashStrike, Ult_Uppercut, Ult_GroundPound, Ult_Channel, Ult_Volley, Ult_Twirl, Ult_Blessing and
-Ult_TwinFlurry (no motion capture or outside animation). `Tests~/CreditsTests.cs` checks that every clip in
+Ult_TwinFlurry (no motion capture or outside animation), and the gown copies Walk_Gown_Loop, Ult_Channel_Gown, Spear_Thrust_Gown, Death01_Gown, Spell_Simple_Shoot_Gown,
+Hit_Chest_Gown, Hit_Head_Gown, Interact_Gown and Defeat_Slump_Gown (the same clips with the leg turns capped by `unity/Tools~/blenderforge/gown_clips.py`, so the feet
+stay under a floor-length gown). `Tests~/CreditsTests.cs` checks that every clip in
 `AnimStyle.HdClips` past the first 46 is named here.
+
+The heroes' own clips (hero action sets by rarity, `Core/Kit/HeroActions.cs`) are the project's own too, keyed in Blender on the same skeleton by `unity/Tools~/blenderforge/make_hero_clips.py` and merged into the file by `unity/Tools~/models/merge_clips.mjs` (no motion capture or outside animation): Sig_Ashmira_WardenIdle, Sig_Ashmira_SeedToss, Sig_Ashmira_Grace, Sig_Ashmira_Win, Sig_Ashmira_Flourish, Sig_Ashmira_Ignite, Sig_Ashmira_QueenIdle, Sig_Ashmira_SeedBlade, Sig_Ashmira_RisingCut, Sig_Ashmira_Blaze, Sig_Ashmira_Ripen, Sig_Ashmira_Pyre, Sig_Ilsabet_CometLash, Sig_Ilsabet_Backswing, Sig_Ilsabet_MeteorRing, Sig_Ilsabet_Starfall, Sig_Ilsabet_Win, Sig_Ilsabet_Flourish, Sig_Ilsabet_Idle, and her flail held in its guard through the shared walk, jog, hits, death and defeat (copies of those clips with her right arm re-posed: Sig_Ilsabet_Walk, Sig_Ilsabet_Run, Sig_Ilsabet_Hit, Sig_Ilsabet_BigHit, Sig_Ilsabet_HitHead, Sig_Ilsabet_Death, Sig_Ilsabet_Defeat, Sig_Ilsabet_Support, Sig_Ilsabet_Shoot).
 
 ## High-detail heroes: kit parts (Universal Base Characters and Modular Character Outfits)
 
@@ -60,6 +64,11 @@ files and a SHA256SUMS list (github.com/slopwarefactory/terra, `art/characters/q
 that list on download (`godot/models/ubc/README.md`, with each folder's `License_Source.txt`). The heroes are
 assembled, recoloured and painted for the game by `unity/Tools~/blenderforge`; textures are scaled down for phones.
 All high-detail heroes share the Universal Base Characters 65-joint skeleton.
+
+Kit held items and carried props (weapons, shields, the figurehead shield, the hourglass, lanterns, horns) are built in
+code by `unity/Tools~/blenderforge/kit_props.py` and `kit_acc.py` and painted by the game's own bakes; they are the
+project's own work. `prop_swap.py` swaps one into a shipped hero in place (2026-12-13: Kaija, Hendrick, Dunstan,
+Saoirse, Mabon, Merrit, Wren).
 
 ## Titan and creature clips (project-made)
 
@@ -91,6 +100,20 @@ front images the owner approved through fal.ai's hosted **`fal-ai/trellis`** end
 same MIT-licensed TRELLIS model as a paid API call; the outputs are the project's own art on the same
 terms as above.
 
+Re-rig 2026-12-03: Nettle Quickfinch re-rigged from his existing fal.ai `fal-ai/trellis` mesh (no new generation): joints
+re-measured on the generated pose, tail on a spring chain; same terms as above.
+
+Remodels 2026-12-03: Brega Ironmoss, Barley Fleecewell and Odo Mudlark from new front images (owner picks
+from their portraits) made with fal.ai `fal-ai/nano-banana` (Google Gemini image model, the portrait as reference): a base body and each
+held item as its own image, turned into meshes with fal.ai `fal-ai/trellis` (MIT model); same terms. Sources in
+unity/Tools~/artgen/sources/<id>.
+Holt Ironpot (2026-12-04) the same way: a body without his fur mantle, the mantle, his cauldron and his ladle each their own
+image and mesh (fal.ai `fal-ai/nano-banana`, the portrait concept as reference; fal.ai `fal-ai/trellis`); same terms.
+Remodel wave R1 (repairs, 2026-12-04): Marrow Cinderhulk, Fennick Sootpaw, Astrid Windrider and Caspian Deepwell the same
+way (concepts from their portraits with fal.ai `fal-ai/nano-banana`, owner picks; a base body and each separate part - Fennick's
+rocket pack and pole, Marrow's pillar, Astrid's glider wings and spear, Caspian's trident - its own image and fal.ai `fal-ai/trellis`
+mesh; Marrow's body was made again in a T-pose from his concept); same terms.
+
 Remodels 2026-11-28: Wystan Quillmere (tunic robe) and Vorgrim Ashscale (half-cloak) from new front images made
 with Google Gemini (owner-approved prompts) and turned into meshes with fal.ai `fal-ai/trellis` (MIT model), same terms.
 
@@ -99,6 +122,30 @@ model through fal.ai's hosted **`fal-ai/nano-banana`** endpoint (owner-approved 
 reference), turned into a mesh with fal.ai `fal-ai/trellis` (MIT model), same terms. Wing, braid and gown-back texels
 are repainted from that image (`unity/Tools~/blenderforge/i3d_aveline_fix.py`, SciPy and Pillow as tools); the image,
 cut-out, prompt and raw mesh are in `unity/Tools~/artgen/sources/aveline/`. The model is the project's own art.
+
+Rebuild 2026-12-11 (hero pipeline route (b), regen worker A): Ilsabet Cometheart, regenerated from her portrait: body generated (fal.ai nano-banana concept from the portrait, fal.ai TRELLIS mesh), the comet flail, shoulder rims and chest gem modelled in code (parts_ilsabet.py), the hip cloth and its texture made in code (cloth_ilsabet.py), face painted with fal.ai nano-banana over a render of her own head. Prompts, concepts and cut-outs are in `unity/Tools~/artgen/sources/ilsabet/`. The model is the project's own art, same terms.
+
+## Juno Ashveil (regenerated from her portrait card, 2026-12-05)
+
+Juno was rebuilt from a new front image made with Google Gemini (a project-written prompt from her portrait card) and
+turned into a mesh with fal.ai `fal-ai/trellis` (MIT model), same terms as above; her face was given a detail pass from two
+Gemini edits of close-up renders of her own model. Her skirt is built in code from a swatch made from her concept. Build:
+`unity/Tools~/blenderforge/build_juno.sh`; prompts, cut-outs and raw meshes are in `unity/Tools~/artgen/sources/juno/`.
+
+## Odo Mudlark (regenerated as a solid, 2026-12-05)
+
+Odo was rebuilt from new front images made with Google Gemini (project-written prompts from his portrait card: the body
+without a weapon, the club on its own) and turned into meshes with fal.ai `fal-ai/trellis` (MIT model), same terms as
+above. Build: `unity/Tools~/blenderforge/build_odo.sh`; prompts, cut-outs and raw meshes are in
+`unity/Tools~/artgen/sources/odo/`.
+
+## Gale Stormbearer (regenerated from his portrait card, 2026-12-05)
+
+Stormbearer was rebuilt from new front images made with Google Gemini (project-written prompts from his portrait card: the
+body, the shield and the spear as separate images) and turned into meshes with fal.ai `fal-ai/trellis` (MIT model), same
+terms as above; his face was given a detail pass from one Gemini edit of a close-up render of his own model. His cape is
+built in code (`unity/Tools~/models/make_cape_sheet.mjs`) from a swatch made in code. Build:
+`unity/Tools~/blenderforge/build_stormbearer.sh`; prompts, cut-outs and raw meshes are in `unity/Tools~/artgen/sources/stormbearer/`.
 
 ## Ashmira Emberseed (original hero, 2026-12-02)
 
@@ -110,6 +157,14 @@ Her body, cape, pomegranate and seed-blade images were generated with Google's G
 (`unity/Tools~/blenderforge/build_ashmira.sh`). The tail is built in code. Prompts are in
 `docs/sigilbound/art/concepts_new/ashmira/`; cut-outs and raw meshes are in `unity/Tools~/artgen/sources/ashmira/`.
 The model is the project's own art.
+Close-up detail pass (2026-12-05): renders of her own model were repainted with Google's Gemini image model
+(`gemini-2.5-flash-image`, her own portrait as the style reference) and projected back onto her shipped UVs with
+`unity/Tools~/models/project_paint.mjs` (detail only; her palette comes from her shipped albedo). The prompts and the
+2048 master are in `unity/Tools~/artgen/sources/ashmira/closeup/`. Her gold eyes are drawn in code (`paint_irises.py`) and projected the same way.
+The cape's shoulder wrap and gold clasps and the closed sword hand are built in code from her own mesh
+(`shoulder_cape.mjs`, `form_hands.mjs`, 2026-12-11; nothing generated).
+Cape (2026-12-05): regenerated from her portrait with Google's Gemini image model and turned into a mesh with fal.ai
+**`fal-ai/trellis`** (TRELLIS, Microsoft, **MIT licence**); sources in `unity/Tools~/artgen/sources/ashmira/cape2/`.
 
 ## Gloam Barrowgate (original hero, 2026-11-29)
 
@@ -181,10 +236,10 @@ text of a licence a credit names. Add a row when you ship a new kind of file.
 
 | Files | Section | Credit |
 |---|---|---|
-| `StreamingAssets/Models/hooded_adventurer.glb` | 3D model credits | Quaternius, base characters (CC0 1.0) |
-| `StreamingAssets/Models/adventurer.glb` | 3D model credits | Quaternius, base characters (CC0 1.0) |
-| `StreamingAssets/Models/monarch.glb` | 3D model credits | Quaternius, base characters (CC0 1.0) |
-| `StreamingAssets/Models/yeti.glb` | 3D model credits | Quaternius, base characters (CC0 1.0) |
+| `StreamingAssets/Models/hooded_adventurer.glbz` | 3D model credits | Quaternius, base characters (CC0 1.0) |
+| `StreamingAssets/Models/adventurer.glbz` | 3D model credits | Quaternius, base characters (CC0 1.0) |
+| `StreamingAssets/Models/monarch.glbz` | 3D model credits | Quaternius, base characters (CC0 1.0) |
+| `StreamingAssets/Models/yeti.glbz` | 3D model credits | Quaternius, base characters (CC0 1.0) |
 | `StreamingAssets/Models/anims_ual.json` | Animations: `anims_ual.json` | Quaternius, Universal Animation Library (CC0 1.0) |
 | `StreamingAssets/Models/women_*.glb*` | Unity-only bodies: `women_medieval.glb`, `women_witch.glb`, `women_adventurer.glb` | Quaternius, Ultimate Modular Women (CC0 1.0) |
 | `StreamingAssets/Models/ubc_anims.glb*` | Unity-only clips for the high-detail rig: `ubc_anims.glb` (phase F/G) | Quaternius, Universal Animation Library (CC0 1.0) |
@@ -193,10 +248,19 @@ text of a licence a credit names. Add a row when you ship a new kind of file.
 | `StreamingAssets/Models/heroes_hd/SB_Hero_*.ktx2` | Hero texture compression (code, 2026-11-28) | KTX for Unity, libktx and Basis Universal (Apache License 2.0) |
 | `StreamingAssets/Models/heroes_hd/*_LOD1.sbl` | Generated hero data (project-made) | Sigilbound (project art) |
 | `StreamingAssets/Models/heroes_hd/*_LOD2.sbl` | Generated hero data (project-made) | Sigilbound (project art) |
+| `Resources/TwoSided.txt` | Generated hero data (project-made) | Sigilbound (project art) |
 | `StreamingAssets/Models/heroes_hd/index*.txt` | Generated hero data (project-made) | Sigilbound (project art) |
 | `StreamingAssets/Models/heroes_hd/body.json` | Generated hero data (project-made) | Sigilbound (project art) |
+| `Resources/GoldMapped.txt` | Generated hero data (project-made) | Sigilbound (project art) |
 | `StreamingAssets/Models/heroes_hd/titan.json` | Generated hero data (project-made) | Sigilbound (project art) |
 | `StreamingAssets/Models/heroes_hd/titan_clips.json` | Titan and creature clips (project-made) | Sigilbound (project art) |
 | `StreamingAssets/Models/accessories/SB_Acc_hells_puzzle*` | Accessory: Hell's Puzzle (2026-11-29; ships in StreamingAssets/Models/accessories, 21 cm rebuild) | Sigilbound (project art) |
 | `Resources/Scenery/Landmarks/*.bytes` | Image-to-3D scenery landmarks (campaign scenes, 2026-11-28) | Hero and Titan meshes made with TRELLIS by Microsoft (MIT licence) from the project's own art |
 | `(code) Core/SpringSolver.cs` | Spring bones (code) | Spring bones after UniVRM by the VRM Consortium (MIT licence) |
+
+## Obrecht (rebuilt from his portrait card, 2026-12-11)
+
+Obrecht was rebuilt from a new full-body image made with Google Gemini (project-written prompt from his portrait card) and an
+image-to-3D mesh made with fal.ai TRELLIS. His brick chimney with its fire and his iron poker are built in code by the project
+(`unity/Tools~/blenderforge/obr_parts.py`). Recipe: `unity/Tools~/blenderforge/build_obrecht.sh`; prompt, cut-out and raw mesh are in
+`unity/Tools~/artgen/sources/obrecht/`.

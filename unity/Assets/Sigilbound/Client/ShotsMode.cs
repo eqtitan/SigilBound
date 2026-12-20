@@ -23,6 +23,91 @@ namespace Sigilbound.Client
         static bool? _inShots;
         public static bool InShots => _inShots ??= !string.IsNullOrEmpty(ShotsArg());
         int _shotCount;
+        // Budget gate (PerfBudgets): lines checked, limits broken; render counters for draws/batches/SetPass (release players have them).
+        int _budgetChecked, _budgetOver; bool _budgetSummaryDone;
+        Unity.Profiling.ProfilerRecorder _recDraws, _recBatches, _recSetPass;
+        // SBBUDGET's render counters (L412 round 7): every frame's value, and the frames that also rendered off screen (a capture,
+        // a readback, SceneFloor's with/without pair). LogBudget keeps the worst clean frame (PerfBudgets.CleanWorst).
+        readonly System.Collections.Generic.List<(int frame, long value)> _bDraws = new System.Collections.Generic.List<(int frame, long value)>(), _bBatches = new System.Collections.Generic.List<(int frame, long value)>(), _bSetPass = new System.Collections.Generic.List<(int frame, long value)>();
+        readonly System.Collections.Generic.List<(int from, int to)> _offscreen = new System.Collections.Generic.List<(int from, int to)>();
+        // A frame that renders off screen: from `from` (default this frame) to two frames on, so a counter landing a frame
+        // late is still excluded.
+        void MarkOffscreen(int from = -1)
+        {
+            int f = Time.frameCount; _offscreen.RemoveAll(r => r.to < f - 64); _offscreen.Add((from < 0 ? f : from, f + 2));
+        }
+        // L412 round 8 (proof 50433533258: boss-staged frames=366,183,177,...; 03cab192's 200,183,...): the oldest frame of the
+        // window was not the shot's. A slow CI player draws fewer than 8 frames in Shot's 0.8 s settle, so the window reached
+        // back to the frame the caller set the shot up in (new state drawn for the first time) and before it. Now a shot's
+        // window starts after its setup frame plus one (_windowFrom), and every sample carries why it was left out or is
+        // suspect (SBBUDGET-FRAMES): cap = a capture or readback, setup = before the shot's window, cam = the camera's
+        // projection or viewport changed (re-setup), cams = more than one camera rendered; slow/ts are logged only.
+        int _windowFrom = int.MinValue;
+        readonly System.Collections.Generic.Dictionary<int, string> _frameWhy = new System.Collections.Generic.Dictionary<int, string>();
+        Matrix4x4 _lastProj; Rect _lastRect; float _lastTs = -1;
+        void MarkShotSetup() { _windowFrom = Time.frameCount + 2; }
+        void EnsureBudgetSampler()
+        {
+            if (_recDraws.Valid) return;
+            _recDraws = Unity.Profiling.ProfilerRecorder.StartNew(Unity.Profiling.ProfilerCategory.Render, "Draw Calls Count");
+            _recBatches = Unity.Profiling.ProfilerRecorder.StartNew(Unity.Profiling.ProfilerCategory.Render, "Batches Count");
+            _recSetPass = Unity.Profiling.ProfilerRecorder.StartNew(Unity.Profiling.ProfilerCategory.Render, "SetPass Calls Count");
+            UnityEngine.Rendering.RenderPipelineManager.beginCameraRendering += (ctx, c) => NoteRender(c);
+            Camera.onPreRender += c => { if (UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline == null) NoteRender(c); };
+            StartCoroutine(BudgetSampler());
+        }
+        // L412 round 9: every camera render, per frame (PerfBudgets.ExtraRender reads them): the positive signal that catches
+        // an off-screen render nobody marked (a glow readback camera, a supersized capture, a camera rendered twice).
+        readonly System.Collections.Generic.Dictionary<int, System.Collections.Generic.List<(string cam, bool toScreen)>> _renders = new System.Collections.Generic.Dictionary<int, System.Collections.Generic.List<(string cam, bool toScreen)>>();
+        void NoteRender(Camera c)
+        {
+            if (c == null || c.cameraType != CameraType.Game) return;
+            if (c == Arena.Cam) _battleRenders++;   // round 10: renders since the last recorder read
+            int f = Time.frameCount;
+            if (!_renders.TryGetValue(f, out var l)) { l = new System.Collections.Generic.List<(string cam, bool toScreen)>(); _renders[f] = l; _renders.Remove(f - 64); }
+            l.Add((c.name, c.targetTexture == null));
+        }
+        int _battleRenders, _carryDraws, _carryBatches, _carrySetPass;
+        readonly System.Collections.Generic.Dictionary<int, int> _sampleRenders = new System.Collections.Generic.Dictionary<int, int>();
+        int CleanCount() => PerfBudgets.CleanWorst(_bDraws, _offscreen, PerfBudgets.BudgetWindow, _windowFrom).used.Count;
+        // Round 10: a shot waits until its window holds BudgetMinClean clean samples (a slow player needs longer than 0.8 s);
+        // only on a still picture (Shot's settle, or a frozen ShotNow), so what is captured does not change.
+        IEnumerator BudgetSettle()
+        {
+            EnsureBudgetSampler();
+            for (float until = Time.realtimeSinceStartup + 6f; CleanCount() < PerfBudgets.BudgetMinClean && Time.realtimeSinceStartup < until; ) yield return null;
+        }
+        IEnumerator BudgetSampler()
+        {
+            while (_recDraws.Valid)
+            {
+                yield return null;
+                int f = Time.frameCount - 1;   // the frame the counters last finished
+                var why = new System.Text.StringBuilder();
+                var cam = Arena.Cam;
+                if (Camera.allCamerasCount > 1) { why.Append("cams" + Camera.allCamerasCount + " "); MarkOffscreen(f); }
+                if (cam != null)
+                {
+                    var proj = cam.projectionMatrix; var rect = cam.pixelRect;
+                    if (_lastTs >= 0 && rect != _lastRect) { why.Append("viewport "); MarkOffscreen(f); }   // a re-set-up camera
+                    else if (_lastTs >= 0 && proj != _lastProj) why.Append("lens ");   // a zoom or pull: logged only
+                    _lastProj = proj; _lastRect = rect;
+                }
+                if (_lastTs >= 0 && !Mathf.Approximately(_lastTs, Time.timeScale)) why.Append("ts ");
+                _lastTs = Time.timeScale;
+                if (Time.unscaledDeltaTime > 0.1f) why.Append($"slow{Time.unscaledDeltaTime * 1000:0} ");
+                if (_renders.TryGetValue(f, out var rl)) { var extra = PerfBudgets.ExtraRender(rl); if (extra != null) { why.Append("render:" + extra + " "); MarkOffscreen(f); } }
+                _frameWhy[f] = why.ToString().Trim(); _frameWhy.Remove(f - 64);
+                int renders = _battleRenders; _battleRenders = 0;
+                int Add(System.Collections.Generic.List<(int frame, long value)> l, Unity.Profiling.ProfilerRecorder r, ref int carry)
+                {
+                    var (v, n) = PerfBudgets.PerRender(r.Valid ? r.LastValue : 0, renders, ref carry);
+                    l.Add((f, v)); if (l.Count > 32) l.RemoveAt(0); return n;
+                }
+                _sampleRenders[f] = Add(_bDraws, _recDraws, ref _carryDraws); _sampleRenders.Remove(f - 64);
+                Add(_bBatches, _recBatches, ref _carryBatches); Add(_bSetPass, _recSetPass, ref _carrySetPass);
+            }
+        }
         string _shotDir;
 
         static string ShotsArg()
@@ -51,6 +136,7 @@ namespace Sigilbound.Client
             Application.runInBackground = true;
             try { Directory.CreateDirectory(dir); File.WriteAllText(Path.Combine(dir, "shots.log"), $"started {DateTime.Now:O}\n"); } catch (Exception) { }
             StartWatchdog(dir);
+            Vfx.Trace = ShotLog;
             StartCoroutine(RunShots(dir));
         }
 
@@ -116,6 +202,8 @@ namespace Sigilbound.Client
 
         void ShotLog(string line)
         {
+            // Every tour ends with a summary of the budget checks (PerfBudgets, PERF_BUDGETS.md); the smoke check needs it.
+            if (line.StartsWith("DONE ", StringComparison.Ordinal) && !_budgetSummaryDone) { _budgetSummaryDone = true; ShotLog($"SBBUDGETS checked={_budgetChecked} over={_budgetOver} (docs/sigilbound/standards/PERF_BUDGETS.md)"); }
             Debug.Log("SBSHOTS " + line);
             _watch?.Step(line, Now);
             try { lock (_shotsLogLock) File.AppendAllText(Path.Combine(_shotDir, "shots.log"), line + "\n"); } catch (Exception) { }
@@ -133,6 +221,8 @@ namespace Sigilbound.Client
             if (NightArg()) { yield return NightTour(); ShotLog($"DONE {_shotCount}"); _watchStop = true; Application.Quit(0); yield break; }
             if (PerfArg()) { yield return PerfShots(); yield break; }
             if (LayoutArg()) { yield return LayoutTour(); ShotLog($"DONE {_shotCount}"); _watchStop = true; Application.Quit(0); yield break; }
+            if (StoreArg()) { yield return StoreTour(); yield break; }   // Google Play frames (ShotsMode.Store.cs)
+            if (TrailerArg()) { yield return TrailerTour(); yield break; }   // Google Play trailer clips (ShotsMode.Trailer.cs)
             PinTier(TierArg("High"), "main tour");
             // Fresh game, beginner tips held back so they don't cover every screen (one is shot on purpose).
             G = new Game(new SaveData());
@@ -142,6 +232,39 @@ namespace Sigilbound.Client
             Go(ScreenId.Intro);
             yield return new WaitForSecondsRealtime(12f); // models (slow on software GL), arena and fonts settle
             yield return Shot("intro");
+            if (ProofArg()) { yield return ProofTour(); yield break; }
+            if (VideoArg()) { yield return VideoTour(); yield break; }   // review videos (ShotsMode.Video.cs)
+
+            // The whole tour, or one half of it (-sbShotsHalf=screens|motion; CI runs the halves side by side, L235). Each
+            // half is a full run of its own: it pins the tier, starts the same fresh game and ends with DONE.
+            string half = HalfArg();
+            ShotLog($"SBHALF {half ?? "whole"}");
+            if (half != "motion") yield return ScreensTour();
+            else { G.StartWith(GameData.Starters[0]); Go(ScreenId.Home); yield return new WaitForSecondsRealtime(3f); }
+            if (half != "screens") yield return MotionTour();
+
+            // PLAN step 148 (R32): the save this real build writes after the tour, for Tests~/fixtures/save-realbuild-*.json.
+            G.S.gameVersion = Application.version;
+            try { File.WriteAllText(Path.Combine(_shotDir, "save-realbuild.json"), SaveCodec.ToJson(G.S)); ShotLog("SBSAVE written"); } catch (Exception e) { ShotLog("SBSAVE failed " + e.Message); }
+            ShotLog($"DONE {_shotCount}");
+            _watchStop = true;
+            Application.Quit(0);
+        }
+
+        // -sbShotsHalf=screens: what the game shows (every screen, the hero gallery, arenas, a battle and its result, story
+        // stops, lair reveals, skies, the scene tour when asked, the creature hero, the Titan fight).
+        // -sbShotsHalf=motion: how it moves (beat tour, pilot tour and move checks, capes, puzzle, forms, the clip check with
+        // its tear detector, maps, LOD, faces, the low-tier battle). tools/unity-smoke-check.sh asks each half for its own
+        // lines, and the workflow gates the publish on both. Without the argument the tour runs both, as before.
+        static string HalfArg()
+        {
+            foreach (var a in Environment.GetCommandLineArgs())
+                if (a == "-sbShotsHalf=screens" || a == "-sbShotsHalf=motion") return a.Substring(13);
+            return null;
+        }
+
+        IEnumerator ScreensTour()
+        {
 
             G.StartWith(GameData.Starters[0]);
             Go(ScreenId.Home);
@@ -164,6 +287,11 @@ namespace Sigilbound.Client
             // The states a screen's first open never shows (stage 13 gate, L175): the Weekly and Monthly tabs with a reward
             // ready, today's milestone claimed (the "joins you" pop-up), and the calendar once today is claimed.
             yield return RetentionStates("");
+            yield return HuntStates();
+            // The Lantern Market (stage R3): a fresh board, then one offer bought ("Bought") and the gold refresh price.
+            G.S.gold += 200000; OpenMarket(); yield return Shot("market");
+            G.BuyOffer(0); G.RefreshMarket(); G.BuyOffer(1); OpenMarket(); yield return Shot("market-bought");
+            ShotLog($"SBMARKET board={G.S.retention.market.board} roll={G.S.retention.market.rolls} refresh={G.MarketRefreshCost}");
             // Sub-screens the UI/UX consistency review could only read from code: hero detail, equip, the Titan,
             // dungeons, the arena and its team setup (the arena opens at stage 12: pretend for these shots).
             if (G.S.heroes.Count > 0)
@@ -209,6 +337,7 @@ namespace Sigilbound.Client
             CloseModal();
             OpenSettings();
             yield return Shot("settings");
+            yield return PlaytestScreens(n => Shot(n));
             // PLAN step 147: Settings > Credits > Licences, the top and the licence texts further down.
             OpenLicences(); yield return Shot("licences");
             _licScroll.y = _licTotal * 0.55f; yield return Shot("licences-text");
@@ -284,9 +413,21 @@ namespace Sigilbound.Client
             foreach (var (c, st, label) in new[] { (1, 0, "story-mill-1"), (1, 5, "story-mill-6"), (14, 5, "story-storm-6"), (5, 5, "story-glass-6"), (6, 5, "story-crown-6"), (4, 5, "story-bell-6"), (10, 5, "story-light-6") })
             {
                 CloseModal(); Go(ScreenId.Home); yield return new WaitForSecondsRealtime(0.5f);
-                G.S.settings.auto = false;
+                G.S.settings.auto = false; int keepSpeed = G.S.settings.speed; G.S.settings.speed = 1;
                 Battle.Begin(BattleSpec.ForStage(c * GameData.StagesPerChapter + st));
-                yield return new WaitForSecondsRealtime(st == GameData.StagesPerChapter - 1 ? 3.2f : 2.5f); // boss stages: after the lair reveal
+                HoldTheLine();   // a team that cannot fall, even to one big hit
+                // The scene in battle, never the results screen: at the tour's 3x a level-2 team fell to a chapter boss inside the
+                // wait, and the shot caught Defeat (stage 16 candidate 47550278111: story-storm-6 and story-light-6 setpass 227 and
+                // 226, the results modal over the scene; stage 17's run caught the same scenes mid-fight at 114 and 134).
+                float storyUntil = Time.realtimeSinceStartup + (st == GameData.StagesPerChapter - 1 ? 3.2f : 2.5f); // boss stages: after the lair reveal
+                while (Time.realtimeSinceStartup < storyUntil)
+                {
+                    var storyCore = Battle.Engine;
+                    if (storyCore != null) foreach (var a in storyCore.Allies) if (a.Alive && a.Hp < a.MaxHp) a.Hp = a.MaxHp;   // nothing is saved
+                    yield return null;
+                }
+                G.S.settings.speed = keepSpeed;
+                ShotLog($"SBSTORY {label} inProgress={Battle.InProgress} modal={ModalOpen}");
                 ShotLog($"story {GameData.Chapters[c]} stage {st + 1}: {StoryScenes.Of(c, st)?.Name}");
                 yield return Shot(label);
                 LogBudget(label);
@@ -300,8 +441,9 @@ namespace Sigilbound.Client
             foreach (var (c, label) in new[] { (4, "lair-reveal-1"), (14, "lair-reveal-2") })
             {
                 CloseModal(); Go(ScreenId.Home); yield return new WaitForSecondsRealtime(0.5f);
-                G.S.settings.auto = false;
+                G.S.settings.auto = false; G.S.settings.speed = 1;
                 Battle.Begin(BattleSpec.ForStage(c * GameData.StagesPerChapter + GameData.StagesPerChapter - 1));
+                HoldTheLine();
                 yield return new WaitForSecondsRealtime(0.35f);   // Shot waits 0.8 s more: the frame lands ~1.1 s in
                 yield return Shot(label);
                 yield return new WaitForSecondsRealtime(1.6f);
@@ -342,25 +484,169 @@ namespace Sigilbound.Client
             yield return Shot("titan-intro"); LogTitanBounds("titan-intro");
             yield return new WaitForSecondsRealtime(4f);
             for (int i = 1; i <= 6 && Battle.InProgress; i++) { yield return Shot($"titan-{i}"); LogBudget($"titan-{i}"); LogTitanBounds($"titan-{i}"); yield return new WaitForSecondsRealtime(3.2f); }
+            if (Battle.InProgress) Battle.End(ScreenId.Home);   // the Titan practice fight; the motion passes start from Home
+        }
 
-            if (!NoBeatsArg()) yield return BeatTour();
-            if (!NoPilotArg()) { yield return PilotTour(); yield return MoveChecks(); }
-            if (!NoCapesArg()) yield return CapeTour();
-            if (!NoPuzzleArg()) yield return PuzzleTour();
-            yield return FormTour();
+        // A framing shot of a stage far above the throwaway team's level: the team gets enough health to stand until the shot
+        // (nothing is saved or rewarded; the battle is ended right after).
+        void HoldTheLine()
+        {
+            var eng = Battle.Engine;
+            if (eng == null) return;
+            foreach (var u in eng.Allies) { u.MaxHp = 5000000; u.Hp = u.MaxHp; }
+        }
+
+        // -sbMotionPart=1|2 (CI's motion-tour-part jobs run the two side by side, about half the motion half's 27 minutes each):
+        // part 1 = beat tour, pilot tour and move checks; part 2 = capes, puzzle, forms, the clip check, maps, LOD, faces and
+        // the low-tier battle. Without it the motion half runs every pass. Each pass logs how long it took (SBPASS), so the
+        // split can be rebalanced from a real run's logs.
+        static int MotionPartArg()
+        {
+            foreach (var a in Environment.GetCommandLineArgs())
+                if (a == "-sbMotionPart=1" || a == "-sbMotionPart=2") return a[a.Length - 1] - '0';
+            return 0;
+        }
+
+        IEnumerator MotionTour()
+        {
+            int part = MotionPartArg();
+            ShotLog($"SBMOTIONPART {part}");
+            float t0 = Time.realtimeSinceStartup;
+            string Took(string pass) { var line = $"SBPASS {pass} took {Time.realtimeSinceStartup - t0:0} s"; t0 = Time.realtimeSinceStartup; return line; }
+            if (part != 2)
+            {
+                if (!NoBeatsArg()) { yield return BeatTour(); ShotLog(Took("beat")); }
+                if (!NoPilotArg()) { yield return PilotTour(); ShotLog(Took("pilot")); yield return MoveChecks(); ShotLog(Took("moves")); }
+            }
+            if (part == 1) yield break;
+            yield return LoadHeights(); ShotLog(Took("heights"));
+            if (!NoCapesArg()) { yield return CapeTour(); ShotLog(Took("capes")); }
+            if (!NoPuzzleArg()) { yield return PuzzleTour(); ShotLog(Took("puzzle")); }
+            yield return FormTour(); ShotLog(Took("forms"));
+            yield return ClipCheckTour(); ShotLog(Took("clipcheck"));
+            yield return ClipLookPass(); ShotLog(Took("cliplook"));
+            yield return MapsTour(); ShotLog(Took("maps"));
+            yield return ShadeTour(); ShotLog(Took("shade"));
+            yield return LodTour(); ShotLog(Took("lod"));
+            yield return FaceTour(); ShotLog(Took("faces"));
+            yield return LowTierPass(); ShotLog(Took("lowtier"));
+        }
+
+        // The proof tour (-sbShotsProof; CI task=proof, docs/sigilbound/studio/PROOFS.md): only what an agent's proof reads.
+        // A fixed short core (Home, one hero page, one battle with its SBBUDGET line), the proof's heroes on the Home
+        // line-up with their pose check (SBBOUNDS), then the clip check of those heroes (hero page, every clip frame, the
+        // tear detector). The heroes are the clip check's: -sbClipHeroes, else the newest What's New entry. Everything else
+        // the main tour does (every screen, the whole gallery, story stops, lairs, skies, the Titan, the beat, pilot, cape,
+        // puzzle, form, maps, LOD, face and low-tier passes) is left to full builds and stage candidates, so
+        // tools/unity-smoke-check.sh asks less of a tour that logged "proof tour on".
+        static bool ProofArg() => Environment.GetCommandLineArgs().Any(a => a == "-sbShotsProof");
+        IEnumerator ProofTour()
+        {
+            ShotLog("proof tour on");
+            G.StartWith(GameData.Starters[0]);
+            Go(ScreenId.Home);
+            yield return new WaitForSecondsRealtime(3f);
+            yield return Shot("home");
+            var heroes = ClipCheckHeroes().Where(id => id != "titan" && GameData.Hero(id) != null).Distinct().ToList();
+            // The hero page shows the proof's first named hero, not the starter (Ysabeau's proof run 50441473897 showed Ysolde).
+            var pageHero = _clipExplicit && heroes.Count > 0 ? G.AddHero(heroes[0]) : G.S.heroes.Count > 0 ? G.S.heroes[0] : null;
+            if (pageHero != null)
+            {
+                _heroUid = pageHero.uid; Go(ScreenId.Hero);
+                float until = Time.realtimeSinceStartup + 25f;
+                while (Time.realtimeSinceStartup < until && !_lineup.Any(cv => cv != null && cv.Hero != null)) yield return null;
+                yield return new WaitForSecondsRealtime(1f);
+                ShotLog($"SBPROOF page {pageHero.id}");
+                yield return Shot("hero");
+            }
+
+            ShotLog($"SBPROOF heroes={heroes.Count}: {string.Join(" ", heroes)}");
+            _shotNoUi = true;
+            for (int b = 0; b < heroes.Count; b += 4)
+            {
+                _shotLineup = heroes.Skip(b).Take(4).ToList();
+                Go(ScreenId.Home);
+                yield return null; yield return null;
+                float wait = Time.realtimeSinceStartup + 25f;
+                while (Time.realtimeSinceStartup < wait && !_lineup.All(v => v != null && v.Hero != null)) yield return null;
+                yield return new WaitForSecondsRealtime(1.5f);
+                ShotLog($"gallery {string.Join(",", _shotLineup)}: {_lineup.Count(v => v != null && v.Hero != null)}/{_lineup.Count} real models");
+                LogBounds();
+                yield return Shot($"gallery-{b / 4 + 1}");
+            }
+            _shotLineup = null; _shotNoUi = false; _lineupKey = "";
+            Go(ScreenId.Home);
+
+            G.S.settings.auto = true; G.S.settings.speed = 1;
+            Battle.Begin(0);
+            yield return new WaitForSecondsRealtime(2.5f);
+            yield return Shot("battle-start");
+            yield return new WaitForSecondsRealtime(4f);
+            yield return Shot("battle-mid");
+            LogBudget("battle-mid");
+            Battle.End(ScreenId.Home);
+
+            yield return LoadHeights();
             yield return ClipCheckTour();
-            yield return MapsTour();
-            yield return LodTour();
-            yield return FaceTour();
-            yield return LowTierPass();
-
-            // PLAN step 148 (R32): the save this real build writes after the tour, for Tests~/fixtures/save-realbuild-*.json.
-            G.S.gameVersion = Application.version;
-            try { File.WriteAllText(Path.Combine(_shotDir, "save-realbuild.json"), SaveCodec.ToJson(G.S)); ShotLog("SBSAVE written"); } catch (Exception e) { ShotLog("SBSAVE failed " + e.Message); }
             ShotLog($"DONE {_shotCount}");
             _watchStop = true;
             Application.Quit(0);
         }
+
+        // The clip heroes in real battles (-sbClipHeroes only; nothing without it): the battle camera, landscape, paused
+        // twice mid-fight, by day (stage 3-2 at New York noon, the shade tour's day stage) and in the Sigil Forge (floor 1),
+        // named look-<case>-<n>. A colour or cloth fix is judged against the card in the light the player sees, not only
+        // in the close-up tours (L373: a cape matched to the card by numbers read teal against the warm scene).
+        IEnumerator ClipLookPass()
+        {
+            var ids = Environment.GetCommandLineArgs().Where(a => a.StartsWith("-sbClipHeroes=", StringComparison.Ordinal))
+                .SelectMany(a => a.Substring(14).Split(',')).Where(x => x.Length > 0 && x != "titan" && GameData.Hero(x) != null).Distinct().Take(4).ToList();
+            if (ids.Count == 0) yield break;
+            if (Battle.InProgress) Battle.End(ScreenId.Home);
+            var keep = G.S.team.ToList(); int cleared = G.S.cleared;
+            var added = LookTeam(G, ids);
+            FixLookSky();
+            ShotLog($"SBLOOK heroes={string.Join(",", ids)}");
+            foreach (var where in new[] { "day", "forge" })
+            {
+                CloseModal(); Go(ScreenId.Home); yield return new WaitForSecondsRealtime(1f);
+                Battle.Begin(LookSpec(where));
+                if (!Battle.InProgress) { ShotLog($"SBLOOK {where} did not start a battle"); continue; }
+                for (int n = 0; n < 2; n++)
+                {
+                    yield return new WaitForSecondsRealtime(n == 0 ? 4f : 2.5f);
+                    float ts = Time.timeScale; Time.timeScale = 0f;
+                    yield return null; yield return null;
+                    ShotLog($"SBLOOK {where}-{n} mood={Arena.Light?.Mood} sun={(Arena.Sun != null ? Arena.Sun.intensity : 0):0.00} amb={RenderSettings.ambientLight.grayscale:0.000}");
+                    yield return Shot($"look-{where}-{n}");
+                    Time.timeScale = ts;
+                }
+                Battle.End(ScreenId.Home);
+                yield return new WaitForSecondsRealtime(0.5f);
+            }
+            UnfixLookSky();
+            G.S.team.Clear(); G.S.team.AddRange(keep); G.S.cleared = cleared; _lineupKey = "";
+            foreach (var x in added) G.S.heroes.Remove(x);
+        }
+
+        // The look battles' setup, shared by ClipLookPass and the review videos (ShotsMode.Video.cs): the heroes as the whole
+        // team at level 30, 5 stars; the Sigil Forge open with runs left (a fresh save refuses it: build 47433832882 shot
+        // Home instead); auto at speed 1; the battle camera with its UI. The caller restores the team and cleared if it must.
+        System.Collections.Generic.List<HeroSave> LookTeam(Game g, System.Collections.Generic.IEnumerable<string> ids)
+        {
+            var added = ids.Select(x => { var hh = g.AddHero(x); hh.level = 30; hh.stars = 5; return hh; }).ToList();
+            g.S.team.Clear(); g.S.team.AddRange(added.Select(x => x.uid));
+            g.S.cleared = Math.Max(g.S.cleared, GameData.TotalStages - 1);
+            var modes = g.EnsureModes(); modes.floorsForge = Math.Max(modes.floorsForge, 1); g.S.daily.runsForge = 99;
+            _shotLineup = null; _shotNoUi = false; _lineupKey = "";
+            g.S.settings.auto = true; g.S.settings.speed = 1;
+            return added;
+        }
+        // New York noon on 2026-11-29 (the shade tour's day), so two builds light the same fight the same way.
+        static void FixLookSky() { SkySun.FixedUtc = new System.DateTime(2026, 11, 29, 17, 0, 0, System.DateTimeKind.Utc); SkySun.FixedLat = 40.7; SkySun.FixedLon = -74.0; SkySun.FixedName = "ny-1200"; }
+        static void UnfixLookSky() { SkySun.FixedUtc = null; SkySun.FixedLat = SkySun.FixedLon = null; SkySun.FixedName = null; }
+        // "day" = stage 3-2; "forge" = the Sigil Forge, floor 1.
+        static BattleSpec LookSpec(string where) => where == "forge" ? BattleSpec.ForDungeon(DungeonKey.Forge, 1) : BattleSpec.ForStage(2 * GameData.StagesPerChapter + 1);
 
         // One battle at the Low tier at the end of the main tour (the tour itself is pinned to High): the look and the
         // budget of the lightest tier, shot after everything else so no other check runs on a mid-tour tier change.
@@ -449,10 +735,15 @@ namespace Sigilbound.Client
             if (G.S.heroes.Count > 0) { _heroUid = G.S.heroes[0].uid; Go(ScreenId.Hero); yield return Shot("phone-hero"); }
             int keepTrials = G.S.cleared; G.S.cleared = System.Math.Max(G.S.cleared, Trials.ArenaUnlock);
             Go(ScreenId.Trials); Go(ScreenId.Titan); yield return Shot("phone-titan");
+            // "Its moves" and the daily-element note, lower on the screen (story fixes: the player-side move text must fit).
+            _scroll = new Vector2(0, 520); yield return new WaitForSecondsRealtime(0.3f); yield return Shot("phone-titan-moves"); _scroll = Vector2.zero;
             Go(ScreenId.Trials); Go(ScreenId.Dungeon); yield return Shot("phone-dungeon");
             G.S.cleared = keepTrials;
+            yield return FtueScreens(n => Shot("phone-" + n));
             Go(ScreenId.Campaign); _chapterOpen = 0; yield return Shot("phone-campaign-stages"); _chapterOpen = -1;
             yield return OrchardScreens(n => Shot("phone-" + n));
+            yield return PlaytestScreens(n => Shot("phone-" + n));
+            yield return CodexShot(n => Shot("phone-" + n));
             OpenPrep(0, false, ScreenId.Campaign); yield return Shot("phone-prep"); CloseModal();
             G.S.settings.auto = true; G.S.settings.speed = 1;
             Battle.Begin(0);
@@ -510,10 +801,14 @@ namespace Sigilbound.Client
             yield return new WaitForSecondsRealtime(8f);   // models, arena and fonts settle
             System.Collections.IEnumerator Snap(string name)
             {
-                Ui.Cut.Clear(); Skin.ResetFrameCheck();
+                Ui.Cut.Clear(); Ui.CutNumbers.Clear(); Skin.ResetFrameCheck(); CalPanelLines = CalPanelDropped = -1; CalPanelPortrait = -1;
                 yield return Shot("matrix-" + name);
-                ShotLog(FrameLine("matrix-" + name));
-                ShotLog($"SBFIT matrix-{name} cut={Ui.Cut.Count}{(Ui.Cut.Count > 0 ? " " + string.Join(" | ", Ui.Cut.Take(12)) : "")}");
+                ShotLog(FrameLine("matrix-" + name, !name.StartsWith("battle-")));   // menus must measure frames; the battle HUD may draw none
+                ShotLog($"SBFIT matrix-{name} cut={Ui.Cut.Count}{(Ui.Cut.Count > 0 ? " " + string.Join(" | ", Ui.Cut.Take(Loc.IsPseudo ? 64 : 12)) : "")}");
+                // A button that lost a price or a stage number (L289). English only: the pseudo-language is 35% longer on purpose.
+                if (!Loc.IsPseudo) ShotLog($"SBLABEL matrix-{name} {(Ui.CutNumbers.Count == 0 ? "ok" : "BROKEN " + string.Join(" | ", Ui.CutNumbers.Take(12)))}");
+                // The Login Calendar's milestone panel: a required line with no room (dropped) or no panel drawn at all is BROKEN (L386).
+                if (name == "calendar") ShotLog($"SBCALPANEL matrix-calendar lines={CalPanelLines} dropped={CalPanelDropped} portrait={CalPanelPortrait:0}{(CalPanelDropped != 0 || CalPanelLines <= 0 ? " BROKEN" : "")}");
             }
             // Calendar day 19 of page 1 (Lucan on day 30 next) and Renown from the save, level 5 claimed (stage R2).
             G.S.loginDay = 18; G.S.loginLast = ""; G.MigrateRetention(); G.ClaimRenown(5);
@@ -528,17 +823,54 @@ namespace Sigilbound.Client
             for (int tab = 1; tab <= 2; tab++) { _questsTab = tab; _scroll = Vector2.zero; Go(ScreenId.Quests); yield return new WaitForSecondsRealtime(0.4f); yield return Snap(tab == 1 ? "quests-weekly" : "quests-monthly"); }
             _questsTab = 0;
             G.ClaimCalendar(); Go(ScreenId.Calendar); yield return new WaitForSecondsRealtime(0.4f); yield return Snap("calendar-claimed");
+            // The Hunt (stage R4): the claim above started Hunt 1 and counted a Muster day.
+            OpenHunt(); yield return new WaitForSecondsRealtime(0.4f); yield return Snap("hunt");
+            OpenMarket(); yield return new WaitForSecondsRealtime(0.4f); yield return Snap("market");
+            OpenEvents(); yield return new WaitForSecondsRealtime(0.4f); yield return Snap("events");
+            // Stage 16 items with no shot before (art review r2): the daily quest plates in every state on Home (Done, Claim, in
+            // progress), the reward banner right after a claim, and the one-line "all done" card with its real countdown.
+            {
+                int keepTab = _homeTab; _homeTab = 1;   // portrait shows the quests under the Quests tab
+                G.EnsureDaily(); var d = G.S.daily;
+                d.win = 5; d.cWin = true; d.summon = 3; d.cSummon = false; d.upgrade = 1; d.cUpgrade = false; d.titan = 0; d.cTitan = false; d.cAll = false;
+                Go(ScreenId.Home); yield return new WaitForSecondsRealtime(0.4f);
+                yield return Snap("home-quest-plates");
+                var rw = G.ClaimQuest("summon");
+                if (rw != null) RewardToast("Quest complete: " + rw, rw, new Rect(Ui.W / 2 - 40, Ui.H / 2, 80, 40));
+                yield return new WaitForSecondsRealtime(0.3f);
+                yield return Snap("home-reward-banner");
+                d.upgrade = 3; d.titan = 1; d.cUpgrade = d.cTitan = d.cAll = true;
+                yield return new WaitForSecondsRealtime(RewardSecs);   // the banner gone
+                yield return Snap("home-quests-done");
+                ShotLog($"SBQUESTS {shape} done-line=\"{HomeNext.QuestsDoneLine(G.Now())}\"");
+                _homeTab = keepTab;
+            }
             foreach (var s in new[] { ScreenId.Titan, ScreenId.Dungeon })
             {
                 Go(ScreenId.Trials); Go(s); yield return new WaitForSecondsRealtime(0.4f);
                 yield return Snap(s.ToString().ToLowerInvariant());
             }
-            _act = 1; Go(ScreenId.Campaign); _chapterOpen = -1; yield return new WaitForSecondsRealtime(0.4f);
+            // Act I with every chapter closed (99), then chapter 10 open and scrolled into view. In portrait the campaign is a
+            // list that opens the furthest chapter by default and draws it below the fold, so both shots used to be the top of
+            // the same list (access-l10n, run 47503687463: 10-matrix-campaign-ch10 a copy of 09).
+            _act = 1; Go(ScreenId.Campaign); _chapterOpen = 99; _scroll = Vector2.zero; yield return new WaitForSecondsRealtime(0.4f);
             yield return Snap("campaign-act1");
-            _chapterOpen = 9; yield return new WaitForSecondsRealtime(0.4f);
+            yield return MapCost("campaign-act1");
+            _chapterOpen = 9; _scrollToOpen = true; yield return new WaitForSecondsRealtime(0.4f);
             yield return Snap("campaign-ch10");
-            _chapterOpen = -1; _act = 0;
+            // The Act II map too, every chapter closed (owner GO on the map's true shape needs both acts at every shape): it opens
+            // after Act I, so pretend that is cleared for one shot (nothing is saved in this mode) and skip the one-time intro.
+            int keepCleared = G.S.cleared; G.S.cleared = Mathf.Max(keepCleared, GameData.ClassicStages);
+            PlayerPrefs.SetInt("sb.act2Intro", 1); _act = 2; _chapterOpen = 99; _scroll = Vector2.zero; _scrollToOpen = false;
+            yield return new WaitForSecondsRealtime(0.4f);
+            yield return Snap("campaign-act2");
+            yield return MapCost("campaign-act2");
+            G.S.cleared = keepCleared;
+            _chapterOpen = -1; _act = 0; _scroll = Vector2.zero; _scrollToOpen = false;
             yield return OrchardScreens(n => Snap(n));
+            yield return FtueScreens(n => Snap(n));
+            yield return PlaytestScreens(n => Snap(n));
+            yield return CodexShot(n => Snap(n));
             G.S.settings.auto = true; G.S.settings.speed = 1;
             int keepFlashes = SkillFx.FlashesShown;
             foreach (var (idx, label) in new[] { (GameData.StagesPerChapter * 10 - 1, "10-6"), (GameData.StagesPerChapter * 10, "11-1") })
@@ -561,32 +893,195 @@ namespace Sigilbound.Client
                 if (label == "10-6") { bool keepNames = Access.ShowNames; Access.ShowNames = true; yield return new WaitForSecondsRealtime(0.3f); yield return Snap("battle-10-6-names"); Access.ShowNames = keepNames; }   // Settings > Show names
                 Battle.End(ScreenId.Home);
             }
+            yield return BossBarShot(n => Snap(n));
             ShotLog($"DONE {_shotCount}");
             _watchStop = true;
             Application.Quit(0);
         }
+        // The boss bar with everything on it at once, at this shape (the matrix battles above never get past wave 1, so no shape
+        // showed a boss: access-l10n, run 48819063030): skull, element glyph, shield overlay, a stacked buff with its count
+        // badge and a debuff, on stage 10-6's boss. Staged on the running fight and held still for the shot; Battle.End throws
+        // the fight (and so the staged effects) away. The SBLAYOUT "staged" line says what the bar really drew, and reads BROKEN
+        // (which fails the matrix step) when the boss wave was not reached or any of it was not on screen.
+        IEnumerator BossBarShot(Func<string, IEnumerator> snap)
+        {
+            const string name = "matrix-battle-boss-staged";
+            bool keepMeasure = BattleController.MeasureEveryFrame; int keepSpeed = G.S.settings.speed;
+            BattleController.MeasureEveryFrame = true;
+            CloseModal(); Go(ScreenId.Home); yield return new WaitForSecondsRealtime(0.5f);
+            G.S.settings.speed = 3;
+            Battle.Begin(BattleSpec.ForStage(GameData.StagesPerChapter * 10 - 1));
+            var core = Battle.Engine;
+            if (core.Waves.Count > 2) core.Waves.RemoveRange(1, core.Waves.Count - 2);   // straight from the first wave to the boss's
+            float until = Time.realtimeSinceStartup + 60f;
+            while (Battle.InProgress && core.Wave < core.Waves.Count - 1 && Time.realtimeSinceStartup < until)
+            {
+                foreach (var e in core.Enemies) if (e.Alive && e.Hp > 1) e.Hp = 1;   // hurry to the boss wave (nothing is saved)
+                yield return new WaitForSecondsRealtime(0.25f);
+            }
+            G.S.settings.speed = 1; Time.timeScale = 1;
+            yield return new WaitForSecondsRealtime(3f);   // the wave's models load and take their places
+            // A clean screen first (L233): no numbers, everyone at their spot, no cinematic.
+            until = Time.realtimeSinceStartup + 12f;
+            while (Battle.InProgress && Time.realtimeSinceStartup < until && (Battle.InCinematic || !Battle.LayoutSettled || (Vfx.I != null && Vfx.I.LiveNumbers > 0))) yield return null;
+            var boss = Battle.InProgress ? core.Enemies.FirstOrDefault(e => e.Boss && e.Alive) : null;
+            if (boss == null) ShotLog($"SBLAYOUT {name} staged inProgress=True BROKEN (no living boss: wave {core.Wave + 1}/{core.Waves.Count}, battle running={Battle.InProgress})");
+            else
+            {
+                // A frame where every unit meets the size rule (run 48838506912: Thrain's idle dips just under 18% / 1.35 on landscape,
+                // the layout tour's Hask sits at 18% too). The fight runs until one is measured, freezes there and is measured again;
+                // the range seen is logged. None within 8 s: frozen anyway, and the ordinary SBLAYOUT line below reads BROKEN.
+                float lo = 1, hi = 0, held = 0, limit = 0; until = Time.realtimeSinceStartup + 8f;
+                while (true)
+                {
+                    Time.timeScale = 1; yield return null;
+                    var r = Battle.Layout; limit = (float)(r.MinHeroLimit > 0 ? r.MinHeroLimit : LayoutReport.MinHeroRule);
+                    if (Time.frameCount - Battle.LayoutFrame > 1) { if (Time.realtimeSinceStartup < until) continue; }
+                    else { lo = Mathf.Min(lo, (float)r.MinHero); hi = Mathf.Max(hi, (float)r.MinHero); }
+                    bool good = r.MinHero >= limit && Battle.LayoutSettled && !Battle.InCinematic;
+                    if (!good && Time.realtimeSinceStartup < until) continue;
+                    Time.timeScale = 0;   // held still: no turn can spend the staged effects before the shot
+                    yield return null; yield return null;
+                    held = (float)Battle.Layout.MinHero;
+                    if (held >= limit || Time.realtimeSinceStartup >= until || !Battle.InProgress) break;
+                }
+                ShotLog($"SBLAYOUT {name} sized smallest unit {lo * 100:0.0}-{hi * 100:0.0}% over the wait, held at {held * 100:0.0}% (limit {limit * 100:0}%)");
+                if (Vfx.I != null) Vfx.I.ClearNumbers();
+                boss.Hp = Mathf.RoundToInt(boss.MaxHp * 0.55f);
+                boss.Effects.Clear();
+                boss.Effects.Add(new Effect { Type = FxType.AtkUp, Turns = 3, Stacks = 2 });
+                boss.Effects.Add(new Effect { Type = FxType.Shield, Turns = 3, Val = Mathf.RoundToInt(boss.MaxHp * 0.25f) });
+                boss.Effects.Add(new Effect { Type = FxType.Poison, Turns = 3 });
+                yield return snap("battle-boss-staged"); LogLayout(name);
+                var seen = Battle.BossSeen; var buff = boss.Effects.FirstOrDefault(e => e.Type == FxType.AtkUp);
+                ShotLog($"SBLAYOUT {name} staged inProgress=True boss={boss.Template.Id} element={boss.El} hp={boss.Hp}/{boss.MaxHp} shield={(boss.Shield != null ? boss.Shield.Val : 0)} stacks={(buff != null ? buff.Stacks : 0)} "
+                    + $"drawn: skull={seen.Skull} glyph={seen.Glyph} shieldWidth={seen.Shield:0.0} countBadge={seen.Count} icons={seen.Icons} debuffs={seen.Debuffs} {seen.Verdict(Time.frameCount - seen.Frame <= 3)}");
+            }
+            Battle.End(ScreenId.Home);   // also sets the game speed back to normal
+            G.S.settings.speed = keepSpeed; BattleController.MeasureEveryFrame = keepMeasure;
+        }
         // The Ember Orchard's screens at this tour's screen shape (in-house report on build 628: they were shot at desktop scale
         // only, L139): the Orchard part way through (87/100: the opening scroll must reach Grove 9), the "MYTHICAL!" awakening
         // pop-up and the Mythical hero's page. Throwaway progress; the hero and the old state are put back.
+        // The first-hour screens (FTUE_AND_PACING.md changes A and C; L139: new screens join the phone tour and the matrix): on a
+        // fresh save of their own, tutorial step 4 ringing Train on the starter's page, the summon card with "joined your
+        // team", a campaign defeat card with its advice line and button (1-6 lost by the level-1 start, Auto at 3x), and the
+        // Rank Up panel's Prepare fodder card (change D).
+        // The tour's own save comes back afterwards; nothing is saved (App.NoSave), and the tutorial's step is reset.
+        IEnumerator FtueScreens(Func<string, IEnumerator> snap)
+        {
+            var keepG = G;
+            // Seeded (Core FtueTourSeed): every shape summons the same hero, one not already in the team, so the "joined" line shows
+            // on every shot (a random roll gave a duplicate on one shape in proof 47554703617, and correctly nothing joined).
+            G = new Game(new SaveData(), Game.FtueTourSeed); G.EnsureDaily(); G.StartWith(GameData.Starters[0]);
+            foreach (var tip in Tips.All) Tips.MarkShown(G, tip.Id);   // no first-time tip may cover a shot or end the defeat wait
+            CloseModal();
+            _heroUid = G.Team[0].uid; Tutorial.Step = 4; Go(ScreenId.Hero); _scroll = Vector2.zero;
+            yield return new WaitForSecondsRealtime(2f);
+            yield return snap("ftue-tutorial-train");
+            Tutorial.Step = 0;
+            Go(ScreenId.Summon); yield return new WaitForSecondsRealtime(0.5f);
+            G.S.shardCommon = Math.Max(1, G.S.shardCommon);
+            DoSummon(GameData.Shard.Common, 1); yield return new WaitForSecondsRealtime(1.5f);
+            ShotLog($"SBFTUE summon joined={string.Join(",", G.LastJoined.Select(j => j.id))} team={G.S.team.Count}");
+            yield return snap("ftue-summon-joined");
+            CloseModal(); Go(ScreenId.Home); yield return new WaitForSecondsRealtime(0.5f);
+            // Change F (#164, #166): the Home line under the title on a fresh save (the next modes to open, Hard included), the
+            // locked Hard card on Battle modes and the map's Normal/Hard switch before 1-6, then the rank-up goal for a capped hero.
+            yield return new WaitForSecondsRealtime(2f);
+            ShotLog($"SBFTUE home goal=\"{HomeNext.Goal(G).text}\" hardOpen={G.HardUnlocked}");
+            yield return snap("ftue-home-next");
+            Go(ScreenId.Modes); yield return new WaitForSecondsRealtime(0.5f);
+            yield return snap("ftue-modes-hard-locked");
+            _act = 1; _chapterOpen = -1; Go(ScreenId.Campaign); yield return new WaitForSecondsRealtime(0.5f);
+            yield return snap("ftue-map-hard-locked");
+            _act = 0;
+            int keepCl = G.S.cleared; var lead = G.Team[0]; int keepLv = lead.level;
+            G.S.cleared = Trials.ArenaUnlock; lead.level = GameData.MaxLevelFor(lead.stars);
+            Go(ScreenId.Home); yield return new WaitForSecondsRealtime(1f);
+            ShotLog($"SBFTUE home goal=\"{HomeNext.Goal(G).text}\"");
+            yield return snap("ftue-home-rankup");
+            G.S.cleared = keepCl; lead.level = keepLv;
+            Go(ScreenId.Home); yield return new WaitForSecondsRealtime(0.5f);
+            G.S.settings.auto = true; G.S.settings.speed = 3;
+            int stage = GameData.StagesPerChapter - 1;
+            Battle.Begin(BattleSpec.ForStage(stage));
+            for (float t = 0; t < 120f && !ModalOpen; t += 0.5f) yield return new WaitForSecondsRealtime(0.5f);
+            ShotLog($"SBFTUE defeat modal={ModalOpen} advice=\"{StrengthAdvice.For(G, stage).Text}\"");
+            yield return new WaitForSecondsRealtime(1f);
+            yield return snap("ftue-defeat-advice");
+            Battle.End(ScreenId.Home); CloseModal();
+            // Change D: the Rank Up panel's Prepare fodder card, for a capped 3-star Epic in the team with spare 1-star duplicates.
+            var ep = G.AddHero("kaito"); ep.level = GameData.MaxLevelFor(ep.stars); G.S.team[G.S.team.Count - 1] = ep.uid;
+            foreach (var id in new[] { "pell", "odo" }) for (int i = 0; i < 6; i++) G.AddHero(id);
+            G.S.gold = 200000;
+            OpenRankUp(ep); yield return new WaitForSecondsRealtime(1.5f);
+            var prep = G.PlanFodder(ep);
+            ShotLog($"SBFTUE prepare ready={G.FodderReady(ep)}/{ep.stars} steps={prep.Steps.Count} short={prep.Short} gold={prep.Gold}");
+            yield return snap("ftue-prepare-fodder");
+            CloseModal();
+            // Power-level food card (Rank Up All): spare 1-star heroes below max level, shot scrolled to the card.
+            OpenRankAll(); _rpScroll = Vector2.zero; yield return new WaitForSecondsRealtime(1f);
+            _rpScroll = new Vector2(0, Mathf.Max(0, _rankH)); yield return new WaitForSecondsRealtime(0.5f);
+            var pl = G.PlanPowerLevel(G.S.gold);
+            ShotLog($"SBFTUE powerlevel heroes={pl.Heroes} gold={pl.Gold} waiting={pl.Waiting}");
+            yield return snap("ftue-power-level");
+            CloseModal();
+            G = keepG; Go(ScreenId.Home); yield return new WaitForSecondsRealtime(1f);
+        }
+
+        // The feedback dialog (with the real screenshot of Home behind it) and the play-data consent question, which today
+        // only shows when an upload service is built in. New screens join every tour in the same PR (L139).
+        IEnumerator PlaytestScreens(Func<string, IEnumerator> snap)
+        {
+            CloseModal(); Go(ScreenId.Home); yield return new WaitForSecondsRealtime(0.4f);
+            _feedbackScreen = "Home";
+            yield return Feedback.Capture(OpenFeedback);
+            yield return snap("feedback");
+            CloseModal(); DropFeedbackShot();
+            ShowConsent(); yield return snap("consent");
+            _consentDetails = true; yield return snap("consent-details");
+            CloseModal(); _consentDetails = false;
+        }
+
         IEnumerator OrchardScreens(Func<string, IEnumerator> snap)
         {
             var keepOrchard = G.S.orchard; int keepCleared = G.S.cleared;
             G.S.cleared = Math.Max(G.S.cleared, Game.OrchardKeyStage + 1);
             if (G.S.modes != null && !G.S.modes.tips.Contains(OrchardTip)) G.S.modes.tips.Add(OrchardTip);
             G.S.orchard = new OrchardSave { cleared = 87, seeds = 87 };
+            // The 14-6 "A secret path opens" pop-up (story text, hook A), then the Orchard with the current grove open (its line).
+            Go(ScreenId.Campaign); OrchardRevealModal(); yield return new WaitForSecondsRealtime(0.5f);
+            yield return snap("orchard-reveal");
+            // Best times on the open grove's cleared tiles 81-87, so the line under each tile is in the shot (UI batch 1 review:
+            // the time line next to the painted row frame was never drawn in any tour). Put back afterwards.
+            var addedBest = new System.Collections.Generic.List<string>();
+            for (int k = 80; k < 87; k++) { var key = BestTimes.Orchard(k); if (!G.S.best.ContainsKey(key)) { G.S.best[key] = new BestTime { t = 2400 + 130 * (k - 80), day = "2026-12-01", power = 1, team = "staged" }; addedBest.Add(key); } }
             CloseModal(); _groveOpen = -1; Go(ScreenId.Orchard); yield return new WaitForSecondsRealtime(0.5f);
             yield return snap("orchard");
             // The top of the screen at scroll 0 (QA build 631, L141): the title, the intro plate (B4) and the Seeds card with its
             // button beside the portrait (B2).
+            // Only when the screen opened scrolled down: landscape (and any shape where the grove fits) opens at the title, so a
+            // second shot would repeat "orchard" and trip the matrix's SBSHOTDIFF SAME gate (first combined run 47561313182).
+            bool openedScrolled = _scroll.y > 1f;
             _scroll = Vector2.zero; yield return new WaitForSecondsRealtime(0.3f);
-            yield return snap("orchard-top");
+            if (openedScrolled) yield return snap("orchard-top");
+            else ShotLog("SBSHOT orchard-top skipped: the Orchard opened at the top (same as orchard)");
             G.S.orchard = new OrchardSave { cleared = 100, seeds = 100 }; AwakenMythical(); yield return new WaitForSecondsRealtime(0.5f);
             yield return snap("orchard-mythical");
             CloseModal();
             var ash = G.S.heroes.FirstOrDefault(h => h.id == Game.MythicalId);
             if (ash != null) { _heroUid = ash.uid; Go(ScreenId.Hero); yield return new WaitForSecondsRealtime(2.5f); yield return snap("ashmira-hero"); G.S.heroes.Remove(ash); }
             G.S.orchard = keepOrchard; G.S.cleared = keepCleared;
+            foreach (var key in addedBest) G.S.best.Remove(key);
             Go(ScreenId.Home);
+        }
+        // The Heroes screen's Codex tab (UI batch 1 painted its tiles; no tour drew it).
+        IEnumerator CodexShot(Func<string, IEnumerator> snap)
+        {
+            CloseModal(); _scroll = Vector2.zero; _codex = true; Go(ScreenId.Heroes); yield return new WaitForSecondsRealtime(0.5f);
+            yield return snap("codex");
+            _codex = false; _scroll = Vector2.zero;
         }
         void LogFlash(string name) =>
             ShotLog($"SBFLASH matrix-{name} shown={SkillFx.FlashesShown} skipped={SkillFx.FlashesSkipped} on={(SkillFx.I != null && SkillFx.I.FlashOn ? "yes" : "no")} peak={SkillFx.FlashPeak} fog={RenderSettings.fogStartDistance:0}-{RenderSettings.fogEndDistance:0} fogColor=#{ColorUtility.ToHtmlStringRGB(RenderSettings.fogColor)}");
@@ -668,10 +1163,10 @@ namespace Sigilbound.Client
                 {
                     yield return new WaitForEndOfFrame();
                     var rt = RenderTexture.GetTemporary(640, 360, 0);
-                    var tex = ScreenCapture.CaptureScreenshotAsTexture();
+                    MarkOffscreen(); var tex = ScreenCapture.CaptureScreenshotAsTexture();
                     Graphics.Blit(tex, rt); Destroy(tex);
                     var prev = RenderTexture.active; RenderTexture.active = rt;
-                    small.ReadPixels(new Rect(0, 0, 640, 360), 0, 0); small.Apply(false);
+                    MarkOffscreen(); small.ReadPixels(new Rect(0, 0, 640, 360), 0, 0); small.Apply(false);
                     RenderTexture.active = prev; RenderTexture.ReleaseTemporary(rt);
                     File.WriteAllBytes(Path.Combine(dir, $"beat-{f:0000}.jpg"), small.EncodeToJPG(85));
                 }
@@ -734,10 +1229,10 @@ namespace Sigilbound.Client
             {
                 yield return new WaitForEndOfFrame();
                 var rt = RenderTexture.GetTemporary(640, 360, 0);
-                var tex = ScreenCapture.CaptureScreenshotAsTexture();
+                MarkOffscreen(); var tex = ScreenCapture.CaptureScreenshotAsTexture();
                 Graphics.Blit(tex, rt); Destroy(tex);
                 var prevRt = RenderTexture.active; RenderTexture.active = rt;
-                small.ReadPixels(new Rect(0, 0, 640, 360), 0, 0); small.Apply(false);
+                MarkOffscreen(); small.ReadPixels(new Rect(0, 0, 640, 360), 0, 0); small.Apply(false);
                 RenderTexture.active = prevRt; RenderTexture.ReleaseTemporary(rt);
                 File.WriteAllBytes(Path.Combine(dir, $"beat-{frames:0000}.jpg"), small.EncodeToJPG(85)); frames++;
                 var u = Battle.Engine?.Allies.FirstOrDefault(x => x.Hero?.Id == Game.MythicalId);
@@ -798,8 +1293,9 @@ namespace Sigilbound.Client
             yield return Shot("puzzle-home");
             var q = Quality.I; string keepChoice = q != null ? q.Choice : null, keepFps = q != null ? q.FpsMode : null;
             if (q != null) q.Set("High", q.FpsMode);
-            string pending = null; int n = 0; bool opened = false;
+            string pending = null, pendingHold = null; int n = 0; bool opened = false;
             BattleController.PuzzleBeatHook = b => { pending = b; Time.timeScale = 0f; };
+            BattleController.PuzzleHoldHook = h => { pendingHold = h; Time.timeScale = 0f; };   // the breathing hold's extremes
             BattleController.ForgetPuzzleCloseup();   // the close-up plays (awakening, opening and bloom are shot from it)
             ShotLog($"SBPUZZLE tour reduceMotion={(Access.ReduceMotion ? "true" : "false")}");
             G.S.settings.auto = true; G.S.settings.speed = 1;
@@ -809,7 +1305,7 @@ namespace Sigilbound.Client
             while (Battle.InProgress && Time.realtimeSinceStartup < until)
             {
                 var core = Battle.Engine;
-                if (pending == null && core != null) Time.timeScale = core.Wave < core.Waves.Count - 1 && !opened ? 3f : 1f;
+                if (pending == null && pendingHold == null && core != null) Time.timeScale = core.Wave < core.Waves.Count - 1 && !opened ? 3f : 1f;
                 if (pending != null)
                 {
                     var b = pending; pending = null; opened = true; n++;
@@ -817,16 +1313,26 @@ namespace Sigilbound.Client
                     yield return ShotCrop($"puzzle-{n}-{b}");
                     var pv = FindObjectsByType<HellsPuzzle>(FindObjectsSortMode.None).FirstOrDefault();
                     float cw = Battle.PuzzleCamWeight;
-                    ShotLog($"SBPUZZLE beat {b} cam={(cw >= 0.999f ? "closeup" : cw > 0.001f ? "easing" : "battle")} w={cw:0.00} glow={(pv != null ? pv.GlowNow : -1):0.00} holderHp={view?.Hp}/{view?.MaxHp}");
+                    ShotLog($"SBPUZZLE beat {b} cam={(cw >= 0.999f ? "closeup" : cw > 0.001f ? "easing" : "battle")} w={cw:0.00} glow={(pv != null ? pv.GlowNow : -1):0.00} at={Battle.PuzzleClock:0.00} holderHp={view?.Hp}/{view?.MaxHp}");
                     if (cw >= 0.999f) ShotLog($"SBPUZZLE cam=closeup beat={b}");
                     Time.timeScale = 1f;
                     if (b == "spent") spentAt = Time.realtimeSinceStartup;
+                }
+                if (pendingHold != null)
+                {
+                    var h = pendingHold; pendingHold = null;
+                    var pv = FindObjectsByType<HellsPuzzle>(FindObjectsSortMode.None).FirstOrDefault();
+                    string lit = "lit=-1";
+                    yield return ShotCrop($"puzzle-{h}", () => lit = BoxLit(pv));
+                    float cw = Battle.PuzzleCamWeight;
+                    ShotLog($"SBPUZ hold {h} t={Battle.PuzzleClock:0.00} open={(pv != null ? 1f - pv.BreathInNow : -1):0.000} in={(pv != null ? pv.BreathInNow : -1):0.000} glow={(pv != null ? pv.GlowShown : -1):0.00} boneGlow={(pv != null ? pv.GlowNow : -1):0.00} cam={(cw >= 0.999f ? "closeup" : cw > 0.001f ? "easing" : "battle")} w={cw:0.00} {lit}");
+                    Time.timeScale = 1f;
                 }
                 if (spentAt > 0 && Time.realtimeSinceStartup - spentAt > 2f) { yield return ShotCrop("puzzle-after"); break; }
                 yield return null;
             }
             if (!opened) ShotLog("SBPUZZLE did not open (the boss wave was not reached in time)");
-            BattleController.PuzzleBeatHook = null;
+            BattleController.PuzzleBeatHook = null; BattleController.PuzzleHoldHook = null;
             Time.timeScale = 1f;
             if (Battle.InProgress) Battle.End(ScreenId.Home);
             if (q != null) q.Set(keepChoice, keepFps);
@@ -849,15 +1355,52 @@ namespace Sigilbound.Client
             ("kaija", "Ult_Uppercut", null, false),          // 4-bone chains: 3 let the knee through the hem at the end of this clip
             ("wick", null, null, false),
             ("nocturne", null, null, false),
-            ("clemence", "Ult_DashStrike", new[] { 0.45f, 0.6f, 0.75f }, true),  // note: f18 back, wide stance, cape arches round the leg
+            ("clemence", "Sword_Attack", null, true),   // the lunge where her cape jutted out as a stiff sheet over her leg (run 47271299069; clemence:cape, 2026-12-04)
             ("ottavia", "Spear_Thrust", new[] { 0.7f, 0.87f, 1.0f }, false),     // note: f26 soft crease at the hem (side)
             ("aurelia", null, null, false),
             ("leofric", null, null, false),        // Legendary batch 1 (step 152): capes on chains, as Aldric
             ("pyrrhus", null, null, false),
             ("stormbearer", null, null, false),
+            ("ulfgar", "Sword_Attack", null, true),   // owner 2026-12-04: the cape passed into his back plate (cape_clear.py + inflate)
+            ("ysabeau", null, null, false),        // wings on chains: lying flat in Death01 / Defeat (FloorBand 0.25, 2026-12-03)
         };
+        // Heroes whose lying pose is also shot from the front and from behind at the battle camera's height (33 degrees), at
+        // the end of Death01 and of Defeat: a wing or cape propping the body up reads from the side the camera sees in battle.
+        static readonly System.Collections.Generic.HashSet<string> CapeLyingAround = new System.Collections.Generic.HashSet<string> { "ysabeau" };
         static readonly float[] CapeAttackFrac = { 0.3f, 0.5f, 0.75f };
         static readonly float[] CapeDeathFrac = { 0.3f, 0.55f, 0.85f };   // Death01: the fall, then lying on the cape (L043), plus a top view
+
+        // The same hero loaded several times stands at the same height every time (L377: it varied by up to 5 cm, which put lying
+        // heroes' arms and tails under the floor in one build and not in the next). Each load logs "SBHEIGHT <hero> load=<k>
+        // root=<y> pelvis=<y>" (metres above the view's floor, the idle frozen at its first frame); tools/unity-smoke-check.sh
+        // fails a hero whose loads differ by more than 2 mm.
+        static readonly string[] HeightHeroes = { "clemence", "kaija" };
+        const int HeightLoads = 6;
+        IEnumerator LoadHeights()
+        {
+            ShotLog("load heights on");
+            if (Battle.InProgress) Battle.End(ScreenId.Home);
+            foreach (var id in HeightHeroes)
+                for (int k = 0; k < HeightLoads; k++)
+                {
+                    var def = GameData.Hero(id);
+                    var v = CharacterView.Create(new Unit { Template = def, Name = def.Name, El = def.Element, Ally = true, Key = "C0" }, Vector3.zero, 0f, 1f);
+                    float wait = Time.realtimeSinceStartup + 40f;
+                    while (Time.realtimeSinceStartup < wait && v.Hero == null) yield return null;
+                    if (v.Hero == null) ShotLog($"load heights {id}: model did not load");
+                    else
+                    {
+                        yield return new WaitForSecondsRealtime(0.4f);   // past PopIn's settle
+                        var pelvis = BodyShaper.Find(v.Hero.Root.transform, "pelvis");
+                        v.Hero.Pose(v.Hero.Style.Idle != null && v.Hero.Has(v.Hero.Style.Idle) ? v.Hero.Style.Idle : "Idle", 0f);
+                        float floorY = v.transform.position.y;
+                        ShotLog(string.Format(System.Globalization.CultureInfo.InvariantCulture, "SBHEIGHT {0} load={1} root={2:0.0000} pelvis={3:0.0000}",
+                            id, k, v.Hero.Root.transform.position.y - floorY, pelvis != null ? pelvis.position.y - floorY : 0f));
+                    }
+                    Destroy(v.gameObject);
+                    yield return null;
+                }
+        }
 
         IEnumerator CapeTour()
         {
@@ -865,6 +1408,9 @@ namespace Sigilbound.Client
             if (Battle.InProgress) Battle.End(ScreenId.Home);   // L037: never inherit a running battle
             CloseModal();
             _shotLineup = new System.Collections.Generic.List<string>(); _shotNoUi = true; _lineupKey = "";
+            // an empty lineup has the key "", the same as the reset key above, so UpdateLineup returned early and the home team
+            // stayed standing in the shot, in front of the hero (seen in runs 47501235035 and 47510713869): clear it by hand
+            ClearLineup();
             Go(ScreenId.Home);
             RigProfiles.ForceLegacy = false;
             var q = Quality.I; string keepChoice = q != null ? q.Choice : null, keepFps = q != null ? q.FpsMode : null;
@@ -874,8 +1420,17 @@ namespace Sigilbound.Client
             Time.maximumDeltaTime = SpringSolver.Step * SpringSolver.MaxSteps;
             float tourStart = Time.realtimeSinceStartup;
             yield return new WaitForSecondsRealtime(1f);
-            foreach (var (id, attackPick, attackAt, backAtNote) in CapeHeroes)
+            // Gear pass (docs/sigilbound/art/GEAR_PHYSICS.md 7): the heroes a build was asked to clip-check (-sbClipHeroes) that
+            // carry spring chains get the same live frames, named gear-<hero>-<state> with SBGEAR lines (information: the
+            // cape gates read SBCAPE only), and in the run the hero really travels at the battle's run-in speed, so the frames
+            // show world inertia (L250). The clip tour's frozen poses cannot judge springs (L126).
+            var gearIds = new System.Collections.Generic.List<string>();
+            foreach (var a in Environment.GetCommandLineArgs())
+                if (a.StartsWith("-sbClipHeroes=", StringComparison.Ordinal)) gearIds.AddRange(a.Substring(14).Split(',').Where(x => x.Length > 0));
+            var tour = CapeHeroes.Select(h => (h.id, h.attack, h.at, h.backAtNote, gear: false)).Concat(gearIds.Select(g => (id: g, attack: (string)null, at: (float[])null, backAtNote: false, gear: true))).ToList();
+            foreach (var (id, attackPick, attackAt, backAtNote, gear) in tour)
             {
+                string shotTag = gear ? "gear" : "cape", logTag = gear ? "SBGEAR" : "SBCAPE"; float travel = 0f;
                 var def = GameData.Hero(id);
                 if (def == null) { ShotLog($"capes {id}: no such hero"); continue; }
                 var v = CharacterView.Create(new Unit { Template = def, Name = def.Name, El = def.Element, Ally = true, Key = "C0" }, Vector3.zero, 0f, 1f);
@@ -900,7 +1455,7 @@ namespace Sigilbound.Client
                 IEnumerator Advance(float seconds)
                 {
                     float until = Time.time + seconds;
-                    while (Time.time < until) { Cam(); yield return null; }
+                    while (Time.time < until) { if (travel > 0f) v.transform.position += v.transform.forward * travel * Time.deltaTime; Cam(); yield return null; }
                     Cam();
                 }
                 long lastSteps = sb.StepsRun; float clipStart = Time.time; string curClip = null;
@@ -908,14 +1463,14 @@ namespace Sigilbound.Client
                 {
                     Cam();
                     if (turned) { yield return null; Cam(); }   // a new camera side: let the arena compose it once first
-                    yield return ShotCrop($"cape-{id}-{state}");
+                    yield return ShotCrop($"{shotTag}-{id}-{state}");
                     long steps = sb.StepsRun - lastSteps; lastSteps = sb.StepsRun;
                     bool active = sb.isActiveAndEnabled && !sb.Kinematic && !SpringBones.LowQuality() && steps > 0;
                     // low: lowest simulated chain node (not the roots on the body) above the hero's floor (m; the solver's ground is the holder's y 0, L043);
                     // bounds: the skinned renderer's world box (y range) and whether it was drawn (stale bounds = culled)
                     float floorY = v.transform.position.y, low = sb.LowestNodeY() - floorY;
                     string bounds = smr != null ? $"{smr.bounds.min.y - floorY:0.00}..{smr.bounds.max.y - floorY:0.00} drawn={(smr.isVisible ? "true" : "false")} offscreenUpdate={(smr.updateWhenOffscreen ? "true" : "false")}" : "none";
-                    ShotLog($"SBCAPE {id} {state} joints={sb.Joints} active={(active ? "true" : "false")} steps={steps} clip={curClip} t={Time.time - clipStart:0.00} low={low:0.000} bounds={bounds}");
+                    ShotLog($"{logTag} {id} {state} joints={sb.Joints} active={(active ? "true" : "false")} steps={steps} clip={curClip} t={Time.time - clipStart:0.00} low={low:0.000} bounds={bounds}" + (gear ? $" nodes={sb.NodeHeights(floorY)} lay={sb.LayStates()}" : ""));
                 }
                 bool Begin(string clip, bool loop, bool clamp = false)
                 {
@@ -934,10 +1489,11 @@ namespace Sigilbound.Client
                 // run (the battle's own speed, HeroModel.Run): half a second into the stride, three frames over one step, then from behind
                 if (m.Has("Run"))
                 {
-                    m.Run(); curClip = "Run"; clipStart = Time.time;
+                    m.Run(); curClip = "Run"; clipStart = Time.time; if (gear) travel = 2.6f;
                     yield return At(0.5f, "run-0"); yield return At(0.65f, "run-1"); yield return At(0.8f, "run-2");
                     yield return Advance(clipStart + 0.95f - Time.time);
                     az = 180f; yield return Frame("run-back", true); az = 90f;
+                    travel = 0f; v.transform.position = Vector3.zero;   // back home in one jump: not carried (SpringSolver.CarryLimit)
                 }
                 else ShotLog($"capes {id}: no clip Run");
                 // the attack or dash
@@ -964,6 +1520,14 @@ namespace Sigilbound.Client
                     // lying still: the same pose from high above (70 degrees) - from the battle camera's 33 degrees a cape
                     // flat under the body and a cape missing look the same (L043)
                     el = 70f * Mathf.Deg2Rad; yield return Frame("death-2-top", true); el = 33f * Mathf.Deg2Rad;
+                    if (CapeLyingAround.Contains(id)) { az = 0f; yield return Frame("death-2-front", true); az = 180f; yield return Frame("death-2-back", true); az = 90f; }
+                }
+                // Defeat (the battle-lost fall): its end frame from the front and from behind
+                if (CapeLyingAround.Contains(id) && Begin(m.Style.Defeat, false, true))
+                {
+                    float len = m.Length(m.Style.Defeat);
+                    yield return Advance(len * 0.95f);
+                    az = 0f; yield return Frame("defeat-end-front", true); az = 180f; yield return Frame("defeat-end-back", true); az = 90f;
                 }
                 ShotLog($"capes {id}: done in {Time.realtimeSinceStartup - t0:0.0} s");
                 Arena.ClearOverride();
@@ -1117,12 +1681,19 @@ namespace Sigilbound.Client
         // Smoke time: the first ClipShotHeroes are shot (the first ClipCheckBothSides from both sides, about 200 frames each),
         // the rest are measured without screenshots (a few seconds each).
         static string[] ClipCheckOverride;
-        const int ClipCheckBothSides = 2, ClipShotHeroes = 6, ClipTourMax = 24;
+        // A named list longer than that is a release asking to see those heroes: its first ClipNamedShotHeroes are shot (art stage 1:
+        // nine remodels sat past the sixth place, so the candidate had no frame of them).
+        const int ClipCheckBothSides = 2, ClipShotHeroes = 6, ClipNamedShotHeroes = 14, ClipTourMax = 24;
 
+        // A short hand-picked list (-sbClipHeroes / the workflow's clip_heroes, at most ClipBothSidesList heroes) is shot from
+        // both sides: a targeted proof (kit gowns lying in Death01, 2026-12-04) needs the back of every hero, not of the first two.
+        const int ClipBothSidesList = 3;
+        const int ProofFps = 30;
+        bool _clipExplicit;
         System.Collections.Generic.List<string> ClipCheckHeroes()
         {
             foreach (var a in Environment.GetCommandLineArgs())
-                if (a.StartsWith("-sbClipHeroes=", StringComparison.Ordinal)) return a.Substring(14).Split(',').Where(s => s.Length > 0).ToList();
+                if (a.StartsWith("-sbClipHeroes=", StringComparison.Ordinal)) { _clipExplicit = true; return a.Substring(14).Split(',').Where(s => s.Length > 0).ToList(); }
             if (ClipCheckOverride != null) return ClipCheckOverride.ToList();
             var newest = ClipTour.Newest(ChangelogAll());
             var ids = ClipTour.HeroesNamed(newest, GameData.Heroes);
@@ -1185,11 +1756,83 @@ namespace Sigilbound.Client
         {
             m.Pose(idle, 0.4f); yield return null;
             var head = m.Root.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == "Head");
-            // lookY < 0: aim at the Head bone in the idle pose (a fixed height missed the face on shorter heroes), a little above its pivot
-            var look = lookY < 0 && head != null ? head.position + Vector3.up * 0.08f : new Vector3(0, Mathf.Abs(lookY), 0); float el = elDeg * Mathf.Deg2Rad, az = azDeg * Mathf.Deg2Rad;
-            Arena.Override(look + new Vector3(Mathf.Sin(az) * Mathf.Cos(el), Mathf.Sin(el), Mathf.Cos(az) * Mathf.Cos(el)) * dist, look, 34f, 1f);
+            // lookY < 0: aim at the head in the idle pose (a fixed height missed the face on shorter heroes): the centre of the
+            // vertices the Head bone carries most of, else a little above the bone's pivot. The pivot alone missed Obrecht,
+            // whose head hangs forward and down from it between his shoulder rocks: run 50388988988 filmed the top of his
+            // skull and a shoulder from all three sides (L411).
+            var look = lookY < 0 && head != null ? head.position + Vector3.up * 0.08f : new Vector3(0, Mathf.Abs(lookY), 0);
+            var all = WorldVerts(m.Root);
+            var headPts = lookY < 0 ? HeadVerts(m.Root) : null;
+            if (headPts != null && headPts.Count > 0)
+            {
+                var b = new Bounds(headPts[0], Vector3.zero); foreach (var p in headPts) b.Encapsulate(p);
+                look = b.center;
+                // a side view whose line to the face runs through the hero's own shoulder or arm swings toward the front
+                float az0 = azDeg;
+                foreach (var f in new[] { 1f, 2f / 3f, 1f / 3f, 0f })
+                    if (FaceBlockers(all, headPts, look, FaceDir(az0 * f, elDeg), dist) == 0 || f == 0f) { azDeg = az0 * f; break; }
+                if (azDeg != az0) ShotLog($"{name}: camera swung from {az0:0} to {azDeg:0} deg (the hero's own body covered the face)");
+            }
+            var dir = FaceDir(azDeg, elDeg);
+            float clear = FaceClearance(all, look, dir);
+            if (clear > dist - 0.1f) { ShotLog($"{name}: camera moved out from {dist:0.00} to {clear + 0.12f:0.00} m (the hero's own mesh stood in front of the face)"); dist = clear + 0.12f; }
+            Arena.Override(look + dir * dist, look, 34f, 1f);
             m.Pose(idle, 0.4f); yield return null; yield return null; m.Pose(idle, 0.4f);
             yield return ShotCrop(name);
+        }
+
+        static Vector3 FaceDir(float azDeg, float elDeg)
+        {
+            float el = elDeg * Mathf.Deg2Rad, az = azDeg * Mathf.Deg2Rad;
+            return new Vector3(Mathf.Sin(az) * Mathf.Cos(el), Mathf.Sin(el), Mathf.Cos(az) * Mathf.Cos(el));
+        }
+
+        // The vertices, as posed now, that the Head bone carries most of (readable skinned meshes only; empty when none are).
+        static System.Collections.Generic.List<Vector3> HeadVerts(GameObject root)
+        {
+            var pts = new System.Collections.Generic.List<Vector3>(); var verts = new System.Collections.Generic.List<Vector3>(); var baked = new Mesh();
+            foreach (var smr in root.GetComponentsInChildren<SkinnedMeshRenderer>(false))
+            {
+                var sm = smr.sharedMesh;
+                if (sm == null || !smr.enabled || !sm.isReadable) continue;
+                int hi = System.Array.FindIndex(smr.bones, t => t != null && t.name == "Head");
+                var bw = sm.boneWeights;
+                if (hi < 0 || bw.Length != sm.vertexCount) continue;
+                smr.BakeMesh(baked, true); baked.GetVertices(verts);
+                var mx = smr.transform.localToWorldMatrix;
+                for (int v = 0; v < verts.Count && v < bw.Length; v++)
+                {
+                    var w = bw[v]; int top = w.boneIndex0; float wt = w.weight0;
+                    if (w.weight1 > wt) { wt = w.weight1; top = w.boneIndex1; }
+                    if (w.weight2 > wt) { wt = w.weight2; top = w.boneIndex2; }
+                    if (w.weight3 > wt) top = w.boneIndex3;
+                    if (top == hi) pts.Add(mx.MultiplyPoint3x4(verts[v]));
+                }
+            }
+            Destroy(baked);
+            return pts;
+        }
+
+        // Vertices of anything but the head that stand between the face and a camera dist out along dir, within 9 cm of the line.
+        static int FaceBlockers(System.Collections.Generic.List<Vector3> all, System.Collections.Generic.List<Vector3> headPts, Vector3 look, Vector3 dir, float dist)
+        {
+            float front = 0f;
+            foreach (var p in headPts) { var v = p - look; float a = Vector3.Dot(v, dir); if (a > front && (v - dir * a).sqrMagnitude < 0.09f * 0.09f) front = a; }
+            int n = 0;
+            foreach (var p in all) { var v = p - look; float a = Vector3.Dot(v, dir); if (a > front + 0.02f && a < dist && (v - dir * a).sqrMagnitude < 0.09f * 0.09f) n++; }
+            return n;
+        }
+
+        // How far out along dir from the face the hero's own mesh reaches, within 15 cm of that line: the camera stands clear of it.
+        static float FaceClearance(System.Collections.Generic.List<Vector3> all, Vector3 look, Vector3 dir)
+        {
+            float best = 0f;
+            foreach (var w in all)
+            {
+                var v = w - look; float along = Vector3.Dot(v, dir);
+                if (along > best && (v - dir * along).sqrMagnitude < 0.15f * 0.15f) best = along;
+            }
+            return best;
         }
 
         // PLAN step 154 tool 3 (LOD2, Core.HdLodRule): each proof hero alone in its idle, from the battle camera close up and
@@ -1296,16 +1939,166 @@ namespace Sigilbound.Client
             _shotLineup = null; _shotNoUi = false; _lineupKey = "";
         }
 
+        // Shading upgrade proof (technical artist, 2026-12-04): two heroes per rarity (kit and image-to-3D, with and without a
+        // metal map, skin, a near-black outfit, the Mythical). Every frame twice, "before" (_SigilPreShade 1: the old shader
+        // branch, the old hero page camera and light, bilinear maps) and "after", for the owner's before/after sheet:
+        //   page   the real hero screen with its UI, front and back (High)
+        //   close  alone on the arena from the menu 3/4 view, front and back (High)
+        //   battle alone at the battle camera's distance, front and back (High), and front at Low
+        //   team   a real battle frame, paused, before and after: a day team at High and Low, and the dark heroes
+        //          (Ulfgar, Morwenna, Vex, Azura) at New York 22:00 at High, Medium and Low (their rim specks, must-fix audit)
+        static readonly string[] ShadeHeroes = { "abel", "odo", "dunstan", "brega", "aurelia", "maelis", "aldric", "morwenna", "ashmira", "ulfgar", "vex",
+            "kasimir", "seraphine", "wendel" };   // ulfgar, vex: dark-hero rim specks; kasimir: very dark paint; seraphine: the palest; wendel: the most deep-crevice AO
+
+        void ShadeBefore(bool pre, System.Collections.Generic.IEnumerable<Material> mats)
+        {
+            Shader.SetGlobalFloat("_SigilPreShade", pre ? 1f : 0f);
+            HeroPresentationOff = pre;
+            foreach (var x in mats)
+                if (x != null && x.HasProperty("_BaseMap") && x.GetTexture("_BaseMap") is Texture t)
+                { t.filterMode = pre ? FilterMode.Bilinear : FilterMode.Trilinear; t.anisoLevel = pre ? 1 : 2; }
+        }
+
+        static System.Collections.Generic.List<Material> HeroMats(Component root) =>
+            root == null ? new System.Collections.Generic.List<Material>() :
+            root.GetComponentsInChildren<SkinnedMeshRenderer>(true).Select(r => r.sharedMaterial).Where(x => x != null && x.HasProperty("_BumpScale")).Distinct().ToList();
+
+        IEnumerator ShadeTour()
+        {
+            ShotLog("shade tour on");
+            if (Battle.InProgress) Battle.End(ScreenId.Home);   // L037
+            CloseModal();
+            PinTier("High", "shade tour");
+            foreach (var id in ShadeHeroes)
+            {
+                var def = GameData.Hero(id);
+                if (def == null) { ShotLog($"shade {id}: no such hero"); continue; }
+                // the hero page, as the player sees it
+                var h = G.AddHero(id);
+                _shotLineup = null; _shotNoUi = false; _lineupKey = ""; _scroll = Vector2.zero;
+                _heroUid = h.uid; Go(ScreenId.Hero);
+                float wait = Time.realtimeSinceStartup + 25f;
+                yield return new WaitForSecondsRealtime(1f);
+                while (Time.realtimeSinceStartup < wait && !_lineup.Any(cv => cv != null && cv.Hero != null)) yield return null;
+                yield return new WaitForSecondsRealtime(1.5f);
+                var pv = _lineup.FirstOrDefault(cv => cv != null);
+                var pmats = HeroMats(pv);
+                ShotLog($"shade {id}: {def.Rarity} mats={pmats.Count} {string.Join(", ", pmats.Select(x => $"{x.name} metalEnv={(x.HasProperty("_EnvStrength") ? x.GetFloat("_EnvStrength") : 0):0.0}"))}");
+                foreach (var side in new[] { "front", "back" })
+                {
+                    if (pv != null && side == "back") pv.transform.Rotate(0, 180, 0, Space.World);
+                    foreach (var pre in new[] { true, false })
+                    {
+                        ShadeBefore(pre, pmats);
+                        yield return new WaitForSecondsRealtime(0.8f);   // the studio light eases (3/s) and the camera refits
+                        yield return Shot($"shade-{id}-page-{side}-{(pre ? "before" : "after")}");
+                    }
+                }
+                ShadeBefore(false, pmats);
+                // The page's close-up (face and torso), front again; the Mythical showcase and the darkest hero at twice the
+                // screen size so the owner's sheet shows full detail (owner, #107 sheet).
+                if (pv != null) pv.transform.Rotate(0, 180, 0, Space.World);
+                _heroClose = true;
+                yield return new WaitForSecondsRealtime(0.8f);
+                yield return Shot($"shade-{id}-page-close", id == "ashmira" || id == "vex" ? 2 : 1);
+                _heroClose = false;
+                // alone on the arena: menu 3/4 close view and the battle camera's distance
+                _shotLineup = new System.Collections.Generic.List<string>(); _shotNoUi = true;
+                Go(ScreenId.Home);
+                yield return new WaitForSecondsRealtime(0.5f);
+                var v = CharacterView.Create(new Unit { Template = def, Name = def.Name, El = def.Element, Ally = true, Key = "K0" }, Vector3.zero, 0f, 1f);
+                wait = Time.realtimeSinceStartup + 40f;
+                while (Time.realtimeSinceStartup < wait && (v == null || v.Hero == null)) yield return null;
+                if (v == null || v.Hero == null) { ShotLog($"shade {id}: model did not load"); if (v) Destroy(v.gameObject); G.S.heroes.Remove(h); continue; }
+                yield return new WaitForSecondsRealtime(0.5f);
+                var m = v.Hero; var idle = m.Style.Idle ?? m.Style.Ready;
+                var mats = HeroMats(v);
+                const float H = 2.3f;
+                // (name, azimuth, elevation, look height, distance, fov): battle = the battle camera's pitch and range
+                var views = new[] { ("close-front", 20f, 8f, H * 0.55f, H * 1.25f, 34f), ("close-back", -160f, 8f, H * 0.55f, H * 1.25f, 34f),
+                                    ("battle-front", 15f, 33f, H * 0.45f, 11.5f, 34f), ("battle-back", -165f, 33f, H * 0.45f, 11.5f, 34f) };
+                foreach (var tier in new[] { "High", "Low" })
+                {
+                    PinTier(tier, "shade tour");
+                    yield return new WaitForSecondsRealtime(0.3f);
+                    mats = HeroMats(v);   // Low swaps nothing in the material list, but re-read after the tier change
+                    foreach (var (view, azDeg, elDeg, lookY, dist, fov) in views)
+                    {
+                        if (tier == "Low" && view != "battle-front") continue;
+                        foreach (var pre in new[] { true, false })
+                        {
+                            ShadeBefore(pre, mats);
+                            var look = new Vector3(0, lookY, 0);
+                            float el = elDeg * Mathf.Deg2Rad, az = azDeg * Mathf.Deg2Rad;
+                            Arena.Override(look + new Vector3(Mathf.Sin(az) * Mathf.Cos(el), Mathf.Sin(el), Mathf.Cos(az) * Mathf.Cos(el)) * dist, look, fov, 1f);
+                            m.Pose(idle, 0.4f);
+                            yield return null; yield return null;
+                            m.Pose(idle, 0.4f);
+                            yield return ShotCrop($"shade-{id}-{tier.ToLowerInvariant()}-{view}-{(pre ? "before" : "after")}");
+                        }
+                    }
+                }
+                PinTier("High", "shade tour");
+                ShadeBefore(false, mats);
+                Arena.ClearOverride();
+                Destroy(v.gameObject);
+                G.S.heroes.Remove(h);
+                yield return null;
+            }
+            // real battle frames, paused mid-fight, the same frame before and after
+            var teams = new (string name, string[] ids, bool night, string[] tiers)[]
+            {
+                ("day", new[] { "aldric", "maelis", "odo", "ashmira" }, false, new[] { "High", "Low" }),
+                ("night", new[] { "ulfgar", "morwenna", "vex", "azura" }, true, new[] { "High", "Medium", "Low" }),
+            };
+            foreach (var tm in teams)
+            {
+                var keep = G.S.team.ToList();
+                var added = tm.ids.Select(x => { var hh = G.AddHero(x); hh.level = 30; hh.stars = 5; return hh; }).ToList();
+                G.S.team.Clear(); G.S.team.AddRange(added.Select(x => x.uid));
+                if (tm.night) { SkySun.FixedUtc = new System.DateTime(2026, 11, 29, 3, 0, 0, System.DateTimeKind.Utc); SkySun.FixedLat = 40.7; SkySun.FixedLon = -74.0; SkySun.FixedName = "ny-2200"; }
+                _shotLineup = null; _shotNoUi = false; _lineupKey = "";
+                CloseModal(); Go(ScreenId.Home); yield return new WaitForSecondsRealtime(1f);
+                G.S.settings.auto = true; G.S.settings.speed = 1;
+                foreach (var tier in tm.tiers)
+                {
+                    PinTier(tier, "shade tour team");
+                    Battle.Begin(BattleSpec.ForStage(tm.night ? 1 : 2 * GameData.StagesPerChapter + 1));
+                    yield return new WaitForSecondsRealtime(4f);
+                    var all = FindObjectsByType<CharacterView>(FindObjectsSortMode.None).SelectMany(x => HeroMats(x)).Distinct().ToList();
+                    float ts = Time.timeScale; Time.timeScale = 0f;
+                    foreach (var pre in new[] { true, false })
+                    {
+                        ShadeBefore(pre, all);
+                        yield return null; yield return null;
+                        yield return Shot($"shade-team-{tm.name}-{tier.ToLowerInvariant()}-{(pre ? "before" : "after")}");
+                    }
+                    ShadeBefore(false, all);
+                    Time.timeScale = ts;
+                    Battle.End(ScreenId.Home);
+                    yield return new WaitForSecondsRealtime(0.5f);
+                }
+                if (tm.night) { SkySun.FixedUtc = null; SkySun.FixedLat = SkySun.FixedLon = null; SkySun.FixedName = null; }
+                G.S.team.Clear(); G.S.team.AddRange(keep); _lineupKey = "";
+                foreach (var x in added) G.S.heroes.Remove(x);
+            }
+            Shader.SetGlobalFloat("_SigilPreShade", 0f); HeroPresentationOff = false;
+            PinTier(TierArg("High"), "back after the shade tour");
+            _shotLineup = null; _shotNoUi = false; _lineupKey = "";
+        }
+
         IEnumerator ClipCheckTour()
         {
             ShotLog("clip check tour on");
+            RigExtras.HoldTime = 0f;   // the same frame measures the same in every build (SBTEAR)
             if (Battle.InProgress) Battle.End(ScreenId.Home);   // L037: never inherit a running battle
             CloseModal();
             RigProfiles.ForceLegacy = false;
             var heroes = ClipCheckHeroes();
+            int bothSides = _clipExplicit && heroes.Count <= ClipBothSidesList ? heroes.Count : ClipCheckBothSides;
             for (int hi = 0; hi < heroes.Count; hi++)
             {
-                var id = heroes[hi]; bool shoot = hi < ClipShotHeroes;
+                var id = heroes[hi]; bool shoot = hi < (_clipExplicit ? ClipNamedShotHeroes : ClipShotHeroes);
                 var def = GameData.Hero(id);
                 if (def == null) { ShotLog($"clipcheck {id}: no such hero"); continue; }
                 float wait;
@@ -1320,6 +2113,9 @@ namespace Sigilbound.Client
                     while (Time.realtimeSinceStartup < wait && !_lineup.Any(cv => cv != null && cv.Hero != null)) yield return null;
                     yield return new WaitForSecondsRealtime(2f);   // the idle settles into its pose
                     yield return Shot($"clip-{id}-detail");
+                    // A real head-and-shoulders close-up (the hero page's Close-up), at twice the screen size, so faces and eyes
+                    // can be judged: the detail shot above frames the whole hero.
+                    if (!HeroPresentationOff) { _heroClose = true; yield return new WaitForSecondsRealtime(0.8f); yield return Shot($"clip-{id}-face", 2); _heroClose = false; }
                 }
                 // alone on the arena, every clip
                 _shotLineup = new System.Collections.Generic.List<string>(); _shotNoUi = true;
@@ -1331,7 +2127,7 @@ namespace Sigilbound.Client
                 if (v == null || v.Hero == null) { ShotLog($"clipcheck {id}: model did not load"); ShotLog($"SBTEAR-HERO {id} - BAD model did not load"); if (v) Destroy(v.gameObject); continue; }
                 yield return new WaitForSecondsRealtime(0.5f);
                 var m = v.Hero;
-                var clips = ClipTour.Clips(m.Style, HeroUlts.ClipFor(id)).Where(m.Has).ToList();
+                var clips = ClipTour.Clips(m.Style, HeroUlts.ClipFor(id), id).Where(m.Has).ToList();
                 ShotLog($"clipcheck {id}: {clips.Count} clips: {string.Join(" ", clips)}" + (shoot ? "" : " (measured, not shot)"));
                 // the tear detector on every frame (PLAN step 136): the worst of each measure per hero
                 var probe = TearProbe.Of(m.Root.transform, m.Height);
@@ -1344,8 +2140,14 @@ namespace Sigilbound.Client
                     ShotLog($"SBTEAR {id} {clip} {k} area={f.Area:0} share={f.Share * 100:0.00}% loose={f.Loose} still={f.Still} sunk={f.Sunk:0} scale={f.Scale:0.000}");
                 }
                 const float H = 2.3f;
+                // a hero named for this run (-sbClipHeroes): the head from three sides, so a review can judge eyes, face and hair
+                // (at the clip distance a face is 40 px wide), and every clip is played up to its shots, cloth included (lesson L342)
+                bool proof = shoot && _clipExplicit && heroes.Count <= ClipBothSidesList;
+                if (proof)
+                    foreach (var (side, azDeg) in new[] { ("front", 0f), ("left", 50f), ("right", -50f) })
+                        yield return FaceFrame(m, m.Style.Idle ?? m.Style.Ready, azDeg, 4f, -1f, H * 0.32f, $"head-{id}-{side}");
                 var look = new Vector3(0, H * 0.45f, 0);
-                var sides = !shoot ? new[] { ("measure", 55f) } : hi < ClipCheckBothSides ? new[] { ("front", 55f), ("back", -125f) } : new[] { ("front", 55f) };
+                var sides = !shoot ? new[] { ("measure", 55f) } : hi < bothSides ? new[] { ("front", 55f), ("back", -125f) } : new[] { ("front", 55f) };
                 foreach (var (side, azDeg) in sides)
                 {
                     float dist = H * 1.7f, el = 33f * Mathf.Deg2Rad, az = azDeg * Mathf.Deg2Rad;   // closer than the pilot tour: judge the mesh, not the layout
@@ -1355,12 +2157,35 @@ namespace Sigilbound.Client
                         for (int k = 0; k < PilotFrames.Length; k++)
                         {
                             Arena.Override(camPos, look, 34f, 1f);   // the menu framing clears overrides
+                            // a two-form hero's form 2 clips are shot with the form 2 props (run 47515188998 showed Ashmira's
+                            // pomegranate in her Ember Queen clips, so her blade was never on screen)
+                            if (def.HasForms) HeroForms.Show(m.Root.transform, HeroActions.FormOf(id, clip));
+                            if (proof)
+                            {
+                                Time.captureFramerate = ProofFps;   // game time: 1/30 s per frame however slow the renderer is
+                                if (k == 0) for (int w = 0; w < ProofFps / 2; w++) { m.Pose(clip, 0f); yield return null; }   // the last clip's cloth comes to rest first
+                                foreach (var t in ClipTour.Approach(k == 0 ? 0f : PilotFrames[k - 1], PilotFrames[k], m.Length(clip), ProofFps)) { m.Pose(clip, t); yield return null; }
+                                Time.captureFramerate = 0;
+                            }
                             m.Pose(clip, PilotFrames[k]);
                             yield return null; yield return null;
+                            // hand-picked heroes (a proof): a lying pose is shot once the cloth has come to rest. The tour jumps from a
+                            // kneel straight to lying, which the game never does, and two frames later a cape still hung in the air
+                            // above him (Stormbearer, run 48716194263). The What's New tour and its tear lines keep their timing.
+                            if (_clipExplicit && k >= 3 && (clip == "Death01" || clip == "Defeat_Slump" || clip.EndsWith("_Defeat", StringComparison.Ordinal)))
+                                for (int w = 0; w < 30; w++) yield return null;
                             m.Pose(clip, PilotFrames[k]);
+                            // A lying pose leaves the standing framing: from behind, Ysabeau's death frames showed only her legs
+                            // (proof run 50441473897). Aim at the skeleton's middle instead, backing off only if it is wider.
+                            if (shoot && k >= 3 && LyingClip(clip) && LyingFrame(v, camPos - look, out var lyPos, out var lyLook))
+                            {
+                                Arena.Override(lyPos, lyLook, 34f, 1f);
+                                ShotLog($"SBLYING {id} {side} {clip} {k} look={lyLook.x:0.00},{lyLook.y:0.00},{lyLook.z:0.00} dist={(lyPos - lyLook).magnitude:0.00}");
+                            }
                             if (shoot)
                             {
                                 LogPose("check", id, clip, k, clip, v);
+                                if ((clip == "Death01" || clip == "Defeat_Slump") && k >= 3) LogRenderers(id, clip, k, v);
                                 string c = clip; int kk = k;
                                 yield return ShotCrop($"clip-{id}-{side}-{clip}-{k}", measure ? () => Tear(c, kk) : (System.Action)null);
                             }
@@ -1378,6 +2203,7 @@ namespace Sigilbound.Client
                 Destroy(v.gameObject);
                 yield return null;
             }
+            RigExtras.HoldTime = null;
             _shotLineup = null; _shotNoUi = false; _lineupKey = "";
         }
 
@@ -1439,8 +2265,13 @@ namespace Sigilbound.Client
                 foreach (var b in bp.Bodies) bodies[b.Name] = b;
                 Transform fl = BodyShaper.Find(space, "foot_l"), fr = BodyShaper.Find(space, "foot_r");
                 int heroBad = 0;
+                // A hero's own clips (HeroActions, Sig_<hero>_<move>) are authored for that hero's body and only it plays them:
+                // they are checked on their owner, not on every library body (run 47515188998 failed 23 Sig_ moves on heroes
+                // that never play them). Every shared clip is still checked on every body.
+                var own = new System.Collections.Generic.HashSet<string>(titan ? new string[0] : ClipTour.Clips(AnimStyle.Hd(id), HeroUlts.ClipFor(id), id));
                 foreach (var clip in hr.Library.Keys.OrderBy(k => k))
                 {
+                    if (clip.StartsWith("Sig_", System.StringComparison.Ordinal) && !own.Contains(clip)) continue;
                     float limits = 0, inter = 0, interCol = 0; string pair = "-", muscle = "-"; bool nan = false;
                     var feet = new System.Collections.Generic.List<(Vector3 l, Vector3 r)>();
                     for (int k = 0; k <= 12; k++)
@@ -1500,6 +2331,45 @@ namespace Sigilbound.Client
             ShotLog($"SBMOVE-TOTAL checked={total} bad={bad}");
         }
 
+        // Every renderer alive under the hero's view in its lying frames (2026-12-05: two dark wedges showed beside Ashmira in
+        // Death01 frames 4-5 that her mesh does not have): name, path under the view, mesh, enabled, bounds. SBRENDER lines.
+        static bool LyingClip(string clip) => clip == "Death01" || clip == "Defeat_Slump" || clip.EndsWith("_Defeat", StringComparison.Ordinal);
+
+        // The camera for a lying pose: the same direction as the standing shot (offset = camera - look), aimed at the middle
+        // of the posed skeleton (bones, not renderer bounds: those lag a frame and miss parts off screen), at the standing
+        // distance or further when the body is longer than the standing framing holds.
+        static bool LyingFrame(CharacterView v, Vector3 offset, out Vector3 pos, out Vector3 look)
+        {
+            pos = look = Vector3.zero;
+            bool any = false; var b = new Bounds();
+            foreach (var r in v.GetComponentsInChildren<SkinnedMeshRenderer>())
+            {
+                if (!r.enabled || r.bones == null) continue;
+                foreach (var bone in r.bones)
+                {
+                    if (bone == null) continue;
+                    if (!any) { b = new Bounds(bone.position, Vector3.zero); any = true; } else b.Encapsulate(bone.position);
+                }
+            }
+            if (!any) return false;
+            look = b.center;
+            float reach = Mathf.Max(b.extents.x, b.extents.z) + 0.3f;
+            float dist = Mathf.Max(offset.magnitude, reach / Mathf.Tan(17f * Mathf.Deg2Rad));
+            pos = look + offset.normalized * dist;
+            return true;
+        }
+
+        void LogRenderers(string id, string clip, int k, CharacterView v)
+        {
+            foreach (var r in v.GetComponentsInChildren<Renderer>(true))
+            {
+                string path = r.name; for (var t = r.transform.parent; t != null && t != v.transform; t = t.parent) path = t.name + "/" + path;
+                string mesh = r is SkinnedMeshRenderer sm ? (sm.sharedMesh != null ? sm.sharedMesh.name + " v" + sm.sharedMesh.vertexCount : "-") : r.GetComponent<MeshFilter>() is MeshFilter mf && mf.sharedMesh != null ? mf.sharedMesh.name + " v" + mf.sharedMesh.vertexCount : r.GetType().Name;
+                var b = r.bounds;
+                ShotLog($"SBRENDER {id} {clip} {k} {path} mesh={mesh} on={(r.enabled && r.gameObject.activeInHierarchy ? 1 : 0)} c={b.center.x:0.00},{b.center.y:0.00},{b.center.z:0.00} s={b.size.x:0.00},{b.size.y:0.00},{b.size.z:0.00}");
+            }
+        }
+
         void LogPose(string pass, string id, string state, int k, string clip, CharacterView v)
         {
             var root = v.Hero.Root.transform; var feet = v.transform.position;
@@ -1508,10 +2378,29 @@ namespace Sigilbound.Client
             foreach (var r in root.GetComponentsInChildren<SkinnedMeshRenderer>()) { if (!r.enabled) continue; if (!any) { bb = r.bounds; any = true; } else bb.Encapsulate(r.bounds); }
             var head = BodyShaper.Find(root, "Head");
             float hy = head != null ? (head.position.y - feet.y) / H : -1f;
-            ShotLog($"SBPOSE {pass} {id} {state} {k} clip={clip} head={hy:0.00} top={(bb.max.y - feet.y) / H:0.00} wide={Mathf.Max(bb.size.x, bb.size.z) / H:0.00}");
+            var sbs = root.GetComponentInChildren<SpringBones>(); string lay = sbs != null ? sbs.LayStates() : "";   // a LayFlat fan's fold state in each clip frame (L367)
+            ShotLog($"SBPOSE {pass} {id} {state} {k} clip={clip} head={hy:0.00} top={(bb.max.y - feet.y) / H:0.00} wide={Mathf.Max(bb.size.x, bb.size.z) / H:0.00}{(lay.Length > 0 ? " lay=" + lay : "")}");
         }
 
         // A centred square crop of the frame as JPEG (the pilot tour shoots about 600 frames).
+        // The box's pixels on the frame as drawn (after bloom and tonemapping): the mean luma of its screen rectangle, the
+        // mean of its lit pixels (luma over 0.5) and their share, so the sheet can show the breath's glow pulse in numbers.
+        string BoxLit(HellsPuzzle pv)
+        {
+            var cam = Arena != null && Arena.Cam != null ? Arena.Cam : Camera.main; var rr = pv != null ? pv.ScreenRect(cam) : null;
+            if (rr == null) return "lit=-1";
+            var r = rr.Value; int w = Mathf.Max(2, (int)r.width), h = Mathf.Max(2, (int)r.height);
+            var tex = new Texture2D(w, h, TextureFormat.RGB24, false);
+            try
+            {
+                MarkOffscreen(); tex.ReadPixels(new Rect(r.x, r.y, w, h), 0, 0); tex.Apply(false);   // a readback frame never feeds SBBUDGET (L412)
+                var px = tex.GetPixels32(); double sum = 0, litSum = 0; int litN = 0;
+                foreach (var c in px) { double y = (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b) / 255.0; sum += y; if (y > 0.5) { litSum += y; litN++; } }
+                return $"lit={(litN > 0 ? litSum / litN : 0):0.000} mean={sum / px.Length:0.000} litShare={(double)litN / px.Length:0.000} rect={w}x{h}";
+            }
+            finally { Destroy(tex); }
+        }
+
         IEnumerator ShotCrop(string name, System.Action atEnd = null)
         {
             yield return new WaitForEndOfFrame();
@@ -1520,7 +2409,7 @@ namespace Sigilbound.Client
             var tex = new Texture2D(side, side, TextureFormat.RGB24, false);
             try
             {
-                tex.ReadPixels(new Rect((w - side) / 2, (h - side) / 2, side, side), 0, 0);
+                MarkOffscreen(); tex.ReadPixels(new Rect((w - side) / 2, (h - side) / 2, side, side), 0, 0);
                 tex.Apply(false);
                 _shotCount++;
                 var path = Path.Combine(_shotDir, $"{_shotCount:000}-{name}.jpg");
@@ -1547,6 +2436,7 @@ namespace Sigilbound.Client
             var stops = new System.Collections.Generic.List<(int c, int st, bool hard)>();
             for (int c = 0; c < GameData.Chapters.Length; c++) foreach (int st in new[] { 0, 2, GameData.StagesPerChapter - 1 }) stops.Add((c, st, false));
             stops.Add((1, GameData.StagesPerChapter - 1, true)); stops.Add((GameData.Chapters.Length - 1, GameData.StagesPerChapter - 1, true));
+            stops.Add((5, 1, false));   // Glass Wastes stop 2: two glass spires in view (the glass body fix)
             foreach (var (c, st, hard) in stops)
             {
                 CloseModal(); Go(ScreenId.Home); yield return new WaitForSecondsRealtime(0.4f);
@@ -1562,10 +2452,46 @@ namespace Sigilbound.Client
                     yield return new WaitForSecondsRealtime(2.2f);    // the reveal ends at 2.5 s and blends into the battle view
                 }
                 else yield return new WaitForSecondsRealtime(2.5f);
+                // Round 8 (15-1, 12-1: a foe still loading at the shot, its spot empty under its bar): wait for every model.
+                for (float until = Time.realtimeSinceStartup + 6f; Battle.ModelsPending() && Time.realtimeSinceStartup < until; ) yield return null;
+                if (Battle.ModelsPending()) ShotLog($"scene {tag}: a model still loading at the shot");
                 var fwd = Arena.Cam.transform.forward;
                 ShotLog($"scene {GameData.Chapters[c]} stage {st + 1}{(hard ? " hard" : "")}: {StoryScenes.Of(c, st)?.Name} cam pitch {Mathf.Asin(Mathf.Clamp(-fwd.y, -1f, 1f)) * Mathf.Rad2Deg:0.0} tilt {(Arena.BossTilt ? "on" : "off")} landmark {Arena.Layout?.Landmark?.Mesh}");
                 yield return Shot(tag);
                 LogBudget(tag);
+                yield return SceneFloor(tag);
+                // Round 8: the skills that showed a fault in these scenes, staged on the team (a random battle casts others).
+                // L412 round 3: the battle holds its turns first (the current one finishes) and the last cast's effects fade, so
+                // each staged frame measures the staged skill alone.
+                var staged = StagedSkills(tag);
+                bool held = false;
+                if (staged.Length > 0 && Battle.InProgress)
+                {
+                    Battle.HoldTurns = true;
+                    for (float until = Time.realtimeSinceStartup + 10f; Battle.InProgress && !Battle.AtHold && Time.realtimeSinceStartup < until; ) yield return null;
+                    held = Battle.AtHold;
+                    yield return new WaitForSecondsRealtime(1.6f);
+                }
+                foreach (var (hero, skillNo, name, skillEl) in staged)
+                {
+                    float runScale = Time.timeScale; Time.timeScale = 1;
+                    float stagedAt = Time.time;
+                    if (!Battle.InProgress || !Battle.StageSkill(hero, skillNo, skillEl)) { Time.timeScale = runScale; ShotLog($"SBFX fx-skill-{name}-staged skipped (no battle, SkillFx or hero)"); continue; }
+                    // L412 round 4: taken when its ground effects are brightest together (SkillFx.FlatPeak), not at a fixed 0.3 s
+                    // (Thousand Winds' hit rings had faded by then).
+                    yield return null;
+                    var (peakIn, peakLevel) = SkillFx.I.FlatPeak();
+                    if (peakIn > 0.02f) yield return new WaitForSeconds(peakIn);
+                    float age = Time.time - stagedAt;
+                    float keepScale = runScale; Time.timeScale = 0;
+                    yield return ShotNow($"fx-skill-{name}-staged"); LogBudget($"fx-skill-{name}-staged");
+                    ShotLog($"SBFX peak fx-skill-{name}-staged age={age:0.00}s level={peakLevel:0.00}");
+                    yield return SceneFloor($"fx-skill-{name}-staged", Battle.LastAreaAt);
+                    Time.timeScale = keepScale;
+                    ShotLog($"SBFX fx-skill-{name}-staged hero={hero} skill={skillNo} at=({Battle.LastAreaAt.x:0.0},{Battle.LastAreaAt.z:0.0}) turnsHeld={held}");
+                    yield return new WaitForSecondsRealtime(1.6f);
+                }
+                if (Battle != null) Battle.HoldTurns = false;
                 Battle.End(ScreenId.Home);
             }
             foreach (var (h, lv) in keepLv) h.level = lv;
@@ -1580,21 +2506,26 @@ namespace Sigilbound.Client
         // noon must stay night. Logged as "SBSKY <case> <sky> band .. light pitch/yaw .. disc el/yaw .. moon .." and
         // "SBSKY <case> edge glow <0..1>": the battle-view frames show the edge glow (owner: NY 12:00 and 17:30 must).
         // The rest of the tour runs under SkyClock's fixed moment (midsummer noon, New York): shots never change with the hour.
-        // The night lighting comparison (PLAN step 151, -sbShotsNight; NIGHT_LIGHTING.md): the same night scenes under each
-        // option (NightLights.Option: off = before, A painted, B hybrid, C every source a real light; shipped: C + subtle edge
-        // glow), now before vs final at High, Medium and Low. Every case uses a fixed 22:00 New York sky so ordinary stops are at night too.
+        // The lighting comparison (-sbShotsNight, workflow_dispatch only, the owner's S26+ 2000x923 at the phone UI scale).
+        // Step 151 compared the night-light options; since stages D/F (Core/BattleLight) it compares the battle light before
+        // and after in every light: day and dusk under a fixed New York sky, a dark (indoor-feeling) lair, the Sigil Forge and
+        // night, at High and Low, with the owner's darkest heroes (Ulfgar, Morwenna, Vex) beside Azura. "before" =
+        // BattleLight.Before (the old key, ambient, floor and shadows, no edge light or lift); the night lights stay the
+        // shipped version in both. Each shot logs SBLIGHT: every hero's mean screen luma inside its box (L104: measure the
+        // darkest heroes, not the average), so the sheet's verdict has numbers behind it. After each pair the shipped light's
+        // two halves run alone (BattleLight.TourPart) and "before" runs again, each timed against the first "before" as an
+        // SBLIGHTPART line (not a budget line): which half costs, and how far the same scene drifts between battles (L374).
         IEnumerator NightTour()
         {
-            var nyNight = new System.DateTime(2026, 11, 29, 3, 0, 0, System.DateTimeKind.Utc);   // 22:00 EST
-            var cases = new (string name, int stage)[]
+            System.DateTime Ny(int h, int m) => new System.DateTime(2026, 11, 29, 0, 0, 0, System.DateTimeKind.Utc).AddHours(h + 5).AddMinutes(m);   // EST -> UTC
+            var cases = new (string name, int stage, int forge, System.DateTime utc)[]
             {
-                ("pyre", 9 * GameData.StagesPerChapter + 5),         // 10-6 The Last Pyre (the owner's S26+ "before")
-                ("lighthouse", 10 * GameData.StagesPerChapter + 5),  // the old lighthouse (night lair, turning beam)
-                ("torches", 9 * GameData.StagesPerChapter + 1),      // 10-2 the torch avenue
-                ("ny2200", 1),                                       // I-2 under the real sky at 22:00 (the common case)
+                ("day", 1, -1, Ny(12, 0)),                                         // I-2 under the noon sky
+                ("dusk", 1, -1, Ny(16, 20)),                                       // I-2 at sunset (golden/dusk band)
+                ("deep", 7 * GameData.StagesPerChapter + 2, -1, Ny(12, 0)),        // the Hollow Deep: a dark, indoor-feeling stop
+                ("forge", -1, 1, Ny(12, 0)),                                       // the Sigil Forge, floor 1
+                ("night", 9 * GameData.StagesPerChapter + 5, -1, Ny(22, 0)),       // 10-6 The Last Pyre by night
             };
-            // A fresh game with the owner's S26+ line-up (Ulfgar, Morwenna, Vex, Azura; build 299 at 10-6): without heroes
-            // Battle.Begin refuses and the shots show the home screen (first dispatch, run 46565506587).
             G = new Game(new SaveData());
             G.EnsureDaily();
             _tipAt = float.MaxValue;
@@ -1602,45 +2533,117 @@ namespace Sigilbound.Client
             G.StartWith(GameData.Starters[0]);
             G.S.team.Clear();
             foreach (var id in new[] { "ulfgar", "morwenna", "vex", "azura" }) { var h = G.AddHero(id); h.stars = 5; h.level = GameData.MaxLevelFor(5); G.S.team.Add(h.uid); }
+            // the Sigil Forge must be open with runs left (a fresh save refuses it: build 47433832882 shot Home instead)
+            G.S.cleared = GameData.TotalStages - 1;
+            var modes = G.EnsureModes(); modes.floorsForge = Trials.DungeonFloors; G.S.daily.runsForge = 99;
+            PlayerPrefs.SetInt("sb.act2Intro", 1);
             _lineupKey = "";
             Go(ScreenId.Intro);
             yield return new WaitForSecondsRealtime(12f);   // models (slow on software GL), arena and fonts settle
             G.S.settings.auto = false; G.S.settings.speed = 1;
-            SkySun.FixedUtc = nyNight; SkySun.FixedLat = 40.7; SkySun.FixedLon = -74.0; SkySun.FixedName = "night-tour";
-            // Final proof (owner 2026-12-01 picked C + subtle edge glow, no ring): before vs the shipped version at every tier.
-            var round = new[] { (0, false, 0f, "off"), (3, false, NightLights.EdgeSubtle, "final") };
-            var variants = new System.Collections.Generic.Dictionary<string, (int opt, bool ring, float edge, string tag)[]>
+            SkySun.FixedLat = 40.7; SkySun.FixedLon = -74.0; SkySun.FixedName = "light-tour";
+            var lightBefore = new System.Collections.Generic.Dictionary<string, float>();
+            foreach (var tier in new[] { "High", "Low" })
             {
-                ["High"] = round, ["Medium"] = round, ["Low"] = round,
-            };
-            foreach (var tier in new[] { "High", "Medium", "Low" })
-            {
-                PinTier(tier, "night lighting comparison");
+                PinTier(tier, "lighting comparison");
                 yield return new WaitForSecondsRealtime(1f);
                 foreach (var k in cases)
-                    foreach (var (opt, ring, edge, tag) in variants[tier])
+                    // before, after (the budget pair), then the cost split (L374): the shipped light's two halves alone, and
+                    // "before" again last, so a drift between the first and the last battle shows as before2 != before.
+                    foreach (var (step, before, part) in new[] { ("before", true, 0), ("after", false, 0), ("light", false, 1), ("shader", false, 2), ("before2", true, 0) })
                     {
-                        NightLights.Option = opt; NightLights.Ring = ring; NightLights.HeroFill = false; NightLights.EdgeGlow = edge;
+                        BattleLight.Before = before; BattleLight.TourPart = part;
+                        bool pair = step == "before" || step == "after";
+                        SkySun.FixedUtc = k.utc;
                         CloseModal(); Go(ScreenId.Home); yield return new WaitForSecondsRealtime(0.4f);
-                        bool boss = k.stage % GameData.StagesPerChapter == GameData.StagesPerChapter - 1;
-                        Battle.Begin(BattleSpec.ForStage(k.stage));
+                        bool boss = k.stage >= 0 && k.stage % GameData.StagesPerChapter == GameData.StagesPerChapter - 1;
+                        Battle.Begin(k.forge > 0 ? BattleSpec.ForDungeon(DungeonKey.Forge, k.forge) : BattleSpec.ForStage(k.stage));
                         yield return new WaitForSecondsRealtime(boss ? 4.2f : 3.2f);
-                        if (!Battle.InProgress) ShotLog($"SBNIGHT stage {k.stage} did not start a battle");
-                        string name = $"night-{k.name}-{tier.ToLowerInvariant()}-{tag}";
-                        ShotLog($"SBNIGHT {name} {(NightLights.Summary.Length > 0 ? NightLights.Summary : "no night lights")}; night {Arena.Light?.Night}");
+                        if (!Battle.InProgress || Arena.LineViewFor == null) ShotLog($"SBLIGHT {k.name} did not start a battle");
+                        string name = $"light-{k.name}-{tier.ToLowerInvariant()}-{step}";
+                        var li = Arena.Light;
+                        ShotLog($"SBLIGHT {name} mood={li?.Mood} night={li?.Night} worldTint={li?.WorldTint:0.00} sun={(Arena.Sun != null ? Arena.Sun.intensity : 0):0.00} amb={RenderSettings.ambientLight.grayscale:0.000} {(NightLights.Summary.Length > 0 ? NightLights.Summary : "no night lights")}");
                         yield return Shot(name);
-                        LogBudget(name);
-                        // Frame cost, before vs final in the same build (software GL: compare the ratio, not the ms; L096-style).
+                        yield return HeroLuma(name);
+                        if (pair) LogBudget(name);
                         var ft = new System.Collections.Generic.List<float>();
                         for (int fi = 0; fi < 40; fi++) { yield return null; ft.Add(Time.unscaledDeltaTime * 1000f); }
-                        ft.Sort(); ShotLog($"SBNIGHTFRAME {name} median {ft[ft.Count / 2]:0.0} ms p90 {ft[ft.Count * 9 / 10]:0.0} ms");
-                        if (k.name == "lighthouse" && tier == "High") { yield return new WaitForSecondsRealtime(2.2f); yield return Shot(name + "-sweep"); }
+                        ft.Sort(); ShotLog($"SBLIGHTFRAME {name} median {ft[ft.Count / 2]:0.0} ms p90 {ft[ft.Count * 9 / 10]:0.0} ms");
+                        // Battle lighting's frame budget (PerfBudgets "battle-lighting"): the shipped light against "before", same shot.
+                        if (step == "before") lightBefore[k.name + tier] = ft[ft.Count / 2];
+                        else if (lightBefore.TryGetValue(k.name + tier, out var beforeMs))
+                        {
+                            if (step == "after") BudgetLog(PerfBudgets.FrameCostLine("battle-lighting", k.name, tier, beforeMs, ft[ft.Count / 2]));
+                            // the split is not a budget line: "SBLIGHTPART <case> tier=Low part=light before=88.1 ms=90.2 x1.02"
+                            else ShotLog($"SBLIGHTPART {k.name} tier={tier} part={step} before={beforeMs:0.0} ms={ft[ft.Count / 2]:0.0} x{ft[ft.Count / 2] / Mathf.Max(0.1f, beforeMs):0.00}");
+                        }
                         Battle.End(ScreenId.Home);
                     }
             }
-            NightLights.Option = 3; NightLights.Ring = false; NightLights.HeroFill = false; NightLights.EdgeGlow = NightLights.EdgeShipped;   // the shipped defaults
+            BattleLight.Before = false; BattleLight.TourPart = 0;
+            // Tappable props (stages D/F): each scene's fire bowls at rest and mid-flare (as a tap), High, noon.
+            PinTier("High", "tap props"); SkySun.FixedUtc = Ny(12, 0);
+            foreach (var where in new[] { "home", "forge", "titan" })
+            {
+                CloseModal(); Go(ScreenId.Home); yield return new WaitForSecondsRealtime(where == "home" ? 2.5f : 0.4f);
+                if (where == "forge") Battle.Begin(BattleSpec.ForDungeon(DungeonKey.Forge, 1));
+                if (where == "titan") Battle.Begin(BattleSpec.TitanPractice());
+                if (where != "home") yield return new WaitForSecondsRealtime(where == "titan" ? 9f : 3.5f);   // the Titan's intro first
+                ShotLog($"SBTAP {where} bowls={TapProps.BowlCount} tappable={TapProps.PropCount}");
+                yield return Shot($"tap-{where}-rest");
+                int n = TapProps.FlareBowls();
+                yield return new WaitForSecondsRealtime(0.15f);   // near the flare's peak (TapPropRules.Pulse at 0.18)
+                yield return ShotNow($"tap-{where}-flare");
+                ShotLog($"SBTAP {where} flared={n} taps={TapProps.Taps}");
+                if (where != "home") Battle.End(ScreenId.Home);
+            }
             SkySun.FixedUtc = null; SkySun.FixedLat = SkySun.FixedLon = null; SkySun.FixedName = null;
             G.S.settings.auto = true;
+        }
+        // Each hero's (and enemy's) mean screen luma (Rec. 709, sRGB values 0-1) inside its renderers' screen box, logged as
+        // SBLIGHT <shot> luma <key>=<value> ... (allies first). The box holds some ground too, so compare before/after of the
+        // same hero in the same shot, not one hero against another.
+        IEnumerator HeroLuma(string name)
+        {
+            yield return new WaitForEndOfFrame();
+            MarkOffscreen(); var tex = ScreenCapture.CaptureScreenshotAsTexture();
+            try
+            {
+                var cam = Arena.Cam; var px = tex.GetPixels32(); int W = tex.width, H = tex.height;
+                var parts = new System.Collections.Generic.List<string>();
+                foreach (var v in Battle.Views.OrderBy(v => v != null && v.Unit != null && v.Unit.Ally ? 0 : 1))
+                {
+                    if (v == null || v.Unit == null) continue;
+                    var rs = v.GetComponentsInChildren<SkinnedMeshRenderer>(false);
+                    if (rs.Length == 0) continue;
+                    var b = rs[0].bounds; foreach (var r in rs) b.Encapsulate(r.bounds);
+                    float x0 = 1, x1 = 0, y0 = 1, y1 = 0;
+                    for (int c = 0; c < 8; c++)
+                    {
+                        var p = cam.WorldToViewportPoint(new Vector3((c & 1) == 0 ? b.min.x : b.max.x, (c & 2) == 0 ? b.min.y : b.max.y, (c & 4) == 0 ? b.min.z : b.max.z));
+                        x0 = Mathf.Min(x0, p.x); x1 = Mathf.Max(x1, p.x); y0 = Mathf.Min(y0, p.y); y1 = Mathf.Max(y1, p.y);
+                    }
+                    // the middle 60% of the box: mostly body, little ground
+                    float cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, hw = (x1 - x0) * 0.3f, hh = (y1 - y0) * 0.3f;
+                    int ix0 = Mathf.Clamp((int)((cx - hw) * W), 0, W - 1), ix1 = Mathf.Clamp((int)((cx + hw) * W), 0, W - 1);
+                    int iy0 = Mathf.Clamp((int)((cy - hh) * H), 0, H - 1), iy1 = Mathf.Clamp((int)((cy + hh) * H), 0, H - 1);
+                    double sum = 0; int n = 0;
+                    for (int y = iy0; y <= iy1; y += 2) for (int x = ix0; x <= ix1; x += 2) { var q = px[y * W + x]; sum += (0.2126 * q.r + 0.7152 * q.g + 0.0722 * q.b) / 255.0; n++; }
+                    parts.Add($"{(v.Unit.Ally ? "" : "foe-")}{v.Unit.Template?.Id ?? v.Unit.Key}={(n > 0 ? sum / n : 0):0.000}");
+                }
+                // the floor between the two rows (the middle of the battle rim, where no hero stands): night's floor lift and moon
+                // pool show here (review A3), a 3% x 3% screen box around BattleLayout.Centre
+                {
+                    var fp = cam.WorldToViewportPoint(new Vector3((float)BattleLayout.Centre.X, 0, (float)BattleLayout.Centre.Z));
+                    int fx0 = Mathf.Clamp((int)((fp.x - 0.015f) * W), 0, W - 1), fx1 = Mathf.Clamp((int)((fp.x + 0.015f) * W), 0, W - 1);
+                    int fy0 = Mathf.Clamp((int)((fp.y - 0.015f) * H), 0, H - 1), fy1 = Mathf.Clamp((int)((fp.y + 0.015f) * H), 0, H - 1);
+                    double fs = 0; int fn = 0;
+                    for (int y = fy0; y <= fy1; y++) for (int x = fx0; x <= fx1; x++) { var q = px[y * W + x]; fs += (0.2126 * q.r + 0.7152 * q.g + 0.0722 * q.b) / 255.0; fn++; }
+                    parts.Add($"floor={(fn > 0 ? fs / fn : 0):0.000}");
+                }
+                ShotLog($"SBLIGHT {name} luma {string.Join(" ", parts)}");
+            }
+            finally { Destroy(tex); }
         }
 
         // ---------- the battle layout tour (-sbShotsLayout, CI: the owner's S26+ 2000x923 at the phone UI scale) ----------
@@ -1652,10 +2655,143 @@ namespace Sigilbound.Client
         // fails the build on a BROKEN line (tools/unity-smoke-check.sh DIR layout). A fresh save with the owner's line-up
         // (L103: a tour sets up its own team); the global flags it changes are put back as found (L121).
         static bool LayoutArg() => Environment.GetCommandLineArgs().Any(a => a == "-sbShotsLayout");
-        IEnumerator ShotNow(string name)
+        // The floor inside a ground circle (round 5): luminance mean and spread, and the share of clipped pixels, sampled on a
+        // 48 x 48 grid over the circle's ellipse on screen (radius in metres on the ground).
+        IEnumerator FloorStats(Vector3 centre, float radius, Action<(float m, float s, float clip)> done)
         {
             yield return new WaitForEndOfFrame();
-            var tex = ScreenCapture.CaptureScreenshotAsTexture();
+            MarkOffscreen(); var tex = ScreenCapture.CaptureScreenshotAsTexture();
+            try { done(FloorOf(tex, centre, radius)); }
+            finally { Destroy(tex); }
+        }
+        readonly System.Collections.Generic.List<(Vector3 c, float r)> _rings = new System.Collections.Generic.List<(Vector3 c, float r)>();
+        // One ring's rimDelta (BattleFx.RimMin): per angle, the brightest channel in its rim band where the effect draws
+        // (with minus without > 0.01: a body in front is skipped) minus the median of the floor just outside; the median over
+        // the angles that see the ring. -1: off screen or hidden.
+        float RingRim(Texture2D with, Texture2D without, Vector3 centre, float radius)
+        {
+            var cam = Arena.Cam; var fwd = Vector3.ProjectOnPlane(cam.transform.forward, Vector3.up).normalized;
+            Vector3 c = cam.WorldToScreenPoint(centre), ex = cam.WorldToScreenPoint(centre + cam.transform.right * radius), ey = cam.WorldToScreenPoint(centre + fwd * radius);
+            if (c.z <= 0) return -1;
+            float rx = Mathf.Abs(ex.x - c.x), ry = Mathf.Max(2f, Mathf.Abs(ey.y - c.y));
+            if (rx < 3f) return -1;
+            var per = new System.Collections.Generic.List<float>(48); var outs = new System.Collections.Generic.List<float>(8);
+            for (int a = 0; a < 48; a++)
+            {
+                float th = a / 48f * Mathf.PI * 2, cs = Mathf.Cos(th), sn = Mathf.Sin(th);
+                float band = -1; outs.Clear();
+                for (int i = 0; i <= 8; i++)
+                {
+                    float k = Mathf.Lerp((float)BattleFx.RimBandFrom, (float)BattleFx.RimBandTo, i / 8f);
+                    int x = Mathf.RoundToInt(c.x + cs * rx * k), y = Mathf.RoundToInt(c.y + sn * ry * k);
+                    if (x < 0 || y < 0 || x >= with.width || y >= with.height) continue;
+                    Color p = with.GetPixel(x, y), q = without.GetPixel(x, y);
+                    if (Mathf.Max(p.r - q.r, Mathf.Max(p.g - q.g, p.b - q.b)) <= 0.01f) continue;
+                    band = Mathf.Max(band, Mathf.Max(p.r, Mathf.Max(p.g, p.b)));
+                }
+                for (int i = 0; i <= 5; i++)
+                {
+                    float k = Mathf.Lerp((float)BattleFx.RimOutFrom, (float)BattleFx.RimOutTo, i / 5f);
+                    int x = Mathf.RoundToInt(c.x + cs * rx * k), y = Mathf.RoundToInt(c.y + sn * ry * k);
+                    if (x < 0 || y < 0 || x >= without.width || y >= without.height) continue;
+                    Color q = without.GetPixel(x, y); outs.Add(Mathf.Max(q.r, Mathf.Max(q.g, q.b)));
+                }
+                if (band < 0 || outs.Count == 0) continue;
+                outs.Sort(); per.Add(band - outs[outs.Count / 2]);
+            }
+            if (per.Count < 12) return -1;
+            per.Sort(); return per[per.Count / 2];
+        }
+        (float m, float s, float clip) FloorOf(Texture2D tex, Vector3 centre, float radius)
+        {
+            var cam = Arena.Cam; var fwd = Vector3.ProjectOnPlane(cam.transform.forward, Vector3.up).normalized;
+            Vector3 c = cam.WorldToScreenPoint(centre), ex = cam.WorldToScreenPoint(centre + cam.transform.right * radius), ey = cam.WorldToScreenPoint(centre + fwd * radius);
+            if (c.z <= 0) return (0, 0, 0);
+            float rx = Mathf.Abs(ex.x - c.x), ry = Mathf.Max(4f, Mathf.Abs(ey.y - c.y));
+            double sum = 0, sq = 0; int n = 0, clipped = 0;
+            for (int j = 0; j < 48; j++) for (int i = 0; i < 48; i++)
+            {
+                float u = i / 47f * 2 - 1, v = j / 47f * 2 - 1;
+                if (u * u + v * v > 1) continue;
+                int x = Mathf.RoundToInt(c.x + u * rx), y = Mathf.RoundToInt(c.y + v * ry);
+                if (x < 0 || y < 0 || x >= tex.width || y >= tex.height) continue;
+                var p = tex.GetPixel(x, y); float l = 0.2126f * p.r + 0.7152f * p.g + 0.0722f * p.b;
+                sum += l; sq += l * l; n++; if (Mathf.Max(p.r, Mathf.Max(p.g, p.b)) >= 0.97f) clipped++;
+            }
+            if (n == 0) return (0, 0, 0);
+            double m = sum / n; return ((float)m, (float)Math.Sqrt(Math.Max(0, sq / n - m * m)), clipped / (float)n);
+        }
+        // Round 7: every campaign scene shot checks the floor round each unit's feet with and without the ground effects (the
+        // same frozen frame, ground decals and tubes hidden for one capture): where an effect changed the floor, it must keep
+        // FloorKeep of the floor's relative contrast (BattleFx.FloorKept) and clip at most FloorClip (SBFX floor <tag> ... SOLID fails the smoke tour).
+        // Scene tag -> the skills staged there (round 8): 12-3's Rake (the Tide splash) and Crack the Sigil, 06-1's Dawnbreak
+        // (its dust puffs over the team). Round 9: main's green plate on 12-3 was Crack the Sigil cast in the Black Fens' chapter
+        // element (Gale: a foe takes it half the time), so it is staged in Gale too.
+        // Every scene StagedSkills stages in (the review videos' fx:skill=<name> finds its hero, stage and element here, so a
+        // video and its fx-skill-<name>-staged shot are the same cast; CiWorkflowTests keeps this list and the switch in step).
+        static readonly string[] StagedSkillScenes = { "scene-12-3", "scene-06-1", "scene-12-6", "scene-15-3", "scene-05-6" };
+        static (string tag, string hero, int idx, Element? el)? FindStagedSkill(string name)
+        {
+            foreach (var tag in StagedSkillScenes)
+                foreach (var s in StagedSkills(tag)) if (s.name == name) return (tag, s.hero, s.idx, s.el);
+            return null;
+        }
+        static (string hero, int idx, string name, Element? el)[] StagedSkills(string tag) => tag switch
+        {
+            "scene-12-3" => new (string, int, string, Element?)[] { ("morag", 0, "rake", null), ("grimsby", 1, "crack-the-sigil", null), ("grimsby", 1, "crack-the-sigil-gale", Element.Gale) },
+            "scene-06-1" => new (string, int, string, Element?)[] { ("lumen", 2, "dawnbreak", null) },
+            // L412: every ground-disc skill staged where it was caught (or a night scene, the hardest floor), so the floor check
+            // measures them on every proof instead of by chance.
+            "scene-12-6" => new (string, int, string, Element?)[] { ("zephyrine", 2, "thousand-winds", null), ("gorrum", 2, "eruption", null), ("maelis", 2, "maelstrom", null), ("kaito", 2, "stormrend", null) },
+            "scene-15-3" => new (string, int, string, Element?)[] { ("perpetua", 2, "starless-rain", null) },
+            "scene-05-6" => new (string, int, string, Element?)[] { ("oriel", 2, "ascend", null), ("dulcie", 1, "fresh-from-the-oven", null) },
+            _ => System.Array.Empty<(string, int, string, Element?)>(),
+        };
+        IEnumerator SceneFloor(string tag, Vector3? stagedAt = null)
+        {
+            if (Arena.Cam == null || SkillFx.I == null || !Battle.InProgress) yield break;
+            float keep = Time.timeScale; Time.timeScale = 0; int floorFrom = Time.frameCount;
+            Texture2D with = null, without = null;
+            try
+            {
+                yield return new WaitForEndOfFrame(); MarkOffscreen(); with = ScreenCapture.CaptureScreenshotAsTexture();
+                SkillFx.I.HideFlat(true);
+                yield return null; yield return new WaitForEndOfFrame(); MarkOffscreen(); without = ScreenCapture.CaptureScreenshotAsTexture();
+                SkillFx.I.HideFlat(false);
+                int units = 0, touched = 0; float worst = 1f, worstClip = 0f; bool solid = false;
+                foreach (var feet in Battle.FeetPoints())
+                {
+                    units++;
+                    var a = FloorOf(with, feet, (float)BattleFx.FloorProbe * 0.6f); var b = FloorOf(without, feet, (float)BattleFx.FloorProbe * 0.6f);
+                    if (Mathf.Abs(a.m - b.m) < 0.02f && Mathf.Abs(a.clip - b.clip) < 0.02f) continue;   // no ground effect here
+                    touched++;
+                    float kept = (float)BattleFx.FloorKept(a.m, a.s, b.m, b.s);
+                    worst = Mathf.Min(worst, kept); worstClip = Mathf.Max(worstClip, a.clip);
+                    if (BattleFx.FloorSolid(kept, a.clip)) solid = true;
+                }
+                // L412, readability: the rim against the floor next to it, measured on every ring the effect draws
+                // (SkillFx.FlatRings, world centre and radius projected), the best-visible one (BattleFx.RimMin). A staged shot
+                // under RimMin logs FAINT? (FAINT, failing the smoke check, once BattleFx.RimGate is on); scene shots only log it.
+                float rim = 0; int rings = 0;
+                SkillFx.I.FlatRings(_rings);
+                foreach (var (rc, rr) in _rings) { float v = RingRim(with, without, rc, rr); if (v > -1) { rings++; rim = Mathf.Max(rim, v); } }
+                bool faint = stagedAt.HasValue && BattleFx.RimFaint(rim);
+                ShotLog($"SBFX floor {tag} units={units} touched={touched} contrast={worst:0.00} clipped={worstClip * 100:0}% rimDelta={rim:0.000} rings={rings} {(solid ? "SOLID" : faint ? (BattleFx.RimGate ? "FAINT" : "ok FAINT?") : "ok")}");
+            }
+            finally
+            {
+                SkillFx.I?.HideFlat(false); Time.timeScale = keep;
+                if (with != null) Destroy(with); if (without != null) Destroy(without);
+                MarkOffscreen(floorFrom);   // L412 round 7: SBBUDGET never reads a frame this measure drew (LogBudget)
+            }
+            yield return null; yield return null;   // two clean frames for the next SBBUDGET (L412 round 6)
+        }
+        IEnumerator ShotNow(string name)
+        {
+            EnsureBudgetSampler();
+            if (Time.timeScale == 0) yield return BudgetSettle();   // round 10: frozen, so waiting changes nothing captured
+            yield return new WaitForEndOfFrame();
+            MarkOffscreen(); var tex = ScreenCapture.CaptureScreenshotAsTexture();
             try { _shotCount++; var path = Path.Combine(_shotDir, $"{_shotCount:00}-{name}.png"); File.WriteAllBytes(path, tex.EncodeToPNG()); ShotLog("saved " + path); }
             finally { Destroy(tex); }
         }
@@ -1761,6 +2897,39 @@ namespace Sigilbound.Client
                     yield return new WaitForSecondsRealtime(0.25f);
                     yield return ShotNow("battle-numbers-staged"); LogLayout("battle-numbers-staged");
                 }
+                // Battle scenes review effects, staged so the proof shows each (E6 numbers over bodies, E2 frost and purple
+                // area circles at full size). Held still (timeScale 0) for the frame, then the fight goes on.
+                if (Battle.InProgress)
+                {
+                    if (Vfx.I != null) Vfx.I.ClearNumbers();
+                    Vfx.TraceAll = true; Battle.StageBusyHits(); Vfx.TraceAll = false;
+                    yield return new WaitForSecondsRealtime(0.25f);
+                    yield return ShotNow("fx-numbers-busy-staged"); LogLayout("fx-numbers-busy-staged");
+                    if (Vfx.I != null) Vfx.I.ClearNumbers();
+                    foreach (var (el, tag) in new[] { (Element.Tide, "frost"), (Element.Shadow, "purple") })
+                    {
+                        // Round 5: the floor inside the circle is measured before and with the effect (FloorStats), so a circle you
+                        // can't see the floor through fails the layout tour (SBFX floor ... SOLID; tools/unity-smoke-check.sh).
+                        (float m, float s, float clip) before = default, after = default;
+                        bool measured = Arena.Cam != null;
+                        Vector3 floorAt = Vector3.zero;
+                        if (measured) { Battle.StageAreaCentre(out floorAt); yield return FloorStats(floorAt, (float)BattleFx.FloorProbe, r => before = r); }
+                        if (!Battle.InProgress || !Battle.StageArea(el)) { ShotLog($"SBFX fx-area-{tag}-staged skipped (no battle or no SkillFx)"); continue; }
+                        yield return new WaitForSecondsRealtime(0.3f);
+                        float keep = Time.timeScale; Time.timeScale = 0;
+                        yield return ShotNow($"fx-area-{tag}-staged"); LogBudget($"fx-area-{tag}-staged");
+                        if (measured)
+                        {
+                            yield return FloorStats(Battle.LastAreaAt, (float)BattleFx.FloorProbe, r => after = r);
+                            float kept = before.s > 1e-4f ? after.s / before.s : 1f;
+                            bool solid = BattleFx.FloorSolid(kept, after.clip);
+                            ShotLog($"SBFX floor fx-area-{tag}-staged contrast={kept:0.00} clipped={after.clip * 100:0}% before=({before.m:0.00},{before.s:0.000}) after=({after.m:0.00},{after.s:0.000}) {(solid ? "SOLID" : "ok")}");
+                        }
+                        Time.timeScale = keep;
+                        ShotLog($"SBFX fx-area-{tag}-staged element={el} (Aoe + Shockwave on the team, 0.3 s in)");
+                        yield return new WaitForSecondsRealtime(1.6f);
+                    }
+                }
                 Battle.End(ScreenId.Home);
 
                 // The Sigil Forge boss floor: Warlord Hask when a boss floor rolls him (the last wave's middle foe).
@@ -1794,7 +2963,16 @@ namespace Sigilbound.Client
                     if (Vfx.I != null && Vfx.I.LiveHeals >= 2) { healSeen = true; break; }
                     yield return null;
                 }
-                if (!healSeen && Battle.InProgress) Battle.StageHeals();   // no real team heal came: staged through the same path
+                if (!healSeen && Battle.InProgress)
+                {
+                    // No real team heal came: staged through the same path, once the hits' numbers have cleared (as the boss shot waits),
+                    // so the shot holds the staged heal alone. Leftover numbers on top of it (9 live, about 6 text renderers each) put the
+                    // stage 16 candidate's boss-heal-staged at 214 renderers against High's 200 (SBOVER); main's real heal had 3 (128).
+                    float clear = Time.realtimeSinceStartup + 8f;
+                    while (Battle.InProgress && Vfx.I != null && Vfx.I.LiveNumbers > 0 && Time.realtimeSinceStartup < clear) yield return null;
+                    if (Vfx.I != null) Vfx.I.ClearNumbers();   // still busy after 8 s: the fight keeps hitting
+                    if (Battle.InProgress) Battle.StageHeals();
+                }
                 yield return new WaitForSecondsRealtime(0.2f);
                 ShotLog($"SBLAYOUT boss-heal {(healSeen ? "a real team heal is on screen" : "STAGED team heal (no real one within 45 s)")}");
                 yield return ShotNow(healSeen ? "boss-heal" : "boss-heal-staged"); LogLayout(healSeen ? "boss-heal" : "boss-heal-staged");
@@ -1809,6 +2987,76 @@ namespace Sigilbound.Client
                 yield return new WaitForSecondsRealtime(4f);
                 yield return LayoutQuiet(10f);
                 yield return Shot("titan-2"); LogLayout("titan-2");
+                // Staged effects on the Titan arena run on game time (Time.captureFramerate: 1/30 s per frame however slow the
+                // headless renderer is). A wall-clock wait let one slow frame jump past the bolt's 0.28 s impact flash (round 3).
+                {
+                    float keep = Time.timeScale; int keepCapture = Time.captureFramerate;
+                    Time.captureFramerate = 30;
+                    // The Titan's heavy stagger and hit shake (review E5): a strip at about 0.03, 0.17 and 0.3 s after the hit.
+                    string staggered; int tries = 0;
+                    while ((staggered = Battle.StageTitanStagger()) == "busy" && tries++ < 150) yield return null;   // between its moves
+                    int[] at3 = { 1, 4, 4 };
+                    for (int i = 0; i < 3; i++)
+                    {
+                        for (int f = 0; f < at3[i]; f++) yield return null;
+                        Time.timeScale = 0;
+                        yield return ShotNow($"fx-titan-stagger-{i}"); LogBudget($"fx-titan-stagger-{i}");
+                        Time.timeScale = keep;
+                    }
+                    ShotLog($"SBFX fx-titan-stagger {staggered}");
+                    // Round 10: -0 and -1 looked alike, so a frame at the stagger's peak too: a second staged hit, the chest's
+                    // offset from its rest measured each frame over 0.1-0.35 s, the shot taken when it stops growing (the
+                    // biggest recoil), else at 0.35 s.
+                    for (int f = 0; f < 20; f++) yield return null;   // the first stagger settles
+                    if (Battle.TitanChestOffset(out var rest))
+                    {
+                        string again; tries = 0;
+                        while ((again = Battle.StageTitanStagger()) == "busy" && tries++ < 150) yield return null;
+                        float best = 0; int peakAt = -1;
+                        for (int f = 1; f <= 11; f++)
+                        {
+                            yield return null;
+                            if (!Battle.TitanChestOffset(out var now)) break;
+                            float d = (now - rest).magnitude;
+                            if (f >= 3 && d < best * 0.97f) { peakAt = f - 1; break; }   // past the peak: shoot this frame (one after it)
+                            if (d > best) best = d;
+                        }
+                        Time.timeScale = 0;
+                        yield return ShotNow("fx-titan-stagger-peak"); LogBudget("fx-titan-stagger-peak");
+                        Time.timeScale = keep;
+                        ShotLog($"SBFX fx-titan-stagger-peak {again} recoil={best:0.00}m frame={(peakAt < 0 ? "0.35s" : $"{peakAt / 30f:0.00}s")}");
+                    }
+                    else ShotLog("SBFX fx-titan-stagger-peak skipped (no Titan chest)");
+                    for (int f = 0; f < 15; f++) yield return null;   // the shake settles before the bolt
+                    // The storm bolt (review E4) mid-strike: its forks and the impact flash, landing on open ground left of the
+                    // team (the last strike point lay behind the right-hand hero, who hid the flash).
+                    if (ArenaReactor.Live != null && Arena.Cam != null)
+                    {
+                        var ray = Arena.Cam.ViewportPointToRay(new Vector3(0.16f, 0.5f, 0));
+                        float d = ray.direction.y < -0.01f ? Mathf.Min(60f, -ray.origin.y / ray.direction.y) : 40f;
+                        var at = ray.origin + ray.direction * d; at.y = 0;
+                        ArenaReactor.Live.StageStrike(at);
+                        for (int f = 0; f < 2; f++) yield return null;   // 0.07 s: the flash is at full strength (ramps in over 0.03 s)
+                        Time.timeScale = 0;
+                        yield return ShotNow("fx-bolt-staged"); LogBudget("fx-bolt-staged");
+                        Time.timeScale = keep;
+                        ShotLog($"SBFX fx-bolt-staged at=({at.x:0.0},{at.z:0.0})");
+                        // Round 10: the same bolt from main's skill (Abyssal Spear, Azura's ultimate, on the Titan), so before and
+                        // after compare one skill.
+                        for (int f = 0; f < 50; f++) yield return null;   // the first bolt's cooldown (1.6 s) runs out
+                        if (Battle.StageSkillOnTitan("azura", 2))
+                        {
+                            for (int f = 0; f < 2; f++) yield return null;
+                            Time.timeScale = 0;
+                            yield return ShotNow("fx-bolt-abyssal-spear-staged"); LogBudget("fx-bolt-abyssal-spear-staged");
+                            Time.timeScale = keep;
+                            ShotLog("SBFX fx-bolt-abyssal-spear-staged azura skill=2 on the Titan");
+                        }
+                        else ShotLog("SBFX fx-bolt-abyssal-spear-staged skipped (no Titan or SkillFx)");
+                    }
+                    else ShotLog("SBFX fx-bolt-staged skipped (no arena reactor on the Titan arena)");
+                    Time.captureFramerate = keepCapture;
+                }
                 Battle.End(ScreenId.Home);
                 // Results and timers (owner, build 638): an Orchard win with a best time to beat (a staged slower best, so the
                 // "New best!" tag shows; one hero at its level cap for "Max level"), the Climb Summary as a campaign climb that
@@ -1833,6 +3081,12 @@ namespace Sigilbound.Client
                 var ob = G.BestOf(BestTimes.Orchard(9));
                 ShotLog($"SBRESULTS orchard-10 won={(ocore != null && ocore.Result == BattleResult.Victory)} best={(ob != null ? BestTimes.Clock(ob.Seconds) : "none")} v={G.S.v} modal={ModalOpen}");
                 yield return Shot("results-orchard");
+                // Auto Climb switched on at the results (stage 16 item with no shot before): the Climb switch lit, Replay off.
+                bool keepClimb = G.S.settings.autoClimb, keepReplay = G.S.settings.autoReplay, keepAuto = G.S.settings.auto;
+                AutoClimb.SetClimb(G.S.settings, true); yield return new WaitForSecondsRealtime(0.5f);
+                ShotLog($"SBCLIMB results climb={G.S.settings.autoClimb} replay={G.S.settings.autoReplay} auto={G.S.settings.auto}");
+                yield return Shot("results-climb-on");
+                G.S.settings.autoClimb = keepClimb; G.S.settings.autoReplay = keepReplay; G.S.settings.auto = keepAuto;
                 Battle.StageClimbEnd(); yield return new WaitForSecondsRealtime(0.6f);
                 yield return Shot("climb-summary-end");
                 Battle.End(ScreenId.Home); yield return new WaitForSecondsRealtime(1f);
@@ -1890,8 +3144,45 @@ namespace Sigilbound.Client
                 }
                 Battle.End(ScreenId.Home);
             }
+            yield return NightHeroStop();
             SkySun.FixedUtc = null; SkySun.FixedLat = SkySun.FixedLon = null; SkySun.FixedName = null;
             G.S.settings.auto = true;
+        }
+
+        // Night metal (CharacterPainted _SigilEnvNight, 2026-12-03): a night battle stop with Ulfgar in the team, shot from
+        // the battle camera and close on him with his blade in frame - his steel must read as dim moonlit metal, not white.
+        // Logged as "SBNIGHTHERO <hero> night <bool> envNight <0|1> found <bool>". A throwaway hero in the throwaway save;
+        // the team is put back afterwards.
+        static readonly string[] NightHeroes = { "ulfgar" };
+        IEnumerator NightHeroStop()
+        {
+            var keepTeam = new System.Collections.Generic.List<int>(G.S.team);
+            G.S.team.Clear();
+            foreach (var id in NightHeroes) { var h = G.AddHero(id); h.stars = 5; h.level = GameData.MaxLevelFor(5); G.S.team.Add(h.uid); }
+            foreach (var uid in keepTeam) if (G.S.team.Count < 4 && !G.S.team.Contains(uid)) G.S.team.Add(uid);
+            _lineupKey = "";
+            SkySun.FixedUtc = new System.DateTime(2026, 11, 29, 3, 0, 0, System.DateTimeKind.Utc); SkySun.FixedLat = 40.7; SkySun.FixedLon = -74.0; SkySun.FixedName = "night-hero";
+            CloseModal(); Go(ScreenId.Home); yield return new WaitForSecondsRealtime(0.4f);
+            Battle.Begin(BattleSpec.ForStage(1));
+            float wait = Time.realtimeSinceStartup + 40f;
+            while (Time.realtimeSinceStartup < wait && !(Battle.Views.Any() && Battle.Views.All(x => x == null || x.Hero != null))) yield return null;
+            yield return new WaitForSecondsRealtime(2.5f);
+            foreach (var id in NightHeroes)
+            {
+                var v = Battle.Views.FirstOrDefault(x => x != null && x.Unit != null && x.Unit.Ally && x.Unit.Template != null && x.Unit.Template.Id == id);
+                ShotLog($"SBNIGHTHERO {id} night {(Arena.Light != null && Arena.Light.Night ? "true" : "false")} envNight {Shader.GetGlobalFloat("_SigilEnvNight"):0} found {(v != null && v.Hero != null ? "true" : "false")}");
+                yield return Shot($"night-{id}-battle");
+                if (v == null) continue;
+                // close: chest height, three-quarter front from the side the hero faces, wide enough for a raised blade
+                var p = v.transform.position; var fwd = v.transform.forward; fwd.y = 0; fwd = fwd.sqrMagnitude > 1e-4f ? fwd.normalized : Vector3.forward;
+                var side = Vector3.Cross(Vector3.up, fwd);
+                var look = p + Vector3.up * 1.0f;
+                for (int f = 0; f < 3; f++) { Arena.Override(look + (fwd * 0.82f + side * 0.57f) * 3.6f + Vector3.up * 1.3f, look, 34f, 1f); yield return null; }
+                yield return Shot($"night-{id}-close");
+                Arena.ClearOverride();
+            }
+            Battle.End(ScreenId.Home);
+            G.S.team.Clear(); G.S.team.AddRange(keepTeam); _lineupKey = "";
         }
 
         // Scene budget probe (PLAN step 81): what the current frame asks of a phone. Logged as
@@ -1942,7 +3233,60 @@ namespace Sigilbound.Client
             foreach (var a in FindObjectsByType<AudioSource>(FindObjectsSortMode.None)) if (a.isPlaying) audio++;
             // tier= is the GAME tier (Quality.I, what picks LOD1, render scale and skinning); unity= is Unity's quality level
             // name, which this line used to print as "tier" (L076).
-            ShotLog($"SBBUDGET {name} tier={(Quality.I != null ? Quality.I.TierName : "?")} unity={QualitySettings.names[QualitySettings.GetQualityLevel()]} ui={(Ui.MobileScale ? "phone" : "desktop")} renderers={renderers} tris={tris} skinned={skinned} particles={particles} systems={systems} lights={lights} audio={audio}");
+            // scenery= (arena triangles) and the render counters draws/batches/setpass (n/a when the player has none) close the line;
+            // every field is checked against PerfBudgets for the game tier, and each broken limit is an SBOVER line (smoke gate).
+            // L412 rounds 6-7 (proof 50418346571: matrix-battle-boss-staged on one screen size read draws 372 / setpass 310,
+            // exactly twice its ~186 on main and every other size): the counters were read once, in the frame the shot was
+            // captured, and that read counted the capture too. Now each frame is sampled (BudgetSampler), frames that also
+            // rendered off screen are excluded (MarkOffscreen) and the worst clean frame is kept; frames= lists the draws used.
+            EnsureBudgetSampler();
+            int from = _windowFrom;
+            var used = PerfBudgets.CleanWorst(_bDraws, _offscreen, PerfBudgets.BudgetWindow, from).used;
+            string Rc(System.Collections.Generic.List<(int frame, long value)> l) { long w = PerfBudgets.CleanWorst(l, _offscreen, PerfBudgets.BudgetWindow, from).worst; return w > 0 ? w.ToString() : "n/a"; }
+            // Every recent sample with its frame (relative to now) and why it was left out or is suspect (round 8).
+            {
+                var parts = new System.Collections.Generic.List<string>();
+                for (int i = System.Math.Max(0, _bDraws.Count - 14); i < _bDraws.Count; i++)
+                {
+                    var (f, v) = _bDraws[i]; bool off = f < from;
+                    var tags = new System.Collections.Generic.List<string>();
+                    foreach (var (a, b) in _offscreen) if (f >= a && f <= b) { off = true; break; }
+                    if (f < from) tags.Add("setup");
+                    if (_sampleRenders.TryGetValue(f, out var rn) && rn != 1) tags.Add(rn == 0 ? "r0" : $"r{rn}/");
+                    if (_frameWhy.TryGetValue(f, out var w) && w.Length > 0) tags.Add(w.Replace(' ', '+'));
+                    bool cap = false; foreach (var (a, b) in _offscreen) if (f >= a && f <= b) cap = true;
+                    if (cap && !(_frameWhy.TryGetValue(f, out var w2) && (w2.Contains("viewport") || w2.Contains("cams") || w2.Contains("render:")))) tags.Add("cap");
+                    parts.Add($"{f - Time.frameCount}:{v}{(off ? "x" : "")}{(tags.Count > 0 ? "[" + string.Join("|", tags) + "]" : "")}");
+                }
+                ShotLog($"SBBUDGET-FRAMES {name} " + string.Join(" ", parts));
+                // Round 10: fewer than BudgetMinClean clean samples is not a measure: it fails loudly (SBOVER).
+                if (_recDraws.Valid && used.Count < PerfBudgets.BudgetMinClean) { _budgetOver++; ShotLog($"SBOVER {name} clean render samples {used.Count} under {PerfBudgets.BudgetMinClean} (SBBUDGET-FRAMES)"); }
+            }
+            BudgetLog($"SBBUDGET {name} tier={(Quality.I != null ? Quality.I.TierName : "?")} unity={QualitySettings.names[QualitySettings.GetQualityLevel()]} ui={(Ui.MobileScale ? "phone" : "desktop")} renderers={renderers} tris={tris} skinned={skinned} particles={particles} systems={systems} lights={lights} audio={audio} scenery={scenery} draws={Rc(_bDraws)} batches={Rc(_bBatches)} setpass={Rc(_bSetPass)} frames={(used.Count > 0 ? string.Join(",", used) : "n/a")}");
+        }
+
+        // Logs a budget line (SBBUDGET, SBLIFE, SBFRAMECOST) and an "SBOVER <why>" line for every PerfBudgets limit it breaks.
+        // The campaign map's CPU cost (L370): labels laid out afresh once after clearing the cache (open; code already warm), then the median of 30 passes that reuse them.
+        // Landscape only (portrait draws the stage list). PerfBudgets turns a slow open or pass into SBOVER, which fails the job.
+        IEnumerator MapCost(string shot)
+        {
+            if (!Ui.Landscape) yield break;
+            _mapLabels.Clear(); MapOpenMs = -1; MapPassMs = -1;
+            int seen = MapPasses; var pass = new System.Collections.Generic.List<float>();
+            for (int f = 0; f < 90 && pass.Count < 30; f++)
+            {
+                yield return null;
+                if (MapPasses != seen) { seen = MapPasses; if (MapPassMs >= 0) pass.Add(MapPassMs); MapPassMs = -1; }
+            }
+            pass.Sort();
+            BudgetLog(PerfBudgets.MapCostLine(shot, Quality.I != null ? Quality.I.TierName : "?", MapOpenMs, pass.Count > 0 ? pass[pass.Count / 2] : -1, pass.Count));
+        }
+
+        void BudgetLog(string line)
+        {
+            ShotLog(line);
+            _budgetChecked++;
+            foreach (var o in PerfBudgets.Check(line)) { _budgetOver++; ShotLog("SBOVER " + o); }
         }
 
         // Pose sanity per gallery hero (in-house report on build 180: Tansy smeared into a sheet with her head on
@@ -2009,6 +3353,36 @@ namespace Sigilbound.Client
 
         // Stage 13 retention states for the main and phone tours (prefix "" or "phone-"): the Weekly and Monthly quest tabs
         // with rewards ready, today's milestone claimed (day 7: the "Selene joins you" pop-up) and the calendar after it.
+        // The Hunt screen (stage R4) in its two main states, and the Modes card. Screenshot mode never saves, so the state is
+        // set straight on the save: a Muster at 3 of 7 login days, then a Trail at 1,250 points with Hunt items to spend.
+        IEnumerator HuntStates()
+        {
+            var e = Hunts.Schedule.First();
+            G.StartHunt(e.Id);
+            var hs = G.HuntState(e.Id);
+            if (hs == null) { ShotLog("SBHUNT no hunt state (not open?)"); yield break; }
+            hs.logins = new System.Collections.Generic.List<string> { "2000-01-01", "2000-01-02", "2000-01-03" };
+            ShotLog($"SBHUNT {e.Id} phase={G.PhaseOf(e)} day={G.EventDay} logins={hs.logins.Count}");
+            OpenHunt(e.Id); yield return Shot("hunt-muster");
+            Go(ScreenId.Modes); yield return Shot("modes-hunt");
+            // The Events hub (live ops LO1): launch day (Hunt 1 and The Lamplighting), then day 42 (The Night of Lamps).
+            OpenEvents(); yield return Shot("events");
+            ShotLog($"SBEVENT hub={string.Join(",", G.HubEvents().ConvertAll(x => x.Id))} day={G.EventDay}");
+            hs.logins = Enumerable.Range(1, Hunts.LoginsNeeded).Select(i => $"2000-01-0{i}").ToList();
+            // heroDay 6: as early as 7 logins allow (a heroDay of 0 showed a Trail end before the Muster's).
+            hs.hero = true; hs.heroDay = 6; hs.points = 1250; hs.pointsDay = G.Today;
+            hs.today = new System.Collections.Generic.List<CounterSave> { new CounterSave { id = "Win", n = 24 }, new CounterSave { id = "DailyAll", n = 20 } };
+            hs.track = Hunts.Track.Where(t => t.Points <= hs.points).Select(t => t.Points).ToList(); hs.sigils = 4; hs.tomes = 5;
+            ShotLog($"SBHUNT {e.Id} phase={G.PhaseOf(e)} points={hs.points} steps={hs.track.Count}");
+            OpenHunt(e.Id); _huntScroll = Vector2.zero; yield return Shot("hunt-trail");
+            _huntScroll = new Vector2(0, 640); yield return Shot("hunt-trail-track"); // earned steps with a check and "Earned" (reviewer: no shot showed them)
+            _huntScroll = new Vector2(0, 1330); yield return Shot("hunt-trail-objectives");
+            hs.logins.Clear(); hs.hero = false; hs.heroDay = -1; hs.points = 0; hs.track.Clear(); hs.today.Clear(); hs.sigils = 0; hs.tomes = 0; hs.started = "";
+            G.S.retention.hunts.Remove(hs);
+            // Day 42 (The Night of Lamps) last: jumping ahead settles the Hunt (first combined build: the Trail shots showed it closed).
+            if (G.SetEventPreviewDay(42)) { OpenEvents(); yield return Shot("events-day42"); G.SetEventPreviewDay(0); }
+        }
+
         IEnumerator RetentionStates(string prefix)
         {
             // Weekly "Win 50" and "Summon 15" and monthly "Win 200" reach their goals, so the tabs show rows ready to claim.
@@ -2031,17 +3405,48 @@ namespace Sigilbound.Client
 
         // Painted frames drawn away from their rects since the last shot (Skin.Snap; L178). A frame more than 1 px off is
         // BROKEN, and the matrix step of the smoke gate fails on it.
-        static string FrameLine(string shot) => $"SBFRAME {shot} frames={Skin.FramesDrawn} drifted={Skin.FramesDrifted} maxPx={Skin.FrameDriftMax:0.0}{(Skin.FramesDrifted > 0 ? " BROKEN" : "")}";
+        // The counts are read in Shot, just before it resets them for the next screen (QA r3 N6: the line used to be printed
+        // after the reset and read frames=0 forever). A menu screen whose painted skin is on but measured no frame at all is
+        // BROKEN too: a green line has to prove something was measured (L180).
+        static int _shotFrames, _shotDrifted; static float _shotDriftMax;
+        static string FrameLine(string shot, bool mustMeasure = false) => $"SBFRAME {shot} frames={_shotFrames} drifted={_shotDrifted} maxPx={_shotDriftMax:0.0}{(_shotDrifted > 0 || (mustMeasure && Skin.On && Skin.Any && _shotFrames == 0) ? " BROKEN" : "")}";
 
-        IEnumerator Shot(string name)
+        float[] _prevThumb; string _prevThumbName;
+        public const float ShotSameMax = 0.004f;   // mean grey difference under 0.4%: the same screen
+        public const int ThumbW = 64, ThumbH = 36;
+        static float[] Thumb(Texture2D t)
         {
+            var px = t.GetPixels32(); var th = new float[ThumbW * ThumbH];
+            for (int y = 0; y < ThumbH; y++)
+                for (int x = 0; x < ThumbW; x++)
+                {
+                    var c = px[(y * t.height / ThumbH + t.height / ThumbH / 2) * t.width + x * t.width / ThumbW + t.width / ThumbW / 2];
+                    th[y * ThumbW + x] = (c.r * 0.3f + c.g * 0.59f + c.b * 0.11f) / 255f;
+                }
+            return th;
+        }
+        static float ThumbDiff(float[] a, float[] b) { float s = 0; for (int i = 0; i < a.Length; i++) s += Mathf.Abs(a[i] - b[i]); return s / a.Length; }
+
+        IEnumerator Shot(string name, int superSize = 1)
+        {
+            EnsureBudgetSampler(); MarkShotSetup();   // L412 round 8: the budget window starts after this setup frame plus one
             yield return new WaitForSecondsRealtime(0.8f);
+            yield return BudgetSettle();   // round 10: at least BudgetMinClean clean samples
             yield return new WaitForEndOfFrame();
-            if (Skin.FramesDrifted > 0) ShotLog(FrameLine(name));
+            _shotFrames = Skin.FramesDrawn; _shotDrifted = Skin.FramesDrifted; _shotDriftMax = Skin.FrameDriftMax;
+            if (_shotDrifted > 0) ShotLog(FrameLine(name));
             Skin.ResetFrameCheck();
-            var tex = ScreenCapture.CaptureScreenshotAsTexture();
+            MarkOffscreen(); var tex = superSize > 1 ? ScreenCapture.CaptureScreenshotAsTexture(superSize) : ScreenCapture.CaptureScreenshotAsTexture();
             try
             {
+                // Two matrix shots in a row that look the same mean a tour step didn't change the screen (SBSHOTDIFF ... SAME
+                // fails the matrix step). Compared on a small grey thumbnail, so the idling 3D scene behind the menus doesn't count.
+                if (name.StartsWith("matrix-"))
+                {
+                    var th = Thumb(tex);
+                    if (_prevThumb != null) { float d = ThumbDiff(th, _prevThumb); ShotLog($"SBSHOTDIFF {name} vs {_prevThumbName} {d * 100:0.00}%{(d < ShotSameMax ? " SAME" : "")}"); }
+                    _prevThumb = th; _prevThumbName = name;
+                }
                 _shotCount++;
                 var path = Path.Combine(_shotDir, $"{_shotCount:00}-{name}.png");
                 File.WriteAllBytes(path, tex.EncodeToPNG());

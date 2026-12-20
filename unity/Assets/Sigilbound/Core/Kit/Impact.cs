@@ -10,7 +10,7 @@ namespace Sigilbound.Core
 
     public static class Impact
     {
-        static readonly HashSet<string> Brawlers = new HashSet<string> { "odo", "kettle", "gorrum", "thrain", "gloam" }; // gloam: obsidian claws, no held weapon
+        static readonly HashSet<string> Brawlers = new HashSet<string> { "kettle", "gorrum", "thrain", "gloam" }; // gloam: obsidian claws, no held weapon; odo: his club makes him Heavy (2026-12-05)
 
         public static WeaponFamily FamilyOf(string heroId)
         {
@@ -45,13 +45,20 @@ namespace Sigilbound.Core
         public static readonly Dictionary<string, double> ClipImpact = new Dictionary<string, double>
         {
             ["Sword_Attack"] = 0.289, ["Punch_Jab"] = 0.280, ["Punch_Cross"] = 0.300, ["Spear_Thrust"] = 0.426,
+            ["Spear_Thrust_Gown"] = 0.426,   // Spear_Thrust with capped legs (blenderforge/gown_clips.py): the same arms and timing
+            // heroes' own strikes (HeroActions, blenderforge/make_hero_clips.py)
+            ["Sig_Ashmira_SeedBlade"] = 0.300, ["Sig_Ashmira_RisingCut"] = 0.268,
+            ["Sig_Ilsabet_CometLash"] = 0.344, ["Sig_Ilsabet_Backswing"] = 0.281,
+            ["Ult_Uppercut"] = 0.383,   // Solenne's strike (2026-12-03); the same contact as its ultimate entry (HeroUlts.Impact)
         };
-        // Cast-style strikes on melee heroes (Solenne strikes with Spell_Simple_Shoot so her legs stay inside her gown,
+        // Cast-style strikes on melee heroes (Solenne struck with Spell_Simple_Shoot until 2026-12-03, now Ult_Uppercut whose
+        // contact is HeroUlts.Impact's; she chose the cast so her legs stayed inside her gown,
         // owner decision 2026-12-01): the clip has no swing to measure (hands peak under 1 m/s, a held cast pose), so the
         // hit lands on the cast's release, the caster beat of MECHANICS.md 3.2 (release 0.45 of the Shoot = 0.225 s).
         public static readonly Dictionary<string, double> ClipRelease = new Dictionary<string, double>
         {
             ["Spell_Simple_Shoot"] = 0.45,
+            ["Spell_Simple_Shoot_Gown"] = 0.45,   // the same cast with capped legs (blenderforge/gown_clips.py)
         };
         // Play speed per clip where the clip's own pace misses the anticipation window: Sword_Attack lands at 0.433 s
         // (window 0.12-0.40 s), Ult_DashStrike at 0.284 s (ultimate band 0.30-0.80 s, owner ruling 2026-12-01).
@@ -78,6 +85,27 @@ namespace Sigilbound.Core
             WeaponFamily.Bow => 0.05, WeaponFamily.Caster => 0.06, WeaponFamily.Support => 0.05, WeaponFamily.Shield => 0.09,
             _ => 0.06,
         };
+
+        // Hit reactions (MECHANICS.md 4.4, 13): a hit is "big" (the heavier stagger) on a crit or above HeavyShare of the
+        // target's max HP. The Titan's MaxHp is a placeholder (99,999,999, L053), so its hits are measured against its real top
+        // reward tier (Relics.TitanMaxHp, 180k): there a crit, an ultimate or a hit above TitanHeavyShare (2,700) is big, and
+        // TitanStagger allows one heavy stagger per Titan turn (most hits qualify, so the cap does the real limiting).
+        // Presentation only: no damage number reads these.
+        public const double HeavyShare = 0.14, TitanHeavyShare = 0.015;
+        public static double ReactShare(long amount, long maxHp, bool titan) => amount / (double)Math.Max(1, titan ? Relics.TitanMaxHp : maxHp);
+        public static bool HeavyHit(bool crit, double share) => crit || share > HeavyShare;
+        public sealed class TitanStagger
+        {
+            bool _used;
+            public bool Used => _used;
+            public void NewTurn() => _used = false;   // the Titan acted: its next heavy stagger is free again
+            // true = play the heavy stagger now (and spend this turn's one)
+            public bool Take(bool crit, bool ult, double share)
+            {
+                if (_used || !(crit || ult || share > TitanHeavyShare)) return false;
+                _used = true; return true;
+            }
+        }
 
         public const double MaxHitStop = 0.25;   // total per action (MECHANICS.md 4.1), enforced by StopBudget
         // The per-action cap in scaled seconds at battle speed `speed` (scaled like every stop: real time 0.25 x speed^-0.55).

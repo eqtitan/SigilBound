@@ -32,12 +32,17 @@ namespace Sigilbound.Client
         // The painted textures for the last arena (they are rebuilt only when the arena changes).
         static string _paintKey; static readonly List<Object> _paint = new List<Object>();
         // The fire and ember glows (lanterns, torch posts, fire story pieces; braziers): NightLights finds its sources by them.
+        public static Material RampMaterial => _ramp;
         public static Material FireMaterial => _fire;
         public static Material EmberMaterial => _ember;
         // Bumped whenever cached paint (materials, textures) or terrain meshes are destroyed: a scenery kept from an earlier
         // build (Arena's menu arena) still points at them and would draw magenta / without ground, so it must be rebuilt.
         public static int PaintVersion;
-        static Material _groundMat, _waterMat, _ramp, _farRamp, _glow, _fire, _ember; static Material[] _backMats; static Mesh[] _arcs;
+        public const int ArenaFloorPx = 512; public const float ArenaFloorHalf = 7f;   // the forge floor patch: 512 px over 14 m
+        // A crystal land's crystals: lit facets (smooth, so the key's highlight shows), mote-coloured, with a glow under the
+        // bloom threshold (0.88).
+        static Material CrystalMat(Color mote) { var m = Materials.Glow(mote * 0.42f, mote, 0.12f); m = new Material(m) { name = "SceneryCrystal" }; if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", 0.78f); return Keep(m); }
+        static Material _groundMat, _arenaFloorMat, _waterMat, _ramp, _farRamp, _glow, _cap, _fire, _ember; static Material[] _backMats; static Mesh[] _arcs;
         static Material _domeMat, _starMat; static Mesh _dome, _stars;   // the sky dome behind the painted arcs (SceneryPaint.Dome) and the night's stars
         static readonly Dictionary<string, Material> _glows = new Dictionary<string, Material>();
         static Color32[] _rampPx, _farRampPx;                                       // the ramps on the CPU, to paint generated landmarks
@@ -86,7 +91,17 @@ namespace Sigilbound.Client
                 // leaf litter, ash or shingle blotches in the biome's colour, seeded per stage
                 Color spots = th.Leaves != null ? D(th.Leaves[th.Leaves.Length - 1], AG) : D(th.Rock, AG); spots.a = layout != null ? 0.35f : 0f;
                 var groundTex = Keep(SceneryPaint.Ground(D(th.Grass, AG), D(th.Grass2, AG), D(th.Worn, AG * 0.9f), D(th.Rock, 0.5f), layout != null ? layout.Seed % 97u : (uint)(chapter % 7), th.Ruins, D(th.Worn, 0.25f), waterZ, horizon,
-                                                         path: path, world: tint, lane: layout?.Light.LaneTint ?? 1f, lift: layout?.Light.LaneLift ?? 1f, spots: spots));
+                                                         path: path, world: tint, lane: layout?.Light.LaneTint ?? 1f, lift: layout?.Light.LaneLift ?? 1f, spots: spots, forge: th.Forge));
+                // The forge floor's sharp patch under the battle: the same world-space paint at 512 px over 14 m (3 cm a texel,
+                // the field is 35 cm), so the stones, joints and cracks read at the battle camera and its edge matches the field.
+                _arenaFloorMat = null;
+                if (th.Forge)
+                {
+                    var floorTex = Keep(SceneryPaint.Ground(D(th.Grass, AG), D(th.Grass2, AG), D(th.Worn, AG * 0.9f), D(th.Rock, 0.5f), layout != null ? layout.Seed % 97u : (uint)(chapter % 7), th.Ruins, D(th.Worn, 0.25f), waterZ, horizon,
+                                                             n: ArenaFloorPx, extent: ArenaFloorHalf, path: path, world: tint, lane: layout?.Light.LaneTint ?? 1f, lift: layout?.Light.LaneLift ?? 1f, spots: spots, forge: true));
+                    _arenaFloorMat = Keep(new Material(Materials.Lit(Color.white, 0, 0.12f)) { name = "ArenaFloorPaint", mainTexture = floorTex });
+                    if (_arenaFloorMat.HasProperty("_BaseMap")) _arenaFloorMat.SetTexture("_BaseMap", floorTex);
+                }
                 _groundMat = Keep(new Material(Materials.Lit(Color.white, 0, 0.08f)) { name = "GroundPaint", mainTexture = groundTex });
                 if (_groundMat.HasProperty("_BaseMap")) _groundMat.SetTexture("_BaseMap", groundTex);
                 // sky and three ridge layers: painted strips around the arena, pre-hazed and unlit. The nearest
@@ -155,8 +170,14 @@ namespace Sigilbound.Client
                 // Other crystal lands (gold ruins, amethyst badlands, burning ruins) the same way: a lit body in the mote colour
                 // with a soft glow. At 1.2 the bloom burned them to flat white cut-outs (real screenshots, build 182).
                 _glow = th.Name == "glass desert" ? Materials.Glow(Palette.Hex("#b4a6d6"), Palette.Hex("#d6c8ff"), 0.22f)
-                      : th.Crystals && !th.Mushrooms ? Materials.Glow(mote * 0.7f, mote, 0.3f)
+                      // stages D/F (owner: "unshaded crystals"): under the brighter battle key the 0.7 body burned to a flat
+                      // blob through the bloom. A darker, glossier body with a faint inner glow keeps each facet's own shade.
+                      : th.Crystals && !th.Mushrooms ? CrystalMat(mote)
                       : Materials.Glow(mote * 0.4f, mote, th.Mushrooms ? 0.9f : 1.2f);
+                // Mushroom caps (glow marsh, black fens): a lit cap in the mote colour with a soft glow, so it keeps its shading. On _glow
+                // (0.9) the bloom washed them to flat cream discs with no shape (VFX report on the Sunken Cathedral, run 47582641000
+                // 96-life-cathedral; main's scene-09-3 too), as it once did the crystals.
+                _cap = Materials.Glow(mote * 0.55f, mote, 0.3f);
                 _fire = Materials.Glow(Palette.Hex("#3a1a08"), Palette.Hex("#ffb050"), 1.8f);
                 // Brazier embers (art review M3: the old coals were a flat overexposed disc, a lamp shade): a dim warm
                 // glow kept under the bloom threshold (0.88); the light and the small flame come from ArenaReactor.
@@ -183,6 +204,16 @@ namespace Sigilbound.Client
             far.transform.localPosition = new Vector3(0, -0.03f, 0); far.transform.localScale = new Vector3(30, 1, 30);
             far.GetComponent<Renderer>().sharedMaterial = Materials.Lit(Color.Lerp(D(th.Grass, AG), fog, 0.3f), 0, 0.05f);
             far.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            if (_arenaFloorMat != null)
+            {
+                // flat inside the lane (SceneGen.TerrainHeight is 0 there); where the relief rises at its corners the ground covers it
+                var patch = GameObject.CreatePrimitive(PrimitiveType.Plane);
+                Object.Destroy(patch.GetComponent<Collider>());
+                patch.name = "GroundArena"; patch.transform.SetParent(root, false);
+                patch.transform.localPosition = new Vector3(0, 0.003f, 0); patch.transform.localScale = new Vector3(ArenaFloorHalf / 5f, 1, ArenaFloorHalf / 5f);
+                var pr = patch.GetComponent<Renderer>(); pr.sharedMaterial = _arenaFloorMat; pr.receiveShadows = true;
+                pr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
 
             // ---- water / lava beyond the far side ----
             if (waterZ > 0)
@@ -196,6 +227,7 @@ namespace Sigilbound.Client
                 w.GetComponent<Renderer>().sharedMaterial = _waterMat;
                 w.GetComponent<Renderer>().receiveShadows = false; // tree shadows popping with the quality tier's shadow distance
                 w.AddComponent<SceneryWave>().Lava = titan;
+                if (!titan) Sound.RegisterWater(root, new Vector3(0, 0, waterZ), 45f);   // the shoreline laps where the camera is nearest (Sound.Scene.cs)
             }
             if (titan) Caldera(root, th);
 
@@ -418,6 +450,7 @@ namespace Sigilbound.Client
             if (go == null) { Debug.LogWarning("[scenery] mesh missing: " + it.Mesh); return; }
             bool story = it.Layer == Layer.SetPiece || it.Layer == Layer.Landmark || it.Layer == Layer.LandmarkPart;
             if (story) go.name = "Story_" + it.Mesh;
+            if (lm == null) GlassBody(go, it.Glow, glow);
             if (it.Mesh == "banner_pole") Banner(root, go, react);
             if (react == null) return;
             if (it.Mesh == "brazier") { go.AddComponent<SceneryMoves>(); react.Braziers.Add(go.transform); return; }
@@ -501,6 +534,7 @@ namespace Sigilbound.Client
                 var go = SceneryKit.Place(root, pc.Mesh, new Vector3(pc.X, pc.Y, pc.Z), pc.Scale, pc.Yaw, pc.Far ? _farRamp : _ramp, glow);
                 if (go == null) { Debug.LogWarning("[scenery] story piece missing: " + pc.Mesh); continue; }
                 go.name = "Story_" + pc.Mesh;
+                GlassBody(go, pc.Glow, glow);
                 if (pc.Mesh == "banner_pole") Banner(root, go, react);
                 if (react == null) continue;
                 if (pc.Fx == LairFx.Sway) { go.AddComponent<SceneryMoves>(); react.Sway.Add(go.transform); }
@@ -513,11 +547,26 @@ namespace Sigilbound.Client
             }
         }
 
+        // A glass piece (glow "glass": the Glass Wastes' spires) is glass all through. SceneryKit.Place gives a mesh's first part the
+        // colour ramp and only its second the glow, so the spire bodies were painted from the ramp's shadow end and read as black
+        // obelisks against the sand (VFX review; #194 scenes proof 47568790813). The stop-6 lair is pale: it has its own painting.
+        static void GlassBody(GameObject go, string glowKey, Material glow)
+        {
+            if (go == null || glowKey != "glass" || glow == null) return;
+            foreach (var mr in go.GetComponentsInChildren<MeshRenderer>())
+            {
+                var mats = mr.sharedMaterials;
+                for (int i = 0; i < mats.Length; i++) mats[i] = glow;
+                mr.sharedMaterials = mats;
+            }
+        }
+
         static Material GlowFor(Piece pc)
         {
             string hex = StoryScenes.GlowHex(pc.Glow);
             if (pc.Mesh == "brazier" && (hex == null || pc.Glow == "fire")) return _ember;
             if (pc.Glow == "fire" || (hex == null && (pc.Mesh == "lantern" || pc.Mesh == "torch_post"))) return _fire;
+            if (hex == null && pc.Mesh != null && pc.Mesh.StartsWith("mushrooms")) return _cap;   // soft-glow caps, not bloom-white discs
             if (hex == null) return _glow;
             if (!_glows.TryGetValue(hex, out var m) || m == null)
             {
@@ -532,7 +581,7 @@ namespace Sigilbound.Client
         static GameObject Place(Transform root, string name, Vector3 p, float s, float yaw)
         {
             bool fire = name == "brazier" || name == "lantern" || name == "torch_post";
-            return SceneryKit.Place(root, name, p, s, yaw, _ramp, name == "brazier" ? _ember : fire ? _fire : _glow);
+            return SceneryKit.Place(root, name, p, s, yaw, _ramp, name == "brazier" ? _ember : fire ? _fire : name.StartsWith("mushrooms") ? _cap : _glow);
         }
 
         // A banner cloth hanging from the pole's crossbar; sways on boss stages.
@@ -596,7 +645,7 @@ namespace Sigilbound.Client
                 else if (pick < 0.6f) Rock(root, new Vector3(x, 0, z), s, rock, R);
                 else if (th.Strata != null && pick < 0.8f) Mesa(root, new Vector3(x, 0, z), s, th.Strata, R);
                 else if (th.Crystals && pick < 0.75f) Prop(root, PrimitiveType.Cube, new Vector3(x, 0.6f * s, z), new Vector3(0.3f, 1.2f, 0.3f) * s, Materials.Glow(Palette.Hex(th.MoteColor) * 0.4f, Palette.Hex(th.MoteColor), 1.2f), new Vector3(R(-15, 15), 45, R(-15, 15)));
-                else if (th.Mushrooms && pick < 0.8f) { Prop(root, PrimitiveType.Cylinder, new Vector3(x, 0.2f * s, z), new Vector3(0.12f, 0.2f, 0.12f) * s, bark); Prop(root, PrimitiveType.Sphere, new Vector3(x, 0.42f * s, z), new Vector3(0.6f, 0.25f, 0.6f) * s, Materials.Glow(Palette.Hex("#103038"), Palette.Hex(th.MoteColor), 0.9f)); }
+                else if (th.Mushrooms && pick < 0.8f) { Prop(root, PrimitiveType.Cylinder, new Vector3(x, 0.2f * s, z), new Vector3(0.12f, 0.2f, 0.12f) * s, bark); Prop(root, PrimitiveType.Sphere, new Vector3(x, 0.42f * s, z), new Vector3(0.6f, 0.25f, 0.6f) * s, _cap); }
                 else for (int k = 0; k < 3; k++) MeshProp(root, LowPoly.Tuft((int)R(0, LowPoly.Variants - 0.01f)), new Vector3(x + R(-0.4f, 0.4f), 0, z + R(-0.4f, 0.4f)), Vector3.one * 0.45f * s, tuft, new Vector3(0, R(0, 360), 0));
             }
             for (int i = 0; i < Mathf.RoundToInt(60 * density); i++)

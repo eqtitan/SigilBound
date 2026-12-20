@@ -75,7 +75,18 @@ FITS.obrecht = {
 // 16 (Lazlo) and 9 (Aveline) degrees off the clip library's pelvis, which sinks the lying clips (L065). Only that is changed
 // here: weights, islands and the mesh stay as i3d_rig wrote them.
 for (const h of ["lazlo", "aveline"]) FITS[h] = { restLike: ["pelvis"], joints: {}, keepWeights: true, minIsland: 1 };
+// Remodels 2026-12-03 (separate-parts builds): only the pelvis rest is set to the library's, before accessory_attach.py.
+for (const h of ["brega", "barley", "odo"]) FITS[h] = { restLike: ["pelvis"], joints: {}, keepWeights: true, minIsland: 1 };
+// Holt and Odo: chips under 60 vertices the T-pose tear cut loose (pelt and wrist-wrap bits on the wrong bones, run 47257375069).
+for (const h of ["odo"]) FITS[h].minIsland = 60;
+// Remodel wave 1 (2026-12-04, separate-parts builds): the same pelvis-only fit before accessory_attach.py.
+for (const h of ["hask", "pell", "ysolde", "wren", "kettle", "mira"]) FITS[h] = { restLike: ["pelvis"], joints: {}, keepWeights: true, minIsland: 40 };
+// remodel wave R1 (repairs, 2026-12-04): separate-parts rebuilds of the heroes whose re-rigs tore in stage 14
+for (const h of ["wenna", "fennick", "lune", "marrow", "astrid", "caspian"]) FITS[h] = { restLike: ["pelvis"], joints: {}, keepWeights: true, minIsland: 40 };
+// Ysolde: skirt-side chips (45-270 vertices) cut loose by the T-pose tear showed as dark shards by her knees and fists
+FITS.ysolde.minIsland = 300;
 // Corran was re-rigged the same way (step 132): the staff is one rigid part on hand_r.
+// Nettle was re-rigged the same way (2026-12-03, arms torn at the T-pose: landmarks 10 cm off his body).
 FITS.corran = { restLike: ["pelvis"], joints: {}, keepWeights: true, minIsland: 1, rigid: ["hand_r"], rigidWeighted: true, turn: { bone: "hand_r", up: [0.735, 0.600, 0.315], grip: true } };
 
 // Trunk recentring (PLAN step 159, BASE_BODY_PLAN section 9, L166/L167; 2026-12-04). i3d_rig placed the spine from the
@@ -86,9 +97,10 @@ FITS.corran = { restLike: ["pelvis"], joints: {}, keepWeights: true, minIsland: 
 // (pinOthers), weights, islands and the mesh are untouched. Run as  node i3d_refit.mjs recentre:HERO IN OUT.
 const T = (o) => ({ keepWeights: true, minIsland: 1, pinOthers: true, joints: Object.fromEntries(Object.entries(o).map(([k, z]) => [k, { z }])) });
 export const RECENTRE = {
-  // shipped (matched sheets: clearly less torn skin in Sword_Attack, Jog, Punch_Cross; tear_check torn area -41% / -36%)
+  // shipped (matched sheets: clearly less torn skin in Sword_Attack, Jog, Punch_Cross; tear_check torn area -41%)
   benedict: T({ pelvis: -0.105, spine_01: -0.11, spine_02: -0.10, spine_03: -0.11, neck_01: -0.09, Head: -0.087 }),   // pilot 1's depths
-  brega: T({ spine_01: -0.104, spine_02: -0.055, spine_03: -0.074 }),
+  // brega { spine_01 -0.104, spine_02 -0.055, spine_03 -0.074 } shipped on his old fused mesh; dropped 2026-12-20 (main remodelled
+  // him from his portrait as separate parts, so these depths no longer apply).
   // tried 2026-12-04, not shipped (no visible gain on matched sheets; numbers in BASE_BODY_PLAN section 9):
   // aurex { pelvis -0.018, spine_01..03 -0.013/-0.007/-0.001 }, neve { spine_03 -0.081 }, odo { pelvis -0.04, spine_01 0.018,
   // spine_02 0.012, spine_03 -0.096, neck_01 -0.205 }, wystan { trunk 0.02, Head -0.01 }, poppy { pelvis/spine_01 0.012,

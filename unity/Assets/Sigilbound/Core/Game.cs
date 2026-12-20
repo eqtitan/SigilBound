@@ -81,12 +81,14 @@ namespace Sigilbound.Core
             switch (id) { case "win": S.daily.win += n; break; case "summon": S.daily.summon += n; break; case "upgrade": S.daily.upgrade += n; break; case "titan": S.daily.titan += n; break; }
             var pc = CounterForDaily(id); if (pc.HasValue) BumpPeriod(pc.Value, n);
             if (id == "win") for (int i = 0; i < n; i++) RenownWin();
+            var ho = id switch { "win" => HuntObjective.Win, "summon" => HuntObjective.Summon, "upgrade" => HuntObjective.Upgrade, "titan" => HuntObjective.Titan, _ => (HuntObjective?)null };
+            if (ho.HasValue) HuntPoints(ho.Value, n); // Hunt Trail points (Core/Hunts.cs)
         }
         public Reward ClaimQuest(string id)
         {
             var q = DailyQuests.FirstOrDefault(x => x.Id == id);
             if (q == null || QuestClaimed(id) || QuestProgress(id) < q.Goal) return null;
-            switch (id) { case "win": S.daily.cWin = true; break; case "summon": S.daily.cSummon = true; break; case "upgrade": S.daily.cUpgrade = true; break; case "titan": S.daily.cTitan = true; break; default: S.daily.cAll = true; BumpPeriod(PeriodCounter.DailyAll); break; }
+            switch (id) { case "win": S.daily.cWin = true; break; case "summon": S.daily.cSummon = true; break; case "upgrade": S.daily.cUpgrade = true; break; case "titan": S.daily.cTitan = true; break; default: S.daily.cAll = true; BumpPeriod(PeriodCounter.DailyAll); HuntPoints(HuntObjective.DailyAll); break; }
             Grant(q.Reward);
             AddRenown(id == "all" ? Renown.DailyAll : Renown.DailyQuest);
             return q.Reward;
@@ -307,6 +309,7 @@ namespace Sigilbound.Core
         public int PityLeft(Shard s) => ShardPity(s) - (s == Shard.Mystic ? S.pityMystic : S.pityRadiant);
         public List<HeroSave> Summon(Shard shard, int count)
         {
+            LastJoined = new List<HeroSave>();
             var results = new List<HeroSave>();
             if (ShardCount(shard) < count) return results;
             AddShards(shard, -count);
@@ -319,7 +322,29 @@ namespace Sigilbound.Core
             }
             S.summons += count;
             BumpQuest("summon", count);
+            FillTeam(results);
             return results;
+        }
+        // First team (FTUE_AND_PACING.md change A): a summon that lands while the team has an empty slot joins it, strongest
+        // first. A new save starts with three heroes, and before this the fourth slot stayed empty unless the player found the
+        // team editor (a real start then lost 1-3 to 1-6 at 0-3%). A full team is never changed, and a copy of a hero already in
+        // the team never joins by itself. LastJoined: who joined.
+        public const int TeamSlots = 4;
+        public const int FtueTourSeed = 7;   // the screenshot tour's fresh save (ShotsMode.FtueScreens); Tests~ checks its first summon joins
+        public List<HeroSave> LastJoined { get; private set; } = new List<HeroSave>();
+        public List<HeroSave> FillTeam(IEnumerable<HeroSave> candidates)
+        {
+            LastJoined = new List<HeroSave>();
+            if (S.team.Count >= TeamSlots) return LastJoined;
+            // Never a second copy of a hero already in the team (reviewer, proof 47526139615: the guided summon rolled a second
+            // Ysolde and the team showed two); the player can still field copies by hand.
+            foreach (var h in candidates.Where(h => h != null && !S.team.Contains(h.uid) && S.heroes.Contains(h)).OrderByDescending(Power).ToList())
+            {
+                if (S.team.Count >= TeamSlots) break;
+                if (Team.Any(t => t.id == h.id)) continue;
+                S.team.Add(h.uid); LastJoined.Add(h);
+            }
+            return LastJoined;
         }
         public bool Exchange(Shard shard)
         {
@@ -415,9 +440,25 @@ namespace Sigilbound.Core
                 r.Common = 1;
                 if (IsBossStage(idx)) { r.Mystic = 1; r.Gold *= 3; }
                 if (IsBossStage(idx) && (idx + 1) % (StagesPerChapter * 3) == 0) r.Radiant = 1;
+                // Owner decision tomes-week1 (2026-12-05, option A): 1 Skill Tome on each Act I boss first clear, so skill upgrades
+                // open in week 1 (FTUE_AND_PACING.md section 12). First clears only: replays never pay it. 10 Tomes in all.
+                if (IsBossStage(idx) && idx < ClassicStages) r.Tome += Curve.ActIBossFirstClearTome;
             }
             return r;
         }
+        // Owner decision tomes-backpay: a save that cleared Act I bosses before their first-clear Skill Tome existed gets those
+        // Tomes once, on its next launch. The save flag makes it once-only; the count is the Act I bosses already cleared.
+        public int BossTomesOwed => S.bossTomesBackpaid || !S.started ? 0
+            : Enumerable.Range(0, Math.Min(S.cleared, ClassicStages)).Count(IsBossStage) * Curve.ActIBossFirstClearTome;
+        public int BackpayBossTomes()
+        {
+            if (S.bossTomesBackpaid || !S.started) return 0;
+            int n = BossTomesOwed;
+            S.bossTomesBackpaid = true; S.tomes += n;
+            return n;
+        }
+        public static string BackpayToast(int n) => $"+{n} {TomeName(n)}: one for each Act I boss you have already beaten";
+
         public GearSave RollStageGear(int idx)
         {
             double chance = IsBossStage(idx) ? 0.9 : 0.45;
@@ -474,6 +515,7 @@ namespace Sigilbound.Core
             S.team = new List<int> { a.uid, b.uid, c.uid };
             foreach (var h in new[] { a, b, c }) Equip(h, MakeGear(1, Slot.Weapon));
             S.started = true;
+            S.bossTomesBackpaid = true;   // a new save earns the boss Tomes as it plays: nothing to back-pay
         }
     }
 }

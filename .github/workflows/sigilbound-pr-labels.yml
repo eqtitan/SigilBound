@@ -2,7 +2,7 @@ name: Sigilbound stage labels
 
 # The owner's merge rule (2026-12-04; ORG.md §6, docs/sigilbound/studio/DECISIONS.md) made mechanical: every PR gets
 # stage:art / stage:balance / stage:store from the files it changes (tools/release/stage-labels.mjs), or stage:auto-ok
-# when none applies. A stage whose PRs are all stage:auto-ok (and none has the hand-set "owner-hold") merges by itself
+# when none applies, and owner-hold on every codex/ branch. A stage whose PRs are all stage:auto-ok (and none has the hand-set "owner-hold") merges by itself
 # once CI, the candidate build and the art + QA gates pass; any other stage waits for the owner.
 # Also runs the release logic tests (auto-revert decisions and these labels) on every PR, tools-only ones included.
 
@@ -36,7 +36,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           PR: ${{ github.event.pull_request.number }}
+          HEAD_REF: ${{ github.head_ref }}
         run: |
           # A PR from a fork gets a read-only token: then the labels are only printed.
-          node tools/release/stage-labels.mjs --pr "$PR" --apply | tee -a "$GITHUB_STEP_SUMMARY" \
+          # --branch: a codex/ branch also gets owner-hold (owner rule 2026-12-20, CODEX_WORKFLOW.md section 8).
+          node tools/release/stage-labels.mjs --pr "$PR" --apply --branch "$HEAD_REF" | tee -a "$GITHUB_STEP_SUMMARY" \
             || node tools/release/stage-labels.mjs --pr "$PR" | tee -a "$GITHUB_STEP_SUMMARY"

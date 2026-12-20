@@ -277,7 +277,11 @@ buzzes twice as fast as at 60.
 
   An arc's height is relative to the distance. Trail and spark emission is a rate per second
   (section 4.6).
-- **Melee travel:** stop 1.15 m short (today's rule), at 7 m/s. Run cycle footfalls sync to
+- **Melee travel (2026-12-04, `Core/Kit/Travel.cs`, owner approved 2026-12-04):** run-in time = distance / 12 m/s, clamped
+  0.26-0.55 s, on a steady-speed profile (ease in and out over 20% each, peak 1.25x the average); the run clip plays at the
+  speed whose planted feet push at that ground speed (Jog_Fwd_Loop 6.0 m/s at 1x, clamped 0.8-2.6x). The return is a
+  backpedal (the run clip backwards, 9 m/s, 0.25-0.60 s). Turns ease over 0.12 s (to the target) and 0.18 s (home).
+- **Melee travel (before):** stop 1.15 m short (today's rule), at 7 m/s. Run cycle footfalls sync to
   distance (stride 1.4 m), so feet don't slide at any speed.
 
 ### 4.5 Feedback for buffs, debuffs, DoTs and deaths
@@ -487,6 +491,7 @@ Status column: **pending** until the owner approves, rejects or asks for changes
   balance band extended to the original 24 heroes, 54 heroes retuned, 13-6 and 15-6 eased.
 - **2026-11-28:** Section 13 (the remodelled Titan's own moves, clips, timings and body effects; PLAN step 114).
 - **2026-11-29:** Section 14 (Hell's Puzzle relic, tester builds only).
+- **2026-12-18:** Section 14: the Hell's Puzzle cinematic plays 5.0 s at 1x (owner decisions hells-puzzle-3s, then hells-puzzle-5s); the box breathes through the hold (hells-puzzle-5s-hold).
 - **2026-11-30:** Doc fixes from the whole-game review (PLAN step 125; mechanics review L-3, L-4, L-5, L-10, L-11). No game
   numbers changed. Section 2: the overlap rule is marked deferred. Section 3.1: Revive uses the "Revived!" Text event, not an
   `EvType.Revive`. Section 9.1: excess turn meter is lost; a Counter does damage only. Section 9.3: Cleanse removes Broken.
@@ -696,7 +701,7 @@ team median 127,332, p90 234,594; tier reach 100 / 100 / 81 / 39 / 13 %, identic
 | **Heartfire Torrent** (was Cinder Breath) | all enemies, 100%, Poison (2t, 50%) and DEF down (2t, 40%), cooldown 4 | rears, the chest core swells, it thrusts its chest forward and the fire pours from the core, sweeping the team and back | `Titan_Breath` |
 | Earthsplitter (any fight-ending blow) | presentation only | one arm cocked far back, then a long sweep raking the ground in front of the team | `Titan_Sweep` |
 | Arrival | | knuckle-walks the last 3 m into its place, then rears and roars | `Titan_Walk`, `Titan_Roar` |
-| Hit reactions | | a flinch on normal hits, a stagger and a braced fist on heavy ones (crit or over 14% of max HP) | `Titan_Hit`, `Titan_HitBig` |
+| Hit reactions | | a flinch and a hit shake (a damped 5 cm tremor; 9 cm on heavy hits, only while it stands at home) on normal hits; a stagger and a braced fist on heavy ones: a crit, an ultimate or a hit over 1.5% of its top reward tier (`Relics.TitanMaxHp`, 180k: 2,700; not its placeholder MaxHp, L053), **at most one heavy stagger per Titan turn** (`Impact.TitanStagger`; the battle scenes review E5, 2026-12-18) | `Titan_Hit`, `Titan_HitBig` |
 | End of the fight | | team still standing: it staggers, drops to its knees on its fists, sags, glow dying. Team wiped: it roars | `Titan_Collapse`, `Titan_Roar` |
 
 Names were checked against every hero skill name (no clash). The Titan screen shows each move's description
@@ -782,7 +787,14 @@ A unique relic given once to every save in the tester build (GitHub APK and Wind
 
 Events: `PuzzleBeat.Open` (Text on the holder, Source = the target), `Crush` (the bonus Damage), `Price` (Damage on the
 holder, no Source). The client (`Client/BattleController.Puzzle.cs`) stages them before the holder's attack on the
-clip's 1.5 s beat grid (scaled by battle speed).
+clip's 1.5 s beat grid (scaled by battle speed). Owner decisions hells-puzzle-3s then hells-puzzle-5s (2026-12-18): the whole cinematic (close-up
+push-in, unfold, hold) takes **5.0 s at 1x** (was about 2.15 s), 2.5 s at 2x and about 1.67 s at 3x. The time is spread evenly:
+every grid time lasts `PuzzleCloseup.Stretch` = 5.0 / 2.15 (about 2.33x) as long, so the crush (grid 1.00) lands at 2.33 s
+after the unfold starts on the clip's clock (3.26 s with the close-up's hold, 3.84 s into the show), still on the holder's empowered contact (the box starts that much earlier). Without the close-up
+(Reduce motion, replays) it is 3.49 s at 1x. Tap to skip is not slowed. Battle results and damage are unchanged.
+Through the close-up's hold (0.93 s at 1x, before the chains) the open box breathes while the camera is on it (the first
+0.58 s): its plates draw in and out once by 25% of their open pose and the glow drops to 15% with them, then a 0.35 s camera move, over a low hum in the cue (owner decision hells-puzzle-5s-hold,
+2026-12-18; presentation only, no timing changed).
 
 Probes (2026-11-29, `dotnet run -c Release -- titandmg [puzzle]`, `-- campaign 60 [puzzle]`; the first hero of every
 probe team holds it):
@@ -803,3 +815,11 @@ a boss's HP.
 from 49% to 61% (average Titan damage 66k -> 77k; without the puzzle 41% / 55k). Larger boss bonuses or a cheaper price did not
 move campaign boss stages (losses there are team wipes, not boss HP), so the campaign rule is unchanged.
 
+## 15. Power-level food (2026-12-15)
+
+Code: `Core/Roster.cs` (`PlanPowerLevel`, `ApplyPowerLevel`, `GoldToCap`), `Client/RankUpPanel.cs` (`DrawPowerLevel`, `AskPowerLevel`), `Tests~/RankUpTests.cs` (`PowerLevel`).
+
+- Food = heroes the rank-up auto-pick may use (`Protect.Fodder`: never locked, team, saved-team, geared, Epic+ or last copy) that are below their level cap and below 6★.
+- The plan trains the cheapest-to-cap first inside a gold budget (25%, 50% or all of current gold; not saved), skipping nothing it can afford; `Waiting` counts food heroes the budget did not reach. Gold per hero is the hero-screen rate (`ceil(XP to cap / TrainXpPerGold)`).
+- Planning changes nothing. Apply trains each hero with `Train(h, true)`, re-checking gold, and stops if gold runs out. Prepare fodder and Rank Up All then promote the trained heroes as before.
+- Where: Heroes -> Rank Up All (and the single-hero Rank Up panel), the "Power-level food" card.

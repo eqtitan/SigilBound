@@ -28,6 +28,25 @@ namespace Sigilbound.Core
             return now - askedAt >= QuietSeconds && now - lastScreenChange >= QuietSeconds && now - lastLoad >= QuietSeconds;
         }
 
+        // High-detail glTF imports (Client/HeroModels.cs LoadHd, LoadPacer). The team screen preloads a stage's enemies, eight
+        // imports at once; their main-thread chunks stacked in single frames on top of a texture upload or figure set-up
+        // (phone check build 2128, SM-X700 on Low: team step 21 fps avg, 1% low 7, 27 hitches up to 134 ms).
+        // One import at a time; a stuck one (its coroutine gone) stops holding the others back after this long.
+        public const float GltfGateSeconds = 10f;
+        // Main-thread time paced imports may use per frame before their next break point waits a frame (a sixth of a
+        // 30 fps frame). glTFast's own budget (half a frame) still applies on top.
+        public const double GltfFrameBudgetMs = 5.0;
+        // A single uninterruptible slice this long gets its own SBPERF line, in the frame it ran.
+        public const double GltfSliceLogMs = 8.0;
+
+        public static bool GltfMayStart(bool spread, bool busy, float now, float busySince)
+            => !spread || !busy || now - busySince >= GltfGateSeconds;
+
+        // Whether a paced import waits at a break point: the frame's heavy slot (one upload, LOD build or figure set-up per
+        // frame) is taken, or paced glTF work already used this frame's budget. spread false: never (the old behaviour).
+        public static bool GltfDefer(bool spread, bool heavySlotTaken, double gltfMsThisFrame)
+            => spread && (heavySlotTaken || gltfMsThisFrame >= GltfFrameBudgetMs);
+
         // A hitch, whatever the device's normal frame: a frame more than HitchFactor times its step's median. On a phone at
         // 30 fps that is about the 50 ms spike line; on the CI runner (software GL, 100+ ms frames) it still finds the frames
         // where the CPU did something big, which the fixed 50 ms line cannot.

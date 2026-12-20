@@ -11,8 +11,11 @@
 //          selection box corner named by top|bottom and front|back), normals turned with them
 //   rigid  give the selected pieces 100% to one bone (`bone`, else each piece's dominant bone)
 //   drop   delete the selected pieces' triangles (loose generator specks)
+//   adopt  give each selected piece the skin weights of the nearest vertex of a larger piece (`minHost`, default 200):
+//          studs weighted to the chest that sit on an arm band then follow the band
 // Selection `sel`: `box` {x:[a,b], y:[a,b], z:[a,b]} on each piece's bounding-box centre (glTF metres: +x = the
-// hero's left, +y up, +z front), optional `minVerts` / `maxVerts`; the largest piece (the body) is never selected.
+// hero's left, +y up, +z front), optional `minVerts` / `maxVerts`, optional `bone` (at least 90% of the piece's
+// vertices dominated by that bone: a held prop among finger pieces); the largest piece (the body) is never selected.
 // Skinning is unchanged by a move (pieces move in bind space with their weights), so every clip carries the fix.
 // Usage: node piece_seat.mjs HERO [IN.glb] [OUT.glb]   (default: heroes_hd/SB_Hero_<HERO>_HD.glb in place)
 // Run it once per hero on the committed GLB: a "move" is not idempotent ("seat" re-measures, so it is).
@@ -40,12 +43,13 @@ function pieces(pos, idx, nv) {
   return [...comp.values()].sort((a, b) => b.length - a.length);
 }
 
-function select(ps, pos, sel) {
+function select(ps, pos, sel, domOf) {
   const out = [];
   ps.forEach((p, pi) => {
     if (pi === 0) return;   // the body
     if (sel.minVerts && p.length < sel.minVerts) return;
     if (sel.maxVerts && p.length > sel.maxVerts) return;
+    if (sel.bone && p.filter((i) => domOf(i) === sel.bone).length < 0.9 * p.length) return;
     const mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9];
     for (const i of p) for (let a = 0; a < 3; a++) { mn[a] = Math.min(mn[a], pos[i * 3 + a]); mx[a] = Math.max(mx[a], pos[i * 3 + a]); }
     const c = mn.map((v, a) => (v + mx[a]) / 2);
@@ -97,7 +101,8 @@ async function fix(hero, inp, out) {
   const ps = pieces(pos, idx, nv);
   const dropped = new Set(), groups = {};
   for (const op of ops) {
-    const chosen = op.sel && op.sel.group ? groups[op.sel.group] : select(ps, pos, op.sel || {});
+    const domOf = (i) => { const j = [0, 0, 0, 0], w = [0, 0, 0, 0]; J.getElement(i, j); W.getElement(i, w); let b = 0; for (let q = 1; q < 4; q++) if (w[q] > w[b]) b = q; return jn[j[b]]; };
+    const chosen = op.sel && op.sel.group ? groups[op.sel.group] : select(ps, pos, op.sel || {}, domOf);
     if (op.as) groups[op.as] = chosen;   // later ops reuse the same pieces (sel: {group}) wherever they have moved to
     const verts = new Set(chosen.flatMap((pi) => ps[pi]));
     if (!chosen.length) { console.log(`[piece_seat] ${hero} ${op.op}: nothing selected (${JSON.stringify(op.sel)})`); continue; }
@@ -145,6 +150,26 @@ async function fix(hero, inp, out) {
         }
         for (const i of ps[pi]) { J.setElement(i, [bone, 0, 0, 0]); W.setElement(i, [1, 0, 0, 0]); }
         console.log(`[piece_seat] ${hero} rigid piece of ${ps[pi].length} vertices on ${jn[bone]}`);
+      }
+    } else if (op.op === "adopt") {
+      // each selected piece takes the skin weights of the nearest vertex of a larger piece (at least `minHost` vertices,
+      // default 200) - studs and rivets weighted to the chest that sit on an arm band follow the band (Bastian, 2026-12-03)
+      const minHost = op.minHost || 200, host = new Uint8Array(nv);
+      ps.forEach((p) => { if (p.length >= minHost) for (const i of p) host[i] = 1; });
+      for (const i of verts) host[i] = 0;
+      const ej = [0, 0, 0, 0], ew = [0, 0, 0, 0];
+      for (let i = 0; i < nv; i++) if (host[i]) {   // never a spring-chain vertex (a cape top): the stud would swing with the cloth
+        J.getElement(i, ej); W.getElement(i, ew);
+        if ([0, 1, 2, 3].some((k) => ew[k] > 0 && (jn[ej[k]] || "").startsWith("sb_"))) host[i] = 0;
+      }
+      for (const pi of chosen) {
+        const c = [0, 1, 2].map((a) => ps[pi].reduce((s, i) => s + pos[i * 3 + a], 0) / ps[pi].length);
+        let best = 1e9, bi = -1;
+        for (let i = 0; i < nv; i++) if (host[i]) { const d = (pos[i * 3] - c[0]) ** 2 + (pos[i * 3 + 1] - c[1]) ** 2 + (pos[i * 3 + 2] - c[2]) ** 2; if (d < best) { best = d; bi = i; } }
+        J.getElement(bi, ej); W.getElement(bi, ew);
+        for (const i of ps[pi]) { J.setElement(i, ej.slice()); W.setElement(i, ew.slice()); }
+        const top = [0, 1, 2, 3].sort((a, b) => ew[b] - ew[a])[0];
+        console.log(`[piece_seat] ${hero} adopt piece of ${ps[pi].length} vertices -> weights of the surface ${Math.sqrt(best).toFixed(3)} m away (${jn[ej[top]]} ${ew[top].toFixed(2)})`);
       }
     } else if (op.op === "drop") {
       for (const i of verts) dropped.add(i);

@@ -155,6 +155,7 @@ KIND_MASK = {  # which body colliders a chain of that kind collides with (ChainK
     "wing": GROUPS["Torso"] | GROUPS["Arms"] | GROUPS["Head"],
     "hair": GROUPS["Head"] | GROUPS["Neck"] | GROUPS["Torso"] | GROUPS["Arms"],
     "ear": GROUPS["Head"],
+    "banner": GROUPS["Torso"] | GROUPS["Hips"],
     "flap": GROUPS["Hips"] | GROUPS["Thighs"],
     "chain": GROUPS["Hips"] | GROUPS["Thighs"],
 }
