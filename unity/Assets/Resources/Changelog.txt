@@ -5,8 +5,12 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-21 | Dorian rebuilt
+new: Dorian is rebuilt to match his portrait card, with his anchor on its rope and his own set of moves.
+
 ## 2026-12-21 | Ysabeau's glider wings
 change: Ysabeau is rebuilt to match her card, with canvas glider wings.
+
 ## 2026-12-21 | Lighter capes
 fix: Lighter capes for five heroes, with the same look.
 fix: Leofric's and Pyrrhus's helms and shoulder armour keep their round shape.

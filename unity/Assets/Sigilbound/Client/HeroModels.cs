@@ -1021,7 +1021,7 @@ namespace Sigilbound.Client
         // the home screen, from her thorn circlet and hair, never on her card, which draws no shadows. The rect holds her face, chin and
         // neck and nothing else (blenderforge uv_face_cut.py); soft_fade.py stores a fade at the rim in the model.
         // Ysabeau had a dark smudge beside her mouth when hit (ysabeau_faceclear.py); her model's vertex colour is white, so the lift is full.
-        internal static readonly Dictionary<string, (Vector4 rect, float lift)> SoftShadeOf = new Dictionary<string, (Vector4, float)> { ["morwenna"] = (new Vector4(0.7988f, 0.75f, 1f, 1f), 0.7f), ["ysabeau"] = (new Vector4(0f, 0.755f, 0.165f, 0.97f), 0.7f) };
+        internal static readonly Dictionary<string, (Vector4 rect, float lift)> SoftShadeOf = new Dictionary<string, (Vector4, float)> { ["morwenna"] = (new Vector4(0.7988f, 0.75f, 1f, 1f), 0.7f), ["ysabeau"] = (new Vector4(0f, 0.755f, 0.165f, 0.97f), 0.7f), ["dorian"] = (new Vector4(0.667f, 0.502f, 1f, 1f), 0.7f) };
         // A second rect with its own share (shader _SoftShadeRect2/_SoftShade2): Ysabeau's sails take no cast shadow. One thin sheet whose two
         // faces share a sky normal falls in its own shadow map: a staircase line across every panel and a comb along the ribs (real build
         // 50820975778). The rect is her painted sail patch (blenderforge ysabeau_sailpaint.py keeps the patch there, or prints the new row).

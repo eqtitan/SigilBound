@@ -14,6 +14,9 @@ namespace Sigilbound.Core
         public float Drag = 0.45f;       // velocity kept per step = 1 - Drag
         public float Gravity = 0f;       // downward pull (m/s per step scale, UniVRM gravityPower)
         public float JointRadius = 0.03f;// cloth thickness at each chain joint (m, model space)
+        // Low quality (kinematic) runs no steps, so gravity never bends a chain and it keeps its stored shape: a chain modelled out to the side
+        // stood there stiff (L474). Above 0 the bones point where stiffness and gravity x this balance, still with no steps.
+        public float LowHang = 0f;
         public float MaxAngle = 0f;      // swing limit from the animated rest direction (degrees), 0 = none
         // Collider overrides (0 = the body collider set's own radius / the kind's own collider groups):
         public float ThighR = 0f;        // thigh capsule radius (m)
@@ -238,7 +241,9 @@ namespace Sigilbound.Core
             // long white kit capes (aurelia clemence hilde ilsabet imogen kaija ottavia sprig) got more cloth in the legs, so stay off.
             ["aldric:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 1f, JointRadius = 0.025f, MaxAngle = 12f, Inflate = 0.045f, FloorBand = 0.05f, GravityFrom = 0.98f, GravityFull = 1.08f, Inertia = 0.8f },
             ["bastian:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 1f, JointRadius = 0.025f, MaxAngle = 12f, Inflate = 0.045f, FloorBand = 0.05f, GravityFrom = 0.98f, GravityFull = 1.08f, Inertia = 0.8f },
-            ["dorian:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 1f, JointRadius = 0.025f, MaxAngle = 12f, Inflate = 0.045f, FloorBand = 0.05f, GravityFrom = 0.98f, GravityFull = 1.08f, Inertia = 0.8f },
+            // Dorian v2 (2026-12-18): the anchor on a 5-bone chain below the rope grip in his right fist (the defaults held it stiff
+            // off the lying hand in Death01)
+            ["dorian:chain"] = new SpringRig { Stiffness = 0.8f, Drag = 0.5f, Gravity = 1.0f, JointRadius = 0.025f, MaxAngle = 60f, Inertia = 0.8f, LowHang = 1f },
             ["tallow:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 1f, JointRadius = 0.025f, MaxAngle = 12f, Inflate = 0.045f, FloorBand = 0.05f, GravityFrom = 0.98f, GravityFull = 1.08f, Inertia = 0.8f },
             // The spring sheet cape (CAPE_STANDARD.md; owner chose it over Unity Cloth 2026-12-14): Leofric first. Hang (drapes off a pitched
             // back), Sheet (strands stay together), Segments (whole bones collide), Under (lies on it face up), GravityLie 0.55 (settles onto
