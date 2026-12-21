@@ -1,10 +1,10 @@
-"""ysabeau_sailpaint.py SRC.glb     (run on the final body, BEFORE ysabeau_wingbuild.py; replaces ysabeau_sailcalm.py; L367 pass 23)
+"""ysabeau_sailpaint.py SRC.glb [--albedo]     (--albedo: repaint the patch in the albedo only, other maps byte for byte; run on the final body, BEFORE ysabeau_wingbuild.py; replaces ysabeau_sailcalm.py; L367 pass 23)
 Paints the wings' canvas new into free space inside her calm rect (Client/HeroModels.CalmEdgeOf, read from the source) in
 every map beside SRC, and prints the patch for ysabeau_wingbuild.py: YS_WING="pu0=...,pv0=...,pu1=...,pv1=...".
 Why paint: with both faces sharing a sky normal the light no longer shades the sails, so they drew as one flat yellow-cream
 tone in sun (real build 50807400699). The patch is ONE half panel, u from a rib (0) to mid-panel (1), v from the root (0)
-to the trailing edge (1): muted beige-grey canvas, darker beside the rib and toward the root, lighter mid-panel, one faint
-light seam along the panel and two across. wingbuild maps every rib column to u 0 and every middle line to u 1, so all
+to the trailing edge (1): warm tan outer cloth, greyer-green inner cloth, a dark stitched seam between them at half length,
+soft folds from the root, darker beside the rib (pass 25; the design is at OUTER/INNER below). wingbuild maps every rib column to u 0 and every middle line to u 1, so all
 panels, both wings and both faces are alike and mirror about the middle line. Smooth gradients only (no noise: no blotches),
 edge colours carried PAD texels past the patch for mipmaps. Normal map flat, AO plain, glow black in the same block.
 Free = no body face of SRC maps there (3 texel margin) and it is not the rods' texel block. No vertex is touched here."""
@@ -41,38 +41,43 @@ if m2:
     r2 = [float(x) for x in m2.groups()]; hx, hy = int(r2[0] * R) + 4 - PAD - x0, int(r2[1] * R) + 4 - PAD - y0
     if 0 <= hy < s.shape[0] and 0 <= hx < s.shape[1] and s[hy, hx] == 0: dx, dy = x0 + hx, y0 + hy; moved = False
 row = '(new Vector4(%.4ff, %.4ff, %.4ff, %.4ff), 1f)' % ((dx + PAD - 3.5) / R, (dy + PAD - 3.5) / R, (dx + PAD + PW + 3.5) / R, (dy + PAD + PH + 3.5) / R)
-uu = np.clip((np.arange(w) - PAD) / (PW - 1), 0, 1)[None, :]; vv = np.clip((np.arange(hh) - PAD) / (PH - 1), 0, 1)[:, None]
-# Colour is picked for the GAME's light, not the offline render (L459). Calibration, real build 50807400699: the old patch,
-# painted 147,125,90, drew 236,197,126 in the battle sun and on the hero screen and 199,158,96 in the clip arena, a gain in
-# linear light of about 2.87, 2.72, 2.05 (sun) and 1.96, 1.67, 1.15 (arena). The card's sail is 150,130,79 (117,109,62 in
-# its shade to 172,148,97). The hero screen is darker than the battle sun: the old patch drew about 169,134,88 there (median
-# of still 07), so a colour aimed at the card in sun goes muddy on the hero screen. BASE below is aimed at the hero screen:
-# mid-panel predicted about 138,115,83 there and 188,161,110 in the battle sun. One build's calibration: confirm in the next.
-# Pass 24: two builds now give two points per light (old patch 147,125,90 in 50807400699; mid-panel 122,107,86 in 50820975778):
-#   hero screen 164,120,73 and 129,93,73   battle sun 236,197,127 and 203,163,111   clip arena (lit) 202,159,94 and 159,123,86
-# A power law per channel through both (blue's slope = the mean of red's and green's: its paint barely moved) says the hero
-# screen eats green (power 1.30 red, 1.62 green), which made the sails mauve-brown planks beside the jerkin. Mid-panel
-# 122,118,82 is predicted 129,110,66 on the hero screen (near the card's 150,130,79 hue, a step darker), 203,183,111 in the sun
-# and 159,145,81 in the arena. Seams fainter (they drew as pinkish lines on the hero screen).
-# The shipped shade is a step lighter and a little warmer than that: the hero screen is what the owner sees first, and the sun
-# value stays under the old too-yellow 236,197,126 (the script prints the prediction).
-BASE = np.array([126.5, 117.0, 80.5])[None, None, :]
+# Colour is picked for the GAME's light, not the offline render (L459). Three builds painted the patch 147,125,90 (50807400699),
+# 120,105,84 (50820975778) and 132,123,84 (50835742643); a two-build fit steered the third to flat mustard (hue 42-45, the card
+# is 35-37), so the fit is now through all three, per light: saturation about the luminance, then contrast and a gain per channel
+# in log linear light (worst error 4 on the hero screen and in the arena, 10 in sun; S/sailfit2.py of pass 25):
+FIT = {'hero screen': (1.26, 1.42, (0.726, 0.611, 0.935)), 'sun': (1.12, 1.02, (1.052, 0.934, 0.665)), 'arena': (1.36, 1.16, (0.677, 0.568, 0.732))}
+lin = lambda c: ((np.asarray(c, float) / 255 + 0.055) / 1.055) ** 2.4; srgb = lambda l: np.round(255 * (1.055 * np.clip(l, 0, 1) ** (1 / 2.4) - 0.055))
+def predict(c, light):
+    k, gn, off = FIT[light]; l = lin(c); y = (l * [0.2126, 0.7152, 0.0722]).sum(-1, keepdims=True)
+    return srgb(np.exp(np.log(np.clip(y + k * (l - y), 1e-5, None)) * gn + np.array(off)))
+# The card's sail: warm tan outer cloth, a thin dark stitched seam across each panel at half its length, greyer, greener and a
+# little darker cloth on the body side, soft folds fanning from the root, darker beside the ribs. Smooth only, no noise. The two
+# tones meet in a soft change with the seam on it (never a hard diagonal like the old shadow), the same on every panel.
+OUTER, INNER = np.array([134.0, 118.0, 88.0]), np.array([117.0, 108.0, 83.0])
 g = lambda x, c, sd: np.exp(-((x - c) / sd) ** 2)
-f = 1.0 - 0.30 * np.exp(-uu / 0.16) - 0.20 * np.exp(-vv / 0.14) + 0.07 * uu + 0.025 * g(uu, 0.55, 0.05) + 0.02 * (g(vv, 0.42, 0.022) + g(vv, 0.76, 0.022))
-rgb = np.clip(BASE * f[:, :, None], 0, 255).astype(np.uint8)
+def paint(uu, vv, tex):   # uu, vv in 0..1 over the patch; tex = texels of the 1024 layout per pixel of this map
+    t = np.clip((vv - 0.42) / 0.16, 0, 1); t = t * t * (3 - 2 * t)
+    col = INNER[None, None, :] + (OUTER - INNER)[None, None, :] * (t + 0 * uu)[:, :, None]
+    f = 1.0 - 0.22 * np.exp(-uu / 0.16) - 0.10 * np.exp(-vv / 0.14) + 0.045 * g(uu, 0.78, 0.13) - 0.05 * g(uu, 0.45, 0.10) * (0.4 + 0.6 * vv)
+    f = f - 0.30 * g(vv, 0.5, 1.3 / 96)                                                      # the seam, about 2.5 texels wide
+    f = f - 0.13 * g(vv, 0.5, 4.0 / 96) * g(((uu * 47 + 3) % 8) - 4, 0, 1.0)                 # six stitch marks across it
+    return np.clip(col * f[:, :, None], 0, 255).astype(np.uint8)
+only_albedo = '--albedo' in sys.argv   # repaint in place: leave the other maps byte for byte
 for suf, fill in (('_albedo.jpg', None), ('_normal.jpg', (128, 128, 255)), ('_ao.jpg', (235, 235, 235)), ('_glow.png', (0, 0, 0))):
     p = base + suf
+    if fill is not None and only_albedo: continue
     if not os.path.exists(p): print('sailpaint: no', os.path.basename(p)); continue
-    t = Image.open(p); mode = t.mode; t = t.convert('RGB'); sc = t.size[0] / R
-    blk = Image.fromarray(rgb) if fill is None else Image.new('RGB', (w, hh), fill)
-    blk = blk.resize((max(1, int(round(w * sc))), max(1, int(round(hh * sc)))), Image.BILINEAR); t.paste(blk, (int(round(dx * sc)), int(round(dy * sc))))
+    t = Image.open(p); mode = t.mode; t = t.convert('RGB'); sc = t.size[0] / R; bw, bh = max(1, int(round(w * sc))), max(1, int(round(hh * sc)))
+    uu = np.clip(((np.arange(bw) + 0.5) / sc - 0.5 - PAD) / (PW - 1), 0, 1)[None, :]; vv = np.clip(((np.arange(bh) + 0.5) / sc - 0.5 - PAD) / (PH - 1), 0, 1)[:, None]
+    blk = Image.fromarray(paint(uu, vv, 1 / sc)) if fill is None else Image.new('RGB', (bw, bh), fill)
+    t.paste(blk, (int(round(dx * sc)), int(round(dy * sc))))
     t = t.convert(mode) if mode != 'RGB' else t
     t.save(p, quality=95, subsampling=0) if suf.endswith('.jpg') else t.save(p)
-lin = lambda c: np.where(c <= 10.31, c / 3294.6, ((c / 255 + 0.055) / 1.055) ** 2.4); srgb = lambda l: np.round(255 * np.where(l <= 0.0031308, l * 12.92, 1.055 * np.clip(l, 0, 1) ** (1 / 2.4) - 0.055))
-for nm, (pu, pv) in (('mid-panel', (1.0, 0.55)), ('beside a rib', (0.05, 0.55)), ('root', (0.5, 0.03))):
-    c = rgb[PAD + int(pv * (PH - 1)), PAD + int(pu * (PW - 1))].astype(float)
-    pr = lambda gn, pw: srgb(np.array(gn) * lin(c) ** np.array(pw)).astype(int)   # the two-build fit above: gain x paint ^ power, in linear light
-    print('sailpaint: %-12s painted %s  predicted hero screen %s  sun %s  arena %s' % (nm, c.astype(int), pr([1.84, 2.46, 1.99], [1.30, 1.62, 1.46]), pr([2.36, 4.16, 2.13], [0.84, 1.27, 1.05]), pr([2.99, 4.98, 3.34], [1.32, 1.68, 1.50])))
+hue = lambda c: (60 * (c[1] - c[2]) / max(1e-6, c[0] - c[2])) if c[0] >= c[1] >= c[2] else float('nan')
+one = lambda pu, pv: paint(np.array([[pu]]), np.array([[pv]]), 1)[0, 0].astype(float)
+for nm, (pu, pv) in (('outer cloth', (1.0, 0.80)), ('inner cloth', (1.0, 0.30)), ('outer by rib', (0.05, 0.80)), ('seam', (1.0, 0.5))):
+    c = one(pu, pv)
+    print('sailpaint: %-12s painted %s' % (nm, c.astype(int)) + ''.join('  %s %s hue %.0f' % (k, predict(c, k).astype(int), hue(predict(c, k))) for k in FIT))
 print('sailpaint: patch %dx%d at (%d,%d) in rect %s' % (PW, PH, dx + PAD, dy + PAD, rect))
 print('sailpaint: the patch is inside HeroModels.SoftShade2Of, no change there' if not moved else 'sailpaint: THE PATCH MOVED. Set HeroModels.SoftShade2Of["ysabeau"] and the rect in Tests~/SoftShadeTests.cs to ' + row)
 print('YS_WING="pu0=%.5f,pv0=%.5f,pu1=%.5f,pv1=%.5f"' % ((dx + PAD + 0.5) / R, (dy + PAD + 0.5) / R, (dx + PAD + PW - 0.5) / R, (dy + PAD + PH - 0.5) / R))
