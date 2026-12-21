@@ -948,7 +948,10 @@ namespace Sigilbound.Client
         // Ysabeau's dark leggings (L367): a thigh pointing at the camera in her death is edge-on all round and took the element rim
         // plus the sun's edge light as one pale mint patch (build 50573054358); her leggings have their own block across the
         // atlas's middle row (blenderforge ysabeau_legcalm.py), which is its own mirror. Her ramp is as before (1).
-        internal static readonly Dictionary<string, (Vector4 rect, float keep, float ramp)> CalmEdgeOf = new Dictionary<string, (Vector4, float, float)> { ["leofric"] = (new Vector4(0.1875f, 0.42969f, 0.21094f, 0.45312f), 0.15f, 0f), ["ysabeau"] = (new Vector4(0.17969f, 0.46289f, 0.40430f, 0.53711f), 0.15f, 1f) };
+        // Her hair shares the rect (ysabeau_haircalm.py, real build 50763800946): the side walls of its layers, seen edge-on behind an
+        // ear or inside a lock, drew as grey-green shards; its two strand swatches sit in a strip under the leggings block and the
+        // rect, still centred on the middle row, holds both and nothing else. Share kept 0: at 0.15 the thigh still read pale.
+        internal static readonly Dictionary<string, (Vector4 rect, float keep, float ramp)> CalmEdgeOf = new Dictionary<string, (Vector4, float, float)> { ["leofric"] = (new Vector4(0.1875f, 0.42969f, 0.21094f, 0.45312f), 0.15f, 0f), ["ysabeau"] = (new Vector4(0.17969f, 0.36719f, 0.40430f, 0.63281f), 0f, 1f) };
 
         // Heroes whose metal map marks their real gold (Resources/GoldMapped.txt, one hero id per line, '#' comments): the shader's
         // "saturated yellow is gold" guess is switched off for them, so yellow cloth stays cloth (Aurelia's cape read as glossy
