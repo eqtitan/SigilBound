@@ -25,7 +25,10 @@ import i3d_legs  # noqa: E402  (opt-in digitigrade legs: "legs": "digitigrade" i
 # landmark tables: i3d_landmarks (the new heroes), i3d_landmarks_portrait (roster heroes remodelled from their
 # portraits) and i3d_landmarks_titan (the Titan), whichever this branch carries
 LANDMARKS = {}
-for _m in ("i3d_landmarks", "i3d_landmarks_portrait", "i3d_landmarks_titan"):
+# plus one file per rebuilt hero (i3d_landmarks_hero_<id>.py: the chain heroes, 2026-12-18), so parallel rebuilds never edit one table
+import glob as _glob  # noqa: E402
+for _m in ("i3d_landmarks", "i3d_landmarks_portrait", "i3d_landmarks_titan") + tuple(sorted(
+        os.path.basename(f)[:-3] for f in _glob.glob(os.path.join(HERE, "i3d_landmarks_hero_*.py")))):
     try: LANDMARKS.update(importlib.import_module(_m).LANDMARKS)
     except ModuleNotFoundError: pass
 
@@ -396,6 +399,16 @@ def main():
     if L.get("soften"): armpits.soften(body, L["soften"], J)
     # "layers": (region, radius) - a shell and its lining move as one (Seraphine's hood)
     if L.get("layers"): armpits.layers(body, *L["layers"])
+    # "rigid_after": [(bone, test)] - hard parts bound again after soften and layers, which spread the neighbours' weights into
+    # them: a sculpted pauldron or a helm that must not bend (opt-in; Vorgrim v3, 2026-12-21)
+    if L.get("rigid_after"):
+        n_ra = 0
+        for v in body.data.vertices:
+            tgt = next((bn for bn, test in L["rigid_after"] if test(mw @ v.co)), None)
+            if tgt is None: continue
+            for gi in [g.group for g in v.groups]: body.vertex_groups[gi].remove([v.index])
+            vg[tgt].add([v.index], 1.0, "REPLACE"); n_ra += 1
+        print(f"[i3d] {a.hero}: rigid again after soften: {n_ra}")
     # SB_BAKE_SRC="IN.glb;OUT.glb": a high-detail bake source in the same generated pose and frame as --clean (fal_trellis2.py
     # output through the i3d_prep placement) rides the same skin into the T-pose, so normal and AO maps can be baked from it
     # onto the shipped mesh (MODEL_STANDARD 9 "Maps"; Aveline v3, 2026-12-13). Its weights come from the body's nearest face.

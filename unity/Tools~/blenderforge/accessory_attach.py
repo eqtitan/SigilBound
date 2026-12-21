@@ -113,6 +113,7 @@ def args():
     ap.add_argument("--cape-hug", type=float, default=0.0, help="cape: pull the top band (this many m from the top, fading "
                     "out) in onto the back surface + --cape-clear, so a cape hung off a high backplate stays on the body (Vorgrim)")
     ap.add_argument("--cape-cliff", type=float, default=0.06, help="cape: depth step (m) over which a sheet quad is dropped")
+    ap.add_argument("--cape-grid", default="44x76", help="cape: the rebuilt sheet's quads across x down (both sides are built: 44x76 is about 7,500 triangles; 28x50 about 3,200, for a hero whose body needs the band)")
     ap.add_argument("--cape-fill", type=int, default=0, help="cape: passes that fill sheet pinholes from their neighbours")
     ap.add_argument("--cape-std", action="store_true", help="cape standard (docs/sigilbound/standards/CAPE_STANDARD.md, 2026-12-13): "
                     "strands follow the cape's local width (A-line), a rigid collar row, --cape-lean degrees back off the spine")
@@ -910,7 +911,7 @@ def main():
         if hang: o, img, gimg, ibones = hang_item(path)
         else:
             o, img = item_mesh(path, MAX_TRIS["chain"] if chain else int(a.tris.get(key, MAX_TRIS["rigid"])))
-            if chain: cloth_shell(o, cliff=a.cape_cliff, fill=a.cape_fill, planar=key in a.planar)   # strip the invented wearer first: the inner side is flagged for the texture step
+            if chain: cloth_shell(o, nx=int(a.cape_grid.split('x')[0]), nz=int(a.cape_grid.split('x')[1]), cliff=a.cape_cliff, fill=a.cape_fill, planar=key in a.planar)   # strip the invented wearer first: the inner side is flagged for the texture step
         # texture into the slot (right third; slot_rect), UVs remapped
         sx0, sy0, sw = slot_rect(slot)
         if img is not None:

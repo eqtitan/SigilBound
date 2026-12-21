@@ -1,28 +1,37 @@
 #!/usr/bin/env bash
-# Rebuilds Vorgrim Ashscale's shipped HD model from his raw TRELLIS parts (owner option B, 2026-12-13, L307, L308): a cape-less,
-# tail-less, weaponless base body from his portrait, his greatsword and his concept cape, all in artgen/sources/vorgrim.
-# vorgrim_sword.glb is the TRELLIS sword turned point-up (y, z negated), as accessory_attach expects.
+# Rebuilds Vorgrim Ashscale's shipped HD model (body regenerated from his card, owner decision 2026-12-21; the regen-a recipe).
 #   bash build_vorgrim.sh ../artgen/sources/vorgrim [WORK_DIR]      (run from unity/Tools~/blenderforge)
-# Steps: i3d_prep (TRELLIS returned him turned: I3D_TURN=-35) -> i3d_rig (BATCH["vorgrim_acc"]) -> mesh_fix islands -> accessory_attach (sword
-# rigid in hand_r, cape on chains sb_20..24 x 4, procedural tail sb_30_*) -> compress-hd -> compress-textures -> heroes_hd
-# -> tail_cap -> bake-maps -> face-rig. Blender: bpyenv, or BLENDER=path/to/blender.exe (needs Pillow on PYTHONPATH).
+# Inputs in artgen/sources/vorgrim: v3/vorgrim_body_p0.glb (the TRELLIS-2 body of v3/vorgrim_body_a2_clean.png, cleaned with
+# hi_clean_vorgrim.py and remeshed with `node ../models/p0_part.mjs HI.glb OUT.glb --hero vorgrim --remesh --tris 16800 --tex 2048`),
+# v3/cam_body.npy and cam_head.npy (camfit_vorgrim.py), and the 2026-12-13 parts: vorgrim_sword.glb (point up), vorgrim_cape.glb
+# with cape_cutout.png. Steps: i3d_prep -> i3d_rig (i3d_landmarks_hero_vorgrim.py) -> paint_vorgrim (concept projected on the
+# front, game-light grade, glow and metal maps) -> accessory_attach (sword rigid in hand_r, cape on chains sb_20..25 x 5 as a
+# 29x50 sheet so the whole hero stays inside the Legendary band, procedural tail sb_30_*) -> atlas_maps_vorgrim -> compress-hd
+# -> compress-textures -> heroes_hd -> tail_cap -> bake-maps.
+# Blender: bpyenv, or BLENDER=path/to/blender.exe (needs Pillow on PYTHONPATH). SYSPY = a python with numpy, scipy and Pillow.
 set -euo pipefail
 wp() { cygpath -m "$1" 2>/dev/null || echo "$1"; }
-P="$(wp "$(cd "$1" && pwd)")"; HERE="$(wp "$(cd "$(dirname "$0")" && pwd)")"
+P="$(wp "$(cd "$1" && pwd)")"; HERE="$(wp "$(cd "$(dirname "$0")" && pwd)")"; V="$P/v3"; SYSPY="${SYSPY:-python}"
 if [ -n "${BLENDER:-}" ]; then RUN() { "$BLENDER" -b --python-use-system-env --python-exit-code 1 --python "$1" -- "${@:2}"; }
 else PY="$HERE/bpyenv/bin/python"; [ -x "$PY" ] || PY="$HERE/bpyenv/Scripts/python.exe"; RUN() { "$PY" "$1" -- "${@:2}"; }; fi
-W="$(wp "${2:-$(mktemp -d)}")"; rm -rf "$W"; mkdir -p "$W/prep" "$W/rig" "$W/acc"
-I3D_TURN=-35 RUN "$HERE/i3d_prep.py" "$P/vorgrim_body.glb" vorgrim_acc "$W/prep" | grep '^\[prep\]'
-RUN "$HERE/i3d_rig.py" --hero vorgrim_acc --clean "$W/prep/vorgrim_acc_clean.blend" --out "$W/rig" | grep '^\[i3d\]'
-RUN "$HERE/mesh_fix.py" "$W/rig/SB_Hero_vorgrim_acc_HD.glb" "$W/rig/SB_Hero_vorgrim_acc_HD.glb" | grep -i "island\|removed" || true   # the torn pauldron-spike specks (tear_check float)
-RUN "$HERE/accessory_attach.py" "$W/rig/SB_Hero_vorgrim_acc_HD.glb" "$W/acc" vorgrim \
+W="$(wp "${2:-$(mktemp -d)}")"; rm -rf "$W"; mkdir -p "$W/prep" "$W/rig" "$W/paint" "$W/acc"
+RUN "$HERE/i3d_prep.py" "$V/vorgrim_body_p0.glb" vorgrim "$W/prep" | grep '^\[prep\]'
+RUN "$HERE/i3d_rig.py" --hero vorgrim --clean "$W/prep/vorgrim_clean.blend" --out "$W/rig" | grep '^\[i3d\]'
+PYTHONPATH= $SYSPY "$HERE/paint_vorgrim.py" "$V/vorgrim_body_p0.glb" "$V/vorgrim_body_a2_clean.png" "$V/cam_body.npy" "$W/paint" "$V/cam_head.npy" | grep '^\[paint\]'
+cp "$W/paint/body_albedo.jpg" "$W/rig/SB_Hero_vorgrim_HD_albedo.jpg"; cp "$W/paint/body_glow.png" "$W/rig/SB_Hero_vorgrim_HD_glow.png"
+# --tail: the head scales' median colour as paint_vorgrim prints it; --size 1.12: at 1.15 the point went 3 cm into the floor in the lunge
+RUN "$HERE/accessory_attach.py" "$W/rig/SB_Hero_vorgrim_HD.glb" "$W/acc" vorgrim \
   "$P/vorgrim_sword.glb:hand_r" "$P/vorgrim_cape.glb:back:chain" \
-  --size vorgrim_sword=1.15 --grip vorgrim_sword=0.18 --tris vorgrim_sword=1800 --hem 0.0 --cape-std --chains 6 --cape-slit 0.95 --cape-cliff 0.12 --cape-fill 6 --back-x 0.14 --cape-w 0.50 --cape-clear 0.022 --cape-hug 0.10 --flare 0.35 --bones 5 --tail 150,32,34 --tail-r 0.10,0.03 --tail-len 0.84 --tail-bones 5 --tail-sweep 0.6 --tail-side 0.15 | grep '^\[acc\]'
+  --size vorgrim_sword=1.12 --grip vorgrim_sword=0.18 --tris vorgrim_sword=1800 --hem 0.0 --cape-std --chains 6 --cape-slit 0.95 --cape-cliff 0.12 --cape-fill 6 --back-x 0.14 --cape-w 0.50 --cape-clear 0.022 --cape-hug 0.10 --flare 0.35 --bones 5 \
+  --cape-grid 29x50 --planar "vorgrim_cape=$P/cape_cutout.png" \
+  --tail 118,46,44 --tail-r 0.10,0.03 --tail-len 0.84 --tail-bones 5 --tail-sweep 0.9 --tail-side 0.5 | grep '^\[acc\]'
+PYTHONPATH= $SYSPY "$HERE/atlas_maps_vorgrim.py" "$W/acc" "$W/paint/body_mat.png"
 cd "$HERE/../models"
 node compress-hd.mjs "$W/acc" | tail -1
-PYTHONPATH= "${SYSPY:-python}" compress-textures.py "$W/acc" | tail -1
-cp "$W/acc/SB_Hero_vorgrim_HD.glb" "$W/acc/SB_Hero_vorgrim_HD_albedo.jpg" "$W/acc/SB_Hero_vorgrim_HD_glow.png" heroes_hd/
+PYTHONPATH= $SYSPY compress-textures.py "$W/acc" | tail -1
+rm -f heroes_hd/SB_Hero_vorgrim_HD.glb heroes_hd/SB_Hero_vorgrim_HD_*
+cp "$W/acc/SB_Hero_vorgrim_HD.glb" "$W/acc/SB_Hero_vorgrim_HD_albedo.jpg" "$W/acc/SB_Hero_vorgrim_HD_glow.png" "$W/acc/SB_Hero_vorgrim_HD_mat.png" heroes_hd/
 node tail_cap.mjs vorgrim | tail -1   # accessory_attach's two-face root cap does not survive the clean-up: close the tube end (L460)
-rm -f heroes_hd/SB_Hero_vorgrim_HD_normal.jpg heroes_hd/SB_Hero_vorgrim_HD_ao.jpg
 node bake-maps.mjs vorgrim | tail -1
-node face-rig.mjs vorgrim | tail -1
+grep -qx vorgrim heroes_hd/index_mat.txt || echo "add vorgrim to heroes_hd/index_mat.txt (his metal map is only loaded for listed heroes)"
+echo "built: heroes_hd/SB_Hero_vorgrim_HD.glb (+ albedo, glow, mat, normal, ao). Gates: node prepare-models.mjs && node tear_check.mjs --prepared vorgrim"

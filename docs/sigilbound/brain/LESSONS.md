@@ -4789,3 +4789,33 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: before calling a preview wrong, compare numbers the build already logs (SBGEAR node heights, SBSPRING bends) with the preview at the same clip time; a settled frame (idle, end of a strike) is the fair one. Check the rest shape first: a chain with Gravity 0 and a high stiffness draws its rest, so a straight rest is a straight bar everywhere. After any procedural tube, run tail_cap.mjs --check on the shipped GLB, not on the builder's output.
 - Related: L004, L042, L126, L133, L251, L314, L305, L365
 - Evidence: scratchpad vg/scripts/tailfit.mjs, tailrun.mjs, dumpchain.mjs, tailroot.mjs; vg/t1/gap_Run.jpg, slit_vs_curl_back.jpg; runs 49205441454, 49208458854 (shots.log SBGEAR / SBSPRING vorgrim); unity/Tools~/models/tail_cap.mjs
+
+## L461 - A regenerated body came back with the right shapes and the wrong paint; the concept projected through a fitted camera put it back
+- Status: solved
+- Systems: hero-models, art-pipeline, character-td
+- Symptom: Vorgrim's TRELLIS-2 body (one paid call, from the approved concept) had both horns, the dragon face, fingers and the dragon pauldron, but the lava star was a small dull-yellow mark, the eyes dark, the scales one flat crimson and the steel charcoal (albedo median 54; the previous model's 26 read near-black in the real build). No second generation was allowed.
+- Cause: image-to-3D keeps silhouette and relief far better than thin emissive paint; and the offline previewers (hero_sheet, gear_sim) light albedo much brighter than the game, so "looks grey here" said nothing about the game.
+- Fix: camfit_vorgrim.py fits a perspective camera (yaw, pitch, distance, scale, centre) of the concept to the remeshed body by silhouette IoU (0.93; an orthographic fit stopped at 0.87, and the head needs its own fit); paint_vorgrim.py projects the concept onto texels the camera sees, facing it, clear of silhouette and depth edges, and moves the generator's paint class by class (steel, scales, lava) onto the concept's mean and spread elsewhere. The back, which the concept never shows, loses the generator's yellow smears and takes the front's level. Steel is graded by number (median 82), lava capped under white, glow and metal maps written from the same classes.
+- Prevention: judge a generated mesh by shape and budget the paint as a separate step; grade for game light by albedo statistics against heroes already seen in a real build, not by an offline render; keep the camera fit files with the source so the paint is reproducible.
+- Related: L459, L457, L411, L307, L004
+- Evidence: unity/Tools~/blenderforge/paint_vorgrim.py, camfit_vorgrim.py; unity/Tools~/artgen/sources/vorgrim/v3/cam_body.npy; scratchpad ctd/vorgrim/vorgrim_v3_sheet.jpg
+
+## L462 - Arms hanging beside hip plates in the generated pose: weights leak across the gap and the remesh welds what touches
+- Status: solved
+- Systems: hero-models, tooling, character-td
+- Symptom: rigging Vorgrim's new body, the left tasset grew a spike toward the hand and a shelf opened under the chest in the T-pose; a hand rule (`x > 0.31 and z < 0.80`) made foot spikes; dark shards ran from his right elbow to the hip when the arm lifted; armpits.soften crashed with an IndexError.
+- Cause: in the A-pose the hands hang 3-9 cm from the tassets, so bone heat gave hip plates up to 60 % hand weight; the hand rule was unbounded below; the voxel remesh welded the right elbow to the waist where they touch (11 faces); armpits.py removed vertex groups while iterating the vertex's own group list.
+- Fix: i3d_landmarks_hero_vorgrim.py strips arm bones from everything inside the arm line below the belt, grades a spine share on the flanks (never a hard line, L243), binds hands by a capsule, re-binds hard parts after soften (new opt-in `rigid_after` in i3d_rig.py), and cuts the weld with `trim` + `trim_cap`. armpits.py collects the group indices before removing. Tear area 1289 -> 298, holes 34 -> 0 against the old model's line of 585.
+- Prevention: after any rig of a fused plate body, count faces that join arm-heavy and trunk-heavy vertices (zero is the target) and look at the bind pose coloured by dominant bone before any clip; bound every region rule in all three axes.
+- Related: L243, L456, L460, L282
+- Evidence: unity/Tools~/blenderforge/i3d_landmarks_hero_vorgrim.py, i3d_rig.py (rigid_after), armpits.py; docs/sigilbound/art/tear_baseline.txt (vorgrim)
+
+## L463 - Attaching the old cape put a Legendary 5,000 triangles over its band, and a shared defeat clip buries a greatsword
+- Status: solved
+- Systems: hero-models, rig-runtime, character-td, qa
+- Symptom: body 19.3k + parts gave 29,108 triangles (band 19-24k). In the solver replay Defeat_Slump laid Vorgrim face down on his sword arm with the blade 70 cm under the floor (the previous model 87 cm, Ulfgar 69 cm), and hi_clean's default floor deleted his eyes, teeth and claws.
+- Cause: accessory_attach rebuilt every chain cape as a two-sided 44x76 sheet (about 7,500 triangles) whatever the hero's budget; Defeat_Slump was authored for empty or short-weapon hands; TRELLIS-2 returns eyes, teeth and claws as separate 40-200 point shells.
+- Fix: `--cape-grid NXxNZ` on accessory_attach (Vorgrim 29x50, an odd width so the slit keeps a centre column) with the body remeshed at 16,800: 23,806 triangles. HeroAnim gives Vorgrim `Defeat = "Death01"` (blade on the floor beside him). hi_clean_vorgrim.py keeps shells of 40 points and more.
+- Prevention: add the parts' triangles before choosing the body's remesh target; replay the defeat and death clips for every hero holding a long weapon and read the lowest weapon point per clip, not only the strips; list what a clean-up step deleted before accepting it.
+- Related: L283, L365, L314, L460
+- Evidence: unity/Tools~/blenderforge/accessory_attach.py (--cape-grid), build_vorgrim.sh; unity/Assets/Sigilbound/Core/Kit/HeroAnim.cs (vorgrim); scratchpad vg/scripts/swordfloor.mjs, vg/v3/strips

@@ -399,8 +399,8 @@
    "cape"
   ],
   "batch": "gear-2",
-  "verdict": "pending (rebuilt model, parked on c4f5eb55; open faults L460)",
-  "note": "rebuilt 2026-12-13 by blenderforge/build_vorgrim.sh (accessory_attach): cape chains sb_20..25 x 5 bones with a centre slit, procedural Tail chain sb_30 x 5 bones. SpringRigs vorgrim:tail keeps LieHeight (floor rule only while he lies, L251) and LieGravity; vorgrim:cape meets the tail as capsules (TailR)"
+  "verdict": "pending owner GO (body regenerated 2026-12-21, claude/hero-solids-vorgrim-3; offline strips looked at, no real build yet)",
+  "note": "body regenerated 2026-12-21 (one closed skin; tassets, dragon pauldron and gauntlets are fused plate, so the classifier's skirt proposal on the tassets is not a chain); cape now a 29x50 sheet on the same 6x5 chains; colliders re-measured. Earlier: rebuilt 2026-12-13 by blenderforge/build_vorgrim.sh (accessory_attach): cape chains sb_20..25 x 5 bones with a centre slit, procedural Tail chain sb_30 x 5 bones. SpringRigs vorgrim:tail keeps LieHeight (floor rule only while he lies, L251) and LieGravity; vorgrim:cape meets the tail as capsules (TailR)"
  },
  "perpetua": {
   "chains": [],
