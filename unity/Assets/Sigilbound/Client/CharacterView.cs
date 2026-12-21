@@ -205,6 +205,7 @@ namespace Sigilbound.Client
             Model.localPosition = Vector3.zero;
             StartCoroutine(PopIn(holder));
             _model = built;
+            if (_onMenu) built.SetMenu(true);
             // Face rig (step 154): idle blinks, pained on hits, cheer on victory, eyes shut on death. Null without a rig.
             _face = FaceRig.Attach(built.Root);
             if (_face != null && _dead) _face.Set(FaceExpression.Dead);
@@ -253,6 +254,10 @@ namespace Sigilbound.Client
         // Set by BattleController on the views it makes: a stand-in shown in battle is counted (L427). The proofs and the phone
         // check read the SBMODEL stand-in lines and the battle's SBPERF standins line, which should stay at zero.
         public bool InBattle;
+        // Placed for a menu by App.UpdateLineup (the hero page and its close-up, the gallery, the Home and Friends line-ups), not
+        // for a battle or a review capture: a hero whose spring rig has a menu pose takes it (SpringRig.MenuPose, Ysabeau's wings)
+        public bool OnMenu { get => _onMenu; set { _onMenu = value; if (_model != null) _model.SetMenu(value); } }
+        bool _onMenu;
         public static int BattleStandIns;
         void CountStandIn(string why, double own, double total)
         {

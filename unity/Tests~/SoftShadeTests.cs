@@ -6,7 +6,9 @@
 //   3. the shader, its defaults and the HeroModels row are what this replays (text pins);
 //   4. in every listed model the rect holds only the head and neck, and no triangle crosses its edge;
 //   5. every listed model carries the vertex colour whose alpha fades the lift at the rect's rim (soft_fade.py), and where it fades
-//      the rim is 0 and the middle of the face 1.
+//      the rim is 0 and the middle of the face 1. Ysabeau's is white throughout (soft_fade.py radius 0): full lift;
+//   6. the second rect (_SoftShadeRect2/_SoftShade2, HeroModels.SoftShade2Of) is the same test with its own share: off by default bit
+//      for bit, Ysabeau's sails take no cast shadow, and in her model the rect holds her sails' vertices and nothing else.
 using System;
 using System.IO;
 using System.Linq;
@@ -25,6 +27,7 @@ static class SoftShadeTests
     static readonly (string id, string lit, float[] r, int least)[] Rows =
     {
         ("morwenna", "0.7988f, 0.75f, 1f, 1f", new[] { 0.7988f, 0.75f, 1f, 1f }, 380),
+        ("ysabeau", "0f, 0.755f, 0.165f, 0.97f", new[] { 0f, 0.755f, 0.165f, 0.97f }, 700),
     };
 
     public static void Run(Action<bool, string> check)
@@ -77,10 +80,71 @@ static class SoftShadeTests
             }
             for (int t = 0; t < idx.Length; t += 3) { int c = (inside[idx[t]] ? 1 : 0) + (inside[idx[t + 1]] ? 1 : 0) + (inside[idx[t + 2]] ? 1 : 0); if (c == 1 || c == 2) cross++; }
             check(nIn >= least && other <= 20 && cross == 0, $"soft shade: {id}'s rect holds only the head and neck ({nIn} vertices, {other} of them not on the head or neck bone) and no triangle crosses its edge ({cross})");
-            bool fades = id != "bastian" && id != "ysolde"; int zero = fade == null ? 0 : Enumerable.Range(0, nv).Count(i => inside[i] && fade[i] == 0f), full = fade == null ? 0 : Enumerable.Range(0, nv).Count(i => inside[i] && fade[i] == 1f);
+            if (id == "ysabeau") Sails(check, sh, models, uv, idx, File.ReadAllBytes(glb));
+            bool fades = id != "bastian" && id != "ysolde" && id != "ysabeau"; int zero = fade == null ? 0 : Enumerable.Range(0, nv).Count(i => inside[i] && fade[i] == 0f), full = fade == null ? 0 : Enumerable.Range(0, nv).Count(i => inside[i] && fade[i] == 1f);
             check(fade != null && Enumerable.Range(0, nv).All(i => inside[i] || fade[i] == 1f) && (fades ? zero >= 50 && full >= 100 : full == nIn),
                 $"soft shade: {id}'s model {(fades ? "fades the lift out at the rim" : "keeps the full lift up to the rim")} ({zero} points at 0, {full} at 1 of {nIn})");
         }
+    }
+
+    static void Sails(Action<bool, string> check, string sh, string models, float[] uv, int[] idx, byte[] glb)
+    {
+        float[] bas = { 0f, 0.755f, 0.165f, 0.97f }, off = { 2f, 2f, 2f, 2f }; const float lift = 0.7f; int nv = uv.Length / 2;
+        // the second rect: both rects applied in the shader's order
+        float[] sail = { 0.2642f, 0.6401f, 0.3179f, 0.7407f }; int n2 = 0, bad2 = 0;
+        for (int iu = 0; iu <= 128; iu++)
+            for (int iv = 0; iv <= 128; iv++)
+                for (int k = 0; k <= 20; k++)
+                {
+                    float a = k / 20f, u = iu / 128f, v = iv / 128f, one = Soft(u, v, a, bas, lift); n2++;
+                    if (BitConverter.SingleToInt32Bits(Soft(u, v, one, off, 0f)) != BitConverter.SingleToInt32Bits(one)) bad2++;
+                    if (BitConverter.SingleToInt32Bits(Soft(u, v, one, sail, 0f)) != BitConverter.SingleToInt32Bits(one)) bad2++;
+                    bool inSail = u >= sail[0] && u <= sail[2] && 1f - v >= sail[1] && 1f - v <= sail[3];
+                    if (!inSail && BitConverter.SingleToInt32Bits(Soft(u, v, one, sail, 1f)) != BitConverter.SingleToInt32Bits(one)) bad2++;
+                    if (inSail && Soft(u, v, one, sail, 1f) != 1f) bad2++;
+                }
+        check(bad2 == 0, $"soft shade: the second rect at its defaults leaves the shadow bit for bit as the first rect left it, and Ysabeau's sail rect lifts all of it inside and none outside ({n2} samples, {bad2} differ)");
+        check(sh.Contains("_SoftShadeRect2 (\"Soft shadow UV rect 2 (glTF u0 v0 u1 v1)\", Vector) = (2, 2, 2, 2)") && sh.Contains("_SoftShade2 (\"Soft shadow share lifted in rect 2\", Range(0, 1)) = 0")
+              && sh.Contains("float4 _SoftShadeRect2; float _SoftShade2;") && Regex.Matches(sh, @"float4 _SoftShadeRect2;").Count == 1 && sh.IndexOf("float4 _SoftShadeRect2;") < sh.IndexOf("CBUFFER_END") && Regex.Matches(sh, "CBUFFER_START").Count == 1
+              && sh.Contains("float inSoft2 = step(_SoftShadeRect2.x, i.uv.x) * step(i.uv.x, _SoftShadeRect2.z) * step(_SoftShadeRect2.y, 1.0 - i.uv.y) * step(1.0 - i.uv.y, _SoftShadeRect2.w);")
+              && sh.Contains("atten = lerp(atten, 1.0, _SoftShade2 * inSoft2);") && Regex.Matches(sh, @"\binSoft2\b").Count == 2,
+            "soft shade: the painted shader declares the second rect off the texture and share 0, once, in the one buffer every pass shares, and uses it on the shadow term alone");
+        var row2 = Regex.Match(models, @"SoftShade2Of = new Dictionary<string, \(Vector4, float\)> \{(.*?)\};");
+        var ids2 = row2.Success ? Regex.Matches(row2.Groups[1].Value, "\\[\"(\\w+)\"\\]").Cast<Match>().Select(m => m.Groups[1].Value).ToList() : null;
+        check(ids2 != null && ids2.Count == 1 && ids2[0] == "ysabeau" && row2.Groups[1].Value.Contains("(new Vector4(0.2642f, 0.6401f, 0.3179f, 0.7407f), 1f)")
+              && models.Contains("SoftShade2Of.TryGetValue(id, out var soft2) && mat.HasProperty(\"_SoftShadeRect2\")) { mat.SetVector(\"_SoftShadeRect2\", soft2.rect); mat.SetFloat(\"_SoftShade2\", soft2.lift); }"),
+            $"soft shade: HeroModels.SoftShade2Of holds only ysabeau with the replayed sail rect and share 1 (rows: {(ids2 == null ? "not found" : string.Join(", ", ids2))})");
+        var wing = Wing(glb); int sIn = 0, bodyIn = 0, rodIn = 0, cross2 = 0; var in2 = new bool[nv];
+        for (int i = 0; i < nv; i++)
+        {
+            in2[i] = uv[i * 2] >= sail[0] && uv[i * 2] <= sail[2] && uv[i * 2 + 1] >= sail[1] && uv[i * 2 + 1] <= sail[3];
+            if (in2[i]) { if (wing[i]) sIn++; else bodyIn++; } else if (wing[i]) rodIn++;
+        }
+        for (int t = 0; t < idx.Length; t += 3) { int c = (in2[idx[t]] ? 1 : 0) + (in2[idx[t + 1]] ? 1 : 0) + (in2[idx[t + 2]] ? 1 : 0); if (c == 1 || c == 2) cross2++; }
+        check(sIn == 88 && rodIn == 264 && bodyIn == 0 && cross2 == 0, $"soft shade: Ysabeau's sail rect holds her sails ({sIn} vertices), no body vertex ({bodyIn}) and no triangle crosses its edge ({cross2}); her {rodIn} rib vertices lie outside and keep their shadow");
+    }
+
+    // which vertices ride the wings' rib bones (sb_35..38, sb_70..73)
+    static bool[] Wing(byte[] b)
+    {
+        int jl = BitConverter.ToInt32(b, 12), bin = 20 + jl + 8;
+        var r = System.Text.Json.JsonDocument.Parse(Encoding.UTF8.GetString(b, 20, jl)).RootElement;
+        var at = r.GetProperty("meshes")[0].GetProperty("primitives")[0].GetProperty("attributes");
+        static int Size(int t) => t == 5126 || t == 5125 ? 4 : t == 5123 || t == 5122 ? 2 : 1;
+        (int off, int count, int stride, int type) Acc(int ai, int comps)
+        {
+            var a = r.GetProperty("accessors")[ai]; var bv = r.GetProperty("bufferViews")[a.GetProperty("bufferView").GetInt32()]; int type = a.GetProperty("componentType").GetInt32();
+            int off = bin + (bv.TryGetProperty("byteOffset", out var o1) ? o1.GetInt32() : 0) + (a.TryGetProperty("byteOffset", out var o2) ? o2.GetInt32() : 0);
+            return (off, a.GetProperty("count").GetInt32(), bv.TryGetProperty("byteStride", out var st) ? st.GetInt32() : comps * Size(type), type);
+        }
+        float Num(int t, int p) => t == 5126 ? BitConverter.ToSingle(b, p) : t == 5123 ? BitConverter.ToUInt16(b, p) / 65535f : b[p] / 255f;
+        int Int(int t, int p) => t == 5125 ? (int)BitConverter.ToUInt32(b, p) : t == 5123 ? BitConverter.ToUInt16(b, p) : b[p];
+        var J = Acc(at.GetProperty("JOINTS_0").GetInt32(), 4); var W = Acc(at.GetProperty("WEIGHTS_0").GetInt32(), 4);
+        var joints = r.GetProperty("skins")[0].GetProperty("joints"); var nodes = r.GetProperty("nodes");
+        var isRib = Enumerable.Range(0, joints.GetArrayLength()).Select(k => nodes[joints[k].GetInt32()].TryGetProperty("name", out var nm) && Regex.IsMatch(nm.GetString() ?? "", @"^sb_(3[5-8]|7[0-3])_")).ToArray();
+        var wing = new bool[J.count];
+        for (int i = 0; i < J.count; i++) for (int k = 0; k < 4; k++) if (isRib[Int(J.type, J.off + i * J.stride + k * Size(J.type))] && Num(W.type, W.off + i * W.stride + k * Size(W.type)) > 0f) wing[i] = true;
+        return wing;
     }
 
     static string Root()

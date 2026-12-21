@@ -549,6 +549,26 @@ namespace Sigilbound.Client
             try { System.IO.File.WriteAllText(System.IO.Path.Combine(_shotDir, VideoRoot, name, "encode.json"), $"{{\"gifWidth\": {w}}}"); } catch (Exception) { }
         }
 
+        const float TurntableMargin = 0.92f;   // share of the half picture the hero may fill: room for the idle's sway
+
+        // The nearest distance, never under the usual one, from which every point stays inside the picture at every angle round.
+        static float TurntableFit(List<Vector3> pts, Vector3 look, float el, float fov, float aspect, float usual)
+        {
+            float tan = Mathf.Tan(fov * 0.5f * Mathf.Deg2Rad) * TurntableMargin, best = usual;
+            for (int k = 0; k < 24; k++)
+            {
+                float az = k * Mathf.PI / 12f;
+                var back = new Vector3(Mathf.Sin(az) * Mathf.Cos(el), Mathf.Sin(el), Mathf.Cos(az) * Mathf.Cos(el));   // look to camera
+                var right = new Vector3(Mathf.Cos(az), 0, -Mathf.Sin(az)); var up = Vector3.Cross(back, right);
+                foreach (var p in pts)
+                {
+                    var d = p - look;
+                    best = Mathf.Max(best, Vector3.Dot(d, back) + Mathf.Max(Mathf.Abs(Vector3.Dot(d, up)), Mathf.Abs(Vector3.Dot(d, right)) / aspect) / tan);
+                }
+            }
+            return best;
+        }
+
         // The hero alone (no UI) playing its idle in real time while the camera goes once round it at the clip check's height
         // and distance, on the day look battle's own arena: stage 3-2 at New York noon (FixLookSky) under the battle light
         // (Arena.BrightenBattle), exactly as that fight is lit in play, so colours read true. The Home backdrop it used
@@ -575,6 +595,11 @@ namespace Sigilbound.Client
             const float H = 2.3f;
             var look = centre + new Vector3(0, H * 0.45f, 0);
             float dist = H * 1.9f, el = 18f * Mathf.Deg2Rad, frames = VideoSeconds * TrailerFps;
+            // Wide wings and tall crests ran out of the picture (Ysabeau, run 50746133902): the camera backs off just enough to keep
+            // the whole hero in frame all the way round. A hero who fits keeps the usual distance, so old and new videos match.
+            float fit = TurntableFit(WorldVerts(v.gameObject), look, el, 34f, UnityEngine.Screen.width / (float)Mathf.Max(1, UnityEngine.Screen.height), dist);
+            ShotLog($"SBVIDEO {name} camera distance {fit:0.00} m (usual {dist:0.00} m)");
+            dist = fit;
             yield return Clip(name, VideoSeconds, null, VideoRoot, i =>
             {
                 float az = (55f + 360f * i / frames) * Mathf.Deg2Rad;   // from the clip check's front (55 degrees round)
