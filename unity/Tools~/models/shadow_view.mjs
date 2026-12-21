@@ -5,6 +5,7 @@
 //        [--sun PITCH,YAW ...] [--texel 0.008] [--bias 1] [--nbias 1] [--mode lit,shadow,albedo,skin] [--casters] [--box x0,y0,z0,x1,y1,z1]
 //   --sun   Unity Euler angles of the light relative to a hero who faces +z (several: one column each)
 //   --az    Unity camera azimuth, as in the clip tour (0 front, 50 left, -50 right, 55 battle front, -125 battle back)
+//   --soft u0,v0,u1,v1,share: lift that share of the shadow inside a UV rect (shader _SoftShade)
 //   --texel shadow map texel in metres (Medium, first cascade, close camera: about 0.008); biases as URP's asset
 //   --tid PREFIX  also writes the triangle drawn at each pixel (int32, one file per picture)
 //   --casters  lists, for shadowed face points turned to the sun inside --box, which mesh part casts the shadow
@@ -15,7 +16,7 @@ import { loadHero, skin, skinWorld } from "./tear_check.mjs";
 
 const args = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
-const valued = ["--clip", "--u", "--az", "--el", "--zoom", "--cy", "--sun", "--texel", "--bias", "--nbias", "--mode", "--box", "--size", "--tid"];
+const valued = ["--clip", "--u", "--az", "--el", "--zoom", "--cy", "--sun", "--texel", "--bias", "--nbias", "--mode", "--box", "--size", "--tid", "--soft"];
 const pos = args.filter((a, i) => !a.startsWith("--") && !valued.includes(args[i - 1]));
 const [out, ...specs] = pos;
 const S = +opt("--size", 480), clip = opt("--clip", null), U = +opt("--u", 0.3), zoom = +opt("--zoom", 7), cyA = +opt("--cy", 1.68);
@@ -84,6 +85,7 @@ function shadowMap(h, P, N, L, k) {   // k: metres per mesh unit
     return [w ? s / w : 1, best];
   };
 }
+const soft = opt("--soft", null)?.split(",").map(Number);   // u0,v0,u1,v1,share in glTF UV: HeroModels.SoftShadeOf
 const cols = []; for (const s of suns) for (const a of azs) for (const m of modes) cols.push([s, a, m]);
 const W = cols.length * S, img = new PNG({ width: W, height: specs.length * S });
 specs.forEach((spec, row) => {
@@ -109,7 +111,7 @@ specs.forEach((spec, row) => {
         const ev = bl.map((q) => q * lm(al0) / Math.max(lm(bl), 1e-4)), g = ev.map((q) => Math.sqrt(Math.min(1, q))), mx = Math.max(...g), mn = Math.min(...g), d = mx - mn, sat = d / (mx + 1e-5);
         let hue = d < 1e-5 ? 0 : mx === g[0] ? ((g[1] - g[2]) / d) / 6 : mx === g[1] ? (2 + (g[2] - g[0]) / d) / 6 : (4 + (g[0] - g[1]) / d) / 6; hue = Math.abs(hue - Math.round(hue));
         const sk = (1 - ss(0.06, 0.10, hue)) * ss(0.18, 0.28, sat) * (1 - ss(0.62, 0.75, sat)) * ss(0.38, 0.5, mx);
-        const [s0, cast] = sh(p), atten = 1 - 0.82 * (1 - s0), ndl = dot(n, L), wr = Math.min(1, Math.max(0, (ndl + 0.35) / 1.35)), sw = Math.min(1, Math.max(0, (ndl + 0.5) / 1.5));
+        const [s1, cast] = sh(p), s0 = soft && u >= soft[0] && u <= soft[2] && v >= soft[1] && v <= soft[3] ? s1 + (1 - s1) * soft[4] : s1, atten = 1 - 0.82 * (1 - s0), ndl = dot(n, L), wr = Math.min(1, Math.max(0, (ndl + 0.35) / 1.35)), sw = Math.min(1, Math.max(0, (ndl + 0.5) / 1.5));
         if (args.includes("--casters") && s0 < 0.5 && ndl > 0.1 && cast >= 0 && (!box || p.every((q, m) => q > box[m] && q < box[m + 3]))) { const id = part(cast); const e = who.get(id) || [0, [0, 0, 0]]; e[0]++; for (let m = 0; m < 3; m++) e[1][m] += (P[h.I[cast * 3] * 3 + m] - e[1][m]) / e[0]; who.set(id, e); }
         const Lc = [1.7, 1.55, 1.3], amb = [0.42, 0.36, 0.42], o = ((row * S + y) * W + ci * S + x) * 4;
         for (let m = 0; m < 3; m++) {

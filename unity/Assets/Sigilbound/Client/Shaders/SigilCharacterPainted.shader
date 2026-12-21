@@ -55,6 +55,9 @@ Shader "Sigilbound/CharacterPainted"
         // Share of the battle midtone lift (_SigilLift, BattleLight.Lifted) this hero takes: 1 for every hero; 0 keeps black paint
         // black (HeroModels.MidLiftOf: Ilsabet's blackened plate read slate grey under it, art 3 build 49209217255, L394).
         _MidLift ("Battle midtone lift share (HeroModels.MidLiftOf)", Range(0, 1)) = 1
+        // Soft face shadow, per hero (HeroModels.SoftShadeOf): the share of the sun's shadow lifted inside one UV rect. 0 = every hero as before.
+        _SoftShadeRect ("Soft shadow UV rect (glTF u0 v0 u1 v1)", Vector) = (2, 2, 2, 2)
+        _SoftShade ("Soft shadow share lifted", Range(0, 1)) = 0
         [Enum(UnityEngine.Rendering.CullMode)] _Cull ("Cull", Float) = 2
     }
 
@@ -95,6 +98,7 @@ Shader "Sigilbound/CharacterPainted"
             float _GoldGuess;
             float _DarkLift;
             float _MidLift;
+            float4 _SoftShadeRect; float _SoftShade;
         CBUFFER_END
 
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
@@ -383,6 +387,10 @@ Shader "Sigilbound/CharacterPainted"
                 // --- the light: the scene's sun, or the hero page's studio key ---
                 float3 L = light.direction, Lc = light.color;
                 float atten = light.shadowAttenuation * light.distanceAttenuation;
+                // Soft face shadow (HeroModels.SoftShadeOf, L493): a face that shades itself under a high sun drew dark streaks under the
+                // eyes and on the neck (Bastian). The rect is in glTF UV, so v is 1 - uv.y. At the default 0, atten is unchanged (SoftShadeTests).
+                float inSoft = step(_SoftShadeRect.x, i.uv.x) * step(i.uv.x, _SoftShadeRect.z) * step(_SoftShadeRect.y, 1.0 - i.uv.y) * step(1.0 - i.uv.y, _SoftShadeRect.w);
+                atten = lerp(atten, 1.0, _SoftShade * inSoft);
                 float studio = saturate(_SigilStudio);
                 // Terms that are exactly zero in battle (studio 0: the hero page's studio light, fill, kicker and close-up light;
                 // no night rim by day; no key edge at night) sit behind branches on those uniforms, so a battle pixel skips
