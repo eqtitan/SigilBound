@@ -102,7 +102,7 @@ static class CalmEdgeTests
               && models.Contains("CalmEdgeOf.TryGetValue(id, out var calm) && mat.HasProperty(\"_CalmRect\")) { mat.SetVector(\"_CalmRect\", calm.rect); mat.SetFloat(\"_CalmEdge\", calm.keep); mat.SetFloat(\"_CalmRamp\", calm.ramp); }"),
             $"calm edge: HeroModels.CalmEdgeOf holds only leofric (replayed rect, edge share and ramp share) and ysabeau (her leggings' and hair's rect, edge share 0, ramp as before) (rows: {(ids == null ? "not found" : string.Join(", ", ids))})");
 
-        // 5. Ysabeau's rect (and its mirror) holds her leggings' and her hair's 6539 vertices and nothing else (L367, ysabeau_legcalm.py, ysabeau_haircalm.py)
+        // 5. Ysabeau's rect (and its mirror) holds her leggings', hair's, collar's, neckband's and shoulder caps' 6339 vertices and nothing else (L367, ysabeau_legcalm.py, ysabeau_haircalm.py, ysabeau_cardfit.py)
         string ysPath = Path.Combine(root, "Tools~", "models", "heroes_hd", "SB_Hero_ysabeau_HD.glb");
         if (File.Exists(ysPath))
         {
@@ -119,7 +119,7 @@ static class CalmEdgeTests
                 int c = (yin[yidx[t]] ? 1 : 0) + (yin[yidx[t + 1]] ? 1 : 0) + (yin[yidx[t + 2]] ? 1 : 0);
                 if (c == 1 || c == 2) yCross++;
             }
-            check(yIn == 6539 && yCross == 0, $"calm edge: Ysabeau's calm rect (and its mirror) holds exactly her leggings' and hair's 6539 vertices ({yIn}) and no triangle crosses its edge ({yCross})");
+            check(yIn == 6339 && yCross == 0, $"calm edge: Ysabeau's calm rect (and its mirror) holds exactly the 6339 vertices of her leggings, hair, collar, neckband and shoulder caps ({yIn}) and no triangle crosses its edge ({yCross})");
         }
         // 4. the rect holds only the cape in Leofric's model
         string glbPath = Path.Combine(root, "Tools~", "models", "heroes_hd", "SB_Hero_leofric_HD.glb");
