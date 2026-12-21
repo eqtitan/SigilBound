@@ -399,7 +399,7 @@ static class SpringTests
                 for (int i = 0; i < 2 * angs.Length * 3; i++) maxY = Math.Max(maxY, sp.Tail(i).Y);
                 float Wide(SpringSolver x) => (float)(Math.Acos(Math.Max(-1f, Math.Min(1f, SVec.Dot(Dir(x, 0, 0), Dir(x, angs.Length - 1, 0))))) * 180 / Math.PI);
                 float Out(SpringSolver x) { float o = 0; for (int c8 = 0; c8 < 2 * angs.Length; c8++) { var d = x.Tail(c8 * 3 + 2) - x.Head(c8 * 3); o = Math.Max(o, (float)Math.Sqrt(d.X * d.X + d.Z * d.Z)); } return o; }
-                check(sp.SpreadAmount > 0.99f && minY > 0.02f - 2e-3f && maxY < 0.10f && Wide(sp) > 70f && Out(sp) > 0.4f && Out(fo) < Out(sp) - 0.1f,
+                check(sp.SpreadAmount > 0.99f && minY > 0.02f - 2e-3f && maxY < 0.035f && Wide(sp) > 70f && Out(sp) > 0.4f && Out(fo) < Out(sp) - 0.1f,
                     $"spring: LieSpread lays the open fan on the ground beside her (joints {minY * 100:0.0}..{maxY * 100:0.0} cm up through the fall and after, fan {Wide(sp):0} deg wide, ribs reach {Out(sp) * 100:0} cm out; the lying fold {Out(fo) * 100:0} cm)");
             }
             // menu pose (SpringRig.MenuPose, SpringSolver.SetMenu): shown on a menu the fans take a pose of their own (Ysabeau's wings
