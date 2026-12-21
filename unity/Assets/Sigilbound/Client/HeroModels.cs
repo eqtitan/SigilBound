@@ -954,6 +954,7 @@ namespace Sigilbound.Client
             ["leofric"] = new CalmEdge { rect = new Vector4(0.1875f, 0.42969f, 0.21094f, 0.45312f) },
             ["pyrrhus"] = new CalmEdge { rect = new Vector4(0.07812f, 0.34375f, 0.10156f, 0.36719f), fold = 0.08f },
             ["nyssa"] = new CalmEdge { rect = new Vector4(0.247f, 0.803f, 1f, 1f), mirror = 0f },
+            ["stormbearer"] = new CalmEdge { rect = new Vector4(0.66667f, 0.00781f, 0.68229f, 0.03125f), fold = 0.08f },
         };
 
         // Heroes whose metal map marks their real gold (Resources/GoldMapped.txt, one hero id per line, '#' comments): the shader's

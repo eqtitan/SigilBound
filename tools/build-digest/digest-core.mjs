@@ -304,19 +304,28 @@ export function testerChecklist(entries, build, date) {
 // ---------- the page (order agreed with the Release Captain, 2026-12-05) ----------
 // 1 header (run, branch, exact head sha built, build, task) · 2 one row per gate signal · 3 APK · 4 what changed since
 // the baseline build · 5 smoke coverage · then the details (exceptions, breaks, tours, clip check, perf, CI notes).
-export const APK_GATE = 190_000_000, APK_PLAY = 200_000_000, APK_LINES_MB = [185.0, 188.5];
+// The owner's ceiling for the tester APK (2026-12-05) and the warning line: the same numbers as the android job's "APK size
+// budget" step, which is the gate that stops a build (digest.test.mjs keeps them equal).
+export const APK_LIMIT = 220_000_000, APK_WARN = 210_000_000;
+export const apkState = (bytes) => (!bytes ? null : bytes > APK_LIMIT ? 'FAIL' : bytes > APK_WARN ? 'WARN' : 'ok');
 const mb = (b) => (b / 1_000_000).toFixed(1) + ' MB';
 const code = (s) => '`' + String(s).replace(/`/g, "'") + '`';
 
 export function render(a, meta = {}) {
   const L = []; const base = meta.baseline ?? null;
   const g = gates(a, base);
-  const bad = g.some((r) => r.gate !== 'Exceptions' ? r.n > 0 : a.exceptions.some((e) => e.ours));
+  const bad = g.some((r) => r.gate !== 'Exceptions' ? r.n > 0 : a.exceptions.some((e) => e.ours)) || apkState(a.apkBytes) === 'FAIL';
   // 1. header
   L.push(`# Build digest${meta.build ? ': build ' + meta.build : meta.title ? ': ' + meta.title : ''}`, '');
   L.push('| Run | Branch | Head sha built | Build | Task |', '|---|---|---|---|---|');
   L.push(`| ${meta.run ?? '?'} | ${meta.branch ?? '?'} | ${meta.commit ? code(meta.commit) : '?'} | ${meta.build ?? '?'} | ${meta.task ?? '?'} |`, '');
   L.push(`**${bad ? 'LOOK' : 'CLEAN'}**${base ? ` · compared with build ${base.build} (${base.sha ? String(base.sha).slice(0, 8) : '?'})` : ' · no baseline build to compare with'}`, '');
+  if (a.apkBytes) {
+    const st = apkState(a.apkBytes), d = base?.apkBytes ? (a.apkBytes - base.apkBytes) / 1e6 : null, left = (APK_LIMIT - a.apkBytes) / 1e6;
+    const room = st === 'FAIL' ? `**FAIL: ${(-left).toFixed(1)} MB over the ${APK_LIMIT / 1e6} MB limit**`
+      : `${st === 'WARN' ? `**WARNING: over the ${APK_WARN / 1e6} MB line**, ` : ''}${left.toFixed(1)} MB left under the ${APK_LIMIT / 1e6} MB limit`;
+    L.push(`**APK ${mb(a.apkBytes)}** · ${d === null ? 'no earlier size to compare with' : `${d >= 0 ? '+' : ''}${d.toFixed(2)} MB since build ${base.build}`} · ${room}`, '');
+  }
   // 2. gate rows
   L.push('| Gate signal | Count | Note |', '|---|---|---|');
   for (const r of g) L.push(`| ${r.gate} | ${r.n === 0 ? '0' : '**' + r.n + '**'} | ${r.note ?? ''} |`);
@@ -330,8 +339,7 @@ export function render(a, meta = {}) {
       const d = actMb - a.apkEstimateMb;
       L.push(`- Tests~ "apk budget" estimate: ${a.apkEstimateMb.toFixed(1)} MB · difference ${d >= 0 ? '+' : ''}${d.toFixed(1)} MB${Math.abs(d) > 1 ? ' **(over 1 MB: the estimate is off, check ApkBaseline)**' : ''}`);
     } else L.push('- Tests~ "apk budget" estimate: not in these logs');
-    L.push(`- Distance to the lines: ${APK_LINES_MB.map((x) => `${x.toFixed(1)} MB: ${(x - actMb).toFixed(1)} MB${x - actMb < 0 ? ' **over**' : ''}`).join(' · ')} · gate ${mb(APK_GATE)}: ${(APK_GATE / 1e6 - actMb).toFixed(1)} MB · Play ${mb(APK_PLAY)}: ${(APK_PLAY / 1e6 - actMb).toFixed(1)} MB`);
-    if (base?.apkBytes) { const d = (a.apkBytes - base.apkBytes) / 1e6; L.push(`- vs build ${base.build}: ${d >= 0 ? '+' : ''}${d.toFixed(2)} MB`); }
+    L.push(`- Lines: warning ${mb(APK_WARN)} (${(APK_WARN / 1e6 - actMb).toFixed(1)} MB away) · limit ${mb(APK_LIMIT)} (${(APK_LIMIT / 1e6 - actMb).toFixed(1)} MB away)`);
   } else L.push(`- No APK in this run (the android job was skipped, as in a proof run, or its size didn't reach this job)${a.apkEstimateMb ? ` · Tests~ estimate ${a.apkEstimateMb.toFixed(1)} MB` : ''}`);
   L.push('');
   // 4. what changed

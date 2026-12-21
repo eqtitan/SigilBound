@@ -8,6 +8,9 @@
 ## 2026-12-21 | Morwenna's face
 fix: Morwenna's face no longer shows dark stripes on her cheek on the home screen.
 
+## 2026-12-21 | Stormbearer's cloth cape
+change: Stormbearer's cape is real storm grey-blue cloth that folds and sways.
+
 ## 2026-12-21 | Nyssa's long cloak
 change: Nyssa wears a long dark cloak like her card.
 

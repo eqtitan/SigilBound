@@ -1,0 +1,50 @@
+# Every shot of the display-matrix tour, at every shape, in order (Client/ShotsMode.cs MatrixShots; file NN-<name>.png). "budget" = it must also have
+# its SBBUDGET line. tools/ci/tour-check.mjs fails the job when one is missing (L460). A new tour step: add its name here.
+matrix-home
+matrix-modes
+matrix-heroes
+matrix-summon
+matrix-trials
+matrix-achievements
+matrix-quests
+matrix-calendar
+matrix-renown
+matrix-quests-weekly
+matrix-quests-monthly
+matrix-calendar-claimed
+matrix-hunt
+matrix-market
+matrix-events
+matrix-home-quest-plates
+matrix-home-reward-banner
+matrix-home-quests-done
+matrix-titan
+matrix-dungeon
+matrix-campaign-act1
+matrix-campaign-ch10
+matrix-campaign-act2
+matrix-orchard-reveal
+matrix-orchard
+matrix-orchard-mythical
+matrix-ashmira-hero
+matrix-ftue-tutorial-train
+matrix-ftue-summon-joined
+matrix-ftue-home-next
+matrix-ftue-modes-hard-locked
+matrix-ftue-map-hard-locked
+matrix-ftue-home-rankup
+matrix-ftue-defeat-advice
+matrix-ftue-prepare-fodder
+matrix-ftue-power-level
+matrix-feedback
+matrix-consent
+matrix-consent-details
+matrix-codex
+matrix-battle-10-6-start budget
+matrix-battle-10-6-mid budget
+matrix-battle-10-6-late budget
+matrix-battle-10-6-names
+matrix-battle-11-1-start budget
+matrix-battle-11-1-mid budget
+matrix-battle-11-1-late budget
+matrix-battle-boss-staged budget

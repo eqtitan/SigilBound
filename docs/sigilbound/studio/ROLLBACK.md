@@ -21,14 +21,15 @@ Only the **newest** main build decides. For it:
 1. **Running or queued**: wait.
 2. **Green**: nothing; an open `auto-revert` issue is closed with "main is green again".
 3. **Failed with a known flake** (Unity "assigned no seat" / "did not grant a Personal seat", Maven 429, a smoke tour
-   that only hung): re-run the failed jobs once and say so in the issue. The same flake twice: stop.
+   that only hung, a tour its time limit or the watchdog cut off with no other error in that job: `Tour incomplete`, L460): re-run the failed jobs once and say so in the issue. The same flake twice: stop.
 4. **Failed for real**: take every first-parent commit after the newest `build-NNN` tag that touches the build paths
    (`unity/`, `public/game/models/`, `public/game/version.js`, the Unity workflow). Make **one** commit on the failing
    commit that puts every file those commits changed back to the tagged build (files a kept docs commit also changed
    keep main's version). Push it to `auto-revert/run-<id>`, open a PR labelled `auto-revert`, run the `checks-only`
    task on it, comment on each undone PR, and open or update the `auto-revert` issue (it @-mentions the owner, or the
    repo variable `ROLLBACK_NOTIFY`).
-5. **Auto-revert PR open**: no checks run yet -> dispatch `checks-only`; running -> wait; green -> merge it
+5. **Auto-revert PR open**: the newest finished main build passed -> close the PR and the issue, nothing is undone (L463);
+   it conflicts with main -> label it `auto-revert-stuck`, stop. Otherwise: no checks run yet -> dispatch `checks-only`; running -> wait; green -> merge it
    (`--match-head-commit`) and dispatch the main build (task `build-apk`); red -> label it `auto-revert-stuck`, stop.
 
 Guards: never revert a revert (a failing revert merge, or a revert among the commits, stops); never past the newest
