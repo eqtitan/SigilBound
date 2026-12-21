@@ -4813,3 +4813,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: paint folds on dark cloth fewer and softer than looks right offline; before copying a CalmEdgeOf row check what is painted in the rect's mirror, and add the test that the rect holds only the cloth (it caught a rect 0.007 too wide that clipped her antennae). Tuck old geometry by moving welded points, never by deleting faces.
 - Related: L454, L458, L459, L456, L461
 - Evidence: commits 7b1ce58e2, 79d54389a, 6cc7f99e9, e21379cc0 (art/nyssa-long-capelet); runs 50743475967, 50811856094, 50819809743 (fresh reviewer: GO WITH NOTES, no new fault at battle size)
+
+## L463 - Tester tools for everyone would have shipped the cheats to everyone, and three ways a lock or a hold can be weaker than it looks
+- Status: solved
+- Systems: ui, platform, telemetry, tests
+- Symptom: PR #262 put cheats, launch flags and quick feedback in every tester build. Read before merging (no build was spent): the three-finger hold fired on any three touches present for 0.6 s; the report's State line vanished whenever reading the battle threw, and with it any note about cheats; a quick report over a fight was replaced by the results window when the fight ended. a toast from Friends ("You and NAME are now friends") outlives its screen, so a picture taken on Home could hold a name.
+- Cause: finger counts alone can't tell a deliberate hold from thumbs at rest or a phone's own three-finger screenshot swipe. One try/catch around the whole line dropped the part that matters with the part that failed. An "unlocked" flag in PlayerPrefs can be typed into the Windows registry, and Rfc2898DeriveBytes finds its hash class by name, which Android stripping can remove (as L417).
+- Fix: Core/DevTools.cs. HoldGesture: exactly N fingers that land within 0.35 s and stay within 24 dp. DevLock: a salted slow hash in the repo, PBKDF2 written out over HMACSHA256, and a device token that is the masked derived key, so it can't be made without the code. DevTools.Use gates and records every cheat; DevTools.State puts the cheats first even when the rest fails. The fight waits while the window is open.
+- Prevention: a lock's stored state must prove the secret was known, not say "yes"; every guarded action goes through one gate that also records it (DevToolsTests). Tester-only names are in StoreBuildTests' scan, which must also find each of them in the tester variant. Three-finger and four-finger holds still need a try on a real phone: CI has no touch screen.
+- Related: L417, L201, L150, L224
+- Evidence: unity/Assets/Sigilbound/Core/DevTools.cs; unity/Tests~/DevToolsTests.cs; tools/dev-code/make-code.mjs

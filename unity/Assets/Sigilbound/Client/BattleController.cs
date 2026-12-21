@@ -120,11 +120,7 @@ namespace Sigilbound.Client
             _bossMusic = campaign && Game.IsBossStage(spec.Stage);
             Sound.I?.StartMusic(IsTitan ? "titan" : _bossMusic ? null : campaign && chapter >= ClassicChapters ? "act2" : "battle");
             Sound.I?.Ambience(GameData.ThemeOf(Mathf.Min(chapter, Chapters.Length - 1)), IsTitan);   // a quiet bed of the arena's weather
-            Time.timeScale = Mathf.Clamp(G.S.settings.speed, 1, 3)
-#if !SB_STORE
-                * App.DebugSpeed   // tester builds: Settings > Developer tools > speed boost
-#endif
-                ;
+            Time.timeScale = PlaySpeed;
             if (_loop != null) StopCoroutine(_loop);   // a battle begun over a running one: one loop only (two acted at once)
             if (_standInsTag != null) LogStandIns();   // a battle begun over a finished one (replay, climb): its count first
             _battleT0 = Time.realtimeSinceStartup; CharacterView.BattleStandIns = 0; _standInsLogged = false; _standInsTag = $"{spec.Mode} {spec.Stage}";
@@ -1421,7 +1417,7 @@ namespace Sigilbound.Client
             float sb = Mathf.Max(38, Ui.Tap * 0.85f);
             var sp = new Rect(right - sb, top + (bs - sb) / 2, sb, sb);
             if (RoundButton(sp, Icon.Speed, $"{G.S.settings.speed}x", G.S.settings.speed > 1))
-            { G.S.settings.speed = G.S.settings.speed >= 3 ? 1 : G.S.settings.speed + 1; if (!_paused) Time.timeScale = _finished ? 1 : G.S.settings.speed; App.Save(); }
+            { G.S.settings.speed = G.S.settings.speed >= 3 ? 1 : G.S.settings.speed + 1; if (!_paused) Time.timeScale = _finished ? 1 : PlaySpeed; App.Save(); }
             var au = new Rect(sp.x - 8 - sb, sp.y, sb, sb);
             if (RoundButton(au, Icon.Auto, Climbing ? Words.Climb : "Auto", Auto)) ToggleAuto();
             HudAutoSpeed = new Rect(au.x, au.y, sp.xMax - au.x, sb);
@@ -1543,6 +1539,11 @@ namespace Sigilbound.Client
 
         // The Retreat? dialog paused the fight itself: once it closes without a retreat, play resumes at the battle speed.
         bool _retreatHold;
+#if !SB_STORE
+        // The feedback window opened over a fight (F1, three fingers): the fight waits the same way, so its results can't open
+        // over a half-written report.
+        public void HoldForWindow() { if (InProgress && !_paused) { _paused = true; Time.timeScale = 0; _retreatHold = true; } }
+#endif
         void ResumeAfterRetreat()
         {
             if (!_retreatHold || App.ModalOpen) return;
@@ -1550,10 +1551,23 @@ namespace Sigilbound.Client
             if (_paused) { if (_finished) _paused = false; else TogglePause(); }
         }
 
+        // The battle clock's speed: the player's 1x/2x/3x, times the Developer tools boost in tester builds (1 while locked).
+        float PlaySpeed
+        {
+            get
+            {
+                float s = Mathf.Clamp(G.S.settings.speed, 1, 3);
+#if !SB_STORE
+                s *= DevTools.Speed;
+#endif
+                return s;
+            }
+        }
+
         void TogglePause()
         {
             _paused = !_paused;
-            Time.timeScale = _paused ? 0 : (_finished ? 1 : Mathf.Clamp(G.S.settings.speed, 1, 3));
+            Time.timeScale = _paused ? 0 : (_finished ? 1 : PlaySpeed);
         }
 
         // A round corner button with a drawn icon and a caption. "On" also shows as a lit ring and a gold dot, not only a

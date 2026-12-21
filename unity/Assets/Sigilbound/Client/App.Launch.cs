@@ -1,10 +1,13 @@
 #if !SB_STORE
 // Launch flags (tester builds only; the Play Store build, SB_STORE, doesn't compile this file: StoreBuildTests).
+// They work only on a device where the owner's code has unlocked Developer tools (App.DebugMenu.cs, Core/DevTools.cs);
+// anywhere else every -sbDev flag is ignored and the game starts as usual. CI uses none of them (its tours are -sbShots).
 // They put the game in a known state at start so a bug can be reproduced, or a screen looked at, without playing there.
 // Same style as the screenshot tour's flags (-sbShots=, -sbLocale=). Windows:
 //   Sigilbound.exe -sbDevSave=C:\saves\late.txt -sbDevSeed=7 -sbDevBattle=stage:60 -sbDevGod -sbDevShot=C:\shots\a.png
 // Android (not tried yet): adb shell am start -n <package>/com.unity3d.player.UnityPlayerActivity -e unity "-sbDevScreen=Heroes"
-// Any -sbDev flag makes the run THROWAWAY: nothing is written to the real save unless -sbDevWrite is given.
+// Any -sbDev flag makes the run THROWAWAY: nothing is written to the real save unless -sbDevWrite is given
+// (one exception: the tutorial counts as done afterwards).
 //   -sbDevSave=<file>       load this save (an SB1. save code, or the save's JSON) instead of the phone's own
 //   -sbDevNew               no save yet: start a new game with the first starter (so there is a team to play with)
 //   -sbDevSeed=<n>          seed the game's random numbers (battles, summons, drops): the same seed and the same
@@ -31,12 +34,15 @@ namespace Sigilbound.Client
         static string _launchNote = "";
         static string LaunchValue(string prefix) { foreach (var a in Environment.GetCommandLineArgs()) if (a.StartsWith(prefix, StringComparison.Ordinal)) return a.Substring(prefix.Length); return null; }
         static bool LaunchFlag(string name) => Environment.GetCommandLineArgs().Any(a => a == name);
-        static bool LaunchAny() => string.IsNullOrEmpty(ShotsArg()) && Environment.GetCommandLineArgs().Any(a => a.StartsWith("-sbDev", StringComparison.Ordinal));
+        static bool LaunchAny() => DevTools.Unlocked && LaunchAsked();
+        static bool LaunchAsked() => string.IsNullOrEmpty(ShotsArg()) && Environment.GetCommandLineArgs().Any(a => a.StartsWith("-sbDev", StringComparison.Ordinal));
 
         // Before the arena is built (the cleared stages choose its scenery): the save, the seed, the cheats, the battle options.
         void ApplyLaunchEarly()
         {
-            if (!LaunchAny()) return;
+            Feedback.StateProvider = QuickState;
+            RestoreDevTools();   // first: the flags below need the unlock
+            if (!LaunchAny()) { if (LaunchAsked()) Debug.Log("SBDEV: launch flags ignored (locked on this device)"); return; }
             NoSave = !LaunchFlag("-sbDevWrite");
             var file = LaunchValue("-sbDevSave=");
             if (!string.IsNullOrEmpty(file))
@@ -46,21 +52,20 @@ namespace Sigilbound.Client
                     var txt = File.ReadAllText(file).Trim();
                     var sd = txt.StartsWith("{", StringComparison.Ordinal) ? SaveCodec.FromJson(txt) : SaveCodec.FromCode(txt);
                     if (sd == null) Debug.LogWarning("SBDEV: " + file + " is not a save code or save JSON; using the normal save");
-                    else { G = new Game(sd); _launchNote += $" save {Path.GetFileName(file)}"; }
+                    else if (DevTools.Use("loaded save")) { G = new Game(sd); _launchNote += " · loaded save"; }
                 }
                 catch (Exception e) { Debug.LogWarning("SBDEV: could not read " + file + ": " + e.Message); }
             }
-            if (int.TryParse(LaunchValue("-sbDevSeed="), out int seed)) { G = new Game(G.S, seed); _launchNote += $" seed {seed}"; }
-            if (LaunchFlag("-sbDevNew") && !G.S.started) { G.StartWith(GameData.Starters[0]); _launchNote += " new game"; }
+            if (int.TryParse(LaunchValue("-sbDevSeed="), out int seed) && DevTools.Use("fixed seed")) { G = new Game(G.S, seed); _launchNote += $" · seed {seed}"; }
+            if (LaunchFlag("-sbDevNew") && !G.S.started && DevTools.Use("new game")) { G.StartWith(GameData.Starters[0]); _launchNote += " · new game"; }
             G.EnsureDaily();
             var doList = LaunchValue("-sbDevDo=");
             if (!string.IsNullOrEmpty(doList))
                 foreach (var k in doList == "all" ? DebugKeys : doList.Split(',').Select(x => x.Trim().ToLowerInvariant()))
                     if (DebugApply(k) == null) Debug.LogWarning("SBDEV: unknown -sbDevDo key '" + k + "' (" + string.Join(" ", DebugKeys) + ")");
-            if (LaunchFlag("-sbDevGod")) Core.Battle.DebugGod = true;
-            if (LaunchFlag("-sbDevOneHit")) Core.Battle.DebugOneHit = true;
-            if (float.TryParse(LaunchValue("-sbDevSpeed="), out float sp)) DebugSpeed = Mathf.Clamp(sp, 1f, 5f);
-            Feedback.StateProvider = QuickState;
+            if (LaunchFlag("-sbDevGod")) DevTools.SetGod(true);
+            if (LaunchFlag("-sbDevOneHit")) DevTools.SetOneHit(true);
+            if (float.TryParse(LaunchValue("-sbDevSpeed="), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float sp)) DevTools.SetSpeed(sp);
             Debug.Log("SBDEV: launch flags on (nothing is saved" + (NoSave ? "" : "... except that -sbDevWrite is on") + ")" + _launchNote);
         }
 
@@ -78,11 +83,11 @@ namespace Sigilbound.Client
             var scr = LaunchValue("-sbDevScreen=");
             if (!string.IsNullOrEmpty(scr))
             {
-                if (Enum.TryParse(scr, true, out ScreenId id) && id != ScreenId.Battle && id != ScreenId.Hero && id != ScreenId.Prep) { CloseModal(); Go(id); _launchNote += " screen " + id; }
+                if (Enum.TryParse(scr, true, out ScreenId id) && id != ScreenId.Battle && id != ScreenId.Hero && id != ScreenId.Prep) { CloseModal(); Go(id); _launchNote += " · opened " + id; }
                 else Debug.LogWarning("SBDEV: -sbDevScreen=" + scr + " is not a screen that opens by itself");
             }
             var bat = LaunchValue("-sbDevBattle=");
-            if (!string.IsNullOrEmpty(bat))
+            if (!string.IsNullOrEmpty(bat) && DevTools.Use("started battle"))
             {
                 if (G.Team.Count == 0) G.FillTeam(G.S.heroes);
                 var parts = bat.Split(':'); int n = parts.Length > 1 && int.TryParse(parts[1], out int v) ? v : 0;
@@ -102,6 +107,7 @@ namespace Sigilbound.Client
             float delay = float.TryParse(LaunchValue("-sbDevShotDelay="), out float d) ? d : 5f;
             yield return new WaitForSecondsRealtime(delay);
             CloseModal();
+            if (PrivateOnScreen()) { Debug.LogWarning("SBDEV: no picture, this screen shows names or messages"); yield break; }
             yield return new WaitForEndOfFrame();
             try
             {

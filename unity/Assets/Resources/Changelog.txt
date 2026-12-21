@@ -5,6 +5,9 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-21 | Quick feedback | tester
+new: Spotted something? Hold three fingers still on the screen for a moment (F1 on a PC) and the feedback window opens with a picture of what you were looking at. A fight waits while you write.
+
 ## 2026-12-21 | Stormbearer's cloth cape
 change: Stormbearer's cape is real storm grey-blue cloth that folds and sways.
 

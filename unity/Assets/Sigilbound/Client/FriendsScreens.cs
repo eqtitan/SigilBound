@@ -80,7 +80,7 @@ namespace Sigilbound.Client
             Ui.Panel(c, new Color(0.12f, 0.1f, 0.17f, 0.95f));
             Ui.PlainText(new Rect(c.x + 14, c.y + 8, c.width - 120, 20), $"Signed in as {d.me.name} · your friend code", 12, Palette.Dim);
             Ui.PlainText(new Rect(c.x + 14, c.y + 30, c.width - 120, 40), d.me.code, 30, Palette.Gold, FontStyle.Bold);
-            if (Ui.Button(new Rect(c.xMax - 100, c.y + 20, 86, Mathf.Max(44, Ui.Tap)), "Copy", Ui.Kind.Secondary, 13)) { GUIUtility.systemCopyBuffer = d.me.code; Toast("Friend code copied"); }
+            if (Ui.Button(new Rect(c.xMax - 100, c.y + 20, 86, Mathf.Max(44, Ui.Tap)), "Copy", Ui.Kind.Secondary, 13)) { GUIUtility.systemCopyBuffer = d.me.code; PrivateToast("Friend code copied"); }
 
             c = Row(ref y, 96);
             Ui.Panel(c, new Color(0.12f, 0.1f, 0.17f, 0.95f));

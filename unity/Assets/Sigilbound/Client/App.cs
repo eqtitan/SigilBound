@@ -62,7 +62,7 @@ namespace Sigilbound.Client
             G = new Game(Load());
             G.EnsureDaily();
 #if !SB_STORE
-            ApplyLaunchEarly();   // -sbDev... flags: a known state at start (App.Launch.cs)
+            ApplyLaunchEarly();   // the Developer tools lock, then the -sbDev... flags if it is open (App.Launch.cs)
 #endif
             MigrateRetentionNow();
             Arena = Arena.Create();
@@ -288,7 +288,8 @@ namespace Sigilbound.Client
             if (Screen == ScreenId.Hero && !ModalOpen) UpdateHeroViewer();
             CheckPopups();
 #if !SB_STORE
-            UpdateDebugMenu();       // F2 or four fingers: Developer tools (App.DebugMenu.cs)
+            ReadFingers();
+            UpdateDebugMenu();       // F2 or four fingers, only once unlocked: Developer tools (App.DebugMenu.cs)
             UpdateQuickFeedback();   // tester builds: F1 or three fingers held = feedback with the screen as it is (App.QuickFeedback.cs)
 #endif
             UpdatePower();

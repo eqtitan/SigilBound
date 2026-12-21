@@ -671,15 +671,12 @@ namespace Sigilbound.Core
             ev.Add(new BattleEvent { Type = EvType.Status, Unit = t, Fx = FxType.Broken });
         }
 
-#if !SB_STORE
-        // Tester builds only (Client/App.DebugMenu.cs): both stay false, so no real or simulated battle changes.
-        public static bool DebugGod, DebugOneHit;
-#endif
         void ApplyDamage(Unit t, int dmg, Unit src, List<BattleEvent> ev, bool crit, double em, bool dot)
         {
 #if !SB_STORE
-            if (DebugGod && t.Ally) return;
-            if (DebugOneHit && !t.Ally) dmg = t.Hp + t.MaxHp;
+            // Tester builds only, and only once unlocked (Core/DevTools.cs): both are off otherwise, so no real or simulated battle changes.
+            if (DevTools.God && t.Ally) return;
+            if (DevTools.OneHit && !t.Ally) dmg = t.Hp + t.MaxHp;
 #endif
             int remaining = dmg;
             var shield = t.Shield;
