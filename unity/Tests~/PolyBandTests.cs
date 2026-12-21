@@ -62,7 +62,7 @@ static class PolyBandTests
         if (mode == "warn") { if (unproven.Count > 0) Console.WriteLine("WARN " + trimMsg + " (dispatch the batch build with clip_heroes, then tear_compare.mjs --record)"); check(true, "poly bands (warn mode): trimmed heroes' in-game tear record read"); }
         else check(unproven.Count == 0, trimMsg);
 
-        // ---- no cape takes its hero over the limit (L463) ----
+        // ---- no cape takes its hero over the limit (L464) ----
         // On the trim list the limit is the trim target: prepare-models never trims spring cloth, so every triangle a cape adds over
         // it is cut from the body (Ulfgar's helm, Leofric's and Pyrrhus's shoulder studs). Off the list nothing is cut, so the limit is
         // the rarity band's top (Stormbearer shipped at 29768 of 24000 with only a warning). Heroes over it today are named with their
@@ -87,7 +87,7 @@ static class PolyBandTests
             if (CapeOverLimit(tri.Length / 3, cape, limit, acc)) capeOver.Add($"{id} {tri.Length / 3} triangles ({cape} cape), {rr} {(trims ? "trim target" : "limit")} {limit}" + (acc > 0 ? $", accepted {acc}" : ""));
             else if (tri.Length / 3 > limit) known.Add(id);
         }
-        // the cape tools used to leave the mesh they replaced in the file, and face shapes shorter than the mesh (L463)
+        // the cape tools used to leave the mesh they replaced in the file, and face shapes shorter than the mesh (L464)
         var unused = new List<string>();
         foreach (var glb in Directory.Exists(srcDir) ? Directory.GetFiles(srcDir, "SB_Hero_*_HD.glb").OrderBy(f => f, StringComparer.Ordinal).ToArray() : new string[0])
         {

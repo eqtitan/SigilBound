@@ -29,6 +29,9 @@ namespace Sigilbound.Client
             _feedbackScreen = Screen.ToString();
             CloseModal();
             TelemetryHooks.Feature("feedback");
+#if !SB_STORE
+            if (PrivateOnScreen()) { OpenFeedback(null); Toast("No picture: names or messages were on the screen"); return; }
+#endif
             StartCoroutine(Feedback.Capture(OpenFeedback));
         }
 
@@ -106,6 +109,9 @@ namespace Sigilbound.Client
                     else Toast("Report saved and copied. Paste it in a message to the developer.");
                 }
             });
+#if !SB_STORE
+            if (Screen == ScreenId.Battle) Battle.HoldForWindow();
+#endif
         }
 
         static float Tap => Mathf.Max(44, Ui.Tap);
@@ -381,6 +387,12 @@ namespace Sigilbound.Client
             SettingRow(ref y, b, "Play log", TelemetryHooks.LocalLog ? "Recording battles, summons and errors on this phone only (no names or messages). Attach it to a report. Off deletes it."
                 : "Off. For testers: keeps a log of battles, summons and errors on this phone only, to attach to a report.");
             Chips(ref y, b, new[] { "Off", "On" }, TelemetryHooks.LocalLog ? 1 : 0, i => { TelemetryHooks.LocalLog = i == 1; if (i == 1) TelemetryHooks.SessionStart(false); Toast(i == 1 ? "Play log on (this phone only)" : "Play log off and deleted"); });
+            if (DevTools.Unlocked)   // only on a device where the code was entered (App.DebugMenu.cs)
+            {
+                SettingRow(ref y, b, "Developer tools", "Cheats and shortcuts (resources, stages, heroes, god mode, battle speed). Also F2, or hold four fingers on the screen.");
+                if (Ui.Button(new Rect(b.x, y, b.width, Tap), "Open developer tools", Ui.Kind.Secondary, 13)) { CloseModal(); OpenDebugMenu(); }
+                y += Tap + 10;
+            }
 #endif
             if (TelemetryConfig.Upload) DrawPrivacy(ref y, b);
             if (Screen != ScreenId.Battle)
@@ -441,6 +453,9 @@ namespace Sigilbound.Client
             if (_settingsH > view.height + 1) // a hint that there's more below
                 GUI.DrawTexture(new Rect(view.x, view.yMax - 18, view.width, 18), Ui.GradientTex(new Color(0, 0, 0, 0), new Color(0, 0, 0, 0.45f), null, 2));
             Ui.Text(new Rect(outer.x, outer.yMax - 70, outer.width, 18), $"{Application.productName} v{Application.version}{(Updater.MyBuild > 0 ? $" · build {Updater.MyBuild}" : "")}", 12, Palette.Dim, FontStyle.Normal, TextAnchor.MiddleCenter);
+#if !SB_STORE
+            VersionHold(new Rect(outer.x, outer.yMax - 76, outer.width, 28));
+#endif
             if (Ui.Button(new Rect(outer.x, outer.yMax - 46, outer.width, 44), "Done")) CloseModal();
         }
 

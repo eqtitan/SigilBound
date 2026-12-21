@@ -1,5 +1,5 @@
 """cape_lighten.py - thin a finished sheet cape (cape_sheet.py ... cape_patch.py) so the hero fits his triangle band and
-prepare-models never has to trim his body to pay for the cape (L463).
+prepare-models never has to trim his body to pay for the cape (L464).
 
     python cape_lighten.py SRC.glb DST.glb --nt 40 [--nu 57] --cape-tris 780 [--report]
 

@@ -1765,7 +1765,8 @@ namespace Sigilbound.Client
                     {
                         var w = FaceExpressions.Target(e);
                         foreach (var r in smrs) { var sm = r.sharedMesh; if (sm == null) continue; for (int k = 0; k < 4; k++) { int bi = sm.GetBlendShapeIndex(FaceExpressions.Shapes[k]); if (bi >= 0) r.SetBlendShapeWeight(bi, w[k] * FaceRig.FullWeight(sm, bi)); } }
-                        yield return FaceFrame(m, idle, 20f, 8f, H * 0.5f, H * 1.25f, $"face-{id}-{tier.ToLowerInvariant()}-menu-{e}");
+                        // aimed at the chest: from the hip (0.5) a tall hero's face was above the frame (run 50747815099, L498)
+                        yield return FaceFrame(m, idle, 20f, 8f, H * 0.66f, H * 1.25f, $"face-{id}-{tier.ToLowerInvariant()}-menu-{e}");
                     }
                     Arena.ClearOverride();
                     Destroy(v.gameObject);

@@ -50,7 +50,7 @@ been read off a phone.
 
 So we do not know yet whether the S26+ holds 60 fps at High. Section 4 is the check that tells us.
 
-## 2. APK size: 182.6 of 190 MB
+## 2. APK size: 188.3 of 220 MB (build 2305)
 
 ### 2a. What is in the APK (build 848, 182,581,270 bytes)
 
@@ -86,9 +86,12 @@ So we do not know yet whether the S26+ holds 60 fps at High. Section 4 is the ch
 because Unity 6's `AndroidAssetPacks.GetAssetPackPath` returns no path for install-time packs. The base module comes
 out at about 47-53 MB. Gate: the "Store base module size" step in the android-store job fails if the base is over 150 MB
 or no asset pack is over 50 MB. The first store AAB and a phone install prove it (they need the owner's upload-key
-secrets). The tester APK stays one file, and our 190 MB wall and the plan below still apply to it.
+secrets). The tester APK stays one file, and our 220 MB wall and the plan below still apply to it.
 
 ### 2c. The plan per art stage (release order; gated by `PerfBudgets.ApkPlan`)
+
+**Out of date since the owner raised the ceiling (2026-12-05): the limit is 220 MB, with a warning over 210 MB (APK_SIZE.md, the android
+job, the build digest).** This is the plan as it was written for the old 190 MB wall; its 185 and 188.5 MB lines no longer stop anything.
 
 The wall is 190 MB and the plan keeps 1.5 MB of safety, so no stage may push the estimate above **188.5 MB**.
 
@@ -242,5 +245,5 @@ Send all five reports. The spike lines name their cause: an `[arena ...]` tag po
 | Depth of field policy | PerfBudgetTests | DepthOfField code without `PerfBudgets.DofAllowed` |
 | Hair fade data | PerfBudgetTests (prepared models) | COLOR_0 not unorm8, over 60 KB a hero or 2.5 MB in all |
 | APK plan | PerfBudgetTests | a running total in plan order over 188.5 MB |
-| APK wall | ModelPackTests `apk budget`, android job `APK:` | over 190 MB (warning over 180 MB) |
+| APK wall | ModelPackTests `apk budget`, android job `APK:` | over 220 MB (warning over 210 MB) |
 | Store base module | android-store job, step "Store base module size" (store producer's branch) | base over 150 MB, or no asset pack over 50 MB |

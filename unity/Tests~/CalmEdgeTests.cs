@@ -127,7 +127,7 @@ static class CalmEdgeTests
             check(nIns > 1000 && capeOut == 0 && ncross == 0 && tail == 0, $"calm edge: Nyssa's calm rect holds her whole cloak ({nIns} vertices from vertex {first}, {tail} others after it, {capeOut} cape vertices outside) and no triangle crosses its edge ({ncross})");
         }
 
-        // 4. each rect holds only the cape in its hero's model (Pyrrhus: the same sheet cape as Leofric, cape_patch's own square; both thinned by cape_lighten.py, L463)
+        // 4. each rect holds only the cape in its hero's model (Pyrrhus: the same sheet cape as Leofric, cape_patch's own square; both thinned by cape_lighten.py, L464)
         // maxOff: cape rows not on the chains: the collar rows, and Stormbearer's 798 yoke vertices up to his cord (cape_yoke.py)
         foreach (var (hero, rc, minV, maxOff) in new[] { ("leofric", leo, 414, 400), ("pyrrhus", new[] { 0.07812f, 0.34375f, 0.10156f, 0.36719f }, 432, 400), ("stormbearer", new[] { 0.66667f, 0.00781f, 0.68229f, 0.03125f }, 2000, 1150) })
         {

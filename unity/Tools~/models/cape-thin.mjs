@@ -1,5 +1,5 @@
 // cape-thin.mjs - thin a painted, two-sided cape that is one loose piece (accessory_attach.py: Augustin) so its hero fits his
-// triangle band (L463). Sheet capes from cape_sheet.py use blenderforge/cape_lighten.py instead.
+// triangle band (L464). Sheet capes from cape_sheet.py use blenderforge/cape_lighten.py instead.
 // The cape is one cloth surface drawn twice (each triangle also exists with the opposite winding). One side is simplified with its
 // normals, UVs and bone weights as attributes, and the other side gets exactly the
 // same triangles reversed, so the two never part. Kept vertices keep their exact values; the body is not touched.

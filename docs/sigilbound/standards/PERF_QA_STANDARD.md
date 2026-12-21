@@ -23,7 +23,7 @@ that blocks a merge or a release.
 ## 3. Memory, size, loading, heat and battery
 
 - Memory: PSS under 1.2 GB on High, 0.9 GB on Mid, 0.7 GB on Low; no growth over a 20-minute session (leak check).
-- APK under 190 MB (CI gate; Play's base limit is 200 MB), warning above 180 MB. **[gate]**
+- APK under 220 MB (CI gate, owner ceiling 2026-12-05), warning above 210 MB. **[gate]**
 - Cold start to the home screen under 8 s on High; a battle starts under 2 s after Fight.
 - Heat: 20 minutes of play at High on the S26+ without thermal throttling; battery under 10% per 30 minutes.
 
