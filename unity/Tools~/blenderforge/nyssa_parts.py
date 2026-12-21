@@ -344,6 +344,14 @@ def capelet():
         # behind the shoulders the spikes stand out through the slit: there a cloth edge counts too
         slit = abs(up_[w_, 0]) < 0.32 and up_[w_, 2] < 0.0 and up_[w_, 1] > 1.29
         if d2[q] < 0.10 ** 2 and (slit or not edge_[q]) and sd > -0.015: mv[w_] = -Nq[q] * (sd + 0.015)
+    # what is left of the spikes stands 7-12 cm off her upper arm and came out behind the shoulder whenever the arm swung away
+    # from the cloth: fold those points onto the arm (6 cm round its centre line), so they stay down in every pose
+    armv = np.zeros(len(V), bool)
+    for n_ in ("upperarm_l", "upperarm_r"): armv |= ((Jt == ji[n_]) * W).sum(1) > 0.5
+    armp = np.zeros(len(up_), bool); armp[wid_[armv]] = True; armp[wid_[~bodyv]] = False
+    for w_ in np.nonzero(armp & (np.abs(up_[:, 0]) > 0.13) & (np.abs(up_[:, 0]) < 0.46))[0]:
+        q0 = up_[w_] + mv[w_]; c0_, c1_ = ARM[1 if q0[0] > 0 else -1]; off = q0[1:] - (c0_ + c1_ * (abs(q0[0]) - 0.24)); rr = np.linalg.norm(off)
+        if rr > 0.06: mv[w_, 1:] += off * (0.06 / rr - 1)
     V[:] = V + mv[wid_]
     print("capelet: mesh points tucked under the cloak", int((np.abs(mv).sum(1) > 0).sum()))
     # the floating shard by her right elbow (a loose 46-face island of the generator's): the longer drape hangs beside it
@@ -412,8 +420,13 @@ V2 = np.r_[V, nV]; N2 = np.r_[N, nN]; UV2 = np.r_[UV, nUV]; J2 = np.r_[Jt, nJ]; 
 # capelet as soup (one stored vertex per corner, like the shipped mesh)
 cs = cF.ravel(); cpos = cP[cs]; cfn = np.cross(cpos[1::3] - cpos[0::3], cpos[2::3] - cpos[0::3]); cfa = np.linalg.norm(cfn, axis=1)
 cfn = np.repeat(cfn / np.maximum(cfa, 1e-12)[:, None], 3, 0)
+# the strip that joins the last column to the first at her spine: carry on past the block's right edge (painted gutter), or it
+# squeezes the whole cloak texture into one quad, a dotted line down her back (proof 50743475967)
+cuv = cUV[cs].reshape(-1, 3, 2); bw = BLOCKS["capelet"][2] - BLOCKS["capelet"][0]; wrap = np.ptp(cuv[:, :, 0], axis=1) > bw / 2
+cuv[wrap, :, 0] += np.where(cuv[wrap, :, 0] < BLOCKS["capelet"][0] + bw / 2, bw, 0); cuv = cuv.reshape(-1, 2)
+print("capelet: spine strip faces rewrapped", int(wrap.sum()))
 cF2 = np.arange(len(cs)).reshape(-1, 3) + len(V2); okc = cfa > 1e-12
-V2 = np.r_[V2, cpos]; N2 = np.r_[N2, cfn]; UV2 = np.r_[UV2, cUV[cs]]; J2 = np.r_[J2, cJ[cs]]; W2 = np.r_[W2, cW[cs]]; F2 = np.r_[F2, cF2[okc]]
+V2 = np.r_[V2, cpos]; N2 = np.r_[N2, cfn]; UV2 = np.r_[UV2, cuv]; J2 = np.r_[J2, cJ[cs]]; W2 = np.r_[W2, cW[cs]]; F2 = np.r_[F2, cF2[okc]]
 # the cut ears' faces leave the mesh, and their corners with them (a zero-area face gives its vertices a zero rebuilt
 # normal, which the model-pack check fails: zero-normals.mjs)
 F2 = F2[F2[:, 0] != F2[:, 1]]
