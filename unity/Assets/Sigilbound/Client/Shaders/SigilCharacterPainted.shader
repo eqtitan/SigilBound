@@ -55,6 +55,9 @@ Shader "Sigilbound/CharacterPainted"
         // Share of the battle midtone lift (_SigilLift, BattleLight.Lifted) this hero takes: 1 for every hero; 0 keeps black paint
         // black (HeroModels.MidLiftOf: Ilsabet's blackened plate read slate grey under it, art 3 build 49209217255, L394).
         _MidLift ("Battle midtone lift share (HeroModels.MidLiftOf)", Range(0, 1)) = 1
+        // Dark cloth, per hero (HeroModels.ClothLiftOf, L518): the share of both dark paint lifts kept where the mesh colour's green is 0
+        // (blenderforge/dark_cloth.py marks the cloth). 1 = every hero as before.
+        _ClothLift ("Dark lift share on marked cloth (HeroModels.ClothLiftOf)", Range(0, 1)) = 1
         // Soft face shadow, per hero (HeroModels.SoftShadeOf): the share of the sun's shadow lifted inside one UV rect. 0 = every hero as before.
         _SoftShadeRect ("Soft shadow UV rect (glTF u0 v0 u1 v1)", Vector) = (2, 2, 2, 2)
         _SoftShade ("Soft shadow share lifted", Range(0, 1)) = 0
@@ -98,6 +101,7 @@ Shader "Sigilbound/CharacterPainted"
             float _GoldGuess;
             float _DarkLift;
             float _MidLift;
+            float _ClothLift;
             float4 _SoftShadeRect; float _SoftShade;
         CBUFFER_END
 
@@ -155,7 +159,7 @@ Shader "Sigilbound/CharacterPainted"
                 float3 normalOS : NORMAL;
                 float4 tangentOS : TANGENT;
                 float2 uv : TEXCOORD0;
-                float4 color : COLOR;   // alpha fades the soft face shadow at its rim (soft_fade.py); rgb only for the debug view (8)
+                float4 color : COLOR;   // alpha fades the soft face shadow at its rim (soft_fade.py), green 0 marks dark cloth (dark_cloth.py); debug view 8 shows rgb
             };
 
             struct Varyings
@@ -350,10 +354,11 @@ Shader "Sigilbound/CharacterPainted"
                 albedo = lerp(albedo, even, 1.0 - smoothstep(kDarkLo, kDarkHi, lum0));
                 // _DarkLift (per hero, HeroModels.DarkLiftOf): 0 leaves dark paint as it was before this upgrade. Some heroes' dark cloth
                 // is painted in uneven patches that black hid; lifted, they read as blotches (reviewer, runs 48842637376 and 48860429318).
-                float noHue = kNoHue * _DarkLift * (1.0 - smoothstep(kNoHueLo, kNoHueHi, lumG));
+                float cloth = lerp(_ClothLift, 1.0, i.color.g);   // marked dark cloth keeps this share (HeroModels.ClothLiftOf); 1 = as before
+                float noHue = kNoHue * _DarkLift * cloth * (1.0 - smoothstep(kNoHueLo, kNoHueHi, lumG));
                 albedo = lerp(albedo, lum0 * float3(1.0, 1.0, 1.0), noHue);
-                float black = _DarkLift * (1.0 - smoothstep(kBlackLo, kBlackHi, lumG));
-                float darkness = 1.0 - smoothstep(kDarkLo, kDarkHi, lumG);
+                float black = _DarkLift * cloth * (1.0 - smoothstep(kBlackLo, kBlackHi, lumG));
+                float darkness = cloth * (1.0 - smoothstep(kDarkLo, kDarkHi, lumG));
                 float battle = 1.0 - saturate(_SigilStudio);
                 float floorL = lerp(kDarkFloor, kDarkFloorBattle, battle), gainMax = lerp(kDarkGainMax, kDarkGainBattle, battle);
                 float lift = lerp(1.0, clamp(floorL / max(lumG, 1e-4), 1.0, gainMax), darkness * _DarkLift);
@@ -604,10 +609,11 @@ Shader "Sigilbound/CharacterPainted"
 
                 if (_Hollow > 0.5) base.rgb = HollowTint(base.rgb);
                 float3 albedo = base.rgb * _Tint.rgb;
+                float cloth = lerp(_ClothLift, 1.0, i.color.g);   // 1 for every hero without a ClothLiftOf row
                 if (_Hollow < 0.5)
                 {   // midtone lift: only albedo darker than 0.25 luma rises (BattleLight.Lifted)
                     float lum = max(dot(albedo, float3(0.2126, 0.7152, 0.0722)), 1e-4);
-                    float lt = lum + _SigilLift * saturate(1.0 - lum / 0.25) * 0.25 * _MidLift;
+                    float lt = lum + cloth * _SigilLift * saturate(1.0 - lum / 0.25) * 0.25 * _MidLift;
                     float ls = min(lt / lum, 3.0);
                     albedo = albedo * ls + (lt - lum * ls);
                 }
@@ -641,7 +647,7 @@ Shader "Sigilbound/CharacterPainted"
                     if (_Hollow < 0.5)
                     {   // the same midtone lift on the blurred albedo, so ShadeHero compares like with like
                         float lumB = max(dot(blur, float3(0.2126, 0.7152, 0.0722)), 1e-4);
-                        float ltB = lumB + _SigilLift * saturate(1.0 - lumB / 0.25) * 0.25 * _MidLift;
+                        float ltB = lumB + cloth * _SigilLift * saturate(1.0 - lumB / 0.25) * 0.25 * _MidLift;
                         float lsB = min(ltB / lumB, 3.0);
                         blur = blur * lsB + (ltB - lumB * lsB);
                     }

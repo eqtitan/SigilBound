@@ -986,6 +986,11 @@ namespace Sigilbound.Client
         // Ambrose (his face, moved to its own strip by face_chart.py) and Ysolde (her face, neck and front hair) joined on 2026-12-21,
         // then Dorian and Ansel (a slit on the cheek, stripes on the forehead). blenderforge/soft_fade.py stores a fade at the rim in each model.
         internal static readonly Dictionary<string, (Vector4 rect, float lift)> SoftShadeOf = new Dictionary<string, (Vector4, float)> { ["bastian"] = (new Vector4(0f, 0.57f, 1f, 1f), 0.7f), ["ambrose"] = (new Vector4(0f, 0.802f, 0.7f, 1f), 0.7f), ["ysolde"] = (new Vector4(0.67f, 0f, 1f, 1f), 0.7f), ["dorian"] = (new Vector4(0.667f, 0.502f, 1f, 1f), 0.7f), ["ansel"] = (new Vector4(0.667f, 0.51f, 1f, 1f), 0.7f) };
+        // Heroes whose dark cloth keeps only a share of the two lifts for dark paint (shader _ClothLift, L518). The battle midtone lift adds a
+        // fixed grey, so near-black cloth came out about four times as bright in sunlight whatever it was painted: Ambrose's charcoal coat read
+        // pale blue grey, Bastian's cape lilac, Ysolde's oxblood leather pink, Ansel's crimson robe fire red, none as on the card. Only cloth
+        // marked in the model takes less (mesh colour green 0, blenderforge/dark_cloth.py); skin, stone, metal and straps are lifted as before.
+        internal static readonly Dictionary<string, float> ClothLiftOf = new Dictionary<string, float> { ["ambrose"] = 0.15f, ["bastian"] = 0.15f, ["ysolde"] = 0.15f, ["ansel"] = 0.15f };
         // Heroes who keep four bones a point on Low, where everyone else is moved by two (Quality.cs): a robe hung between the hips, both
         // thighs and an arm folds out of itself with two, and Ansel's hip showed a pale plate beside his hand (L517).
         internal static readonly HashSet<string> FourBonesOnLow = new HashSet<string> { "ansel" };
@@ -999,6 +1004,7 @@ namespace Sigilbound.Client
             if (mat.HasProperty("_GoldGuess")) mat.SetFloat("_GoldGuess", GoldMapped(id) ? 0f : 1f);
             if (!titan && DarkLiftOf.TryGetValue(id, out var darkLift) && mat.HasProperty("_DarkLift")) mat.SetFloat("_DarkLift", darkLift);
             if (!titan && MidLiftOf.TryGetValue(id, out var midLift) && mat.HasProperty("_MidLift")) mat.SetFloat("_MidLift", midLift);
+            if (!titan && ClothLiftOf.TryGetValue(id, out var clothLift) && mat.HasProperty("_ClothLift")) mat.SetFloat("_ClothLift", clothLift);
             if (!titan && SoftShadeOf.TryGetValue(id, out var soft) && mat.HasProperty("_SoftShadeRect")) { mat.SetVector("_SoftShadeRect", soft.rect); mat.SetFloat("_SoftShade", soft.lift); }
             if (mat.HasProperty("_BaseMap")) mat.SetTexture("_BaseMap", alb);
             mat.mainTexture = alb;

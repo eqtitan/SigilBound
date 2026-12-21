@@ -1771,6 +1771,7 @@ namespace Sigilbound.Client
                         // aimed at the chest: from the hip (0.5) a tall hero's face was above the frame (run 50747815099, L498)
                         yield return FaceFrame(m, idle, 20f, 8f, H * 0.66f, H * 1.25f, $"face-{id}-{tier.ToLowerInvariant()}-menu-{e}");
                     }
+                    if (_clipExplicit && SpringRigs.Of(id, ChainKind.Chain).LowHang > 0f) yield return HangShots(v, id, tier);
                     Arena.ClearOverride();
                     Destroy(v.gameObject);
                     yield return null;
@@ -1778,6 +1779,30 @@ namespace Sigilbound.Client
             }
             PinTier(TierArg("High"), "back after the face tour");
             _shotLineup = null; _shotNoUi = false; _lineupKey = "";
+        }
+
+        // A hanging weapon at both qualities, whole in the picture: standing, falling and lying, from both sides. The clip tour films
+        // High only and the menu shots cut off below the hand, so nobody could see Dorian's anchor on Low (L516, 2026-12-21).
+        IEnumerator HangShots(CharacterView v, string id, string tier)
+        {
+            const float H = 2.3f; var m = v.Hero; var rest = m.Style.Idle ?? m.Style.Ready; string fall = m.Style.Death != null && m.Style.Death.Length > 0 ? m.Style.Death[0] : null;
+            var look = new Vector3(0, H * 0.45f, 0);
+            foreach (var (name, clip, at) in new[] { ("stand", rest, 0.4f), ("fall", fall, 0.5f), ("lie", fall, 0.98f) })
+            {
+                if (clip == null || !m.Has(clip)) { ShotLog($"SBHANG {id} {tier} {name}: no clip"); continue; }
+                foreach (var (side, azDeg) in new[] { ("front", 55f), ("back", -125f) })
+                {
+                    Time.captureFramerate = ProofFps;   // game time, so High's chain settles as in play
+                    for (int w = 0; w < ProofFps; w++) { m.Pose(rest, 0f); yield return null; }
+                    foreach (var t in ClipTour.Approach(0f, at, m.Length(clip), ProofFps)) { m.Pose(clip, t); yield return null; }
+                    if (name != "fall") for (int w = 0; w < ProofFps; w++) { m.Pose(clip, at); yield return null; }
+                    var camPos = look + FaceDir(azDeg, 33f) * H * 1.7f;
+                    if (FitFrame(v, camPos, look, out var fitPos, out var fitLook)) Arena.Override(fitPos, fitLook, 34f, 1f); else Arena.Override(camPos, look, 34f, 1f);
+                    ShotLog($"SBHANG {id} {tier} {name} {side} tier={Quality.I?.TierName}");
+                    yield return ShotCrop($"face-{id}-{tier.ToLowerInvariant()}-hang-{name}-{side}");
+                    Time.captureFramerate = 0;
+                }
+            }
         }
 
         IEnumerator FaceFrame(HeroModel m, string idle, float azDeg, float elDeg, float lookY, float dist, string name)

@@ -5377,3 +5377,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: look at a Low model with `shadow_view.mjs --bones 2`. If a fault shows only on Low, list everything Low changes (mesh, bones a point, springs, maps, shadows) before editing the mesh.
 - Related: L514, L516
 - Evidence: unity/Tools~/models/shadow_view.mjs --bones; unity/Assets/Sigilbound/Client/HeroModels.cs FourBonesOnLow
+
+## L518 - Near-black cloth read pale in sunlight whatever it was painted: the shader's lift for dark paint, not the paint
+- Status: open
+- Systems: hero-models, shaders, character-td
+- Symptom: builds 50862509185 and 50862357931, sunlit and from behind: Ambrose's charcoal coat pale blue grey, Bastian's dark cape lilac, Ysolde's oxblood leather pink, Ansel's crimson robe fire red. Two sheets were ready before the lead held them against the cards.
+- Cause: in battle the shader adds up to 0.0425 linear of grey to dark paint (_SigilLift, for heroes nobody could see in the dark) and then lifts anything still dark toward 0.05. Paint at 0.013 leaves at 0.053, four times as bright and half as saturated; black paint comes out almost the same, so darker paint cannot fix it. Rim, sheen and occlusion were not the cause.
+- Fix: ClothLiftOf (share 0.15) with the cloth marked by the mesh colour's green (blenderforge/dark_cloth.py), so skin, stone, steel and straps keep the full lift; the paint a step darker. Expected in sunlight: coat 80,82,92 -> 39,41,52; cape 115,99,117 -> 69,61,70.
+- Prevention: before a sheet, put the sunlit back view and a battle frame beside the PORTRAIT, not beside the old model. The displayed luminance in sun is about 1.75 x the lifted paint (within 10% on four heroes); dark_cloth.py prints it and `shadow_view.mjs --lift 1` draws it. This partly replaces L459's "aim darker": below about sRGB 45 paint stops helping.
+- Related: L459, L394, L324, L493
+- Evidence: unity/Tools~/blenderforge/dark_cloth.py; SigilCharacterPainted _ClothLift; the next real build decides it

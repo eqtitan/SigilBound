@@ -61,6 +61,17 @@ static class SoftShadeTests
         string models = File.ReadAllText(Path.Combine(client, "HeroModels.cs"));
         check(models.Contains("FourBonesOnLow = new HashSet<string> { \"ansel\" }") && models.Contains("FourBonesOnLow.Contains(id)) smr.quality = SkinQuality.Bone4"),
             "low quality: Ansel's robe keeps four bones a point (L517), every other hero two");
+        // Dark cloth (L518): 1 at the default, so no other hero changes; only marked cloth of the listed heroes keeps less of the two lifts
+        check(sh.Contains("Range(0, 1)) = 1\n        // Soft face shadow, per hero".Replace("\n", sh.Contains("\r\n") ? "\r\n" : "\n")) && sh.Contains("            float _ClothLift;") && Regex.Matches(sh, @"float cloth = lerp\(_ClothLift, 1\.0, i\.color\.g\);").Count == 2
+              && Regex.Matches(sh, @"cloth \* _SigilLift \* saturate").Count == 2 && sh.Contains("float darkness = cloth * (1.0 - smoothstep(kDarkLo, kDarkHi, lumG));")
+              && models.Contains("ClothLiftOf = new Dictionary<string, float> { [\"ambrose\"] = 0.15f, [\"bastian\"] = 0.15f, [\"ysolde\"] = 0.15f, [\"ansel\"] = 0.15f };") && models.Contains("mat.SetFloat(\"_ClothLift\", clothLift);"),
+            "dark cloth: only Ambrose, Bastian, Ysolde and Ansel take less of the lift for dark paint, on marked cloth alone; share 1 for everyone else (L518)");
+        foreach (var id in new[] { "ambrose", "bastian", "ysolde", "ansel" })
+        {
+            string glb = Path.Combine(root, "Tools~", "models", "heroes_hd", $"SB_Hero_{id}_HD.glb"); if (!File.Exists(glb)) { check(true, $"dark cloth: {id}'s source model not found here (skipped)"); continue; }
+            var (_, _, head, _, green) = Read(File.ReadAllBytes(glb)); int marked = green.Count(g => g == 0f), skin = Enumerable.Range(0, green.Length).Count(i => green[i] < 0.5f && head[i] > 0.9f);
+            check(marked >= 500 && marked < green.Length * 0.9 && skin < marked * 0.12, $"dark cloth: {id}'s model marks its cloth ({marked} of {green.Length} points; {skin} of them ride the head or neck: collar and cowl)");
+        }
         var row = Regex.Match(models, @"SoftShadeOf = new Dictionary<string, \(Vector4, float\)> \{(.*?)\};");
         var ids = row.Success ? Regex.Matches(row.Groups[1].Value, "\\[\"(\\w+)\"\\]").Cast<Match>().Select(m => m.Groups[1].Value).ToList() : null;
         check(ids != null && ids.SequenceEqual(Rows.Select(x => x.id)) && Rows.All(x => row.Groups[1].Value.Contains($"[\"{x.id}\"] = (new Vector4({x.lit}), 0.7f)"))
@@ -74,7 +85,7 @@ static class SoftShadeTests
         {
             string glb = Path.Combine(root, "Tools~", "models", "heroes_hd", $"SB_Hero_{id}_HD.glb");
             if (!File.Exists(glb)) { check(true, $"soft shade: {id}'s source model not found here (skipped)"); continue; }
-            var (uv, idx, head, fade) = Read(File.ReadAllBytes(glb));
+            var (uv, idx, head, fade, _) = Read(File.ReadAllBytes(glb));
             int nv = uv.Length / 2, nIn = 0, other = 0, cross = 0; var inside = new bool[nv];
             for (int i = 0; i < nv; i++)
             {
@@ -98,7 +109,7 @@ static class SoftShadeTests
     }
 
     // UV0, indices and each vertex's weight on the head and neck bones, from the source GLB
-    static (float[] uv, int[] idx, float[] head, float[] fade) Read(byte[] b)
+    static (float[] uv, int[] idx, float[] head, float[] fade, float[] green) Read(byte[] b)
     {
         int jl = BitConverter.ToInt32(b, 12), bin = 20 + jl + 8;
         var r = System.Text.Json.JsonDocument.Parse(Encoding.UTF8.GetString(b, 20, jl)).RootElement;
@@ -120,8 +131,8 @@ static class SoftShadeTests
         var joints = r.GetProperty("skins")[0].GetProperty("joints"); var nodes = r.GetProperty("nodes");
         var isHead = Enumerable.Range(0, joints.GetArrayLength()).Select(k => nodes[joints[k].GetInt32()].TryGetProperty("name", out var nm) && nm.GetString() is "neck_01" or "Head").ToArray();
         for (int i = 0; i < J.count; i++) for (int k = 0; k < 4; k++) if (isHead[Int(J.type, J.off + i * J.stride + k * Size(J.type))]) head[i] += Num(W.type, W.off + i * W.stride + k * Size(W.type));
-        float[] fade = null;
-        if (at.TryGetProperty("COLOR_0", out var ca)) { var K = Acc(ca.GetInt32(), 4); fade = new float[K.count]; for (int i = 0; i < K.count; i++) fade[i] = Num(K.type, K.off + i * K.stride + 3 * Size(K.type)); }
-        return (uv, idx, head, fade);
+        float[] fade = null, green = null;
+        if (at.TryGetProperty("COLOR_0", out var ca)) { var K = Acc(ca.GetInt32(), 4); fade = new float[K.count]; green = new float[K.count]; for (int i = 0; i < K.count; i++) { fade[i] = Num(K.type, K.off + i * K.stride + 3 * Size(K.type)); green[i] = Num(K.type, K.off + i * K.stride + Size(K.type)); } }
+        return (uv, idx, head, fade, green);
     }
 }
