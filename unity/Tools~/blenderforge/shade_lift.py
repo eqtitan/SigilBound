@@ -8,6 +8,7 @@ mesh: 32 of 255 on Ulfgar, 175 on Leofric and Stormbearer, so his cape sank into
 --floor N  no texel of the map stays under N (patches of armour baked near-black went black in shade at battle size)
 --beard R,G,B   beard strands (small pale head pieces and braids under y 1.66) and the skin behind them move most of the way to this
            colour with their own shading damped: strands that run from grey to white across their width read as a row of teeth
+--cloth R,G,B   gain on the cape's patch in the albedo (a teal cape turned emerald in warm sun: paint it bluer than it should look)
 Usage: python shade_lift.py heroes_hd/SB_Hero_ulfgar_HD [--cape 176] [--skin 165] [--tone 1.3,1.12,1.0]   (writes the maps in place)
 """
 import argparse
@@ -19,7 +20,7 @@ from gear_seat import uv_mask
 
 def main():
     p = argparse.ArgumentParser(); p.add_argument("hero"); p.add_argument("--cape", type=int, default=176); p.add_argument("--skin", type=int, default=0); p.add_argument("--tone", default="")
-    p.add_argument("--floor", type=int, default=0); p.add_argument("--beard", default="")
+    p.add_argument("--floor", type=int, default=0); p.add_argument("--beard", default=""); p.add_argument("--cloth", default="")
     o = p.parse_args(); H = G.Hero(o.hero + ".glb"); al = Image.open(o.hero + "_albedo.jpg").convert("RGB"); ao = Image.open(o.hero + "_ao.jpg")
     A = np.asarray(al).astype(float); O = np.asarray(ao.convert("L")).copy(); k = O.shape[0]; h, w = A.shape[:2]; before = O.copy()
     assert O.shape[0] == O.shape[1]
@@ -47,6 +48,11 @@ def main():
     print("cape", q(before, cape), "->", q(O, cape), "| skin", q(before, skin), "->", q(O, skin), f"({int(skin.sum())} triangles)")
     rest = ~cape & ~skin; d = np.abs(O.astype(int) - before)[tuple(np.clip((H.UV[H.F[rest]].mean(1) * k).astype(int), 0, k - 1).T[::-1])]; print(f"other parts: {int((d > 20).sum())} of {int(rest.sum())} triangles lighter by more than 20")
     Image.fromarray(O).convert(ao.mode).save(o.hero + "_ao.jpg", quality=95, subsampling=0)
+    if o.cloth:
+        comp0 = G.components(H.F, G.weld(H.V, 1e-5))
+        whole = np.isin(comp0, np.unique(comp0[cape]))   # the cloth's top row hangs on the spine, not on the spring bones: same piece, same paint
+        m = uv_mask(H.UV, H.F[whole], h, w, 4) & ~uv_mask(H.UV, H.F[~whole], h, w, 1); was = np.median(A[m], 0); A[m] = np.clip(A[m] * [float(x) for x in o.cloth.split(",")], 0, 255); print("cape paint", was, "->", np.median(A[m], 0).round())
+        if not o.tone: o.tone = "1,1,1"
     if o.beard:
         m = uv_mask(H.UV, H.F[beard], h, w, 1) & ~uv_mask(H.UV, H.F[~beard], h, w, 0); lum = A[m].mean(1); ref = np.median(lum)
         A[m] = np.clip(np.array([float(x) for x in o.beard.split(",")]) * (1 + .35 * (np.clip(lum / ref, .4, 1.6) - 1))[:, None], 0, 255); print("beard", int(beard.sum()), "triangles")
