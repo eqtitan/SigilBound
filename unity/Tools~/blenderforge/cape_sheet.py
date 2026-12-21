@@ -186,8 +186,10 @@ def main():
     big = F.max() >= 65535
     pr["indices"] = add(F.reshape(-1).astype(np.uint32 if big else np.uint16), 5125 if big else 5123, "SCALAR")
     j["skins"][0]["inverseBindMatrices"] = add(ibm.transpose(0, 2, 1).reshape(-1, 16).astype(np.float32), 5126, "MAT4")
-    j["buffers"][0]["byteLength"] = len(binb)
-    G.save(a.dst, j, binb)
+    for t in pr.get("targets", []):   # sparse face shapes: more vertices only need a longer count
+        for ai in t.values():
+            if "sparse" in j["accessors"][ai] and "bufferView" not in j["accessors"][ai]: j["accessors"][ai]["count"] = len(nall)
+    binb = G.drop_unused(j, binb); G.save(a.dst, j, binb)
     gap = []
     for frac in (0.3, 0.5, 0.7):
         y = y0 - frac * L; m = (np.abs(B[:, 0] - cx) < hw0) & (np.abs(B[:, 1] - y) < 0.01)

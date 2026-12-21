@@ -7,7 +7,6 @@ rope with clasps (Stormbearer) then shows a gap between the cord and the cloth (
 from the cord's middle line, clasp to clasp, down over the shoulders into the sheet's own top row, weighted from the cord's bones to
 the sheet's. It is kept clear of the armour. The two faces are then joined all round (top, sides, hem), so the cape is a closed
 solid (SBTEAR holes: a rebuilt model's line allows none). Vertices no triangle uses (the dropped kit cape's) are removed.
---line YC,YE,HALF is for a hero without a cord (Ulfgar): the cloth starts on the armour itself, along an arc at the base of the neck.
 --cord is any point near the cord: the nearest separate piece of the mesh is the cord. Run after cape_blend, before cape_patch.
 """
 import sys, os, argparse, numpy as np
@@ -16,9 +15,25 @@ import glb_io as G  # noqa: E402
 from cape_sheet import HALF_THICK  # noqa: E402
 
 
+def remap_shapes(j, binb, m):
+    """Point the sparse face shapes at the renumbered vertices: m[old] = new, -1 for a dropped vertex (its row goes too)."""
+    done, moved = set(), 0
+    for me in j["meshes"]:
+        for pr in me["primitives"]:
+            for ai in [x for t in pr.get("targets", []) for x in t.values()]:
+                sp = j["accessors"][ai].get("sparse")
+                if sp is None or ai in done: continue
+                done.add(ai); n = sp["count"]; si, sv = sp["indices"], sp["values"]; dt = np.dtype(G.CT[si["componentType"]]); vb = np.dtype(G.CT[j["accessors"][ai]["componentType"]]).itemsize * 3
+                a = j["bufferViews"][si["bufferView"]].get("byteOffset", 0) + si.get("byteOffset", 0); b = j["bufferViews"][sv["bufferView"]].get("byteOffset", 0) + sv.get("byteOffset", 0)
+                if (si["bufferView"], a) in done: raise SystemExit("two face shapes share one index list")
+                done.add((si["bufferView"], a))
+                old = np.frombuffer(bytes(binb[a:a + dt.itemsize * n]), dt).astype(int); rows = np.frombuffer(bytes(binb[b:b + vb * n]), np.uint8).reshape(n, vb); new = m[old]; k = new >= 0
+                x, y = new[k].astype(dt).tobytes(), rows[k].tobytes(); binb[a:a + len(x)] = x; binb[b:b + len(y)] = y; sp["count"] = int(k.sum()); moved += int((new[k] != old[k]).sum())
+    return moved
+
+
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument("src"); ap.add_argument("dst"); ap.add_argument("--cord")
-    ap.add_argument("--line", help="YC,YE,HALF for a hero with no cord: the cloth starts on the armour at height YC in the middle, YE at +-HALF")
+    ap = argparse.ArgumentParser(); ap.add_argument("src"); ap.add_argument("dst"); ap.add_argument("--cord", required=True)
     ap.add_argument("--nu", type=int, default=57); ap.add_argument("--rows", type=int, default=7)
     ap.add_argument("--half", type=float, default=0.262); ap.add_argument("--air", type=float, default=0.008)
     ap.add_argument("--drape", type=float, default=0.05); ap.add_argument("--fade", type=float, default=0.42); ap.add_argument("--spread", type=float, default=1.12)
@@ -33,31 +48,14 @@ def main():
     assert n % (2 * nu) == 0 and lo <= first, "the cape is not cape_sheet's two layers of nu columns"
     nt = n // (2 * nu); O = lo + np.arange(nt * nu).reshape(nt, nu); I = O + nt * nu
     used = np.unique(F); pc = {c: np.unique(F[comp == c]) for c in np.unique(comp)}
-    body = {c: v for c, v in pc.items() if v.max() < lo}; cord = None
-    if a.cord:
-        q = np.array([float(x) for x in a.cord.split(",")])
-        cord = min(body, key=lambda c: np.linalg.norm(V[body[c]] - q, axis=1).min() + (1 if len(body[c]) > 3000 else 0)); cv = body[cord]
-        print(f"cord: {len(cv)} vertices {V[cv].min(0).round(3)}..{V[cv].max(0).round(3)}")
-    # armour under it: points on every other triangle (not the head's hair, the cord or the clasps)
-    head = (W * np.array([n_ in ("Head", "neck_01") for n_ in h.jnames])[J]).sum(1) > 0.3
-    bf = np.array([(len(pc[c]) > 400 or not a.cord) and c != cord and pc[c].max() < lo for c in comp]) & ~head[F].any(1)
-    T = V[F[bf]]; T = T[(T[:, :, 1].max(1) > 1.2)]; g = [(p, s, 1 - p - s) for p in np.linspace(0, 1, 5) for s in np.linspace(0, 1, 5) if p + s <= 1.001]
-    S = np.concatenate([T[:, 0] * p + T[:, 1] * s + T[:, 2] * t for p, s, t in g])
+    q = np.array([float(x) for x in a.cord.split(",")])
+    body = {c: v for c, v in pc.items() if v.max() < lo}
+    cord = min(body, key=lambda c: np.linalg.norm(V[body[c]] - q, axis=1).min() + (1 if len(body[c]) > 3000 else 0)); cv = body[cord]
+    print(f"cord: {len(cv)} vertices {V[cv].min(0).round(3)}..{V[cv].max(0).round(3)}")
     V, N = V.copy(), N.copy(); M = (V[O[0]] + V[I[0]]) / 2; back = -1.0 if M[:, 2].mean() < 0 else 1.0
     # the cord's middle line at each column, and its nearest vertex's weights
-    top = np.zeros((nu, 3)); near = np.zeros(nu, int); topw = None
-    if a.line:
-        yc, ye, a.half = (float(x) for x in a.line.split(",")); sp, cl, cr = (h.jnames.index(k) for k in ("spine_03", "clavicle_l", "clavicle_r")); topw = []
-        for c, x in enumerate(np.linspace(-1, 1, nu) * np.sign(M[-1, 0] - M[0, 0]) * a.half):
-            y = ye + (yc - ye) * np.cos(np.pi / 2 * abs(x) / a.half); k = np.hypot(S[:, 0] - x, S[:, 1] - y) < 0.02
-            top[c] = (x, y, ((S[k, 2] * back).max() if k.any() else np.nan) * back); u = 0.5 * (x / a.half) ** 2
-            topw.append({sp: 1 - u, (cl if x > 0 else cr): u})
-        ok = ~np.isnan(top[:, 2]); top[:, 2] = np.interp(np.arange(nu), np.nonzero(ok)[0], top[ok, 2]) + 0.004 * back
-        z = top[:, 2] * back
-        for _ in range(6): z[1:-1] = np.maximum(z[1:-1], (z[:-2] + z[2:]) / 2)   # bridge the gaps between plates, never sink into one
-        top[:, 2] = z * back
-    else:
-      for c, x in enumerate(np.linspace(-1, 1, nu) * np.sign(M[-1, 0] - M[0, 0]) * a.half):
+    top = np.zeros((nu, 3)); near = np.zeros(nu, int)
+    for c, x in enumerate(np.linspace(-1, 1, nu) * np.sign(M[-1, 0] - M[0, 0]) * a.half):
         w = np.exp(-((V[cv, 0] - x) / 0.012) ** 2) + 1e-12; top[c] = (V[cv] * w[:, None]).sum(0) / w.sum(); near[c] = cv[np.linalg.norm(V[cv] - top[c], axis=1).argmin()]
     for _ in range(3): top[1:-1] = (top[:-2] + 2 * top[1:-1] + top[2:]) / 4
     # the sheet's top line is straight and wider than the cord, so its corners stood up as points: ease them down and in to follow
@@ -71,6 +69,11 @@ def main():
         V[L_] += new - mid; q_ = N[L_] + (g1 - g0) * sg * k; N[L_] = q_ / np.linalg.norm(q_, axis=-1, keepdims=True)
     print(f"corners eased down up to {dy.max() * 100:.1f} cm and in up to {np.abs(dx).max() * 100:.1f} cm; rows still fall: {bool((np.diff(new[..., 1], axis=0) < 0).all())}")
     M = new[0]; M1 = new[1]
+    # armour under it: points on every other triangle (not the head's hair, the cord or the clasps)
+    head = (W * np.array([n_ in ("Head", "neck_01") for n_ in h.jnames])[J]).sum(1) > 0.3
+    bf = np.array([len(pc[c]) > 400 and c != cord and pc[c].max() < lo for c in comp]) & ~head[F].any(1)
+    T = V[F[bf]]; T = T[(T[:, :, 1].max(1) > 1.2)]; g = [(p, s, 1 - p - s) for p in np.linspace(0, 1, 5) for s in np.linspace(0, 1, 5) if p + s <= 1.001]
+    S = np.concatenate([T[:, 0] * p + T[:, 1] * s + T[:, 2] * t for p, s, t in g])
     d = np.linalg.norm(M - top, axis=1)[:, None]; m0 = np.array([0, -0.35, back]) / np.hypot(0.35, 1) * d
     t1 = M1 - M; m1 = t1 / np.linalg.norm(t1, axis=1, keepdims=True) * d
     P = np.zeros((R + 1, nu, 3))
@@ -94,8 +97,8 @@ def main():
         s = r / R; s = s * s * (3 - 2 * s)
         for c in range(nu):
             acc = {}
-            for src, k in ((topw[c].items() if topw else zip(J[near[c]], W[near[c]]), 1 - s), (zip(J[O[0, c]], W[O[0, c]]), s)):
-                for b, w in src: acc[b] = acc.get(b, 0) + w * k
+            for v, k in ((near[c], 1 - s), (O[0, c], s)):
+                for b, w in zip(J[v], W[v]): acc[b] = acc.get(b, 0) + w * k
             it = sorted(acc.items(), key=lambda x: -x[1])[:4]; tot = sum(w for _, w in it)
             for i, (b, w) in enumerate(it): YJ[r, c, i] = b; YW[r, c, i] = w / tot
     n0 = len(V); Yo = n0 + np.arange(R * nu).reshape(R, nu); Yi = Yo + R * nu
@@ -119,6 +122,7 @@ def main():
         else: assert (ob, oa) in edges; rim += [(oa, ob, ib), (oa, ib, ia)]
     F2 = np.concatenate([F, fo, fi, np.array(rim)])
     keep = np.unique(F2); m = -np.ones(len(V2), int); m[keep] = np.arange(len(keep)); F2 = m[F2]; V2, N2, UV2, J2, W2 = (x[keep] for x in (V2, N2, UV2, J2, W2))
+    print("cape_yoke: face shape rows renumbered:", remap_shapes(j, binb, m))   # or his jaw pulls the wrong strands of beard (Ulfgar, L460)
     # closed check on the cape alone: every edge used once each way
     cf = F2[(F2 >= m[O.min()]).all(1)]; e = np.concatenate([cf[:, [0, 1]], cf[:, [1, 2]], cf[:, [2, 0]]]); es = {tuple(x) for x in e.tolist()}
     openn = sum((y, x) not in es for x, y in es)
@@ -135,7 +139,10 @@ def main():
     new = {"POSITION": put(V2.astype(np.float32), 5126, "VEC3"), "NORMAL": put(np.round(N2 * 32767).astype(np.int16), 5122, "VEC3", True),
            "TEXCOORD_0": put(np.round(np.clip(UV2, 0, 1) * 65535).astype(np.uint16), 5123, "VEC2", True), "JOINTS_0": put(J2.astype(np.uint8), 5121, "VEC4"), "WEIGHTS_0": put(W2.astype(np.float32), 5126, "VEC4")}
     at.clear(); at.update(new); big = F2.max() >= 65535; pr["indices"] = put(F2.reshape(-1).astype(np.uint32 if big else np.uint16), 5125 if big else 5123, "SCALAR")
-    j["buffers"][0]["byteLength"] = len(binb); G.save(a.dst, j, binb)
+    for t in pr.get("targets", []):   # sparse face shapes: more vertices only need a longer count
+        for ai in t.values():
+            if "sparse" in j["accessors"][ai] and "bufferView" not in j["accessors"][ai]: j["accessors"][ai]["count"] = len(V2)
+    binb = G.drop_unused(j, binb); G.save(a.dst, j, binb)
     print(f"cape_yoke: {R} rows from the cord to the sheet's top row, pushed up to {raw * 100:.1f} cm off the armour; {len(rim)} rim triangles; open edges left {openn}; "
           f"{len(V2)} vertices ({len(V) - len(used)} unused dropped), {len(F2)} triangles")
 
