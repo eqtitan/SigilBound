@@ -74,6 +74,9 @@ namespace Sigilbound.Core
             // open fan wings: face down at the end of Defeat_Slump one half-fan stood up off her back like a sail (the halves form a V,
             // so laying the fan level leaves one half raised); on her back in Death01 the fan lies flat (L363, L364, L365)
             ["ysabeau"] = new ClipOverride { Defeat = "Death01" },
+            // face down at the end of Defeat_Slump his axe handle stood up through his cape (real build 50868219589, L460); on his back
+            // in Death01 the axe lies clear at the end of his arm
+            ["ulfgar"] = new ClipOverride { Defeat = "Death01" },
             // Odo carries his club in his right fist; the jog swings that fist across his chest and buries the club in it (real build
             // 47591744519, Run frames 2 and 5). The walk keeps the fist at his side, the club swinging beside his thigh.
             // The support cast held the club 9 cm inside his belly and the talking idle 8 cm inside his hood (real build 48809648125).
