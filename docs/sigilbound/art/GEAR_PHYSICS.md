@@ -32,7 +32,7 @@ velocity lost per 1/60 s step. Wind is not in the runtime yet (section 5.6).
 
 | Class (items) | Kind, chain no. | Chains x bones | Stiffness | Drag | Gravity | Joint r | Swing limit | Floor | Inertia |
 |---|---|---|---|---|---|---|---|---|---|
-| Cape, cloak, long mantle, tabard panel | Cape 20-29 | 5-7 x 3 (4 for a wide stance, L039) | 2.2 | 0.55 | 0 by default; 1 upright-only for the gear-C capes (gravity everywhere drapes a cape into bent legs, wide leg colliders tent it: L254) | 2.5 cm | 12 deg (16 for leofric, pyrrhus, stormbearer, wick) | FloorBand 5 cm | 0.8 |
+| Cape, cloak, long mantle, tabard panel | Cape 20-29 | 5-7 x 3 (4 for a wide stance, L039) | 2.2 | 0.55 | 0 by default; 1 upright-only for the gear-C capes (gravity everywhere drapes a cape into bent legs, wide leg colliders tent it: L254; never on a hero whose ready pose is a crouch: L461) | 2.5 cm | 12 deg (16 for leofric, pyrrhus, stormbearer, wick) | FloorBand 5 cm | 0.8 |
 | Robe / gown skirt, coat tails, kilt | Skirt 0-19 | ring of 8-12 x 3 | 1.5 | 0.45 | 0 | 3 cm | - | ground | 0.5 |
 | Long hair, braid, ponytail, long plume | Hair 40-49 | 1-5 x 2-3 | 2.5 | 0.5 | 0.1 | 2 cm | 35 deg | ground | 0.8 |
 | Tail (short) | Tail 30-34 | 1 x 4-7 | 2.0 | 0.35 | 0 | 4 cm | - | ground | 0.6 |
