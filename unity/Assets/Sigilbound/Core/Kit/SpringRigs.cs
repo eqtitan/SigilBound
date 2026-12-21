@@ -208,6 +208,8 @@ namespace Sigilbound.Core
             // keeps attack-1 out of his legs without Bow (cape_legs n 0, tent 1.57, idleBack 38.8 -> 34.1 cm). Less Inflate would hang it
             // closer still but put the cloth in his legs (0.06: n 66).
             ["leofric:cape"] = new SpringRig { Stiffness = 2.4f, StiffnessTip = 0.8f, Inflate = 0.09f, MaxPull = 3f, Drag = 0.4f, DragTip = 0.55f, Gravity = 2f, JointRadius = 0.025f, MaxAngle = 24f, FloorBand = 0.05f, GravityFrom = 1.1f, GravityFull = 1.2f, GravityLie = 0.55f, Inertia = 0.5f, Hang = 1f, Sheet = 1f, Segments = 1f, Under = 1f, UnderAlong = 1f, Wrap = 0.3f, Bow = 0f },
+            // the long back drape under her wings (4 x 3, waist length, in front of the wing roots; owner "longer capelet" 2026-12-20)
+            ["nyssa:cape"] = new SpringRig { Stiffness = 2.4f, StiffnessTip = 1.2f, Drag = 0.5f, Gravity = 1f, JointRadius = 0.025f, MaxAngle = 20f, Inflate = 0.03f, FloorBand = 0.05f, GravityFrom = 0.95f, GravityFull = 1.05f, Inertia = 0.5f, MaxPull = 3f, Hang = 1f, Sheet = 1f, Segments = 1f, Under = 1f },
             ["nocturne:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 1f, JointRadius = 0.025f, MaxAngle = 12f, Inflate = 0.045f, FloorBand = 0.05f, GravityFrom = 0.98f, GravityFull = 1.08f, Inertia = 0.8f },
             ["pyrrhus:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 1f, JointRadius = 0.025f, MaxAngle = 16f, Inflate = 0.045f, FloorBand = 0.05f, GravityFrom = 0.98f, GravityFull = 1.08f, Inertia = 0.8f },
             ["stormbearer:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 1f, JointRadius = 0.025f, MaxAngle = 16f, Inflate = 0.045f, FloorBand = 0.05f, GravityFrom = 0.98f, GravityFull = 1.08f, Inertia = 0.8f },
