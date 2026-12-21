@@ -381,6 +381,9 @@ namespace Sigilbound.Client
             SettingRow(ref y, b, "Play log", TelemetryHooks.LocalLog ? "Recording battles, summons and errors on this phone only (no names or messages). Attach it to a report. Off deletes it."
                 : "Off. For testers: keeps a log of battles, summons and errors on this phone only, to attach to a report.");
             Chips(ref y, b, new[] { "Off", "On" }, TelemetryHooks.LocalLog ? 1 : 0, i => { TelemetryHooks.LocalLog = i == 1; if (i == 1) TelemetryHooks.SessionStart(false); Toast(i == 1 ? "Play log on (this phone only)" : "Play log off and deleted"); });
+            SettingRow(ref y, b, "Developer tools", "For testers: cheats and shortcuts (resources, stages, heroes, god mode, battle speed). Also F2, or hold four fingers on the screen.");
+            if (Ui.Button(new Rect(b.x, y, b.width, Tap), "Open developer tools", Ui.Kind.Secondary, 13)) { CloseModal(); OpenDebugMenu(); }
+            y += Tap + 10;
 #endif
             if (TelemetryConfig.Upload) DrawPrivacy(ref y, b);
             if (Screen != ScreenId.Battle)
