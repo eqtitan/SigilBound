@@ -1002,6 +1002,12 @@ namespace Sigilbound.Client
         // build 49209217255); her DarkLiftOf row alone did not help (build 49301580071), the lift is applied before the shading. L394.
         internal static readonly Dictionary<string, float> MidLiftOf = new Dictionary<string, float> { ["ilsabet"] = 0f };
 
+        // Heroes whose own face shades itself in streaks under a high sun (shader _SoftShadeRect/_SoftShade, L493): lift = the share of
+        // the sun's shadow taken away inside one UV rect of the texture (glTF UV: v runs down). Bastian had dark combs under his eyes and
+        // stripes on his neck on the home screen and in battle, never on his card, which draws no shadows; two repaints could not touch
+        // them. The rect holds all his head and neck skin and nothing else (blenderforge uv_gather.py). His cowl still shades him.
+        internal static readonly Dictionary<string, (Vector4 rect, float lift)> SoftShadeOf = new Dictionary<string, (Vector4, float)> { ["ysabeau"] = (new Vector4(0f, 0.755f, 0.165f, 0.97f), 0.7f) };
+
         static Material HdMaterial(string id, Texture2D alb, Texture2D nrm, Texture2D maskTex, Element el, bool hollow, bool titan = false, Texture2D aoTex = null)
         {
             var sh = Shader.Find("Sigilbound/CharacterPainted");
@@ -1011,6 +1017,7 @@ namespace Sigilbound.Client
             if (mat.HasProperty("_GoldGuess")) mat.SetFloat("_GoldGuess", GoldMapped(id) ? 0f : 1f);
             if (!titan && DarkLiftOf.TryGetValue(id, out var darkLift) && mat.HasProperty("_DarkLift")) mat.SetFloat("_DarkLift", darkLift);
             if (!titan && MidLiftOf.TryGetValue(id, out var midLift) && mat.HasProperty("_MidLift")) mat.SetFloat("_MidLift", midLift);
+            if (!titan && SoftShadeOf.TryGetValue(id, out var soft) && mat.HasProperty("_SoftShadeRect")) { mat.SetVector("_SoftShadeRect", soft.rect); mat.SetFloat("_SoftShade", soft.lift); }
             if (mat.HasProperty("_BaseMap")) mat.SetTexture("_BaseMap", alb);
             mat.mainTexture = alb;
             if (nrm != null && mat.HasProperty("_BumpMap")) { mat.SetTexture("_BumpMap", nrm); mat.EnableKeyword("_NORMALMAP"); }

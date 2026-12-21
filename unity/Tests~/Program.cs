@@ -224,6 +224,7 @@ static class Program
         TwoSidedTests.Run(Check);
         RimFromEdgeTests.Run(Check);
         CalmEdgeTests.Run(Check);
+        SoftShadeTests.Run(Check);
         LairRevealTests.Run(Check);
         SceneGenTests.Run(Check);
         SkyTests.Run(Check);
