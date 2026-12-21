@@ -139,6 +139,7 @@ namespace Sigilbound.Core
             // Ambrose v2 (2026-12-18): the hook (sb_65) and the key ring at the front of his belt (sb_64) share the chain kind. The defaults
             // flung the ring out level at the hip and a loose pendulum swung it over his chest (real builds 50426004080, 50434836797):
             // stiff, damped, no world inertia and a 20-degree swing limit, so the ring stays on the belt; the hook follows its keyed aims
+            ["ambrose:skirt"] = new SpringRig { Stiffness = 2.4f, Drag = 0.55f, Gravity = 0.3f, JointRadius = 0.03f, MaxAngle = 35f, FloorBand = 0.05f, ThighR = 0.13f, CalfR = 0.12f, Sheet = 0.5f, Inertia = 0.5f },
             ["ambrose:chain"] = new SpringRig { Stiffness = 3.0f, Drag = 0.6f, Gravity = 0.3f, JointRadius = 0.025f, MaxAngle = 20f },
             // Ysolde v2 (2026-12-18): the whip chain on 12 bones from the right handle's ring, and since 2026-12-21 a second, shorter one on 7 bones (sb_65) from the left (one anchor each: the solver has
             // no two-ended chain); Mask 716 = Torso|Hips|Thighs|Calves|Ground so it slides off her legs and torso. Moves keyed by gear-physics
