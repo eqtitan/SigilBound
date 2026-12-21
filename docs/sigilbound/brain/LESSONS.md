@@ -5217,3 +5217,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: if a repaint does not take, draw the triangle outlines over the texture before the next try. Look at the low-quality model up close too. Check that a new tool's file name is free (git ls-files) before writing it: face_paint.py was overwritten and had to be restored.
 - Related: L495, L116, L281, L500
 - Evidence: unity/Tools~/blenderforge/face_chart.py, skin_chips.py, face_edges.py; FACE_LOCK in unity/Tools~/models/prepare-models.mjs; face-*-low-head-neutral of runs 50747746281 and 50747815099
+
+## L502 - A rebuilt hero lost one of the two weapons on their card
+- Status: solved
+- Systems: animation, character-td
+- Symptom: Ysolde's portrait and her model on main have a chain on both handles; the rebuild had one, and the left handle was bare. Several reviews passed it because the notes said "the chain hangs from the right handle only".
+- Cause: the solver cannot hang one chain from two hands, and that limit was written down as if it meant one chain. A second chain with its own anchor was always possible (Ambrose has two).
+- Fix: ysolde_chain2.py adds sb_65 on hand_l. Its straight rest direction was found by measuring "down" in the hand's own frame over all 16 clips and taking the direction that stays inside the spring's swing limit in every standing one, so no clip needed keying. Both chains use simpler links, so she has fewer triangles than before.
+- Prevention: count the props on the card against the model before the first review. For a hanging chain on a hand no clip aims, choose the rest direction from the clips, not from the bind pose.
+- Related: L484, L018
+- Evidence: unity/Tools~/blenderforge/ysolde_chain2.py; Resources/Portraits/portrait_ysolde.jpg

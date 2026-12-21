@@ -140,7 +140,7 @@ namespace Sigilbound.Core
             // flung the ring out level at the hip and a loose pendulum swung it over his chest (real builds 50426004080, 50434836797):
             // stiff, damped, no world inertia and a 20-degree swing limit, so the ring stays on the belt; the hook follows its keyed aims
             ["ambrose:chain"] = new SpringRig { Stiffness = 3.0f, Drag = 0.6f, Gravity = 0.3f, JointRadius = 0.025f, MaxAngle = 20f },
-            // Ysolde v2 (2026-12-18): the whip chain, 33 links on 12 bones from the right handle's ring (one anchor: the solver has
+            // Ysolde v2 (2026-12-18): the whip chain on 12 bones from the right handle's ring, and since 2026-12-21 a second, shorter one on 7 bones (sb_65) from the left (one anchor each: the solver has
             // no two-ended chain); Mask 716 = Torso|Hips|Thighs|Calves|Ground so it slides off her legs and torso. Moves keyed by gear-physics
             ["ysolde:chain"] = new SpringRig { Stiffness = 0.5f, Drag = 0.5f, Gravity = 0.6f, JointRadius = 0.02f, MaxAngle = 75f, FloorBand = 0.05f, LieHeight = 0.2f, GravityFrom = 0.5f, GravityFull = 0.7f, GravityLie = 0.3f, FloorGrip = 0.5f, Mask = 716, Inertia = 0.8f },
             // pilot (2026-11-28): thigh and calf capsules only, at the pilot's radii
