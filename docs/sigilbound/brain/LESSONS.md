@@ -5033,7 +5033,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Symptom: real build 50584134930: Dorian lying in Death-2..5 ran out of the square crop, Bastian's raised ball left the top edge in Win-1..5 and his body lying in Defeat-4/5 left the side, Ambrose's hook swung out in Strike-1/2. The reviewer had to list them as not checkable; the owner must never get a sheet with unseen frames.
 - Cause: ShotsMode shot every clip frame from one camera (1.7 x hero height, aimed at 0.45 x height), sized for a standing hero. The Sig_*_Death clips also missed the lying-pose settle (it matched Death01, Defeat_Slump and *_Defeat only).
 - Fix: ShotsMode FitFrame for every named-hero shot: the bounds of every bone (chain links included) and prop, plus 0.2 m, must fit the crop's 34 degree view; a pose the standard camera holds keeps it, otherwise the camera aims at the bounds' centre and backs off (SBFIT log line). *_Death clips get the 30-frame lying settle too.
-- Prevention: a review lists every frame it could not see; any such frame is a tour fault to fix before sheets, not a note.
+- Prevention: a review lists every frame it could not see; any such frame is a tour fault to fix before sheets, not a note. Bones and a margin are not the outline: Dorian's boots were still cut in Death-4 (run 50693317486), so FitFrame measures the posed mesh too.
 - Related: L475, L342, L008
 - Evidence: unity/Assets/Sigilbound/Client/ShotsMode.cs FitFrame, SBFIT
 
@@ -5063,7 +5063,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Symptom: real build 50595230408: Dorian's head close-ups showed no forehead in front, only his ear and collar from the left, half his face from the right; the reviewer could not judge his face.
 - Cause: ShotsMode FaceFrame put the camera a fixed 0.32 x 2.3 m from the Head bone; a bigger or broader head than the default filled the crop past its edges.
 - Fix: FaceFrame aims at the centre of the head's bones (jaw, eyes, hair) and backs off until they fit with 0.16 m to spare.
-- Prevention: any review camera is sized from what it shows (bones or bounds), never a fixed distance (see L483).
+- Prevention: any review camera is sized from what it shows (bones or bounds), never a fixed distance (see L483). Fit by the widest half size, not a box diagonal: after the 2026-12-20 main merge the diagonal backed the camera off until a head filled a third of the shot (run 50693317486). After changing a tour camera, look at one close-up of each kind before calling the run good.
 - Related: L483, L342
 - Evidence: unity/Assets/Sigilbound/Client/ShotsMode.cs FaceFrame
 
