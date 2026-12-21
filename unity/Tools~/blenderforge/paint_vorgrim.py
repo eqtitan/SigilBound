@@ -177,6 +177,17 @@ def fill_from(good, sigma):
         a = np.zeros((TH, TW), np.float32); a[cov] = res[:, k] * good; o[:, k] = (ndi.gaussian_filter(a, sigma) / den)[cov]
     return o
 reclass()
+def smooth_fill(zone, src, k=16, feather=0.014, grain=0.6, core=None):
+    """repaint zone from the src texels around it in 3D: distance-weighted mean of the k nearest (so the plate's light-to-dark
+    run carries across), a nearby texel's fine grain on top. The core (the defect itself) is replaced whole; the feather runs
+    over the good texels the zone was grown into, so no rim of the defect is left half-blended."""
+    zi = np.where(zone)[0]; si = np.where(src)[0]
+    if not len(zi) or len(si) < k: return 0
+    Ls_ = lum(res); g_ = Ls_ - tex_blur(Ls_, 5.0); d_, j_ = cKDTree(X[si]).query(X[zi], k=k); d_ = d_ * sc
+    wq = 1.0 / (d_ ** 2 + 0.004 ** 2); col = (res[si][j_] * wq[..., None]).sum(1) / wq.sum(1)[:, None]
+    pick = j_[np.arange(len(zi)), np.random.default_rng(3).integers(0, k, len(zi))]
+    col *= (1 + grain * g_[si][pick] / np.maximum(lum(col), 20))[:, None]; a_ = (np.clip(d_[:, 0] / feather, 0, 1) if core is None else 1 - np.clip(near(core, feather)[zi] / feather, 0, 1))[:, None]
+    res[zi] = res[zi] * (1 - a_) + col * a_; return len(zi)
 _rng = np.random.default_rng(7); mott = ndi.gaussian_filter(_rng.standard_normal((TH, TW)).astype(np.float32), 5.0); mott = (mott / mott.std())[cov]   # a filled patch is flat: it takes the plates' mottle
 plate = rest & (sat < 0.30) & ~headr
 # --- bake scraps: where the remesh baked two layers into one patch (plate and the cloth under it) the paint is a pinwheel of
@@ -187,7 +198,10 @@ print("[paint] detail energy percentiles 50/90/97/99.5:", np.percentile(nz, [50,
 scrap = (nz > np.where(pz_ > 1.2, 12.0, 15.0)) & ~headr & ~dragon & (w < 0.3) & ~lv   # above the waist there is no mail to mistake for a scrap
 if scrap.any():
     scrap = near(scrap, 0.006) < 0.006; scrap &= ~headr & ~dragon & (w < 0.3)
-    res[scrap] = (fill_from(calm & ~scrap, 22.0))[scrap]; print(f"[paint] bake scraps: {int(scrap.sum())} texels repainted from the steel around them")
+    caped = (back > 0.5) & (np.abs(px_) < 0.24) & (pz_ > 0.9)   # his back under the cape keeps the plain fill
+    res[scrap & caped] = (fill_from(calm & ~scrap, 22.0))[scrap & caped]
+    open_ = (near(scrap & ~caped, 0.012) < 0.012) & ~caped & ~headr & ~dragon & ~lv & (rest | scrap); n_sf = smooth_fill(open_, calm & ~open_ & ~scrap, core=scrap & ~caped, feather=0.012)
+    print(f"[paint] bake scraps outside the cape: {n_sf} texels refilled with the plate's own shading"); print(f"[paint] bake scraps: {int(scrap.sum())} texels repainted from the steel around them")
 # --- his back above the belt: the generator's yellow glyphs on the back plates (and the dark rims they left) painted out
 glyph = (back > 0.5) & (pz_ > 0.95) & ~headr & ~dragon & (lavaT | ((T0[:, 0] > T0[:, 1] * 1.04) & (T0[:, 1] > T0[:, 2] * 1.22) & (lum(T0) > 70) & restT))
 if glyph.any():
@@ -254,7 +268,14 @@ L2 = np.maximum(L2, 0.35 * Ls); grey = res[sel].mean(1, keepdims=True)
 res[sel] = (grey + (res[sel] - grey) * (1 - 0.25 * wgt[:, None])) * (L2 / Ls)[:, None]
 up_ = steel & ~dragon & (w < 0.3); kk = 1 - (0.14 + 0.20 * sm(1.36, 1.46, pz_)) * (1 - np.clip(w / 0.3, 0, 1)); res[up_] *= kk[up_, None]   # back, pauldron tops, behind the head
 Lq = lum(res); mxq = res.max(1); pale_ = (pz_ > 1.38) & ~headr & ~dragon & (Lq > 105) & ((mxq - res.min(1)) / np.maximum(mxq, 1) < 0.28) & (cv < 0.08) & (w < 0.5)
-res[pale_] *= (62.0 / Lq[pale_])[:, None]; print(f"[paint] pale flats above the chest brought down: {int(pale_.sum())} texels")   # broad pale faces, not worn edges
+tb_ = np.clip(tex_blur(pale_.astype(np.float32), 2.5) * 1.6, 0, 1); kq = 1 + tb_ * ((62.0 + 0.3 * (Lq - 105)) / np.maximum(Lq, 1) - 1); sel_q = (tb_ > 0.02) & steel & ~dragon; res[sel_q] *= kq[sel_q, None]; print(f"[paint] pale flats above the chest brought down: {int(pale_.sum())} texels")   # broad pale faces, not worn edges
+# A plate-edge highlight of the card, projected onto the flat plate of his left upper arm (the mesh has no edge there), drew a
+# pale zigzag outline round a dark patch. It is masked by place, not by colour (a colour rule also caught real highlights on
+# the elbow plates), and refilled from the plate around it.
+zc = (px_ > 0.255) & (px_ < 0.345) & (py_ > -0.085) & (py_ < -0.015) & (pz_ > 1.25) & (pz_ < 1.345) & ~dragon & ~headr & ~lv
+if zc.any():
+    zz = (near(zc, 0.012) < 0.012) & ~dragon & ~headr & ~lv; Lz = lum(res); good = steel & ~zz & ~dragon & (near(zz, 0.05) < 0.05) & (Lz > 26) & (Lz < 100)
+    print(f"[paint] left upper arm: {smooth_fill(zz, good, feather=0.012, core=zc)} texels of misplaced highlight refilled from {int(good.sum())} plate texels around")
 print(f"[paint] steel: {steel.mean() * 100:.0f}% of the texels, median {med:.0f} -> {np.median(lum(res[steel])):.0f}, p5 {np.percentile(lum(res[steel]), 5):.0f}, p95 {np.percentile(lum(res[steel]), 95):.0f}; rgb median {np.median(res[steel], 0).round(0)}")
 # --- scales (face, neck, arms, legs): the card's red with the scale pattern showing: fine detail doubled, a touch more colour
 Lr = lum(res[rd])[:, None]; kd_ = np.where(headr[rd], 0.7, 0.25)   # the face shows its scales; the dark mail-like scales on the limbs stay calm
