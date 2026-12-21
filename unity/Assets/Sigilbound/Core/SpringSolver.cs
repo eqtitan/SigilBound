@@ -493,9 +493,16 @@ namespace Sigilbound.Core
                     {   // SpringRig.LieSpread: a joint that would end under the lying height ends on it instead, its heading kept, so the
                         // levelled fan comes to rest spread on the ground (her wing roots end 5 cm under the floor on her back)
                         var sd = (tl - head).Normalized;
-                        if (tl.Y < Rig.LieSpread)
+                        // ...and one that would end above it comes down to it as the spread completes (the cap falls from LieCap
+                        // metres over the lying height to none): a pleated fan's ribs stand to both sides of its plane, so levelling
+                        // the plane left some ribs 15 cm up and the sail between dipping under the ground in strips (real build
+                        // 50779383497, L367 pass 20)
+                        float st = _spreadT * _spreadT * (3f - 2f * _spreadT), want = tl.Y < Rig.LieSpread ? Rig.LieSpread : Math.Min(tl.Y, Rig.LieSpread + (1f - st) * LieCap);
+                        if (want != tl.Y)
                         {
-                            float dy = Math.Max(-1f, Math.Min(1f, (Rig.LieSpread - head.Y) / L)), hl = (float)Math.Sqrt(sd.X * sd.X + sd.Z * sd.Z);
+                            // pressed down, a rib never points steeper than LieSlope: straight down it has no heading left to keep and
+                            // the bones after it hang under the floor
+                            float dy = Math.Max(want < tl.Y ? -LieSlope : -1f, Math.Min(1f, (want - head.Y) / L)), hl = (float)Math.Sqrt(sd.X * sd.X + sd.Z * sd.Z);
                             if (hl > 1e-4f) { float k = (float)Math.Sqrt(1f - dy * dy) / hl; sd = new SVec(sd.X * k, dy, sd.Z * k); }
                         }
                         ql = (SQuat.FromTo(ql.Rotate(_axis[i]), sd) * ql).Normalized; tl = head + sd * L;
@@ -899,7 +906,7 @@ namespace Sigilbound.Core
 
         // ---- SpringRig.LieSpread ----
         // the fan levels over this stretch of her back tipping over (the sine of its tip from upright, as TiltFrom / TiltTo)
-        public const float LieFrom = 0.3f, LieTo = 0.9f;
+        public const float LieFrom = 0.3f, LieTo = 0.9f, LieCap = 2f, LieSlope = 0.7f;
         float _spreadT;
         public float SpreadAmount => _spreadT;
         // the turn that lays the fan's plane level, taken by as much as she has tipped over: the open fan turns with the fall and

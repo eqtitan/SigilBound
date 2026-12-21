@@ -43,7 +43,7 @@ const MASK = {
   ears: G.Head, banner: G.Torso | G.Hips,
   sash: G.Hips | G.Thighs | G.Ground, pouch: G.Hips | G.Thighs | G.Ground, chain: G.Hips | G.Thighs | G.Ground,
 };
-const MENU_EASE = 0.15;
+const MENU_EASE = 0.15, LIE_CAP = 2, LIE_SLOPE = 0.7;
 const LIE_FROM = 0.3, LIE_TO = 0.9;   // Core/SpringSolver.LieFrom / LieTo
 const BASE = { Stiffness: 1.5, Drag: 0.45, Gravity: 0, JointRadius: 0.03, MaxAngle: 0, ThighR: 0, CalfR: 0, FootR: 0, HipR: 0, Inflate: 0, StrikeFold: 0, StrikeFoldDeg: 5, Sweep: 0, Lift: 0, StrikeZig: 0, StrikeGather: 0, Cupped: 0, ArmYield: 0, YieldMargin: 0.03, MenuPose: 0, MenuSquare: 0, MenuSweep: 0, MenuRoll: 0, MenuLift: 0, MenuLowRib: 0, LieSpread: 0, BladeX: 0, BladeY: 0, BladeZ: 0, Mask: 0, FloorBand: 0, Inertia: 0, LieHeight: 0, LayFlat: 0, GravityFrom: 0, GravityFull: 0, SpinCarry: 0, GravityLie: 0, FloorGrip: 0, LieGravity: 0, Hang: 0, Sheet: 0, Segments: 0, Under: 0, StiffnessTip: 0, DragTip: 0, TailR: 0, MaxPull: 0, Flutter: 0, HoldThighR: 0, HoldCalfR: 0, UnderAlong: 0, Wrap: 0, Bow: 0 };
 function parseRig(body) { const r = { ...BASE }; for (const m of body.matchAll(/(\w+)\s*=\s*(-?[\d.]+)f?/g)) r[m[1]] = +m[2]; return r; }
@@ -438,8 +438,9 @@ export class Solver {
         let ql = this.parent[i] < 0 ? this.layRot(aRot[this.anchor[i]], restR, i) : this.layChild(restR, i, head), tl = add(head, qrot(ql, this.axis[i]));
         if (this.spreadT > 0) {   // SpringRig.LieSpread (Core/SpringSolver.Solve): every joint at that height over the floor, eased from where the fall left it
           let d = nrm(sub(tl, head));
-          if (tl[1] < R.LieSpread) {   // its tip at that height, heading kept
-            const dy = Math.max(-1, Math.min(1, (R.LieSpread - head[1]) / L)), hl = Math.hypot(d[0], d[2]), k = hl > 1e-4 ? Math.sqrt(1 - dy * dy) / hl : 0;
+          const st = this.spreadT * this.spreadT * (3 - 2 * this.spreadT), want = tl[1] < R.LieSpread ? R.LieSpread : Math.min(tl[1], R.LieSpread + (1 - st) * LIE_CAP);   // and down to it as the spread completes
+          if (want !== tl[1]) {   // its tip at that height, heading kept
+            const dy = Math.max(want < tl[1] ? -LIE_SLOPE : -1, Math.min(1, (want - head[1]) / L)), hl = Math.hypot(d[0], d[2]), k = hl > 1e-4 ? Math.sqrt(1 - dy * dy) / hl : 0;
             d = hl > 1e-4 ? [d[0] * k, dy, d[2] * k] : d;
           }
           ql = qn(qmul(fromTo(qrot(ql, this.axis[i]), d), ql)); tl = add(head, mul(d, L));

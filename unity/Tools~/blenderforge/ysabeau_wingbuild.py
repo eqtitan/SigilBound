@@ -30,6 +30,7 @@ P = dict(
     s0=45, s1=25, s2=45, s3=25,
     l0=0.60, l1=0.74, l2=0.82, l3=0.84,
     mid=0.93,                            # the middle line of a sector, as a share of the two ribs' mean length
+    sky=0.5,                             # sail and rod normals lean this much toward the sky (see SKY below)
     rod0=0.012, rod1=0.008, lead=1.25,   # rod half-width at the root and at the tip; the leading spar is thicker (a 6 mm tip was under a pixel at battle distance)
 )
 for kv in os.environ.get('YS_WING', '').split(','):
@@ -38,9 +39,30 @@ LEFT, RIGHT = ('sb_35', 'sb_36', 'sb_37', 'sb_38'), ('sb_70', 'sb_71', 'sb_72', 
 # the painted parchment patch (UV, glTF): the old right wing's largest sector, drawn in to 0.7 about its centre (clean paint,
 # AO over 235); and the old rod strip (5 texels wide)
 SAIL_UV = np.array([[0.4117, 0.5745], [0.4900, 0.4625], [0.4117, 0.4506]]); SAIL_UV = SAIL_UV.mean(0) + 0.7 * (SAIL_UV - SAIL_UV.mean(0))
-ROD_U, ROD_V = (0.0140, 0.0170), (0.80, 0.99)
+# Rods (L367 pass 20): every rod vertex maps to ONE texel. The old strip (5 texels wide, 195 long) was clean in the albedo but
+# not in the other maps: along it the 256 px AO map runs 114..254 and the normal map tilts up to 10 degrees, which drew a
+# pale dashed line along every rib (real build 50779383497, turntable 1 and 141). The texel is a plain dark brown one inside
+# her calm rect (Client/HeroModels.CalmEdgeOf, where edge-on surfaces take no rim or edge light), found in the albedo
+# beside SRC so a repack of that block moves it too; ROD_UV is the fallback (body pass 10's atlas).
+CALM = (0.17969, 0.36719, 0.40430, 0.63281); ROD_RGB = (45, 30, 8); ROD_UV = (0.3813, 0.5610)
+def rod_texel(src):
+    try:
+        from PIL import Image
+        im = np.asarray(Image.open(os.path.splitext(src)[0] + '_albedo.jpg').convert('RGB')).astype(float)
+    except Exception as e:
+        print('wingbuild: rod texel from the fallback', ROD_UV, '(', e, ')'); return ROD_UV
+    H, W = im.shape[:2]; best = None
+    for y in range(int(CALM[1] * H) + 8, int(CALM[3] * H) - 20, 2):
+        for x in range(int(CALM[0] * W) + 8, int(CALM[2] * W) - 20, 2):
+            blk = im[y:y + 12, x:x + 12].reshape(-1, 3); sd = blk.std(0).max()
+            if sd < 5:
+                sc = np.abs(blk.mean(0) - ROD_RGB).sum() + sd
+                if best is None or sc < best[0]: best = (sc, (x + 6) / W, (y + 6) / H)
+    if best is None or best[0] > 30: print('wingbuild: no plain dark brown block in the calm rect, fallback', ROD_UV); return ROD_UV
+    print('wingbuild: rod texel %.4f %.4f (colour distance %.1f)' % (best[1], best[2], best[0])); return (best[1], best[2])
 
 src, dst = sys.argv[1:3]
+_ru, _rv = rod_texel(src); ROD_U, ROD_V = (_ru, _ru), (_rv, _rv)
 j, b = G.load(src); b = bytearray(b); h = G.Hero(src)
 Gm = h.globals_(h.rest); names = h.names; jn = h.jnames
 ribj = [k for k, n in enumerate(jn) if n[:5] in LEFT + RIGHT]; assert len(ribj) == 24, len(ribj)
@@ -138,6 +160,12 @@ N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-12)
 # pixel wide along the level ribs (real build 50746133902, hero screen). Every rod vertex takes the sail's own normal on its side.
 for i, n in rodn: N[i] = n / np.linalg.norm(n)
 for i in rodt: N[i] = N[i - 1]
+# SKY (L367 pass 20): the two faces of a sail have opposite normals, so with the sun to one side one wing drew bright cream
+# and the other brown, hardest where the far wing is seen thin beside the near one (real build 50779383497, turntable
+# 6-26). Every wing normal leans toward the sky by P['sky']: both faces share that much of the sun from above, so the lit
+# face stays lit and the shaded one is no longer at the bottom of the ramp. The geometry is unchanged.
+if P['sky'] > 0:
+    N = N + np.array([0.0, P['sky'], 0.0]); N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-12)
 
 nb = len(V0); V2 = np.vstack([V0, V]).astype(np.float32); N2 = np.vstack([N0, N]); UV2 = np.vstack([UV0, UV]); J2 = np.vstack([J0, J]); W2 = np.vstack([W0, W]); F2 = np.vstack([F0, F + nb])
 G.save(dst, j, b)   # nodes first, so the new rest globals can be read back
