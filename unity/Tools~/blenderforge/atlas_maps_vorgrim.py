@@ -18,12 +18,23 @@ gp = os.path.join(d, "SB_Hero_vorgrim_HD_glow.png"); g0 = Image.open(gp).convert
 # Cape tile: the cutout's background was left as stretched pale streaks, which showed as grey patches along the hem; every
 # texel outside the cloth takes the nearest cloth colour.
 red = np.array([float(v) for v in (sys.argv[3] if len(sys.argv) > 3 else "108,37,37").split(",")], np.float32)
-T = W // 6; ty, tx = np.mgrid[0:T, 0:T].astype(np.float32); u_ = tx / T; ncol, nrow = 14, 34
-row = np.floor(ty / (T / nrow)); fy = ty / (T / nrow) - row; fx = (u_ * ncol + 0.5 * (row % 2)) % 1.0 - 0.5
-dsc = np.sqrt((fx * 2.0) ** 2 + (1 - fy) ** 2); shade = np.clip(1.12 - 0.36 * dsc, 0.6, 1.1) * np.where(dsc > 0.97, 0.7, 1.0)
+T = W // 6; ty, tx = np.mgrid[0:T, 0:T].astype(np.float32); u_ = tx / T; v_ = ty / T
+# irregular overlapping scales: jittered seeds, closer together toward the tip (v = 1) and on the underside (u = 0.5), each
+# texel shaded by where it sits in its nearest seed's cell (light at the scale's root, dark where the next one overlaps it)
+from scipy.spatial import cKDTree
+rng = np.random.default_rng(5); seeds = []; yv = 0.0
+while yv < 0.86:
+    sp = 0.030 - 0.017 * (yv / 0.84); nu = int(0.34 / sp); off = rng.random()
+    for k in range(nu + 3):
+        uu = ((k + off + rng.normal(0, 0.22)) / nu) % 1.0; uu = uu + 0.06 * np.sin(2 * np.pi * uu)   # more, smaller scales round u = 0.5
+        seeds.append((uu % 1.0 * 0.34, yv + rng.normal(0, 0.3) * sp, sp * rng.uniform(0.8, 1.25)))
+    yv += sp * 0.62
+Sd = np.array(seeds, np.float32); S3 = np.concatenate([Sd, Sd + [0.34, 0, 0], Sd - [0.34, 0, 0]]).astype(np.float32)
+Q = np.stack([u_.ravel() * 0.34, v_.ravel() * 0.84], 1); dd, ii = cKDTree(S3[:, :2]).query(Q, k=2)
+rr = dd[:, 0] / S3[ii[:, 0], 2]; edge = np.clip((dd[:, 1] - dd[:, 0]) / 0.004, 0, 1); down = (Q[:, 1] - S3[ii[:, 0], 1]) / S3[ii[:, 0], 2]
+shade = ((0.90 - 0.22 * down - 0.10 * rr) * (0.62 + 0.38 * edge)).reshape(T, T) * (1 + 0.06 * rng.standard_normal(len(S3))[ii[:, 0]]).reshape(T, T)
 du = np.minimum(u_, 1 - u_); ridge = np.clip(1 - du / 0.07, 0, 1); belly = np.clip(1 - np.abs(u_ - 0.5) / 0.16, 0, 1)
-tail = red[None, None] * (shade * (1 - 0.55 * ridge) * (1 - 0.12 * belly))[..., None]
-tail += np.array([30, 22, 12], np.float32)[None, None] * (belly * 0.5)[..., None]   # a slightly paler, warmer underside
+tail = red[None, None] * (np.clip(shade, 0.4, 1.05) * (1 - 0.5 * ridge) * (1 - 0.10 * belly))[..., None]
 alb[H // 2:H // 2 + T, x0 + T:x0 + 2 * T] = np.clip(tail, 0, 255)
 c = alb[H // 2:H // 2 + T, x0:x0 + T]; cl = c @ np.array([0.299, 0.587, 0.114], np.float32); cs = (c.max(2) - c.min(2)) / np.maximum(c.max(2), 1)
 cloth = ((cs > 0.28) & (c[..., 0] > c[..., 1])) | (cl < 42); lab, n = ndi.label(cloth)

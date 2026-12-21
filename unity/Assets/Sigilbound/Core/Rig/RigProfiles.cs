@@ -242,6 +242,7 @@ namespace Sigilbound.Core
         public static readonly Dictionary<string, (float Foot, float Ball)> LegacyFootPlant = new Dictionary<string, (float Foot, float Ball)>
         {
             ["brega"] = (0.134f, 0.082f),
+            ["vorgrim"] = (0.118f, 0.062f),   // clawed feet: soles 4.5 cm under the floor in guard and 8-11 cm through the whole Crouch_Idle_Loop (other heroes 3.4 cm for 4 frames)
         };
         // odo (owner must-fix 2026-12-02, "Odo sinks in Death01"): his round belly and short legs put most of him under the
         // floor when the shared clip lays him down (offline 85-88% of the mesh below it, old model and the 12-03 remodel alike).

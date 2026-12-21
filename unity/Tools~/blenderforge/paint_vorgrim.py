@@ -236,7 +236,7 @@ if dragon.any():
         stray = dnear & (lv | lavaT) & ~mzone; res[stray] = fill_from(plate & ~stray & ~mzone, 14.0)[stray]
         up = X[dragon].mean(0) - c0; up -= Vt[0] * (up @ Vt[0]); up /= max(np.linalg.norm(up), 1e-9)
         tgt = c0 + up * M_(0.035); cand = dragon & ~mzone; ke = np.where(cand)[0][np.argmin(np.linalg.norm(X[cand] - tgt, axis=1))]
-        d_e = np.linalg.norm(X - X[ke], axis=1) * sc; deye = dragon & (d_e < 0.009)
+        rel = (X - X[ke]) * sc; d_e = np.sqrt((rel @ Vt[0] / 0.015) ** 2 + (rel @ up / 0.0065) ** 2) * 0.009; deye = dragon & (d_e < 0.009) & (np.linalg.norm(rel, axis=1) < 0.02)   # an almond lying along the jaw
         res[deye] = ramp(np.clip(d_e / 0.009, 0, 1), [(255, 224, 110), (250, 150, 36), (190, 70, 16)])[deye]; dsteel &= ~deye & ~mzone
         print(f"[paint] shoulder dragon: {int(dragon.sum())} texels, jaw band {hl * 200:.1f} x {hw * 200:.1f} cm, {int(teeth_d.sum())} teeth texels, {int(mouth.sum())} glowing, eye {int(deye.sum())}")
     else: print("[paint] shoulder dragon: no teeth band found in the generator's paint")
@@ -252,17 +252,35 @@ gain = 1 + (TARGET / med - 1) * wgt
 L2 = Ls * gain + wgt * (0.9 * detail[sel] + 44 * np.clip(cv[sel], 0, 0.6) / 0.6 * sm(0.08, 0.30, cv[sel]) - 26 * np.clip(-cv[sel], 0, 0.5) / 0.5)
 L2 = np.maximum(L2, 0.35 * Ls); grey = res[sel].mean(1, keepdims=True)
 res[sel] = (grey + (res[sel] - grey) * (1 - 0.25 * wgt[:, None])) * (L2 / Ls)[:, None]
+up_ = steel & ~dragon & (w < 0.3); kk = 1 - (0.14 + 0.20 * sm(1.36, 1.46, pz_)) * (1 - np.clip(w / 0.3, 0, 1)); res[up_] *= kk[up_, None]   # back, pauldron tops, behind the head
+Lq = lum(res); mxq = res.max(1); pale_ = (pz_ > 1.38) & ~headr & ~dragon & (Lq > 105) & ((mxq - res.min(1)) / np.maximum(mxq, 1) < 0.28) & (cv < 0.08) & (w < 0.5)
+res[pale_] *= (62.0 / Lq[pale_])[:, None]; print(f"[paint] pale flats above the chest brought down: {int(pale_.sum())} texels")   # broad pale faces, not worn edges
 print(f"[paint] steel: {steel.mean() * 100:.0f}% of the texels, median {med:.0f} -> {np.median(lum(res[steel])):.0f}, p5 {np.percentile(lum(res[steel]), 5):.0f}, p95 {np.percentile(lum(res[steel]), 95):.0f}; rgb median {np.median(res[steel], 0).round(0)}")
 # --- scales (face, neck, arms, legs): the card's red with the scale pattern showing: fine detail doubled, a touch more colour
 Lr = lum(res[rd])[:, None]; kd_ = np.where(headr[rd], 0.7, 0.25)   # the face shows its scales; the dark mail-like scales on the limbs stay calm
 res[rd] = np.maximum((Lr + (res[rd] - Lr) * 1.15) * 0.92 * (1 + kd_ * np.clip(detail[rd] / np.maximum(Lr[:, 0], 25), -0.35, 0.3))[:, None], 0)
 hd_ = rd & headr
+Lh = lum(res[hd_]); res[hd_] = res[hd_] * (1 - 0.24 * sm(95, 190, Lh))[:, None] * np.array([0.98, 0.85, 0.80], np.float32)   # was pink in battle sun
 if hd_.any(): print("[paint] head scales median rgb", np.median(res[hd_], 0).round(0), "(the tail's colour: atlas_maps_vorgrim.py)")
 # his own teeth along the lip (pale in the concept) and the yellow eyes, grown to 4 mm so they read on the hero screen
 teeth_h = headr & (w > 0.4) & (Lr0 > 118) & (sat < 0.38) & (pz_ < 1.66) & (py_ < -0.06)
 res[teeth_h] = res[teeth_h] * 0.3 + np.array([226, 216, 190], np.float32) * 0.7
-# (drawing teeth along a lip found from the crease was tried and dropped: the closed mouth's crease is not one line in any
-# plane, and the row came out as a diagonal slash across the snout. He keeps the few pale texels the concept gives.)
+# Fangs: separate pale triangles hanging from the lip, each placed by its own 3D point on the outer surface of the snout
+# (two beside the snout's tip and two along each side of the jaw, lip rising 1.5 mm per cm toward the cheek).
+def outer(sel, a_, b_, depth, cell=0.004, tol=0.005):
+    """of the texels in sel, those on the outermost layer along depth (largest) per (a_, b_) cell"""
+    idx = np.where(sel)[0]; key = (np.floor(a_[idx] / cell).astype(np.int64) << 20) + np.floor(b_[idx] / cell).astype(np.int64) + 500000
+    o = np.argsort(key); ks = key[o]; st = np.r_[0, np.where(np.diff(ks))[0] + 1]; mx_ = np.maximum.reduceat(depth[idx][o], st)
+    m = np.zeros(len(X), bool); m[idx[o]] = depth[idx][o] >= np.repeat(mx_, np.diff(np.r_[st, len(o)])) - tol; return m
+fang = np.zeros(len(X), bool); hz = headr | rd
+frontz = outer(hz & (np.abs(px_) < 0.05) & (pz_ > 1.515) & (pz_ < 1.55) & (py_ < -0.12), px_, pz_, -py_)
+for cxf in (-0.030, -0.011, 0.011, 0.030):
+    t_ = (1.539 - pz_) / 0.011; fang |= frontz & (t_ > 0) & (t_ < 1) & (np.abs(px_ - cxf) < 0.0055 * (1 - t_))
+for sgn in (-1, 1):
+    sidez = outer(hz & (px_ * sgn > 0.02) & (pz_ > 1.515) & (pz_ < 1.565) & (py_ < -0.10) & (py_ > -0.172), py_, pz_, px_ * sgn)
+    for cyf in (-0.158, -0.138, -0.118):
+        t_ = (1.539 + (cyf + 0.18) * 0.15 - pz_) / (0.011 - 0.02 * (cyf + 0.158)); fang |= sidez & (t_ > 0) & (t_ < 1) & (np.abs(py_ - cyf) < 0.0055 * (1 - t_))
+fang &= ~dragon; res[fang] = np.array([232, 222, 196], np.float32); teeth_h = teeth_h | fang; print(f"[paint] head: {int(fang.sum())} fang texels")
 eyes0 = (res[:, 0] > 185) & (res[:, 1] > 140) & (res[:, 2] < 115) & headr & (pz_ > 1.62) & (pz_ < 1.72) & (py_ < -0.05)
 de = near(eyes0, 0.0065); eyes = (de < 0.0065) & headr; print(f'[paint] head: {int(teeth_h.sum())} teeth texels, {int(eyes.sum())} eye texels')
 res[eyes] = ramp(np.clip(de / 0.0065, 0, 1), [(255, 240, 130), (255, 214, 56), (236, 150, 24)])[eyes]
@@ -271,7 +289,12 @@ res[eyes] = ramp(np.clip(de / 0.0065, 0, 1), [(255, 240, 130), (255, 214, 56), (
 # concept keeps the layout; the width is set in metres on the surface (core 4 mm, orange to 9 mm, scorch to 16 mm), so one crack is about a pixel at battle size instead of vanishing.
 lvsrc = lv & ~headr & ~(back > 0.5) & (w > 0.25) & ~dragon & ~dnear
 hot = lvsrc & (Lr0 > 150)
-dl = near(lvsrc, 0.018); dh = near(hot, 0.018); k_ = np.float32(1.0)
+cx, cz = (float(np.median(px_[hot])), float(np.median(pz_[hot]))) if hot.any() else (0.0, 1.3)
+lvsrc &= pz_ < cz + 0.075   # the loose dots along the collar and the chest's top edge
+if lvsrc.any():
+    Pl = X[lvsrc]; cnt = np.array([len(q) for q in cKDTree(Pl).query_ball_point(Pl, M_(0.012))]); il = np.where(lvsrc)[0]; lvsrc[il[cnt < 30]] = False   # and isolated specks
+dl = near(lvsrc, 0.018); dh = near(hot, 0.018)
+k_ = np.clip(0.80 - np.hypot(px_ - cx, pz_ - cz) / 0.50, 0.38, 0.80).astype(np.float32)   # strokes taper as they run out from the star
 # The concept's web covers the abdomen; the lead wants cracks over the whole torso and fine ones on the bracers. They are
 # drawn as seeded random walks in the front plane (x, z), out from the star, and laid on the front-facing steel only.
 _r = np.random.default_rng(11); pts = []; wid = []
@@ -283,7 +306,6 @@ def walk(x, z, ang, length, wd, depth=0):
         if depth < 2 and _r.random() < 0.012: walk(x, z, ang + _r.choice([-1, 1]) * _r.uniform(0.6, 1.1), length * 0.45, wd * 0.75, depth + 1)
 tors = (np.abs(px_) < 0.20) & (pz_ > 1.04) & (pz_ < 1.40) & (py_ < 0.0) & (back < 0.3) & ~headr & ~dragon & ~dnear & steel
 if hot.any() and tors.any():
-    cx, cz = float(np.median(px_[hot])), float(np.median(pz_[hot]))
     for a_ in np.linspace(0, 2 * np.pi, 9, endpoint=False): walk(cx, cz, a_ + _r.normal(0, 0.2), _r.uniform(0.16, 0.30), 1.0)
 n_t = len(pts)
 arm = (np.abs(px_) > 0.40) & (np.abs(px_) < 0.62) & (py_ < 0.0) & (back < 0.3) & steel
@@ -302,7 +324,7 @@ dl = np.minimum(dl, dproc)
 can = ~headr & ~eyes & ~mzone & ~deye & (back < 0.5)
 scorch = (1 - sm(0.009 * k_, 0.016 * k_, dl)) * can; res *= (1 - 0.55 * scorch)[:, None]; res += (np.array([40, 16, 8], np.float32)[None] * (0.55 * scorch)[:, None])
 orange = (1 - sm(0.003 * k_, 0.009 * k_, dl)) * can; res = res * (1 - orange)[:, None] + np.array([240, 104, 22], np.float32) * orange[:, None]
-core = np.maximum(1 - sm(0.001 * k_, 0.004 * k_, dl), 1 - sm(0.003 * k_, 0.008 * k_, dh)) * can
+star = (1 - sm(0.004, 0.010, dh)) * can; core = np.maximum(1 - sm(0.0006 * k_, 0.0035 * k_, dl), star)
 res = res * (1 - core)[:, None] + np.array([255, 208, 92], np.float32) * core[:, None]
 mouthg = np.zeros(len(X), np.float32); mouthg[mouth] = 1   # the teeth carry no glow, so they stay pale against it
 print(f"[paint] lava: {int(lvsrc.sum())} source texels -> {int((orange > 0.5).sum())} orange, {int((core > 0.5).sum())} hot core")
@@ -330,7 +352,7 @@ Image.fromarray(np.clip(px + 0.5, 0, 255).astype(np.uint8)).save(os.path.join(ou
 # most 1 cm wide and the star's centre, goes to 46: the core must outshine the edge to read as molten, and a 1 cm line blooms
 # as a line. The eyes are 4 mm discs at 90 (too small to blob, and they must read on the hero screen); the dragon's mouth 34.
 glow = np.zeros((TH, TW), np.float32)
-gv = np.maximum.reduce([24 * orange, 46 * core, 34 * mouthg, np.where(deye, 60, 0).astype(np.float32), np.where(eyes, 90, 0).astype(np.float32)])
+gv = np.maximum.reduce([24 * orange, 44 * core, 58 * star, 34 * mouthg, np.where(deye, 60, 0).astype(np.float32), np.where(eyes, 90, 0).astype(np.float32)])
 glow[cov] = gv; glow = ndi.gaussian_filter(glow, 1.0)
 Image.fromarray(np.clip(glow, 0, 255).astype(np.uint8)).convert("RGB").resize((TW // 2, TH // 2), Image.LANCZOS).save(os.path.join(out, "body_glow.png"))
 # --- metal: steel plates and the shoulder dragon (not scales, leather, lava, horns, teeth): metal 150, smoothness 135; the rest matte 0 / 90
