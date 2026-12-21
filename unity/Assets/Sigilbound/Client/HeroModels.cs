@@ -961,7 +961,11 @@ namespace Sigilbound.Client
         // rect, still centred on the middle row, holds both and nothing else. Share kept 0: at 0.15 the thigh still read pale.
         // Her standing collar, the shirt's neckband inside it and her shoulder caps use flat texels inside the rect too
         // (ysabeau_cardfit.py): dark leather and a neck ring took the edge light as pale scraps beside her face.
-        internal static readonly Dictionary<string, (Vector4 rect, float keep, float ramp)> CalmEdgeOf = new Dictionary<string, (Vector4, float, float)> { ["leofric"] = (new Vector4(0.1875f, 0.42969f, 0.21094f, 0.45312f), 0.15f, 0f), ["ysabeau"] = (new Vector4(0.17969f, 0.36719f, 0.40430f, 0.63281f), 0f, 1f) };
+        // Body pass 12 (real build 50793245030): her bodice's side and back, seen edge-on under the shoulder cap, drew as a bright cream
+        // patch through a turn, so the rect grew to the atlas's left block, still its own mirror, and her bodice with its waist cloth,
+        // her sleeves, her neck and the plain skin under her jaw moved into it; her head, hands, boots and bracers moved out
+        // (ysabeau_bodicecalm.py, ysabeau_neckcalm.py). Facing cloth keeps its full light: only the edge-on share is dropped.
+        internal static readonly Dictionary<string, (Vector4 rect, float keep, float ramp)> CalmEdgeOf = new Dictionary<string, (Vector4, float, float)> { ["leofric"] = (new Vector4(0.1875f, 0.42969f, 0.21094f, 0.45312f), 0.15f, 0f), ["ysabeau"] = (new Vector4(0f, 0.25f, 0.40430f, 0.75f), 0f, 1f) };
 
         // Heroes whose metal map marks their real gold (Resources/GoldMapped.txt, one hero id per line, '#' comments): the shader's
         // "saturated yellow is gold" guess is switched off for them, so yellow cloth stays cloth (Aurelia's cape read as glossy

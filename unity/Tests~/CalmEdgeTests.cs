@@ -98,15 +98,15 @@ static class CalmEdgeTests
         var row = Regex.Match(models, @"CalmEdgeOf = new Dictionary<string, \(Vector4, float, float\)> \{(.*?)\};");
         var ids = row.Success ? Regex.Matches(row.Groups[1].Value, "\\[\"(\\w+)\"\\]").Cast<Match>().Select(m => m.Groups[1].Value).ToList() : null;
         check(ids != null && ids.Count == 2 && ids[0] == "leofric" && ids[1] == "ysabeau" && row.Groups[1].Value.Contains("new Vector4(0.1875f, 0.42969f, 0.21094f, 0.45312f), 0.15f, 0f)")
-              && row.Groups[1].Value.Contains("[\"ysabeau\"] = (new Vector4(0.17969f, 0.36719f, 0.40430f, 0.63281f), 0f, 1f)")
+              && row.Groups[1].Value.Contains("[\"ysabeau\"] = (new Vector4(0f, 0.25f, 0.40430f, 0.75f), 0f, 1f)")
               && models.Contains("CalmEdgeOf.TryGetValue(id, out var calm) && mat.HasProperty(\"_CalmRect\")) { mat.SetVector(\"_CalmRect\", calm.rect); mat.SetFloat(\"_CalmEdge\", calm.keep); mat.SetFloat(\"_CalmRamp\", calm.ramp); }"),
             $"calm edge: HeroModels.CalmEdgeOf holds only leofric (replayed rect, edge share and ramp share) and ysabeau (her leggings' and hair's rect, edge share 0, ramp as before) (rows: {(ids == null ? "not found" : string.Join(", ", ids))})");
 
-        // 5. Ysabeau's rect (and its mirror) holds her leggings', hair's, collar's, neckband's and shoulder caps' 6339 vertices plus her wing ribs' 264, 6603, and nothing else (L367, ysabeau_legcalm.py, ysabeau_haircalm.py, ysabeau_cardfit.py, ysabeau_wingbuild.py)
+        // 5. Ysabeau's rect (and its mirror) holds her leggings', hair's, collar's, neckband's and shoulder caps' vertices, her wing ribs' 264 and, since body pass 12, her bodice with its waist cloth, her sleeves and her neck with the plain skin under her jaw: 10377, and nothing else (L367, ysabeau_legcalm.py, ysabeau_haircalm.py, ysabeau_cardfit.py, ysabeau_wingbuild.py, ysabeau_bodicecalm.py, ysabeau_collartrim.py, ysabeau_neckcalm.py)
         string ysPath = Path.Combine(root, "Tools~", "models", "heroes_hd", "SB_Hero_ysabeau_HD.glb");
         if (File.Exists(ysPath))
         {
-            var (yuv, yidx, _) = Read(File.ReadAllBytes(ysPath)); float[] ys = { 0.17969f, 0.36719f, 0.40430f, 0.63281f };
+            var (yuv, yidx, _) = Read(File.ReadAllBytes(ysPath)); float[] ys = { 0f, 0.25f, 0.40430f, 0.75f };
             int ynv = yuv.Length / 2, yIn = 0, yCross = 0; var yin = new bool[ynv];
             for (int i = 0; i < ynv; i++)
             {
@@ -119,7 +119,7 @@ static class CalmEdgeTests
                 int c = (yin[yidx[t]] ? 1 : 0) + (yin[yidx[t + 1]] ? 1 : 0) + (yin[yidx[t + 2]] ? 1 : 0);
                 if (c == 1 || c == 2) yCross++;
             }
-            check(yIn == 6603 && yCross == 0, $"calm edge: Ysabeau's calm rect (and its mirror) holds exactly the 6603 vertices of her leggings, hair, collar, neckband, shoulder caps and wing ribs ({yIn}) and no triangle crosses its edge ({yCross})");
+            check(yIn == 10377 && yCross == 0, $"calm edge: Ysabeau's calm rect (and its mirror) holds exactly the 10377 vertices of her leggings, hair, collar, neckband, shoulder caps, wing ribs, bodice, waist cloth, sleeves and neck ({yIn}) and no triangle crosses its edge ({yCross})");
         }
         // 4. the rect holds only the cape in Leofric's model
         string glbPath = Path.Combine(root, "Tools~", "models", "heroes_hd", "SB_Hero_leofric_HD.glb");
