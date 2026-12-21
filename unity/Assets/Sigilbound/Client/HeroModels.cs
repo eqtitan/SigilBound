@@ -945,7 +945,16 @@ namespace Sigilbound.Client
         // light in the cloth's own hue where the sun does not reach it (shader _CalmFold; 0 = none). Pyrrhus's cape is the card's dark
         // charcoal-brown and fell to near black when his back is turned from the sun (build 50686886618); a ramp share of 0.6 did
         // not help (build 50692417402), because the ramp only shapes direct light and that cloth gets none.
-        internal static readonly Dictionary<string, (Vector4 rect, float keep, float ramp, float fold)> CalmEdgeOf = new Dictionary<string, (Vector4, float, float, float)> { ["leofric"] = (new Vector4(0.1875f, 0.42969f, 0.21094f, 0.45312f), 0.15f, 0f, 0f), ["pyrrhus"] = (new Vector4(0.07812f, 0.34375f, 0.10156f, 0.36719f), 0.15f, 0f, 0.08f) };
+        // mirror: 1 = the rect is tested at v and 1 - v, 0 = only where it really is (nyssa_parts.py cloak block; her body is painted in
+        // the mirror). Her dark cloak went pale and striped in the crouched ready pose (build 50811856094 pilot-legacy-nyssa-idle).
+        // Named values, one hero a line: a row says only what differs from the defaults.
+        internal sealed class CalmEdge { public Vector4 rect; public float keep = 0.15f, ramp = 0f, fold = 0f, mirror = 1f; }
+        internal static readonly Dictionary<string, CalmEdge> CalmEdgeOf = new Dictionary<string, CalmEdge>
+        {
+            ["leofric"] = new CalmEdge { rect = new Vector4(0.1875f, 0.42969f, 0.21094f, 0.45312f) },
+            ["pyrrhus"] = new CalmEdge { rect = new Vector4(0.07812f, 0.34375f, 0.10156f, 0.36719f), fold = 0.08f },
+            ["nyssa"] = new CalmEdge { rect = new Vector4(0.247f, 0.803f, 1f, 1f), mirror = 0f },
+        };
 
         // Heroes whose metal map marks their real gold (Resources/GoldMapped.txt, one hero id per line, '#' comments): the shader's
         // "saturated yellow is gold" guess is switched off for them, so yellow cloth stays cloth (Aurelia's cape read as glossy
@@ -1003,7 +1012,7 @@ namespace Sigilbound.Client
             }
             if (mat.HasProperty("_RimColor")) mat.SetColor("_RimColor", titan ? TitanSeam(el) : hollow ? Palette.Hex("#ff3355") : Palette.Element(el));
             if (!hollow && !titan && RimOf.TryGetValue(id, out var rimOf) && mat.HasProperty("_RimFrom")) { mat.SetFloat("_RimFrom", rimOf.from); mat.SetFloat("_Rim", rimOf.strength); }
-            if (!hollow && !titan && CalmEdgeOf.TryGetValue(id, out var calm) && mat.HasProperty("_CalmRect")) { mat.SetVector("_CalmRect", calm.rect); mat.SetFloat("_CalmEdge", calm.keep); mat.SetFloat("_CalmRamp", calm.ramp); mat.SetFloat("_CalmFold", calm.fold); }
+            if (!hollow && !titan && CalmEdgeOf.TryGetValue(id, out var calm) && mat.HasProperty("_CalmRect")) { mat.SetVector("_CalmRect", calm.rect); mat.SetFloat("_CalmEdge", calm.keep); mat.SetFloat("_CalmRamp", calm.ramp); mat.SetFloat("_CalmMirror", calm.mirror); mat.SetFloat("_CalmFold", calm.fold); }
             // The Titan's seams and visor glow only on front faces (art review H3): single-sided, whatever the
             // template says, so no glow island can show through the far side of a plate.
             if (titan && mat.HasProperty("_Cull")) mat.SetFloat("_Cull", (float)UnityEngine.Rendering.CullMode.Back);

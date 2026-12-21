@@ -5,6 +5,9 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-21 | Nyssa's long cloak
+change: Nyssa wears a long dark cloak like her card.
+
 ## 2026-12-21 | Cloth capes and a truer Nyssa
 change: Pyrrhus wears a dark cloth cape that hangs and sways, instead of a stiff red one.
 change: Leofric's cape is real cloth too: it hangs close down his back, sways as he moves and settles on the ground when he falls.
