@@ -102,8 +102,8 @@ static class CalmEdgeTests
         var ids = row.Success ? Regex.Matches(row.Groups[1].Value, "\\[\"(\\w+)\"\\]").Cast<Match>().Select(m => m.Groups[1].Value).ToList() : null;
         check(ids != null && ids.Count == 4 && ids[0] == "leofric" && ids[1] == "pyrrhus" && ids[2] == "stormbearer" && ids[3] == "ulfgar" && row.Groups[1].Value.Contains("[\"leofric\"] = (new Vector4(0.1875f, 0.42969f, 0.21094f, 0.45312f), 0.15f, 0f, 0f)")
               && row.Groups[1].Value.Contains("[\"pyrrhus\"] = (new Vector4(0.07812f, 0.34375f, 0.10156f, 0.36719f), 0.15f, 0f, 0.08f)")
-              && row.Groups[1].Value.Contains("[\"stormbearer\"] = (new Vector4(0.66667f, 0.00781f, 0.68229f, 0.03125f), 0.15f, 0f, 0f)")
-              && row.Groups[1].Value.Contains("[\"ulfgar\"] = (new Vector4(0.21875f, 0.17188f, 0.23438f, 0.18750f), 0.15f, 0f, 0f)")
+              && row.Groups[1].Value.Contains("[\"stormbearer\"] = (new Vector4(0.66667f, 0.00781f, 0.68229f, 0.03125f), 0.15f, 0f, 0.08f)")
+              && row.Groups[1].Value.Contains("[\"ulfgar\"] = (new Vector4(0.21875f, 0.17188f, 0.23438f, 0.18750f), 0.15f, 0f, 0.08f)")
               && models.Contains("CalmEdgeOf.TryGetValue(id, out var calm) && mat.HasProperty(\"_CalmRect\")) { mat.SetVector(\"_CalmRect\", calm.rect); mat.SetFloat(\"_CalmEdge\", calm.keep); mat.SetFloat(\"_CalmRamp\", calm.ramp); mat.SetFloat(\"_CalmFold\", calm.fold); }"),
             $"calm edge: HeroModels.CalmEdgeOf holds only leofric, pyrrhus, stormbearer and ulfgar (the same sheet cape, L454) with their rects, edge share and ramp share (rows: {(ids == null ? "not found" : string.Join(", ", ids))})");
 
