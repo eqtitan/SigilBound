@@ -4854,3 +4854,84 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: a mark that is in shadow_view.mjs's shadow picture and not in its albedo picture needs no repaint. Offline exaggerates: rank with it, prove with a head close-up from a build. When paint moves in a texture, move it by whole 4 px blocks with its old surroundings and save at quality 95: the first try gave each piece a gutter of its own colour, and the phone's texture compression (ETC1S) then smeared her 5 px iris and took the highlight out of one eye. Encode and decode the KTX2 and compare the eyes before asking for a build (ktx2-encoder's KTX2File can transcode).
 - Related: L454, L462
 - Evidence: unity/Tools~/blenderforge/uv_face_cut.py, soft_fade.py; unity/Tools~/models/shadow_view.mjs --sun 68,112 --texel 0.002 --dusk; unity/Tests~/SoftShadeTests.cs; run 50844165101 (stripes gone; the smeared eye), run 50854790338 (both eyes sharp, 0 tears)
+
+## L467 - Long coats and robes on a hand-weapon body: fall forward and walk briskly, and judge them on real-build frames, not the tear number
+- Status: solved
+- Systems: animation, character-td, rig-runtime
+- Symptom: the chain heroes' first real builds (claude/chain-heroes-clips, runs 50405387318 and 50414128313): Ambrose's coat flap stretched into a sheet over his leg lying on his back (tear 630), Ansel's robe spread into a torn fan of spikes on his back (tear 6, so the number missed it), Ansel's hem shredded and Ambrose's coat front stood up as a plate over the knee in the jog; Ysolde's whip swung through her legs in the run and across her face in the overhead whirl.
+- Cause: the shared Death01 (on the back) and Jog_Fwd_Loop drive the legs through long skirt springs; tear_check measures stretched triangles, not cloth fanned out flat or pushed up whole; a whip whirled at head height droops through the head under gravity.
+- Fix: chain_set.py POSES death_src="Defeat_Slump" (Ansel, Ambrose) and run_src="Walk_Formal_Loop" (Ansel, Ambrose), as the gowned heroes do (L242); Ysolde's run fist held out wide and her Ult whirled in a vertical circle at her right side. Real-build tear: Ambrose 630 -> 137.
+- Fix 2 (run 50426004080): face down the cloth still held its standing cone (Ambrose a barrel round the legs, Ansel an open hem over the hips) because it is skinned to the legs with no springs, so neither Hang nor the _Gown falls could change it: both now die and lose kneeling, slumped (death_upto/defeat_upto 0.5, as Dorian), and Ambrose takes the big hit standing (bighit_src Hit_Head: the kneel laid his coat over the knee as a board). The key ring got the censer pendulum (ambrose:chain).
+- Prevention: a hero whose cloth reaches the knee gets the gowned clip choices before the first real build; check whether the cloth has spring chains (sb_0-19) before reaching for spring settings, and if not, choose poses that keep the legs under it (kneel, not lie); review the real-build clip tour with a fresh reviewer every time, a low tear number does not clear a frame; keep hanging weapons' whirls beside the body, never round the head.
+- Related: L242
+- Evidence: unity/Tools~/blenderforge/chain_set.py POSES (death_src, run_src), real-build frames 288/378 Ansel Death-3, 233 Ansel Run-2, 749 Ambrose Death-2, 627 Ysolde Ult-2, 598 Ysolde Run-3 (sigilbound-unity-motion)
+
+## L468 - A jog's torso twist flings a hanging anchor up over the fist
+- Status: solved
+- Systems: animation, character-td
+- Symptom: real build 50517909329, Dorian Run-1: his anchor flipped up above the carrying hand.
+- Cause: Run took the jog, whose torso twist swung the carry fist from chest to hip each step; a heavy hanging weight on a chain whips over the fist on that swing.
+- Fix: chain_set.py POSES dorian run_src = Walk_Formal_Loop (the brisk formal walk Ansel and Ambrose already use). Preview: the anchor hangs and trails at his side; sweep and clearance clean.
+- Prevention: a hero carrying a heavy hanging weapon runs on a gait without a strong torso twist; check Run in the preview from both battle sides before the build.
+- Related: L039
+- Evidence: unity/Tools~/blenderforge/chain_set.py (POSES dorian)
+
+## L469 - The clip tour's fixed camera cut off lying, raised and wide poses, so a review had frames it could not judge
+- Status: open
+- Systems: tooling, character-td
+- Symptom: real build 50584134930: Dorian lying in Death-2..5 ran out of the square crop, Bastian's raised ball left the top edge in Win-1..5 and his body lying in Defeat-4/5 left the side, Ambrose's hook swung out in Strike-1/2. The reviewer had to list them as not checkable; the owner must never get a sheet with unseen frames.
+- Cause: ShotsMode shot every clip frame from one camera (1.7 x hero height, aimed at 0.45 x height), sized for a standing hero. The Sig_*_Death clips also missed the lying-pose settle (it matched Death01, Defeat_Slump and *_Defeat only).
+- Fix: ShotsMode FitFrame for every named-hero shot: the bounds of every bone (chain links included) and prop, plus 0.2 m, must fit the crop's 34 degree view; a pose the standard camera holds keeps it, otherwise the camera aims at the bounds' centre and backs off (SBFIT log line). *_Death clips get the 30-frame lying settle too.
+- Prevention: a review lists every frame it could not see; any such frame is a tour fault to fix before sheets, not a note. Bones and a margin are not the outline: Dorian's boots were still cut in Death-4 (run 50693317486), so FitFrame measures the posed mesh too.
+- Related: L342, L008
+- Evidence: unity/Assets/Sigilbound/Client/ShotsMode.cs FitFrame, SBFIT
+
+## L470 - Head close-ups at a fixed distance cut off a bigger head
+- Status: open
+- Systems: tooling, character-td
+- Symptom: real build 50595230408: Dorian's head close-ups showed no forehead in front, only his ear and collar from the left, half his face from the right; the reviewer could not judge his face.
+- Cause: ShotsMode FaceFrame put the camera a fixed 0.32 x 2.3 m from the Head bone; a bigger or broader head than the default filled the crop past its edges.
+- Fix: FaceFrame aims at the centre of the head's bones (jaw, eyes, hair) and backs off until they fit with 0.16 m to spare.
+- Prevention: any review camera is sized from what it shows (bones or bounds), never a fixed distance (see L469). Fit by the widest half size, not a box diagonal: after the 2026-12-20 main merge the diagonal backed the camera off until a head filled a third of the shot (run 50693317486). After changing a tour camera, look at one close-up of each kind before calling the run good.
+- Related: L469, L342
+- Evidence: unity/Assets/Sigilbound/Client/ShotsMode.cs FaceFrame
+
+## L471 - Folded texture pieces and a shape-only simplifier: two face faults no repaint can reach
+- Status: open
+- Systems: hero-models, character-td, tooling
+- Symptom: a skin spike in Ysolde's hair and dark squares on her neck came back after every repaint; at low quality Ambrose, Bastian and Dorian lost eyelids, nose bridges and eyes.
+- Cause: Ysolde's pieces lie folded over each other in the texture, so hair and skin share pixels. Dorian's face was 40 scraps of 2.7 mm a pixel. At low quality the simplifier sees shape only and drops the small triangles a face is made of.
+- Fix: face_chart.py gives the triangles a piece of their own in empty texture space, resampled on the surface in 3D (Dorian's whole front face, Ysolde's temple and neck). skin_chips.py does it for never-painted grey triangles (Bastian). FACE_LOCK in prepare-models.mjs keeps the face vertices of the listed heroes (Dorian first); the body thins to make room. Locking Bastian's whole head made the prune step drop his eyes: lock the front only.
+- Prevention: if a repaint does not take, draw the triangle outlines over the texture before the next try. Look at the low-quality model up close too. Check that a new tool's file name is free (git ls-files) before writing it: face_paint.py was overwritten and had to be restored.
+- Related: L116, L281
+- Evidence: unity/Tools~/blenderforge/tex_fix_dorian.py (face_chart.py, skin_chips.py and face_edges.py are on claude/bastian-clips); FACE_LOCK in unity/Tools~/models/prepare-models.mjs; face-*-low-head-neutral of runs 50747746281 and 50747815099
+
+## L472 - "Spiky boots" were boots through the floor, and a stiff coat was a coat tied to the legs
+- Status: open
+- Systems: animation, character-td
+- Symptom: round 4 builds: Dorian's and Ambrose's boot tips drew out into needles in kneels; Ambrose's open coat front stood off him like a plank in every standing pose, and from behind the coat split into two trouser legs.
+- Cause: the clips push the feet 20-29 cm under the floor (made for other legs), so only a slice of the boot shows and it looks stretched. A first fix rewrote the toe weights and changed little: measuring the toe bend (0 degrees) and the tip's height (-0.3 m) showed the truth. The coat was skinned to thighs and calves, as the robe heroes were before they had chains.
+- Fix: LegFloor.On also lists dorian (the other chain heroes join with their own merges), and its scope covers AnimStyle.Defeat (leg_check on fix/leg-floor: legs 20-29 cm under before, 2-9 cm after). coat_springs.py hangs the coat on ten Skirt chains round the hips with ambrose:skirt; it only works because lining and trousers are 2-3 cm apart under the belt. With eight chains the boot top came through the hem in a lunge: only joints collide, so the cloth between two chains cut across the leg; a looser swing limit or a slimmer boot did not cure it, more chains behind the legs did. Spread evenly, the extra ones over the front of the thigh pushed the open edge out like a flag, so they stand only at the back.
+- Prevention: before calling a limb stretched, print its height above the floor. Before choosing leg weights for a coat, draw its cross-sections: a clean gap means it can hang on chains.
+- Related: L018
+- Evidence: unity/Tools~/blenderforge/coat_springs.py; unity/Assets/Sigilbound/Core/Rig/LegFloor.cs; runs 50811989857, 50811990270
+
+## L473 - On Low, chains froze in the shape they were modelled in
+- Status: open
+- Systems: animation, character-td
+- Symptom: proof 50841983556, Low hero screen: Ysolde's whip chain stood out sideways and her short one went through her leg. Offline, dead Bastian's ball floated and Dorian's anchor stuck out as he fell.
+- Cause: Low runs springs kinematic, with no steps, so gravity never bends a chain; it keeps its stored direction relative to the hand. The clip tour is filmed on High, so no clip frame showed it.
+- Fix: SpringRig.LowHang points each bone where stiffness and gravity balance, still with no steps. On for Dorian's anchor chain; the other chain heroes switch it on when they merge.
+- Prevention: preview every chain hero with `gear_sim.mjs HERO --low` as well, and look at the Low hero-screen shots. A new hanging chain sets LowHang.
+- Related: L001
+- Evidence: unity/Assets/Sigilbound/Core/SpringSolver.cs; unity/Tests~/SpringTests.cs (4b)
+
+## L474 - Merging one approved hero out of a five-hero branch
+- Status: decision
+- Systems: hero-models, build-pipeline
+- Symptom: the owner said yes to Dorian while four heroes on the same branch still needed work.
+- Cause: a stacked branch mixes five heroes' files, table rows and tools, and main had taken two of its shared pieces in the meantime.
+- Fix: a new branch from current main, the stack squashed onto it, every shared file put back to main's version, then only Dorian's rows, files and clips added (merge_clips.mjs with prefix=Sig_Dorian, so no unused clips ship). Shared code he does not use stayed out.
+- Prevention: keep each hero's changes as rows in tables, one hero a row; start a split from main's file and add, never from the stack's file and remove. Run the full tests and one real build of the split itself.
+- Related: L014, L013
+- Evidence: claude/dorian-alone, claude/bastian-clips

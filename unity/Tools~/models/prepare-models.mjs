@@ -102,24 +102,38 @@ const LOD2_RATIO = 0.2, LOD2_MAX = 0.25, LOD2_ERRORS = [0.02, 0.04, 0.08];
 // 60% LOD1 ceiling, because ~100 tiny separate pieces (studs, rivets) can't shrink. Only then does the error step up with
 // meshopt's Prune (tiny disconnected pieces may vanish at LOD1 distance); a hero whose first pass is at or under 60% keeps
 // exactly its old LOD1.
-const LOD1_CEIL = 0.6, LOD1_ERRORS = [0.01, 0.02, 0.04];
-function makeLod1(doc) {
-  const l = makeLod(doc, LOD_RATIO, LOD_ERROR, LOD1_CEIL); if (l) return l;
-  for (const err of LOD1_ERRORS) { const m = makeLod(doc, LOD_RATIO, err, LOD1_CEIL, ["Prune"]); if (m) return m; }
-  return makeLod(doc);
+// Faces the simplifier must leave whole (L471): it sees shape only, so a nose bridge or an eyelid went first and the eyes smeared
+// (the 2026-12-21 review: Ambrose, Bastian, Dorian at Low). id: the way the face looks (degrees from +z towards +x), then what counts
+// as face: depth from the body's axis that way, and a height range (metres). A face is 250-970 triangles; the body thins to make room.
+const FACE_LOCK = { dorian: [30, 0.03, 1.58, 1.8] };
+function faceLock(doc, id) {
+  const f = FACE_LOCK[id]; if (!f) return null;
+  const prim = doc.getRoot().listMeshes()[0].listPrimitives()[0], p = prim.getAttribute("POSITION").getArray(), J = prim.getAttribute("JOINTS_0"), Wt = prim.getAttribute("WEIGHTS_0");
+  const head = doc.getRoot().listSkins()[0].listJoints().findIndex((n) => n.getName() === "Head"), s = Math.sin(f[0] * Math.PI / 180), c = Math.cos(f[0] * Math.PI / 180), lock = new Uint8Array(p.length / 3), je = [], we = [];
+  for (let i = 0; i < lock.length; i++) {
+    J.getElement(i, je); Wt.getElement(i, we); let w = 0; for (let k = 0; k < 4; k++) if (je[k] === head) w += we[k];
+    lock[i] = w > 0.5 && p[i * 3] * s + p[i * 3 + 2] * c > f[1] && p[i * 3 + 1] > f[2] && p[i * 3 + 1] < f[3] ? 1 : 0;
+  }
+  return lock;
 }
-function makeLod2(doc) {
-  for (const err of LOD2_ERRORS) { const l = makeLod(doc, LOD2_RATIO, err, LOD2_MAX); if (l) return l; }
+const LOD1_CEIL = 0.6, LOD1_ERRORS = [0.01, 0.02, 0.04];
+function makeLod1(doc, lock = null) {
+  const l = makeLod(doc, LOD_RATIO, LOD_ERROR, LOD1_CEIL, [], lock); if (l) return l;
+  for (const err of LOD1_ERRORS) { const m = makeLod(doc, LOD_RATIO, err, LOD1_CEIL, ["Prune"], lock); if (m) return m; }
+  return makeLod(doc, LOD_RATIO, LOD_ERROR, LOD_MAX, [], lock);
+}
+function makeLod2(doc, lock = null) {
+  for (const err of LOD2_ERRORS) { const l = makeLod(doc, LOD2_RATIO, err, LOD2_MAX, [], lock); if (l) return l; }
   return null;
 }
-function makeLod(doc, ratio = LOD_RATIO, error = LOD_ERROR, max = LOD_MAX, flags = []) {
+function makeLod(doc, ratio = LOD_RATIO, error = LOD_ERROR, max = LOD_MAX, flags = [], lock = null) {
   const meshes = doc.getRoot().listMeshes();
   if (meshes.length !== 1 || meshes[0].listPrimitives().length !== 1) return null;
   const prim = meshes[0].listPrimitives()[0], pos = prim.getAttribute("POSITION"), ind = prim.getIndices();
   if (prim.getMode() !== 4 || !pos || !ind || !prim.getAttribute("JOINTS_0") || pos.getComponentType() !== 5126) return null;
   const p = pos.getArray(), idx = new Uint32Array(ind.getArray()), nv = pos.getCount();
   const target = Math.floor(idx.length / 3 * ratio) * 3;
-  const [out] = MeshoptSimplifier.simplify(idx, p, 3, target, error, flags);
+  const [out] = lock ? MeshoptSimplifier.simplifyWithAttributes(idx, p, 3, new Float32Array(nv), 1, [0], lock, target, error, flags) : MeshoptSimplifier.simplify(idx, p, 3, target, error, flags);
   if (out.length > idx.length * max || out.length < 3) return null;
   const used = new Uint8Array(nv); for (const i of out) used[i] = 1;
   const keep = []; for (let i = 0; i < nv; i++) if (used[i]) keep.push(i);
@@ -296,13 +310,13 @@ if (fs.existsSync(hdSrc)) {
       for (const r of snapped.welded) { weldStat.heroes.push(m[1]); weldStat.before += r.before; weldStat.after += r.after; }
       ids.push(m[1]);
       if (m[1] !== titanId) { // the Titan is one big boss on screen: always the full mesh
-        const lod = makeLod1(doc);
+        const lock = faceLock(doc, m[1]), lod = makeLod1(doc, lock);
         if (lod) triOf.set(m[1], lod.hdTris);
         if (lod) {
           fs.writeFileSync(path.join(hdOut, `SB_Hero_${m[1]}_HD_LOD1.sbl`), lod.bytes); lod1.push(m[1]);
           lodStat.tris += lod.tris; lodStat.hdTris += lod.hdTris; lodStat.bytes += lod.bytes.length;
         } else { lodStat.none.push(m[1]); fs.rmSync(path.join(hdOut, `SB_Hero_${m[1]}_HD_LOD1.sbl`), { force: true }); } // no stale file from an earlier mesh
-        const l2 = makeLod2(doc);
+        const l2 = makeLod2(doc, lock);
         if (l2) {
           fs.writeFileSync(path.join(hdOut, `SB_Hero_${m[1]}_HD_LOD2.sbl`), l2.bytes); lod2.push(m[1]);
           lod2Stat.tris += l2.tris; lod2Stat.hdTris += l2.hdTris; lod2Stat.bytes += l2.bytes.length;

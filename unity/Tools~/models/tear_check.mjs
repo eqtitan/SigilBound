@@ -52,7 +52,13 @@ export function readGlb(file) {
   const N = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT4: 16 };
   const C = { 5120: [1, "readInt8", 127], 5121: [1, "readUInt8", 255], 5122: [2, "readInt16LE", 32767], 5123: [2, "readUInt16LE", 65535], 5125: [4, "readUInt32LE", 0], 5126: [4, "readFloatLE", 0] };
   j.acc = (i) => {
-    const a = j.accessors[i], bv = j.bufferViews[a.bufferView], n = N[a.type], [sz, fn, max] = C[a.componentType];
+    const a = j.accessors[i], n = N[a.type], [sz, fn, max] = C[a.componentType];
+    if (a.sparse) {   // face shapes: only the moved points are stored
+      const sp = a.sparse, at = (e) => (j.bufferViews[e.bufferView].byteOffset || 0) + (e.byteOffset || 0), [is, ifn] = C[sp.indices.componentType], io = at(sp.indices), vo = at(sp.values);
+      const out = new Float64Array(a.count * n); for (let k = 0; k < sp.count; k++) { const v = bin[ifn](io + k * is); for (let c = 0; c < n; c++) out[v * n + c] = bin[fn](vo + (k * n + c) * sz); }
+      out.n = n; return out;
+    }
+    const bv = j.bufferViews[a.bufferView];
     const off = (bv.byteOffset || 0) + (a.byteOffset || 0), stride = bv.byteStride || n * sz;
     const out = new Float64Array(a.count * n);
     for (let k = 0; k < a.count; k++) for (let c = 0; c < n; c++) {

@@ -18,7 +18,8 @@
 //     --label TEXT      caption on every frame
 // Writes: <clip>_<view>.gif (30 fps, real time), sheet_<view>.png (every 4th frame of every clip), metrics.json:
 //   per clip: swing (largest tip move away from its animated rest, cm: ~0 = the item is rigid), inside (deepest chain joint
-//   inside a body collider it should slide off, cm), low (lowest simulated node, m), and per-kind joint counts.
+//   inside a body collider it should slide off, cm), low (lowest simulated node, m), slide (how far a chain end on the
+//   floor travels while its chain root is still, cm: the FloorGrip proof), and per-kind joint counts.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -276,6 +277,7 @@ export class Solver {
       const up = lieGravityShare(qrot(qn(qmul(aRot[this.anchor[0]], this.lrot[0])), this.axis[0])[1] / this.L[0]);
       if (up > 0) { grav += R.LieGravity * up * dt; sag = R.LieGravity * up / Math.max(1e-3, R.Stiffness); }
     }
+    if (R.LowHang > 0 && kinematic) sag += R.LowHang * R.Gravity * gf / Math.max(1e-3, R.Stiffness);   // Low quality: hangs where it would come to rest (L473)
     const cosMax = R.MaxAngle > 0 ? Math.cos(R.MaxAngle * Math.PI / 180) : -2, band = R.FloorBand;
     if ((R.Wrap > 0 || R.Bow > 0) && !this.wrapU) this.readWrap();
     if (this.layN && !this.backA) {   // Core/SpringSolver.ReadBack: every path, kinematic too (L367)
@@ -526,6 +528,9 @@ function applySprings(h, world, rig, carry, kinematic, stats, dt = STEP) {
       for (let k = 0; k < g.joints.length; k++) {
         const sw = len(sub(g.solver.tip[k], g.solver.restTip[k])); if (sw > stats.swing) stats.swing = sw;
         const hp = g.solver.head[k]; if (hp[1] < stats.low) stats.low = hp[1];
+        // slide: how far a grounded chain end travels along the floor while the hand holding it is still (a ball resting by a lying hand = 0)
+        if (k === g.joints.length - 1) { const tp = g.solver.tip[k], hd = g.solver.head[0]; const r = [tp[0], tp[2], hd[0], hd[2]]; const key = g.joints[k];
+          const was = stats.prev[key]; if (was && tp[1] < 0.15 && was.y < 0.15 && Math.hypot(r[2] - was.r[2], r[3] - was.r[3]) < 5e-4) stats.slide += Math.hypot(r[0] - was.r[0], r[1] - was.r[1]); stats.prev[key] = { r, y: tp[1] }; }
         for (const c of caps) { if (c.R > 100) continue; const ab = sub(c.B, c.A), abl = dot(ab, ab); const t = abl > 1e-12 ? Math.max(0, Math.min(1, dot(sub(g.solver.tip[k], c.A), ab) / abl)) : 0; const dd = c.R - len(sub(g.solver.tip[k], add(c.A, mul(ab, t)))); if (dd > stats.inside) stats.inside = dd; }
       }
     }
@@ -543,7 +548,7 @@ function skinAll(h, world) {
 }
 
 // ---------- rendering: fixed camera per view, back faces culled like the hero shader (L035), floor drawn (L043) ----------
-export const VIEWS = { front: [0, 8], back: [180, 8], side_l: [90, 5], side_r: [-90, 5], battle_l: [70, 33], battle_r: [-70, 33], q_bl: [145, 12], q_br: [-145, 12], top: [180, 70], top_s: [90, 70], top_f: [0, 70] };
+export const VIEWS = { front: [0, 8], back: [180, 8], side_l: [90, 5], side_r: [-90, 5], battle_l: [70, 33], battle_r: [-70, 33], q_bl: [145, 12], q_br: [-145, 12], top: [180, 70], top_s: [90, 70], top_f: [0, 70], tour: [-55, 33] };   // tour = the real build's clip-tour camera (ShotsMode clip tour, front side, el 33)
 function camera(view, S, ctr, rad) {
   const [azd, eld] = VIEWS[view]; const az = azd * Math.PI / 180, el = eld * Math.PI / 180;
   const fwd = [-Math.sin(az) * Math.cos(el), -Math.sin(el), -Math.cos(az) * Math.cos(el)], right = [Math.cos(az), 0, -Math.sin(az)];
@@ -650,7 +655,7 @@ export function simulate(id, opts = {}) {
   for (const clip of clips) {
     if (!(clip in clipLen)) { console.error(`  no clip ${clip}`); continue; }
     const L = clipLen[clip] || 1, loop = /Loop|Idle/.test(clip), dur = loop ? Math.max(2 * L, 1.6) : L + 0.5;
-    const st = { swing: 0, inside: 0, low: 9 }; let x = 0, lastX = 0;
+    const st = { swing: 0, inside: 0, low: 9, slide: 0, prev: {} }; let x = 0, lastX = 0;
     for (const v of views) frames[v][clip] = [];
     const nSteps = opts.tour ? opts.tour * 6 : Math.round(dur / STEP);
     for (let s = 0; s < nSteps; s++) {
@@ -677,7 +682,7 @@ export function simulate(id, opts = {}) {
         }
       }
     }
-    out.clips[clip] = { swing_cm: +(st.swing * 100).toFixed(1), inside_cm: +(st.inside * 100).toFixed(1), low_m: st.low === 9 ? null : +st.low.toFixed(3) };
+    out.clips[clip] = { swing_cm: +(st.swing * 100).toFixed(1), inside_cm: +(st.inside * 100).toFixed(1), low_m: st.low === 9 ? null : +st.low.toFixed(3), slide_cm: +(st.slide * 100).toFixed(1) };
   }
   return { out, frames, S, views };
 }
@@ -805,9 +810,9 @@ export function playTour(id, opts = {}) {
 }
 
 function main() {
-  const a = process.argv.slice(2); if (!a.length) { console.error("usage: node gear_sim.mjs HERO [--glb F] [--clips A,B] [--views a,b] [--out DIR] [--size N] [--no-spring] [--carry] [--label T]"); process.exit(1); }
+  const a = process.argv.slice(2); if (!a.length) { console.error("usage: node gear_sim.mjs HERO [--glb F] [--clips A,B] [--views a,b] [--out DIR] [--size N] [--no-spring | --low (what Low quality draws)] [--carry] [--label T]"); process.exit(1); }
   const id = a[0], opt = (k) => { const i = a.indexOf(k); return i > 0 ? a[i + 1] : undefined; };
-  const opts = { glb: opt("--glb"), clips: opt("--clips")?.split(","), views: opt("--views")?.split(","), size: opt("--size") ? +opt("--size") : undefined, noSpring: a.includes("--no-spring"), carry: a.includes("--carry"), label: opt("--label"), tour: opt("--tour") ? +opt("--tour") : 0, inertia: opt("--inertia") !== undefined ? +opt("--inertia") : undefined };
+  const opts = { glb: opt("--glb"), clips: opt("--clips")?.split(","), views: opt("--views")?.split(","), size: opt("--size") ? +opt("--size") : undefined, noSpring: a.includes("--no-spring") || a.includes("--low"), carry: a.includes("--carry"), label: opt("--label"), tour: opt("--tour") ? +opt("--tour") : 0, inertia: opt("--inertia") !== undefined ? +opt("--inertia") : undefined };
   const dir = opt("--out") || path.join("gear_out", id); fs.mkdirSync(dir, { recursive: true });
   const t0 = Date.now(); const { out, frames, S, views } = simulate(id, opts);
   for (const v of views) {

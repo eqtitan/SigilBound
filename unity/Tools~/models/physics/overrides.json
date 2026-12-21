@@ -157,7 +157,7 @@
  },
  "dorian": {
   "chains": [
-   "cape"
+   "chain"
   ],
   "batch": 2,
   "verdict": "SHIP",

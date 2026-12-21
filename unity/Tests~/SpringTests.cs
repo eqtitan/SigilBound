@@ -114,6 +114,22 @@ static class SpringTests
             check(s1.StepsTaken == 0, "spring: Low quality runs no simulation steps");
         }
 
+        // 4b. Low quality chains hang (SpringRig.LowHang, L473): a chain stored straight out to the side ends where the moving solver brings it
+        //     to rest, with no steps; without LowHang it keeps its stored shape
+        {
+            SpringSolver Side(float hang) => new SpringSolver(new[] { -1, 0, 1, 2 }, new[] { 0, -1, -1, -1 },
+                new[] { new SVec(0, 0, 0), new SVec(0.2f, 0, 0), new SVec(0.2f, 0, 0), new SVec(0.2f, 0, 0) }, Enumerable.Repeat(SQuat.Identity, 4).ToArray(),
+                Enumerable.Repeat(new SVec(0.2f, 0, 0), 4).ToArray(), new SpringRig { Stiffness = 0.5f, Drag = 0.5f, Gravity = 0.6f, JointRadius = 0.02f, MaxAngle = 75f, LowHang = hang });
+            var ar = new[] { SQuat.Identity }; var ap = new[] { new SVec(0, 3f, 0) }; var none = new SCapsule[0];
+            var stiff = Side(0f); var hung = Side(1f); var moving = Side(1f);
+            stiff.Update(1 / 60f, ar, ap, none, 0, true); hung.Update(1 / 60f, ar, ap, none, 0, true);
+            for (int f = 0; f < 900; f++) moving.Update(1 / 60f, ar, ap, none, 0, false);
+            float gap = Enumerable.Range(0, 4).Max(i => (hung.Tail(i) - moving.Tail(i)).Length);
+            check(Math.Abs(stiff.Tail(3).Y - 3f) < 1e-4f && gap < 0.03f && hung.StepsTaken == 0,
+                  $"spring: on Low a LowHang chain hangs where the moving one comes to rest (worst gap {gap * 100:0.0} cm), others keep their stored shape");
+            check(SpringRigs.Of("dorian", ChainKind.Chain).LowHang > 0f, "spring: Dorian's anchor chain hangs on Low too");
+        }
+
         // 5. a long gap (pause, off screen) restarts from rest instead of exploding
         {
             var s = Rig(8); var ar = new[] { SQuat.Identity }; var ap = new[] { new SVec(0, 0.9f, 0) }; var none = new SCapsule[0];

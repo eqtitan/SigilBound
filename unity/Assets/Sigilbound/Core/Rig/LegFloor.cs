@@ -3,7 +3,8 @@
 // sank in Death01, and the ground clamp, which raises the whole body, left lying legs in the air (Brega 13 cm).
 // After the clip and the clamp, each leg keeps the height its clip gave it (the clamp's lift is taken back out), then bends at the knee
 // until its foot and lower shin rest on the floor. The knee stays in the clip's own bend plane. Only in hits, deaths and defeat, and
-// only for the heroes in On (Ashmira, whose approved build has it): the rest wait for the owner's look. Client/LegFloorRig.cs moves the bones; leg_check.mjs mirrors this.
+// only for the heroes in On: Ashmira (approved build), and since 2026-12-21 Dorian (his boots went 20-29 cm
+// through the floor in his own kneels and falls, so the slice left above it read as a spike; owner GO on his sheet). The rest wait for the owner's look. Client/LegFloorRig.cs moves the bones; leg_check.mjs mirrors this.
 using System;
 using System.Collections.Generic;
 
@@ -11,11 +12,11 @@ namespace Sigilbound.Core
 {
     public static class LegFloor
     {
-        public static readonly HashSet<string> On = new HashSet<string> { "ashmira" };
+        public static readonly HashSet<string> On = new HashSet<string> { "ashmira", "dorian" };
         public static bool InScope(string clip) => clip != null && (clip.StartsWith("Hit_", StringComparison.Ordinal) || clip.StartsWith("Death", StringComparison.Ordinal) || clip.StartsWith("Defeat", StringComparison.Ordinal));
 
         // A hero may take hits and die in clips of its own (Sig_<hero>_...), which only its style knows.
-        public static bool InScope(string clip, AnimStyle st) => InScope(clip) || clip != null && st != null && (Has(st.Hit, clip) || Has(st.BigHit, clip) || Has(st.Death, clip));
+        public static bool InScope(string clip, AnimStyle st) => InScope(clip) || clip != null && st != null && (Has(st.Hit, clip) || Has(st.BigHit, clip) || Has(st.Death, clip) || st.Defeat == clip);
         static bool Has(string[] a, string c) => a != null && Array.IndexOf(a, c) >= 0;
 
         public const float Tolerance = 0.004f;   // metres: closer than this is on the floor

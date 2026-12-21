@@ -21,10 +21,11 @@ static class SoftShadeTests
     static float Soft(float u, float v, float atten, float[] r, float lift)
         => Lerp(atten, 1f, lift * (Step(r[0], u) * Step(u, r[2]) * Step(r[1], 1f - v) * Step(1f - v, r[3])));
 
-    // Another hero needs a yes, a row here and a rect of its own (claude/bastian-clips carries five more).
+    // Another hero needs a yes, a row here and a rect of its own (Dorian: owner GO 2026-12-21; claude/bastian-clips carries four more).
     static readonly (string id, string lit, float[] r, int least)[] Rows =
     {
         ("morwenna", "0.7988f, 0.75f, 1f, 1f", new[] { 0.7988f, 0.75f, 1f, 1f }, 380),
+        ("dorian", "0.667f, 0.502f, 1f, 1f", new[] { 0.667f, 0.502f, 1f, 1f }, 350),
     };
 
     public static void Run(Action<bool, string> check)
