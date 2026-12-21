@@ -12,7 +12,9 @@
 //             on a smooth face is most likely a face shadow: look with --texel 0.002 and a high sun, e.g. --sun 68,112 (L506)
 //   --edge N  strength of the game's edge light in lit pictures (default 0.45, 0 = off). A pale patch that comes and goes with it is a
 //             surface direction turned away (L509)
-//   --shape NAME  a face shape fully on (Blink, JawOpen, Smile, Frown): the shapes carry no directions of their own (L513)
+//   --shape NAME  a face shape fully on (Blink, JawOpen, Smile, Frown): the shapes carry no directions of their own (L514)
+//             several with weights: Blink,JawOpen:0.15 is the game's Dead face
+//   --rim   adds a strong edge light: any patch whose stored normals point away from the camera lights up (L513)
 //   --casters  lists, for shadowed face points turned to the sun inside --box, which mesh part casts the shadow
 import fs from "fs";
 import { PNG } from "pngjs";
@@ -57,10 +59,11 @@ function parts(h) {
 }
 function shapeOn(h, name) {   // move the mesh into one face shape at full strength
   if (!name) return;
-  const j = h.j, mn = j.nodes.findIndex((n) => n.mesh !== undefined && n.skin !== undefined), me = j.meshes[j.nodes[mn].mesh], i = (me.extras?.targetNames || []).indexOf(name);
-  if (i < 0) throw new Error("no face shape " + name);
-  const pr = me.primitives.slice().sort((a, b) => j.accessors[b.attributes.POSITION].count - j.accessors[a.attributes.POSITION].count)[0], d = j.acc(pr.targets[i].POSITION);
-  h.P = Float64Array.from(h.P, (x, k) => x + d[k]);
+  const j = h.j, mn = j.nodes.findIndex((n) => n.mesh !== undefined && n.skin !== undefined), me = j.meshes[j.nodes[mn].mesh], pr = me.primitives.slice().sort((a, b) => j.accessors[b.attributes.POSITION].count - j.accessors[a.attributes.POSITION].count)[0];
+  for (const part of name.split(",")) {
+    const [nm, w] = part.split(":"), i = (me.extras?.targetNames || []).indexOf(nm); if (i < 0) throw new Error("no face shape " + nm);
+    const d = j.acc(pr.targets[i].POSITION); h.P = Float64Array.from(h.P, (x, k) => x + d[k] * (w === undefined ? 1 : +w));
+  }
 }
 function skinNormals(h, world, P) {   // the mesh's own normals, skinned
   const j = h.j, mn = j.nodes.findIndex((n) => n.mesh !== undefined && n.skin !== undefined);
@@ -130,7 +133,7 @@ specs.forEach((spec, row) => {
         const nv = Math.min(1, Math.max(0, -dot(n, fwd))), dkE = (1 - ss(0.02, 0.09, lm(al0))) * ss(0.45, 0.85, 1 - nv), br = 1 - 0.7 * Math.min(1, lm(al0) * 1.5);   // the game's two edge lights: they take no baked shade and no shadow
         const eK = EDGE * 0.6 * ss(0.45, 0.95, 1 - nv) * Math.min(1, Math.max(0, ndl + 0.35)), eR = EDGE > 0 ? 0.35 * ss(0.55, 0.93, 1 - nv) * (0.4 + 0.6 * Math.min(1, Math.max(0, n[1] + 0.4))) * (1 + 2.2 * dkE) * br : 0, edge = [0.62, 0.5, 1].map((q, m) => Lc[m] * eK + q * eR);
         for (let m = 0; m < 3; m++) {
-          const cl = mode === "albedo" ? al0[m] : mode === "shadow" ? s0 : mode === "skin" ? sk : mode === "facing" ? Math.max(0, -dot(n, fwd)) : mode === "flat" ? Math.max(0, -dot(norm(cross([0, 1, 2].map((q) => P[B * 3 + q] - P[A * 3 + q]), [0, 1, 2].map((q) => P[C * 3 + q] - P[A * 3 + q]))), fwd)) : al0[m] * Lc[m] * wr * atten + sk * al0[m] * Lc[m] * [0.5, 0.2, 0.1][m] * Math.max(0, sw - Math.max(0, ndl)) * 3 * atten + al0[m] * amb[m] + edge[m];
+          const cl = mode === "albedo" ? al0[m] : mode === "shadow" ? s0 : mode === "skin" ? sk : mode === "facing" ? Math.max(0, -dot(n, fwd)) : mode === "flat" ? Math.max(0, -dot(norm(cross([0, 1, 2].map((q) => P[B * 3 + q] - P[A * 3 + q]), [0, 1, 2].map((q) => P[C * 3 + q] - P[A * 3 + q]))), fwd)) : al0[m] * Lc[m] * wr * atten + sk * al0[m] * Lc[m] * [0.5, 0.2, 0.1][m] * Math.max(0, sw - Math.max(0, ndl)) * 3 * atten + al0[m] * amb[m] + edge[m] + (args.includes("--rim") ? [0.45, 0.33, 0.8][m] * ss(0.5, 0.95, 1 - Math.max(0, -dot(n, fwd))) : 0);
           img.data[o + m] = mode === "shadow" || mode === "skin" || mode === "facing" || mode === "flat" ? 255 * cl : srgb(cl);
         }
       }
