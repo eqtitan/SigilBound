@@ -58,6 +58,9 @@ Shader "Sigilbound/CharacterPainted"
         // Soft face shadow, per hero (HeroModels.SoftShadeOf): the share of the sun's shadow lifted inside one UV rect. 0 = every hero as before.
         _SoftShadeRect ("Soft shadow UV rect (glTF u0 v0 u1 v1)", Vector) = (2, 2, 2, 2)
         _SoftShade ("Soft shadow share lifted", Range(0, 1)) = 0
+        // A second rect with its own share (HeroModels.SoftShade2Of): Ysabeau's sails, which take no cast shadow. Off the texture and 0 = every hero as before.
+        _SoftShadeRect2 ("Soft shadow UV rect 2 (glTF u0 v0 u1 v1)", Vector) = (2, 2, 2, 2)
+        _SoftShade2 ("Soft shadow share lifted in rect 2", Range(0, 1)) = 0
         [Enum(UnityEngine.Rendering.CullMode)] _Cull ("Cull", Float) = 2
     }
 
@@ -99,6 +102,7 @@ Shader "Sigilbound/CharacterPainted"
             float _DarkLift;
             float _MidLift;
             float4 _SoftShadeRect; float _SoftShade;
+            float4 _SoftShadeRect2; float _SoftShade2;
         CBUFFER_END
 
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
@@ -391,6 +395,10 @@ Shader "Sigilbound/CharacterPainted"
                 // eyes and on the neck (Bastian). The rect is in glTF UV, so v is 1 - uv.y. At the default 0, atten is unchanged (SoftShadeTests).
                 float inSoft = step(_SoftShadeRect.x, i.uv.x) * step(i.uv.x, _SoftShadeRect.z) * step(_SoftShadeRect.y, 1.0 - i.uv.y) * step(1.0 - i.uv.y, _SoftShadeRect.w);
                 atten = lerp(atten, 1.0, _SoftShade * inSoft);
+                // The second rect (HeroModels.SoftShade2Of, L367 pass 24): a thin sail sheet whose two faces share a sky normal falls in its own
+                // shadow map, a staircase line across every panel and a comb along the ribs (real build 50820975778). Same test, own share.
+                float inSoft2 = step(_SoftShadeRect2.x, i.uv.x) * step(i.uv.x, _SoftShadeRect2.z) * step(_SoftShadeRect2.y, 1.0 - i.uv.y) * step(1.0 - i.uv.y, _SoftShadeRect2.w);
+                atten = lerp(atten, 1.0, _SoftShade2 * inSoft2);
                 float studio = saturate(_SigilStudio);
                 // Terms that are exactly zero in battle (studio 0: the hero page's studio light, fill, kicker and close-up light;
                 // no night rim by day; no key edge at night) sit behind branches on those uniforms, so a battle pixel skips
