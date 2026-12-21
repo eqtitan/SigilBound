@@ -5317,3 +5317,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: render `--mode albedo` and `--mode shadow` side by side first; the fault is in only one of them.
 - Related: L506, L507
 - Evidence: build 50811990270; unity/Tools~/blenderforge/cheek_even.py
+
+## L512 - "Spiky boots" were boots through the floor, and a stiff coat was a coat tied to the legs
+- Status: open
+- Systems: animation, character-td
+- Symptom: round 4 builds: Dorian's and Ambrose's boot tips drew out into needles in kneels; Ambrose's open coat front stood off him like a plank in every standing pose, and from behind the coat split into two trouser legs.
+- Cause: the clips push the feet 20-29 cm under the floor (made for other legs), so only a slice of the boot shows and it looks stretched. A first fix rewrote the toe weights and changed little: measuring the toe bend (0 degrees) and the tip's height (-0.3 m) showed the truth. The coat was skinned to thighs and calves, as the robe heroes were before they had chains.
+- Fix: LegFloor.On also lists ambrose, ansel, bastian and dorian, and its scope covers AnimStyle.Defeat (leg_check on fix/leg-floor: legs 20-29 cm under before, 2-9 cm after). coat_springs.py hangs the coat on ten Skirt chains round the hips with ambrose:skirt; it only works because lining and trousers are 2-3 cm apart under the belt. With eight chains the boot top came through the hem in a lunge: only joints collide, so the cloth between two chains cut across the leg; a looser swing limit or a slimmer boot did not cure it, more chains behind the legs did. Spread evenly, the extra ones over the front of the thigh pushed the open edge out like a flag, so they stand only at the back.
+- Prevention: before calling a limb stretched, print its height above the floor. Before choosing leg weights for a coat, draw its cross-sections: a clean gap means it can hang on chains.
+- Related: L502, L018
+- Evidence: unity/Tools~/blenderforge/coat_springs.py; unity/Assets/Sigilbound/Core/Rig/LegFloor.cs; runs 50811989857, 50811990270

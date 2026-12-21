@@ -49,3 +49,7 @@ from the mip-2 blur, so a 16 px patch is all neighbour colour). `uv_grow.mjs` mo
 168x176 px chart at the right half's density (23 vertices split at the new seam; shape, skin and face rig unchanged;
 albedo, normal and AO re-baked into the new place), then `face_mirror.mjs` painted it from the right half, mirrored,
 above the nose (blended out by the mouth). Vertices 26,863 -> 26,886; tear_check unchanged (area 205, still 216).
+
+**2026-12-21, coat as cloth:** `blenderforge/coat_springs.py SRC DST`, then `models/repack-glb.mjs`. The greatcoat below the belt hangs on
+ten Skirt chains (`ambrose:skirt`) instead of leg weights, the back slit is drawn shut and the boot shafts are slimmer under the hem.
+Run it last: it needs a GLB without the chains, so redo it from the version before it after any other change to the body.
