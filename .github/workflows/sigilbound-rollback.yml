@@ -57,6 +57,7 @@ jobs:
         with:
           node-version: 22
       - name: Decide and act (tools/release/auto-revert.mjs)
+        shell: bash   # with pipefail: a failed script fails this job, tee does not hide it (L463)
         env:
           GH_TOKEN: ${{ github.token }}
           ROLLBACK_NOTIFY: ${{ vars.ROLLBACK_NOTIFY || github.repository_owner }}

@@ -8,7 +8,8 @@
 //   because the newer build contains everything the older one had;
 // - never revert a revert (a failing revert, or a revert among the candidates, stops and asks for a human);
 // - never revert past the last tagged good build (build-NNN tags, set by release-check when a run published);
-// - one at a time: an open auto-revert PR is moved forward, and nothing new starts while it is open;
+// - one at a time: an open auto-revert PR is moved forward, and nothing new starts while it is open; it is closed, not
+//   merged, once a newer main build passed;
 // - known CI flakes (Unity licence seat, Maven 429, a smoke tour that hung, a tour cut off by its time limit) are re-run once, never reverted.
 
 // Paths whose change triggers the Unity main build (keep in step with sigilbound-unity.yml "on.push.paths").
@@ -68,13 +69,22 @@ export function revertPlan(undo, kept) {
 //   good:      {tag, build, sha} of the last tagged good build, or null
 //   commits:   first-parent commits after good.sha up to the failing sha, oldest first: {sha, subject, parents, files}
 //   ancestorOk: good.sha is an ancestor of the failing sha
-//   openPr:    the open auto-revert PR or null: {number, headSha, branch, check: {status, conclusion, id}|null}
+//   openPr:    the open auto-revert PR or null: {number, headSha, branch, conflict, check: {status, conclusion, id}|null}
 //   handled:   ids "run:attempt" already acted on (markers in the auto-revert issue)
 // }
-// Returns {action, reason, ...}: none | wait | rerun | revert | dispatch-checks | merge | stop | resolved.
+// Returns {action, reason, ...}: none | wait | rerun | revert | dispatch-checks | merge | superseded | stop | resolved.
 export function decide(state) {
   const pr = state.openPr;
+  const builds = (state.runs || []).filter(isBuildRun).sort((a, b) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : b.id - a.id));
+  const newest = builds[0];
   if (pr) {
+    // Main is green again (fixed by hand, or the failed run passed on a re-run): there is nothing left to undo. Merging the PR now
+    // would take good work out; #269 stayed open like this for two days (L463).
+    // The newest build that passed or failed says so; a queued, running or cancelled one after it says nothing yet.
+    const last = builds.find((r) => r.status === "completed" && (r.conclusion === "success" || r.conclusion === "failure"));
+    if (last && last.conclusion === "success")
+      return { action: "superseded", reason: `main build ${last.number} passed while auto-revert PR #${pr.number} was open; the PR is no longer needed`, pr, run: last };
+    if (pr.conflict) return { action: "stop", reason: `auto-revert PR #${pr.number} conflicts with main, so it cannot merge: a human has to look`, pr, stuck: true };
     const c = pr.check;
     if (!c) return { action: "dispatch-checks", reason: `auto-revert PR #${pr.number} has no checks run yet`, pr };
     if (c.status !== "completed") return { action: "wait", reason: `auto-revert PR #${pr.number} checks are ${c.status}`, pr };
@@ -82,8 +92,6 @@ export function decide(state) {
     return { action: "stop", reason: `auto-revert PR #${pr.number} checks ended "${c.conclusion}": a human has to look (the revert itself does not pass)`, pr, stuck: true };
   }
 
-  const builds = (state.runs || []).filter(isBuildRun).sort((a, b) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : b.id - a.id));
-  const newest = builds[0];
   if (!newest) return { action: "none", reason: "no main build runs" };
   if (state.target && state.target !== newest.id) {
     const t = builds.find((r) => r.id === state.target);

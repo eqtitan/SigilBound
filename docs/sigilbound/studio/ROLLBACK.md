@@ -28,7 +28,8 @@ Only the **newest** main build decides. For it:
    keep main's version). Push it to `auto-revert/run-<id>`, open a PR labelled `auto-revert`, run the `checks-only`
    task on it, comment on each undone PR, and open or update the `auto-revert` issue (it @-mentions the owner, or the
    repo variable `ROLLBACK_NOTIFY`).
-5. **Auto-revert PR open**: no checks run yet -> dispatch `checks-only`; running -> wait; green -> merge it
+5. **Auto-revert PR open**: the newest finished main build passed -> close the PR and the issue, nothing is undone (L463);
+   it conflicts with main -> label it `auto-revert-stuck`, stop. Otherwise: no checks run yet -> dispatch `checks-only`; running -> wait; green -> merge it
    (`--match-head-commit`) and dispatch the main build (task `build-apk`); red -> label it `auto-revert-stuck`, stop.
 
 Guards: never revert a revert (a failing revert merge, or a revert among the commits, stops); never past the newest
