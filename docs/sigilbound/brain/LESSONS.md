@@ -5126,3 +5126,43 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: never classify repaint texels one by one; label per vertex, smooth, then paint. When removing a part that covered the body, inspect what it hid in the original paint, not only the new geometry.
 - Related: L489, L490, L487, L491
 - Evidence: unity/Tools~/blenderforge/ysolde_bob.py; real-build frames 576-578, 669, 719 of run 50677808921
+
+## L493 - Dark streaks under Bastian's eyes were his own cast shadow, not paint, and two repaints could not touch them
+- Status: open
+- Systems: hero-models, character-td
+- Symptom: after L491's skin-band repaint the streaks under his eyes and down his cheeks were still in the battle frames of the next real build, while the hero card was clean.
+- Cause: a self-shadow. The hero page sets the shadow term to 1 (_SigilStudio), battle, home and the clip tour do not. An offline shadow map (shadow_view.mjs) with the sun 75-80 degrees high reproduces the combs under the eyes and the striped neck; the battle key light at 44 degrees does not. Removing lashes, brows and eye pieces did not clear them: the face shades itself. L491 named the skin test as the cause; that was wrong for these streaks.
+- Fix: none in the model. Proposed: a per-hero, off-by-default shader setting that softens the shadow inside the face's UV area (the CalmEdgeOf pattern); waiting for the lead's word.
+- Prevention: clean on the card and faulty in battle means shadow first: render --mode shadow and lit in shadow_view.mjs (debug view 7 in the build) before any repaint. Record which arena sun lit the faulty frame.
+- Related: L491, L454
+- Evidence: unity/Tools~/models/shadow_view.mjs; clip-bastian-front frames of run 50693047125
+
+## L494 - Ysolde's neck got worse because shaded skin passed the hair-colour test
+- Status: solved
+- Systems: hero-models, character-td
+- Symptom: real build 50693317486: dark and skin-coloured shards under her jaw, flecks at the temple and hairline. The collar L492 fixed was clean.
+- Cause: the skin under the chin is red and shaded, so the hair test took it; clean neck faces were moved, re-normalled and repainted. Round 2 had widened the repaint, so more of them showed. The hairline paint also blended shared edge texels twice (dark spider lines) and skipped shaded skin.
+- Fix: ysolde_bob.py round 3: below the jaw only dark faces (luminance under 80) are hair; the class is read by position; near the neckline former hair is vest unless skin is all round it; pressed hair takes the body's normals; round 2's shoulder speck passes are removed; the fold beside her eye goes onto a surface fitted to the skin round it. tear_check 145 cm2 (was 115), ok.
+- Prevention: before repainting by a colour class, plot the class's luminance: two clumps mean two materials. When a fix makes a new fault, render the versions before it side by side and undo the step instead of patching on top.
+- Related: L492, L489
+- Evidence: unity/Tools~/blenderforge/ysolde_bob.py; clip-ysolde-face of run 50693317486
+
+## L495 - A face can be too coarse to paint on: measure millimetres per texel first
+- Status: solved
+- Systems: hero-models, character-td
+- Symptom: Ansel's mouth was a smear with a seam through it, and a painted mouth came out as dots.
+- Cause: his lower face had 2.4 mm per texel (a 20-texel mouth) across several chips, while half the atlas was empty.
+- Fix: face_patch.py moves the front of the face to a free square by front projection (0.33 mm per texel), doubles the rim vertices, extends the sparse blink, jaw, smile and frown shapes to them, copies albedo and AO and sets a flat normal map; face_paint.py then paints by place on the face. The same tool evened Dorian's red and blue temple patches (one skin hue, brightness kept).
+- Prevention: print mm per texel and the largest free atlas square before painting a face; under about 0.5 mm is needed for lips. When adding vertices, keep quantised rows raw and extend every sparse morph target.
+- Related: L487, L491, L492
+- Evidence: unity/Tools~/blenderforge/face_patch.py; face_paint.py
+
+## L496 - Skin over the cape and a point at the hip were rest-pose shapes, not motion faults
+- Status: solved
+- Systems: hero-models, character-td
+- Symptom: Bastian's armpit skin lay over his cape from behind; a robe panel stuck out at Ansel's hip.
+- Cause: Bastian's cape cut through his ribs by up to 2.5 cm in the rest pose; Ansel's robe flared to 24 cm with a ridge 5 cm clear of the belt.
+- Fix: cape_sides.py pushes the cape's sides out from the body axis to 1 cm outside the torso and relights the cloth that was baked black inside the body; robe_hips_ansel.py eases the hips in to a line that narrows to the belt. 56 frames each (14 clips, 4 moments) show neither fault offline; spring motion is only in the real build.
+- Prevention: draw horizontal sections of the rest pose before touching weights: a cut visible there cannot be fixed in motion. cape_clear.py only pushes straight back, so it does not help at the sides. Cloth pulled out of a body needs its albedo and AO relit.
+- Related: L488, L490
+- Evidence: unity/Tools~/blenderforge/cape_sides.py; robe_hips_ansel.py; clip-bastian-back of run 50693047125
