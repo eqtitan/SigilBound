@@ -267,6 +267,11 @@ def capelet():
     for i in range(NPH):
         P_ = Ph[i]
         if not np.isfinite(P_).all(): cols.append(None); continue
+        if a[i] > 1.0:   # behind her neck the collar runs up inside the hood's rim (over it, it stood up as a frilled lip when she ran)
+            dxz = P_[:, [0, 2]] - C0[[0, 2]]; r_ = np.linalg.norm(dxz, axis=1); up = P_[:, 1] > 1.37
+            if up.any() and not up.all():
+                r0 = r_[~up][0]; cap = r0 - 0.25 * (P_[:, 1] - 1.37); k = np.where(up & (r_ > cap), cap / np.maximum(r_, 1e-6), 1.0)
+                P_ = P_.copy(); P_[:, [0, 2]] = C0[[0, 2]] + dxz * k[:, None]
         seg = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P_, axis=0), axis=1))]
         y = P_[:, 1]; rxz = np.linalg.norm(P_[:, [0, 2]] - C0[[0, 2]], axis=1)
         def s_at_y(yy):
@@ -333,10 +338,12 @@ def capelet():
     e_ = np.sort(np.r_[Fc[:, [0, 1]], Fc[:, [1, 2]], Fc[:, [2, 0]]], 1); ue_, ct_ = np.unique(e_, axis=0, return_counts=True)
     edge_ = np.zeros(len(O), bool); edge_[ue_[ct_ == 1].ravel()] = True
     up_, wid_ = np.unique(V.round(5), axis=0, return_inverse=True); wid_ = wid_.ravel(); mv = np.zeros_like(up_)
-    wingp = np.zeros(len(up_), bool); wingp[wid_[~bodyv]] = True
+    wingp = np.ones(len(up_), bool); wingp[wid_[bodyv]] = False   # points only wing corners use
     for w_ in np.nonzero(~wingp & (np.abs(up_[:, 0]) > 0.15) & (np.abs(up_[:, 0]) < 0.42) & (up_[:, 1] > 1.18))[0]:
         dv = up_[w_] - O; d2 = (dv ** 2).sum(1); q = int(d2.argmin()); sd = float(dv[q] @ Nq[q])
-        if d2[q] < 0.10 ** 2 and not edge_[q] and sd > -0.015: mv[w_] = -Nq[q] * (sd + 0.015)
+        # behind the shoulders the spikes stand out through the slit: there a cloth edge counts too
+        slit = abs(up_[w_, 0]) < 0.32 and up_[w_, 2] < 0.0 and up_[w_, 1] > 1.29
+        if d2[q] < 0.10 ** 2 and (slit or not edge_[q]) and sd > -0.015: mv[w_] = -Nq[q] * (sd + 0.015)
     V[:] = V + mv[wid_]
     print("capelet: mesh points tucked under the cloak", int((np.abs(mv).sum(1) > 0).sum()))
     # the floating shard by her right elbow (a loose 46-face island of the generator's): the longer drape hangs beside it
