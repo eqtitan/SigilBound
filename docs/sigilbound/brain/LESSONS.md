@@ -4815,11 +4815,11 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Evidence: commits 7b1ce58e2, 79d54389a, 6cc7f99e9, e21379cc0 (art/nyssa-long-capelet); runs 50743475967, 50811856094, 50819809743 (fresh reviewer: GO WITH NOTES, no new fault at battle size)
 
 ## L463 - An auto-revert PR that no longer merges switches the auto-revert off, and its job still shows green
-- Status: open
+- Status: solved
 - Systems: ci, tooling
 - Symptom: PR #269 (undo #266 and #268 after main build 2098, 2026-12-19) stayed open. Every sigilbound-rollback run since then decided "merge", failed with "the merge commit cannot be cleanly created" and did nothing else, so a failed main build would not have been undone. Each of those runs shows success.
 - Cause: decide() moves an open auto-revert PR forward before it looks at any build, and never asks whether main has gone green or the PR still merges. The workflow pipes the script into tee without pipefail, so its exit code is lost.
-- Fix: none yet. Proposed: treat an open PR as finished when a newer main build passed (close it) and as stuck when it conflicts; add shell: bash (pipefail) to the step.
+- Fix: decide() closes an open auto-revert PR and its issue once the newest finished main build passed ("superseded"), and stops with the stuck label when the PR conflicts. The step runs with shell: bash (pipefail), so a crash fails the job. Build 2098 itself was a counting fault, fixed by #272 (L412); 2117 was the first green push build.
 - Prevention: a safety net needs its own alarm: read its last run's log, not its colour, when main has been fixed by hand. After fixing main by hand, close the auto-revert PR and its issue.
 - Related: L154, L460
-- Evidence: runs 50826771227, 50825915440; PR #269, issue #270; tools/release/rollback-core.mjs decide()
+- Evidence: runs 50826771227, 50825915440; PR #269, issue #270; tools/release/rollback-core.mjs decide(); tools/release/rollback-core.test.mjs

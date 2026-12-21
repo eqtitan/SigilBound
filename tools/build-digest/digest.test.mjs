@@ -2,6 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { cleanLine, crashHash, normaliseFrame, parseExceptions, analyse, render, isBreak, isWatch, plain, parseChangelog, newestEntries, testerChecklist, gates, toJson, changelogSince, entryKey, applyBaselines, moveAccepted, parseMoveBaseline, tearOver, parseTearBaseline } from './digest-core.mjs';
+import { APK_LIMIT, APK_WARN } from './digest-core.mjs';
+import { readFileSync } from 'node:fs';
 
 test('the smoke check\'s accepted lines are not counted (stage/17, run 47545352077: 7 SBMOVE BAD lines on a green build)', () => {
   const moveBase = 'nyssa Ult_TwinFlurry 8.3  # her dagger cross-slash\ntitan Titan_Land 9.3  # landing crouch\n# comment\n';
@@ -51,7 +53,7 @@ test('crash hash matches the C# CrashHash (Core/Telemetry.cs) on the same stacks
 });
 
 test('job log lines lose their time stamp and colours', () => {
-  assert.equal(cleanLine('2026-12-05T03:52:19.6920450Z APK: 182581270 bytes (182 MB), budget 190 MB'), 'APK: 182581270 bytes (182 MB), budget 190 MB');
+  assert.equal(cleanLine('2026-12-05T03:52:19.6920450Z APK: 182581270 bytes (182 MB), budget 220 MB'), 'APK: 182581270 bytes (182 MB), budget 220 MB');
   assert.equal(cleanLine('\x1b[36;1mecho hi\x1b[0m\r'), 'echo hi');
 });
 
@@ -101,7 +103,8 @@ test('a smoke folder: tours, stalls, budgets, tears, APK, verdict', () => {
   assert.match(page, /\| SBOVER perf lines \| 0 \|/);
   assert.match(page, /\| Tours not done \/ stalls \| \*\*2\*\* \|/);
   assert.match(page, /Tests~ "apk budget" estimate: 181\.2 MB · difference \+1\.4 MB \*\*\(over 1 MB/);
-  assert.match(page, /185\.0 MB: 2\.4 MB · 188\.5 MB: 5\.9 MB/);
+  assert.match(page, /\*\*APK 182\.6 MB\*\* · no earlier size to compare with · 37\.4 MB left under the 220 MB limit/);
+  assert.match(page, /Lines: warning 210\.0 MB \(27\.4 MB away\) · limit 220\.0 MB \(37\.4 MB away\)/);
   assert.match(page, /`d4ea7bbd` \*\*NullReferenceException\*\* in CharacterView\.Attack: 1x in main/);
   assert.match(page, /\*\*matrix\/phone-s26-land: did not reach DONE\*\*/);
   assert.match(page, /## Clip check \(SBTEAR-HERO\)\n- 2 hero\(es\) measured, 1 BAD/);
@@ -129,15 +132,25 @@ test('compare with a baseline build: new stack hashes, missing shots, changelog 
   assert.match(page, /## What changed since build-848\n- 1 new entry since build-848:\n {2}- \*\*Better feedback\*\*/);
   assert.match(page, /Heroes the clip tour shot: ulfgar, lucan/);
   assert.match(page, /Shots: 4 produced, 4 expected \(build 848\)\. Missing 1, new 1\.\n- \*\*Missing:\*\* titan-1\.png\n- New: phone-portrait\/phone-feedback\.png/);
-  assert.match(page, /vs build 848: \+0\.52 MB/);
+  assert.match(page, /\*\*APK 183\.1 MB\*\* · \+0\.52 MB since build 848 · 36\.9 MB left/);
   assert.match(page, new RegExp('`' + newHash + '` \\*\\*NEW\\*\\*'));
   const j = toJson(now, { run: '9', commit: 'f00d', build: 870, branch: 'main', task: 'build-apk' }, cur);
   assert.equal(j.sha, 'f00d'); assert.deepEqual(j.hashes.sort(), ['d4ea7bbd', newHash].sort()); assert.equal(j.shots.length, 4);
   assert.equal(j.changelogKeys.length, 2); assert.equal(j.gates['SBOVER perf lines'], 1); assert.deepEqual(j.clipHeroes, ['ulfgar', 'lucan']);
 });
 
+test('APK size: a warning over 210 MB, a failure over 220 MB, the same lines as the android job', () => {
+  const page = (bytes, was) => { const a = analyse([{ name: 'main', kind: 'shots', lines: ['DONE 3'] }]); a.apkBytes = bytes; return render(a, { baseline: was ? { build: 900, apkBytes: was, hashes: [] } : null }); };
+  assert.match(page(188_340_960, 190_000_000), /\*\*CLEAN\*\*[\s\S]*\*\*APK 188\.3 MB\*\* · -1\.66 MB since build 900 · 31\.7 MB left/);
+  assert.match(page(210_000_000), /\*\*APK 210\.0 MB\*\* · no earlier size to compare with · 10\.0 MB left/);
+  assert.match(page(212_000_000, 188_340_960), /\*\*CLEAN\*\*[\s\S]*\+23\.66 MB since build 900 · \*\*WARNING: over the 210 MB line\*\*, 8\.0 MB left/);
+  assert.match(page(221_500_000), /\*\*LOOK\*\*[\s\S]*\*\*FAIL: 1\.5 MB over the 220 MB limit\*\*/);
+  const wf = readFileSync(new URL('../../.github/workflows/sigilbound-unity.yml', import.meta.url), 'utf8');
+  assert.ok(wf.includes(`LIMIT=${APK_LIMIT}`) && wf.includes(`WARN=${APK_WARN};`), 'the android job uses the same limit and warning line');
+});
+
 test('job logs: FAIL lines, CI errors and warnings, tour times and the APK line count once', () => {
-  const log = ['2026-12-05T03:52:19Z APK: 182581270 bytes (182 MB), budget 190 MB', '2026-12-05T03:52:19Z ##[warning]APK is 182 MB, over the 180 MB warning line',
+  const log = ['2026-12-05T03:52:19Z APK: 182581270 bytes (182 MB), budget 220 MB', '2026-12-05T03:52:19Z ##[warning]APK is 182 MB, over the 180 MB warning line',
     'FAIL: battle layout rules broken in a real build', '##[error]Smoke tour failed', 'Smoke tour took 1701 s; 114 screenshots.',
     '[36;1mecho "Smoke tour took $(( $(date +%s) - START )) s"[0m', 'ok: DONE 1474', 'ok: phone portrait DONE 18',
     '    SBLAYOUT battle x inProgress=True BROKEN', '    SBLAYOUT battle x inProgress=True BROKEN'];
