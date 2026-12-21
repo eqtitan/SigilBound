@@ -192,6 +192,17 @@ Settings > Help > **Send feedback**:
 `report.txt` starts with fixed header lines (Category, Screen, Build, Screenshot, then device lines), and the free note
 comes last under `Note:`, so the summary tool reads reports back reliably.
 
+**Quick feedback (tester builds only):** hold three fingers still on the screen for 0.6 s, or press F1 on a PC, and the same
+window opens on a picture taken at that moment. A fight waits while it is open. The report's `State:` line says the screen
+and the battle. No picture is taken of the Friends screens or while a message from Friends is showing (names, codes, chat).
+
+**Developer tools (the owner only, decision tester-tools-262):** the cheats and the `-sbDev` launch flags are in tester builds but
+locked. Hold a finger on the version line at the bottom of Settings for two seconds and enter the code; it unlocks that
+device until "Lock developer tools" is pressed there. Once a cheat was used, every report from that session starts its
+`State:` line with `CHEATS USED this session (...)`: leave those out of balance summaries. The code is only in
+`%USERPROFILE%\.sigilbound\dev-tools-code.txt` on the owner's computer; the repo has a salted slow hash
+(`Core/DevToolsCode.cs`). A new code: `node tools/dev-code/make-code.mjs --replace`, then a new build. The Play Store build has none of this.
+
 ### 10.2 Daily build checklist (the Release Captain ships one daily at noon ET)
 Add this block to `docs/sigilbound/qa/TESTER_CHECKLIST.md` with each daily build (the captain fills in the brackets):
 

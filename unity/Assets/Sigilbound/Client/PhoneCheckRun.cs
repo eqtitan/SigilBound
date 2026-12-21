@@ -98,6 +98,9 @@ namespace Sigilbound.Client
             r.BatteryEnd = Battery(); r.BatteryState = BatteryState(); r.ThermalEnd = Thermal(); r.TierEnd = Quality.I != null ? Quality.I.TierName : "";
             r.Errors = _checkErrors;
             var report = r.Report();
+#if !SB_STORE
+            if (DevTools.Note.Length > 0) report = report.TrimEnd() + "\nState: " + DevTools.Note + "\n";   // cheats can change what was measured
+#endif
             if (tour != null) { _lastTourCheck = report; Debug.Log($"SBCHECK done ({tour})\n" + report); yield break; }
             LastPhoneCheck = report;
             GUIUtility.systemCopyBuffer = report;
