@@ -116,7 +116,7 @@ function faceLock(doc, id) {
   }
   return lock;
 }
-// Heroes whose LOD1 must also keep the surface directions, not only the shape (L513): on Low, Ambrose's glove ended in pale shards and
+// Heroes whose LOD1 must also keep the surface directions, not only the shape (L514): on Low, Ambrose's glove ended in pale shards and
 // Bastian's chest straps in white chips on the hero screen, because the points left over carried normals from round the corner and the
 // edge light hit them. Normals weigh in at LOD_SHADE_W and the named bones' skin (fingers) stays whole. Not for everyone: at the same
 // triangle count it opened small cracks in Dorian's coat.
