@@ -1007,6 +1007,10 @@ namespace Sigilbound.Client
         // stripes on his neck on the home screen and in battle, never on his card, which draws no shadows; two repaints could not touch
         // them. The rect holds all his head and neck skin and nothing else (blenderforge uv_gather.py). His cowl still shades him.
         internal static readonly Dictionary<string, (Vector4 rect, float lift)> SoftShadeOf = new Dictionary<string, (Vector4, float)> { ["ysabeau"] = (new Vector4(0f, 0.755f, 0.165f, 0.97f), 0.7f) };
+        // A second rect with its own share (shader _SoftShadeRect2/_SoftShade2): Ysabeau's sails take no cast shadow. One thin sheet whose two
+        // faces share a sky normal falls in its own shadow map: a staircase line across every panel and a comb along the ribs (real build
+        // 50820975778). The rect is her painted sail patch (blenderforge ysabeau_sailpaint.py keeps the patch there, or prints the new row).
+        internal static readonly Dictionary<string, (Vector4 rect, float lift)> SoftShade2Of = new Dictionary<string, (Vector4, float)> { ["ysabeau"] = (new Vector4(0.2642f, 0.6401f, 0.3179f, 0.7407f), 1f) };
 
         static Material HdMaterial(string id, Texture2D alb, Texture2D nrm, Texture2D maskTex, Element el, bool hollow, bool titan = false, Texture2D aoTex = null)
         {
@@ -1018,6 +1022,7 @@ namespace Sigilbound.Client
             if (!titan && DarkLiftOf.TryGetValue(id, out var darkLift) && mat.HasProperty("_DarkLift")) mat.SetFloat("_DarkLift", darkLift);
             if (!titan && MidLiftOf.TryGetValue(id, out var midLift) && mat.HasProperty("_MidLift")) mat.SetFloat("_MidLift", midLift);
             if (!titan && SoftShadeOf.TryGetValue(id, out var soft) && mat.HasProperty("_SoftShadeRect")) { mat.SetVector("_SoftShadeRect", soft.rect); mat.SetFloat("_SoftShade", soft.lift); }
+            if (!titan && SoftShade2Of.TryGetValue(id, out var soft2) && mat.HasProperty("_SoftShadeRect2")) { mat.SetVector("_SoftShadeRect2", soft2.rect); mat.SetFloat("_SoftShade2", soft2.lift); }
             if (mat.HasProperty("_BaseMap")) mat.SetTexture("_BaseMap", alb);
             mat.mainTexture = alb;
             if (nrm != null && mat.HasProperty("_BumpMap")) { mat.SetTexture("_BumpMap", nrm); mat.EnableKeyword("_NORMALMAP"); }
