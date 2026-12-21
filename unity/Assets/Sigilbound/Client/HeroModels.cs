@@ -986,6 +986,9 @@ namespace Sigilbound.Client
         // Ambrose (his face, moved to its own strip by face_chart.py) and Ysolde (her face, neck and front hair) joined on 2026-12-21,
         // then Dorian and Ansel (a slit on the cheek, stripes on the forehead). blenderforge/soft_fade.py stores a fade at the rim in each model.
         internal static readonly Dictionary<string, (Vector4 rect, float lift)> SoftShadeOf = new Dictionary<string, (Vector4, float)> { ["bastian"] = (new Vector4(0f, 0.57f, 1f, 1f), 0.7f), ["ambrose"] = (new Vector4(0f, 0.802f, 0.7f, 1f), 0.7f), ["ysolde"] = (new Vector4(0.67f, 0f, 1f, 1f), 0.7f), ["dorian"] = (new Vector4(0.667f, 0.502f, 1f, 1f), 0.7f), ["ansel"] = (new Vector4(0.667f, 0.51f, 1f, 1f), 0.7f) };
+        // Heroes who keep four bones a point on Low, where everyone else is moved by two (Quality.cs): a robe hung between the hips, both
+        // thighs and an arm folds out of itself with two, and Ansel's hip showed a pale plate beside his hand (L517).
+        internal static readonly HashSet<string> FourBonesOnLow = new HashSet<string> { "ansel" };
 
         static Material HdMaterial(string id, Texture2D alb, Texture2D nrm, Texture2D maskTex, Element el, bool hollow, bool titan = false, Texture2D aoTex = null)
         {
@@ -1540,6 +1543,7 @@ namespace Sigilbound.Client
                 if (r is SkinnedMeshRenderer smr)
                 {
                     smr.updateWhenOffscreen = true;
+                    if (!titan && FourBonesOnLow.Contains(id)) smr.quality = SkinQuality.Bone4;
                     if (bk.Lod != null && smr.sharedMesh == bk.Full) // LOD1: same bones, fewer triangles
                     {
                         // glTFast gives a skinned mesh its bind poses only when the scene is instantiated (they come from the

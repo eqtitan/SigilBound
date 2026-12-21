@@ -59,6 +59,8 @@ static class SoftShadeTests
               && sh.Contains("atten = lerp(atten, 1.0, _SoftShade * inSoft * i.color.a);") && Regex.Matches(sh, @"\binSoft\b").Count == 2,
             "soft shade: the painted shader declares the rect off the texture and share 0, and uses them on the shadow term alone");
         string models = File.ReadAllText(Path.Combine(client, "HeroModels.cs"));
+        check(models.Contains("FourBonesOnLow = new HashSet<string> { \"ansel\" }") && models.Contains("FourBonesOnLow.Contains(id)) smr.quality = SkinQuality.Bone4"),
+            "low quality: Ansel's robe keeps four bones a point (L517), every other hero two");
         var row = Regex.Match(models, @"SoftShadeOf = new Dictionary<string, \(Vector4, float\)> \{(.*?)\};");
         var ids = row.Success ? Regex.Matches(row.Groups[1].Value, "\\[\"(\\w+)\"\\]").Cast<Match>().Select(m => m.Groups[1].Value).ToList() : null;
         check(ids != null && ids.SequenceEqual(Rows.Select(x => x.id)) && Rows.All(x => row.Groups[1].Value.Contains($"[\"{x.id}\"] = (new Vector4({x.lit}), 0.7f)"))

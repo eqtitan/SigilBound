@@ -5367,3 +5367,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: preview every chain hero with `gear_sim.mjs HERO --low` as well, and look at the Low hero-screen shots. A new hanging chain sets LowHang.
 - Related: L514
 - Evidence: unity/Assets/Sigilbound/Core/SpringSolver.cs; unity/Tests~/SpringTests.cs (4b)
+
+## L517 - A plate that showed only on Low was the skinning, not the thinned model
+- Status: open
+- Systems: hero-models, character-td
+- Symptom: proof 50862357931, Low hero screen: a pale plate between Ansel's right hand and his stole. The same Low model looked whole in the offline preview.
+- Cause: Low moves each point with its two strongest bones (Quality.cs). His robe's hip hangs on pelvis, both thighs and the arm, so with two the fold jumps up to 15 cm. The preview used all four.
+- Fix: HeroModels.FourBonesOnLow (ansel) sets SkinQuality.Bone4 on his mesh. Refitting the weights to two bones was tried and dropped: it moved his High cloth by up to 6.7 cm.
+- Prevention: look at a Low model with `shadow_view.mjs --bones 2`. If a fault shows only on Low, list everything Low changes (mesh, bones a point, springs, maps, shadows) before editing the mesh.
+- Related: L514, L516
+- Evidence: unity/Tools~/models/shadow_view.mjs --bones; unity/Assets/Sigilbound/Client/HeroModels.cs FourBonesOnLow

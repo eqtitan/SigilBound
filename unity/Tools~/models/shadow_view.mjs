@@ -14,6 +14,8 @@
 //             surface direction turned away (L509)
 //   --shape NAME  a face shape fully on (Blink, JawOpen, Smile, Frown): the shapes carry no directions of their own (L513)
 //             several with weights: Blink,JawOpen:0.15 is the game's Dead face
+//   --bones 2  move each point with its two strongest bones, as Low quality does: look at a Low model with it, or a fold that needs three
+//             bones looks whole here and juts out in the game (Ansel's hip, L517)
 //   --casters  lists, for shadowed face points turned to the sun inside --box, which mesh part casts the shadow
 import fs from "fs";
 import { PNG } from "pngjs";
@@ -22,7 +24,7 @@ import { loadHero, skin, skinWorld } from "./tear_check.mjs";
 
 const args = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
-const valued = ["--clip", "--u", "--az", "--el", "--zoom", "--cy", "--sun", "--texel", "--bias", "--nbias", "--mode", "--box", "--size", "--tid", "--soft", "--edge", "--shape"];
+const valued = ["--clip", "--u", "--az", "--el", "--zoom", "--cy", "--sun", "--texel", "--bias", "--nbias", "--mode", "--box", "--size", "--tid", "--soft", "--edge", "--shape", "--bones"];
 const pos = args.filter((a, i) => !a.startsWith("--") && !valued.includes(args[i - 1]));
 const [out, ...specs] = pos;
 const S = +opt("--size", 480), clip = opt("--clip", null), U = +opt("--u", 0.3), zoom = +opt("--zoom", 7), cyA = +opt("--cy", 1.68);
@@ -99,12 +101,16 @@ function shadowMap(h, P, N, L, k) {   // k: metres per mesh unit
     return [w ? s / w : 1, best];
   };
 }
+function fewBones(h, n) {   // the game's Low quality moves each point with its two strongest bones only (Quality.cs skinWeights)
+  if (n >= 4) return;
+  for (let v = 0; v < h.W.length / 4; v++) { const o = [0, 1, 2, 3].sort((a, b) => h.W[v * 4 + b] - h.W[v * 4 + a]); let t = 0; o.forEach((k, i) => { if (i < n) t += h.W[v * 4 + k]; else h.W[v * 4 + k] = 0; }); for (let k = 0; k < 4; k++) h.W[v * 4 + k] /= t || 1; }
+}
 const EDGE = +opt("--edge", 0.45);   // strength of the edge light in lit pictures; 0 = the paint and sun alone
 const soft = opt("--soft", null)?.split(",").map(Number);   // u0,v0,u1,v1,share in glTF UV: HeroModels.SoftShadeOf
 const cols = []; for (const s of suns) for (const a of azs) for (const m of modes) cols.push([s, a, m]);
 const W = cols.length * S, img = new PNG({ width: W, height: specs.length * S });
 specs.forEach((spec, row) => {
-  const [file, alb] = spec.split("@"), h = loadHero(file), _ = shapeOn(h, opt("--shape", null)), T = readTex(alb || file.replace(/\.glb$/, "_albedo.jpg"));
+  const [file, alb] = spec.split("@"), h = loadHero(file), _ = shapeOn(h, opt("--shape", null)), _b = fewBones(h, +opt("--bones", 4)), T = readTex(alb || file.replace(/\.glb$/, "_albedo.jpg"));
   const { pos: P, world } = skin(h, clip, U), { uv, N, fade } = skinNormals(h, world, P), k = 1.85 / (skin(h, null, 0).world[h.headIdx]?.[13] ?? 1.6), part = parts(h);
   const hd = world[h.headIdx], look = clip ? [hd[12], hd[13] + (cyA - (skin(h, null, 0).world[h.headIdx]?.[13] ?? 1.6)), hd[14]] : [0, cyA, 0];
   cols.forEach(([[pitch, yaw], azU, mode], ci) => {
