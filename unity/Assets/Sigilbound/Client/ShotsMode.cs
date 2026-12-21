@@ -1733,6 +1733,9 @@ namespace Sigilbound.Client
         IEnumerator FaceTour()
         {
             ShotLog("face tour on");
+            // a run told which heroes it is about (-sbClipHeroes) shows their expressions too: Ansel's new face front would have
+            // had no blink or jaw shot to judge (2026-12-21)
+            var faces = ClipCheckHeroes(); faces = FaceHeroes.Concat(_clipExplicit ? faces.Where(h => h != "titan") : Enumerable.Empty<string>()).Distinct().ToList();
             if (Battle.InProgress) Battle.End(ScreenId.Home);   // L037
             CloseModal();
             _shotLineup = new System.Collections.Generic.List<string>(); _shotNoUi = true;
@@ -1741,7 +1744,7 @@ namespace Sigilbound.Client
                 PinTier(tier, "face tour");
                 Go(ScreenId.Home);
                 yield return new WaitForSecondsRealtime(1f);
-                foreach (var id in FaceHeroes)
+                foreach (var id in faces)
                 {
                     var def = GameData.Hero(id);
                     if (def == null) { ShotLog($"face {id}: no such hero"); continue; }
