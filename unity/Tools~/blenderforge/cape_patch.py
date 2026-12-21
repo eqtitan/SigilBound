@@ -15,6 +15,8 @@ UV, for CalmEdgeOf.
 cape_blend.py splits them) faces away from the light, so its paint read deep saturated navy beside the lit outside (Leofric
 build 50584132819: a dark patch where the hem turns). Its UVs go to the bottom-left 8 px block of the square, painted with the
 albedo moved --inner-grey of the way to its own grey and times F; the other maps keep the square's colour.
+
+--albedo R,G,B (Pyrrhus): paint the albedo square this colour instead of the old patch's (the card's cape colour).
 """
 import sys, os, re, argparse, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -26,6 +28,7 @@ def main():
     ap = argparse.ArgumentParser(); ap.add_argument("src"); ap.add_argument("dst"); ap.add_argument("texdir"); ap.add_argument("hero")
     ap.add_argument("--size", type=int, default=24); ap.add_argument("--uvpx", type=float, default=8.0)
     ap.add_argument("--inner-lift", type=float, default=1.0); ap.add_argument("--inner-grey", type=float, default=0.0)
+    ap.add_argument("--albedo", default=None, help="R,G,B: paint the albedo square this colour instead of the old patch's")
     ap.add_argument("--report", action="store_true")
     a = ap.parse_args()
     h = G.Hero(a.src); j, binb = G.load(a.src); binb = bytearray(binb)
@@ -74,6 +77,8 @@ def main():
     for kind, p in maps.items():
         im = Image.open(p); k = im.size[0] / S   # maps can be smaller or larger than the albedo
         px = im.getpixel((int(c[0] * k), int(c[1] * k)))
+        if kind == "albedo" and a.albedo:   # --albedo: the card's colour, not the old patch's (Pyrrhus, decisions/pyrrhus-cape-dark)
+            px = tuple(int(t) for t in a.albedo.split(",")) + tuple(px[3:])
         ImageDraw.Draw(im).rectangle([int(x0 * k), int(y0 * k), int((x0 + B) * k) - 1, int((y0 + B) * k) - 1], fill=px)
         if kind == "albedo" and inner.any():
             q = np.array(px[:3], float); g = q @ np.array([0.2126, 0.7152, 0.0722])

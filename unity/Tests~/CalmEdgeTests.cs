@@ -8,6 +8,7 @@
 //   3. the shader, its defaults and the HeroModels row are what this replays (text pins);
 //   5. the painterly ramp share (_CalmRamp, round 10): at the default 1 the diffuse is exactly the ramp mix as before for any
 //      light, in or out of a rect; Leofric's row (0) gives his cape rect the smooth wrapped diffuse and nothing else changes;
+//   6. the fold light (_CalmFold): 0 by default, only inside the rect, off on the hero page and where the sun lights the cloth (pins);
 //   4. in his model only the cape (and its collar rows) lies in the rect or its mirror, and no triangle crosses the rect's edge.
 using System;
 using System.IO;
@@ -85,7 +86,9 @@ static class CalmEdgeTests
         string sh = File.ReadAllText(Path.Combine(client, "Shaders", "SigilCharacterPainted.shader"));
         int calmTerms = Regex.Matches(sh, @"\* calm\b").Count;
         check(sh.Contains("_CalmRect (\"Calm edge UV rect (u0 v0 u1 v1)\", Vector) = (2, 2, 2, 2)") && sh.Contains("_CalmEdge (\"Calm edge share kept\", Range(0, 1)) = 1")
-              && sh.Contains("float4 _CalmRect; float _CalmEdge; float _CalmRamp;")
+              && sh.Contains("float4 _CalmRect; float _CalmEdge; float _CalmRamp; float _CalmFold;")
+              && sh.Contains("_CalmFold (\"Calm rect fold light on unlit cloth\", Range(0, 0.2)) = 0") && sh.Contains("if (_CalmFold > 0.0)")
+              && sh.Contains("float unlit = 1.0 - saturate(diffuse * atten * aoDirect * 2.0);") && sh.Contains("(_CalmFold * inCalm * (1.0 - studio) * unlit * ")
               && sh.Contains("_CalmRamp (\"Calm rect painterly ramp share kept\", Range(0, 1)) = 1")
               && sh.Contains("float diffuse = lerp(wrapped, Ramp(wrapped), _Ramp * lerp(1.0, _CalmRamp, inCalm));")
               && sh.Contains("return 0.05 + 0.45 * smoothstep(0.03, 0.17, d) + 0.42 * smoothstep(0.42, 0.6, d) + 0.08 * smoothstep(0.86, 0.98, d);")
@@ -95,21 +98,24 @@ static class CalmEdgeTests
               && calmTerms == 6,
             $"calm edge: the painted shader declares _CalmRect (2,2,2,2) and _CalmEdge 1 and multiplies its 6 edge terms by calm ({calmTerms} found)");
         string models = File.ReadAllText(Path.Combine(client, "HeroModels.cs"));
-        var row = Regex.Match(models, @"CalmEdgeOf = new Dictionary<string, \(Vector4, float, float\)> \{(.*?)\};");
+        var row = Regex.Match(models, @"CalmEdgeOf = new Dictionary<string, \(Vector4, float, float, float\)> \{(.*?)\};");
         var ids = row.Success ? Regex.Matches(row.Groups[1].Value, "\\[\"(\\w+)\"\\]").Cast<Match>().Select(m => m.Groups[1].Value).ToList() : null;
-        check(ids != null && ids.Count == 1 && ids[0] == "leofric" && row.Groups[1].Value.Contains("new Vector4(0.1875f, 0.42969f, 0.21094f, 0.45312f), 0.15f, 0f)")
-              && models.Contains("CalmEdgeOf.TryGetValue(id, out var calm) && mat.HasProperty(\"_CalmRect\")) { mat.SetVector(\"_CalmRect\", calm.rect); mat.SetFloat(\"_CalmEdge\", calm.keep); mat.SetFloat(\"_CalmRamp\", calm.ramp); }"),
-            $"calm edge: HeroModels.CalmEdgeOf holds only leofric with the replayed rect, edge share and ramp share (rows: {(ids == null ? "not found" : string.Join(", ", ids))})");
+        check(ids != null && ids.Count == 2 && ids[0] == "leofric" && ids[1] == "pyrrhus" && row.Groups[1].Value.Contains("[\"leofric\"] = (new Vector4(0.1875f, 0.42969f, 0.21094f, 0.45312f), 0.15f, 0f, 0f)")
+              && row.Groups[1].Value.Contains("[\"pyrrhus\"] = (new Vector4(0.07812f, 0.34375f, 0.10156f, 0.36719f), 0.15f, 0f, 0.08f)")
+              && models.Contains("CalmEdgeOf.TryGetValue(id, out var calm) && mat.HasProperty(\"_CalmRect\")) { mat.SetVector(\"_CalmRect\", calm.rect); mat.SetFloat(\"_CalmEdge\", calm.keep); mat.SetFloat(\"_CalmRamp\", calm.ramp); mat.SetFloat(\"_CalmFold\", calm.fold); }"),
+            $"calm edge: HeroModels.CalmEdgeOf holds only leofric and pyrrhus (the same sheet cape, L454) with their rects, edge share and ramp share (rows: {(ids == null ? "not found" : string.Join(", ", ids))})");
 
-        // 4. the rect holds only the cape in Leofric's model
-        string glbPath = Path.Combine(root, "Tools~", "models", "heroes_hd", "SB_Hero_leofric_HD.glb");
-        if (!File.Exists(glbPath)) { check(true, "calm edge: Leofric's source model not found here (skipped)"); return; }
+        // 4. each rect holds only the cape in its hero's model (Pyrrhus: the same sheet cape as Leofric, cape_patch's own square)
+        foreach (var (hero, rc, minV) in new[] { ("leofric", leo, 4218), ("pyrrhus", new[] { 0.07812f, 0.34375f, 0.10156f, 0.36719f }, 3876) })
+        {
+        string glbPath = Path.Combine(root, "Tools~", "models", "heroes_hd", $"SB_Hero_{hero}_HD.glb");
+        if (!File.Exists(glbPath)) { check(true, $"calm edge: {hero}'s source model not found here (skipped)"); continue; }
         var (uv, idx, chainShare) = Read(File.ReadAllBytes(glbPath));
         int nv = uv.Length / 2; var inside = new bool[nv]; int nIn = 0, offCape = 0;
         for (int i = 0; i < nv; i++)
         {
             float u = uv[i * 2], v = uv[i * 2 + 1];
-            bool a = u >= leo[0] && u <= leo[2] && ((v >= leo[1] && v <= leo[3]) || (1f - v >= leo[1] && 1f - v <= leo[3]));
+            bool a = u >= rc[0] && u <= rc[2] && ((v >= rc[1] && v <= rc[3]) || (1f - v >= rc[1] && 1f - v <= rc[3]));
             inside[i] = a; if (a) { nIn++; if (chainShare[i] <= 0.5f) offCape++; }
         }
         int cross = 0;
@@ -118,8 +124,9 @@ static class CalmEdgeTests
             int c = (inside[idx[t]] ? 1 : 0) + (inside[idx[t + 1]] ? 1 : 0) + (inside[idx[t + 2]] ? 1 : 0);
             if (c == 1 || c == 2) cross++;
         }
-        check(nIn >= 4218 && cross == 0 && offCape <= 400,
-            $"calm edge: Leofric's calm rect (and its mirror) holds his cape ({nIn} vertices, {offCape} of them its collar rows) and no triangle crosses its edge ({cross})");
+        check(nIn >= minV && cross == 0 && offCape <= 400,
+            $"calm edge: {hero}'s calm rect (and its mirror) holds his cape ({nIn} vertices, {offCape} of them its collar rows) and no triangle crosses its edge ({cross})");
+        }
     }
 
     static string Root()
