@@ -40,6 +40,7 @@ Shader "Sigilbound/CharacterPainted"
         _CalmRect ("Calm edge UV rect (u0 v0 u1 v1)", Vector) = (2, 2, 2, 2)
         _CalmEdge ("Calm edge share kept", Range(0, 1)) = 1
         _CalmRamp ("Calm rect painterly ramp share kept", Range(0, 1)) = 1
+        _CalmFold ("Calm rect fold light on unlit cloth", Range(0, 0.2)) = 0
         _Sheen ("Cloth sheen", Range(0, 1)) = 0.15
         [HDR] _GlowColor ("Glow mask colour", Color) = (0, 0, 0, 1)
         [HDR] _RidgeColor ("Ridge glow (mask R, the Titan's crystals)", Color) = (0, 0, 0, 1)
@@ -83,7 +84,7 @@ Shader "Sigilbound/CharacterPainted"
             float4 _RimColor;
             float _Rim;
             float _RimFrom; // per hero (Client/HeroModels RimOf); 0.5 = every hero as before
-            float4 _CalmRect; float _CalmEdge; float _CalmRamp; // per hero (Client/HeroModels CalmEdgeOf); rect off the texture, 1 = every hero as before
+            float4 _CalmRect; float _CalmEdge; float _CalmRamp; float _CalmFold; // per hero (Client/HeroModels CalmEdgeOf); rect off the texture, 1 = every hero as before
             float _Sheen;
             float4 _GlowColor;
             float4 _RidgeColor;
@@ -521,6 +522,17 @@ Shader "Sigilbound/CharacterPainted"
                 float3 formHue = lerp(float3(1.0, 1.0, 1.0), (albedo + 0.002) / (max(albedo.r, max(albedo.g, albedo.b)) + 0.002), 0.5);
                 float3 frontDir = normalize(float3(_SigilKeyDir.x * 0.3, 0.35, _SigilKeyDir.z));
                 if (studio > 0.0) col += formHue * (kCloseForm * _SigilClose * studio * darkness * _DarkLift * saturate(dot(n, frontDir) * 0.7 + 0.3));
+                // Fold light on dark calm cloth (HeroModels.CalmEdgeOf fold, L454): a cape turned away from the sun gets no direct light, and
+                // dark brown paint is too bright for the plate light below, so Pyrrhus's cape was a black hole beside his plate (0,0,0 to
+                // 15,1,7 in builds 50686886618 and 50692417402). Mostly the cloth's own hue, stronger on folds facing up and the camera;
+                // gone where the sun lights the cloth, on the hero page, and at the default 0 (every hero without a fold value).
+                if (_CalmFold > 0.0)
+                {
+                    float3 foldHue = lerp(float3(1.0, 1.0, 1.0), albedo / max(max(albedo.r, max(albedo.g, albedo.b)), 1e-3), 0.75);
+                    float foldFace = saturate(dot(n, normalize(float3(v.x, v.y + 0.6, v.z))));
+                    float unlit = 1.0 - saturate(diffuse * atten * aoDirect * 2.0);
+                    col += foldHue * (_CalmFold * inCalm * (1.0 - studio) * unlit * (0.25 + 0.75 * foldFace * foldFace) * aoDirect * (1.0 - 0.45 * _SigilEnvNight));
+                }
                 // The plate light on black paint: falls off fast, so each plate turns from light to dark instead of going flat grey.
                 // In battle it comes from above the camera's side (the sun's side on the ground plane).
                 float3 plateDir = normalize(lerp(float3(v.x, v.y + 0.6, v.z) + light.direction * 0.5, frontDir, studio));
