@@ -126,8 +126,8 @@ static class CalmEdgeTests
             check(nIns > 1000 && capeOut == 0 && ncross == 0 && tail == 0, $"calm edge: Nyssa's calm rect holds her whole cloak ({nIns} vertices from vertex {first}, {tail} others after it, {capeOut} cape vertices outside) and no triangle crosses its edge ({ncross})");
         }
 
-        // 4. each rect holds only the cape in its hero's model (Pyrrhus: the same sheet cape as Leofric, cape_patch's own square)
-        foreach (var (hero, rc, minV) in new[] { ("leofric", leo, 4218), ("pyrrhus", new[] { 0.07812f, 0.34375f, 0.10156f, 0.36719f }, 3876) })
+        // 4. each rect holds only the cape in its hero's model (Pyrrhus: the same sheet cape as Leofric, cape_patch's own square; both thinned by cape_lighten.py, L463)
+        foreach (var (hero, rc, minV) in new[] { ("leofric", leo, 414), ("pyrrhus", new[] { 0.07812f, 0.34375f, 0.10156f, 0.36719f }, 432) })
         {
         string glbPath = Path.Combine(root, "Tools~", "models", "heroes_hd", $"SB_Hero_{hero}_HD.glb");
         if (!File.Exists(glbPath)) { check(true, $"calm edge: {hero}'s source model not found here (skipped)"); continue; }
@@ -160,7 +160,7 @@ static class CalmEdgeTests
 
     // Just enough of a GLB reader for the source model: UV0 (float or normalized ushort), indices, and each vertex's weight on
     // the sb_2x cape chains.
-    static (float[] uv, int[] idx, float[] chainShare) Read(byte[] b)
+    internal static (float[] uv, int[] idx, float[] chainShare) Read(byte[] b)
     {
         int jl = BitConverter.ToInt32(b, 12), bin = 20 + jl + 8;
         var r = System.Text.Json.JsonDocument.Parse(Encoding.UTF8.GetString(b, 20, jl)).RootElement;

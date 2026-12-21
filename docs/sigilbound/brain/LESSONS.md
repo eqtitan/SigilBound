@@ -4810,3 +4810,14 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: paint folds on dark cloth fewer and softer than looks right offline; before copying a CalmEdgeOf row check what is painted in the rect's mirror, and add the test that the rect holds only the cloth (it caught a rect 0.007 too wide that clipped her antennae). Tuck old geometry by moving welded points, never by deleting faces.
 - Related: L454, L458, L459, L456, L461
 - Evidence: commits 7b1ce58e2, 79d54389a, 6cc7f99e9, e21379cc0 (art/nyssa-long-capelet); runs 50743475967, 50811856094, 50819809743 (fresh reviewer: GO WITH NOTES, no new fault at battle size)
+
+## L463 - Every triangle a cape adds over the trim target is cut from the hero's body: thin the cape, not the hero
+- Status: solved
+- Systems: hero-models, tooling, qa, character-td
+- Symptom: Pyrrhus and Leofric shipped with flattened shoulder studs, faceted horns and halo, and angular helm sides after their new sheet capes; Ulfgar's first cape proof (build 50819146985) had holes through his helm dome and back hair. All gates were green and the committed GLBs looked right.
+- Cause: prepare-models trims heroes on rarity_bands.json "decimate" to 23520 triangles and locks spring cloth, so the cape (8736 and 7840 triangles, bodies about 23200) was paid for wholly by the body: 31941 -> 23621, 31003 -> 23725.
+- Fix: blenderforge/cape_lighten.py thins the finished cape to a budget. It keeps the outline and the rows and columns that change the surface, the folds and the chain weights least (dynamic programming), leaves kept vertices' position, UV and weights alone, and fits their normals to the full cape's folds. Leofric 792 cape triangles (hero 23997), Pyrrhus 828 (23991): surface off by 1.5 mm on average, 8 mm at the 99th percentile, bodies byte-identical to the untrimmed source. Both are off the trim list.
+- Prevention: PolyBandTests fails when a caped hero on the trim list is over the target and not in rarity_bands.json "capeTrimAccepted" (Aldric, Nocturne, Wick, Ulfgar at today's counts), or has grown past the count there. Judge the prepared copy, not the committed GLB. gear_sim renders are flat shaded, so a coarse cape looks faceted there; compare with the GLB's own normals.
+- Also checked: Nyssa (20605) and Stormbearer are not on the trim list and are not cut. Stormbearer's approved cape brings him to 29768, over the 24000 band, whole; the band check only warns (mode "warn").
+- Related: L454, L282, L283, L284
+- Evidence: branch claude/cape-light-mesh; real build pending.
