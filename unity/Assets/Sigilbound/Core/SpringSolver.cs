@@ -284,7 +284,7 @@ namespace Sigilbound.Core
 
         // Only for rigs on the cape system (Hang, Sheet, Segments or Under): every other chain steps exactly as before it shipped.
         bool Blends => Interpolate && (Rig.Hang > 0 || Rig.Sheet > 0 || Rig.Segments > 0 || Rig.Under > 0);
-        public void Reset() { _under = false; _lowT = 0f; _foldT = 0f; _tiltT = 0f; _spreadT = 0f; _strikeT = 0f; _layNow = false; _layOn = false; _started = false; _acc = 0; _havePrev = false; _yld[0] = 0f; _yld[1] = 0f; _swPn = 0; _swVel = false; }
+        public void Reset() { _under = false; _lowT = 0f; _foldT = 0f; _tiltT = 0f; _spreadT = 0f; _strikeT = 0f; _menuT = Menu && Rig.MenuPose > 0f ? 1f : 0f; _layNow = false; _layOn = false; _started = false; _acc = 0; _havePrev = false; _yld[0] = 0f; _yld[1] = 0f; _swPn = 0; _swVel = false; }
 
         // Frame-rate independence (cape system, CAPE_SYSTEM.md 3): a frame that runs several fixed steps used to run all of them on the
         // frame's one pose, so at 12-20 fps the body jumped a whole frame at the first step and stood still for the rest: the cloth
@@ -455,6 +455,7 @@ namespace Sigilbound.Core
                 _tiltT = Lying && _haveBackT && !spread ? Math.Max(_tiltT, Math.Min(1f, Math.Max(0f, (back - TiltFrom) / (TiltTo - TiltFrom)))) : 0f;
                 _foldT = Lying && _haveBack && !spread && (layNow || _foldT > 0f) ? (kinematic ? FoldTime : Math.Min(FoldTime, _foldT + dt)) : 0f;
                 _strikeT = Striking && Rig.StrikeFold > 0f && !Lying ? (kinematic ? FoldTime : Math.Min(FoldTime, _strikeT + dt * FoldTime / Rig.StrikeFold)) : kinematic ? 0f : Math.Max(0f, _strikeT - dt * FoldTime / Math.Max(Rig.StrikeFold, 1e-3f));
+                if (Rig.MenuPose > 0f) _menuT = Menu && !Striking && !Lying ? (kinematic ? 1f : Math.Min(1f, _menuT + dt / MenuEase)) : kinematic ? 0f : Math.Max(0f, _menuT - dt / MenuEase);
             }
             if (Rig.ArmYield > 0f && _sweepSg != null) ArmYield(anchorRot, anchorPos, kinematic);
             for (int i = 0; i < _parent.Length; i++)
@@ -741,6 +742,14 @@ namespace Sigilbound.Core
         // Set by the hero model while a strike or ult clip plays (Client/HeroModels): with SpringRig.StrikeFold the fan folds closed
         public bool Striking;
         float _strikeT;
+        // Set by the client where a hero is placed for a menu (Client/App.UpdateLineup through CharacterView.OnMenu): with
+        // SpringRig.MenuPose the fan takes its menu pose. Off in battle and in the review captures. Setting it takes the pose at
+        // once (she is placed before she is seen); a strike eases it out over MenuEase seconds and the idle after eases it back
+        public bool Menu { get; private set; }
+        public void SetMenu(bool on) { Menu = on; _menuT = on && Rig.MenuPose > 0f ? 1f : 0f; }
+        public const float MenuEase = 0.15f;
+        float _menuT;
+        public float MenuAmount => _menuT * _menuT * (3f - 2f * _menuT);
         float _uc, _uay; SVec _backA; bool _haveBack;
         // the lay state for the gallery's SBGEAR line (L366: the game laid her fan 0.15 s late and the log could not say why)
         public string LayState => _layN == null ? "" : $"ly{(Lying ? 1 : 0)}u{(_under ? 1 : 0)}l{(_layOn ? 1 : 0)}t{_lowT:0.00}c{_uc:0.00}y{_uay:0.00}k{_tiltT:0.00}b{_bk:0.00}f{FoldAmount():0.00}";
@@ -871,10 +880,10 @@ namespace Sigilbound.Core
             // SpringRig.Cupped: a cupped or pleated fan has no plane of its own (the fitted one came out 37 degrees to one side for
             // Ysabeau's rebuilt wings, so one wing's ribs folded to both sides): its plane is her back's
             if (_haveBack && Rig.Cupped > 0f) for (int i = 0; i < _parent.Length; i++) if (_parent[i] < 0 && _layN[i].Length > 0.5f) _layN[i] = _backA;
-            if (_haveBack && (Rig.Sweep > 0f || Rig.Lift > 0f || Rig.Square > 0f || Rig.Plumb > 0f || Rig.ArmYield > 0f))
+            if (_haveBack && (Rig.Sweep > 0f || Rig.Lift > 0f || Rig.Square > 0f || Rig.Plumb > 0f || Rig.ArmYield > 0f || Rig.MenuPose > 0f))
             {   // SpringRig.Sweep: each root's turn sign, from its side in the fan's plane (as LayRot's strike fold): a turn +a about up
                 // moves the back's +x (up x back) toward the front, so a wing on +x turns by -a
-                _sweepSg = new float[_parent.Length]; var x = SVec.Cross(_upA, _backA).Normalized;
+                _sweepSg = new float[_parent.Length]; var x = SVec.Cross(_upA, _backA).Normalized; float lowY = 9f; _lowRib = -1;
                 for (int i = 0; i < _parent.Length; i++)
                 {
                     if (_parent[i] >= 0 || _layN[i].Length < 0.5f) continue;
@@ -882,10 +891,11 @@ namespace Sigilbound.Core
                     var down = _upA * -1f; down = (down - nA * SVec.Dot(down, nA)).Normalized;
                     var side = d - nA * SVec.Dot(d, nA); side = side - down * SVec.Dot(side, down);
                     _sweepSg[i] = SVec.Dot(side, x) >= 0f ? -1f : 1f;
+                    if (_sweepSg[i] < 0f) { float y = SVec.Dot(d, _upA) / Math.Max(1e-6f, d.Length); if (y < lowY) { lowY = y; _lowRib = i; } }
                 }
             }
         }
-        float[] _sweepSg;
+        float[] _sweepSg; int _lowRib = -1;
 
         // ---- SpringRig.LieSpread ----
         // the fan levels over this stretch of her back tipping over (the sine of its tip from upright, as TiltFrom / TiltTo)
@@ -1023,10 +1033,14 @@ namespace Sigilbound.Core
         SQuat RestOf(SQuat pr, int i)
         {
             if (_parent[i] >= 0 || _sweepSg == null || _sweepSg[i] == 0f) return (pr * _lrot[i]).Normalized;
-            float open = 1f - FoldAmount(), h = (Rig.Sweep + _yld[_sweepSg[i] > 0f ? 0 : 1]) * open * _sweepSg[i] * (float)Math.PI / 360f, sn = (float)Math.Sin(h);
+            float m = MenuAmount;
+            float open = 1f - FoldAmount(), h = (Rig.Sweep + Rig.MenuSweep * m + _yld[_sweepSg[i] > 0f ? 0 : 1]) * open * _sweepSg[i] * (float)Math.PI / 360f, sn = (float)Math.Sin(h);
+            // SpringRig.MenuRoll: about her back's own direction, each wing's tip rising (the wing on the back's +x turns by +a)
+            // SpringRig.MenuLowRib: the lowest rib of the weapon-side wing turns up that much more, over her drawn-back sword arm
+            float r = (Rig.MenuRoll + (i == _lowRib ? Rig.MenuLowRib : 0f)) * m * open * -_sweepSg[i] * (float)Math.PI / 360f, sr = (float)Math.Sin(r);
             // SpringRig.Lift: about the back's side axis, the back turning down, so a level fan stands upright as the card's wings
-            float l = Rig.Lift * open * (float)Math.PI / 360f, sl = (float)Math.Sin(l); var x = SVec.Cross(_upA, _backA).Normalized;
-            var q = (pr * new SQuat(_upA.X * sn, _upA.Y * sn, _upA.Z * sn, (float)Math.Cos(h)) * new SQuat(x.X * sl, x.Y * sl, x.Z * sl, (float)Math.Cos(l)) * _lrot[i]).Normalized;
+            float l = (Rig.Lift + Rig.MenuLift * m) * open * (float)Math.PI / 360f, sl = (float)Math.Sin(l); var x = SVec.Cross(_upA, _backA).Normalized;
+            var q = (pr * new SQuat(_backA.X * sr, _backA.Y * sr, _backA.Z * sr, (float)Math.Cos(r)) * new SQuat(_upA.X * sn, _upA.Y * sn, _upA.Z * sn, (float)Math.Cos(h)) * new SQuat(x.X * sl, x.Y * sl, x.Z * sl, (float)Math.Cos(l)) * _lrot[i]).Normalized;
             return SquareRot(pr, open, out var sq) ? (sq * q).Normalized : q;
         }
         // SpringRig.Square and Plumb: the open fans as one piece turned about the model's vertical toward square behind the way she
@@ -1036,11 +1050,12 @@ namespace Sigilbound.Core
         bool SquareRot(SQuat pr, float open, out SQuat rot)
         {
             rot = SQuat.Identity;
-            if (!(Rig.Square > 0f || Rig.Plumb > 0f) || !_haveBack || !(open > 0f)) return false;
+            float S = Rig.Square + (Rig.MenuSquare - Rig.Square) * MenuAmount;   // SpringRig.MenuSquare stands in for Square on a menu
+            if (!(S > 0f || Rig.Plumb > 0f) || !_haveBack || !(open > 0f)) return false;
             var b = pr.Rotate(_backA); float hl = (float)Math.Sqrt(b.X * b.X + b.Z * b.Z); if (hl < 1e-4f) return false;
             float lev = Math.Min(1f, Math.Max(0f, (hl - 0.5f) / 0.3f)), fr = Math.Min(1f, Math.Max(0f, -b.Z / hl / 0.5f));
             float w = open * lev * lev * (3f - 2f * lev) * fr * fr * (3f - 2f * fr); if (!(w > 0f)) return false;
-            float az = (float)Math.Atan2(b.X, -b.Z) * (1f - Rig.Square * w), el = (float)Math.Asin(Math.Max(-1f, Math.Min(1f, b.Y))) * (1f - Rig.Plumb * w), ce = (float)Math.Cos(el);
+            float az = (float)Math.Atan2(b.X, -b.Z) * (1f - S * w), el = (float)Math.Asin(Math.Max(-1f, Math.Min(1f, b.Y))) * (1f - Rig.Plumb * w), ce = (float)Math.Cos(el);
             rot = SQuat.FromTo(b, new SVec((float)Math.Sin(az) * ce, (float)Math.Sin(el), -(float)Math.Cos(az) * ce));
             return true;
         }

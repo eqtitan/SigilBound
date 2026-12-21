@@ -402,6 +402,42 @@ static class SpringTests
                 check(sp.SpreadAmount > 0.99f && minY > 0.02f - 2e-3f && maxY < 0.10f && Wide(sp) > 70f && Out(sp) > 0.4f && Out(fo) < Out(sp) - 0.1f,
                     $"spring: LieSpread lays the open fan on the ground beside her (joints {minY * 100:0.0}..{maxY * 100:0.0} cm up through the fall and after, fan {Wide(sp):0} deg wide, ribs reach {Out(sp) * 100:0} cm out; the lying fold {Out(fo) * 100:0} cm)");
             }
+            // menu pose (SpringRig.MenuPose, SpringSolver.SetMenu): shown on a menu the fans take a pose of their own (Ysabeau's wings
+            // rolled up and squared so both read as sails on the hero page, L367 pass 19). Off by default: the flag alone, or the
+            // settings alone, change nothing. Set, the pose is there at once; a strike eases it out and the idle after eases it back.
+            {
+                SpringSolver M(float pose) { var x = Ribs(); x.Rig.StrikeFold = 0f; x.Rig.MenuPose = pose; x.Rig.MenuSquare = 1f; x.Rig.MenuSweep = -30f; x.Rig.MenuRoll = 45f; x.Rig.MenuLift = 15f; return x; }
+                SpringSolver P0() { var x = Ribs(); x.Rig.StrikeFold = 0f; return x; }
+                var arM = new[] { SQuat.Identity }; var apM = new[] { new SVec(0, 1.3f, 0) }; int nM = 2 * angs.Length * 3;
+                bool Same(SpringSolver x, SpringSolver y) { for (int i = 0; i < nM; i++) { var d = x.Tail(i) - y.Tail(i); if (d.X != 0f || d.Y != 0f || d.Z != 0f) return false; } return true; }
+                float TipY(SpringSolver x) { float y = 0; for (int c8 = 0; c8 < 2 * angs.Length; c8++) y += x.Tail(c8 * 3 + 2).Y; return y / (2 * angs.Length); }
+                void Run(SpringSolver x, int frames, bool low = false) { for (int f8 = 0; f8 < frames; f8++) x.Update(1 / 60f, arM, apM, caps, 1, low); }
+                var plain0 = P0(); var flagOnly = M(0f); flagOnly.SetMenu(true); var setOnly = M(1f); var on1 = M(1f); on1.SetMenu(true); var on2 = M(1f); on2.SetMenu(true);
+                Run(plain0, 120); Run(flagOnly, 120); Run(setOnly, 120); Run(on1, 120); Run(on2, 120);
+                check(Same(plain0, flagOnly) && Same(plain0, setOnly) && flagOnly.MenuAmount == 0f && setOnly.MenuAmount == 0f,
+                    "spring: the menu flag without MenuPose, and MenuPose without the flag, leave a fan exactly as it was (bit for bit over 120 frames)");
+                float mir = 0f; for (int c8 = 0; c8 < angs.Length; c8++) { var l8 = on1.Tail(c8 * 3 + 2); var r8 = on1.Tail((c8 + angs.Length) * 3 + 2); mir = Math.Max(mir, Math.Max(Math.Abs(l8.X + r8.X), Math.Max(Math.Abs(l8.Y - r8.Y), Math.Abs(l8.Z - r8.Z)))); }
+                check(on1.MenuAmount == 1f && TipY(on1) > TipY(plain0) + 0.1f && mir < 2e-3f && Same(on1, on2),
+                    $"spring: on a menu a MenuPose fan takes its pose at once, both wings alike (rib tips {(TipY(on1) - TipY(plain0)) * 100:0} cm higher than in battle, left and right within {mir * 1000:0.0} mm, two runs identical)");
+                // a strike (a tap on the hero page) eases the pose out to the battle one with no jump, and the idle after eases it back
+                float before = TipY(on1), step = 0f, last = before; on1.Striking = true; float mid = -1f;
+                for (int f8 = 0; f8 < 60; f8++) { Run(on1, 1); float y = TipY(on1); step = Math.Max(step, Math.Abs(y - last)); last = y; if (f8 == 3) mid = on1.MenuAmount; }
+                float struck = TipY(on1); bool out0 = on1.MenuAmount == 0f; on1.Striking = false;
+                for (int f8 = 0; f8 < 90; f8++) { Run(on1, 1); float y = TipY(on1); step = Math.Max(step, Math.Abs(y - last)); last = y; }
+                check(out0 && mid > 0f && mid < 1f && Math.Abs(struck - TipY(plain0)) < 0.01f && on1.MenuAmount == 1f && Math.Abs(TipY(on1) - before) < 0.01f && step < 0.08f && step < (before - struck) * 0.4f,
+                    $"spring: a strike eases the menu pose out to the battle pose and the idle after eases it back (part way after 4 frames {mid:0.00}, tips within {Math.Abs(struck - TipY(plain0)) * 1000:0} mm of battle, back within {Math.Abs(TipY(on1) - before) * 1000:0} mm, largest step {step * 1000:0} mm a frame of a {(before - struck) * 1000:0} mm move)");
+                // Low quality (kinematic): the pose is still taken, with no simulation
+                var low1 = M(1f); low1.SetMenu(true); Run(low1, 2, true); var low0 = P0(); Run(low0, 2, true);
+                check(low1.MenuAmount == 1f && TipY(low1) > TipY(low0) + 0.1f, $"spring: on Low quality the menu pose is still taken (rib tips {(TipY(low1) - TipY(low0)) * 100:0} cm higher)");
+                // MenuLowRib: only the lowest rib of the wing on the back's -x turns up more; every other rib stays where it was
+                {
+                    var lo = M(1f); lo.Rig.MenuLowRib = 20f; lo.SetMenu(true); var no = M(1f); no.SetMenu(true); Run(lo, 120); Run(no, 120); int moved = 0, which = -1; float rise = 0f;
+                    for (int c8 = 0; c8 < 2 * angs.Length; c8++) { var d8 = lo.Tail(c8 * 3 + 2) - no.Tail(c8 * 3 + 2); if (d8.Length > 1e-3f) { moved++; which = c8; rise = d8.Y; } }
+                    check(moved == 1 && which == angs.Length && rise > 0.03f && no.Tail(which * 3 + 2).X < 0f, $"spring: MenuLowRib lifts only the lowest rib of the weapon-side wing ({moved} rib moved, rib {which}, its tip {rise * 100:0} cm higher)");
+                }
+                var sw9 = System.Diagnostics.Stopwatch.StartNew(); Run(on2, 600); sw9.Stop();
+                check(sw9.Elapsed.TotalMilliseconds / 600 < 0.5, $"spring: a menu-pose fan of 24 joints steps in {sw9.Elapsed.TotalMilliseconds / 600 * 1000:0} microseconds (budget 500)");
+            }
             // a level fan lifted upright (SpringRig.Lift 40) stands taller and less deep standing; with StrikeZig a strike folds each
             // closed rib into a bundle near its root instead of a 0.48 m rod (fresh review of real build 50434001018, L367 pass 10)
             {

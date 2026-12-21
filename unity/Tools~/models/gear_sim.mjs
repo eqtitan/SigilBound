@@ -43,8 +43,9 @@ const MASK = {
   ears: G.Head, banner: G.Torso | G.Hips,
   sash: G.Hips | G.Thighs | G.Ground, pouch: G.Hips | G.Thighs | G.Ground, chain: G.Hips | G.Thighs | G.Ground,
 };
+const MENU_EASE = 0.15;
 const LIE_FROM = 0.3, LIE_TO = 0.9;   // Core/SpringSolver.LieFrom / LieTo
-const BASE = { Stiffness: 1.5, Drag: 0.45, Gravity: 0, JointRadius: 0.03, MaxAngle: 0, ThighR: 0, CalfR: 0, FootR: 0, HipR: 0, Inflate: 0, StrikeFold: 0, StrikeFoldDeg: 5, Sweep: 0, Lift: 0, StrikeZig: 0, StrikeGather: 0, Cupped: 0, ArmYield: 0, YieldMargin: 0.03, LieSpread: 0, BladeX: 0, BladeY: 0, BladeZ: 0, Mask: 0, FloorBand: 0, Inertia: 0, LieHeight: 0, LayFlat: 0, GravityFrom: 0, GravityFull: 0, SpinCarry: 0, GravityLie: 0, FloorGrip: 0, LieGravity: 0, Hang: 0, Sheet: 0, Segments: 0, Under: 0, StiffnessTip: 0, DragTip: 0, TailR: 0, MaxPull: 0, Flutter: 0, HoldThighR: 0, HoldCalfR: 0, UnderAlong: 0, Wrap: 0, Bow: 0 };
+const BASE = { Stiffness: 1.5, Drag: 0.45, Gravity: 0, JointRadius: 0.03, MaxAngle: 0, ThighR: 0, CalfR: 0, FootR: 0, HipR: 0, Inflate: 0, StrikeFold: 0, StrikeFoldDeg: 5, Sweep: 0, Lift: 0, StrikeZig: 0, StrikeGather: 0, Cupped: 0, ArmYield: 0, YieldMargin: 0.03, MenuPose: 0, MenuSquare: 0, MenuSweep: 0, MenuRoll: 0, MenuLift: 0, MenuLowRib: 0, LieSpread: 0, BladeX: 0, BladeY: 0, BladeZ: 0, Mask: 0, FloorBand: 0, Inertia: 0, LieHeight: 0, LayFlat: 0, GravityFrom: 0, GravityFull: 0, SpinCarry: 0, GravityLie: 0, FloorGrip: 0, LieGravity: 0, Hang: 0, Sheet: 0, Segments: 0, Under: 0, StiffnessTip: 0, DragTip: 0, TailR: 0, MaxPull: 0, Flutter: 0, HoldThighR: 0, HoldCalfR: 0, UnderAlong: 0, Wrap: 0, Bow: 0 };
 function parseRig(body) { const r = { ...BASE }; for (const m of body.matchAll(/(\w+)\s*=\s*(-?[\d.]+)f?/g)) r[m[1]] = +m[2]; return r; }
 function readDefaults() {
   const src = fs.readFileSync(path.join(ASSETS, "Core", "Rig", "RigChains.cs"), "utf8"), out = {};
@@ -144,6 +145,12 @@ export class Solver {
   }
   strikeZig() { const g = this.rig.StrikeGather || 0; let c = (this.strikeT || 0) / 0.3; c = g > 0 ? Math.max(0, (c - g) / (1 - g)) : c; return c * c * (3 - 2 * c); }   // Core/SpringSolver.StrikeZigAmount
   strikeGather() { const g = this.rig.StrikeGather || 0; let c = g > 0 ? Math.min(1, (this.strikeT || 0) / 0.3 / g) : 1; return c * c * (3 - 2 * c); }   // Core/SpringSolver.StrikeGatherAmount
+  setMenu(on) { this.menu = !!on; this.menuT = on && this.rig.MenuPose > 0 ? 1 : 0; }   // Core/SpringSolver.SetMenu
+  lowRib() {   // Core/SpringSolver: the lowest rib of the wing on her weapon side (the back's -x), for SpringRig.MenuLowRib
+    if (this.lowRibI === undefined) { this.lowRibI = -1; let best = 9; for (let i = 0; i < this.parent.length; i++) { if (this.parent[i] >= 0 || !this.sweepSg || !(this.sweepSg[i] < 0)) continue; const y = dot(qrot(this.lrot[i], this.axis[i]), this.upA) / Math.hypot(...this.axis[i]); if (y < best) { best = y; this.lowRibI = i; } } }
+    return this.lowRibI;
+  }
+  menuAmount() { const t = this.menuT || 0; return t * t * (3 - 2 * t); }
   strikeAmount() { let c = (this.strikeT || 0) / 0.3; return c * c * (3 - 2 * c); }
   foldAmount() { let a = (this.foldT || 0) / 0.3, b = this.tiltT || 0, c = (this.strikeT || 0) / 0.3; a = a * a * (3 - 2 * a); b = b * b * (3 - 2 * b); c = c * c * (3 - 2 * c); return Math.max(a, b, c); }   // Core/SpringSolver.FoldAmount
   levelBy(nW) {   // Core/SpringSolver.LevelBy: SpringRig.LieSpread levels the fan as she tips over, not only once she is down
@@ -169,12 +176,14 @@ export class Solver {
     const sg = this.parent[i] < 0 && this.sweepSg ? this.sweepSg[i] : 0;
     if (!sg) return qn(qmul(pr, this.lrot[i]));
     const open = 1 - this.foldAmount(), u = this.upA, x = nrm(cross(u, this.backA));
-    const h = ((this.rig.Sweep || 0) + this.yieldOf(i)) * open * sg * Math.PI / 360, sn = Math.sin(h), l = (this.rig.Lift || 0) * open * Math.PI / 360, sl = Math.sin(l);   // Lift: about the back's side axis, its back turning down (fan upright)
-    const q = qn(qmul(qmul(qmul(pr, [u[0] * sn, u[1] * sn, u[2] * sn, Math.cos(h)]), [x[0] * sl, x[1] * sl, x[2] * sl, Math.cos(l)]), this.lrot[i]));
+    const m = this.menuAmount(), bk = this.backA;   // SpringRig.MenuPose (Core/SpringSolver.RestOf): shown on a menu, the fans take their menu sweep, roll and lift
+    const r = ((this.rig.MenuRoll || 0) + (i === this.lowRib() ? this.rig.MenuLowRib || 0 : 0)) * m * open * -sg * Math.PI / 360, sr = Math.sin(r);
+    const h = ((this.rig.Sweep || 0) + (this.rig.MenuSweep || 0) * m + this.yieldOf(i)) * open * sg * Math.PI / 360, sn = Math.sin(h), l = ((this.rig.Lift || 0) + (this.rig.MenuLift || 0) * m) * open * Math.PI / 360, sl = Math.sin(l);   // Lift: about the back's side axis, its back turning down (fan upright)
+    const q = qn(qmul(qmul(qmul(qmul(pr, [bk[0] * sr, bk[1] * sr, bk[2] * sr, Math.cos(r)]), [u[0] * sn, u[1] * sn, u[2] * sn, Math.cos(h)]), [x[0] * sl, x[1] * sl, x[2] * sl, Math.cos(l)]), this.lrot[i]));
     const sq = this.squareRot(pr, open); return sq ? qn(qmul(sq, q)) : q;
   }
   squareRot(pr, open) {   // Core/SpringSolver.SquareRot: SpringRig.Square and Plumb, the open fans held square behind the way she faces and upright
-    const S = this.rig.Square || 0, P = this.rig.Plumb || 0; if (!(S > 0 || P > 0) || !this.backA || !(open > 0)) return null;
+    const S0 = this.rig.Square || 0, S = S0 + ((this.rig.MenuSquare || 0) - S0) * this.menuAmount(), P = this.rig.Plumb || 0; if (!(S > 0 || P > 0) || !this.backA || !(open > 0)) return null;
     const b = qrot(pr, this.backA), hl = Math.hypot(b[0], b[2]); if (hl < 1e-4) return null;
     const lev = Math.min(1, Math.max(0, (hl - 0.5) / 0.3)), fr = Math.min(1, Math.max(0, -b[2] / hl / 0.5));   // not when she lies, not when she has turned round
     const w = open * lev * lev * (3 - 2 * lev) * fr * fr * (3 - 2 * fr); if (!(w > 0)) return null;
@@ -414,6 +423,7 @@ export class Solver {
       this.spreadT = spread && this.lying && this.backT ? Math.max(this.spreadT || 0, Math.min(1, Math.max(0, (back - LIE_FROM) / (LIE_TO - LIE_FROM)))) : 0;   // Core/SpringSolver: _spreadT
       this.foldT = this.lying && this.backA && !spread && (layNow || this.foldT > 0) ? (kinematic ? 0.3 : Math.min(0.3, (this.foldT || 0) + dt)) : 0;
       this.strikeT = this.striking && this.rig.StrikeFold > 0 && !this.lying ? (kinematic ? 0.3 : Math.min(0.3, (this.strikeT || 0) + dt * 0.3 / this.rig.StrikeFold)) : kinematic ? 0 : Math.max(0, (this.strikeT || 0) - dt * 0.3 / Math.max(this.rig.StrikeFold, 1e-3));   // SpringRig.StrikeFold
+      if (this.rig.MenuPose > 0) this.menuT = this.menu && !this.striking && !this.lying ? (kinematic ? 1 : Math.min(1, (this.menuT || 0) + dt / MENU_EASE)) : kinematic ? 0 : Math.max(0, (this.menuT || 0) - dt / MENU_EASE);   // Core/SpringSolver.MenuEase
     }
     if (R.ArmYield > 0 && this.sweepSg) this.armYield(aRot, aPos, dt, kinematic);   // SpringRig.ArmYield (Core/SpringSolver.ArmYield)
     for (let i = 0; i < this.parent.length; i++) {

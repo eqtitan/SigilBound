@@ -111,9 +111,17 @@ namespace Sigilbound.Client
         void SetCurrent(string name)
         {
             _current = name;
-            if (!_springsLooked) { _springs = Root != null ? Root.GetComponentInChildren<SpringBones>(true) : null; _springsLooked = _springs != null; }
+            if (!_springsLooked) { _springs = Root != null ? Root.GetComponentInChildren<SpringBones>(true) : null; _springsLooked = _springs != null; if (_springsLooked && _menu) _springs.SetMenu(true); }
             if (_springs != null) _springs.SetLying(LyingClip(name) || _names.TryGetValue(name, out var c) && LyingClip(c));
             if (_springs != null) _springs.SetStriking(StrikeClip(name) || _names.TryGetValue(name, out var s) && StrikeClip(s));
+        }
+        // shown on a menu (CharacterView.OnMenu): told to the spring bones, for SpringRig.MenuPose
+        bool _menu;
+        public void SetMenu(bool on)
+        {
+            _menu = on;
+            if (!_springsLooked) { _springs = Root != null ? Root.GetComponentInChildren<SpringBones>(true) : null; _springsLooked = _springs != null; }
+            if (_springs != null) _springs.SetMenu(on);
         }
         // a strike or an ult: SpringRig.StrikeFold folds a fan out of the sword arm's way (L367)
         static bool StrikeClip(string n) => n != null && (n.StartsWith("Sword_Attack", StringComparison.Ordinal) || n.StartsWith("Ult_", StringComparison.Ordinal));

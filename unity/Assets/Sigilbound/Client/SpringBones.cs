@@ -36,6 +36,8 @@ namespace Sigilbound.Client
         BodyPhysics _body;
         // a death or defeat clip is playing (HeroModel.SetCurrent): solvers lay a LayFlat fan at once when he is on his back (L364)
         public void SetLying(bool on) { foreach (var g in _groups) g.Solver.Lying = on; }
+        // the hero stands on a menu, not in a battle (CharacterView.OnMenu): SpringRig.MenuPose fans take their menu pose
+        public void SetMenu(bool on) { foreach (var g in _groups) g.Solver.SetMenu(on); }
         // a strike or ultimate clip was started (HeroModel.SetCurrent). HeroModel only hears of the clips it starts, so the flag used to
         // outlast the clip until the next Play: her wings stayed shut through the idle queued after an ult (0.67 s, real build
         // 50746133902, L367 pass 18). It now ends when the rig's current clip is no longer the one that was playing when it was set.
