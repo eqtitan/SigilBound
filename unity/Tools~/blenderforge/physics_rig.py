@@ -305,6 +305,7 @@ class Builder:
             x0, x1, y0, y1, z0, z1 = e["box"]; P = self.P
             m = (P[:, 0] >= x0) & (P[:, 0] <= x1) & (P[:, 1] >= y0) & (P[:, 1] <= y1) & (P[:, 2] >= z0) & (P[:, 2] <= z1)
             if e.get("dom"): m &= np.isin(self.body.dom, e["dom"])
+            if e.get("min_vert") is not None: m &= np.arange(len(P)) >= e["min_vert"]   # only a part a builder appended (Nyssa's capelet)
             if e.get("layer"):
                 # only the outer layer seen along z (a tabard panel over the legs): vertices within "layer" of the
                 # front-most (z0 > 0) or back-most (z1 < 0) vertex of their 2 cm x/y cell

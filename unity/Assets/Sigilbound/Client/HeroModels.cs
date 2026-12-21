@@ -1652,7 +1652,9 @@ namespace Sigilbound.Client
             {
                 var style = titan ? AnimStyle.TitanHd : AnimStyle.Hd(id);
                 if (!titan) style.IdleSpeed *= hr.Gait.IdleTempo;
-                model = new HeroModel(holder.gameObject, hr, titan ? (float)(spec.HornWorld / spec.ViewScale) : 2.3f * hgt, style, titan ? TitanAliases() : AnimStyle.HdAliases);
+                // a hero's own walk, run and stun answer for the shared ones here too (HdAliasesFor, as the legacy path below): with the
+                // shared aliases a skeleton-library hero ran the shared jog and walk, so no chain hero's own Walk/Run ever played (L455)
+                model = new HeroModel(holder.gameObject, hr, titan ? (float)(spec.HornWorld / spec.ViewScale) : 2.3f * hgt, style, titan ? TitanAliases() : AnimStyle.HdAliasesFor(id));
             }
             else model = titan ? new HeroModel(holder.gameObject, anim, (float)(spec.HornWorld / spec.ViewScale), AnimStyle.TitanHd, TitanAliases())
                                : new HeroModel(holder.gameObject, anim, 2.3f * hgt, AnimStyle.Hd(id), AnimStyle.HdAliasesFor(id));

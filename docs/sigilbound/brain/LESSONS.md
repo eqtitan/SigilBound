@@ -4730,3 +4730,53 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: a clip-hero proof whose frames come from the motion tour (cape tour, gear pass, ClipLookPass look-day/look-forge) is always dispatched with full_tour=true; without it the motion tour is skipped. Judge cape colour by eye in a build frame against the scene, not only by measured hue: a hue matched to the card can still read green under warm light. Before calling an offline sim wrong about a build frame, read the build's own SBGEAR/SBCAPE node heights and replay the build's exact shot sequence and camera side (gear_shots.mjs); a low camera makes a sheet lying on the floor beyond a body look like a standing panel. A flat sheet reads as a strip whenever it is seen side-on: curve it, don't stiffen it.
 - Related: L364, L365, L366, L357, L004
 - Evidence: CI run 49351232358 motion artifact (player.log SBGEAR leofric death-1/-2 nodes all 0.042; gear-leofric-death-2/-top, attack-0..2, hit); unity/Tools~/models/gear_shots.mjs; Core/SpringSolver.cs (UnderAlong, ReadWrap); cape_legs leofric n=8 cm=1.9 tent=1.69
+
+## L455 - Skeleton-library heroes ran the shared jog and walk: their own Walk/Run clips never played
+- Status: solved
+- Systems: rig-runtime, animation, character-td
+- Symptom: real build 50595230408 (gear stack): Ysolde's whip still crossed her legs in Walk and Run after her run pose was re-keyed; her arm swung exactly as the shared jog's. The same held for every skeleton-library hero with its own Walk/Run.
+- Cause: HeroModels built a skeleton-library (Humanoid) hero with AnimStyle.HdAliases, the shared table ("Run" -> Jog_Fwd_Loop, "Walk_Loop" -> Walk_Loop); only the legacy Animation path used HdAliasesFor(id), which lets a hero's own Walk, Run and Stun (HeroActions, HdOverrides.Run) answer for the shared names. Battles and the clip tour both ask for "Run"/"Walk_Loop".
+- Fix: the Humanoid path passes AnimStyle.HdAliasesFor(id) too (titans keep TitanAliases). Proven on the gear stack in run 50671247023.
+- Prevention: when a re-keyed clip changes nothing in the real build, check which clip the game actually played (arm and leg motion against the preview) before keying again; a log's clip= names the alias, not the clip behind it.
+- Related: L042
+- Evidence: unity/Assets/Sigilbound/Client/HeroModels.cs (Humanoid HeroModel construction), Core/Kit/HeroAnim.cs HdAliasesFor
+
+## L456 - Generator webbing between a wing and an arm stretched into pale sheets and most of the hero's tear area
+- Status: solved
+- Systems: hero-models, character-td
+- Symptom: Nyssa's first real-build proof (50669967669) showed flat pale panels between her wings and shoulders in the menu face close-up and crouch; her tear_check area was 1776-1782 cm2, and Sword_Attack's worst see-through was 8%.
+- Cause: 30 image-to-3D faces joined inner-wing corners (100% wing_l/r) to upper-arm corners. Every pose pulled the two bones apart, so the faces grew from 571 to 1900 cm2. Their UVs also sat on her face-skin texels, so the card paint gave them cooled skin, which read pale under the menu light.
+- Fix: blenderforge/nyssa_parts.py binds every face with a wing corner and an arm corner wholly to its wing (soup corners take the wing corner's weights, so only those faces change) and moves them to a flat wing-root patch in the atlas strip. Tear area 1782 -> 83 (her baseline line lowered), Sword_Attack see-through 7.2% -> 3.5%.
+- Prevention: on any image-to-3D hero with wings, tails or capes, count faces whose corners are dominated by different limb groups (wing/arm, cape/leg) and measure their area ratio in a few attack poses before painting; a large tear area on one hero is often a handful of bridging faces, not a skinning problem.
+- Related: L018, L040, L423
+- Evidence: commit 1ea160a23; runs 50669967669 (before fix) and 50676008777
+
+## L457 - A texel-class painter paints overlapped faces as the wrong kind
+- Status: solved
+- Systems: hero-models, art-pipeline
+- Symptom: Nyssa's shoulder spikes and wing webbing came out pale grey after the card repaint, though the painter classed every leather face as dark leather.
+- Cause: the generator's atlas overlaps UVs between unrelated faces. nyssa_card.py classes each texel by the face rasterised last there, so a shoulder face whose texels a face-skin face also owned got skin paint.
+- Fix: nyssa_parts.py rasterises the atlas the way the painter does, finds faces whose texels mostly belong to a face of another kind, and moves them to flat patches (patch_leather, patch_wingroot) in the strip the atlas grew.
+- Prevention: before repainting an image-to-3D atlas by class, check for faces of one class sitting on another class's texels; give them their own texels (a flat patch is enough for small or plain faces).
+- Related: L456, L423
+- Evidence: commit 1ea160a23 (nyssa_parts.py overlap_moves)
+
+## L458 - Card parts built procedurally on an image-to-3D hero: antennae, a ray-cast capelet, and chains only on the new part
+- Status: solved
+- Systems: hero-models, rig-runtime, tooling
+- Symptom: Nyssa's card has feathered antennae and a fuller cloak; her model had rabbit ears and no cloak. Free work only, no generation.
+- Cause: n/a (new parts). Pitfalls met on the way: (1) removing the ears above the hood crown left stubs, and a cap cone 0.35 x the opening radius read as a little horn in the real build; (2) a capelet made from the body's own shoulder triangles had jagged edges on every side, and one using the first surface each ray left went under the shoulders; (3) a capelet skinned from the nearest body vertex stretched 4-9x in idle (neighbours took the spikes' vs the arm's weights); (4) physics_rig boxes caught body vertices under the capelet; (5) zero-area faces left by the cut failed the zero-normal check.
+- Fix: nyssa_parts.py cuts each ear at the hood's height round its base, caps the opening with a low dome (0.12 x radius) and roots a welded shaft + vane at it; the capelet is a column grid ray-cast from inside the neck taking the OUTERMOST hit near the shoulders, with a clean collar line, a toothed hem only at the bottom, a 4 mm closed slab, weights from 12 nearest body vertices smoothed 40 passes over the cloth; physics_rig.py boxes take "min_vert" so chains only touch the appended part; cut faces and their corners leave the mesh.
+- Prevention: build new parts as their own closed meshes, chain only them (min_vert), measure their edge stretch over the attack clips before rigging, and keep the shell's vertex order stable (min_vert = parts.json capelet_first_vertex; rerun both if an earlier part changes).
+- Related: L039, L040, L423, L456, L459
+- Evidence: commits 21a55f87d, 1ea160a23; blenderforge/nyssa_parts.py; models/physics/overrides.json "nyssa"
+
+## L459 - A card repaint that matches offline reads lighter, more saturated and glowier in game light: check it in a real build each round
+- Status: solved
+- Systems: hero-models, shaders, character-td
+- Symptom: Nyssa's card repaint looked right in offline renders, but three real-build proofs (50676008777, 50682002691, 50687574489) and fresh reviews found: leather sRGB 51,38,59 and then 36,29,42 read flat saturated indigo instead of black; eye-spot cores with glow 95 blew out to white lamps at battle size, and with glow 40 shrank to pale dots with a 1 px ring in daylight; sunlit wing backs read orchid-pink; a capelet back panel on Cape chains flipped up behind the hood in Run.
+- Cause: game light (sun plus emission x1.5 plus a purple menu fog) lifts value and saturation of dark violet albedo far more than the offline previewer; small emissive cores spread at half resolution (as Morwenna, L411); chains on a panel that lies flat between wing roots have nothing to hang from and flip in fast clips (L018).
+- Fix: leather 33,30,36 (black with a hint of violet, low saturation); eye-spot core 100,50,170, glow 22, ring wider (0.26); wing gradient darker; capelet charcoal grey a step lighter than the leather; the back panel rigid, only the front flaps on chains.
+- Prevention: for dark heroes aim the albedo darker and less saturated than the card swatch (about half its saturation); keep emissive markings at glow 20-30 with a dark ring at least as wide as the core; judge colour from the real build's daylight battle GIF, not the menu or offline renders; give chains only to cloth that hangs free.
+- Related: L411, L018, L458, L023
+- Evidence: commits 0da3d9d00, c04341f5c; runs 50676008777, 50682002691, 50687574489

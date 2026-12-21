@@ -193,7 +193,7 @@ nerys area=96 loose=0 still=0 sunk=15 float=0 holes=3159
 nettle area=7292 loose=188 still=0 sunk=79 float=158 holes=3017
 neve area=16161 loose=0 still=0 sunk=17 float=187 holes=885
 nocturne area=369 loose=0 still=51 sunk=13 float=14 holes=8345
-nyssa area=1775 loose=0 still=0 sunk=50 float=43 holes=955
+nyssa area=83 loose=0 still=0 sunk=47 float=43 holes=959
 nyx area=165 loose=38 still=243 sunk=17 float=0 holes=10169
 obrecht area=16 loose=0 still=0 sunk=57 float=0 holes=0
 odo area=456 loose=0 still=0 sunk=84 float=30 holes=608
