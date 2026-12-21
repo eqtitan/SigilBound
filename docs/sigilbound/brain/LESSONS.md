@@ -5128,11 +5128,11 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Evidence: unity/Tools~/blenderforge/ysolde_bob.py; real-build frames 576-578, 669, 719 of run 50677808921
 
 ## L493 - Dark streaks under Bastian's eyes were his own cast shadow, not paint, and two repaints could not touch them
-- Status: open
+- Status: solved
 - Systems: hero-models, character-td
 - Symptom: after L491's skin-band repaint the streaks under his eyes and down his cheeks were still in the battle frames of the next real build, while the hero card was clean.
 - Cause: a self-shadow. The hero page sets the shadow term to 1 (_SigilStudio), battle, home and the clip tour do not. An offline shadow map (shadow_view.mjs) with the sun 75-80 degrees high reproduces the combs under the eyes and the striped neck; the battle key light at 44 degrees does not. Removing lashes, brows and eye pieces did not clear them: the face shades itself. L491 named the skin test as the cause; that was wrong for these streaks.
-- Fix: a per-hero shader setting, off by default (_SoftShadeRect, _SoftShade; HeroModels.SoftShadeOf): 0.7 of the sun's shadow is lifted inside the UV rect that holds Bastian's head and neck skin. His neck had the same stripes, so uv_gather.py moved his neck, ear and jaw pieces whole into free atlas space beside the face. The rect tests v as 1 - uv.y only (textures are stored bottom row first), because the mirrored place holds other parts. SoftShadeTests: with no row, the shadow term is bit for bit as before. Status stays open until a real build shows him clean at high sun and under the battle key light.
+- Fix: a per-hero shader setting, off by default (_SoftShadeRect, _SoftShade; HeroModels.SoftShadeOf): 0.7 of the sun's shadow is lifted inside the UV rect that holds Bastian's head and neck skin. His neck had the same stripes, so uv_gather.py moved his neck, ear and jaw pieces whole into free atlas space beside the face. The rect tests v as 1 - uv.y only (textures are stored bottom row first), because the mirrored place holds other parts. SoftShadeTests: with no row, the shadow term is bit for bit as before. Real build 50747746281: the bands under his eyes and the neck stripes are gone in the home arena, very faint cheek bands are left, and small battle frames look clean.
 - Other heroes: an offline pass over the roster (sun 78 degrees, 63 of 160 faces measurable) ranked 13 above Bastian for shadow detail, mostly nose and brow shadows, and none showed his combs under the eyes. That is weak evidence, since the same view shows his only faintly. Nothing was changed for them; judge them on real-build head close-ups.
 - Prevention: clean on the card and faulty in battle means shadow first: render --mode shadow and lit in shadow_view.mjs (debug view 7 in the build) before any repaint. Record which arena sun lit the faulty frame.
 - Related: L491, L454
@@ -5173,8 +5173,8 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Systems: hero-models, character-td
 - Symptom: after painting a face by place, dark hairlines ran along triangle edges and specks lay in rows on the jaw (Ambrose); Ansel's chin and temple had the same, and were committed before a closer view showed them.
 - Cause: texels just outside a triangle got barycentric weights clipped to 0..1 without dividing by their sum. At atlas position 1000 a sum of 1.02 samples 20 texels away.
-- Fix: bary() in face_paint.py and face_patch.py clips, then divides by the sum. Ansel, Dorian and Ambrose were made again with it. Ambrose's other marks were not paint: bumps left in his normal map drew the brow triangle and forehead streak in sunlight, and a 256 px AO with 2 texels per face chip drew jagged edges, so the normal map is flat and the AO even on his face.
-- Prevention: after clipping weights always renormalise. Check a painted face at head close-up size (shadow_view.mjs --zoom 11 or more), not only at card size. A mark that shows only in sunlight is in the normal map or AO: render those maps as colour before repainting.
+- Fix: bary() in face_paint.py and face_patch.py clips, then divides by the sum. Ansel, Dorian and Ambrose were made again with it. Ambrose's normal map was also made flat and his AO even on the face, but real build 50747746281 showed the brow triangles and forehead streak still there: the bump map was not their cause (corrected 2026-12-21). The streak is most likely his hair's shadow at high sun; for the brow triangles see L499.
+- Prevention: after clipping weights always renormalise. Check a painted face at head close-up size (shadow_view.mjs --zoom 11 or more), not only at card size. A mark that shows only in sunlight can be the normal map, the AO, a shadow (L493) or the skin guess (L499): rule each out on its own before repainting.
 - Related: L495, L487
 - Evidence: unity/Tools~/blenderforge/face_paint.py --maps; head-ambrose-front of run 50693047125
 
@@ -5187,3 +5187,33 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: a review that says "something stands in the way" is a tour fault to fix, not a note. When one tour needs a workaround, look for the other tours with the same setup and fix the cause.
 - Related: L483, L486, L037
 - Evidence: App.cs UpdateLineup; ShotsMode.cs FaceTour; face-ivo-high-menu-Neutral of run 50747815099
+
+## L499 - Near-black gaps between texture pieces weaken the shader's skin guess
+- Status: open
+- Systems: hero-models, character-td
+- Symptom: small dark triangles above Ambrose's brows and a grey notch in Ansel's hairline in the home arena, with clean paint in the texture.
+- Cause: the hero shader guesses "skin" from a blurred copy of the texture. Beside a small piece the blur mixes in the near-black gap, so thin corners fail the guess and draw darker. The weak guess is measured offline (shadow_view.mjs --mode skin); that it drew these two marks is likely, not proven, until a real build shows them gone.
+- Fix: uv_bleed.py fills every gap with the colour of the piece beside it and keeps 1.5 texels next to a piece as they were (overwriting those drew hairlines).
+- Prevention: run uv_bleed.py after the last repaint of a hero with many small texture pieces, and look at --mode skin.
+- Related: L491, L497, L493
+- Evidence: unity/Tools~/blenderforge/uv_bleed.py; head-ambrose-front of run 50747746281; head-ansel-front of run 50747815099
+
+## L500 - Blink on painted eyes dragged the eye paint into dark bands: give the eye a lid of its own
+- Status: open
+- Systems: hero-models, character-td
+- Symptom: the first close-ups of the expressions (run 50747815099) showed Ansel's and Ysolde's shut eyes as dark, streaked or ragged patches; Dorian's Blink changed nothing, as his open eyes read as shut.
+- Cause: face-rig.mjs closes an eye by pulling the skin above it down. With eyes and brows painted flat on the face, that stretches their paint.
+- Fix: face_lids.py. Each eye gets a small curved patch in skin colour with a lash line. It rests 16 mm inside the head and Blink moves only the patch, forward over the eye. Dorian also gets open-eye patches. A lid needs a back (10 triangles) or tear_check counts its rim as a hole; Dorian has no triangles left, his line allows it.
+- Prevention: look at every face shape at head close-up before calling a face done; a shape that exists and moves can still look wrong. Fade the fold line well before the corners, or lash and fold read as spectacles. Real build still to confirm.
+- Related: L495, L501
+- Evidence: unity/Tools~/blenderforge/face_lids.py; face-*-high-head-Blink of run 50747815099
+
+## L501 - Folded texture pieces and a shape-only simplifier: two face faults no repaint can reach
+- Status: open
+- Systems: hero-models, character-td, tooling
+- Symptom: a skin spike in Ysolde's hair and dark squares on her neck came back after every repaint; at low quality Ambrose, Bastian and Dorian lost eyelids, nose bridges and eyes.
+- Cause: Ysolde's pieces lie folded over each other in the texture, so hair and skin share pixels. Dorian's face was 40 scraps of 2.7 mm a pixel. At low quality the simplifier sees shape only and drops the small triangles a face is made of.
+- Fix: face_chart.py gives the triangles a piece of their own in empty texture space, resampled on the surface in 3D (Dorian's whole front face, Ysolde's temple and neck). skin_chips.py does it for never-painted grey triangles (Bastian). FACE_LOCK in prepare-models.mjs keeps the face vertices of the five heroes; the body thins to make room. Locking Bastian's whole head made the prune step drop his eyes: lock the front only.
+- Prevention: if a repaint does not take, draw the triangle outlines over the texture before the next try. Look at the low-quality model up close too. Check that a new tool's file name is free (git ls-files) before writing it: face_paint.py was overwritten and had to be restored.
+- Related: L495, L116, L281, L500
+- Evidence: unity/Tools~/blenderforge/face_chart.py, skin_chips.py, face_edges.py; FACE_LOCK in unity/Tools~/models/prepare-models.mjs; face-*-low-head-neutral of runs 50747746281 and 50747815099
