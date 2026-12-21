@@ -9,7 +9,7 @@
 // - never revert a revert (a failing revert, or a revert among the candidates, stops and asks for a human);
 // - never revert past the last tagged good build (build-NNN tags, set by release-check when a run published);
 // - one at a time: an open auto-revert PR is moved forward, and nothing new starts while it is open;
-// - known CI flakes (Unity licence seat, Maven 429, a smoke tour that hung) are re-run once, never reverted.
+// - known CI flakes (Unity licence seat, Maven 429, a smoke tour that hung, a tour cut off by its time limit) are re-run once, never reverted.
 
 // Paths whose change triggers the Unity main build (keep in step with sigilbound-unity.yml "on.push.paths").
 export const BUILD_PATHS = ["unity/", "public/game/models/", "public/game/version.js", ".github/workflows/sigilbound-unity.yml"];
@@ -22,6 +22,10 @@ export const FLAKES = [
   { kind: "unity-licence", re: /assigned no seat|did not grant a Personal seat|No valid Unity Editor license/i },
   { kind: "maven-429", re: /Received status code 429|429 from server: Too Many Requests/i },
   { kind: "smoke-stall", re: /WARN: the tour stalled/, also: /FAIL: shots\.log has no DONE line/, unless: /FAIL: (an exception|.*magenta|battle layout rules broken)/ },
+  // A tour the time limit or the watchdog stopped before its last shot (tools/ci/tour-check.mjs, L460): a slow runner, not the
+  // code. Only when it is the job's whole failure: any other error line (a layout, budget or build error) counts as real, and so
+  // does a player that ended by itself (a crash prints no "stopping the player").
+  { kind: "tour-cut-off", re: /##\[error\]Tour incomplete: /, also: /stopping the player: (time limit|no new frame|no tour progress)/, unless: /##\[error\](?!Tour incomplete: |Process completed with exit code)/ },
 ];
 export function classifyFlake(log) {
   if (!log) return null;

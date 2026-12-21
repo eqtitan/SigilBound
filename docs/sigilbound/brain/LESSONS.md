@@ -4786,10 +4786,10 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Systems: ci, tooling
 - Symptom: main build 2295 (run 50813787133, c1a6a769) was green and published, but its budget summary counted 55 shots, not 56: matrix-battle-boss-staged on tablet-4x3-land was never taken. The log said "stopping the player: time limit of 360 s" and a warning "did not reach DONE". The before run 50819148541 on the same commit lost the same shot, and so did build 2238 (5c82ece1) unnoticed.
 - Cause: runner speed, as in L234, not a hang and not the new content. The tablet tour took 266-328 s on most runners and is cut at 370 s on the slowest, where the 20:9 phone in the same job took 327-328 s against 237-287 s. The 360 s limit was sized on the faster ones. The step then only warned, and it skipped every layout check of a shape without DONE, so 47 good shots went unread too.
-- Fix: 480 s per shape, the job's own limit 130 minutes. The layout checks read whatever was shot. tools/ci/matrix-check.mjs compares the folder with tools/ci/matrix-shots.txt (48 shots, 7 with a budget line) and fails the job naming what is missing; the publish waits for that job.
-- Prevention: a gate that measures shots must also count them against a written list: "0 over budget" says nothing about a shot that was never taken. When reporting a build, compare the number of shots checked with the last build before reading the peaks. A new matrix screen goes into matrix-shots.txt (the check warns until it does). CiWorkflowTests pins the limit, the job time and the check.
+- Fix: 480 s per shape, the job's own limit 130 minutes. The layout checks read whatever was shot. tools/ci/tour-check.mjs compares the folder with tools/ci/tour-shots/matrix.txt (48 shots, 7 with a budget line) and fails the job naming what is missing; the publish waits for that job. The phone, night, perf and video tours had the same warning and now use the same checker. A job that fails on main starts the auto-revert, so rollback-core.mjs knows a tour stopped by its limit with no other error ("tour-cut-off"): re-run once, never reverted.
+- Prevention: a gate that measures shots must also count them against a written list: "0 over budget" says nothing about a shot that was never taken. When reporting a build, compare the number of shots checked with the last build before reading the peaks. A new tour screen goes into tools/ci/tour-shots/<tour>.txt (the check warns until it does). Before turning a warning into a failure, ask what a failed main build sets off, and measure how close green runs come to the limit. CiWorkflowTests pins the limit, the job time and the check.
 - Related: L234, L221, L349, L045
-- Evidence: .github/workflows/sigilbound-unity.yml display-matrix-part; tools/ci/matrix-check.test.mjs; runs 50813787133, 50819148541, 50666144653
+- Evidence: .github/workflows/sigilbound-unity.yml display-matrix-part; tools/ci/tour-check.test.mjs; tools/release/rollback-core.test.mjs; runs 50813787133, 50819148541, 50666144653
 
 ## L461 - Upright-only cape gravity leaves the cape standing out like a shelf on a hero whose ready pose is a crouch
 - Status: solved
@@ -4810,3 +4810,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: paint folds on dark cloth fewer and softer than looks right offline; before copying a CalmEdgeOf row check what is painted in the rect's mirror, and add the test that the rect holds only the cloth (it caught a rect 0.007 too wide that clipped her antennae). Tuck old geometry by moving welded points, never by deleting faces.
 - Related: L454, L458, L459, L456, L461
 - Evidence: commits 7b1ce58e2, 79d54389a, 6cc7f99e9, e21379cc0 (art/nyssa-long-capelet); runs 50743475967, 50811856094, 50819809743 (fresh reviewer: GO WITH NOTES, no new fault at battle size)
+
+## L463 - An auto-revert PR that no longer merges switches the auto-revert off, and its job still shows green
+- Status: open
+- Systems: ci, tooling
+- Symptom: PR #269 (undo #266 and #268 after main build 2098, 2026-12-19) stayed open. Every sigilbound-rollback run since then decided "merge", failed with "the merge commit cannot be cleanly created" and did nothing else, so a failed main build would not have been undone. Each of those runs shows success.
+- Cause: decide() moves an open auto-revert PR forward before it looks at any build, and never asks whether main has gone green or the PR still merges. The workflow pipes the script into tee without pipefail, so its exit code is lost.
+- Fix: none yet. Proposed: treat an open PR as finished when a newer main build passed (close it) and as stuck when it conflicts; add shell: bash (pipefail) to the step.
+- Prevention: a safety net needs its own alarm: read its last run's log, not its colour, when main has been fixed by hand. After fixing main by hand, close the auto-revert PR and its issue.
+- Related: L154, L460
+- Evidence: runs 50826771227, 50825915440; PR #269, issue #270; tools/release/rollback-core.mjs decide()

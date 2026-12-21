@@ -51,7 +51,7 @@ export function videoClips(heroes, captures) {
     const key = ['skill', 'beat', 'stage'].find((k) => args[k]);
     const base = args.name ? `scene_${args.name}` : key ? `scene_${id}_${args[key]}` : `scene_${id}`;
     let name = base;
-    for (let n = 2; used.has(name); n++) name = `${base}_${n}`;
+    for (let n = 2; used.has(name); n++) name = `${name}_${n}`;   // as the game does: x, x_2, x_2_3
     used.add(name); out.push(name);
   }
   return out;

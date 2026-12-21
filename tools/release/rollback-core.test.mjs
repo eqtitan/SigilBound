@@ -111,6 +111,21 @@ test("flake signatures from real job logs (December 2026)", () => {
   assert.equal(classifyFlake("##[error]Smoke tour failed (details above)"), null);
 });
 
+test("a tour cut off by a slow runner is re-run once, never reverted (L460)", () => {
+  const T = "2026-12-21T15:01:02.0000000Z ", err = (m) => `${T}##[error]${m}\n`;
+  const slow = `${T}stopping the player: time limit of 480 s\n`, cut = err("Tour incomplete: matrix tablet-4x3-land: 1 missing: matrix-battle-boss-staged; the tour did not reach DONE"), exit = err("Process completed with exit code 1.");
+  const f = classifyFlake(slow + cut + exit);
+  assert.equal(f.kind, "tour-cut-off");
+  assert.match(f.line, /^##\[error\]Tour incomplete: matrix tablet-4x3-land: 1 missing: matrix-battle-boss-staged/);
+  assert.equal(classifyFlake(slow + cut + err("Tour incomplete: perf 960x540: no full report for: after") + exit).kind, "tour-cut-off");
+  // A real fault beside it, or a player that ended by itself (a crash), is not the runner's fault.
+  assert.equal(classifyFlake(slow + cut + err("A display-matrix shot is over its performance budget (SBOVER lines above)") + exit), null);
+  assert.equal(classifyFlake(slow + cut + err("Battle layout rules broken at tablet-4x3-land (SBLAYOUT; B9)") + exit), null);
+  assert.equal(classifyFlake(`${T}player exited with 139\n` + cut + exit), null);
+  // The step's own script is echoed in the log: that text is no error line.
+  assert.equal(classifyFlake(`${T}\u001b[36;1mnode tools/ci/tour-check.mjs matrix\u001b[0m\n` + slow + exit), null);
+});
+
 test("the revert plan restores every undone file except docs a kept commit also changed", () => {
   const p = revertPlan(
     [{ files: ["unity/a.cs", "docs/sigilbound/brain/LESSONS.md", "tools/x.sh"] }, { files: ["unity/b.cs", "unity/a.cs"] }],

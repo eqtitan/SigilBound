@@ -53,8 +53,8 @@ test('perf: the three reports and DONE; a cut-off pass is named', () => {
 test('video: clip names as the game names them (Core/VideoCaptures.Name), the hero cap as in ShotsMode.Video.cs', () => {
   assert.deepEqual(videoClips('ulfgar', ''), ['ulfgar_battle', 'ulfgar_turntable']);
   assert.deepEqual(videoClips('vex,titan,vex', ''), ['vex_battle', 'vex_turntable']);
-  assert.deepEqual(videoClips('', 'day;arena:stage=04-6,tier=Low;fx:skill=eruption;titan:beat=crit;day;arena:stage=1-1,name=dusk'),
-    ['scene_day', 'scene_arena_04-6', 'scene_fx_eruption', 'scene_titan_crit', 'scene_day_2', 'scene_dusk']);
+  assert.deepEqual(videoClips('', 'day;arena:stage=04-6,tier=Low;fx:skill=eruption;titan:beat=crit;day;arena:stage=1-1,name=dusk;day'),
+    ['scene_day', 'scene_arena_04-6', 'scene_fx_eruption', 'scene_titan_crit', 'scene_day_2', 'scene_dusk', 'scene_day_2_3']);
   assert.equal(videoClips('a,b,c,d,e,f,g,h,i', '').length, 14);
   const cs = readFileSync(new URL('../../unity/Assets/Sigilbound/Client/ShotsMode.Video.cs', import.meta.url), 'utf8');
   assert.equal(Number(/VideoHeroMax = (\d+)/.exec(cs)[1]), VIDEO_HERO_MAX);
