@@ -119,8 +119,9 @@ function faceLock(doc, id) {
 // Heroes whose LOD1 must also keep the surface directions, not only the shape (L514): on Low, Ambrose's glove ended in pale shards and
 // Bastian's chest straps in white chips on the hero screen, because the points left over carried normals from round the corner and the
 // edge light hit them. Normals weigh in at LOD_SHADE_W and the named bones' skin (fingers) stays whole. Not for everyone: at the same
-// triangle count it opened small cracks in Dorian's coat. Bastian keeps his chain hand, hair and torn cowl.
-const LOD_SHADE = { ambrose: /^(hand|thumb|index|middle|ring|pinky)_/, bastian: /^((thumb|index|middle|ring|pinky)_.*_l$|Head|neck_01|clavicle_)/ }, LOD_SHADE_W = 0.3, LOD_SHADE_ERR = 0.02;
+// triangle count it opened small cracks in Dorian's coat. Bastian keeps his chain hand, hair and torn cowl. /^$/ keeps no bone
+// whole: weighing the normals is enough for Ansel's hood lining (pale pink on Low before) and Ysolde's tabard and links.
+const LOD_SHADE = { ansel: /^$/, ysolde: /^$/, ambrose: /^(hand|thumb|index|middle|ring|pinky)_/, bastian: /^((thumb|index|middle|ring|pinky)_.*_l$|Head|neck_01|clavicle_)/ }, LOD_SHADE_W = 0.3, LOD_SHADE_ERR = 0.02;
 // ...and a box of front skin kept whole: [half width, min z, min y, max y]; his chest straps, their ring and the belt buckle
 const LOD_SHADE_BOX = { bastian: [0.2, 0.08, 0.98, 1.3] };
 function shadeLock(doc, id, lock) {

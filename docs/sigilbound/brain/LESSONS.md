@@ -5343,7 +5343,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Systems: hero-models, character-td
 - Symptom: proof 50841339990, Low quality on the hero screen: Ambrose's left glove ended in pale lilac shards and Bastian's chest straps in white chips. High quality was clean, and the offline previews (no edge light) showed nothing.
 - Cause: meshopt simplify measures shape only. Fingers and thin straps collapsed, and the vertices left over carried normals from round the corner, which the edge light turns pale.
-- Fix: prepare-models LOD_SHADE gives those two heroes simplifyWithAttributes with the normals (weight 0.3, error 0.02) and keeps finger skin whole; 8,103 -> 9,069 triangles for Ambrose. Bastian also keeps his hair, torn cowl, straps, buckle and chain hand whole, which fits under the 60% ceiling (9,842) only because his doubled hands went first (L515). Not for all: it opened small cracks in Dorian's coat at the same count.
+- Fix: prepare-models LOD_SHADE gives them simplifyWithAttributes with the normals (weight 0.3, error 0.02) and keeps finger skin whole; 8,103 -> 9,069 triangles for Ambrose. Bastian also keeps his hair, torn cowl, straps, buckle and chain hand whole, which fits under the 60% ceiling (9,842) only because his doubled hands went first (L515). Ansel and Ysolde weigh the normals only (hood lining pale pink on Low, 1179-face-ansel-low-menu), same triangle count. Not for all: it opened small cracks in Dorian's coat at the same count.
 - Prevention: look at the Low hero-screen shots of every new hero, hands and straps included, not only the face. Preview with `shadow_view.mjs` (its edge light is on by default): a patch whose normals are wrong lights up offline as it does in the game. meshopt's Prune drops chain links, so never use it on a chain hero. Its Permissive flag thins across texture seams but smears black over skin and boots. When a Low model looks wrong, count its triangles per bone first: one dense part can eat the budget.
 - Related: L499, L513, L515
 - Evidence: unity/Tools~/models/prepare-models.mjs; run 50841339990, 1008-face-ambrose-low-menu-Neutral.jpg
@@ -5357,3 +5357,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: when a model will not fit its budget, count triangles per bone and look for exact doubles before raising the budget or thinning visible parts.
 - Related: L514
 - Evidence: unity/Tools~/blenderforge/drop_doubles.mjs; unity/Tools~/models/heroes_hd/SB_Hero_bastian_HD.glb
+
+## L516 - On Low, chains froze in the shape they were modelled in
+- Status: open
+- Systems: animation, character-td
+- Symptom: proof 50841983556, Low hero screen: Ysolde's whip chain stood out sideways and her short one went through her leg. Offline, dead Bastian's ball floated and Dorian's anchor stuck out as he fell.
+- Cause: Low runs springs kinematic, with no steps, so gravity never bends a chain; it keeps its stored direction relative to the hand. The clip tour is filmed on High, so no clip frame showed it.
+- Fix: SpringRig.LowHang points each bone where stiffness and gravity balance, still with no steps. On for the chains of Ysolde, Bastian, Ansel and Dorian; every other hero is unchanged.
+- Prevention: preview every chain hero with `gear_sim.mjs HERO --low` as well, and look at the Low hero-screen shots. A new hanging chain sets LowHang.
+- Related: L514
+- Evidence: unity/Assets/Sigilbound/Core/SpringSolver.cs; unity/Tests~/SpringTests.cs (4b)

@@ -411,6 +411,7 @@ namespace Sigilbound.Core
                 float up = LieGravityShare((anchorRot[_anchor[0]] * _lrot[0]).Normalized.Rotate(_axis[0]).Y / _len[0]);
                 if (up > 0f) { grav += Rig.LieGravity * up * dt; sag = Rig.LieGravity * up / Math.Max(1e-3f, Rig.Stiffness); }
             }
+            if (Rig.LowHang > 0f && kinematic) sag += Rig.LowHang * Rig.Gravity * gf / Math.Max(1e-3f, Rig.Stiffness);   // a chain on Low hangs where it would come to rest (L516)
             bool layNow = false;
             if (_layN != null)
             {   // SpringRig.LayFlat: how long the hero has been low (any root, or Under); Low quality (kinematic) lays at once

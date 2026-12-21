@@ -277,6 +277,7 @@ export class Solver {
       const up = lieGravityShare(qrot(qn(qmul(aRot[this.anchor[0]], this.lrot[0])), this.axis[0])[1] / this.L[0]);
       if (up > 0) { grav += R.LieGravity * up * dt; sag = R.LieGravity * up / Math.max(1e-3, R.Stiffness); }
     }
+    if (R.LowHang > 0 && kinematic) sag += R.LowHang * R.Gravity * gf / Math.max(1e-3, R.Stiffness);   // Low quality: hangs where it would come to rest (L516)
     const cosMax = R.MaxAngle > 0 ? Math.cos(R.MaxAngle * Math.PI / 180) : -2, band = R.FloorBand;
     if ((R.Wrap > 0 || R.Bow > 0) && !this.wrapU) this.readWrap();
     if (this.layN && !this.backA) {   // Core/SpringSolver.ReadBack: every path, kinematic too (L367)
@@ -809,9 +810,9 @@ export function playTour(id, opts = {}) {
 }
 
 function main() {
-  const a = process.argv.slice(2); if (!a.length) { console.error("usage: node gear_sim.mjs HERO [--glb F] [--clips A,B] [--views a,b] [--out DIR] [--size N] [--no-spring] [--carry] [--label T]"); process.exit(1); }
+  const a = process.argv.slice(2); if (!a.length) { console.error("usage: node gear_sim.mjs HERO [--glb F] [--clips A,B] [--views a,b] [--out DIR] [--size N] [--no-spring | --low (what Low quality draws)] [--carry] [--label T]"); process.exit(1); }
   const id = a[0], opt = (k) => { const i = a.indexOf(k); return i > 0 ? a[i + 1] : undefined; };
-  const opts = { glb: opt("--glb"), clips: opt("--clips")?.split(","), views: opt("--views")?.split(","), size: opt("--size") ? +opt("--size") : undefined, noSpring: a.includes("--no-spring"), carry: a.includes("--carry"), label: opt("--label"), tour: opt("--tour") ? +opt("--tour") : 0, inertia: opt("--inertia") !== undefined ? +opt("--inertia") : undefined };
+  const opts = { glb: opt("--glb"), clips: opt("--clips")?.split(","), views: opt("--views")?.split(","), size: opt("--size") ? +opt("--size") : undefined, noSpring: a.includes("--no-spring") || a.includes("--low"), carry: a.includes("--carry"), label: opt("--label"), tour: opt("--tour") ? +opt("--tour") : 0, inertia: opt("--inertia") !== undefined ? +opt("--inertia") : undefined };
   const dir = opt("--out") || path.join("gear_out", id); fs.mkdirSync(dir, { recursive: true });
   const t0 = Date.now(); const { out, frames, S, views } = simulate(id, opts);
   for (const v of views) {

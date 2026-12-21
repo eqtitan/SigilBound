@@ -14,6 +14,9 @@ namespace Sigilbound.Core
         public float Drag = 0.45f;       // velocity kept per step = 1 - Drag
         public float Gravity = 0f;       // downward pull (m/s per step scale, UniVRM gravityPower)
         public float JointRadius = 0.03f;// cloth thickness at each chain joint (m, model space)
+        // Low quality (kinematic) runs no steps, so gravity never bends a chain and it keeps its stored shape: a chain modelled out to the side
+        // stood there stiff (Ysolde, L516). Above 0 the bones point where stiffness and gravity x this balance, still with no steps.
+        public float LowHang = 0f;
         public float MaxAngle = 0f;      // swing limit from the animated rest direction (degrees), 0 = none
         // Collider overrides (0 = the body collider set's own radius / the kind's own collider groups):
         public float ThighR = 0f;        // thigh capsule radius (m)
@@ -132,10 +135,10 @@ namespace Sigilbound.Core
         {
             // Ansel v2 (2026-12-18): the censer swings on one Chain bone from its ring under the left fist; a loose pendulum so it hangs
             // under the fist when the arm is forward and lies down in Death01. JointRadius = the pot's half width
-            ["ansel:chain"] = new SpringRig { Stiffness = 0.3f, Drag = 0.3f, Gravity = 0.6f, JointRadius = 0.08f, MaxAngle = 110f },
+            ["ansel:chain"] = new SpringRig { Stiffness = 0.3f, Drag = 0.3f, Gravity = 0.6f, JointRadius = 0.08f, MaxAngle = 110f, LowHang = 1f },
             // Dorian v2 (2026-12-18): the anchor on a 5-bone chain below the rope grip in his right fist (the defaults held it stiff
             // off the lying hand in Death01)
-            ["dorian:chain"] = new SpringRig { Stiffness = 0.8f, Drag = 0.5f, Gravity = 1.0f, JointRadius = 0.025f, MaxAngle = 60f, Inertia = 0.8f },
+            ["dorian:chain"] = new SpringRig { Stiffness = 0.8f, Drag = 0.5f, Gravity = 1.0f, JointRadius = 0.025f, MaxAngle = 60f, Inertia = 0.8f, LowHang = 1f },
             // Ambrose v2 (2026-12-18): the hook (sb_65) and the key ring at the front of his belt (sb_64) share the chain kind. The defaults
             // flung the ring out level at the hip and a loose pendulum swung it over his chest (real builds 50426004080, 50434836797):
             // stiff, damped, no world inertia and a 20-degree swing limit, so the ring stays on the belt; the hook follows its keyed aims
@@ -143,7 +146,7 @@ namespace Sigilbound.Core
             ["ambrose:chain"] = new SpringRig { Stiffness = 3.0f, Drag = 0.6f, Gravity = 0.3f, JointRadius = 0.025f, MaxAngle = 20f },
             // Ysolde v2 (2026-12-18): the whip chain on 12 bones from the right handle's ring, and since 2026-12-21 a second, shorter one on 7 bones (sb_65) from the left (one anchor each: the solver has
             // no two-ended chain); Mask 716 = Torso|Hips|Thighs|Calves|Ground so it slides off her legs and torso. Moves keyed by gear-physics
-            ["ysolde:chain"] = new SpringRig { Stiffness = 0.5f, Drag = 0.5f, Gravity = 0.6f, JointRadius = 0.02f, MaxAngle = 75f, FloorBand = 0.05f, LieHeight = 0.2f, GravityFrom = 0.5f, GravityFull = 0.7f, GravityLie = 0.3f, FloorGrip = 0.5f, Mask = 716, Inertia = 0.8f },
+            ["ysolde:chain"] = new SpringRig { Stiffness = 0.5f, Drag = 0.5f, Gravity = 0.6f, JointRadius = 0.02f, MaxAngle = 75f, FloorBand = 0.05f, LieHeight = 0.2f, GravityFrom = 0.5f, GravityFull = 0.7f, GravityLie = 0.3f, FloorGrip = 0.5f, Mask = 716, Inertia = 0.8f, LowHang = 1f },
             // pilot (2026-11-28): thigh and calf capsules only, at the pilot's radii
             ["jasper"] = new SpringRig { Stiffness = 1.5f, Drag = 0.45f, Gravity = 0f, JointRadius = 0.03f, ThighR = 0.09f, CalfR = 0.07f, Mask = 192, Inertia = 0.5f },
             // Augustin's separate-parts cape (blenderforge/accessory_attach.py, 5 chains x 4 from spine_03, cape kind sb_20..24):
@@ -185,7 +188,7 @@ namespace Sigilbound.Core
             // Bastian's flail (card match 2026-12-18, flail_chain.py --anchor hand_l): links and ball hang from his LEFT fist on Chain sb_64,
             // the settings of L354: almost no pull to the rest pose, real gravity, the ball's radius, floor friction (FloorGrip is opt-in, SpringTests 6i: without it the ball slid ~52 cm from his still, lying hand in
             // Death and Defeat; gear_sim --carry slide_cm 54/52 -> 13/6 at 0.8, frames checked). Mask 712 = hips, thighs, calves, ground.
-            ["bastian:chain"] = new SpringRig { Stiffness = 0.05f, Drag = 0.2f, Gravity = 3f, JointRadius = 0.08f, Mask = 712, FloorGrip = 0.8f, Inertia = 0.8f },
+            ["bastian:chain"] = new SpringRig { Stiffness = 0.05f, Drag = 0.2f, Gravity = 3f, JointRadius = 0.08f, Mask = 712, FloorGrip = 0.8f, Inertia = 0.8f, LowHang = 1f },
             // Ysabeau's 2 m fan wings (one piece, a soft-wing chain per side from spine_03, physics_rig.py "wing" box + split_x):
             // a 20-degree swing limit keeps a torso twist from carrying a wing over her head, FloorBand lays them on the floor when she lies
             // FloorBand 0.25 (was 0.05; owner must-fix 2026-12-02 "her wing props up when she lies down"): lying on her back the
