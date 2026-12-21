@@ -10,6 +10,7 @@
 //   --tid PREFIX  also writes the triangle drawn at each pixel (int32, one file per picture)
 //   --dusk  the clip tour's dusk light and the game's painterly ramp, which cuts soft shading into steps. A thin dark streak
 //             on a smooth face is most likely a face shadow: look with --texel 0.002 and a high sun, e.g. --sun 68,112 (L506)
+//   --rim   adds a strong edge light: any patch whose stored normals point away from the camera lights up (L513)
 //   --casters  lists, for shadowed face points turned to the sun inside --box, which mesh part casts the shadow
 import fs from "fs";
 import { PNG } from "pngjs";
@@ -117,7 +118,7 @@ specs.forEach((spec, row) => {
         if (args.includes("--casters") && s0 < 0.5 && ndl > 0.1 && cast >= 0 && (!box || p.every((q, m) => q > box[m] && q < box[m + 3]))) { const id = part(cast); const e = who.get(id) || [0, [0, 0, 0]]; e[0]++; for (let m = 0; m < 3; m++) e[1][m] += (P[h.I[cast * 3] * 3 + m] - e[1][m]) / e[0]; who.set(id, e); }
         const dusk = args.includes("--dusk"), Lc = dusk ? [1.7, 1.0, 0.57] : [1.7, 1.55, 1.3], amb = dusk ? [0.24, 0.13, 0.14] : [0.42, 0.36, 0.42], o = ((row * S + y) * W + ci * S + x) * 4;
         for (let m = 0; m < 3; m++) {
-          const cl = mode === "albedo" ? al0[m] : mode === "shadow" ? s0 : mode === "skin" ? sk : mode === "facing" ? Math.max(0, -dot(n, fwd)) : mode === "flat" ? Math.max(0, -dot(norm(cross([0, 1, 2].map((q) => P[B * 3 + q] - P[A * 3 + q]), [0, 1, 2].map((q) => P[C * 3 + q] - P[A * 3 + q]))), fwd)) : al0[m] * Lc[m] * wr * atten + sk * al0[m] * Lc[m] * [0.5, 0.2, 0.1][m] * Math.max(0, sw - Math.max(0, ndl)) * 3 * atten + al0[m] * amb[m];
+          const cl = mode === "albedo" ? al0[m] : mode === "shadow" ? s0 : mode === "skin" ? sk : mode === "facing" ? Math.max(0, -dot(n, fwd)) : mode === "flat" ? Math.max(0, -dot(norm(cross([0, 1, 2].map((q) => P[B * 3 + q] - P[A * 3 + q]), [0, 1, 2].map((q) => P[C * 3 + q] - P[A * 3 + q]))), fwd)) : al0[m] * Lc[m] * wr * atten + sk * al0[m] * Lc[m] * [0.5, 0.2, 0.1][m] * Math.max(0, sw - Math.max(0, ndl)) * 3 * atten + al0[m] * amb[m] + (args.includes("--rim") ? [0.45, 0.33, 0.8][m] * ss(0.5, 0.95, 1 - Math.max(0, -dot(n, fwd))) : 0);
           img.data[o + m] = mode === "shadow" || mode === "skin" || mode === "facing" || mode === "flat" ? 255 * cl : srgb(cl);
         }
       }

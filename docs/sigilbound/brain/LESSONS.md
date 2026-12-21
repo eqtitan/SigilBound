@@ -5327,3 +5327,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: before calling a limb stretched, print its height above the floor. Before choosing leg weights for a coat, draw its cross-sections: a clean gap means it can hang on chains.
 - Related: L502, L018
 - Evidence: unity/Tools~/blenderforge/coat_springs.py; unity/Assets/Sigilbound/Core/Rig/LegFloor.cs; runs 50811989857, 50811990270
+
+## L513 - A thinned model kept its shape and lost its shading: gloves in shards, straps in chips on Low
+- Status: open
+- Systems: hero-models, character-td
+- Symptom: proof 50841339990, Low quality on the hero screen: Ambrose's left glove ended in pale lilac shards and Bastian's chest straps in white chips. High quality was clean, and the offline previews (no edge light) showed nothing.
+- Cause: meshopt simplify measures shape only. Fingers and thin straps collapsed, and the vertices left over carried normals from round the corner, which the edge light turns pale.
+- Fix: prepare-models LOD_SHADE gives those two heroes simplifyWithAttributes with the normals (weight 0.3, error 0.02) and keeps finger skin whole; 8,103 -> 9,069 and 11,314 -> 11,255 triangles. Not for all: it opened small cracks in Dorian's coat at the same count.
+- Prevention: look at the Low hero-screen shots of every new hero, hands and straps included, not only the face. Preview with `shadow_view.mjs --rim`: a patch whose normals are wrong lights up offline as it does in the game. meshopt's Prune drops chain links, so never use it on a chain hero.
+- Related: L499
+- Evidence: unity/Tools~/models/prepare-models.mjs; run 50841339990, 1008-face-ambrose-low-menu-Neutral.jpg

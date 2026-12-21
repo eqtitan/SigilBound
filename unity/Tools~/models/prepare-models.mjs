@@ -116,8 +116,21 @@ function faceLock(doc, id) {
   }
   return lock;
 }
+// Heroes whose LOD1 must also keep the surface directions, not only the shape (L513): on Low, Ambrose's glove ended in pale shards and
+// Bastian's chest straps in white chips on the hero screen, because the points left over carried normals from round the corner and the
+// edge light hit them. Normals weigh in at LOD_SHADE_W and the named bones' skin (fingers) stays whole. Not for everyone: at the same
+// triangle count it opened small cracks in Dorian's coat.
+const LOD_SHADE = { ambrose: /^(hand|thumb|index|middle|ring|pinky)_/, bastian: /^(thumb|index|middle|ring|pinky)_/ }, LOD_SHADE_W = 0.3, LOD_SHADE_ERR = 0.02;
+function shadeLock(doc, id, lock) {
+  const re = LOD_SHADE[id]; if (!re) return null;
+  const prim = doc.getRoot().listMeshes()[0].listPrimitives()[0], N = prim.getAttribute("NORMAL"), J = prim.getAttribute("JOINTS_0"), Wt = prim.getAttribute("WEIGHTS_0"), nv = N.getCount();
+  const keep = doc.getRoot().listSkins()[0].listJoints().map((n) => re.test(n.getName())), attr = new Float32Array(nv * 3), all = lock ? lock.slice() : new Uint8Array(nv), ne = [], je = [], we = [];
+  for (let i = 0; i < nv; i++) { N.getElement(i, ne); attr.set(ne.slice(0, 3), i * 3); J.getElement(i, je); Wt.getElement(i, we); let w = 0; for (let k = 0; k < 4; k++) if (keep[je[k]]) w += we[k]; if (w > 0.3) all[i] = 1; }
+  return { attr, lock: all };
+}
 const LOD1_CEIL = 0.6, LOD1_ERRORS = [0.01, 0.02, 0.04];
-function makeLod1(doc, lock = null) {
+function makeLod1(doc, lock = null, shade = null) {
+  if (shade) { const s = makeLod(doc, LOD_RATIO, LOD_SHADE_ERR, LOD1_CEIL, [], shade.lock, shade.attr); if (s) return s; }
   const l = makeLod(doc, LOD_RATIO, LOD_ERROR, LOD1_CEIL, [], lock); if (l) return l;
   for (const err of LOD1_ERRORS) { const m = makeLod(doc, LOD_RATIO, err, LOD1_CEIL, ["Prune"], lock); if (m) return m; }
   return makeLod(doc, LOD_RATIO, LOD_ERROR, LOD_MAX, [], lock);
@@ -126,14 +139,14 @@ function makeLod2(doc, lock = null) {
   for (const err of LOD2_ERRORS) { const l = makeLod(doc, LOD2_RATIO, err, LOD2_MAX, [], lock); if (l) return l; }
   return null;
 }
-function makeLod(doc, ratio = LOD_RATIO, error = LOD_ERROR, max = LOD_MAX, flags = [], lock = null) {
+function makeLod(doc, ratio = LOD_RATIO, error = LOD_ERROR, max = LOD_MAX, flags = [], lock = null, attr = null) {
   const meshes = doc.getRoot().listMeshes();
   if (meshes.length !== 1 || meshes[0].listPrimitives().length !== 1) return null;
   const prim = meshes[0].listPrimitives()[0], pos = prim.getAttribute("POSITION"), ind = prim.getIndices();
   if (prim.getMode() !== 4 || !pos || !ind || !prim.getAttribute("JOINTS_0") || pos.getComponentType() !== 5126) return null;
   const p = pos.getArray(), idx = new Uint32Array(ind.getArray()), nv = pos.getCount();
   const target = Math.floor(idx.length / 3 * ratio) * 3;
-  const [out] = lock ? MeshoptSimplifier.simplifyWithAttributes(idx, p, 3, new Float32Array(nv), 1, [0], lock, target, error, flags) : MeshoptSimplifier.simplify(idx, p, 3, target, error, flags);
+  const [out] = attr ? MeshoptSimplifier.simplifyWithAttributes(idx, p, 3, attr, 3, [LOD_SHADE_W, LOD_SHADE_W, LOD_SHADE_W], lock, target, error, flags) : lock ? MeshoptSimplifier.simplifyWithAttributes(idx, p, 3, new Float32Array(nv), 1, [0], lock, target, error, flags) : MeshoptSimplifier.simplify(idx, p, 3, target, error, flags);
   if (out.length > idx.length * max || out.length < 3) return null;
   const used = new Uint8Array(nv); for (const i of out) used[i] = 1;
   const keep = []; for (let i = 0; i < nv; i++) if (used[i]) keep.push(i);
@@ -310,7 +323,7 @@ if (fs.existsSync(hdSrc)) {
       for (const r of snapped.welded) { weldStat.heroes.push(m[1]); weldStat.before += r.before; weldStat.after += r.after; }
       ids.push(m[1]);
       if (m[1] !== titanId) { // the Titan is one big boss on screen: always the full mesh
-        const lock = faceLock(doc, m[1]), lod = makeLod1(doc, lock);
+        const lock = faceLock(doc, m[1]), lod = makeLod1(doc, lock, shadeLock(doc, m[1], lock));
         if (lod) triOf.set(m[1], lod.hdTris);
         if (lod) {
           fs.writeFileSync(path.join(hdOut, `SB_Hero_${m[1]}_HD_LOD1.sbl`), lod.bytes); lod1.push(m[1]);
