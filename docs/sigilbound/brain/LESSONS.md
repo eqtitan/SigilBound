@@ -5328,12 +5328,22 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L502, L018
 - Evidence: unity/Tools~/blenderforge/coat_springs.py; unity/Assets/Sigilbound/Core/Rig/LegFloor.cs; runs 50811989857, 50811990270
 
-## L513 - A thinned model kept its shape and lost its shading: gloves in shards, straps in chips on Low
+## L513 - A repair of surface directions undid the ones that were set on purpose
+- Status: open
+- Systems: hero-models, character-td, tooling
+- Symptom: a pale frame round Bastian's closed eyes, a flat light grey inside of his open mouth and a pale speck on his closed lips (run 50841339990). Ansel and Ysolde had the same frame, not yet seen in a build. The offline pictures looked fine.
+- Cause: normal_fix.py (L509) turns a point toward its own triangles. Eyelids share their rim with a hidden back cover, so the rim was turned backwards; the mouth's faces had one direction by design and got one each. The offline preview left the edge light out, and only the open-eyed face was checked.
+- Fix: lid_facing.py gives the lids the direction of the skin round them, the mouth one direction, and the edges of the lips a softer one. normal_fix.py now skips everything Blink moves and every part painted from one spot. shadow_view.mjs draws the edge light (--edge) and can put a face shape on (--shape); both faults show on the old models.
+- Prevention: after any change to directions run shape_facing.py (every shape, every hero: 0% on Blink) and look at Blink and JawOpen with the edge light on. Reproduce a build fault offline before fixing it.
+- Related: L506, L507, L509
+- Evidence: frames 967 to 969 of run 50841339990; unity/Tools~/blenderforge/lid_facing.py, shape_facing.py; the real build still has to confirm it
+
+## L514 - A thinned model kept its shape and lost its shading: gloves in shards, straps in chips on Low
 - Status: open
 - Systems: hero-models, character-td
 - Symptom: proof 50841339990, Low quality on the hero screen: Ambrose's left glove ended in pale lilac shards and Bastian's chest straps in white chips. High quality was clean, and the offline previews (no edge light) showed nothing.
 - Cause: meshopt simplify measures shape only. Fingers and thin straps collapsed, and the vertices left over carried normals from round the corner, which the edge light turns pale.
 - Fix: prepare-models LOD_SHADE gives those two heroes simplifyWithAttributes with the normals (weight 0.3, error 0.02) and keeps finger skin whole; 8,103 -> 9,069 and 11,314 -> 11,255 triangles. Not for all: it opened small cracks in Dorian's coat at the same count.
-- Prevention: look at the Low hero-screen shots of every new hero, hands and straps included, not only the face. Preview with `shadow_view.mjs --rim`: a patch whose normals are wrong lights up offline as it does in the game. meshopt's Prune drops chain links, so never use it on a chain hero.
-- Related: L499
+- Prevention: look at the Low hero-screen shots of every new hero, hands and straps included, not only the face. Preview with `shadow_view.mjs` (its edge light is on by default): a patch whose normals are wrong lights up offline as it does in the game. meshopt's Prune drops chain links, so never use it on a chain hero.
+- Related: L499, L513
 - Evidence: unity/Tools~/models/prepare-models.mjs; run 50841339990, 1008-face-ambrose-low-menu-Neutral.jpg
