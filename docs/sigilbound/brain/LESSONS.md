@@ -5177,3 +5177,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: after clipping weights always renormalise. Check a painted face at head close-up size (shadow_view.mjs --zoom 11 or more), not only at card size. A mark that shows only in sunlight is in the normal map or AO: render those maps as colour before repainting.
 - Related: L495, L487
 - Evidence: unity/Tools~/blenderforge/face_paint.py --maps; head-ambrose-front of run 50693047125
+
+## L498 - A tour that asked for an empty arena kept the Home heroes standing in front of the subject
+- Status: solved
+- Systems: tooling, character-td
+- Symptom: in every face, LOD and maps tour shot another hero stood beside or in front of the one filmed (runs 50693317486 and 50747815099, and main's 50693352276); all menu-expression shots were hidden behind a cloak and nobody reported it.
+- Cause: an empty line-up has the key "", the same as a reset key, so UpdateLineup returned early and never cleared the heroes. The cape tour had worked around it by hand. The menu shots were also aimed at the hip, so a tall hero's face was above the frame.
+- Fix: UpdateLineup returns early only when nothing is left standing; the menu shots aim at the chest.
+- Prevention: a review that says "something stands in the way" is a tour fault to fix, not a note. When one tour needs a workaround, look for the other tours with the same setup and fix the cause.
+- Related: L483, L486, L037
+- Evidence: App.cs UpdateLineup; ShotsMode.cs FaceTour; face-ivo-high-menu-Neutral of run 50747815099

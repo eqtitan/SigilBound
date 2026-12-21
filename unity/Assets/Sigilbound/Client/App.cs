@@ -464,7 +464,8 @@ namespace Sigilbound.Client
             string key = string.Join(",", want.Select((w, i) => w.def.Id + ":" + (GearAt(i)?.Key ?? "-") + (PuzzleAt(i) ? "+pz" : ""))) + (single ? "!" : "");
             bool team = TeamScreen && !single;   // Home / Friends: the closer staggered group (App.TeamCamera.cs)
             if (team) key += "#team" + Screen;
-            if (key == _lineupKey) return;
+            // an empty line-up has the key "", the same as a reset key: heroes still standing must go all the same (L498)
+            if (key == _lineupKey && (want.Count > 0 || _lineup.Count == 0)) return;
             ClearLineup();       // resets _lineupKey, so set the key after it (the other way round rebuilt
             _lineupKey = key;    // the menu heroes every frame, and their models never finished loading)
             for (int i = 0; i < want.Count; i++)
