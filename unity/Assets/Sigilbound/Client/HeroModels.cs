@@ -983,7 +983,9 @@ namespace Sigilbound.Client
         // the sun's shadow taken away inside one UV rect of the texture (glTF UV: v runs down). Bastian had dark combs under his eyes and
         // stripes on his neck on the home screen and in battle, never on his card, which draws no shadows; two repaints could not touch
         // them. The rect holds all his head and neck skin and nothing else (blenderforge uv_gather.py). His cowl still shades him.
-        internal static readonly Dictionary<string, (Vector4 rect, float lift)> SoftShadeOf = new Dictionary<string, (Vector4, float)> { ["bastian"] = (new Vector4(0f, 0.665f, 1f, 1f), 0.7f) };
+        // Ambrose (his face, moved to its own strip by face_chart.py) and Ysolde (her face, neck and front hair) joined on 2026-12-21,
+        // then Dorian and Ansel (a slit on the cheek, stripes on the forehead). blenderforge/soft_fade.py stores a fade at the rim in each model.
+        internal static readonly Dictionary<string, (Vector4 rect, float lift)> SoftShadeOf = new Dictionary<string, (Vector4, float)> { ["bastian"] = (new Vector4(0f, 0.57f, 1f, 1f), 0.7f), ["ambrose"] = (new Vector4(0f, 0.802f, 0.7f, 1f), 0.7f), ["ysolde"] = (new Vector4(0.67f, 0f, 1f, 1f), 0.7f), ["dorian"] = (new Vector4(0.667f, 0.502f, 1f, 1f), 0.7f), ["ansel"] = (new Vector4(0.667f, 0.51f, 1f, 1f), 0.7f) };
 
         static Material HdMaterial(string id, Texture2D alb, Texture2D nrm, Texture2D maskTex, Element el, bool hollow, bool titan = false, Texture2D aoTex = null)
         {

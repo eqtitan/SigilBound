@@ -5173,7 +5173,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Systems: hero-models, character-td
 - Symptom: after painting a face by place, dark hairlines ran along triangle edges and specks lay in rows on the jaw (Ambrose); Ansel's chin and temple had the same, and were committed before a closer view showed them.
 - Cause: texels just outside a triangle got barycentric weights clipped to 0..1 without dividing by their sum. At atlas position 1000 a sum of 1.02 samples 20 texels away.
-- Fix: bary() in face_paint.py and face_patch.py clips, then divides by the sum. Ansel, Dorian and Ambrose were made again with it. Ambrose's normal map was also made flat and his AO even on the face, but real build 50747746281 showed the brow triangles and forehead streak still there: the bump map was not their cause (corrected 2026-12-21). The streak is most likely his hair's shadow at high sun; for the brow triangles see L499.
+- Fix: bary() in face_paint.py and face_patch.py clips, then divides by the sum. Ansel, Dorian and Ambrose were made again with it. Ambrose's normal map was also made flat and his AO even on the face, but real build 50747746281 showed the brow triangles and forehead streak still there: the bump map was not their cause (corrected 2026-12-21). The streak is most likely the seam between two tiny texture pieces that meet exactly there (L503), not his hair's shadow: no sun angle tried offline draws it. For the brow triangles see L499.
 - Prevention: after clipping weights always renormalise. Check a painted face at head close-up size (shadow_view.mjs --zoom 11 or more), not only at card size. A mark that shows only in sunlight can be the normal map, the AO, a shadow (L493) or the skin guess (L499): rule each out on its own before repainting.
 - Related: L495, L487
 - Evidence: unity/Tools~/blenderforge/face_paint.py --maps; head-ambrose-front of run 50693047125
@@ -5204,8 +5204,8 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Symptom: the first close-ups of the expressions (run 50747815099) showed Ansel's and Ysolde's shut eyes as dark, streaked or ragged patches; Dorian's Blink changed nothing, as his open eyes read as shut.
 - Cause: face-rig.mjs closes an eye by pulling the skin above it down. With eyes and brows painted flat on the face, that stretches their paint.
 - Fix: face_lids.py. Each eye gets a small curved patch in skin colour with a lash line. It rests 16 mm inside the head and Blink moves only the patch, forward over the eye. Dorian also gets open-eye patches. A lid needs a back (10 triangles) or tear_check counts its rim as a hole; Dorian has no triangles left, his line allows it.
-- Prevention: look at every face shape at head close-up before calling a face done; a shape that exists and moves can still look wrong. Fade the fold line well before the corners, or lash and fold read as spectacles. Real build still to confirm.
-- Related: L495, L501
+- Prevention: look at every face shape at head close-up before calling a face done; a shape that exists and moves can still look wrong. Fade the fold line well before the corners, or lash and fold read as spectacles. Real build 50811990270 showed real shut eyes, but in a box: see L507.
+- Related: L495, L501, L507
 - Evidence: unity/Tools~/blenderforge/face_lids.py; face-*-high-head-Blink of run 50747815099
 
 ## L501 - Folded texture pieces and a shape-only simplifier: two face faults no repaint can reach
@@ -5227,3 +5227,93 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: count the props on the card against the model before the first review. For a hanging chain on a hand no clip aims, choose the rest direction from the clips, not from the bind pose.
 - Related: L484, L018
 - Evidence: unity/Tools~/blenderforge/ysolde_chain2.py; Resources/Portraits/portrait_ysolde.jpg
+
+## L503 - A mark on the line between two texture pieces is a seam, and the next hero's face is on scraps too
+- Status: open
+- Systems: hero-models, character-td
+- Symptom: Ambrose's forehead streak outlived a repaint, a flat normal map and an even AO, and was then put down to his hair's shadow.
+- Cause: two tiny texture pieces meet on that line. Each is blurred and compressed with its own surroundings, so the line shows in the game and barely offline. That it draws the streak is likely, not proven, until a real build shows it gone.
+- Fix: atlas_grow.py adds rows under the texture (there was no free 140 x 160 spot at 57% use). face_chart.py gives the front and both sides of his head one piece each; the sharp eye pieces move over as they are. The same rows hold his SoftShadeOf rect. Every map must end on a multiple of 4 rows, or the KTX2 test fails.
+- Prevention: find the triangles under a mark (shadow_view.mjs --tid) and their texture pieces before naming a cause. Do not ask for a shader change for a mark no sun angle reproduces. A SoftShadeOf rect that stops in the middle of bare skin draws a hard line there (Ysolde's throat): take the skin in as far as the cloth, and render with --soft from three sides.
+- Related: L497, L499, L501, L493
+- Evidence: unity/Tools~/blenderforge/atlas_grow.py, face_chart.py; ambrose_forehead_closeup.jpg of run 50747746281; SoftShadeTests.cs
+
+## L504 - Reshape the head he has: Bastian's portrait face without a new model
+- Status: open
+- Systems: hero-models, character-td
+- Symptom: after four rounds of clean-up the fresh reviewer still found Bastian too young, lean and mild: every round had fixed faults on the wrong face.
+- Cause: nobody had put the head next to the portrait at the same size; the rounds compared new with old.
+- Fix: bastian_brute.py moves the vertices he has (jaw, chin, neck, brow, nose, mouth corners); bastian_paint.py paints by position on the head in metres, so front, sides and leftover pieces agree. No triangle added, no paid generation. Real build and owner still to confirm.
+- Prevention: put portrait and head side by side before the first fault list, and settle proportions before paint. Moving a brow can open a hole it used to cover: look for what shows through.
+- Related: L501, L503, L505
+- Evidence: unity/Tools~/blenderforge/bastian_brute.py, bastian_paint.py; unity/Assets/Resources/Portraits/portrait_bastian.jpg
+
+## L505 - Face shapes on modelled eyes and lips
+- Status: open
+- Systems: hero-models, character-td, tooling
+- Symptom: Bastian's first shapes tore a crack at the mouth corner, left one lip point behind, and his resting eyelids covered his eyes.
+- Cause: face-rig.mjs chose moving vertices one by one, so copies of one point could part. Touching lips have points almost on top of each other, and height cannot tell which lip they belong to. The lid was fitted over the overhanging brow and gaps in the eyeball.
+- Fix: copies share their normal; "lips": true in face_rig.json sorts points by the faces they carry; the lid's depth is limited to the eye opening. The hidden back halves of the eyeballs and 52 hair splinters under the hair paid for the lids; he now has 18927 triangles. On Blink the lashes and eyeballs step back into the head, or they poke past the lid's outer corner. A slit of dark mouth showed at one corner of the open mouth and four small holes in the inner ears let the inside show: both closed.
+- Prevention: look at every shape from the front and at 30 degrees. The mouth landmark is the line where the lips meet in the mesh, not the painted line. In FACE_LOCK lock features, not the hair, or pruning drops small loose parts such as eyes.
+- Related: L500, L501, L504
+- Evidence: unity/Tools~/models/face-rig.mjs, face_rig.json, prepare-models.mjs; unity/Tools~/blenderforge/face_lids.py
+
+## L506 - A thin streak under an eye was the eye socket's own shadow, and the offline check was too coarse to draw it
+- Status: open
+- Systems: hero-models, character-td, tooling
+- Symptom: a thin dark streak ran down Ysolde's cheek in the real build (run 50811990270). Offline pictures did not show it, so it was blamed first on nothing, then on uneven normals.
+- Cause: with the sun high and to the side (pitch 62 to 74, yaw 105 to 112) her eye socket throws a narrow shadow down the cheek. The offline viewer used 8 mm shadow detail, wider than the streak, and swept the sun only from the wrong side.
+- Fix: a soft face shadow row for her in HeroModels.SoftShadeOf (Dorian and Ansel, with the same kind of marks, have one too). Checked in the same light where the streak first showed; the real build still has to confirm it.
+- Prevention: before ruling a shadow out, sweep the sun in the direction the real frame shows with --texel 0.002, and first make the fault appear on the old model. A fix tested where the fault never showed proves nothing.
+- Related: L493, L503, L004
+- Evidence: unity/Tools~/models/shadow_view.mjs --texel, --dusk; unity/Assets/Sigilbound/Client/HeroModels.cs SoftShadeOf; face-ysolde-high-head frames of run 50811990270
+
+## L507 - Added patches need the shade and the light of what they lie on, not only its colour
+- Status: open
+- Systems: hero-models, character-td
+- Symptom: every blink of Ysolde and Ansel showed a darker box with a straight edge under the eye (run 50811990270); Dorian's open eyes could show the same. Dorian also had a black slot above one ear.
+- Cause: face_lids.py matched the skin colour but wrote one fixed occlusion value (210) where the skin round it is about 250, and gave the rim its own light direction. The slot was three tiny faces baked almost black (42) that offline pictures without occlusion cannot show.
+- Fix: lid_even.py gives each patch the occlusion of the skin under its rim and that skin's normals; ear_slot.py lifts the baked-dark faces and flattens their bumps. spot_fix.py and ysolde_temple.py clean the small marks on robe, coat, collar and hairline the same frames showed.
+- Prevention: a patch has four things to match: colour, occlusion, bumps and normals. After adding one, compare all four with the skin at its rim. List head faces with occlusion under 70 before calling a head done.
+- Related: L500, L505, L497
+- Evidence: unity/Tools~/blenderforge/lid_even.py, ear_slot.py, spot_fix.py, ysolde_temple.py; face-*-high-head-Blink and head-dorian-left of run 50811990270
+
+## L508 - A shader patch bounded by a texture rect ends in a visible edge on the model
+- Status: open
+- Systems: hero-models, character-td
+- Symptom: with the soft face shadow added to Dorian and Ansel, a hard angular line ran down the temple where the lit face met the shaded hair.
+- Cause: the rect holds one texture piece, and on the head that piece stops at the temple. Everything inside had its shadow lifted, the next triangle had none. Bastian's and Ysolde's pieces end under hair and collar, so the first heroes did not show it.
+- Fix: soft_fade.py stores a fade in the vertex colour's alpha (0 at the rim, 1 from 24 mm inward) and the shader multiplies the lift by it. Models outside SoftShadeOf are unchanged. Ysolde and Bastian keep the full lift: a fade would bring the shadow back on her cheek.
+- Prevention: look at the border of any effect limited to a texture area, with the sun on the far side, not only at the spot it was made for.
+- Related: L493, L503, L506
+- Evidence: unity/Tools~/blenderforge/soft_fade.py; SigilCharacterPainted.shader; unity/Tests~/SoftShadeTests.cs
+
+## L509 - Pale patches on dark cloth and hair were surface directions pointing away from their own triangles
+- Status: open
+- Systems: hero-models, character-td, shaders
+- Symptom: a grey-white ragged patch on Ysolde's nape, a pale knee and thigh when she raises her leg, white slivers inside her hair loops, pale rags on Ansel's kneeling robe. The paint was clean, and the offline lit view showed nothing.
+- Cause: the game's edge light brightens a surface seen edge-on, judged by the stored direction, and takes no baked shade. Three ways to a wrong direction: stored normals turned over by 90 degrees and more from their triangles (hundreds of points per hero, left by mesh repairs); a wide pelvis-to-thigh weight blend, so on a raised leg the direction lags up to 60 degrees behind the shape; inner walls of hair loops, which really are edge-on.
+- Fix: normal_fix.py (directions rebuilt from the surface round the point), thigh_follow.py (front of the thigh follows the leg; the back stays, or it comes through the skirt; a steeper blend tore the hip in Run, tear_check caught it), loop_inside.py (inner hair walls turned to the front).
+- Prevention: for any pale patch, render shadow_view.mjs with `--mode facing` (stored direction) beside `--mode flat` (the triangles) in the clip and frame of the fault. Dark in the first and light in the second is this fault. Do it before touching paint.
+- Related: L454, L506, L507
+- Evidence: builds 50811989857 and 50811990270 (Run, BigHit, back views); unity/Tools~/blenderforge/normal_fix.py, thigh_follow.py, loop_inside.py; the real-build proof is still to come
+
+## L510 - Two pieces that meet need one surface, one set of weights and one paint
+- Status: open
+- Systems: hero-models, character-td
+- Symptom: both of Bastian's upper arms ended in an open ragged sleeve edge above the elbow, with a gap and loose chips, visible at battle distance.
+- Cause: the body and the forearms are separate pieces that only overlap. Each had its own outline, weights and colour, and the forearm's toothed open edge showed in the slots.
+- Fix: bastian_arms.py lays both on one arm surface, draws the forearm's open edge up under the sleeve as a backing, gives both the same weights by distance along the arm and paints the band by position. No triangle was added. A centre line 2 cm off (taken from the bounds with the hand in them) first left a black patch on the front of the arm.
+- Prevention: look at every joint between pieces from eight sides and in a bending clip. Take a limb's centre from a slice, not from the bounds of the piece.
+- Related: L504, L507, L509
+- Evidence: build 50811989857; unity/Tools~/blenderforge/bastian_arms.py
+
+## L511 - Look at the plain paint before softening a shadow
+- Status: open
+- Systems: hero-models, character-td
+- Symptom: Ansel's cheek kept a hard dark shape after his face was added to the soft-shadow list.
+- Cause: the shape was painted into the skin. It had been taken for a cast shadow because Ysolde's and Dorian's were.
+- Fix: cheek_even.py brings the slow part of the colour to the skin beside the mouth. The slow colour is measured by place on the head: measured in the texture it left a zigzag where two texture pieces meet.
+- Prevention: render `--mode albedo` and `--mode shadow` side by side first; the fault is in only one of them.
+- Related: L506, L507
+- Evidence: build 50811990270; unity/Tools~/blenderforge/cheek_even.py
