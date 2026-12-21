@@ -114,6 +114,12 @@ way (concepts from their portraits with fal.ai `fal-ai/nano-banana`, owner picks
 rocket pack and pole, Marrow's pillar, Astrid's glider wings and spear, Caspian's trident - its own image and fal.ai `fal-ai/trellis`
 mesh; Marrow's body was made again in a T-pose from his concept); same terms.
 
+Vorgrim Ashscale full rebuild (2026-12-13, owner option B): a cape-less, tail-less, weaponless base body and his greatsword as
+images made with Google Gemini (gemini-3-pro-image-preview), his cape alone as an image made with fal.ai `fal-ai/nano-banana`
+(his concept sheet as the reference), and the body, sword and cape meshes made with fal.ai TRELLIS (MIT) from those images;
+prompts, cut-outs and models in `unity/Tools~/artgen/sources/vorgrim/`. Rigged and assembled by
+`unity/Tools~/blenderforge/build_vorgrim.sh`; the tail is procedural. Same terms; the model is the project's own art.
+
 Remodels 2026-11-28: Wystan Quillmere (tunic robe) and Vorgrim Ashscale (half-cloak) from new front images made
 with Google Gemini (owner-approved prompts) and turned into meshes with fal.ai `fal-ai/trellis` (MIT model), same terms.
 
