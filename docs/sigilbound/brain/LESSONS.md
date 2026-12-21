@@ -5327,3 +5327,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: before calling a limb stretched, print its height above the floor. Before choosing leg weights for a coat, draw its cross-sections: a clean gap means it can hang on chains.
 - Related: L502, L018
 - Evidence: unity/Tools~/blenderforge/coat_springs.py; unity/Assets/Sigilbound/Core/Rig/LegFloor.cs; runs 50811989857, 50811990270
+
+## L513 - A repair of surface directions undid the ones that were set on purpose
+- Status: open
+- Systems: hero-models, character-td, tooling
+- Symptom: a pale frame round Bastian's closed eyes, a flat light grey inside of his open mouth and a pale speck on his closed lips (run 50841339990). Ansel and Ysolde had the same frame, not yet seen in a build. The offline pictures looked fine.
+- Cause: normal_fix.py (L509) turns a point toward its own triangles. Eyelids share their rim with a hidden back cover, so the rim was turned backwards; the mouth's faces had one direction by design and got one each. The offline preview left the edge light out, and only the open-eyed face was checked.
+- Fix: lid_facing.py gives the lids the direction of the skin round them, the mouth one direction, and the edges of the lips a softer one. normal_fix.py now skips everything Blink moves and every part painted from one spot. shadow_view.mjs draws the edge light (--edge) and can put a face shape on (--shape); both faults show on the old models.
+- Prevention: after any change to directions run shape_facing.py (every shape, every hero: 0% on Blink) and look at Blink and JawOpen with the edge light on. Reproduce a build fault offline before fixing it.
+- Related: L506, L507, L509
+- Evidence: frames 967 to 969 of run 50841339990; unity/Tools~/blenderforge/lid_facing.py, shape_facing.py; the real build still has to confirm it
