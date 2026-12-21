@@ -220,7 +220,10 @@ namespace Sigilbound.Core
             // (36 rows, not 40) lets band-decimate reach his budget (31003 -> 23725; at 40 it stopped 115 triangles over and skipped him).
             // Colour: the card's dark charcoal-brown (cape_patch --albedo 66,44,36; owner decisions/pyrrhus-cape-dark), not the kit's red.
             ["pyrrhus:cape"] = new SpringRig { Stiffness = 2.4f, StiffnessTip = 0.8f, Inflate = 0.09f, MaxPull = 3f, Drag = 0.4f, DragTip = 0.55f, Gravity = 2f, JointRadius = 0.025f, MaxAngle = 24f, FloorBand = 0.05f, GravityFrom = 1.1f, GravityFull = 1.2f, GravityLie = 0.55f, Inertia = 0.5f, Hang = 1f, Sheet = 1f, Segments = 1f, Under = 1f, UnderAlong = 1f, Wrap = 0.3f, Bow = 0f },
-            ["stormbearer:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 1f, JointRadius = 0.025f, MaxAngle = 16f, Inflate = 0.045f, FloorBand = 0.05f, GravityFrom = 0.98f, GravityFull = 1.08f, Inertia = 0.8f },
+            // Stormbearer (2026-12-20, L454): the third spring sheet cape, Leofric's recipe (cape_sheet, cape_hang --keep 0.4, cape_shape,
+            // cape_blend, cape_patch) and settings; his card shows no cape, so the owner chose a storm grey-blue (decisions/stormbearer-cape-
+            // grey-blue; cape_patch --albedo 70,80,90). cape_legs n 47 -> 0, tent 1.53.
+            ["stormbearer:cape"] = new SpringRig { Stiffness = 2.4f, StiffnessTip = 0.8f, Inflate = 0.09f, MaxPull = 3f, Drag = 0.4f, DragTip = 0.55f, Gravity = 2f, JointRadius = 0.025f, MaxAngle = 24f, FloorBand = 0.05f, GravityFrom = 1.1f, GravityFull = 1.2f, GravityLie = 0.55f, Inertia = 0.5f, Hang = 1f, Sheet = 1f, Segments = 1f, Under = 1f, UnderAlong = 1f, Wrap = 0.3f, Bow = 0f },
             ["wick:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 1f, JointRadius = 0.025f, MaxAngle = 16f, Inflate = 0.045f, FloorBand = 0.05f, GravityFrom = 0.98f, GravityFull = 1.08f, Inertia = 0.8f },
             // Vorgrim's tail curls up off the floor at rest (L251): plain ground while he stands, the floor rule for the whole
             // chain once its root is under 10 cm (he lies; standing, crouching and kneeling keep the root at 17 cm or more)
