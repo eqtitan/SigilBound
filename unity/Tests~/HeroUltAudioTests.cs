@@ -73,7 +73,7 @@ static class HeroUltAudioTests
         // ---- wiring ----
         Func<string, string> Src = f => File.ReadAllText(Path.Combine(root, "unity", "Assets", "Sigilbound", "Client", f));
         var sound = Src("Sound.cs");
-        check(sound.Contains("static Sound() { foreach (var id in UltAudio.Heroes) Files[\"ult_\" + id] = \"sfx_ult_\" + id; }")
+        check(sound.Contains("static Sound() { foreach (var id in UltAudio.Heroes) Files[\"ult_\" + id] = \"sfx_ult_\" + id;")
               && sound.Contains("string name = UltAudio.Key(heroId, form2) ?? \"ult_\" + el.ToString().ToLowerInvariant();"),
             "hero ults: Sound maps every signature and Ult plays the hero's own before the element's");
         check(Src("BattleController.cs").Contains("Sound.I?.Ult(u.El, upan, u.Template?.Id, u.Template != null && u.Template.IsForm2, view != null ? view.UltContactIn(melee, support) : 0f)"),
@@ -84,6 +84,21 @@ static class HeroUltAudioTests
               && Regex.IsMatch(cv, @"UltContactIn[\s\S]{0,500}HeroUlts\.Impact\.TryGetValue\(uc, out var imp\)[\s\S]{0,300}\(float\)imp \* m\.Length\(uc\) / Mathf\.Max\(0\.1f, \(float\)Impact\.SpeedOf\(uc\)\)")
               && sound.Contains("float wait = UltAudio.Wait(contactIn);") && sound.Contains("IEnumerator UltLater(float wait, string name, float length, float pan)"),
             "hero ults: the blow's time comes from the same clip, impact frame and speed the action plays, and Sound.Ult waits for it");
+        // swings land with the swing: the whoosh waits for the strike clip's contact (Core/StrikeAudio, CharacterView.StrikeContactIn)
+        check(cv.Contains("public float StrikeContactIn(int skill)") && Regex.IsMatch(cv, @"StrikeContactIn[\s\S]{0,400}Impact\.ImpactFor\(clip, Impact\.FamilyOf\(Unit\.Template\.Id\)\) \* len / Mathf\.Max\(0\.1f, \(float\)Impact\.SpeedOf\(clip\)\)")
+              && sound.Contains("float wait = StrikeAudio.Wait(f, contactIn);") && Src("BattleController.cs").Contains("Sound.I?.Swing(Impact.FamilyOf(u.Template.Id), 0.6f, upan, ci);"),
+            "hero ults: a swing's whoosh waits for the strike clip's measured contact (shared clips and heroes' own)");
+        check(StrikeAudio.Wait(WeaponFamily.Blade, 0.6f) > 0.49f && StrikeAudio.Wait(WeaponFamily.Blade, 0.6f) < 0.51f && StrikeAudio.Wait(WeaponFamily.Bow, 0.6f) == 0f
+              && StrikeAudio.Wait(WeaponFamily.Caster, 0.6f) == 0f && StrikeAudio.Wait(WeaponFamily.Polearm, 0.1f) == 0f && StrikeAudio.Wait(WeaponFamily.Heavy, 9f) == StrikeAudio.MaxWait,
+            "hero ults: whoosh lead per family (blade 0.10 s), bows and casters at once, never negative, capped at 1 s");
+        // Ashmira's transformation: her own sound with the form burst, blooming on Sig_Ashmira_Ignite's burst; not the buff chime
+        var tr = Path.Combine(audio, "sfx_transform_ashmira.ogg");
+        var sfxRows = File.ReadAllLines(Path.Combine(root, "unity", "Tools~", "audio", "sfx-loudness.csv")).Select(l => l.Split(',')).ToDictionary(r => r[0], r => r);
+        bool trOk = File.Exists(tr) && sfxRows.TryGetValue("sfx_transform_ashmira.ogg", out var trRow) && trRow[2] == "ult";
+        check(trOk && UltAudio.TransformKey("ashmira", 2) == "transform_ashmira" && UltAudio.TransformKey("ashmira", 1) == null && UltAudio.TransformKey("seraphine", 2) == null
+              && sound.Contains("foreach (var id in UltAudio.Transforms) Files[\"transform_\" + id] = \"sfx_transform_\" + id;")
+              && sound.Contains("if (fx == FxType.Form) return;") && cv.Contains("Sound.I?.Transform(Unit.Template.Id, Unit.Form, Sound.PanOf(transform.position));"),
+            "hero ults: Ashmira's transformation plays her own sound (ultimates' row, gated by SfxLoudnessTests) with the form burst, into form 2 only");
         check(UltAudio.Wait(0.3f) == 0f && UltAudio.Wait(0.45f) == 0f && Math.Abs(UltAudio.Wait(0.77f) - 0.32f) < 1e-4 && UltAudio.Wait(5f) == UltAudio.MaxWait,
             "hero ults: no wait for an early blow, the gap for a late one (Starfall 0.77 s -> 0.32 s), never more than 1.2 s");
         check(UltAudio.Key("seraphine", false) == "ult_seraphine" && UltAudio.Key("ashmira", true) == "ult_ashmira_queen" && UltAudio.Key("ashmira", false) == "ult_ashmira"

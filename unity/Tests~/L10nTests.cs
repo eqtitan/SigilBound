@@ -168,7 +168,7 @@ static class L10nTests
         foreach (var path in Directory.GetFiles(dir, "*.cs").OrderBy(p => p, StringComparer.Ordinal))
         {
             string name = Path.GetFileName(path);
-            if (name == "ShotsMode.cs" || name == "PerfOverlay.cs" || name == "TearProbe.cs") continue;   // dev tools, never shown to players
+            if (name == "ShotsMode.cs" || name == "PerfOverlay.cs" || name == "TearProbe.cs" || name == "App.DebugMenu.cs") continue;   // dev tools, never shown to players (DebugMenu: tester builds only, SB_STORE leaves it out)
             var lines = File.ReadAllLines(path);
             for (int i = 0; i < lines.Length; i++)
             {

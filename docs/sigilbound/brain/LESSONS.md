@@ -4823,3 +4823,34 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: a safety net needs its own alarm: read its last run's log, not its colour, when main has been fixed by hand. After fixing main by hand, close the auto-revert PR and its issue.
 - Related: L154, L460
 - Evidence: runs 50826771227, 50825915440; PR #269, issue #270; tools/release/rollback-core.mjs decide(); tools/release/rollback-core.test.mjs
+
+## L464 - Every triangle a cape adds over the trim target is cut from the hero's body: thin the cape, not the hero
+- Status: solved
+- Systems: hero-models, tooling, qa, character-td
+- Symptom: Pyrrhus and Leofric shipped with flattened shoulder studs, faceted horns and halo, and angular helm sides after their new sheet capes; Ulfgar's first cape proof (build 50819146985) had holes through his helm dome and back hair. All gates were green and the committed GLBs looked right.
+- Cause: prepare-models trims heroes on rarity_bands.json "decimate" to 23520 triangles and locks spring cloth, so the cape (8736 and 7840 triangles, bodies about 23200) was paid for wholly by the body: 31941 -> 23621, 31003 -> 23725.
+- Fix: blenderforge/cape_lighten.py thins the finished cape to a budget. It keeps the outline and the rows and columns that change the surface, the folds and the chain weights least (dynamic programming), leaves kept vertices' position, UV and weights alone, and fits their normals to the full cape's folds. Leofric 792 cape triangles (hero 23997), Pyrrhus 828 (23991): surface off by 1.5 mm on average, 8 mm at the 99th percentile, bodies byte-identical to the untrimmed source. Both are off the trim list.
+- Prevention: PolyBandTests fails when a caped hero on the trim list is over the target and not in rarity_bands.json "capeTrimAccepted" (Aldric, Nocturne, Wick, Ulfgar at today's counts), or has grown past the count there. Judge the prepared copy, not the committed GLB. gear_sim renders are flat shaded, so a coarse cape looks faceted there; compare with the GLB's own normals.
+- Also checked: Nyssa (20605) and Stormbearer are not on the trim list and are not cut. Stormbearer's approved cape brings him to 29768, over the 24000 band, whole; the band check only warns (mode "warn").
+- Related: L454, L282, L283, L284
+- Evidence: branch claude/cape-light-mesh; real build pending.
+
+## L465 - Tester tools for everyone would have shipped the cheats to everyone, and three ways a lock or a hold can be weaker than it looks
+- Status: solved
+- Systems: ui, platform, telemetry, tests
+- Symptom: PR #262 put cheats, launch flags and quick feedback in every tester build. Read before merging (no build was spent): the three-finger hold fired on any three touches present for 0.6 s; the report's State line vanished whenever reading the battle threw, and with it any note about cheats; a quick report over a fight was replaced by the results window when the fight ended. a toast from Friends ("You and NAME are now friends") outlives its screen, so a picture taken on Home could hold a name.
+- Cause: finger counts alone can't tell a deliberate hold from thumbs at rest or a phone's own three-finger screenshot swipe. One try/catch around the whole line dropped the part that matters with the part that failed. An "unlocked" flag in PlayerPrefs can be typed into the Windows registry, and Rfc2898DeriveBytes finds its hash class by name, which Android stripping can remove (as L417).
+- Fix: Core/DevTools.cs. HoldGesture: exactly N fingers that land within 0.35 s and stay within 24 dp. DevLock: a salted slow hash in the repo, PBKDF2 written out over HMACSHA256, and a device token that is the masked derived key, so it can't be made without the code. DevTools.Use gates and records every cheat; DevTools.State puts the cheats first even when the rest fails. The fight waits while the window is open.
+- Prevention: a lock's stored state must prove the secret was known, not say "yes"; every guarded action goes through one gate that also records it (DevToolsTests). Tester-only names are in StoreBuildTests' scan, which must also find each of them in the tester variant. Three-finger and four-finger holds still need a try on a real phone: CI has no touch screen.
+- Related: L417, L201, L150, L224
+- Evidence: unity/Assets/Sigilbound/Core/DevTools.cs; unity/Tests~/DevToolsTests.cs; tools/dev-code/make-code.mjs
+
+## L466 - Soft face shadow on a face whose chin shares a texture piece with the chest: cut the piece at the neck, move the face to a rect of its own
+- Status: solved
+- Systems: hero-models, shaders, character-td
+- Symptom: Morwenna's cheek showed two or three dark vertical stripes in home arena light, from her thorn circlet and hair; her card (no shadows) and her paint were clean.
+- Cause: the sun's own shadow map on the face at a high sun. The per-hero lift (HeroModels.SoftShadeOf) works on one UV rect, and her face lay in six pieces spread over the texture, the chin in one piece with the chest.
+- Fix: uv_face_cut.py moves the six pieces by whole texels into free space, cuts the chin's piece at the neck by doubling five vertices, and copies what lay around each piece with it; soft_fade.py fades the lift at the rim; her SoftShadeOf row.
+- Prevention: a mark that is in shadow_view.mjs's shadow picture and not in its albedo picture needs no repaint. Offline exaggerates: rank with it, prove with a head close-up from a build. When paint moves in a texture, move it by whole 4 px blocks with its old surroundings and save at quality 95: the first try gave each piece a gutter of its own colour, and the phone's texture compression (ETC1S) then smeared her 5 px iris and took the highlight out of one eye. Encode and decode the KTX2 and compare the eyes before asking for a build (ktx2-encoder's KTX2File can transcode).
+- Related: L454, L462
+- Evidence: unity/Tools~/blenderforge/uv_face_cut.py, soft_fade.py; unity/Tools~/models/shadow_view.mjs --sun 68,112 --texel 0.002 --dusk; unity/Tests~/SoftShadeTests.cs; run 50844165101 (stripes gone; the smeared eye), run 50854790338 (both eyes sharp, 0 tears)
