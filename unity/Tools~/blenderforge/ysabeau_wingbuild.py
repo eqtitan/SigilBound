@@ -30,6 +30,8 @@ P = dict(
     s0=45, s1=25, s2=45, s3=25,
     l0=0.60, l1=0.74, l2=0.82, l3=0.84,
     mid=0.93,                            # the middle line of a sector, as a share of the two ribs' mean length
+    pu0=0.0, pv0=0.0, pu1=0.0, pv1=0.0,  # the painted panel patch (ysabeau_sailpaint.py prints it): u from a rib to mid-panel, v from the root to the edge; all 0 = the old one-triangle patch
+    rodflat=0.25,                        # a rod stands this share of its width proud of the sail (1 = a square tube: its own shadow drew a comb-like fringe under every rib at a grazing sun, real build 50807400699)
     sdu=0.0, sdv=0.0,                    # the sail patch's UV offset (ysabeau_sailcalm.py prints it: the copy inside her calm rect)
     sky=1.0, panel=0.5,                  # every wing normal is the sky, tipped this much toward its panel's rearward normal (see SKY below)
     rod0=0.012, rod1=0.008, lead=1.25,   # rod half-width at the root and at the tip; the leading spar is thicker (a 6 mm tip was under a pixel at battle distance)
@@ -45,7 +47,14 @@ SAIL_UV = np.array([[0.4117, 0.5745], [0.4900, 0.4625], [0.4117, 0.4506]]); SAIL
 # pale dashed line along every rib (real build 50779383497, turntable 1 and 141). The texel is a plain dark brown one inside
 # her calm rect (Client/HeroModels.CalmEdgeOf, where edge-on surfaces take no rim or edge light), found in the albedo
 # beside SRC so a repack of that block moves it too; ROD_UV is the fallback (body pass 10's atlas).
-CALM = (0.0, 0.25, 0.40430, 0.75); ROD_RGB = (45, 30, 8); ROD_UV = (0.3813, 0.5610)
+def calm_rect():   # her calm rect, read from the client so a moved rect is followed (as ysabeau_sailcalm.py / ysabeau_sailpaint.py do)
+    import re
+    try:
+        cs = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'Assets', 'Sigilbound', 'Client', 'HeroModels.cs'), encoding='utf8').read()
+        m = re.search(r'\["ysabeau"\] = \(new Vector4\(([0-9.]+)f, ([0-9.]+)f, ([0-9.]+)f, ([0-9.]+)f\)', cs[cs.index('CalmEdgeOf ='):]); return tuple(float(x) for x in m.groups())
+    except Exception as e:
+        print('wingbuild: calm rect from the fallback (', e, ')'); return (0.0, 0.25, 0.40430, 0.75)
+CALM = calm_rect(); ROD_RGB = (45, 30, 8); ROD_UV = (0.3813, 0.5610)
 def rod_texel(src):
     try:
         from PIL import Image
@@ -63,6 +72,8 @@ def rod_texel(src):
     print('wingbuild: rod texel %.4f %.4f (colour distance %.1f)' % (best[1], best[2], best[0])); return (best[1], best[2])
 
 src, dst = sys.argv[1:3]
+PANEL = P['pu1'] != P['pu0']
+if PANEL: SAIL_UV = np.array([[P['pu0'], P['pv0']], [P['pu1'], P['pv0']], [P['pu1'], P['pv1']], [P['pu0'], P['pv1']]])   # for the calm test below
 _ru, _rv = rod_texel(src); ROD_U, ROD_V = (_ru, _ru), (_rv, _rv)
 j, b = G.load(src); b = bytearray(b); h = G.Hero(src)
 Gm = h.globals_(h.rest); names = h.names; jn = h.jnames
@@ -109,6 +120,8 @@ for s, ns in ((1, LEFT), (-1, RIGHT)):
         return root[s] + dm * (P['mid'] * (L[c] + L[c + 1]) / 2 * k / 3), [(jk(c, k), 0.5), (jk(c + 1, k), 0.5)]
     def uv_of(ci, k):   # the sector's corner of the patch at the root, its edge at the far side; columns alternate so a middle line maps to the patch's middle
         t = k / 3 * (P['mid'] if cols[ci][0] == 'mid' else 1.0); x = (ci % 4) / 2 if ci % 4 < 3 else 0.5   # 0, .5, 1, .5, 0, .5, 1
+        if PANEL:   # the painted panel: every rib column on the patch's rib side, every middle line on its mid-panel side (the paint is its own mirror), root to edge along v
+            return np.array([P['pu1'] if cols[ci][0] == 'mid' else P['pu0'], P['pv0'] + (P['pv1'] - P['pv0']) * k / 3])
         return SAIL_UV[0] + t * ((1 - x) * (SAIL_UV[1] - SAIL_UV[0]) + x * (SAIL_UV[2] - SAIL_UV[0]))
     for face in (1, -1):   # front (+z when the wing is flat), back
         f0 = len(F); idx = {}
@@ -131,7 +144,7 @@ for s, ns in ((1, LEFT), (-1, RIGHT)):
         for k in range(4):
             r = th * (P['rod0'] + (P['rod1'] - P['rod0']) * k / 3); cen = root[s] + d * (L[c] * k / 3); ring = []
             for q in range(4):
-                ang = math.pi / 4 + q * math.pi / 2; off = (math.cos(ang) * u + math.sin(ang) * w) * r
+                ang = math.pi / 4 + q * math.pi / 2; off = (math.cos(ang) * u + math.sin(ang) * P['rodflat'] * w) * r
                 # each side of the tube has its own vertices (hard edges): corner q is used by side q and side q - 1
                 ring.append([add(cen + off, [ROD_U[0] + (ROD_U[1] - ROD_U[0]) * (m % 2), ROD_V[0] + (ROD_V[1] - ROD_V[0]) * k / 3], [(jk(c, k), 1.0)]) for m in range(2)])
                 rodn.extend((i, w * (1.0 if math.sin(ang) > 0 else -1.0)) for i in ring[-1])
