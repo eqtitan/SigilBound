@@ -42,6 +42,7 @@ morag
 morvoren
 nerys
 nocturne
+nyssa
 obrecht
 ondessa
 oriel
