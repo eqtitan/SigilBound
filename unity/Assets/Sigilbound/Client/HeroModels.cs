@@ -945,7 +945,10 @@ namespace Sigilbound.Client
         // (blenderforge cape_patch.py: x 192-216, y 440-464 px of 1024, and its mirror, hold nothing else). Facing cloth is untouched.
         // ramp: the share of the painterly diffuse ramp kept inside the rect (round 10: the ramp's step drew the sun-lit side of each
         // fold as a hard pale stripe; 0 = smooth diffuse there, as the Low tier draws every hero).
-        internal static readonly Dictionary<string, (Vector4 rect, float keep, float ramp)> CalmEdgeOf = new Dictionary<string, (Vector4, float, float)> { ["leofric"] = (new Vector4(0.1875f, 0.42969f, 0.21094f, 0.45312f), 0.15f, 0f) };
+        // Ysabeau's dark leggings (L367): a thigh pointing at the camera in her death is edge-on all round and took the element rim
+        // plus the sun's edge light as one pale mint patch (build 50573054358); her leggings have their own block across the
+        // atlas's middle row (blenderforge ysabeau_legcalm.py), which is its own mirror. Her ramp is as before (1).
+        internal static readonly Dictionary<string, (Vector4 rect, float keep, float ramp)> CalmEdgeOf = new Dictionary<string, (Vector4, float, float)> { ["leofric"] = (new Vector4(0.1875f, 0.42969f, 0.21094f, 0.45312f), 0.15f, 0f), ["ysabeau"] = (new Vector4(0.17969f, 0.46289f, 0.40430f, 0.53711f), 0.15f, 1f) };
 
         // Heroes whose metal map marks their real gold (Resources/GoldMapped.txt, one hero id per line, '#' comments): the shader's
         // "saturated yellow is gold" guess is switched off for them, so yellow cloth stays cloth (Aurelia's cape read as glossy
