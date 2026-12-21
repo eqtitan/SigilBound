@@ -24,8 +24,8 @@ RUN "$HERE/accessory_attach.py" "$W/rig/SB_Hero_vorgrim_HD.glb" "$W/acc" vorgrim
   "$P/vorgrim_sword.glb:hand_r" "$P/vorgrim_cape.glb:back:chain" \
   --size vorgrim_sword=1.12 --grip vorgrim_sword=0.18 --tris vorgrim_sword=1800 --hem 0.0 --cape-std --chains 6 --cape-slit 0.95 --cape-cliff 0.12 --cape-fill 6 --back-x 0.14 --cape-w 0.50 --cape-clear 0.022 --cape-hug 0.10 --flare 0.35 --bones 5 \
   --cape-grid 29x50 --planar "vorgrim_cape=$P/cape_cutout.png" \
-  --tail 118,46,44 --tail-r 0.10,0.03 --tail-len 0.84 --tail-bones 5 --tail-sweep 0.9 --tail-side 0.5 | grep '^\[acc\]'
-PYTHONPATH= $SYSPY "$HERE/atlas_maps_vorgrim.py" "$W/acc" "$W/paint/body_mat.png"
+  --tail 108,37,37 --tail-r 0.10,0.03 --tail-len 0.84 --tail-bones 5 --tail-sweep 0.9 --tail-side 0.5 | grep '^\[acc\]'
+PYTHONPATH= $SYSPY "$HERE/atlas_maps_vorgrim.py" "$W/acc" "$W/paint/body_mat.png" 108,37,37
 cd "$HERE/../models"
 node compress-hd.mjs "$W/acc" | tail -1
 PYTHONPATH= $SYSPY compress-textures.py "$W/acc" | tail -1

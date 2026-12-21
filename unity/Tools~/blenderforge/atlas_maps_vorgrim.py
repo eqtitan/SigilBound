@@ -1,7 +1,8 @@
 """Vorgrim v3: the glow and metal maps for his whole atlas (character TD, 2026-12-21).
 
-    python atlas_maps_vorgrim.py ACC_DIR BODY_MAT.png        (python with numpy, scipy, Pillow)
+    python atlas_maps_vorgrim.py ACC_DIR BODY_MAT.png [R,G,B of the head's scales]        (python with numpy, scipy, Pillow)
 
+It also repaints the tail's tile (scales, ridge) and cleans the cape tile's background.
 accessory_attach.py lays the body's albedo and glow in the atlas's left two thirds and the parts (greatsword, cape, tail) in
 the right third, where the glow is black. This adds the parts' glow (the sword's lava cracks, the embers on the cape) to
 ACC_DIR/SB_Hero_vorgrim_HD_glow.png and writes SB_Hero_vorgrim_HD_mat.png (R metal, G smoothness): paint_vorgrim.py's body map
@@ -12,6 +13,26 @@ from scipy import ndimage as ndi
 d, body_mat = sys.argv[1], sys.argv[2]
 alb = np.asarray(Image.open(os.path.join(d, "SB_Hero_vorgrim_HD_albedo.jpg")).convert("RGB")).astype(np.float32); H, W = alb.shape[:2]; x0 = W * 2 // 3
 gp = os.path.join(d, "SB_Hero_vorgrim_HD_glow.png"); g0 = Image.open(gp).convert("L"); glow = np.asarray(g0.resize((W, H), Image.BILINEAR)).astype(np.float32).copy()
+# --- the parts' paint. Tail tile (u round the tube with the ridge at u = 0, v along it): accessory_attach paints a plain
+# gradient, which read as a red tube; it gets rows of overlapping scales, a darker ridge and the head's red (argv 3).
+# Cape tile: the cutout's background was left as stretched pale streaks, which showed as grey patches along the hem; every
+# texel outside the cloth takes the nearest cloth colour.
+red = np.array([float(v) for v in (sys.argv[3] if len(sys.argv) > 3 else "108,37,37").split(",")], np.float32)
+T = W // 6; ty, tx = np.mgrid[0:T, 0:T].astype(np.float32); u_ = tx / T; ncol, nrow = 14, 34
+row = np.floor(ty / (T / nrow)); fy = ty / (T / nrow) - row; fx = (u_ * ncol + 0.5 * (row % 2)) % 1.0 - 0.5
+dsc = np.sqrt((fx * 2.0) ** 2 + (1 - fy) ** 2); shade = np.clip(1.12 - 0.36 * dsc, 0.6, 1.1) * np.where(dsc > 0.97, 0.7, 1.0)
+du = np.minimum(u_, 1 - u_); ridge = np.clip(1 - du / 0.07, 0, 1); belly = np.clip(1 - np.abs(u_ - 0.5) / 0.16, 0, 1)
+tail = red[None, None] * (shade * (1 - 0.55 * ridge) * (1 - 0.12 * belly))[..., None]
+tail += np.array([30, 22, 12], np.float32)[None, None] * (belly * 0.5)[..., None]   # a slightly paler, warmer underside
+alb[H // 2:H // 2 + T, x0 + T:x0 + 2 * T] = np.clip(tail, 0, 255)
+c = alb[H // 2:H // 2 + T, x0:x0 + T]; cl = c @ np.array([0.299, 0.587, 0.114], np.float32); cs = (c.max(2) - c.min(2)) / np.maximum(c.max(2), 1)
+cloth = ((cs > 0.28) & (c[..., 0] > c[..., 1])) | (cl < 42); lab, n = ndi.label(cloth)
+if n:
+    cloth = ndi.binary_erosion(ndi.binary_fill_holes(lab == (1 + int(np.argmax(ndi.sum(cloth, lab, range(1, n + 1)))))), iterations=2)
+    cloth &= ~((cl > 105) & (cs < 0.30))   # pale specks of the cutout's background caught between the hem's tongues
+    iy, ix = ndi.distance_transform_edt(~cloth, return_distances=False, return_indices=True); alb[H // 2:H // 2 + T, x0:x0 + T] = c[iy, ix]
+    print(f"[atlas-maps] cape tile: {int((~cloth).sum())} background texels take the cloth's colour; tail tile repainted with scales in {red.round(0)}")
+Image.fromarray(np.clip(alb, 0, 255).astype(np.uint8)).save(os.path.join(d, "SB_Hero_vorgrim_HD_albedo.jpg"), quality=93, subsampling=0)
 p = alb[:, x0:]; r, g, b = p[..., 0], p[..., 1], p[..., 2]; mx = p.max(2); mn = p.min(2); sat = (mx - mn) / np.maximum(mx, 1); lum = p @ np.array([0.299, 0.587, 0.114], np.float32)
 lava = (r > 170) & (g > 80) & (b < 0.62 * g + 10) & (sat > 0.5) & (r > g)   # orange-yellow: sword cracks, cape embers (the tail's red has g < 80)
 part_glow = ndi.gaussian_filter(np.where(lava, 28 + 30 * np.clip((lum - 120) / 80, 0, 1), 0).astype(np.float32), 1.5)

@@ -4819,3 +4819,24 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: add the parts' triangles before choosing the body's remesh target; replay the defeat and death clips for every hero holding a long weapon and read the lowest weapon point per clip, not only the strips; list what a clean-up step deleted before accepting it.
 - Related: L283, L365, L314, L460
 - Evidence: unity/Tools~/blenderforge/accessory_attach.py (--cape-grid), build_vorgrim.sh; unity/Assets/Sigilbound/Core/Kit/HeroAnim.cs (vorgrim); scratchpad vg/scripts/swordfloor.mjs, vg/v3/strips
+
+## L464 - A paint pass on a generated body: the marks you want are in two textures, and a feature drawn blind from coordinates lands on the wrong part
+- Status: solved
+- Systems: hero-models, character-td, tooling, art-pipeline
+- Symptom: Vorgrim's shoulder dragon read as an olive lump, its "teeth" were painted on the plate between its horns, and its mouth stayed one orange blob through three tries; his back plates showed pinwheels of pale and dark-red triangles; a row of teeth drawn along his own lip came out as a diagonal slash across the snout; cracks drawn as random walks came out as rows of beads.
+- Cause: the generator painted the dragon brown (the scales class), and the glowing band under it came from the concept projection, not from the generator texture the detector read, so the band was searched in the wrong texture. The remesh bake mixes two layers (plate and cloth under it) into one patch where it cannot see. A closed mouth's crease is not a line in any one plane. The walk was sampled every 6 mm for a 4 mm stroke.
+- Fix: paint_vorgrim.py repaints the whole dragon region as charcoal, takes the mouth from the low orange band of either texture, lays teeth along the band's own main axis and gives them no glow; patches with strong detail over a whole neighbourhood are refilled from calm steel; unseen steel takes the seen steel's tones by percentile; cracks are sampled every 2 mm; the lip teeth were dropped. Steel albedo median 42 (edges to 95), glow 24 orange / 46 core / 34 mouth / 90 eyes.
+- Prevention: before detecting a feature, print how many texels the detector found in each source texture and look at a close-up of the raw paint; lay a drawn feature along the detected feature's own axis, never along world axes; when a drawn feature makes a frame worse, take it out and say so; judge paint in a render scaled to measured game light (battle sun about 1.6 x albedo, hero screen 1.0, lit arena 1.3), not in the flat preview.
+- Related: L461, L459, L463
+- Evidence: unity/Tools~/blenderforge/paint_vorgrim.py, atlas_maps_vorgrim.py; scratchpad vg/scripts/gl.sh, vg/v3/p2r
+
+## L465 - A hero holding a greatsword needs a defeat pose chosen by replay: of eight shared clips one passed
+- Status: solved
+- Systems: rig-runtime, character-td, qa
+- Symptom: Vorgrim's Defeat was Death01, so a lost battle looked like his death. Defeat_Slump and Sig_Ilsabet_Defeat end with the blade 63-73 cm under the floor; Hit_Kneel and Fixing_Kneeling end standing; the Sitting clips sit on a chair that is not there.
+- Cause: the shared defeat was authored for empty hands; clip names do not say where a clip ends.
+- Fix: `Defeat = "Crouch_Idle_Loop"` for vorgrim: hunched over the sword, blade 27-29 cm above the floor for the whole loop, cape on his back, tail lying behind; the client loops clips ending in _Loop and holds the others.
+- Prevention: measure the settled last frame (sword, body, cape, tail, head height) of every candidate before picking; a clip for Defeat must end low and either loop or hold.
+- Related: L463, L365
+- Evidence: unity/Assets/Sigilbound/Core/Kit/HeroAnim.cs (vorgrim); scratchpad vg/scripts/defeat.mjs, ctd/vorgrim/defeat/defeat_end_poses.jpg
+

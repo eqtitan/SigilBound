@@ -94,7 +94,7 @@ namespace Sigilbound.Core
             // greatsword straight up behind his head; he fidgets with Idle_Loop only.
             // Body regenerated 2026-12-21: Defeat_Slump lays him face down on his sword arm and the greatsword goes 70 cm under the
             // floor (solver replay, frame 50); he falls onto his back instead (Death01: the blade lies on the floor beside him).
-            ["vorgrim"] = new ClipOverride { Fidget = new[] { "Idle_Loop" }, Defeat = "Death01" },
+            ["vorgrim"] = new ClipOverride { Fidget = new[] { "Idle_Loop" }, Defeat = "Crouch_Idle_Loop" },   // hunched over his sword: the slump buries the blade, and Death01 made a lost battle look like his death
         };
         public static IDictionary<string, string> HdAliasesFor(string heroId)
         {
