@@ -7,6 +7,9 @@
 
 ## 2026-12-21 | Ysabeau's glider wings
 change: Ysabeau is rebuilt to match her card, with canvas glider wings.
+## 2026-12-21 | Lighter capes
+fix: Lighter capes for five heroes, with the same look.
+fix: Leofric's and Pyrrhus's helms and shoulder armour keep their round shape.
 
 ## 2026-12-21 | Morwenna's face
 fix: Morwenna's face no longer shows dark stripes on her cheek on the home screen.
@@ -17,9 +20,6 @@ new: Ashmira's change into the Ember Queen has a sound of its own, bursting into
 
 ## 2026-12-21 | Quick feedback | tester
 new: Spotted something? Hold three fingers still on the screen for a moment (F1 on a PC) and the feedback window opens with a picture of what you were looking at. A fight waits while you write.
-
-## 2026-12-21 | Rounder armour
-fix: Leofric's and Pyrrhus's helms and shoulder armour keep their round shape.
 
 ## 2026-12-21 | Stormbearer's cloth cape
 change: Stormbearer's cape is real storm grey-blue cloth that folds and sways.

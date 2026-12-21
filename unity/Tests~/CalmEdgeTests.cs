@@ -149,7 +149,7 @@ static class CalmEdgeTests
         }
         // 4. each rect holds only the cape in its hero's model (Pyrrhus: the same sheet cape as Leofric, cape_patch's own square; both thinned by cape_lighten.py, L464)
         // maxOff: cape rows not on the chains: the collar rows, and Stormbearer's 798 yoke vertices up to his cord (cape_yoke.py)
-        foreach (var (hero, rc, minV, maxOff) in new[] { ("leofric", leo, 414, 400), ("pyrrhus", new[] { 0.07812f, 0.34375f, 0.10156f, 0.36719f }, 432, 400), ("stormbearer", new[] { 0.66667f, 0.00781f, 0.68229f, 0.03125f }, 4218, 1150) })
+        foreach (var (hero, rc, minV, maxOff) in new[] { ("leofric", leo, 414, 400), ("pyrrhus", new[] { 0.07812f, 0.34375f, 0.10156f, 0.36719f }, 432, 400), ("stormbearer", new[] { 0.66667f, 0.00781f, 0.68229f, 0.03125f }, 2000, 1150) })
         {
         string glbPath = Path.Combine(root, "Tools~", "models", "heroes_hd", $"SB_Hero_{hero}_HD.glb");
         if (!File.Exists(glbPath)) { check(true, $"calm edge: {hero}'s source model not found here (skipped)"); continue; }

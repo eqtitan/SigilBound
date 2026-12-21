@@ -121,7 +121,10 @@ def main():
     new = {"POSITION": put(V2.astype(np.float32), 5126, "VEC3"), "NORMAL": put(np.round(N2 * 32767).astype(np.int16), 5122, "VEC3", True),
            "TEXCOORD_0": put(np.round(np.clip(UV2, 0, 1) * 65535).astype(np.uint16), 5123, "VEC2", True), "JOINTS_0": put(J2.astype(np.uint8), 5121, "VEC4"), "WEIGHTS_0": put(W2.astype(np.float32), 5126, "VEC4")}
     at.clear(); at.update(new); big = F2.max() >= 65535; pr["indices"] = put(F2.reshape(-1).astype(np.uint32 if big else np.uint16), 5125 if big else 5123, "SCALAR")
-    j["buffers"][0]["byteLength"] = len(binb); G.save(a.dst, j, binb)
+    for t in pr.get("targets", []):   # sparse face shapes: more vertices only need a longer count
+        for ai in t.values():
+            if "sparse" in j["accessors"][ai] and "bufferView" not in j["accessors"][ai]: j["accessors"][ai]["count"] = len(V2)
+    binb = G.drop_unused(j, binb); G.save(a.dst, j, binb)
     print(f"cape_yoke: {R} rows from the cord to the sheet's top row, pushed up to {raw * 100:.1f} cm off the armour; {len(rim)} rim triangles; open edges left {openn}; "
           f"{len(V2)} vertices ({len(V) - len(used)} unused dropped), {len(F2)} triangles")
 
