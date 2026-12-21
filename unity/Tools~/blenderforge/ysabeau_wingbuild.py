@@ -45,7 +45,7 @@ SAIL_UV = np.array([[0.4117, 0.5745], [0.4900, 0.4625], [0.4117, 0.4506]]); SAIL
 # pale dashed line along every rib (real build 50779383497, turntable 1 and 141). The texel is a plain dark brown one inside
 # her calm rect (Client/HeroModels.CalmEdgeOf, where edge-on surfaces take no rim or edge light), found in the albedo
 # beside SRC so a repack of that block moves it too; ROD_UV is the fallback (body pass 10's atlas).
-CALM = (0.17969, 0.36719, 0.40430, 0.63281); ROD_RGB = (45, 30, 8); ROD_UV = (0.3813, 0.5610)
+CALM = (0.0, 0.25, 0.40430, 0.75); ROD_RGB = (45, 30, 8); ROD_UV = (0.3813, 0.5610)
 def rod_texel(src):
     try:
         from PIL import Image
