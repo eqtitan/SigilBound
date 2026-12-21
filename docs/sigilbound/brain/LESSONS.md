@@ -5224,7 +5224,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Symptom: Ambrose's forehead streak outlived a repaint, a flat normal map and an even AO, and was then put down to his hair's shadow.
 - Cause: two tiny texture pieces meet on that line. Each is blurred and compressed with its own surroundings, so the line shows in the game and barely offline. That it draws the streak is likely, not proven, until a real build shows it gone.
 - Fix: atlas_grow.py adds rows under the texture (there was no free 140 x 160 spot at 57% use). face_chart.py gives the front and both sides of his head one piece each; the sharp eye pieces move over as they are. The same rows hold his SoftShadeOf rect. Every map must end on a multiple of 4 rows, or the KTX2 test fails.
-- Prevention: find the triangles under a mark (shadow_view.mjs --tid) and their texture pieces before naming a cause. Do not ask for a shader change for a mark no sun angle reproduces.
+- Prevention: find the triangles under a mark (shadow_view.mjs --tid) and their texture pieces before naming a cause. Do not ask for a shader change for a mark no sun angle reproduces. A SoftShadeOf rect that stops in the middle of bare skin draws a hard line there (Ysolde's throat): take the skin in as far as the cloth, and render with --soft from three sides.
 - Related: L497, L499, L501, L493
 - Evidence: unity/Tools~/blenderforge/atlas_grow.py, face_chart.py; ambrose_forehead_closeup.jpg of run 50747746281; SoftShadeTests.cs
 
