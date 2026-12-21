@@ -327,6 +327,24 @@ static class SpringTests
                 for (int i = 0; i < 2 * angs.Length * 3; i++) gap6 = Math.Max(gap6, (sq.Tail(i) - un.Tail(i)).Length);
                 check(gap5 < 0.01f && gap6 < 0.01f, $"spring: a squared fan folds in a strike and lies where the plain one does (gap {gap5 * 100:0.00} / {gap6 * 100:0.00} cm)");
             }
+            // gathered (SpringRig.StrikeGather 0.5): the first half of a strike fold closes the fan on its top rib, every rib still at
+            // full length; the second half stows it where the plain fold does. Folding every rib straight down took Ysabeau's low
+            // ribs through her sword forearm, and a 0.1 s fold read as the wings vanishing (real build 50573054358, L367 pass 17)
+            {
+                var ga = Ribs(false, 0f, 0f, 1f); ga.Rig.StrikeGather = 0.5f; ga.Rig.StrikeFold = 0.2f; var pl = Ribs(false, 0f, 0f, 1f); pl.Rig.StrikeFold = 0.2f;
+                var ar7 = new[] { SQuat.Identity }; var ap7 = new[] { new SVec(0, 1.3f, 0) };
+                void Two(int n7) { for (int f7 = 0; f7 < n7; f7++) { ga.Update(1 / 60f, ar7, ap7, caps, 1, false); pl.Update(1 / 60f, ar7, ap7, caps, 1, false); } }
+                Two(30); var topR = Dir(ga, angs.Length - 1, 0); var topL = Dir(ga, 2 * angs.Length - 1, 0);
+                ga.Striking = true; pl.Striking = true; Two(6);
+                float off = 0f, reach = 1f;
+                for (int c7 = 0; c7 < 2 * angs.Length; c7++)
+                {
+                    off = Math.Max(off, (float)(Math.Acos(Math.Min(1f, SVec.Dot(Dir(ga, c7, 0), c7 < angs.Length ? topR : topL))) * 180 / Math.PI));
+                    reach = Math.Min(reach, (ga.Tail(c7 * 3 + 2) - ga.Head(c7 * 3)).Length);
+                }
+                Two(30); float gap7 = 0; for (int i = 0; i < 2 * angs.Length * 3; i++) gap7 = Math.Max(gap7, (ga.Tail(i) - pl.Tail(i)).Length);
+                check(off < 8f && reach > 0.44f && gap7 < 0.01f, $"spring: a gathered strike fold closes the fan on its top rib, then stows it where the plain fold does (ribs {off:0} deg off the top rib at full length {reach * 100:0} cm, stowed gap {gap7 * 100:0.00} cm)");
+            }
             // a level fan lifted upright (SpringRig.Lift 40) stands taller and less deep standing; with StrikeZig a strike folds each
             // closed rib into a bundle near its root instead of a 0.48 m rod (fresh review of real build 50434001018, L367 pass 10)
             {

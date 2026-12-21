@@ -43,7 +43,7 @@ const MASK = {
   ears: G.Head, banner: G.Torso | G.Hips,
   sash: G.Hips | G.Thighs | G.Ground, pouch: G.Hips | G.Thighs | G.Ground, chain: G.Hips | G.Thighs | G.Ground,
 };
-const BASE = { Stiffness: 1.5, Drag: 0.45, Gravity: 0, JointRadius: 0.03, MaxAngle: 0, ThighR: 0, CalfR: 0, FootR: 0, HipR: 0, Inflate: 0, StrikeFold: 0, StrikeFoldDeg: 5, Sweep: 0, Lift: 0, StrikeZig: 0, Mask: 0, FloorBand: 0, Inertia: 0, LieHeight: 0, LayFlat: 0, GravityFrom: 0, GravityFull: 0, SpinCarry: 0, GravityLie: 0, FloorGrip: 0, LieGravity: 0, Hang: 0, Sheet: 0, Segments: 0, Under: 0, StiffnessTip: 0, DragTip: 0, TailR: 0, MaxPull: 0, Flutter: 0, HoldThighR: 0, HoldCalfR: 0 };
+const BASE = { Stiffness: 1.5, Drag: 0.45, Gravity: 0, JointRadius: 0.03, MaxAngle: 0, ThighR: 0, CalfR: 0, FootR: 0, HipR: 0, Inflate: 0, StrikeFold: 0, StrikeFoldDeg: 5, Sweep: 0, Lift: 0, StrikeZig: 0, StrikeGather: 0, Cupped: 0, Mask: 0, FloorBand: 0, Inertia: 0, LieHeight: 0, LayFlat: 0, GravityFrom: 0, GravityFull: 0, SpinCarry: 0, GravityLie: 0, FloorGrip: 0, LieGravity: 0, Hang: 0, Sheet: 0, Segments: 0, Under: 0, StiffnessTip: 0, DragTip: 0, TailR: 0, MaxPull: 0, Flutter: 0, HoldThighR: 0, HoldCalfR: 0 };
 function parseRig(body) { const r = { ...BASE }; for (const m of body.matchAll(/(\w+)\s*=\s*(-?[\d.]+)f?/g)) r[m[1]] = +m[2]; return r; }
 function readDefaults() {
   const src = fs.readFileSync(path.join(ASSETS, "Core", "Rig", "RigChains.cs"), "utf8"), out = {};
@@ -141,11 +141,13 @@ export class Solver {
       }
     }
   }
+  strikeZig() { const g = this.rig.StrikeGather || 0; let c = (this.strikeT || 0) / 0.3; c = g > 0 ? Math.max(0, (c - g) / (1 - g)) : c; return c * c * (3 - 2 * c); }   // Core/SpringSolver.StrikeZigAmount
+  strikeGather() { const g = this.rig.StrikeGather || 0; let c = g > 0 ? Math.min(1, (this.strikeT || 0) / 0.3 / g) : 1; return c * c * (3 - 2 * c); }   // Core/SpringSolver.StrikeGatherAmount
   strikeAmount() { let c = (this.strikeT || 0) / 0.3; return c * c * (3 - 2 * c); }
   foldAmount() { let a = (this.foldT || 0) / 0.3, b = this.tiltT || 0, c = (this.strikeT || 0) / 0.3; a = a * a * (3 - 2 * a); b = b * b * (3 - 2 * b); c = c * c * (3 - 2 * c); return Math.max(a, b, c); }   // Core/SpringSolver.FoldAmount
   zigAmount() { let a = (this.foldT || 0) / 0.3, b = this.tiltT || 0; a = a * a * (3 - 2 * a); b = b * b * (3 - 2 * b); return Math.max(a, b); }   // Core/SpringSolver.ZigAmount: the zig-zag is for lying only; a strike fold keeps each wing one flat panel (L367)
   layChild(restR, i, head) {   // Core/SpringSolver.LayChild: later joints of a folding spar zig-zag back ZigDeg 170 toward the root (L367)
-    const zs = this.rig.StrikeZig > 0 && !(this.zigAmount() > 0) ? this.strikeAmount() : 0;   // SpringRig.StrikeZig: a strike folds the closed ribs too (L367 pass 10)
+    const zs = this.rig.StrikeZig > 0 && !(this.zigAmount() > 0) ? this.strikeZig() : 0;   // SpringRig.StrikeZig: a strike folds the closed ribs too (L367 pass 10)
     if (!(this.zigAmount() > 0) && !(zs > 0)) return restR;
     let r = i; while (this.parent[r] >= 0) r = this.parent[r];
     const rh = this.head[r], hh = 170 * Math.PI / 360, sn = Math.sin(hh), cs = Math.cos(hh);
@@ -191,9 +193,14 @@ export class Solver {
       fA = nrm(add(add(mul(dn, Math.cos(a)), mul(x, sg * Math.sin(a))), mul(b, STRIKE_BACK)));
     }
     const fold = qn(qmul(qmul(qmul(lv, aR), fromTo(d, fA)), this.lrot[i]));
-    const t = this.foldAmount();
-    let b = fold; if (flat[0] * b[0] + flat[1] * b[1] + flat[2] * b[2] + flat[3] * b[3] < 0) b = b.map(x => -x);
-    return qn(flat.map((x, k) => x + (b[k] - x) * t));
+    const mix = (p, q, t) => { let b = q; if (p[0] * b[0] + p[1] * b[1] + p[2] * b[2] + p[3] * b[3] < 0) b = b.map(x => -x); return qn(p.map((x, k) => x + (b[k] - x) * t)); };
+    if (!(this.zigAmount() > 0) && this.backA && this.rig.StrikeGather > 0) {   // SpringRig.StrikeGather: the fan closes on its top rib first, then the closed fan stows (Core/SpringSolver.LayRot)
+      const u = this.upA, x = nrm(cross(u, this.backA)), sgn = (j) => dt(qrot(this.lrot[j], this.axis[j]), x) >= 0 ? 1 : -1; let top = i, best = -2;
+      for (let j = 0; j < this.parent.length; j++) { if (this.parent[j] >= 0 || this.anchor[j] !== this.anchor[i] || sgn(j) !== sgn(i)) continue; const c = dt(qrot(this.lrot[j], this.axis[j]), u); if (c > best) { best = c; top = j; } }
+      const gA = qrot(this.lrot[top], this.axis[top]), gather = qn(qmul(qmul(qmul(lv, aR), fromTo(d, gA)), this.lrot[i]));
+      return mix(mix(flat, gather, this.strikeGather()), fold, this.strikeZig());
+    }
+    return mix(flat, fold, this.foldAmount());
   }
   // Carry (GEAR_PHYSICS.md 5): the holder moved by `d` (holder space, metres) since the last update; the simulated tails keep
   // their world place (scaled by rig.Inertia), so a run-in trails the cloth back and a knockback flicks it forward.
@@ -319,7 +326,8 @@ export class Solver {
       const up = qrot(qinv(ar), [0, 1, 0]), d = b0[0] * up[0] + b0[1] * up[1] + b0[2] * up[2], h = sub(b0, mul(up, d)), hl = len(h);
       this.upA = mul(up, 1 / len(up));   // always (Core/SpringSolver.ReadBack)
       if (hl > 1e-4) { this.backA = mul(h, 1 / hl); }
-      if (this.backA && (this.rig.Sweep > 0 || this.rig.Lift > 0)) {   // Core/SpringSolver.ReadBack: SpringRig.Sweep's turn sign per root
+      if (this.backA && this.rig.Cupped > 0) for (let i = 0; i < this.parent.length; i++) if (this.parent[i] < 0 && this.layN[i]) this.layN[i] = this.backA;   // SpringRig.Cupped (Core/SpringSolver.ReadBack)
+      if (this.backA && (this.rig.Sweep > 0 || this.rig.Lift > 0 || this.rig.Square > 0 || this.rig.Plumb > 0)) {   // Core/SpringSolver.ReadBack: SpringRig.Sweep's turn sign per root
         const u = this.upA, b = this.backA, x = nrm(cross(u, b)); this.sweepSg = this.parent.map(() => 0);
         for (let i = 0; i < this.parent.length; i++) {
           if (this.parent[i] >= 0 || !this.layN[i]) continue;
@@ -450,8 +458,8 @@ export class Solver {
 // SpringRig.Hang (Core/SpringSolver.HangDir): a rest direction that points above the drape cone (less than HangDeg below level) is turned
 // down toward it by Hang, keeping its heading; one pointing (almost) straight up has no heading and blends to straight down.
 export const UNDER = { cos: 0.5, exit: 0.3, h: 0.35, band: 0.1 };   // SpringRig.UnderCos/UnderExit/UnderHeight/UnderBand
-export const STRIKE_WORLD = +(process.env.SB_STRIKE_WORLD ?? 0.5);   // SpringSolver.StrikeWorld
-export const STRIKE_BACK = +(process.env.SB_STRIKE_BACK ?? 0.3);   // SpringSolver.StrikeBack
+export const STRIKE_WORLD = +(process.env.SB_STRIKE_WORLD ?? 0);   // SpringSolver.StrikeWorld
+export const STRIKE_BACK = +(process.env.SB_STRIKE_BACK ?? 0);   // SpringSolver.StrikeBack
 export const HANG_DEG = +process.env.SB_HANG_DEG || 15;   // SpringSolver.HangDeg
 export function hangDir(d, L, hang) {
   const u = d[1] / L, lim = -Math.sin(HANG_DEG * Math.PI / 180);
@@ -742,7 +750,7 @@ export function playTour(id, opts = {}) {
   const height = Math.max(0.6, mx[1]), cams = Object.fromEntries(views.map((v) => [v, camera(v, S, [0, height * 0.5, 0], Math.max(height * 0.62, 0.55))]));
   const frames = {}; for (const v of views) frames[v] = {};
   const idle = opts.idle || "Sword_Idle", dt = 1 / fps;
-  let slots = [], cur = null;
+  let slots = [], cur = null, seqN = 0;
   const play = (e) => {
     const L = len[e.name] || 1; slots = slots.filter((o) => o.name !== e.name);
     for (const o of slots) { o.target = 0; o.rate = e.fade > 1e-3 ? 1 / e.fade : 1e3; }
@@ -766,6 +774,7 @@ export function playTour(id, opts = {}) {
     if (opts.legacySteps) for (let k = 0; k < sub; k++) applySprings(h, world, rig, k ? null : carry, !!opts.noSpring, null);
     else applySprings(h, world, rig, carry, !!opts.noSpring, null, dt);
     if (opts.onFrame) opts.onFrame({ h, world, rig, cur: cur.name, t: norm() });   // per-frame measures (cape_measure.mjs)
+    if (opts.shootIf && opts.shootIf({ cur: cur.name, t: norm(), time: cur.time })) shoot("Seq", seqN++);   // a strip of chosen frames across clip changes (a fold closing, then reopening in the idle after it)
   };
   const shoot = (clip, k) => {
     const P = skinAll(h, world);

@@ -735,11 +735,26 @@ namespace Sigilbound.Core
                 fA = (dn * (float)Math.Cos(a) + x * (sg * (float)Math.Sin(a)) + _backA * StrikeBack).Normalized;
             }
             var fold = (lv * anchorRot * SQuat.FromTo(d, fA) * _lrot[i]).Normalized;
+            if (ZigAmount() <= 0f && _haveBack && Rig.StrikeGather > 0f)
+            {   // SpringRig.StrikeGather: the fan first closes on its own top rib (up and away from her arms), then the closed fan
+                // stows down her back. Folding every rib straight down took the low ribs through her sword forearm as it drew back
+                var x = SVec.Cross(_upA, _backA).Normalized; float sg = SVec.Dot(d, x) >= 0f ? 1f : -1f, best = -2f; int top = i;
+                for (int j = 0; j < _parent.Length; j++)
+                {
+                    if (_parent[j] >= 0 || _anchor[j] != _anchor[i]) continue;
+                    var dj = _lrot[j].Rotate(_axis[j]); if ((SVec.Dot(dj, x) >= 0f ? 1f : -1f) != sg) continue;
+                    float c = SVec.Dot(dj, _upA); if (c > best) { best = c; top = j; }
+                }
+                var gather = (lv * anchorRot * SQuat.FromTo(d, _lrot[top].Rotate(_axis[top])) * _lrot[i]).Normalized;
+                return Nlerp(Nlerp(flat, gather, StrikeGatherAmount()), fold, StrikeZigAmount());
+            }
             float t = FoldAmount();
             return Nlerp(flat, fold, t);
         }
         public const float FoldTime = 0.3f, FoldDeg = 5f, ZigDeg = 170f;
-        public const float StrikeWorld = 0.5f, StrikeBack = 0.3f;   // the strike fold's share of world down, and its lean off the back
+        // the strike fold's share of world down, and its lean off the back. Pass 17 (real build 50573054358: the tuck left rods and a
+        // cream splinter standing off behind her shoulder): straight down her own back and along it, so the pack lies on her
+        public const float StrikeWorld = 0f, StrikeBack = 0f;
         // the fold follows her tip onto her back in a death/defeat clip (or starts once she lies): from the clip's first frame, a half-closed fan
         // standing behind her upright crumpled; open while falling, it stood up as a tall panel (fresh review, build 49349603452, L367)
         public const float TiltFrom = 0.3f, TiltTo = 0.55f;   // the back direction's drop under level (sine): a stumble dips it 0.29
@@ -752,7 +767,7 @@ namespace Sigilbound.Core
         {
             // SpringRig.StrikeZig: a strike zig-zags the closed ribs too, in the plane of her back. Closed straight, each wing was a
             // rod of about 0.6 m that reached her boot tops or poked past her head (fresh review of real build 50434001018, L367 pass 10)
-            float zs = Rig.StrikeZig > 0f && ZigAmount() <= 0f ? StrikeAmount() : 0f;
+            float zs = Rig.StrikeZig > 0f && ZigAmount() <= 0f ? StrikeZigAmount() : 0f;
             if (ZigAmount() <= 0f && zs <= 0f) return restR;   // otherwise a strike fold keeps the wing one flat panel (StrikeFoldDeg)
             int r = i; while (_parent[r] >= 0) r = _parent[r];
             var rh = _head[r];
@@ -772,6 +787,9 @@ namespace Sigilbound.Core
         }
         float _foldT, _tiltT, _bk; bool _layNow, _haveBackT; SVec[] _foldN, _foldSide; SVec _backT, _foldBack;
         float StrikeAmount() { float c = _strikeT / FoldTime; return c * c * (3f - 2f * c); }
+        // SpringRig.StrikeGather g: the first g of the strike fold closes the fan, the rest stows it (and zig-zags its ribs)
+        float StrikeZigAmount() { float g = Rig.StrikeGather, c = _strikeT / FoldTime; if (g > 0f) c = Math.Max(0f, (c - g) / (1f - g)); return c * c * (3f - 2f * c); }
+        float StrikeGatherAmount() { float g = Rig.StrikeGather, c = g > 0f ? Math.Min(1f, _strikeT / FoldTime / g) : 1f; return c * c * (3f - 2f * c); }
         // the roots' offset (anchor space) made level in this pose: the hero's back
         SVec Level(SQuat ar)
         {
@@ -799,7 +817,10 @@ namespace Sigilbound.Core
             var up = ar.Inverse.Rotate(new SVec(0, 1, 0)); var h = b0 - up * SVec.Dot(b0, up);
             _upA = up.Normalized;   // always: a strike fold points the spars down even when the roots sit on the anchor (no back offset)
             if (h.Length > 1e-4f) { _backA = h.Normalized; _haveBack = true; }
-            if (_haveBack && (Rig.Sweep > 0f || Rig.Lift > 0f))
+            // SpringRig.Cupped: a cupped or pleated fan has no plane of its own (the fitted one came out 37 degrees to one side for
+            // Ysabeau's rebuilt wings, so one wing's ribs folded to both sides): its plane is her back's
+            if (_haveBack && Rig.Cupped > 0f) for (int i = 0; i < _parent.Length; i++) if (_parent[i] < 0 && _layN[i].Length > 0.5f) _layN[i] = _backA;
+            if (_haveBack && (Rig.Sweep > 0f || Rig.Lift > 0f || Rig.Square > 0f || Rig.Plumb > 0f))
             {   // SpringRig.Sweep: each root's turn sign, from its side in the fan's plane (as LayRot's strike fold): a turn +a about up
                 // moves the back's +x (up x back) toward the front, so a wing on +x turns by -a
                 _sweepSg = new float[_parent.Length]; var x = SVec.Cross(_upA, _backA).Normalized;
