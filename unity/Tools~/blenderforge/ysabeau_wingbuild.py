@@ -30,6 +30,7 @@ P = dict(
     s0=45, s1=25, s2=45, s3=25,
     l0=0.60, l1=0.74, l2=0.82, l3=0.84,
     mid=0.93,                            # the middle line of a sector, as a share of the two ribs' mean length
+    sdu=0.0, sdv=0.0,                    # the sail patch's UV offset (ysabeau_sailcalm.py prints it: the copy inside her calm rect)
     sky=1.0, panel=0.5,                  # every wing normal is the sky, tipped this much toward its panel's rearward normal (see SKY below)
     rod0=0.012, rod1=0.008, lead=1.25,   # rod half-width at the root and at the tip; the leading spar is thicker (a 6 mm tip was under a pixel at battle distance)
 )
@@ -38,7 +39,7 @@ for kv in os.environ.get('YS_WING', '').split(','):
 LEFT, RIGHT = ('sb_35', 'sb_36', 'sb_37', 'sb_38'), ('sb_70', 'sb_71', 'sb_72', 'sb_73')
 # the painted parchment patch (UV, glTF): the old right wing's largest sector, drawn in to 0.7 about its centre (clean paint,
 # AO over 235); and the old rod strip (5 texels wide)
-SAIL_UV = np.array([[0.4117, 0.5745], [0.4900, 0.4625], [0.4117, 0.4506]]); SAIL_UV = SAIL_UV.mean(0) + 0.7 * (SAIL_UV - SAIL_UV.mean(0))
+SAIL_UV = np.array([[0.4117, 0.5745], [0.4900, 0.4625], [0.4117, 0.4506]]); SAIL_UV = SAIL_UV.mean(0) + 0.7 * (SAIL_UV - SAIL_UV.mean(0)) + np.array([P['sdu'], P['sdv']])
 # Rods (L367 pass 20): every rod vertex maps to ONE texel. The old strip (5 texels wide, 195 long) was clean in the albedo but
 # not in the other maps: along it the 256 px AO map runs 114..254 and the normal map tilts up to 10 degrees, which drew a
 # pale dashed line along every rib (real build 50779383497, turntable 1 and 141). The texel is a plain dark brown one inside
@@ -169,7 +170,15 @@ for i in rodt: N[i] = N[i - 1]
 # panel's own rearward normal. Both faces take the same light (ratio 1 between the faces of a sail), the shadow pass moves
 # both the same way (down, away from a sun overhead), and the panels still differ a little from each other and between the
 # wings. The shader's edge terms count a camera-facing surface as facing whatever its normal says (kEdgeTrue), so no rim.
-if P['sky'] > 0:
+# ...but ONLY with the sail inside her calm rect (ysabeau_sailcalm.py, P sdu / sdv): a shared sky normal points away from a
+# camera in front (the hero page), SigilCharacterPainted reads that as an edge (nv 0) and lays rim, sheen and the studio
+# kick over the whole sail. Inside the rect at keep 0 those are off. Outside it the faces keep their own normals, leaned
+# 0.5 to the sky, as in the accepted build 50793245030.
+calm_sail = bool(((SAIL_UV[:, 0] > CALM[0]) & (SAIL_UV[:, 0] < CALM[2]) & (SAIL_UV[:, 1] > CALM[1]) & (SAIL_UV[:, 1] < CALM[3]) & (1 - SAIL_UV[:, 1] > CALM[1]) & (1 - SAIL_UV[:, 1] < CALM[3])).all())
+print('wingbuild: sail', 'inside the calm rect: both faces share a sky normal' if calm_sail else 'outside the calm rect: each face keeps its own normal, leaned 0.5 to the sky')
+if not calm_sail:
+    N = N + np.array([0.0, 0.5, 0.0]); N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-12)
+elif P['sky'] > 0:
     rear = N * np.where(N[:, 2:3] > 0, -1.0, 1.0)   # the panel normal, pointing behind her
     N = np.array([0.0, P['sky'], 0.0]) + P['panel'] * rear; N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-12)
 
