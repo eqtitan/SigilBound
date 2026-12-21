@@ -5132,10 +5132,11 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Systems: hero-models, character-td
 - Symptom: after L491's skin-band repaint the streaks under his eyes and down his cheeks were still in the battle frames of the next real build, while the hero card was clean.
 - Cause: a self-shadow. The hero page sets the shadow term to 1 (_SigilStudio), battle, home and the clip tour do not. An offline shadow map (shadow_view.mjs) with the sun 75-80 degrees high reproduces the combs under the eyes and the striped neck; the battle key light at 44 degrees does not. Removing lashes, brows and eye pieces did not clear them: the face shades itself. L491 named the skin test as the cause; that was wrong for these streaks.
-- Fix: none in the model. Proposed: a per-hero, off-by-default shader setting that softens the shadow inside the face's UV area (the CalmEdgeOf pattern); waiting for the lead's word.
+- Fix: a per-hero shader setting, off by default (_SoftShadeRect, _SoftShade; HeroModels.SoftShadeOf): 0.7 of the sun's shadow is lifted inside the UV rect that holds Bastian's head and neck skin. His neck had the same stripes, so uv_gather.py moved his neck, ear and jaw pieces whole into free atlas space beside the face. The rect tests v as 1 - uv.y only (textures are stored bottom row first), because the mirrored place holds other parts. SoftShadeTests: with no row, the shadow term is bit for bit as before. Status stays open until a real build shows him clean at high sun and under the battle key light.
+- Other heroes: an offline pass over the roster (sun 78 degrees, 63 of 160 faces measurable) ranked 13 above Bastian for shadow detail, mostly nose and brow shadows, and none showed his combs under the eyes. That is weak evidence, since the same view shows his only faintly. Nothing was changed for them; judge them on real-build head close-ups.
 - Prevention: clean on the card and faulty in battle means shadow first: render --mode shadow and lit in shadow_view.mjs (debug view 7 in the build) before any repaint. Record which arena sun lit the faulty frame.
 - Related: L491, L454
-- Evidence: unity/Tools~/models/shadow_view.mjs; clip-bastian-front frames of run 50693047125
+- Evidence: unity/Tools~/models/shadow_view.mjs (--soft); unity/Tests~/SoftShadeTests.cs; unity/Tools~/blenderforge/uv_gather.py; clip-bastian-front and head-bastian-front of run 50693047125
 
 ## L494 - Ysolde's neck got worse because shaded skin passed the hair-colour test
 - Status: solved
@@ -5166,3 +5167,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: draw horizontal sections of the rest pose before touching weights: a cut visible there cannot be fixed in motion. cape_clear.py only pushes straight back, so it does not help at the sides. Cloth pulled out of a body needs its albedo and AO relit.
 - Related: L488, L490
 - Evidence: unity/Tools~/blenderforge/cape_sides.py; robe_hips_ansel.py; clip-bastian-back of run 50693047125
+
+## L497 - Clipped triangle weights that no longer sum to 1 send edge texels far away
+- Status: solved
+- Systems: hero-models, character-td
+- Symptom: after painting a face by place, dark hairlines ran along triangle edges and specks lay in rows on the jaw (Ambrose); Ansel's chin and temple had the same, and were committed before a closer view showed them.
+- Cause: texels just outside a triangle got barycentric weights clipped to 0..1 without dividing by their sum. At atlas position 1000 a sum of 1.02 samples 20 texels away.
+- Fix: bary() in face_paint.py and face_patch.py clips, then divides by the sum. Ansel, Dorian and Ambrose were made again with it. Ambrose's other marks were not paint: bumps left in his normal map drew the brow triangle and forehead streak in sunlight, and a 256 px AO with 2 texels per face chip drew jagged edges, so the normal map is flat and the AO even on his face.
+- Prevention: after clipping weights always renormalise. Check a painted face at head close-up size (shadow_view.mjs --zoom 11 or more), not only at card size. A mark that shows only in sunlight is in the normal map or AO: render those maps as colour before repainting.
+- Related: L495, L487
+- Evidence: unity/Tools~/blenderforge/face_paint.py --maps; head-ambrose-front of run 50693047125
