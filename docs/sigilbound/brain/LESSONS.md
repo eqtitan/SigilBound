@@ -4780,3 +4780,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: for dark heroes aim the albedo darker and less saturated than the card swatch (about half its saturation); keep emissive markings at glow 20-30 with a dark ring at least as wide as the core; judge colour from the real build's daylight battle GIF, not the menu or offline renders; give chains only to cloth that hangs free.
 - Related: L411, L018, L458, L023
 - Evidence: commits 0da3d9d00, c04341f5c; runs 50676008777, 50682002691, 50687574489
+
+## L460 - A display-matrix tour cut off by its time limit was only a warning, so a build went out with a shot never checked
+- Status: solved
+- Systems: ci, tooling
+- Symptom: main build 2295 (run 50813787133, c1a6a769) was green and published, but its budget summary counted 55 shots, not 56: matrix-battle-boss-staged on tablet-4x3-land was never taken. The log said "stopping the player: time limit of 360 s" and a warning "did not reach DONE". The before run 50819148541 on the same commit lost the same shot, and so did build 2238 (5c82ece1) unnoticed.
+- Cause: runner speed, as in L234, not a hang and not the new content. The tablet tour took 266-328 s on most runners and is cut at 370 s on the slowest, where the 20:9 phone in the same job took 327-328 s against 237-287 s. The 360 s limit was sized on the faster ones. The step then only warned, and it skipped every layout check of a shape without DONE, so 47 good shots went unread too.
+- Fix: 480 s per shape, the job's own limit 130 minutes. The layout checks read whatever was shot. tools/ci/matrix-check.mjs compares the folder with tools/ci/matrix-shots.txt (48 shots, 7 with a budget line) and fails the job naming what is missing; the publish waits for that job.
+- Prevention: a gate that measures shots must also count them against a written list: "0 over budget" says nothing about a shot that was never taken. When reporting a build, compare the number of shots checked with the last build before reading the peaks. A new matrix screen goes into matrix-shots.txt (the check warns until it does). CiWorkflowTests pins the limit, the job time and the check.
+- Related: L234, L221, L349, L045
+- Evidence: .github/workflows/sigilbound-unity.yml display-matrix-part; tools/ci/matrix-check.test.mjs; runs 50813787133, 50819148541, 50666144653

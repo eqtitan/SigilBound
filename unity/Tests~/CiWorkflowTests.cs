@@ -244,6 +244,14 @@ static class CiWorkflowTests
             && dmGate.Contains("needs: [display-matrix-part]") && dmGate.Contains("name: sigilbound-unity-matrix\n") && dmGate.Contains("PARTS: ${{ needs.display-matrix-part.result }}")
             && dmGate.Contains("layout: ${{ steps.verdict.outputs.layout }}") && dmGate.Contains("echo \"layout=passed\"") && !dmGate.Contains("game-ci/unity-builder"),
             "ci workflow: the display matrix fails on a broken battle layout or a shot over budget, uploads its own artifact and uses no Unity licence");
+        // L460: build 2295 went out with the tablet's last shot never taken: a slow runner hit the 360 s limit and the step only warned.
+        int perShape = int.Parse(Regex.Match(dm, @"unity-run-watched\.sh (\d+) ").Groups[1].Value), jobMin = int.Parse(Regex.Match(dm, @"\n    timeout-minutes: (\d+)").Groups[1].Value);
+        int mostShapes = Regex.Matches(dm, @"\n            shapes: ([^\n]+)").Max(m => m.Groups[1].Value.Split(' ').Length);
+        check(perShape >= 480 && jobMin >= 70 + mostShapes * (perShape / 60 + 3) + 20,
+            $"ci workflow: a matrix shape has {perShape} s (at least 480) and the job's {jobMin} minutes cover the wait, {mostShapes} shapes at the limit and two uploads");
+        check(dm.Contains("if ! node tools/ci/matrix-check.mjs \"$name\" \"$OUT\"; then INCOMPLETE=1;") && Regex.IsMatch(dm, @"if \[ ""\$INCOMPLETE"" = 1 \]; then echo ""layout=incomplete"" >> ""\$GITHUB_OUTPUT""; exit 1; fi")
+            && !dm.Contains("grep -q '^DONE '") && !dm.Contains("did not reach DONE") && Job("checks").Contains("tools/ci/*.test.mjs"),
+            "ci workflow: a matrix shape with a missing shot fails the job by name, and its layout checks run whether or not the tour finished");
         // The battle layout tour and the phone tour are their own job beside the smoke tour, and the battle layout still gates the publish.
         string lt = Job("layout-tours"), lpNow = Job("linux-preview");
         check(lt.Contains("-sbShotsLayout -sbMobileScale") && lt.Contains("unity-smoke-check.sh \"$LOUT\" layout") && !lpNow.Contains("-sbShotsLayout") && !lpNow.Contains("-sbShotsPhone")
