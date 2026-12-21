@@ -1,0 +1,51 @@
+# Every shot the display-matrix tour takes at every shape, in order (Client/ShotsMode.cs MatrixShots; file NN-matrix-<name>.png).
+# "budget" = the shot must also have its SBBUDGET line. tools/ci/matrix-check.mjs fails the matrix job when one is missing (L460).
+# A new tour step: add its name here (until then the check warns about it).
+home
+modes
+heroes
+summon
+trials
+achievements
+quests
+calendar
+renown
+quests-weekly
+quests-monthly
+calendar-claimed
+hunt
+market
+events
+home-quest-plates
+home-reward-banner
+home-quests-done
+titan
+dungeon
+campaign-act1
+campaign-ch10
+campaign-act2
+orchard-reveal
+orchard
+orchard-mythical
+ashmira-hero
+ftue-tutorial-train
+ftue-summon-joined
+ftue-home-next
+ftue-modes-hard-locked
+ftue-map-hard-locked
+ftue-home-rankup
+ftue-defeat-advice
+ftue-prepare-fodder
+ftue-power-level
+feedback
+consent
+consent-details
+codex
+battle-10-6-start budget
+battle-10-6-mid budget
+battle-10-6-late budget
+battle-10-6-names
+battle-11-1-start budget
+battle-11-1-mid budget
+battle-11-1-late budget
+battle-boss-staged budget
