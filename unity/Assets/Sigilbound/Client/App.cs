@@ -491,6 +491,7 @@ namespace Sigilbound.Client
                     toCam = (Screen == ScreenId.Friends ? WallPos : new Vector3(0, 0, -9f)) - pos; toCam.y = 0;
                 }
                 var v = CharacterView.Create(u, pos, Quaternion.LookRotation(toCam, Vector3.up).eulerAngles.y, scale, GearAt(i));
+                v.OnMenu = true;   // every menu hero is placed here; battles and review captures create their own views
                 if (PuzzleAt(i)) HellsPuzzle.Attach(v);
                 _lineup.Add(v);
             }

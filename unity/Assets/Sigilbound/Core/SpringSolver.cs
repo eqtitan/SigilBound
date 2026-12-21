@@ -127,6 +127,31 @@ namespace Sigilbound.Core
                     var nn = best < 0.98f ? (i < pj ? SVec.Cross(di, dj) : SVec.Cross(dj, di)) : default;
                     _layN[i] = nn.Length > 1e-3f ? nn.Normalized : default;
                 }
+                // more than two chains on one anchor (Ysabeau's rib fan, 4 ribs a wing, L367): every root takes ONE plane, the sum of
+                // the cross products of all its anchor's chain directions (signs aligned to the most spread pair). Per-root partners
+                // paired a left rib with a right one, so each rib closed in its own plane and the folded fan stayed open as a star
+                for (int i = 0; i < n; i++)
+                {
+                    if (parent[i] >= 0) continue;
+                    int cnt = 0; for (int j = 0; j < n; j++) if (parent[j] < 0 && anchor[j] == anchor[i]) cnt++;
+                    if (cnt <= 2) continue;
+                    SVec refN = default; float bestC = 2f; var sum = new SVec(0, 0, 0);
+                    for (int a = 0; a < n; a++)
+                        for (int b = a + 1; b < n; b++)
+                        {
+                            if (parent[a] >= 0 || parent[b] >= 0 || anchor[a] != anchor[i] || anchor[b] != anchor[i]) continue;
+                            var da = lrot[a].Rotate(axis[a]).Normalized; var db = lrot[b].Rotate(axis[b]).Normalized; float c = SVec.Dot(da, db);
+                            if (c < bestC) { bestC = c; refN = SVec.Cross(da, db); }
+                        }
+                    for (int a = 0; a < n; a++)
+                        for (int b = a + 1; b < n; b++)
+                        {
+                            if (parent[a] >= 0 || parent[b] >= 0 || anchor[a] != anchor[i] || anchor[b] != anchor[i]) continue;
+                            var cr = SVec.Cross(lrot[a].Rotate(axis[a]).Normalized, lrot[b].Rotate(axis[b]).Normalized);
+                            sum = sum + (SVec.Dot(cr, refN) >= 0f ? cr : cr * -1f);
+                        }
+                    _layN[i] = sum.Length > 1e-3f ? sum.Normalized : default;
+                }
             }
             if (Rig.Sheet > 0f) _rtip = new SVec[n];
             _downT = new float[n];   // the joint's place down its chain, 0 at the root .. 1 at the last joint (SpringRig.StiffnessTip)
@@ -259,7 +284,7 @@ namespace Sigilbound.Core
 
         // Only for rigs on the cape system (Hang, Sheet, Segments or Under): every other chain steps exactly as before it shipped.
         bool Blends => Interpolate && (Rig.Hang > 0 || Rig.Sheet > 0 || Rig.Segments > 0 || Rig.Under > 0);
-        public void Reset() { _under = false; _lowT = 0f; _foldT = 0f; _tiltT = 0f; _layNow = false; _layOn = false; _started = false; _acc = 0; _havePrev = false; }
+        public void Reset() { _under = false; _lowT = 0f; _foldT = 0f; _tiltT = 0f; _spreadT = 0f; _strikeT = 0f; _menuT = Menu && Rig.MenuPose > 0f ? 1f : 0f; _layNow = false; _layOn = false; _started = false; _acc = 0; _havePrev = false; _yld[0] = 0f; _yld[1] = 0f; _swPn = 0; _swVel = false; }
 
         // Frame-rate independence (cape system, CAPE_SYSTEM.md 3): a frame that runs several fixed steps used to run all of them on the
         // frame's one pose, so at 12-20 fps the body jumped a whole frame at the first step and stood still for the rest: the cloth
@@ -314,6 +339,7 @@ namespace Sigilbound.Core
         public int Update(float dt, SQuat[] anchorRot, SVec[] anchorPos, SCapsule[] caps, int nCaps, bool kinematic)
         {
             StepsTaken = 0;
+            if (Rig.ArmYield > 0f) SweepSpeeds(dt);
             if (kinematic) { Solve(anchorRot, anchorPos, caps, nCaps, 0f, true); _started = false; _havePrev = false; return 0; }
             if (!_started || dt > ResetDt || dt < 0)
             {
@@ -411,7 +437,7 @@ namespace Sigilbound.Core
                 float up = LieGravityShare((anchorRot[_anchor[0]] * _lrot[0]).Normalized.Rotate(_axis[0]).Y / _len[0]);
                 if (up > 0f) { grav += Rig.LieGravity * up * dt; sag = Rig.LieGravity * up / Math.Max(1e-3f, Rig.Stiffness); }
             }
-            if (Rig.LowHang > 0f && kinematic) sag += Rig.LowHang * Rig.Gravity * gf / Math.Max(1e-3f, Rig.Stiffness);   // a chain on Low hangs where it would come to rest (L473)
+            if (Rig.LowHang > 0f && kinematic) sag += Rig.LowHang * Rig.Gravity * gf / Math.Max(1e-3f, Rig.Stiffness);   // a chain on Low hangs where it would come to rest (L474)
             bool layNow = false;
             if (_layN != null)
             {   // SpringRig.LayFlat: how long the hero has been low (any root, or Under); Low quality (kinematic) lays at once
@@ -425,16 +451,21 @@ namespace Sigilbound.Core
                 // tip never reached TiltFrom (confirm build 49362880907, L367); the lying test (Under) keeps the first reading
                 if (!Lying && fr < _parent.Length) { var bt = Level(anchorRot[_anchor[fr]]); if (bt.Length > 1e-4f) { _backT = bt.Normalized; _haveBackT = true; } }
                 float back = _haveBackT && fr < _parent.Length ? -anchorRot[_anchor[fr]].Rotate(_backT).Y : 0f; _bk = back;
-                _tiltT = Lying && _haveBackT ? Math.Max(_tiltT, Math.Min(1f, Math.Max(0f, (back - TiltFrom) / (TiltTo - TiltFrom)))) : 0f;
-                _foldT = Lying && _haveBack && (layNow || _foldT > 0f) ? (kinematic ? FoldTime : Math.Min(FoldTime, _foldT + dt)) : 0f;
+                bool spread = Rig.LieSpread > 0f;   // SpringRig.LieSpread: no lying fold; the fan levels as she tips over (LevelBy)
+                _spreadT = spread && Lying && _haveBackT ? Math.Max(_spreadT, Math.Min(1f, Math.Max(0f, (back - LieFrom) / (LieTo - LieFrom)))) : 0f;
+                _tiltT = Lying && _haveBackT && !spread ? Math.Max(_tiltT, Math.Min(1f, Math.Max(0f, (back - TiltFrom) / (TiltTo - TiltFrom)))) : 0f;
+                _foldT = Lying && _haveBack && !spread && (layNow || _foldT > 0f) ? (kinematic ? FoldTime : Math.Min(FoldTime, _foldT + dt)) : 0f;
+                _strikeT = Striking && Rig.StrikeFold > 0f && !Lying ? (kinematic ? FoldTime : Math.Min(FoldTime, _strikeT + dt * FoldTime / Rig.StrikeFold)) : kinematic ? 0f : Math.Max(0f, _strikeT - dt * FoldTime / Math.Max(Rig.StrikeFold, 1e-3f));
+                if (Rig.MenuPose > 0f) _menuT = Menu && !Striking && !Lying ? (kinematic ? 1f : Math.Min(1f, _menuT + dt / MenuEase)) : kinematic ? 0f : Math.Max(0f, _menuT - dt / MenuEase);
             }
+            if (Rig.ArmYield > 0f && _sweepSg != null) ArmYield(anchorRot, anchorPos, kinematic);
             for (int i = 0; i < _parent.Length; i++)
             {
                 SQuat pr; SVec pp;
                 if (_parent[i] < 0) { pr = anchorRot[_anchor[i]]; pp = anchorPos[_anchor[i]]; }
                 else { pr = _rot[_parent[i]]; pp = _head[_parent[i]]; }
                 var head = pp + pr.Rotate(_lpos[i]);
-                var restR = (pr * _lrot[i]).Normalized;
+                var restR = RestOf(pr, i);
                 float L = _len[i]; Hit[i] = 0;
                 if (band > 0) _arot[i] = ((_parent[i] < 0 ? anchorRot[_anchor[i]] : _arot[_parent[i]]) * _lrot[i]).Normalized;
                 var boneDir = restR.Rotate(_axis[i]); var restDir = boneDir;
@@ -454,11 +485,30 @@ namespace Sigilbound.Core
                 // fan's plane faces up, and keeps its whole shape. The floor rule aims each bone along the floor by its own heading
                 // and left a fan that pointed into the floor edge-on: a thin plank in Death01 (build 49193002244); the animated rest
                 // instead stood the fan up off her back (owner must-fix 2026-12-02 "her wing props up").
-                _lay[i] = _layN != null && (_parent[i] < 0 ? _layN[i].Length > 0.5f && (layNow && LayGroup(i, anchorRot, anchorPos) || FoldAmount() > 0f) : _lay[_parent[i]]);
+                _lay[i] = _layN != null && (_parent[i] < 0 ? _layN[i].Length > 0.5f && (Rig.LieSpread > 0f && Lying ? _spreadT > 0f : layNow && LayGroup(i, anchorRot, anchorPos) || FoldAmount() > 0f) : _lay[_parent[i]]);
                 if (_lay[i])
                 {
                     var ql = _parent[i] < 0 ? LayRot(anchorRot[_anchor[i]], restR, i) : LayChild(restR, i, head);
-                    var tl = head + ql.Rotate(_axis[i]); _prev[i] = tl; _cur[i] = tl; _flat[i] = false;
+                    var tl = head + ql.Rotate(_axis[i]);
+                    if (_spreadT > 0f)
+                    {   // SpringRig.LieSpread: a joint that would end under the lying height ends on it instead, its heading kept, so the
+                        // levelled fan comes to rest spread on the ground (her wing roots end 5 cm under the floor on her back)
+                        var sd = (tl - head).Normalized;
+                        // ...and one that would end above it comes down to it as the spread completes (the cap falls from LieCap
+                        // metres over the lying height to none): a pleated fan's ribs stand to both sides of its plane, so levelling
+                        // the plane left some ribs 15 cm up and the sail between dipping under the ground in strips (real build
+                        // 50779383497, L367 pass 20)
+                        float st = _spreadT * _spreadT * (3f - 2f * _spreadT), want = tl.Y < Rig.LieSpread ? Rig.LieSpread : Math.Min(tl.Y, Rig.LieSpread + (1f - st) * LieCap);
+                        if (want != tl.Y)
+                        {
+                            // pressed down, a rib never points steeper than LieSlope: straight down it has no heading left to keep and
+                            // the bones after it hang under the floor
+                            float dy = Math.Max(want < tl.Y ? -LieSlope : -1f, Math.Min(1f, (want - head.Y) / L)), hl = (float)Math.Sqrt(sd.X * sd.X + sd.Z * sd.Z);
+                            if (hl > 1e-4f) { float k = (float)Math.Sqrt(1f - dy * dy) / hl; sd = new SVec(sd.X * k, dy, sd.Z * k); }
+                        }
+                        ql = (SQuat.FromTo(ql.Rotate(_axis[i]), sd) * ql).Normalized; tl = head + sd * L;
+                    }
+                    _prev[i] = tl; _cur[i] = tl; _flat[i] = false;
                     if (_rtip != null) _rtip[i] = tl;
                     _rot[i] = ql; _head[i] = head; Local[i] = (pr.Inverse * ql).Normalized;
                     continue;
@@ -657,7 +707,7 @@ namespace Sigilbound.Core
                 SQuat pr; SVec pp;
                 if (_parent[i] < 0) { pr = anchorRot[_anchor[i]]; pp = anchorPos[_anchor[i]]; }
                 else { pr = _rot[_parent[i]]; pp = _head[_parent[i]]; }
-                var head = pp + pr.Rotate(_lpos[i]); var restR = (pr * _lrot[i]).Normalized; float L = _len[i];
+                var head = pp + pr.Rotate(_lpos[i]); var restR = RestOf(pr, i); float L = _len[i];
                 var next = head + (_cur[i] - head).Normalized * L;
                 Collide(ref next, head, L, jr, _flat[i], caps, nCaps, i);
                 _cur[i] = next;
@@ -675,7 +725,7 @@ namespace Sigilbound.Core
                 if (_parent[i] < 0) { pr = anchorRot[_anchor[i]]; pp = anchorPos[_anchor[i]]; }
                 else { pr = _rot[_parent[i]]; pp = _head[_parent[i]]; }
                 var head = pp + pr.Rotate(_lpos[i]);
-                var restR = (pr * _lrot[i]).Normalized;
+                var restR = RestOf(pr, i);
                 var q = _lay[i] ? (_parent[i] < 0 ? LayRot(anchorRot[_anchor[i]], restR, i) : LayChild(restR, i, head))
                                 : (SQuat.FromTo(restR.Rotate(_axis[i]), _cur[i] - head) * restR).Normalized;
                 if (_lay[i]) _cur[i] = head + q.Rotate(_axis[i]);
@@ -697,6 +747,17 @@ namespace Sigilbound.Core
         // instead of after LayDelay. The gallery's death-2 shot came 0.2 s after she lay down, inside the wait (build 49204717333);
         // a Roll is on its back for 0.12 s and keeps the wait, or the fan would flash level mid-roll (L364)
         public bool Lying;
+        // Set by the hero model while a strike or ult clip plays (Client/HeroModels): with SpringRig.StrikeFold the fan folds closed
+        public bool Striking;
+        float _strikeT;
+        // Set by the client where a hero is placed for a menu (Client/App.UpdateLineup through CharacterView.OnMenu): with
+        // SpringRig.MenuPose the fan takes its menu pose. Off in battle and in the review captures. Setting it takes the pose at
+        // once (she is placed before she is seen); a strike eases it out over MenuEase seconds and the idle after eases it back
+        public bool Menu { get; private set; }
+        public void SetMenu(bool on) { Menu = on; _menuT = on && Rig.MenuPose > 0f ? 1f : 0f; }
+        public const float MenuEase = 0.15f;
+        float _menuT;
+        public float MenuAmount => _menuT * _menuT * (3f - 2f * _menuT);
         float _uc, _uay; SVec _backA; bool _haveBack;
         // the lay state for the gallery's SBGEAR line (L366: the game laid her fan 0.15 s late and the log could not say why)
         public string LayState => _layN == null ? "" : $"ly{(Lying ? 1 : 0)}u{(_under ? 1 : 0)}l{(_layOn ? 1 : 0)}t{_lowT:0.00}c{_uc:0.00}y{_uay:0.00}k{_tiltT:0.00}b{_bk:0.00}f{FoldAmount():0.00}";
@@ -712,7 +773,7 @@ namespace Sigilbound.Core
             var nW = anchorRot.Rotate(_layN[i]);
             // not yet laid (Death01 mid-fall, before she is low): no levelling; the fan still closes in its own plane from the clip's
             // start, as it stood open behind her as a tall panel while she fell (fresh review of build 49349603452, L367)
-            var lv = _layNow ? SQuat.FromTo(nW, new SVec(0, nW.Y >= 0 ? 1 : -1, 0)) : SQuat.Identity;
+            var lv = _spreadT > 0f ? LevelBy(nW) : _layNow ? SQuat.FromTo(nW, new SVec(0, nW.Y >= 0 ? 1 : -1, 0)) : SQuat.Identity;
             if (_foldN == null || _foldN.Length != _parent.Length) _foldN = new SVec[_parent.Length];
             _foldN[i] = nW;
             var flat = (lv * restR).Normalized;
@@ -727,13 +788,41 @@ namespace Sigilbound.Core
             var down = _upA * -1f; down = down - nA * SVec.Dot(down, nA);
             var side = d - nA * SVec.Dot(d, nA); side = side - down.Normalized * SVec.Dot(side, down.Normalized);
             float sl = side.Length; side = sl > 1e-4f ? side * (1f / sl) : new SVec(0, 0, 0);
-            float a = FoldDeg * (float)Math.PI / 180f;
+            if (_foldSide == null || _foldSide.Length != _parent.Length) _foldSide = new SVec[_parent.Length];
+            _foldSide[i] = anchorRot.Rotate(side);   // model space, for LayChild's tie-break
+            if (_haveBack) _foldBack = anchorRot.Rotate(_backA);   // model space, the strike zig-zag's plane
+            float a = (ZigAmount() > 0f ? FoldDeg : Rig.StrikeFoldDeg) * (float)Math.PI / 180f;
             var fA = (down.Normalized * (float)Math.Cos(a) + side * (float)Math.Sin(a)).Normalized;
+            if (ZigAmount() <= 0f && _haveBack)
+            {   // a strike fold aims down her BACK, not down the fan's own plane: Ysabeau's rib fan spreads nearly level behind her, so
+                // its in-plane "down" pointed sideways and the two closed wings stood out as long rods in an X, one past her head, one
+                // to her boot (fresh review of real build 50348861955, L367 pass 9). Down blends her back's down with world down
+                // (StrikeWorld; a lunge tips her back toward level), each wing StrikeFoldDeg to its own side, a little off her back
+                var x = SVec.Cross(_upA, _backA).Normalized; float sg = SVec.Dot(side, x) >= 0f ? 1f : -1f;
+                var dn = (_upA * -(1f - StrikeWorld) + anchorRot.Inverse.Rotate(new SVec(0, -1, 0)) * StrikeWorld).Normalized;
+                fA = (dn * (float)Math.Cos(a) + x * (sg * (float)Math.Sin(a)) + _backA * StrikeBack).Normalized;
+            }
             var fold = (lv * anchorRot * SQuat.FromTo(d, fA) * _lrot[i]).Normalized;
+            if (ZigAmount() <= 0f && _haveBack && Rig.StrikeGather > 0f)
+            {   // SpringRig.StrikeGather: the fan first closes on its own top rib (up and away from her arms), then the closed fan
+                // stows down her back. Folding every rib straight down took the low ribs through her sword forearm as it drew back
+                var x = SVec.Cross(_upA, _backA).Normalized; float sg = SVec.Dot(d, x) >= 0f ? 1f : -1f, best = -2f; int top = i;
+                for (int j = 0; j < _parent.Length; j++)
+                {
+                    if (_parent[j] >= 0 || _anchor[j] != _anchor[i]) continue;
+                    var dj = _lrot[j].Rotate(_axis[j]); if ((SVec.Dot(dj, x) >= 0f ? 1f : -1f) != sg) continue;
+                    float c = SVec.Dot(dj, _upA); if (c > best) { best = c; top = j; }
+                }
+                var gather = (lv * anchorRot * SQuat.FromTo(d, _lrot[top].Rotate(_axis[top])) * _lrot[i]).Normalized;
+                return Nlerp(Nlerp(flat, gather, StrikeGatherAmount()), fold, StrikeZigAmount());
+            }
             float t = FoldAmount();
             return Nlerp(flat, fold, t);
         }
         public const float FoldTime = 0.3f, FoldDeg = 5f, ZigDeg = 170f;
+        // the strike fold's share of world down, and its lean off the back. Pass 17 (real build 50573054358: the tuck left rods and a
+        // cream splinter standing off behind her shoulder): straight down her own back and along it, so the pack lies on her
+        public const float StrikeWorld = 0f, StrikeBack = 0f;
         // the fold follows her tip onto her back in a death/defeat clip (or starts once she lies): from the clip's first frame, a half-closed fan
         // standing behind her upright crumpled; open while falling, it stood up as a tall panel (fresh review, build 49349603452, L367)
         public const float TiltFrom = 0.3f, TiltTo = 0.55f;   // the back direction's drop under level (sine): a stumble dips it 0.29
@@ -744,26 +833,39 @@ namespace Sigilbound.Core
         // (about 33 cm) of her shoulders, under her torso.
         SQuat LayChild(SQuat restR, int i, SVec head)
         {
-            if (FoldAmount() <= 0f) return restR;
+            // SpringRig.StrikeZig: a strike zig-zags the closed ribs too, in the plane of her back. Closed straight, each wing was a
+            // rod of about 0.6 m that reached her boot tops or poked past her head (fresh review of real build 50434001018, L367 pass 10)
+            float zs = Rig.StrikeZig > 0f && ZigAmount() <= 0f ? StrikeZigAmount() : 0f;
+            if (ZigAmount() <= 0f && zs <= 0f) return restR;   // otherwise a strike fold keeps the wing one flat panel (StrikeFoldDeg)
             int r = i; while (_parent[r] >= 0) r = _parent[r];
             var rh = _head[r];
             float h = ZigDeg * (float)Math.PI / 360f, sn = (float)Math.Sin(h), cs = (float)Math.Cos(h);
             // laid: about the vertical (the folded fan is level); not yet laid: about the fan's own normal, so it closes in its plane
-            var ax = _layNow ? new SVec(0, 1, 0) : _foldN[r].Normalized;
+            var ax = zs > 0f ? SVec.Cross(restR.Rotate(_axis[i]), _foldBack).Normalized : _layNow ? new SVec(0, 1, 0) : _foldN[r].Normalized;
             var qa = (new SQuat(ax.X * sn, ax.Y * sn, ax.Z * sn, cs) * restR).Normalized; var qb = (new SQuat(-ax.X * sn, -ax.Y * sn, -ax.Z * sn, cs) * restR).Normalized;
             var ta = head + qa.Rotate(_axis[i]) - rh; var tb = head + qb.Rotate(_axis[i]) - rh;
-            var fold = (_layNow ? ta.X * ta.X + ta.Z * ta.Z <= tb.X * tb.X + tb.Z * tb.Z : ta.Length <= tb.Length) ? qa : qb;
-            float t = FoldAmount();
+            float da = _layNow ? ta.X * ta.X + ta.Z * ta.Z : ta.Length, db = _layNow ? tb.X * tb.X + tb.Z * tb.Z : tb.Length;
+            // a tie (the first turn of a joint square to its fold axis lands both ways at the same distance) went by rounding noise:
+            // the 4 ribs of one wing turned opposite ways and flipped frame to frame, and the folded fan splayed into a V kneeling
+            // and a star face down (Defeat_Slump, L367). A tie turns toward the wing's outer side (LayRot's side), the same for every rib
+            var sd = _foldSide != null ? _foldSide[r] : new SVec(0, 0, 0);
+            var fold = (Math.Abs(da - db) > 1e-3f * Math.Max(1e-3f, Math.Max(da, db)) ? da <= db : SVec.Dot(ta - tb, sd) >= 0f) ? qa : qb;
+            float t = zs > 0f ? zs : ZigAmount();
             return Nlerp(restR, fold, t);
         }
-        float _foldT, _tiltT, _bk; bool _layNow, _haveBackT; SVec[] _foldN; SVec _backT;
+        float _foldT, _tiltT, _bk; bool _layNow, _haveBackT; SVec[] _foldN, _foldSide; SVec _backT, _foldBack;
+        float StrikeAmount() { float c = _strikeT / FoldTime; return c * c * (3f - 2f * c); }
+        // SpringRig.StrikeGather g: the first g of the strike fold closes the fan, the rest stows it (and zig-zags its ribs)
+        float StrikeZigAmount() { float g = Rig.StrikeGather, c = _strikeT / FoldTime; if (g > 0f) c = Math.Max(0f, (c - g) / (1f - g)); return c * c * (3f - 2f * c); }
+        float StrikeGatherAmount() { float g = Rig.StrikeGather, c = g > 0f ? Math.Min(1f, _strikeT / FoldTime / g) : 1f; return c * c * (3f - 2f * c); }
         // the roots' offset (anchor space) made level in this pose: the hero's back
         SVec Level(SQuat ar)
         {
             var b0 = new SVec(0, 0, 0); for (int i = 0; i < _parent.Length; i++) if (_parent[i] < 0) b0 = b0 + _lpos[i];
             var up = ar.Inverse.Rotate(new SVec(0, 1, 0)); return b0 - up * SVec.Dot(b0, up);
         }
-        float FoldAmount() { float a = _foldT / FoldTime, b = _tiltT; a = a * a * (3f - 2f * a); b = b * b * (3f - 2f * b); return Math.Max(a, b); }
+        float ZigAmount() { float a = _foldT / FoldTime, b = _tiltT; a = a * a * (3f - 2f * a); b = b * b * (3f - 2f * b); return Math.Max(a, b); }   // the lying part of the fold
+        float FoldAmount() { float a = _foldT / FoldTime, b = _tiltT, c = _strikeT / FoldTime; a = a * a * (3f - 2f * a); b = b * b * (3f - 2f * b); c = c * c * (3f - 2f * c); return Math.Max(Math.Max(a, b), c); }
         SVec _upA;
 
         // Model-space tail of joint i after the last update (tests, debugging).
@@ -781,7 +883,189 @@ namespace Sigilbound.Core
             var ar = anchorRot[_anchor[r0]];
             var b0 = new SVec(0, 0, 0); for (int i = 0; i < _parent.Length; i++) if (_parent[i] < 0) b0 = b0 + _lpos[i];
             var up = ar.Inverse.Rotate(new SVec(0, 1, 0)); var h = b0 - up * SVec.Dot(b0, up);
-            if (h.Length > 1e-4f) { _backA = h.Normalized; _upA = up.Normalized; _haveBack = true; }
+            _upA = up.Normalized;   // always: a strike fold points the spars down even when the roots sit on the anchor (no back offset)
+            if (h.Length > 1e-4f) { _backA = h.Normalized; _haveBack = true; }
+            // SpringRig.Cupped: a cupped or pleated fan has no plane of its own (the fitted one came out 37 degrees to one side for
+            // Ysabeau's rebuilt wings, so one wing's ribs folded to both sides): its plane is her back's
+            if (_haveBack && Rig.Cupped > 0f) for (int i = 0; i < _parent.Length; i++) if (_parent[i] < 0 && _layN[i].Length > 0.5f) _layN[i] = _backA;
+            if (_haveBack && (Rig.Sweep > 0f || Rig.Lift > 0f || Rig.Square > 0f || Rig.Plumb > 0f || Rig.ArmYield > 0f || Rig.MenuPose > 0f))
+            {   // SpringRig.Sweep: each root's turn sign, from its side in the fan's plane (as LayRot's strike fold): a turn +a about up
+                // moves the back's +x (up x back) toward the front, so a wing on +x turns by -a
+                _sweepSg = new float[_parent.Length]; var x = SVec.Cross(_upA, _backA).Normalized; float lowY = 9f; _lowRib = -1;
+                for (int i = 0; i < _parent.Length; i++)
+                {
+                    if (_parent[i] >= 0 || _layN[i].Length < 0.5f) continue;
+                    var d = _lrot[i].Rotate(_axis[i]); var nA = _layN[i];
+                    var down = _upA * -1f; down = (down - nA * SVec.Dot(down, nA)).Normalized;
+                    var side = d - nA * SVec.Dot(d, nA); side = side - down * SVec.Dot(side, down);
+                    _sweepSg[i] = SVec.Dot(side, x) >= 0f ? -1f : 1f;
+                    if (_sweepSg[i] < 0f) { float y = SVec.Dot(d, _upA) / Math.Max(1e-6f, d.Length); if (y < lowY) { lowY = y; _lowRib = i; } }
+                }
+            }
+        }
+        float[] _sweepSg; int _lowRib = -1;
+
+        // ---- SpringRig.LieSpread ----
+        // the fan levels over this stretch of her back tipping over (the sine of its tip from upright, as TiltFrom / TiltTo)
+        public const float LieFrom = 0.3f, LieTo = 0.9f, LieCap = 2f, LieSlope = 0.7f;
+        float _spreadT;
+        public float SpreadAmount => _spreadT;
+        // the turn that lays the fan's plane level, taken by as much as she has tipped over: the open fan turns with the fall and
+        // meets the floor spread, instead of standing behind her until she is down and dropping flat in one frame
+        SQuat LevelBy(SVec nW)
+        {
+            var q = SQuat.FromTo(nW, new SVec(0, nW.Y >= 0 ? 1 : -1, 0)); float t = _spreadT; t = t * t * (3f - 2f * t); float s = q.W < 0 ? -1f : 1f;
+            return new SQuat(q.X * s * t, q.Y * s * t, q.Z * s * t, 1f - t + q.W * s * t).Normalized;
+        }
+
+        // ---- SpringRig.ArmYield ----
+        // YieldPast: a sweeper this many degrees past the furthest sweep is between the wings (nothing to clear). YieldAxis0/1: a
+        // sweeper nearer the root's vertical than this does not count / counts in full. YieldFall: the share of the yield let go
+        // per second once clear. YieldLook: the sweepers are also tested where they will be this many seconds on (a lunge moves
+        // the hand 16 degrees a frame). YieldVMax caps that speed (a teleport is not a swing).
+        public const float YieldPast = 30f, YieldAxis0 = 0.03f, YieldAxis1 = 0.1f, YieldFall = 5f, YieldLook = 0.03f, YieldVMax = 8f;
+        public const int YieldSamples = 6;
+        sealed class Wing { public int Anchor; public SVec C, Side; public float[] El, Az, RestAz, CurEl, CurAz; public float Reach; public int[] Tips; }
+        Wing[] _wing; int[] _wingOf; readonly float[] _yld = new float[2];
+        SCapsule[] _sweep; int _nSweep, _swPn; SVec[] _swPA, _swPB, _swVA, _swVB; bool _swVel;
+        // the capsules an ArmYield fan gives way to (forearms, hands, the blade), in the anchors' space; the array is read, not kept
+        public void SetSweepers(SCapsule[] sweepers, int n) { _sweep = sweepers; _nSweep = sweepers == null ? 0 : Math.Min(n, sweepers.Length); }
+        // how far each side's fan has swung back, degrees (0 = +x side of the back, 1 = the other)
+        public float YieldDeg(int side) => _yld[side];
+        static float Ss(float x) { x = Math.Max(0f, Math.Min(1f, x)); return x * x * (3f - 2f * x); }
+        void SweepSpeeds(float dt)
+        {
+            if (_nSweep == 0) { _swPn = 0; _swVel = false; return; }
+            if (_swPA == null || _swPA.Length < _nSweep) { _swPA = new SVec[_nSweep]; _swPB = new SVec[_nSweep]; _swVA = new SVec[_nSweep]; _swVB = new SVec[_nSweep]; _swPn = 0; }
+            bool ok = _swPn == _nSweep && dt > 1e-4f && dt <= 0.25f;
+            for (int k = 0; k < _nSweep; k++)
+            {
+                if (ok)
+                {
+                    var va = (_sweep[k].A - _swPA[k]) * (1f / dt); var vb = (_sweep[k].B - _swPB[k]) * (1f / dt); float la = va.Length, lb = vb.Length;
+                    _swVA[k] = la > YieldVMax ? va * (YieldVMax / la) : va; _swVB[k] = lb > YieldVMax ? vb * (YieldVMax / lb) : vb;
+                }
+                _swPA[k] = _sweep[k].A; _swPB[k] = _sweep[k].B;
+            }
+            _swVel = ok; _swPn = _nSweep;
+        }
+        void BuildWings()
+        {   // per side, once, in the anchor's space: the roots' mean place, the outward direction, each rib's rise and sweep, the reach
+            int n = _parent.Length; _wing = new Wing[2]; _wingOf = new int[n];
+            for (int i = 0; i < n; i++) _wingOf[i] = -1;
+            for (int w = 0; w < 2; w++)
+            {
+                int nw = 0; for (int i = 0; i < n; i++) if (_parent[i] < 0 && _sweepSg[i] == (w == 0 ? 1f : -1f)) nw++;
+                var roots = new int[nw]; nw = 0; for (int i = 0; i < n; i++) if (_parent[i] < 0 && _sweepSg[i] == (w == 0 ? 1f : -1f)) roots[nw++] = i;
+                if (roots.Length == 0) continue;
+                var c = new SVec(0, 0, 0); var side = new SVec(0, 0, 0); var dirs = new SVec[roots.Length];
+                for (int k = 0; k < roots.Length; k++)
+                {
+                    int i = roots[k]; c = c + _lpos[i]; var d = _lrot[i].Rotate(_axis[i]).Normalized; dirs[k] = d;
+                    side = side + (d - _upA * SVec.Dot(d, _upA) - _backA * SVec.Dot(d, _backA));
+                }
+                if (side.Length < 1e-4f) continue;
+                side = side.Normalized;
+                var W = new Wing { Anchor = _anchor[roots[0]], C = c * (1f / roots.Length), Side = side, El = new float[roots.Length], Az = new float[roots.Length], RestAz = new float[roots.Length], CurEl = new float[roots.Length], CurAz = new float[roots.Length], Tips = new int[roots.Length] };
+                for (int k = 0; k < roots.Length; k++)
+                {
+                    int i = roots[k], j = i; float len = 0f;
+                    for (int q = i; q < n && (q == i || _parent[q] >= 0); q++) { len += _len[q]; j = q; _wingOf[q] = w; }
+                    W.Reach = Math.Max(W.Reach, len); W.Tips[k] = j;
+                    W.El[k] = (float)Math.Asin(Math.Max(-1f, Math.Min(1f, SVec.Dot(dirs[k], _upA)))); W.Az[k] = W.RestAz[k] = (float)Math.Atan2(SVec.Dot(dirs[k], _backA), SVec.Dot(dirs[k], side));
+                }
+                SortRibs(W.El, W.Az); _wing[w] = W;
+            }
+        }
+        static void SortRibs(float[] el, float[] az)
+        {
+            for (int a = 1; a < el.Length; a++) for (int b = a; b > 0 && el[b] < el[b - 1]; b--) { float t = el[b]; el[b] = el[b - 1]; el[b - 1] = t; t = az[b]; az[b] = az[b - 1]; az[b - 1] = t; }
+        }
+        // Each open fan as one piece: how far it must swing back about its root's vertical so no sweeper sample is in front of the
+        // sail at its own height (the sail's sweep there is read between the two ribs either side, from where the simulated ribs
+        // are now). It rises at once (the arm pushes it), falls back eased once clear, and only a strike clip drives it: in her run
+        // the elbows pass 5 cm behind the roots and a yield there flapped each wing shut every stride.
+        void ArmYield(SQuat[] anchorRot, SVec[] anchorPos, bool kinematic)
+        {
+            const float D2R = (float)(Math.PI / 180.0); float max = Rig.ArmYield * D2R, m = Math.Max(1e-4f, Rig.YieldMargin), dt = Step;
+            if (_wing == null) BuildWings();
+            float open = 1f - FoldAmount(); int ns = Lying || !Striking ? 0 : _nSweep; bool live = _started && !kinematic;
+            for (int w = 0; w < 2; w++)
+            {
+                var W = _wing[w]; if (W == null) continue;
+                var pr = anchorRot[W.Anchor]; var rf = SquareRot(pr, open, out var sq) ? (sq * pr).Normalized : pr;
+                var hinge = anchorPos[W.Anchor] + pr.Rotate(W.C); SVec up = rf.Rotate(_upA), back = rf.Rotate(_backA), side = rf.Rotate(W.Side);
+                int nr = W.El.Length; float was = live ? _yld[w] * D2R : 0f; float[] el = W.El, az = W.Az;
+                if (live)
+                {   // where the ribs are now (they sway up to the swing limit off their rest), or the rest they are pulled to if nearer the arm
+                    for (int k = 0; k < nr; k++)
+                    {
+                        var v = _cur[W.Tips[k]] - hinge; float a = SVec.Dot(v, side), b = SVec.Dot(v, back);
+                        W.CurEl[k] = (float)Math.Atan2(SVec.Dot(v, up), Math.Sqrt(a * a + b * b)); W.CurAz[k] = Math.Min((float)Math.Atan2(b, a), W.RestAz[k] + (Rig.Sweep * D2R + was) * open);
+                    }
+                    SortRibs(W.CurEl, W.CurAz); el = W.CurEl; az = W.CurAz;
+                }
+                float room = max - was, push = 0f, free = 1e9f;
+                for (int s = 0; s < ns; s++)
+                    for (int pass = 0; pass < (_swVel ? 2 : 1); pass++)
+                    {
+                        SVec A = _sweep[s].A, B = _sweep[s].B; float R = _sweep[s].R;
+                        if (pass == 1) { A = A + _swVA[s] * YieldLook; B = B + _swVB[s] * YieldLook; }
+                        for (int j = 0; j <= YieldSamples; j++)
+                        {
+                            float t = (float)j / YieldSamples; var v = A * (1f - t) + B * t - hinge;
+                            float a = SVec.Dot(v, side), b = SVec.Dot(v, back), h = SVec.Dot(v, up), rh = (float)Math.Sqrt(a * a + b * b); if (rh < 1e-4f) continue;
+                            float e = (float)Math.Atan2(h, rh), az0 = e <= el[0] ? az[0] : az[nr - 1];
+                            for (int q = 0; q + 1 < nr; q++) if (e > el[q] && e <= el[q + 1]) { float f = (e - el[q]) / Math.Max(1e-6f, el[q + 1] - el[q]); az0 = az[q] + (az[q + 1] - az[q]) * f; }
+                            float dr = (float)Math.Atan2(R, rh), dl = (float)Math.Atan2(R + m, rh), ex = Math.Max(el[0] - e, e - el[nr - 1]), r3 = (float)Math.Sqrt(rh * rh + h * h);
+                            // not at the hinge, not above or below the sail, not past its edge
+                            float wg = Ss((rh - YieldAxis0) / (YieldAxis1 - YieldAxis0)) * (1f - Ss((ex - dr) / (dl - dr))) * (1f - Ss((r3 - W.Reach - R) / m)); if (!(wg > 0f)) continue;
+                            float d = (float)Math.Atan2(b, a) + dl - az0;
+                            if (d <= 0f) { free = Math.Min(free, -d / wg); continue; }
+                            float past = (float)Math.Atan2(b, a) - (az0 + room);   // past the furthest sweep: between the wings
+                            push = Math.Max(push, (past > 0f ? room * (1f - Ss(past / (YieldPast * D2R))) : Math.Min(d, room)) * wg);
+                        }
+                    }
+                float pushD = push / D2R, freeD = free / D2R;
+                float now = !live ? Math.Min(Rig.ArmYield, pushD) : pushD > 1e-3f ? Math.Min(Rig.ArmYield, _yld[w] + pushD) : Math.Max(0f, _yld[w] - Math.Min(freeD, _yld[w] * Math.Min(1f, YieldFall * dt)));
+                float turn = (now - _yld[w]) * open * (w == 0 ? 1f : -1f) * D2R; _yld[w] = now;
+                if (turn != 0f && live)
+                {   // the simulated tails turn with it: the swing is the arm's push, not a spring catching up
+                    float sh = (float)Math.Sin(turn / 2f); var q = new SQuat(up.X * sh, up.Y * sh, up.Z * sh, (float)Math.Cos(turn / 2f));
+                    for (int i = 0; i < _parent.Length; i++) if (_wingOf[i] == w) { _cur[i] = hinge + q.Rotate(_cur[i] - hinge); _prev[i] = hinge + q.Rotate(_prev[i] - hinge); }
+                }
+            }
+        }
+        // a joint's animated rest: its parent's pose times its own rest; a swept fan's root (SpringRig.Sweep) turned about the back's
+        // vertical, eased out while it folds
+        SQuat RestOf(SQuat pr, int i)
+        {
+            if (_parent[i] >= 0 || _sweepSg == null || _sweepSg[i] == 0f) return (pr * _lrot[i]).Normalized;
+            float m = MenuAmount;
+            float open = 1f - FoldAmount(), h = (Rig.Sweep + Rig.MenuSweep * m + _yld[_sweepSg[i] > 0f ? 0 : 1]) * open * _sweepSg[i] * (float)Math.PI / 360f, sn = (float)Math.Sin(h);
+            // SpringRig.MenuRoll: about her back's own direction, each wing's tip rising (the wing on the back's +x turns by +a)
+            // SpringRig.MenuLowRib: the lowest rib of the weapon-side wing turns up that much more, over her drawn-back sword arm
+            float r = (Rig.MenuRoll + (i == _lowRib ? Rig.MenuLowRib : 0f)) * m * open * -_sweepSg[i] * (float)Math.PI / 360f, sr = (float)Math.Sin(r);
+            // SpringRig.Lift: about the back's side axis, the back turning down, so a level fan stands upright as the card's wings
+            float l = (Rig.Lift + Rig.MenuLift * m) * open * (float)Math.PI / 360f, sl = (float)Math.Sin(l); var x = SVec.Cross(_upA, _backA).Normalized;
+            var q = (pr * new SQuat(_backA.X * sr, _backA.Y * sr, _backA.Z * sr, (float)Math.Cos(r)) * new SQuat(_upA.X * sn, _upA.Y * sn, _upA.Z * sn, (float)Math.Cos(h)) * new SQuat(x.X * sl, x.Y * sl, x.Z * sl, (float)Math.Cos(l)) * _lrot[i]).Normalized;
+            return SquareRot(pr, open, out var sq) ? (sq * q).Normalized : q;
+        }
+        // SpringRig.Square and Plumb: the open fans as one piece turned about the model's vertical toward square behind the way she
+        // faces (model -z), and tipped upright, instead of following every twist and lean of her chest. The turn is the one that
+        // takes her back's direction to its squared, levelled one; it eases out as the fan folds (open), as she tips over (her back
+        // under 0.8 level, none under 0.5) and as she turns round (her back within 60 degrees of the model's front, none at 90)
+        bool SquareRot(SQuat pr, float open, out SQuat rot)
+        {
+            rot = SQuat.Identity;
+            float S = Rig.Square + (Rig.MenuSquare - Rig.Square) * MenuAmount;   // SpringRig.MenuSquare stands in for Square on a menu
+            if (!(S > 0f || Rig.Plumb > 0f) || !_haveBack || !(open > 0f)) return false;
+            var b = pr.Rotate(_backA); float hl = (float)Math.Sqrt(b.X * b.X + b.Z * b.Z); if (hl < 1e-4f) return false;
+            float lev = Math.Min(1f, Math.Max(0f, (hl - 0.5f) / 0.3f)), fr = Math.Min(1f, Math.Max(0f, -b.Z / hl / 0.5f));
+            float w = open * lev * lev * (3f - 2f * lev) * fr * fr * (3f - 2f * fr); if (!(w > 0f)) return false;
+            float az = (float)Math.Atan2(b.X, -b.Z) * (1f - S * w), el = (float)Math.Asin(Math.Max(-1f, Math.Min(1f, b.Y))) * (1f - Rig.Plumb * w), ce = (float)Math.Cos(el);
+            rot = SQuat.FromTo(b, new SVec((float)Math.Sin(az) * ce, (float)Math.Sin(el), -(float)Math.Cos(az) * ce));
+            return true;
         }
 
         bool UnderBody(SQuat[] anchorRot, SVec[] anchorPos)

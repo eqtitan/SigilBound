@@ -73,7 +73,9 @@ namespace Sigilbound.Core
                 Strike = new[] { "Spear_Thrust_Gown" }, Cast = "Spell_Simple_Shoot_Gown", Death = new[] { "Death01_Gown" } },
             // open fan wings: face down at the end of Defeat_Slump one half-fan stood up off her back like a sail (the halves form a V,
             // so laying the fan level leaves one half raised); on her back in Death01 the fan lies flat (L363, L364, L365)
-            ["ysabeau"] = new ClipOverride { Defeat = "Death01" },
+            // Idle_Talking_Loop raised her cutlass upright across her face for the whole clip (real build 50434001018, as Merrit's);
+            // she fidgets with Idle_Loop only
+            ["ysabeau"] = new ClipOverride { Defeat = "Death01", Fidget = new[] { "Idle_Loop" } },
             // Odo carries his club in his right fist; the jog swings that fist across his chest and buries the club in it (real build
             // 47591744519, Run frames 2 and 5). The walk keeps the fist at his side, the club swinging beside his thigh.
             // The support cast held the club 9 cm inside his belly and the talking idle 8 cm inside his hood (real build 48809648125).

@@ -102,7 +102,7 @@ const LOD2_RATIO = 0.2, LOD2_MAX = 0.25, LOD2_ERRORS = [0.02, 0.04, 0.08];
 // 60% LOD1 ceiling, because ~100 tiny separate pieces (studs, rivets) can't shrink. Only then does the error step up with
 // meshopt's Prune (tiny disconnected pieces may vanish at LOD1 distance); a hero whose first pass is at or under 60% keeps
 // exactly its old LOD1.
-// Faces the simplifier must leave whole (L471): it sees shape only, so a nose bridge or an eyelid went first and the eyes smeared
+// Faces the simplifier must leave whole (L472): it sees shape only, so a nose bridge or an eyelid went first and the eyes smeared
 // (the 2026-12-21 review: Ambrose, Bastian, Dorian at Low). id: the way the face looks (degrees from +z towards +x), then what counts
 // as face: depth from the body's axis that way, and a height range (metres). A face is 250-970 triangles; the body thins to make room.
 const FACE_LOCK = { dorian: [30, 0.03, 1.58, 1.8] };

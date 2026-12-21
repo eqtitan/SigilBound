@@ -111,9 +111,20 @@ namespace Sigilbound.Client
         void SetCurrent(string name)
         {
             _current = name;
-            if (!_springsLooked) { _springs = Root != null ? Root.GetComponentInChildren<SpringBones>(true) : null; _springsLooked = _springs != null; }
+            if (!_springsLooked) { _springs = Root != null ? Root.GetComponentInChildren<SpringBones>(true) : null; _springsLooked = _springs != null; if (_springsLooked && _menu) _springs.SetMenu(true); }
             if (_springs != null) _springs.SetLying(LyingClip(name) || _names.TryGetValue(name, out var c) && LyingClip(c));
+            if (_springs != null) _springs.SetStriking(StrikeClip(name) || _names.TryGetValue(name, out var s) && StrikeClip(s));
         }
+        // shown on a menu (CharacterView.OnMenu): told to the spring bones, for SpringRig.MenuPose
+        bool _menu;
+        public void SetMenu(bool on)
+        {
+            _menu = on;
+            if (!_springsLooked) { _springs = Root != null ? Root.GetComponentInChildren<SpringBones>(true) : null; _springsLooked = _springs != null; }
+            if (_springs != null) _springs.SetMenu(on);
+        }
+        // a strike or an ult: SpringRig.StrikeFold folds a fan out of the sword arm's way (L367)
+        static bool StrikeClip(string n) => n != null && (n.StartsWith("Sword_Attack", StringComparison.Ordinal) || n.StartsWith("Ult_", StringComparison.Ordinal));
         static bool LyingClip(string n) => n != null && (n.StartsWith("Death", StringComparison.Ordinal) || n.StartsWith("Defeat", StringComparison.Ordinal));
         string _current; bool _frozen; readonly Dictionary<AnimationState, float> _frozenSpeeds = new Dictionary<AnimationState, float>();
 
@@ -947,6 +958,18 @@ namespace Sigilbound.Client
         // not help (build 50692417402), because the ramp only shapes direct light and that cloth gets none.
         // mirror: 1 = the rect is tested at v and 1 - v, 0 = only where it really is (nyssa_parts.py cloak block; her body is painted in
         // the mirror). Her dark cloak went pale and striped in the crouched ready pose (build 50811856094 pilot-legacy-nyssa-idle).
+        // Ysabeau's dark leggings (L367): a thigh pointing at the camera in her death is edge-on all round and took the element rim
+        // plus the sun's edge light as one pale mint patch (build 50573054358); her leggings have their own block across the
+        // atlas's middle row (blenderforge ysabeau_legcalm.py), which is its own mirror. Her ramp is as before (1).
+        // Her hair shares the rect (ysabeau_haircalm.py, real build 50763800946): the side walls of its layers, seen edge-on behind an
+        // ear or inside a lock, drew as grey-green shards; its two strand swatches sit in a strip under the leggings block and the
+        // rect, still centred on the middle row, holds both and nothing else. Share kept 0: at 0.15 the thigh still read pale.
+        // Her standing collar, the shirt's neckband inside it and her shoulder caps use flat texels inside the rect too
+        // (ysabeau_cardfit.py): dark leather and a neck ring took the edge light as pale scraps beside her face.
+        // Body pass 12 (real build 50793245030): her bodice's side and back, seen edge-on under the shoulder cap, drew as a bright cream
+        // patch through a turn, so the rect grew to the atlas's left block, still its own mirror, and her bodice with its waist cloth,
+        // her sleeves, her neck and the plain skin under her jaw moved into it; her head, hands, boots and bracers moved out
+        // (ysabeau_bodicecalm.py, ysabeau_neckcalm.py). Facing cloth keeps its full light: only the edge-on share is dropped.
         // Named values, one hero a line: a row says only what differs from the defaults.
         internal sealed class CalmEdge { public Vector4 rect; public float keep = 0.15f, ramp = 0f, fold = 0f, mirror = 1f; }
         internal static readonly Dictionary<string, CalmEdge> CalmEdgeOf = new Dictionary<string, CalmEdge>
@@ -955,6 +978,7 @@ namespace Sigilbound.Client
             ["pyrrhus"] = new CalmEdge { rect = new Vector4(0.07812f, 0.34375f, 0.10156f, 0.36719f), fold = 0.08f },
             ["nyssa"] = new CalmEdge { rect = new Vector4(0.247f, 0.803f, 1f, 1f), mirror = 0f },
             ["stormbearer"] = new CalmEdge { rect = new Vector4(0.66667f, 0.00781f, 0.68229f, 0.03125f), fold = 0.08f },
+            ["ysabeau"] = new CalmEdge { rect = new Vector4(0f, 0.25f, 0.40430f, 0.75f), keep = 0f, ramp = 1f },
         };
 
         // Heroes whose metal map marks their real gold (Resources/GoldMapped.txt, one hero id per line, '#' comments): the shader's
@@ -996,7 +1020,12 @@ namespace Sigilbound.Client
         // sun's shadow taken away inside one UV rect of the texture (glTF UV: v runs down). Morwenna had dark stripes down one cheek on
         // the home screen, from her thorn circlet and hair, never on her card, which draws no shadows. The rect holds her face, chin and
         // neck and nothing else (blenderforge uv_face_cut.py); soft_fade.py stores a fade at the rim in the model.
-        internal static readonly Dictionary<string, (Vector4 rect, float lift)> SoftShadeOf = new Dictionary<string, (Vector4, float)> { ["morwenna"] = (new Vector4(0.7988f, 0.75f, 1f, 1f), 0.7f), ["dorian"] = (new Vector4(0.667f, 0.502f, 1f, 1f), 0.7f) };
+        // Ysabeau had a dark smudge beside her mouth when hit (ysabeau_faceclear.py); her model's vertex colour is white, so the lift is full.
+        internal static readonly Dictionary<string, (Vector4 rect, float lift)> SoftShadeOf = new Dictionary<string, (Vector4, float)> { ["morwenna"] = (new Vector4(0.7988f, 0.75f, 1f, 1f), 0.7f), ["ysabeau"] = (new Vector4(0f, 0.755f, 0.165f, 0.97f), 0.7f), ["dorian"] = (new Vector4(0.667f, 0.502f, 1f, 1f), 0.7f) };
+        // A second rect with its own share (shader _SoftShadeRect2/_SoftShade2): Ysabeau's sails take no cast shadow. One thin sheet whose two
+        // faces share a sky normal falls in its own shadow map: a staircase line across every panel and a comb along the ribs (real build
+        // 50820975778). The rect is her painted sail patch (blenderforge ysabeau_sailpaint.py keeps the patch there, or prints the new row).
+        internal static readonly Dictionary<string, (Vector4 rect, float lift)> SoftShade2Of = new Dictionary<string, (Vector4, float)> { ["ysabeau"] = (new Vector4(0.2642f, 0.6401f, 0.3179f, 0.7407f), 1f) };
 
         static Material HdMaterial(string id, Texture2D alb, Texture2D nrm, Texture2D maskTex, Element el, bool hollow, bool titan = false, Texture2D aoTex = null)
         {
@@ -1008,6 +1037,7 @@ namespace Sigilbound.Client
             if (!titan && DarkLiftOf.TryGetValue(id, out var darkLift) && mat.HasProperty("_DarkLift")) mat.SetFloat("_DarkLift", darkLift);
             if (!titan && MidLiftOf.TryGetValue(id, out var midLift) && mat.HasProperty("_MidLift")) mat.SetFloat("_MidLift", midLift);
             if (!titan && SoftShadeOf.TryGetValue(id, out var soft) && mat.HasProperty("_SoftShadeRect")) { mat.SetVector("_SoftShadeRect", soft.rect); mat.SetFloat("_SoftShade", soft.lift); }
+            if (!titan && SoftShade2Of.TryGetValue(id, out var soft2) && mat.HasProperty("_SoftShadeRect2")) { mat.SetVector("_SoftShadeRect2", soft2.rect); mat.SetFloat("_SoftShade2", soft2.lift); }
             if (mat.HasProperty("_BaseMap")) mat.SetTexture("_BaseMap", alb);
             mat.mainTexture = alb;
             if (nrm != null && mat.HasProperty("_BumpMap")) { mat.SetTexture("_BumpMap", nrm); mat.EnableKeyword("_NORMALMAP"); }

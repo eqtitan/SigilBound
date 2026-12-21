@@ -1782,7 +1782,7 @@ namespace Sigilbound.Client
         }
 
         // A hanging weapon at both qualities, whole in the picture: standing, falling and lying, from both sides. The clip tour films
-        // High only and the menu shots cut off below the hand, so nobody could see Dorian's anchor on Low (L473, 2026-12-21).
+        // High only and the menu shots cut off below the hand, so nobody could see Dorian's anchor on Low (L474, 2026-12-21).
         IEnumerator HangShots(CharacterView v, string id, string tier)
         {
             const float H = 2.3f; var m = v.Hero; var rest = m.Style.Idle ?? m.Style.Ready; string fall = m.Style.Death != null && m.Style.Death.Length > 0 ? m.Style.Death[0] : null;
@@ -1822,7 +1822,7 @@ namespace Sigilbound.Client
                 look = b.center;
                 // the whole head in view, and no further off than that: a head bigger than the default distance holds (Dorian, run
                 // 50595230408) filled the crop past its forehead. Its widest half size plus 5 cm fits the 34 degree crop, from its near
-                // side; the box's half diagonal backed off so far that a head filled a third of the shot (run 50693317486; L470)
+                // side; the box's half diagonal backed off so far that a head filled a third of the shot (run 50693317486; L471)
                 float half = Mathf.Max(b.extents.x, Mathf.Max(b.extents.y, b.extents.z));
                 dist = Mathf.Max(dist, (half + 0.05f) / Mathf.Tan(17f * Mathf.Deg2Rad) + half);
                 // a side view whose line to the face runs through the hero's own shoulder or arm swings toward the front
@@ -2430,7 +2430,7 @@ namespace Sigilbound.Client
                 foreach (var bone in r.bones) if (bone != null) Add(bone.position);
             }
             foreach (var r in v.GetComponentsInChildren<MeshRenderer>()) if (r.enabled) { Add(r.bounds.min); Add(r.bounds.max); }
-            // the posed mesh too: a big boot reaches past its toe bone and the margin (Dorian lying, Death-4 in run 50693317486; L469)
+            // the posed mesh too: a big boot reaches past its toe bone and the margin (Dorian lying, Death-4 in run 50693317486; L470)
             foreach (var p in WorldVerts(v.gameObject)) Add(p);
             if (!any) return false;
             b.Expand(0.4f);
