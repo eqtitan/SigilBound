@@ -5343,7 +5343,17 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Systems: hero-models, character-td
 - Symptom: proof 50841339990, Low quality on the hero screen: Ambrose's left glove ended in pale lilac shards and Bastian's chest straps in white chips. High quality was clean, and the offline previews (no edge light) showed nothing.
 - Cause: meshopt simplify measures shape only. Fingers and thin straps collapsed, and the vertices left over carried normals from round the corner, which the edge light turns pale.
-- Fix: prepare-models LOD_SHADE gives those two heroes simplifyWithAttributes with the normals (weight 0.3, error 0.02) and keeps finger skin whole; 8,103 -> 9,069 and 11,314 -> 11,255 triangles. Not for all: it opened small cracks in Dorian's coat at the same count.
-- Prevention: look at the Low hero-screen shots of every new hero, hands and straps included, not only the face. Preview with `shadow_view.mjs` (its edge light is on by default): a patch whose normals are wrong lights up offline as it does in the game. meshopt's Prune drops chain links, so never use it on a chain hero.
-- Related: L499, L513
+- Fix: prepare-models LOD_SHADE gives those two heroes simplifyWithAttributes with the normals (weight 0.3, error 0.02) and keeps finger skin whole; 8,103 -> 9,069 triangles for Ambrose. Bastian also keeps his hair, torn cowl, straps, buckle and chain hand whole, which fits under the 60% ceiling (9,842) only because his doubled hands went first (L515). Not for all: it opened small cracks in Dorian's coat at the same count.
+- Prevention: look at the Low hero-screen shots of every new hero, hands and straps included, not only the face. Preview with `shadow_view.mjs` (its edge light is on by default): a patch whose normals are wrong lights up offline as it does in the game. meshopt's Prune drops chain links, so never use it on a chain hero. Its Permissive flag thins across texture seams but smears black over skin and boots. When a Low model looks wrong, count its triangles per bone first: one dense part can eat the budget.
+- Related: L499, L513, L515
 - Evidence: unity/Tools~/models/prepare-models.mjs; run 50841339990, 1008-face-ambrose-low-menu-Neutral.jpg
+
+## L515 - A hero wore both hands twice: 2,438 triangles nobody could see
+- Status: solved
+- Systems: hero-models, character-td
+- Symptom: Bastian's Low model could not get under the 60% triangle ceiling while keeping his hair, cowl and straps. The pull was to raise the ceiling for him; HeroTextureLodTests refused it.
+- Cause: counting triangles per bone showed 4,216 in the hands on 1,252 points. Both hands and forearms were in the mesh twice, same points, colours and weights, on different texture spots. Main ships it too.
+- Fix: blenderforge/drop_doubles.mjs removes the copy drawn first (ZTest LEqual shows the last one, so the picture stays); 18,927 -> 16,489 triangles, 22,739 -> 19,903 vertices.
+- Prevention: when a model will not fit its budget, count triangles per bone and look for exact doubles before raising the budget or thinning visible parts.
+- Related: L514
+- Evidence: unity/Tools~/blenderforge/drop_doubles.mjs; unity/Tools~/models/heroes_hd/SB_Hero_bastian_HD.glb

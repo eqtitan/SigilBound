@@ -119,13 +119,15 @@ function faceLock(doc, id) {
 // Heroes whose LOD1 must also keep the surface directions, not only the shape (L514): on Low, Ambrose's glove ended in pale shards and
 // Bastian's chest straps in white chips on the hero screen, because the points left over carried normals from round the corner and the
 // edge light hit them. Normals weigh in at LOD_SHADE_W and the named bones' skin (fingers) stays whole. Not for everyone: at the same
-// triangle count it opened small cracks in Dorian's coat.
-const LOD_SHADE = { ambrose: /^(hand|thumb|index|middle|ring|pinky)_/, bastian: /^(thumb|index|middle|ring|pinky)_/ }, LOD_SHADE_W = 0.3, LOD_SHADE_ERR = 0.02;
+// triangle count it opened small cracks in Dorian's coat. Bastian keeps his chain hand, hair and torn cowl.
+const LOD_SHADE = { ambrose: /^(hand|thumb|index|middle|ring|pinky)_/, bastian: /^((thumb|index|middle|ring|pinky)_.*_l$|Head|neck_01|clavicle_)/ }, LOD_SHADE_W = 0.3, LOD_SHADE_ERR = 0.02;
+// ...and a box of front skin kept whole: [half width, min z, min y, max y]; his chest straps, their ring and the belt buckle
+const LOD_SHADE_BOX = { bastian: [0.2, 0.08, 0.98, 1.3] };
 function shadeLock(doc, id, lock) {
-  const re = LOD_SHADE[id]; if (!re) return null;
-  const prim = doc.getRoot().listMeshes()[0].listPrimitives()[0], N = prim.getAttribute("NORMAL"), J = prim.getAttribute("JOINTS_0"), Wt = prim.getAttribute("WEIGHTS_0"), nv = N.getCount();
-  const keep = doc.getRoot().listSkins()[0].listJoints().map((n) => re.test(n.getName())), attr = new Float32Array(nv * 3), all = lock ? lock.slice() : new Uint8Array(nv), ne = [], je = [], we = [];
-  for (let i = 0; i < nv; i++) { N.getElement(i, ne); attr.set(ne.slice(0, 3), i * 3); J.getElement(i, je); Wt.getElement(i, we); let w = 0; for (let k = 0; k < 4; k++) if (keep[je[k]]) w += we[k]; if (w > 0.3) all[i] = 1; }
+  const re = LOD_SHADE[id], box = LOD_SHADE_BOX[id]; if (!re) return null;
+  const prim = doc.getRoot().listMeshes()[0].listPrimitives()[0], N = prim.getAttribute("NORMAL"), P = prim.getAttribute("POSITION"), J = prim.getAttribute("JOINTS_0"), Wt = prim.getAttribute("WEIGHTS_0"), nv = N.getCount();
+  const keep = doc.getRoot().listSkins()[0].listJoints().map((n) => re.test(n.getName())), attr = new Float32Array(nv * 3), all = lock ? lock.slice() : new Uint8Array(nv), ne = [], je = [], we = [], pe = [];
+  for (let i = 0; i < nv; i++) { N.getElement(i, ne); attr.set(ne.slice(0, 3), i * 3); J.getElement(i, je); Wt.getElement(i, we); let w = 0; for (let k = 0; k < 4; k++) if (keep[je[k]]) w += we[k]; if (w > 0.3) all[i] = 1; if (box) { P.getElement(i, pe); if (Math.abs(pe[0]) < box[0] && pe[2] > box[1] && pe[1] > box[2] && pe[1] < box[3]) all[i] = 1; } }
   return { attr, lock: all };
 }
 const LOD1_CEIL = 0.6, LOD1_ERRORS = [0.01, 0.02, 0.04];
