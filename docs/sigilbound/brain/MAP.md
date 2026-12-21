@@ -318,8 +318,7 @@ graph LR
   L292 --> L347[L347 boss flake: a unit on the 18% line, not Hask: log the smallest unit first]
   L005 --> L348[L348 upload stalls: short stall timeout, step limit, retry under a new name]
   L221 --> L349[L349 serial display matrix was every proof's longest job: split across runners]
-  L349 --> L460[L460 a cut-off tour only warned: now it fails and names the missing shots]
-  L460 --> L463[L463 a stale auto-revert PR switches the auto-revert off]
+  L349 --> L460[L460 a cut-off matrix tour only warned: now it fails and names the missing shots]
   L005 --> L352[L352 one GitHub API limit for every session: gh run watch -i 180, one watcher per run]
   L039 --> L353[L353 cloth cannot follow a fast fall or spin: carry it]
   L039 --> L354[L354 a flail skinned to the hand is a pole]
@@ -386,6 +385,8 @@ graph LR
   L441 --> L442[L442 the mask starved the check: hide units and effects for the three renders]
   L434 --> L435[L435 A/B one frame apart measured battle motion: three renders of one frame plus an A/A control]
   L429 --> L436[L436 Low renderer peak was skill effects: FxBudget caps them on Low]
+  L349 --> L460[L460 a cut-off tour only warned: now it fails and names the missing shots]
+  L460 --> L463[L463 a stale auto-revert PR switches the auto-revert off]
 ```
   L007 --> L112[L112 credits coverage table and test]
   L026 --> L113[L113 tours never save: fixture from the tour]
