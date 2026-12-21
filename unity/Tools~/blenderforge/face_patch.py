@@ -10,6 +10,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import glb_io as G
 from PIL import Image, ImageDraw
 from scipy import ndimage
+def bary(w): w = np.clip(w, 0, 1); return w / w.sum(1, keepdims=True)        # clipped weights must sum to 1 again, or edge texels sample far away
 ap = argparse.ArgumentParser(); ap.add_argument("src"); ap.add_argument("dst"); ap.add_argument("x0", type=int); ap.add_argument("y0", type=int); ap.add_argument("size", type=int)
 ap.add_argument("--box", required=True); ap.add_argument("--map", nargs=3, action="append"); ap.add_argument("--under", default="", help="y,z: below this y only faces in front of this z (the neck lies behind the chin)")
 ap.add_argument("--nz", type=float, default=0.30); a = ap.parse_args()
@@ -59,7 +60,7 @@ for src, dst, kind in a.map:
         c3 = newU[F2[t]] * [W, H]; o3 = oldU[F2[t]] * [W, H]; l0 = np.maximum(np.floor(c3.min(0)).astype(int) - 1, 0); h0 = np.minimum(np.ceil(c3.max(0)).astype(int) + 2, [W, H]); T = np.c_[c3, np.ones(3)]
         if abs(np.linalg.det(T)) < 1e-9: continue
         m = Image.new("L", tuple(int(v) for v in h0 - l0), 0); ImageDraw.Draw(m).polygon([tuple(v) for v in c3 - l0], fill=255)
-        y, x = np.where(np.asarray(m) > 0); y = y + l0[1]; x = x + l0[0]; q = np.clip(np.c_[x + .5, y + .5, np.ones(len(x))] @ np.linalg.inv(T), 0, 1) @ o3 - 0.5
+        y, x = np.where(np.asarray(m) > 0); y = y + l0[1]; x = x + l0[0]; q = bary(np.c_[x + .5, y + .5, np.ones(len(x))] @ np.linalg.inv(T)) @ o3 - 0.5
         im[y, x] = [128, 128, 255] if kind == "NRM" else np.stack([ndimage.map_coordinates(s0[..., k], [q[:, 1], q[:, 0]], order=1, mode="nearest") for k in range(im.shape[2])], 1); done[y, x] = True
     X = np.array([a.x0, a.y0, a.x0 + a.size, a.y0 + a.size]) * [W / AW, H / AH, W / AW, H / AH]; X = X.astype(int); inn = np.zeros((H, W), bool); inn[X[1]:X[3], X[0]:X[2]] = True
     d, (iy, ix) = ndimage.distance_transform_edt(~done, return_indices=True); g = inn & ~done; im[g] = im[iy[g], ix[g]]
