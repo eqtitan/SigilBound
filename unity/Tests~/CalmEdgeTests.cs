@@ -99,12 +99,17 @@ static class CalmEdgeTests
               && calmTerms == 6,
             $"calm edge: the painted shader declares _CalmRect (2,2,2,2) and _CalmEdge 1 and multiplies its 6 edge terms by calm ({calmTerms} found)");
         string models = File.ReadAllText(Path.Combine(client, "HeroModels.cs"));
-        var row = Regex.Match(models, @"CalmEdgeOf = new Dictionary<string, \(Vector4, float, float, float, float\)> \{(.*?)\};");
-        var ids = row.Success ? Regex.Matches(row.Groups[1].Value, "\\[\"(\\w+)\"\\]").Cast<Match>().Select(m => m.Groups[1].Value).ToList() : null;
-        check(ids != null && ids.Count == 3 && ids[0] == "leofric" && ids[1] == "nyssa" && ids[2] == "pyrrhus" && row.Groups[1].Value.Contains("new Vector4(0.1875f, 0.42969f, 0.21094f, 0.45312f), 0.15f, 0f, 1f, 0f)")
-              && row.Groups[1].Value.Contains("new Vector4(0.247f, 0.803f, 1f, 1f), 0.15f, 0f, 0f, 0f)") && row.Groups[1].Value.Contains("[\"pyrrhus\"] = (new Vector4(0.07812f, 0.34375f, 0.10156f, 0.36719f), 0.15f, 0f, 1f, 0.08f)")
-              && models.Contains("CalmEdgeOf.TryGetValue(id, out var calm) && mat.HasProperty(\"_CalmRect\")) { mat.SetVector(\"_CalmRect\", calm.rect); mat.SetFloat(\"_CalmEdge\", calm.keep); mat.SetFloat(\"_CalmRamp\", calm.ramp); mat.SetFloat(\"_CalmMirror\", calm.mirror); mat.SetFloat(\"_CalmFold\", calm.fold); }"),
-            $"calm edge: HeroModels.CalmEdgeOf holds only leofric, nyssa and pyrrhus with their rects, edge share, ramp share, mirror and fold (rows: {(ids == null ? "not found" : string.Join(", ", ids))})");
+        var row = Regex.Match(models, @"CalmEdgeOf = new Dictionary<string, CalmEdge>\s*\{(.*?)\n\s*\};", RegexOptions.Singleline);
+        var rows = row.Success ? Regex.Matches(row.Groups[1].Value, "\\[\"(\\w+)\"\\] = new CalmEdge \\{ (.*?) \\},").Cast<Match>().ToDictionary(m => m.Groups[1].Value, m => m.Groups[2].Value) : new System.Collections.Generic.Dictionary<string, string>();
+        bool Row(string id, string want) => rows.TryGetValue(id, out var got) && got == want;
+        check(rows.Count == 3
+              && Row("leofric", "rect = new Vector4(0.1875f, 0.42969f, 0.21094f, 0.45312f)")
+              && Row("pyrrhus", "rect = new Vector4(0.07812f, 0.34375f, 0.10156f, 0.36719f), fold = 0.08f")
+              && Row("nyssa", "rect = new Vector4(0.247f, 0.803f, 1f, 1f), mirror = 0f")
+              && models.Contains("internal sealed class CalmEdge { public Vector4 rect; public float keep = 0.15f, ramp = 0f, fold = 0f, mirror = 1f; }"),
+            $"calm edge: HeroModels.CalmEdgeOf holds only leofric, pyrrhus and nyssa, each naming only what differs from keep 0.15, ramp 0, fold 0, mirror 1 (rows: {string.Join(", ", rows.Keys)})");
+        check(models.Contains("CalmEdgeOf.TryGetValue(id, out var calm) && mat.HasProperty(\"_CalmRect\")) { mat.SetVector(\"_CalmRect\", calm.rect); mat.SetFloat(\"_CalmEdge\", calm.keep); mat.SetFloat(\"_CalmRamp\", calm.ramp); mat.SetFloat(\"_CalmMirror\", calm.mirror); mat.SetFloat(\"_CalmFold\", calm.fold); }"),
+            "calm edge: every named value of a hero's row reaches its own shader setting");
 
         // 6. Nyssa's rect (mirror 0: only the flipped v, as glTFast stores it) holds her cloak and nothing else, and nothing in the mirror is calmed
         float[] nys = { 0.247f, 0.803f, 1f, 1f };

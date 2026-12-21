@@ -8,6 +8,13 @@
 ## 2026-12-21 | Nyssa's long cloak
 change: Nyssa wears a long dark cloak like her card.
 
+## 2026-12-21 | Cloth capes and a truer Nyssa
+change: Pyrrhus wears a dark cloth cape that hangs and sways, instead of a stiff red one.
+change: Leofric's cape is real cloth too: it hangs close down his back, sways as he moves and settles on the ground when he falls.
+change: Nyssa matches her portrait card: deep purple moth wings with glowing violet eye-spots, feathered antennae, near-black leather and a tattered grey cloak.
+fix: Nyssa's wings no longer stretch pale sheets to her arms.
+fix: Morwenna's upper arms join her shoulders cleanly.
+
 ## 2026-12-20 | Sparks keep their colour
 fix: Fire and ember sparks are orange again instead of pale yellow, and coloured sparks keep their colour.
 

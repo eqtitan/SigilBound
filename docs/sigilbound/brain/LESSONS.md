@@ -4781,7 +4781,17 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L411, L018, L458, L023
 - Evidence: commits 0da3d9d00, c04341f5c; runs 50676008777, 50682002691, 50687574489
 
-## L460 - Upright-only cape gravity leaves the cape standing out like a shelf on a hero whose ready pose is a crouch
+## L460 - A display-matrix tour cut off by its time limit was only a warning, so a build went out with a shot never checked
+- Status: solved
+- Systems: ci, tooling
+- Symptom: main build 2295 (run 50813787133, c1a6a769) was green and published, but its budget summary counted 55 shots, not 56: matrix-battle-boss-staged on tablet-4x3-land was never taken. The log said "stopping the player: time limit of 360 s" and a warning "did not reach DONE". The before run 50819148541 on the same commit lost the same shot, and so did build 2238 (5c82ece1) unnoticed.
+- Cause: runner speed, as in L234, not a hang and not the new content. The tablet tour took 266-328 s on most runners and is cut at 370 s on the slowest, where the 20:9 phone in the same job took 327-328 s against 237-287 s. The 360 s limit was sized on the faster ones. The step then only warned, and it skipped every layout check of a shape without DONE, so 47 good shots went unread too.
+- Fix: 480 s per shape, the job's own limit 130 minutes. The layout checks read whatever was shot. tools/ci/matrix-check.mjs compares the folder with tools/ci/matrix-shots.txt (48 shots, 7 with a budget line) and fails the job naming what is missing; the publish waits for that job.
+- Prevention: a gate that measures shots must also count them against a written list: "0 over budget" says nothing about a shot that was never taken. When reporting a build, compare the number of shots checked with the last build before reading the peaks. A new matrix screen goes into matrix-shots.txt (the check warns until it does). CiWorkflowTests pins the limit, the job time and the check.
+- Related: L234, L221, L349, L045
+- Evidence: .github/workflows/sigilbound-unity.yml display-matrix-part; tools/ci/matrix-check.test.mjs; runs 50813787133, 50819148541, 50666144653
+
+## L461 - Upright-only cape gravity leaves the cape standing out like a shelf on a hero whose ready pose is a crouch
 - Status: solved
 - Systems: rig-runtime, character-td, hero-models
 - Symptom: real build 50811856094: Nyssa's waist-length cloak stuck straight out behind her in her ready pose (turntable, pilot idle, gear idle), stiff, with a gap under it. The gates were clean (cape_legs n 0, tent 1.45) and the standing, running and attack frames looked right.
@@ -4791,12 +4801,12 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L254, L454, L039, L458
 - Evidence: commit e21379cc0 (art/nyssa-long-capelet); runs 50811856094 (fault) and 50819809743 (fixed); gear_sim.mjs with SB_RIG_SET reproduces it
 
-## L461 - A long dark cloak on an image-to-3D hero: folds that read as pale hair, spikes of the old mesh, and a calm rect whose mirror was not free
+## L462 - A long dark cloak on an image-to-3D hero: folds that read as pale hair, spikes of the old mesh, and a calm rect whose mirror was not free
 - Status: solved
 - Systems: hero-models, shaders, character-td
 - Symptom: Nyssa's long cloak (procedural, nyssa_parts.py) read in build 50743475967 as pale streaked hair with a dotted line down the spine, a collar lip stood up behind the hood in Run, and the old mesh's shoulder points stood 7-12 cm off her swinging arms. In build 50811856094 the darker cloth still went pale and striped wherever it was edge-on (crouch, hit, run-1).
 - Cause: (1) many narrow painted folds with strong light and dark, on paint much lighter than the hood; (2) one quad column at the spine wrapped the whole texture width; (3) the collar followed the hood rim outwards; (4) the points are weighted to the arms, under a cloth weighted to the trunk; (5) the boosted dark-paint rim and the painterly ramp (L454). The calm rect tests v and 1 - v, and the mirror of her cloak block is painted body (about 15% of it), so Leofric's switch could not be copied.
 - Fix: paint 43,39,48 with fewer, softer folds; the spine strip rewrapped past the block's edge; the collar capped inside the hood rim; the points folded to 6 cm round the arm's centre line (moved as welded points: single corners tore, deleted faces opened 150-220 cm of holes); CalmEdgeOf nyssa with the new _CalmMirror 0, which tests only the flipped v that glTFast stores (default 1: every other hero exactly as before, CalmEdgeTests).
 - Prevention: paint folds on dark cloth fewer and softer than looks right offline; before copying a CalmEdgeOf row check what is painted in the rect's mirror, and add the test that the rect holds only the cloth (it caught a rect 0.007 too wide that clipped her antennae). Tuck old geometry by moving welded points, never by deleting faces.
-- Related: L454, L458, L459, L456, L460
+- Related: L454, L458, L459, L456, L461
 - Evidence: commits 7b1ce58e2, 79d54389a, 6cc7f99e9, e21379cc0 (art/nyssa-long-capelet); runs 50743475967, 50811856094, 50819809743 (fresh reviewer: GO WITH NOTES, no new fault at battle size)
