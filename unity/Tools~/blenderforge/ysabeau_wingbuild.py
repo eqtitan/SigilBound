@@ -16,6 +16,8 @@ What it does, on any GLB of her that has the rib chains sb_35..38 (left) and sb_
   - all sail triangles take their colour from ONE clean patch of the painted parchment (the old sheets used 21 patches of
     different brightness, so the fans differed in colour), all rods from one rod strip. No texel is changed.
 The old wing had 24 zero-area triangles on the right root mapped to grey single texels (the dark shards): they are gone.
+Rods (L367 pass 18): each rod vertex takes the sail's normal on its side, so a rod is lit as the sail it lies on. Its narrow side
+walls faced the sky and caught the light as a pale dotted line a pixel wide along the level ribs (real build 50746133902).
 Run LAST on the shipped GLB (after ysabeau_fan / ysabeau_hair / the look scripts); it replaces ysabeau_wingroots.py."""
 import sys, os, math, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -28,7 +30,7 @@ P = dict(
     s0=45, s1=25, s2=45, s3=25,
     l0=0.60, l1=0.74, l2=0.82, l3=0.84,
     mid=0.93,                            # the middle line of a sector, as a share of the two ribs' mean length
-    rod0=0.011, rod1=0.006, lead=1.35,   # rod half-width at the root and at the tip; the leading spar is thicker
+    rod0=0.012, rod1=0.008, lead=1.25,   # rod half-width at the root and at the tip; the leading spar is thicker (a 6 mm tip was under a pixel at battle distance)
 )
 for kv in os.environ.get('YS_WING', '').split(','):
     if '=' in kv: k, v = kv.split('='); assert k in P, k; P[k] = float(v)
@@ -64,7 +66,7 @@ for s, ns in ((1, LEFT), (-1, RIGHT)):
             nd['translation'] = [float(x) for x in (R3.T @ ((root[s] - p3) if k == 0 else d * seg))]
 
 # 2. the sails and rods
-V, N, UV, J, W, F = [], [], [], [], [], []; sheets, rodsf = [], []
+V, N, UV, J, W, F = [], [], [], [], [], []; sheets, rodsf, rodn, rodt = [], [], [], []
 def add(p, uv, joints):   # joints: [(joint index, weight)]
     V.append(p); UV.append(uv); jj = [q for q, _ in joints] + [0] * (4 - len(joints)); ww = [w for _, w in joints] + [0.0] * (4 - len(joints))
     J.append(jj); W.append(ww); N.append([0.0, 0.0, 0.0]); return len(V) - 1
@@ -109,6 +111,7 @@ for s, ns in ((1, LEFT), (-1, RIGHT)):
                 ang = math.pi / 4 + q * math.pi / 2; off = (math.cos(ang) * u + math.sin(ang) * w) * r
                 # each side of the tube has its own vertices (hard edges): corner q is used by side q and side q - 1
                 ring.append([add(cen + off, [ROD_U[0] + (ROD_U[1] - ROD_U[0]) * (m % 2), ROD_V[0] + (ROD_V[1] - ROD_V[0]) * k / 3], [(jk(c, k), 1.0)]) for m in range(2)])
+                rodn.extend((i, w * (1.0 if math.sin(ang) > 0 else -1.0)) for i in ring[-1])
             rings.append(ring)
         f0 = len(F)
         for k in range(3):
@@ -116,6 +119,7 @@ for s, ns in ((1, LEFT), (-1, RIGHT)):
                 a, c_ = rings[k][q][0], rings[k][(q + 1) % 4][1]; d_, e_ = rings[k + 1][(q + 1) % 4][1], rings[k + 1][q][0]
                 tri(a, c_, d_); tri(a, d_, e_)
         t0 = add(root[s] + d * (L[c] + 0.004), [ROD_U[0], ROD_V[1]], [(jk(c, 3), 1.0)])   # a small point closes the tip
+        rodt.append(t0)
         for q in range(4): tri(rings[3][q][0], rings[3][(q + 1) % 4][1], t0)
         rodsf.append((f0, len(F), root[s], d))
 V, N, UV, J, W, F = np.array(V), np.array(N), np.array(UV), np.array(J), np.array(W), np.array(F)
@@ -130,6 +134,10 @@ for f0, f1, r0, d in rodsf:   # a rod's sides face away from its axis
 fn = face_n()
 for k in range(3): np.add.at(N, F[:, k], fn)
 N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-12)
+# a rod is lit as the sail it lies on: its narrow side walls faced the sky and caught the light as a pale dotted line a
+# pixel wide along the level ribs (real build 50746133902, hero screen). Every rod vertex takes the sail's own normal on its side.
+for i, n in rodn: N[i] = n / np.linalg.norm(n)
+for i in rodt: N[i] = N[i - 1]
 
 nb = len(V0); V2 = np.vstack([V0, V]).astype(np.float32); N2 = np.vstack([N0, N]); UV2 = np.vstack([UV0, UV]); J2 = np.vstack([J0, J]); W2 = np.vstack([W0, W]); F2 = np.vstack([F0, F + nb])
 G.save(dst, j, b)   # nodes first, so the new rest globals can be read back
