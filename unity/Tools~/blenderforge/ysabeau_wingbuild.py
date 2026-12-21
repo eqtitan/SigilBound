@@ -30,7 +30,7 @@ P = dict(
     s0=45, s1=25, s2=45, s3=25,
     l0=0.60, l1=0.74, l2=0.82, l3=0.84,
     mid=0.93,                            # the middle line of a sector, as a share of the two ribs' mean length
-    sky=0.5,                             # sail and rod normals lean this much toward the sky (see SKY below)
+    sky=1.0, panel=0.5,                  # every wing normal is the sky, tipped this much toward its panel's rearward normal (see SKY below)
     rod0=0.012, rod1=0.008, lead=1.25,   # rod half-width at the root and at the tip; the leading spar is thicker (a 6 mm tip was under a pixel at battle distance)
 )
 for kv in os.environ.get('YS_WING', '').split(','):
@@ -160,12 +160,18 @@ N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-12)
 # pixel wide along the level ribs (real build 50746133902, hero screen). Every rod vertex takes the sail's own normal on its side.
 for i, n in rodn: N[i] = n / np.linalg.norm(n)
 for i in rodt: N[i] = N[i - 1]
-# SKY (L367 pass 20): the two faces of a sail have opposite normals, so with the sun to one side one wing drew bright cream
-# and the other brown, hardest where the far wing is seen thin beside the near one (real build 50779383497, turntable
-# 6-26). Every wing normal leans toward the sky by P['sky']: both faces share that much of the sun from above, so the lit
-# face stays lit and the shaded one is no longer at the bottom of the ramp. The geometry is unchanged.
+# SKY (L367 pass 20, 21): the two faces of a sail had opposite normals, so the sun lit one face and not the other: one wing
+# bright cream, the other brown (real builds 50779383497, 50793245030; leaning each face's own normal 0.5 toward the sky
+# left a ratio of 1.5 and more). Two more things followed from the opposite normals: the shadow pass moves each face along
+# its own normal, so the face turned from the sun was drawn into the shadow map IN FRONT of its twin and striped it
+# (stair-stepped shadow edges on the sails), and the leaned face turned from the sun was bright enough to show its twin's
+# shadow. Now both faces of the sail, and the rods, share ONE normal per vertex: the sky, tipped P['panel'] toward the
+# panel's own rearward normal. Both faces take the same light (ratio 1 between the faces of a sail), the shadow pass moves
+# both the same way (down, away from a sun overhead), and the panels still differ a little from each other and between the
+# wings. The shader's edge terms count a camera-facing surface as facing whatever its normal says (kEdgeTrue), so no rim.
 if P['sky'] > 0:
-    N = N + np.array([0.0, P['sky'], 0.0]); N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-12)
+    rear = N * np.where(N[:, 2:3] > 0, -1.0, 1.0)   # the panel normal, pointing behind her
+    N = np.array([0.0, P['sky'], 0.0]) + P['panel'] * rear; N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-12)
 
 nb = len(V0); V2 = np.vstack([V0, V]).astype(np.float32); N2 = np.vstack([N0, N]); UV2 = np.vstack([UV0, UV]); J2 = np.vstack([J0, J]); W2 = np.vstack([W0, W]); F2 = np.vstack([F0, F + nb])
 G.save(dst, j, b)   # nodes first, so the new rest globals can be read back
