@@ -4784,3 +4784,14 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: for dark heroes aim the albedo darker and less saturated than the card swatch (about half its saturation); keep emissive markings at glow 20-30 with a dark ring at least as wide as the core; judge colour from the real build's daylight battle GIF, not the menu or offline renders; give chains only to cloth that hangs free.
 - Related: L411, L018, L458, L023
 - Evidence: commits 0da3d9d00, c04341f5c; runs 50676008777, 50682002691, 50687574489
+
+## L460 - A denser cape pushed a hero over his triangle band, and the trim cut into his helm instead of the cape
+- Status: solved
+- Systems: hero-models, tooling, qa, character-td
+- Symptom: Ulfgar's first real proof (build 50819146985, a79ae8f4, all jobs green, SBTEAR in its lines) showed black patches through his helm dome, holes in the hair at the back of his head and a lumpy dome. The committed GLB rendered clean.
+- Cause: prepare-models trims every hero on rarity_bands.json "decimate" to 23520 triangles. The open-helm model had 21975, under it, so it was never cut; the sheet cape and its yoke made it 29405. Spring cloth, open borders and small pieces are locked, so the whole 6000-triangle cut landed on the body: the helm dome sank through the skull cap and the layers under it (the L284 fault). No gate sees it: no open edge, no flipped face.
+- Fix: a lighter sheet, cape_sheet --nt 19 --nu 27 and cape_yoke --rows 4 --nu 27: 23453 triangles, inside the band, so he is off the "decimate" list and nothing is cut; if he grows past 24000 PolyBandTests lists him as over (a warning while rarity_bands.json "mode" is "warn") instead of the trim cutting his helm. The coarser sheet put its collar rows outside the cape's UV box, so cape_patch missed them (a black band at the collar): new flag --whole moves the whole loose piece the cape is in. Stormbearer and Pyrrhus rebuild byte-identical without it.
+- Also cut by the same trim: Pyrrhus 31003 -> 23725 (merged, owner GO on the trimmed build; shoulder studs flattened, horns a little angular, no holes) and Leofric 31941 -> 23621 (same studs, halo and helm sides a little angular, no holes).
+- Prevention: after adding geometry, read the "Band decimation" line of prepare-models. If the hero's own line changed from "already under the target" to a number, make the new part lighter until it fits, or render the trimmed copy (band-decimate.mjs IN OUT 23520) beside the committed one, head and body close up, before asking for a build. Judge the shipped copy, never the committed GLB.
+- Related: L454, L284, L283, L282, L418
+- Evidence: build 50819146985 frames run-back, run-2, attack-1, hit; branch claude/ulfgar-open-helm-cape.

@@ -108,8 +108,8 @@ static class CalmEdgeTests
             $"calm edge: HeroModels.CalmEdgeOf holds only leofric, pyrrhus, stormbearer and ulfgar (the same sheet cape, L454) with their rects, edge share and ramp share (rows: {(ids == null ? "not found" : string.Join(", ", ids))})");
 
         // 4. each rect holds only the cape in its hero's model (Pyrrhus: the same sheet cape as Leofric, cape_patch's own square)
-        // maxOff: cape rows not on the chains: the collar rows, and the yoke up to Stormbearer's cord (798) and Ulfgar's neck (684), cape_yoke.py
-        foreach (var (hero, rc, minV, maxOff) in new[] { ("leofric", leo, 4218, 400), ("pyrrhus", new[] { 0.07812f, 0.34375f, 0.10156f, 0.36719f }, 3876, 400), ("stormbearer", new[] { 0.66667f, 0.00781f, 0.68229f, 0.03125f }, 4218, 1150), ("ulfgar", new[] { 0.21875f, 0.17188f, 0.23438f, 0.18750f }, 3306, 1100) })
+        // maxOff: cape rows not on the chains: the collar rows, and the yoke up to Stormbearer's cord (798) and Ulfgar's neck (324), cape_yoke.py; his sheet is lighter so he stays in his triangle band untrimmed (L460)
+        foreach (var (hero, rc, minV, maxOff) in new[] { ("leofric", leo, 4218, 400), ("pyrrhus", new[] { 0.07812f, 0.34375f, 0.10156f, 0.36719f }, 3876, 400), ("stormbearer", new[] { 0.66667f, 0.00781f, 0.68229f, 0.03125f }, 4218, 1150), ("ulfgar", new[] { 0.21875f, 0.17188f, 0.23438f, 0.18750f }, 1242, 1100) })
         {
         string glbPath = Path.Combine(root, "Tools~", "models", "heroes_hd", $"SB_Hero_{hero}_HD.glb");
         if (!File.Exists(glbPath)) { check(true, $"calm edge: {hero}'s source model not found here (skipped)"); continue; }

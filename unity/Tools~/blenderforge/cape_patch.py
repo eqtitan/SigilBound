@@ -30,6 +30,7 @@ def main():
     ap.add_argument("--inner-lift", type=float, default=1.0); ap.add_argument("--inner-grey", type=float, default=0.0)
     ap.add_argument("--albedo", default=None, help="R,G,B: paint the albedo square this colour instead of the old patch's")
     ap.add_argument("--report", action="store_true")
+    ap.add_argument("--whole", action="store_true", help="move the whole loose piece the cape is in (after cape_yoke): a coarse sheet's collar rows lie outside the cape's UV box")
     a = ap.parse_args()
     h = G.Hero(a.src); j, binb = G.load(a.src); binb = bytearray(binb)
     m = [re.match(r"^sb_(2\d)_(\d+)$", n) for n in h.jnames]; isc = np.array([bool(x) for x in m])
@@ -46,7 +47,10 @@ def main():
     lo0, hi0 = h.UV[cape].min(0) - 0.5 / 1024, h.UV[cape].max(0) + 0.5 / 1024   # half a texel: the collar row sits 0.00015 under it
     inbox = ((h.UV >= lo0) & (h.UV <= hi0)).all(1)
     grow = cape.copy()
-    while True:
+    if a.whole:
+        comp = G.components(h.F, G.weld(h.V)); own = np.isin(comp, np.unique(comp[cape[h.F].any(1)])); grow[h.F[own].ravel()] = True
+        if (grow & ~cape).sum() > 1.5 * cape.sum() + 400: sys.exit("cape_patch --whole: the cape is joined to the body")
+    while not a.whole:
         tri = grow[h.F].any(1)
         nxt = grow.copy(); nxt[h.F[tri].ravel()] = True; nxt &= inbox | cape
         if nxt.sum() == grow.sum(): break
