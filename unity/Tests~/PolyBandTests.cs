@@ -87,6 +87,15 @@ static class PolyBandTests
             if (CapeOverLimit(tri.Length / 3, cape, limit, acc)) capeOver.Add($"{id} {tri.Length / 3} triangles ({cape} cape), {rr} {(trims ? "trim target" : "limit")} {limit}" + (acc > 0 ? $", accepted {acc}" : ""));
             else if (tri.Length / 3 > limit) known.Add(id);
         }
+        // the cape tools used to leave the mesh they replaced in the file, and face shapes shorter than the mesh (L463)
+        var unused = new List<string>();
+        foreach (var glb in Directory.Exists(srcDir) ? Directory.GetFiles(srcDir, "SB_Hero_*_HD.glb").OrderBy(f => f, StringComparer.Ordinal).ToArray() : new string[0])
+        {
+            var (dead, shortShapes) = Leftovers(File.ReadAllBytes(glb));
+            bool knownShort = glb.EndsWith("SB_Hero_morwenna_HD.glb", StringComparison.Ordinal) && shortShapes == 4;   // Morwenna: known, fix with her next model change
+            if (dead > 20000 || shortShapes > 0 && !knownShort) unused.Add($"{Path.GetFileName(glb)}: {dead / 1000} KB unused, {shortShapes} face shapes that do not cover the mesh");
+        }
+        check(unused.Count == 0, "poly bands: no hero file carries mesh data nothing uses, and every face shape covers its mesh" + (unused.Count > 0 ? ": " + string.Join("; ", unused) + " (glb_io.drop_unused)" : ""));
         check(CapeOverLimit(31941, 8064, 23520, 0) && CapeOverLimit(29768, 7000, 24000, 0) && CapeOverLimit(25001, 1876, 23520, 25000) && !CapeOverLimit(25000, 1876, 23520, 25000)
               && !CapeOverLimit(23520, 616, 23520, 0) && !CapeOverLimit(25000, 0, 23520, 0), "poly bands: the cape rule catches Leofric's old cape (trimmed), Stormbearer's (over the limit, whole) and a grown accepted hero, and passes accepted, in-limit and capeless heroes");
         check(capeOver.Count == 0, $"poly bands: no cape takes its hero over the limit ({capesSeen} caped heroes; over it at a recorded count: {(known.Count > 0 ? string.Join(", ", known) : "none")})"
@@ -133,6 +142,33 @@ static class PolyBandTests
     }
 
     /// <summary>True when a caped hero is over its limit and not covered by an accepted count.</summary>
+    // Bytes in bufferViews nothing refers to, and morph target accessors whose count is not the mesh's vertex count.
+    static (long dead, int shortShapes) Leftovers(byte[] b)
+    {
+        using var d = JsonDocument.Parse(new ReadOnlyMemory<byte>(b, 20, BitConverter.ToInt32(b, 12))); var r = d.RootElement; var acc = r.GetProperty("accessors");
+        var used = new HashSet<int>(); int bad = 0;
+        foreach (var m in r.GetProperty("meshes").EnumerateArray())
+            foreach (var p in m.GetProperty("primitives").EnumerateArray())
+            {
+                foreach (var a in p.GetProperty("attributes").EnumerateObject()) used.Add(a.Value.GetInt32());
+                if (p.TryGetProperty("indices", out var ix)) used.Add(ix.GetInt32());
+                int n = acc[p.GetProperty("attributes").GetProperty("POSITION").GetInt32()].GetProperty("count").GetInt32();
+                if (p.TryGetProperty("targets", out var ts))
+                    foreach (var t in ts.EnumerateArray()) foreach (var a in t.EnumerateObject()) { int i = a.Value.GetInt32(); used.Add(i); if (acc[i].GetProperty("count").GetInt32() != n) bad++; }
+            }
+        if (r.TryGetProperty("skins", out var sk)) foreach (var s in sk.EnumerateArray()) if (s.TryGetProperty("inverseBindMatrices", out var ib)) used.Add(ib.GetInt32());
+        if (r.TryGetProperty("animations", out var an)) foreach (var a in an.EnumerateArray()) foreach (var s in a.GetProperty("samplers").EnumerateArray()) { used.Add(s.GetProperty("input").GetInt32()); used.Add(s.GetProperty("output").GetInt32()); }
+        var views = new HashSet<int>();
+        foreach (int i in used)
+        {
+            if (acc[i].TryGetProperty("bufferView", out var v)) views.Add(v.GetInt32());
+            if (acc[i].TryGetProperty("sparse", out var sp)) { views.Add(sp.GetProperty("indices").GetProperty("bufferView").GetInt32()); views.Add(sp.GetProperty("values").GetProperty("bufferView").GetInt32()); }
+        }
+        if (r.TryGetProperty("images", out var im)) foreach (var x in im.EnumerateArray()) if (x.TryGetProperty("bufferView", out var v)) views.Add(v.GetInt32());
+        long dead = 0; int k = 0; foreach (var bv in r.GetProperty("bufferViews").EnumerateArray()) if (!views.Contains(k++)) dead += bv.GetProperty("byteLength").GetInt64();
+        return (dead, bad);
+    }
+
     static bool CapeOverLimit(int tris, int capeTris, int limit, int accepted) => capeTris > 0 && tris > limit && tris > accepted;
 
     static string FindUp()

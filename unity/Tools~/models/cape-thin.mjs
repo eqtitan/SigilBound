@@ -13,7 +13,7 @@ import { MeshoptSimplifier } from "meshoptimizer";
 const [inp, outp, capeTris, mode] = process.argv.slice(2), shell = mode === "--shell";
 await MeshoptSimplifier.ready;
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS), doc = await io.read(inp), root = doc.getRoot();
-const prim = root.listMeshes()[0].listPrimitives()[0]; if (prim.listTargets().length) throw new Error("morph targets are not handled");
+const prim = root.listMeshes()[0].listPrimitives()[0]; const targets = prim.listTargets();   // face shapes: their rows follow the kept vertices
 const at = Object.fromEntries(["POSITION", "NORMAL", "TEXCOORD_0", "JOINTS_0", "WEIGHTS_0"].map((s) => [s, prim.getAttribute(s)]));
 const nv = at.POSITION.getCount(), idx = new Uint32Array(prim.getIndices().getArray()), nt = idx.length / 3;
 const get = (s) => { const a = at[s], n = a.getElementSize(), o = new Float32Array(nv * n), e = []; for (let i = 0; i < nv; i++) { a.getElement(i, e); for (let k = 0; k < n; k++) o[i * n + k] = e[k]; } return o; };
@@ -41,9 +41,13 @@ function thin(ia, target, flags) {
 }
 async function save(src, F, fn) {
   const nw = src.length;
-  for (const s of prim.listSemantics()) { const acc = prim.getAttribute(s), x = acc.getArray(), n = acc.getElementSize(), o = new x.constructor(nw * n); src.forEach((v, i) => { for (let k = 0; k < n; k++) o[i * n + k] = x[v * n + k]; }); acc.setArray(o); }
+  const accs = [...new Set([prim, ...targets].flatMap((q) => q.listSemantics().map((s) => q.getAttribute(s))))];
+  for (const acc of accs) { const x = acc.getArray(), n = acc.getElementSize(), o = new x.constructor(nw * n); src.forEach((v, i) => { for (let k = 0; k < n; k++) o[i * n + k] = x[v * n + k] ?? 0; }); acc.setArray(o); }   // ?? 0: a tool that appended cape vertices may have left the face shapes short
   fn.forEach((n, i) => { if (n) at.NORMAL.setElement(i, n); });
-  prim.getIndices().setArray(nw > 65535 ? Uint32Array.from(F) : Uint16Array.from(F)); await io.write(outp, doc);
+  prim.getIndices().setArray(nw > 65535 ? Uint32Array.from(F) : Uint16Array.from(F)); 
+  // the cape tools used to leave the mesh they replaced in the file (Stormbearer carried 2.2 MB of it): drop data nothing uses
+  for (const x of root.listAccessors()) if (x.listParents().every((q) => q === root)) x.dispose();
+  await io.write(outp, doc);
 }
 if (shell) {
   const [out, err] = thin(Uint32Array.from(cape.flatMap((t) => [idx[t * 3], idx[t * 3 + 1], idx[t * 3 + 2]])), Math.floor(+capeTris) * 3, ["LockBorder"]);
