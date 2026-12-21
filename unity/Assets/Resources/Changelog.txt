@@ -5,6 +5,23 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-20 | Sparks keep their colour
+fix: Fire and ember sparks are orange again instead of pale yellow, and coloured sparks keep their colour.
+
+## 2026-12-20 | Battle floors with detail
+new: By day, the ground under the fight shows worn earth, cracks and small stones in the arena's own colours. By night, the floor blends into the field with no edge and stays a little lighter under the fight.
+change: The Sigil Forge and Last Pyre stones now end in a broken, rubbly border, with no square notch or steps at the edge.
+change: Low graphics: the battle scenery is drawn in fewer pieces, so it runs lighter on older phones.
+change: Low graphics: busy fights show fewer effects at once on the whole screen. Extra sparks and puffs are left out first; every target's rings and shield bubbles always show, and the trails and beams that show who hits whom are kept first, so older phones run lighter.
+## 2026-12-20 | Every fighter arrives as themselves
+fix: at the start of a battle, enemies no longer appear as grey blocks for a moment while their models load; the first turn waits a moment for them instead.
+## 2026-12-19 | Titan storm bolt you can see and hear
+fix: The storm bolt in the Titan fight now stays on screen long enough to see: a jagged bright strike that flashes once more, then an afterglow.
+fix: The storm bolt has its own sharp crack and impact instead of borrowing the lair's thunder.
+change: In the Titan fight the storm bolt strikes the Titan's shoulder, right in the picture, and the struck spot glows.
+## 2026-12-19 | Eruption burns again
+change: fire area attacks like Eruption flare up again: a low blaze of yellow, orange and red flames runs round the lava ring with a flash as it lands, and the ground inside stays clear.
+
 ## 2026-12-19 | Morwenna rebuilt
 change: Morwenna is rebuilt from her portrait card.
 fix: Morwenna's arms are smooth skin, with no dark oval or patch on the back of her upper arm, and she walks inside her gown instead of her leg showing through it.

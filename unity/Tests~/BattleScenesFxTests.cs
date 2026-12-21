@@ -26,6 +26,35 @@ static class BattleScenesFxTests
         Ground(check);
         FloorContrast(check);
         Sources(check);
+        SparkHue(check);
+    }
+
+    // L453: a spark's start colour is Color32, so HDR colours used to clip channel by channel (warm orange came out pale
+    // yellow-white). SparkColor scales them to fit with the hue kept and only a little turned toward white.
+    static void SparkHue(Action<bool, string> check)
+    {
+        static double Hue(double r, double g, double b)
+        {
+            double mx = Math.Max(r, Math.Max(g, b)), mn = Math.Min(r, Math.Min(g, b)), d = mx - mn;
+            if (d < 1e-6) return 0;
+            double h = mx == r ? (g - b) / d % 6 : mx == g ? (b - r) / d + 2 : (r - g) / d + 4;
+            return (h * 60 + 360) % 360;
+        }
+        // the Titan bolt's embers and Eruption's rim streaks at their emitted brightness (SkillFx: Hdr(c, k) = c * k * 0.5)
+        var cases = new[] { (2.8 * 1.2, 1.05 * 1.2, 0.22 * 1.2, "ember orange"), (2.8 * 0.8, 0.75 * 0.8, 0.1 * 0.8, "fire orange"), (0.4, 0.9, 2.6, "tide blue"), (0.6, 0.5, 0.4, "dim, under 1") };
+        bool ok = true; var parts = new System.Collections.Generic.List<string>();
+        foreach (var (r, g, b, name) in cases)
+        {
+            var (o1, o2, o3) = BattleFx.SparkColor(r, g, b);
+            double cr = Math.Min(1, r), cg = Math.Min(1, g), cb = Math.Min(1, b);   // what Color32 made of it before
+            double h0 = Hue(r, g, b), h1 = Hue(o1, o2, o3), hc = Hue(cr, cg, cb);
+            double dh = Math.Abs(h1 - h0); dh = Math.Min(dh, 360 - dh);
+            bool fits = o1 <= 1 && o2 <= 1 && o3 <= 1 && o1 >= 0 && o2 >= 0 && o3 >= 0;
+            bool under = Math.Max(r, Math.Max(g, b)) > 1 || (o1 == r && o2 == g && o3 == b);
+            ok &= fits && under && dh < 4;
+            parts.Add($"{name} hue {h0:0} -> {h1:0} (clipped {hc:0})");
+        }
+        check(ok, "spark colours keep their hue inside Color32 (L453): " + string.Join(", ", parts));
     }
 
     // Round 4: every additive decal laid on the ground is drawn through its grounded copy; each one's middle (inside
@@ -145,7 +174,7 @@ static class BattleScenesFxTests
                             double alpha = AlphaAt(TexOf(c.Tex), (gx - tc.Dx) / half, (gz - tc.Dz) / half);
                             if (alpha <= 0) continue;
                             double k = c.K * fade, cr = tc.Col[0] * k * 0.5, cg = tc.Col[1] * k * 0.5, cb = tc.Col[2] * k * 0.5;
-                            double pk = 2 * Math.Max(cr, Math.Max(cg, cb)), cap = (Peak > 0 ? Peak : BattleFx.GroundPeakAt(half * 2)) * fade;
+                            double pk = 2 * Math.Max(cr, Math.Max(cg, cb)), cap = (Peak > 0 ? Peak : BattleFx.GroundPeakAt(half * 2) * (c.Tex.Equals("hotrim", StringComparison.OrdinalIgnoreCase) ? BattleFx.HotRimPeak : 1)) * fade;
                             if (pk > cap && pk > 0) { cr *= cap / pk; cg *= cap / pk; cb *= cap / pk; }
                             double sa = Math.Min(1, 2 * alpha);
                             ar += 2 * cr * sa; ag += 2 * cg * sa; ab += 2 * cb * sa;
@@ -380,6 +409,7 @@ static class BattleScenesFxTests
             casts.Add(($"titan slam {el}", Cast(In("TitanSlam").Concat(In("Shockwave")), el), offsetsArea));
         }
         casts.Add(("lava pool", Cast(In("LavaPool"), "flame"), offsetsArea));
+        casts.Add(("storm bolt scorch", Cast(In("SkyFlash"), "tide"), offsetsUnit));   // titan-bolt-read: the glow and ember crack where a bolt lands
         casts.Add(("buff (Ascend)", Cast(In("Buff"), "GOLD"), offsetsUnit));
         var team = new List<Timed>();
         foreach (var (dx, dz) in new[] { (0.0, 0.0), (-1.1, 0.45), (1.1, -0.45), (0.0, 0.9) })
@@ -672,7 +702,7 @@ static class BattleScenesFxTests
             $"E1 Hollow lit: on snow a white dress ends at {BattleFx.HollowLit(dressSnow):0.000} next to a robe at {BattleFx.HollowLit(robeSnow):0.000} (was {dressSnow:0.000}), folds keep {slope:0.00} of their step; a robe in normal light unchanged");
     }
 
-    static readonly HashSet<string> GroundNames = new HashSet<string> { "dot", "ring", "crack", "burst", "rune", "glow", "shock", "rays", "flare", "caustic", "foam", "lava", "pool", "buffRing", "swirl" };
+    static readonly HashSet<string> GroundNames = new HashSet<string> { "dot", "ring", "crack", "burst", "rune", "glow", "shock", "rays", "flare", "caustic", "foam", "lava", "pool", "buffRing", "hotRim", "swirl" };
     static void Sources(Action<bool, string> check)
     {
         string root = AppContext.BaseDirectory;

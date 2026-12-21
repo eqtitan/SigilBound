@@ -47,6 +47,30 @@ namespace Sigilbound.Core
         public static bool GltfDefer(bool spread, bool heavySlotTaken, double gltfMsThisFrame)
             => spread && (heavySlotTaken || gltfMsThisFrame >= GltfFrameBudgetMs);
 
+        // Block stand-ins in battle (L427). A unit's block stand-in shows when its model is late. The clock used to start
+        // when the view was made, so with one import at a time (L419) the last units of a cold stage waited out the
+        // imports queued ahead of them and showed blocks. The clock now runs only while that unit's own import is not
+        // waiting its turn; a hard cap still shows the stand-in if the queue never moves.
+        public const double StandInSeconds = 5.0, TitanStandInSeconds = 8.0, StandInCapSeconds = 20.0;
+        public static bool StandInDue(double ownSeconds, double totalSeconds, bool titan)
+            => ownSeconds >= (titan ? TitanStandInSeconds : StandInSeconds) || totalSeconds >= StandInCapSeconds;
+
+        // The battle's opening beat (BattleController.Loop) waits for the units' models: at least IntroMinSeconds of game
+        // time as before, and while any model is still loading up to IntroHoldSeconds of real time from the battle's
+        // start, so an intro that already ran (lair reveal, Titan) uses up the hold.
+        public const double IntroMinSeconds = 0.5, IntroHoldSeconds = 4.0;
+        public static bool IntroHoldDone(double gameSecondsSinceIntro, double realSecondsSinceStart, bool modelsPending)
+            => gameSecondsSinceIntro >= IntroMinSeconds && (!modelsPending || realSecondsSinceStart >= IntroHoldSeconds);
+
+        // Unity-free model of the import queue for the tests: imports run one at a time in order, each taking its time;
+        // returns, per unit, when its import starts and ends (seconds from the battle's start).
+        public static (double start, double end)[] QueueTimes(IReadOnlyList<double> importSeconds, double firstStart = 0)
+        {
+            var r = new (double, double)[importSeconds.Count]; double t = firstStart;
+            for (int k = 0; k < importSeconds.Count; k++) { r[k] = (t, t + importSeconds[k]); t += importSeconds[k]; }
+            return r;
+        }
+
         // A hitch, whatever the device's normal frame: a frame more than HitchFactor times its step's median. On a phone at
         // 30 fps that is about the 50 ms spike line; on the CI runner (software GL, 100+ ms frames) it still finds the frames
         // where the CPU did something big, which the fixed 50 ms line cannot.

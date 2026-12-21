@@ -49,7 +49,27 @@ namespace Sigilbound.Core
             ["arena-life"]       = new[] { 1.03f, 1.08f, 1.10f, 1.12f }, // plants and creatures in the arena
             ["dof"]              = new[] { 1.02f, 1.02f, 1.15f, 1.25f }, // hero-page close-up depth of field (off below High)
             ["hair-fade"]        = new[] { 1.03f, 1.05f, 1.05f, 1.05f }, // fine hair fade (PR #129), hero close-up
+            ["arena-floor"]      = new[] { 1.03f, 1.05f, 1.06f, 1.06f }, // sharp arena floor + one clutter mesh (review A2): +1 draw Low, +2 above
         };
+
+        // The arena scenery's share of Low's 90 renderers (Core/SceneGen.SceneryRenderers, checked per stop in SceneGenTests).
+        // light-deep-low (8-3) logged 111 renderers before PR #249 and 124 after it, with about 63 of them scenery; heroes,
+        // their outlines and skill effects took the rest (about 60). Low merges small and far scenery (SceneGen.MergeGroup).
+        public const int LowSceneryRenderers = 30;
+
+        // Low only: battle-effect pieces with a renderer alive at once (Client/FxBudget, L436). Deep's mid-cast peak was 140 with
+        // about 27 effect renderers; with Low scenery merged (about 24) and this cap the peak stays inside the 90 above.
+        public const int LowFxRenderers = 8;
+        // Low: the readable pieces (trails, beams and lines from caster to target, the cast's and each target's hit or ground
+        // rings) may fill up to this many effect pieces alive at once; extras (sparks, puffs, domes, pillars, bursts) only up to
+        // LowFxRenderers, and only LowFxExtrasWithKeys while a path or ring is alive, going first (Client/FxBudget, L447, L448).
+        // Measured: at 16 the night tour's deep mid-cast logged 91 renderers (light-deep-low-before, build 50425333343, over
+        // the 90); at 10, 84 before and 88 after (build 50433107027). Of the 88, 20 were unit quads: 7 contact shadows, 6 Hollow
+        // eyes and 7 turn rings drawn at alpha 0 while unlit. Unlit turn rings are now switched off (CharacterView.SetHighlight,
+        // L449), about 5-6 fewer: build 50440858082 then peaked at 75 on Low (render counters now per battle-camera render,
+        // #272; renderer counts are unaffected). Rings and shield domes are no longer dropped (L450): 8 more at most there,
+        // about 83 at the deep's peak, under the lead's 85.
+        public const int LowFxKeyRenderers = 10, LowFxExtrasWithKeys = 4;
 
         // The campaign map's CPU time in its IMGUI Layout pass (no drawing in that pass, so not the software-GL noise of L096),
         // from the matrix tour's "SBMAPCOST <shot> tier=.. open=.. pass=.. passes=.." line (L370). open: the pass that lays the

@@ -40,4 +40,9 @@ echo "built $W/final/$H.glb"
 # see each file's header): morw_unfold.py, morw_dropvfill.py, morw_pocket.py twice, then morw_flatnormal.py on the normal map and morw_hairtone.py on the albedo
 # (flat normal on the upper-arm skin and face; hair toned to the card; real build 50342553263), then morw_skinpatch.py on the
 # model and all its maps (upper-arm skin drawn from one plain skin patch; real build 50434593712), morw_armsmooth.py on the
-# model (upper-arm hollow and fin smoothed, round-arm normals; real build 50517912215) and compress-textures.py.
+# model (upper-arm hollow and fin smoothed, round-arm normals; real build 50517912215), then violet eyes as on her card: the
+# stored paint closeup/eyes_paint.png (paint_irises.py --iris 158,84,224 --pupil 0.36 --irisr 1.3 --sclera 178,158,176
+# --lash 22,8,26 --eye 198,528,142,46 --eye 810,535,142,46 on "node project_paint.mjs render morwenna DIR eyes=0,0,0,1.742,0.03,0.06")
+# baked with "project_paint.mjs bake morwenna DIR eyes=PAINT@3@Head@60 --radius 16 --size 2048", then morw_armtube.py on the
+# model (the crumpled top half of each upper arm replaced by a new skin tube, T0 0.06 T1 0.55: the ledge behind the armband
+# line, stepped outline and crease), and compress-textures.py.

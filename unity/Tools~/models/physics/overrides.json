@@ -413,5 +413,96 @@
   "batch": "gear-2",
   "verdict": "not shipped (gear batch 2 trial)",
   "why": "a Banner chain hung from the top of her back banner barely shows at battle distance, and the box also took pole pieces; needs the cloth split from the pole and a chain from the pole edge"
+ },
+ "nyssa": {
+  "chains": [],
+  "boxes": [
+   {
+    "kind": "ear",
+    "mode": "tube",
+    "box": [
+     0.02,
+     0.26,
+     1.655,
+     1.95,
+     -0.1,
+     0.1
+    ],
+    "root": [
+     0.0495,
+     1.6291,
+     0.0444
+    ],
+    "anchor": "Head",
+    "k0": 50,
+    "J": 2,
+    "blend": 0.12
+   },
+   {
+    "kind": "ear",
+    "mode": "tube",
+    "box": [
+     -0.26,
+     -0.02,
+     1.655,
+     1.95,
+     -0.1,
+     0.1
+    ],
+    "root": [
+     -0.0413,
+     1.6381,
+     0.0312
+    ],
+    "anchor": "Head",
+    "k0": 51,
+    "J": 2,
+    "blend": 0.12
+   },
+   {
+    "kind": "cape",
+    "box": [
+     0.025,
+     0.17,
+     1.12,
+     1.42,
+     0.02,
+     0.2
+    ],
+    "min_vert": 29914,
+    "anchor": "spine_03",
+    "k0": 20,
+    "K": 3,
+    "J": 2,
+    "top": 1.36,
+    "top_band": [
+     0.02,
+     0.06
+    ]
+   },
+   {
+    "kind": "cape",
+    "box": [
+     -0.17,
+     -0.017,
+     1.12,
+     1.42,
+     0.02,
+     0.2
+    ],
+    "min_vert": 29914,
+    "anchor": "spine_03",
+    "k0": 23,
+    "K": 3,
+    "J": 2,
+    "top": 1.36,
+    "top_band": [
+     0.02,
+     0.06
+    ]
+   }
+  ],
+  "verdict": "pending (art/nyssa-card-match)",
+  "note": "card parts built by blenderforge/nyssa_parts.py: feathered antennae (Ears kind, one 2-bone chain each, tube mode from the hood socket) and a capelet (its own mesh; front flaps on Cape chains 3 x 2 each, collar row rigid; the back panel lies on her back between the wing roots, so it stays rigid (L018: chains flipped it up behind the hood in Run, proof 50682002691); min_vert = the capelet's first vertex, parts.json capelet_first_vertex - rerun both if the antennae change); her soft wings stay on the skeleton library chains (RigProfiles)"
  }
 }

@@ -216,12 +216,14 @@ static class Program
         TitanMechanicsTests.Run(Check);
         TitanStaggerTests.Run(Check);
         BattleScenesFxTests.Run(Check);
+        TitanBoltTests.Run(Check);
         StoryScenesTests.Run(Check);
         HookTests.Run(Check);
         SpringTests.Run(Check);
         PhysicsTests.Run(Check);
         TwoSidedTests.Run(Check);
         RimFromEdgeTests.Run(Check);
+        CalmEdgeTests.Run(Check);
         LairRevealTests.Run(Check);
         SceneGenTests.Run(Check);
         SkyTests.Run(Check);
