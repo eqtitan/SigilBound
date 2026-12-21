@@ -5,6 +5,9 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-21 | Faelan's face
+fix: Faelan's hairline is closed, and the dark marks on his face are gone.
+
 ## 2026-12-21 | Morwenna's face
 fix: Morwenna's face no longer shows dark stripes on her cheek on the home screen.
 

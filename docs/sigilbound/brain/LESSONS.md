@@ -4820,3 +4820,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: a mark that is in shadow_view.mjs's shadow picture and not in its albedo picture needs no repaint. Offline exaggerates: rank with it, prove with a head close-up from a build. When paint moves in a texture, move it by whole 4 px blocks with its old surroundings and save at quality 95: the first try gave each piece a gutter of its own colour, and the phone's texture compression (ETC1S) then smeared her 5 px iris and took the highlight out of one eye. Encode and decode the KTX2 and compare the eyes before asking for a build (ktx2-encoder's KTX2File can transcode).
 - Related: L454, L462
 - Evidence: unity/Tools~/blenderforge/uv_face_cut.py, soft_fade.py; unity/Tools~/models/shadow_view.mjs --sun 68,112 --texel 0.002 --dusk; unity/Tests~/SoftShadeTests.cs; run 50844165101 (stripes gone; the smeared eye)
+
+## L464 - A dark torn triangle on a kit hero's cheek was a texture piece one pixel wide, baked black
+- Status: open
+- Systems: hero-models, character-td
+- Symptom: Faelan had a black triangle under each eye, black bits on his lip, nose, ears and curls, and see-through gaps between forehead and hair.
+- Cause: 1044 of his 24892 triangles have a texture piece of about half a pixel, and the bake left those pieces black. The gaps are scalp the build removed as hidden under hair that he does not have. His face lies in hundreds of scraps, so no texture rect can hold it.
+- Fix: faelan_face.py gives each black head triangle a clean 4 px block in its neighbours' colour, paints the others in place, and lays a dome behind the gaps (hair roots above, skin at the temple, dark skin behind the lid slits). His SoftShadeOf rect is the whole texture, and the vertex alpha (0 everywhere but the face) says where the shadow is lifted.
+- Prevention: for a black mark on a face, look at the texel under the triangle's centre before suspecting shadow or normals. Any kit hero can have these: count triangles whose centre texel is near black while their neighbours' is not.
+- Related: L463, L035
+- Evidence: unity/Tools~/blenderforge/faelan_face.py; unity/Tools~/models/shadow_view.mjs --mode albedo; unity/Tests~/SoftShadeTests.cs; run 50844165101 (the faults, before)

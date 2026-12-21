@@ -995,7 +995,7 @@ namespace Sigilbound.Client
         // sun's shadow taken away inside one UV rect of the texture (glTF UV: v runs down). Morwenna had dark stripes down one cheek on
         // the home screen, from her thorn circlet and hair, never on her card, which draws no shadows. The rect holds her face, chin and
         // neck and nothing else (blenderforge uv_face_cut.py); soft_fade.py stores a fade at the rim in the model.
-        internal static readonly Dictionary<string, (Vector4 rect, float lift)> SoftShadeOf = new Dictionary<string, (Vector4, float)> { ["morwenna"] = (new Vector4(0.7988f, 0.75f, 1f, 1f), 0.7f) };
+        internal static readonly Dictionary<string, (Vector4 rect, float lift)> SoftShadeOf = new Dictionary<string, (Vector4, float)> { ["morwenna"] = (new Vector4(0.7988f, 0.75f, 1f, 1f), 0.7f), ["faelan"] = (new Vector4(0f, 0f, 1f, 1f), 0.7f) };
 
         static Material HdMaterial(string id, Texture2D alb, Texture2D nrm, Texture2D maskTex, Element el, bool hollow, bool titan = false, Texture2D aoTex = null)
         {

@@ -25,6 +25,7 @@ static class SoftShadeTests
     static readonly (string id, string lit, float[] r, int least)[] Rows =
     {
         ("morwenna", "0.7988f, 0.75f, 1f, 1f", new[] { 0.7988f, 0.75f, 1f, 1f }, 380),
+        ("faelan", "0f, 0f, 1f, 1f", new[] { 0f, 0f, 1f, 1f }, 380),   // his face lies in scraps all over the texture: the whole of it, and the alpha alone marks the face
     };
 
     public static void Run(Action<bool, string> check)
@@ -70,6 +71,14 @@ static class SoftShadeTests
             if (!File.Exists(glb)) { check(true, $"soft shade: {id}'s source model not found here (skipped)"); continue; }
             var (uv, idx, head, fade) = Read(File.ReadAllBytes(glb));
             int nv = uv.Length / 2, nIn = 0, other = 0, cross = 0; var inside = new bool[nv];
+            bool whole = r[0] == 0f && r[1] == 0f && r[2] == 1f && r[3] == 1f;
+            if (whole)
+            {
+                int lit = 0, off2 = 0, none = 0;
+                for (int i = 0; fade != null && i < nv; i++) { if (fade[i] == 0f) none++; else { lit++; if (head[i] < 0.05f) off2++; } }
+                check(fade != null && lit >= least && off2 == 0 && none > nv / 2, $"soft shade: {id}'s rect is the whole texture, and the vertex alpha lifts the shadow on the head and neck only ({lit} vertices, {off2} of them elsewhere, {none} of {nv} at 0)");
+                continue;
+            }
             for (int i = 0; i < nv; i++)
             {
                 inside[i] = uv[i * 2] >= r[0] && uv[i * 2] <= r[2] && uv[i * 2 + 1] >= r[1] && uv[i * 2 + 1] <= r[3];
