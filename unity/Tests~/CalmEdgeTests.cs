@@ -100,14 +100,15 @@ static class CalmEdgeTests
         string models = File.ReadAllText(Path.Combine(client, "HeroModels.cs"));
         var row = Regex.Match(models, @"CalmEdgeOf = new Dictionary<string, \(Vector4, float, float, float\)> \{(.*?)\};");
         var ids = row.Success ? Regex.Matches(row.Groups[1].Value, "\\[\"(\\w+)\"\\]").Cast<Match>().Select(m => m.Groups[1].Value).ToList() : null;
-        check(ids != null && ids.Count == 3 && ids[0] == "leofric" && ids[1] == "pyrrhus" && ids[2] == "stormbearer" && row.Groups[1].Value.Contains("[\"leofric\"] = (new Vector4(0.1875f, 0.42969f, 0.21094f, 0.45312f), 0.15f, 0f, 0f)")
+        check(ids != null && ids.Count == 4 && ids[0] == "leofric" && ids[1] == "pyrrhus" && ids[2] == "stormbearer" && ids[3] == "ulfgar" && row.Groups[1].Value.Contains("[\"leofric\"] = (new Vector4(0.1875f, 0.42969f, 0.21094f, 0.45312f), 0.15f, 0f, 0f)")
               && row.Groups[1].Value.Contains("[\"pyrrhus\"] = (new Vector4(0.07812f, 0.34375f, 0.10156f, 0.36719f), 0.15f, 0f, 0.08f)")
               && row.Groups[1].Value.Contains("[\"stormbearer\"] = (new Vector4(0.66667f, 0.00521f, 0.68229f, 0.02083f), 0.15f, 0f, 0f)")
+              && row.Groups[1].Value.Contains("[\"ulfgar\"] = (new Vector4(0.21875f, 0.17188f, 0.23438f, 0.18750f), 0.15f, 0f, 0f)")
               && models.Contains("CalmEdgeOf.TryGetValue(id, out var calm) && mat.HasProperty(\"_CalmRect\")) { mat.SetVector(\"_CalmRect\", calm.rect); mat.SetFloat(\"_CalmEdge\", calm.keep); mat.SetFloat(\"_CalmRamp\", calm.ramp); mat.SetFloat(\"_CalmFold\", calm.fold); }"),
-            $"calm edge: HeroModels.CalmEdgeOf holds only leofric, pyrrhus and stormbearer (the same sheet cape, L454) with their rects, edge share and ramp share (rows: {(ids == null ? "not found" : string.Join(", ", ids))})");
+            $"calm edge: HeroModels.CalmEdgeOf holds only leofric, pyrrhus, stormbearer and ulfgar (the same sheet cape, L454) with their rects, edge share and ramp share (rows: {(ids == null ? "not found" : string.Join(", ", ids))})");
 
         // 4. each rect holds only the cape in its hero's model (Pyrrhus: the same sheet cape as Leofric, cape_patch's own square)
-        foreach (var (hero, rc, minV) in new[] { ("leofric", leo, 4218), ("pyrrhus", new[] { 0.07812f, 0.34375f, 0.10156f, 0.36719f }, 3876), ("stormbearer", new[] { 0.66667f, 0.00521f, 0.68229f, 0.02083f }, 4218) })
+        foreach (var (hero, rc, minV) in new[] { ("leofric", leo, 4218), ("pyrrhus", new[] { 0.07812f, 0.34375f, 0.10156f, 0.36719f }, 3876), ("stormbearer", new[] { 0.66667f, 0.00521f, 0.68229f, 0.02083f }, 4218), ("ulfgar", new[] { 0.21875f, 0.17188f, 0.23438f, 0.18750f }, 3306) })
         {
         string glbPath = Path.Combine(root, "Tools~", "models", "heroes_hd", $"SB_Hero_{hero}_HD.glb");
         if (!File.Exists(glbPath)) { check(true, $"calm edge: {hero}'s source model not found here (skipped)"); continue; }

@@ -35,3 +35,5 @@ leofric n=21 cm=4.1 tent=1.49
 pyrrhus n=0 cm=0 tent=1.57
 # stormbearer 2026-12-20 (claude/stormbearer-cape, L454): Leofric's spring sheet cape replaces the kit cape: n 47 -> 0, cm 2 -> 0; tent 1.53.
 stormbearer n=0 cm=0 tent=1.53
+# ulfgar 2026-12-21 (claude/ulfgar-open-helm-cape, L454): the spring sheet cape on the open-helm model; first line for him.
+ulfgar n=0 cm=0 tent=1.56

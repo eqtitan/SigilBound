@@ -157,7 +157,10 @@ namespace Sigilbound.Core
             // Ulfgar's cape over full plate (owner 2026-12-04: "why is his cape passing into his back armor?"): the back plate stands
             // ~2.3 cm proud of his measured chest girth: the mesh sits 2 cm off it (blenderforge/cape_clear.py) and the chains keep
             // 0.5 cm more off every body collider than the cape kind (0.065 put sb_22_1 inside the spine collider at rest)
-            ["ulfgar:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 0f, JointRadius = 0.025f, MaxAngle = 12f, Inflate = 0.05f, FloorBand = 0.05f, HipR = 0.12f },
+            // Ulfgar (2026-12-21, L454): the fourth spring sheet cape, on the open-helm model (#116), replaces the kit cape above: Leofric's recipe
+            // (cape_sheet --nt 31 for his budget, --clear 0.05 for his wider chest; cape_hang --keep 0.5, cape_shape, cape_blend, cape_patch --size 16) and settings; muted storm
+            // teal, the owner's choice (decisions/ulfgar-cape-storm-teal; cape_patch --albedo 50,80,78).
+            ["ulfgar:cape"] = new SpringRig { Stiffness = 2.4f, StiffnessTip = 0.8f, Inflate = 0.09f, MaxPull = 3f, Drag = 0.4f, DragTip = 0.55f, Gravity = 2f, JointRadius = 0.025f, MaxAngle = 24f, FloorBand = 0.05f, GravityFrom = 1.1f, GravityFull = 1.2f, GravityLie = 0.55f, Inertia = 0.5f, Hang = 1f, Sheet = 1f, Segments = 1f, Under = 1f, UnderAlong = 1f, Wrap = 0.3f, Bow = 0f },
             // Clemence's floor-length cape (2026-12-04): the cape default (12 degrees from the animated rest, no gravity) kept
             // it pointing where her back pointed, so in the Sword_Attack lunge and the run it jutted out behind her as a flat
             // stiff sheet over her leg (run 47271299069). Gravity with a softer pull and a wider limit lets it hang: in a
