@@ -62,27 +62,35 @@ static class PolyBandTests
         if (mode == "warn") { if (unproven.Count > 0) Console.WriteLine("WARN " + trimMsg + " (dispatch the batch build with clip_heroes, then tear_compare.mjs --record)"); check(true, "poly bands (warn mode): trimmed heroes' in-game tear record read"); }
         else check(unproven.Count == 0, trimMsg);
 
-        // ---- a cape must not push its hero into the automatic trim (L463) ----
-        // prepare-models never trims spring cloth, so every triangle a cape adds over the target is cut from the body (Ulfgar's
-        // helm, Leofric's and Pyrrhus's shoulder studs). A trim already accepted is recorded with its count and may not grow.
-        var accepted = j.TryGetProperty("capeTrimAccepted", out var ca) ? ca.EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetInt32()) : new Dictionary<string, int>();
+        // ---- no cape takes its hero over the limit (L463) ----
+        // On the trim list the limit is the trim target: prepare-models never trims spring cloth, so every triangle a cape adds over
+        // it is cut from the body (Ulfgar's helm, Leofric's and Pyrrhus's shoulder studs). Off the list nothing is cut, so the limit is
+        // the rarity band's top (Stormbearer shipped at 29768 of 24000 with only a warning). Heroes over it today are named with their
+        // count in "capeOverAccepted" or "overUntilRemodel" and may not grow. Every caped hero is judged, whatever "mode" says.
+        var accepted = j.TryGetProperty("capeOverAccepted", out var ca) ? ca.EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetInt32()) : new Dictionary<string, int>();
         var rarityOf = GameData.Heroes.ToDictionary(h => h.Id, h => h.Rarity.ToString());
-        var capeCuts = new List<string>(); int capesSeen = 0;
-        foreach (var id in trimList)
+        var capeOver = new List<string>(); var known = new List<string>(); int capesSeen = 0;
+        string srcDir = Path.Combine(root, "Tools~", "models", "heroes_hd");
+        foreach (var glb in Directory.Exists(srcDir) ? Directory.GetFiles(srcDir, "SB_Hero_*_HD.glb").OrderBy(f => f, StringComparer.Ordinal).ToArray() : new string[0])
         {
-            string glb = Path.Combine(root, "Tools~", "models", "heroes_hd", $"SB_Hero_{id}_HD.glb");
-            if (!File.Exists(glb) || !rarityOf.TryGetValue(id, out var rr) || !bands.TryGetValue(rr, out var bd)) continue;
-            int target = ou.ValueKind == JsonValueKind.Object && ou.TryGetProperty(id, out var o1) && o1.TryGetProperty("target", out var o2) ? o2.GetInt32()
-                : (int)(bd.max * (j.TryGetProperty("trim", out var tr) ? tr.GetDouble() : 0.98));
+            string id = Path.GetFileName(glb); id = id.Substring(8, id.Length - 8 - "_HD.glb".Length);
+            if (!rarityOf.TryGetValue(id, out var rr) || !bands.TryGetValue(rr, out var bd)) continue;
             var (_, tri, share) = CalmEdgeTests.Read(File.ReadAllBytes(glb));
             int cape = 0; for (int k = 0; k + 2 < tri.Length; k += 3) if (share[tri[k]] + share[tri[k + 1]] + share[tri[k + 2]] > 1.5f) cape++;
-            if (cape > 0) capesSeen++;
-            if (CapeForcesTrim(tri.Length / 3, cape, target, accepted.TryGetValue(id, out var acc) ? acc : 0)) capeCuts.Add($"{id} {tri.Length / 3} triangles ({cape} cape), trim target {target}");
+            if (cape == 0) continue;
+            capesSeen++;
+            bool trims = trimList.Contains(id);
+            int limit = !trims ? bd.max
+                : ou.ValueKind == JsonValueKind.Object && ou.TryGetProperty(id, out var o1) && o1.TryGetProperty("target", out var o2) ? o2.GetInt32()
+                : (int)(bd.max * (j.TryGetProperty("trim", out var tr) ? tr.GetDouble() : 0.98));
+            int acc = Math.Max(accepted.TryGetValue(id, out var ac) ? ac : 0, remodel.TryGetValue(id, out var rm0) ? rm0.tris : 0);
+            if (CapeOverLimit(tri.Length / 3, cape, limit, acc)) capeOver.Add($"{id} {tri.Length / 3} triangles ({cape} cape), {rr} {(trims ? "trim target" : "limit")} {limit}" + (acc > 0 ? $", accepted {acc}" : ""));
+            else if (tri.Length / 3 > limit) known.Add(id);
         }
-        check(CapeForcesTrim(31941, 8064, 23520, 0) && CapeForcesTrim(25001, 1876, 23520, 25000) && !CapeForcesTrim(25000, 1876, 23520, 25000)
-              && !CapeForcesTrim(23520, 616, 23520, 0) && !CapeForcesTrim(25000, 0, 23520, 0), "poly bands: the cape trim rule catches Leofric's old 31941-triangle cape and a grown accepted hero, and passes accepted, in-target and capeless heroes");
-        check(capeCuts.Count == 0, $"poly bands: no cape pushes its hero into the automatic trim ({capesSeen} caped heroes on the trim list, their trims accepted at today's counts)"
-            + (capeCuts.Count > 0 ? " — make the cape lighter (blenderforge/cape_lighten.py): " + string.Join(", ", capeCuts) : ""));
+        check(CapeOverLimit(31941, 8064, 23520, 0) && CapeOverLimit(29768, 7000, 24000, 0) && CapeOverLimit(25001, 1876, 23520, 25000) && !CapeOverLimit(25000, 1876, 23520, 25000)
+              && !CapeOverLimit(23520, 616, 23520, 0) && !CapeOverLimit(25000, 0, 23520, 0), "poly bands: the cape rule catches Leofric's old cape (trimmed), Stormbearer's (over the limit, whole) and a grown accepted hero, and passes accepted, in-limit and capeless heroes");
+        check(capeOver.Count == 0, $"poly bands: no cape takes its hero over the limit ({capesSeen} caped heroes; over it at a recorded count: {(known.Count > 0 ? string.Join(", ", known) : "none")})"
+            + (capeOver.Count > 0 ? " — make the cape lighter (blenderforge/cape_lighten.py): " + string.Join("; ", capeOver) : ""));
 
         // ---- the shipped heroes ----
         string hd = Path.Combine(root, "Assets", "StreamingAssets", "Models", "heroes_hd");
@@ -124,8 +132,8 @@ static class PolyBandTests
         else check(measured > 0 && outside.Count == 0, msg);
     }
 
-    /// <summary>True when a caped hero on the trim list is over the target and not covered by an accepted count.</summary>
-    static bool CapeForcesTrim(int tris, int capeTris, int target, int accepted) => capeTris > 0 && tris > target && tris > accepted;
+    /// <summary>True when a caped hero is over its limit and not covered by an accepted count.</summary>
+    static bool CapeOverLimit(int tris, int capeTris, int limit, int accepted) => capeTris > 0 && tris > limit && tris > accepted;
 
     static string FindUp()
     {
