@@ -4789,10 +4789,10 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Systems: ci, tooling
 - Symptom: main build 2295 (run 50813787133, c1a6a769) was green and published, but its budget summary counted 55 shots, not 56: matrix-battle-boss-staged on tablet-4x3-land was never taken. The log said "stopping the player: time limit of 360 s" and a warning "did not reach DONE". The before run 50819148541 on the same commit lost the same shot, and so did build 2238 (5c82ece1) unnoticed.
 - Cause: runner speed, as in L234, not a hang and not the new content. The tablet tour took 266-328 s on most runners and is cut at 370 s on the slowest, where the 20:9 phone in the same job took 327-328 s against 237-287 s. The 360 s limit was sized on the faster ones. The step then only warned, and it skipped every layout check of a shape without DONE, so 47 good shots went unread too.
-- Fix: 480 s per shape, the job's own limit 130 minutes. The layout checks read whatever was shot. tools/ci/matrix-check.mjs compares the folder with tools/ci/matrix-shots.txt (48 shots, 7 with a budget line) and fails the job naming what is missing; the publish waits for that job.
-- Prevention: a gate that measures shots must also count them against a written list: "0 over budget" says nothing about a shot that was never taken. When reporting a build, compare the number of shots checked with the last build before reading the peaks. A new matrix screen goes into matrix-shots.txt (the check warns until it does). CiWorkflowTests pins the limit, the job time and the check.
+- Fix: 480 s per shape, the job's own limit 130 minutes. The layout checks read whatever was shot. tools/ci/tour-check.mjs compares the folder with tools/ci/tour-shots/matrix.txt (48 shots, 7 with a budget line) and fails the job naming what is missing; the publish waits for that job. The phone, night, perf and video tours had the same warning and now use the same checker. A job that fails on main starts the auto-revert, so rollback-core.mjs knows a tour stopped by its limit with no other error ("tour-cut-off"): re-run once, never reverted.
+- Prevention: a gate that measures shots must also count them against a written list: "0 over budget" says nothing about a shot that was never taken. When reporting a build, compare the number of shots checked with the last build before reading the peaks. A new tour screen goes into tools/ci/tour-shots/<tour>.txt (the check warns until it does). Before turning a warning into a failure, ask what a failed main build sets off, and measure how close green runs come to the limit. CiWorkflowTests pins the limit, the job time and the check.
 - Related: L234, L221, L349, L045
-- Evidence: .github/workflows/sigilbound-unity.yml display-matrix-part; tools/ci/matrix-check.test.mjs; runs 50813787133, 50819148541, 50666144653
+- Evidence: .github/workflows/sigilbound-unity.yml display-matrix-part; tools/ci/tour-check.test.mjs; tools/release/rollback-core.test.mjs; runs 50813787133, 50819148541, 50666144653
 
 ## L461 - Upright-only cape gravity leaves the cape standing out like a shelf on a hero whose ready pose is a crouch
 - Status: solved
@@ -4814,7 +4814,28 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L454, L458, L459, L456, L461
 - Evidence: commits 7b1ce58e2, 79d54389a, 6cc7f99e9, e21379cc0 (art/nyssa-long-capelet); runs 50743475967, 50811856094, 50819809743 (fresh reviewer: GO WITH NOTES, no new fault at battle size)
 
-## L463 - Tester tools for everyone would have shipped the cheats to everyone, and three ways a lock or a hold can be weaker than it looks
+## L463 - An auto-revert PR that no longer merges switches the auto-revert off, and its job still shows green
+- Status: solved
+- Systems: ci, tooling
+- Symptom: PR #269 (undo #266 and #268 after main build 2098, 2026-12-19) stayed open. Every sigilbound-rollback run since then decided "merge", failed with "the merge commit cannot be cleanly created" and did nothing else, so a failed main build would not have been undone. Each of those runs shows success.
+- Cause: decide() moves an open auto-revert PR forward before it looks at any build, and never asks whether main has gone green or the PR still merges. The workflow pipes the script into tee without pipefail, so its exit code is lost.
+- Fix: decide() closes an open auto-revert PR and its issue once the newest finished main build passed ("superseded"), and stops with the stuck label when the PR conflicts. The step runs with shell: bash (pipefail), so a crash fails the job. Build 2098 itself was a counting fault, fixed by #272 (L412); 2117 was the first green push build.
+- Prevention: a safety net needs its own alarm: read its last run's log, not its colour, when main has been fixed by hand. After fixing main by hand, close the auto-revert PR and its issue.
+- Related: L154, L460
+- Evidence: runs 50826771227, 50825915440; PR #269, issue #270; tools/release/rollback-core.mjs decide(); tools/release/rollback-core.test.mjs
+
+## L464 - Every triangle a cape adds over the trim target is cut from the hero's body: thin the cape, not the hero
+- Status: solved
+- Systems: hero-models, tooling, qa, character-td
+- Symptom: Pyrrhus and Leofric shipped with flattened shoulder studs, faceted horns and halo, and angular helm sides after their new sheet capes; Ulfgar's first cape proof (build 50819146985) had holes through his helm dome and back hair. All gates were green and the committed GLBs looked right.
+- Cause: prepare-models trims heroes on rarity_bands.json "decimate" to 23520 triangles and locks spring cloth, so the cape (8736 and 7840 triangles, bodies about 23200) was paid for wholly by the body: 31941 -> 23621, 31003 -> 23725.
+- Fix: blenderforge/cape_lighten.py thins the finished cape to a budget. It keeps the outline and the rows and columns that change the surface, the folds and the chain weights least (dynamic programming), leaves kept vertices' position, UV and weights alone, and fits their normals to the full cape's folds. Leofric 792 cape triangles (hero 23997), Pyrrhus 828 (23991): surface off by 1.5 mm on average, 8 mm at the 99th percentile, bodies byte-identical to the untrimmed source. Both are off the trim list.
+- Prevention: PolyBandTests fails when a caped hero on the trim list is over the target and not in rarity_bands.json "capeTrimAccepted" (Aldric, Nocturne, Wick, Ulfgar at today's counts), or has grown past the count there. Judge the prepared copy, not the committed GLB. gear_sim renders are flat shaded, so a coarse cape looks faceted there; compare with the GLB's own normals.
+- Also checked: Nyssa (20605) and Stormbearer are not on the trim list and are not cut. Stormbearer's approved cape brings him to 29768, over the 24000 band, whole; the band check only warns (mode "warn").
+- Related: L454, L282, L283, L284
+- Evidence: branch claude/cape-light-mesh; real build pending.
+
+## L465 - Tester tools for everyone would have shipped the cheats to everyone, and three ways a lock or a hold can be weaker than it looks
 - Status: solved
 - Systems: ui, platform, telemetry, tests
 - Symptom: PR #262 put cheats, launch flags and quick feedback in every tester build. Read before merging (no build was spent): the three-finger hold fired on any three touches present for 0.6 s; the report's State line vanished whenever reading the battle threw, and with it any note about cheats; a quick report over a fight was replaced by the results window when the fight ended. a toast from Friends ("You and NAME are now friends") outlives its screen, so a picture taken on Home could hold a name.
