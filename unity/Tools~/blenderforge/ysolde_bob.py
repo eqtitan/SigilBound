@@ -24,6 +24,7 @@ from scipy.spatial import cKDTree
 import glb_io as G
 
 BOB = [(0, 1.650), (60, 1.652), (110, 1.658), (180, 1.664)]   # bob line height by azimuth from the front (degrees)
+SHOULDER_X = 0.150
 RAMP, LIFT, GAP = 0.018, 0.006, 0.0025
 AXIS_Y = (1.40, 1.70)
 NB = 24
@@ -43,6 +44,10 @@ c = P[F].mean(1); uvc = U[F].mean(1) * [W, H]
 col = alb[np.clip(uvc[:, 1].astype(int), 0, H - 1), np.clip(uvc[:, 0].astype(int), 0, W - 1)]
 r_, g_, b_ = col.T; lum = col @ [0.2126, 0.7152, 0.0722]
 hairF = (r_ > 1.45 * g_) & (g_ > b_ * 0.95) & (lum < 130) & (lum > 25) & (c[:, 1] > 1.30) & (np.abs(c[:, 0]) < 0.25)
+# Round 3 (real build 50693317486: dark and skin-coloured shards under her jaw): the shaded skin under the chin is red enough
+# to pass the hair test, so clean neck skin was pushed, re-normalled and repainted. Below the jaw line real hair is dark
+# (texel luminance under 75) and shaded skin is not (over 90): only the dark faces are hair there.
+hairF &= ~((c[:, 1] < 1.68) & (lum > 80))
 nv = len(P)
 isH = np.zeros(nv, bool); isH[F[hairF].ravel()] = True
 isB = np.zeros(nv, bool); isB[F[~hairF].ravel()] = True
@@ -177,9 +182,11 @@ bcol = alb[np.clip(buv[:, 1].astype(int), 0, H - 1), np.clip(buv[:, 0].astype(in
 bl_ = bcol @ [0.2126, 0.7152, 0.0722]
 bskin = (bl_ > 110) & (bcol[:, 0] > bcol[:, 1]) & (bcol[:, 1] > bcol[:, 2]) & (bcol[:, 1] > 0.62 * bcol[:, 0])
 pale_ = bskin.copy(); bskin &= (bcol[:, 0] - bcol[:, 2]) > 0.2 * bcol[:, 0]          # saturated like skin: pale pink specks on the vest edge are not skin
-vok = ~pale_ & (bl_ > 45)                                     # neither class takes the pale specks
+vok = ~pale_ & (bl_ > 40) & (bcol[:, 2] > 0.92 * bcol[:, 1])  # round 3: the vest is plum (blue at least green); shaded skin is not vest
+#                                     # neither class takes the pale specks
 kdS = cKDTree(bp[bskin]); scol = bcol[bskin]
 kdV = cKDTree(bp[vok]); vcol = bcol[vok]
+cls_ok = bskin | vok; kdC = cKDTree(bp[cls_ok]); cskin = bskin[cls_ok].astype(float)
 # skin value per welded vertex: region = welded vertices of the repainted faces; its border with the body is fixed
 regw = np.zeros(nw, bool); regw[wid[F[fm].ravel()]] = True
 bodyw = np.zeros(nw, bool); bodyw[wid[F[~hairF].ravel()]] = True
@@ -208,11 +215,12 @@ for t in np.where(fm)[0]:
     if not m.any(): continue
     bc = np.c_[l1[m], l2[m], l3[m]]
     pts = bc @ Q[F[t]]
-    s_ = bc @ sv[wid[F[t]]]
+    _, kq = kdC.query(pts, k=40); s_ = cskin[kq].mean(1)          # round 3: by position, not by vertex: crumpled curl tips kept a label per corner and tore
     a_ = axis_at(pts[:, 1]); offn = ((np.hypot(pts[:, 0] - a_[:, 0], pts[:, 2] - a_[:, 1]) > 0.065) | (pts[:, 1] < 1.47)) & (pts[:, 2] - a_[:, 1] < -0.02)   # back only: the vest back reaches the arm-holes; the shoulder tops are bare skin
     s_[offn] = 0.0
+    s_[(np.abs(pts[:, 0]) > 0.075) & (np.abs(pts[:, 0]) < SHOULDER_X)] = 0.0      # round 3: between the collar and the arm-hole there is only vest
     s_[(pts[:, 2] - a_[:, 1] < -0.03) & (pts[:, 1] > 1.50)] = 0.0   # behind the neck: the vest's standing collar (round 2: a skin/vest blend there read as pinkish lumps)
-    sw = np.clip((s_ - 0.47) / 0.06, 0, 1)[:, None]; sw = sw * sw * (3 - 2 * sw)
+    sw = np.clip((s_ - 0.93) / 0.05, 0, 1)[:, None]; sw = sw * sw * (3 - 2 * sw)
     _, ks = kdS.query(pts, k=40); _, kv = kdV.query(pts, k=40)
     cols = scol[ks].mean(1) * sw + vcol[kv].mean(1) * (1 - sw)
     out[yy[m], xx[m]] = cols; painted[yy[m], xx[m]] = True
@@ -232,9 +240,9 @@ print(f"albedo: {int(fm.sum())} faces now on the body repainted ({int(painted.su
 # Round 2 (real build: the jagged skin wedge at her left temple was still there): the line now runs on down the temples to
 # brow height at the sides, and reaches round to the ears.
 HAIRLINE = [(0.0, 1.798), (0.03, 1.795), (0.05, 1.782), (0.065, 1.766), (0.075, 1.752), (0.085, 1.744), (0.10, 1.738), (0.13, 1.735)]   # (|x|, y)
-hairFi = np.where(hairF & (c[:, 1] > 1.70))[0]; kdH = cKDTree(c[hairFi])
-nh = 0
-for t in np.where(~hairF & (c[:, 1] > 1.72) & (c[:, 2] > -0.06) & (np.abs(c[:, 0]) < 0.13))[0]:
+hairFi = np.where(hairF & (c[:, 1] > 1.70) & (lum < 75))[0]; kdH = cKDTree(c[hairFi])
+nh = 0; hp = np.zeros((H, W), bool)
+for t in np.where((c[:, 1] > 1.72) & (c[:, 2] > -0.06) & (np.abs(c[:, 0]) < 0.13))[0]:
     uv = U[F[t]] * [W, H] - 0.5
     x0, y0 = np.floor(uv.min(0)).astype(int); x1, y1 = np.ceil(uv.max(0)).astype(int)
     xx, yy = np.meshgrid(np.arange(max(x0, 0), min(x1, W - 1) + 1), np.arange(max(y0, 0), min(y1, H - 1) + 1)); xx = xx.ravel(); yy = yy.ravel()
@@ -249,10 +257,11 @@ for t in np.where(~hairF & (c[:, 1] > 1.72) & (c[:, 2] > -0.06) & (np.abs(c[:, 0
     jit = (np.sin(pts[:, 0] * 260 + 0.7) * 0.6 + np.sin(pts[:, 0] * 610 + pts[:, 2] * 300) * 0.4) * 0.0025   # a broken, not ruled, hairline
     wgt = np.clip((pts[:, 1] - hl + jit) / 0.010 + 0.5, 0, 1)
     if not (wgt > 0).any(): continue
-    tc = alb[yy[m], xx[m]]; sk = (tc @ [0.2126, 0.7152, 0.0722] > 110) & (tc[:, 0] > tc[:, 1])
+    tc = alb[yy[m], xx[m]]; sk = tc @ [0.2126, 0.7152, 0.0722] > 62   # shaded skin too (round 3: skin over 110 only left a dotted line of flecks along the seam)
     wgt = wgt * sk
-    _, k = kdH.query(pts, k=6); hc = col[hairFi[k]].mean(1)
-    out[yy[m], xx[m]] = out[yy[m], xx[m]] * (1 - wgt[:, None]) + hc * wgt[:, None]; nh += int((wgt > 0.5).sum())
+    _, k = kdH.query(pts, k=30); hc = col[hairFi[k]].mean(1)
+    hp[yy[m], xx[m]] |= wgt > 0.5
+    out[yy[m], xx[m]] = alb[yy[m], xx[m]] * (1 - wgt[:, None]) + hc * wgt[:, None]; nh += int((wgt > 0.5).sum())
 print(f"hairline: {nh} skin texels above it painted hair")
 
 # skin islands inside the hair (round 2: skin-coloured slivers on the lock beside her left temple, a pale spot on the back
@@ -283,63 +292,70 @@ if len(si):
         m = (l1 >= -0.05) & (l2 >= -0.05) & (l3 >= -0.05)
         if not m.any(): continue
         pts = np.c_[l1[m], l2[m], l3[m]] @ P[F[t]]
-        _, k = kdH.query(pts, k=6); out[yy[m], xx[m]] = col[hairFi[k]].mean(1); ni += int(m.sum())
+        _, k = kdH.query(pts, k=6); out[yy[m], xx[m]] = col[hairFi[k]].mean(1); hp[yy[m], xx[m]] = True; ni += int(m.sum())
     print(f"skin islands in the hair: {len(isl)} faces in {len(np.unique(lab_[np.isin(si, isl)]))} pieces painted hair ({ni} texels)")
 
-# shoulder specks (round 2: ragged maroon caps and pink checks at the arm-holes): the long hair hid the original paint
-# there, which has small vest-coloured specks on the bare shoulder and skin specks on the vest edge. In the shoulder band
-# (y 1.36-1.56, off the neck) faces are classed skin or not by their texel colour; pieces of one class (welded) under 40
-# faces with more of the other class round them take the mean colour of the 40 nearest body samples of the other class.
-band = (c[:, 1] > 1.36) & (c[:, 1] < 1.56) & (np.abs(c[:, 0]) > 0.07) & (np.abs(c[:, 0]) < 0.30) & ~hairF & ~fm
-cl = (lum > 110) & (r_ > g_) & (g_ > b_) & (g_ > 0.62 * r_)
-nfl = 0
-for cls in (True, False):
-    sel_ = np.where(band & (cl == cls))[0]
-    if not len(sel_): continue
-    rows_ = np.repeat(np.arange(len(sel_)), 3)
-    FV = coo_matrix((np.ones(len(rows_)), (rows_, fw[sel_].ravel())), shape=(len(sel_), nw)).tocsr()
-    ncomp, lab_ = connected_components((FV @ FV.T).tocsr(), directed=False); sz = np.bincount(lab_)
-    small = sel_[sz[lab_] < 40]
-    for t in small:
-        uv = U[F[t]] * [W, H] - 0.5
-        x0, y0 = np.floor(uv.min(0)).astype(int); x1, y1 = np.ceil(uv.max(0)).astype(int)
-        xx, yy = np.meshgrid(np.arange(max(x0, 0), min(x1, W - 1) + 1), np.arange(max(y0, 0), min(y1, H - 1) + 1)); xx = xx.ravel(); yy = yy.ravel()
-        a, bq, cc = uv; den = (bq[1] - cc[1]) * (a[0] - cc[0]) + (cc[0] - bq[0]) * (a[1] - cc[1])
-        if abs(den) < 1e-12: continue
-        l1 = ((bq[1] - cc[1]) * (xx - cc[0]) + (cc[0] - bq[0]) * (yy - cc[1])) / den
-        l2 = ((cc[1] - a[1]) * (xx - cc[0]) + (a[0] - cc[0]) * (yy - cc[1])) / den; l3 = 1 - l1 - l2
-        m = (l1 >= -0.05) & (l2 >= -0.05) & (l3 >= -0.05)
-        if not m.any(): continue
-        pts = np.c_[l1[m], l2[m], l3[m]] @ Q[F[t]]
-        _, kk = kdAll.query(pts, k=40)
-        other = bskin[kk] != cls                                 # the other class round it
-        if other.mean() < 0.5: continue                          # only where the other class dominates
-        wsel = other.astype(np.float32)
-        out[yy[m], xx[m]] = (bcol[kk] * wsel[..., None]).sum(1) / np.maximum(wsel.sum(1, keepdims=True), 1)
-        nfl += 1
-print(f"shoulder specks: {nfl} faces recoloured to the class round them")
-# the same at texel scale: in the shoulder band the skin/vest edge is a checkerboard of single texels. Skin-or-not per texel
-# is opened and closed (7 x 7, the band out to the upper arms, repainted faces included) and each texel that changes class takes the blurred colour of its new class's texels.
-bandimg = Image.new("L", (W, H), 0); drb = ImageDraw.Draw(bandimg)
-for t in np.where((c[:, 1] > 1.30) & (c[:, 1] < 1.60) & (np.abs(c[:, 0]) > 0.07) & (np.abs(c[:, 0]) < 0.40) & ~(hairF & ~fm))[0]: drb.polygon([(U[v, 0] * W, U[v, 1] * H) for v in F[t]], fill=255)
-bpx = ndimage.binary_dilation(np.asarray(bandimg) > 0, iterations=1)
-o32 = out.astype(np.float32); R_, G_, B_ = o32[..., 0], o32[..., 1], o32[..., 2]
-skp = (0.3 * R_ + 0.59 * G_ + 0.11 * B_ > 110) & (R_ > G_) & (G_ > B_) & (G_ > 0.62 * R_)
-st = np.ones((7, 7), bool)
-sm_ = ndimage.binary_closing(ndimage.binary_opening(skp, st), st)
-flip_ = bpx & (sm_ != skp)
-fl = 0
-for cls in (True, False):
-    good = bpx & (skp == cls) & (sm_ == cls)
-    wsum = ndimage.gaussian_filter(good.astype(np.float32), 3)
-    tgt_ = flip_ & (sm_ == cls) & (wsum > 1e-3)
-    for ch in range(3):
-        cs = ndimage.gaussian_filter(np.where(good, o32[..., ch], 0), 3)
-        o32[..., ch][tgt_] = cs[tgt_] / wsum[tgt_]
-    fl += int(tgt_.sum())
-out = np.clip(o32, 0, 255).astype(out.dtype)
-print(f"shoulder checks: {fl} texels set to the smoothed skin/vest class")
+d_, (iy_, ix_) = ndimage.distance_transform_edt(~hp, return_indices=True); g_h = ~covered_ & ~painted & ~hp & (d_ <= 4)
+out[g_h] = out[iy_[g_h], ix_[g_h]]                                # the gutter round the new hair paint, or skin bleeds back in (L442)
 
+# round 3 touch-ups, by place (rest pose, metres): what the close-ups showed after the rules above. Only the main welded piece
+# (never the lashes, brows or eyes), only texels inside the faces, then their gutter.
+from scipy.sparse.csgraph import connected_components as _cc
+_, lb_ = _cc(Adj, directed=False); piece = lb_[wid[F[:, 0]]]; main = piece == np.bincount(piece).argmax()
+def inbox(q, x0, y0, z0, x1, y1, z1): return ((q > [x0, y0, z0]) & (q < [x1, y1, z1])).all(1) & main
+def repaint(faces, tree, cols, k=40, only=None, above=None):
+    done = np.zeros((H, W), bool)
+    for t in np.where(faces)[0]:
+        uv = U[F[t]] * [W, H]; lo = np.maximum(np.floor(uv.min(0)).astype(int) - 1, 0); hi = np.minimum(np.ceil(uv.max(0)).astype(int) + 2, [W, H])
+        im = Image.new("L", tuple(int(v) for v in hi - lo), 0); ImageDraw.Draw(im).polygon([tuple(q) for q in uv - lo], fill=255)
+        yy, xx = np.where(np.asarray(im) > 0); yy = yy + lo[1]; xx = xx + lo[0]
+        if only is not None: kp = only(out[yy, xx]); yy, xx = yy[kp], xx[kp]
+        if not len(yy): continue
+        a, bq, cc = uv; den = (bq[1] - cc[1]) * (a[0] - cc[0]) + (cc[0] - bq[0]) * (a[1] - cc[1])
+        if abs(den) < 1e-9: l1 = l2 = np.full(len(xx), 1 / 3)
+        else:
+            l1 = np.clip(((bq[1] - cc[1]) * (xx + .5 - cc[0]) + (cc[0] - bq[0]) * (yy + .5 - cc[1])) / den, 0, 1)
+            l2 = np.clip(((cc[1] - a[1]) * (xx + .5 - cc[0]) + (a[0] - cc[0]) * (yy + .5 - cc[1])) / den, 0, 1 - l1)
+        pts = np.c_[l1, l2, 1 - l1 - l2] @ Q[F[t]]
+        if above is not None:
+            kp = above(pts); pts, yy, xx = pts[kp], yy[kp], xx[kp]
+            if not len(yy): continue
+        out[yy, xx] = cols[tree.query(pts, k=k)[1]].mean(1); done[yy, xx] = True
+    d, (iy, ix) = ndimage.distance_transform_edt(~done, return_indices=True); g = ~covered_ & (d <= 3) & ~done
+    out[g] = out[iy[g], ix[g]]
+notdark = lambda q: q @ [0.2126, 0.7152, 0.0722] > 52
+cQ = Q[F].mean(1)
+ear = main & (np.abs(cQ[:, 0]) > 0.063) & (np.abs(cQ[:, 0]) < 0.10) & (cQ[:, 1] > 1.67) & (cQ[:, 1] < 1.80) & (cQ[:, 2] < np.where(np.abs(cQ[:, 0]) > 0.0645, 0.054, 0.046)) & (cQ[:, 2] > -0.05)
+repaint(ear, kdH, col[hairFi], only=notdark)                                  # ears and cheek backs seen through the bob
+curl = inbox(cQ, -0.09, 1.60, 0.036, -0.036, 1.662, 0.13) & (fm | hairF); repaint(curl, kdV, vcol)      # curl tips lying over the collar
+repaint(inbox(cQ, -0.080, 1.562, 0.040, -0.0530, 1.606, 0.103), kdV, vcol, only=lambda q: q[:, 1] > q[:, 2] * 1.08)   # the skin seen through the curl's loop: under the vest
+nk = (inbox(cQ, -0.036, 1.59, 0.0, 0.030, 1.655, 0.09)) & (fm | hairF); repaint(nk, kdS, scol)          # and the ones on the neck itself
+# the fold beside her left eye: crumpled faces the long hair used to hide. Their vertices go onto a surface fitted (radius over
+# angle and height, quadratic) to the smooth skin round them, so nothing is left to shade; the paint is the skin's round them
+TB = (0.0480, 1.7500, 0.045, 0.072, 1.7845, 0.096)
+temple = inbox(cQ, *TB) & ~(hairF & (cQ[:, 1] > 1.778))
+tv = np.unique(F[temple]); skv = np.unique(F[main & ~hairF & ~temple & (lum > 100)])
+near = skv[(P[skv, 1] > 1.725) & (P[skv, 1] < 1.80) & (P[skv, 0] > 0.036) & (P[skv, 0] < 0.075) & (P[skv, 2] > 0.035)]
+th = lambda q: np.arctan2(q[:, 0], q[:, 2]); rr = lambda q: np.hypot(q[:, 0], q[:, 2])
+def basis(q): a = th(q) - 0.65; y = (q[:, 1] - 1.765) * 10; return np.c_[np.ones(len(q)), a, y, a * a, a * y, y * y]
+wn = np.ones(len(near))
+for _ in range(8):                                                            # robust: folds left in the ring do not count
+    cf = np.linalg.lstsq(basis(Q[near]) * wn[:, None], rr(Q[near]) * wn, rcond=None)[0]
+    wn = 1 / (1 + (np.abs(basis(Q[near]) @ cf - rr(Q[near])) / 0.0012) ** 2)
+hw_ = np.zeros(nw, bool); hw_[wid[F[hairF & ~temple].ravel()]] = True
+fit = basis(Q[tv]) @ cf - 0.0022 * np.clip((0.056 - P[tv, 0]) / 0.006, 0, 1);   # 2 mm deeper beside the eye, or it covers the lash and brow tips
+newr_ = np.where(hw_[wid[tv]], np.minimum(rr(Q[tv]), fit), fit); newr_ = rr(Q[tv]) + np.clip(newr_ - rr(Q[tv]), -0.012, 0.012)
+Q[tv, 0] = np.sin(th(P[tv])) * newr_; Q[tv, 2] = np.cos(th(P[tv])) * newr_
+kdT = np.where((bp[:, 1] > 1.715) & (bp[:, 1] < 1.748) & (bp[:, 0] > 0.035) & (bp[:, 0] < 0.066) & bskin & (bl_ > 125))[0]
+repaint(temple, cKDTree(bp[kdT]), bcol[kdT], k=min(60, len(kdT)))
+def fringe(q):                                                                # the hair's edge over the temple: a broken line, falling toward the ear
+    ed = np.interp(q[:, 0], [0.045, 0.052, 0.060, 0.066, 0.070], [1.788, 1.781, 1.774, 1.764, 1.745])
+    return q[:, 1] > ed + 0.0016 * np.sin(q[:, 0] * 1900) + 0.0010 * np.sin(q[:, 0] * 4300 + 1)
+repaint(inbox(cQ, 0.044, 1.735, 0.030, 0.080, 1.80, 0.100), kdH, col[hairFi], only=notdark, above=fringe)
+print(f"touch-ups: ear {int(ear.sum())}, curls {int(curl.sum())}, neck {int(nk.sum())}, temple {int(temple.sum())} faces; {len(tv)} fold vertices moved at most {np.linalg.norm(Q[tv] - P[tv], axis=1).max() * 1000:.1f} mm, ring residual {np.median(np.abs(basis(Q[near]) @ cf - rr(Q[near]))) * 1000:.2f} mm")
+
+# Round 2 also recoloured 'specks' and single texels of the original arm-hole paint; undone in round 3: that paint is clean in
+# the model before the bob, and only faces that were hair may be repainted.
 # normals: moved vertices (and one ring round them) get area-weighted face normals of the new shape, welded across UV seams
 Nn = G.acc(j, b, A["NORMAL"]).astype(float)
 fn = np.cross(Q[F[:, 1]] - Q[F[:, 0]], Q[F[:, 2]] - Q[F[:, 0]])
@@ -349,6 +365,16 @@ acc_ /= np.maximum(np.linalg.norm(acc_, axis=1, keepdims=True), 1e-12)
 mvw = np.zeros(nw, bool); mvw[wid[np.linalg.norm(Q - P, axis=1) > 1e-5]] = True
 mvw = mvw | (Adj @ mvw.astype(float) > 0)
 sel = mvw[wid]; Nn[sel] = acc_[wid[sel]]
+# round 3: hair pressed onto the body shades as the body under it (its own folds drew shards on the neck)
+onb = np.where(moved > 0.85)[0]; bv_ = np.where(isB & ~isH)[0]
+dq, kq = cKDTree(P[bv_]).query(Q[onb], k=12); wq = 1 / (dq + 0.004)
+nq = (Nn[bv_[kq]] * wq[..., None]).sum(1); nq /= np.maximum(np.linalg.norm(nq, axis=1, keepdims=True), 1e-9)
+Nn[onb] = nq
+e_ = 1e-4; q0 = Q[tv]; f0 = basis(q0) @ cf                                  # the fold shades as the fitted surface
+def srf(a, y): q = np.c_[np.sin(a), y, np.cos(a)]; rad_ = basis(q) @ cf; return np.c_[np.sin(a) * rad_, y, np.cos(a) * rad_]
+a0 = th(q0); y0_ = q0[:, 1]; nt = np.cross(srf(a0, y0_ + e_) - srf(a0, y0_ - e_), srf(a0 + e_, y0_) - srf(a0 - e_, y0_)); nt /= np.linalg.norm(nt, axis=1, keepdims=True)
+nt *= np.sign((nt * np.c_[np.sin(a0), np.zeros(len(a0)), np.cos(a0)]).sum(1, keepdims=True)); Nn[tv] = nt
+print(f"normals of {len(onb)} pressed vertices taken from the body")
 G.write_acc(b, j, A["NORMAL"], Nn.astype(np.float32))
 if "TANGENT" in A: print("note: TANGENT present, not recomputed")
 print(f"normals recomputed on {int(sel.sum())} vertices")
