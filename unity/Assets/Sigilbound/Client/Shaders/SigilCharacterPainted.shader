@@ -155,7 +155,7 @@ Shader "Sigilbound/CharacterPainted"
                 float3 normalOS : NORMAL;
                 float4 tangentOS : TANGENT;
                 float2 uv : TEXCOORD0;
-                float4 color : COLOR;   // read only by the debug view (8)
+                float4 color : COLOR;   // alpha fades the soft face shadow at its rim (soft_fade.py); rgb only for the debug view (8)
             };
 
             struct Varyings
@@ -389,8 +389,9 @@ Shader "Sigilbound/CharacterPainted"
                 float atten = light.shadowAttenuation * light.distanceAttenuation;
                 // Soft face shadow (HeroModels.SoftShadeOf, L493): a face that shades itself under a high sun drew dark streaks under the
                 // eyes and on the neck (Bastian). The rect is in glTF UV, so v is 1 - uv.y. At the default 0, atten is unchanged (SoftShadeTests).
+                // The vertex colour's alpha fades it out before the rect's rim, or it ends in an angular edge at the temple (L508).
                 float inSoft = step(_SoftShadeRect.x, i.uv.x) * step(i.uv.x, _SoftShadeRect.z) * step(_SoftShadeRect.y, 1.0 - i.uv.y) * step(1.0 - i.uv.y, _SoftShadeRect.w);
-                atten = lerp(atten, 1.0, _SoftShade * inSoft);
+                atten = lerp(atten, 1.0, _SoftShade * inSoft * i.color.a);
                 float studio = saturate(_SigilStudio);
                 // Terms that are exactly zero in battle (studio 0: the hero page's studio light, fill, kicker and close-up light;
                 // no night rim by day; no key edge at night) sit behind branches on those uniforms, so a battle pixel skips

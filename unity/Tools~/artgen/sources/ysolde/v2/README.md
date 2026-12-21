@@ -30,7 +30,9 @@ See the lead's log. The rebuild steps below made no paid calls.
 - Concept, body and handle images with their prompts.
 
 ## Known limits
-- The chain hangs from the right handle only (the solver has one anchor); its free end rests near the left handle.
+- The long chain hangs from the right handle only (the solver has one anchor); its free end rests near the left handle.
+- 2026-12-21: ysolde_chain2.py + repack-glb.mjs gave the left handle its own 0.7 m chain (sb_65_0..7 on hand_l), as on the portrait, and drew
+  both chains with 36-triangle, 6 cm links to stay inside a Rare hero's 15,000 triangles (14,966 -> 14,786). Runs last, on the shipped GLB.
 - Landmarks grade the bodice's spine_03 share out across the flanks (a hard edge tore the waist in Sword_Attack).
 - A small wrist stretch in Defeat_Slump's last frame.
 

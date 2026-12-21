@@ -4,7 +4,9 @@
 //      so every hero without a SoftShadeOf row shades as before; a share of 0 inside a rect, or a rect missed, does too;
 //   2. Bastian's row softens the shadow and does not remove it, and only in his rect: v is tested as 1 - uv.y, never mirrored;
 //   3. the shader, its defaults and the HeroModels row are what this replays (text pins);
-//   4. in every listed model the rect holds only the head and neck, and no triangle crosses its edge.
+//   4. in every listed model the rect holds only the head and neck, and no triangle crosses its edge;
+//   5. every listed model carries the vertex colour whose alpha fades the lift at the rect's rim (soft_fade.py), and where it fades
+//      the rim is 0 and the middle of the face 1.
 using System;
 using System.IO;
 using System.Linq;
@@ -25,6 +27,8 @@ static class SoftShadeTests
         ("bastian", "0f, 0.57f, 1f, 1f", new[] { 0f, 0.57f, 1f, 1f }, 1000),
         ("ambrose", "0f, 0.802f, 0.7f, 1f", new[] { 0f, 0.802f, 0.7f, 1f }, 400),
         ("ysolde", "0.67f, 0f, 1f, 1f", new[] { 0.67f, 0f, 1f, 1f }, 1000),
+        ("dorian", "0.667f, 0.502f, 1f, 1f", new[] { 0.667f, 0.502f, 1f, 1f }, 350),
+        ("ansel", "0.667f, 0.51f, 1f, 1f", new[] { 0.667f, 0.51f, 1f, 1f }, 380),
     };
 
     public static void Run(Action<bool, string> check)
@@ -52,7 +56,7 @@ static class SoftShadeTests
         check(sh.Contains("_SoftShadeRect (\"Soft shadow UV rect (glTF u0 v0 u1 v1)\", Vector) = (2, 2, 2, 2)") && sh.Contains("_SoftShade (\"Soft shadow share lifted\", Range(0, 1)) = 0")
               && sh.Contains("float4 _SoftShadeRect; float _SoftShade;")
               && sh.Contains("float inSoft = step(_SoftShadeRect.x, i.uv.x) * step(i.uv.x, _SoftShadeRect.z) * step(_SoftShadeRect.y, 1.0 - i.uv.y) * step(1.0 - i.uv.y, _SoftShadeRect.w);")
-              && sh.Contains("atten = lerp(atten, 1.0, _SoftShade * inSoft);") && Regex.Matches(sh, @"\binSoft\b").Count == 2,
+              && sh.Contains("atten = lerp(atten, 1.0, _SoftShade * inSoft * i.color.a);") && Regex.Matches(sh, @"\binSoft\b").Count == 2,
             "soft shade: the painted shader declares the rect off the texture and share 0, and uses them on the shadow term alone");
         string models = File.ReadAllText(Path.Combine(client, "HeroModels.cs"));
         var row = Regex.Match(models, @"SoftShadeOf = new Dictionary<string, \(Vector4, float\)> \{(.*?)\};");
@@ -68,7 +72,7 @@ static class SoftShadeTests
         {
             string glb = Path.Combine(root, "Tools~", "models", "heroes_hd", $"SB_Hero_{id}_HD.glb");
             if (!File.Exists(glb)) { check(true, $"soft shade: {id}'s source model not found here (skipped)"); continue; }
-            var (uv, idx, head) = Read(File.ReadAllBytes(glb));
+            var (uv, idx, head, fade) = Read(File.ReadAllBytes(glb));
             int nv = uv.Length / 2, nIn = 0, other = 0, cross = 0; var inside = new bool[nv];
             for (int i = 0; i < nv; i++)
             {
@@ -77,6 +81,9 @@ static class SoftShadeTests
             }
             for (int t = 0; t < idx.Length; t += 3) { int c = (inside[idx[t]] ? 1 : 0) + (inside[idx[t + 1]] ? 1 : 0) + (inside[idx[t + 2]] ? 1 : 0); if (c == 1 || c == 2) cross++; }
             check(nIn >= least && other <= 20 && cross == 0, $"soft shade: {id}'s rect holds only the head and neck ({nIn} vertices, {other} of them not on the head or neck bone) and no triangle crosses its edge ({cross})");
+            bool fades = id != "bastian" && id != "ysolde"; int zero = fade == null ? 0 : Enumerable.Range(0, nv).Count(i => inside[i] && fade[i] == 0f), full = fade == null ? 0 : Enumerable.Range(0, nv).Count(i => inside[i] && fade[i] == 1f);
+            check(fade != null && Enumerable.Range(0, nv).All(i => inside[i] || fade[i] == 1f) && (fades ? zero >= 50 && full >= 100 : full == nIn),
+                $"soft shade: {id}'s model {(fades ? "fades the lift out at the rim" : "keeps the full lift up to the rim")} ({zero} points at 0, {full} at 1 of {nIn})");
         }
     }
 
@@ -89,7 +96,7 @@ static class SoftShadeTests
     }
 
     // UV0, indices and each vertex's weight on the head and neck bones, from the source GLB
-    static (float[] uv, int[] idx, float[] head) Read(byte[] b)
+    static (float[] uv, int[] idx, float[] head, float[] fade) Read(byte[] b)
     {
         int jl = BitConverter.ToInt32(b, 12), bin = 20 + jl + 8;
         var r = System.Text.Json.JsonDocument.Parse(Encoding.UTF8.GetString(b, 20, jl)).RootElement;
@@ -111,6 +118,8 @@ static class SoftShadeTests
         var joints = r.GetProperty("skins")[0].GetProperty("joints"); var nodes = r.GetProperty("nodes");
         var isHead = Enumerable.Range(0, joints.GetArrayLength()).Select(k => nodes[joints[k].GetInt32()].TryGetProperty("name", out var nm) && nm.GetString() is "neck_01" or "Head").ToArray();
         for (int i = 0; i < J.count; i++) for (int k = 0; k < 4; k++) if (isHead[Int(J.type, J.off + i * J.stride + k * Size(J.type))]) head[i] += Num(W.type, W.off + i * W.stride + k * Size(W.type));
-        return (uv, idx, head);
+        float[] fade = null;
+        if (at.TryGetProperty("COLOR_0", out var ca)) { var K = Acc(ca.GetInt32(), 4); fade = new float[K.count]; for (int i = 0; i < K.count; i++) fade[i] = Num(K.type, K.off + i * K.stride + 3 * Size(K.type)); }
+        return (uv, idx, head, fade);
     }
 }

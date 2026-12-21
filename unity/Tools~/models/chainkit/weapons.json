@@ -193,7 +193,7 @@
           "group": 64
         }
       ],
-      "status": "body: regen-a 7a387f66 (claude/regen-a-chain-heroes); hand checked on the body 2026-12-18; the chain hangs from the right handle only (no two-anchor chain in the solver)"
+      "status": "body: regen-a 7a387f66 (claude/regen-a-chain-heroes); hand checked on the body 2026-12-18; the clips aim the right chain (sb_64, no two-anchor chain in the solver); a shorter second chain (sb_65, 2026-12-21, ysolde_chain2.py) hangs from the left handle unaimed"
     },
     "ambrose": {
       "weapons": [

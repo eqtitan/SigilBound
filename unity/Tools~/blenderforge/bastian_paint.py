@@ -12,13 +12,19 @@ from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
 glb, src, dst = sys.argv[1:4]; h = G.Hero(glb); F, V, U = h.F, h.V.astype(float), h.UV.astype(float).copy(); alb = np.asarray(Image.open(src).convert("RGB")).astype(float); H, W = alb.shape[:2]; TOP = 1346
 # the mouth: faces behind the lips go to one dark spot of their own, and the front faces that missed the front piece join it (face_chart.py's frame)
-lipz = lambda ax: np.interp(ax, [0, .008, .018, .0255, .0355], [.0912, .0894, .0863, .0819, .0775]); av = np.abs(V[:, 0]); box = (av < .040) & (V[:, 1] > 1.6165) & (V[:, 1] < 1.6285) & (V[:, 2] > .06)
+lipz = lambda ax: np.interp(ax, [0, .008, .018, .0255, .0355], [.0912, .0894, .0863, .0819, .0775]); av = np.abs(V[:, 0]); box = (av < .040) & (V[:, 1] > 1.6165) & (V[:, 1] < 1.6285) & (V[:, 2] > .06) | (np.abs(av - .0319) < .0004) & (np.abs(V[:, 1] - 1.6060) < .0004) & (np.abs(V[:, 2] - .0699) < .0006)
 deep = box & (V[:, 2] < lipz(av) - .0012); hd = ((h.J == h.jnames.index("Head")) * h.W).sum(1) > .5; ins = deep[F].any(1) & box[F].all(1) & hd[F].all(1)
 iv = np.where(ins)[0]; use = np.bincount(F[~ins].ravel(), minlength=len(V)) == 0; print(len(iv), "faces inside the mouth,", (~use[np.unique(F[ins])]).sum(), "shared points left as they are"); q0 = np.unique(F[ins]); q0 = q0[use[q0]]; DARK = (560, 1180); U[q0] = [DARK[0] / W, DARK[1] / H]
+# the inner ear: faces painted from single dots of other parts share one spot; and the black dot under his fringe joins the hair beside it
+EAR = (640, 1180); px = U * [W, H]; e1, e2 = px[F[:, 1]] - px[F[:, 0]], px[F[:, 2]] - px[F[:, 0]]; dot = np.abs(e1[:, 0] * e2[:, 1] - e1[:, 1] * e2[:, 0]) < 6
+P3 = np.stack([np.abs(V[F][..., 0]), V[F][..., 1], V[F][..., 2]], -1)
+inner = dot & hd[F].all(1) & (P3 > [.069, 1.6745, -.0130]).all((1, 2)) & (P3 < [.0840, 1.6945, .0065]).all((1, 2)); q1 = np.unique(F[inner]); q1 = q1[np.bincount(F[~inner].ravel(), minlength=len(V))[q1] == 0]; U[q1] = [EAR[0] / W, EAR[1] / H]
+fr = (np.abs(px - [246, 357]) < 1.5).all(1); ff = fr[F].all(1) & (V[F][..., 1] > 1.75).all(1) & (V[F][..., 2] > .06).all(1); fr = np.zeros(len(V), bool); fr[F[ff]] = True; fr[F[~ff]] = False; U[fr] = [746 / W, 715 / H]; nn = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); lo_ = (nn[:, 1] < 0) & (np.abs(V[F][..., 0]) < .031).all(1) & (V[F][..., 1] > 1.762).all(1) & (V[F][..., 1] < 1.777).all(1) & (V[F][..., 2] > .066).all(1); lip_ = np.unique(F[lo_]); lip_ = lip_[np.bincount(F[~lo_].ravel(), minlength=len(V))[lip_] == 0]; print(lo_.sum(), "faces under the edge of his hair,", len(lip_), "points lit like the hair")
+print(inner.sum(), "inner ear faces,", fr.sum(), "fringe points")
 n = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); miss = np.where((av[F] < .045).all(1) & (V[F][..., 1] > 1.598).all(1) & (V[F][..., 1] < 1.642).all(1) & (V[F][..., 2] > .07).all(1) & (n[:, 2] > .4 * np.linalg.norm(n, axis=1)) & (U[F][..., 1] * H < TOP).all(1) & ~ins)[0]; cnt = np.bincount(F.ravel(), minlength=len(V)); print("front faces to bring in", len(miss))
 for i in miss:
     if (cnt[F[i]] == np.bincount(F[miss].ravel(), minlength=len(V))[F[i]]).all(): U[F[i]] = np.c_[(8 + V[F[i], 0] / .00055 + 200) / W, (1352 + 214 - (V[F[i], 1] - 1.686) / .00055) / H]
-j_, b_ = G.load(glb); b_ = bytearray(b_); G.write_acc(b_, j_, j_["meshes"][0]["primitives"][0]["attributes"]["TEXCOORD_0"], U); G.save(glb, j_, b_)
+j_, b_ = G.load(glb); b_ = bytearray(b_); G.write_acc(b_, j_, j_["meshes"][0]["primitives"][0]["attributes"]["TEXCOORD_0"], U); A_ = j_["meshes"][0]["primitives"][0]["attributes"]["NORMAL"]; N_ = G.acc(j_, b_, A_).astype(float).copy(); N_[q0] = [0, 0, 1]; N_[fr] = [0, .55, .835]; N_[lip_] = [0, .55, .835]; G.write_acc(b_, j_, A_, N_); G.save(glb, j_, b_)      # one light for the whole inside, or its faces show as slivers
 pos = np.zeros((H, W, 3)); hit = np.zeros((H, W), bool); q = U * [W, H]
 k = np.unique(np.round(V, 5), axis=0, return_inverse=True)[1].ravel()[F]; cc = connected_components(coo_matrix((np.ones(2 * len(F)), (np.r_[k[:, 0], k[:, 1]], np.r_[k[:, 1], k[:, 2]])), (k.max() + 1,) * 2), False)[1][k[:, 0]]
 hw = (np.isin(h.J, [h.jnames.index("Head"), h.jnames.index("neck_01")]) * h.W).sum(1); new = (q[F][..., 1] > TOP).all(1); skin = (cc == np.bincount(cc[(hw > .5)[F].all(1)]).argmax()) & (hw[F] > .02).any(1); print("skin faces", skin.sum(), "of them still on old pieces", (skin & ~new).sum())
@@ -68,7 +74,7 @@ D0 = ss(-.0075, 0, y - line) * (1 - hair) * front * .30; col *= np.exp(-D0)[:, N
 col = col + (np.array([30., 29., 30.]) * strand[:, None] * (1 + .10 * g(1))[:, None] - col) * hair[:, None]
 out = np.zeros((H, W, 3)); out[hit] = col; ii = ndimage.distance_transform_edt(~hit, return_distances=False, return_indices=True); alb[TOP:] = out[ii[0], ii[1]][TOP:]; low = hit & (np.arange(H)[:, None] < TOP); alb[low] = out[low]
 full = Image.new('L', (W, H), 0); d = ImageDraw.Draw(full); [d.polygon([tuple(p) for p in q[t]], fill=255, outline=255) for t in F[~(skin | new)]]; near = ndimage.binary_dilation(low, iterations=5) & ~hit & (np.asarray(full) == 0); near[TOP:] = False; alb[near] = out[ii[0], ii[1]][near]      # and a gutter of its own colour
-alb[DARK[1] - 10:DARK[1] + 10, DARK[0] - 10:DARK[0] + 10] = (50, 23, 23)
+alb[DARK[1] - 10:DARK[1] + 10, DARK[0] - 10:DARK[0] + 10] = (27, 13, 13); alb[EAR[1] - 10:EAR[1] + 10, EAR[0] - 10:EAR[0] + 10] = alb[1568:1578, 510:515].mean((0, 1)) * .78
 # his eyes sit in the shade of the brow: the two eyeball patches of bastian_eyes.py darken toward the top
 yy, xx = np.mgrid[1040:1128, 304:488]; alb[1040:1128, 304:488] *= (.80 - .34 * np.clip((1088 - yy) / 14, 0, 1))[..., None]
 Image.fromarray(alb.clip(0, 255).round().astype(np.uint8)).save(dst, "JPEG", quality=82, optimize=True, progressive=True, comment=b"sb-tex-v1"); print("painted", hit.sum(), "texels")

@@ -37,6 +37,8 @@ u = np.clip((ax - .010) / .05, 0, 1); drop = .0110 * (1 - u) ** 1.3
 V[:, 1] -= drop * ss(1.7045, 1.7125, y) * ss(1.762, 1.727, y) * face * skin                 # the forehead has a hole under each brow: its rim comes down with them
 if brow.any(): mid = 1.7150; V[brow, 1] = (mid + (y - mid) * 1.15 - drop + .0010 * u)[brow]; V[brow, 2] += .0015; V[brow, 0] -= (sg * .0025 * (1 - u))[brow]
 V[~head] = V0[~head] + (V - V0)[~head] * np.clip(W[~head] / .5, 0, 1)[:, None]
+# 7 the back of the mouth hangs lower, or the open jaw shows a slit right through his head
+back = head & (np.abs(np.abs(V[:, 0]) - .0319) < .0004) & (np.abs(V[:, 1] - 1.6196) < .0004) & (np.abs(V[:, 2] - .0699) < .0006); print("mouth back", back.sum()); assert back.sum() >= 2; V[back, 1] = 1.6060
 def smooth(P): N = np.zeros((m, 3)); q = P[F]; c = np.cross(q[:, 1] - q[:, 0], q[:, 2] - q[:, 0]); [np.add.at(N, T[:, i], c) for i in range(3)]; return (N / np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-12))[k]
 j, bb = G.load(src); bb = bytearray(bb); A = j["meshes"][0]["primitives"][0]["attributes"]; N = G.acc(j, bb, A["NORMAL"]).astype(float); mv = np.linalg.norm(V - V0, axis=1) > 1e-6; near = np.zeros(len(V), bool); near[F[mv[F].any(1)]] = True
 N2 = N + smooth(V) - smooth(V0); N2 /= np.maximum(np.linalg.norm(N2, axis=1, keepdims=True), 1e-9); N[near] = N2[near]

@@ -26,14 +26,30 @@ if C.get("balls"):
     from scipy.sparse.csgraph import connected_components
     k_ = np.unique(np.round(V, 5), axis=0, return_inverse=True)[1].ravel()[F]; cc = connected_components(coo_matrix((np.ones(2 * len(F)), (np.r_[k_[:, 0], k_[:, 1]], np.r_[k_[:, 1], k_[:, 2]])), (k_.max() + 1,) * 2), False)[1][k_[:, 0]]
     hf = (((h.J == h.jnames.index("Head")) * h.W).sum(1) > .5)[F].all(1); on_face = cc == np.bincount(cc[hf]).argmax()
-    loose = np.zeros(len(F), bool)
+    loose, ball = np.zeros(len(F), bool), np.zeros(len(F), bool)
     for i in np.unique(cc[hf]):
         m = cc == i; lo, hi = V[F[m]].reshape(-1, 3).min(0), V[F[m]].reshape(-1, 3).max(0)
         if lo[1] > 1.70 and hi[2] < .030 and hi[1] > 1.80 and m.sum() < 60: loose[m] = True; continue                      # hair splinters under the hair: at low quality they float over his head
         if m.sum() < 30 or not (lo[1] > 1.675 and hi[1] < 1.7145 and lo[2] > .045 and hi[2] < .086 and hi[0] - lo[0] < .036 and hi[2] - lo[2] < .020): continue
         if hi[2] < .070: keep[m] = False
-        else: on_face |= m
+        elif hi[1] - lo[1] > .015: on_face |= m; ball |= m                                 # lower ones are lashes
     print((~keep).sum(), "hidden eyeball faces dropped"); assert (~keep).sum() == 76; print(loose.sum(), "hair splinters dropped"); keep &= ~loose
+    lash = np.zeros(len(V), bool)                                                          # loose lash and corner pieces: they go back into the head with the blink
+    for i in np.unique(cc[hf]):
+        m = cc == i; v_ = V[F[m]].reshape(-1, 3); lo, hi = v_.min(0), v_.max(0)
+        if not on_face[m].any() and lo[1] > 1.680 and hi[1] < 1.7145 and lo[2] > .060 and hi[2] < .086 and np.abs(v_[:, 0]).max() < .060: lash[F[m & keep]] = True
+    balls = np.zeros(len(V), bool); balls[F[ball & keep]] = True; print(lash.sum(), "lash points,", balls.sum(), "on the eyeballs")
+    kv = np.unique(np.round(V, 5), axis=0, return_inverse=True)[1].ravel(); has = {(kv[f[a_]], kv[f[b_]]) for f in F for a_, b_ in ((0, 1), (1, 2), (2, 0))}; nxt = {}      # holes in the inner ear
+    for f in F:
+        for a_, b_ in ((0, 1), (1, 2), (2, 0)):
+            e = V[f[[a_, b_]]]; e = np.c_[np.abs(e[:, 0]), e[:, 1:]]
+            if (kv[f[b_]], kv[f[a_]]) not in has and (e > [.069, 1.6745, -.0130]).all() and (e < [.0840, 1.6945, .0065]).all(): nxt[kv[f[b_]]] = (kv[f[a_]], f[b_])
+    loops = []
+    while nxt:
+        s0 = next(iter(nxt)); L_ = []; c_ = s0
+        while c_ in nxt: d_ = nxt.pop(c_); L_.append(d_[1]); c_ = d_[0]
+        if c_ == s0 and len(L_) >= 3: loops.append(L_)
+    print("ear holes closed:", [len(l_) for l_ in loops]); assert len(loops) == 4
 def front(x, y):                                                                      # the face surface seen from the front: depth, triangle, weights
     best = np.full(x.shape, -9.); tri = np.full(x.shape, -1); bw = np.zeros(x.shape + (3,))
     lo, hi = Q[..., :2].min(1), Q[..., :2].max(1); near = np.where((lo[:, 0] < x.max()) & (hi[:, 0] > x.min()) & (lo[:, 1] < y.max()) & (hi[:, 1] > y.min()) & on_face)[0]
@@ -57,7 +73,9 @@ def patch(cx, cy, hw, hh, kind):
     ring = ok & (r > 1.05); L = col @ [.3, .6, .1]; ring &= np.abs(L - np.percentile(L[ring], 78)) < 24; q = np.c_[X.ravel() / ex, Y.ravel() / ey]; B = np.c_[np.ones(len(q)), q, q[:, :1] * q[:, 1:], q ** 2]
     skin = np.stack([B @ np.linalg.lstsq(B[ring.ravel()], col[ring][:, k], rcond=None)[0] for k in range(3)], 1).reshape(ph, pw, 3); u = X / hw; v = Y / hh; mm = s * 1000
     if kind == "lid":
-        w = 1 - ss(1.02, 1.28, r); c = col * (1 - w[..., None]) + skin * w[..., None]
+        w = 1 - ss(1.02, 1.28, r)
+        if "depth" in C: w = np.maximum(w, ndimage.gaussian_filter(((~ok | (np.abs(col - skin).max(2) > 26)) & (u * np.sign(cx) > .3) | (Y > .4 * hh) & (u * np.sign(cx) > -.9)).astype(float), 1.5).clip(0, 1))      # no scrap of lash or brow in the skin round the lid
+        c = col * (1 - w[..., None]) + skin * w[..., None]
         line = -.42 - .38 * (1 - u ** 2); on = np.clip(1.15 - np.abs(u), 0, .15) / .15                      # the shut lashes, sagging in the middle; and the fold above
         c *= (1 - .06 * w * ss(-.2, .9, v))[..., None]; c = c * (1 - (.82 * on * (1 - ss(.35, 1.0, np.abs(Y - line * hh) * 1000)))[..., None]) + np.array([38, 22, 20]) * (.82 * on * (1 - ss(.35, 1.0, np.abs(Y - line * hh) * 1000)))[..., None]
         fold = .62 - .22 * u ** 2; c *= (1 - .13 * (1 - ss(.35, .8, np.abs(u))) * (1 - ss(.3, 1.6, np.abs(Y - fold * hh) * 1000)))[..., None]     # fades out well before the corners, or the two lines read as spectacles
@@ -71,7 +89,7 @@ def patch(cx, cy, hw, hh, kind):
     for im in (ao, nrm): hh_, ww_ = im.shape[:2]; im[int(y0 * hh_ / H):int((y0 + ph) * hh_ / H) + 1, int(x0 * ww_ / W):int((x0 + pw) * ww_ / W) + 1] = 210 if im is ao else (128, 128, 255)
     gx, gy = np.meshgrid(np.linspace(-1, 1, nx + 1), np.linspace(1, -1, ny + 1)); gx, gy = gx * ex, gy * ey; gz = front(cx + gx, cy + gy)[0]; gz = np.where(gz > -8, gz, np.median(gz[gz > -8]))
     if "depth" in C: gz = np.clip(np.where(gz < C["depth"][0] - .004, np.median(gz), gz), *C["depth"])
-    fx, fy = (X / ex + 1) / 2 * nx, (1 - Y / ey) / 2 * ny; inside = ok & (np.abs(X) <= ex) & (np.abs(Y) <= ey) & (z > np.median(z[ok]) - .02) & ((r < 1.05) | ("depth" not in C)) & (z < C.get("depth", (0, 9))[1] + .002)
+    fx, fy = (X / ex + 1) / 2 * nx, (1 - Y / ey) / 2 * ny; inside = ok & (np.abs(X) <= ex) & (np.abs(Y) <= ey) & (z > np.median(z[ok]) - .02) & ((r < 1.05) | ("depth" not in C) | (Y < 0)) & (z < C.get("depth", (0, 9))[1] + .002)
     for _ in range(60):                                                                    # lift the grid until the face stays under it
         zi = ndimage.map_coordinates(gz, [fy.clip(0, ny), fx.clip(0, nx)], order=1); gap = np.where(inside, z + (.0004 if kind == "eye" else .0009 if C.get("open") else .0005) - zi, -1)
         if gap.max() <= 1e-5: break
@@ -81,12 +99,17 @@ def patch(cx, cy, hw, hh, kind):
     print(kind, (x0, y0), f"{mm:.2f} mm a texel, at most {(zi - z)[inside].max() * 1000:.1f} mm off the face")
     pos = (cx + gx)[..., None] * right + (cy + gy)[..., None] * [0, 1, 0] + gz[..., None] * fwd; uvn = np.stack([(x0 + pw / 2 + gx / s) / W, (y0 + ph / 2 - gy / s) / H], -1)
     du, dv = np.gradient(gz, axis=1) / np.gradient(gx, axis=1), np.gradient(gz, axis=0) / np.gradient(gy, axis=0); n = -du[..., None] * right - dv[..., None] * [0, 1, 0] + fwd; n /= np.linalg.norm(n, axis=-1, keepdims=True)
+    if "depth" in C:                                                                      # the rim takes the light of the skin under it, or the lid ends in a hard line
+        _, t_, w_ = front(cx + gx, cy + gy); N0 = G.acc(*G.load(a.src), G.load(a.src)[0]["meshes"][0]["primitives"][0]["attributes"]["NORMAL"]).astype(float); under = (N0[F[t_]] * w_[..., None]).sum(2); under /= np.maximum(np.linalg.norm(under, axis=-1, keepdims=True), 1e-9)
+        rim_ = ((np.hypot(gx / hw, gy / hh) > 1.1) & (t_ >= 0) & (gy <= 0))[..., None]; n = np.where(rim_, under, n)
     q = np.arange((nx + 1) * (ny + 1)).reshape(ny + 1, nx + 1); tr = [(q[i, k], q[i + 1, k], q[i + 1, k + 1]) for i in range(ny) for k in range(nx)] + [(q[i, k], q[i + 1, k + 1], q[i, k + 1]) for i in range(ny) for k in range(nx)]
     if not C.get("open"):                                                                 # a back, so the lid is a closed shell and not an open sheet (Dorian has no triangles left for it)
         rim = [*q[0, :], *q[1:, -1], *q[-1, -2::-1], *q[-2:0:-1, 0]]; tr += [(rim[0], rim[i], rim[i + 1]) for i in range(1, len(rim) - 1)]
     add.append((pos.reshape(-1, 3), n.reshape(-1, 3), uvn.reshape(-1, 2), np.array(tr), kind == "lid"))
 if C.get("open"):
     for e in C["eyes"]: patch(*e, "eye")
+if C.get("balls"):
+    for L_ in loops: v_ = V[L_]; n_ = np.cross(v_[1] - v_[0], v_[2] - v_[0]); n_ /= np.linalg.norm(n_); add.append((v_, np.repeat(n_[None], len(v_), 0), np.repeat([[640 / W, 1180 / H]], len(v_), 0), np.array([(0, i, i + 1) for i in range(1, len(v_) - 1)]), False))
 skin0 = alb.copy()
 for e in C["eyes"]: patch(*e, "lid")
 HIDE = C.get("hide", .016); nv = len(V); new = [np.concatenate([x[k] for x in add]) for k in range(3)]; lid = np.concatenate([np.full(len(x[0]), x[4]) for x in add]); off = np.cumsum([0] + [len(x[0]) for x in add]); Fn = np.concatenate([x[3] + o for x, o in zip(add, off)]) + nv
@@ -108,7 +131,9 @@ for n, T in zip(names, p["targets"]):
     for sem, ti in T.items():
         ac = j["accessors"][ti]; ac["count"] = nv + len(lid)
         if n != "Blink": continue
-        ix = nv + np.where(lid)[0]; dlt = np.repeat(HIDE * fwd[None], len(ix), 0) if sem == "POSITION" else np.zeros((len(ix), 3)); sp = ac["sparse"]; sp["count"] = len(ix); assert ac["componentType"] == 5126
+        ix = nv + np.where(lid)[0]; dlt = np.repeat(HIDE * fwd[None], len(ix), 0) if sem == "POSITION" else np.zeros((len(ix), 3))
+        if C.get("balls"): lv = np.where(lash | balls)[0]; dlt = np.concatenate([np.where(lash[lv], -.020, -.007)[:, None] * fwd * (sem == "POSITION"), dlt]); ix = np.r_[lv, ix]
+        sp = ac["sparse"]; sp["count"] = len(ix); assert ac["componentType"] == 5126
         sp["indices"] = {"bufferView": view(ix.astype(np.uint16).tobytes()), "byteOffset": 0, "componentType": 5123}; sp["values"] = {"bufferView": view(dlt.astype(np.float32).tobytes()), "byteOffset": 0}
         if "min" in ac: ac["min"] = [float(v) for v in np.minimum(dlt.min(0), 0)]; ac["max"] = [float(v) for v in np.maximum(dlt.max(0), 0)]
 refs = [x for x in j["accessors"] if "bufferView" in x] + [q for x in j["accessors"] if "sparse" in x for q in (x["sparse"]["indices"], x["sparse"]["values"])] + [x for x in j.get("images", []) if "bufferView" in x]
