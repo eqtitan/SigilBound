@@ -4810,3 +4810,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: paint folds on dark cloth fewer and softer than looks right offline; before copying a CalmEdgeOf row check what is painted in the rect's mirror, and add the test that the rect holds only the cloth (it caught a rect 0.007 too wide that clipped her antennae). Tuck old geometry by moving welded points, never by deleting faces.
 - Related: L454, L458, L459, L456, L461
 - Evidence: commits 7b1ce58e2, 79d54389a, 6cc7f99e9, e21379cc0 (art/nyssa-long-capelet); runs 50743475967, 50811856094, 50819809743 (fresh reviewer: GO WITH NOTES, no new fault at battle size)
+
+## L463 - Soft face shadow on a face whose chin shares a texture piece with the chest: cut the piece at the neck, move the face to a rect of its own
+- Status: open
+- Systems: hero-models, shaders, character-td
+- Symptom: Morwenna's cheek showed two or three dark vertical stripes in home arena light, from her thorn circlet and hair; her card (no shadows) and her paint were clean.
+- Cause: the sun's own shadow map on the face at a high sun. The per-hero lift (HeroModels.SoftShadeOf) works on one UV rect, and her face lay in six pieces spread over the texture, the chin in one piece with the chest.
+- Fix: uv_face_cut.py moves the six pieces by whole texels into free space, cuts the chin's piece at the neck by doubling five vertices, and saves each map at its own JPEG quality (a fixed quality 88 had softened the whole body's normal map); soft_fade.py fades the lift at the rim; her SoftShadeOf row.
+- Prevention: a mark that is in shadow_view.mjs's shadow picture and not in its albedo picture needs no repaint. Offline exaggerates: rank with it, prove with a head close-up from a build. When a map is saved again, compare it outside the changed area.
+- Related: L454, L462
+- Evidence: unity/Tools~/blenderforge/uv_face_cut.py, soft_fade.py; unity/Tools~/models/shadow_view.mjs --sun 68,112 --texel 0.002 --dusk; unity/Tests~/SoftShadeTests.cs

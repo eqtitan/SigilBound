@@ -5,6 +5,9 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-21 | Morwenna's face
+fix: Morwenna's face no longer shows dark stripes on her cheek on the home screen.
+
 ## 2026-12-21 | Nyssa's long cloak
 change: Nyssa wears a long dark cloak like her card.
 
