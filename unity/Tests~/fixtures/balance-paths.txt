@@ -23,6 +23,8 @@
 + unity/Assets/Sigilbound/Core/Market.cs
 + unity/Assets/Sigilbound/Core/Events.cs
 + unity/Assets/Sigilbound/Core/LoginGuard.cs
++ unity/Assets/Sigilbound/Core/DevTools.cs
++ unity/Assets/Sigilbound/Core/DevToolsCode.cs
 
 # The sims themselves, the gate and this list
 + unity/Tests~/CombatStats.cs
@@ -86,6 +88,7 @@
 - unity/Assets/Sigilbound/Core/UiAudio.cs
 - unity/Assets/Sigilbound/Core/UltAudio.cs
 - unity/Assets/Sigilbound/Core/SceneGen.cs
+- unity/Assets/Sigilbound/Core/StrikeAudio.cs
 - unity/Assets/Sigilbound/Core/SceneMeshes.Generated.cs
 - unity/Assets/Sigilbound/Core/Sigilbound.Core.asmdef
 - unity/Assets/Sigilbound/Core/SkillText.cs

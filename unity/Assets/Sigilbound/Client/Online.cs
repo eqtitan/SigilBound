@@ -106,7 +106,7 @@ namespace Sigilbound.Client
         {
             StartCoroutine(Send(method, path, body, (json, err, status) =>
             {
-                if (err != null) { if (fail != null) fail(err); else App.Toast(err); } else ok?.Invoke(json);
+                if (err != null) { if (fail != null) fail(err); else App.PrivateToast(err); } else ok?.Invoke(json);
             }));
         }
 
@@ -143,7 +143,7 @@ namespace Sigilbound.Client
         public void Register(string name)
         {
             name = (name ?? "").Trim();
-            if (name.Length < 2) { App.Toast("Pick a name with at least 2 characters."); return; }
+            if (name.Length < 2) { App.PrivateToast("Pick a name with at least 2 characters."); return; }
             Busy = true;
             Call("POST", "register", new BodyName { name = name, profile = MyProfile() }, json =>
             {
@@ -152,9 +152,9 @@ namespace Sigilbound.Client
                 _creds = new Creds { token = r.token, id = r.me.id, name = r.me.name, code = r.me.code };
                 SaveCreds();
                 App.G.S.playerName = name; App.Save();
-                App.Toast($"Profile created. Your friend code is {r.me.code}");
+                App.PrivateToast($"Profile created. Your friend code is {r.me.code}");
                 Refresh();
-            }, err => { Busy = false; App.Toast(err); });
+            }, err => { Busy = false; App.PrivateToast(err); });
         }
 
         public void Refresh()
@@ -166,7 +166,7 @@ namespace Sigilbound.Client
                 _creds.name = Data.me.name; _creds.code = Data.me.code; SaveCreds();
                 Unread = new NetUnread { messages = Data.friends.Sum(f => f.unread), requests = Data.incoming.Count };
                 Unavailable = null; Probed = true;
-            }, err => { Unavailable = SignedIn ? null : err; App.Toast(err); });
+            }, err => { Unavailable = SignedIn ? null : err; App.PrivateToast(err); });
             PushProfile();
         }
         IEnumerator PollUnread()
@@ -188,24 +188,24 @@ namespace Sigilbound.Client
         public void AddFriend(string code)
         {
             code = (code ?? "").Trim();
-            if (code.Length == 0) { App.Toast("Enter your friend's code first."); return; }
+            if (code.Length == 0) { App.PrivateToast("Enter your friend's code first."); return; }
             Call("POST", "friends/add", new BodyCode { code = code }, json =>
             {
                 var r = JsonUtility.FromJson<NetOk>(json);
-                App.Toast(r.accepted ? $"You and {r.name} are now friends!" : $"Friend request sent to {r.name}");
+                App.PrivateToast(r.accepted ? $"You and {r.name} are now friends!" : $"Friend request sent to {r.name}");
                 Refresh();
             });
         }
         public void Respond(string id, bool accept) => Call("POST", "friends/respond", new BodyRespond { id = id, accept = accept }, _ => Refresh());
         public void Remove(string id, Action after = null) => Call("POST", "friends/remove", new BodyId { id = id }, _ => { Refresh(); after?.Invoke(); });
-        public void Block(string id, Action after = null) => Call("POST", "block", new BodyId { id = id }, _ => { App.Toast("Player blocked"); Refresh(); after?.Invoke(); });
-        public void Unblock(string id) => Call("POST", "unblock", new BodyId { id = id }, _ => { App.Toast("Player unblocked"); LoadBlocked(); });
+        public void Block(string id, Action after = null) => Call("POST", "block", new BodyId { id = id }, _ => { App.PrivateToast("Player blocked"); Refresh(); after?.Invoke(); });
+        public void Unblock(string id) => Call("POST", "unblock", new BodyId { id = id }, _ => { App.PrivateToast("Player unblocked"); LoadBlocked(); });
         public void LoadBlocked() => Call("GET", "blocks", null, json => Blocked = JsonUtility.FromJson<NetBlocked>(json));
         public void Report(string id, long messageId, string reason) =>
-            Call("POST", "report", new BodyReport { id = id, messageId = messageId, reason = reason }, _ => App.Toast("Thanks. The report was sent."));
+            Call("POST", "report", new BodyReport { id = id, messageId = messageId, reason = reason }, _ => App.PrivateToast("Thanks. The report was sent."));
         public void DeleteAccount(Action after) => Call("POST", "account/delete", new BodyId { id = "" }, _ =>
         {
-            _creds = null; SaveCreds(); Data = null; Unread = new NetUnread(); App.Toast("Online profile deleted"); after?.Invoke();
+            _creds = null; SaveCreds(); Data = null; Unread = new NetUnread(); App.PrivateToast("Online profile deleted"); after?.Invoke();
         });
 
         // ---------- chat ----------
@@ -220,7 +220,7 @@ namespace Sigilbound.Client
             yield return Send("GET", $"messages?with={UnityWebRequest.EscapeURL(with)}&after={_chatLast}", null, (json, err, status) =>
             {
                 if (with != ChatWith) return;
-                if (err != null) { if (status == 403) { App.Toast(err); App.Go(ScreenId.Friends); } return; }
+                if (err != null) { if (status == 403) { App.PrivateToast(err); App.Go(ScreenId.Friends); } return; }
                 var r = JsonUtility.FromJson<NetMessages>(json);
                 if (r.messages.Count == 0) return;
                 Chat.RemoveAll(m => m.pending && r.messages.Any(x => x.mine && x.body == m.body));
@@ -238,7 +238,7 @@ namespace Sigilbound.Client
             var temp = new NetMessage { body = text, mine = true, pending = true, created = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() };
             Chat.Add(temp); ChatScrollToEnd = true;
             Call("POST", "messages", new BodyMessage { to = ChatWith, body = text }, _ => { _nextChatPoll = 0; done(true); },
-                err => { Chat.Remove(temp); App.Toast(err); done(false); });
+                err => { Chat.Remove(temp); App.PrivateToast(err); done(false); });
         }
 
         public static string Ago(long ms)

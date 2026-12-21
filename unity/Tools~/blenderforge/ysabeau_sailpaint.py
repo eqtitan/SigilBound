@@ -14,7 +14,7 @@ import glb_io as G
 from PIL import Image, ImageDraw, ImageFilter
 src = sys.argv[1]; base = os.path.splitext(src)[0]; h = G.Hero(src); R = 1024; PAD = int(os.environ.get('YS_PAD', '8'))   # texels kept clear of body paint and carried past the patch (lower it only if no free block is found)
 cs = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'Assets', 'Sigilbound', 'Client', 'HeroModels.cs'), encoding='utf8').read()
-m = re.search(r'\["ysabeau"\] = \(new Vector4\(([0-9.]+)f, ([0-9.]+)f, ([0-9.]+)f, ([0-9.]+)f\)', cs[cs.index('CalmEdgeOf ='):]); rect = [float(x) for x in m.groups()]
+m = re.search(r'\["ysabeau"\] = new CalmEdge \{ rect = new Vector4\(([0-9.]+)f, ([0-9.]+)f, ([0-9.]+)f, ([0-9.]+)f\)', cs[cs.index('CalmEdgeOf ='):]); rect = [float(x) for x in m.groups()]
 names = [h.names[j] for j in h.joints]; rib = np.array([bool(re.match(r'sb_(3[5-8]|7[0-3])_', n)) for n in names])
 wingv = (rib[h.J] & (h.W > 0)).any(1); body = h.F[~wingv[h.F].any(1)]
 im = Image.new('L', (R, R), 0); d = ImageDraw.Draw(im)

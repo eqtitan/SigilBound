@@ -104,7 +104,7 @@ static class CiWorkflowTests
             && Regex.IsMatch(lp, @"name: Smoke tour[\s\S]*CLIP_HEROES: [^\n]*inputs\.clip_heroes") && Regex.IsMatch(y, @"\n      clip_heroes:\n"),
             "ci workflow: a proof publishes nothing, skips the night and perf tours, and keeps clip_heroes");
         // Review videos (owner decision 2026-12-18, L405): clip_heroes or capture_scene run the video pass after the smoke tour,
-        // at 1280x720, encoded by sheet-video.mjs into the smoke artifact's video/ folder, raw frames deleted, never a gate.
+        // at 1280x720, encoded by sheet-video.mjs into the smoke artifact's video/ folder, raw frames deleted. What they show gates nothing; a cut-off run or a missing clip fails the job (L460).
         var vid = Regex.Match(lp, @"\n      - name: Review videos[\s\S]*?(?=\n      - name: )").Value;
         check(Regex.IsMatch(y, @"\n      capture_scene:\n        description: [^\n]+\n        type: string\n")
             && Regex.IsMatch(vid, @"\n        if: [^\n]*github\.event_name == 'workflow_dispatch'[^\n]*\(inputs\.clip_heroes != '' \|\| inputs\.capture_scene != ''\)")
@@ -244,6 +244,28 @@ static class CiWorkflowTests
             && dmGate.Contains("needs: [display-matrix-part]") && dmGate.Contains("name: sigilbound-unity-matrix\n") && dmGate.Contains("PARTS: ${{ needs.display-matrix-part.result }}")
             && dmGate.Contains("layout: ${{ steps.verdict.outputs.layout }}") && dmGate.Contains("echo \"layout=passed\"") && !dmGate.Contains("game-ci/unity-builder"),
             "ci workflow: the display matrix fails on a broken battle layout or a shot over budget, uploads its own artifact and uses no Unity licence");
+        // L460: build 2295 went out with the tablet's last shot never taken: a slow runner hit the 360 s limit and the step only warned.
+        int perShape = int.Parse(Regex.Match(dm, @"unity-run-watched\.sh (\d+) ").Groups[1].Value), jobMin = int.Parse(Regex.Match(dm, @"\n    timeout-minutes: (\d+)").Groups[1].Value);
+        int mostShapes = Regex.Matches(dm, @"\n            shapes: ([^\n]+)").Max(m => m.Groups[1].Value.Split(' ').Length);
+        check(perShape >= 480 && jobMin >= 70 + mostShapes * (perShape / 60 + 3) + 20,
+            $"ci workflow: a matrix shape has {perShape} s (at least 480) and the job's {jobMin} minutes cover the wait, {mostShapes} shapes at the limit and two uploads");
+        check(dm.Contains("if ! node tools/ci/tour-check.mjs matrix \"$name\" \"$OUT\"; then INCOMPLETE=1;") && Regex.IsMatch(dm, @"if \[ ""\$INCOMPLETE"" = 1 \]; then echo ""layout=incomplete"" >> ""\$GITHUB_OUTPUT""; exit 1; fi")
+            && !dm.Contains("grep -q '^DONE '") && !dm.Contains("did not reach DONE") && Job("checks").Contains("tools/ci/*.test.mjs"),
+            "ci workflow: a matrix shape with a missing shot fails the job by name, and its layout checks run whether or not the tour finished");
+        // The same rule for the phone, night, perf and video tours (2026-12-21): cut off = the job fails and names what is missing. Limits are
+        // at least twice the slowest time measured on green builds (phone 161 s, night 756 s, perf 206 s, videos 191 s).
+        string Step(string job, string name) => Regex.Match(Job(job) + "\n      - name: end", @"\n      - name: " + name + @"[\s\S]*?(?=\n      - name: )").Value;
+        string sPhone = Step("layout-tours", "Phone tour"), sNight = Step("linux-preview", "Night lighting"), sPerf = Step("linux-preview", "Perf tour"), sVideo = Step("linux-preview", "Review videos");
+        int Limit(string step) => int.Parse(Regex.Match(step, @"unity-run-watched\.sh (\d+) ").Groups[1].Value);
+        check(sPhone.Contains("if ! node tools/ci/tour-check.mjs phone \"$name\" \"$OUT\"; then INCOMPLETE=1;") && sPhone.Contains("if [ \"$INCOMPLETE\" = 1 ]; then echo \"popups=incomplete\" >> \"$GITHUB_OUTPUT\"; exit 1; fi")
+            && Regex.IsMatch(sNight, @"node tools/ci/tour-check\.mjs night 2000x923 ""\$OUT"" \|\| \{[^\n]*exit 1; \}") && Regex.IsMatch(sPerf, @"node tools/ci/tour-check\.mjs perf 960x540 ""\$OUT"" \|\| \{[^\n]*exit 1; \}")
+            && sVideo.TrimEnd().EndsWith("node tools/ci/tour-check.mjs video \"$CLIP_HEROES\" \"$CAPTURE_SCENE\" unity-smoke/video"),
+            "ci workflow: a phone, night, perf or video tour that was cut off fails its job and names what is missing (L460)");
+        check(Limit(sPhone) >= 2 * 161 && Limit(sNight) >= 2 * 756 && Limit(sPerf) >= 2 * 206 && Limit(sVideo) >= 2 * 191
+            && int.Parse(Regex.Match(sVideo, @"timeout-minutes: (\d+)").Groups[1].Value) * 60 > 2 * Limit(sVideo),
+            $"ci workflow: tour limits leave a slow runner twice the time measured (phone {Limit(sPhone)} s, night {Limit(sNight)} s, perf {Limit(sPerf)} s, videos {Limit(sVideo)} s a run)");
+        check(File.ReadAllText(Path.Combine(repo, "tools", "release", "rollback-core.mjs")).Contains("kind: \"tour-cut-off\""),
+            "ci workflow: the auto-revert re-runs a main build whose only failure is a cut-off tour, and never reverts it (L460)");
         // The battle layout tour and the phone tour are their own job beside the smoke tour, and the battle layout still gates the publish.
         string lt = Job("layout-tours"), lpNow = Job("linux-preview");
         check(lt.Contains("-sbShotsLayout -sbMobileScale") && lt.Contains("unity-smoke-check.sh \"$LOUT\" layout") && !lpNow.Contains("-sbShotsLayout") && !lpNow.Contains("-sbShotsPhone")

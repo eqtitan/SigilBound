@@ -446,13 +446,13 @@
     }
   },
   "trim": 0.98,
+  "_capeTrimAccepted": "Heroes with a chain cape that are trimmed anyway, at the committed triangle count whose trim was seen and accepted in a real build. PolyBandTests fails when a caped hero on \"decimate\" is over the trim target and not here, or has grown past the count here: make the cape lighter (blenderforge/cape_lighten.py) instead of raising it (L464).",
+  "capeTrimAccepted": { "aldric": 25000, "nocturne": 24999, "wick": 24999, "ulfgar": 23789 },
   "decimate": [
     "aldric",
     "azura",
     "zephyrine",
-    "leofric",
     "nocturne",
-    "pyrrhus",
     "seraphine",
     "ulfgar",
     "wick",

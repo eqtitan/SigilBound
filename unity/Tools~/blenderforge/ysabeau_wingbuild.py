@@ -51,7 +51,7 @@ def calm_rect():   # her calm rect, read from the client so a moved rect is foll
     import re
     try:
         cs = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'Assets', 'Sigilbound', 'Client', 'HeroModels.cs'), encoding='utf8').read()
-        m = re.search(r'\["ysabeau"\] = \(new Vector4\(([0-9.]+)f, ([0-9.]+)f, ([0-9.]+)f, ([0-9.]+)f\)', cs[cs.index('CalmEdgeOf ='):]); return tuple(float(x) for x in m.groups())
+        m = re.search(r'\["ysabeau"\] = new CalmEdge \{ rect = new Vector4\(([0-9.]+)f, ([0-9.]+)f, ([0-9.]+)f, ([0-9.]+)f\)', cs[cs.index('CalmEdgeOf ='):]); return tuple(float(x) for x in m.groups())
     except Exception as e:
         print('wingbuild: calm rect from the fallback (', e, ')'); return (0.0, 0.25, 0.40430, 0.75)
 CALM = calm_rect(); ROD_RGB = (45, 30, 8); ROD_UV = (0.3813, 0.5610)

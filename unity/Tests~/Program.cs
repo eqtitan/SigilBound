@@ -251,6 +251,7 @@ static class Program
         GloamTests.Run(Check);
         UpdaterTests.Run(Check);
         StoreBuildTests.Run(Check);
+        DevToolsTests.Run(Check);
         FrameRateTests.Run(Check);
         QuitRuleTests.Run(Check);
         RetentionTests.Run(Check);

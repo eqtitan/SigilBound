@@ -257,9 +257,22 @@ namespace Sigilbound.Core
             // keeps attack-1 out of his legs without Bow (cape_legs n 0, tent 1.57, idleBack 38.8 -> 34.1 cm). Less Inflate would hang it
             // closer still but put the cloth in his legs (0.06: n 66).
             ["leofric:cape"] = new SpringRig { Stiffness = 2.4f, StiffnessTip = 0.8f, Inflate = 0.09f, MaxPull = 3f, Drag = 0.4f, DragTip = 0.55f, Gravity = 2f, JointRadius = 0.025f, MaxAngle = 24f, FloorBand = 0.05f, GravityFrom = 1.1f, GravityFull = 1.2f, GravityLie = 0.55f, Inertia = 0.5f, Hang = 1f, Sheet = 1f, Segments = 1f, Under = 1f, UnderAlong = 1f, Wrap = 0.3f, Bow = 0f },
+            // the long back drape under her wings (4 x 3, waist length, in front of the wing roots; owner "longer capelet" 2026-12-20). Gravity
+            // always on: she fights in a crouch (root 0.87 m), where upright-only gravity left the drape standing straight out behind
+            // her like a shelf (real build 50811856094 turntable). Inflate 0.05 keeps it off her legs in Defeat_Slump (0.03: n 426).
+            ["nyssa:cape"] = new SpringRig { Stiffness = 2.4f, StiffnessTip = 1.2f, Drag = 0.5f, Gravity = 1f, JointRadius = 0.025f, MaxAngle = 45f, Inflate = 0.05f, FloorBand = 0.05f, Inertia = 0.5f, MaxPull = 3f, Hang = 1f, Sheet = 1f, Segments = 1f, Under = 1f },
             ["nocturne:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 1f, JointRadius = 0.025f, MaxAngle = 12f, Inflate = 0.045f, FloorBand = 0.05f, GravityFrom = 0.98f, GravityFull = 1.08f, Inertia = 0.8f },
-            ["pyrrhus:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 1f, JointRadius = 0.025f, MaxAngle = 16f, Inflate = 0.045f, FloorBand = 0.05f, GravityFrom = 0.98f, GravityFull = 1.08f, Inertia = 0.8f },
-            ["stormbearer:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 1f, JointRadius = 0.025f, MaxAngle = 16f, Inflate = 0.045f, FloorBand = 0.05f, GravityFrom = 0.98f, GravityFull = 1.08f, Inertia = 0.8f },
+            // Pyrrhus (2026-12-20, L454): the second spring sheet cape. His kit cape (6 strands x 4 wrapped round his ribs) read as a board
+            // from behind and a flag in run-2 (motion tour 127ba24e); blenderforge cape_sheet.py --nt 36 + cape_hang --keep 0.4 + cape_shape/blend/patch
+            // build him Leofric's sheet on the same kit skeleton, so he takes Leofric's settings as they are (cape_legs n 40 -> 0, tent 1.57).
+            // Keep 0.4, not 0.3: his armour's spine collider is wider, and 0.3 put sb_23_1 0.7 cm inside it at rest (PhysicsTests); --nt 36
+            // (36 rows, not 40) lets band-decimate reach his budget (31003 -> 23725; at 40 it stopped 115 triangles over and skipped him).
+            // Colour: the card's dark charcoal-brown (cape_patch --albedo 66,44,36; owner decisions/pyrrhus-cape-dark), not the kit's red.
+            ["pyrrhus:cape"] = new SpringRig { Stiffness = 2.4f, StiffnessTip = 0.8f, Inflate = 0.09f, MaxPull = 3f, Drag = 0.4f, DragTip = 0.55f, Gravity = 2f, JointRadius = 0.025f, MaxAngle = 24f, FloorBand = 0.05f, GravityFrom = 1.1f, GravityFull = 1.2f, GravityLie = 0.55f, Inertia = 0.5f, Hang = 1f, Sheet = 1f, Segments = 1f, Under = 1f, UnderAlong = 1f, Wrap = 0.3f, Bow = 0f },
+            // Stormbearer (2026-12-20, L454): the third spring sheet cape, Leofric's recipe (cape_sheet, cape_hang --keep 0.4, cape_shape,
+            // cape_blend, cape_patch) and settings; his card shows no cape, so the owner chose a storm grey-blue (decisions/stormbearer-cape-
+            // grey-blue; cape_patch --albedo 70,80,90). cape_legs n 47 -> 0, tent 1.53.
+            ["stormbearer:cape"] = new SpringRig { Stiffness = 2.4f, StiffnessTip = 0.8f, Inflate = 0.09f, MaxPull = 3f, Drag = 0.4f, DragTip = 0.55f, Gravity = 2f, JointRadius = 0.025f, MaxAngle = 24f, FloorBand = 0.05f, GravityFrom = 1.1f, GravityFull = 1.2f, GravityLie = 0.55f, Inertia = 0.5f, Hang = 1f, Sheet = 1f, Segments = 1f, Under = 1f, UnderAlong = 1f, Wrap = 0.3f, Bow = 0f },
             ["wick:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 1f, JointRadius = 0.025f, MaxAngle = 16f, Inflate = 0.045f, FloorBand = 0.05f, GravityFrom = 0.98f, GravityFull = 1.08f, Inertia = 0.8f },
             // Vorgrim's tail curls up off the floor at rest (L251): plain ground while he stands, the floor rule for the whole
             // chain once its root is under 10 cm (he lies; standing, crouching and kneeling keep the root at 17 cm or more)

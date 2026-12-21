@@ -212,7 +212,7 @@ jobs:
           EST=$(grep -oE 'apk budget: estimated APK [0-9.]+ MB' "$RUNNER_TEMP/tests.log" | head -n 1 | grep -oE '[0-9.]+' || true)
           echo "apk_estimate=$EST" >> "$GITHUB_OUTPUT"
       - name: Release logic tests (auto-revert decisions and the art label; node --test tools/release)
-        run: node --test tools/release/*.test.mjs tools/build-digest/*.test.mjs  # files, not the folder: Node 22 (the runners) reads a folder as a module
+        run: node --test tools/release/*.test.mjs tools/build-digest/*.test.mjs tools/ci/*.test.mjs  # files, not the folder: Node 22 (the runners) reads a folder as a module
       - name: Hand the prepared models to the build jobs (prepared once per run; the bytes the APK budget measured)
         id: models1
         if: github.event_name != 'pull_request' && inputs.task != 'checks-only'
@@ -857,11 +857,11 @@ jobs:
         # Puzzle, 5.5 s), each with its sound; PROOFS.md) in a second player run at the items' size= (default 1280x720). Every clip is recorded at a fixed 30 fps of
         # game time (Time.captureFramerate; software GL is slow and uneven, L042). tools/release/sheet-video.mjs encodes each
         # clip to unity-smoke/video/<name>.mp4 (H.264, yuv420p, faststart) and <name>.gif (480 px or the item's gif=, 15 fps,
-        # two-pass palette, made smaller when over 5 MB) and the raw frames are deleted. Not a gate: a run that does not
-        # finish is a warning. Measured (proof run 50386323860, leofric and ilsabet): about 68 s a hero with its encode, after an
+        # two-pass palette, made smaller when over 5 MB) and the raw frames are deleted. A run that was cut off, or
+        # a clip without its MP4, fails the job and names the clip (tools/ci/tour-check.mjs, L460). Measured (proof run 50386323860, leofric and ilsabet): about 68 s a hero with its encode, after an
         # 18 s player start; at the 7-hero cap about 8 minutes, under the 10-minute budget. The step prints its capture and encode seconds (L405).
         if: ${{ !cancelled() && steps.zip.outcome == 'success' && github.event_name == 'workflow_dispatch' && (inputs.clip_heroes != '' || inputs.capture_scene != '') }}
-        timeout-minutes: 30
+        timeout-minutes: 60   # two player runs of 1500 s at most, then the encode: the check at the end must still run
         env:
           CLIP_HEROES: ${{ inputs.clip_heroes }}
           CAPTURE_SCENE: ${{ inputs.capture_scene }}
@@ -880,7 +880,7 @@ jobs:
               "$BIN" -screen-fullscreen 0 -screen-width "$w" -screen-height "$h" -force-glcore \
               -logFile "$OUT/$run/player.log" -sbShots="$OUT/$run" -sbShotsVideo "$@" || echo "player exited with $?"
             grep -E '^SBVIDEO' "$OUT/$run/shots.log" 2>/dev/null || true
-            grep -q '^DONE ' "$OUT/$run/shots.log" 2>/dev/null || { echo "::warning title=Review videos incomplete::The $run video run did not reach DONE; last lines:"; tail -n 5 "$OUT/$run/shots.log" 2>/dev/null || true; }
+            grep -q '^DONE ' "$OUT/$run/shots.log" 2>/dev/null || { echo "The $run video run did not reach DONE; last lines:"; tail -n 5 "$OUT/$run/shots.log" 2>/dev/null || true; }
             mkdir -p "$OUT/video-frames" unity-smoke/video
             if [ -d "$OUT/$run/video-frames" ]; then mv "$OUT/$run/video-frames/"* "$OUT/video-frames/" 2>/dev/null || true; fi
             cp "$OUT/$run/shots.log" "unity-smoke/video/$run-shots.log" 2>/dev/null || true
@@ -905,9 +905,11 @@ jobs:
           { echo "### Review videos (sigilbound-unity-smoke, video/)"
             echo "Capture $CAPTURED s, encode $(( TOOK - CAPTURED )) s. Side by side with main: node tools/release/sheet-video.mjs side --main <main video/x.mp4> --branch <this video/x.mp4>"
             echo '```'; cat unity-smoke/video/encode.log 2>/dev/null; grep -hE '^SBVIDEO-(COVER|FX|TITAN|PUZZLE|CUES|CUESRC) ' unity-smoke/video/*-shots.log 2>/dev/null; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          node tools/ci/tour-check.mjs video "$CLIP_HEROES" "$CAPTURE_SCENE" unity-smoke/video
       - name: Night lighting comparison (step 151; build-apk dispatches only, the owner's S26+ landscape 2000x923)
         # -sbShotsNight: the same night scenes under each NightLights prototype option at High and Low, at the phone UI
-        # scale. Not a gate: shots go to unity-smoke/night, and a tour that does not reach DONE is a warning. Not in a proof.
+        # scale. Shots go to unity-smoke/night. A tour that was cut off fails the job and names the missing shots
+        # (tools/ci/tour-check.mjs, L460); it does not hold the publish. Took 756 s on build 2070, limit 1800 s. Not in a proof.
         if: ${{ !cancelled() && steps.zip.outcome == 'success' && github.event_name == 'workflow_dispatch' && inputs.task != 'proof' }}
         run: |
           BIN="$PWD/Sigilbound-Linux/Sigilbound.x86_64"; chmod +x "$BIN"
@@ -916,13 +918,14 @@ jobs:
             "$BIN" -screen-fullscreen 0 -screen-width 2000 -screen-height 923 -force-glcore \
             -logFile "$OUT/player.log" -sbShots="$OUT" -sbShotsNight -sbMobileScale || echo "player exited with $?"
           echo "Night tour took $(( $(date +%s) - START )) s; $(ls "$OUT"/*.png 2>/dev/null | wc -l) screenshots."
-          if grep -q '^DONE ' "$OUT/shots.log" 2>/dev/null; then grep -E '^SBNIGHT|^SBLIGHT|^SBBUDGET ' "$OUT/shots.log" || true
-          else echo "::warning::Night tour did not reach DONE; last lines:"; tail -n 5 "$OUT/shots.log" 2>/dev/null || true; fi
+          grep -E '^SBNIGHT|^SBLIGHT|^SBBUDGET ' "$OUT/shots.log" 2>/dev/null || true
+          node tools/ci/tour-check.mjs night 2000x923 "$OUT" || { echo "last lines of night:"; tail -n 5 "$OUT/shots.log" 2>/dev/null || true; exit 1; }
       - name: Perf tour (the phone check's 60-second sequence, before/after the step 149 transition fixes)
         # -sbShotsPerf (ShotsMode.PerfShots, PLAN step 149, about 4 minutes): a warm-up pass, then "before" (old transition
         # behaviour) and "after" at the High tier, each a full phone check report in shots.log. Software GL makes every frame
         # slow, so compare the "hitches:" lines (frames over twice their step's median) and the spike tags, not the fps.
-        # Not a gate: a tour that does not reach DONE is a warning. Logs go to unity-smoke/perf. Not in a proof.
+        # The numbers gate nothing, but a tour that was cut off fails the job and names the missing report (tools/ci/tour-check.mjs,
+        # L460); it does not hold the publish. Took 206 s on 7 builds, limit 600 s. Logs go to unity-smoke/perf. Not in a proof.
         if: ${{ !cancelled() && steps.zip.outcome == 'success' && inputs.task != 'proof' }}
         run: |
           BIN="$PWD/Sigilbound-Linux/Sigilbound.x86_64"; chmod +x "$BIN"
@@ -933,7 +936,7 @@ jobs:
           echo "Perf tour took $(( $(date +%s) - START )) s."
           grep -E '^SBCHECK|^SBGC|^SBTIER' "$OUT/shots.log" 2>/dev/null || true
           grep -E '^SBPERF (arena|unload|fig)' "$OUT/player.log" 2>/dev/null | sort | uniq -c | sort -rn | head -n 40 || true
-          grep -q '^DONE ' "$OUT/shots.log" 2>/dev/null || { echo "::warning::Perf tour did not reach DONE; last lines:"; tail -n 5 "$OUT/shots.log" 2>/dev/null || true; }
+          node tools/ci/tour-check.mjs perf 960x540 "$OUT" || { echo "last lines of perf:"; tail -n 5 "$OUT/shots.log" 2>/dev/null || true; exit 1; }
       - name: Upload the smoke shots and logs (every run, pass or fail)
         id: smokeup1
         if: ${{ !cancelled() && steps.zip.outcome == 'success' }}
@@ -1021,7 +1024,7 @@ jobs:
     needs: [checks, secrets, android]
     if: ${{ !cancelled() && needs.secrets.outputs.can_build == 'true' && github.event_name != 'pull_request' && needs.checks.result == 'success' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 100
+    timeout-minutes: 130   # worst case: 70 min waiting for the build, 3 shapes of 480 s and up to 3 min stopping each, 2 uploads of 10 min
     permissions:
       actions: read
       contents: read
@@ -1087,10 +1090,12 @@ jobs:
       - name: Unzip it
         run: unzip -q Sigilbound-Linux.zip && ls Sigilbound-Linux | head
       - name: Display matrix (each fixed screen at every display shape; UI_LAYOUT.md, PLAN step 138)
-        # This part's shapes (matrix.shapes above); one short run per shape in Core/DisplayShapes.Matrix (-sbShotsMatrix=<name>, about 1-2 minutes each): phones at
+        # This part's shapes (matrix.shapes above); one short run per shape in Core/DisplayShapes.Matrix (-sbShotsMatrix=<name>, about 4-6 minutes each): phones at
         # 16:9, 19.5:9 (2340x1080 and the owner's 2000x923), 20:9 and 21:9 and a 4:3 tablet, all landscape
-        # (phone UI scale), and 16:9 and 21:9 desktops (desktop scale). Shots go to unity-smoke/matrix/<shape>. Not a gate yet: a
-        # shape that does not reach DONE is a warning. Keep this list in step with DisplayShapes.Matrix (CiWorkflowTests).
+        # (phone UI scale), and 16:9 and 21:9 desktops (desktop scale). Shots go to unity-smoke/matrix/<shape>. Keep this list
+        # in step with DisplayShapes.Matrix (CiWorkflowTests). The checks read whatever a shape shot, also when its tour was cut
+        # off, and a shape with a missing shot fails the step and names it (tools/ci/tour-check.mjs, L460). The limit is 480 s:
+        # the tablet needs about 385 s on GitHub's slowest runners.
         # Battle layout gate at every shape (B9, build 669): a BROKEN SBLAYOUT battle line fails this step and holds the
         # publish (outputs.layout). So does a shot over its tier's performance budget (SBOVER, PERF_BUDGETS.md).
         id: matrix
@@ -1098,24 +1103,25 @@ jobs:
           SB_LOCALE: ${{ github.event_name == 'workflow_dispatch' && inputs.locale || '' }}
           SHAPES: ${{ matrix.shapes }}
         run: |
-          BIN="$PWD/Sigilbound-Linux/Sigilbound.x86_64"; chmod +x "$BIN"; LAYOUT_BAD=0
+          BIN="$PWD/Sigilbound-Linux/Sigilbound.x86_64"; chmod +x "$BIN"; LAYOUT_BAD=0; INCOMPLETE=0
           LOC=(); [ -n "$SB_LOCALE" ] && LOC=("-sbLocale=$SB_LOCALE")
           for shape in $SHAPES; do
             name=${shape%%:*}; rest=${shape#*:}; size=${rest%%:*}; kind=${rest#*:}; w=${size%x*}; h=${size#*x}
             SCALE=(); [ "$kind" = m ] && SCALE=(-sbMobileScale)
             OUT="$PWD/unity-smoke/matrix/$name"; rm -rf "$OUT" && mkdir -p "$OUT"; START=$(date +%s)
-            LIBGL_ALWAYS_SOFTWARE=1 bash tools/unity-run-watched.sh 360 "$OUT" -- xvfb-run -a -s "-screen 0 ${w}x${h}x24"               "$BIN" -screen-fullscreen 0 -screen-width "$w" -screen-height "$h" -force-glcore               -logFile "$OUT/player.log" -sbShots="$OUT" -sbShotsMatrix="$name" "${SCALE[@]}" "${LOC[@]}" || echo "player exited with $?"
+            LIBGL_ALWAYS_SOFTWARE=1 bash tools/unity-run-watched.sh 480 "$OUT" -- xvfb-run -a -s "-screen 0 ${w}x${h}x24"               "$BIN" -screen-fullscreen 0 -screen-width "$w" -screen-height "$h" -force-glcore               -logFile "$OUT/player.log" -sbShots="$OUT" -sbShotsMatrix="$name" "${SCALE[@]}" "${LOC[@]}" || echo "player exited with $?"
             echo "Matrix $name took $(( $(date +%s) - START )) s; $(ls "$OUT"/*.png 2>/dev/null | wc -l) screenshots."
-            if grep -q '^DONE ' "$OUT/shots.log" 2>/dev/null; then grep -E '^SBMATRIX|^SBFIT|^SBLABEL .*BROKEN|^SBCALPANEL|^SBPLATES|^SBFLASH|^SBLAYOUT|^SBFRAME|^SBTOPBAR|^SBSHOTDIFF' "$OUT/shots.log" || true
-              if grep -q '^SBLAYOUT .* inProgress=True .*BROKEN' "$OUT/shots.log"; then echo "::error::Battle layout rules broken at $name (SBLAYOUT; B9)"; LAYOUT_BAD=1; fi
-              if grep -q '^SBFRAME .*BROKEN' "$OUT/shots.log"; then echo "::error::Painted frames drawn away from their rects at $name (SBFRAME; L178)"; LAYOUT_BAD=1; fi
-              if grep -q '^SBLABEL .*BROKEN' "$OUT/shots.log"; then echo "::error::A button lost a price or a number at $name (SBLABEL; L289)"; LAYOUT_BAD=1; fi
-              if grep -q '^SBCALPANEL .*BROKEN' "$OUT/shots.log"; then echo "::error::The Login Calendar's hero panel dropped a line (or drew no panel) at $name (SBCALPANEL; L386)"; LAYOUT_BAD=1; fi
-              if grep -q '^SBSHOTDIFF .* SAME$' "$OUT/shots.log"; then echo "::error::Two matrix shots in a row show the same screen at $name (SBSHOTDIFF; a tour step changed nothing)"; LAYOUT_BAD=1; fi
-            else echo "::warning::Matrix tour ($name) did not reach DONE; last lines:"; tail -n 5 "$OUT/shots.log" 2>/dev/null || true; fi
+            grep -E '^SBMATRIX|^SBFIT|^SBLABEL .*BROKEN|^SBCALPANEL|^SBPLATES|^SBFLASH|^SBLAYOUT|^SBFRAME|^SBTOPBAR|^SBSHOTDIFF' "$OUT/shots.log" 2>/dev/null || true
+            if grep -q '^SBLAYOUT .* inProgress=True .*BROKEN' "$OUT/shots.log"; then echo "::error::Battle layout rules broken at $name (SBLAYOUT; B9)"; LAYOUT_BAD=1; fi
+            if grep -q '^SBFRAME .*BROKEN' "$OUT/shots.log"; then echo "::error::Painted frames drawn away from their rects at $name (SBFRAME; L178)"; LAYOUT_BAD=1; fi
+            if grep -q '^SBLABEL .*BROKEN' "$OUT/shots.log"; then echo "::error::A button lost a price or a number at $name (SBLABEL; L289)"; LAYOUT_BAD=1; fi
+            if grep -q '^SBCALPANEL .*BROKEN' "$OUT/shots.log"; then echo "::error::The Login Calendar's hero panel dropped a line (or drew no panel) at $name (SBCALPANEL; L386)"; LAYOUT_BAD=1; fi
+            if grep -q '^SBSHOTDIFF .* SAME$' "$OUT/shots.log"; then echo "::error::Two matrix shots in a row show the same screen at $name (SBSHOTDIFF; a tour step changed nothing)"; LAYOUT_BAD=1; fi
+            if ! node tools/ci/tour-check.mjs matrix "$name" "$OUT"; then INCOMPLETE=1; echo "last lines of $name:"; tail -n 5 "$OUT/shots.log" 2>/dev/null || true; fi
           done
           if [ "$LAYOUT_BAD" = 1 ]; then echo "layout=broken" >> "$GITHUB_OUTPUT"; exit 1; fi
           if grep -rH '^SBOVER ' "$PWD/unity-smoke/matrix" --include=shots.log; then echo "::error::A display-matrix shot is over its performance budget (SBOVER lines above)"; echo "layout=over-budget" >> "$GITHUB_OUTPUT"; exit 1; fi
+          if [ "$INCOMPLETE" = 1 ]; then echo "layout=incomplete" >> "$GITHUB_OUTPUT"; exit 1; fi
           echo "layout=passed" >> "$GITHUB_OUTPUT"
       - name: Upload this part's matrix shots and logs (every run, pass or fail)
         id: matrixup1
@@ -1267,16 +1273,16 @@ jobs:
           else echo "battle=broken" >> "$GITHUB_OUTPUT"; echo "::error::Battle layout tour failed (details above; shots in the sigilbound-unity-layout artifact). Nothing is published to unity-latest."; exit 1; fi
       - name: Phone tour (a phone-shaped screen at the phone UI scale, landscape; L083)
         # A short second tour (-sbShotsPhone, about 3 minutes each) at the phone's UI scale (-sbMobileScale: 480 units tall,
-        # 25% bigger than the desktop scale of the main tour) and the Medium tier. Not a gate yet: a tour that does not
-        # reach DONE is a warning. Shots go to unity-smoke/phone-landscape (the portrait pass was retired with the landscape lock).
-        # One gate (stage 13's login calendar): a pop-up whose text does not fit above its button (SBPOPUP ... BROKEN) fails
+        # 25% bigger than the desktop scale of the main tour) and the Medium tier. A tour that was cut off fails this step,
+        # names the missing shots (tools/ci/tour-check.mjs, L460) and holds the publish; 136-161 s on 43 builds, limit 600 s. Shots go to unity-smoke/phone-landscape (the portrait pass was retired with the landscape lock).
+        # Also (stage 13's login calendar): a pop-up whose text does not fit above its button (SBPOPUP ... BROKEN) fails
         # this step and holds the publish (outputs.battle).
         id: phone
         if: ${{ !cancelled() }}
         env:
           SB_LOCALE: ${{ github.event_name == 'workflow_dispatch' && inputs.locale || '' }}
         run: |
-          BIN="$PWD/Sigilbound-Linux/Sigilbound.x86_64"; chmod +x "$BIN"; POPUP_BAD=0
+          BIN="$PWD/Sigilbound-Linux/Sigilbound.x86_64"; chmod +x "$BIN"; POPUP_BAD=0; INCOMPLETE=0
           LOC=(); [ -n "$SB_LOCALE" ] && LOC=("-sbLocale=$SB_LOCALE")
           for shape in landscape:1600x720; do
             name=${shape%%:*}; size=${shape#*:}; w=${size%x*}; h=${size#*x}
@@ -1285,11 +1291,12 @@ jobs:
               "$BIN" -screen-fullscreen 0 -screen-width "$w" -screen-height "$h" -force-glcore \
               -logFile "$OUT/player.log" -sbShots="$OUT" -sbShotsPhone -sbMobileScale "${LOC[@]}" || echo "player exited with $?"
             echo "Phone tour $name took $(( $(date +%s) - START )) s; $(ls "$OUT"/*.png 2>/dev/null | wc -l) screenshots."
-            if grep -q '^DONE ' "$OUT/shots.log" 2>/dev/null; then echo "ok: phone $name $(grep '^DONE ' "$OUT/shots.log")"; grep -E '^SBTIER|^SBBUDGET|^SBPOPUP' "$OUT/shots.log" || true
-            else echo "::warning::Phone tour ($name) did not reach DONE; last lines:"; tail -n 5 "$OUT/shots.log" 2>/dev/null || true; fi
+            grep -E '^SBTIER|^SBBUDGET|^SBPOPUP' "$OUT/shots.log" 2>/dev/null || true
+            if ! node tools/ci/tour-check.mjs phone "$name" "$OUT"; then INCOMPLETE=1; echo "last lines of phone $name:"; tail -n 5 "$OUT/shots.log" 2>/dev/null || true; fi
             if grep -q '^SBPOPUP .*BROKEN' "$OUT/shots.log" 2>/dev/null; then echo "::error::A pop-up's text does not fit above its button at phone $name (SBPOPUP)"; POPUP_BAD=1; fi
           done
           if [ "$POPUP_BAD" = 1 ]; then echo "popups=broken" >> "$GITHUB_OUTPUT"; exit 1; fi
+          if [ "$INCOMPLETE" = 1 ]; then echo "popups=incomplete" >> "$GITHUB_OUTPUT"; exit 1; fi
           echo "popups=ok" >> "$GITHUB_OUTPUT"
       - name: Performance budget of the layout and phone shots (SBOVER, PERF_BUDGETS.md; a gate, as in display-matrix)
         # These tours left the smoke step's folder, so tools/unity-smoke-check.sh no longer sees their SBOVER lines.

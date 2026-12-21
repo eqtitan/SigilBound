@@ -2,12 +2,14 @@
 // ignores shadows (SigilCharacterPainted: studio light sets the shadow term to 1), so a self-shadow shows in battle only.
 //
 //   node shadow_view.mjs OUT.png HERO.glb[@ALBEDO.jpg] [more] [--clip NAME] [--u 0.3] [--az 0] [--el 4] [--zoom 7] [--cy 1.68]
-//        [--sun PITCH,YAW ...] [--texel 0.008] [--bias 1] [--nbias 1] [--mode lit,shadow,albedo,skin] [--casters] [--box x0,y0,z0,x1,y1,z1]
+//        [--sun PITCH,YAW ...] [--texel 0.008] [--bias 1] [--nbias 1] [--mode lit,shadow,albedo,skin,facing,flat] [--casters] [--box x0,y0,z0,x1,y1,z1]
 //   --sun   Unity Euler angles of the light relative to a hero who faces +z (several: one column each)
 //   --az    Unity camera azimuth, as in the clip tour (0 front, 50 left, -50 right, 55 battle front, -125 battle back)
-//   --soft u0,v0,u1,v1,share: lift that share of the shadow inside a UV rect (shader _SoftShade)
+//   --soft u0,v0,u1,v1,share: lift that share of the shadow inside a UV rect (shader _SoftShade, faded by the vertex colour's alpha: soft_fade.py)
 //   --texel shadow map texel in metres (Medium, first cascade, close camera: about 0.008); biases as URP's asset
 //   --tid PREFIX  also writes the triangle drawn at each pixel (int32, one file per picture)
+//   --dusk  the clip tour's dusk light and the game's painterly ramp, which cuts soft shading into steps. A thin dark streak
+//             on a smooth face is most likely a face shadow: look with --texel 0.002 and a high sun, e.g. --sun 68,112 (L506)
 //   --casters  lists, for shadowed face points turned to the sun inside --box, which mesh part casts the shadow
 import fs from "fs";
 import { PNG } from "pngjs";
@@ -55,7 +57,7 @@ function skinNormals(h, world, P) {   // the mesh's own normals, skinned
   const pr = j.meshes[j.nodes[mn].mesh].primitives.slice().sort((a, b) => j.accessors[b.attributes.POSITION].count - j.accessors[a.attributes.POSITION].count)[0];
   const N = j.acc(pr.attributes.NORMAL), keep = h.P, q = Float64Array.from(keep, (x, i) => x + N[i] * 1e-3);
   h.P = q; const Q = skinWorld(h, world); h.P = keep;
-  return { uv: j.acc(pr.attributes.TEXCOORD_0), N: Float64Array.from(Q, (x, i) => (x - P[i]) * 1e3) };
+  return { uv: j.acc(pr.attributes.TEXCOORD_0), fade: pr.attributes.COLOR_0 === undefined ? null : j.acc(pr.attributes.COLOR_0), N: Float64Array.from(Q, (x, i) => (x - P[i]) * 1e3) };
 }
 function shadowMap(h, P, N, L, k) {   // k: metres per mesh unit
   const tex = TEX / k, a = norm(cross([0, 1, 0], L)), b = cross(L, a), R = 1024, soft = 2.5;
@@ -90,7 +92,7 @@ const cols = []; for (const s of suns) for (const a of azs) for (const m of mode
 const W = cols.length * S, img = new PNG({ width: W, height: specs.length * S });
 specs.forEach((spec, row) => {
   const [file, alb] = spec.split("@"), h = loadHero(file), T = readTex(alb || file.replace(/\.glb$/, "_albedo.jpg"));
-  const { pos: P, world } = skin(h, clip, U), { uv, N } = skinNormals(h, world, P), k = 1.85 / (skin(h, null, 0).world[h.headIdx]?.[13] ?? 1.6), part = parts(h);
+  const { pos: P, world } = skin(h, clip, U), { uv, N, fade } = skinNormals(h, world, P), k = 1.85 / (skin(h, null, 0).world[h.headIdx]?.[13] ?? 1.6), part = parts(h);
   const hd = world[h.headIdx], look = clip ? [hd[12], hd[13] + (cyA - (skin(h, null, 0).world[h.headIdx]?.[13] ?? 1.6)), hd[14]] : [0, cyA, 0];
   cols.forEach(([[pitch, yaw], azU, mode], ci) => {
     const pr = pitch * Math.PI / 180, yr = yaw * Math.PI / 180, L = [Math.sin(yr) * Math.cos(pr), Math.sin(pr), -Math.cos(yr) * Math.cos(pr)];   // toward the light, x mirrored from Unity
@@ -111,12 +113,12 @@ specs.forEach((spec, row) => {
         const ev = bl.map((q) => q * lm(al0) / Math.max(lm(bl), 1e-4)), g = ev.map((q) => Math.sqrt(Math.min(1, q))), mx = Math.max(...g), mn = Math.min(...g), d = mx - mn, sat = d / (mx + 1e-5);
         let hue = d < 1e-5 ? 0 : mx === g[0] ? ((g[1] - g[2]) / d) / 6 : mx === g[1] ? (2 + (g[2] - g[0]) / d) / 6 : (4 + (g[0] - g[1]) / d) / 6; hue = Math.abs(hue - Math.round(hue));
         const sk = (1 - ss(0.06, 0.10, hue)) * ss(0.18, 0.28, sat) * (1 - ss(0.62, 0.75, sat)) * ss(0.38, 0.5, mx);
-        const [s1, cast] = sh(p), s0 = soft && u >= soft[0] && u <= soft[2] && v >= soft[1] && v <= soft[3] ? s1 + (1 - s1) * soft[4] : s1, atten = 1 - 0.82 * (1 - s0), ndl = dot(n, L), wr = Math.min(1, Math.max(0, (ndl + 0.35) / 1.35)), sw = Math.min(1, Math.max(0, (ndl + 0.5) / 1.5));
+        const [s1, cast] = sh(p), s0 = soft && u >= soft[0] && u <= soft[2] && v >= soft[1] && v <= soft[3] ? s1 + (1 - s1) * soft[4] * (fade ? mix(fade, 3, 4) : 1) : s1, atten = 1 - 0.82 * (1 - s0), ndl = dot(n, L), w0 = Math.min(1, Math.max(0, (ndl + 0.35) / 1.35)), wr = args.includes("--dusk") ? 0.65 * w0 + 0.35 * (0.05 + 0.45 * ss(0.03, 0.17, w0) + 0.42 * ss(0.42, 0.6, w0) + 0.08 * ss(0.86, 0.98, w0)) : w0, sw = Math.min(1, Math.max(0, (ndl + 0.5) / 1.5));
         if (args.includes("--casters") && s0 < 0.5 && ndl > 0.1 && cast >= 0 && (!box || p.every((q, m) => q > box[m] && q < box[m + 3]))) { const id = part(cast); const e = who.get(id) || [0, [0, 0, 0]]; e[0]++; for (let m = 0; m < 3; m++) e[1][m] += (P[h.I[cast * 3] * 3 + m] - e[1][m]) / e[0]; who.set(id, e); }
-        const Lc = [1.7, 1.55, 1.3], amb = [0.42, 0.36, 0.42], o = ((row * S + y) * W + ci * S + x) * 4;
+        const dusk = args.includes("--dusk"), Lc = dusk ? [1.7, 1.0, 0.57] : [1.7, 1.55, 1.3], amb = dusk ? [0.24, 0.13, 0.14] : [0.42, 0.36, 0.42], o = ((row * S + y) * W + ci * S + x) * 4;
         for (let m = 0; m < 3; m++) {
-          const cl = mode === "albedo" ? al0[m] : mode === "shadow" ? s0 : mode === "skin" ? sk : al0[m] * Lc[m] * wr * atten + sk * al0[m] * Lc[m] * [0.5, 0.2, 0.1][m] * Math.max(0, sw - Math.max(0, ndl)) * 3 * atten + al0[m] * amb[m];
-          img.data[o + m] = mode === "shadow" || mode === "skin" ? 255 * cl : srgb(cl);
+          const cl = mode === "albedo" ? al0[m] : mode === "shadow" ? s0 : mode === "skin" ? sk : mode === "facing" ? Math.max(0, -dot(n, fwd)) : mode === "flat" ? Math.max(0, -dot(norm(cross([0, 1, 2].map((q) => P[B * 3 + q] - P[A * 3 + q]), [0, 1, 2].map((q) => P[C * 3 + q] - P[A * 3 + q]))), fwd)) : al0[m] * Lc[m] * wr * atten + sk * al0[m] * Lc[m] * [0.5, 0.2, 0.1][m] * Math.max(0, sw - Math.max(0, ndl)) * 3 * atten + al0[m] * amb[m];
+          img.data[o + m] = mode === "shadow" || mode === "skin" || mode === "facing" || mode === "flat" ? 255 * cl : srgb(cl);
         }
       }
     }
