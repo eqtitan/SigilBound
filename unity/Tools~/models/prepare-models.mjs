@@ -105,7 +105,7 @@ const LOD2_RATIO = 0.2, LOD2_MAX = 0.25, LOD2_ERRORS = [0.02, 0.04, 0.08];
 // Faces the simplifier must leave whole (L499): it sees shape only, so a nose bridge or an eyelid went first and the eyes smeared
 // (the 2026-12-21 review: Ambrose, Bastian, Dorian at Low). id: the way the face looks (degrees from +z towards +x), then what counts
 // as face: depth from the body's axis that way, and a height range (metres). A face is 250-970 triangles; the body thins to make room.
-const FACE_LOCK = { ambrose: [0, 0.03, 1.59, 1.8], ansel: [0, 0.03, 1.62, 1.8], bastian: [0, 0.03, 1.6, 1.9], dorian: [30, 0.03, 1.58, 1.8], ysolde: [0, 0.05, 1.735, 1.785] };
+const FACE_LOCK = { ambrose: [0, 0.03, 1.59, 1.8], ansel: [0, 0.03, 1.62, 1.8], bastian: [0, 0.05, 1.6, 1.74], dorian: [30, 0.03, 1.58, 1.8], ysolde: [0, 0.05, 1.735, 1.785] };
 function faceLock(doc, id) {
   const f = FACE_LOCK[id]; if (!f) return null;
   const prim = doc.getRoot().listMeshes()[0].listPrimitives()[0], p = prim.getAttribute("POSITION").getArray(), J = prim.getAttribute("JOINTS_0"), Wt = prim.getAttribute("WEIGHTS_0");

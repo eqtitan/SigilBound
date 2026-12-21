@@ -5173,7 +5173,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Systems: hero-models, character-td
 - Symptom: after painting a face by place, dark hairlines ran along triangle edges and specks lay in rows on the jaw (Ambrose); Ansel's chin and temple had the same, and were committed before a closer view showed them.
 - Cause: texels just outside a triangle got barycentric weights clipped to 0..1 without dividing by their sum. At atlas position 1000 a sum of 1.02 samples 20 texels away.
-- Fix: bary() in face_paint.py and face_patch.py clips, then divides by the sum. Ansel, Dorian and Ambrose were made again with it. Ambrose's normal map was also made flat and his AO even on the face, but real build 50747746281 showed the brow triangles and forehead streak still there: the bump map was not their cause (corrected 2026-12-21). The streak is most likely his hair's shadow at high sun; for the brow triangles see L499.
+- Fix: bary() in face_paint.py and face_patch.py clips, then divides by the sum. Ansel, Dorian and Ambrose were made again with it. Ambrose's normal map was also made flat and his AO even on the face, but real build 50747746281 showed the brow triangles and forehead streak still there: the bump map was not their cause (corrected 2026-12-21). The streak is most likely the seam between two tiny texture pieces that meet exactly there (L503), not his hair's shadow: no sun angle tried offline draws it. For the brow triangles see L499.
 - Prevention: after clipping weights always renormalise. Check a painted face at head close-up size (shadow_view.mjs --zoom 11 or more), not only at card size. A mark that shows only in sunlight can be the normal map, the AO, a shadow (L493) or the skin guess (L499): rule each out on its own before repainting.
 - Related: L495, L487
 - Evidence: unity/Tools~/blenderforge/face_paint.py --maps; head-ambrose-front of run 50693047125
@@ -5217,3 +5217,33 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: if a repaint does not take, draw the triangle outlines over the texture before the next try. Look at the low-quality model up close too. Check that a new tool's file name is free (git ls-files) before writing it: face_paint.py was overwritten and had to be restored.
 - Related: L495, L116, L281, L500
 - Evidence: unity/Tools~/blenderforge/face_chart.py, skin_chips.py, face_edges.py; FACE_LOCK in unity/Tools~/models/prepare-models.mjs; face-*-low-head-neutral of runs 50747746281 and 50747815099
+
+## L503 - A mark on the line between two texture pieces is a seam, and the next hero's face is on scraps too
+- Status: open
+- Systems: hero-models, character-td
+- Symptom: Ambrose's forehead streak outlived a repaint, a flat normal map and an even AO, and was then put down to his hair's shadow.
+- Cause: two tiny texture pieces meet on that line. Each is blurred and compressed with its own surroundings, so the line shows in the game and barely offline. That it draws the streak is likely, not proven, until a real build shows it gone.
+- Fix: atlas_grow.py adds rows under the texture (there was no free 140 x 160 spot at 57% use). face_chart.py gives the front and both sides of his head one piece each; the sharp eye pieces move over as they are. The same rows hold his SoftShadeOf rect. Every map must end on a multiple of 4 rows, or the KTX2 test fails.
+- Prevention: find the triangles under a mark (shadow_view.mjs --tid) and their texture pieces before naming a cause. Do not ask for a shader change for a mark no sun angle reproduces.
+- Related: L497, L499, L501, L493
+- Evidence: unity/Tools~/blenderforge/atlas_grow.py, face_chart.py; ambrose_forehead_closeup.jpg of run 50747746281; SoftShadeTests.cs
+
+## L504 - Reshape the head he has: Bastian's portrait face without a new model
+- Status: open
+- Systems: hero-models, character-td
+- Symptom: after four rounds of clean-up the fresh reviewer still found Bastian too young, lean and mild: every round had fixed faults on the wrong face.
+- Cause: nobody had put the head next to the portrait at the same size; the rounds compared new with old.
+- Fix: bastian_brute.py moves the vertices he has (jaw, chin, neck, brow, nose, mouth corners); bastian_paint.py paints by position on the head in metres, so front, sides and leftover pieces agree. No triangle added, no paid generation. Real build and owner still to confirm.
+- Prevention: put portrait and head side by side before the first fault list, and settle proportions before paint. Moving a brow can open a hole it used to cover: look for what shows through.
+- Related: L501, L503, L505
+- Evidence: unity/Tools~/blenderforge/bastian_brute.py, bastian_paint.py; unity/Assets/Resources/Portraits/portrait_bastian.jpg
+
+## L505 - Face shapes on modelled eyes and lips
+- Status: open
+- Systems: hero-models, character-td, tooling
+- Symptom: Bastian's first shapes tore a crack at the mouth corner, left one lip point behind, and his resting eyelids covered his eyes.
+- Cause: face-rig.mjs chose moving vertices one by one, so copies of one point could part. Touching lips have points almost on top of each other, and height cannot tell which lip they belong to. The lid was fitted over the overhanging brow and gaps in the eyeball.
+- Fix: copies share their normal; "lips": true in face_rig.json sorts points by the faces they carry; the lid's depth is limited to the eye opening. The hidden back halves of the eyeballs and 52 hair splinters under the hair paid for the lids: 18997 to 18921 triangles.
+- Prevention: look at every shape from the front and at 30 degrees. The mouth landmark is the line where the lips meet in the mesh, not the painted line. In FACE_LOCK lock features, not the hair, or pruning drops small loose parts such as eyes.
+- Related: L500, L501, L504
+- Evidence: unity/Tools~/models/face-rig.mjs, face_rig.json, prepare-models.mjs; unity/Tools~/blenderforge/face_lids.py

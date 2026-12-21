@@ -4,7 +4,7 @@
 //      so every hero without a SoftShadeOf row shades as before; a share of 0 inside a rect, or a rect missed, does too;
 //   2. Bastian's row softens the shadow and does not remove it, and only in his rect: v is tested as 1 - uv.y, never mirrored;
 //   3. the shader, its defaults and the HeroModels row are what this replays (text pins);
-//   4. in his model the rect holds only head and neck skin, and no triangle crosses its edge.
+//   4. in every listed model the rect holds only the head and neck, and no triangle crosses its edge.
 using System;
 using System.IO;
 using System.Linq;
@@ -19,9 +19,17 @@ static class SoftShadeTests
     static float Soft(float u, float v, float atten, float[] r, float lift)
         => Lerp(atten, 1f, lift * (Step(r[0], u) * Step(u, r[2]) * Step(r[1], 1f - v) * Step(1f - v, r[3])));
 
+    // owner OK: Bastian first, Ambrose and Ysolde on 2026-12-21. Another hero needs a yes, a row here and a rect of its own.
+    static readonly (string id, string lit, float[] r, int least)[] Rows =
+    {
+        ("bastian", "0f, 0.57f, 1f, 1f", new[] { 0f, 0.57f, 1f, 1f }, 1000),
+        ("ambrose", "0f, 0.802f, 0.7f, 1f", new[] { 0f, 0.802f, 0.7f, 1f }, 400),
+        ("ysolde", "0.67f, 0f, 1f, 1f", new[] { 0.67f, 0f, 1f, 1f }, 1000),
+    };
+
     public static void Run(Action<bool, string> check)
     {
-        float[] off = { 2f, 2f, 2f, 2f }, bas = { 0f, 0.665f, 1f, 1f }; const float lift = 0.7f;
+        float[] off = { 2f, 2f, 2f, 2f }, bas = { 0f, 0.57f, 1f, 1f }; const float lift = 0.7f;
         int n = 0, bad = 0;
         for (int iu = 0; iu <= 128; iu++)
             for (int iv = 0; iv <= 128; iv++)
@@ -49,24 +57,27 @@ static class SoftShadeTests
         string models = File.ReadAllText(Path.Combine(client, "HeroModels.cs"));
         var row = Regex.Match(models, @"SoftShadeOf = new Dictionary<string, \(Vector4, float\)> \{(.*?)\};");
         var ids = row.Success ? Regex.Matches(row.Groups[1].Value, "\\[\"(\\w+)\"\\]").Cast<Match>().Select(m => m.Groups[1].Value).ToList() : null;
-        check(ids != null && ids.Count == 1 && ids[0] == "bastian" && row.Groups[1].Value.Contains("(new Vector4(0f, 0.665f, 1f, 1f), 0.7f)")
+        check(ids != null && ids.SequenceEqual(Rows.Select(x => x.id)) && Rows.All(x => row.Groups[1].Value.Contains($"[\"{x.id}\"] = (new Vector4({x.lit}), 0.7f)"))
               && models.Contains("SoftShadeOf.TryGetValue(id, out var soft) && mat.HasProperty(\"_SoftShadeRect\")) { mat.SetVector(\"_SoftShadeRect\", soft.rect); mat.SetFloat(\"_SoftShade\", soft.lift); }"),
-            $"soft shade: HeroModels.SoftShadeOf holds only bastian with the replayed rect and share (rows: {(ids == null ? "not found" : string.Join(", ", ids))})");
+            $"soft shade: HeroModels.SoftShadeOf holds only the approved heroes, each with the tested rect and share 0.7 (rows: {(ids == null ? "not found" : string.Join(", ", ids))})");
         // textures are stored bottom row first, so the shader's v runs up and the rect's v is 1 - uv.y
         string ktx = Path.Combine(root, "Tools~", "models", "ktx-worker.mjs");
         if (File.Exists(ktx)) check(File.ReadAllText(ktx).Contains("isYFlip: true"), "soft shade: hero textures are stored bottom row first, which the rect's 1 - uv.y relies on");
 
-        string glb = Path.Combine(root, "Tools~", "models", "heroes_hd", "SB_Hero_bastian_HD.glb");
-        if (!File.Exists(glb)) { check(true, "soft shade: Bastian's source model not found here (skipped)"); return; }
-        var (uv, idx, head) = Read(File.ReadAllBytes(glb));
-        int nv = uv.Length / 2, nIn = 0, other = 0, cross = 0; var inside = new bool[nv];
-        for (int i = 0; i < nv; i++)
+        foreach (var (id, _, r, least) in Rows)
         {
-            inside[i] = uv[i * 2] >= bas[0] && uv[i * 2] <= bas[2] && uv[i * 2 + 1] >= bas[1] && uv[i * 2 + 1] <= bas[3];
-            if (inside[i]) { nIn++; if (head[i] < 0.05f) other++; }
+            string glb = Path.Combine(root, "Tools~", "models", "heroes_hd", $"SB_Hero_{id}_HD.glb");
+            if (!File.Exists(glb)) { check(true, $"soft shade: {id}'s source model not found here (skipped)"); continue; }
+            var (uv, idx, head) = Read(File.ReadAllBytes(glb));
+            int nv = uv.Length / 2, nIn = 0, other = 0, cross = 0; var inside = new bool[nv];
+            for (int i = 0; i < nv; i++)
+            {
+                inside[i] = uv[i * 2] >= r[0] && uv[i * 2] <= r[2] && uv[i * 2 + 1] >= r[1] && uv[i * 2 + 1] <= r[3];
+                if (inside[i]) { nIn++; if (head[i] < 0.05f) other++; }
+            }
+            for (int t = 0; t < idx.Length; t += 3) { int c = (inside[idx[t]] ? 1 : 0) + (inside[idx[t + 1]] ? 1 : 0) + (inside[idx[t + 2]] ? 1 : 0); if (c == 1 || c == 2) cross++; }
+            check(nIn >= least && other <= 20 && cross == 0, $"soft shade: {id}'s rect holds only the head and neck ({nIn} vertices, {other} of them not on the head or neck bone) and no triangle crosses its edge ({cross})");
         }
-        for (int t = 0; t < idx.Length; t += 3) { int c = (inside[idx[t]] ? 1 : 0) + (inside[idx[t + 1]] ? 1 : 0) + (inside[idx[t + 2]] ? 1 : 0); if (c == 1 || c == 2) cross++; }
-        check(nIn >= 1000 && other <= 20 && cross == 0, $"soft shade: Bastian's rect holds his head and neck skin ({nIn} vertices, {other} of them not on the head or neck bone) and no triangle crosses its edge ({cross})");
     }
 
     static string Root()

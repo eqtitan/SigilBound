@@ -2,7 +2,7 @@
 stretched the eye and brow paint into dark bands. Each eye gets a small curved patch, painted from the skin round it, that rests
 hidden inside the head; Blink brings it forward over the eye. Dorian also gets open eyes (his paint read as shut).
 
-    py face_lids.py ansel|ysolde|dorian SRC.glb DST.glb --alb IN OUT --ao IN OUT --nrm IN OUT [--shut SHUT.glb]     --shut: a copy with the blink baked in, to look at"""
+    py face_lids.py ansel|ysolde|dorian|bastian SRC.glb DST.glb --alb IN OUT --ao IN OUT --nrm IN OUT [--shut SHUT.glb]     --shut: a copy with the blink baked in, to look at"""
 import sys, os, argparse, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import glb_io as G
@@ -11,16 +11,32 @@ from scipy import ndimage
 # az: the way the face looks (degrees, as shadow_view's --az); eyes: middle x, y (seen from there) and half width, half height, metres; tilt: lift of the outer corner
 WHO = {"ansel": dict(az=0, eyes=[(-.0335, 1.7405, .0165, .0105), (.0325, 1.7405, .0165, .0105)], grid=(4, 2), size=(96, 64)),
        "ysolde": dict(az=0, eyes=[(-.0340, 1.7575, .0180, .0095), (.0330, 1.7575, .0180, .0095)], grid=(4, 2), size=(100, 60)),
-       "dorian": dict(az=-30, eyes=[(-.0465, 1.7195, .0155, .0062), (.0270, 1.7190, .0135, .0058)], grid=(3, 1), size=(88, 48), open=True)}
+       "dorian": dict(az=-30, eyes=[(-.0465, 1.7195, .0155, .0062), (.0270, 1.7190, .0135, .0058)], grid=(3, 1), size=(88, 48), open=True),
+       # Bastian's lids lie on his eyeballs and skin, under his brow bars; the hidden back halves of the eyeballs make room for them
+       "bastian": dict(az=0, eyes=[(-.0365, 1.6965, .0135, .0066), (.0365, 1.6965, .0135, .0066)], grid=(4, 2), size=(96, 64), most=19000, balls=True, depth=(.0690, .0825), hide=.024)}
 ap = argparse.ArgumentParser(); ap.add_argument("who"); ap.add_argument("src"); ap.add_argument("dst"); ap.add_argument("--shut")
 for k in ("--alb", "--ao", "--nrm"): ap.add_argument(k, nargs=2, required=True)
 a = ap.parse_args(); C = WHO[a.who]; h = G.Hero(a.src); F, V, U = h.F, h.V.astype(float), h.UV.astype(float); alb = np.asarray(Image.open(a.alb[0]).convert("RGB")).astype(float); H, W = alb.shape[:2]
 t = np.radians(-C["az"]); fwd = np.array([np.sin(t), 0, np.cos(t)]); right = np.array([np.cos(t), 0, -np.sin(t)])       # toward the viewer, and the viewer's right
 # shadow_view: camera at az looks along (-sin(-az), 0, -cos(-az)); fwd is the other way round
 P = np.c_[V @ right, V[:, 1], V @ fwd]; Q = P[F]; ss = lambda lo, hi, x: (lambda q: q * q * (3 - 2 * q))(np.clip((x - lo) / (hi - lo), 0, 1))
+on_face, keep = np.ones(len(F), bool), np.ones(len(F), bool)
+if C.get("balls"):
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+    k_ = np.unique(np.round(V, 5), axis=0, return_inverse=True)[1].ravel()[F]; cc = connected_components(coo_matrix((np.ones(2 * len(F)), (np.r_[k_[:, 0], k_[:, 1]], np.r_[k_[:, 1], k_[:, 2]])), (k_.max() + 1,) * 2), False)[1][k_[:, 0]]
+    hf = (((h.J == h.jnames.index("Head")) * h.W).sum(1) > .5)[F].all(1); on_face = cc == np.bincount(cc[hf]).argmax()
+    loose = np.zeros(len(F), bool)
+    for i in np.unique(cc[hf]):
+        m = cc == i; lo, hi = V[F[m]].reshape(-1, 3).min(0), V[F[m]].reshape(-1, 3).max(0)
+        if lo[1] > 1.70 and hi[2] < .030 and hi[1] > 1.80 and m.sum() < 60: loose[m] = True; continue                      # hair splinters under the hair: at low quality they float over his head
+        if m.sum() < 30 or not (lo[1] > 1.675 and hi[1] < 1.7145 and lo[2] > .045 and hi[2] < .086 and hi[0] - lo[0] < .036 and hi[2] - lo[2] < .020): continue
+        if hi[2] < .070: keep[m] = False
+        else: on_face |= m
+    print((~keep).sum(), "hidden eyeball faces dropped"); assert (~keep).sum() == 76; print(loose.sum(), "hair splinters dropped"); keep &= ~loose
 def front(x, y):                                                                      # the face surface seen from the front: depth, triangle, weights
     best = np.full(x.shape, -9.); tri = np.full(x.shape, -1); bw = np.zeros(x.shape + (3,))
-    lo, hi = Q[..., :2].min(1), Q[..., :2].max(1); near = np.where((lo[:, 0] < x.max()) & (hi[:, 0] > x.min()) & (lo[:, 1] < y.max()) & (hi[:, 1] > y.min()))[0]
+    lo, hi = Q[..., :2].min(1), Q[..., :2].max(1); near = np.where((lo[:, 0] < x.max()) & (hi[:, 0] > x.min()) & (lo[:, 1] < y.max()) & (hi[:, 1] > y.min()) & on_face)[0]
     for i in near:
         A, B, D = Q[i]; den = (B[1] - D[1]) * (A[0] - D[0]) + (D[0] - B[0]) * (A[1] - D[1])
         if den < 1e-12: continue
@@ -54,7 +70,8 @@ def patch(cx, cy, hw, hh, kind):
     alb[y0:y0 + ph, x0:x0 + pw] = c.clip(0, 255)
     for im in (ao, nrm): hh_, ww_ = im.shape[:2]; im[int(y0 * hh_ / H):int((y0 + ph) * hh_ / H) + 1, int(x0 * ww_ / W):int((x0 + pw) * ww_ / W) + 1] = 210 if im is ao else (128, 128, 255)
     gx, gy = np.meshgrid(np.linspace(-1, 1, nx + 1), np.linspace(1, -1, ny + 1)); gx, gy = gx * ex, gy * ey; gz = front(cx + gx, cy + gy)[0]; gz = np.where(gz > -8, gz, np.median(gz[gz > -8]))
-    fx, fy = (X / ex + 1) / 2 * nx, (1 - Y / ey) / 2 * ny; inside = ok & (np.abs(X) <= ex) & (np.abs(Y) <= ey) & (z > np.median(z[ok]) - .02)
+    if "depth" in C: gz = np.clip(np.where(gz < C["depth"][0] - .004, np.median(gz), gz), *C["depth"])
+    fx, fy = (X / ex + 1) / 2 * nx, (1 - Y / ey) / 2 * ny; inside = ok & (np.abs(X) <= ex) & (np.abs(Y) <= ey) & (z > np.median(z[ok]) - .02) & ((r < 1.05) | ("depth" not in C)) & (z < C.get("depth", (0, 9))[1] + .002)
     for _ in range(60):                                                                    # lift the grid until the face stays under it
         zi = ndimage.map_coordinates(gz, [fy.clip(0, ny), fx.clip(0, nx)], order=1); gap = np.where(inside, z + (.0004 if kind == "eye" else .0009 if C.get("open") else .0005) - zi, -1)
         if gap.max() <= 1e-5: break
@@ -72,7 +89,7 @@ if C.get("open"):
     for e in C["eyes"]: patch(*e, "eye")
 skin0 = alb.copy()
 for e in C["eyes"]: patch(*e, "lid")
-HIDE = .016; nv = len(V); new = [np.concatenate([x[k] for x in add]) for k in range(3)]; lid = np.concatenate([np.full(len(x[0]), x[4]) for x in add]); off = np.cumsum([0] + [len(x[0]) for x in add]); Fn = np.concatenate([x[3] + o for x, o in zip(add, off)]) + nv
+HIDE = C.get("hide", .016); nv = len(V); new = [np.concatenate([x[k] for x in add]) for k in range(3)]; lid = np.concatenate([np.full(len(x[0]), x[4]) for x in add]); off = np.cumsum([0] + [len(x[0]) for x in add]); Fn = np.concatenate([x[3] + o for x, o in zip(add, off)]) + nv
 hd = h.jnames.index("Head"); own = np.where((h.J == hd) & (h.W > .97))[0]; row = own[np.argmin([np.linalg.norm(V[i] - new[0][0]) for i in own])]
 j, b = G.load(a.src); b = bytearray(b); p = j["meshes"][0]["primitives"][0]; A = p["attributes"]
 CT = {5120: np.int8, 5121: np.uint8, 5122: np.int16, 5123: np.uint16, 5125: np.uint32, 5126: np.float32}; NC = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4}
@@ -85,7 +102,7 @@ for k, i in A.items():                                                          
     ac["bufferView"] = view(np.pad(R, ((0, 0), (0, w4 - es))).tobytes(), byteStride=w4, target=34962); ac["byteOffset"] = 0; ac["count"] = nv + len(lid)
 rest = new[0] - np.where(lid, HIDE, 0)[:, None] * fwd
 for k, tail in (("POSITION", rest), ("NORMAL", new[1]), ("TEXCOORD_0", new[2])): x = G.acc(j, b, A[k]).astype(float).copy(); x[nv:] = tail; G.write_acc(b, j, A[k], x)
-ic = j["accessors"][p["indices"]]; allF = np.concatenate([F, Fn]); ic["componentType"] = 5123 if nv + len(lid) < 65536 else 5125; ic["bufferView"] = view(allF.ravel().astype(CT[ic["componentType"]]).tobytes(), target=34963); ic["byteOffset"] = 0; ic["count"] = allF.size
+ic = j["accessors"][p["indices"]]; allF = np.concatenate([F[keep], Fn]); ic["componentType"] = 5123 if nv + len(lid) < 65536 else 5125; ic["bufferView"] = view(allF.ravel().astype(CT[ic["componentType"]]).tobytes(), target=34963); ic["byteOffset"] = 0; ic["count"] = allF.size
 names = j["meshes"][0]["extras"]["targetNames"]
 for n, T in zip(names, p["targets"]):
     for sem, ti in T.items():
@@ -103,6 +120,6 @@ def pack(j, b, refs):
     j["bufferViews"] = vs; j["buffers"][0]["byteLength"] = len(nb); return nb
 b = bytearray(pack(j, b, refs)); G.save(a.dst, j, b)
 if a.shut: x = G.acc(j, b, A["POSITION"]).astype(float).copy(); x[nv:] = new[0]; G.write_acc(b, j, A["POSITION"], x); G.save(a.shut, j, b)
-print(len(F), "->", len(allF), "triangles"); assert len(allF) <= 15000
+print(len(F), "->", len(allF), "triangles"); assert len(allF) <= C.get("most", 15000)
 Image.fromarray(alb.round().astype(np.uint8)).save(a.alb[1], "JPEG", quality=82, optimize=True, progressive=True, comment=b"sb-tex-v1")
 Image.fromarray(ao).save(a.ao[1], "JPEG", quality=88, optimize=True, comment=b"sb-tex-v1"); Image.fromarray(nrm).save(a.nrm[1], "JPEG", quality=88, optimize=True, comment=b"sb-tex-v1")
