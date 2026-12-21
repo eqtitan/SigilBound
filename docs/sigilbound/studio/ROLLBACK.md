@@ -21,7 +21,7 @@ Only the **newest** main build decides. For it:
 1. **Running or queued**: wait.
 2. **Green**: nothing; an open `auto-revert` issue is closed with "main is green again".
 3. **Failed with a known flake** (Unity "assigned no seat" / "did not grant a Personal seat", Maven 429, a smoke tour
-   that only hung): re-run the failed jobs once and say so in the issue. The same flake twice: stop.
+   that only hung, a tour its time limit or the watchdog cut off with no other error in that job: `Tour incomplete`, L460): re-run the failed jobs once and say so in the issue. The same flake twice: stop.
 4. **Failed for real**: take every first-parent commit after the newest `build-NNN` tag that touches the build paths
    (`unity/`, `public/game/models/`, `public/game/version.js`, the Unity workflow). Make **one** commit on the failing
    commit that puts every file those commits changed back to the tagged build (files a kept docs commit also changed

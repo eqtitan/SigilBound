@@ -1,0 +1,62 @@
+# Every shot of the night (battle light) tour, in order (Client/ShotsMode.cs NightTour; file NN-<name>.png). "budget" = it must also have
+# its SBBUDGET line. tools/ci/tour-check.mjs fails the job when one is missing (L460). A new tour step: add its name here.
+light-day-high-before budget
+light-day-high-after budget
+light-day-high-light
+light-day-high-shader
+light-day-high-before2
+light-dusk-high-before budget
+light-dusk-high-after budget
+light-dusk-high-light
+light-dusk-high-shader
+light-dusk-high-before2
+light-deep-high-before budget
+light-deep-high-after budget
+light-deep-high-light
+light-deep-high-shader
+light-deep-high-before2
+light-forge-high-before budget
+light-forge-high-after budget
+light-forge-high-light
+light-forge-high-shader
+light-forge-high-before2
+light-night-high-before budget
+light-night-high-after budget
+light-night-high-light
+light-night-high-shader
+light-night-high-before2
+light-day-low-before budget
+light-day-low-after budget
+light-day-low-light
+light-day-low-shader
+light-day-low-before2
+light-dusk-low-before budget
+light-dusk-low-after budget
+light-dusk-low-light
+light-dusk-low-shader
+light-dusk-low-before2
+light-deep-low-before budget
+light-deep-low-after budget
+light-deep-low-light
+light-deep-low-shader
+light-deep-low-before2
+light-forge-low-before budget
+light-forge-low-after budget
+light-forge-low-light
+light-forge-low-shader
+light-forge-low-before2
+light-night-low-before budget
+light-night-low-after budget
+light-night-low-light
+light-night-low-shader
+light-night-low-before2
+floor-day-high-before budget
+floor-day-high-after budget
+floor-day-low-before budget
+floor-day-low-after budget
+tap-home-rest
+tap-home-flare
+tap-forge-rest
+tap-forge-flare
+tap-titan-rest
+tap-titan-flare
