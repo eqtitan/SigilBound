@@ -62,7 +62,7 @@ static class PolyBandTests
         if (mode == "warn") { if (unproven.Count > 0) Console.WriteLine("WARN " + trimMsg + " (dispatch the batch build with clip_heroes, then tear_compare.mjs --record)"); check(true, "poly bands (warn mode): trimmed heroes' in-game tear record read"); }
         else check(unproven.Count == 0, trimMsg);
 
-        // ---- a cape must not push its hero into the automatic trim (L463) ----
+        // ---- a cape must not push its hero into the automatic trim (L464) ----
         // prepare-models never trims spring cloth, so every triangle a cape adds over the target is cut from the body (Ulfgar's
         // helm, Leofric's and Pyrrhus's shoulder studs). A trim already accepted is recorded with its count and may not grow.
         var accepted = j.TryGetProperty("capeTrimAccepted", out var ca) ? ca.EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetInt32()) : new Dictionary<string, int>();

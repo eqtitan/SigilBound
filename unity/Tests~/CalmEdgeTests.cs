@@ -102,12 +102,13 @@ static class CalmEdgeTests
         var row = Regex.Match(models, @"CalmEdgeOf = new Dictionary<string, CalmEdge>\s*\{(.*?)\n\s*\};", RegexOptions.Singleline);
         var rows = row.Success ? Regex.Matches(row.Groups[1].Value, "\\[\"(\\w+)\"\\] = new CalmEdge \\{ (.*?) \\},").Cast<Match>().ToDictionary(m => m.Groups[1].Value, m => m.Groups[2].Value) : new System.Collections.Generic.Dictionary<string, string>();
         bool Row(string id, string want) => rows.TryGetValue(id, out var got) && got == want;
-        check(rows.Count == 3
+        check(rows.Count == 4
               && Row("leofric", "rect = new Vector4(0.1875f, 0.42969f, 0.21094f, 0.45312f)")
               && Row("pyrrhus", "rect = new Vector4(0.07812f, 0.34375f, 0.10156f, 0.36719f), fold = 0.08f")
               && Row("nyssa", "rect = new Vector4(0.247f, 0.803f, 1f, 1f), mirror = 0f")
+              && Row("stormbearer", "rect = new Vector4(0.66667f, 0.00781f, 0.68229f, 0.03125f), fold = 0.08f")
               && models.Contains("internal sealed class CalmEdge { public Vector4 rect; public float keep = 0.15f, ramp = 0f, fold = 0f, mirror = 1f; }"),
-            $"calm edge: HeroModels.CalmEdgeOf holds only leofric, pyrrhus and nyssa, each naming only what differs from keep 0.15, ramp 0, fold 0, mirror 1 (rows: {string.Join(", ", rows.Keys)})");
+            $"calm edge: HeroModels.CalmEdgeOf holds only leofric, pyrrhus, nyssa and stormbearer, each naming only what differs from keep 0.15, ramp 0, fold 0, mirror 1 (rows: {string.Join(", ", rows.Keys)})");
         check(models.Contains("CalmEdgeOf.TryGetValue(id, out var calm) && mat.HasProperty(\"_CalmRect\")) { mat.SetVector(\"_CalmRect\", calm.rect); mat.SetFloat(\"_CalmEdge\", calm.keep); mat.SetFloat(\"_CalmRamp\", calm.ramp); mat.SetFloat(\"_CalmMirror\", calm.mirror); mat.SetFloat(\"_CalmFold\", calm.fold); }"),
             "calm edge: every named value of a hero's row reaches its own shader setting");
 
@@ -126,8 +127,9 @@ static class CalmEdgeTests
             check(nIns > 1000 && capeOut == 0 && ncross == 0 && tail == 0, $"calm edge: Nyssa's calm rect holds her whole cloak ({nIns} vertices from vertex {first}, {tail} others after it, {capeOut} cape vertices outside) and no triangle crosses its edge ({ncross})");
         }
 
-        // 4. each rect holds only the cape in its hero's model (Pyrrhus: the same sheet cape as Leofric, cape_patch's own square; both thinned by cape_lighten.py, L463)
-        foreach (var (hero, rc, minV) in new[] { ("leofric", leo, 414), ("pyrrhus", new[] { 0.07812f, 0.34375f, 0.10156f, 0.36719f }, 432) })
+        // 4. each rect holds only the cape in its hero's model (Pyrrhus: the same sheet cape as Leofric, cape_patch's own square; both thinned by cape_lighten.py, L464)
+        // maxOff: cape rows not on the chains: the collar rows, and Stormbearer's 798 yoke vertices up to his cord (cape_yoke.py)
+        foreach (var (hero, rc, minV, maxOff) in new[] { ("leofric", leo, 414, 400), ("pyrrhus", new[] { 0.07812f, 0.34375f, 0.10156f, 0.36719f }, 432, 400), ("stormbearer", new[] { 0.66667f, 0.00781f, 0.68229f, 0.03125f }, 4218, 1150) })
         {
         string glbPath = Path.Combine(root, "Tools~", "models", "heroes_hd", $"SB_Hero_{hero}_HD.glb");
         if (!File.Exists(glbPath)) { check(true, $"calm edge: {hero}'s source model not found here (skipped)"); continue; }
@@ -145,8 +147,8 @@ static class CalmEdgeTests
             int c = (inside[idx[t]] ? 1 : 0) + (inside[idx[t + 1]] ? 1 : 0) + (inside[idx[t + 2]] ? 1 : 0);
             if (c == 1 || c == 2) cross++;
         }
-        check(nIn >= minV && cross == 0 && offCape <= 400,
-            $"calm edge: {hero}'s calm rect (and its mirror) holds his cape ({nIn} vertices, {offCape} of them its collar rows) and no triangle crosses its edge ({cross})");
+        check(nIn >= minV && cross == 0 && offCape <= maxOff,
+            $"calm edge: {hero}'s calm rect (and its mirror) holds his cape ({nIn} vertices, {offCape} of them its collar and yoke rows) and no triangle crosses its edge ({cross})");
         }
     }
 
