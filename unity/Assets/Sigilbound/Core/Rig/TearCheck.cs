@@ -351,7 +351,7 @@ namespace Sigilbound.Core
             AddAll(st.Hit); AddAll(st.BigHit); AddAll(st.Death); Add(st.Defeat); Add(st.Win); AddAll(st.Fidget); Add(st.Block); Add(st.Flourish);
             // a hero's own action set: its transformation, form 2 clips and form 2 ultimate (HeroActions)
             var set = HeroActions.For(heroId);
-            if (set != null) { Add(set.Transform); if (set.Form2 != null) { var f2 = AnimStyle.Hd(heroId, 2); Add(f2.Idle); AddAll(f2.Strike); Add(f2.Cast); } }
+            if (set != null) { Add(set.Transform); Add(set.Stun); if (set.Form2 != null) { var f2 = AnimStyle.Hd(heroId, 2); Add(f2.Idle); AddAll(f2.Strike); Add(f2.Cast); } }
             if (heroId != null) Add(GameData.Heroes.FirstOrDefault(h => h.Id == heroId)?.FormUlt);
             return clips;
         }

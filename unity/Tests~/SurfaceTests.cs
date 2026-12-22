@@ -55,7 +55,7 @@ static class SurfaceTests
         check(!Surfaces.On(0) && Surfaces.On(1) && Surfaces.MeadowMax[0] == 0, "surfaces: Low keeps the plain painted look (no surface reads, no leaf cards, no meadow)");
         string u = Unity(); if (u == null) { check(true, "surfaces: assets not found here (skipped)"); return; }
 
-        // An always-included shader brings its fallback with every variant (URP Lit: 589,824, a build that never ends; L483).
+        // An always-included shader brings its fallback with every variant (URP Lit: 589,824, a build that never ends; L490).
         string setup = File.ReadAllText(Path.Combine(u, "Assets", "Sigilbound", "Editor", "UrpSetup.cs"));
         string list = System.Text.RegularExpressions.Regex.Match(setup, @"RuntimeShaders = \{([^}]*)\}").Groups[1].Value;
         var always = Directory.GetFiles(Path.Combine(u, "Assets", "Sigilbound", "Client", "Shaders"), "*.shader").Select(File.ReadAllText)
@@ -65,7 +65,7 @@ static class SurfaceTests
         check(always.Count >= 4 && falls.Count == 0, $"surfaces: the {always.Count} always-included project shaders fall back to nothing" + Few(falls));
 
         // Derivatives are taken before the paint's class is known: inside that branch they are undefined at a class border, and
-        // the boss lairs went white (L484).
+        // the boss lairs went white (L491).
         string scenery = always.First(x => x.name == "Sigilbound/Scenery").text; int prop = scenery.IndexOf("void Prop("), frag = scenery.IndexOf("half4 Frag(");
         check(prop > 0 && frag > prop && !System.Text.RegularExpressions.Regex.IsMatch(scenery.Substring(prop, frag - prop), @"\b(ddx|ddy|fwidth|SAMPLE_TEXTURE2D)\s*\("), "surfaces: the props' read takes its derivatives from outside the class branch");
 

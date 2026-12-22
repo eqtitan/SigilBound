@@ -5117,7 +5117,77 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L001, L005
 - Evidence: run 51141942714 (build 2370) checks log; .github/workflows/sigilbound-unity.yml; unity/Tests~/CiWorkflowTests.cs
 
-## L481 - A cloud session could not see its own build, so visual work there was blind
+## L481 - Ambrose's slit eye and forehead seam: half his face on a starved UV chart (texture fault, not rig)
+- Status: solved
+- Systems: hero-models, art-pipeline, character-td
+- Symptom: real build run 50517909329 (gear-physics review, every clip, hero page close-up): his left eye a smeared dark slit, brown hair on that side and a hard diagonal seam over the forehead; his card has two open eyes and black hair. The unlit offline renders showed the same split, so it was never a pose or shading problem.
+- Cause: TRELLIS packed the left half-face (+x) into a long coat chart at 2.1 px2/cm2 against 15.4 on the right half: the upper half-face had about 250 texels. The shader takes hue from the mip-2 blur (SigilCharacterPainted kEvenLod), so a 16 px patch also borrows its neighbours' colour; a repaint of those texels alone (tried, mirrored) still read as a blotch with a seam.
+- Fix: uv_grow.mjs moves the bad faces (chart of a seed face, inside a box) into a free atlas rectangle at the good half's density: uniform scale + move only (tangents and normal map stay valid), split vertices copy every attribute and morph target, and albedo, normal and AO are re-baked into the new place from the old UVs (unlit render unchanged, max diff 35/765). face_mirror.mjs then paints the roomy chart from the good half mirrored across x = 0, taking colour from same-facing faces at the same height (WY 3) and blending out above the mouth (--fade). Vertices 26,863 -> 26,886, tear_check unchanged.
+- Prevention: when one half of a face looks blurred or off-colour, list the head's UV islands and their texel density (face_mirror.mjs islands; uv_grow.mjs prints densities) before repainting: a chart under about 1/3 of the other side's density needs more room first. Check a face fix through the shader's colour path (hue from a 4x4-blurred albedo at the sharp brightness), not only unlit.
+- Related: L400, L008, L004
+- Evidence: unity/Tools~/models/uv_grow.mjs; unity/Tools~/models/face_mirror.mjs; unity/Tools~/artgen/sources/ambrose/v2/README.md
+
+## L482 - Ysolde's whip trails out to her side: a hanging weapon aimed down-forward reads as wrapped round the legs from the battle camera
+- Status: solved
+- Systems: animation, character-td
+- Symptom: real builds 50517909329 / 50564851276: the whip's floor end lay in front of her feet (Idle), the taut chain hung over her legs (Cast), the wind-up laid it over her hair (Strike-1) and the crack crossed her waist and chest (Ult-2/3).
+- Cause: chain_set.py aimed her carry down and a little forward, held the Cast chain before her, wound the Strike overhead and cracked the Ult down across her body. In 3D the whip kept 18-30 cm from her, but from the elevated battle camera it crossed her silhouette.
+- Fix: guard aim out to her side (V(-0.72, -0.05, -0.69)), Cast = the whip held out at her side while the free hand throws, Strike wound out to her right and back, Ult cracked to her right-front. gear_sim (ch tools ysmetric.mjs, links 2-12 vs leg/torso capsules): legs Idle 18.6 -> 29.7 cm, Strike 20.9 -> 31.7, Cast 19.1 -> 28.0, Hit 2.2 -> 14.9, Shoot 0.3 -> 16.5; torso and head 30+ cm. Aiming the carry back as well trailed the floor end onto her rear heel (0.3 cm): out, not back.
+- Prevention: a hanging weapon longer than the hand's height rests out to the side, never forward or back; measure the simulated chain against the body per clip (not the rigid bind shape clearance.mjs reads) and look from the real camera angles.
+- Related: L008
+- Evidence: unity/Tools~/blenderforge/chain_set.py POSES ysolde
+
+## L483 - Ysolde's neck got worse because shaded skin passed the hair-colour test
+- Status: solved
+- Systems: hero-models, character-td
+- Symptom: real build 50693317486: dark and skin-coloured shards under her jaw, flecks at the temple and hairline. The collar an earlier pass fixed was clean.
+- Cause: the skin under the chin is red and shaded, so the hair test took it; clean neck faces were moved, re-normalled and repainted. Round 2 had widened the repaint, so more of them showed. The hairline paint also blended shared edge texels twice (dark spider lines) and skipped shaded skin.
+- Fix: ysolde_bob.py round 3: below the jaw only dark faces (luminance under 80) are hair; the class is read by position; near the neckline former hair is vest unless skin is all round it; pressed hair takes the body's normals; round 2's shoulder speck passes are removed; the fold beside her eye goes onto a surface fitted to the skin round it. tear_check 145 cm2 (was 115), ok.
+- Prevention: before repainting by a colour class, plot the class's luminance: two clumps mean two materials. When a fix makes a new fault, render the versions before it side by side and undo the step instead of patching on top.
+- Related: L008
+- Evidence: unity/Tools~/blenderforge/ysolde_bob.py; clip-ysolde-face of run 50693317486
+
+## L484 - Pale patches on dark cloth and hair were surface directions pointing away from their own triangles
+- Status: open
+- Systems: hero-models, character-td, shaders
+- Symptom: a grey-white ragged patch on Ysolde's nape, a pale knee and thigh when she raises her leg, white slivers inside her hair loops, pale rags on Ansel's kneeling robe. The paint was clean, and the offline lit view showed nothing.
+- Cause: the game's edge light brightens a surface seen edge-on, judged by the stored direction, and takes no baked shade. Three ways to a wrong direction: stored normals turned over by 90 degrees and more from their triangles (hundreds of points per hero, left by mesh repairs); a wide pelvis-to-thigh weight blend, so on a raised leg the direction lags up to 60 degrees behind the shape; inner walls of hair loops, which really are edge-on.
+- Fix: normal_fix.py (directions rebuilt from the surface round the point), thigh_follow.py (front of the thigh follows the leg; the back stays, or it comes through the skirt; a steeper blend tore the hip in Run, tear_check caught it), loop_inside.py (inner hair walls turned to the front).
+- Prevention: for any pale patch, render shadow_view.mjs with `--mode facing` (stored direction) beside `--mode flat` (the triangles) in the clip and frame of the fault. Dark in the first and light in the second is this fault. Do it before touching paint.
+- Related: L454
+- Evidence: builds 50811989857 and 50811990270 (Run, BigHit, back views); unity/Tools~/blenderforge/normal_fix.py, thigh_follow.py, loop_inside.py; the real-build proof is still to come
+
+## L485 - A repair of surface directions undid the ones that were set on purpose
+- Status: open
+- Systems: hero-models, character-td, tooling
+- Symptom: a pale frame round Bastian's closed eyes, a flat light grey inside of his open mouth and a pale speck on his closed lips (run 50841339990). Ansel and Ysolde had the same frame, not yet seen in a build. The offline pictures looked fine.
+- Cause: normal_fix.py (L484) turns a point toward its own triangles. Eyelids share their rim with a hidden back cover, so the rim was turned backwards; the mouth's faces had one direction by design and got one each. The offline preview left the edge light out, and only the open-eyed face was checked.
+- Fix: lid_facing.py gives the lids the direction of the skin round them, the mouth one direction, and the edges of the lips a softer one. normal_fix.py now skips everything Blink moves and every part painted from one spot. shadow_view.mjs draws the edge light (--edge) and can put a face shape on (--shape); both faults show on the old models.
+- Prevention: after any change to directions run shape_facing.py (every shape, every hero: 0% on Blink) and look at Blink and JawOpen with the edge light on. Reproduce a build fault offline before fixing it.
+- Related: L484
+- Evidence: frames 967 to 969 of run 50841339990; unity/Tools~/blenderforge/lid_facing.py, shape_facing.py; the real build still has to confirm it
+
+## L486 - A thinned model kept its shape and lost its shading: gloves in shards, straps in chips on Low
+- Status: open
+- Systems: hero-models, character-td
+- Symptom: proof 50841339990, Low quality on the hero screen: Ambrose's left glove ended in pale lilac shards and Bastian's chest straps in white chips. High quality was clean, and the offline previews (no edge light) showed nothing.
+- Cause: meshopt simplify measures shape only. Fingers and thin straps collapsed, and the vertices left over carried normals from round the corner, which the edge light turns pale.
+- Fix: prepare-models LOD_SHADE gives them simplifyWithAttributes with the normals (weight 0.3, error 0.02) and keeps finger skin whole; 8,103 -> 9,069 triangles for Ambrose. Bastian also keeps his hair, torn cowl, straps, buckle and chain hand whole, which fits under the 60% ceiling (9,842) only because his doubled hands went first. Ansel and Ysolde weigh the normals only (hood lining pale pink on Low, 1179-face-ansel-low-menu), same triangle count. Not for all: it opened small cracks in Dorian's coat at the same count.
+- Prevention: look at the Low hero-screen shots of every new hero, hands and straps included, not only the face. Preview with `shadow_view.mjs` (its edge light is on by default): a patch whose normals are wrong lights up offline as it does in the game. meshopt's Prune drops chain links, so never use it on a chain hero. Its Permissive flag thins across texture seams but smears black over skin and boots. When a Low model looks wrong, count its triangles per bone first: one dense part can eat the budget.
+- Related: L485
+- Evidence: unity/Tools~/models/prepare-models.mjs; run 50841339990, 1008-face-ambrose-low-menu-Neutral.jpg
+
+## L487 - Near-black cloth read pale in sunlight whatever it was painted: the shader's lift for dark paint, not the paint
+- Status: open
+- Systems: hero-models, shaders, character-td
+- Symptom: builds 50862509185 and 50862357931, sunlit and from behind: Ambrose's charcoal coat pale blue grey, Bastian's dark cape lilac, Ysolde's oxblood leather pink, Ansel's crimson robe fire red. Two sheets were ready before the lead held them against the cards.
+- Cause: in battle the shader adds up to 0.0425 linear of grey to dark paint (_SigilLift, for heroes nobody could see in the dark) and then lifts anything still dark toward 0.05. Paint at 0.013 leaves at 0.053, four times as bright and half as saturated; black paint comes out almost the same, so darker paint cannot fix it. Rim, sheen and occlusion were not the cause.
+- Fix: ClothLiftOf (share 0.15) with the cloth marked by the mesh colour's green (blenderforge/dark_cloth.py), so skin, stone, steel and straps keep the full lift; the paint a step darker. Expected in sunlight: coat 80,82,92 -> 39,41,52; cape 115,99,117 -> 69,61,70.
+- Prevention: before a sheet, put the sunlit back view and a battle frame beside the PORTRAIT, not beside the old model. The displayed luminance in sun is about 1.75 x the lifted paint (within 10% on four heroes); dark_cloth.py prints it and `shadow_view.mjs --lift 1` draws it. This partly replaces L459's "aim darker": below about sRGB 45 paint stops helping.
+- Related: L459, L394, L324
+- Evidence: unity/Tools~/blenderforge/dark_cloth.py; SigilCharacterPainted _ClothLift; the next real build decides it
+
+## L488 - A cloud session could not see its own build, so visual work there was blind
 - Status: solved
 - Systems: ci, qa, tooling
 - Symptom: a Claude cloud session can dispatch a proof but gets HTTP 403 on every Actions artifact (the storage host is blocked by its network policy), so it cannot look at the shots or run the build.
@@ -5127,7 +5197,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L004, L005
 - Evidence: .github/workflows/sigilbound-unity.yml, step "Put a proof's Linux build on the unity-proof release"
 
-## L482 - The shader check skipped every multi_compile_local variant
+## L489 - The shader check skipped every multi_compile_local variant
 - Status: solved
 - Systems: ci, tooling, scenes
 - Symptom: found while adding Sigilbound/Scenery: tools expanded only `multi_compile` and `multi_compile_fragment`, so its ground and leaf variants would have shipped unchecked while the check said ok.
@@ -5137,22 +5207,22 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L016
 - Evidence: unity/Tools~/shadercheck/shadercheck.py
 
-## L483 - An always-included shader with a Lit fallback made Unity build 589,824 variants of URP/Lit
+## L490 - An always-included shader with a Lit fallback made Unity build 589,824 variants of URP/Lit
 - Status: solved
 - Systems: ci, scenes, tooling
 - Symptom: proof 51153119204 sat 45 minutes in "Build the Linux preview" (3 minutes is normal) with no error. The log, readable only after cancelling, counted "15906 / 589824 variants ready" for Universal Render Pipeline/Lit.
 - Cause: Sigilbound/Scenery is in UrpSetup.RuntimeShaders (always included) and ended in `FallBack "Universal Render Pipeline/Lit"`. Unity includes the fallback too, and nothing strips an always-included shader by the materials that use it. The new shader itself had 12 variants and took 2 seconds.
 - Fix: `FallBack Off` in SigilScenery.shader; SurfaceKit already keeps the plain look when the shader is unsupported.
 - Prevention: SurfaceTests fails when a project shader in RuntimeShaders has any fallback but Off. If the build step passes 10 minutes, cancel and read the log instead of waiting.
-- Related: L004, L005, L482
+- Related: L004, L005, L489
 - Evidence: Actions run 51153119204, unity/Assets/Sigilbound/Editor/UrpSetup.cs, unity/Tests~/SurfaceTests.cs
 
-## L484 - Boss lairs went white: a shader took derivatives inside a branch that neighbouring pixels do not share
+## L491 - Boss lairs went white: a shader took derivatives inside a branch that neighbouring pixels do not share
 - Status: solved
 - Systems: scenes, qa, tooling
 - Symptom: proof 51172823136 (all of its shots gates passed) showed every boss lair 14 to 49% pure white, with black dots along lines on the landmark.
 - Cause: Sigilbound/Scenery called ddx/ddy inside `if (class > 0)`. Where painted stone meets wood on one landmark, neighbouring pixels take different branches, the derivatives are undefined, the texture read came back infinite and bloom spread it. Small props wear one class each, so they never showed it, and the offline preview draws no landmarks.
 - Fix: derivatives are taken before the branch and passed in; normals use SafeNormalize. In the same change anisotropy 4 went to 1 and barely visible sides are no longer read (a prop pixel cost 65 ms a frame at 720p on the CPU renderer, now 7 to 18), because the display matrix tour had run out of time.
 - Prevention: tools/shot-magenta.mjs also fails a shot over 10% blown-out white; SurfaceTests rejects derivatives inside the props' read. Look at every lair shot, not only arenas, when a scenery shader changes.
-- Related: L101, L483
+- Related: L101, L490
 - Evidence: Actions run 51172823136, unity/Assets/Sigilbound/Client/Shaders/SigilScenery.shader, tools/shot-magenta.mjs

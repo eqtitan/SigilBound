@@ -483,5 +483,17 @@
   ],
   "verdict": "pending (art/nyssa-long-capelet)",
   "note": "card parts built by blenderforge/nyssa_parts.py: feathered antennae (Ears kind, one 2-bone chain each, tube mode from the hood socket) and a long capelet (its own mesh): collar and shoulders rigid on the trunk, half sleeves on the upper arms, and a waist-length back drape on one 4 x 3 Cape sheet between her back and the wings (SpringRigs nyssa:cape); min_vert = the capelet's first vertex, parts.json capelet_first_vertex - rerun both if an earlier part changes; her soft wings stay on the skeleton library chains (RigProfiles)"
+ },
+ "ambrose": {
+  "chains": [],
+  "verdict": "no coat chains (classified 2026-12-18): fused greatcoat over the legs",
+  "note": "v2 remodel: graded pelvis blend on the greatcoat (L243); spring chains only on the keys and hook (accessory_attach)"
+ },
+ "ysolde": {
+  "chains": [
+   "chain"
+  ],
+  "verdict": "SHIP whip chain on one Chain-kind chain sb_64 from the right handle (regen-a 2026-12-18)",
+  "note": "v2 remodel: two rigid handles (hand_r, hand_l), 33 procedural links; one anchor (no two-ended chain). Skirt classified but not chained (short panels on the pelvis). Whip moves keyed by gear-physics"
  }
 }

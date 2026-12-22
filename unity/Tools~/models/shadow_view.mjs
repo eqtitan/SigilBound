@@ -10,6 +10,14 @@
 //   --tid PREFIX  also writes the triangle drawn at each pixel (int32, one file per picture)
 //   --dusk  the clip tour's dusk light and the game's painterly ramp, which cuts soft shading into steps. A thin dark streak
 //             on a smooth face is most likely a face shadow: look with --texel 0.002 and a high sun, e.g. --sun 68,112 (L506)
+//   --edge N  strength of the game's edge light in lit pictures (default 0.45, 0 = off). A pale patch that comes and goes with it is a
+//             surface direction turned away (L484)
+//   --shape NAME  a face shape fully on (Blink, JawOpen, Smile, Frown): the shapes carry no directions of their own (L485)
+//             several with weights: Blink,JawOpen:0.15 is the game's Dead face
+//   --bones 2  move each point with its two strongest bones, as Low quality does: look at a Low model with it, or a fold that needs three
+//             bones looks whole here and juts out in the game
+//   --lift N   the battle lift on dark paint (midtone and dark lift), N = the share kept on cloth marked by dark_cloth.py (ClothLiftOf; 1 = none
+//             marked). Without it dark cloth looks far darker here than in the game (L487)
 //   --casters  lists, for shadowed face points turned to the sun inside --box, which mesh part casts the shadow
 import fs from "fs";
 import { PNG } from "pngjs";
@@ -18,13 +26,14 @@ import { loadHero, skin, skinWorld } from "./tear_check.mjs";
 
 const args = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
-const valued = ["--clip", "--u", "--az", "--el", "--zoom", "--cy", "--sun", "--texel", "--bias", "--nbias", "--mode", "--box", "--size", "--tid", "--soft"];
+const valued = ["--clip", "--u", "--az", "--el", "--zoom", "--cy", "--sun", "--texel", "--bias", "--nbias", "--mode", "--box", "--size", "--tid", "--soft", "--edge", "--shape", "--bones", "--lift"];
 const pos = args.filter((a, i) => !a.startsWith("--") && !valued.includes(args[i - 1]));
 const [out, ...specs] = pos;
 const S = +opt("--size", 480), clip = opt("--clip", null), U = +opt("--u", 0.3), zoom = +opt("--zoom", 7), cyA = +opt("--cy", 1.68);
 const suns = opt("--sun", "44,35").split(";").map((s) => s.split(",").map(Number));
 const azs = opt("--az", "0").split(",").map(Number), el = +opt("--el", 4) * Math.PI / 180;
 const TEX = +opt("--texel", 0.008), BIAS = +opt("--bias", 1), NBIAS = +opt("--nbias", 1), modes = opt("--mode", "lit").split(",");
+const LIFT = opt("--lift", null) === null ? null : +opt("--lift", 1);
 const box = opt("--box", null)?.split(",").map(Number);
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const norm = (v) => { const l = Math.hypot(...v) || 1; return v.map((x) => x / l); };
@@ -51,6 +60,14 @@ function parts(h) {
   const f = (a) => { while (par[a] !== a) a = par[a] = par[par[a]]; return a; };
   for (let t = 0; t < h.I.length; t += 3) { par[f(w[h.I[t]])] = f(w[h.I[t + 1]]); par[f(w[h.I[t + 1]])] = f(w[h.I[t + 2]]); }
   return (t) => f(w[h.I[t * 3]]);
+}
+function shapeOn(h, name) {   // move the mesh into one face shape at full strength
+  if (!name) return;
+  const j = h.j, mn = j.nodes.findIndex((n) => n.mesh !== undefined && n.skin !== undefined), me = j.meshes[j.nodes[mn].mesh], pr = me.primitives.slice().sort((a, b) => j.accessors[b.attributes.POSITION].count - j.accessors[a.attributes.POSITION].count)[0];
+  for (const part of name.split(",")) {
+    const [nm, w] = part.split(":"), i = (me.extras?.targetNames || []).indexOf(nm); if (i < 0) throw new Error("no face shape " + nm);
+    const d = j.acc(pr.targets[i].POSITION); h.P = Float64Array.from(h.P, (x, k) => x + d[k] * (w === undefined ? 1 : +w));
+  }
 }
 function skinNormals(h, world, P) {   // the mesh's own normals, skinned
   const j = h.j, mn = j.nodes.findIndex((n) => n.mesh !== undefined && n.skin !== undefined);
@@ -87,11 +104,16 @@ function shadowMap(h, P, N, L, k) {   // k: metres per mesh unit
     return [w ? s / w : 1, best];
   };
 }
+function fewBones(h, n) {   // the game's Low quality moves each point with its two strongest bones only (Quality.cs skinWeights)
+  if (n >= 4) return;
+  for (let v = 0; v < h.W.length / 4; v++) { const o = [0, 1, 2, 3].sort((a, b) => h.W[v * 4 + b] - h.W[v * 4 + a]); let t = 0; o.forEach((k, i) => { if (i < n) t += h.W[v * 4 + k]; else h.W[v * 4 + k] = 0; }); for (let k = 0; k < 4; k++) h.W[v * 4 + k] /= t || 1; }
+}
+const EDGE = +opt("--edge", 0.45);   // strength of the edge light in lit pictures; 0 = the paint and sun alone
 const soft = opt("--soft", null)?.split(",").map(Number);   // u0,v0,u1,v1,share in glTF UV: HeroModels.SoftShadeOf
 const cols = []; for (const s of suns) for (const a of azs) for (const m of modes) cols.push([s, a, m]);
 const W = cols.length * S, img = new PNG({ width: W, height: specs.length * S });
 specs.forEach((spec, row) => {
-  const [file, alb] = spec.split("@"), h = loadHero(file), T = readTex(alb || file.replace(/\.glb$/, "_albedo.jpg"));
+  const [file, alb] = spec.split("@"), h = loadHero(file), _ = shapeOn(h, opt("--shape", null)), _b = fewBones(h, +opt("--bones", 4)), T = readTex(alb || file.replace(/\.glb$/, "_albedo.jpg"));
   const { pos: P, world } = skin(h, clip, U), { uv, N, fade } = skinNormals(h, world, P), k = 1.85 / (skin(h, null, 0).world[h.headIdx]?.[13] ?? 1.6), part = parts(h);
   const hd = world[h.headIdx], look = clip ? [hd[12], hd[13] + (cyA - (skin(h, null, 0).world[h.headIdx]?.[13] ?? 1.6)), hd[14]] : [0, cyA, 0];
   cols.forEach(([[pitch, yaw], azU, mode], ci) => {
@@ -113,11 +135,15 @@ specs.forEach((spec, row) => {
         const ev = bl.map((q) => q * lm(al0) / Math.max(lm(bl), 1e-4)), g = ev.map((q) => Math.sqrt(Math.min(1, q))), mx = Math.max(...g), mn = Math.min(...g), d = mx - mn, sat = d / (mx + 1e-5);
         let hue = d < 1e-5 ? 0 : mx === g[0] ? ((g[1] - g[2]) / d) / 6 : mx === g[1] ? (2 + (g[2] - g[0]) / d) / 6 : (4 + (g[0] - g[1]) / d) / 6; hue = Math.abs(hue - Math.round(hue));
         const sk = (1 - ss(0.06, 0.10, hue)) * ss(0.18, 0.28, sat) * (1 - ss(0.62, 0.75, sat)) * ss(0.38, 0.5, mx);
+        const ck = LIFT === null ? 1 : fade ? LIFT + (1 - LIFT) * mix(fade, 1, 4) : 1;
+        if (LIFT !== null) { const l = Math.max(lm(al0), 1e-4), lt = l + 0.17 * ck * Math.min(1, Math.max(0, 1 - l / 0.25)) * 0.25, ls = Math.min(lt / l, 3), up = 1 + ck * (1 - ss(0.012, 0.07, lt)) * (Math.min(2.8, Math.max(1, 0.05 / lt)) - 1); for (let m = 0; m < 3; m++) al0[m] = (al0[m] * ls + lt - l * ls) * up; }
         const [s1, cast] = sh(p), s0 = soft && u >= soft[0] && u <= soft[2] && v >= soft[1] && v <= soft[3] ? s1 + (1 - s1) * soft[4] * (fade ? mix(fade, 3, 4) : 1) : s1, atten = 1 - 0.82 * (1 - s0), ndl = dot(n, L), w0 = Math.min(1, Math.max(0, (ndl + 0.35) / 1.35)), wr = args.includes("--dusk") ? 0.65 * w0 + 0.35 * (0.05 + 0.45 * ss(0.03, 0.17, w0) + 0.42 * ss(0.42, 0.6, w0) + 0.08 * ss(0.86, 0.98, w0)) : w0, sw = Math.min(1, Math.max(0, (ndl + 0.5) / 1.5));
         if (args.includes("--casters") && s0 < 0.5 && ndl > 0.1 && cast >= 0 && (!box || p.every((q, m) => q > box[m] && q < box[m + 3]))) { const id = part(cast); const e = who.get(id) || [0, [0, 0, 0]]; e[0]++; for (let m = 0; m < 3; m++) e[1][m] += (P[h.I[cast * 3] * 3 + m] - e[1][m]) / e[0]; who.set(id, e); }
         const dusk = args.includes("--dusk"), Lc = dusk ? [1.7, 1.0, 0.57] : [1.7, 1.55, 1.3], amb = dusk ? [0.24, 0.13, 0.14] : [0.42, 0.36, 0.42], o = ((row * S + y) * W + ci * S + x) * 4;
+        const nv = Math.min(1, Math.max(0, -dot(n, fwd))), dkE = ck * (1 - ss(0.02, 0.09, lm(al0))) * ss(0.45, 0.85, 1 - nv), br = 1 - 0.7 * Math.min(1, lm(al0) * 1.5);   // the game's two edge lights: they take no baked shade and no shadow
+        const eK = EDGE * 0.6 * ss(0.45, 0.95, 1 - nv) * Math.min(1, Math.max(0, ndl + 0.35)), eR = EDGE > 0 ? 0.35 * ss(0.55, 0.93, 1 - nv) * (0.4 + 0.6 * Math.min(1, Math.max(0, n[1] + 0.4))) * (1 + 2.2 * dkE) * br : 0, edge = [0.62, 0.5, 1].map((q, m) => Lc[m] * eK + q * eR);
         for (let m = 0; m < 3; m++) {
-          const cl = mode === "albedo" ? al0[m] : mode === "shadow" ? s0 : mode === "skin" ? sk : mode === "facing" ? Math.max(0, -dot(n, fwd)) : mode === "flat" ? Math.max(0, -dot(norm(cross([0, 1, 2].map((q) => P[B * 3 + q] - P[A * 3 + q]), [0, 1, 2].map((q) => P[C * 3 + q] - P[A * 3 + q]))), fwd)) : al0[m] * Lc[m] * wr * atten + sk * al0[m] * Lc[m] * [0.5, 0.2, 0.1][m] * Math.max(0, sw - Math.max(0, ndl)) * 3 * atten + al0[m] * amb[m];
+          const cl = mode === "albedo" ? al0[m] : mode === "shadow" ? s0 : mode === "skin" ? sk : mode === "facing" ? Math.max(0, -dot(n, fwd)) : mode === "flat" ? Math.max(0, -dot(norm(cross([0, 1, 2].map((q) => P[B * 3 + q] - P[A * 3 + q]), [0, 1, 2].map((q) => P[C * 3 + q] - P[A * 3 + q]))), fwd)) : al0[m] * Lc[m] * wr * atten + sk * al0[m] * Lc[m] * [0.5, 0.2, 0.1][m] * Math.max(0, sw - Math.max(0, ndl)) * 3 * atten + al0[m] * amb[m] + edge[m];
           img.data[o + m] = mode === "shadow" || mode === "skin" || mode === "facing" || mode === "flat" ? 255 * cl : srgb(cl);
         }
       }
