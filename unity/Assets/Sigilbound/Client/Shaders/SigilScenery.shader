@@ -150,11 +150,12 @@ Shader "Sigilbound/Scenery"
                 n = SafeNormalize(n + float3(d.x, 0, d.y));
             }
 
-            // dpx, dpy: the position's derivatives, taken before any branch. Taken in here they are undefined where two neighbouring
-            // pixels wear different classes (a landmark's painted stone meets its wood), and the read came back infinite.
+            // Never call this inside a branch on the class. Where two neighbouring pixels wear different classes (a landmark's painted
+            // stone meets its plain paint), a read that only one of them makes can come back as not-a-number, and bloom turns the
+            // screen white (L491). Passing the derivatives in is not enough: the compiler moves them back into the branch.
             void Prop(float3 p, float3 dpx, float3 dpy, float3 nT, int k, inout float3 n, out float value, out float height)
             {
-                float tile = k == 1 ? _Tiles.x : k == 2 ? _Tiles.y : k == 3 ? _Tiles.z : _Tiles.w;
+                float tile = k == 1 ? _Tiles.x : k == 2 ? _Tiles.y : k == 3 ? _Tiles.z : _Tiles.w; tile = max(tile, 1e-3);
                 p /= tile;
                 float3 w = pow(abs(nT), 4.0); w /= max(w.x + w.y + w.z, 1e-4);
                 float3 dx = dpx / tile, dy = dpy / tile;
@@ -164,6 +165,7 @@ Shader "Sigilbound/Scenery"
                 if (w.x > 0) x = Pick(k, p.zy, dx.zy, dy.zy);
                 if (w.y > 0) y = Pick(k, p.xz, dx.xz, dy.xz);
                 if (w.z > 0) z = Pick(k, p.xy, dx.xy, dy.xy);
+                x = saturate(x); y = saturate(y); z = saturate(z);
                 half4 s = x * w.x + y * w.y + z * w.z;
                 value = s.r * 2.0; height = s.b;
                 float2 bx = Bend(x) * w.x, by = Bend(y) * w.y, bz = Bend(z) * w.z;
@@ -199,11 +201,10 @@ Shader "Sigilbound/Scenery"
                     occ = lerp(0.72, 1.0, smoothstep(0.05, 0.5, height));
             #else
                     int k = (int)round(paint.a * 4.0 * _ClassOn);
-                    if (k > 0)
-                    {
-                        Prop(i.posT.xyz, dpx, dpy, SafeNormalize(i.normalT), k, n, value, height);
-                        occ = lerp(0.65, 1.0, smoothstep(0.05, 0.5, height)); gloss = _Smoothness + 0.12 * height;
-                    }
+                    float on = k > 0 ? 1 : 0, v; float3 bent = n;   // plain paint (class 0) reads too and throws it away: no branch here
+                    Prop(i.posT.xyz, dpx, dpy, SafeNormalize(i.normalT), k, bent, v, height);
+                    n = lerp(n, bent, on); value = lerp(1.0, v, on);
+                    occ = lerp(1.0, lerp(0.65, 1.0, smoothstep(0.05, 0.5, height)), on); gloss = _Smoothness + 0.12 * height * on;
             #endif
                 }
                 albedo *= value;

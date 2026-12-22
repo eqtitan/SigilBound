@@ -5217,12 +5217,12 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L004, L005, L489
 - Evidence: Actions run 51153119204, unity/Assets/Sigilbound/Editor/UrpSetup.cs, unity/Tests~/SurfaceTests.cs
 
-## L491 - Boss lairs went white: a shader took derivatives inside a branch that neighbouring pixels do not share
+## L491 - Boss lairs went white: a texture read inside a branch that neighbouring pixels do not share
 - Status: solved
 - Systems: scenes, qa, tooling
-- Symptom: proof 51172823136 (all of its shots gates passed) showed every boss lair 14 to 49% pure white, with black dots along lines on the landmark.
-- Cause: Sigilbound/Scenery called ddx/ddy inside `if (class > 0)`. Where painted stone meets wood on one landmark, neighbouring pixels take different branches, the derivatives are undefined, the texture read came back infinite and bloom spread it. Small props wear one class each, so they never showed it, and the offline preview draws no landmarks.
-- Fix: derivatives are taken before the branch and passed in; normals use SafeNormalize. In the same change anisotropy 4 went to 1 and barely visible sides are no longer read (a prop pixel cost 65 ms a frame at 720p on the CPU renderer, now 7 to 18), because the display matrix tour had run out of time.
-- Prevention: tools/shot-magenta.mjs also fails a shot over 10% blown-out white; SurfaceTests rejects derivatives inside the props' read. Look at every lair shot, not only arenas, when a scenery shader changes.
-- Related: L101, L490
-- Evidence: Actions run 51172823136, unity/Assets/Sigilbound/Client/Shaders/SigilScenery.shader, tools/shot-magenta.mjs
+- Symptom: proof 51172823136 (its own gates passed) showed every boss lair 14 to 49% pure white, with black dots along lines on the landmark. The first fix, derivatives taken before the branch, changed nothing in the next proof (51188340670).
+- Cause: Sigilbound/Scenery read its surface inside `if (class > 0)`. Where painted stone meets plain paint on one landmark, the read of the pixel at the border came back as not-a-number, and bloom spread it. The compiler had moved the derivatives back into the branch, so the first fix never reached the driver. Small props wear one class each and never showed it.
+- Fix: no branch on the class; the read always happens and is blended out. Proven in the running game: 141 broken pixels, then 0. Also: surfaces are unpacked (RGBA32) on PC, because the CPU renderer unpacks each texel it reads and the matrix tour ran out of time.
+- Prevention: do not test a shader theory with a build an hour long. Mesa swaps shaders in the running player: MESA_SHADER_CAPTURE_PATH=DIR writes the real GLSL, edit it (paint isnan pixels green), MESA_SHADER_READ_PATH=DIR runs it, with -sbShotsVideo -sbVideoNoHeroes -sbCapture=arena:stage=05-6,seconds=0.5: 50 seconds a try. tools/shot-magenta.mjs fails a shot over 10% white; SurfaceTests bans the branch.
+- Related: L101, L488, L490
+- Evidence: Actions runs 51172823136 and 51188340670, unity/Assets/Sigilbound/Client/Shaders/SigilScenery.shader, tools/shot-magenta.mjs
