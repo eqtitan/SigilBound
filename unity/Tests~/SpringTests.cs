@@ -113,6 +113,21 @@ static class SpringTests
             check(r1.Zip(r2, (x, y) => QDist(x, y) < 1e-6f).All(z => z), "spring: Low quality is kinematic (no swing history)");
             check(s1.StepsTaken == 0, "spring: Low quality runs no simulation steps");
         }
+        // 4b. Low quality chains hang (SpringRig.LowHang, L474): a chain stored straight out to the side ends where the moving solver brings it
+        //     to rest, with no steps; without LowHang it keeps its stored shape
+        {
+            SpringSolver Side(float hang) => new SpringSolver(new[] { -1, 0, 1, 2 }, new[] { 0, -1, -1, -1 },
+                new[] { new SVec(0, 0, 0), new SVec(0.2f, 0, 0), new SVec(0.2f, 0, 0), new SVec(0.2f, 0, 0) }, Enumerable.Repeat(SQuat.Identity, 4).ToArray(),
+                Enumerable.Repeat(new SVec(0.2f, 0, 0), 4).ToArray(), new SpringRig { Stiffness = 0.5f, Drag = 0.5f, Gravity = 0.6f, JointRadius = 0.02f, MaxAngle = 75f, LowHang = hang });
+            var ar = new[] { SQuat.Identity }; var ap = new[] { new SVec(0, 3f, 0) }; var none = new SCapsule[0];
+            var stiff = Side(0f); var hung = Side(1f); var moving = Side(1f);
+            stiff.Update(1 / 60f, ar, ap, none, 0, true); hung.Update(1 / 60f, ar, ap, none, 0, true);
+            for (int f = 0; f < 900; f++) moving.Update(1 / 60f, ar, ap, none, 0, false);
+            float gap = Enumerable.Range(0, 4).Max(i => (hung.Tail(i) - moving.Tail(i)).Length);
+            check(Math.Abs(stiff.Tail(3).Y - 3f) < 1e-4f && gap < 0.03f && hung.StepsTaken == 0,
+                  $"spring: on Low a LowHang chain hangs where the moving one comes to rest (worst gap {gap * 100:0.0} cm), others keep their stored shape");
+            check(new[] { "ysolde", "bastian", "dorian" }.All(id => SpringRigs.Of(id, ChainKind.Chain).LowHang > 0f), "spring: the hanging chains of Ysolde, Bastian and Dorian hang on Low too");
+        }
 
         // 4b. Low quality chains hang (SpringRig.LowHang, L474): a chain stored straight out to the side ends where the moving solver brings it
         //     to rest, with no steps; without LowHang it keeps its stored shape
@@ -128,6 +143,22 @@ static class SpringTests
             check(Math.Abs(stiff.Tail(3).Y - 3f) < 1e-4f && gap < 0.03f && hung.StepsTaken == 0,
                   $"spring: on Low a LowHang chain hangs where the moving one comes to rest (worst gap {gap * 100:0.0} cm), others keep their stored shape");
             check(SpringRigs.Of("dorian", ChainKind.Chain).LowHang > 0f, "spring: Dorian's anchor chain hangs on Low too");
+        }
+        // 4c. ...and a floor chain (FloorGrip, no FloorBand) whose hand lies on the floor lies along it on Low (L506): hung straight down, the
+        //     floor pushed every link back up and Bastian's chain stood in a column under the ball (build 51145124346 Low hang shots)
+        {
+            SpringSolver Flat(SpringRig rig) => new SpringSolver(new[] { -1, 0, 1, 2, 3 }, new[] { 0, -1, -1, -1, -1 },
+                new[] { new SVec(0, 0, 0), new SVec(0.1f, 0, 0), new SVec(0.1f, 0, 0), new SVec(0.1f, 0, 0), new SVec(0.1f, 0, 0) }, Enumerable.Repeat(SQuat.Identity, 5).ToArray(),
+                Enumerable.Repeat(new SVec(0.1f, 0, 0), 5).ToArray(), rig);
+            var bas = SpringRigs.Of("bastian", ChainKind.Chain);
+            var ar = new[] { SQuat.Identity }; var ap = new[] { new SVec(0, 0.1f, 0) }; var caps = new[] { ChainKinds.Ground() };
+            var lies = Flat(bas); lies.Update(1 / 60f, ar, ap, caps, 1, true);
+            float reach = new SVec(lies.Tail(4).X, 0, lies.Tail(4).Z).Length, high = Enumerable.Range(0, 5).Max(i => lies.Tail(i).Y);
+            var noGrip = Flat(new SpringRig { Stiffness = bas.Stiffness, Gravity = bas.Gravity, JointRadius = bas.JointRadius, LowHang = 1f });
+            noGrip.Update(1 / 60f, ar, ap, caps, 1, true);
+            float reach0 = new SVec(noGrip.Tail(4).X, 0, noGrip.Tail(4).Z).Length;
+            check(bas.FloorGrip > 0f && reach > 0.4f && high < bas.JointRadius + 0.03f && reach0 < 0.2f,
+                  $"spring: on Low a floor chain lies along the floor from a hand on it (reach {reach * 100:0} cm, highest joint {high * 100:0} cm), a chain without FloorGrip is unchanged ({reach0 * 100:0} cm)");
         }
 
         // 5. a long gap (pause, off screen) restarts from rest instead of exploding
@@ -659,7 +690,11 @@ static class SpringTests
         // 6i. the settings above are opt-in: no kind default has them, and only the heroes listed here do (a branch that gives them to
         //     a hero adds the entry, with its own proof). Every other chain moves bit for bit as before them (PR notes, 2026-12-11).
         {
-            var optIn = new HashSet<string> { "leofric:cape", "pyrrhus:cape", "stormbearer:cape", "ulfgar:cape" };   // GravityLie, UnderAlong, Wrap, Bow (L454)
+            // ysolde:chain (regen-a 2026-12-18, chain heroes): FloorGrip/GravityLie let her whip chain lie on the floor in Death01
+            // instead of standing off the lying hand (gear_sim Death01, scratch notes ch/ysolde/work/NOTES.md)
+            // bastian:chain (gear-physics 2026-12-18, his own clips): FloorGrip 0.8 keeps his flail ball by his lying hand in Death/Defeat; without
+            // it the ball slid away along the floor (gear_sim --carry slide_cm Death 54 -> 13, Defeat 52 -> 6; frames checked, ball out of view without)
+            var optIn = new HashSet<string> { "ysolde:chain", "bastian:chain", "leofric:cape", "pyrrhus:cape", "stormbearer:cape", "ulfgar:cape" };   // GravityLie, UnderAlong, Wrap, Bow (L454)
             bool Uses(SpringRig r) => r.GravityLie != 0f || r.SpinCarry != 0f || r.FloorGrip != 0f || r.HoldThighR != 0f || r.HoldCalfR != 0f || r.UnderAlong != 0f || r.Wrap != 0f || r.Bow != 0f;
             var kinds = Enum.GetValues(typeof(ChainKind)).Cast<ChainKind>().Where(k => Uses(ChainKinds.Defaults(k))).Select(k => k.ToString()).ToList();
             var wrong = SpringRigs.ById.Where(kv => Uses(kv.Value) != optIn.Contains(kv.Key)).Select(kv => kv.Key).ToList();
