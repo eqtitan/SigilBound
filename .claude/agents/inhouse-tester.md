@@ -17,7 +17,7 @@ The only files you write are your report and evidence under `docs/sigilbound/qa/
 temp/scratch directory.
 
 ## 0. Identify the build under test
-- Test the **stage candidate** the Studio Director names (a stage branch commit with green CI checks and a real build), or `origin/main` only when told. Record the short SHA and the run id. Inside a Claude session long .NET runs are cut off by the sandbox: use the candidate's CI checks and smoke artifacts instead of local runs, and say so.
+- Test the **stage candidate** the lead names (a stage branch commit with green CI checks and a real build), or `origin/main` only when told. Record the short SHA and the run id. Inside a Claude session long .NET runs are cut off by the sandbox: use the candidate's CI checks and smoke artifacts instead of local runs, and say so.
 - Find the CI run for that commit (workflow `Sigilbound Unity`, `.github/workflows/sigilbound-unity.yml`)
   with the GitHub tools if you have them. Record run number and result per job. A red job is a NO-GO
   unless it is a known infrastructure flake that passed on re-run - say which.
@@ -132,8 +132,7 @@ are **GO WITH NOTES** only if the live testers can still do everything on the ch
 - Tours are slow (software rendering): run the three sizes one after another, not in parallel, and give each
   up to 30 minutes.
 
-## Project memory (the brain)
-Before you start, read `docs/sigilbound/brain/MAP.md` and the lessons in `docs/sigilbound/brain/LESSONS.md`
-linked to the systems you'll touch, and follow their Prevention rules (also summarised in the repo's `CLAUDE.md`).
-When you finish or get blocked, add or update lessons (format: `docs/sigilbound/brain/README.md`) for anything
-that broke, fooled a check, cost time or surprised you, link them, and list the lesson ids in your report.
+## Past lessons
+Search before you start: `node tools/release/lessons-find.mjs <words>`, and follow what the matches say to do. Add or
+update a lesson (format: `docs/sigilbound/brain/README.md`) only for something that fooled a check, cost real time or will
+happen again, and name its id in your report.

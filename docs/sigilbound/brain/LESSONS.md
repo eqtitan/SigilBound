@@ -5076,7 +5076,48 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L454, L284, L283, L282, L418
 - Evidence: build 50819146985 frames run-back, run-2, attack-1, hit; branch claude/ulfgar-open-helm-cape.
 
-## L477 - Ambrose's slit eye and forehead seam: half his face on a starved UV chart (texture fault, not rig)
+## L477 - Image-to-3D spines sit in front of the body; recentring helps blocky rigs, not blended ones
+- Status: solved
+- Systems: hero-models, character-td
+- Symptom: the group audit (L167) found 12 image-to-3D heroes with a pelvis, spine or neck joint on or in front of the chest; side sheets showed Aurex's, Brega's and Odo's trunk joints floating 15-30 cm in front of the body, Wystan's whole chain on his front surface. Every bend pivots about the skin.
+- Cause: i3d_rig places the trunk landmarks from the front view; their depth is guessed, and on a deep body (armour, belly, coat) it lands on the front surface. rig_audit checks only the mid-line in x.
+- Fix: `i3d_refit.mjs recentre:HERO` (RECENTRE table, new `pinOthers`: unlisted joints stay put) moves only the trunk joints' depth to the middle of the first solid stretch rays along z meet (scratchpad rc/ray.py; median of 15 rays, 6 cm minimum thickness skips capes and beards). Shipped on Benedict and Brega (torn area -41% / -36%); no visible gain on six soft heroes, worse on two neck-only moves (Talvo, Corran), so not shipped there. Body colliders re-measured (physics_classify) and tear_baseline lowered for both.
+- Prevention: measure joint depth (i3d_group_audit gap column) for every new image-to-3D hero; recentre before any weight work on a hard-surface hero; on blended (soft) rigs expect little and judge on matched frames. Rays fail on open shells (Lune's robe, Wystan's coat): fall back to loop sections and look. Re-measure body colliders after moving trunk joints (their radii are measured from the joints).
+- Related: L166, L167, L065, L008, L039
+- Evidence: docs/sigilbound/art/BASE_BODY_PLAN.md section 10; i3d_refit.mjs RECENTRE; tear_baseline.txt benedict line (Brega's recentre was dropped 2026-12-20: main remodelled him)
+
+## L478 - A soft image-to-3D hero needs its spine recentred AND its chest off the arm bones; the all-triangle stretch share hid the gain
+- Status: solved
+- Systems: hero-models, character-td, art-pipeline
+- Symptom: Wystan (owl scholar, worst stretch of the 40) shredded his coat back in Jog, Hit_Kneel and Death01. Each single fix failed: recentring his trunk alone gained little (L477); moving his chest and back off his upper arms alone moved the Jog tear up to his shoulder blades; putting his coat on the pelvis kept the back whole but tore it where TRELLIS fused it to the trousers. The stretch share over all triangles (i3d_group_audit, the scratch heat map) also scored the coat fix 50% worse while the frames showed the back intact.
+- Cause: bone heat gave his upper arms most of the chest and back and the Head his mantle down to mid-back; his spine sat on the chest, 30 cm in front of the arm pivots, so any blend between spine and arm tore when the arms swung. The all-triangle share counts hidden inner layers (trousers under the coat), so it does not say what the player sees.
+- Fix: both together: `i3d_refit.mjs recentre:wystan` (spine to the body's middle) then `blenderforge/i3d_soft.py` (designed trunk weights: chest, back and mantle to the spine chain graded by height, smooth ramp to the arm weights 12-36 cm sideways; hand and forearm vertices kept, his staff strip is one). Visible tear from the battle cameras 4.81% -> 2.99%, every clip better, 1 of 624 views worse by over a point; tear_check area -18%. Coat weights rejected.
+- Prevention: on a soft hero check joint depth first (L477); judge weight changes on VISIBLE tear (`blenderforge/visible_tear.py HERO OLD NEW --sheet`: share of the hero's on-screen pixels on >3x stretched faces from the battle cameras, both sides, front and back) and then on matched frames of the most improved and most worsened views, never on the all-triangle share alone; never touch the vertices of a hand-owned strip that reads as a prop.
+- Related: L477, L167, L166, L018, L099, L008
+- Evidence: docs/sigilbound/art/BASE_BODY_PLAN.md section 11, docs/sigilbound/art/soft_pilot/*.jpg; blenderforge/i3d_soft.py SOFT["wystan"]; i3d_refit.mjs RECENTRE wystan
+
+## L479 - A stacked PR kept citing its base PR's old lesson id after lessons-merge renumbered the base, and a waiting PR's hero was remodelled under it
+- Status: solved
+- Systems: process, tooling, hero-models
+- Symptom: refreshing #94 and #131 (stacked: #131 on #94) onto main after 15 days (2026-12-20): `lessons-merge --update-branch` renumbered #94's L179 to L422 on #94, then #131's L180 to L478 when #94 was merged into it, but #131's own lines that cited L179 (L478's Related and Prevention, a MAP graph edge) still said L179, which on main is a different lesson. Separately, #94's Brega GLB conflicted: main had rebuilt Brega from his portrait (aaa/remodels-4), so his recentre of the old fused mesh no longer applied.
+- Cause: the tool rewrites only the merging branch's own new ids on the lines that branch added; an id owned by the incoming branch (the stacked base) and cited on the receiving branch's lines is neither. A hero fix on a long-waiting PR is tied to one GLB blob; another lane can replace the model meanwhile.
+- Fix: after the merge, grep the PR's added lines for the base PR's old ids and map them by hand (`git diff origin/main | grep '^+' | grep -E '\bL179\b'`). Brega dropped from #94 (main's model, colliders and tear line kept); Benedict's and Wystan's GLB blobs were unchanged on main (`git rev-parse <base>:<glb>` vs `origin/main:<glb>`), so they ship, re-measured on main's clips (tear_check 4595 -> 2689, 29556 -> 19254) and in real build 50567218050 (SBTEAR 2672 / 18807, the same as before).
+- Prevention: refreshing a stacked PR, grep its added lines for the base PR's pre-merge lesson ids. Before refreshing any hero PR, compare each hero GLB's blob at the merge base and on main; a changed blob means the fix is void, so drop it or redo it on the new model, never take either side blind.
+- Related: L179, L210, L477, L478, L004
+- Evidence: PRs #94 and #131 merges 5b26030a and fd422158; proof run 50567218050; docs/sigilbound/art/soft_pilot/realbuild_main_*.jpg
+- Update 2026-12-22: it happened again on the next refresh. #94 landed as L477, and #131's lines still cited its previous id (which main had given to the eruption lesson); brain checks pass because the old id exists. Re-grep the added lines for every earlier id of the base PR, not only the first one. #211 (face camera) was left out of the same batch: main had already solved it with whole-head framing (L411, L471).
+
+## L480 - CI checks stayed green while the game tests failed, because tee hid their exit code
+- Status: solved
+- Systems: ci, tooling
+- Symptom: main build 2370 (#314) printed "FAIL ci workflow: CLAUDE.md's sim rule ..." and "1 check(s) failed." in its checks job, and the job was green. The Release Captain's full local run failed on the same commit.
+- Cause: the step ran `dotnet run ... | tee "$RUNNER_TEMP/tests.log"` with no `shell:` key. GitHub then runs `bash -e {0}`, which has no pipefail, so the pipeline's status is tee's 0. Its comment said "bash runs with -o pipefail", which was only true for steps that set `shell: bash` (then `bash --noprofile --norc -eo pipefail {0}`). The video step's encode `| tee` had the same hole, so its warning never fired.
+- Fix: `shell: bash` on the test step; the encode pipe runs in `(set -o pipefail; ...)` so a failure reaches its warning without changing the rest of that step. CiWorkflowTests now fails if any run line piping into tee has neither.
+- Prevention: a pipe into tee, grep or head drops the left side's failure unless pipefail is on; GitHub's default bash has it only with an explicit `shell: bash`. A gate that passes while its log says FAIL is broken: when local and CI disagree, read CI's log, not its colour. The lead checked the last 60 green main builds: all say "All checks passed.".
+- Related: L001, L005
+- Evidence: run 51141942714 (build 2370) checks log; .github/workflows/sigilbound-unity.yml; unity/Tests~/CiWorkflowTests.cs
+
+## L481 - Ambrose's slit eye and forehead seam: half his face on a starved UV chart (texture fault, not rig)
 - Status: solved
 - Systems: hero-models, art-pipeline, character-td
 - Symptom: real build run 50517909329 (gear-physics review, every clip, hero page close-up): his left eye a smeared dark slit, brown hair on that side and a hard diagonal seam over the forehead; his card has two open eyes and black hair. The unlit offline renders showed the same split, so it was never a pose or shading problem.
@@ -5086,7 +5127,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L400, L008, L004
 - Evidence: unity/Tools~/models/uv_grow.mjs; unity/Tools~/models/face_mirror.mjs; unity/Tools~/artgen/sources/ambrose/v2/README.md
 
-## L478 - Ysolde's whip trails out to her side: a hanging weapon aimed down-forward reads as wrapped round the legs from the battle camera
+## L482 - Ysolde's whip trails out to her side: a hanging weapon aimed down-forward reads as wrapped round the legs from the battle camera
 - Status: solved
 - Systems: animation, character-td
 - Symptom: real builds 50517909329 / 50564851276: the whip's floor end lay in front of her feet (Idle), the taut chain hung over her legs (Cast), the wind-up laid it over her hair (Strike-1) and the crack crossed her waist and chest (Ult-2/3).
@@ -5096,7 +5137,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L008
 - Evidence: unity/Tools~/blenderforge/chain_set.py POSES ysolde
 
-## L479 - Ysolde's neck got worse because shaded skin passed the hair-colour test
+## L483 - Ysolde's neck got worse because shaded skin passed the hair-colour test
 - Status: solved
 - Systems: hero-models, character-td
 - Symptom: real build 50693317486: dark and skin-coloured shards under her jaw, flecks at the temple and hairline. The collar an earlier pass fixed was clean.
@@ -5106,7 +5147,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L008
 - Evidence: unity/Tools~/blenderforge/ysolde_bob.py; clip-ysolde-face of run 50693317486
 
-## L480 - Pale patches on dark cloth and hair were surface directions pointing away from their own triangles
+## L484 - Pale patches on dark cloth and hair were surface directions pointing away from their own triangles
 - Status: open
 - Systems: hero-models, character-td, shaders
 - Symptom: a grey-white ragged patch on Ysolde's nape, a pale knee and thigh when she raises her leg, white slivers inside her hair loops, pale rags on Ansel's kneeling robe. The paint was clean, and the offline lit view showed nothing.
@@ -5116,27 +5157,27 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L454
 - Evidence: builds 50811989857 and 50811990270 (Run, BigHit, back views); unity/Tools~/blenderforge/normal_fix.py, thigh_follow.py, loop_inside.py; the real-build proof is still to come
 
-## L481 - A repair of surface directions undid the ones that were set on purpose
+## L485 - A repair of surface directions undid the ones that were set on purpose
 - Status: open
 - Systems: hero-models, character-td, tooling
 - Symptom: a pale frame round Bastian's closed eyes, a flat light grey inside of his open mouth and a pale speck on his closed lips (run 50841339990). Ansel and Ysolde had the same frame, not yet seen in a build. The offline pictures looked fine.
-- Cause: normal_fix.py (L480) turns a point toward its own triangles. Eyelids share their rim with a hidden back cover, so the rim was turned backwards; the mouth's faces had one direction by design and got one each. The offline preview left the edge light out, and only the open-eyed face was checked.
+- Cause: normal_fix.py (L484) turns a point toward its own triangles. Eyelids share their rim with a hidden back cover, so the rim was turned backwards; the mouth's faces had one direction by design and got one each. The offline preview left the edge light out, and only the open-eyed face was checked.
 - Fix: lid_facing.py gives the lids the direction of the skin round them, the mouth one direction, and the edges of the lips a softer one. normal_fix.py now skips everything Blink moves and every part painted from one spot. shadow_view.mjs draws the edge light (--edge) and can put a face shape on (--shape); both faults show on the old models.
 - Prevention: after any change to directions run shape_facing.py (every shape, every hero: 0% on Blink) and look at Blink and JawOpen with the edge light on. Reproduce a build fault offline before fixing it.
-- Related: L480
+- Related: L484
 - Evidence: frames 967 to 969 of run 50841339990; unity/Tools~/blenderforge/lid_facing.py, shape_facing.py; the real build still has to confirm it
 
-## L482 - A thinned model kept its shape and lost its shading: gloves in shards, straps in chips on Low
+## L486 - A thinned model kept its shape and lost its shading: gloves in shards, straps in chips on Low
 - Status: open
 - Systems: hero-models, character-td
 - Symptom: proof 50841339990, Low quality on the hero screen: Ambrose's left glove ended in pale lilac shards and Bastian's chest straps in white chips. High quality was clean, and the offline previews (no edge light) showed nothing.
 - Cause: meshopt simplify measures shape only. Fingers and thin straps collapsed, and the vertices left over carried normals from round the corner, which the edge light turns pale.
 - Fix: prepare-models LOD_SHADE gives them simplifyWithAttributes with the normals (weight 0.3, error 0.02) and keeps finger skin whole; 8,103 -> 9,069 triangles for Ambrose. Bastian also keeps his hair, torn cowl, straps, buckle and chain hand whole, which fits under the 60% ceiling (9,842) only because his doubled hands went first. Ansel and Ysolde weigh the normals only (hood lining pale pink on Low, 1179-face-ansel-low-menu), same triangle count. Not for all: it opened small cracks in Dorian's coat at the same count.
 - Prevention: look at the Low hero-screen shots of every new hero, hands and straps included, not only the face. Preview with `shadow_view.mjs` (its edge light is on by default): a patch whose normals are wrong lights up offline as it does in the game. meshopt's Prune drops chain links, so never use it on a chain hero. Its Permissive flag thins across texture seams but smears black over skin and boots. When a Low model looks wrong, count its triangles per bone first: one dense part can eat the budget.
-- Related: L481
+- Related: L485
 - Evidence: unity/Tools~/models/prepare-models.mjs; run 50841339990, 1008-face-ambrose-low-menu-Neutral.jpg
 
-## L483 - Near-black cloth read pale in sunlight whatever it was painted: the shader's lift for dark paint, not the paint
+## L487 - Near-black cloth read pale in sunlight whatever it was painted: the shader's lift for dark paint, not the paint
 - Status: open
 - Systems: hero-models, shaders, character-td
 - Symptom: builds 50862509185 and 50862357931, sunlit and from behind: Ambrose's charcoal coat pale blue grey, Bastian's dark cape lilac, Ysolde's oxblood leather pink, Ansel's crimson robe fire red. Two sheets were ready before the lead held them against the cards.

@@ -86,7 +86,7 @@ motion off unless asked, one action per clip. Timing (anticipation 0.12-0.40 s, 
 `ANIMATION_STANDARD.md`; Claude adds the impact events and maps clips to the game's states (`MECHANICS.md`).
 
 **Licences:** `project-original`, `owner-supplied`, `CC0-1.0`, `CC-BY-4.0` (with `source_urls`), `MIT`. Anything else
-needs the owner first (store-legal gate). AI-generated assets name the tool and model in `tool`.
+needs the owner first. AI-generated assets name the tool and model in `tool`.
 
 ### Git LFS (`.gitattributes`)
 LFS-tracked: `fbx blend psd psb tga exr tif tiff hdr wav aif aiff flac mp4 mov spp sbs sbsar ma mb max ztl zpr obj abc usd usdz kra xcf`.

@@ -1,0 +1,17 @@
+# Kick off {{GAME}}
+
+For Claude, in the first session. Ask one question at a time, with your suggested answer first. Skip what is already known.
+
+1. In one sentence, what does the player do and why is it fun?
+2. Which device and engine? ({{ENGINE}} unless they say otherwise.)
+3. Which shipped game is the quality bar? We compare with it and never copy it.
+4. What are three to five things this game must always be? What is it never?
+5. What do you want to decide yourself, and what should I just do?
+6. Hobby, portfolio or for sale? Is there a budget for tools and assets?
+
+Then:
+- Fill every `TODO` in `ORG.md`, `CLAUDE.md`, `AGENTS.md` and `docs/STANDARDS.md`. Point the `paths` in `.claude/rules/` at the real folders.
+- Put the game's own test command into `.github/workflows/checks.yml`, and protect `main` (pull request required).
+- Propose the **first slice**: one character, one place, one minute of play at final quality, on the real device. Nothing
+  else gets built until the owner has played it and said yes.
+- Log the answers in `docs/DECISIONS.md` and delete this file.

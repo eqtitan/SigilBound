@@ -11,7 +11,7 @@
 // Labels: stage:art, stage:balance, stage:store, or stage:auto-ok when none applies. "owner-hold" (set by hand) also
 // blocks auto-merge. The PR workflow (.github/workflows/sigilbound-pr-labels.yml) runs this on every PR push.
 // When in doubt a data path counts as art: a false "art" costs the owner one look. Code that changes a look is caught by
-// the art director's gate on the candidate build, which every stage passes, auto-merged or not.
+// the reviewer's look at the candidate build, which every stage passes, auto-merged or not.
 import { execFileSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
 
@@ -25,7 +25,7 @@ export const RULES = {
     (f) => f.startsWith("docs/") && !f.startsWith("docs/sigilbound/store/") ? false : IMG.test(f) || MODEL.test(f) || ANIM.test(f) || SHADER.test(f), // docs evidence shots are not art
     (f) => f.startsWith("public/game/models/") && !f.endsWith(".md"),
     // Model and rig data in the pipelines (face_lock.json, piece_seat.json, titan.json...). Their code (.mjs, .py) is not
-    // art by itself: a look change made by code shows in the candidate build, which the art director gates on every stage.
+    // art by itself: a look change made by code shows in the candidate build, which the reviewer looks at on every stage.
     (f) => /^unity\/Tools~\/(models|blenderforge)\/.*\.json$/.test(f) && !/package(-lock)?\.json$/.test(f),
     (f) => f.startsWith("unity/Assets/StreamingAssets/Models/") && !f.endsWith(".md"),
     // Art dropped by Codex or a person for Claude to integrate (docs/sigilbound/studio/CODEX_WORKFLOW.md): manifests count too.

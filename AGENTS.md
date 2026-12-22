@@ -84,6 +84,7 @@ tool can clean an intake mesh with `--format glb`, and the hero pipeline still i
 - Every change meets the standard for its area: `docs/sigilbound/standards/README.md`.
 - Credit every new asset in `public/game/models/CREDITS.md` (Claude does this on integration if the manifest is complete).
 - Changelog lines in `unity/Assets/Resources/Changelog.txt` start with `new:`, `fix:`, `change:` or `balance:`.
-- Read `docs/sigilbound/brain/MAP.md` and the lessons it links for the systems you touch; add a lesson (format in
-  `docs/sigilbound/brain/README.md`) when something broke or surprised you.
+- Read the rule file for the area you touch in `.claude/rules/` (short; its header lists the folders it covers), and search
+  past mistakes: `node tools/release/lessons-find.mjs <words>`. Add a lesson (format in `docs/sigilbound/brain/README.md`)
+  only when something fooled a check, cost real time or will happen again.
 - **Never commit keys, tokens, passwords or personal data.** API keys live in GitHub secrets or the owner's local `.env`.

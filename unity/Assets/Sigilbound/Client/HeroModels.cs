@@ -1028,7 +1028,7 @@ namespace Sigilbound.Client
         // faces share a sky normal falls in its own shadow map: a staircase line across every panel and a comb along the ribs (real build
         // 50820975778). The rect is her painted sail patch (blenderforge ysabeau_sailpaint.py keeps the patch there, or prints the new row).
         internal static readonly Dictionary<string, (Vector4 rect, float lift)> SoftShade2Of = new Dictionary<string, (Vector4, float)> { ["ysabeau"] = (new Vector4(0.2642f, 0.6401f, 0.3179f, 0.7407f), 1f) };
-        // Heroes whose dark cloth keeps only a share of the two lifts for dark paint (shader _ClothLift, L483). The battle midtone lift adds a
+        // Heroes whose dark cloth keeps only a share of the two lifts for dark paint (shader _ClothLift, L487). The battle midtone lift adds a
         // fixed grey, so near-black cloth came out about four times as bright in sunlight whatever it was painted: Ambrose's charcoal coat read
         // pale blue grey and Ysolde's oxblood leather pink, neither as on the card. Only cloth marked in the model takes less (mesh colour
         // green 0, blenderforge/dark_cloth.py); skin, metal and straps are lifted as before.

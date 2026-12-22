@@ -2,7 +2,7 @@
 
 Owner decisions 2026-12-05: proof-only builds, a Unity import cache, the laptop as a proof runner, and daily batched
 proofs. About 19 agents need real-build proofs (L004), and a full build took a median of **86.6 minutes** (49 runs,
-2026-12-01 to 12-05). This page says how a proof is asked for, built and read. Owner: technical-director (CI); the
+2026-12-01 to 12-05). This page says how a proof is asked for, built and read. Owner: the lead; the
 Release Captain runs the batches.
 
 ## What a proof run is

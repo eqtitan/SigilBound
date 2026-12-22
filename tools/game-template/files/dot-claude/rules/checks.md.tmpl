@@ -1,0 +1,12 @@
+---
+paths:
+  - ".github/**"
+  - "tools/**"
+---
+# Checks and tools
+- When a check passes, read what it measured. "0 problems" can mean nothing was looked at.
+- Compare against a baseline taken the same way, in the same run.
+- Speed on a build server is relative; absolute numbers come from the device.
+- Quote an outside limit (store, engine) with its page and the date you read it.
+- On a red pull request, first see which event and which base the failing run used.
+- A rule that must never be broken goes into `tools/guard.mjs` with a test.
