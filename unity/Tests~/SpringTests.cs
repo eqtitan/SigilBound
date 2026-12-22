@@ -128,6 +128,22 @@ static class SpringTests
                   $"spring: on Low a LowHang chain hangs where the moving one comes to rest (worst gap {gap * 100:0.0} cm), others keep their stored shape");
             check(new[] { "ysolde", "bastian", "ansel", "dorian" }.All(id => SpringRigs.Of(id, ChainKind.Chain).LowHang > 0f), "spring: the hanging chains of Ysolde, Bastian, Ansel and Dorian hang on Low too");
         }
+        // 4c. ...and a floor chain (FloorGrip, no FloorBand) whose hand lies on the floor lies along it on Low (L520): hung straight down, the
+        //     floor pushed every link back up and Bastian's chain stood in a column under the ball (build 51145124346 Low hang shots)
+        {
+            SpringSolver Flat(SpringRig rig) => new SpringSolver(new[] { -1, 0, 1, 2, 3 }, new[] { 0, -1, -1, -1, -1 },
+                new[] { new SVec(0, 0, 0), new SVec(0.1f, 0, 0), new SVec(0.1f, 0, 0), new SVec(0.1f, 0, 0), new SVec(0.1f, 0, 0) }, Enumerable.Repeat(SQuat.Identity, 5).ToArray(),
+                Enumerable.Repeat(new SVec(0.1f, 0, 0), 5).ToArray(), rig);
+            var bas = SpringRigs.Of("bastian", ChainKind.Chain);
+            var ar = new[] { SQuat.Identity }; var ap = new[] { new SVec(0, 0.1f, 0) }; var caps = new[] { ChainKinds.Ground() };
+            var lies = Flat(bas); lies.Update(1 / 60f, ar, ap, caps, 1, true);
+            float reach = new SVec(lies.Tail(4).X, 0, lies.Tail(4).Z).Length, high = Enumerable.Range(0, 5).Max(i => lies.Tail(i).Y);
+            var noGrip = Flat(new SpringRig { Stiffness = bas.Stiffness, Gravity = bas.Gravity, JointRadius = bas.JointRadius, LowHang = 1f });
+            noGrip.Update(1 / 60f, ar, ap, caps, 1, true);
+            float reach0 = new SVec(noGrip.Tail(4).X, 0, noGrip.Tail(4).Z).Length;
+            check(bas.FloorGrip > 0f && reach > 0.4f && high < bas.JointRadius + 0.03f && reach0 < 0.2f,
+                  $"spring: on Low a floor chain lies along the floor from a hand on it (reach {reach * 100:0} cm, highest joint {high * 100:0} cm), a chain without FloorGrip is unchanged ({reach0 * 100:0} cm)");
+        }
 
         // 5. a long gap (pause, off screen) restarts from rest instead of exploding
         {

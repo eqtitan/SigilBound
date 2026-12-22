@@ -5397,3 +5397,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: after darkening cloth, look at it lying flat (the hang-lie shots) as well as standing; a dark part's lit look comes from the edge lights as much as from its paint.
 - Related: L518, L454
 - Evidence: build 50888578902 frames face-bastian-{high,low}-hang-fall-front; the next build decides it
+
+## L520 - Cloth that faced the camera lit as a silhouette: its stored normals pointed the other way; and a Low chain on the floor stood up in a column
+- Status: open
+- Systems: hero-models, shaders, gear-physics, character-td
+- Symptom: build 51145124346 (Bastian, after L519): the turntable still showed near-white lilac inside the cape between his legs and beside both knees (3.6-4.7 s). In the lying and falling hang shots on Low no chain showed and the ball sat at his fingertips. In the High fall his left forearm seemed to end in a stump with the hand lying apart.
+- Cause: 26 lining triangles (157 cm2) faced forward while their corner normals pointed back, so the shader read dot(n, v) < 0 as a silhouette and gave them the full rim and the dark-paint edge boost. The calm-edge fix keys on cloth turning edge-on and could not reach faces that look at the camera. The pale bits beside the knees were the cape's lower corners, not boot tops (the boots have no flipped faces). On Low (kinematic) LowHang points each bone straight down; from a hand on the floor the floor pushed every link back up, and the chain stacked under the ball. The wrist was no gap: a dark grey cuff between forearm and hand vanished on the dark High ground (the paint runs skin, cuff, skin, fist, fingers).
+- Fix: blenderforge/cloth_normals.py gives flagged faces normals from their own faces (corners shared with good faces split, every attribute copied). SpringSolver: on Low a LowHang chain with FloorGrip and no FloorBand whose hang would go into the floor lies along it in its animated heading (only Bastian's chain; gear_sim.mjs mirrors it).
+- Prevention: when a fix for edge light misses a patch, check that patch's normals against its faces (shadow_view --mode facing) before changing numbers. Look at every chain lying down on Low as well as High. Before calling a limb broken, read the paint along it: a dark band can read as a gap on a dark floor.
+- Related: L519, L516
+- Evidence: unity/Tools~/blenderforge/cloth_normals.py; unity/Assets/Sigilbound/Core/SpringSolver.cs; unity/Tests~/SpringTests.cs (4c); build 51145124346 sheet-bastian-turntable.mp4, face-bastian-{high,low}-hang-fall-back

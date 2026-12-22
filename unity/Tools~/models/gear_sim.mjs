@@ -343,6 +343,11 @@ export class Solver {
         next = add(add(add(this.cur[i], mul(sub(this.cur[i], this.prev[i]), 1 - dI)), mul(restDir, sI / L)), [0, -grav, 0]);
         if (fl > 0) next = add(next, [0, Math.fround(fl * this.down[i] * this.down[i] * Math.sin(this.flTime * 7.5 - this.down[i] * 3 + this.chain[i] * 1.7)), 0]);
       }
+      if (kinematic && R.LowHang > 0 && R.FloorGrip > 0 && !(band > 0) && next[1] < jr) {   // Core/SpringSolver: a floor chain lies along the floor on Low (L520)
+        let hz = [restDir[0], 0, restDir[2]], hl = Math.hypot(hz[0], hz[2]);
+        if (hl < 1e-3 * L && this.parent[i] >= 0) { const pd = this.rot[this.parent[i]] && qrot(this.rot[this.parent[i]], this.axis[this.parent[i]]); if (pd) { hz = [pd[0], 0, pd[2]]; hl = Math.hypot(hz[0], hz[2]); } }
+        if (hl > 1e-4 * L) { const sy = Math.min(0.95, Math.max(-0.95, (jr - head[1]) / L)), c = Math.sqrt(1 - sy * sy) / hl; next = add(head, [hz[0] * c * L, sy * L, hz[2] * c * L]); }
+      }
       next = add(head, mul(nrm(sub(next, head)), L));
       if (cosMax > -1.5) {
         const d = mul(sub(next, head), 1 / L), r = mul(restDir, 1 / L), c = dot(d, r);
