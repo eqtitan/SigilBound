@@ -71,6 +71,8 @@ namespace Sigilbound.Client
             ["titan"] = (app, name, a, team) => app.VideoTitan(name, a, team),
             // puzzle[,holder=ysolde][,stage=02-6][,after=0.5]
             ["puzzle"] = (app, name, a, team) => app.VideoPuzzle(name, a, team),
+            // page[:hero=ysabeau][,visits=8][,lift=old]: the hero page and its close-up, opened afresh `visits` times (VideoPage)
+            ["page"] = (app, name, a, team) => app.VideoPage(name, a, team),
         };
         // The capture's file name (Core/VideoCaptures.Name): scene_<name>, else scene_<id> plus its skill, beat or stage.
         public static string CaptureName(string id, Dictionary<string, string> args) => VideoCaptures.Name(id, args);
@@ -573,6 +575,60 @@ namespace Sigilbound.Client
         // and distance, on the day look battle's own arena: stage 3-2 at New York noon (FixLookSky) under the battle light
         // (Arena.BrightenBattle), exactly as that fight is lit in play, so colours read true. The Home backdrop it used
         // before was the last chapter's (LookTeam clears every stage), moonlit and dark (proof run 50370600082).
+        // page: the hero page as a player opens it, and as the clip tour shoots it (full body, then the close-up), `visits` times from
+        // Home: each visit builds the hero again and starts her idle at a random point. A fault that shows in some visits only (Ysabeau's
+        // hanging sail, 3 builds of 7, L488) needs many visits, not one shot. Every frame's wing ribs go into one SBWING line a visit:
+        // lowest..highest angle, the largest change in a frame, and the share of frames the body pushed it. The 5 s clip (close-up, then
+        // the full body from 3.5 s) is the first visit with a rib below WingDown, else the last. lift=old: SpringSolver.LowRibOneSide.
+        public const float WingDown = -32f;   // the hang is -40..-58; Idle_Loop dips the old sail to about -27 for a moment
+        IEnumerator VideoPage(string name, Dictionary<string, string> a, List<string> team)
+        {
+            string id = Arg(a, "hero", team.Count > 0 ? team[0] : "ysabeau"); int visits = Mathf.Clamp((int)ArgF(a, "visits", 8), 1, 20); bool old = Arg(a, "lift", "") == "old";
+            if (GameData.Hero(id) == null) { ShotLog($"SBVIDEO {name}: no hero {id}"); yield break; }
+            if (Battle.InProgress) Battle.End(ScreenId.Home);   // L037
+            G = VideoGame(VideoSeed, new List<string> { id });
+            var h = G.S.heroes.First(x => x.id == id);
+            _shotLineup = null; _shotNoUi = false; SpringSolver.LowRibOneSide = old;
+            int down = 0; bool filmed = false;
+            var ribs = new List<(string rib, float up, bool hit)>();
+            try
+            {
+                for (int n = 1; n <= visits; n++)
+                {
+                    _heroClose = false; CloseModal(); _lineupKey = ""; Go(ScreenId.Home); yield return new WaitForSecondsRealtime(0.3f);
+                    _lineupKey = ""; _heroUid = h.uid; Go(ScreenId.Hero); yield return null; yield return null;
+                    float wait = Time.realtimeSinceStartup + 25f;
+                    while (Time.realtimeSinceStartup < wait && !(_lineup.Count == 1 && _lineup[0] != null && _lineup[0].Hero != null)) yield return null;
+                    var sb = _lineup.Count == 1 && _lineup[0] != null ? _lineup[0].GetComponentInChildren<SpringBones>() : null;
+                    if (sb == null) { ShotLog($"SBWING {name} visit={n} {id}: no model or no spring bones"); continue; }
+                    var seen = new SortedDictionary<string, (float lo, float hi, float step, float last, int hits)>(); int frames = 0; float slow = 0f;
+                    void Look()
+                    {
+                        if (sb == null) return;
+                        sb.WingRibs(ribs); frames++; slow = Mathf.Max(slow, Time.deltaTime);
+                        foreach (var (rib, up, hit) in ribs)
+                            seen[rib] = seen.TryGetValue(rib, out var s) ? (Mathf.Min(s.lo, up), Mathf.Max(s.hi, up), Mathf.Max(s.step, Mathf.Abs(up - s.last)), up, s.hits + (hit ? 1 : 0)) : (up, up, 0f, up, hit ? 1 : 0);
+                    }
+                    IEnumerator Watch(float seconds) { for (float t = Time.realtimeSinceStartup + seconds; Time.realtimeSinceStartup < t;) { yield return null; Look(); } }
+                    yield return Watch(2f);
+                    yield return Shot($"page-{(old ? "old" : "new")}-{n}-full"); Look();
+                    _heroClose = true; yield return Watch(1.6f);
+                    yield return Shot($"page-{(old ? "old" : "new")}-{n}-close", 2); Look();
+                    yield return Watch(2f);
+                    bool fell = seen.Values.Any(s => s.lo < WingDown); if (fell) down++;
+                    var ci = System.Globalization.CultureInfo.InvariantCulture;
+                    ShotLog($"SBWING {name} visit={n} {id} lift={(old ? "old" : "new")} {(fell ? "DOWN" : "up")} frames={frames} slowest={slow.ToString("0.00", ci)}s " + string.Join(" ", seen.Select(s => string.Format(ci, "{0}={1:0}..{2:0}/step{3:0.0}/hit{4:0}%", s.Key, s.Value.lo, s.Value.hi, s.Value.step, 100f * s.Value.hits / Mathf.Max(1, frames)))));
+                    if (!filmed && (fell || n == visits))
+                    {
+                        filmed = true; frames = 0; seen.Clear();
+                        yield return Clip(name, VideoSeconds, null, VideoRoot, i => { Look(); _heroClose = i < 3.5f * TrailerFps; });
+                    }
+                }
+                ShotLog($"SBWING-DONE {name} {id} lift={(old ? "old" : "new")}: a rib hung in {down} of {visits} visits");
+            }
+            finally { SpringSolver.LowRibOneSide = false; _heroClose = false; _lineupKey = ""; VideoCleanup(); }
+        }
+
         IEnumerator VideoTurntable(string id)
         {
             var def = GameData.Hero(id);

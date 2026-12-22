@@ -147,9 +147,13 @@ export class Solver {
   strikeZig() { const g = this.rig.StrikeGather || 0; let c = (this.strikeT || 0) / 0.3; c = g > 0 ? Math.max(0, (c - g) / (1 - g)) : c; return c * c * (3 - 2 * c); }   // Core/SpringSolver.StrikeZigAmount
   strikeGather() { const g = this.rig.StrikeGather || 0; let c = g > 0 ? Math.min(1, (this.strikeT || 0) / 0.3 / g) : 1; return c * c * (3 - 2 * c); }   // Core/SpringSolver.StrikeGatherAmount
   setMenu(on) { this.menu = !!on; this.menuT = on && this.rig.MenuPose > 0 ? 1 : 0; }   // Core/SpringSolver.SetMenu
-  lowRib() {   // Core/SpringSolver: the lowest rib of the wing on her weapon side (the back's -x), for SpringRig.MenuLowRib
-    if (this.lowRibI === undefined) { this.lowRibI = -1; let best = 9; for (let i = 0; i < this.parent.length; i++) { if (this.parent[i] >= 0 || !this.sweepSg || !(this.sweepSg[i] < 0)) continue; const y = dot(qrot(this.lrot[i], this.axis[i]), this.upA) / Math.hypot(...this.axis[i]); if (y < best) { best = y; this.lowRibI = i; } } }
-    return this.lowRibI;
+  isLowRib(i) {   // Core/SpringSolver.IsLowRib: each wing's lowest rib, for SpringRig.MenuLowRib
+    if (!this.lowRibs) {
+      if (!this.sweepSg) return false;
+      const low = {}; this.parent.forEach((q, k) => { const sg = this.sweepSg[k]; if (q >= 0 || !sg) return; const y = dot(qrot(this.lrot[k], this.axis[k]), this.upA) / Math.hypot(...this.axis[k]); if (!low[sg] || y < low[sg].y) low[sg] = { y, k }; });
+      this.lowRibs = Object.values(low).map((x) => x.k);
+    }
+    return this.lowRibs.includes(i);
   }
   menuAmount() { const t = this.menuT || 0; return t * t * (3 - 2 * t); }
   strikeAmount() { let c = (this.strikeT || 0) / 0.3; return c * c * (3 - 2 * c); }
@@ -178,7 +182,7 @@ export class Solver {
     if (!sg) return qn(qmul(pr, this.lrot[i]));
     const open = 1 - this.foldAmount(), u = this.upA, x = nrm(cross(u, this.backA));
     const m = this.menuAmount(), bk = this.backA;   // SpringRig.MenuPose (Core/SpringSolver.RestOf): shown on a menu, the fans take their menu sweep, roll and lift
-    const r = ((this.rig.MenuRoll || 0) + (i === this.lowRib() ? this.rig.MenuLowRib || 0 : 0)) * m * open * -sg * Math.PI / 360, sr = Math.sin(r);
+    const r = ((this.rig.MenuRoll || 0) + (this.isLowRib(i) ? this.rig.MenuLowRib || 0 : 0)) * m * open * -sg * Math.PI / 360, sr = Math.sin(r);
     const h = ((this.rig.Sweep || 0) + (this.rig.MenuSweep || 0) * m + this.yieldOf(i)) * open * sg * Math.PI / 360, sn = Math.sin(h), l = ((this.rig.Lift || 0) + (this.rig.MenuLift || 0) * m) * open * Math.PI / 360, sl = Math.sin(l);   // Lift: about the back's side axis, its back turning down (fan upright)
     const q = qn(qmul(qmul(qmul(qmul(pr, [bk[0] * sr, bk[1] * sr, bk[2] * sr, Math.cos(r)]), [u[0] * sn, u[1] * sn, u[2] * sn, Math.cos(h)]), [x[0] * sl, x[1] * sl, x[2] * sl, Math.cos(l)]), this.lrot[i]));
     const sq = this.squareRot(pr, open); return sq ? qn(qmul(sq, q)) : q;

@@ -98,6 +98,24 @@ namespace Sigilbound.Client
             return sb.ToString();
         }
 
+        // Every soft-wing rib now: its name, how far its line from root to tip points up (degrees), and whether the body pushed any of
+        // its joints in the last step (the page capture's SBWING lines, L488: a frame shows a hanging sail but not what moved it)
+        public void WingRibs(List<(string rib, float up, bool hit)> into)
+        {
+            into.Clear();
+            foreach (var g in _groups)
+            {
+                if (g.Kind != ChainKind.SoftWings) continue;
+                for (int c = 0; c < g.ChainStart.Length; c++)
+                {
+                    int a = g.ChainStart[c], b = c + 1 < g.ChainStart.Length ? g.ChainStart[c + 1] : g.Joints.Length; bool hit = false;
+                    for (int i = a; i < b; i++) hit |= (g.Solver.Hit[i] & SpringSolver.HitBody) != 0;
+                    var d = g.Solver.Tail(b - 1) - g.Solver.Head(a);
+                    into.Add((g.ChainName[c], Mathf.Asin(Mathf.Clamp(d.Y / Mathf.Max(1e-5f, d.Length), -1f, 1f)) * Mathf.Rad2Deg, hit));
+                }
+            }
+        }
+
         public static bool Needed(Transform root) => FirstChainRoot(root) != null;
         static Transform FirstChainRoot(Transform t)
         {
