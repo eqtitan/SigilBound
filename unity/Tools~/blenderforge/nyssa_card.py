@@ -195,14 +195,15 @@ if parts:
             # the wing-arm web faces (nyssa_parts.py), at the wing root's dark plum
             out[y0:y1, x0:x1] = np.array([50, 28, 68]) / 255
         elif nm == "capelet":
-            # cloak: u round her (columns), v collar (0) to hem (1). Charcoal grey, lighter than the leather so it
-            # reads as its own layer; soft vertical folds, a worn darker hem, a faint cloth grain
+            # cloak: u round her (columns), v collar (0) to hem (1). Charcoal, a step lighter than the
+            # leather so it reads as its own layer; a few broad soft folds, a worn darker hem, a faint cloth grain. The long back
+            # in (70, 64, 78) with 38 folds read as pale streaked hair in the game's light (proof 50743475967)
             rng = np.random.default_rng(11)
-            fold = 0.5 + 0.5 * np.cos(u * 2 * np.pi * 38 + 1.3 * np.sin(u * 2 * np.pi * 7))
+            fold = 0.5 + 0.5 * np.cos(u * 2 * np.pi * 15 + 1.3 * np.sin(u * 2 * np.pi * 7))
             fold = fold * np.clip(v * 1.6, 0.25, 1)          # folds open toward the hem
             grain = 1 + 0.05 * (rng.random(u.shape) - 0.5)
-            shade = (0.82 + 0.26 * fold) * (1.06 - 0.22 * np.clip((v - 0.7) / 0.3, 0, 1)) * grain
-            col = np.array([70, 64, 78]) / 255 * shade[..., None]   # the card's cloak is charcoal grey, lighter than the near-black leather
+            shade = (0.92 + 0.13 * fold) * (1.06 - 0.22 * np.clip((v - 0.7) / 0.3, 0, 1)) * grain
+            col = np.array([43, 39, 48]) / 255 * shade[..., None]   # the card's cloak is charcoal grey, lighter than the near-black leather
             out[y0:y1, x0:x1] = col
         cls[y0:y1, x0:x1] = 9
 

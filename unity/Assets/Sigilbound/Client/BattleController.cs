@@ -43,6 +43,7 @@ namespace Sigilbound.Client
         bool Auto => AutoClimb.AutoBattle(G.S.settings, Climbing); // Auto Climb keeps Auto battle on (AutoClimbUi.cs)
         bool IsTitan => _spec.Mode == BattleMode.Titan;
         public BattleMode Mode => _spec?.Mode ?? BattleMode.Stage;
+        public string SpecLabel => _spec == null ? "none" : $"{_spec.Mode} stage {_spec.Stage} floor {_spec.Floor}{(_spec.Practice ? " practice" : "")}";   // the feedback report's State line (App.QuickFeedback.cs)
         public bool InProgress => _b != null && !_finished;
         bool _telQuit;   // this battle's quit was logged (TelemetryHooks play log)
         // The Titan's figure in this battle, if any (the screenshot tour's pose check).
@@ -119,7 +120,7 @@ namespace Sigilbound.Client
             _bossMusic = campaign && Game.IsBossStage(spec.Stage);
             Sound.I?.StartMusic(IsTitan ? "titan" : _bossMusic ? null : campaign && chapter >= ClassicChapters ? "act2" : "battle");
             Sound.I?.Ambience(GameData.ThemeOf(Mathf.Min(chapter, Chapters.Length - 1)), IsTitan);   // a quiet bed of the arena's weather
-            Time.timeScale = Mathf.Clamp(G.S.settings.speed, 1, 3);
+            Time.timeScale = PlaySpeed;
             if (_loop != null) StopCoroutine(_loop);   // a battle begun over a running one: one loop only (two acted at once)
             if (_standInsTag != null) LogStandIns();   // a battle begun over a finished one (replay, climb): its count first
             _battleT0 = Time.realtimeSinceStartup; CharacterView.BattleStandIns = 0; _standInsLogged = false; _standInsTag = $"{spec.Mode} {spec.Stage}";
@@ -775,7 +776,13 @@ namespace Sigilbound.Client
             // Each hero sounds like its weapon (melee and bows) or its element (casters); the Titan swings heavy.
             float upan = view != null ? Sound.PanOf(view.Center) : 0;   // heard from where the attacker stands
             if (u.Titan) Sound.I?.Play("titanSwing", 0.9f, 1, 0.04f, upan);
-            else if (melee || Impact.FamilyOf(u.Template.Id) == WeaponFamily.Bow) Sound.I?.Swing(Impact.FamilyOf(u.Template.Id), 0.6f, upan);
+            else if (melee || Impact.FamilyOf(u.Template.Id) == WeaponFamily.Bow)
+            {
+                // the whoosh lands with the swing, not the run-in: the signature ultimate's blow, else the strike clip's contact
+                float uci = ult && !support && view != null ? view.UltContactIn(melee, support) : 0f;
+                float ci = view == null ? 0f : uci > 0f ? uci : melee ? view.StrikeContactIn(skillIdx) : 0f;
+                Sound.I?.Swing(Impact.FamilyOf(u.Template.Id), 0.6f, upan, ci);
+            }
             else Sound.I?.Cast(u.El, 0.6f, upan);
             // A hero's ultimate (the third skill) carries its element's signature from the wind-up, and the mix ducks under it.
             if (!u.Titan && skillIdx == 2) Sound.I?.Ult(u.El, upan, u.Template?.Id, u.Template != null && u.Template.IsForm2, view != null ? view.UltContactIn(melee, support) : 0f);
@@ -1416,7 +1423,7 @@ namespace Sigilbound.Client
             float sb = Mathf.Max(38, Ui.Tap * 0.85f);
             var sp = new Rect(right - sb, top + (bs - sb) / 2, sb, sb);
             if (RoundButton(sp, Icon.Speed, $"{G.S.settings.speed}x", G.S.settings.speed > 1))
-            { G.S.settings.speed = G.S.settings.speed >= 3 ? 1 : G.S.settings.speed + 1; if (!_paused) Time.timeScale = _finished ? 1 : G.S.settings.speed; App.Save(); }
+            { G.S.settings.speed = G.S.settings.speed >= 3 ? 1 : G.S.settings.speed + 1; if (!_paused) Time.timeScale = _finished ? 1 : PlaySpeed; App.Save(); }
             var au = new Rect(sp.x - 8 - sb, sp.y, sb, sb);
             if (RoundButton(au, Icon.Auto, Climbing ? Words.Climb : "Auto", Auto)) ToggleAuto();
             HudAutoSpeed = new Rect(au.x, au.y, sp.xMax - au.x, sb);
@@ -1538,6 +1545,11 @@ namespace Sigilbound.Client
 
         // The Retreat? dialog paused the fight itself: once it closes without a retreat, play resumes at the battle speed.
         bool _retreatHold;
+#if !SB_STORE
+        // The feedback window opened over a fight (F1, three fingers): the fight waits the same way, so its results can't open
+        // over a half-written report.
+        public void HoldForWindow() { if (InProgress && !_paused) { _paused = true; Time.timeScale = 0; _retreatHold = true; } }
+#endif
         void ResumeAfterRetreat()
         {
             if (!_retreatHold || App.ModalOpen) return;
@@ -1545,10 +1557,23 @@ namespace Sigilbound.Client
             if (_paused) { if (_finished) _paused = false; else TogglePause(); }
         }
 
+        // The battle clock's speed: the player's 1x/2x/3x, times the Developer tools boost in tester builds (1 while locked).
+        float PlaySpeed
+        {
+            get
+            {
+                float s = Mathf.Clamp(G.S.settings.speed, 1, 3);
+#if !SB_STORE
+                s *= DevTools.Speed;
+#endif
+                return s;
+            }
+        }
+
         void TogglePause()
         {
             _paused = !_paused;
-            Time.timeScale = _paused ? 0 : (_finished ? 1 : Mathf.Clamp(G.S.settings.speed, 1, 3));
+            Time.timeScale = _paused ? 0 : (_finished ? 1 : PlaySpeed);
         }
 
         // A round corner button with a drawn icon and a caption. "On" also shows as a lit ring and a gold dot, not only a

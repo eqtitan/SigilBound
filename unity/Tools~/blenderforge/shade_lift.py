@@ -1,4 +1,4 @@
-"""shade_lift.py - lift the baked occlusion where a part goes black in shade: the spring cape's patch and the skin of the face (Ulfgar, L460).
+"""shade_lift.py - lift the baked occlusion where a part goes black in shade: the spring cape's patch and the skin of the face (Ulfgar, L476).
 
 A cape tool paints the whole cape from one small patch of the albedo, and the occlusion map still holds whatever was baked there for the old
 mesh: 32 of 255 on Ulfgar, 175 on Leofric and Stormbearer, so his cape sank into the dark ground.

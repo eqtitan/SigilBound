@@ -1,4 +1,4 @@
-"""rib_lift.py - lift helm ribs that sit level with the dome and clear their baked-in shadow (L460).
+"""rib_lift.py - lift helm ribs that sit level with the dome and clear their baked-in shadow (L476).
 
 Ulfgar's two side ribs rose about 1 mm over the dome (the front rib 2-5 mm) and their occlusion texels were near black, because the
 map was baked with the ribs half buried: in the game only dark slivers came through and read as cracks in the helm.

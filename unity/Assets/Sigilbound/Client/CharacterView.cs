@@ -205,6 +205,7 @@ namespace Sigilbound.Client
             Model.localPosition = Vector3.zero;
             StartCoroutine(PopIn(holder));
             _model = built;
+            if (_onMenu) built.SetMenu(true);
             // Face rig (step 154): idle blinks, pained on hits, cheer on victory, eyes shut on death. Null without a rig.
             _face = FaceRig.Attach(built.Root);
             if (_face != null && _dead) _face.Set(FaceExpression.Dead);
@@ -253,6 +254,10 @@ namespace Sigilbound.Client
         // Set by BattleController on the views it makes: a stand-in shown in battle is counted (L427). The proofs and the phone
         // check read the SBMODEL stand-in lines and the battle's SBPERF standins line, which should stay at zero.
         public bool InBattle;
+        // Placed for a menu by App.UpdateLineup (the hero page and its close-up, the gallery, the Home and Friends line-ups), not
+        // for a battle or a review capture: a hero whose spring rig has a menu pose takes it (SpringRig.MenuPose, Ysabeau's wings)
+        public bool OnMenu { get => _onMenu; set { _onMenu = value; if (_model != null) _model.SetMenu(value); } }
+        bool _onMenu;
         public static int BattleStandIns;
         void CountStandIn(string why, double own, double total)
         {
@@ -533,6 +538,16 @@ namespace Sigilbound.Client
             float lead = melee && HeroUlts.Travels.Contains(uc) ? 0.26f : 0.15f;   // the run-in or the short step (DoAct calls Sound.Ult after its 0.2 s pause)
             return lead + (float)imp * m.Length(uc) / Mathf.Max(0.1f, (float)Impact.SpeedOf(uc));
         }
+        // Seconds (scaled) from the start of a melee strike to its blow, as ModelAttack plays it: the 0.26 s run-in, then the
+        // contact frame of the strike clip that will play next (Impact.ImpactFor) at its speed. 0 for a hero's own Skill_<n>
+        // clip (no measured contact) or no model. Sound.Swing starts the whoosh so it peaks just before this (Core/StrikeAudio).
+        public float StrikeContactIn(int skill)
+        {
+            var m = Hero; if (m == null || Unit == null || m.HasSkill(skill)) return 0f;
+            string clip = m.PeekStrike(); float len = m.Length(clip);
+            if (len <= 0f) return 0f;
+            return 0.26f + (float)Impact.ImpactFor(clip, Impact.FamilyOf(Unit.Template.Id)) * len / Mathf.Max(0.1f, (float)Impact.SpeedOf(clip));
+        }
         IEnumerator ModelAttack(Vector3 targetPos, bool melee, bool support, bool ult, System.Action onSlam, int skill = -1)
         {
             _busy = true;
@@ -739,6 +754,7 @@ namespace Sigilbound.Client
         void FormBeat()
         {
             SkillFx.I?.FormBurst(transform.position, Unit.El);
+            Sound.I?.Transform(Unit.Template.Id, Unit.Form, Sound.PanOf(transform.position));
             // The transformation showpiece (Mythical): her own 0.8 s clip, back to the new form's idle; else the small rise.
             string tc = Unit.Form == 2 ? HeroActions.For(Unit.Template.Id)?.Transform : null;
             if (tc != null && _model != null && _model.Has(tc)) _model.Play(tc, false, 0.1f);

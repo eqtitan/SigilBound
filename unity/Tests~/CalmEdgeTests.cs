@@ -23,9 +23,9 @@ static class CalmEdgeTests
     static float Step(float a, float x) => x >= a ? 1f : 0f;
     static float Lerp(float a, float b, float t) => a + (b - a) * t;
     // the shader's calm, term for term
-    static float Calm(float u, float v, float nv0, float[] r, float keep)
+    static float Calm(float u, float v, float nv0, float[] r, float keep, float mirror = 1f)
     {
-        float inCalm = Step(r[0], u) * Step(u, r[2]) * Math.Max(Step(r[1], v) * Step(v, r[3]), Step(r[1], 1f - v) * Step(1f - v, r[3]));
+        float inCalm = Step(r[0], u) * Step(u, r[2]) * Math.Max(Step(r[1], v) * Step(v, r[3]) * mirror, Step(r[1], 1f - v) * Step(1f - v, r[3]));
         return Lerp(1f, keep, inCalm * Smoothstep(0.2f, 0.6f, 1f - Saturate(nv0)));
     }
 
@@ -86,30 +86,71 @@ static class CalmEdgeTests
         string sh = File.ReadAllText(Path.Combine(client, "Shaders", "SigilCharacterPainted.shader"));
         int calmTerms = Regex.Matches(sh, @"\* calm\b").Count;
         check(sh.Contains("_CalmRect (\"Calm edge UV rect (u0 v0 u1 v1)\", Vector) = (2, 2, 2, 2)") && sh.Contains("_CalmEdge (\"Calm edge share kept\", Range(0, 1)) = 1")
-              && sh.Contains("float4 _CalmRect; float _CalmEdge; float _CalmRamp; float _CalmFold;")
+              && sh.Contains("float4 _CalmRect; float _CalmEdge; float _CalmRamp; float _CalmMirror; float _CalmFold;")
               && sh.Contains("_CalmFold (\"Calm rect fold light on unlit cloth\", Range(0, 0.2)) = 0") && sh.Contains("if (_CalmFold > 0.0)")
               && sh.Contains("float unlit = 1.0 - saturate(diffuse * atten * aoDirect * 2.0);") && sh.Contains("(_CalmFold * inCalm * (1.0 - studio) * unlit * ")
               && sh.Contains("_CalmRamp (\"Calm rect painterly ramp share kept\", Range(0, 1)) = 1")
               && sh.Contains("float diffuse = lerp(wrapped, Ramp(wrapped), _Ramp * lerp(1.0, _CalmRamp, inCalm));")
               && sh.Contains("return 0.05 + 0.45 * smoothstep(0.03, 0.17, d) + 0.42 * smoothstep(0.42, 0.6, d) + 0.08 * smoothstep(0.86, 0.98, d);")
               && sh.Contains("float inCalm = step(_CalmRect.x, cuv.x) * step(cuv.x, _CalmRect.z)")
-              && sh.Contains("* max(step(_CalmRect.y, cuv.y) * step(cuv.y, _CalmRect.w), step(_CalmRect.y, 1.0 - cuv.y) * step(1.0 - cuv.y, _CalmRect.w));")
+              && sh.Contains("* max(step(_CalmRect.y, cuv.y) * step(cuv.y, _CalmRect.w) * _CalmMirror, step(_CalmRect.y, 1.0 - cuv.y) * step(1.0 - cuv.y, _CalmRect.w));")
+              && sh.Contains("_CalmMirror (\"Calm rect also tested at the unflipped v\", Range(0, 1)) = 1")
               && sh.Contains("float calm = lerp(1.0, _CalmEdge, inCalm * smoothstep(0.2, 0.6, 1.0 - saturate(dot(n0, v))));")
               && calmTerms == 6,
             $"calm edge: the painted shader declares _CalmRect (2,2,2,2) and _CalmEdge 1 and multiplies its 6 edge terms by calm ({calmTerms} found)");
         string models = File.ReadAllText(Path.Combine(client, "HeroModels.cs"));
-        var row = Regex.Match(models, @"CalmEdgeOf = new Dictionary<string, \(Vector4, float, float, float\)> \{(.*?)\};");
-        var ids = row.Success ? Regex.Matches(row.Groups[1].Value, "\\[\"(\\w+)\"\\]").Cast<Match>().Select(m => m.Groups[1].Value).ToList() : null;
-        check(ids != null && ids.Count == 4 && ids[0] == "leofric" && ids[1] == "pyrrhus" && ids[2] == "stormbearer" && ids[3] == "ulfgar" && row.Groups[1].Value.Contains("[\"leofric\"] = (new Vector4(0.1875f, 0.42969f, 0.21094f, 0.45312f), 0.15f, 0f, 0f)")
-              && row.Groups[1].Value.Contains("[\"pyrrhus\"] = (new Vector4(0.07812f, 0.34375f, 0.10156f, 0.36719f), 0.15f, 0f, 0.08f)")
-              && row.Groups[1].Value.Contains("[\"stormbearer\"] = (new Vector4(0.66667f, 0.00781f, 0.68229f, 0.03125f), 0.15f, 0f, 0.08f)")
-              && row.Groups[1].Value.Contains("[\"ulfgar\"] = (new Vector4(0.21875f, 0.17188f, 0.23438f, 0.18750f), 0.15f, 0f, 0.08f)")
-              && models.Contains("CalmEdgeOf.TryGetValue(id, out var calm) && mat.HasProperty(\"_CalmRect\")) { mat.SetVector(\"_CalmRect\", calm.rect); mat.SetFloat(\"_CalmEdge\", calm.keep); mat.SetFloat(\"_CalmRamp\", calm.ramp); mat.SetFloat(\"_CalmFold\", calm.fold); }"),
-            $"calm edge: HeroModels.CalmEdgeOf holds only leofric, pyrrhus, stormbearer and ulfgar (the same sheet cape, L454) with their rects, edge share and ramp share (rows: {(ids == null ? "not found" : string.Join(", ", ids))})");
+        var row = Regex.Match(models, @"CalmEdgeOf = new Dictionary<string, CalmEdge>\s*\{(.*?)\n\s*\};", RegexOptions.Singleline);
+        var rows = row.Success ? Regex.Matches(row.Groups[1].Value, "\\[\"(\\w+)\"\\] = new CalmEdge \\{ (.*?) \\},").Cast<Match>().ToDictionary(m => m.Groups[1].Value, m => m.Groups[2].Value) : new System.Collections.Generic.Dictionary<string, string>();
+        bool Row(string id, string want) => rows.TryGetValue(id, out var got) && got == want;
+        check(rows.Count == 6
+              && Row("leofric", "rect = new Vector4(0.1875f, 0.42969f, 0.21094f, 0.45312f)")
+              && Row("pyrrhus", "rect = new Vector4(0.07812f, 0.34375f, 0.10156f, 0.36719f), fold = 0.08f")
+              && Row("nyssa", "rect = new Vector4(0.247f, 0.803f, 1f, 1f), mirror = 0f")
+              && Row("stormbearer", "rect = new Vector4(0.66667f, 0.00781f, 0.68229f, 0.03125f), fold = 0.08f")
+              && Row("ulfgar", "rect = new Vector4(0.21875f, 0.17188f, 0.23438f, 0.18750f), fold = 0.08f")
+              && Row("ysabeau", "rect = new Vector4(0f, 0.25f, 0.40430f, 0.75f), keep = 0f, ramp = 1f")
+              && models.Contains("internal sealed class CalmEdge { public Vector4 rect; public float keep = 0.15f, ramp = 0f, fold = 0f, mirror = 1f; }"),
+            $"calm edge: HeroModels.CalmEdgeOf holds only leofric, pyrrhus, nyssa, stormbearer, ulfgar and ysabeau, each naming only what differs from keep 0.15, ramp 0, fold 0, mirror 1 (rows: {string.Join(", ", rows.Keys)})");
+        check(models.Contains("CalmEdgeOf.TryGetValue(id, out var calm) && mat.HasProperty(\"_CalmRect\")) { mat.SetVector(\"_CalmRect\", calm.rect); mat.SetFloat(\"_CalmEdge\", calm.keep); mat.SetFloat(\"_CalmRamp\", calm.ramp); mat.SetFloat(\"_CalmMirror\", calm.mirror); mat.SetFloat(\"_CalmFold\", calm.fold); }"),
+            "calm edge: every named value of a hero's row reaches its own shader setting");
 
-        // 4. each rect holds only the cape in its hero's model (Pyrrhus: the same sheet cape as Leofric, cape_patch's own square)
-        // maxOff: cape rows not on the chains: the collar rows, and the yoke up to Stormbearer's cord (798) and Ulfgar's neck (324), cape_yoke.py; his sheet is lighter so he stays in his triangle band untrimmed (L460)
-        foreach (var (hero, rc, minV, maxOff) in new[] { ("leofric", leo, 4218, 400), ("pyrrhus", new[] { 0.07812f, 0.34375f, 0.10156f, 0.36719f }, 3876, 400), ("stormbearer", new[] { 0.66667f, 0.00781f, 0.68229f, 0.03125f }, 4218, 1150), ("ulfgar", new[] { 0.21875f, 0.17188f, 0.23438f, 0.18750f }, 1242, 1100) })
+        // 6. Nyssa's rect (mirror 0: only the flipped v, as glTFast stores it) holds her cloak and nothing else, and nothing in the mirror is calmed
+        float[] nys = { 0.247f, 0.803f, 1f, 1f };
+        check(Math.Abs(Calm(0.6f, 1f - 0.9f, 0f, nys, 0.15f, 0f) - 0.15f) < 1e-5f && Calm(0.6f, 0.9f, 0f, nys, 0.15f, 0f) == 1f && Calm(0.6f, 1f - 0.9f, 1f, nys, 0.15f, 0f) == 1f && Calm(0.1f, 1f - 0.9f, 0f, nys, 0.15f, 0f) == 1f,
+            "calm edge: Nyssa's row calms only edge-on texels of her cloak's own rect, not its mirror");
+        string nyGlb = Path.Combine(root, "Tools~", "models", "heroes_hd", "SB_Hero_nyssa_HD.glb");
+        if (File.Exists(nyGlb))
+        {
+            var (nuv, nidx, nshare) = Read(File.ReadAllBytes(nyGlb));
+            int nc = nuv.Length / 2, nIns = 0, capeOut = 0, ncross = 0; var ins = new bool[nc];
+            for (int i = 0; i < nc; i++) { ins[i] = nuv[i * 2] >= nys[0] && nuv[i * 2 + 1] >= nys[1]; if (ins[i]) nIns++; else if (nshare[i] > 0.5f) capeOut++; }
+            int first = Array.IndexOf(ins, true), tail = 0; for (int i = Math.Max(0, first); i < nc; i++) if (!ins[i]) tail++;
+            for (int t = 0; t < nidx.Length; t += 3) { int c = (ins[nidx[t]] ? 1 : 0) + (ins[nidx[t + 1]] ? 1 : 0) + (ins[nidx[t + 2]] ? 1 : 0); if (c == 1 || c == 2) ncross++; }
+            check(nIns > 1000 && capeOut == 0 && ncross == 0 && tail == 0, $"calm edge: Nyssa's calm rect holds her whole cloak ({nIns} vertices from vertex {first}, {tail} others after it, {capeOut} cape vertices outside) and no triangle crosses its edge ({ncross})");
+        }
+
+        // 7. Ysabeau's rect (and its mirror) holds her leggings', hair's, collar's, neckband's and shoulder caps' vertices, her wings' 352 (264 ribs, 88 sails) and, since body pass 12, her bodice with its waist cloth, her sleeves and her neck with the plain skin under her jaw, and since body pass 14 the two hair pieces mirrored to her left ear (876): 11341, and nothing else (L367, ysabeau_legcalm.py, ysabeau_haircalm.py, ysabeau_cardfit.py, ysabeau_wingbuild.py, ysabeau_bodicecalm.py, ysabeau_collartrim.py, ysabeau_neckcalm.py, ysabeau_sailcalm.py)
+        string ysPath = Path.Combine(root, "Tools~", "models", "heroes_hd", "SB_Hero_ysabeau_HD.glb");
+        if (File.Exists(ysPath))
+        {
+            var (yuv, yidx, _) = Read(File.ReadAllBytes(ysPath)); float[] ys = { 0f, 0.25f, 0.40430f, 0.75f };
+            int ynv = yuv.Length / 2, yIn = 0, yCross = 0; var yin = new bool[ynv];
+            for (int i = 0; i < ynv; i++)
+            {
+                float u = yuv[i * 2], v = yuv[i * 2 + 1];
+                yin[i] = u >= ys[0] && u <= ys[2] && ((v >= ys[1] && v <= ys[3]) || (1f - v >= ys[1] && 1f - v <= ys[3]));
+                if (yin[i]) yIn++;
+            }
+            for (int t = 0; t < yidx.Length; t += 3)
+            {
+                int c = (yin[yidx[t]] ? 1 : 0) + (yin[yidx[t + 1]] ? 1 : 0) + (yin[yidx[t + 2]] ? 1 : 0);
+                if (c == 1 || c == 2) yCross++;
+            }
+            check(yIn == 11341 && yCross == 0, $"calm edge: Ysabeau's calm rect (and its mirror) holds exactly the 11341 vertices of her leggings, hair, collar, neckband, shoulder caps, wings, bodice, waist cloth, sleeves and neck ({yIn}) and no triangle crosses its edge ({yCross})");
+        }
+        // 4. each rect holds only the cape in its hero's model (Pyrrhus: the same sheet cape as Leofric, cape_patch's own square; both thinned by cape_lighten.py, L464)
+        // maxOff: cape rows not on the chains: the collar rows, and Stormbearer's 798 yoke vertices up to his cord and Ulfgar's 324 up to his neck (cape_yoke.py); his sheet is lighter so he stays in his triangle band untrimmed (L476)
+        foreach (var (hero, rc, minV, maxOff) in new[] { ("leofric", leo, 414, 400), ("pyrrhus", new[] { 0.07812f, 0.34375f, 0.10156f, 0.36719f }, 432, 400), ("stormbearer", new[] { 0.66667f, 0.00781f, 0.68229f, 0.03125f }, 2000, 1150), ("ulfgar", new[] { 0.21875f, 0.17188f, 0.23438f, 0.18750f }, 1242, 1100) })
         {
         string glbPath = Path.Combine(root, "Tools~", "models", "heroes_hd", $"SB_Hero_{hero}_HD.glb");
         if (!File.Exists(glbPath)) { check(true, $"calm edge: {hero}'s source model not found here (skipped)"); continue; }
@@ -142,7 +183,7 @@ static class CalmEdgeTests
 
     // Just enough of a GLB reader for the source model: UV0 (float or normalized ushort), indices, and each vertex's weight on
     // the sb_2x cape chains.
-    static (float[] uv, int[] idx, float[] chainShare) Read(byte[] b)
+    internal static (float[] uv, int[] idx, float[] chainShare) Read(byte[] b)
     {
         int jl = BitConverter.ToInt32(b, 12), bin = 20 + jl + 8;
         var r = System.Text.Json.JsonDocument.Parse(Encoding.UTF8.GetString(b, 20, jl)).RootElement;

@@ -1,4 +1,4 @@
-"""gear_seat.py - close one-sided armour shells and seat floating feather clumps (Ulfgar, L460).
+"""gear_seat.py - close one-sided armour shells and seat floating feather clumps (Ulfgar, L476).
 
 --line A:B,...   pieces (vertex ranges, end included) that are single sheets facing out: every face with no inner face behind it gets one,
                  GAP further in, so the guard does not vanish from the inside and leave its rim floating (the game culls back faces).

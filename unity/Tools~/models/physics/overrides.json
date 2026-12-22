@@ -157,7 +157,7 @@
  },
  "dorian": {
   "chains": [
-   "cape"
+   "chain"
   ],
   "batch": 2,
   "verdict": "SHIP",
@@ -354,7 +354,8 @@
    "tuck": false
   },
   "verdict": "pending (AAA rollout, Epic batch 3: live editor sweep and a real build)",
-  "note": "her 2 m fan wings are one low-poly piece (109 welded vertices, under the classifier's 150 floor), rigid on spine_03: they swung over her head and sank under the floor in Death01. Picked by box, one soft-wing chain per side (split_x), not tucked (the halves share the middle seam, which stays on spine_03)"
+  "note": "her 2 m fan wings are one low-poly piece (109 welded vertices, under the classifier's 150 floor), rigid on spine_03: they swung over her head and sank under the floor in Death01. Picked by box, one soft-wing chain per side (split_x), not tucked (the halves share the middle seam, which stays on spine_03). Since 2026-12-18 (owner decision ysabeau-fan-fold, L367 pass 8) blenderforge/ysabeau_fan.py re-rigs each wing as 4 rib chains (sb_35..38 left, sb_70..73 right) on this output, so the fan closes like a hand fan in strikes and folds whole when she lies; re-running physics_rig alone brings back the 2-chain rig: run ysabeau_fan.py after it",
+  "hair_note": "since 2026-12-18 (owner decision ysabeau-hair) her cap and goggles are gone and her card's long hair (scalp shell, back curtain, 4 locks on chains sb_40..43 on Head) is added by blenderforge/ysabeau_hair.py: run it LAST, after physics_rig.py, ysabeau_fan.py and compress-hd (physics_rig refuses a GLB that already has sb_ nodes)"
  },
  "fennick": {
   "chains": [],
@@ -461,47 +462,26 @@
    {
     "kind": "cape",
     "box": [
-     0.025,
-     0.17,
-     1.12,
-     1.42,
-     0.02,
-     0.2
+     -0.26,
+     0.26,
+     0.8,
+     1.45,
+     -0.3,
+     -0.035
     ],
-    "min_vert": 29914,
+    "min_vert": 29773,
     "anchor": "spine_03",
     "k0": 20,
-    "K": 3,
-    "J": 2,
-    "top": 1.36,
+    "K": 4,
+    "J": 3,
+    "top": 1.27,
     "top_band": [
-     0.02,
-     0.06
-    ]
-   },
-   {
-    "kind": "cape",
-    "box": [
-     -0.17,
-     -0.017,
-     1.12,
-     1.42,
-     0.02,
-     0.2
-    ],
-    "min_vert": 29914,
-    "anchor": "spine_03",
-    "k0": 23,
-    "K": 3,
-    "J": 2,
-    "top": 1.36,
-    "top_band": [
-     0.02,
+     0.04,
      0.06
     ]
    }
   ],
-  "verdict": "pending (art/nyssa-card-match)",
-  "note": "card parts built by blenderforge/nyssa_parts.py: feathered antennae (Ears kind, one 2-bone chain each, tube mode from the hood socket) and a capelet (its own mesh; front flaps on Cape chains 3 x 2 each, collar row rigid; the back panel lies on her back between the wing roots, so it stays rigid (L018: chains flipped it up behind the hood in Run, proof 50682002691); min_vert = the capelet's first vertex, parts.json capelet_first_vertex - rerun both if the antennae change); her soft wings stay on the skeleton library chains (RigProfiles)"
+  "verdict": "pending (art/nyssa-long-capelet)",
+  "note": "card parts built by blenderforge/nyssa_parts.py: feathered antennae (Ears kind, one 2-bone chain each, tube mode from the hood socket) and a long capelet (its own mesh): collar and shoulders rigid on the trunk, half sleeves on the upper arms, and a waist-length back drape on one 4 x 3 Cape sheet between her back and the wings (SpringRigs nyssa:cape); min_vert = the capelet's first vertex, parts.json capelet_first_vertex - rerun both if an earlier part changes; her soft wings stay on the skeleton library chains (RigProfiles)"
  }
 }

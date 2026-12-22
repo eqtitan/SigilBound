@@ -1733,6 +1733,9 @@ namespace Sigilbound.Client
         IEnumerator FaceTour()
         {
             ShotLog("face tour on");
+            // a run told which heroes it is about (-sbClipHeroes) shows their expressions too: a new face front would have
+            // had no blink or jaw shot to judge (2026-12-21)
+            var faces = ClipCheckHeroes(); faces = FaceHeroes.Concat(_clipExplicit ? faces.Where(h => h != "titan") : Enumerable.Empty<string>()).Distinct().ToList();
             if (Battle.InProgress) Battle.End(ScreenId.Home);   // L037
             CloseModal();
             _shotLineup = new System.Collections.Generic.List<string>(); _shotNoUi = true;
@@ -1741,7 +1744,7 @@ namespace Sigilbound.Client
                 PinTier(tier, "face tour");
                 Go(ScreenId.Home);
                 yield return new WaitForSecondsRealtime(1f);
-                foreach (var id in FaceHeroes)
+                foreach (var id in faces)
                 {
                     var def = GameData.Hero(id);
                     if (def == null) { ShotLog($"face {id}: no such hero"); continue; }
@@ -1765,8 +1768,10 @@ namespace Sigilbound.Client
                     {
                         var w = FaceExpressions.Target(e);
                         foreach (var r in smrs) { var sm = r.sharedMesh; if (sm == null) continue; for (int k = 0; k < 4; k++) { int bi = sm.GetBlendShapeIndex(FaceExpressions.Shapes[k]); if (bi >= 0) r.SetBlendShapeWeight(bi, w[k] * FaceRig.FullWeight(sm, bi)); } }
-                        yield return FaceFrame(m, idle, 20f, 8f, H * 0.5f, H * 1.25f, $"face-{id}-{tier.ToLowerInvariant()}-menu-{e}");
+                        // aimed at the chest: from the hip (0.5) a tall hero's face was above the frame (run 50747815099, L498)
+                        yield return FaceFrame(m, idle, 20f, 8f, H * 0.66f, H * 1.25f, $"face-{id}-{tier.ToLowerInvariant()}-menu-{e}");
                     }
+                    if (_clipExplicit && SpringRigs.Of(id, ChainKind.Chain).LowHang > 0f) yield return HangShots(v, id, tier);
                     Arena.ClearOverride();
                     Destroy(v.gameObject);
                     yield return null;
@@ -1774,6 +1779,30 @@ namespace Sigilbound.Client
             }
             PinTier(TierArg("High"), "back after the face tour");
             _shotLineup = null; _shotNoUi = false; _lineupKey = "";
+        }
+
+        // A hanging weapon at both qualities, whole in the picture: standing, falling and lying, from both sides. The clip tour films
+        // High only and the menu shots cut off below the hand, so nobody could see Dorian's anchor on Low (L474, 2026-12-21).
+        IEnumerator HangShots(CharacterView v, string id, string tier)
+        {
+            const float H = 2.3f; var m = v.Hero; var rest = m.Style.Idle ?? m.Style.Ready; string fall = m.Style.Death != null && m.Style.Death.Length > 0 ? m.Style.Death[0] : null;
+            var look = new Vector3(0, H * 0.45f, 0);
+            foreach (var (name, clip, at) in new[] { ("stand", rest, 0.4f), ("fall", fall, 0.5f), ("lie", fall, 0.98f) })
+            {
+                if (clip == null || !m.Has(clip)) { ShotLog($"SBHANG {id} {tier} {name}: no clip"); continue; }
+                foreach (var (side, azDeg) in new[] { ("front", 55f), ("back", -125f) })
+                {
+                    Time.captureFramerate = ProofFps;   // game time, so High's chain settles as in play
+                    for (int w = 0; w < ProofFps; w++) { m.Pose(rest, 0f); yield return null; }
+                    foreach (var t in ClipTour.Approach(0f, at, m.Length(clip), ProofFps)) { m.Pose(clip, t); yield return null; }
+                    if (name != "fall") for (int w = 0; w < ProofFps; w++) { m.Pose(clip, at); yield return null; }
+                    var camPos = look + FaceDir(azDeg, 33f) * H * 1.7f;
+                    if (FitFrame(v, camPos, look, out var fitPos, out var fitLook)) Arena.Override(fitPos, fitLook, 34f, 1f); else Arena.Override(camPos, look, 34f, 1f);
+                    ShotLog($"SBHANG {id} {tier} {name} {side} tier={Quality.I?.TierName}");
+                    yield return ShotCrop($"face-{id}-{tier.ToLowerInvariant()}-hang-{name}-{side}");
+                    Time.captureFramerate = 0;
+                }
+            }
         }
 
         IEnumerator FaceFrame(HeroModel m, string idle, float azDeg, float elDeg, float lookY, float dist, string name)
@@ -1791,6 +1820,11 @@ namespace Sigilbound.Client
             {
                 var b = new Bounds(headPts[0], Vector3.zero); foreach (var p in headPts) b.Encapsulate(p);
                 look = b.center;
+                // the whole head in view, and no further off than that: a head bigger than the default distance holds (Dorian, run
+                // 50595230408) filled the crop past its forehead. Its widest half size plus 5 cm fits the 34 degree crop, from its near
+                // side; the box's half diagonal backed off so far that a head filled a third of the shot (run 50693317486; L471)
+                float half = Mathf.Max(b.extents.x, Mathf.Max(b.extents.y, b.extents.z));
+                dist = Mathf.Max(dist, (half + 0.05f) / Mathf.Tan(17f * Mathf.Deg2Rad) + half);
                 // a side view whose line to the face runs through the hero's own shoulder or arm swings toward the front
                 float az0 = azDeg;
                 foreach (var f in new[] { 1f, 2f / 3f, 1f / 3f, 0f })
@@ -2210,12 +2244,20 @@ namespace Sigilbound.Client
                             // hand-picked heroes (a proof): a lying pose is shot once the cloth has come to rest. The tour jumps from a
                             // kneel straight to lying, which the game never does, and two frames later a cape still hung in the air
                             // above him (Stormbearer, run 48716194263). The What's New tour and its tear lines keep their timing.
-                            if (_clipExplicit && k >= 3 && (clip == "Death01" || clip == "Defeat_Slump" || clip.EndsWith("_Defeat", StringComparison.Ordinal)))
+                            if (_clipExplicit && k >= 3 && (clip == "Death01" || clip == "Defeat_Slump" || clip.EndsWith("_Defeat", StringComparison.Ordinal) || clip.EndsWith("_Death", StringComparison.Ordinal)))
                                 for (int w = 0; w < 30; w++) yield return null;
                             m.Pose(clip, PilotFrames[k]);
+                            // a named hero's shot shows the whole hero, gear included: the fixed camera cut off Dorian lying (Death-2..5),
+                            // Bastian's ball raised in Win and his body lying in Defeat-4/5, Ambrose's hook in Strike-1/2 (run 50584134930).
+                            // A pose the standard camera already holds keeps it; otherwise the camera aims at the skeleton and backs off.
+                            if (gameTime && shoot && FitFrame(v, camPos, look, out var fitPos, out var fitLook))
+                            {
+                                Arena.Override(fitPos, fitLook, 34f, 1f);
+                                ShotLog($"SBFIT {id} {side} {clip} {k} look={fitLook.x:0.00},{fitLook.y:0.00},{fitLook.z:0.00} dist={(fitPos - fitLook).magnitude:0.00}");
+                            }
                             // A lying pose leaves the standing framing: from behind, Ysabeau's death frames showed only her legs
                             // (proof run 50441473897). Aim at the skeleton's middle instead, backing off only if it is wider.
-                            if (shoot && k >= 3 && LyingClip(clip) && LyingFrame(v, camPos - look, out var lyPos, out var lyLook))
+                            else if (shoot && k >= 3 && LyingClip(clip) && LyingFrame(v, camPos - look, out var lyPos, out var lyLook))
                             {
                                 Arena.Override(lyPos, lyLook, 34f, 1f);
                                 ShotLog($"SBLYING {id} {side} {clip} {k} look={lyLook.x:0.00},{lyLook.y:0.00},{lyLook.z:0.00} dist={(lyPos - lyLook).magnitude:0.00}");
@@ -2375,6 +2417,43 @@ namespace Sigilbound.Client
 
         // Every renderer alive under the hero's view in its lying frames (2026-12-05: two dark wedges showed beside Ashmira in
         // Death01 frames 4-5 that her mesh does not have): name, path under the view, mesh, enabled, bounds. SBRENDER lines.
+        // The camera for a clip-tour shot that shows every bone (chain links included) and every prop inside the square crop's
+        // 34 degree view with a 0.2 m margin. False when the standard camera (camPos looking at look) already does.
+        static bool FitFrame(CharacterView v, Vector3 camPos, Vector3 look, out Vector3 pos, out Vector3 fitLook)
+        {
+            pos = camPos; fitLook = look;
+            bool any = false; var b = new Bounds();
+            void Add(Vector3 p) { if (!any) { b = new Bounds(p, Vector3.zero); any = true; } else b.Encapsulate(p); }
+            foreach (var r in v.GetComponentsInChildren<SkinnedMeshRenderer>())
+            {
+                if (!r.enabled || r.bones == null) continue;
+                foreach (var bone in r.bones) if (bone != null) Add(bone.position);
+            }
+            foreach (var r in v.GetComponentsInChildren<MeshRenderer>()) if (r.enabled) { Add(r.bounds.min); Add(r.bounds.max); }
+            // the posed mesh too: a big boot reaches past its toe bone and the margin (Dorian lying, Death-4 in run 50693317486; L470)
+            foreach (var p in WorldVerts(v.gameObject)) Add(p);
+            if (!any) return false;
+            b.Expand(0.4f);
+            float t = Mathf.Tan(17f * Mathf.Deg2Rad);
+            var off = camPos - look; var fwd = off.normalized;
+            var right = Vector3.Cross(Vector3.up, fwd).normalized; var up = Vector3.Cross(fwd, right);
+            float Need(Vector3 c)   // the camera distance from c that holds every corner of b
+            {
+                float d = 0f;
+                for (int i = 0; i < 8; i++)
+                {
+                    var q = new Vector3((i & 1) == 0 ? b.min.x : b.max.x, (i & 2) == 0 ? b.min.y : b.max.y, (i & 4) == 0 ? b.min.z : b.max.z) - c;
+                    float z = Vector3.Dot(q, fwd);
+                    d = Mathf.Max(d, z + Mathf.Abs(Vector3.Dot(q, right)) / t, z + Mathf.Abs(Vector3.Dot(q, up)) / t);
+                }
+                return d;
+            }
+            if (Need(look) <= off.magnitude) return false;
+            fitLook = b.center;
+            pos = fitLook + fwd * Mathf.Max(off.magnitude, Need(fitLook));
+            return true;
+        }
+
         static bool LyingClip(string clip) => clip == "Death01" || clip == "Defeat_Slump" || clip.EndsWith("_Defeat", StringComparison.Ordinal);
 
         // The camera for a lying pose: the same direction as the standing shot (offset = camera - look), aimed at the middle

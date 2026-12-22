@@ -5,6 +5,42 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-22 | Ulfgar rebuilt
+change: Ulfgar has an open winged helm, steel grey armour and a storm teal cape.
+
+## 2026-12-21 | Dorian rebuilt
+new: Dorian is rebuilt to match his portrait card, with his anchor on its rope and his own set of moves.
+
+## 2026-12-21 | Ysabeau's glider wings
+change: Ysabeau is rebuilt to match her card, with canvas glider wings.
+
+## 2026-12-21 | Lighter capes
+fix: Lighter capes for five heroes, with the same look.
+fix: Leofric's and Pyrrhus's helms and shoulder armour keep their round shape.
+
+## 2026-12-21 | Morwenna's face
+fix: Morwenna's face no longer shows dark stripes on her cheek on the home screen.
+
+## 2026-12-21 | Swings in time
+fix: A sword, axe or spear now whooshes with the swing itself, not when the hero starts running at the enemy.
+new: Ashmira's change into the Ember Queen has a sound of its own, bursting into flame with her.
+
+## 2026-12-21 | Quick feedback | tester
+new: Spotted something? Hold three fingers still on the screen for a moment (F1 on a PC) and the feedback window opens with a picture of what you were looking at. A fight waits while you write.
+
+## 2026-12-21 | Stormbearer's cloth cape
+change: Stormbearer's cape is real storm grey-blue cloth that folds and sways.
+
+## 2026-12-21 | Nyssa's long cloak
+change: Nyssa wears a long dark cloak like her card.
+
+## 2026-12-21 | Cloth capes and a truer Nyssa
+change: Pyrrhus wears a dark cloth cape that hangs and sways, instead of a stiff red one.
+change: Leofric's cape is real cloth too: it hangs close down his back, sways as he moves and settles on the ground when he falls.
+change: Nyssa matches her portrait card: deep purple moth wings with glowing violet eye-spots, feathered antennae, near-black leather and a tattered grey cloak.
+fix: Nyssa's wings no longer stretch pale sheets to her arms.
+fix: Morwenna's upper arms join her shoulders cleanly.
+
 ## 2026-12-20 | Sparks keep their colour
 fix: Fire and ember sparks are orange again instead of pale yellow, and coloured sparks keep their colour.
 

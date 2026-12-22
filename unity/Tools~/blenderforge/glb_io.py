@@ -255,7 +255,7 @@ def set_geometry(j, binb, V, N, UV, J, W, F):
 
 def drop_unused(j, binb):
     """Leave out the accessors and bufferViews nothing refers to (the cape tools append a new mesh beside the one they replace:
-    Stormbearer carried 2.2 MB of it, 1.1 MB in the APK, L463). Everything still used keeps its bytes. Returns the new binary chunk."""
+    Stormbearer carried 2.2 MB of it, 1.1 MB in the APK, L464). Everything still used keeps its bytes. Returns the new binary chunk."""
     use = []   # every (owner, key) that names an accessor
     for m in j.get("meshes", []):
         for p in m["primitives"]:

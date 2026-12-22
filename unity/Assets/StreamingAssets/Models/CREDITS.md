@@ -42,7 +42,7 @@ converted from glTF to GLB without other changes. The female heroes' baked model
 
 ## Unity-only clips for the high-detail rig: `ubc_anims.glb` (phase F/G)
 
-The file holds 96 clips. 46 of them are all the clips of **Quaternius, Universal Animation Library (Standard / free tier)**, CC0 1.0, from the same GitHub mirror as above (github.com/J-Ponzo/gltf-universal-animation-library, `glTF/AnimationLibrary_Godot_Standard.gltf`, with the pack's CC0 LICENSE). Retargeted onto the Universal Base Characters 65-joint skeleton by `unity/Tools~/blenderforge/ual_retarget.py` (world-space rotation deltas per bone; hips translation scaled by leg length). **Before a store release, re-download from quaternius.com or itch and confirm the clips match.**
+The file holds 111 clips. 46 of them are all the clips of **Quaternius, Universal Animation Library (Standard / free tier)**, CC0 1.0, from the same GitHub mirror as above (github.com/J-Ponzo/gltf-universal-animation-library, `glTF/AnimationLibrary_Godot_Standard.gltf`, with the pack's CC0 LICENSE). Retargeted onto the Universal Base Characters 65-joint skeleton by `unity/Tools~/blenderforge/ual_retarget.py` (world-space rotation deltas per bone; hips translation scaled by leg length). **Before a store release, re-download from quaternius.com or itch and confirm the clips match.**
 
 The other 22 clips are the project's own, keyed in Blender on the same skeleton by
 `unity/Tools~/blenderforge/make_clips.py`: Defeat_Slump, Spear_Thrust, Hit_Kneel, Ult_LeapSlam, Ult_Whirlwind,
@@ -53,6 +53,8 @@ stay under a floor-length gown). `Tests~/CreditsTests.cs` checks that every clip
 `AnimStyle.HdClips` past the first 46 is named here.
 
 The heroes' own clips (hero action sets by rarity, `Core/Kit/HeroActions.cs`) are the project's own too, keyed in Blender on the same skeleton by `unity/Tools~/blenderforge/make_hero_clips.py` and merged into the file by `unity/Tools~/models/merge_clips.mjs` (no motion capture or outside animation): Sig_Ashmira_WardenIdle, Sig_Ashmira_SeedToss, Sig_Ashmira_Grace, Sig_Ashmira_Win, Sig_Ashmira_Flourish, Sig_Ashmira_Ignite, Sig_Ashmira_QueenIdle, Sig_Ashmira_SeedBlade, Sig_Ashmira_RisingCut, Sig_Ashmira_Blaze, Sig_Ashmira_Ripen, Sig_Ashmira_Pyre, Sig_Ilsabet_CometLash, Sig_Ilsabet_Backswing, Sig_Ilsabet_MeteorRing, Sig_Ilsabet_Starfall, Sig_Ilsabet_Win, Sig_Ilsabet_Flourish, Sig_Ilsabet_Idle, and her flail held in its guard through the shared walk, jog, hits, death and defeat (copies of those clips with her right arm re-posed: Sig_Ilsabet_Walk, Sig_Ilsabet_Run, Sig_Ilsabet_Hit, Sig_Ilsabet_BigHit, Sig_Ilsabet_HitHead, Sig_Ilsabet_Death, Sig_Ilsabet_Defeat, Sig_Ilsabet_Support, Sig_Ilsabet_Shoot).
+
+Dorian's own clip set (2026-12-18) is the project's own as well, keyed by the template `unity/Tools~/blenderforge/chain_set.py` (run inside make_hero_clips.py) on the same skeleton and merged by merge_clips.mjs; Idle, Strike, Strike2, Cast, Ult, Win and Flourish are authored, the rest are copies of the shared clips with the weapon arm re-posed into its carry. No motion capture or outside animation: Sig_Dorian_Idle, Sig_Dorian_Strike, Sig_Dorian_Strike2, Sig_Dorian_Cast, Sig_Dorian_Ult, Sig_Dorian_Win, Sig_Dorian_Flourish, Sig_Dorian_Walk, Sig_Dorian_Run, Sig_Dorian_Hit, Sig_Dorian_BigHit, Sig_Dorian_HitHead, Sig_Dorian_Death, Sig_Dorian_Defeat, Sig_Dorian_Support, Sig_Dorian_Shoot.
 
 ## High-detail heroes: kit parts (Universal Base Characters and Modular Character Outfits)
 
@@ -271,3 +273,12 @@ Morwenna was rebuilt from new front and face images made with Google Gemini (pro
 an image-to-3D mesh made with fal.ai TRELLIS. Her thorn crown, star orb and feather skirt are built in code by the project
 (`unity/Tools~/blenderforge/morw_parts.py`). Recipe: `unity/Tools~/blenderforge/build_morwenna.sh`; prompts, cut-out and raw mesh are in
 `unity/Tools~/artgen/sources/morwenna/`.
+
+## Dorian (rebuilt from his portrait card, 2026-12-18)
+
+Rebuilt from an owner-picked concept made with Google's Gemini image model through fal.ai's hosted `fal-ai/nano-banana`
+endpoint (project-written prompts, the portrait card as the reference): a base body without props, and his anchor as its own
+image. The body was turned into a high-detail mesh with fal.ai `fal-ai/trellis-2` (TRELLIS-2 by Microsoft, MIT licence) and
+the anchor with fal.ai `fal-ai/trellis` (MIT model), same terms as above. Remeshing, rigging, the chain links (procedural),
+repaints and the normal and AO maps baked from the high-detail mesh were made in-project with the blenderforge tools. Prompts,
+images and notes are in `unity/Tools~/artgen/sources/dorian/v2/`. The model is the project's own art.

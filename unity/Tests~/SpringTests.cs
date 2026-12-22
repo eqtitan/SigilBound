@@ -114,6 +114,22 @@ static class SpringTests
             check(s1.StepsTaken == 0, "spring: Low quality runs no simulation steps");
         }
 
+        // 4b. Low quality chains hang (SpringRig.LowHang, L474): a chain stored straight out to the side ends where the moving solver brings it
+        //     to rest, with no steps; without LowHang it keeps its stored shape
+        {
+            SpringSolver Side(float hang) => new SpringSolver(new[] { -1, 0, 1, 2 }, new[] { 0, -1, -1, -1 },
+                new[] { new SVec(0, 0, 0), new SVec(0.2f, 0, 0), new SVec(0.2f, 0, 0), new SVec(0.2f, 0, 0) }, Enumerable.Repeat(SQuat.Identity, 4).ToArray(),
+                Enumerable.Repeat(new SVec(0.2f, 0, 0), 4).ToArray(), new SpringRig { Stiffness = 0.5f, Drag = 0.5f, Gravity = 0.6f, JointRadius = 0.02f, MaxAngle = 75f, LowHang = hang });
+            var ar = new[] { SQuat.Identity }; var ap = new[] { new SVec(0, 3f, 0) }; var none = new SCapsule[0];
+            var stiff = Side(0f); var hung = Side(1f); var moving = Side(1f);
+            stiff.Update(1 / 60f, ar, ap, none, 0, true); hung.Update(1 / 60f, ar, ap, none, 0, true);
+            for (int f = 0; f < 900; f++) moving.Update(1 / 60f, ar, ap, none, 0, false);
+            float gap = Enumerable.Range(0, 4).Max(i => (hung.Tail(i) - moving.Tail(i)).Length);
+            check(Math.Abs(stiff.Tail(3).Y - 3f) < 1e-4f && gap < 0.03f && hung.StepsTaken == 0,
+                  $"spring: on Low a LowHang chain hangs where the moving one comes to rest (worst gap {gap * 100:0.0} cm), others keep their stored shape");
+            check(SpringRigs.Of("dorian", ChainKind.Chain).LowHang > 0f, "spring: Dorian's anchor chain hangs on Low too");
+        }
+
         // 5. a long gap (pause, off screen) restarts from rest instead of exploding
         {
             var s = Rig(8); var ar = new[] { SQuat.Identity }; var ap = new[] { new SVec(0, 0.9f, 0) }; var none = new SCapsule[0];
@@ -208,6 +224,257 @@ static class SpringTests
             float Level(SpringSolver f) { var n = SVec.Cross(f.Tail(2) - f.Head(0), f.Tail(5) - f.Head(3)); return Math.Abs(n.Y) / Math.Max(1e-6f, n.Length); }
             check(early == 0f, "spring: LayFlat waits LayDelay before laying a fan (a roll passes the floor band without it)");
             check(Level(on) > 0.95f, $"spring: LayFlat lays a lying hero's wing fan level, whole (plane normal {Level(on):0.00} of vertical)");
+        }
+
+        // 6d1. StrikeFold (Ysabeau's fan, L367): while a strike or ult plays (Striking) a standing hero's fan closes down her back in
+        //     StrikeFold seconds, out of the sword arm's way, and opens again after; without Striking it is untouched
+        {
+            SpringSolver Fan2(float strikeFold)
+            {
+                var par = new int[6]; var anc = new int[6]; var lp = new SVec[6]; var lr = new SQuat[6]; var ax = new SVec[6];
+                for (int c = 0; c < 2; c++)
+                    for (int k = 0; k < 3; k++)
+                    {
+                        int i = c * 3 + k; par[i] = k == 0 ? -1 : i - 1; anc[i] = k == 0 ? 0 : -1; lr[i] = SQuat.Identity;
+                        ax[i] = new SVec(c == 0 ? -0.12f : 0.12f, 0.16f, 0f); lp[i] = k == 0 ? new SVec(0, 0, 0) : ax[i - 1];
+                    }
+                return new SpringSolver(par, anc, lp, lr, ax, new SpringRig { Stiffness = 9f, Drag = 0.5f, JointRadius = 0.03f, MaxAngle = 20f, FloorBand = 0.25f, LayFlat = 1f, Under = 1f, Segments = 1f, StrikeFold = strikeFold });
+            }
+            var ar = new[] { SQuat.Identity }; var ap = new[] { new SVec(0, 1.3f, 0) }; var caps = new[] { ChainKinds.Ground() };
+            var on = Fan2(0.1f); var off = Fan2(0f); var plain = Fan2(0.1f);
+            void Step(int n) { for (int f5 = 0; f5 < n; f5++) { on.Update(1 / 60f, ar, ap, caps, 1, false); off.Update(1 / 60f, ar, ap, caps, 1, false); plain.Update(1 / 60f, ar, ap, caps, 1, false); } }
+            float Tip(SpringSolver x) => Math.Max(x.Tail(2).Y, x.Tail(5).Y);
+            Step(30); float open = Tip(on);
+            on.Striking = true; off.Striking = true; Step(9);
+            float closed = Tip(on), offTip = Tip(off);
+            float zig = Math.Max(QDist(on.Local[1], SQuat.Identity), QDist(on.Local[4], SQuat.Identity));   // a strike fold keeps each spar straight (StrikeFoldDeg; the zig-zag is for lying)
+            on.Striking = false; off.Striking = false; Step(30);
+            check(closed < open - 0.2f && Math.Abs(offTip - open) < 1e-3f, $"spring: StrikeFold closes a standing fan down her back while she strikes (tip {open:0.00} -> {closed:0.00} m; StrikeFold 0 stays {offTip:0.00})");
+            check(zig < 0.05f, $"spring: a strike fold keeps each folded spar straight, one flat panel (later joints off their rest by {zig:0.000})");
+            check(Math.Abs(Tip(on) - Tip(plain)) < 1e-3f, $"spring: StrikeFold opens the fan again after the strike (tip {Tip(on):0.00} vs never struck {Tip(plain):0.00})");
+        }
+
+        // 6d2. rib fan (Ysabeau's wings re-rigged, 4 rib chains a wing on one anchor, L367): a strike closes all 4 ribs of a wing onto
+        //     one line like a hand fan and they open again after; lying, every rib of a wing Z-folds to the same side (ribs that
+        //     picked opposite sides splayed the folded fan into a V and a crumpled star)
+        {
+            float[] angs = { 15f, 51f, 86f, 112f };
+            SpringSolver Ribs(bool level = false, float sweep = 0f, float lift = 0f, float zig = 0f)
+            {
+                int n = 2 * angs.Length * 3; var par = new int[n]; var anc = new int[n]; var lp = new SVec[n]; var lr = new SQuat[n]; var ax = new SVec[n];
+                for (int c = 0; c < 2 * angs.Length; c++)
+                {
+                    float sd = c < angs.Length ? 1f : -1f, a = angs[c % angs.Length] * (float)Math.PI / 180f;
+                    var d = (level ? new SVec(sd * (float)Math.Sin(a), -0.15f, -(float)Math.Cos(a)) : new SVec(sd * (float)Math.Sin(a), -(float)Math.Cos(a), -0.02f)).Normalized * 0.16f;
+                    for (int k = 0; k < 3; k++)
+                    {
+                        int i = c * 3 + k; par[i] = k == 0 ? -1 : i - 1; anc[i] = k == 0 ? 0 : -1; lr[i] = SQuat.Identity;
+                        ax[i] = d; lp[i] = k == 0 ? new SVec(0, 0, -0.1f) : d;
+                    }
+                }
+                return new SpringSolver(par, anc, lp, lr, ax, new SpringRig { Stiffness = 9f, Drag = 0.5f, JointRadius = 0.03f, MaxAngle = 20f, FloorBand = 0.25f, LieHeight = 0.35f, LayFlat = 1f, Under = 1f, Segments = 1f, StrikeFold = 0.1f, StrikeFoldDeg = 15f, Sweep = sweep, Lift = lift, StrikeZig = zig });
+            }
+            var ar = new[] { SQuat.Identity }; var ap = new[] { new SVec(0, 1.3f, 0) }; var caps = new[] { ChainKinds.Ground() };
+            var on = Ribs(); var plain = Ribs();
+            void Step(int n) { for (int f5 = 0; f5 < n; f5++) { on.Update(1 / 60f, ar, ap, caps, 1, false); plain.Update(1 / 60f, ar, ap, caps, 1, false); } }
+            SVec Dir(SpringSolver x, int rib, int bone) { int i = rib * 3 + bone; return (x.Tail(i) - x.Head(i)).Normalized; }
+            float Spread(SpringSolver x, int bone)
+            {
+                float worst = 1f;
+                for (int sd = 0; sd < 2; sd++) for (int p = 0; p < angs.Length; p++) for (int q = p + 1; q < angs.Length; q++)
+                    worst = Math.Min(worst, SVec.Dot(Dir(x, sd * angs.Length + p, bone), Dir(x, sd * angs.Length + q, bone)));
+                return (float)(Math.Acos(Math.Min(1f, worst)) * 180 / Math.PI);
+            }
+            Step(30); float open = Spread(on, 0);
+            on.Striking = true; Step(12); float closed = Spread(on, 0);
+            on.Striking = false; Step(40);
+            float back = 0; for (int i = 0; i < 2 * angs.Length * 3; i++) back = Math.Max(back, (on.Tail(i) - plain.Tail(i)).Length);
+            check(open > 60f && closed < 2f, $"spring: a strike closes every rib of a wing onto one line, like a hand fan (spread {open:0} -> {closed:0.0} deg)");
+            check(back < 1e-3f, $"spring: the rib fan opens again after the strike ({back * 100:0.00} cm from never struck)");
+            // a fan spread nearly LEVEL behind her (Ysabeau's own rest): the strike fold aims each closed wing down her back,
+            // 15 degrees to its side; folded in the fan's own plane the two wings stood out as an X of rods, one past her head
+            // (fresh review of real build 50348861955, L367 pass 9)
+            {
+                var lv = Ribs(true); var ar2 = new[] { SQuat.Identity }; var ap2 = new[] { new SVec(0, 1.3f, 0) };
+                for (int f6 = 0; f6 < 30; f6++) lv.Update(1 / 60f, ar2, ap2, caps, 1, false);
+                lv.Striking = true; for (int f6 = 0; f6 < 12; f6++) lv.Update(1 / 60f, ar2, ap2, caps, 1, false);
+                var wr = Dir(lv, 1, 0); var wl = Dir(lv, angs.Length + 1, 0);
+                float vee = (float)(Math.Acos(Math.Min(1f, SVec.Dot(wr, wl))) * 180 / Math.PI);
+                check(wr.Y < -0.8f && wl.Y < -0.8f && vee < 45f && wr.X * wl.X < 0f, $"spring: a level rib fan folds down her back in a strike (wing dirs y {wr.Y:0.00} / {wl.Y:0.00}, {vee:0} deg apart)");
+            }
+            // swept (SpringRig.Sweep 30): standing, each wing's tips sit further back (-z) than unswept, the same on both sides; a
+            // strike fold eases the sweep out, so the closed wings land where the unswept ones do (L367 pass 9)
+            {
+                var sw = Ribs(false, 30f); var un = Ribs(); var ar3 = new[] { SQuat.Identity }; var ap3 = new[] { new SVec(0, 1.3f, 0) };
+                void Both(int n3) { for (int f7 = 0; f7 < n3; f7++) { sw.Update(1 / 60f, ar3, ap3, caps, 1, false); un.Update(1 / 60f, ar3, ap3, caps, 1, false); } }
+                Both(60); int tR = 3 * 3 - 1, tL = (angs.Length + 3) * 3 - 1;
+                float backR = un.Tail(tR).Z - sw.Tail(tR).Z, backL = un.Tail(tL).Z - sw.Tail(tL).Z;
+                sw.Striking = true; un.Striking = true; Both(30);
+                float gap = 0; for (int i = 0; i < 2 * angs.Length * 3; i++) gap = Math.Max(gap, (sw.Tail(i) - un.Tail(i)).Length);
+                check(backR > 0.03f && backL > 0.03f && Math.Abs(backR - backL) < 0.01f && gap < 0.01f, $"spring: a swept fan stands back on both sides and folds where the unswept one does (tips back {backR * 100:0.0} / {backL * 100:0.0} cm, folded gap {gap * 100:0.00} cm)");
+            }
+            // squared and plumb (SpringRig.Square 0.7, Plumb 1): her chest turned 40 degrees and leant 25, the open fan's face keeps
+            // 0.3 of the turn and none of the lean; a strike fold lands where the plain fan's does, and lying it changes nothing
+            // (Ysabeau's fans showed 0.3 of their face on the hero screen, L367 pass 16)
+            {
+                var sq = Ribs(false, 0f, 10f); sq.Rig.Square = 0.7f; sq.Rig.Plumb = 1f; var un = Ribs(false, 0f, 10f); var id = Ribs(false, 0f, 10f);
+                float yw = 40f * (float)Math.PI / 360f, pt = 25f * (float)Math.PI / 360f;
+                var tw = new[] { (new SQuat(0, (float)Math.Sin(yw), 0, (float)Math.Cos(yw)) * new SQuat((float)Math.Sin(pt), 0, 0, (float)Math.Cos(pt))).Normalized };
+                var a0 = new[] { SQuat.Identity }; var ap5 = new[] { new SVec(0, 1.3f, 0) };
+                // the first update is on the bind pose, as the game's (the fan's back is read from it)
+                sq.Update(1 / 60f, a0, ap5, caps, 1, false); un.Update(1 / 60f, a0, ap5, caps, 1, false);
+                void Run5(SQuat[] r, int n5) { for (int f9 = 0; f9 < n5; f9++) { sq.Update(1 / 60f, r, ap5, caps, 1, false); un.Update(1 / 60f, r, ap5, caps, 1, false); } }
+                for (int f9 = 0; f9 < 90; f9++) id.Update(1 / 60f, a0, ap5, caps, 1, false);
+                Run5(tw, 90);
+                (float az, float el) Face(SpringSolver x)
+                {
+                    var n5 = SVec.Cross((x.Tail(2) - x.Head(0)).Normalized, (x.Tail(3 * 3 + 2) - x.Head(3 * 3)).Normalized).Normalized; if (n5.Z < 0) n5 = n5 * -1f;
+                    return ((float)(Math.Atan2(n5.X, n5.Z) * 180 / Math.PI), (float)(Math.Asin(n5.Y) * 180 / Math.PI));
+                }
+                var fs = Face(sq); var fu = Face(un); var fi = Face(id);
+                check(Math.Abs(fu.az - fi.az) > 35f && Math.Abs(fs.az - fi.az) > 8f && Math.Abs(fs.az - fi.az) < 16f && Math.Abs(fu.el - fi.el) > 20f && Math.Abs(fs.el - fi.el) < 3f,
+                    $"spring: Square and Plumb keep an open fan square behind her and upright (face turned {Math.Abs(fu.az - fi.az):0} -> {Math.Abs(fs.az - fi.az):0} deg, tipped {Math.Abs(fu.el - fi.el):0} -> {Math.Abs(fs.el - fi.el):0} deg)");
+                sq.Striking = true; un.Striking = true; Run5(tw, 30);
+                float gap5 = 0; for (int i = 0; i < 2 * angs.Length * 3; i++) gap5 = Math.Max(gap5, (sq.Tail(i) - un.Tail(i)).Length);
+                sq.Striking = false; un.Striking = false;
+                float lie = 90f * (float)Math.PI / 360f; var dn = new[] { (new SQuat(0, (float)Math.Sin(yw), 0, (float)Math.Cos(yw)) * new SQuat(-(float)Math.Sin(lie), 0, 0, (float)Math.Cos(lie))).Normalized };
+                var ap6 = new[] { new SVec(0, 0.6f, 0) }; float gap6 = 0;
+                for (int f9 = 0; f9 < 90; f9++) { sq.Update(1 / 60f, dn, ap6, caps, 1, false); un.Update(1 / 60f, dn, ap6, caps, 1, false); }
+                for (int i = 0; i < 2 * angs.Length * 3; i++) gap6 = Math.Max(gap6, (sq.Tail(i) - un.Tail(i)).Length);
+                check(gap5 < 0.01f && gap6 < 0.01f, $"spring: a squared fan folds in a strike and lies where the plain one does (gap {gap5 * 100:0.00} / {gap6 * 100:0.00} cm)");
+            }
+            // gathered (SpringRig.StrikeGather 0.5): the first half of a strike fold closes the fan on its top rib, every rib still at
+            // full length; the second half stows it where the plain fold does. Folding every rib straight down took Ysabeau's low
+            // ribs through her sword forearm, and a 0.1 s fold read as the wings vanishing (real build 50573054358, L367 pass 17)
+            {
+                var ga = Ribs(false, 0f, 0f, 1f); ga.Rig.StrikeGather = 0.5f; ga.Rig.StrikeFold = 0.2f; var pl = Ribs(false, 0f, 0f, 1f); pl.Rig.StrikeFold = 0.2f;
+                var ar7 = new[] { SQuat.Identity }; var ap7 = new[] { new SVec(0, 1.3f, 0) };
+                void Two(int n7) { for (int f7 = 0; f7 < n7; f7++) { ga.Update(1 / 60f, ar7, ap7, caps, 1, false); pl.Update(1 / 60f, ar7, ap7, caps, 1, false); } }
+                Two(30); var topR = Dir(ga, angs.Length - 1, 0); var topL = Dir(ga, 2 * angs.Length - 1, 0);
+                ga.Striking = true; pl.Striking = true; Two(6);
+                float off = 0f, reach = 1f;
+                for (int c7 = 0; c7 < 2 * angs.Length; c7++)
+                {
+                    off = Math.Max(off, (float)(Math.Acos(Math.Min(1f, SVec.Dot(Dir(ga, c7, 0), c7 < angs.Length ? topR : topL))) * 180 / Math.PI));
+                    reach = Math.Min(reach, (ga.Tail(c7 * 3 + 2) - ga.Head(c7 * 3)).Length);
+                }
+                Two(30); float gap7 = 0; for (int i = 0; i < 2 * angs.Length * 3; i++) gap7 = Math.Max(gap7, (ga.Tail(i) - pl.Tail(i)).Length);
+                check(off < 8f && reach > 0.44f && gap7 < 0.01f, $"spring: a gathered strike fold closes the fan on its top rib, then stows it where the plain fold does (ribs {off:0} deg off the top rib at full length {reach * 100:0} cm, stowed gap {gap7 * 100:0.00} cm)");
+            }
+            // arm yield (SpringRig.ArmYield 60): in a strike an open fan swings back, as one piece, behind an arm put through its sail,
+            // and opens again when the arm leaves; the other wing stays; it only acts in a strike clip; off (0) the sweepers are not
+            // read at all; Low quality (kinematic) yields too. Ysabeau's strike fold was ragged sticks for 1.8 s (L367 pass 18)
+            {
+                SpringSolver Y(float deg) { var x = Ribs(); x.Rig.StrikeFold = 0f; x.Rig.ArmYield = deg; x.Rig.YieldMargin = 0.03f; return x; }
+                var arY = new[] { SQuat.Identity }; var apY = new[] { new SVec(0, 1.3f, 0) };
+                // a forearm through the +x fan from the front, level with its root, 25 cm out
+                var arm = new[] { new SCapsule { A = new SVec(0.25f, 1.3f, 0.10f), B = new SVec(0.25f, 1.3f, -0.25f), R = 0.045f } };
+                var yl = Y(60f); var twin = Y(60f); var never = Y(60f); var off = Y(0f); var bare = Y(0f); var idle = Y(60f);
+                var all = new[] { yl, twin, never, off, bare, idle };
+                void RunY(int nY) { for (int f8 = 0; f8 < nY; f8++) foreach (var x in all) x.Update(1 / 60f, arY, apY, caps, 1, false); }
+                RunY(30);
+                yl.SetSweepers(arm, 1); twin.SetSweepers(arm, 1); off.SetSweepers(arm, 1); idle.SetSweepers(arm, 1);
+                yl.Striking = twin.Striking = never.Striking = off.Striking = bare.Striking = true;
+                RunY(20);
+                // the sail's sweep at the arm's height (rib 2 of the +x wing is the level one) against the arm's far end, seen from above about the root
+                float Sweep(SpringSolver x, int rib) { var d = x.Tail(rib * 3 + 2) - x.Head(rib * 3); return (float)(Math.Atan2(-d.Z, Math.Abs(d.X)) * 180 / Math.PI); }
+                float armAz = (float)(Math.Atan2(0.25f - 0.1f, 0.25f) * 180 / Math.PI), hi = Math.Max(yl.YieldDeg(0), yl.YieldDeg(1)), lo = Math.Min(yl.YieldDeg(0), yl.YieldDeg(1));
+                float sailAz = Math.Min(Sweep(yl, 2), Sweep(yl, 3)), otherAz = Math.Max(Sweep(yl, angs.Length + 2), Sweep(yl, angs.Length + 3));
+                float spanY = (float)(Math.Acos(SVec.Dot(Dir(yl, 0, 0), Dir(yl, angs.Length - 1, 0))) * 180 / Math.PI);
+                check(hi > 25f && lo < 0.5f && sailAz > armAz && otherAz < 10f && spanY > 90f,
+                    $"spring: ArmYield swings the open fan back behind an arm through its sail, the other wing stays, the fan stays open (yield {hi:0} / {lo:0.0} deg, sail {sailAz:0} deg vs arm {armAz:0} deg, other wing {otherAz:0} deg, fan still {spanY:0} deg wide)");
+                bool same = true, untouched = true, idleStill = Math.Max(idle.YieldDeg(0), idle.YieldDeg(1)) == 0f;
+                for (int i = 0; i < 2 * angs.Length * 3; i++)
+                {
+                    same &= yl.Local[i].X == twin.Local[i].X && yl.Local[i].Y == twin.Local[i].Y && yl.Local[i].Z == twin.Local[i].Z && yl.Local[i].W == twin.Local[i].W;
+                    untouched &= off.Local[i].X == bare.Local[i].X && off.Local[i].Y == bare.Local[i].Y && off.Local[i].Z == bare.Local[i].Z && off.Local[i].W == bare.Local[i].W;
+                }
+                check(same && untouched && idleStill, $"spring: ArmYield is deterministic ({same}), off by default leaves a fan exactly as it was ({untouched}) and does nothing outside a strike clip ({idleStill})");
+                yl.SetSweepers(arm, 0); twin.SetSweepers(arm, 0); RunY(120);
+                float gapY = 0; for (int i = 0; i < 2 * angs.Length * 3; i++) gapY = Math.Max(gapY, (yl.Tail(i) - never.Tail(i)).Length);
+                check(Math.Max(yl.YieldDeg(0), yl.YieldDeg(1)) < 0.5f && gapY < 0.01f, $"spring: ArmYield opens the fan again once the arm has left (yield {Math.Max(yl.YieldDeg(0), yl.YieldDeg(1)):0.00} deg, tips {gapY * 100:0.00} cm from a fan never pushed)");
+                var low = Y(60f); low.Update(1 / 60f, arY, apY, caps, 1, true); low.SetSweepers(arm, 1); low.Striking = true; low.Update(1 / 60f, arY, apY, caps, 1, true);
+                check(Math.Max(low.YieldDeg(0), low.YieldDeg(1)) > 25f && Math.Min(Sweep(low, 2), Sweep(low, 3)) > armAz, $"spring: ArmYield clears the arm on Low quality too (kinematic, yield {Math.Max(low.YieldDeg(0), low.YieldDeg(1)):0} deg)");
+                var sw8 = System.Diagnostics.Stopwatch.StartNew(); yl.SetSweepers(arm, 1); for (int f8 = 0; f8 < 600; f8++) yl.Update(1 / 60f, arY, apY, caps, 1, false); sw8.Stop();
+                check(sw8.Elapsed.TotalMilliseconds / 600 < 0.5, $"spring: an ArmYield fan of 24 joints steps in {sw8.Elapsed.TotalMilliseconds / 600 * 1000:0} microseconds (budget 500)");
+            }
+            // lie spread (SpringRig.LieSpread 0.02): dying on her back the fan stays open and comes to rest on the ground, every joint at
+            // or just over the lying height, none under the floor, none standing up; without it the lying fold closes it under her (L367 pass 18)
+            {
+                SpringSolver Lie(float h) { var x = Ribs(); x.Rig.StrikeFold = 0f; x.Rig.LieHeight = 0f; x.Rig.Cupped = 1f; x.Rig.LieSpread = h; return x; }
+                var sp = Lie(0.02f); var fo = Lie(0f); var up0 = new[] { SQuat.Identity }; var at0 = new[] { new SVec(0, 1.3f, 0) };
+                for (int f8 = 0; f8 < 30; f8++) { sp.Update(1 / 60f, up0, at0, caps, 1, false); fo.Update(1 / 60f, up0, at0, caps, 1, false); }
+                sp.Lying = true; fo.Lying = true; float minY = 9f, maxY = -9f;
+                for (int f8 = 0; f8 <= 60; f8++)
+                {   // she tips over backwards in half a second and lies for another half
+                    float t8 = Math.Min(1f, f8 / 30f), an = -90f * t8 * (float)Math.PI / 360f;
+                    var rr = new[] { new SQuat((float)Math.Sin(an), 0, 0, (float)Math.Cos(an)) }; var pp = new[] { new SVec(0, 1.3f - 1.2f * t8, 0) };
+                    sp.Update(1 / 60f, rr, pp, caps, 1, false); fo.Update(1 / 60f, rr, pp, caps, 1, false);
+                    for (int i = 0; i < 2 * angs.Length * 3; i++) minY = Math.Min(minY, sp.Tail(i).Y);
+                }
+                for (int i = 0; i < 2 * angs.Length * 3; i++) maxY = Math.Max(maxY, sp.Tail(i).Y);
+                float Wide(SpringSolver x) => (float)(Math.Acos(Math.Max(-1f, Math.Min(1f, SVec.Dot(Dir(x, 0, 0), Dir(x, angs.Length - 1, 0))))) * 180 / Math.PI);
+                float Out(SpringSolver x) { float o = 0; for (int c8 = 0; c8 < 2 * angs.Length; c8++) { var d = x.Tail(c8 * 3 + 2) - x.Head(c8 * 3); o = Math.Max(o, (float)Math.Sqrt(d.X * d.X + d.Z * d.Z)); } return o; }
+                check(sp.SpreadAmount > 0.99f && minY > 0.02f - 2e-3f && maxY < 0.035f && Wide(sp) > 70f && Out(sp) > 0.4f && Out(fo) < Out(sp) - 0.1f,
+                    $"spring: LieSpread lays the open fan on the ground beside her (joints {minY * 100:0.0}..{maxY * 100:0.0} cm up through the fall and after, fan {Wide(sp):0} deg wide, ribs reach {Out(sp) * 100:0} cm out; the lying fold {Out(fo) * 100:0} cm)");
+            }
+            // menu pose (SpringRig.MenuPose, SpringSolver.SetMenu): shown on a menu the fans take a pose of their own (Ysabeau's wings
+            // rolled up and squared so both read as sails on the hero page, L367 pass 19). Off by default: the flag alone, or the
+            // settings alone, change nothing. Set, the pose is there at once; a strike eases it out and the idle after eases it back.
+            {
+                SpringSolver M(float pose) { var x = Ribs(); x.Rig.StrikeFold = 0f; x.Rig.MenuPose = pose; x.Rig.MenuSquare = 1f; x.Rig.MenuSweep = -30f; x.Rig.MenuRoll = 45f; x.Rig.MenuLift = 15f; return x; }
+                SpringSolver P0() { var x = Ribs(); x.Rig.StrikeFold = 0f; return x; }
+                var arM = new[] { SQuat.Identity }; var apM = new[] { new SVec(0, 1.3f, 0) }; int nM = 2 * angs.Length * 3;
+                bool Same(SpringSolver x, SpringSolver y) { for (int i = 0; i < nM; i++) { var d = x.Tail(i) - y.Tail(i); if (d.X != 0f || d.Y != 0f || d.Z != 0f) return false; } return true; }
+                float TipY(SpringSolver x) { float y = 0; for (int c8 = 0; c8 < 2 * angs.Length; c8++) y += x.Tail(c8 * 3 + 2).Y; return y / (2 * angs.Length); }
+                void Run(SpringSolver x, int frames, bool low = false) { for (int f8 = 0; f8 < frames; f8++) x.Update(1 / 60f, arM, apM, caps, 1, low); }
+                var plain0 = P0(); var flagOnly = M(0f); flagOnly.SetMenu(true); var setOnly = M(1f); var on1 = M(1f); on1.SetMenu(true); var on2 = M(1f); on2.SetMenu(true);
+                Run(plain0, 120); Run(flagOnly, 120); Run(setOnly, 120); Run(on1, 120); Run(on2, 120);
+                check(Same(plain0, flagOnly) && Same(plain0, setOnly) && flagOnly.MenuAmount == 0f && setOnly.MenuAmount == 0f,
+                    "spring: the menu flag without MenuPose, and MenuPose without the flag, leave a fan exactly as it was (bit for bit over 120 frames)");
+                float mir = 0f; for (int c8 = 0; c8 < angs.Length; c8++) { var l8 = on1.Tail(c8 * 3 + 2); var r8 = on1.Tail((c8 + angs.Length) * 3 + 2); mir = Math.Max(mir, Math.Max(Math.Abs(l8.X + r8.X), Math.Max(Math.Abs(l8.Y - r8.Y), Math.Abs(l8.Z - r8.Z)))); }
+                check(on1.MenuAmount == 1f && TipY(on1) > TipY(plain0) + 0.1f && mir < 2e-3f && Same(on1, on2),
+                    $"spring: on a menu a MenuPose fan takes its pose at once, both wings alike (rib tips {(TipY(on1) - TipY(plain0)) * 100:0} cm higher than in battle, left and right within {mir * 1000:0.0} mm, two runs identical)");
+                // a strike (a tap on the hero page) eases the pose out to the battle one with no jump, and the idle after eases it back
+                float before = TipY(on1), step = 0f, last = before; on1.Striking = true; float mid = -1f;
+                for (int f8 = 0; f8 < 60; f8++) { Run(on1, 1); float y = TipY(on1); step = Math.Max(step, Math.Abs(y - last)); last = y; if (f8 == 3) mid = on1.MenuAmount; }
+                float struck = TipY(on1); bool out0 = on1.MenuAmount == 0f; on1.Striking = false;
+                for (int f8 = 0; f8 < 90; f8++) { Run(on1, 1); float y = TipY(on1); step = Math.Max(step, Math.Abs(y - last)); last = y; }
+                check(out0 && mid > 0f && mid < 1f && Math.Abs(struck - TipY(plain0)) < 0.01f && on1.MenuAmount == 1f && Math.Abs(TipY(on1) - before) < 0.01f && step < 0.08f && step < (before - struck) * 0.4f,
+                    $"spring: a strike eases the menu pose out to the battle pose and the idle after eases it back (part way after 4 frames {mid:0.00}, tips within {Math.Abs(struck - TipY(plain0)) * 1000:0} mm of battle, back within {Math.Abs(TipY(on1) - before) * 1000:0} mm, largest step {step * 1000:0} mm a frame of a {(before - struck) * 1000:0} mm move)");
+                // Low quality (kinematic): the pose is still taken, with no simulation
+                var low1 = M(1f); low1.SetMenu(true); Run(low1, 2, true); var low0 = P0(); Run(low0, 2, true);
+                check(low1.MenuAmount == 1f && TipY(low1) > TipY(low0) + 0.1f, $"spring: on Low quality the menu pose is still taken (rib tips {(TipY(low1) - TipY(low0)) * 100:0} cm higher)");
+                // MenuLowRib: only the lowest rib of the wing on the back's -x turns up more; every other rib stays where it was
+                {
+                    var lo = M(1f); lo.Rig.MenuLowRib = 20f; lo.SetMenu(true); var no = M(1f); no.SetMenu(true); Run(lo, 120); Run(no, 120); int moved = 0, which = -1; float rise = 0f;
+                    for (int c8 = 0; c8 < 2 * angs.Length; c8++) { var d8 = lo.Tail(c8 * 3 + 2) - no.Tail(c8 * 3 + 2); if (d8.Length > 1e-3f) { moved++; which = c8; rise = d8.Y; } }
+                    check(moved == 1 && which == angs.Length && rise > 0.03f && no.Tail(which * 3 + 2).X < 0f, $"spring: MenuLowRib lifts only the lowest rib of the weapon-side wing ({moved} rib moved, rib {which}, its tip {rise * 100:0} cm higher)");
+                }
+                var sw9 = System.Diagnostics.Stopwatch.StartNew(); Run(on2, 600); sw9.Stop();
+                check(sw9.Elapsed.TotalMilliseconds / 600 < 0.5, $"spring: a menu-pose fan of 24 joints steps in {sw9.Elapsed.TotalMilliseconds / 600 * 1000:0} microseconds (budget 500)");
+            }
+            // a level fan lifted upright (SpringRig.Lift 40) stands taller and less deep standing; with StrikeZig a strike folds each
+            // closed rib into a bundle near its root instead of a 0.48 m rod (fresh review of real build 50434001018, L367 pass 10)
+            {
+                var flat = Ribs(true); var up = Ribs(true, 0f, 40f); var zz = Ribs(true, 0f, 0f, 1f); var ar4 = new[] { SQuat.Identity }; var ap4 = new[] { new SVec(0, 1.3f, 0) };
+                void All(int n4) { for (int f8 = 0; f8 < n4; f8++) { flat.Update(1 / 60f, ar4, ap4, caps, 1, false); up.Update(1 / 60f, ar4, ap4, caps, 1, false); zz.Update(1 / 60f, ar4, ap4, caps, 1, false); } }
+                All(60);
+                float Depth(SpringSolver x) { float d = 0; for (int c = 0; c < 2 * angs.Length; c++) d = Math.Max(d, -x.Tail(c * 3 + 2).Z); return d; }
+                float dFlat = Depth(flat), dUp = Depth(up);
+                check(dUp < dFlat - 0.1f, $"spring: Lift stands a level fan upright (deepest tip behind her {dFlat * 100:0} -> {dUp * 100:0} cm)");
+                zz.Striking = true; flat.Striking = true; All(30);
+                float Reach(SpringSolver x) { float m = 0; for (int c = 0; c < 2 * angs.Length; c++) m = Math.Max(m, (x.Tail(c * 3 + 2) - x.Head(c * 3)).Length); return m; }
+                float rz = Reach(zz), rs = Reach(flat);
+                check(rz < 0.25f && rs > 0.4f, $"spring: StrikeZig folds each closed rib into a bundle near its root (tip reach {rs * 100:0} -> {rz * 100:0} cm)");
+                zz.Striking = false; All(60); var calm = Ribs(true); for (int f8 = 0; f8 < 120; f8++) calm.Update(1 / 60f, ar4, ap4, caps, 1, false);
+                float back2 = 0; for (int i = 0; i < 2 * angs.Length * 3; i++) back2 = Math.Max(back2, (zz.Tail(i) - calm.Tail(i)).Length);
+                check(back2 < 1e-3f, $"spring: a zig-zag strike fold opens again after ({back2 * 100:0.00} cm from never struck)");
+            }
+            // she falls face down: her up axis lies along the floor, her back faces the sky, the anchor near the floor
+            on.Lying = true; ar[0] = SQuat.FromTo(new SVec(0, 1, 0), new SVec(0, 0, 1)); ap[0] = new SVec(0, 0.05f, 0); Step(90);
+            float zig = Math.Max(Spread(on, 1), Spread(on, 2));
+            check(zig < 10f, $"spring: lying, every rib of a wing folds to the same side (later bones {zig:0.0} deg apart; {on.LayState})");
         }
 
         // 6d. lying hold (LieHeight without FloorBand, wings, L253): while the chain root is low the chain eases back to its

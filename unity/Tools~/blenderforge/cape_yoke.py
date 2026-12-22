@@ -122,7 +122,7 @@ def main():
         else: assert (ob, oa) in edges; rim += [(oa, ob, ib), (oa, ib, ia)]
     F2 = np.concatenate([F, fo, fi, np.array(rim)])
     keep = np.unique(F2); m = -np.ones(len(V2), int); m[keep] = np.arange(len(keep)); F2 = m[F2]; V2, N2, UV2, J2, W2 = (x[keep] for x in (V2, N2, UV2, J2, W2))
-    print("cape_yoke: face shape rows renumbered:", remap_shapes(j, binb, m))   # or his jaw pulls the wrong strands of beard (Ulfgar, L460)
+    print("cape_yoke: face shape rows renumbered:", remap_shapes(j, binb, m))   # or his jaw pulls the wrong strands of beard (Ulfgar, L476)
     # closed check on the cape alone: every edge used once each way
     cf = F2[(F2 >= m[O.min()]).all(1)]; e = np.concatenate([cf[:, [0, 1]], cf[:, [1, 2]], cf[:, [2, 0]]]); es = {tuple(x) for x in e.tolist()}
     openn = sum((y, x) not in es for x, y in es)
