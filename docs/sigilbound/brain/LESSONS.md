@@ -5075,3 +5075,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: after adding geometry, read the "Band decimation" line of prepare-models. If the hero's own line changed from "already under the target" to a number, make the new part lighter until it fits, or render the trimmed copy (band-decimate.mjs IN OUT 23520) beside the committed one, head and body close up, before asking for a build. Judge the shipped copy, never the committed GLB.
 - Related: L454, L284, L283, L282, L418
 - Evidence: build 50819146985 frames run-back, run-2, attack-1, hit; branch claude/ulfgar-open-helm-cape.
+
+## L477 - CI checks stayed green while the game tests failed, because tee hid their exit code
+- Status: solved
+- Systems: ci, tooling
+- Symptom: main build 2370 (#314) printed "FAIL ci workflow: CLAUDE.md's sim rule ..." and "1 check(s) failed." in its checks job, and the job was green. The Release Captain's full local run failed on the same commit.
+- Cause: the step ran `dotnet run ... | tee "$RUNNER_TEMP/tests.log"` with no `shell:` key. GitHub then runs `bash -e {0}`, which has no pipefail, so the pipeline's status is tee's 0. Its comment said "bash runs with -o pipefail", which was only true for steps that set `shell: bash` (then `bash --noprofile --norc -eo pipefail {0}`). The video step's encode `| tee` had the same hole, so its warning never fired.
+- Fix: `shell: bash` on the test step; the encode pipe runs in `(set -o pipefail; ...)` so a failure reaches its warning without changing the rest of that step. CiWorkflowTests now fails if any run line piping into tee has neither.
+- Prevention: a pipe into tee, grep or head drops the left side's failure unless pipefail is on; GitHub's default bash has it only with an explicit `shell: bash`. A gate that passes while its log says FAIL is broken: when local and CI disagree, read CI's log, not its colour. The lead checked the last 60 green main builds: all say "All checks passed.".
+- Related: L001, L005
+- Evidence: run 51141942714 (build 2370) checks log; .github/workflows/sigilbound-unity.yml; unity/Tests~/CiWorkflowTests.cs

@@ -87,6 +87,19 @@ static class CiWorkflowTests
             "ci workflow: sims-scope reads balance-paths.txt; sims runs campaign 200, roles, titandmg and SimGate in 30 minutes or less");
         string probes = File.ReadAllText(Path.Combine(repo, "unity", "Tests~", "CombatStats.cs"));
         check(Regex.Matches(probes, @"PinTitanDay\(g, k\);").Count == 2, "ci workflow: the titandmg probe pins each fight's clock (the Titan's element is the weekday's; L038, L168)");
+        // A pipe into tee keeps the left side's failure only under pipefail: GitHub's default bash -e has none, so a failing test run
+        // went green (main build 2370, L477). Each run line piping into tee needs shell: bash on its step or set -o pipefail on the line.
+        {
+            var lines = y.Split('\n'); var bad = new List<string>(); int teeLines = 0;
+            for (int i = 0; i < lines.Length; i++)
+            {
+                if (!Regex.IsMatch(lines[i], @"\|\s*tee\b") || lines[i].TrimStart().StartsWith("#")) continue;
+                teeLines++; int st = i; while (st > 0 && !Regex.IsMatch(lines[st], @"^\s*- (name|uses|run):")) st--;
+                bool shellBash = false; for (int k = st; k < i; k++) if (Regex.IsMatch(lines[k], @"^\s*shell:\s*bash\s*$")) shellBash = true;
+                if (!shellBash && !lines[i].Contains("set -o pipefail")) bad.Add($"line {i + 1}");
+            }
+            check(teeLines >= 2 && bad.Count == 0, $"ci workflow: every pipe into tee keeps the left side's failure (shell: bash or set -o pipefail; {teeLines} found, without: {(bad.Count == 0 ? "none" : string.Join(", ", bad))})");
+        }
         // The rule moved from CLAUDE.md to the Core rule file, which loads when a Core file is opened (PR 314).
         string coreRule = Path.Combine(repo, ".claude", "rules", "core.md"), simRule = File.Exists(coreRule) ? File.ReadAllText(coreRule) : "";
         check(simRule.Contains("balance-paths.txt") && simRule.Contains("CI `sims` table"), "ci workflow: the Core rule file's sim rule points at the CI sims job");
