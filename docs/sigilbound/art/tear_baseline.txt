@@ -79,7 +79,7 @@ aelira area=646 loose=0 still=0 sunk=25 float=0 holes=7097
 agathe area=153 loose=0 still=0 sunk=12 float=32 holes=3477
 aldric area=451 loose=0 still=0 sunk=12 float=14 holes=8620
 amber area=137 loose=0 still=0 sunk=22 float=186 holes=9575
-ambrose area=713 loose=0 still=49 sunk=23 float=128 holes=3106
+ambrose area=205 loose=0 still=216 sunk=41 float=0 holes=2
 ansel area=413 loose=0 still=310 sunk=25 float=256 holes=4138
 # ashmira: offline measure 2026-12-02 (aaa/new-hero-ashmira, PR #85), frames looked at (sweep every 4th frame, battle camera both
 # sides): sunk is her lying Death01 frames with the cape unsimulated (augustin 74, aveline 58); nothing torn or loose. Re-measure
@@ -259,6 +259,6 @@ wren area=940 loose=0 still=0 sunk=15 float=0 holes=6755
 wynn area=332 loose=0 still=146 sunk=14 float=0 holes=8297
 wystan area=19254 loose=0 still=0 sunk=64 float=0 holes=343
 ysabeau area=112 loose=0 still=0 sunk=17 float=0 holes=7169
-ysolde area=128 loose=0 still=36 sunk=17 float=64 holes=8766
+ysolde area=90 loose=0 still=0 sunk=19 float=0 holes=0
 ysra area=133 loose=0 still=242 sunk=18 float=0 holes=11861
 zephyrine area=120 loose=57 still=0 sunk=18 float=0 holes=3740

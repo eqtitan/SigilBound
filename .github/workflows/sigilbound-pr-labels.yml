@@ -37,6 +37,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
           PR: ${{ github.event.pull_request.number }}
           HEAD_REF: ${{ github.head_ref }}
+        shell: bash   # with pipefail: tee must not hide a labelling that failed (GitHub's default bash has none)
         run: |
           # A PR from a fork gets a read-only token: then the labels are only printed.
           # --branch: a codex/ branch also gets owner-hold (owner rule 2026-12-20, CODEX_WORKFLOW.md section 8).

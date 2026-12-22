@@ -16,7 +16,7 @@ rim = np.where((i_ & o_)[key] & inside)[0]; assert len(rim), "the rect's area to
 d = cKDTree(V[rim]).query(V)[0]; q = np.clip(d / max(R, 1e-9), 0, 1) if R else np.ones(len(V)); w = np.where(inside, q * q * (3 - 2 * q), 1)
 col = np.full((len(V), 4), 255, np.uint8); col[:, 3] = np.round(w * 255)
 j, b = G.load(glb); b = bytearray(b); A = j["meshes"][0]["primitives"][0]["attributes"]
-if "COLOR_0" in A: ac = j["accessors"][A["COLOR_0"]]; o = j["bufferViews"][ac["bufferView"]]["byteOffset"]; assert ac["count"] == len(V); b[o:o + col.nbytes] = col.tobytes()
+if "COLOR_0" in A: col[:, :3] = np.round(G.acc(j, bytes(b), A["COLOR_0"])[:, :3] * 255); ac = j["accessors"][A["COLOR_0"]]; o = j["bufferViews"][ac["bufferView"]]["byteOffset"]; assert ac["count"] == len(V); b[o:o + col.nbytes] = col.tobytes()
 else:
     b += b"\0" * (-len(b) % 4); j["bufferViews"].append({"buffer": 0, "byteOffset": len(b), "byteLength": col.nbytes, "byteStride": 4, "target": 34962}); b += col.tobytes()
     j["accessors"].append({"bufferView": len(j["bufferViews"]) - 1, "byteOffset": 0, "componentType": 5121, "normalized": True, "count": len(V), "type": "VEC4"}); A["COLOR_0"] = len(j["accessors"]) - 1; j["buffers"][0]["byteLength"] = len(b)

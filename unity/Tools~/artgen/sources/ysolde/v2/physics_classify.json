@@ -1,0 +1,66 @@
+{
+ "R": {
+  "head": 0.12043314047134468,
+  "neck": 0.037604790721621706,
+  "chest": 0.12944101112586773,
+  "spine": 0.15476560475192452,
+  "hips": 0.1518541482140891,
+  "upperarm_l": 0.042331859852891104,
+  "lowerarm_l": 0.03147202177347891,
+  "thigh_l": 0.05928419941340337,
+  "calf_l": 0.06502730871585266,
+  "upperarm_r": 0.040260028198107124,
+  "lowerarm_r": 0.03266054568415712,
+  "thigh_r": 0.05396897718058003,
+  "calf_r": 0.06562613366307993,
+  "skull": 0.10399426841583102
+ },
+ "how": {
+  "head": "girth",
+  "neck": "fallback",
+  "chest": "girth",
+  "spine": "girth",
+  "hips": "girth",
+  "upperarm_l": "girth",
+  "lowerarm_l": "girth",
+  "thigh_l": "girth",
+  "calf_l": "girth",
+  "upperarm_r": "girth",
+  "lowerarm_r": "girth",
+  "thigh_r": "girth",
+  "calf_r": "girth"
+ },
+ "parts": [
+  {
+   "kind": "skirt",
+   "verts": 413,
+   "share": 0.037,
+   "why": "cloth below the waist outside the legs",
+   "anchor": "pelvis",
+   "top": 1.01,
+   "bottom": 0.599,
+   "x": [
+    -0.982,
+    0.256
+   ],
+   "z": [
+    -0.169,
+    0.256
+   ],
+   "hem": 0.653,
+   "severity": 1.6
+  }
+ ],
+ "rigid": [
+  {
+   "kind": "prop",
+   "verts": 1192,
+   "bone": "hand_r"
+  },
+  {
+   "kind": "prop",
+   "verts": 1192,
+   "bone": "hand_l"
+  }
+ ]
+}

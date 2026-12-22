@@ -10,6 +10,8 @@ namespace Sigilbound.Client
     public sealed class HandGrip : MonoBehaviour
     {
         public string Side = "r";
+        // Per-hand curl (degrees for the 01/02/03 joints) in place of Curl: an empty fist closes tighter (AnimStyle.FistCurl).
+        public float[] CurlDeg;
         static readonly string[] Fingers = { "index", "middle", "ring", "pinky", "thumb" };
         static readonly string[] Joints = { "01", "02", "03" };
         static readonly float[] Curl = { 62f, 78f, 55f };
@@ -26,7 +28,7 @@ namespace Sigilbound.Client
                 for (int j = 0; j < 3; j++)
                 {
                     var t = BodyShaper.Find(transform, $"{f}_{Joints[j]}_{Side}");
-                    if (t != null) _bones.Add((t, t.localRotation, Curl[j] * (f == "thumb" ? 0.6f : 1f)));
+                    if (t != null) _bones.Add((t, t.localRotation, (CurlDeg ?? Curl)[j] * (f == "thumb" ? 0.6f : 1f)));
                 }
             if (_hand == null || _index == null || _pinky == null || _thumb == null) enabled = false;
         }
