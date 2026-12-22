@@ -114,6 +114,7 @@ static class ActionCamTests
         if (ac.Length == 0) { check(true, "action camera sources: not in this checkout (skipped)"); return; }
         check(shots.Contains("ActionCamOn = VideoArg()"), "client: the screenshot tours measure the battle view, with the action camera held");
         check(ac.Contains("_b.Enemies.Any(e => e.Alive)") && !ac.Contains("_b.Over"), "client: the final blow asks who is left (the battle is only over at the end of the turn, after the blow has been shown)");
+        check(ac.Contains("_camFight++;") && ac.Contains("if (fight != _camFight) yield break;"), "client: a slow motion cut short by leaving the fight never sets the menus' speed");
         check(bc.Contains("CamHome();") && bc.Contains("ResetActionCam();"), "client: the camera goes home after each action and is reset between fights");
     }
 }

@@ -16,7 +16,7 @@ namespace Sigilbound.Client
         public static bool ActionCamOn = true;
         readonly ActionCamRig _rig = new ActionCamRig();
         readonly HashSet<Unit> _closeSeen = new HashSet<Unit>();
-        bool _closeUp, _finalBlow, _fallSeen; int _camRun;    // _camRun: cancels a cue still waiting when the next action (or battle) starts
+        bool _closeUp, _finalBlow, _fallSeen; int _camRun, _camFight;    // _camRun: cancels a cue still waiting when the next action (or battle) starts
 
         Transform _closeOn; Vector3 _closeFrom, _closeMoved;   // the caster's head, where it was at the cut, how far the shot has followed
         public bool CamAway => _rig.Away;
@@ -45,7 +45,7 @@ namespace Sigilbound.Client
             return (Arena.ToUnity(v.Eye), Arena.ToUnity(v.Target), (float)v.Fov, near);
         }
 
-        void ResetActionCam() { _rig.Reset(); _camRun++; _closeUp = _finalBlow = _fallSeen = false; _closeSeen.Clear(); }
+        void ResetActionCam() { _rig.Reset(); _camRun++; _camFight++; _closeUp = _finalBlow = _fallSeen = false; _closeSeen.Clear(); }
         void CamHome(double dur = ActionCam.HomeOut) { _camRun++; _closeUp = false; if (!_finalBlow) _rig.GoHome(HomeView(), dur); }
 
         void AddPoints(List<V3> pts, Unit u, CharacterView v, Vector3 feet)
@@ -130,14 +130,14 @@ namespace Sigilbound.Client
             _rig.To(home, ActionCam.Frame(home, pts, App.Arena.Cam.aspect, ActionCam.FinalNear, ActionCam.SwingDeg, ActionCam.LowDeg), ActionCam.FinalIn * ActionCam.SlowMo, CamStrength);
             _rig.Hit(ActionCam.PunchFinal * Arena.MotionScale);
             Beat?.Invoke($"cam final {fallen.Template.Id}");
-            StartCoroutine(FinalSlow(_loop));
+            StartCoroutine(FinalSlow(_camFight));
         }
-        IEnumerator FinalSlow(Coroutine fight)
+        IEnumerator FinalSlow(int fight)
         {
             float speed = PlaySpeed, slow = speed * (float)ActionCam.SlowMo;
             if (!_paused) Time.timeScale = slow;
             yield return new WaitForSeconds((float)ActionCam.SlowReal * slow);
-            if (fight != _loop || !InProgress && !_finished) yield break;   // left the fight meanwhile
+            if (fight != _camFight) yield break;   // left the fight meanwhile: a retreat leaves InProgress set, and the menus would run at battle speed
             if (!_paused && !_finished) Time.timeScale = PlaySpeed;
             _finalBlow = false; CamHome(0.9);
         }
