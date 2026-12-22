@@ -5057,7 +5057,26 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L014, L013
 - Evidence: claude/dorian-alone, claude/bastian-clips
 
-## L476 - Ambrose's slit eye and forehead seam: half his face on a starved UV chart (texture fault, not rig)
+## L476 - A denser cape pushed a hero over his triangle band, and the trim cut into his helm instead of the cape
+- Status: solved
+- Systems: hero-models, tooling, qa, character-td
+- Symptom: Ulfgar's first real proof (build 50819146985, a79ae8f4, all jobs green, SBTEAR in its lines) showed black patches through his helm dome, holes in the hair at the back of his head and a lumpy dome. The committed GLB rendered clean.
+- Cause: prepare-models trims every hero on rarity_bands.json "decimate" to 23520 triangles. The open-helm model had 21975, under it, so it was never cut; the sheet cape and its yoke made it 29405. Spring cloth, open borders and small pieces are locked, so the whole 6000-triangle cut landed on the body: the helm dome sank through the skull cap and the layers under it (the L284 fault). No gate sees it: no open edge, no flipped face.
+- Fix: a lighter sheet, cape_sheet --nt 19 --nu 27 and cape_yoke --rows 4 --nu 27: 23453 triangles, inside the band, so he is off the "decimate" list and nothing is cut; if he grows past 24000 PolyBandTests lists him as over (a warning while rarity_bands.json "mode" is "warn") instead of the trim cutting his helm. The coarser sheet put its collar rows outside the cape's UV box, so cape_patch missed them (a black band at the collar): new flag --whole moves the whole loose piece the cape is in. Stormbearer and Pyrrhus rebuild byte-identical without it.
+- Also cut by the same trim: Pyrrhus 31003 -> 23725 (merged, owner GO on the trimmed build; shoulder studs flattened, horns a little angular, no holes) and Leofric 31941 -> 23621 (same studs, halo and helm sides a little angular, no holes).
+- Second proof (build 50841339172): the dome was whole, but its two side ribs read as cracks. They rose about 1 mm over the dome (the front rib 2-5 mm) and their baked occlusion was near black (about 48 of 255), so only dark slivers came through; the first proof's bigger damage had hidden it. blenderforge/rib_lift.py lifts them 2.5 mm and raises the occlusion on their own texels and on his two cheek plates, which his card shows as bright steel. Look at the helm from the front and both sides after fixing damage on it: a smaller fault may have been underneath.
+- Same pass (seen on the hero screen's close-up, also on main): a loose band over his right shoulder and two feather clumps beside the helm. The band was the rim of a shoulder guard that is one sheet facing out: from the neck side the game culls the guard and leaves its rim. gear_seat.py gives such a piece an inside and moves the clumps 34 mm in to the helm; near-black colour texels on the guards were painted over with the guard's own steel.
+- cape_yoke.py drops unused vertices, which renumbers the ones after them, but left the sparse face shapes on the old numbers: his jaw, smile and frown pulled the wrong strands of beard, and no gate saw it. The tool now renumbers them (remap_shapes). After any tool that drops or reorders vertices, compare each face shape's rows (position and offset) with the source model.
+- Third pass (blind review of run 50851277213: "owner-ready: no"): from behind, the cape sank into the dark ground and his face went near-black in shade, both at battle size. The cape is painted from one small patch of the albedo, and the occlusion map still held what the old mesh had baked at that spot: 32 of 255, against 175 on Leofric and Stormbearer. shade_lift.py raises that patch and the skin (and warms the skin toward the card). Pyrrhus's cape patch is at 24, the same fault, not changed here (owner-approved look). After a cape tool runs, read the occlusion at the cape's patch as well as its colour.
+- Fourth pass (run 50868219589: outline and face proven, blind review "yes with notes"): the beard read as a row of teeth in the full-body view, because each strand ran from grey to white across its width under a dark lip; the skin warmed in pass three was amber under the game's warm light; patches of armour baked at 3-14 of 255 went black in shade. shade_lift.py --beard, --tone, --floor. Judge a face at full-body distance as well as in the close-up, and pick a skin tone cooler than the card: the game's key light warms it.
+- Fifth pass: a wider cape reaches things the old one missed. Face down at the end of Defeat_Slump his axe handle came up through the cloth (it stood beside the narrow cape on main), and two reviews filed it as "same before". He now loses on his back (HdOverrides Defeat = Death01, as Ysabeau). Before calling a fault old, put the two frames side by side.
+- Sixth pass: with its shading fixed the teal cape read teal in evening shade (hue 184) and emerald in the desert sun (hue 157; the card's teal is 171-175). Warm sun moves a cool cloth about 23 degrees toward green. --cloth paints it a little bluer: aim for the middle (sun 166, shade 192), since matching the card in sun alone read blue in shade; the cloth's top row hangs on the spine bones, so select the cape as a connected piece, or its collar keeps the old colour. Judge a cloth colour in one sunlit and one shaded frame.
+- Seventh pass: the offline estimate (scaling the screen colour by the paint change) said sun 166, shade 191; the real build gave 191 and plainly blue in shade. The game moved the cloth's hue about 2.2x as far as the paint moved (paint hue 174 -> 189 gave sun 158 -> 191). Set the final paint from that real slope (gain 1.0,1.0,1.04, paint hue 178). For colour shifts on cloth, read the slope from one real build before you trust a prediction.
+- Prevention: after adding geometry, read the "Band decimation" line of prepare-models. If the hero's own line changed from "already under the target" to a number, make the new part lighter until it fits, or render the trimmed copy (band-decimate.mjs IN OUT 23520) beside the committed one, head and body close up, before asking for a build. Judge the shipped copy, never the committed GLB.
+- Related: L454, L284, L283, L282, L418
+- Evidence: build 50819146985 frames run-back, run-2, attack-1, hit; branch claude/ulfgar-open-helm-cape.
+
+## L477 - Ambrose's slit eye and forehead seam: half his face on a starved UV chart (texture fault, not rig)
 - Status: solved
 - Systems: hero-models, art-pipeline, character-td
 - Symptom: real build run 50517909329 (gear-physics review, every clip, hero page close-up): his left eye a smeared dark slit, brown hair on that side and a hard diagonal seam over the forehead; his card has two open eyes and black hair. The unlit offline renders showed the same split, so it was never a pose or shading problem.
@@ -5067,7 +5086,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L400, L008, L004
 - Evidence: unity/Tools~/models/uv_grow.mjs; unity/Tools~/models/face_mirror.mjs; unity/Tools~/artgen/sources/ambrose/v2/README.md
 
-## L477 - Ysolde's whip trails out to her side: a hanging weapon aimed down-forward reads as wrapped round the legs from the battle camera
+## L478 - Ysolde's whip trails out to her side: a hanging weapon aimed down-forward reads as wrapped round the legs from the battle camera
 - Status: solved
 - Systems: animation, character-td
 - Symptom: real builds 50517909329 / 50564851276: the whip's floor end lay in front of her feet (Idle), the taut chain hung over her legs (Cast), the wind-up laid it over her hair (Strike-1) and the crack crossed her waist and chest (Ult-2/3).
@@ -5077,7 +5096,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L008
 - Evidence: unity/Tools~/blenderforge/chain_set.py POSES ysolde
 
-## L478 - Ysolde's neck got worse because shaded skin passed the hair-colour test
+## L479 - Ysolde's neck got worse because shaded skin passed the hair-colour test
 - Status: solved
 - Systems: hero-models, character-td
 - Symptom: real build 50693317486: dark and skin-coloured shards under her jaw, flecks at the temple and hairline. The collar an earlier pass fixed was clean.
@@ -5087,7 +5106,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L008
 - Evidence: unity/Tools~/blenderforge/ysolde_bob.py; clip-ysolde-face of run 50693317486
 
-## L479 - Pale patches on dark cloth and hair were surface directions pointing away from their own triangles
+## L480 - Pale patches on dark cloth and hair were surface directions pointing away from their own triangles
 - Status: open
 - Systems: hero-models, character-td, shaders
 - Symptom: a grey-white ragged patch on Ysolde's nape, a pale knee and thigh when she raises her leg, white slivers inside her hair loops, pale rags on Ansel's kneeling robe. The paint was clean, and the offline lit view showed nothing.
@@ -5097,27 +5116,27 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L454
 - Evidence: builds 50811989857 and 50811990270 (Run, BigHit, back views); unity/Tools~/blenderforge/normal_fix.py, thigh_follow.py, loop_inside.py; the real-build proof is still to come
 
-## L480 - A repair of surface directions undid the ones that were set on purpose
+## L481 - A repair of surface directions undid the ones that were set on purpose
 - Status: open
 - Systems: hero-models, character-td, tooling
 - Symptom: a pale frame round Bastian's closed eyes, a flat light grey inside of his open mouth and a pale speck on his closed lips (run 50841339990). Ansel and Ysolde had the same frame, not yet seen in a build. The offline pictures looked fine.
-- Cause: normal_fix.py (L479) turns a point toward its own triangles. Eyelids share their rim with a hidden back cover, so the rim was turned backwards; the mouth's faces had one direction by design and got one each. The offline preview left the edge light out, and only the open-eyed face was checked.
+- Cause: normal_fix.py (L480) turns a point toward its own triangles. Eyelids share their rim with a hidden back cover, so the rim was turned backwards; the mouth's faces had one direction by design and got one each. The offline preview left the edge light out, and only the open-eyed face was checked.
 - Fix: lid_facing.py gives the lids the direction of the skin round them, the mouth one direction, and the edges of the lips a softer one. normal_fix.py now skips everything Blink moves and every part painted from one spot. shadow_view.mjs draws the edge light (--edge) and can put a face shape on (--shape); both faults show on the old models.
 - Prevention: after any change to directions run shape_facing.py (every shape, every hero: 0% on Blink) and look at Blink and JawOpen with the edge light on. Reproduce a build fault offline before fixing it.
-- Related: L479
+- Related: L480
 - Evidence: frames 967 to 969 of run 50841339990; unity/Tools~/blenderforge/lid_facing.py, shape_facing.py; the real build still has to confirm it
 
-## L481 - A thinned model kept its shape and lost its shading: gloves in shards, straps in chips on Low
+## L482 - A thinned model kept its shape and lost its shading: gloves in shards, straps in chips on Low
 - Status: open
 - Systems: hero-models, character-td
 - Symptom: proof 50841339990, Low quality on the hero screen: Ambrose's left glove ended in pale lilac shards and Bastian's chest straps in white chips. High quality was clean, and the offline previews (no edge light) showed nothing.
 - Cause: meshopt simplify measures shape only. Fingers and thin straps collapsed, and the vertices left over carried normals from round the corner, which the edge light turns pale.
 - Fix: prepare-models LOD_SHADE gives them simplifyWithAttributes with the normals (weight 0.3, error 0.02) and keeps finger skin whole; 8,103 -> 9,069 triangles for Ambrose. Bastian also keeps his hair, torn cowl, straps, buckle and chain hand whole, which fits under the 60% ceiling (9,842) only because his doubled hands went first. Ansel and Ysolde weigh the normals only (hood lining pale pink on Low, 1179-face-ansel-low-menu), same triangle count. Not for all: it opened small cracks in Dorian's coat at the same count.
 - Prevention: look at the Low hero-screen shots of every new hero, hands and straps included, not only the face. Preview with `shadow_view.mjs` (its edge light is on by default): a patch whose normals are wrong lights up offline as it does in the game. meshopt's Prune drops chain links, so never use it on a chain hero. Its Permissive flag thins across texture seams but smears black over skin and boots. When a Low model looks wrong, count its triangles per bone first: one dense part can eat the budget.
-- Related: L480
+- Related: L481
 - Evidence: unity/Tools~/models/prepare-models.mjs; run 50841339990, 1008-face-ambrose-low-menu-Neutral.jpg
 
-## L482 - Near-black cloth read pale in sunlight whatever it was painted: the shader's lift for dark paint, not the paint
+## L483 - Near-black cloth read pale in sunlight whatever it was painted: the shader's lift for dark paint, not the paint
 - Status: open
 - Systems: hero-models, shaders, character-td
 - Symptom: builds 50862509185 and 50862357931, sunlit and from behind: Ambrose's charcoal coat pale blue grey, Bastian's dark cape lilac, Ysolde's oxblood leather pink, Ansel's crimson robe fire red. Two sheets were ready before the lead held them against the cards.

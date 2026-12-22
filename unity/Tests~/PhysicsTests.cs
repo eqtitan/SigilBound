@@ -168,6 +168,7 @@ static class PhysicsTests
               && AnimStyle.Hd("mabon").Death[0] == "Defeat_Slump" && AnimStyle.Hd("merrit").Death[0] == "Defeat_Slump" && AnimStyle.Hd("corvan").Death[0] == "Death01"
               && !AnimStyle.Hd("merrit").Fidget.Contains("Idle_Talking_Loop") && AnimStyle.Hd("corvan").Fidget.Contains("Idle_Talking_Loop"),
               "physics: back-gear floor capsules (Mabon's hourglass, Merrit's back shield) sit behind spine_03 on clamped heroes, so lying on the back they rest on the item, not under the floor; in battle they fall forward (Defeat_Slump) instead");
+        check(AnimStyle.Hd("ulfgar").Defeat == "Death01" && AnimStyle.Hd("ulfgar").Death[0] == "Death01" && AnimStyle.Hd("aldric").Defeat == "Defeat_Slump", "physics: a lost battle lays Ulfgar on his back, his axe clear of his cape (L476); the others keep the slump");
 
         // 2. a hero without measured data keeps the library's fraction x bone length (compatible extension)
         {

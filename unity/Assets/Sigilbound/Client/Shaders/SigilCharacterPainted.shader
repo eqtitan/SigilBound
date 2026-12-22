@@ -57,7 +57,7 @@ Shader "Sigilbound/CharacterPainted"
         // Share of the battle midtone lift (_SigilLift, BattleLight.Lifted) this hero takes: 1 for every hero; 0 keeps black paint
         // black (HeroModels.MidLiftOf: Ilsabet's blackened plate read slate grey under it, art 3 build 49209217255, L394).
         _MidLift ("Battle midtone lift share (HeroModels.MidLiftOf)", Range(0, 1)) = 1
-        // Dark cloth, per hero (HeroModels.ClothLiftOf, L482): the share of both dark paint lifts kept where the mesh colour's green is 0
+        // Dark cloth, per hero (HeroModels.ClothLiftOf, L483): the share of both dark paint lifts kept where the mesh colour's green is 0
         // (blenderforge/dark_cloth.py marks the cloth). 1 = every hero as before.
         _ClothLift ("Dark lift share on marked cloth (HeroModels.ClothLiftOf)", Range(0, 1)) = 1
         // Soft face shadow, per hero (HeroModels.SoftShadeOf): the share of the sun's shadow lifted inside one UV rect. 0 = every hero as before.

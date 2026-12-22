@@ -978,6 +978,7 @@ namespace Sigilbound.Client
             ["pyrrhus"] = new CalmEdge { rect = new Vector4(0.07812f, 0.34375f, 0.10156f, 0.36719f), fold = 0.08f },
             ["nyssa"] = new CalmEdge { rect = new Vector4(0.247f, 0.803f, 1f, 1f), mirror = 0f },
             ["stormbearer"] = new CalmEdge { rect = new Vector4(0.66667f, 0.00781f, 0.68229f, 0.03125f), fold = 0.08f },
+            ["ulfgar"] = new CalmEdge { rect = new Vector4(0.21875f, 0.17188f, 0.23438f, 0.18750f), fold = 0.08f },
             ["ysabeau"] = new CalmEdge { rect = new Vector4(0f, 0.25f, 0.40430f, 0.75f), keep = 0f, ramp = 1f },
         };
 
@@ -1027,7 +1028,7 @@ namespace Sigilbound.Client
         // faces share a sky normal falls in its own shadow map: a staircase line across every panel and a comb along the ribs (real build
         // 50820975778). The rect is her painted sail patch (blenderforge ysabeau_sailpaint.py keeps the patch there, or prints the new row).
         internal static readonly Dictionary<string, (Vector4 rect, float lift)> SoftShade2Of = new Dictionary<string, (Vector4, float)> { ["ysabeau"] = (new Vector4(0.2642f, 0.6401f, 0.3179f, 0.7407f), 1f) };
-        // Heroes whose dark cloth keeps only a share of the two lifts for dark paint (shader _ClothLift, L482). The battle midtone lift adds a
+        // Heroes whose dark cloth keeps only a share of the two lifts for dark paint (shader _ClothLift, L483). The battle midtone lift adds a
         // fixed grey, so near-black cloth came out about four times as bright in sunlight whatever it was painted: Ambrose's charcoal coat read
         // pale blue grey and Ysolde's oxblood leather pink, neither as on the card. Only cloth marked in the model takes less (mesh colour
         // green 0, blenderforge/dark_cloth.py); skin, metal and straps are lifted as before.

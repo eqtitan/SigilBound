@@ -61,11 +61,11 @@ static class SoftShadeTests
               && sh.Contains("atten = lerp(atten, 1.0, _SoftShade * inSoft * i.color.a);") && Regex.Matches(sh, @"\binSoft\b").Count == 2,
             "soft shade: the painted shader declares the rect off the texture and share 0, and uses them on the shadow term alone");
         string models = File.ReadAllText(Path.Combine(client, "HeroModels.cs"));
-        // Dark cloth (L482): 1 at the default, so no other hero changes; only marked cloth of the listed heroes keeps less of the two lifts
+        // Dark cloth (L483): 1 at the default, so no other hero changes; only marked cloth of the listed heroes keeps less of the two lifts
         check(sh.Contains("Range(0, 1)) = 1\n        // Soft face shadow, per hero".Replace("\n", sh.Contains("\r\n") ? "\r\n" : "\n")) && sh.Contains("            float _ClothLift;") && Regex.Matches(sh, @"float cloth = lerp\(_ClothLift, 1\.0, i\.color\.g\);").Count == 2
               && Regex.Matches(sh, @"cloth \* _SigilLift \* saturate").Count == 2 && sh.Contains("float darkness = cloth * (1.0 - smoothstep(kDarkLo, kDarkHi, lumG));")
               && models.Contains("ClothLiftOf = new Dictionary<string, float> { [\"ambrose\"] = 0.15f, [\"ysolde\"] = 0.15f };") && models.Contains("mat.SetFloat(\"_ClothLift\", clothLift);"),
-            "dark cloth: only Ambrose and Ysolde take less of the lift for dark paint, on marked cloth alone; share 1 for everyone else (L482)");
+            "dark cloth: only Ambrose and Ysolde take less of the lift for dark paint, on marked cloth alone; share 1 for everyone else (L483)");
         foreach (var id in new[] { "ambrose", "ysolde" })
         {
             string glb = Path.Combine(root, "Tools~", "models", "heroes_hd", $"SB_Hero_{id}_HD.glb"); if (!File.Exists(glb)) { check(true, $"dark cloth: {id}'s source model not found here (skipped)"); continue; }

@@ -1,7 +1,7 @@
 // Mirror the good half of a hero's face onto a bad UV island (regen-a Ambrose, 2026-12-19). TRELLIS can bake one side of
 // a head into a second, low-detail chart: on Ambrose the left half of his face (his left, +x) came out washed pink with
 // a smeared eye and brown hair, and the chart border read as a hard diagonal seam over the forehead in every real-build
-// clip. That chart also had ~1/8 of the good side's texel density, so first give it room with uv_grow.mjs (L476), then
+// clip. That chart also had ~1/8 of the good side's texel density, so first give it room with uv_grow.mjs (L477), then
 // repaint it here. Mesh and UVs are read only; only the albedo texels of the bad chart change:
 //   every texel of a bad-island face is taken back to its bind-pose 3D point p, mirrored across x = CX, and given the
 //   colour of the nearest point on the good faces (the head faces not in the bad island) that faces the same way (normal
