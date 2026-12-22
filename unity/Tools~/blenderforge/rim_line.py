@@ -25,6 +25,27 @@ import glb_io as G
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 
+def patch(prefix, uvs):
+    """One UV on the guard's own paint: no glow, flat normal, plain (low local spread), dark (near the 40th percentile of the guard)."""
+    from PIL import Image
+    ld = lambda sfx: np.asarray(Image.open(f"{prefix}_{sfx}").convert("RGB"), float)
+    alb, nrm = ld("albedo.jpg"), ld("normal.jpg"); glow = ld("glow.png") if os.path.exists(f"{prefix}_glow.png") else np.zeros_like(alb)
+    mat = ld("mat.png") if os.path.exists(f"{prefix}_mat.png") else None
+    def at(img, uv, r=3):
+        h, w = img.shape[:2]; x, y = int(uv[0] % 1 * w), int(uv[1] % 1 * h)
+        return img[max(0, y - r):y + r + 1, max(0, x - r):x + r + 1].reshape(-1, 3)
+    rows = []
+    for uv in uvs:
+        a = at(alb, uv); lum = a.mean(); spread = a.std(0).mean(); g = at(glow, uv).max()
+        nd = np.abs(at(nrm, uv).mean(0) - [128, 128, 255]).max(); ms = at(mat, uv).std(0).max() if mat is not None else 0
+        rows.append((lum, spread, g, nd, ms))
+    r = np.array(rows); ok = (r[:, 2] < 8) & (r[:, 3] < 15) & (r[:, 4] < 10)
+    if not ok.any(): raise SystemExit("no plain glow-free patch on this guard")
+    q = r[ok]; i = np.nonzero(ok)[0]; dark = q[:, 0] <= np.percentile(q[:, 0], 60)
+    best = i[dark][np.argmin(q[dark, 1] + 0.3 * np.abs(q[dark, 0] - np.percentile(q[:, 0], 40)))]
+    print(f"  patch uv {uvs[best].round(4).tolist()} lum {r[best,0]:.0f} spread {r[best,1]:.1f} glow {r[best,2]:.0f} normal-dev {r[best,3]:.0f}")
+    return uvs[best]
+
 def guards(H, strips=False):
     c = G.components(H.F, G.weld(H.V, 1e-5)); out = []
     for k in np.unique(c):
@@ -36,11 +57,11 @@ def guards(H, strips=False):
 
 def main():
     p = argparse.ArgumentParser(); p.add_argument("src"); p.add_argument("dst"); p.add_argument("--keep", type=float, default=.3)
-    p.add_argument("--gap", type=float, default=.003); p.add_argument("--max", type=int, default=0); p.add_argument("--err", type=float, default=0); p.add_argument("--front", action="store_true")
+    p.add_argument("--gap", type=float, default=.003); p.add_argument("--max", type=int, default=0); p.add_argument("--err", type=float, default=0); p.add_argument("--front", action="store_true"); p.add_argument("--maps", default="", help="map prefix, e.g. ../models/heroes_hd/SB_Hero_silas_HD: lining uses one plain dark guard texel")
     o = p.parse_args(); H = G.Hero(o.src); j, b = G.load(o.src); b = bytearray(b); V, N, UV, J, W, F = H.V, H.N, H.UV, H.J, H.W, H.F
     gs = guards(H, o.front)
     if len(gs) not in ((4,) if o.front else (1, 2)): raise SystemExit(f"found {len(gs)} shoulder guard pieces")
-    Vn, Nn, src, Fn = [], [], [], []; base = len(V)
+    Vn, Nn, src, Fn, per = [], [], [], [], []; base = len(V)
     for gmask in gs:
         f = F[gmask]; q = V[f]; n = np.cross(q[:, 1] - q[:, 0], q[:, 2] - q[:, 0]); n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12); m = q.mean(1)
         need = [t for t in range(len(f)) if not (lambda d: ((n @ n[t] < -.6) & (d @ n[t] < .002) & (d @ n[t] > -.02) & (np.linalg.norm(d - (d @ n[t])[:, None] * n[t], axis=1) < .02)).any())(m - m[t])]
@@ -60,9 +81,14 @@ def main():
         target = max(8, int(round(len(lf) * o.keep)))
         r = subprocess.run(["node", os.path.join(HERE, "..", "models", "lining_simplify.mjs")], input=json.dumps({"V": lv.ravel().tolist(), "F": lfw.ravel().tolist(), "target": target, "err": o.err or .05, "lock": not o.err, "pin": np.unique(rep[wl[np.nonzero(rim)[0]]]).tolist()}), capture_output=True, text=True, check=True)
         out = np.array(json.loads(r.stdout)["F"], int).reshape(-1, 3); keep = np.unique(out); remap = np.full(len(lv), -1); remap[keep] = np.arange(len(keep)); k = base + len(src)
-        Vn += list(lv[keep]); Nn += list(-vn[w][keep]); src += v[keep].tolist(); Fn += (k + remap[out]).tolist()
+        per.append(len(keep)); Vn += list(lv[keep]); Nn += list(-vn[w][keep]); src += v[keep].tolist(); Fn += (k + remap[out]).tolist()
         print(f"guard {int(np.unique(f).min())}:{int(np.unique(f).max())}: {len(f)} triangles, {len(need)} without an inside, lined with {len(out)}")
-    src = np.array(src); V2, N2, UV2, J2, W2 = np.r_[V, Vn], np.r_[N, Nn], np.r_[UV, UV[src]], np.r_[J, J[src]], np.r_[W, W[src]]; F2 = np.r_[F, np.array(Fn)]
+    src = np.array(src); luv = UV[src]
+    if o.maps:   # every lining corner samples one plain dark patch of its own guard's paint (copied seam UVs ran across the sheet: stripes, specks)
+        luv = np.zeros((len(src), 2)); ofs = 0
+        for gi, cnt in enumerate(per):
+            luv[ofs:ofs + cnt] = patch(o.maps, UV[np.unique(F[gs[gi]])]); ofs += cnt
+    V2, N2, UV2, J2, W2 = np.r_[V, Vn], np.r_[N, Nn], np.r_[UV, luv], np.r_[J, J[src]], np.r_[W, W[src]]; F2 = np.r_[F, np.array(Fn)]
     if o.max and len(F2) > o.max: raise SystemExit(f"{len(F2)} triangles is over the limit {o.max}: lower --keep")
     pr = next(m for m in j["meshes"] if "WEIGHTS_0" in m["primitives"][0]["attributes"])["primitives"][0]; at = pr["attributes"]
     def put(arr, like, typ):
