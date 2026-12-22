@@ -682,7 +682,7 @@ namespace Sigilbound.Client
         }
 
         // Four slots in a row, or two rows of two in a narrow pane ("Weapon +12" was cut at a quarter of 300 units).
-        static int GearCols(float w) => w < 340 ? 2 : 4;
+        static int GearCols(float w) => w < 420 ? 2 : 4;   // under 420 the plate of "Weapon +0" lost its number (SBLABEL, proof run 51166307048)
         static float HeroGearH(float w, float tap) => GearCols(w) == 4 ? 86 + tap : 86 + tap + 62;
         void HeroGearCard(HeroSave h, ref float y, float tap)
         {

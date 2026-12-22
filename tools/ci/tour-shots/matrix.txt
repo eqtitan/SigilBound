@@ -20,6 +20,7 @@ matrix-home-reward-banner
 matrix-home-quests-done
 matrix-titan
 matrix-dungeon
+matrix-arenapvp
 matrix-campaign-act1
 matrix-campaign-ch10
 matrix-campaign-act2
