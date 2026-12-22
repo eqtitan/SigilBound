@@ -499,6 +499,7 @@ function main() {
   const base = readBaseline(baseFile);
   const clampSrc = path.join(HERE, "..", "..", "Assets", "Sigilbound", "Core", "Rig", "RigProfiles.cs");
   const clamp = fs.existsSync(clampSrc) ? new Set(((fs.readFileSync(clampSrc, "utf8").match(/LegacyGroundClamp = new HashSet<string> \{([^}]*)\}/) || [])[1] || "").match(/[a-z_]+/g) || []) : new Set();
+  if (fs.existsSync(clampSrc)) for (const x of (((fs.readFileSync(clampSrc, "utf8").match(/LegacyClampLying = new HashSet<string> \{([^}]*)\}/) || [])[1] || "").match(/[a-z_]+/g) || [])) clamp.add(x);   // the lying-only clamp too (L520)
   const all = []; let nOver = 0;
   for (const a of heroes) {
     const file = /.glbz?$/.test(a) ? a : prepared ? path.join(HERE, "..", "..", "Assets", "StreamingAssets", "Models", "heroes_hd", `SB_Hero_${a}_HD.glbz`) : path.join(HERE, "heroes_hd", `SB_Hero_${a}_HD.glb`);

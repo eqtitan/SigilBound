@@ -8,10 +8,10 @@ cape lining (26 triangles, 157 cm2 behind his legs and out to both knees) read n
 (build 51145124346 turntable 3.6-4.7 s), and the calm-edge fix (L519) could not reach it because those faces look straight at
 the camera.
 
-Faces whose corners are all weighted most to a bone named PREFIX* and whose mean corner-normal agreement is below AGREE get
-normals from their own faces (area weighted, shared between the flagged faces so the lining stays smooth). A corner that a good
-face also uses is split: the flagged faces get a copy with every attribute (skin, UV, colour, face-shape deltas), so the good
-faces keep their normals. Nothing else changes. Pure numpy; repack the result with models/repack-glb.mjs.
+Every corner of a face touching a bone named PREFIX* whose normal agrees with its face by less than AGREE gets a normal from its
+faces (area weighted, shared between the flagged corners of one point so the cloth stays smooth). A point that a good corner
+also uses is split: the flagged faces get a copy with every attribute (skin, UV, colour, face-shape deltas), so the good
+faces keep their normals. Nothing else changes. Run it twice: a split point can leave a corner of a neighbour off (Bastian 2 faces, 2 cm2). Pure numpy; repack the result with models/repack-glb.mjs.
 """
 import argparse, os, sys
 import numpy as np
@@ -49,19 +49,20 @@ jn = h.jnames
 dom = np.array([jn[J[i, W[i].argmax()]] for i in range(len(V))])
 fn = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); ar = np.linalg.norm(fn, axis=1)
 fu = fn / np.maximum(ar, 1e-12)[:, None]
-agree = np.einsum("fk,fvk->fv", fu, N[F] / np.maximum(np.linalg.norm(N[F], axis=2, keepdims=True), 1e-9)).mean(1)
-cloth = np.array([all(dom[v].startswith(a.prefix) for v in t) for t in F])
-bad = cloth & (agree < a.agree)
-print(f"[normals] {bad.sum()} {a.prefix}* faces against their normals, {(ar[bad] / 2 * 1e4).sum():.0f} cm2")
-if not bad.any(): sys.exit(0)
+Nn = N / np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9)
+cd = np.einsum("fk,fvk->fv", fu, Nn[F])                      # each corner's normal against its own face
+cloth = np.array([any(dom[v].startswith(a.prefix) for v in t) for t in F])
+badc = cloth[:, None] & (cd < a.agree) & (ar[:, None] > 1e-12)   # per corner: one bad corner of a hem face was enough to light it (build 51145124346)
+print(f"[normals] {badc.any(1).sum()} {a.prefix}* faces with {badc.sum()} corners against their face, {(ar[badc.any(1)] / 2 * 1e4).sum():.0f} cm2")
+if not badc.any(): sys.exit(0)
 
-bv = np.unique(F[bad]); used_good = np.zeros(len(V), bool); used_good[F[~bad].ravel()] = True
-acc_n = np.zeros((len(V), 3))
-for f in np.where(bad)[0]:
-    for v in F[f]: acc_n[v] += fn[f]   # area weighted (fn is twice the area)
-newid = {}; nv0 = len(V); add_idx = []
+# per original point: the bad corners share one new normal (area-weighted mean of their faces); a point any good corner also uses is split
+acc_n = np.zeros((len(V), 3)); good_use = np.zeros(len(V), bool)
+for f, k in zip(*np.nonzero(badc)): acc_n[F[f, k]] += fn[f]
+for f, k in zip(*np.nonzero(~badc)): good_use[F[f, k]] = True
+bv = np.unique(F[badc]); newid = {}; nv0 = len(V); add_idx = []
 for v in bv:
-    if used_good[v]: newid[v] = nv0 + len(add_idx); add_idx.append(v)
+    if good_use[v]: newid[v] = nv0 + len(add_idx); add_idx.append(v)
     else: newid[v] = v
 add_idx = np.array(add_idx, int)
 V2 = np.vstack([V, V[add_idx]]); UV2 = np.vstack([UV, UV[add_idx]]); J2 = np.vstack([J, J[add_idx]]); W2 = np.vstack([W, W[add_idx]])
@@ -70,8 +71,8 @@ T2 = [{k: np.vstack([t[k], t[k][add_idx]]) for k in t} for t in TG]
 for v in bv:
     n = acc_n[v]; N2[newid[v]] = n / max(np.linalg.norm(n), 1e-12)
 F2 = F.copy()
-for f in np.where(bad)[0]: F2[f] = [newid[v] for v in F[f]]
-print(f"[normals] {len(bv)} corners: {len(add_idx)} split from good faces, {len(bv) - len(add_idx)} turned in place; points {nv0} -> {len(V2)}")
+for f, k in zip(*np.nonzero(badc)): F2[f, k] = newid[F[f, k]]
+print(f"[normals] {len(bv)} points: {len(add_idx)} split from good corners, {len(bv) - len(add_idx)} turned in place; points {nv0} -> {len(V2)}")
 
 def add(arr, ctype, typ, target=None, mm=False):
     global binb

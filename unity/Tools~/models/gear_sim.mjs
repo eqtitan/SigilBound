@@ -505,12 +505,16 @@ export function buildRig(h, id, opts = {}) {
 // world matrices with the simulated sb_ joints written back (children re-derived from the parents)
 // The game's ground clamp (Client/BodyPhysics.Clamp, RigProfiles.LegacyGroundClamp): the body of a listed hero is lifted so its
 // lowest head, trunk or arm collider sits on the floor. Without it the preview had Nettle's tail root 17 cm lower than the game.
-let CLAMPED = null;
+let CLAMPED = null, LYING = new Set();
 function groundClamp(id, rig, world) {
-  if (!CLAMPED) { const src = fs.readFileSync(path.join(ASSETS, "Core", "Rig", "RigProfiles.cs"), "utf8"), m = src.match(/LegacyGroundClamp\s*=\s*new HashSet<string>\s*\{([^}]*)\}/); CLAMPED = new Set(m ? [...m[1].matchAll(/"([a-z_]+)"/g)].map((x) => x[1]) : []); }
-  if (!CLAMPED.has(id)) return 0;
-  let low = 0;
-  for (const b of rig.bodies) if (/^(head|neck|chest|spine|hips|upperarm|lowerarm)/.test(b.name)) low = Math.min(low, Math.min(world[b.a][13], b.b >= 0 ? world[b.b][13] : 1e9) - b.r);
+  if (!CLAMPED) { const src = fs.readFileSync(path.join(ASSETS, "Core", "Rig", "RigProfiles.cs"), "utf8"), m = src.match(/LegacyGroundClamp\s*=\s*new HashSet<string>\s*\{([^}]*)\}/), ml = src.match(/LegacyClampLying\s*=\s*new HashSet<string>\s*\{([^}]*)\}/); LYING = new Set(ml ? [...ml[1].matchAll(/"([a-z_]+)"/g)].map((x) => x[1]) : []); CLAMPED = new Set(m ? [...m[1].matchAll(/"([a-z_]+)"/g)].map((x) => x[1]) : []); }
+  if (!CLAMPED.has(id) && !LYING.has(id)) return 0;
+  let low = 0, trunk = 0;
+  for (const b of rig.bodies) if (/^(head|neck|chest|spine|hips|upperarm|lowerarm)/.test(b.name)) {
+    const y = Math.min(world[b.a][13], b.b >= 0 ? world[b.b][13] : 1e9) - b.r; low = Math.min(low, y);
+    if (/^(head|neck|chest|spine|hips)/.test(b.name)) trunk = Math.min(trunk, y);
+  }
+  if (LYING.has(id)) low = Math.max(low, 3 * trunk);   // RigProfiles.LegacyClampLying / RigPhysics.LyingLift: only once the trunk is down (L520)
   if (low < 0) for (const w of world) if (w) w[13] -= low;
   return -low;
 }
