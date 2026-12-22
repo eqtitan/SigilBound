@@ -1,0 +1,24 @@
+# {{GAME}} - instructions for every Claude session
+
+TODO: one line on the game. Engine: {{ENGINE}}. If `START.md` still exists, do that first.
+
+**How we work, the pillars and what needs the owner: `ORG.md`** (one page, read it first). You are the lead unless your
+brief says otherwise: do the work yourself, and use the helpers in `.claude/agents/` only for what they are for.
+
+## Before you change something
+- The rules for an area load by themselves from `.claude/rules/` when you open its files.
+- Search past mistakes: `node tools/lessons-find.mjs <words>`. Don't read `docs/LESSONS.md` whole once it is long.
+- Meet the bar for the area: `docs/STANDARDS.md`.
+
+## Always
+- Tests: TODO the one command, and what its last line says when it passes. Never claim a run you didn't see finish.
+- Work on your own branch, one topic per pull request, named by what it fixes. Never push to `main` (enforced by hook).
+- Prove visible changes in a real build on the target screen, not in an editor preview.
+- Every asset has a licence that allows selling the game, and a credit line.
+- Never put keys, tokens or personal data in the repository (enforced by hook).
+- If the guard blocks you, fix the cause or ask. Don't work around it.
+
+## When you finish
+Say what you saw, what you guessed and what nobody checked. Add a lesson only if something fooled a check, cost real time
+or will happen again; first look for one to update. If everybody in that area needs it, put one line in the area's rule
+file and drop a weaker one. A rule file stays under 30 lines.

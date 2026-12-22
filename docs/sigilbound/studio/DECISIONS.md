@@ -2,6 +2,14 @@
 
 Newest first. In-direction calls the Studio Director made, plus owner decisions. One line each, with the date.
 
+- 2026-12-22 Owner: "You can change up the structure and how the agents work. You can get rid of them." Done by the lead:
+  one lead, three helpers (reviewer, character-td, inhouse-tester); nine department roles, the six role templates, four
+  borrowed skills and five borrowed rule files removed; area rules that load by themselves; lessons are searched, not read whole.
+  This replaces parts of the 2026-12-02 kickoff: departments and director gates, the Principal seat on Fable, lead + 5,
+  the weekly digest (never written) and the notes file (the two-line why-note stays in each report). Unchanged: pillars,
+  who approves what, the auto-merge rule, release train, rollback, Codex rules. Reusable copy: `tools/game-template/`.
+- 2026-12-02 Owner (kickoff, kept from KICKOFF.md): sell on Google Play; benchmark RAID-class realism on the S26+; not
+  now: engine change, monetisation decision.
 - 2026-12-20 Owner: ChatGPT Codex joins (CODEX_WORKFLOW.md section 8, all ten defaults): code and tools first, then one
   hero pilot; fal TRELLIS + Blender; keys as Codex secrets; author maps at 2K, ship size later; separate parts; shared clips
   + a signature ult for Epic and up, no Mixamo; owner approves Codex art; owner-hold on every codex/ PR; Claude drafts
