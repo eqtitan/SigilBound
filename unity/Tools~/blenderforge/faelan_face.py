@@ -1,4 +1,4 @@
-"""Faelan's face (L464), run once on the model of 2026-12-17: (1) a dome of hair roots and skin behind the gaps at his hairline, and skin behind the slits
+"""Faelan's face (L464), run once on the model of 2026-12-17 (faelan_touchup.py runs after it): (1) a dome of hair roots and skin behind the gaps at his hairline, and skin behind the slits
 between lid and brow; (2) triangles whose tiny texture piece was baked black get the colour of the triangles they touch; (4) AO texels black under tiny head pieces get their neighbours' value; (3) the vertex colour's alpha
 marks his face for the soft shadow (HeroModels.SoftShadeOf). His face lies in hundreds of scraps, so his rect is the whole texture and the alpha alone
 says where the shadow is lifted. (4) AO texels black under tiny head pieces get their neighbours' value (only lighter). (7) Skin paint left on his dark sleeves takes the sleeve's colour. (6) Skin triangles within 3 mm of a sleeve go. (5) Over the whole body, pieces too small to carry painted detail that clash with every neighbour get their value. Skin triangles fighting his sleeve (6) go, which keeps him under his 25000 triangles.
