@@ -5187,7 +5187,204 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L459, L394, L324
 - Evidence: unity/Tools~/blenderforge/dark_cloth.py; SigilCharacterPainted _ClothLift; the next real build decides it
 
-## L488 - A cloud session could not see its own build, so visual work there was blind
+## L488 - A chain-weapon carry is judged per body: build the checks once (chainkit), re-key per body
+- Status: decision
+- Systems: animation, character-td, tests
+- Symptom: each flail hero (Ilsabet, then Bastian's first try) grew its own one-off sweep scripts with the hero hard-coded, and the old scratch sweep counted each 1/60 s step as 1/30 s, doubling every overlap time it reported.
+- Cause: no shared spec for chain weapons: cameras, what is measured, rest and swing rules lived in throwaway scripts.
+- Fix: unity/Tools~/models/chainkit (weapons.json spec per kind and hero, lib.mjs replay from the idle, sweep.mjs screen check, clearance.mjs 3D check, grip_frame.mjs) and blenderforge/chain_set.py (the 16-clip template run inside make_hero_clips.py). Re-keying a new body = its POSES row, a build, both checks, a frame review.
+- Prevention: a new chain hero goes through chainkit/README.md; timings come from sweep.mjs, never ad-hoc scripts.
+- Related: L354, L377, L378
+- Evidence: unity/Tools~/models/chainkit/README.md, unity/Tools~/blenderforge/chain_set.py (branch claude/chain-heroes-clips)
+
+## L489 - A kit shirt turned into bare skin keeps its collar, placket and toggles: paint by the shirt's own faces, not by height bands
+- Status: open
+- Systems: hero-models, tooling
+- Symptom: Bastian card match (blenderforge/bastian_card.py, kit hero patched in place, L359). Repainting his shirt shell as a bare torso left a raised placket box and toggles down his chest, a stand collar that read as skin flaps, a grey cord across the chest (a clavicle groove painted onto the collar rim faces) and grey texels in the collar notch; height/radius bands for the collar caught single shoulder faces (dark blotches beside the strap); a sliver fix that gave every face its corner texels painted neighbour charts' colours into the skin; the hood's cowl let the cape's old tie band show across the throat.
+- Cause: the kit shell is a garment: its relief (placket, toggles, collar rim) is geometry, not paint, and its UV corners touch other charts. Bands in 3D (y > k, r < k) cut across faces, so neighbouring faces of one surface got different materials.
+- Fix: press the placket strip onto a fitted chest curve (flatten_placket), drop the cape tie band (53 faces, the cowl covers the cut), paint the collar by face (up-facing faces round the neck above the collar seam + its rim) as the hood's cloth wrap, give a face with no texel centre only its centroid texel, repaint the notch neck as plain neck skin, scalp texels under the hair with hair colour (forehead kept by depth).
+- Prevention: before painting a garment shell as skin, render its UV charts with wire round the neck and chest and list raised boxes; choose paint regions per face (normal + seam) and close-up every region edge at 0/40/-40 deg before the sweep; never write texels at a face's UV corners.
+- Related: L359, L354, L039
+- Evidence: unity/Tools~/blenderforge/bastian_card.py (flatten_placket, collar, raster); scratchpad bast9/p1_neck.png, before_after.jpg
+- Pass 2 (2026-12-18): a draped hood that rides on the cape took its height from the cape's vertices, but the kit cape's faces are up to 80 cm long, so columns past its top found only hem vertices and the hood's torn edge hung to y 1.03 as two triangles torn across the back (tear_check area 588 -> 1337, Sword_Attack 2). Fixed by sampling points over the faces (8 mm) and limiting the drop per row to 3.5 cm past the body's edge. An open collar notch showed the background in the ult's face views (back faces culled through the hole); the hood's sides now meet low across the throat. Prevention: fit added cloth to points spread over the faces, never to vertices of a low-poly part, and run tear_check after every added piece (it found what the sheets hid).
+
+## L490 - Floor grip is proved by how far a resting end slides while its hand is still, not by how far it moves
+- Status: open
+- Systems: rig-runtime, tooling, character-td
+- Symptom: Bastian's flail (claude/bastian-clips, body hero-solids aeccfabb) had FloorGrip taken out until a proof existed (SpringTests 6i opt-in). The first measure, the ball's travel relative to the pelvis, read 310 cm in Death with or without grip: it counted the whole body falling past the ball.
+- Cause: a ball dragged by a moving hand is meant to move; only travel while the holding hand is still is sliding. With that measure the preview showed it plainly: without grip the ball slid 54 cm (Death) and 52 cm (Defeat) away from his lying hand, out of view; with 0.8 it moved 13 and 6 cm.
+- Fix: gear_sim metrics.json slide_cm = the chain end's floor travel (end below 15 cm) on steps where the chain root moved under 0.5 mm; bastian:chain FloorGrip 0.8 with the numbers in SpringRigs and SpringTests 6i. Also the shackle kind is a hanging weapon (weapons.json screenHeld false, as censer/anchor/hook/whip): from the camera on its side a ball beside the hip always crosses the thigh, so held poses are judged by 3D clearance (Bastian: legs 16.7 cm in Idle) and the frames.
+- Fix 2 (PR #271 checks, cape_legs.mjs): his own clips pushed the cloak into his legs. Two causes:
+  - The kind's lunges reached the rear leg back under the cloak (Strike 7.7 cm, Ult 6.7 cm). His moves now use _short_steps(SWING_ONE, back=0.2, drop=0.4); the contact times are unchanged.
+  - The gate judged Sig_Bastian_Death, which is Death01 re-keyed, as standing (2039 vertex-frames lying on his cape). cape_legs NOT_JUDGED now also matches Sig_<Hero>_Death.
+  Result: 37 vertex-frames at 1.6 cm against the line's 35 at 1.5 cm. Re-key a caped hero's chain moves with `node cape_legs.mjs HERO` before pushing.
+- Prevention: to opt a chain into FloorGrip, run gear_sim --carry on the clips where it lies (Death, Defeat, any ground hit) with grip 0 and with the value, compare slide_cm and the frames, and write both numbers in the 6i comment.
+- Related: L354, L378, L488
+- Evidence: unity/Tools~/models/gear_sim.mjs (slide_cm), unity/Assets/Sigilbound/Core/Kit/SpringRigs.cs bastian:chain, unity/Tests~/SpringTests.cs 6i, unity/Tools~/models/chainkit/weapons.json shackle
+
+## L491 - Prove the preview and the game really differ (same frames, bake log) before blaming the runtime
+- Status: solved
+- Systems: rig-runtime, character-td, tooling
+- Symptom: real build 50517909329: Ysolde's whip hung from her hand and lay round her feet (Idle, Walk, Hit, Support), hooked up her shin in Cast and crossed her waist and chest in the Ult. A low front gear_sim view looked clean, so the gap was blamed on the skeleton library (her clips reach the game as Humanoid muscles; a wrist-aimed weapon seemed lost).
+- Cause: wrong diagnosis. A stored weapon-hand turn applied after the muscle pose shipped in build 50564851276 and changed no pixel: the bake's SBHUMAN lines showed the muscles already kept the hand within 1 deg of the raw clip, and gear_sim's node positions (hand 0.96 m, chain straight down beside the leg, the last links on the floor curving in front of her feet) matched the build's SBGEAR heights. The game showed what her clips make; the elevated battle camera made a whip 18 cm in front of her feet read as wrapped round her shins.
+- Fix: the runtime change was reverted (unused code is upkeep); her moves were re-keyed (L482).
+- Prevention: before a runtime fix for "the game differs from the preview", compare the same frames from both with numbers: the build's SBGEAR node heights and the bake log against gear_sim node positions (simulate(..., onFrame) reading world[]), and render the preview from the real camera angles (battle el 33, az 55 and back), not a low front view. Only a measured difference justifies runtime code.
+- Related: L039, L008, L004, L482
+- Evidence: SBHUMAN and SBGEAR lines in run 50564851276 (claude/bastian-clips 3c221026); revert in the L482 commit
+
+## L492 - A five-hero clip tour ran on real time: the chains got 4 solver steps a frame and lagged the body
+- Status: solved
+- Systems: tooling, character-td, rig-runtime
+- Symptom: real builds 50517909329, 50564851276 and 50570261210: Ansel's censer stood up off his hand (Defeat-0/1), tucked into his robe hem (Win-0); Dorian's anchor lay up his forearm (Win-0); Bastian's ball stood up as he lay (Death-3/5) and stuck out stiff while kneeling (Defeat-1/2). A different set each build: Bastian looked worse in the second build with no change to his chain.
+- Cause: the game-time capture (Time.captureFramerate = 30) and the idle settle ran only when `proof` was true, and proof needs three heroes or fewer (ClipBothSidesList). The tours named five, so every frame ran on real time, about 0.2 s headless. The solver catches up at most MaxSteps (4 x 1/60 s) a frame and drops the rest, so the chains moved at a third of the body's speed and trailed in odd places in the shot. It was never a reset: SBPOSE gear=steps=4 dt=0.19-0.21 on all 648 shots of 50570261210, no frame over ResetDt (0.25 s). The first fix (keep game time up to the shot) was right but inside the proof-only branch, so it never ran.
+- Fix: ShotsMode `gameTime = shoot && _clipExplicit` drives captureFramerate and the idle settle for every named-hero tour; `proof` only adds the face frames. Proven in run 50584134930: SBPOSE gear=steps=2 dt=0.033 on all 648 shots, all 11 faulty frames fixed (main: PR #291).
+- Prevention: before blaming a solver theory, read the log line that measures it (here SBPOSE gear=steps/dt), and check that the fix's branch runs in the build being judged (hero count, flags). Every capture that shows physics runs on game time up to the shot.
+- Related: L005, L490, L491
+- Evidence: unity/Assets/Sigilbound/Client/ShotsMode.cs (clip loop, gameTime), Core/SpringSolver.cs MaxSteps, run 50570261210 br_motion/shots.log
+
+## L493 - A kit face's grey centre line and dark under-eye wedges were unpainted gutter and sub-texel shading pieces, not a UV seam to weld
+- Status: open
+- Systems: hero-models, tooling, character-td
+- Symptom: Bastian, real build 50517909329 (hero page close-up): a grey line from the forehead down the nose to the chin, and a dark triangle under each eye (black under one, grey under the other).
+- Cause: (1) a kit face is two mirrored UV islands of about 30 x 45 texels (one texel is 3-4 mm of face) meeting on the centre line. The card pass (L489) recoloured the texels inside the islands, but the gutter round them kept the kit's grey skin; bilinear sampling, ETC1S and the mips pull it 1-2 texels over the edge. (2) The kit's face shading (under-eye wedges, nose bridge and tip, nostril, philtrum, mouth-corner and under-lip pieces: 28 pieces, 1-5 triangles each) are separate triangles with their own UV islands of 1-3 texels, some under one texel. The recolour never reached them, and the sub-texel ones sample the black between islands. Their AO and normal texels are as random (AO 0 on one wedge). The two 5-texel jaw strips under the chin were grey the same way.
+- Fix: blenderforge/bastian_face.py. Centre texels of each half take the same half's band beside them, the halves meet at their mean on the line, the gutter is filled 6 texels from the nearest face texel (only texels no face covers). Each shading piece gets the UVs of the face skin under it (closest point on its side's half), so it shows that skin's albedo, AO and normal at every mip and cannot be seen; the black mouth slit and the eyes are kept. 110 of 22413 UVs changed; positions, faces, weights identical; other pieces' albedo texels identical before the JPEG re-save.
+- Prevention: when a pass recolours a kit hero's skin, list every Head piece by its UV island size first. Islands under 4 texels cannot hold a colour through ETC1S: point their UVs at the surface they sit on instead of painting them. Fill the gutter of every recoloured island with its own colour, never leave the old palette there. Proving "nothing else changed" on an albedo: compare covered texels before the JPEG save (exact) and re-save with the source's quantisation tables (here mean 0.23, max 11 of 255 outside the face); the ETC1S copy differs everywhere by a few levels because its codebook is global, so judge that one by the wide render.
+- Related: L489, L359, L004
+- Evidence: unity/Tools~/blenderforge/bastian_face.py; calibrated proxy sheet scratchpad bface/bastian_face_before_after.jpg (front, 3/4 both sides, battle camera el 33 az +-70, wide). Not yet seen in a real build (L004).
+
+## L494 - Bastian's torn hairline was a hollow head behind the fringe plus tiny unpainted tufts; the face's small pieces cover real gaps
+- Status: open
+- Systems: hero-models, tooling, character-td
+- Symptom: real build 50517909329, after the face fix (L493): the hairline read as jagged spikes with a torn edge and a light triangle at each temple, and a pale line pattern ran down the back of his scalp.
+- Cause: (1) there is no scalp under the kit fringe: between the top edge of the face halves and the hair cap the camera sees the inside of the back of the hair, which is culled, so the scene shows through between the tufts and at the temples. (2) The forehead tufts and 40 other small hair pieces sit on UV islands under 4 texels and were never darkened (light grey spikes, pale slivers). (3) The hair is 11 UV islands whose gutter kept the kit's light grey: the pale lines on the back are the same gutter bleed as L493. The game also takes a dark texel's hue from a blurred copy of the atlas, so skin or grey beside a hair island tints it.
+- Fix: blenderforge/bastian_hair.py (run once, after bastian_face.py). Gutter within 8 texels of each hair island filled with its own colour; the 53 small pieces and tufts get one UV deep inside the largest hair island; the forehead's top strip above y 1.766 (1.745 at the temples) is painted hair, so the hairline is even with the tufts' tips over it, as on the card; a hair-coloured backstop inside the head behind the hairline, temple to temple, 6 mm under the surface (22 vertices, 20 triangles, Head only: 18997 of the Epic band's 19000). See-through pixels on the head at 400 px: front 327 -> 101, 3/4 551 -> 152, battle camera 724 -> 254 (what is left is under the brows and behind the ears, as before).
+- Prevention: before calling a kit head's small pieces decoration, take each one away and count see-through pixels (holes.py style: first surface met is a back face). A first try re-used ten of the face's hidden shading pieces as the backstop and opened the nose bridge and the mouth corners: those pieces stand over real gaps in the face halves. Count holes from the battle camera (el 33) as well as the front: a fringe hides a hollow head only from below.
+- Related: L493, L489, L035, L004
+- Evidence: unity/Tools~/blenderforge/bastian_hair.py; calibrated proxy sheet scratchpad bface/bastian_hair_before_after.jpg (front, 3/4 both, battle camera both, back, back el 33, top). Not yet seen in a real build (L004). The back of the hair still shows two slightly different browns either side of the centre (the blurred-hue rule on two islands), with no line between them.
+- Pass 2 (2026-12-19, crown flecks and two browns): the proxy sheet still showed dark purple flecks on the crown from the battle camera and two browns either side of the back centre. Flecks: six loose hair locks (7-13 triangles) had passed as "big" islands; they are painted half as bright as the cap (16,14,15 against 33,28,25) with AO down to 2 of 255, which the game lifts, tints and rims. Every hair piece of up to 16 triangles now sits on the plain hair texel (cap colour, AO 252, flat normal). Two browns: a warm near-black falls between ETC1S's 5-bit base colours (steps of 8), so one block becomes (33,33,25), olive, and the next (33,25,25), red-brown, and the 2.8x dark lift with its saturation boost shows it; an even painted hue did not help. All hair texels are now a grey of their own brightness (black hair, as on the card). Prevention: paint darker than 74/255 must be hue-free or sit on the 8-step grid, and "small piece" tests need a triangle count as well as an island size. bastian_hair.py is re-run from the mesh bastian_face.py wrote, not on its own output.
+
+## L495 - A one-hand chain strike's overhead wind-up drags the chain across the hero's face
+- Status: solved
+- Systems: animation, character-td
+- Symptom: real build 50584134930, Bastian Strike-0: at the wind-up the chain dropped across his face and chest, the ball hidden behind him.
+- Cause: the shared SWING_ONE Strike heaves the fist up and back above the shoulder (K4); the hanging ball is pulled up behind the head and its chain falls over the face toward the camera.
+- Fix: chain_set.py POSES bastian Strike K4 swings the fist back low behind the hip (V(-0.6, 0.5, -0.62), V(-0.5, 0.8, -0.3), aim V(-0.3, 0.9, -0.3)); preview from the tour and front views: no chain over the face, sweep clean.
+- Prevention: a hanging chain weapon's wind-up keeps the fist at or below the shoulder, or the chain falls over the head; check the wind-up frame from the tour view.
+- Related: L490
+- Evidence: unity/Tools~/blenderforge/chain_set.py POSES bastian Strike
+
+## L496 - Tiny face charts plus black gutter make dark streaks through the shader's hue blur
+- Status: solved
+- Systems: hero-models, character-td
+- Symptom: real-build head close-ups (50595134761): Bastian had dark streaks under both eyes and down his cheeks; Ambrose's eyes sank into shadow. Offline renders with plain texture sampling looked clean, and AO emulation did not reproduce it.
+- Cause: SigilCharacterPainted takes hue from a mip-2 (4x4) blur. Bastian's face halves were about 30x45 texels with black gutter round the eye holes, so the blur pulled black into the skin hue along every chart edge. Ambrose's eye region had the same problem on a smaller scale.
+- Fix: uv_grow.mjs gained `--extend H` (pad the maps with rows, rescale v) and `--in DIR` (chain grows), and gave each face half its own large strip. face_clean_bastian.py re-points the L493 shading pieces into the grown halves, softens dark cheek texels and fills the gutter with the nearest texel. Ambrose: grown eye charts plus painted eyes (eyes_ambrose.py).
+- Prevention: when a face fault shows in the real build but not offline, emulate the colour path (hue from the mip-2 blur, brightness from the sharp texel) before blaming AO or the rig. Any face chart under about 64 texels across needs a grow or a gutter fill.
+- Related: L481, L493
+- Evidence: unity/Tools~/models/uv_grow.mjs; unity/Tools~/blenderforge/face_clean_bastian.py, eyes_ambrose.py; commits a3fe516cf, 03312e1ec
+
+## L497 - Grey or dim face paint fails the shader's skin test and reads as dark streaks on the phone
+- Status: solved
+- Systems: hero-models, character-td
+- Symptom: after L496, Bastian's real-build head close-ups (50677713940) still had dark streaks under both eyes and down the cheeks. Offline colour-path renders (hue from the mip-2 blur, L496) looked clean.
+- Cause: SigilCharacterPainted gives skin (wrap scatter, broad highlight, half normal detail) only to texels that pass a hue/saturation/value test on the blurred albedo (saturation 0.18-0.75, value above 0.38-0.5, red hue). Greyish or dim smears under the eyes, beside the nose and on the forehead failed it, lost the warm skin light and went dark. UVs, KTX, AO, normal map, vertex normals, LOD1 and poke-through were all ruled out first.
+- Fix: skin_band.py pulls every skin-like texel of the face box (r > g, not very dark) into the face's median hue band and raises saturation and value to at least the skin thresholds, then fills the gutter. Bastian: `--box -0.13 1.50 -0.07 0.13 1.90 0.20`.
+- Prevention: for any face fault seen only in the real build, render the shader's skin-factor map (skin test on the blurred albedo) next to the colour path; any non-skin hole inside the face is a streak on the phone.
+- Related: L496, L493
+- Evidence: unity/Tools~/blenderforge/skin_band.py; real-build frames 402-404 of run 50677713940
+
+## L498 - Dark streaks under Bastian's eyes were his own cast shadow, not paint, and two repaints could not touch them
+- Status: solved
+- Systems: hero-models, character-td
+- Symptom: after L497's skin-band repaint the streaks under his eyes and down his cheeks were still in the battle frames of the next real build, while the hero card was clean.
+- Cause: a self-shadow. The hero page sets the shadow term to 1 (_SigilStudio), battle, home and the clip tour do not. An offline shadow map (shadow_view.mjs) with the sun 75-80 degrees high reproduces the combs under the eyes and the striped neck; the battle key light at 44 degrees does not. Removing lashes, brows and eye pieces did not clear them: the face shades itself. L497 named the skin test as the cause; that was wrong for these streaks.
+- Fix: a per-hero shader setting, off by default (_SoftShadeRect, _SoftShade; HeroModels.SoftShadeOf): 0.7 of the sun's shadow is lifted inside the UV rect that holds Bastian's head and neck skin. His neck had the same stripes, so uv_gather.py moved his neck, ear and jaw pieces whole into free atlas space beside the face. The rect tests v as 1 - uv.y only (textures are stored bottom row first), because the mirrored place holds other parts. SoftShadeTests: with no row, the shadow term is bit for bit as before. Real build 50747746281: the bands under his eyes and the neck stripes are gone in the home arena, very faint cheek bands are left, and small battle frames look clean.
+- Other heroes: an offline pass over the roster (sun 78 degrees, 63 of 160 faces measurable) ranked 13 above Bastian for shadow detail, mostly nose and brow shadows, and none showed his combs under the eyes. That is weak evidence, since the same view shows his only faintly. Nothing was changed for them; judge them on real-build head close-ups.
+- Prevention: clean on the card and faulty in battle means shadow first: render --mode shadow and lit in shadow_view.mjs (debug view 7 in the build) before any repaint. Record which arena sun lit the faulty frame.
+- Related: L497, L454
+- Evidence: unity/Tools~/models/shadow_view.mjs (--soft); unity/Tests~/SoftShadeTests.cs; unity/Tools~/blenderforge/uv_gather.py; clip-bastian-front and head-bastian-front of run 50693047125
+
+## L499 - Skin over the cape and a point at the hip were rest-pose shapes, not motion faults
+- Status: solved
+- Systems: hero-models, character-td
+- Symptom: Bastian's armpit skin lay over his cape from behind; a robe panel stuck out at Ansel's hip.
+- Cause: Bastian's cape cut through his ribs by up to 2.5 cm in the rest pose; Ansel's robe flared to 24 cm with a ridge 5 cm clear of the belt.
+- Fix: cape_sides.py pushes the cape's sides out from the body axis to 1 cm outside the torso and relights the cloth that was baked black inside the body; robe_hips_ansel.py eases the hips in to a line that narrows to the belt. 56 frames each (14 clips, 4 moments) show neither fault offline; spring motion is only in the real build.
+- Prevention: draw horizontal sections of the rest pose before touching weights: a cut visible there cannot be fixed in motion. cape_clear.py only pushes straight back, so it does not help at the sides. Cloth pulled out of a body needs its albedo and AO relit.
+- Related: L503
+- Evidence: unity/Tools~/blenderforge/cape_sides.py; robe_hips_ansel.py; clip-bastian-back of run 50693047125
+
+## L500 - Reshape the head he has: Bastian's portrait face without a new model
+- Status: open
+- Systems: hero-models, character-td
+- Symptom: after four rounds of clean-up the fresh reviewer still found Bastian too young, lean and mild: every round had fixed faults on the wrong face.
+- Cause: nobody had put the head next to the portrait at the same size; the rounds compared new with old.
+- Fix: bastian_brute.py moves the vertices he has (jaw, chin, neck, brow, nose, mouth corners); bastian_paint.py paints by position on the head in metres, so front, sides and leftover pieces agree. No triangle added, no paid generation. Real build and owner still to confirm.
+- Prevention: put portrait and head side by side before the first fault list, and settle proportions before paint. Moving a brow can open a hole it used to cover: look for what shows through.
+- Related: L472, L501
+- Evidence: unity/Tools~/blenderforge/bastian_brute.py, bastian_paint.py; unity/Assets/Resources/Portraits/portrait_bastian.jpg
+
+## L501 - Face shapes on modelled eyes and lips
+- Status: open
+- Systems: hero-models, character-td, tooling
+- Symptom: Bastian's first shapes tore a crack at the mouth corner, left one lip point behind, and his resting eyelids covered his eyes.
+- Cause: face-rig.mjs chose moving vertices one by one, so copies of one point could part. Touching lips have points almost on top of each other, and height cannot tell which lip they belong to. The lid was fitted over the overhanging brow and gaps in the eyeball.
+- Fix: copies share their normal; "lips": true in face_rig.json sorts points by the faces they carry; the lid's depth is limited to the eye opening. The hidden back halves of the eyeballs and 52 hair splinters under the hair paid for the lids; he now has 18927 triangles. On Blink the lashes and eyeballs step back into the head, or they poke past the lid's outer corner. A slit of dark mouth showed at one corner of the open mouth and four small holes in the inner ears let the inside show: both closed.
+- Prevention: look at every shape from the front and at 30 degrees. The mouth landmark is the line where the lips meet in the mesh, not the painted line. In FACE_LOCK lock features, not the hair, or pruning drops small loose parts such as eyes.
+- Related: L472, L500
+- Evidence: unity/Tools~/models/face-rig.mjs, face_rig.json, prepare-models.mjs; unity/Tools~/blenderforge/face_lids.py
+
+## L502 - A shader patch bounded by a texture rect ends in a visible edge on the model
+- Status: open
+- Systems: hero-models, character-td
+- Symptom: with the soft face shadow added to Dorian and Ansel, a hard angular line ran down the temple where the lit face met the shaded hair.
+- Cause: the rect holds one texture piece, and on the head that piece stops at the temple. Everything inside had its shadow lifted, the next triangle had none. Bastian's and Ysolde's pieces end under hair and collar, so the first heroes did not show it.
+- Fix: soft_fade.py stores a fade in the vertex colour's alpha (0 at the rim, 1 from 24 mm inward) and the shader multiplies the lift by it. Models outside SoftShadeOf are unchanged. Ysolde and Bastian keep the full lift: a fade would bring the shadow back on her cheek.
+- Prevention: look at the border of any effect limited to a texture area, with the sun on the far side, not only at the spot it was made for.
+- Related: L498
+- Evidence: unity/Tools~/blenderforge/soft_fade.py; SigilCharacterPainted.shader; unity/Tests~/SoftShadeTests.cs
+
+## L503 - Two pieces that meet need one surface, one set of weights and one paint
+- Status: open
+- Systems: hero-models, character-td
+- Symptom: both of Bastian's upper arms ended in an open ragged sleeve edge above the elbow, with a gap and loose chips, visible at battle distance.
+- Cause: the body and the forearms are separate pieces that only overlap. Each had its own outline, weights and colour, and the forearm's toothed open edge showed in the slots.
+- Fix: bastian_arms.py lays both on one arm surface, draws the forearm's open edge up under the sleeve as a backing, gives both the same weights by distance along the arm and paints the band by position. No triangle was added. A centre line 2 cm off (taken from the bounds with the hand in them) first left a black patch on the front of the arm.
+- Prevention: look at every joint between pieces from eight sides and in a bending clip. Take a limb's centre from a slice, not from the bounds of the piece.
+- Related: L500, L484
+- Evidence: build 50811989857; unity/Tools~/blenderforge/bastian_arms.py
+
+## L504 - A hero wore both hands twice: 2,438 triangles nobody could see
+- Status: solved
+- Systems: hero-models, character-td
+- Symptom: Bastian's Low model could not get under the 60% triangle ceiling while keeping his hair, cowl and straps. The pull was to raise the ceiling for him; HeroTextureLodTests refused it.
+- Cause: counting triangles per bone showed 4,216 in the hands on 1,252 points. Both hands and forearms were in the mesh twice, same points, colours and weights, on different texture spots. Main ships it too.
+- Fix: blenderforge/drop_doubles.mjs removes the copy drawn first (ZTest LEqual shows the last one, so the picture stays); 18,927 -> 16,489 triangles, 22,739 -> 19,903 vertices.
+- Prevention: when a model will not fit its budget, count triangles per bone and look for exact doubles before raising the budget or thinning visible parts.
+- Related: L486
+- Evidence: unity/Tools~/blenderforge/drop_doubles.mjs; unity/Tools~/models/heroes_hd/SB_Hero_bastian_HD.glb
+
+## L505 - A dark cape lying flat read pale lilac: the edge lights, not the paint of its inside
+- Status: open
+- Systems: hero-models, shaders, character-td
+- Symptom: build 50888578902 (05e573178), High and Low: when Bastian lies dead on his back, the cape beside him reads pale lilac, though its paint was darkened and reads dark when he stands.
+- Cause: the inside and the outside carry the same paint (41,35,41 and 43,38,44). A cape lying flat is seen edge-on over its whole width from the battle camera, so the rim, dark-paint rim and key edge light (all added, not multiplied by the paint) cover all of it in purple-white. Leofric's calm-cloth rect (L454) could not be used: no UV rect holds only Bastian's cape (every rect that covers it holds over 1000 other triangles).
+- Fix: _CalmMark / HeroModels.CalmMarkOf: cloth marked with the mesh colour's blue 0 (dark_cloth.py --calm) counts as calm cloth; Bastian's cape keeps 0.15 of the edge lights where it turns edge-on.
+- Prevention: after darkening cloth, look at it lying flat (the hang-lie shots) as well as standing; a dark part's lit look comes from the edge lights as much as from its paint.
+- Related: L487, L454
+- Evidence: build 50888578902 frames face-bastian-{high,low}-hang-fall-front; the next build decides it
+
+## L506 - Cloth that faced the camera lit as a silhouette (its stored normals pointed the other way); a Low chain on the floor stood in a column; a falling hand sank through the floor
+- Status: open
+- Systems: hero-models, shaders, gear-physics, character-td
+- Symptom: build 51145124346 (Bastian, after L505): the turntable still showed near-white lilac inside the cape between his legs and beside both knees (3.6-4.7 s). In the lying and falling hang shots on Low no chain showed and the ball sat at his fingertips. In the High fall his left forearm seemed to end in a stump with the hand lying apart.
+- Cause: 55 cape faces (856 cm2) had corners whose normals pointed against the face: 26 lining triangles wholly, the rest (big hem faces up to 163 cm2) with one corner off, so the shader read dot(n, v) < 0 as a silhouette and gave them the full rim and the dark-paint edge boost. The calm-edge fix keys on cloth turning edge-on and could not reach faces that look at the camera. The pale bits beside the knees were the cape's lower corners, not boot tops (the boots have no flipped faces). On Low (kinematic) LowHang points each bone straight down; from a hand on the floor the floor pushed every link back up, and the chain stacked under the ball. The wrist: Bastian had no ground clamp, so his own Death put his left hand 12 cm under the floor mid-fall and his whole lying body 8 cm under; from behind the forearm ended where it met the floor. A first reading blamed his dark cuff on the dark ground; the lead saw the cuff was lighter than the ground, and measuring the clip settled it.
+- Fix: blenderforge/cloth_normals.py gives every flagged corner a normal from its faces (points shared with good corners split, every attribute copied, run twice): 0 cape faces left against their normals. RigProfiles.LegacyClampLying (bastian): the ground clamp lifts him once his trunk is down (offline, clamp emulated: trunk on the floor, left hand at most 1.7 cm under mid-fall); gear_sim and tear_check mirror it. SpringSolver: on Low a LowHang chain with FloorGrip and no FloorBand whose hang would go into the floor lies along it in its animated heading (only Bastian's chain; gear_sim.mjs mirrors it).
+- Prevention: when a fix for edge light misses a patch, check that patch's normals against its faces per corner, not per face (shadow_view --mode facing), before changing numbers. Look at every chain lying down on Low as well as High. A limb that seems to end at the floor: measure its lowest point against the floor through the clip before explaining it by paint; offline renders have no solid floor.
+- Related: L505, L474
+- Evidence: unity/Tools~/blenderforge/cloth_normals.py; unity/Assets/Sigilbound/Core/SpringSolver.cs; unity/Tests~/SpringTests.cs (4c); build 51145124346 sheet-bastian-turntable.mp4, face-bastian-{high,low}-hang-fall-back
+
+## L507 - A cloud session could not see its own build, so visual work there was blind
 - Status: solved
 - Systems: ci, qa, tooling
 - Symptom: a Claude cloud session can dispatch a proof but gets HTTP 403 on every Actions artifact (the storage host is blocked by its network policy), so it cannot look at the shots or run the build.
@@ -5197,7 +5394,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L004, L005
 - Evidence: .github/workflows/sigilbound-unity.yml, step "Put a proof's Linux build on the unity-proof release"
 
-## L489 - The shader check skipped every multi_compile_local variant
+## L508 - The shader check skipped every multi_compile_local variant
 - Status: solved
 - Systems: ci, tooling, scenes
 - Symptom: found while adding Sigilbound/Scenery: tools expanded only `multi_compile` and `multi_compile_fragment`, so its ground and leaf variants would have shipped unchecked while the check said ok.
@@ -5207,22 +5404,22 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L016
 - Evidence: unity/Tools~/shadercheck/shadercheck.py
 
-## L490 - An always-included shader with a Lit fallback made Unity build 589,824 variants of URP/Lit
+## L509 - An always-included shader with a Lit fallback made Unity build 589,824 variants of URP/Lit
 - Status: solved
 - Systems: ci, scenes, tooling
 - Symptom: proof 51153119204 sat 45 minutes in "Build the Linux preview" (3 minutes is normal) with no error. The log, readable only after cancelling, counted "15906 / 589824 variants ready" for Universal Render Pipeline/Lit.
 - Cause: Sigilbound/Scenery is in UrpSetup.RuntimeShaders (always included) and ended in `FallBack "Universal Render Pipeline/Lit"`. Unity includes the fallback too, and nothing strips an always-included shader by the materials that use it. The new shader itself had 12 variants and took 2 seconds.
 - Fix: `FallBack Off` in SigilScenery.shader; SurfaceKit already keeps the plain look when the shader is unsupported.
 - Prevention: SurfaceTests fails when a project shader in RuntimeShaders has any fallback but Off. If the build step passes 10 minutes, cancel and read the log instead of waiting.
-- Related: L004, L005, L489
+- Related: L004, L005, L508
 - Evidence: Actions run 51153119204, unity/Assets/Sigilbound/Editor/UrpSetup.cs, unity/Tests~/SurfaceTests.cs
 
-## L491 - Boss lairs went white: a texture read inside a branch that neighbouring pixels do not share
+## L510 - Boss lairs went white: a texture read inside a branch that neighbouring pixels do not share
 - Status: solved
 - Systems: scenes, qa, tooling
 - Symptom: proof 51172823136 (its own gates passed) showed every boss lair 14 to 49% pure white, with black dots along lines on the landmark. The first fix, derivatives taken before the branch, changed nothing in the next proof (51188340670).
 - Cause: Sigilbound/Scenery read its surface inside `if (class > 0)`. Where painted stone meets plain paint on one landmark, the read of the pixel at the border came back as not-a-number, and bloom spread it. The compiler had moved the derivatives back into the branch, so the first fix never reached the driver. Small props wear one class each and never showed it.
 - Fix: no branch on the class; the read always happens and is blended out. Proven in the running game: 141 broken pixels, then 0. Also: surfaces are unpacked (RGBA32) on PC, because the CPU renderer unpacks each texel it reads and the matrix tour ran out of time.
 - Prevention: do not test a shader theory with a build an hour long. Mesa swaps shaders in the running player: MESA_SHADER_CAPTURE_PATH=DIR writes the real GLSL, edit it (paint isnan pixels green), MESA_SHADER_READ_PATH=DIR runs it, with -sbShotsVideo -sbVideoNoHeroes -sbCapture=arena:stage=05-6,seconds=0.5: 50 seconds a try. tools/shot-magenta.mjs fails a shot over 10% white; SurfaceTests bans the branch.
-- Related: L101, L488, L490
+- Related: L101, L507, L509
 - Evidence: Actions runs 51172823136 and 51188340670, unity/Assets/Sigilbound/Client/Shaders/SigilScenery.shader, tools/shot-magenta.mjs

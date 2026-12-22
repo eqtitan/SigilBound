@@ -10,6 +10,8 @@ new: Battlefields have real ground: grass, sand, mud, cracked earth and stone yo
 new: Trees and bushes have leaves, and grass grows round the fight and moves in the wind.
 new: Rocks, walls, wood and bark show their cracks and grain.
 fix: Hollow enemies have one clean red outline instead of tangled pink lines.
+## 2026-12-22 | Bastian rebuilt
+new: Bastian is rebuilt to match his portrait card: bare-chested under his dark grey hood and ragged cape, swinging his flail from his left fist, with his own set of moves.
 ## 2026-12-22 | Ysolde and Ambrose rebuilt
 new: Ysolde and Ambrose are rebuilt to match their portrait cards: Ysolde with her chain whip, Ambrose with his hook and keys, each with their own set of moves.
 ## 2026-12-22 | Steadier Wystan

@@ -55,7 +55,7 @@ static class SurfaceTests
         check(!Surfaces.On(0) && Surfaces.On(1) && Surfaces.MeadowMax[0] == 0, "surfaces: Low keeps the plain painted look (no surface reads, no leaf cards, no meadow)");
         string u = Unity(); if (u == null) { check(true, "surfaces: assets not found here (skipped)"); return; }
 
-        // An always-included shader brings its fallback with every variant (URP Lit: 589,824, a build that never ends; L490).
+        // An always-included shader brings its fallback with every variant (URP Lit: 589,824, a build that never ends; L509).
         string setup = File.ReadAllText(Path.Combine(u, "Assets", "Sigilbound", "Editor", "UrpSetup.cs"));
         string list = System.Text.RegularExpressions.Regex.Match(setup, @"RuntimeShaders = \{([^}]*)\}").Groups[1].Value;
         var always = Directory.GetFiles(Path.Combine(u, "Assets", "Sigilbound", "Client", "Shaders"), "*.shader").Select(File.ReadAllText)
@@ -65,7 +65,7 @@ static class SurfaceTests
         check(always.Count >= 4 && falls.Count == 0, $"surfaces: the {always.Count} always-included project shaders fall back to nothing" + Few(falls));
 
         // The props' read is never inside a branch on the paint's class: at a class border the read came back as not-a-number and
-        // every boss lair went white (L491). The compiler moves derivatives back into such a branch, so the branch itself is banned.
+        // every boss lair went white (L510). The compiler moves derivatives back into such a branch, so the branch itself is banned.
         string scenery = always.First(x => x.name == "Sigilbound/Scenery").text; string frag = scenery.Substring(scenery.IndexOf("half4 Frag("));
         check(frag.Contains("Prop(i.posT.xyz") && !System.Text.RegularExpressions.Regex.IsMatch(frag, @"if\s*\(\s*(k\b|paint\.a|on\b)"), "surfaces: the props' surface read is not inside a branch on the paint's class");
 
