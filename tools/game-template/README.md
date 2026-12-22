@@ -30,6 +30,8 @@ handful of questions, fills in the blanks and proposes the first playable slice.
 5. **Only the real build counts.** Previews lied again and again.
 6. **Prove one before making fifty.** One hero, one arena, one fight at final quality, then the rest.
 
+7. **Many sessions at once run out of usage together,** and leave half-finished work behind. Run two or three, and finish.
+
 ## Worth copying by hand when it fits
 From this repository, for a Unity game with 3D characters: `unity/Tools~/meshclean` (mesh cleanup),
 `unity/Tools~/blenderforge` with the `character-td` agent and skill (rigging, cloth, tear checks), the `art-pipeline`

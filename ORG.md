@@ -50,8 +50,16 @@ Non-goals: pay-to-win; real-time PvP; copying another game's content; desktop-fi
 
 ## 4. Working in parallel
 Two sessions never edit the same files. Check open pull requests first and build on that branch if one overlaps. Only one
-session merges and dispatches builds at a time (L005). A helper gets the goal, what is ruled out, the files, what done
+session (the "Release Captain") merges and dispatches builds at a time (L005). A helper gets the goal, what is ruled out, the files, what done
 means and the shape of the answer.
+
+**Usage is a budget.** Sessions have stopped halfway on usage limits, the release train included. So: one lead and at most
+two other sessions at once, each on something the owner is waiting for. End a session when its pull request is merged or
+parked. Start a helper when its answer will change what we do, not by habit. Release when something is ready, not by the
+clock, and keep enough usage back to finish a release once it starts.
+
+**Sessions started before 2026-12-22** keep working on their own branch as briefed. After they bring main in: removed
+roles are covered by `reviewer`, and the hero log goes in `.claude/skills/character-td/log.md`.
 
 ## 5. Where things are written
 | Question | File |

@@ -5,7 +5,8 @@ Newest first. In-direction calls the Studio Director made, plus owner decisions.
 - 2026-12-22 Owner: "You can change up the structure and how the agents work. You can get rid of them." Done by the lead:
   one lead, three helpers (reviewer, character-td, inhouse-tester); nine department roles, the six role templates, four
   borrowed skills and five borrowed rule files removed; area rules that load by themselves; lessons are searched, not read whole.
-  This replaces parts of the 2026-12-02 kickoff: departments and director gates, the Principal seat on Fable, lead + 5,
+  This replaces parts of the 2026-12-02 kickoff: departments and director gates, the Principal seat on Fable, lead + 5 (now
+  lead + 2, because sessions kept stopping on usage limits), the daily noon release (now: when something is ready),
   the weekly digest (never written) and the notes file (the two-line why-note stays in each report). Unchanged: pillars,
   who approves what, the auto-merge rule, release train, rollback, Codex rules. Reusable copy: `tools/game-template/`.
 - 2026-12-02 Owner (kickoff, kept from KICKOFF.md): sell on Google Play; benchmark RAID-class realism on the S26+; not
