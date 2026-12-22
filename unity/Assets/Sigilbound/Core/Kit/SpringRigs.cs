@@ -292,7 +292,11 @@ namespace Sigilbound.Core
             ["wick:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 1f, JointRadius = 0.025f, MaxAngle = 16f, Inflate = 0.045f, FloorBand = 0.05f, GravityFrom = 0.98f, GravityFull = 1.08f, Inertia = 0.8f },
             // Vorgrim's tail curls up off the floor at rest (L251): plain ground while he stands, the floor rule for the whole
             // chain once its root is under 10 cm (he lies; standing, crouching and kneeling keep the root at 17 cm or more)
-            ["vorgrim:tail"] = new SpringRig { Stiffness = 4.0f, Drag = 0.5f, Gravity = 0f, JointRadius = 0.04f, MaxAngle = 30f, FloorBand = 0.05f, LieHeight = 0.1f, Inertia = 0.5f },
+            // Vorgrim's slit cape (rebuild 2026-12-13: 6 strands x 5 bones, centre slit to above the tail root): CAPE_STANDARD heavy wool, a little
+            // stiffer (1.8 -> 0.8, D 0.5 -> 0.6, G 1.2, MaxPull 3), and his tail as capsules (TailR) so the cloth meets it instead of the tail
+            // lying across the cape (cape_measure: Hit_Kneel deepest bone in a collider 0.4 -> 0 cm). Ported as parked on c4f5eb55; open faults L489.
+            ["vorgrim:cape"] = new SpringRig { Stiffness = 1.8f, StiffnessTip = 0.8f, Drag = 0.5f, DragTip = 0.6f, Gravity = 1.2f, JointRadius = 0.03f, MaxAngle = 24f, Inflate = 0.045f, FloorBand = 0.06f, Inertia = 0.8f, Hang = 1f, Sheet = 1f, Segments = 1f, Under = 1f, TailR = 0.09f, MaxPull = 3f },
+            ["vorgrim:tail"] = new SpringRig { Stiffness = 4.0f, Drag = 0.5f, Gravity = 0f, JointRadius = 0.04f, MaxAngle = 30f, FloorBand = 0.05f, LieHeight = 0.1f, LieGravity = 3f, Inertia = 0.5f },
         };
 
         // Hell's Puzzle's 3-link hang chain (ChainKinds.PuzzleChain, any holder): the chain kind's motion, but each joint

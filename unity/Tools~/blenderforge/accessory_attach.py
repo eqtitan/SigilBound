@@ -113,11 +113,18 @@ def args():
     ap.add_argument("--cape-hug", type=float, default=0.0, help="cape: pull the top band (this many m from the top, fading "
                     "out) in onto the back surface + --cape-clear, so a cape hung off a high backplate stays on the body (Vorgrim)")
     ap.add_argument("--cape-cliff", type=float, default=0.06, help="cape: depth step (m) over which a sheet quad is dropped")
+    ap.add_argument("--cape-grid", default="44x76", help="cape: the rebuilt sheet's quads across x down (both sides are built: 44x76 is about 7,500 triangles; 28x50 about 3,200, for a hero whose body needs the band)")
     ap.add_argument("--cape-fill", type=int, default=0, help="cape: passes that fill sheet pinholes from their neighbours")
     ap.add_argument("--cape-std", action="store_true", help="cape standard (docs/sigilbound/standards/CAPE_STANDARD.md, 2026-12-13): "
                     "strands follow the cape's local width (A-line), a rigid collar row, --cape-lean degrees back off the spine")
     ap.add_argument("--cape-collar", type=float, default=0.05, help="with --cape-std: the top band (m) weighted 100%% to spine_03")
     ap.add_argument("--cape-lean", type=float, default=7.0, help="with --cape-std: rest lean back off the spine (degrees)")
+    ap.add_argument("--cape-slit", type=float, default=0.0, help="with --cape-std: a centre slit from the hem up to this height (m), "
+                    "so a tail rooted under the cape passes through it (CAPE_STANDARD.md 3); the two panels get separate chains (even --chains)")
+    ap.add_argument("--cape-slit-w", type=float, default=0.0, help="with --cape-slit: the slit opens to this width (m) at the hem, closing to one "
+                    "quad column at its top, so a swinging tail clears both edges")
+    ap.add_argument("--tail-side", type=float, default=1.0, help="scales the tail's sideways curl (1 = as before); under a slit cape "
+                    "a small value keeps it in the slit instead of out past one edge (Vorgrim)")
     ap.add_argument("--back-x", type=float, default=0.0, help="cape: measure the back from torso points within this |x| only (m); "
                     "0 = the whole cape span. For backs with spiked pauldrons that would hang the cape far off the spine (Vorgrim)")
     ap.add_argument("--palm", action="append", default=[], help="ITEM=OUT,UP hand item: the grip point from the wrist joint, metres along the hand and up in the T-pose (default 0.06,-0.015; a fist generated closed wants its own middle)")
@@ -475,7 +482,7 @@ def add_tail(a, arm, body, atlas, rect, AW, H, uv_name, head, BP):
         # and behind her left leg, not the gap between the thighs (from the front it showed as a red stripe to the floor)
         ctrl = [Vector(c) for c in ((0, 0, 0), (0.04, 0.045, -0.09), (0.08, 0.06, -0.28), (0.09, 0.08, -0.50),
                                     (0.13, 0.15, -0.66), (0.21, 0.24, -0.76))]
-    ctrl = [Vector((c.x, c.y * a.tail_sweep, c.z)) for c in ctrl]
+    ctrl = [Vector((c.x * a.tail_side, c.y * a.tail_sweep, c.z)) for c in ctrl]
     # resample the control polyline by arc length to L
     seg = [(ctrl[i + 1] - ctrl[i]).length for i in range(len(ctrl) - 1)]; tot = sum(seg); k = L / tot
     def at(s):   # s in 0..1 of the length
@@ -904,7 +911,7 @@ def main():
         if hang: o, img, gimg, ibones = hang_item(path)
         else:
             o, img = item_mesh(path, MAX_TRIS["chain"] if chain else int(a.tris.get(key, MAX_TRIS["rigid"])))
-            if chain: cloth_shell(o, cliff=a.cape_cliff, fill=a.cape_fill, planar=key in a.planar)   # strip the invented wearer first: the inner side is flagged for the texture step
+            if chain: cloth_shell(o, nx=int(a.cape_grid.split('x')[0]), nz=int(a.cape_grid.split('x')[1]), cliff=a.cape_cliff, fill=a.cape_fill, planar=key in a.planar)   # strip the invented wearer first: the inner side is flagged for the texture step
         # texture into the slot (right third; slot_rect), UVs remapped
         sx0, sy0, sw = slot_rect(slot)
         if img is not None:
@@ -1158,6 +1165,19 @@ def main():
             if a.cape_std:   # the rest pose leans back off the spine: the cape hangs with air off the back
                 ztop = max(v.co.z for v in o.data.vertices); tl = math.tan(math.radians(a.cape_lean))
                 for v in o.data.vertices: v.co.y += (ztop - v.co.z) * tl
+            if a.cape_std and a.cape_slit > 0:   # the slit: drop the one column of sheet quads that crosses the centre line
+                bm_ = bmesh.new(); bm_.from_mesh(o.data)
+                zh_ = min(v.co.z for v in bm_.verts)   # --cape-slit-w: a V opening this wide at the hem, closing at the slit top
+                def open_(f):
+                    c = f.calc_center_median()
+                    if c.z >= a.cape_slit: return False
+                    if min(v.co.x for v in f.verts) < 0 < max(v.co.x for v in f.verts): return True
+                    hw = 0.5 * a.cape_slit_w * (a.cape_slit - c.z) / max(a.cape_slit - zh_, 1e-3)
+                    return abs(c.x) < hw
+                cut = [f for f in bm_.faces if open_(f)]
+                bmesh.ops.delete(bm_, geom=cut, context="FACES"); bm_.to_mesh(o.data); bm_.free(); o.data.update()
+                if a.chains % 2: sys.exit("--cape-slit needs an even --chains (one set of strands per panel)")
+                print(f"[acc] {key}: centre slit up to {a.cape_slit:.2f} m, {len(cut)} faces cut")
             if a.yoke_seat:
                 # --yoke-seat (Ashmira, real-build review 2026-12-05: "air between the cape's yoke and her shoulders"; the cape
                 # touched nothing but the tail, tear_check float): the top band is drawn in onto the back and shoulders, its
@@ -1236,6 +1256,8 @@ def main():
                 # across: the two neighbouring chains
                 x0_, x1_ = colx(0, p.z), colx(K - 1, p.z)
                 f = (p.x - x0_) / (x1_ - x0_) * (K - 1); f = min(max(f, 0), K - 1)
+                if a.cape_std and a.cape_slit > 0 and p.z < a.cape_slit + 0.05:   # each panel only on its own strands
+                    f = min(f, K / 2 - 1) if p.x < 0 else max(f, K / 2)
                 k0 = min(int(f), K - 2); wk = [(k0, 1 - (f - k0)), (k0 + 1, f - k0)]
                 # along: tent around the bone midpoints
                 g = min(max(t - 0.5, 0), J - 1); j0 = min(int(g), J - 2) if J > 1 else 0

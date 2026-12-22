@@ -95,6 +95,11 @@ namespace Sigilbound.Core
             // Merrit also: Idle_Talking_Loop raises his sword hand to the chest and the blade stands in front of his face for the
             // whole clip (real build 49213728663); he fidgets with Idle_Loop only.
             ["merrit"] = new ClipOverride { Death = new[] { "Defeat_Slump", "Death01" }, Fidget = new[] { "Idle_Loop" } },
+            // Vorgrim (rebuild 2026-12-13, L314): Idle_Talking_Loop raises his sword hand to the chest, which stands the 1.15 m
+            // greatsword straight up behind his head; he fidgets with Idle_Loop only.
+            // Body regenerated 2026-12-21: Defeat_Slump lays him face down on his sword arm and the greatsword goes 70 cm under the
+            // floor (solver replay, frame 50); he falls onto his back instead (Death01: the blade lies on the floor beside him).
+            ["vorgrim"] = new ClipOverride { Fidget = new[] { "Idle_Loop" }, Defeat = "Crouch_Idle_Loop" },   // hunched over his sword: the slump buries the blade, and Death01 made a lost battle look like his death
         };
         public static IDictionary<string, string> HdAliasesFor(string heroId)
         {
