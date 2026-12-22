@@ -308,6 +308,12 @@ _belt = _yl & (np.abs(px_) < 0.24) & (pz_ > 0.90) & (pz_ < 1.12); _tan = _yl & (
 print("[paint] scales off the head: neck", int(_nk.sum()), "left arm", int(_la.sum()), "others", int(_o.sum()), "; olive belt", int(_belt.sum()), "heights", np.percentile(pz_[_belt], [5, 50, 95]).round(3) if _belt.any() else "", "; tan scraps on the shoulders", int(_tan.sum()))
 _q = lum(res[_belt])[:, None]; res[_belt] = _q * np.array([1.30, 0.93, 0.74], np.float32)   # the front's brown leather
 _q = lum(res[_tan])[:, None]; res[_tan] = np.minimum(_q, 48) * np.array([1.03, 0.99, 0.98], np.float32)
+# olive leftovers on the head (a patch along the jaw, the middle crest spike's tip): his card has no green, so they take the head's red
+# at their own brightness. The horns and the pale teeth keep theirs.
+_gr = headr & (res[:, 1] > 0.74 * res[:, 0]) & (res[:, 1] > 1.08 * res[:, 2]) & (Lr0 < 118) & ((np.abs(px_) < 0.032) | (pz_ < 1.655))
+if _gr.any() and hd_.any():
+    _gz = np.clip(1 - near(_gr, 0.004) / 0.004, 0, 1) * (headr & ((np.abs(px_) < 0.032) | (pz_ < 1.655)) & (Lr0 < 118)); _gz = np.maximum(_gz, _gr); _hm = np.median(res[hd_], 0)
+    _gc = _hm * np.clip(lum(res) / lum(_hm[None])[0], 0.45, 1.1)[:, None]; res = (res * (1 - _gz[:, None]) + _gc * _gz[:, None]).astype(np.float32); print("[paint] head: olive to red", int(_gr.sum()))
 if hd_.any(): print("[paint] head scales median rgb", np.median(res[hd_], 0).round(0), "(the tail's colour: atlas_maps_vorgrim.py)")
 # his own teeth along the lip (pale in the concept) and the yellow eyes, grown to 4 mm so they read on the hero screen
 teeth_h = headr & (w > 0.4) & (Lr0 > 118) & (sat < 0.38) & (pz_ < 1.66) & (py_ < -0.06)

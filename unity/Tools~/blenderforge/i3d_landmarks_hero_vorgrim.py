@@ -33,6 +33,8 @@ def _flank(p):
     """share of the ribs and flanks beside the upper arms that goes to the spine (bone heat gave them 10-50 % upper arm: a shelf
     under the chest in the T-pose). Graded across 6 cm toward the arm and out toward the armpit, never a hard line (L243)."""
     return (1 - _sm(_armx(p) - 0.14, _armx(p) - 0.08, abs(p.x))) * (1 - _sm(1.22, 1.34, p.z)) * _sm(0.98, 1.04, p.z)
+_thigh = lambda p: _sm(0.52, 0.64, p.z) * (1 - _sm(0.78, 0.90, p.z))
+_leg = lambda p: 0.52 < p.z < 0.90 and abs(p.x) < _armx(p) - 0.07
 _weld = lambda p: -0.312 < p.x < -0.238 and 0.035 < p.y < 0.155 and 0.990 < p.z < 1.045
 _weld_cap = lambda p: -0.33 < p.x < -0.22 and 0.02 < p.y < 0.17 and 0.97 < p.z < 1.06
 _ARMB = tuple(f"{b}_{s}" for b in ("clavicle", "upperarm", "lowerarm", "hand") for s in "lr")
@@ -64,6 +66,9 @@ LANDMARKS = {"vorgrim": {**_STD,
               ("spine_03", lambda p: 0.75 * _sm(1.06, 1.26, p.z) * (1 - _sm(0.20, 0.27, abs(p.x))),
                lambda p: 1.06 < p.z < 1.60 and abs(p.x) < 0.27 and not _dragon(p) and not _head(p)
                          and not (1.50 < p.z <= 1.585 and abs(p.x) < 0.12 and p.y < 0.02)),   # the high collar stays with the plates
+              # bone heat gave the thighs up to 45 % shin 20 cm above the knee: a bent knee dragged the inner thigh sideways and folded
+              # it, and the folds, seen edge-on, flashed white on the dark plate. From 14 cm above the knee the thigh carries itself
+              ("thigh_l", _thigh, lambda p: p.x > 0 and _leg(p)), ("thigh_r", _thigh, lambda p: p.x <= 0 and _leg(p)),
               # tassets and the pointed front plate hang from the belt over the thighs: a pelvis share graded from 0.8 at the belt
               # to 0 just under their lower edge, so they neither split with the legs nor stand still while he strides (L243)
               ("pelvis", lambda p: 0.8 * _sm(0.60, 0.92, p.z) * (1 - _sm(0.98, 1.10, p.z)), lambda p: 0.60 < p.z < 1.10 and abs(p.x) < _armx(p) - 0.07),

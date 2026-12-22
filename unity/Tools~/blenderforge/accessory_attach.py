@@ -76,6 +76,7 @@ def args():
     ap.add_argument("--hem", type=float, default=0.0, help="cape hem: 0 = knee, 1 = ankle")
     ap.add_argument("--planar", action="append", default=[], help="ITEM=IMAGE: map a chain cape's sheet straight onto its painted image (no TRELLIS atlas, holes filled)")
     ap.add_argument("--planar-flip", action="append", default=[], help="ITEM: mirror the --planar image left-right")
+    ap.add_argument("--planar-hem", type=float, default=0.0, help="with --planar: this share of the sheet, from the hem up, is cut along the painted image's own outline (a torn hem that is really torn)")
     ap.add_argument("--flare", type=float, default=0.0, help="cape hem width added, as a fraction of the shoulder width")
     ap.add_argument("--chains", type=int, default=5); ap.add_argument("--bones", type=int, default=4)
     ap.add_argument("--links", type=int, default=3); ap.add_argument("--yaw", action="append", default=[])
@@ -249,7 +250,7 @@ def oval_links(n, pitch, top, rmaj, rmin, stretch=1.7, seg=12, sid=6, axis=Vecto
     return out
 
 
-def cloth_shell(o, thick=0.0, nx=44, nz=76, cliff=0.06, relax=3, fill=0, planar=False):
+def cloth_shell(o, thick=0.0, nx=44, nz=76, cliff=0.06, relax=3, fill=0, planar=False, outline=None):
     """Image-to-3D models a cape as worn by an invented mannequin (pilot 2026-11-28: a whole torso and legs inside, and
     bits of it survive any face-culling rule). So the cape is rebuilt as a sheet: its outer side is the one that looks
     like a smooth surface from outside (lowest spread of first-hit depth); an nx x nz grid of rays from that side
@@ -334,6 +335,16 @@ def cloth_shell(o, thick=0.0, nx=44, nz=76, cliff=0.06, relax=3, fill=0, planar=
                 ns = [grid[k] for k in ((i - 1, j), (i + 1, j), (i, j - 1), (i, j + 1)) if k in grid]
                 if len(ns) >= 3: add[(i, j)] = (sum((n[0] for n in ns), Vector()) / len(ns), ns[0][1])
         grid.update(add)
+    # --planar-hem: below this row the sheet is the painting's own torn edge, not the generated cloth's (round holes over a dark strip,
+    # Vorgrim L514): every grid point there exists, at the depth of the cloth nearest above it, and the quads are cut along the outline
+    jcut = -1
+    if planar and outline is not None:
+        share, inside = outline; jcut = int(nz * share)
+        for i in range(nx + 1):
+            for j in range(jcut, -1, -1):
+                if (i, j) in grid: continue
+                k = min((k for k in grid if k[1] >= j), key=lambda k: (k[0] - i) ** 2 + (k[1] - j) ** 2)
+                grid[(i, j)] = (Vector((lo.x + (hi.x - lo.x) * i / nx, grid[k][0].y, lo.z + (hi.z - lo.z) * j / nz)), (i / nx, j / nz))
     # soften the relief (depth only, UVs stay): steep walls between grid rows show their inside from the battle camera's
     # angle as dark specks and jagged spikes along the edges (pilot review 2026-11-29)
     for _ in range(relax):
@@ -344,12 +355,36 @@ def cloth_shell(o, thick=0.0, nx=44, nz=76, cliff=0.06, relax=3, fill=0, planar=
         for k, y in ny.items(): grid[k][0].y = y
     nb = bmesh.new(); ul = nb.loops.layers.uv.new("UVMap"); vid = {}
     for k, (co, uv) in grid.items(): vid[k] = nb.verts.new(co)
-    nquads = nseam = 0
+    nquads = nseam = 0; cross = {}; cutv = set()
+    def edge_vert(a_, b_):   # where the painted outline crosses the grid edge between an inside point and an outside one
+        k_ = (min(a_, b_), max(a_, b_))
+        if k_ not in cross:
+            (pa, ua), (pb, ub) = grid[a_], grid[b_]; t0, t1 = 0.0, 1.0
+            for _ in range(10):
+                t = (t0 + t1) / 2
+                if inside(ua[0] + (ub[0] - ua[0]) * t, ua[1] + (ub[1] - ua[1]) * t): t0 = t
+                else: t1 = t
+            t0 = max(t0, 0.08); v_ = nb.verts.new(pa.lerp(pb, t0)); cutv.add(v_)
+            cross[k_] = (v_, (ua[0] + (ub[0] - ua[0]) * t0, ua[1] + (ub[1] - ua[1]) * t0))
+        return cross[k_]
     for i in range(nx):
         for j in range(nz):
             ks = [(i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)]
             if not all(k in vid for k in ks): continue
             if max(grid[k][0].y for k in ks) - min(grid[k][0].y for k in ks) > cliff: continue   # a cliff: two layers
+            if j < jcut:
+                isin = [inside(*grid[k][1]) for k in ks]
+                if not any(isin): continue
+                if not all(isin):
+                    poly = []
+                    for q in range(4):
+                        a_, b_ = ks[q], ks[(q + 1) % 4]
+                        if isin[q]: poly.append((vid[a_], grid[a_][1]))
+                        if isin[q] != isin[(q + 1) % 4]: poly.append(edge_vert(a_, b_) if isin[q] else edge_vert(b_, a_))
+                    if side >= 0: poly.reverse()
+                    f = nb.faces.new([v_ for v_, _ in poly]); nquads += 1
+                    for l, (_, u_) in zip(f.loops, poly): l[ul].uv = u_
+                    continue
             vs = [vid[k] for k in ks] if side < 0 else [vid[k] for k in reversed(ks)]
             f = nb.faces.new(vs); nquads += 1
             uvs = [grid[k][1] for k in ks]
@@ -365,11 +400,24 @@ def cloth_shell(o, thick=0.0, nx=44, nz=76, cliff=0.06, relax=3, fill=0, planar=
                 k = next(k for k in ks if vid[k] == l.vert); l[ul].uv = grid[k][1]
     nb.verts.ensure_lookup_table()
     bmesh.ops.delete(nb, geom=[v for v in nb.verts if not v.link_faces], context="VERTS")
+    if jcut >= 0:   # a torn scrap the cut left on its own would float in the air: keep the one big piece
+        nb.faces.ensure_lookup_table(); left = set(nb.faces); best = set()
+        while left:
+            st = [left.pop()]; comp = set(st)
+            while st:
+                for e in st.pop().edges:
+                    for g in e.link_faces:
+                        if g in left: left.discard(g); comp.add(g); st.append(g)
+            if len(comp) > len(best): best = comp
+        gone = [g for g in nb.faces if g not in best]
+        if gone: bmesh.ops.delete(nb, geom=gone, context="FACES")
+        print(f"[acc] cloth: hem cut along the painted outline, {len(cutv)} edge points, {len(gone)} loose faces dropped"); cutv = {v for v in cutv if v.is_valid}
     # the grid's outline is a staircase: relax the boundary loop in x/z (UVs follow), a few passes
     for _ in range(4):
         bnd = [v for v in nb.verts if v.is_boundary]
         new = {}
         for v in bnd:
+            if v in cutv: continue   # already on the painted outline
             nbr = [e.other_vert(v) for e in v.link_edges if e.is_boundary]
             if len(nbr) == 2:
                 m = (nbr[0].co + nbr[1].co) / 2; new[v] = Vector((v.co.x + (m.x - v.co.x) * 0.6, v.co.y, v.co.z + (m.z - v.co.z) * 0.6))
@@ -925,7 +973,14 @@ def main():
         if hang: o, img, gimg, ibones = hang_item(path)
         else:
             o, img = item_mesh(path, MAX_TRIS["chain"] if chain else int(a.tris.get(key, MAX_TRIS["rigid"])))
-            if chain: cloth_shell(o, nx=int(a.cape_grid.split('x')[0]), nz=int(a.cape_grid.split('x')[1]), cliff=a.cape_cliff, fill=a.cape_fill, planar=key in a.planar)   # strip the invented wearer first: the inner side is flagged for the texture step
+            hem_ = None
+            if chain and key in a.planar and a.planar_hem > 0:
+                from PIL import Image as _Im
+                al_ = _Im.open(a.planar[key]).convert("RGBA").getchannel("A"); al_ = al_.crop(al_.point(lambda q: 255 if q > 128 else 0).getbbox())
+                if key in a.planar_flip: al_ = al_.transpose(_Im.FLIP_LEFT_RIGHT)
+                px_ = al_.load(); aw_, ah_ = al_.size
+                hem_ = (a.planar_hem, lambda u, v: px_[min(aw_ - 1, max(0, int(u * aw_))), min(ah_ - 1, max(0, int((1 - v) * ah_)))] > 128)
+            if chain: cloth_shell(o, nx=int(a.cape_grid.split('x')[0]), nz=int(a.cape_grid.split('x')[1]), cliff=a.cape_cliff, fill=a.cape_fill, planar=key in a.planar, outline=hem_)   # strip the invented wearer first: the inner side is flagged for the texture step
         # texture into the slot (right third; slot_rect), UVs remapped
         sx0, sy0, sw = slot_rect(slot)
         if img is not None:

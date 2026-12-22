@@ -6,7 +6,7 @@
 # v3/cam_body.npy and cam_head.npy (camfit_vorgrim.py), and the 2026-12-13 parts: vorgrim_sword.glb (point up), vorgrim_cape.glb
 # with cape_cutout.png. Steps: i3d_prep -> i3d_rig (i3d_landmarks_hero_vorgrim.py) -> paint_vorgrim (concept projected on the
 # front, game-light grade, glow and metal maps) -> accessory_attach (sword rigid in hand_r, cape on chains sb_20..25 x 5 as a
-# 29x50 sheet so the whole hero stays inside the Legendary band, procedural tail sb_30_*) -> atlas_maps_vorgrim -> compress-hd
+# 36x41 sheet, its hem cut along the painting, so the whole hero stays inside the Legendary band, procedural tail sb_30_*) -> atlas_maps_vorgrim -> compress-hd
 # -> compress-textures -> heroes_hd -> tail_cap -> bake-maps.
 # Blender: bpyenv, or BLENDER=path/to/blender.exe (needs Pillow on PYTHONPATH). SYSPY = a python with numpy, scipy and Pillow.
 set -euo pipefail
@@ -25,7 +25,7 @@ cp "$W/paint/body_albedo.jpg" "$W/rig/SB_Hero_vorgrim_HD_albedo.jpg"; cp "$W/pai
 RUN "$HERE/accessory_attach.py" "$W/rig/SB_Hero_vorgrim_HD.glb" "$W/acc" vorgrim \
   "$P/vorgrim_sword.glb:hand_r" "$P/vorgrim_cape.glb:back:chain" \
   --size vorgrim_sword=1.12 --grip vorgrim_sword=0.18 --tris vorgrim_sword=1700 --hem 0.0 --cape-std --chains 6 --cape-cliff 0.12 --cape-fill 6 --back-x 0.14 --cape-w 0.50 --cape-clear 0.022 --cape-hug 0.10 --yoke-seat --flare 0.35 --bones 5 \
-  --cape-grid 29x50 --planar "vorgrim_cape=$P/cape_cutout.png" \
+  --cape-grid 36x41 --planar "vorgrim_cape=$P/cape_cutout.png" --planar-hem 0.28 \
   --tail 87,35,31 --tail-r 0.08,0.02 --tail-bones 7 \
   --tail-path "0,-0.13,0.05;0,-0.02,0;0.01,0.045,-0.12;0.02,0.03,-0.26;0.04,0.07,-0.39;0.08,0.18,-0.48;0.13,0.32,-0.51" | grep '^\[acc\]'
 PYTHONPATH= $SYSPY "$HERE/atlas_maps_vorgrim.py" "$W/acc" "$W/paint/body_mat.png" 87,35,31
