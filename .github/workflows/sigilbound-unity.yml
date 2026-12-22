@@ -206,7 +206,9 @@ jobs:
           PY
       - name: Game-core tests (rules, web parity, save codes, Trials, looks, layout, APK budget)
         id: tests
-        # bash runs with -o pipefail, so tee keeps the tests' exit status; the estimate line feeds the build digest.
+        # shell: bash runs the step as bash -eo pipefail, so a failing test fails the job through tee; without it GitHub's
+        # default bash -e let tee's exit 0 win and a red test run went green (main build 2370, L480). The estimate line feeds the build digest.
+        shell: bash
         run: |
           dotnet run -c Release --project unity/Tests~ | tee "$RUNNER_TEMP/tests.log"
           EST=$(grep -oE 'apk budget: estimated APK [0-9.]+ MB' "$RUNNER_TEMP/tests.log" | head -n 1 | grep -oE '[0-9.]+' || true)
@@ -897,7 +899,8 @@ jobs:
             for i in 1 2 3; do sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends ffmpeg && break; sudo apt-get update -q; sleep 10; done
           fi
           mkdir -p unity-smoke/video
-          node tools/release/sheet-video.mjs encode "$OUT/video-frames" unity-smoke/video | tee unity-smoke/video/encode.log \
+          # pipefail in a subshell: an encode failure reaches the warning below (tee's exit 0 hid it); the rest of the step keeps its rules (L480)
+          (set -o pipefail; node tools/release/sheet-video.mjs encode "$OUT/video-frames" unity-smoke/video | tee unity-smoke/video/encode.log) \
             || echo "::warning title=Review videos not encoded::tools/release/sheet-video.mjs encode failed (log above)"
           rm -rf "$OUT"
           TOOK=$(( $(date +%s) - START ))
