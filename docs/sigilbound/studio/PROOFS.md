@@ -13,7 +13,8 @@ Release Captain runs the batches.
 |---|---|---|
 | checks (tests, compile checks, shader check) | yes | yes |
 | android (APK) | yes | **skipped** |
-| linux-preview: build and smoke tour | the whole tour | **the short proof tour** (below), or the whole tour with `full_tour` or `scenes` |
+| linux-build: the Linux player every tour runs on; the tour jobs start when it is ready | yes | yes |
+| linux-preview: smoke tour | the whole tour | **the short proof tour** (below), or the whole tour with `full_tour` or `scenes` |
 | display-matrix: every fixed screen at 13 display shapes (layout gate), beside the smoke tour | yes | yes |
 | layout-tours: battle layout tour (gate) and phone tour (pop-up gate), beside the smoke tour | yes | yes |
 | motion-tour: the motion half of the whole tour (beat, pilot, moves, capes, puzzle, forms, clip check, maps, LOD, faces, low tier), beside linux-preview's screens half | yes | only with `full_tour` or `scenes` |
