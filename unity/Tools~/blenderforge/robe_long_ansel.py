@@ -307,11 +307,31 @@ def add(arr, ctype, typ, target=None, mm=False, norm=False):
     if norm: ac["normalized"] = True
     if mm: ac["min"] = [float(x) for x in np.min(arr, 0)]; ac["max"] = [float(x) for x in np.max(arr, 0)]
     j["accessors"].append(ac); return len(j["accessors"]) - 1
+def add_like(arr, ai, target=34962, mm=False):
+    """in the original's component type (normals, UVs, joints and colours ship as small integers, compress-hd.mjs): float32
+    everywhere grew his model from 787 KB to 1.28 MB"""
+    global binb
+    o = j["accessors"][ai]; ct = o["componentType"]; dt = np.dtype(G.CT[ct]); arr = np.asarray(arr, float)
+    if o.get("normalized"):
+        mx = {5120: 127, 5121: 255, 5122: 32767, 5123: 65535}[ct]
+        arr = np.clip(np.round(arr * mx), -mx if ct in (5120, 5122) else 0, mx)
+    elif ct != 5126: arr = np.round(arr)
+    data = np.ascontiguousarray(arr.astype(dt)).tobytes()
+    while len(binb) % 4: binb.append(0)
+    off = len(binb); binb += data
+    j["bufferViews"].append({"buffer": 0, "byteOffset": off, "byteLength": len(data), "target": target})
+    ac = {"bufferView": len(j["bufferViews"]) - 1, "componentType": ct, "count": len(arr), "type": o["type"]}
+    if o.get("normalized"): ac["normalized"] = True
+    if mm: ac["min"] = [float(x) for x in np.min(arr, 0)]; ac["max"] = [float(x) for x in np.max(arr, 0)]
+    j["accessors"].append(ac); return len(j["accessors"]) - 1
 nl = np.linalg.norm(outN, axis=1, keepdims=True); outN = outN / np.maximum(nl, 1e-9)
-at["POSITION"] = add(outV, 5126, "VEC3", 34962, True); at["NORMAL"] = add(outN, 5126, "VEC3", 34962)
-at["TEXCOORD_0"] = add(outUV, 5126, "VEC2", 34962); at["JOINTS_0"] = add(outJ, 5123, "VEC4", 34962)
-at["WEIGHTS_0"] = add(outW, 5126, "VEC4", 34962); at["COLOR_0"] = add(outC, 5126, "VEC4", 34962)
-prim["indices"] = add(allF.ravel(), 5125, "SCALAR", 34963)
+old_at = dict(at)
+if j["accessors"][old_at["JOINTS_0"]]["componentType"] == 5121 and outJ.max() > 255: old_at["JOINTS_0"] = None
+at["POSITION"] = add_like(outV, old_at["POSITION"], mm=True); at["NORMAL"] = add_like(outN, old_at["NORMAL"])
+at["TEXCOORD_0"] = add_like(outUV, old_at["TEXCOORD_0"])
+at["JOINTS_0"] = add_like(outJ, old_at["JOINTS_0"]) if old_at["JOINTS_0"] is not None else add(outJ, 5123, "VEC4", 34962)
+at["WEIGHTS_0"] = add_like(outW, old_at["WEIGHTS_0"]); at["COLOR_0"] = add_like(outC, old_at["COLOR_0"])
+prim["indices"] = add(allF.ravel(), 5123 if len(outV) < 65536 else 5125, "SCALAR", 34963)   # u16 while it fits, as shipped
 def add_sparse(arr):
     global binb
     nz = np.nonzero(np.abs(arr).max(1) > 0)[0]
