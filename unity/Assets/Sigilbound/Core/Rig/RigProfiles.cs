@@ -221,6 +221,7 @@ namespace Sigilbound.Core
             var p = new RigProfile { Id = id, Skeleton = t != null && t.Skeleton == SkeletonKind.Brute ? SkeletonKind.Brute : SkeletonKind.Biped, Gait = GaitStyle.Neutral };
             if (t != null) { p.Girth = t.Girth; p.GroundClamp = t.GroundClamp; p.ClampLying = t.ClampLying; }
             if (LegacyGroundClamp.Contains(id)) p.GroundClamp = true;
+            if (LegacyClampLying.Contains(id)) p.GroundClamp = p.ClampLying = true;
             if (LegacyFootPlant.TryGetValue(id, out var fp)) { p.GroundClamp = true; p.FootDrop = fp.Foot; p.BallDrop = fp.Ball; }
             if (LegacyBackGear.TryGetValue(id, out var bg)) { p.GroundClamp = true; p.BackGear = bg; }
             if (LegacyGroundPad.TryGetValue(id, out var pad)) p.GroundPad = pad;
@@ -257,6 +258,11 @@ namespace Sigilbound.Core
         // kit_acc and bound to spine_03, the Mount_Back_Gear bone (GearMounts). Lying on the back in Death01 the trunk clamp
         // alone left them under the floor (real build 49202801254), so a floor capsule along the item's back face joins the clamp.
         public static readonly HashSet<string> LegacyGroundClamp = new HashSet<string> { "morwenna", "maelis", "dorian", "obrecht", "benedict", "marrow", "saskia", "lazlo", "aveline", "aurex", "wystan", "crusk", "odo", "kaelith", "aelira", "seraphine", "holt", "juno", "stormbearer", "mabon", "merrit" };
+        // The clamp only once the trunk is down (ClampLying, as Ashmira's table profile): a kneel or a hit with a low hand lifts nothing.
+        // bastian (2026-12-22, L506): lying in his own Death and Defeat his whole body sat 8 cm under the floor and in the fall his left
+        // hand went 12 cm under, so from behind the forearm ended in a stump with the fist apart from it (build 51145124346 hang-fall-back).
+        // With the clamp emulated offline the trunk lies on the floor and the left hand is at most 1.7 cm under, mid-fall only.
+        public static readonly HashSet<string> LegacyClampLying = new HashSet<string> { "bastian" };
         // How far above the floor the clamp holds the lowest trunk, head or arm collider when a body is much wider than its colliders.
         // Odo's belly lay 16 cm under the floor in Defeat_Slump even with the clamp (offline,
         // the clamp emulated; real build 48842626843). Only a lying body gets near: standing, the lowest of them is a hand ~0.6 m up.
