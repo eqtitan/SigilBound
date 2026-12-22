@@ -767,7 +767,7 @@ namespace Sigilbound.Client
             var view = _views.TryGetValue(u, out var v) ? v : null;
             // Hell's Puzzle (BattleController.Puzzle.cs): its cinematic first, then the attack with the rest of the events.
             var pzOpen = events.FirstOrDefault(e => e.Puzzle == PuzzleBeat.Open);
-            if (pzOpen != null) { var left = events; yield return PuzzleShow(u, view, pzOpen.Source, events, l => left = l); events = left; }
+            if (pzOpen != null) { CamHome(0); var left = events; yield return PuzzleShow(u, view, pzOpen.Source, events, l => left = l); events = left; }
             var hit = events.Where(e => e.Type == EvType.Damage && e.Unit != u).Select(e => e.Unit).Distinct().ToList();
             bool melee = sk.Mult > 0 && !u.Titan && (formBefore == 2 || !Looks.IsCaster(u.Template.Id)) && sk.Target == Target.Enemy;
             // As ui.js: ult = the third skill or an all-enemies skill; support = no damage; single = one target.
@@ -1367,7 +1367,7 @@ namespace Sigilbound.Client
                     if (_spec.Mode == BattleMode.Arena && _climb != null) _climbRetreat = true;
                     else if (_climb != null) { G.S.settings.autoReplay = false; StopClimb(ClimbStop.ByPlayer, WhereOf(_spec)); return; }
                     if (IsTitan || _spec.Mode == BattleMode.Arena) { if (_loop != null) StopCoroutine(_loop); ResetCinema(); _b.Retreat(); Finish(); }
-                    else { G.S.settings.autoReplay = false; if (_auto != null) { if (_loop != null) StopCoroutine(_loop); Time.timeScale = 1; _finished = true; _auto.Record(false, null, false, null); ShowAutoSummary("ended by a retreat", _spec.Stage); } else End(BackScreen); }
+                    else { G.S.settings.autoReplay = false; if (_auto != null) { if (_loop != null) StopCoroutine(_loop); ResetActionCam(); Time.timeScale = 1; _finished = true; _auto.Record(false, null, false, null); ShowAutoSummary("ended by a retreat", _spec.Stage); } else End(BackScreen); }
                 }
             });
         }
@@ -1377,6 +1377,7 @@ namespace Sigilbound.Client
         void ResetCinema()
         {
             _cinema = _skippable = _puzzleCam = false; PuzzleCamWeight = 0; _puzzleC0 = -1; _revealTitle = null;
+            ResetActionCam();   // a shot, a pending cut or a slow motion of the fight just left
             if (App?.Arena != null) { App.Arena.ClearOverride(); App.Arena.BreathTarget = 0; }
             foreach (var kv in _views) if (kv.Key.Titan && kv.Value != null) kv.Value.ResetToHome();
         }

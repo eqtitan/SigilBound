@@ -123,7 +123,7 @@ namespace Sigilbound.Client
         void CamFinalBlow(Unit fallen, CharacterView v)
         {
             // the battle calls itself over only at the end of the turn, after this has been shown: ask who is left instead
-            if (_finalBlow || fallen.Ally || _b.Wave < _b.Waves.Count - 1 || _b.Enemies.Any(e => e.Alive) || !CamPlays || CamStrength <= 0 || Replaying) return;
+            if (_finished || _finalBlow || fallen.Ally || _b.Wave < _b.Waves.Count - 1 || _b.Enemies.Any(e => e.Alive) || !CamPlays || CamStrength <= 0 || Replaying) return;
             _finalBlow = _fallSeen = true; _camRun++;
             var pts = new List<V3>(); AddPoints(pts, fallen, v, v.Home);
             var home = HomeView();
@@ -146,7 +146,8 @@ namespace Sigilbound.Client
         IEnumerator ResultsAfterFall(string title, ResultsSpec spec, Battle of)
         {
             yield return new WaitForSecondsRealtime((float)ActionCam.FallReal);
-            if (_b == of && _finished && App.Screen == ScreenId.Battle && !App.ModalOpen) ShowResults(title, spec);
+            while (_b == of && _finished && App.Screen == ScreenId.Battle && App.ModalOpen) yield return null;   // a status list or feedback box opened meanwhile: after it
+            if (_b == of && _finished && App.Screen == ScreenId.Battle) ShowResults(title, spec);
         }
 
         // The bars while the camera is in: none on a close-up; else only the units well inside the frame.

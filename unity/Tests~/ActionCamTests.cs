@@ -115,6 +115,9 @@ static class ActionCamTests
         check(shots.Contains("ActionCamOn = VideoArg()"), "client: the screenshot tours measure the battle view, with the action camera held");
         check(ac.Contains("_b.Enemies.Any(e => e.Alive)") && !ac.Contains("_b.Over"), "client: the final blow asks who is left (the battle is only over at the end of the turn, after the blow has been shown)");
         check(ac.Contains("_camFight++;") && ac.Contains("if (fight != _camFight) yield break;"), "client: a slow motion cut short by leaving the fight never sets the menus' speed");
+        check(bc.Contains("if (pzOpen != null) { CamHome(0);") && ac.Contains("if (_finished || _finalBlow") && bc.Contains("ResetActionCam();   // a shot, a pending cut"),
+              "client: Hell's Puzzle plays from the battle view, and a retreat drops the shot, its pending cut and any slow motion");
+        check(ac.Contains("App.ModalOpen) yield return null;"), "client: results held back for the fall wait for an open box to close; they are never dropped");
         check(bc.Contains("CamHome();") && bc.Contains("ResetActionCam();"), "client: the camera goes home after each action and is reset between fights");
     }
 }
