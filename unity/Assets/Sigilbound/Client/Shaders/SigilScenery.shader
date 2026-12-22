@@ -308,5 +308,6 @@ Shader "Sigilbound/Scenery"
             ENDHLSL
         }
     }
-    FallBack "Universal Render Pipeline/Lit"
+    // Off, not Lit: this shader is always included, and Unity then builds every variant of the fallback too (589,824; L479).
+    FallBack Off
 }

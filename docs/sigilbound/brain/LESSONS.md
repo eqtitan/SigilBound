@@ -5095,3 +5095,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: when a shader uses a new kind of pragma, count the variants the check prints before trusting its green.
 - Related: L016
 - Evidence: unity/Tools~/shadercheck/shadercheck.py
+
+## L479 - An always-included shader with a Lit fallback made Unity build 589,824 variants of URP/Lit
+- Status: solved
+- Systems: ci, scenes, tooling
+- Symptom: proof 51153119204 sat 45 minutes in "Build the Linux preview" (3 minutes is normal) with no error. The log, readable only after cancelling, counted "15906 / 589824 variants ready" for Universal Render Pipeline/Lit.
+- Cause: Sigilbound/Scenery is in UrpSetup.RuntimeShaders (always included) and ended in `FallBack "Universal Render Pipeline/Lit"`. Unity includes the fallback too, and nothing strips an always-included shader by the materials that use it. The new shader itself had 12 variants and took 2 seconds.
+- Fix: `FallBack Off` in SigilScenery.shader; SurfaceKit already keeps the plain look when the shader is unsupported.
+- Prevention: SurfaceTests fails when a project shader in RuntimeShaders has any fallback but Off. If the build step passes 10 minutes, cancel and read the log instead of waiting.
+- Related: L004, L005, L478
+- Evidence: Actions run 51153119204, unity/Assets/Sigilbound/Editor/UrpSetup.cs, unity/Tests~/SurfaceTests.cs

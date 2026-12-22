@@ -55,6 +55,15 @@ static class SurfaceTests
         check(!Surfaces.On(0) && Surfaces.On(1) && Surfaces.MeadowMax[0] == 0, "surfaces: Low keeps the plain painted look (no surface reads, no leaf cards, no meadow)");
         string u = Unity(); if (u == null) { check(true, "surfaces: assets not found here (skipped)"); return; }
 
+        // An always-included shader brings its fallback with every variant (URP Lit: 589,824, a build that never ends; L479).
+        string setup = File.ReadAllText(Path.Combine(u, "Assets", "Sigilbound", "Editor", "UrpSetup.cs"));
+        string list = System.Text.RegularExpressions.Regex.Match(setup, @"RuntimeShaders = \{([^}]*)\}").Groups[1].Value;
+        var always = Directory.GetFiles(Path.Combine(u, "Assets", "Sigilbound", "Client", "Shaders"), "*.shader").Select(File.ReadAllText)
+            .Select(t => (name: System.Text.RegularExpressions.Regex.Match(t, @"^\s*Shader ""([^""]+)""", System.Text.RegularExpressions.RegexOptions.Multiline).Groups[1].Value, text: t))
+            .Where(x => list.Contains("\"" + x.name + "\"")).ToList();
+        var falls = always.Where(x => !System.Text.RegularExpressions.Regex.IsMatch(x.text, @"^\s*FallBack Off\s*$", System.Text.RegularExpressions.RegexOptions.Multiline)).Select(x => x.name).ToList();
+        check(always.Count >= 4 && falls.Count == 0, $"surfaces: the {always.Count} always-included project shaders fall back to nothing" + Few(falls));
+
         var names = biomes.SelectMany(b => new[] { Surfaces.Of(b).Base, Surfaces.Of(b).Worn }).Concat(Surfaces.PropTextures).Append(Surfaces.LeafAtlas).Distinct().OrderBy(n => n).ToList();
         string sdir = Path.Combine(u, "Assets", "Resources", "Surfaces"); var bad = new List<string>();
         foreach (var n in names)
