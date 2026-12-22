@@ -15,6 +15,23 @@ import glb_io as G  # noqa: E402
 from cape_sheet import HALF_THICK  # noqa: E402
 
 
+def remap_shapes(j, binb, m):
+    """Point the sparse face shapes at the renumbered vertices: m[old] = new, -1 for a dropped vertex (its row goes too)."""
+    done, moved = set(), 0
+    for me in j["meshes"]:
+        for pr in me["primitives"]:
+            for ai in [x for t in pr.get("targets", []) for x in t.values()]:
+                sp = j["accessors"][ai].get("sparse")
+                if sp is None or ai in done: continue
+                done.add(ai); n = sp["count"]; si, sv = sp["indices"], sp["values"]; dt = np.dtype(G.CT[si["componentType"]]); vb = np.dtype(G.CT[j["accessors"][ai]["componentType"]]).itemsize * 3
+                a = j["bufferViews"][si["bufferView"]].get("byteOffset", 0) + si.get("byteOffset", 0); b = j["bufferViews"][sv["bufferView"]].get("byteOffset", 0) + sv.get("byteOffset", 0)
+                if (si["bufferView"], a) in done: raise SystemExit("two face shapes share one index list")
+                done.add((si["bufferView"], a))
+                old = np.frombuffer(bytes(binb[a:a + dt.itemsize * n]), dt).astype(int); rows = np.frombuffer(bytes(binb[b:b + vb * n]), np.uint8).reshape(n, vb); new = m[old]; k = new >= 0
+                x, y = new[k].astype(dt).tobytes(), rows[k].tobytes(); binb[a:a + len(x)] = x; binb[b:b + len(y)] = y; sp["count"] = int(k.sum()); moved += int((new[k] != old[k]).sum())
+    return moved
+
+
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("src"); ap.add_argument("dst"); ap.add_argument("--cord", required=True)
     ap.add_argument("--nu", type=int, default=57); ap.add_argument("--rows", type=int, default=7)
@@ -105,6 +122,7 @@ def main():
         else: assert (ob, oa) in edges; rim += [(oa, ob, ib), (oa, ib, ia)]
     F2 = np.concatenate([F, fo, fi, np.array(rim)])
     keep = np.unique(F2); m = -np.ones(len(V2), int); m[keep] = np.arange(len(keep)); F2 = m[F2]; V2, N2, UV2, J2, W2 = (x[keep] for x in (V2, N2, UV2, J2, W2))
+    print("cape_yoke: face shape rows renumbered:", remap_shapes(j, binb, m))   # or his jaw pulls the wrong strands of beard (Ulfgar, L476)
     # closed check on the cape alone: every edge used once each way
     cf = F2[(F2 >= m[O.min()]).all(1)]; e = np.concatenate([cf[:, [0, 1]], cf[:, [1, 2]], cf[:, [2, 0]]]); es = {tuple(x) for x in e.tolist()}
     openn = sum((y, x) not in es for x, y in es)
