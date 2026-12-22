@@ -78,7 +78,7 @@ namespace Sigilbound.Client
             if (_codex)
             {
                 var note = new Rect(At(T.Tabs).xMax + 16, At(T.Tabs).y, area.xMax - MenuLayout.Pad - At(T.Tabs).xMax - 16, T.Tabs.H);
-                Ui.TextOnArt(note, note.width < 420 ? "Summon with shards to discover heroes." : "Summon undiscovered heroes with shards; Mythical heroes are earned.", 12, Palette.Hex("#e0d6c4"));
+                Ui.TextOnArt(note, note.width < 420 ? Loc.T("codex.note.short", "Summon with shards to discover heroes.") : Loc.T("codex.note", "Summon undiscovered heroes with shards; Mythical heroes are earned."), 12, Palette.Hex("#e0d6c4"));
                 return T.Tabs.YMax + 8;
             }
             for (int i = 0; i < RosterPrefs.Sorts.Length; i++)
@@ -86,8 +86,8 @@ namespace Sigilbound.Client
                 var so = RosterPrefs.Sorts[i];
                 if (Chip(At(T.Sorts[i]), char.ToUpper(so[0]) + so.Substring(1), _sort == so, 13)) _sort = so;
             }
-            if (Ui.Button(At(T.Release), "Release…", Ui.Kind.Secondary, 13)) OpenRelease();
-            if (Ui.Button(At(T.RankUp), "Rank Up All", Ui.Kind.Secondary, 13)) OpenRankAll();
+            if (Ui.Button(At(T.Release), Loc.T("heroes.release", "Release…"), Ui.Kind.Secondary, 13)) OpenRelease();
+            if (Ui.Button(At(T.RankUp), Loc.T("heroes.rankall", "Rank Up All"), Ui.Kind.Secondary, 13)) OpenRankAll();
             Ui.Badge(new Vector2(area.x + T.RankUp.XMax - 8, area.y + T.RankUp.Y + 2), RankReadyCount());
             float y = T.Height;
             if (UndoLive) { DrawUndoBar(new Rect(area.x + Pad, area.y + y, area.width - Pad * 2, RosterLayout.UndoBarH)); y += RosterLayout.UndoBarH + 8; }
@@ -147,15 +147,15 @@ namespace Sigilbound.Client
         {
             var L = MenuLayout.Summon(area.width, area.height);
             _scroll = Scroller.Begin(area, _scroll, L.ContentH);
-            Ui.Banner(Ui.ToRect(L.Title), "Summon", 19);
+            Ui.Banner(Ui.ToRect(L.Title), Loc.T("nav.summon", "Summon"), 19);
             Ui.TextOnArt(Ui.ToRect(L.Note), SummonNote, 12, Palette.Hex("#e0d6c4"));
             int i = 0;
             foreach (Shard s in System.Enum.GetValues(typeof(Shard))) ShardCard(Ui.ToRect(L.Cards[i++]), s);
             var e = Ui.ToRect(L.Exchange);
             Ui.Row(e, new Color(0.1f, 0.09f, 0.14f, 0.94f));
             float lw = Mathf.Min(200, e.width * 0.27f);
-            Ui.Text(new Rect(e.x + 18, e.y + 10, lw - 8, 22), "Essence Exchange", 15, Palette.TrimHi, FontStyle.Bold, TextAnchor.MiddleLeft, false, true);
-            Ui.Text(new Rect(e.x + 18, e.y + 32, lw - 8, 18), $"You have {Ui.Fmt(G.S.essence)}", 12, Palette.Hex("#d6c7a6"));
+            Ui.Text(new Rect(e.x + 18, e.y + 10, lw - 8, 22), Loc.T("summon.exchange", "Essence Exchange"), 15, Palette.TrimHi, FontStyle.Bold, TextAnchor.MiddleLeft, false, true);
+            Ui.Text(new Rect(e.x + 18, e.y + 32, lw - 8, 18), Loc.F("summon.essence", "You have {n}", ("n", Ui.Fmt(G.S.essence))), 12, Palette.Hex("#d6c7a6"));
             float bx = e.x + 18 + lw, bw = (e.xMax - 14 - bx - 2 * 8) / 3;
             i = 0;
             foreach (Shard s in System.Enum.GetValues(typeof(Shard))) ExchangeButton(new Rect(bx + i++ * (bw + 8), e.y + 8, bw, e.height - 16), s);
@@ -174,7 +174,7 @@ namespace Sigilbound.Client
             Ui.Text(Ui.ToRect(L.Name), L.Name.W < 130 ? ShardName(s).Replace(" Shard", "") : ShardName(s), 18, c, FontStyle.Bold, TextAnchor.MiddleLeft, false, true);
             Ui.Text(Ui.ToRect(L.Owned), $"Owned {Ui.ColorTag(Ui.Fmt(have), Palette.Text)}", 13, Palette.Hex("#d6c7a6"), FontStyle.Bold);
             Ui.Text(Ui.ToRect(L.Rates), RateText(rates), 12, Palette.Text, FontStyle.Normal, TextAnchor.UpperLeft, true);
-            if (ShardPity(s) > 0) Ui.Text(Ui.ToRect(L.Pity), $"Legendary within {G.PityLeft(s)} summons", 12, Palette.Gold);
+            if (ShardPity(s) > 0) Ui.Text(Ui.ToRect(L.Pity), Loc.F("summon.pity", "Legendary within {n} summons", ("n", G.PityLeft(s))), 12, Palette.Gold);
             SummonButtons(s, Ui.ToRect(L.One), Ui.ToRect(L.Ten));
         }
 
@@ -228,7 +228,7 @@ namespace Sigilbound.Client
             Ui.TextOnArt(line, $"{Ui.ColorTag(Ui.Stars(h.stars), Palette.Gold)}  {Tag(t)}", 13, Palette.Text);
             Ui.TextOnArt(new Rect(line.x, line.yMax + 2, line.width, 20), $"Power {Ui.ColorTag(Ui.Fmt(st.Power), Palette.Gold)}", 13, Palette.Text, FontStyle.Bold);
             HeroButtons(btns, h);
-            if (!_heroClose && !ShotNoHints) Ui.TextOnArt(new Rect(stage.x, btns.y - 21, stage.width, 17), "Drag to spin · tap to attack", 11, Palette.Hex("#d6c7a6"));
+            if (!_heroClose && !ShotNoHints) Ui.TextOnArt(new Rect(stage.x, btns.y - 21, stage.width, 17), Loc.T("hero.hint", "Drag to spin · tap to attack"), 11, Palette.Hex("#d6c7a6"));
 
             if (!L.OneColumn)
             {
@@ -262,7 +262,7 @@ namespace Sigilbound.Client
             HeroLevelCard(h, ref y, tap, view, scroll);
             HeroStatsCard(h, ref y);
             HeroGearCard(h, ref y, tap);
-            if (!string.IsNullOrEmpty(t.Dedication)) { Ui.Text(Row(ref y, 18), "Dedicated to " + t.Dedication, 12, Palette.Gold, FontStyle.Italic, TextAnchor.MiddleCenter); y += 8; }
+            if (!string.IsNullOrEmpty(t.Dedication)) { Ui.Text(Row(ref y, 18), Loc.F("hero.dedicated", "Dedicated to {name}", ("name", t.Dedication)), 12, Palette.Gold, FontStyle.Italic, TextAnchor.MiddleCenter); y += 8; }
         }
         float HeroGrowthHeight(HeroSave h, HeroDef t, float tap, float w) => HeroLevelH(h, tap) + HeroStatsH + HeroGearH(w, tap) + 3 * 10 + (string.IsNullOrEmpty(t.Dedication) ? 0 : 36);
 
@@ -270,7 +270,7 @@ namespace Sigilbound.Client
         void DrawTrialsWide(Rect area)
         {
             var L = MenuLayout.Trials(Ui.ToBox(area));
-            Ui.Banner(Ui.ToRect(L.Title), "Trials", 19);
+            Ui.Banner(Ui.ToRect(L.Title), Loc.T("nav.trials", "Trials"), 19);
             var cards = ModeCards();
             int i = 0;
             foreach (var title in new[] { Titan.Name, "Dungeons", "Arena" })

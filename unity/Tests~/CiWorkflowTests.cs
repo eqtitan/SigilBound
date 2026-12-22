@@ -87,8 +87,9 @@ static class CiWorkflowTests
             "ci workflow: sims-scope reads balance-paths.txt; sims runs campaign 200, roles, titandmg and SimGate in 30 minutes or less");
         string probes = File.ReadAllText(Path.Combine(repo, "unity", "Tests~", "CombatStats.cs"));
         check(Regex.Matches(probes, @"PinTitanDay\(g, k\);").Count == 2, "ci workflow: the titandmg probe pins each fight's clock (the Titan's element is the weekday's; L038, L168)");
-        string claude = Path.Combine(repo, "CLAUDE.md");
-        check(!File.Exists(claude) || File.ReadAllText(claude).Contains("balance-paths.txt"), "ci workflow: CLAUDE.md's sim rule points at the CI sims job");
+        // The rule moved from CLAUDE.md to the Core rule file, which loads when a Core file is opened (PR 314).
+        string coreRule = Path.Combine(repo, ".claude", "rules", "core.md"), simRule = File.Exists(coreRule) ? File.ReadAllText(coreRule) : "";
+        check(simRule.Contains("balance-paths.txt") && simRule.Contains("CI `sims` table"), "ci workflow: the Core rule file's sim rule points at the CI sims job");
 
         // Proof-only task (owner decision 2026-12-05, docs/sigilbound/studio/PROOFS.md): checks + linux-preview, nothing else.
         check(Regex.IsMatch(y, @"options: \[[^\]]*""proof""") && Job("checks").Contains("inputs.task == 'proof'") && Job("secrets").Contains("inputs.task == 'proof'"),

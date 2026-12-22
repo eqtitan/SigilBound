@@ -63,8 +63,8 @@ STAGES.md changes. Its URL is at the top of STAGES.md.
    step. Push the steps to the PR branches (each PR's head becomes its step).
 3. **Gate the candidate.** CI `checks` must be green on every step's exact commit (inside a Claude session that is the
    test gate; the owner can also run `tools/run-gates.ps1 -Ref <sha>`). Then one real build (workflow_dispatch) on the
-   last step with the smoke tour (L004, L005: dispatch once and wait). Directors inspect that exact build: art,
-   technical, creative, legal as the stage needs, and inhouse-tester GO / NO-GO. Any BLOCKED or NO-GO: fix on the stage
+   last step with the smoke tour (L004, L005: dispatch once and wait). The `reviewer` helper inspects that exact build
+   (the lenses the stage needs: look, player, code, store), and `inhouse-tester` says GO / NO-GO. Any BLOCKED or NO-GO: fix on the stage
    branch, re-gate.
 4. **Owner OK (owner stages) or all gates green (auto stages), then merge** back to back with `--match-head-commit` on each gated step. Merging within a few minutes
    leaves exactly one main build for the stage's last commit (earlier pending runs show "cancelled"; that is expected).

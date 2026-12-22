@@ -158,5 +158,5 @@ There is no shop screen (the game has nothing to buy); shop styling is out of sc
 ## 10. Sign-off
 
 Each batch: matched before/after from one real build at the owner's phone shape (2000x923) and the matrix, the
-independent art-director reviewer's PASS, the layout gates green (SBLAYOUT, SBFIT, SBTOPBAR, SBFRAME), then the owner's
+independent `reviewer`'s SHIP, the layout gates green (SBLAYOUT, SBFIT, SBTOPBAR, SBFRAME), then the owner's
 GO / NO-GO through the lead.
