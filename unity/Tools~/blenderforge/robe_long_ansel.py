@@ -6,10 +6,11 @@ stole bands down to the feet, the model stopped at the knee over dark trousers a
 Adds a closed underskirt (outside + lining, joined at the waist and hem) from just inside the robe's knee-length hem down to the
 floor, on a full ring of Skirt-kind spring chains sb_0..7 (the gown recipe, docs/sigilbound/art/GEAR_PHYSICS.md: the solver's
 HoldThighR / HoldCalfR keep every chain outside the legs; ring_blend.py's back-seam blend is built in here). The legs it hides
-(trouser and boot shafts between the boot feet and the robe) are removed, so the hero stays in his Rare band. The skirt's paint
-goes into the free strip at the right of the atlas: crimson cloth sampled from his own robe, a gold hem band, and on the front
-panel the two gold stole bands continued from the tunic's. Normal map flat, AO light, glow off in that strip. COLOR_0 as his
-robe (green 0 = dark cloth, HeroModels.ClothLiftOf). Face shapes keep their deltas; new points get none.
+(trouser and boot shafts between the boot feet and the robe) are removed and capped, so the hero stays in his Rare band. The
+skirt takes his own robe's texels, no new paint: crimson quads a window of the tunic's crimson, the gold hem band and the two
+stole columns on the front (5 deg wide) a window of its gold (a small painted cell blurred into its pale neighbours at battle
+distance, build 51149152521). The trouser left above the cut takes crimson too (a kneel showed it dark at the lap). COLOR_0 as
+his robe (green 0 = dark cloth, HeroModels.ClothLiftOf). Face shapes keep their deltas; new points get none.
 Pure numpy (glb_io), no Blender. Run compress-textures.py heroes_hd afterwards.
 """
 import os, sys, math, json, argparse, numpy as np
@@ -26,6 +27,7 @@ ap.add_argument("--margin", type=float, default=0.05, help="m between the legs (
 ap.add_argument("--flare", type=float, default=1.22, help="hem half-depth front/back over the top ring's (room for a step)")
 ap.add_argument("--cut-top", type=float, default=0.55, help="legs are cut only below this (the tunic hem above stays whole)")
 ap.add_argument("--keep-feet", type=float, default=0.12, help="leg points below this stay (boot feet under the hem)")
+ap.add_argument("--hem-band", type=float, default=0.045, help="m of gold hem at the bottom of the skirt")
 ap.add_argument("--paint", default="88,220", help="w,h in pixels the panels are painted at (then fitted into their cells)")
 ap.add_argument("--cell-side", default="978,346,36,304", help="atlas cell x,y,w,h for the side and back panels (free on Ansel's atlas, outside his soft-shade rect)")
 ap.add_argument("--cell-front", default="978,78,40,164", help="atlas cell x,y,w,h for the front panel with the stole bands")
@@ -73,7 +75,7 @@ print("[robe] robe colour", robe_c.astype(int), "gold", gold_c.astype(int))
 
 # ---- ring profile ---------------------------------------------------------------------------------------------------
 R, S, K, JB = a.rings, a.seg, a.chains, a.bones
-ys = np.linspace(a.top, a.hem, R + 1)
+ys = np.r_[np.linspace(a.top, a.hem + a.hem_band, R), a.hem]   # the last band (--hem-band) is the gold hem
 th = np.linspace(-math.pi, math.pi, S + 1)    # 0 = front (+z), +pi/2 = his left (+x)
 def body_r(y, band=0.03, robe_only=False):
     """per-angle radius of the body at height y (all points within +-band; arms are up in the T-pose)"""
@@ -113,61 +115,28 @@ print("[robe] ring radius front/side/back:", [(round(r[S // 2], 3), round(r[3 * 
 def pt(i, s, inset=0.0):
     r = rings[i, s] - inset; return np.array([cx + r * math.sin(th[s]), ys[i], cz + r * math.cos(th[s])])
 
-# ---- texture strip --------------------------------------------------------------------------------------------------
-rw, cell_h = [int(x) for x in a.paint.split(",")]
-CELLS = {False: [int(x) for x in a.cell_side.split(",")], True: [int(x) for x in a.cell_front.split(",")]}
-alb = Image.open(base + "_albedo.jpg").convert("RGB"); A = np.asarray(alb).copy()
-# cloth: a crimson patch of his own robe (the window with the most red, least gold), tiled with mirroring
-best = None
-for y0 in range(0, AH - cell_h, 16):
-    for x0 in range(0, AW - rw, 16):
-        p = al[y0:y0 + cell_h:4, x0:x0 + rw:4]; rr_ = (p[..., 0] > p[..., 2] * 1.6) & (p[..., 0] > p[..., 1] * 1.8) & (p[..., 0] > 45)
-        sc = rr_.mean()
-        if best is None or sc > best[0]: best = (sc, x0, y0)
-print("[robe] cloth sample at", best[1:], "red share", round(best[0], 2))
-# cloth: the robe's colour with soft vertical folds, periodic across the cell so the panels meet without a seam; the sampled patch
-# of his robe (best) gives only the fine grain, blurred, so its specular flecks do not come along
-from PIL import ImageFilter
-grain = np.asarray(Image.fromarray(al[best[2]:best[2] + cell_h, best[1]:best[1] + rw].astype(np.uint8)).filter(ImageFilter.GaussianBlur(3))).astype(np.float32).mean(2)
-grain = 1 + 0.12 * np.clip((grain - np.median(grain)) / max(1.0, grain.std()), -1.5, 1.5)
-xx = np.linspace(0, 2 * math.pi, rw, endpoint=False); yy = np.linspace(0, 1, cell_h)[:, None]
-fold = 1 + 0.16 * np.sin(2 * xx + 0.6) * (0.5 + 0.5 * yy) + 0.08 * np.sin(5 * xx + 1.9 + 0.8 * yy)
-lum = (grain * fold)[..., None]; cloth = np.clip(robe_c * lum, 0, 255)
-def cellimg(front):
-    c = cloth.copy(); Hc = c.shape[0]
-    hb = max(3, int(Hc * 0.07)); c[Hc - hb:] = gold_c * 0.95; c[Hc - hb - 2:Hc - hb] = gold_c * 0.6   # gold hem band + dark line
-    if front:   # the two stole bands: u across the front panel is x from -xw..xw
-        bi, bo = [float(x) for x in a.band_x.split(",")]
-        for sgn in (-1, 1):
-            u0 = 0.5 + sgn * bi / (2 * FRONT_HALF_X); u1 = 0.5 + sgn * bo / (2 * FRONT_HALF_X)
-            x0, x1 = sorted((int(u0 * rw), int(u1 * rw))); c[:, x0:x1] = gold_c * (0.9 + 0.1 * (lum[:, x0:x1] / max(1.0, float(np.median(lum)))))
-            c[:, max(0, x0 - 1):x0] *= 0.6; c[:, x1:x1 + 1] *= 0.6
-    return c
-# front panel: the panel centred on +z; its half width in x
-PANELS = 6; FRONT_HALF_X = None
-pan_of = lambda s: int(((th[s] + math.pi) / (2 * math.pi)) * PANELS) if s < S else PANELS - 1
-# x span of the front panel at mid height
-fs = [s for s in range(S + 1) if abs(th[s]) <= math.pi / PANELS + 1e-6]
-FRONT_HALF_X = max(abs(pt(R // 2, s)[0] - cx) for s in fs)
-for fr in (False, True):
-    cx_, cy_, cw_, ch_ = CELLS[fr]
-    A[cy_:cy_ + ch_, cx_:cx_ + cw_] = np.asarray(Image.fromarray(cellimg(fr).astype(np.uint8)).resize((cw_, ch_), Image.LANCZOS))
-Image.fromarray(A).save(os.path.join(a.out_dir, os.path.basename(base) + "_albedo.jpg"), quality=95)
-for suf, val in (("_normal.jpg", (128, 128, 255)), ("_ao.jpg", (225, 225, 225))):
-    p = base + suf
-    if os.path.exists(p):
-        im = np.asarray(Image.open(p).convert("RGB")).copy(); sy, sx = im.shape[0] / AH, im.shape[1] / AW
-        for cx_, cy_, cw_, ch_ in CELLS.values(): im[int(cy_ * sy):int((cy_ + ch_) * sy) + 1, int(cx_ * sx):int((cx_ + cw_) * sx) + 1] = val
-        Image.fromarray(im).save(os.path.join(a.out_dir, os.path.basename(base) + suf), quality=95)
-p = base + "_glow.png"
-if os.path.exists(p):
-    im = Image.open(p); arr = np.asarray(im).copy(); sy, sx = arr.shape[0] / AH, arr.shape[1] / AW
-    for cx_, cy_, cw_, ch_ in CELLS.values(): arr[int(cy_ * sy):int((cy_ + ch_) * sy) + 1, int(cx_ * sx):int((cx_ + cw_) * sx) + 1] = 0
-    Image.fromarray(arr).save(os.path.join(a.out_dir, os.path.basename(base) + "_glow.png"))
-
-def uvof(s_frac, v, front):   # s_frac 0..1 across one panel, v 0 (top) .. 1 (hem)
-    cx_, cy_, cw_, ch_ = CELLS[front]
-    return np.array([(cx_ + 1 + s_frac * (cw_ - 2)) / AW, (cy_ + 1 + v * (ch_ - 2)) / AH])
+# ---- texture: the skirt uses his own robe's texels, no new paint ----------------------------------------------------------
+# A small painted cell blurred into its neighbours at battle distance (build 51149152521: pale pink flanks, the coarse mip
+# levels of a 36 px strip are mostly the texels round it). The tunic's own crimson and gold areas are large and surrounded by
+# the same paint, so every mip level stays crimson / gold. Crimson quads take a window of the tunic's crimson; the gold hem band
+# and the two stole columns on the front take a window of its gold.
+def window(test, w, h, step=8):
+    best = None
+    for y0 in range(0, AH - h, step):
+        for x0 in range(0, AW - w, step):
+            p = al[y0:y0 + h:2, x0:x0 + w:2]; sc = test(p).mean()
+            if best is None or sc > best[0]: best = (sc, x0, y0)
+    return best
+isred = lambda p: (p[..., 0] > p[..., 2] * 1.6) & (p[..., 0] > p[..., 1] * 1.8) & (p[..., 0] > 45)
+isgold = lambda p: (p[..., 0] > 120) & (p[..., 1] > 85) & (p[..., 2] < p[..., 1] * 0.75)
+CW = window(isred, 96, 160); GW = window(isgold, 20, 20, 4)
+print(f"[robe] crimson window {CW[1:]} ({CW[0]:.2f} red), gold window {GW[1:]} ({GW[0]:.2f} gold)")
+def uv_red(fu, fv):   # fu 0..1 across, fv 0..1 down, inside the crimson window with a 6 px margin
+    return np.array([(CW[1] + 6 + fu * (96 - 12)) / AW, (CW[2] + 6 + fv * (160 - 12)) / AH])
+def uv_gold(fu, fv):
+    return np.array([(GW[1] + 5 + fu * 10) / AW, (GW[2] + 5 + fv * 10) / AH])
+for suf in ("_albedo.jpg", "_normal.jpg", "_ao.jpg", "_glow.png"):   # the textures stay as they are
+    if os.path.exists(base + suf): import shutil; shutil.copy(base + suf, os.path.join(a.out_dir, os.path.basename(base) + suf))
 
 # ---- bones: K chains of JB bones + tip, under the pelvis, at even angles (chain 0 at the back) ------------------------
 nodes = j["nodes"]; pel = h.names.index("pelvis")
@@ -227,49 +196,36 @@ def weights(t_, i):
     top = sorted(w.items(), key=lambda kv: -kv[1])[:4]; s_ = sum(x for _, x in top)
     jj4 = [x for x, _ in top] + [0] * (4 - len(top)); ww4 = [x / s_ for _, x in top] + [0.0] * (4 - len(top))
     return jj4, ww4
-idx = {}
-def vert(layer, i, s, panel_side):
-    """panel_side: (panel, 0|1) which panel's UV this copy carries"""
-    key = (layer, i, s, panel_side)
-    if key in idx: return idx[key]
-    inset = 0.006 if layer else 0.0; p = pt(i, s, inset)
-    nrm = np.array([math.sin(th[s]), 0.0, math.cos(th[s])]) * (-1 if layer else 1)
-    pn, side = panel_side; s_frac = ((th[s] + math.pi) / (2 * math.pi) * PANELS) - pn
-    s_frac = min(max(s_frac, 0.0), 1.0)
-    front = pn in (PANELS // 2 - 1, PANELS // 2) and False
-    uv = uvof(s_frac, i / R, pn == FRONT_PANEL)
-    jj4, ww4 = weights(th[s], i)
+# the stole columns: on the front, per side the segment whose centre sits nearest the tunic's band (|x| ~ --band-x mean) at mid height
+bi, bo = [float(x) for x in a.band_x.split(",")]; bx = (bi + bo) / 2
+stole = set()
+for sgn in (-1, 1):
+    cand = [s_ for s_ in range(S) if math.cos((th[s_] + th[s_ + 1]) / 2) > 0.5]
+    stole.add(min(cand, key=lambda s_: abs((pt(R // 2, s_)[0] + pt(R // 2, s_ + 1)[0]) / 2 - cx - sgn * bx)))
+th = th.copy()
+for s_ in stole:   # each stole column 2/3 of a segment wide (5 deg), its neighbours take the rest: the band stays a band when the robe fans out in a kneel
+    d_ = (th[s_ + 1] - th[s_]) * 0.17; th[s_] += d_; th[s_ + 1] -= d_
+def corner(layer, i, s_, uv):
+    inset = 0.006 if layer else 0.0; p = pt(i, s_, inset)
+    nrm = np.array([math.sin(th[s_]), 0.0, math.cos(th[s_])]) * (-1 if layer else 1)
+    jj4, ww4 = weights(th[s_], i)
     NV.append(p); NN.append(nrm); NUV.append(uv); NJ.append(jj4); NW.append(ww4); NC.append(skin_col)
-    idx[key] = nv0 + len(NV) - 1; return idx[key]
-# panels: front panel centred on theta 0
-PANELS = 6
-FRONT_PANEL = None
-def panel_of(tmid): return int(((tmid + math.pi + math.pi / PANELS) % (2 * math.pi)) / (2 * math.pi / PANELS))
-FRONT_PANEL = panel_of(0.0)
-def sfrac(s, pn):
-    a0 = -math.pi - math.pi / PANELS + pn * 2 * math.pi / PANELS
-    return ((th[s] - a0) % (2 * math.pi)) / (2 * math.pi / PANELS)
-def vert2(layer, i, s, pn):
-    key = (layer, i, s, pn)
-    if key in idx: return idx[key]
-    inset = 0.006 if layer else 0.0; p = pt(i, s, inset)
-    nrm = np.array([math.sin(th[s]), 0.0, math.cos(th[s])]) * (-1 if layer else 1)
-    f_ = sfrac(s, pn); f_ = 1.0 if f_ < 1e-6 and s > 0 and pn == panel_of((th[s - 1] + th[s]) / 2) else f_
-    uv = uvof(min(max(f_, 0), 1), i / R, pn == FRONT_PANEL)
-    jj4, ww4 = weights(th[s], i)
-    NV.append(p); NN.append(nrm); NUV.append(uv); NJ.append(jj4); NW.append(ww4); NC.append(skin_col)
-    idx[key] = nv0 + len(NV) - 1; return idx[key]
-# the stole's projected x at the front: FRONT_HALF_X = the front panel's half width in x
-fs = [s for s in range(S + 1) if panel_of(th[s]) == FRONT_PANEL or abs(th[s]) < 1e-9]
-for s in range(S):
-    pn = panel_of((th[s] + th[s + 1]) / 2)
+    return nv0 + len(NV) - 1
+TILE = 4   # segments per crimson window width
+def quad_uvs(i, s_, gold_):
+    if gold_: return [uv_gold(0, 0), uv_gold(1, 0), uv_gold(1, 1), uv_gold(0, 1)]
+    u0 = (s_ % TILE) / TILE; u1 = u0 + 1 / TILE; v0 = (a.top - ys[i]) / (a.top - a.hem); v1 = (a.top - ys[i + 1]) / (a.top - a.hem)
+    return [uv_red(u0, v0), uv_red(u1, v0), uv_red(u1, v1), uv_red(u0, v1)]
+for s_ in range(S):
     for layer in (0, 1):
         for i in range(R):
-            q = [vert2(layer, i, s, pn), vert2(layer, i, s + 1, pn), vert2(layer, i + 1, s + 1, pn), vert2(layer, i + 1, s, pn)]
+            uvs = quad_uvs(i, s_, i == R - 1 or s_ in stole)
+            q = [corner(layer, i, s_, uvs[0]), corner(layer, i, s_ + 1, uvs[1]), corner(layer, i + 1, s_ + 1, uvs[2]), corner(layer, i + 1, s_, uvs[3])]
             if layer == 0: q = q[::-1]
             NF += [[q[0], q[1], q[2]], [q[0], q[2], q[3]]]
-    for i in (0, R):   # join outside and lining at the waist and the hem
-        o0, o1, l0, l1 = vert2(0, i, s, pn), vert2(0, i, s + 1, pn), vert2(1, i, s, pn), vert2(1, i, s + 1, pn)
+    for i in (0, R):   # join outside and lining at the waist (crimson) and the hem (gold)
+        g_ = i == R; u_ = (lambda fu: uv_gold(fu, 1)) if g_ else (lambda fu: uv_red(fu, 0))
+        o0, o1, l0, l1 = corner(0, i, s_, u_(0)), corner(0, i, s_ + 1, u_(1)), corner(1, i, s_, u_(0)), corner(1, i, s_ + 1, u_(1))
         q = [o0, o1, l1, l0] if i == R else [o1, o0, l0, l1]
         NF += [[q[0], q[1], q[2]], [q[0], q[2], q[3]]]
 NV = np.array(NV); NN = np.array(NN); NUV = np.array(NUV); NJ = np.array(NJ); NW = np.array(NW); NC = np.array(NC); NF = np.array(NF)
@@ -290,6 +246,8 @@ inV &= ~(red & (V[:, 1] > 0.5))          # the tunic's own red stays (its inside
 drop = inV[F].all(1)
 F2 = F[~drop]
 keepv = np.zeros(nv0, bool); keepv[F2.ravel()] = True
+hid = keepv & legb & ~red & ~gold & (V[:, 1] > a.keep_feet + 0.06)   # trouser left above the cut: crimson like the robe's inside
+UV = UV.copy(); UV[hid] = uv_red(0.5, 0.3); print(f"[robe] {hid.sum()} kept trouser points take the robe's crimson")
 print(f"[robe] legs hidden: {drop.sum()} triangles, {(~keepv).sum()} points")
 
 NV, NN, NUV, NJ, NW, NC = [list(x) for x in (NV, NN, NUV, NJ, NW, NC)]
@@ -319,7 +277,7 @@ for st in list(nxt):
     if len(loop) < 3 or w_ != st: continue
     vs = [vb for vb, _ in loop]; c = V[vs].mean(0)
     jj4, ww4 = J[vs[0]], W[vs[0]]; d = np.cross(V[vs[1]] - V[vs[0]], V[vs[2]] - V[vs[0]])
-    NV.append(c); NN.append(d / max(np.linalg.norm(d), 1e-9)); NUV.append(UV[vs[0]]); NJ.append(list(jj4)); NW.append(list(ww4)); NC.append(COL[vs[0]])
+    NV.append(c); NN.append(d / max(np.linalg.norm(d), 1e-9)); NUV.append(uv_red(0.5, 0.3)); NJ.append(list(jj4)); NW.append(list(ww4)); NC.append(COL[vs[0]])
     ci = nv0 + len(NV) - 1
     for vb, va in loop: CF.append([vb, va, ci])
     ncap += 1
