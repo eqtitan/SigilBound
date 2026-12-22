@@ -55,7 +55,7 @@ static class SurfaceTests
         check(!Surfaces.On(0) && Surfaces.On(1) && Surfaces.MeadowMax[0] == 0, "surfaces: Low keeps the plain painted look (no surface reads, no leaf cards, no meadow)");
         string u = Unity(); if (u == null) { check(true, "surfaces: assets not found here (skipped)"); return; }
 
-        // An always-included shader brings its fallback with every variant (URP Lit: 589,824, a build that never ends; L479).
+        // An always-included shader brings its fallback with every variant (URP Lit: 589,824, a build that never ends; L483).
         string setup = File.ReadAllText(Path.Combine(u, "Assets", "Sigilbound", "Editor", "UrpSetup.cs"));
         string list = System.Text.RegularExpressions.Regex.Match(setup, @"RuntimeShaders = \{([^}]*)\}").Groups[1].Value;
         var always = Directory.GetFiles(Path.Combine(u, "Assets", "Sigilbound", "Client", "Shaders"), "*.shader").Select(File.ReadAllText)

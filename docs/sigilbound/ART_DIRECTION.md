@@ -1,7 +1,6 @@
 # Sigilbound art direction
 
-Owned by the **art-director** agent (`.claude/agents/art-director.md`). This is the source of
-truth for how Sigilbound looks: the style rules, how 3D models are assigned and recolored,
+This is the source of truth for how Sigilbound looks: the style rules, how 3D models are assigned and recolored,
 and a brief plus an image prompt for each of the 24 heroes.
 
 > **Hero revamp (2026-11-23):** Unity is the single engine from now on (web/WebGL and Godot are

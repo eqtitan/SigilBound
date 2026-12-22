@@ -206,13 +206,15 @@ jobs:
           PY
       - name: Game-core tests (rules, web parity, save codes, Trials, looks, layout, APK budget)
         id: tests
-        # bash runs with -o pipefail, so tee keeps the tests' exit status; the estimate line feeds the build digest.
+        # shell: bash runs the step as bash -eo pipefail, so a failing test fails the job through tee; without it GitHub's
+        # default bash -e let tee's exit 0 win and a red test run went green (main build 2370, L480). The estimate line feeds the build digest.
+        shell: bash
         run: |
           dotnet run -c Release --project unity/Tests~ | tee "$RUNNER_TEMP/tests.log"
           EST=$(grep -oE 'apk budget: estimated APK [0-9.]+ MB' "$RUNNER_TEMP/tests.log" | head -n 1 | grep -oE '[0-9.]+' || true)
           echo "apk_estimate=$EST" >> "$GITHUB_OUTPUT"
       - name: Release logic tests (auto-revert decisions and the art label; node --test tools/release)
-        run: node --test tools/release/*.test.mjs tools/build-digest/*.test.mjs tools/ci/*.test.mjs  # files, not the folder: Node 22 (the runners) reads a folder as a module
+        run: node --test tools/release/*.test.mjs tools/build-digest/*.test.mjs tools/ci/*.test.mjs tools/game-template/*.test.mjs  # files, not the folder: Node 22 (the runners) reads a folder as a module
       - name: Hand the prepared models to the build jobs (prepared once per run; the bytes the APK budget measured)
         id: models1
         if: github.event_name != 'pull_request' && inputs.task != 'checks-only'
@@ -753,7 +755,7 @@ jobs:
           zip -qr9 Sigilbound-Linux.zip Sigilbound-Linux
           ls -la Sigilbound-Linux.zip
       - name: Put a proof's Linux build on the unity-proof release
-        # So a cloud session can run the build it is proving: artifact storage is blocked there, release files are not (L477).
+        # So a cloud session can run the build it is proving: artifact storage is blocked there, release files are not (L481).
         # Its own prerelease, replaced by the next proof; it never touches unity-preview or a player build.
         if: ${{ !cancelled() && steps.zip.outcome == 'success' && github.event_name == 'workflow_dispatch' && inputs.task == 'proof' }}
         continue-on-error: true
@@ -909,7 +911,8 @@ jobs:
             for i in 1 2 3; do sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends ffmpeg && break; sudo apt-get update -q; sleep 10; done
           fi
           mkdir -p unity-smoke/video
-          node tools/release/sheet-video.mjs encode "$OUT/video-frames" unity-smoke/video | tee unity-smoke/video/encode.log \
+          # pipefail in a subshell: an encode failure reaches the warning below (tee's exit 0 hid it); the rest of the step keeps its rules (L480)
+          (set -o pipefail; node tools/release/sheet-video.mjs encode "$OUT/video-frames" unity-smoke/video | tee unity-smoke/video/encode.log) \
             || echo "::warning title=Review videos not encoded::tools/release/sheet-video.mjs encode failed (log above)"
           rm -rf "$OUT"
           TOOK=$(( $(date +%s) - START ))

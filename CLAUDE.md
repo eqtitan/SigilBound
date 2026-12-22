@@ -1,44 +1,39 @@
-# Sigilbound - instructions for every Claude session and agent
+# Sigilbound - instructions for every Claude session
 
-**Studio (mandatory):** run all non-trivial work through `ORG.md`, which adapts the global `~/.claude/ORG.md`
-(approved sheet: `KICKOFF.md`). The one **lead** session takes the **Studio Director** role (`.claude/agents/studio-director.md`): brief, route to
-departments, gate the stage candidate, ship in stages, end each finished task with a why-note. Lane sessions are ICs.
+Mobile hero-collector RPG. The game is the Unity 6 project in `unity/` (URP, Android, built from code: no scenes or
+prefabs committed). `public/game/`, `godot/`, `game3d/` and `mobile/` are older versions; don't start work there.
 
-## The project brain (read first, write last)
-`docs/sigilbound/brain/` is the shared memory of mistakes and solutions.
-1. **Before starting:** read `docs/sigilbound/brain/MAP.md`, then every lesson in `LESSONS.md` linked from the
-   systems you will touch. Follow their Prevention rules. If your plan repeats a known mistake, stop and say so.
-2. **When finishing or blocked:** add or update lessons (format in `brain/README.md`) for anything that broke,
-   fooled a check, cost time or surprised you; link them (Related, Systems, Evidence) and update MAP.md.
-   Mention the lesson ids you added in your final report.
+**How we work, the pillars and what needs the owner: `ORG.md`** (one page, read it first). You are the lead unless your
+brief says otherwise: do the work yourself, and use the three helpers in `.claude/agents/` only for what they are for.
 
-## Standing rules (each comes from a lesson)
-- Every change meets the AAA standard for its area: `docs/sigilbound/standards/README.md` (models, animation, UI, performance/QA; owner decision 2026-12-01).
+## Before you change something
+- The rule file for the area loads by itself from `.claude/rules/` when you open its files. Follow it.
+- Search past mistakes for what you are about to do: `node tools/release/lessons-find.mjs cape through legs` (prints the
+  few best matches; `--show L250` for one in full; `--system ui --open` for what is still unsolved). Don't read
+  `LESSONS.md` or `MAP.md` whole, they are far too long. If your plan repeats a known mistake, stop and say so.
+- Meet the standard for the area: `docs/sigilbound/standards/README.md`.
+
+## Always
 - Before tests: `cd unity/Tools~/models && node prepare-models.mjs`. Push only when the LAST line of
-  `cd unity/Tests~ && dotnet run -c Release` is "All checks passed." and CompileCheck has 0 errors (L001). (A push
-  without a passing full run on that commit or its parent is warned by hook.)
+  `cd unity/Tests~ && dotnet run -c Release` is "All checks passed." and CompileCheck has 0 errors (L001). Where the
+  sandbox can't finish that run, say so, and CI `checks` on the exact commit is the gate; the owner can run
+  `tools/run-gates.ps1`.
 - Agents push their own branch only; the lead merges to main after owner approval (L014) (enforced by hook: no push to
-  main, no force push; from the laptop-review worktree no commit of unity/Packages/manifest.json or ProjectVersion.txt, L092). No merge and no build
-  dispatch until CI `checks` is green on that exact commit. Inside a Claude session long .NET runs are cut off by the
-  sandbox, so CI `checks` is the gate there; the owner can run `tools/run-gates.ps1` locally.
-- Merges go in stages (`.claude/skills/release-train/SKILL.md`): a few PRs per stage, one APK per stage, and `docs/sigilbound/STAGES.md` says which build has what. Name work by what it fixes, never by an old build number.
-- Visual changes are proven in a real build (workflow_dispatch + smoke artifact), not only offline previews (L004).
-  Dispatch once and wait - the CI queue keeps one pending run (L005).
-- ChatGPT Codex also contributes (`AGENTS.md`, `docs/sigilbound/studio/CODEX_WORKFLOW.md`): its art arrives in
-  `unity/Tools~/artgen/intake/<id>/` (checked by `tools/intake/check-intake.mjs`); Claude integrates it on its own branch and
-  proves it in a build. Authoring formats (.fbx .blend .psd .tga ...) go through Git LFS; game formats stay plain git (L418).
-- Found or AI-generated meshes enter `Assets/` only through `unity/Tools~/meshclean` (raw_assets -> clean_mesh.py ->
-  `unity/Assets/Models/Cleaned/`), with zero unflagged non-manifold geometry; standard in its README and AGENTS.md (L424).
+  main, no force push; from the laptop-review worktree no commit of unity/Packages/manifest.json or ProjectVersion.txt, L092).
+- Visual changes are proven in a real build, not only offline previews (L004). Dispatch once and wait (L005).
+- One topic per pull request, named by what it fixes, never by a build number. Releases go through the `release-train` skill.
+- Hero work: load the `character-td` skill first; every frame, visual verdict (L008).
+- Concept art and new models: the `art-pipeline` skill. Found or AI-generated FBX meshes enter `Assets/` only through
+  `unity/Tools~/meshclean` (L424). Authoring formats (.fbx .blend .psd .tga ...) go through Git LFS (L418).
+- Codex delivers art to `unity/Tools~/artgen/intake/<id>/`; Claude integrates it on its own branch (`AGENTS.md`).
 - Credit generated assets in `public/game/models/CREDITS.md` (prepare-models copies it) (L007).
-- Hero motion work follows `.claude/agents/character-td.md`: load `.claude/skills/character-td/SKILL.md` first and append to it last; every frame, visual verdict (L008).
-- Every hero gets the physics standard (body colliders + classified spring chains) as part of rigging (L039).
-- Balance sims run in CI: the `sims` job runs `-- campaign 200`, `-- roles` and `-- titandmg` on every PR touching a `+` path of
-  `unity/Tests~/fixtures/balance-paths.txt` (combat, roster, enemy pools, speed, curves, economy) and fails outside the SimGate bands;
-  read its before/after table in the job summary. Classify new Core files there (L006, L020, L090, L168).
-- Changelog lines start with new:/fix:/change:/balance:; check PLAN step numbers after merges (L013).
+- Changelog lines start with new:/fix:/change:/balance: (L013).
 - Never put keys, tokens or personal data in the repo or the brain (enforced by hook: staged diffs are scanned at commit).
 - Give every subagent an output contract: summary shape, length cap, paths not file contents.
-- The hooks live in `tools/hooks/guard.mjs` (wired in `.claude/settings.json`, tested by `tools/hooks/guard.test.mjs`). A block names
-  its rule and lesson; don't work around one, fix the cause or ask the lead (L224). For now they run warn-only (`--warn`, owner
-  2026-12-05): a would-be block prints "WOULD BE BLOCKED" and is logged to `tools/hooks/warnings.log`; treat it as a block anyway.
-  Enforcing is one flag away: drop `--warn` from the hook command.
+- The hooks live in `tools/hooks/guard.mjs`. They run warn-only for now (`--warn`, owner 2026-12-05): treat "WOULD BE
+  BLOCKED" as a block. Don't work around one; fix the cause or ask (L224).
+
+## When you finish
+Add a lesson only if something fooled a check, cost real time or will happen again (format: `docs/sigilbound/brain/README.md`).
+First search for one to update. If it is a rule everybody in that area needs, put one line in the area's rule file and
+drop a weaker line: a rule file stays under 30 lines. Report what you saw, what you guessed and what nobody checked.
