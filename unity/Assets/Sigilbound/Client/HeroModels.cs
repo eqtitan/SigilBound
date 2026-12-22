@@ -991,6 +991,10 @@ namespace Sigilbound.Client
         // pale blue grey, Bastian's cape lilac, Ysolde's oxblood leather pink, Ansel's crimson robe fire red, none as on the card. Only cloth
         // marked in the model takes less (mesh colour green 0, blenderforge/dark_cloth.py); skin, stone, metal and straps are lifted as before.
         internal static readonly Dictionary<string, float> ClothLiftOf = new Dictionary<string, float> { ["ambrose"] = 0.15f, ["bastian"] = 0.15f, ["ysolde"] = 0.15f, ["ansel"] = 0.15f };
+        // Heroes whose cloth marked with the mesh colour's blue 0 is calm cloth (shader _CalmMark, L519): the edge lights keep only this share
+        // where the surface turns edge-on. Bastian's dark cape lying flat on his back after a defeat is edge-on to the camera all over, and
+        // the rim and edge lights drew it pale lilac on High and Low. No UV rect holds only his cape, so the model marks it (dark_cloth.py --calm).
+        internal static readonly Dictionary<string, float> CalmMarkOf = new Dictionary<string, float> { ["bastian"] = 0.15f };
         // Heroes who keep four bones a point on Low, where everyone else is moved by two (Quality.cs): a robe hung between the hips, both
         // thighs and an arm folds out of itself with two, and Ansel's hip showed a pale plate beside his hand (L517).
         internal static readonly HashSet<string> FourBonesOnLow = new HashSet<string> { "ansel" };
@@ -1019,6 +1023,7 @@ namespace Sigilbound.Client
             if (mat.HasProperty("_RimColor")) mat.SetColor("_RimColor", titan ? TitanSeam(el) : hollow ? Palette.Hex("#ff3355") : Palette.Element(el));
             if (!hollow && !titan && RimOf.TryGetValue(id, out var rimOf) && mat.HasProperty("_RimFrom")) { mat.SetFloat("_RimFrom", rimOf.from); mat.SetFloat("_Rim", rimOf.strength); }
             if (!hollow && !titan && CalmEdgeOf.TryGetValue(id, out var calm) && mat.HasProperty("_CalmRect")) { mat.SetVector("_CalmRect", calm.rect); mat.SetFloat("_CalmEdge", calm.keep); mat.SetFloat("_CalmRamp", calm.ramp); }
+            if (!hollow && !titan && CalmMarkOf.TryGetValue(id, out var calmMark) && mat.HasProperty("_CalmMark")) { mat.SetFloat("_CalmMark", 1f); mat.SetFloat("_CalmEdge", calmMark); }
             // The Titan's seams and visor glow only on front faces (art review H3): single-sided, whatever the
             // template says, so no glow island can show through the far side of a plate.
             if (titan && mat.HasProperty("_Cull")) mat.SetFloat("_Cull", (float)UnityEngine.Rendering.CullMode.Back);

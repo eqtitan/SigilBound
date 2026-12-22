@@ -66,6 +66,9 @@ static class SoftShadeTests
               && Regex.Matches(sh, @"cloth \* _SigilLift \* saturate").Count == 2 && sh.Contains("float darkness = cloth * (1.0 - smoothstep(kDarkLo, kDarkHi, lumG));")
               && models.Contains("ClothLiftOf = new Dictionary<string, float> { [\"ambrose\"] = 0.15f, [\"bastian\"] = 0.15f, [\"ysolde\"] = 0.15f, [\"ansel\"] = 0.15f };") && models.Contains("mat.SetFloat(\"_ClothLift\", clothLift);"),
             "dark cloth: only Ambrose, Bastian, Ysolde and Ansel take less of the lift for dark paint, on marked cloth alone; share 1 for everyone else (L518)");
+        check(sh.Contains("_CalmMark (\"Calm cloth from the mesh colour\", Range(0, 1)) = 0") && sh.Contains("inCalm = max(inCalm, _CalmMark * (1.0 - i.color.b));")
+              && models.Contains("CalmMarkOf = new Dictionary<string, float> { [\"bastian\"] = 0.15f };") && models.Contains("mat.SetFloat(\"_CalmMark\", 1f); mat.SetFloat(\"_CalmEdge\", calmMark);"),
+            "calm mark: only Bastian's marked cape keeps less of the edge lights (L519); _CalmMark 0 leaves every other hero as before");
         foreach (var id in new[] { "ambrose", "bastian", "ysolde", "ansel" })
         {
             string glb = Path.Combine(root, "Tools~", "models", "heroes_hd", $"SB_Hero_{id}_HD.glb"); if (!File.Exists(glb)) { check(true, $"dark cloth: {id}'s source model not found here (skipped)"); continue; }

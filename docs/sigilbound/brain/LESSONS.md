@@ -5387,3 +5387,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: before a sheet, put the sunlit back view and a battle frame beside the PORTRAIT, not beside the old model. The displayed luminance in sun is about 1.75 x the lifted paint (within 10% on four heroes); dark_cloth.py prints it and `shadow_view.mjs --lift 1` draws it. This partly replaces L459's "aim darker": below about sRGB 45 paint stops helping.
 - Related: L459, L394, L324, L493
 - Evidence: unity/Tools~/blenderforge/dark_cloth.py; SigilCharacterPainted _ClothLift; the next real build decides it
+
+## L519 - A dark cape lying flat read pale lilac: the edge lights, not the paint of its inside
+- Status: open
+- Systems: hero-models, shaders, character-td
+- Symptom: build 50888578902 (05e573178), High and Low: when Bastian lies dead on his back, the cape beside him reads pale lilac, though its paint was darkened and reads dark when he stands.
+- Cause: the inside and the outside carry the same paint (41,35,41 and 43,38,44). A cape lying flat is seen edge-on over its whole width from the battle camera, so the rim, dark-paint rim and key edge light (all added, not multiplied by the paint) cover all of it in purple-white. Leofric's calm-cloth rect (L454) could not be used: no UV rect holds only Bastian's cape (every rect that covers it holds over 1000 other triangles).
+- Fix: _CalmMark / HeroModels.CalmMarkOf: cloth marked with the mesh colour's blue 0 (dark_cloth.py --calm) counts as calm cloth; Bastian's cape keeps 0.15 of the edge lights where it turns edge-on.
+- Prevention: after darkening cloth, look at it lying flat (the hang-lie shots) as well as standing; a dark part's lit look comes from the edge lights as much as from its paint.
+- Related: L518, L454
+- Evidence: build 50888578902 frames face-bastian-{high,low}-hang-fall-front; the next build decides it
