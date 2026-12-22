@@ -50,6 +50,7 @@ namespace Sigilbound.Core
             ["Sig_Ashmira_SeedBlade"] = 0.300, ["Sig_Ashmira_RisingCut"] = 0.268,
             ["Sig_Ilsabet_CometLash"] = 0.344, ["Sig_Ilsabet_Backswing"] = 0.281,
             ["Sig_Dorian_Strike"] = 0.292, ["Sig_Dorian_Strike2"] = 0.250,
+            ["Sig_Ysolde_Strike"] = 0.309, ["Sig_Ysolde_Strike2"] = 0.264, ["Sig_Ambrose_Strike"] = 0.300, ["Sig_Ambrose_Strike2"] = 0.250,
             ["Ult_Uppercut"] = 0.383,   // Solenne's strike (2026-12-03); the same contact as its ultimate entry (HeroUlts.Impact)
         };
         // Cast-style strikes on melee heroes (Solenne struck with Spell_Simple_Shoot until 2026-12-03, now Ult_Uppercut whose

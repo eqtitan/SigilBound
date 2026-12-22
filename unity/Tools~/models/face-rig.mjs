@@ -14,6 +14,7 @@
 // Landmarks live in face_rig.json (model space metres, the hero facing +Z as every hero does in its GLB):
 //   { "<id>": { "eyes": [[xL, y], [xR, y]], "eye": [rx, ry], "mouth": [x, y], "mouthW": w, "chin": y } }
 //   eyes: centre of each eye; eye: radii of one eye; mouth: centre of the lips' meeting line; mouthW: corner to corner;
+//   lips (optional): true for modelled lips that touch: the split follows the mesh, not the height;
 //   chin: lowest point of the chin; yaw (optional, degrees): turn about +Y that brings the face to +Z, for an image-to-3D
 //   hero that faces elsewhere in its GLB (L048); the landmarks are read in that turned view. A hero with a closed helmet
 //   gets { "none": "why" } and no morphs.
@@ -78,12 +79,21 @@ export function buildMorphs(pos, idx, L) {
     const ux = pos[b * 3] - pos[a * 3], uy = pos[b * 3 + 1] - pos[a * 3 + 1], vx = pos[c * 3] - pos[a * 3], vy = pos[c * 3 + 1] - pos[a * 3 + 1];
     const z = ux * vy - uy * vx; nz[a] += z; nz[b] += z; nz[c] += z;
   }
+  // copies of one point (texture or crease splits) share their normal, or one moves and the other stays and the skin cracks (Bastian's mouth corners)
+  const at = new Map(), key = (i) => `${Math.round(pos[i * 3] * 1e5)},${Math.round(pos[i * 3 + 1] * 1e5)},${Math.round(pos[i * 3 + 2] * 1e5)}`;
+  for (let i = 0; i < n; i++) at.set(key(i), (at.get(key(i)) || 0) + nz[i]);
+  for (let i = 0; i < n; i++) nz[i] = at.get(key(i));
+  // lips: true (Bastian): modelled lips that touch, their points almost on top of each other. A point there belongs to the lip its
+  // own faces lie on (above or below it), and both lips follow the corners, whatever the front test says.
+  const lipSide = new Float32Array(n), lipN = new Float32Array(n);
+  if (L.lips) for (let t = 0; t < idx.length; t += 3) { const c = (pos[idx[t] * 3 + 1] + pos[idx[t + 1] * 3 + 1] + pos[idx[t + 2] * 3 + 1]) / 3; for (let k = 0; k < 3; k++) { lipSide[idx[t + k]] += c - pos[idx[t + k] * 3 + 1]; lipN[idx[t + k]]++; } }
   const deltas = TARGETS.map(() => new Float32Array(n * 3)), moved = [0, 0, 0, 0];
   const jawPivot = [mx, my + 0.012 * s, fd.at(mx, my) - 0.06 * s], th = JAW_DEG * Math.PI / 180;
   for (let i = 0; i < n; i++) {
     const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2];
     if (x < box[0] || x > box[2] || y < box[1] || y > box[3]) continue;
-    const front = fd.at(x, y); if (front < -1e8 || z < front - FRONT_TOL * s || nz[i] < 0) continue;
+    const front = fd.at(x, y); const lip = L.lips && lipN[i] > 0 && Math.abs(x - mx) < 0.62 * mw && Math.abs(y - my) < 0.0045 * s && z > fd.at(mx, my) - 0.03 * s;
+    if (!lip && (front < -1e8 || z < front - FRONT_TOL * s || nz[i] < 0)) continue;
     // Blink: squeeze onto the lower-lid line of the nearer eye
     for (const e of [eL, eR]) {
       const dx = (x - e[0]) / rx, dy = (y - e[1]) / ry, r = Math.hypot(dx, dy);
@@ -92,7 +102,7 @@ export function buildMorphs(pos, idx, L) {
       if (Math.abs(d) > 1e-6) { deltas[0][i * 3 + 1] += d; moved[0]++; }
     }
     // JawOpen: lower face turned down about the pivot
-    const below = smooth(my + 0.0015 * s, my - 0.008 * s, y);      // 0 at the lips' line, 1 just under it
+    const below = lip ? (lipSide[i] < 0 ? 1 - smooth(0.30 * mw, 0.49 * mw, Math.abs(x - mx)) : 0) : smooth(my + 0.0015 * s, my - 0.008 * s, y);      // 0 at the lips' line, 1 just under it
     const neck = 1 - smooth(chin + 0.012 * s, chin - 0.05 * s, y);  // fades out from the chin down the neck (no fold)
     const side = 1 - smooth(0.03 * s, 0.075 * s, Math.abs(x - mx));   // fades toward the jaw corners and ears
     const wj = below * neck * side;
