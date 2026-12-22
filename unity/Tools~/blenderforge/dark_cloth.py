@@ -2,6 +2,7 @@
 makes near-black cloth dark in sunlight. This marks a hero's dark cloth with green 0 in the mesh colour (the shader then keeps only the hero's
 ClothLiftOf share of the lift there), multiplies its paint by GAIN and prints the sunlit colour to expect before and after.
 
+    py dark_cloth.py bastian --calm   only marks his cape with blue 0 for the calm edge lights (HeroModels.CalmMarkOf, L505); nothing else changes
     py dark_cloth.py HERO [--hem]     in place, models/heroes_hd; run it ONCE per paint (the gain is applied each time), then models/compress-textures.py heroes_hd. --hem: Bastian's ragged hem
 
 SUN = displayed linear luminance / lifted paint luminance, measured on four heroes' backs in the turntable of builds 50862509185 and 50862357931.
@@ -28,7 +29,7 @@ def rule(h, c, piece, uv, y):
     if h == "ansel": return (uv[:, 0] < .665) & (r > 2.0 * g) & (r > 1.9 * b) & (l < .12)                     # the red robe; not gold, skin, boots
 GAIN = {"ambrose": (.62, .8), "bastian": (.46, .7), "ysolde": (.75, 1.15), "ansel": (.68, 1.)}
 
-def main(h, hem):
+def main(h, hem, calm_only=False):
     p = os.path.join(D, f"SB_Hero_{h}_HD.glb"); ap = p.replace(".glb", "_albedo.jpg"); H = G.Hero(p); V, F, U = H.V.astype(float), H.F, H.UV
     im = Image.open(ap).convert("RGB"); A = np.asarray(im).astype(float); hh, w = A.shape[:2]
     k = np.unique(np.round(V, 4), axis=0, return_inverse=True)[1].ravel(); n = k.max() + 1
@@ -40,6 +41,9 @@ def main(h, hem):
             if m.sum() > 600 and V[m, 1].min() < .45 and V[m, 1].max() > 1.4: piece[lab[F[:, 0]] == i] = "cape"
             elif m.sum() > 300 and q[:, 0].min() > .43 and q[:, 0].max() < .47 and q[:, 1].max() < .34: piece[lab[F[:, 0]] == i] = "cowl"
         assert {"cape", "cowl"} <= set(piece)
+    if calm_only:
+        j, bb = G.load(p); bb = bytearray(bb); P = j["meshes"][0]["primitives"][0]["attributes"]; col = np.round(G.acc(j, bytes(bb), P["COLOR_0"]) * 255) / 255
+        col[:, 2] = 1; col[np.unique(F[piece == "cape"]), 2] = 0; G.write_acc(bb, j, P["COLOR_0"], col); G.save(p, j, bb); print(h, "calm points", int((col[:, 2] == 0).sum())); return
     # mean paint of a triangle: seven places on it
     B = np.array([[1, 1, 1], [4, 1, 1], [1, 4, 1], [1, 1, 4], [3, 3, 1], [1, 3, 3], [3, 1, 3]], float); B /= B.sum(1, keepdims=True)
     at = np.einsum("bk,fkc->fbc", B, U[F]); c = A[np.clip((at[..., 1] * hh).astype(int), 0, hh - 1), np.clip((at[..., 0] * w).astype(int), 0, w - 1)].mean(1)
@@ -78,4 +82,4 @@ def main(h, hem):
         Nn[down] = Nn[side[cKDTree(q[side]).query(q[down])[1]]]; G.write_acc(bb, j, P["NORMAL"], Nn); print(len(down), "underside points turned"); print("hem raised up to %.0f mm" % (up.max() * 1000))
     G.save(p, j, bb)
 
-if __name__ == "__main__": main(sys.argv[1], "--hem" in sys.argv)
+if __name__ == "__main__": main(sys.argv[1], "--hem" in sys.argv, "--calm" in sys.argv)
