@@ -14,6 +14,8 @@ change: The Market shows all six offers at once on a phone, and Events are pictu
 change: The Titan, Dungeons, Arena, Hunt, Quests, Achievements, Renown and Friends use the full width too.
 change: Menus stand on painted backgrounds, and all text has a new font made to match the titles.
 fix: Long skill descriptions are no longer cut off on the hero page.
+## 2026-12-22 | Bastian rebuilt
+new: Bastian is rebuilt to match his portrait card: bare-chested under his dark grey hood and ragged cape, swinging his flail from his left fist, with his own set of moves.
 ## 2026-12-22 | Ysolde and Ambrose rebuilt
 new: Ysolde and Ambrose are rebuilt to match their portrait cards: Ysolde with her chain whip, Ambrose with his hook and keys, each with their own set of moves.
 ## 2026-12-22 | Steadier Wystan

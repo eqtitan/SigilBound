@@ -75,6 +75,9 @@ namespace Sigilbound.Core
                 Walk = "Sig_Ysolde_Walk", Run = "Sig_Ysolde_Run", Hit = new[] { "Sig_Ysolde_Hit" }, BigHit = new[] { "Sig_Ysolde_BigHit", "Sig_Ysolde_HitHead" }, Defeat = "Sig_Ysolde_Defeat", Death = "Sig_Ysolde_Death",
                 Support = "Sig_Ysolde_Support", Ult = "Sig_Ysolde_Ult" },
             // Epic. Ambrose Keywarden (rebuilt from his card): the hook hangs out from his greatcoat, hooking cuts, the hook held up for Night Watch; the belt keys stay on their own springs (chain_set.py)
+            ["bastian"] = new ActionSet { Idle = "Sig_Bastian_Idle", Ready = "Sig_Bastian_Idle", Strike = new[] { "Sig_Bastian_Strike", "Sig_Bastian_Strike2" }, Cast = "Sig_Bastian_Cast", Win = "Sig_Bastian_Win", Flourish = "Sig_Bastian_Flourish",
+                Walk = "Sig_Bastian_Walk", Run = "Sig_Bastian_Run", Hit = new[] { "Sig_Bastian_Hit" }, BigHit = new[] { "Sig_Bastian_BigHit", "Sig_Bastian_HitHead" }, Defeat = "Sig_Bastian_Defeat", Death = "Sig_Bastian_Death",
+                Support = "Sig_Bastian_Support", Ult = "Sig_Bastian_Shoot" },
             ["ambrose"] = new ActionSet { Idle = "Sig_Ambrose_Idle", Ready = "Sig_Ambrose_Idle", Strike = new[] { "Sig_Ambrose_Strike", "Sig_Ambrose_Strike2" }, Cast = "Sig_Ambrose_Cast", Win = "Sig_Ambrose_Win", Flourish = "Sig_Ambrose_Flourish",
                 Walk = "Sig_Ambrose_Walk", Run = "Sig_Ambrose_Run", Hit = new[] { "Sig_Ambrose_Hit" }, BigHit = new[] { "Sig_Ambrose_BigHit", "Sig_Ambrose_HitHead" }, Defeat = "Sig_Ambrose_Defeat", Death = "Sig_Ambrose_Death",
                 Support = "Sig_Ambrose_Support", Ult = "Sig_Ambrose_Shoot", Stun = "Sig_Ambrose_Stun" },

@@ -108,6 +108,12 @@ namespace Sigilbound.Core
             if (stun != null) d["Crouch_Idle_Loop"] = stun;   // and a hero's own stun for the shared dazed crouch
             return d;
         }
+        // Heroes whose card holds the weapon in the LEFT fist and shows the right hand as a bare fist (Bastian: the flail hangs from
+        // his left fist on a chain, the right is a stone fist; card match 2026-12-18): HandGrip closes both hands, the empty right
+        // one tighter (FistCurl). The clips stay the shared ones (the strike swings the right fist).
+        static readonly HashSet<string> LeftWeapon = new HashSet<string> { "bastian" };
+        public static bool HdLeftWeapon(string heroId) => LeftWeapon.Contains(heroId);
+        public static readonly float[] FistCurl = { 85f, 100f, 75f };
         public static bool HdGrips(string heroId)
         {
             string p = Looks.Of(heroId).Prop;
