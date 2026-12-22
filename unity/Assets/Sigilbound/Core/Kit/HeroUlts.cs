@@ -42,7 +42,7 @@ namespace Sigilbound.Core
             ["calder"] = "Ult_Blessing",
             ["gideon"] = "Ult_Overhead",
             ["liora"] = "Ult_Twirl",
-            ["bastian"] = "Ult_GroundPound",
+            ["bastian"] = "Sig_Bastian_Ult",
             ["elowen"] = "Ult_Volley",
             ["faelan"] = "Ult_Blessing",
             ["wick"] = "Ult_Blessing",
@@ -103,6 +103,7 @@ namespace Sigilbound.Core
             // (support ones at their release key: Ripen 20/42)
             ["Sig_Ashmira_Ripen"] = 0.476, ["Sig_Ashmira_Pyre"] = 0.5,
             ["Sig_Ilsabet_Starfall"] = 0.478,
+            ["Sig_Bastian_Ult"] = 0.417,   // the ball lands (left fist, clip_contacts 2026-12-18)
             ["Sig_Ambrose_Ult"] = 0.385,   // a support one at its release key (20/52); the Rare chain heroes' own ultimates play as ActionSet.Ult
         };
         // Clips that run in to the target first on a single-target melee ultimate (the rest play in place).

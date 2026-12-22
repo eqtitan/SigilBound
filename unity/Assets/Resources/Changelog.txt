@@ -8,6 +8,8 @@
 ## 2026-12-22 | Vorgrim rebuilt
 new: Vorgrim Ashscale is rebuilt to match his portrait card: blackened plate cracked with lava, his greatsword, a burning cape and a tail that moves with him.
 
+## 2026-12-22 | Bastian rebuilt
+new: Bastian is rebuilt to match his portrait card: bare-chested under his dark grey hood and ragged cape, swinging his flail from his left fist, with his own set of moves.
 ## 2026-12-22 | Ysolde and Ambrose rebuilt
 new: Ysolde and Ambrose are rebuilt to match their portrait cards: Ysolde with her chain whip, Ambrose with his hook and keys, each with their own set of moves.
 ## 2026-12-22 | Steadier Wystan

@@ -20,7 +20,7 @@
 //             marked). Without it dark cloth looks far darker here than in the game (L487)
 //   --dark N, --mid N   with --lift: the hero's DarkLiftOf and MidLiftOf rows; --calm u0,v0,u1,v1,keep: his CalmEdgeOf row (glTF UV)
 //   --mat      also draws the metal highlight and the glow from <HERO>_mat.png (R metal, G smoothness) and <HERO>_glow.png beside the
-//             albedo. A pale hard-edged blotch on dark plate that goes away without it is the metal map, not the paint (L506)
+//             albedo. A pale hard-edged blotch on dark plate that goes away without it is the metal map, not the paint (L513)
 //   --casters  lists, for shadowed face points turned to the sun inside --box, which mesh part casts the shadow
 import fs from "fs";
 import { PNG } from "pngjs";
