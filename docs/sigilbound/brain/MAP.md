@@ -391,7 +391,7 @@ graph LR
   L466 --> L467[L467 a merged shader line read a vertex attribute the approved hero lacked]
   L167 --> L477[L477 i3d spines in front of the body: recentre helps blocky rigs]
   L179 --> L479[L479 stacked PR kept the base PR's old lesson id; remodel voided a waiting fix]
-  L425 --> L478[L478 soft i3d hero: recentre AND chest off the arm bones; judge on visible tear]
+  L477 --> L478[L478 soft i3d hero: recentre AND chest off the arm bones; judge on visible tear]
 ```
   L007 --> L112[L112 credits coverage table and test]
   L026 --> L113[L113 tours never save: fixture from the tour]
