@@ -14,7 +14,9 @@ namespace Sigilbound.Client
         //   - a translucent column, gone within MaxLifeOnTarget
         //   - big element motes and streaks, the element's own detail layer and the hero's motif
         // onFoe false (heals, shields and buffs of a support ultimate): no shock or flash, a softer ring and column.
-        public void UltHit(Vector3 chest, Vector3 feet, Element el, Motif m, bool onFoe)
+        // crowd (three or more reached at once): the ring, column, sparks and motif only. The rest is one draw call each per unit,
+        // which put a whole-team ultimate 22 over what it cost before (278 to 300) and a layout shot over the 310 budget.
+        public void UltHit(Vector3 chest, Vector3 feet, Element el, Motif m, bool onFoe, bool crowd = false)
         {
             var P = Of(el); var g = Ground(feet);
             float ring = (float)BattleFx.UltRing, flash = (float)BattleFx.UltFlash, life = (float)BattleFx.UltLife;
@@ -23,12 +25,12 @@ namespace Sigilbound.Client
             if (FreshGround(_hitGround, g))
             {
                 GroundFx(onFoe ? _shock : _ring, g, 0.5f, onFoe ? ring : ring * 0.7f, P.Main, onFoe ? 1f : 0.7f, life * 0.75f);
-                if (onFoe) GroundFx(_pool, g, ring * 0.5f, ring * 0.8f, P.Main, 0.5f, life);
+                if (onFoe && !crowd) GroundFx(_pool, g, ring * 0.5f, ring * 0.8f, P.Main, 0.5f, life);
             }
             if (onFoe)
             {
                 // the element's MAIN colour: the core is near white for Tide and Light
-                GroundFx(_flare, chest, flash * 0.5f, flash, OnBody(P.Main, 0.9f * fl), 0.9f * fl, 0.28f, 0, 0, true, true);
+                if (!crowd) GroundFx(_flare, chest, flash * 0.5f, flash, OnBody(P.Main, 0.9f * fl), 0.9f * fl, 0.28f, 0, 0, true, true);
                 for (int i = 0; i < N(14); i++)
                 {
                     var o = Random.onUnitSphere; o.y = Mathf.Abs(o.y) * 0.7f;
@@ -40,7 +42,7 @@ namespace Sigilbound.Client
                 var d = Random.onUnitSphere; d.y = Mathf.Abs(d.y) * 0.8f + 0.2f;
                 Spark(_over, chest + Random.insideUnitSphere * 0.45f, d * Random.Range(1.2f, 2.6f), Hdr(i % 2 == 0 ? P.Core : P.Main, 1.2f), Random.Range(0.14f, 0.26f), Random.Range(0.45f, 0.8f));
             }
-            Detail(chest, el, 1.1f);
+            if (!crowd) Detail(chest, el, 1.1f);
             Signature(chest, el, m, 1.1f);
         }
     }

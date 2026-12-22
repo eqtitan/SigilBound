@@ -773,7 +773,7 @@ namespace Sigilbound.Client
             // As ui.js: ult = the third skill or an all-enemies skill; support = no damage; single = one target.
             bool ult = skillIdx == 2 || sk.Target == Target.AllEnemies, support = sk.Mult == 0, single = sk.Target == Target.Enemy;
             // An ultimate's burst lands on each unit it reaches, on that unit's contact frame (ShowEvents, SkillFx.UltHit).
-            _ultFx = ult && !u.Titan ? u : null; _ultSupport = support; _ultShown.Clear();
+            _ultFx = ult && !u.Titan ? u : null; _ultSupport = support; _ultShown.Clear(); _ultCrowd = events.Where(e => e.Unit != null).Select(e => e.Unit).Distinct().Count() >= 3;
             CamAction(u, view, support ? events.Where(e => e.Unit != null && e.Unit != u && e.Type != EvType.Damage).Select(e => e.Unit).Distinct().ToList() : hit, ult, melee, support);
             _lastEl = u.El;
             var fx = SkillFx.I;
@@ -917,7 +917,7 @@ namespace Sigilbound.Client
                 var c = v.Center;
                 if (_ultFx != null && SkillFx.I != null && UltReaches(e) && _ultShown.Add(e.Unit))
                 {
-                    SkillFx.I.UltHit(c, v.transform.position, _ultFx.El, HeroSignatures.Of(_ultFx.Template.Id, _ultFx.El), e.Unit.Ally != _ultFx.Ally);
+                    SkillFx.I.UltHit(c, v.transform.position, _ultFx.El, HeroSignatures.Of(_ultFx.Template.Id, _ultFx.El), e.Unit.Ally != _ultFx.Ally, _ultCrowd);
                     Beat?.Invoke($"ultfx {e.Unit.Template.Id} from={_ultFx.Template.Id} el={_ultFx.El}");
                 }
                 switch (e.Type)
@@ -1073,7 +1073,7 @@ namespace Sigilbound.Client
         readonly Impact.TitanStagger _titanStagger = new Impact.TitanStagger();
         // The ultimate whose burst lands per unit, and who has had it. Text and heal lines may carry no source, so any during
         // the ultimate's own events count; an attack ultimate's own drain or self-buff is not a burst on the caster.
-        Unit _ultFx; bool _ultSupport; readonly HashSet<Unit> _ultShown = new HashSet<Unit>();
+        Unit _ultFx; bool _ultSupport, _ultCrowd; readonly HashSet<Unit> _ultShown = new HashSet<Unit>();
         bool UltReaches(BattleEvent e)
         {
             bool kind = e.Type == EvType.Damage || e.Type == EvType.Heal || e.Type == EvType.Status || e.Type == EvType.Text || e.Type == EvType.Absorb;
