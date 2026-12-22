@@ -1,9 +1,9 @@
 """Faelan's face (L464), run once on the model of 2026-12-17: (1) a dome of hair roots and skin behind the gaps at his hairline, and skin behind the slits
-between lid and brow; (2) triangles whose tiny texture piece was baked black get the colour of the triangles they touch; (3) the vertex colour's alpha
+between lid and brow; (2) triangles whose tiny texture piece was baked black get the colour of the triangles they touch; (4) AO texels black under tiny head pieces get their neighbours' value; (3) the vertex colour's alpha
 marks his face for the soft shadow (HeroModels.SoftShadeOf). His face lies in hundreds of scraps, so his rect is the whole texture and the alpha alone
-says where the shadow is lifted. Ten slivers under half a square millimetre go, to stay at his 25000 triangles.
+says where the shadow is lifted. (4) AO texels black under tiny head pieces get their neighbours' value (only lighter). Ten slivers under half a square millimetre go, to stay at his 25000 triangles.
 
-    py faelan_face.py SRC OUT      paths without .glb; reads and writes SRC.glb, SRC_albedo.jpg
+    py faelan_face.py SRC OUT      paths without .glb; reads and writes SRC.glb, SRC_albedo.jpg, SRC_ao.jpg
 """
 import sys,os,numpy as np
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));import glb_io as G
@@ -75,6 +75,21 @@ upper=np.degrees(ge)>30;A[Y0:Y0+40,X0:X0+40][upper]=(hair*.8).round();skn=np.med
 x1,y1=next((x,y) for x,y in cells[200:] if not tk[y-1:y+13,x-1:x+13].any());A[y1:y1+12,x1:x1+12]=(skn*.62).round()
 low=np.degrees(ge)<=30;A[Y0:Y0+40,X0:X0+40][low]=(A[Y0:Y0+40,X0:X0+40][low]*.84).round()
 pu[-nlid:]=np.array([[x1+3+(k%4)*2,y1+3+(k%8//4)*5] for k in range(nlid)])
+# ---- 4 the AO map (256 px) is black under head triangles whose piece is a texel or less, beside bright neighbours: a dark triangle on his cheek
+# in the game (L464; shadow_view.mjs does not read AO, so the offline check missed it). Those texels get the neighbours' value, only ever lighter.
+O=np.asarray(Image.open(SRC+'_ao.jpg').convert('RGB')).astype(int).copy();so=O.shape[0];qa=(U[F].mean(1)*so).astype(int).clip(0,so-1);av=O[qa[:,1],qa[:,0],0]
+ht=np.where(hw)[0];aw={}
+for f in ht:
+    for x in wid[F[f]]:aw.setdefault(x,[]).append(f)
+lit=0
+for f in ht:
+    nb=[g for x in wid[F[f]] for g in aw[x] if g!=f]
+    if not nb:continue
+    tgt=int(np.median(av[nb]))
+    if av[f]>tgt-60:continue
+    q=U[F[f]]*so;lo=np.floor(q.min(0)).astype(int)-1;hi=np.ceil(q.max(0)).astype(int)+1;m=Image.new('L',tuple(hi-lo+1));ImageDraw.Draw(m).polygon([tuple(p) for p in q-lo],fill=1,outline=1);m=ndimage.binary_dilation(np.asarray(m)>0)
+    ys,xs=np.where(m);ys+=lo[1];xs+=lo[0];k=(ys>=0)&(xs>=0)&(ys<so)&(xs<so);ys,xs=ys[k],xs[k];k=O[ys,xs,0]<tgt;O[ys[k],xs[k]]=tgt;lit+=1
+print('AO: head triangles lightened',lit)
 # ---- write
 ev=np.array(ev);pn=np.zeros((len(P),3));pn[:]=(P-C)/np.linalg.norm(P-C,axis=1,keepdims=True)
 sV,sN=V[F[:1626]].reshape(-1,3),N[F[:1626]].reshape(-1,3);d,i=cKDTree(sV).query(P);pn=np.where((d<.004)[:,None],sN[i],pn);b0=n0+len(ev)
@@ -88,4 +103,5 @@ al=np.clip((V2[:,1]-1.585)/.03,0,1)*np.clip((V2[:,2]+.055)/.03,0,1);al=al*al*(3-
 col=np.full((len(V2),4),255,np.uint8);col[:,3]=np.round(al*255);A_=j['meshes'][0]['primitives'][0]['attributes'];out=bytearray(out);out+=b'\0'*(-len(out)%4);j['bufferViews'].append(dict(buffer=0,byteOffset=len(out),byteLength=col.nbytes,byteStride=4,target=34962));out+=col.tobytes()
 j['accessors'].append(dict(bufferView=len(j['bufferViews'])-1,byteOffset=0,componentType=5121,normalized=True,count=len(V2),type='VEC4'));A_['COLOR_0']=len(j['accessors'])-1;j['buffers'][0]['byteLength']=len(out)
 G.save(OUT+'.glb',j,out);print('vertices',n0,'->',len(V2),'triangles',len(F),'->',len(F2),'| lifted points',(al>0).sum(),'full',(al>.99).sum())
+Ia=Image.open(SRC+'_ao.jpg');Image.fromarray(O.astype(np.uint8)).save(OUT+'_ao.jpg',quality=95,subsampling=0,optimize=True,progressive='progressive' in Ia.info,comment=Ia.info.get('comment',b''))
 Image.fromarray(A.astype(np.uint8)).save(OUT+'_albedo.jpg',quality=95,subsampling=0,optimize=True,progressive=True,comment=Image.open(SRC+'_albedo.jpg').info.get('comment',b''))   # the source is already phone size (its sb-tex-v1 mark stays): a second pass at 82 would smear his eyes
