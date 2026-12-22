@@ -29,3 +29,7 @@ Appended by the Studio Director at the end of each finished task (ORG.md §5). T
   (tokens, type scale, components, motion) and build every screen from a small set of shared widgets, so a look is
   decided once and fixed once. Our audit found two card families and a header in the wrong face. Each one came from a
   component that quietly did something else from what its comment said, so the guide's rules are now tests.
+- 2026-12-22 · full-width menus · **Use the whole canvas, and let the art carry the page.** Collector games show their roster as
+  a wall of portraits because the art is the reward; text sits on a dark foot and stays small. A page earns its look from three
+  layers: a dimmed painting behind, framed cards with pictures, then type in two matched faces. We already owned the paintings
+  and portraits, so the gain came from layout, not new art.

@@ -71,7 +71,8 @@ static class UxRulesTests
         // ---------- rule 2: one header per sub-screen, Back returns where you came from ----------
         var subScreens = new[] { ("Screens.cs", "void DrawHero(Rect area)"), ("Screens.cs", "void DrawEquip(Rect area)"), ("Screens.cs", "void DrawTitan(Rect area)"), ("Screens.cs", "void DrawPrep(Rect area)"),
             ("TrialsScreens.cs", "void DrawDungeon(Rect area)"), ("TrialsScreens.cs", "void DrawArenaPvp(Rect area)"), ("ExtrasScreens.cs", "void DrawAchievements(Rect area)"),
-            ("FriendsScreens.cs", "void DrawBlocked(Rect area)"), ("RankUpPanel.cs", "void DrawRankUpPanel(Rect area)") };
+            ("FriendsScreens.cs", "void DrawBlocked(Rect area)"), ("RankUpPanel.cs", "void DrawRankUpPanel(Rect area)"),
+            ("MenuPages.cs", "void DrawHeroWide("), ("MenuPages.cs", "void DrawTitanWide(") };
         var noHeader = subScreens.Where(s => !Method(files[s.Item1], s.Item2).Contains("Ui.ScreenHeader(")).Select(s => s.Item2).ToList();
         check(noHeader.Count == 0, $"ux rule 2: every sub-screen draws Ui.ScreenHeader (Back + title){(noHeader.Count > 0 ? "; missing: " + string.Join(", ", noHeader) : "")}");
         check(prep.Contains("Ui.BackButton(Ui.ToRect(P.Back))") && Method(ui, "public static bool ScreenHeader(").Contains("BackButton(back)"),
@@ -81,7 +82,7 @@ static class UxRulesTests
         var goBack = Method(app, "public void GoBack()");
         check(app.Contains("_cameFrom[s] = Screen") && goBack.Contains("CameFrom(Screen, ScreenId.Trials)") && app.Contains("it.id == CameFrom(Screen, ScreenId.Trials)"),
             "ux rule 2: Back from the Titan, dungeons and arena returns to the tab they were opened from, and the nav highlights it");
-        foreach (var root2 in new[] { ("Screens.cs", "void DrawSummon(Rect area)"), ("TrialsScreens.cs", "void DrawTrials(Rect area)") })
+        foreach (var root2 in new[] { ("Screens.cs", "void DrawSummon(Rect area)"), ("TrialsScreens.cs", "void DrawTrials(Rect area)"), ("MenuPages.cs", "void DrawSummonWide(Rect area)"), ("MenuPages.cs", "void DrawTrialsWide(Rect area)") })
             check(Method(files[root2.Item1], root2.Item2).Contains("Ui.Banner("), $"ux rule 2: tab root {root2.Item2.Split(' ')[1].Split('(')[0]} keeps its ribbon banner");
 
         // ---------- rule 3: button roles ----------
@@ -118,7 +119,7 @@ static class UxRulesTests
             "ux rule 4: ChipOn always draws the selected mark: gold rim and wash, underline and check (not colour alone)");
         check(File.Exists(Path.Combine(root, "Assets", "Resources", "Skin", "button_chipon.png")) && Regex.IsMatch(mark, @"painted \? 0\.1[5-9]"),
             "ux rule 4: the painted chip_on plate exists and gets a stronger gold wash than the drawn one");
-        check(!bc.Contains("static bool HudChip(") && Method(extras, "float HeroTabs(").Contains("Ui.Segmented(") && Method(trials, "void DrawDungeon(").Contains("Ui.Segmented(")
+        check(!bc.Contains("static bool HudChip(") && Method(extras, "void HeroTabs(").Contains("Ui.Segmented(") && Method(trials, "void DrawDungeon(").Contains("Ui.Segmented(")
               && Method(ui, "public static Rect CardFrame(").Contains("if (selected) SelectedMark(r, painted)") && screens.Contains("Ui.CardFrame(r, inTeam,") && !climb.Contains("Ui.Round(m, Palette.Gold, null, 9)"),
             "ux rule 4: tabs are segmented switches, in-team cards take the one selected mark (Ui.CardFrame) and switches the ChipOn look; the extra check badges and HudChip are gone");
 
@@ -182,7 +183,7 @@ static class UxRulesTests
 
         // ---------- style guide batch 2: list rows keep their words (A6, O7) ----------
         check(screens.Contains("Ui.TeamChip(new Rect(right.xMax - chipW") && Method(ui, "public static void TeamChip(").Contains("Round(r, Palette.Well, Palette.Gold, 9)") && !screens.Contains("$\"In team #{ti + 1}\"") && screens.Contains("Ui.MeasureText(full, 12) <= name.width")
-              && extras.Contains("QuestRow(ref y, rh, a.Name, a.Desc, G.AchProgress(a), a.Goal, a.Reward, G.AchClaimed(a), G.AchReady(a), null, true)") && extras.Contains("Mathf.Max(64, tap + 12) + DetailLineExtra")
+              && extras.Contains("QuestRow(Next(), a.Name, a.Desc, G.AchProgress(a), a.Goal, a.Reward, G.AchClaimed(a), G.AchReady(a), null, true)") && extras.Contains("Mathf.Max(64, tap + 12) + DetailLineExtra")
               && extras.Contains("FirstFit(r.width - 80, 11, got + \" · rewards for milestones\", got)"),
             "style guide 9: hero rows mark the team with a compact chip and drop the rarity word before cutting; achievement descriptions have their own line; the Home card shortens its line");
 
@@ -194,7 +195,7 @@ static class UxRulesTests
         var unlock = code.SelectMany(kv => Literals(kv.Value)).Where(l => Regex.IsMatch(l, "unlock", RegexOptions.IgnoreCase) && Regex.IsMatch(l, "^(Unlocks|Clear)")).ToList();
         check(Words.Unlock("1-6") == "Clear stage 1-6 to unlock" && unlock.All(l => Regex.IsMatch(l, "^Clear (stage|floor|Hard) .* to unlock")) && Regex.Matches(all, @"Words\.Unlock\(").Count >= 5,
             $"ux rule 5: one unlock phrasing, \"Clear stage X to unlock\" ({unlock.Count} literal(s) checked)");
-        var ach = Method(extras, "bool QuestRow(ref float y,"); // the shared row of the Quests screen (daily, weekly, monthly, achievements)
+        var ach = Method(extras, "bool QuestRow(Rect r,"); // the shared row of the Quests screen (daily, weekly, monthly, achievements)
         check(ach.Contains("ready ? \"Claim\" : shortProg") && trials.Contains("y += 12;") && !trials.Contains("GUI.color = col"),
             "ux rule 5: a disabled Claim names its progress; the Trials footer sits below the cards' frames");
 
@@ -241,7 +242,7 @@ static class UxRulesTests
               && Method(bc, "void ResumeAfterRetreat()").Contains("App.ModalOpen") && bc.Contains("_paused = false; _retreatHold = false;"),
             "ux rule 9: the Retreat? dialog pauses the battle (and its clock) while open, from Back too, and resumes on Stay");
         // A button that can never be pressed isn't shown (B6: every 6-star hero had a disabled "Rank Up to 7★").
-        var heroPage = Method(screens, "void DrawHero(Rect area)");
+        var heroPage = Method(screens, "void DrawHero(Rect area)") + Method(screens, "void HeroLevelCard(");
         check(heroPage.Contains("bool maxed = atCap && h.stars >= MaxStars;") && heroPage.Contains("if (!maxed && Ui.Button(") && heroPage.Contains("_heroBox = Ui.Landscape ?"),
             "ux rule 9: a 6-star hero shows no Rank Up button; portrait fits the hero into the stage above the Level panel (B8)");
         // Owner's build 715 review (beta UI fixes).

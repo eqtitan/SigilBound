@@ -34,6 +34,7 @@ namespace Sigilbound.Client
         public const string TrialsFooter = "Everything resets daily. Every reward is earned by playing: there is nothing to buy.";
         void DrawTrials(Rect area)
         {
+            if (Ui.Landscape) { DrawTrialsWide(area); return; }
             var M = G.EnsureModes(); var A = M.arena; var tier = Trials.TierFor(A.points);
             _scroll = Scroller.Begin(area, _scroll, 470);
             float y = 8;

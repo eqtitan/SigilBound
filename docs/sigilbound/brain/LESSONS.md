@@ -5075,3 +5075,14 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: after adding geometry, read the "Band decimation" line of prepare-models. If the hero's own line changed from "already under the target" to a number, make the new part lighter until it fits, or render the trimmed copy (band-decimate.mjs IN OUT 23520) beside the committed one, head and body close up, before asking for a build. Judge the shipped copy, never the committed GLB.
 - Related: L454, L284, L283, L282, L418
 - Evidence: build 50819146985 frames run-back, run-2, attack-1, hit; branch claude/ulfgar-open-helm-cape.
+
+## L484 Menus were a portrait column on a landscape screen
+- Systems: ui, tests
+- Symptom: Heroes, Summon, Titan and the hero page used a 390-unit column in the middle of a 1040-unit screen, so the game looked like a phone web page with empty sides.
+- Cause: the game became landscape-only, but the portrait pages were only centred, never laid out again. Every fit check passed, because no check asks how much of the screen a page uses.
+- Fix: `Core/MenuLayout.cs` gives each page its landscape rects, tested at every display shape; `Client/MenuPages.cs` draws them on a painted backdrop.
+- Also: the big `card` frame paints 21 units outside its rect, so two panes side by side ran into each other (panes use the slim frame). Fixed-height text boxes lost lines once the pane was narrower than 390: measure the text at the card's width (`SkillsHeight`). A two-line label does not fit the painted plate under about 60 units tall.
+- Prevention: when a page's width changes, look at it at the phone shape and at 4:3, and read SBFIT for both. SBFIT misses text clipped by its box height, so look at the pictures too.
+- Fast loop: compile Core and Client against the preview player's DLLs and run its matrix tour locally (2 minutes instead of a CI build).
+- Related: L017, L111, L172, L368
+- Evidence: menus pull request, branch claude/project-thread-qhka0y; before and after pictures of the phone matrix.

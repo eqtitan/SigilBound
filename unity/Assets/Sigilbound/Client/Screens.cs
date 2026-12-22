@@ -9,7 +9,8 @@ namespace Sigilbound.Client
     public sealed partial class App
     {
         const float Pad = 16;
-        static Rect Row(ref float y, float h, float gap = 10) { var r = new Rect(Pad, y, Ui.W - Pad * 2, h); y += h + gap; return r; }
+        static float RowW => _colW > 0 ? _colW : Ui.W - Pad * 2;
+        static Rect Row(ref float y, float h, float gap = 10) { var r = _colW > 0 ? new Rect(_colX, y, _colW, h) : new Rect(Pad, y, Ui.W - Pad * 2, h); y += h + gap; return r; }
 
         string HeroLine(HeroSave h)
         {
@@ -528,6 +529,7 @@ namespace Sigilbound.Client
         void DrawHeroes(Rect area)
         {
             if (DrawRosterPanel(area)) return; // Release Heroes / Rank Up panels (RosterUi.cs)
+            if (Ui.Landscape) { DrawHeroesWide(area); return; }
             var list = SortedHeroes();
             float content = 100 + HeroToolsExtra + list.Count * 62 + 40;
             _scroll = Scroller.Begin(area, _scroll, content);
@@ -570,7 +572,9 @@ namespace Sigilbound.Client
         {
             var h = G.HeroByUid(_heroUid);
             if (h == null) { Go(ScreenId.Heroes); return; }
-            var t = Hero(h.id); var st = G.HeroStats(h); int cap = MaxLevelFor(h.stars); bool atCap = h.level >= cap;
+            var t = Hero(h.id);
+            if (Ui.Landscape) { DrawHeroWide(area, h, t); return; }
+            var st = G.HeroStats(h);
             float tap = Mathf.Max(44, Ui.Tap);
             // Where the hero stands in 3D: at least HeroStageH (the hero page presentation, App.HeroCamera.cs), and in portrait
             // (B8) a share of the screen, so the camera fits the whole hero above the Level panel.
@@ -586,16 +590,7 @@ namespace Sigilbound.Client
             // The shared header (Back + title); Lock and Release on the row under it, both 48 dp.
             if (Ui.ScreenHeader(new Rect(Pad, y, Ui.W - Pad * 2, tap), t.Name)) GoBack();
             y += tap + 6;
-            // Three in a row when the presentation is on: Lock, Release, Close-up (in the scene the button touched heroes' heads).
-            bool closeBtn = !HeroPresentationOff;
-            // The Close-up button is the narrow one, so "Kept: Mythical" still fits on one line in the Release slot.
-            const float closeW = 104;
-            float hw = closeBtn ? (Ui.W - Pad * 2 - 16 - closeW) / 2 : (Ui.W - Pad * 2 - 8) / 2;
-            if (closeBtn && Ui.Button(new Rect(Pad + (hw + 8) * 2, y, closeW, tap), _heroClose ? "Full body" : "Close-up", _heroClose ? Ui.Kind.ChipOn : Ui.Kind.Chip, 12)) ToggleHeroClose();
-            if (Ui.Button(new Rect(Pad, y, hw, tap), h.locked ? "Locked" : "Lock", h.locked ? Ui.Kind.ChipOn : Ui.Kind.Chip, 13)) { h.locked = !h.locked; Save(); }
-            // A hero the rules keep (Mythical, locked, in your team, your last) shows why instead of a Release that does nothing.
-            string keep = G.ReleaseBlock(h);
-            if (Ui.Button(new Rect(Pad + hw + 8, y, hw, tap), keep == null ? "Release" : $"Kept: {keep}", Ui.Kind.Secondary, keep != null && closeBtn ? 11 : 13, keep == null)) AskRelease(h);
+            HeroButtons(new Rect(Pad, y, Ui.W - Pad * 2, tap), h);
             y += tap + 8;
             Ui.TextOnArt(new Rect(Pad + 8, y, Ui.W - 48, 20), $"{Ui.ColorTag(Ui.Stars(h.stars), Palette.Gold)}   {Tag(t)}   Power {Ui.ColorTag(Ui.Fmt(st.Power), Palette.Gold)}", 13, Palette.Text, FontStyle.Normal, TextAnchor.MiddleLeft);
             // The hero stands here in 3D (App.UpdateHeroViewer: drag to spin, tap to attack); the hint sits under their feet and
@@ -615,9 +610,38 @@ namespace Sigilbound.Client
             if (!string.IsNullOrEmpty(t.Dedication)) // owner request: Gloam Barrowgate is dedicated to Sam Kieth
             { Ui.Text(new Rect(Pad, y, Ui.W - 32, 18), "Dedicated to " + t.Dedication, 12, Palette.Gold, FontStyle.Italic, TextAnchor.MiddleCenter); y += 22; }
 
+            HeroLevelCard(h, ref y, tap, area, _scroll);
+            HeroStatsCard(h, ref y);
+            HeroGearCard(h, ref y, tap);
+            if (G.PuzzleOwned) DrawRelicSlot(h, ref y, tap);
+
+            y = DrawSkills(h, t, y);
+            Scroller.End();
+        }
+
+        // Lock, Release and Close-up on one row.
+        void HeroButtons(Rect row, HeroSave h)
+        {
+            // Three in a row when the presentation is on: Lock, Release, Close-up (in the scene the button touched heroes' heads).
+            bool closeBtn = !HeroPresentationOff;
+            // The Close-up button is the narrow one, so "Kept: Mythical" still fits on one line in the Release slot.
+            bool narrow = row.width < 330; float closeW = narrow ? 96 : 104;
+            float hw = closeBtn ? (row.width - 16 - closeW) / 2 : (row.width - 8) / 2, lockW = closeBtn && narrow ? 68 : hw;
+            if (closeBtn && Ui.Button(new Rect(row.xMax - closeW, row.y, closeW, row.height), _heroClose ? "Full body" : "Close-up", _heroClose ? Ui.Kind.ChipOn : Ui.Kind.Chip, 12)) ToggleHeroClose();
+            if (Ui.Button(new Rect(row.x, row.y, lockW, row.height), h.locked ? "Locked" : "Lock", h.locked ? Ui.Kind.ChipOn : Ui.Kind.Chip, narrow ? 11 : 13)) { h.locked = !h.locked; Save(); }
+            // A hero the rules keep (Mythical, locked, in your team, your last) shows why instead of a Release that does nothing.
+            string keep = G.ReleaseBlock(h);
+            if (Ui.Button(new Rect(row.x + lockW + 8, row.y, hw * 2 - lockW, row.height), keep == null ? "Release" : $"Kept: {keep}", Ui.Kind.Secondary, keep != null && closeBtn ? 11 : 13, keep == null)) AskRelease(h);
+        }
+
+        static float HeroLevelH(HeroSave h, float tap) { bool cap = h.level >= MaxLevelFor(h.stars); return cap && h.stars >= MaxStars ? 70 : (cap ? 74 : 60) + tap; }
+        // The level card; view and scroll are the scroll view it sits in (the tutorial rings its Train row).
+        void HeroLevelCard(HeroSave h, ref float y, float tap, Rect view, Vector2 scroll)
+        {
+            int cap = MaxLevelFor(h.stars); bool atCap = h.level >= cap;
             // A 6★ hero has nowhere to rank: no button, only "Fully ascended!" (B6: a disabled "Rank Up to 7★" showed).
             bool maxed = atCap && h.stars >= MaxStars;
-            var r = Row(ref y, maxed ? 70 : (atCap ? 74 : 60) + tap);
+            var r = Row(ref y, HeroLevelH(h, tap));
             Ui.Card(r);
             Ui.Text(new Rect(r.x + 14, r.y + 8, 200, 22), $"Level {h.level} / {cap}", 15, Palette.Text, FontStyle.Bold);
             Ui.Text(new Rect(r.xMax - 160, r.y + 8, 146, 22), atCap ? "MAX" : $"{h.xp} / {XpToNext(h.level)} XP", 12, Palette.Dim, FontStyle.Normal, TextAnchor.MiddleRight);
@@ -636,39 +660,48 @@ namespace Sigilbound.Client
                 var trainRow = new Rect(r.x + 14, r.y + 50, r.width - 28, tap);
                 // In the screen's own GUI space (the scroll view's origin is area.position, offset by the scroll): GUIToScreenPoint
                 // inside a scroll view put the ring half a button too high on portrait phones (reviewer, proof 47517609236).
-                Tutorial.NoteTrain(new Rect(area.x + trainRow.x - _scroll.x, area.y + trainRow.y - _scroll.y, trainRow.width, trainRow.height), h.uid,
-                    trainRow.y >= _scroll.y - 1 && trainRow.yMax <= _scroll.y + area.height + 1);   // fully inside the scroll view
+                Tutorial.NoteTrain(new Rect(view.x + trainRow.x - scroll.x, view.y + trainRow.y - scroll.y, trainRow.width, trainRow.height), h.uid,
+                    trainRow.y >= scroll.y - 1 && trainRow.yMax <= scroll.y + view.height + 1);   // fully inside the scroll view
                 // Tutorial step 4 rings this row: bring it on screen (on landscape phones it sat under the fold, so the ring was
                 // drawn behind the nav; real-build proof run 47509598389).
-                if (Tutorial.Step == 4 && _scroll.y < trainRow.yMax + 28 - area.height) _scroll.y = trainRow.yMax + 28 - area.height;   // the card's frame too
+                if (Tutorial.Step == 4 && scroll.y < trainRow.yMax + 28 - view.height) _scroll.y = trainRow.yMax + 28 - view.height;   // the card's frame too
                 if (Ui.Button(new Rect(r.x + 14, r.y + 50, r.width / 2 - 19, tap), $"Train +1 · {Ui.Fmt(lvlCost)}", Ui.Kind.Secondary, 13, G.S.gold >= lvlCost)) { int lv0 = h.level; G.Train(h, false); Save(); if (h.level > lv0) { Sound.I?.Play(UiAudio.LevelUp); Toast($"{Hero(h.id).ShortName} reached level {h.level}."); } }
-                if (Ui.Button(new Rect(r.x + r.width / 2 + 5, r.y + 50, r.width / 2 - 19, tap), $"Train to {cap} · {Ui.Fmt(maxCost)}", Ui.Kind.Secondary, 13, G.S.gold >= maxCost)) { int lv0 = h.level; G.Train(h, true); Save(); if (h.level > lv0) { Sound.I?.Play(UiAudio.LevelUp); Toast($"{Hero(h.id).ShortName} reached level {h.level}."); } }
+                if (Ui.Button(new Rect(r.x + r.width / 2 + 5, r.y + 50, r.width / 2 - 19, tap), $"{(r.width < 340 ? "To" : "Train to")} {cap} · {Ui.Fmt(maxCost)}", Ui.Kind.Secondary, 13, G.S.gold >= maxCost)) { int lv0 = h.level; G.Train(h, true); Save(); if (h.level > lv0) { Sound.I?.Play(UiAudio.LevelUp); Toast($"{Hero(h.id).ShortName} reached level {h.level}."); } }
             }
+        }
 
-            r = Row(ref y, 110);
+        const float HeroStatsH = 110;
+        void HeroStatsCard(HeroSave h, ref float y)
+        {
+            var st = G.HeroStats(h);
+            var r = Row(ref y, HeroStatsH);
             Ui.Card(r);
             string[] stats = { $"HP  {Ui.Fmt(st.Hp)}", $"ATK  {st.Atk}", $"DEF  {st.Def}", $"SPD  {st.Spd}", $"Crit  {st.Crit}%", $"Crit DMG  {st.Cdmg}%" };
             for (int i = 0; i < stats.Length; i++) Ui.Text(new Rect(r.x + 14 + (i % 2) * (r.width / 2), r.y + 10 + (i / 2) * 26, r.width / 2 - 20, 24), stats[i], 14, Palette.Text);
             Ui.Text(new Rect(r.x + 14, r.y + 86, r.width - 28, 18), st.Sets.Count > 0 ? "Sets: " + string.Join(", ", st.Sets.Select(s => $"{s} ({SetBonus(s).desc})")) : "Equip 2 pieces of a set for a bonus.", 11, Palette.Dim);
+        }
 
-            r = Row(ref y, 86 + tap);
+        // Four slots in a row, or two rows of two in a narrow pane ("Weapon +12" was cut at a quarter of 300 units).
+        static int GearCols(float w) => w < 340 ? 2 : 4;
+        static float HeroGearH(float w, float tap) => GearCols(w) == 4 ? 86 + tap : 86 + tap + 62;
+        void HeroGearCard(HeroSave h, ref float y, float tap)
+        {
+            var r = Row(ref y, HeroGearH(RowW, tap)); int cols = GearCols(r.width);
             Ui.Card(r);
             Ui.Text(new Rect(r.x + 14, r.y + 8, 100, tap), "Gear", 15, Palette.Text, FontStyle.Bold);
             if (Ui.Button(new Rect(r.xMax - 134, r.y + 6, 120, tap), "Auto-equip", Ui.Kind.Secondary, 12)) { G.AutoEquip(h); Save(); Toast("Best available gear equipped"); }
-            float gw = (r.width - 28 - 18) / 4;
+            float gw = (r.width - 28 - 6 * (cols - 1)) / cols, gh = cols == 4 ? 64 : 56;
             int si = 0;
             foreach (Slot slot in System.Enum.GetValues(typeof(Slot)))
             {
                 var g = G.GearByUid(h.GetGear(slot));
-                var b = new Rect(r.x + 14 + si * (gw + 6), r.y + 14 + tap, gw, 64);
+                var b = new Rect(r.x + 14 + si % cols * (gw + 6), r.y + 14 + tap + si / cols * (gh + 6), gw, gh);
                 string label = g == null ? $"{slot}\n{Ui.ColorTag("empty", Palette.Dim)}" : $"{slot} +{g.level}\n{Ui.ColorTag(g.Set.ToString(), Palette.GearRarity(g.rarity))}";
-                if (Ui.Button(b, label, Ui.Kind.Secondary, 12)) { _slot = slot; Go(ScreenId.Equip); }
+                // Two lines don't fit the painted plate at this shape: the narrow pane's slots are plain wells.
+                if (cols == 2) { Ui.Panel(b, Palette.Well, g == null ? Palette.Line : Palette.GearRarity(g.rarity), 8); Ui.Text(b, label, 13, Palette.Text, FontStyle.Bold, TextAnchor.MiddleCenter, true); }
+                if (Ui.Button(b, cols == 2 ? "" : label, cols == 2 ? Ui.Kind.Ghost : Ui.Kind.Secondary, 12)) { _slot = slot; Go(ScreenId.Equip); }
                 si++;
             }
-            if (G.PuzzleOwned) DrawRelicSlot(h, ref y, tap);
-
-            y = DrawSkills(h, t, y);
-            Scroller.End();
         }
 
         // Hell's Puzzle's relic slot (Core/Relics.cs): one per account, any hero may hold it; giving it to this hero takes it
@@ -746,27 +779,25 @@ namespace Sigilbound.Client
         // ---------- summon ----------
         void DrawSummon(Rect area)
         {
+            if (Ui.Landscape) { DrawSummonWide(area); return; }   // on the owner's altar painting (MenuBackdrop)
             float content = 64 + 3 * 160 + 130;
-            Ui.Backdrop(new Rect(Ui.Left, area.y, Ui.FullW, area.height), "bg_summon", 0.32f); // the owner's altar painting behind the shards
             _scroll = Scroller.Begin(area, _scroll, content);
             float y = 8;
             Ui.Banner(new Rect(Ui.W / 2 - 130, y + 2, 260, 30), "Summon", 19); y += 38;
             { var sr = Row(ref y, 34); Ui.Round(sr, new Color(0.04f, 0.03f, 0.06f, 0.72f), null, 10); // on the altar painting: a dark backing (art review H5)
-              Ui.Text(new Rect(sr.x + 8, sr.y, sr.width - 16, sr.height), "Shards drop from the campaign, quests, the Titan and daily logins.", 12, Palette.Hex("#e0d6c4"), FontStyle.Normal, TextAnchor.MiddleCenter, true); }
+              Ui.Text(new Rect(sr.x + 8, sr.y, sr.width - 16, sr.height), SummonNote, 12, Palette.Hex("#e0d6c4"), FontStyle.Normal, TextAnchor.MiddleCenter, true); }
             foreach (Shard s in System.Enum.GetValues(typeof(Shard)))
             {
                 var r = Row(ref y, 148);
                 var rates = ShardRates(s);
-                Color c = s == Shard.Common ? Palette.Hex("#c9a37b") : s == Shard.Mystic ? Palette.Blue : Palette.Hex("#ffb02e");
+                Color c = ShardColor(s);
                 Ui.Row(r, new Color(0.12f, 0.1f, 0.17f, 0.94f), c);
                 string name = ShardName(s);
                 Icons.Currency(new Rect(r.x + 16, r.y + 13, 16, 16), Icons.ShardCur(s));   // clear of the painted row rim
                 Ui.Text(new Rect(r.x + 36, r.y + 8, r.width - 50, 24), $"{name}  {Ui.ColorTag($"owned {Ui.Fmt(G.ShardCount(s))}", Palette.Dim)}", 16, c, FontStyle.Bold);
-                string rateText = string.Join(" · ", Enumerable.Range(0, 4).Where(i => rates[i] > 0).Select(i => Ui.ColorTag($"{(Rarity)i} {rates[i]}%", Palette.Rarity((Rarity)i))));
-                Ui.Text(new Rect(r.x + 14, r.y + 34, r.width - 28, 20), rateText, 12, Palette.Text);
+                Ui.Text(new Rect(r.x + 14, r.y + 34, r.width - 28, 20), RateText(rates), 12, Palette.Text);
                 if (ShardPity(s) > 0) Ui.Text(new Rect(r.x + 14, r.y + 54, r.width - 28, 20), $"Guaranteed Legendary in {G.PityLeft(s)} summons", 12, Palette.Gold);
-                if (Ui.Button(new Rect(r.x + 14, r.y + 88, r.width / 2 - 19, 46), "Summon ×1", Ui.Kind.Primary, 15, G.ShardCount(s) >= 1)) DoSummon(s, 1);
-                if (Ui.Button(new Rect(r.x + r.width / 2 + 5, r.y + 88, r.width / 2 - 19, 46), G.ShardCount(s) >= 10 ? "Summon ×10" : $"×10 · {G.ShardCount(s)}/10", Ui.Kind.Secondary, 15, G.ShardCount(s) >= 10)) DoSummon(s, 10); // disabled: says how many you have
+                SummonButtons(s, new Rect(r.x + 14, r.y + 88, r.width / 2 - 19, 46), new Rect(r.x + r.width / 2 + 5, r.y + 88, r.width / 2 - 19, 46));
             }
             var e = Row(ref y, 110);
             Ui.Row(e, new Color(0.12f, 0.1f, 0.17f, 0.94f));
@@ -774,13 +805,28 @@ namespace Sigilbound.Client
             int k = 0;
             foreach (Shard s in System.Enum.GetValues(typeof(Shard)))
             {
-                int cost = ExchangeCost(s);
-                if (Ui.Button(new Rect(e.x + 14 + k * ((e.width - 40) / 3 + 6), e.y + 42, (e.width - 40) / 3, 54), $"{ShardName(s).Replace(" Shard", "")}\n{cost} essence", Ui.Kind.Secondary, 12, G.S.essence >= cost))
-                { if (G.Exchange(s)) { Save(); Sound.I?.Play(UiAudio.RewardS); Toast($"+1 {ShardName(s)}"); } }
+                ExchangeButton(new Rect(e.x + 14 + k * ((e.width - 40) / 3 + 6), e.y + 42, (e.width - 40) / 3, 54), s);
                 k++;
             }
             Scroller.End();
             if (content > area.height + 1) ScrollFade(area, _scroll.y, content); // the Radiant card and the exchange are below the fold
+        }
+
+        const string SummonNote = "Shards drop from the campaign, quests, the Titan and daily logins.";
+        static Color ShardColor(Shard s) => s == Shard.Common ? Palette.Hex("#c9a37b") : s == Shard.Mystic ? Palette.Blue : Palette.Hex("#ffb02e");
+        static string RateText(double[] rates) => string.Join(" · ", Enumerable.Range(0, 4).Where(i => rates[i] > 0).Select(i => Ui.ColorTag($"{(Rarity)i} {rates[i]}%", Palette.Rarity((Rarity)i))));
+        void SummonButtons(Shard s, Rect one, Rect ten)
+        {
+            int have = G.ShardCount(s);
+            bool tight = one.width < 110;   // three cards side by side on a 4:3 tablet
+            if (Ui.Button(one, tight ? "×1" : "Summon ×1", Ui.Kind.Primary, 15, have >= 1)) DoSummon(s, 1);
+            if (Ui.Button(ten, have >= 10 ? tight ? "×10" : "Summon ×10" : tight ? $"{have}/10" : $"×10 · {have}/10", Ui.Kind.Secondary, 15, have >= 10)) DoSummon(s, 10); // disabled: says how many you have
+        }
+        void ExchangeButton(Rect r, Shard s)
+        {
+            int cost = ExchangeCost(s);
+            if (Ui.Button(r, r.height >= 54 ? $"{ShardName(s).Replace(" Shard", "")}\n{cost} essence" : $"{ShardName(s).Replace(" Shard", "")} · {cost}{(r.width > 170 ? " essence" : "")}", Ui.Kind.Secondary, 12, G.S.essence >= cost) && G.Exchange(s))
+            { Save(); Sound.I?.Play(UiAudio.RewardS); Toast($"+1 {ShardName(s)}"); }
         }
 
         void DoSummon(Shard s, int n)
@@ -834,13 +880,24 @@ namespace Sigilbound.Client
         }
         void DrawTitan(Rect area)
         {
+            if (Ui.Landscape) { DrawTitanWide(area); return; }
             float content = 330 + TitanMovesHeight(Ui.W - 2 * Pad) + 90 + TitanTiers.Length * 70 + 80;   // measured: the moves grow with their text
             _scroll = Scroller.Begin(area, _scroll, content);
             float y = 8;
-            var el = TitanElement(System.DateTime.Now);
             float tap = Mathf.Max(44, Ui.Tap);
             if (Ui.ScreenHeader(new Rect(Pad, y, Ui.W - Pad * 2, tap), Titan.Name)) GoBack();
             y += tap + 10;
+            TitanTodayCard(ref y, tap);
+            TitanPracticeButton(ref y, tap);
+            TitanMovesCard(ref y);
+            TitanNote(ref y);
+            TitanTiersCard(ref y);
+            Scroller.End();
+        }
+
+        void TitanTodayCard(ref float y, float tap)
+        {
+            var el = TitanElement(System.DateTime.Now);
             var r = Row(ref y, 124 + tap);
             Ui.Card(r);
             var strong = Elements.Where(x => Strong(x) == el).ToList();
@@ -849,12 +906,18 @@ namespace Sigilbound.Client
             Ui.Text(new Rect(r.x + 14, r.y + 94, r.width - 28, 22), $"Tries left today: {Ui.ColorTag($"{G.S.daily.titanTries}/3", Palette.Gold)} · Best today: {NumText.Full(G.S.daily.titanBest)}", 13, Palette.Text);
             // "Team ▶" as on stages and floors: it opens team setup (one word for it: UI/UX review #16).
             if (Ui.Button(new Rect(r.x + 14, r.y + 118, r.width - 28, tap), G.S.daily.titanTries > 0 ? "Team \u25B6" : "No tries left today", Ui.Kind.Primary, 15, G.S.daily.titanTries > 0)) OpenPrep(-1, true, ScreenId.Titan);
+        }
+        void TitanPracticeButton(ref float y, float tap)
+        {
             // Practice: unlimited Titan fights with no rewards and no try used (try out teams, see the Titan).
             var pr = Row(ref y, tap);
-            if (Ui.Button(pr, "Practice (no rewards, no try used)", Ui.Kind.Secondary, 14)) OpenPrep(-1, true, ScreenId.Titan, false, true);
+            if (Ui.Button(pr, RowW < 300 ? "Practice (no rewards)" : "Practice (no rewards, no try used)", Ui.Kind.Secondary, 14)) OpenPrep(-1, true, ScreenId.Titan, false, true);
+        }
+        void TitanMovesCard(ref float y)
+        {
             // Its moves (owner request 2026-11-28): what each one looks like on the remodelled body, and the numbers
             // (at the Titan fight's pace, 1: Battle.PaceNow there).
-            r = Row(ref y, TitanMovesHeight(r.width));
+            var r = Row(ref y, TitanMovesHeight(RowW));
             Ui.Card(r);
             Ui.Text(new Rect(r.x + 14, r.y + 8, r.width - 28, 22), "Its moves", 15, Palette.Text, FontStyle.Bold);
             // Each move's lore and its numbers measured at their width, so the last line ("40% DEF Down (2t)") never runs
@@ -870,15 +933,22 @@ namespace Sigilbound.Client
                 Ui.Text(new Rect(r.x + 14, sy + 22 + lh, tw, wh), what, 11, Palette.Dim, FontStyle.Normal, TextAnchor.UpperLeft, true);
                 sy += 30 + lh + wh;
             }
+        }
+        const string TitanRidges = "Its heart-fire drinks whichever shard-wind blows that day, so its element changes daily. Its crystal ridges crack off as you deal damage: the first at 66% of its health bar, more at 33%.";
+        static float TitanNoteHeight(float w) => TextH(TitanRidges, 12, w - 28) + 16;
+        void TitanNote(ref float y)
+        {
             // The ridges note on its own plate (it floated over the 3D scene).
-            string ridges = "Its heart-fire drinks whichever shard-wind blows that day, so its element changes daily. Its crystal ridges crack off as you deal damage: the first at 66% of its health bar, more at 33%.";
-            var note = Row(ref y, TextH(ridges, 12, r.width - 28) + 16);
+            var note = Row(ref y, TitanNoteHeight(RowW));
             Ui.Round(note, new Color(0.06f, 0.05f, 0.08f, Ui.HudBacking), Palette.TrimLo, 10);
-            Ui.Text(new Rect(note.x + 14, note.y + 8, note.width - 28, note.height - 16), ridges, 12, Palette.Text, FontStyle.Normal, TextAnchor.UpperLeft, true);
+            Ui.Text(new Rect(note.x + 14, note.y + 8, note.width - 28, note.height - 16), TitanRidges, 12, Palette.Text, FontStyle.Normal, TextAnchor.UpperLeft, true);
+        }
+        static float TitanTiersHeight(float w) { float h = 40 + 26; foreach (var t in TitanTiers) h += 26 + TextH(t.Reward.ToString(), 12, w - 48); return h; }
+        void TitanTiersCard(ref float y)
+        {
             // Damage tiers: the threshold, then its reward on its own wrapped line, one number style throughout
             // (it mixed "125.0K+" with "15,000+"; owner, build 638).
-            float tiersH = 40 + 26; foreach (var tt in TitanTiers) tiersH += 26 + TextH(tt.Reward.ToString(), 12, r.width - 48);
-            r = Row(ref y, tiersH);
+            var r = Row(ref y, TitanTiersHeight(RowW));
             Ui.Card(r);
             Ui.Text(new Rect(r.x + 14, r.y + 8, r.width - 28, 22), "Damage rewards (per try)", 15, Palette.Text, FontStyle.Bold);
             float ty = r.y + 36;
@@ -893,7 +963,6 @@ namespace Sigilbound.Client
             }
             Ui.Text(new Rect(r.x + 14, ty, r.width - 28, 22), $"All-time best: {NumText.Full(G.S.titanBestAllTime)}", 12, Palette.Dim);
             // The all-time best inside the rewards card's foot (it floated over the 3D scene: stage 12 art gate).
-            Scroller.End();
         }
     }
 }

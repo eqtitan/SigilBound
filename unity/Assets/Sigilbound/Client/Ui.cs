@@ -170,7 +170,7 @@ namespace Sigilbound.Client
             px = Sized(px);
             double approx = Sigilbound.Core.Accessibility.ApproxWidth(text, px, false);
             if (_font == null) return approx;
-            _measure ??= new GUIStyle { font = _font, fontStyle = FontStyle.Bold, richText = false, padding = new RectOffset(0, 0, 0, 0) };
+            _measure ??= new GUIStyle { font = _fontBold, fontStyle = BoldStyle, richText = false, padding = new RectOffset(0, 0, 0, 0) };
             _measure.fontSize = px; _measureText.text = text;
             return System.Math.Max(_measure.CalcSize(_measureText).x, approx);
         }
@@ -331,7 +331,11 @@ namespace Sigilbound.Client
         static uint Rgba(Color c) => UiKey.Rgba(c.r, c.g, c.b, c.a);
         static uint Rgba(Color? c) => c.HasValue ? Rgba(c.Value) : 0u;
         static int Has(Color? c, int shift) => UiKey.Bits(c.HasValue, shift);
-        static Font _font, _serif, _serifBold;
+        // _font / _fontBold: the bundled body face (Sigil Body: Proza Libre with the interface's symbols added,
+        // Tools~/fonts/make-body-font.py); _system: Unity's built-in face, which can draw any script a player types.
+        static Font _font, _fontBold, _system, _serif, _serifBold;
+        // The body's bold is a real bold face, so it is never thickened again; only the built-in fallback is synthesized.
+        static FontStyle BoldStyle => _fontBold != _font ? FontStyle.Normal : FontStyle.Bold;
         public static Font Serif => _serif;
 
         // fullWidth: lay out across the whole screen (battle HUD). Otherwise a ColumnW-wide column,
@@ -341,7 +345,12 @@ namespace Sigilbound.Client
             W = fullWidth || !Landscape ? FullW : Mathf.Min(ColumnW, FullW);
             Offset = (FullW - W) / 2f;
             GUI.matrix = Matrix4x4.TRS(new Vector3(Offset * Scale, 0, 0), Quaternion.identity, new Vector3(Scale, Scale, 1));
-            if (_font == null) _font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            if (_system == null) _system = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            if (_font == null)
+            {
+                _font = Resources.Load<Font>("Fonts/SigilBody-Medium"); _fontBold = Resources.Load<Font>("Fonts/SigilBody-Bold");
+                if (_font == null || _fontBold == null) _font = _fontBold = _system;
+            }
             if (_serif == null)
             {
                 // The web's display face, bundled. Never Font.CreateDynamicFontFromOSFont: with Unity 6's
@@ -608,8 +617,8 @@ namespace Sigilbound.Client
                 _kstyles[key] = s = new GUIStyle
                 {
                     // Bold serif uses Cinzel's real bold face rather than a synthesized one.
-                    fontSize = px, fontStyle = serif && fs == FontStyle.Bold ? FontStyle.Normal : fs, alignment = align, wordWrap = wrap, richText = true, clipping = TextClipping.Clip,
-                    normal = { textColor = c }, font = serif ? (fs == FontStyle.Bold ? _serifBold : _serif) : _font,
+                    fontSize = px, fontStyle = fs == FontStyle.Bold ? (serif ? FontStyle.Normal : BoldStyle) : fs, alignment = align, wordWrap = wrap, richText = true, clipping = TextClipping.Clip,
+                    normal = { textColor = c }, font = fs == FontStyle.Bold ? (serif ? _serifBold : _fontBold) : (serif ? _serif : _font),
                 };
             return s;
         }
@@ -635,6 +644,19 @@ namespace Sigilbound.Client
             if (_serifOk.Count > 4000) _serifOk.Clear();
             _serifOk[s] = ok;
             return ok;
+        }
+
+        // Whether the body face has every character of a text the player typed (a Cyrillic or Japanese friend name): IMGUI
+        // draws nothing for a missing one, so such text uses the built-in face instead.
+        static readonly Dictionary<string, bool> _bodyOk = new Dictionary<string, bool>();
+        static bool BodyCanDraw(string s)
+        {
+            if (string.IsNullOrEmpty(s) || _font == null || _font == _system) return true;
+            if (_bodyOk.TryGetValue(s, out var ok)) return ok;
+            ok = true;
+            foreach (char ch in s) if (ch > 126 && !_font.HasCharacter(ch)) { ok = false; break; }
+            if (_bodyOk.Count > 1000) _bodyOk.Clear();
+            return _bodyOk[s] = ok;
         }
 
         // Where UI was drawn last frame and this frame (screen pixels, y down), for taps on the 3D view that must not land on
@@ -693,9 +715,13 @@ namespace Sigilbound.Client
         public static readonly Color LockedFrameTint = new Color(0.55f, 0.55f, 0.6f, 1f);
 
         // The web's framed ".card": dark violet gradient, bronze edge, gold corner studs.
+        // Panes side by side (Titan, hero page) use the slim bronze frame for their cards: the big gold frame paints 21 units outside
+        // its rect, so neighbours ran into each other. Set by App.Column.
+        public static bool SlimCards;
         public static void Card(Rect r, bool highlight = false)
         {
             Solid(r);
+            if (SlimCards && !highlight) { Row(r, new Color(0.055f, 0.055f, 0.08f, 0.93f)); return; }
             if (Skin.DrawFrame(r, highlight ? "card_highlight" : "card")) return;
             var key = new UiKey(KCard, x: highlight ? 1 : 0);
             if (!_kstyles.TryGetValue(key, out var s) || s == null)
@@ -766,6 +792,24 @@ namespace Sigilbound.Client
             return true;
         }
 
+        // Part of a painting filling a rect without stretching (Core MenuLayout.Crop): share of the picture's height, centred
+        // on cx, cy (0-1, cy from the top).
+        public static void Picture(Rect r, Texture2D t, float cx, float cy, float share = 1, Color? tint = null)
+        {
+            if (t == null || Event.current.type != EventType.Repaint) return;
+            var c = MenuLayout.Crop(r.width, r.height, t.width, t.height, cx, cy, share);
+            var keep = GUI.color; if (tint.HasValue) GUI.color = keep * tint.Value;
+            GUI.DrawTextureWithTexCoords(r, t, ToRect(c));
+            GUI.color = keep;
+        }
+        // A soft dark fade over the foot of a picture (or its head), so words on it stay readable.
+        public static void Shade(Rect r, float strength = 0.92f, bool fromTop = false)
+        {
+            if (Event.current.type != EventType.Repaint) return;
+            Color dark = new Color(0.03f, 0.03f, 0.05f, strength), clear = new Color(0.03f, 0.03f, 0.05f, 0);
+            GUI.DrawTexture(r, fromTop ? GradientTex(dark, clear, null, 2) : GradientTex(clear, dark, null, 2));
+        }
+
         // A gradient plate at any size (9-sliced so its corners and rim stay crisp on tall cards).
         public static void GradientBox(Rect r, Color top, Color bottom, Color? border, int radius)
         {
@@ -820,7 +864,7 @@ namespace Sigilbound.Client
                 bool painted = k != Kind.Ghost && Skin.Tex(SkinName(k)) != null;
                 if (painted || noPlate) { s.normal.background = s.active.background = s.hover.background = null; }
                 bool display = serif && k != Kind.Ghost;
-                s.fontSize = size; s.fontStyle = display ? FontStyle.Normal : FontStyle.Bold; s.alignment = TextAnchor.MiddleCenter; s.wordWrap = wrap; s.richText = true;
+                s.fontSize = size; s.fontStyle = display ? FontStyle.Normal : BoldStyle; s.alignment = TextAnchor.MiddleCenter; s.wordWrap = wrap; s.richText = true;
                 if (off) text = k == Kind.Ghost ? Palette.Dim : DisabledText;
                 // Pressed: the label darkens a touch on light plates and brightens on dark ones.
                 s.normal.textColor = s.hover.textColor = text;
@@ -828,7 +872,7 @@ namespace Sigilbound.Client
                 if (!painted && !noPlate) s.hover.background = s.normal.background;
                 // One padding (UX review #8: the painted plates' 18-unit side padding was set and then always
                 // overwritten; it would wrap labels on narrow buttons, so the plates keep 6 at the sides).
-                s.padding = new RectOffset(6, 6, 4, 4); s.font = display ? _serifBold : _font;
+                s.padding = new RectOffset(6, 6, 4, 4); s.font = display ? _serifBold : _fontBold;
                 return s;
             }
         }
@@ -1148,7 +1192,10 @@ namespace Sigilbound.Client
             else (px, text) = FitLine(r, text, size, fs, a, false);
             var key = new UiKey(KPlain, Rgba(c), x: px, y: (int)fs | (int)a << 4 | UiKey.Bits(wrap, 12));
             if (!_kstyles.TryGetValue(key, out var st) || st == null) _kstyles[key] = st = new GUIStyle(RawLabel(px, c, fs, a, wrap)) { richText = false };
+            var own = st.font; var ownFs = st.fontStyle;
+            if (!BodyCanDraw(text)) { st.font = _system; st.fontStyle = fs; }   // a name in a script the body face lacks
             GUI.Label(r, text, st);
+            st.font = own; st.fontStyle = ownFs;
         }
 
         // Multi-line text box (save codes, promo codes). Tapping it opens the phone keyboard. secret: dots instead of letters,
@@ -1164,6 +1211,7 @@ namespace Sigilbound.Client
                     focused = { background = RoundTex(Palette.WellFocus, Palette.Gold, 8), textColor = Palette.Text },
                     border = new RectOffset(10, 10, 10, 10),
                 };
+            st.font = BodyCanDraw(value) ? _font : _system;
             if (secret) return GUI.PasswordField(r, value ?? "", '*', maxLength, st);
             return multiline ? GUI.TextArea(r, value ?? "", maxLength, st) : GUI.TextField(r, value ?? "", maxLength, st);
         }
