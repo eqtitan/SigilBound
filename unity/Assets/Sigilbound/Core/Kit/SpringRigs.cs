@@ -233,6 +233,10 @@ namespace Sigilbound.Core
             // Ilsabet (route (b) rebuild, regen worker A, 2026-12-11): hip cloth panels and comet flail
             ["ilsabet:skirt"] = new SpringRig { Stiffness = 5.0f, Drag = 0.65f, Gravity = 0.3f, JointRadius = 0.025f, MaxAngle = 14f, Inflate = 0.015f, FloorBand = 0.05f, ThighR = 0.087f, CalfR = 0.11f },   // red hip cloth, a front and a back panel on 3 x 4 chains each (regen-a 2026-12-11): stiff and damped with a 14-degree limit, or it flew up and crumpled in MeteorRing's spin; legs at 0.087 / 0.11 (her thigh measures 0.076; at 0.095 sb_2_1 started 0.7 cm inside it) keep the back panel out of the rear leg when she walks
             ["ilsabet:chain"] = new SpringRig { Stiffness = 0.3f, Drag = 0.3f, Gravity = 0.5f, JointRadius = 0.07f, MaxAngle = 60f, Mask = 719 },   // comet flail: chain and 16 cm ball on 4 bones from the handle tip; Mask 719 = head, neck, torso, hips, thighs, calves, ground (the chain default left out head and torso: the ball went through her face and chest, L394)
+            // Bastian's flail (card match 2026-12-18, flail_chain.py --anchor hand_l): links and ball hang from his LEFT fist on Chain sb_64,
+            // the settings of L354: almost no pull to the rest pose, real gravity, the ball's radius, floor friction (FloorGrip is opt-in, SpringTests 6i: without it the ball slid ~52 cm from his still, lying hand in
+            // Death and Defeat; gear_sim --carry slide_cm 54/52 -> 13/6 at 0.8, frames checked). Mask 712 = hips, thighs, calves, ground.
+            ["bastian:chain"] = new SpringRig { Stiffness = 0.05f, Drag = 0.2f, Gravity = 3f, JointRadius = 0.08f, Mask = 712, FloorGrip = 0.8f, Inertia = 0.8f, LowHang = 1f },
             // Ysabeau's 2 m fan wings (one piece, a soft-wing chain per side from spine_03, physics_rig.py "wing" box + split_x):
             // a 20-degree swing limit keeps a torso twist from carrying a wing over her head, FloorBand lays them on the floor when she lies
             // FloorBand 0.25 (was 0.05; owner must-fix 2026-12-02 "her wing props up when she lies down"): lying on her back the
