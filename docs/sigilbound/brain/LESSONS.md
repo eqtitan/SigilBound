@@ -5107,7 +5107,17 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Evidence: PRs #94 and #131 merges 5b26030a and fd422158; proof run 50567218050; docs/sigilbound/art/soft_pilot/realbuild_main_*.jpg
 - Update 2026-12-22: it happened again on the next refresh. #94 landed as L477, and #131's lines still cited its previous id (which main had given to the eruption lesson); brain checks pass because the old id exists. Re-grep the added lines for every earlier id of the base PR, not only the first one. #211 (face camera) was left out of the same batch: main had already solved it with whole-head framing (L411, L471).
 
-## L480 - A cue tied to "the battle is over" never fired, because the win is only declared after the last blow has been shown
+## L480 - CI checks stayed green while the game tests failed, because tee hid their exit code
+- Status: solved
+- Systems: ci, tooling
+- Symptom: main build 2370 (#314) printed "FAIL ci workflow: CLAUDE.md's sim rule ..." and "1 check(s) failed." in its checks job, and the job was green. The Release Captain's full local run failed on the same commit.
+- Cause: the step ran `dotnet run ... | tee "$RUNNER_TEMP/tests.log"` with no `shell:` key. GitHub then runs `bash -e {0}`, which has no pipefail, so the pipeline's status is tee's 0. Its comment said "bash runs with -o pipefail", which was only true for steps that set `shell: bash` (then `bash --noprofile --norc -eo pipefail {0}`). The video step's encode `| tee` had the same hole, so its warning never fired.
+- Fix: `shell: bash` on the test step; the encode pipe runs in `(set -o pipefail; ...)` so a failure reaches its warning without changing the rest of that step. CiWorkflowTests now fails if any run line piping into tee has neither.
+- Prevention: a pipe into tee, grep or head drops the left side's failure unless pipefail is on; GitHub's default bash has it only with an explicit `shell: bash`. A gate that passes while its log says FAIL is broken: when local and CI disagree, read CI's log, not its colour. The lead checked the last 60 green main builds: all say "All checks passed.".
+- Related: L001, L005
+- Evidence: run 51141942714 (build 2370) checks log; .github/workflows/sigilbound-unity.yml; unity/Tests~/CiWorkflowTests.cs
+
+## L481 - A cue tied to "the battle is over" never fired, because the win is only declared after the last blow has been shown
 - Status: solved
 - Systems: animation
 - Symptom: the winning blow's slow motion and push-in never played, with no error. The close-up of a leaping hero lost his head, and the results panel covered the fall it followed.
