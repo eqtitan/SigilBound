@@ -1,6 +1,7 @@
 // The owner's auto-merge rule made mechanical (node --test tools/release)
 import test from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import { classify, holdFor } from "./stage-labels.mjs";
 
 test("code, tests, tools and docs only: auto-ok", () => {
@@ -39,4 +40,12 @@ test("every codex/ branch is held for the owner; other branches are not", () => 
   assert.ok(holdFor("codex/arena-retry-button"));
   assert.ok(holdFor("Codex/hero-kael-model"));
   for (const b of ["claude/fix-x", "stage/14", "auto-revert/123", "my-codex/x", "", undefined]) assert.equal(holdFor(b), false, String(b));
+});
+
+// Without pipefail tee's exit 0 hides a failed labelling: a codex/ PR would miss its owner-hold and the job would be green.
+test("the label step runs with pipefail, so a failure is not hidden by tee", () => {
+  const yml = fs.readFileSync(new URL("../../.github/workflows/sigilbound-pr-labels.yml", import.meta.url), "utf8");
+  const step = yml.split(/^      - name: /m).find((s) => s.includes("stage-labels.mjs --pr"));
+  assert.match(step, /\| tee /);
+  assert.match(step, /^        shell: bash\b/m);
 });
