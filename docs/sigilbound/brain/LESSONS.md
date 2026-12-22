@@ -5187,7 +5187,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L459, L394, L324
 - Evidence: unity/Tools~/blenderforge/dark_cloth.py; SigilCharacterPainted _ClothLift; the next real build decides it
 
-## L489 - Vorgrim's "tail bends offline, rigid bar in the game" was not a game-versus-preview gap: both draw the same stiff, nearly straight tail
+## L500 - Vorgrim's "tail bends offline, rigid bar in the game" was not a game-versus-preview gap: both draw the same stiff, nearly straight tail
 - Status: open
 - Systems: rig-runtime, hero-models, character-td, qa
 - Symptom: Vorgrim's rebuilt model (parked on c4f5eb55, real builds 49205441454 and 49208458854) was judged to have a tail that curves in the offline preview (gear_sim / the played-through tour) and is a dead-straight rigid red bar in the game, and three offline tuning rounds were written off as judged on a preview that does not match. Other faults in the same frames: the tail root showed as an open cut tube end (Sword_Attack back 3/4), the cape flung sideways and flipped up in the strike and the run, and the tail lay on top of the cape face down.
@@ -5197,7 +5197,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L004, L042, L126, L133, L251, L314, L305, L365
 - Evidence: scratchpad vg/scripts/tailfit.mjs, tailrun.mjs, dumpchain.mjs, tailroot.mjs; vg/t1/gap_Run.jpg, slit_vs_curl_back.jpg; runs 49205441454, 49208458854 (shots.log SBGEAR / SBSPRING vorgrim); unity/Tools~/models/tail_cap.mjs
 
-## L490 - A regenerated body came back with the right shapes and the wrong paint; the concept projected through a fitted camera put it back
+## L501 - A regenerated body came back with the right shapes and the wrong paint; the concept projected through a fitted camera put it back
 - Status: solved
 - Systems: hero-models, art-pipeline, character-td
 - Symptom: Vorgrim's TRELLIS-2 body (one paid call, from the approved concept) had both horns, the dragon face, fingers and the dragon pauldron, but the lava star was a small dull-yellow mark, the eyes dark, the scales one flat crimson and the steel charcoal (albedo median 54; the previous model's 26 read near-black in the real build). No second generation was allowed.
@@ -5207,27 +5207,27 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L459, L457, L411, L307, L004
 - Evidence: unity/Tools~/blenderforge/paint_vorgrim.py, camfit_vorgrim.py; unity/Tools~/artgen/sources/vorgrim/v3/cam_body.npy; scratchpad ctd/vorgrim/vorgrim_v3_sheet.jpg
 
-## L491 - Arms hanging beside hip plates in the generated pose: weights leak across the gap and the remesh welds what touches
+## L502 - Arms hanging beside hip plates in the generated pose: weights leak across the gap and the remesh welds what touches
 - Status: solved
 - Systems: hero-models, tooling, character-td
 - Symptom: rigging Vorgrim's new body, the left tasset grew a spike toward the hand and a shelf opened under the chest in the T-pose; a hand rule (`x > 0.31 and z < 0.80`) made foot spikes; dark shards ran from his right elbow to the hip when the arm lifted; armpits.soften crashed with an IndexError.
 - Cause: in the A-pose the hands hang 3-9 cm from the tassets, so bone heat gave hip plates up to 60 % hand weight; the hand rule was unbounded below; the voxel remesh welded the right elbow to the waist where they touch (11 faces); armpits.py removed vertex groups while iterating the vertex's own group list.
 - Fix: i3d_landmarks_hero_vorgrim.py strips arm bones from everything inside the arm line below the belt, grades a spine share on the flanks (never a hard line, L243), binds hands by a capsule, re-binds hard parts after soften (new opt-in `rigid_after` in i3d_rig.py), and cuts the weld with `trim` + `trim_cap`. armpits.py collects the group indices before removing. Tear area 1289 -> 298, holes 34 -> 0 against the old model's line of 585.
 - Prevention: after any rig of a fused plate body, count faces that join arm-heavy and trunk-heavy vertices (zero is the target) and look at the bind pose coloured by dominant bone before any clip; bound every region rule in all three axes.
-- Related: L243, L456, L489, L282
+- Related: L243, L456, L500, L282
 - Evidence: unity/Tools~/blenderforge/i3d_landmarks_hero_vorgrim.py, i3d_rig.py (rigid_after), armpits.py; docs/sigilbound/art/tear_baseline.txt (vorgrim)
 
-## L492 - Attaching the old cape put a Legendary 5,000 triangles over its band, and a shared defeat clip buries a greatsword
+## L503 - Attaching the old cape put a Legendary 5,000 triangles over its band, and a shared defeat clip buries a greatsword
 - Status: solved
 - Systems: hero-models, rig-runtime, character-td, qa
 - Symptom: body 19.3k + parts gave 29,108 triangles (band 19-24k). In the solver replay Defeat_Slump laid Vorgrim face down on his sword arm with the blade 70 cm under the floor (the previous model 87 cm, Ulfgar 69 cm), and hi_clean's default floor deleted his eyes, teeth and claws.
 - Cause: accessory_attach rebuilt every chain cape as a two-sided 44x76 sheet (about 7,500 triangles) whatever the hero's budget; Defeat_Slump was authored for empty or short-weapon hands; TRELLIS-2 returns eyes, teeth and claws as separate 40-200 point shells.
 - Fix: `--cape-grid NXxNZ` on accessory_attach (Vorgrim 29x50, an odd width so the slit keeps a centre column) with the body remeshed at 16,800: 23,806 triangles. HeroAnim gives Vorgrim `Defeat = "Death01"` (blade on the floor beside him). hi_clean_vorgrim.py keeps shells of 40 points and more.
 - Prevention: add the parts' triangles before choosing the body's remesh target; replay the defeat and death clips for every hero holding a long weapon and read the lowest weapon point per clip, not only the strips; list what a clean-up step deleted before accepting it.
-- Related: L283, L365, L314, L489
+- Related: L283, L365, L314, L500
 - Evidence: unity/Tools~/blenderforge/accessory_attach.py (--cape-grid), build_vorgrim.sh; unity/Assets/Sigilbound/Core/Kit/HeroAnim.cs (vorgrim); scratchpad vg/scripts/swordfloor.mjs, vg/v3/strips
 
-## L493 - A paint pass on a generated body: the marks you want are in two textures, and a feature drawn blind from coordinates lands on the wrong part
+## L504 - A paint pass on a generated body: the marks you want are in two textures, and a feature drawn blind from coordinates lands on the wrong part
 - Status: solved
 - Systems: hero-models, character-td, tooling, art-pipeline
 - Symptom: Vorgrim's shoulder dragon read as an olive lump, its "teeth" were painted on the plate between its horns, and its mouth stayed one orange blob through three tries; his back plates showed pinwheels of pale and dark-red triangles; a row of teeth drawn along his own lip came out as a diagonal slash across the snout; cracks drawn as random walks came out as rows of beads.
@@ -5236,15 +5236,35 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Follow-up (same day): fangs landed once each was placed by its own 3D point on the outermost surface layer of the snout (two by the tip, three along each side of the jaw), found by plotting the head's texels in landmark coordinates with a grid; narrowing the dragon's mouth to remove a white mark on the arm only lost its teeth, and the mark stayed, so the mouth was put back.
 - Follow-up 2: a pale zigzag outline on the left upper arm was the card's plate-edge highlight projected onto a flat plate (pale texels on no mesh ridge where the generator's paint was dark, concept weight 1.0), not geometry: no open edge, back face or stretched UV. Found by listing pale texels next to very dark ones with their convexity, concept weight and generator colour. A colour rule plus a blurred one-tone fill traded the outline for flat hard-edged blotches on both elbow plates; the fix that held is a mask by 3D position and smooth_fill (distance-weighted mean of the 16 nearest plate texels in 3D, a neighbour's grain on top, the defect replaced whole and the feather run over the good rim the zone was grown into), also used for the bake scraps outside the cape.
 - Prevention: before detecting a feature, print how many texels the detector found in each source texture and look at a close-up of the raw paint; lay a drawn feature along the detected feature's own axis, never along world axes; when a drawn feature makes a frame worse, take it out and say so; judge paint in a render scaled to measured game light (battle sun about 1.6 x albedo, hero screen 1.0, lit arena 1.3), not in the flat preview.
-- Related: L490, L459, L492
+- Related: L501, L459, L503
 - Evidence: unity/Tools~/blenderforge/paint_vorgrim.py, atlas_maps_vorgrim.py; scratchpad vg/scripts/gl.sh, vg/v3/p2r
 
-## L494 - A hero holding a greatsword needs a defeat pose chosen by replay: of eight shared clips one passed
+## L505 - A hero holding a greatsword needs a defeat pose chosen by replay: of eight shared clips one passed
 - Status: solved
 - Systems: rig-runtime, character-td, qa
 - Symptom: Vorgrim's Defeat was Death01, so a lost battle looked like his death. Defeat_Slump and Sig_Ilsabet_Defeat end with the blade 63-73 cm under the floor; Hit_Kneel and Fixing_Kneeling end standing; the Sitting clips sit on a chair that is not there.
 - Cause: the shared defeat was authored for empty hands; clip names do not say where a clip ends.
 - Fix: `Defeat = "Crouch_Idle_Loop"` for vorgrim: hunched over the sword, blade 27-29 cm above the floor for the whole loop, cape on his back, tail lying behind; the client loops clips ending in _Loop and holds the others.
 - Prevention: measure the settled last frame (sword, body, cape, tail, head height) of every candidate before picking; a clip for Defeat must end low and either loop or hold. Read the whole loop too and name the joint that owns the lowest vertex: Vorgrim's clawed feet were 8-11 cm under the floor for all 80 frames of the crouch (other heroes 3.4 cm for 4 frames) and 4.5 cm in guard, which the offline replay does not lift; he got a LegacyFootPlant row (0.118, 0.062), to be confirmed in a real build.
-- Related: L492, L365
+- Related: L503, L365
 - Evidence: unity/Assets/Sigilbound/Core/Kit/HeroAnim.cs (vorgrim); scratchpad vg/scripts/defeat.mjs, ctd/vorgrim/defeat/defeat_end_poses.jpg
+
+## L506 - A dark hero drew pale: a patchy metal map and the battle lift, not his paint
+- Status: open
+- Systems: hero-models, shaders, character-td
+- Symptom: Vorgrim (build 50851811271) had white blotches on his plate from behind, a pale grey blade, a brown-grey cape with a near-white side, and red neon scales, while his texture was as dark as the card.
+- Cause: four separate things. (1) his metal map stood at 150 only where the paint was light, and the shader's metal highlight has a hard edge, so scraps of plate flashed white. (2) the battle lift for dark paint raises near-black to grey (as L394, L487). (3) the cape seen edge-on took the full edge lights. (4) the red's sun-lit gain was never allowed for in linear light.
+- Fix: one low metal level (30) on all plate and blade; rows MidLiftOf 0, DarkLiftOf 0.25 and CalmEdgeOf on the cape's tile (HeroModels.cs); head, neck and tail share one graded red (paint_vorgrim.py, atlas_maps_vorgrim.py).
+- Prevention: before repainting a hero that draws pale, run `shadow_view.mjs HERO.glb --lift 1 --mat`. It now draws the metal highlight and the glow and takes --mid, --dark and --calm; on Vorgrim it showed the same faults as the build. Remove one term at a time to name the cause. A colour graded for the head must be carried to the neck and tail, or a seam shows at the jaw.
+- Related: L023, L394, L487, L504
+- Evidence: unity/Tools~/models/shadow_view.mjs; build 50851811271 turntable frames against the offline picture
+
+## L507 - A tail through a cape: route the rest shape under the cloth instead of cutting a slit for it
+- Status: open
+- Systems: rig-runtime, hero-models, character-td
+- Symptom: Vorgrim's tail lay through his cape while walking and in the hit poses, hung as a flat bar with hard kinks, showed its root cap, and the slit cut for it read as a black line.
+- Cause: the rest curve left the body straight back, through the cape's resting place, and a chain with Gravity 0 keeps returning there. The curve was a few straight pieces, so it had kinks.
+- Fix: accessory_attach --tail-path: a smooth curve that starts inside the body, drops close under the cape and curls out below the hem; 7 bones, 36 rings, no slit; tail row JointRadius 0.06, MaxAngle 20. Frames with the tail through the cape, before to after (offline replay): walk 31 to 0 of 38, idle 56 to 0 of 69, ultimate 20 to 0 of 34, crouch 75 to 3 of 80, kneel 31 to 3 of 45, death 56 to 36 of 65 (all under his back as he lies).
+- Prevention: count crossings per frame between two chains instead of judging thumbnails, and fix the rest shape before tuning stiffness: stiffness and angle changes alone hardly moved the count. A buried root gets no joints: inside the hips the collider pushes them out (PhysicsTests). Two checks were fooled by the old tail: tear_check called the cape attached only because the tail ran through it (it hovered 3-7 cm off his back; --yoke-seat closed that), and tail_cap took the line where the root bone's weights end for an open ring and put a fan inside the tube (it now counts every triangle that touches the edge).
+- Related: L500, L250
+- Evidence: unity/Tools~/blenderforge/build_vorgrim.sh, accessory_attach.py add_tail

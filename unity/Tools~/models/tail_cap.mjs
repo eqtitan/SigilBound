@@ -36,12 +36,12 @@ export async function capTail(file, out, check = false) {
     const pos = (v) => [pa[v * 3], pa[v * 3 + 1], pa[v * 3 + 2]], key = (v) => `${Math.round(pa[v * 3] * 1e4)},${Math.round(pa[v * 3 + 1] * 1e4)},${Math.round(pa[v * 3 + 2] * 1e4)}`;
     const edges = new Map();
     for (let t = 0; t < ia.length; t += 3) {
-      const v = [ia[t], ia[t + 1], ia[t + 2]]; if (!(onRoot(v[0]) && onRoot(v[1]) && onRoot(v[2]))) continue;
+      const v = [ia[t], ia[t + 1], ia[t + 2]]; if (!(onRoot(v[0]) || onRoot(v[1]) || onRoot(v[2]))) continue;   // any corner: with all three, the line where the root bone's weights end looked open (L507)
       const k = v.map(key); if (k[0] === k[1] || k[1] === k[2] || k[0] === k[2]) continue;
       for (let e = 0; e < 3; e++) { const a = k[e], b = k[(e + 1) % 3], id = a < b ? a + "|" + b : b + "|" + a; const x = edges.get(id) || { n: 0, a: v[e], b: v[(e + 1) % 3] }; x.n++; edges.set(id, x); }
     }
     const ring = new Map();   // position key -> a vertex there, for open edges within 20 cm of the chain root
-    for (const x of edges.values()) if (x.n === 1) for (const v of [x.a, x.b]) if (len(sub(pos(v), p0)) < 0.2) ring.set(key(v), v);
+    for (const x of edges.values()) if (x.n === 1 && onRoot(x.a) && onRoot(x.b)) for (const v of [x.a, x.b]) if (len(sub(pos(v), p0)) < 0.2) ring.set(key(v), v);
     if (ring.size < 3) continue;
     const rv = [...ring.values()], ctr = mul(rv.reduce((s, v) => add(s, pos(v)), [0, 0, 0]), 1 / rv.length);
     const rad = rv.reduce((s, v) => s + len(sub(pos(v), ctr)), 0) / rv.length;

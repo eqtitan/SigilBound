@@ -282,6 +282,32 @@ Lr = lum(res[rd])[:, None]; kd_ = np.where(headr[rd], 0.7, 0.25)   # the face sh
 res[rd] = np.maximum((Lr + (res[rd] - Lr) * 1.15) * 0.92 * (1 + kd_ * np.clip(detail[rd] / np.maximum(Lr[:, 0], 25), -0.35, 0.3))[:, None], 0)
 hd_ = rd & headr
 Lh = lum(res[hd_]); res[hd_] = res[hd_] * (1 - 0.24 * sm(95, 190, Lh))[:, None] * np.array([0.98, 0.85, 0.80], np.float32)   # was pink in battle sun
+if hd_.any():   # real build 50851811271 drew this red neon (battle 219,40,44, hero page 218,79,43; the card about 178,72,53): red down, green and blue up, in linear light
+    _l = np.clip(res[hd_] / 255, 0, 1) ** 2.2 * np.array([0.64, 1.30, 1.12], np.float32); res[hd_] = 255 * _l ** (1 / 2.2)
+# The scales off the head never took that change: the neck glowed red inside the collar, the armpits too, and his left upper arm showed
+# red-brown between its bands where the card has dark steel, and two scraps lay on the hip plates. px_ > 0 is his left.
+_n = rd & ~headr & ~dragon; _nk = ~headr & ~dragon & (np.abs(px_) < 0.2) & (pz_ > 1.36); _nk &= (_n | (tex_blur((_n & _nk).astype(np.float32), 3.0) > 0.45)) & (res[:, 1] < 0.62 * res[:, 0] + 12); _la = _n & (((px_ > 0.12) & (pz_ > 1.10)) | ((pz_ > 0.78) & (pz_ < 1.02) & (np.abs(px_) > 0.09))) & ~_nk; _o = _n & ~_nk & ~_la
+_l = np.clip(res[_nk] / 255, 0, 1) ** 2.2; _lf = np.zeros(len(X), np.float32); _lf[_nk] = _l @ np.array([0.2126, 0.7152, 0.0722], np.float32); _q = (0.25 * _lf + 0.75 * tex_blur(_lf, 4.0) / np.maximum(tex_blur(_nk.astype(np.float32), 4.0), 1e-3))[_nk][:, None]   # mostly the blurred level: the generator's noise drew as speckle
+_h = np.median(np.clip(res[hd_] / 255, 0, 1) ** 2.2, 0); _hq = float(_h @ np.array([0.2126, 0.7152, 0.0722])); res[_nk] = 255 * np.clip((_h / _hq).astype(np.float32) * _q * (_hq / max(float(np.median(_q)), 1e-4)), 0, 0.35) ** (1 / 2.2)   # the head's own hue and level: no seam at the jaw
+_ja = _nk & (pz_ > 1.565); _jb = hd_ & (pz_ < 1.605)   # and the two sides of the head's lower limit meet at one brightness
+if _ja.any() and _jb.any(): _g = float(np.median(lum(res[_jb])) / max(np.median(lum(res[_ja])), 1)); print("[paint] jaw line: neck gain", round(_g, 2)); res[_nk] *= (1 + (_g - 1) * sm(1.50, 1.58, pz_[_nk]))[:, None]
+# a tan strap scrap along the rim of his right pauldron, 9 cm long
+_tp = (px_ < -0.165) & (px_ > -0.245) & (pz_ > 1.375) & (pz_ < 1.50) & (py_ > -0.05) & (py_ < 0.11) & ~dragon & ~headr; _ts = _tp & (res[:, 0] > 1.13 * res[:, 2]) & (lum(res) > 34)
+if _ts.any():
+    _tz = _tp & (near(_ts, 0.008) < 0.008); _tg = steel & ~_tz & (near(_tz, 0.04) < 0.04) & (lum(res) > 26) & (lum(res) < 70)
+    print("[paint] right pauldron rim:", smooth_fill(_tz, _tg, feather=0.006, grain=0.3, core=_ts), "texels of tan scrap refilled from", int(_tg.sum()))
+# the bake scrap on his right hip plate (jagged maroon and near-black triangles), masked by place: a colour rule took the straps too
+_hp = (px_ < -0.19) & (py_ > -0.082) & (py_ < 0.078) & (pz_ > 0.856) & (pz_ < 0.978) & ~lv
+if _hp.any():
+    _hz = (near(_hp, 0.010) < 0.010) & (px_ < -0.15); _Lh = lum(res); _hg = rest & ~_hz & (near(_hz, 0.045) < 0.045) & (sat < 0.25) & (_Lh > 26) & (_Lh < 80) & (px_ < -0.15) & (pz_ > 0.80) & (pz_ < 1.0)
+    print("[paint] hip plate:", smooth_fill(_hz, _hg, k=48, feather=0.010, grain=0.25, core=_hp), "texels refilled from", int(_hg.sum()), "plate texels around"); res[_hz] = lum(res[_hz])[:, None] * np.array([1.03, 0.99, 0.98], np.float32)
+_q = lum(res[_la])[:, None]; res[_la] = np.clip(14 + 0.62 * _q, 0, 60) * np.array([1.03, 0.99, 0.98], np.float32)
+_q = lum(res[_o])[:, None]; res[_o] = (_q + (res[_o] - _q) * 0.62) * 0.85
+_mx = res.max(1); _st = (_mx - res.min(1)) / np.maximum(_mx, 1); _yl = (res[:, 0] >= res[:, 1]) & (res[:, 1] > 1.25 * res[:, 2]) & (res[:, 1] > 0.72 * res[:, 0]) & (_st > 0.22) & ~headr & ~dragon & (~lv | ((pz_ > 1.36) & (np.abs(px_) > 0.10))) & ~rd
+_belt = _yl & (np.abs(px_) < 0.24) & (pz_ > 0.90) & (pz_ < 1.12); _tan = _yl & (pz_ > 1.30) & (np.abs(px_) > 0.10)
+print("[paint] scales off the head: neck", int(_nk.sum()), "left arm", int(_la.sum()), "others", int(_o.sum()), "; olive belt", int(_belt.sum()), "heights", np.percentile(pz_[_belt], [5, 50, 95]).round(3) if _belt.any() else "", "; tan scraps on the shoulders", int(_tan.sum()))
+_q = lum(res[_belt])[:, None]; res[_belt] = _q * np.array([1.30, 0.93, 0.74], np.float32)   # the front's brown leather
+_q = lum(res[_tan])[:, None]; res[_tan] = np.minimum(_q, 48) * np.array([1.03, 0.99, 0.98], np.float32)
 if hd_.any(): print("[paint] head scales median rgb", np.median(res[hd_], 0).round(0), "(the tail's colour: atlas_maps_vorgrim.py)")
 # his own teeth along the lip (pale in the concept) and the yellow eyes, grown to 4 mm so they read on the hero screen
 teeth_h = headr & (w > 0.4) & (Lr0 > 118) & (sat < 0.38) & (pz_ < 1.66) & (py_ < -0.06)
@@ -303,8 +329,8 @@ for sgn in (-1, 1):
         t_ = (1.539 + (cyf + 0.18) * 0.15 - pz_) / (0.011 - 0.02 * (cyf + 0.158)); fang |= sidez & (t_ > 0) & (t_ < 1) & (np.abs(py_ - cyf) < 0.0055 * (1 - t_))
 fang &= ~dragon; res[fang] = np.array([232, 222, 196], np.float32); teeth_h = teeth_h | fang; print(f"[paint] head: {int(fang.sum())} fang texels")
 eyes0 = (res[:, 0] > 185) & (res[:, 1] > 140) & (res[:, 2] < 115) & headr & (pz_ > 1.62) & (pz_ < 1.72) & (py_ < -0.05)
-de = near(eyes0, 0.0065); eyes = (de < 0.0065) & headr; print(f'[paint] head: {int(teeth_h.sum())} teeth texels, {int(eyes.sum())} eye texels')
-res[eyes] = ramp(np.clip(de / 0.0065, 0, 1), [(255, 240, 130), (255, 214, 56), (236, 150, 24)])[eyes]
+de = near(eyes0, 0.0085); eyes = (de < 0.0085) & headr; print(f'[paint] head: {int(teeth_h.sum())} teeth texels, {int(eyes.sum())} eye texels')
+res[eyes] = ramp(np.clip(de / 0.0085, 0, 1), [(255, 206, 60), (250, 176, 34), (196, 92, 14)])[eyes]   # amber, not near-white: the glow lies on top
 
 # --- lava: the star and web widened into cracks with a hot yellow core and orange edges on a scorched rim. The projected
 # concept keeps the layout; the width is set in metres on the surface (core 4 mm, orange to 9 mm, scorch to 16 mm), so one crack is about a pixel at battle size instead of vanishing.
@@ -371,14 +397,15 @@ Image.fromarray(np.clip(px + 0.5, 0, 255).astype(np.uint8)).save(os.path.join(ou
 # --- glow (the game doubles the map into the glow mask, then the hero's glow colour and bloom): L459 keeps markings at 20-30
 # so they do not bloom into blobs. Here the orange edges sit at 24 (inside that band) and only the yellow core, a line at
 # most 1 cm wide and the star's centre, goes to 46: the core must outshine the edge to read as molten, and a 1 cm line blooms
-# as a line. The eyes are 4 mm discs at 90 (too small to blob, and they must read on the hero screen); the dragon's mouth 34.
+# as a line. The eyes were 6 mm discs at 90 and blew out to white close up while hardly showing full body: bigger and dimmer (40); the mouth 34.
 glow = np.zeros((TH, TW), np.float32)
-gv = np.maximum.reduce([24 * orange, 44 * core, 58 * star, 34 * mouthg, np.where(deye, 60, 0).astype(np.float32), np.where(eyes, 90, 0).astype(np.float32)])
+gv = np.maximum.reduce([24 * orange, 44 * core, 58 * star, 34 * mouthg, np.where(deye, 60, 0).astype(np.float32), np.where(eyes, 40, 0).astype(np.float32)])
 glow[cov] = gv; glow = ndi.gaussian_filter(glow, 1.0)
 Image.fromarray(np.clip(glow, 0, 255).astype(np.uint8)).convert("RGB").resize((TW // 2, TH // 2), Image.LANCZOS).save(os.path.join(out, "body_glow.png"))
-# --- metal: steel plates and the shoulder dragon (not scales, leather, lava, horns, teeth): metal 150, smoothness 135; the rest matte 0 / 90
+# --- metal: steel plates and the shoulder dragon (not scales, leather, lava, horns, teeth): one low level, 30 / 135; the rest matte 0 / 90.
+# At 150, and only where the paint was light, the shader's hard-edged metal highlight drew white blotches on scraps of plate from behind (L506)
 mt = np.zeros((TH, TW, 3), np.float32); mt[..., 1] = 90
-st = np.zeros((TH, TW), np.float32); st[cov] = ((steel & (lum(res) > 40)) | dsteel) & (orange < 0.3) & ~mouth
-st = ndi.gaussian_filter(st, 2.0); mt[..., 0] = 150 * st; mt[..., 1] = 90 + 45 * st
+st = np.zeros((TH, TW), np.float32); st[cov] = (steel | dsteel) & (orange < 0.3) & ~mouth
+st = ndi.gaussian_filter(st, 2.0); mt[..., 0] = 30 * st; mt[..., 1] = 90 + 45 * st
 Image.fromarray(np.clip(mt, 0, 255).astype(np.uint8)).resize((512, 512), Image.LANCZOS).save(os.path.join(out, "body_mat.png"))
 print(f"[paint] glow texels {int((gv > 1).sum())} (eyes {int(eyes.sum())}), peak {gv.max():.0f}, metal share {st[cov].mean() * 100:.0f}% -> {out}")

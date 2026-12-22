@@ -40,9 +40,17 @@ c = alb[H // 2:H // 2 + T, x0:x0 + T]; cl = c @ np.array([0.299, 0.587, 0.114], 
 cloth = ((cs > 0.28) & (c[..., 0] > c[..., 1])) | (cl < 42); lab, n = ndi.label(cloth)
 if n:
     cloth = ndi.binary_erosion(ndi.binary_fill_holes(lab == (1 + int(np.argmax(ndi.sum(cloth, lab, range(1, n + 1)))))), iterations=2)
+    cloth &= ~ndi.binary_dilation((cl > 50) & (cs < 0.45) & (np.arange(T)[:, None] > 0.78 * T), iterations=3)   # the pale background left between the hem's tongues drew grey chips along the hem
     cloth &= ~((cl > 105) & (cs < 0.30))   # pale specks of the cutout's background caught between the hem's tongues
-    iy, ix = ndi.distance_transform_edt(~cloth, return_distances=False, return_indices=True); alb[H // 2:H // 2 + T, x0:x0 + T] = c[iy, ix]
+    iy, ix = ndi.distance_transform_edt(~cloth, return_distances=False, return_indices=True); fill = c[iy, ix]; low = np.arange(T)[:, None] > 0.78 * T; below = low & (~cloth | (((fill.max(2) - fill.min(2)) / np.maximum(fill.max(2), 1)) < 0.5)); fill[below] = np.array([24, 12, 9], np.float32)   # past the tongues: burnt cloth
+    ember = ndi.gaussian_filter(((fill[..., 0] > 170) & (fill[..., 1] > 80)).astype(np.float32), 1.0)[..., None]
+    fill = fill * (ember + (1 - ember) * (0.66 + 0.14 * np.clip((np.arange(T)[:, None, None] / T - 0.6) / 0.3, 0, 1)))   # drew pale brown-grey in sun and near-white side on (build 50851811271)
+    fill[T - 50:, T - 50:] = np.array([20, 13, 11], np.float32)   # accessory_attach's swatch for the inner side: the fill above had painted it over
+    alb[H // 2:H // 2 + T, x0:x0 + T] = fill
     print(f"[atlas-maps] cape tile: {int((~cloth).sum())} background texels take the cloth's colour; tail tile repainted with scales in {red.round(0)}")
+# the blade: its light edge steel drew pale grey over the whole blade in sun; the card's blade is dark with a thin light edge
+p = alb[:H // 2, x0:]; bl = p @ np.array([0.299, 0.587, 0.114], np.float32); bs = (p.max(2) - p.min(2)) / np.maximum(p.max(2), 1); k = np.clip((0.40 - bs) / 0.12, 0, 1)
+new = np.minimum(bl, 12 + 0.46 * bl); alb[:H // 2, x0:] = p * (1 + k * (new / np.maximum(bl, 1) - 1))[..., None]
 Image.fromarray(np.clip(alb, 0, 255).astype(np.uint8)).save(os.path.join(d, "SB_Hero_vorgrim_HD_albedo.jpg"), quality=93, subsampling=0)
 p = alb[:, x0:]; r, g, b = p[..., 0], p[..., 1], p[..., 2]; mx = p.max(2); mn = p.min(2); sat = (mx - mn) / np.maximum(mx, 1); lum = p @ np.array([0.299, 0.587, 0.114], np.float32)
 lava = (r > 170) & (g > 80) & (b < 0.62 * g + 10) & (sat > 0.5) & (r > g)   # orange-yellow: sword cracks, cape embers (the tail's red has g < 80)
@@ -51,11 +59,11 @@ glow[:, x0:] = np.maximum(glow[:, x0:], part_glow)
 Image.fromarray(np.clip(glow, 0, 255).astype(np.uint8)).convert("RGB").resize(g0.size, Image.LANCZOS).save(gp)
 mat = np.zeros((H // 4, W // 4, 3), np.float32); mat[..., 1] = 90
 bm = np.asarray(Image.open(body_mat).convert("RGB").resize((x0 // 4, H // 4), Image.LANCZOS)).astype(np.float32); mat[:, :x0 // 4] = bm
-steel = ndi.gaussian_filter(((sat < 0.22) & (lum > 45) & (lum < 215)).astype(np.float32), 3)
+steel = ndi.gaussian_filter(((sat < 0.40) & (lum < 215)).astype(np.float32), 3)
 # only the sword's rectangle (the top half of the parts slot): the flat grey of the unused slot below must not turn metal
 top = np.zeros_like(steel); top[:H // 2] = 1; steel *= top
 sm = np.asarray(Image.fromarray((steel * 255).astype(np.uint8)).resize((W // 4 - x0 // 4, H // 4), Image.LANCZOS)).astype(np.float32) / 255
-mat[:, x0 // 4:, 0] = 150 * sm; mat[:, x0 // 4:, 1] = 90 + 45 * sm
+mat[:, x0 // 4:, 0] = 30 * sm; mat[:, x0 // 4:, 1] = 90 + 45 * sm
 # two flat levels survive PNG compression; the blurred edges are the map is halved and stepped to 10 levels (229 KB otherwise)
 mat = np.asarray(Image.fromarray(np.clip(mat, 0, 255).astype(np.uint8)).resize((W // 8, H // 8), Image.BOX)).astype(np.float32)
 Image.fromarray((mat / 15).round().astype(np.uint8) * 15).save(os.path.join(d, "SB_Hero_vorgrim_HD_mat.png"), optimize=True)

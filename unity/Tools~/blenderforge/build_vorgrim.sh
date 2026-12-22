@@ -19,19 +19,22 @@ RUN "$HERE/i3d_prep.py" "$V/vorgrim_body_p0.glb" vorgrim "$W/prep" | grep '^\[pr
 RUN "$HERE/i3d_rig.py" --hero vorgrim --clean "$W/prep/vorgrim_clean.blend" --out "$W/rig" | grep '^\[i3d\]'
 PYTHONPATH= $SYSPY "$HERE/paint_vorgrim.py" "$V/vorgrim_body_p0.glb" "$V/vorgrim_body_a2_clean.png" "$V/cam_body.npy" "$W/paint" "$V/cam_head.npy" | grep '^\[paint\]'
 cp "$W/paint/body_albedo.jpg" "$W/rig/SB_Hero_vorgrim_HD_albedo.jpg"; cp "$W/paint/body_glow.png" "$W/rig/SB_Hero_vorgrim_HD_glow.png"
-# --tail: the head scales' median colour as paint_vorgrim prints it; --size 1.12: at 1.15 the point went 3 cm into the floor in the lunge
+# --tail: the head scales' median colour as paint_vorgrim prints it. No --cape-slit: the slit read as a black line down the cape, and
+# the tail no longer needs it: --tail-path runs it out of the body, down close under the cape and out below the hem (L506, L507).
+# --size 1.12: at 1.15 the point went 3 cm into the floor in the lunge
 RUN "$HERE/accessory_attach.py" "$W/rig/SB_Hero_vorgrim_HD.glb" "$W/acc" vorgrim \
   "$P/vorgrim_sword.glb:hand_r" "$P/vorgrim_cape.glb:back:chain" \
-  --size vorgrim_sword=1.12 --grip vorgrim_sword=0.18 --tris vorgrim_sword=1800 --hem 0.0 --cape-std --chains 6 --cape-slit 0.95 --cape-cliff 0.12 --cape-fill 6 --back-x 0.14 --cape-w 0.50 --cape-clear 0.022 --cape-hug 0.10 --flare 0.35 --bones 5 \
+  --size vorgrim_sword=1.12 --grip vorgrim_sword=0.18 --tris vorgrim_sword=1700 --hem 0.0 --cape-std --chains 6 --cape-cliff 0.12 --cape-fill 6 --back-x 0.14 --cape-w 0.50 --cape-clear 0.022 --cape-hug 0.10 --yoke-seat --flare 0.35 --bones 5 \
   --cape-grid 29x50 --planar "vorgrim_cape=$P/cape_cutout.png" \
-  --tail 106,31,30 --tail-r 0.10,0.03 --tail-len 0.84 --tail-bones 5 --tail-sweep 0.9 --tail-side 0.5 | grep '^\[acc\]'
-PYTHONPATH= $SYSPY "$HERE/atlas_maps_vorgrim.py" "$W/acc" "$W/paint/body_mat.png" 106,31,30
+  --tail 87,35,31 --tail-r 0.08,0.02 --tail-bones 7 \
+  --tail-path "0,-0.13,0.05;0,-0.02,0;0.01,0.045,-0.12;0.02,0.03,-0.26;0.04,0.07,-0.39;0.08,0.18,-0.48;0.13,0.32,-0.51" | grep '^\[acc\]'
+PYTHONPATH= $SYSPY "$HERE/atlas_maps_vorgrim.py" "$W/acc" "$W/paint/body_mat.png" 87,35,31
 cd "$HERE/../models"
 node compress-hd.mjs "$W/acc" | tail -1
 PYTHONPATH= $SYSPY compress-textures.py "$W/acc" | tail -1
 rm -f heroes_hd/SB_Hero_vorgrim_HD.glb heroes_hd/SB_Hero_vorgrim_HD_*
 cp "$W/acc/SB_Hero_vorgrim_HD.glb" "$W/acc/SB_Hero_vorgrim_HD_albedo.jpg" "$W/acc/SB_Hero_vorgrim_HD_glow.png" "$W/acc/SB_Hero_vorgrim_HD_mat.png" heroes_hd/
-node tail_cap.mjs vorgrim | tail -1   # accessory_attach's two-face root cap does not survive the clean-up: close the tube end (L489)
+node tail_cap.mjs vorgrim | tail -1   # accessory_attach's two-face root cap does not survive the clean-up: close the tube end (L500)
 node bake-maps.mjs vorgrim | tail -1
 grep -qx vorgrim heroes_hd/index_mat.txt || echo "add vorgrim to heroes_hd/index_mat.txt (his metal map is only loaded for listed heroes)"
 echo "built: heroes_hd/SB_Hero_vorgrim_HD.glb (+ albedo, glow, mat, normal, ao). Gates: node prepare-models.mjs && node tear_check.mjs --prepared vorgrim"

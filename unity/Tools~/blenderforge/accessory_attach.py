@@ -123,6 +123,9 @@ def args():
                     "so a tail rooted under the cape passes through it (CAPE_STANDARD.md 3); the two panels get separate chains (even --chains)")
     ap.add_argument("--cape-slit-w", type=float, default=0.0, help="with --cape-slit: the slit opens to this width (m) at the hem, closing to one "
                     "quad column at its top, so a swinging tail clears both edges")
+    ap.add_argument("--tail-path", default="", help="the tail's own rest curve instead of the built-in ones: X,Y,Z;X,Y,Z;... in metres from the tail's anchor "
+                    "(+y back, his left +x), drawn as a smooth curve at that length. Points before 0,0,0 run inside the body, so the root's cap is never seen; "
+                    "the skin follows the pelvis up to the anchor (Vorgrim)")
     ap.add_argument("--tail-side", type=float, default=1.0, help="scales the tail's sideways curl (1 = as before); under a slit cape "
                     "a small value keeps it in the slit instead of out past one edge (Vorgrim)")
     ap.add_argument("--back-x", type=float, default=0.0, help="cape: measure the back from torso points within this |x| only (m); "
@@ -483,6 +486,16 @@ def add_tail(a, arm, body, atlas, rect, AW, H, uv_name, head, BP):
         ctrl = [Vector(c) for c in ((0, 0, 0), (0.04, 0.045, -0.09), (0.08, 0.06, -0.28), (0.09, 0.08, -0.50),
                                     (0.13, 0.15, -0.66), (0.21, 0.24, -0.76))]
     ctrl = [Vector((c.x * a.tail_side, c.y * a.tail_sweep, c.z)) for c in ctrl]
+    bury = 0.05
+    if a.tail_path:
+        ctrl = [Vector([float(q) for q in p.split(",")]) for p in a.tail_path.split(";")]; i0 = min(range(len(ctrl)), key=lambda i: ctrl[i].length)
+        ext = [ctrl[0] * 2 - ctrl[1]] + ctrl + [ctrl[-1] * 2 - ctrl[-2]]; fine = []   # Catmull-Rom through the points: straight pieces met at hard kinks
+        for i in range(1, len(ext) - 2):
+            p0, p1, p2, p3 = ext[i - 1:i + 3]
+            for j in range(12):
+                t = j / 12; fine.append(0.5 * (2 * p1 + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (3 * p1 - p0 - 3 * p2 + p3) * t ** 3))
+        fine.append(ctrl[-1]); L = sum((fine[i + 1] - fine[i]).length for i in range(len(fine) - 1))
+        bury = sum((fine[i + 1] - fine[i]).length for i in range(i0 * 12)) + 0.05; ctrl = fine
     # resample the control polyline by arc length to L
     seg = [(ctrl[i + 1] - ctrl[i]).length for i in range(len(ctrl) - 1)]; tot = sum(seg); k = L / tot
     def at(s):   # s in 0..1 of the length
@@ -491,7 +504,7 @@ def add_tail(a, arm, body, atlas, rect, AW, H, uv_name, head, BP):
             if d <= ln or i == len(seg) - 1:
                 return anc + (ctrl[i] + (ctrl[i + 1] - ctrl[i]) * min(1.0, d / ln)) * k
             d -= ln
-    RINGS, SIDES = N * 6, 8
+    RINGS, SIDES = 36 if a.tail_path else N * 6, 8
     pts = [at(i / RINGS) for i in range(RINGS + 1)]
     # texture cell: skin colour, lighter along the top of the tube, a little darker toward the tip
     sx0, sy0, sw = rect; img = Image.new("RGB", (sw, sw)); dr = ImageDraw.Draw(img)
@@ -553,8 +566,9 @@ def add_tail(a, arm, body, atlas, rect, AW, H, uv_name, head, BP):
     mw = arm.matrix_world; inv = mw.inverted()
     bpy.context.view_layer.objects.active = arm; bpy.ops.object.select_all(action="DESELECT"); arm.select_set(True)
     bpy.ops.object.mode_set(mode="EDIT"); eb = arm.data.edit_bones; names = []
+    s0 = (bury - 0.05) / L; bone_s = lambda j: s0 + (1 - s0) * j / N   # a buried root has no joints of its own: inside the hips the collider would push them out
     for j in range(N + 1):
-        nm = f"sb_30_{j}"; b = eb.new(nm); h = at(j / N); t_ = at((j + 1) / N) if j < N else h + td * 0.1
+        nm = f"sb_30_{j}"; b = eb.new(nm); h = at(bone_s(j)); t_ = at(bone_s(j + 1)) if j < N else h + td * 0.1
         b.head, b.tail = inv @ h, inv @ t_; b.parent = eb["pelvis"] if j == 0 else eb[names[-1]]
         b.use_connect = j > 0; b.use_deform = j < N; names.append(nm)
     bpy.ops.object.mode_set(mode="OBJECT")
@@ -564,9 +578,9 @@ def add_tail(a, arm, body, atlas, rect, AW, H, uv_name, head, BP):
     for vi, v in enumerate(o.data.vertices):
         nr = (RINGS + 1) * SIDES   # tube rings, then the second root cap (SIDES verts, root weights), then the spade
         s = tpar[vi // SIDES] if vi < nr else (0.0 if vi < nr + SIDES else 1.0)
-        g = min(max(s * N - 0.5, 0), N - 1); j0 = min(int(g), N - 2); f = g - j0
+        g = min(max((s - s0) / (1 - s0) * N - 0.5, 0), N - 1); j0 = min(int(g), N - 2); f = g - j0
         w = {names[j0]: 1 - f, names[j0 + 1]: f}
-        pel = max(0.0, 1 - s * L / 0.05)
+        pel = min(1.0, max(0.0, (bury - s * L) / 0.05))   # buried: whole on the pelvis up to the anchor, then 5 cm of blend
         if pel > 0: w = {n: x * (1 - pel) for n, x in w.items()}; w["pelvis"] = pel
         for n, x in w.items():
             if x > 0: groups.setdefault(n, []).append((v.index, x))
