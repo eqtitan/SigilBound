@@ -1020,12 +1020,18 @@ namespace Sigilbound.Client
         // sun's shadow taken away inside one UV rect of the texture (glTF UV: v runs down). Morwenna had dark stripes down one cheek on
         // the home screen, from her thorn circlet and hair, never on her card, which draws no shadows. The rect holds her face, chin and
         // neck and nothing else (blenderforge uv_face_cut.py); soft_fade.py stores a fade at the rim in the model.
+        // Ambrose (his face, moved to its own strip by face_chart.py) and Ysolde (her face, neck and front hair) joined on 2026-12-22 (owner GO).
         // Ysabeau had a dark smudge beside her mouth when hit (ysabeau_faceclear.py); her model's vertex colour is white, so the lift is full.
-        internal static readonly Dictionary<string, (Vector4 rect, float lift)> SoftShadeOf = new Dictionary<string, (Vector4, float)> { ["morwenna"] = (new Vector4(0.7988f, 0.75f, 1f, 1f), 0.7f), ["ysabeau"] = (new Vector4(0f, 0.755f, 0.165f, 0.97f), 0.7f), ["dorian"] = (new Vector4(0.667f, 0.502f, 1f, 1f), 0.7f) };
+        internal static readonly Dictionary<string, (Vector4 rect, float lift)> SoftShadeOf = new Dictionary<string, (Vector4, float)> { ["morwenna"] = (new Vector4(0.7988f, 0.75f, 1f, 1f), 0.7f), ["ysabeau"] = (new Vector4(0f, 0.755f, 0.165f, 0.97f), 0.7f), ["dorian"] = (new Vector4(0.667f, 0.502f, 1f, 1f), 0.7f), ["ambrose"] = (new Vector4(0f, 0.802f, 0.7f, 1f), 0.7f), ["ysolde"] = (new Vector4(0.67f, 0f, 1f, 1f), 0.7f) };
         // A second rect with its own share (shader _SoftShadeRect2/_SoftShade2): Ysabeau's sails take no cast shadow. One thin sheet whose two
         // faces share a sky normal falls in its own shadow map: a staircase line across every panel and a comb along the ribs (real build
         // 50820975778). The rect is her painted sail patch (blenderforge ysabeau_sailpaint.py keeps the patch there, or prints the new row).
         internal static readonly Dictionary<string, (Vector4 rect, float lift)> SoftShade2Of = new Dictionary<string, (Vector4, float)> { ["ysabeau"] = (new Vector4(0.2642f, 0.6401f, 0.3179f, 0.7407f), 1f) };
+        // Heroes whose dark cloth keeps only a share of the two lifts for dark paint (shader _ClothLift, L482). The battle midtone lift adds a
+        // fixed grey, so near-black cloth came out about four times as bright in sunlight whatever it was painted: Ambrose's charcoal coat read
+        // pale blue grey and Ysolde's oxblood leather pink, neither as on the card. Only cloth marked in the model takes less (mesh colour
+        // green 0, blenderforge/dark_cloth.py); skin, metal and straps are lifted as before.
+        internal static readonly Dictionary<string, float> ClothLiftOf = new Dictionary<string, float> { ["ambrose"] = 0.15f, ["ysolde"] = 0.15f };
 
         static Material HdMaterial(string id, Texture2D alb, Texture2D nrm, Texture2D maskTex, Element el, bool hollow, bool titan = false, Texture2D aoTex = null)
         {
@@ -1036,6 +1042,7 @@ namespace Sigilbound.Client
             if (mat.HasProperty("_GoldGuess")) mat.SetFloat("_GoldGuess", GoldMapped(id) ? 0f : 1f);
             if (!titan && DarkLiftOf.TryGetValue(id, out var darkLift) && mat.HasProperty("_DarkLift")) mat.SetFloat("_DarkLift", darkLift);
             if (!titan && MidLiftOf.TryGetValue(id, out var midLift) && mat.HasProperty("_MidLift")) mat.SetFloat("_MidLift", midLift);
+            if (!titan && ClothLiftOf.TryGetValue(id, out var clothLift) && mat.HasProperty("_ClothLift")) mat.SetFloat("_ClothLift", clothLift);
             if (!titan && SoftShadeOf.TryGetValue(id, out var soft) && mat.HasProperty("_SoftShadeRect")) { mat.SetVector("_SoftShadeRect", soft.rect); mat.SetFloat("_SoftShade", soft.lift); }
             if (!titan && SoftShade2Of.TryGetValue(id, out var soft2) && mat.HasProperty("_SoftShadeRect2")) { mat.SetVector("_SoftShadeRect2", soft2.rect); mat.SetFloat("_SoftShade2", soft2.lift); }
             if (mat.HasProperty("_BaseMap")) mat.SetTexture("_BaseMap", alb);

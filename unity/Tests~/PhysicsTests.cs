@@ -165,8 +165,8 @@ static class PhysicsTests
         check(RigProfiles.LegacyBackGear.All(kv => GameData.Hero(kv.Key) != null && RigProfiles.LegacyGroundClamp.Contains(kv.Key) && RigProfiles.Legacy(kv.Key).BackGear.HasValue
                   && kv.Value.Bone == "spine_03" && kv.Value.AZ < -0.15f && kv.Value.BZ < -0.15f && kv.Value.R > 0.02f && kv.Value.BY > kv.Value.AY)
               && RigProfiles.Legacy("mabon").BackGear.HasValue && RigProfiles.Legacy("merrit").BackGear.HasValue && !RigProfiles.Legacy("ysolde").BackGear.HasValue
-              && AnimStyle.Hd("mabon").Death[0] == "Defeat_Slump" && AnimStyle.Hd("merrit").Death[0] == "Defeat_Slump" && AnimStyle.Hd("ysolde").Death[0] == "Death01"
-              && !AnimStyle.Hd("merrit").Fidget.Contains("Idle_Talking_Loop") && AnimStyle.Hd("ysolde").Fidget.Contains("Idle_Talking_Loop"),
+              && AnimStyle.Hd("mabon").Death[0] == "Defeat_Slump" && AnimStyle.Hd("merrit").Death[0] == "Defeat_Slump" && AnimStyle.Hd("corvan").Death[0] == "Death01"
+              && !AnimStyle.Hd("merrit").Fidget.Contains("Idle_Talking_Loop") && AnimStyle.Hd("corvan").Fidget.Contains("Idle_Talking_Loop"),
               "physics: back-gear floor capsules (Mabon's hourglass, Merrit's back shield) sit behind spine_03 on clamped heroes, so lying on the back they rest on the item, not under the floor; in battle they fall forward (Defeat_Slump) instead");
 
         // 2. a hero without measured data keeps the library's fraction x bone length (compatible extension)
