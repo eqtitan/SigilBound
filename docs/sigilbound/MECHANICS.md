@@ -250,6 +250,24 @@ buzzes twice as fast as at 60.
 - **Stacking:** take the maximum, never the sum.
 - **Settings:** a **Screen shake** setting with Full, Reduced (×0.4) or Off.
 
+### 4.2b Action camera (2026-12-22)
+
+Code: `Core/ActionCam.cs` (shots, numbers), `Client/BattleController.ActionCam.cs` (cues). Tests: `ActionCamTests`.
+Presentation only: it adds no time to an action. Titan fights keep their own cameras and get only the punch.
+
+| Cue | Shot | Distance (battle view = 1) |
+|---|---|---|
+| Basic attack or skill | attacker and target | at least 0.72 |
+| Ultimate or area skill | everyone it reaches, release to contact | at least 0.54 |
+| First ultimate of a hero or boss in a fight | low close-up of the caster in the wind-up, then a cut to the area shot | 28 degree lens |
+| The blow that wins the fight | the last foe to fall, battle speed x 0.3 for 0.6 real seconds; the results wait 1 s more | at least 0.46 |
+
+- **Punch** toward the target on a heavy hit 2%, crit 3.5%, ultimate 5%, winning blow 7% of the distance, gone in 0.3 s.
+- **Strength** 1 at 1x, 0.7 at 2x, 0.4 at 3x, times Screen shake; 0 with Reduce motion. No close-up at 3x, on auto-replay, or when
+  it would show for under 0.5 real seconds.
+- A shot that would be more than 0.92 of the battle view's distance is not taken (upright, a whole team already fills the width).
+- Bars are hidden on a close-up and for units out of the shot. The screenshot tours hold the camera at the battle view.
+
 ### 4.3 Impact flash
 
 - **Target:** an emissive/rim boost in the attacker's element colour, 0.06 s, fading out over the next 0.10 s.

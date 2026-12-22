@@ -221,7 +221,7 @@ namespace Sigilbound.Client
         // One battle from the battle camera with its UI: a warm-up fight loads every model, then the same seeded fight starts
         // again at fixed game time from its first frame (BeatSegment's way), so main and a branch play the same fight.
         // Keys: seconds (default VideoSeconds), lead (game seconds before recording, default VideoLead), seed, gif, reveal,
-        // staged (1 = StageOpening on the recorded fight).
+        // staged (1 = StageOpening on the recorded fight), speed (1-3: the battle speed button).
         IEnumerator VideoBattle(string name, List<string> team, BattleSpec spec, Dictionary<string, string> args)
         {
             args ??= new Dictionary<string, string>();
@@ -247,6 +247,7 @@ namespace Sigilbound.Client
             Battle.End(ScreenId.Home);
             yield return null;
             G = Fresh(); CloseModal(); Go(ScreenId.Home);
+            G.S.settings.speed = Mathf.Clamp((int)ArgF(args, "speed", 1), 1, 3);
             yield return null;
             var beats = new List<string>();
             UnityEngine.Random.InitState(seed);
