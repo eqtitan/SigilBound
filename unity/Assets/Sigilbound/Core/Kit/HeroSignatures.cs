@@ -169,8 +169,9 @@ namespace Sigilbound.Core
             ["gloam"] = Motif.Wisps,
             ["vessa"] = Motif.Runes,
         };
-        // Heroes wearing a gown or robe: they idle upright (a wide stance stretches the skirt).
-        public static readonly HashSet<string> Gowned = new HashSet<string> { "aelira", "amber", "auren", "aveline", "azura", "corvan", "ember", "grimsby", "ignis", "juno", "kaelith", "kasimir", "liora", "lyra", "morvoren", "morwenna", "nerys", "ondessa", "oriel", "orla", "pell", "perpetua", "poppy", "sable", "selene", "seraphine", "solenne", "tilly", "umbra", "velka", "vessa", "wren", "wystan" };
+        // Heroes wearing a gown or robe: they idle upright (a wide stance stretches the skirt). ambrose (2026-12-18): his calf-length
+        // greatcoat tore 800 cm2 over the knees in the hook family's crouched idle (tear_check), so he stands like the gowned heroes.
+        public static readonly HashSet<string> Gowned = new HashSet<string> { "aelira", "amber", "ambrose", "auren", "aveline", "azura", "corvan", "ember", "grimsby", "ignis", "juno", "kaelith", "kasimir", "liora", "lyra", "morvoren", "morwenna", "nerys", "ondessa", "oriel", "orla", "pell", "perpetua", "poppy", "sable", "selene", "seraphine", "solenne", "tilly", "umbra", "velka", "vessa", "wren", "wystan" };
         public static Motif Of(string id, Element el) => Table.TryGetValue(id ?? "", out var m) ? m : el switch
         {
             Element.Flame => Motif.Embers, Element.Gale => Motif.Wind, Element.Tide => Motif.Water, Element.Light => Motif.Motes, _ => Motif.Wisps,
