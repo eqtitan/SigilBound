@@ -1,8 +1,8 @@
 """Faelan's hero-screen touch-up (L464), run once on faelan_face.py's output (the model shipped in f32d90b0): the four faults the
 hero page's Close-up still showed.
  (8)  Collar: the collar's inner rim is an open ring and his neck skin ends inside it, so the hero page looked through the gap into the
-      body and out of his back (pale jagged "shards" along the neckline). The ring is capped with a dark two-sided fan; so are two
-      4-edge holes under his jaw.
+      body and out of his back (pale jagged "shards" along the neckline). The neck's bottom edge runs 25 mm further down behind the rim
+      in its own skin texels, and the ring is capped deeper down with a dark two-sided fan; two 4-edge holes under his jaw are capped.
  (9)  Hairline: light-tan teeth of forehead skin reach up under his curls; they take the hair-root colour beside them.
  (10) Thighs and knees: body-skin triangles lie up to 6 mm over the trousers (or 3 mm under) and show as orange slits; they go, as his
       arms' did in faelan_face.py step 6 (the trousers are behind each one).
@@ -75,6 +75,23 @@ for l in caps:
         for i in range(len(idx)):
             a_,b_=s0+i,s0+(i+1)%len(idx);nF.append([a_,b_,c0] if side==1 else [b_,a_,c0])
 print('cap triangles added:',len(nF))
+# the neck's own bottom edge (open, skin) runs down 25 mm as a skirt in the skin's texels, two-sided, so above the collar's rim the
+# camera sees neck skin (the hero page lights his neck bright; a dark cap shows there as black teeth); the dark cap stays below it
+inloop=set(x for l in caps for x in l)
+skinish0=(ta[:,0]>90)&(ta[:,0]>ta[:,1]+12)&(ta[:,1]>ta[:,2]+10)
+ne=[]
+for a_,b_ in op:
+    if a_ in inloop or b_ in inloop:continue
+    pa,pb=V[rep[a_]],V[rep[b_]];m_=(pa+pb)/2;f=ed[(a_,b_)][0]
+    if 1.46<m_[1]<1.60 and abs(m_[0])<.13 and skinish0[f]:ne.append((a_,b_,f))
+for side in (1,-1):
+    for a_,b_,f in ne:
+        t=list(F[f]);ia=next(v for v in t if wb[v]==a_);ib=next(v for v in t if wb[v]==b_);s0=base+len(nV)
+        for i in (ia,ib):nV.append(V[i]);nN.append(side*N[i]);nU.append(U[i]);nJ.append(J[i]);nW.append(W[i]);nC.append(COL[i]*[1,1,1,0])
+        for i in (ia,ib):nV.append(V[i]-[0,.025,0]);nN.append(side*N[i]);nU.append(U[i]);nJ.append(J[i]);nW.append(W[i]);nC.append(COL[i]*[1,1,1,0])
+        A0,B0,A1,B1=s0,s0+1,s0+2,s0+3
+        nF+= [[B0,A0,A1],[B0,A1,B1]] if side==1 else [[A0,B0,A1],[A1,B0,B1]]
+print('neck skirt: edges',len(ne),'| triangles added so far:',len(nF))
 # ---- 9 the hairline's light-tan teeth under the curls take the hair-root colour beside them
 hh=np.where(J==hd,W,0).sum(1)[F].min(1)>.5
 tan=(tc[:,0]>=100)&(tc[:,1]>=80)&(tc[:,0]-tc[:,2]<66)
