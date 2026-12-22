@@ -212,7 +212,7 @@ jobs:
           EST=$(grep -oE 'apk budget: estimated APK [0-9.]+ MB' "$RUNNER_TEMP/tests.log" | head -n 1 | grep -oE '[0-9.]+' || true)
           echo "apk_estimate=$EST" >> "$GITHUB_OUTPUT"
       - name: Release logic tests (auto-revert decisions and the art label; node --test tools/release)
-        run: node --test tools/release/*.test.mjs tools/build-digest/*.test.mjs tools/ci/*.test.mjs  # files, not the folder: Node 22 (the runners) reads a folder as a module
+        run: node --test tools/release/*.test.mjs tools/build-digest/*.test.mjs tools/ci/*.test.mjs tools/game-template/*.test.mjs  # files, not the folder: Node 22 (the runners) reads a folder as a module
       - name: Hand the prepared models to the build jobs (prepared once per run; the bytes the APK budget measured)
         id: models1
         if: github.event_name != 'pull_request' && inputs.task != 'checks-only'

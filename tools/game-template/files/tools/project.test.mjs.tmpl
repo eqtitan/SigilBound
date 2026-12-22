@@ -1,0 +1,39 @@
+// node --test tools/*.test.mjs : the guard blocks what it should, and the rules and lessons stay usable.
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import { decide } from "./guard.mjs";
+import { readLessons } from "./lessons-find.mjs";
+
+const git = (o = {}) => (a) => (a[0] === "rev-parse" ? o.branch ?? "feat/x" : a.includes("--name-only") ? o.files ?? "" : o.diff ?? "");
+const added = (text) => ({ files: "a.txt", diff: `+++ b/a.txt\n+${text}` });
+
+test("pushes to main and force pushes are blocked, own branches are not", () => {
+  for (const c of ["git push origin main", "git push origin HEAD:main", "git push --all origin", "git push -f origin feat/x",
+                   "git push origin +feat/x", "cd game && git push origin main", "git -C game push origin feat/x:refs/heads/main"])
+    assert.ok(decide(c, git()), c);
+  assert.ok(decide("git push", git({ branch: "main" })) && decide("git push -u origin HEAD", git({ branch: "main" })));
+  for (const c of ["git push", "git push -u origin feat/x", "git push --force-with-lease origin feat/x", "git fetch origin main",
+                   'git commit -m "never git push origin main"', "git commit -m \"$(cat <<'EOF'\ngit push -f; git push origin main\nEOF\n)\""])
+    assert.equal(decide(c, git()), null, c);
+});
+test("keys and personal addresses are blocked from commits", () => {
+  const key = "sk-" + "a1".repeat(16), mail = "someone" + "@" + "mail.net";
+  assert.ok(decide("git add .env", git()) && decide("git commit -m x", git({ files: "game.keystore" })));
+  assert.ok(decide("git commit -m x", git(added(key))) && decide("git commit -am x", git(added(mail))));
+  assert.equal(decide("git commit -m x", git(added("speed = 3; icon@2x.png"))), null);
+});
+test("every lesson is complete, unique and short", () => {
+  const all = readLessons(fs.readFileSync(new URL("../docs/LESSONS.md", import.meta.url), "utf8"));
+  assert.equal(new Set(all.map((l) => l.id)).size, all.length);
+  for (const l of all) {
+    for (const f of ["Status", "Systems", "Symptom", "Cause", "Fix", "Prevention", "Related", "Evidence"])
+      assert.match(l.text, new RegExp(`^- ${f}: \\S`, "m"), `${l.id} has no ${f}`);
+    assert.ok(l.text.length <= 2000, `${l.id} is over 2,000 characters`);
+  }
+});
+test("rule files stay under 30 lines", () => {
+  const dir = new URL("../.claude/rules/", import.meta.url);
+  for (const f of fs.readdirSync(dir))
+    assert.ok(fs.readFileSync(new URL(f, dir), "utf8").split(/^---$/m)[2].trim().split("\n").length <= 30, `${f} is over 30 lines`);
+});

@@ -1,0 +1,14 @@
+# Lessons
+
+Search with `node tools/lessons-find.mjs <words>`. Add one only for something that fooled a check, cost real time or will
+happen again. One mistake per lesson, under 2,000 characters. `tools/project.test.mjs` checks the format.
+
+## L001 - A preview looked right and the game was broken
+- Status: decision
+- Systems: look, checks
+- Symptom: on Sigilbound, models approved in Blender previews exploded, tore or turned dark in the real build.
+- Cause: a preview does not run the game's import, animation, shaders or lighting.
+- Fix: visible changes are judged on frames from a real build.
+- Prevention: no owner approval of a finished look without real-build frames; label mock-ups as mock-ups.
+- Related: none
+- Evidence: Sigilbound lessons L002, L003, L004
