@@ -110,6 +110,7 @@ namespace Sigilbound.Client
                 float max = (float)BattleLayout.MaxPitchForGround(pos.y, fov);
                 if (pitch > max) rot = Quaternion.AngleAxis((pitch - max) * _ovW, rot * Vector3.right) * rot;
             }
+            SurfaceKit.Wind(!Access.ReduceMotion);
             Cam.transform.position = pos + Vfx.ShakeOffset; Cam.transform.rotation = rot; Cam.fieldOfView = fov;
         }
 

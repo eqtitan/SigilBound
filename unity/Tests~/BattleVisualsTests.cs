@@ -232,7 +232,7 @@ static class BattleVisualsTests
         var pillar = Read("Client/Shaders/SigilFxPillar.shader"); var outline = Read("Client/Shaders/SigilHollowOutline.shader");
         check(pillar.Contains("Blend One One") && pillar.Contains("ZWrite Off") && pillar.Contains("_Opacity") && pillar.Contains("pow(saturate(1.0 - facing)") && !pillar.Contains("multi_compile _"),
             "FxPillar shader: additive, no depth write, opacity cap and fresnel falloff, no keyword variants");
-        check(outline.Contains("Cull Front") && outline.Contains("_ScreenParams") && !outline.Contains("TEXTURE2D"), "HollowOutline shader: inverted hull, constant pixel width, no textures");
+        check(outline.Contains("Cull [_Cull]") && outline.Contains("Ref 64") && outline.Contains("Comp [_StencilComp]") && Read("Client/HollowLook.cs").Contains("more[mats.Length] = mask; more[mats.Length + 1] = mat;") && outline.Contains("_ScreenParams") && !outline.Contains("TEXTURE2D"), "HollowOutline shader: one line outside the enemy's own stencil mask, constant pixel width, no textures");
         var urp = Read("Editor/UrpSetup.cs");
         check(urp.Contains("\"Sigilbound/FxPillar\"") && urp.Contains("\"Sigilbound/HollowOutline\""), "both shaders are in Always Included Shaders (found by name at runtime)");
         var fx = Read("Client/SkillFx.cs");

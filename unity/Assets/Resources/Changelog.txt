@@ -5,6 +5,12 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-22 | Battlefields come alive
+new: Battlefields have real ground: grass, sand, mud, cracked earth and stone you can see up close.
+new: Trees and bushes have leaves, and grass grows round the fight and moves in the wind.
+new: Rocks, walls, wood and bark show their cracks and grain.
+fix: Hollow enemies have one clean red outline instead of tangled pink lines.
+
 ## 2026-12-22 | Ulfgar rebuilt
 change: Ulfgar has an open winged helm, steel grey armour and a storm teal cape.
 

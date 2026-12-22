@@ -5075,3 +5075,23 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: after adding geometry, read the "Band decimation" line of prepare-models. If the hero's own line changed from "already under the target" to a number, make the new part lighter until it fits, or render the trimmed copy (band-decimate.mjs IN OUT 23520) beside the committed one, head and body close up, before asking for a build. Judge the shipped copy, never the committed GLB.
 - Related: L454, L284, L283, L282, L418
 - Evidence: build 50819146985 frames run-back, run-2, attack-1, hit; branch claude/ulfgar-open-helm-cape.
+
+## L477 - A cloud session could not see its own build, so visual work there was blind
+- Status: solved
+- Systems: ci, qa, tooling
+- Symptom: a Claude cloud session can dispatch a proof but gets HTTP 403 on every Actions artifact (the storage host is blocked by its network policy), so it cannot look at the shots or run the build.
+- Cause: artifacts are served from a separate storage host. Release files are served by GitHub itself and are allowed.
+- Fix: a proof now also puts its Linux build on the `unity-proof` prerelease (its own, never unity-preview). Download it with `gh api -H "Accept: application/octet-stream" repos/OWNER/REPO/releases/assets/ID` and run it with xvfb-run, `LIBGL_ALWAYS_SOFTWARE=1`, `-force-glcore` and `-sbShots=DIR` (about 9 minutes for 128 shots on 4 cores).
+- Prevention: before planning visual work in a cloud session, download the current preview build and shoot the "before" pictures first; it proves the route works.
+- Related: L004, L005
+- Evidence: .github/workflows/sigilbound-unity.yml, step "Put a proof's Linux build on the unity-proof release"
+
+## L478 - The shader check skipped every multi_compile_local variant
+- Status: solved
+- Systems: ci, tooling, scenes
+- Symptom: found while adding Sigilbound/Scenery: tools expanded only `multi_compile` and `multi_compile_fragment`, so its ground and leaf variants would have shipped unchecked while the check said ok.
+- Cause: the pragma pattern in shadercheck.py did not know the `_local` form.
+- Fix: the pattern takes `multi_compile_local` and `multi_compile_local_fragment` too.
+- Prevention: when a shader uses a new kind of pragma, count the variants the check prints before trusting its green.
+- Related: L016
+- Evidence: unity/Tools~/shadercheck/shadercheck.py

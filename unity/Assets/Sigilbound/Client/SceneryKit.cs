@@ -5,6 +5,7 @@
 using System.Collections.Generic;
 using System.IO;
 using UnityEngine;
+using Sigilbound.Core;
 
 namespace Sigilbound.Client
 {
@@ -24,6 +25,37 @@ namespace Sigilbound.Client
             if (_meshes != null && _meshes.TryGetValue(name, out var m)) return m;
             foreach (var pack in _packs.Values) if (pack != null && pack.TryGetValue(name, out m)) return m;
             return null;
+        }
+
+        // ---- leaf cards (Core/Foliage): a prop's leafy mesh, made the first time it is placed; null when it has no leaves ----
+        static readonly Dictionary<string, Mesh> _leafy = new Dictionary<string, Mesh>();
+        public static Mesh Leafy(string name)
+        {
+            if (_leafy.TryGetValue(name, out var done)) return done;
+            var src = Get(name); if (src == null) return null;
+            var v = src.vertices; var n = src.normals; var uv = src.uv;
+            var a = new PropArrays { Pos = new float[v.Length * 3], Nrm = new float[v.Length * 3], Shade = new float[v.Length], Row = new byte[v.Length], Idx = src.GetTriangles(0) };
+            for (int i = 0; i < v.Length; i++)
+            {
+                a.Pos[i * 3] = v[i].x; a.Pos[i * 3 + 1] = v[i].y; a.Pos[i * 3 + 2] = v[i].z; a.Nrm[i * 3] = n[i].x; a.Nrm[i * 3 + 1] = n[i].y; a.Nrm[i * 3 + 2] = n[i].z;
+                a.Shade[i] = uv[i].x; a.Row[i] = (byte)(uv[i].y * SceneryPaint.Rows);
+            }
+            var o = Foliage.Leafy(name, a);
+            if (o == null) return _leafy[name] = null;
+            // the glowing part (submesh 1) keeps its own vertices behind the leaves
+            int no = o.Vertices, extra = src.subMeshCount > 1 ? v.Length : 0;
+            var pv = new Vector3[no + extra]; var pn = new Vector3[pv.Length]; var pu = new Vector2[pv.Length]; var card = new List<Vector4>(pv.Length);
+            for (int i = 0; i < no; i++)
+            {
+                pv[i] = new Vector3(o.Pos[i * 3], o.Pos[i * 3 + 1], o.Pos[i * 3 + 2]); pn[i] = new Vector3(o.Nrm[i * 3], o.Nrm[i * 3 + 1], o.Nrm[i * 3 + 2]);
+                pu[i] = new Vector2(o.Shade[i], (o.Row[i] + 0.5f) / SceneryPaint.Rows); card.Add(new Vector4(o.Card[i * 4], o.Card[i * 4 + 1], o.Card[i * 4 + 2], o.Card[i * 4 + 3]));
+            }
+            for (int i = 0; i < extra; i++) { pv[no + i] = v[i]; pn[no + i] = n[i]; pu[no + i] = uv[i]; card.Add(Vector4.zero); }
+            var mesh = new Mesh { name = name, vertices = pv, normals = pn, uv = pu, subMeshCount = src.subMeshCount };
+            mesh.SetUVs(1, card); mesh.SetTriangles(o.Idx, 0, false);
+            for (int s = 1; s < src.subMeshCount; s++) { var t = src.GetTriangles(s); for (int i = 0; i < t.Length; i++) t[i] += no; mesh.SetTriangles(t, s, false); }
+            mesh.RecalculateBounds();
+            return _leafy[name] = mesh;
         }
 
         // The story packs (Resources/Scenery/story_act1.bytes, story_act2.bytes: the campaign stops' set-pieces,
@@ -158,6 +190,9 @@ namespace Sigilbound.Client
         {
             var mesh = Get(name);
             if (mesh == null) return null;
+            // Medium and up: trees, bushes and tufts wear leaf cards in the ramp's leaf twin (SurfaceKit)
+            var leafMat = SurfaceKit.LeafOf(ramp); var leafy = leafMat != null ? Leafy(name) : null;
+            if (leafy != null) { mesh = leafy; ramp = leafMat; }
             var go = new GameObject(name);
             go.transform.SetParent(root, false);
             go.transform.localPosition = pos; go.transform.localScale = Vector3.one * scale; go.transform.localEulerAngles = new Vector3(0, yaw, 0);
