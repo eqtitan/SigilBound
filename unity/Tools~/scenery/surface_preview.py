@@ -84,7 +84,7 @@ def main():
     def tex(a, mips=False, srgb=True, rep=False):
         a = np.clip(np.asarray(a, np.float32), 0, 1); a = np.dstack([a[..., :3] ** 2.2 if srgb else a[..., :3], a[..., 3] if a.shape[2] > 3 else np.ones(a.shape[:2])]).astype("f4")
         t = ctx.texture((a.shape[1], a.shape[0]), 4, a.tobytes(), dtype="f4"); t.repeat_x = t.repeat_y = rep
-        if mips: t.build_mipmaps(); t.filter = (moderngl.LINEAR_MIPMAP_LINEAR, moderngl.LINEAR); t.anisotropy = 4
+        if mips: t.build_mipmaps(); t.filter = (moderngl.LINEAR_MIPMAP_LINEAR, moderngl.LINEAR); t.anisotropy = 1
         return t
     surf = lambda nm: tex(np.asarray(Image.open(os.path.join(SURF, nm + ".png")))[::-1] / 255.0, True, False, True)
     ramp = lambda r: tex(np.dstack([P.ramp(r, sil, sun), np.repeat(np.repeat(np.array(S["classes"]) / 4.0, 4)[:, None], 64, 1)]))

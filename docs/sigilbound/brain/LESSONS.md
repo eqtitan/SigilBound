@@ -5146,3 +5146,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: SurfaceTests fails when a project shader in RuntimeShaders has any fallback but Off. If the build step passes 10 minutes, cancel and read the log instead of waiting.
 - Related: L004, L005, L482
 - Evidence: Actions run 51153119204, unity/Assets/Sigilbound/Editor/UrpSetup.cs, unity/Tests~/SurfaceTests.cs
+
+## L484 - Boss lairs went white: a shader took derivatives inside a branch that neighbouring pixels do not share
+- Status: solved
+- Systems: scenes, qa, tooling
+- Symptom: proof 51172823136 (all of its shots gates passed) showed every boss lair 14 to 49% pure white, with black dots along lines on the landmark.
+- Cause: Sigilbound/Scenery called ddx/ddy inside `if (class > 0)`. Where painted stone meets wood on one landmark, neighbouring pixels take different branches, the derivatives are undefined, the texture read came back infinite and bloom spread it. Small props wear one class each, so they never showed it, and the offline preview draws no landmarks.
+- Fix: derivatives are taken before the branch and passed in; normals use SafeNormalize. In the same change anisotropy 4 went to 1 and barely visible sides are no longer read (a prop pixel cost 65 ms a frame at 720p on the CPU renderer, now 7 to 18), because the display matrix tour had run out of time.
+- Prevention: tools/shot-magenta.mjs also fails a shot over 10% blown-out white; SurfaceTests rejects derivatives inside the props' read. Look at every lair shot, not only arenas, when a scenery shader changes.
+- Related: L101, L483
+- Evidence: Actions run 51172823136, unity/Assets/Sigilbound/Client/Shaders/SigilScenery.shader, tools/shot-magenta.mjs

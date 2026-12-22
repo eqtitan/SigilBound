@@ -64,6 +64,11 @@ static class SurfaceTests
         var falls = always.Where(x => !System.Text.RegularExpressions.Regex.IsMatch(x.text, @"^\s*FallBack Off\s*$", System.Text.RegularExpressions.RegexOptions.Multiline)).Select(x => x.name).ToList();
         check(always.Count >= 4 && falls.Count == 0, $"surfaces: the {always.Count} always-included project shaders fall back to nothing" + Few(falls));
 
+        // Derivatives are taken before the paint's class is known: inside that branch they are undefined at a class border, and
+        // the boss lairs went white (L484).
+        string scenery = always.First(x => x.name == "Sigilbound/Scenery").text; int prop = scenery.IndexOf("void Prop("), frag = scenery.IndexOf("half4 Frag(");
+        check(prop > 0 && frag > prop && !System.Text.RegularExpressions.Regex.IsMatch(scenery.Substring(prop, frag - prop), @"\b(ddx|ddy|fwidth|SAMPLE_TEXTURE2D)\s*\("), "surfaces: the props' read takes its derivatives from outside the class branch");
+
         var names = biomes.SelectMany(b => new[] { Surfaces.Of(b).Base, Surfaces.Of(b).Worn }).Concat(Surfaces.PropTextures).Append(Surfaces.LeafAtlas).Distinct().OrderBy(n => n).ToList();
         string sdir = Path.Combine(u, "Assets", "Resources", "Surfaces"); var bad = new List<string>();
         foreach (var n in names)

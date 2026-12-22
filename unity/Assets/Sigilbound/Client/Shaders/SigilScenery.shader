@@ -147,28 +147,36 @@ Shader "Sigilbound/Scenery"
                 value = s.r * 2.0 * lerp(0.78, 1.22, m.r);
                 height = s.b;
                 float2 d = Bend(s) + Bend(m) * 0.35;
-                n = normalize(n + float3(d.x, 0, d.y));
+                n = SafeNormalize(n + float3(d.x, 0, d.y));
             }
 
-            void Prop(float3 p, float3 nT, int k, inout float3 n, out float value, out float height)
+            // dpx, dpy: the position's derivatives, taken before any branch. Taken in here they are undefined where two neighbouring
+            // pixels wear different classes (a landmark's painted stone meets its wood), and the read came back infinite.
+            void Prop(float3 p, float3 dpx, float3 dpy, float3 nT, int k, inout float3 n, out float value, out float height)
             {
                 float tile = k == 1 ? _Tiles.x : k == 2 ? _Tiles.y : k == 3 ? _Tiles.z : _Tiles.w;
                 p /= tile;
                 float3 w = pow(abs(nT), 4.0); w /= max(w.x + w.y + w.z, 1e-4);
-                float3 dx = ddx(p), dy = ddy(p);
-                half4 x = Pick(k, p.zy, dx.zy, dy.zy), y = Pick(k, p.xz, dx.xz, dy.xz), z = Pick(k, p.xy, dx.xy, dy.xy);
+                float3 dx = dpx / tile, dy = dpy / tile;
+                // a side that hardly shows is not read: most of a prop's pixels then cost one or two reads, not three
+                w = max(w - 0.06, 0); w /= max(w.x + w.y + w.z, 1e-4);
+                half4 flat4 = half4(0.5, 0.5, 0.5, 0.5), x = flat4, y = flat4, z = flat4;
+                if (w.x > 0) x = Pick(k, p.zy, dx.zy, dy.zy);
+                if (w.y > 0) y = Pick(k, p.xz, dx.xz, dy.xz);
+                if (w.z > 0) z = Pick(k, p.xy, dx.xy, dy.xy);
                 half4 s = x * w.x + y * w.y + z * w.z;
                 value = s.r * 2.0; height = s.b;
                 float2 bx = Bend(x) * w.x, by = Bend(y) * w.y, bz = Bend(z) * w.z;
                 float3 d = float3(by.x + bz.x, bx.y + bz.y, bx.x + by.y);
-                n = normalize(n + TransformObjectToWorldDir(d, false) * (1.0 / max(length(unity_ObjectToWorld._m00_m10_m20), 1e-4)));
+                n = SafeNormalize(n + TransformObjectToWorldDir(d, false) * (1.0 / max(length(unity_ObjectToWorld._m00_m10_m20), 1e-4)));
             }
 
             half4 Frag(Varyings i) : SV_Target
             {
                 half4 paint = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv);
                 float3 albedo = paint.rgb * _BaseColor.rgb;
-                float3 n = normalize(i.normalWS);
+                float3 n = SafeNormalize(i.normalWS);   // two opposed corners can meet in a zero normal
+                float3 dpx = ddx(i.posT.xyz), dpy = ddy(i.posT.xyz);
                 float value = 1, height = 0.5, cover = 1, through = 0, gloss = _Smoothness, occ = 1;
             #if defined(_SB_LEAF)
                 bool leaf = i.card.z > 0.5;
@@ -193,7 +201,7 @@ Shader "Sigilbound/Scenery"
                     int k = (int)round(paint.a * 4.0 * _ClassOn);
                     if (k > 0)
                     {
-                        Prop(i.posT.xyz, normalize(i.normalT), k, n, value, height);
+                        Prop(i.posT.xyz, dpx, dpy, SafeNormalize(i.normalT), k, n, value, height);
                         occ = lerp(0.65, 1.0, smoothstep(0.05, 0.5, height)); gloss = _Smoothness + 0.12 * height;
                     }
             #endif

@@ -79,9 +79,15 @@ def pack(h, value, bump, name, out):
     cav = h - blur(h, 14)
     v = value * (1 + np.clip(cav * 1.6, -0.45, 0.3))
     for _ in range(4): v = np.clip(v * (0.5 / v.mean()), 0.04, 0.98)
+    v = 0.5 + (v - 0.5) * CALM.get(name, 1)
     img = np.stack([v, ny * 0.5 + 0.5, h, nx * 0.5 + 0.5], -1)
     small = img.reshape(SHIP, N // SHIP, SHIP, N // SHIP, 4).mean((1, 3))   # a box filter keeps the tile's edges matching
     Image.fromarray((small * 255 + 0.5).astype(np.uint8), "RGBA").save(os.path.join(out, name + ".png"))
+
+
+# How much of a busy surface's light and dark is kept: at full strength grass, soil and litter are noise behind the heroes
+# (first real build, 2026-12-22). They end near the contrast of rock.
+CALM = {"turf": 0.55, "soil": 0.65, "litter": 0.65}
 
 
 # ---------------- the surfaces
@@ -183,18 +189,18 @@ def stamp(H, V, x, y, hh, vv, a):
 
 
 def turf(rng):
-    # short grass seen from above: twenty thousand blades laid in clumps over dark soil
+    # short grass seen from above: fifteen thousand blades laid in clumps over dark soil
     H = 0.12 * noise(rng, 2, 100); V = 0.16 + 0.12 * noise(rng, 10, 500, 0.5)
     lean = noise(rng, 1, 5); lush = noise(rng, 2, 14)
     ang = lean * 2 * math.pi * 1.5
-    for k in range(26000):
+    for k in range(15000):
         x, y = rng.random(2) * N; a = ang[int(y), int(x)] + rng.normal() * 0.75
-        L = 26 + 34 * rng.random() * (0.5 + lush[int(y), int(x)]); w = 2.4 + 2.2 * rng.random(); bend = rng.normal() * 0.35
+        L = 40 + 46 * rng.random() * (0.5 + lush[int(y), int(x)]); w = 3.6 + 3.0 * rng.random(); bend = rng.normal() * 0.35
         R = int(L * 0.62) + 5; yy, xx = np.mgrid[-R:R + 1, -R:R + 1].astype(np.float32)
         u = (xx * math.cos(a) + yy * math.sin(a)) / L + 0.5; s = -xx * math.sin(a) + yy * math.cos(a) - bend * L * (u - 0.5) ** 2 * 2
         ww = w * np.sqrt(np.clip(1 - u, 0, 1)) + 0.4
         cov = (np.abs(s) < ww) & (u > 0) & (u < 1)
-        z = 0.18 + 0.62 * k / 26000 * (0.6 + 0.6 * lush[int(y), int(x)])
+        z = 0.18 + 0.62 * k / 15000 * (0.6 + 0.6 * lush[int(y), int(x)])
         tone = 0.30 + 0.30 * rng.random() + 0.25 * lush[int(y), int(x)]
         stamp(H, V, x, y, z + 0.16 * u - 0.05 * np.abs(s) / ww, tone * (0.55 + 0.6 * u) * (1 - 0.25 * (s > 0)), cov)
     return H, V, 34
