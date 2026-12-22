@@ -6,6 +6,9 @@ pieces bound to an upper arm, 300-450 triangles, centred |x| 0.17-0.28 m, y 1.48
 gets one, --gap further in (as gear_seat.py --line) except on the guard's open rim, where the lining's edge is joined to it (pinned), and that lining is then simplified to --keep of its triangles with its border
 locked (Tools~/models/lining_simplify.mjs): it is seen only from inside, in the guard's own shade, so it needs no detail, and most of
 these heroes may not grow by more than 1% (rarity_bands.json overUntilRemodel).
+--front: line the dome and the narrow outer strip of each guard, but only the faces that turn their back to a front view (the
+         loops a player sees from the front); the lining's edge stays locked (an edge pulled in left light slits). Kit guards with
+         the strip only (Hask, Hobb, Malachar, Silas, Gorrum).
 A lining joined to the whole rim keeps every rim vertex (+640 triangles on Hobb): too many for 1%. Its other edges stay open
 (tear_check "holes" grows by the lining's edge, hidden inside the guard).
 --err E: the lining's border may move too, by at most E of its size (0.01 of a 0.2 m guard = 2 mm), where the locked border cannot
@@ -22,25 +25,28 @@ import glb_io as G
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 
-def guards(H):
+def guards(H, strips=False):
     c = G.components(H.F, G.weld(H.V, 1e-5)); out = []
     for k in np.unique(c):
         f = c == k; v = np.unique(H.F[f]); q = H.V[v]; m = q.mean(0)
         top = H.jnames[np.bincount(H.J[v][:, 0], H.W[v][:, 0]).argmax()]
-        if top.startswith("upperarm") and 300 <= f.sum() <= 450 and .17 <= abs(m[0]) <= .28 and 1.48 <= m[1] <= 1.56: out.append(f)
+        if top.startswith("upperarm") and (140 if strips else 300) <= f.sum() <= 450 and .17 <= abs(m[0]) <= (.31 if strips else .28) and 1.48 <= m[1] <= 1.56: out.append(f)
     return out
 
 
 def main():
     p = argparse.ArgumentParser(); p.add_argument("src"); p.add_argument("dst"); p.add_argument("--keep", type=float, default=.3)
-    p.add_argument("--gap", type=float, default=.003); p.add_argument("--max", type=int, default=0); p.add_argument("--err", type=float, default=0)
+    p.add_argument("--gap", type=float, default=.003); p.add_argument("--max", type=int, default=0); p.add_argument("--err", type=float, default=0); p.add_argument("--front", action="store_true")
     o = p.parse_args(); H = G.Hero(o.src); j, b = G.load(o.src); b = bytearray(b); V, N, UV, J, W, F = H.V, H.N, H.UV, H.J, H.W, H.F
-    gs = guards(H)
-    if len(gs) not in (1, 2): raise SystemExit(f"found {len(gs)} shoulder guards, expected 1 or 2")
+    gs = guards(H, o.front)
+    if len(gs) not in ((4,) if o.front else (1, 2)): raise SystemExit(f"found {len(gs)} shoulder guard pieces")
     Vn, Nn, src, Fn = [], [], [], []; base = len(V)
     for gmask in gs:
         f = F[gmask]; q = V[f]; n = np.cross(q[:, 1] - q[:, 0], q[:, 2] - q[:, 0]); n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12); m = q.mean(1)
         need = [t for t in range(len(f)) if not (lambda d: ((n @ n[t] < -.6) & (d @ n[t] < .002) & (d @ n[t] > -.02) & (np.linalg.norm(d - (d @ n[t])[:, None] * n[t], axis=1) < .02)).any())(m - m[t])]
+        if o.front:   # only faces that turn their back to a front view (az -35..35, el 12): their lining is what the front shows
+            vw = [np.array([np.sin(np.radians(a)) * np.cos(np.radians(12)), np.sin(np.radians(12)), np.cos(np.radians(a)) * np.cos(np.radians(12))]) for a in (-35, -20, 0, 20, 35)]
+            need = [t for t in need if any(n[t] @ x < -.05 for x in vw)]
         g = f[need]; v = np.unique(g); w = G.weld(V[v], 1e-5); vn = np.zeros((w.max() + 1, 3)); at = np.full(len(V), -1); at[v] = np.arange(len(v))
         for t in need: np.add.at(vn, w[at[f[t]]], n[t])
         vn /= np.maximum(np.linalg.norm(vn, axis=1, keepdims=True), 1e-12)
