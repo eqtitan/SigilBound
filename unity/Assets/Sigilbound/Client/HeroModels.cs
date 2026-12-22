@@ -994,7 +994,8 @@ namespace Sigilbound.Client
         // Heroes whose cloth marked with the mesh colour's blue 0 is calm cloth (shader _CalmMark, L519): the edge lights keep only this share
         // where the surface turns edge-on. Bastian's dark cape lying flat on his back after a defeat is edge-on to the camera all over, and
         // the rim and edge lights drew it pale lilac on High and Low. No UV rect holds only his cape, so the model marks it (dark_cloth.py --calm).
-        internal static readonly Dictionary<string, float> CalmMarkOf = new Dictionary<string, float> { ["bastian"] = 0.15f };
+        // Ansel's long robe (robe_long_ansel.py marks its skirt): its flanks in Walk and the robe lying behind him in Defeat read pale pink (build 51167702775).
+        internal static readonly Dictionary<string, float> CalmMarkOf = new Dictionary<string, float> { ["bastian"] = 0.15f, ["ansel"] = 0.15f };
         // Heroes who keep four bones a point on Low, where everyone else is moved by two (Quality.cs): a robe hung between the hips, both
         // thighs and an arm folds out of itself with two, and Ansel's hip showed a pale plate beside his hand (L517).
         internal static readonly HashSet<string> FourBonesOnLow = new HashSet<string> { "ansel" };

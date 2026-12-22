@@ -26,7 +26,7 @@ ap.add_argument("--chains", type=int, default=8); ap.add_argument("--bones", typ
 ap.add_argument("--margin", type=float, default=0.05, help="m between the legs (T-pose) and the skirt")
 ap.add_argument("--flare", type=float, default=1.22, help="hem half-depth front/back over the top ring's (room for a step)")
 ap.add_argument("--cut-top", type=float, default=0.55, help="legs are cut only below this (the tunic hem above stays whole)")
-ap.add_argument("--keep-feet", type=float, default=0.12, help="leg points below this stay (boot feet under the hem)")
+ap.add_argument("--keep-feet", type=float, default=-1.0, help="leg points below this stay; -1 = none: the boot feet poked up through the robe lying behind him in Defeat (build 51167702775); his card ends above the knee and the floor-length robe hides them in every clip")
 ap.add_argument("--hem-band", type=float, default=0.045, help="m of gold hem at the bottom of the skirt")
 ap.add_argument("--paint", default="88,220", help="w,h in pixels the panels are painted at (then fitted into their cells)")
 ap.add_argument("--cell-side", default="978,346,36,304", help="atlas cell x,y,w,h for the side and back panels (free on Ansel's atlas, outside his soft-shade rect)")
@@ -229,6 +229,7 @@ for s_ in range(S):
         q = [o0, o1, l1, l0] if i == R else [o1, o0, l0, l1]
         NF += [[q[0], q[1], q[2]], [q[0], q[2], q[3]]]
 NV = np.array(NV); NN = np.array(NN); NUV = np.array(NUV); NJ = np.array(NJ); NW = np.array(NW); NC = np.array(NC); NF = np.array(NF)
+NC = NC.copy(); NC[:, 2] = 0   # calm cloth (blue 0, HeroModels.CalmMarkOf): edge-on flanks and the robe lying flat read pale pink (build 51167702775, L519)
 # winding check: outside faces must face out
 fc = NF[0]; nrm = np.cross(NV[fc[1] - nv0] - NV[fc[0] - nv0], NV[fc[2] - nv0] - NV[fc[0] - nv0]); ctr = NV[fc[0] - nv0] - [cx, NV[fc[0] - nv0][1], cz]
 if np.dot(nrm, ctr) < 0: NF = NF[:, ::-1]; print("[robe] flipped skirt winding")
