@@ -2,7 +2,7 @@
 
 Owner decisions 2026-12-04 (`DECISIONS.md`): keep the last good APK one tap away, revert a broken main build
 automatically, and let non-art stages merge by themselves after every gate. This page says what happens on its own,
-what to do by hand, and when to stop. Owner: technical-director (CI); the Studio Director runs it.
+what to do by hand, and when to stop. Owner: the lead.
 
 ## The pieces
 | What | Where | Does |

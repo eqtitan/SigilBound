@@ -1,0 +1,16 @@
+---
+paths:
+  - "art/**"
+  - "**/*.{glb,gltf,fbx,blend,png,jpg,shader,hlsl,shadergraph,gdshader}"
+---
+# Look: models, animation, effects
+- A preview is not the game. Judge in a real build, on the target screen.
+- Look at every frame, front and back. A better average with one worse frame is not fixed.
+- One character or one place per pull request.
+- Get the owner's pick on a concept before paying for a 3D model. Generate held items, hair and cloth as separate parts:
+  loose cloth fused to the body can't move without tearing.
+- Every character shares one skeleton and passes the same clip sweep, with the floor drawn.
+- Judge readability on the darkest outfit in the darkest place, at the size the player sees.
+- "Dark" or "sparkly" is often a missing texture falling back to a default. Check the inputs first.
+- Effects, sound and hit-stop start on the frame of contact, from measured times.
+- Record the licence and credit when the asset arrives, not at release.

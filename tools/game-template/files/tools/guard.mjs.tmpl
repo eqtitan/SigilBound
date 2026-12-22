@@ -1,0 +1,95 @@
+#!/usr/bin/env node
+// Claude Code hook (.claude/settings.json): stops pushes to main, force pushes, and commits that contain keys or personal
+// email addresses. Exit 2 blocks the command and shows the reason. It only blocks; it never allows anything.
+import { execFileSync } from "node:child_process";
+import { pathToFileURL } from "node:url";
+
+const SECRET_FILES = /(^|\/)\.env(\.(?!example$)[^/]*)?$|\.(pem|p12|pfx|keystore|jks)$/i;
+const SECRETS = [
+  ["an AWS key", /\bAKIA[0-9A-Z]{16}\b/],
+  ["a GitHub token", /\bgh[pousr]_[A-Za-z0-9]{30,}\b|\bgithub_pat_[A-Za-z0-9_]{40,}\b/],
+  ["an API key", /\bsk-(ant-|proj-)?[A-Za-z0-9_-]{24,}\b|\bAIza[0-9A-Za-z_-]{35}\b/],
+  ["a private key", /-----BEGIN [A-Z ]*PRIVATE KEY-----/],
+  ["a secret", /\b(\w*api[_-]?key|secret|\w*token|password)\b\s*[:=]\s*['"][A-Za-z0-9+/=_-]{16,}['"]/i],
+];
+const EMAIL = /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}\b/g;
+const EMAIL_OK = /no-?reply|@example\.|@(anthropic|github)\.com$|\.(png|jpe?g|webp|svg|json|js|mjs|cs)$/i;
+
+// Splits a shell line into commands and words. Quoted text stays one word and heredoc bodies are dropped, so a commit
+// message that mentions "git push origin main" is not a push.
+export function commands(line) {
+  const s = String(line).replace(/<<-?\s*(['"]?)(\w+)\1([^\n]*)\n[\s\S]*?\n[\t ]*\2(?=\s|$|\))/g, "$3\n");
+  const out = []; let words = [], word = "", has = false, q = null;
+  const endWord = () => { if (has) words.push(word); word = ""; has = false; };
+  const endCmd = () => { endWord(); if (words.length) out.push(words); words = []; };
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (q) { if (c === q) q = null; else if (c === "\\" && q === '"' && i + 1 < s.length) word += s[++i]; else word += c; }
+    else if (c === '"' || c === "'") { q = c; has = true; }
+    else if (/[\n;&|]/.test(c)) endCmd();
+    else if (/\s/.test(c)) endWord();
+    else { word += c; has = true; }
+  }
+  endCmd();
+  return out;
+}
+
+export function gitCall(words) {
+  const i = words.findIndex((w) => /(^|[\\/])git(\.exe)?$/i.test(w));
+  if (i < 0) return null;
+  let j = i + 1;
+  while (j < words.length && words[j].startsWith("-")) j += /^-[cC]$/.test(words[j]) ? 2 : 1;
+  return j < words.length ? { sub: words[j], args: words.slice(j + 1) } : null;
+}
+
+export function scan(diff) {
+  let file = "";
+  for (const line of diff.split(/\r?\n/)) {
+    if (line.startsWith("+++ ")) { file = line.slice(4).replace(/^b\//, ""); continue; }
+    if (!line.startsWith("+")) continue;
+    for (const [what, re] of SECRETS) if (re.test(line)) return `${what} in ${file}`;
+    if ((line.match(EMAIL) ?? []).some((m) => !EMAIL_OK.test(m))) return `an email address in ${file}`;
+  }
+  return null;
+}
+
+// The reason to block one shell line, or null. git(args) runs git in the command's folder.
+export function decide(line, git) {
+  for (const words of commands(line)) {
+    const call = gitCall(words);
+    if (!call) continue;
+    const { sub, args } = call;
+    if (sub === "push") {
+      if (args.some((a) => a === "--force" || /^-[a-z]*f[a-z]*$/i.test(a))) return "force push: shared history is never rewritten";
+      if (args.includes("--all") || args.includes("--mirror")) return "this pushes every branch, main included";
+      const refs = args.filter((a) => !a.startsWith("-")).slice(1);
+      if (refs.some((r) => r.startsWith("+"))) return "force push: shared history is never rewritten";
+      const targets = refs.map((r) => r.split(":").pop().replace(/^refs\/heads\//, ""));
+      const current = () => git(["rev-parse", "--abbrev-ref", "HEAD"]).trim();
+      if (targets.includes("main") || ((!targets.length || targets.includes("HEAD")) && current() === "main"))
+        return "push to main: open a pull request instead";
+    }
+    if (sub === "add") {
+      const f = args.find((a) => SECRET_FILES.test(a.replace(/\\/g, "/")));
+      if (f) return `${f} holds keys and stays out of the repository`;
+    }
+    if (sub === "commit") {
+      const all = args.some((a) => a === "--all" || /^-[a-z]*a[a-z]*$/i.test(a));
+      const which = all ? ["HEAD"] : ["--cached"];
+      const f = git(["diff", ...which, "--name-only"]).split(/\r?\n/).find((x) => SECRET_FILES.test(x));
+      if (f) return `${f} holds keys and stays out of the repository`;
+      const hit = scan(git(["diff", ...which, "-U0", "--no-color", "--no-ext-diff"]));
+      if (hit) return `the commit contains ${hit}`;
+    }
+  }
+  return null;
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1] || "").href) {
+  let input = "";
+  for await (const chunk of process.stdin) input += chunk;
+  const { tool_input, cwd } = JSON.parse(input || "{}");
+  const git = (args) => { try { return execFileSync("git", args, { cwd, encoding: "utf8", maxBuffer: 256 << 20, stdio: ["ignore", "pipe", "ignore"] }); } catch { return ""; } };
+  const why = decide(tool_input?.command ?? "", git);
+  if (why) { console.error(`BLOCKED (tools/guard.mjs): ${why}. Fix the cause or ask; don't work around it.`); process.exit(2); }
+}
