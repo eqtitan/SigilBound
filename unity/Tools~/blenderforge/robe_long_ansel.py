@@ -318,6 +318,7 @@ keepv = np.zeros(nv0, bool); keepv[F2.ravel()] = True
 hid = keepv & legb & ~red & ~gold & (V[:, 1] > a.keep_feet + 0.06)   # trouser left above the cut: crimson like the robe's inside
 UV = UV.copy(); UV[hid] = uv_red(0.5, 0.3); print(f"[robe] {hid.sum()} kept trouser points take the robe's crimson")
 if a.tuck > 0: UV[tucked & ~stole_keep] = uv_red(0.5, 0.05)   # the folded hem: crimson, no torn gold trim
+if a.tuck > 0 and COL.shape[1] > 3: COL[tucked, 3] = 1.0   # hidden in the fold: no face soft-shade fade left outside the face rect (SoftShadeTests)
 print(f"[robe] legs hidden: {drop.sum()} triangles, {(~keepv).sum()} points")
 
 NV, NN, NUV, NJ, NW, NC = [list(x) for x in (NV, NN, NUV, NJ, NW, NC)]
@@ -417,4 +418,4 @@ prim["targets"] = [{k: add_sparse(t[k]) for k in t} for t in outT]
 sk["inverseBindMatrices"] = add(IBM.reshape(-1, 16), 5126, "MAT4")
 j["buffers"][0]["byteLength"] = len(binb)
 out = os.path.join(a.out_dir, os.path.basename(src)); G.save(out, j, binb)
-print("[robe] wrote", out, "- repack it (models/repack-glb.mjs) and run compress-textures.py")
+print("[robe] wrote", out, "- repack it (models/repack-glb.mjs), then models/zero-normals.mjs --fix (the folded hem lays faces on themselves), and run compress-textures.py")
