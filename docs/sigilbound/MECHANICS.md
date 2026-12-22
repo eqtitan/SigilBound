@@ -1,7 +1,6 @@
 # Sigilbound character mechanics and gameplay animation
 
-Owned by the **character-mechanics** agent (`.claude/agents/character-mechanics.md`). This is the
-spec for how heroes move and react in battle: beats, states, clips, timing, hit-stop, frame
+This is the spec for how heroes move and react in battle: beats, states, clips, timing, hit-stop, frame
 rate and the animation tests the owner approves. PLAN.md phase G implements it.
 
 _Last updated: 2026-12-01 (animation standard PR A: impact per clip, cues on the contact frame, hit-stop 0.04-0.14 s per contact, Titan and counter hit-stop; sections 1, 3.2, 4.1, 8; doc fixes from the whole-game review: sections 2, 3.1, 9.1, 9.3 and 9.7; section 14 Hell's Puzzle added 2026-11-29; section 9.8: Slow/SpdUp ±20% and the gear speed cap, PLAN step 109; combat rules section 9 added 2026-11-27; first version 2026-11-25, written from genre knowledge)._

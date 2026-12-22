@@ -1,0 +1,46 @@
+# How we work on {{GAME}}
+
+## 1. Who
+| Who | Does |
+|---|---|
+| **Owner** | Ideas, taste, money. Picks concepts, approves looks, says yes to merges and releases. |
+| **Lead** (the session you are talking to) | Plans, builds, proves and ships one thing at a time. |
+| **reviewer** (helper, read-only) | Looks at a finished candidate with fresh eyes. |
+| **tester** (helper) | Goes through a build before anyone else gets it. |
+
+Knowledge lives in the standards and rule files, not in job titles. Add a helper only after the same brief has been needed
+three times.
+
+## 2. How a task flows
+1. **One thing.** Restate the owner's words, which pillar it strengthens, and what "done" looks like on the device.
+2. **Look first.** Find the real cause or gap in a real build.
+3. **Taste early.** If it changes the look, get the owner's pick on a concept before building.
+4. **Build** on one branch, small enough to ship alone.
+5. **Prove.** Green checks, and for anything visible a real build with frames or video.
+6. **Fresh eyes.** `reviewer` once. Fix, then show the owner.
+7. **Ship.** The owner's yes, merge, check the build works, add a line to `docs/BUILDS.md`.
+8. **Learn.** One lesson if something fooled us.
+
+**Prove one before making many:** the first of a kind (hero, level, screen) reaches final quality before the second starts.
+**Finish before starting:** with more than five pull requests waiting for the owner, finish, combine or propose closing old ones.
+**Clean up:** test builds run from the pull request's own branch, and the branch goes when it merges or closes.
+**Usage is a budget:** one lead and at most two other sessions at once; end them when their work is merged or parked.
+**Two failures of the same fix:** stop, get a fresh read on the approach, change the approach.
+
+## 3. Pillars
+| Pillar | Proof (pass) | Failure signal |
+|---|---|---|
+| TODO | something we can see or measure | what a player would say when it fails |
+
+Quality bar: TODO (compared with, never copied). Never: TODO.
+Every player-facing change strengthens one pillar and weakens none, or it is a question for the owner.
+
+## 4. What needs the owner
+Decide and log anything inside the agreed direction that can be undone.
+Ask every time, one decision per question, your pick first: art direction, a changed look, balance, store and privacy,
+money, accounts, releases, deleting what the task didn't make. TODO: adjust to the owner's answers.
+Nothing merges until the checks are green on that exact commit.
+
+## 5. Where things are written
+`docs/STANDARDS.md` how good is good enough · `docs/DECISIONS.md` what the owner decided · `docs/BUILDS.md` which build has
+what · `docs/LESSONS.md` what fooled us. Status is the open pull requests, not a status file.
