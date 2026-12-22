@@ -20,7 +20,9 @@ import glb_io as G
 
 ap = argparse.ArgumentParser()
 ap.add_argument("src"); ap.add_argument("out_dir")
-ap.add_argument("--top", type=float, default=0.92); ap.add_argument("--hem-start", type=float, default=0.62, help="the front/back kick grows from here down"); ap.add_argument("--hem", type=float, default=0.035)
+ap.add_argument("--top", type=float, default=0.92)
+ap.add_argument("--waist", type=float, default=1.0, help="the skirt's top ring: a straight seam just outside the tunic, over its folded hem (the rings below and the chain joints keep their --top spacing)")
+ap.add_argument("--over", type=float, default=0.006, help="how far outside the tunic the seam sits (m)"); ap.add_argument("--hem-start", type=float, default=0.62, help="the front/back kick grows from here down"); ap.add_argument("--hem", type=float, default=0.035)
 ap.add_argument("--seg", type=int, default=48); ap.add_argument("--rings", type=int, default=7)
 ap.add_argument("--chains", type=int, default=8); ap.add_argument("--bones", type=int, default=3)
 ap.add_argument("--margin", type=float, default=0.05, help="m between the legs (T-pose) and the skirt")
@@ -31,7 +33,8 @@ ap.add_argument("--hem-band", type=float, default=0.045, help="m of gold hem at 
 ap.add_argument("--paint", default="88,220", help="w,h in pixels the panels are painted at (then fitted into their cells)")
 ap.add_argument("--cell-side", default="978,346,36,304", help="atlas cell x,y,w,h for the side and back panels (free on Ansel's atlas, outside his soft-shade rect)")
 ap.add_argument("--cell-front", default="978,78,40,164", help="atlas cell x,y,w,h for the front panel with the stole bands")
-ap.add_argument("--band-x", default="0.06,0.095", help="front stole band inner,outer |x| in metres (measured on the tunic)")
+ap.add_argument("--band-x", default="0.063,0.155", help="front stole band inner,outer |x| in metres (measured on the tunic's texture at 0.9-1.1 m): the skirt's gold columns carry on from the stole at its width, the same |x| all the way down")
+ap.add_argument("--tuck", type=float, default=0.96, help="the tunic below this height folds up into a straight hem here (its old knee-length apron hung over the skirt as torn gold-edged flaps at the hips and slits at the back, build 51183206983); 0 = keep it")
 a = ap.parse_args()
 
 src = a.src; base = src[:-4]
@@ -72,10 +75,38 @@ cx, cz = h.joint_global(h.globals_(h.rest), "pelvis")[[0, 2], 3]
 robe_c = np.median(C[red & (V[:, 1] > 0.62) & (V[:, 1] < 0.95)], 0)
 gold_c = np.median(C[gold & (V[:, 1] > 0.5) & (V[:, 1] < 1.2)], 0)
 print("[robe] robe colour", robe_c.astype(int), "gold", gold_c.astype(int))
+bi, bo = [float(x) for x in a.band_x.split(",")]
+# ---- the tunic's lower part folds into a straight hem at --tuck: every non-leg point below it moves up into a 3 mm band there,
+# no wider than the tunic just above, so the faces it carried lie flat along the hem (hidden) and the stole ends square on it
+tucked = np.zeros(nv0, bool); stole_keep = tucked
+if a.tuck > 0:
+    rr0 = np.hypot(V[:, 0] - cx, V[:, 2] - cz)
+    # the tunic's points below the line, the thigh-weighted flaps of its apron included (not the trousers or boots)
+    G0 = h.globals_(h.rest); jp = lambda n_: G0[h.names.index(n_)][:3, 3]
+    def capd(p, a_, b_):
+        ab_ = jp(b_) - jp(a_); tt = np.clip(((p - jp(a_)) @ ab_) / (ab_ @ ab_), 0, 1); return np.linalg.norm(p - (jp(a_) + tt[:, None] * ab_), axis=1)
+    offleg = np.minimum(capd(V, "thigh_l", "calf_l") - 0.136, capd(V, "thigh_r", "calf_r") - 0.131) > 0.025   # well off the thigh: tunic, not trouser (shaded hem trim fails the colour test)
+    tk_m = (~legb | red | gold | offleg) & (V[:, 1] < a.tuck) & (V[:, 1] > a.cut_top) & (rr0 < 0.42)
+    tk_m &= ~np.array([any(s_ in d_ for s_ in ("hand", "arm", "finger", "thumb", "index", "middle", "ring", "pinky", "prop")) for d_ in dom])   # not the censer
+    wq = {}; wg = np.array([wq.setdefault(tuple(np.round(V[v] / 1e-4).astype(np.int64)), len(wq)) for v in range(nv0)])
+    gt = np.zeros(len(wq), bool); np.logical_or.at(gt, wg, tk_m); tk_m = gt[wg]   # copies of one point at a UV seam fold together (else the seam opens)
+    ab = ~legb & (V[:, 1] >= a.tuck) & (V[:, 1] < a.tuck + 0.04) & (rr0 < 0.3)
+    stole_keep = tk_m & gold & (V[:, 2] > cz) & (np.abs(V[:, 0] - cx) > bi - 0.01) & (np.abs(V[:, 0] - cx) < bo + 0.01)
+    ia = np.nonzero(ab)[0]; ang_ab = np.arctan2(V[ia, 0] - cx, V[ia, 2] - cz); r_ab = rr0[ia]
+    idx = np.nonzero(tk_m)[0]; ymin = V[idx, 1].min(); J = J.copy(); W = W.copy()
+    for v in idx:
+        dx, dz = V[v, 0] - cx, V[v, 2] - cz; ang = math.atan2(dx, dz); r = math.hypot(dx, dz)
+        d = np.abs((ang_ab - ang + math.pi) % (2 * math.pi) - math.pi); k = d < 0.25
+        rc = r_ab[k].max() if k.any() else r; f_ = min(1.0, 0.94 * rc / max(r, 1e-9))   # 6% inside the tunic above: under the seam ring, never through it
+        n_ = ia[np.argmin(d)]; J[v] = J[n_]; W[v] = W[n_]     # the folded hem moves with the tunic above it, not with a thigh
+        V[v, 0] = cx + dx * f_; V[v, 2] = cz + dz * f_; V[v, 1] = a.tuck - 0.003 * (a.tuck - V[v, 1]) / max(a.tuck - ymin, 1e-9)
+    tucked = tk_m; legb = legb & ~tucked
+    print(f"[robe] tunic below {a.tuck} m folded into its hem: {tucked.sum()} points ({stole_keep.sum()} stole points keep their gold)")
 
 # ---- ring profile ---------------------------------------------------------------------------------------------------
 R, S, K, JB = a.rings, a.seg, a.chains, a.bones
 ys = np.r_[np.linspace(a.top, a.hem + a.hem_band, R), a.hem]   # the last band (--hem-band) is the gold hem
+if a.waist > 0: ys[0] = a.waist
 th = np.linspace(-math.pi, math.pi, S + 1)    # 0 = front (+z), +pi/2 = his left (+x)
 def body_r(y, band=0.03, robe_only=False):
     """per-angle radius of the body at height y (all points within +-band; arms are up in the T-pose)"""
@@ -89,7 +120,7 @@ def body_r(y, band=0.03, robe_only=False):
     return out
 # per angle: the tunic's radius at each ring height where the tunic is there (the skirt runs 4% inside it, hidden), and below
 # the tunic's hem the legs' clearance; going down the radius never shrinks, and toward the floor it kicks out front and back
-tun = (red | gold) & ~legb
+tun = (red | gold) & ~legb & (np.hypot(V[:, 0] - cx, V[:, 2] - cz) < 0.3)   # not the pouch at his hip (0.34 m out)
 def part_r(y, mask, band):
     m = mask & (np.abs(V[:, 1] - y) < band) & (np.abs(V[:, 0] - cx) < 0.4)
     dx, dz = V[m, 0] - cx, V[m, 2] - cz; ang = np.arctan2(dx, dz); rr = np.hypot(dx, dz); out = np.zeros(S + 1)
@@ -99,21 +130,27 @@ def part_r(y, mask, band):
     return out
 rings = []; caps = []
 for i in range(R + 1):
-    y = ys[i]; tr = part_r(y, tun, 0.02); caps.append(np.where(tr > 0, tr * 0.96 + 0.004, 9.0)); legs = part_r(y, legb & ~tun, 0.04) + a.margin
-    if i == 0: r = np.where(tr > 0, tr * 0.96, legs); r[r <= a.margin] = tr.max() * 0.9
+    y = ys[i]; tr = part_r(y, tun, 0.02)
+    if a.tuck > 0 and y >= a.tuck and (tr > 0).sum() > S // 2:   # a gap in the tunic's sampled points is not a gap in the tunic
+        ok = np.nonzero(tr[:-1] > 0)[0]; tr[:-1] = np.interp(np.arange(S), ok, tr[ok], period=S); tr[-1] = tr[0]
+    sit = (1.0, a.over) if a.waist > 0 and y >= a.tuck else (0.96, 0.0)   # over the tunic at the seam, inside it elsewhere
+    caps.append(np.where(tr > 0, tr * sit[0] + sit[1] + 0.004, 9.0)); legs = part_r(y, legb & ~tun, 0.04) + a.margin
+    if i == 0: r = np.where(tr > 0, tr * sit[0] + sit[1], legs); r[r <= a.margin] = tr.max() * 0.9
     else:
         prev = rings[-1]; kick = 1 + (a.flare - 1) * max(0.0, (a.hem_start - y) / (a.hem_start - a.hem)) * np.abs(np.cos(th))
         r = np.where(tr > 0, np.minimum(np.maximum(prev, tr * 0.96), tr * 0.96 + 0.004), np.maximum(prev, legs))
         r = np.maximum(r, prev * np.where(tr > 0, 1.0, kick ** (1.0 / R)))
     rings.append(r)
 rings = np.array(rings)
+print("[robe] top ring vs tunic per 30 deg:", [(round(rings[0][s], 3), round(part_r(ys[0], tun, 0.02)[s], 3)) for s in range(0, S, S // 12)])
 caps = np.array(caps)
 for _ in range(3):   # smooth round each ring, never inside the legs' clearance nor outside the tunic where it covers the skirt
     sm = (np.roll(rings[:, :-1], 1, 1) + 2 * rings[:, :-1] + np.roll(rings[:, :-1], -1, 1)) / 4; sm = np.c_[sm, sm[:, :1]]
     rings[1:] = np.minimum(np.maximum(rings[1:], sm[1:]), caps[1:])
 print("[robe] ring radius front/side/back:", [(round(r[S // 2], 3), round(r[3 * S // 4], 3), round(r[0], 3)) for r in rings[[0, R // 2, R]]])
+THR = np.tile(th, (R + 1, 1))   # per ring angles: the stole columns keep their |x| down a skirt that widens
 def pt(i, s, inset=0.0):
-    r = rings[i, s] - inset; return np.array([cx + r * math.sin(th[s]), ys[i], cz + r * math.cos(th[s])])
+    r = (rings[i, s] if THR[i, s] == th[s] else np.interp(THR[i, s], th, rings[i])) - inset; return np.array([cx + r * math.sin(THR[i, s]), ys[i], cz + r * math.cos(THR[i, s])])
 
 # ---- texture: the skirt uses his own robe's texels, no new paint ----------------------------------------------------------
 # A small painted cell blurred into its neighbours at battle distance (build 51149152521: pale pink flanks, the coarse mip
@@ -164,6 +201,7 @@ for k, t_ in enumerate(tk):
     names = []; parent_world = Ppel; parent_idx = pel
     for jj in range(JB + 1):
         ia = round(R * jj / JB); hpos = ring_at(t_, ia)
+        if jj == 0 and a.waist > 0: hpos = hpos.copy(); hpos[1] = a.top   # chain roots stay at the old top: the seam ring above is pelvis-held, the physics is unchanged
         if jj == JB: hpos = ring_at(t_, R)
         if jj > 0: hpos = clear_of_legs(hpos)
         M = np.eye(4); M[:3, 3] = hpos
@@ -184,7 +222,10 @@ jpel = jn.index("pelvis")
 # ---- skirt mesh: outside + lining, waist and hem joined; panels split the UVs --------------------------------------
 NV, NN, NUV, NJ, NW, NC, NF = [], [], [], [], [], [], []
 skin_col = np.median(COL[red & (V[:, 1] > 0.62) & (V[:, 1] < 0.95)], 0)
+COLS = {}   # ring -> [(knot angles, mapped angles)]: a stole column rides one chain whole, its crimson neighbours take the stretch
 def weights(t_, i):
+    for xs_, ys_ in COLS.get(i, []):
+        if xs_[0] <= t_ <= xs_[-1]: t_ = float(np.interp(t_, xs_, ys_)); break
     v = i / R; f = ((t_ - tk[0]) % (2 * math.pi)) / (2 * math.pi / K); k0 = int(f) % K; k1 = (k0 + 1) % K; fk = f - int(f)
     g = min(max(v * JB - 0.5, 0), JB - 1); j0 = min(int(g), JB - 2) if JB > 1 else 0; fj = g - j0
     w = {}
@@ -196,25 +237,42 @@ def weights(t_, i):
     top = sorted(w.items(), key=lambda kv: -kv[1])[:4]; s_ = sum(x for _, x in top)
     jj4 = [x for x, _ in top] + [0] * (4 - len(top)); ww4 = [x / s_ for _, x in top] + [0.0] * (4 - len(top))
     return jj4, ww4
-# the stole columns: on the front, per side the segment whose centre sits nearest the tunic's band (|x| ~ --band-x mean) at mid height
-bi, bo = [float(x) for x in a.band_x.split(",")]; bx = (bi + bo) / 2
+# the stole columns: on the front, per side the columns between the stole's edges (|x| --band-x), at the same |x| on every ring
+# (build 51183206983: two 5 deg columns beside the stole, too narrow, splaying apart: they read as another garment's stripes)
+def ang_at(i, xe):   # the angle on ring i whose point sits at x = xe (bisection: the ring's radius changes with the angle)
+    lo, hi = (0.0, math.pi / 2) if xe > 0 else (-math.pi / 2, 0.0)
+    for _ in range(40):
+        m_ = (lo + hi) / 2; x_ = np.interp(m_, th, rings[i]) * math.sin(m_)
+        if x_ < xe: lo = m_
+        else: hi = m_
+    return (lo + hi) / 2
 stole = set()
 for sgn in (-1, 1):
-    cand = [s_ for s_ in range(S) if math.cos((th[s_] + th[s_ + 1]) / 2) > 0.5]
-    stole.add(min(cand, key=lambda s_: abs((pt(R // 2, s_)[0] + pt(R // 2, s_ + 1)[0]) / 2 - cx - sgn * bx)))
-th = th.copy()
-for s_ in stole:   # each stole column 2/3 of a segment wide (5 deg), its neighbours take the rest: the band stays a band when the robe fans out in a kneel
-    d_ = (th[s_ + 1] - th[s_]) * 0.17; th[s_] += d_; th[s_ + 1] -= d_
+    x_lo, x_hi = sorted([sgn * bi, sgn * bo])
+    s_lo = int(np.argmin(np.abs(th - ang_at(0, x_lo)))); s_hi = int(np.argmin(np.abs(th - ang_at(0, x_hi))))
+    s_hi = max(s_hi, s_lo + 2)
+    for i in range(R + 1):
+        a_lo, a_hi = ang_at(i, x_lo), ang_at(i, x_hi)
+        THR[i, s_lo:s_hi + 1] = np.linspace(a_lo, a_hi, s_hi - s_lo + 1)
+        THR[i, s_lo - 2:s_lo + 1] = np.linspace(th[s_lo - 2], a_lo, 3); THR[i, s_hi:s_hi + 3] = np.linspace(a_hi, th[s_hi + 2], 3)
+    stole.update(range(s_lo, s_hi))
+    tc = min(tk, key=lambda c: abs(c - (ang_at(R, x_lo) + ang_at(R, x_hi)) / 2))   # the chain under the column at the hem
+    for i in range(R + 1):
+        k0, k1, k2, k3 = THR[i, s_lo - 2], THR[i, s_lo], THR[i, s_hi], THR[i, s_hi + 2]
+        tcc = min(max(tc, k0 + 1e-3), k3 - 1e-3)
+        COLS.setdefault(i, []).append(([k0, k1, k2, k3], [k0, tcc, tcc, k3]))
+    print(f"[robe] stole column side {sgn:+d} rides chain at {math.degrees(tc):.1f} deg")
+print("[robe] stole columns", sorted(stole))
 def corner(layer, i, s_, uv):
     inset = 0.006 if layer else 0.0; p = pt(i, s_, inset)
-    nrm = np.array([math.sin(th[s_]), 0.0, math.cos(th[s_])]) * (-1 if layer else 1)
-    jj4, ww4 = weights(th[s_], i)
+    nrm = np.array([math.sin(THR[i, s_]), 0.0, math.cos(THR[i, s_])]) * (-1 if layer else 1)
+    jj4, ww4 = weights(THR[i, s_], i)
     NV.append(p); NN.append(nrm); NUV.append(uv); NJ.append(jj4); NW.append(ww4); NC.append(skin_col)
     return nv0 + len(NV) - 1
 TILE = 4   # segments per crimson window width
 def quad_uvs(i, s_, gold_):
     if gold_: return [uv_gold(0, 0), uv_gold(1, 0), uv_gold(1, 1), uv_gold(0, 1)]
-    u0 = (s_ % TILE) / TILE; u1 = u0 + 1 / TILE; v0 = (a.top - ys[i]) / (a.top - a.hem); v1 = (a.top - ys[i + 1]) / (a.top - a.hem)
+    u0 = (s_ % TILE) / TILE; u1 = u0 + 1 / TILE; v0 = max(0.0, (a.top - ys[i]) / (a.top - a.hem)); v1 = max(0.0, (a.top - ys[i + 1]) / (a.top - a.hem))
     return [uv_red(u0, v0), uv_red(u1, v0), uv_red(u1, v1), uv_red(u0, v1)]
 for s_ in range(S):
     for layer in (0, 1):
@@ -242,6 +300,16 @@ def inside(p, shrink=0.012):
     i0 = np.clip(i.astype(int), 0, R - 1); s0 = np.clip(s.astype(int), 0, S - 1); fi = i - i0; fs_ = s - s0
     r = (rings[i0, s0] * (1 - fi) * (1 - fs_) + rings[i0 + 1, s0] * fi * (1 - fs_) + rings[i0, s0 + 1] * (1 - fi) * fs_ + rings[i0 + 1, s0 + 1] * fi * fs_)
     return ok & (np.hypot(p[:, 0] - cx, p[:, 2] - cz) < r - shrink)
+if a.waist > 0:   # under the seam the skirt runs straight from the seam ring to the next: hip points it would pass inside move in under it
+    def skirt_r(p):
+        y = p[:, 1]; i = np.clip(np.interp(y, ys[::-1], np.arange(R + 1)[::-1]), 0, R); i0 = np.clip(i.astype(int), 0, R - 1); fi = i - i0
+        ang = np.arctan2(p[:, 0] - cx, p[:, 2] - cz); s = np.interp(ang, th, np.arange(S + 1)); s0 = np.clip(s.astype(int), 0, S - 1); fs_ = s - s0
+        return rings[i0, s0] * (1 - fi) * (1 - fs_) + rings[i0 + 1, s0] * fi * (1 - fs_) + rings[i0, s0 + 1] * (1 - fi) * fs_ + rings[i0 + 1, s0 + 1] * fi * fs_
+    arm_ = np.array([any(s_ in d_ for s_ in ("hand", "arm", "finger", "thumb", "index", "middle", "ring", "pinky", "prop")) for d_ in dom])
+    rr1 = np.hypot(V[:, 0] - cx, V[:, 2] - cz); rs = skirt_r(V) - 0.012
+    pin = (V[:, 1] > a.cut_top) & (V[:, 1] < a.waist - 0.003) & ~arm_ & (rr1 < 0.42) & (rr1 > rs)
+    V[pin, 0] = cx + (V[pin, 0] - cx) * rs[pin] / rr1[pin]; V[pin, 2] = cz + (V[pin, 2] - cz) * rs[pin] / rr1[pin]
+    print(f"[robe] {pin.sum()} hip points moved in under the skirt (deepest {100 * (rr1[pin] - rs[pin]).max() if pin.any() else 0:.1f} cm)")
 inV = inside(V) & legb & ~gold & (V[:, 1] < a.cut_top)   # only the legs: the tunic keeps every face (cutting its hem opened it at the front)
 inV &= ~(red & (V[:, 1] > 0.5))          # the tunic's own red stays (its inside faces are hidden anyway)
 drop = inV[F].all(1)
@@ -249,6 +317,7 @@ F2 = F[~drop]
 keepv = np.zeros(nv0, bool); keepv[F2.ravel()] = True
 hid = keepv & legb & ~red & ~gold & (V[:, 1] > a.keep_feet + 0.06)   # trouser left above the cut: crimson like the robe's inside
 UV = UV.copy(); UV[hid] = uv_red(0.5, 0.3); print(f"[robe] {hid.sum()} kept trouser points take the robe's crimson")
+if a.tuck > 0: UV[tucked & ~stole_keep] = uv_red(0.5, 0.05)   # the folded hem: crimson, no torn gold trim
 print(f"[robe] legs hidden: {drop.sum()} triangles, {(~keepv).sum()} points")
 
 NV, NN, NUV, NJ, NW, NC = [list(x) for x in (NV, NN, NUV, NJ, NW, NC)]
