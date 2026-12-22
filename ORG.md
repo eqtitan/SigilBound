@@ -31,6 +31,8 @@ better brief. Add a fourth one only after the same brief has been needed three t
 **Finish before starting.** When more than five pull requests wait for the owner, the next job is to combine, finish or
 propose closing old ones, unless the owner asked for something specific.
 
+**Clean up after yourself.** Test builds run from the pull request's own branch. When it merges or closes, its branch goes too.
+
 If the same fix fails twice, stop, get a fresh `reviewer` read on the approach, and change the approach.
 
 ## 3. Pillars
