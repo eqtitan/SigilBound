@@ -945,6 +945,10 @@ namespace Sigilbound.Client
         // Heroes whose element rim is narrower and softer than the shader's own (from 0.5, strength 0.7). The rim is added on top
         // of the paint, so on near-black armour the Flame colour turned every sloping surface flesh pink: Ilsabet's lower back
         // read as bare skin from the battle camera and her lifted hip cloth as pink card (build 48817855661, L391).
+        // Heroes whose glow mask glows a colour of its own instead of their element's (x 2.2 like every glow): Ulfgar's shield bolt is ice
+        // blue on his card, but as Gale it glowed mint, and at full strength the sun and the tonemap took it to near-white (build
+        // 51170947054: median 240,249,233). His glow map is weak (a quarter strength, the narrow core a half) over saturated blue paint.
+        internal static readonly Dictionary<string, string> GlowColorOf = new Dictionary<string, string> { ["ulfgar"] = "#2b5cff" };
         static readonly Dictionary<string, (float from, float strength)> RimOf = new Dictionary<string, (float, float)> { ["ilsabet"] = (0.72f, 0.3f) };
 
         // Heroes whose cloth keeps only a share of the edge light where it turns edge-on (shader _CalmRect/_CalmEdge, L454): one UV
@@ -1047,7 +1051,7 @@ namespace Sigilbound.Client
             if (mat.HasProperty("_MaskMap") && maskTex != null)
             {
                 mat.SetTexture("_MaskMap", maskTex);
-                if (mat.HasProperty("_GlowColor")) mat.SetColor("_GlowColor", titan ? TitanSeam(el) * (float)TitanSpec.Current.GlowGain : (hollow ? Palette.Hex("#ff3355") : Palette.Element(el)) * 2.2f);
+                if (mat.HasProperty("_GlowColor")) mat.SetColor("_GlowColor", titan ? TitanSeam(el) * (float)TitanSpec.Current.GlowGain : (hollow ? Palette.Hex("#ff3355") : GlowColorOf.TryGetValue(id, out var glowHex) ? Palette.Hex(glowHex) : Palette.Element(el)) * 2.2f);
             }
             if (mat.HasProperty("_RimColor")) mat.SetColor("_RimColor", titan ? TitanSeam(el) : hollow ? Palette.Hex("#ff3355") : Palette.Element(el));
             if (!hollow && !titan && RimOf.TryGetValue(id, out var rimOf) && mat.HasProperty("_RimFrom")) { mat.SetFloat("_RimFrom", rimOf.from); mat.SetFloat("_Rim", rimOf.strength); }
