@@ -292,3 +292,10 @@ same terms as above. Remeshing, rigging, the chain links (procedural), repaints 
 high-detail meshes were made in-project with the blenderforge tools. Prompts, images and notes are in
 `unity/Tools~/artgen/sources/<id>/v2/`. The models are the project's own art.
 
+
+
+## Menu paintings (2026-12-22)
+
+The five battle mode cards (`unity/Assets/Resources/Skin/mode_*.jpg`) and the Titan page's backdrop (`bg_titan.jpg`) were
+generated with Google's Gemini image model (Nano Banana 3) from project-written prompts, in the style of the project's own
+menu paintings, and picked by the owner. Cropping, scaling and shading are done in code.
