@@ -88,7 +88,7 @@ static class CiWorkflowTests
         string probes = File.ReadAllText(Path.Combine(repo, "unity", "Tests~", "CombatStats.cs"));
         check(Regex.Matches(probes, @"PinTitanDay\(g, k\);").Count == 2, "ci workflow: the titandmg probe pins each fight's clock (the Titan's element is the weekday's; L038, L168)");
         // A pipe into tee keeps the left side's failure only under pipefail: GitHub's default bash -e has none, so a failing test run
-        // went green (main build 2370, L477). Each run line piping into tee needs shell: bash on its step or set -o pipefail on the line.
+        // went green (main build 2370, L480). Each run line piping into tee needs shell: bash on its step or set -o pipefail on the line.
         {
             var lines = y.Split('\n'); var bad = new List<string>(); int teeLines = 0;
             for (int i = 0; i < lines.Length; i++)
