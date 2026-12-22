@@ -82,12 +82,28 @@ namespace Sigilbound.Core
         public struct Panes { public Box Header, Left, Right; }
         // Room between a pane's edge and its cards.
         public const float PaneInset = 12;
-        public static Panes Titan(Box area, float tap)
+        public static Panes Titan(Box area, float tap) => TwoPanes(area, tap, 0.44f);
+        public static Panes TwoPanes(Box area, float tap, float share)
         {
             var p = new Panes { Header = new Box(area.X + Pad, area.Y + 8, area.W - 2 * Pad, tap) };
-            float y = p.Header.YMax + 6, w = Math.Min(area.W, 1120), x = area.X + (area.W - w) / 2, lw = (float)Math.Round(w * 0.44f);
+            float y = p.Header.YMax + 6, w = Math.Min(area.W, 1120), x = area.X + (area.W - w) / 2, lw = (float)Math.Round(w * share);
             p.Left = new Box(x, y, lw, area.YMax - y); p.Right = new Box(x + lw, y, w - lw, area.YMax - y);
             return p;
+        }
+
+        // Dungeons: the dungeon switch sits on the header row between the title and Power, or on its own row when the screen is
+        // narrow; the dungeon's card on the left, its floors on the right.
+        public struct DungeonRects { public Box Header, Power, Tabs, Left, Right; }
+        public static DungeonRects Dungeon(Box area, float tap)
+        {
+            var p = TwoPanes(area, tap, 0.42f); var d = new DungeonRects { Left = p.Left, Right = p.Right };
+            float th = Math.Max(48, tap), pw = 124; bool two = area.W < 800;
+            float x = p.Header.X, w = p.Header.W;
+            d.Power = new Box(x + w - pw, p.Header.Y + (tap - 24) / 2, pw, 24);
+            d.Header = new Box(x, p.Header.Y, two ? w - pw - 8 : 262, tap);
+            d.Tabs = two ? new Box(x, p.Header.YMax + 4, w, th) : new Box(d.Header.XMax + 10, p.Header.Y + (tap - th) / 2, d.Power.X - 10 - d.Header.XMax - 10, th);
+            if (two) { d.Left = new Box(p.Left.X, d.Tabs.YMax + 6, p.Left.W, area.YMax - d.Tabs.YMax - 6); d.Right = new Box(p.Right.X, d.Left.Y, p.Right.W, d.Left.H); }
+            return d;
         }
 
         // The hero page: the hero stands in the middle with growth and gear on the left and skills on the right; narrow screens put

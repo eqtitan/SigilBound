@@ -867,7 +867,7 @@ namespace Sigilbound.Client
                 ShotLog($"SBQUESTS {shape} done-line=\"{HomeNext.QuestsDoneLine(G.Now())}\"");
                 _homeTab = keepTab;
             }
-            foreach (var s in new[] { ScreenId.Titan, ScreenId.Dungeon })
+            foreach (var s in new[] { ScreenId.Titan, ScreenId.Dungeon, ScreenId.ArenaPvp })
             {
                 Go(ScreenId.Trials); Go(s); yield return new WaitForSecondsRealtime(0.4f);
                 yield return Snap(s.ToString().ToLowerInvariant());

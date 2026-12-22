@@ -21,7 +21,7 @@ static class MenuLayoutTests
 
     public static void Run(Action<bool, string> check)
     {
-        List<string> tools = new(), grid = new(), summon = new(), titan = new(), hero = new(), lists = new(), trials = new();
+        List<string> tools = new(), grid = new(), summon = new(), titan = new(), hero = new(), lists = new(), trials = new(), more = new();
         var shapes = DisplayShapes.Matrix.Where(s => s.Landscape).ToList();
         foreach (var s in shapes)
         {
@@ -62,6 +62,27 @@ static class MenuLayoutTests
 
             var R = MenuLayout.Trials(area);
             Clear(trials, s.Name, area, new[] { ("ribbon", R.Title), ("footer", R.Foot) }.Concat(R.Cards.Select((b, i) => ("card " + i, b))).ToArray());
+
+            // Market, Events, Hunt, Dungeons, Arena.
+            var M = MarketLayout.Wide(page, Tap);
+            Clear(more, s.Name + " market", new Box(0, 0, w, M.ContentH), new[] { ("header", M.Header), ("timer", M.Timer), ("refresh", M.Refresh), ("note", M.Note) }.Concat(M.Cards.Select((b, i) => ("offer " + i, b))).ToArray());
+            if (M.Cards.Any(c => c.W < MarketLayout.CardMinW) || M.Header.W < 220) more.Add($"{s.Name}: market card {M.Cards[0].W:0}, header {M.Header.W:0}");
+            for (int count = 1; count <= 4; count++)
+            {
+                var E = EventsLayout.Wide(page, Tap, count);
+                Clear(more, $"{s.Name} {count} events", new Box(0, 0, w, E.ContentH), new[] { ("header", E.Header), ("preview", E.Preview) }.Concat(E.Cards.Select((b, i) => ("event " + i, b))).ToArray());
+                var (art, text) = EventsLayout.WideCard(new Box(E.Cards[0].X + 8, E.Cards[0].Y + 8, E.Cards[0].W - 16, E.Cards[0].H - 16));
+                var (et, eh, ei, eg) = EventsLayout.Card(text, Tap);
+                Clear(more, $"{s.Name} event card", E.Cards[0], ("art", art), ("title", et), ("hook", eh), ("info", ei), ("button", eg));
+                if (text.W < 150 || eh.H < 45) more.Add($"{s.Name}: event text {text.W:0}x{eh.H:0}");
+            }
+            var HP = MenuLayout.TwoPanes(area, Tap, 0.46f); var U = HuntLayout.Wide(HP.Left.W, HP.Right.W, Tap);
+            Clear(more, s.Name + " hunt left", new Box(0, 0, HP.Left.W, U.LeftH), new[] { ("banner", U.Banner), ("dates", U.Dates), ("action", U.Action), ("muster", U.MusterLabel), ("line", U.MusterLine) }.Concat(U.Muster.Select((b, i) => ("day " + i, b))).ToArray());
+            Clear(more, s.Name + " hunt right", new Box(0, 0, HP.Right.W, U.ContentH), new[] { ("trail", U.TrailLabel), ("line", U.TrailLine), ("bar", U.Bar), ("objectives", U.ObjLabel), ("rules", U.Rules) }.Concat(U.Track.Select((b, i) => ("step " + i, b))).Concat(U.Objectives.Select((b, i) => ("goal " + i, b))).ToArray());
+            if (U.Muster.Any(c => c.W < HuntLayout.CellMinW)) more.Add($"{s.Name}: Muster cells {U.Muster[0].W:0}");
+            var D = MenuLayout.Dungeon(area, Tap);
+            Clear(more, s.Name + " dungeon", area, ("header", D.Header), ("power", D.Power), ("tabs", D.Tabs), ("left", D.Left), ("right", D.Right));
+            if (D.Tabs.H < 48 || D.Tabs.W < 330 || D.Left.H < 180) more.Add($"{s.Name}: dungeon tabs {D.Tabs.W:0}, list {D.Left.H:0}");
         }
         string First(List<string> l) => l.Count > 0 ? "; first: " + l[0] : "";
         int n = shapes.Count;
@@ -72,6 +93,8 @@ static class MenuLayoutTests
         check(hero.Count == 0, $"menu layout: the hero page keeps the hero clear of every pane at all {n} shapes{First(hero)}");
         check(lists.Count == 0, $"menu layout: Quests and Achievements rows stay readable at all {n} shapes{First(lists)}");
         check(trials.Count == 0, $"menu layout: Trials' three cards fit all {n} shapes{First(trials)}");
+
+        check(more.Count == 0, $"menu layout: Market, Events, Hunt and Dungeons fit all {n} shapes{First(more)}");
 
         var crops = new List<string>();
         foreach (var (rw, rh) in new[] { (100f, 300f), (300f, 300f), (900f, 120f), (1200f, 370f) })

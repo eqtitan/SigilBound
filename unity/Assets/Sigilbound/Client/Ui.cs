@@ -680,6 +680,7 @@ namespace Sigilbound.Client
         {
             Solid(r);
             // Painted skin (Skin.cs) for the plain panel; tinted or recoloured panels keep the drawn look.
+            if (fill == null && border == null && SlimCards) { Row(r, new Color(0.055f, 0.055f, 0.08f, 0.93f)); return; }
             if (fill == null && border == null && Skin.DrawFrame(r, "panel")) return;
             var key = new UiKey(KBox, Rgba(fill), Rgba(border), x: radius, y: Has(fill, 0) | Has(border, 1));
             if (!_kstyles.TryGetValue(key, out var st) || st == null) _kstyles[key] = st = BoxStyle(fill ?? Palette.Panel, border ?? Palette.Line, radius);

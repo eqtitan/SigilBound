@@ -11,7 +11,8 @@ namespace Sigilbound.Client
     {
         // Pages that lay out across the whole screen in landscape. The roster panels keep the column.
         bool WidePage(ScreenId s) => s == ScreenId.Heroes ? _rp == RosterPanel.None
-            : s == ScreenId.Hero || s == ScreenId.Summon || s == ScreenId.Titan || s == ScreenId.Trials || s == ScreenId.Quests || s == ScreenId.Achievements;
+            : s == ScreenId.Hero || s == ScreenId.Summon || s == ScreenId.Titan || s == ScreenId.Trials || s == ScreenId.Quests || s == ScreenId.Achievements
+            || s == ScreenId.Market || s == ScreenId.Events || s == ScreenId.Hunt || s == ScreenId.Renown || s == ScreenId.Dungeon || s == ScreenId.ArenaPvp || (s == ScreenId.Friends && FriendsWide);
 
         // ---------- column override ----------
         // Row() lays out in the page's column; a pane or one of two list columns sets its own (width 0: back to the page's).
@@ -21,10 +22,12 @@ namespace Sigilbound.Client
         // ---------- painted backdrop ----------
         // Menus stand on the owner's paintings, dimmed, instead of an empty stretch of battlefield. Pages that show 3D heroes
         // (Home, Friends, the hero and gear pages, team setup) and the campaign maps have their own background.
-        static string BackdropOf(ScreenId s)
+        string BackdropOf(ScreenId s)
         {
             string name = s switch
             {
+                ScreenId.Friends when !FriendsSoonShown => "bg_title",
+                ScreenId.Chat or ScreenId.Blocked => "bg_title",
                 ScreenId.Modes or ScreenId.Heroes or ScreenId.Achievements or ScreenId.Quests or ScreenId.Calendar or ScreenId.Renown or ScreenId.Market => "bg_title",
                 ScreenId.Summon or ScreenId.Trials or ScreenId.Titan or ScreenId.Dungeon or ScreenId.ArenaPvp => "bg_summon",
                 ScreenId.Events or ScreenId.Hunt or ScreenId.Orchard => "bg_campaign2",
