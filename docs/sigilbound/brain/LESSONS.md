@@ -5397,3 +5397,12 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: after darkening cloth, look at it lying flat (the hang-lie shots) as well as standing; a dark part's lit look comes from the edge lights as much as from its paint.
 - Related: L518, L454
 - Evidence: build 50888578902 frames face-bastian-{high,low}-hang-fall-front; the next build decides it
+## L520 - A long robe added over a hero's legs: cutting the hidden legs opens holes and leaves the feet loose
+- Status: solved
+- Systems: hero-models, gear-physics, character-td
+- Symptom: Ansel's floor-length robe (owner decision ansel-long-robe) needs ~1600 new triangles on a hero already at 14,662 of his 15,000. Cutting the legs under it, the first cut opened the tunic's front hem (non-leg faces weighted to the thighs went too) and left open leg tubes: tear_check holes 650 cm, then 158.
+- Cause: faces were cut by 'inside the skirt', not by part, and a cut through a closed welded mesh leaves open loops; the boot feet kept below the hem become their own pieces.
+- Fix: blenderforge/robe_long_ansel.py cuts only leg-weighted, non-gold faces below the tunic hem (--cut-top 0.55), fan-caps every new open loop, and builds the skirt as a closed shell on 8 Skirt chains (gown recipe). Holes 0, 14,782 triangles; the two boot feet are accepted as floating pieces in tear_baseline (bound to their foot bones, looked at in Walk, Run, the kneel and both falls).
+- Prevention: when adding cloth over body parts to stay in a triangle band, cut by part (dominant bone and paint) below the covering edge, cap the cut, and rerun tear_check before looking at motion.
+- Related: L519, L242
+- Evidence: tear_check ansel before/after the cut-top and caps (holes 650 -> 158 -> 0); gear_sim Walk/Run/BigHit/Death/Defeat front, back, both sides

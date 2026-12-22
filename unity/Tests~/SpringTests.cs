@@ -412,7 +412,9 @@ static class SpringTests
             // bastian:chain (gear-physics 2026-12-18, his own clips): FloorGrip 0.8 keeps his flail ball by his lying hand in Death/Defeat; without
             // it the ball slid away along the floor (gear_sim --carry slide_cm Death 54 -> 13, Defeat 52 -> 6; frames checked, ball out of view without)
             // leofric:cape: GravityLie, UnderAlong, Wrap, Bow (L454)
-            var optIn = new HashSet<string> { "ysolde:chain", "bastian:chain", "leofric:cape" };
+            // ansel:skirt (gear-physics 2026-12-22, his floor-length robe, decision ansel-long-robe): the gown recipe's HoldThighR/HoldCalfR keep
+            // the robe outside his legs (gear_sim Walk/Run/BigHit/Death/Defeat front, back, both sides: no leg through; L520)
+            var optIn = new HashSet<string> { "ysolde:chain", "bastian:chain", "leofric:cape", "ansel:skirt" };
             bool Uses(SpringRig r) => r.GravityLie != 0f || r.SpinCarry != 0f || r.FloorGrip != 0f || r.HoldThighR != 0f || r.HoldCalfR != 0f || r.UnderAlong != 0f || r.Wrap != 0f || r.Bow != 0f;
             var kinds = Enum.GetValues(typeof(ChainKind)).Cast<ChainKind>().Where(k => Uses(ChainKinds.Defaults(k))).Select(k => k.ToString()).ToList();
             var wrong = SpringRigs.ById.Where(kv => Uses(kv.Value) != optIn.Contains(kv.Key)).Select(kv => kv.Key).ToList();

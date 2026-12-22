@@ -157,7 +157,7 @@ each part as its own image (Ansel's censer, Dorian's anchor, Ysolde's whip handl
 were turned into high-detail meshes with fal.ai `fal-ai/trellis-2` (TRELLIS-2 by Microsoft, MIT licence) and the parts
 with fal.ai `fal-ai/trellis` (MIT model), same terms as above. Remeshing, rigging, the chain links (procedural), repaints
 and the normal and AO maps baked from the high-detail meshes were made in-project with the blenderforge tools. Prompts,
-images and notes are in `unity/Tools~/artgen/sources/<id>/v2/`. The models are the project's own art.
+images and notes are in `unity/Tools~/artgen/sources/<id>/v2/`. The models are the project's own art. Ansel's floor-length robe (2026-12-22) is procedural, made in-project by `unity/Tools~/blenderforge/robe_long_ansel.py` from his own model and paint.
 
 ## Ashmira Emberseed (original hero, 2026-12-02)
 

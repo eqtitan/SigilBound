@@ -136,6 +136,9 @@ namespace Sigilbound.Core
             // Ansel v2 (2026-12-18): the censer swings on one Chain bone from its ring under the left fist; a loose pendulum so it hangs
             // under the fist when the arm is forward and lies down in Death01. JointRadius = the pot's half width
             ["ansel:chain"] = new SpringRig { Stiffness = 0.3f, Drag = 0.3f, Gravity = 0.6f, JointRadius = 0.08f, MaxAngle = 110f, LowHang = 1f },
+            // Ansel's floor-length robe (owner decision ansel-long-robe, 2026-12-22; blenderforge/robe_long_ansel.py): the gown recipe of
+            // GEAR_PHYSICS.md, 8 Skirt chains in a full ring held outside the legs (his boots are 10-14 cm round the calf bone)
+            ["ansel:skirt"] = new SpringRig { Stiffness = 2.6f, Drag = 0.6f, Gravity = 1f, JointRadius = 0.025f, MaxAngle = 50f, HoldThighR = 0.12f, HoldCalfR = 0.11f, Inertia = 0.5f },
             // Dorian v2 (2026-12-18): the anchor on a 5-bone chain below the rope grip in his right fist (the defaults held it stiff
             // off the lying hand in Death01)
             ["dorian:chain"] = new SpringRig { Stiffness = 0.8f, Drag = 0.5f, Gravity = 1.0f, JointRadius = 0.025f, MaxAngle = 60f, Inertia = 0.8f, LowHang = 1f },

@@ -74,27 +74,40 @@
 # stormbearer (rebuilt from his portrait card, hero-solids 2026-12-11; owner GO 2026-12-13, stormbearer-ship): a rebuilt model gets a
 # new line the day it is installed, never the old model's.
 # dorian: first real-build measure 2026-12-18 (claude/chain-heroes-clips run 50405387318): his own clips with the coat springs; worst Sig_Dorian_Death-2 (343) and Run-4 (296), frames looked at front and back: the coat reads whole, nothing torn. Offline it was 141.
-abel area=844 loose=0 still=56 sunk=26 float=62 holes=2405
-aelira area=646 loose=0 still=0 sunk=25 float=0 holes=7097
-agathe area=153 loose=0 still=0 sunk=12 float=32 holes=3477
-aldric area=451 loose=0 still=0 sunk=12 float=14 holes=8620
-amber area=137 loose=0 still=0 sunk=22 float=186 holes=9575
-ambrose area=205 loose=0 still=216 sunk=41 float=0 holes=2
-ansel area=7 loose=0 still=0 sunk=10 float=0 holes=0
 # ashmira: offline measure 2026-12-02 (aaa/new-hero-ashmira, PR #85), frames looked at (sweep every 4th frame, battle camera both
 # sides): sunk is her lying Death01 frames with the cape unsimulated (augustin 74, aveline 58); nothing torn or loose. Re-measure
 # with --prepared on her first real build. First real builds (PR #85 runs 47038660394, 47109900932; frames looked at in
 # docs/sigilbound/qa/evidence/ashmira/REVIEW.md): area 279, sunk 8-16, loose/float 0, holes 63. Line = the larger of game
 # and offline (header rule): area 279 from the game, sunk 27 from the offline sweep (the game simulates her cape).
-ashmira area=279 loose=0 still=0 sunk=27 float=0 holes=63
-astrid area=555 loose=0 still=0 sunk=16 float=0 holes=49
-augustin area=4076 loose=0 still=0 sunk=75 float=0 holes=78
 # aurelia wendel: the game's area, 2026-12-11 (proof run 48719632335 on #107 71c9a9c1); the old 70 and 848 were offline numbers, and
 # #107 moves no bone or vertex. Aurelia reads the same 306 without #107 (run 47575087242, same model, all 102 frames within 5 cm2):
 # 86 body vertices swing partly with her cape springs, which the offline tool holds still (the likely rest of the difference).
 # Wendel: the game builds him 1.2x wide (heroes_hd/body.json), which the offline tool leaves out; with that width it reads
 # 1183 / 814 / 756 on his worst frames, the game 1172 / 809 / 757. Main without #107 reads 1172 too, all 84 frames equal (run
 # 48790849720). Frames looked at front and back: limbs, cloth and props whole. Sunk is the larger of the two. Accepted by the lead.
+# clemence: cape on gravity chains 2026-12-04 (aaa/skirt-cape-2, PR #100). Real build run 47431487172 (stage 14 candidate): the
+# cape springs add area in game (609 vs 105 offline, spring=1968). Line = the real build's values: accepted by owner 2026-12-04 after
+# frame review, run 47431487172. (PR #93 has 599 for her: when it merges, keep the higher.)
+# clemence 2026-12-06: the higher of each measure from hair batch B (sunk 23, holes 4767) and the cape line above (area 609).
+# ilsabet: REGENERATED 2026-12-11 (route b, claude/regen-a-ilsabet; owner GO on build 48860433320; repacked onto main 2026-12-13): the old
+# line (345, the old coat flap in Death01) was the old model's. Offline tear_check with her own clips: area 9, nothing loose, still or floating.
+# mabon 2026-12-14 (PR #234, back hourglass): still 508 accepted after looking (real build 49193536282 OVER still 508>0; tear_check --prepared
+# reproduces it). Not the prop: the 508 are his old chest-front piece (spine_02/spine_01 0.48 each) moving 2.00 cm in Jog_Fwd_Loop f5, at the
+# 2 cm limit, in main's model too. The hourglass (2474 verts rigid on spine_03) lifts that frame's median body move 29.6 -> 30.9 cm over the
+# 30 cm gate, so the old piece is counted. Frames f0-f5 front+side, main vs new, looked at by a fresh reviewer: moves with the torso, no lag/gap.
+# tansy: first real-build measure 2026-12-13 (run 49175101826): Death01-2 lying frame reads 1.3x the offline line (L282); frames looked at, unchanged since 12-02; Sword_Attack-2 wrist sliver on backlog.
+# ulfgar: cape held 2 cm off the back plate (#105, chains Inflate 0.05) as real build 47464005080 measured it: area 896 (Sword_Attack-2,
+# the cape swinging out at the strike stretches the rows blended into the body; Death01-2 656); frames looked at, the cape reads whole
+abel area=844 loose=0 still=56 sunk=26 float=62 holes=2405
+aelira area=646 loose=0 still=0 sunk=25 float=0 holes=7097
+agathe area=153 loose=0 still=0 sunk=12 float=32 holes=3477
+aldric area=451 loose=0 still=0 sunk=12 float=14 holes=8620
+amber area=137 loose=0 still=0 sunk=22 float=186 holes=9575
+ambrose area=205 loose=0 still=216 sunk=41 float=0 holes=2
+ansel area=0 loose=0 still=0 sunk=10 float=493 holes=0
+ashmira area=279 loose=0 still=0 sunk=27 float=0 holes=63
+astrid area=555 loose=0 still=0 sunk=16 float=0 holes=49
+augustin area=4076 loose=0 still=0 sunk=75 float=0 holes=78
 aurelia area=306 loose=0 still=0 sunk=26 float=14 holes=11278
 auren area=3598 loose=0 still=169 sunk=19 float=0 holes=7159
 aurex area=15649 loose=88 still=0 sunk=98 float=18 holes=3056
@@ -111,11 +124,7 @@ briar area=72 loose=0 still=228 sunk=19 float=0 holes=12456
 calder area=678 loose=0 still=64 sunk=13 float=20 holes=7057
 caspian area=2132 loose=0 still=0 sunk=99 float=0 holes=7
 cinder area=399 loose=0 still=41 sunk=12 float=80 holes=6102
-# clemence: cape on gravity chains 2026-12-04 (aaa/skirt-cape-2, PR #100). Real build run 47431487172 (stage 14 candidate): the
-# cape springs add area in game (609 vs 105 offline, spring=1968). Line = the real build's values: accepted by owner 2026-12-04 after
-# frame review, run 47431487172. (PR #93 has 599 for her: when it merges, keep the higher.)
 clemence area=609 loose=0 still=0 sunk=23 float=16 holes=4767
-# clemence 2026-12-06: the higher of each measure from hair batch B (sunk 23, holes 4767) and the cape line above (area 609).
 clover area=96 loose=0 still=0 sunk=15 float=103 holes=3180
 cole area=730 loose=0 still=44 sunk=12 float=96 holes=7497
 corran area=10530 loose=0 still=0 sunk=35 float=0 holes=1041
@@ -149,8 +158,6 @@ hobb area=418 loose=0 still=49 sunk=12 float=0 holes=4577
 hollis area=1029 loose=0 still=44 sunk=14 float=44 holes=7247
 holt area=5350 loose=39 still=0 sunk=100 float=535 holes=2972
 ignis area=3185 loose=0 still=0 sunk=24 float=0 holes=6344
-# ilsabet: REGENERATED 2026-12-11 (route b, claude/regen-a-ilsabet; owner GO on build 48860433320; repacked onto main 2026-12-13): the old
-# line (345, the old coat flap in Death01) was the old model's. Offline tear_check with her own clips: area 9, nothing loose, still or floating.
 ilsabet area=9 loose=0 still=0 sunk=18 float=0 holes=0
 imogen area=348 loose=0 still=0 sunk=23 float=25 holes=8492
 isla area=96 loose=160 still=160 sunk=17 float=0 holes=3180
@@ -174,10 +181,6 @@ lucan area=548 loose=0 still=0 sunk=14 float=0 holes=9487
 lumen area=724 loose=0 still=0 sunk=17 float=16 holes=5199
 lune area=10435 loose=0 still=0 sunk=98 float=127 holes=3552
 lyra area=1071 loose=0 still=0 sunk=18 float=0 holes=5146
-# mabon 2026-12-14 (PR #234, back hourglass): still 508 accepted after looking (real build 49193536282 OVER still 508>0; tear_check --prepared
-# reproduces it). Not the prop: the 508 are his old chest-front piece (spine_02/spine_01 0.48 each) moving 2.00 cm in Jog_Fwd_Loop f5, at the
-# 2 cm limit, in main's model too. The hourglass (2474 verts rigid on spine_03) lifts that frame's median body move 29.6 -> 30.9 cm over the
-# 30 cm gate, so the old piece is counted. Frames f0-f5 front+side, main vs new, looked at by a fresh reviewer: moves with the torso, no lag/gap.
 mabon area=413 loose=0 still=508 sunk=17 float=0 holes=3653
 maelis area=1896 loose=0 still=0 sunk=54 float=111 holes=1391
 malachar area=663 loose=0 still=0 sunk=14 float=128 holes=5697
@@ -230,7 +233,6 @@ stormbearer area=53 loose=0 still=0 sunk=65 float=32 holes=0
 tallow area=588 loose=90 still=241 sunk=13 float=0 holes=5150
 talvo area=118 loose=0 still=0 sunk=62 float=0 holes=210
 tamsin area=72 loose=0 still=226 sunk=20 float=48 holes=13431
-# tansy: first real-build measure 2026-12-13 (run 49175101826): Death01-2 lying frame reads 1.3x the offline line (L282); frames looked at, unchanged since 12-02; Sword_Attack-2 wrist sliver on backlog.
 tansy area=2234 loose=0 still=0 sunk=67 float=384 holes=374
 thessaly area=111 loose=0 still=0 sunk=21 float=0 holes=7575
 thrain area=764 loose=0 still=103 sunk=13 float=8 holes=3386
@@ -238,8 +240,6 @@ tilly area=96 loose=0 still=0 sunk=16 float=46 holes=3325
 tindra area=335 loose=0 still=0 sunk=21 float=183 holes=8107
 titan area=12277 loose=0 still=0 sunk=92 float=52 holes=1002
 tobias area=364 loose=0 still=41 sunk=14 float=28 holes=6924
-# ulfgar: cape held 2 cm off the back plate (#105, chains Inflate 0.05) as real build 47464005080 measured it: area 896 (Sword_Attack-2,
-# the cape swinging out at the strike stretches the rows blended into the body; Death01-2 656); frames looked at, the cape reads whole
 ulfgar area=896 loose=0 still=0 sunk=15 float=46 holes=11021
 umbra area=602 loose=0 still=0 sunk=22 float=20 holes=6208
 vaelith area=294 loose=0 still=0 sunk=18 float=0 holes=8332
