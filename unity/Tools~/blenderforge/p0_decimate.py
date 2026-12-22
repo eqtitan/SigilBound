@@ -32,6 +32,8 @@ bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-6)
 bmesh.ops.triangulate(bm, faces=bm.faces)
 bm.to_mesh(ob.data); bm.free()
 n0 = len(ob.data.polygons)
+# never subdivide a body that comes back under the rarity band (aaa/rarity-poly-bands: no visible gain): regenerate,
+# or count the whole hero with its parts against the band
 if n0 > target:
     m = ob.modifiers.new("dec", "DECIMATE"); m.decimate_type = "COLLAPSE"; m.ratio = target / n0
     m.use_collapse_triangulate = True

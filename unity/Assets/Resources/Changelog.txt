@@ -10,6 +10,8 @@ new: The battle camera moves in on every attack, opens a hero's first ultimate o
 new: Ultimates burst on every foe they reach, on the moment they land. Heavy blows and critical hits now punch the camera and flash the one they hit.
 change: Settings > Screen shake now also sets how much the camera moves. Off, or Reduce motion, keeps it still.
 
+## 2026-12-22 | Ysolde and Ambrose rebuilt
+new: Ysolde and Ambrose are rebuilt to match their portrait cards: Ysolde with her chain whip, Ambrose with his hook and keys, each with their own set of moves.
 ## 2026-12-22 | Steadier Wystan
 fix: Wystan's coat tears less across his back when he runs, kneels or falls.
 

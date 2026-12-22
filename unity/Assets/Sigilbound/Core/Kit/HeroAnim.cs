@@ -100,11 +100,12 @@ namespace Sigilbound.Core
         {
             var set = HeroActions.For(heroId);
             HdOverrides.TryGetValue(heroId ?? "", out var o);
-            string run = set?.Run ?? o?.Run, walk = set?.Walk ?? o?.Walk;
-            if (run == null && walk == null) return HdAliases;
+            string run = set?.Run ?? o?.Run, walk = set?.Walk ?? o?.Walk, stun = set?.Stun;
+            if (run == null && walk == null && stun == null) return HdAliases;
             var d = new Dictionary<string, string>(HdAliases);
             if (run != null) { d["Run"] = run; d["Run_Back"] = run; }
             if (walk != null) d["Walk_Loop"] = walk;   // a hero's own walk (HeroActions) answers for the shared one
+            if (stun != null) d["Crouch_Idle_Loop"] = stun;   // and a hero's own stun for the shared dazed crouch
             return d;
         }
         public static bool HdGrips(string heroId)
