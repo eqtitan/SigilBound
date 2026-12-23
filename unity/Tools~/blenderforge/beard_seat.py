@@ -38,7 +38,7 @@ def main():
     p.add_argument("--y0", type=float, default=1.53); p.add_argument("--y1", type=float, default=1.66)
     p.add_argument("--thick-top", type=float, default=0.003); p.add_argument("--thick-chin", type=float, default=0.012); p.add_argument("--fade", type=float, default=0.03)
     p.add_argument("--cheek", type=float, default=1.672, help="height the painted beard reaches at the sides of the face")
-    p.add_argument("--dry", action="store_true")
+    p.add_argument("--dry", action="store_true"); p.add_argument("--keep-brows", action="store_true", help="leave the brow colour alone")
     a = p.parse_args(); mx, my = map(float, a.mouth.split(","))
     glb = a.prefix + ".glb"; j, binb = G.load(glb); binb = bytearray(binb)
     H = G.Hero(glb); V = np.asarray(H.V, float); F = np.asarray(H.F); UV = np.asarray(H.UV, float)
@@ -102,6 +102,13 @@ def main():
         return m
     # the face's texels are tiny islands (the whole face is ~1600 texels): paint whole triangles, by the mean of their corners and centre
     tm = np.stack([beard_mask(V[F[sm][:, i]]) for i in range(3)] + [beard_mask(V[F[sm]].mean(1))], 1).mean(1)
+    # the upper lip under the nose was painted dark grey (old stubble): it reads as a dark patch above the moustache.
+    # Grey (unsaturated, dark) skin triangles between the mouth and the nose take the moustache colour; pink skin stays.
+    cen = V[F[sm]].mean(1); uvc = (UV[F[sm]] % 1).mean(1)
+    tcol = alb[np.clip((uvc[:, 1] * th).astype(int), 0, th - 1), np.clip((uvc[:, 0] * tw).astype(int), 0, tw - 1)]
+    grey = (tcol.max(1) - tcol.min(1) < 22) & (tcol.mean(1) < 150)
+    lip = (np.abs(cen[:, 0] - mx) < 0.036) & (cen[:, 1] > my + 0.003) & (cen[:, 1] < my + 0.031) & (cen[:, 2] > 0.02) & ~((cen[:, 1] > my + 0.024) & (cen[:, 2] > 0.106))   # stop under the nose: its underside stays dark
+    tm = np.maximum(tm, (grey & lip).astype(float)); print(f"upper-lip grey triangles painted {(grey & lip).sum()}")
     colimg = np.zeros((th, tw, 3)); rnd = np.random.default_rng(2).uniform(0.86, 1.06, len(tm))   # one shade per triangle: clumps of hair
     for t, m, f in zip(F[sm], tm, rnd):
         if m <= 0.02: continue
@@ -118,9 +125,36 @@ def main():
         grown = ndimage.grey_dilation(mask, size=3); pad = (~used) & (grown > mask); mask[pad] = grown[pad]
         cg = np.stack([ndimage.grey_dilation(colimg[..., c], size=3) for c in range(3)], -1); colimg[pad] = cg[pad]
     new = alb * (1 - mask[..., None]) + colimg * mask[..., None]
+    # brows: a hard white strip in the game, harsher than the card. Pull their bright texels down toward light grey.
+    if not a.keep_brows:
+        brows = []   # the two brow pieces: small, Head-weighted, just over the eyes, left and right of the nose
+        for c in np.unique(fl):
+            m = fl == c; cen = fc[m].mean(0)
+            if 20 < m.sum() < 100 and 1.70 < cen[1] < 1.73 and 0.02 < abs(cen[0] - mx) < 0.05 and cen[2] > 0.04 and c not in skin: brows.append(c)
+        bm2 = np.isin(fl, brows); bw = np.zeros((th, tw), bool); print(f"brow pieces {len(brows)} ({bm2.sum()} triangles)")
+        def mark_b(x, y, l, t): bw[y, x] = True
+        raster(F[bm2], mark_b); lum = new[..., :3].mean(-1); hot = bw & (lum > 150)
+        new[hot] = 150 + (new[hot] - 150) * 0.35; print(f"brow texels toned {hot.sum()}")
     print(f"painted texels {(mask > 0.5).sum()} (skin triangles painted {(tm > 0.5).sum()} of {len(tm)}, shared texels left alone {shared.sum()})")
     if a.dry: return
     V2 = V.copy(); V2[bv] = Pn
+    # single points stick out along the cheek edge: pull a corner there that stands more than 5 mm off the mean of
+    # its welded neighbours half way back, so that edge reads soft, not spiky
+    q = np.round(V2 / 0.0005).astype(np.int64); _, wid = np.unique(q, axis=0, return_inverse=True); wid = wid.ravel()
+    T = wid[F[bm]]; nb = {}
+    for a_, b_ in np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]):
+        nb.setdefault(a_, set()).add(b_); nb.setdefault(b_, set()).add(a_)
+    ids = np.array(sorted(nb)); first = {}
+    for vi in bv: first.setdefault(wid[vi], vi)
+    moved = 0
+    P0 = {w_: V2[first[w_]] for w_ in ids}
+    for w_ in ids:   # outer cheek edge only: the rest of the beard's points are its strand tips, which are meant to be pointed
+        p0 = P0[w_]
+        if len(nb[w_]) < 2 or abs(p0[0] - mx) < 0.045 or p0[1] < a.chin: continue
+        mean = np.mean([P0[o] for o in nb[w_]], 0); dev = p0 - mean
+        if np.linalg.norm(dev) > 0.005: V2[bv[wid[bv] == w_]] = mean + dev * 0.5; moved += 1
+    print(f"spiky strand corners at the cheek edge softened {moved}")
+    Pn = V2[bv]
     at = j["meshes"][j["nodes"][next(i for i, nd in enumerate(j["nodes"]) if "mesh" in nd and "skin" in nd)]["mesh"]]["primitives"][0]["attributes"]
     G.write_acc(binb, j, at["POSITION"], V2.astype(np.float32))
     if "NORMAL" in at:   # the strands lie on the jaw now: their normals follow (area-weighted, shared across welded corners)
