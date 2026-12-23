@@ -109,6 +109,7 @@
 - unity/Assets/Sigilbound/Core/TitanSpec.cs
 - unity/Assets/Sigilbound/Core/TopBarFit.cs
 - unity/Assets/Sigilbound/Core/UiCache.cs
+- unity/Assets/Sigilbound/Core/MenuLayout.cs
 - unity/Assets/Sigilbound/Core/UiLayout.cs
 - unity/Assets/Sigilbound/Core/UnitFrame.cs
 - unity/Assets/Sigilbound/Core/UpdateCheck.cs

@@ -9,6 +9,19 @@
 new: The battle camera moves in on attacks and slows down for the blow that wins the fight. At 1x speed, the first ultimate of an Epic or rarer hero can open on their face.
 new: Ultimates burst on every foe they reach, on the moment they land. Heavy blows and critical hits now punch the camera and flash the one they hit.
 change: Settings > Screen shake now also sets how much the camera moves. Off, or Reduce motion, keeps it still.
+## 2026-12-22 | Menus fill the screen
+change: Heroes and the Codex are walls of portrait cards across the whole screen.
+change: Every battle mode and trial shows its own painting on its card.
+change: Summon puts all three shards side by side, with the essence exchange below.
+change: The hero page keeps your hero in the middle, with gear on the left and skills on the right.
+change: The Market shows all six offers at once on a phone, and Events are picture cards.
+change: The Titan, Dungeons, Arena, Hunt, Quests, Achievements, Renown and Friends use the full width too.
+change: Menus stand on painted backgrounds, and all text has a new font made to match the titles.
+fix: Long skill descriptions are no longer cut off on the hero page.
+## 2026-12-22 | Ulfgar's beard and Clemence's cape
+fix: Ulfgar's beard sits on his face, his helm wings are bigger and his shield bolt is white-blue, as in his portrait.
+fix: Clemence's cape is matte cream and no longer glows white.
+
 ## 2026-12-22 | Ysabeau's folded wing
 fix: Ysabeau's lower wing stays folded behind her sword arm on her hero page.
 

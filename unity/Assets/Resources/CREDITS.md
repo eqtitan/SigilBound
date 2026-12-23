@@ -37,6 +37,13 @@ no outside meshes). The image-to-3D campaign landmarks in `Scenery/Landmarks/` a
 Authors (https://github.com/NDISCOVER/Cinzel), licensed under the **SIL Open Font License, Version 1.1**. The licence
 ships beside the fonts (`Fonts/OFL.txt`) and in full on the Licences page. The fonts are unmodified.
 
+## Font: SigilBody
+
+`Sigilbound/Resources/Fonts/SigilBody-Medium.ttf` and `SigilBody-Bold.ttf`: the body face, built by
+`unity/Tools~/fonts/make-body-font.py` from **Proza Libre** (Copyright (c) 2015 by Jasper de Waard) with symbols (stars, check,
+arrows) from **Noto Sans Symbols 2** (Copyright 2022 The Noto Project Authors, https://github.com/notofonts/symbols). Both are
+under the **SIL Open Font License, Version 1.1**, and so is SigilBody. The licence text is in `Fonts/OFL.txt`.
+
 ## Game text and data
 
 `Changelog.txt`, `Licences.txt`, `Heroes/README.txt` and the credits files are the project's own text.
@@ -62,6 +69,8 @@ Rules: `public/game/models/CREDITS.md`, "Coverage".
 | `Resources/Scenery/props.bytes` | Procedural scenery | Sigilbound (project art) |
 | `Resources/Scenery/story_act*.bytes` | Procedural scenery | Sigilbound (project art) |
 | `Sigilbound/Resources/Fonts/Cinzel-*.ttf` | Font: Cinzel | Cinzel by The Cinzel Project Authors (SIL Open Font License 1.1) |
+| `Sigilbound/Resources/Fonts/SigilBody-*.ttf` | Font: SigilBody | SigilBody, made from Proza Libre by Jasper de Waard (SIL Open Font License 1.1) |
+| `Sigilbound/Resources/Fonts/SigilBody-*.ttf` | Font: SigilBody | SigilBody symbols, from Noto Sans Symbols 2 by The Noto Project Authors (SIL Open Font License 1.1) |
 | `Sigilbound/Resources/Fonts/OFL.txt` | Font: Cinzel | Cinzel by The Cinzel Project Authors (SIL Open Font License 1.1) |
 | `Resources/Changelog.txt` | Game text and data | Sigilbound (project art) |
 | `Resources/Licences.txt` | Game text and data | Sigilbound (project art) |

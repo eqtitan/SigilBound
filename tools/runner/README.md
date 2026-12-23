@@ -1,6 +1,6 @@
 # The laptop as a proof runner
 
-Owner decision 2026-12-05. The owner's Windows laptop runs the **linux-preview** job of **proof** dispatches
+Owner decision 2026-12-05. The owner's Windows laptop runs the **linux-build** and **linux-preview** jobs of **proof** dispatches
 (`task=proof`, docs/sigilbound/studio/PROOFS.md). Everything else stays on GitHub's runners: checks, every push, PR and
 `build-apk` run, android, windows, publish-android, release-check and the auto-revert.
 
@@ -8,7 +8,7 @@ Owner decision 2026-12-05. The owner's Windows laptop runs the **linux-preview**
 - The runner lives in its own WSL 2 distro, `SigilboundRunner` (Ubuntu 24.04), as the user `ghrunner`. Windows drives
   are not mounted and Windows programs can't be started from it, so a job can't see or change the laptop's files.
 - Its labels are `self-hosted, Linux, X64, sigilbound-proof`. Only the `pick-runner` job hands those labels to
-  linux-preview, and only when a run is a proof dispatch (`tools/runner/pick-runner.sh`).
+  linux-build and linux-preview, and only when a run is a proof dispatch (`tools/runner/pick-runner.sh`).
 - The build runs exactly as on GitHub's runners: game-ci's `unityci/editor:ubuntu-6000.0.58f1` image in Docker inside
   the distro, the same smoke tour under xvfb + Mesa software GL. The Unity editor installed on Windows (and its editor
   fake-null problem) is not used.

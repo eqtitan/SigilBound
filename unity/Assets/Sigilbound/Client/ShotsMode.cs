@@ -869,7 +869,7 @@ namespace Sigilbound.Client
                 ShotLog($"SBQUESTS {shape} done-line=\"{HomeNext.QuestsDoneLine(G.Now())}\"");
                 _homeTab = keepTab;
             }
-            foreach (var s in new[] { ScreenId.Titan, ScreenId.Dungeon })
+            foreach (var s in new[] { ScreenId.Titan, ScreenId.Dungeon, ScreenId.ArenaPvp })
             {
                 Go(ScreenId.Trials); Go(s); yield return new WaitForSecondsRealtime(0.4f);
                 yield return Snap(s.ToString().ToLowerInvariant());
@@ -1095,10 +1095,32 @@ namespace Sigilbound.Client
             yield return snap("orchard-mythical");
             CloseModal();
             var ash = G.S.heroes.FirstOrDefault(h => h.id == Game.MythicalId);
-            if (ash != null) { _heroUid = ash.uid; Go(ScreenId.Hero); yield return new WaitForSecondsRealtime(2.5f); yield return snap("ashmira-hero"); G.S.heroes.Remove(ash); }
+            if (ash != null) { _heroUid = ash.uid; yield return HeroPageShots(snap); G.S.heroes.Remove(ash); }
             G.S.orchard = keepOrchard; G.S.cleared = keepCleared;
             foreach (var key in addedBest) G.S.best.Remove(key);
             Go(ScreenId.Home);
+        }
+        // The hero page in its three states: the hero still loading (held for the shot: the model is hidden, the portrait card
+        // stands in), the hero there (proof 51187276935 shot after 2.5 s, before the model had loaded, at two shapes), and the
+        // skills pane scrolled to its end.
+        IEnumerator HeroPageShots(Func<string, IEnumerator> snap)
+        {
+            LoadingPlaceholder.ShotHold = true; Go(ScreenId.Hero);
+            CharacterView View() => _lineup.Count == 1 ? _lineup[0] : null;
+            float t0 = Time.realtimeSinceStartup;
+            while (Time.realtimeSinceStartup < t0 + 5f && (View() == null || View().Unit?.Template?.Id != Game.MythicalId)) yield return null;
+            var v = View(); if (v != null && v.Model != null) v.Model.gameObject.SetActive(false);
+            yield return new WaitForSecondsRealtime(0.8f);
+            yield return snap("ashmira-hero-loading");
+            LoadingPlaceholder.ShotHold = false; if (v != null && v.Model != null) v.Model.gameObject.SetActive(true);
+            while (Time.realtimeSinceStartup < t0 + 40f && (View() == null || View().Hero == null)) yield return null;
+            ShotLog($"SBHEROPAGE model={(View() != null && View().Hero != null ? "shown" : "MISSING")} after {Time.realtimeSinceStartup - t0:0.0} s");
+            yield return new WaitForSecondsRealtime(1.5f);
+            yield return snap("ashmira-hero");
+            _paneScroll.y = _scroll.y = _heroPaneMax; yield return new WaitForSecondsRealtime(0.4f);
+            ShotLog($"SBHEROPAGE skills pane scrolls {_heroPaneMax:0} units");
+            yield return snap("ashmira-hero-skills-end");
+            _paneScroll = _scroll = Vector2.zero;
         }
         // The Heroes screen's Codex tab (UI batch 1 painted its tiles; no tour drew it).
         IEnumerator CodexShot(Func<string, IEnumerator> snap)
