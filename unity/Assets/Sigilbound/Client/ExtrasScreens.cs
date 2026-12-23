@@ -85,48 +85,66 @@ namespace Sigilbound.Client
         }
 
         // ---------- hero: skills with Skill Tome upgrades ----------
+        // Texts are measured at the card's width, so a long skill grows its row instead of losing its last line.
+        static string SkillsPassive(HeroDef t) { var p = SkillText.Passive(t) ?? SkillText.Forms(t); return p == null ? null : Ui.ColorTag(t.HasForms ? "Forms · " : "Passive · ", Palette.Gold) + p; }
+        static float SkillsPassiveH(HeroDef t, float w) { var p = SkillsPassive(t); return p == null ? 0 : Mathf.Max(t.HasForms ? 40 : 24, TextH(p, 12, w - 28) + 6); }
+        static string SkillLine(HeroSave h, HeroDef t, int i)
+        {
+            var s = t.Skills[i]; int lv = h.SkillLv(i);
+            return SkillText.Describe(s) + (lv > 0 ? Ui.ColorTag($"  +{Mathf.Min(lv, 3) * 8}% power{(lv >= 4 && s.Cooldown > 1 ? ", −1 cooldown" : "")}", Palette.Good) : "");
+        }
+        static float SkillLineH(HeroSave h, HeroDef t, int i, float w) => Mathf.Max(40, TextH(SkillLine(h, t, i), 12, w - 28));
+        static float FormLineH(HeroDef t, int i, float w) => Mathf.Max(42, TextH(SkillText.Describe(t.FormSkills[i]), 12, w - 28));
+        static float SkillsHeight(HeroSave h, HeroDef t, float w, float tap)
+        {
+            float H = 52 + SkillTomesFootH + SkillsPassiveH(t, w) + (t.HasForms ? 30 : 0);
+            for (int i = 0; i < t.Skills.Length; i++) H += 30 + SkillLineH(h, t, i, w) + tap;
+            if (t.HasForms) for (int i = 0; i < t.FormSkills.Length; i++) H += 22 + FormLineH(t, i, w);
+            return H;
+        }
         float DrawSkills(HeroSave h, HeroDef t, float y)
         {
-            var passive = SkillText.Passive(t) ?? SkillText.Forms(t);   // a two-form hero: both forms and what switches them
-            float extra = passive != null ? (t.HasForms ? 40 : 24) : 0;
-            float formH = t.HasForms ? 30 + t.FormSkills.Length * 64 : 0;
-            float tap = Mathf.Max(44, Ui.Tap), step = 70 + tap;
-            var r = Row(ref y, 52 + SkillTomesFootH + extra + t.Skills.Length * step + formH);
+            var passive = SkillsPassive(t);   // a two-form hero: both forms and what switches them
+            float tap = Mathf.Max(44, Ui.Tap), extra = SkillsPassiveH(t, RowW);
+            var r = Row(ref y, SkillsHeight(h, t, RowW, tap));
+            float sy = r.y + 32 + extra;
             Ui.Card(r);
             Ui.Text(new Rect(r.x + 14, r.y + 6, 100, 24), "Skills", 15, Palette.Text, FontStyle.Bold);
-            if (passive != null) Ui.Text(new Rect(r.x + 14, r.y + 30, r.width - 28, extra - 4), Ui.ColorTag(t.HasForms ? "Forms · " : "Passive · ", Palette.Gold) + passive, 12, Palette.Text, FontStyle.Normal, TextAnchor.UpperLeft, true);
+            if (passive != null) Ui.Text(new Rect(r.x + 14, r.y + 30, r.width - 28, extra - 4), passive, 12, Palette.Text, FontStyle.Normal, TextAnchor.UpperLeft, true);
             Ui.Text(new Rect(r.xMax - 174, r.y + 6, 160, 24), $"{G.S.tomes} Skill Tome{(G.S.tomes == 1 ? "" : "s")}", 12, Palette.Gold, FontStyle.Bold, TextAnchor.MiddleRight);
             for (int i = 0; i < t.Skills.Length; i++)
             {
                 var s = t.Skills[i]; int lv = h.SkillLv(i), cd = Core.Battle.SkillCooldown(s, lv);
-                float sy = r.y + 32 + extra + i * step;
+                float dh = SkillLineH(h, t, i, r.width);
                 Ui.Text(new Rect(r.x + 14, sy, r.width - 28, 20), $"A{i + 1} · {s.Name}  {Ui.ColorTag($"Lv {lv + 1}/5", Palette.Gold)}   {Ui.ColorTag(s.Cooldown > 0 ? $"cooldown {cd}" : "basic", Palette.Dim)}", 13, Palette.Text, FontStyle.Bold);
-                string bonus = lv > 0 ? Ui.ColorTag($"  +{Mathf.Min(lv, 3) * 8}% power{(lv >= 4 && s.Cooldown > 1 ? ", −1 cooldown" : "")}", Palette.Good) : "";
-                Ui.Text(new Rect(r.x + 14, sy + 20, r.width - 28, 40), SkillText.Describe(s) + bonus, 12, Palette.Dim, FontStyle.Normal, TextAnchor.UpperLeft, true);
+                Ui.Text(new Rect(r.x + 14, sy + 20, r.width - 28, dh), SkillLine(h, t, i), 12, Palette.Dim, FontStyle.Normal, TextAnchor.UpperLeft, true);
                 if (lv < Game.SkillMaxLv)
                 {
                     int cost = Game.SkillUpCost(lv); int k = i;
                     string next = lv + 1 < 4 ? "+8% power" : s.Cooldown > 1 ? "−1 cooldown" : "mastery";
                     // A featured Hunt hero with Hunt Tomes (stage R4): half the row upgrades with one Hunt Tome, whatever the level.
                     int ht = G.HuntTomesFor(h); float uw = ht > 0 ? (r.width - 28 - 8) / 2 : r.width - 28;
-                    if (Ui.Button(new Rect(r.x + 14, sy + 62, uw, tap), ht > 0 ? $"{cost} tome{(cost > 1 ? "s" : "")} · {next}" : $"Upgrade · {cost} tome{(cost > 1 ? "s" : "")} · {next}", Ui.Kind.Secondary, 12, G.CanSkillUp(h, i)))
+                    if (Ui.Button(new Rect(r.x + 14, sy + 22 + dh, uw, tap), ht > 0 ? $"{cost} tome{(cost > 1 ? "s" : "")} · {next}" : $"Upgrade · {cost} tome{(cost > 1 ? "s" : "")} · {next}", Ui.Kind.Secondary, 12, G.CanSkillUp(h, i)))
                     { if (G.SkillUp(h, k)) { Save(); Sound.I?.Play("buff"); Toast($"{s.Name} → Lv {lv + 2}"); } }
-                    if (ht > 0 && Ui.Button(new Rect(r.x + 14 + uw + 8, sy + 62, uw, tap), Loc.F("hunt.tome.button", "1 Hunt Tome ({n} left)", ("n", ht)), Ui.Kind.Primary, 12, G.CanSkillUpWithHuntTome(h, i)))
+                    if (ht > 0 && Ui.Button(new Rect(r.x + 14 + uw + 8, sy + 22 + dh, uw, tap), Loc.F("hunt.tome.button", "1 Hunt Tome ({n} left)", ("n", ht)), Ui.Kind.Primary, 12, G.CanSkillUpWithHuntTome(h, i)))
                     { if (G.SkillUpWithHuntTome(h, k)) { Save(); Sound.I?.Play("buff"); Toast(Loc.F("hunt.tome.toast", "{skill} → Lv {lv} (Hunt Tome)", ("skill", s.Name), ("lv", lv + 2))); } }
                 }
-                else Ui.Text(new Rect(r.x + 14, sy + 62, r.width - 28, tap), "Mastered", 12, Palette.Gold, FontStyle.Bold);
+                else Ui.Text(new Rect(r.x + 14, sy + 22 + dh, r.width - 28, tap), "Mastered", 12, Palette.Gold, FontStyle.Bold);
+                sy += 30 + dh + tap;
             }
             if (t.HasForms)
             {
                 // Form 2's skills share the tome levels of the same slot (A1, A2, A3).
-                float fy = r.y + 32 + extra + t.Skills.Length * step;
+                float fy = sy;
                 Ui.Text(new Rect(r.x + 14, fy, r.width - 28, 22), Ui.ColorTag($"{t.FormName} ({GameData.RoleName(t.FormRole)})", Palette.Rarity(t.Rarity)) + Ui.ColorTag("  · same skill levels", Palette.Dim), 13, Palette.Text, FontStyle.Bold);
+                sy = fy + 26;
                 for (int i = 0; i < t.FormSkills.Length; i++)
                 {
                     var s = t.FormSkills[i]; int cd = Core.Battle.SkillCooldown(s, h.SkillLv(i));
-                    float sy = fy + 26 + i * 64;
+                    float fh = FormLineH(t, i, r.width);
                     Ui.Text(new Rect(r.x + 14, sy, r.width - 28, 20), $"A{i + 1} · {s.Name}   {Ui.ColorTag(s.Cooldown > 0 ? $"cooldown {cd}" : "basic", Palette.Dim)}", 13, Palette.Text, FontStyle.Bold);
-                    Ui.Text(new Rect(r.x + 14, sy + 20, r.width - 28, 42), SkillText.Describe(s), 12, Palette.Dim, FontStyle.Normal, TextAnchor.UpperLeft, true);
+                    Ui.Text(new Rect(r.x + 14, sy + 20, r.width - 28, fh), SkillText.Describe(s), 12, Palette.Dim, FontStyle.Normal, TextAnchor.UpperLeft, true);
+                    sy += 22 + fh;
                 }
             }
             // Two lines of room (it was cut on one line at every shape: SBFIT, build 1854; L368); one line sits in the middle.
@@ -155,11 +173,10 @@ namespace Sigilbound.Client
         int AllQuestsReady => DailyReadyCount() + PeriodQuestsReady;
 
         // One quest row: name and detail, a bar, "progress · reward", and the button (enabled only when ready).
-        bool QuestRow(ref float y, float rh, string name, string detail, long v, long goal, Reward rw, bool claimed, bool ready, string lockText, bool detailLine = false)
+        bool QuestRow(Rect r, string name, string detail, long v, long goal, Reward rw, bool claimed, bool ready, string lockText, bool detailLine = false)
         {
             string reward = rw.ToString(), rewardShort = RewardShort(rw); // "20k gold, 2 Mystic, 1 Tome" when the full words would be cut
             float tap = Mathf.Max(44, Ui.Tap);
-            var r = Row(ref y, rh, 6);
             bool locked = lockText != null;
             Ui.SmallCard(r, Palette.Panel, claimed ? Palette.Gold : Palette.Line, 10);
             // Text and the button inside the frame's content columns (step 138, UI_LAYOUT.md rule 3).
@@ -210,13 +227,14 @@ namespace Sigilbound.Client
             float tap = Mathf.Max(44, Ui.Tap);
             float rh = Mathf.Max(64, tap + 12);  // the button (48 dp) fits inside its row; the three text lines sit between the frame's bands
             int rows = _questsTab == 0 ? DailyQuests.Length : _questsTab == 1 ? Retention.Weekly.Length : Retention.Monthly.Length;
-            float content = 60 + tap + Mathf.Max(48, tap) + 40 + rows * (rh + 6) + 20;
+            var cols = MenuLayout.Columns(Ui.W);
+            float content = 60 + tap + Mathf.Max(48, tap) + 40 + (rows + cols.Length - 1) / cols.Length * (rh + 6) + 20;
             _scroll = Scroller.Begin(area, _scroll, content);
             float y = 8;
             if (Ui.ScreenHeader(new Rect(Pad, y, Ui.W - Pad * 2, tap), "Quests")) GoBack();
             y += tap + 6;
             // The three tabs, each with a red count of rewards ready to claim (a number, never a bare dot).
-            var seg = new Rect(Pad, y, Ui.W - Pad * 2, Mathf.Max(48, tap));
+            var seg = new Rect(cols[0].X, y, cols[0].W, Mathf.Max(48, tap));
             int[] ready = { DailyReadyCount(), G.PeriodReadyCount(Period.Weekly), G.PeriodReadyCount(Period.Monthly) };
             int hit = Ui.Segmented(seg, QuestTabs, _questsTab, null, 13);
             float sw = (seg.width - 6) / QuestTabs.Length;
@@ -227,20 +245,23 @@ namespace Sigilbound.Client
             string sub = _questsTab == 0 ? $"{DailyQuests.Count(q => G.QuestClaimed(q.Id))}/{DailyQuests.Length} claimed · resets daily at 00:00 UTC"
                 : _questsTab == 1 ? $"{G.PeriodClaimedCount(Period.Weekly)}/{Retention.Weekly.Length} claimed · resets Monday 00:00 UTC · {Retention.ResetIn(Period.Weekly, now)}"
                 : $"{G.PeriodClaimedCount(Period.Monthly)}/{Retention.Monthly.Length} claimed · resets on the 1st, 00:00 UTC · {Retention.ResetIn(Period.Monthly, now)}";
-            Ui.TextOnArt(new Rect(Pad + 8, y, Ui.W - Pad * 2 - 16, 20), sub, 12, Palette.Text, FontStyle.Normal, TextAnchor.MiddleLeft);
+            Ui.TextOnArt(new Rect(cols[0].X + 8, y, cols[0].W - 16, 20), sub, 12, Palette.Text, FontStyle.Normal, TextAnchor.MiddleLeft);
             y += 28;
+            // Rows fill the columns left to right, the "finish all" goal first.
+            int n = 0; float y0 = y;
+            Rect Next() { var c = cols[n % cols.Length]; return new Rect(c.X, y0 + n++ / cols.Length * (rh + 6), c.W, rh); }
             if (_questsTab == 0)
                 foreach (var q in DailyQuests.OrderBy(q => q.Id == "all" ? 0 : 1))
                 {
                     int p = G.QuestProgress(q.Id); bool claimed = G.QuestClaimed(q.Id), done = p >= q.Goal;
-                    if (QuestRow(ref y, rh, q.Name, null, p, q.Goal, q.Reward, claimed, done && !claimed, null))
+                    if (QuestRow(Next(), q.Name, null, p, q.Goal, q.Reward, claimed, done && !claimed, null))
                     { var rw = G.ClaimQuest(q.Id); if (rw != null) { Save(); Sound.I?.Play(UiAudio.RewardS); RewardToast("Quest complete: " + rw, rw, _questRowBtn); } }
                 }
             else
                 foreach (var q in Retention.Of(_questsTab == 1 ? Period.Weekly : Period.Monthly).OrderBy(q => q.Counter == PeriodCounter.All ? 0 : 1))
                 {
                     string lockText = G.PeriodUnlocked(q) ? null : Words.Unlock(Game.StageLabel(q.UnlockStage - 1));
-                    if (QuestRow(ref y, rh, q.Name, null, G.PeriodProgress(q), G.PeriodGoal(q), q.Reward, G.PeriodClaimed(q), G.PeriodReady(q), lockText))
+                    if (QuestRow(Next(), q.Name, null, G.PeriodProgress(q), G.PeriodGoal(q), q.Reward, G.PeriodClaimed(q), G.PeriodReady(q), lockText))
                     { var rw = G.ClaimPeriod(q.Id); if (rw != null) { Save(); Sound.I?.Play(UiAudio.RewardM); RewardToast($"{q.Name}: {rw}", rw, _questRowBtn); } }
                 }
             Scroller.End();
@@ -252,16 +273,19 @@ namespace Sigilbound.Client
         {
             float tap = Mathf.Max(44, Ui.Tap);
             float rh = Mathf.Max(64, tap + 12) + DetailLineExtra;   // the description has its own line
-            float content = 60 + tap + 28 + Game.Achievements.Length * (rh + 6) + 20;
+            var cols = MenuLayout.Columns(Ui.W);
+            float content = 60 + tap + 28 + (Game.Achievements.Length + cols.Length - 1) / cols.Length * (rh + 6) + 20;
             _scroll = Scroller.Begin(area, _scroll, content);
             float y = 8;
             if (Ui.ScreenHeader(new Rect(Pad, y, Ui.W - Pad * 2, tap), "Achievements")) GoBack();
             y += tap + 6;
-            Ui.TextOnArt(new Rect(Pad + 8, y, Ui.W - Pad * 2 - 16, 20), $"{Game.Achievements.Count(G.AchClaimed)}/{Game.Achievements.Length} claimed · rewards for milestones", 12, Palette.Text, FontStyle.Normal, TextAnchor.MiddleLeft);
+            Ui.TextOnArt(new Rect(cols[0].X + 8, y, cols[0].W - 16, 20), $"{Game.Achievements.Count(G.AchClaimed)}/{Game.Achievements.Length} claimed · rewards for milestones", 12, Palette.Text, FontStyle.Normal, TextAnchor.MiddleLeft);
             y += 28;
+            int n = 0; float y0 = y;
+            Rect Next() { var c = cols[n % cols.Length]; return new Rect(c.X, y0 + n++ / cols.Length * (rh + 6), c.W, rh); }
             foreach (var a in Game.Achievements)
             {
-                if (QuestRow(ref y, rh, a.Name, a.Desc, G.AchProgress(a), a.Goal, a.Reward, G.AchClaimed(a), G.AchReady(a), null, true))
+                if (QuestRow(Next(), a.Name, a.Desc, G.AchProgress(a), a.Goal, a.Reward, G.AchClaimed(a), G.AchReady(a), null, true))
                 { var rw = G.ClaimAch(a.Id); if (rw != null) { Save(); Sound.I?.Play(UiAudio.RewardM); RewardToast($"{a.Name}: {rw}", rw, _questRowBtn); } }
             }
             Scroller.End();
@@ -283,6 +307,7 @@ namespace Sigilbound.Client
         // ---------- hero codex ----------
         void DrawCodex(Rect area)
         {
+            if (Ui.Landscape) { DrawCodexWide(area); return; }
             var owned = new System.Collections.Generic.HashSet<string>(G.S.heroes.Select(h => h.id));
             var groups = System.Enum.GetValues(typeof(Rarity)).Cast<Rarity>().Reverse().Select(r => (r, list: Heroes.Where(t => t.Rarity == r).ToList())).Where(g => g.list.Count > 0).ToList();
             float cell = (Ui.W - Pad * 2 - 3 * 8) / 4;
@@ -316,11 +341,15 @@ namespace Sigilbound.Client
         // Heroes / Codex tab chips; returns y below.
         float HeroTabs(float y, int discovered)
         {
-            // Mutually exclusive tabs: the segmented switch (rule 4), 48 dp tall.
             float h = Mathf.Max(48, Ui.Tap);
-            int hit = Ui.Segmented(new Rect(Pad, y, Ui.W - Pad * 2, h), new[] { $"Heroes ({G.S.heroes.Count})", $"Codex ({discovered}/{Heroes.Length})" }, _codex ? 1 : 0, null, 13);
-            if (hit >= 0 && (hit == 1) != _codex) { _codex = hit == 1; _scroll = Vector2.zero; }
+            HeroTabs(new Rect(Pad, y, Ui.W - Pad * 2, h), discovered);
             return y + h + 10;
+        }
+        void HeroTabs(Rect r, int discovered)
+        {
+            // Mutually exclusive tabs: the segmented switch (rule 4), 48 dp tall.
+            int hit = Ui.Segmented(r, new[] { $"Heroes ({G.S.heroes.Count})", $"Codex ({discovered}/{Heroes.Length})" }, _codex ? 1 : 0, null, 13);
+            if (hit >= 0 && (hit == 1) != _codex) { _codex = hit == 1; _scroll = Vector2.zero; }
         }
 
         void CodexPopup(HeroDef t, bool known)

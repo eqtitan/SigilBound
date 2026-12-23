@@ -2235,8 +2235,8 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Systems: ci
 - Symptom: on 2026-12-05, 17 build dispatches were active at once and a proof took about 58 minutes: Linux build 2.9, smoke tour 27.0, display matrix 18.4 (run 47499433458). Agents waited on proofs more than on anything else.
 - Cause: the 13-shape display matrix was a step at the end of linux-preview, after the smoke tour, although it only needs the built player. A job cannot depend on a step of another job, so nobody had split it.
-- Fix: linux-preview uploads its build (artifact sigilbound-linux-preview) right after the zip. A new display-matrix job starts with linux-preview, polls the run's artifacts until the build is there (it stops if linux-preview ends without one), runs the 13 shapes and uploads sigilbound-unity-matrix. publish-android and the Windows publish read its layout output. Expected proof time about 40 minutes.
-- Prevention: a tour that needs only the built player runs in its own job fed by the build artifact, not as a later step of the build job. CiWorkflowTests checks the hand-over comes before the smoke tour, the matrix does not need linux-preview, and the publish still waits for the layout gate.
+- Fix: linux-preview uploads its build (artifact sigilbound-linux-preview) right after the zip. A new display-matrix job starts with linux-preview, polls the run's artifacts until the build is there (it stops if linux-preview ends without one), runs the 13 shapes and uploads sigilbound-unity-matrix. publish-android and the Windows publish read its layout output. Expected proof time about 40 minutes. That polling then blocked the queue it sat in: up to six jobs a run held machines for 13 to 50 machine-minutes (132 in run 2389 on 2026-12-22, whose build was itself queued). Since then linux-build builds the player and the tour jobs `need` it.
+- Prevention: a tour that needs only the built player runs in its own job fed by the build artifact. If a job needs a step of another job, make that step its own job; never start early and poll. CiWorkflowTests checks that no job polls its own run, every tour job needs linux-build, and the publish still waits for the layout gate.
 - Related: L005, L096
 - Evidence: run 47499433458 timings (ci-speed session); .github/workflows/sigilbound-unity.yml display-matrix; unity/Tests~/CiWorkflowTests.cs
 
@@ -5393,3 +5393,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: SpringTests runs her menu wings mirrored and unmirrored and wants the same picture. A rule that picks a side by the sign of x is tested both ways. A part held up only by a collider is not at rest: its rest pose must hold with the collider taken away. An intermittent fault needs many visits in one build: capture `page` (PROOFS.md) logs every rib over 8 openings, and `lift=old` runs the cause beside the fix.
 - Related: L366, L365, L044
 - Evidence: SBWING lines and page-old / page-new shots of run 51190858431
+
+## L508 - A cue tied to "the battle is over" never fired, because the win is only declared after the last blow has been shown
+- Status: solved
+- Systems: animation
+- Symptom: the winning blow's slow motion and push-in never played, with no error. The close-up of a leaping hero lost his head, and the results panel covered the fall it followed.
+- Cause: the cue asked for `Battle.Over`, which `EndTurn` sets after the action's events have played. The close-up followed `HeadTop`, a pivot that stays put while the clip leaps.
+- Fix: the cue asks for no living foe on the last wave; the close-up follows the Head bone; the results wait 1 s after a slow-motion win. Upright, a shot that comes out nearly as far as the battle view is not taken, because it only slid the picture about.
+- Prevention: tie a cue to a state that is true on its own frame, follow bones and not pivots for anything a clip moves, and film each new cue once to see it happen (`-sbCapture=arena:stage=01-1,lead=N` reaches any moment, `speed=3` films the fast setting).
+- Related: L055, L061, L414
+- Evidence: unity/Assets/Sigilbound/Client/BattleController.ActionCam.cs, unity/Tests~/ActionCamTests.cs
