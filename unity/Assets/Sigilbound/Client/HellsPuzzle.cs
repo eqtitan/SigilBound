@@ -74,7 +74,7 @@ namespace Sigilbound.Client
         static GLTFast.GltfImport s_gltf; static Texture2D s_alb, s_mask; static bool s_failed;
 
         // Runs as a shared job (HeroModels.Shared), never in the holder's own coroutine: a view destroyed mid-load took the load
-        // with it, and no later view got the box until a restart (L508).
+        // with it, and no later view got the box until a restart (L509).
         static IEnumerator Load()
         {
             if (s_gltf != null || s_failed) yield break;

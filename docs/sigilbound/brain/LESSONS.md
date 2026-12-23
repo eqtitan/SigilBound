@@ -5394,7 +5394,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L366, L365, L044
 - Evidence: SBWING lines and page-old / page-new shots of run 51190858431
 
-## L508 - A shared load ran inside one hero's coroutine: when that view was destroyed, Hell's Puzzle never loaded again
+## L509 - A shared load ran inside one hero's coroutine: when that view was destroyed, Hell's Puzzle never loaded again
 - Status: solved
 - Systems: runtime, tests
 - Symptom: run 51233359162 logged "SBPUZZLE cam=battle reason=noBox": the box never hung and its cutscene was skipped, though damage and chains played. By the code, a player who enters a battle during the first load gets no box until a restart (not reproduced on a device).
