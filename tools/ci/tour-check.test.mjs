@@ -10,7 +10,7 @@ const make = (list, n) => ({
 const run = (tour, t, label = 'x') => report(tour, label, checkShots(readList(tour), t.files, t.log));
 
 test('the lists: every shot once, each ending where its tour ends', () => {
-  for (const [tour, n, budgets, last] of [['matrix', 49, 7, 'matrix-battle-boss-staged'], ['phone', 39, 3, 'phone-titan-1'], ['night', 60, 24, 'tap-titan-flare']]) {
+  for (const [tour, n, budgets, last] of [['matrix', 51, 7, 'matrix-battle-boss-staged'], ['phone', 39, 3, 'phone-titan-1'], ['night', 60, 24, 'tap-titan-flare']]) {
     const list = readList(tour);
     assert.equal(list.length, n, tour);
     assert.equal(new Set(list.map((s) => s.name)).size, n, tour);
@@ -34,7 +34,7 @@ test('an empty file, a lost budget line, a lost DONE line and no player at all e
   assert.equal(run('matrix', empty).ok, false);
   const noBudget = whole(); noBudget.log = noBudget.log.replace(/^SBBUDGET matrix-battle-10-6-mid.*\n/m, '');
   assert.match(run('matrix', noBudget).out[1], /no SBBUDGET line for: matrix-battle-10-6-mid$/);
-  const noDone = whole(); noDone.log = noDone.log.replace('DONE 49', '');
+  const noDone = whole(); noDone.log = noDone.log.replace('DONE 51', '');
   assert.equal(run('matrix', noDone).ok, false);
   assert.equal(run('matrix', { files: [], log: '' }).ok, false);
 });

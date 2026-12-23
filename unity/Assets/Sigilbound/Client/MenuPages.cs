@@ -226,6 +226,8 @@ namespace Sigilbound.Client
             // The camera frames the hero into the stage (App.HeroCamera.cs), clear of the line above and the buttons under it.
             _heroStage = _heroClose ? NdcBox(stage.x + 4, line.yMax + 28, stage.xMax - 4, btns.y - 6) : NdcBox(stage.x + 4, line.yMax + 26, stage.xMax - 4, btns.y - 24);
             _heroBox = null;
+            // A hero still loading shows the portrait card in the stage, as on Home, never an empty glow.
+            LoadingPlaceholder.DrawStage(Rect.MinMaxRect(stage.x + 4, line.yMax + 26, stage.xMax - 4, btns.y - 24), _lineup);
             // Left pane first in the draw order is the header: it never scrolls.
             if (Ui.ScreenHeader(Ui.ToRect(L.Header), t.Name)) { GoBack(); return; }
             Ui.TextOnArt(line, $"{Ui.ColorTag(Ui.Stars(h.stars), Palette.Gold)}  {Tag(t)}", 13, Palette.Text);
@@ -257,7 +259,9 @@ namespace Sigilbound.Client
             Scroller.End();
             Column(0, 0);
             if (rc > right.height + 1) ScrollFade(right, scroll.y, rc);
+            _heroPaneMax = Mathf.Max(0, rc - right.height);
         }
+        float _heroPaneMax;   // how far the skills pane scrolls (the matrix tour shoots its end)
 
         // Level, stats and gear, one card under the other.
         void HeroGrowth(HeroSave h, HeroDef t, ref float y, float tap, Rect view, Vector2 scroll)
