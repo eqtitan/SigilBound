@@ -5,6 +5,8 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-22 | Hell's Puzzle always hangs | tester
+fix: Hell's Puzzle no longer goes missing until a restart when a battle starts while it is still loading.
 ## 2026-12-22 | Hask's shield
 fix: Hask's shield is dull green in a steel frame, as in his portrait, and the inside of his shoulder guards is dark steel.
 
