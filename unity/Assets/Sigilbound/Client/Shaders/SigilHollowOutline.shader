@@ -17,6 +17,7 @@ Shader "Sigilbound/HollowOutline"
         [Enum(UnityEngine.Rendering.CullMode)] _Cull ("Cull (Front = inverted hull, Off = mask)", Float) = 1
         [Enum(UnityEngine.Rendering.CompareFunction)] _StencilComp ("Stencil test (NotEqual = outline, Always = mask)", Float) = 6
         [Enum(UnityEngine.Rendering.StencilOp)] _StencilPass ("Stencil pass (Keep = outline, Replace = mask)", Float) = 0
+        _StencilRef ("Stencil number of this enemy (16 to 112 in steps of 16)", Float) = 16
         _ColorMask ("Colour mask (15 = outline, 0 = mask)", Float) = 15
         _OffsetF ("Depth offset factor (mask -1)", Float) = 0
         _OffsetU ("Depth offset units (mask -1)", Float) = 0
@@ -32,9 +33,9 @@ Shader "Sigilbound/HollowOutline"
         Offset [_OffsetF], [_OffsetU]
         Stencil
         {
-            Ref 64
-            ReadMask 64
-            WriteMask 64
+            Ref [_StencilRef]     // this enemy's own number (HollowLook), in bits 16, 32 and 64
+            ReadMask 112
+            WriteMask 112
             Comp [_StencilComp]
             Pass [_StencilPass]
         }
@@ -48,6 +49,7 @@ Shader "Sigilbound/HollowOutline"
             float _Cull;
             float _StencilComp;
             float _StencilPass;
+            float _StencilRef;
             float _ColorMask;
             float _OffsetF;
             float _OffsetU;

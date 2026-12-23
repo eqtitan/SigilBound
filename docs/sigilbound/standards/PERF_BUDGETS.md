@@ -26,8 +26,9 @@ Hero triangles are most of the frame: battle-mid at High is 88k hero triangles, 
 been read off a phone.
 
 **Battlefield surfaces and leaf cards (PR #316, Medium and up):** a ground pixel reads two or three more textures and a prop one
-to three. On CI's software renderer a two-second capture of stage 5-1 took 36 s instead of 23 s. The cost on a phone is not
-measured. Low keeps the plain paint, so it is the fallback if a phone can't hold its frame rate.
+to three. On a software renderer a two-second capture of stage 5-1 costs about 130 CPU seconds against main's 123 (it was 163 while
+the PC build forced anisotropic filtering, L513). The cost on a phone is not measured. The 11 textures are estimated at 6.9 MB of APK.
+Low keeps the plain paint, so it is the fallback if a phone can't hold its frame rate.
 
 ### 1b. Frame time, loading, memory (CI perf tour, High, 960x540; spread = the step 149 behaviour)
 
