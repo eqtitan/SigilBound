@@ -5,6 +5,9 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-23 | Capes on Low graphics
+fix: On Low graphics, the capes of Ulfgar, Leofric, Pyrrhus and Stormbearer hang down their backs instead of sticking out behind them.
+
 ## 2026-12-23 | Battlefields come alive
 new: Battlefields have real ground: grass, sand, mud, cracked earth and stone you can see up close.
 new: Trees and bushes have leaves, and grass grows round the fight and moves in the wind.
