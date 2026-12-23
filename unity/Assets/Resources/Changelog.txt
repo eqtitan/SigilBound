@@ -7,6 +7,8 @@
 
 ## 2026-12-23 | Malachar's shield and gauntlets
 fix: Malachar's shield is dark wood in a grey steel frame, and his forearms and gauntlets are dark plate, as in his portrait.
+## 2026-12-22 | Bastian's grey cape
+fix: Bastian's cape and hood are dark worn grey, as on his portrait card, instead of pale or blue.
 ## 2026-12-22 | Hell's Puzzle always hangs | tester
 fix: Hell's Puzzle no longer goes missing until a restart when a battle starts while it is still loading.
 ## 2026-12-22 | Hask's shield
