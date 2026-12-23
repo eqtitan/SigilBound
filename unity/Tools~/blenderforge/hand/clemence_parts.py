@@ -105,7 +105,7 @@ sw.lathe([(0, -.054), (.0150, -.056), (.0215, -.066), (.0225, -.076), (.0175, -.
 sword = sw.build("clemence_sword", METAL)
 
 # ---------- shield: 0.80 m across, stepped gold rim, bronze dome boss in a gold ring; front is -Y ----------
-sh = Part(); SEG = 40; RL, BR = .352, .158
+sh = Part(); SEG = 36; RL, BR = .352, .158
 sh.lathe([(RL - .004, .016), (.386, .018), (.400, .006), (.398, -.010), (.384, -.022), (.372, -.022), (.367, -.015), (.358, -.015), (RL - .004, -.006), (RL - .004, .016)], RECT["rim"], SEG, "y")
 dome = lambda r, d: -.004 - d * (1 - (r / RL) ** 2)      # the glass bulges toward the enemy
 yb = dome(BR, .070)
@@ -115,7 +115,7 @@ sh.lathe([(0, yb - .070), (.036, yb - .068), (.076, yb - .057), (.112, yb - .039
 P = [[(x + .008 * math.cos(a), y + .008 * math.sin(a) * cy, z + .008 * math.sin(a) * cz) for a in [2 * math.pi * (k % 6) / 6 for k in range(7)]] for x, y, z, cy, cz in ((0, yb + .006, .150, .3, -1), (0, .066, .158, .7, -.7), (0, .086, .172, 1, 0), (0, .086, .245, 1, 0), (0, .060, .315, .7, .7), (0, .010, .358, .3, 1))]
 P = [[tuple(np.mean(P[0][:6], 0))] * 7] + P + [[tuple(np.mean(P[-1][:6], 0))] * 7]; sh.grid(P, RECT["dark"], swap=True)
 solid = sh.build("shield_solid", METAL)
-ln = Part(); RI, RO = BR + .010, RL - .003; rr = [RI, .200, .240, .280, .318, RO]   # tucks about 1 mm into the boss ring and the rim
+ln = Part(); RI, RO = BR + .010, RL - .003; rr = [RI, .260, RO]   # tucks about 1 mm into the boss ring and the rim
 ln.lathe([(r, dome(r, .070)) for r in rr], (0, 0, 1, 1), SEG, "y")
 lens = ln.build("shield_lens", GLASS)
 for l in lens.data.loops: q = lens.data.vertices[l.vertex_index].co; lens.data.uv_layers[0].data[l.index].uv = (.5 + q.x / (2 * RL), .5 + q.z / (2 * RL))   # the glass map is a plain front view of the disc

@@ -200,7 +200,7 @@ if __name__ == "__main__":
             if p["name"] in Z.files and len(Z[p["name"]]) == len(p["F"]): ok = Z[p["name"]]; p["F"], p["m"] = p["F"][ok], p["m"][ok]
     if "--moves" in sys.argv:                                    # every move she makes, for cut_hidden.py
         mv = {"names": np.array([p["name"] for p in s.P])}; [mv.update({f"F{i}": p["F"]}) for i, p in enumerate(s.P)]
-        for c, u in [(c, u) for c in MOVES for u in (.05, .3, .55, .8, .98)]: M = s.b.mats(C, c, u); mv.update({f"{c}@{u}|{i}": bt.skin(M, p["V"], p["J"], p["W"]).astype("f4") for i, p in enumerate(s.P)})
+        for c, u in [(c, u) for c in MOVES for u in (.05, .18, .3, .42, .55, .68, .8, .9, .98)]: M = s.b.mats(C, c, u); mv.update({f"{c}@{u}|{i}": bt.skin(M, p["V"], p["J"], p["W"]).astype("f4") for i, p in enumerate(s.P)})
         M = bl.cardpose(s.b, C); mv.update({f"card|{i}": bt.skin(M, p["V"], p["J"], p["W"]).astype("f4") for i, p in enumerate(s.P)}); np.savez(os.path.join(OUT, "moves.npz"), **mv); sys.exit()
     sc = {"names": np.array([p["name"] for p in s.P])}; Ms = {f"{c}@{u}": s.b.mats(C, c, u) for c, u in bl.POSES}; Ms["card"] = bl.cardpose(s.b, C); Ms["bind"] = np.stack([np.eye(4)] * len(s.b.joints))
     for i, p in enumerate(s.P):
