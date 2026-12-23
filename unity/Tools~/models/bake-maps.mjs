@@ -25,6 +25,7 @@ import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
 import jpeg from "jpeg-js";
 import { PNG } from "pngjs";
 import { flatShare, SOUP_SHARE } from "./weld-hd.mjs";
+import { isGlassMesh } from "./glass-parts.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const DIR = path.join(HERE, "heroes_hd");
@@ -54,6 +55,7 @@ export async function readHero(file) {
   const P = [], N = [], U = [], I = [];
   let base = 0;
   for (const mesh of doc.getRoot().listMeshes()) for (const prim of mesh.listPrimitives()) {
+    if (isGlassMesh(mesh)) continue;   // a glass part (SB_Glass): no AO cast on the arm behind it, and its own 0-1 UVs must not bake into the body atlas
     if (prim.getMode() !== 4) continue;
     const pos = prim.getAttribute("POSITION"), uv = prim.getAttribute("TEXCOORD_0"), nrm = prim.getAttribute("NORMAL"), ind = prim.getIndices();
     if (!pos || !uv || !ind) continue;

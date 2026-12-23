@@ -1255,7 +1255,10 @@ namespace Sigilbound.Client
                 if (lod != null)
                 {
                     yield return HeavySlot(); sw.Restart();
-                    full = gltf.Meshes != null && gltf.Meshes.Count == 1 ? gltf.Meshes.First() : null;
+                    // The body is the one mesh; a hero with a glass part (HeroGlass, SB_Glass slot) also has the small lens mesh,
+                    // and the LOD (built by prepare-models for the body only) goes on the largest mesh. One mesh: as before.
+                    full = gltf.Meshes != null && gltf.Meshes.Count == 1 ? gltf.Meshes.First()
+                        : gltf.Meshes != null && gltf.Meshes.Count > 1 ? gltf.Meshes.OrderByDescending(m => m.vertexCount).First() : null;
                     lodMesh = BuildLodMesh(full, lod, id, lodLevel);
                     if (lodMesh != null) full.UploadMeshData(true); // never drawn in a LOD1 entry: drop its CPU copy
                     tLod = sw.Elapsed.TotalMilliseconds;
@@ -1591,10 +1594,10 @@ namespace Sigilbound.Client
             foreach (var r in holder.GetComponentsInChildren<Renderer>(true))
             {
                 r.forceRenderingOff = true;
-                var mats = r.sharedMaterials;
-                for (int i = 0; i < mats.Length; i++) mats[i] = bk.Mat;
-                r.sharedMaterials = mats;
-                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
+                // Every slot gets the hero's painted material, except a glass part's SB_Glass slot (HeroGlass): a hero without
+                // that slot gets exactly what it got before. A glass-only renderer casts no shadow.
+                bool glassOnly = HeroGlass.Dress(r, bk.Mat);
+                r.shadowCastingMode = glassOnly ? UnityEngine.Rendering.ShadowCastingMode.Off : UnityEngine.Rendering.ShadowCastingMode.On;
                 if (r is SkinnedMeshRenderer smr)
                 {
                     smr.updateWhenOffscreen = true;
