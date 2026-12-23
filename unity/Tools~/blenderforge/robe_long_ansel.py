@@ -1,10 +1,10 @@
 """Ansel's floor-length robe (owner decision ansel-long-robe, option B, 2026-12-22): his card shows the crimson robe with its gold
 stole bands down to the feet, the model stopped at the knee over dark trousers and brown boots.
 
-    py robe_long_ansel.py SRC.glb OUT_DIR [--top 0.92] [--hem 0.035] [--seg 48] [--rings 7] [--chains 8] [--bones 3]
+    py robe_long_ansel.py SRC.glb OUT_DIR [--top 0.92] [--hem 0.035] [--seg 48] [--rings 7] [--chains 12] [--bones 3]
 
 Adds a closed underskirt (outside + lining, joined at the waist and hem) from just inside the robe's knee-length hem down to the
-floor, on a full ring of Skirt-kind spring chains sb_0..7 (the gown recipe, docs/sigilbound/art/GEAR_PHYSICS.md: the solver's
+floor, on a full ring of Skirt-kind spring chains sb_0..11 (the gown recipe, docs/sigilbound/art/GEAR_PHYSICS.md: the solver's
 HoldThighR / HoldCalfR keep every chain outside the legs; ring_blend.py's back-seam blend is built in here). The legs it hides
 (trouser and boot shafts between the boot feet and the robe) are removed and capped, so the hero stays in his Rare band. The
 skirt takes his own robe's texels, no new paint: crimson quads a window of the tunic's crimson, the gold hem band and the two
@@ -24,7 +24,7 @@ ap.add_argument("--top", type=float, default=0.92)
 ap.add_argument("--waist", type=float, default=1.0, help="the skirt's top ring: a straight seam just outside the tunic, over its folded hem (the rings below and the chain joints keep their --top spacing)")
 ap.add_argument("--over", type=float, default=0.006, help="how far outside the tunic the seam sits (m)"); ap.add_argument("--hem-start", type=float, default=0.62, help="the front/back kick grows from here down"); ap.add_argument("--hem", type=float, default=0.035)
 ap.add_argument("--seg", type=int, default=48); ap.add_argument("--rings", type=int, default=7)
-ap.add_argument("--chains", type=int, default=8); ap.add_argument("--bones", type=int, default=3)
+ap.add_argument("--chains", type=int, default=12, help="12, not 8: lying on the floor the cloth between two chains 45 deg apart curved 3-6 cm inside their line and went under the ground (L516); 12 x 3 + his 2 = 38 joints of the 48 budget"); ap.add_argument("--bones", type=int, default=3)
 ap.add_argument("--margin", type=float, default=0.05, help="m between the legs (T-pose) and the skirt")
 ap.add_argument("--flare", type=float, default=1.22, help="hem half-depth front/back over the top ring's (room for a step)")
 ap.add_argument("--cut-top", type=float, default=0.55, help="legs are cut only below this (the tunic hem above stays whole)")
@@ -147,6 +147,32 @@ caps = np.array(caps)
 for _ in range(3):   # smooth round each ring, never inside the legs' clearance nor outside the tunic where it covers the skirt
     sm = (np.roll(rings[:, :-1], 1, 1) + 2 * rings[:, :-1] + np.roll(rings[:, :-1], -1, 1)) / 4; sm = np.c_[sm, sm[:, :1]]
     rings[1:] = np.minimum(np.maximum(rings[1:], sm[1:]), caps[1:])
+# hang straight across from knee to knee: each ring is its own convex hull (never outside the tunic where it covers the skirt). The
+# legs' clearance dipped 6 cm in between his knees at the front, inside the line of the two chains there; lying on the floor that cloth
+# lay under the chains and the ground cut the hem out of the kneel and the death (build 51215106474, gear_sim hem_under, L516)
+def hull_r(r):
+    ang = th[:-1]; P = np.c_[r[:-1] * np.sin(ang), r[:-1] * np.cos(ang)]
+    o = sorted(range(len(P)), key=lambda k: (P[k, 0], P[k, 1])); cr = lambda O, A, B: (A[0] - O[0]) * (B[1] - O[1]) - (A[1] - O[1]) * (B[0] - O[0])
+    lo, up = [], []
+    for k in o:
+        while len(lo) >= 2 and cr(P[lo[-2]], P[lo[-1]], P[k]) <= 0: lo.pop()
+        lo.append(k)
+    for k in reversed(o):
+        while len(up) >= 2 and cr(P[up[-2]], P[up[-1]], P[k]) <= 0: up.pop()
+        up.append(k)
+    H = P[lo[:-1] + up[:-1]]; out = r.copy()
+    for s in range(S + 1):
+        d = np.array([math.sin(th[s]), math.cos(th[s])]); best = r[s]
+        for m in range(len(H)):
+            p0, p1 = H[m], H[(m + 1) % len(H)]; e = p1 - p0; den = d[0] * (-e[1]) - d[1] * (-e[0])
+            if abs(den) < 1e-12: continue
+            tt = (p0[0] * (-e[1]) - p0[1] * (-e[0])) / den; u = (d[0] * p0[1] - d[1] * p0[0]) / den
+            if tt > 0 and -1e-9 <= u <= 1 + 1e-9: best = max(best, tt)
+        out[s] = best
+    return out
+hull_gain = [float((hull_r(rings[i]) - rings[i]).max()) for i in range(R + 1)]
+rings[1:] = np.minimum(np.array([hull_r(rings[i]) for i in range(1, R + 1)]), caps[1:])
+print("[robe] convex rings: most filled per ring (m)", [round(g, 3) for g in hull_gain])
 print("[robe] ring radius front/side/back:", [(round(r[S // 2], 3), round(r[3 * S // 4], 3), round(r[0], 3)) for r in rings[[0, R // 2, R]]])
 THR = np.tile(th, (R + 1, 1))   # per ring angles: the stole columns keep their |x| down a skirt that widens
 def pt(i, s, inset=0.0):
@@ -185,7 +211,7 @@ def ring_at(t_, i, inset=0.003):
 used = [int(n["name"].split("_")[1]) for n in nodes if n.get("name", "").startswith("sb_") and n["name"].count("_") == 2]
 assert not any(u < 20 for u in used), "skirt chains exist already"
 # the leg colliders (Core/Rig/BodyColliderData.cs, Ansel's row: thigh_l 0.136, calf_l 0.075, thigh_r 0.131, calf_r 0.072) plus the
-# skirt's JointRadius 0.025: a chain joint inside one at rest fails PhysicsTests and starts the solver pushing; such a joint moves
+# skirt's JointRadius 0.03: a chain joint inside one at rest fails PhysicsTests and starts the solver pushing; such a joint moves
 # straight out from the pelvis axis until clear (the cloth's skin follows its bind, so its rest shape does not change)
 LEGCAP = [("thigh_l", "calf_l", 0.136), ("calf_l", "foot_l", 0.075), ("thigh_r", "calf_r", 0.131), ("calf_r", "foot_r", 0.072)]
 def seg_d(p, a_, b_):
@@ -193,7 +219,7 @@ def seg_d(p, a_, b_):
 def clear_of_legs(p):
     p = p.copy()
     for _ in range(60):
-        if all(seg_d(p, Gw[h.names.index(a_)][:3, 3], Gw[h.names.index(b_)][:3, 3]) >= r_ + 0.025 + 0.004 for a_, b_, r_ in LEGCAP): break
+        if all(seg_d(p, Gw[h.names.index(a_)][:3, 3], Gw[h.names.index(b_)][:3, 3]) >= r_ + 0.03 + 0.004 for a_, b_, r_ in LEGCAP): break   # r + JointRadius + 4 mm
         d = np.array([p[0] - cx, 0.0, p[2] - cz]); p += 0.002 * d / max(np.linalg.norm(d), 1e-9)
     return p
 chains = []

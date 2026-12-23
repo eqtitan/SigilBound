@@ -334,6 +334,10 @@ static class PhysicsTests
         var capeLegs = new HashSet<string>(File.Exists(capeLegsFile) ? File.ReadAllLines(capeLegsFile).Where(l => l.Length > 0 && l[0] != '#' && l.Contains(" n=")).Select(l => l.Split(' ')[0]) : new string[0]);
         check(capeLegs.Count > 0 && File.ReadAllText(Path.Combine(models, "..", "..", "..", "..", ".github", "workflows", "sigilbound-unity.yml")).Contains("cape_legs.mjs --check"),
               $"physics: the cape-in-legs check runs in the checks job and lists {capeLegs.Count} heroes (cape_legs_baseline.txt)");
+        // the hem-under-the-floor gate (hem_floor.mjs --check in the checks job, L516): every clip of every floor-length robe it lists, High and Low
+        var hemFloor = Path.Combine(models, "..", "hem_floor.mjs");
+        check(File.Exists(hemFloor) && File.ReadAllText(hemFloor).Contains("HEROES = [\"ansel\"") && File.ReadAllText(Path.Combine(models, "..", "..", "..", "..", ".github", "workflows", "sigilbound-unity.yml")).Contains("node unity/Tools~/models/hem_floor.mjs --check"),
+              "physics: the hem-under-the-floor check runs in the checks job and judges Ansel's floor-length robe (hem_floor.mjs, L516)");
         foreach (var f in Directory.GetFiles(models, "SB_Hero_*_HD.glb").OrderBy(x => x))
         {
             var id = Path.GetFileName(f).Substring(8); id = id.Substring(0, id.Length - 7);

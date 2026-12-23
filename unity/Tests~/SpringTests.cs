@@ -162,6 +162,37 @@ static class SpringTests
                   $"spring: on Low a floor chain lies along the floor from a hand on it (reach {reach * 100:0} cm, highest joint {high * 100:0} cm), a chain without FloorGrip is unchanged ({reach0 * 100:0} cm)");
         }
 
+        // 4d. FloorRoll (L516): a chain bone low over the floor turns about its own length so its ring tangent (the way to the next chain)
+        //     lies level. A body on its side rolled the ring's tangents upright and the cloth between two chains went under the ground
+        //     while the bones sat on it (Ansel's kneel and death, build 51215106474); bones up off the floor keep their turn
+        {
+            var ar = new[] { new SQuat(0, 0, (float)Math.Sin(Math.PI / 4), (float)Math.Cos(Math.PI / 4)) }; var ap = new[] { new SVec(0, 0.115f, 0) };
+            var caps = new[] { ChainKinds.Ground() };
+            SpringSolver Lie(float roll) { var s = Rig(8, new SpringRig { JointRadius = 0.03f, FloorRoll = roll }); s.Update(1 / 60f, ar, ap, caps, 1, true); return s; }
+            // per joint: how far its ring tangent tips out of level (0 level .. 1 upright), across its bone
+            float[] Tilt(SpringSolver s)
+            {
+                var w = new SQuat[s.Joints]; var t = new float[s.Joints];
+                for (int i = 0; i < s.Joints; i++)
+                {
+                    int c = i / 3; double a = c * 2 * Math.PI / 8; var o = new SVec((float)Math.Sin(a), 0, (float)Math.Cos(a)); var ax = new SVec(0.03f * o.X, -0.2f, 0.03f * o.Z);
+                    w[i] = (i % 3 == 0 ? ar[0] : w[i - 1]) * s.Local[i];
+                    var b = w[i].Rotate(ax).Normalized; var tg = w[i].Rotate(SVec.Cross(ax.Normalized, o).Normalized); tg = (tg - b * SVec.Dot(tg, b)).Normalized;
+                    t[i] = Math.Abs(tg.Y);
+                }
+                return t;
+            }
+            var on = Lie(1f); var off = Lie(0f); float[] tOn = Tilt(on), tOff = Tilt(off);
+            var low = Enumerable.Range(0, on.Joints).Where(i => off.Tail(i).Y < 0.03f + 0.01f).ToArray();
+            var high = Enumerable.Range(0, on.Joints).Where(i => off.Tail(i).Y > 0.03f + SpringSolver.FloorRollBand + 0.02f && on.Tail(i).Y > 0.03f + SpringSolver.FloorRollBand + 0.02f && (i % 3 == 0 || off.Tail(i - 1).Y > 0.2f)).ToArray();
+            float worstOff = low.Length > 0 ? low.Max(i => tOff[i]) : 0f, worstOn = low.Length > 0 ? low.Max(i => tOn[i]) : 1f;
+            float moved = high.Length > 0 ? high.Max(i => QDist(on.Local[i], off.Local[i])) : 1f;
+            check(low.Length >= 4 && worstOff > 0.4f && worstOn < 0.15f && high.Length > 0 && moved < 1e-4f,
+                  $"spring: FloorRoll lays the ring tangent of a bone on the floor level ({low.Length} bones: tipped {worstOff:0.00} without, {worstOn:0.00} with) and leaves the {high.Length} bones up off the floor alone (L516)");
+            check(SpringRigs.Of("ansel", ChainKind.Skirt).FloorRoll > 0f && SpringRigs.Of("ansel", ChainKind.Skirt).JointRadius >= 0.03f,
+                  "spring: Ansel's floor-length robe rolls level on the floor and keeps its joints 3 cm up, so no hem goes under the ground (hem_floor.mjs, L516)");
+        }
+
         // 5. a long gap (pause, off screen) restarts from rest instead of exploding
         {
             var s = Rig(8); var ar = new[] { SQuat.Identity }; var ap = new[] { new SVec(0, 0.9f, 0) }; var none = new SCapsule[0];

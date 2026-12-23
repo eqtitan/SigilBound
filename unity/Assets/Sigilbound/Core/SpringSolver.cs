@@ -87,6 +87,9 @@ namespace Sigilbound.Core
         public int StepsTaken { get; private set; }
         // a gown holding the legs (SpringRig.HoldThighR / HoldCalfR): each chain's outward direction in its anchor's space, and the
         // legs the game feeds in every frame
+        // SpringRig.FloorRoll: each joint's ring tangent (the way to the next chain) in its own frame, null without FloorRoll
+        readonly SVec[] _side;
+        public const float FloorRollBand = 0.08f, FloorRollTip = 0.25f;   // eased in over the last 8 cm above the floor; in full once the tangent tips 0.25
         readonly SVec[] _out; readonly float[] _need; readonly int[] _root; readonly SCapsule[] _legs = new SCapsule[4]; SVec _hips, _down; bool _haveLegs; readonly float _half; float _stand = 1f;
         // What the last step did to each joint (screenshot tour SBSPRING, diagnosis only; nothing reads it back):
         // HitBody / HitGround = pushed out of a body capsule / the floor, HitClamp = held at the swing limit (MaxAngle).
@@ -105,6 +108,12 @@ namespace Sigilbound.Core
             _out = new SVec[n]; _need = new float[n]; _root = new int[n]; var mid = new SVec(0, 0, 0); int roots = 0;
             for (int i = 0; i < n; i++) { _root[i] = parent[i] < 0 ? i : _root[parent[i]]; if (parent[i] < 0) { mid += lpos[i]; roots++; } }
             for (int i = 0; i < n; i++) { var d = lpos[_root[i]] - mid * (1f / Math.Max(1, roots)); _out[i] = d.Length > 1e-4f ? d.Normalized : new SVec(0, 0, 0); }
+            if (Rig.FloorRoll > 0f)
+            {
+                _side = new SVec[n]; var brot = new SQuat[n];
+                for (int i = 0; i < n; i++) brot[i] = parent[i] < 0 ? lrot[i] : brot[parent[i]] * lrot[i];
+                for (int i = 0; i < n; i++) { int r = _root[i]; var tg = SVec.Cross(lrot[r].Rotate(axis[r]).Normalized, _out[i]); if (tg.Length > 0.5f) _side[i] = brot[i].Inverse.Rotate(tg.Normalized); }
+            }
             var az = new System.Collections.Generic.List<double>(); for (int i = 0; i < n; i++) if (parent[i] < 0 && _out[i].Length > 0.5f) az.Add(Math.Atan2(_out[i].X, _out[i].Z));
             az.Sort(); double gap = 0; for (int i = 0; i < az.Count; i++) gap = Math.Max(gap, i > 0 ? az[i] - az[i - 1] : az[0] + 2 * Math.PI - az[az.Count - 1]);
             _half = (float)Math.Min(0.7, gap / 2);
@@ -601,11 +610,26 @@ namespace Sigilbound.Core
                     _prev[i] = _started ? _cur[i] + (next - _cur[i]) * grip : next;
                     _cur[i] = next;
                 }
-                var q = (SQuat.FromTo(boneDir, next - head) * restR).Normalized;
+                var q = FloorRoll(i, (SQuat.FromTo(boneDir, next - head) * restR).Normalized, head, next, jr);
                 _rot[i] = q; _head[i] = head;
                 Local[i] = (pr.Inverse * q).Normalized;
             }
             if (Rig.Sheet > 0f && !kinematic) SheetPass(anchorRot, anchorPos, caps, nCaps, jr);
+        }
+
+        // SpringRig.FloorRoll (gear_sim.mjs floorRoll): a bone low over the floor turns about its own length so its ring tangent lies level.
+        // A swing (FromTo) keeps the roll the body's lean gave the chain: kneeling and falling the tangent stood near upright, and the
+        // cloth between two chains went under the ground while the bones sat on it (L516). A near-upright bone is left alone: every
+        // tangent of it is near level already, and the one exactly level is a quarter turn away.
+        SQuat FloorRoll(int i, SQuat q, SVec head, SVec next, float jr)
+        {
+            if (_side == null || _side[i].Length < 0.5f) return q;
+            float f = Math.Min(1f, Math.Max(0f, 1f - (next.Y - jr) / FloorRollBand)) * Math.Min(1f, Rig.FloorRoll); if (f <= 0f) return q;
+            var a = (next - head).Normalized; var s = q.Rotate(_side[i]); s = (s - a * SVec.Dot(s, a)).Normalized;
+            var tg = SVec.Cross(a, new SVec(0, 1, 0)); if (tg.Length < 1e-3f) return q; tg = tg.Normalized; if (SVec.Dot(tg, s) < 0f) tg = tg * -1f;
+            float k = f * Math.Min(1f, Math.Abs(s.Y) / FloorRollTip); if (k <= 0f) return q;
+            float ang = (float)Math.Atan2(SVec.Dot(SVec.Cross(s, tg), a), SVec.Dot(s, tg)) * k, sn = (float)Math.Sin(ang / 2);
+            return (new SQuat(a.X * sn, a.Y * sn, a.Z * sn, (float)Math.Cos(ang / 2)) * q).Normalized;
         }
 
         // Push joint i's tail (next) out of the capsules (two passes): the tip as a point, or with SpringRig.Segments the whole bone

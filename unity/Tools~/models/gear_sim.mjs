@@ -80,6 +80,8 @@ const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], sub = (a, b) => [
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const len = (a) => Math.hypot(a[0], a[1], a[2]), nrm = (a) => { const l = len(a); return l > 1e-9 ? mul(a, 1 / l) : [0, 0, 0]; };
 const qmul = (a, b) => [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0], a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]];
+// SpringRig.FloorRoll: the roll eases in over the last 8 cm above the floor, and in full once the tangent tips 0.25 (Core/SpringSolver.cs)
+const FLOOR_ROLL_BAND = 0.08, FLOOR_ROLL_TIP = 0.25;
 const qinv = (q) => [-q[0], -q[1], -q[2], q[3]];
 const qn = (q) => { const l = Math.hypot(...q); return l > 1e-9 ? q.map((x) => x / l) : [0, 0, 0, 1]; };
 const qrot = (q, v) => { const u = [q[0], q[1], q[2]], t = mul(cross(u, v), 2); return add(add(v, mul(t, q[3])), cross(u, t)); };
@@ -118,6 +120,11 @@ export class Solver {
     const n = parent.length; this.L = axis.map((a) => Math.max(1e-5, len(a)));
     this.cur = Array(n).fill(null); this.prev = Array(n).fill(null); this.head = Array(n); this.rot = Array(n); this.flat = Array(n).fill(false); this.lie = Array(n).fill(false); this.arot = Array(n);
     this.local = lrot.slice(); this.started = false; this.acc = 0;
+    if (rig.FloorRoll > 0) {   // SpringRig.FloorRoll (Core/SpringSolver.cs): each joint's ring tangent (towards the next chain) in its own frame
+      const brot = []; this.side = Array(n).fill(null);
+      for (let i = 0; i < n; i++) brot[i] = parent[i] < 0 ? lrot[i] : qmul(brot[parent[i]], lrot[i]);
+      for (let i = 0; i < n; i++) { const c = this.chainOf[i], r = this.rootOf[c], o = this.out[c]; if (!o) continue; const tg = cross(nrm(qrot(lrot[r], axis[r])), o); if (len(tg) > 0.5) this.side[i] = qrot(qinv(brot[i]), nrm(tg)); }
+    }
     // the joint's place down its chain, 0 at the root .. 1 at the last joint (SpringRig.StiffnessTip, Core/SpringSolver.cs)
     const depth = [], root = [], deepest = Array(n).fill(0);
     for (let i = 0; i < n; i++) { depth[i] = parent[i] < 0 ? 0 : depth[parent[i]] + 1; root[i] = parent[i] < 0 ? i : root[parent[i]]; deepest[root[i]] = Math.max(deepest[root[i]], depth[i]); }
@@ -172,6 +179,18 @@ export class Solver {
     const t = zs > 0 ? zs : this.zigAmount();
     let b = fold; if (restR[0] * b[0] + restR[1] * b[1] + restR[2] * b[2] + restR[3] * b[3] < 0) b = b.map(x => -x);
     return qn(restR.map((x, k) => x + (b[k] - x) * t));
+  }
+  // SpringRig.FloorRoll (Core/SpringSolver.FloorRoll): a robe bone low over the floor turns about its own length so its ring tangent
+  // (the way to the next chain) lies level. Kneeling and falling the body's lean rolled the chains, the tangent stood near upright and
+  // the cloth between two chains went 8 cm under the ground while the bones sat on it (Ansel, build 51215106474, L516)
+  floorRoll(i, q, head, next, jr) {
+    const s0 = this.side && this.side[i]; if (!s0) return q;
+    const f = Math.min(1, Math.max(0, 1 - (next[1] - jr) / FLOOR_ROLL_BAND)) * Math.min(1, this.rig.FloorRoll); if (f <= 0) return q;
+    const a = nrm(sub(next, head)); let s = qrot(q, s0); s = nrm(sub(s, mul(a, dot(s, a))));
+    let tg = cross(a, [0, 1, 0]); if (len(tg) < 1e-3) return q; tg = nrm(tg); if (dot(tg, s) < 0) tg = mul(tg, -1);
+    const k = f * Math.min(1, Math.abs(s[1]) / FLOOR_ROLL_TIP); if (k <= 0) return q;   // a bone near upright: every tangent is near level already
+    const ang = Math.atan2(dot(cross(s, tg), a), dot(s, tg)) * k, sn = Math.sin(ang / 2);
+    return qn(qmul([a[0] * sn, a[1] * sn, a[2] * sn, Math.cos(ang / 2)], q));
   }
   restOf(pr, i) {   // Core/SpringSolver.RestOf: a swept fan's root turned about the back's vertical (SpringRig.Sweep), eased out while it folds
     const sg = this.parent[i] < 0 && this.sweepSg ? this.sweepSg[i] : 0;
@@ -494,7 +513,7 @@ export class Solver {
       if (this.rig.HoldThighR > 0 && this.rig.HoldCalfR > 0 && this.legs) next = this.contain(i, head, next, L, aRot, aPos);
       if (this.layN && next[1] < jr) { next = [next[0], jr, next[2]]; next = add(head, mul(nrm(sub(next, head)), L)); }   // LayFlat: tips above the floor before the lay (L364)
       if (!kinematic) { this.prev[i] = this.started ? add(this.cur[i], mul(sub(next, this.cur[i]), grip)) : next; this.cur[i] = next; }
-      const q = qn(qmul(fromTo(boneDir, sub(next, head)), restR));
+      const q = this.floorRoll(i, qn(qmul(fromTo(boneDir, sub(next, head)), restR)), head, next, jr);
       this.rot[i] = q; this.head[i] = head; this.local[i] = qn(qmul(qinv(pr), q));
       this.restTip = this.restTip || []; this.restTip[i] = add(head, boneDir); this.tip = this.tip || []; this.tip[i] = next;
     }
