@@ -7,6 +7,8 @@
 
 ## 2026-12-22 | Hell's Puzzle always hangs | tester
 fix: Hell's Puzzle no longer goes missing until a restart when a battle starts while it is still loading.
+## 2026-12-22 | Hask's shield
+fix: Hask's shield is dull green in a steel frame, as in his portrait, and the inside of his shoulder guards is dark steel.
 
 ## 2026-12-22 | The camera joins the fight
 new: The battle camera moves in on attacks and slows down for the blow that wins the fight. At 1x speed, the first ultimate of an Epic or rarer hero can open on their face.
