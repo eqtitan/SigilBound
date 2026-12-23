@@ -127,6 +127,7 @@ static class SpringTests
             check(Math.Abs(stiff.Tail(3).Y - 3f) < 1e-4f && gap < 0.03f && hung.StepsTaken == 0,
                   $"spring: on Low a LowHang chain hangs where the moving one comes to rest (worst gap {gap * 100:0.0} cm), others keep their stored shape");
             check(new[] { "ysolde", "bastian", "dorian" }.All(id => SpringRigs.Of(id, ChainKind.Chain).LowHang > 0f), "spring: the hanging chains of Ysolde, Bastian and Dorian hang on Low too");
+            check(SpringRigs.Of("vorgrim", ChainKind.Cape).LowHang > 0f, "spring: Vorgrim's cape hangs on Low too (he leans forward: without it the cape stood straight out behind him, build 51198775687)");
         }
 
         // 4b. Low quality chains hang (SpringRig.LowHang, L474): a chain stored straight out to the side ends where the moving solver brings it

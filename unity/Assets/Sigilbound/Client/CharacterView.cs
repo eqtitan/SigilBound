@@ -1078,9 +1078,9 @@ namespace Sigilbound.Client
             {
                 string clip = m.ClipName(back && m.Has("Run_Back") ? "Run_Back" : "Run");
                 float scale = Model != null ? Model.localScale.x : 1f;
-                float speed = (float)Travel.ClipSpeed(clip, dist, dur, scale) / Mathf.Max(0.3f, m.Tempo);
+                float speed = (float)Travel.ClipSpeed(clip, dist, dur, scale, Unit.Template.Id) / Mathf.Max(0.3f, m.Tempo);
                 m.RunAt(speed, back);
-                BattleController.Beat?.Invoke($"travel {Unit.Template.Id} {(back ? "back" : "in")} dist={dist:0.00} time={dur:0.000} clip={clip ?? "-"} speed={speed * m.Tempo:0.00} slide={Travel.Slide(clip, dist, dur, scale):0.00}");
+                BattleController.Beat?.Invoke($"travel {Unit.Template.Id} {(back ? "back" : "in")} dist={dist:0.00} time={dur:0.000} clip={clip ?? "-"} speed={speed * m.Tempo:0.00} slide={Travel.Slide(clip, dist, dur, scale, Unit.Template.Id):0.00}");
             }
             for (float t = 0; t < dur; t += Time.deltaTime)
             {

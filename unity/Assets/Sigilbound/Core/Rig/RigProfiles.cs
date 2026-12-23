@@ -243,6 +243,7 @@ namespace Sigilbound.Core
         public static readonly Dictionary<string, (float Foot, float Ball)> LegacyFootPlant = new Dictionary<string, (float Foot, float Ball)>
         {
             ["brega"] = (0.134f, 0.082f),
+            ["vorgrim"] = (0.118f, 0.062f),   // clawed feet: soles 4.5 cm under the floor in guard and 8-11 cm through the whole Crouch_Idle_Loop (other heroes 3.4 cm for 4 frames)
         };
         // odo (owner must-fix 2026-12-02, "Odo sinks in Death01"): his round belly and short legs put most of him under the
         // floor when the shared clip lays him down (offline 85-88% of the mesh below it, old model and the 12-03 remodel alike).
@@ -257,7 +258,8 @@ namespace Sigilbound.Core
         // mabon, merrit (PR #234, 2026-12-14): big rigid items on the back (Mabon's hourglass, Merrit's kite shield), made by
         // kit_acc and bound to spine_03, the Mount_Back_Gear bone (GearMounts). Lying on the back in Death01 the trunk clamp
         // alone left them under the floor (real build 49202801254), so a floor capsule along the item's back face joins the clamp.
-        public static readonly HashSet<string> LegacyGroundClamp = new HashSet<string> { "morwenna", "maelis", "dorian", "obrecht", "benedict", "marrow", "saskia", "lazlo", "aveline", "aurex", "wystan", "crusk", "odo", "kaelith", "aelira", "seraphine", "holt", "juno", "stormbearer", "mabon", "merrit" };
+        // vorgrim (gear physics, 2026-12-11, L300; ported with his rebuilt model): Death01 put 60% of the mesh under the floor (down to 50 cm).
+        public static readonly HashSet<string> LegacyGroundClamp = new HashSet<string> { "morwenna", "maelis", "dorian", "obrecht", "benedict", "marrow", "saskia", "lazlo", "aveline", "aurex", "wystan", "crusk", "odo", "kaelith", "aelira", "seraphine", "holt", "juno", "stormbearer", "mabon", "merrit", "vorgrim" };
         // The clamp only once the trunk is down (ClampLying, as Ashmira's table profile): a kneel or a hit with a low hand lifts nothing.
         // bastian (2026-12-22, L506): lying in his own Death and Defeat his whole body sat 8 cm under the floor and in the fall his left
         // hand went 12 cm under, so from behind the forearm ended in a stump with the fist apart from it (build 51145124346 hang-fall-back).

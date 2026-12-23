@@ -1560,7 +1560,7 @@ namespace Sigilbound.Client
                 // a hit, then the Death01 fall straight out of it
                 var hit = m.Style.Hit.FirstOrDefault(m.Has);
                 if (Begin(hit, false)) yield return At(m.Length(hit) * 0.4f, "hit");
-                var death = m.Has("Death01") ? "Death01" : m.Style.Death.FirstOrDefault(m.Has);
+                var death = m.Style.Death.FirstOrDefault(m.Has) ?? "Death01";   // the fall this hero really plays
                 if (Begin(death, false, true))
                 {
                     float len = m.Length(death);
@@ -2478,7 +2478,7 @@ namespace Sigilbound.Client
             return true;
         }
 
-        static bool LyingClip(string clip) => clip == "Death01" || clip == "Defeat_Slump" || clip.EndsWith("_Defeat", StringComparison.Ordinal);
+        static bool LyingClip(string clip) => clip == "Death01" || clip == "Defeat_Slump" || clip.EndsWith("_Defeat", StringComparison.Ordinal) || clip.EndsWith("_Death", StringComparison.Ordinal);
 
         // The camera for a lying pose: the same direction as the standing shot (offset = camera - look), aimed at the middle
         // of the posed skeleton (bones, not renderer bounds: those lag a frame and miss parts off screen), at the standing
