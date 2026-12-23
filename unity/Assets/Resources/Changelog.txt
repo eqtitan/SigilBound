@@ -5,6 +5,9 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-23 | Augustin's cape
+fix: Augustin's cape is the deep crimson of his card, and it hangs closer to his back while he stands.
+fix: His tail is shorter and stays under his cape, so it no longer shows through in Roar of Dawn, his hits or when he falls.
 ## 2026-12-22 | Bastian rebuilt
 new: Bastian is rebuilt to match his portrait card: bare-chested under his dark grey hood and ragged cape, swinging his flail from his left fist, with his own set of moves.
 ## 2026-12-22 | Ysolde and Ambrose rebuilt
