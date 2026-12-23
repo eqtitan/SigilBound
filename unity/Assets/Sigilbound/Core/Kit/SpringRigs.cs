@@ -201,7 +201,9 @@ namespace Sigilbound.Core
             // 1.28-1.31, kneels and lunges 0.86-0.99 get none): with no standing gravity his forward-leaning battle idle stood it 31 degrees back
             // (hem ~45), now 13. That needed his tail shortened first (spring_rig.py augustin): with the long tail a hanging cape let it show
             // through in the walk, kneel and ult (tail-through-cape frames 214 against 51). cape_legs: Hit_Kneel 322 -> 0 vertex-frames
-            ["augustin:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 2f, GravityFrom = 1.1f, GravityFull = 1.45f, GravityLie = 0.7f, JointRadius = 0.025f, MaxAngle = 12f, Inflate = 0.045f, FloorBand = 0.05f, HipR = 0.15f, Inertia = 0.8f },
+            // LowHang (L474): on Low the cape kept its modelled flare and stood out behind him like a blade in the battle idle (real build
+            // 51337300844); it now hangs as on High (gear_sim --low, gear-system/augustin; High GIFs byte-identical).
+            ["augustin:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 2f, GravityFrom = 1.1f, GravityFull = 1.45f, GravityLie = 0.7f, JointRadius = 0.025f, MaxAngle = 12f, Inflate = 0.045f, FloorBand = 0.05f, HipR = 0.15f, Inertia = 0.8f, LowHang = 1f },
             // his tail (fused into the body, shortened to a quarter by blenderforge/tail_shrink.py; the part below 0.85 m on chain 30, spring_rig.py): rigid on the pelvis it stood up
             // over his back as a loop at the end of Defeat_Slump. Stiff so it moves as it did standing; LieGravity (judged on the chain's
             // root-to-tip direction) lays it down once he lies face down
