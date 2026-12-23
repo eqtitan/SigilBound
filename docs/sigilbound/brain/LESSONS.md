@@ -5383,3 +5383,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: when a fix for edge light misses a patch, check that patch's normals against its faces per corner, not per face (shadow_view --mode facing), before changing numbers. Look at every chain lying down on Low as well as High. A limb that seems to end at the floor: measure its lowest point against the floor through the clip before explaining it by paint; offline renders have no solid floor.
 - Related: L505, L474
 - Evidence: unity/Tools~/blenderforge/cloth_normals.py; unity/Assets/Sigilbound/Core/SpringSolver.cs; unity/Tests~/SpringTests.cs (4c); build 51145124346 sheet-bastian-turntable.mp4, face-bastian-{high,low}-hang-fall-back
+
+## L507 - An offline colour ratio overshot the real build: a cape aimed at 0.33 in sun and 0.10 in shade came out 0.29 and 0.08
+- Status: open
+- Systems: hero-models, shaders, character-td
+- Symptom: Augustin's cape (2026-12-23, claude/augustin-cape-card): offline, shadow_view --lift before and after renders, scaled by their ratio onto the real build 51337300844 turntable, said sun middle 0.43 -> 0.33, lit fold 0.55 -> 0.44, shade 0.13 -> 0.10 (HSL lightness). Real build 51365744978 (108fd3051): sun 0.29, fold 0.36, shade 0.08. The ratio overshot by about 0.04 in sun and 0.02 in shade, and the shade landed under the lead's 0.10 floor.
+- Cause: shadow_view draws the battle lift on dark paint but not all of the game's light path (sun colour, fill, fog, tone map), so a darker paint or a smaller ClothLiftOf share moves the offline picture less than the game. Two changes stacked (ClothLiftOf 0.35 and paint x0.90) compounded the error.
+- Fix: none needed; the owner gave GO on 108fd3051 as it is (decisions/augustin-go). The offline numbers were only a guide.
+- Prevention: treat a shadow_view ratio as a direction, not a value: aim about 0.04 lighter in sun and 0.02 lighter in shade than the target, and keep a floor margin. Make one change per real build when a number is near a limit, and measure it on the same turntable frames (sun t08, shade t02 at 3 fps) before stacking a second.
+- Related: L487, L459
+- Evidence: unity/Tools~/models/shadow_view.mjs; unity/Tools~/blenderforge/cape_paint.py --scale; HeroModels.ClothLiftOf augustin; builds 51337300844 and 51365744978 augustin_turntable.mp4
