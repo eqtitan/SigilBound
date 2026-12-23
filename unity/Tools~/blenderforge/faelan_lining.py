@@ -8,6 +8,9 @@
       the colour of the nearest skin pieces, with dark texels up to 2 px past its outline (texture filtering samples them).
  Darker skin paint just above the bracer (t 1.25-1.47, under 4.8 cm from the bone; the bracer starts at 5) takes the tone and AO of
  the forearm skin above it. The AO under those pieces (baked dark for the cloth) is lifted to the nearby skin's AO.
+ (15) Only the arm's skin mesh between the short sleeve and the bracer keeps this paint; every other arm-weighted piece (straps, the
+      short sleeve's hem, shoulder guard, bracer rings, hand) gets SRC's albedo and AO back (not main's: round 1's
+      speck fixes on the bracers and guard stay), texels within 2 px of it included.
  (14) Flecks: dark or green texels inside the skin pieces there, and 1 px past them, take that piece's own colour.
 
     py faelan_lining.py SRC ORIG OUT   paths without .glb; ORIG = the model before faelan_face.py (main's), for its albedo and triangles
@@ -22,7 +25,7 @@ h=G.Hero(SRC+'.glb');V,N,U,F,J,W=[np.asarray(x).copy() for x in (h.V,h.N,h.UV,h.
 j,b=G.load(SRC+'.glb');prim=j['meshes'][next(n['mesh'] for n in j['nodes'] if 'mesh' in n and 'skin' in n)]['primitives'][0]
 ca=prim['attributes'].pop('COLOR_0');COL=G.acc(j,b,ca);COL=np.round(np.asarray(COL,float)*(255 if np.asarray(COL).max()<=1.0001 else 1)).astype(np.uint8)
 cbv=j['accessors'][ca]['bufferView'];assert cbv==len(j['bufferViews'])-1 and ca==len(j['accessors'])-1,'COLOR_0 is expected last'
-A=np.asarray(Image.open(SRC+'_albedo.jpg').convert('RGB')).astype(int).copy();S=A.shape[0]
+A=np.asarray(Image.open(SRC+'_albedo.jpg').convert('RGB')).astype(int).copy();S=A.shape[0];A_in=A.copy()
 A0=np.asarray(Image.open(ORIG+'_albedo.jpg').convert('RGB')).astype(int);assert A0.shape==A.shape
 ho=G.Hero(ORIG+'.glb')
 T=V[F];fn=np.cross(T[:,1]-T[:,0],T[:,2]-T[:,0]);fn/=np.linalg.norm(fn,axis=1,keepdims=True)+1e-12
@@ -78,6 +81,32 @@ for side in 'lr':
         f=zone[k_];yy,xx=grow(f,1);m=darkish(A[yy,xx])
         if m.any():A[yy[m],xx[m]]=c[k_];n14+=int(m.sum())
 print('stray green / dark arm pieces given skin:',n13,'| dark flecks in the skin:',n14)
+# ---- 15 keep the paint to the forearm skin: on every arm-weighted piece but the arm's skin mesh between the short sleeve and the bracer
+#         (straps, the short sleeve's hem, shoulder guard, bracer rings, hand), SRC's albedo and AO come back
+#         (SRC, not main: round 1 already cleaned black specks off the bracer rings and the guard), margin texels within 2 px included
+from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import connected_components
+wb=G.weld(V);nw=wb.max()+1
+_,comp=connected_components(coo_matrix((np.ones(len(F)*2),(np.r_[wb[F[:,0]],wb[F[:,1]]],np.r_[wb[F[:,1]],wb[F[:,2]]])),shape=(nw,nw)),directed=False);tc=comp[wb[F[:,0]]]
+O_in=np.asarray(Image.open(SRC+'_ao.jpg').convert('L')).astype(float)
+keep=np.zeros((S,S),bool);back=np.zeros((S,S),bool)
+for side in 'lr':
+    a_,b_,hd=P['upperarm_'+side],P['lowerarm_'+side],P['hand_'+side];L1=np.linalg.norm(b_-a_);L2=np.linalg.norm(hd-b_)
+    t=np.where(((cen-b_)@(hd-b_))>0,1+((cen-b_)@(hd-b_))/L2**2,((cen-a_)@(b_-a_))/L1**2)
+    armj=[i for i,nm in enumerate(h.jnames) if nm.endswith('_'+side) and any(k in nm for k in ('upperarm','lowerarm','hand','thumb','index','middle','ring','pinky'))]
+    onarm=np.isin(J[F][:,:,0],armj).all(1)
+    lo=np.isin(J[F][:,:,0],[h.jnames.index('lowerarm_'+side)]).all(1)
+    skinpiece=np.bincount(tc[lo]).argmax()
+    ok=onarm&(tc==skinpiece)&(t>=.45)&(t<=1.5)
+    for f in np.where(onarm)[0]:
+        ys,xs=fp(f)
+        if ok[f]:keep[ys,xs]=True
+        else:back[ys,xs]=True
+    print(side,'arm skin piece',skinpiece,'triangles kept painted',int(ok.sum()),'| other arm triangles restored',int((onarm&~ok).sum()))
+back=binary_dilation(back,iterations=2)&~keep
+A[back]=A_in[back];bo=np.zeros(O.shape,bool);yy,xx=np.where(back);bo[yy*SO//S,xx*SO//S]=True
+ko=np.zeros(O.shape,bool);yy,xx=np.where(keep);ko[yy*SO//S,xx*SO//S]=True;bo&=~ko;O[bo]=O_in[bo]
+print('texels given SRC paint back: albedo',int(back.sum()),'AO',int(bo.sum()))
 # ---- write
 V2=np.r_[V,np.array(nV).reshape(-1,3)];N2=np.r_[N,np.array(nN).reshape(-1,3)];U2=np.r_[U,np.array(nU).reshape(-1,2)];J2=np.r_[J,np.array(nJ).reshape(-1,4)];W2=np.r_[W,np.array(nW).reshape(-1,4)]
 C2=np.r_[COL,np.array(nC,np.uint8).reshape(-1,4)].astype(np.uint8)
