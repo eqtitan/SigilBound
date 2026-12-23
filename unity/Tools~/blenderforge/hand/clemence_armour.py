@@ -8,6 +8,7 @@ her left half, mirrored; limbs are her left ones, mirrored. Every plate hangs on
 """
 import sys, os, math, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import clemence_blockout as bl, armour_kit as k; from armour_kit import *; g = bl.g; bt = bl.bt
+PROP_RECT = dict(blade=(0, .0, .5, .25), gold=(0, .25, 1, .5), grip=(.5, 0, .75, .25), bronze=(.75, 0, 1, .25), rim=(0, .5, 1, .75), dark=(0, .75, .25, 1))      # clemence_parts.py RECT
 MAT_ID = 13                                                      # render_blockout.py's textured armour material
 
 def plates(s):
@@ -195,9 +196,7 @@ if __name__ == "__main__":
     OUT, parts = sys.argv[1:3]; side = int(sys.argv[sys.argv.index("--side") + 1]) if "--side" in sys.argv else 2048; os.makedirs(OUT, exist_ok=True); C = g.Clips(os.path.join(bt.BF, "../models/ubc_anims.glb")); s, n = build(parts, side, C, OUT)
     cut = os.path.join(OUT, "seen.npz")
     if os.path.exists(cut) and "--moves" not in sys.argv:        # cut_hidden.py's answer: which faces under the armour can ever be seen
-        Z = np.load(cut)
-        for p in s.P:
-            if p["name"] in Z.files and len(Z[p["name"]]) == len(p["F"]): ok = Z[p["name"]]; p["F"], p["m"] = p["F"][ok], p["m"][ok]
+        k.apply_cut(s.P, cut)
     if "--moves" in sys.argv:                                    # every move she makes, for cut_hidden.py
         mv = {"names": np.array([p["name"] for p in s.P])}; [mv.update({f"F{i}": p["F"]}) for i, p in enumerate(s.P)]
         for c, u in [(c, u) for c in MOVES for u in (.05, .18, .3, .42, .55, .68, .8, .9, .98)]: M = s.b.mats(C, c, u); mv.update({f"{c}@{u}|{i}": bt.skin(M, p["V"], p["J"], p["W"]).astype("f4") for i, p in enumerate(s.P)})

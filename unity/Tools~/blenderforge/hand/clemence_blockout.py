@@ -102,7 +102,7 @@ class Model:
         for nd in j["nodes"]:
             if "mesh" not in nd: continue
             me = j["meshes"][nd["mesh"]]
-            for pr in me["primitives"]: V = np.asarray(g.acc(j, b, pr["attributes"]["POSITION"]), float); F = np.asarray(g.acc(j, b, pr["indices"])).reshape(-1, 3).astype(int); q = V[F].mean(1); mt = mats[me["name"]]; s.add(name + "_" + me["name"], V @ place[:3, :3].T + place[:3, 3], F, "steel" if callable(mt) else mt, w); s.P[-1]["m"] = np.array([MATS.index(x) for x in mt(q)]) if callable(mt) else s.P[-1]["m"]
+            for pr in me["primitives"]: V = np.asarray(g.acc(j, b, pr["attributes"]["POSITION"]), float); F = np.asarray(g.acc(j, b, pr["indices"])).reshape(-1, 3).astype(int); q = V[F].mean(1); mt = mats[me["name"]]; s.add(name + "_" + me["name"], V @ place[:3, :3].T + place[:3, 3], F, "steel" if callable(mt) else mt, w); s.P[-1]["m"] = np.array([MATS.index(x) for x in mt(q)]) if callable(mt) else s.P[-1]["m"]; at = pr["attributes"]; s.P[-1]["prop"] = dict(N=np.asarray(g.acc(j, b, at["NORMAL"]), float) @ place[:3, :3].T, uv=np.asarray(g.acc(j, b, at["TEXCOORD_0"]), float))
 
 def readglb(path):
     import json, struct; r = open(path, "rb").read(); n = struct.unpack("<I", r[12:16])[0]; return json.loads(r[20:20 + n]), r[28 + n:]

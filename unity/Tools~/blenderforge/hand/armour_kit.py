@@ -109,3 +109,10 @@ def pack(sizes, side):
         if y + h > side or w > side: return None
         at[k] = (x, y); x += w; row = max(row, h)
     return at
+def apply_cut(P, path):
+    """drop the faces cut_hidden.py never saw. Rims share a name: the second and later ones are kept there as name#index"""
+    Z = np.load(path); seen = set()
+    for i, p in enumerate(P):
+        q = p["name"] if p["name"] not in seen else f"{p['name']}#{i}"; seen.add(p["name"])
+        if q not in Z.files or len(Z[q]) != len(p["F"]): print(f"[cut] {q}: the kept list belongs to another shape, run cut_hidden.py again"); continue
+        p["F"], p["m"] = p["F"][Z[q]], p["m"][Z[q]]
