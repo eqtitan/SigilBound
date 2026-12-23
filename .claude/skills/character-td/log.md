@@ -183,3 +183,11 @@ Head, second round (Clemence), blind review of the first half: 6 of 10 against 5
 - A plate tied half to one bone and half to the next shrinks when the joint bends: her knee guard drops to 63% at a deep lunge (86% on the other leg), and its shading breaks into a checker in the preview (proved: with normals taken from the squashed shape the checker is gone; this answers the open question above). Give a joint plate its own bone that turns half the angle. Do that when rigging, not with weights.
 - A foot missing in a preview is usually under the floor. Print the lowest point of each part in that pose before looking for a hole: in the big-hit kneel her front boot is 16 cm below ground.
 - Collar guards against hair and jaw, measured over every frame: at least 9 mm clear in all fight moves and with the head turned 60 degrees either way. They touch in the last third of the defeat slump and an eighth of the victory dance.
+
+## 2026-12-23 Clemence by hand, stages 4 and 5 (blenderforge/build_clemence.sh)
+- `compress-hd.mjs` pruned the UVs of a GLB that names no texture, and nothing failed until the AO bake said "0 triangles". It now keeps attributes. A bake that reports 0 triangles or mean 0 is a broken model, not a dark one.
+- Skin bends and plates do not: the undersuit came through the back plate at the shoulder blade. `armour_kit.under_plates` drops skin more than 4.5 cm inside a rigid plate's edge (3 cm left a see-through slit when the plate lifted in the lunge).
+- Cutting hidden faces leaves many tiny patches, and their borders count as open edges (6.3%, the audit allows 3%). `close_small` puts the smallest back: 917 faces, 2.5%.
+- Arms: `hand/arm_clear.py` measures the held props against her own solid shape on every frame and turns shoulder, elbow and wrist as little as clears them, smoothed over time. Smooth less in the last rounds, or the smoothing pulls solved frames back in. Where the shared pose itself is wrong (the block put the blade behind her head) borrow the arm from another clip ("hold").
+- Face shapes on a modelled head: `lids: true` slides the upper lid over the eyeball, `lips: "mesh"` sorts points by walking the skin from nose and chin. Height alone tore the mouth into teeth.
+- `body.json` widens a hero by her old girth. A model built to its own proportions needs 1.0 there.

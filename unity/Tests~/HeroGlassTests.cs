@@ -2,7 +2,7 @@
 // clemence-shield). Checks: only a slot named SB_Glass gets the glass, every other slot keeps the hero material (so a hero
 // without the slot gets the same materials and draws as before); the shader is transparent, after the opaques and before
 // effects, two-sided, keyword-free (nothing to strip on Android), casts no shadow and is Always Included; the outline skips
-// it; the LOD goes on the body mesh; and which shipped heroes carry the slot (none until Clemence's shield lands).
+// it; the LOD goes on the body mesh; and which shipped heroes carry the slot (Clemence only).
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -40,9 +40,9 @@ static class HeroGlassTests
         check(urp.Contains("\"Sigilbound/HeroGlass\""), "hero-glass: the shader is Always Included in the build (UrpSetup.RuntimeShaders)");
         check(hollow.Contains("shader.name == \"Sigilbound/HeroGlass\")) continue;"), "hero-glass: the hollow outline skips a glass part");
 
-        // Shipped heroes with a glass slot: none today, so every hero draws exactly as before. When Clemence's shield lands, add
-        // her here and nobody else.
-        var expected = new HashSet<string>();
+        // Shipped heroes with a glass slot: Clemence's lens shield (2026-12-23) and nobody else, so every other hero
+        // draws exactly as before.
+        var expected = new HashSet<string> { "clemence" };
         string dir = Path.Combine(root, "Tools~", "models", "heroes_hd");
         var found = new List<string>();
         if (Directory.Exists(dir))

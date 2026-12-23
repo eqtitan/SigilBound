@@ -46,8 +46,12 @@ class Rig:
         for i, nm in enumerate(s.h.names):
             t1, r1, s1 = s.h.rest[i]
             if nm not in ch or nm not in s.C.rest or nm in ("root", "Armature"): L.append([t1, r1, s1]); continue
-            t0, r0, _ = s.C.rest[nm]; c = ch[nm]; q = s.C.sample(*c["rotation"], x, True) if "rotation" in c else r0; p = s.C.sample(*c["translation"], x, False) if "translation" in c else t0; D = g.qmul(r1, g.qinv(r0)); r = g.qmul(D, q); L.append([t1 + g.qmat(D) @ (p - t0), r / np.linalg.norm(r), s1])
+            t0, r0, _ = s.C.rest[nm]; c = ch[nm]; q = s.C.sample(*c["rotation"], x, True) if "rotation" in c else r0; q = s.held(clip, nm, q); p = s.C.sample(*c["translation"], x, False) if "translation" in c else t0; D = g.qmul(r1, g.qinv(r0)); r = g.qmul(D, q); L.append([t1 + g.qmat(D) @ (p - t0), r / np.linalg.norm(r), s1])
         return L
+    def held(s, clip, nm, q):
+        """"hold": {clip: {arm: other clip}}: that arm keeps the other clip's first pose, where the shared move takes a held blade behind the head"""
+        o = s.cfg.get("hold", {}).get(clip, {}).get(nm[-1]) if nm[:-2] in ("clavicle", "upperarm", "lowerarm", "hand") else None
+        return q if o is None else s.C.sample(*s.C.clips[o][0][nm]["rotation"], 0., True)
     def chain(s, L):
         return s.h.globals_(L)
     def deep(s, G, a, th, L, zones=None, floor=True):
@@ -96,10 +100,10 @@ def solve(r, clip, fps=30, log=print):
 def cached(r, clip, hero):
     """solve() kept beside the hero file; the key covers her shape, the solver and her settings, so a change solves again"""
     import hashlib, inspect, pickle
-    key = hashlib.sha1(open(hero, "rb").read() + "".join(inspect.getsource(x) for x in (Rig, solve)).encode() + repr(sorted((k, v) for k, v in r.cfg.items() if k not in ("clips", "measure", "grip", "smooth"))).encode() + f"{clip} {r.cfg.get('smooth', {}).get(clip, 0)}".encode()).hexdigest()[:16]; f = f"{hero}.{clip}.{key}.pkl"
+    key = hashlib.sha1(open(hero, "rb").read() + "".join(inspect.getsource(x) for x in (Rig, solve)).encode() + repr(sorted((k, v) for k, v in r.cfg.items() if k not in ("clips", "measure", "grip", "smooth", "hold"))).encode() + f"{clip} {r.cfg.get('smooth', {}).get(clip, 0)} {r.cfg.get('hold', {}).get(clip)}".encode()).hexdigest()[:16]; f = f"{hero}.{clip}.{key}.pkl"
     if os.path.exists(f): return pickle.load(open(f, "rb"))
     out = solve(r, clip, log=lambda *x: print(*x, flush=True)); pickle.dump(out, open(f + ".tmp", "wb")); os.replace(f + ".tmp", f); return out
-def write(src, out, jobs, grip=None, log=print):
+def write(src, out, jobs, grip=None, held=lambda clip, nm, q: q, log=print):
     """jobs: new clip name -> (base clip, {arm: frames x 5 or 7}); appends or rewrites. grip: a clip whose
     first frame holds both hands closed; its fingers go into every new clip, since the shared ones open the hands around the sword"""
     j, b = g.load(src); b = bytearray(b); names = [n.get("name", "") for n in j["nodes"]]; find = lambda n: next((x for x in j["animations"] if x["name"] == n), None); an = find(grip) if grip else None; FIN = ("thumb", "index", "middle", "ring", "pinky")
@@ -112,13 +116,14 @@ def write(src, out, jobs, grip=None, log=print):
         if have: j["animations"].remove(have)
         an = {"name": new, "channels": [dict(sampler=c["sampler"], target=dict(c["target"])) for c in an0["channels"]], "samplers": [dict(q) for q in an0["samplers"]]}
         for c in an["channels"]:
-            nm = names[c["target"]["node"]]; a = nm[-1]
+            nm = names[c["target"]["node"]]; a = nm[-1]; hold = c["target"]["path"] == "rotation" and nm[:-2] in ("clavicle", "upperarm", "lowerarm", "hand") and held(base, nm, None)
             if c["target"]["path"] == "rotation" and nm in fist:
                 q = an["samplers"][c["sampler"]]; k = (nm, j["accessors"][q["input"]]["count"])
                 if k not in flat: flat[k] = add(np.tile(fist[nm], (k[1], 1)))
                 q["output"] = flat[k]; continue
+            if hold is not False and hold is not None and (nm.startswith("clavicle") or a not in T): q = an["samplers"][c["sampler"]]; q["output"] = add(np.tile(np.asarray(hold, "<f4"), (j["accessors"][q["input"]]["count"], 1))); continue
             if c["target"]["path"] != "rotation" or a not in T or nm[:-2] not in ("upperarm", "lowerarm", "hand") or (nm.startswith("hand") and T[a].shape[1] < 7): continue
-            q = an["samplers"][c["sampler"]]; t = g.acc(j, b, q["input"]).astype(float).ravel(); Q = g.acc(j, b, q["output"]).astype(float); th = np.stack([np.interp(t / t[-1] * (len(T[a]) - 1), np.arange(len(T[a])), T[a][:, k]) for k in range(T[a].shape[1])], 1); O = []
+            q = an["samplers"][c["sampler"]]; t = g.acc(j, b, q["input"]).astype(float).ravel(); Q = g.acc(j, b, q["output"]).astype(float); Q = Q if hold is None else np.tile(hold, (len(Q), 1)); th = np.stack([np.interp(t / t[-1] * (len(T[a]) - 1), np.arange(len(T[a])), T[a][:, k]) for k in range(T[a].shape[1])], 1); O = []
             for x, h in zip(Q, th): y = g.qmul(x, rotvec(h[:3] if nm.startswith("upper") else np.array([h[5], 0, h[6]]) if nm.startswith("hand") else np.array([h[4], h[3], 0]))); y /= np.linalg.norm(y); O.append(-y if O and O[-1] @ y < 0 else y)
             O = np.asarray(O, "<f4")
             q["output"] = add(O)
@@ -135,4 +140,4 @@ if __name__ == "__main__":
         from concurrent.futures import ProcessPoolExecutor
         H = cfg["hero"].capitalize(); todo = list(cfg["clips"].items())
         with ProcessPoolExecutor(int(os.environ.get("JOBS", 3))) as ex: R = list(ex.map(cached, [r] * len(todo), [c for c, _ in todo], [A[0]] * len(todo)))
-        write(src, A[3] if len(A) > 3 else src, {f"Sig_{H}_{n}": (c, t) for (c, n), t in zip(todo, R)}, cfg.get("grip"))
+        write(src, A[3] if len(A) > 3 else src, {f"Sig_{H}_{n}": (c, t) for (c, n), t in zip(todo, R)}, cfg.get("grip"), r.held)

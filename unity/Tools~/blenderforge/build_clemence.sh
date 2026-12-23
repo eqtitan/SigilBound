@@ -19,6 +19,7 @@ Image.open(a + "_normal.png").convert("RGB").resize((1024, 1024), Image.LANCZOS)
 Image.open(a + "_mat.png").convert("RGB").resize((1024, 1024), Image.BOX).save(b + "_mat.png", optimize=True)
 PYEOF
 cd "$M"; node compress-hd.mjs "$W/final" | tail -1
+node zero-normals.mjs --fix "$W/final/$N.glb" | head -1
 rm -f heroes_hd/${N}*; cp "$W/final/"* heroes_hd/
 node bake-maps.mjs clemence --force --normal keep | tail -2
 [ -n "${SKIP_FACE:-}" ] || node face-rig.mjs clemence

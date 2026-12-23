@@ -116,6 +116,19 @@ def apply_cut(P, path):
         q = p["name"] if p["name"] not in seen else f"{p['name']}#{i}"; seen.add(p["name"])
         if q not in Z.files or len(Z[q]) != len(p["F"]): print(f"[cut] {q}: the kept list belongs to another shape, run cut_hidden.py again"); continue
         p["F"], p["m"] = p["F"][Z[q]], p["m"][Z[q]]
+def close_small(P, full, share=.026):
+    """put the smallest cut patches of the body back until its open edges are under share of all its edges (model_audit's rule 1 is 3%).
+    full: the body's (faces, materials) before the cut. Run before under_plates, whose patches must stay out"""
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+    b = next(p for p in P if p["name"] == "body"); F, m = full; q = np.unique(b["V"].round(5), axis=0, return_inverse=True)[1].ravel(); have = {tuple(f) for f in b["F"].tolist()}; keep = np.array([tuple(f) in have for f in F.tolist()])
+    E = np.sort(q[F][:, [[0, 1], [1, 2], [2, 0]]], axis=2); eid = np.unique(E.reshape(-1, 2), axis=0, return_inverse=True)[1].reshape(-1, 3); ne = eid.max() + 1
+    def opened(k): c = np.bincount(eid[k].ravel(), minlength=ne); return (c == 1).sum() / max(1, (c > 0).sum())
+    d = np.flatnonzero(~keep); own = coo_matrix((np.ones(3 * len(d)), (np.repeat(np.arange(len(d)), 3), eid[d].ravel())), (len(d), ne)); n, lab = connected_components(own @ own.T); size = np.bincount(lab); start = opened(keep); back = 0
+    for c in np.argsort(size):
+        if opened(keep) < share: break
+        keep[d[lab == c]] = True; back += size[c]
+    b["F"], b["m"] = F[keep], m[keep]; print(f"[close] body open edges {start:.1%} -> {opened(keep):.1%}, {back} hidden faces back")
 def under_plates(P, rays, plates, margin=.045, far=.05):
     """drop the skin a rigid plate always covers. Skin bends and plates do not, so it comes through them when an arm reaches
     (Clemence's shoulder blade). Skin nearer than margin to anything uncovered stays: a plate can lift at its edge"""
