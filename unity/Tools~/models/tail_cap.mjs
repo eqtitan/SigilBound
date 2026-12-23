@@ -36,7 +36,7 @@ export async function capTail(file, out, check = false) {
     const pos = (v) => [pa[v * 3], pa[v * 3 + 1], pa[v * 3 + 2]], key = (v) => `${Math.round(pa[v * 3] * 1e4)},${Math.round(pa[v * 3 + 1] * 1e4)},${Math.round(pa[v * 3 + 2] * 1e4)}`;
     const edges = new Map();
     for (let t = 0; t < ia.length; t += 3) {
-      const v = [ia[t], ia[t + 1], ia[t + 2]]; if (!(onRoot(v[0]) || onRoot(v[1]) || onRoot(v[2]))) continue;   // any corner: with all three, the line where the root bone's weights end looked open (L515)
+      const v = [ia[t], ia[t + 1], ia[t + 2]]; if (!(onRoot(v[0]) || onRoot(v[1]) || onRoot(v[2]))) continue;   // any corner: with all three, the line where the root bone's weights end looked open (L518)
       const k = v.map(key); if (k[0] === k[1] || k[1] === k[2] || k[0] === k[2]) continue;
       for (let e = 0; e < 3; e++) { const a = k[e], b = k[(e + 1) % 3], id = a < b ? a + "|" + b : b + "|" + a; const x = edges.get(id) || { n: 0, a: v[e], b: v[(e + 1) % 3] }; x.n++; edges.set(id, x); }
     }

@@ -102,7 +102,7 @@ namespace Sigilbound.Client
             SetRing(); // the line-up's widths (and the LOD crowd) before framing
             // The battle line and its camera (BattleController.Bars.cs, Core BattleLine): worked out for this aspect on demand.
             _lineView = default; _lineAspect = 0; _pull = 0;
-            App.Arena.LineViewFor = LineView;
+            App.Arena.LineViewFor = LineView; App.Arena.ShotFor = CamShot; ResetActionCam();
             App.Arena.FrameBattle(CamKey, IsTitan);
             Clear();
             Spawn(_b.Allies, true); Spawn(_b.Enemies, false);
@@ -162,7 +162,7 @@ namespace Sigilbound.Client
             HeroModels.Crowd = 0; // menus and the hero screen have no crowd (Core.HdLodRule)
             App.Arena.RestoreLight();       // the menus get their own light back
             TapProps.Battle = TapPropRules.Scene.None;
-            App.Arena.LineViewFor = null;   // the menus' camera
+            App.Arena.LineViewFor = null; App.Arena.ShotFor = null; ResetActionCam();   // the menus' camera
             ArenaReactor.StrikeSpot = null;
             SkillFx.Bodies = null;
             if (_loop != null) StopCoroutine(_loop);
@@ -758,6 +758,7 @@ namespace Sigilbound.Client
             // contact on (_ultBy is set only after the contact's events have started showing).
             if (u.Titan) _titanStagger.NewTurn();
             _ultActor = ultCue ? u : null;
+            CamActionStart(u, _views.TryGetValue(u, out var cv) ? cv : null, ultCue, MeleeAct(u, sk), sk.Mult == 0);   // BattleController.ActionCam.cs
             yield return new WaitForSeconds(0.2f);
             int formBefore = u.Form;
             var events = _b.Act(u, skillIdx, target);
@@ -766,11 +767,14 @@ namespace Sigilbound.Client
             var view = _views.TryGetValue(u, out var v) ? v : null;
             // Hell's Puzzle (BattleController.Puzzle.cs): its cinematic first, then the attack with the rest of the events.
             var pzOpen = events.FirstOrDefault(e => e.Puzzle == PuzzleBeat.Open);
-            if (pzOpen != null) { var left = events; yield return PuzzleShow(u, view, pzOpen.Source, events, l => left = l); events = left; }
+            if (pzOpen != null) { CamHome(0); var left = events; yield return PuzzleShow(u, view, pzOpen.Source, events, l => left = l); events = left; }
             var hit = events.Where(e => e.Type == EvType.Damage && e.Unit != u).Select(e => e.Unit).Distinct().ToList();
             bool melee = sk.Mult > 0 && !u.Titan && (formBefore == 2 || !Looks.IsCaster(u.Template.Id)) && sk.Target == Target.Enemy;
             // As ui.js: ult = the third skill or an all-enemies skill; support = no damage; single = one target.
             bool ult = skillIdx == 2 || sk.Target == Target.AllEnemies, support = sk.Mult == 0, single = sk.Target == Target.Enemy;
+            // An ultimate's burst lands on each unit it reaches, on that unit's contact frame (ShowEvents, SkillFx.UltHit).
+            _ultFx = ult && !u.Titan ? u : null; _ultSupport = support; _ultShown.Clear(); _ultCrowd = events.Where(e => e.Unit != null).Select(e => e.Unit).Distinct().Count() >= 3;
+            CamAction(u, view, support ? events.Where(e => e.Unit != null && e.Unit != u && e.Type != EvType.Damage).Select(e => e.Unit).Distinct().ToList() : hit, ult, melee, support);
             _lastEl = u.El;
             var fx = SkillFx.I;
             // Each hero sounds like its weapon (melee and bows) or its element (casters); the Titan swings heavy.
@@ -801,7 +805,10 @@ namespace Sigilbound.Client
                     fx.Charge(view.transform, u.El, 0.5f);
                     if (ult && tgtView != null && !support && !single)
                     {
-                        var c = tgtView.transform.position; c.x *= 0.3f;
+                        // on the targets themselves (the old spot was the empty floor between the teams)
+                        var c = Vector3.zero; int cn = 0;
+                        foreach (var h in hit) if (_views.TryGetValue(h, out var hv1) && hv1 != null) { c += hv1.transform.position; cn++; }
+                        c /= Mathf.Max(1, cn);
                         fx.Aoe(c, 1.9f, u.El); StartCoroutine(Later(0.45f, () => fx.Shockwave(c, u.El, 2.6f, u.El != Element.Shadow)));
                     }
                 }
@@ -835,9 +842,7 @@ namespace Sigilbound.Client
                 if (ult && fx != null && !u.Titan)
                 {
                     var motif = HeroSignatures.Of(u.Template.Id, u.El);
-                    fx.Signature(view.Center, u.El, motif, 1.4f);
-                    foreach (var t in events.Where(e => e.Unit != null && e.Unit != u && (e.Type == EvType.Damage || e.Type == EvType.Heal || e.Type == EvType.Status)).Select(e => e.Unit).Distinct())
-                        if (_views.TryGetValue(t, out var tv) && tv != null) fx.Signature(tv.Center, u.El, motif, 1.0f);
+                    fx.Signature(view.Center, u.El, motif, 1.4f);   // each target's lands with the blow (UltHit)
                 }
                 if (!melee && hit.Count > 0 && !finale && !leap && !fists && !torrent)
                 {
@@ -847,7 +852,7 @@ namespace Sigilbound.Client
                     if (kind == "arrow") Sound.I?.PlayAt("arrow", from, 0.7f);
                     var flights = hit.Where(_views.ContainsKey).Select(h => StartCoroutine(
                         fx == null ? Vfx.I.Projectile(from, _views[h].Center, color)
-                        : ult && single && !support ? fx.Beam(from, _views[h].Center, u.El) : fx.Projectile(from, _views[h].Center, u.El, kind))).ToList();
+                        : ult && single && !support ? fx.Beam(from, _views[h].Center, u.El, false) : fx.Projectile(from, _views[h].Center, u.El, kind))).ToList();
                     foreach (var f in flights) yield return f;
                 }
                 if (!support && hit.Count > 0 && !shown && reachedUnits.Count == 0) Beat?.Invoke($"contact {u.Template.Id} clip={view.Hero?.Current ?? "-"} melee={(melee ? 1 : 0)} ult={(ult ? 1 : 0)} targets={hit.Count}");
@@ -872,7 +877,8 @@ namespace Sigilbound.Client
             if (shown) yield return shownCo;
             else if (reachedUnits.Count > 0) { foreach (var c in early) yield return c; yield return ShowEvents(events.Where(e => e.Unit == null || !reachedUnits.Contains(e.Unit)).ToList(), color, sk.Hits > 1); }
             else yield return ShowEvents(events, color, sk.Hits > 1);
-            _ultBy = null; _ultActor = null;
+            _ultBy = null; _ultActor = null; _ultFx = null;
+            CamHome();
             if (leap && view != null) yield return TitanHopHome(u, view);
             if (fists && view != null) yield return TitanWalkHome(u, view);
             if (u.Titan) App.Arena.BreathTarget = 0;
@@ -909,6 +915,11 @@ namespace Sigilbound.Client
                 if (e.Type == EvType.Heal && e.Source != null && e.Amount > 0) _healed[e.Source] = (_healed.TryGetValue(e.Source, out var hl) ? hl : 0) + e.Amount;
                 if (e.Unit == null || !_views.TryGetValue(e.Unit, out var v) || v == null) continue;
                 var c = v.Center;
+                if (_ultFx != null && SkillFx.I != null && UltReaches(e) && _ultShown.Add(e.Unit))
+                {
+                    SkillFx.I.UltHit(c, v.transform.position, _ultFx.El, HeroSignatures.Of(_ultFx.Template.Id, _ultFx.El), e.Unit.Ally != _ultFx.Ally, _ultCrowd);
+                    Beat?.Invoke($"ultfx {e.Unit.Template.Id} from={_ultFx.Template.Id} el={_ultFx.El}");
+                }
                 switch (e.Type)
                 {
                     case EvType.Damage:
@@ -947,6 +958,8 @@ namespace Sigilbound.Client
                         bool big = e.Unit.Titan ? !v.Busy && _titanStagger.Take(e.Crit, ultHit, share) : Impact.HeavyHit(e.Crit, share);
                         if (e.Unit.Titan) Beat?.Invoke($"titanhit big={(big ? 1 : 0)} crit={(e.Crit ? 1 : 0)} ult={(ultHit ? 1 : 0)} share={share:0.000} busy={(v.Busy ? 1 : 0)}");
                         v.Hit(big);
+                        v.HitFlash(e.Source != null ? e.Source.El : _lastEl, e.Crit || ultHit);
+                        CamContact(e.Source, e.Crit, ultHit);
                         if (e.Crit) SkillFx.I?.CritFlash(e.Source != null ? e.Source.El : _lastEl);
                         ArenaEvents.RaiseHit(v.transform.position, e.Amount / (float)Mathf.Max(1, e.Unit.MaxHp),e.Crit, _ultBy != null || (e.Source != null && e.Source.Boss));
                         // Above the head tag, stacked when several land at once; WEAK!/RESIST on its own line in its own
@@ -1013,7 +1026,7 @@ namespace Sigilbound.Client
                             }
                         }
                         break;
-                    case EvType.Death: Sound.I?.PlayAt(e.Unit.Ally ? "downed" : "kill", c, 0.9f); ArenaEvents.RaiseKill(v.transform.position); v.Die(); if (SkillFx.I != null) SkillFx.I.DeathFade(v.transform.position, e.Unit.El); else Vfx.I.Dissolve(v.transform.position + Vector3.up * 0.8f); break;
+                    case EvType.Death: Sound.I?.PlayAt(e.Unit.Ally ? "downed" : "kill", c, 0.9f); ArenaEvents.RaiseKill(v.transform.position); v.Die(); CamFinalBlow(e.Unit, v); if (SkillFx.I != null) SkillFx.I.DeathFade(v.transform.position, e.Unit.El); else Vfx.I.Dissolve(v.transform.position + Vector3.up * 0.8f); break;
                 }
             }
             if (owed > 0f) yield return new WaitForSeconds(owed);
@@ -1058,6 +1071,16 @@ namespace Sigilbound.Client
         Unit _ultBy; // the unit whose ultimate's events are being shown
         Unit _ultActor; // the unit acting with an ultimate, from the start of its action (the Titan's heavy stagger reads it)
         readonly Impact.TitanStagger _titanStagger = new Impact.TitanStagger();
+        // The ultimate whose burst lands per unit, and who has had it. Text and heal lines may carry no source, so any during
+        // the ultimate's own events count; an attack ultimate's own drain or self-buff is not a burst on the caster.
+        Unit _ultFx; bool _ultSupport, _ultCrowd; readonly HashSet<Unit> _ultShown = new HashSet<Unit>();
+        bool UltReaches(BattleEvent e)
+        {
+            bool kind = e.Type == EvType.Damage || e.Type == EvType.Heal || e.Type == EvType.Status || e.Type == EvType.Text || e.Type == EvType.Absorb;
+            bool from = e.Source == _ultFx || (e.Source == null && (e.Type == EvType.Text || e.Type == EvType.Heal));
+            return kind && from && (e.Unit != _ultFx || _ultSupport);
+        }
+        static bool MeleeAct(Unit u, SkillDef sk) => sk.Mult > 0 && !u.Titan && (u.Form == 2 || !Looks.IsCaster(u.Template.Id)) && sk.Target == Target.Enemy;
         bool KnocksDown(BattleEvent e)
         {
             if (e.Source == null || e.Source.Ally == e.Unit.Ally) return false;
@@ -1344,7 +1367,7 @@ namespace Sigilbound.Client
                     if (_spec.Mode == BattleMode.Arena && _climb != null) _climbRetreat = true;
                     else if (_climb != null) { G.S.settings.autoReplay = false; StopClimb(ClimbStop.ByPlayer, WhereOf(_spec)); return; }
                     if (IsTitan || _spec.Mode == BattleMode.Arena) { if (_loop != null) StopCoroutine(_loop); ResetCinema(); _b.Retreat(); Finish(); }
-                    else { G.S.settings.autoReplay = false; if (_auto != null) { if (_loop != null) StopCoroutine(_loop); Time.timeScale = 1; _finished = true; _auto.Record(false, null, false, null); ShowAutoSummary("ended by a retreat", _spec.Stage); } else End(BackScreen); }
+                    else { G.S.settings.autoReplay = false; if (_auto != null) { if (_loop != null) StopCoroutine(_loop); ResetActionCam(); Time.timeScale = 1; _finished = true; _auto.Record(false, null, false, null); ShowAutoSummary("ended by a retreat", _spec.Stage); } else End(BackScreen); }
                 }
             });
         }
@@ -1354,6 +1377,7 @@ namespace Sigilbound.Client
         void ResetCinema()
         {
             _cinema = _skippable = _puzzleCam = false; PuzzleCamWeight = 0; _puzzleC0 = -1; _revealTitle = null;
+            ResetActionCam();   // a shot, a pending cut or a slow motion of the fight just left
             if (App?.Arena != null) { App.Arena.ClearOverride(); App.Arena.BreathTarget = 0; }
             foreach (var kv in _views) if (kv.Key.Titan && kv.Value != null) kv.Value.ResetToHome();
         }
@@ -1620,6 +1644,7 @@ namespace Sigilbound.Client
         // height grows when the footer stacks (the switches over the buttons on narrow screens).
         void ShowResults(string title, ResultsSpec spec)
         {
+            if (_fallSeen && _climb == null) { _fallSeen = false; StartCoroutine(ResultsAfterFall(title, spec, _b)); return; }
             float tap = Mathf.Max(44, Ui.Tap), maxW = UiLayout.ResultsMaxW(Ui.FullW, tap, Ui.Landscape);
             float w = UiLayout.ModalWidth(Ui.SafeContent().width, maxW) - 32;
             var foot = UiLayout.ResultsFooter(new Box(0, 0, w, 400), ToggleCount, spec.Buttons.Count, tap);

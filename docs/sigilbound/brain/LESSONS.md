@@ -5395,7 +5395,37 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L366, L365, L044
 - Evidence: SBWING lines and page-old / page-new shots of run 51190858431
 
-## L508 - Vorgrim's "tail bends offline, rigid bar in the game" was not a game-versus-preview gap: both draw the same stiff, nearly straight tail
+## L508 - A cue tied to "the battle is over" never fired, because the win is only declared after the last blow has been shown
+- Status: solved
+- Systems: animation
+- Symptom: the winning blow's slow motion and push-in never played, with no error. The close-up of a leaping hero lost his head, and the results panel covered the fall it followed.
+- Cause: the cue asked for `Battle.Over`, which `EndTurn` sets after the action's events have played. The close-up followed `HeadTop`, a pivot that stays put while the clip leaps.
+- Fix: the cue asks for no living foe on the last wave; the close-up follows the Head bone; the results wait 1 s after a slow-motion win. Upright, a shot that comes out nearly as far as the battle view is not taken, because it only slid the picture about.
+- Prevention: tie a cue to a state that is true on its own frame, follow bones and not pivots for anything a clip moves, and film each new cue once to see it happen (`-sbCapture=arena:stage=01-1,lead=N` reaches any moment, `speed=3` films the fast setting).
+- Related: L055, L061, L414
+- Evidence: unity/Assets/Sigilbound/Client/BattleController.ActionCam.cs, unity/Tests~/ActionCamTests.cs
+
+## L509 - A shared load ran inside one hero's coroutine: when that view was destroyed, Hell's Puzzle never loaded again
+- Status: solved
+- Systems: runtime, tests
+- Symptom: run 51233359162 logged "SBPUZZLE cam=battle reason=noBox": the box never hung and its cutscene was skipped, though damage and chains played. By the code, a player who enters a battle during the first load gets no box until a restart (not reproduced on a device).
+- Cause: HellsPuzzle.Load set a static s_loading flag and ran in the holder view's own coroutine. The view was rebuilt mid-load, Unity stopped the coroutine silently, the flag stayed up, and every later view waited on it forever. HeroModels had the same bug long ago and its cure (Shared) was not reused.
+- Fix: the puzzle loads through HeroModels.Shared("puzzle", Load): the job runs on the loader object that lives for the whole game, and an exception ends it instead of leaving views waiting. The flag is gone.
+- Prevention: a once-only load that several views wait for goes through HeroModels.Shared, never behind a static "loading" flag in a view's coroutine. RelicTests checks the puzzle's wiring in the sources; it does not run Unity's coroutines.
+- Related: L032, L102, L159
+- Evidence: unity/Assets/Sigilbound/Client/HellsPuzzle.cs, HeroModels.cs Shared; unity/Tests~/RelicTests.cs "puzzle load"; run 51233359162
+
+## L510 - A dialog's page change measured on the whole dimmed screen sat on the same-screen line, and main went red
+- Status: solved
+- Systems: ci, qa
+- Symptom: main builds 2493, 2496 and 2500 failed display-matrix part 3 at desktop-16x9 only: "SBSHOTDIFF matrix-consent-details vs matrix-consent 0.39% SAME". Good builds measured 0.41 and 0.50. The auto-revert then undid two good PRs (#329, #330), and 2500's tree was identical to good build 2490.
+- Cause: the check compares a 64x36 point-sampled grey thumbnail of the whole screen against the 0.4% line. The consent dialog is about a third of a dimmed screen and its change is small text, so on desktop it moved the average only 0.39-0.53%, and the drifting leaves behind decided pass or fail. The screen did change.
+- Fix: the consent page pair (ShotsMode.WindowPairs) is compared on the dialog's own box in both pictures (App.ModalPx, set where the dialog is drawn): 2.86-3.15% on all 8 matrix shapes for the real change, 0.00% for the same page twice (runs 51265231743, 51315210282; offline mirror reproduced CI's 0.41 and 0.39 exactly). ShotSameMax stays 0.004 and every other pair keeps the whole screen.
+- Prevention: StageGateUiTests checks the line and the window pair. A new tour step whose change is only a dialog's text joins WindowPairs; measure it offline on a real matrix artifact before trusting a whole-screen number near the line.
+- Related: L175, L460
+- Evidence: unity/Assets/Sigilbound/Client/ShotsMode.cs, unity/Assets/Sigilbound/Client/App.cs, unity/Tests~/StageGateUiTests.cs
+
+## L511 - Vorgrim's "tail bends offline, rigid bar in the game" was not a game-versus-preview gap: both draw the same stiff, nearly straight tail
 - Status: open
 - Systems: rig-runtime, hero-models, character-td, qa
 - Symptom: Vorgrim's rebuilt model (parked on c4f5eb55, real builds 49205441454 and 49208458854) was judged to have a tail that curves in the offline preview (gear_sim / the played-through tour) and is a dead-straight rigid red bar in the game, and three offline tuning rounds were written off as judged on a preview that does not match. Other faults in the same frames: the tail root showed as an open cut tube end (Sword_Attack back 3/4), the cape flung sideways and flipped up in the strike and the run, and the tail lay on top of the cape face down.
@@ -5405,7 +5435,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L004, L042, L126, L133, L251, L314, L305, L365
 - Evidence: scratchpad vg/scripts/tailfit.mjs, tailrun.mjs, dumpchain.mjs, tailroot.mjs; vg/t1/gap_Run.jpg, slit_vs_curl_back.jpg; runs 49205441454, 49208458854 (shots.log SBGEAR / SBSPRING vorgrim); unity/Tools~/models/tail_cap.mjs
 
-## L509 - A regenerated body came back with the right shapes and the wrong paint; the concept projected through a fitted camera put it back
+## L512 - A regenerated body came back with the right shapes and the wrong paint; the concept projected through a fitted camera put it back
 - Status: solved
 - Systems: hero-models, art-pipeline, character-td
 - Symptom: Vorgrim's TRELLIS-2 body (one paid call, from the approved concept) had both horns, the dragon face, fingers and the dragon pauldron, but the lava star was a small dull-yellow mark, the eyes dark, the scales one flat crimson and the steel charcoal (albedo median 54; the previous model's 26 read near-black in the real build). No second generation was allowed.
@@ -5415,7 +5445,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L459, L457, L411, L307, L004
 - Evidence: unity/Tools~/blenderforge/paint_vorgrim.py, camfit_vorgrim.py; unity/Tools~/artgen/sources/vorgrim/v3/cam_body.npy; scratchpad ctd/vorgrim/vorgrim_v3_sheet.jpg
 
-## L510 - Arms hanging beside hip plates in the generated pose: weights leak across the gap and the remesh welds what touches
+## L513 - Arms hanging beside hip plates in the generated pose: weights leak across the gap and the remesh welds what touches
 - Status: solved
 - Systems: hero-models, tooling, character-td
 - Symptom: rigging Vorgrim's new body, the left tasset grew a spike toward the hand and a shelf opened under the chest in the T-pose; a hand rule (`x > 0.31 and z < 0.80`) made foot spikes; dark shards ran from his right elbow to the hip when the arm lifted; armpits.soften crashed with an IndexError.
@@ -5423,20 +5453,20 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Fix: i3d_landmarks_hero_vorgrim.py strips arm bones from everything inside the arm line below the belt, grades a spine share on the flanks (never a hard line, L243), binds hands by a capsule, re-binds hard parts after soften (new opt-in `rigid_after` in i3d_rig.py), and cuts the weld with `trim` + `trim_cap`. armpits.py collects the group indices before removing. Tear area 1289 -> 298, holes 34 -> 0 against the old model's line of 585.
 - Also (same cause, the legs): bone heat gave the inner thigh 30-45 % shin 20 cm above the knee. A bent knee folded that skin edge-on and the hero shader's edge light turned the folds into short white dashes on the dark thigh. They looked like a shading or stray-face fault: turning their normals changed nothing. Name the flashing triangles, then print their bone weights (thigh blend rows in i3d_landmarks_hero_vorgrim.py).
 - Prevention: after any rig of a fused plate body, count faces that join arm-heavy and trunk-heavy vertices (zero is the target) and look at the bind pose coloured by dominant bone before any clip; bound every region rule in all three axes.
-- Related: L243, L456, L508, L282
+- Related: L243, L456, L511, L282
 - Evidence: unity/Tools~/blenderforge/i3d_landmarks_hero_vorgrim.py, i3d_rig.py (rigid_after), armpits.py; docs/sigilbound/art/tear_baseline.txt (vorgrim)
 
-## L511 - Attaching the old cape put a Legendary 5,000 triangles over its band, and a shared defeat clip buries a greatsword
+## L514 - Attaching the old cape put a Legendary 5,000 triangles over its band, and a shared defeat clip buries a greatsword
 - Status: solved
 - Systems: hero-models, rig-runtime, character-td, qa
 - Symptom: body 19.3k + parts gave 29,108 triangles (band 19-24k). In the solver replay Defeat_Slump laid Vorgrim face down on his sword arm with the blade 70 cm under the floor (the previous model 87 cm, Ulfgar 69 cm), and hi_clean's default floor deleted his eyes, teeth and claws.
 - Cause: accessory_attach rebuilt every chain cape as a two-sided 44x76 sheet (about 7,500 triangles) whatever the hero's budget; Defeat_Slump was authored for empty or short-weapon hands; TRELLIS-2 returns eyes, teeth and claws as separate 40-200 point shells.
 - Fix: `--cape-grid NXxNZ` on accessory_attach (Vorgrim 29x50, an odd width so the slit keeps a centre column) with the body remeshed at 16,800: 23,806 triangles. HeroAnim gives Vorgrim `Defeat = "Death01"` (blade on the floor beside him). hi_clean_vorgrim.py keeps shells of 40 points and more.
 - Prevention: add the parts' triangles before choosing the body's remesh target; replay the defeat and death clips for every hero holding a long weapon and read the lowest weapon point per clip, not only the strips; list what a clean-up step deleted before accepting it.
-- Related: L283, L365, L314, L508
+- Related: L283, L365, L314, L511
 - Evidence: unity/Tools~/blenderforge/accessory_attach.py (--cape-grid), build_vorgrim.sh; unity/Assets/Sigilbound/Core/Kit/HeroAnim.cs (vorgrim); scratchpad vg/scripts/swordfloor.mjs, vg/v3/strips
 
-## L512 - A paint pass on a generated body: the marks you want are in two textures, and a feature drawn blind from coordinates lands on the wrong part
+## L515 - A paint pass on a generated body: the marks you want are in two textures, and a feature drawn blind from coordinates lands on the wrong part
 - Status: solved
 - Systems: hero-models, character-td, tooling, art-pipeline
 - Symptom: Vorgrim's shoulder dragon read as an olive lump, its "teeth" were painted on the plate between its horns, and its mouth stayed one orange blob through three tries; his back plates showed pinwheels of pale and dark-red triangles; a row of teeth drawn along his own lip came out as a diagonal slash across the snout; cracks drawn as random walks came out as rows of beads.
@@ -5445,10 +5475,10 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Follow-up (same day): fangs landed once each was placed by its own 3D point on the outermost surface layer of the snout (two by the tip, three along each side of the jaw), found by plotting the head's texels in landmark coordinates with a grid; narrowing the dragon's mouth to remove a white mark on the arm only lost its teeth, and the mark stayed, so the mouth was put back.
 - Follow-up 2: a pale zigzag outline on the left upper arm was the card's plate-edge highlight projected onto a flat plate (pale texels on no mesh ridge where the generator's paint was dark, concept weight 1.0), not geometry: no open edge, back face or stretched UV. Found by listing pale texels next to very dark ones with their convexity, concept weight and generator colour. A colour rule plus a blurred one-tone fill traded the outline for flat hard-edged blotches on both elbow plates; the fix that held is a mask by 3D position and smooth_fill (distance-weighted mean of the 16 nearest plate texels in 3D, a neighbour's grain on top, the defect replaced whole and the feather run over the good rim the zone was grown into), also used for the bake scraps outside the cape.
 - Prevention: before detecting a feature, print how many texels the detector found in each source texture and look at a close-up of the raw paint; lay a drawn feature along the detected feature's own axis, never along world axes; when a drawn feature makes a frame worse, take it out and say so; judge paint in a render scaled to measured game light (battle sun about 1.6 x albedo, hero screen 1.0, lit arena 1.3), not in the flat preview.
-- Related: L509, L459, L511
+- Related: L512, L459, L514
 - Evidence: unity/Tools~/blenderforge/paint_vorgrim.py, atlas_maps_vorgrim.py; scratchpad vg/scripts/gl.sh, vg/v3/p2r
 
-## L513 - A hero holding a greatsword needs a defeat pose chosen by replay: of eight shared clips one passed
+## L516 - A hero holding a greatsword needs a defeat pose chosen by replay: of eight shared clips one passed
 - Status: solved
 - Systems: rig-runtime, character-td, qa
 - Symptom: Vorgrim's Defeat was Death01, so a lost battle looked like his death. Defeat_Slump and Sig_Ilsabet_Defeat end with the blade 63-73 cm under the floor; Hit_Kneel and Fixing_Kneeling end standing; the Sitting clips sit on a chair that is not there.
@@ -5456,20 +5486,20 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Fix: `Defeat = "Crouch_Idle_Loop"` for vorgrim: hunched over the sword, blade 27-29 cm above the floor for the whole loop, cape on his back, tail lying behind; the client loops clips ending in _Loop and holds the others.
 - Also (every clip, not only Defeat): the shared jog pumped the sword arm up across his face, the blade through his head in 16 of 19 frames, and Death01 put the point into his chest in 19 of 65. First answer, Run = Walk_Loop, was wrong: it cleared the blade but its feet cover 1.1 m/s and the run-in moves at 12, so he would have skated (caught in review, before a build). Fix: Ilsabet's run, the same legs with the weapon arm held out (0 frames), its speed in Travel.HeroGround; and Sig_Vorgrim_Death (arm_clips.py): the arm of Ilsabet's fall until he is down, then Death01's, because Ilsabet's left the blade 45 cm in the air once he lay still; its jump from 2 to 14 m/s at the blade's tip in one frame is evened out over a few frames. For every clip a big weapon plays, count blade against head, trunk and cape, and read Travel before changing a Run.
 - Prevention: measure the settled last frame (sword, body, cape, tail, head height) of every candidate before picking; a clip for Defeat must end low and either loop or hold. Read the whole loop too and name the joint that owns the lowest vertex: Vorgrim's clawed feet were 8-11 cm under the floor for all 80 frames of the crouch (other heroes 3.4 cm for 4 frames) and 4.5 cm in guard, which the offline replay does not lift; he got a LegacyFootPlant row (0.118, 0.062), to be confirmed in a real build.
-- Related: L511, L365
+- Related: L514, L365
 - Evidence: unity/Assets/Sigilbound/Core/Kit/HeroAnim.cs (vorgrim); scratchpad vg/scripts/defeat.mjs, ctd/vorgrim/defeat/defeat_end_poses.jpg
 
-## L514 - A dark hero drew pale: a patchy metal map and the battle lift, not his paint
+## L517 - A dark hero drew pale: a patchy metal map and the battle lift, not his paint
 - Status: open
 - Systems: hero-models, shaders, character-td
 - Symptom: Vorgrim (build 50851811271) had white blotches on his plate from behind, a pale grey blade, a brown-grey cape with a near-white side, and red neon scales, while his texture was as dark as the card.
 - Cause: four separate things. (1) his metal map stood at 150 only where the paint was light, and the shader's metal highlight has a hard edge, so scraps of plate flashed white. (2) the battle lift for dark paint raises near-black to grey (as L394, L487). (3) the cape seen edge-on took the full edge lights. (4) the red's sun-lit gain was never allowed for in linear light. The next build (51198775687) still had (3) on the blade and the tail tip: every flat dark part that turns edge-on needs to be in the CalmEdgeOf rectangle, not only the cloth. The build after that (51214730517) showed a (5): the element rim itself, Flame's flesh pink, as a cream wedge under his shin in Hit_Kneel and pale collar and arm edges on the hero page (as L391).
 - Fix: one low metal level (30) on all plate and blade; rows MidLiftOf 0, DarkLiftOf 0.25 and CalmEdgeOf on the sword, cape and tail tiles (HeroModels.cs); head, neck and tail share one graded red (paint_vorgrim.py, atlas_maps_vorgrim.py). For (5) a RimOf row like Ilsabet's (0.72, 0.3); not yet seen in a build.
 - Prevention: before repainting a hero that draws pale, run `shadow_view.mjs HERO.glb --lift 1 --mat`. It now draws the metal highlight and the glow and takes --mid, --dark and --calm; on Vorgrim it showed the same faults as the build. Remove one term at a time to name the cause. It does not draw the element rim: a Flame hero in near-black plate gets a RimOf row before his first build. A colour graded for the head must be carried to the neck and tail, or a seam shows at the jaw.
-- Related: L023, L394, L487, L512
+- Related: L023, L394, L487, L515
 - Evidence: unity/Tools~/models/shadow_view.mjs; build 50851811271 turntable frames against the offline picture
 
-## L515 - A tail through a cape: route the rest shape under the cloth instead of cutting a slit for it
+## L518 - A tail through a cape: route the rest shape under the cloth instead of cutting a slit for it
 - Status: open
 - Systems: rig-runtime, hero-models, character-td
 - Symptom: Vorgrim's tail lay through his cape while walking and in the hit poses, hung as a flat bar with hard kinks, showed its root cap, and the slit cut for it read as a black line.
@@ -5479,5 +5509,5 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: count crossings per frame between two chains instead of judging thumbnails, and fix the rest shape before tuning stiffness: stiffness and angle changes alone hardly moved the count. A buried root gets no joints: inside the hips the collider pushes them out (PhysicsTests). Two checks were fooled by the old tail: tear_check called the cape attached only because the tail ran through it (it hovered 3-7 cm off his back; --yoke-seat closed that), and tail_cap took the line where the root bone's weights end for an open ring and put a fan inside the tube (it now counts every triangle that touches the edge).
 - Also (Low quality): he leans forward in his ready pose, so on Low the cape kept its stored shape and stood straight out behind him (build 51198775687, day-low). LowHang (L474) works on a cape row too; 0.55, because a full 1 pushed the cape onto the tail in 15 of the 34 frames of the ultimate (2 at 0.55).
 - Also (the hem): a grid sheet under a painted, torn hem shows round see-through holes over a dark strip. accessory_attach --planar-hem SHARE cuts the lowest share of the sheet along the painting's own outline.
-- Related: L508, L250
+- Related: L511, L250
 - Evidence: unity/Tools~/blenderforge/build_vorgrim.sh, accessory_attach.py add_tail

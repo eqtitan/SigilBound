@@ -417,7 +417,8 @@ namespace Sigilbound.Client
         static Loader _loader;
         static readonly Dictionary<string, bool> _jobs = new Dictionary<string, bool>(); // key -> finished
 
-        static IEnumerator Shared(string key, Func<IEnumerator> work)
+        // Public for models loaded beside the heroes (Hell's Puzzle).
+        public static IEnumerator Shared(string key, Func<IEnumerator> work)
         {
             if (!_jobs.ContainsKey(key))
             {
@@ -985,7 +986,7 @@ namespace Sigilbound.Client
             ["stormbearer"] = new CalmEdge { rect = new Vector4(0.66667f, 0.00781f, 0.68229f, 0.03125f), fold = 0.08f },
             ["ulfgar"] = new CalmEdge { rect = new Vector4(0.21875f, 0.17188f, 0.23438f, 0.18750f), fold = 0.08f },
             ["ysabeau"] = new CalmEdge { rect = new Vector4(0f, 0.25f, 0.40430f, 0.75f), keep = 0f, ramp = 1f },
-            ["vorgrim"] = new CalmEdge { rect = new Vector4(0.66667f, 0f, 1f, 0.75f), keep = 0f, mirror = 0f },   // his sword, cape and tail tiles: turned edge-on each drew near white (L514; the blade in build 51198775687)
+            ["vorgrim"] = new CalmEdge { rect = new Vector4(0.66667f, 0f, 1f, 0.75f), keep = 0f, mirror = 0f },   // his sword, cape and tail tiles: turned edge-on each drew near white (L517; the blade in build 51198775687)
         };
 
         // Heroes whose metal map marks their real gold (Resources/GoldMapped.txt, one hero id per line, '#' comments): the shader's
@@ -1021,7 +1022,7 @@ namespace Sigilbound.Client
         // Heroes that take less of the battle midtone lift (shader _MidLift x _SigilLift, BattleLight.Lifted: near-black paint raised
         // toward grey so dark heroes read in battle). Ilsabet's blackened plate went slate grey with a violet cast under it (art 3
         // build 49209217255); her DarkLiftOf row alone did not help (build 49301580071), the lift is applied before the shading. L394.
-        // Vorgrim (build 50851811271): the lift drew his blackened plate, greatsword and charred cape pale grey; the card has them near black (L514).
+        // Vorgrim (build 50851811271): the lift drew his blackened plate, greatsword and charred cape pale grey; the card has them near black (L517).
         internal static readonly Dictionary<string, float> MidLiftOf = new Dictionary<string, float> { ["ilsabet"] = 0f, ["vorgrim"] = 0f };
 
         // Heroes whose own face shades itself in streaks under a high sun (shader _SoftShadeRect/_SoftShade): lift = the share of the

@@ -336,7 +336,7 @@ def cloth_shell(o, thick=0.0, nx=44, nz=76, cliff=0.06, relax=3, fill=0, planar=
                 if len(ns) >= 3: add[(i, j)] = (sum((n[0] for n in ns), Vector()) / len(ns), ns[0][1])
         grid.update(add)
     # --planar-hem: below this row the sheet is the painting's own torn edge, not the generated cloth's (round holes over a dark strip,
-    # Vorgrim L515): every grid point there exists, at the depth of the cloth nearest above it, and the quads are cut along the outline
+    # Vorgrim L518): every grid point there exists, at the depth of the cloth nearest above it, and the quads are cut along the outline
     jcut = -1
     if planar and outline is not None:
         share, inside = outline; jcut = int(nz * share)

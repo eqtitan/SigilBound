@@ -437,7 +437,7 @@ gv = np.maximum.reduce([24 * orange, 34 * core, 44 * star, 34 * mouthg, np.where
 glow[cov] = gv; glow = ndi.gaussian_filter(glow, 1.0)
 Image.fromarray(np.clip(glow, 0, 255).astype(np.uint8)).convert("RGB").resize((TW // 2, TH // 2), Image.LANCZOS).save(os.path.join(out, "body_glow.png"))
 # --- metal: steel plates and the shoulder dragon (not scales, leather, lava, horns, teeth): one low level, 30 / 135; the rest matte 0 / 90.
-# At 150, and only where the paint was light, the shader's hard-edged metal highlight drew white blotches on scraps of plate from behind (L514)
+# At 150, and only where the paint was light, the shader's hard-edged metal highlight drew white blotches on scraps of plate from behind (L517)
 mt = np.zeros((TH, TW, 3), np.float32); mt[..., 1] = 90
 st = np.zeros((TH, TW), np.float32); st[cov] = (steel | dsteel) & (orange < 0.3) & ~mouth
 st = ndi.gaussian_filter(st, 2.0); mt[..., 0] = 30 * st; mt[..., 1] = 90 + 45 * st
