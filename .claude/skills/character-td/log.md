@@ -154,3 +154,8 @@ Stage 2, head (Clemence): three blind reviews said "almost" (6, 5.5, 5.5 of 10),
 - Compare in the card's light too (`cardlight`), and say so: gold light flatters.
 - What the reviews kept naming: brows too hard and steep, eyes too bright and outlined, hair a stiff helmet with chopped ends. Geometry brows and card-shaped ends are the likely cause: paint the brows and use alpha strands if the shader allows it.
 - Delete old renders before each run. Twice a crashed script left the previous picture in place and it looked like "no change".
+
+**Clemence, decided 2026-12-22 (lead):** shield boss on the thumb side, as on the card; final only once run, ult and fall are clean. Arm fixes for
+stage 5, as her own clips (arm_clips.py): Jog (shield 14 cm and sword 15 cm into the head), Ult_DashStrike (shield 9), Death01 (shield 16 head, 7 chest),
+Punch_Cross (shield 3, sword 8), Dance (shield 8, sword 4), Spell_Simple_Shoot (shield 2). Measure again on the real parts: check_clearance.py.
+Stage 3: 36,452 triangles down to 23,300, hidden body first; face and hands keep theirs.
