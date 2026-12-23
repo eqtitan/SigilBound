@@ -1,5 +1,5 @@
 // Layout of the Hunt screen (RETENTION.md section 6.3; UI_STANDARD.md), pure arithmetic so Tests~ checks it at every shape in
-// DisplayShapes.Matrix. The screen is the 390-unit menu column in every orientation and scrolls: header, the featured hero's
+// DisplayShapes.Matrix. Wide is the landscape page; Screen is the column of a tall PC window and scrolls: header, the featured hero's
 // banner, the three dates in plain words, the action row, the 7-cell Muster strip, the Trail points bar, the 12 track steps,
 // the 7 objectives with today's points against their caps, and the late-player rules.
 using System;
@@ -12,7 +12,7 @@ namespace Sigilbound.Core
         public Box[] Muster = new Box[Hunts.LoginsNeeded];
         public Box[] Track = new Box[Hunts.Track.Length];
         public Box[] Objectives = new Box[Hunts.Objectives.Length];
-        public float ContentH;
+        public float ContentH, LeftH;
     }
 
     public static class HuntLayout
@@ -28,30 +28,50 @@ namespace Sigilbound.Core
             var b = new HuntBoxes();
             float t = Math.Max(48, tap), x = area.X + pad, w = area.W - pad * 2, y = area.Y + 8;
             b.Header = new Box(x, y, w, t); y += t + 10;
-            b.Banner = new Box(x + FrameGutter, y, w - 2 * FrameGutter, BannerH); // the painted frame's corner ornaments reach past its box (reviewer: cut at the screen edge in portrait)
+            Fill(b, t, ref x, ref w, ref y, null);
+            b.ContentH = y - area.Y;
+            return b;
+        }
+
+        // Landscape: the hero, dates and Muster in the left pane, the Trail in the right one. Boxes are in each pane's own scroll
+        // view; LeftH and ContentH are the two content heights.
+        public static HuntBoxes Wide(float leftW, float rightW, float tap)
+        {
+            var b = new HuntBoxes(); float x = MenuLayout.PaneInset, w = leftW - 2 * x, y = 6;
+            Fill(b, Math.Max(48, tap), ref x, ref w, ref y, rightW - 2 * x);
+            b.ContentH = y;
+            return b;
+        }
+
+        // The blocks top to bottom; with trailW the Trail starts again at the top of its own pane.
+        static void Fill(HuntBoxes b, float t, ref float x, ref float w, ref float y, float? trailW)
+        {
+            // A narrow pane (4:3 tablet) needs another line for the same words, and three Muster cells a row.
+            bool slim = w < 340; float datesH = slim ? 74 : DatesH; int cols = slim ? 3 : MusterCols;
+            float g = trailW.HasValue ? 0 : FrameGutter;   // the landscape pane uses the slim frame
+            b.Banner = new Box(x + g, y, w - 2 * g, BannerH); // the painted frame's corner ornaments reach past its box (reviewer: cut at the screen edge in portrait)
             float ph = BannerH - 16;
             b.Portrait = new Box(b.Banner.X + 8, y + 8, ph * 0.75f, ph); y += BannerH + Gap;
-            b.Dates = new Box(x, y, w, DatesH); y += DatesH + Gap;
+            b.Dates = new Box(x, y, w, datesH); y += datesH + Gap;
             b.Action = new Box(x, y, w, t); y += t + 12;
             b.MusterLabel = new Box(x, y, w, LabelH); y += LabelH + 2;
-            b.MusterLine = new Box(x, y, w, LineH); y += LineH + 4; // the phase's story line (two lines at 12)
+            b.MusterLine = new Box(x, y, w, slim ? LineH + 16 : LineH); y = b.MusterLine.YMax + 4; // the phase's story line (two lines at 12)
             // Two rows (4 + 3): each cell is a painted card whose frame takes about 9 units a side (UI_STYLE_GUIDE batch 1),
             // so seven in one row left too little room for 12-unit text (access-l10n review, PR #143).
-            float cw = (w - Gap * (MusterCols - 1)) / MusterCols;
-            for (int i = 0; i < Hunts.LoginsNeeded; i++) b.Muster[i] = new Box(x + (i % MusterCols) * (cw + Gap), y + (i / MusterCols) * (CellH + Gap), cw, CellH);
-            int rows = (Hunts.LoginsNeeded + MusterCols - 1) / MusterCols;
+            float cw = (w - Gap * (cols - 1)) / cols;
+            for (int i = 0; i < Hunts.LoginsNeeded; i++) b.Muster[i] = new Box(x + (i % cols) * (cw + Gap), y + (i / cols) * (CellH + Gap), cw, CellH);
+            int rows = (Hunts.LoginsNeeded + cols - 1) / cols;
             y += rows * CellH + (rows - 1) * Gap + 14;
+            if (trailW.HasValue) { b.LeftH = y; w = trailW.Value; y = 6; slim = w < 340; }
             b.TrailLabel = new Box(x, y, w, LabelH); y += LabelH + 2;
-            b.TrailLine = new Box(x, y, w, LineH); y += LineH + 4;
+            b.TrailLine = new Box(x, y, w, slim ? LineH + 16 : LineH); y = b.TrailLine.YMax + 4;
             b.Bar = new Box(x, y, w, BarH); y += BarH + 8;
             for (int i = 0; i < b.Track.Length; i++) { b.Track[i] = new Box(x, y, w, TrackH); y += TrackH + 4; }
             y += 10;
             b.ObjLabel = new Box(x, y, w, LabelH); y += LabelH + 4;
             for (int i = 0; i < b.Objectives.Length; i++) { b.Objectives[i] = new Box(x, y, w, ObjH); y += ObjH + 4; }
             y += 10;
-            b.Rules = new Box(x, y, w, RulesH); y += RulesH + 12;
-            b.ContentH = y - area.Y;
-            return b;
+            b.Rules = new Box(x, y, w, slim ? RulesH + 32 : RulesH); y = b.Rules.YMax + 12;
         }
 
         // A track row, laid out inside the row's painted frame (inner = Ui.CardInner): the points on the left, the reward in

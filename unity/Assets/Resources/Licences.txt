@@ -17,6 +17,8 @@ Sigilbound (project music and sound)
 
 == Fonts ==
 Cinzel by The Cinzel Project Authors (SIL Open Font License 1.1): https://github.com/NDISCOVER/Cinzel
+SigilBody, made from Proza Libre by Jasper de Waard (SIL Open Font License 1.1): https://github.com/google/fonts/tree/main/ofl/prozalibre
+SigilBody symbols, from Noto Sans Symbols 2 by The Noto Project Authors (SIL Open Font License 1.1): https://github.com/notofonts/symbols
 
 == Code ==
 glTFast by Unity Technologies (Apache License 2.0)
@@ -230,6 +232,8 @@ Apache License
 
 == SIL Open Font License 1.1 ==
 Copyright 2020 The Cinzel Project Authors (https://github.com/NDISCOVER/Cinzel)
+Copyright (c) 2015 by Jasper de Waard (Proza Libre)
+Copyright 2022 The Noto Project Authors (https://github.com/notofonts/symbols)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:

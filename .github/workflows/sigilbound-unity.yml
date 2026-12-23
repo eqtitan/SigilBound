@@ -7,7 +7,7 @@ name: Sigilbound Unity
 #   assemblies (2021.3 nuget + stubs, then the real Unity 6 ones from the game-ci image) and
 #   compiles the HLSL shaders with DXC. No Unity license needed.
 # Order of the build jobs inside a run (one Unity job at a time per run, chained by needs:):
-#   android -> linux-preview (build + smoke tour + phone tour) -> publish-android -> windows -> release-check
+#   android -> linux-build -> linux-preview (smoke tour) beside the other tour jobs -> publish-android -> windows -> release-check
 # Concurrency (L005, L079): one group per ref for the WHOLE run (workflow-level, below). A newer run on the same ref
 # replaces an older pending run as a whole, so a run is never cancelled job by job, and a branch dispatch can never bump
 # a main run (build 275 lost its APK that way while its Windows zip still published). Runs on different refs can build at
@@ -16,7 +16,8 @@ name: Sigilbound Unity
 # - android: builds an APK with game-ci and uploads it (Sigilbound-Unity.apk and
 #   Sigilbound-Unity-<version>-build<n>.apk) as the "sigilbound-unity-android" workflow artifact only.
 #   It no longer publishes anything. Runs only when Unity license secrets exist; otherwise skipped.
-# - linux-preview: right after android, builds a Linux player and runs the screenshot tour on it
+# - linux-build: right after android, builds a Linux player and hands it to every tour job, which start only then (L221).
+# - linux-preview: runs the screenshot tour on that player
 #   headless in CI (xvfb + software GL + -sbShots=DIR, the same as tools/unity-shots.sh), checked by
 #   tools/unity-smoke-check.sh: the tour reaches DONE, the battle/titan SBBUDGET lines show skinned>0,
 #   and player.log has no Null/MissingReference or IndexOutOfRange exceptions from Sigilbound code.
@@ -39,13 +40,13 @@ name: Sigilbound Unity
 # - get-license-file: run by hand (Actions > Sigilbound Unity > Run workflow > task
 #   "get-license-file") as a fallback if account activation doesn't work; see unity/README.md.
 # - proof (owner decision 2026-12-05, docs/sigilbound/studio/PROOFS.md): an agent's or a batch's visual proof. checks, then
-#   linux-preview (the build and the smoke tour) beside display-matrix and layout-tours (battle layout and phone tours),
-#   which wait for its build; android, windows, publish-android, release-check, the night and perf tours and every publish
+#   linux-build, then linux-preview (the smoke tour) beside display-matrix and layout-tours (battle layout and phone
+#   tours); android, windows, publish-android, release-check, the night and perf tours and every publish
 #   are skipped, with one Unity licence activation instead of three. Its smoke tour is the short proof tour
 #   (ShotsMode.ProofTour: Home, one hero page, one battle, then the clip_heroes: pose, hero page, every clip frame, tear
 #   lines) unless the dispatch sets full_tour or scenes; tools/unity-smoke-check.sh judges it on what it shot. Push,
 #   build-apk and stage candidate runs always run the whole tour. About 33 minutes instead of 87. The proof-run job marks
-#   the run, so the auto-revert never counts a proof on main as a build. linux-preview may run on the owner's laptop
+#   the run, so the auto-revert never counts a proof on main as a build. linux-build and linux-preview may run on the owner's laptop
 #   (input "runner", job pick-runner; tools/runner/README.md); every other job, and every release run, stays on GitHub's runners.
 # - The whole smoke tour runs as two halves side by side (L235): linux-preview shoots the screens half
 #   (-sbShotsHalf=screens) and the motion-tour job the motion half (-sbShotsHalf=motion: beat, pilot, moves, capes,
@@ -78,11 +79,11 @@ on:
         description: "What to run"
         type: choice
         # checks-only: the checks job alone, no Unity licence, no build (the auto-revert PR's gate; tools/release/auto-revert.mjs)
-        # proof: checks + linux-preview only, nothing published (agent and batch proofs; docs/sigilbound/studio/PROOFS.md)
+        # proof: checks, linux-build and the tours only, nothing published (agent and batch proofs; docs/sigilbound/studio/PROOFS.md)
         options: ["build-apk", "proof", "checks-only", "build-store-aab", "get-license-file"]
         default: "build-apk"
       runner:
-        description: "proof only: where linux-preview runs. auto = the owner's laptop when it is online and idle (needs the RUNNER_STATUS_TOKEN secret), else GitHub; laptop = wait for the laptop; hosted = GitHub"
+        description: "proof only: where linux-build and linux-preview run. auto = the owner's laptop when it is online and idle (needs the RUNNER_STATUS_TOKEN secret), else GitHub; laptop = wait for the laptop; hosted = GitHub"
         type: choice
         options: ["auto", "hosted", "laptop"]
         default: "auto"
@@ -99,7 +100,7 @@ on:
         type: string
         default: ""
       capture_scene:
-        description: "Review videos of named captures, split by ; with optional key=value args (ShotsMode.Video.cs Captures: day, forge, arena:stage=04-6,tier=Low,seed=7,size=2000x923,gif=960, fx:skill=eruption, titan:beat=crit|bolt, puzzle): an MP4 + GIF each in sigilbound-unity-smoke video/scene_<name>. clip_heroes get battle and turntable videos without it"
+        description: "Review videos of named captures, split by ; with optional key=value args (ShotsMode.Video.cs Captures: day, forge, arena:stage=04-6,tier=Low,seed=7,size=2000x923,gif=960, fx:skill=eruption, titan:beat=crit|bolt, puzzle, page:hero=ysabeau): an MP4 + GIF each in sigilbound-unity-smoke video/scene_<name>. clip_heroes get battle and turntable videos without it"
         type: string
         default: ""
       locale:
@@ -136,13 +137,13 @@ jobs:
           TOUR: ${{ (inputs.full_tour || inputs.scenes) && 'the whole tour' || 'the short proof tour (Home, a hero page, a battle, the clip heroes); full_tour runs everything' }}
         run: |
           { echo "### Proof run (no APK, nothing published)"
-            echo "checks, linux-preview (build, smoke tour), display-matrix, layout-tours (battle layout and phone tours); with full_tour also motion-tour."
+            echo "checks, linux-build, linux-preview (smoke tour), display-matrix, layout-tours (battle layout and phone tours); with full_tour also motion-tour."
             echo "Smoke tour: $TOUR"
             echo "Skipped: android, windows, publish-android, release-check, night and perf tours, unity-preview."
             echo "Clip heroes: ${CLIP:-the newest changelog entry}. Runner: ${RUNNER_CHOICE:-auto}. See docs/sigilbound/studio/PROOFS.md."
             if [ -n "$CLIP" ]; then echo "Review videos: each clip hero gets video/<hero>_battle and video/<hero>_turntable (5 s MP4 + GIF) in sigilbound-unity-smoke."; fi; } >> "$GITHUB_STEP_SUMMARY"
 
-  # Where linux-preview runs. Only a proof dispatch can use the owner's laptop (labels self-hosted + sigilbound-proof,
+  # Where linux-build and linux-preview run. Only a proof dispatch can use the owner's laptop (labels self-hosted + sigilbound-proof,
   # tools/runner/README.md); push, PR, build-apk and every other task always get ubuntu-latest. "auto" asks GitHub whether
   # the laptop runner is online and idle (RUNNER_STATUS_TOKEN: a fine-grained token with Administration read on this repo;
   # the workflow token cannot list runners) and falls back to GitHub's runners when it is off, busy or the token is missing.
@@ -628,7 +629,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: bash tools/ci/unity-library-cache.sh prune android "${{ steps.libkey.outputs.key }}"
 
-  linux-preview:
+  # The Linux player, built once and handed to every tour job (linux-preview, display-matrix-part, layout-tours,
+  # motion-tour-part). A job of its own so nobody holds a machine while waiting for it: until 2026-12-22 the tour jobs started
+  # beside the build and polled for it, 13 to 50 machine-minutes a run, and on a busy day they kept the machines that the
+  # builds they waited for were queued for (L221). They now start when this job has succeeded, and never without a build.
+  linux-build:
     # Right after android (one Unity job at a time per run), even if the APK build failed.
     # In a proof run android is skipped and this starts right after checks.
     needs: [checks, secrets, android, pick-runner]
@@ -638,10 +643,8 @@ jobs:
     runs-on: ${{ fromJSON(needs.pick-runner.outputs.labels || '"ubuntu-latest"') }}
     timeout-minutes: 150
     permissions:
-      contents: write  # the unity-preview release (main only)
+      contents: read
       actions: write   # delete the older Library caches after a save
-    outputs:
-      smoke: ${{ steps.smoke.outputs.smoke }}
     steps:
       - name: Free disk space (GitHub's runners only; it deletes system folders)
         if: runner.environment == 'github-hosted'
@@ -754,9 +757,10 @@ jobs:
           rm -rf Sigilbound-Linux && cp -r "$DIR" Sigilbound-Linux
           zip -qr9 Sigilbound-Linux.zip Sigilbound-Linux
           ls -la Sigilbound-Linux.zip
-      - name: Hand the Linux build to the display-matrix job (it runs beside the smoke tour)
+      - name: Hand the Linux build to the tour jobs
         # Three tries (run 49157996787 stalled twice in a row at 64-167 of 183 MB). Each try has its own name, so a stalled
-        # try's half-made artifact never blocks the next; the tour jobs wait for any sigilbound-linux-preview* artifact.
+        # try's half-made artifact never blocks the next; the tour jobs take any sigilbound-linux-preview* artifact. Kept 3 days,
+        # so a failed tour job can be re-run without a new Unity build.
         id: hand1
         continue-on-error: true
         timeout-minutes: 8
@@ -766,7 +770,7 @@ jobs:
           path: Sigilbound-Linux.zip
           compression-level: 0
           overwrite: true
-          retention-days: 1
+          retention-days: 3
       - name: Hand the Linux build over (second try after a stalled upload)
         id: hand2
         if: steps.hand1.outcome == 'failure'
@@ -778,7 +782,7 @@ jobs:
           path: Sigilbound-Linux.zip
           compression-level: 0
           overwrite: true
-          retention-days: 1
+          retention-days: 3
       - name: Hand the Linux build over (third try)
         if: steps.hand1.outcome == 'failure' && steps.hand2.outcome == 'failure'
         timeout-minutes: 8
@@ -788,7 +792,53 @@ jobs:
           path: Sigilbound-Linux.zip
           compression-level: 0
           overwrite: true
-          retention-days: 1
+          retention-days: 3
+
+  linux-preview:
+    # The screens half of the smoke tour and the smaller tours beside it, on linux-build's player. Skipped when there is no
+    # build: outputs.smoke is then empty, so nothing is published.
+    needs: [checks, secrets, android, pick-runner, linux-build]
+    if: ${{ !cancelled() && needs.secrets.outputs.can_build == 'true' && github.event_name != 'pull_request' && needs.checks.result == 'success' && needs.linux-build.result == 'success' }}
+    # ubuntu-latest, or the owner's laptop for a proof dispatch, like linux-build (pick-runner; tools/runner/README.md)
+    runs-on: ${{ fromJSON(needs.pick-runner.outputs.labels || '"ubuntu-latest"') }}
+    timeout-minutes: 150
+    permissions:
+      contents: write  # the unity-preview release (main only)
+      actions: read    # the Linux build's second and third download try
+    outputs:
+      smoke: ${{ steps.smoke.outputs.smoke }}
+    steps:
+      - name: Take back the files the last laptop run's Unity container left owned by root (laptop only)
+        if: runner.environment == 'self-hosted'
+        run: sudo chown -R "$(id -u):$(id -g)" "$GITHUB_WORKSPACE" 2>/dev/null || true
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - name: The Linux build
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          # sigilbound-linux-preview, or -retry / -retry2 after a stalled hand-over (same zip)
+          pattern: sigilbound-linux-preview*
+          merge-multiple: true
+      - name: The Linux build is really here (two more tries, 30 s apart)
+        # L362: a hand-over was listed before it could be downloaded (runs 49338296836 and 49362880907: "Total of 0
+        # artifact(s)", unzip exit 9). Fetch-only guard.
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -f Sigilbound-Linux.zip ]; then echo "SBFETCH linux try=1"; exit 0; fi
+          for t in 2 3; do
+            sleep 30
+            rm -rf linux-dl
+            gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --pattern 'sigilbound-linux-preview*' --dir linux-dl || true
+            Z=$(find linux-dl -name Sigilbound-Linux.zip 2>/dev/null | head -n 1)
+            if [ -n "$Z" ]; then mv "$Z" Sigilbound-Linux.zip; rm -rf linux-dl; echo "SBFETCH linux try=$t"; exit 0; fi
+          done
+          echo "::error::Linux build listed but not downloadable after 3 tries (L362)"; exit 1
+      - name: Unzip it
+        id: player
+        run: unzip -q Sigilbound-Linux.zip && ls Sigilbound-Linux | head
       - name: Install xvfb and Mesa software OpenGL (for the smoke tour)
         run: |
           for i in 1 2 3; do
@@ -862,7 +912,7 @@ jobs:
         # two-pass palette, made smaller when over 5 MB) and the raw frames are deleted. A run that was cut off, or
         # a clip without its MP4, fails the job and names the clip (tools/ci/tour-check.mjs, L460). Measured (proof run 50386323860, leofric and ilsabet): about 68 s a hero with its encode, after an
         # 18 s player start; at the 7-hero cap about 8 minutes, under the 10-minute budget. The step prints its capture and encode seconds (L405).
-        if: ${{ !cancelled() && steps.zip.outcome == 'success' && github.event_name == 'workflow_dispatch' && (inputs.clip_heroes != '' || inputs.capture_scene != '') }}
+        if: ${{ !cancelled() && steps.player.outcome == 'success' && github.event_name == 'workflow_dispatch' && (inputs.clip_heroes != '' || inputs.capture_scene != '') }}
         timeout-minutes: 60   # two player runs of 1500 s at most, then the encode: the check at the end must still run
         env:
           CLIP_HEROES: ${{ inputs.clip_heroes }}
@@ -887,6 +937,7 @@ jobs:
             if [ -d "$OUT/$run/video-frames" ]; then mv "$OUT/$run/video-frames/"* "$OUT/video-frames/" 2>/dev/null || true; fi
             cp "$OUT/$run/shots.log" "unity-smoke/video/$run-shots.log" 2>/dev/null || true
             cp "$OUT/$run/player.log" "unity-smoke/video/$run-player.log" 2>/dev/null || true
+            cp "$OUT/$run/"*-page-*-close.png unity-smoke/video/ 2>/dev/null || true   # the page capture's close-up of every visit (L507)
           }
           if [ -n "$CLIP_HEROES" ]; then video heroes 1280 720 "-sbClipHeroes=$CLIP_HEROES"; fi
           if [ -n "$CAPTURE_SCENE" ]; then
@@ -913,7 +964,7 @@ jobs:
         # -sbShotsNight: the same night scenes under each NightLights prototype option at High and Low, at the phone UI
         # scale. Shots go to unity-smoke/night. A tour that was cut off fails the job and names the missing shots
         # (tools/ci/tour-check.mjs, L460); it does not hold the publish. Took 756 s on build 2070, limit 1800 s. Not in a proof.
-        if: ${{ !cancelled() && steps.zip.outcome == 'success' && github.event_name == 'workflow_dispatch' && inputs.task != 'proof' }}
+        if: ${{ !cancelled() && steps.player.outcome == 'success' && github.event_name == 'workflow_dispatch' && inputs.task != 'proof' }}
         run: |
           BIN="$PWD/Sigilbound-Linux/Sigilbound.x86_64"; chmod +x "$BIN"
           OUT="$PWD/unity-smoke/night"; rm -rf "$OUT" && mkdir -p "$OUT"; START=$(date +%s)
@@ -929,7 +980,7 @@ jobs:
         # slow, so compare the "hitches:" lines (frames over twice their step's median) and the spike tags, not the fps.
         # The numbers gate nothing, but a tour that was cut off fails the job and names the missing report (tools/ci/tour-check.mjs,
         # L460); it does not hold the publish. Took 206 s on 7 builds, limit 600 s. Logs go to unity-smoke/perf. Not in a proof.
-        if: ${{ !cancelled() && steps.zip.outcome == 'success' && inputs.task != 'proof' }}
+        if: ${{ !cancelled() && steps.player.outcome == 'success' && inputs.task != 'proof' }}
         run: |
           BIN="$PWD/Sigilbound-Linux/Sigilbound.x86_64"; chmod +x "$BIN"
           OUT="$PWD/unity-smoke/perf"; rm -rf "$OUT" && mkdir -p "$OUT"; START=$(date +%s)
@@ -942,7 +993,7 @@ jobs:
           node tools/ci/tour-check.mjs perf 960x540 "$OUT" || { echo "last lines of perf:"; tail -n 5 "$OUT/shots.log" 2>/dev/null || true; exit 1; }
       - name: Upload the smoke shots and logs (every run, pass or fail)
         id: smokeup1
-        if: ${{ !cancelled() && steps.zip.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.player.outcome == 'success' }}
         continue-on-error: true
         timeout-minutes: 10
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -953,7 +1004,7 @@ jobs:
           retention-days: 14
       - name: Upload the smoke shots and logs (second try after a stalled upload; artifact name ends in -retry)
         id: smokeup2
-        if: ${{ !cancelled() && steps.zip.outcome == 'success' && steps.smokeup1.outcome == 'failure' }}
+        if: ${{ !cancelled() && steps.player.outcome == 'success' && steps.smokeup1.outcome == 'failure' }}
         continue-on-error: true
         timeout-minutes: 10
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -963,12 +1014,12 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
       - name: Say so when the shots could not be uploaded (twice)
-        if: ${{ !cancelled() && steps.zip.outcome == 'success' && steps.smokeup2.outcome == 'failure' }}
+        if: ${{ !cancelled() && steps.player.outcome == 'success' && steps.smokeup2.outcome == 'failure' }}
         run: echo "::warning title=Shots not uploaded::sigilbound-unity-smoke failed to upload twice (GitHub's artifact storage). The gates above still decided the run; re-run this job for the shots."
       - name: Build digest (one page on the run's summary; tools/build-digest)
         # Exceptions by stack hash, BAD/BROKEN lines, tours, perf, APK size and What's New, plus the day's tester checklist.
         # Node only, a few seconds; never fails or holds the run. Also uploaded as the small sigilbound-build-digest artifact.
-        if: ${{ !cancelled() && steps.zip.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.player.outcome == 'success' }}
         continue-on-error: true
         env:
           APK_BYTES: ${{ needs.android.outputs.apk_bytes }}
@@ -983,7 +1034,7 @@ jobs:
           node tools/build-digest/digest.mjs --checklist --since-tag auto > build-digest/tester-checklist.md || true
           { echo; cat build-digest/tester-checklist.md; } >> "$GITHUB_STEP_SUMMARY" || true
       - name: Upload the build digest
-        if: ${{ !cancelled() && steps.zip.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.player.outcome == 'success' }}
         continue-on-error: true
         timeout-minutes: 5
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -995,7 +1046,7 @@ jobs:
       - name: Publish to the unity-preview release
         # Main only, never from a proof. Published even when the smoke failed (not for players; lets agents reproduce the
         # failure with tools/unity-shots.sh); the notes say which.
-        if: ${{ !cancelled() && steps.zip.outcome == 'success' && github.ref == 'refs/heads/main' && inputs.task != 'proof' }}
+        if: ${{ !cancelled() && steps.player.outcome == 'success' && github.ref == 'refs/heads/main' && inputs.task != 'proof' }}
         env:
           GH_TOKEN: ${{ github.token }}
           SMOKE: ${{ steps.smoke.outputs.smoke == 'passed' && 'smoke tour passed' || 'SMOKE TOUR FAILED, not published to testers' }}
@@ -1009,25 +1060,25 @@ jobs:
             gh release create unity-preview Sigilbound-Linux.zip --prerelease --title "Sigilbound (Unity) Linux preview" --notes "$NOTES"
           fi
       - name: Keep this build's digest as the next builds' baseline (main, smoke passed; tools/build-digest --compare)
-        if: ${{ !cancelled() && steps.zip.outcome == 'success' && github.ref == 'refs/heads/main' && inputs.task != 'proof' && steps.smoke.outputs.smoke == 'passed' }}
+        if: ${{ !cancelled() && steps.player.outcome == 'success' && github.ref == 'refs/heads/main' && inputs.task != 'proof' && steps.smoke.outputs.smoke == 'passed' }}
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
         run: if [ -f build-digest/build-digest.json ]; then gh release upload unity-preview build-digest/build-digest.json --clobber; fi
 
   # The display matrix as its own job, beside the smoke tour (lesson L221): it used to be an 18-minute step at the end of
-  # linux-preview. It starts with linux-preview, waits for that job's Linux build (the sigilbound-linux-preview artifact,
-  # uploaded right after the build), then runs the 8 shapes while linux-preview runs the smoke tour. No Unity, no licence
+  # linux-preview. It starts with linux-preview, when linux-build has handed over the player (the sigilbound-linux-preview
+  # artifact), and runs the 8 shapes while linux-preview runs the smoke tour. No Unity, no licence
   # seat. Always on GitHub runners, so a proof on the laptop runner gets the second machine for free.
   # Since build-team (2026-12-13) the shapes run as parts on separate runners (three since the landscape lock, 2026-12-18:
   # the five portrait shapes were retired, decisions/landscape-only) (the one job took 28 to 57 minutes, the
   # longest job of every proof); display-matrix below merges their shots into sigilbound-unity-matrix and holds the publish.
   display-matrix-part:
     name: display-matrix-part ${{ matrix.part }}
-    needs: [checks, secrets, android]
-    if: ${{ !cancelled() && needs.secrets.outputs.can_build == 'true' && github.event_name != 'pull_request' && needs.checks.result == 'success' }}
+    needs: [checks, secrets, android, linux-build]
+    if: ${{ !cancelled() && needs.secrets.outputs.can_build == 'true' && github.event_name != 'pull_request' && needs.checks.result == 'success' && needs.linux-build.result == 'success' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 130   # worst case: 70 min waiting for the build, 3 shapes of 480 s and up to 3 min stopping each, 2 uploads of 10 min
+    timeout-minutes: 130   # more than the worst case since it no longer waits for the build: 3 shapes of 480 s and up to 3 min stopping each, 2 uploads of 10 min
     permissions:
       actions: read
       contents: read
@@ -1054,21 +1105,6 @@ jobs:
             sleep 20
           done
           command -v xvfb-run
-      - name: Wait for linux-preview's Linux build
-        # Polls this run's artifacts (every 20 s, up to 70 minutes: a cold Unity Library build takes about 25). Stops at once
-        # when linux-preview ended without a build. A re-run finds the earlier attempt's build: same commit, same bytes.
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          API="repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
-          for i in $(seq 1 210); do
-            ID=$(gh api "$API/artifacts?per_page=100" --jq '[.artifacts[] | select((.name | startswith("sigilbound-linux-preview")) and .expired == false and .size_in_bytes > 0)] | sort_by(.created_at) | last | .id // empty' 2>/dev/null || true)
-            if [ -n "$ID" ]; then echo "Linux build found (artifact $ID) after $(( (i - 1) * 20 )) s"; exit 0; fi
-            ST=$(gh api "$API/jobs?per_page=100&filter=latest" --jq '.jobs[] | select(.name == "linux-preview") | .status' 2>/dev/null | head -n 1 || true)
-            if [ "$ST" = completed ]; then echo "::error::linux-preview ended without a Linux build; no display matrix"; exit 1; fi
-            sleep 20
-          done
-          echo "::error::No Linux build after 70 minutes"; exit 1
       - name: The Linux build
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
@@ -1076,8 +1112,8 @@ jobs:
           pattern: sigilbound-linux-preview*
           merge-multiple: true
       - name: The Linux build is really here (two more tries, 30 s apart)
-        # L362: the wait above can see the hand-over listed before it downloads (runs 49338296836 and 49362880907: "Total of
-        # 0 artifact(s)", unzip exit 9). Fetch-only guard; why listing runs ahead of finalising is build-team's to find.
+        # L362: a hand-over was listed before it could be downloaded (runs 49338296836 and 49362880907: "Total of 0
+        # artifact(s)", unzip exit 9). Fetch-only guard.
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -1199,10 +1235,10 @@ jobs:
   # The battle layout tour and the phone tour as their own job, beside the smoke tour (like display-matrix; they were about
   # 6 minutes at the end of linux-preview's smoke step). The battle layout tour is a gate, and so are a broken phone pop-up
   # (SBPOPUP) and a shot over its performance budget (SBOVER): outputs.battle holds the publish. Same start as
-  # display-matrix: waits for linux-preview's Linux build, no Unity, no licence seat, always on a GitHub runner.
+  # display-matrix: after linux-build, on its player, no Unity, no licence seat, always on a GitHub runner.
   layout-tours:
-    needs: [checks, secrets, android]
-    if: ${{ !cancelled() && needs.secrets.outputs.can_build == 'true' && github.event_name != 'pull_request' && needs.checks.result == 'success' }}
+    needs: [checks, secrets, android, linux-build]
+    if: ${{ !cancelled() && needs.secrets.outputs.can_build == 'true' && github.event_name != 'pull_request' && needs.checks.result == 'success' && needs.linux-build.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 100
     permissions:
@@ -1223,21 +1259,6 @@ jobs:
             sleep 20
           done
           command -v xvfb-run
-      - name: Wait for linux-preview's Linux build
-        # As in display-matrix: polls this run's artifacts every 20 s (up to 70 minutes) and stops at once when linux-preview
-        # ended without a build.
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          API="repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
-          for i in $(seq 1 210); do
-            ID=$(gh api "$API/artifacts?per_page=100" --jq '[.artifacts[] | select((.name | startswith("sigilbound-linux-preview")) and .expired == false and .size_in_bytes > 0)] | sort_by(.created_at) | last | .id // empty' 2>/dev/null || true)
-            if [ -n "$ID" ]; then echo "Linux build found (artifact $ID) after $(( (i - 1) * 20 )) s"; exit 0; fi
-            ST=$(gh api "$API/jobs?per_page=100&filter=latest" --jq '.jobs[] | select(.name == "linux-preview") | .status' 2>/dev/null | head -n 1 || true)
-            if [ "$ST" = completed ]; then echo "::error::linux-preview ended without a Linux build; no layout or phone tour"; exit 1; fi
-            sleep 20
-          done
-          echo "::error::No Linux build after 70 minutes"; exit 1
       - name: The Linux build
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
@@ -1245,8 +1266,8 @@ jobs:
           pattern: sigilbound-linux-preview*
           merge-multiple: true
       - name: The Linux build is really here (two more tries, 30 s apart)
-        # L362: the wait above can see the hand-over listed before it downloads (runs 49338296836 and 49362880907: "Total of
-        # 0 artifact(s)", unzip exit 9). Fetch-only guard; why listing runs ahead of finalising is build-team's to find.
+        # L362: a hand-over was listed before it could be downloaded (runs 49338296836 and 49362880907: "Total of 0
+        # artifact(s)", unzip exit 9). Fetch-only guard.
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -1337,7 +1358,7 @@ jobs:
   # The motion half of the smoke tour as its own job, beside linux-preview's screens half (L235): the beat tour, pilot tour
   # and move checks, capes, puzzle, forms, the clip check with its tear detector, maps, LOD, faces and the low-tier battle
   # (-sbShotsHalf=motion). It is a gate like the screens half: outputs.motion holds the publish. Same start as
-  # display-matrix: waits for linux-preview's Linux build, no Unity, no licence seat, always on a GitHub runner. Skipped
+  # display-matrix: after linux-build, on its player, no Unity, no licence seat, always on a GitHub runner. Skipped
   # for a short proof tour, which runs its own clip check inside linux-preview.
   # Since build-team (2026-12-13) the motion half runs as two parts on two runners (-sbMotionPart; the one job took about 27
   # minutes): part 1 = beat, pilot, moves (its shots in beat-pilot-moves/), part 2 = capes, puzzle, forms, the clip check
@@ -1345,8 +1366,8 @@ jobs:
   # into sigilbound-unity-motion and holds the publish.
   motion-tour-part:
     name: motion-tour-part ${{ matrix.part }}
-    needs: [checks, secrets, android]
-    if: ${{ !cancelled() && needs.secrets.outputs.can_build == 'true' && github.event_name != 'pull_request' && needs.checks.result == 'success' && !(github.event_name == 'workflow_dispatch' && inputs.task == 'proof' && !inputs.full_tour && !inputs.scenes) }}
+    needs: [checks, secrets, android, linux-build]
+    if: ${{ !cancelled() && needs.secrets.outputs.can_build == 'true' && github.event_name != 'pull_request' && needs.checks.result == 'success' && needs.linux-build.result == 'success' && !(github.event_name == 'workflow_dispatch' && inputs.task == 'proof' && !inputs.full_tour && !inputs.scenes) }}
     runs-on: ubuntu-latest
     timeout-minutes: 120
     permissions:
@@ -1376,21 +1397,6 @@ jobs:
           command -v xvfb-run
       - name: Image readers for the smoke gate's magenta check (tools/shot-magenta.mjs, L101)
         run: npm install --no-save --no-audit --no-fund --ignore-scripts --prefix "$RUNNER_TEMP/imgjs" jpeg-js@0.4.4 pngjs@7.0.0
-      - name: Wait for linux-preview's Linux build
-        # As in display-matrix: polls this run's artifacts every 20 s (up to 70 minutes) and stops at once when linux-preview
-        # ended without a build.
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          API="repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
-          for i in $(seq 1 210); do
-            ID=$(gh api "$API/artifacts?per_page=100" --jq '[.artifacts[] | select((.name | startswith("sigilbound-linux-preview")) and .expired == false and .size_in_bytes > 0)] | sort_by(.created_at) | last | .id // empty' 2>/dev/null || true)
-            if [ -n "$ID" ]; then echo "Linux build found (artifact $ID) after $(( (i - 1) * 20 )) s"; exit 0; fi
-            ST=$(gh api "$API/jobs?per_page=100&filter=latest" --jq '.jobs[] | select(.name == "linux-preview") | .status' 2>/dev/null | head -n 1 || true)
-            if [ "$ST" = completed ]; then echo "::error::linux-preview ended without a Linux build; no motion tour"; exit 1; fi
-            sleep 20
-          done
-          echo "::error::No Linux build after 70 minutes"; exit 1
       - name: The Linux build
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
@@ -1398,8 +1404,8 @@ jobs:
           pattern: sigilbound-linux-preview*
           merge-multiple: true
       - name: The Linux build is really here (two more tries, 30 s apart)
-        # L362: the wait above can see the hand-over listed before it downloads (runs 49338296836 and 49362880907: "Total of
-        # 0 artifact(s)", unzip exit 9). Fetch-only guard; why listing runs ahead of finalising is build-team's to find.
+        # L362: a hand-over was listed before it could be downloaded (runs 49338296836 and 49362880907: "Total of 0
+        # artifact(s)", unzip exit 9). Fetch-only guard.
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

@@ -19,7 +19,7 @@ using Sigilbound.Core;
 
 namespace Sigilbound.Client
 {
-    public sealed class SkillFx : MonoBehaviour
+    public sealed partial class SkillFx : MonoBehaviour
     {
         public static SkillFx I;
         public sealed class Pal { public Color Core, Main, Deep, Dark; }
@@ -790,7 +790,7 @@ namespace Sigilbound.Client
             Detail(pos, el, 0.7f * s);
             if (crit)
             {
-                GroundFx(_ring, pos, 0.4f, 2.6f, OnBody(P.Core, 0.55f), 0.55f, 0.3f, 0, 0, true);
+                GroundFx(_ring, pos, 0.4f, 2.0f, OnBody(P.Core, 0.45f), 0.45f, 0.3f, 0, 0, true);
                 float fl = Mathf.Max(0.25f, Access.FlashScale); // Flash effects: dimmer crit burst and flare
                 // Round 9 (04-1: the crit starburst sat on the hero's chest): drawn off the torso, toward the middle of the field
                 // (where the blow came from) and nearer the camera, and smaller (BattleFx.CritOffset, CritScale).
@@ -910,7 +910,7 @@ namespace Sigilbound.Client
         // The feet of the units on the field now (set by the battle; null outside one): FireRim leaves a gap where one stands.
         public static System.Func<System.Collections.Generic.List<Vector3>> Bodies;
 
-        public IEnumerator Beam(Vector3 from, Vector3 to, Element el)
+        public IEnumerator Beam(Vector3 from, Vector3 to, Element el, bool land = true)   // land false: the blow itself shows the hit (one ring, not two)
         {
             var P = Of(el);
             var glow = TakeLine(2, 0.7f, Grad(Hdr(P.Main, 1.0f), Hdr(P.Deep, 0.8f)));
@@ -928,7 +928,7 @@ namespace Sigilbound.Client
                 yield return null;
             }
             ReleaseLine(glow); ReleaseLine(core);
-            Impact(to, el, true);
+            if (land) Impact(to, el, true);
         }
 
         public void Shockwave(Vector3 pos, Element el, float radius = 3, bool pool = true)

@@ -12,6 +12,7 @@ namespace Sigilbound.Client
     public sealed partial class App
     {
         public Online Online;
+        static readonly Color FriendsPanel = new Color(0.12f, 0.1f, 0.17f, 0.95f);
         string _friendId; string _nameInput = "", _codeInput = "", _chatInput = "";
         Vector2 _chatScroll;
 
@@ -47,7 +48,7 @@ namespace Sigilbound.Client
             {
                 Ui.Text(new Rect(Pad, y0, 300, 32), "Friends", 22, Palette.Text, FontStyle.Bold);
                 var r = new Rect(Pad, y0 + 44, Ui.W - 32, 170);
-                Ui.Panel(r, new Color(0.12f, 0.1f, 0.17f, 0.95f));
+                Ui.Panel(r, FriendsPanel);
                 Ui.Text(new Rect(r.x + 14, r.y + 10, r.width - 28, 24), "Friends and chat aren't available right now", 15, Palette.Text, FontStyle.Bold, TextAnchor.MiddleLeft, true);
                 Ui.Text(new Rect(r.x + 14, r.y + 40, r.width - 28, 70), on.Unavailable + "\nEverything else in the game works offline.", 13, Palette.Dim, FontStyle.Normal, TextAnchor.UpperLeft, true);
                 if (Ui.Button(new Rect(r.x + 14, r.yMax - 56, r.width - 28, Mathf.Max(44, Ui.Tap)), "Try again", Ui.Kind.Secondary)) { on.Probed = false; on.Probe(); }
@@ -57,7 +58,7 @@ namespace Sigilbound.Client
             {
                 Ui.Text(new Rect(Pad, y0, 300, 32), "Friends", 22, Palette.Text, FontStyle.Bold);
                 var r = new Rect(Pad, y0 + 44, Ui.W - 32, 230);
-                Ui.Panel(r, new Color(0.12f, 0.1f, 0.17f, 0.95f));
+                Ui.Panel(r, FriendsPanel);
                 Ui.Text(new Rect(r.x + 14, r.y + 10, r.width - 28, 24), "Create your online profile", 16, Palette.Text, FontStyle.Bold);
                 Ui.Text(new Rect(r.x + 14, r.y + 38, r.width - 28, 70), "Pick the name friends will see. You'll get a friend code to share. No email or password needed. Your profile is tied to this device.", 13, Palette.Dim, FontStyle.Normal, TextAnchor.UpperLeft, true);
                 if (string.IsNullOrEmpty(_nameInput) && !string.IsNullOrEmpty(G.S.playerName)) _nameInput = G.S.playerName;
@@ -69,29 +70,35 @@ namespace Sigilbound.Client
             if (d == null) { Ui.Text(new Rect(Pad, y0, 300, 32), "Loading friends…", 16, Palette.Dim); return; }
 
             float content = 330 + d.incoming.Count * 56 + Mathf.Max(1, d.friends.Count) * 64 + d.outgoing.Count * 48 + 160;
+            // Landscape: your code and the add box on the left, requests and friends on the right.
+            bool wide = Ui.Landscape; var cols = MenuLayout.Columns(Ui.W); wide &= cols.Length == 2;
             _scroll = Scroller.Begin(area, _scroll, content);
             float y = 8;
             // A tab root: the ribbon banner, like Home, Summon and Trials (design rule 2).
-            Ui.Banner(new Rect(Pad + 10, y + 6, 200, 30), "Friends", 19);
+            Ui.Banner(wide ? new Rect(Ui.W / 2 - 130, y + 6, 260, 30) : new Rect(Pad + 10, y + 6, 200, 30), "Friends", 19);
             if (Ui.Button(new Rect(Ui.W - Pad - 104, y, 104, Mathf.Max(44, Ui.Tap)), "Refresh", Ui.Kind.Secondary, 13)) on.Refresh();
             y += Mathf.Max(44, Ui.Tap) + 10;
 
+            float top = y;
+            if (wide) Column(cols[0].X, cols[0].W);
             var c = Row(ref y, 84);
-            Ui.Panel(c, new Color(0.12f, 0.1f, 0.17f, 0.95f));
+            Ui.Panel(c, FriendsPanel);
             Ui.PlainText(new Rect(c.x + 14, c.y + 8, c.width - 120, 20), $"Signed in as {d.me.name} · your friend code", 12, Palette.Dim);
             Ui.PlainText(new Rect(c.x + 14, c.y + 30, c.width - 120, 40), d.me.code, 30, Palette.Gold, FontStyle.Bold);
             if (Ui.Button(new Rect(c.xMax - 100, c.y + 20, 86, Mathf.Max(44, Ui.Tap)), "Copy", Ui.Kind.Secondary, 13)) { GUIUtility.systemCopyBuffer = d.me.code; PrivateToast("Friend code copied"); }
 
             c = Row(ref y, 96);
-            Ui.Panel(c, new Color(0.12f, 0.1f, 0.17f, 0.95f));
+            Ui.Panel(c, FriendsPanel);
             Ui.Text(new Rect(c.x + 14, c.y + 8, 200, 22), "Add a friend", 15, Palette.Text, FontStyle.Bold);
             _codeInput = GUI.TextField(new Rect(c.x + 14, c.y + 40, c.width - 120, 42), _codeInput.ToUpperInvariant(), 8, Field(18));
             if (Ui.Button(new Rect(c.xMax - 98, c.y + 39, 84, Mathf.Max(44, Ui.Tap)), "Add", Ui.Kind.Primary, 15)) { on.AddFriend(_codeInput); _codeInput = ""; GUI.FocusControl(null); }
 
+            if (wide) { FriendsFoot(ref y); y = top; Column(cols[1].X, cols[1].W); }
+
             if (d.incoming.Count > 0)
             {
                 c = Row(ref y, 40 + d.incoming.Count * Mathf.Max(56, Ui.Tap + 8));
-                Ui.Panel(c, new Color(0.12f, 0.1f, 0.17f, 0.95f), Palette.Gold);
+                Ui.Panel(c, FriendsPanel, Palette.Gold);
                 Ui.Text(new Rect(c.x + 14, c.y + 8, 200, 22), "Friend requests", 15, Palette.Text, FontStyle.Bold);
                 for (int i = 0; i < d.incoming.Count; i++)
                 {
@@ -105,7 +112,7 @@ namespace Sigilbound.Client
             }
 
             c = Row(ref y, 36 + Mathf.Max(1, d.friends.Count) * 64);
-            Ui.Panel(c, new Color(0.12f, 0.1f, 0.17f, 0.95f));
+            Ui.Panel(c, FriendsPanel);
             Ui.Text(new Rect(c.x + 14, c.y + 8, 240, 22), $"Your friends ({d.friends.Count})", 15, Palette.Text, FontStyle.Bold);
             if (d.friends.Count == 0) Ui.Text(new Rect(c.x + 14, c.y + 36, c.width - 28, 40), "No friends yet. Share your code above, or add theirs.", 13, Palette.Dim, FontStyle.Normal, TextAnchor.UpperLeft, true);
             for (int i = 0; i < d.friends.Count; i++)
@@ -125,7 +132,7 @@ namespace Sigilbound.Client
             {
                 float step = Mathf.Max(44, Ui.Tap) + 6;
                 c = Row(ref y, 40 + d.outgoing.Count * step);
-                Ui.Panel(c, new Color(0.12f, 0.1f, 0.17f, 0.95f));
+                Ui.Panel(c, FriendsPanel);
                 Ui.Text(new Rect(c.x + 14, c.y + 8, 200, 22), "Sent requests", 15, Palette.Text, FontStyle.Bold);
                 for (int i = 0; i < d.outgoing.Count; i++)
                 {
@@ -135,7 +142,15 @@ namespace Sigilbound.Client
                 }
             }
 
-            c = Row(ref y, 44);
+            if (!wide) FriendsFoot(ref y);
+            Scroller.End();
+            Column(0, 0);
+        }
+
+        void FriendsFoot(ref float y)
+        {
+            var on = Online;
+            var c = Row(ref y, Mathf.Max(44, Ui.Tap));
             if (Ui.Button(new Rect(c.x, c.y, c.width / 2 - 5, Mathf.Max(44, Ui.Tap)), "Blocked players", Ui.Kind.Secondary, 13)) { on.LoadBlocked(); Go(ScreenId.Blocked); }
             if (Ui.Button(new Rect(c.x + c.width / 2 + 5, c.y, c.width / 2 - 5, Mathf.Max(44, Ui.Tap)), "Delete online profile", Ui.Kind.Secondary, 13))
                 Modal("Delete online profile?", 240, b =>
@@ -144,7 +159,6 @@ namespace Sigilbound.Client
                     if (Ui.Button(new Rect(b.x, b.yMax - 46, b.width / 2 - 5, 44), "Cancel", Ui.Kind.Secondary)) CloseModal();
                     if (Ui.Button(new Rect(b.x + b.width / 2 + 5, b.yMax - 46, b.width / 2 - 5, 44), "Delete", Ui.Kind.Danger)) { CloseModal(); on.DeleteAccount(() => Go(ScreenId.Friends)); }
                 });
-            Scroller.End();
         }
 
         void DrawFriendProfile(Rect area)
@@ -161,7 +175,7 @@ namespace Sigilbound.Client
             Ui.PlainText(new Rect(Pad, y, Ui.W - 32, 20), $"{Online.Ago(f.seen)} · code {f.code}", 13, Palette.Dim); y += 26;
             y = Mathf.Max(y + 200, area.yMax - 260); // their team stands here in 3D
             var r = new Rect(Pad, y, Ui.W - 32, 110);
-            Ui.Panel(r, new Color(0.12f, 0.1f, 0.17f, 0.95f));
+            Ui.Panel(r, FriendsPanel);
             string stage = p.cleared >= TotalStages ? "Complete" : Game.StageLabel(Mathf.Min(p.cleared, TotalStages - 1));
             string[] stats = { $"Campaign  {stage}", $"Team power  {Ui.Fmt(p.power)}", $"Titan best  {Ui.Fmt(p.titanBest)}", $"Heroes  {p.heroCount}" };
             for (int i = 0; i < 4; i++) Ui.Text(new Rect(r.x + 14 + (i % 2) * (r.width / 2), r.y + 12 + (i / 2) * 26, r.width / 2 - 20, 24), stats[i], 14, Palette.Text);

@@ -430,7 +430,7 @@ namespace Sigilbound.Client
                 var topW = u.Titan ? TitanTagPoint(v) - Vector3.up * 0.3f : feet + Vector3.up * (h + 0.04f);
                 var tp = new Vector3(feet.x, topW.y, feet.z);
                 var body = ScreenBox(cam, feet - side * hw, feet + side * hw, tp - side * hw, tp + side * hw, out bool behind);
-                if (behind) continue;
+                if (behind || !BarInShot(body)) continue;
                 var head = cam.WorldToScreenPoint(topW);
                 float hx = head.x / s - Ui.Offset, hy = (Screen.height - head.y) / s;
                 bool boss = u.Boss && !u.Ally;
@@ -460,7 +460,8 @@ namespace Sigilbound.Client
         void Measure(Camera cam, Vector3 side, float hudBottom)
         {
             var r = new LayoutReport { Units = _barUnits.Count, MinHero = 1, MinAlly = 1, MinFoe = 1, CountHud = true, HudShown = !_cinema, MinHeroLimit = LayoutReport.MinHeroFor(cam.aspect) };
-            LayoutFrame = Time.frameCount;
+            bool away = _rig.Away;   // the action camera is in: the layout and edge rules are the battle view's
+            if (!away) LayoutFrame = Time.frameCount;
             // The rules hold between units standing at their spots: a hero mid-lunge crosses its neighbours' bars for a
             // moment by design (its bar and body are still obstacles for the others' placement).
             _home.Clear(); _stillBars.Clear();
@@ -491,7 +492,7 @@ namespace Sigilbound.Client
                 r.Detail = sb.ToString();
             }
             bool settled = true; int pullFor = 0;
-            bool edges = Time.unscaledTime >= _edgeAt || MeasureEveryFrame;   // renderer bounds a few times a second
+            bool edges = !away && (Time.unscaledTime >= _edgeAt || MeasureEveryFrame);   // renderer bounds a few times a second
             if (edges) _edgeAt = Time.unscaledTime + 0.25f;
             for (int i = 0; i < _barUnits.Count; i++)
             {
@@ -548,7 +549,7 @@ namespace Sigilbound.Client
             if (_pullAtTarget) { _pullAtTarget = false; App.Arena.Reframe(); }
             if (edges) r.AtEdge = pullFor;
             EasePull();
-            Layout = r;
+            if (!away) Layout = r;
             for (int i = _pops.Count - 1; i >= 0; i--) if (Time.time - _pops[i].t > PopTime) _pops.RemoveAt(i);
         }
 
