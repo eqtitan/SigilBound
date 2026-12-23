@@ -316,3 +316,8 @@ licence) and the censer with fal.ai `fal-ai/trellis` (MIT model), same terms as 
 tools. His floor-length robe is procedural, made in-project by `unity/Tools~/blenderforge/robe_long_ansel.py` from his own model
 and paint. Prompts, images and notes are in `unity/Tools~/artgen/sources/ansel/v2/`. The model is the project's own art.
 
+## Menu paintings (2026-12-22)
+
+The five battle mode cards (`unity/Assets/Resources/Skin/mode_*.jpg`) and the Titan page's backdrop (`bg_titan.jpg`) were
+generated with Google's Gemini image model (Nano Banana 3) from project-written prompts, in the style of the project's own
+menu paintings, and picked by the owner. Cropping, scaling and shading are done in code.

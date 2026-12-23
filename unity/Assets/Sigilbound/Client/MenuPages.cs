@@ -29,7 +29,8 @@ namespace Sigilbound.Client
                 ScreenId.Friends when !FriendsSoonShown => "bg_title",
                 ScreenId.Chat or ScreenId.Blocked => "bg_title",
                 ScreenId.Modes or ScreenId.Heroes or ScreenId.Achievements or ScreenId.Quests or ScreenId.Calendar or ScreenId.Renown or ScreenId.Market => "bg_title",
-                ScreenId.Summon or ScreenId.Trials or ScreenId.Titan or ScreenId.Dungeon or ScreenId.ArenaPvp => "bg_summon",
+                ScreenId.Titan => "bg_titan",
+                ScreenId.Summon or ScreenId.Trials or ScreenId.Dungeon or ScreenId.ArenaPvp => "bg_summon",
                 ScreenId.Events or ScreenId.Hunt or ScreenId.Orchard => "bg_campaign2",
                 _ => null,
             };
@@ -39,7 +40,7 @@ namespace Sigilbound.Client
         {
             var name = BackdropOf(Screen); if (name == null) return;
             var full = new Rect(Ui.Left, area.y, Ui.FullW, area.height);
-            Ui.Backdrop(full, name, Screen == ScreenId.Summon ? 0.32f : name == "bg_campaign2" ? 0.7f : 0.5f);
+            Ui.Backdrop(full, name, Screen == ScreenId.Summon ? 0.32f : name == "bg_titan" ? 0.3f : name == "bg_campaign2" ? 0.7f : 0.5f);
             Ui.Shade(new Rect(full.x, full.yMax - full.height * 0.5f, full.width, full.height * 0.5f), 0.55f);
         }
 
