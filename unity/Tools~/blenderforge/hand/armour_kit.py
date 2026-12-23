@@ -116,3 +116,11 @@ def apply_cut(P, path):
         q = p["name"] if p["name"] not in seen else f"{p['name']}#{i}"; seen.add(p["name"])
         if q not in Z.files or len(Z[q]) != len(p["F"]): print(f"[cut] {q}: the kept list belongs to another shape, run cut_hidden.py again"); continue
         p["F"], p["m"] = p["F"][Z[q]], p["m"][Z[q]]
+def under_plates(P, rays, plates, margin=.045, far=.05):
+    """drop the skin a rigid plate always covers. Skin bends and plates do not, so it comes through them when an arm reaches
+    (Clemence's shoulder blade). Skin nearer than margin to anything uncovered stays: a plate can lift at its edge"""
+    from scipy.spatial import cKDTree
+    b = next(p for p in P if p["name"] == "body"); V, F = b["V"], b["F"]; T = V[F]; n = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]); n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12); c = T.mean(1); hit = np.zeros(len(F), bool)
+    for q in P:
+        if q["name"] in plates: hit |= rays(c - .006 * n, n, q["V"], q["F"], far + .006) < far
+    drop = hit.copy(); drop[hit] = cKDTree(c[~hit]).query(c[hit])[0] > margin; b["F"], b["m"] = F[~drop], b["m"][~drop]; print(f"[plates] {int(drop.sum())} skin faces under {', '.join(plates)} dropped, {int(hit.sum())} covered")

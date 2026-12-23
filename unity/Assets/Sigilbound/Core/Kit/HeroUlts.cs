@@ -69,7 +69,7 @@ namespace Sigilbound.Core
             ["fabian"] = "Ult_Blessing",
             ["augustin"] = "Ult_Blessing",
             ["ashmira"] = "Sig_Ashmira_Ripen",   // form 1 "Ripen" (a support ultimate); form 2's is HeroDef.FormUlt
-            ["clemence"] = "Ult_DashStrike",
+            ["clemence"] = "Sig_Clemence_Ult",
             ["tindra"] = "Ult_Whirlwind",
             ["ambrose"] = "Sig_Ambrose_Ult",
             ["lune"] = "Ult_Channel",
@@ -103,12 +103,13 @@ namespace Sigilbound.Core
             // (support ones at their release key: Ripen 20/42)
             ["Sig_Ashmira_Ripen"] = 0.476, ["Sig_Ashmira_Pyre"] = 0.5,
             ["Sig_Ilsabet_Starfall"] = 0.478,
+            ["Sig_Clemence_Ult"] = 0.304,   // Ult_DashStrike with her shield arm turned clear: the same timing
             ["Sig_Bastian_Ult"] = 0.417,   // the ball lands (left fist, clip_contacts 2026-12-18)
             ["Sig_Ambrose_Ult"] = 0.385,   // a support one at its release key (20/52); the Rare chain heroes' own ultimates play as ActionSet.Ult
         };
         // Clips that run in to the target first on a single-target melee ultimate (the rest play in place).
         public static readonly HashSet<string> Travels = new HashSet<string> { "Ult_DashStrike", "Ult_LeapSlam", "Ult_Overhead", "Ult_TwinFlurry", "Ult_Uppercut", "Ult_Whirlwind",
-            "Sig_Ashmira_Pyre", "Sig_Ilsabet_Starfall" };
+            "Sig_Ashmira_Pyre", "Sig_Ilsabet_Starfall", "Sig_Clemence_Ult" };
         // Ultimates a support (ally-targeted) ultimate may play: the shared blessing and the heroes' own support ultimates.
         public static readonly HashSet<string> SupportUlts = new HashSet<string> { "Ult_Blessing", "Sig_Ashmira_Ripen", "Sig_Ambrose_Ult" };
         public static string ClipFor(string heroId) => heroId != null && Table.TryGetValue(heroId, out var c) ? c : null;

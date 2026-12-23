@@ -8,6 +8,7 @@ her left half, mirrored; limbs are her left ones, mirrored. Every plate hangs on
 """
 import sys, os, math, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import clemence_blockout as bl, armour_kit as k; from armour_kit import *; g = bl.g; bt = bl.bt
+PLATES = ("breastplate_l", "breastplate_r", "yoke", "yoke_l", "yoke_r")      # rigid: armour_kit.under_plates drops the skin inside their edges
 PROP_RECT = dict(blade=(0, .0, .5, .25), gold=(0, .25, 1, .5), grip=(.5, 0, .75, .25), bronze=(.75, 0, 1, .25), rim=(0, .5, 1, .75), dark=(0, .75, .25, 1))      # clemence_parts.py RECT
 MAT_ID = 13                                                      # render_blockout.py's textured armour material
 

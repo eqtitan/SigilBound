@@ -18,7 +18,8 @@ for (const f of fs.readdirSync(dir).filter((n) => /_HD(_LOD1)?\.glb$/.test(n))) 
   // Only normals and texture coordinates are quantized. Positions and skin weights stay float: glTFast
   // left skinned meshes in their bind pose (T-pose) when POSITION / WEIGHTS_0 were quantized, so the
   // heroes stopped following their animated bones. dequantize() first undoes older builds.
-  await doc.transform(dequantize(), dedup(), prune(), quantize({ pattern: /^(NORMAL|TEXCOORD_0)$/, quantizeNormal: 10, quantizeTexcoord: 12 }));
+  // keepAttributes: the game sets the textures itself, so a hand-built GLB names none and prune() took its UVs for unused (Clemence).
+  await doc.transform(dequantize(), dedup(), prune({ keepAttributes: true }), quantize({ pattern: /^(NORMAL|TEXCOORD_0)$/, quantizeNormal: 10, quantizeTexcoord: 12 }));
   await io.write(p, doc);
   console.log(`${f}: ${(before / 1024).toFixed(0)} -> ${(fs.statSync(p).size / 1024).toFixed(0)} KB`);
 }

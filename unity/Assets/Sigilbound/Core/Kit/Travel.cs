@@ -25,6 +25,7 @@ namespace Sigilbound.Core
         public static readonly Dictionary<string, double> GroundSpeed = new Dictionary<string, double>
         {
             ["Jog_Fwd_Loop"] = 6.0, ["Sprint_Loop"] = 8.7, ["Walk_Loop"] = 1.1, ["Walk_Formal_Loop"] = 1.1,
+            ["Sig_Clemence_Run"] = 6.0, ["Sig_Clemence_Walk"] = 1.1,   // the same legs: only her arms are turned
         };
 
         public static double Time(double dist) => Clamp(dist / Speed, MinTime, MaxTime);

@@ -1401,7 +1401,6 @@ namespace Sigilbound.Client
             ("kaija", "Ult_Uppercut", null, false),          // 4-bone chains: 3 let the knee through the hem at the end of this clip
             ("wick", null, null, false),
             ("nocturne", null, null, false),
-            ("clemence", "Sword_Attack", null, true),   // the lunge where her cape jutted out as a stiff sheet over her leg (run 47271299069; clemence:cape, 2026-12-04)
             ("ottavia", "Spear_Thrust", new[] { 0.7f, 0.87f, 1.0f }, false),     // note: f26 soft crease at the hem (side)
             ("aurelia", null, null, false),
             ("leofric", null, null, false),        // Legendary batch 1 (step 152): capes on chains, as Aldric
