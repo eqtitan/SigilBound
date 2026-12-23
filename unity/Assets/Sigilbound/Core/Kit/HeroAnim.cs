@@ -100,8 +100,8 @@ namespace Sigilbound.Core
             // Body regenerated 2026-12-21: Defeat_Slump lays him face down on his sword arm and the greatsword goes 70 cm under the
             // floor (solver replay, frame 50); he falls onto his back instead (Death01: the blade lies on the floor beside him).
             // the jog pumps his sword arm up across his face: the greatsword went through his head in 16 of 19 frames (offline replay,
-            // seen in build 51198775687); in the walk it stays clear on every frame
-            ["vorgrim"] = new ClipOverride { Run = "Walk_Loop", Fidget = new[] { "Idle_Loop" }, Defeat = "Crouch_Idle_Loop" },   // hunched over his sword: the slump buries the blade, and Death01 made a lost battle look like his death
+            // seen in build 51198775687): his run and his fall are in HeroActions
+            ["vorgrim"] = new ClipOverride { Fidget = new[] { "Idle_Loop" }, Defeat = "Crouch_Idle_Loop" },   // hunched over his sword: the slump buries the blade, and Death01 made a lost battle look like his death
         };
         public static IDictionary<string, string> HdAliasesFor(string heroId)
         {

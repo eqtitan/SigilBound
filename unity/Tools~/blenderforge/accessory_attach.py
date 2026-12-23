@@ -1284,6 +1284,12 @@ def main():
                 band = {}
                 for p in P:
                     b_ = int(math.floor(p.z / 0.04)); l_, r_ = band.get(b_, (9, -9)); band[b_] = (min(l_, p.x), max(r_, p.x))
+                if a.planar_hem > 0 and key in a.planar:
+                    # a torn hem ends in a few middle tatters: read at their height the cape looked 15 cm wide, every chain's tip
+                    # bent in to the middle and a tatter hung stretched between two chains. Below the cut the width never shrinks.
+                    bt = int(math.floor((lo.z + (hi.z - lo.z) * a.planar_hem) / 0.04)); l_, r_ = band.get(bt, (lo.x, hi.x))
+                    for b_ in range(bt, int(math.floor(lo.z / 0.04)) - 1, -1):
+                        q_ = band.get(b_, (l_, r_)); l_, r_ = min(l_, q_[0]), max(r_, q_[1]); band[b_] = (l_, r_)
                 def xr(z):
                     b_ = int(math.floor(z / 0.04))
                     for d_ in range(0, 40):
