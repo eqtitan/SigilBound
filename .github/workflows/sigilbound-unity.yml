@@ -757,6 +757,18 @@ jobs:
           rm -rf Sigilbound-Linux && cp -r "$DIR" Sigilbound-Linux
           zip -qr9 Sigilbound-Linux.zip Sigilbound-Linux
           ls -la Sigilbound-Linux.zip
+      - name: Put a proof's Linux build on the unity-proof release
+        # So a cloud session can run the build it is proving: artifact storage is blocked there, release files are not (L508).
+        # Its own prerelease, replaced by the next proof; it never touches unity-preview or a player build.
+        if: ${{ !cancelled() && steps.zip.outcome == 'success' && github.event_name == 'workflow_dispatch' && inputs.task == 'proof' }}
+        continue-on-error: true
+        timeout-minutes: 10
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          NOTES="Linux build of a proof run (commit ${GITHUB_SHA::7}), for automated screenshots. Not for players; the next proof replaces it."
+          gh release view unity-proof >/dev/null 2>&1 || gh release create unity-proof --prerelease --latest=false --title "Sigilbound (Unity) proof build" --notes "$NOTES"
+          gh release upload unity-proof Sigilbound-Linux.zip --clobber && gh release edit unity-proof --notes "$NOTES"
       - name: Hand the Linux build to the tour jobs
         # Three tries (run 49157996787 stalled twice in a row at 64-167 of 183 MB). Each try has its own name, so a stalled
         # try's half-made artifact never blocks the next; the tour jobs take any sigilbound-linux-preview* artifact. Kept 3 days,
