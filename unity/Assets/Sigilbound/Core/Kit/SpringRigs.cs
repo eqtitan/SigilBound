@@ -257,12 +257,6 @@ namespace Sigilbound.Core
             // LowHang on the four sheet capes (Ulfgar, Leofric, Pyrrhus, Stormbearer; L474): on Low they kept their modelled flare and stood out
             // behind the heroes in the battle idle, jog and ults. Stormbearer 0.8: at 1 his cape went 4.8 cm into his leg in the jog (now 2.2).
             ["ulfgar:cape"] = new SpringRig { Stiffness = 2.4f, StiffnessTip = 0.8f, Inflate = 0.09f, MaxPull = 3f, Drag = 0.4f, DragTip = 0.55f, Gravity = 2f, JointRadius = 0.025f, MaxAngle = 24f, FloorBand = 0.05f, GravityFrom = 1.1f, GravityFull = 1.2f, GravityLie = 0.55f, Inertia = 0.5f, Hang = 1f, Sheet = 1f, Segments = 1f, Under = 1f, UnderAlong = 1f, Wrap = 0.3f, Bow = 0f, LowHang = 1f },
-            // Clemence's floor-length cape (2026-12-04): the cape default (12 degrees from the animated rest, no gravity) kept
-            // it pointing where her back pointed, so in the Sword_Attack lunge and the run it jutted out behind her as a flat
-            // stiff sheet over her leg (run 47271299069). Gravity with a softer pull and a wider limit lets it hang: in a
-            // solver replay (Core SpringSolver, 5 x 0.25 m chain, back pitched 70 degrees) the tip hangs 68 degrees below
-            // horizontal instead of 30.
-            ["clemence:cape"] = new SpringRig { Stiffness = 1.6f, Drag = 0.55f, Gravity = 0.8f, JointRadius = 0.025f, MaxAngle = 35f, Inflate = 0.045f, FloorBand = 0.05f, Inertia = 0.8f },
             ["gloam:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 0f, JointRadius = 0.025f, MaxAngle = 35f, Inflate = 0.045f, FloorBand = 0.05f, ThighR = 0.19f, CalfR = 0.16f, Inertia = 0.5f },
             // Ilsabet (route (b) rebuild, regen worker A, 2026-12-11): hip cloth panels and comet flail
             ["ilsabet:skirt"] = new SpringRig { Stiffness = 5.0f, Drag = 0.65f, Gravity = 0.3f, JointRadius = 0.025f, MaxAngle = 14f, Inflate = 0.015f, FloorBand = 0.05f, ThighR = 0.087f, CalfR = 0.11f },   // red hip cloth, a front and a back panel on 3 x 4 chains each (regen-a 2026-12-11): stiff and damped with a 14-degree limit, or it flew up and crumpled in MeteorRing's spin; legs at 0.087 / 0.11 (her thigh measures 0.076; at 0.095 sb_2_1 started 0.7 cm inside it) keep the back panel out of the rear leg when she walks

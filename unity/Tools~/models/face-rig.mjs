@@ -15,6 +15,9 @@
 //   { "<id>": { "eyes": [[xL, y], [xR, y]], "eye": [rx, ry], "mouth": [x, y], "mouthW": w, "chin": y } }
 //   eyes: centre of each eye; eye: radii of one eye; mouth: centre of the lips' meeting line; mouthW: corner to corner;
 //   lips (optional): true for modelled lips that touch: the split follows the mesh, not the height;
+//   lips "mesh": lips joined only at the corners and inside the mouth: each point goes with the lip it is nearer to along the skin;
+//   lids (optional): true for modelled lids over a separate eyeball (hand-built heads): the upper lid slides down over the ball to the
+//   lower lid and takes its lash line along, instead of the whole eye being squeezed flat;
 //   chin: lowest point of the chin; yaw (optional, degrees): turn about +Y that brings the face to +Z, for an image-to-3D
 //   hero that faces elsewhere in its GLB (L048); the landmarks are read in that turned view. A hero with a closed helmet
 //   gets { "none": "why" } and no morphs.
@@ -64,6 +67,60 @@ function frontDepth(pos, idx, box, res) {
   return { z, W, H, at: (x, y) => { const i = Math.floor((y - y0) / res), j = Math.floor((x - x0) / res); return i < 0 || j < 0 || i >= H || j >= W ? -1e9 : z[i * W + j]; } };
 }
 
+// Modelled lids: which point of a mesh belongs to a free-standing eyeball, and the opening of each eye read off the front view
+// (per 1 mm column the lowest and highest y where the ball is the frontmost surface).
+function lidMap(pos, idx, L, s) {
+  const n = pos.length / 3, first = new Map(), up = new Int32Array(n);
+  for (let i = 0; i < n; i++) { const k = `${Math.round(pos[i * 3] * 1e5)},${Math.round(pos[i * 3 + 1] * 1e5)},${Math.round(pos[i * 3 + 2] * 1e5)}`; if (!first.has(k)) first.set(k, i); up[i] = first.get(k); }
+  const root = (i) => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; };
+  for (let t = 0; t < idx.length; t += 3) { const a = root(idx[t]); up[root(idx[t + 1])] = a; up[root(idx[t + 2])] = a; }
+  const eyes = L.eyes.map((e) => {
+    const [rx, ry] = L.eye, box = new Map();
+    for (let i = 0; i < n; i++) { const k = root(i); let b = box.get(k); if (!b) box.set(k, b = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]); for (let c = 0; c < 3; c++) { b[c] = Math.min(b[c], pos[i * 3 + c]); b[c + 3] = Math.max(b[c + 3], pos[i * 3 + c]); } }
+    // the ball: a piece no wider than 1.5 eyes round the landmark and about as tall as it is wide (lashes are a flat strip)
+    let ball = -1, best = 0;
+    for (const [k, b] of box) { const w = b[3] - b[0], h = b[4] - b[1]; if (b[0] > e[0] - 1.5 * rx && b[3] < e[0] + 1.5 * rx && b[1] < e[1] && b[4] > e[1] && h > 0.6 * w && h > best && h < 6 * ry) { best = h; ball = k; } }
+    if (ball < 0) throw new Error("lids: no separate eyeball at " + e);
+    const ballIdx = [], rest = []; for (let t = 0; t < idx.length; t += 3) (root(idx[t]) === ball ? ballIdx : rest).push(idx[t], idx[t + 1], idx[t + 2]);
+    const area = [e[0] - 1.6 * rx, e[1] - 3 * ry, e[0] + 1.6 * rx, e[1] + 3 * ry], fb = frontDepth(pos, ballIdx, area, 0.0005), fr = frontDepth(pos, rest, area, 0.0005), step = 0.001, lo = [], hi = [];
+    for (let x = area[0]; x < area[2]; x += step) { let a = 1e9, b = -1e9; for (let y = area[1]; y < area[3]; y += 0.0005) { const z = fb.at(x, y); if (z > -1e8 && z > fr.at(x, y)) { a = Math.min(a, y); b = Math.max(b, y); } } lo.push(a); hi.push(b); }
+    const open = lo.map((v, i) => i).filter((i) => hi[i] >= lo[i]), i0 = open[0], i1 = open[open.length - 1];
+    const line = (A, x) => { const u = (x - area[0]) / step, k = Math.min(i1, Math.max(i0, Math.floor(u))), m = Math.min(i1, k + 1), f = Math.min(1, Math.max(0, u - k)); let v = 0, w = 0; for (let d = -2; d <= 2; d++) { const q = Math.min(i1, Math.max(i0, k + d)), q1 = Math.min(i1, q + 1), g = 3 - Math.abs(d); if (hi[q] < lo[q] || hi[q1] < lo[q1]) continue; v += g * (A[q] * (1 - f) + A[q1] * f); w += g; } return w ? v / w : A[k]; };
+    const x0 = area[0] + i0 * step, x1 = area[0] + i1 * step;
+    return { ball, area, fb, lo: (x) => line(lo, x), hi: (x) => line(hi, x), share: (x) => smooth(x0 - 0.0035 * s, x0 + 0.002 * s, x) * (1 - smooth(x1 - 0.002 * s, x1 + 0.0035 * s, x)) };
+  });
+  const H = 0.0105 * s, LASH = 0.0025 * s;   // skin above the opening that stretches with the lid (below the painted brow); the lash line keeps its width
+  return (i) => {
+    const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2];
+    for (const e of eyes) {
+      if (root(i) === e.ball) return [0, 0, -0.004 * s];                    // the ball sinks a little so the closing lid never cuts it
+      if (x < e.area[0] || x > e.area[2] || z < e.fb.at(Math.min(Math.max(x, e.area[0] + 0.3 * (e.area[2] - e.area[0])), e.area[2] - 0.3 * (e.area[2] - e.area[0])), (e.area[1] + e.area[3]) / 2) - 0.03 * s) continue;
+      const lo = e.lo(x), hi = e.hi(x), f = e.share(x); if (f <= 0 || y < (lo + hi) / 2 || y > hi + H) continue;
+      const to = Math.max(lo, y - (hi - lo) * (1 - Math.max(0, y - hi - LASH) / (H - LASH))), d = (to - y) * f, front = e.fb.at(x, y + d);
+      return [0, d, front > -1e8 ? Math.max(0, front - 0.0025 * s - z) * f : 0];
+    }
+    return null;
+  };
+}
+
+// Lips "mesh": distance along the skin from under the nose minus the distance from the chin side, so > 0 on the lower lip.
+function lipWalk(pos, idx, mx, my, s, fd) {
+  const n = pos.length / 3, ids = new Map(), id = new Int32Array(n), P = [];
+  for (let i = 0; i < n; i++) { const k = `${Math.round(pos[i * 3] * 1e5)},${Math.round(pos[i * 3 + 1] * 1e5)},${Math.round(pos[i * 3 + 2] * 1e5)}`; if (!ids.has(k)) { ids.set(k, P.length); P.push(i); } id[i] = ids.get(k); }
+  const near = P.map((i) => Math.abs(pos[i * 3] - mx) < 0.06 * s && Math.abs(pos[i * 3 + 1] - my) < 0.045 * s && pos[i * 3 + 2] > fd.at(mx, my) - 0.07 * s), adj = P.map(() => []);
+  const D = (a, b) => Math.hypot(pos[P[a] * 3] - pos[P[b] * 3], pos[P[a] * 3 + 1] - pos[P[b] * 3 + 1], pos[P[a] * 3 + 2] - pos[P[b] * 3 + 2]);
+  for (let t = 0; t < idx.length; t += 3) for (let k = 0; k < 3; k++) { const a = id[idx[t + k]], b = id[idx[t + (k + 1) % 3]]; if (a !== b && near[a] && near[b]) { adj[a].push(b); adj[b].push(a); } }
+  const walk = (y) => {
+    const d = new Float64Array(P.length).fill(1e9), todo = new Set(); let a = -1, best = 1e9;
+    for (let k = 0; k < P.length; k++) if (near[k] && adj[k].length) { const q = Math.hypot(pos[P[k] * 3] - mx, pos[P[k] * 3 + 1] - y, pos[P[k] * 3 + 2] - fd.at(mx, y)); if (q < best) { best = q; a = k; } }
+    d[a] = 0; todo.add(a);
+    while (todo.size) { let c = -1; for (const k of todo) if (c < 0 || d[k] < d[c]) c = k; todo.delete(c); for (const m of adj[c]) { const q = d[c] + D(c, m); if (q < d[m]) { d[m] = q; todo.add(m); } } }
+    return d;
+  };
+  const up = walk(my + 0.011 * s), low = walk(my - 0.018 * s);
+  return (i) => (low[id[i]] > 1e8 ? null : up[id[i]] - low[id[i]] + 0.007 * s);   // + the two starts' uneven distance to the lip line
+}
+
 // ---------- the morphs ----------
 // Returns { deltas: [Float32Array x4], moved: [count x4] } for the vertices of one primitive (pos in model space).
 export function buildMorphs(pos, idx, L) {
@@ -86,23 +143,27 @@ export function buildMorphs(pos, idx, L) {
   // lips: true (Bastian): modelled lips that touch, their points almost on top of each other. A point there belongs to the lip its
   // own faces lie on (above or below it), and both lips follow the corners, whatever the front test says.
   const lipSide = new Float32Array(n), lipN = new Float32Array(n);
-  if (L.lips) for (let t = 0; t < idx.length; t += 3) { const c = (pos[idx[t] * 3 + 1] + pos[idx[t + 1] * 3 + 1] + pos[idx[t + 2] * 3 + 1]) / 3; for (let k = 0; k < 3; k++) { lipSide[idx[t + k]] += c - pos[idx[t + k] * 3 + 1]; lipN[idx[t + k]]++; } }
+  const walk = L.lips === "mesh" ? lipWalk(pos, idx, mx, my, s, fd) : null;
+  if (L.lips && !walk) for (let t = 0; t < idx.length; t += 3) { const c = (pos[idx[t] * 3 + 1] + pos[idx[t + 1] * 3 + 1] + pos[idx[t + 2] * 3 + 1]) / 3; for (let k = 0; k < 3; k++) { lipSide[idx[t + k]] += c - pos[idx[t + k] * 3 + 1]; lipN[idx[t + k]]++; } }
   const deltas = TARGETS.map(() => new Float32Array(n * 3)), moved = [0, 0, 0, 0];
+  const lids = L.lids ? lidMap(pos, idx, L, s) : null;
   const jawPivot = [mx, my + 0.012 * s, fd.at(mx, my) - 0.06 * s], th = JAW_DEG * Math.PI / 180;
   for (let i = 0; i < n; i++) {
     const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2];
     if (x < box[0] || x > box[2] || y < box[1] || y > box[3]) continue;
-    const front = fd.at(x, y); const lip = L.lips && lipN[i] > 0 && Math.abs(x - mx) < 0.62 * mw && Math.abs(y - my) < 0.0045 * s && z > fd.at(mx, my) - 0.03 * s;
+    const ld = lids && lids(i); if (ld) { for (let c = 0; c < 3; c++) deltas[0][i * 3 + c] = ld[c]; moved[0]++; }
+    const front = fd.at(x, y); const by = walk && Math.abs(x - mx) < 0.75 * mw && Math.abs(y - my) < 0.017 * s && z > fd.at(mx, my) - 0.05 * s ? walk(i) : null;
+    const lip = by !== null || L.lips && lipN[i] > 0 && Math.abs(x - mx) < 0.62 * mw && Math.abs(y - my) < 0.0045 * s && z > fd.at(mx, my) - 0.03 * s;
     if (!lip && (front < -1e8 || z < front - FRONT_TOL * s || nz[i] < 0)) continue;
     // Blink: squeeze onto the lower-lid line of the nearer eye
-    for (const e of [eL, eR]) {
+    if (!lids) for (const e of [eL, eR]) {
       const dx = (x - e[0]) / rx, dy = (y - e[1]) / ry, r = Math.hypot(dx, dy);
       const f = 1 - smooth(1.0, 1.5, r); if (f <= 0) continue;
       const lid = e[1] - 0.35 * ry, d = (lid - y) * f;
       if (Math.abs(d) > 1e-6) { deltas[0][i * 3 + 1] += d; moved[0]++; }
     }
     // JawOpen: lower face turned down about the pivot
-    const below = lip ? (lipSide[i] < 0 ? 1 - smooth(0.30 * mw, 0.49 * mw, Math.abs(x - mx)) : 0) : smooth(my + 0.0015 * s, my - 0.008 * s, y);      // 0 at the lips' line, 1 just under it
+    const below = by !== null ? smooth(-0.004 * s, 0.004 * s, by) : lip ? (lipSide[i] < 0 ? 1 - smooth(0.30 * mw, 0.49 * mw, Math.abs(x - mx)) : 0) : smooth(my + 0.0015 * s, my - 0.008 * s, y);      // 0 at the lips' line, 1 just under it
     const neck = 1 - smooth(chin + 0.012 * s, chin - 0.05 * s, y);  // fades out from the chin down the neck (no fold)
     const side = 1 - smooth(0.03 * s, 0.075 * s, Math.abs(x - mx));   // fades toward the jaw corners and ears
     const wj = below * neck * side;

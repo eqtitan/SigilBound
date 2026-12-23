@@ -34,7 +34,8 @@ Release Captain runs the batches.
   `motion-tour` merge their shots back into the same two artifacts. In `sigilbound-unity-motion` the clip check, capes,
   maps, LOD and faces are at the top as before, and the beat tour, pilot tour and move checks are in `beat-pilot-moves/`.
   An artifact whose name ends in `-retry` (or `-part-N`) means an upload stalled and was tried again (or a merge failed):
-  the shots are the same. Nothing is published, nothing is
+  the shots are the same. Nothing is published for players (the Linux build alone goes on the `unity-proof` prerelease,
+  so cloud sessions can run it; owner 2026-12-23), nothing is
   tagged, and a proof on main never counts as a build for the auto-revert (`proof-run` job; `isBuildDispatch`).
 - **Time:** about **33 minutes** instead of 87 (run 47510670206: 32.5; your hero shots are ready after about 12, the display
   matrix is the rest). Before the short tour and the parallel jobs a proof took 57.8 (run 47499433458); the jobs it skips

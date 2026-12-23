@@ -32,6 +32,7 @@ import { SETTINGS as KTX_SETTINGS } from "./ktx-worker.mjs";
 import { weldDoc, CREASE_DEG } from "./weld-hd.mjs";
 import { decimateDoc, bandTarget } from "./band-decimate.mjs";
 import { splitCancelling } from "./zero-normals.mjs";
+import { bodyPrim, glassMeshes } from "./glass-parts.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const src = path.resolve(here, "../../../public/game/models");
@@ -108,7 +109,7 @@ const LOD2_RATIO = 0.2, LOD2_MAX = 0.25, LOD2_ERRORS = [0.02, 0.04, 0.08];
 const FACE_LOCK = { ambrose: [0, 0.03, 1.59, 1.8], ansel: [0, 0.03, 1.62, 1.8], bastian: [0, 0.05, 1.6, 1.74], dorian: [30, 0.03, 1.58, 1.8], ysolde: [0, 0.05, 1.735, 1.785] };
 function faceLock(doc, id) {
   const f = FACE_LOCK[id]; if (!f) return null;
-  const prim = doc.getRoot().listMeshes()[0].listPrimitives()[0], p = prim.getAttribute("POSITION").getArray(), J = prim.getAttribute("JOINTS_0"), Wt = prim.getAttribute("WEIGHTS_0");
+  const prim = bodyPrim(doc), p = prim.getAttribute("POSITION").getArray(), J = prim.getAttribute("JOINTS_0"), Wt = prim.getAttribute("WEIGHTS_0");
   const head = doc.getRoot().listSkins()[0].listJoints().findIndex((n) => n.getName() === "Head"), s = Math.sin(f[0] * Math.PI / 180), c = Math.cos(f[0] * Math.PI / 180), lock = new Uint8Array(p.length / 3), je = [], we = [];
   for (let i = 0; i < lock.length; i++) {
     J.getElement(i, je); Wt.getElement(i, we); let w = 0; for (let k = 0; k < 4; k++) if (je[k] === head) w += we[k];
@@ -126,7 +127,7 @@ const LOD_SHADE = { ansel: /^$/, ysolde: /^$/, ambrose: /^(hand|thumb|index|midd
 const LOD_SHADE_BOX = { bastian: [0.2, 0.08, 0.98, 1.3] };
 function shadeLock(doc, id, lock) {
   const re = LOD_SHADE[id], box = LOD_SHADE_BOX[id]; if (!re) return null;
-  const prim = doc.getRoot().listMeshes()[0].listPrimitives()[0], N = prim.getAttribute("NORMAL"), P = prim.getAttribute("POSITION"), J = prim.getAttribute("JOINTS_0"), Wt = prim.getAttribute("WEIGHTS_0"), nv = N.getCount();
+  const prim = bodyPrim(doc), N = prim.getAttribute("NORMAL"), P = prim.getAttribute("POSITION"), J = prim.getAttribute("JOINTS_0"), Wt = prim.getAttribute("WEIGHTS_0"), nv = N.getCount();
   const keep = doc.getRoot().listSkins()[0].listJoints().map((n) => re.test(n.getName())), attr = new Float32Array(nv * 3), all = lock ? lock.slice() : new Uint8Array(nv), ne = [], je = [], we = [], pe = [];
   for (let i = 0; i < nv; i++) { N.getElement(i, ne); attr.set(ne.slice(0, 3), i * 3); J.getElement(i, je); Wt.getElement(i, we); let w = 0; for (let k = 0; k < 4; k++) if (keep[je[k]]) w += we[k]; if (w > 0.3) all[i] = 1; if (box) { P.getElement(i, pe); if (Math.abs(pe[0]) < box[0] && pe[2] > box[1] && pe[1] > box[2] && pe[1] < box[3]) all[i] = 1; } }
   return { attr, lock: all };
@@ -143,9 +144,9 @@ function makeLod2(doc, lock = null) {
   return null;
 }
 function makeLod(doc, ratio = LOD_RATIO, error = LOD_ERROR, max = LOD_MAX, flags = [], lock = null, attr = null) {
-  const meshes = doc.getRoot().listMeshes();
-  if (meshes.length !== 1 || meshes[0].listPrimitives().length !== 1) return null;
-  const prim = meshes[0].listPrimitives()[0], pos = prim.getAttribute("POSITION"), ind = prim.getIndices();
+  const prim = bodyPrim(doc);   // the body; glass parts (SB_Glass, glass-parts.mjs) get no LOD
+  if (!prim) return null;
+  const pos = prim.getAttribute("POSITION"), ind = prim.getIndices();
   if (prim.getMode() !== 4 || !pos || !ind || !prim.getAttribute("JOINTS_0") || pos.getComponentType() !== 5126) return null;
   const p = pos.getArray(), idx = new Uint32Array(ind.getArray()), nv = pos.getCount();
   const target = Math.floor(idx.length / 3 * ratio) * 3;
@@ -270,6 +271,7 @@ for (const f of fs.readdirSync(src).filter((n) => n.endsWith(".glb"))) {
   const bytes = await io.writeBinary(doc);
   fs.writeFileSync(path.join(out, f), bytes);
   const anims = doc.getRoot().listAnimations().length, meshes = doc.getRoot().listMeshes().length;
+  for (const g of glassMeshes(doc)) console.log(`${f}: glass part ${g.name} kept apart (${g.triangles} triangles)`);
   console.log(`${f}: ${(fs.statSync(path.join(src, f)).size / 1024).toFixed(0)} KB -> ${(bytes.length / 1024).toFixed(0)} KB, ${meshes} meshes, ${anims} clips`);
 }
 for (const f of ["anims_ual.json", "CREDITS.md"]) fs.copyFileSync(path.join(src, f), path.join(out, f));
