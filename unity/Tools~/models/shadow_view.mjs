@@ -16,7 +16,7 @@
 //   --shape NAME  a face shape fully on (Blink, JawOpen, Smile, Frown): the shapes carry no directions of their own (L485)
 //             several with weights: Blink,JawOpen:0.15 is the game's Dead face
 //   --bones 2  move each point with its two strongest bones, as Low quality does: look at a Low model with it, or a fold that needs three
-//             bones looks whole here and juts out in the game
+//             bones looks whole here and juts out in the game (Ansel's hip, L525)
 //   --lift N   the battle lift on dark paint (midtone and dark lift), N = the share kept on cloth marked by dark_cloth.py (ClothLiftOf; 1 = none
 //             marked). Without it dark cloth looks far darker here than in the game (L487)
 //   --dark N, --mid N   with --lift: the hero's DarkLiftOf and MidLiftOf rows; --calm u0,v0,u1,v1,keep: his CalmEdgeOf row (glTF UV)

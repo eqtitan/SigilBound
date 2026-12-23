@@ -80,7 +80,7 @@ agathe area=153 loose=0 still=0 sunk=12 float=32 holes=3477
 aldric area=451 loose=0 still=0 sunk=12 float=14 holes=8620
 amber area=137 loose=0 still=0 sunk=22 float=186 holes=9575
 ambrose area=205 loose=0 still=216 sunk=41 float=0 holes=2
-ansel area=413 loose=0 still=310 sunk=25 float=256 holes=4138
+ansel area=0 loose=0 still=0 sunk=10 float=493 holes=0
 # ashmira: offline measure 2026-12-02 (aaa/new-hero-ashmira, PR #85), frames looked at (sweep every 4th frame, battle camera both
 # sides): sunk is her lying Death01 frames with the cape unsimulated (augustin 74, aveline 58); nothing torn or loose. Re-measure
 # with --prepared on her first real build. First real builds (PR #85 runs 47038660394, 47109900932; frames looked at in

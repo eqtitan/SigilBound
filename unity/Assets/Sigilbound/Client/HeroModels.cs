@@ -1031,7 +1031,7 @@ namespace Sigilbound.Client
         // neck and nothing else (blenderforge uv_face_cut.py); soft_fade.py stores a fade at the rim in the model.
         // Ambrose (his face, moved to its own strip by face_chart.py) and Ysolde (her face, neck and front hair) joined on 2026-12-22 (owner GO).
         // Ysabeau had a dark smudge beside her mouth when hit (ysabeau_faceclear.py); her model's vertex colour is white, so the lift is full.
-        internal static readonly Dictionary<string, (Vector4 rect, float lift)> SoftShadeOf = new Dictionary<string, (Vector4, float)> { ["morwenna"] = (new Vector4(0.7988f, 0.75f, 1f, 1f), 0.7f), ["ysabeau"] = (new Vector4(0f, 0.755f, 0.165f, 0.97f), 0.7f), ["dorian"] = (new Vector4(0.667f, 0.502f, 1f, 1f), 0.7f), ["ambrose"] = (new Vector4(0f, 0.802f, 0.7f, 1f), 0.7f), ["ysolde"] = (new Vector4(0.67f, 0f, 1f, 1f), 0.7f), ["bastian"] = (new Vector4(0f, 0.57f, 1f, 1f), 0.7f) };
+        internal static readonly Dictionary<string, (Vector4 rect, float lift)> SoftShadeOf = new Dictionary<string, (Vector4, float)> { ["morwenna"] = (new Vector4(0.7988f, 0.75f, 1f, 1f), 0.7f), ["ysabeau"] = (new Vector4(0f, 0.755f, 0.165f, 0.97f), 0.7f), ["dorian"] = (new Vector4(0.667f, 0.502f, 1f, 1f), 0.7f), ["ambrose"] = (new Vector4(0f, 0.802f, 0.7f, 1f), 0.7f), ["ysolde"] = (new Vector4(0.67f, 0f, 1f, 1f), 0.7f), ["bastian"] = (new Vector4(0f, 0.57f, 1f, 1f), 0.7f), ["ansel"] = (new Vector4(0.667f, 0.51f, 1f, 1f), 0.7f) };
         // A second rect with its own share (shader _SoftShadeRect2/_SoftShade2): Ysabeau's sails take no cast shadow. One thin sheet whose two
         // faces share a sky normal falls in its own shadow map: a staircase line across every panel and a comb along the ribs (real build
         // 50820975778). The rect is her painted sail patch (blenderforge ysabeau_sailpaint.py keeps the patch there, or prints the new row).
@@ -1040,13 +1040,17 @@ namespace Sigilbound.Client
         // fixed grey, so near-black cloth came out about four times as bright in sunlight whatever it was painted: Ambrose's charcoal coat read
         // pale blue grey and Ysolde's oxblood leather pink, neither as on the card. Only cloth marked in the model takes less (mesh colour
         // green 0, blenderforge/dark_cloth.py); skin, metal and straps are lifted as before.
-        internal static readonly Dictionary<string, float> ClothLiftOf = new Dictionary<string, float> { ["ambrose"] = 0.15f, ["bastian"] = 0.15f, ["ysolde"] = 0.15f };
+        internal static readonly Dictionary<string, float> ClothLiftOf = new Dictionary<string, float> { ["ambrose"] = 0.15f, ["bastian"] = 0.15f, ["ysolde"] = 0.15f, ["ansel"] = 0.15f };
         // Heroes whose cloth marked with the mesh colour's blue 0 is calm cloth (shader _CalmMark, L505): the edge lights keep only this share
         // where the surface turns edge-on. Bastian's dark cape lying flat on his back after a defeat is edge-on to the camera all over, and
         // the rim and edge lights drew it pale lilac on High and Low. No UV rect holds only his cape, so the model marks it (dark_cloth.py --calm).
         // Vorgrim's leg and collar plates: large and flat, they filled with cream edge light when he knelt (build 51226471283). His share is 0, as his
         // tiles' CalmEdgeOf row needs, so the mark itself holds what is kept (blenderforge calm_mark.py: legs 0.12, collar 0.25, waist 0.3).
-        internal static readonly Dictionary<string, float> CalmMarkOf = new Dictionary<string, float> { ["bastian"] = 0.15f, ["clemence"] = 0.15f, ["vorgrim"] = 0f };
+        // Ansel's long robe (robe_long_ansel.py marks its skirt): its flanks in Walk and the robe lying behind him in Defeat read pale pink (build 51167702775).
+        internal static readonly Dictionary<string, float> CalmMarkOf = new Dictionary<string, float> { ["bastian"] = 0.15f, ["clemence"] = 0.15f, ["vorgrim"] = 0f, ["ansel"] = 0.15f };
+        // Heroes who keep four bones a point on Low, where everyone else is moved by two (Quality.cs): a robe hung between the hips, both
+        // thighs and an arm folds out of itself with two, and Ansel's hip showed a pale plate beside his hand (L525).
+        internal static readonly HashSet<string> FourBonesOnLow = new HashSet<string> { "ansel" };
 
         static Material HdMaterial(string id, Texture2D alb, Texture2D nrm, Texture2D maskTex, Element el, bool hollow, bool titan = false, Texture2D aoTex = null)
         {
@@ -1604,6 +1608,7 @@ namespace Sigilbound.Client
                 if (r is SkinnedMeshRenderer smr)
                 {
                     smr.updateWhenOffscreen = true;
+                    if (!titan && FourBonesOnLow.Contains(id)) smr.quality = SkinQuality.Bone4;
                     if (bk.Lod != null && smr.sharedMesh == bk.Full) // LOD1: same bones, fewer triangles
                     {
                         // glTFast gives a skinned mesh its bind poses only when the scene is instantiated (they come from the

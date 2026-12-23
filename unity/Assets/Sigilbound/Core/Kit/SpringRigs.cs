@@ -17,6 +17,15 @@ namespace Sigilbound.Core
         // Low quality (kinematic) runs no steps, so gravity never bends a chain and it keeps its stored shape: a chain modelled out to the side
         // stood there stiff (L474). Above 0 the bones point where stiffness and gravity x this balance, still with no steps.
         public float LowHang = 0f;
+        // > 0: a chain bone low over the floor turns about its own length so its ring tangent (the way to the next chain) lies level
+        // (SpringSolver.FloorRoll). Kneeling and falling, the body's lean rolled the chains and the cloth between two of them went 8 cm
+        // under the ground while the bones sat on it: the ground cut the hem out of Ansel's kneel and death (build 51215106474, L528).
+        // 1 = in full, eased in over the last SpringSolver.FloorRollBand above JointRadius.
+        public float FloorRoll = 0f;
+        // > 0 (FloorRoll gowns): on Low the gown lies along the floor only once its anchor (the waist) is below this height (m), eased in over
+        // SpringSolver.LayRamp. Judged by each bone's height, a standing hem whose tips touched the floor lay and stood up again from frame to
+        // frame (Ansel's Idle on Low, 24 cm flicks, build 51234891080, L529). 0 = by bone height.
+        public float LayBelow = 0f;
         public float MaxAngle = 0f;      // swing limit from the animated rest direction (degrees), 0 = none
         // Collider overrides (0 = the body collider set's own radius / the kind's own collider groups):
         public float ThighR = 0f;        // thigh capsule radius (m)
@@ -182,6 +191,18 @@ namespace Sigilbound.Core
     {
         public static readonly Dictionary<string, SpringRig> ById = new Dictionary<string, SpringRig>
         {
+            // Ansel v2 (2026-12-18): the censer swings on one Chain bone from its ring under the left fist; a loose pendulum so it hangs
+            // under the fist when the arm is forward and lies down in Death01. JointRadius = the pot's half width
+            ["ansel:chain"] = new SpringRig { Stiffness = 0.3f, Drag = 0.3f, Gravity = 0.6f, JointRadius = 0.08f, MaxAngle = 110f, LowHang = 1f },
+            // Ansel's floor-length robe (owner decision ansel-long-robe, 2026-12-22; blenderforge/robe_long_ansel.py): the gown recipe of
+            // GEAR_PHYSICS.md, 8 Skirt chains in a full ring held outside the legs (his boots are 10-14 cm round the calf bone)
+            // Softer and heavier than the gown recipe (2.6 / 1): in the BigHit kneel the front stood level over the knees like a tray and
+            // showed the cut thigh under it; at 1.6 / 2 it falls to the floor all the way round (gear_sim low_f/low_l, build 4 review, L527).
+            // LowHang: on Low (no steps) the stored ring stood out level in the kneel with both shins under it; hanging, it drapes there too.
+            // FloorRoll and JointRadius 0.03 (14 chains: one at the front centre, one under each stole column, robe_long_ansel.py): kneeling and lying, the hem between two chains went up to 8 cm
+            // under the ground; now none of it goes more than 5 mm under, and the gold band never under, flat or folded in, in any clip on High or Low
+            // (hem_floor.mjs, L528). On Low a FloorRoll bone that would go into the floor lies out along its chain's own direction (SpringSolver).
+            ["ansel:skirt"] = new SpringRig { Stiffness = 1.6f, Drag = 0.6f, Gravity = 2f, JointRadius = 0.03f, MaxAngle = 50f, HoldThighR = 0.12f, HoldCalfR = 0.11f, Inertia = 0.5f, LowHang = 1f, FloorRoll = 1f, LayBelow = 0.72f },
             // Dorian v2 (2026-12-18): the anchor on a 5-bone chain below the rope grip in his right fist (the defaults held it stiff
             // off the lying hand in Death01)
             ["dorian:chain"] = new SpringRig { Stiffness = 0.8f, Drag = 0.5f, Gravity = 1.0f, JointRadius = 0.025f, MaxAngle = 60f, Inertia = 0.8f, LowHang = 1f },

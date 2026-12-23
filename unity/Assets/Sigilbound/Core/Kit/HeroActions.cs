@@ -75,6 +75,11 @@ namespace Sigilbound.Core
                 Walk = "Sig_Ysolde_Walk", Run = "Sig_Ysolde_Run", Hit = new[] { "Sig_Ysolde_Hit" }, BigHit = new[] { "Sig_Ysolde_BigHit", "Sig_Ysolde_HitHead" }, Defeat = "Sig_Ysolde_Defeat", Death = "Sig_Ysolde_Death",
                 Support = "Sig_Ysolde_Support", Ult = "Sig_Ysolde_Ult" },
             // Epic. Ambrose Keywarden (rebuilt from his card): the hook hangs out from his greatcoat, hooking cuts, the hook held up for Night Watch; the belt keys stay on their own springs (chain_set.py)
+            // Rare. Brother Ansel (rebuilt from his card, regen-a 2026-12-18): his censer on its chain carried out from the hip and swung as a pendulum through his own set (blenderforge/chain_set.py; the shared clips lifted the arm and pulled his sleeve into a tube)
+            ["ansel"] = new ActionSet { Idle = "Sig_Ansel_Idle", Ready = "Sig_Ansel_Idle", Strike = new[] { "Sig_Ansel_Strike", "Sig_Ansel_Strike2" }, Cast = "Sig_Ansel_Cast", Win = "Sig_Ansel_Win", Flourish = "Sig_Ansel_Flourish",
+                Walk = "Sig_Ansel_Walk", Run = "Sig_Ansel_Run", Hit = new[] { "Sig_Ansel_Hit" }, BigHit = new[] { "Sig_Ansel_BigHit", "Sig_Ansel_HitHead" }, Defeat = "Sig_Ansel_Defeat", Death = "Sig_Ansel_Death",
+                Support = "Sig_Ansel_Support", Ult = "Sig_Ansel_Ult" },
+            // Rare. Dorian Lowe (rebuilt from his card): the anchor on its rope hangs beside his right foot, is dragged on the walk, hauled round for strikes and planted for Tidebreak (chain_set.py)
             ["bastian"] = new ActionSet { Idle = "Sig_Bastian_Idle", Ready = "Sig_Bastian_Idle", Strike = new[] { "Sig_Bastian_Strike", "Sig_Bastian_Strike2" }, Cast = "Sig_Bastian_Cast", Win = "Sig_Bastian_Win", Flourish = "Sig_Bastian_Flourish",
                 Walk = "Sig_Bastian_Walk", Run = "Sig_Bastian_Run", Hit = new[] { "Sig_Bastian_Hit" }, BigHit = new[] { "Sig_Bastian_BigHit", "Sig_Bastian_HitHead" }, Defeat = "Sig_Bastian_Defeat", Death = "Sig_Bastian_Death",
                 Support = "Sig_Bastian_Support", Ult = "Sig_Bastian_Shoot" },

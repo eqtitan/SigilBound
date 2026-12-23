@@ -5,6 +5,10 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-23 | Ansel rebuilt
+new: Ansel is rebuilt to match his portrait card: a floor-length crimson robe with gold stole bands that sways as he moves, and his censer on its chain, with his own set of moves.
+change: Ansel now fights as a support with his censer instead of swinging it like a sword.
+fix: Ansel's robe stays whole when he kneels and falls: its hem and gold trim lie on the ground, and its front falls over his knees.
 ## 2026-12-23 | Vorgrim rebuilt
 new: Vorgrim Ashscale is rebuilt to match his portrait card: blackened plate cracked with lava, his greatsword, a burning cape and a tail that moves with him.
 ## 2026-12-23 | Malachar's shield and gauntlets
