@@ -34,7 +34,7 @@ class Model:
         V = np.asarray(V, float); F = np.asarray(F, int); w = {w: 1.} if isinstance(w, str) else w
         for side in ((0, 1) if mirror else (0,)):
             v = V * [-1, 1, 1] if side else V; f = F[:, ::-1] if side else F; J = np.zeros((len(v), 4), int); W = np.zeros((len(v), 4))
-            for k, (n, a) in enumerate(w.items()): n = n[:-2] + "_r" if side and n.endswith("_l") else n; J[:, k] = s.jn.index(n); W[:, k] = a
+            for k, (n, a) in enumerate(w.items()): n = n[:-2] + {"_l": "_r", "_r": "_l"}[n[-2:]] if side and n[-2:] in ("_l", "_r") else n; J[:, k] = s.jn.index(n); W[:, k] = a
             W /= W.sum(1, keepdims=True); m = np.full(len(f), MATS.index(mat)); s.P.append(dict(name=name + ("_r" if side else "_l" if mirror else ""), V=v, F=f, J=J, W=W, m=m, flat=flat))
     def sheet(s, name, P, mat, w, inner=None, rim=None, closed=False, th=.004, r=.0045, mirror=False, edges="tb", away=None):
         """P[i][j] points: i along the axis, j round it; away: the point (or one per row) the sheet must face away from. A front sheet, an optional lining th inside it, and a gold tube on the edges"""

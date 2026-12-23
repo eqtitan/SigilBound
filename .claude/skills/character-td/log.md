@@ -159,3 +159,16 @@ Stage 2, head (Clemence): three blind reviews said "almost" (6, 5.5, 5.5 of 10),
 stage 5, as her own clips (arm_clips.py): Jog (shield 14 cm and sword 15 cm into the head), Ult_DashStrike (shield 9), Death01 (shield 16 head, 7 chest),
 Punch_Cross (shield 3, sword 8), Dance (shield 8, sword 4), Spell_Simple_Shoot (shield 2). Measure again on the real parts: check_clearance.py.
 Stage 3: 36,452 triangles down to 23,300, hidden body first; face and hands keep theirs.
+
+Stage 3, armour (Clemence). Run in `blenderforge/hand/`: `python clemence_armour.py OUT PARTS --moves`, `python cut_hidden.py OUT`, `python clemence_armour.py OUT PARTS`, then `blender -b --python render_blockout.py -- OUT card|chest|legs|bent|views|cardlight --body [--fine]`. About 3 minutes; without the cut, 40 seconds.
+- `armour_kit.py` is general, `clemence_armour.py` is one hero. A plate is a formula S(u, v) sampled twice: coarse for the game mesh, once per texel for colour, normal and metal maps. That IS the detailed version baked down, with no cage and no ray errors. A new hero = new formulas and new paint() functions.
+- Put gold trim, grooves, rivets, quilting and engraving in the maps (paint() gets each texel's distance to all four edges in metres). Spend triangles only on outline: a turned-in rim (`lips`) gives thickness for 2 triangles a step. The blockout's plates with tubes and full linings took 14,400; these take 6,800 and look richer.
+- Measure the body with `Field` (rays round an axis, then smoothed). Always `sym=True` on the torso, or the two halves meet in a visible crease. Too little smoothing on shins and shoulders gives ripples.
+- A lining must be as fine as its rim round the edge, or daylight shows between them. A lining coarser than its plate in the other direction can poke through a domed plate (hand plate).
+- Avoid a pole in the middle of a dome: the shoulder is a longitude and latitude patch with its poles off the plate.
+- `Model.add(mirror=True)` used to swap only _l to _r, so cloth weighted to both thighs split down her middle. Fixed; check any plate that crosses the middle.
+- `cut_hidden.py`: 13 moves x 5 times x 26 sides, drops what never comes to the front, then compares cut and whole and puts back what leaves a hole. Sampling gaps first made 96% count as visible: close pinholes in the depth picture. Rerun after ANY shape change: the kept list belongs to one shape.
+- Knee and hip plates: test bent legs early (`bent`). Shorten the thigh plate before enlarging the knee guard. A plate weighted half to thigh and half to calf flattens at 90 degrees; stage 5 should give it its own turn.
+- Cycles shows a stepped pattern in highlights on coarse curved plates. It stays with the normal map removed, so it is the preview, not the map. Still to be confirmed in a real build.
+- A fresh reviewer beside the card found what I had stopped seeing: gold balance first (the card's V is solid gold, mine was piping), then shoulder slope, then belt weight. Compare the big colour areas with the card before adding any detail.
+- Left for stage 5: the big-hit kneel sinks her front foot into the floor; the backplate lifts off the waist in the lunge; knee guards show open backs from behind.
