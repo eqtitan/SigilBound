@@ -194,8 +194,9 @@ namespace Sigilbound.Core
             // Softer and heavier than the gown recipe (2.6 / 1): in the BigHit kneel the front stood level over the knees like a tray and
             // showed the cut thigh under it; at 1.6 / 2 it falls to the floor all the way round (gear_sim low_f/low_l, build 4 review, L515).
             // LowHang: on Low (no steps) the stored ring stood out level in the kneel with both shins under it; hanging, it drapes there too.
-            // FloorRoll and JointRadius 0.03 (12 chains, robe_long_ansel.py): kneeling and lying, the hem between two chains went up to 8 cm
-            // under the ground; now none of it goes more than 5 mm under in any clip on High or Low (hem_floor.mjs, L516)
+            // FloorRoll and JointRadius 0.03 (14 chains: one at the front centre, one under each stole column, robe_long_ansel.py): kneeling and lying, the hem between two chains went up to 8 cm
+            // under the ground; now none of it goes more than 5 mm under, and the gold band never under, flat or folded in, in any clip on High or Low
+            // (hem_floor.mjs, L516). On Low a FloorRoll bone that would go into the floor lies out along its chain's own direction (SpringSolver).
             ["ansel:skirt"] = new SpringRig { Stiffness = 1.6f, Drag = 0.6f, Gravity = 2f, JointRadius = 0.03f, MaxAngle = 50f, HoldThighR = 0.12f, HoldCalfR = 0.11f, Inertia = 0.5f, LowHang = 1f, FloorRoll = 1f },
             // Dorian v2 (2026-12-18): the anchor on a 5-bone chain below the rope grip in his right fist (the defaults held it stiff
             // off the lying hand in Death01)

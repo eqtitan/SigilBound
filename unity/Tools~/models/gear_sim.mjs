@@ -497,13 +497,17 @@ export class Solver {
         next = add(add(add(this.cur[i], mul(sub(this.cur[i], this.prev[i]), 1 - dI)), mul(restDir, sI / L)), [0, -grav, 0]);
         if (fl > 0) next = add(next, [0, Math.fround(fl * this.down[i] * this.down[i] * Math.sin(this.flTime * 7.5 - this.down[i] * 3 + this.chain[i] * 1.7)), 0]);
       }
-      if (kinematic && R.LowHang > 0 && R.FloorGrip > 0 && !(band > 0) && next[1] < jr) {   // Core/SpringSolver: a floor chain lies along the floor on Low (L506)
+      let laid = false;   // SpringSolver: laid along the floor on Low, past the swing limit by design
+      if (kinematic && R.LowHang > 0 && (R.FloorGrip > 0 || (R.FloorRoll > 0 && head[1] < jr + 0.5 * L)) && !(band > 0) && next[1] < jr) {   // a gown bone only once it is low enough to lie (standing it would flare like a bell)   // Core/SpringSolver: a floor chain lies along the floor on Low (L506)
         let hz = [restDir[0], 0, restDir[2]], hl = Math.hypot(hz[0], hz[2]);
         if (hl < 1e-3 * L && this.parent[i] >= 0) { const pd = this.rot[this.parent[i]] && qrot(this.rot[this.parent[i]], this.axis[this.parent[i]]); if (pd) { hz = [pd[0], 0, pd[2]]; hl = Math.hypot(hz[0], hz[2]); } }
-        if (hl > 1e-4 * L) { const sy = Math.min(0.95, Math.max(-0.95, (jr - head[1]) / L)), c = Math.sqrt(1 - sy * sy) / hl; next = add(head, [hz[0] * c * L, sy * L, hz[2] * c * L]); }
+        if (R.FloorRoll > 0) {   // SpringSolver: a gown on the floor lies out along its chain's own direction round the body (as contain keeps it; Ansel Low, Defeat, L516)
+          const n0 = this.out[this.chainOf[i]]; if (n0) { const o = qrot(aRot[this.anchor[this.rootOf[this.chainOf[i]]]], n0), ol = Math.hypot(o[0], o[2]); if (ol > 0.3) { hz = [o[0] / ol, 0, o[2] / ol]; hl = 1; } }
+        }
+        if (hl > 1e-4 * L) { const sy = Math.min(0.95, Math.max(-0.95, (jr - head[1]) / L)), c = Math.sqrt(1 - sy * sy) / hl; next = add(head, [hz[0] * c * L, sy * L, hz[2] * c * L]);  laid = R.FloorRoll > 0; }
       }
       next = add(head, mul(nrm(sub(next, head)), L));
-      if (cosMax > -1.5) {
+      if (cosMax > -1.5 && !laid) {
         const d = mul(sub(next, head), 1 / L), r = mul(restDir, 1 / L), c = dot(d, r);
         if (c < cosMax) { let perp = nrm(sub(d, mul(r, c))); const sn = Math.sqrt(Math.max(0, 1 - cosMax * cosMax)); if (len(perp) < 0.5) perp = nrm(cross(r, [1, 0, 0])); next = add(head, mul(add(mul(r, cosMax), mul(perp, sn)), L)); }
       }

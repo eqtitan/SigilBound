@@ -192,6 +192,19 @@ static class SpringTests
             check(SpringRigs.Of("ansel", ChainKind.Skirt).FloorRoll > 0f && SpringRigs.Of("ansel", ChainKind.Skirt).JointRadius >= 0.03f,
                   "spring: Ansel's floor-length robe rolls level on the floor and keeps its joints 3 cm up, so no hem goes under the ground (hem_floor.mjs, L516)");
         }
+        // 4e. On Low a FloorRoll gown bone that would go into the floor lies out along its own chain's direction (L516): laid along its pose,
+        //     a side hem bone of a body leaning over pointed back in under the robe and folded its gold hem under itself (Ansel Low, Defeat);
+        //     a bone still high (standing, the hem just reaching the floor) is left to its pose, or the hem would flare out like a bell
+        {
+            var caps = new[] { ChainKinds.Ground() }; float s20 = (float)Math.Sin(Math.PI / 18), c20 = (float)Math.Cos(Math.PI / 18);   // leaning 20 deg toward +x
+            SpringSolver Low(float roll, float y) { var s = Rig(8, new SpringRig { JointRadius = 0.03f, LowHang = 1f, FloorRoll = roll }); s.Update(1 / 60f, new[] { new SQuat(0, 0, s20, c20) }, new[] { new SVec(0, y, 0) }, caps, 1, true); return s; }
+            int side = 6 * 3;   // chain 6 of 8 sits at -x: the lean points its bones toward +x, in under the body
+            var on = Low(1f, 0.25f); var off = Low(0f, 0.25f);
+            float outOn = on.Tail(side + 2).X - on.Tail(side + 1).X, outOff = off.Tail(side + 2).X - off.Tail(side + 1).X;
+            var stOn = Low(1f, 0.62f); var stOff = Low(0f, 0.62f); float stand = Enumerable.Range(0, stOn.Joints).Max(i => (stOn.Tail(i) - stOff.Tail(i)).Length);   // where each bone ends (FloorRoll still turns a low bone about its own length)
+            check(outOff > 0.02f && outOn < -0.1f && on.Tail(side + 2).Y > 0.02f && stand < 1e-4f,
+                  $"spring: on Low a gown bone on the floor lies out from the body ({outOn:0.00} m along -x, {outOff:0.00} without FloorRoll: in under the robe), and a standing hem ends where it did ({stand:0.00000} m) (L516)");
+        }
 
         // 5. a long gap (pause, off screen) restarts from rest instead of exploding
         {

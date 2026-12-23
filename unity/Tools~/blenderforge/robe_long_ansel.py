@@ -1,10 +1,10 @@
 """Ansel's floor-length robe (owner decision ansel-long-robe, option B, 2026-12-22): his card shows the crimson robe with its gold
 stole bands down to the feet, the model stopped at the knee over dark trousers and brown boots.
 
-    py robe_long_ansel.py SRC.glb OUT_DIR [--top 0.92] [--hem 0.035] [--seg 48] [--rings 7] [--chains 12] [--bones 3]
+    py robe_long_ansel.py SRC.glb OUT_DIR [--top 0.92] [--hem 0.035] [--seg 48] [--rings 7] [--chains 14] [--bones 3]
 
 Adds a closed underskirt (outside + lining, joined at the waist and hem) from just inside the robe's knee-length hem down to the
-floor, on a full ring of Skirt-kind spring chains sb_0..11 (the gown recipe, docs/sigilbound/art/GEAR_PHYSICS.md: the solver's
+floor, on a full ring of Skirt-kind spring chains sb_0..13 (the gown recipe, docs/sigilbound/art/GEAR_PHYSICS.md: the solver's
 HoldThighR / HoldCalfR keep every chain outside the legs; ring_blend.py's back-seam blend is built in here). The legs it hides
 (trouser and boot shafts between the boot feet and the robe) are removed and capped, so the hero stays in his Rare band. The
 skirt takes his own robe's texels, no new paint: crimson quads a window of the tunic's crimson, the gold hem band and the two
@@ -24,11 +24,12 @@ ap.add_argument("--top", type=float, default=0.92)
 ap.add_argument("--waist", type=float, default=1.0, help="the skirt's top ring: a straight seam just outside the tunic, over its folded hem (the rings below and the chain joints keep their --top spacing)")
 ap.add_argument("--over", type=float, default=0.006, help="how far outside the tunic the seam sits (m)"); ap.add_argument("--hem-start", type=float, default=0.62, help="the front/back kick grows from here down"); ap.add_argument("--hem", type=float, default=0.035)
 ap.add_argument("--seg", type=int, default=48); ap.add_argument("--rings", type=int, default=7)
-ap.add_argument("--chains", type=int, default=12, help="12, not 8: lying on the floor the cloth between two chains 45 deg apart curved 3-6 cm inside their line and went under the ground (L516); 12 x 3 + his 2 = 38 joints of the 48 budget"); ap.add_argument("--bones", type=int, default=3)
+ap.add_argument("--chains", type=int, default=14, help="14, not 8 or 12: lying on the floor the cloth between two chains 45 deg apart curved 3-6 cm inside their line and went under the ground, and with 12 in the stole layout the gold hem still dipped 2-4 mm under it halfway across the 32 deg side gaps (L516); 14 x 3 + his 2 = 44 joints of the 48 budget"); ap.add_argument("--bones", type=int, default=3)
 ap.add_argument("--margin", type=float, default=0.05, help="m between the legs (T-pose) and the skirt")
 ap.add_argument("--flare", type=float, default=1.22, help="hem half-depth front/back over the top ring's (room for a step)")
 ap.add_argument("--cut-top", type=float, default=0.55, help="legs are cut only below this (the tunic hem above stays whole)")
 ap.add_argument("--keep-feet", type=float, default=-1.0, help="leg points below this stay; -1 = none: the boot feet poked up through the robe lying behind him in Defeat (build 51167702775); his card ends above the knee and the floor-length robe hides them in every clip")
+ap.add_argument("--phase", type=float, default=-1.0, help="-1 (default): stole layout - chains at the front centre, under each stole column and at the back, the rest even. Else chain angles -pi + 2pi (k + phase) / K: 0 puts a chain under the front panel between the stole columns: with 0.5 the front cloth was half on each of two chains that the thighs push out to either side in a kneel, and its gold hem folded flat between them (Defeat, L516)")
 ap.add_argument("--hem-band", type=float, default=0.045, help="m of gold hem at the bottom of the skirt")
 ap.add_argument("--paint", default="88,220", help="w,h in pixels the panels are painted at (then fitted into their cells)")
 ap.add_argument("--cell-side", default="978,346,36,304", help="atlas cell x,y,w,h for the side and back panels (free on Ansel's atlas, outside his soft-shade rect)")
@@ -204,7 +205,23 @@ for suf in ("_albedo.jpg", "_normal.jpg", "_ao.jpg", "_glow.png"):   # the textu
 # ---- bones: K chains of JB bones + tip, under the pelvis, at even angles (chain 0 at the back) ------------------------
 nodes = j["nodes"]; pel = h.names.index("pelvis")
 Gw = h.globals_(h.rest); Ppel = Gw[pel]
-tk = [-math.pi + 2 * math.pi * (k + 0.5) / K for k in range(K)]
+def _ang_hem(xe):   # the hem-ring angle whose point sits at x = xe
+    lo, hi = (0.0, math.pi / 2) if xe > 0 else (-math.pi / 2, 0.0)
+    for _ in range(40):
+        m_ = (lo + hi) / 2
+        if np.interp(m_, th, rings[R]) * math.sin(m_) < xe: lo = m_
+        else: hi = m_
+    return (lo + hi) / 2
+if a.phase < 0 and K % 2 == 0 and K >= 6:
+    # stole layout (L516): a chain at the front centre, one under the middle of each stole column, one at the back, the rest even
+    # between: a column riding a chain 18 deg off its inner edge sank 16 mm when that chain rolled, and front cloth shared by two
+    # chains the thighs pushed out to either side folded its gold hem flat (Defeat)
+    ac = (_ang_hem(bi) + _ang_hem(bo)) / 2; n_side = (K - 4) // 2
+    side = [ac + (math.pi - ac) * m / (n_side + 1) for m in range(1, n_side + 1)]
+    tk = sorted([-math.pi, 0.0, ac, -ac] + side + [-x for x in side])
+else:
+    tk = [-math.pi + 2 * math.pi * (k + max(a.phase, 0.0)) / K for k in range(K)]   # --phase 0: a chain at the back (chain 0) and one at the front centre
+print("[robe] chain angles (deg):", [round(math.degrees(x), 1) for x in tk])
 def ring_at(t_, i, inset=0.003):
     s = np.interp(t_, th, np.arange(S + 1)); s0 = int(min(s, S - 1)); f = s - s0
     return pt(i, s0, inset) * (1 - f) + pt(i, s0 + 1, inset) * f
@@ -249,10 +266,11 @@ jpel = jn.index("pelvis")
 NV, NN, NUV, NJ, NW, NC, NF = [], [], [], [], [], [], []
 skin_col = np.median(COL[red & (V[:, 1] > 0.62) & (V[:, 1] < 0.95)], 0)
 COLS = {}   # ring -> [(knot angles, mapped angles)]: a stole column rides one chain whole, its crimson neighbours take the stretch
-def weights(t_, i):
-    for xs_, ys_ in COLS.get(i, []):
+TKO = [(c - tk[0]) % (2 * math.pi) for c in tk] + [2 * math.pi]
+def weights(t_, i, ia=None):   # ia: the ring whose column map sets the chain blend (default i); i sets the bone along the chain
+    for xs_, ys_ in COLS.get(i if ia is None else ia, []):
         if xs_[0] <= t_ <= xs_[-1]: t_ = float(np.interp(t_, xs_, ys_)); break
-    v = i / R; f = ((t_ - tk[0]) % (2 * math.pi)) / (2 * math.pi / K); k0 = int(f) % K; k1 = (k0 + 1) % K; fk = f - int(f)
+    v = i / R; tt = (t_ - tk[0]) % (2 * math.pi); k0 = max(k for k in range(K) if TKO[k] <= tt); k1 = (k0 + 1) % K; fk = (tt - TKO[k0]) / (TKO[k0 + 1] - TKO[k0])   # uneven chain angles
     g = min(max(v * JB - 0.5, 0), JB - 1); j0 = min(int(g), JB - 2) if JB > 1 else 0; fj = g - j0
     w = {}
     pelw = max(0.0, 1 - v * (a.top - a.hem) / 0.06)   # the top 6 cm stays on the pelvis: hidden under the tunic
@@ -292,7 +310,8 @@ print("[robe] stole columns", sorted(stole))
 def corner(layer, i, s_, uv):
     inset = 0.006 if layer else 0.0; p = pt(i, s_, inset)
     nrm = np.array([math.sin(THR[i, s_]), 0.0, math.cos(THR[i, s_])]) * (-1 if layer else 1)
-    jj4, ww4 = weights(THR[i, s_], i)
+    ia = R - 1 if i == R else i   # the gold hem band (rings R-1..R) rides its chains as one piece: per-ring column maps sheared it flat where two chains splay apart (Ansel Death, L516)
+    jj4, ww4 = weights(THR[ia, s_], i, ia)
     NV.append(p); NN.append(nrm); NUV.append(uv); NJ.append(jj4); NW.append(ww4); NC.append(skin_col)
     return nv0 + len(NV) - 1
 TILE = 4   # segments per crimson window width

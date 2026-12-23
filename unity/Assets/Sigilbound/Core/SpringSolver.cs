@@ -559,20 +559,27 @@ namespace Sigilbound.Core
                     _rot[i] = qh; _head[i] = head; Local[i] = (pr.Inverse * qh).Normalized;
                     continue;
                 }
-                SVec next;
+                SVec next; bool laid = false;   // laid along the floor on Low (below): past the swing limit by design
                 if (kinematic || !_started)
                 {
                     next = head + restDir;
                     if (sag > 0f) next = next + new SVec(0, -sag * L, 0);   // where stiffness and LieGravity balance: Low quality has no steps to fall in
-                    if (kinematic && Rig.LowHang > 0f && Rig.FloorGrip > 0f && band <= 0f && next.Y < jr)
+                    if (kinematic && Rig.LowHang > 0f && (Rig.FloorGrip > 0f || (Rig.FloorRoll > 0f && head.Y < jr + 0.5f * L)) && band <= 0f && next.Y < jr)   // a gown bone only once it is low enough to lie (standing, its hem would flare out like a bell)
                     {   // ...but a chain that rests on the floor on High lies along it on Low: hung straight down from a hand on the floor, the
                         // floor pushed every link back up and the chain stood in a column under the ball (Bastian Low, build 51145124346, L506)
                         var hz = new SVec(restDir.X, 0, restDir.Z); float hl = hz.Length;
                         if (hl < 1e-3f * L && _parent[i] >= 0) { var pd = _rot[_parent[i]].Rotate(_axis[_parent[i]]); hz = new SVec(pd.X, 0, pd.Z); hl = hz.Length; }
+                        if (Rig.FloorRoll > 0f)
+                        {   // a gown on the floor lies out along its chain's own direction round the body (as HoldLegs keeps it): laid along its
+                            // kneeling pose a side hem bone pointed round the ring, HoldLegs pulled it back into its sector and the robe folded its
+                            // gold hem under itself at the sides (Ansel Low, Defeat, L516)
+                            var o = anchorRot[_anchor[_root[i]]].Rotate(_out[i]); o = new SVec(o.X, 0, o.Z);
+                            if (o.Length > 0.3f) { hz = o.Normalized; hl = 1f; }
+                        }
                         if (hl > 1e-4f * L)
                         {
                             float sy = Math.Min(0.95f, Math.Max(-0.95f, (jr - head.Y) / L));
-                            next = head + (hz * (1f / hl) * (float)Math.Sqrt(1f - sy * sy) + new SVec(0, sy, 0)) * L;
+                            next = head + (hz * (1f / hl) * (float)Math.Sqrt(1f - sy * sy) + new SVec(0, sy, 0)) * L; laid = Rig.FloorRoll > 0f;
                         }
                     }
                 }
@@ -584,7 +591,7 @@ namespace Sigilbound.Core
                     if (fl > 0f) next = next + new SVec(0, fl * _downT[i] * _downT[i] * (float)Math.Sin(_flTime * SpringRig.FlutterHz - _downT[i] * 3f + _chain[i] * 1.7f), 0);
                 }
                 next = head + (next - head).Normalized * L;
-                if (cosMax > -1.5f)
+                if (cosMax > -1.5f && !laid)
                 {   // swing limit (physics standard): a teleporting clip root (a dash) can't whip the chain past MaxAngle
                     var d = (next - head) * (1f / L); var r = restDir * (1f / L); float c = SVec.Dot(d, r);
                     if (c < cosMax)
