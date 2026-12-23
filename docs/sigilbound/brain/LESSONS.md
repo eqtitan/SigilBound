@@ -5043,7 +5043,8 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Symptom: proof 50841983556, Low hero screen: Ysolde's whip chain stood out sideways and her short one went through her leg. Offline, dead Bastian's ball floated and Dorian's anchor stuck out as he fell.
 - Cause: Low runs springs kinematic, with no steps, so gravity never bends a chain; it keeps its stored direction relative to the hand. The clip tour is filmed on High, so no clip frame showed it.
 - Fix: SpringRig.LowHang points each bone where stiffness and gravity balance, still with no steps. On for Dorian's anchor chain; the other chain heroes switch it on when they merge.
-- Prevention: preview every chain hero with `gear_sim.mjs HERO --low` as well, and look at the Low hero-screen shots. A new hanging chain sets LowHang.
+- Again (2026-12-23): capes too. A cape with Gravity but no LowHang keeps its modelled flare on Low: Ulfgar, Leofric, Pyrrhus and Stormbearer stood theirs out like a stiff board in the battle idle. Compared offline, side view, Low against High: their outlines differed 16-21%.
+- Prevention: preview every chain hero with `gear_sim.mjs HERO --low` as well, and look at the Low hero-screen shots. A new hanging chain or cape sets LowHang; then check the jog, where a hanging cape can reach the back leg.
 - Related: L001
 - Evidence: unity/Assets/Sigilbound/Core/SpringSolver.cs; unity/Tests~/SpringTests.cs (4b)
 
