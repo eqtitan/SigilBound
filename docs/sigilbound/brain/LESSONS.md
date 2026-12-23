@@ -5430,7 +5430,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Symptom: proof 51172823136 (its own gates passed) showed every boss lair 14 to 49% pure white, with black dots along lines on the landmark. The first fix, derivatives taken before the branch, changed nothing in the next proof (51188340670).
 - Cause: Sigilbound/Scenery read its surface inside `if (class > 0)`. Where painted stone meets plain paint on one landmark, the read of the pixel at the border came back as not-a-number, and bloom spread it. The compiler had moved the derivatives back into the branch, so the first fix never reached the driver. Small props wear one class each and never showed it.
 - Fix: no branch on the class; the read always happens and is blended out. Proven in the running game: 141 broken pixels, then 0. Also: surfaces are unpacked (RGBA32) on PC, because the CPU renderer unpacks each texel it reads and the matrix tour ran out of time.
-- Prevention: do not test a shader theory with a build an hour long. Mesa swaps shaders in the running player: MESA_SHADER_CAPTURE_PATH=DIR writes the real GLSL, edit it (paint isnan pixels green), MESA_SHADER_READ_PATH=DIR runs it, with -sbShotsVideo -sbVideoNoHeroes -sbCapture=arena:stage=05-6,seconds=0.5: 50 seconds a try. tools/shot-magenta.mjs fails a shot over 10% white; SurfaceTests bans the branch.
+- Prevention: do not test a shader theory with a build an hour long. Mesa swaps shaders in the running player: MESA_SHADER_DUMP_PATH=DIR writes the real GLSL (FS_<hash>.glsl; the .shader_test files of CAPTURE_PATH are never read back), edit it (paint isnan pixels green), MESA_SHADER_READ_PATH=DIR runs it, with -sbShotsVideo -sbVideoNoHeroes -sbCapture=arena:stage=05-6,seconds=0.5: 50 seconds a try. tools/shot-magenta.mjs fails a shot over 10% white; SurfaceTests bans the branch.
 - Related: L101, L508, L510
 - Evidence: Actions runs 51172823136 and 51188340670, unity/Assets/Sigilbound/Client/Shaders/SigilScenery.shader, tools/shot-magenta.mjs
 
@@ -5443,3 +5443,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: SurfaceTests checks the box. After any change to a prop's mesh, compare the SBHIDE lines of player.log with main's for the same stages: a missing prop looks like a tidy picture.
 - Related: L446, L450, L511
 - Evidence: Actions run 51199061139, unity/Assets/Sigilbound/Client/SceneryKit.cs, unity/Assets/Sigilbound/Client/Arena.cs
+
+## L513 - The PC build forced costly anisotropic filtering on every texture, so a proof tour ran out of time
+- Status: solved
+- Systems: scenes, qa, tooling
+- Symptom: display-matrix part 3 of proof 51206396227 missed its last shot at 490 s; main takes about 270 s. A two-second capture of stage 5-1 cost 163 CPU seconds against main's 121.
+- Cause: the repo has no QualitySettings.asset, so Unity's default PC level is used, and it appears to force anisotropic filtering on. The surfaces import with level 1, but that was ignored: the ground's three reads cost 23 CPU seconds, and 6 at the same mip without anisotropy.
+- Fix: Quality.Apply sets QualitySettings.anisotropicFiltering to Enable, so each texture's own level counts.
+- Prevention: SurfaceTests checks the line. When timing shader parts, look at a frame from every run: a first round of tests with the wrong Mesa variable changed nothing, and its timings read as "nothing costs anything". Compare CPU seconds (bash time, user), not wall time, and with today's main, not an old build.
+- Related: L005, L511
+- Evidence: Actions run 51206396227, unity/Assets/Sigilbound/Client/Quality.cs
