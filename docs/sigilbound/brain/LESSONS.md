@@ -5645,3 +5645,15 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: treat a shadow_view ratio as a direction, not a value: aim about 0.04 lighter in sun and 0.02 lighter in shade than the target, and keep a floor margin. Make one change per real build when a number is near a limit, and measure it on the same turntable frames (sun t08, shade t02 at 3 fps) before stacking a second.
 - Related: L487, L459
 - Evidence: unity/Tools~/models/shadow_view.mjs; unity/Tools~/blenderforge/cape_paint.py --scale; HeroModels.ClothLiftOf augustin; builds 51337300844 and 51365744978 augustin_turntable.mp4
+
+## L532 - Menus were a portrait column on a landscape screen
+- Status: solved
+- Systems: ui, tests
+- Symptom: Heroes, Summon, Titan and the hero page used a 390-unit column in the middle of a 1040-unit screen, so the game looked like a phone web page with empty sides.
+- Cause: the game became landscape-only, but the portrait pages were only centred, never laid out again. Every fit check passed, because no check asks how much of the screen a page uses.
+- Fix: `Core/MenuLayout.cs` gives each page its landscape rects, tested at every display shape; `Client/MenuPages.cs` draws them on a painted backdrop.
+- Also: the big `card` frame paints 21 units outside its rect, so two panes side by side ran into each other (panes use the slim frame). Fixed-height text boxes lost lines once the pane was narrower than 390: measure the text at the card's width (`SkillsHeight`). A two-line label does not fit the painted plate under about 60 units tall.
+- Prevention: when a page's width changes, look at it at the phone shape and at 4:3, and read SBFIT for both. SBFIT misses text clipped by its box height, so look at the pictures too.
+- Fast loop: compile Core and Client against the preview player's DLLs and run its matrix tour locally (2 minutes instead of a CI build).
+- Related: L017, L111, L172, L368
+- Evidence: PR #318, proof run 51226251777; before and after pictures of the phone matrix.
