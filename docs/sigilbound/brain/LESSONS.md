@@ -5683,7 +5683,7 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Systems: ci, qa, tooling
 - Symptom: a Claude cloud session can dispatch a proof but gets HTTP 403 on every Actions artifact (the storage host is blocked by its network policy), so it cannot look at the shots or run the build.
 - Cause: artifacts are served from a separate storage host. Release files are served by GitHub itself and are allowed.
-- Fix: a proof now also puts its Linux build on the `unity-proof` prerelease (its own, never unity-preview). Download it with `gh api -H "Accept: application/octet-stream" repos/OWNER/REPO/releases/assets/ID` and run it with xvfb-run, `LIBGL_ALWAYS_SOFTWARE=1`, `-force-glcore` and `-sbShots=DIR` (about 9 minutes for 128 shots on 4 cores).
+- Fix: a proof now also puts its Linux build on the `unity-proof` prerelease (its own, never unity-preview). The step belongs in `linux-preview`: `linux-build` is read-only, and there it fails with a 403 under a green run. Download it with `gh api -H "Accept: application/octet-stream" repos/OWNER/REPO/releases/assets/ID` and run it with xvfb-run, `LIBGL_ALWAYS_SOFTWARE=1`, `-force-glcore` and `-sbShots=DIR` (about 9 minutes for 128 shots on 4 cores).
 - Prevention: before planning visual work in a cloud session, download the current preview build and shoot the "before" pictures first; it proves the route works.
 - Related: L004, L005
 - Evidence: .github/workflows/sigilbound-unity.yml, step "Put a proof's Linux build on the unity-proof release"
