@@ -215,6 +215,8 @@ namespace Sigilbound.Client
         {
             _shotDir = dir;
             Directory.CreateDirectory(dir);
+            // the tours measure and shoot the battle view; the review videos show the fight as played
+            BattleController.ActionCamOn = VideoArg() && !Environment.GetCommandLineArgs().Contains("-sbNoActionCam");
             ShotLog($"start {UnityEngine.Screen.width}x{UnityEngine.Screen.height} -> {Path.GetFullPath(dir)}");
             if (MatrixArg() != null) { yield return MatrixShots(MatrixArg()); yield break; }
             if (PhoneArg()) { yield return PhoneShots(); yield break; }

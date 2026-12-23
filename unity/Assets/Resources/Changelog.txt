@@ -8,6 +8,10 @@
 ## 2026-12-23 | New battle paintings
 new: Campaign, Hard Campaign, Dungeons, the Arena and Kharvok each have their own painting on the Battle and Trials screens.
 new: Kharvok looms behind his own page.
+## 2026-12-22 | The camera joins the fight
+new: The battle camera moves in on attacks and slows down for the blow that wins the fight. At 1x speed, the first ultimate of an Epic or rarer hero can open on their face.
+new: Ultimates burst on every foe they reach, on the moment they land. Heavy blows and critical hits now punch the camera and flash the one they hit.
+change: Settings > Screen shake now also sets how much the camera moves. Off, or Reduce motion, keeps it still.
 ## 2026-12-22 | Menus fill the screen
 change: Heroes and the Codex are walls of portrait cards across the whole screen.
 change: Every battle mode and trial shows its own painting on its card.
