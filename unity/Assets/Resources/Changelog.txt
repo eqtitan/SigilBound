@@ -6,7 +6,7 @@
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
 ## 2026-12-21 | Faelan's face
-fix: Faelan's shoulder guard no longer shows a hollow black ring from the front, the green cape cord lies on his shirt instead of floating across his chest, and his face loses its olive colour blocks.
+fix: Faelan's shoulder guard no longer shows a hollow black ring from the front, the loose green cord across his chest is gone (his cape hangs from under his shoulder guards), and his face loses its olive colour blocks.
 fix: Faelan's hairline is closed, the dark marks on his face are gone, his collar shows a dark lining instead of pale gaps, his bare forearms no longer show stray green patches or dark flecks above the bracers, and his shirt and trousers no longer show orange specks, slits or dark blotches.
 
 ## 2026-12-21 | Morwenna's face
