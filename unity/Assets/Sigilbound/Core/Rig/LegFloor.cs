@@ -3,8 +3,8 @@
 // sank in Death01, and the ground clamp, which raises the whole body, left lying legs in the air (Brega 13 cm).
 // After the clip and the clamp, each leg keeps the height its clip gave it (the clamp's lift is taken back out), then bends at the knee
 // until its foot and lower shin rest on the floor. The knee stays in the clip's own bend plane. Only in hits, deaths and defeat, and
-// only for the heroes in On: Ashmira (approved build), since 2026-12-21 Dorian and since 2026-12-22 Ambrose, Bastian and Clemence (their boots went 20-29 cm
-// through the floor in their own kneels and falls, so the slice left above it read as a spike; owner GO on their sheets). The rest wait for the owner's look. Client/LegFloorRig.cs moves the bones; leg_check.mjs mirrors this.
+// for every hero not in Off (2026-12-23; before that a list of five the owner had approved: Ashmira, Dorian, Ambrose, Bastian, Clemence).
+// Client/LegFloorRig.cs moves the bones; Tools~/models/leg_check.mjs mirrors this and measures the roster.
 using System;
 using System.Collections.Generic;
 
@@ -12,7 +12,16 @@ namespace Sigilbound.Core
 {
     public static class LegFloor
     {
-        public static readonly HashSet<string> On = new HashSet<string> { "ashmira", "ambrose", "bastian", "dorian", "clemence" };
+        // Left as the clips have them, measured with leg_check.mjs on 2026-12-23. First line: the body itself lies a quarter or more under
+        // the floor, so lifting the legs out would leave them lying there alone (they can come off once the ground clamp holds the body
+        // up, PR #222). Second: the rule put a lying boot deeper than the clip did, or (saskia, wystan) threw a knee-drop leg up in the air. Third: rigs the tool cannot pose and nobody has seen.
+        public static readonly HashSet<string> Off = new HashSet<string>
+        {
+            "aveline", "barley", "brannoc", "brega", "caspian", "corwin", "fennick", "hartwin", "jasper", "kharra", "lune", "morvoren", "nell", "nettle", "perpetua", "poppy", "rook", "talvo", "tansy", "vex", "vorgrim", "wenna",
+            "aurex", "crusk", "holt", "marrow", "obrecht", "odo", "saskia", "wystan",
+            "gloam", "titan", "ysolde",
+        };
+        public static bool On(string heroId) => heroId != null && !Off.Contains(heroId);
         public static bool InScope(string clip) => clip != null && (clip.StartsWith("Hit_", StringComparison.Ordinal) || clip.StartsWith("Death", StringComparison.Ordinal) || clip.StartsWith("Defeat", StringComparison.Ordinal));
 
         // A hero may take hits and die in clips of its own (Sig_<hero>_...), which only its style knows.

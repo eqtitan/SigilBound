@@ -25,6 +25,7 @@ namespace Sigilbound.Client
         Transform _hips; bool _clamp; float _pad; public float GroundLift { get; private set; }
         Transform _gearA, _gearB; float _gearR;   // "back_gear" clamp collider for gear on Mount_Back_Gear (GearMounts; RigProfile.BackGear)
         Transform[] _soles; float[] _drops;   // foot plant: ankle and ball joints with their drop to the sole (RigProfile.FootDrop)
+        public float WorldLift => _clamp && _space != null ? _space.TransformVector(new Vector3(0f, GroundLift, 0f)).y : 0f;   // this frame's clamp in world metres (PropDropLayer)
         public int ChainJoints { get { int n = 0; foreach (var c in _chains) n += c.Joints.Length; return n; } }
 
         // space: the model holder (unscaled glTF metres); called on the rest pose, before the holder is scaled.
@@ -51,7 +52,7 @@ namespace Sigilbound.Client
                 }
             }
             _lying = p.ClampLying;
-            if (LegFloor.On.Contains(p.Id)) _legs = LegFloorRig.Build(space);
+            if (LegFloor.On(p.Id)) _legs = LegFloorRig.Build(space);
             float girth = RigPhysics.SkeletonGirth(p.Skeleton) * p.Girth;
             foreach (var c in p.Colliders)
             {
@@ -113,7 +114,7 @@ namespace Sigilbound.Client
                 ch.ARot = new SQuat[ch.Anchors.Length]; ch.APos = new SVec[ch.Anchors.Length];
                 _chains.Add(ch);
             }
-            Debug.Log($"SBPHYS {p.Id}: {Bodies.Count} body colliders (girth {girth:0.00}), {_chains.Count} chains, {ChainJoints} chain joints, {p.Rigid.Count} rigid items, {Sockets.Count} sockets{(LegFloor.On.Contains(p.Id) ? _legs != null ? ", legs on the floor" : ", legs NOT on the floor (mesh not readable or no foot skin)" : "")}");
+            Debug.Log($"SBPHYS {p.Id}: {Bodies.Count} body colliders (girth {girth:0.00}), {_chains.Count} chains, {ChainJoints} chain joints, {p.Rigid.Count} rigid items, {Sockets.Count} sockets{(LegFloor.On(p.Id) ? _legs != null ? ", legs on the floor" : ", legs NOT on the floor (mesh not readable or no foot skin)" : "")}");
         }
 
         void OnEnable() { foreach (var c in _chains) c.Solver.Reset(); }

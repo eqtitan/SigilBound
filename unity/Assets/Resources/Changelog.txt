@@ -5,6 +5,12 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-23 | Fallen heroes lie on the ground
+fix: When a hero falls, the weapon lies on the ground beside them instead of sinking through the floor. This covers nearly every hero, Clemence and Ulfgar included.
+fix: Shields carried on the arm lie flat when their hero falls.
+fix: Feet and shins stay on top of the ground when a hero drops to one knee or falls, instead of sinking into it.
+new: Wynn's falcon takes flight when he goes down.
+
 ## 2026-12-22 | Hask's shield
 fix: Hask's shield is dull green in a steel frame, as in his portrait, and the inside of his shoulder guards is dark steel.
 
@@ -311,7 +317,6 @@ new: Once the hero joins, the Trail opens: earn points by battling with them, fi
 new: Hunt Sigils stand in for heroes when you rank up the featured hero, and a Hunt Tome gives one skill level whatever the level. Any left at the end turn into essence.
 new: Short of 7 login days? A hero of the same element joins you instead, and you keep every Muster reward. Featured heroes always stay in the summon pools.
 new: Find the Hunt under Events in Modes. Your daily login counts a Muster day by itself.
-
 ## 2026-12-05 | Home and battle polish
 fix: Daily quest buttons keep their painted frame: gold to claim, darker while in progress, dimmed with a check once done. The list scrolls instead of cutting off the last quest.
 fix: "Resets in" and "Tomorrow in" now count down to the real daily reset, like "5h 12m".
