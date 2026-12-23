@@ -5,6 +5,8 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-22 | Bastian's grey cape
+fix: Bastian's cape and hood are dark worn grey, as on his portrait card, instead of pale or blue.
 ## 2026-12-22 | Ulfgar's beard and Clemence's cape
 fix: Ulfgar's beard sits on his face, his helm wings are bigger and his shield bolt is white-blue, as in his portrait.
 fix: Clemence's cape is matte cream and no longer glows white.
