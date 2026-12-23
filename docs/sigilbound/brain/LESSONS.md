@@ -5393,3 +5393,15 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: SpringTests runs her menu wings mirrored and unmirrored and wants the same picture. A rule that picks a side by the sign of x is tested both ways. A part held up only by a collider is not at rest: its rest pose must hold with the collider taken away. An intermittent fault needs many visits in one build: capture `page` (PROOFS.md) logs every rib over 8 openings, and `lift=old` runs the cause beside the fix.
 - Related: L366, L365, L044
 - Evidence: SBWING lines and page-old / page-new shots of run 51190858431
+
+## L508 - Menus were a portrait column on a landscape screen
+- Status: solved
+- Systems: ui, tests
+- Symptom: Heroes, Summon, Titan and the hero page used a 390-unit column in the middle of a 1040-unit screen, so the game looked like a phone web page with empty sides.
+- Cause: the game became landscape-only, but the portrait pages were only centred, never laid out again. Every fit check passed, because no check asks how much of the screen a page uses.
+- Fix: `Core/MenuLayout.cs` gives each page its landscape rects, tested at every display shape; `Client/MenuPages.cs` draws them on a painted backdrop.
+- Also: the big `card` frame paints 21 units outside its rect, so two panes side by side ran into each other (panes use the slim frame). Fixed-height text boxes lost lines once the pane was narrower than 390: measure the text at the card's width (`SkillsHeight`). A two-line label does not fit the painted plate under about 60 units tall.
+- Prevention: when a page's width changes, look at it at the phone shape and at 4:3, and read SBFIT for both. SBFIT misses text clipped by its box height, so look at the pictures too.
+- Fast loop: compile Core and Client against the preview player's DLLs and run its matrix tour locally (2 minutes instead of a CI build).
+- Related: L017, L111, L172, L368
+- Evidence: PR #318, proof run 51226251777; before and after pictures of the phone matrix.

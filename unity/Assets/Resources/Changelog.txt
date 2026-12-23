@@ -5,7 +5,7 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
-## 2026-12-22 | New battle paintings
+## 2026-12-23 | New battle paintings
 new: Campaign, Hard Campaign, Dungeons, the Arena and Kharvok each have their own painting on the Battle and Trials screens.
 new: Kharvok looms behind his own page.
 ## 2026-12-22 | Menus fill the screen
