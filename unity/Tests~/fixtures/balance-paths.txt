@@ -38,6 +38,7 @@
 
 # Core files that never move the sims
 - unity/Assets/Sigilbound/Core/Accessibility.cs
+- unity/Assets/Sigilbound/Core/ActionCam.cs
 - unity/Assets/Sigilbound/Core/AudioQuality.cs
 - unity/Assets/Sigilbound/Core/Art/
 - unity/Assets/Sigilbound/Core/AutoClimb.cs
@@ -108,6 +109,7 @@
 - unity/Assets/Sigilbound/Core/TitanSpec.cs
 - unity/Assets/Sigilbound/Core/TopBarFit.cs
 - unity/Assets/Sigilbound/Core/UiCache.cs
+- unity/Assets/Sigilbound/Core/MenuLayout.cs
 - unity/Assets/Sigilbound/Core/UiLayout.cs
 - unity/Assets/Sigilbound/Core/UnitFrame.cs
 - unity/Assets/Sigilbound/Core/UpdateCheck.cs

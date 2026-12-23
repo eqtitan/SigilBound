@@ -94,6 +94,14 @@ static class AnimStandardTests
             if (slideIn > 0.6 || slideBack > 0.6) bad.Add($"{d:0.00} m slides {slideIn:0.00}/{slideBack:0.00} m/s");
         }
         check(bad.Count == 0, $"travel: on the jog the feet stay planted (under 0.6 m/s of slide, was 7-35 m/s) at 1.5-6.5 m, {Travel.MinTime:0.00}-{Travel.MaxTime:0.00} s" + (bad.Count > 0 ? " - " + string.Join(", ", bad.Take(4)) : ""));
+        bad.Clear();
+        foreach (var kv in Travel.HeroGround)
+        {
+            if (AnimStyle.HdAliasesFor(kv.Key)["Run"] != kv.Value.clip) bad.Add($"{kv.Key} does not run on {kv.Value.clip}");
+            for (double d = 1.5; d <= 6.51; d += 0.25)
+                if (Travel.Slide(kv.Value.clip, d, Travel.Time(d), 1, kv.Key) > 0.6 || Travel.Slide(kv.Value.clip, d, Travel.BackTime(d), 1, kv.Key) > 0.6) bad.Add($"{kv.Key} slides at {d:0.00} m");
+        }
+        check(bad.Count == 0 && Travel.HeroGround.ContainsKey("vorgrim"), "travel: a hero with their own run row keeps the feet planted too (Vorgrim's run holds the greatsword clear of his head)" + (bad.Count > 0 ? " - " + string.Join(", ", bad.Take(4)) : ""));
         double prev = 0, vmax = 0; bool mono = true;
         for (int k = 1; k <= 600; k++) { double p = Travel.Progress(k / 600.0); if (p < prev - 1e-12) mono = false; vmax = Math.Max(vmax, (p - prev) * 600); prev = p; }
         check(mono && Math.Abs(Travel.Progress(0)) < 1e-12 && Math.Abs(Travel.Progress(1) - 1) < 1e-9 && vmax <= Travel.Peak + 1e-3 && Math.Abs(Travel.Progress(0.5) - 0.5) < 1e-9,
@@ -102,7 +110,7 @@ static class AnimStandardTests
         var glb = Glb.Load();
         if (glb == null) return;
         bad.Clear();
-        foreach (var kv in Travel.GroundSpeed)
+        foreach (var kv in Travel.GroundSpeed.Concat(Travel.HeroGround.Values.Select(h => new KeyValuePair<string, double>(h.clip, h.speed))))
         {
             if (!glb.Has(kv.Key)) { bad.Add(kv.Key + " missing"); continue; }
             double g = glb.GroundSpeed(kv.Key);

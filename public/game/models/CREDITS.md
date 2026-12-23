@@ -42,7 +42,7 @@ converted from glTF to GLB without other changes. The female heroes' baked model
 
 ## Unity-only clips for the high-detail rig: `ubc_anims.glb` (phase F/G)
 
-The file holds 174 clips. 46 of them are all the clips of **Quaternius, Universal Animation Library (Standard / free tier)**, CC0 1.0, from the same GitHub mirror as above (github.com/J-Ponzo/gltf-universal-animation-library, `glTF/AnimationLibrary_Godot_Standard.gltf`, with the pack's CC0 LICENSE). Retargeted onto the Universal Base Characters 65-joint skeleton by `unity/Tools~/blenderforge/ual_retarget.py` (world-space rotation deltas per bone; hips translation scaled by leg length). **Before a store release, re-download from quaternius.com or itch and confirm the clips match.**
+The file holds 178 clips. 46 of them are all the clips of **Quaternius, Universal Animation Library (Standard / free tier)**, CC0 1.0, from the same GitHub mirror as above (github.com/J-Ponzo/gltf-universal-animation-library, `glTF/AnimationLibrary_Godot_Standard.gltf`, with the pack's CC0 LICENSE). Retargeted onto the Universal Base Characters 65-joint skeleton by `unity/Tools~/blenderforge/ual_retarget.py` (world-space rotation deltas per bone; hips translation scaled by leg length). **Before a store release, re-download from quaternius.com or itch and confirm the clips match.**
 
 The other 22 clips are the project's own, keyed in Blender on the same skeleton by
 `unity/Tools~/blenderforge/make_clips.py`: Defeat_Slump, Spear_Thrust, Hit_Kneel, Ult_LeapSlam, Ult_Whirlwind,
@@ -115,6 +115,20 @@ Remodel wave R1 (repairs, 2026-12-04): Marrow Cinderhulk, Fennick Sootpaw, Astri
 way (concepts from their portraits with fal.ai `fal-ai/nano-banana`, owner picks; a base body and each separate part - Fennick's
 rocket pack and pole, Marrow's pillar, Astrid's glider wings and spear, Caspian's trident - its own image and fal.ai `fal-ai/trellis`
 mesh; Marrow's body was made again in a T-pose from his concept); same terms.
+
+Vorgrim Ashscale full rebuild (2026-12-13, owner option B): a cape-less, tail-less, weaponless base body and his greatsword as
+images made with Google Gemini (gemini-3-pro-image-preview), his cape alone as an image made with fal.ai `fal-ai/nano-banana`
+(his concept sheet as the reference), and the body, sword and cape meshes made with fal.ai TRELLIS (MIT) from those images;
+prompts, cut-outs and models in `unity/Tools~/artgen/sources/vorgrim/`. Rigged and assembled by
+`unity/Tools~/blenderforge/build_vorgrim.sh`; the tail is procedural. Same terms; the model is the project's own art.
+
+Vorgrim Ashscale body regenerated from his card (2026-12-21, owner decision): a new base-body concept made with Google Gemini
+(gemini-3-pro-image-preview, edit of the 12-13 concept toward the portrait: curved horns, dragon face, the lava star and cracks on
+the breastplate, a dragon-head pauldron on his left shoulder), background cleaned to flat grey, and one body mesh made with
+fal.ai `fal-ai/trellis-2` (TRELLIS.2, MIT; 1024, 4096 texture, seed 21) from it. Remeshed to one closed skin and repainted from
+the concept by `blenderforge/paint_vorgrim.py` (projection on the front, steel lifted for game light, glow and metal maps); the
+12-13 greatsword and cape are reused and the tail is procedural. Prompts, concept, remeshed body and camera fits in
+`unity/Tools~/artgen/sources/vorgrim/v3/`; built by `blenderforge/build_vorgrim.sh`. Same terms; the model is the project's own art.
 
 Remodels 2026-11-28: Wystan Quillmere (tunic robe) and Vorgrim Ashscale (half-cloak) from new front images made
 with Google Gemini (owner-approved prompts) and turned into meshes with fal.ai `fal-ai/trellis` (MIT model), same terms.

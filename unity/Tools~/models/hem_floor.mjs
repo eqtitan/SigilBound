@@ -3,13 +3,13 @@
 // the skirt-cloth vertices (dominant joint a Skirt-kind chain bone sb_0..19) more than 5 mm under the floor (the holder's y = 0,
 // where the ground is drawn). The chain bones never go under it, but the cloth between two chains can: lying on the floor the
 // cloth curved inside the line of two chains 45 deg apart, and the body's lean rolled the chains, so in Ansel's kneel and death
-// the hem went up to 8 cm under the ground and the ground cut stretches of it out of the picture (build 51215106474, L516).
+// the hem went up to 8 cm under the ground and the ground cut stretches of it out of the picture (build 51215106474, L528).
 // Every frame counts: there is no accepted line, a hem under the floor is a fault.
 // The gold hem band (the skirt's lowest ring to the ring above it) is checked on its own as well: no point of it under the floor at
 // all; no stretch of hem longer than THIN_RUN where the band is squashed to under THIN of its width (two chains splayed apart, the
 // band blended half on each, folded edge-on: build 3aca022f2, Defeat on High, 54 cm of the front with no gold); and no point of it
 // lying folded back in toward the body (a hem bone laid along its pose on Low, the robe tucked its hem under itself at the sides:
-// 3aca022f2 Low). The ground hid none of these: the cloth was above it (L516).
+// 3aca022f2 Low). The ground hid none of these: the cloth was above it (L528).
 //
 //   node hem_floor.mjs [HERO ...]    print the numbers per clip (default: every hero in HEROES)
 //   node hem_floor.mjs --check       every hero in HEROES; exit 1 when any frame of any clip has a hem vertex under the floor
@@ -95,5 +95,5 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
     }
     console.log(`HEM ${id} ${tier}: ${Object.values(res).filter((r) => r.frames).length} of ${Object.keys(res).length} clips with the hem under the floor; ${Object.values(res).filter((r) => r.bad).length} with the gold band under the floor, squashed or folded in`);
   }
-  if (check && bad) { console.error(`hem_floor: ${bad} fault(s): a hem more than ${SINK * 1000} mm under the floor, or the gold band under it, squashed over ${THIN_RUN * 100} cm or folded in (L516)`); process.exit(1); }
+  if (check && bad) { console.error(`hem_floor: ${bad} fault(s): a hem more than ${SINK * 1000} mm under the floor, or the gold band under it, squashed over ${THIN_RUN * 100} cm or folded in (L528)`); process.exit(1); }
 }

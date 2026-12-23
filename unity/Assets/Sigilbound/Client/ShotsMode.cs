@@ -215,6 +215,8 @@ namespace Sigilbound.Client
         {
             _shotDir = dir;
             Directory.CreateDirectory(dir);
+            // the tours measure and shoot the battle view; the review videos show the fight as played
+            BattleController.ActionCamOn = VideoArg() && !Environment.GetCommandLineArgs().Contains("-sbNoActionCam");
             ShotLog($"start {UnityEngine.Screen.width}x{UnityEngine.Screen.height} -> {Path.GetFullPath(dir)}");
             if (MatrixArg() != null) { yield return MatrixShots(MatrixArg()); yield break; }
             if (PhoneArg()) { yield return PhoneShots(); yield break; }
@@ -867,7 +869,7 @@ namespace Sigilbound.Client
                 ShotLog($"SBQUESTS {shape} done-line=\"{HomeNext.QuestsDoneLine(G.Now())}\"");
                 _homeTab = keepTab;
             }
-            foreach (var s in new[] { ScreenId.Titan, ScreenId.Dungeon })
+            foreach (var s in new[] { ScreenId.Titan, ScreenId.Dungeon, ScreenId.ArenaPvp })
             {
                 Go(ScreenId.Trials); Go(s); yield return new WaitForSecondsRealtime(0.4f);
                 yield return Snap(s.ToString().ToLowerInvariant());
@@ -1093,10 +1095,32 @@ namespace Sigilbound.Client
             yield return snap("orchard-mythical");
             CloseModal();
             var ash = G.S.heroes.FirstOrDefault(h => h.id == Game.MythicalId);
-            if (ash != null) { _heroUid = ash.uid; Go(ScreenId.Hero); yield return new WaitForSecondsRealtime(2.5f); yield return snap("ashmira-hero"); G.S.heroes.Remove(ash); }
+            if (ash != null) { _heroUid = ash.uid; yield return HeroPageShots(snap); G.S.heroes.Remove(ash); }
             G.S.orchard = keepOrchard; G.S.cleared = keepCleared;
             foreach (var key in addedBest) G.S.best.Remove(key);
             Go(ScreenId.Home);
+        }
+        // The hero page in its three states: the hero still loading (held for the shot: the model is hidden, the portrait card
+        // stands in), the hero there (proof 51187276935 shot after 2.5 s, before the model had loaded, at two shapes), and the
+        // skills pane scrolled to its end.
+        IEnumerator HeroPageShots(Func<string, IEnumerator> snap)
+        {
+            LoadingPlaceholder.ShotHold = true; Go(ScreenId.Hero);
+            CharacterView View() => _lineup.Count == 1 ? _lineup[0] : null;
+            float t0 = Time.realtimeSinceStartup;
+            while (Time.realtimeSinceStartup < t0 + 5f && (View() == null || View().Unit?.Template?.Id != Game.MythicalId)) yield return null;
+            var v = View(); if (v != null && v.Model != null) v.Model.gameObject.SetActive(false);
+            yield return new WaitForSecondsRealtime(0.8f);
+            yield return snap("ashmira-hero-loading");
+            LoadingPlaceholder.ShotHold = false; if (v != null && v.Model != null) v.Model.gameObject.SetActive(true);
+            while (Time.realtimeSinceStartup < t0 + 40f && (View() == null || View().Hero == null)) yield return null;
+            ShotLog($"SBHEROPAGE model={(View() != null && View().Hero != null ? "shown" : "MISSING")} after {Time.realtimeSinceStartup - t0:0.0} s");
+            yield return new WaitForSecondsRealtime(1.5f);
+            yield return snap("ashmira-hero");
+            _paneScroll.y = _scroll.y = _heroPaneMax; yield return new WaitForSecondsRealtime(0.4f);
+            ShotLog($"SBHEROPAGE skills pane scrolls {_heroPaneMax:0} units");
+            yield return snap("ashmira-hero-skills-end");
+            _paneScroll = _scroll = Vector2.zero;
         }
         // The Heroes screen's Codex tab (UI batch 1 painted its tiles; no tour drew it).
         IEnumerator CodexShot(Func<string, IEnumerator> snap)
@@ -1536,7 +1560,7 @@ namespace Sigilbound.Client
                 // a hit, then the Death01 fall straight out of it
                 var hit = m.Style.Hit.FirstOrDefault(m.Has);
                 if (Begin(hit, false)) yield return At(m.Length(hit) * 0.4f, "hit");
-                var death = m.Has("Death01") ? "Death01" : m.Style.Death.FirstOrDefault(m.Has);
+                var death = m.Style.Death.FirstOrDefault(m.Has) ?? "Death01";   // the fall this hero really plays
                 if (Begin(death, false, true))
                 {
                     float len = m.Length(death);
@@ -2454,7 +2478,7 @@ namespace Sigilbound.Client
             return true;
         }
 
-        static bool LyingClip(string clip) => clip == "Death01" || clip == "Defeat_Slump" || clip.EndsWith("_Defeat", StringComparison.Ordinal);
+        static bool LyingClip(string clip) => clip == "Death01" || clip == "Defeat_Slump" || clip.EndsWith("_Defeat", StringComparison.Ordinal) || clip.EndsWith("_Death", StringComparison.Ordinal);
 
         // The camera for a lying pose: the same direction as the standing shot (offset = camera - look), aimed at the middle
         // of the posed skeleton (bones, not renderer bounds: those lag a frame and miss parts off screen), at the standing
@@ -3711,19 +3735,34 @@ namespace Sigilbound.Client
         static int _shotFrames, _shotDrifted; static float _shotDriftMax;
         static string FrameLine(string shot, bool mustMeasure = false) => $"SBFRAME {shot} frames={_shotFrames} drifted={_shotDrifted} maxPx={_shotDriftMax:0.0}{(_shotDrifted > 0 || (mustMeasure && Skin.On && Skin.Any && _shotFrames == 0) ? " BROKEN" : "")}";
 
-        float[] _prevThumb; string _prevThumbName;
+        float[] _prevThumb, _prevWindow; string _prevThumbName;
         public const float ShotSameMax = 0.004f;   // mean grey difference under 0.4%: the same screen
         public const int ThumbW = 64, ThumbH = 36;
-        static float[] Thumb(Texture2D t)
+        // Pairs whose change is a dialog's text: compared on the dialog's own box, in both pictures. On the whole dimmed
+        // screen the consent dialog's page change measured 0.39-0.53% on desktop, against the 0.4% line (builds 2493-2500);
+        // in the box it is 2.9-3.2% on every matrix shape and the same page twice is 0.00% (L510).
+        public static readonly string[] WindowPairs = { "matrix-consent-details" };
+        static float[] Thumb(Texture2D t) => Thumb(t, 0, 0, t.width, t.height);
+        // Point samples on a ThumbW x ThumbH grid over the pixel box (x0, y0, w, h), bottom-left origin like GetPixels32.
+        static float[] Thumb(Texture2D t, int x0, int y0, int w, int h)
         {
             var px = t.GetPixels32(); var th = new float[ThumbW * ThumbH];
             for (int y = 0; y < ThumbH; y++)
                 for (int x = 0; x < ThumbW; x++)
                 {
-                    var c = px[(y * t.height / ThumbH + t.height / ThumbH / 2) * t.width + x * t.width / ThumbW + t.width / ThumbW / 2];
+                    var c = px[(y0 + y * h / ThumbH + h / ThumbH / 2) * t.width + x0 + x * w / ThumbW + w / ThumbW / 2];
                     th[y * ThumbW + x] = (c.r * 0.3f + c.g * 0.59f + c.b * 0.11f) / 255f;
                 }
             return th;
+        }
+        // The open dialog's box (App.ModalPx, screen pixels) in the captured picture's pixels, or null with no dialog open.
+        float[] WindowThumb(Texture2D t)
+        {
+            if (!ModalOpen) return null;
+            float k = t.width / (float)UnityEngine.Screen.width; var r = ModalPx;
+            int x0 = Mathf.Clamp(Mathf.RoundToInt(r.xMin * k), 0, t.width - 1), y0 = Mathf.Clamp(Mathf.RoundToInt(r.yMin * k), 0, t.height - 1);
+            int x1 = Mathf.Clamp(Mathf.RoundToInt(r.xMax * k), x0 + 1, t.width), y1 = Mathf.Clamp(Mathf.RoundToInt(r.yMax * k), y0 + 1, t.height);
+            return x1 - x0 < ThumbW || y1 - y0 < ThumbH ? null : Thumb(t, x0, y0, x1 - x0, y1 - y0);
         }
         static float ThumbDiff(float[] a, float[] b) { float s = 0; for (int i = 0; i < a.Length; i++) s += Mathf.Abs(a[i] - b[i]); return s / a.Length; }
 
@@ -3744,9 +3783,14 @@ namespace Sigilbound.Client
                 // fails the matrix step). Compared on a small grey thumbnail, so the idling 3D scene behind the menus doesn't count.
                 if (name.StartsWith("matrix-"))
                 {
-                    var th = Thumb(tex);
-                    if (_prevThumb != null) { float d = ThumbDiff(th, _prevThumb); ShotLog($"SBSHOTDIFF {name} vs {_prevThumbName} {d * 100:0.00}%{(d < ShotSameMax ? " SAME" : "")}"); }
-                    _prevThumb = th; _prevThumbName = name;
+                    var th = Thumb(tex); var win = WindowThumb(tex);
+                    if (_prevThumb != null)
+                    {
+                        bool inWin = Array.IndexOf(WindowPairs, name) >= 0 && win != null && _prevWindow != null;
+                        float d = inWin ? ThumbDiff(win, _prevWindow) : ThumbDiff(th, _prevThumb);
+                        ShotLog($"SBSHOTDIFF {name} vs {_prevThumbName}{(inWin ? " window" : "")} {d * 100:0.00}%{(d < ShotSameMax ? " SAME" : "")}");
+                    }
+                    _prevThumb = th; _prevWindow = win; _prevThumbName = name;
                 }
                 if ((name.StartsWith("scene-") && !name.EndsWith("-reveal")) || name.StartsWith("lowtier-battle") || name.StartsWith("floor-day-"))
                     seamShot = true;

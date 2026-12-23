@@ -24,12 +24,12 @@ ap.add_argument("--top", type=float, default=0.92)
 ap.add_argument("--waist", type=float, default=1.0, help="the skirt's top ring: a straight seam just outside the tunic, over its folded hem (the rings below and the chain joints keep their --top spacing)")
 ap.add_argument("--over", type=float, default=0.006, help="how far outside the tunic the seam sits (m)"); ap.add_argument("--hem-start", type=float, default=0.62, help="the front/back kick grows from here down"); ap.add_argument("--hem", type=float, default=0.035)
 ap.add_argument("--seg", type=int, default=48); ap.add_argument("--rings", type=int, default=7)
-ap.add_argument("--chains", type=int, default=14, help="14, not 8 or 12: lying on the floor the cloth between two chains 45 deg apart curved 3-6 cm inside their line and went under the ground, and with 12 in the stole layout the gold hem still dipped 2-4 mm under it halfway across the 32 deg side gaps (L516); 14 x 3 + his 2 = 44 joints of the 48 budget"); ap.add_argument("--bones", type=int, default=3)
+ap.add_argument("--chains", type=int, default=14, help="14, not 8 or 12: lying on the floor the cloth between two chains 45 deg apart curved 3-6 cm inside their line and went under the ground, and with 12 in the stole layout the gold hem still dipped 2-4 mm under it halfway across the 32 deg side gaps (L528); 14 x 3 + his 2 = 44 joints of the 48 budget"); ap.add_argument("--bones", type=int, default=3)
 ap.add_argument("--margin", type=float, default=0.05, help="m between the legs (T-pose) and the skirt")
 ap.add_argument("--flare", type=float, default=1.22, help="hem half-depth front/back over the top ring's (room for a step)")
 ap.add_argument("--cut-top", type=float, default=0.55, help="legs are cut only below this (the tunic hem above stays whole)")
 ap.add_argument("--keep-feet", type=float, default=-1.0, help="leg points below this stay; -1 = none: the boot feet poked up through the robe lying behind him in Defeat (build 51167702775); his card ends above the knee and the floor-length robe hides them in every clip")
-ap.add_argument("--phase", type=float, default=-1.0, help="-1 (default): stole layout - chains at the front centre, under each stole column and at the back, the rest even. Else chain angles -pi + 2pi (k + phase) / K: 0 puts a chain under the front panel between the stole columns: with 0.5 the front cloth was half on each of two chains that the thighs push out to either side in a kneel, and its gold hem folded flat between them (Defeat, L516)")
+ap.add_argument("--phase", type=float, default=-1.0, help="-1 (default): stole layout - chains at the front centre, under each stole column and at the back, the rest even. Else chain angles -pi + 2pi (k + phase) / K: 0 puts a chain under the front panel between the stole columns: with 0.5 the front cloth was half on each of two chains that the thighs push out to either side in a kneel, and its gold hem folded flat between them (Defeat, L528)")
 ap.add_argument("--hem-band", type=float, default=0.045, help="m of gold hem at the bottom of the skirt")
 ap.add_argument("--paint", default="88,220", help="w,h in pixels the panels are painted at (then fitted into their cells)")
 ap.add_argument("--cell-side", default="978,346,36,304", help="atlas cell x,y,w,h for the side and back panels (free on Ansel's atlas, outside his soft-shade rect)")
@@ -150,7 +150,7 @@ for _ in range(3):   # smooth round each ring, never inside the legs' clearance 
     rings[1:] = np.minimum(np.maximum(rings[1:], sm[1:]), caps[1:])
 # hang straight across from knee to knee: each ring is its own convex hull (never outside the tunic where it covers the skirt). The
 # legs' clearance dipped 6 cm in between his knees at the front, inside the line of the two chains there; lying on the floor that cloth
-# lay under the chains and the ground cut the hem out of the kneel and the death (build 51215106474, gear_sim hem_under, L516)
+# lay under the chains and the ground cut the hem out of the kneel and the death (build 51215106474, gear_sim hem_under, L528)
 def hull_r(r):
     ang = th[:-1]; P = np.c_[r[:-1] * np.sin(ang), r[:-1] * np.cos(ang)]
     o = sorted(range(len(P)), key=lambda k: (P[k, 0], P[k, 1])); cr = lambda O, A, B: (A[0] - O[0]) * (B[1] - O[1]) - (A[1] - O[1]) * (B[0] - O[0])
@@ -213,7 +213,7 @@ def _ang_hem(xe):   # the hem-ring angle whose point sits at x = xe
         else: hi = m_
     return (lo + hi) / 2
 if a.phase < 0 and K % 2 == 0 and K >= 6:
-    # stole layout (L516): a chain at the front centre, one under the middle of each stole column, one at the back, the rest even
+    # stole layout (L528): a chain at the front centre, one under the middle of each stole column, one at the back, the rest even
     # between: a column riding a chain 18 deg off its inner edge sank 16 mm when that chain rolled, and front cloth shared by two
     # chains the thighs pushed out to either side folded its gold hem flat (Defeat)
     ac = (_ang_hem(bi) + _ang_hem(bo)) / 2; n_side = (K - 4) // 2
@@ -310,7 +310,7 @@ print("[robe] stole columns", sorted(stole))
 def corner(layer, i, s_, uv):
     inset = 0.006 if layer else 0.0; p = pt(i, s_, inset)
     nrm = np.array([math.sin(THR[i, s_]), 0.0, math.cos(THR[i, s_])]) * (-1 if layer else 1)
-    ia = R - 1 if i == R else i   # the gold hem band (rings R-1..R) rides its chains as one piece: per-ring column maps sheared it flat where two chains splay apart (Ansel Death, L516)
+    ia = R - 1 if i == R else i   # the gold hem band (rings R-1..R) rides its chains as one piece: per-ring column maps sheared it flat where two chains splay apart (Ansel Death, L528)
     jj4, ww4 = weights(THR[ia, s_], i, ia)
     NV.append(p); NN.append(nrm); NUV.append(uv); NJ.append(jj4); NW.append(ww4); NC.append(skin_col)
     return nv0 + len(NV) - 1

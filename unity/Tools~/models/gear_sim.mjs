@@ -112,8 +112,8 @@ function mmul(a, b) { const o = new Float64Array(16); for (let c = 0; c < 4; c++
 // ---------- the solver: Core/SpringSolver.cs ----------
 const LIE_SIN = Math.sin(20 * Math.PI / 180);   // SpringRig.LieGravityFull
 export function lieGravityShare(s) { const u = Math.max(0, Math.min(1, s / LIE_SIN)); return u * u * (3 - 2 * u); }
-const LAY_RAMP = 0.18, LAY_TIP = 0.25;   // SpringSolver.LayRamp / LayTip (SpringRig.LayBelow, L517)
-function turnDir(a, b, t) { const c = Math.max(-1, Math.min(1, dot(a, b))), th = Math.acos(c), s = Math.sin(th); if (s < 1e-3) return t < 0.5 ? a : b; return mul(add(mul(a, Math.sin((1 - t) * th)), mul(b, Math.sin(t * th))), 1 / s); }   // SpringSolver.Turn (L517)
+const LAY_RAMP = 0.18, LAY_TIP = 0.25;   // SpringSolver.LayRamp / LayTip (SpringRig.LayBelow, L529)
+function turnDir(a, b, t) { const c = Math.max(-1, Math.min(1, dot(a, b))), th = Math.acos(c), s = Math.sin(th); if (s < 1e-3) return t < 0.5 ? a : b; return mul(add(mul(a, Math.sin((1 - t) * th)), mul(b, Math.sin(t * th))), 1 / s); }   // SpringSolver.Turn (L529)
 export class Solver {
   constructor(parent, anchor, lpos, lrot, axis, rig) {
     Object.assign(this, { parent, anchor, lpos, lrot, axis, rig });
@@ -156,9 +156,13 @@ export class Solver {
   strikeZig() { const g = this.rig.StrikeGather || 0; let c = (this.strikeT || 0) / 0.3; c = g > 0 ? Math.max(0, (c - g) / (1 - g)) : c; return c * c * (3 - 2 * c); }   // Core/SpringSolver.StrikeZigAmount
   strikeGather() { const g = this.rig.StrikeGather || 0; let c = g > 0 ? Math.min(1, (this.strikeT || 0) / 0.3 / g) : 1; return c * c * (3 - 2 * c); }   // Core/SpringSolver.StrikeGatherAmount
   setMenu(on) { this.menu = !!on; this.menuT = on && this.rig.MenuPose > 0 ? 1 : 0; }   // Core/SpringSolver.SetMenu
-  lowRib() {   // Core/SpringSolver: the lowest rib of the wing on her weapon side (the back's -x), for SpringRig.MenuLowRib
-    if (this.lowRibI === undefined) { this.lowRibI = -1; let best = 9; for (let i = 0; i < this.parent.length; i++) { if (this.parent[i] >= 0 || !this.sweepSg || !(this.sweepSg[i] < 0)) continue; const y = dot(qrot(this.lrot[i], this.axis[i]), this.upA) / Math.hypot(...this.axis[i]); if (y < best) { best = y; this.lowRibI = i; } } }
-    return this.lowRibI;
+  isLowRib(i) {   // Core/SpringSolver.IsLowRib: each wing's lowest rib, for SpringRig.MenuLowRib
+    if (!this.lowRibs) {
+      if (!this.sweepSg) return false;
+      const low = {}; this.parent.forEach((q, k) => { const sg = this.sweepSg[k]; if (q >= 0 || !sg) return; const y = dot(qrot(this.lrot[k], this.axis[k]), this.upA) / Math.hypot(...this.axis[k]); if (!low[sg] || y < low[sg].y) low[sg] = { y, k }; });
+      this.lowRibs = Object.values(low).map((x) => x.k);
+    }
+    return this.lowRibs.includes(i);
   }
   menuAmount() { const t = this.menuT || 0; return t * t * (3 - 2 * t); }
   strikeAmount() { let c = (this.strikeT || 0) / 0.3; return c * c * (3 - 2 * c); }
@@ -184,7 +188,7 @@ export class Solver {
   }
   // SpringRig.FloorRoll (Core/SpringSolver.FloorRoll): a robe bone low over the floor turns about its own length so its ring tangent
   // (the way to the next chain) lies level. Kneeling and falling the body's lean rolled the chains, the tangent stood near upright and
-  // the cloth between two chains went 8 cm under the ground while the bones sat on it (Ansel, build 51215106474, L516)
+  // the cloth between two chains went 8 cm under the ground while the bones sat on it (Ansel, build 51215106474, L528)
   floorRoll(i, q, head, next, jr) {
     const s0 = this.side && this.side[i]; if (!s0) return q;
     const f = Math.min(1, Math.max(0, 1 - (next[1] - jr) / FLOOR_ROLL_BAND)) * Math.min(1, this.rig.FloorRoll); if (f <= 0) return q;
@@ -199,7 +203,7 @@ export class Solver {
     if (!sg) return qn(qmul(pr, this.lrot[i]));
     const open = 1 - this.foldAmount(), u = this.upA, x = nrm(cross(u, this.backA));
     const m = this.menuAmount(), bk = this.backA;   // SpringRig.MenuPose (Core/SpringSolver.RestOf): shown on a menu, the fans take their menu sweep, roll and lift
-    const r = ((this.rig.MenuRoll || 0) + (i === this.lowRib() ? this.rig.MenuLowRib || 0 : 0)) * m * open * -sg * Math.PI / 360, sr = Math.sin(r);
+    const r = ((this.rig.MenuRoll || 0) + (this.isLowRib(i) ? this.rig.MenuLowRib || 0 : 0)) * m * open * -sg * Math.PI / 360, sr = Math.sin(r);
     const h = ((this.rig.Sweep || 0) + (this.rig.MenuSweep || 0) * m + this.yieldOf(i)) * open * sg * Math.PI / 360, sn = Math.sin(h), l = ((this.rig.Lift || 0) + (this.rig.MenuLift || 0) * m) * open * Math.PI / 360, sl = Math.sin(l);   // Lift: about the back's side axis, its back turning down (fan upright)
     const q = qn(qmul(qmul(qmul(qmul(pr, [bk[0] * sr, bk[1] * sr, bk[2] * sr, Math.cos(r)]), [u[0] * sn, u[1] * sn, u[2] * sn, Math.cos(h)]), [x[0] * sl, x[1] * sl, x[2] * sl, Math.cos(l)]), this.lrot[i]));
     const sq = this.squareRot(pr, open); return sq ? qn(qmul(sq, q)) : q;
@@ -500,12 +504,12 @@ export class Solver {
         if (fl > 0) next = add(next, [0, Math.fround(fl * this.down[i] * this.down[i] * Math.sin(this.flTime * 7.5 - this.down[i] * 3 + this.chain[i] * 1.7)), 0]);
       }
       let laid = false;   // SpringSolver: laid along the floor on Low, past the swing limit by design
-      let layW = 0;   // SpringSolver: a gown lies on Low only once the body is down (SpringRig.LayBelow), eased in (L517)
+      let layW = 0;   // SpringSolver: a gown lies on Low only once the body is down (SpringRig.LayBelow), eased in (L529)
       if (R.FloorRoll > 0) layW = R.LayBelow > 0 ? Math.min(1, Math.max(0, (R.LayBelow - aPos[this.anchor[this.rootOf[this.chainOf[i]]]][1]) / LAY_RAMP)) * Math.min(1, Math.max(0, (jr - next[1]) / (LAY_TIP * L))) : head[1] < jr + 0.5 * L ? 1 : 0;
       if (kinematic && R.LowHang > 0 && (R.FloorGrip > 0 || layW > 0) && !(band > 0) && next[1] < jr) {   // a gown bone only once it is low enough to lie (standing it would flare like a bell)   // Core/SpringSolver: a floor chain lies along the floor on Low (L506)
         let hz = [restDir[0], 0, restDir[2]], hl = Math.hypot(hz[0], hz[2]);
         if (hl < 1e-3 * L && this.parent[i] >= 0) { const pd = this.rot[this.parent[i]] && qrot(this.rot[this.parent[i]], this.axis[this.parent[i]]); if (pd) { hz = [pd[0], 0, pd[2]]; hl = Math.hypot(hz[0], hz[2]); } }
-        if (R.FloorRoll > 0) {   // SpringSolver: a gown on the floor lies out along its chain's own direction round the body (as contain keeps it; Ansel Low, Defeat, L516)
+        if (R.FloorRoll > 0) {   // SpringSolver: a gown on the floor lies out along its chain's own direction round the body (as contain keeps it; Ansel Low, Defeat, L528)
           const n0 = this.out[this.chainOf[i]]; if (n0) { const o = qrot(aRot[this.anchor[this.rootOf[this.chainOf[i]]]], n0), ol = Math.hypot(o[0], o[2]); if (ol > 0.3) { hz = [o[0] / ol, 0, o[2] / ol]; hl = 1; } }
         }
         if (hl > 1e-4 * L) { const sy = Math.min(0.95, Math.max(-0.95, (jr - head[1]) / L)), c = Math.sqrt(1 - sy * sy) / hl, lay = add(head, [hz[0] * c * L, sy * L, hz[2] * c * L]); next = layW >= 1 || !(R.FloorRoll > 0) ? lay : add(head, mul(turnDir(nrm(sub(next, head)), nrm(sub(lay, head)), layW), L)); laid = R.FloorRoll > 0; }

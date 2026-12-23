@@ -200,10 +200,13 @@ namespace Sigilbound.Client
 
 #if SB_STORE
         bool FriendsSoonShown => false;
+        bool FriendsWide => false;
 #else
         // Friends shows the coming-soon page while friends and chat can't be reached (it was a dead "not available right
         // now" tab, owner's review 2 Dec); a reachable service keeps its sign-up and friends pages.
         bool FriendsSoonShown => Online != null && !Online.SignedIn && (!Online.Probed || Online.Unavailable != null || (Online.Busy && Online.Data == null));
+        // The friends list fills the page once it is there; sign-up and loading keep the column.
+        bool FriendsWide => Online != null && Online.SignedIn && Online.Data != null;
 
         // The gold-framed coming-soon page: landscape in the left column (the team and the wall on the right), portrait the
         // whole column.

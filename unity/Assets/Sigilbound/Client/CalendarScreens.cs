@@ -233,9 +233,12 @@ namespace Sigilbound.Client
 
         void DrawRenown(Rect area)
         {
-            var L = CalendarLayout.Renown(Ui.ToBox(new Rect(0, 0, area.width, area.height)), Ui.Tap);
+            // Landscape: the level and the reward strip on the left, how to earn Renown beside them.
+            bool wide = Ui.Landscape; float pageW = Mathf.Min(area.width, 1120), px = (area.width - pageW) / 2, leftW = wide ? Mathf.Round(pageW * 0.56f) : area.width;
+            var L = CalendarLayout.Renown(Ui.ToBox(new Rect(wide ? px : 0, 0, leftW, area.height)), Ui.Tap);
             float sourcesH = 9 * 20 + 40;
-            _renownScroll = Scroller.Begin(area, _renownScroll, L.ContentH + sourcesH);
+            Ui.SlimCards = wide;
+            _renownScroll = Scroller.Begin(area, _renownScroll, wide ? Mathf.Max(L.ContentH + Mathf.Max(44, Ui.Tap) + 8, L.Badge.Y + sourcesH + 12) : L.ContentH + sourcesH);
             if (Ui.ScreenHeader(Ui.ToRect(L.Header), "Renown")) GoBack();
             int lv = G.RenownLevel; var (have, need) = G.RenownProgress;
             var badge = Ui.ToRect(L.Badge);
@@ -274,8 +277,8 @@ namespace Sigilbound.Client
             Ui.Text(new Rect(mid.x + 6, mid.y, mid.width - 12, mid.height), ready > 0 ? $"{ready} reward{(ready == 1 ? "" : "s")} ready" : "A reward every 5 levels", 12, ready > 0 ? Palette.TrimHi : Palette.Text, FontStyle.Bold, TextAnchor.MiddleCenter);
 
             // Where Renown comes from (once a day or once ever, so replaying a stage all night earns nothing more).
-            float y = row.yMax + 12;
-            RenownPanel(new Rect(strip.x, y - 4, strip.width, 24 + 8 * 20 + 12), area.x, out var srcIn); // readable over the 3D team
+            float y = wide ? badge.y : row.yMax + 12;
+            RenownPanel(wide ? new Rect(px + leftW + 4, y - 4, pageW - leftW - 16, 24 + 8 * 20 + 20) : new Rect(strip.x, y - 4, strip.width, 24 + 8 * 20 + 12), area.x, out var srcIn); // readable over the 3D team
             Ui.Text(new Rect(srcIn.x, y, srcIn.width, 20), "How to earn Renown", 14, Palette.Text, FontStyle.Bold); y += 24;
             var src = new (string what, string amount)[]
             {
@@ -291,6 +294,7 @@ namespace Sigilbound.Client
                 y += 20;
             }
             Scroller.End();
+            Ui.SlimCards = false;
         }
 
         // A plain painted panel for want (x and width, in the scroll view's coordinates, whose left edge is ox on screen),

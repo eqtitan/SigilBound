@@ -417,7 +417,8 @@ namespace Sigilbound.Client
         static Loader _loader;
         static readonly Dictionary<string, bool> _jobs = new Dictionary<string, bool>(); // key -> finished
 
-        static IEnumerator Shared(string key, Func<IEnumerator> work)
+        // Public for models loaded beside the heroes (Hell's Puzzle).
+        public static IEnumerator Shared(string key, Func<IEnumerator> work)
         {
             if (!_jobs.ContainsKey(key))
             {
@@ -945,7 +946,12 @@ namespace Sigilbound.Client
         // Heroes whose element rim is narrower and softer than the shader's own (from 0.5, strength 0.7). The rim is added on top
         // of the paint, so on near-black armour the Flame colour turned every sloping surface flesh pink: Ilsabet's lower back
         // read as bare skin from the battle camera and her lifted hip cloth as pink card (build 48817855661, L391).
-        static readonly Dictionary<string, (float from, float strength)> RimOf = new Dictionary<string, (float, float)> { ["ilsabet"] = (0.72f, 0.3f) };
+        // Vorgrim, the same: a cream wedge under his shin when he kneels and pale collar and arm edges on the hero page (build 51214730517).
+        static readonly Dictionary<string, (float from, float strength)> RimOf = new Dictionary<string, (float, float)> { ["ilsabet"] = (0.72f, 0.3f), ["vorgrim"] = (0.72f, 0.3f) };
+        // Heroes whose glow mask glows a colour of its own instead of their element's (x 2.2 like every glow): Ulfgar's shield bolt is ice
+        // blue on his card, but as Gale it glowed mint, and at full strength the sun and the tonemap took it to near-white (build
+        // 51170947054: median 240,249,233). His glow map is weak (a quarter strength, the narrow core a half) over saturated blue paint.
+        internal static readonly Dictionary<string, string> GlowColorOf = new Dictionary<string, string> { ["ulfgar"] = "#2b5cff" };
 
         // Heroes whose cloth keeps only a share of the edge light where it turns edge-on (shader _CalmRect/_CalmEdge, L454): one UV
         // rect of the hero's texture, in glTF UV (the shader also tests 1 - v). Leofric's dark cape caught the boosted dark-paint
@@ -980,6 +986,7 @@ namespace Sigilbound.Client
             ["stormbearer"] = new CalmEdge { rect = new Vector4(0.66667f, 0.00781f, 0.68229f, 0.03125f), fold = 0.08f },
             ["ulfgar"] = new CalmEdge { rect = new Vector4(0.21875f, 0.17188f, 0.23438f, 0.18750f), fold = 0.08f },
             ["ysabeau"] = new CalmEdge { rect = new Vector4(0f, 0.25f, 0.40430f, 0.75f), keep = 0f, ramp = 1f },
+            ["vorgrim"] = new CalmEdge { rect = new Vector4(0.66667f, 0f, 1f, 0.75f), keep = 0f, mirror = 0f },   // his sword, cape and tail tiles: turned edge-on each drew near white (L517; the blade in build 51198775687)
         };
 
         // Heroes whose metal map marks their real gold (Resources/GoldMapped.txt, one hero id per line, '#' comments): the shader's
@@ -1010,12 +1017,13 @@ namespace Sigilbound.Client
         // owner chose her lifted look, violet leggings included (2026-12-11). Ilsabet (owner, art 3 build 49209217255, 2026-12-14): the lift,
         // plate light and form hue turned her blackened plate slate grey with a violet cast, most of all from behind; she was approved
         // (build 48860433320) before the upgrade, so her row keeps that blackened look.
-        internal static readonly Dictionary<string, float> DarkLiftOf = new Dictionary<string, float> { ["morwenna"] = 0f, ["ilsabet"] = 0f };
+        internal static readonly Dictionary<string, float> DarkLiftOf = new Dictionary<string, float> { ["morwenna"] = 0f, ["ilsabet"] = 0f, ["vorgrim"] = 0.25f };
 
         // Heroes that take less of the battle midtone lift (shader _MidLift x _SigilLift, BattleLight.Lifted: near-black paint raised
         // toward grey so dark heroes read in battle). Ilsabet's blackened plate went slate grey with a violet cast under it (art 3
         // build 49209217255); her DarkLiftOf row alone did not help (build 49301580071), the lift is applied before the shading. L394.
-        internal static readonly Dictionary<string, float> MidLiftOf = new Dictionary<string, float> { ["ilsabet"] = 0f };
+        // Vorgrim (build 50851811271): the lift drew his blackened plate, greatsword and charred cape pale grey; the card has them near black (L517).
+        internal static readonly Dictionary<string, float> MidLiftOf = new Dictionary<string, float> { ["ilsabet"] = 0f, ["vorgrim"] = 0f };
 
         // Heroes whose own face shades itself in streaks under a high sun (shader _SoftShadeRect/_SoftShade): lift = the share of the
         // sun's shadow taken away inside one UV rect of the texture (glTF UV: v runs down). Morwenna had dark stripes down one cheek on
@@ -1036,10 +1044,12 @@ namespace Sigilbound.Client
         // Heroes whose cloth marked with the mesh colour's blue 0 is calm cloth (shader _CalmMark, L505): the edge lights keep only this share
         // where the surface turns edge-on. Bastian's dark cape lying flat on his back after a defeat is edge-on to the camera all over, and
         // the rim and edge lights drew it pale lilac on High and Low. No UV rect holds only his cape, so the model marks it (dark_cloth.py --calm).
+        // Vorgrim's leg and collar plates: large and flat, they filled with cream edge light when he knelt (build 51226471283). His share is 0, as his
+        // tiles' CalmEdgeOf row needs, so the mark itself holds what is kept (blenderforge calm_mark.py: legs 0.12, collar 0.25, waist 0.3).
         // Ansel's long robe (robe_long_ansel.py marks its skirt): its flanks in Walk and the robe lying behind him in Defeat read pale pink (build 51167702775).
-        internal static readonly Dictionary<string, float> CalmMarkOf = new Dictionary<string, float> { ["bastian"] = 0.15f, ["ansel"] = 0.15f };
+        internal static readonly Dictionary<string, float> CalmMarkOf = new Dictionary<string, float> { ["bastian"] = 0.15f, ["clemence"] = 0.15f, ["vorgrim"] = 0f, ["ansel"] = 0.15f };
         // Heroes who keep four bones a point on Low, where everyone else is moved by two (Quality.cs): a robe hung between the hips, both
-        // thighs and an arm folds out of itself with two, and Ansel's hip showed a pale plate beside his hand (L513).
+        // thighs and an arm folds out of itself with two, and Ansel's hip showed a pale plate beside his hand (L525).
         internal static readonly HashSet<string> FourBonesOnLow = new HashSet<string> { "ansel" };
 
         static Material HdMaterial(string id, Texture2D alb, Texture2D nrm, Texture2D maskTex, Element el, bool hollow, bool titan = false, Texture2D aoTex = null)
@@ -1062,7 +1072,7 @@ namespace Sigilbound.Client
             if (mat.HasProperty("_MaskMap") && maskTex != null)
             {
                 mat.SetTexture("_MaskMap", maskTex);
-                if (mat.HasProperty("_GlowColor")) mat.SetColor("_GlowColor", titan ? TitanSeam(el) * (float)TitanSpec.Current.GlowGain : (hollow ? Palette.Hex("#ff3355") : Palette.Element(el)) * 2.2f);
+                if (mat.HasProperty("_GlowColor")) mat.SetColor("_GlowColor", titan ? TitanSeam(el) * (float)TitanSpec.Current.GlowGain : (hollow ? Palette.Hex("#ff3355") : GlowColorOf.TryGetValue(id, out var glowHex) ? Palette.Hex(glowHex) : Palette.Element(el)) * 2.2f);
             }
             if (mat.HasProperty("_RimColor")) mat.SetColor("_RimColor", titan ? TitanSeam(el) : hollow ? Palette.Hex("#ff3355") : Palette.Element(el));
             if (!hollow && !titan && RimOf.TryGetValue(id, out var rimOf) && mat.HasProperty("_RimFrom")) { mat.SetFloat("_RimFrom", rimOf.from); mat.SetFloat("_Rim", rimOf.strength); }
