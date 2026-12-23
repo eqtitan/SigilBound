@@ -5,6 +5,8 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-23 | Capes on Low graphics
+fix: On Low graphics, the capes of Ulfgar, Leofric, Pyrrhus and Stormbearer hang down their backs instead of sticking out behind them.
 ## 2026-12-23 | Ansel rebuilt
 new: Ansel is rebuilt to match his portrait card: a floor-length crimson robe with gold stole bands that sways as he moves, and his censer on its chain, with his own set of moves.
 change: Ansel now fights as a support with his censer instead of swinging it like a sword.
