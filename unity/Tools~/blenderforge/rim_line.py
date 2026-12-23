@@ -25,12 +25,14 @@ import glb_io as G
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 
-def patch(prefix, uvs):
-    """One UV on the guard's own paint: no glow, flat normal, plain (low local spread), dark (near the 40th percentile of the guard)."""
+def patch(prefix, uvs, ao_min=None, ao_max=255, shade=None):
+    """One UV on the guard's own paint: no glow, flat normal, plain (low local spread), dark (near the 40th percentile of the guard),
+    and not in a baked-shadow pit (the AO there within reach of the guard's median: Hask's inside sat on AO 14 and read pure black)."""
     from PIL import Image
     ld = lambda sfx: np.asarray(Image.open(f"{prefix}_{sfx}").convert("RGB"), float)
     alb, nrm = ld("albedo.jpg"), ld("normal.jpg"); glow = ld("glow.png") if os.path.exists(f"{prefix}_glow.png") else np.zeros_like(alb)
     mat = ld("mat.png") if os.path.exists(f"{prefix}_mat.png") else None
+    ao = ld("ao.jpg") if os.path.exists(f"{prefix}_ao.jpg") else None
     def at(img, uv, r=3):
         h, w = img.shape[:2]; x, y = int(uv[0] % 1 * w), int(uv[1] % 1 * h)
         return img[max(0, y - r):y + r + 1, max(0, x - r):x + r + 1].reshape(-1, 3)
@@ -38,12 +40,14 @@ def patch(prefix, uvs):
     for uv in uvs:
         a = at(alb, uv); lum = a.mean(); spread = a.std(0).mean(); g = at(glow, uv).max()
         nd = np.abs(at(nrm, uv).mean(0) - [128, 128, 255]).max(); ms = at(mat, uv).std(0).max() if mat is not None else 0
-        rows.append((lum, spread, g, nd, ms))
-    r = np.array(rows); ok = (r[:, 2] < 8) & (r[:, 3] < 15) & (r[:, 4] < 10)
+        rows.append((lum, spread, g, nd, ms, np.median(at(ao, uv)) if ao is not None else 255, at(ao, uv).std() if ao is not None else 0))
+    r = np.array(rows); ok = (r[:, 2] < 8) & (r[:, 3] < 15) & (r[:, 4] < 10) & (r[:, 5] >= (ao_min if ao_min is not None else 0.75 * np.median(r[:, 5]))) & ((r[:, 6] < 15) if ao_min is not None else True) & (r[:, 5] <= ao_max)
     if not ok.any(): raise SystemExit("no plain glow-free patch on this guard")
     q = r[ok]; i = np.nonzero(ok)[0]; dark = q[:, 0] <= np.percentile(q[:, 0], 60)
     best = i[dark][np.argmin(q[dark, 1] + 0.3 * np.abs(q[dark, 0] - np.percentile(q[:, 0], 40)))]
-    print(f"  patch uv {uvs[best].round(4).tolist()} lum {r[best,0]:.0f} spread {r[best,1]:.1f} glow {r[best,2]:.0f} normal-dev {r[best,3]:.0f}")
+    if shade is not None:   # aim at a shade: paint brightness x baked shadow (an inside should read like the rim's underside)
+        best = i[np.argmin(np.abs(q[:, 0] * q[:, 5] - shade) / shade + 0.05 * q[:, 1])]
+    print(f"  patch uv {uvs[best].round(4).tolist()} lum {r[best,0]:.0f} spread {r[best,1]:.1f} glow {r[best,2]:.0f} normal-dev {r[best,3]:.0f} ao {r[best,5]:.0f} (spread {r[best,6]:.0f})")
     return uvs[best]
 
 def guards(H, strips=False):
