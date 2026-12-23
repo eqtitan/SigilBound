@@ -26,7 +26,7 @@ lead's scratch folder `ch/dorian/` (bake source: `ch/dorian/work/dorian_bake_sou
 6. Bake source: `blender turn_dorian.py -- dorian_hi.glb W/hi_turn.glb 20`, then
    `blender hi_bake_source.py -- W/hi_turn.glb W/PREP/dorian_bbox.json W/BAKE_IN.glb 160000`.
 7. `SB_BAKE_SRC="W/BAKE_IN.glb;W/dorian_bake_source_tpose.glb" blender i3d_rig.py -- --hero dorian --clean W/PREP/dorian_clean.blend --out W/RIG`
-   (landmarks: `unity/Tools~/blenderforge/i3d_landmarks_hero_dorian.py`, `"armpits": 0.12` cuts the sleeves free, L457). Rig: 12,844 triangles, 66 bones, tore 0.
+   (landmarks: `unity/Tools~/blenderforge/i3d_landmarks_hero_dorian.py`, `"armpits": 0.12` cuts the sleeves free). Rig: 12,844 triangles, 66 bones, tore 0.
 8. Anchor part: `blender parts_dorian.py -- dorian_anchor.glb W/PARTS/dorian_anchor.glb` (anchor turned ring-up,
    `--tris 1600`: 1,600 triangles re-baked from the full anchor, 0.45 m, four iron links of 5 cm, a rope grip; 1,832 in all;
    `dorian_anchor_part.glb` here).

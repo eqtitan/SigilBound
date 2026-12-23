@@ -1,0 +1,13 @@
+---
+paths:
+  - "**/*.{cs,gd,cpp,h,ts,js}"
+---
+# Code: rules, screens, saves
+- Game rules live apart from the engine's screens, so they can be tested without starting the engine.
+- Motion runs on seconds, never on frame counts.
+- A save format change comes with a migration and a test on a real old save.
+- A change to a hero, enemy, speed or reward moves balance elsewhere: run the simulation and show before and after.
+  Difficulty and income are two different questions.
+- Screens use shared components. Check layouts on every screen shape we support, at real device scale.
+- After waiting for something to load, check again that what you held on to still exists.
+- Tests with dates or random numbers pin both.

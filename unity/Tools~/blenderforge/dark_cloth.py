@@ -2,7 +2,7 @@
 makes near-black cloth dark in sunlight. This marks a hero's dark cloth with green 0 in the mesh colour (the shader then keeps only the hero's
 ClothLiftOf share of the lift there), multiplies its paint by GAIN and prints the sunlit colour to expect before and after.
 
-    py dark_cloth.py bastian --calm   only marks his cape with blue 0 for the calm edge lights (HeroModels.CalmMarkOf, L519); nothing else changes
+    py dark_cloth.py bastian --calm   only marks his cape with blue 0 for the calm edge lights (HeroModels.CalmMarkOf, L505); nothing else changes
     py dark_cloth.py HERO [--hem]     in place, models/heroes_hd; run it ONCE per paint (the gain is applied each time), then models/compress-textures.py heroes_hd. --hem: Bastian's ragged hem
 
 SUN = displayed linear luminance / lifted paint luminance, measured on four heroes' backs in the turntable of builds 50862509185 and 50862357931.

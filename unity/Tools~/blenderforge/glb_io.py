@@ -251,3 +251,27 @@ def set_geometry(j, binb, V, N, UV, J, W, F):
         out += b"\0" * ((4 - len(out) % 4) % 4); bv["byteOffset"] = len(out); bv["byteLength"] = len(blob); out += blob
     j["buffers"][0]["byteLength"] = len(out)
     return out
+
+
+def drop_unused(j, binb):
+    """Leave out the accessors and bufferViews nothing refers to (the cape tools append a new mesh beside the one they replace:
+    Stormbearer carried 2.2 MB of it, 1.1 MB in the APK, L464). Everything still used keeps its bytes. Returns the new binary chunk."""
+    use = []   # every (owner, key) that names an accessor
+    for m in j.get("meshes", []):
+        for p in m["primitives"]:
+            use += [(p["attributes"], k) for k in p["attributes"]] + ([(p, "indices")] if "indices" in p else []) + [(t, k) for t in p.get("targets", []) for k in t]
+    use += [(s, "inverseBindMatrices") for s in j.get("skins", []) if "inverseBindMatrices" in s]
+    use += [(s, k) for a in j.get("animations", []) for s in a["samplers"] for k in ("input", "output")]
+    keep = sorted({o[k] for o, k in use}); am = {a: i for i, a in enumerate(keep)}
+    for o, k in use: o[k] = am[o[k]]
+    j["accessors"] = [j["accessors"][a] for a in keep]
+    ub = [(a, "bufferView") for a in j["accessors"] if "bufferView" in a] + [(a["sparse"][k], "bufferView") for a in j["accessors"] if "sparse" in a for k in ("indices", "values")]
+    ub += [(im, "bufferView") for im in j.get("images", []) if "bufferView" in im]
+    kb = sorted({o[k] for o, k in ub}); bm = {b: i for i, b in enumerate(kb)}
+    for o, k in ub: o[k] = bm[o[k]]
+    out, views = bytearray(), []
+    for b in kb:
+        bv = j["bufferViews"][b]; s0 = bv.get("byteOffset", 0); out += b"\0" * ((4 - len(out) % 4) % 4)
+        blob = bytes(binb[s0:s0 + bv["byteLength"]]); bv["byteOffset"] = len(out); out += blob; views.append(bv)
+    j["bufferViews"] = views; j["buffers"][0]["byteLength"] = len(out)
+    return out

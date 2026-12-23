@@ -87,13 +87,13 @@ function gather() {
     }));
   }
 
-  const prs = ghJson("pr", "list", "--label", LABEL, "--state", "open", "--json", "number,headRefName,headRefOid,labels");
+  const prs = ghJson("pr", "list", "--label", LABEL, "--state", "open", "--json", "number,headRefName,headRefOid,labels,mergeable");
   let openPr = null;
   if (prs.length) {
     const p = prs[0];
     const checks = ghJson("api", `repos/${REPO}/actions/workflows/${WF}/runs?branch=${encodeURIComponent(p.headRefName)}&event=workflow_dispatch&per_page=10`).workflow_runs
       .filter((r) => r.head_sha === p.headRefOid);
-    openPr = { number: p.number, branch: p.headRefName, headSha: p.headRefOid, stuckLabel: p.labels.some((l) => l.name === STUCK),
+    openPr = { number: p.number, branch: p.headRefName, headSha: p.headRefOid, conflict: p.mergeable === "CONFLICTING", stuckLabel: p.labels.some((l) => l.name === STUCK),
       check: checks.length ? { id: checks[0].id, status: checks[0].status, conclusion: checks[0].conclusion } : null };
   }
 
@@ -160,6 +160,9 @@ function act(d, state) {
   const link = d.run ? `[main build ${d.run.number}](${runUrl(d.run.id)})` : "";
   switch (d.action) {
     case "none": case "wait": return;
+    case "superseded":
+      write(`close auto-revert PR #${d.pr.number} (main is green)`, () => gh("pr", "close", String(d.pr.number), "--comment", `Not needed any more: ${link} passed on main without this revert. Nothing was undone.`));
+      // falls through: close the issue too
     case "resolved":
       if (state.openIssue) write(`close issue #${state.openIssue.number} (main is green)`, () => {
         gh("issue", "comment", String(state.openIssue.number), "--body", `Main is green again: ${link} passed.`);

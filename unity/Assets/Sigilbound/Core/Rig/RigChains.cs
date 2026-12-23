@@ -21,10 +21,12 @@ namespace Sigilbound.Core
         public static bool CountsTowardHeroLimit(int chain) => chain != PuzzleChain;
 
         // 0-19 skirt/robe panels/coat tails, 20-29 cape, 30-34 tail, 35-39 soft wing, 40-49 hair, 50-54 ears,
-        // 55-59 sash/belt flap/tassel, 60-63 pouch, 64-66 chain, 67-69 banner.
+        // 55-59 sash/belt flap/tassel, 60-63 pouch, 64-66 chain, 67-69 banner, 70-79 soft wing again (a rib fan needs more than
+        // five chains: Ysabeau's wings are 4 ribs each, sb_35..38 and sb_70..73, L367).
         public static ChainKind Of(int k) =>
             k < 20 ? ChainKind.Skirt : k < 30 ? ChainKind.Cape : k < 35 ? ChainKind.Tail : k < 40 ? ChainKind.SoftWings :
-            k < 50 ? ChainKind.Hair : k < 55 ? ChainKind.Ears : k < 60 ? ChainKind.Sash : k < 64 ? ChainKind.Pouch : k < 67 ? ChainKind.Chain : ChainKind.Banner;
+            k < 50 ? ChainKind.Hair : k < 55 ? ChainKind.Ears : k < 60 ? ChainKind.Sash : k < 64 ? ChainKind.Pouch : k < 67 ? ChainKind.Chain :
+            k >= 70 && k < 80 ? ChainKind.SoftWings : ChainKind.Banner;
 
         public static int First(ChainKind c) => c switch
         {

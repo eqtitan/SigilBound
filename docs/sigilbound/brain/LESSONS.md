@@ -3749,6 +3749,116 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Pass 3 (real build 49333257265, GREEN, floor guard passed): the level fold was clean from death-2 on, but in death-1 (legs together) one folded spar lay beside her legs as a gold rod, because a 1 m straight spar folded down the back reaches past the hips. Now the spar zig-zags: each later joint turns back ZigDeg 170 about the vertical toward its root (LayChild), and FoldDeg is 5. The folded reach went from 107 to 36 cm, staying under her torso, with no tail below its root (High and Low). Prevention: a folded part must fit inside the body's outline in every lying pose, so measure its reach from the root, not just its height.
 - Pass 4 (real build 49349603452, GREEN, on main with art 3): death-1/-2/-top and defeat-end were clean, but a fresh reviewer found clip Death01-2 front (mid-fall) worse than the approved build: the open fan stood up behind her as a tall panel, because the fold only began once she was low (laid), and the game falls slower than offline (L364). Folding from the clip's first frame crumpled the half-closed fan while she still stood; a fixed tilt trigger fired in the same steps as the lay rule (her back drops from 0.24 to 0.59 under level within 12 steps) and did nothing. Fix: the fold amount also follows her tip onto her back (the back direction's drop under level, 0.3 -> 0.55, latched so it never reopens): she stumbles at 0.29 with the fan open, and it is closed by mid-fall whatever the clip timing. Prevention: a pose-driven state change (fold, lay, hide) should be keyed to the pose that needs it (here the tip), not to a later state or a clock, so the game's timing cannot catch it half done; and a reviewer must see every gallery frame of the clip, not only the shots the fix targeted.
 - Pass 5 (confirm build 49362880907): the mid-fall frame was pixel-identical to the build before; the fold never ran. Offline read the hero's back at its first update (her idle), the game at its first update before any clip (the bind pose), where her upper spine sits 31 deg off the clips' stance: standing read +0.52 in the game (SBGEAR c=) against 0.0 offline, so the tip never reached TiltFrom. Reading from the bind pose offline reproduced +0.57. Fix: the tip is measured from her last pose before the death clip (re-read every update until Lying); the lying test keeps its first reading. Prevention: a direction read once from 'the first pose' differs between the game (bind) and offline (first clip frame); read it from a named pose both share, and log the value in the gallery (SBPOSE lay= now carries k, b and f).
+- Pass 6 (strike fold, build 50234064296, fresh review FIX FIRST): StrikeFold (0.1 s) cleared her sword arm from the right wing in every strike/ult frame, but the folded fan read as a star of jagged shards at her hips. Cause: each wing is ONE 3-bone spar chain (sb_35/sb_36) carrying the whole fan mesh, and the lying fold's 170 deg zig-zag of the later joints (LayChild) folds that mesh back on itself; standing, it shows. Fix: the zig-zag is for lying only (SpringSolver.ZigAmount), so a strike fold keeps each wing one flat panel, pointed StrikeFoldDeg (35 for her) outward from straight down: straight down, the panels hung beside her sword arm and were crossed in the clips' first frames (offline crossings 3 -> 0 at 35, 25: 2, 45: 2). The test fan had passed only through the zig-zag: its roots sit on the anchor, so ReadBack never stored an up direction and the root fold pointed nowhere; _upA is now stored always. Prevention: a fold made for one pose (lying) must be re-judged in every pose that triggers it; check which bones actually carry a mesh (a 'fan' may be one chain, not one bone per rib) before designing how it folds.
+- Pass 7 (round-3 review of build 50241177858, FIX FIRST): the strike fold still reads as a jagged paper skirt (one spar chain cannot close an open fan; fold option a/b/c is with the owner). Fixed meanwhile: (1) strap at battle size - the mid-brown band (70,45,30) vanished into the olive vest; now near-black (34,21,13) with light tan stitched edges and the buckle at the shoulder line (y 1.395), ysabeau_strap.py. (2) The X: the image-to-3D sash (310 faces, rigid on spine_03, left shoulder to right hip) had only been repainted vest-olive in pass 5; as raised geometry it still caught the light as a second band, so it is deleted (ysabeau_trim.py) and the baked AO under it, which kept its shadow, is levelled to the vest around it. (3) Two flat image-to-3D plates under the cap brim at her temples (black/red "cards", in main 1894 too) are deleted. (4) The "bare rod past the panel at her hip" is NOT her six spar rods: deleting the rods left it, deleting the fan removed it - it is the folded panel seen edge-on, so it goes with the fold decision; rebuilding the rods as tubes weighted like the nearest fan point made them bow out in arcs (fan weights are not smooth along an edge), so the rods stay as they are. Prevention: before fixing a named artefact, remove the suspect piece and look again from the same camera; when a texture pass "hides" a piece of geometry, check it at grazing light and in the AO map, or delete it.
+- Pass 8 (owner decision ysabeau-fan-fold, 2026-12-18: a real fan fold): each wing re-rigged as 4 rib chains of 3 bones (blenderforge/ysabeau_fan.py; sb_35..38 left, sb_70..73 right; chain numbers 70-79 are soft wing again, RigChains.Of). Rods ride their own rib 100%; the membrane blends the two ribs either side by angle, so the fan closes like a hand fan: offline Sword_Attack and Ult_DashStrike close all 4 ribs of a wing onto one line every frame, 0 arm/hand/sword-through-wing crossing frames (scratchpad cross.mjs; 7 frames with StrikeFold off, so the counter finds crossings). Four mistakes on the way, each found offline before any build: (1) the solver's fan plane (_layN) was built from the most spread PAIR of chains on an anchor; with 4 ribs a wing every root now takes one plane, the sign-aligned sum of all pair cross products (SpringSolver, mirrored in gear_sim). (2) A Python lambda in a per-side loop bound the LAST side's basis (late binding), so the left membrane all rode one rib and the left fan stayed open in strikes; bind loop values as default arguments. (3) physics_rig's 0.35-bone root band left the first 9 cm of rods and membrane on spine_03, a stub pointing back to the open fan when a rib turned 77 deg; ribs turning about a pivot ON the back need no band (rods 0, membrane 0.08). (4) Lying, the ribs Z-folded to opposite sides (a V while kneeling, a crumpled star face down in Defeat_Slump): LayChild picked each joint's fold side by which way lands nearer the floor, and a joint square to its fold axis is a tie decided by rounding noise, so neighbouring ribs disagreed and flipped frame to frame. Fix: ties (within 0.1%) turn toward the wing's outer side (LayRot's side vector, the same for every rib), and the joints sit at the same distances on every rib (0.18 m, 0.36 m, tip) instead of thirds of each rib. Test SpringTests 6d2 (4 ribs a wing: strike spread 97 -> 0 deg, reopens to 0.00 cm of never struck, lying later bones 0 deg apart; the old tie rule fails it at 40 deg). Prevention: when one chain becomes many on an anchor, re-check every place the solver pairs chains or breaks ties; a choice made by comparing two equal numbers must have an explicit tie rule; render the death and defeat clips before calling a rig change done.
+- Pass 9 (fresh review of real build 50348861955, 2026-12-18): the rib fan closed onto one line per wing as tested, but the two closed wings stood out as long thin rods in an X, one past her head and one down to her boot, in every strike and ult frame at battle size. The offline renders showed the same; the pass-8 sheet had judged the closed spread, not where the closed line pointed. Cause: the strike fold turned each rib IN the fan's own plane toward that plane's "down". Her fan spreads nearly level behind her, so in-plane down is a short, ill-defined vector: it pointed sideways or back, and swung with her torso twist. Fix (SpringSolver.LayRot, mirrored in gear_sim): a strike fold now aims down her back, the anchor's down blended half with world down (StrikeWorld 0.5, because a lunge tips her back toward level), plus StrikeFoldDeg to the wing's own side (35 -> 15) and a small lean off the back (StrikeBack 0.3). Lying still folds in-plane. Clearance is still 0 crossing frames. SpringTests 6d2 adds a level fan (wings y -0.93, 29 deg apart). Fixed too (pre-existing, same in build 169): in idle the far wing was edge-on and its top rod read as a spike out of her head. SpringRig.Sweep 30 turns each standing fan's roots about her back's vertical, tips toward her back (SpringSolver.RestOf), eased out while either fold runs. A first try baked the sweep into the GLB rest instead; both wings then shared one fan plane that fit neither, and face down in Defeat_Slump the folded wings stood up. Per-wing planes made the unswept fold worse, so the runtime sweep keeps every validated fold exactly as before (SpringTests: tips 23.8 cm back on both sides, folded gap 0.00 cm). Hair pass 4/4b in the same review: ysabeau_hair.py makes the hairline flush with a side part and the locks round, tapered and wavy. The new blenderforge/ysabeau_body.py (runs after it) closes the open collar with a skin tube; the jagged pale neck edge and dark wedges showed at hero-screen close-up. It also flattens a ridge in the corset normal map, which was the pale line crossing her strap; the albedo was clean, and the offline renderer ignores normal maps. Open: a small dark lock beside her chin in Death01 frames 3-4. Prevention: check a fold's TARGET direction in the hero's own rest, not only that the ribs met; print the closed direction for a fan whose plane is near level.
+- Pass 10 (fresh review of real build 50434001018, 437c72df): the pass-9 closed wings pointed down but read as two 0.6 m rods in a V, reaching her boot tops and poking past her head late in the strike. The far-wing spike was gone from the side camera but still showed from the front and in the gallery: a swept-back LEVEL fan is edge-on from the front. Fix: SpringRig.StrikeZig zig-zags the closed ribs in a strike, as the lying fold does, in the plane of her back (tip reach 48 -> 16 cm). SpringRig.Lift 40 stands each standing fan upright about the back's side axis, as the card's wings, with Sweep 40; both ease out in every fold. 0 arm/sword-through-wing frames over strike, ult, casts, hits, idles and walk. Lift 30 had one Hit_Kneel crossing; Lift 40 with Sweep 40 has none. Prevention: judge a wing from the front and gallery cameras as well as the battle cameras; an open fan must face every camera the owner looks through.
+- Pass 4c (same review): the close-up faults came from the MAPS, not the mesh. The AO and normal maps were baked with the old cap on, which gave the rolled forehead band and the dark teeth; the hair had a flat normal map and one-grey AO, so it shaded as a smooth dome; the collar filler used one texel, so the skin sawtooth showed against it; and ETC1S compression turned the strap's 1-texel tan edges into dotted lilac lines. Fixes: flatten the maps above the brows, add strand ridges, sample each filler column from the texel above it, and repaint the strap wider with soft edges. Prevention: after a geometry change, re-check the baked AO and normal maps; paint no detail narrower than about 3 texels on an ETC1S albedo.
+- Pass 11 (fresh review of real build 50441473897): Sweep 40 still left the far fan edge-on past her head from the front three-quarter cameras (idle, hits, hero screen, gallery). Sweep 60 with Lift 40 shows no spike from front ±30, battle ±70 or behind; from the front the far wing sits behind her, with 0 crossings. Lift 70 spread both fans like the card from the front, but spiked from the battle sides, so the battle camera won. Her Idle_Talking_Loop fidget held the cutlass upright across her face, so she fidgets with Idle_Loop only. Face and torso (ysabeau_look.py): the face and body are about 150 tiny patches on a black atlas at 1.8 texels/cm, so black bled in under filtering and ETC1S compression, and the 256 px AO gave unrelated patches one random grey. Fix: fill the gaps between patches with their own colours, give small patches one even AO value, re-tone the skin toward the card, and paint the eyes. Prevention: check a fan wing from the hero screen and gallery cameras as well as the battle cameras; on a patchwork atlas, fill the gaps before judging colour.
+- Pass 12 (fresh review of real build 50519441013): the offline proxy twice called close-up faults fixed that the game still showed. The game shader lifts dark paint (below linear luminance 0.07), takes its hue from a blurred copy of the texture, boosts shadow saturation, treats bright saturated yellow as gold, and gives dark paint a 2-3x element rim. That is why the dark hair read as a hood (the rim outline), the dark strap read red-orange, and the brass buckle smeared yellow. Fixes: eyes opened 4 mm, holes under the brows closed, hue noise halved, the buckle bronze, the strap a neutral brown above the lift band, and the hair raised above the dark band. Wings: no runtime Lift/Sweep gives the card's sideways spread with zero arm crossings (Lift 70/Sweep 10: 175 frames; 60/30: 30; 55/45: 3; 40/60: 0 but one-sided from 3/4 views); the owner decision goes through the lead. Prevention: calibrate an offline proxy against one real frame (rim, dark-paint lift, gold) before judging any close-up fix with it.
+- Pass 13 (free model rework, 2026-12-19): the Lift/Sweep trade-off was a model fault, and the preview had hidden half of it. (1) Both fans grew from ONE point in the middle of her back, 77 cm long, each in a plane leaning 31 degrees: Lift 70 does not stand that fan up, it tips it 39 degrees past upright, lower ribs forward through her arms, and any upright spread put the membranes in her elbows. blenderforge/ysabeau_wingroots.py (geometry and UVs only, run last on the shipped GLB) moves each fan's root onto its own shoulder blade (7 cm up, 10 cm out, 2 cm back), shortens the ribs to 58 cm, and rolls each fan 30 degrees up in its own plane so it opens up and out like her card's. With Lift 25 / Sweep 10 both fans show from the front, the gallery and behind, and the strike, ult and lying folds are unchanged. (2) The offline preview and the crossing counter took their first solver update in Sword_Idle, the game takes it in the bind pose (pass 5), and ReadBack reads the axes of Sweep and Lift from that first pose. Sword_Idle leans 24 degrees, so the preview showed the two fans rolled 20 degrees opposite ways and counted the wrong crossings: the shipped Lift 40 / Sweep 60 was 2 frames idle-first but 22 from the bind pose (Hit_Kneel 14, Death01 8), and the real build's one-sided fans only matched the bind-first render. gear_sim's playTour now has bindFirst / SB_BIND_FIRST=1. Counted bind-first over 15 clips (wing faces only, the old counter also counted her hair): Lift 70 / Sweep 10 on the old model 239 frames, Lift 40 / Sweep 60 22, the new model at Lift 25 / Sweep 10 0 (0 idle-first too; Lift 20-30 with Sweep 10-15 all 0; Lift 35 or Sweep 0 give 3 in the jog). (3) The left fan's apex vertices rode the RIGHT fan's root joint (60 weights); with both roots on one point it never showed, with the roots apart they go to their own fan. (4) The dark root of the fan (build 50526835247, back Idle_Loop): 22% of the membrane sampled paint under the shader's dark-paint band and its AO averaged 189, worst at the root, because each sector is painted with dark edges that meet at the apex and twelve one-triangle sectors are under 8 texels wide for their first third; each sector's UV island is drawn in about its centre (0% dark, AO 244). The shader also receives her own cast shadow, and the old level fan lay under her torso; that part can only be judged in a real build. Still off: from the battle camera on her far side the far fan is edge-on past her head in Sword_Idle (two flat fans are always edge-on from somewhere). Prevention: when a runtime setting cannot give a pose without clipping, measure the part's own rest (root, plane, length) before tuning further; start every offline solver run from the pose the game starts from, and check one preview frame against a real-build frame before trusting a count; when two chains share a root point, check each vertex rides its own chain before moving the roots apart.
+- Pass 14 (close-up paint, real build 50526835247, blenderforge/ysabeau_closeup.py on the shipped maps, wing patch untouched): six faults, five causes. (1) Pass 12 meant to lift the hair above the shader's dark-paint band and missed it: (74, 54, 36) is linear luminance 0.042, the band ends at 0.07 (the check was done on gamma values). Every lock kept the 2-3x element rim: the grey-green edge that made the face locks read as a rolled band, and most likely the teal-grey shards where the locks' dark undersides show at grazing angles (the proxy culls nothing there to show them, so that one needs the real build). The hair rectangles now sit at median linear 0.072 with the strand contrast compressed, and their AO is lowered (235 -> 80, 200 -> 36) so the hair is no lighter on screen: AO does not enter the shader's dark test, the albedo does. The proxy now splits AO as the shader does (direct x(0.5 + 0.5 ao), ambient x ao); ao^0.75 was only right near 1. (2) The kit arm is one mesh from shoulder to fingertips; its teal stopped in a ragged edge short of the bracer, so bare-arm skin showed at the elbow, and its AO ran 110-250. One teal and one AO value from the armhole to 2.5 cm under the bracer rim. (3) Torso: the jerkin ran lum 30-69, the old shoulder buckle was a smear, and the strap crossed the corset front and back in the peplum's own colour, which cut the dark corset into pieces (the brown triangle). Jerkin and peplum one olive, corset one tone, strap from her right shoulder to the front of her left hip only. ETC1 keeps ONE hue per 4x2 sub-block and varies only brightness: a brown strap and bronze buckle on olive came out as pink and grey blocks, a buckle frame turned along the strap as a dark diamond, a darker bronze as a stain (only its hole showed). A tan strap (x1.42) with a hard edge and buckle frames with a slot still came out pale, stair-stepped and speckled (1-2 texel details on two-face charts). Final: strap and buckles are the jerkin's hue at other brightnesses (strap x0.52 dark brown, bronze x1.75), the strap has a two-texel smoothstep edge, and the buckles are plain rounded plates with a soft edge, no frame, slot or hole. (4) An AO texel covers 4x4 albedo texels on tiny charts: levelling the sleeve's AO first lit the bracers too (AO change up to 142 on parts not meant to change); an AO texel is now changed only where 60 % of the charted texels under it belong to the part. A push-pull gutter fill put the jerkin's olive into the bilinear edge of the black corset charts (a pale seam); gutters take their nearest chart texel. (5) The dark tick at the hairline was a missing skin triangle (a wedge open to the inside of the back hair); one vertex under the scalp hair moves 1.1 cm to close it, 8 bytes of the GLB. (6) Skin: albedo median (210, 149, 110) read G/R 0.60 in the real frame against the card's 0.74; now (214, 175, 152), 3D-bilateral smoothed, flat on the forehead. Prevention: check a paint against the shader's bands in LINEAR luminance and print the number; on an ETC1S albedo separate neighbouring paints by brightness, not hue; after any map edit diff every part you did not mean to touch, in the AO as well as the albedo; never edit a file with a text index that can match a comment (an index on '# strap buckle:' cut 100 lines out of this script mid-pass).
+- Pass 15 (real build 50565610424, 2026-12-19): from behind the pass-13 fans read like the card and the dark root was gone, but from the hero screen and the front clip frames (Idle_Loop, Walk, Run) only the near fan read as a fan; the far one was a pale blade above her shoulder. The pass-13 sheet had not shown it because its cameras were guesses (az 0 and 35, el 8): the clip tour shoots from az 55, el 33 (ShotsMode) and the hero screen from about az 20. At those cameras the preview reproduces the blade. Cause: each fan's own plane was turned 21 degrees back about the vertical and Sweep 10 added to it, so from 55 degrees to the side the far fan was within a few degrees of edge-on. Fix (ysabeau_wingroots.py run a second time, FACE 1): each fan turns about the vertical until its plane faces straight back, the two fans in one plane like the card's spread wings, with Sweep 0. In one plane the fans met her elbows in the jog and the fall (13 frames), so the roots sit 3 cm further back (5 cm off her back, under her hair) and each fan rolls 20 degrees more (50 in all): 0 arm/sword-through-wing frames over 15 clips from the bind pose, also at Lift 20 and 30 and Sweep 5. The pale colour was mostly a normal fault: the left fan's front sheet carried apex normals up to 135 degrees off its faces (they came from the old shared root), so the shader's rim, which grows with 1 - n.v, washed that whole fan pale even face-on (the Sword_Idle front frame); every membrane sheet now has flat normals. Still to prove in a build: the two-fan read from the clip camera and the hero screen, and the left fan's colour; face down in Defeat_Slump the two closed fans stand about 20 cm up beside her head. Prevention: take a preview's cameras from the code that shoots the real frames (az, el, which side) before judging a sheet, and reproduce the reported fault in the preview before fixing it; after moving or re-rooting a sheet, compare its vertex normals with its face normals.
+- Pass 16 (lead's review of the pass-15 preview, 2026-12-19): on the hero screen each fan showed about half its width. Measured, not guessed: in Sword_Idle her chest is turned 44 degrees to her right and leant 26 forward, the hero screen looks from about 25 degrees to her left, so fans fixed to her chest showed 0.3 of their face there (and 0.5 to the front battle camera, which looks down 33 degrees on a fan leaning toward it). No fixed angle on the model can fix this: a turn that helps the hero screen turns the fans edge-on to the battle camera 80 degrees round, and a V shows one fan and hides the other (pass 13's fault). Fix: SpringRig.Square 0.7 + Plumb 1 (SpringSolver.SquareRot, mirrored in gear_sim.mjs squareRot): the open fans are turned as one piece about the model's own vertical toward square behind the way she faces and stood upright, eased out as they fold, as she tips over and as she turns round; Lift 25 -> 16 stands them plumb. Face share hero screen / front / back camera: Sword_Idle 0.28 / 0.50 / 0.97 -> 0.78 / 0.62 / 0.62, Idle_Loop 0.75 / 0.55 / 0.69 -> 0.87 / 0.52 / 0.52; the run no longer swings them edge-on (back camera 0.08..0.99 before). The price is the back view in Sword_Idle, where her twist happened to aim the fans straight at that camera. Crossings bind first 0 over 15 clips (0 at Lift 12 / 20, Square 0.6, Plumb 0.8; 1 in Death01 at Square 0.8). The lead also asked for the closed fans standing up beside her head face down in Defeat_Slump: she never plays that clip (HeroAnim override Defeat = Death01, L365), so nothing was changed for it; Death01 and Hit_Kneel were checked on every frame. Prevention: measure the share of a flat part's face each game camera sees (|normal . view|, scratch vis3.mjs) in every idle before choosing its angle; a flat part fixed to the chest inherits every twist and lean of the stance. Not yet seen in a real build.
+- Pass 17 (real build 50573054358, NOT CLEAN, 2026-12-21): the plumb, squared flat fans stood beside her head like ears and were one pale wedge in battle. The battle camera had never been in the preview: from `Client/Arena.cs` and `Core/BattleLayout.cs` an ally at the end of the row is seen from the SIDE and above (about 93 degrees round, 36 up; mid-row 146 / 41), 80 degrees from the hero screen, so no flat fan serves both. Scored by projected silhouette over all directions, a flat fan's worst view shows 0.00 of it, a pleated one (ribs swept back by turns 45 and 25 degrees) 0.2. The wings are rebuilt by `blenderforge/ysabeau_wingbuild.py` (re-runnable, body vertices untouched): ribs 60-84 cm, span 153 cm, one parchment UV patch (the old sheets used 21 patches of different brightness: that was the colour difference, not normals) and no zero-area triangles (24 on the right root sat on grey texels: the dark shards). Solver: `SpringRig.Cupped` (a pleated fan has no plane; the fitted one was 37 degrees off, so ribs folded to both sides), `StrikeGather` (the fan closes on its top rib, then stows; folding every rib straight down crossed her sword forearm, and 0.1 s read as vanishing), StrikeWorld 0 / StrikeBack 0 (the pack lies along her back). Square 0.3, not 0.7 (0.45 crosses in the run). Crossing counter now crossfades as the game does and counts the return to the stance. Prevention: put every in-game camera in the preview before shaping a part; score a shape over all directions, not at one camera. Death01: the fans fold flat under her back (roots 5 cm under the floor), so nothing shows; open question for the next pass.
+- Pass 18 (real build 50746133902, NOT CLEAN, 2026-12-21; offline only so far, needs a real build): the pleated sails were right standing still and wrong moving. (1) Strike and ult: the strike fold showed ragged sticks for 1.8 s, 0.67 s of it standing in the idle, then popped open. Two causes. The fold itself: a closed rib fan IS a bundle of sticks, however it is eased. And `HeroModel.SetCurrent` only hears of clips it starts, so `Striking` outlasted the clip until the next Play (the idle queued 0.22 s before a one-shot's end never cleared it). Fix: no strike fold for her (StrikeFold 0); `SpringRig.ArmYield 65` instead: while a strike clip plays each OPEN fan swings back about its root's vertical, as one piece, just far enough that no sample of the forearms, hands (to the fingertips) or blade (`SpringSolver.SetSweepers`, fed by `SpringBones`; blade tip from `BladeX/Y/Z` in the hand's space) is in front of the sail at its own height, read from where the simulated ribs are; it rises at once, looks 0.03 s ahead along the sweepers' speed (the ult moves the hand 16 degrees a frame; without the look-ahead frames 4-5 crossed by 2-7 cm), and lets go at 5/s. `SpringBones.StrikingNow` ends the flag when the rig's current clip changes. Offline (gear_sim.mjs mirror, bind first, 30 fps, game crossfades and the queued idle): 0 forearm/hand/sword-through-wing frames in all 12 standing clips, every frame of strike and ult shows open sails (narrowest: Sword_Attack frames 9-11, both fans swept 60 degrees for 0.1 s). Rejected on the way: a whole-clip Sweep (0 crossings only from 50 degrees, which reads as a narrow cape); the yield in every clip (her elbows pass 5 cm behind the roots in the jog, so each wing flapped shut every stride: the yield is strike-only); big hand radii instead of a fingertip-long capsule (an 8-18 degree yield in the idle on the sword side only). (4) Death01: the lying fold hid the wings under her. `SpringRig.LieSpread 0.015`: no lying fold; the fan levels with her tip-over (`LevelBy`, back sine 0.3..0.9) and every joint that would end under the lying height ends on it, heading kept, so the sails come to rest spread on the ground beside her. A first try eased the ribs in world space and they trailed the fall into a closed bundle; the target itself has to be continuous. Her arms lie ON the sails by design: the arm bones rest 0-3 cm over the floor, the sail at 1.5 cm, so the crossing count there is not 0 (60 of 95 frames from frame 35, edges up to 12.7 cm through the sail plane, all of it the half of the arm that is under the sail); said in the report, not hidden. (5) The dotted pale line along a rib was the rod's narrow side wall, a pixel wide, facing the sky and catching the light: every rod vertex now takes the sail's own normal on its side, and the rod tip is 8 mm instead of 6 (ysabeau_wingbuild.py; re-runnable on a newer GLB, the body asserted untouched). (2, 3) NOT fixed, measured instead: the narrow blade on the hero screen (her right wing) and in the back clip views is geometry, not tuning. With the ribs swept 45/25 the fan's mean plane is edge-on from 125 and -55 degrees round, exactly the clip cameras, and her sword stance turns the right fan a further 22 degrees onto the hero camera (25 degrees). Scored over the game's cameras and stance twists, the worst view shows 0.15 of the sail now; no layout tried does much better without a new fault: ribs swept 30/5/30/15 or 40/10/40/10 show 0.19-0.24 at worst but put the right upper arm through the fan in 10-11 of 12 clips (10-50 frames each); moving only the upper ribs (45/25/10/30) lifts the hero screen to 0.41 and the back clip view to 0.34 but drops the battle camera to 0.08 in an untwisted pose; Square 1 crosses her head and the left arm in Sword_Idle. A fan this flat is narrow from somewhere; the next step is a design choice (deeper pleats that read as an accordion, a truly cupped wing with more ribs, or squaring the fans to the camera on the hero screen only), not another number. Evidence: scratchpad ys19 (wings5.jpg, ult.gif, fin/ sheets, shape*.py scores). Prevention: judge a fold by what a closed fan looks like before tuning its timing; a per-clip flag set on Play must also end with the clip; give way to an arm by moving the open part, and only in the clips that need it; ease by a continuous target, not by lagging in world space.
+- Pass 19 (offline only, needs a real build, 2026-12-21): the hero page still showed her sword-side wing edge-on with a bare rib beside her head. Cause: the sword stance twists her chest about 31 degrees and the battle pose follows 70% of it (Square 0.3), which turns that fan onto the menu camera; no single pose is open to both the menu camera (in front) and the battle camera (behind and above). Fix: a menu pose. The client marks a hero placed for a menu (App.UpdateLineup sets CharacterView.OnMenu, the one place the hero page, its close-up, the gallery and the Home and Friends line-ups create heroes; battles and ShotsMode review captures, the turntable video included, create their own views and keep the battle pose), HeroModel and SpringBones pass it to SpringSolver.SetMenu, and SpringRig.MenuPose (off by default, hers only) swaps in MenuSquare 1, MenuSweep -25, MenuRoll 25 and MenuLowRib 29: both wings open and leaning out behind the shoulders as on her card. A strike (a tap on the hero page) eases the pose out in 0.15 s so ArmYield works from the battle pose, and the idle eases it back. Face-on share of the sword-side sail at the hero camera 0.26 -> 0.54. The first try rolled both fans up 45 degrees to clear the arm: 0 crossings, but the inner ribs stood straight up beside her head and the review read them as ears (rejected before). A squared fan that leans out puts its lowest sail in her drawn-back sword arm in every idle frame, at any sweep or lift; following the chest instead clears the arm and brings the thin sail back. What worked: lean it, and turn only the lowest rib of the sword-side wing up over the arm (MenuLowRib; the rib spacing is 30 degrees, so 29 nearly closes that one panel). Left: 2 frames at the start of a tapped strike where the arm draws back before the pose has eased out (1.5 cm). Also: ArmYield 65 -> 50 (both wings swept shut for 0.1 s at Sword_Attack 9-11; 50 still gives 0 crossings at 20, 30 and 60 fps). Two things the earlier passes had wrong or left out. The crossing counter's head column was never read: it is not 0 in battle (walk 16 of 41 frames) and never was; every one is within 5 cm of a wing root, which sits under her back hair, so nothing shows, but a column nobody reads is not a check. And the battle camera does see her from behind: for the default three-quarter preset a middle-row ally is seen from about 205-250 degrees, 40-50 up (BattleLayout.Cameras, allies face the centre), so 'the back views are review cameras only' was wrong; from there the sword-side wing is about half width, not edge-on. Prevention: when a flat part must read from cameras on opposite sides, give it a pose per place and feed the place from the one spot the client creates the hero, never from the camera angle; list every column a counter prints in the report, with where each crossing is; work out which angles the player cameras see a hero from with the layout maths before calling a view 'review only'.
+- Pass 20 (real build 50779383497 passed the battle check; offline only for these, 2026-12-21): (1) Death: one wing lay as three strips and a piece stood up behind her shoulder. LieSpread levelled the fan's plane, but a pleated fan's ribs stand to both sides of its plane (up to 15 cm at the tips) and only joints under the lying height were moved; now a joint above it comes down too as the spread completes (SpringSolver.LieCap), lying height 1.5 -> 3 cm: highest wing vertex lying 15 -> 5 cm. (2) The pale dashed line along the ribs: cause not proven offline (no build of the fix yet). Measured: the rod strip was clean in the albedo, but along it the 256 px AO map runs 114..254 and the normal map tilts up to 10 degrees. Every rod vertex now maps to one plain dark brown texel inside her calm rect, found in the albedo at build time (ysabeau_wingbuild.py rod_texel). The dashes are brighter than the sail, which AO alone does not explain; the calm rect also removes rim and edge light there, but only where the rod's normal (the sail's) is edge-on. (3) Far wing cream beside a brown one: the two faces of a sail have opposite normals, so the sun lights one and not the other across the ramp's step; all wing normals now lean 0.5 toward the sky (P sky), geometry unchanged. Not seen in a build yet. (4) Menu pose wider and lower: blocked by her drawn-back sword arm (roll 15 with the lowest rib lifted 29 still crosses it 49 of 50 idle frames, 0.6 cm); kept roll 25. Prevention: when a part maps to a strip of the atlas, check EVERY map along that strip (AO, normal, mask), not the albedo alone - lower-resolution maps bleed neighbours in; a levelling rule for a non-flat fan must move ribs on both sides of its plane.
+- Pass 21 (real build 50793245030 accepted the rods, the death and the battle; offline only for this, 2026-12-21): one wing still drew cream and the other brown in side views, and the sails showed fine shadow stripes and stair-stepped shadow edges. Both come from the sail's two faces having opposite normals. Light: predicted from the shader's own terms (wrap 0.3, ramp share 0.35, sun 44 up) the visible faces differ up to 1.85 through a turn with each face's normal leaned 0.5 to the sky. Shadow: the shadow pass moves every vertex along its own normal (URP ApplyShadowBias), so the face turned from the sun is drawn into the shadow map in front of its twin and stripes it; the lean of pass 20 also made the far face bright enough to show its twin's shadow. Fix (ysabeau_wingbuild.py, P sky 1, panel 0.5): both faces and the rods share one normal per vertex, the sky tipped half toward the panel's rearward normal: predicted worst ratio 1.17, and the shadow pass moves both faces the same way. Not compared against build 50779383497 frame by frame, and not seen in a build. Prevention: a two-faced sheet gets one shared normal for both faces unless it must light as a solid; opposite normals split the light and the shadow bias.
+- Pass 22 (review of pass 21 before any build, 2026-12-21): the shared sky normal was not safe as committed. SigilCharacterPainted takes nv from the VERTEX normal (n0 is only turned to the camera for back faces of Cull Off heroes), so a sail whose normal points away from a camera in front reads as an edge: on the hero page rim adds about 0.35 of the element colour over the whole sail, plus sheen and the studio kick. My pass 21 prediction had only sun and ambient in it, and I read the kEdgeTrue comment as a geometric guard without reading the line. Fix: the sails go inside her calm rect, as the rods did (keep 0: no rim, sheen or kick where n0.v is under 0.4). Growing the rect over the patch would take in 195 shoulder and arm vertices, so ysabeau_sailcalm.py copies the patch into free space inside the rect in every map and prints the UV offset; ysabeau_wingbuild.py uses the shared normal ONLY when the sail maps inside the rect and otherwise keeps each face's own normal leaned 0.5 (the accepted build). Neither atlas nor GLB is committed (a body pass owns them). Prevention: a colour prediction must include every additive term of the shader, and a normal that is not the surface's own must be checked against every term that reads the normal, at every camera.
+- Pass 23 (real build 50807400699 accepted the shared normal: both wings match, no edge glow; offline only for this, 2026-12-21): with the light no longer shading them the sails drew as one flat yellow-cream tone. Depth goes back in paint: ysabeau_sailpaint.py paints one half panel (rib to mid-panel across, root to edge along) into free space inside her calm rect - muted beige-grey canvas, darker by the rib and the root, lighter mid-panel, faint seams, smooth gradients only - and ysabeau_wingbuild.py (P pu0..pv1) maps every rib column to the patch's rib side and every middle line to its mid side, so every panel, both wings and both faces are alike. The comb-like shadow fringe under the ribs is taken to be the square rods' own shadow at a grazing sun: rods now stand a quarter as proud (P rodflat 0.25). Not seen in a build. Colour picked for game light, not the offline render (L459): the old patch, painted 147,125,90, drew 236,197,126 in the battle sun and on the hero screen and 199,158,96 in the clip arena (linear gain about 2.87, 2.72, 2.05 and 1.96, 1.67, 1.15), so the canvas is painted 96,86,70 mid-panel and 69,62,50 beside a rib, predicted 157,138,99 and 115,101,72 in sun against the card's 150,130,79. One calibration point only. wingbuild reads her calm rect from HeroModels.cs. Prevention: when you take the light's shading off a part (a shared or authored normal), put the form back in its paint in the same pass.
+- Pass 24 (real build 50820975778: sails right in battle sun; offline only for this, 2026-12-21): two faults left. (1) A staircase line across most panels and a comb along the ribs in the clip arena: the sail is one thin sheet whose faces share a sky normal, so it falls in its own shadow map; flush rods and paint could not touch it. The sails now take no cast shadow: a second soft-shade rect with its own share (shader _SoftShadeRect2/_SoftShade2, HeroModels.SoftShade2Of, off the texture and 0 by default, SoftShadeTests pins both and that the rect holds her 88 sail vertices only; her 264 rib vertices keep their shadow). ysabeau_sailpaint.py keeps the patch inside that rect or prints the new row. (2) On the hero screen the sails read as mauve-brown planks: the one-point linear gain of pass 23 was wrong there. Two builds give two points per light; a power law per channel shows the hero screen eats green (power 1.30 red, 1.62 green; sun 0.84, 1.27; arena 1.32, 1.68), so the canvas went greener (mid 122,118,82, predicted 129,110,66 hero screen, 203,183,111 sun, 159,145,81 arena) and the seams fainter. Prevention: a thin two-faced sheet with a shared normal must not receive its own shadow - exempt it in the same pass that shares the normal; and calibrate paint per light with two built points, never one gain.
+- Body pass (real build 50573054358, blenderforge/ysabeau_bodyfit.py, patches GLB and maps in place, wings untouched): (a) the grey-green shards and dark ticks in her hair were 124 hair faces whose STORED normals pointed into the lock (the proxy rebuilt normals from the geometry and never showed them; it now carries the stored normals, and the shards reproduce); normals rebuilt, lock ends and crown undersides moved to the lit texels. (b) Head and neck normals were 30-70 degrees off the surface: jagged patches on neck and jaw. (c) Brown leather at (128, 88, 56) came out orange and blotchy: the shader's skin guess (hue <= 36, value > 0.38); leather keeps its largest channel <= 94, lighter leather and metal sit at hue 43-45. (d) The pale mint thigh in death is the element rim on a limb pointing at the camera, x3.2 on near-black paint (trousers were linear 0.006); trousers keep their dark green but sit just above the dark band (52, 70, 52) with AO 30, so they look as dark and lose the boost; the plain 1x rim remains (shader, not asset). (e) Painted buckles cannot hold at 1.8 texels/cm: both are now 30-triangle bevelled frames with a pin on flat swatch texels; shoulder caps the same way (40 triangles each, clavicle + upper arm). (f) Not reproduced offline: the pale hole below the nape (pose dumps have no spring motion); the neck filler under the collar is re-skinned to the tunic, pulled in and given leather texels. Prevention: shade previews with the GLB's stored normals; check every new paint against the skin and gold guesses as well as the dark band; `UV[own(faces)] = x` writes to the array from BEFORE own() replaced it (Python evaluates the target first).
+- Body pass 6 (blenderforge/ysabeau_facetrim.py, in place after bodyfit): (a) the mouth and nose smears were not paint to blur: every face triangle owned ONE atlas texel (0.6-1.6 px2), so filtering and ETC blocks mixed in the neighbouring charts; the front of her head now has one real chart (10 texels/cm) in a free atlas block, lips drawn to the mesh's lip line. Check UV area per face before repainting. (b) The crown tick was a lock root coming up through the hair cap by 2.5 mm; roots under 5 mm proud go 4 mm under. (c) Trim at (150, 122, 62) sits on the edge of the gold guess and reads yellow; antique gold (120, 98, 60) has value 0.43 in sqrt(linear), the guess is 0. (d) The death-thigh patch tested with the proxy carrying the shader's own rim (capsule share, kEdgeTrue, Gale colour; the old proxy rim was n.v only and blue-white): frame 074's camera, thigh RGB rim off (27, 30, 11), on (59, 150, 99) on that build's model; on this one (40, 43, 23) and (55, 113, 74). The rest is the plain rim: a HeroModels.RimOf entry (0.65, 0.5) gives (48, 82, 51), not applied.
+- Body pass 7 (blenderforge/ysabeau_legcalm.py): the death-thigh patch is TWO added edge terms, not the element rim alone: rim on dark paint gave (59, 150, 99) offline against the build's (167, 195, 163); adding the sun's edge light (_SigilEdge 0.35 by day, added sun colour, Core/BattleLight) and the ACES tone map (PostFx) gave (152, 195, 166). Both are multiplied by calm, so the leggings took HeroModels.CalmEdgeOf (L454) at 0.15: offline (83, 105, 76). Not modelled: bloom, that scene's real sun direction and mood; open until a real build shows it. A calm rect is tested at v and 1 - v: when the mirror half of the atlas is full, lay the block across the middle row so it is its own mirror. Keep every changed JPEG block (16 px) clear of texels you must not touch, not only the texels. Collar teeth: same one-texel fault as the mouth; one shared swatch texel, teeth 3 mm under the neck piece with its normals.
+- Body pass 8 (real build 50746133902, blenderforge/ysabeau_backtidy.py, GLB only, no texel changed): (a) the "nape hole" was two things: rim triangles of the collar sampling BLACK texels (black slivers on the rim), and the neck piece, a skin drum whose lower flange ran through the collar's inner wall out to the tunic's outer wall (a cross-section drawing showed it at once; no render did, because at rest it only touches). Skin below the rim now stays 4 mm inside the wall and takes the collar's weights; hidden skin triangles go. (b) The brown triangles on the seat were 15 loose welded parts of 1-3 triangles: list parts by size before hunting paint. The BLACK seat patches did not reproduce offline (culling matches, she is not in TwoSided.txt); open until a build. (c) Pale flecks inside the hair: 577 hair triangles whose stored normals stood under 0.6 against their own facing; their vertices take the outward direction from the head-to-nape line, so the edge light only finds the real outline. The dusk head-shot shards behind the ear did not reproduce offline either. (d) A trim band that runs right round a cap stops dead where the cap sinks into the body: band the arm side only and taper it to a point. (e) Offline, frame 074's thigh: build's model (197, 210, 194) against the real (148, 175, 144); with pass 7's calm rect (84, 102, 75). Still to be shown by a build.
+- Body pass 9 (real build 50763800946 failed the tear gate: Sword_Attack 2 area 208 > 190; blenderforge/ysabeau_neckfall.py,
+  GLB only): (a) pass 8's collar-weight copy on the neck flange was the cause - a flange that rides the collar under a row
+  that follows the Head tears between them (+40 cm2). Copying weights across a joint boundary needs a falloff: the collar
+  ring is relaxed and the neck blends from collar weights at the rim to its own over 4.5 cm; offline worst frame 207 -> 75,
+  Sword_Attack 2 207 -> 66. Run `node tear_check.mjs --prepared <hero>` locally after ANY weight edit; the local gates do
+  not. (b) Relaxing the crotch made it worse (48 -> 81): three long inseam triangles, a mesh matter, left alone. (c) "still=24"
+  in the jog is the belt buckle, bound to spine_01/02 at the body's centre, not a stray. (d) Hair shards in the head shots:
+  match the shot's PERSPECTIVE camera (fov 34, dist 0.32 H) - an orthographic proxy hid them. Triangles facing the camera with
+  normals across them now take the hair's own surface normal (pass 8 had aimed them along the hair mass's outward line,
+  right from behind, sideways from the front). What is left are true side walls seen edge-on behind the ear and inside the
+  lock; a normal cannot serve front and back there (leaning them forward lit the patch white from behind), and the shader
+  has one calm rect per hero, already used by the leggings.
+- Body pass 10 (blenderforge/ysabeau_haircalm.py; GLB and all four maps): the hair shards went without a shader change by
+  putting the hair in the calm rect. One rect can hold several parts if they sit side by side: her hair is two small strand
+  swatches that every hair triangle overlaps, so they moved texel for texel (shifts in steps of 4 keep the AO, normal, glow
+  and ETC blocks exact) into a strip under the leggings block. The rect is tested at v and 1 - v, so it stays centred on the
+  middle row and the same strip ABOVE the leggings had to be emptied (5 charts and 3 flat swatches moved to free space); a
+  wing swatch right of the leggings ruled out growing sideways. "Walls only" left most shards (an inside-wall test misses side
+  walls); all hair at keep 0.15 removes them; keep 0 was chosen because the thigh in her death still read pale at 0.15.
+  Proven offline only (perspective head-shot proxy); the next real build is the test.
+- Body pass 11 (real build 50779383497, review "not clean on the match to her card"; blenderforge/ysabeau_cardfit.py):
+  compare the model with the CARD early, not only with its own last build - ten passes polished a plain brown jerkin the
+  card never showed. Added as geometry: a closed standing collar (346 triangles) round the old neck ring, radius measured
+  per direction to stay outside neck and jaw and inside the hair, weights from the nearest neck-ring vertex with 30%
+  neck_01 at the top edge; checked in 72 clip frames (no chin, jaw or hair cut seen; the numeric "skin outside the wall"
+  hits are neck-base vertices under the jerkin). In paint: the jerkin's front got one chart of its own so a teal V with a
+  gold edge could be drawn (fragmented 2-triangle charts cannot take a drawn shape). Flat-texel parts beside the face
+  (collar, neckband, darker caps) sit in the calm rect: dark paint takes a boosted rim and read as white patches. The two
+  loose outer hair layers behind the left ear were removed (-624 triangles); the crown slit was a missing wall where the
+  parting steps down (a 6-point boundary loop), now filled. The dark mark above the lip in hit frames is not paint and not
+  a normal (the offline proxy, which has no shadow map, is clean there): it is the nose's cast shadow with her head back.
+- Body pass 11b (review of the pass 11 sheet: thin pale lines on the chest, a buckle with no strap; blenderforge/ysabeau_chestline.py):
+  the pale lines were taken for the new chest chart's edges (texture bleed). They were not: the same lines are in the model
+  before pass 11 and they stay when the albedo is blurred to its third mip. Cause: 5 mm sliver triangles in the generated
+  jerkin (a ledge that faces straight up across the bust, the groove walls along the sculpted shoulder strap) whose normals
+  lean 40-70 degrees from the leather beside them, so the warm edge light (_SigilEdge, grazing angle) draws each as a white
+  hairline on the lit side. Fix: every vertex of such a sliver takes the area-weighted normal of the wide triangles that meet
+  it, and slivers with a chest chart vertex at each corner are drawn from the chart instead of their own 4-texel chart.
+  Prevention: (1) before blaming a new chart for a thin line, render the model from BEFORE the change and render with the
+  albedo blurred two mips; if the line is in both, it is normals or geometry, not texture. (2) A thin white line under edge
+  light = look for slivers whose normal leans from their neighbours (shortest edge under 7.5 mm, lean over 30 degrees).
+  (3) Check the file name is free before writing a new tool: `git ls-files` first. This pass first wrote its script over the
+  tracked ysabeau_strap.py (an older strap painter) and had to restore it. (4) The strap is paint on the chest chart along
+  the 3D buckle's short axis through its centre; its 1.4-texel edge line was checked after the ETC1S round trip (no dotted
+  or lilac texels, the fault of the first strap in pass 4c).
+- Body pass 12 (real build 50793245030: bright cream patch down her left side and back through a turn, blotchy claw hands, saw-tooth
+  under the collar, pale line across the neck, ragged hair ends; blenderforge/ysabeau_bodicecalm.py, ysabeau_handskin.py,
+  ysabeau_collartrim.py, ysabeau_hairhem.py, ysabeau_neckcalm.py): the patch was the edge light on cloth seen edge-on, as on the
+  leggings and hair. Proof before the fix: a 24-step turn with a world-fixed sun reproduced it, edge light off removed it, the
+  element rim off did not. Fix: the calm rect grew to the left block of the atlas (0, 0.25, 0.4043, 0.75, still its own mirror) and
+  whole UV islands swapped places in all four maps in steps of 4 texels: bodice, waist cloth and sleeves in; head, hands, boots and
+  bracers out. Every triangle samples the same texels as before. Prevention: (1) check a lighting fault through a full turn with a
+  fixed sun, never from the two frames in the report; (2) a pale line that survives leaning the normals away from the sun is the
+  rim, not the sun term: only the calm rect removes it (tried on the jaw strip, it left a dark patch instead); (3) plain-skin
+  triangles can move to a flat swatch in the rect with doubled seam vertices, textured ones cannot; (4) the neckband's saw-tooth was
+  a colour border that followed triangle edges: cut the triangles on a level line instead of repainting; (5) Python's open(path, "w",
+  newline=<bad value>) empties the file before it raises: never edit a tool in place with an untested open() call; (6) a shadow
+  diagnosis needs the hero's yaw to the sun from the build log; the clip tour does not log it, so the smudge beside her mouth could
+  only be narrowed to "not a hair lock, nose or collar under a front key light: the lips and chin shade the mouth corner". Still
+  off: thin pale rims on the boot shafts (boots are outside the rect), spiky finger tips on the sword hand.
+- Body pass 13 (the dark smudge beside her mouth in the hit clips, a goatee at battle size; blenderforge/ysabeau_faceclear.py,
+  HeroModels.SoftShadeOf): it is her own cast shadow (nose, brow and lash pieces, a front lock), the fault Bastian had (L493 on
+  claude/regen-a-chain-heroes, commit 2581af600). Pass 12 could not say so because it assumed the clip tour's sun; her ground shadow
+  in the stills gives the sun about yaw 125 to her, and models/shadow_view.mjs (taken unchanged from that branch) then draws the
+  shadow band from her eye past her nose to her mouth corner. Fix: that commit's shader, HeroModels and test hunks byte for byte, with
+  her own row (rect 0, 0.755, 0.165, 0.97, share 0.7); three boot islands that sat in the corners of the face chart's box moved out
+  first. Prevention: measure the light from the hero's ground shadow before a shadow diagnosis; the hero page draws no shadows, so
+  a fault seen only in battle is a shadow suspect; shadow_view's picture understates the shadow's darkness, judge its mask.
+- Body pass 14 (full-sun colours, hands, hair by her left ear; blenderforge/ysabeau_sunpaint.py, ysabeau_earcover.py): paint that
+  looked right offline and in shade changed colour family in the battle sun. Measured on build 50807400699: where a surface faces
+  the sun, sRGB paint comes out about x(1.76, 1.50, 1.19), so a mid orange-brown (94, 62, 41) is flat orange (165, 93, 49) and
+  every stitch mark or pale speck in it shows. Prevention: (1) before a build, multiply each material's paint by that factor and
+  look at the result, not at the neutral render (L459: darker and less saturated than the card); (2) darken with a knee, so dark
+  creases keep their depth and shade does not go muddy; (3) a pale line that survives a repaint is geometry, not paint: a ledge
+  facing the sky (the belt's top) takes more sun than the wall under it, so paint the ledge darker; (4) pose bins belong to one
+  vertex order: after any merge that rebuilds a part (the wing builder here), dump them again or the proxy draws spikes; (5) when
+  one side shows skin the other does not, compare the hair pieces per side first: her right had two pieces the left lacked, and
+  mirroring them (midline bones only, so weights carry over) is safer than moving an ear; the calm-rect count rose by their 876
+  vertices (10465 -> 11341). glb_io.set_geometry returns the new buffer: save that, not the one you loaded.
+- Body pass 15 (close-up leftovers; blenderforge/ysabeau_leftovers.py): dotted pale edges on a part at a distance are atlas
+  neighbours bleeding in through the mip levels when the part's paint itself has no pale texel (boots: 0 pale texels, 685 bright
+  ones within 4 texels of their islands): fill a gutter, only where no triangle draws. "Skin that is always under hair" must be
+  proven per pose: with her head bowed the nape and the neck behind the ear show past the side locks from the front quarter, so
+  painting them hair-dark put a hard dark patch there and was dropped; only skin behind z -0.05 was painted. Compare before and
+  after renders of the front views by pixel difference (and expect a few stray pixels from the proxy's own colour fit).
+- Hair (owner decision ysabeau-hair, 2026-12-18, free only): the kit has no long female hair (UBC: Ponytail, SimpleParted, Buzzed), so blenderforge/ysabeau_hair.py removes her cap and goggles (8 islands) and builds the card's long hair from kit_geo primitives: scalp shell, closed back curtain, 4 closed locks on Hair-kind chains sb_40..43 on Head (12 joints; the first hero GLB with hair chains). It runs LAST, after ysabeau_fan.py: physics_rig refuses a GLB that already has sb_ nodes, so the order is physics_rig -> ysabeau_fan -> ysabeau_hair. The first pass left four faults (a thick roll on top, flat paddles at the sides, straight hair, a brown matched unlit); passes 2-3 fixed them offline: rounder tapered locks set 1 cm into the curtain, a 2-3 cm S wave on the hem and strand groups, the brown matched under the game shading (lit median 69,50,37 -> 58,37,26), and two dark tips that stood off her shoulder and chin in the Death01 fall (found by building with one lock removed at a time: the left locks on sb_43 and the cheek lock ends) now follow their chain only 40% or ride the Head. Waves stay faint from battle_l, where the wing covers the hem. Prevention: when a hero's look needs a part the kit lacks, build it from kit_geo in a hero script with an identity check on every old vertex (this one asserts old geometry byte-identical) before any paid generation.
 - Slip (2026-12-14, L001): aecff33a was pushed while its test run ended "1 check(s) failed." (a ?. on a component lookup, the fake-null check); the run was read for FAIL lines through a filter, not its last line. Read the LAST line of the full run before every push, every time; a filtered grep is not the gate.
 - Port note (L363-L367): ported (2026-12-14): these five lessons came from the gear stack (claude/gear-ysabeau-wings-2, numbered L318-L322 there) onto claude/ysabeau-wings-main, which is main plus the Leofric cape port (L352). Ids of other gear-stack lessons they cite may not match main; solver comments that cite L352/L353 for the frame-blend gate mean claude/leofric-cape's lessons, not main's.
 
@@ -4726,6 +4836,10 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Round 10 result (build 50595130776, 88cd7462): the fresh blind reviewer against main: clearly better, clean enough for the owner with minor leftovers named; at native battle size only the narrow attack-1 tail reads, faintly. The stripe is now soft fold shading (a faint streak up close), the inside no longer reads as a dark patch (PASS), colour navy-slate. Leftovers named on the sheet: the ragged notch at the top edge in run-2, the pointed attack-1 tail, the shallow V at the back-hem centre, the narrow side hang (built slope; a rig change), one small hem tip on hit, a small step lying. Sheet sent to the lead; polishing stopped here (lead, ten rounds).
 - Side hang (owner "GO + fix side hang later" 2026-12-20, branch claude/leofric-cape-side-hang): the rest slope was not the lever. blenderforge/cape_hang.py shears the built cape toward his back about its top joint row (chains, mesh and normals together; --keep 0.3 = 30% of the old 38 cm slope, hem 28 cm nearer at rest), but cape_legs idleBack only went 38.8 -> 36.2 cm: the springs with Gravity 2 already hang the cloth near plumb in the idle. The wedge came from SpringRig.Bow 0.24 standing the middle strands back while Wrap brought the edges in; Bow 0 with keep 0.3 gives idleBack 34.1, cape_legs n 0, tent 1.57 (Bow 0 on the old slope put cloth in his legs, n 16, which is why Bow was added). The floor is Inflate 0.09: 0.06 hangs it 3 cm closer but n 66. Lesson: before rebuilding a rest shape to move a hang, A/B the solver's own shaping terms (Bow, Wrap, Inflate) on the hang metric; the rest shape is only one input.
 - Side hang result (build 50677864618, 910e1640, against main 50679557392 on 127ba24e): the fresh blind reviewer picked it as clearly closer and better at battle size (one mass on his back, not a detached strip; the attack-1 flag tail and the back-hem V gone); clean enough for the owner with leftovers named: in attack-1 the cape edge rests on the back thigh plate (contact, no pass-through) and the shield hand shows outside it, a 1-2 frame hem swing over the thigh on the 3.6 s turn, the hit hem corner, the run-2 top edge and the lying step (the last three as in main), a slightly straighter hem from behind. Colour unchanged. Sheet in the shared notes, gear-system/leofric-side-hang/.
+- Pyrrhus (lead, no-idle task 2026-12-20, branch claude/pyrrhus-cape): the second hero on the spring sheet cape. Picked from the 127ba24e motion tour as the free Legendary whose cape read most as a board/flag (kit cape, 6 x 4 chains wrapped round the ribs; Stormbearer and Ulfgar as bad but each has an unmerged cape branch). blenderforge/cape_sheet.py (from claude/cape-system 8d0673a3, unchanged) cuts the sheet; on the shared kit skeleton it comes out the same as Leofric's (7 x 5 chains, roots at 1.431 m, 4218 cape vertices), so cape_shape --wrap 0.06 --corner 0.14, cape_blend and cape_patch --inner-lift 1.5 --inner-grey 0.3 run unchanged and his rig takes Leofric's settings (Bow 0) as they are; two per-hero changes: cape_hang --keep 0.4 (his wider spine collider: at 0.3 sb_23_1 sat 0.7 cm inside it, PhysicsTests) and cape_sheet --nt 36 (at 40 band-decimate stopped 115 triangles over his budget and skipped him, failing ModelPackTests; at 36: 31003 -> 23725); CalmEdgeOf gets his cape_patch square (0.07812, 0.34375, 0.10156, 0.36719) so the sun-ramp stripe is calmed from the start. Colour: his card shows no cape, so the owner chose a dark charcoal-brown sheet (decisions/pyrrhus-cape-dark, card cloth about 60,35,26); cape_patch --albedo 66,44,36 paints it (a little lighter and greyer than the card's shadowed cloth, since the build's light raises saturation, L454 round 2), and offline it reads brown against his black armour; the build decides whether it needs an ember edge. Build 50686886618 (89ee52c8, against main 50686930222): the fresh blind reviewer picked it clearly (cloth with folds that hangs and swings, against main's red board, flag and shell; lit cape 60-64,29-33,23-26, on the card's colour; nothing through the legs) but in the dark-scene stills it fell to near black (12-14,0-4,5-6 against armour 41,34,46). Cause: CalmEdgeOf ramp 0 (the share of the painterly ramp kept) removes the ramp's lift of low light (Ramp(0.15) = 0.45, smooth 0.15), harmless on Leofric's slate but a black hole on dark cloth; Pyrrhus keeps 0.6. Lesson: a calm setting that flattens the light ramp also darkens shadows; check dark cloth in the dark scenes before copying a pale cape's row. That cause was WRONG: with 0.6 (build 50692417402) the same texels stayed 0,0,0 to 15,1,7. The stills look at his back while the sun is on his front, so the cloth gets no direct light and the ramp multiplies zero; his armour reads only because the shader's plate light serves near-black paint, and brown cloth is just too bright for it. Fix: CalmEdgeOf fold (shader _CalmFold, default 0): a faint light in the cloth's own hue, only in the rect, off where the sun lights it and on the hero page; Pyrrhus 0.08, ramp back to 0. Lesson: before tuning a lighting term, sample the failing pixel and ask which terms are non-zero there; a pixel at exactly 0 cannot be fixed by a multiplier. Result (build 50738664330, fa50acd2, against main 50686930222): the fresh blind reviewer picked it clearly over main and clean enough for the owner; lit 66,33,23 (on the card), no side stripe, no other hero changed (136 fixed-camera shots differ from main no more than in the round without a shader change). Dark scenes: pass with note, borderline: cape top 25,13,17, bottom about 13,1,10 against armour 42,34,45; folds faint, and the hem merges with the ground shadow. The fold light came out about half as bright as estimated offline, so a second dark cape should start near 0.12. Other leftover: stepped bands when lying, not visible at battle size. cape_legs n 40 -> 0 (line lowered), tent 1.57. Lesson: on kit heroes the sheet cape is a recipe, not a per-hero tune: run the same five tools and copy the settings, then prove; tune only what the build shows.
+- Stormbearer (lead, 2026-12-20, branch claude/stormbearer-cape): the third sheet cape. The old claude/gear-stormbearer-cape (Dec 11, ~970 commits behind, no PR) was abandoned and only used as reference. His card shows no cape either, so the owner chose a storm grey-blue (decisions/stormbearer-cape-grey-blue, cape_patch --albedo 70,80,90). His bulkier armour gives a wider sheet (0.44 -> 0.70 m, hem 0.433 m) on the same 7 x 5 chains; Leofric's settings with cape_hang --keep 0.4: cape_legs n 47 -> 0, tent 1.53. CalmEdgeOf ramp 0 as Leofric (a mid-tone cloth, not dark: the Pyrrhus black-hole rule does not apply); the build checks bright and dark scenes.
+- Stormbearer round 2 (build 50747393368, 6e67efcb, failed its motion tour: SBTEAR holes 635 > 0): (1) cape_sheet leaves its two faces open at the edges, so TearCheck counts the border; Leofric and Pyrrhus passed only because their lines already allowed about 9500 cm, Stormbearer's rebuilt model allows 0. I had not run the offline check that shows it: after any cape rebuild run `node tear_check.mjs --prepared <hero>` in Tools~/models (after prepare-models) before asking for a build. (2) A gap between the cape and the blue cord with clasps on his model: the sheet hangs from a straight line at the clasp mount and only heroes without a real cord hide that. I had called the cape good from battle-size offline shots; zoom in on the shoulders before a proof. Fix for both: blenderforge cape_yoke.py (after cape_blend, before cape_patch) eases the sheet's top corners down to the cord's curve, adds 7 rows from the cord to the sheet weighted from the cord's bones, and closes the rim all round (open edges 0; the line stays 0). (3) cape_patch assumed a square atlas; his is 1536 x 1024, so his patch was squashed and the free-square test was wrong. It now takes width and height; Pyrrhus's rebuild is byte-identical. The 635 cm was all cape rim (body 0; Leofric's cape rim is 624, Pyrrhus's 623, hidden in lines of 9912 and 9540). Blind review of that build's frames picked the new cape (about 75%: cloth against a board) and named the gap, the royal blue cord against the grey cape (cord_paint.py paints the cord the cape's 70,80,90, clasps untouched) and a cape close to the shadowed armour in the dark scene (31,39,73 against 38,39,68: CalmEdgeOf fold 0.08 as Pyrrhus).
+- Stormbearer round 2 result (build 50817894093, d6f88b89, against main 50747393865): all jobs green, SBTEAR holes 0 with his line still 0. A fresh blind reviewer picked it and called it owner-ready with notes: bright 104,111,128, dark 57,63,101 against armour 73,86,120 (the 0.08 fold lifted it from 31,39,73), no stripe, no near-black. Leftovers named on the sheet, close up only: a small dark notch under the left clasp in run-back, a jagged hem point lying dead; the cape stays close to the armour's shade in dark scenes. Other heroes unchanged (123 fixed-camera frames, median 0.53%).
 - Prevention: a clip-hero proof whose frames come from the motion tour (cape tour, gear pass, ClipLookPass look-day/look-forge) is always dispatched with full_tour=true; without it the motion tour is skipped. Judge cape colour by eye in a build frame against the scene, not only by measured hue: a hue matched to the card can still read green under warm light. Before calling an offline sim wrong about a build frame, read the build's own SBGEAR/SBCAPE node heights and replay the build's exact shot sequence and camera side (gear_shots.mjs); a low camera makes a sheet lying on the floor beyond a body look like a standing panel. A flat sheet reads as a strip whenever it is seen side-on: curve it, don't stiffen it.
 - Related: L364, L365, L366, L357, L004
 - Evidence: CI run 49351232358 motion artifact (player.log SBGEAR leofric death-1/-2 nodes all 0.042; gear-leofric-death-2/-top, attack-0..2, hit); unity/Tools~/models/gear_shots.mjs; Core/SpringSolver.cs (UnderAlong, ReadWrap); cape_legs leofric n=8 cm=1.9 tent=1.69
@@ -4740,126 +4854,127 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L042
 - Evidence: unity/Assets/Sigilbound/Client/HeroModels.cs (Humanoid HeroModel construction), Core/Kit/HeroAnim.cs HdAliasesFor
 
-## L456 - A body image with a missing forearm went to a paid high-detail mesh, and the mesh copied the stump
+## L456 - Generator webbing between a wing and an arm stretched into pale sheets and most of the hero's tear area
 - Status: solved
-- Systems: hero-models, art-pipeline, character-td
-- Symptom: Ambrose's TRELLIS-2 body (chain heroes, 2026-12-18) had an open sleeve stump at the right elbow and no right hand, and his left arm was one surface with the coat side from the wrist to the armpit. The hook the owner picked goes in that missing right hand.
-- Cause: the base-body image (`ambrose_body_cut.png`) already ended the right arm under the shoulder cape and drew the left sleeve against the coat; nobody checked the cut-out for both whole arms before the paid generation. The generator never invents a limb the image hides.
-- Fix: a new body image from `artgen/sources/ambrose/v2/ambrose_body_v3_prompt.txt` (A-pose, both arms whole, a background gap under each arm) and TRELLIS-2 again (1024, seed 21): both arms whole, rigged to tear 0; shipped 2026-12-18 (README in the same folder).
-- Prevention: before any paid mesh call, check the cut-out (over magenta) for two whole arms to the fingertips and a gap of background between each sleeve and the torso or coat (L245); a long coat with "arms slightly away" is not enough in the prompt, ask for an A-pose with the gap named. After the mesh comes back, run cross-sections (spans per height) before rigging: one span from the hip to the shoulder on a side means a fused arm.
-- Related: L245, L298, L098, L009
-- Evidence: artgen/sources/ambrose/v2/ambrose_hi_raw_views.jpg; ambrose_body_cut.png
+- Systems: hero-models, character-td
+- Symptom: Nyssa's first real-build proof (50669967669) showed flat pale panels between her wings and shoulders in the menu face close-up and crouch; her tear_check area was 1776-1782 cm2, and Sword_Attack's worst see-through was 8%.
+- Cause: 30 image-to-3D faces joined inner-wing corners (100% wing_l/r) to upper-arm corners. Every pose pulled the two bones apart, so the faces grew from 571 to 1900 cm2. Their UVs also sat on her face-skin texels, so the card paint gave them cooled skin, which read pale under the menu light.
+- Fix: blenderforge/nyssa_parts.py binds every face with a wing corner and an arm corner wholly to its wing (soup corners take the wing corner's weights, so only those faces change) and moves them to a flat wing-root patch in the atlas strip. Tear area 1782 -> 83 (her baseline line lowered), Sword_Attack see-through 7.2% -> 3.5%.
+- Prevention: on any image-to-3D hero with wings, tails or capes, count faces whose corners are dominated by different limb groups (wing/arm, cape/leg) and measure their area ratio in a few attack poses before painting; a large tear area on one hero is often a handful of bridging faces, not a skinning problem.
+- Related: L018, L040, L423
+- Evidence: commit 1ea160a23; runs 50669967669 (before fix) and 50676008777
 
-## L457 - A long fused coat tore under the raised arm, not at the legs: weight rules at the hips only moved the tear
+## L457 - A texel-class painter paints overlapped faces as the wrong kind
 - Status: solved
-- Systems: hero-models, character-td, art-pipeline
-- Symptom: Ambrose v2 (2026-12-18) tore 1300-1570 cm2 in Sword_Attack's lunge. The textured frames showed the coat bunched over the forward thigh, so four hip-side rules were tried (back-slit pelvis blend, soften radii, an all-round hip blend, stripping calf weights from the coat): 1339-1809, none fixed it.
-- Cause: a script listing the torn triangles' dominant bones showed most of them on spine_02/upperarm_r/clavicle_r: the flank under the raised arm. The sleeve parted from the ribs 20 cm under the shoulder joint (armpits.py default), so the side of the coat stretched like a sheet when the arm went up.
-- Fix: `"armpits": 0.08` in the hero's landmarks (cut the sleeve free to 8 cm under the joint): 1569 -> 526; the extra triangles came back by remeshing at 10,800 instead of 12,500. Kept the plain graded coat blend (L243).
-- Prevention: before any weight rule, list the torn triangles with their dominant bones and world positions (tear_check.mjs exports loadHero/skin/measureDetail; 20 lines of node); the area that looks worst in a render is not always where the stretched faces are. Try SB_ARMPITS 0.06-0.14 on any coated hero that raises an arm.
-- Follow-up (same day): binning the torn faces of Roll/Crouch by height found the hip front at 0.80-0.90 m, where the coat rule stopped at the coat set's top and bone heat gave 50-60% thigh: a pelvis share faded to the belt took battle 515 -> 167 and all clips 2161 -> 1009. The first try caught the forearms, because i3d_rig's rule tests run in the A-pose prep frame (hands hang at hip height there): bound every hip rule in |x|.
-- Related: L243, L299, L245
-- Evidence: unity/Tools~/blenderforge/i3d_landmarks_hero_ambrose.py; artgen/sources/ambrose/v2/README.md
+- Systems: hero-models, art-pipeline
+- Symptom: Nyssa's shoulder spikes and wing webbing came out pale grey after the card repaint, though the painter classed every leather face as dark leather.
+- Cause: the generator's atlas overlaps UVs between unrelated faces. nyssa_card.py classes each texel by the face rasterised last there, so a shoulder face whose texels a face-skin face also owned got skin paint.
+- Fix: nyssa_parts.py rasterises the atlas the way the painter does, finds faces whose texels mostly belong to a face of another kind, and moves them to flat patches (patch_leather, patch_wingroot) in the strip the atlas grew.
+- Prevention: before repainting an image-to-3D atlas by class, check for faces of one class sitting on another class's texels; give them their own texels (a flat patch is enough for small or plain faces).
+- Related: L456, L423
+- Evidence: commit 1ea160a23 (nyssa_parts.py overlap_moves)
 
-## L458 - p0_part's remesh atlas folded UV charts onto each other, and the texture showed dark shards and ghost buttons
+## L458 - Card parts built procedurally on an image-to-3D hero: antennae, a ray-cast capelet, and chains only on the new part
+- Status: solved
+- Systems: hero-models, rig-runtime, tooling
+- Symptom: Nyssa's card has feathered antennae and a fuller cloak; her model had rabbit ears and no cloak. Free work only, no generation.
+- Cause: n/a (new parts). Pitfalls met on the way: (1) removing the ears above the hood crown left stubs, and a cap cone 0.35 x the opening radius read as a little horn in the real build; (2) a capelet made from the body's own shoulder triangles had jagged edges on every side, and one using the first surface each ray left went under the shoulders; (3) a capelet skinned from the nearest body vertex stretched 4-9x in idle (neighbours took the spikes' vs the arm's weights); (4) physics_rig boxes caught body vertices under the capelet; (5) zero-area faces left by the cut failed the zero-normal check.
+- Fix: nyssa_parts.py cuts each ear at the hood's height round its base, caps the opening with a low dome (0.12 x radius) and roots a welded shaft + vane at it; the capelet is a column grid ray-cast from inside the neck taking the OUTERMOST hit near the shoulders, with a clean collar line, a toothed hem only at the bottom, a 4 mm closed slab, weights from 12 nearest body vertices smoothed 40 passes over the cloth; physics_rig.py boxes take "min_vert" so chains only touch the appended part; cut faces and their corners leave the mesh.
+- Prevention: build new parts as their own closed meshes, chain only them (min_vert), measure their edge stretch over the attack clips before rigging, and keep the shell's vertex order stable (min_vert = parts.json capelet_first_vertex; rerun both if an earlier part changes).
+- Related: L039, L040, L423, L456, L459
+- Evidence: commits 21a55f87d, 1ea160a23; blenderforge/nyssa_parts.py; models/physics/overrides.json "nyssa"
+
+## L459 - A card repaint that matches offline reads lighter, more saturated and glowier in game light: check it in a real build each round
+- Status: solved
+- Systems: hero-models, shaders, character-td
+- Symptom: Nyssa's card repaint looked right in offline renders, but three real-build proofs (50676008777, 50682002691, 50687574489) and fresh reviews found: leather sRGB 51,38,59 and then 36,29,42 read flat saturated indigo instead of black; eye-spot cores with glow 95 blew out to white lamps at battle size, and with glow 40 shrank to pale dots with a 1 px ring in daylight; sunlit wing backs read orchid-pink; a capelet back panel on Cape chains flipped up behind the hood in Run.
+- Cause: game light (sun plus emission x1.5 plus a purple menu fog) lifts value and saturation of dark violet albedo far more than the offline previewer; small emissive cores spread at half resolution (as Morwenna, L411); chains on a panel that lies flat between wing roots have nothing to hang from and flip in fast clips (L018).
+- Fix: leather 33,30,36 (black with a hint of violet, low saturation); eye-spot core 100,50,170, glow 22, ring wider (0.26); wing gradient darker; capelet charcoal grey a step lighter than the leather; the back panel rigid, only the front flaps on chains.
+- Prevention: for dark heroes aim the albedo darker and less saturated than the card swatch (about half its saturation); keep emissive markings at glow 20-30 with a dark ring at least as wide as the core; judge colour from the real build's daylight battle GIF, not the menu or offline renders; give chains only to cloth that hangs free.
+- Update 2026-12-21 (Ysabeau's sails, builds 50807400699, 50820975778, 50835742643): a colour fit through two built points per light steered the third paint's hue wrong - flat mustard, hue 42-45 against the card's 35-37, after mauve at hue 26. Two points cannot separate saturation from contrast. Use three builds, fit per light (hero screen, battle sun, dark arena) a saturation, a contrast and a gain, and check the predicted HUE per light against limits, not only the value; a shadowless part also needs painted two-tone or seams, or it reads self-lit in a dark arena (blenderforge/ysabeau_sailpaint.py FIT).
+- Related: L411, L018, L458, L023
+- Evidence: commits 0da3d9d00, c04341f5c; runs 50676008777, 50682002691, 50687574489
+
+## L460 - A display-matrix tour cut off by its time limit was only a warning, so a build went out with a shot never checked
+- Status: solved
+- Systems: ci, tooling
+- Symptom: main build 2295 (run 50813787133, c1a6a769) was green and published, but its budget summary counted 55 shots, not 56: matrix-battle-boss-staged on tablet-4x3-land was never taken. The log said "stopping the player: time limit of 360 s" and a warning "did not reach DONE". The before run 50819148541 on the same commit lost the same shot, and so did build 2238 (5c82ece1) unnoticed.
+- Cause: runner speed, as in L234, not a hang and not the new content. The tablet tour took 266-328 s on most runners and is cut at 370 s on the slowest, where the 20:9 phone in the same job took 327-328 s against 237-287 s. The 360 s limit was sized on the faster ones. The step then only warned, and it skipped every layout check of a shape without DONE, so 47 good shots went unread too.
+- Fix: 480 s per shape, the job's own limit 130 minutes. The layout checks read whatever was shot. tools/ci/tour-check.mjs compares the folder with tools/ci/tour-shots/matrix.txt (48 shots, 7 with a budget line) and fails the job naming what is missing; the publish waits for that job. The phone, night, perf and video tours had the same warning and now use the same checker. A job that fails on main starts the auto-revert, so rollback-core.mjs knows a tour stopped by its limit with no other error ("tour-cut-off"): re-run once, never reverted.
+- Prevention: a gate that measures shots must also count them against a written list: "0 over budget" says nothing about a shot that was never taken. When reporting a build, compare the number of shots checked with the last build before reading the peaks. A new tour screen goes into tools/ci/tour-shots/<tour>.txt (the check warns until it does). Before turning a warning into a failure, ask what a failed main build sets off, and measure how close green runs come to the limit. CiWorkflowTests pins the limit, the job time and the check.
+- Related: L234, L221, L349, L045
+- Evidence: .github/workflows/sigilbound-unity.yml display-matrix-part; tools/ci/tour-check.test.mjs; tools/release/rollback-core.test.mjs; runs 50813787133, 50819148541, 50666144653
+
+## L461 - Upright-only cape gravity leaves the cape standing out like a shelf on a hero whose ready pose is a crouch
+- Status: solved
+- Systems: rig-runtime, character-td, hero-models
+- Symptom: real build 50811856094: Nyssa's waist-length cloak stuck straight out behind her in her ready pose (turntable, pilot idle, gear idle), stiff, with a gap under it. The gates were clean (cape_legs n 0, tent 1.45) and the standing, running and attack frames looked right.
+- Cause: SpringRig.GravityFrom / GravityFull (L254) scale gravity by the chain root's height. Her entry copied that pattern (0.95 / 1.05 m), but Crouch_Idle_Loop keeps her root at 0.87 m, so in the pose the player sees most the cape had no gravity at all and kept its bind shape along a pitched chest. SpringRig.Hang does not catch it: it only turns joints that point less than 15 degrees below level. cape_legs treats the first clip as warm-up, so the ready pose is never judged.
+- Fix: nyssa:cape has no GravityFrom / GravityFull (gravity 1 always), MaxAngle 45 (was 20, too small to bend from the chest to the back), Inflate 0.05 (0.03 put 426 cape vertices in her legs in Defeat_Slump; 0.05: 0). Real build 50819809743: the cloak lies on her back all the way round.
+- Prevention: before giving a cape GravityFrom / GravityFull, compare the first clip of the hero's clipcheck.txt line with GravityFull: the cape root must stay above it in the ready pose. Checked 2026-12-21: the nine other capes with the setting (aldric bastian dorian tallow leofric nocturne pyrrhus stormbearer wick) stand at 1.13-1.40 m against 1.08-1.20, so they are fine; nyx, nettle, vesper, pike, ysra and drift also fight in Crouch_Idle_Loop and must not get it. Always-on gravity is for short capes: a long one falls into bent legs (L254), so look at Hit_Kneel and Defeat_Slump after. Look at the ready pose from the side as well as from the battle camera, which looks down on the shelf and hides it.
+- Related: L254, L454, L039, L458
+- Evidence: commit e21379cc0 (art/nyssa-long-capelet); runs 50811856094 (fault) and 50819809743 (fixed); gear_sim.mjs with SB_RIG_SET reproduces it
+
+## L462 - A long dark cloak on an image-to-3D hero: folds that read as pale hair, spikes of the old mesh, and a calm rect whose mirror was not free
+- Status: solved
+- Systems: hero-models, shaders, character-td
+- Symptom: Nyssa's long cloak (procedural, nyssa_parts.py) read in build 50743475967 as pale streaked hair with a dotted line down the spine, a collar lip stood up behind the hood in Run, and the old mesh's shoulder points stood 7-12 cm off her swinging arms. In build 50811856094 the darker cloth still went pale and striped wherever it was edge-on (crouch, hit, run-1).
+- Cause: (1) many narrow painted folds with strong light and dark, on paint much lighter than the hood; (2) one quad column at the spine wrapped the whole texture width; (3) the collar followed the hood rim outwards; (4) the points are weighted to the arms, under a cloth weighted to the trunk; (5) the boosted dark-paint rim and the painterly ramp (L454). The calm rect tests v and 1 - v, and the mirror of her cloak block is painted body (about 15% of it), so Leofric's switch could not be copied.
+- Fix: paint 43,39,48 with fewer, softer folds; the spine strip rewrapped past the block's edge; the collar capped inside the hood rim; the points folded to 6 cm round the arm's centre line (moved as welded points: single corners tore, deleted faces opened 150-220 cm of holes); CalmEdgeOf nyssa with the new _CalmMirror 0, which tests only the flipped v that glTFast stores (default 1: every other hero exactly as before, CalmEdgeTests).
+- Prevention: paint folds on dark cloth fewer and softer than looks right offline; before copying a CalmEdgeOf row check what is painted in the rect's mirror, and add the test that the rect holds only the cloth (it caught a rect 0.007 too wide that clipped her antennae). Tuck old geometry by moving welded points, never by deleting faces.
+- Related: L454, L458, L459, L456, L461
+- Evidence: commits 7b1ce58e2, 79d54389a, 6cc7f99e9, e21379cc0 (art/nyssa-long-capelet); runs 50743475967, 50811856094, 50819809743 (fresh reviewer: GO WITH NOTES, no new fault at battle size)
+
+## L463 - An auto-revert PR that no longer merges switches the auto-revert off, and its job still shows green
+- Status: solved
+- Systems: ci, tooling
+- Symptom: PR #269 (undo #266 and #268 after main build 2098, 2026-12-19) stayed open. Every sigilbound-rollback run since then decided "merge", failed with "the merge commit cannot be cleanly created" and did nothing else, so a failed main build would not have been undone. Each of those runs shows success.
+- Cause: decide() moves an open auto-revert PR forward before it looks at any build, and never asks whether main has gone green or the PR still merges. The workflow pipes the script into tee without pipefail, so its exit code is lost.
+- Fix: decide() closes an open auto-revert PR and its issue once the newest finished main build passed ("superseded"), and stops with the stuck label when the PR conflicts. The step runs with shell: bash (pipefail), so a crash fails the job. Build 2098 itself was a counting fault, fixed by #272 (L412); 2117 was the first green push build.
+- Prevention: a safety net needs its own alarm: read its last run's log, not its colour, when main has been fixed by hand. After fixing main by hand, close the auto-revert PR and its issue.
+- Related: L154, L460
+- Evidence: runs 50826771227, 50825915440; PR #269, issue #270; tools/release/rollback-core.mjs decide(); tools/release/rollback-core.test.mjs
+
+## L464 - Every triangle a cape adds over the trim target is cut from the hero's body: thin the cape, not the hero
+- Status: solved
+- Systems: hero-models, tooling, qa, character-td
+- Symptom: Pyrrhus and Leofric shipped with flattened shoulder studs, faceted horns and halo, and angular helm sides after their new sheet capes; Ulfgar's first cape proof (build 50819146985) had holes through his helm dome and back hair. All gates were green and the committed GLBs looked right.
+- Cause: prepare-models trims heroes on rarity_bands.json "decimate" to 23520 triangles and locks spring cloth, so the cape (8736 and 7840 triangles, bodies about 23200) was paid for wholly by the body: 31941 -> 23621, 31003 -> 23725.
+- Fix: blenderforge/cape_lighten.py thins the finished cape to a budget. It keeps the outline and the rows and columns that change the surface, the folds and the chain weights least (dynamic programming), leaves kept vertices' position, UV and weights alone, and fits their normals to the full cape's folds. Leofric 792 cape triangles (hero 23997), Pyrrhus 828 (23991): surface off by 1.5 mm on average, 8 mm at the 99th percentile, bodies byte-identical to the untrimmed source. Both are off the trim list.
+- Prevention: PolyBandTests fails when a caped hero on the trim list is over the target and not in rarity_bands.json "capeTrimAccepted" (Aldric, Nocturne, Wick, Ulfgar at today's counts), or has grown past the count there. Judge the prepared copy, not the committed GLB. gear_sim renders are flat shaded, so a coarse cape looks faceted there; compare with the GLB's own normals.
+- Also checked: Nyssa (20605) and Stormbearer are not on the trim list and are not cut. Stormbearer's approved cape brings him to 29768, over the 24000 band, whole; the band check only warns (mode "warn").
+- Related: L454, L282, L283, L284
+- Evidence: branch claude/cape-light-mesh; real build pending.
+
+## L465 - Tester tools for everyone would have shipped the cheats to everyone, and three ways a lock or a hold can be weaker than it looks
+- Status: solved
+- Systems: ui, platform, telemetry, tests
+- Symptom: PR #262 put cheats, launch flags and quick feedback in every tester build. Read before merging (no build was spent): the three-finger hold fired on any three touches present for 0.6 s; the report's State line vanished whenever reading the battle threw, and with it any note about cheats; a quick report over a fight was replaced by the results window when the fight ended. a toast from Friends ("You and NAME are now friends") outlives its screen, so a picture taken on Home could hold a name.
+- Cause: finger counts alone can't tell a deliberate hold from thumbs at rest or a phone's own three-finger screenshot swipe. One try/catch around the whole line dropped the part that matters with the part that failed. An "unlocked" flag in PlayerPrefs can be typed into the Windows registry, and Rfc2898DeriveBytes finds its hash class by name, which Android stripping can remove (as L417).
+- Fix: Core/DevTools.cs. HoldGesture: exactly N fingers that land within 0.35 s and stay within 24 dp. DevLock: a salted slow hash in the repo, PBKDF2 written out over HMACSHA256, and a device token that is the masked derived key, so it can't be made without the code. DevTools.Use gates and records every cheat; DevTools.State puts the cheats first even when the rest fails. The fight waits while the window is open.
+- Prevention: a lock's stored state must prove the secret was known, not say "yes"; every guarded action goes through one gate that also records it (DevToolsTests). Tester-only names are in StoreBuildTests' scan, which must also find each of them in the tester variant. Three-finger and four-finger holds still need a try on a real phone: CI has no touch screen.
+- Related: L417, L201, L150, L224
+- Evidence: unity/Assets/Sigilbound/Core/DevTools.cs; unity/Tests~/DevToolsTests.cs; tools/dev-code/make-code.mjs
+
+## L466 - Soft face shadow on a face whose chin shares a texture piece with the chest: cut the piece at the neck, move the face to a rect of its own
+- Status: solved
+- Systems: hero-models, shaders, character-td
+- Symptom: Morwenna's cheek showed two or three dark vertical stripes in home arena light, from her thorn circlet and hair; her card (no shadows) and her paint were clean.
+- Cause: the sun's own shadow map on the face at a high sun. The per-hero lift (HeroModels.SoftShadeOf) works on one UV rect, and her face lay in six pieces spread over the texture, the chin in one piece with the chest.
+- Fix: uv_face_cut.py moves the six pieces by whole texels into free space, cuts the chin's piece at the neck by doubling five vertices, and copies what lay around each piece with it; soft_fade.py fades the lift at the rim; her SoftShadeOf row.
+- Prevention: a mark that is in shadow_view.mjs's shadow picture and not in its albedo picture needs no repaint. Offline exaggerates: rank with it, prove with a head close-up from a build. When paint moves in a texture, move it by whole 4 px blocks with its old surroundings and save at quality 95: the first try gave each piece a gutter of its own colour, and the phone's texture compression (ETC1S) then smeared her 5 px iris and took the highlight out of one eye. Encode and decode the KTX2 and compare the eyes before asking for a build (ktx2-encoder's KTX2File can transcode).
+- Related: L454, L462
+- Evidence: unity/Tools~/blenderforge/uv_face_cut.py, soft_fade.py; unity/Tools~/models/shadow_view.mjs --sun 68,112 --texel 0.002 --dusk; unity/Tests~/SoftShadeTests.cs; run 50844165101 (stripes gone; the smeared eye), run 50854790338 (both eyes sharp, 0 tears)
+
+## L467 - A shared shader line changed under an approved hero: it now reads vertex colour, which her model did not have
 - Status: open
-- Systems: hero-models, art-pipeline, character-td
-- Symptom: Dorian's 12k remesh (regen-a, 2026-12-18) had dark triangle shards over the coat and faint copies of his buttons on the sleeves, in lit, unlit and back-face-culled renders alike, so it was not shading or normals.
-- Cause: 369 triangles of the `p0_part.mjs --remesh` output sat on UV charts that overlapped other charts, so two places on the body read the same texels. Packing alone left 367 overlapping; a fresh smart_project still left 13.
-- Fix: `blenderforge/rebake_dorian.py`: smart_project + pack, then up to 3 passes of `uv.select_overlap` with a re-unwrap of only those faces (overlaps 0), then a Cycles selected-to-active EMIT bake from the high mesh (the DIFFUSE colour pass baked black off the glTF importer's material). Colour statistics matched the source. Status detail: solved per hero (rebake); open in p0_part.
-- Prevention: after every p0_part remesh, count UV overlaps (Blender `uv.select_overlap`, must be 0) before rigging. Shards that show in unlit renders are UV faults, not shading. Re-bake from the high mesh; do not paint over them. A remesh atlas is many small charts: paint fixes go in 3D (a clone stamp that finds each texel's surface point and samples skin beside it through a BVH, pulled inside the source triangle so it never reads the black gutter, `blenderforge/tex_fix_dorian.py`); a texture-space fill left flat facets on Dorian's forehead. A thin dark stroke that a 3D stamp does not move is a sub-texel sliver face sampling the gutter, not a fold: find faces whose UV footprint holds no texel centre and paint the unused texels round them (`models/uv_sliver_fill_dorian.mjs`); relaxing the geometry only enlarges the sliver. Read quantized GLB attributes (compress-hd: UV uint16, NORMAL int16, normalized) with getElement, not getArray.
-- Related: L098, L132, L456
-- Evidence: unity/Tools~/blenderforge/rebake_dorian.py; unity/Tools~/artgen/sources/dorian/v2/README.md step 4; Ansel v2 (2026-12-18, 1,073 overlapping pairs: the gold stola on the robe): unity/Tools~/blenderforge/rebake_outer_ansel.py keeps p0's UVs, moves only the hidden face of each overlapping pair to its own island and repacks (atlas use ~60%, a fresh smart_project at 30-40 deg used 7-17%), then bakes by a ray walk from outside so a thin outer layer never takes the layer under it
-
-## L459 - Rig landmark traps on a coated hero: the shoulder pair is (x, z), and the coat-skirt blend took the fists
-- Status: solved
-- Systems: hero-models, character-td, rig-runtime
-- Symptom: Dorian's first rig put the right arm to the floor; the next had both hands drooping 90 degrees in the T-pose.
-- Cause: `_hum(spine, sh, ...)` takes the shoulder as (x, z); a 3-tuple (x, y, z) put the shoulder at z = y = 0. The pelvis blend box for the fused coat skirt (z 0.54-0.88) also held his fists, which hang beside the coat at the same height, so a third of each hand rode the pelvis (the L099 trap again). Separately, the coat flank tore under the raised arm in Sword_Attack (594 cm2): L457's `"armpits"` fix applied as-is (0.12: 594 -> 142; 0.08 also fixed it but its extra triangles put LOD0 over the Rare band).
-- Fix: shoulder `(0.28, 1.40)`; the skirt box limited to the coat's own width (`abs(p.x) < 0.335`); `"armpits": 0.12`; all in `i3d_landmarks_hero_dorian.py`.
-- Prevention: every blend or strip box at hip height gets an x limit inside the hands' reach, and after each rig print the hand vertices' bone shares (hand_r must own the fist). On a coated hero try `armpits` first for an under-arm tear, and count LOD0 triangles with the parts attached after it (the cut adds 5-10%).
-- Related: L099, L457, L245
-- Evidence: unity/Tools~/blenderforge/i3d_landmarks_hero_dorian.py
-
-## L460 - Testing proposed shared spring settings without editing shared files: a gear_sim mirror
-- Status: solved
-- Systems: rig-runtime, character-td
-- Symptom: with the Chain-kind defaults (Stiffness 1.5, MaxAngle 40, Gravity 0.2) Dorian's anchor stood stiff off his lying hand in Death01, and without LegacyGroundClamp the body sank 28 cm; lane agents may not edit SpringRigs.cs or RigProfiles.cs.
-- Cause: gear_sim reads SpringRigs.cs, RigChains.cs, BodyColliderData.cs and RigProfiles.cs relative to its own folder.
-- Fix: a scratch mirror (`mirror/unity/Tools~/models` with gear_sim.mjs, tear_check.mjs, ubc_anims.glb, clipcheck.txt and a node_modules junction, plus copies of the Core .cs files under `mirror/unity/Assets/Sigilbound/Core/`), patched with the proposed entries. `dorian:chain` Stiffness 0.8, Gravity 1.0, MaxAngle 60 plus the clamp: inside 0 in all clips, the anchor lies on the floor, Death01 low 0.009 m. face-rig.mjs and bake-maps.mjs run the same way on a mirror heroes_hd + face_rig.json.
-- Prevention: test every proposed shared entry in a mirror and hand the lead the exact line with the mirror's numbers; run the required check once more against the real files so the lead sees both.
-- Related: L039, L318, L251
-- Evidence: unity/Tools~/artgen/sources/dorian/v2/README.md (Checks)
-
-## L461 - An i3d hero's pelvis rest 16 deg off the clip skeleton sank her 20 cm through the floor in Death01, and a wide stance sank her soles in every frame
-- Status: open
-- Systems: hero-models, character-td, rig-runtime
-- Symptom: Ysolde v2 (2026-12-18) passed i3d_rig (tore 0) and looked right in hero_sheet strips, but tear_check said sunk 76% (Death01 lying) and 3.3% in every standing frame, area 573 cm2 (Jog, Sword_Attack). gear_sim's chain "low -0.21" in Death01 was the body, not the chain.
-- Cause: (1) the landmarks put the pelvis straight under spine_01, so its rest was 16.4 deg off the clip skeleton's; the rest fix (RigExtras, mirrored in tear_check) re-bases the clip's pelvis translation as T1 + D (t - T0), so D turned the whole 0.85 m fall. (2) the TRELLIS body stood in a wide A-stance; the T-pose re-expression swings legs straight about the hips, which put the boot soles 4-8 cm under the floor. (3) fused skirt panels with a pelvis share next to full-thigh leg vertices: one row of triangles took the whole step. A first bind lift did nothing: the rest fix skips "root", and root carries the Armature's axis turn, so the delta must go on root's child in the parent's frame.
-- Fix: ysolde_pelvis.py (pelvis node = clip rest rotation, children re-expressed, IBM rebuilt, no vertex moves), ysolde_lift.py 0.05 (on pelvis, parent frame), ysolde_hipsmooth.py (Laplacian weight smoothing in the hip band). tear_check 573/76 -> 162/22, ok; standing frames unchanged by eye (before/after sheet). Status detail: solved per hero (post-rig steps); open in i3d_rig.
-- Prevention: after every i3d rig read `tear_check --json` per-frame rows, not only the TEAR line, and check `loadHero(...).fix[pelvis].D` (under 5 deg) and the bind's lowest sole (about 0). A lift of the bind must change the pose: check a posed foot world position before trusting a re-run.
-- Related: L099, L457, L008
-- Evidence: unity/Tools~/blenderforge/ysolde_pelvis.py, ysolde_lift.py, ysolde_hipsmooth.py; unity/Tools~/artgen/sources/ysolde/v2/README.md. v2.1: the last Sword_Attack fold was a hard |x| < 0.14 cut-off on the spine_03 blend rule (graded out with a ramp: 162 -> 91 cm2); the blotchy face was L458's overlapping UV charts (rebake_outer_ysolde.py, SB_FACE=2)
-
-## L462 - A painted face baked with project_paint kept the old beard and pursed mouth: the bake takes only detail, and its own JPEG lost the rest
-- Status: open
-- Systems: hero-models, art-pipeline, character-td
-- Symptom: Ansel v2 (2026-12-18): a front close-up repainted for free (creases out, beard to stubble, neutral mouth, paint_irises.py eyes) baked back with `project_paint.mjs bake` at the default radius showed only faint eyes; the beard, the mouth and the eye whites stayed as before. Re-rendering the tool's SB_Hero_<id>_HD_albedo.jpg showed even less than its 2048 master.
-- Cause: the bake takes picture - blur(picture) + blur(render) at --radius, and drops paint whose broad colour is far from the model's: by design it adds detail, it does not change colour areas. Its output JPEG is resampled from the square N x N master to the shipped 1536 x 1024 atlas, and the change did not survive (only 659 texels moved > 40).
-- Fix: per view `@1@@1500@hue=180@feather=0.15` (radius far above the picture size: both blurs become constants, so the picture's own colour comes through and the agreement test passes), `--size 2048`, and the 2048 master resized to the atlas size with PIL LANCZOS. Two passes (paint on a render of the first result). Commands in unity/Tools~/artgen/sources/ansel/v2/README.md step 7. Status detail: solved (per hero, tool options); open in project_paint (non-square atlas output).
-- Prevention: after any project_paint bake, render the file you will ship (`project_paint.mjs render --albedo FILE`) next to the painted picture before shipping; for colour changes (beard, skin, eye whites) use a huge radius; for a non-square atlas resize the master yourself.
-- Related: L458, L008
-- Evidence: unity/Tools~/blenderforge/face_prep_ansel.py; unity/Tools~/artgen/sources/ansel/v2/closeup/
-
-## L463 - Ysolde's "patchy face" was two faults: repainted p0 texels and the hair shell's hard cast shadow
-- Status: open
-- Systems: hero-models, art-pipeline, character-td
-- Symptom: Ysolde v2.3 (2026-12-18): in the smooth game-pose Cycles render her forehead, cheeks and eye area showed hair-coloured blotches after three face repaints on the p0 atlas.
-- Cause: (1) the face texels came from overlapping p0 charts (L458) plus repaints; (2) part of the blotches were sharp shadows the hair shell over her right brow casts with a zero-angle sun: they vanish with cast shadows off, and no texture edit can remove them.
-- Fix: face_uv_ysolde.py: the front head + neck (Head+neck weight > 0.6, normal z > 0.12, a 1-mm z-buffer drops hidden triangles) gets its own front-planar UV island in a new 512 x 1024 strip (atlas 1024 -> 1536 x 1024, old UVs scaled in u, old texels unchanged), baked by an outer ray from the TRELLIS-2 paint via the T-pose bake source -> prep frame (99.3% hits), small dark specks evened, then the eye paint. No vertex moves: tear, chain, weights unchanged. Status detail: solved (texture, per hero); open (shadow shape, geometry).
-- Prevention: judge faces with the game's lights: the hero page never self-shadows (the painted shader forces atten = 1 under _SigilStudio), battle shadows are 1-4 cm texels (Medium hard 1024/16 m, High soft); scratch rend_game.py reproduces both. Judge a face texture with a flat (emission) render and a no-cast-shadow render before repainting; a conformal (LSCM) unwrap of a fused head drags hanging locks and collars into long strips, a planar front projection with hidden-triangle removal does not. Drop vertices the new patch no longer uses, or Blender-based renders hide the mesh (vertex count mismatch).
-- Related: L458, L462, L008
-- Evidence: unity/Tools~/blenderforge/face_uv_ysolde.py, face_uv_ysolde_bl.py; unity/Tools~/artgen/sources/ysolde/v2/README.md (v2.4)
-
-## L464 - compress-hd's prune deletes a spring chain's tip node; a one-bone chain fails the spring tests
-- Status: solved
-- Systems: hero-models, character-td, physics
-- Symptom: (1) running compress-hd.mjs on a hero after its chain was added removed node sb_64_12 (Ysolde's chain tip: an unweighted leaf); (2) Ansel's censer on one Chain bone (sb_64_0 + tip) failed "spring: ansel 1 chains" and "physics: ansel 1 chains, 1 spring joints".
-- Cause: gltf-transform prune() drops leaf nodes nothing references; the tip is only a node. Every spring chain needs >= 2 bones plus a tip, numbered 0..n with no gaps.
-- Fix: quantize with compress-hd's settings but no prune (scratch quant.mjs: quantize({pattern: NORMAL|TEXCOORD_0, cleanup: false}) then repack-glb, which keeps nodes). Ansel: censer_chain_ansel.py adds 4 procedural brass links (fist link rigid on hand_l, links on sb_64_0), the censer on the old tip node made a joint sb_64_1, new tip sb_64_2; the censer is shrunk to 0.75 and cut 1,200 -> 1,040 tris by a numpy shortest-edge collapse (Blender's collapse stalls at 1,124 on this TRELLIS part) so the hero stays in the Rare band (14,976). Status detail: solved (per hero).
-- Prevention: count nodes before and after every GLB tool; after a chain exists never run compress-hd's prune. A swing item gets 2+ bones from the start (--swing ITEM=top,tip,2+ and separate link pieces).
-- Related: L039, L224
-- Evidence: unity/Tools~/blenderforge/censer_chain_ansel.py; scratch ch/ysolde/tools/quant.mjs
-
-## L465 - Changing a hero's Looks prop changes his clips: Ambrose's hook put his greatcoat in a crouched idle (tear 167 -> 832)
-- Status: solved
-- Systems: hero-models, character-td, combat-anim
-- Symptom: the lead moved the chain heroes off "sword"/"club" props (a censer swung like a sword). With Prop "hook" Ambrose's offline tear check rose from 167 to 832 cm2, all of it Crouch_Idle_Loop: the hook is in the Daggers family, whose idle and ready stance is a crouch, and his calf-length coat tore over the knees. A second trap in the same batch: a rig agent's notes asked for a RigProfiles.Table entry for Dorian, which puts a hero on the rig-library path (owner-gated, RigLibraryTests), not just a weapon rigid.
-- Cause: Looks.Prop picks the weapon family (Impact.FamilyOf), and the family picks the HD idle, ready and strike clips (AnimStyle.Hd); clipcheck.txt (what tear_check measures) only follows after `dotnet run -- clipcheck`.
-- Fix: ambrose joined HeroSignatures.Gowned (idles upright; tear 204); Dorian got only the LegacyGroundClamp entry. clipcheck.txt lines for the four heroes regenerated.
-- Prevention: after any Looks.Prop change run `dotnet run -c Release -- clipcheck`, update that hero's clipcheck.txt line and re-run tear_check before the gates; a long coat or robe on a Daggers/Blade hero goes in Gowned. Never add a RigProfiles.Table row without the owner's library-path decision; a ground clamp or a rigid alone does not need one.
-- Related: L039, L457, L459
-- Evidence: unity/Assets/Sigilbound/Core/Looks.cs, Core/Kit/HeroSignatures.cs, unity/Tools~/models/clipcheck.txt (branch claude/regen-a-chain-heroes)
-
-## L466 - A chain-weapon carry is judged per body: build the checks once (chainkit), re-key per body
-- Status: decision
-- Systems: animation, character-td, tests
-- Symptom: each flail hero (Ilsabet, then Bastian's first try) grew its own one-off sweep scripts with the hero hard-coded, and the old scratch sweep counted each 1/60 s step as 1/30 s, doubling every overlap time it reported.
-- Cause: no shared spec for chain weapons: cameras, what is measured, rest and swing rules lived in throwaway scripts.
-- Fix: unity/Tools~/models/chainkit (weapons.json spec per kind and hero, lib.mjs replay from the idle, sweep.mjs screen check, clearance.mjs 3D check, grip_frame.mjs) and blenderforge/chain_set.py (the 16-clip template run inside make_hero_clips.py). Re-keying a new body = its POSES row, a build, both checks, a frame review.
-- Prevention: a new chain hero goes through chainkit/README.md; timings come from sweep.mjs, never ad-hoc scripts.
-- Related: L354, L377, L378, L467
-- Evidence: unity/Tools~/models/chainkit/README.md, unity/Tools~/blenderforge/chain_set.py (branch claude/chain-heroes-clips)
-
-## L467 - A hand-held chain must be aimed by its own bind direction; measure weapon vertices, not a sphere; a hanging weapon cannot pass a "never over the body" screen rule
-- Status: solved
-- Systems: animation, character-td, rig-runtime
-- Symptom: the chain template on the four card bodies (Ansel, Dorian, Ysolde, Ambrose): Dorian's idle held his fist over his head with the anchor dangling, Ysolde's whip stood out sideways like a rod; the checks reported a 20 cm anchor "inside" the thigh that was a hand's width away; 50-70 camera/clip screen faults per hero that a front view showed reading fine; a raised arm pulled Ansel's sleeve into a long tube.
-- Cause: (1) the template aimed every hand with Ilsabet's measured grip, but each spring chain is held within MaxAngle of ITS bind direction from the hand (Dorian 60 deg, Ysolde 40) - these bodies' chains leave past the fingertips, Ysolde's as a loop out from the right handle; (2) sweep and clearance measured a sphere round the end piece's centre, as big as the anchor; (3) from the camera on its side a weapon hanging at the hip always overlaps the thigh, so Ilsabet's held-pose screen rule cannot hold; (4) the free arm was left at reset()'s T-pose in authored moves.
-- Fix: grip_frame.mjs measures the chain's bind direction in the hand frame and chain_set aims that vector (CHAIN dir); per-hero POSES keep sleeved upper arms at or below the shoulder; both checks measure the weapon's own sampled vertices; clearance measures height against the body's own ground line when the preview sinks a lying body; hanging kinds (censer, anchor, hook, whip) have screenHeld false: held poses judged in 3D and by eye, screen times reported only; the free arm keeps FREE_REST. Ally-targeted ultimates got held blessing clips, not slams.
-- Prevention: run grip_frame.mjs on every new chain body before keying; look at a front view before believing a screen-overlap count; check the skill targets (GameData) before choosing an ultimate's motion.
-- Related: L378, L466, L456, L465
-- Evidence: unity/Tools~/models/chainkit/grip_frame.mjs, chainkit/weapons.json (_screenHeld), blenderforge/chain_set.py POSES (branch claude/chain-heroes-clips)
+- Systems: hero-models, shaders
+- Symptom: Ysabeau was approved in build 50854324962 with the soft face shadow as `_SoftShade * inSoft`. On the branch merged before hers the line had become `* i.color.a`. Her GLB stored no vertex colour, so her face would have rested on what Unity fills in for a missing attribute, which nobody had proven.
+- Cause: the shader was edited on another branch after her approval, and a missing vertex attribute is no error in Unity or in the tests.
+- Fix: soft_fade.py with radius 0 stores a white COLOR_0 in her GLB (full lift, as Bastian and Ysolde). Every other accessor, node, skin and material was compared with the approved file by hash: identical. SoftShadeTests now requires the colour for every SoftShadeOf hero.
+- Prevention: when merging an approved hero, diff the shader lines her rows use against her approved commit, and list the vertex attributes they read. An attribute her model lacks is stored in the model, not left to a default. Look at that spot in the first build after the merge.
+- Related: L423, L466, L367
+- Evidence: unity/Tools~/blenderforge/soft_fade.py; unity/Tests~/SoftShadeTests.cs; SigilCharacterPainted.shader
 
 ## L468 - Long coats and robes on a hand-weapon body: fall forward and walk briskly, and judge them on real-build frames, not the tear number
 - Status: solved
@@ -4869,10 +4984,427 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Fix: chain_set.py POSES death_src="Defeat_Slump" (Ansel, Ambrose) and run_src="Walk_Formal_Loop" (Ansel, Ambrose), as the gowned heroes do (L242); Ysolde's run fist held out wide and her Ult whirled in a vertical circle at her right side. Real-build tear: Ambrose 630 -> 137.
 - Fix 2 (run 50426004080): face down the cloth still held its standing cone (Ambrose a barrel round the legs, Ansel an open hem over the hips) because it is skinned to the legs with no springs, so neither Hang nor the _Gown falls could change it: both now die and lose kneeling, slumped (death_upto/defeat_upto 0.5, as Dorian), and Ambrose takes the big hit standing (bighit_src Hit_Head: the kneel laid his coat over the knee as a board). The key ring got the censer pendulum (ambrose:chain).
 - Prevention: a hero whose cloth reaches the knee gets the gowned clip choices before the first real build; check whether the cloth has spring chains (sb_0-19) before reaching for spring settings, and if not, choose poses that keep the legs under it (kneel, not lie); review the real-build clip tour with a fresh reviewer every time, a low tear number does not clear a frame; keep hanging weapons' whirls beside the body, never round the head.
-- Related: L242, L466, L467
+- Related: L242
 - Evidence: unity/Tools~/blenderforge/chain_set.py POSES (death_src, run_src), real-build frames 288/378 Ansel Death-3, 233 Ansel Run-2, 749 Ambrose Death-2, 627 Ysolde Ult-2, 598 Ysolde Run-3 (sigilbound-unity-motion)
 
-## L469 - A black slit in a robe was T-pose AO, not a hole: bake-maps bakes AO in the bind pose
+## L469 - A jog's torso twist flings a hanging anchor up over the fist
+- Status: solved
+- Systems: animation, character-td
+- Symptom: real build 50517909329, Dorian Run-1: his anchor flipped up above the carrying hand.
+- Cause: Run took the jog, whose torso twist swung the carry fist from chest to hip each step; a heavy hanging weight on a chain whips over the fist on that swing.
+- Fix: chain_set.py POSES dorian run_src = Walk_Formal_Loop (the brisk formal walk Ansel and Ambrose already use). Preview: the anchor hangs and trails at his side; sweep and clearance clean.
+- Prevention: a hero carrying a heavy hanging weapon runs on a gait without a strong torso twist; check Run in the preview from both battle sides before the build.
+- Related: L039
+- Evidence: unity/Tools~/blenderforge/chain_set.py (POSES dorian)
+
+## L470 - The clip tour's fixed camera cut off lying, raised and wide poses, so a review had frames it could not judge
+- Status: open
+- Systems: tooling, character-td
+- Symptom: real build 50584134930: Dorian lying in Death-2..5 ran out of the square crop, Bastian's raised ball left the top edge in Win-1..5 and his body lying in Defeat-4/5 left the side, Ambrose's hook swung out in Strike-1/2. The reviewer had to list them as not checkable; the owner must never get a sheet with unseen frames.
+- Cause: ShotsMode shot every clip frame from one camera (1.7 x hero height, aimed at 0.45 x height), sized for a standing hero. The Sig_*_Death clips also missed the lying-pose settle (it matched Death01, Defeat_Slump and *_Defeat only).
+- Fix: ShotsMode FitFrame for every named-hero shot: the bounds of every bone (chain links included) and prop, plus 0.2 m, must fit the crop's 34 degree view; a pose the standard camera holds keeps it, otherwise the camera aims at the bounds' centre and backs off (SBFIT log line). *_Death clips get the 30-frame lying settle too.
+- Prevention: a review lists every frame it could not see; any such frame is a tour fault to fix before sheets, not a note. Bones and a margin are not the outline: Dorian's boots were still cut in Death-4 (run 50693317486), so FitFrame measures the posed mesh too.
+- Related: L342, L008
+- Evidence: unity/Assets/Sigilbound/Client/ShotsMode.cs FitFrame, SBFIT
+
+## L471 - Head close-ups at a fixed distance cut off a bigger head
+- Status: open
+- Systems: tooling, character-td
+- Symptom: real build 50595230408: Dorian's head close-ups showed no forehead in front, only his ear and collar from the left, half his face from the right; the reviewer could not judge his face.
+- Cause: ShotsMode FaceFrame put the camera a fixed 0.32 x 2.3 m from the Head bone; a bigger or broader head than the default filled the crop past its edges.
+- Fix: FaceFrame aims at the centre of the head's bones (jaw, eyes, hair) and backs off until they fit with 0.16 m to spare.
+- Prevention: any review camera is sized from what it shows (bones or bounds), never a fixed distance (see L470). Fit by the widest half size, not a box diagonal: after the 2026-12-20 main merge the diagonal backed the camera off until a head filled a third of the shot (run 50693317486). After changing a tour camera, look at one close-up of each kind before calling the run good.
+- Related: L470, L342
+- Evidence: unity/Assets/Sigilbound/Client/ShotsMode.cs FaceFrame
+
+## L472 - Folded texture pieces and a shape-only simplifier: two face faults no repaint can reach
+- Status: open
+- Systems: hero-models, character-td, tooling
+- Symptom: a skin spike in Ysolde's hair and dark squares on her neck came back after every repaint; at low quality Ambrose, Bastian and Dorian lost eyelids, nose bridges and eyes.
+- Cause: Ysolde's pieces lie folded over each other in the texture, so hair and skin share pixels. Dorian's face was 40 scraps of 2.7 mm a pixel. At low quality the simplifier sees shape only and drops the small triangles a face is made of.
+- Fix: face_chart.py gives the triangles a piece of their own in empty texture space, resampled on the surface in 3D (Dorian's whole front face, Ysolde's temple and neck). skin_chips.py does it for never-painted grey triangles (Bastian). FACE_LOCK in prepare-models.mjs keeps the face vertices of the listed heroes (Dorian first); the body thins to make room. Locking Bastian's whole head made the prune step drop his eyes: lock the front only.
+- Prevention: if a repaint does not take, draw the triangle outlines over the texture before the next try. Look at the low-quality model up close too. Check that a new tool's file name is free (git ls-files) before writing it: face_paint.py was overwritten and had to be restored.
+- Related: L116, L281
+- Evidence: unity/Tools~/blenderforge/tex_fix_dorian.py (face_chart.py, skin_chips.py and face_edges.py are on claude/bastian-clips); FACE_LOCK in unity/Tools~/models/prepare-models.mjs; face-*-low-head-neutral of runs 50747746281 and 50747815099
+
+## L473 - "Spiky boots" were boots through the floor, and a stiff coat was a coat tied to the legs
+- Status: open
+- Systems: animation, character-td
+- Symptom: round 4 builds: Dorian's and Ambrose's boot tips drew out into needles in kneels; Ambrose's open coat front stood off him like a plank in every standing pose, and from behind the coat split into two trouser legs.
+- Cause: the clips push the feet 20-29 cm under the floor (made for other legs), so only a slice of the boot shows and it looks stretched. A first fix rewrote the toe weights and changed little: measuring the toe bend (0 degrees) and the tip's height (-0.3 m) showed the truth. The coat was skinned to thighs and calves, as the robe heroes were before they had chains.
+- Fix: LegFloor.On also lists dorian (the other chain heroes join with their own merges), and its scope covers AnimStyle.Defeat (leg_check on fix/leg-floor: legs 20-29 cm under before, 2-9 cm after). coat_springs.py hangs the coat on ten Skirt chains round the hips with ambrose:skirt; it only works because lining and trousers are 2-3 cm apart under the belt. With eight chains the boot top came through the hem in a lunge: only joints collide, so the cloth between two chains cut across the leg; a looser swing limit or a slimmer boot did not cure it, more chains behind the legs did. Spread evenly, the extra ones over the front of the thigh pushed the open edge out like a flag, so they stand only at the back.
+- Prevention: before calling a limb stretched, print its height above the floor. Before choosing leg weights for a coat, draw its cross-sections: a clean gap means it can hang on chains.
+- Related: L018
+- Evidence: unity/Tools~/blenderforge/coat_springs.py; unity/Assets/Sigilbound/Core/Rig/LegFloor.cs; runs 50811989857, 50811990270
+
+## L474 - On Low, chains froze in the shape they were modelled in
+- Status: open
+- Systems: animation, character-td
+- Symptom: proof 50841983556, Low hero screen: Ysolde's whip chain stood out sideways and her short one went through her leg. Offline, dead Bastian's ball floated and Dorian's anchor stuck out as he fell.
+- Cause: Low runs springs kinematic, with no steps, so gravity never bends a chain; it keeps its stored direction relative to the hand. The clip tour is filmed on High, so no clip frame showed it.
+- Fix: SpringRig.LowHang points each bone where stiffness and gravity balance, still with no steps. On for Dorian's anchor chain; the other chain heroes switch it on when they merge.
+- Prevention: preview every chain hero with `gear_sim.mjs HERO --low` as well, and look at the Low hero-screen shots. A new hanging chain sets LowHang.
+- Related: L001
+- Evidence: unity/Assets/Sigilbound/Core/SpringSolver.cs; unity/Tests~/SpringTests.cs (4b)
+
+## L475 - Merging one approved hero out of a five-hero branch
+- Status: decision
+- Systems: hero-models, build-pipeline
+- Symptom: the owner said yes to Dorian while four heroes on the same branch still needed work.
+- Cause: a stacked branch mixes five heroes' files, table rows and tools, and main had taken two of its shared pieces in the meantime.
+- Fix: a new branch from current main, the stack squashed onto it, every shared file put back to main's version, then only Dorian's rows, files and clips added (merge_clips.mjs with prefix=Sig_Dorian, so no unused clips ship). Shared code he does not use stayed out.
+- Prevention: keep each hero's changes as rows in tables, one hero a row; start a split from main's file and add, never from the stack's file and remove. Run the full tests and one real build of the split itself.
+- Related: L014, L013
+- Evidence: claude/dorian-alone, claude/bastian-clips
+
+## L476 - A denser cape pushed a hero over his triangle band, and the trim cut into his helm instead of the cape
+- Status: solved
+- Systems: hero-models, tooling, qa, character-td
+- Symptom: Ulfgar's first real proof (build 50819146985, a79ae8f4, all jobs green, SBTEAR in its lines) showed black patches through his helm dome, holes in the hair at the back of his head and a lumpy dome. The committed GLB rendered clean.
+- Cause: prepare-models trims every hero on rarity_bands.json "decimate" to 23520 triangles. The open-helm model had 21975, under it, so it was never cut; the sheet cape and its yoke made it 29405. Spring cloth, open borders and small pieces are locked, so the whole 6000-triangle cut landed on the body: the helm dome sank through the skull cap and the layers under it (the L284 fault). No gate sees it: no open edge, no flipped face.
+- Fix: a lighter sheet, cape_sheet --nt 19 --nu 27 and cape_yoke --rows 4 --nu 27: 23453 triangles, inside the band, so he is off the "decimate" list and nothing is cut; if he grows past 24000 PolyBandTests lists him as over (a warning while rarity_bands.json "mode" is "warn") instead of the trim cutting his helm. The coarser sheet put its collar rows outside the cape's UV box, so cape_patch missed them (a black band at the collar): new flag --whole moves the whole loose piece the cape is in. Stormbearer and Pyrrhus rebuild byte-identical without it.
+- Also cut by the same trim: Pyrrhus 31003 -> 23725 (merged, owner GO on the trimmed build; shoulder studs flattened, horns a little angular, no holes) and Leofric 31941 -> 23621 (same studs, halo and helm sides a little angular, no holes).
+- Second proof (build 50841339172): the dome was whole, but its two side ribs read as cracks. They rose about 1 mm over the dome (the front rib 2-5 mm) and their baked occlusion was near black (about 48 of 255), so only dark slivers came through; the first proof's bigger damage had hidden it. blenderforge/rib_lift.py lifts them 2.5 mm and raises the occlusion on their own texels and on his two cheek plates, which his card shows as bright steel. Look at the helm from the front and both sides after fixing damage on it: a smaller fault may have been underneath.
+- Same pass (seen on the hero screen's close-up, also on main): a loose band over his right shoulder and two feather clumps beside the helm. The band was the rim of a shoulder guard that is one sheet facing out: from the neck side the game culls the guard and leaves its rim. gear_seat.py gives such a piece an inside and moves the clumps 34 mm in to the helm; near-black colour texels on the guards were painted over with the guard's own steel.
+- cape_yoke.py drops unused vertices, which renumbers the ones after them, but left the sparse face shapes on the old numbers: his jaw, smile and frown pulled the wrong strands of beard, and no gate saw it. The tool now renumbers them (remap_shapes). After any tool that drops or reorders vertices, compare each face shape's rows (position and offset) with the source model.
+- Third pass (blind review of run 50851277213: "owner-ready: no"): from behind, the cape sank into the dark ground and his face went near-black in shade, both at battle size. The cape is painted from one small patch of the albedo, and the occlusion map still held what the old mesh had baked at that spot: 32 of 255, against 175 on Leofric and Stormbearer. shade_lift.py raises that patch and the skin (and warms the skin toward the card). Pyrrhus's cape patch is at 24, the same fault, not changed here (owner-approved look). After a cape tool runs, read the occlusion at the cape's patch as well as its colour.
+- Fourth pass (run 50868219589: outline and face proven, blind review "yes with notes"): the beard read as a row of teeth in the full-body view, because each strand ran from grey to white across its width under a dark lip; the skin warmed in pass three was amber under the game's warm light; patches of armour baked at 3-14 of 255 went black in shade. shade_lift.py --beard, --tone, --floor. Judge a face at full-body distance as well as in the close-up, and pick a skin tone cooler than the card: the game's key light warms it.
+- Fifth pass: a wider cape reaches things the old one missed. Face down at the end of Defeat_Slump his axe handle came up through the cloth (it stood beside the narrow cape on main), and two reviews filed it as "same before". He now loses on his back (HdOverrides Defeat = Death01, as Ysabeau). Before calling a fault old, put the two frames side by side.
+- Sixth pass: with its shading fixed the teal cape read teal in evening shade (hue 184) and emerald in the desert sun (hue 157; the card's teal is 171-175). Warm sun moves a cool cloth about 23 degrees toward green. --cloth paints it a little bluer: aim for the middle (sun 166, shade 192), since matching the card in sun alone read blue in shade; the cloth's top row hangs on the spine bones, so select the cape as a connected piece, or its collar keeps the old colour. Judge a cloth colour in one sunlit and one shaded frame.
+- Seventh pass: the offline estimate (scaling the screen colour by the paint change) said sun 166, shade 191; the real build gave 191 and plainly blue in shade. The game moved the cloth's hue about 2.2x as far as the paint moved (paint hue 174 -> 189 gave sun 158 -> 191). Set the final paint from that real slope (gain 1.0,1.0,1.04, paint hue 178). For colour shifts on cloth, read the slope from one real build before you trust a prediction.
+- Prevention: after adding geometry, read the "Band decimation" line of prepare-models. If the hero's own line changed from "already under the target" to a number, make the new part lighter until it fits, or render the trimmed copy (band-decimate.mjs IN OUT 23520) beside the committed one, head and body close up, before asking for a build. Judge the shipped copy, never the committed GLB.
+- Related: L454, L284, L283, L282, L418
+- Evidence: build 50819146985 frames run-back, run-2, attack-1, hit; branch claude/ulfgar-open-helm-cape.
+
+## L477 - Image-to-3D spines sit in front of the body; recentring helps blocky rigs, not blended ones
+- Status: solved
+- Systems: hero-models, character-td
+- Symptom: the group audit (L167) found 12 image-to-3D heroes with a pelvis, spine or neck joint on or in front of the chest; side sheets showed Aurex's, Brega's and Odo's trunk joints floating 15-30 cm in front of the body, Wystan's whole chain on his front surface. Every bend pivots about the skin.
+- Cause: i3d_rig places the trunk landmarks from the front view; their depth is guessed, and on a deep body (armour, belly, coat) it lands on the front surface. rig_audit checks only the mid-line in x.
+- Fix: `i3d_refit.mjs recentre:HERO` (RECENTRE table, new `pinOthers`: unlisted joints stay put) moves only the trunk joints' depth to the middle of the first solid stretch rays along z meet (scratchpad rc/ray.py; median of 15 rays, 6 cm minimum thickness skips capes and beards). Shipped on Benedict and Brega (torn area -41% / -36%); no visible gain on six soft heroes, worse on two neck-only moves (Talvo, Corran), so not shipped there. Body colliders re-measured (physics_classify) and tear_baseline lowered for both.
+- Prevention: measure joint depth (i3d_group_audit gap column) for every new image-to-3D hero; recentre before any weight work on a hard-surface hero; on blended (soft) rigs expect little and judge on matched frames. Rays fail on open shells (Lune's robe, Wystan's coat): fall back to loop sections and look. Re-measure body colliders after moving trunk joints (their radii are measured from the joints).
+- Related: L166, L167, L065, L008, L039
+- Evidence: docs/sigilbound/art/BASE_BODY_PLAN.md section 10; i3d_refit.mjs RECENTRE; tear_baseline.txt benedict line (Brega's recentre was dropped 2026-12-20: main remodelled him)
+
+## L478 - A soft image-to-3D hero needs its spine recentred AND its chest off the arm bones; the all-triangle stretch share hid the gain
+- Status: solved
+- Systems: hero-models, character-td, art-pipeline
+- Symptom: Wystan (owl scholar, worst stretch of the 40) shredded his coat back in Jog, Hit_Kneel and Death01. Each single fix failed: recentring his trunk alone gained little (L477); moving his chest and back off his upper arms alone moved the Jog tear up to his shoulder blades; putting his coat on the pelvis kept the back whole but tore it where TRELLIS fused it to the trousers. The stretch share over all triangles (i3d_group_audit, the scratch heat map) also scored the coat fix 50% worse while the frames showed the back intact.
+- Cause: bone heat gave his upper arms most of the chest and back and the Head his mantle down to mid-back; his spine sat on the chest, 30 cm in front of the arm pivots, so any blend between spine and arm tore when the arms swung. The all-triangle share counts hidden inner layers (trousers under the coat), so it does not say what the player sees.
+- Fix: both together: `i3d_refit.mjs recentre:wystan` (spine to the body's middle) then `blenderforge/i3d_soft.py` (designed trunk weights: chest, back and mantle to the spine chain graded by height, smooth ramp to the arm weights 12-36 cm sideways; hand and forearm vertices kept, his staff strip is one). Visible tear from the battle cameras 4.81% -> 2.99%, every clip better, 1 of 624 views worse by over a point; tear_check area -18%. Coat weights rejected.
+- Prevention: on a soft hero check joint depth first (L477); judge weight changes on VISIBLE tear (`blenderforge/visible_tear.py HERO OLD NEW --sheet`: share of the hero's on-screen pixels on >3x stretched faces from the battle cameras, both sides, front and back) and then on matched frames of the most improved and most worsened views, never on the all-triangle share alone; never touch the vertices of a hand-owned strip that reads as a prop.
+- Related: L477, L167, L166, L018, L099, L008
+- Evidence: docs/sigilbound/art/BASE_BODY_PLAN.md section 11, docs/sigilbound/art/soft_pilot/*.jpg; blenderforge/i3d_soft.py SOFT["wystan"]; i3d_refit.mjs RECENTRE wystan
+
+## L479 - A stacked PR kept citing its base PR's old lesson id after lessons-merge renumbered the base, and a waiting PR's hero was remodelled under it
+- Status: solved
+- Systems: process, tooling, hero-models
+- Symptom: refreshing #94 and #131 (stacked: #131 on #94) onto main after 15 days (2026-12-20): `lessons-merge --update-branch` renumbered #94's L179 to L422 on #94, then #131's L180 to L478 when #94 was merged into it, but #131's own lines that cited L179 (L478's Related and Prevention, a MAP graph edge) still said L179, which on main is a different lesson. Separately, #94's Brega GLB conflicted: main had rebuilt Brega from his portrait (aaa/remodels-4), so his recentre of the old fused mesh no longer applied.
+- Cause: the tool rewrites only the merging branch's own new ids on the lines that branch added; an id owned by the incoming branch (the stacked base) and cited on the receiving branch's lines is neither. A hero fix on a long-waiting PR is tied to one GLB blob; another lane can replace the model meanwhile.
+- Fix: after the merge, grep the PR's added lines for the base PR's old ids and map them by hand (`git diff origin/main | grep '^+' | grep -E '\bL179\b'`). Brega dropped from #94 (main's model, colliders and tear line kept); Benedict's and Wystan's GLB blobs were unchanged on main (`git rev-parse <base>:<glb>` vs `origin/main:<glb>`), so they ship, re-measured on main's clips (tear_check 4595 -> 2689, 29556 -> 19254) and in real build 50567218050 (SBTEAR 2672 / 18807, the same as before).
+- Prevention: refreshing a stacked PR, grep its added lines for the base PR's pre-merge lesson ids. Before refreshing any hero PR, compare each hero GLB's blob at the merge base and on main; a changed blob means the fix is void, so drop it or redo it on the new model, never take either side blind.
+- Related: L179, L210, L477, L478, L004
+- Evidence: PRs #94 and #131 merges 5b26030a and fd422158; proof run 50567218050; docs/sigilbound/art/soft_pilot/realbuild_main_*.jpg
+- Update 2026-12-22: it happened again on the next refresh. #94 landed as L477, and #131's lines still cited its previous id (which main had given to the eruption lesson); brain checks pass because the old id exists. Re-grep the added lines for every earlier id of the base PR, not only the first one. #211 (face camera) was left out of the same batch: main had already solved it with whole-head framing (L411, L471).
+
+## L480 - CI checks stayed green while the game tests failed, because tee hid their exit code
+- Status: solved
+- Systems: ci, tooling
+- Symptom: main build 2370 (#314) printed "FAIL ci workflow: CLAUDE.md's sim rule ..." and "1 check(s) failed." in its checks job, and the job was green. The Release Captain's full local run failed on the same commit.
+- Cause: the step ran `dotnet run ... | tee "$RUNNER_TEMP/tests.log"` with no `shell:` key. GitHub then runs `bash -e {0}`, which has no pipefail, so the pipeline's status is tee's 0. Its comment said "bash runs with -o pipefail", which was only true for steps that set `shell: bash` (then `bash --noprofile --norc -eo pipefail {0}`). The video step's encode `| tee` had the same hole, so its warning never fired.
+- Fix: `shell: bash` on the test step; the encode pipe runs in `(set -o pipefail; ...)` so a failure reaches its warning without changing the rest of that step. CiWorkflowTests now fails if any run line piping into tee has neither.
+- Prevention: a pipe into tee, grep or head drops the left side's failure unless pipefail is on; GitHub's default bash has it only with an explicit `shell: bash`. A gate that passes while its log says FAIL is broken: when local and CI disagree, read CI's log, not its colour. The lead checked the last 60 green main builds: all say "All checks passed.".
+- Related: L001, L005
+- Evidence: run 51141942714 (build 2370) checks log; .github/workflows/sigilbound-unity.yml; unity/Tests~/CiWorkflowTests.cs
+
+## L481 - Ambrose's slit eye and forehead seam: half his face on a starved UV chart (texture fault, not rig)
+- Status: solved
+- Systems: hero-models, art-pipeline, character-td
+- Symptom: real build run 50517909329 (gear-physics review, every clip, hero page close-up): his left eye a smeared dark slit, brown hair on that side and a hard diagonal seam over the forehead; his card has two open eyes and black hair. The unlit offline renders showed the same split, so it was never a pose or shading problem.
+- Cause: TRELLIS packed the left half-face (+x) into a long coat chart at 2.1 px2/cm2 against 15.4 on the right half: the upper half-face had about 250 texels. The shader takes hue from the mip-2 blur (SigilCharacterPainted kEvenLod), so a 16 px patch also borrows its neighbours' colour; a repaint of those texels alone (tried, mirrored) still read as a blotch with a seam.
+- Fix: uv_grow.mjs moves the bad faces (chart of a seed face, inside a box) into a free atlas rectangle at the good half's density: uniform scale + move only (tangents and normal map stay valid), split vertices copy every attribute and morph target, and albedo, normal and AO are re-baked into the new place from the old UVs (unlit render unchanged, max diff 35/765). face_mirror.mjs then paints the roomy chart from the good half mirrored across x = 0, taking colour from same-facing faces at the same height (WY 3) and blending out above the mouth (--fade). Vertices 26,863 -> 26,886, tear_check unchanged.
+- Prevention: when one half of a face looks blurred or off-colour, list the head's UV islands and their texel density (face_mirror.mjs islands; uv_grow.mjs prints densities) before repainting: a chart under about 1/3 of the other side's density needs more room first. Check a face fix through the shader's colour path (hue from a 4x4-blurred albedo at the sharp brightness), not only unlit.
+- Related: L400, L008, L004
+- Evidence: unity/Tools~/models/uv_grow.mjs; unity/Tools~/models/face_mirror.mjs; unity/Tools~/artgen/sources/ambrose/v2/README.md
+
+## L482 - Ysolde's whip trails out to her side: a hanging weapon aimed down-forward reads as wrapped round the legs from the battle camera
+- Status: solved
+- Systems: animation, character-td
+- Symptom: real builds 50517909329 / 50564851276: the whip's floor end lay in front of her feet (Idle), the taut chain hung over her legs (Cast), the wind-up laid it over her hair (Strike-1) and the crack crossed her waist and chest (Ult-2/3).
+- Cause: chain_set.py aimed her carry down and a little forward, held the Cast chain before her, wound the Strike overhead and cracked the Ult down across her body. In 3D the whip kept 18-30 cm from her, but from the elevated battle camera it crossed her silhouette.
+- Fix: guard aim out to her side (V(-0.72, -0.05, -0.69)), Cast = the whip held out at her side while the free hand throws, Strike wound out to her right and back, Ult cracked to her right-front. gear_sim (ch tools ysmetric.mjs, links 2-12 vs leg/torso capsules): legs Idle 18.6 -> 29.7 cm, Strike 20.9 -> 31.7, Cast 19.1 -> 28.0, Hit 2.2 -> 14.9, Shoot 0.3 -> 16.5; torso and head 30+ cm. Aiming the carry back as well trailed the floor end onto her rear heel (0.3 cm): out, not back.
+- Prevention: a hanging weapon longer than the hand's height rests out to the side, never forward or back; measure the simulated chain against the body per clip (not the rigid bind shape clearance.mjs reads) and look from the real camera angles.
+- Related: L008
+- Evidence: unity/Tools~/blenderforge/chain_set.py POSES ysolde
+
+## L483 - Ysolde's neck got worse because shaded skin passed the hair-colour test
+- Status: solved
+- Systems: hero-models, character-td
+- Symptom: real build 50693317486: dark and skin-coloured shards under her jaw, flecks at the temple and hairline. The collar an earlier pass fixed was clean.
+- Cause: the skin under the chin is red and shaded, so the hair test took it; clean neck faces were moved, re-normalled and repainted. Round 2 had widened the repaint, so more of them showed. The hairline paint also blended shared edge texels twice (dark spider lines) and skipped shaded skin.
+- Fix: ysolde_bob.py round 3: below the jaw only dark faces (luminance under 80) are hair; the class is read by position; near the neckline former hair is vest unless skin is all round it; pressed hair takes the body's normals; round 2's shoulder speck passes are removed; the fold beside her eye goes onto a surface fitted to the skin round it. tear_check 145 cm2 (was 115), ok.
+- Prevention: before repainting by a colour class, plot the class's luminance: two clumps mean two materials. When a fix makes a new fault, render the versions before it side by side and undo the step instead of patching on top.
+- Related: L008
+- Evidence: unity/Tools~/blenderforge/ysolde_bob.py; clip-ysolde-face of run 50693317486
+
+## L484 - Pale patches on dark cloth and hair were surface directions pointing away from their own triangles
+- Status: open
+- Systems: hero-models, character-td, shaders
+- Symptom: a grey-white ragged patch on Ysolde's nape, a pale knee and thigh when she raises her leg, white slivers inside her hair loops, pale rags on Ansel's kneeling robe. The paint was clean, and the offline lit view showed nothing.
+- Cause: the game's edge light brightens a surface seen edge-on, judged by the stored direction, and takes no baked shade. Three ways to a wrong direction: stored normals turned over by 90 degrees and more from their triangles (hundreds of points per hero, left by mesh repairs); a wide pelvis-to-thigh weight blend, so on a raised leg the direction lags up to 60 degrees behind the shape; inner walls of hair loops, which really are edge-on.
+- Fix: normal_fix.py (directions rebuilt from the surface round the point), thigh_follow.py (front of the thigh follows the leg; the back stays, or it comes through the skirt; a steeper blend tore the hip in Run, tear_check caught it), loop_inside.py (inner hair walls turned to the front).
+- Prevention: for any pale patch, render shadow_view.mjs with `--mode facing` (stored direction) beside `--mode flat` (the triangles) in the clip and frame of the fault. Dark in the first and light in the second is this fault. Do it before touching paint.
+- Related: L454
+- Evidence: builds 50811989857 and 50811990270 (Run, BigHit, back views); unity/Tools~/blenderforge/normal_fix.py, thigh_follow.py, loop_inside.py; the real-build proof is still to come
+
+## L485 - A repair of surface directions undid the ones that were set on purpose
+- Status: open
+- Systems: hero-models, character-td, tooling
+- Symptom: a pale frame round Bastian's closed eyes, a flat light grey inside of his open mouth and a pale speck on his closed lips (run 50841339990). Ansel and Ysolde had the same frame, not yet seen in a build. The offline pictures looked fine.
+- Cause: normal_fix.py (L484) turns a point toward its own triangles. Eyelids share their rim with a hidden back cover, so the rim was turned backwards; the mouth's faces had one direction by design and got one each. The offline preview left the edge light out, and only the open-eyed face was checked.
+- Fix: lid_facing.py gives the lids the direction of the skin round them, the mouth one direction, and the edges of the lips a softer one. normal_fix.py now skips everything Blink moves and every part painted from one spot. shadow_view.mjs draws the edge light (--edge) and can put a face shape on (--shape); both faults show on the old models.
+- Prevention: after any change to directions run shape_facing.py (every shape, every hero: 0% on Blink) and look at Blink and JawOpen with the edge light on. Reproduce a build fault offline before fixing it.
+- Related: L484
+- Evidence: frames 967 to 969 of run 50841339990; unity/Tools~/blenderforge/lid_facing.py, shape_facing.py; the real build still has to confirm it
+
+## L486 - A thinned model kept its shape and lost its shading: gloves in shards, straps in chips on Low
+- Status: open
+- Systems: hero-models, character-td
+- Symptom: proof 50841339990, Low quality on the hero screen: Ambrose's left glove ended in pale lilac shards and Bastian's chest straps in white chips. High quality was clean, and the offline previews (no edge light) showed nothing.
+- Cause: meshopt simplify measures shape only. Fingers and thin straps collapsed, and the vertices left over carried normals from round the corner, which the edge light turns pale.
+- Fix: prepare-models LOD_SHADE gives them simplifyWithAttributes with the normals (weight 0.3, error 0.02) and keeps finger skin whole; 8,103 -> 9,069 triangles for Ambrose. Bastian also keeps his hair, torn cowl, straps, buckle and chain hand whole, which fits under the 60% ceiling (9,842) only because his doubled hands went first. Ansel and Ysolde weigh the normals only (hood lining pale pink on Low, 1179-face-ansel-low-menu), same triangle count. Not for all: it opened small cracks in Dorian's coat at the same count.
+- Prevention: look at the Low hero-screen shots of every new hero, hands and straps included, not only the face. Preview with `shadow_view.mjs` (its edge light is on by default): a patch whose normals are wrong lights up offline as it does in the game. meshopt's Prune drops chain links, so never use it on a chain hero. Its Permissive flag thins across texture seams but smears black over skin and boots. When a Low model looks wrong, count its triangles per bone first: one dense part can eat the budget.
+- Related: L485
+- Evidence: unity/Tools~/models/prepare-models.mjs; run 50841339990, 1008-face-ambrose-low-menu-Neutral.jpg
+
+## L487 - Near-black cloth read pale in sunlight whatever it was painted: the shader's lift for dark paint, not the paint
+- Status: open
+- Systems: hero-models, shaders, character-td
+- Symptom: builds 50862509185 and 50862357931, sunlit and from behind: Ambrose's charcoal coat pale blue grey, Bastian's dark cape lilac, Ysolde's oxblood leather pink, Ansel's crimson robe fire red. Two sheets were ready before the lead held them against the cards.
+- Cause: in battle the shader adds up to 0.0425 linear of grey to dark paint (_SigilLift, for heroes nobody could see in the dark) and then lifts anything still dark toward 0.05. Paint at 0.013 leaves at 0.053, four times as bright and half as saturated; black paint comes out almost the same, so darker paint cannot fix it. Rim, sheen and occlusion were not the cause.
+- Fix: ClothLiftOf (share 0.15) with the cloth marked by the mesh colour's green (blenderforge/dark_cloth.py), so skin, stone, steel and straps keep the full lift; the paint a step darker. Expected in sunlight: coat 80,82,92 -> 39,41,52; cape 115,99,117 -> 69,61,70.
+- Prevention: before a sheet, put the sunlit back view and a battle frame beside the PORTRAIT, not beside the old model. The displayed luminance in sun is about 1.75 x the lifted paint (within 10% on four heroes); dark_cloth.py prints it and `shadow_view.mjs --lift 1` draws it. This partly replaces L459's "aim darker": below about sRGB 45 paint stops helping.
+- Related: L459, L394, L324
+- Evidence: unity/Tools~/blenderforge/dark_cloth.py; SigilCharacterPainted _ClothLift; the next real build decides it
+
+## L488 - A chain-weapon carry is judged per body: build the checks once (chainkit), re-key per body
+- Status: decision
+- Systems: animation, character-td, tests
+- Symptom: each flail hero (Ilsabet, then Bastian's first try) grew its own one-off sweep scripts with the hero hard-coded, and the old scratch sweep counted each 1/60 s step as 1/30 s, doubling every overlap time it reported.
+- Cause: no shared spec for chain weapons: cameras, what is measured, rest and swing rules lived in throwaway scripts.
+- Fix: unity/Tools~/models/chainkit (weapons.json spec per kind and hero, lib.mjs replay from the idle, sweep.mjs screen check, clearance.mjs 3D check, grip_frame.mjs) and blenderforge/chain_set.py (the 16-clip template run inside make_hero_clips.py). Re-keying a new body = its POSES row, a build, both checks, a frame review.
+- Prevention: a new chain hero goes through chainkit/README.md; timings come from sweep.mjs, never ad-hoc scripts.
+- Related: L354, L377, L378
+- Evidence: unity/Tools~/models/chainkit/README.md, unity/Tools~/blenderforge/chain_set.py (branch claude/chain-heroes-clips)
+
+## L489 - A kit shirt turned into bare skin keeps its collar, placket and toggles: paint by the shirt's own faces, not by height bands
+- Status: open
+- Systems: hero-models, tooling
+- Symptom: Bastian card match (blenderforge/bastian_card.py, kit hero patched in place, L359). Repainting his shirt shell as a bare torso left a raised placket box and toggles down his chest, a stand collar that read as skin flaps, a grey cord across the chest (a clavicle groove painted onto the collar rim faces) and grey texels in the collar notch; height/radius bands for the collar caught single shoulder faces (dark blotches beside the strap); a sliver fix that gave every face its corner texels painted neighbour charts' colours into the skin; the hood's cowl let the cape's old tie band show across the throat.
+- Cause: the kit shell is a garment: its relief (placket, toggles, collar rim) is geometry, not paint, and its UV corners touch other charts. Bands in 3D (y > k, r < k) cut across faces, so neighbouring faces of one surface got different materials.
+- Fix: press the placket strip onto a fitted chest curve (flatten_placket), drop the cape tie band (53 faces, the cowl covers the cut), paint the collar by face (up-facing faces round the neck above the collar seam + its rim) as the hood's cloth wrap, give a face with no texel centre only its centroid texel, repaint the notch neck as plain neck skin, scalp texels under the hair with hair colour (forehead kept by depth).
+- Prevention: before painting a garment shell as skin, render its UV charts with wire round the neck and chest and list raised boxes; choose paint regions per face (normal + seam) and close-up every region edge at 0/40/-40 deg before the sweep; never write texels at a face's UV corners.
+- Related: L359, L354, L039
+- Evidence: unity/Tools~/blenderforge/bastian_card.py (flatten_placket, collar, raster); scratchpad bast9/p1_neck.png, before_after.jpg
+- Pass 2 (2026-12-18): a draped hood that rides on the cape took its height from the cape's vertices, but the kit cape's faces are up to 80 cm long, so columns past its top found only hem vertices and the hood's torn edge hung to y 1.03 as two triangles torn across the back (tear_check area 588 -> 1337, Sword_Attack 2). Fixed by sampling points over the faces (8 mm) and limiting the drop per row to 3.5 cm past the body's edge. An open collar notch showed the background in the ult's face views (back faces culled through the hole); the hood's sides now meet low across the throat. Prevention: fit added cloth to points spread over the faces, never to vertices of a low-poly part, and run tear_check after every added piece (it found what the sheets hid).
+
+## L490 - Floor grip is proved by how far a resting end slides while its hand is still, not by how far it moves
+- Status: open
+- Systems: rig-runtime, tooling, character-td
+- Symptom: Bastian's flail (claude/bastian-clips, body hero-solids aeccfabb) had FloorGrip taken out until a proof existed (SpringTests 6i opt-in). The first measure, the ball's travel relative to the pelvis, read 310 cm in Death with or without grip: it counted the whole body falling past the ball.
+- Cause: a ball dragged by a moving hand is meant to move; only travel while the holding hand is still is sliding. With that measure the preview showed it plainly: without grip the ball slid 54 cm (Death) and 52 cm (Defeat) away from his lying hand, out of view; with 0.8 it moved 13 and 6 cm.
+- Fix: gear_sim metrics.json slide_cm = the chain end's floor travel (end below 15 cm) on steps where the chain root moved under 0.5 mm; bastian:chain FloorGrip 0.8 with the numbers in SpringRigs and SpringTests 6i. Also the shackle kind is a hanging weapon (weapons.json screenHeld false, as censer/anchor/hook/whip): from the camera on its side a ball beside the hip always crosses the thigh, so held poses are judged by 3D clearance (Bastian: legs 16.7 cm in Idle) and the frames.
+- Fix 2 (PR #271 checks, cape_legs.mjs): his own clips pushed the cloak into his legs. Two causes:
+  - The kind's lunges reached the rear leg back under the cloak (Strike 7.7 cm, Ult 6.7 cm). His moves now use _short_steps(SWING_ONE, back=0.2, drop=0.4); the contact times are unchanged.
+  - The gate judged Sig_Bastian_Death, which is Death01 re-keyed, as standing (2039 vertex-frames lying on his cape). cape_legs NOT_JUDGED now also matches Sig_<Hero>_Death.
+  Result: 37 vertex-frames at 1.6 cm against the line's 35 at 1.5 cm. Re-key a caped hero's chain moves with `node cape_legs.mjs HERO` before pushing.
+- Prevention: to opt a chain into FloorGrip, run gear_sim --carry on the clips where it lies (Death, Defeat, any ground hit) with grip 0 and with the value, compare slide_cm and the frames, and write both numbers in the 6i comment.
+- Related: L354, L378, L488
+- Evidence: unity/Tools~/models/gear_sim.mjs (slide_cm), unity/Assets/Sigilbound/Core/Kit/SpringRigs.cs bastian:chain, unity/Tests~/SpringTests.cs 6i, unity/Tools~/models/chainkit/weapons.json shackle
+
+## L491 - Prove the preview and the game really differ (same frames, bake log) before blaming the runtime
+- Status: solved
+- Systems: rig-runtime, character-td, tooling
+- Symptom: real build 50517909329: Ysolde's whip hung from her hand and lay round her feet (Idle, Walk, Hit, Support), hooked up her shin in Cast and crossed her waist and chest in the Ult. A low front gear_sim view looked clean, so the gap was blamed on the skeleton library (her clips reach the game as Humanoid muscles; a wrist-aimed weapon seemed lost).
+- Cause: wrong diagnosis. A stored weapon-hand turn applied after the muscle pose shipped in build 50564851276 and changed no pixel: the bake's SBHUMAN lines showed the muscles already kept the hand within 1 deg of the raw clip, and gear_sim's node positions (hand 0.96 m, chain straight down beside the leg, the last links on the floor curving in front of her feet) matched the build's SBGEAR heights. The game showed what her clips make; the elevated battle camera made a whip 18 cm in front of her feet read as wrapped round her shins.
+- Fix: the runtime change was reverted (unused code is upkeep); her moves were re-keyed (L482).
+- Prevention: before a runtime fix for "the game differs from the preview", compare the same frames from both with numbers: the build's SBGEAR node heights and the bake log against gear_sim node positions (simulate(..., onFrame) reading world[]), and render the preview from the real camera angles (battle el 33, az 55 and back), not a low front view. Only a measured difference justifies runtime code.
+- Related: L039, L008, L004, L482
+- Evidence: SBHUMAN and SBGEAR lines in run 50564851276 (claude/bastian-clips 3c221026); revert in the L482 commit
+
+## L492 - A five-hero clip tour ran on real time: the chains got 4 solver steps a frame and lagged the body
+- Status: solved
+- Systems: tooling, character-td, rig-runtime
+- Symptom: real builds 50517909329, 50564851276 and 50570261210: Ansel's censer stood up off his hand (Defeat-0/1), tucked into his robe hem (Win-0); Dorian's anchor lay up his forearm (Win-0); Bastian's ball stood up as he lay (Death-3/5) and stuck out stiff while kneeling (Defeat-1/2). A different set each build: Bastian looked worse in the second build with no change to his chain.
+- Cause: the game-time capture (Time.captureFramerate = 30) and the idle settle ran only when `proof` was true, and proof needs three heroes or fewer (ClipBothSidesList). The tours named five, so every frame ran on real time, about 0.2 s headless. The solver catches up at most MaxSteps (4 x 1/60 s) a frame and drops the rest, so the chains moved at a third of the body's speed and trailed in odd places in the shot. It was never a reset: SBPOSE gear=steps=4 dt=0.19-0.21 on all 648 shots of 50570261210, no frame over ResetDt (0.25 s). The first fix (keep game time up to the shot) was right but inside the proof-only branch, so it never ran.
+- Fix: ShotsMode `gameTime = shoot && _clipExplicit` drives captureFramerate and the idle settle for every named-hero tour; `proof` only adds the face frames. Proven in run 50584134930: SBPOSE gear=steps=2 dt=0.033 on all 648 shots, all 11 faulty frames fixed (main: PR #291).
+- Prevention: before blaming a solver theory, read the log line that measures it (here SBPOSE gear=steps/dt), and check that the fix's branch runs in the build being judged (hero count, flags). Every capture that shows physics runs on game time up to the shot.
+- Related: L005, L490, L491
+- Evidence: unity/Assets/Sigilbound/Client/ShotsMode.cs (clip loop, gameTime), Core/SpringSolver.cs MaxSteps, run 50570261210 br_motion/shots.log
+
+## L493 - A kit face's grey centre line and dark under-eye wedges were unpainted gutter and sub-texel shading pieces, not a UV seam to weld
+- Status: open
+- Systems: hero-models, tooling, character-td
+- Symptom: Bastian, real build 50517909329 (hero page close-up): a grey line from the forehead down the nose to the chin, and a dark triangle under each eye (black under one, grey under the other).
+- Cause: (1) a kit face is two mirrored UV islands of about 30 x 45 texels (one texel is 3-4 mm of face) meeting on the centre line. The card pass (L489) recoloured the texels inside the islands, but the gutter round them kept the kit's grey skin; bilinear sampling, ETC1S and the mips pull it 1-2 texels over the edge. (2) The kit's face shading (under-eye wedges, nose bridge and tip, nostril, philtrum, mouth-corner and under-lip pieces: 28 pieces, 1-5 triangles each) are separate triangles with their own UV islands of 1-3 texels, some under one texel. The recolour never reached them, and the sub-texel ones sample the black between islands. Their AO and normal texels are as random (AO 0 on one wedge). The two 5-texel jaw strips under the chin were grey the same way.
+- Fix: blenderforge/bastian_face.py. Centre texels of each half take the same half's band beside them, the halves meet at their mean on the line, the gutter is filled 6 texels from the nearest face texel (only texels no face covers). Each shading piece gets the UVs of the face skin under it (closest point on its side's half), so it shows that skin's albedo, AO and normal at every mip and cannot be seen; the black mouth slit and the eyes are kept. 110 of 22413 UVs changed; positions, faces, weights identical; other pieces' albedo texels identical before the JPEG re-save.
+- Prevention: when a pass recolours a kit hero's skin, list every Head piece by its UV island size first. Islands under 4 texels cannot hold a colour through ETC1S: point their UVs at the surface they sit on instead of painting them. Fill the gutter of every recoloured island with its own colour, never leave the old palette there. Proving "nothing else changed" on an albedo: compare covered texels before the JPEG save (exact) and re-save with the source's quantisation tables (here mean 0.23, max 11 of 255 outside the face); the ETC1S copy differs everywhere by a few levels because its codebook is global, so judge that one by the wide render.
+- Related: L489, L359, L004
+- Evidence: unity/Tools~/blenderforge/bastian_face.py; calibrated proxy sheet scratchpad bface/bastian_face_before_after.jpg (front, 3/4 both sides, battle camera el 33 az +-70, wide). Not yet seen in a real build (L004).
+
+## L494 - Bastian's torn hairline was a hollow head behind the fringe plus tiny unpainted tufts; the face's small pieces cover real gaps
+- Status: open
+- Systems: hero-models, tooling, character-td
+- Symptom: real build 50517909329, after the face fix (L493): the hairline read as jagged spikes with a torn edge and a light triangle at each temple, and a pale line pattern ran down the back of his scalp.
+- Cause: (1) there is no scalp under the kit fringe: between the top edge of the face halves and the hair cap the camera sees the inside of the back of the hair, which is culled, so the scene shows through between the tufts and at the temples. (2) The forehead tufts and 40 other small hair pieces sit on UV islands under 4 texels and were never darkened (light grey spikes, pale slivers). (3) The hair is 11 UV islands whose gutter kept the kit's light grey: the pale lines on the back are the same gutter bleed as L493. The game also takes a dark texel's hue from a blurred copy of the atlas, so skin or grey beside a hair island tints it.
+- Fix: blenderforge/bastian_hair.py (run once, after bastian_face.py). Gutter within 8 texels of each hair island filled with its own colour; the 53 small pieces and tufts get one UV deep inside the largest hair island; the forehead's top strip above y 1.766 (1.745 at the temples) is painted hair, so the hairline is even with the tufts' tips over it, as on the card; a hair-coloured backstop inside the head behind the hairline, temple to temple, 6 mm under the surface (22 vertices, 20 triangles, Head only: 18997 of the Epic band's 19000). See-through pixels on the head at 400 px: front 327 -> 101, 3/4 551 -> 152, battle camera 724 -> 254 (what is left is under the brows and behind the ears, as before).
+- Prevention: before calling a kit head's small pieces decoration, take each one away and count see-through pixels (holes.py style: first surface met is a back face). A first try re-used ten of the face's hidden shading pieces as the backstop and opened the nose bridge and the mouth corners: those pieces stand over real gaps in the face halves. Count holes from the battle camera (el 33) as well as the front: a fringe hides a hollow head only from below.
+- Related: L493, L489, L035, L004
+- Evidence: unity/Tools~/blenderforge/bastian_hair.py; calibrated proxy sheet scratchpad bface/bastian_hair_before_after.jpg (front, 3/4 both, battle camera both, back, back el 33, top). Not yet seen in a real build (L004). The back of the hair still shows two slightly different browns either side of the centre (the blurred-hue rule on two islands), with no line between them.
+- Pass 2 (2026-12-19, crown flecks and two browns): the proxy sheet still showed dark purple flecks on the crown from the battle camera and two browns either side of the back centre. Flecks: six loose hair locks (7-13 triangles) had passed as "big" islands; they are painted half as bright as the cap (16,14,15 against 33,28,25) with AO down to 2 of 255, which the game lifts, tints and rims. Every hair piece of up to 16 triangles now sits on the plain hair texel (cap colour, AO 252, flat normal). Two browns: a warm near-black falls between ETC1S's 5-bit base colours (steps of 8), so one block becomes (33,33,25), olive, and the next (33,25,25), red-brown, and the 2.8x dark lift with its saturation boost shows it; an even painted hue did not help. All hair texels are now a grey of their own brightness (black hair, as on the card). Prevention: paint darker than 74/255 must be hue-free or sit on the 8-step grid, and "small piece" tests need a triangle count as well as an island size. bastian_hair.py is re-run from the mesh bastian_face.py wrote, not on its own output.
+
+## L495 - A one-hand chain strike's overhead wind-up drags the chain across the hero's face
+- Status: solved
+- Systems: animation, character-td
+- Symptom: real build 50584134930, Bastian Strike-0: at the wind-up the chain dropped across his face and chest, the ball hidden behind him.
+- Cause: the shared SWING_ONE Strike heaves the fist up and back above the shoulder (K4); the hanging ball is pulled up behind the head and its chain falls over the face toward the camera.
+- Fix: chain_set.py POSES bastian Strike K4 swings the fist back low behind the hip (V(-0.6, 0.5, -0.62), V(-0.5, 0.8, -0.3), aim V(-0.3, 0.9, -0.3)); preview from the tour and front views: no chain over the face, sweep clean.
+- Prevention: a hanging chain weapon's wind-up keeps the fist at or below the shoulder, or the chain falls over the head; check the wind-up frame from the tour view.
+- Related: L490
+- Evidence: unity/Tools~/blenderforge/chain_set.py POSES bastian Strike
+
+## L496 - Tiny face charts plus black gutter make dark streaks through the shader's hue blur
+- Status: solved
+- Systems: hero-models, character-td
+- Symptom: real-build head close-ups (50595134761): Bastian had dark streaks under both eyes and down his cheeks; Ambrose's eyes sank into shadow. Offline renders with plain texture sampling looked clean, and AO emulation did not reproduce it.
+- Cause: SigilCharacterPainted takes hue from a mip-2 (4x4) blur. Bastian's face halves were about 30x45 texels with black gutter round the eye holes, so the blur pulled black into the skin hue along every chart edge. Ambrose's eye region had the same problem on a smaller scale.
+- Fix: uv_grow.mjs gained `--extend H` (pad the maps with rows, rescale v) and `--in DIR` (chain grows), and gave each face half its own large strip. face_clean_bastian.py re-points the L493 shading pieces into the grown halves, softens dark cheek texels and fills the gutter with the nearest texel. Ambrose: grown eye charts plus painted eyes (eyes_ambrose.py).
+- Prevention: when a face fault shows in the real build but not offline, emulate the colour path (hue from the mip-2 blur, brightness from the sharp texel) before blaming AO or the rig. Any face chart under about 64 texels across needs a grow or a gutter fill.
+- Related: L481, L493
+- Evidence: unity/Tools~/models/uv_grow.mjs; unity/Tools~/blenderforge/face_clean_bastian.py, eyes_ambrose.py; commits a3fe516cf, 03312e1ec
+
+## L497 - Grey or dim face paint fails the shader's skin test and reads as dark streaks on the phone
+- Status: solved
+- Systems: hero-models, character-td
+- Symptom: after L496, Bastian's real-build head close-ups (50677713940) still had dark streaks under both eyes and down the cheeks. Offline colour-path renders (hue from the mip-2 blur, L496) looked clean.
+- Cause: SigilCharacterPainted gives skin (wrap scatter, broad highlight, half normal detail) only to texels that pass a hue/saturation/value test on the blurred albedo (saturation 0.18-0.75, value above 0.38-0.5, red hue). Greyish or dim smears under the eyes, beside the nose and on the forehead failed it, lost the warm skin light and went dark. UVs, KTX, AO, normal map, vertex normals, LOD1 and poke-through were all ruled out first.
+- Fix: skin_band.py pulls every skin-like texel of the face box (r > g, not very dark) into the face's median hue band and raises saturation and value to at least the skin thresholds, then fills the gutter. Bastian: `--box -0.13 1.50 -0.07 0.13 1.90 0.20`.
+- Prevention: for any face fault seen only in the real build, render the shader's skin-factor map (skin test on the blurred albedo) next to the colour path; any non-skin hole inside the face is a streak on the phone.
+- Related: L496, L493
+- Evidence: unity/Tools~/blenderforge/skin_band.py; real-build frames 402-404 of run 50677713940
+
+## L498 - Dark streaks under Bastian's eyes were his own cast shadow, not paint, and two repaints could not touch them
+- Status: solved
+- Systems: hero-models, character-td
+- Symptom: after L497's skin-band repaint the streaks under his eyes and down his cheeks were still in the battle frames of the next real build, while the hero card was clean.
+- Cause: a self-shadow. The hero page sets the shadow term to 1 (_SigilStudio), battle, home and the clip tour do not. An offline shadow map (shadow_view.mjs) with the sun 75-80 degrees high reproduces the combs under the eyes and the striped neck; the battle key light at 44 degrees does not. Removing lashes, brows and eye pieces did not clear them: the face shades itself. L497 named the skin test as the cause; that was wrong for these streaks.
+- Fix: a per-hero shader setting, off by default (_SoftShadeRect, _SoftShade; HeroModels.SoftShadeOf): 0.7 of the sun's shadow is lifted inside the UV rect that holds Bastian's head and neck skin. His neck had the same stripes, so uv_gather.py moved his neck, ear and jaw pieces whole into free atlas space beside the face. The rect tests v as 1 - uv.y only (textures are stored bottom row first), because the mirrored place holds other parts. SoftShadeTests: with no row, the shadow term is bit for bit as before. Real build 50747746281: the bands under his eyes and the neck stripes are gone in the home arena, very faint cheek bands are left, and small battle frames look clean.
+- Other heroes: an offline pass over the roster (sun 78 degrees, 63 of 160 faces measurable) ranked 13 above Bastian for shadow detail, mostly nose and brow shadows, and none showed his combs under the eyes. That is weak evidence, since the same view shows his only faintly. Nothing was changed for them; judge them on real-build head close-ups.
+- Prevention: clean on the card and faulty in battle means shadow first: render --mode shadow and lit in shadow_view.mjs (debug view 7 in the build) before any repaint. Record which arena sun lit the faulty frame.
+- Related: L497, L454
+- Evidence: unity/Tools~/models/shadow_view.mjs (--soft); unity/Tests~/SoftShadeTests.cs; unity/Tools~/blenderforge/uv_gather.py; clip-bastian-front and head-bastian-front of run 50693047125
+
+## L499 - Skin over the cape and a point at the hip were rest-pose shapes, not motion faults
+- Status: solved
+- Systems: hero-models, character-td
+- Symptom: Bastian's armpit skin lay over his cape from behind; a robe panel stuck out at Ansel's hip.
+- Cause: Bastian's cape cut through his ribs by up to 2.5 cm in the rest pose; Ansel's robe flared to 24 cm with a ridge 5 cm clear of the belt.
+- Fix: cape_sides.py pushes the cape's sides out from the body axis to 1 cm outside the torso and relights the cloth that was baked black inside the body; robe_hips_ansel.py eases the hips in to a line that narrows to the belt. 56 frames each (14 clips, 4 moments) show neither fault offline; spring motion is only in the real build.
+- Prevention: draw horizontal sections of the rest pose before touching weights: a cut visible there cannot be fixed in motion. cape_clear.py only pushes straight back, so it does not help at the sides. Cloth pulled out of a body needs its albedo and AO relit.
+- Related: L503
+- Evidence: unity/Tools~/blenderforge/cape_sides.py; robe_hips_ansel.py; clip-bastian-back of run 50693047125
+
+## L500 - Reshape the head he has: Bastian's portrait face without a new model
+- Status: open
+- Systems: hero-models, character-td
+- Symptom: after four rounds of clean-up the fresh reviewer still found Bastian too young, lean and mild: every round had fixed faults on the wrong face.
+- Cause: nobody had put the head next to the portrait at the same size; the rounds compared new with old.
+- Fix: bastian_brute.py moves the vertices he has (jaw, chin, neck, brow, nose, mouth corners); bastian_paint.py paints by position on the head in metres, so front, sides and leftover pieces agree. No triangle added, no paid generation. Real build and owner still to confirm.
+- Prevention: put portrait and head side by side before the first fault list, and settle proportions before paint. Moving a brow can open a hole it used to cover: look for what shows through.
+- Related: L472, L501
+- Evidence: unity/Tools~/blenderforge/bastian_brute.py, bastian_paint.py; unity/Assets/Resources/Portraits/portrait_bastian.jpg
+
+## L501 - Face shapes on modelled eyes and lips
+- Status: open
+- Systems: hero-models, character-td, tooling
+- Symptom: Bastian's first shapes tore a crack at the mouth corner, left one lip point behind, and his resting eyelids covered his eyes.
+- Cause: face-rig.mjs chose moving vertices one by one, so copies of one point could part. Touching lips have points almost on top of each other, and height cannot tell which lip they belong to. The lid was fitted over the overhanging brow and gaps in the eyeball.
+- Fix: copies share their normal; "lips": true in face_rig.json sorts points by the faces they carry; the lid's depth is limited to the eye opening. The hidden back halves of the eyeballs and 52 hair splinters under the hair paid for the lids; he now has 18927 triangles. On Blink the lashes and eyeballs step back into the head, or they poke past the lid's outer corner. A slit of dark mouth showed at one corner of the open mouth and four small holes in the inner ears let the inside show: both closed.
+- Prevention: look at every shape from the front and at 30 degrees. The mouth landmark is the line where the lips meet in the mesh, not the painted line. In FACE_LOCK lock features, not the hair, or pruning drops small loose parts such as eyes.
+- Related: L472, L500
+- Evidence: unity/Tools~/models/face-rig.mjs, face_rig.json, prepare-models.mjs; unity/Tools~/blenderforge/face_lids.py
+
+## L502 - A shader patch bounded by a texture rect ends in a visible edge on the model
+- Status: open
+- Systems: hero-models, character-td
+- Symptom: with the soft face shadow added to Dorian and Ansel, a hard angular line ran down the temple where the lit face met the shaded hair.
+- Cause: the rect holds one texture piece, and on the head that piece stops at the temple. Everything inside had its shadow lifted, the next triangle had none. Bastian's and Ysolde's pieces end under hair and collar, so the first heroes did not show it.
+- Fix: soft_fade.py stores a fade in the vertex colour's alpha (0 at the rim, 1 from 24 mm inward) and the shader multiplies the lift by it. Models outside SoftShadeOf are unchanged. Ysolde and Bastian keep the full lift: a fade would bring the shadow back on her cheek.
+- Prevention: look at the border of any effect limited to a texture area, with the sun on the far side, not only at the spot it was made for.
+- Related: L498
+- Evidence: unity/Tools~/blenderforge/soft_fade.py; SigilCharacterPainted.shader; unity/Tests~/SoftShadeTests.cs
+
+## L503 - Two pieces that meet need one surface, one set of weights and one paint
+- Status: open
+- Systems: hero-models, character-td
+- Symptom: both of Bastian's upper arms ended in an open ragged sleeve edge above the elbow, with a gap and loose chips, visible at battle distance.
+- Cause: the body and the forearms are separate pieces that only overlap. Each had its own outline, weights and colour, and the forearm's toothed open edge showed in the slots.
+- Fix: bastian_arms.py lays both on one arm surface, draws the forearm's open edge up under the sleeve as a backing, gives both the same weights by distance along the arm and paints the band by position. No triangle was added. A centre line 2 cm off (taken from the bounds with the hand in them) first left a black patch on the front of the arm.
+- Prevention: look at every joint between pieces from eight sides and in a bending clip. Take a limb's centre from a slice, not from the bounds of the piece.
+- Related: L500, L484
+- Evidence: build 50811989857; unity/Tools~/blenderforge/bastian_arms.py
+
+## L504 - A hero wore both hands twice: 2,438 triangles nobody could see
+- Status: solved
+- Systems: hero-models, character-td
+- Symptom: Bastian's Low model could not get under the 60% triangle ceiling while keeping his hair, cowl and straps. The pull was to raise the ceiling for him; HeroTextureLodTests refused it.
+- Cause: counting triangles per bone showed 4,216 in the hands on 1,252 points. Both hands and forearms were in the mesh twice, same points, colours and weights, on different texture spots. Main ships it too.
+- Fix: blenderforge/drop_doubles.mjs removes the copy drawn first (ZTest LEqual shows the last one, so the picture stays); 18,927 -> 16,489 triangles, 22,739 -> 19,903 vertices.
+- Prevention: when a model will not fit its budget, count triangles per bone and look for exact doubles before raising the budget or thinning visible parts.
+- Related: L486
+- Evidence: unity/Tools~/blenderforge/drop_doubles.mjs; unity/Tools~/models/heroes_hd/SB_Hero_bastian_HD.glb
+
+## L505 - A dark cape lying flat read pale lilac: the edge lights, not the paint of its inside
+- Status: open
+- Systems: hero-models, shaders, character-td
+- Symptom: build 50888578902 (05e573178), High and Low: when Bastian lies dead on his back, the cape beside him reads pale lilac, though its paint was darkened and reads dark when he stands.
+- Cause: the inside and the outside carry the same paint (41,35,41 and 43,38,44). A cape lying flat is seen edge-on over its whole width from the battle camera, so the rim, dark-paint rim and key edge light (all added, not multiplied by the paint) cover all of it in purple-white. Leofric's calm-cloth rect (L454) could not be used: no UV rect holds only Bastian's cape (every rect that covers it holds over 1000 other triangles).
+- Fix: _CalmMark / HeroModels.CalmMarkOf: cloth marked with the mesh colour's blue 0 (dark_cloth.py --calm) counts as calm cloth; Bastian's cape keeps 0.15 of the edge lights where it turns edge-on.
+- Prevention: after darkening cloth, look at it lying flat (the hang-lie shots) as well as standing; a dark part's lit look comes from the edge lights as much as from its paint.
+- Related: L487, L454
+- Evidence: build 50888578902 frames face-bastian-{high,low}-hang-fall-front; the next build decides it
+
+## L506 - Cloth that faced the camera lit as a silhouette (its stored normals pointed the other way); a Low chain on the floor stood in a column; a falling hand sank through the floor
+- Status: open
+- Systems: hero-models, shaders, gear-physics, character-td
+- Symptom: build 51145124346 (Bastian, after L505): the turntable still showed near-white lilac inside the cape between his legs and beside both knees (3.6-4.7 s). In the lying and falling hang shots on Low no chain showed and the ball sat at his fingertips. In the High fall his left forearm seemed to end in a stump with the hand lying apart.
+- Cause: 55 cape faces (856 cm2) had corners whose normals pointed against the face: 26 lining triangles wholly, the rest (big hem faces up to 163 cm2) with one corner off, so the shader read dot(n, v) < 0 as a silhouette and gave them the full rim and the dark-paint edge boost. The calm-edge fix keys on cloth turning edge-on and could not reach faces that look at the camera. The pale bits beside the knees were the cape's lower corners, not boot tops (the boots have no flipped faces). On Low (kinematic) LowHang points each bone straight down; from a hand on the floor the floor pushed every link back up, and the chain stacked under the ball. The wrist: Bastian had no ground clamp, so his own Death put his left hand 12 cm under the floor mid-fall and his whole lying body 8 cm under; from behind the forearm ended where it met the floor. A first reading blamed his dark cuff on the dark ground; the lead saw the cuff was lighter than the ground, and measuring the clip settled it.
+- Fix: blenderforge/cloth_normals.py gives every flagged corner a normal from its faces (points shared with good corners split, every attribute copied, run twice): 0 cape faces left against their normals. RigProfiles.LegacyClampLying (bastian): the ground clamp lifts him once his trunk is down (offline, clamp emulated: trunk on the floor, left hand at most 1.7 cm under mid-fall); gear_sim and tear_check mirror it. SpringSolver: on Low a LowHang chain with FloorGrip and no FloorBand whose hang would go into the floor lies along it in its animated heading (only Bastian's chain; gear_sim.mjs mirrors it).
+- Prevention: when a fix for edge light misses a patch, check that patch's normals against its faces per corner, not per face (shadow_view --mode facing), before changing numbers. Look at every chain lying down on Low as well as High. A limb that seems to end at the floor: measure its lowest point against the floor through the clip before explaining it by paint; offline renders have no solid floor.
+- Related: L505, L474
+- Evidence: unity/Tools~/blenderforge/cloth_normals.py; unity/Assets/Sigilbound/Core/SpringSolver.cs; unity/Tests~/SpringTests.cs (4c); build 51145124346 sheet-bastian-turntable.mp4, face-bastian-{high,low}-hang-fall-back
+
+## L507 - A painted face baked with project_paint kept the old beard and pursed mouth: the bake takes only detail, and its own JPEG lost the rest
+- Status: open
+- Systems: hero-models, art-pipeline, character-td
+- Symptom: Ansel v2 (2026-12-18): a front close-up repainted for free (creases out, beard to stubble, neutral mouth, paint_irises.py eyes) baked back with `project_paint.mjs bake` at the default radius showed only faint eyes; the beard, the mouth and the eye whites stayed as before. Re-rendering the tool's SB_Hero_<id>_HD_albedo.jpg showed even less than its 2048 master.
+- Cause: the bake takes picture - blur(picture) + blur(render) at --radius, and drops paint whose broad colour is far from the model's: by design it adds detail, it does not change colour areas. Its output JPEG is resampled from the square N x N master to the shipped 1536 x 1024 atlas, and the change did not survive (only 659 texels moved > 40).
+- Fix: per view `@1@@1500@hue=180@feather=0.15` (radius far above the picture size: both blurs become constants, so the picture's own colour comes through and the agreement test passes), `--size 2048`, and the 2048 master resized to the atlas size with PIL LANCZOS. Two passes (paint on a render of the first result). Commands in unity/Tools~/artgen/sources/ansel/v2/README.md step 7. Status detail: solved (per hero, tool options); open in project_paint (non-square atlas output).
+- Prevention: after any project_paint bake, render the file you will ship (`project_paint.mjs render --albedo FILE`) next to the painted picture before shipping; for colour changes (beard, skin, eye whites) use a huge radius; for a non-square atlas resize the master yourself.
+- Related: L008
+- Evidence: unity/Tools~/blenderforge/face_prep_ansel.py; unity/Tools~/artgen/sources/ansel/v2/closeup/
+
+## L508 - compress-hd's prune deletes a spring chain's tip node; a one-bone chain fails the spring tests
+- Status: solved
+- Systems: hero-models, character-td, physics
+- Symptom: (1) running compress-hd.mjs on a hero after its chain was added removed node sb_64_12 (Ysolde's chain tip: an unweighted leaf); (2) Ansel's censer on one Chain bone (sb_64_0 + tip) failed "spring: ansel 1 chains" and "physics: ansel 1 chains, 1 spring joints".
+- Cause: gltf-transform prune() drops leaf nodes nothing references; the tip is only a node. Every spring chain needs >= 2 bones plus a tip, numbered 0..n with no gaps.
+- Fix: quantize with compress-hd's settings but no prune (scratch quant.mjs: quantize({pattern: NORMAL|TEXCOORD_0, cleanup: false}) then repack-glb, which keeps nodes). Ansel: censer_chain_ansel.py adds 4 procedural brass links (fist link rigid on hand_l, links on sb_64_0), the censer on the old tip node made a joint sb_64_1, new tip sb_64_2; the censer is shrunk to 0.75 and cut 1,200 -> 1,040 tris by a numpy shortest-edge collapse (Blender's collapse stalls at 1,124 on this TRELLIS part) so the hero stays in the Rare band (14,976). Status detail: solved (per hero).
+- Prevention: count nodes before and after every GLB tool; after a chain exists never run compress-hd's prune. A swing item gets 2+ bones from the start (--swing ITEM=top,tip,2+ and separate link pieces).
+- Related: L039, L224
+- Evidence: unity/Tools~/blenderforge/censer_chain_ansel.py; scratch ch/ysolde/tools/quant.mjs
+
+## L509 - A black slit in a robe was T-pose AO, not a hole: bake-maps bakes AO in the bind pose
 - Status: open
 - Systems: hero-models, art-pipeline, character-td
 - Symptom: real build run 50414128313: Ansel showed a black slit under the belt at his right hip in every back frame.
@@ -4882,24 +5414,14 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Related: L396, L391
 - Evidence: unity/Tools~/blenderforge/ao_floor_ansel.py; unity/Tools~/artgen/sources/ansel/v2/README.md
 
-## L470 - Ysolde's "mouth smear" in Hit was baked AO, not the face rig: a held chain stretched the AO reach to 30 cm
-- Status: open
-- Systems: hero-models, art-pipeline, character-td
-- Symptom: real build run 50434836797: a dark smear from Ysolde's right mouth corner down to her chin in Hit-0..2 (and in Ult/Win frames whenever her face turned to the camera); the menu face close-up was clean.
-- Cause: bake-maps.mjs reaches 14% of the hero's bind-pose extent. Her T-pose chain runs 1.3 m out from the hand, so the extent is 2.1 m and the reach 30 cm: rays from the lower face hit the hair mass and collar and baked AO 0.37-0.5 beside the mouth. The shader puts AO fully on ambient (half on direct), so on the shaded side in battle it read as a dark smear; under the menu's studio key it hardly showed. Not the face rig: JawOpen at Pain weight 0.25 moves the jaw about 2 degrees, no hair vertex moves more than 1 mm, no spring bone is near the face, and the lower face is 100% Head-weighted.
-- Fix: ao_face_ysolde.mjs re-bakes AO at reach 0.03 (6 cm) and swaps it in only on the face/neck UV strip (u >= 2/3, the v2.4 face island); the rest of the atlas keeps its texels. No geometry change (tear 91 offline unchanged). Status detail: solved (Ysolde, per hero); open in bake-maps (reach scales with the bind-pose extent, props included)
-- Prevention: when a dark patch shows on a face in battle but not in the menu, suspect AO before the face rig: render albedo x AO from the battle camera with the face's side in shade. A hero holding a long prop in the bind pose (chain, whip, banner, spear) gets an AO reach several times too long; bake its face (or whole body) with a fixed metric reach.
-- Related: L469, L075, L094, L463
-- Evidence: unity/Tools~/models/ao_face_ysolde.mjs; unity/Tools~/artgen/sources/ysolde/v2/README.md; unity/Tools~/artgen/sources/ysolde/v2/ysolde_mouth_before_after.jpg
-
-## L471 - Ansel's torn sleeve-to-hip strip and robe "fins": a fused T-pose robe pulled in by the arms, plus drape webs
+## L510 - Ansel's torn sleeve-to-hip strip and robe "fins": a fused T-pose robe pulled in by the arms, plus drape webs
 - Status: open
 - Systems: hero-models, character-td, combat-anim
 - Symptom: real build run 50434836797 on his own clips (Sig_Ansel_*): a red strip from the left sleeve to the hip whenever the censer arm lifts (Win, Ult, Cast) and both robe sides lifting out like fins in Support. Offline tear_check with his clips read area 0 and the offline Win pose kept the arm down, so neither the number nor the clip frames showed it.
 - Cause: the remesh fused the bell sleeves to the robe in the T-pose; i3d_rig gave robe vertices down to y 0.7 up to 44% upper-arm/forearm weight, and thin drape webs ran from each forearm's underside to the robe side. In the T-pose the robe flares; the arms' weight is what pulled its sides in when the arms hang, so any half-raised arm lifts the robe sides (fins) and stretches the web (strip). Simply removing the arm weight leaves the robe flared like a bell in every frame (tried, looked).
 - Fix: robe_weights_ansel.py strips the arm share from the robe (feathered at the sleeve seam), rebuilds the robe's bind shape from an arms-down idle frame (bind = S_new^-1 x posed_old, creases kept above half length so the tear check does not read old edges as 3x stretches), cuts the drape webs and caps the openings with copies of the loop vertices on one plain robe texel (holes 0; a cap through the original vertices smeared trim across it). The rebuild left the robe's thin side curls inside-out from behind (dark strip at the hip); robe_curls_ansel.py flattens the triangles a z-buffer back-face test finds in back views. Tear 6 (our clips), 0 (his clips); gear_sim inside 0. Status detail: solved (Ansel, per hero); open in i3d_rig (arm weight reaches fused robe sides of image-to-3D heroes)
 - Prevention: when a build shows robe or coat geometry following an arm, test the arm pose the build shows, not just the clip frame tear_check samples (synthetic shoulder-lowered poses from the bind are enough); reweighting a fused garment to the body also needs its bind shape moved to a hanging-arms pose, or it keeps the T-pose flare. Never drop triangles without capping (tear_check holes gate). After moving a bind shape, run a back-face visibility pass (z-buffer, triangles whose posed normal faces away yet are seen) from the battle angles: a dark strip in a culled render is often a fold seen inside-out.
-- Related: L469, L039, L008
+- Related: L509, L039, L008
 - Evidence: unity/Tools~/blenderforge/robe_weights_ansel.py; unity/Tools~/artgen/sources/ansel/v2/README.md
 
 - Systems: hero-models, tooling
@@ -4911,501 +5433,46 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Also: the proof's head close-up (FaceFrame, 0.74 m from the Head bone) was taken from inside Obrecht in 50373517045: his head sits low between his shoulders with chest and fists further forward. ShotsMode.FaceClearance moves that camera 12 cm past the hero's own mesh on its line, but run 50388988988 showed the real cause: the camera aimed at the Head bone's pivot, and Obrecht's head hangs forward and down from it, so all three views filmed the top of his skull and a shoulder (an offline raster from the same camera matched the build frames). FaceFrame now aims at the centre of the vertices the Head bone carries most of, and a side view whose line to the face runs through the hero's own body swings toward the front. Prevention: aim close-ups at the posed head mesh, never at a bone pivot, and reproduce a bad camera offline before changing it.
 - Evidence: unity/Tools~/blenderforge/obrecht_joint.py; shared notes obrecht-morwenna-ta/ (zoom1.jpg before|after, real_back23.jpg, morw_zoom.jpg); unity/Tools~/blenderforge/obrecht_stone.py; shared notes obrecht-review-50241312390.md, obrecht_faults_50241312390.jpg
 
-## L472 - A kit shirt turned into bare skin keeps its collar, placket and toggles: paint by the shirt's own faces, not by height bands
-- Status: open
-- Systems: hero-models, tooling
-- Symptom: Bastian card match (blenderforge/bastian_card.py, kit hero patched in place, L359). Repainting his shirt shell as a bare torso left a raised placket box and toggles down his chest, a stand collar that read as skin flaps, a grey cord across the chest (a clavicle groove painted onto the collar rim faces) and grey texels in the collar notch; height/radius bands for the collar caught single shoulder faces (dark blotches beside the strap); a sliver fix that gave every face its corner texels painted neighbour charts' colours into the skin; the hood's cowl let the cape's old tie band show across the throat.
-- Cause: the kit shell is a garment: its relief (placket, toggles, collar rim) is geometry, not paint, and its UV corners touch other charts. Bands in 3D (y > k, r < k) cut across faces, so neighbouring faces of one surface got different materials.
-- Fix: press the placket strip onto a fitted chest curve (flatten_placket), drop the cape tie band (53 faces, the cowl covers the cut), paint the collar by face (up-facing faces round the neck above the collar seam + its rim) as the hood's cloth wrap, give a face with no texel centre only its centroid texel, repaint the notch neck as plain neck skin, scalp texels under the hair with hair colour (forehead kept by depth).
-- Prevention: before painting a garment shell as skin, render its UV charts with wire round the neck and chest and list raised boxes; choose paint regions per face (normal + seam) and close-up every region edge at 0/40/-40 deg before the sweep; never write texels at a face's UV corners.
-- Related: L359, L459, L354, L039
-- Evidence: unity/Tools~/blenderforge/bastian_card.py (flatten_placket, collar, raster); scratchpad bast9/p1_neck.png, before_after.jpg
-- Pass 2 (2026-12-18): a draped hood that rides on the cape took its height from the cape's vertices, but the kit cape's faces are up to 80 cm long, so columns past its top found only hem vertices and the hood's torn edge hung to y 1.03 as two triangles torn across the back (tear_check area 588 -> 1337, Sword_Attack 2). Fixed by sampling points over the faces (8 mm) and limiting the drop per row to 3.5 cm past the body's edge. An open collar notch showed the background in the ult's face views (back faces culled through the hole); the hood's sides now meet low across the throat. Prevention: fit added cloth to points spread over the faces, never to vertices of a low-poly part, and run tear_check after every added piece (it found what the sheets hid).
-
-## L473 - Floor grip is proved by how far a resting end slides while its hand is still, not by how far it moves
-- Status: open
-- Systems: rig-runtime, tooling, character-td
-- Symptom: Bastian's flail (claude/bastian-clips, body hero-solids aeccfabb) had FloorGrip taken out until a proof existed (SpringTests 6i opt-in). The first measure, the ball's travel relative to the pelvis, read 310 cm in Death with or without grip: it counted the whole body falling past the ball.
-- Cause: a ball dragged by a moving hand is meant to move; only travel while the holding hand is still is sliding. With that measure the preview showed it plainly: without grip the ball slid 54 cm (Death) and 52 cm (Defeat) away from his lying hand, out of view; with 0.8 it moved 13 and 6 cm.
-- Fix: gear_sim metrics.json slide_cm = the chain end's floor travel (end below 15 cm) on steps where the chain root moved under 0.5 mm; bastian:chain FloorGrip 0.8 with the numbers in SpringRigs and SpringTests 6i. Also the shackle kind is a hanging weapon (weapons.json screenHeld false, as censer/anchor/hook/whip): from the camera on its side a ball beside the hip always crosses the thigh, so held poses are judged by 3D clearance (Bastian: legs 16.7 cm in Idle) and the frames.
-- Fix 2 (PR #271 checks, cape_legs.mjs): his own clips pushed the cloak into his legs. Two causes:
-  - The kind's lunges reached the rear leg back under the cloak (Strike 7.7 cm, Ult 6.7 cm). His moves now use _short_steps(SWING_ONE, back=0.2, drop=0.4); the contact times are unchanged.
-  - The gate judged Sig_Bastian_Death, which is Death01 re-keyed, as standing (2039 vertex-frames lying on his cape). cape_legs NOT_JUDGED now also matches Sig_<Hero>_Death.
-  Result: 37 vertex-frames at 1.6 cm against the line's 35 at 1.5 cm. Re-key a caped hero's chain moves with `node cape_legs.mjs HERO` before pushing.
-- Prevention: to opt a chain into FloorGrip, run gear_sim --carry on the clips where it lies (Death, Defeat, any ground hit) with grip 0 and with the value, compare slide_cm and the frames, and write both numbers in the 6i comment.
-- Related: L354, L378, L466, L467
-- Evidence: unity/Tools~/models/gear_sim.mjs (slide_cm), unity/Assets/Sigilbound/Core/Kit/SpringRigs.cs bastian:chain, unity/Tests~/SpringTests.cs 6i, unity/Tools~/models/chainkit/weapons.json shackle
-
-## L474 - Prove the preview and the game really differ (same frames, bake log) before blaming the runtime
-- Status: solved
-- Systems: rig-runtime, character-td, tooling
-- Symptom: real build 50517909329: Ysolde's whip hung from her hand and lay round her feet (Idle, Walk, Hit, Support), hooked up her shin in Cast and crossed her waist and chest in the Ult. A low front gear_sim view looked clean, so the gap was blamed on the skeleton library (her clips reach the game as Humanoid muscles; a wrist-aimed weapon seemed lost).
-- Cause: wrong diagnosis. A stored weapon-hand turn applied after the muscle pose shipped in build 50564851276 and changed no pixel: the bake's SBHUMAN lines showed the muscles already kept the hand within 1 deg of the raw clip, and gear_sim's node positions (hand 0.96 m, chain straight down beside the leg, the last links on the floor curving in front of her feet) matched the build's SBGEAR heights. The game showed what her clips make; the elevated battle camera made a whip 18 cm in front of her feet read as wrapped round her shins.
-- Fix: the runtime change was reverted (unused code is upkeep); her moves were re-keyed (L480).
-- Prevention: before a runtime fix for "the game differs from the preview", compare the same frames from both with numbers: the build's SBGEAR node heights and the bake log against gear_sim node positions (simulate(..., onFrame) reading world[]), and render the preview from the real camera angles (battle el 33, az 55 and back), not a low front view. Only a measured difference justifies runtime code.
-- Related: L039, L008, L004, L480
-- Evidence: SBHUMAN and SBGEAR lines in run 50564851276 (claude/bastian-clips 3c221026); revert in the L480 commit
-
-## L475 - A five-hero clip tour ran on real time: the chains got 4 solver steps a frame and lagged the body
-- Status: solved
-- Systems: tooling, character-td, rig-runtime
-- Symptom: real builds 50517909329, 50564851276 and 50570261210: Ansel's censer stood up off his hand (Defeat-0/1), tucked into his robe hem (Win-0); Dorian's anchor lay up his forearm (Win-0); Bastian's ball stood up as he lay (Death-3/5) and stuck out stiff while kneeling (Defeat-1/2). A different set each build: Bastian looked worse in the second build with no change to his chain.
-- Cause: the game-time capture (Time.captureFramerate = 30) and the idle settle ran only when `proof` was true, and proof needs three heroes or fewer (ClipBothSidesList). The tours named five, so every frame ran on real time, about 0.2 s headless. The solver catches up at most MaxSteps (4 x 1/60 s) a frame and drops the rest, so the chains moved at a third of the body's speed and trailed in odd places in the shot. It was never a reset: SBPOSE gear=steps=4 dt=0.19-0.21 on all 648 shots of 50570261210, no frame over ResetDt (0.25 s). The first fix (keep game time up to the shot) was right but inside the proof-only branch, so it never ran.
-- Fix: ShotsMode `gameTime = shoot && _clipExplicit` drives captureFramerate and the idle settle for every named-hero tour; `proof` only adds the face frames. Proven in run 50584134930: SBPOSE gear=steps=2 dt=0.033 on all 648 shots, all 11 faulty frames fixed (main: PR #291).
-- Prevention: before blaming a solver theory, read the log line that measures it (here SBPOSE gear=steps/dt), and check that the fix's branch runs in the build being judged (hero count, flags). Every capture that shows physics runs on game time up to the shot.
-- Related: L005, L473, L474
-- Evidence: unity/Assets/Sigilbound/Client/ShotsMode.cs (clip loop, gameTime), Core/SpringSolver.cs MaxSteps, run 50570261210 br_motion/shots.log
-
-## L476 - A jog's torso twist flings a hanging anchor up over the fist
-- Status: solved
-- Systems: animation, character-td
-- Symptom: real build 50517909329, Dorian Run-1: his anchor flipped up above the carrying hand.
-- Cause: Run took the jog, whose torso twist swung the carry fist from chest to hip each step; a heavy hanging weight on a chain whips over the fist on that swing.
-- Fix: chain_set.py POSES dorian run_src = Walk_Formal_Loop (the brisk formal walk Ansel and Ambrose already use). Preview: the anchor hangs and trails at his side; sweep and clearance clean.
-- Prevention: a hero carrying a heavy hanging weapon runs on a gait without a strong torso twist; check Run in the preview from both battle sides before the build.
-- Related: L473, L039
-- Evidence: unity/Tools~/blenderforge/chain_set.py (POSES dorian)
-
-## L477 - Ambrose's slit eye and forehead seam: half his face on a starved UV chart (texture fault, not rig)
-- Status: solved
-- Systems: hero-models, art-pipeline, character-td
-- Symptom: real build run 50517909329 (gear-physics review, every clip, hero page close-up): his left eye a smeared dark slit, brown hair on that side and a hard diagonal seam over the forehead; his card has two open eyes and black hair. The unlit offline renders showed the same split, so it was never a pose or shading problem.
-- Cause: TRELLIS packed the left half-face (+x) into a long coat chart at 2.1 px2/cm2 against 15.4 on the right half: the upper half-face had about 250 texels. The shader takes hue from the mip-2 blur (SigilCharacterPainted kEvenLod), so a 16 px patch also borrows its neighbours' colour; a repaint of those texels alone (tried, mirrored) still read as a blotch with a seam.
-- Fix: uv_grow.mjs moves the bad faces (chart of a seed face, inside a box) into a free atlas rectangle at the good half's density: uniform scale + move only (tangents and normal map stay valid), split vertices copy every attribute and morph target, and albedo, normal and AO are re-baked into the new place from the old UVs (unlit render unchanged, max diff 35/765). face_mirror.mjs then paints the roomy chart from the good half mirrored across x = 0, taking colour from same-facing faces at the same height (WY 3) and blending out above the mouth (--fade). Vertices 26,863 -> 26,886, tear_check unchanged.
-- Prevention: when one half of a face looks blurred or off-colour, list the head's UV islands and their texel density (face_mirror.mjs islands; uv_grow.mjs prints densities) before repainting: a chart under about 1/3 of the other side's density needs more room first. Check a face fix through the shader's colour path (hue from a 4x4-blurred albedo at the sharp brightness), not only unlit.
-- Related: L400, L008, L004
-- Evidence: unity/Tools~/models/uv_grow.mjs; unity/Tools~/models/face_mirror.mjs; unity/Tools~/artgen/sources/ambrose/v2/README.md
-
-## L478 - A kit face's grey centre line and dark under-eye wedges were unpainted gutter and sub-texel shading pieces, not a UV seam to weld
-- Status: open
-- Systems: hero-models, tooling, character-td
-- Symptom: Bastian, real build 50517909329 (hero page close-up): a grey line from the forehead down the nose to the chin, and a dark triangle under each eye (black under one, grey under the other).
-- Cause: (1) a kit face is two mirrored UV islands of about 30 x 45 texels (one texel is 3-4 mm of face) meeting on the centre line. The card pass (L472) recoloured the texels inside the islands, but the gutter round them kept the kit's grey skin; bilinear sampling, ETC1S and the mips pull it 1-2 texels over the edge. (2) The kit's face shading (under-eye wedges, nose bridge and tip, nostril, philtrum, mouth-corner and under-lip pieces: 28 pieces, 1-5 triangles each) are separate triangles with their own UV islands of 1-3 texels, some under one texel. The recolour never reached them, and the sub-texel ones sample the black between islands. Their AO and normal texels are as random (AO 0 on one wedge). The two 5-texel jaw strips under the chin were grey the same way.
-- Fix: blenderforge/bastian_face.py. Centre texels of each half take the same half's band beside them, the halves meet at their mean on the line, the gutter is filled 6 texels from the nearest face texel (only texels no face covers). Each shading piece gets the UVs of the face skin under it (closest point on its side's half), so it shows that skin's albedo, AO and normal at every mip and cannot be seen; the black mouth slit and the eyes are kept. 110 of 22413 UVs changed; positions, faces, weights identical; other pieces' albedo texels identical before the JPEG re-save.
-- Prevention: when a pass recolours a kit hero's skin, list every Head piece by its UV island size first. Islands under 4 texels cannot hold a colour through ETC1S: point their UVs at the surface they sit on instead of painting them. Fill the gutter of every recoloured island with its own colour, never leave the old palette there. Proving "nothing else changed" on an albedo: compare covered texels before the JPEG save (exact) and re-save with the source's quantisation tables (here mean 0.23, max 11 of 255 outside the face); the ETC1S copy differs everywhere by a few levels because its codebook is global, so judge that one by the wide render.
-- Related: L472, L463, L459, L359, L004
-- Evidence: unity/Tools~/blenderforge/bastian_face.py; calibrated proxy sheet scratchpad bface/bastian_face_before_after.jpg (front, 3/4 both sides, battle camera el 33 az +-70, wide). Not yet seen in a real build (L004).
-
-## L479 - Bastian's torn hairline was a hollow head behind the fringe plus tiny unpainted tufts; the face's small pieces cover real gaps
-- Status: open
-- Systems: hero-models, tooling, character-td
-- Symptom: real build 50517909329, after the face fix (L478): the hairline read as jagged spikes with a torn edge and a light triangle at each temple, and a pale line pattern ran down the back of his scalp.
-- Cause: (1) there is no scalp under the kit fringe: between the top edge of the face halves and the hair cap the camera sees the inside of the back of the hair, which is culled, so the scene shows through between the tufts and at the temples. (2) The forehead tufts and 40 other small hair pieces sit on UV islands under 4 texels and were never darkened (light grey spikes, pale slivers). (3) The hair is 11 UV islands whose gutter kept the kit's light grey: the pale lines on the back are the same gutter bleed as L478. The game also takes a dark texel's hue from a blurred copy of the atlas, so skin or grey beside a hair island tints it.
-- Fix: blenderforge/bastian_hair.py (run once, after bastian_face.py). Gutter within 8 texels of each hair island filled with its own colour; the 53 small pieces and tufts get one UV deep inside the largest hair island; the forehead's top strip above y 1.766 (1.745 at the temples) is painted hair, so the hairline is even with the tufts' tips over it, as on the card; a hair-coloured backstop inside the head behind the hairline, temple to temple, 6 mm under the surface (22 vertices, 20 triangles, Head only: 18997 of the Epic band's 19000). See-through pixels on the head at 400 px: front 327 -> 101, 3/4 551 -> 152, battle camera 724 -> 254 (what is left is under the brows and behind the ears, as before).
-- Prevention: before calling a kit head's small pieces decoration, take each one away and count see-through pixels (holes.py style: first surface met is a back face). A first try re-used ten of the face's hidden shading pieces as the backstop and opened the nose bridge and the mouth corners: those pieces stand over real gaps in the face halves. Count holes from the battle camera (el 33) as well as the front: a fringe hides a hollow head only from below.
-- Related: L478, L472, L035, L004
-- Evidence: unity/Tools~/blenderforge/bastian_hair.py; calibrated proxy sheet scratchpad bface/bastian_hair_before_after.jpg (front, 3/4 both, battle camera both, back, back el 33, top). Not yet seen in a real build (L004). The back of the hair still shows two slightly different browns either side of the centre (the blurred-hue rule on two islands), with no line between them.
-- Pass 2 (2026-12-19, crown flecks and two browns): the proxy sheet still showed dark purple flecks on the crown from the battle camera and two browns either side of the back centre. Flecks: six loose hair locks (7-13 triangles) had passed as "big" islands; they are painted half as bright as the cap (16,14,15 against 33,28,25) with AO down to 2 of 255, which the game lifts, tints and rims. Every hair piece of up to 16 triangles now sits on the plain hair texel (cap colour, AO 252, flat normal). Two browns: a warm near-black falls between ETC1S's 5-bit base colours (steps of 8), so one block becomes (33,33,25), olive, and the next (33,25,25), red-brown, and the 2.8x dark lift with its saturation boost shows it; an even painted hue did not help. All hair texels are now a grey of their own brightness (black hair, as on the card). Prevention: paint darker than 74/255 must be hue-free or sit on the 8-step grid, and "small piece" tests need a triangle count as well as an island size. bastian_hair.py is re-run from the mesh bastian_face.py wrote, not on its own output.
-
-## L480 - Ysolde's whip trails out to her side: a hanging weapon aimed down-forward reads as wrapped round the legs from the battle camera
-- Status: solved
-- Systems: animation, character-td
-- Symptom: real builds 50517909329 / 50564851276: the whip's floor end lay in front of her feet (Idle), the taut chain hung over her legs (Cast), the wind-up laid it over her hair (Strike-1) and the crack crossed her waist and chest (Ult-2/3).
-- Cause: chain_set.py aimed her carry down and a little forward, held the Cast chain before her, wound the Strike overhead and cracked the Ult down across her body. In 3D the whip kept 18-30 cm from her, but from the elevated battle camera it crossed her silhouette.
-- Fix: guard aim out to her side (V(-0.72, -0.05, -0.69)), Cast = the whip held out at her side while the free hand throws, Strike wound out to her right and back, Ult cracked to her right-front. gear_sim (ch tools ysmetric.mjs, links 2-12 vs leg/torso capsules): legs Idle 18.6 -> 29.7 cm, Strike 20.9 -> 31.7, Cast 19.1 -> 28.0, Hit 2.2 -> 14.9, Shoot 0.3 -> 16.5; torso and head 30+ cm. Aiming the carry back as well trailed the floor end onto her rear heel (0.3 cm): out, not back.
-- Prevention: a hanging weapon longer than the hand's height rests out to the side, never forward or back; measure the simulated chain against the body per clip (not the rigid bind shape clearance.mjs reads) and look from the real camera angles.
-- Related: L474, L476, L473
-- Evidence: unity/Tools~/blenderforge/chain_set.py POSES ysolde
-
-## L481 - Ansel's "hole" in the scalp and torn slivers at the robe slits: a hard black tuft, folded fins and a painted sawtooth
+## L511 - Ansel's "hole" in the scalp and torn slivers at the robe slits: a hard black tuft, folded fins and a painted sawtooth
 - Status: solved
 - Systems: hero-models, art-pipeline, character-td
 - Symptom: real build run 50564851276 (gear-physics review): a dark oval on his crown in every front frame read as a hole; pale torn slivers stuck out of the robe's side slits in Support and HitHead. Both were in the build before too.
 - Cause: (1) the card's tonsure tuft had been painted as a hard-edged near-black oval (49,28,20): no hair colour, no soft edge, so under the game light it reads as a hole. (2) The slivers were in the bind mesh, not the pose: the remesh left thin folded-back fins (neighbour normals dot < -0.7) at the slit tops and along the side trim, and they showed gold/pale as soon as the robe swung. A solid render showed the ragged red/black hem under the slits was paint, not geometry: the bake left a sawtooth of robe red and trouser dark on the fused skirt/leg surface, plus robe red on thigh faces the robe hides in the bind pose (red drips once a leg steps out).
 - Fix: robe_curls_ansel.py on the fold triangles (artgen/sources/ansel/v2/robe_spikes_tris.txt, 30 rounds, reopen 0.34): spikes gone, tear unchanged on his clips. robe_hem_ansel.py (albedo only): hem height per 1.5-2 cm column from the red/dark split, smoothed, wrong-side texels repainted from nearest same-class texels (3 passes); outward leg faces covered 1.2-12 cm by the robe repainted trouser dark; the tuft repainted brown (80,53,36) with strands, sheen and a ragged feather.
 - Prevention: when a fault "shows in every frame", render the bind pose first: if it is there at rest it is mesh or paint, not motion. Render solid (grey albedo) next to textured to tell a torn edge from a painted one. A dark painted detail (tuft, tattoo, ash mark) needs a colour, inner detail and a soft edge, or the lifted-dark shader turns it into a hole; check it through the shader's colour path.
-- Related: L471, L477, L008, L004
+- Related: L510, L481, L008, L004
 - Evidence: unity/Tools~/blenderforge/robe_hem_ansel.py; unity/Tools~/artgen/sources/ansel/v2/robe_spikes_tris.txt; unity/Tools~/artgen/sources/ansel/v2/README.md
 
-## L482 - A walk or run previewed with travel hid a whip hanging across the legs in the in-place tour shot
-- Status: solved
-- Systems: animation, character-td, tooling
-- Symptom: real build 50584134930, Ysolde Walk_Loop-1..4 and Run-1..4 (front): the whip hung from her right fist straight down across the front of her thighs and shins. The previews and the clearance metric said clear (Walk 41 cm, Run 37 cm).
-- Cause: gear_sim --carry moves the hero forward, so the whip trailed out behind her; the clip tour plays the walk and run in place, where it hangs straight down from the fist. Her run carry held the fist at the hip, right over the striding legs. The preview camera also had no view matching the tour's.
-- Fix: chain_set.py POSES ysolde run = fist held well out from the hip (V(-0.85, 0.1, -0.52), aim V(-0.75, 0.15, -0.64)); gear_sim.mjs view `tour` (az -55, el 33) = the clip tour's camera. In-place preview: the whip hangs beside her legs in Walk and mostly in Run; clearance Run 37 -> 50 cm, BigHit 32 -> 48 cm, Defeat 34 -> 44 cm; sweep clean.
-- Prevention: preview locomotion twice, with --carry (the game's travel) and without (the tour's in-place shot) from the `tour` view; a hanging weapon on the carry hand needs the fist clear of the striding legs in both.
-- Related: L480, L476, L473
-- Evidence: unity/Tools~/blenderforge/chain_set.py POSES ysolde run; unity/Tools~/models/gear_sim.mjs VIEWS tour
-
-## L483 - The clip tour's fixed camera cut off lying, raised and wide poses, so a review had frames it could not judge
-- Status: open
-- Systems: tooling, character-td
-- Symptom: real build 50584134930: Dorian lying in Death-2..5 ran out of the square crop, Bastian's raised ball left the top edge in Win-1..5 and his body lying in Defeat-4/5 left the side, Ambrose's hook swung out in Strike-1/2. The reviewer had to list them as not checkable; the owner must never get a sheet with unseen frames.
-- Cause: ShotsMode shot every clip frame from one camera (1.7 x hero height, aimed at 0.45 x height), sized for a standing hero. The Sig_*_Death clips also missed the lying-pose settle (it matched Death01, Defeat_Slump and *_Defeat only).
-- Fix: ShotsMode FitFrame for every named-hero shot: the bounds of every bone (chain links included) and prop, plus 0.2 m, must fit the crop's 34 degree view; a pose the standard camera holds keeps it, otherwise the camera aims at the bounds' centre and backs off (SBFIT log line). *_Death clips get the 30-frame lying settle too.
-- Prevention: a review lists every frame it could not see; any such frame is a tour fault to fix before sheets, not a note. Bones and a margin are not the outline: Dorian's boots were still cut in Death-4 (run 50693317486), so FitFrame measures the posed mesh too.
-- Related: L475, L342, L008
-- Evidence: unity/Assets/Sigilbound/Client/ShotsMode.cs FitFrame, SBFIT
-
-## L484 - A one-hand chain strike's overhead wind-up drags the chain across the hero's face
-- Status: solved
-- Systems: animation, character-td
-- Symptom: real build 50584134930, Bastian Strike-0: at the wind-up the chain dropped across his face and chest, the ball hidden behind him.
-- Cause: the shared SWING_ONE Strike heaves the fist up and back above the shoulder (K4); the hanging ball is pulled up behind the head and its chain falls over the face toward the camera.
-- Fix: chain_set.py POSES bastian Strike K4 swings the fist back low behind the hip (V(-0.6, 0.5, -0.62), V(-0.5, 0.8, -0.3), aim V(-0.3, 0.9, -0.3)); preview from the tour and front views: no chain over the face, sweep clean.
-- Prevention: a hanging chain weapon's wind-up keeps the fist at or below the shoulder, or the chain falls over the head; check the wind-up frame from the tour view.
-- Related: L482, L473
-- Evidence: unity/Tools~/blenderforge/chain_set.py POSES bastian Strike
-
-## L485 - Skeleton-library heroes ran the shared jog and walk: their own Walk/Run clips never played
-- Status: open
-- Systems: rig-runtime, animation, character-td
-- Symptom: real build 50595230408: Ysolde's whip still crossed her legs in Walk and Run after her run carry was re-keyed; her arm swung exactly as the shared jog's, and the fist out at her side never showed. The same holds for every chain hero's Walk/Run (and Dorian's Run source change, L476).
-- Cause: HeroModels builds a skeleton-library (Humanoid) hero with AnimStyle.HdAliases, the shared table ("Run" -> Jog_Fwd_Loop, "Walk_Loop" -> Walk_Loop); only the legacy Animation path used HdAliasesFor(id), which lets a hero's own Walk, Run and Stun (HeroActions, HdOverrides.Run) answer for the shared names. Battles and the clip tour both ask for "Run"/"Walk_Loop".
-- Fix: the Humanoid path passes AnimStyle.HdAliasesFor(id) too (titans keep TitanAliases).
-- Prevention: when a re-keyed clip changes nothing in the real build, check which clip the game actually played (the arm and leg motion against the preview) before keying again; SBGEAR's clip= names the alias, not the clip behind it.
-- Related: L482, L476, L474
-- Evidence: unity/Assets/Sigilbound/Client/HeroModels.cs (Humanoid HeroModel construction), Core/Kit/HeroAnim.cs HdAliasesFor
-
-## L486 - Head close-ups at a fixed distance cut off a bigger head
-- Status: open
-- Systems: tooling, character-td
-- Symptom: real build 50595230408: Dorian's head close-ups showed no forehead in front, only his ear and collar from the left, half his face from the right; the reviewer could not judge his face.
-- Cause: ShotsMode FaceFrame put the camera a fixed 0.32 x 2.3 m from the Head bone; a bigger or broader head than the default filled the crop past its edges.
-- Fix: FaceFrame aims at the centre of the head's bones (jaw, eyes, hair) and backs off until they fit with 0.16 m to spare.
-- Prevention: any review camera is sized from what it shows (bones or bounds), never a fixed distance (see L483). Fit by the widest half size, not a box diagonal: after the 2026-12-20 main merge the diagonal backed the camera off until a head filled a third of the shot (run 50693317486). After changing a tour camera, look at one close-up of each kind before calling the run good.
-- Related: L483, L342
-- Evidence: unity/Assets/Sigilbound/Client/ShotsMode.cs FaceFrame
-
-## L487 - Tiny face charts plus black gutter make dark streaks through the shader's hue blur
-- Status: solved
-- Systems: hero-models, character-td
-- Symptom: real-build head close-ups (50595134761): Bastian had dark streaks under both eyes and down his cheeks; Ambrose's eyes sank into shadow. Offline renders with plain texture sampling looked clean, and AO emulation did not reproduce it.
-- Cause: SigilCharacterPainted takes hue from a mip-2 (4x4) blur. Bastian's face halves were about 30x45 texels with black gutter round the eye holes, so the blur pulled black into the skin hue along every chart edge. Ambrose's eye region had the same problem on a smaller scale.
-- Fix: uv_grow.mjs gained `--extend H` (pad the maps with rows, rescale v) and `--in DIR` (chain grows), and gave each face half its own large strip. face_clean_bastian.py re-points the L478 shading pieces into the grown halves, softens dark cheek texels and fills the gutter with the nearest texel. Ambrose: grown eye charts plus painted eyes (eyes_ambrose.py).
-- Prevention: when a face fault shows in the real build but not offline, emulate the colour path (hue from the mip-2 blur, brightness from the sharp texel) before blaming AO or the rig. Any face chart under about 64 texels across needs a grow or a gutter fill.
-- Related: L477, L478, L481
-- Evidence: unity/Tools~/models/uv_grow.mjs; unity/Tools~/blenderforge/face_clean_bastian.py, eyes_ambrose.py; commits a3fe516cf, 03312e1ec
-
-## L488 - A one-face UV island at the mouth corner reads as a black triangle
-- Status: solved
-- Systems: hero-models, character-td
-- Symptom: Ambrose: a black triangular hole at the left corner of his mouth in head close-ups.
-- Cause: triangle 8224 was its own one-face island at atlas x 18, sampling gutter.
-- Fix: uv_snap.py `--tris T --into x,y,z` gives the triangle's vertices the UV of the nearest point on the chart round it (split vertices, so neighbours keep their UVs).
-- Prevention: list one- and two-face islands on the head (TID dump + island count) before painting; snap them into a neighbour chart rather than painting tiny islands.
-- Related: L487, L477
-- Evidence: unity/Tools~/blenderforge/uv_snap.py; commit 03312e1ec
-
-## L489 - Shortening fused image-to-3D hair: collapse it onto the body, blend the weights, never rebind to the head alone
-- Status: solved
-- Systems: hero-models, character-td, art-pipeline
-- Symptom: Ysolde's card shows a chin-length bob; the TRELLIS model had wavy hair to the shoulders, welded into the neck, collar and shoulders (no open edge), plus a skin wedge at the parting. First pass: binding the remaining bob to Head/neck_01 gave tear_check 4,585 cm2 in almost every clip (original 54).
-- Cause: cutting fused hair would open holes, so the long part has to be pushed onto the body. A head-only bob next to body-weighted neck vertices shears whenever the head moves. The hair-colour test (r > 1.45 g) also matches brown vest lacing and shadows, so a "repaint all hair below the line" rule repainted the chest.
-- Fix: ysolde_bob.py pulls hair vertices below a bob line onto the body radius (per height and azimuth round the neck axis), relaxes the displacement over the welded mesh, rebuilds normals, and blends each moved vertex's weights toward the body's by how far it moved (bob keeps its own). Faces now on the body are repainted from the body under them: skin or cloth by a 12-neighbour majority, vest only on the back, and only above y 1.52. Normal flat and AO of the body there. tear_check 115 cm2 (only under the face-down head at Death/Defeat end).
-- Prevention: after any vertex move, run tear_check on a raw `<id>@tag.glb` against the original before rendering anything. Never repaint by a colour test alone; bound it in 3D. A chin-length bob needs no spring chain; longer fused hair needs part splitting first (L040).
-- Related: L040, L039, L018
-- Evidence: unity/Tools~/blenderforge/ysolde_bob.py; commits f1a329621, 86b6dbabe
-
-## L490 - Close-cropped hair is paint, and the gutter round it must be hair too
+## L512 - Close-cropped hair is paint, and the gutter round it must be hair too
 - Status: solved
 - Systems: hero-models, character-td
 - Symptom: Ansel's card shows thin cropped dark hair; the model was bald. First paint passes looked like a cap, then had orange flecks in lines along UV seams.
-- Cause: hair that short has no volume, so a mesh part would be wrong. The flecks were old skin in the gutter, pulled in by the mip-2 hue blur (L487).
+- Cause: hair that short has no volume, so a mesh part would be wrong. The flecks were old skin in the gutter, pulled in by the mip-2 hue blur (L496).
 - Fix: hair_crop_ansel.py paints by height above an azimuth hairline round the skull, with jittered feather, per-texel gaussian grain and 10% skin showing; skin-only mask keeps ears, cowl and robe. Texels no face covers within 4 px of hair take the nearest hair texel.
 - Prevention: any repaint next to a UV seam fills the gutter with the new colour (EDT nearest), or the blur brings the old one back.
-- Related: L487, L481
+- Related: L496, L511
 - Evidence: unity/Tools~/blenderforge/hair_crop_ansel.py; commit 61941b6ec
 
-## L491 - Grey or dim face paint fails the shader's skin test and reads as dark streaks on the phone
-- Status: solved
-- Systems: hero-models, character-td
-- Symptom: after L487, Bastian's real-build head close-ups (50677713940) still had dark streaks under both eyes and down the cheeks. Offline colour-path renders (hue from the mip-2 blur, L487) looked clean.
-- Cause: SigilCharacterPainted gives skin (wrap scatter, broad highlight, half normal detail) only to texels that pass a hue/saturation/value test on the blurred albedo (saturation 0.18-0.75, value above 0.38-0.5, red hue). Greyish or dim smears under the eyes, beside the nose and on the forehead failed it, lost the warm skin light and went dark. UVs, KTX, AO, normal map, vertex normals, LOD1 and poke-through were all ruled out first.
-- Fix: skin_band.py pulls every skin-like texel of the face box (r > g, not very dark) into the face's median hue band and raises saturation and value to at least the skin thresholds, then fills the gutter. Bastian: `--box -0.13 1.50 -0.07 0.13 1.90 0.20`.
-- Prevention: for any face fault seen only in the real build, render the shader's skin-factor map (skin test on the blurred albedo) next to the colour path; any non-skin hole inside the face is a streak on the phone.
-- Related: L487, L478
-- Evidence: unity/Tools~/blenderforge/skin_band.py; real-build frames 402-404 of run 50677713940
-
-## L492 - Repainting hair that lies on the body: one smooth skin-or-vest value, not a vote per texel
-- Status: solved
-- Systems: hero-models, character-td
-- Symptom: after L489, Ysolde's real build (50677808921) showed ragged skin patches on the vest at the collar and both shoulders, a dark-red smear on one shoulder, dark crumpled stubs at the nape, and the temple skin wedge still there.
-- Cause: the per-texel majority of 12 body samples flipped skin/cloth texel by texel; only fully moved faces were repainted, so the crumpled nape kept hair colour and its folds; the hairline mask stopped at |x| 0.10; the long hair had hidden pale specks and checkered skin/vest texels in the original paint at the arm-holes.
-- Fix: ysolde_bob.py round 2: hair lying on the body or 1 cm under the bob line is repainted too; skin-or-vest is the skin share of the 40 nearest body samples per welded vertex, smoothed over the region, with a narrow blend (0.47-0.53; wider gave pink mixed texels); vest forced behind the neck; pale unsaturated samples join neither class; nape hair relaxed onto the body (40 rounds, at most 2 cm); gutter round repainted pieces filled; the shoulder band gets a 7x7 open/close of the skin class per texel; hairline extended to |x| 0.13 plus small skin islands in the hair painted hair. tear_check 115 cm2, unchanged.
-- Prevention: never classify repaint texels one by one; label per vertex, smooth, then paint. When removing a part that covered the body, inspect what it hid in the original paint, not only the new geometry.
-- Related: L489, L490, L487, L491
-- Evidence: unity/Tools~/blenderforge/ysolde_bob.py; real-build frames 576-578, 669, 719 of run 50677808921
-
-## L493 - Dark streaks under Bastian's eyes were his own cast shadow, not paint, and two repaints could not touch them
-- Status: solved
-- Systems: hero-models, character-td
-- Symptom: after L491's skin-band repaint the streaks under his eyes and down his cheeks were still in the battle frames of the next real build, while the hero card was clean.
-- Cause: a self-shadow. The hero page sets the shadow term to 1 (_SigilStudio), battle, home and the clip tour do not. An offline shadow map (shadow_view.mjs) with the sun 75-80 degrees high reproduces the combs under the eyes and the striped neck; the battle key light at 44 degrees does not. Removing lashes, brows and eye pieces did not clear them: the face shades itself. L491 named the skin test as the cause; that was wrong for these streaks.
-- Fix: a per-hero shader setting, off by default (_SoftShadeRect, _SoftShade; HeroModels.SoftShadeOf): 0.7 of the sun's shadow is lifted inside the UV rect that holds Bastian's head and neck skin. His neck had the same stripes, so uv_gather.py moved his neck, ear and jaw pieces whole into free atlas space beside the face. The rect tests v as 1 - uv.y only (textures are stored bottom row first), because the mirrored place holds other parts. SoftShadeTests: with no row, the shadow term is bit for bit as before. Real build 50747746281: the bands under his eyes and the neck stripes are gone in the home arena, very faint cheek bands are left, and small battle frames look clean.
-- Other heroes: an offline pass over the roster (sun 78 degrees, 63 of 160 faces measurable) ranked 13 above Bastian for shadow detail, mostly nose and brow shadows, and none showed his combs under the eyes. That is weak evidence, since the same view shows his only faintly. Nothing was changed for them; judge them on real-build head close-ups.
-- Prevention: clean on the card and faulty in battle means shadow first: render --mode shadow and lit in shadow_view.mjs (debug view 7 in the build) before any repaint. Record which arena sun lit the faulty frame.
-- Related: L491, L454
-- Evidence: unity/Tools~/models/shadow_view.mjs (--soft); unity/Tests~/SoftShadeTests.cs; unity/Tools~/blenderforge/uv_gather.py; clip-bastian-front and head-bastian-front of run 50693047125
-
-## L494 - Ysolde's neck got worse because shaded skin passed the hair-colour test
-- Status: solved
-- Systems: hero-models, character-td
-- Symptom: real build 50693317486: dark and skin-coloured shards under her jaw, flecks at the temple and hairline. The collar L492 fixed was clean.
-- Cause: the skin under the chin is red and shaded, so the hair test took it; clean neck faces were moved, re-normalled and repainted. Round 2 had widened the repaint, so more of them showed. The hairline paint also blended shared edge texels twice (dark spider lines) and skipped shaded skin.
-- Fix: ysolde_bob.py round 3: below the jaw only dark faces (luminance under 80) are hair; the class is read by position; near the neckline former hair is vest unless skin is all round it; pressed hair takes the body's normals; round 2's shoulder speck passes are removed; the fold beside her eye goes onto a surface fitted to the skin round it. tear_check 145 cm2 (was 115), ok.
-- Prevention: before repainting by a colour class, plot the class's luminance: two clumps mean two materials. When a fix makes a new fault, render the versions before it side by side and undo the step instead of patching on top.
-- Related: L492, L489
-- Evidence: unity/Tools~/blenderforge/ysolde_bob.py; clip-ysolde-face of run 50693317486
-
-## L495 - A face can be too coarse to paint on: measure millimetres per texel first
-- Status: solved
-- Systems: hero-models, character-td
-- Symptom: Ansel's mouth was a smear with a seam through it, and a painted mouth came out as dots.
-- Cause: his lower face had 2.4 mm per texel (a 20-texel mouth) across several chips, while half the atlas was empty.
-- Fix: face_patch.py moves the front of the face to a free square by front projection (0.33 mm per texel), doubles the rim vertices, extends the sparse blink, jaw, smile and frown shapes to them, copies albedo and AO and sets a flat normal map; face_paint.py then paints by place on the face. The same tool evened Dorian's red and blue temple patches (one skin hue, brightness kept).
-- Prevention: print mm per texel and the largest free atlas square before painting a face; under about 0.5 mm is needed for lips. When adding vertices, keep quantised rows raw and extend every sparse morph target.
-- Related: L487, L491, L492
-- Evidence: unity/Tools~/blenderforge/face_patch.py; face_paint.py
-
-## L496 - Skin over the cape and a point at the hip were rest-pose shapes, not motion faults
-- Status: solved
-- Systems: hero-models, character-td
-- Symptom: Bastian's armpit skin lay over his cape from behind; a robe panel stuck out at Ansel's hip.
-- Cause: Bastian's cape cut through his ribs by up to 2.5 cm in the rest pose; Ansel's robe flared to 24 cm with a ridge 5 cm clear of the belt.
-- Fix: cape_sides.py pushes the cape's sides out from the body axis to 1 cm outside the torso and relights the cloth that was baked black inside the body; robe_hips_ansel.py eases the hips in to a line that narrows to the belt. 56 frames each (14 clips, 4 moments) show neither fault offline; spring motion is only in the real build.
-- Prevention: draw horizontal sections of the rest pose before touching weights: a cut visible there cannot be fixed in motion. cape_clear.py only pushes straight back, so it does not help at the sides. Cloth pulled out of a body needs its albedo and AO relit.
-- Related: L488, L490
-- Evidence: unity/Tools~/blenderforge/cape_sides.py; robe_hips_ansel.py; clip-bastian-back of run 50693047125
-
-## L497 - Clipped triangle weights that no longer sum to 1 send edge texels far away
-- Status: solved
-- Systems: hero-models, character-td
-- Symptom: after painting a face by place, dark hairlines ran along triangle edges and specks lay in rows on the jaw (Ambrose); Ansel's chin and temple had the same, and were committed before a closer view showed them.
-- Cause: texels just outside a triangle got barycentric weights clipped to 0..1 without dividing by their sum. At atlas position 1000 a sum of 1.02 samples 20 texels away.
-- Fix: bary() in face_paint.py and face_patch.py clips, then divides by the sum. Ansel, Dorian and Ambrose were made again with it. Ambrose's normal map was also made flat and his AO even on the face, but real build 50747746281 showed the brow triangles and forehead streak still there: the bump map was not their cause (corrected 2026-12-21). The streak is most likely the seam between two tiny texture pieces that meet exactly there (L503), not his hair's shadow: no sun angle tried offline draws it. For the brow triangles see L499.
-- Prevention: after clipping weights always renormalise. Check a painted face at head close-up size (shadow_view.mjs --zoom 11 or more), not only at card size. A mark that shows only in sunlight can be the normal map, the AO, a shadow (L493) or the skin guess (L499): rule each out on its own before repainting.
-- Related: L495, L487
-- Evidence: unity/Tools~/blenderforge/face_paint.py --maps; head-ambrose-front of run 50693047125
-
-## L498 - A tour that asked for an empty arena kept the Home heroes standing in front of the subject
-- Status: solved
-- Systems: tooling, character-td
-- Symptom: in every face, LOD and maps tour shot another hero stood beside or in front of the one filmed (runs 50693317486 and 50747815099, and main's 50693352276); all menu-expression shots were hidden behind a cloak and nobody reported it.
-- Cause: an empty line-up has the key "", the same as a reset key, so UpdateLineup returned early and never cleared the heroes. The cape tour had worked around it by hand. The menu shots were also aimed at the hip, so a tall hero's face was above the frame.
-- Fix: UpdateLineup returns early only when nothing is left standing; the menu shots aim at the chest.
-- Prevention: a review that says "something stands in the way" is a tour fault to fix, not a note. When one tour needs a workaround, look for the other tours with the same setup and fix the cause.
-- Related: L483, L486, L037
-- Evidence: App.cs UpdateLineup; ShotsMode.cs FaceTour; face-ivo-high-menu-Neutral of run 50747815099
-
-## L499 - Near-black gaps between texture pieces weaken the shader's skin guess
-- Status: open
-- Systems: hero-models, character-td
-- Symptom: small dark triangles above Ambrose's brows and a grey notch in Ansel's hairline in the home arena, with clean paint in the texture.
-- Cause: the hero shader guesses "skin" from a blurred copy of the texture. Beside a small piece the blur mixes in the near-black gap, so thin corners fail the guess and draw darker. The weak guess is measured offline (shadow_view.mjs --mode skin); that it drew these two marks is likely, not proven, until a real build shows them gone.
-- Fix: uv_bleed.py fills every gap with the colour of the piece beside it and keeps 1.5 texels next to a piece as they were (overwriting those drew hairlines).
-- Prevention: run uv_bleed.py after the last repaint of a hero with many small texture pieces, and look at --mode skin.
-- Related: L491, L497, L493
-- Evidence: unity/Tools~/blenderforge/uv_bleed.py; head-ambrose-front of run 50747746281; head-ansel-front of run 50747815099
-
-## L500 - Blink on painted eyes dragged the eye paint into dark bands: give the eye a lid of its own
-- Status: open
-- Systems: hero-models, character-td
-- Symptom: the first close-ups of the expressions (run 50747815099) showed Ansel's and Ysolde's shut eyes as dark, streaked or ragged patches; Dorian's Blink changed nothing, as his open eyes read as shut.
-- Cause: face-rig.mjs closes an eye by pulling the skin above it down. With eyes and brows painted flat on the face, that stretches their paint.
-- Fix: face_lids.py. Each eye gets a small curved patch in skin colour with a lash line. It rests 16 mm inside the head and Blink moves only the patch, forward over the eye. Dorian also gets open-eye patches. A lid needs a back (10 triangles) or tear_check counts its rim as a hole; Dorian has no triangles left, his line allows it.
-- Prevention: look at every face shape at head close-up before calling a face done; a shape that exists and moves can still look wrong. Fade the fold line well before the corners, or lash and fold read as spectacles. Real build 50811990270 showed real shut eyes, but in a box: see L507.
-- Related: L495, L501, L507
-- Evidence: unity/Tools~/blenderforge/face_lids.py; face-*-high-head-Blink of run 50747815099
-
-## L501 - Folded texture pieces and a shape-only simplifier: two face faults no repaint can reach
-- Status: open
-- Systems: hero-models, character-td, tooling
-- Symptom: a skin spike in Ysolde's hair and dark squares on her neck came back after every repaint; at low quality Ambrose, Bastian and Dorian lost eyelids, nose bridges and eyes.
-- Cause: Ysolde's pieces lie folded over each other in the texture, so hair and skin share pixels. Dorian's face was 40 scraps of 2.7 mm a pixel. At low quality the simplifier sees shape only and drops the small triangles a face is made of.
-- Fix: face_chart.py gives the triangles a piece of their own in empty texture space, resampled on the surface in 3D (Dorian's whole front face, Ysolde's temple and neck). skin_chips.py does it for never-painted grey triangles (Bastian). FACE_LOCK in prepare-models.mjs keeps the face vertices of the five heroes; the body thins to make room. Locking Bastian's whole head made the prune step drop his eyes: lock the front only.
-- Prevention: if a repaint does not take, draw the triangle outlines over the texture before the next try. Look at the low-quality model up close too. Check that a new tool's file name is free (git ls-files) before writing it: face_paint.py was overwritten and had to be restored.
-- Related: L495, L116, L281, L500
-- Evidence: unity/Tools~/blenderforge/face_chart.py, skin_chips.py, face_edges.py; FACE_LOCK in unity/Tools~/models/prepare-models.mjs; face-*-low-head-neutral of runs 50747746281 and 50747815099
-
-## L502 - A rebuilt hero lost one of the two weapons on their card
-- Status: solved
-- Systems: animation, character-td
-- Symptom: Ysolde's portrait and her model on main have a chain on both handles; the rebuild had one, and the left handle was bare. Several reviews passed it because the notes said "the chain hangs from the right handle only".
-- Cause: the solver cannot hang one chain from two hands, and that limit was written down as if it meant one chain. A second chain with its own anchor was always possible (Ambrose has two).
-- Fix: ysolde_chain2.py adds sb_65 on hand_l. Its straight rest direction was found by measuring "down" in the hand's own frame over all 16 clips and taking the direction that stays inside the spring's swing limit in every standing one, so no clip needed keying. Both chains use simpler links, so she has fewer triangles than before.
-- Prevention: count the props on the card against the model before the first review. For a hanging chain on a hand no clip aims, choose the rest direction from the clips, not from the bind pose.
-- Related: L484, L018
-- Evidence: unity/Tools~/blenderforge/ysolde_chain2.py; Resources/Portraits/portrait_ysolde.jpg
-
-## L503 - A mark on the line between two texture pieces is a seam, and the next hero's face is on scraps too
-- Status: open
-- Systems: hero-models, character-td
-- Symptom: Ambrose's forehead streak outlived a repaint, a flat normal map and an even AO, and was then put down to his hair's shadow.
-- Cause: two tiny texture pieces meet on that line. Each is blurred and compressed with its own surroundings, so the line shows in the game and barely offline. That it draws the streak is likely, not proven, until a real build shows it gone.
-- Fix: atlas_grow.py adds rows under the texture (there was no free 140 x 160 spot at 57% use). face_chart.py gives the front and both sides of his head one piece each; the sharp eye pieces move over as they are. The same rows hold his SoftShadeOf rect. Every map must end on a multiple of 4 rows, or the KTX2 test fails.
-- Prevention: find the triangles under a mark (shadow_view.mjs --tid) and their texture pieces before naming a cause. Do not ask for a shader change for a mark no sun angle reproduces. A SoftShadeOf rect that stops in the middle of bare skin draws a hard line there (Ysolde's throat): take the skin in as far as the cloth, and render with --soft from three sides.
-- Related: L497, L499, L501, L493
-- Evidence: unity/Tools~/blenderforge/atlas_grow.py, face_chart.py; ambrose_forehead_closeup.jpg of run 50747746281; SoftShadeTests.cs
-
-## L504 - Reshape the head he has: Bastian's portrait face without a new model
-- Status: open
-- Systems: hero-models, character-td
-- Symptom: after four rounds of clean-up the fresh reviewer still found Bastian too young, lean and mild: every round had fixed faults on the wrong face.
-- Cause: nobody had put the head next to the portrait at the same size; the rounds compared new with old.
-- Fix: bastian_brute.py moves the vertices he has (jaw, chin, neck, brow, nose, mouth corners); bastian_paint.py paints by position on the head in metres, so front, sides and leftover pieces agree. No triangle added, no paid generation. Real build and owner still to confirm.
-- Prevention: put portrait and head side by side before the first fault list, and settle proportions before paint. Moving a brow can open a hole it used to cover: look for what shows through.
-- Related: L501, L503, L505
-- Evidence: unity/Tools~/blenderforge/bastian_brute.py, bastian_paint.py; unity/Assets/Resources/Portraits/portrait_bastian.jpg
-
-## L505 - Face shapes on modelled eyes and lips
-- Status: open
-- Systems: hero-models, character-td, tooling
-- Symptom: Bastian's first shapes tore a crack at the mouth corner, left one lip point behind, and his resting eyelids covered his eyes.
-- Cause: face-rig.mjs chose moving vertices one by one, so copies of one point could part. Touching lips have points almost on top of each other, and height cannot tell which lip they belong to. The lid was fitted over the overhanging brow and gaps in the eyeball.
-- Fix: copies share their normal; "lips": true in face_rig.json sorts points by the faces they carry; the lid's depth is limited to the eye opening. The hidden back halves of the eyeballs and 52 hair splinters under the hair paid for the lids; he now has 18927 triangles. On Blink the lashes and eyeballs step back into the head, or they poke past the lid's outer corner. A slit of dark mouth showed at one corner of the open mouth and four small holes in the inner ears let the inside show: both closed.
-- Prevention: look at every shape from the front and at 30 degrees. The mouth landmark is the line where the lips meet in the mesh, not the painted line. In FACE_LOCK lock features, not the hair, or pruning drops small loose parts such as eyes.
-- Related: L500, L501, L504
-- Evidence: unity/Tools~/models/face-rig.mjs, face_rig.json, prepare-models.mjs; unity/Tools~/blenderforge/face_lids.py
-
-## L506 - A thin streak under an eye was the eye socket's own shadow, and the offline check was too coarse to draw it
-- Status: open
-- Systems: hero-models, character-td, tooling
-- Symptom: a thin dark streak ran down Ysolde's cheek in the real build (run 50811990270). Offline pictures did not show it, so it was blamed first on nothing, then on uneven normals.
-- Cause: with the sun high and to the side (pitch 62 to 74, yaw 105 to 112) her eye socket throws a narrow shadow down the cheek. The offline viewer used 8 mm shadow detail, wider than the streak, and swept the sun only from the wrong side.
-- Fix: a soft face shadow row for her in HeroModels.SoftShadeOf (Dorian and Ansel, with the same kind of marks, have one too). Checked in the same light where the streak first showed; the real build still has to confirm it.
-- Prevention: before ruling a shadow out, sweep the sun in the direction the real frame shows with --texel 0.002, and first make the fault appear on the old model. A fix tested where the fault never showed proves nothing.
-- Related: L493, L503, L004
-- Evidence: unity/Tools~/models/shadow_view.mjs --texel, --dusk; unity/Assets/Sigilbound/Client/HeroModels.cs SoftShadeOf; face-ysolde-high-head frames of run 50811990270
-
-## L507 - Added patches need the shade and the light of what they lie on, not only its colour
-- Status: open
-- Systems: hero-models, character-td
-- Symptom: every blink of Ysolde and Ansel showed a darker box with a straight edge under the eye (run 50811990270); Dorian's open eyes could show the same. Dorian also had a black slot above one ear.
-- Cause: face_lids.py matched the skin colour but wrote one fixed occlusion value (210) where the skin round it is about 250, and gave the rim its own light direction. The slot was three tiny faces baked almost black (42) that offline pictures without occlusion cannot show.
-- Fix: lid_even.py gives each patch the occlusion of the skin under its rim and that skin's normals; ear_slot.py lifts the baked-dark faces and flattens their bumps. spot_fix.py and ysolde_temple.py clean the small marks on robe, coat, collar and hairline the same frames showed.
-- Prevention: a patch has four things to match: colour, occlusion, bumps and normals. After adding one, compare all four with the skin at its rim. List head faces with occlusion under 70 before calling a head done.
-- Related: L500, L505, L497
-- Evidence: unity/Tools~/blenderforge/lid_even.py, ear_slot.py, spot_fix.py, ysolde_temple.py; face-*-high-head-Blink and head-dorian-left of run 50811990270
-
-## L508 - A shader patch bounded by a texture rect ends in a visible edge on the model
-- Status: open
-- Systems: hero-models, character-td
-- Symptom: with the soft face shadow added to Dorian and Ansel, a hard angular line ran down the temple where the lit face met the shaded hair.
-- Cause: the rect holds one texture piece, and on the head that piece stops at the temple. Everything inside had its shadow lifted, the next triangle had none. Bastian's and Ysolde's pieces end under hair and collar, so the first heroes did not show it.
-- Fix: soft_fade.py stores a fade in the vertex colour's alpha (0 at the rim, 1 from 24 mm inward) and the shader multiplies the lift by it. Models outside SoftShadeOf are unchanged. Ysolde and Bastian keep the full lift: a fade would bring the shadow back on her cheek.
-- Prevention: look at the border of any effect limited to a texture area, with the sun on the far side, not only at the spot it was made for.
-- Related: L493, L503, L506
-- Evidence: unity/Tools~/blenderforge/soft_fade.py; SigilCharacterPainted.shader; unity/Tests~/SoftShadeTests.cs
-
-## L509 - Pale patches on dark cloth and hair were surface directions pointing away from their own triangles
-- Status: open
-- Systems: hero-models, character-td, shaders
-- Symptom: a grey-white ragged patch on Ysolde's nape, a pale knee and thigh when she raises her leg, white slivers inside her hair loops, pale rags on Ansel's kneeling robe. The paint was clean, and the offline lit view showed nothing.
-- Cause: the game's edge light brightens a surface seen edge-on, judged by the stored direction, and takes no baked shade. Three ways to a wrong direction: stored normals turned over by 90 degrees and more from their triangles (hundreds of points per hero, left by mesh repairs); a wide pelvis-to-thigh weight blend, so on a raised leg the direction lags up to 60 degrees behind the shape; inner walls of hair loops, which really are edge-on.
-- Fix: normal_fix.py (directions rebuilt from the surface round the point), thigh_follow.py (front of the thigh follows the leg; the back stays, or it comes through the skirt; a steeper blend tore the hip in Run, tear_check caught it), loop_inside.py (inner hair walls turned to the front).
-- Prevention: for any pale patch, render shadow_view.mjs with `--mode facing` (stored direction) beside `--mode flat` (the triangles) in the clip and frame of the fault. Dark in the first and light in the second is this fault. Do it before touching paint.
-- Related: L454, L506, L507
-- Evidence: builds 50811989857 and 50811990270 (Run, BigHit, back views); unity/Tools~/blenderforge/normal_fix.py, thigh_follow.py, loop_inside.py; the real-build proof is still to come
-
-## L510 - Two pieces that meet need one surface, one set of weights and one paint
-- Status: open
-- Systems: hero-models, character-td
-- Symptom: both of Bastian's upper arms ended in an open ragged sleeve edge above the elbow, with a gap and loose chips, visible at battle distance.
-- Cause: the body and the forearms are separate pieces that only overlap. Each had its own outline, weights and colour, and the forearm's toothed open edge showed in the slots.
-- Fix: bastian_arms.py lays both on one arm surface, draws the forearm's open edge up under the sleeve as a backing, gives both the same weights by distance along the arm and paints the band by position. No triangle was added. A centre line 2 cm off (taken from the bounds with the hand in them) first left a black patch on the front of the arm.
-- Prevention: look at every joint between pieces from eight sides and in a bending clip. Take a limb's centre from a slice, not from the bounds of the piece.
-- Related: L504, L507, L509
-- Evidence: build 50811989857; unity/Tools~/blenderforge/bastian_arms.py
-
-## L511 - Look at the plain paint before softening a shadow
-- Status: open
-- Systems: hero-models, character-td
-- Symptom: Ansel's cheek kept a hard dark shape after his face was added to the soft-shadow list.
-- Cause: the shape was painted into the skin. It had been taken for a cast shadow because Ysolde's and Dorian's were.
-- Fix: cheek_even.py brings the slow part of the colour to the skin beside the mouth. The slow colour is measured by place on the head: measured in the texture it left a zigzag where two texture pieces meet.
-- Prevention: render `--mode albedo` and `--mode shadow` side by side first; the fault is in only one of them.
-- Related: L506, L507
-- Evidence: build 50811990270; unity/Tools~/blenderforge/cheek_even.py
-
-## L512 - "Spiky boots" were boots through the floor, and a stiff coat was a coat tied to the legs
-- Status: open
-- Systems: animation, character-td
-- Symptom: round 4 builds: Dorian's and Ambrose's boot tips drew out into needles in kneels; Ambrose's open coat front stood off him like a plank in every standing pose, and from behind the coat split into two trouser legs.
-- Cause: the clips push the feet 20-29 cm under the floor (made for other legs), so only a slice of the boot shows and it looks stretched. A first fix rewrote the toe weights and changed little: measuring the toe bend (0 degrees) and the tip's height (-0.3 m) showed the truth. The coat was skinned to thighs and calves, as the robe heroes were before they had chains.
-- Fix: LegFloor.On also lists ambrose, ansel, bastian and dorian, and its scope covers AnimStyle.Defeat (leg_check on fix/leg-floor: legs 20-29 cm under before, 2-9 cm after). coat_springs.py hangs the coat on ten Skirt chains round the hips with ambrose:skirt; it only works because lining and trousers are 2-3 cm apart under the belt. With eight chains the boot top came through the hem in a lunge: only joints collide, so the cloth between two chains cut across the leg; a looser swing limit or a slimmer boot did not cure it, more chains behind the legs did. Spread evenly, the extra ones over the front of the thigh pushed the open edge out like a flag, so they stand only at the back.
-- Prevention: before calling a limb stretched, print its height above the floor. Before choosing leg weights for a coat, draw its cross-sections: a clean gap means it can hang on chains.
-- Related: L502, L018
-- Evidence: unity/Tools~/blenderforge/coat_springs.py; unity/Assets/Sigilbound/Core/Rig/LegFloor.cs; runs 50811989857, 50811990270
-
-## L513 - A repair of surface directions undid the ones that were set on purpose
-- Status: open
-- Systems: hero-models, character-td, tooling
-- Symptom: a pale frame round Bastian's closed eyes, a flat light grey inside of his open mouth and a pale speck on his closed lips (run 50841339990). Ansel and Ysolde had the same frame, not yet seen in a build. The offline pictures looked fine.
-- Cause: normal_fix.py (L509) turns a point toward its own triangles. Eyelids share their rim with a hidden back cover, so the rim was turned backwards; the mouth's faces had one direction by design and got one each. The offline preview left the edge light out, and only the open-eyed face was checked.
-- Fix: lid_facing.py gives the lids the direction of the skin round them, the mouth one direction, and the edges of the lips a softer one. normal_fix.py now skips everything Blink moves and every part painted from one spot. shadow_view.mjs draws the edge light (--edge) and can put a face shape on (--shape); both faults show on the old models.
-- Prevention: after any change to directions run shape_facing.py (every shape, every hero: 0% on Blink) and look at Blink and JawOpen with the edge light on. Reproduce a build fault offline before fixing it.
-- Related: L506, L507, L509
-- Evidence: frames 967 to 969 of run 50841339990; unity/Tools~/blenderforge/lid_facing.py, shape_facing.py; the real build still has to confirm it
-
-## L514 - A thinned model kept its shape and lost its shading: gloves in shards, straps in chips on Low
-- Status: open
-- Systems: hero-models, character-td
-- Symptom: proof 50841339990, Low quality on the hero screen: Ambrose's left glove ended in pale lilac shards and Bastian's chest straps in white chips. High quality was clean, and the offline previews (no edge light) showed nothing.
-- Cause: meshopt simplify measures shape only. Fingers and thin straps collapsed, and the vertices left over carried normals from round the corner, which the edge light turns pale.
-- Fix: prepare-models LOD_SHADE gives them simplifyWithAttributes with the normals (weight 0.3, error 0.02) and keeps finger skin whole; 8,103 -> 9,069 triangles for Ambrose. Bastian also keeps his hair, torn cowl, straps, buckle and chain hand whole, which fits under the 60% ceiling (9,842) only because his doubled hands went first (L515). Ansel and Ysolde weigh the normals only (hood lining pale pink on Low, 1179-face-ansel-low-menu), same triangle count. Not for all: it opened small cracks in Dorian's coat at the same count.
-- Prevention: look at the Low hero-screen shots of every new hero, hands and straps included, not only the face. Preview with `shadow_view.mjs` (its edge light is on by default): a patch whose normals are wrong lights up offline as it does in the game. meshopt's Prune drops chain links, so never use it on a chain hero. Its Permissive flag thins across texture seams but smears black over skin and boots. When a Low model looks wrong, count its triangles per bone first: one dense part can eat the budget.
-- Related: L499, L513, L515
-- Evidence: unity/Tools~/models/prepare-models.mjs; run 50841339990, 1008-face-ambrose-low-menu-Neutral.jpg
-
-## L515 - A hero wore both hands twice: 2,438 triangles nobody could see
-- Status: solved
-- Systems: hero-models, character-td
-- Symptom: Bastian's Low model could not get under the 60% triangle ceiling while keeping his hair, cowl and straps. The pull was to raise the ceiling for him; HeroTextureLodTests refused it.
-- Cause: counting triangles per bone showed 4,216 in the hands on 1,252 points. Both hands and forearms were in the mesh twice, same points, colours and weights, on different texture spots. Main ships it too.
-- Fix: blenderforge/drop_doubles.mjs removes the copy drawn first (ZTest LEqual shows the last one, so the picture stays); 18,927 -> 16,489 triangles, 22,739 -> 19,903 vertices.
-- Prevention: when a model will not fit its budget, count triangles per bone and look for exact doubles before raising the budget or thinning visible parts.
-- Related: L514
-- Evidence: unity/Tools~/blenderforge/drop_doubles.mjs; unity/Tools~/models/heroes_hd/SB_Hero_bastian_HD.glb
-
-## L516 - On Low, chains froze in the shape they were modelled in
-- Status: open
-- Systems: animation, character-td
-- Symptom: proof 50841983556, Low hero screen: Ysolde's whip chain stood out sideways and her short one went through her leg. Offline, dead Bastian's ball floated and Dorian's anchor stuck out as he fell.
-- Cause: Low runs springs kinematic, with no steps, so gravity never bends a chain; it keeps its stored direction relative to the hand. The clip tour is filmed on High, so no clip frame showed it.
-- Fix: SpringRig.LowHang points each bone where stiffness and gravity balance, still with no steps. On for the chains of Ysolde, Bastian, Ansel and Dorian; every other hero is unchanged.
-- Prevention: preview every chain hero with `gear_sim.mjs HERO --low` as well, and look at the Low hero-screen shots. A new hanging chain sets LowHang.
-- Related: L514
-- Evidence: unity/Assets/Sigilbound/Core/SpringSolver.cs; unity/Tests~/SpringTests.cs (4b)
-
-## L517 - A plate that showed only on Low was the skinning, not the thinned model
+## L513 - A plate that showed only on Low was the skinning, not the thinned model
 - Status: open
 - Systems: hero-models, character-td
 - Symptom: proof 50862357931, Low hero screen: a pale plate between Ansel's right hand and his stole. The same Low model looked whole in the offline preview.
 - Cause: Low moves each point with its two strongest bones (Quality.cs). His robe's hip hangs on pelvis, both thighs and the arm, so with two the fold jumps up to 15 cm. The preview used all four.
 - Fix: HeroModels.FourBonesOnLow (ansel) sets SkinQuality.Bone4 on his mesh. Refitting the weights to two bones was tried and dropped: it moved his High cloth by up to 6.7 cm.
 - Prevention: look at a Low model with `shadow_view.mjs --bones 2`. If a fault shows only on Low, list everything Low changes (mesh, bones a point, springs, maps, shadows) before editing the mesh.
-- Related: L514, L516
+- Related: L486, L474
 - Evidence: unity/Tools~/models/shadow_view.mjs --bones; unity/Assets/Sigilbound/Client/HeroModels.cs FourBonesOnLow
 
-## L518 - Near-black cloth read pale in sunlight whatever it was painted: the shader's lift for dark paint, not the paint
-- Status: open
-- Systems: hero-models, shaders, character-td
-- Symptom: builds 50862509185 and 50862357931, sunlit and from behind: Ambrose's charcoal coat pale blue grey, Bastian's dark cape lilac, Ysolde's oxblood leather pink, Ansel's crimson robe fire red. Two sheets were ready before the lead held them against the cards.
-- Cause: in battle the shader adds up to 0.0425 linear of grey to dark paint (_SigilLift, for heroes nobody could see in the dark) and then lifts anything still dark toward 0.05. Paint at 0.013 leaves at 0.053, four times as bright and half as saturated; black paint comes out almost the same, so darker paint cannot fix it. Rim, sheen and occlusion were not the cause.
-- Fix: ClothLiftOf (share 0.15) with the cloth marked by the mesh colour's green (blenderforge/dark_cloth.py), so skin, stone, steel and straps keep the full lift; the paint a step darker. Expected in sunlight: coat 80,82,92 -> 39,41,52; cape 115,99,117 -> 69,61,70.
-- Prevention: before a sheet, put the sunlit back view and a battle frame beside the PORTRAIT, not beside the old model. The displayed luminance in sun is about 1.75 x the lifted paint (within 10% on four heroes); dark_cloth.py prints it and `shadow_view.mjs --lift 1` draws it. This partly replaces L459's "aim darker": below about sRGB 45 paint stops helping.
-- Related: L459, L394, L324, L493
-- Evidence: unity/Tools~/blenderforge/dark_cloth.py; SigilCharacterPainted _ClothLift; the next real build decides it
-
-## L519 - A dark cape lying flat read pale lilac: the edge lights, not the paint of its inside
-- Status: open
-- Systems: hero-models, shaders, character-td
-- Symptom: build 50888578902 (05e573178), High and Low: when Bastian lies dead on his back, the cape beside him reads pale lilac, though its paint was darkened and reads dark when he stands.
-- Cause: the inside and the outside carry the same paint (41,35,41 and 43,38,44). A cape lying flat is seen edge-on over its whole width from the battle camera, so the rim, dark-paint rim and key edge light (all added, not multiplied by the paint) cover all of it in purple-white. Leofric's calm-cloth rect (L454) could not be used: no UV rect holds only Bastian's cape (every rect that covers it holds over 1000 other triangles).
-- Fix: _CalmMark / HeroModels.CalmMarkOf: cloth marked with the mesh colour's blue 0 (dark_cloth.py --calm) counts as calm cloth; Bastian's cape keeps 0.15 of the edge lights where it turns edge-on.
-- Prevention: after darkening cloth, look at it lying flat (the hang-lie shots) as well as standing; a dark part's lit look comes from the edge lights as much as from its paint.
-- Related: L518, L454
-- Evidence: build 50888578902 frames face-bastian-{high,low}-hang-fall-front; the next build decides it
-## L520 - A long robe added over a hero's legs: cutting the hidden legs opens holes and leaves the feet loose
+## L514 - A long robe added over a hero's legs: cutting the hidden legs opens holes and leaves the feet loose
 - Status: solved
 - Systems: hero-models, gear-physics, character-td
 - Symptom: Ansel's floor-length robe (owner decision ansel-long-robe) needs ~1600 new triangles on a hero already at 14,662 of his 15,000. Cutting the legs under it, the first cut opened the tunic's front hem (non-leg faces weighted to the thighs went too) and left open leg tubes: tear_check holes 650 cm, then 158.
 - Cause: faces were cut by 'inside the skirt', not by part, and a cut through a closed welded mesh leaves open loops; the boot feet kept below the hem become their own pieces.
 - Fix: blenderforge/robe_long_ansel.py cuts only leg-weighted, non-gold faces below the tunic hem (--cut-top 0.55), fan-caps every new open loop, and builds the skirt as a closed shell on 8 Skirt chains (gown recipe). Holes 0, 14,782 triangles; the two boot feet are accepted as floating pieces in tear_baseline (bound to their foot bones, looked at in Walk, Run, the kneel and both falls).
 - Prevention: when adding cloth over body parts to stay in a triangle band, cut by part (dominant bone and paint) below the covering edge, cap the cut, and rerun tear_check before looking at motion.
-- Related: L519, L242
+- Related: L505, L242
 - Round 2 (build 51149152521): the skirt's paint in a 36 px atlas strip read pale pink on its flanks (coarse mip levels are mostly the texels round a small cell) and the trouser above the cut showed dark at the lap in the kneel. Prevention: new cloth takes UVs inside a large area of the hero's own matching paint, never a small fresh cell; anything left under cloth gets the cloth's colour.
-- Round 3 (build 51167702775): the skirt still read pale pink edge-on (Walk flanks) and lying flat behind him in Defeat, and the kept boot soles poked up through it there. Fix: the skirt carries the calm-cloth mark (blue 0, HeroModels.CalmMarkOf ansel 0.15, as L519) and no foot is kept (--keep-feet -1). Prevention: a new cloth piece gets the same edge-light check as dark cloth (L519); any body part kept under cloth must be checked in the poses where the cloth lies down.
+- Round 3 (build 51167702775): the skirt still read pale pink edge-on (Walk flanks) and lying flat behind him in Defeat, and the kept boot soles poked up through it there. Fix: the skirt carries the calm-cloth mark (blue 0, HeroModels.CalmMarkOf ansel 0.15, as L505) and no foot is kept (--keep-feet -1). Prevention: a new cloth piece gets the same edge-light check as dark cloth (L505); any body part kept under cloth must be checked in the poses where the cloth lies down.
 - Round 4 (build 51183206983, lead: the waist at hero-page size): the old knee-length tunic still hung over the new skirt as torn gold-edged flaps at both hips and slits at the back, the stole ended in a jagged tip at the hip, and the skirt's two narrow stripes started beside it and splayed apart, reading as another garment. Fix (robe_long_ansel.py): the tunic below 0.96 m folds up into a flat hem 6% inside itself (--tuck; the thigh-weighted apron flaps included, picked by distance off the thigh capsule because shaded trim fails the colour test; every copy of a point at a UV seam folds together, or the seam opens: tear holes 3445 cm until it did); the skirt starts at a straight seam just outside the tunic at 1.0 m (--waist, --over) while its chain roots stay at the old 0.92 m (joints within 3.5 cm of before, swing/slide numbers unchanged); hip points the straight seam-to-ring run would pass inside move in under it; the gold columns take the stole's measured width (|x| 0.063-0.155 m, --band-x) at the same x on every ring (bisection on x, each point reads the ring radius at its moved angle) and each column is weighted whole to the chain under it, so it moves as one strip and the crimson beside it takes the stretch (spread over two chains they widened into gold wedges in Walk, Run and BigHit). Prevention: a seam between an old garment and new cloth goes where the old one is still whole, with the new cloth on the outside; a band that must keep its width rides one chain; classify body parts for a fold by position and bone, not paint.
+- Merge into main (2026-12-22): main's stricter checks caught two faults the branch's tests let through. The new skirt points had soft-shade fade 0 outside the face rect (no visible change, but SoftShadeTests wants 1 everywhere outside it), and the tunic folded flat into a 3 mm band had up and down faces on shared points: zero-normals.mjs --fix split them, but prepare-models' snap and weld joined them again, so the shipped .glbz cancelled. Fix: skirt fade 1, a 2 cm sloped fold band, and a final pass that nudges any point that still cancels once welded 1 mm inward. Prevention: check a hand-made fold on the PREPARED model (unpack the .glbz as tear_check.mjs does), not only on the source glb.
 - Evidence: tear_check ansel before/after the cut-top and caps (holes 650 -> 158 -> 0); gear_sim Walk/Run/BigHit/Death/Defeat front, back, both sides

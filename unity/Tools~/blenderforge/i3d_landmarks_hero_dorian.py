@@ -38,7 +38,7 @@ LANDMARKS = {"dorian": {**_STD,
                       ((0.34, -0.17, 0.03), (-0.31, -0.16, 0.03))),
                **_libspine(_SPINE, -0.045)},
     "clav_z": 1.43,
-    # sleeve cut free to 12 cm under the shoulder joint (L457): the coat flank stretched under the raised arm in
+    # sleeve cut free to 12 cm under the shoulder joint: the coat flank stretched under the raised arm in
     # Sword_Attack (tear 594 -> 142 cm2); 0.08 also worked but put LOD0 over the Rare band (15,232 with the anchor)
     "armpits": 0.12,
     "rigid": [("Head", lambda p: (p.z > 1.62 and abs(p.x) < 0.12 and p.y < 0.035) or p.z > 1.76)],

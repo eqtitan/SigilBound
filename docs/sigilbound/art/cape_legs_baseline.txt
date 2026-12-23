@@ -30,6 +30,11 @@ ottavia n=12208 cm=6.4 tent=1.85
 ilsabet n=9577 cm=5 tent=1.65
 aldric n=494 cm=5.3 tent=1.47
 dorian n=131 cm=2.7 tent=1.5
+# pyrrhus 2026-12-20 (claude/pyrrhus-cape, L454): Leofric's spring sheet cape (cape_sheet --nt 36 + cape_hang 0.4 + cape_shape/blend/patch, his settings) replaces the kit cape: n 40 -> 0, cm 1.5 -> 0; tent 1.57 (the sheet's, as Leofric's).
 leofric n=21 cm=4.1 tent=1.49
-pyrrhus n=40 cm=1.5 tent=1.5
-stormbearer n=47 cm=2 tent=1.51
+pyrrhus n=0 cm=0 tent=1.57
+# stormbearer 2026-12-20 (claude/stormbearer-cape, L454): Leofric's spring sheet cape replaces the kit cape: n 47 -> 0, cm 2 -> 0; tent 1.53.
+stormbearer n=0 cm=0 tent=1.53
+nyssa n=0 cm=0.4 tent=1.45
+# ulfgar 2026-12-21 (claude/ulfgar-open-helm-cape, L454): the spring sheet cape on the open-helm model; first line for him.
+ulfgar n=0 cm=0 tent=1.56

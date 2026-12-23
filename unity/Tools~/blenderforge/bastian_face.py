@@ -1,4 +1,4 @@
-"""bastian_face.py SRC_DIR DST_DIR  - Bastian's face: the grey line down its middle and the dark wedges under the eyes (L478).
+"""bastian_face.py SRC_DIR DST_DIR  - Bastian's face: the grey line down its middle and the dark wedges under the eyes (L493).
 
 Patches SB_Hero_bastian_HD.glb (texture coordinates of 28 small face pieces only) and SB_Hero_bastian_HD_albedo.jpg (the two
 face halves' centre-line texels, two jaw strips and the unused gutter round them). No vertex moves, no weights, no other map.

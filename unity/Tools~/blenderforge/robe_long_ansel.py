@@ -76,7 +76,7 @@ robe_c = np.median(C[red & (V[:, 1] > 0.62) & (V[:, 1] < 0.95)], 0)
 gold_c = np.median(C[gold & (V[:, 1] > 0.5) & (V[:, 1] < 1.2)], 0)
 print("[robe] robe colour", robe_c.astype(int), "gold", gold_c.astype(int))
 bi, bo = [float(x) for x in a.band_x.split(",")]
-# ---- the tunic's lower part folds into a straight hem at --tuck: every non-leg point below it moves up into a 3 mm band there,
+# ---- the tunic's lower part folds into a straight hem at --tuck: every non-leg point below it moves up into a 2 cm band there,
 # no wider than the tunic just above, so the faces it carried lie flat along the hem (hidden) and the stole ends square on it
 tucked = np.zeros(nv0, bool); stole_keep = tucked
 if a.tuck > 0:
@@ -97,9 +97,9 @@ if a.tuck > 0:
     for v in idx:
         dx, dz = V[v, 0] - cx, V[v, 2] - cz; ang = math.atan2(dx, dz); r = math.hypot(dx, dz)
         d = np.abs((ang_ab - ang + math.pi) % (2 * math.pi) - math.pi); k = d < 0.25
-        rc = r_ab[k].max() if k.any() else r; f_ = min(1.0, 0.94 * rc / max(r, 1e-9))   # 6% inside the tunic above: under the seam ring, never through it
+        rc = r_ab[k].max() if k.any() else r; f_ = min(1.0, 0.94 * rc * (1 - 0.06 * (a.tuck - V[v, 1]) / max(a.tuck - ymin, 1e-9)) / max(r, 1e-9))   # 6-12% inside the tunic above, deeper for points from lower down: under the seam ring, never through it, and never a flat 180-degree fold whose faces cancel once prepare-models welds the split copies
         n_ = ia[np.argmin(d)]; J[v] = J[n_]; W[v] = W[n_]     # the folded hem moves with the tunic above it, not with a thigh
-        V[v, 0] = cx + dx * f_; V[v, 2] = cz + dz * f_; V[v, 1] = a.tuck - 0.003 * (a.tuck - V[v, 1]) / max(a.tuck - ymin, 1e-9)
+        V[v, 0] = cx + dx * f_; V[v, 2] = cz + dz * f_; V[v, 1] = a.tuck - 0.02 * (a.tuck - V[v, 1]) / max(a.tuck - ymin, 1e-9)   # a 2 cm band, not flat: a flat fold has up and down faces on shared points that cancel once prepare-models snaps them
     tucked = tk_m; legb = legb & ~tucked
     print(f"[robe] tunic below {a.tuck} m folded into its hem: {tucked.sum()} points ({stole_keep.sum()} stole points keep their gold)")
 
@@ -288,6 +288,7 @@ for s_ in range(S):
         NF += [[q[0], q[1], q[2]], [q[0], q[2], q[3]]]
 NV = np.array(NV); NN = np.array(NN); NUV = np.array(NUV); NJ = np.array(NJ); NW = np.array(NW); NC = np.array(NC); NF = np.array(NF)
 NC = NC.copy(); NC[:, 2] = 0   # calm cloth (blue 0, HeroModels.CalmMarkOf): edge-on flanks and the robe lying flat read pale pink (build 51167702775, L519)
+if NC.shape[1] > 3: NC[:, 3] = 1.0   # the skirt is outside the face rect: no soft-shade fade there (SoftShadeTests)
 # winding check: outside faces must face out
 fc = NF[0]; nrm = np.cross(NV[fc[1] - nv0] - NV[fc[0] - nv0], NV[fc[2] - nv0] - NV[fc[0] - nv0]); ctr = NV[fc[0] - nv0] - [cx, NV[fc[0] - nv0][1], cz]
 if np.dot(nrm, ctr) < 0: NF = NF[:, ::-1]; print("[robe] flipped skirt winding")
@@ -363,6 +364,21 @@ keep = np.r_[keepv, np.ones(len(NV), bool)]; remap = -np.ones(len(keep), int); r
 allF = remap[allF]; assert (allF >= 0).all()
 outV, outN, outUV, outJ, outW, outC = [x[keep] for x in (allV, allN, allUV, allJ, allW, allC)]
 outT = [{k: np.vstack([t[k], np.zeros((len(NV), t[k].shape[1]))])[keep] for k in t} for t in TG]
+# a point whose faces point opposite ways (a fold laid flat) gets no normal when the game rebuilds them; zero-normals.mjs --fix
+# splits it, but prepare-models welds the copies back by position, so nudge each one 1 mm towards the body axis instead (hidden
+# under the skirt) until no welded point cancels (ModelPackTests)
+for _ in range(6):
+    q = np.round(outV / 5e-4).astype(np.int64); _u, inv = np.unique(q, axis=0, return_inverse=True); inv = inv.ravel()
+    fw = inv[allF]; P = np.zeros((inv.max() + 1, 3)); P[inv] = outV
+    fn = np.cross(P[fw[:, 1]] - P[fw[:, 0]], P[fw[:, 2]] - P[fw[:, 0]]); fl = np.linalg.norm(fn, axis=1); ok = fl > 1e-12; fn[ok] /= fl[ok, None]
+    sn = np.zeros_like(P); cn = np.zeros(len(P))
+    for k in range(3): np.add.at(sn, fw[ok, k], fn[ok]); np.add.at(cn, fw[ok, k], 1)
+    bad = np.nonzero((cn > 0) & (np.linalg.norm(sn, axis=1) / np.maximum(cn, 1) < 1e-2))[0]
+    if len(bad) == 0: break
+    for g in bad:
+        vs = np.nonzero(inv == g)[0]; d = np.array([cx - P[g, 0], 0.0, cz - P[g, 2]]); d /= max(np.linalg.norm(d), 1e-9)
+        outV[vs] += d * 0.001
+    print(f"[robe] nudged {len(bad)} cancelling points 1 mm inward")
 print(f"[robe] triangles {nf0} -> {len(allF)} (skirt {len(NF)}), points {nv0} -> {len(outV)}, joints {len(jn)} -> {len(sk['joints'])}")
 
 def add(arr, ctype, typ, target=None, mm=False, norm=False):

@@ -1,7 +1,7 @@
 """face_clean_bastian.py ORIG.glb GROWN_DIR OUT_DIR [--debug DBG.png]  - Bastian's under-eye streaks and temple dot (2026-12-20).
 
 Real-build head close-ups (runs 50595230408 / 50595134761, claude/bastian-clips dd8f7baa) still showed dark streaks under
-both eyes and down his cheeks after hero-solids' L478 pass. Cause: the kit face is two halves of ~30 x 45 texels on a full
+both eyes and down his cheeks after hero-solids' L493 pass. Cause: the kit face is two halves of ~30 x 45 texels on a full
 1024 atlas, the eye holes inside them are ringed by black gutter, and the game takes a texel's HUE from the mip-2 (4 x 4)
 blur (SigilCharacterPainted kEvenLod): the gutter round the eye holes and the grey kit shading inside them bled into the
 eyelids and cheeks as purple-black smears. No repaint of 30 texels holds that.
@@ -11,7 +11,7 @@ Run first (models/):  node uv_grow.mjs bastian GROWN1 --extend 1536 --seed -0.02
   node uv_grow.mjs bastian GROWN --in GROWN1 --seed 0.028,1.670,0.078 --box ... --match 0.028,1.670,0.078 --gain 4
 That gives each face half its own place in a new strip under the atlas at 4x the texel density (16x the texels), re-baked
 from the old place, so the head looks as before. This script then:
-  1. re-points the small kit shading pieces that L478 mapped onto the face skin (UVs inside a face half's OLD footprint,
+  1. re-points the small kit shading pieces that L493 mapped onto the face skin (UVs inside a face half's OLD footprint,
      3D in the head box) through the same old -> new transform as their half, so they keep showing the skin under them;
   2. fills every texel within FILL px of a face half that no face covers with the nearest face texel (EDT), so the blur and
      the mip chain only ever see skin round the eye holes and the chart border;

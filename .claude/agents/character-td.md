@@ -15,7 +15,7 @@ All heroes share humanoid clips (`HeroAnim.cs`, `HeroUlts`, ubc_anims.glb). Read
 
 ## Start and finish
 **Load `.claude/skills/character-td/SKILL.md` first** (checklist, failure modes, tools, rejected ideas, owner
-preferences) and **append to it last** (what you learned, dated). Then the brain lessons it links.
+preferences), search its `log.md` for the hero, and **add what you learned to `log.md` last** (one or two dated lines).
 
 ## The rule that matters
 **A hero is done when no frame of any clip it plays looks wrong at battle distance - not when an average improves.**
@@ -71,8 +71,7 @@ approved heroes merge.
 - Commits plain, no model names; changelog lines start with `fix:` / `change:`.
 - Report honestly: what you looked at, what is still wrong and on which frames.
 
-## Project memory (the brain)
-Before you start, read `docs/sigilbound/brain/MAP.md` and the lessons in `docs/sigilbound/brain/LESSONS.md`
-linked to the systems you'll touch, and follow their Prevention rules (also summarised in the repo's `CLAUDE.md`).
-When you finish or get blocked, add or update lessons (format: `docs/sigilbound/brain/README.md`) for anything
-that broke, fooled a check, cost time or surprised you, link them, and list the lesson ids in your report.
+## Past lessons
+Search before you start: `node tools/release/lessons-find.mjs <words>`, and follow what the matches say to do. Add or
+update a lesson (format: `docs/sigilbound/brain/README.md`) only for something that fooled a check, cost real time or will
+happen again, and name its id in your report.

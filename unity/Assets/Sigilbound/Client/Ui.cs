@@ -1151,8 +1151,9 @@ namespace Sigilbound.Client
             GUI.Label(r, text, st);
         }
 
-        // Multi-line text box (save codes, promo codes). Tapping it opens the phone keyboard.
-        public static string Field(Rect r, string value, int maxLength, bool multiline)
+        // Multi-line text box (save codes, promo codes). Tapping it opens the phone keyboard. secret: dots instead of letters,
+        // and the phone's password keyboard, which doesn't learn or suggest what is typed.
+        public static string Field(Rect r, string value, int maxLength, bool multiline, bool secret = false)
         {
             var key = new UiKey(KField, x: multiline ? 1 : 0, y: Sized(13));
             if (!_kstyles.TryGetValue(key, out var st) || st == null)
@@ -1163,6 +1164,7 @@ namespace Sigilbound.Client
                     focused = { background = RoundTex(Palette.WellFocus, Palette.Gold, 8), textColor = Palette.Text },
                     border = new RectOffset(10, 10, 10, 10),
                 };
+            if (secret) return GUI.PasswordField(r, value ?? "", '*', maxLength, st);
             return multiline ? GUI.TextArea(r, value ?? "", maxLength, st) : GUI.TextField(r, value ?? "", maxLength, st);
         }
 

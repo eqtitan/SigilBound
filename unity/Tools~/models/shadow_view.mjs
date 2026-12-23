@@ -11,13 +11,13 @@
 //   --dusk  the clip tour's dusk light and the game's painterly ramp, which cuts soft shading into steps. A thin dark streak
 //             on a smooth face is most likely a face shadow: look with --texel 0.002 and a high sun, e.g. --sun 68,112 (L506)
 //   --edge N  strength of the game's edge light in lit pictures (default 0.45, 0 = off). A pale patch that comes and goes with it is a
-//             surface direction turned away (L509)
-//   --shape NAME  a face shape fully on (Blink, JawOpen, Smile, Frown): the shapes carry no directions of their own (L513)
+//             surface direction turned away (L484)
+//   --shape NAME  a face shape fully on (Blink, JawOpen, Smile, Frown): the shapes carry no directions of their own (L485)
 //             several with weights: Blink,JawOpen:0.15 is the game's Dead face
 //   --bones 2  move each point with its two strongest bones, as Low quality does: look at a Low model with it, or a fold that needs three
-//             bones looks whole here and juts out in the game (Ansel's hip, L517)
+//             bones looks whole here and juts out in the game (Ansel's hip, L513)
 //   --lift N   the battle lift on dark paint (midtone and dark lift), N = the share kept on cloth marked by dark_cloth.py (ClothLiftOf; 1 = none
-//             marked). Without it dark cloth looks far darker here than in the game (L518)
+//             marked). Without it dark cloth looks far darker here than in the game (L487)
 //   --casters  lists, for shadowed face points turned to the sun inside --box, which mesh part casts the shadow
 import fs from "fs";
 import { PNG } from "pngjs";

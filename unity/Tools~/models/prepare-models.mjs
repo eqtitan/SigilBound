@@ -102,7 +102,7 @@ const LOD2_RATIO = 0.2, LOD2_MAX = 0.25, LOD2_ERRORS = [0.02, 0.04, 0.08];
 // 60% LOD1 ceiling, because ~100 tiny separate pieces (studs, rivets) can't shrink. Only then does the error step up with
 // meshopt's Prune (tiny disconnected pieces may vanish at LOD1 distance); a hero whose first pass is at or under 60% keeps
 // exactly its old LOD1.
-// Faces the simplifier must leave whole (L499): it sees shape only, so a nose bridge or an eyelid went first and the eyes smeared
+// Faces the simplifier must leave whole (L472): it sees shape only, so a nose bridge or an eyelid went first and the eyes smeared
 // (the 2026-12-21 review: Ambrose, Bastian, Dorian at Low). id: the way the face looks (degrees from +z towards +x), then what counts
 // as face: depth from the body's axis that way, and a height range (metres). A face is 250-970 triangles; the body thins to make room.
 const FACE_LOCK = { ambrose: [0, 0.03, 1.59, 1.8], ansel: [0, 0.03, 1.62, 1.8], bastian: [0, 0.05, 1.6, 1.74], dorian: [30, 0.03, 1.58, 1.8], ysolde: [0, 0.05, 1.735, 1.785] };
@@ -116,7 +116,7 @@ function faceLock(doc, id) {
   }
   return lock;
 }
-// Heroes whose LOD1 must also keep the surface directions, not only the shape (L514): on Low, Ambrose's glove ended in pale shards and
+// Heroes whose LOD1 must also keep the surface directions, not only the shape (L486): on Low, Ambrose's glove ended in pale shards and
 // Bastian's chest straps in white chips on the hero screen, because the points left over carried normals from round the corner and the
 // edge light hit them. Normals weigh in at LOD_SHADE_W and the named bones' skin (fingers) stays whole. Not for everyone: at the same
 // triangle count it opened small cracks in Dorian's coat. Bastian keeps his chain hand, hair and torn cowl. /^$/ keeps no bone

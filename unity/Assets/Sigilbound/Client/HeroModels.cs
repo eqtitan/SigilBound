@@ -111,9 +111,20 @@ namespace Sigilbound.Client
         void SetCurrent(string name)
         {
             _current = name;
-            if (!_springsLooked) { _springs = Root != null ? Root.GetComponentInChildren<SpringBones>(true) : null; _springsLooked = _springs != null; }
+            if (!_springsLooked) { _springs = Root != null ? Root.GetComponentInChildren<SpringBones>(true) : null; _springsLooked = _springs != null; if (_springsLooked && _menu) _springs.SetMenu(true); }
             if (_springs != null) _springs.SetLying(LyingClip(name) || _names.TryGetValue(name, out var c) && LyingClip(c));
+            if (_springs != null) _springs.SetStriking(StrikeClip(name) || _names.TryGetValue(name, out var s) && StrikeClip(s));
         }
+        // shown on a menu (CharacterView.OnMenu): told to the spring bones, for SpringRig.MenuPose
+        bool _menu;
+        public void SetMenu(bool on)
+        {
+            _menu = on;
+            if (!_springsLooked) { _springs = Root != null ? Root.GetComponentInChildren<SpringBones>(true) : null; _springsLooked = _springs != null; }
+            if (_springs != null) _springs.SetMenu(on);
+        }
+        // a strike or an ult: SpringRig.StrikeFold folds a fan out of the sword arm's way (L367)
+        static bool StrikeClip(string n) => n != null && (n.StartsWith("Sword_Attack", StringComparison.Ordinal) || n.StartsWith("Ult_", StringComparison.Ordinal));
         static bool LyingClip(string n) => n != null && (n.StartsWith("Death", StringComparison.Ordinal) || n.StartsWith("Defeat", StringComparison.Ordinal));
         string _current; bool _frozen; readonly Dictionary<AnimationState, float> _frozenSpeeds = new Dictionary<AnimationState, float>();
 
@@ -941,8 +952,35 @@ namespace Sigilbound.Client
         // rim as broad white bands along its folds from the side (build 50561319344); his cape has its own patch for this
         // (blenderforge cape_patch.py: x 192-216, y 440-464 px of 1024, and its mirror, hold nothing else). Facing cloth is untouched.
         // ramp: the share of the painterly diffuse ramp kept inside the rect (round 10: the ramp's step drew the sun-lit side of each
-        // fold as a hard pale stripe; 0 = smooth diffuse there, as the Low tier draws every hero).
-        internal static readonly Dictionary<string, (Vector4 rect, float keep, float ramp)> CalmEdgeOf = new Dictionary<string, (Vector4, float, float)> { ["leofric"] = (new Vector4(0.1875f, 0.42969f, 0.21094f, 0.45312f), 0.15f, 0f) };
+        // fold as a hard pale stripe; 0 = smooth diffuse there, as the Low tier draws every hero). fold: a faint
+        // light in the cloth's own hue where the sun does not reach it (shader _CalmFold; 0 = none). Pyrrhus's cape is the card's dark
+        // charcoal-brown and fell to near black when his back is turned from the sun (build 50686886618); a ramp share of 0.6 did
+        // not help (build 50692417402), because the ramp only shapes direct light and that cloth gets none.
+        // mirror: 1 = the rect is tested at v and 1 - v, 0 = only where it really is (nyssa_parts.py cloak block; her body is painted in
+        // the mirror). Her dark cloak went pale and striped in the crouched ready pose (build 50811856094 pilot-legacy-nyssa-idle).
+        // Ysabeau's dark leggings (L367): a thigh pointing at the camera in her death is edge-on all round and took the element rim
+        // plus the sun's edge light as one pale mint patch (build 50573054358); her leggings have their own block across the
+        // atlas's middle row (blenderforge ysabeau_legcalm.py), which is its own mirror. Her ramp is as before (1).
+        // Her hair shares the rect (ysabeau_haircalm.py, real build 50763800946): the side walls of its layers, seen edge-on behind an
+        // ear or inside a lock, drew as grey-green shards; its two strand swatches sit in a strip under the leggings block and the
+        // rect, still centred on the middle row, holds both and nothing else. Share kept 0: at 0.15 the thigh still read pale.
+        // Her standing collar, the shirt's neckband inside it and her shoulder caps use flat texels inside the rect too
+        // (ysabeau_cardfit.py): dark leather and a neck ring took the edge light as pale scraps beside her face.
+        // Body pass 12 (real build 50793245030): her bodice's side and back, seen edge-on under the shoulder cap, drew as a bright cream
+        // patch through a turn, so the rect grew to the atlas's left block, still its own mirror, and her bodice with its waist cloth,
+        // her sleeves, her neck and the plain skin under her jaw moved into it; her head, hands, boots and bracers moved out
+        // (ysabeau_bodicecalm.py, ysabeau_neckcalm.py). Facing cloth keeps its full light: only the edge-on share is dropped.
+        // Named values, one hero a line: a row says only what differs from the defaults.
+        internal sealed class CalmEdge { public Vector4 rect; public float keep = 0.15f, ramp = 0f, fold = 0f, mirror = 1f; }
+        internal static readonly Dictionary<string, CalmEdge> CalmEdgeOf = new Dictionary<string, CalmEdge>
+        {
+            ["leofric"] = new CalmEdge { rect = new Vector4(0.1875f, 0.42969f, 0.21094f, 0.45312f) },
+            ["pyrrhus"] = new CalmEdge { rect = new Vector4(0.07812f, 0.34375f, 0.10156f, 0.36719f), fold = 0.08f },
+            ["nyssa"] = new CalmEdge { rect = new Vector4(0.247f, 0.803f, 1f, 1f), mirror = 0f },
+            ["stormbearer"] = new CalmEdge { rect = new Vector4(0.66667f, 0.00781f, 0.68229f, 0.03125f), fold = 0.08f },
+            ["ulfgar"] = new CalmEdge { rect = new Vector4(0.21875f, 0.17188f, 0.23438f, 0.18750f), fold = 0.08f },
+            ["ysabeau"] = new CalmEdge { rect = new Vector4(0f, 0.25f, 0.40430f, 0.75f), keep = 0f, ramp = 1f },
+        };
 
         // Heroes whose metal map marks their real gold (Resources/GoldMapped.txt, one hero id per line, '#' comments): the shader's
         // "saturated yellow is gold" guess is switched off for them, so yellow cloth stays cloth (Aurelia's cape read as glossy
@@ -979,25 +1017,29 @@ namespace Sigilbound.Client
         // build 49209217255); her DarkLiftOf row alone did not help (build 49301580071), the lift is applied before the shading. L394.
         internal static readonly Dictionary<string, float> MidLiftOf = new Dictionary<string, float> { ["ilsabet"] = 0f };
 
-        // Heroes whose own face shades itself in streaks under a high sun (shader _SoftShadeRect/_SoftShade, L493): lift = the share of
-        // the sun's shadow taken away inside one UV rect of the texture (glTF UV: v runs down). Bastian had dark combs under his eyes and
-        // stripes on his neck on the home screen and in battle, never on his card, which draws no shadows; two repaints could not touch
-        // them. The rect holds all his head and neck skin and nothing else (blenderforge uv_gather.py). His cowl still shades him.
-        // Ambrose (his face, moved to its own strip by face_chart.py) and Ysolde (her face, neck and front hair) joined on 2026-12-21,
-        // then Dorian and Ansel (a slit on the cheek, stripes on the forehead). blenderforge/soft_fade.py stores a fade at the rim in each model.
-        internal static readonly Dictionary<string, (Vector4 rect, float lift)> SoftShadeOf = new Dictionary<string, (Vector4, float)> { ["bastian"] = (new Vector4(0f, 0.57f, 1f, 1f), 0.7f), ["ambrose"] = (new Vector4(0f, 0.802f, 0.7f, 1f), 0.7f), ["ysolde"] = (new Vector4(0.67f, 0f, 1f, 1f), 0.7f), ["dorian"] = (new Vector4(0.667f, 0.502f, 1f, 1f), 0.7f), ["ansel"] = (new Vector4(0.667f, 0.51f, 1f, 1f), 0.7f) };
-        // Heroes whose dark cloth keeps only a share of the two lifts for dark paint (shader _ClothLift, L518). The battle midtone lift adds a
+        // Heroes whose own face shades itself in streaks under a high sun (shader _SoftShadeRect/_SoftShade): lift = the share of the
+        // sun's shadow taken away inside one UV rect of the texture (glTF UV: v runs down). Morwenna had dark stripes down one cheek on
+        // the home screen, from her thorn circlet and hair, never on her card, which draws no shadows. The rect holds her face, chin and
+        // neck and nothing else (blenderforge uv_face_cut.py); soft_fade.py stores a fade at the rim in the model.
+        // Ambrose (his face, moved to its own strip by face_chart.py) and Ysolde (her face, neck and front hair) joined on 2026-12-22 (owner GO).
+        // Ysabeau had a dark smudge beside her mouth when hit (ysabeau_faceclear.py); her model's vertex colour is white, so the lift is full.
+        internal static readonly Dictionary<string, (Vector4 rect, float lift)> SoftShadeOf = new Dictionary<string, (Vector4, float)> { ["morwenna"] = (new Vector4(0.7988f, 0.75f, 1f, 1f), 0.7f), ["ysabeau"] = (new Vector4(0f, 0.755f, 0.165f, 0.97f), 0.7f), ["dorian"] = (new Vector4(0.667f, 0.502f, 1f, 1f), 0.7f), ["ambrose"] = (new Vector4(0f, 0.802f, 0.7f, 1f), 0.7f), ["ysolde"] = (new Vector4(0.67f, 0f, 1f, 1f), 0.7f), ["bastian"] = (new Vector4(0f, 0.57f, 1f, 1f), 0.7f), ["ansel"] = (new Vector4(0.667f, 0.51f, 1f, 1f), 0.7f) };
+        // A second rect with its own share (shader _SoftShadeRect2/_SoftShade2): Ysabeau's sails take no cast shadow. One thin sheet whose two
+        // faces share a sky normal falls in its own shadow map: a staircase line across every panel and a comb along the ribs (real build
+        // 50820975778). The rect is her painted sail patch (blenderforge ysabeau_sailpaint.py keeps the patch there, or prints the new row).
+        internal static readonly Dictionary<string, (Vector4 rect, float lift)> SoftShade2Of = new Dictionary<string, (Vector4, float)> { ["ysabeau"] = (new Vector4(0.2642f, 0.6401f, 0.3179f, 0.7407f), 1f) };
+        // Heroes whose dark cloth keeps only a share of the two lifts for dark paint (shader _ClothLift, L487). The battle midtone lift adds a
         // fixed grey, so near-black cloth came out about four times as bright in sunlight whatever it was painted: Ambrose's charcoal coat read
-        // pale blue grey, Bastian's cape lilac, Ysolde's oxblood leather pink, Ansel's crimson robe fire red, none as on the card. Only cloth
-        // marked in the model takes less (mesh colour green 0, blenderforge/dark_cloth.py); skin, stone, metal and straps are lifted as before.
+        // pale blue grey and Ysolde's oxblood leather pink, neither as on the card. Only cloth marked in the model takes less (mesh colour
+        // green 0, blenderforge/dark_cloth.py); skin, metal and straps are lifted as before.
         internal static readonly Dictionary<string, float> ClothLiftOf = new Dictionary<string, float> { ["ambrose"] = 0.15f, ["bastian"] = 0.15f, ["ysolde"] = 0.15f, ["ansel"] = 0.15f };
-        // Heroes whose cloth marked with the mesh colour's blue 0 is calm cloth (shader _CalmMark, L519): the edge lights keep only this share
+        // Heroes whose cloth marked with the mesh colour's blue 0 is calm cloth (shader _CalmMark, L505): the edge lights keep only this share
         // where the surface turns edge-on. Bastian's dark cape lying flat on his back after a defeat is edge-on to the camera all over, and
         // the rim and edge lights drew it pale lilac on High and Low. No UV rect holds only his cape, so the model marks it (dark_cloth.py --calm).
         // Ansel's long robe (robe_long_ansel.py marks its skirt): its flanks in Walk and the robe lying behind him in Defeat read pale pink (build 51167702775).
         internal static readonly Dictionary<string, float> CalmMarkOf = new Dictionary<string, float> { ["bastian"] = 0.15f, ["ansel"] = 0.15f };
         // Heroes who keep four bones a point on Low, where everyone else is moved by two (Quality.cs): a robe hung between the hips, both
-        // thighs and an arm folds out of itself with two, and Ansel's hip showed a pale plate beside his hand (L517).
+        // thighs and an arm folds out of itself with two, and Ansel's hip showed a pale plate beside his hand (L513).
         internal static readonly HashSet<string> FourBonesOnLow = new HashSet<string> { "ansel" };
 
         static Material HdMaterial(string id, Texture2D alb, Texture2D nrm, Texture2D maskTex, Element el, bool hollow, bool titan = false, Texture2D aoTex = null)
@@ -1011,6 +1053,7 @@ namespace Sigilbound.Client
             if (!titan && MidLiftOf.TryGetValue(id, out var midLift) && mat.HasProperty("_MidLift")) mat.SetFloat("_MidLift", midLift);
             if (!titan && ClothLiftOf.TryGetValue(id, out var clothLift) && mat.HasProperty("_ClothLift")) mat.SetFloat("_ClothLift", clothLift);
             if (!titan && SoftShadeOf.TryGetValue(id, out var soft) && mat.HasProperty("_SoftShadeRect")) { mat.SetVector("_SoftShadeRect", soft.rect); mat.SetFloat("_SoftShade", soft.lift); }
+            if (!titan && SoftShade2Of.TryGetValue(id, out var soft2) && mat.HasProperty("_SoftShadeRect2")) { mat.SetVector("_SoftShadeRect2", soft2.rect); mat.SetFloat("_SoftShade2", soft2.lift); }
             if (mat.HasProperty("_BaseMap")) mat.SetTexture("_BaseMap", alb);
             mat.mainTexture = alb;
             if (nrm != null && mat.HasProperty("_BumpMap")) { mat.SetTexture("_BumpMap", nrm); mat.EnableKeyword("_NORMALMAP"); }
@@ -1023,7 +1066,7 @@ namespace Sigilbound.Client
             }
             if (mat.HasProperty("_RimColor")) mat.SetColor("_RimColor", titan ? TitanSeam(el) : hollow ? Palette.Hex("#ff3355") : Palette.Element(el));
             if (!hollow && !titan && RimOf.TryGetValue(id, out var rimOf) && mat.HasProperty("_RimFrom")) { mat.SetFloat("_RimFrom", rimOf.from); mat.SetFloat("_Rim", rimOf.strength); }
-            if (!hollow && !titan && CalmEdgeOf.TryGetValue(id, out var calm) && mat.HasProperty("_CalmRect")) { mat.SetVector("_CalmRect", calm.rect); mat.SetFloat("_CalmEdge", calm.keep); mat.SetFloat("_CalmRamp", calm.ramp); }
+            if (!hollow && !titan && CalmEdgeOf.TryGetValue(id, out var calm) && mat.HasProperty("_CalmRect")) { mat.SetVector("_CalmRect", calm.rect); mat.SetFloat("_CalmEdge", calm.keep); mat.SetFloat("_CalmRamp", calm.ramp); mat.SetFloat("_CalmMirror", calm.mirror); mat.SetFloat("_CalmFold", calm.fold); }
             if (!hollow && !titan && CalmMarkOf.TryGetValue(id, out var calmMark) && mat.HasProperty("_CalmMark")) { mat.SetFloat("_CalmMark", 1f); mat.SetFloat("_CalmEdge", calmMark); }
             // The Titan's seams and visor glow only on front faces (art review H3): single-sided, whatever the
             // template says, so no glow island can show through the far side of a plate.

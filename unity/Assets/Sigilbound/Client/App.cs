@@ -61,6 +61,9 @@ namespace Sigilbound.Client
             Game.DefaultUptime = DeviceUptime.Read; // the login calendar's elapsed-time guard (Core/LoginGuard.cs)
             G = new Game(Load());
             G.EnsureDaily();
+#if !SB_STORE
+            ApplyLaunchEarly();   // the Developer tools lock, then the -sbDev... flags if it is open (App.Launch.cs)
+#endif
             MigrateRetentionNow();
             Arena = Arena.Create();
             // Frame-rate cap (60, or 30 to run cooler) and graphics tier mapped to URP settings.
@@ -92,6 +95,9 @@ namespace Sigilbound.Client
             Arena.Build(Math.Min(GameData.Chapters.Length - 1, G.S.cleared / GameData.StagesPerChapter), false);
             Arena.FrameMenu();
             StartShotsIfAsked(); // -sbShots=DIR: screenshot tour (ShotsMode.cs)
+#if !SB_STORE
+            ApplyLaunchLate();
+#endif
             PreloadModels();
             ShowLoadProblem();
             // Play telemetry (TelemetryHooks.cs): records only with the tester's Play log switch on; nothing is sent.
@@ -281,6 +287,11 @@ namespace Sigilbound.Client
             UpdateTeamCamera(); if (Arena != null && Arena.TeamView.HasValue) Arena.MenuShift = 0f;   // Home / Friends: the team camera (App.TeamCamera.cs)
             if (Screen == ScreenId.Hero && !ModalOpen) UpdateHeroViewer();
             CheckPopups();
+#if !SB_STORE
+            ReadFingers();
+            UpdateDebugMenu();       // F2 or four fingers, only once unlocked: Developer tools (App.DebugMenu.cs)
+            UpdateQuickFeedback();   // tester builds: F1 or three fingers held = feedback with the screen as it is (App.QuickFeedback.cs)
+#endif
             UpdatePower();
         }
 
@@ -480,6 +491,7 @@ namespace Sigilbound.Client
                     toCam = (Screen == ScreenId.Friends ? WallPos : new Vector3(0, 0, -9f)) - pos; toCam.y = 0;
                 }
                 var v = CharacterView.Create(u, pos, Quaternion.LookRotation(toCam, Vector3.up).eulerAngles.y, scale, GearAt(i));
+                v.OnMenu = true;   // every menu hero is placed here; battles and review captures create their own views
                 if (PuzzleAt(i)) HellsPuzzle.Attach(v);
                 _lineup.Add(v);
             }

@@ -27,6 +27,8 @@ namespace Sigilbound.Client
             public Transform[,] Extra; public float[] ExtraR; // optional foot capsules / hip sphere (SpringRig.FootR, HipR)
             public SCapsule[] Caps; public bool Ground;
             public Transform Pelvis;   // fed to the solver for SpringRig.UnderAlong
+            // SpringRig.ArmYield: forearm and hand capsules (A to B) and the blade on the weapon hand, fed to SpringSolver.SetSweepers
+            public Transform[] SweepA, SweepB; public float[] SweepR; public Transform Blade; public Vector3 BladeTip; public SCapsule[] SweepCaps;
             public Transform[] Legs;   // pelvis, then hip, knee, ankle left and right (a gown that holds the legs, SpringRig.HoldThighR)
         }
 
@@ -34,6 +36,24 @@ namespace Sigilbound.Client
         BodyPhysics _body;
         // a death or defeat clip is playing (HeroModel.SetCurrent): solvers lay a LayFlat fan at once when he is on his back (L364)
         public void SetLying(bool on) { foreach (var g in _groups) g.Solver.Lying = on; }
+        // the hero stands on a menu, not in a battle (CharacterView.OnMenu): SpringRig.MenuPose fans take their menu pose
+        public void SetMenu(bool on) { foreach (var g in _groups) g.Solver.SetMenu(on); }
+        // a strike or ultimate clip was started (HeroModel.SetCurrent). HeroModel only hears of the clips it starts, so the flag used to
+        // outlast the clip until the next Play: her wings stayed shut through the idle queued after an ult (0.67 s, real build
+        // 50746133902, L367 pass 18). It now ends when the rig's current clip is no longer the one that was playing when it was set.
+        public void SetStriking(bool on) { _striking = on; _strikeClip = null; if (!on) foreach (var g in _groups) g.Solver.Striking = false; }
+        bool _striking, _rigLooked; string _strikeClip; HumanoidRig _rig;
+        // forearm, hand and blade radii for SpringRig.ArmYield (metres); the pommel end of the blade as a share of hand-to-tip, behind the hand
+        public const float SweepArmR = 0.045f, SweepHandR = 0.05f, SweepBladeR = 0.03f, BladePommel = -0.18f;
+        bool StrikingNow()
+        {
+            if (!_striking) return false;
+            if (!_rigLooked) { _rig = GetComponentInParent<HumanoidRig>(); if (_rig == null) _rig = GetComponentInChildren<HumanoidRig>(true); _rigLooked = true; }
+            string cur = _rig != null ? _rig.Current : null;
+            if (cur == null) return true;
+            if (_strikeClip == null) _strikeClip = cur; else if (cur != _strikeClip) _striking = false;
+            return _striking;
+        }
         // the solver steps of the last frame and its game time, for the tour's SBPOSE line: steps=4 at dt over 4/60 s means the
         // chains dropped time (SpringSolver.MaxSteps), steps=1 after a long frame a reset (ResetDt); a capture must show neither (L042)
         public string StepState() { foreach (var g in _groups) return string.Format(System.Globalization.CultureInfo.InvariantCulture, "steps={0} dt={1:0.000}", g.Solver.StepsTaken, _lastDt); return ""; }
@@ -205,6 +225,20 @@ namespace Sigilbound.Client
             g.Extra = new Transform[ex.Count, 2]; g.ExtraR = new float[ex.Count];
             for (int i = 0; i < ex.Count; i++) { g.Extra[i, 0] = ex[i].Item1; g.Extra[i, 1] = ex[i].Item2; g.ExtraR[i] = ex[i].Item3; }
             if (rig.UnderAlong > 0f) g.Pelvis = pel;
+            if (rig.ArmYield > 0f)
+            {
+                var sa = new List<Transform>(); var sb = new List<Transform>(); var sr = new List<float>();
+                foreach (var hs in new[] { "l", "r" })
+                {
+                    Transform el = BodyShaper.Find(model, "lowerarm_" + hs), wr = BodyShaper.Find(model, "hand_" + hs), fi = BodyShaper.Find(model, "middle_03_" + hs);
+                    if (el == null || wr == null) continue;
+                    sa.Add(el); sb.Add(wr); sr.Add(SweepArmR);
+                    if (fi != null) { sa.Add(wr); sb.Add(fi); sr.Add(SweepHandR); }
+                    // the rig gives the tip in glTF axes; the game mirrors x (RigProfiles back gear note)
+                    if (hs == "r" && (rig.BladeX != 0f || rig.BladeY != 0f || rig.BladeZ != 0f)) { g.Blade = wr; g.BladeTip = new Vector3(-rig.BladeX, rig.BladeY, rig.BladeZ); }
+                }
+                g.SweepA = sa.ToArray(); g.SweepB = sb.ToArray(); g.SweepR = sr.ToArray(); g.SweepCaps = new SCapsule[g.SweepA.Length + (g.Blade != null ? 1 : 0)];
+            }
             if (g.Solver.HoldsLegs)
             {
                 g.Legs = new[] { pel, BodyShaper.Find(model, "thigh_l"), BodyShaper.Find(model, "calf_l"), BodyShaper.Find(model, "foot_l"), BodyShaper.Find(model, "thigh_r"), BodyShaper.Find(model, "calf_r"), BodyShaper.Find(model, "foot_r") };
@@ -237,8 +271,17 @@ namespace Sigilbound.Client
             bool carry = _haveLast && Mathf.Abs(sc - _lastScale) < 1e-4f;
             if (carry) { cr = Q(inv * _lastRot); ct = V(inv * (_lastPos - _space.position) / sc); }
             _lastPos = _space.position; _lastRot = _space.rotation; _lastScale = sc; _haveLast = true; _lastDt = Time.deltaTime;
+            bool striking = StrikingNow();
             foreach (var g in _groups)
             {
+                g.Solver.Striking = striking;
+                if (g.SweepCaps != null)
+                {
+                    int ns = 0;
+                    for (int i = 0; i < g.SweepA.Length; i++) g.SweepCaps[ns++] = new SCapsule { A = At(g.SweepA[i]), B = At(g.SweepB[i]), R = g.SweepR[i] };
+                    if (g.Blade != null) g.SweepCaps[ns++] = new SCapsule { A = V(_space.InverseTransformPoint(g.Blade.TransformPoint(g.BladeTip * BladePommel))), B = V(_space.InverseTransformPoint(g.Blade.TransformPoint(g.BladeTip))), R = SweepBladeR };
+                    g.Solver.SetSweepers(g.SweepCaps, ns);
+                }
                 for (int i = 0; i < g.Anchors.Length; i++)
                 {
                     g.ARot[i] = Q(inv * g.Anchors[i].rotation);

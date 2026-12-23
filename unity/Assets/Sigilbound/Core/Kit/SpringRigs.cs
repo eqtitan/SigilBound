@@ -15,7 +15,7 @@ namespace Sigilbound.Core
         public float Gravity = 0f;       // downward pull (m/s per step scale, UniVRM gravityPower)
         public float JointRadius = 0.03f;// cloth thickness at each chain joint (m, model space)
         // Low quality (kinematic) runs no steps, so gravity never bends a chain and it keeps its stored shape: a chain modelled out to the side
-        // stood there stiff (Ysolde, L516). Above 0 the bones point where stiffness and gravity x this balance, still with no steps.
+        // stood there stiff (L474). Above 0 the bones point where stiffness and gravity x this balance, still with no steps.
         public float LowHang = 0f;
         public float MaxAngle = 0f;      // swing limit from the animated rest direction (degrees), 0 = none
         // Collider overrides (0 = the body collider set's own radius / the kind's own collider groups):
@@ -80,6 +80,54 @@ namespace Sigilbound.Core
         // > 0: collide the whole bone with the body capsules, not only its tip. Chains have 3-4 bones of 25-30 cm on a cape; a thigh fits
         // between two joints, so the cloth between them went through the leg while every joint tested clear.
         public float Segments = 0f;
+        // > 0 (with LayFlat): while a strike or ult clip plays (SpringSolver.Striking), the fan closes down her back as in the death
+        // fall in StrikeFold seconds, and opens again after in the same time (0.3 s let the arm reach the half-closed fan in Ult_DashStrike): her sword arm swung through the open right fan in Sword_Attack and
+        // Ult_DashStrike, and near the wing root no collider can move the membrane out of the way (real build 50225003266, L367)
+        public float StrikeFold = 0f;
+        // ...and where the folded spars point (degrees from straight down her back, outward in the fan's plane). A strike fold keeps
+        // each wing one flat panel (no zig-zag, that is for lying): pointed straight down, each panel hung out beside her sword arm and
+        // was crossed in the clips' first frames; 35 puts the panels behind her (Ysabeau: crossing frames 3 -> 0 offline, L367).
+        public float StrikeFoldDeg = 5f;
+        // > 0 (degrees): a LayFlat fan stands swept back by this much about the back's vertical, each wing's tips toward the back
+        // (SpringSolver.RestOf), eased out while it folds (strike or lying, so both folds keep their own rest). Ysabeau's fans spread
+        // square to her sides, and the battle cameras saw the far one edge-on as a rod spiking out of her head (L367 pass 9).
+        public float Sweep = 0f;
+        // > 0 (degrees): ...and tilted upright by this much about the back's side axis (the fan's back edge turning down): Ysabeau's
+        // level fans were edge-on from the front and the gallery (L367 pass 10). Eased out while it folds, as Sweep.
+        public float Lift = 0f;
+        // 0..1: ...and the open fans stand square behind the way she faces instead of following her chest's twist (Square, the share
+        // of the twist taken out) and upright instead of leaning with her (Plumb, the share of the lean), both about the model's own
+        // axes (SpringSolver.SquareRot), eased out as the fan folds, as she tips over and as she turns round. In Sword_Idle Ysabeau's
+        // chest is turned 44 degrees and leant 26, so from the hero screen both fans showed about 0.3 of their face and from the
+        // front battle camera 0.5 (L367 pass 16).
+        public float Square = 0f, Plumb = 0f;
+        // > 0: the fan is cupped or pleated (its ribs do not lie in one plane), so the plane its folds and its lying use is her
+        // back's (SpringSolver.ReadBack) instead of one fitted to the ribs (L367 pass 17)
+        public float Cupped = 0f;
+        // 0..1 (with StrikeFold): this share of the strike fold closes the fan on its own top rib, like a hand fan, and the rest stows
+        // the closed fan down her back; on the way out it runs backwards, so the fan reads as opening, not growing. At 0 every rib
+        // folds straight down at once: with wide wings the low ribs passed through her sword forearm (L367 pass 17)
+        public float StrikeGather = 0f;
+        // > 0 (degrees): while a strike clip plays (SpringSolver.Striking) an open fan swings back about its root, as one piece, by
+        // up to this much to stay behind the arms and the blade it is told about (SpringSolver.SetSweepers), keeping YieldMargin
+        // metres clear, and swings open again as they leave. It replaces a strike fold: her folded wings were ragged sticks for
+        // 1.8 s of every strike and ult (real build 50746133902, L367 pass 18). 0 = off: nothing reads the sweepers.
+        public float ArmYield = 0f, YieldMargin = 0.03f;
+        // the blade's tip in the weapon hand's own space (glTF axes, metres), for ArmYield; all 0 = no blade
+        public float BladeX = 0f, BladeY = 0f, BladeZ = 0f;
+        // > 0 (metres, with LayFlat): dying, the fan stays open: it levels as she tips over and comes to rest spread on the ground
+        // beside her, every rib joint this high over the floor, instead of folding away under her back. 0 = the lying fold.
+        public float LieSpread = 0f;
+        // Shown on a menu (SpringSolver.Menu: the hero page, its close-up, the gallery, the Home and Friends line-ups), a fan takes
+        // a pose of its own; a battle never sets the flag. MenuPose 1 turns it on. MenuSquare stands in for Square, MenuSweep and
+        // MenuLift add to Sweep and Lift, MenuRoll turns each wing up about her back's own direction (degrees, both wings rising).
+        // It eases out while a strike plays (a tap on the hero page) so ArmYield works from the battle pose, and back in after.
+        // MenuLowRib turns only the lowest rib of the wing on her weapon side (the back's -x) up that many degrees more, so that
+        // sail passes over a sword arm drawn back in the idle stance.
+        public float MenuPose = 0f, MenuSquare = 0f, MenuSweep = 0f, MenuRoll = 0f, MenuLift = 0f, MenuLowRib = 0f;
+        // > 0: a strike fold zig-zags the closed ribs as the lying fold does (ZigDeg), in the plane of the back, so a closed wing
+        // is a bundle at the shoulder blades instead of a long rod (L367 pass 10)
+        public float StrikeZig = 0f;
         // > 0: while the hero lies (the chain root below LieHeight, or Under), a chain that spans a plane with another chain on the
         // same anchor (a wing fan) turns as one piece about its root so that plane lies level, keeping its shape (SpringSolver.LayFlat)
         public float LayFlat = 0f;
@@ -177,7 +225,10 @@ namespace Sigilbound.Core
             // Ulfgar's cape over full plate (owner 2026-12-04: "why is his cape passing into his back armor?"): the back plate stands
             // ~2.3 cm proud of his measured chest girth: the mesh sits 2 cm off it (blenderforge/cape_clear.py) and the chains keep
             // 0.5 cm more off every body collider than the cape kind (0.065 put sb_22_1 inside the spine collider at rest)
-            ["ulfgar:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 0f, JointRadius = 0.025f, MaxAngle = 12f, Inflate = 0.05f, FloorBand = 0.05f, HipR = 0.12f },
+            // Ulfgar (2026-12-21, L454): the fourth spring sheet cape, on the open-helm model (#116), replaces the kit cape above: Leofric's recipe
+            // (cape_sheet --nt 31 for his budget, --clear 0.05 for his wider chest; cape_hang --keep 0.5, cape_shape, cape_blend, cape_patch --size 16) and settings; muted storm
+            // teal, the owner's choice (decisions/ulfgar-cape-storm-teal; cape_patch --albedo 50,80,78).
+            ["ulfgar:cape"] = new SpringRig { Stiffness = 2.4f, StiffnessTip = 0.8f, Inflate = 0.09f, MaxPull = 3f, Drag = 0.4f, DragTip = 0.55f, Gravity = 2f, JointRadius = 0.025f, MaxAngle = 24f, FloorBand = 0.05f, GravityFrom = 1.1f, GravityFull = 1.2f, GravityLie = 0.55f, Inertia = 0.5f, Hang = 1f, Sheet = 1f, Segments = 1f, Under = 1f, UnderAlong = 1f, Wrap = 0.3f, Bow = 0f },
             // Clemence's floor-length cape (2026-12-04): the cape default (12 degrees from the animated rest, no gravity) kept
             // it pointing where her back pointed, so in the Sword_Attack lunge and the run it jutted out behind her as a flat
             // stiff sheet over her leg (run 47271299069). Gravity with a softer pull and a wider limit lets it hang: in a
@@ -197,7 +248,8 @@ namespace Sigilbound.Core
             // FloorBand 0.25 (was 0.05; owner must-fix 2026-12-02 "her wing props up when she lies down"): lying on her back the
             // wing roots sit ~15 cm up on her shoulder blades, above a 5 cm band, so the floor pushed the wings up into a prop
             // instead of laying them flat. Her wing joints stay 0.7 m or more above the floor in every standing and kneeling clip (lowest: Sword_Attack 0.72 m).
-            ["ysabeau:softwings"] = new SpringRig { Stiffness = 9.0f, Drag = 0.5f, Gravity = 0f, JointRadius = 0.03f, MaxAngle = 20f, FloorBand = 0.25f, Inertia = 0.4f, Under = 1f, LayFlat = 1f, Segments = 1f },   // Under: one wing stood 22 cm up off the floor on her back (cape system Under, CAPE_SYSTEM.md); LayFlat (on her back only, via Under): the floor rule folded each fan edge-on into a plank (L363); Segments + Stiffness 9: a half-fan swung through her raised sword arm and crossed its neighbour in Sword_Attack 4; the bone as a segment meets the arm (L365)
+            ["ysabeau:softwings"] = new SpringRig { Stiffness = 9.0f, Drag = 0.5f, Gravity = 0f, JointRadius = 0.03f, MaxAngle = 20f, FloorBand = 0.25f, Inertia = 0.4f, Under = 1f, LayFlat = 1f, Segments = 1f, StrikeFold = 0f, StrikeFoldDeg = 15f, Sweep = 0f, Lift = 0f, StrikeZig = 1f, Square = 0.3f, Plumb = 1f, Cupped = 1f, StrikeGather = 0.5f, ArmYield = 50f, YieldMargin = 0.03f, BladeX = -0.037f, BladeY = 0.222f, BladeZ = 0.797f, LieSpread = 0.03f, MenuPose = 1f, MenuSquare = 1f, MenuSweep = -25f, MenuRoll = 25f, MenuLift = 0f, MenuLowRib = 29f },   // ArmYield instead of the strike fold, LieSpread instead of the lying fold (L367 pass 18);   // Under: one wing stood 22 cm up off the floor on her back (cape system Under, CAPE_SYSTEM.md); LayFlat (on her back only, via Under): the floor rule folded each fan edge-on into a plank (L363); Segments + Stiffness 9: a half-fan swung through her raised sword arm and crossed its neighbour in Sword_Attack 4; the bone as a segment meets the arm (L365); since L367 pass 8 each wing is 4 rib chains (sb_35..38, sb_70..73, blenderforge/ysabeau_fan.py), so StrikeFold closes it like a hand fan The strike fold aims down her back 15 degrees a side (L367 pass 9: 35 in her fan plane stood out as an X of rods); a strike zig-zags the closed ribs into a bundle at her shoulder blades (pass 10). Standing (L367 pass 13): each fan now grows from its own shoulder blade (roots 7 cm up, 10 cm out, 2 cm back; ribs 77 -> 58 cm; rolled 30 degrees up in its own plane, blenderforge/ysabeau_wingroots.py), so Lift 25 stands it upright (the fan's own plane leans 31 degrees) and Sweep 10 keeps it behind her arms: both fans open up and out like her card's from the front, the gallery and behind, with 0 arm/sword-through-wing frames over 15 clips counted from the game's first pose (bind); Lift 20-30 with Sweep 10-15 all give 0, Lift 35 or Sweep 0 give 3 in the jog. Pass 15: Sweep 10 on top of the fan's own 21 degrees left the far fan edge-on from the hero screen and the clip camera (az 55, el 33; real build 50565610424), so the model now turns each fan to face straight back (both in one plane, roots 5 cm off her back, 50 degrees of roll) and Sweep is 0; Lift 20-30 with Sweep 0-5 all give 0 crossing frames. The old roots (one point mid-back) needed Sweep 60 / Lift 40, which put both fans on one side (and 22 crossing frames from the bind pose, not the 0 the idle-first preview counted). Pass 16 (L367): Square 0.7 + Plumb 1 hold the open fans square behind the way she faces and upright instead of following her chest (turned 44 degrees and leant 26 in Sword_Idle): the share of each fan's face seen from the hero screen 0.3 -> 0.8, from the front battle camera 0.5 -> 0.6, from the back one 0.97 -> 0.6 (Idle_Loop 0.75 / 0.55 / 0.7 -> 0.87 / 0.5 / 0.5); Lift 25 -> 16 stands them plumb (25 left them tipped 9 degrees back, which hid them from the back camera). Pass 17 (real build 50573054358: the plumb, squared flat fans stood beside her head like ears and were one pale wedge from the battle side): the wings are rebuilt wide and pleated (blenderforge/ysabeau_wingbuild.py, ribs 60-84 cm swept back 45/25/45/25 degrees), so Lift 0 and Square 0.3 (0.45 crossed her arm in the run), Cupped (their fold plane is her back's), and StrikeFold 0.2 with StrikeGather 0.5 (0.26 crossed her forearm for one frame): the fan closes on its top rib, then stows, instead of vanishing in 0.1 s
+            ["ysabeau:hair"] = new SpringRig { Stiffness = 2.5f, Drag = 0.5f, Gravity = 0.1f, JointRadius = 0.02f, MaxAngle = 35f, Inertia = 0.8f },   // her card's long hair, no cap (owner decision ysabeau-hair 2026-12-18): 4 locks sb_40..43 on Head, blenderforge/ysabeau_hair.py, the Hair defaults
             // Astrid's glider wings (remodel wave R1, 2026-12-04): one generated piece seated on her back, a soft-wing chain per
             // side like Ysabeau's (physics_rig.py "wing" split_x); fused to her back and arms they smeared through her body in
             // stage 14's Sword_Attack. Same 20-degree limit and floor band
@@ -231,9 +283,22 @@ namespace Sigilbound.Core
             // keeps attack-1 out of his legs without Bow (cape_legs n 0, tent 1.57, idleBack 38.8 -> 34.1 cm). Less Inflate would hang it
             // closer still but put the cloth in his legs (0.06: n 66).
             ["leofric:cape"] = new SpringRig { Stiffness = 2.4f, StiffnessTip = 0.8f, Inflate = 0.09f, MaxPull = 3f, Drag = 0.4f, DragTip = 0.55f, Gravity = 2f, JointRadius = 0.025f, MaxAngle = 24f, FloorBand = 0.05f, GravityFrom = 1.1f, GravityFull = 1.2f, GravityLie = 0.55f, Inertia = 0.5f, Hang = 1f, Sheet = 1f, Segments = 1f, Under = 1f, UnderAlong = 1f, Wrap = 0.3f, Bow = 0f },
+            // the long back drape under her wings (4 x 3, waist length, in front of the wing roots; owner "longer capelet" 2026-12-20). Gravity
+            // always on: she fights in a crouch (root 0.87 m), where upright-only gravity left the drape standing straight out behind
+            // her like a shelf (real build 50811856094 turntable). Inflate 0.05 keeps it off her legs in Defeat_Slump (0.03: n 426).
+            ["nyssa:cape"] = new SpringRig { Stiffness = 2.4f, StiffnessTip = 1.2f, Drag = 0.5f, Gravity = 1f, JointRadius = 0.025f, MaxAngle = 45f, Inflate = 0.05f, FloorBand = 0.05f, Inertia = 0.5f, MaxPull = 3f, Hang = 1f, Sheet = 1f, Segments = 1f, Under = 1f },
             ["nocturne:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 1f, JointRadius = 0.025f, MaxAngle = 12f, Inflate = 0.045f, FloorBand = 0.05f, GravityFrom = 0.98f, GravityFull = 1.08f, Inertia = 0.8f },
-            ["pyrrhus:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 1f, JointRadius = 0.025f, MaxAngle = 16f, Inflate = 0.045f, FloorBand = 0.05f, GravityFrom = 0.98f, GravityFull = 1.08f, Inertia = 0.8f },
-            ["stormbearer:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 1f, JointRadius = 0.025f, MaxAngle = 16f, Inflate = 0.045f, FloorBand = 0.05f, GravityFrom = 0.98f, GravityFull = 1.08f, Inertia = 0.8f },
+            // Pyrrhus (2026-12-20, L454): the second spring sheet cape. His kit cape (6 strands x 4 wrapped round his ribs) read as a board
+            // from behind and a flag in run-2 (motion tour 127ba24e); blenderforge cape_sheet.py --nt 36 + cape_hang --keep 0.4 + cape_shape/blend/patch
+            // build him Leofric's sheet on the same kit skeleton, so he takes Leofric's settings as they are (cape_legs n 40 -> 0, tent 1.57).
+            // Keep 0.4, not 0.3: his armour's spine collider is wider, and 0.3 put sb_23_1 0.7 cm inside it at rest (PhysicsTests); --nt 36
+            // (36 rows, not 40) lets band-decimate reach his budget (31003 -> 23725; at 40 it stopped 115 triangles over and skipped him).
+            // Colour: the card's dark charcoal-brown (cape_patch --albedo 66,44,36; owner decisions/pyrrhus-cape-dark), not the kit's red.
+            ["pyrrhus:cape"] = new SpringRig { Stiffness = 2.4f, StiffnessTip = 0.8f, Inflate = 0.09f, MaxPull = 3f, Drag = 0.4f, DragTip = 0.55f, Gravity = 2f, JointRadius = 0.025f, MaxAngle = 24f, FloorBand = 0.05f, GravityFrom = 1.1f, GravityFull = 1.2f, GravityLie = 0.55f, Inertia = 0.5f, Hang = 1f, Sheet = 1f, Segments = 1f, Under = 1f, UnderAlong = 1f, Wrap = 0.3f, Bow = 0f },
+            // Stormbearer (2026-12-20, L454): the third spring sheet cape, Leofric's recipe (cape_sheet, cape_hang --keep 0.4, cape_shape,
+            // cape_blend, cape_patch) and settings; his card shows no cape, so the owner chose a storm grey-blue (decisions/stormbearer-cape-
+            // grey-blue; cape_patch --albedo 70,80,90). cape_legs n 47 -> 0, tent 1.53.
+            ["stormbearer:cape"] = new SpringRig { Stiffness = 2.4f, StiffnessTip = 0.8f, Inflate = 0.09f, MaxPull = 3f, Drag = 0.4f, DragTip = 0.55f, Gravity = 2f, JointRadius = 0.025f, MaxAngle = 24f, FloorBand = 0.05f, GravityFrom = 1.1f, GravityFull = 1.2f, GravityLie = 0.55f, Inertia = 0.5f, Hang = 1f, Sheet = 1f, Segments = 1f, Under = 1f, UnderAlong = 1f, Wrap = 0.3f, Bow = 0f },
             ["wick:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 1f, JointRadius = 0.025f, MaxAngle = 16f, Inflate = 0.045f, FloorBand = 0.05f, GravityFrom = 0.98f, GravityFull = 1.08f, Inertia = 0.8f },
             // Vorgrim's tail curls up off the floor at rest (L251): plain ground while he stands, the floor rule for the whole
             // chain once its root is under 10 cm (he lies; standing, crouching and kneeling keep the root at 17 cm or more)

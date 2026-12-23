@@ -3,8 +3,8 @@
 // sank in Death01, and the ground clamp, which raises the whole body, left lying legs in the air (Brega 13 cm).
 // After the clip and the clamp, each leg keeps the height its clip gave it (the clamp's lift is taken back out), then bends at the knee
 // until its foot and lower shin rest on the floor. The knee stays in the clip's own bend plane. Only in hits, deaths and defeat, and
-// only for the heroes in On: Ashmira (approved build), and since 2026-12-21 Ambrose, Ansel, Bastian and Dorian (their boots went 20-29 cm
-// through the floor in their own kneels and falls, so the slice left above it read as a spike; on their review sheets). The rest wait for the owner's look. Client/LegFloorRig.cs moves the bones; leg_check.mjs mirrors this.
+// only for the heroes in On: Ashmira (approved build), since 2026-12-21 Dorian and since 2026-12-22 Ambrose, Ansel and Bastian (their boots went 20-29 cm
+// through the floor in his own kneels and falls, so the slice left above it read as a spike; owner GO on their sheets). The rest wait for the owner's look. Client/LegFloorRig.cs moves the bones; leg_check.mjs mirrors this.
 using System;
 using System.Collections.Generic;
 

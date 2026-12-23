@@ -39,9 +39,11 @@ Shader "Sigilbound/CharacterPainted"
         _RimFrom ("Rim starts at (1 - facing)", Range(0, 0.9)) = 0.5
         _CalmRect ("Calm edge UV rect (u0 v0 u1 v1)", Vector) = (2, 2, 2, 2)
         _CalmEdge ("Calm edge share kept", Range(0, 1)) = 1
-        // 1: cloth marked with the mesh colour's blue 0 is calm as well (HeroModels.CalmMarkOf, L519: a cape that lies flat on its back). 0 = as before
+        // 1: cloth marked with the mesh colour's blue 0 is calm as well (HeroModels.CalmMarkOf, L505: a cape that lies flat on its back). 0 = as before
         _CalmMark ("Calm cloth from the mesh colour", Range(0, 1)) = 0
         _CalmRamp ("Calm rect painterly ramp share kept", Range(0, 1)) = 1
+        _CalmMirror ("Calm rect also tested at the unflipped v", Range(0, 1)) = 1
+        _CalmFold ("Calm rect fold light on unlit cloth", Range(0, 0.2)) = 0
         _Sheen ("Cloth sheen", Range(0, 1)) = 0.15
         [HDR] _GlowColor ("Glow mask colour", Color) = (0, 0, 0, 1)
         [HDR] _RidgeColor ("Ridge glow (mask R, the Titan's crystals)", Color) = (0, 0, 0, 1)
@@ -57,12 +59,15 @@ Shader "Sigilbound/CharacterPainted"
         // Share of the battle midtone lift (_SigilLift, BattleLight.Lifted) this hero takes: 1 for every hero; 0 keeps black paint
         // black (HeroModels.MidLiftOf: Ilsabet's blackened plate read slate grey under it, art 3 build 49209217255, L394).
         _MidLift ("Battle midtone lift share (HeroModels.MidLiftOf)", Range(0, 1)) = 1
-        // Dark cloth, per hero (HeroModels.ClothLiftOf, L518): the share of both dark paint lifts kept where the mesh colour's green is 0
+        // Dark cloth, per hero (HeroModels.ClothLiftOf, L487): the share of both dark paint lifts kept where the mesh colour's green is 0
         // (blenderforge/dark_cloth.py marks the cloth). 1 = every hero as before.
         _ClothLift ("Dark lift share on marked cloth (HeroModels.ClothLiftOf)", Range(0, 1)) = 1
         // Soft face shadow, per hero (HeroModels.SoftShadeOf): the share of the sun's shadow lifted inside one UV rect. 0 = every hero as before.
         _SoftShadeRect ("Soft shadow UV rect (glTF u0 v0 u1 v1)", Vector) = (2, 2, 2, 2)
         _SoftShade ("Soft shadow share lifted", Range(0, 1)) = 0
+        // A second rect with its own share (HeroModels.SoftShade2Of): Ysabeau's sails, which take no cast shadow. Off the texture and 0 = every hero as before.
+        _SoftShadeRect2 ("Soft shadow UV rect 2 (glTF u0 v0 u1 v1)", Vector) = (2, 2, 2, 2)
+        _SoftShade2 ("Soft shadow share lifted in rect 2", Range(0, 1)) = 0
         [Enum(UnityEngine.Rendering.CullMode)] _Cull ("Cull", Float) = 2
     }
 
@@ -91,7 +96,7 @@ Shader "Sigilbound/CharacterPainted"
             float4 _RimColor;
             float _Rim;
             float _RimFrom; // per hero (Client/HeroModels RimOf); 0.5 = every hero as before
-            float4 _CalmRect; float _CalmEdge; float _CalmRamp; float _CalmMark; // per hero (Client/HeroModels CalmEdgeOf); rect off the texture, 1 = every hero as before
+            float4 _CalmRect; float _CalmEdge; float _CalmRamp; float _CalmMirror; float _CalmFold; float _CalmMark; // per hero (Client/HeroModels CalmEdgeOf); rect off the texture, 1 = every hero as before
             float _Sheen;
             float4 _GlowColor;
             float4 _RidgeColor;
@@ -105,6 +110,7 @@ Shader "Sigilbound/CharacterPainted"
             float _MidLift;
             float _ClothLift;
             float4 _SoftShadeRect; float _SoftShade;
+            float4 _SoftShadeRect2; float _SoftShade2;
         CBUFFER_END
 
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
@@ -399,6 +405,10 @@ Shader "Sigilbound/CharacterPainted"
                 // The vertex colour's alpha fades it out before the rect's rim, or it ends in an angular edge at the temple (L508).
                 float inSoft = step(_SoftShadeRect.x, i.uv.x) * step(i.uv.x, _SoftShadeRect.z) * step(_SoftShadeRect.y, 1.0 - i.uv.y) * step(1.0 - i.uv.y, _SoftShadeRect.w);
                 atten = lerp(atten, 1.0, _SoftShade * inSoft * i.color.a);
+                // The second rect (HeroModels.SoftShade2Of, L367 pass 24): a thin sail sheet whose two faces share a sky normal falls in its own
+                // shadow map, a staircase line across every panel and a comb along the ribs (real build 50820975778). Same test, own share.
+                float inSoft2 = step(_SoftShadeRect2.x, i.uv.x) * step(i.uv.x, _SoftShadeRect2.z) * step(_SoftShadeRect2.y, 1.0 - i.uv.y) * step(1.0 - i.uv.y, _SoftShadeRect2.w);
+                atten = lerp(atten, 1.0, _SoftShade2 * inSoft2);
                 float studio = saturate(_SigilStudio);
                 // Terms that are exactly zero in battle (studio 0: the hero page's studio light, fill, kicker and close-up light;
                 // no night rim by day; no key edge at night) sit behind branches on those uniforms, so a battle pixel skips
@@ -413,9 +423,10 @@ Shader "Sigilbound/CharacterPainted"
                 float wrapped = saturate((ndl + _Wrap) / (1.0 + _Wrap));
                 // Calm cloth (HeroModels.CalmEdgeOf, L454): one UV rect of the hero's texture, tested at v and 1 - v so the loader's
                 // V flip cannot miss it. Default rect lies off the texture: inCalm is 0 and every hero shades as before (CalmEdgeTests).
+                // _CalmMirror 0 tests only 1 - v (glTFast stores 1 - the glTF v): Nyssa's body has paint in her cloak rect's mirror.
                 float2 cuv = i.uv;
                 float inCalm = step(_CalmRect.x, cuv.x) * step(cuv.x, _CalmRect.z)
-                    * max(step(_CalmRect.y, cuv.y) * step(cuv.y, _CalmRect.w), step(_CalmRect.y, 1.0 - cuv.y) * step(1.0 - cuv.y, _CalmRect.w));
+                    * max(step(_CalmRect.y, cuv.y) * step(cuv.y, _CalmRect.w) * _CalmMirror, step(_CalmRect.y, 1.0 - cuv.y) * step(1.0 - cuv.y, _CalmRect.w));
                 inCalm = max(inCalm, _CalmMark * (1.0 - i.color.b));   // marked cloth (dark_cloth.py --calm); _CalmMark 0 for every other hero
                 // Inside it the painterly ramp keeps only _CalmRamp: the ramp's 0.42 step between light 0.42 and 0.6 drew the sun-lit side
                 // of each fold of Leofric's cape as a hard pale stripe (builds 50575381514 and 50584132819; the edge terms were ruled out
@@ -538,6 +549,17 @@ Shader "Sigilbound/CharacterPainted"
                 float3 formHue = lerp(float3(1.0, 1.0, 1.0), (albedo + 0.002) / (max(albedo.r, max(albedo.g, albedo.b)) + 0.002), 0.5);
                 float3 frontDir = normalize(float3(_SigilKeyDir.x * 0.3, 0.35, _SigilKeyDir.z));
                 if (studio > 0.0) col += formHue * (kCloseForm * _SigilClose * studio * darkness * _DarkLift * saturate(dot(n, frontDir) * 0.7 + 0.3));
+                // Fold light on dark calm cloth (HeroModels.CalmEdgeOf fold, L454): a cape turned away from the sun gets no direct light, and
+                // dark brown paint is too bright for the plate light below, so Pyrrhus's cape was a black hole beside his plate (0,0,0 to
+                // 15,1,7 in builds 50686886618 and 50692417402). Mostly the cloth's own hue, stronger on folds facing up and the camera;
+                // gone where the sun lights the cloth, on the hero page, and at the default 0 (every hero without a fold value).
+                if (_CalmFold > 0.0)
+                {
+                    float3 foldHue = lerp(float3(1.0, 1.0, 1.0), albedo / max(max(albedo.r, max(albedo.g, albedo.b)), 1e-3), 0.75);
+                    float foldFace = saturate(dot(n, normalize(float3(v.x, v.y + 0.6, v.z))));
+                    float unlit = 1.0 - saturate(diffuse * atten * aoDirect * 2.0);
+                    col += foldHue * (_CalmFold * inCalm * (1.0 - studio) * unlit * (0.25 + 0.75 * foldFace * foldFace) * aoDirect * (1.0 - 0.45 * _SigilEnvNight));
+                }
                 // The plate light on black paint: falls off fast, so each plate turns from light to dark instead of going flat grey.
                 // In battle it comes from above the camera's side (the sun's side on the ground plane).
                 float3 plateDir = normalize(lerp(float3(v.x, v.y + 0.6, v.z) + light.direction * 0.5, frontDir, studio));

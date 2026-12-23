@@ -1,0 +1,41 @@
+# Every shot of the phone tour, in order (Client/ShotsMode.cs PhoneShots; file NN-<name>.png). "budget" = it must also have
+# its SBBUDGET line. tools/ci/tour-check.mjs fails the job when one is missing (L460). A new tour step: add its name here.
+phone-intro
+phone-home
+phone-heroes
+phone-trials
+phone-achievements
+phone-quests
+phone-calendar
+phone-renown
+phone-quests-weekly
+phone-quests-monthly
+phone-calendar-milestone
+phone-calendar-claimed
+phone-hero
+phone-titan
+phone-titan-moves
+phone-dungeon
+phone-ftue-tutorial-train
+phone-ftue-summon-joined
+phone-ftue-home-next
+phone-ftue-modes-hard-locked
+phone-ftue-map-hard-locked
+phone-ftue-home-rankup
+phone-ftue-defeat-advice
+phone-ftue-prepare-fodder
+phone-ftue-power-level
+phone-campaign-stages
+phone-orchard-reveal
+phone-orchard
+phone-orchard-mythical
+phone-ashmira-hero
+phone-feedback
+phone-consent
+phone-consent-details
+phone-codex
+phone-prep
+phone-battle-start
+phone-battle-mid budget
+phone-combat-ui budget
+phone-titan-1 budget
