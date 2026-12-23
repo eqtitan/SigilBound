@@ -10,7 +10,7 @@ edges into texels no triangle uses, so mip levels and filtering do not pull the 
 piece uses are never touched: the script stops if a part shares one. Where the hero has a metal map (_mat.png),
 steel parts are marked metal (hd_materials.py's steel value) and wood or panels matte.
 
-  hask:      card: grey steel frame and ribs over dull green panels -> board dull green, frame, planks and cross bars steel
+  hask:      card: grey steel frame and ribs over dull green panels -> board dull grey-green (saturation about 0.15; 0.27 read twice as vivid as the card in the sun, build 51217234610), frame, planks and cross bars steel
   malachar:  card: dark, almost black-brown wood with a grey steel rim -> board and planks dark brown wood, frame grey
              steel with only a dim purple cast (it was a solid purple band)
 """
@@ -22,7 +22,7 @@ from scipy.sparse.csgraph import connected_components
 
 # part: (colour, metal?)
 SCHEMES = {
-    "hask": {"board": ((44, 60, 44), False), "frame": ((120, 123, 126), True), "plank": ((104, 107, 110), True), "bar": ((112, 115, 118), True)},
+    "hask": {"board": ((52, 60, 51), False), "frame": ((120, 123, 126), True), "plank": ((104, 107, 110), True), "bar": ((112, 115, 118), True)},
     "malachar": {"board": ((31, 23, 18), False), "frame": ((92, 90, 101), False), "plank": ((39, 29, 22), False)},
 }
 GRAIN = {"hask": (0.9, 1.1), "malachar": (0.82, 1.18)}   # painted panels stay plain, wood keeps its grain
