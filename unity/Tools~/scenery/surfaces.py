@@ -87,7 +87,7 @@ def pack(h, value, bump, name, out):
 
 # How much of a busy surface's light and dark is kept: at full strength grass, soil and litter are noise behind the heroes
 # (first real build, 2026-12-22). They end near the contrast of rock.
-CALM = {"turf": 0.55, "soil": 0.65, "litter": 0.65}
+CALM = {"turf": 0.55, "soil": 0.65, "litter": 0.65, "sand": 0.6}
 
 
 # ---------------- the surfaces
@@ -159,14 +159,15 @@ def soil(rng):
 def sand(rng):
     y, x = np.mgrid[0:N, 0:N].astype(np.float32) / N
     # wind ripples: a sine across the tile, bent by low noise (whole numbers of waves, so it tiles)
-    ph = 15 * y + 3 * x + (noise(rng, 1, 6, 1.4) - 0.5) * 2.6
+    # small and shallow: at 15 waves and full depth a teal shore read as water (third real build)
+    ph = 26 * y + 5 * x + (noise(rng, 1, 6, 1.4) - 0.5) * 4.2
     r = 0.5 + 0.5 * np.sin(2 * math.pi * ph); r = r ** 0.75
-    fade = step(0.25, 0.7, noise(rng, 1, 5, 1.0))
-    h = 0.55 * r * (0.35 + 0.65 * fade) + 0.35 * noise(rng, 2, 60) + 0.09 * noise(rng, 200, 1000, 0.1)
+    fade = step(0.35, 0.8, noise(rng, 1, 5, 1.0))
+    h = 0.30 * r * (0.2 + 0.8 * fade) + 0.35 * noise(rng, 2, 60) + 0.09 * noise(rng, 200, 1000, 0.1)
     v = 0.42 + 0.10 * r * fade + 0.12 * noise(rng, 2, 40) + 0.14 * noise(rng, 250, 1024, 0.0)
     dome, m, tone = pebbles(rng, 1500, 0.55, 0.07, h)
     h = np.where(m, h + dome * 0.14, h); v = np.where(m, 0.35 + 0.45 * tone, v)
-    return h, v, 45
+    return h, v, 34
 
 
 def cracked(rng):

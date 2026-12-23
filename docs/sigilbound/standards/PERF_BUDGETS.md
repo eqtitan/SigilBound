@@ -25,6 +25,10 @@ Hero triangles are most of the frame: battle-mid at High is 88k hero triangles, 
 (Unity's render counters, which release players have) and `scenery=`. The overlay's draw counts (PerfOverlay) have never
 been read off a phone.
 
+**Battlefield surfaces and leaf cards (PR #316, Medium and up):** a ground pixel reads two or three more textures and a prop one
+to three. On CI's software renderer a two-second capture of stage 5-1 took 36 s instead of 23 s. The cost on a phone is not
+measured. Low keeps the plain paint, so it is the fallback if a phone can't hold its frame rate.
+
 ### 1b. Frame time, loading, memory (CI perf tour, High, 960x540; spread = the step 149 behaviour)
 
 | Measure | CI value | What it means |

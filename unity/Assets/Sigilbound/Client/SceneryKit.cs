@@ -54,7 +54,9 @@ namespace Sigilbound.Client
             var mesh = new Mesh { name = name, vertices = pv, normals = pn, uv = pu, subMeshCount = src.subMeshCount };
             mesh.SetUVs(1, card); mesh.SetTriangles(o.Idx, 0, false);
             for (int s = 1; s < src.subMeshCount; s++) { var t = src.GetTriangles(s); for (int i = 0; i < t.Length; i++) t[i] += no; mesh.SetTriangles(t, s, false); }
-            mesh.RecalculateBounds();
+            // The kit mesh's box, not the leaves': the battle camera hides a prop by its box (Arena.HideBetween), and a few
+            // overhanging leaves made it hide whole trees that main keeps (third real build, stage 2-6).
+            mesh.bounds = src.bounds;
             return _leafy[name] = mesh;
         }
 

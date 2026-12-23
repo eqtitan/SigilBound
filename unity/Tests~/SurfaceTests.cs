@@ -96,6 +96,9 @@ static class SurfaceTests
         check(leafy >= 12 && over.Count == 0, $"foliage: {leafy} props get leaf cards with no more triangles than their lumps had" + Few(over));
         check(box.Count == 0, $"foliage: the cards stay in the prop's box, so the scene generator's sight lines hold (worst {worst:0.00} m)" + Few(box));
         check(broken.Count == 0, "foliage: valid, repeatable meshes" + Few(broken));
+        // the battle camera hides props by their box: a leafy tree keeps the kit mesh's box, or trees vanish from the fight
+        string kit = File.ReadAllText(Path.Combine(u, "Assets", "Sigilbound", "Client", "SceneryKit.cs")); int at = kit.IndexOf("public static Mesh Leafy("); string make = kit.Substring(at, kit.IndexOf("return _leafy[name] = mesh;") - at);
+        check(make.Contains("mesh.bounds = src.bounds;") && !make.Contains("RecalculateBounds"), "foliage: a leafy prop keeps the kit mesh's box, so the battle camera hides no more trees than before");
 
         // the meadow: only outside the fight and off the road, inside its triangle allowance
         var mead = new List<string>(); int most = 0;

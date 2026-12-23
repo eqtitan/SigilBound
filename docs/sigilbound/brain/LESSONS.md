@@ -5423,3 +5423,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: do not test a shader theory with a build an hour long. Mesa swaps shaders in the running player: MESA_SHADER_CAPTURE_PATH=DIR writes the real GLSL, edit it (paint isnan pixels green), MESA_SHADER_READ_PATH=DIR runs it, with -sbShotsVideo -sbVideoNoHeroes -sbCapture=arena:stage=05-6,seconds=0.5: 50 seconds a try. tools/shot-magenta.mjs fails a shot over 10% white; SurfaceTests bans the branch.
 - Related: L101, L507, L509
 - Evidence: Actions runs 51172823136 and 51188340670, unity/Assets/Sigilbound/Client/Shaders/SigilScenery.shader, tools/shot-magenta.mjs
+
+## L511 - Whole trees vanished from fights because their new leaves made the box bigger
+- Status: solved
+- Systems: scenes, qa
+- Symptom: proof 51199061139, stage 2-6: the big oak behind the enemies on main was gone. The lead judged the 15 lairs one by one and missed it; a fresh reviewer who compared SBHIDE lines with main found it (2-6 hid 16 props instead of 14).
+- Cause: SceneryKit.Leafy recalculated the mesh's box with leaves that overhang by up to 0.5 m, and Arena.HideBetween hides any prop whose box touches a sight line.
+- Fix: the leafy mesh keeps the kit mesh's box (mesh.bounds = src.bounds), so the battle camera decides as before.
+- Prevention: SurfaceTests checks the box. After any change to a prop's mesh, compare the SBHIDE lines of player.log with main's for the same stages: a missing prop looks like a tidy picture.
+- Related: L446, L450, L510
+- Evidence: Actions run 51199061139, unity/Assets/Sigilbound/Client/SceneryKit.cs, unity/Assets/Sigilbound/Client/Arena.cs
