@@ -197,13 +197,20 @@ static class SpringTests
         //     a bone still high (standing, the hem just reaching the floor) is left to its pose, or the hem would flare out like a bell
         {
             var caps = new[] { ChainKinds.Ground() }; float s20 = (float)Math.Sin(Math.PI / 18), c20 = (float)Math.Cos(Math.PI / 18);   // leaning 20 deg toward +x
-            SpringSolver Low(float roll, float y) { var s = Rig(8, new SpringRig { JointRadius = 0.03f, LowHang = 1f, FloorRoll = roll }); s.Update(1 / 60f, new[] { new SQuat(0, 0, s20, c20) }, new[] { new SVec(0, y, 0) }, caps, 1, true); return s; }
+            SpringSolver Low(float roll, float y, float below = 0f) { var s = Rig(8, new SpringRig { JointRadius = 0.03f, LowHang = 1f, FloorRoll = roll, LayBelow = below }); s.Update(1 / 60f, new[] { new SQuat(0, 0, s20, c20) }, new[] { new SVec(0, y, 0) }, caps, 1, true); return s; }
             int side = 6 * 3;   // chain 6 of 8 sits at -x: the lean points its bones toward +x, in under the body
             var on = Low(1f, 0.25f); var off = Low(0f, 0.25f);
             float outOn = on.Tail(side + 2).X - on.Tail(side + 1).X, outOff = off.Tail(side + 2).X - off.Tail(side + 1).X;
             var stOn = Low(1f, 0.62f); var stOff = Low(0f, 0.62f); float stand = Enumerable.Range(0, stOn.Joints).Max(i => (stOn.Tail(i) - stOff.Tail(i)).Length);   // where each bone ends (FloorRoll still turns a low bone about its own length)
             check(outOff > 0.02f && outOn < -0.1f && on.Tail(side + 2).Y > 0.02f && stand < 1e-4f,
                   $"spring: on Low a gown bone on the floor lies out from the body ({outOn:0.00} m along -x, {outOff:0.00} without FloorRoll: in under the robe), and a standing hem ends where it did ({stand:0.00000} m) (L516)");
+            // ...and with LayBelow (L517) it lies only once the body is down, eased in: judged by bone height, a standing hem whose tips touched the
+            // floor lay and stood up again from frame to frame (Ansel Low, Idle, 24 cm flicks, build 51234891080)
+            var stB = Low(1f, 0.62f, 0.45f); float standB = Enumerable.Range(0, stB.Joints).Max(i => (stB.Tail(i) - stOff.Tail(i)).Length);
+            float Steps(float below) { float j = 0f; SpringSolver was = null; for (float y = 0.62f; y >= 0.15f; y -= 0.005f) { var s = Low(1f, y, below); if (was != null) for (int i = 0; i < s.Joints; i++) j = Math.Max(j, (s.Tail(i) - was.Tail(i)).Length); was = s; } return j; }
+            float eased = Steps(0.45f), byHeight = Steps(0f); var downB = Low(1f, 0.25f, 0.45f);
+            check(standB < 1e-4f && eased < 0.35f * byHeight && byHeight > 0.2f && downB.Tail(side + 2).X - downB.Tail(side + 1).X < -0.1f,
+                  $"spring: on Low LayBelow keeps a standing gown to its pose ({standB:0.00000} m) and eases the lay in as the body goes down: lowered 5 mm a step, no bone end moves more than {eased * 100:0.0} cm ({byHeight * 100:0.0} cm by bone height), and down it lies out (L517)");
         }
 
         // 5. a long gap (pause, off screen) restarts from rest instead of exploding

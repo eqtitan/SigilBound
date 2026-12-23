@@ -89,6 +89,15 @@ namespace Sigilbound.Core
         // legs the game feeds in every frame
         // SpringRig.FloorRoll: each joint's ring tangent (the way to the next chain) in its own frame, null without FloorRoll
         readonly SVec[] _side;
+        // turns unit direction a toward b by the share t of the angle between them, at an even rate (a straight mix of a side hem bone's pose,
+        // in under the body, and its lay, out from it, swung through the middle at once: 10 cm in 5 mm of the body going down, L517)
+        static SVec Turn(SVec a, SVec b, float t)
+        {
+            float c = Math.Max(-1f, Math.Min(1f, SVec.Dot(a, b))), th = (float)Math.Acos(c), s = (float)Math.Sin(th);
+            if (s < 1e-3f) return t < 0.5f ? a : b;
+            return (a * (float)Math.Sin((1f - t) * th) + b * (float)Math.Sin(t * th)) * (1f / s);
+        }
+        public const float LayRamp = 0.18f, LayTip = 0.25f;   // SpringRig.LayBelow: the Low lay eases in over 18 cm of the body going down, and over a bone's first quarter into the floor (L517)
         public const float FloorRollBand = 0.08f, FloorRollTip = 0.25f;   // eased in over the last 8 cm above the floor; in full once the tangent tips 0.25
         readonly SVec[] _out; readonly float[] _need; readonly int[] _root; readonly SCapsule[] _legs = new SCapsule[4]; SVec _hips, _down; bool _haveLegs; readonly float _half; float _stand = 1f;
         // What the last step did to each joint (screenshot tour SBSPRING, diagnosis only; nothing reads it back):
@@ -564,7 +573,11 @@ namespace Sigilbound.Core
                 {
                     next = head + restDir;
                     if (sag > 0f) next = next + new SVec(0, -sag * L, 0);   // where stiffness and LieGravity balance: Low quality has no steps to fall in
-                    if (kinematic && Rig.LowHang > 0f && (Rig.FloorGrip > 0f || (Rig.FloorRoll > 0f && head.Y < jr + 0.5f * L)) && band <= 0f && next.Y < jr)   // a gown bone only once it is low enough to lie (standing, its hem would flare out like a bell)
+                    float layW = 0f;   // a gown lies on Low only once the body is down, eased in: by bone height a standing hem whose tips touched the floor lay and
+                    // stood up again from frame to frame (24 cm flicks in Ansel's Idle on Low, build 51234891080, L517)
+                    if (Rig.FloorRoll > 0f) layW = Rig.LayBelow > 0f ? Math.Min(1f, Math.Max(0f, (Rig.LayBelow - anchorPos[_anchor[_root[i]]].Y) / LayRamp)) * Math.Min(1f, Math.Max(0f, (jr - next.Y) / (LayTip * L)))
+                                                                : head.Y < jr + 0.5f * L ? 1f : 0f;
+                    if (kinematic && Rig.LowHang > 0f && (Rig.FloorGrip > 0f || layW > 0f) && band <= 0f && next.Y < jr)   // a gown bone only once it is low enough to lie (standing, its hem would flare out like a bell)
                     {   // ...but a chain that rests on the floor on High lies along it on Low: hung straight down from a hand on the floor, the
                         // floor pushed every link back up and the chain stood in a column under the ball (Bastian Low, build 51145124346, L506)
                         var hz = new SVec(restDir.X, 0, restDir.Z); float hl = hz.Length;
@@ -579,7 +592,7 @@ namespace Sigilbound.Core
                         if (hl > 1e-4f * L)
                         {
                             float sy = Math.Min(0.95f, Math.Max(-0.95f, (jr - head.Y) / L));
-                            next = head + (hz * (1f / hl) * (float)Math.Sqrt(1f - sy * sy) + new SVec(0, sy, 0)) * L; laid = Rig.FloorRoll > 0f;
+                            var lay = head + (hz * (1f / hl) * (float)Math.Sqrt(1f - sy * sy) + new SVec(0, sy, 0)) * L; next = layW >= 1f || Rig.FloorRoll <= 0f ? lay : head + Turn((next - head).Normalized, (lay - head).Normalized, layW) * L; laid = Rig.FloorRoll > 0f;
                         }
                     }
                 }

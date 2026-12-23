@@ -112,6 +112,8 @@ function mmul(a, b) { const o = new Float64Array(16); for (let c = 0; c < 4; c++
 // ---------- the solver: Core/SpringSolver.cs ----------
 const LIE_SIN = Math.sin(20 * Math.PI / 180);   // SpringRig.LieGravityFull
 export function lieGravityShare(s) { const u = Math.max(0, Math.min(1, s / LIE_SIN)); return u * u * (3 - 2 * u); }
+const LAY_RAMP = 0.18, LAY_TIP = 0.25;   // SpringSolver.LayRamp / LayTip (SpringRig.LayBelow, L517)
+function turnDir(a, b, t) { const c = Math.max(-1, Math.min(1, dot(a, b))), th = Math.acos(c), s = Math.sin(th); if (s < 1e-3) return t < 0.5 ? a : b; return mul(add(mul(a, Math.sin((1 - t) * th)), mul(b, Math.sin(t * th))), 1 / s); }   // SpringSolver.Turn (L517)
 export class Solver {
   constructor(parent, anchor, lpos, lrot, axis, rig) {
     Object.assign(this, { parent, anchor, lpos, lrot, axis, rig });
@@ -498,13 +500,15 @@ export class Solver {
         if (fl > 0) next = add(next, [0, Math.fround(fl * this.down[i] * this.down[i] * Math.sin(this.flTime * 7.5 - this.down[i] * 3 + this.chain[i] * 1.7)), 0]);
       }
       let laid = false;   // SpringSolver: laid along the floor on Low, past the swing limit by design
-      if (kinematic && R.LowHang > 0 && (R.FloorGrip > 0 || (R.FloorRoll > 0 && head[1] < jr + 0.5 * L)) && !(band > 0) && next[1] < jr) {   // a gown bone only once it is low enough to lie (standing it would flare like a bell)   // Core/SpringSolver: a floor chain lies along the floor on Low (L506)
+      let layW = 0;   // SpringSolver: a gown lies on Low only once the body is down (SpringRig.LayBelow), eased in (L517)
+      if (R.FloorRoll > 0) layW = R.LayBelow > 0 ? Math.min(1, Math.max(0, (R.LayBelow - aPos[this.anchor[this.rootOf[this.chainOf[i]]]][1]) / LAY_RAMP)) * Math.min(1, Math.max(0, (jr - next[1]) / (LAY_TIP * L))) : head[1] < jr + 0.5 * L ? 1 : 0;
+      if (kinematic && R.LowHang > 0 && (R.FloorGrip > 0 || layW > 0) && !(band > 0) && next[1] < jr) {   // a gown bone only once it is low enough to lie (standing it would flare like a bell)   // Core/SpringSolver: a floor chain lies along the floor on Low (L506)
         let hz = [restDir[0], 0, restDir[2]], hl = Math.hypot(hz[0], hz[2]);
         if (hl < 1e-3 * L && this.parent[i] >= 0) { const pd = this.rot[this.parent[i]] && qrot(this.rot[this.parent[i]], this.axis[this.parent[i]]); if (pd) { hz = [pd[0], 0, pd[2]]; hl = Math.hypot(hz[0], hz[2]); } }
         if (R.FloorRoll > 0) {   // SpringSolver: a gown on the floor lies out along its chain's own direction round the body (as contain keeps it; Ansel Low, Defeat, L516)
           const n0 = this.out[this.chainOf[i]]; if (n0) { const o = qrot(aRot[this.anchor[this.rootOf[this.chainOf[i]]]], n0), ol = Math.hypot(o[0], o[2]); if (ol > 0.3) { hz = [o[0] / ol, 0, o[2] / ol]; hl = 1; } }
         }
-        if (hl > 1e-4 * L) { const sy = Math.min(0.95, Math.max(-0.95, (jr - head[1]) / L)), c = Math.sqrt(1 - sy * sy) / hl; next = add(head, [hz[0] * c * L, sy * L, hz[2] * c * L]);  laid = R.FloorRoll > 0; }
+        if (hl > 1e-4 * L) { const sy = Math.min(0.95, Math.max(-0.95, (jr - head[1]) / L)), c = Math.sqrt(1 - sy * sy) / hl, lay = add(head, [hz[0] * c * L, sy * L, hz[2] * c * L]); next = layW >= 1 || !(R.FloorRoll > 0) ? lay : add(head, mul(turnDir(nrm(sub(next, head)), nrm(sub(lay, head)), layW), L)); laid = R.FloorRoll > 0; }
       }
       next = add(head, mul(nrm(sub(next, head)), L));
       if (cosMax > -1.5 && !laid) {
