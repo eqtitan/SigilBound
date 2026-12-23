@@ -580,6 +580,25 @@ static class SpringTests
             check(on < off * 0.6f && Lag(1f) < 15f, $"spring: SpinCarry takes the cloth along in a fast turn (lag {off:0} degrees without, {on:0} at 0.7)");
         }
 
+        // 6f2. LieGravity judges the whole chain, root to tip (Augustin's curled tail): a chain that hangs down, then curls back. Turned face
+        //      down its first bone lies level and only the curl points up; the pull still comes on there, and standing it changes nothing
+        {
+            SpringSolver Curl(float lieGravity, SQuat anchor)
+            {
+                var ax = new[] { new SVec(0, -0.2f, 0), new SVec(0, -0.1f, -0.15f), new SVec(0, 0.05f, -0.2f) };
+                var s6 = new SpringSolver(new[] { -1, 0, 1 }, new[] { 0, -1, -1 }, new[] { new SVec(0, 0, -0.1f), ax[0], ax[1] },
+                    new[] { SQuat.Identity, SQuat.Identity, SQuat.Identity }, ax, new SpringRig { Stiffness = 8f, Drag = 0.7f, Gravity = 0f, LieGravity = lieGravity, JointRadius = 0.04f });
+                var ar = new[] { anchor }; var ap = new[] { new SVec(0, 0.5f, 0) };
+                for (int f6 = 0; f6 < 120; f6++) s6.Update(1 / 60f, ar, ap, new SCapsule[0], 0, false);
+                return s6;
+            }
+            var faceDown = new SQuat(0.7071068f, 0, 0, 0.7071068f);   // 90 deg about x: the first bone (down) turns level, the curl's tip up
+            float TipY(SpringSolver x) => x.Tail(x.Joints - 1).Y;
+            float down = TipY(Curl(0f, faceDown)) - TipY(Curl(16f, faceDown));
+            check(down > 0.05f, $"spring: LieGravity lays a curled chain down when it points up root to tip, its first bone level (tip {down * 100:0.0} cm lower)");
+            check(Math.Abs(TipY(Curl(16f, SQuat.Identity)) - TipY(Curl(0f, SQuat.Identity))) < 1e-6f, "spring: LieGravity leaves a curled chain alone while it hangs down root to tip (standing)");
+        }
+
         // 6g. floor friction (SpringRig.FloorGrip): a chain whose root stops above the floor comes to rest; at 0 it still slides
         {
             float Slide(float grip)
@@ -694,7 +713,9 @@ static class SpringTests
             // instead of standing off the lying hand (gear_sim Death01, scratch notes ch/ysolde/work/NOTES.md)
             // bastian:chain (gear-physics 2026-12-18, his own clips): FloorGrip 0.8 keeps his flail ball by his lying hand in Death/Defeat; without
             // it the ball slid away along the floor (gear_sim --carry slide_cm Death 54 -> 13, Defeat 52 -> 6; frames checked, ball out of view without)
-            var optIn = new HashSet<string> { "ysolde:chain", "bastian:chain", "leofric:cape", "pyrrhus:cape", "stormbearer:cape", "ulfgar:cape" };   // GravityLie, UnderAlong, Wrap, Bow (L454)
+            // augustin:cape (gear-system 2026-12-22): GravityLie with GravityFrom 5 m = gravity only once he lies, so the cape settles on him at
+            // the end of Defeat_Slump instead of rearing up; standing it moves as before (tail-through-cape frames 51 main -> 46, gear-system/augustin)
+            var optIn = new HashSet<string> { "ysolde:chain", "bastian:chain", "leofric:cape", "pyrrhus:cape", "stormbearer:cape", "ulfgar:cape", "augustin:cape" };   // GravityLie, UnderAlong, Wrap, Bow (L454)
             bool Uses(SpringRig r) => r.GravityLie != 0f || r.SpinCarry != 0f || r.FloorGrip != 0f || r.HoldThighR != 0f || r.HoldCalfR != 0f || r.UnderAlong != 0f || r.Wrap != 0f || r.Bow != 0f;
             var kinds = Enum.GetValues(typeof(ChainKind)).Cast<ChainKind>().Where(k => Uses(ChainKinds.Defaults(k))).Select(k => k.ToString()).ToList();
             var wrong = SpringRigs.ById.Where(kv => Uses(kv.Value) != optIn.Contains(kv.Key)).Select(kv => kv.Key).ToList();
