@@ -33,13 +33,24 @@ namespace Sigilbound.Core
         public const double CircleTime = 0.95;                     // how long the circle (and the hidden disc) lasts
 
         // ---------- Hollow enemies (HollowLook, SigilHollowOutline.shader) ----------
-        // A continuous red outline (inverted hull) instead of the old speckles, in pixels at 1080 p, by tier (Low
-        // keeps it: one unlit pass per enemy is the cheapest way to read them). Scaled with the screen's height.
+        // One red outline round the WHOLE silhouette (a stencil mask keeps the inverted hull outside the body, so pieces no
+        // longer outline each other), in pixels at 1080 p, by tier (Low keeps it: two unlit position-only draws per piece).
+        // Scaled with the screen's height.
         public static double OutlinePx(int tier) => new[] { 2.0, 2.4, 2.8, 3.0 }[Clamp(tier)];
         public static double OutlineWidth(int tier, double screenH) => OutlinePx(tier) * Math.Max(0.5, screenH / 1080.0);
-        // The outline's red (linear, HDR on High and Ultra so bloom catches it; under the bloom threshold on Low).
-        public static readonly double[] HollowRed = { 1.0, 0.13, 0.2 };
-        public static double OutlineGain(int tier) => tier >= 2 ? 1.6 : 1.0;
+        // The outline's red (linear), HDR on High and Ultra so bloom catches it, plain on Low and Medium. Thinner and dimmer (2.2 px,
+        // 1.12x a deep crimson) let dark enemies fade into dark ground (11-1, 10-6; review of proof 51221312043).
+        public static readonly double[] HollowRed = { 1.0, 0.09, 0.135 };
+        public static double OutlineGain(int tier) => tier >= 2 ? 1.5 : 1.0;
+        // Each enemy has its own stencil number, so where two overlap the front one's line still shows on the one behind.
+        // Three bits (16, 32, 64): seven numbers, 0 = nobody. A line-up has at most five.
+        public const int StencilIds = 7, StencilStep = 16, StencilBits = 112;
+        // The slot for a view: the one it has, else a free one, else the next in turn. taken: per slot, 0 free, 1 another's, 2 its own.
+        public static int StencilSlot(int[] taken, int next)
+        {
+            int own = Array.IndexOf(taken, 2); if (own >= 0) return own;
+            int free = Array.IndexOf(taken, 0); return free >= 0 ? free : next % taken.Length;
+        }
         // Glowing eyes: two soft dots on the face, sized by the head (the head bone to the head top).
         public const double EyeUp = 0.38, EyeForward = 0.5, EyeApart = 0.2, EyeSize = 0.22; // x the head's span
         public static double EyeGain(int tier) => tier >= 2 ? 2.2 : 1.2;

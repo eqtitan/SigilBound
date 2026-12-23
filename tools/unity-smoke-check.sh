@@ -317,7 +317,7 @@ if [ -f "$SHOTS" ] && grep -q "^SBPLATES " "$SHOTS"; then grep "^SBPLATES " "$SH
 if command -v node > /dev/null; then
   mag=$(node tools/shot-magenta.mjs "$DIR" 2>&1); rc=$?
   echo "$mag" | grep "^bad: [^0-9]" | sed "s/^/  /" || true
-  if [ "$rc" -eq 1 ]; then bad "$(echo "$mag" | tail -n 1 | sed "s/^bad: //") - a missing or destroyed material (L101)"
+  if [ "$rc" -eq 1 ]; then bad "$(echo "$mag" | tail -n 1 | sed "s/^bad: //") - a missing or destroyed material (L101), or a shader writing infinite light (L538)"
   else echo "$mag" | tail -n 1; fi
 fi
 

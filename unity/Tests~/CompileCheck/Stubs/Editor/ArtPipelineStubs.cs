@@ -110,6 +110,12 @@ namespace UnityEditor
     public enum TextureImporterCompression { Uncompressed, Compressed, CompressedHQ, CompressedLQ }
     public sealed class TextureImporter : AssetImporter
     {
+        public bool alphaIsTransparency { get; set; }
+        public bool mipMapsPreserveCoverage { get; set; }
+        public float alphaTestReferenceValue { get; set; }
+        public UnityEngine.TextureWrapMode wrapMode { get; set; }
+        public UnityEngine.FilterMode filterMode { get; set; }
+        public int anisoLevel { get; set; }
         public bool isReadable { get; set; }
         public TextureImporterCompression textureCompression { get; set; }
         public TextureImporterType textureType { get; set; }

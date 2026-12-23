@@ -838,6 +838,18 @@ jobs:
             if [ -n "$Z" ]; then mv "$Z" Sigilbound-Linux.zip; rm -rf linux-dl; echo "SBFETCH linux try=$t"; exit 0; fi
           done
           echo "::error::Linux build listed but not downloadable after 3 tries (L362)"; exit 1
+      - name: Put a proof's Linux build on the unity-proof release
+        # So a cloud session can run the build it is proving: artifact storage is blocked there, release files are not (L535).
+        # Its own prerelease, replaced by the next proof; it never touches unity-preview or a player build.
+        if: ${{ success() && github.event_name == 'workflow_dispatch' && inputs.task == 'proof' }}
+        continue-on-error: true
+        timeout-minutes: 10
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          NOTES="Linux build of a proof run (commit ${GITHUB_SHA::7}), for automated screenshots. Not for players; the next proof replaces it."
+          gh release view unity-proof >/dev/null 2>&1 || gh release create unity-proof --prerelease --latest=false --title "Sigilbound (Unity) proof build" --notes "$NOTES"
+          gh release upload unity-proof Sigilbound-Linux.zip --clobber && gh release edit unity-proof --notes "$NOTES"
       - name: Unzip it
         id: player
         run: unzip -q Sigilbound-Linux.zip && ls Sigilbound-Linux | head

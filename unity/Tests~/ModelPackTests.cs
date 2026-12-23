@@ -167,12 +167,37 @@ static class ModelPackTests
         string lmDir = Path.Combine(root, "Assets", "Resources", "Scenery", "Landmarks");
         long landmarks = Directory.Exists(lmDir) ? Directory.GetFiles(lmDir, "*.bytes").Sum(f => new FileInfo(f).Length) : 0;
         long audio = AudioSize.Estimate(Path.Combine(root, "Assets", "Resources", "Audio"));
-        long estimate = models + ApkBaselineNoAudio + audio + landmarks;
+        // the battlefield surfaces came after that build too: as Android gets them (SurfaceImportRules: ASTC 6x6, at most 1024, with
+        // mips), counted raw, because ASTC hardly deflates
+        long surfaces = SurfaceBytes(Path.Combine(root, "Assets", "Resources", "Surfaces"));
+        check(AstcBytes(1024, 1024, 6) == 626_288 && AstcBytes(6, 6, 6) == 48, "apk budget: the ASTC size sum is right for a full mip chain");
+        long estimate = models + ApkBaselineNoAudio + audio + landmarks + surfaces;
         long Sum(string ext) => Directory.GetFiles(sa, "*" + ext, SearchOption.AllDirectories).Sum(f => new FileInfo(f).Length);
         string parts = $"glbz {Sum(".glbz") / 1e6:0.0}, KTX2 {Sum(".ktx2") / 1e6:0.0}, LOD1 {Sum(".sbl") / 1e6:0.0} MB";
-        check(estimate <= ApkBudget, $"apk budget: estimated APK {estimate / 1e6:0.0} MB (StreamingAssets/Models {models / 1e6:0.0} MB as shipped: {parts}; + {ApkBaselineNoAudio / 1e6:0.0} MB measured rest + audio {audio / 1e6:0.00} MB (lengths x import quality) + landmarks {landmarks / 1e6:0.0} MB) within {ApkBudget / 1e6:0} MB");
+        check(estimate <= ApkBudget, $"apk budget: estimated APK {estimate / 1e6:0.0} MB (StreamingAssets/Models {models / 1e6:0.0} MB as shipped: {parts}; + {ApkBaselineNoAudio / 1e6:0.0} MB measured rest + audio {audio / 1e6:0.00} MB (lengths x import quality) + landmarks {landmarks / 1e6:0.0} MB + battlefield surfaces {surfaces / 1e6:0.0} MB) within {ApkBudget / 1e6:0} MB");
         if (estimate > ApkWarn)
             Console.WriteLine($"WARN apk budget: estimated APK {estimate / 1e6:0.0} MB is over the {ApkWarn / 1e6:0} MB warning line ({(ApkBudget - estimate) / 1e6:0.0} MB left under the gate, about {(ApkBudget - estimate) / 800_000} more heroes at ~0.8 MB each). Owner decision pending: Play Asset Delivery (ROADMAP).");
+    }
+
+    // A texture in ASTC with square blocks: 16 bytes a block, every mip down to 1 x 1.
+    static long AstcBytes(int w, int h, int block)
+    {
+        long sum = 0;
+        for (; ; w = Math.Max(1, w / 2), h = Math.Max(1, h / 2)) { sum += 16L * ((w + block - 1) / block) * ((h + block - 1) / block); if (w == 1 && h == 1) return sum; }
+    }
+
+    static long SurfaceBytes(string dir)
+    {
+        if (!Directory.Exists(dir)) return 0;
+        long sum = 0;
+        foreach (var f in Directory.GetFiles(dir, "*.png"))
+        {
+            var b = new byte[24]; using (var s = File.OpenRead(f)) s.ReadExactly(b, 0, 24);
+            int w = b[16] << 24 | b[17] << 16 | b[18] << 8 | b[19], h = b[20] << 24 | b[21] << 16 | b[22] << 8 | b[23];
+            while (Math.Max(w, h) > 1024) { w = Math.Max(1, w / 2); h = Math.Max(1, h / 2); }
+            sum += AstcBytes(w, h, 6);
+        }
+        return sum;
     }
 
     static string FindUp(string child)
