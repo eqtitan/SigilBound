@@ -5657,3 +5657,23 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Fast loop: compile Core and Client against the preview player's DLLs and run its matrix tour locally (2 minutes instead of a CI build).
 - Related: L017, L111, L172, L368
 - Evidence: PR #318, proof run 51226251777; before and after pictures of the phone matrix.
+
+## L533 - A list of heroes whose weapon goes through the floor was always short: over 100 did it
+- Status: open
+- Systems: animation, hero-models, rig-runtime, character-td
+- Symptom: weapons stood upright beside a lying hero or went through the floor. PR #179 laid them for 15 named heroes; Clemence's sword and shield and Ulfgar's axe were later approved with the fault noted.
+- Cause: a weapon is part of the body mesh, skinned to the hand, and the shared Death01 and Defeat_Slump clips were made for an empty hand. So it is a fault of every armed hero, not of the ones somebody noticed: measured on the shipped models, over 100 weapons went 0.3 to 1.8 m under in Defeat_Slump. The leg rule had the same kind of list (5 of about 120 heroes who needed it).
+- Fix: Core/Kit/PropDrop.cs and Core/Rig/LegFloor.cs are on for everyone, each with a short Off list and the reason beside it. Client/PropDropLayer.cs measures a model while it loads and keeps the result (15-40 ms on a PC, a hitch if done as a hero falls).
+- Prevention: a fault that comes from a shared clip gets a rule with exceptions, not a list of sufferers. Run Tools~/models/prop_check.mjs, leg_check.mjs and sunk_check.mjs over the roster before deciding who is on it. The rules leave a body that is itself under the floor alone: those heroes need the ground clamp (PR #222).
+- Related: L046, L125, L301, L507
+- Evidence: Tests~/PropDropTests.cs, Tests~/GloamTests.cs; PRs #179, #222, #224
+
+## L534 - Poppy and Perpetua hang in the air when defeated: the hips' travel is turned by the hero's own hip tilt
+- Status: open
+- Systems: animation, rig-runtime, hero-models
+- Symptom: in Defeat_Slump Poppy lies about 0.9 m up and Perpetua about 0.2 m (lowest skin).
+- Cause: Client/RigExtras re-expresses each shared clip on the hero's rest pose: position = T1 + D x (p - T0), D being the turn between the two rest rotations of that same bone. The hips' parent is not turned, so their travel should not be either. Where a model's hips rest tilted (Poppy 77 degrees, Perpetua 47, Lune 28), part of "down" becomes "sideways".
+- Fix: none yet. Leaving the hips' travel unturned puts both on the floor offline, but it changes every shared clip of 20 heroes, so it needs its own before and after pair.
+- Prevention: a bone's travel turns with its parent's fix, not its own. Measure a lying hero's lowest skin as well as what is under the floor: sunk_check reads 0% for a hero in the air.
+- Related: L533
+- Evidence: run 48807394010 Defeat_Slump frames of poppy and perpetua; Client/RigExtras.cs LateUpdate

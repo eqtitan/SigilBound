@@ -2212,14 +2212,15 @@ namespace Sigilbound.Client
                 var clips = ClipTour.Clips(m.Style, HeroUlts.ClipFor(id), id).Where(m.Has).ToList();
                 ShotLog($"clipcheck {id}: {clips.Count} clips: {string.Join(" ", clips)}" + (shoot ? "" : " (measured, not shot)"));
                 // the tear detector on every frame (PLAN step 136): the worst of each measure per hero
-                var probe = TearProbe.Of(m.Root.transform, m.Height);
+                var probe = TearProbe.Of(m.Root.transform, m.Height, id);
                 float floorY = v.transform.position.y, wArea = 0, wSunk = 0; int wLoose = 0, wStill = 0, frames = 0;
                 void Tear(string clip, int k)
                 {
                     if (probe == null) return;
-                    var f = probe.Measure(floorY); frames++;
+                    var f = probe.Measure(floorY, clip == m.Style.Defeat || System.Array.IndexOf(m.Style.Death ?? new string[0], clip) >= 0); frames++;
                     wArea = Mathf.Max(wArea, f.Area); wSunk = Mathf.Max(wSunk, f.Sunk); wLoose = Mathf.Max(wLoose, f.Loose); wStill = Mathf.Max(wStill, f.Still);
                     ShotLog($"SBTEAR {id} {clip} {k} area={f.Area:0} share={f.Share * 100:0.00}% loose={f.Loose} still={f.Still} sunk={f.Sunk:0} scale={f.Scale:0.000}");
+                    var pdl = v.GetComponent<PropDropLayer>(); if (pdl != null && IsDown(m, clip) && (pdl.Report != null || pdl.ShieldReport != null || pdl.ItemReport != null)) { ShotLog($"SBPROP {id} {clip} {k} {pdl.Report}{pdl.SkinCheck()} {pdl.ShieldReport} {pdl.ItemReport}"); pdl.Report = null; pdl.ShieldReport = null; pdl.ItemReport = null; }
                 }
                 const float H = 2.3f;
                 // a hero named for this run (-sbClipHeroes): the head from three sides, so a review can judge eyes, face and hair
@@ -2527,6 +2528,7 @@ namespace Sigilbound.Client
             ShotLog($"SBPOSE {pass} {id} {state} {k} clip={clip} head={hy:0.00} top={(bb.max.y - feet.y) / H:0.00} wide={Mathf.Max(bb.size.x, bb.size.z) / H:0.00}{(lay.Length > 0 ? " lay=" + lay : "")}{(sbs != null ? " gear=" + sbs.StepState() : "")}");
         }
 
+        static bool IsDown(HeroModel m, string clip) => clip == m.Style.Defeat || System.Array.IndexOf(m.Style.Death ?? new string[0], clip) >= 0;
         // A centred square crop of the frame as JPEG (the pilot tour shoots about 600 frames).
         // The box's pixels on the frame as drawn (after bloom and tonemapping): the mean luma of its screen rectangle, the
         // mean of its lit pixels (luma over 0.5) and their share, so the sheet can show the breath's glow pulse in numbers.

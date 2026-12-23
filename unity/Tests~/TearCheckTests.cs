@@ -54,6 +54,16 @@ static class TearCheckTests
         var spring = new bool[bind.Length / 3]; for (int v = 16; v < 24; v++) spring[v] = true;
         var msp = TearCheck.Prepare(bind, bind, tris, 1f, 0f, spring);
         check(TearCheck.Measure(msp, Moved(bind, 16, 17, -0.2f, 0, 0), 0f).Area == 0, "tear: stretched spring-chain cloth is not counted (the cape tour judges it)");
+        // pieces the game moves on purpose (PropDrop accessories): left out of loose and sunk only in lying frames, counted otherwise,
+        // and an unmasked piece of the same shape always counts
+        var movedMask = new bool[bind.Length / 3]; for (int v = 16; v < 24; v++) movedMask[v] = true;
+        var mmv = TearCheck.Prepare(bind, bind, tris, 1f, 0f, null, movedMask);
+        var flown = Moved(bind, 16, 24, 0.3f, 0, 0);
+        check(TearCheck.Measure(mmv, flown, 0f, lying: true).Loose == 0, "tear: a masked piece moved on purpose is not loose in a lying frame");
+        check(TearCheck.Measure(mmv, flown, 0f, lying: false).Loose == 8, "tear: the same masked piece is loose in any other frame");
+        check(TearCheck.Measure(m, flown, 0f, lying: true).Loose == 8, "tear: an unmasked piece that leaves the body is loose even in a lying frame");
+        var sunkPiece = Moved(bind, 16, 24, 0, -2f, 0);
+        check(TearCheck.Measure(mmv, sunkPiece, 0f, lying: true).Sunk == 0 && TearCheck.Measure(m, sunkPiece, 0f, lying: true).Sunk > 0, "tear: a masked piece below the floor is not sunk in a lying frame; unmasked it is");
         // static measures use the mesh's own shape: a world copy built wider (x2) keeps the same holes and float
         var wide = bind.Select((x, i) => i % 3 == 1 ? x : x * 2f).ToArray();
         var mw = TearCheck.Prepare(bind, wide, tris, 1f, 1f);
