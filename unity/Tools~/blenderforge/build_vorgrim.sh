@@ -37,5 +37,7 @@ cp "$W/acc/SB_Hero_vorgrim_HD.glb" "$W/acc/SB_Hero_vorgrim_HD_albedo.jpg" "$W/ac
 node tail_cap.mjs vorgrim | tail -1   # accessory_attach's two-face root cap does not survive the clean-up: close the tube end (L507)
 node forearm_twist.mjs vorgrim | tail -1   # the shared strike rolls his forearm: without twist bones the right elbow narrowed to a neck (L376)
 node bake-maps.mjs vorgrim | tail -1
+# calmer edge light on the large flat leg and collar plates (HeroModels.CalmMarkOf): they turned cream when he knelt (L505)
+PYTHONPATH= $SYSPY "$HERE/calm_mark.py" heroes_hd/SB_Hero_vorgrim_HD.glb "^(thigh|calf|foot|ball)_:0.12" "^(clavicle|neck_01|spine_03):0.25:1.30" "^(pelvis|spine_0[12])$:0.3"
 grep -qx vorgrim heroes_hd/index_mat.txt || echo "add vorgrim to heroes_hd/index_mat.txt (his metal map is only loaded for listed heroes)"
 echo "built: heroes_hd/SB_Hero_vorgrim_HD.glb (+ albedo, glow, mat, normal, ao). Gates: node prepare-models.mjs && node tear_check.mjs --prepared vorgrim"

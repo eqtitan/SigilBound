@@ -12,6 +12,7 @@
 //             on a smooth face is most likely a face shadow: look with --texel 0.002 and a high sun, e.g. --sun 68,112 (L506)
 //   --edge N  strength of the game's edge light in lit pictures (default 0.45, 0 = off). A pale patch that comes and goes with it is a
 //             surface direction turned away (L484)
+//   --calmmark  the edge light keeps only the share in the mesh colour's blue (HeroModels.CalmMarkOf at 0, calm_mark.py)
 //   --shape NAME  a face shape fully on (Blink, JawOpen, Smile, Frown): the shapes carry no directions of their own (L485)
 //             several with weights: Blink,JawOpen:0.15 is the game's Dead face
 //   --bones 2  move each point with its two strongest bones, as Low quality does: look at a Low model with it, or a fold that needs three
@@ -117,7 +118,7 @@ function fewBones(h, n) {   // the game's Low quality moves each point with its 
   if (n >= 4) return;
   for (let v = 0; v < h.W.length / 4; v++) { const o = [0, 1, 2, 3].sort((a, b) => h.W[v * 4 + b] - h.W[v * 4 + a]); let t = 0; o.forEach((k, i) => { if (i < n) t += h.W[v * 4 + k]; else h.W[v * 4 + k] = 0; }); for (let k = 0; k < 4; k++) h.W[v * 4 + k] /= t || 1; }
 }
-const EDGE = +opt("--edge", 0.45);   // strength of the edge light in lit pictures; 0 = the paint and sun alone
+const MARK = args.includes("--calmmark"); const EDGE = +opt("--edge", 0.45);   // strength of the edge light in lit pictures; 0 = the paint and sun alone
 const soft = opt("--soft", null)?.split(",").map(Number);   // u0,v0,u1,v1,share in glTF UV: HeroModels.SoftShadeOf
 const cols = []; for (const s of suns) for (const a of azs) for (const m of modes) cols.push([s, a, m]);
 const W = cols.length * S, img = new PNG({ width: W, height: specs.length * S });
@@ -150,7 +151,7 @@ specs.forEach((spec, row) => {
         if (args.includes("--casters") && s0 < 0.5 && ndl > 0.1 && cast >= 0 && (!box || p.every((q, m) => q > box[m] && q < box[m + 3]))) { const id = part(cast); const e = who.get(id) || [0, [0, 0, 0]]; e[0]++; for (let m = 0; m < 3; m++) e[1][m] += (P[h.I[cast * 3] * 3 + m] - e[1][m]) / e[0]; who.set(id, e); }
         const dusk = args.includes("--dusk"), Lc = dusk ? [1.7, 1.0, 0.57] : [1.7, 1.55, 1.3], amb = dusk ? [0.24, 0.13, 0.14] : [0.42, 0.36, 0.42], o = ((row * S + y) * W + ci * S + x) * 4;
         const nv = Math.min(1, Math.max(0, -dot(n, fwd))), dkE = ck * (1 - ss(0.02, 0.09, lm(al0))) * ss(0.45, 0.85, 1 - nv), br = 1 - 0.7 * Math.min(1, lm(al0) * 1.5);   // the game's two edge lights: they take no baked shade and no shadow
-        const eK = EDGE * 0.6 * ss(0.45, 0.95, 1 - nv) * Math.min(1, Math.max(0, ndl + 0.35)), eR = EDGE > 0 ? 0.35 * ss(0.55, 0.93, 1 - nv) * (0.4 + 0.6 * Math.min(1, Math.max(0, n[1] + 0.4))) * (1 + 2.2 * dkE) * br : 0, cm = calm && u >= calm[0] && u <= calm[2] && v >= calm[1] && v <= calm[3] ? 1 + (calm[4] - 1) * ss(0.2, 0.6, 1 - nv) : 1, edge = [0.62, 0.5, 1].map((q, m) => (Lc[m] * eK + q * eR) * cm);
+        const eK = EDGE * 0.6 * ss(0.45, 0.95, 1 - nv) * Math.min(1, Math.max(0, ndl + 0.35)), eR = EDGE > 0 ? 0.35 * ss(0.55, 0.93, 1 - nv) * (0.4 + 0.6 * Math.min(1, Math.max(0, n[1] + 0.4))) * (1 + 2.2 * dkE) * br : 0, cm = calm && u >= calm[0] && u <= calm[2] && v >= calm[1] && v <= calm[3] ? 1 + (calm[4] - 1) * ss(0.2, 0.6, 1 - nv) : MARK && fade ? 1 + (mix(fade, 2, 4) - 1) * ss(0.2, 0.6, 1 - nv) : 1, edge = [0.62, 0.5, 1].map((q, m) => (Lc[m] * eK + q * eR) * cm);
         const mt = mMat ? mMat(u, v, 0) : 0, hv = norm([0, 1, 2].map((m) => L[m] - fwd[m])), nh = Math.min(1, Math.max(0, dot(n, hv))), smM = Math.max(mMat ? mMat(u, v, 1) * 0.5 : 0, 0.55);
         const specM = ss(0.3, 0.55, Math.pow(nh, 2 ** (2 + smM * 5))) * 2 * Math.min(1, Math.max(0, ndl * 4)) * atten, gl = mGlow ? Math.min(1, mGlow(u, v, 0) * 2) * 2.2 : 0;   // shader: kMetalSpec, kMetalLift; HdMaterial's glow gain
         const metal = [0, 1, 2].map((m) => (al0[m] * 0.4 + Math.sqrt(Math.min(1, al0[m])) * 0.6) * mt * Lc[m] * specM + gl * GLOWC[m]);

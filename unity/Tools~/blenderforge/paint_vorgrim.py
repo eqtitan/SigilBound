@@ -354,6 +354,16 @@ if ds_.any():
     tint = np.median(res[ref_], 0); tint /= lum(tint); res[ds_] = (0.25 * res[ds_] + 0.75 * ld[ds_][:, None] * tint) * np.maximum(top_, 1)[ds_][:, None]   # and their tint, not blue
     ld = lum(res); mr_ = 1.15 * float(np.median(ld[ref_])); tgt_ = np.minimum(mr_ * np.clip(ld / mr_, 0.05, 6) ** 0.55, 1.45 * mr_); res[ds_] *= (tgt_ / np.maximum(ld, 1))[ds_][:, None]   # calm contrast: the lift alone made the snout's worn paint a pale blotch with a black hole (hero page, build 51214730517)
 
+# His throat. The generator left a flat orange cut-out there with a jagged olive edge and light and dark specks (Close-up from his
+# left, build 51226471283). The card has a soft amber glow down the middle that fades into the red scales, with dark folds across it.
+_ts = ~headr & ~dragon & (np.abs(px_) < 0.09) & (py_ < -0.025) & (py_ > -0.097) & (pz_ > 1.385) & (pz_ < 1.56); _r, _g, _b = res.T
+_to = _ts & (_r > 125) & (_g > 60) & (_b < 0.62 * _g + 10) & (_r > 1.2 * _g); _tr = _ts & (_r > 1.5 * _g) & (_r > 1.5 * _b) & ~_to & (_r > 40)
+if _to.sum() > 200:
+    _tz = _ts & (_to | _tr | (near(_to, 0.007) < 0.007)); _red = np.median(res[_tr & (near(_to, 0.012) >= 0.012)], 0); _c = np.median(np.stack([px_, pz_], 1)[_to], 0)
+    _u, _v = (px_[_tz] - _c[0]) / 0.030, (pz_[_tz] - _c[1]) / 0.042; _a = np.exp(-(_u ** 2 + _v ** 2) * 0.9)[:, None]
+    _w = pz_[_tz] - 0.45 * np.abs(px_[_tz]) + 0.003 * np.sin(px_[_tz] * 75 + 1) + 0.002 * np.sin(px_[_tz] * 160)
+    _fold = 1 - (0.20 * (0.55 + 0.45 * np.sin(px_[_tz] * 90 + pz_[_tz] * 140)) * np.clip(0.5 + 0.5 * np.sin(_w * 2 * np.pi / 0.024), 0, 1) ** 2)[:, None]
+    res[_tz] = (_red + (np.array([176, 98, 40], np.float32) - _red) * _a) * _fold; print(f"[paint] throat: {int(_to.sum())} orange texels redrawn as a soft glow over {int(_tz.sum())}, red {_red.round(0)}")
 # --- lava: the card's own web, traced crack by crack in the front plane. The projected paint gave a few wide yellow fields with the
 # web lost around them (seen at 3x on the hero page, 2026-12-22), so what is left of it on the torso goes back to steel first.
 lvsrc = lv & ~headr & ~(back > 0.5) & (w > 0.25) & ~dragon & ~dnear

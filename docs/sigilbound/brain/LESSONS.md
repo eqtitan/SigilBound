@@ -5370,7 +5370,8 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Symptom: build 50888578902 (05e573178), High and Low: when Bastian lies dead on his back, the cape beside him reads pale lilac, though its paint was darkened and reads dark when he stands.
 - Cause: the inside and the outside carry the same paint (41,35,41 and 43,38,44). A cape lying flat is seen edge-on over its whole width from the battle camera, so the rim, dark-paint rim and key edge light (all added, not multiplied by the paint) cover all of it in purple-white. Leofric's calm-cloth rect (L454) could not be used: no UV rect holds only Bastian's cape (every rect that covers it holds over 1000 other triangles).
 - Fix: _CalmMark / HeroModels.CalmMarkOf: cloth marked with the mesh colour's blue 0 (dark_cloth.py --calm) counts as calm cloth; Bastian's cape keeps 0.15 of the edge lights where it turns edge-on.
-- Prevention: after darkening cloth, look at it lying flat (the hang-lie shots) as well as standing; a dark part's lit look comes from the edge lights as much as from its paint.
+- Seen again: Vorgrim's steel (build 51226471283): the flat inside of the shin and top of the thigh turned cream when he knelt. Narrowing his rim (RimOf) and mending his stored directions (L484) left both patches; the mark removed them offline (calm_mark.py, any hero, a share per bone group; `shadow_view.mjs --calmmark` shows it). The build is still to come.
+- Prevention: a pale patch that stays with the directions mended is a flat surface really seen edge-on: mark it, do not narrow the rim again. After darkening cloth, look at it lying flat (the hang-lie shots) as well as standing; a dark part's lit look comes from the edge lights as much as from its paint.
 - Related: L487, L454
 - Evidence: build 50888578902 frames face-bastian-{high,low}-hang-fall-front; the next build decides it
 

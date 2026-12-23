@@ -1039,7 +1039,9 @@ namespace Sigilbound.Client
         // Heroes whose cloth marked with the mesh colour's blue 0 is calm cloth (shader _CalmMark, L505): the edge lights keep only this share
         // where the surface turns edge-on. Bastian's dark cape lying flat on his back after a defeat is edge-on to the camera all over, and
         // the rim and edge lights drew it pale lilac on High and Low. No UV rect holds only his cape, so the model marks it (dark_cloth.py --calm).
-        internal static readonly Dictionary<string, float> CalmMarkOf = new Dictionary<string, float> { ["bastian"] = 0.15f };
+        // Vorgrim's leg and collar plates: large and flat, they filled with cream edge light when he knelt (build 51226471283). His share is 0, as his
+        // tiles' CalmEdgeOf row needs, so the mark itself holds what is kept (blenderforge calm_mark.py: legs 0.12, collar 0.25, waist 0.3).
+        internal static readonly Dictionary<string, float> CalmMarkOf = new Dictionary<string, float> { ["bastian"] = 0.15f, ["vorgrim"] = 0f };
 
         static Material HdMaterial(string id, Texture2D alb, Texture2D nrm, Texture2D maskTex, Element el, bool hollow, bool titan = false, Texture2D aoTex = null)
         {
