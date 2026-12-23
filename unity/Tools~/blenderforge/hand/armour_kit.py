@@ -8,7 +8,7 @@ import numpy as np, math
 from scipy.interpolate import RectBivariateSpline
 from scipy.ndimage import gaussian_filter
 #        name: sRGB colour, metal, smoothness
-MATERIAL = dict(steel=((178, 172, 163), .85, .62), dark=((84, 74, 66), .75, .50), gold=((204, 144, 58), .9, .60), leather=((66, 40, 27), .0, .30), quilt=((112, 66, 40), .0, .34), cloth=((34, 27, 25), .0, .16), bronze=((150, 92, 44), .8, .5))
+MATERIAL = dict(steel=((150, 143, 133), .85, .62), dark=((84, 74, 66), .75, .50), gold=((204, 144, 58), .9, .60), leather=((58, 39, 29), .0, .30), quilt=((112, 66, 40), .0, .34), cloth=((34, 27, 25), .0, .16), bronze=((150, 92, 44), .8, .5))
 ORDER = list(MATERIAL)
 sm = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((np.asarray(x, float) - a) / (b - a), 0, 1)); bump = lambda x, c, w: np.exp(-((np.asarray(x, float) - c) / w) ** 2)
 curve = lambda xs, ys: (lambda x: np.interp(x, xs, ys))
@@ -116,7 +116,7 @@ def apply_cut(P, path):
         q = p["name"] if p["name"] not in seen else f"{p['name']}#{i}"; seen.add(p["name"])
         if q not in Z.files or len(Z[q]) != len(p["F"]): print(f"[cut] {q}: the kept list belongs to another shape, run cut_hidden.py again"); continue
         p["F"], p["m"] = p["F"][Z[q]], p["m"][Z[q]]
-def close_small(P, full, share=.026):
+def close_small(P, full, share=.026, always=None):
     """put the smallest cut patches of the body back until its open edges are under share of all its edges (model_audit's rule 1 is 3%).
     full: the body's (faces, materials) before the cut. Run before under_plates, whose patches must stay out"""
     from scipy.sparse import coo_matrix
@@ -125,15 +125,16 @@ def close_small(P, full, share=.026):
     E = np.sort(q[F][:, [[0, 1], [1, 2], [2, 0]]], axis=2); eid = np.unique(E.reshape(-1, 2), axis=0, return_inverse=True)[1].reshape(-1, 3); ne = eid.max() + 1
     def opened(k): c = np.bincount(eid[k].ravel(), minlength=ne); return (c == 1).sum() / max(1, (c > 0).sum())
     d = np.flatnonzero(~keep); own = coo_matrix((np.ones(3 * len(d)), (np.repeat(np.arange(len(d)), 3), eid[d].ravel())), (len(d), ne)); n, lab = connected_components(own @ own.T); size = np.bincount(lab); start = opened(keep); back = 0
+    if always is not None: a = ~keep & always(b["V"][F].mean(1)); keep |= a; back += int(a.sum()); share = max(share, 0)
     for c in np.argsort(size):
         if opened(keep) < share: break
-        keep[d[lab == c]] = True; back += size[c]
+        back += int((~keep[d[lab == c]]).sum()); keep[d[lab == c]] = True
     b["F"], b["m"] = F[keep], m[keep]; print(f"[close] body open edges {start:.1%} -> {opened(keep):.1%}, {back} hidden faces back")
-def under_plates(P, rays, plates, margin=.045, far=.05):
+def under_plates(P, rays, plates, margin=.045, far=.05, always=None):
     """drop the skin a rigid plate always covers. Skin bends and plates do not, so it comes through them when an arm reaches
     (Clemence's shoulder blade). Skin nearer than margin to anything uncovered stays: a plate can lift at its edge"""
     from scipy.spatial import cKDTree
     b = next(p for p in P if p["name"] == "body"); V, F = b["V"], b["F"]; T = V[F]; n = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]); n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12); c = T.mean(1); hit = np.zeros(len(F), bool)
     for q in P:
         if q["name"] in plates: hit |= rays(c - .006 * n, n, q["V"], q["F"], far + .006) < far
-    drop = hit.copy(); drop[hit] = cKDTree(c[~hit]).query(c[hit])[0] > margin; b["F"], b["m"] = F[~drop], b["m"][~drop]; print(f"[plates] {int(drop.sum())} skin faces under {', '.join(plates)} dropped, {int(hit.sum())} covered")
+    drop = hit.copy(); drop[hit] = cKDTree(c[~hit]).query(c[hit])[0] > margin; drop &= ~always(c) if always is not None else True; b["F"], b["m"] = F[~drop], b["m"][~drop]; print(f"[plates] {int(drop.sum())} skin faces under {', '.join(plates)} dropped, {int(hit.sum())} covered")

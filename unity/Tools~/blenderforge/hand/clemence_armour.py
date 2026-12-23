@@ -8,6 +8,10 @@ her left half, mirrored; limbs are her left ones, mirrored. Every plate hangs on
 """
 import sys, os, math, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import clemence_blockout as bl, armour_kit as k; from armour_kit import *; g = bl.g; bt = bl.bt
+def always(c):                                                              # the waist under the breastplate's lower edge: the plate lifts there when she leans
+    return (np.abs(c[:, 0]) < .20) & (c[:, 1] > 1.09) & (c[:, 1] < 1.235)
+TINT = dict(hair=(1.22, 1.24, 1.20))                                        # marked DARK below, so the paint itself has to carry the auburn of the card
+DARK = ("hair", "skirt_l", "skirt_r", "panel_l", "panel_r", "bracer_l", "bracer_r")      # dark paint the battle light must not lift (HeroModels.ClothLiftOf)
 PLATES = ("breastplate_l", "breastplate_r", "yoke", "yoke_l", "yoke_r")      # rigid: armour_kit.under_plates drops the skin inside their edges
 PROP_RECT = dict(blade=(0, .0, .5, .25), gold=(0, .25, 1, .5), grip=(.5, 0, .75, .25), bronze=(.75, 0, 1, .25), rim=(0, .5, 1, .75), dark=(0, .75, .25, 1))      # clemence_parts.py RECT
 MAT_ID = 13                                                      # render_blockout.py's textured armour material
@@ -39,10 +43,10 @@ def plates(s):
     def yoke_dir(u, v):
         T = th(u ** 1.25); y = low(T); a = tors.at(T, y, chest(np.minimum(T, 180), np.minimum(y, 1.43)) - .0) - C; r = np.radians(T); b = np.stack([.079 * np.sin(r), nk - .030 + .014 * sm(20, 120, T) - .010 * bump(T, 0, 22), nz + .079 * np.cos(r)], -1) - C
         a, b = [q / np.linalg.norm(q, axis=-1, keepdims=True) for q in (a, b)]; q = a * v[..., None] + b * (1 - v[..., None]); return q / np.linalg.norm(q, axis=-1, keepdims=True)
-    kk = np.linspace(0, 1, 41); U, V = np.meshgrid(kk, kk); R = yoke_dir(U, V); d = bl.rays(np.repeat(C[None], R.size // 3, 0), R.reshape(-1, 3), cv, cf, .30).reshape(U.shape); d = np.where(np.isnan(d), np.nanmedian(d), d); q = gaussian_filter(np.pad(d, 8, mode="reflect"), 2.6)[8:-8, 8:-8]; q += gaussian_filter(np.maximum(d - q, 0), 2.) * 1.6; yr = RectBivariateSpline(kk, kk, q)
+    kk = np.linspace(0, 1, 41); U, V = np.meshgrid(kk, kk); R = yoke_dir(U, V); d = bl.rays(np.repeat(C[None], R.size // 3, 0), R.reshape(-1, 3), cv, cf, .30).reshape(U.shape); d = np.where(np.isnan(d), np.nanmedian(d), d); q = gaussian_filter(np.pad(d, 8, mode="reflect"), 4.2)[8:-8, 8:-8]; q += gaussian_filter(np.maximum(d - q, 0), 3.2) * 1.6; yr = RectBivariateSpline(kk, kk, q)
     def S(u, v): return C + yoke_dir(u, v) * (yr.ev(v, u) + .0095 + .0035 * bump(th(u ** 1.25), 40, 22) * sm(.35, .8, v))[..., None] * 1.
     def paint(t):
-        T = th(t["u"] ** 1.25); d, w = t["b"], .025 + .050 * bump(T, 0, 21) ** 1.5; tp = t["t"]; H = band(d, w, .0026) + groove(d - w - .0015) + band(tp, .008, .0024) + groove(tp - .0095); H = H - .0011 * trim(np.abs(d - .019), .0010) * sm(0, .01, d)
+        T = th(t["u"] ** 1.25); d, w = t["b"], .025 + .118 * bump(T, 0, 24) ** 1.6; tp = t["t"]; H = band(d, w, .0026) + groove(d - w - .0015) + band(tp, .008, .0024) + groove(tp - .0095); H = H - .0011 * trim(np.abs(d - .019), .0010) * sm(0, .01, d)
         return H, dict(steel=1, gold=np.maximum(trim(d, w), trim(tp, .008)))
     add("yoke", S, np.linspace(0, 1, 15) ** .95, [0, .16, .36, .56, .76, .9, 1], "spine_03", paint, lips="tb", th=.006, away=C, mid=True); yoke = L[-1]
     c, n = yoke.pts(np.array([0.]), np.array([.47]))[0], yoke.nrm(np.array([0.]), np.array([.47]))[0]; e1 = np.array([1., 0, 0]); e2 = np.cross(n, e1)

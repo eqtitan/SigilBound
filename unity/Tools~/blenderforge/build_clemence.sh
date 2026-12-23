@@ -22,6 +22,7 @@ cd "$M"; node compress-hd.mjs "$W/final" | tail -1
 node zero-normals.mjs --fix "$W/final/$N.glb" | head -1
 rm -f heroes_hd/${N}*; cp "$W/final/"* heroes_hd/
 node bake-maps.mjs clemence --force --normal keep | tail -2
+"$PY" "$HERE/ao_floor.py" heroes_hd/${N}_ao.jpg 135   # what the diamond and the plates cover in the bind pose showed as jagged dark patches
 [ -n "${SKIP_FACE:-}" ] || node face-rig.mjs clemence
 "$PY" "$H/arm_clear.py" "$W/out/$N.glb" "$H/clemence_arms.json" ubc_anims.glb
 echo "built heroes_hd/$N.glb"

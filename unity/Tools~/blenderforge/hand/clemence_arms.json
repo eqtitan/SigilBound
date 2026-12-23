@@ -51,6 +51,11 @@
   "Death01",
   "Defeat_Slump"
  ],
+ "feet": [
+  "Ult_DashStrike",
+  "Hit_Kneel",
+  "Defeat_Slump"
+ ],
  "grip": "Walk_Loop",
  "smooth": {
   "Death01": 2.2,

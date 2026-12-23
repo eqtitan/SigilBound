@@ -1037,7 +1037,7 @@ namespace Sigilbound.Client
         // fixed grey, so near-black cloth came out about four times as bright in sunlight whatever it was painted: Ambrose's charcoal coat read
         // pale blue grey and Ysolde's oxblood leather pink, neither as on the card. Only cloth marked in the model takes less (mesh colour
         // green 0, blenderforge/dark_cloth.py); skin, metal and straps are lifted as before.
-        internal static readonly Dictionary<string, float> ClothLiftOf = new Dictionary<string, float> { ["ambrose"] = 0.15f, ["bastian"] = 0.15f, ["ysolde"] = 0.15f };
+        internal static readonly Dictionary<string, float> ClothLiftOf = new Dictionary<string, float> { ["ambrose"] = 0.15f, ["bastian"] = 0.15f, ["clemence"] = 0.15f, ["ysolde"] = 0.15f };
         // Heroes whose cloth marked with the mesh colour's blue 0 is calm cloth (shader _CalmMark, L505): the edge lights keep only this share
         // where the surface turns edge-on. Bastian's dark cape lying flat on his back after a defeat is edge-on to the camera all over, and
         // the rim and edge lights drew it pale lilac on High and Low. No UV rect holds only his cape, so the model marks it (dark_cloth.py --calm).
