@@ -11,6 +11,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import body_temp
 BODY = dict(height=.93, head=1.20, shoulders=1.34, chest_w=1.36, chest_d=1.40, waist_w=1.40, waist_d=1.55, hips_w=1.25, hips_d=1.3, arm=.98, arm_w=1.42, hand=1.32, leg=.78, thigh_w=1.28, calf_w=1.3, foot=1.25, neck=.55, neck_w=1.35, jaw=4, cheeks=5, nose=13, nose_w=13, brow=-4)
 MATERIAL.clear(); MATERIAL.update(steel=((128, 122, 114), .85, .56), edge=((168, 158, 142), .88, .62), dark=((62, 55, 50), .75, .48), tunic=((146, 108, 62), 0, .24), tunic_d=((88, 60, 34), 0, .18), leather=((92, 54, 30), 0, .36), leather_d=((54, 32, 20), 0, .30),
     trouser=((50, 40, 32), 0, .16), wood=((104, 70, 40), 0, .30), wood_d=((58, 36, 21), 0, .24), wood_l=((150, 112, 72), 0, .30), gold=((206, 148, 58), .9, .62), hair=((184, 116, 50), 0, .28), hair_d=((112, 62, 26), 0, .22), hair_l=((232, 172, 92), 0, .32), glow=((255, 190, 84), 0, .5), glow_c=((255, 240, 180), 0, .5), cloth=((40, 31, 25), 0, .16))
+SHEET = (1650, 1650); DARK = ("beard", "lock", "moustache", "brow_l", "brow_r", "nape", "belt", "pouch", "strap", "trousers", "boot", "apron", "club", "shield_back", "arm_loop"); CALM = ("beard", "lock", "moustache", "nape")
 k.ORDER[:] = list(MATERIAL); ORDER = k.ORDER; MAT_ID = 13
 rng = np.random.default_rng(3); _n = {}
 def fbm(x, y, seed=0):
@@ -242,8 +243,9 @@ def decimate(V, F, J, W, uv, share, nj):
 
 def build(parts, side, C, out):
     s = Model(); b = s.b; hv = s.V[(s.dom == "Head") & (np.abs(s.V[:, 0]) < .01)]; ey = b.parts[1]["V"][:, 1].mean(); q = hv[(hv[:, 1] < ey - .01) & (hv[:, 1] > ey - .075)]; s.nose = q[q[:, 2].argmax()]; L = plates(s); flats = {}; F0 = 16
+    import export_hero as xh
     for dens in np.arange(2600, 400, -20.):
-        sz = {p.name: (max(8, int(p.W * dens * p.dens)) + 8, max(8, int(p.Hh * dens * p.dens)) + 8) for p in L}; sz.update({"flat_" + m: (F0, F0) for m in ORDER}); at = pack(sz, side)
+        sz = {p.name: (max(8, int(p.W * dens * p.dens)) + 8, max(8, int(p.Hh * dens * p.dens)) + 8) for p in L}; sz.update({"flat_" + m: (F0, F0) for m in ORDER}); at = xh.maxrects(sz, side, side) if sum(a * b for a, b in sz.values()) < .97 * side ** 2 else None
         if at: break
     print(f"[hobb] {len(L)} plates, {dens:.0f} texels a metre on a {side} sheet, {sum(a * b for a, b in sz.values()) / side ** 2:.0%} used")
     A = np.zeros((side, side, 3)); A[:] = (90, 74, 56); N = np.zeros((side, side, 3)); N[..., 2] = 1; M = np.zeros((side, side, 2)); M[..., 1] = .3; GL = np.zeros((side, side)); n = {}
@@ -254,7 +256,7 @@ def build(parts, side, C, out):
         A[y:y + h, x:x + w] = rgb; M[y:y + h, x:x + w, 0] = me; M[y:y + h, x:x + w, 1] = smo; N[y:y + h, x:x + w] = nn; rect = ((x + 4) / side, (y + 4) / side, (x + w - 4) / side, (y + h - 4) / side); c = 0
         for q, (V, F, nv, uv) in enumerate(p.build(rect, flats)): c += len(F) * (2 if p.mirror else 1); s.add(p.name + ("" if q == 0 else "_in" if (p.lining and q == len(p.lips) + 1) else "_rim"), V, F, p.w(V) if callable(p.w) else p.w, p.mirror, nv, uv, MAT_ID)
         n[p.name] = c
-    thin(s); n.update({q["name"]: len(q["F"]) for q in s.P[-3:]}); save = lambda a, f: Image.fromarray(np.clip(a, 0, 255).astype("u1")).save(os.path.join(out, f)); save(A, "armour_albedo.png"); save((N * .5 + .5) * 255, "armour_normal.png"); save(np.dstack([M * 255, np.zeros((side, side))]), "armour_mat.png"); save(GL * 255, "armour_glow.png"); return s, n
+    thin(s); s.face_dens = (s.nose[1] - .06, 2.2); n.update({q["name"]: len(q["F"]) for q in s.P[-3:]}); save = lambda a, f: Image.fromarray(np.clip(a, 0, 255).astype("u1")).save(os.path.join(out, f)); save(A, "armour_albedo.png"); save((N * .5 + .5) * 255, "armour_normal.png"); save(np.dstack([M * 255, np.zeros((side, side))]), "armour_mat.png"); save(GL * 255, "armour_glow.png"); return s, n
 
 def paint_skin(s, size=1024):
     import clemence_head as ch
