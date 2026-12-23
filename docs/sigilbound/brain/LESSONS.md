@@ -5393,3 +5393,13 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: SpringTests runs her menu wings mirrored and unmirrored and wants the same picture. A rule that picks a side by the sign of x is tested both ways. A part held up only by a collider is not at rest: its rest pose must hold with the collider taken away. An intermittent fault needs many visits in one build: capture `page` (PROOFS.md) logs every rib over 8 openings, and `lift=old` runs the cause beside the fix.
 - Related: L366, L365, L044
 - Evidence: SBWING lines and page-old / page-new shots of run 51190858431
+
+## L508 - A cue tied to "the battle is over" never fired, because the win is only declared after the last blow has been shown
+- Status: solved
+- Systems: animation
+- Symptom: the winning blow's slow motion and push-in never played, with no error. The close-up of a leaping hero lost his head, and the results panel covered the fall it followed.
+- Cause: the cue asked for `Battle.Over`, which `EndTurn` sets after the action's events have played. The close-up followed `HeadTop`, a pivot that stays put while the clip leaps.
+- Fix: the cue asks for no living foe on the last wave; the close-up follows the Head bone; the results wait 1 s after a slow-motion win. Upright, a shot that comes out nearly as far as the battle view is not taken, because it only slid the picture about.
+- Prevention: tie a cue to a state that is true on its own frame, follow bones and not pivots for anything a clip moves, and film each new cue once to see it happen (`-sbCapture=arena:stage=01-1,lead=N` reaches any moment, `speed=3` films the fast setting).
+- Related: L055, L061, L414
+- Evidence: unity/Assets/Sigilbound/Client/BattleController.ActionCam.cs, unity/Tests~/ActionCamTests.cs

@@ -5,6 +5,10 @@
 # A merged branch's entry goes ON TOP with the merge date, never at the date it was written: the game only shows
 # entries above the last one a player saw (ChangelogTests checks this against Tests~/fixtures/changelog-released.txt).
 
+## 2026-12-22 | The camera joins the fight
+new: The battle camera moves in on attacks and slows down for the blow that wins the fight. At 1x speed, the first ultimate of an Epic or rarer hero can open on their face.
+new: Ultimates burst on every foe they reach, on the moment they land. Heavy blows and critical hits now punch the camera and flash the one they hit.
+change: Settings > Screen shake now also sets how much the camera moves. Off, or Reduce motion, keeps it still.
 ## 2026-12-22 | Menus fill the screen
 change: Heroes and the Codex are walls of portrait cards across the whole screen.
 change: Every battle mode and trial shows its own painting on its card.

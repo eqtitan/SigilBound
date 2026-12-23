@@ -262,6 +262,13 @@ namespace Sigilbound.Core
         // Falling arena rocks (round 4: black blobs in the Titan sky): base colour x RockLift and an ember glow of RockGlow.
         public const double RockLift = 1.5, RockGlow = 0.35;
 
+        // The ultimate burst on each unit it reaches (SkillFx.UltHit; owner review 2026-12-02, stage F), in metres so it reads
+        // at phone size: ground ring, upright flash, column; all gone within MaxLifeOnTarget.
+        public const double UltRing = 3.0, UltFlash = 3.2, UltColumn = 2.6, UltLife = 0.7;
+        // The flash on a struck body (MECHANICS.md 4.3): its rim jumps to the attacker's element colour, holds, then fades.
+        public const double HitFlashHold = 0.06, HitFlashFade = 0.10, HitFlashRim = 1.6, HitFlashBig = 1.9;
+        public static double HitFlash(double age) => age < 0 ? 0 : age <= HitFlashHold ? 1 : Math.Max(0, 1 - (age - HitFlashHold) / HitFlashFade);
+
         static double Smooth(double a, double b, double x) { double t = Math.Max(0, Math.Min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
         static int Clamp(int tier) => Math.Max(0, Math.Min(3, tier));
     }

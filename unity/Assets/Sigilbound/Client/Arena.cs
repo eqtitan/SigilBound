@@ -75,6 +75,9 @@ namespace Sigilbound.Client
             _ovPos = pos; if (d.sqrMagnitude > 1e-4f) _ovRot = Quaternion.LookRotation(d, Quaternion.AngleAxis(roll, d.normalized) * Vector3.up); _ovFov = fov; _ovW = Mathf.Clamp01(w);
         }
         public void ClearOverride() => _ovW = 0;
+        // The action camera (BattleController.ActionCam.cs): the pose while a unit acts, null at the battle view. near: its
+        // framing against the battle view's (1 = the same), so a shake covers the same share of the screen from close up.
+        public System.Func<(Vector3 eye, Vector3 look, float fov, float near)?> ShotFor;
         public Vector3 PosePosition => _posePos;
         public Quaternion PoseRotation => _poseRot;
         public float PoseFov => _poseFov;
@@ -99,6 +102,9 @@ namespace Sigilbound.Client
             // Home and Friends: the closer, lower team camera fitted between the side panels (App.TeamCamera.cs sets it).
             if (!_framedBattle && !_framedTitan && TeamView.HasValue)
             { pos = TeamView.Value.eye; rot = Quaternion.LookRotation(TeamView.Value.target - pos); fov = TeamView.Value.fov; }
+            float shakeK = 1f;
+            if (_framedBattle && ShotFor != null && ShotFor() is (Vector3, Vector3, float, float) shot)
+            { pos = shot.eye; rot = Quaternion.LookRotation(shot.look - shot.eye); fov = shot.fov; shakeK = shot.near; }
             if (Access.ReduceMotion) ReducedOverride(ref pos, ref rot, ref fov);
             else if (_ovW > 0) { pos = Vector3.Lerp(pos, _ovPos, _ovW); rot = Quaternion.Slerp(rot, _ovRot, _ovW); fov = Mathf.Lerp(fov, _ovFov, _ovW); }
             // Titan cinematics keep the ground in frame (Faultline Leap, the final blow, Bedrock Hammer's low shot):
@@ -110,7 +116,7 @@ namespace Sigilbound.Client
                 float max = (float)BattleLayout.MaxPitchForGround(pos.y, fov);
                 if (pitch > max) rot = Quaternion.AngleAxis((pitch - max) * _ovW, rot * Vector3.right) * rot;
             }
-            Cam.transform.position = pos + Vfx.ShakeOffset; Cam.transform.rotation = rot; Cam.fieldOfView = fov;
+            Cam.transform.position = pos + Vfx.ShakeOffset * shakeK; Cam.transform.rotation = rot; Cam.fieldOfView = fov;
         }
 
         // Settings > Accessibility > Reduce motion: a cinematic (Titan intro and moves, lair reveal) holds one still

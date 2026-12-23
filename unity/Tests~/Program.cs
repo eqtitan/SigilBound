@@ -128,6 +128,7 @@ static class Program
         if (args.Length > 1 && args[0] == "skymock") { SkyMock.Run(args[1]); return 0; }
         if (args.Length > 0 && args[0] == "sky") { SkyTests.Probe(args.Length > 1 && args[1] == "csv"); return 0; }
         // `-- scenetests`: only the scene generator checks (Core/SceneGen.cs).
+        if (args.Length > 0 && args[0] == "actioncam") { ActionCamTests.Run(Check); Console.WriteLine(failures == 0 ? "All checks passed." : $"{failures} FAILED"); return failures == 0 ? 0 : 1; }
         if (args.Length > 0 && args[0] == "battleline") { BattleLineTests.Run(Check); Console.WriteLine(failures == 0 ? "All checks passed." : $"{failures} FAILED"); return failures == 0 ? 0 : 1; }
         // The retention layer and the save checks it touches, quick (PLAN step 156): dotnet run -c Release -- retention
         if (args.Length > 0 && args[0] == "liveops") { LiveOpsTests.Run(Check); HuntTests.Run(Check); EventTests.Run(Check); Console.WriteLine(failures == 0 ? "All checks passed." : $"{failures} FAILED"); return failures == 0 ? 0 : 1; }
@@ -276,6 +277,7 @@ static class Program
         BattleVisualsTests.Run(Check);
         BattleLightTests.Run(Check);
         BattleLineTests.Run(Check);
+        ActionCamTests.Run(Check);
         StageATextTests.Run(Check);
         FtueTests.Run(Check);
         ResultsTimersTests.Run(Check);
