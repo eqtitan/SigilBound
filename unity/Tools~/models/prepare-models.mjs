@@ -195,8 +195,8 @@ function bandLine(triOf) {
 const ktxCache = path.resolve(here, ".ktx-cache");
 const LETTER = { albedo: "a", normal: "n", mask: "m", ao: "o" };
 // Heroes whose albedo ships as UASTC instead of ETC1S (ktx-worker.mjs albedoHQ): dark cloth that ETC1S turns into coloured
-// blocks (L324: Vex's coat; Kasimir's red cape, reviewer run 48939339101). About +0.64 MB each against the APK budget (ModelPackTests "apk budget"): only where a reviewer saw the blocks.
-const ALBEDO_HQ = new Set(["vex", "kasimir"]); // index_ktx.txt letters (HeroModels, HeroTextureLodTests)
+// blocks (L324: Vex's coat; Kasimir's red cape, reviewer run 48939339101; Hobb's face and shirt, laptop review rb_neck_page). About +0.64 MB each against the APK budget (ModelPackTests "apk budget"): only where a reviewer saw the blocks.
+const ALBEDO_HQ = new Set(["vex", "kasimir", "hobb"]); // index_ktx.txt letters (HeroModels, HeroTextureLodTests)
 function ktxKey(kind, parts) {
   const h = crypto.createHash("sha1").update(`sb-ktx-1|${kind}|${JSON.stringify(KTX_SETTINGS[kind])}`);
   for (const x of parts) h.update(x == null ? "-" : x);

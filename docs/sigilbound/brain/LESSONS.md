@@ -5393,3 +5393,15 @@ Newest at the bottom. Format and rules: README.md. Systems: MAP.md.
 - Prevention: SpringTests runs her menu wings mirrored and unmirrored and wants the same picture. A rule that picks a side by the sign of x is tested both ways. A part held up only by a collider is not at rest: its rest pose must hold with the collider taken away. An intermittent fault needs many visits in one build: capture `page` (PROOFS.md) logs every rib over 8 openings, and `lift=old` runs the cause beside the fix.
 - Related: L366, L365, L044
 - Evidence: SBWING lines and page-old / page-new shots of run 51190858431
+
+## L508 - Patching a neck gap piece by piece left teeth: rebuild the neck/collar join as one ring
+- Status: open
+- Systems: hero-models, character-td
+- Symptom: Hobb, build 51237415835 (third round at his neck): small dark triangular shards along the neck and shirt edge, a bright sliver under his right ear, a pale broken line on the neckline in the head views.
+- Cause: kit_face's skirt (the neck's bottom edge run down behind the collar) plus close_gaps' seam strips over it: 144 added triangles of uneven length at the neck, whose ends stood out above the collar as teeth (dark where their paint was shadowed, rim-lit where their normals faced sideways). In the kit body the neck skin's open edge and the shirt collar's open rim are two rings at almost the same height and width (Hobb: 61 and 30 corners, y 1.53-1.58, 18 cm wide).
+- Fix: blenderforge/neck_ring.py SRC REF OUT: drop every triangle in the neck zone that REF (the hero before kit_face and close_gaps) does not have, so both rings reopen exactly; run the neck down inside the collar as one even strip (every corner 22 mm down, 3% toward the axis, its own normal, UV and skinning); close the collar hole with a fan in a dark texel of the collar's own cloth, each corner keeping the collar's normal. Cap normals up caught the sky light and normals down caught the edge light: both read as a pale ring in the hit pose; the collar's own normals read as shirt. Hobb: 23961 -> 24000 triangles, tear holes 4313 -> 4270 (main 4602), area 324 unchanged.
+- Also found: build 51237415835 did ship Hobb's UASTC albedo (zstd ktx2, 0.82 MB); the blocks seen in the 720 px head views are mostly the capture's JPEG blocks (the lossless hero-page PNG shows soft paint mottling only). Faelan's build 51240094252 also shipped UASTC and his face still showed olive patches while the decoded albedo is clean: suspect his normal map (tiny UV islands, noisy) under the hero page's cool fill, not the paint.
+- Prevention: before patching a gap again, mark which triangles were added (compare with the hero before the patches) and render where they show; if they are the fault, rebuild that join from the original rings. Judge zoomed head views on PNG captures, not JPEG. A cap or lining that can be seen takes the normals of the surface beside it.
+- Related: L507, L464, L324
+- Evidence: unity/Tools~/blenderforge/neck_ring.py; notes face-shadow-check/hobb-neck-ring/hobb_head_views_offline.jpg; build 51237415835 frames head-hobb-*, clip-hobb-face.png, prepared-models SB_Hero_hobb_HD_albedo.ktx2
+

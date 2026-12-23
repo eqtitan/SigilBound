@@ -229,22 +229,28 @@ def set_geometry(j, binb, V, N, UV, J, W, F):
     mi = next(i for i, n in enumerate(j["nodes"]) if "mesh" in n and "skin" in n)
     prim = j["meshes"][j["nodes"][mi]["mesh"]]["primitives"][0]; at = prim["attributes"]
     vbv = j["accessors"][at["POSITION"]]["bufferView"]; ibv = j["accessors"][prim["indices"]]["bufferView"]
-    stride = j["bufferViews"][vbv]["byteStride"]; nv = len(V)
-    vb = np.zeros((nv, stride), np.uint8)
-    data = {"POSITION": V, "NORMAL": N, "TEXCOORD_0": UV, "JOINTS_0": J, "WEIGHTS_0": W}
+    nv = len(V); data = {"POSITION": V, "NORMAL": N, "TEXCOORD_0": UV, "JOINTS_0": J, "WEIGHTS_0": W}
+    # interleaved (one vertex bufferView with a byteStride), or one tightly packed bufferView per attribute (rim_line.py's output)
+    inter = "byteStride" in j["bufferViews"][vbv]
+    vb = np.zeros((nv, j["bufferViews"][vbv]["byteStride"]), np.uint8) if inter else None; parts = {}
     for k, ai in at.items():
-        a = j["accessors"][ai]; assert a["bufferView"] == vbv, k
+        a = j["accessors"][ai]
+        if inter: assert a["bufferView"] == vbv, k
+        else: assert sum(j["accessors"][x]["bufferView"] == a["bufferView"] for x in at.values()) == 1 and a.get("byteOffset", 0) == 0, k
         dt = np.dtype(CT[a["componentType"]]); nc = NC[a["type"]]; arr = np.asarray(data[k], float)
         if a.get("normalized"):
             mx = {5120: 127, 5121: 255, 5122: 32767, 5123: 65535}[a["componentType"]]
             arr = np.clip(np.round(arr * mx), -mx if a["componentType"] in (5120, 5122) else 0, mx)
-        o = a.get("byteOffset", 0); vb[:, o:o + dt.itemsize * nc] = np.ascontiguousarray(arr.astype(dt)).view(np.uint8).reshape(nv, -1)
+        raw = np.ascontiguousarray(arr.astype(dt)).view(np.uint8).reshape(nv, -1)
+        if inter: o = a.get("byteOffset", 0); vb[:, o:o + dt.itemsize * nc] = raw
+        else: parts[a["bufferView"]] = raw.tobytes()
         a["count"] = nv
         if k == "POSITION": a["min"] = [float(x) for x in V.min(0)]; a["max"] = [float(x) for x in V.max(0)]
     ia = j["accessors"][prim["indices"]]; big = nv > 65535
     ia["componentType"] = 5125 if big else 5123; ia["count"] = int(F.size); ia.pop("byteOffset", None)
     ib = np.asarray(F, np.uint32 if big else np.uint16).ravel().tobytes()
-    parts = {vbv: vb.tobytes(), ibv: ib}
+    if inter: parts[vbv] = vb.tobytes()
+    parts[ibv] = ib
     out = bytearray()
     for i, bv in enumerate(j["bufferViews"]):
         blob = parts.get(i, bytes(binb[bv.get("byteOffset", 0):bv.get("byteOffset", 0) + bv["byteLength"]]))
