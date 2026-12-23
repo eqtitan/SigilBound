@@ -16,6 +16,17 @@ namespace Sigilbound.Client
             public string Title, Status, Locked;
             public Icon Icon; public Color Tint; public bool Open;
             public Action Go;
+            public Texture2D Art; public float Cx, Cy, Share;   // the card's picture and the part of it that shows (Ui.Picture)
+        }
+
+        // The picture on a mode's card: the owner's paintings and hero portraits. The Arena shows your own strongest hero, Events
+        // the hero of the running Hunt.
+        ModeCard WithArt(ModeCard c, string skin, float cx, float cy, float share, string hero = null)
+        {
+            c.Art = hero != null ? Portraits.Get(hero) : null;
+            if (c.Art == null) { c.Art = skin != null ? Skin.Tex(skin) : null; c.Cx = cx; c.Cy = cy; c.Share = share; }
+            else { c.Cx = 0.5f; c.Cy = 0.4f; c.Share = 0.96f; }
+            return c;
         }
 
         ModeCard[] ModeCards()
@@ -51,6 +62,16 @@ namespace Sigilbound.Client
                 cards.Add(new ModeCard { Title = "Events", Icon = Icon.Star, Tint = Palette.Rarity(Rarity.Legendary), Open = true,
                     Status = lead + "\n" + count, Go = OpenEvents });
             }
+            for (int i = 0; i < cards.Count; i++)
+                cards[i] = cards[i].Icon switch
+                {
+                    Icon.Map => WithArt(cards[i], "bg_campaign", 0.30f, 0.42f, 0.8f),
+                    Icon.Skull => WithArt(cards[i], "bg_campaign", 0.77f, 0.42f, 0.7f),
+                    Icon.Portal => WithArt(cards[i], "bg_summon", 0.16f, 0.45f, 0.9f),
+                    Icon.Sword => WithArt(cards[i], "bg_title", 0.35f, 0.3f, 0.6f, G.S.heroes.Count > 0 ? G.S.heroes.OrderByDescending(G.Power).First().id : null),
+                    Icon.Crown => WithArt(cards[i], "bg_campaign2", 0.93f, 0.4f, 0.62f),
+                    _ => WithArt(cards[i], "bg_title", 0.6f, 0.4f, 0.8f, G.CurrentHunt()?.Hero),
+                };
             return cards.ToArray();
         }
 
@@ -76,33 +97,27 @@ namespace Sigilbound.Client
 
         void DrawModeCard(Rect r, ModeCard c)
         {
-            var dim = c.Open ? 1f : 0.45f;
-            Color deep = Color.Lerp(Palette.WellFocus, c.Tint, 0.28f * dim), mid = Color.Lerp(Palette.Card, c.Tint, 0.5f * dim);
-            // Card body: tinted gradient plate with the gilded frame.
-            Ui.GradientBox(r, mid, deep, c.Open ? Palette.Gold : Palette.Bronze, 14);
+            // The painted card frame with the mode's picture inside it, dark at the head (title) and the foot (status).
+            Ui.Row(r, Color.Lerp(Palette.WellFocus, c.Tint, 0.2f), c.Open ? c.Tint : Palette.Bronze);
+            var inner = Ui.CardInner(r); var pic = new Rect(inner.x + 1, inner.y + 1, inner.width - 2, inner.height - 2);
+            Ui.Picture(pic, c.Art, c.Cx, c.Cy, c.Share, c.Open ? (Color?)null : new Color(0.32f, 0.32f, 0.38f, 1f));
+            Ui.Shade(new Rect(pic.x, pic.y, pic.width, 64), 0.9f, true);
+            Ui.Shade(new Rect(pic.x, pic.yMax - 130, pic.width, 130), 0.97f);
             // Title band.
-            var band = new Rect(r.x + 6, r.y + 6, r.width - 12, 38);
-            Ui.Round(band, new Color(0, 0, 0, 0.35f), null, 10);
+            var band = new Rect(pic.x, pic.y + 3, pic.width, 38);
             // Shrinks to fit (the Titan's name was cut off); still too wide at 12, it wraps to two lines in the band ("Kharvok the
             // Ashen Titan" was cut at 19.5:9 and S26+ landscape: SBFIT, build 1854; L368).
             int tpx = Ui.FitSize(c.Title, band.width - 12, 17, 12, true);
             bool twoLines = !Ui.FitsLine(c.Title, band.width - 12, 12, true);
             Ui.Text(twoLines ? new Rect(band.x + 6, band.y, band.width - 12, band.height) : band, c.Title, twoLines ? 15 : tpx, c.Open ? Palette.Gold : Palette.Hex("#cfc5b2"), FontStyle.Bold, TextAnchor.MiddleCenter, twoLines, true);
-            // Emblem: glow, rune ring and the mode's icon.
-            float s = Mathf.Max(0, Mathf.Min(r.width * 0.62f, (r.height - 150) * 0.9f));
-            var em = new Rect(r.center.x - s / 2, band.yMax + Mathf.Max(8, (r.height - 150 - s) / 2), s, s);
-            Ui.Round(new Rect(em.x - s * 0.15f, em.y - s * 0.15f, s * 1.3f, s * 1.3f), new Color(c.Tint.r, c.Tint.g, c.Tint.b, 0.16f * dim), null, Mathf.RoundToInt(s * 0.6f));
-            Icons.Draw(em, Icon.Portal, new Color(c.Tint.r, c.Tint.g, c.Tint.b, 0.35f * dim));
-            var ic = new Rect(em.center.x - s * 0.3f, em.center.y - s * 0.3f, s * 0.6f, s * 0.6f);
-            // The owner's painted emblem (map, skull, portal, sword, crown) when the skin is on.
+            // The mode's painted medallion above its status (map, skull, portal, sword, crown, star).
+            var foot = new Rect(pic.x + 8, pic.yMax - 56, pic.width - 16, 52);
+            float s = Mathf.Min(54, pic.height * 0.3f);
+            var em = new Rect(foot.center.x - s / 2, foot.y - s - 2, s, s);
             string pn = c.Icon == Icon.Map ? "map" : c.Icon == Icon.Skull ? "skull" : c.Icon == Icon.Portal ? "portal" : c.Icon == Icon.Sword ? "sword" : c.Icon == Icon.Crown ? "crown" : c.Icon == Icon.Star ? "star" : null; // star: the Events card (reviewer: flat glyph)
-            var big = new Rect(em.center.x - s * 0.42f, em.center.y - s * 0.42f, s * 0.84f, s * 0.84f);
-            if (pn == null || !Icons.Painted(big, pn, c.Open ? 1f : 0.45f)) Icons.Draw(ic, c.Icon, c.Open ? Color.Lerp(c.Tint, Color.white, 0.35f) : Palette.Dim);
-            if (!c.Open) Icons.Draw(new Rect(em.xMax - s * 0.28f, em.yMax - s * 0.3f, s * 0.26f, s * 0.26f), Icon.Lock, Palette.Dim);
-            // Status footer.
-            var foot = new Rect(r.x + 8, r.yMax - 74, r.width - 16, 66);
-            Ui.Round(foot, new Color(0, 0, 0, c.Open ? 0.4f : 0.62f), null, 10);
-            Ui.Text(new Rect(foot.x + 8, foot.y + 4, foot.width - 16, foot.height - 8), c.Open ? c.Status : c.Locked, 13, c.Open ? Palette.Text : Ui.DisabledText, FontStyle.Normal, TextAnchor.MiddleCenter, true); // the unlock hint stays readable
+            if (pn == null || !Icons.Painted(em, pn, c.Open ? 1f : 0.45f)) Icons.Draw(em, c.Icon, c.Open ? Color.Lerp(c.Tint, Color.white, 0.35f) : Palette.Dim);
+            if (!c.Open) Icons.Draw(new Rect(em.xMax - 16, em.yMax - 18, 18, 18), Icon.Lock, Ui.DisabledText);
+            Ui.Text(foot, c.Open ? c.Status : c.Locked, 13, c.Open ? Palette.Text : Ui.DisabledText, FontStyle.Bold, TextAnchor.MiddleCenter, true); // the unlock hint stays readable
             // Runs, fights and tries left are plain text in the status (one badge style, and it is for things to
             // collect: UI/UX review #13).
             if (Ui.Button(r, "", Ui.Kind.Ghost)) { if (c.Open) c.Go(); else Toast(c.Locked); } // a locked card says why

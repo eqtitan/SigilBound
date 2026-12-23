@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Why did a game-ci Unity build step fail, and is one retry safe? Used by the android, linux-preview and windows jobs of
+# Why did a game-ci Unity build step fail, and is one retry safe? Used by the android, linux-build and windows jobs of
 # .github/workflows/sigilbound-unity.yml right after a failed first build step (continue-on-error).
 #   tools/ci/unity-build-why.sh <label>     writes retry=true|false to $GITHUB_OUTPUT (and sleeps before a retry)
 # BuildScript writes the errors Unity logged during a failed build to unity/Builds/build-errors.txt, so:

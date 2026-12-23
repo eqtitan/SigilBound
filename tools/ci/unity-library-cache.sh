@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Unity Library cache helpers for the android, linux-preview and windows jobs of .github/workflows/sigilbound-unity.yml
+# Unity Library cache helpers for the android, linux-build and windows jobs of .github/workflows/sigilbound-unity.yml
 # (L079, L219). The Library is Unity's import cache: a stale one only costs import time (Unity reimports what changed),
 # so every restore may fall back to an older Library, and a missing one just means a cold import.
 #

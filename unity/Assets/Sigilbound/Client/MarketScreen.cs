@@ -16,7 +16,8 @@ namespace Sigilbound.Client
 
         void DrawMarket(Rect area)
         {
-            var L = MarketLayout.Screen(Ui.ToBox(new Rect(0, 0, area.width, area.height)), Ui.Tap);
+            var page = Ui.ToBox(new Rect(0, 0, area.width, area.height));
+            var L = Ui.Landscape ? MarketLayout.Wide(page, Ui.Tap) : MarketLayout.Screen(page, Ui.Tap);
             _marketScroll = Scroller.Begin(area, _marketScroll, L.ContentH);
             if (Ui.ScreenHeader(Ui.ToRect(L.Header), "Lantern Market")) GoBack();
 
@@ -42,9 +43,9 @@ namespace Sigilbound.Client
 
             // The story line above the rules (narrative lead, owner-approved 2026-12-05, story-lo1-text.md, verbatim).
             Plate(Ui.ToRect(L.Note));
-            var note = Inset(L.Note);
-            Ui.Text(new Rect(note.x, note.y, note.width, 34), Market.StoryLine, 12, Palette.Text, FontStyle.Italic, TextAnchor.UpperLeft, true);
-            Ui.Text(new Rect(note.x, note.y + 38, note.width, note.height - 38), Market.RulesLine, 12, Palette.Text, FontStyle.Normal, TextAnchor.UpperLeft, true);
+            var note = Inset(L.Note); float sh = L.Note.H < MarketLayout.NoteH ? 20 : 34;   // one line each on the wide page
+            Ui.Text(new Rect(note.x, note.y + 2, note.width, sh), Market.StoryLine, 12, Palette.Text, FontStyle.Italic, TextAnchor.UpperLeft, true);
+            Ui.Text(new Rect(note.x, note.y + 4 + sh, note.width, note.height - 4 - sh), Market.RulesLine, 12, Palette.Text, FontStyle.Normal, TextAnchor.UpperLeft, true);
             Scroller.End();
             if (L.ContentH > area.height + 1) ScrollFade(area, _marketScroll.y, L.ContentH);
         }

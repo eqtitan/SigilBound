@@ -122,8 +122,9 @@ namespace Sigilbound.Core
         // a pose of its own; a battle never sets the flag. MenuPose 1 turns it on. MenuSquare stands in for Square, MenuSweep and
         // MenuLift add to Sweep and Lift, MenuRoll turns each wing up about her back's own direction (degrees, both wings rising).
         // It eases out while a strike plays (a tap on the hero page) so ArmYield works from the battle pose, and back in after.
-        // MenuLowRib turns only the lowest rib of the wing on her weapon side (the back's -x) up that many degrees more, so that
-        // sail passes over a sword arm drawn back in the idle stance.
+        // MenuLowRib turns the lowest rib of EACH wing up that many degrees more, so the sail passes over an arm drawn back in the
+        // idle stance. Both on purpose: it used to pick one side by the back's -x, and the game mirrors x on load (glTFast), so the
+        // lift went to her free wing and only her sword arm held the other sail up (L507).
         public float MenuPose = 0f, MenuSquare = 0f, MenuSweep = 0f, MenuRoll = 0f, MenuLift = 0f, MenuLowRib = 0f;
         // > 0: a strike fold zig-zags the closed ribs as the lying fold does (ZigDeg), in the plane of the back, so a closed wing
         // is a bundle at the shoulder blades instead of a long rod (L367 pass 10)
@@ -296,9 +297,9 @@ namespace Sigilbound.Core
             ["wick:cape"] = new SpringRig { Stiffness = 2.2f, Drag = 0.55f, Gravity = 1f, JointRadius = 0.025f, MaxAngle = 16f, Inflate = 0.045f, FloorBand = 0.05f, GravityFrom = 0.98f, GravityFull = 1.08f, Inertia = 0.8f },
             // Vorgrim's tail curls up off the floor at rest (L251): plain ground while he stands, the floor rule for the whole
             // chain once its root is under 10 cm (he lies; standing, crouching and kneeling keep the root at 17 cm or more)
-            // Vorgrim's cape (rebuild 2026-12-13: 6 strands x 5 bones; no slit since L514, his tail hangs under it): CAPE_STANDARD heavy wool, a little
+            // Vorgrim's cape (rebuild 2026-12-13: 6 strands x 5 bones; no slit since L515, his tail hangs under it): CAPE_STANDARD heavy wool, a little
             // stiffer (1.8 -> 0.8, D 0.5 -> 0.6, G 1.2, MaxPull 3), and his tail as capsules (TailR) so the cloth meets it instead of the tail
-            // lying across the cape (cape_measure: Hit_Kneel deepest bone in a collider 0.4 -> 0 cm). Ported as parked on c4f5eb55; open faults L507.
+            // lying across the cape (cape_measure: Hit_Kneel deepest bone in a collider 0.4 -> 0 cm). Ported as parked on c4f5eb55; open faults L508.
             ["vorgrim:cape"] = new SpringRig { Stiffness = 1.8f, StiffnessTip = 0.8f, Drag = 0.5f, DragTip = 0.6f, Gravity = 1.2f, JointRadius = 0.03f, MaxAngle = 24f, Inflate = 0.045f, FloorBand = 0.06f, Inertia = 0.8f, Hang = 1f, Sheet = 1f, Segments = 1f, Under = 1f, TailR = 0.09f, MaxPull = 3f, LowHang = 0.55f },
             ["vorgrim:tail"] = new SpringRig { Stiffness = 4.0f, Drag = 0.5f, Gravity = 0f, JointRadius = 0.06f, MaxAngle = 20f, FloorBand = 0.05f, LieHeight = 0.1f, LieGravity = 3f, Inertia = 0.5f },
         };

@@ -10,7 +10,7 @@ what to do by hand, and when to stop. Owner: the lead.
 | `build-NNN` tags | `release-check` job, `sigilbound-unity.yml` | tags the commit of every main run that published the APK **and** the Windows zip. The newest tag is the last good build. |
 | `unity-previous` release | `publish-android` job | before a new APK replaces the one on `unity-latest`, that one is copied to `unity-previous` (`Sigilbound-Unity-previous.apk` + its versioned name). Both links are in the `unity-latest` notes. The in-app updater reads only `unity-latest`. |
 | Auto-revert | `sigilbound-rollback.yml` -> `tools/release/auto-revert.mjs` (decisions: `rollback-core.mjs`) | after every Unity run, every 30 minutes and by hand: looks at the newest main build and acts (below). |
-| Licence / Maven retry | `tools/ci/unity-build-why.sh` in android, linux-preview, windows | one in-job retry of the Unity build when it stopped before the build script (licence seat flake) or hit Maven's 429. |
+| Licence / Maven retry | `tools/ci/unity-build-why.sh` in android, linux-build, windows | one in-job retry of the Unity build when it stopped before the build script (licence seat flake) or hit Maven's 429. |
 | Stage labels | `sigilbound-pr-labels.yml` -> `tools/release/stage-labels.mjs` | `stage:art` / `stage:balance` / `stage:store` / `stage:auto-ok` on every PR (owner merge rule). |
 
 Links (fixed): newest `https://github.com/eqtitan/SigilBound/releases/download/unity-latest/Sigilbound-Unity.apk`,
