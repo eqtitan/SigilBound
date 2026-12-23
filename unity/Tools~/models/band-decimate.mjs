@@ -12,6 +12,7 @@
 // Usage (check one hero without prepare-models): node band-decimate.mjs IN.glb OUT.glb TARGET_TRIS
 import { fileURLToPath } from "node:url";
 import { MeshoptSimplifier } from "meshoptimizer";
+import { bodyPrim } from "./glass-parts.mjs";
 
 // Relative to the mesh's size; stepped up until the target is reached. A hero that can't reach it by 0.02 under the locks
 // below is skipped (left whole), never forced (batch 1 review: a trim must not tear, L282).
@@ -32,9 +33,9 @@ const LAYER_D = 0.012, LAYER_ERRORS = [0.005];
 // Returns the counts and remap (old vertex -> new, -1 dropped). opts.layers: see LAYER_D.
 export async function decimateDoc(doc, targetTris, opts = {}) {
   await MeshoptSimplifier.ready;
-  const meshes = doc.getRoot().listMeshes();
-  if (meshes.length !== 1 || meshes[0].listPrimitives().length !== 1) return { why: "not one mesh with one primitive" };
-  const prim = meshes[0].listPrimitives()[0], pos = prim.getAttribute("POSITION"), ind = prim.getIndices();
+  const prim = bodyPrim(doc);   // the body; glass parts (SB_Glass, glass-parts.mjs) are not trimmed
+  if (!prim) return { why: "not one body mesh with one primitive" };
+  const pos = prim.getAttribute("POSITION"), ind = prim.getIndices();
   if (prim.getMode() !== 4 || !pos || !ind || pos.getComponentType() !== 5126) return { why: "not an indexed float triangle mesh" };
   const idx = new Uint32Array(ind.getArray()), nv = pos.getCount(), before = idx.length / 3;
   const target = Math.floor(targetTris) * 3;

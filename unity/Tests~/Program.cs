@@ -222,6 +222,7 @@ static class Program
         SpringTests.Run(Check);
         PhysicsTests.Run(Check);
         TwoSidedTests.Run(Check);
+        HeroGlassTests.Run(Check);
         RimFromEdgeTests.Run(Check);
         CalmEdgeTests.Run(Check);
         SoftShadeTests.Run(Check);

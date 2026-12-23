@@ -50,6 +50,7 @@ namespace Sigilbound.Client
                     if (!(r is SkinnedMeshRenderer) && !(r is MeshRenderer)) continue;   // not particles, lines or trails
                     var mats = r.sharedMaterials;
                     if (mats.Length == 0 || System.Array.IndexOf(mats, mat) >= 0) continue;
+                    if (System.Array.Exists(mats, m => m != null && m.shader != null && m.shader.name == "Sigilbound/HeroGlass")) continue;   // a glass lens: the frame's outline is enough
                     var more = new Material[mats.Length + 1];
                     mats.CopyTo(more, 0); more[mats.Length] = mat;
                     r.sharedMaterials = more;
