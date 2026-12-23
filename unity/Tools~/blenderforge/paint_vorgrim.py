@@ -335,31 +335,49 @@ for sgn in (-1, 1):
         t_ = (1.539 + (cyf + 0.18) * 0.15 - pz_) / (0.011 - 0.02 * (cyf + 0.158)); fang |= sidez & (t_ > 0) & (t_ < 1) & (np.abs(py_ - cyf) < 0.0055 * (1 - t_))
 fang &= ~dragon; res[fang] = np.array([232, 222, 196], np.float32); teeth_h = teeth_h | fang; print(f"[paint] head: {int(fang.sum())} fang texels")
 eyes0 = (res[:, 0] > 185) & (res[:, 1] > 140) & (res[:, 2] < 115) & headr & (pz_ > 1.62) & (pz_ < 1.72) & (py_ < -0.05)
-de = near(eyes0, 0.0085); eyes = (de < 0.0085) & headr; print(f'[paint] head: {int(teeth_h.sum())} teeth texels, {int(eyes.sum())} eye texels')
-res[eyes] = ramp(np.clip(de / 0.0085, 0, 1), [(255, 206, 60), (250, 176, 34), (196, 92, 14)])[eyes]   # amber, not near-white: the glow lies on top
+# The card's eyes are narrow slits under a heavy brow, slanting down to the snout. Round 17 mm discs read as two lamps on the hero page.
+de = np.full(len(X), 9.0, np.float32)
+for sgn in (-1, 1):
+    e_ = eyes0 & (px_ * sgn > 0)
+    if not e_.any(): continue
+    c_ = np.array([np.median(q[e_]) for q in (px_, py_, pz_)]); print(f"[paint] head: eye {sgn} from {int(e_.sum())} texels at {c_.round(3)}"); t_ = np.array([sgn * 0.45, 0.80, 0.40]); t_ /= np.linalg.norm(t_)
+    u_ = np.array([0, 0, 1.0]) - t_[2] * t_; u_ /= np.linalg.norm(u_); r_ = np.stack([px_, py_, pz_], 1) - c_
+    d_ = np.hypot(r_ @ t_ / 0.0135, r_ @ u_ / 0.0048); d_[np.linalg.norm(r_, axis=1) > 0.03] = 9; de = np.minimum(de, d_)
+socket = headr & (near(eyes0, 0.013) < 0.013) | (headr & (de < 1.7)); res[socket] = np.array([44, 14, 10], np.float32) + 0.25 * (res[socket] * (lum(res[socket]) < 90)[:, None])
+eyes = (de < 1) & headr; print(f'[paint] head: {int(teeth_h.sum())} teeth texels, {int(eyes.sum())} eye texels')
+res[eyes] = ramp(np.clip(de, 0, 1), [(255, 206, 60), (250, 176, 34), (196, 92, 14)])[eyes]   # amber, not near-white: the glow lies on top
 
-# --- lava: the star and web widened into cracks with a hot yellow core and orange edges on a scorched rim. The projected
-# concept keeps the layout; the width is set in metres on the surface (core 4 mm, orange to 9 mm, scorch to 16 mm), so one crack is about a pixel at battle size instead of vanishing.
+# the shoulder dragon is the same grey steel as his plates on the card; the grade left it near black, a lump with two horns
+ds_ = dragon & dsteel & ~mouth & ~deye & ~teeth_d; ref_ = steel & ~dragon & (w > 0.25) & (pz_ > 1.2)
+if ds_.any():
+    ld = lum(res); gn = float(np.clip(1.15 * np.median(ld[ref_]) / max(np.median(ld[ds_]), 1), 1.0, 2.2)); top_ = np.minimum(gn, 150 / np.maximum(ld, 1)); print(f"[paint] shoulder dragon: steel median {np.median(ld[ds_]):.0f} against the plates' {np.median(ld[ref_]):.0f}, lifted x{gn:.2f}")
+    tint = np.median(res[ref_], 0); tint /= lum(tint); res[ds_] = (0.25 * res[ds_] + 0.75 * ld[ds_][:, None] * tint) * np.maximum(top_, 1)[ds_][:, None]   # and their tint, not blue
+
+# --- lava: the card's own web, traced crack by crack in the front plane. The projected paint gave a few wide yellow fields with the
+# web lost around them (seen at 3x on the hero page, 2026-12-22), so what is left of it on the torso goes back to steel first.
 lvsrc = lv & ~headr & ~(back > 0.5) & (w > 0.25) & ~dragon & ~dnear
-hot = lvsrc & (Lr0 > 150)
-cx, cz = (float(np.median(px_[hot])), float(np.median(pz_[hot]))) if hot.any() else (0.0, 1.3)
-lvsrc &= pz_ < cz + 0.075   # the loose dots along the collar and the chest's top edge
-if lvsrc.any():
-    Pl = X[lvsrc]; cnt = np.array([len(q) for q in cKDTree(Pl).query_ball_point(Pl, M_(0.012))]); il = np.where(lvsrc)[0]; lvsrc[il[cnt < 30]] = False   # and isolated specks
-dl = near(lvsrc, 0.018); dh = near(hot, 0.018)
-k_ = np.clip(0.80 - np.hypot(px_ - cx, pz_ - cz) / 0.50, 0.38, 0.80).astype(np.float32)   # strokes taper as they run out from the star
-# The concept's web covers the abdomen; the lead wants cracks over the whole torso and fine ones on the bracers. They are
-# drawn as seeded random walks in the front plane (x, z), out from the star, and laid on the front-facing steel only.
+hot = lvsrc & (Lr0 > 150); cx, cz = 0.0, (float(np.median(pz_[hot])) if hot.any() else 1.3)
+tors = (np.abs(px_) < 0.23) & (pz_ > 1.02) & (pz_ < 1.45) & (py_ < 0.0) & (back < 0.3) & ~headr & ~dragon & ~dnear
+old = tors & (pz_ < cz + 0.125) & ((lv & (Lr0 > 60)) | lvsrc)   # below the collar: his amber throat is lava-coloured too, and the card has it
+old &= ~((np.abs(px_) < 0.09) & (pz_ > cz + 0.09) & (py_ > np.percentile(py_[tors & (pz_ > cz + 0.09)], 35))); zone = tors & (near(old, 0.012) < 0.012)
+n_old = smooth_fill(zone, tors & plate & ~zone & (Lr0 > 25) & (Lr0 < 90), feather=0.004, core=zone); print(f"[paint] lava: {n_old} torso texels of the old smears back to steel, star at z {cz:.3f}")
+# strokes: points in millimetres from the star's heart (x to his left, z up), then the width share at the start and at the end
+WEB = [([(-2, 62), (1, 20), (0, -30), (3, -95)], 1.0, 0.5), ([(-4, 30), (-22, 62), (-40, 85), (-46, 118)], 0.8, 0.35), ([(4, 30), (28, 60), (58, 82), (88, 104)], 0.8, 0.35),
+       ([(0, -6), (-30, -22), (-62, -34), (-104, -54), (-126, -74)], 1.5, 0.6), ([(0, -6), (32, -22), (52, -36), (90, -48), (140, -52), (186, -44), (214, -30)], 1.5, 0.5),
+       ([(-104, -54), (-92, -104), (-68, -145), (-44, -182), (-60, -240)], 0.8, 0.5), ([(-62, -34), (-42, -80), (0, -135)], 0.8, 0.8), ([(0, -135), (28, -112), (70, -82), (90, -48)], 0.8, 0.8),
+       ([(0, -135), (-3, -190), (-1, -244)], 0.8, 0.5), ([(90, -48), (102, -98), (130, -130), (100, -182), (84, -238)], 0.9, 0.5), ([(130, -130), (172, -158), (214, -160)], 0.8, 0.5),
+       ([(140, -52), (158, -90), (130, -130)], 0.7, 0.7), ([(-68, -145), (-30, -122), (0, -135)], 0.6, 0.6), ([(-92, -104), (-136, -124), (-170, -120)], 0.6, 0.4), ([(100, -182), (52, -160), (0, -190)], 0.6, 0.5)]
 _r = np.random.default_rng(11); pts = []; wid = []
-def walk(x, z, ang, length, wd, depth=0):
+def walk(x, z, ang, length, wd, depth=0):   # the bracers keep seeded random cracks (the lead's wish)
     n = int(length / 0.002)
     for i in range(n):
         ang += _r.normal(0, 0.035) + (0.7 * _r.choice([-1, 1]) if _r.random() < 0.018 else 0)
         x += 0.002 * np.cos(ang); z += 0.002 * np.sin(ang); pts.append((x, z)); wid.append(wd * (1 - 0.5 * i / n))
         if depth < 2 and _r.random() < 0.012: walk(x, z, ang + _r.choice([-1, 1]) * _r.uniform(0.6, 1.1), length * 0.45, wd * 0.75, depth + 1)
-tors = (np.abs(px_) < 0.20) & (pz_ > 1.04) & (pz_ < 1.40) & (py_ < 0.0) & (back < 0.3) & ~headr & ~dragon & ~dnear & steel
-if hot.any() and tors.any():
-    for a_ in np.linspace(0, 2 * np.pi, 9, endpoint=False): walk(cx, cz, a_ + _r.normal(0, 0.2), _r.uniform(0.16, 0.30), 1.0)
+for q, w0, w1 in WEB:
+    q = np.array(q, float) / 1000; L_ = np.r_[0, np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))]; t = np.arange(0, L_[-1], 0.001); jag = ndi.gaussian_filter1d(_r.standard_normal((len(t) + 40, 2)), 5, axis=0)[20:-20] * 0.009
+    jag *= np.minimum(1, np.minimum(t, L_[-1] - t) / 0.012)[:, None]   # the ends stay put, so the cracks still meet
+    pts += [tuple(p) for p in np.stack([cx + np.interp(t, L_, q[:, 0]), cz + np.interp(t, L_, q[:, 1])], 1) + jag]; wid += list(np.interp(t, [0, L_[-1]], [w0, w1]))
 n_t = len(pts)
 arm = (np.abs(px_) > 0.40) & (np.abs(px_) < 0.62) & (py_ < 0.0) & (back < 0.3) & steel
 for sgn in (-1, 1):
@@ -367,20 +385,19 @@ for sgn in (-1, 1):
     if m_.sum() > 500:
         zc = float(np.median(pz_[m_]))
         for _ in range(4): walk(sgn * _r.uniform(0.42, 0.56), zc + _r.uniform(-0.03, 0.03), _r.uniform(0, 2 * np.pi), _r.uniform(0.05, 0.09), 0.55, 1)
-dproc = np.full(len(X), 1.0, np.float32)
-if pts:
-    P_ = np.array(pts, np.float32); Wd = np.array(wid, np.float32); sel = np.where(tors | arm)[0]
-    dd, ii = cKDTree(P_).query(np.stack([px_[sel], pz_[sel]], 1)); ok = (ii < n_t) == tors[sel]   # torso walks on the torso, arm walks on the arms
-    dproc[sel] = np.where(ok, dd / np.maximum(Wd[ii], 0.2), 1.0) + 0.002   # a thin crack is a far one: narrower orange, no wide core
-    print(f"[paint] lava: {n_t} torso crack points, {len(pts) - n_t} on the bracers, {int((dproc < 0.009).sum())} texels")
-dl = np.minimum(dl, dproc)
-can = ~headr & ~eyes & ~mzone & ~deye & (back < 0.5)
-scorch = (1 - sm(0.009 * k_, 0.016 * k_, dl)) * can; res *= (1 - 0.55 * scorch)[:, None]; res += (np.array([40, 16, 8], np.float32)[None] * (0.55 * scorch)[:, None])
-orange = (1 - sm(0.003 * k_, 0.009 * k_, dl)) * can; res = res * (1 - orange)[:, None] + np.array([240, 104, 22], np.float32) * orange[:, None]
-star = (1 - sm(0.004, 0.010, dh)) * can; core = np.maximum(1 - sm(0.0006 * k_, 0.0035 * k_, dl), star)
-res = res * (1 - core)[:, None] + np.array([255, 208, 92], np.float32) * core[:, None]
+dl = np.full(len(X), 1.0, np.float32); P_ = np.array(pts, np.float32); Wd = np.array(wid, np.float32); sel = np.where(tors | arm)[0]
+dd, ii = cKDTree(P_).query(np.stack([px_[sel], pz_[sel]], 1), k=12); pick = (dd / Wd[ii]).argmin(1); r0 = np.arange(len(sel)); ok = (ii[r0, 0] < n_t) == tors[sel]
+dl[sel] = np.where(ok, dd[r0, pick] / Wd[ii[r0, pick]], 1.0)   # a thin crack is a far one
+print(f"[paint] lava: {n_t} torso crack points, {len(pts) - n_t} on the bracers, {int((dl < 0.005).sum())} texels")
+can = ~headr & ~eyes & ~mzone & ~deye & (back < 0.5) & (steel | tors) & ~dragon
+# half widths on a full stroke: hot core 1.3 mm, orange 5 mm, scorch 11 mm; the star is a slim upright flame, 36 mm wide and 112 mm tall, with a yellow heart
+sx, sz = np.abs(px_ - cx) / 0.018, np.abs(pz_ - cz) / 0.056; st_ = np.where(tors, sx + sz + 1.2 * sx * sz, 9).astype(np.float32)
+scorch = np.maximum(1 - sm(0.005, 0.011, dl), 1 - sm(1.0, 1.7, st_)) * can; res *= (1 - 0.55 * scorch)[:, None]; res += (np.array([40, 16, 8], np.float32)[None] * (0.55 * scorch)[:, None])
+orange = np.maximum(1 - sm(0.0025, 0.005, dl), 1 - sm(0.8, 1.1, st_)) * can; res = res * (1 - orange)[:, None] + np.array([240, 104, 22], np.float32) * orange[:, None]
+star = (1 - sm(0.25, 0.7, st_)) * can; core = np.maximum(0.6 * (1 - sm(0.0006, 0.0022, dl)) * can, star)
+res = res * (1 - core)[:, None] + np.array([255, 196, 76], np.float32) * core[:, None]
 mouthg = np.zeros(len(X), np.float32); mouthg[mouth] = 1   # the teeth carry no glow, so they stay pale against it
-print(f"[paint] lava: {int(lvsrc.sum())} source texels -> {int((orange > 0.5).sum())} orange, {int((core > 0.5).sum())} hot core")
+print(f"[paint] lava: {int((orange > 0.5).sum())} orange, {int((core > 0.5).sum())} hot core")
 _tor = (pz_ > 1.1) & (pz_ < 1.45) & (np.abs(px_) < 0.2) & steel
 for _n, _m in (("front torso", _tor & (py_ < 0) & (w > 0.6)), ("back torso", _tor & (back > 0.5)), ("arms unseen", steel & (np.abs(px_) > 0.3) & (w < 0.2))):
     if _m.any(): print(f"[paint] {_n}: albedo L p10/50/90 {np.percentile(lum(res[_m]), [10, 50, 90]).round(0)}")
@@ -401,11 +418,11 @@ os.makedirs(out, exist_ok=True)
 Image.fromarray(np.clip(px + 0.5, 0, 255).astype(np.uint8)).save(os.path.join(out, "body_albedo.jpg"), quality=93)
 
 # --- glow (the game doubles the map into the glow mask, then the hero's glow colour and bloom): L459 keeps markings at 20-30
-# so they do not bloom into blobs. Here the orange edges sit at 24 (inside that band) and only the yellow core, a line at
-# most 1 cm wide and the star's centre, goes to 46: the core must outshine the edge to read as molten, and a 1 cm line blooms
+# so they do not bloom into blobs. Here the orange edges sit at 24 (inside that band) and only the yellow core, a
+# hairline and the star's heart, goes to 34-44: the core must outshine the edge to read as molten, and a thin line blooms
 # as a line. The eyes were 6 mm discs at 90 and blew out to white close up while hardly showing full body: bigger and dimmer (40); the mouth 34.
 glow = np.zeros((TH, TW), np.float32)
-gv = np.maximum.reduce([24 * orange, 44 * core, 58 * star, 34 * mouthg, np.where(deye, 60, 0).astype(np.float32), np.where(eyes, 40, 0).astype(np.float32)])
+gv = np.maximum.reduce([24 * orange, 34 * core, 44 * star, 34 * mouthg, np.where(deye, 60, 0).astype(np.float32), np.where(eyes, 40, 0).astype(np.float32)])
 glow[cov] = gv; glow = ndi.gaussian_filter(glow, 1.0)
 Image.fromarray(np.clip(glow, 0, 255).astype(np.uint8)).convert("RGB").resize((TW // 2, TH // 2), Image.LANCZOS).save(os.path.join(out, "body_glow.png"))
 # --- metal: steel plates and the shoulder dragon (not scales, leather, lava, horns, teeth): one low level, 30 / 135; the rest matte 0 / 90.

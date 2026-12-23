@@ -7,7 +7,7 @@
 # with cape_cutout.png. Steps: i3d_prep -> i3d_rig (i3d_landmarks_hero_vorgrim.py) -> paint_vorgrim (concept projected on the
 # front, game-light grade, glow and metal maps) -> accessory_attach (sword rigid in hand_r, cape on chains sb_20..25 x 5 as a
 # 36x41 sheet, its hem cut along the painting, so the whole hero stays inside the Legendary band, procedural tail sb_30_*) -> atlas_maps_vorgrim -> compress-hd
-# -> compress-textures -> heroes_hd -> tail_cap -> bake-maps.
+# -> compress-textures -> heroes_hd -> tail_cap -> forearm_twist -> bake-maps.
 # Blender: bpyenv, or BLENDER=path/to/blender.exe (needs Pillow on PYTHONPATH). SYSPY = a python with numpy, scipy and Pillow.
 set -euo pipefail
 wp() { cygpath -m "$1" 2>/dev/null || echo "$1"; }
@@ -35,6 +35,7 @@ PYTHONPATH= $SYSPY compress-textures.py "$W/acc" | tail -1
 rm -f heroes_hd/SB_Hero_vorgrim_HD.glb heroes_hd/SB_Hero_vorgrim_HD_*
 cp "$W/acc/SB_Hero_vorgrim_HD.glb" "$W/acc/SB_Hero_vorgrim_HD_albedo.jpg" "$W/acc/SB_Hero_vorgrim_HD_glow.png" "$W/acc/SB_Hero_vorgrim_HD_mat.png" heroes_hd/
 node tail_cap.mjs vorgrim | tail -1   # accessory_attach's two-face root cap does not survive the clean-up: close the tube end (L507)
+node forearm_twist.mjs vorgrim | tail -1   # the shared strike rolls his forearm: without twist bones the right elbow narrowed to a neck (L376)
 node bake-maps.mjs vorgrim | tail -1
 grep -qx vorgrim heroes_hd/index_mat.txt || echo "add vorgrim to heroes_hd/index_mat.txt (his metal map is only loaded for listed heroes)"
 echo "built: heroes_hd/SB_Hero_vorgrim_HD.glb (+ albedo, glow, mat, normal, ao). Gates: node prepare-models.mjs && node tear_check.mjs --prepared vorgrim"
