@@ -125,7 +125,7 @@ if __name__ == "__main__":
     if hasattr(mod, "paint_skin"):                               # a hero whose props and hair are plates too: one finished sheet, and skin and eyes
         sv(mod.paint_skin(s), "skin.png"); sv(mod.paint_eyes(s), "eyes.png")
         for p in s.P: p["Nx"] = p["N"]; nm = p["name"]; p["dark"] = nm.startswith(mod.DARK); p["calm"] = nm.startswith(mod.CALM)
-        export(hero, s, dict(armour=(rd("armour_albedo.png"), rd("armour_normal.png"), rd("armour_mat.png")[..., :2], mod.SHEET, rd("armour_albedo.png") * (rd("armour_glow.png") > 90))), OUT, size); sys.exit()
+        export(hero, s, dict(armour=(rd("armour_albedo.png"), rd("armour_normal.png"), rd("armour_mat.png")[..., :2], mod.SHEET, rd("armour_albedo.png") * (rd("armour_glow.png") > 90) * getattr(mod, "GLOW", 1.))), OUT, size); sys.exit()
     bb = ch.make_head(bt.Body("Female"), log=lambda *a: None); sv = lambda a, n: Image.fromarray(np.clip(a, 0, 255).astype("u1")).save(os.path.join(OUT, n)); sv(ch.paint_skin(bb), "skin.png"); sv(ch.paint_eyes(bb), "eyes.png"); hair = ch.hair_map()
     for p in s.P: p["Nx"] = p["N"] if "N" in p else ch.normals(p["V"], p["F"])                                       # normals of the whole shape, before anything is cut away
     bd = next(p for p in s.P if p["name"] == "body"); full = (bd["F"], bd["m"])

@@ -48,12 +48,16 @@ class Rig:
         for i, nm in enumerate(s.h.names):
             t1, r1, s1 = s.h.rest[i]
             if nm not in ch or nm not in s.C.rest or nm in ("root", "Armature"): L.append([t1, r1, s1]); continue
-            t0, r0, _ = s.C.rest[nm]; c = ch[nm]; q = s.C.sample(*c["rotation"], x, True) if "rotation" in c else r0; q = s.held(clip, nm, q); p = s.C.sample(*c["translation"], x, False) if "translation" in c else t0; D = g.qmul(r1, g.qinv(r0)); r = g.qmul(D, q); L.append([t1 + g.qmat(D) @ (p - t0), r / np.linalg.norm(r), s1])
+            t0, r0, _ = s.C.rest[nm]; c = ch[nm]; q = s.C.sample(*c["rotation"], x, True) if "rotation" in c else r0; q = s.held(clip, nm, q); k = s.look(clip, nm); q = q if k is None else g.qmul(q, k); p = s.C.sample(*c["translation"], x, False) if "translation" in c else t0; D = g.qmul(r1, g.qinv(r0)); r = g.qmul(D, q); L.append([t1 + g.qmat(D) @ (p - t0), r / np.linalg.norm(r), s1])
         return L
     def held(s, clip, nm, q):
         """"hold": {clip: {arm: other clip}}: that arm keeps the other clip's first pose, where the shared move takes a held blade behind the head"""
         o = s.cfg.get("hold", {}).get(clip, {}).get(nm[-1]) if nm[:-2] in ("clavicle", "upperarm", "lowerarm", "hand") else None
         return q if o is None else s.C.sample(*s.C.clips[o][0][nm]["rotation"], 0., True)
+    def look(s, clip, nm):
+        """"look": {clip: degrees}: the chin up by so much, half in the neck, where a shared move bows a low helm over the face"""
+        a = s.cfg.get("look", {}).get(clip, 0) if nm in ("neck_01", "Head") else 0
+        return rotvec(s.h.IBM[s.ji[nm]][:3, :3] @ np.array([-np.radians(a / 2), 0, 0])) if a else None
     def up(s):
         """one metre up in the world, as a step of the pelvis translation of a shared clip"""
         k = s.i["pelvis"]; G = s.h.globals_(s.h.rest)[s.h.parent[k]][:3, :3]; D = g.qmat(g.qmul(s.h.rest[k][1], g.qinv(s.C.rest["pelvis"][1]))); return np.linalg.inv(G @ D) @ np.array([0, 1., 0])
@@ -122,12 +126,13 @@ def cached(r, clip, hero):
     key = hashlib.sha1(b"".join(np.round(x, 3).astype("f4").tobytes() for k in sorted(r.prop) for x in [r.prop[k]]) + b"".join(np.round(r.zone[z][3], 3).astype("f4").tobytes() for z in sorted(r.zone)) + "".join(inspect.getsource(x) for x in (Rig, solve)).encode() + repr(sorted((k, v) for k, v in r.cfg.items() if k not in ("clips", "measure", "grip", "smooth", "hold"))).encode() + f"{clip} {r.cfg.get('smooth', {}).get(clip, 0)} {r.cfg.get('hold', {}).get(clip)}".encode()).hexdigest()[:16]; f = f"{hero}.{clip}.{key}.pkl"
     if os.path.exists(f): return pickle.load(open(f, "rb"))
     out = solve(r, clip, log=lambda *x: print(*x, flush=True)); pickle.dump(out, open(f + ".tmp", "wb")); os.replace(f + ".tmp", f); return out
-def write(src, out, jobs, grip=None, held=lambda clip, nm, q: q, log=print, lift={}):
+def write(src, out, jobs, grip=None, held=lambda clip, nm, q: q, log=print, lift={}, look=lambda clip, nm: None):
     """jobs: new clip name -> (base clip, {arm: frames x 5 or 7}); appends or rewrites. grip: a clip whose
-    first frame holds both hands closed; its fingers go into every new clip, since the shared ones open the hands around the sword.
+    first frame holds both hands closed; its fingers go into every new clip, since the shared ones open the hands around the sword
+    (or {"l": clip, "r": clip}, a clip for each hand).
     lift: base clip -> (metres up over the clip, from feet(); the floor's up in the hips' own space)"""
-    j, b = g.load(src); b = bytearray(b); names = [n.get("name", "") for n in j["nodes"]]; find = lambda n: next((x for x in j["animations"] if x["name"] == n), None); an = find(grip) if grip else None; FIN = ("thumb", "index", "middle", "ring", "pinky")
-    fist = {names[c["target"]["node"]]: g.acc(j, b, an["samplers"][c["sampler"]]["output"])[0].astype("<f4") for c in an["channels"] if c["target"]["path"] == "rotation" and names[c["target"]["node"]].startswith(FIN)} if an else {}; flat = {}
+    j, b = g.load(src); b = bytearray(b); names = [n.get("name", "") for n in j["nodes"]]; find = lambda n: next((x for x in j["animations"] if x["name"] == n), None); grips = grip if isinstance(grip, dict) else {"l": grip, "r": grip} if grip else {}; FIN = ("thumb", "index", "middle", "ring", "pinky")
+    fist = {names[c["target"]["node"]]: g.acc(j, b, an["samplers"][c["sampler"]]["output"])[0].astype("<f4") for sd, clip in grips.items() for an in [find(clip)] for c in an["channels"] if c["target"]["path"] == "rotation" and names[c["target"]["node"]].startswith(FIN) and names[c["target"]["node"]].endswith("_" + sd)}; flat = {}
     def add(O):
         while len(b) % 4: b.append(0)
         j["bufferViews"].append({"buffer": 0, "byteOffset": len(b), "byteLength": O.nbytes}); b.extend(O.tobytes()); j["accessors"].append({"bufferView": len(j["bufferViews"]) - 1, "componentType": 5126, "count": len(O), "type": f"VEC{O.shape[1]}"}); return len(j["accessors"]) - 1
@@ -139,6 +144,8 @@ def write(src, out, jobs, grip=None, held=lambda clip, nm, q: q, log=print, lift
             nm = names[c["target"]["node"]]; a = nm[-1]
             if base in lift and nm == "pelvis" and c["target"]["path"] == "translation":
                 q = an["samplers"][c["sampler"]]; t = g.acc(j, b, q["input"]).astype(float).ravel(); up, way = lift[base]; q["output"] = add((g.acc(j, b, q["output"]) + np.interp(t / t[-1], np.linspace(0, 1, len(up)), up)[:, None] * way).astype("<f4")); continue
+            tilt = look(base, nm) if c["target"]["path"] == "rotation" else None
+            if tilt is not None: q = an["samplers"][c["sampler"]]; q["output"] = add(np.asarray([g.qmul(x, tilt) for x in g.acc(j, b, q["output"]).astype(float)], "<f4")); continue
             hold = c["target"]["path"] == "rotation" and nm[:-2] in ("clavicle", "upperarm", "lowerarm", "hand") and held(base, nm, None)
             if c["target"]["path"] == "rotation" and nm in fist:
                 q = an["samplers"][c["sampler"]]; k = (nm, j["accessors"][q["input"]]["count"])
@@ -163,4 +170,4 @@ if __name__ == "__main__":
         from concurrent.futures import ProcessPoolExecutor
         H = cfg["hero"].capitalize(); todo = list(cfg["clips"].items())
         with ProcessPoolExecutor(int(os.environ.get("JOBS", 3))) as ex: R = list(ex.map(cached, [r] * len(todo), [c for c, _ in todo], [A[0]] * len(todo)))
-        write(src, A[3] if len(A) > 3 else src, {f"Sig_{H}_{n}": (c, t) for (c, n), t in zip(todo, R)}, cfg.get("grip"), r.held, lift={c: (feet(r, c), r.up()) for c in cfg.get("feet", [])})
+        write(src, A[3] if len(A) > 3 else src, {f"Sig_{H}_{n}": (c, t) for (c, n), t in zip(todo, R)}, cfg.get("grip"), r.held, lift={c: (feet(r, c), r.up()) for c in cfg.get("feet", [])}, look=r.look)

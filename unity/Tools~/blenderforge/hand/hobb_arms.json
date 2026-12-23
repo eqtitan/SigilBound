@@ -53,7 +53,10 @@
   "Hit_Kneel",
   "Defeat_Slump"
  ],
- "grip": "Walk_Loop",
+ "grip": {
+  "l": "Punch_Cross",
+  "r": "Walk_Loop"
+ },
  "smooth": {
   "Death01": 2.2,
   "Defeat_Slump": 1.6,
@@ -80,5 +83,16 @@
   "Interact": 0.25,
   "Idle_Talking_Loop": 0.25,
   "Punch_Enter": 0.25
+ },
+ "look": {
+  "Sword_Idle": 26,
+  "Walk_Loop": 10,
+  "Jog_Fwd_Loop": 18,
+  "Sword_Attack": 22,
+  "Spell_Simple_Shoot": 14,
+  "Spell_Simple_Enter": 10,
+  "Hit_Kneel": 10,
+  "Interact": 8,
+  "Punch_Enter": 14
  }
 }
