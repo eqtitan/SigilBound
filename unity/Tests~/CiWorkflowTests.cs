@@ -35,9 +35,9 @@ static class CiWorkflowTests
         int jobsAt = y.IndexOf("\njobs:\n", StringComparison.Ordinal), conc = y.IndexOf("\nconcurrency:\n", StringComparison.Ordinal);
         check(conc > 0 && conc < jobsAt && y.Substring(conc, 200).Contains("${{ github.ref }}") && y.Substring(conc, 200).Contains("cancel-in-progress: false"),
             "ci workflow: one concurrency group per ref for the whole run (a branch dispatch never bumps a main run; L079)");
-        var build = new[] { "android", "linux-preview", "windows" };
-        check(build.All(j => Job(j).Length > 0 && !Job(j).Contains("concurrency:")),
-            "ci workflow: android, linux-preview and windows have no job-level concurrency group (no job-by-job cancelling)");
+        var build = new[] { "android", "linux-build", "windows" };
+        check(build.Append("linux-preview").All(j => Job(j).Length > 0 && !Job(j).Contains("concurrency:")),
+            "ci workflow: android, linux-build, linux-preview and windows have no job-level concurrency group (no job-by-job cancelling)");
         string win = Job("windows");
         check(Regex.IsMatch(win, @"Publish to the unity-latest release[\s\S]*needs\.publish-android\.result == 'success'"),
             "ci workflow: the Windows zip is published only when the same run's APK was (unity-latest never mixes builds)");
@@ -104,14 +104,14 @@ static class CiWorkflowTests
         string coreRule = Path.Combine(repo, ".claude", "rules", "core.md"), simRule = File.Exists(coreRule) ? File.ReadAllText(coreRule) : "";
         check(simRule.Contains("balance-paths.txt") && simRule.Contains("CI `sims` table"), "ci workflow: the Core rule file's sim rule points at the CI sims job");
 
-        // Proof-only task (owner decision 2026-12-05, docs/sigilbound/studio/PROOFS.md): checks + linux-preview, nothing else.
+        // Proof-only task (owner decision 2026-12-05, docs/sigilbound/studio/PROOFS.md): checks, linux-build and the tours, nothing else.
         check(Regex.IsMatch(y, @"options: \[[^\]]*""proof""") && Job("checks").Contains("inputs.task == 'proof'") && Job("secrets").Contains("inputs.task == 'proof'"),
             "ci workflow: the proof task runs checks and the secrets check");
         check(Regex.IsMatch(Job("android"), @"\n    if: [^\n]*inputs\.task != 'proof'") && Regex.IsMatch(win, @"\n    if: [^\n]*inputs\.task != 'proof'")
             && Regex.IsMatch(pa, @"\n    if: [^\n]*inputs\.task != 'proof'") && Regex.IsMatch(rc, @"\n    if: [^\n]*\(github\.event_name == 'push' \|\| inputs\.task == 'build-apk'\)")
             && !Job("android-store").Contains("'proof'"),
             "ci workflow: a proof skips android, windows, publish-android and release-check");
-        string lp = Job("linux-preview");
+        string lp = Job("linux-preview"), lb = Job("linux-build");
         check(Regex.IsMatch(lp, @"Publish to the unity-preview release[\s\S]{0,300}if: [^\n]*inputs\.task != 'proof'")
             && Regex.IsMatch(lp, @"Night lighting comparison[\s\S]{0,600}if: [^\n]*inputs\.task != 'proof'")
             && Regex.IsMatch(lp, @"Perf tour[\s\S]{0,800}if: [^\n]*inputs\.task != 'proof'")
@@ -210,19 +210,19 @@ static class CiWorkflowTests
         check(rollbackCore.Contains("export const isBuildDispatch") && rollbackCore.Contains("ran(\"proof-run\")") && ar.Contains("isBuildDispatch("),
             "ci workflow: the auto-revert never counts a proof dispatch on main as a build");
 
-        // Laptop runner (tools/runner/README.md): only linux-preview may leave GitHub's runners, and only for a proof.
+        // Laptop runner (tools/runner/README.md): only linux-build and linux-preview may leave GitHub's runners, and only for a proof.
         var jobNames = Regex.Matches(y.Substring(jobsAt), @"\n  ([a-z][a-z-]*):\n").Select(m => m.Groups[1].Value).ToList();
-        check(jobNames.Count > 8 && jobNames.Where(j => j != "linux-preview").All(j => Regex.IsMatch(Job(j), @"\n    runs-on: ubuntu-latest\n")),
-            "ci workflow: every job but linux-preview runs on ubuntu-latest (release and publish never use the laptop)");
-        check(lp.Contains("runs-on: ${{ fromJSON(needs.pick-runner.outputs.labels || '\"ubuntu-latest\"') }}") && Job("pick-runner").Contains("inputs.task == 'proof' && 'yes'"),
-            "ci workflow: linux-preview's runner comes from pick-runner and defaults to ubuntu-latest");
+        check(jobNames.Count > 8 && jobNames.Where(j => j != "linux-preview" && j != "linux-build").All(j => Regex.IsMatch(Job(j), @"\n    runs-on: ubuntu-latest\n")),
+            "ci workflow: every job but linux-build and linux-preview runs on ubuntu-latest (release and publish never use the laptop)");
+        check(new[] { lb, lp }.All(j => j.Contains("runs-on: ${{ fromJSON(needs.pick-runner.outputs.labels || '\"ubuntu-latest\"') }}")) && Job("pick-runner").Contains("inputs.task == 'proof' && 'yes'"),
+            "ci workflow: linux-build's and linux-preview's runner comes from pick-runner and defaults to ubuntu-latest");
         string pick = File.ReadAllText(Path.Combine(repo, "tools", "runner", "pick-runner.sh"));
         check(Regex.IsMatch(pick, @"\[ ""\$\{PROOF:-\}"" = yes \] \|\| hosted") && pick.Contains("sigilbound-proof") && pick.Contains("'online false'"),
             "ci workflow: pick-runner gives the laptop only to proofs, and in auto only when it is online and idle");
-        check(Regex.IsMatch(lp, @"Free disk space[^\n]*\n\s+if: runner\.environment == 'github-hosted'")
-            && Regex.IsMatch(lp, @"Restore the Unity Library cache\n[\s\S]{0,500}if: runner\.environment == 'github-hosted'")
-            && lp.Contains("laptop-in linux") && lp.Contains("laptop-out linux"),
-            "ci workflow: on the laptop, linux-preview never frees disk space and keeps its own Library instead of actions/cache");
+        check(Regex.IsMatch(lb, @"Free disk space[^\n]*\n\s+if: runner\.environment == 'github-hosted'")
+            && Regex.IsMatch(lb, @"Restore the Unity Library cache\n[\s\S]{0,500}if: runner\.environment == 'github-hosted'")
+            && lb.Contains("laptop-in linux") && lb.Contains("laptop-out linux") && !lp.Contains("free-disk-space"),
+            "ci workflow: on the laptop, linux-build never frees disk space and keeps its own Library instead of actions/cache");
         check(Job("checks").Contains("timeout-minutes:") && Job("secrets").Contains("timeout-minutes:") && Job("checks").Contains("dotnet run -c Release --project unity/Tests~"),
             "ci workflow: checks and secrets have timeouts; the tests run in Release (L001, L041)");
         check(Job("checks").Contains("name: sigilbound-prepared-models") && build.All(j => Job(j).Contains("pattern: sigilbound-prepared-models*") && !Job(j).Contains("node prepare-models.mjs")),
@@ -237,7 +237,7 @@ static class CiWorkflowTests
         check(rc.Contains("refs/tags/$TAG") && rc.Contains("TAG: build-${{ github.run_number }}"),
             "ci workflow: release-check tags a fully published run build-NNN (the auto-revert's lower bound)");
         check(build.All(j => Regex.Matches(Job(j), "run: bash tools/ci/unity-build-why.sh").Count == 1 && Regex.Matches(Job(j), "game-ci/unity-builder@").Count == 2),
-            "ci workflow: android, linux-preview and windows retry their Unity build once on the licence seat flake or a Maven 429 (L153)");
+            "ci workflow: android, linux-build and windows retry their Unity build once on the licence seat flake or a Maven 429 (L153)");
         check(Job("checks").Contains("inputs.task == 'checks-only'") && !Job("secrets").Contains("checks-only") && Job("checks").Contains("node --test tools/release/"),
             "ci workflow: the checks-only task runs the checks with no Unity build; checks runs the release logic tests");
         check(Regex.IsMatch(y, @"\n  pull_request:\n(    #[^\n]*\n)*    paths: \[[^\]\n]*""tools/\*\*""[^\]\n]*""docs/sigilbound/brain/\*\*""[^\]\n]*""\.gitattributes""\]"),
@@ -246,11 +246,18 @@ static class CiWorkflowTests
         // Since build-team (2026-12-13) the shapes run in four display-matrix-part jobs side by side; display-matrix merges their
         // shots and holds the publish (outputs.layout), so its name and output stay what publish-android and proof-core read.
         string dm = Job("display-matrix-part"), dmGate = Job("display-matrix");
-        check(dm.Contains("-sbShotsMatrix=\"$name\"") && !lp.Contains("-sbShotsMatrix") && Regex.IsMatch(dm, @"\n    needs: \[checks, secrets, android\]\n") && !Regex.IsMatch(dm, @"\n    needs: [^\n]*linux-preview"),
+        check(dm.Contains("-sbShotsMatrix=\"$name\"") && !lp.Contains("-sbShotsMatrix") && Regex.IsMatch(dm, @"\n    needs: \[checks, secrets, android, linux-build\]\n") && !Regex.IsMatch(dm, @"\n    needs: [^\n]*linux-preview"),
             "ci workflow: the display matrix is its own job that starts with linux-preview, not after it");
-        check(lp.IndexOf("name: sigilbound-linux-preview", StringComparison.Ordinal) is int handOver && handOver > 0 && handOver < lp.IndexOf("name: Smoke tour", StringComparison.Ordinal)
-            && dm.Contains("pattern: sigilbound-linux-preview*") && dm.Contains("startswith(\"sigilbound-linux-preview\")") && dm.Contains("select(.name == \"linux-preview\") | .status") && dm.Contains("actions: read"),
-            "ci workflow: linux-preview hands its build over before the smoke tour; display-matrix waits for it and stops if linux-preview ended without one");
+        // The Linux player is built by a job of its own (2026-12-22): the tour jobs used to start beside the build and poll for it,
+        // 13 to 50 machine-minutes a run, and in a busy queue they held the machines that build was waiting for. They now start
+        // when linux-build has succeeded; without a build they are skipped, their outputs are empty and nothing is published.
+        var tourJobs = new[] { "linux-preview", "display-matrix-part", "layout-tours", "motion-tour-part" };
+        check(lb.Contains("name: sigilbound-linux-preview\n") && !lb.Contains("-sbShots") && !lb.Contains("xvfb")
+            && tourJobs.All(j => Regex.IsMatch(Job(j), @"\n    needs: \[[^\]\n]*\blinux-build\]\n") && Regex.IsMatch(Job(j), @"\n    if: \$\{\{ !cancelled\(\) && [^\n]*needs\.linux-build\.result == 'success'")
+                && Job(j).Contains("pattern: sigilbound-linux-preview*") && Job(j).Contains("actions: read") && !Job(j).Contains("game-ci/unity-builder")),
+            "ci workflow: linux-build builds the Linux player and nothing else; every tour job starts only after it succeeded, and downloads that player");
+        var pollers = jobNames.Where(j => Job(j).Contains("actions/runs/$GITHUB_RUN_ID") || Regex.IsMatch(Job(j), @"name: Wait for ")).ToList();
+        check(pollers.Count == 0, "ci workflow: no job holds a machine while it waits for another job of its run; use needs (L221)" + (pollers.Count > 0 ? " - waiting: " + string.Join(", ", pollers) : ""));
         check(Regex.IsMatch(pa, @"\n    needs: \[[^\]\n]*display-matrix") && Regex.IsMatch(pa, @"\n    if: [^\n]*needs\.display-matrix\.outputs\.layout == 'passed'")
             && Regex.IsMatch(win, @"\n    needs: \[[^\]\n]*display-matrix") && win.Contains("needs.display-matrix.outputs.layout == 'passed'") && !y.Contains("linux-preview.outputs.layout"),
             "ci workflow: publish-android and the Windows publish wait for the display matrix's layout gate");
@@ -262,7 +269,7 @@ static class CiWorkflowTests
         int perShape = int.Parse(Regex.Match(dm, @"unity-run-watched\.sh (\d+) ").Groups[1].Value), jobMin = int.Parse(Regex.Match(dm, @"\n    timeout-minutes: (\d+)").Groups[1].Value);
         int mostShapes = Regex.Matches(dm, @"\n            shapes: ([^\n]+)").Max(m => m.Groups[1].Value.Split(' ').Length);
         check(perShape >= 480 && jobMin >= 70 + mostShapes * (perShape / 60 + 3) + 20,
-            $"ci workflow: a matrix shape has {perShape} s (at least 480) and the job's {jobMin} minutes cover the wait, {mostShapes} shapes at the limit and two uploads");
+            $"ci workflow: a matrix shape has {perShape} s (at least 480) and the job's {jobMin} minutes leave an hour to spare over {mostShapes} shapes at the limit and two uploads");
         check(dm.Contains("if ! node tools/ci/tour-check.mjs matrix \"$name\" \"$OUT\"; then INCOMPLETE=1;") && Regex.IsMatch(dm, @"if \[ ""\$INCOMPLETE"" = 1 \]; then echo ""layout=incomplete"" >> ""\$GITHUB_OUTPUT""; exit 1; fi")
             && !dm.Contains("grep -q '^DONE '") && !dm.Contains("did not reach DONE") && Job("checks").Contains("tools/ci/*.test.mjs"),
             "ci workflow: a matrix shape with a missing shot fails the job by name, and its layout checks run whether or not the tour finished");
@@ -283,8 +290,8 @@ static class CiWorkflowTests
         // The battle layout tour and the phone tour are their own job beside the smoke tour, and the battle layout still gates the publish.
         string lt = Job("layout-tours"), lpNow = Job("linux-preview");
         check(lt.Contains("-sbShotsLayout -sbMobileScale") && lt.Contains("unity-smoke-check.sh \"$LOUT\" layout") && !lpNow.Contains("-sbShotsLayout") && !lpNow.Contains("-sbShotsPhone")
-            && Regex.IsMatch(lt, @"\n    needs: \[checks, secrets, android\]\n") && lt.Contains("select(.name == \"linux-preview\") | .status") && Regex.IsMatch(lt, @"\n    runs-on: ubuntu-latest\n"),
-            "ci workflow: the battle layout and phone tours run in their own job that starts with linux-preview and waits for its build");
+            && Regex.IsMatch(lt, @"\n    needs: \[checks, secrets, android, linux-build\]\n") && Regex.IsMatch(lt, @"\n    runs-on: ubuntu-latest\n"),
+            "ci workflow: the battle layout and phone tours run in their own job that starts with linux-preview, after linux-build");
         check(Regex.IsMatch(pa, @"\n    needs: \[[^\]\n]*layout-tours") && Regex.IsMatch(pa, @"\n    if: [^\n]*needs\.layout-tours\.outputs\.battle == 'passed'")
             && Regex.IsMatch(win, @"\n    needs: \[[^\]\n]*layout-tours") && Regex.IsMatch(win, @"Publish to the unity-latest release[\s\S]*needs\.layout-tours\.outputs\.battle == 'passed'"),
             "ci workflow: nothing is published unless the battle layout tour of the same run passed");
@@ -320,7 +327,7 @@ static class CiWorkflowTests
         // Since build-team the motion half runs as two motion-tour-part jobs (-sbMotionPart=1|2); motion-tour merges and gates.
         string mt = Job("motion-tour-part"), mtGate = Job("motion-tour"), lpHalf = Job("linux-preview");
         check(lpHalf.Contains("else EXTRA+=(-sbShotsHalf=screens);") && mt.Contains("EXTRA=(-sbShotsHalf=motion)") && Regex.Matches(y, @"EXTRA=\(-sbShotsHalf=motion\)").Count == 1
-            && Regex.IsMatch(mt, @"\n    needs: \[checks, secrets, android\]\n") && mt.Contains("select(.name == \"linux-preview\") | .status") && Regex.IsMatch(mt, @"\n    runs-on: ubuntu-latest\n")
+            && Regex.IsMatch(mt, @"\n    needs: \[checks, secrets, android, linux-build\]\n") && Regex.IsMatch(mt, @"\n    runs-on: ubuntu-latest\n")
             && Regex.IsMatch(mt, @"\n    if: [^\n]*inputs\.task == 'proof' && !inputs\.full_tour && !inputs\.scenes\)") && mt.Contains("bash tools/unity-smoke-check.sh \"$OUT\"")
             && mt.Contains("-sbClipHeroes=$CLIP_HEROES") && mt.Contains("LIMIT * 8 / 10") && mt.Contains("EXTRA+=(\"-sbMotionPart=$PART\")")
             && mtGate.Contains("needs: [motion-tour-part]") && mtGate.Contains("name: sigilbound-unity-motion\n") && mtGate.Contains("motion: ${{ steps.verdict.outputs.motion }}") && mtGate.Contains("echo \"motion=passed\""),
@@ -337,14 +344,14 @@ static class CiWorkflowTests
         // the Linux build hand-over tried three times under its own names, which every tour job accepts.
         int upl = Regex.Matches(y, @"uses: actions/upload-artifact@").Count, uplTimed = Regex.Matches(y, @"timeout-minutes: \d+\n        uses: actions/upload-artifact@").Count;
         check(y.Contains("\nenv:\n  ACTIONS_ARTIFACT_UPLOAD_TIMEOUT_MS: \"120000\"\n") && upl > 0 && uplTimed == upl
-            && lp.Contains("name: sigilbound-linux-preview-retry\n") && lp.Contains("name: sigilbound-linux-preview-retry2\n") && lp.Contains("name: sigilbound-unity-smoke-retry\n")
-            && Regex.Matches(y, @"pattern: sigilbound-linux-preview\*").Count == 3 && Job("publish-android").Contains("pattern: sigilbound-unity-android*")
+            && lb.Contains("name: sigilbound-linux-preview-retry\n") && lb.Contains("name: sigilbound-linux-preview-retry2\n") && lp.Contains("name: sigilbound-unity-smoke-retry\n")
+            && Regex.Matches(y, @"pattern: sigilbound-linux-preview\*").Count == 4 && Job("publish-android").Contains("pattern: sigilbound-unity-android*")
             && Job("android").Contains("name: sigilbound-unity-android-retry\n") && Job("layout-tours").Contains("name: sigilbound-unity-layout-retry\n"),
             $"ci workflow: every upload ({upl}) has a time limit and the run a 2-minute stall timeout; stalled uploads get another try under a name the downloads also take");
         // L362: a listed Linux build that does not download (twice on 2026-12-14) gets two more tries and a clear error, in every tour job.
-        check(Regex.Matches(y, @"\.expired == false and \.size_in_bytes > 0\)\]").Count == 3 && Regex.Matches(y, "SBFETCH linux try=\\$t").Count == 3
-            && Regex.Matches(y, "::error::Linux build listed but not downloadable after 3 tries").Count == 3,
-            "ci workflow: every tour job waits for a Linux build with bytes, tries the download three times 30 s apart and fails with a clear error (L362)");
+        check(Regex.Matches(y, "SBFETCH linux try=\\$t").Count == 4
+            && Regex.Matches(y, "::error::Linux build listed but not downloadable after 3 tries").Count == 4,
+            "ci workflow: every tour job checks that the Linux build arrived, tries the download three times 30 s apart and fails with a clear error (L362)");
         string shotsHalf = File.ReadAllText(Path.Combine(repo, "unity", "Assets", "Sigilbound", "Client", "ShotsMode.cs")).Replace("\r\n", "\n");
         int mo = shotsHalf.IndexOf("IEnumerator MotionTour()", StringComparison.Ordinal), moEnd = mo < 0 ? -1 : shotsHalf.IndexOf("\n        }\n", mo, StringComparison.Ordinal);
         string moBody = mo < 0 || moEnd < 0 ? "" : shotsHalf.Substring(mo, moEnd - mo);

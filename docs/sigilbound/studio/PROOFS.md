@@ -13,7 +13,8 @@ Release Captain runs the batches.
 |---|---|---|
 | checks (tests, compile checks, shader check) | yes | yes |
 | android (APK) | yes | **skipped** |
-| linux-preview: build and smoke tour | the whole tour | **the short proof tour** (below), or the whole tour with `full_tour` or `scenes` |
+| linux-build: the Linux player every tour runs on; the tour jobs start when it is ready | yes | yes |
+| linux-preview: smoke tour | the whole tour | **the short proof tour** (below), or the whole tour with `full_tour` or `scenes` |
 | display-matrix: every fixed screen at 13 display shapes (layout gate), beside the smoke tour | yes | yes |
 | layout-tours: battle layout tour (gate) and phone tour (pop-up gate), beside the smoke tour | yes | yes |
 | motion-tour: the motion half of the whole tour (beat, pilot, moves, capes, puzzle, forms, clip check, maps, LOD, faces, low tier), beside linux-preview's screens half | yes | only with `full_tour` or `scenes` |
@@ -98,6 +99,10 @@ smoke tour, and puts its files in the same `sigilbound-unity-smoke` artifact:
   Keys for all: `seconds`, `lead`, `seed`, `tier` (Low|Medium|High|Ultra), `gif`, `name` (the file is `scene_<name>`, so
   a main and a branch run pair up; else `scene_<id>_<skill|beat|stage>`), and `size=WxH` (the first item's size sets the
   screen for all items). The team is the clip heroes, else the starters. A new sheet item is one more registry entry.
+  - `page` (`hero=ysabeau`, `visits=8`, `lift=old`): the hero page opened afresh `visits` times from Home, each with the full
+    body and the 2x close-up shot. One `SBWING` line a visit gives every wing rib's angle range, its biggest step in a frame
+    and how often the body pushed it; `DOWN` = a rib below `WingDown`. The clip is the first such visit, else the last.
+    `lift=old` puts the menu lift back on one wing (L507), so one build shows the cause beside the fix (`page:lift=old,name=page-old;page`). The close-ups land beside the MP4s.
   Example: `capture_scene=puzzle;fx:skill=eruption;titan:beat=crit;titan:beat=bolt`.
 - **The owner's sheet:** download `sigilbound-unity-smoke` from a main run (or a proof of main) and from the branch's proof, then
   ```

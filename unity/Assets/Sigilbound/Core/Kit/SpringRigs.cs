@@ -122,8 +122,9 @@ namespace Sigilbound.Core
         // a pose of its own; a battle never sets the flag. MenuPose 1 turns it on. MenuSquare stands in for Square, MenuSweep and
         // MenuLift add to Sweep and Lift, MenuRoll turns each wing up about her back's own direction (degrees, both wings rising).
         // It eases out while a strike plays (a tap on the hero page) so ArmYield works from the battle pose, and back in after.
-        // MenuLowRib turns only the lowest rib of the wing on her weapon side (the back's -x) up that many degrees more, so that
-        // sail passes over a sword arm drawn back in the idle stance.
+        // MenuLowRib turns the lowest rib of EACH wing up that many degrees more, so the sail passes over an arm drawn back in the
+        // idle stance. Both on purpose: it used to pick one side by the back's -x, and the game mirrors x on load (glTFast), so the
+        // lift went to her free wing and only her sword arm held the other sail up (L507).
         public float MenuPose = 0f, MenuSquare = 0f, MenuSweep = 0f, MenuRoll = 0f, MenuLift = 0f, MenuLowRib = 0f;
         // > 0: a strike fold zig-zags the closed ribs as the lying fold does (ZigDeg), in the plane of the back, so a closed wing
         // is a bundle at the shoulder blades instead of a long rod (L367 pass 10)
