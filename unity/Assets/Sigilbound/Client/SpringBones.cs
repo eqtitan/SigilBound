@@ -99,7 +99,7 @@ namespace Sigilbound.Client
         }
 
         // Every soft-wing rib now: its name, how far its line from root to tip points up (degrees), and whether the body pushed any of
-        // its joints in the last step (the page capture's SBWING lines, L488: a frame shows a hanging sail but not what moved it)
+        // its joints in the last step (the page capture's SBWING lines, L507: a frame shows a hanging sail but not what moved it)
         public void WingRibs(List<(string rib, float up, bool hit)> into)
         {
             into.Clear();

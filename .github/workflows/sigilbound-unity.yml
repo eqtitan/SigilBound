@@ -887,7 +887,7 @@ jobs:
             if [ -d "$OUT/$run/video-frames" ]; then mv "$OUT/$run/video-frames/"* "$OUT/video-frames/" 2>/dev/null || true; fi
             cp "$OUT/$run/shots.log" "unity-smoke/video/$run-shots.log" 2>/dev/null || true
             cp "$OUT/$run/player.log" "unity-smoke/video/$run-player.log" 2>/dev/null || true
-            cp "$OUT/$run/"*-page-*-close.png unity-smoke/video/ 2>/dev/null || true   # the page capture's close-up of every visit (L488)
+            cp "$OUT/$run/"*-page-*-close.png unity-smoke/video/ 2>/dev/null || true   # the page capture's close-up of every visit (L507)
           }
           if [ -n "$CLIP_HEROES" ]; then video heroes 1280 720 "-sbClipHeroes=$CLIP_HEROES"; fi
           if [ -n "$CAPTURE_SCENE" ]; then

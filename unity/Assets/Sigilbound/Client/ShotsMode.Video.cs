@@ -577,7 +577,7 @@ namespace Sigilbound.Client
         // before was the last chapter's (LookTeam clears every stage), moonlit and dark (proof run 50370600082).
         // page: the hero page as a player opens it, and as the clip tour shoots it (full body, then the close-up), `visits` times from
         // Home: each visit builds the hero again and starts her idle at a random point. A fault that shows in some visits only (Ysabeau's
-        // hanging sail, 3 builds of 7, L488) needs many visits, not one shot. Every frame's wing ribs go into one SBWING line a visit:
+        // hanging sail, 3 builds of 7, L507) needs many visits, not one shot. Every frame's wing ribs go into one SBWING line a visit:
         // lowest..highest angle, the largest change in a frame, and the share of frames the body pushed it. The 5 s clip (close-up, then
         // the full body from 3.5 s) is the first visit with a rib below WingDown, else the last. lift=old: SpringSolver.LowRibOneSide.
         public const float WingDown = -32f;   // the hang is -40..-58; Idle_Loop dips the old sail to about -27 for a moment

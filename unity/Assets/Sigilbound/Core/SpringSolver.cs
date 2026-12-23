@@ -555,6 +555,17 @@ namespace Sigilbound.Core
                 {
                     next = head + restDir;
                     if (sag > 0f) next = next + new SVec(0, -sag * L, 0);   // where stiffness and LieGravity balance: Low quality has no steps to fall in
+                    if (kinematic && Rig.LowHang > 0f && Rig.FloorGrip > 0f && band <= 0f && next.Y < jr)
+                    {   // ...but a chain that rests on the floor on High lies along it on Low: hung straight down from a hand on the floor, the
+                        // floor pushed every link back up and the chain stood in a column under the ball (Bastian Low, build 51145124346, L506)
+                        var hz = new SVec(restDir.X, 0, restDir.Z); float hl = hz.Length;
+                        if (hl < 1e-3f * L && _parent[i] >= 0) { var pd = _rot[_parent[i]].Rotate(_axis[_parent[i]]); hz = new SVec(pd.X, 0, pd.Z); hl = hz.Length; }
+                        if (hl > 1e-4f * L)
+                        {
+                            float sy = Math.Min(0.95f, Math.Max(-0.95f, (jr - head.Y) / L));
+                            next = head + (hz * (1f / hl) * (float)Math.Sqrt(1f - sy * sy) + new SVec(0, sy, 0)) * L;
+                        }
+                    }
                 }
                 else
                 {
@@ -906,7 +917,7 @@ namespace Sigilbound.Core
         }
         float[] _sweepSg; int _lowRibP = -1, _lowRibN = -1;   // each wing's lowest rib (SpringRig.MenuLowRib)
         public bool IsLowRib(int i) => i >= 0 && (i == _lowRibN || i == _lowRibP && !LowRibOneSide);
-        // proofs only (ShotsMode's page capture, lift=old): the lift on the back's -x wing alone, as before L488. Play never sets it
+        // proofs only (ShotsMode's page capture, lift=old): the lift on the back's -x wing alone, as before L507. Play never sets it
         public static bool LowRibOneSide;
 
         // ---- SpringRig.LieSpread ----

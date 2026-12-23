@@ -101,7 +101,7 @@ smoke tour, and puts its files in the same `sigilbound-unity-smoke` artifact:
   - `page` (`hero=ysabeau`, `visits=8`, `lift=old`): the hero page opened afresh `visits` times from Home, each with the full
     body and the 2x close-up shot. One `SBWING` line a visit gives every wing rib's angle range, its biggest step in a frame
     and how often the body pushed it; `DOWN` = a rib below `WingDown`. The clip is the first such visit, else the last.
-    `lift=old` puts the menu lift back on one wing (L488), so one build shows the cause beside the fix (`page:lift=old,name=page-old;page`). The close-ups land beside the MP4s.
+    `lift=old` puts the menu lift back on one wing (L507), so one build shows the cause beside the fix (`page:lift=old,name=page-old;page`). The close-ups land beside the MP4s.
   Example: `capture_scene=puzzle;fx:skill=eruption;titan:beat=crit;titan:beat=bolt`.
 - **The owner's sheet:** download `sigilbound-unity-smoke` from a main run (or a proof of main) and from the branch's proof, then
   ```
